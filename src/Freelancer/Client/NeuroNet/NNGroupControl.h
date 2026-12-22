@@ -1,8 +1,5 @@
-// The multiplayer group and trade request window: it lists the incoming group and trade requests
-// with their accept and decline buttons.
-//
-// One instance: ChatInit builds it through the "NN_GroupControl" window factory and keeps it in
-// g_ChatGroupControl.
+// The window for group invitations and trade requests. ChatInit creates the only one and keeps it
+// in g_ChatGroupControl.
 //
 // Retail: freelancer.exe, Client\nn\NN_Chat.cpp, class NN_GroupControl.
 
@@ -17,15 +14,13 @@
 class CRichTextWin;
 class CRichTextWireButtonControl;
 
-// One pending request.
 struct NNGroupRequest
 {
-    int TimestampMs;    // clock()/1000*1000 when it arrived
+    int TimestampMs;    // clock() in milliseconds, cut to whole seconds
     ChatID From;
-    unsigned ShipID;    // 0 = group invitation, else the trading ship's object id
+    unsigned ShipID;    // 0 for a group invitation, else the id of the trading ship
 };
 
-// The 25 texts of CNNGroupControl::m_Texts. Create loads each with its style and IDS.
 enum NNGroupText
 {
     NN_GROUP_TEXT_LEAVE_GROUP = 0,
@@ -66,40 +61,31 @@ public:
     void Update() override;
     void UpdateInactive() override;
     bool ProcessMessage(unsigned msg, unsigned param2, unsigned param3) override;
-    // WIN_NOTIFY_CLICK: a child button clicked
     intptr_t SetProperty(int msg, uintptr_t control, uintptr_t param3) override;
 
-    // Stores the table, then RefreshRequestDisplay.
     void SetChannelTable(ChatChannelTable* table);
-    // Shows and activates control. Create calls it on m_BtnDecline.
     static void ShowControl(CWin3D* control);
-    // Show the oldest request (or "no invitations") and the buttons that go
-    // with it.
+    // Shows the oldest request.
     void RefreshRequestDisplay();
-    // A trade request from the ship shipID (ChatGroupTradeRequestReceived).
     void AddTradeRequest(unsigned shipID);
-    // The group wire message (ChatDispatchIncoming, channel {4, 1}).
     void HandleInviteMessage(void const* buffer, unsigned sizeBytes);
 
     std::set<unsigned> const& GetGroupMembers() const { return m_GroupMembers; }
-    // Both the member set and the request list emptied.
     void ClearMembersAndRequests();
-    // The first request of ShipID (a non-zero one) erased and the request display refreshed;
-    // nothing when there is none.
+    // Does nothing without a request of the ship.
     void RemoveTradeRequest(unsigned shipID);
 
 private:
-    // The chat's channel table.
     ChatChannelTable* m_ChannelTable;
-    // The table generation last shown.
+    // The generation that is shown.
     int m_ChannelTableGeneration;
-    // The ChatID of the request on show (CHAT_ID_NONE when none).
+    // CHAT_ID_NONE without a request.
     ChatID m_ShownFrom;
-    // Its ship id (0: a group invitation, else a trade request).
+    // 0 for a group invitation.
     unsigned m_ShownShipID;
-    // The local player's group, keyed by ChatID::ID.
+    // ChatID::ID of each group member.
     std::set<unsigned> m_GroupMembers;
-    // Pending requests, oldest first.
+    // The oldest first.
     std::list<NNGroupRequest> m_Requests;
     RenderDisplayList m_Texts[NN_GROUP_TEXT_COUNT];
     CWinControl* m_BtnClose;
@@ -114,7 +100,5 @@ private:
     CNNGroupControl& operator=(CNNGroupControl const&) = delete;
 };
 
-// Sends one group-channel record {opcode, player's low word} from this player (SubmitChat to
-// CHAT_ID_GROUP_INVITE, system id -1); nothing without a chat server. CNNGroupControl::SetProperty
-// builds the same record for BaseGroupMessage::LEAVE and BaseGroupMessage::JOIN.
+// Sends a BaseGroupMessage opcode about player to the server. Does nothing without a chat server.
 void NNGroupSendWireMessage(unsigned opcode, ChatID player);

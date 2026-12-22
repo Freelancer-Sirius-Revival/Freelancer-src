@@ -1,5 +1,4 @@
-// The cargo scan window: Create, update, and the message and property handling. See
-// NNScanner.h.
+// The cargo scan window.
 //
 // Retail: freelancer.exe, class NN_Scanner.
 
@@ -17,10 +16,8 @@
 
 CWinfactory<CNNScanner> g_NNScannerFactory("NN_Scanner");
 
-// Helpers local to this file.
 namespace
 {
-    // Whether the scan window may open or stay open; OpenNNScanner and Update both test it.
     bool CanShowScanner()
     {
         if (GetPlayerObjRW() == nullptr)
@@ -50,10 +47,8 @@ CNNScanner::CNNScanner()
 // Retail: 0x004b6c80
 CNNScanner::~CNNScanner()
 {
-    // The member and base destructors do all of it.
 }
 
-// Reuse the inventory window in commodity mode with the player's controls hidden.
 // Retail: 0x004b6d40
 bool CNNScanner::Create(CWin3D* newParent, void* data)
 {
@@ -65,7 +60,6 @@ bool CNNScanner::Create(CWin3D* newParent, void* data)
         if (m_PlayerTitle != nullptr)
             m_PlayerTitle->SetTextIDs(IDS_SCAN_CARGO);
 
-        // Hide the controls a scan does not use; the full cargo bar pointer is dropped.
         if (m_JettisonButton != nullptr)
             m_JettisonButton->Hide();
         if (m_PlayerCash != nullptr)
@@ -81,16 +75,14 @@ bool CNNScanner::Create(CWin3D* newParent, void* data)
         SetMode(NN_FILTER_COMMODITY, true);
     }
 
-    // Register the cancel key on the event handler, whatever Create returned.
     RegisterEvent(USER_CANCEL);
     return ok;
 }
 
-// Rebuild the filtered cargo rows. A changed row count triggers a second pass.
 // Retail: 0x004b6e30
 void CNNScanner::Update()
 {
-    // ProcessMessage(WIN_MSG_HIDE) deletes this.
+    // ProcessMessage(WIN_MSG_HIDE) deletes this object.
     if (!CanShowScanner())
     {
         ProcessMessage(WIN_MSG_HIDE, 0, 0);
@@ -108,7 +100,6 @@ void CNNScanner::Update()
         child = next;
     }
 
-    // One FillItemRow per scanned item; the first that answers true is the selection.
     int rowCount = 0;
     EquipDesc const* selected = nullptr;
     for (EquipDesc const& desc : m_ScannedCargo)
@@ -119,7 +110,6 @@ void CNNScanner::Update()
             selected = &desc;
     }
 
-    // The info card: the scanned ship, else the selected item's archetype, or 0.
     unsigned infoArchID = 0;
     if (m_ShowShipInfoCard)
         infoArchID = m_Ship.ShipArchID;
@@ -135,7 +125,7 @@ void CNNScanner::Update()
         if (m_InventoryScroll != nullptr)
             m_InventoryScroll->SetScrollRange(0, rowCount - 1);
 
-        // Pull the first row back so the page ends at the list's end (unsigned compares).
+        // The last page stays full.
         if (m_FirstRow != 0
             && (unsigned)(m_FirstRow + NN_INVENTORY_ROWS) > (unsigned)rowCount)
         {
@@ -151,7 +141,6 @@ void CNNScanner::Update()
         Update();
     }
 
-    // The damage bars hidden.
     for (int row = 0; row < NN_INVENTORY_ROWS; ++row)
         m_ItemDamage[row]->HideAndDeactivate();
 
@@ -171,7 +160,6 @@ bool CNNScanner::ProcessMessage(unsigned msg, unsigned param2, unsigned param3)
     return CNNInventory::ProcessMessage(msg, param2, param3);
 }
 
-// Copy the cargo and update immediately before forwarding the property to the inventory.
 // Retail: 0x004b7050
 intptr_t CNNScanner::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
 {
@@ -185,7 +173,6 @@ intptr_t CNNScanner::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
     }
     else if (msg == INV_SCANNER_PROP_SET_CARGO)
     {
-        // The clear runs first, so param2 == &m_ScannedCargo leaves the list empty.
         m_Ship.ShipArchID = (unsigned)param3;
         m_ScannedCargo.Clear();
         EquipDescList const* const source = reinterpret_cast<EquipDescList const*>(param2);
@@ -219,11 +206,11 @@ bool CNNScanner::OnEvent(unsigned msgID)
     return true;
 }
 
-// Ask the bar to close its panel before testing whether the scanner can open.
+// An open panel would refuse the scanner, so it is closed first.
 // Retail: 0x004b6b60
 void OpenNNScanner(EquipDescList const* cargo, unsigned shipArchID)
 {
-    NNMainButtonOnModalOpen(); // before any test
+    NNMainButtonOnModalOpen();
 
     if (!CanShowScanner())
         return;

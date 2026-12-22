@@ -1,6 +1,4 @@
-// Shared state and entry points of the NeuroNet system: the pause and resume pair of the modal
-// dialogs, the CNNMainButton, arrival-text and mission-message singletons and their helpers,
-// NNSystemInit and NNSystemShutdown.
+// The state and the functions that the NeuroNet windows share.
 //
 // Retail: freelancer.exe, the NeuroNet system functions around NN_Pause and NN_MainButton.
 
@@ -8,76 +6,52 @@
 
 #include "Math/Math3D.h"
 
-// The pause/resume pair every NeuroNet modal dialog (NN_Exit, NN_NetworkOperation, NN_Error,
-// BlockingDialog) brackets itself with. NN_Prompt does not: neither its constructor, destructor,
-// Create nor any close path calls them.
-
-// Pauses the client server tick, then remembers the software-cursor draw flag, forces it on and
-// returns the remembered value. The dialogs keep the result in a member of their own and hand it
-// back to NNModalResumeGame.
+// Pauses the game for a modal dialog and shows the cursor. Returns the previous cursor flag for
+// NNModalResumeGame.
 bool NNModalPauseGame();
 
-// Resumes the client server tick, then restores the cursor draw flag to cursorDrawFlag.
 void NNModalResumeGame(bool cursorDrawFlag);
 
-// Raised by the NeuroNet windows while one of them holds the screen and tested by the code that
-// must stay out of the way then (NNMainButtonOnUnclaimedMouse, CNNPause, ...). The space
-// teardown clears it, and the ship's jump states also write it (set on entering jump state 1,
-// cleared on leaving state 5, in CClientShipGameobj::SetJumpState).
+// A NeuroNet window holds the screen, and other windows and input must wait. The jump of the
+// player's ship sets it too.
 extern bool g_NNScreenUp;
 
-// The CNNMainButton singleton (class in NNMainButton.h). Set by its constructor and cleared by
-// its destructor; NNSystemInit makes it, NNSystemShutdown deletes it.
+// Null without the NeuroNet bar.
 class CNNMainButton;
 class CWinControl;
 extern CNNMainButton* g_NNMainButton;
 
-// The NeuroNet system: when CNNMainButton does not exist yet, clears g_NNStoryStarKeepPending,
-// makes the KnowledgeMap and InfocardMap singletons, makes NN_MainButton through the WinFactory
-// when createMainButton, and runs NNVoiceInit.
+// Does nothing when the main button exists.
 void NNSystemInit(bool createMainButton);
 
-// Destroys and deletes CNNMainButton, hides the trade window, frees the KnowledgeMap and
-// InfocardMap, tears down the arrival caption, resets the story star and destroys the
-// CNNMissionMessage window.
 void NNSystemShutdown();
 
-// The CNNMissionMessage window (NNMissionMessage.h); its constructor sets it, its destructor
-// clears it.
+// The mission message window (NNMissionMessage.h), or null.
 extern CWinControl* g_NNMissionMessage;
 
-// With a CNNMissionMessage window: clears g_NNScreenUp and deletes the window's subtree.
+// Also clears g_NNScreenUp.
 void NNMissionMessageDestroy();
 
-// Cleared by NNSystemInit, set by the story star's button dispatcher; while set StoryStarReset
-// keeps the story star's pending list (NNStoryStar.cpp).
+// While set, StoryStarReset keeps the pending list of the story star.
 extern bool g_NNStoryStarKeepPending;
 
-// Null when there is no CNNMainButton, else the icon button of panel panelID.
+// Null without a main button.
 CWinControl* NNMainButtonGetPanelButton(int panelID);
 
-// The CNNArrivalText singleton, set by its constructor and cleared by its destructor. Class and
-// factory in NNArrivalText.h / NNArrivalText.cpp.
+// The arrival caption (NNArrivalText.h), or null.
 class CNNArrivalText;
 extern CNNArrivalText* g_NNArrivalText;
 
-// Makes the NN_ArrivalText window through the WinFactory when there is none, then
-// ShowSystemArrival(false) on it. The other entry points are in NNArrivalText.h.
+// Calls ShowSystemArrival(false) and creates the window when needed.
 void NNArrivalTextShow();
 
-// CNNMainButton::ClosePanel when there is a main button. Called by the NeuroNet windows' Create
-// bodies (NN_Exit, ...) before they build their controls.
+// Closes the open panel. The other NeuroNet windows call it before they build their controls.
 void NNMainButtonOnModalOpen();
 
-// CNNMainButton::SetPanelOrigin when there is a main button: the three floats become the origin
-// of panel panelID. Called by CNNInventory, among others from its destructor.
 void NNMainButtonSetPanelOrigin(int panelID, Vector const* origin);
 
-// Whether the main button exists and has a panel open.
 bool NNMainButtonHasActivePanel();
 
-// The mouse message nobody else claimed (WM_LBUTTONDOWN for an unclaimed left press). With the
-// cursor drawn and no NeuroNet screen up: in space it goes to the mouse-flight hook
-// OnMouseFlightRawMessage; docked, with the main button idle, it shows the "click on characters
-// and buttons" hint and voice line.
+// Takes the mouse message that no control has used. In space it goes to the mouse flight; in a base
+// it shows the hint to click on a character or a room.
 void NNMainButtonOnUnclaimedMouse(unsigned msg, unsigned wParam, unsigned lParam);

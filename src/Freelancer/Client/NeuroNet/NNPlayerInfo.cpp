@@ -1,5 +1,4 @@
-// The player information sheet: Create, the statistics and faction rows, drawing and the
-// click handling. See NNPlayerInfo.h.
+// The player information window: the statistics, the factions and their info cards.
 //
 // Retail: freelancer.exe, class NN_PlayerInfo.
 
@@ -52,7 +51,6 @@ CWinfactory<CNNPlayerInfo> g_NNPlayerInfoFactory("NN_PlayerInfo");
 
 CNNPlayerInfo* g_NNPlayerInfo = nullptr;
 
-// Helpers local to this file.
 namespace
 {
     char const INFO_WINDOW_MESH[] = "Interface\\NeuroNet\\Inventory\\CHAR_infowindow.cmp";
@@ -60,7 +58,7 @@ namespace
     char const UNFRIENDLY_BAR_MESH[] = "Interface\\NeuroNet\\Inventory\\PSTAT_grandienthate.3db";
     char const FRIENDLY_BAR_MESH[] = "Interface\\NeuroNet\\Inventory\\PSTAT_grandientlove.3db";
 
-    // Comma-separated faction nicknames from [PlayerInfo] always_listed_factions.
+    // [PlayerInfo] always_listed_factions: nicknames, separated by commas.
     char s_AlwaysListedFactions[0x100] = "li_p_grp";
 
     const DecompExtended::Key PLAYER_INFO_KEYS[] = {
@@ -76,25 +74,22 @@ namespace
 
     bool IsMultiplayerHiddenStat(unsigned stat)
     {
-        // Outside single player the worth row is shown (the next-level row stays hidden).
         return stat == PLAYER_STAT_NEXT_LEVEL;
     }
 
-    // Added to the attitude of the player's own faction when the rows are sorted, so that it
-    // comes last.
+    // Puts the player's own faction last.
     constexpr double OWN_FACTION_SORT_BONUS = 10.0;
     // The next-level requirement of a player at the highest level.
     constexpr int MAX_LEVEL_REQUIREMENT = 0x7fffffff;
-    // The time between two requests for fresh statistics. The timer starts at it, so the first
-    // Draw asks at once.
+    // The timer starts at this value, so the first Draw sends a request.
     constexpr double STATS_REQUEST_INTERVAL_SECONDS = 1.0;
-    // The depth of the darkening quads over the reputation bars, in front of the bar.
+    // In front of the bar.
     constexpr float BAR_SHADE_DEPTH = 0.001f;
 
     wchar_t const INT_FORMAT[] = L"%d";
     wchar_t const TIME_FORMAT[] = L"%.02d:%.02d:%.02d";
 
-    // Gaps take vertical space without consuming a player stat slot.
+    // An entry of HEADING_IDS that adds space instead of a row.
     constexpr unsigned HEADING_GAP = 1;
     unsigned const HEADING_IDS[] = {
         IDS_PLAYER_INFO_LEVEL, IDS_PLAYER_INFO_WORTH, IDS_PLAYER_INFO_NEXT_LEVEL,
@@ -118,9 +113,7 @@ namespace
         SetScratchText(control);
     }
 
-    // The player's affiliation as SortFactions and Draw read it: NO_AFFILIATION in single
-    // player, else Vibe::GetAffiliation of the player's vibe (the value stays NO_AFFILIATION
-    // when it writes nothing).
+    // NO_AFFILIATION in single player.
     unsigned PlayerAffiliation()
     {
         unsigned affiliation = NO_AFFILIATION;
@@ -132,8 +125,7 @@ namespace
         return affiliation;
     }
 
-    // Begins a quad in bar's frame (its orientation, offset plus position); the caller then gives
-    // the four corners.
+    // Begins a quad in the frame of bar; the caller adds the corners.
     void BindBarFrame(CWinControl const* bar)
     {
         Transform frame;
@@ -149,7 +141,7 @@ namespace
         Win3DBegin(WIN3D_QUADS);
     }
 
-    // Darkens bar from edgeX to its end at endX. The depth test stays at D3DCMP_ALWAYS.
+    // Leaves the depth test at D3DCMP_ALWAYS.
     void DrawBarShade(CWinControl const* bar, float edgeX, float endX)
     {
         float const halfY = bar->HalfExtents.y;
@@ -166,7 +158,6 @@ namespace
     }
 } // namespace
 
-// Opening the sheet marks the configured factions as visited on the server.
 CNNPlayerInfo::CNNPlayerInfo()
     : m_CloseButton(nullptr)
     , m_PlayerStatsTitle(nullptr)
@@ -191,7 +182,7 @@ CNNPlayerInfo::CNNPlayerInfo()
         m_StatHeadings[stat] = nullptr;
     }
 
-    // Show these factions even before the player meets them.
+    // These factions are listed before the player meets them.
     char name[0x40];
     char const* cursor = s_AlwaysListedFactions;
     while ((cursor = DecompExtended::NextListItem(cursor, name, sizeof(name))) != nullptr)
@@ -233,7 +224,6 @@ void CNNPlayerInfo::CreateFactionRow(int row)
                                                 NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
     }
 
-    // Shared by both bars.
     float const barY = rowY + 0.134f;
     Vector const half = {0.061f, 0.014f, 0.0f};
     Vector const zero = {0.0f, 0.0f, 0.0f};
@@ -245,14 +235,13 @@ void CNNPlayerInfo::CreateFactionRow(int row)
             STATIC_FLAG_NO_MESH_RENDER | STATIC_FLAG_NO_CLEAR_RENDER, controlName,
             UNFRIENDLY_BAR_MESH, &position, nullptr, &half, &zero);
     }
-    // The HUD chrome colour with a third of its alpha.
     ColorRGBA8 colour = g_HUDChromeColorRGBA;
     colour.a = (unsigned char)(colour.a / 3);
     m_UnfriendlyBars[row]->SetMeshColours(colour, colour);
 
     sprintf(controlName, "PlayerInfofriendlyBar%d", row);
     {
-        Vector const position = {-0.17040001f, barY, 0.0f}; // one ulp below -0.1704f
+        Vector const position = {-0.17040001f, barY, 0.0f};
         m_FriendlyBars[row] = CreateStaticControl(
             STATIC_FLAG_NO_MESH_RENDER | STATIC_FLAG_NO_CLEAR_RENDER, controlName,
             FRIENDLY_BAR_MESH, &position, nullptr, &half, &zero);
@@ -264,8 +253,8 @@ void CNNPlayerInfo::CreateStatRows()
 {
     char controlName[0x80];
 
-    // The two statistics multiplayer can hide both precede the first gap, so their
-    // table indices match their stat slots. Hidden rows take no space.
+    // tableIndex equals the slot only before the first gap, where the hidden row is. A hidden row
+    // takes no space.
     float y = 0.0f;
     int pair = 0;
     unsigned tableIndex = 0;
@@ -340,7 +329,6 @@ bool CNNPlayerInfo::Create(CWin3D* newParent, void* data)
                                                0.355f, 0.03f, 1.65f, IDS_STATS, FONT_ALIGN_CENTER,
                                                NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
     }
-    // The infocard, created invisible.
     {
         Vector const position = {0.01f, 0.172f, 0.0f};
         m_FactionInfoCard = CreateRichTextWin("FactionInfoCard", 0.384f, 0.34f, &position,
@@ -382,7 +370,6 @@ bool CNNPlayerInfo::Create(CWin3D* newParent, void* data)
     return CWin3D::Create(newParent, data);
 }
 
-// Map clicks to scrolled faction rows and switch between statistics and a faction card.
 // Retail: 0x004a80e0
 intptr_t CNNPlayerInfo::SetProperty(int msg, uintptr_t control, uintptr_t param3)
 {
@@ -404,7 +391,6 @@ intptr_t CNNPlayerInfo::SetProperty(int msg, uintptr_t control, uintptr_t param3
 
     if (control == reinterpret_cast<uintptr_t>(m_CloseInfocardButton))
     {
-        // Restore the visible statistics after closing the faction infocard.
         m_FactionInfoCard->Flags &= ~WIN3D_VISIBLE;
         m_CloseInfocardButton->HideAndDeactivate();
         m_CloseInfocardText->HideAndDeactivate();
@@ -431,14 +417,12 @@ intptr_t CNNPlayerInfo::SetProperty(int msg, uintptr_t control, uintptr_t param3
     return 0;
 }
 
-// Hiding the sheet removes it from the bar and destroys the window tree.
 // Retail: 0x00475430
 bool CNNPlayerInfo::ProcessMessage(unsigned msg, unsigned param2, unsigned param3)
 {
     if (msg != WIN_MSG_HIDE)
         return CWinControl::ProcessMessage(msg, param2, param3);
 
-    // No parent test.
     CWin3D::Reparent(this, nullptr);
     CWin3D::DeleteTree(this);
     return true;
@@ -464,7 +448,6 @@ void CNNPlayerInfo::UpdateFactionRow(int row, unsigned affiliation)
 
     m_FactionNames[row]->SetTextIDs(Reputation::GetName(faction.GroupID));
 
-    // The colour by attitude, pulsed for the player's own group.
     ColorRGBA8 colour = {0, 0, 0, 0};
     NNReputationColor(&colour, faction.Attitude);
     if (affiliation == faction.GroupID)
@@ -484,7 +467,6 @@ void CNNPlayerInfo::UpdateFactionRow(int row, unsigned affiliation)
     m_FactionFrames[row]->SetToolTipIDs(captionIDs);
 }
 
-// Only HUD draws advance the timer for requesting fresh statistics.
 // Retail: 0x004a8200
 void CNNPlayerInfo::Draw()
 {
@@ -499,7 +481,7 @@ void CNNPlayerInfo::Draw()
     CWireStaticControl::JoinColumn(m_FactionFrames, FACTION_ROWS);
     CWinControl::Draw();
 
-    // Each visible row's bar is darkened past its attitude.
+    // The part of the bar beyond the attitude is darkened.
     IRenderPipeline* const pipe = DALib::g_Pipeline;
     for (int row = 0; row < FACTION_ROWS; ++row)
     {
@@ -508,11 +490,9 @@ void CNNPlayerInfo::Draw()
             continue;
         NNPlayerInfoFaction const& faction = m_Factions.data()[index];
 
-        // The unfriendly bar only when the attitude is below 0.0f.
         CWinControl* bar = nullptr;
         if (faction.Attitude < 0.0f)
         {
-            // The quad from X to the left end.
             bar = m_UnfriendlyBars[row];
             float const halfX = bar->HalfExtents.x;
             float const x = halfX * (1.0f + 2.0f * faction.Attitude);
@@ -520,7 +500,6 @@ void CNNPlayerInfo::Draw()
         }
         else
         {
-            // The quad from -X to the right end.
             bar = m_FriendlyBars[row];
             float const halfX = bar->HalfExtents.x;
             float const x = halfX * (1.0f - 2.0f * faction.Attitude);
@@ -532,7 +511,7 @@ void CNNPlayerInfo::Draw()
                                nullptr, nullptr);
     }
 
-    // Once a second the server is asked for the stats (RequestPlayerStats with a zero dword).
+    // The statistics are requested once a second.
     double const timer = GetClientFrameTimeCapped() + m_StatsRequestTimer;
     m_StatsRequestTimer = (float)timer;
     if (!(timer > STATS_REQUEST_INTERVAL_SECONDS))
@@ -544,13 +523,12 @@ void CNNPlayerInfo::Draw()
                                  reinterpret_cast<unsigned char*>(&request), (int)sizeof(request));
 }
 
-// Sort by increasing attitude, adding ten to the player's own faction for comparison only.
 // Retail: 0x004a8750
 void CNNPlayerInfo::SortFactions()
 {
     unsigned const affiliation = PlayerAffiliation();
 
-    // Equal and unordered pairs keep their order.
+    // Equal attitudes keep their order.
     bool sorted = false;
     while (!sorted)
     {
@@ -576,7 +554,6 @@ void CNNPlayerInfo::SortFactions()
     }
 }
 
-// Rebuild the kill totals and the list of known factions from the server reply.
 // Retail: 0x004a8820
 void CNNPlayerInfo::OnPlayerStats(PlayerStatsHeader const* stats,
                                  PlayerStatsShipKills const* shipKills,
@@ -596,8 +573,7 @@ void CNNPlayerInfo::OnPlayerStats(PlayerStatsHeader const* stats,
         SetScratchText(m_StatValues[PLAYER_STAT_PLAY_TIME]);
     }
 
-    // Kills by the ship's type bits; a ship archetype that does not resolve
-    // counts nowhere.
+    // An unknown ship is not counted.
     int freighters = 0;
     int transports = 0;
     int battleships = 0;
@@ -639,7 +615,7 @@ void CNNPlayerInfo::OnPlayerStats(PlayerStatsHeader const* stats,
         GetIDsStringWWithRawFallback(IDS_PLAYER_INFO_MISSION, g_NNTextScratchB, g_NNTextScratchCapacity);
     SetScratchText(m_StatValues[PLAYER_STAT_NEXT_LEVEL]);
 
-    // List visited factions (visit flags bit 0), excluding story factions.
+    // The factions that the player has met, without those of the story.
     m_Factions.clear();
     m_FactionCount = 0;
     for (int entry = 0; entry < stats->ReputationCount; ++entry)
@@ -663,7 +639,7 @@ void CNNPlayerInfo::OnPlayerStats(PlayerStatsHeader const* stats,
 // Retail: 0x004a8e80
 void CNNPlayerInfo::ShowFactionInfocard(int row)
 {
-    // The row lies past the list when a stats packet shortens it after Draw showed the row.
+    // A new reply can have shortened the list since the last Draw.
     if (row < 0 || row >= m_FactionCount)
         return;
     unsigned const groupID = m_Factions.data()[row].GroupID;
@@ -693,7 +669,6 @@ void CNNPlayerInfo::ShowFactionInfocard(int row)
     m_FactionInfoCard->SetScrollOrigin(0, 0);
 }
 
-// Give the dealer the reputation table only when the player sheet is closed.
 // Retail: 0x004a8e40
 void NNPlayerInfoOnPlayerStats(PlayerStatsHeader const* stats, PlayerStatsShipKills const* shipKills,
                                Reputation::Relation const* reputations)
@@ -703,6 +678,6 @@ void NNPlayerInfoOnPlayerStats(PlayerStatsHeader const* stats, PlayerStatsShipKi
         g_NNPlayerInfo->OnPlayerStats(stats, shipKills, reputations);
         return;
     }
-    // No open window: the dealer takes the reputation count and table.
+    // Without the window the reply is for the dealer.
     CNNDealer::ApplyPlayerStatsFeeling(stats->ReputationCount, reputations);
 }

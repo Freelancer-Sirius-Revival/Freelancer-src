@@ -1,6 +1,5 @@
-// The NeuroNet system glue: NNSystemInit and NNSystemShutdown, the modal pause and resume, and the
-// CNNMainButton and mission-message helpers. The arrival caption window is in NNArrivalText.cpp.
-// Declared in NNModal.h.
+// The start and the end of the NeuroNet system, the pause for modal dialogs and the functions for
+// the main button.
 //
 // Retail: freelancer.exe, the NeuroNet system functions.
 
@@ -45,13 +44,10 @@
 bool g_NNScreenUp = false;
 CNNMainButton* g_NNMainButton = nullptr;
 
-// Constants local to this file.
 namespace
 {
-    // The voice line NNMainButtonOnUnclaimedMouse queues.
     unsigned const NN_VOICE_CLICK_ON_CHARACTERS_ID = CreateID("click_on_characters_and_buttons");
 
-    // How long the hint of an unclaimed click in a base stays up.
     constexpr float UNCLAIMED_MOUSE_HINT_SECONDS = 8.0f;
 } // namespace
 
@@ -92,7 +88,7 @@ CWinControl* g_NNMissionMessage = nullptr;
 // Retail: 0x0048a130
 void NNMissionMessageDestroy()
 {
-    // The pointer is not cleared here; the window's destructor does that.
+    // The destructor of the window clears the pointer.
     CWinControl* const window = g_NNMissionMessage;
     if (window == nullptr)
         return;
@@ -102,11 +98,9 @@ void NNMissionMessageDestroy()
 
 bool g_NNStoryStarKeepPending = false;
 
-// Initialize the maps and voice profile even when the caller skips the button bar.
 // Retail: 0x0045a100
 void NNSystemInit(bool createMainButton)
 {
-    // Nothing when CNNMainButton already exists.
     if (g_NNMainButton != nullptr)
         return;
     g_NNStoryStarKeepPending = false;
@@ -117,11 +111,10 @@ void NNSystemInit(bool createMainButton)
     NNVoiceInit();
 }
 
-// Tear down the bar before the maps and reset the story star before removing the banner.
+// The bar goes before the maps, and the story star is reset before the banner is removed.
 // Retail: 0x0045a140
 void NNSystemShutdown()
 {
-    // The pointer is re-read between Destroy and delete.
     if (g_NNMainButton != nullptr)
     {
         g_NNMainButton->Destroy();
@@ -132,13 +125,10 @@ void NNSystemShutdown()
     KnowledgeMapDestroy();
     InfocardMapDestroy();
     NNArrivalTextDestroy();
-    // The story star's pending list unless g_NNStoryStarKeepPending, then the mission-objective
-    // banner.
     StoryStarReset();
     NNMissionMessageDestroy();
 }
 
-// Forward unclaimed input to mouse flight in space or give a hint while docked.
 // Retail: 0x0045a270
 void NNMainButtonOnUnclaimedMouse(unsigned msg, unsigned, unsigned)
 {
@@ -147,7 +137,6 @@ void NNMainButtonOnUnclaimedMouse(unsigned msg, unsigned, unsigned)
     if (g_NNScreenUp)
         return;
 
-    // In space the message goes to the mouse-flight hook.
     if (!IsSetID(GetPlayerBaseID()))
     {
         OnMouseFlightRawMessage(msg);
@@ -165,7 +154,6 @@ void NNMainButtonOnUnclaimedMouse(unsigned msg, unsigned, unsigned)
     record.Reset();
     record.IDs = IDS_HINT_CLICK_CHARACTER_OR_ROOM;
     record.IDsAlt = IDS_HINT_CLICK_CHARACTER_OR_ROOM;
-    // In the base's "Cityscape" room the ids are IDS_HINT_CLICK_ROOM_ICONS instead.
     CRoomRuntime* const runtime = GetClientCurrentLocationRuntime();
     BaseData* const base = GetClientCurrentLocationBaseData();
     if (runtime != nullptr && base != nullptr &&
@@ -179,7 +167,6 @@ void NNMainButtonOnUnclaimedMouse(unsigned msg, unsigned, unsigned)
     NNVoiceEnqueue(NN_VOICE_CLICK_ON_CHARACTERS_ID, false);
 }
 
-// Return the old cursor flag so the closing dialog can restore it.
 // Retail: 0x004a7670
 bool NNModalPauseGame()
 {

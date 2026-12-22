@@ -1,5 +1,4 @@
-// The load / save window: building the save list, the buttons, the confirmation flows and the
-// loading and saving of a character. See NNLoadSave.h.
+// The window for loading and saving a game.
 //
 // Retail: freelancer.exe, Client\nn\NN_LoadSave.cpp, class NN_LoadSave.
 
@@ -46,7 +45,6 @@ CWinfactory<CNNLoadSave> g_NNLoadSaveFactory("NN_LoadSave");
 
 wchar_t g_NNLoadSaveText[0x100];
 
-// Constants and helpers local to this file.
 namespace
 {
     char const BLACK_PLANE_MESH[] = "Interface\\NeuroNet\\MISC_bigblackplane.3db";
@@ -57,25 +55,19 @@ namespace
     char const CLOSE_MESH[] = "Interface\\NeuroNet\\Inventory\\x.3db";
     wchar_t const EMPTY_TEXT[] = L"";
 
-    // The depth of every control but the black plane.
+    // In front of the black plane.
     constexpr float CONTROL_DEPTH = -1.05f;
-    // The centre of the page buttons, their texts and the info frame below them.
     constexpr float BUTTON_X = -0.32999998f;
-    // Half the width of the five page buttons' hit boxes (0.13 covers the full button width).
     constexpr float BUTTON_HALF_WIDTH = 0.13f;
 
-    // The rows the save list shows in save mode (below the description edit) and in the load
-    // modes; the list's height and text scale follow from the count.
+    // The save mode has fewer rows because of the description.
     constexpr int SAVE_MODE_VISIBLE_ROWS = 16;
     constexpr int LOAD_MODE_VISIBLE_ROWS = 20;
     constexpr float LIST_ROW_HEIGHT = 0.032538f;
 
-    // The longest save description the edit takes.
     constexpr int SAVE_NAME_MAX_CHARS = 30;
-    // A <prefix>N save name above this number does not count for the next generated number.
     constexpr long MAX_GENERATED_SAVE_NUMBER = 1000000000;
 
-    // One of the five page buttons, which stand below each other.
     CNNButtonControl* CreatePageButton(CNNLoadSave* window, char const* name, float y,
                                        int toolTipIDs)
     {
@@ -94,7 +86,6 @@ namespace
                                          TEXT_ANCHOR_CENTER);
     }
 
-    // One line of the info panel.
     CNNTextControl* CreateInfoText(CNNLoadSave* window, char const* name, float y)
     {
         Vector const position = {-0.32f, y, CONTROL_DEPTH};
@@ -144,10 +135,8 @@ CNNLoadSave::CNNLoadSave()
 // Retail: 0x00485a60
 CNNLoadSave::~CNNLoadSave()
 {
-    // The member and base destructors do the work.
 }
 
-// Set up the controls for this mode, then pause and request the saved characters.
 // Retail: 0x00485be0
 bool CNNLoadSave::Create(CWin3D* newParent, void* data)
 {
@@ -171,7 +160,7 @@ bool CNNLoadSave::Create(CWin3D* newParent, void* data)
                                 TEXT_ANCHOR_CENTER);
     m_Title->SetTextIDs(IDS_LOAD_SAVE_TITLE);
 
-    // Save and Load share the first row. The mode determines which one is visible.
+    // Save and Load share a place.
     float const buttonY = 0.27f;
     m_Buttons[BUTTON_SAVE] = CreatePageButton(this, "LoadSave_SaveGame", buttonY,
                                               IDS_TIP_SAVE_GAME_TYPED_DESCRIPTION);
@@ -195,11 +184,9 @@ bool CNNLoadSave::Create(CWin3D* newParent, void* data)
     m_ButtonTexts[BUTTON_RESUME] =
         CreatePageButtonText(this, "LoadSave_ResumeGameText", buttonY - 0.273f);
 
-    // The five consecutive caption IDs follow ButtonSlot order.
     for (int index = 0; index < BUTTON_COUNT; ++index)
         m_ButtonTexts[index]->SetTextIDs(IDS_SAVE_GAME + index);
 
-    // The disabled buttons still pulse between the HUD colour and amber.
     for (int index = 0; index < BUTTON_COUNT; ++index)
     {
         CNNTextControl* const text = m_ButtonTexts[index];
@@ -212,8 +199,6 @@ bool CNNLoadSave::Create(CWin3D* newParent, void* data)
         STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_COLORING | STATIC_FLAG_NO_CLEAR_RENDER,
         "LoadSave_InfoFrame", INFO_FRAME_MESH, &infoFramePosition, nullptr, &zero, &zero);
 
-    // The info texts from the top down, title and data in turn. Every Y is a single float
-    // subtraction.
     float const infoY = -0.125f;
     m_InfoTitles[INFO_LOCATION] = CreateInfoText(this, "LoadSave_InfoLocationTitle", infoY);
     m_InfoValues[INFO_LOCATION] = CreateInfoText(this, "LoadSave_InfoLocationData", infoY - 0.02f);
@@ -238,7 +223,6 @@ bool CNNLoadSave::Create(CWin3D* newParent, void* data)
     if (m_Mode != NN_LOAD_SAVE_MODE_SAVE)
         listY = 0.21f;
 
-    // Width 0.4, offset {-0.142, Y, -1.05}.
     m_NameList.Create(this, nullptr);
     m_NameList.Height = listHeight;
     m_NameList.VisibleRows = m_VisibleRows;
@@ -249,7 +233,6 @@ bool CNNLoadSave::Create(CWin3D* newParent, void* data)
     m_NameListOffset[1] = listY;
     m_NameListOffset[2] = CONTROL_DEPTH;
 
-    // Width 0.14, offset {0.258, Y, -1.05}.
     m_TimeList.Create(this, nullptr);
     m_TimeList.Height = listHeight;
     m_TimeList.DrawFrame = false;
@@ -262,7 +245,6 @@ bool CNNLoadSave::Create(CWin3D* newParent, void* data)
 
     if (m_Mode == NN_LOAD_SAVE_MODE_SAVE)
     {
-        // The edit is not null-tested.
         float const descripX = 0.125f;
         float const descripY = 0.158f;
         Vector const editPosition = {descripX - 0.26f, descripY + 0.015f, CONTROL_DEPTH};
@@ -292,7 +274,6 @@ bool CNNLoadSave::Create(CWin3D* newParent, void* data)
         m_DescripText = nullptr;
     }
 
-    // The scroll bar: Y / H 0.107 / 0.37 in save mode, else 0.21 / 0.465.
     float scrollY = 0.21f;
     float scrollHeight = 0.465f;
     if (m_Mode == NN_LOAD_SAVE_MODE_SAVE)
@@ -310,7 +291,6 @@ bool CNNLoadSave::Create(CWin3D* newParent, void* data)
                                         nullptr, nullptr, &closePosition, nullptr, &closeHalf,
                                         IDS_TIP_CLOSE, NO_TOOL_TIP, NO_COMMAND);
 
-    // The buffer is used even after a failed lookup.
     wchar_t prefixText[0x100];
     if (GetIDsStringWWithRawFallback(IDS_SAVE_LOWERCASE, prefixText,
                                      (int)(sizeof(prefixText) / sizeof(prefixText[0]))) == 0)
@@ -365,7 +345,7 @@ bool CNNLoadSave::Create(CWin3D* newParent, void* data)
     return CWin3D::Create(newParent, data);
 }
 
-// Destroy both embedded lists before deleting the rest of the window tree.
+// The two lists are members and must be destroyed before the window.
 void CNNLoadSave::ResumeAndDelete()
 {
     NNModalResumeGame(m_CursorDrawFlag);
@@ -397,8 +377,7 @@ CWinControl* CNNLoadSave::ButtonTextFor(uintptr_t button) const
 // Retail: 0x00486b80
 bool CNNLoadSave::OnEvent(unsigned msgID)
 {
-    // Only USER_CANCEL, which is consumed either way; NN_LOAD_SAVE_MODE_STORY_STAR keeps the
-    // window.
+    // NN_LOAD_SAVE_MODE_STORY_STAR cannot be cancelled.
     if (msgID != USER_CANCEL)
         return false;
     if (m_Mode != NN_LOAD_SAVE_MODE_STORY_STAR)
@@ -406,11 +385,10 @@ bool CNNLoadSave::OnEvent(unsigned msgID)
     return true;
 }
 
-// Enter can save again only after a draw with the refreshed list.
+// Enter can save again only after a frame has shown the new list.
 // Retail: 0x00486c10
 void CNNLoadSave::Draw()
 {
-    // The software cursor is forced on.
     if (!GetClientMouseCursorDrawFlag())
         SetClientMouseCursorDrawFlag(true);
     Win3DFlushBeforeOverlayDraw();
@@ -422,8 +400,7 @@ void CNNLoadSave::Draw()
 // Retail: 0x00486c50
 bool CNNLoadSave::ProcessMessage(unsigned msg, unsigned param2, unsigned param3)
 {
-    // The list clicks, the confirm dialog's answer and the USER_CANCEL / USER_ENTER relays go on
-    // to SetProperty; always false.
+    // Returns false for every message.
     if (msg == WIN_MSG_PRESS || msg == WIN_MSG_DOUBLE_CLICK || msg == WIN_MSG_CONFIRM_ANSWER || msg == WIN_MSG_ESCAPE || msg == WIN_MSG_ENTER)
         SetProperty((int)msg, param2, param3);
     return false;
@@ -450,7 +427,6 @@ void CNNLoadSave::HandleConfirmAnswer(bool yes)
     switch (m_ConfirmMode)
     {
     case LOAD_SAVE_CONFIRM_DELETE:
-        // Delete the selected save.
         if (yes && m_NameList.SelectedIndex != -1)
         {
             CharacterID const id = m_Entries[m_NameList.SelectedIndex].Info->ID;
@@ -465,14 +441,12 @@ void CNNLoadSave::HandleConfirmAnswer(bool yes)
         }
         break;
     case LOAD_SAVE_CONFIRM_MAIN_MENU:
-        // Back to the main menu at the next Update.
         if (yes)
             m_ExitToMainMenu = true;
         break;
     case LOAD_SAVE_CONFIRM_SAVE_FAILED:
         break;
     case LOAD_SAVE_CONFIRM_OVERWRITE:
-        // Overwrite: the save SaveGame would have made, with m_OverwriteID as the character.
         if (yes)
         {
             CharacterID const id = m_OverwriteID;
@@ -516,7 +490,6 @@ void CNNLoadSave::HandleButtonClick(uintptr_t button)
     }
     if (button == reinterpret_cast<uintptr_t>(m_Buttons[BUTTON_DELETE]))
     {
-        // "Delete <name>?"
         if (!m_ButtonEnabled[BUTTON_DELETE] || m_NameList.SelectedIndex == -1)
             return;
         wchar_t format[0x400];
@@ -527,14 +500,12 @@ void CNNLoadSave::HandleButtonClick(uintptr_t button)
             m_DescripEdit->Deactivate(false);
         GetIDsStringWWithRawFallback(IDS_CONFIRM_DELETE_FORMAT, format,
                                      (int)(sizeof(format) / sizeof(format[0])));
-        // The swprintf is bounded by the buffer.
         swprintf(text, sizeof(text) / sizeof(text[0]), format, name);
         NNConfirmOpen(this, text, "ConfirmPlayerText");
         return;
     }
     if (button == reinterpret_cast<uintptr_t>(m_Buttons[BUTTON_MAIN_MENU]))
     {
-        // "Quit to the main menu?"; both lists stop taking clicks while it is up.
         if (!m_ButtonEnabled[BUTTON_MAIN_MENU])
             return;
         wchar_t text[0x400];
@@ -564,14 +535,11 @@ void CNNLoadSave::HandleButtonClick(uintptr_t button)
     g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", __FILE__, __LINE__, "Unknown button\n");
 }
 
-// Keep the two list columns in step and route confirmation replies to the pending action.
 // Retail: 0x00486ca0
 intptr_t CNNLoadSave::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
 {
-    // Every path returns 0; nothing reaches CWinControl's SetProperty.
     if ((unsigned)msg > WIN_MSG_CONFIRM_ANSWER)
     {
-        // The list clicks and the USER_CANCEL / USER_ENTER relays.
         int const row = (int)param3;
         switch ((unsigned)msg)
         {
@@ -580,7 +548,6 @@ intptr_t CNNLoadSave::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
             return 0;
         case WIN_MSG_DOUBLE_CLICK:
         {
-            // A double click loads, in NN_LOAD_SAVE_MODE_LOAD and NN_LOAD_SAVE_MODE_STORY_STAR.
             if (m_Mode != NN_LOAD_SAVE_MODE_LOAD && m_Mode != NN_LOAD_SAVE_MODE_STORY_STAR)
                 return 0;
             int const selected = SelectListRow(row);
@@ -590,7 +557,6 @@ intptr_t CNNLoadSave::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
             return 0;
         }
         case WIN_MSG_ESCAPE:
-            // USER_CANCEL through OnEvent.
             OnEvent(USER_CANCEL);
             return 0;
         case WIN_MSG_ENTER:
@@ -620,7 +586,6 @@ intptr_t CNNLoadSave::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
         return 0;
     case WIN_NOTIFY_HIGHLIGHT:
     {
-        // The pointer entered a button: its caption, when shown, highlights.
         CWinControl* const caption = ButtonTextFor(param2);
         if (caption == nullptr || !caption->HasFlag(WIN3D_ACTIVE))
             return 0;
@@ -629,7 +594,6 @@ intptr_t CNNLoadSave::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
     }
     case WIN_NOTIFY_UNHIGHLIGHT:
     {
-        // It left: the colour goes back to the HUD chrome colour.
         CWinControl* const caption = ButtonTextFor(param2);
         if (caption == nullptr || !caption->HasFlag(WIN3D_ACTIVE))
             return 0;
@@ -638,7 +602,6 @@ intptr_t CNNLoadSave::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
         return 0;
     }
     case WIN_NOTIFY_SCROLL_VALUE:
-        // The scroll bar moved: param3 is the first visible row of both lists.
         m_NameList.FirstVisible = (int)param3;
         m_TimeList.FirstVisible = (int)param3;
         return 0;
@@ -647,7 +610,6 @@ intptr_t CNNLoadSave::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
     }
 }
 
-// Compare the typed name with the selected row before generating a name for an empty edit.
 // Retail: 0x00487550
 void CNNLoadSave::SaveGame()
 {
@@ -663,14 +625,14 @@ void CNNLoadSave::SaveGame()
     else
         m_SaveName[0] = 0;
 
-    // A different name than the selected row's makes a new save.
+    // A changed name makes a new save.
     if (selected != nullptr)
     {
         if (wcscmp(selected->Name.c_str(), m_SaveName) != 0)
             m_OverwriteID.Buffer[0] = 0;
     }
 
-    // No name: the prefix and the next number.
+    // Without a name, one with the next number is made.
     if (m_SaveName[0] == 0)
     {
         wcscpy(m_SaveName, m_SaveNamePrefix.c_str());
@@ -679,7 +641,6 @@ void CNNLoadSave::SaveGame()
 
     if (m_OverwriteID.Buffer[0] != 0)
     {
-        // "Overwrite?"
         wchar_t text[0x400];
         GetIDsStringWWithRawFallback(IDS_CONFIRM_OVERWRITE_SAVE, text,
                                      (int)(sizeof(text) / sizeof(text[0])));
@@ -710,9 +671,8 @@ void CNNLoadSave::SaveGame()
     m_ListRefreshed = true;
 }
 
-// Both load screens and the save dialog use two adjacent lists with a shared
-// selection. Reserve the widest local date and time across all rows so scrolling
-// never moves the column boundary. Keep the outside edges and scrollbar fixed.
+// The date column takes the width of its widest entry, so that it does not move while scrolling.
+// The outer edges stay.
 void FitSaveListColumns(CUIListBoxBase& names, CUIListBoxBase& times, float depth)
 {
     float pixelsPerUnit = 0.0f;
@@ -732,7 +692,7 @@ void FitSaveListColumns(CUIListBoxBase& names, CUIListBoxBase& times, float dept
             widest = extent[0];
     }
 
-    // ListBox rounds the projected width down to whole pixels.
+    // The list box cuts the width to whole pixels.
     float const extra = (widest + 1) / pixelsPerUnit - times.Width;
     if (extra > 0.0f && extra < names.Width)
     {
@@ -741,8 +701,7 @@ void FitSaveListColumns(CUIListBoxBase& names, CUIListBoxBase& times, float dept
         times.Placement.translation.x -= extra;
     }
 
-    // Shorten only the displayed label. The edit box and the confirmation
-    // dialog still use the full description from the save record.
+    // Only the label in the list is shortened.
     int const gap = names.Font->GetLineHeight() / 6;
     int const available = (int)(names.Width * pixelsPerUnit) - gap;
     names.Font->MeasureString(extent, L"...", -1);
@@ -765,7 +724,7 @@ void FitSaveListColumns(CUIListBoxBase& names, CUIListBoxBase& times, float dept
     }
 }
 
-// Use all listed characters to choose the next save number before limiting the visible list.
+// All saves count for the next number, also those without a row in the list.
 // Retail: 0x004877f0
 void CNNLoadSave::RefreshSaveList()
 {
@@ -780,7 +739,6 @@ void CNNLoadSave::RefreshSaveList()
         if (m_Entries.capacity() < (size_t)count)
             m_Entries.reserve((size_t)count);
 
-        // One row per record that is not the restart save.
         for (int index = 0; index < count; ++index)
         {
             CharacterSet::CharacterInfo* const info = g_LoginMgr.CharacterAt(index);
@@ -796,7 +754,7 @@ void CNNLoadSave::RefreshSaveList()
             m_Entries.push_back(entry);
         }
 
-        // Saves failed while away.
+        // Saves that have failed since the last request.
         if (g_LoginMgr.SaveFailureCount != 0)
         {
             m_ConfirmMode = LOAD_SAVE_CONFIRM_SAVE_FAILED;
@@ -811,8 +769,7 @@ void CNNLoadSave::RefreshSaveList()
               "Failed to retrieve available save games\n");
     }
 
-    // The next generated number: the largest N among rows named <prefix>N (N <= 1000000000),
-    // plus 1.
+    // The number after the largest <prefix>N.
     int largest = 0;
     for (NNLoadSaveEntry const& entry : m_Entries)
     {
@@ -856,7 +813,7 @@ void CNNLoadSave::RefreshSaveList()
     }
 }
 
-// Update the details and available actions for a row. Index -1 clears the selection.
+// -1 clears the selection.
 // Retail: 0x00487cb0
 void CNNLoadSave::SelectSave(int index)
 {
@@ -901,7 +858,7 @@ void CNNLoadSave::SelectSave(int index)
     swprintf(number, sizeof(number) / sizeof(number[0]), L"%d", info->Rank);
     m_InfoValues[INFO_RANK]->SetText(number);
 
-    // A ship the data does not know (a save of a modded game) shows an empty line.
+    // The ship of another mod can be unknown.
     Archetype::CShipArchetype const* const ship =
         info->ShipArchetype != 0 ? Archetype::GetShip(info->ShipArchetype) : nullptr;
     if (ship != nullptr)
@@ -913,7 +870,6 @@ void CNNLoadSave::SelectSave(int index)
         m_InfoValues[INFO_SHIP]->SetText(EMPTY_TEXT);
     }
 
-    // NNLoadSaveEntryText's body.
     if (m_DescripEdit != nullptr)
     {
         wchar_t const* description = nullptr;
@@ -936,7 +892,7 @@ void CNNLoadSave::SelectSave(int index)
         m_DescripEdit->SetText(description, nullptr);
     }
 
-    // The restart / autosave records cannot be saved over or deleted.
+    // The restart and autosave records cannot be overwritten or deleted.
     if (!info->IsRestart && !info->IsAutoSave)
     {
         for (int button = 0; button < BUTTON_COUNT; ++button)
@@ -975,14 +931,12 @@ void CNNLoadSave::LoadSave(int index)
     FadeIn(true);
 }
 
-// Synchronize hover in both columns and handle a confirmed exit after the controls update.
 // Retail: 0x004881f0
 void CNNLoadSave::Update()
 {
     CWinControl::Update();
 
-    // Outside the main-menu question, the row under the pointer in either list is highlighted
-    // in both.
+    // The row under the pointer is highlighted in both lists.
     if (m_ConfirmMode != LOAD_SAVE_CONFIRM_MAIN_MENU)
     {
         int row = -1;
@@ -999,7 +953,6 @@ void CNNLoadSave::Update()
         }
     }
 
-    // Main menu confirmed: USER_EXIT_GAME, then close.
     if (!m_ExitToMainMenu)
         return;
     m_ExitToMainMenu = false;
@@ -1007,7 +960,6 @@ void CNNLoadSave::Update()
     ResumeAndDelete();
 }
 
-// Each list goes to the window position plus its offset (float adds).
 void CNNLoadSave::PlaceWithLists(Vector const& offset)
 {
     PlaceAtOffset(offset);
@@ -1035,7 +987,6 @@ void OpenNNLoadSave(NNLoadSaveMode mode)
     loadSave->CaptureMouse();
 }
 
-// Resource descriptions share one buffer. Other descriptions belong to the character.
 // Retail: 0x00488b70
 wchar_t const* NNLoadSaveEntryText(CharacterSet::CharacterInfo const* info)
 {

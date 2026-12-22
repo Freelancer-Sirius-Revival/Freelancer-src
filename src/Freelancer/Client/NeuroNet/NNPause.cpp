@@ -1,5 +1,4 @@
-// The pause window: building its buttons, the per-frame update, key handling and DoAction. See
-// NNPause.h.
+// The pause window.
 //
 // Retail: freelancer.exe, Client\nn\NN_Pause.cpp, class NN_Pause.
 
@@ -36,13 +35,12 @@
 
 CWinfactory<CNNPause> g_NNPauseFactory("NN_Pause");
 
-// Constants and helpers local to this file.
 namespace
 {
     char const PAUSE_BLACK_PLANE_MESH[] = "Interface\\NeuroNet\\MISC_bigblackplane.3db";
     char const PAUSE_FRAME_MESH[] = "Interface\\NeuroNet\\Options\\escapewindow2.cmp";
 
-    // The pause menu (F1) opens in space in multiplayer.
+    // [Interface] pause_menu_in_space_multiplayer.
     bool s_PauseMenuInSpaceMultiplayer = true;
 
     const DecompExtended::Key PAUSE_KEYS[] = {
@@ -54,11 +52,10 @@ namespace
 
     DecompExtended::Registration s_PauseKeysRegistration(PAUSE_KEYS);
 
-    // The button count of the single player menu outside a base (no Save); its rows are spaced
-    // wider.
+    // Without the Save button; the rows are farther apart.
     constexpr int SHORT_MENU_BUTTONS = 4;
 
-    // The caption and the tool tip of an action's row. False for an action without a row.
+    // False for an action without a button.
     bool FindActionTexts(PauseAction action, unsigned& outCaptionIDs, unsigned& outToolTipIDs)
     {
         switch (action)
@@ -121,7 +118,6 @@ int CNNPause::ChooseButtonActions()
     int count = 0;
     if (SinglePlayer())
     {
-        // CanSkipAll is asked whether docked or not.
         bool const docked = GetClientLocationCurrentBase() != 0;
         bool const canSkip = g_GFScriptManager.CanSkipAll();
         if (canSkip && docked)
@@ -152,11 +148,9 @@ int CNNPause::ChooseButtonActions()
     return count;
 }
 
-// Choose the menu rows for the current game mode before taking input focus.
 // Retail: 0x004a6ba0
 bool CNNPause::Create(CWin3D* newParent, void* data)
 {
-    // No g_NNKeepPanelOpen test before closing the main button's panel here, unlike NN_Exit.
     NNMainButtonOnModalOpen();
     CNavBar::CloseBarService(true);
     NNRolloverHideGlobal();
@@ -174,14 +168,12 @@ bool CNNPause::Create(CWin3D* newParent, void* data)
         STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_COLORING | STATIC_FLAG_NO_CLEAR_RENDER,
         "PauseFrame", PAUSE_FRAME_MESH, &framePosition, nullptr, &zero, &zero);
 
-    // {-2^-26, 0.22, -1}, 0.35 x 0.03, 2.7.
     Vector const titlePosition = {-0.000000014901161f, 0.22000001f, -1.0f};
     m_Title = CreateTextControl("PauseTitle", "PageHeader", &titlePosition, nullptr, 0.35f, 0.03f,
                                 2.7f, NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
 
     int const count = ChooseButtonActions();
 
-    // Row origin / step: 0.149 / 0.0825, or 0.128375 / 0.09625 for four rows.
     float rowOrigin = 0.149f;
     float rowStep = 0.0825f;
     if (count == SHORT_MENU_BUTTONS)
@@ -201,14 +193,13 @@ bool CNNPause::Create(CWin3D* newParent, void* data)
         m_ButtonBox[index] = CreateWireButtonControl(WIRE_FLAGS_NONE, name, nullptr, &boxPosition,
                                                      &boxExtents, NO_TOOL_TIP, NO_COMMAND,
                                                      WIRE_EDGE_DEFAULT);
-        // The last box flushes the line batchers after its Draw.
+        // The last box also flushes the line batches.
         if (index == count - 1)
         {
             CWireButtonControl* const wire = m_ButtonBox[index];
             wire->SetFlushFlags(WIRE2_FLUSH_BATCHERS);
         }
 
-        // The caption sits 0.005 above its box.
         sprintf(name, "PauseButtonText%d", index);
         float const textY = rowY + 0.005f;
         Vector const textPosition = {0.000000010244548f, textY, -1.0f};
@@ -229,7 +220,6 @@ bool CNNPause::Create(CWin3D* newParent, void* data)
     else
         m_Title->SetTextIDs(IDS_GAME_MENU);
 
-    // Each row's caption and tooltip by its action.
     for (int index = 0; index < count; ++index)
     {
         unsigned captionIDs = 0;
@@ -254,7 +244,6 @@ bool CNNPause::Create(CWin3D* newParent, void* data)
 // Retail: 0x004a70d0
 void CNNPause::Update()
 {
-    // The software cursor is forced on, then a pending close deletes the window.
     CWinControl::Update();
     if (!GetClientMouseCursorDrawFlag())
         SetClientMouseCursorDrawFlag(true);
@@ -273,17 +262,14 @@ void CNNPause::Draw()
 // Retail: 0x004a70a0
 bool CNNPause::ProcessMessage(unsigned msg, unsigned param2, unsigned param3)
 {
-    // The confirm dialog's answer goes on to SetProperty.
     if (msg == WIN_MSG_CONFIRM_ANSWER)
         SetProperty(WIN_MSG_CONFIRM_ANSWER, param2, param3);
     return false;
 }
 
-// A confirmed exit releases the mouse immediately but leaves deletion to Update.
 // Retail: 0x004a7130
 intptr_t CNNPause::SetProperty(int msg, uintptr_t param2, uintptr_t)
 {
-    // Nothing reaches CWinControl's SetProperty: every path returns 0 here.
     if (msg == WIN_NOTIFY_CLICK)
     {
         int index = 0;
@@ -301,7 +287,6 @@ intptr_t CNNPause::SetProperty(int msg, uintptr_t param2, uintptr_t)
     if (msg != WIN_MSG_CONFIRM_ANSWER || param2 != CNNConfirm::CONFIRM_ANSWER_YES)
         return 0;
 
-    // The confirm dialog said yes: USER_EXIT_GAME; the window goes at the next Update.
     HUDPostCommand(USER_EXIT_GAME, false);
     NNModalResumeGame(m_CursorDrawFlag);
     ReleaseMouse();
@@ -327,7 +312,6 @@ void CNNPause::ResumeAndDelete()
     CWin3D::DeleteTree(this);
 }
 
-// Save, Load and Options replace this window. A confirmation keeps it open for the reply.
 // Retail: 0x004a7210
 void CNNPause::DoAction(PauseAction action)
 {
@@ -341,7 +325,6 @@ void CNNPause::DoAction(PauseAction action)
     case PAUSE_ACTION_SAVE:
     case PAUSE_ACTION_LOAD:
     {
-        // Save / load. The window is deleted before the load/save one opens.
         SetClientServerTickPause(true);
         ResumeAndDelete();
         OpenNNLoadSave(action == PAUSE_ACTION_SAVE ? NN_LOAD_SAVE_MODE_SAVE : NN_LOAD_SAVE_MODE_LOAD);
@@ -360,7 +343,6 @@ void CNNPause::DoAction(PauseAction action)
         return;
     }
     case PAUSE_ACTION_MAIN_MENU:
-        // "Quit?"; the answer comes back through ProcessMessage (WIN_MSG_CONFIRM_ANSWER).
         GetIDsStringWWithRawFallback(IDS_QUIT_TO_MAIN_MENU, text,
                                      (int)(sizeof(text) / sizeof(text[0])));
         NNConfirmOpen(this, text, nullptr);

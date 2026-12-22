@@ -1,10 +1,8 @@
-// The options window: Create, the option pages and key map, drawing, mouse and key input and
-// the saving of the key map and the performance options. See NNPreferences.h.
+// The options window: its pages, the key map and the video mode.
 //
 // Retail: freelancer.exe, Client\nn\NN_Preferences.cpp, class NN_Preferences.
 
 #include "NNPreferences.h"
-// MsvcrtAtoi: an atoi that wraps mod 2^32 instead of saturating.
 #include "Decomp/MsvcrtCompat.h"
 
 #include "GameFlow/GF.h"
@@ -62,85 +60,70 @@
 
 CWinfactory<CNNPreferences> g_NNPreferencesFactory("NN_Preferences");
 
-// Constants local to this file.
 namespace
 {
-    // The slides and the page flip advance by the frame time, capped at these steps: the
-    // opening slide at MAX_SLIDE_STEP_SECONDS, the closing slide and the flip at
-    // MAX_FLIP_STEP_SECONDS.
+    // The longest step of the opening slide, and of the closing slide and the page flip.
     constexpr double MAX_SLIDE_STEP_SECONDS = 0.2;
     constexpr double MAX_FLIP_STEP_SECONDS = 0.03;
-    // m_Anim advances by SLIDE_SPEED a second during the slides; each column button starts its
-    // slide SLIDE_BUTTON_STAGGER later than the button below it.
+    // The change of m_Anim in a second. Each button of the column starts SLIDE_BUTTON_STAGGER after
+    // the one below it.
     constexpr double SLIDE_SPEED = 1.5;
     constexpr double SLIDE_BUTTON_STAGGER = 0.1;
 
-    // The resolution chosen for a device without hardware geometry, and the mode looked for
-    // when the preset is not available.
+    // For a device without hardware geometry, and when the chosen mode is not available.
     constexpr int FALLBACK_MODE_WIDTH = 800;
     constexpr int FALLBACK_MODE_HEIGHT = 600;
-    // The device reports its video memory in bytes; the page works in megabytes. More than
-    // SMALL_VIDEO_MEMORY_MB offers the 32-bit modes.
+    // More than SMALL_VIDEO_MEMORY_MB offers the 32-bit modes.
     constexpr int MEGABYTE_SHIFT = 20;
     constexpr unsigned long SMALL_VIDEO_MEMORY_MB = 16;
-    // m_CycleIndex of a mode the resolution control does not list.
+    // m_CycleIndex of a mode that the resolution control does not list.
     constexpr int NOT_IN_CYCLE = -1;
-    // FindVideoMode's bpp argument: the depth of the mode passed in.
+    // FindVideoMode takes the colour depth of the mode passed in.
     constexpr int OUT_MODE_BPP = -1;
-    // The seconds a new video mode stays before it is reverted without an answer.
+    // A new video mode is reverted after this time without an answer.
     constexpr double VIDEO_CONFIRM_SECONDS = 10.0;
 
-    // A row argument of the option setters: no row of the page (seeding, defaults, the
-    // preset), so no widget changes and no preview sound plays. Also ResolutionRow's answer
-    // without a resolution row, and m_ConflictRow without a conflict.
+    // Sets an option without changing a control or playing a preview sound. Also stands for no
+    // resolution row and no conflict.
     constexpr int NO_ROW = -1;
-    // RefreshRows' id argument for every row of the page.
     constexpr int REFRESH_ALL_ROWS = -1;
-    // UpdateDirty's arguments when no toggle has just changed.
+    // UpdateDirty without a changed option.
     constexpr int NO_CHANGED_OPTION = -1;
     constexpr float NO_CHANGED_VALUE = -1.0f;
-    // The value of a PrefOption field that its optlist.ini line does not give.
+    // A field that the line in optlist.ini does not give.
     constexpr int OPTION_FIELD_UNSET = -1;
-    // A row's snapshot value when the row is a header.
     constexpr float SNAPSHOT_HEADER_ROW = -1.0f;
-    // A slider shows its option as a percentage, 0 to SLIDER_PERCENT_MAX. The perf options
-    // hold the fraction: the slider value times UNIT_PER_PERCENT.
+    // The sliders show percent, the options hold the fraction.
     constexpr int SLIDER_PERCENT_MAX = 100;
     constexpr double PERCENT_PER_UNIT = 100.0;
     constexpr double UNIT_PER_PERCENT = 0.01;
-    // ApplyPercent's argument for the preset value of default_graphics.
+    // ApplyPercent takes the value of default_graphics.
     constexpr int PERCENT_FROM_DEFAULT_GRAPHICS = -1;
-    // A toggle is on above this value of its option.
     constexpr double TOGGLE_ON_THRESHOLD = 0.999;
-    // The difficulty slider: levels 0 to MAX_DIFFICULTY_LEVEL, each worth
-    // DIFFICULTY_SCALE_PER_LEVEL of the difficulty scale.
     constexpr unsigned MAX_DIFFICULTY_LEVEL = 3;
     constexpr double DIFFICULTY_SCALE_PER_LEVEL = 0.5;
 
-    // The group of the key list's [Group] section before its group_num line.
+    // Before the group_num line of a [Group] section.
     constexpr int NO_KEY_GROUP = -1;
-    // A command id of the key list that stands for a blank row, and the ids of a row's texts
-    // when the command has none.
+    // A blank row of the key list, and the ids of a command without texts.
     constexpr int NO_KEY_COMMAND = -1;
     constexpr int NO_KEY_ROW_IDS = -1;
 
-    // The vertical distance between two option rows.
     constexpr float OPTION_ROW_PITCH = 0.035f;
-    // The key map's button and separator rows: the y of row 1 and the distance between rows.
+    // The first row of the key map and the distance between its rows.
     constexpr float KEY_ROW_TOP_Y = 0.1745f;
     constexpr float KEY_ROW_PITCH = 0.059f;
 
-    // The credits start below the window after this many empty paragraphs.
+    // Empty paragraphs before the credits, which so start below the window.
     constexpr int CREDITS_LEAD_IN_PARAGRAPHS = 20;
 } // namespace
 
-// Helpers local to this file.
 namespace
 {
-    // The empty key-row vector a category outside the key groups answers with.
+    // For a category outside the key groups.
     std::vector<KeyRow> const NN_PREFERENCES_EMPTY_ROWS;
 
-    // Keys TryBindKey refuses (Shift, Ctrl, Alt, Esc, F1, the left mouse button, LWin, RWin).
+    // Keys that cannot be bound.
     int const FORBIDDEN_KEYS[] = {
         VK_SHIFT, VK_CONTROL, VK_MENU, VK_ESCAPE, VK_F1, WIN3D_MOUSE_LEFT, VK_LWIN, VK_RWIN
     };
@@ -148,15 +131,16 @@ namespace
     char const KEY_LIST_PATH[] = "../Data/interface/keylist.ini";
     char const PERF_OPTIONS_FILE[] = "PerfOptions.ini";
 
-    // The sound effects slider also sets the interface volume, the music slider the ambience
-    // volume; the range of the total sound elements slider.
+    // [Sound] interface_volume_follows_sfx, ambience_volume_follows_music: the effects slider also
+    // sets the volume of the interface, the music slider that of the ambience.
+    // [Sound] sound_elements_min, sound_elements_max: the range of the slider for the sound
+    // elements.
     bool s_InterfaceVolumeFollowsSfx = true;
     bool s_AmbienceVolumeFollowsMusic = true;
     int s_SoundElementsMin = 32;
     int s_SoundElementsMax = 120;
 
-    // The string ids the credits page shows one after another ([Credits] text_ids), and how many
-    // the list holds.
+    // [Credits] text_ids: the texts of the credits page.
     constexpr unsigned int MAX_CREDITS_TEXTS = 64;
     int s_CreditsTextIDs[MAX_CREDITS_TEXTS] = {0x6003f, 0x60040, 0x60041, 0x60042, 0x60043,
                                                0x60044, 0x60045, 0x60046, 0x60047, 0x60048};
@@ -198,8 +182,7 @@ namespace
         control->SetPosition(&position);
     }
 
-    // Places the column buttons and their texts for the slide position anim. A control stops at
-    // x 0.
+    // Places the column for the slide position anim. A control stops at x 0.
     void SlidePageColumn(CWin3D* const* buttons, CWin3D* const* texts, double anim)
     {
         for (int step = PREF_PAGE_BUTTON_COUNT, index = 0; step > 0; --step, ++index)
@@ -212,7 +195,6 @@ namespace
         }
     }
 
-    // Gamma and environment maps need an ability of the device; every other option is supported.
     bool DeviceSupportsOption(int id)
     {
         if (id != IDS_GAMMA && id != IDS_ENVIRONMENT_MAPS)
@@ -225,7 +207,6 @@ namespace
         return ability != 0;
     }
 
-    // Whether the device, the display mode or the game mode rules the option out.
     bool IsOptionUnavailable(int id)
     {
         // Dithering is pointless in 32-bit colour.
@@ -236,10 +217,9 @@ namespace
         return !DeviceSupportsOption(id);
     }
 
-    // Appends the colour depth to the size of a video mode.
     void AppendColourDepth(wchar_t (&text)[0x40], bool color32)
     {
-        // The buffer is copied first, then formatted from the copy.
+        // The source of swprintf must be another buffer.
         wchar_t size[0x40];
         wcscpy(size, text);
         swprintf(text, _countof(text), color32 ? L"%ls x 32" : L"%ls x 16", size);
@@ -292,7 +272,6 @@ CNNPreferences::CNNPreferences()
 // Retail: 0x004a9600
 CNNPreferences::~CNNPreferences()
 {
-    // The std::vector members free themselves.
 }
 
 // Retail: 0x004ada30
@@ -305,8 +284,6 @@ bool CNNPreferences::ProcessMessage(unsigned, unsigned, unsigned)
 // Retail: 0x004abdb0
 void CNNPreferences::Draw()
 {
-    // Flush, then every visible child draws; the set-key frame
-    // flushes the overlay batch again before it draws.
     Win3DFlushBeforeOverlayDraw();
     CWin3D* child = m_ChildHead;
     for (; child != nullptr; child = child->GetNextSibling())
@@ -319,16 +296,13 @@ void CNNPreferences::Draw()
     }
 }
 
-// Finish page transitions before scrolling credits or counting down a video mode preview.
 // Retail: 0x004ab6e0
 void CNNPreferences::Update()
 {
     CWinControl::Update();
     double dt = GetClientFrameTimeCapped();
 
-    // The column buttons and their texts in display order: interface, keymap, video,
-    // audio, credits (main menu only -- in game the slot stays unwritten and is never read),
-    // main menu.
+    // In display order. The credits slot is null in the game, where the slides do not run.
     CWin3D* buttons[PREF_PAGE_BUTTON_COUNT] = {
         m_PageButtons[PREF_PAGE_INTERFACE], m_PageButtons[PREF_PAGE_KEY_MAP],
         m_PageButtons[PREF_PAGE_VIDEO], m_PageButtons[PREF_PAGE_AUDIO],
@@ -353,11 +327,12 @@ void CNNPreferences::Update()
     {
         if (!m_ClosingAnim)
         {
-            // The opening slide.
             m_Anim += dt * SLIDE_SPEED;
             SlidePageColumn(buttons, texts, m_Anim);
             if (m_Anim > 0.0)
             {
+                // The first call starts the page change, the second fills the page and takes the
+                // snapshot for Cancel.
                 EnterInterfacePage();
                 EnterInterfacePage();
                 SetPosition3(m_BigBox, 0.0f, 0.0f, 0.0f);
@@ -383,7 +358,6 @@ void CNNPreferences::Update()
 
     if (doClosing)
     {
-        // The closing slide.
         if (dt > MAX_FLIP_STEP_SECONDS)
             dt = MAX_FLIP_STEP_SECONDS;
         m_Anim -= dt * SLIDE_SPEED;
@@ -434,20 +408,17 @@ void CNNPreferences::Update()
         m_Flipping = false;
     }
 
-    // The credits roll.
     if (m_CurPage == PREF_PAGE_CREDITS && !m_Flipping)
     {
         m_CreditsScroll = dt * m_CreditsSpeed + m_CreditsScroll;
         m_CreditsText->SetScrollOrigin(0, (int)m_CreditsScroll);
     }
 
-    // The video-mode confirm countdown.
     if (!m_VideoConfirm)
         return;
 
     m_ConfirmCountdown -= dt;
     dt = m_ConfirmCountdown;
-    // Less or equal cancels; greater (and unordered) formats.
     if (m_ConfirmCountdown <= 0.0)
     {
         CancelChanges();
@@ -524,7 +495,8 @@ void CNNPreferences::SetRowsHidden(bool hide)
         m_CreditsText->HideAndDeactivate();
 }
 
-// The key, settings and video prompts share a frame that takes input from the page.
+// The prompts for keys, unsaved settings and the video mode share this frame. The page takes no
+// input while it is shown.
 // Retail: 0x004abfb0
 void CNNPreferences::ShowKeyDialog()
 {
@@ -745,7 +717,7 @@ void CNNPreferences::SelectDefaultResolution()
     videoMemory >>= MEGABYTE_SHIFT;
     RefreshRows(REFRESH_ALL_ROWS);
 
-    // Widescreen modes can share a width. Match both dimensions of the 800x600 preset.
+    // Widescreen modes can share a width, so both dimensions are compared.
     int width = FALLBACK_MODE_WIDTH;
     int height = FALLBACK_MODE_HEIGHT;
     int bpp = 16;
@@ -762,7 +734,8 @@ void CNNPreferences::SelectDefaultResolution()
     m_SelWidth = width;
     m_SelHeight = height;
 
-    // Fall back to the first 800x600 mode at any depth, then the first listed mode.
+    // Without the preset, the first 800x600 mode of any depth is chosen, then the first listed
+    // mode.
     int cycleValue = NOT_IN_CYCLE;
     for (int pass = 0; pass < 2 && cycleValue == NOT_IN_CYCLE; ++pass)
     {
@@ -803,7 +776,6 @@ void CNNPreferences::HandleSliderChange(CWin3D* source, int value)
     case PREF_PAGE_AUDIO: options = &m_AudioOptions; break;
     default: return;
     }
-    // Every section holds at least 15 rows (LoadOptList pads).
     for (int index = 0; index < PREF_OPTION_ROWS; ++index)
     {
         if (source == m_OptScroll[index])
@@ -893,8 +865,7 @@ void CNNPreferences::RequestPage(PrefPage page)
         GotoRequestedPage();
 }
 
-// Handle hover help before the page transition and confirmation checks. Those checks can block
-// clicks while tooltips still respond.
+// Tooltips also work during a page change and while a prompt is open.
 // Retail: 0x004ac0a0
 intptr_t CNNPreferences::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
 {
@@ -908,7 +879,6 @@ intptr_t CNNPreferences::SetProperty(int msg, uintptr_t param2, uintptr_t param3
     if (m_Flipping)
         return 0;
 
-    // Each dialog owns the click until the player accepts or cancels it.
     if (m_ConfirmMode)
         return msg == WIN_NOTIFY_CLICK && HandlePageConfirmation(source);
     if (m_VideoConfirm)
@@ -924,7 +894,6 @@ intptr_t CNNPreferences::SetProperty(int msg, uintptr_t param2, uintptr_t param3
 
     if (msg == WIN_NOTIFY_RELEASE)
     {
-        // A slider released on the audio page stops its preview sound.
         if (m_CurPage != PREF_PAGE_AUDIO)
             return 0;
         for (int index = 0; index < PREF_OPTION_ROWS; ++index)
@@ -976,7 +945,7 @@ intptr_t CNNPreferences::SetProperty(int msg, uintptr_t param2, uintptr_t param3
     return 0;
 }
 
-// Bind immediately or ask about the first conflict. Either outcome consumes the key.
+// True when the key is used, also when it only starts the question about a conflict.
 // Retail: 0x004ad600
 bool CNNPreferences::TryBindKey(int vk, unsigned mods)
 {
@@ -1023,7 +992,6 @@ bool CNNPreferences::TryBindKey(int vk, unsigned mods)
         return true;
     }
 
-    // Conflict: hide the rows and ask.
     for (int index = 0; index < PREF_KEY_ROWS; ++index)
     {
         m_KeyBtnRows[index]->HideAndDeactivate();
@@ -1047,7 +1015,7 @@ bool CNNPreferences::TryBindKey(int vk, unsigned mods)
     return true;
 }
 
-// During capture, ignore left clicks and bind other mouse buttons on press.
+// During the capture, the left button is ignored and the other mouse buttons are bound on press.
 // Retail: 0x004ada40
 bool CNNPreferences::MouseEvent(Win3DMouseEvent const* event)
 {
@@ -1063,7 +1031,7 @@ bool CNNPreferences::MouseEvent(Win3DMouseEvent const* event)
     return TryBindKey(event->Button, KEY_MOD_NONE);
 }
 
-// Capture uses only the first held modifier in Shift, Ctrl, Alt order. Escape cancels capture.
+// Only one modifier is used: Shift before Ctrl before Alt. Escape ends the capture.
 // Retail: 0x004adac0
 bool CNNPreferences::KeyEvent(unsigned key, unsigned char* modifiers)
 {
@@ -1127,7 +1095,6 @@ bool CNNPreferences::KeyEvent(unsigned key, unsigned char* modifiers)
 // Retail: 0x004ade00
 std::vector<KeyRow> CNNPreferences::GetCategoryRows(int category) const
 {
-    // A copy of the category's rows; anything but 0..2 -> NN_PREFERENCES_EMPTY_ROWS.
     switch (category)
     {
     case 0: return m_KeyGroups[0];
@@ -1140,11 +1107,9 @@ std::vector<KeyRow> CNNPreferences::GetCategoryRows(int category) const
 // Retail: 0x004ae030
 std::vector<KeyRow> CNNPreferences::GetCurGroupRows() const
 {
-    // The same switch on m_CurGroup.
     return GetCategoryRows(m_CurGroup);
 }
 
-// Changing tabs resets the scroll position and disables rows past the last command.
 // Retail: 0x004ae260
 void CNNPreferences::SelectGroup(int group)
 {
@@ -1186,7 +1151,7 @@ void CNNPreferences::SelectGroup(int group)
     m_GroupTexts[group]->SetTextColour(g_NNPaletteAmber);
 }
 
-// The first call starts the flip. The second opens the first group of commands.
+// The first call starts the flip, the second shows the page.
 // Retail: 0x004ae4b0
 void CNNPreferences::EnterKeyMapPage()
 {
@@ -1229,8 +1194,8 @@ void CNNPreferences::EnterKeyMapPage()
     m_CreditsText->HideAndDeactivate();
 }
 
-// The first call starts the flip. The second populates the new page and captures its
-// settings for Cancel after the old page has rotated out of view.
+// The first call starts the flip. The second fills the page and takes the snapshot for Cancel,
+// after the old page has rotated out of view.
 void CNNPreferences::EnterOptionPage(PrefPage page, unsigned titleIDs)
 {
     if (!m_Flipping)
@@ -1257,7 +1222,6 @@ void CNNPreferences::EnterOptionPage(PrefPage page, unsigned titleIDs)
     SetRowsHidden(false);
 }
 
-// Reuse the display modes collected at window creation when the slide or flip finishes.
 // Retail: 0x004ae650
 void CNNPreferences::EnterInterfacePage()
 {
@@ -1276,7 +1240,8 @@ void CNNPreferences::EnterAudioPage()
     EnterOptionPage(PREF_PAGE_AUDIO, IDS_AUDIO_OPTIONS);
 }
 
-// After the flip, restart the credits and use the Defaults button for Replay.
+// The first call starts the flip, the second starts the credits. The Defaults button becomes
+// Replay.
 // Retail: 0x004ae9a0
 void CNNPreferences::EnterCreditsPage()
 {
@@ -1333,7 +1298,6 @@ void CNNPreferences::LeaveKeyMapPage()
     m_PageTexts[PREF_PAGE_KEY_MAP]->SetTextColour(g_NNPaletteCyan);
 }
 
-// The row hides shared by LeaveInterfacePage, LeaveVideoPage and LeaveAudioPage.
 void CNNPreferences::HideOptionRow(int index)
 {
     m_OptTitleText[index]->HideAndDeactivate();
@@ -1420,10 +1384,9 @@ void CNNPreferences::LeaveCreditsPage()
     m_Title->HideAndDeactivate();
 }
 
-// Pages with unsaved edits keep their controls until the player answers the prompt.
+// A page with unsaved changes keeps its controls until the player answers the prompt.
 void CNNPreferences::LeaveCurrentPage()
 {
-    // PREF_PAGE_CLOSE and PREF_PAGE_ESCAPE leave nothing.
     switch (m_CurPage)
     {
     case PREF_PAGE_KEY_MAP: LeaveKeyMapPage(); break;
@@ -1448,7 +1411,7 @@ void CNNPreferences::EnterPage(PrefPage page)
     }
 }
 
-// In the main menu, Escape skips the closing slide. In game, both exits delete the window.
+// In the main menu, Escape skips the closing slide. In the game, both exits delete this object.
 // Retail: 0x004aee30
 void CNNPreferences::GotoRequestedPage()
 {
@@ -1469,7 +1432,6 @@ void CNNPreferences::GotoRequestedPage()
     case PREF_PAGE_CLOSE:
         if (!m_InGame)
         {
-            // The main-menu closing slide.
             m_ClosingAnim = true;
             m_Anim = 0.0;
             int const slide[] = {PREF_PAGE_KEY_MAP, PREF_PAGE_INTERFACE, PREF_PAGE_VIDEO,
@@ -1502,7 +1464,6 @@ void CNNPreferences::GotoRequestedPage()
     CWin3D::DeleteTree(this);
 }
 
-// The eight dialog widgets hidden, rows back, every option caption re-enabled.
 void CNNPreferences::HideVideoConfirmDialog()
 {
     m_DialogText[0]->HideAndDeactivate();
@@ -1518,7 +1479,7 @@ void CNNPreferences::HideVideoConfirmDialog()
         m_OptText[index]->SetClickable(true);
 }
 
-// A zero dimension accepts any size on that axis. A nonpositive depth uses out->ColorBpp.
+// A width or height of 0 accepts any size. A bpp of 0 or less uses out->ColorBpp.
 // Retail: 0x004af120
 bool CNNPreferences::FindVideoMode(RenderMode* out, int width, int height, int bpp) const
 {
@@ -1538,8 +1499,8 @@ bool CNNPreferences::FindVideoMode(RenderMode* out, int width, int height, int b
         int const modeBpp = (int)PixelFormatGetDesc(mode.Format)->Bpp;
         if (bpp > 0 ? bpp != modeBpp : out->ColorBpp != modeBpp)
             continue;
-        // Every shape is accepted: BuildWidescreenModeTable decides which resolutions are listed,
-        // and both callers pass an exact width and height from that list.
+        // Both callers pass a size from the list of BuildWidescreenModeTable, so the shape is not
+        // tested.
         out->Width = mode.Width;
         out->Height = mode.Height;
         break;
@@ -1547,7 +1508,6 @@ bool CNNPreferences::FindVideoMode(RenderMode* out, int width, int height, int b
     return out->Width != 0 && out->Height != 0;
 }
 
-// Rebuild the key groups in file order using the current bindings.
 // Retail: 0x004af230
 void CNNPreferences::LoadKeyList(char const* path)
 {
@@ -1569,14 +1529,12 @@ void CNNPreferences::LoadKeyList(char const* path)
             group = NO_KEY_GROUP;
             while (reader.ReadValue())
             {
-                // The key name has no effect.
                 if (reader.IsValue("group_num"))
                     group = reader.GetValueInt(0);
             }
             if (group == 1)
             {
-                // Group 1 opens with the fixed row of the left mouse button ("SELECT / MOVE"),
-                // which cannot be rebound.
+                // Group 1 starts with the fixed row of the left mouse button, "SELECT / MOVE".
                 KeyRow caption = KeyRow();
                 caption.Primary.NicknameID = 0;
                 caption.Primary.VirtualKey = MOUSE_KEY_BUTTON0;
@@ -1619,7 +1577,7 @@ void CNNPreferences::LoadKeyList(char const* path)
     reader.Close();
 }
 
-// Keep blank rows in the list and lock the Pause command against rebinding.
+// A command id of NO_KEY_COMMAND makes a blank row. The Pause command cannot be bound again.
 // Retail: 0x004af5c0
 void CNNPreferences::AddKeyRow(int commandID, int category)
 {
@@ -1681,7 +1639,7 @@ void CNNPreferences::AddKeyRow(int commandID, int category)
     m_KeyGroups[category].push_back(row);
 }
 
-// Display the scrolled commands, repeating a locked primary binding in both columns.
+// A row that is not editable shows its key in both columns.
 // Retail: 0x004af900
 void CNNPreferences::FillKeyRows(int first)
 {
@@ -1735,7 +1693,7 @@ void CNNPreferences::FillKeyRows(int first)
     }
 }
 
-// Capture input for the selected binding and offer Clear only if that slot is bound.
+// Clear is offered only when the binding exists.
 // Retail: 0x004afb80
 void CNNPreferences::BeginKeyCapture(int row, bool alt)
 {
@@ -1774,14 +1732,9 @@ void CNNPreferences::BeginKeyCapture(int row, bool alt)
     }
 }
 
-// One "option = id[, info, default, slider, not_in_game[, min, max]]" line; a lone id is a
-// header. With seed the matching perf option (FindPerfOptionByIDs) takes
-// float(DefaultValue * 0.01) as its value (its value hook, a no-op in every PerfOption, is not
-// modelled). The value is a percentage only for sliders: for a toggle or the difficulty row
-// (IDS_DIFFICULTY) it is meaningless, and ApplyPercent (the same call as the seed) overwrites
-// it through the row's own setter before anything reads it or the file is written. Only rows
-// IDS_GAMMA and IDS_ENVIRONMENT_MAPS on a device lacking the matching ability keep the seed
-// (their setters return early).
+// option = id, info, default, slider, not_in_game, min, max. A line with only the id is a header.
+// With seed, default * 0.01 becomes the value of the option. This is a percentage only for sliders;
+// ApplyPercent sets the other options again before their value is used.
 // Retail: 0x004afd80
 void PrefOption::ParseLine(INIReader& reader, bool seed)
 {
@@ -1811,7 +1764,6 @@ void PrefOption::ParseLine(INIReader& reader, bool seed)
     perf->Value = (float)(DefaultValue * UNIT_PER_PERCENT);
 }
 
-// Helpers local to this file.
 namespace
 {
     PrefOption BlankOption()
@@ -1828,8 +1780,8 @@ namespace
         return option;
     }
 
-    // One [Interface] / [Audio] / [Video] section: its options, then blank rows up to 15 when
-    // it had 14 or fewer.
+    // Adds blank rows after a section with less than 15 options, so that every row of the page
+    // exists.
     void ReadOptSection(INIReader& reader, std::vector<PrefOption>& options, bool seed)
     {
         int count = 0;
@@ -1849,11 +1801,9 @@ namespace
     }
 } // namespace
 
-// Append the option sections. Initial setup also applies the values seeded while parsing.
 // Retail: 0x004afe30
 bool CNNPreferences::LoadOptList(char const* path)
 {
-    // The vectors are appended to, never cleared.
     INIReader reader;
     bool const opened = reader.Open(path, false);
     if (!opened)
@@ -1877,13 +1827,11 @@ bool CNNPreferences::LoadOptList(char const* path)
     return opened;
 }
 
-// Remember the displayed settings for Cancel and stop the audio previews.
 // Retail: 0x004b0530
 void CNNPreferences::TakeSnapshot()
 {
-    // The current value of each of the 14 rows (headers -1, sliders their scroll value, toggles
-    // 0/1), then the five preview sounds stop. The row copy is a local that is only overwritten
-    // on the three option pages; it is seeded once (ID -1, flags false).
+    // A header has SNAPSHOT_HEADER_ROW, a slider its scroll value, a toggle the state of its
+    // button. Also stops the preview sounds.
     if (m_SeedMode)
         return;
     PrefOption row = BlankOption();
@@ -1919,7 +1867,7 @@ void CNNPreferences::TakeSnapshot()
     StopUISoundSlot(UI_SOUND_AMBIANCE_TEST);
 }
 
-// Preview any pending display mode before asking whether to keep the settings.
+// Applies a pending video mode first, so that the player can judge it.
 // Retail: 0x004b2540
 void CNNPreferences::ShowConfirmDialog(bool show)
 {
@@ -1962,7 +1910,6 @@ void CNNPreferences::ShowConfirmDialog(bool show)
     m_DialogButtonText[1]->SetTextIDs(IDS_NO);
 }
 
-// Restore the key map or page settings before continuing the requested page change.
 // Retail: 0x004b2700
 void CNNPreferences::CancelChanges()
 {
@@ -1991,12 +1938,9 @@ void CNNPreferences::CancelChanges()
     FinishPageConfirmation();
 }
 
-// Helpers local to this file.
 namespace
 {
-    // The perf-option write every setter here uses: Value = value (the value hook, a no-op for
-    // every option, is not modelled -- see PerfOption), then when Applied differs from Value
-    // (equal skips, unordered applies) Applied = Value and Apply.
+    // Calls Apply only for a changed value.
     void SetPerfOptionValue(PerfOption* option, float value)
     {
         option->Value = value;
@@ -2010,8 +1954,7 @@ namespace
     char const OPT_LIST_PATH[] = "../Data/interface/optlist.ini";
 } // namespace
 
-// The widget the "m_OptToggleText[row]" slot resolves to. Row -1, which the seed, defaults and
-// preset paths pass, resolves to the member before the array, the last toggle button.
+// NO_ROW gives the last toggle button.
 CWinControl* CNNPreferences::ToggleTextSlot(int row)
 {
     if (row >= 0)
@@ -2019,7 +1962,7 @@ CWinControl* CNNPreferences::ToggleTextSlot(int row)
     return m_OptToggle[PREF_OPTION_ROWS + row];
 }
 
-// The Defaults button skips headers. First-run seeding visits every row with a default.
+// skipHeaders is set by the Defaults button.
 void CNNPreferences::ApplyDefaults(std::vector<PrefOption> const& options, bool skipHeaders)
 {
     for (PrefOption const entry : options)
@@ -2033,11 +1976,9 @@ void CNNPreferences::ApplyDefaults(std::vector<PrefOption> const& options, bool 
     }
 }
 
-// Apply the detail preset after all three pages receive their defaults.
 // Retail: 0x004b0370
 void CNNPreferences::ApplyPercent(int percent)
 {
-    // The defaults of the three sections, in the order interface, audio, video.
     ApplyDefaults(m_InterfaceOptions, false);
     ApplyDefaults(m_AudioOptions, false);
     ApplyDefaults(m_VideoOptions, false);
@@ -2049,18 +1990,15 @@ void CNNPreferences::ApplyPercent(int percent)
     SetPerfOptionValue(FindPerfOption("advanced_graphics"), 0.0f);
 }
 
-// Seed graphics settings from the machine score without creating the window controls.
+// Sets the graphics options from the machine score, without the controls of the window.
 // Retail: 0x004a9380
 bool CNNPreferences::SeedGraphicsDefaults()
 {
-    // A bare CNNPreferences (no Create) in seed mode (m_SeedMode) reads optlist.ini, which
-    // stores every option's default; then the machine score.
     CNNPreferences* const dialog = new CNNPreferences();
     dialog->m_SeedMode = true;
     dialog->LoadOptList(OPT_LIST_PATH);
     float const score = ProbeMachineGraphicsLevel();
 
-    // Only "less" returns (unordered goes on). The dialog is not deleted on this path.
     if (score < 0.0f)
         return false;
 
@@ -2103,7 +2041,6 @@ void CNNPreferences::ApplyDetailPreset(int value)
             SetSliderOption(entry.ID, (int)(scale * (value - entry.Minimum)), NO_ROW);
         }
     }
-    // general_graphics follows the preset.
     SetPerfOptionValue(FindPerfOption("general_graphics"),
                        (float)(value * UNIT_PER_PERCENT));
     if (m_SeedMode)
@@ -2143,11 +2080,10 @@ void CNNPreferences::SelectVideoMode(int value, int row)
     }
 }
 
-// Apply linked options too. A negative row suppresses local feedback such as audio previews.
+// With a negative row, no control of the row changes and no preview sound plays.
 // Retail: 0x004b1450
 void CNNPreferences::SetSliderOption(int id, int value, int row)
 {
-    // An option the device does not support ends the call here, with no dirty update.
     if (!DeviceSupportsOption(id))
         return;
 
@@ -2156,8 +2092,7 @@ void CNNPreferences::SetSliderOption(int id, int value, int row)
     {
         float const scaled = (float)(value * UNIT_PER_PERCENT);
         SetPerfOptionValue(option, scaled);
-        // The paired options follow: sfx -> IDS_INTERFACE_VOLUME, music ->
-        // IDS_AMBIANCE_VOLUME, asteroids -> IDS_NEBULA_DETAIL and IDS_SUN_EFFECTS.
+        // These options have no slider of their own and follow another one.
         if (id == IDS_SOUND_EFFECTS_VOLUME)
         {
             if (s_InterfaceVolumeFollowsSfx)
@@ -2185,7 +2120,6 @@ void CNNPreferences::SetSliderOption(int id, int value, int row)
     {
         if (id == IDS_TOTAL_SOUND_ELEMENTS)
         {
-            // max_submitted_sounds shows its count.
             swprintf(text, _countof(text), L"%d", value);
             if (row >= 0)
                 m_SmallText[row]->SetText(text);
@@ -2211,14 +2145,12 @@ void CNNPreferences::SetSliderOption(int id, int value, int row)
         {
         case IDS_GAMMA:
         {
-            // Gamma.
             swprintf(text, _countof(text), L"%3.2f", (float)value * 0.01f);
             if (row >= 0)
                 m_SmallText[row]->SetText(text);
             break;
         }
         case IDS_RESOLUTION:
-            // The video mode cycle; a negative value ends the call (no dirty update).
             if (value < 0)
                 return;
             SelectVideoMode(value, row);
@@ -2232,17 +2164,14 @@ void CNNPreferences::SetSliderOption(int id, int value, int row)
             if (row < 0)
                 break;
 
-            // The music preview plays only when no background music plays (none is bound, or
-            // it has ended).
+            // The preview plays only while no background music plays.
             if (!IsClientBackgroundMusicPlaying())
                 PlayUISoundSlotLooped(UI_SOUND_MUSIC_TEST);
             break;
         }
         case IDS_DIFFICULTY:
         {
-            // DIFFICULTY_SCALE = value * 0.5, only when it differs from
-            // PERF_SLOT_DIFFICULTY_SCALE; then the server hears of it. The option is not
-            // null-tested.
+            // The server is told about a changed difficulty.
             float const scale = (float)(value * DIFFICULTY_SCALE_PER_LEVEL);
             if (GetPerfOptionSlot(PERF_SLOT_DIFFICULTY_SCALE) != scale)
             {
@@ -2254,7 +2183,7 @@ void CNNPreferences::SetSliderOption(int id, int value, int row)
             if (row < 0)
                 break;
 
-            // A value outside 0..3 blanks the buffer.
+            // Another value shows no text.
             text[0] = 0;
             if ((unsigned)value <= MAX_DIFFICULTY_LEVEL)
                 GetIDsStringWWithRawFallback(IDS_DIFFICULTY_GOD_MODE + (unsigned)value, text, (int)_countof(text));
@@ -2269,12 +2198,10 @@ void CNNPreferences::SetSliderOption(int id, int value, int row)
     UpdateDirty(NO_CHANGED_OPTION, NO_CHANGED_VALUE);
 }
 
-// Save the current display mode and start a ten-second countdown after switching.
 // Retail: 0x004b1c00
 bool CNNPreferences::TryApplyVideoMode(int width, int height, bool color32)
 {
-    // Works on a copy of g_Display. The mode is chosen by its width and height, since the list
-    // can hold two modes of one width.
+    // The list can hold two modes of one width, so the mode is found by width and height.
     RenderMode mode = g_Display;
     m_CurWidth = mode.Width;
     m_CurHeight = mode.Height;
@@ -2300,7 +2227,7 @@ bool CNNPreferences::TryApplyVideoMode(int width, int height, bool color32)
     return true;
 }
 
-// The Apply Resolution button also comes through here and opens a timed confirmation.
+// IDS_APPLY_RESOLUTION_CHANGE is the button that applies the selected video mode.
 // Retail: 0x004b1d20
 void CNNPreferences::SetToggleOption(int id, int value, int row)
 {
@@ -2315,7 +2242,6 @@ void CNNPreferences::SetToggleOption(int id, int value, int row)
             return;
     }
 
-    // Only "greater than 0.999" is on.
     bool const on = value > TOGGLE_ON_THRESHOLD;
     PerfOption* const option = FindPerfOptionByIDs(id);
     if (option != nullptr)
@@ -2331,7 +2257,6 @@ void CNNPreferences::SetToggleOption(int id, int value, int row)
 
     if (id == IDS_APPLY_RESOLUTION_CHANGE)
     {
-        // "Apply video mode" -- ask to keep it, or redraw the rows.
         if (TryApplyVideoMode(m_SelWidth, m_SelHeight, m_SelColor32))
         {
             m_VideoConfirm = true;
@@ -2353,17 +2278,12 @@ void CNNPreferences::SetToggleOption(int id, int value, int row)
     UpdateDirty(id, (float)on);
 }
 
-// Enable Cancel for a pending mode or a changed page. The current toggle uses reversed logic.
 // Retail: 0x004b1f30
 void CNNPreferences::UpdateDirty(int id, float value)
 {
-    // A pending video mode, or any row that no longer matches its snapshot, makes the page
-    // dirty.
     if (m_SeedMode)
         return;
     bool found = m_CurWidth != m_SelWidth || m_CurHeight != m_SelHeight || m_CurColor32 != m_SelColor32;
-    // The row copy: ID -1 and the three flags false before the loop, overwritten only on the three
-    // option pages.
     PrefOption row = BlankOption();
     for (int index = 0; index < PREF_OPTION_ROWS && !found; ++index)
     {
@@ -2379,18 +2299,17 @@ void CNNPreferences::UpdateDirty(int id, float value)
         {
             if (row.ID == IDS_RESOLUTION)
                 continue;
-            // The scroll value is widened as an unsigned qword before ftol.
             unsigned const scrollValue = (unsigned)(int)m_OptScroll[index]->GetValue();
             if ((int)m_Snapshot[index] != (int)(long long)scrollValue)
                 found = true;
             continue;
         }
-        // Toggles count only while visible.
         if (!m_OptToggle[index]->HasFlag(WIN3D_VISIBLE))
             continue;
         if (row.ID == id)
         {
-            // Equal marks it, the reverse of the other toggles (unequal or unordered skips).
+            // The click is reported before the button changes its state, so an equal value means a
+            // change.
             if (m_Snapshot[index] == value)
                 found = true;
             continue;
@@ -2406,10 +2325,8 @@ void CNNPreferences::UpdateDirty(int id, float value)
     m_CancelButton->AssignButtonState(WIRE_BUTTON_ENABLED, found);
 }
 
-// Helpers local to this file.
 namespace
 {
-    // The rollover record ShowRowTip shows in two places.
     void ShowRowTipRecord(int infoIDs)
     {
         ToolTipHoverInfo record;
@@ -2423,11 +2340,9 @@ namespace
 // Retail: 0x004b2130
 void CNNPreferences::ShowRowTip(int row)
 {
-    // The row's info ids in the rollover.
     if (m_CurPage == PREF_PAGE_KEY_MAP)
     {
         int const first = (int)m_KeyScroll->GetValue();
-        // A group outside 0..2 gives 0. SelectGroup only ever stores 0..2.
         int infoIDs = 0;
         switch (m_CurGroup)
         {
@@ -2454,17 +2369,15 @@ void CNNPreferences::ShowRowTip(int row)
     ShowRowTipRecord(entry.InfoIDs);
 }
 
-// Give each available display mode a consecutive position in the resolution control.
+// Gives each available mode its position in the resolution control.
 // Retail: 0x004b2440
 void CNNPreferences::ProbeModes(int)
 {
-    // The argument is not read.
     unsigned long videoMemory = 0;
     DALib::g_Pipeline->QueryDeviceAbility(Render::DEVICE_ABILITY_VIDEO_MEMORY, &videoMemory);
     videoMemory >>= MEGABYTE_SHIFT;
     m_BigVram = videoMemory >= SMALL_VIDEO_MEMORY_MB + 1;
 
-    // Enumerate the driver's modes once.
     for (int index = 0; index < PREF_VIDEO_MODE_COUNT; ++index)
         m_ModeAvail[index] = false;
     unsigned int count = 0;
@@ -2483,14 +2396,13 @@ void CNNPreferences::ProbeModes(int)
         }
     }
 
-    // Keep the control in menu order regardless of the driver's enumeration order.
+    // The control keeps the order of m_Modes, not that of the driver.
     m_ModeCount = 0;
     for (int index = 0; index < PREF_VIDEO_MODE_COUNT; ++index)
     {
         m_CycleIndex[index] = NOT_IN_CYCLE;
         if (!m_ModeAvail[index])
             continue;
-        // 32-bit modes need more than 16 MB of video memory.
         if (!m_BigVram && m_Modes[index].Bpp != 16)
         {
             m_ModeAvail[index] = false;
@@ -2518,12 +2430,10 @@ void CNNPreferences::RevertVideoMode(int row)
     }
 }
 
-// Restore sliders from the snapshot and pass the opposite state for visible toggle labels.
 // Retail: 0x004b06a0
 void CNNPreferences::Revert(bool apply)
 {
-    // Every row that moved away from its snapshot goes back; with apply the widgets follow and
-    // the row index is passed on.
+    // With apply, the controls follow.
     if (m_SeedMode)
         return;
     PrefOption row = BlankOption();
@@ -2553,10 +2463,9 @@ void CNNPreferences::Revert(bool apply)
             SetSliderOption(row.ID, restored, apply ? index : NO_ROW);
             continue;
         }
-        // Toggles only while their text is visible.
         if (!m_OptToggleText[index]->HasFlag(WIN3D_VISIBLE))
             continue;
-        // "Less than 0.999" (and unordered) is off; the button and the option get the opposite.
+        // The snapshot holds the state of the button, which is the opposite of the option.
         bool const on = m_Snapshot[index] >= TOGGLE_ON_THRESHOLD;
         int const state = on ? 0 : 1;
         m_OptToggle[index]->SetSecondState(!state);
@@ -2569,7 +2478,6 @@ void CNNPreferences::Revert(bool apply)
     StopUISoundSlot(UI_SOUND_AMBIANCE_TEST);
 }
 
-// The colour / state block RefreshRows writes per row, greyed or live.
 void CNNPreferences::SetOptionRowGreyed(int index, bool greyed)
 {
     ColorRGBA8 const colour = greyed ? g_NNPaletteGrey : g_NNPaletteCyan;
@@ -2605,8 +2513,6 @@ void CNNPreferences::SetOptionRowGreyed(int index, bool greyed)
     m_OptScroll[index]->SetActiveField(!greyed);
 }
 
-// The video mode cycle, its boxes and its text moved to row index and set to the current
-// display mode.
 void CNNPreferences::MoveVideoModeCycleToRow(int index)
 {
     float const y = (float)-index * OPTION_ROW_PITCH;
@@ -2617,7 +2523,7 @@ void CNNPreferences::MoveVideoModeCycleToRow(int index)
     SetPosition3(m_VideoModeText, 0.0f, y, 0.0f);
     m_VideoModeCycle->SetScrollRange(0, m_ModeCount - 1);
 
-    // The current display mode's entry by width, height and colour depth (the last match wins).
+    // The last match wins.
     wchar_t modeText[0x40];
     bool found = false;
     for (int mode = 0; mode < PREF_VIDEO_MODE_COUNT; ++mode)
@@ -2638,7 +2544,6 @@ void CNNPreferences::MoveVideoModeCycleToRow(int index)
     }
     if (!found)
     {
-        // None: the display's own size, cycle at 0.
         m_CurWidth = g_Display.Width;
         m_CurHeight = g_Display.Height;
         m_SelWidth = g_Display.Width;
@@ -2656,7 +2561,7 @@ void CNNPreferences::MoveVideoModeCycleToRow(int index)
     m_VideoModeText->ShowAndActivate();
 }
 
-// The "apply" button of row index, live while a different mode is selected.
+// The button is enabled while another mode is selected.
 void CNNPreferences::ShowApplyResolutionButton(int index)
 {
     wchar_t text[0x40];
@@ -2678,8 +2583,6 @@ void CNNPreferences::ShowApplyResolutionButton(int index)
     }
 }
 
-// Difficulty 0..3 from DIFFICULTY_SCALE * 2 in row index (the option is not null-tested
-// here).
 void CNNPreferences::ShowDifficultyRow(int index, PerfOption const* option)
 {
     float const applied = option->Applied;
@@ -2687,7 +2590,6 @@ void CNNPreferences::ShowDifficultyRow(int index, PerfOption const* option)
     int const level = (int)(applied * 2.0);
     m_OptScroll[index]->SetScrollValue(level);
     m_OptScroll[index]->ShowAndActivate();
-    // The four names from IDS_DIFFICULTY_GOD_MODE. Any other level blanks the buffer.
     wchar_t levelText[0x40];
     levelText[0] = 0;
     if ((unsigned)level <= MAX_DIFFICULTY_LEVEL)
@@ -2696,8 +2598,6 @@ void CNNPreferences::ShowDifficultyRow(int index, PerfOption const* option)
     m_SmallText[index]->ShowAndActivate();
 }
 
-// Row index as the voice count slider: max_submitted_sounds, sound_elements_min to
-// sound_elements_max.
 void CNNPreferences::ShowSoundElementsRow(int index)
 {
     m_OptScroll[index]->SetScrollRange(s_SoundElementsMin, s_SoundElementsMax);
@@ -2710,7 +2610,7 @@ void CNNPreferences::ShowSoundElementsRow(int index)
     m_SmallText[index]->ShowAndActivate();
 }
 
-// Row index as the graphics preset row, with a longer slider and a larger caption.
+// The preset row has a longer slider and a larger caption.
 void CNNPreferences::ShowDetailPresetRow(int index)
 {
     m_OptScroll[index]->SetSize(0.353f, 0.018f);
@@ -2725,15 +2625,13 @@ void CNNPreferences::ShowDetailPresetRow(int index)
     m_OptText[index]->SetFontByName("PageHeader");
 }
 
-// Refresh one option or the whole page for ID -1. The first row can hold the detail preset.
+// id is REFRESH_ALL_ROWS or one option.
 // Retail: 0x004b0920
 void CNNPreferences::RefreshRows(int id)
 {
-    // Lay the 14 rows of the current page out from its section; id -1 does
-    // every row, anything else only the row(s) with that option id.
     if (!m_SeedMode)
     {
-        // Row 0's slider and caption back to their defaults (the preset row changes them below).
+        // ShowDetailPresetRow can have changed these.
         m_OptScroll[0]->SetSize(0.24f, 0.014f);
         SetPosition3(m_OptScroll[0], 0.0f, 0.0f, 0.0f);
         m_OptText[0]->SetFontByName("SubHeader");
@@ -2746,7 +2644,6 @@ void CNNPreferences::RefreshRows(int id)
         bool disabled = false;
         if (!m_SeedMode)
             m_OptToggle[index]->SetButtonOptionBits((unsigned char)(m_OptToggle[index]->GetButtonOptionBits() | BUTTON_ENABLED));
-        // Only the id and the three flags are reset; pages 1..3 copy the row.
         row.ID = OPTION_FIELD_UNSET;
         row.Slider = false;
         row.DisabledInGame = false;
@@ -2784,7 +2681,6 @@ void CNNPreferences::RefreshRows(int id)
         wchar_t text[0x40];
         if (row.Header)
         {
-            // A header row is its title only.
             m_OptText[index]->HideAndDeactivate();
             GetIDsStringWWithRawFallback((unsigned)rowID, text, (int)_countof(text));
             m_OptTitleText[index]->SetText(text);
@@ -2794,7 +2690,6 @@ void CNNPreferences::RefreshRows(int id)
         if (disabled)
             continue;
 
-        // "Not in game" rows (DisabledInGame) are greyed while the window is open in game.
         SetOptionRowGreyed(index, row.DisabledInGame && m_InGame);
         m_OptText[index]->ShowAndActivate();
         GetIDsStringWWithRawFallback((unsigned)rowID, text, (int)_countof(text));
@@ -2810,7 +2705,6 @@ void CNNPreferences::RefreshRows(int id)
             }
             else
             {
-                // Only "greater than 0.999" is on.
                 bool const on = option->Applied > TOGGLE_ON_THRESHOLD;
                 m_OptToggle[index]->SetSecondState(!on);
                 m_OptToggle[index]->ShowAndActivate();
@@ -2824,7 +2718,6 @@ void CNNPreferences::RefreshRows(int id)
         {
         case IDS_GAMMA:
         {
-            // Gamma.
             if (option == nullptr)
                 break;
             wchar_t value[0x40];
@@ -2852,7 +2745,7 @@ void CNNPreferences::RefreshRows(int id)
             break;
         default:
         {
-            // A row without a perf option shows its caption only.
+            // Only the caption.
             if (option != nullptr)
                 break;
             m_OptText[index]->HideAndDeactivate();
@@ -2895,7 +2788,7 @@ void CNNPreferences::CreatePageColumn()
         {PREF_PAGE_CLOSE, "MainMenuButton", "mainMenuText", closeIDs, step * 6.0f}
     };
 
-    // The captions sit above the buttons in the control list, so create all buttons first.
+    // The captions lie above the buttons in the control list, so all buttons are created first.
     char const BUTTON_MESH[] = "Interface\\NeuroNet\\Inventory\\FRONT_button.cmp";
     Vector const buttonExtents = {0.13f, 0.026f, 0.0f};
     Vector const keymapExtents = {0.13f, 0.025f, 0.0f};
@@ -3230,7 +3123,6 @@ void CNNPreferences::CreateConfirmationDialog()
     HideDialogControls();
 }
 
-// Build the shared pages for either the main menu or the in-game pause window.
 // Retail: 0x004a9790
 bool CNNPreferences::Create(CWin3D* newParent, void* data)
 {
@@ -3260,7 +3152,6 @@ bool CNNPreferences::Create(CWin3D* newParent, void* data)
     m_ModeCount = 0;
     ProbeModes(-1);
 
-    // A null payload means opened in game (the game is paused).
     m_InGame = data == nullptr;
     m_CurGroup = 0;
     g_NNScreenUp = true;
@@ -3291,7 +3182,7 @@ bool CNNPreferences::Create(CWin3D* newParent, void* data)
             nullptr, &zero, &zero);
     }
 
-    // Low-memory devices present a 32-bit display mode as 16-bit.
+    // A device with little video memory shows 16-bit colour, even in a 32-bit mode.
     m_SelWidth = 0;
     m_SelHeight = 0;
     m_CurWidth = 0;
@@ -3329,7 +3220,6 @@ bool CNNPreferences::Create(CWin3D* newParent, void* data)
     LeaveVideoPage();
     CreateKeyMapControls();
 
-    // Start the credits below the viewport with twenty blank paragraphs.
     RenderDisplayList credits;
     Vector const creditsOffset = {-0.113f, 0.208f, -1.0f};
     m_CreditsText = CreateRichTextWin("CreditsMessageText", 0.5f, 0.44f, &creditsOffset,

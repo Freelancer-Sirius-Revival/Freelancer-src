@@ -1,31 +1,17 @@
-// The NeuroNet voice queue: a short FIFO of voice lines ("insufficient credits", "incoming
-// missile", "scanning cargo") played one after the other through the NNVoice profile.
-//
-// The mission message pop-up, CNNMissionMessage, is in NNMissionMessage.h / .cpp.
+// The queue of the NeuroNet voice lines, for example "insufficient credits" or "incoming missile".
+// They play one after the other.
 //
 // Retail: freelancer.exe, Client\nn\NN_Messaging.cpp.
 
 #pragma once
 
-// The NeuroNet voice lines ("insufficient credits", "incoming missile", "scanning cargo", ...)
-// all go through one short FIFO of capacity 4. Each entry is {message id, flag byte, playing
-// ISoundSource*}. The head entry plays through the NNVoice profile; the per-frame tick drops
-// the head when its source has finished and starts the next one.
-//
-// NNVoiceInit runs at the end of NNSystemInit (NNModal.cpp) and NNVoiceTick runs in
-// CNNMainButton's update (NNMainButton.cpp).
-
-// Looks up the NNVoice profile.
 void NNVoiceInit();
 
-// Drops the head once its source has finished, then starts the next one. The frame time it is
-// passed is never read.
+// Starts the next line when the current one has finished. frameTime is unused.
 void NNVoiceTick(float frameTime);
 
-// Queues msgID (ignored when already queued; a full queue of 4 logs "NN Message inbox
-// overflow!" and drops it); the first entry starts at once. keyBit2 lands in bit 2 of the play
-// key's flag byte.
+// The queue holds at most four lines. A line that is already in it is ignored. keyBit2 is bit 2 of
+// the play key's flags.
 void NNVoiceEnqueue(unsigned msgID, bool keyBit2);
 
-// NNVoiceEnqueue(CreateID(Name), false).
 void NNVoiceEnqueueByName(char const* name);

@@ -1,8 +1,4 @@
-// The arrival caption window (CNNArrivalText): the "<BASE>, <SYSTEM>" or "<SYSTEM> <region>" text
-// that types itself out on arrival, its factory and the entry points that show, hurry or destroy
-// it.
-//
-// The class is declared in NNArrivalText.h; the NeuroNet system glue is in NNModal.cpp.
+// The arrival caption: the name of the base or system, typed out when the player arrives.
 //
 // Retail: freelancer.exe, class NN_ArrivalText.
 
@@ -57,11 +53,8 @@ CNNArrivalText* g_NNArrivalText = nullptr;
 
 CWinfactory<CNNArrivalText> g_NNArrivalTextFactory("NN_ArrivalText");
 
-// Helpers local to this file.
 namespace
 {
-    // The head every entry point starts with: create the window when g_NNArrivalText is null,
-    // then re-read the pointer.
     CNNArrivalText* EnsureNNArrivalText()
     {
         if (g_NNArrivalText == nullptr)
@@ -69,7 +62,7 @@ namespace
         return g_NNArrivalText;
     }
 
-    // The strid_name of the player's system, or 0.
+    // 0 when the system is unknown.
     int PlayerSystemStridName()
     {
         Universe::ISystem const* const system =
@@ -79,35 +72,26 @@ namespace
         return system->GetStridName();
     }
 
-    // The typing time per character ShowBaseArrival reserves.
     constexpr float ARRIVAL_SECONDS_PER_CHAR = 0.06f;
-    // The same rate as the typewriter's milliseconds per character.
     constexpr int ARRIVAL_TYPE_MS_PER_CHAR = 60;
-    // The delay before a named, system or text caption shows.
     constexpr float ARRIVAL_SHOW_DELAY_SECONDS = 2.0f;
-    // NNArrivalTextHurry cuts a pending caption's delay to at most this.
     constexpr float ARRIVAL_HURRY_DELAY_SECONDS = 1.0f;
-    // The strid_name of the first stock system (New York). The region table counts the stock
-    // systems from it: Liberty, Bretonia, Rheinland and Kusari each end at the index below.
+    // The names of the stock systems have consecutive string ids, grouped by house.
     constexpr unsigned FIRST_STOCK_SYSTEM_NAME_IDS = 0x30001;
     constexpr unsigned LIBERTY_LAST_SYSTEM_INDEX = 4;
     constexpr unsigned BRETONIA_LAST_SYSTEM_INDEX = 10;
     constexpr unsigned RHEINLAND_LAST_SYSTEM_INDEX = 16;
     constexpr unsigned KUSARI_LAST_SYSTEM_INDEX = 23;
-    // A territory.ini range item names at most this many systems.
     constexpr int TERRITORY_RANGE_MAX_SYSTEMS = 1000;
-    // Each Show* reads its format (ids 0x55c / 0x55d / 0x55e) with a count of 0x80. The buffer
-    // holds the 0x80 wchars the count allows.
     constexpr int ARRIVAL_FORMAT_CHARS = 0x80;
 
-    // The caption types itself out; the system arrival caption is shown and names the region.
+    // [ArrivalText] typewriter, show_system_arrival and show_region.
     bool s_ArrivalTypewriter = true;
     bool s_ShowSystemArrival = true;
     bool s_ArrivalShowsRegion = true;
 
-    // Where the system arrival caption takes the region's name from ([ArrivalText]
-    // region_source): the table of the original systems, or the string after the system's
-    // strid_name.
+    // [ArrivalText] region_source: the table of the stock systems, or the string after the name of
+    // the system.
     enum ArrivalRegionSource
     {
         REGION_SOURCE_TABLE,
@@ -120,8 +104,7 @@ namespace
         {"system_name_plus_one", REGION_SOURCE_SYSTEM_NAME_PLUS_ONE},
     };
 
-    // Added to the system's strid_name for the name the system arrival caption shows
-    // ([ArrivalText] system_name_ids_offset).
+    // [ArrivalText] system_name_ids_offset: added to the string id of the system's name.
     int s_ArrivalSystemNameOffset = 0;
 
     const DecompExtended::Key ARRIVAL_TEXT_KEYS[] = {
@@ -153,14 +136,13 @@ namespace
 
     DecompExtended::Registration s_ArrivalTextKeysRegistration(ARRIVAL_TEXT_KEYS);
 
-    // The system arrival captions of universe\territory.ini, a file of the data folder that only
-    // mods have: [Systems] format = <caption with one %s for the system name>, then systems =
-    // <system nicknames> lines it applies to; [Houses] house_id = <string id of the house's
-    // name>, systems = <nicknames>, and format = <caption with %s for the system and %s for
-    // the house> for every house of the section. A nickname list item may be a range
-    // (Bw01-10 is Bw01 to Bw10). [Settings] caps = false keeps the caption's case;
-    // codepage = UTF-8, OEM, MAC or a number reads the formats in that code page (default
-    // ANSI). Without the file the captions are the game's own.
+    // universe\territory.ini, a file that only mods have, replaces the captions of systems:
+    // [Systems] format = caption with one %s for the system, then systems = nicknames.
+    // [Houses] house_id = string id of the name, systems = nicknames, format = caption with %s for
+    // the system and %s for the house.
+    // [Settings] caps = false keeps the case; codepage = UTF-8, OEM, MAC or a number (default
+    // ANSI).
+    // A nickname can be a range: Bw01-10 is Bw01 to Bw10.
     struct TerritoryCaption
     {
         std::wstring Format;
@@ -179,7 +161,7 @@ namespace
         return result;
     }
 
-    // The value of the current line with its comma-separated parts joined again.
+    // Joins the comma-separated parts of the value again.
     std::string WholeValue(INIReader& reader)
     {
         std::string result;
@@ -201,7 +183,7 @@ namespace
         return buffer;
     }
 
-    // Adds caption for every system the list item names (a nickname or a range).
+    // item is a nickname or a range.
     void AddTerritorySystems(char const* item, TerritoryCaption const& caption)
     {
         std::string const text = LowerCase(item);
@@ -212,7 +194,7 @@ namespace
             return;
         }
 
-        // <prefix><first number>-<last number>, the numbers as wide as the first.
+        // The numbers of a range are as wide as the first one.
         std::string const first = text.substr(0, dash);
         size_t digits = first.size();
         while (digits > 0 && isdigit((unsigned char)first[digits - 1]))
@@ -230,7 +212,6 @@ namespace
         }
     }
 
-    // Read territory.ini once, even if the first lookup finds no file.
     void LoadTerritoryCaptions()
     {
         if (s_TerritoryLoaded)
@@ -255,7 +236,7 @@ namespace
                 continue;
 
             TerritoryCaption current = {std::wstring(), 0};
-            // A house's systems wait for the section's format.
+            // The format of a house can follow its systems.
             std::map<std::string, unsigned> houseSystems;
             while (reader.ReadValue())
             {
@@ -306,9 +287,8 @@ namespace
         }
     }
 
-    // The territory.ini caption of the player's system, whose name is the string nameIDs, into
-    // out (g_NNTextScratchB, with g_NNTextScratchA for the name); false when the file gives
-    // none.
+    // nameIDs is the name of the system. Uses g_NNTextScratchA, so out must be another buffer.
+    // False when the file has no caption for the system.
     bool FormatTerritoryCaption(unsigned nameIDs, wchar_t* out)
     {
         LoadTerritoryCaptions();
@@ -362,7 +342,6 @@ bool CNNArrivalText::Create(CWin3D*, void* data)
                                   0.06f, 1.4f, NO_TEXT, FONT_ALIGN_START, NO_TOOL_TIP,
                                   TEXT_ANCHOR_TOP_LEFT);
 
-    // The colour override.
     m_Caption->SetColourOverride(g_NNPalettePaleGreen, true);
     m_Caption->HideAndDeactivate();
 
@@ -372,7 +351,6 @@ bool CNNArrivalText::Create(CWin3D*, void* data)
     m_HoldTime = 2.0f;
     Delay = 4.0f;
 
-    // CWin3D::Create with the window's current parent, not newParent.
     return CWin3D::Create(GetParent(), data);
 }
 
@@ -381,7 +359,6 @@ void CNNArrivalText::DestroySelf()
     CWin3D::DeleteTree(this);
 }
 
-// A main panel cancels the caption. System arrivals wait for the letterbox to clear.
 // Retail: 0x0045acc0
 void CNNArrivalText::Update()
 {
@@ -391,8 +368,6 @@ void CNNArrivalText::Update()
         return;
     }
 
-    // Waiting for the letterbox: while it is up the caption stays hidden and nothing else runs;
-    // once it is down a delay at or below zero (NaN does not) shows it.
     if (m_WaitForLetterbox)
     {
         if (IsLetterboxVisible())
@@ -404,8 +379,7 @@ void CNNArrivalText::Update()
             m_Caption->ShowAndActivate();
     }
 
-    // The visible bit is sampled here. A caption showing with its delay spent goes away as soon
-    // as the mission-objective banner or the comm HUD's window is up.
+    // The mission banner and the comm window end a caption that is shown.
     bool const wasVisible = m_Caption->HasFlag(WIN3D_VISIBLE);
     if (Delay <= 0.0f && wasVisible)
     {
@@ -420,8 +394,6 @@ void CNNArrivalText::Update()
 
     if (!m_Caption->HasFlag(WIN3D_VISIBLE))
     {
-        // Hidden: unless one of those windows is up, the delay runs down and a negative
-        // delay shows the caption.
         if (g_MissionObjectiveWindow == nullptr && !HUDCommIsWindowOpen())
         {
             Delay -= (float)GetClientFrameTimeCapped();
@@ -431,7 +403,6 @@ void CNNArrivalText::Update()
     }
     else if (!m_Caption->IsTypewriter())
     {
-        // Showing and fully typed: the hold time runs down the same way.
         m_HoldTime -= (float)GetClientFrameTimeCapped();
         if (m_HoldTime < 0.0f)
         {
@@ -440,12 +411,10 @@ void CNNArrivalText::Update()
         }
     }
 
-    // A caption that became visible this frame starts typing (60 ms per character).
     if (s_ArrivalTypewriter && !wasVisible && m_Caption->HasFlag(WIN3D_VISIBLE))
         m_Caption->SetTypewriter(true, ARRIVAL_TYPE_MS_PER_CHAR);
 }
 
-// Reserve time for typing and holding the caption before the arrival sequence ends.
 // Retail: 0x0045ae90
 void CNNArrivalText::ShowBaseArrival(float arrivalTime)
 {
@@ -458,7 +427,7 @@ void CNNArrivalText::ShowBaseArrival(float arrivalTime)
     if (baseIDs == 0 || systemIDs == 0)
         return;
 
-    // Base and system names go into the two halves of scratch A.
+    // Each name gets half of the buffer.
     wchar_t format[ARRIVAL_FORMAT_CHARS];
     GetIDsStringWWithRawFallback(IDS_BASE_AND_SYSTEM_FORMAT, format, ARRIVAL_FORMAT_CHARS);
     int const half = g_NNTextScratchCapacity / 2;
@@ -471,8 +440,7 @@ void CNNArrivalText::ShowBaseArrival(float arrivalTime)
     m_Caption->SetText(g_NNTextScratchB);
     int const length = (int)wcslen(g_NNTextScratchB);
 
-    // Only a positive arrivalTime (NaN not) sets the delay so typing plus the hold ends with it;
-    // a negative result is clamped to 0.
+    // Typing and holding the caption end with arrivalTime.
     if (!(arrivalTime > 0.0f))
         return;
     Delay = arrivalTime - ((float)length * ARRIVAL_SECONDS_PER_CHAR + m_HoldTime);
@@ -480,7 +448,7 @@ void CNNArrivalText::ShowBaseArrival(float arrivalTime)
         Delay = 0.0f;
 }
 
-// A territory caption takes precedence. The system-only fallback always resets the delay.
+// The caption without a region always resets the delay.
 // Retail: 0x0045aff0
 void CNNArrivalText::ShowSystemArrival(bool resetDelay)
 {
@@ -488,8 +456,6 @@ void CNNArrivalText::ShowSystemArrival(bool resetDelay)
 
     int const systemIDs = PlayerSystemStridName();
 
-    // The region caption by the strid_name's place in 0x30001..0x30018; none when the caption
-    // leaves the region out.
     unsigned const index = (unsigned)systemIDs - FIRST_STOCK_SYSTEM_NAME_IDS;
     unsigned regionIDs = 0;
     if (!s_ArrivalShowsRegion)
@@ -508,7 +474,6 @@ void CNNArrivalText::ShowSystemArrival(bool resetDelay)
     if (systemIDs == 0)
         return;
 
-    // A caption of universe\territory.ini, where the data has the file.
     if (FormatTerritoryCaption((unsigned)(systemIDs + s_ArrivalSystemNameOffset),
                                g_NNTextScratchB))
     {
@@ -573,7 +538,6 @@ bool CNNArrivalText::IsCaptionVisible() const
     return m_Caption->HasFlag(WIN3D_VISIBLE);
 }
 
-// Request the system caption without forcing a new delay.
 // Retail: 0x0045b310
 void NNArrivalTextShow()
 {
@@ -615,7 +579,6 @@ void NNArrivalTextDestroy()
 // Retail: 0x0045b3c0
 void NNArrivalTextHurry()
 {
-    // A NaN delay also takes the teardown.
     CNNArrivalText* const self = g_NNArrivalText;
     if (self == nullptr)
         return;
@@ -649,7 +612,6 @@ void NNArrivalTextShowText(wchar_t const* text)
     self->GetCaption()->SetText(text);
 }
 
-// Space initialization requests a two-second delay even when the window already exists.
 // Retail: 0x0045b490
 void NNArrivalTextShowSystemNow()
 {

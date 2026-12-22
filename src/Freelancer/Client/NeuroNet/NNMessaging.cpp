@@ -1,5 +1,4 @@
-// The voice queue: enqueueing voice lines and the per-frame tick that starts and drops the head
-// entry. See NNMessaging.h.
+// The queue of the NeuroNet voice lines.
 //
 // Retail: freelancer.exe, Client\nn\NN_Messaging.cpp.
 
@@ -17,10 +16,8 @@
 
 #include <list>
 
-// Types and helpers local to this file.
 namespace
 {
-    // One queue entry: the voice line, its play-key flag and the playing source.
     struct NNVoiceMessage
     {
         unsigned MsgID;
@@ -32,7 +29,6 @@ namespace
         {
         }
 
-        // Stop and release the playing source.
         ~NNVoiceMessage()
         {
             if (Source != nullptr)
@@ -49,16 +45,14 @@ namespace
         void Play();
     };
 
-    // The voice queue, in FIFO order.
     std::list<NNVoiceMessage> s_NNVoiceQueue;
 
     unsigned s_NNVoiceID = 0;
     CVoiceProfile* s_NNVoiceProfile = nullptr;
 
-    // Queue length at which further lines are dropped with a warning.
+    // Further lines are dropped with a warning.
     int const NN_VOICE_QUEUE_CAPACITY = 4;
 
-    // Start the entry's line through the NNVoice profile.
     // Retail: 0x00489a80
     void NNVoiceMessage::Play()
     {
@@ -70,7 +64,7 @@ namespace
         {
             return;
         }
-        // With a player ship, make sure the line is on the system's preload list.
+        // In space, the line must be in the preload list of the system.
         if (GetPlayerObjRW() != nullptr)
         {
             if (!StarSysHasVoiceMessage(s_NNVoiceID, MsgID))
@@ -83,12 +77,11 @@ namespace
         {
             return;
         }
-        // The play key: the entry's flag is the streamer bit. The other bits and fields are 0.
         SoundPlayKey playKey = {};
         playKey.Flags = MakeSoundKeyFlags(KeyBit2, 0, 0);
         ISoundSource* handle = nullptr;
         PlayClientSoundArchIfIdle(msg, &playKey, &handle);
-        // PlayClientSoundArchIfIdle writes the out pointer only when it starts a source.
+        // Written only when a source starts.
         if (handle != nullptr)
         {
             Source = handle;
@@ -99,8 +92,6 @@ namespace
         }
     }
 
-    // Append a line unless the queue is full or already holds it; into an empty queue it starts
-    // at once.
     // Retail: 0x00489b50
     void NNVoiceQueuePush(unsigned msgID, bool keyBit2)
     {
@@ -120,7 +111,6 @@ namespace
             }
         }
         s_NNVoiceQueue.emplace_back(msgID, keyBit2);
-        // The queue was empty: start the new head now.
         if (countBefore == 0)
         {
             s_NNVoiceQueue.front().Play();
@@ -135,7 +125,7 @@ void NNVoiceInit()
     s_NNVoiceProfile = LookupClientVoice(s_NNVoiceID);
 }
 
-// Drop one finished or unplayed line per frame, even when the letterbox blocked playback.
+// A line that could not play is dropped too.
 // Retail: 0x00489e00
 void NNVoiceTick(float)
 {

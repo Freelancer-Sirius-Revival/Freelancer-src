@@ -1,10 +1,6 @@
-// The player information sheet ("PLAYER STATUS"): the player's statistics on the right (level,
-// worth, missions, kills by ship class, play time, visits) and six rows of the factions the player
-// has met on the left, each with its reputation bar; a click on a row replaces the statistics
-// with that faction's infocard.
-//
-// Opened by the NeuroNet main button (panel USER_PLAYER_STATS, NNMainButton.cpp) through the
-// "NN_PlayerInfo" factory. It shares CNNHelp's CHAR_infowindow.cmp mesh.
+// The player information window ("PLAYER STATUS"): the statistics of the player, and the factions
+// that the player has met with their reputation. A click on a faction shows its info card in place
+// of the statistics.
 //
 // Retail: freelancer.exe, class NN_PlayerInfo.
 
@@ -20,12 +16,10 @@
 class CRichTextWin;
 class CUIScroll;
 
-// The REQUEST_PLAYER_STATS block's header and its two tables.
 struct PlayerStatsHeader;                   // Server/IServerTypes.h
 struct PlayerStatsShipKills;                // Server/IServerTypes.h
 namespace Reputation { struct Relation; }   // Common/Reputation.h
 
-// One faction row (an element of CNNPlayerInfo::m_Factions).
 struct NNPlayerInfoFaction
 {
     unsigned GroupID;
@@ -53,65 +47,50 @@ enum PlayerStatSlot
 class CNNPlayerInfo : public CWinControl
 {
 public:
-    // Also gives the configured groups the visit flags 0x41 (told to the server) and sets
-    // g_NNPlayerInfo.
+    // Also marks the factions of always_listed_factions as visited.
     CNNPlayerInfo();
-    // Clears g_NNPlayerInfo (no test that it is this one).
     ~CNNPlayerInfo() override;
 
-    // Multiplayer hides the next-level requirement and can also hide the player's worth.
+    // Multiplayer hides the requirement of the next level.
     bool Create(CWin3D* newParent, void* data) override;
-    // With the HUD option on: fill the six rows from m_FirstRow, join the
-    // frame column, CWinControl's Draw, a darkening quad over each visible row's reputation bar,
-    // then once a second (m_StatsRequestTimer) ask the server for fresh stats.
+    // Requests fresh statistics once a second. Does nothing while the HUD is hidden.
     void Draw() override;
-    // WIN_MSG_HIDE removes the window from its parent and deletes it
-    // (every child first); anything else is CWinControl's ProcessMessage.
+    // WIN_MSG_HIDE deletes this object.
     bool ProcessMessage(unsigned msg, unsigned param2, unsigned param3) override;
-    // WIN_NOTIFY_SCROLL_VALUE from the scroll: m_FirstRow = param3. WIN_NOTIFY_CLICK: the close
-    // button closes the main button's panel; the infocard's close button restores the
-    // statistics; a faction frame opens that faction's infocard. Everything else returns 0.
     intptr_t SetProperty(int msg, uintptr_t control, uintptr_t param3) override;
 
-    // The statistics texts from stats and shipKills, then the faction list rebuilt from
-    // reputations: every group the player has visit bit 0 for (the visit map) that is not a
-    // story faction; sorted, and the scroll's range set.
+    // Lists the factions that the player has met, without those of the story.
     void OnPlayerStats(PlayerStatsHeader const* stats, PlayerStatsShipKills const* shipKills,
                        Reputation::Relation const* reputations);
-    // Bubble passes over the faction rows until one swaps nothing,
-    // ascending by attitude, the player's own affiliation (multiplayer) counted 10 higher.
+    // By rising attitude, the player's own faction last.
     void SortFactions();
-    // Replace the statistics with the selected faction card if the row still exists and
-    // the faction has an infocard.
+    // Does nothing when the row is gone or the faction has no info card.
     void ShowFactionInfocard(int row);
 
 private:
     static constexpr int FACTION_ROWS = 6;
 
-    CWinControl* m_CloseButton;                 // "PlayerInfoCloseButton"
-    CWinControl* m_PlayerStatsTitle;            // "PlayerStatsTitle"
+    CWinControl* m_CloseButton;
+    CWinControl* m_PlayerStatsTitle;
     CWinControl* m_FactionFrames[FACTION_ROWS];
     CWinControl* m_FactionNames[FACTION_ROWS];
     CWinControl* m_UnfriendlyBars[FACTION_ROWS];
     CWinControl* m_FriendlyBars[FACTION_ROWS];
-    CUIScroll* m_Scroll;                        // "PlayerInfoScroll"
+    CUIScroll* m_Scroll;
     CWinControl* m_StatValues[PLAYER_STAT_COUNT];
     CWinControl* m_StatHeadings[PLAYER_STAT_COUNT];
-    CRichTextWin* m_FactionInfoCard;            // "FactionInfoCard"
-    CWinControl* m_CloseInfocardButton;         // "NavMapCloseInfocardButton"
-    CWinControl* m_CloseInfocardText;           // "NavMapCloseInfocardText"
+    CRichTextWin* m_FactionInfoCard;
+    CWinControl* m_CloseInfocardButton;
+    CWinControl* m_CloseInfocardText;
     std::vector<NNPlayerInfoFaction> m_Factions;
     int m_FactionCount;
-    int m_FirstRow;                            // the scroll's value
+    int m_FirstRow;                            // the value of m_Scroll
     float m_StatsRequestTimer;
 
 private:
-    // The frame, name and two reputation bars of a faction row.
     void CreateFactionRow(int row);
-    // The headings and values of the statistics, from the top down.
     void CreateStatRows();
-    // Shows the faction scrolled to row, its name pulsing when it is affiliation; hides the
-    // controls of a row without one.
+    // Hides the controls of a row without a faction.
     void UpdateFactionRow(int row, unsigned affiliation);
 
     CNNPlayerInfo(CNNPlayerInfo const&) = delete;
@@ -119,12 +98,9 @@ private:
 };
 
 
-// The open CNNPlayerInfo, or null. Written by its constructor and destructor; read only by
-// NNPlayerInfoOnPlayerStats.
+// The open window, or null.
 extern CNNPlayerInfo* g_NNPlayerInfo;
 
-// REQUEST_PLAYER_STATS arrived (with the block, its ship-kill table and its reputation table):
-// an open CNNPlayerInfo takes all three (OnPlayerStats); otherwise
-// CNNDealer::ApplyPlayerStatsFeeling gets the reputation count and table.
+// The reply to REQUEST_PLAYER_STATS. Without an open window the dealer gets the reputations.
 void NNPlayerInfoOnPlayerStats(PlayerStatsHeader const* stats, PlayerStatsShipKills const* shipKills,
                                Reputation::Relation const* reputations);
