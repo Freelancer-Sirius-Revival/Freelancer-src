@@ -109,7 +109,7 @@ unsigned int CContentShipBase::GetCargoSpaceOccupied() const
 void CContentShipBase::AddDamage(unsigned int const* attackerID, float amount)
 {
     unsigned int id = *attackerID;
-    if ((id & ID_VALUE_MASK) == 0)
+    if (!IsSetID(id))
         return;
     for (std::vector<std::pair<unsigned int, float>>::iterator it = m_Damage.begin(); it != m_Damage.end(); ++it)
     {

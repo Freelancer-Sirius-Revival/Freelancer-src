@@ -248,7 +248,7 @@ namespace
         if (m_RequiredWorth != 0.0f && GetPlayerWorth() < (double)m_RequiredWorth)
             return;
 
-        if ((playerState->GetLiveMission() & ID_VALUE_MASK) != 0)
+        if (IsSetID(playerState->GetLiveMission()))
             return;
 
         switch (m_Chapter)
@@ -430,7 +430,7 @@ namespace
                     {
                         missionPlayerState->SetMissionNumber((unsigned int)m_Chapter, false);
                     }
-                    if ((s_StoryMissionController & ID_VALUE_MASK) != 0)
+                    if (IsSetID(s_StoryMissionController))
                     {
                         pub::Controller::PlayerLoadMessage loadMessage;
                         loadMessage.PlayerID = m_PlayerID;
@@ -504,7 +504,7 @@ namespace
             pub::Controller::PlayerMissionChangedMessage const* const changed =
                 static_cast<pub::Controller::PlayerMissionChangedMessage const*>(messageParms);
             if (m_RequiredWorth != NO_WORTH_TARGET && m_Chapter != STORY_CHAPTER_COMPLETE &&
-                changed->PlayerID == m_PlayerID && (changed->MissionControllerID & ID_VALUE_MASK) == 0)
+                changed->PlayerID == m_PlayerID && !IsSetID(changed->MissionControllerID))
                 AdvanceMission();
             break;
         }

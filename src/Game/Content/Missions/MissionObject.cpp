@@ -383,7 +383,7 @@ void CMissionObject::UpdateObjectiveTimer(pub::Controller::Message messageID,
     {
         pub::Controller::BaseMessage const* const baseExit =
             static_cast<pub::Controller::BaseMessage const*>(messageParms);
-        if (baseExit->PlayerID == PlayerID && (PlayerID & ID_VALUE_MASK) != 0)
+        if (baseExit->PlayerID == PlayerID && IsSetID(PlayerID))
             s_ObjectiveTimerRunning = false;
         return;
     }
@@ -391,7 +391,7 @@ void CMissionObject::UpdateObjectiveTimer(pub::Controller::Message messageID,
     {
         pub::Controller::SpaceEnterMessage const* const spaceEnter =
             static_cast<pub::Controller::SpaceEnterMessage const*>(messageParms);
-        if (spaceEnter->PlayerID == PlayerID && (PlayerID & ID_VALUE_MASK) != 0)
+        if (spaceEnter->PlayerID == PlayerID && IsSetID(PlayerID))
             s_ObjectiveTimerRunning = true;
         return;
     }
@@ -703,7 +703,7 @@ void CMissionObject::HandleMissionMessage(pub::Controller::Message messageID,
         if (!pub::SinglePlayer())
             break;
         bool keepHitPoints = true;
-        if ((spaceEnter->LaunchObjID & ID_VALUE_MASK) != 0)
+        if (IsSetID(spaceEnter->LaunchObjID))
         {
             unsigned int type;
             pub::SpaceObj::GetType(spaceEnter->LaunchObjID, type);
@@ -792,7 +792,7 @@ void CMissionObject::OnObjectDestroyed(ObjectDestroyedMessage const* destroyed)
     // An NPC leaves NpcObjects (its object deleted only when the event names no system: an object
     // destroyed in transit); otherwise a [MsnSolar] / [MsnLoot] record with that id is marked 2
     // (the loot walk only when no solar matched).
-    bool const noSystem = (destroyed->SystemID & ID_VALUE_MASK) == 0;
+    bool const noSystem = !IsSetID(destroyed->SystemID);
     npcIt = NpcObjects.find(destroyed->ObjID);
     if (npcIt != NpcObjects.end())
     {
@@ -889,7 +889,7 @@ void CMissionObject::OnFormationLeaderChanged(pub::Controller::FormationLeaderCh
                 continue;
             FixedString<0x30> const* label = &static_cast<CNNObjectiveRepInst*>(objective)->GetLabel();
             unsigned int const targetID = GetLabelObjectID(label);
-            if ((targetID & ID_VALUE_MASK) == 0)
+            if (!IsSetID(targetID))
                 continue;
             if (targetID != object->SpaceObjID)
                 continue;
@@ -1102,10 +1102,10 @@ unsigned int CMissionObject::GetLabelObjectID(FixedString<0x30> const* label)
     if (PlayerState->GetShipObject() == nullptr)
         return 0;
     unsigned int shipID = GetLabelShipID(label);
-    if ((shipID & ID_VALUE_MASK) != 0)
+    if (IsSetID(shipID))
         return shipID;
     unsigned int lootID = GetLootID(label);
-    if ((lootID & ID_VALUE_MASK) != 0)
+    if (IsSetID(lootID))
         return lootID;
     return GetSolarID(label);
 }
@@ -1141,7 +1141,7 @@ unsigned int CMissionObject::GetSolarID(FixedString<0x30> const* label)
             break;
         }
     }
-    if ((solarID & ID_VALUE_MASK) != 0)
+    if (IsSetID(solarID))
         return solarID;
     // Else a universe object of that nickname.
     unsigned int nicknameID = pub::GetNicknameID(label->Data);
@@ -1625,7 +1625,7 @@ void CMissionObject::AttachRandEncNpc(CContentNpcShip* const* npcParms)
     if ((unsigned int)encIt->Params->ShipsSpawned != encIt->NpcCount)
         return;
 
-    if ((encIt->Params->DockTarget & ID_VALUE_MASK) != 0)
+    if (IsSetID(encIt->Params->DockTarget))
     {
         // Every arm's ships; a ship missing from NpcObjects is appended as null.
         std::list<CContentShipBase*> members;

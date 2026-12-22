@@ -669,9 +669,9 @@ int CSystemInfo::BuildTradeLanes(std::map<unsigned int, TradeLaneRingInfo>* ring
 
         lane.Rings.insert(lane.Rings.end(), MakeTradeLaneRing(it->second));
         lane.Placement.rotation = it->second.Placement.rotation;
-        if ((it->second.PrevRing & ID_VALUE_MASK) == 0)
+        if (!IsSetID(it->second.PrevRing))
             lane.StartPosition = it->second.Position;
-        if ((it->second.NextRing & ID_VALUE_MASK) == 0)
+        if (!IsSetID(it->second.NextRing))
             lane.EndPosition = it->second.Position;
 
         unsigned int const firstID = it->second.ObjectID;
@@ -689,7 +689,7 @@ int CSystemInfo::BuildTradeLanes(std::map<unsigned int, TradeLaneRingInfo>* ring
             while (before != lane.Rings.end() && before->ObjectID != lastID)
                 ++before;
             lane.Rings.insert(before, 1, MakeTradeLaneRing(it->second));
-            if ((it->second.PrevRing & ID_VALUE_MASK) == 0)
+            if (!IsSetID(it->second.PrevRing))
                 lane.StartPosition = it->second.Position;
             lastID = prevKey;
             prevKey = it->second.PrevRing;
@@ -708,7 +708,7 @@ int CSystemInfo::BuildTradeLanes(std::map<unsigned int, TradeLaneRingInfo>* ring
             while (after != lane.Rings.end() && after->ObjectID != lastID)
                 ++after;
             lane.Rings.insert(after + 1, 1, MakeTradeLaneRing(it->second));
-            if ((it->second.NextRing & ID_VALUE_MASK) == 0)
+            if (!IsSetID(it->second.NextRing))
                 lane.EndPosition = it->second.Position;
             lastID = nextKey;
             nextKey = it->second.NextRing;

@@ -690,7 +690,7 @@ void CMissionScript::StartRTCScript(MissionRTC* rtc)
         if (base != nullptr && script->Load(rtc->Path.Data) && base->BaseID == script->BaseID)
         {
             // A mission text without a live mission takes the loaded text id.
-            if (script->MissionTextID != 0 && (PlayerState->GetLiveMission() & ID_VALUE_MASK) == 0)
+            if (script->MissionTextID != 0 && !IsSetID(PlayerState->GetLiveMission()))
                 script->MissionTextID = script->LoadedMissionTextID;
             script->SequenceID = AllocateFormationID();
             rtc->BarSceneHandle = base->CreateBarScene(script, PlayerID, ControllerID);
@@ -822,7 +822,7 @@ void CMissionScript::EndMission()
     // The timer actions stay owned by their triggers.
     m_Timers.clear();
     // Only a player without a ship gets LockManeuvers(false), with that (unset) ship id.
-    if ((PlayerState->GetShipID() & ID_VALUE_MASK) == 0)
+    if (!IsSetID(PlayerState->GetShipID()))
         pub::AI::LockManeuvers(PlayerState->GetShipID(), false);
     std::list<TriggerMap::iterator>::iterator activeIt = m_ActiveTriggers.begin();
     for (; activeIt != m_ActiveTriggers.end(); ++activeIt)
@@ -1186,7 +1186,7 @@ void CMissionScript::HandleMissionMessage(Message messageID, void const* message
     {
         if (!m_NeedsObjectiveRenumber && m_NNPath.IsActive()
             && (PlayerState->GetLiveMission() == ControllerID
-                || (PlayerState->GetLiveMission() & ID_VALUE_MASK) == 0))
+                || !IsSetID(PlayerState->GetLiveMission())))
             m_NNPath.HandleMessage(messageID, messageParms);
         DispatchNagMessage(messageID, messageParms);
     }
@@ -1357,7 +1357,7 @@ void CMissionScript::OnOfferResponse(pub::Controller::MissionResponseMessage con
         m_StoryEvents->OnMissionEvent(STORY_MISSION_EVENT_JOINED, m_JoinedChapter, ControllerID);
     // Another live mission of the player is destroyed and left.
     unsigned int const liveMission = PlayerState->GetLiveMission();
-    if ((liveMission & ID_VALUE_MASK) != 0 && liveMission != ControllerID)
+    if (IsSetID(liveMission) && liveMission != ControllerID)
     {
         pub::Controller::Destroy(liveMission);
         PlayerState->EndLiveMission(liveMission, VNPC_MISSION_ABORTED, true);
@@ -1435,7 +1435,7 @@ void CMissionScript::OnSystemEnter(pub::Controller::SystemEnterMessage const* sy
     pub::Controller::NpcSystemEnterMessage npcEnter;
     npcEnter.ShipID = ship->SpaceObjID;
     npcEnter.SystemID = systemEnter->SystemID;
-    npcEnter.ArrivalObjID = (systemEnter->OtherSystemID & ID_VALUE_MASK) != 0 ? systemEnter->ArrivalObjID : 0;
+    npcEnter.ArrivalObjID = IsSetID(systemEnter->OtherSystemID) ? systemEnter->ArrivalObjID : 0;
     DispatchTriggerEvent(Message::NPC_SYSTEM_ENTER, &npcEnter);
 }
 

@@ -757,7 +757,7 @@ int CSystemInfo::CreateNpcShip(CContentNpcShipParams const* params, unsigned int
     CContentNpcShipParams copy(*params);
     copy.System = this;
 
-    if ((dockTarget & ID_VALUE_MASK) != 0)
+    if (IsSetID(dockTarget))
     {
         // QueueDockLaunch's bool is returned as the result.
         return QueueDockLaunch(&copy, dockTarget, outShip) ? 1 : 0;

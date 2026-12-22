@@ -348,7 +348,7 @@ namespace
         behavior->DialogType = DIALOG_MISSION;
         AppendGenericScript(behavior, GSEG_F01JG, character, posture, SCRIPT_ENTRY_PLAIN);
         // A player already on a mission.
-        if ((state->GetLiveMission() & ID_VALUE_MASK) != 0)
+        if (IsSetID(state->GetLiveMission()))
         {
             AppendGenericScript(behavior, GSEG_F04FG, character, posture, SCRIPT_ENTRY_PLAIN);
             return;

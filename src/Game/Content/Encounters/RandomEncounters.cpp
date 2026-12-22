@@ -231,7 +231,7 @@ bool CRandEncParams::SpawnFormation(Transform const* placement, int count,
 
     std::list<CContentNpcShipParams> blocks;
     ShipsSpawned += formation.Count;
-    bool const noDockTarget = (formationDockTarget & ID_VALUE_MASK) == 0;
+    bool const noDockTarget = !IsSetID(formationDockTarget);
     for (int index = 0; index < formation.Count; ++index)
     {
         CContentNpcShipParams params;
@@ -1178,9 +1178,9 @@ bool CRandEncTLPopulator::Accept(CRandEncParams* params, pub::Controller::Messag
             if (truncated <= TL_ATTACK_TRIGGER_DISTANCE_SQUARED)
                 trigger = true;
         }
-        // Without a target (GotoTargetID masked with ID_VALUE_MASK) the named ship
+        // Without a target (GotoTargetID not set) the named ship
         // (FindObjectIDByName on System with the controller id) or else the player's ship.
-        if ((lane->GotoTargetID & ID_VALUE_MASK) != 0)
+        if (IsSetID(lane->GotoTargetID))
             return trigger;
 
         if (lane->TargetShipName.Length != 0)
@@ -1345,12 +1345,12 @@ bool CRandEncSPPopulator::Accept(CRandEncParams* params, pub::Controller::Messag
     if (ship->IsInTradeLane())
         return trigger;
 
-    // System = the player's system; without a target (GotoTargetID masked with
-    // ID_VALUE_MASK) the named ship (FindObjectIDByName with the controller id) or else the
+    // System = the player's system; without a target (GotoTargetID not
+    // set) the named ship (FindObjectIDByName with the controller id) or else the
     // player's ship becomes both GotoTargetID and TargetObjectID.
     CSystemInfo* const system = player->GetSystemRecord();
     space->System = system;
-    if ((space->GotoTargetID & ID_VALUE_MASK) == 0)
+    if (!IsSetID(space->GotoTargetID))
     {
         unsigned int targetID;
         if (space->TargetShipName.Length == 0)

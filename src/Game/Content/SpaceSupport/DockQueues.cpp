@@ -1069,7 +1069,7 @@ void __cdecl BreakFormationAtDock(unsigned int const* systemID, unsigned int con
 // Retail: 0x06f6d040
 void __cdecl DropPlayersLockedOutOfGate(unsigned int const* shipID, unsigned int const* dockTargetID)
 {
-    if ((*shipID & ID_VALUE_MASK) == 0)
+    if (!IsSetID(*shipID))
         return;
     unsigned int systemID = 0;
     pub::SpaceObj::GetSystem(*shipID, systemID);

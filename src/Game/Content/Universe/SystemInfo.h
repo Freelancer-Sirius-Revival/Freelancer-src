@@ -204,7 +204,7 @@ public:
     // Creates one NPC ship in this system from a copy of *params (System = this). Without a
     // dock target: new CContentNpcShip, *outShip = it (when outShip is set), appended to
     // m_SpaceObjs, controller 0 gets NPC_SHIP_CREATED with the ship; returns 0. With one
-    // (dockTarget & ID_VALUE_MASK): the result of the dock launch queue (QueueDockLaunch,
+    // (dockTarget is set): the result of the dock launch queue (QueueDockLaunch,
     // DockQueues.h).
     int CreateNpcShip(CContentNpcShipParams const* params, unsigned int dockTarget,
                       CContentNpcShip** outShip);

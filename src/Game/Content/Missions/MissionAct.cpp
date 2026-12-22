@@ -873,7 +873,7 @@ bool CActPlayerEnemyClamp::Execute()
 {
     if (FindContentPlayerState(m_Mission->PlayerID) == nullptr)
         return true;
-    if ((m_Mission->PlayerState->GetShipID() & ID_VALUE_MASK) == 0)
+    if (!IsSetID(m_Mission->PlayerState->GetShipID()))
         return true;
     pub::AI::SetPlayerEnemyClamp(m_Mission->PlayerState->GetShipObject()->SpaceObjID, m_MinClamp,
                                     m_MaxClamp);
@@ -1351,14 +1351,14 @@ void CActCallThorn::Parse(INIReader& reader)
 bool CActCallThorn::Execute()
 {
     unsigned int const targetID = m_Mission->GetLabelObjectID(&m_Target);
-    if ((targetID & ID_VALUE_MASK) == 0)
+    if (!IsSetID(targetID))
         return false;
     pub::SpaceObj::RequestSpaceScript(targetID, m_Position, m_Mode, m_Mission->PlayerID,
                                       m_Script.Data);
     if (FindContentPlayerState(m_Mission->PlayerID) == nullptr)
         return true;
     unsigned int const shipID = m_Mission->PlayerState->GetShipID();
-    if ((shipID & ID_VALUE_MASK) != 0)
+    if (IsSetID(shipID))
         pub::SpaceObj::SetInvincible(shipID, true, false, 0.0f);
     m_Mission->SetNagClamp(true);
     std::map<unsigned int, CContentNpcShip*>::const_iterator it = m_Mission->NpcObjects.begin();
@@ -1527,7 +1527,7 @@ void CActDestroy::Parse(INIReader& reader)
 bool CActDestroy::Execute()
 {
     unsigned int const objectID = m_Mission->GetLabelObjectID(&m_Label);
-    if ((objectID & ID_VALUE_MASK) != 0)
+    if (IsSetID(objectID))
         pub::SpaceObj::Destroy(objectID, m_DestroyMode);
     return true;
 }
@@ -1558,7 +1558,7 @@ void CActLightFuse::Parse(INIReader& reader)
 bool CActLightFuse::Execute()
 {
     unsigned int const objectID = m_Mission->GetLabelObjectID(&m_Label);
-    if ((objectID & ID_VALUE_MASK) == 0)
+    if (!IsSetID(objectID))
         return false;
     pub::SpaceObj::LightFuse(objectID, m_Fuse.Data, m_Delay);
     return true;
@@ -1872,7 +1872,7 @@ bool CActSetFlee::Execute()
     if (m_Mode == SET_FLEE_OBJECT)
     {
         unsigned int const targetID = m_Mission->GetLabelObjectID(&m_Target);
-        if ((targetID & ID_VALUE_MASK) != 0)
+        if (IsSetID(targetID))
             ship->SetFleeObject(&targetID, &m_Distance, m_Dock);
         return true;
     }
@@ -2062,7 +2062,7 @@ bool CActInvulnerable::Execute()
         if (system == nullptr)
             return true;
         unsigned int const objectID = system->FindObjectIDByName(&m_Label, m_Mission->ControllerID);
-        if ((objectID & ID_VALUE_MASK) != 0)
+        if (IsSetID(objectID))
             pub::SpaceObj::SetInvincible(objectID, m_Invulnerable, m_PlayerCanDamage, m_MaxHPLoss);
         return true;
     }
@@ -2165,7 +2165,7 @@ bool CActMarkObj::Execute()
                     name = loot->Nickname.Data;
             }
         }
-        if ((member->second & ID_VALUE_MASK) != 0)
+        if (IsSetID(member->second))
             m_Mission->MarkMissionObject(member->second, m_Mode, name);
         else
             result = false;
@@ -2306,17 +2306,15 @@ bool CActSendComm::Execute()
     if (_stricmp(m_Receiver.Data, "anyone") == 0)
         anyone = true;
     unsigned int const receiverID = m_Mission->GetLabelObjectID(&m_Receiver);
-    unsigned int const senderMasked = senderID & ID_VALUE_MASK;
-    if (senderMasked == 0)
+    if (!IsSetID(senderID))
         result = false;
-    unsigned int const receiverMasked = receiverID & ID_VALUE_MASK;
-    if (receiverMasked == 0 && !anyone)
+    if (!IsSetID(receiverID) && !anyone)
         result = false;
     if (FindContentPlayerState(m_Mission->PlayerID) == nullptr)
         return result;
-    if (senderMasked == 0)
+    if (!IsSetID(senderID))
         return result;
-    if (receiverMasked == 0 && !anyone)
+    if (!IsSetID(receiverID) && !anyone)
         return result;
     CSystemInfo* const system = m_Mission->PlayerState->GetSystemRecord();
     if (system == nullptr)
@@ -2325,7 +2323,7 @@ bool CActSendComm::Execute()
     float commDuration = 0.5f;
     if (m_Duration != -1)
         commDuration = (float)m_Duration;
-    else if (receiverID == m_Mission->PlayerState->GetShipID() && receiverMasked == 0)
+    else if (receiverID == m_Mission->PlayerState->GetShipID() && !IsSetID(receiverID))
         commDuration = PLAYER_TARGET_COMM_DURATION;
 
     if (m_SpeakerCostume.PartIDs[COSTUME_HEAD] != 0)
@@ -2396,7 +2394,7 @@ bool CActEtherComm::Execute()
         commDuration = (float)m_Duration;
     }
     else if (FindContentPlayerState(m_Mission->PlayerID) != nullptr &&
-             receiverID == m_Mission->PlayerState->GetShipID() && (receiverID & ID_VALUE_MASK) == 0)
+             receiverID == m_Mission->PlayerState->GetShipID() && !IsSetID(receiverID))
     {
         commDuration = PLAYER_TARGET_COMM_DURATION;
     }
@@ -2434,7 +2432,7 @@ void CActSetOrient::Parse(INIReader& reader)
 bool CActSetOrient::Execute()
 {
     unsigned int const objectID = m_Mission->GetLabelObjectID(&m_Label);
-    if ((objectID & ID_VALUE_MASK) == 0)
+    if (!IsSetID(objectID))
         return false;
     Vector position;
     Matrix currentOrientation;
@@ -2564,7 +2562,7 @@ void CActRelocateShip::Parse(INIReader& reader)
 bool CActRelocateShip::Execute()
 {
     unsigned int const objectID = m_Mission->GetLabelObjectID(&m_Label);
-    if ((objectID & ID_VALUE_MASK) == 0)
+    if (!IsSetID(objectID))
         return false;
     if (FindContentPlayerState(m_Mission->PlayerID) == nullptr)
         return true;
@@ -2630,7 +2628,7 @@ bool CActRemoveCargo::Execute()
     finder.GoodID = goodID;
     finder.SubObjID = SUBOBJ_ID_NONE;
     pub::Player::EnumerateCargo(m_Mission->PlayerID, finder);
-    if ((finder.SubObjID & ID_VALUE_MASK) == 0)
+    if (!IsSetID(finder.SubObjID))
         return true;
     pub::Player::RemoveCargo(m_Mission->PlayerID, finder.SubObjID,
                              (unsigned int)m_Count);
@@ -2729,7 +2727,7 @@ bool CActStaticCam::Execute()
     if (FindContentPlayerState(m_Mission->PlayerID) == nullptr)
         return true;
     unsigned int const shipID = m_Mission->PlayerState->GetShipID();
-    if ((shipID & ID_VALUE_MASK) != 0)
+    if (IsSetID(shipID))
         pub::SpaceObj::SetInvincible(shipID, true, false, 0.0f);
     m_Mission->SetNagClamp(true);
     std::map<unsigned int, CContentNpcShip*>::const_iterator it = m_Mission->NpcObjects.begin();
@@ -2831,7 +2829,7 @@ bool CActNNPath::Execute()
     path.m_Mission = m_Mission;
     path.m_TravelIDs = m_TravelIDs;
     path.m_TargetIDs = m_TargetIDs;
-    path.m_SystemID = (m_SystemID & ID_VALUE_MASK) != 0 ? m_SystemID : system->GetSystemID();
+    path.m_SystemID = IsSetID(m_SystemID) ? m_SystemID : system->GetSystemID();
     if (m_Label.Length != 0)
         path.m_Label = m_Label.Data;
     path.m_State = NN_PATH_STARTED;
@@ -2921,9 +2919,9 @@ bool CActSetRep::Execute()
 {
     unsigned int const objectID = m_Mission->GetLabelObjectID(&m_Label);
     bool const player = strcmp(m_Label.Data, "Player") == 0;
-    if ((objectID & ID_VALUE_MASK) == 0 && !player)
+    if (!IsSetID(objectID) && !player)
         return false;
-    if ((m_GroupID & ID_VALUE_MASK) == 0)
+    if (!IsSetID(m_GroupID))
         return false;
     int rep = 0;
     int result;
@@ -2989,7 +2987,7 @@ namespace
     // mission's SolarReps unless listed. A failed GetType gives type 0.
     void RecordVibeSolar(CMissionScript* script, unsigned int objID)
     {
-        if ((objID & ID_VALUE_MASK) == 0)
+        if (!IsSetID(objID))
             return;
         unsigned int type = 0;
         pub::SpaceObj::GetType(objID, type);
@@ -3071,7 +3069,7 @@ bool CActSetVibe::Execute()
 {
     unsigned int const objA = m_Mission->GetLabelObjectID(&m_LabelA);
     unsigned int const objB = m_Mission->GetLabelObjectID(&m_LabelB);
-    if ((objA & ID_VALUE_MASK) != 0 && (objB & ID_VALUE_MASK) != 0)
+    if (IsSetID(objA) && IsSetID(objB))
         m_Mission->SetObjectVibe(objA, objB, m_Lo, m_Hi);
     return true;
 }
@@ -3113,7 +3111,7 @@ bool CActSetVibeLbl::Execute()
             CContentNpcShip* const npcB = bIt->second;
             if (npcB == nullptr || !npcB->HasLabel(m_LabelB))
                 continue;
-            if ((npcA->SpaceObjID & ID_VALUE_MASK) != 0 && (npcB->SpaceObjID & ID_VALUE_MASK) != 0)
+            if (IsSetID(npcA->SpaceObjID) && IsSetID(npcB->SpaceObjID))
                 m_Mission->SetObjectVibe(npcA->SpaceObjID, npcB->SpaceObjID, m_Lo, m_Hi);
         }
         std::list<MissionSolar>::iterator solarIt = m_Mission->MissionSolars.begin();
@@ -3121,7 +3119,7 @@ bool CActSetVibeLbl::Execute()
         {
             if (!solarIt->HasLabel(&m_LabelB))
                 continue;
-            if ((npcA->SpaceObjID & ID_VALUE_MASK) != 0 && (solarIt->SpaceObjID & ID_VALUE_MASK) != 0)
+            if (IsSetID(npcA->SpaceObjID) && IsSetID(solarIt->SpaceObjID))
                 m_Mission->SetObjectVibe(npcA->SpaceObjID, solarIt->SpaceObjID, m_Lo, m_Hi);
         }
     }
@@ -3136,7 +3134,7 @@ bool CActSetVibeLbl::Execute()
             CContentNpcShip* const npcB = bIt->second;
             if (!npcB->HasLabel(m_LabelB))
                 continue;
-            if ((solarIt->SpaceObjID & ID_VALUE_MASK) != 0 && (npcB->SpaceObjID & ID_VALUE_MASK) != 0)
+            if (IsSetID(solarIt->SpaceObjID) && IsSetID(npcB->SpaceObjID))
                 m_Mission->SetObjectVibe(solarIt->SpaceObjID, npcB->SpaceObjID, m_Lo, m_Hi);
         }
     }
@@ -3171,7 +3169,7 @@ bool CActSetVibeLblToShip::Execute()
         m_Mission->LabelObjects.lower_bound(m_LabelID);
     while (member != m_Mission->LabelObjects.upper_bound(m_LabelID))
     {
-        if ((member->second & ID_VALUE_MASK) != 0 && (shipID & ID_VALUE_MASK) != 0)
+        if (IsSetID(member->second) && IsSetID(shipID))
             m_Mission->SetObjectVibe(member->second, shipID, m_Lo, m_Hi);
         ++member;
     }
@@ -3205,7 +3203,7 @@ bool CActSetVibeShipToLbl::Execute()
         m_Mission->LabelObjects.lower_bound(m_LabelID);
     while (member != m_Mission->LabelObjects.upper_bound(m_LabelID))
     {
-        if ((shipID & ID_VALUE_MASK) != 0 && (member->second & ID_VALUE_MASK) != 0)
+        if (IsSetID(shipID) && IsSetID(member->second))
             m_Mission->SetObjectVibe(shipID, member->second, m_Lo, m_Hi);
         ++member;
     }

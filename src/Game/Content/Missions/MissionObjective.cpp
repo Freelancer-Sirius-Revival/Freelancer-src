@@ -351,7 +351,7 @@ bool CNNObjectiveRepInst::BuildDescription()
 {
     unsigned int objID = Mission->GetLabelObjectID(&m_Label);
     int rep = -1;
-    if ((objID & ID_VALUE_MASK) != 0 && pub::SpaceObj::GetRep(objID, rep) != 0)
+    if (IsSetID(objID) && pub::SpaceObj::GetRep(objID, rep) != 0)
         rep = -1;
     FmtStr& text = Objective.Description;
     text.Reset();

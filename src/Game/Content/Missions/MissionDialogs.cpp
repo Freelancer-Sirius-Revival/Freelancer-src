@@ -44,7 +44,7 @@ void MissionDialog::Load(INIReader* reader)
             line.Comm.Key = prevLineID;
             line.Comm.TextID = pub::GetNicknameID(reader->GetValueString(2));
             line.Comm.TargetID = 0;   // StartMissionDialog writes it
-            line.First = (prevLineID & ID_VALUE_MASK) == 0;
+            line.First = !IsSetID(prevLineID);
             it->second.push_back(line);
             prevLineID = line.Comm.TextID;
         }

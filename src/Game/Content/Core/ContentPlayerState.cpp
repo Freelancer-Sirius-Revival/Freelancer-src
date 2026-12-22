@@ -229,7 +229,7 @@ void CContentPlayerState::OnSystemChange(unsigned int systemID)
         m_ShipObject->SetSystem(m_SystemRecord);
     }
 
-    if ((systemID & ID_VALUE_MASK) == 0)
+    if (!IsSetID(systemID))
         return;
 
     pub::GetSystemID(s_Fp7SystemID, "FP7_system");
@@ -243,7 +243,7 @@ void CContentPlayerState::OnSystemChange(unsigned int systemID)
 void CContentPlayerState::OnBaseChange(unsigned int baseID)
 {
     m_BaseRecord = FindContentBaseInfo(&baseID);
-    if ((baseID & ID_VALUE_MASK) == 0)
+    if (!IsSetID(baseID))
         return;
 
     AppendUnique(&Stats.BasesVisited, baseID);

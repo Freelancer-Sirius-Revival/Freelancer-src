@@ -30,7 +30,7 @@ struct MissionDialogLine
 {
     FixedString<0x30> Speaker;                        // value 0 (the speaker's map key)
     FixedString<0x30> Target;                         // value 1 (empty when absent)
-    // The first line of the section (the id before it, masked with ID_VALUE_MASK, is 0);
+    // The first line of the section (the id before it is not set);
     // StartMissionDialog sends this line at once.
     bool First;
     // The original has a byte here that the loader zeroes; nothing reads it.

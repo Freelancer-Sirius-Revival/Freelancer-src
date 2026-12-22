@@ -662,7 +662,7 @@ void CMissionObject::SaveMission(FILE* file)
 
         std::fprintf(file, "\n[MsnWingSave]\n");
         std::fprintf(file, "nickname = %s\n", groupIt->Nickname.Data);
-        if ((groupIt->ArrivalObjID & ID_VALUE_MASK) == 0)
+        if (!IsSetID(groupIt->ArrivalObjID))
         {
             std::fprintf(file, "position = %f, %f, %f\n", (double)groupIt->Position.x,
                          (double)groupIt->Position.y,

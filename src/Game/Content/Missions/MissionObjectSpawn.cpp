@@ -74,8 +74,8 @@ namespace
         params.Voice = npc.Voice;
         params.CommCostume.CopyFrom(&npc.Appearance);
 
-        bool const needsCostume = (npc.Appearance.PartIDs[COSTUME_HEAD] & ID_VALUE_MASK) == 0;
-        bool const needsVoice = (npc.Voice & ID_VALUE_MASK) == 0;
+        bool const needsCostume = !IsSetID(npc.Appearance.PartIDs[COSTUME_HEAD]);
+        bool const needsVoice = !IsSetID(npc.Voice);
         if (!needsCostume && !needsVoice)
             return;
 
@@ -327,14 +327,14 @@ bool CMissionObject::SpawnMissionSolarRecord(MissionSolar* solar)
     pub::Reputation::SetAffiliation(info.VibeGroupID, solar->Faction);
 
     // No head or no voice: the faction's picks, starting from genderSlot (see above).
-    if ((solar->SpaceCostume.PartIDs[COSTUME_HEAD] & ID_VALUE_MASK) == 0 || (solar->VoiceID & ID_VALUE_MASK) == 0)
+    if (!IsSetID(solar->SpaceCostume.PartIDs[COSTUME_HEAD]) || !IsSetID(solar->VoiceID))
     {
         CFactionProps* faction = GetFactionProps(&solar->Faction);
         if (faction != nullptr)
         {
             CostumeGender picked;
             int const gender = faction->PickGender(&picked) ? (int)picked : genderSlot;
-            if ((solar->SpaceCostume.PartIDs[COSTUME_HEAD] & ID_VALUE_MASK) == 0)
+            if (!IsSetID(solar->SpaceCostume.PartIDs[COSTUME_HEAD]))
             {
                 // info's costume fields go through a Costume copy. The pick writes it only on
                 // success, so the round trip leaves info as it was otherwise.
@@ -355,7 +355,7 @@ bool CMissionObject::SpawnMissionSolarRecord(MissionSolar* solar)
                 for (int index = 0; index < (int)COSTUME_ACCESSORY_CAPACITY; ++index)
                     info.CostumeAccessory[index] = infoCostume.AccessoryIDs[index];
             }
-            if ((solar->VoiceID & ID_VALUE_MASK) == 0)
+            if (!IsSetID(solar->VoiceID))
                 faction->PickVoice((unsigned int)gender, &info.VoiceID);
         }
     }
@@ -432,7 +432,7 @@ void CMissionObject::SpawnMissionLoot(MissionLoot* loot)
     {
         // The anchor; none: nothing is created.
         unsigned int const anchor = GetLabelObjectID(&loot->RelPosObj);
-        if ((anchor & ID_VALUE_MASK) == 0)
+        if (!IsSetID(anchor))
             return;
         Vector anchorPosition;
         Matrix anchorOrientation;

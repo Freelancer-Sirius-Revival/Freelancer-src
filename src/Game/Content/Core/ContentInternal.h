@@ -1,5 +1,5 @@
-// Helpers shared inside Content.dll (not a DACOM surface): the id value mask, game time,
-// vector helpers, the data-path helpers, the [Developer] switch of freelancer.ini, and the
+// Helpers shared inside Content.dll (not a DACOM surface): game time, vector helpers,
+// the data-path helpers, the [Developer] switch of freelancer.ini, and the
 // factory function of every controller that CreateInstance builds.
 //
 // Definitions are spread over Content.cpp, GameSupport.cpp, DataPath.cpp,
@@ -12,15 +12,12 @@
 
 #include "Content/Content.h"
 #include "Common/Archetype.h"
+#include "Common/FLIDMaker.h"
 #include "Common/IObjInspectImpl.h"
 #include "X86Math/X86Math.h"
 
 #include <cstdio>
 #include <windows.h>
-
-// The value bits of an id (nickname, system, base, object and IDString ids): an id counts as
-// set when any of these bits is set, and ids compare by their masked values.
-constexpr unsigned int ID_VALUE_MASK = 0x3fffffff;
 
 // The attitude levels that mission scripts name with REP_* (GetRepValueFromName in
 // MissionAct.cpp). An attitude runs from REP_HOSTILE_MAXIMUM to REP_FRIEND_MAXIMUM; at or below

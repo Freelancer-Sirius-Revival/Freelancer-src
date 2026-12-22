@@ -754,7 +754,7 @@ namespace
             // No system or an empty one drops every launch queue.
             pub::Controller::SpaceExitMessage const* spaceExit =
                 static_cast<pub::Controller::SpaceExitMessage const*>(parms);
-            if ((spaceExit->SystemID & ID_VALUE_MASK) == 0 ||
+            if (!IsSetID(spaceExit->SystemID) ||
                 !IsContentSystemOccupied(spaceExit->SystemID))
                 EraseAllDockLaunchQueues();
             CSystemInfo* system = FindSystemInfo(&spaceExit->SystemID);
@@ -931,7 +931,7 @@ namespace
     // Leaving an empty system clears launch queues in every system.
     void CSpaceSupport::OnSystemExit(pub::Controller::SystemExitMessage const* systemExit)
     {
-        if ((systemExit->SystemID & ID_VALUE_MASK) == 0 ||
+        if (!IsSetID(systemExit->SystemID) ||
             !IsContentSystemOccupied(systemExit->SystemID))
             EraseAllDockLaunchQueues();
         CSystemInfo* system = FindSystemInfo(&systemExit->SystemID);

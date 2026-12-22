@@ -68,7 +68,7 @@ NNPathState MissionNNPath::HandleMessage(pub::Controller::Message messageID, voi
     case Message::BASE_EXIT:
         if (m_State == NN_PATH_TIMER_RUNNING &&
             owner->PlayerID == static_cast<pub::Controller::BaseMessage const*>(messageParms)->PlayerID &&
-            (owner->PlayerID & ID_VALUE_MASK) != 0)
+            IsSetID(owner->PlayerID))
             m_State = NN_PATH_SUSPENDED;
         return m_State;
 
@@ -79,7 +79,7 @@ NNPathState MissionNNPath::HandleMessage(pub::Controller::Message messageID, voi
         pub::Controller::TradelaneMessage const* lane =
             static_cast<pub::Controller::TradelaneMessage const*>(messageParms);
         if (lane->ShipID != owner->PlayerState->GetShipID() ||
-            (lane->ShipID & ID_VALUE_MASK) == 0)
+            !IsSetID(lane->ShipID))
             return m_State;
         m_State = NN_PATH_SUSPENDED;
         SendObjectives(true, false);
@@ -93,7 +93,7 @@ NNPathState MissionNNPath::HandleMessage(pub::Controller::Message messageID, voi
         pub::Controller::TradelaneMessage const* lane =
             static_cast<pub::Controller::TradelaneMessage const*>(messageParms);
         if (lane->ShipID != owner->PlayerState->GetShipID() ||
-            (lane->ShipID & ID_VALUE_MASK) == 0)
+            !IsSetID(lane->ShipID))
             return m_State;
         StartTimer();
         m_State = NN_PATH_TIMER_RUNNING;
@@ -109,7 +109,7 @@ NNPathState MissionNNPath::HandleMessage(pub::Controller::Message messageID, voi
 
     case Message::SPACE_ENTER:
         if (owner->PlayerID != static_cast<pub::Controller::SpaceEnterMessage const*>(messageParms)->PlayerID ||
-            (owner->PlayerID & ID_VALUE_MASK) == 0)
+            !IsSetID(owner->PlayerID))
             return m_State;
         if (m_State == NN_PATH_SUSPENDED)
         {
@@ -123,7 +123,7 @@ NNPathState MissionNNPath::HandleMessage(pub::Controller::Message messageID, voi
 
     case Message::SPACE_EXIT:
         if (owner->PlayerID == static_cast<pub::Controller::SpaceExitMessage const*>(messageParms)->PlayerID &&
-            (owner->PlayerID & ID_VALUE_MASK) != 0)
+            IsSetID(owner->PlayerID))
             m_TargetObjectID = 0;
         return m_State;
 
@@ -164,7 +164,7 @@ NNPathState MissionNNPath::HandleMessage(pub::Controller::Message messageID, voi
         if (changed->PlayerID != owner->PlayerID)
             return m_State;
         if (changed->MissionControllerID != owner->ControllerID &&
-            (changed->MissionControllerID & ID_VALUE_MASK) != 0)
+            IsSetID(changed->MissionControllerID))
             return m_State;
         break;
     }
@@ -230,10 +230,10 @@ void MissionNNPath::Rebuild()
     {
         if (hasShip && m_Label.Length != 0)
         {
-            if ((m_TargetObjectID & ID_VALUE_MASK) == 0)
+            if (!IsSetID(m_TargetObjectID))
             {
                 m_TargetObjectID = owner->GetLabelObjectID(&m_Label);
-                if ((m_TargetObjectID & ID_VALUE_MASK) != 0)
+                if (IsSetID(m_TargetObjectID))
                 {
                     Vector center;
                     pub::SpaceObj::GetRadius(m_TargetObjectID, m_TargetRadius, center);
@@ -248,7 +248,7 @@ void MissionNNPath::Rebuild()
     else
     {
         target = GetNextHopConnectionObject(system->GetSystemID(), m_SystemID, CONN_TYPE_JUMP_GATE);
-        if ((target & ID_VALUE_MASK) == 0)
+        if (!IsSetID(target))
             target = GetNextHopConnectionObject(system->GetSystemID(), m_SystemID, CONN_TYPE_ALL);
         GetConnectionPosition(system->GetSystemID(), target, &destination);
     }

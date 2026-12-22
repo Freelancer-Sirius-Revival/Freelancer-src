@@ -80,7 +80,7 @@ CSolarNpc::CSolarNpc(CSolarNpcDesc const* desc)
     SpaceObjID = pub::GetNicknameID(Nickname.Data);
     SetMsgIDPrefix(desc->GetStoredMsgIDPrefix().Data);
 
-    if ((SpaceObjID & ID_VALUE_MASK) != 0 && desc->ReputationGroup != NO_AFFILIATION)
+    if (IsSetID(SpaceObjID) && desc->ReputationGroup != NO_AFFILIATION)
     {
         unsigned int group = desc->ReputationGroup;
         ReputationHandle = new CSolarNpcReputation(Nickname.Data, group);

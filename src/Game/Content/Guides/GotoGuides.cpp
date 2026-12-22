@@ -915,7 +915,7 @@ void CDockGuide::HandleEvent(pub::Controller::Message msgID, void const* parms)
         unsigned int dockingTarget = 0;
         pub::SpaceObj::GetDockingTarget(m_DockTargetID, dockingTarget);
         bool arrived = false;
-        if ((type & OBJ_STATION) != 0 && (dock->BaseID & ID_VALUE_MASK) != 0 && dockingTarget == dock->BaseID)
+        if ((type & OBJ_STATION) != 0 && IsSetID(dock->BaseID) && dockingTarget == dock->BaseID)
             arrived = true;
         else if ((type & OBJ_DOCKING_RING) != 0 && m_DockTargetID == dock->TargetID)
             arrived = true;

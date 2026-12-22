@@ -290,7 +290,7 @@ void CContentBase::LoadRoom(INIReader* reader)
             fixture->Release();
         }
     }
-    if ((room.RoomID & ID_VALUE_MASK) != 0)
+    if (IsSetID(room.RoomID))
         Rooms.push_back(room);
 }
 

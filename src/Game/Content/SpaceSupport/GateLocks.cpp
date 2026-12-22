@@ -220,7 +220,7 @@ bool IsGateLockedForShip(unsigned int shipID, unsigned int gateID)
 
     unsigned int systemID = 0;
     pub::SpaceObj::GetSystem(gateID, systemID);
-    if ((systemID & ID_VALUE_MASK) == 0)
+    if (!IsSetID(systemID))
         return false;
     CSystemInfo* system = FindSystemInfo(&systemID);
     if (system == nullptr)

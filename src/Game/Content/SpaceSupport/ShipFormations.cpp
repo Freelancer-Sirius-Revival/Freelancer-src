@@ -320,7 +320,7 @@ FormationRtype __cdecl HandleFormationRequest(unsigned int const* shipID,
         unsigned int firstID = first->SpaceObjID;
         int dockIndex = 0;
         GetShipDockingTarget(&firstID, &dockTargetID, &dockIndex, nullptr);
-        if ((dockTargetID & ID_VALUE_MASK) != 0)
+        if (IsSetID(dockTargetID))
         {
             unsigned int targetType = 0;
             pub::SpaceObj::GetType(dockTargetID, targetType);

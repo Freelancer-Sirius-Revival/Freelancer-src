@@ -334,7 +334,7 @@ namespace
         {
             unsigned int id = FindTargetID(ship, objectName);
             op->TetherObjectID = id;
-            if ((id & ID_VALUE_MASK) == 0)
+            if (!IsSetID(id))
             {
                 ship->AdvanceDirective();
                 return true;
@@ -360,7 +360,7 @@ bool CObjListGotoShip::Execute(CContentShipBase* ship)
     {
         unsigned int id = FindTargetID(ship, &m_TargetName);
         Op.TargetID = (int32_t)id;
-        if ((id & ID_VALUE_MASK) == 0)
+        if (!IsSetID(id))
         {
             ship->AdvanceDirective();
             return true;
@@ -370,7 +370,7 @@ bool CObjListGotoShip::Execute(CContentShipBase* ship)
     {
         unsigned int id = FindTargetID(ship, &m_ObjectName);
         Op.TetherObjectID = id;
-        if ((id & ID_VALUE_MASK) == 0)
+        if (!IsSetID(id))
         {
             ship->AdvanceDirective();
             return true;
@@ -525,7 +525,7 @@ void CObjListGotoVec::SetDestination(Vector const* destination, float range, flo
     Op.MaxSpeed = maxSpeed;
     Op.FlyThrough = 0;
     Op.GotoCruise = cruise ? 1 : 0;
-    if ((objectID & ID_VALUE_MASK) != 0)
+    if (IsSetID(objectID))
         Op.TetherObjectID = objectID;
     Op.GotoNoCruise = noCruise ? 1 : 0;
 }
@@ -547,7 +547,7 @@ bool CObjListTrail::Execute(CContentShipBase* ship)
     {
         unsigned int id = FindTargetID(ship, &m_TargetName);
         m_Op.TargetID = id;
-        if ((id & ID_VALUE_MASK) == 0)
+        if (!IsSetID(id))
         {
             ship->AdvanceDirective();
             return true;
@@ -598,7 +598,7 @@ bool CObjListFollow::Execute(CContentShipBase* ship)
     {
         unsigned int id = FindTargetID(ship, &m_TargetName);
         m_Op.TargetID = id;
-        if ((id & ID_VALUE_MASK) == 0)
+        if (!IsSetID(id))
         {
             ship->AdvanceDirective();
             return true;
@@ -652,7 +652,7 @@ bool CObjListGuide::Execute(CContentShipBase* ship)
     {
         unsigned int id = FindTargetID(ship, &m_TargetName);
         m_Op.GotoParams.TetherObjectID = id;
-        if ((id & ID_VALUE_MASK) == 0)
+        if (!IsSetID(id))
         {
             ship->AdvanceDirective();
             return true;
@@ -739,14 +739,14 @@ bool CObjListGuideShip::Execute(CContentShipBase* ship)
 {
     unsigned int targetID = FindTargetID(ship, &m_TargetName);
     m_Op.GotoParams.TetherObjectID = targetID;
-    if ((targetID & ID_VALUE_MASK) == 0)
+    if (!IsSetID(targetID))
     {
         ship->AdvanceDirective();
         return true;
     }
     unsigned int objectID = FindTargetID(ship, &m_ObjectName);
     m_Op.GotoParams.TargetID = (int32_t)objectID;
-    if ((objectID & ID_VALUE_MASK) == 0)
+    if (!IsSetID(objectID))
     {
         ship->AdvanceDirective();
         return true;
@@ -818,7 +818,7 @@ bool CObjListFace::Execute(CContentShipBase* ship)
     {
         unsigned int id = FindTargetID(ship, &m_TargetName);
         m_Op.TargetID = id;
-        if ((id & ID_VALUE_MASK) == 0)
+        if (!IsSetID(id))
         {
             ship->AdvanceDirective();
             return true;
@@ -949,7 +949,7 @@ namespace
         {
             unsigned int id = FindTargetID(ship, objectName);
             op->TargetID = id;
-            if ((id & ID_VALUE_MASK) == 0)
+            if (!IsSetID(id))
             {
                 ship->AdvanceDirective();
                 return true;
@@ -1246,7 +1246,7 @@ bool CObjListDock::Execute(CContentShipBase* ship)
     {
         unsigned int id = FindTargetID(ship, &m_ObjectName);
         Op.TetherObjectID = (int32_t)id;
-        if ((id & ID_VALUE_MASK) == 0)
+        if (!IsSetID(id))
         {
             ship->AdvanceDirective();
             return true;

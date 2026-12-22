@@ -221,7 +221,7 @@ unsigned int GetNextHopConnectionObject(unsigned int fromSystemID, unsigned int 
 
     unsigned int result = 0;
     unsigned int systemID = fromSystemID;
-    if ((systemID & ID_VALUE_MASK) == 0 || (nextSystemID & ID_VALUE_MASK) == 0)
+    if (!IsSetID(systemID) || !IsSetID(nextSystemID))
         return result;
 
     pub::System::ConnectionEnumerator enumerator;
@@ -301,7 +301,7 @@ int GetConnectionGotoSystem(unsigned int systemID, unsigned int objectID, unsign
 // Every value line -- "Path" or not -- inserts {toSystemID, the systems read so far} into the
 // section's map (a unique insert) and empties the list; a line other than "Path" re-inserts
 // the previous toSystemID (no-op) or {0, empty} first. The section's map goes into table
-// under the last fromSystemID, unless its ID_VALUE_MASK bits are 0.
+// under the last fromSystemID, unless that id is not set (IsSetID).
 // Retail: 0x06f29320
 void __cdecl LoadSystemPathSection(INIReader* reader, SystemPathTable* table)
 {
@@ -326,7 +326,7 @@ void __cdecl LoadSystemPathSection(INIReader* reader, SystemPathTable* table)
         paths.insert(SystemPathsFrom::value_type(toSystemID, path));
         path.clear();
     }
-    if ((fromSystemID & ID_VALUE_MASK) != 0)
+    if (IsSetID(fromSystemID))
         table->insert(SystemPathTable::value_type(fromSystemID, paths));
 }
 

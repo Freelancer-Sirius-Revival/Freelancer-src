@@ -134,7 +134,7 @@ struct MissionShipGroup
     // The SpaceObj the ships launch from (0 at first): SpawnMissionShipGroup hands it to
     // CreateNpcShips as the dock target; SnapshotMissionObjects stores the jump gate of a
     // jumper that is out of every system; the save writes it as "arrival_obj = %u" in place of
-    // the position and orientation when (id & ID_VALUE_MASK) != 0.
+    // the position and orientation when the id is set (IsSetID).
     unsigned int ArrivalObjID;
     int ArrivalDockIndex;                             // "arrival_obj" value 1 (-1)
     IDString Formation;                              // "formation" (transport_liberty)

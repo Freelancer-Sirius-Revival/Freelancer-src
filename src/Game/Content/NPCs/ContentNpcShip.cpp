@@ -408,7 +408,7 @@ void CContentNpcShip::TetherObjectEvent(Uint objectID1, Uint objectID2, TetherSt
         break;
     }
 
-    if ((lineID & ID_VALUE_MASK) != 0)
+    if (IsSetID(lineID))
         sys->SendComm(SpaceObjID, objectID2, lineID, 0, 0, nullptr, 0.5f);
 
     pub::Controller::TetherObjectMessage msg;
@@ -481,7 +481,7 @@ void CContentNpcShip::LeadObjectEvent(Uint objectID1, Uint objectID2, LeadProgre
                 break;
             }
 
-            if (sendComm && (lineID & ID_VALUE_MASK) != 0)
+            if (sendComm && IsSetID(lineID))
                 sys->SendComm(SpaceObjID, objectID2, lineID, 0, 0, nullptr, 0.5f);
         }
     }

@@ -1941,7 +1941,7 @@ bool CRmRuntimeMachine::SpawnLoot(RmLootSpawn* loot)
     if (loot->RelPos)
     {
         unsigned int const parent = info->OwnerObjID;
-        if ((parent & ID_VALUE_MASK) != 0)
+        if (IsSetID(parent))
         {
             Vector parentPosition;
             Matrix parentOrientation;

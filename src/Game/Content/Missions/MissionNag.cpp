@@ -134,9 +134,9 @@ void CMissionNag::Say(char const* name)
         return;
     // A docking ship is not nagged.
     unsigned int const shipID = player->GetShipID();
-    if ((shipID & ID_VALUE_MASK) != 0 && pub::AI::GetBehaviorID(shipID) == BEHAVIOR_DOCK)
+    if (IsSetID(shipID) && pub::AI::GetBehaviorID(shipID) == BEHAVIOR_DOCK)
         return;
-    if ((SpeakerID & ID_VALUE_MASK) == 0)
+    if (!IsSetID(SpeakerID))
     {
         // No speaker: the NN line "<name>_01-".
         char text[0x40];
@@ -155,12 +155,12 @@ void CMissionNag::Say(char const* name)
     CSystemInfo* const system = FindSystemInfo(&SystemID);
     if (system == nullptr || state == nullptr)
         return;
-    if ((state->GetShipID() & ID_VALUE_MASK) == 0)
+    if (!IsSetID(state->GetShipID()))
         return;
     // A speaker in the player's system talks itself.
     unsigned int speakerSystem = 0;
     pub::SpaceObj::GetSystem(SpeakerID, speakerSystem);
-    if ((speakerSystem & ID_VALUE_MASK) != 0 && speakerSystem == state->GetSystemID())
+    if (IsSetID(speakerSystem) && speakerSystem == state->GetSystemID())
     {
         system->SendComm(SpeakerID, state->GetShipID(), LineID, 0, 0, nullptr, 0.5f);
         return;
@@ -182,11 +182,11 @@ bool CMissionNagGreet::HandleMessage(pub::Controller::Message /*messageID*/, voi
         static_cast<pub::Controller::LaunchCompleteMessage const*>(messageParms);
     CSystemInfo* const system = FindSystemInfo(&SystemID);
     CContentPlayerState* const state = FindContentPlayerState(PlayerID);
-    if ((SpeakerID & ID_VALUE_MASK) == 0 || system == nullptr || state == nullptr)
+    if (!IsSetID(SpeakerID) || system == nullptr || state == nullptr)
         return true;
     if (state->GetShipID() != launch->ShipID)
         return true;
-    if ((state->GetShipID() & ID_VALUE_MASK) == 0)
+    if (!IsSetID(state->GetShipID()))
         return true;
     // The speaker taken as a ship.
     CContentShipBase* const speaker = static_cast<CContentShipBase*>(system->FindSpaceObj(SpeakerID));
@@ -243,7 +243,7 @@ void CMissionNagDist::Say(char const* name)
 {
     CContentPlayerState* const state = FindContentPlayerState(PlayerID);
     CContentNpcShip* const npc =
-        (SpeakerID & ID_VALUE_MASK) != 0 ? Mission->FindNpcByID(&SpeakerID) : nullptr;
+        IsSetID(SpeakerID) ? Mission->FindNpcByID(&SpeakerID) : nullptr;
     CContentPlayerShip* const ship = state != nullptr ? state->GetShipObject() : nullptr;
     bool const sameGroup = npc != nullptr && ship != nullptr &&
                             npc->GetFormationID() == ship->GetFormationID() && npc->GetFormationID() != NO_FORMATION_ID;
@@ -254,7 +254,7 @@ void CMissionNagDist::Say(char const* name)
         else
             CMissionNag::Say(name);
     }
-    if ((SpeakerID & ID_VALUE_MASK) == 0)
+    if (!IsSetID(SpeakerID))
         CountDown();
 }
 
@@ -285,13 +285,13 @@ bool CMissionNagDist::HandleMessage(pub::Controller::Message messageID, void con
     CContentPlayerState* const state = FindContentPlayerState(PlayerID);
     if (state == nullptr)
         return true;
-    if ((state->GetShipID() & ID_VALUE_MASK) == 0)
+    if (!IsSetID(state->GetShipID()))
         return true;
 
     if (messageID == Message::HEARTBEAT)
     {
         // A target object refreshes the position.
-        if ((TargetID & ID_VALUE_MASK) != 0)
+        if (IsSetID(TargetID))
         {
             Matrix orientation;
             pub::SpaceObj::GetLocation(TargetID, Position, orientation);
@@ -320,7 +320,7 @@ bool CMissionNagDist::HandleMessage(pub::Controller::Message messageID, void con
         // nag.
         pub::Controller::CommCompleteMessage const* done =
             static_cast<pub::Controller::CommCompleteMessage const*>(messageParms);
-        if (SpeakerID != done->SpeakerID && (done->SpeakerID & ID_VALUE_MASK) != 0)
+        if (SpeakerID != done->SpeakerID && IsSetID(done->SpeakerID))
             return true;
         if (LineID != done->LastTextID)
             return true;
@@ -358,7 +358,7 @@ bool CMissionNagDist::HandleMessage(pub::Controller::Message messageID, void con
         }
         state->GetPosition(&LastPosition);
         unsigned int type = 0;
-        if ((TargetID & ID_VALUE_MASK) == 0)
+        if (!IsSetID(TargetID))
         {
             Say("nag_pos");
         }
@@ -441,14 +441,14 @@ bool CMissionNagDist::HandleMessage(pub::Controller::Message messageID, void con
     unsigned int const docker = dock->ShipID;
     if (docker != state->GetShipID())
         return true;
-    if ((docker & ID_VALUE_MASK) == 0)
+    if (!IsSetID(docker))
         return true;
     unsigned int type = 0;
     if (pub::SpaceObj::GetType(TargetID, type) != 0)
         return true;
     unsigned int dockTarget = 0;
     pub::SpaceObj::GetDockingTarget(TargetID, dockTarget);
-    if ((type & OBJ_STATION) != 0 && (dock->BaseID & ID_VALUE_MASK) != 0 && dockTarget == dock->BaseID)
+    if ((type & OBJ_STATION) != 0 && IsSetID(dock->BaseID) && dockTarget == dock->BaseID)
     {
         Done = true;
         return true;

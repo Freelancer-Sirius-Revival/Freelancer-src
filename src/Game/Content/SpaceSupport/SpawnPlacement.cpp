@@ -1076,7 +1076,7 @@ namespace
                                                       &plan->DockTarget,
                                                       &request->Placement.Position, range,
                                                       &mask);
-            if ((plan->DockTarget & ID_VALUE_MASK) == 0)
+            if (!IsSetID(plan->DockTarget))
                 continue;
             Vector position;
             Matrix orientation;

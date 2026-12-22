@@ -687,7 +687,7 @@ void __cdecl FindEntryRing(TradeLaneRing* out, Vector const* position,
 
     // The crossing ring replaces the nearest one when a target was given
     // and its id is set.
-    if (target != nullptr && (crossing.ObjectID & ID_VALUE_MASK) != 0)
+    if (target != nullptr && IsSetID(crossing.ObjectID))
         nearest = crossing;
     *out = nearest;
 }
