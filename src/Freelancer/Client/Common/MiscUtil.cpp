@@ -60,6 +60,8 @@ namespace
     const unsigned GRID_CELL_AXIS_MASK = 7;
 
     const int GROUPED_NUMBER_PREFIX_LIMIT = 0xff;
+    // "2147,483,647" and the terminator.
+    const int GROUPED_NUMBER_DIGITS = 13;
 
     const int TEXTURE_GROUP_NONE = -1;
     const unsigned long MATERIAL_GROUP_NONE = 0xffffffff;
@@ -300,7 +302,7 @@ int FmtStr::Sprintf(wchar_t* dest, int destChars) const
         return 0;
 
     bool percent = false;
-    wchar_t number[32];
+    wchar_t number[GROUPED_NUMBER_PREFIX_LIMIT + GROUPED_NUMBER_DIGITS];
     wchar_t templateText[0x1000];
     GetIDsStringWWithRawFallback(m_MadLibID, templateText, (int)_countof(templateText));
 

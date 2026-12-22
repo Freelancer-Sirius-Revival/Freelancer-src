@@ -421,7 +421,14 @@ namespace
             object.NextRing.Data[0] = '\0';
             object.PrevRing.Length = 0;
             object.PrevRing.Data[0] = '\0';
-            unsigned const objectCount = (unsigned)system->GetObjectCount();
+            if (system == nullptr)
+            {
+                g_Fdump(FDUMP_ERROR,
+                        "%s(%d) : *** ERROR: the system of base 0x%08x is not in universe.ini\n",
+                        __FILE__, __LINE__, baseID);
+            }
+            unsigned const objectCount =
+                system != nullptr ? (unsigned)system->GetObjectCount() : 0;
             for (unsigned objectIndex = 0; objectIndex < objectCount; ++objectIndex)
             {
                 if (!system->GetSystemObject(objectIndex, &object))

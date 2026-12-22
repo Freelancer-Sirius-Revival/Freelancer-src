@@ -490,7 +490,7 @@ void SetPlayerStarSystemID(unsigned systemID)
     MarkPlayerSystemVisited(systemID);
 }
 
-// Also sets the system. The base must exist.
+// Also sets the system. For an unknown base the system stays.
 // Retail: 0x004c4910
 void SetPlayerBaseID(unsigned baseID)
 {
@@ -498,6 +498,13 @@ void SetPlayerBaseID(unsigned baseID)
     if (!IsSetID(baseID))
         return;
     Universe::IBase* const base = Universe::GetBase(baseID);
+    if (base == nullptr)
+    {
+        g_Fdump(FDUMP_ERROR,
+                "%s(%d) : *** ERROR: base 0x%08x of the player is not in universe.ini\n",
+                __FILE__, __LINE__, baseID);
+        return;
+    }
     s_PlayerStarSystemID = base->SystemID;
     MarkPlayerSystemVisited(s_PlayerStarSystemID);
 }

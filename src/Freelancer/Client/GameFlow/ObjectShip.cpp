@@ -775,6 +775,14 @@ void GFShipApplyCollisionDamage(InstanceIndex instancePtr)
         {
             char const* const hpName = damageObj.Hardpoint.Value;
             Archetype::CRootArchetype* const arch = Archetype::GetSimple(damageObj.Arch.ID);
+            if (arch == nullptr)
+            {
+                g_Fdump(FDUMP_ERROR,
+                        "%s(%d) : *** ERROR: collision group %s of ship %s: dmg_obj %s does not exist\n",
+                        __FILE__, __LINE__, group->ObjName.Value, ship->Nickname.GetLogString(),
+                        damageObj.Arch.GetLogString());
+                continue;
+            }
             const InstanceIndex child = MiscUtilLoadEngineInstance(
                 arch->DAArchetype.Value, nullptr, Archetype::CliObjMaterialPaths(arch->Companion),
                 nullptr, nullptr);

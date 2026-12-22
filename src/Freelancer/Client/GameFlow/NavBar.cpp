@@ -1466,18 +1466,18 @@ void CNavBar::ActivateButton(NavBarButton* from, NavBarButton* to)
     }
 
     // A state_transition value is "<state>,<script>": the script leads to the hotspot with that
-    // state.
-    char stateKey[8];
-    sprintf(stateKey, "%d,", (int)to->Hotspot->StateRead);
-    for (int index = 0; index < (int)(sizeof(from->Hotspot->StateTransition) /
-                                      sizeof(from->Hotspot->StateTransition[0]));
-         ++index)
+    // state. A room without a hotspot of state 1 has no start for a script.
+    if (from != nullptr && from->Hotspot != nullptr)
     {
-        char const* const transition = from->Hotspot->StateTransition[index];
-        if (transition != nullptr && strstr(transition, stateKey) != nullptr)
+        char stateKey[8];
+        sprintf(stateKey, "%d,", (int)to->Hotspot->StateRead);
+        for (char const* const transition : from->Hotspot->StateTransition)
         {
-            StartScript(transition + strlen(stateKey), false, false);
-            return;
+            if (transition != nullptr && strstr(transition, stateKey) != nullptr)
+            {
+                StartScript(transition + strlen(stateKey), false, false);
+                return;
+            }
         }
     }
 

@@ -1206,6 +1206,13 @@ void RoomShipPad::CreatePlayerShip()
     desc.FloorHeight = Place->Frame.Pos.y;
     MallocStrcpy(&desc.LaunchScript, Place->LaunchingScript);
     desc.Ship = Archetype::GetShip(GetPlayerShipArchetypeID());
+    if (desc.Ship == nullptr)
+    {
+        g_Fdump(FDUMP_ERROR,
+                "%s(%d) : *** ERROR: the player's ship 0x%08x is not in the ship files; it is not shown\n",
+                __FILE__, __LINE__, GetPlayerShipArchetypeID());
+        return;
+    }
     desc.Equipment = &GetPlayerEquipDescList();
     Ship = new CObjectShip(Room, desc);
 }
@@ -1220,7 +1227,16 @@ void RoomShipPad::CreateForSaleShip(unsigned goodID)
     desc.Height = Place->Frame.Pos.y;
     CGoodInfo const* const package = GoodList::FindByID(goodID);
     CGoodInfo const* const hull = GoodList::FindByID(package->HullGoodID);
-    desc.Ship = Archetype::GetShip(hull->ShipArchID);
+    desc.Ship = hull != nullptr ? Archetype::GetShip(hull->ShipArchID) : nullptr;
+    if (desc.Ship == nullptr)
+    {
+        IDString name;
+        name.ID = goodID;
+        g_Fdump(FDUMP_ERROR,
+                "%s(%d) : *** ERROR: [Good] %s has no hull with an existing ship; it is not shown\n",
+                __FILE__, __LINE__, name.GetLogString());
+        return;
+    }
     // The package keeps its equipment in a vector, but the ship takes an EquipDescList.
     EquipDescList addons;
     addons.Assign(package->AddonLow.begin(), package->AddonLow.end());
