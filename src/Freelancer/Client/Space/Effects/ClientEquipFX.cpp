@@ -1071,40 +1071,12 @@ namespace
         Archetype::ISound* m_CompleteSound;
     };
 
-    struct CliEngineNozzleSlot
+    // The exhaust effects of one nozzle. CCliEngineEquipFX holds a reference to each effect.
+    struct CliEngineNozzle
     {
         unsigned short SubObjID;
-        CParticleEffect* FlameFX;   // from the companion's flame effect
-        CParticleEffect* TrailFX;  // from the companion's trail effect (NPC or player)
-
-        // The slot's destructor body: the trail reference, then the flame reference.
-        void Destruct();
-    };
-
-    // The engine wrapper's nozzle slots. A reallocation relocates the plain slots bitwise, which
-    // leaves every reference count as it was. The destructor releases every slot, when the
-    // engine constructor unwinds and at the end of the engine destructor. A member with its own
-    // destructor, so every exit runs it.
-    struct CliEngineNozzleVector
-    {
-        CliEngineNozzleVector()
-        {
-        }
-        ~CliEngineNozzleVector();
-        CliEngineNozzleVector(CliEngineNozzleVector const&) = delete;
-        CliEngineNozzleVector& operator=(CliEngineNozzleVector const&) = delete;
-
-        // [first, last) of the slots.
-        CliEngineNozzleSlot* First()
-        {
-            return Slots.data();
-        }
-        CliEngineNozzleSlot* Last()
-        {
-            return Slots.data() + Slots.size();
-        }
-
-        std::vector<CliEngineNozzleSlot> Slots;
+        CParticleEffect* FlameFX = nullptr; // from the companion's flame effect
+        CParticleEffect* TrailFX = nullptr; // from the companion's trail effect (NPC or player)
     };
 
     // Slots of CCliEngineEquipFX::m_SoundEmitters, in the order of
@@ -1134,7 +1106,7 @@ namespace
         void UpdateSound(float throttle, float dt);
 
     private:
-        CliEngineNozzleVector m_Nozzles;
+        std::vector<CliEngineNozzle> m_Nozzles;
         float m_FXThrottle;                // the throttle the effects follow (Update)
         float m_ThrottleSteadyTime;         // seconds m_FXThrottle has not moved
         float m_CruiseTime;                 // seconds the cruise loop has played
@@ -1166,10 +1138,6 @@ namespace
         void UpdateCharacterLoop(ISoundSource* loop, float throttle, float dt);
         // ARCH_GROUP_DESTROYED: every emitter re-seated on the nozzles that are left.
         void RepositionSounds();
-        // push_back of an empty slot; returns the new slot.
-        CliEngineNozzleSlot* PushNozzle();
-        // erase(begin, end) on m_Nozzles.
-        void ClearNozzles();
     };
 
     bool const ENGINE_SOUND_LOOP[ENGINE_SOUND_COUNT] = {true, false, true, false, false, true, false, false, false};
@@ -1190,14 +1158,13 @@ namespace
         TransformSetIdentity(hpXform);
 
         int count = 0;
-        for (std::vector<ExhaustNozzleInfo>::const_iterator cur = nozzles.begin(); cur != nozzles.end();
-             ++cur)
+        for (ExhaustNozzleInfo const& nozzleInfo : nozzles)
         {
-            if (!cur->GetHardpointOffsetNS(hpXform))
+            if (!nozzleInfo.GetHardpointOffsetNS(hpXform))
                 continue;
             // World = instance frame of the nozzle's part * hardpoint.
             Transform const* const instance = DALib::g_Engine->GetInstanceTransform(
-                cur->ParentInstance);
+                nozzleInfo.ParentInstance);
             Transform const world = MultiplyTransforms(*instance, hpXform);
 
             // The inverse of the host's transform: rotation transposed, position -(M^T * P).
@@ -1342,34 +1309,6 @@ namespace
             CliEngineStartEmitter(m_SoundEmitters[ENGINE_SOUND_CHARACTER_LOOP]);
     }
 
-    // push_back of an empty slot on the nozzle vector. On a reallocation std::vector relocates
-    // the plain slots as they are, which leaves every reference count as it was.
-    // The new slot is the empty value: id 0, both effects null.
-    CliEngineNozzleSlot* CCliEngineEquipFX::PushNozzle()
-    {
-        CliEngineNozzleSlot empty;
-        empty.SubObjID = 0;
-        empty.FlameFX = nullptr;
-        empty.TrailFX = nullptr;
-        m_Nozzles.Slots.push_back(empty);
-        return &m_Nozzles.Slots.back();
-    }
-
-    // The reference store both arms of AttachExhaustEffects inline: when the effect is not
-    // already the slot's, release the old one (clear), store it and AddRef.
-    void CliEngineAssignParticleRef(CParticleEffect*& ref, CParticleEffect* effect)
-    {
-        if (ref == effect)
-            return;
-        if (ref != nullptr)
-        {
-            ref->Release();
-            ref = nullptr;
-        }
-        ref = effect;
-        effect->AddRef();
-    }
-
     // One slot per nozzle whose hardpoint resolves, with a flame and a trail particle effect.
     // Retail: 0x00528980
     void CCliEngineEquipFX::AttachExhaustEffects()
@@ -1406,27 +1345,25 @@ namespace
         TransformSetIdentity(hpXform);
         std::vector<ExhaustNozzleInfo> const& nozzles =
             static_cast<CEEngine*>(m_Equip)->NozzleInfos();
-        for (std::vector<ExhaustNozzleInfo>::const_iterator cur = nozzles.begin(); cur != nozzles.end();
-             ++cur)
+        for (ExhaustNozzleInfo const& nozzleInfo : nozzles)
         {
-            if (!cur->GetHardpointOffsetNS(hpXform))
+            if (!nozzleInfo.GetHardpointOffsetNS(hpXform))
                 continue;
 
-            // An empty slot appended, then it takes the nozzle's SubObjID.
-            CliEngineNozzleSlot* const slot = PushNozzle();
-            slot->SubObjID = cur->SubObjID;
+            m_Nozzles.push_back(CliEngineNozzle{nozzleInfo.SubObjID});
+            CliEngineNozzle& nozzle = m_Nozzles.back();
             Transform const* const local = &hpXform;
-            int const part = (int)cur->ParentInstance;
+            int const part = (int)nozzleInfo.ParentInstance;
 
-            // Flame: a failed allocation leaves null, used anyway; the creation reference is
-            // dropped either way.
+            // The nozzle takes over the creation reference of an effect that starts.
             if (flameArch != nullptr)
             {
                 CParticleEffect* const effect = new CParticleEffect(0);
                 effect->Attach(m_Host, part, local);
                 if (effect->Start(flameArch))
-                    CliEngineAssignParticleRef(slot->FlameFX, effect);
-                effect->Release();
+                    nozzle.FlameFX = effect;
+                else
+                    effect->Release();
             }
             // Trail: the NPC arch makes a cruise particle effect (CParticleEffectCruise),
             // the player's arch a plain one.
@@ -1447,8 +1384,9 @@ namespace
 
             trail->Attach(m_Host, part, local);
             if (trail->Start(trailArch))
-                CliEngineAssignParticleRef(slot->TrailFX, trail);
-            trail->Release();
+                nozzle.TrailFX = trail;
+            else
+                trail->Release();
         }
     }
 
@@ -2146,43 +2084,14 @@ namespace
 
     unsigned const ENGINE_DESTROYED_ID = CreateID("engine_destroyed");
 
-    // Retail: 0x005298c0
-    void CliEngineReleaseParticleRef(CParticleEffect*& ref)
+    // Stop the effect, drop the reference and clear it.
+    void CliEngineKillParticle(CParticleEffect*& effect)
     {
-        if (ref != nullptr)
-        {
-            ref->Release();
-            ref = nullptr;
-        }
-    }
-
-    // The nozzle slot's destructor body -- the trail reference, then the flame reference, each
-    // through CliEngineReleaseParticleRef. Not a C++ destructor: the std::vector relocates the
-    // slots bitwise.
-    // Retail: 0x00528d00
-    void CliEngineNozzleSlot::Destruct()
-    {
-        CliEngineReleaseParticleRef(TrailFX);
-        CliEngineReleaseParticleRef(FlameFX);
-    }
-
-    // erase(begin, end) on m_Nozzles. The copy-down loop over [end, end) moves nothing, so what
-    // is left is the element destructor on every slot and end = begin.
-    // Retail: 0x00529920
-    void CCliEngineEquipFX::ClearNozzles()
-    {
-        CliEngineNozzleVector& vec = m_Nozzles;
-        for (CliEngineNozzleSlot* slot = vec.First(); slot != vec.Last(); ++slot)
-            slot->Destruct();
-        vec.Slots.clear();
-    }
-
-    // Retail: 0x005298e0
-    CliEngineNozzleVector::~CliEngineNozzleVector()
-    {
-        // Every slot destroyed; the buffer itself goes with the std::vector member.
-        for (CliEngineNozzleSlot* slot = First(); slot != Last(); ++slot)
-            slot->Destruct();
+        if (effect == nullptr)
+            return;
+        effect->Kill();
+        effect->Release();
+        effect = nullptr;
     }
 
     // EQUIP_ACTIVATING passes false, EQUIP_DEACTIVATING passes true.
@@ -2254,13 +2163,12 @@ namespace
         TransformSetIdentity(xform);
         std::vector<ExhaustNozzleInfo> const& nozzles =
             static_cast<CEEngine*>(m_Equip)->NozzleInfos();
-        for (std::vector<ExhaustNozzleInfo>::const_iterator cur = nozzles.begin();
-             cur != nozzles.end(); ++cur)
+        for (ExhaustNozzleInfo const& nozzleInfo : nozzles)
         {
-            if (cur->GetHardpointOffsetNS(xform))
+            if (nozzleInfo.GetHardpointOffsetNS(xform))
             {
                 CliCreateEffectOneShot(m_CruiseDisruptEffect, m_Host,
-                                       (int)cur->ParentInstance,
+                                       (int)nozzleInfo.ParentInstance,
                                        &xform, nullptr);
             }
         }
@@ -2379,21 +2287,12 @@ namespace
         case EQUIP_DESTROYING:
         {
             // Per nozzle, both effects killed and released.
-            for (CliEngineNozzleSlot* slot = m_Nozzles.First(); slot != m_Nozzles.Last(); ++slot)
+            for (CliEngineNozzle& nozzle : m_Nozzles)
             {
-                if (slot->FlameFX != nullptr)
-                {
-                    slot->FlameFX->Kill();
-                    slot->FlameFX->Release();
-                    slot->FlameFX = nullptr;
-                }
-                if (slot->TrailFX != nullptr)
-                {
-                    slot->TrailFX->Kill();
-                    CliEngineReleaseParticleRef(slot->TrailFX);
-                }
+                CliEngineKillParticle(nozzle.FlameFX);
+                CliEngineKillParticle(nozzle.TrailFX);
             }
-            ClearNozzles();
+            m_Nozzles.clear();
             ReleaseSoundEmitters();
             if (CliEquipHostIsLivePlayer(m_Host, CObject::CLASS_SHIP))
                 NNVoiceEnqueue(ENGINE_DESTROYED_ID, false);
@@ -2410,22 +2309,12 @@ namespace
             // The slots whose sub-object id is the low word of param lose both effects.
             unsigned short const subObjID =
                 (unsigned short)reinterpret_cast<uintptr_t>(param);
-            for (CliEngineNozzleSlot* slot = m_Nozzles.First(); slot != m_Nozzles.Last(); ++slot)
+            for (CliEngineNozzle& nozzle : m_Nozzles)
             {
-                if (slot->SubObjID != subObjID)
+                if (nozzle.SubObjID != subObjID)
                     continue;
-                if (slot->FlameFX != nullptr)
-                {
-                    slot->FlameFX->Kill();
-                    slot->FlameFX->Release();
-                    slot->FlameFX = nullptr;
-                }
-                if (slot->TrailFX == nullptr)
-                    continue;
-
-                slot->TrailFX->Kill();
-                slot->TrailFX->Release();
-                slot->TrailFX = nullptr;
+                CliEngineKillParticle(nozzle.FlameFX);
+                CliEngineKillParticle(nozzle.TrailFX);
             }
             RepositionSounds();
             break;
@@ -2443,29 +2332,15 @@ namespace
     CCliEngineEquipFX::~CCliEngineEquipFX()
     {
         // Per nozzle, flame then trail: kill, then release.
-        for (CliEngineNozzleSlot* slot = m_Nozzles.First(); slot != m_Nozzles.Last(); ++slot)
+        for (CliEngineNozzle& nozzle : m_Nozzles)
         {
-            if (slot->FlameFX != nullptr)
-            {
-                slot->FlameFX->Kill();
-                slot->FlameFX->Release();
-                slot->FlameFX = nullptr;
-            }
-            if (slot->TrailFX == nullptr)
-                continue;
-
-            slot->TrailFX->Kill();
-            slot->TrailFX->Release();
-            slot->TrailFX = nullptr;
+            CliEngineKillParticle(nozzle.FlameFX);
+            CliEngineKillParticle(nozzle.TrailFX);
         }
-        // erase(begin, end).
-        ClearNozzles();
         ReleaseSoundEmitters();
         // The pointer is left as it is.
         if (m_CruiseDisruptEffect != nullptr)
             m_CruiseDisruptEffect->Release();
-        // The vector's destructor runs as m_Nozzles's after this body; ~CClientEquip follows
-        // it.
     }
 
     float const ENGINE_FX_FULL = 1.0f;
@@ -2546,20 +2421,13 @@ namespace
         float const intensity = ExhaustIntensity(engine, newThrottle);
 
         // Every nozzle particle gets the intensity, floored at 0 (NaN gives 0).
-        for (CliEngineNozzleSlot* slot = m_Nozzles.First(); slot != m_Nozzles.Last(); ++slot)
+        float const particleIntensity = (intensity > 0.0f) ? intensity : 0.0f;
+        for (CliEngineNozzle const& nozzle : m_Nozzles)
         {
-            if (slot->FlameFX != nullptr)
-            {
-                float const value = (intensity > 0.0f) ? intensity : 0.0f;
-                CParticleEffect* const effect = slot->FlameFX;
-                effect->SetIntensity(value);
-            }
-            if (slot->TrailFX != nullptr)
-            {
-                float const value = (intensity > 0.0f) ? intensity : 0.0f;
-                CParticleEffect* const effect = slot->TrailFX;
-                effect->SetIntensity(value);
-            }
+            if (nozzle.FlameFX != nullptr)
+                nozzle.FlameFX->SetIntensity(particleIntensity);
+            if (nozzle.TrailFX != nullptr)
+                nozzle.TrailFX->SetIntensity(particleIntensity);
         }
 
         UpdateSound(newThrottle, dt);
@@ -2715,10 +2583,8 @@ namespace
             static_cast<Archetype::CEqObjArchetype const*>(obj->GetArchetype());
         if (eqArch->Fuses != nullptr)
         {
-            std::vector<Archetype::GroupFuse> const& list = *eqArch->Fuses;
-            for (size_t index = 0; index < list.size(); ++index)
+            for (Archetype::GroupFuse const& node : *eqArch->Fuses)
             {
-                Archetype::GroupFuse const& node = list[index];
                 // Hit points re-read per node; hp <= HitPointThreshold ignites at StartOffset
                 // (NaN does not), through the host's own LightFuse.
                 if (static_cast<CSimple*>(obj)->GetHitPts() <= node.HitPointThreshold)
@@ -2741,10 +2607,8 @@ namespace
             Archetype::FuseIgnitionList const& fuseList = group->FuseIgnitions();
             if (fuseList.Items != nullptr)
             {
-                std::vector<Archetype::GroupFuse> const& items = *fuseList.Items;
-                for (size_t index = 0; index < items.size(); ++index)
+                for (Archetype::GroupFuse const& node : *fuseList.Items)
                 {
-                    Archetype::GroupFuse const& node = items[index];
                     // As above, on the group's hit points and its arch id (no test).
                     if (group->GetHitPoints() <= node.HitPointThreshold)
                     {
