@@ -1,6 +1,4 @@
-// UIPage: CPage and CMasterWin, the objects a PAGE_*.page layout becomes once instantiated, the
-// helpers shared by the UI* widgets' SetTransform overrides, and the layout frame their Draw
-// overrides share. Declared in UIPage.h.
+// CPage and CMasterWin.
 //
 // Retail: freelancer.exe, Client\Interface UIPage.
 
@@ -20,16 +18,14 @@
 #include <string.h>
 #include <utility>
 
-// Helpers local to this file.
 namespace
 {
-    // -1e-08f, added to the depth of the top-left unproject in CMasterWin::Create.
+    // -1e-08f, added to the depth of the page.
     unsigned const MASTER_WIN_DEPTH_BIAS_BITS = 0xb22bcc77;
 } // namespace
 
 bool g_UIPageLayoutFrames = false;
 
-// Draw a red outline in widget coordinates for the menu layout display.
 void UIPageDrawLayoutFrame(Transform const* model, float x0, float y0, float x1, float y1)
 {
     Win3DBindModelview(AsCamera(Win3DGetCamera()), model);
@@ -46,7 +42,6 @@ void UIPageDrawLayoutFrame(Transform const* model, float x0, float y0, float x1,
     Win3DEnd();
 }
 
-// Measure each axis against a freshly transformed origin at the same depth.
 void UIWidgetProjectExtent(Matrix const* mat, float z, float width, float height,
                            float* outWidth, float* outHeight)
 {
@@ -132,7 +127,7 @@ namespace UIPage
         return it->second;
     }
 
-    // Nested widgets share the page transform even though their window parent changes.
+    // Nested widgets are children of widget, but their positions are relative to the page.
     // Retail: 0x005916b0
     bool CPage::Instantiate(UIWidgetEntry** entries, CWin3D* parent,
                            Transform const* mat)
@@ -150,7 +145,6 @@ namespace UIPage
             if (widget == nullptr)
                 return false;
 
-            // Local = identity rotation, translation (Left, Top, 0).
             Transform local;
             MatrixSetIdentity(local.rotation);
             local.translation = {entry->Left, entry->Top, 0.0f};
@@ -159,10 +153,9 @@ namespace UIPage
             Transform placed = MultiplyTransforms(*mat, local);
             widget->SetTransform(&placed);
 
-            // A duplicate name overwrites the earlier entry's pointer.
+            // The earlier widget of the same name is not deleted with the page.
             m_Widgets[std::string(entry->InstanceName)] = widget;
 
-            // The recursion result overwrites the running result every iteration.
             result = Instantiate(entry->NestedChildren, widget, mat);
         }
         return result;
@@ -186,7 +179,6 @@ namespace UIPage
         , m_PageData(data)
         , m_PageObject(nullptr)
     {
-        // Nothing is registered with the Event registry here.
     }
 
     // Retail: 0x00591ba0
@@ -205,8 +197,8 @@ namespace UIPage
         return false;
     }
 
-    // Register the window before checking for page data. Scale both page axes by the unprojected
-    // screen height.
+    // Without page data it returns false, but the window is registered and visible. The unit of a
+    // page file is the height of the screen.
     // Retail: 0x00591cd0
     bool CMasterWin::Create(CWin3D* newParent, void* /*payload*/)
     {
@@ -217,12 +209,10 @@ namespace UIPage
         if (m_PageData == nullptr)
             return false;
 
-        // The Win3D camera.
         ICamera* camera = AsCamera(Win3DGetCamera());
         Vector topLeft;
         camera->Unproject(&topLeft, 0.0f, 0.0f);
         Vector bottomRight;
-        // The created surface size.
         camera->Unproject(&bottomRight,
                           (float)(int)g_RenderSurfaceWidth,
                           (float)(int)g_RenderSurfaceHeight);
@@ -247,7 +237,6 @@ namespace UIPage
         return m_PageObject != nullptr;
     }
 
-    // Delete the page's widgets before asking the remaining children to shut down.
     // Retail: 0x00591de0
     void CMasterWin::Destroy()
     {

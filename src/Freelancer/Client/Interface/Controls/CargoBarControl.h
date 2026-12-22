@@ -1,15 +1,9 @@
-// CCargoBarControl: the hold bar of the NeuroNet inventory and dealer windows and the HUD cargo
-// gauge. A quad strip filled to m_Used / m_Capacity with highlighted head and tail segments, a
-// border and a "used/capacity" tooltip.
+// CCargoBarControl: a bar filled to used / capacity, with highlighted segments at both ends, a
+// border and a "used/capacity" tool tip. Used for the cargo hold and for the health of equipment.
 //
 // Retail: freelancer.exe, class CargoBarControl.
 
 #pragma once
-
-// Built by the "CargoBarControl" WinFactory and directly by CWinControl::CreateCargoBarControl.
-//
-// "color" and "color_highlight" are RGBA bytes; the constructor sets the highlight to
-// 0xff,0xff,0,0xff.
 
 #include "Common/ColorRGBA8.h"
 #include "Interface/WinControl.h"
@@ -22,26 +16,24 @@ class CCargoBarControl : public CWinControl  // retail: CargoBarControl
 public:
     CCargoBarControl();
 
-    // The lowest health percentages HealthColour draws green and yellow.
+    // Lowest percentages of the green and the yellow colour.
     static constexpr int HEALTH_GREEN_PERCENT = 70;
     static constexpr int HEALTH_YELLOW_PERCENT = 30;
 
-    // Inventory and repair both show remaining health as a percentage.
+    // Colour for a remaining health in percent.
     static ColorRGBA8 HealthColour(int percent)
     {
         if (percent >= HEALTH_GREEN_PERCENT)
-            return {0x4b, 0xc2, 0x30, 0xff}; // green
+            return {0x4b, 0xc2, 0x30, 0xff};
         if (percent >= HEALTH_YELLOW_PERCENT)
-            return {0xf5, 0xea, 0x26, 0xff}; // yellow
-        return {0xff, 0x26, 0x26, 0xff}; // red
+            return {0xf5, 0xea, 0x26, 0xff};
+        return {0xff, 0x26, 0x26, 0xff};
     }
 
-    // The argument list of CWinControl::CreateCargoBarControl after the name.
     void Init(char const* meshPath, Vector const* newOffset, char const* hardpoint,
               Vector const* newHalfExtents, bool newHorizontal, int newToolTip2IDs,
               ColorRGBA8 const& newColor, ColorRGBA8 const& newHighlightColor);
 
-    // --- Win3D / WinControl overrides ---
     bool HitTest(Vector const* ray) override;
     void SetPosition(Vector const* newPosition) override;
     void SetOrientation(Matrix const* newOrientation) override;
@@ -59,14 +51,13 @@ public:
     void SetCapacity(float value) { m_Capacity = value; }
     void SetUsed(float value) { m_Used = value; }
     void SetHorizontal(bool value) { m_Horizontal = value; }
-    // The bar colour bytes, RGBA in order.
     void SetColor(unsigned char r, unsigned char g, unsigned char b, unsigned char a)
     {
         m_Color = {r, g, b, a};
     }
 
 private:
-    int m_ToolTip2IDs;                  // "tooltip2", the "%s %d/%d" caption prefix
+    int m_ToolTip2IDs;                  // "tooltip2", the text in front of "used/capacity"
     float m_Capacity;
     float m_Used;
     float m_TailSegment;
@@ -84,9 +75,7 @@ private:
     CCargoBarControl& operator=(CCargoBarControl const&) = delete;
 };
 
-// Set-up of the tooltip hover record (ToolTipHoverInfo.h) at each hover site: the per-site start
-// values after construction and the caption copy. Construction and teardown are the record's own
-// ctor / dtor. CNNInventory's SetProperty uses these too.
+// Start values and text of a tool tip record (ToolTipHoverInfo.h).
 struct ToolTipHoverInfo;
 void ToolTipHoverInit(ToolTipHoverInfo* info);
 void ToolTipHoverSetCaption(ToolTipHoverInfo* info, wchar_t const* text);

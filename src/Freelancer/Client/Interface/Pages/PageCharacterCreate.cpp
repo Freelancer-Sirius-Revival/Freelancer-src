@@ -1,5 +1,4 @@
-// CPageCharacterCreate: the multiplayer "new character" page. Declared in
-// PageCharacterCreate.h.
+// CPageCharacterCreate.
 //
 // Retail: freelancer.exe, Client\Interface\CharCreate.cpp.
 
@@ -41,43 +40,36 @@
 #include <string>
 #include <vector>
 
-// Helpers local to this file.
 namespace
 {
     CPageCharacterCreate g_PageCharacterCreate(&g_CharacterCreateSelection.Info);
 
     wchar_t const HIGENEKO[] = L"higeneko";
-    // The same word in hiragana (U+3072 U+3052 U+306D U+3053).
+    // "higeneko" in hiragana.
     wchar_t const HIGENEKO_KANA[] = L"\x3072\x3052\x306d\x3053";
 
-    // The characters the name box refuses. Create passes the whole array, so the terminator is
-    // in the set too.
+    // Not allowed in a name.
     wchar_t const NAME_FILTER[] = L" \t\r\n";
 
-    // The animation ShowSelection advances a new body by before it restarts the pilot's
-    // animations, in steps of at most MAX_ANIMATION_STEP_SECONDS.
+    // A new body is animated for this time before its animations start again.
     constexpr float BODY_SETTLE_SECONDS = 0.1f;
     constexpr float MAX_ANIMATION_STEP_SECONDS = 0.2f;
 
-    // The slide of the buttons and the data frame: m_SlideT runs from SLIDE_IN_START up past
-    // SLIDE_IN_END at SLIDE_SPEED per second (a frame time of SLIDE_IN_MAX_FRAME_SECONDS or more
-    // does not advance it), is parked at SLIDE_SETTLED once in place, and on leaving runs from 0
-    // down to SLIDE_OUT_HIDDEN.
+    // m_SlideT goes from SLIDE_IN_START to SLIDE_IN_END while the page moves in, stays at
+    // SLIDE_SETTLED, and goes from 0 to SLIDE_OUT_HIDDEN while it moves out. A longer frame than
+    // SLIDE_IN_MAX_FRAME_SECONDS does not move the page in.
     constexpr double SLIDE_IN_START = -1.0;
     constexpr double SLIDE_IN_END = 1.0;
     constexpr double SLIDE_SETTLED = 2.0;
     constexpr double SLIDE_SPEED = 1.5;
     constexpr double SLIDE_IN_MAX_FRAME_SECONDS = 0.5;
     constexpr double SLIDE_OUT_HIDDEN = -0.9;
-    // The slide-in times between which each frame plays the swish sound.
+    // The sound plays between these times.
     constexpr double SLIDE_IN_SWISH_FROM = -0.8;
     constexpr double SLIDE_IN_SWISH_TO = -0.1;
 
-    // The name box's prefix text.
     wchar_t const SPACE[] = L" ";
 
-    // The eight caption loads of Create: the load's result is not tested, the trailing paragraph
-    // is cut whatever the load did.
     void LoadIDsAlwaysCut(RenderDisplayList& rdl, unsigned ids)
     {
         RdlClear(rdl);
@@ -95,8 +87,6 @@ CPageCharacterCreate& GetPageCharacterCreate()
 {
     return g_PageCharacterCreate;
 }
-
-// ---------------------------------------------------------------------------------------------
 
 // Retail: 0x0055fea0
 CPageCharacterCreate::CPageCharacterCreate(CreateCharacterInfo* newSelection)
@@ -151,11 +141,9 @@ void CPageCharacterCreate::Destroy()
     UIPage::CMasterWin::Destroy();
 }
 
-// Prepare the pilot preview and name field before the frame slides into place.
 // Retail: 0x00560310
 bool CPageCharacterCreate::Create(CWin3D* newParent, void* /*Payload*/)
 {
-    // CMasterWin::Create with no payload; its result is not tested.
     UIPage::CMasterWin::Create(newParent, nullptr);
     m_Result = MENU_STATE_NONE;
 
@@ -181,7 +169,6 @@ bool CPageCharacterCreate::Create(CWin3D* newParent, void* /*Payload*/)
     LoadIDsAlwaysCut(m_MoneyLabelText, IDS_STARTING_FUNDS);
     LoadIDsAlwaysCut(m_TitleText, IDS_CREATE_A_NEW_CHARACTER);
 
-    // m_NameLabel is not emptied first.
     m_NameLabel->AppendJustify(TEXT_JUSTIFY_CENTER);
     m_NameLabel->AppendStyle(TEXT_STYLE_BODY);
     m_NameLabel->AppendReference(m_NameLabelText);
@@ -193,15 +180,15 @@ bool CPageCharacterCreate::Create(CWin3D* newParent, void* /*Payload*/)
     m_BaseCostume->PoseZ = -6.0f;
     m_BaseCostume->PoseHeight = -0.9f;
 
-    // The preview camera's half horizontal fov is the scene camera's scaled by the ratio of the
-    // viewport widths.
+    // The half angle of the pilot's view is that of the scene, scaled by the widths of the two
+    // viewports.
     CSpaceCamera* const scene = Win3DGetCamera();
     int const sceneWidth = scene->Viewport[2] - scene->Viewport[0];
     CSpaceCamera* const preview = &m_BaseCostume->Camera;
     int const* const previewRect = AsCamera(preview)->GetViewport();
     int const previewWidth = previewRect[2] - previewRect[0];
-    // Hor+: the scene's HalfFovXDeg is its angle on a 4:3 surface, so the width it spans is the
-    // scene width over the Hor+ factor (the original divides by the scene width itself).
+    // Decomp-only widescreen: HalfFovXDeg belongs to a 4:3 surface, so the width of the scene is
+    // divided by the factor of the wider view.
     preview->SetHalfFovX((float)(previewWidth * scene->HalfFovXDeg /
                                  (sceneWidth / SpaceCameraHorPlusScale(scene))));
     preview->SetNearFar(1.0f, 100.0f);
@@ -245,7 +232,7 @@ bool CPageCharacterCreate::Create(CWin3D* newParent, void* /*Payload*/)
     m_Leaving = false;
     m_DataFrameHome = m_DataFrame->Placement.translation;
 
-    // Hidden until the slide ends.
+    // Hidden until the page has moved in.
     m_CharacterName->HideAndDeactivate();
     m_BaseCostume->HideAndDeactivate();
     m_NameLabel->HideAndDeactivate();
@@ -257,8 +244,6 @@ bool CPageCharacterCreate::Create(CWin3D* newParent, void* /*Payload*/)
     return true;
 }
 
-// Refresh the starting package. When changing costume, advance the pose briefly before
-// restarting the pilot animations.
 // Retail: 0x00560c00
 void CPageCharacterCreate::ShowSelection(bool withCostume)
 {
@@ -306,7 +291,6 @@ void CPageCharacterCreate::ShowSelection(bool withCostume)
         m_StartingDesc->AppendParagraph();
         m_StartingDesc->AppendParagraph();
 
-        // A failed load ends the text here.
         RdlClear(m_PackageDescText);
         if (LoadIDsIntoRdl((unsigned)package->StridDesc, m_PackageDescText))
         {
@@ -335,7 +319,6 @@ void CPageCharacterCreate::ShowSelection(bool withCostume)
         body.PlayAnimation(animation.c_str(), 0, 0.0f, 1.0f, 2);
     }
 
-    // BODY_SETTLE_SECONDS of animation in steps of at most MAX_ANIMATION_STEP_SECONDS.
     float remaining = BODY_SETTLE_SECONDS;
     while (remaining > 0.0f)
     {
@@ -355,7 +338,7 @@ void CPageCharacterCreate::ShowSelection(bool withCostume)
 void CPageCharacterCreate::ReadNameIntoSelection()
 {
     m_CharacterName->GetText(m_Selection->Name, _countof(m_Selection->Name));
-    // Easter egg: "higeneko" becomes its hiragana and the box is refilled.
+    // Easter egg.
     if (wcscmp(m_Selection->Name, HIGENEKO) == 0)
     {
         wcscpy(m_Selection->Name, HIGENEKO_KANA);
@@ -364,7 +347,6 @@ void CPageCharacterCreate::ReadNameIntoSelection()
     }
 }
 
-// Stay on this page for an empty or refused name. Other failures return to server selection.
 // Retail: 0x00561560
 void CPageCharacterCreate::Confirm()
 {
@@ -383,7 +365,6 @@ void CPageCharacterCreate::Confirm()
     }
     if (code == SERVER_WAIT_NAME_REFUSED)
     {
-        // Refused: the page stays.
         CNNError::RunModal(IDS_ERR_CHARACTER_NAME_IN_USE, false, nullptr);
         return;
     }
@@ -392,7 +373,7 @@ void CPageCharacterCreate::Confirm()
     BeginLeave();
 }
 
-// Button commands save the typed name even on Back. Escape skips that step.
+// The buttons store the name, Back too; Escape does not.
 // Retail: 0x00561630
 bool CPageCharacterCreate::ProcessMessage(unsigned msg, unsigned command, unsigned /*param3*/)
 {
@@ -400,7 +381,6 @@ bool CPageCharacterCreate::ProcessMessage(unsigned msg, unsigned command, unsign
     bool confirm = false;
     if (msg == WIN_MSG_COMMAND)
     {
-        // A button click; the name is read back whichever button it was.
         PlayOrRewindUISoundSlot(UI_SOUND_SELECT_ITEM);
         ReadNameIntoSelection();
         back = (command == CHAR_CREATE_CMD_BACK);
@@ -438,12 +418,10 @@ bool CPageCharacterCreate::OnEvent(unsigned msgID)
     return false;
 }
 
-// Move focus on a press without consuming the event.
 // Retail: 0x00561730
 bool CPageCharacterCreate::MouseEvent(Win3DMouseEvent const* event)
 {
-    // A single press (any button) drops the name box's focus and gives it back when the mouse
-    // ray hits the box. Always false.
+    // A press outside the name field takes the input focus from it.
     if (event->Action != WIN3D_MOUSE_PRESS)
         return false;
 
@@ -454,7 +432,6 @@ bool CPageCharacterCreate::MouseEvent(Win3DMouseEvent const* event)
     return false;
 }
 
-// Freeze the button captions and hide the contents while the frame slides away.
 // Retail: 0x00561b20
 void CPageCharacterCreate::BeginLeave()
 {
@@ -479,20 +456,15 @@ void CPageCharacterCreate::BeginLeave()
     PlayUISoundSlot(UI_SOUND_MOTION_SWISH);
 }
 
-// Update the name requirement each frame and publish the result once the slide finishes.
 // Retail: 0x00561790
 void CPageCharacterCreate::Update()
 {
-    // m_SelectShip is enabled only while the name box holds text.
     bool const hasName = m_CharacterName->GetTextDisplay().GetElementCount() != 0;
     m_SelectShip->AssignFlag(WIN3D_ACTIVE, hasName);
     m_SelectShip->SetInteractive(m_SelectShip->HasFlag(WIN3D_ACTIVE));
 
-    // In the compares below an unordered m_SlideT skips the slide-in, counts as arrived and
-    // plays no sound.
     if (m_SlideT <= SLIDE_IN_END && !m_Leaving)
     {
-        // A frame time of SLIDE_IN_MAX_FRAME_SECONDS or more does not advance the slide.
         double const dt = GetClientFrameTimeCapped();
         if (dt < SLIDE_IN_MAX_FRAME_SECONDS)
             m_SlideT = dt * SLIDE_SPEED + m_SlideT;
@@ -545,14 +517,8 @@ void CPageCharacterCreate::Update()
                                       m_DataFrameHome.z};
         m_DataFrame->SetPosition(&framePosition);
 
-        // Unordered keeps sliding.
         if (m_SlideT <= SLIDE_OUT_HIDDEN)
         {
-            // An unsigned switch: CHAR_CREATE_LEAVE_BACK -> the character
-            // list, other values above CHAR_CREATE_LEAVE_NAME_IN_USE -> none;
-            // CHAR_CREATE_LEAVE_NAME_IN_USE -> the IDS_ERR_CHARACTER_NAME_IN_USE error, then the
-            // character list; CHAR_CREATE_LEAVE_CREATED -> the character list;
-            // CHAR_CREATE_LEAVE_FAILED -> server select.
             unsigned const direction = (unsigned)m_LeaveDirection;
             if (direction > CHAR_CREATE_LEAVE_NAME_IN_USE)
             {
@@ -576,7 +542,6 @@ void CPageCharacterCreate::Update()
         }
     }
 
-    // Win3D's Update.
     CWin3D::Update();
 }
 

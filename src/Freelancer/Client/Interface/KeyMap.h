@@ -1,5 +1,5 @@
-// Declarations of the key command and accelerator group tables read from KeyMap.ini, and of
-// the functions that load, save, look up and change key bindings.
+// The commands and command groups of keymap.ini, and functions that find, change, load and save
+// their keys.
 //
 // Retail: freelancer.exe, Client\Interface\KeyMap.cpp.
 
@@ -27,8 +27,7 @@ enum KeyModifier : unsigned
     KEY_MOD_ALT = 0x10,
 };
 
-// The key codes a binding and a mouse event use for the mouse, below the Windows virtual-key
-// codes: Mouse.cpp makes them as -1 minus the button index, the wheel being index 8.
+// Codes of the mouse in place of a virtual-key code: -1 minus the index of the button.
 enum MouseKey : int
 {
     MOUSE_KEY_BUTTON0 = -1,
@@ -48,72 +47,66 @@ struct KeyBinding
     unsigned Modifiers;
 };
 
-// One [KeyCmd]: an entry of the KeyCmd list. New entries are copies of a template whose only
-// non-zero field is StateMask = KEY_CMD_STATE_KEY_DOWN.
+// A [KeyCmd] section: a command and its keys.
 struct KeyCmd
 {
-    unsigned NicknameID;               // index into the KeyMap nickname table (UserCmd)
-    unsigned IDsName;                  // ids_name
-    unsigned IDsInfo;                  // ids_info
-    unsigned StateMask;                // KeyCmdState bits
+    unsigned NicknameID;               // UserCmd
+    unsigned IDsName;
+    unsigned IDsInfo;
+    unsigned StateMask;                // KeyCmdState bits of the `state` key
     std::vector<KeyBinding> Bindings;
 
-    // The state / modifier gate for one binding against the event being routed.
+    // Whether the event is one that the command accepts for this key.
     bool BindingMatchesState(KeyBinding const* binding, HUDCmdRecord const* record) const;
 };
 
-// One [KeyMap] group: an entry of the group list.
+// A [KeyMap] section: a group of commands.
 struct KeyMapGroup
 {
     std::string Nickname;
     std::list<KeyCmd*> Commands;
 };
 
-// Load interface/KeyMap.ini. True when the file has a [KeyMap] section.
+// Loads the commands and groups of a file in addition to those present. Returns true when it has a
+// [KeyMap] section.
 bool LoadKeyMapINI(char const* relPath, bool fatal);
 
-// Load the UserKeyMap.ini override (clears existing bindings, re-applies). True when
-// the file has a [KeyCmd] section.
+// Replaces the keys of all commands with those of the player's file. Returns true when it has a
+// [KeyCmd] section.
 bool LoadUserKeyMapINI(char const* fullPath);
 
-// Write the live bindings to UserKeyMap.ini (options Controls OK/Apply).
 bool SaveUserKeyMapINI(char const* fullPath);
 
-// "interface/KeyMap.ini".
 char const* GetKeyMapINIRelPath();
 
-// Ensure the path buffer holds "<user data>/UserKeyMap.ini"; return that buffer.
+// Empty when the path is too long.
 char const* EnsureUserKeyMapPath();
 
-// USER_* nickname -> KeyCmd (nullptr if unknown / unloaded).
+// Null for an unknown nickname.
 KeyCmd* FindKeyCmdByNickname(char const* nickname);
 
-// Update / erase / insert one binding on the KeyCmd with nicknameID.
-// newVirtualKey == 0 erases the (oldVirtualKey, oldModifiers) pair; otherwise replaces or
-// appends. Only a replacement or deletion returns true.
+// Changes, adds or removes a key of a command. The key to change is oldVirtualKey with
+// oldModifiers; newVirtualKey 0 removes it. Returns true for a change or removal, false when the
+// key is added or nothing happens.
 bool UpdateKeyCmdBinding(unsigned nicknameID, int newVirtualKey, unsigned newModifiers,
                          int oldVirtualKey, unsigned oldModifiers);
 
-// Accelerator group by nickname (nullptr if missing).
+// Null when there is none.
 KeyMapGroup* FindKeyMapGroup(char const* groupNickname);
 
-// The first call loads KeyMap + UserKeyMap; always activates the named group.
+// Activates a group. The first call loads the key maps.
 bool RegisterAcceleratorGroup(char const* groupNickname);
 
-// Remove the named group from the active list.
 void UnregisterAcceleratorGroup(char const* groupNickname);
 
-// Route one pumped message: WM_KEYDOWN/KEYUP/SYSKEY*/CHAR fill the event record, go to the
-// handler registry as USER_KEY or USER_CHAR, then through the held-key list and the active
-// accelerator groups. True = consumed (skip TranslateMessage / DispatchMessage).
+// Sends a keyboard message of Windows to the handlers as USER_KEY or USER_CHAR, then the commands
+// of its key in the active groups. Returns true when it was consumed.
 bool KeyMapRouteInputMessage(unsigned message, unsigned wparam, unsigned lparam);
 
-// Route one queued mouse event: the event kind (MOUSE_KEY_BUTTON0..7 -> USER_BUTTON0..7,
-// MOUSE_KEY_WHEEL -> USER_WHEEL, else USER_NONE) as HUD_DISPATCH_MOUSE, then the active
-// accelerator groups' bindings on that key. True = consumed.
+// The same for a mouse button or the wheel.
 bool KeyMapRouteMouseEvent(HUDCmdRecord const* event);
 
-// Filled by the binding lookups below (NicknameID + one binding).
+// A command and one of its keys.
 struct KeyBindingLookup
 {
     unsigned NicknameID;
@@ -121,23 +114,19 @@ struct KeyBindingLookup
     unsigned Modifiers;
 };
 
-// Over every KeyCmd with nicknameID: the first whose binding list has
-// bindingIndex fills VirtualKey / Modifiers (true).
+// Returns false when the command has no key with this index.
 bool KeyMapFindCommandBinding(unsigned nicknameID, KeyBindingLookup* out, unsigned bindingIndex);
-// bindingIndex 0 / 1.
 bool KeyMapFindPrimaryBinding(unsigned nicknameID, KeyBindingLookup* out);
 bool KeyMapFindAltBinding(unsigned nicknameID, KeyBindingLookup* out);
-// The first KeyCmd with nicknameID, or null.
 KeyCmd* FindKeyCmdByID(unsigned nicknameID);
-// GetKeyState: Shift 1 | Ctrl 4 | Alt 0x10.
+// KeyModifier bits of the keys that are down now.
 unsigned KeyMapGetModifierState();
 
-// Walk the active accelerator groups; the first binding of nicknameID.
+// The first key of the command in an active group.
 bool KeyMapFindActiveBinding(unsigned nicknameID, KeyBindingLookup* out);
 
-// Is any binding of nicknameID held right now: its modifiers all down and its key down, or for
-// MOUSE_KEY_BUTTON0..2 the matching mouse button bit.
+// Whether one of the keys is down now. Works for keys and the first three mouse buttons.
 bool KeyMapIsCommandHeld(unsigned nicknameID);
 
-// Format VirtualKey + Modifiers into dest (GetKeyNameText / IDS fallbacks).
+// The text of a key for the player, with its modifiers.
 void KeyMapFormatBindingName(KeyBindingLookup const* binding, wchar_t* dest, unsigned destChars);

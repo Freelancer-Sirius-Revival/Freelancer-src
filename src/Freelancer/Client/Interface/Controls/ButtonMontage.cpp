@@ -1,5 +1,4 @@
-// Loading the ButtonMontage tiles and drawing one tile through the screen-quad batcher. See
-// ButtonMontage.h.
+// Loading and drawing of the button icons.
 //
 // Retail: freelancer.exe, ButtonMontage.
 
@@ -24,23 +23,20 @@ ShapeDB g_ButtonShapeDB;
 unsigned long g_ButtonsMaterialKey = DACOM_CRC::GetCRC32("buttons");
 bool g_ButtonMontageLoaded = false;
 
-// Constants local to this file.
 namespace
 {
-    // The side of a montage texture in pixels; a [Montage] "size" gives the tile side.
+    // Side of a montage texture in pixels; "size" is the side of a tile.
     constexpr int MONTAGE_TEXTURE_PIXELS = 0x100;
-    // The tiles per row of a section without a positive "size".
+    // For sections without a positive "size".
     constexpr int DEFAULT_TILES_PER_ROW = 4;
-    // The "texture" values of the two HUD element shapes; other sections pick their shape by size.
+    // Values of "texture". Sections with other values choose their texture by "size".
     constexpr int MONTAGE_TEXTURE_TARGETING_ELEMENT = 2;
     constexpr int MONTAGE_TEXTURE_TALK_ELEMENT = 3;
-    // The talk element's tiles are half the texture wide.
     constexpr float TALK_ELEMENT_TILE_STEP = 0.5f;
-    // A tile origin past this u (or v) starts the next row (or the first page row).
+    // A tile that starts beyond this begins the next row, or the first row again.
     constexpr float MONTAGE_ROW_END = 0.99f;
 } // namespace
 
-// Variables local to this file.
 namespace
 {
     TexShape* s_ButtonShapeMontage32 = nullptr;
@@ -48,8 +44,7 @@ namespace
     TexShape* s_ButtonShapeTargetingElement = nullptr;
     TexShape* s_ButtonShapeTalkElement = nullptr;
 
-    // How far each side of a tile's texture rectangle moves inwards ([Interface]
-    // icon_texture_inset).
+    // Taken off each side of a tile when it is drawn.
     float s_IconTextureInset = 0.00390625f;
 
     const DecompExtended::Key MONTAGE_KEYS[] = {
@@ -64,7 +59,7 @@ namespace
     DecompExtended::Registration s_MontageKeysRegistration(MONTAGE_KEYS);
 } // namespace
 
-// Assign tiles in file order. Even a failed load sets the flag that prevents another attempt.
+// A failed load is not repeated.
 // Retail: 0x00559db0
 void LoadButtonMontage()
 {
@@ -150,7 +145,6 @@ void LoadButtonMontage()
                 tile.Scale = scale;
                 g_ButtonMontageTiles.push_back(tile);
 
-                // The next tile to the right, or the first one of the next row.
                 u += step;
                 if (u > MONTAGE_ROW_END)
                 {
@@ -173,7 +167,6 @@ ButtonMontageTile* FindButtonMontageTile(std::string name)
     int const count = (int)g_ButtonMontageTiles.size();
     for (int index = 0; index < count; ++index)
     {
-        // Case-insensitive compare; a null string buffer reads as "".
         if (_stricmp(g_ButtonMontageTiles[index].Name.c_str(), name.c_str()) == 0)
             return &g_ButtonMontageTiles[index];
     }
@@ -187,7 +180,6 @@ void ClearButtonMontage()
     g_ButtonShapeDB.Clear();
 }
 
-// Queue one icon in the buttons batch. An unknown mirror mode keeps the original frame UVs.
 // Retail: 0x00559900
 bool NNMontageDrawTileAt(ButtonMontageTile const* tile, Vector const* position,
                          ColorRGBA8 const& colour, float size, MontageMirror mode, float angle)
@@ -197,7 +189,6 @@ bool NNMontageDrawTileAt(ButtonMontageTile const* tile, Vector const* position,
     if (tile->Shape == nullptr)
         return false;
 
-    // Frame 0 of the shape's texture record (handle, u0, v0, u1, v1).
     TextureFrame frame;
     DALib::g_TextureLib->GetTextureFrame(tile->Shape->Texture, 0, &frame);
 
@@ -232,10 +223,9 @@ bool NNMontageDrawTileAt(ButtonMontageTile const* tile, Vector const* position,
         frame.V1 = lowV;
         break;
     default:
-        break;   // the frame's own rect stays
+        break;
     }
 
-    // The colour goes in as a D3DCOLOR A:R:G:B.
     ScreenQuadSetMaterialKey(g_ButtonsMaterialKey);
     ScreenQuadBeginBatchFrame(&frame, SCREEN_QUAD_BLEND_SRCALPHA_INVSRCALPHA, true);
     unsigned long const argb = ((unsigned long)colour.a << 24) |
@@ -253,7 +243,7 @@ void ButtonMontageEnsure()
         LoadButtonMontage();
 }
 
-// Draw the queued icons without depth testing or depth writes.
+// Without depth test and depth writes.
 // Retail: 0x00559c20
 void NNMontageFlushButtons()
 {

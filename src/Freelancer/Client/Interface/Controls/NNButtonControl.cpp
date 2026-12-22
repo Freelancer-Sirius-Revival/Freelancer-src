@@ -1,5 +1,4 @@
-// The button controls: construction, Init and Create from ini properties, state handling,
-// drawing and mouse and key input. Declared in NNButtonControl.h.
+// The button controls.
 //
 // Retail: freelancer.exe, class ButtonControl.
 
@@ -40,12 +39,9 @@ CWinfactory<CNNButtonControl> g_ButtonControlFactory("ButtonControl");
 CWinfactory<CNNToggleButtonControl> g_ToggleButtonControlFactory("ToggleButtonControl");
 CWinfactory<CNNRichTextButtonControl> g_RichTextButtonControlFactory("RichTextButtonControl");
 
-// Helpers local to this file.
 namespace
 {
-    // The body colour of a selected (or lit while pressed) button, without and with
-    // BUTTON_ACTION: bytes R, G, B, A ([Interface] button_selected_colour,
-    // action_button_selected_colour).
+    // Colour of a selected or pressed button, without and with "action_button".
     ColorRGBA8 s_ButtonSelectedColour = {0xff, 0xff, 0x00, 0xff};
     ColorRGBA8 s_ActionButtonSelectedColour = {0xff, 0xff, 0x00, 0xff};
 
@@ -65,13 +61,11 @@ namespace
 
     DecompExtended::Registration s_ButtonKeysRegistration(BUTTON_KEYS);
 
-    // The phase of a blinking button flips once per this many seconds.
     float const BUTTON_BLINK_SECONDS = 1.0f;
-    // A spin winding back to rest stops at 0 below the low angle or above the high one, in
-    // degrees.
+    // Below or above these angles, in degrees, a mesh that turns back stops at 0.
     float const SPIN_REST_LOW_DEGREES = 1.0f;
     double const SPIN_REST_HIGH_DEGREES = 359.0;
-    // The body draw's icon size without a montage tile
+    // Size of an icon without a tile.
     float const DEFAULT_ICON_SIZE = 0.022f;
     float const SQRT2 = 1.41421354f;
 
@@ -81,8 +75,7 @@ namespace
                INVALID_INSTANCE_INDEX;
     }
 
-    // The tile search of Init and Create: loads ButtonMontage on first use, then the first tile
-    // whose name stricmp-equals path, else null.
+    // Compared without case. Null when no tile has the name.
     ButtonMontageTile* FindMontageTileForPath(char const* path)
     {
         if (!g_ButtonMontageLoaded)
@@ -96,10 +89,7 @@ namespace
         return nullptr;
     }
 
-    // The button body: the ButtonMontage icon at the instance's position (or
-    // Placement.translation + Offset) through NNMontageDrawTileAt, sized by the tile's scale
-    // (the instance's extent when the scale is 0; 0.022 without a tile), times sqrt(2); when no
-    // icon was drawn and an instance is bound, the instance tinted by colour.
+    // Draws the icon, or the mesh when there is no icon.
     // Retail: 0x00559aa0
     void ButtonDrawBody(CNNButtonControl* button, ColorRGBA8 const& colour)
     {
@@ -139,7 +129,6 @@ namespace
     }
 } // namespace
 
-// Resolve an INI event name to its command and tooltip. Unknown names clear both outputs.
 // Retail: 0x0055a490
 void ButtonKeyCommandLookup(char const* keyName, int* outCommandID, int* outToolTipIDs)
 {
@@ -194,9 +183,6 @@ CNNButtonControl::CNNButtonControl()
     , m_CommandID(0)
     , m_UISoundSlot(0)
 {
-    // Two empty strings, m_Colour = 0, then the masks on m_ButtonBits and m_ButtonOptionBits;
-    // the bits the masks keep are 0. MontageTile and m_GlowARGB start at null / 0 (Init /
-    // Create and Draw write them).
     m_Colour = {0, 0, 0, 0};
     m_ButtonBits = (unsigned char)(m_ButtonBits & BUTTON_DOUBLE_CLICK);
     m_ButtonOptionBits = (unsigned char)((m_ButtonOptionBits & ~(BUTTON_NO_MESH_RENDER | BUTTON_DRAW_WHILE_INACTIVE)) |
@@ -206,13 +192,10 @@ CNNButtonControl::CNNButtonControl()
 // Retail: 0x0055d610
 CNNButtonControl::~CNNButtonControl()
 {
-    // A button still holding the capture leaves the capture stack; then the two strings
-    // (m_SoundName first) and CWinControl's destructor.
     if ((m_ButtonBits & BUTTON_CAPTURED) != 0)
         CWin3D::RemoveCapture(this);
 }
 
-// Remember the requested position before applying attachment and mesh offsets.
 // Retail: 0x0055b4a0
 void CNNButtonControl::SetPosition(Vector const* newPosition)
 {
@@ -233,8 +216,6 @@ void CNNButtonControl::SetPosition(Vector const* newPosition)
     }
     CWinControl::SetPosition(&placed);
 
-    // The instance is placed again, at Placement.translation (+ Offset under
-    // WIN_POSITION_ADD_OFFSET).
     if (!HasInstance(this))
         return;
     Vector instance;
@@ -255,9 +236,7 @@ void CNNButtonControl::SetPosition(Vector const* newPosition)
 // Retail: 0x0055b5c0
 void CNNButtonControl::SetOrientation(Matrix const* newOrientation)
 {
-    // The new orientation times the attach orientation
-    // into Placement.rotation, then onto the instance. Unlike CWinControl's it does not recurse
-    // into children.
+    // Does not turn the children, unlike CWinControl.
     m_Attached = true;
     Matrix attach;
     GetAttachOrientation(&attach);
@@ -268,8 +247,7 @@ void CNNButtonControl::SetOrientation(Matrix const* newOrientation)
     DALib::g_Engine->UpdateInstance(m_MeshHolder.EngineInstance, 0, 0.0f);
 }
 
-// Register the button and apply INI keys in order. Both event and tooltip can set the tooltip
-// ID.
+// Later keys replace what earlier ones set; "event" and "tooltip" both set the tool tip.
 // Retail: 0x0055a6b0
 bool CNNButtonControl::Create(CWin3D* newParent, void* data)
 {
@@ -303,8 +281,6 @@ bool CNNButtonControl::Create(CWin3D* newParent, void* data)
             }
             if (ini->IsValue("event"))
             {
-                // A null value still reaches the lookup; only an empty one is
-                // skipped.
                 char const* const value = ini->GetValueString();
                 if (value != nullptr && value[0] == '\0')
                     continue;
@@ -319,7 +295,6 @@ bool CNNButtonControl::Create(CWin3D* newParent, void* data)
                 if (!HasInstance(this))
                     continue;
 
-                // The instance moves to Placement.translation + Offset.
                 Vector placed;
                 placed.z = Offset.z + Placement.translation.z;
                 placed.y = Offset.y + Placement.translation.y;
@@ -330,9 +305,7 @@ bool CNNButtonControl::Create(CWin3D* newParent, void* data)
             }
             if (ini->IsValue("hardpoint"))
             {
-                // The attach transform is reset, then filled from the new parent's
-                // hardpoint of that name. The name itself is not kept (m_HardpointName is
-                // untouched).
+                // Does not set m_HardpointName.
                 MatrixSetIdentity(m_AttachXform.rotation);
                 m_AttachXform.translation = {0.0f, 0.0f, 0.0f};
                 if (newParent == nullptr)
@@ -380,26 +353,21 @@ bool CNNButtonControl::Create(CWin3D* newParent, void* data)
                 m_ToolTip2IDs = (int)ini->GetValueFloat(0);
         }
 
-        // The ButtonMontage tile of the (possibly just loaded) mesh path.
         MontageTile = FindMontageTileForPath(m_MeshPath);
     }
 
-    // The parent is re-placed at its own position, which positions this
-    // control with it.
+    // Also positions this control.
     if (m_Parent != nullptr)
         m_Parent->SetPosition(&m_Parent->Placement.translation);
     return true;
 }
 
-// Track cursor crossings during capture and advance the blink timer after updating the children.
 // Retail: 0x0055b660
 void CNNButtonControl::Update()
 {
-    // CWin3D's child walk first.
     CWin3D::Update();
 
-    // While the button holds the capture, follow the cursor and set / clear
-    // BUTTON_LIT_WHILE_PRESSED as it moves on and off.
+    // While pressed, the look and the parent follow the mouse off and back onto the button.
     if ((m_ButtonBits & BUTTON_CAPTURED) != 0)
     {
         Vector ray;
@@ -425,8 +393,6 @@ void CNNButtonControl::Update()
         }
     }
 
-    // The blink. The timer gains the frame time; every whole BUTTON_BLINK_SECONDS flips
-    // m_BlinkPhase.
     if (!m_Blink)
         return;
     m_BlinkTimer += (float)GetClientFrameTimeCapped();
@@ -437,13 +403,13 @@ void CNNButtonControl::Update()
     }
 }
 
-// Draw children first, then the button body and glow. A spinning button uses its mesh while
-// hovered.
+// Order: children, body, glow. A turning button shows its mesh, not the icon, while the mouse is
+// over it.
 // Retail: 0x0055af90
 void CNNButtonControl::Draw()
 {
-    // Decomp-only: owners that walk their children themselves (CHUDTargetBase, CNNMainButton)
-    // reach this without the Win3D draw walk, so the control sets its own HUD shift.
+    // Decomp-only: some owners draw their children without the loop of Win3D, so the shift is set
+    // here.
     WidescreenHUDShiftScope const widescreenScope(WidescreenHUDShiftPixelsFor(this), true);
     m_GlowARGB = 0;
     if (GetGameOption(GAME_OPT_INTERFACE_GROUP) == 0)
@@ -465,20 +431,16 @@ void CNNButtonControl::Draw()
     if (m_Spin)
         UpdateSpin();
 
-    // The colours. Glow starts black.
     ColorRGBA8 glow = {0, 0, 0, 0};
     ColorRGBA8 body = {0, 0, 0, 0};
     if (!HasFlag(WIN3D_ACTIVE))
     {
-        // Inactive: grey, and the selected / lit bits are dropped.
         m_ButtonBits = (unsigned char)(m_ButtonBits & ~(BUTTON_SELECTED | BUTTON_LIT_WHILE_PRESSED));
         glow = {0x80, 0x80, 0x80, 0xff};
         body = {0x80, 0x80, 0x80, 0xff};
     }
     else if ((m_ButtonBits & BUTTON_SELECTED) != 0 || ((m_ButtonOptionBits & BUTTON_LIGHT_WHILE_PRESSED) != 0 && (m_ButtonBits & BUTTON_LIT_WHILE_PRESSED) != 0))
     {
-        // Selected, or lit while pressed: a yellow glow and the body in the selected colour of
-        // its kind.
         glow = {0xff, 0xff, 0x00, 0xff};
         body = (m_ButtonBits & BUTTON_ACTION) != 0 ? s_ActionButtonSelectedColour
                                                    : s_ButtonSelectedColour;
@@ -487,25 +449,22 @@ void CNNButtonControl::Draw()
              ((m_ButtonBits & BUTTON_HOVERED) != 0 &&
               (m_ButtonOptionBits & BUTTON_PULSE_WHEN_HOVERED) != 0))
     {
-        // Focused, or hovered with the hover pulse on: two pulse samples.
         NNUIPulseBlend(&body);
         NNUIPulseBlend(&glow);
     }
     else
     {
-        // Idle: the palette cyan.
         glow = g_NNPaletteCyan;
         body = g_NNPaletteCyan;
     }
     if ((m_ButtonBits & BUTTON_NO_COLOR_CHANGE) != 0)
-        body = {0xff, 0xff, 0xff, 0xff}; // no_color_change
+        body = {0xff, 0xff, 0xff, 0xff};
     if (m_UseColour)
     {
         body = m_Colour;
         glow = m_Colour;
     }
 
-    // The body, unless no_mesh_render.
     if ((m_ButtonOptionBits & BUTTON_NO_MESH_RENDER) == 0)
     {
         if (m_Spin && (m_ButtonBits & BUTTON_HOVERED) != 0)
@@ -534,13 +493,11 @@ void CNNButtonControl::Draw()
     }
     Win3DDisable(WIN3D_DEPTH_TEST);
 
-    // BUTTON_SELECTED goes back to what it was before the inactive arm could clear it.
     m_ButtonBits = (unsigned char)((m_ButtonBits & ~BUTTON_SELECTED) | (savedSelected ? BUTTON_SELECTED : 0));
     PostDraw();
 }
 
-// With a positive speed the angle runs forward while BUTTON_HOVERED is set, otherwise it winds
-// back to 0 the short way (up through 359, down through 1).
+// Turns while the mouse is over the button, then back to 0 the short way at twice the speed.
 void CNNButtonControl::UpdateSpin()
 {
     double const frame = GetClientFrameTimeCapped();
@@ -566,13 +523,11 @@ void CNNButtonControl::UpdateSpin()
                 m_SpinAngle = 0.0f;
         }
     }
-    // Wrap into (-360, 360).
     if (m_SpinAngle >= 360.0f)
         m_SpinAngle = m_SpinAngle - 360.0f;
     else if (m_SpinAngle <= -360.0f)
         m_SpinAngle = m_SpinAngle + 360.0f;
 
-    // RotateMatrix({0, angle, 0}) onto the instance.
     Vector angles = {0.0f, m_SpinAngle, 0.0f};
     Matrix spun = RotateMatrix(angles);
     DALib::g_Engine->SetInstanceOrientation(m_MeshHolder.EngineInstance, &spun);
@@ -601,8 +556,7 @@ void CNNButtonControl::MouseLeave(Vector const* /*ray*/)
     m_ButtonBits = (unsigned char)(m_ButtonBits & ~BUTTON_HOVERED);
 }
 
-// Capture a left press and activate on release over the button. A double click goes directly to
-// the parent.
+// Activates on the release over the button. A double click only tells the parent.
 // Retail: 0x0055b950
 bool CNNButtonControl::MouseEvent(Win3DMouseEvent const* event)
 {
@@ -613,7 +567,6 @@ bool CNNButtonControl::MouseEvent(Win3DMouseEvent const* event)
 
     if ((m_ButtonBits & BUTTON_CAPTURED) != 0)
     {
-        // The release of a press this button captured.
         if (event->Button != WIN3D_MOUSE_LEFT || event->Action != WIN3D_MOUSE_RELEASE)
             return false;
         m_ButtonBits = (unsigned char)(m_ButtonBits & ~(BUTTON_CAPTURED | BUTTON_LIT_WHILE_PRESSED));
@@ -624,7 +577,6 @@ bool CNNButtonControl::MouseEvent(Win3DMouseEvent const* event)
 
         if (!HitTest(&ray))
         {
-            // Released off the button.
             TellParent(WIN_NOTIFY_RELEASE);
             m_ButtonBits = (unsigned char)(m_ButtonBits & ~BUTTON_HOVERED);
             return true;
@@ -634,8 +586,6 @@ bool CNNButtonControl::MouseEvent(Win3DMouseEvent const* event)
 
         if ((m_ButtonBits & BUTTON_DOUBLE_CLICK) != 0)
         {
-            // A double click only tells the parent WIN_NOTIFY_DOUBLE_CLICK (its answer is
-            // ignored).
             TellParent(WIN_NOTIFY_DOUBLE_CLICK);
             return true;
         }
@@ -643,7 +593,6 @@ bool CNNButtonControl::MouseEvent(Win3DMouseEvent const* event)
         return true;
     }
 
-    // A left press, single or double click.
     if (event->Button != WIN3D_MOUSE_LEFT)
         return false;
     if (event->Action != WIN3D_MOUSE_PRESS && event->Action != WIN3D_MOUSE_DOUBLE_CLICK)
@@ -663,15 +612,10 @@ bool CNNButtonControl::MouseEvent(Win3DMouseEvent const* event)
     return true;
 }
 
-// Anchor the tooltip at the instance or offset position and supply the command for its key
-// binding.
+// The command is given so that the tool tip can show its key.
 // Retail: 0x0055bde0
 void CNNButtonControl::ShowToolTip()
 {
-    // Key -1 and no alt id first, then both ids from m_ToolTipIDs, m_CommandID as the aux
-    // value, the instance's position or Placement.translation + Offset, the half extents and
-    // the live flag; then NNToolTipFeedHover. The record's constructor and destructor set up
-    // and free the caption.
     ToolTipHoverInfo info;
     info.IDs = m_ToolTipIDs;
     info.IDsAlt = m_ToolTipIDs;
@@ -699,7 +643,6 @@ void CNNButtonControl::ShowToolTip()
 // Retail: 0x0055bc30
 intptr_t CNNButtonControl::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
 {
-    // Every own case answers 0; the rest go to CWinControl's.
     switch (msg)
     {
     case WIN_PROP_LIT:
@@ -752,7 +695,7 @@ void CNNButtonControl::Activate()
     TellParent(WIN_NOTIFY_CLICK);
 }
 
-// Set up a button directly. The explicit command and tooltip IDs overwrite any found by name.
+// The command and tool tip ids replace those found by keyCommandName.
 // Retail: 0x0055ac30
 void CNNButtonControl::Init(char const* newMeshPath, char const* newMesh2,
                            char const* newSoundName, char const* keyCommandName,
@@ -766,8 +709,7 @@ void CNNButtonControl::Init(char const* newMeshPath, char const* newMesh2,
     {
         strcpy(m_MeshPath, newMeshPath);
         MontageTile = FindMontageTileForPath(m_MeshPath);
-        // Without a tile, or with a tile of scale 0 (x87: a non-zero or unordered scale skips),
-        // the mesh itself is loaded.
+        // The scale of a tile is the icon's size, so no mesh is needed when it is set.
         if (MontageTile == nullptr || MontageTile->Scale == 0.0f)
             SetMesh(newMeshPath, 0);
     }
@@ -795,8 +737,6 @@ void CNNButtonControl::Init(char const* newMeshPath, char const* newMesh2,
 
     if (hardpoint != nullptr)
     {
-        // The name is kept, the attach transform reset and filled from the
-        // parent's hardpoint of that name (its answer is not used).
         strcpy(m_HardpointName, hardpoint);
         MatrixSetIdentity(m_AttachXform.rotation);
         m_AttachXform.translation = {0.0f, 0.0f, 0.0f};
@@ -818,15 +758,9 @@ void CNNButtonControl::Init(char const* newMeshPath, char const* newMesh2,
     m_CommandID = newCommandID;
 }
 
-// ---------------------------------------------------------------------------------------
-// CNNToggleButtonControl
-// ---------------------------------------------------------------------------------------
-
-// Helpers local to this file.
 namespace
 {
-    // Pi rounded to float, held as a double: the Draw glow pass turns the instance half a turn
-    // about y.
+    // The second glow is turned by half a turn about y.
     double const TOGGLE_GLOW_ANGLE = PI_FLOAT;
 
     bool HasToggleInstance(CNNToggleButtonControl const* control)
@@ -835,13 +769,8 @@ namespace
                INVALID_INSTANCE_INDEX;
     }
 
-    // The hover record CNNToggleButtonControl::Update feeds: the ids twice, no aux value
-    // (unlike CNNButtonControl::ShowToolTip it leaves AuxField at 0), the main instance's
-    // position (no instance test), the half extents and the live flag; then
-    // NNToolTipFeedHover.
     void FeedToggleToolTip(CNNToggleButtonControl* control, int ids)
     {
-        // The record's constructor sets up the empty caption.
         ToolTipHoverInfo info;
         info.IDs = ids;
         info.IDsAlt = ids;
@@ -863,15 +792,11 @@ CNNToggleButtonControl::CNNToggleButtonControl()
     , m_UISoundSlotState0(0)
     , m_UISoundSlotState1(0)
 {
-    // m_ToggleMesh with CClientMeshHolder's defaults and two empty strings. The state and the
-    // two UI sound slots start at 0 (Create / Init set them).
 }
 
 // Retail: 0x0055d710
 CNNToggleButtonControl::~CNNToggleButtonControl()
 {
-    // m_SoundState1, then m_SoundState0, then m_ToggleMesh, then CNNButtonControl's
-    // destructor: all by the member / base destructors in that order.
 }
 
 void CNNToggleButtonControl::PlaceToggleMesh()
@@ -894,14 +819,12 @@ void CNNToggleButtonControl::PlaceToggleMesh()
     RefreshAttachment();
 }
 
-// Load the second mesh with the main mesh's user data and start both states with the same sound.
 // Retail: 0x0055bfd0
 bool CNNToggleButtonControl::Create(CWin3D* newParent, void* data)
 {
     bool const result = CNNButtonControl::Create(newParent, data);
 
-    // A non-empty "mesh2" goes into m_ToggleMesh, whose instance takes the main holder's user
-    // floats as user data.
+    // The second mesh takes its colour from the first.
     if (m_Mesh2.c_str()[0] != '\0')
     {
         m_ToggleMesh.LoadFromPath(m_Mesh2.c_str(), 0, false);
@@ -909,7 +832,7 @@ bool CNNToggleButtonControl::Create(CWin3D* newParent, void* data)
         PlaceToggleMesh();
     }
 
-    // State 0, both state sounds from "button_sound", and their UI slots.
+    // Both states start with the same sound.
     m_SecondState = false;
     m_SoundState0 = m_SoundName;
     m_SoundState1 = m_SoundName;
@@ -918,7 +841,7 @@ bool CNNToggleButtonControl::Create(CWin3D* newParent, void* data)
     return result;
 }
 
-// Initialize the toggle without a command so activation reports a click to the parent.
+// Without a command: the parent gets the click.
 // Retail: 0x0055c1c0
 void CNNToggleButtonControl::Init(char const* newMeshPath, char const* newMesh2,
                                  char const* newSoundName, char const* keyCommandName,
@@ -933,7 +856,6 @@ void CNNToggleButtonControl::Init(char const* newMeshPath, char const* newMesh2,
                           noColorChange, newNoZEnable, newToolTipIDs, newToolTip2IDs,
                           0);
 
-    // A non-null newMesh2 (only null is tested here) into m_ToggleMesh.
     if (newMesh2 != nullptr)
     {
         m_ToggleMesh.LoadFromPath(newMesh2, 0, false);
@@ -941,7 +863,6 @@ void CNNToggleButtonControl::Init(char const* newMeshPath, char const* newMesh2,
         PlaceToggleMesh();
     }
 
-    // As Create's tail.
     m_SecondState = false;
     m_SoundState0 = m_SoundName;
     m_SoundState1 = m_SoundName;
@@ -952,8 +873,6 @@ void CNNToggleButtonControl::Init(char const* newMeshPath, char const* newMesh2,
 // Retail: 0x0055c510
 void CNNToggleButtonControl::SetPosition(Vector const* newPosition)
 {
-    // CNNButtonControl's, then with both instances bound the main instance's whole transform
-    // onto m_ToggleMesh's.
     CNNButtonControl::SetPosition(newPosition);
     if (!HasToggleInstance(this))
         return;
@@ -967,8 +886,6 @@ void CNNToggleButtonControl::SetPosition(Vector const* newPosition)
 // Retail: 0x0055c5a0
 void CNNToggleButtonControl::SetOrientation(Matrix const* newOrientation)
 {
-    // The new orientation times the attach orientation into Placement.rotation, onto the main
-    // instance, then the main instance's orientation onto m_ToggleMesh's.
     m_Attached = true;
     Matrix attach;
     GetAttachOrientation(&attach);
@@ -987,12 +904,9 @@ void CNNToggleButtonControl::SetOrientation(Matrix const* newOrientation)
     DALib::g_Engine->UpdateInstance(m_ToggleMesh.EngineInstance, 0, 0.0f);
 }
 
-// Update the tooltip for the current state. Capture notifications use a separate cursor ray.
 // Retail: 0x0055c690
 void CNNToggleButtonControl::Update()
 {
-    // m_ToggleMesh is loaded late when it is still unbound and "mesh2" is set, without the
-    // user data Create / Init give it.
     if (!m_ToggleMesh.HasInstance() && m_Mesh2.c_str()[0] != '\0')
     {
         m_ToggleMesh.LoadFromPath(m_Mesh2.c_str(), 0, false);
@@ -1001,8 +915,6 @@ void CNNToggleButtonControl::Update()
 
     CWin3D::Update();
 
-    // Under the cached mouse ray the tooltip of the current state: m_ToolTip2IDs in state 1,
-    // else m_ToolTipIDs, each only when non-zero.
     Vector mouseRay;
     Win3DGetMouseRay(&mouseRay);
     if (HitTest(&mouseRay))
@@ -1018,16 +930,14 @@ void CNNToggleButtonControl::Update()
         }
     }
 
-    // While the button holds the capture: the cursor ray from the space camera, then HitTest.
-    // Unlike CNNButtonControl::Update no m_ButtonBits bit is written: on the button it tests
-    // BUTTON_HOVERED (not BUTTON_LIT_WHILE_PRESSED), off it tests BUTTON_LIT_WHILE_PRESSED.
+    // As in CNNButtonControl::Update, but without a change of m_ButtonBits.
     if ((m_ButtonBits & BUTTON_CAPTURED) != 0)
     {
         Vector ray;
         Win3DCursorRayFromNearPlane(&ray);
 
         bool const hit = HitTest(&ray);
-        unsigned char const bits = m_ButtonBits; // read after the call
+        unsigned char const bits = m_ButtonBits; // after HitTest, which can change them
         if (hit)
         {
             if ((bits & BUTTON_HOVERED) == 0)
@@ -1047,7 +957,6 @@ void CNNToggleButtonControl::Update()
         }
     }
 
-    // The blink, as CNNButtonControl's.
     if (!m_Blink)
         return;
     m_BlinkTimer += (float)GetClientFrameTimeCapped();
@@ -1058,12 +967,11 @@ void CNNToggleButtonControl::Update()
     }
 }
 
-// Draw the current mesh through the base button and repeat its glow with a half turn about Y.
+// The glow is drawn a second time with half a turn about y.
 // Retail: 0x0055c3b0
 void CNNToggleButtonControl::Draw()
 {
-    // In state 1 CNNButtonControl's Draw runs with m_ToggleMesh's instance standing in for the
-    // main one (restored after); the instance drawn is kept for the glow pass below.
+    // The second mesh takes the place of the first for the call of the base class.
     InstanceIndex instance = 0;
     if (m_SecondState)
     {
@@ -1080,10 +988,6 @@ void CNNToggleButtonControl::Draw()
     }
 
     Win3DDisable(WIN3D_DEPTH_TEST);
-    // After a glow pass (m_GlowARGB non-zero) the glow again, half a turn about y: the
-    // orientation {C,0,S, 0,1,0, -S,0,C} of TOGGLE_GLOW_ANGLE replaces the instance's (updated),
-    // the tinted submit in the glow colour, and the saved orientation goes back without an
-    // update.
     if (m_GlowARGB != 0 && instance != INVALID_INSTANCE_INDEX)
     {
         Matrix saved = *DALib::g_Engine->GetInstanceOrientation(instance);
@@ -1113,7 +1017,6 @@ void CNNToggleButtonControl::Draw()
 // Retail: 0x0055cd20
 bool CNNToggleButtonControl::MouseEvent(Win3DMouseEvent const* event)
 {
-    // The button sound and its UI slot of the current state, then CNNButtonControl's handler.
     if (m_SecondState)
     {
         m_SoundName = m_SoundState1;
@@ -1127,8 +1030,7 @@ bool CNNToggleButtonControl::MouseEvent(Win3DMouseEvent const* event)
     return CNNButtonControl::MouseEvent(event);
 }
 
-// Set the state or its sounds without sending a toggle notification. Forward offsets to both
-// meshes.
+// Setting the state does not notify the parent.
 // Retail: 0x0055cf90
 intptr_t CNNToggleButtonControl::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
 {
@@ -1136,9 +1038,6 @@ intptr_t CNNToggleButtonControl::SetProperty(int msg, uintptr_t param2, uintptr_
     {
     case WIN_PROP_OFFSET:
     {
-        // The offset from param2; with a main instance bound m_ToggleMesh's instance moves to
-        // Placement.translation (+ Offset under WIN_POSITION_ADD_OFFSET). Then
-        // CNNButtonControl's WIN_PROP_OFFSET as well.
         Offset = *reinterpret_cast<Vector const*>(param2);
         if (HasInstance(this))
         {
@@ -1162,11 +1061,9 @@ intptr_t CNNToggleButtonControl::SetProperty(int msg, uintptr_t param2, uintptr_
         *reinterpret_cast<bool*>(param2) = m_SecondState;
         return 0;
     case BUTTON_TOGGLE_PROP_SET_STATE:
-        // A zero param2 selects state 1.
         m_SecondState = param2 == 0;
         return 0;
     case BUTTON_TOGGLE_PROP_SOUNDS:
-        // The two state sounds, each only when its pointer is non-null.
         if (param2 != 0)
         {
             m_SoundState0.assign(reinterpret_cast<char const*>(param2));
@@ -1183,7 +1080,7 @@ intptr_t CNNToggleButtonControl::SetProperty(int msg, uintptr_t param2, uintptr_
     }
 }
 
-// Activate in the old state, then tell the parent the new state.
+// The click is sent before the state changes.
 // Retail: 0x0055cc90
 void CNNToggleButtonControl::Activate()
 {

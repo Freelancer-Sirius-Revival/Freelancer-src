@@ -1,26 +1,23 @@
-// CPageOptions: the main-menu Options page, a UIPage::CMasterWin. One static instance.
+// CPageOptions: the options in the main menu.
 //
 // Retail: freelancer.exe, Client\Interface\Intro.cpp, class PageOptions.
 
 #pragma once
 
-// The CTypeSelect command MENU_STATE_OPTIONS enters that state. EnterState releases the active
-// page, calls Create(0, 0) and makes this the active page. Create builds the NN_Preferences
-// CWinControl; MenuNavState::Update watches Preferences and Result to leave the state.
+// The page only holds the window NN_Preferences. MenuNavState::Update leaves the page when that
+// window closes.
 
 #include "Interface/UIPage/UIPage.h"
 
-enum MenuState : int; // MenuNavState.h
+enum MenuState : int;
 class CWinControl;
 
-// The button command CPageOptions::ProcessMessage answers with WIN_MSG_COMMAND: back to the
-// main menu state.
+// param2 of WIN_MSG_COMMAND.
 enum OptionsCommand
 {
     OPTIONS_CMD_MAIN_MENU = 0x300c
 };
 
-// The Options page: hosts the NN_Preferences control and names the state to leave to.
 class CPageOptions : public UIPage::CMasterWin  // retail: PageOptions
 {
 public:
@@ -28,7 +25,6 @@ public:
     ~CPageOptions() override;
 
     bool Create(CWin3D* newParent, void* payload) override;
-    // Destroy is CMasterWin's: not overridden.
 
     bool ProcessMessage(unsigned msg, unsigned command, unsigned param3) override;
 

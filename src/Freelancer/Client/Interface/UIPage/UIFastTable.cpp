@@ -1,5 +1,4 @@
-// CUIFastTable and CUIScrollTable: cell storage, layout into one rich-text surface, row and
-// column edge dragging, selection, hover and tool tips. Declared in UIFastTable.h.
+// CUIFastTable and CUIScrollTable.
 //
 // Retail: freelancer.exe, Client\Interface\UIFastTable.cpp.
 
@@ -27,20 +26,16 @@
 #include <wchar.h>
 #include <windows.h>
 
-// Helpers local to this file.
 namespace
 {
-    // The default frame, selected-row and hovered-row colours, read only by the constructor.
     ColorRGBA8 const UI_FAST_TABLE_FRAME_RGBA = {0x00, 0xff, 0x00, 0xff};
     ColorRGBA8 const UI_FAST_TABLE_SELECTED_RGBA = {0xa0, 0x00, 0x00, 0xa0};
     ColorRGBA8 const UI_FAST_TABLE_HOVERED_RGBA = {0x80, 0x80, 0x80, 0x80};
 
     constexpr unsigned NO_HOVER_INDEX = 0xffffffffu;
 
-    // The size LoadEdgeVector keeps for a registry value that is missing or not REG_BINARY.
     constexpr DWORD NO_SAVED_EDGES = (DWORD)(-1);
 
-    // The seven render states both halves of Draw set.
     void UIFastTableSetDrawStates()
     {
         DALib::g_Pipeline->SetRenderState(D3DRS_ZENABLE, 0);
@@ -56,10 +51,6 @@ namespace
 CWinfactory<CUIFastTable> g_UIFastTableFactory("UIFastTable");
 
 CWinfactory<CUIScrollTable> g_UIScrollTableFactory("UIScrollTable");
-
-// ---------------------------------------------------------------------------------------------
-// CUIFastTableRefCounter and its handle
-// ---------------------------------------------------------------------------------------------
 
 // Retail: 0x00467ee0
 CUIFastTableRefCounter::~CUIFastTableRefCounter()
@@ -92,7 +83,6 @@ UIFastTableRefPtr::~UIFastTableRefPtr()
     Reset();
 }
 
-// Release the old reference first. Self-assignment therefore clears the handle.
 // Retail: 0x00590400
 UIFastTableRefPtr& UIFastTableRefPtr::operator=(UIFastTableRefPtr const& other)
 {
@@ -107,7 +97,6 @@ UIFastTableRefPtr& UIFastTableRefPtr::operator=(UIFastTableRefPtr const& other)
     return *this;
 }
 
-// Assigning the same raw pointer preserves the reference count.
 // Retail: 0x00575520
 CUIFastTableRefCounter* UIFastTableRefPtr::Assign(CUIFastTableRefCounter* raw)
 {
@@ -134,21 +123,14 @@ void UIFastTableRefPtr::Reset()
     Object = nullptr;
 }
 
-// ---------------------------------------------------------------------------------------------
-// Tool-tip records
-// ---------------------------------------------------------------------------------------------
-
 UIFastTableTip::UIFastTableTip()
 {
-    // The caption and the FontString: ToolTipHoverInfo's own ctor.
     Info.Reset();
 }
 
 // Retail: 0x00590b40
 UIFastTableTip::UIFastTableTip(UIFastTableTip const& other)
 {
-    // Info starts empty (ToolTipHoverInfo's ctor: caption null, the FontString's fields
-    // reset); the copy below then sets the fields.
     Info.IDs = other.Info.IDs;
     Info.IDsAlt = other.Info.IDsAlt;
     Info.Caption.Assign(other.Info.Caption.Text, WIDE_LENGTH_TO_NUL);
@@ -161,10 +143,6 @@ UIFastTableTip::UIFastTableTip(UIFastTableTip const& other)
     }
     Info.Live = other.Info.Live;
 }
-
-// ---------------------------------------------------------------------------------------------
-// CUIFastTable
-// ---------------------------------------------------------------------------------------------
 
 // Retail: 0x0058c6e0
 CUIFastTable::CUIFastTable()
@@ -201,19 +179,16 @@ CUIFastTable::CUIFastTable()
     , m_CellMarginX(2)
     , m_CellMarginY(2)
 {
-    // m_InverseTransform starts as the identity with zero translation.
     TransformSetIdentity(m_InverseTransform);
 }
 
 // Retail: 0x0058ca00
 CUIFastTable::~CUIFastTable()
 {
-    // The members' own destructors in reverse declaration order, then CBaseRichTextWin's.
 }
 
 Vector CUIFastTable::RayToLocal(Vector const* ray) const
 {
-    // The ray scaled onto the table's z plane.
     double const scale = (double)Placement.translation.z / ray->z;
     Vector const scaled = {(float)(ray->x * scale), (float)(ray->y * scale),
                            (float)(ray->z * scale)};
@@ -280,7 +255,6 @@ bool CUIFastTable::GetCell(unsigned row, unsigned column, UIFastTableCell** outC
 // Retail: 0x0058cdb0
 void CUIFastTable::InvalidateCell(unsigned row, unsigned column)
 {
-    // No test against the cell count.
     if (row >= m_RowEdges.size())
         return;
     if (column >= m_ColEdges.size())
@@ -366,10 +340,8 @@ bool UIFastTableEdges::SaveToRegistry(RegKeyStack* stack) const
     return true;
 }
 
-// Helpers local to this file.
 namespace
 {
-    // Load only complete float entries, and only if both queries report the same byte count.
     void LoadEdgeVector(RegKeyStack* stack, char const* name, std::vector<float>& edges)
     {
         DWORD type = 0;
@@ -379,7 +351,6 @@ namespace
             type == REG_BINARY)
             expected = size;
 
-        // The byte count rounded up to whole floats.
         std::vector<unsigned char> buffer((expected + sizeof(float) - 1) & ~(sizeof(float) - 1));
         size = expected;
         DWORD actual = NO_SAVED_EDGES;
@@ -387,9 +358,6 @@ namespace
                 ERROR_SUCCESS &&
             type == REG_BINARY)
             actual = size;
-        // A missing value or one of another type gives NO_SAVED_EDGES both times. It leaves the
-        // vector as it is, as for two sizes that differ (the original resizes the vector to
-        // 0x3fffffff floats then).
         if (actual != expected || expected == NO_SAVED_EDGES)
             return;
 
@@ -402,7 +370,6 @@ namespace
     }
 } // namespace
 
-// Load each axis independently. A missing value leaves that axis unchanged and still returns true.
 // Retail: 0x0058c470
 bool UIFastTableEdges::LoadFromRegistry(RegKeyStack* stack)
 {
@@ -446,7 +413,6 @@ void CUIFastTable::GetEdges(UIFastTableEdges* out)
     out->Rows = m_RowEdges;
 }
 
-// Reject saved layouts with different dimensions or a different first column edge.
 // Retail: 0x0058d250
 void CUIFastTable::SetEdges(UIFastTableEdges const* in)
 {
@@ -456,8 +422,7 @@ void CUIFastTable::SetEdges(UIFastTableEdges const* in)
               "Table state does not match table.\n");
         return;
     }
-    // Unordered first column edges count as unequal. A table without columns (a page file table
-    // line with 0 columns) has no first edge to compare.
+    // A page file can define a table without columns.
     if (!m_ColEdges.empty() && in->Cols[0] != m_ColEdges[0])
     {
         g_Fdump(FDUMP_NOTICE, "%s(%d) : NOTICE:General:%s", __FILE__, __LINE__,
@@ -476,7 +441,6 @@ void CUIFastTable::ClearSelection()
     m_Selected = false;
 }
 
-// Require a hoverable, selectable row and notify the parent only when the selection changes.
 // Retail: 0x0058d4b0
 bool CUIFastTable::SelectRow(unsigned row)
 {
@@ -511,7 +475,6 @@ void CUIFastTable::SetFrameColor(ColorRGBA8 const& colour)
 // Retail: 0x0058d570
 void CUIFastTable::SetGrabDistance(float distance)
 {
-    // The store is skipped while the CURRENT distance is below zero (or unordered).
     if (m_GrabDistance >= 0.0f)
         m_GrabDistance = distance;
 }
@@ -536,7 +499,7 @@ void CUIFastTable::SetLayoutFlag(bool flag)
     m_LayoutFlag = flag;
 }
 
-// Changing modes discards the old tips and assigns each new entry a distinct hover key.
+// Each tool tip gets its own id, so that the tool tip changes when the mouse moves to another cell.
 // Retail: 0x0058d5e0
 void CUIFastTable::SetTipMode(UITableTipMode mode)
 {
@@ -564,12 +527,10 @@ void CUIFastTable::SetTipMode(UITableTipMode mode)
     }
     if (resize)
     {
-        // The vector is empty here, so resize only inserts.
         UIFastTableTip const prototype;
         m_Tips.resize(count, prototype);
     }
 
-    // Every record a copy of the reset prototype, keyed this + 1 + index.
     int key = (int)reinterpret_cast<intptr_t>(this) + 1;
     for (UIFastTableTip& tip : m_Tips)
     {
@@ -605,14 +566,12 @@ ToolTipHoverInfo* CUIFastTable::GetCellTip(unsigned row, unsigned column)
     return &m_Tips[index].Info;
 }
 
-// Project the grid edges into pixels and link each clipped cell into the shared layout.
 // Retail: 0x0058d9d0
 bool CUIFastTable::Relayout()
 {
-    // Called by RebuildLayoutIfDirty right after it emptied m_LayoutList.
     int const colCount = (int)m_ColEdges.size();
     int const rowCount = (int)m_RowEdges.size();
-    // The pixel position of every row and column edge, plus the far edge.
+    // The last element is the far edge.
     std::vector<int> pixRows((unsigned)(rowCount + 1));
     std::vector<int> pixCols((unsigned)(colCount + 1));
 
@@ -632,7 +591,6 @@ bool CUIFastTable::Relayout()
     pixRows[(unsigned)rowCount] = m_PixelHeight;
     pixRows[0] = 0;
 
-    // The cell is addressed straight from the vector's storage, without a range test.
     UIFastTableCell* const cellData = m_Cells.data();
     for (int row = 0; row < rowCount; ++row)
     {
@@ -659,12 +617,10 @@ void CUIFastTable::ProjectColumnEdges(float const* projection, int viewX, int vi
 {
     int const colCount = (int)m_ColEdges.size();
 
-    // Column edges: (edge, 0, 0) into world space, then the projection's x and w rows.
     for (int index = 0; index < colCount; ++index)
     {
         Vector local = {m_ColEdges[(unsigned)index], 0.0f, 0.0f};
         Vector const world = TransformPoint(Placement, local);
-        // The sums stay in double: the pixel below is truncated from them.
         float const w = (float)((double)projection[12] * world.x + projection[14] * world.z +
                                 projection[13] * world.y + projection[15]);
         double const clipX = (double)projection[2] * world.z + projection[1] * world.y +
@@ -675,7 +631,6 @@ void CUIFastTable::ProjectColumnEdges(float const* projection, int viewX, int vi
                 index > 0 ? outPixels[(unsigned)(index - 1)] : 0;
             continue;
         }
-        // Minus the first column's pixel for every later column; truncated.
         double const ndc = clipX * (1.0 / w);
         double pixel = (1.0 - ndc) * viewW * 0.5 + viewX;
         if (index > 0)
@@ -689,7 +644,6 @@ void CUIFastTable::ProjectRowEdges(float const* projection, int viewY, int viewH
 {
     int const rowCount = (int)m_RowEdges.size();
 
-    // Row edges: (0, edge, 0), the projection's y and w rows.
     for (int index = 0; index < rowCount; ++index)
     {
         Vector const local = {0.0f, m_RowEdges[(unsigned)index], 0.0f};
@@ -704,7 +658,6 @@ void CUIFastTable::ProjectRowEdges(float const* projection, int viewY, int viewH
                 index > 0 ? outPixels[(unsigned)(index - 1)] : 0;
             continue;
         }
-        // Minus the first row's pixel for every later row; truncated.
         double const ndc = clipY * (1.0 / w);
         double pixel = (ndc + 1.0) * viewH * 0.5 + viewY;
         if (index > 0)
@@ -713,8 +666,6 @@ void CUIFastTable::ProjectRowEdges(float const* projection, int viewY, int viewH
     }
 }
 
-// The laid list is emptied and gets a CClipNode for rect, then the source laid out inside it;
-// m_LayoutList gets a reference to the laid list.
 void CUIFastTable::LayoutCell(UIFastTableCell& cell, RECT const& rect)
 {
     RdlClear(cell.Laid);
@@ -730,11 +681,9 @@ void CUIFastTable::LayoutCell(UIFastTableCell& cell, RECT const& rect)
     }
 }
 
-// Size the row and cell arrays from the page and start with equally spaced edges.
 // Retail: 0x0058e000
 bool CUIFastTable::Create(CWin3D* newParent, void* data)
 {
-    // CBaseRichTextWin's Create with no payload.
     bool const result = CBaseRichTextWin::Create(newParent, nullptr);
     if (data != nullptr)
     {
@@ -749,7 +698,6 @@ bool CUIFastTable::Create(CWin3D* newParent, void* data)
         m_Rows.resize((unsigned)table->RowCount, rowPrototype);
     }
 
-    // Evenly spaced edges: rows going down from 0, columns going right from 0.
     if (!m_ColEdges.empty() && !m_RowEdges.empty())
     {
         float const rowStep = m_Height / (float)m_RowEdges.size();
@@ -766,8 +714,6 @@ bool CUIFastTable::Create(CWin3D* newParent, void* data)
 // Retail: 0x0058e470
 void CUIFastTable::SetTransform(Transform const* newXform)
 {
-    // SetOrientation and SetPosition (both virtual), m_InverseTransform = the inverse of
-    // Placement, then the layout dirtied when the grid is not empty.
     SetOrientation(&newXform->rotation);
     SetPosition(&newXform->translation);
     InvertAffineTransform(Placement, m_InverseTransform);
@@ -778,15 +724,13 @@ void CUIFastTable::SetTransform(Transform const* newXform)
 // Retail: 0x0058e510
 void CUIFastTable::SetPosition(Vector const* newPosition)
 {
-    // CBaseRichTextWin's SetPosition, then the same inverse and dirty test as SetTransform.
     CBaseRichTextWin::SetPosition(newPosition);
     InvertAffineTransform(Placement, m_InverseTransform);
     if (!m_RowEdges.empty() && !m_ColEdges.empty())
         MarkDirty(true, true);
 }
 
-// Mouse capture keeps a drag on its original edge. Otherwise a nearby edge takes priority
-// over highlighting a row.
+// Near an edge the table prepares a drag instead of highlighting a row.
 // Retail: 0x0058e5a0
 void CUIFastTable::Update()
 {
@@ -818,8 +762,6 @@ void CUIFastTable::Update()
     if (!(local.y > bottom))
         return;
 
-    // The column under x; the count is taken once. Unordered moves on. A table without columns
-    // or rows (a page file table line with a count of 0) finds none.
     float const* const colData = m_ColEdges.data();
     float colPrev = m_ColEdges.empty() ? 0.0f : colData[0];
     float colNext = 0.0f;
@@ -835,7 +777,6 @@ void CUIFastTable::Update()
         colPrev = colNext;
     }
 
-    // The row under y, the same way (edges go down).
     float const* const rowData = m_RowEdges.data();
     float rowPrev = m_RowEdges.empty() ? 0.0f : rowData[0];
     float rowNext = 0.0f;
@@ -854,7 +795,6 @@ void CUIFastTable::Update()
     if (m_ToolTipEnabled)
         FeedHoverToolTip();
 
-    // Column edges: only in rows at or below the header rows.
     if (m_ColumnsResizable && m_HoverRow >= m_HeaderRows && ArmColumnDrag(local.x, colPrev, colNext))
         return;
     if (m_RowsResizable && ArmRowDrag(local.y, rowPrev, rowNext))
@@ -886,8 +826,6 @@ void CUIFastTable::FollowDraggedEdge()
     }
 }
 
-// The TABLE_TIP_... modes take the tip of m_Tips under the mouse, the others the control's own
-// record.
 void CUIFastTable::FeedHoverToolTip()
 {
     ToolTipHoverInfo* info = nullptr;
@@ -916,8 +854,6 @@ void CUIFastTable::FeedHoverToolTip()
         else
             info = nullptr;
     }
-    // When the index is outside the tip list (no row or column under the mouse), no tooltip
-    // is fed, as for a record without text.
     if (info != nullptr && info->IDsAlt != 0)
         NNToolTipFeedHover(info);
 }
@@ -943,7 +879,6 @@ bool CUIFastTable::ArmColumnDrag(float x, float left, float right)
     unsigned const count = (unsigned)m_ColEdges.size();
     if (column < count - 2)
     {
-        // The offset keeps the distance rounded to float.
         double const distance = (double)right - x;
         if (distance < m_GrabDistance)
         {
@@ -970,8 +905,8 @@ bool CUIFastTable::ArmRowDrag(float y, float top, float bottom)
     unsigned const count = (unsigned)m_RowEdges.size();
     if (row < count - 2)
     {
-        // The offset is y - edge, the opposite sign of the three other cases, so a drag of this
-        // edge starts twice the grab distance away from it.
+        // The sign of the offset is wrong here: the edge jumps by up to twice the grab distance
+        // when the drag starts.
         double const distance = (double)y - bottom;
         if (distance < m_GrabDistance)
         {
@@ -984,7 +919,7 @@ bool CUIFastTable::ArmRowDrag(float y, float top, float bottom)
 
 void CUIFastTable::DrawRowQuad(ColorRGBA8 const& colour, unsigned row) const
 {
-    // A table without columns (a page file table line with 0 columns) has no row to draw.
+    // A page file can define a table without columns.
     if (m_ColEdges.empty())
         return;
     Win3DColor4Ubv(colour);
@@ -1004,7 +939,6 @@ void CUIFastTable::DrawRowQuad(ColorRGBA8 const& colour, unsigned row) const
     Win3DEnd();
 }
 
-// Draw row fills behind the text, then the grid and any outline around the hovered group.
 // Retail: 0x0058eb30
 void CUIFastTable::Draw()
 {
@@ -1072,7 +1006,6 @@ void CUIFastTable::DrawGridLines() const
     }
     if (m_DrawColumnLines)
     {
-        // Column lines start below the header rows (no range test).
         float top = 0.0f;
         if (m_HeaderRows > 0)
             top = m_RowEdges[m_HeaderRows];
@@ -1087,7 +1020,6 @@ void CUIFastTable::DrawGridLines() const
 
 void CUIFastTable::OutlineHoveredRows() const
 {
-    // A table without columns has no row to outline.
     if (m_ColEdges.empty())
         return;
 
@@ -1126,8 +1058,8 @@ void CUIFastTable::MouseLeave(Vector const* /*ray*/)
     MouseSetCursor("Arrow", false);
 }
 
-// A left press selects a row or starts an edge drag. Other cells send their packed row and
-// column to the parent.
+// The parent gets WIN_MSG_SELECTION_CHANGED for a row that can be selected and WIN_MSG_PRESS with
+// the cell for another one, such as the header.
 // Retail: 0x0058f230
 bool CUIFastTable::MouseEvent(Win3DMouseEvent const* event)
 {
@@ -1136,9 +1068,6 @@ bool CUIFastTable::MouseEvent(Win3DMouseEvent const* event)
 
     if (event->Action == WIN3D_MOUSE_DOUBLE_CLICK)
     {
-        // Double click on a selectable, hoverable hovered row: select it
-        // (WIN_MSG_SELECTION_CHANGED to the parent on a change) and always send
-        // WIN_MSG_DOUBLE_CLICK. Consumed either way.
         if (!m_Hovered)
             return true;
 
@@ -1179,9 +1108,6 @@ bool CUIFastTable::MouseEvent(Win3DMouseEvent const* event)
             m_Dragging = true;
             return true;
         }
-        // The press lands on a cell that is not selected: (row << PRESS_ROW_SHIFT) | column to
-        // the parent.
-        // A table without a parent (a root window) tells nobody, as for the messages above.
         if (m_Parent != nullptr)
             m_Parent->ProcessMessage(WIN_MSG_PRESS, self,
                                      (m_HoverRow << PRESS_ROW_SHIFT) | m_HoverColumn);
@@ -1200,8 +1126,6 @@ bool CUIFastTable::MouseEvent(Win3DMouseEvent const* event)
 // Retail: 0x0058f3e0
 bool CUIFastTable::HitTest(Vector const* ray)
 {
-    // The given ray on the table plane, in table space, inside
-    // [0, m_Width) x (-m_Height, 0].
     Vector const local = RayToLocal(ray);
     if (!(local.x >= 0.0f))
         return false;
@@ -1213,10 +1137,6 @@ bool CUIFastTable::HitTest(Vector const* ray)
         return false;
     return true;
 }
-
-// ---------------------------------------------------------------------------------------------
-// CUIScrollTable
-// ---------------------------------------------------------------------------------------------
 
 CUIScrollTable::CUIScrollTable()
     : m_Callback(nullptr)
@@ -1242,7 +1162,6 @@ bool CUIScrollTable::Create(CWin3D* newParent, void* data)
     return true;
 }
 
-// Exclude fixed rows from the scrollable page size and reset the bar when everything fits.
 // Retail: 0x0058f640
 void CUIScrollTable::SetItemCount(unsigned newItemCount, unsigned newFixedRows)
 {
@@ -1250,14 +1169,12 @@ void CUIScrollTable::SetItemCount(unsigned newItemCount, unsigned newFixedRows)
     unsigned const visible = (unsigned)m_RowEdges.size() - newFixedRows;
     if (newItemCount <= visible)
     {
-        // Everything fits: value 0 and the bar hidden.
         m_ScrollBar->SetValue(0.0f);
         m_ScrollBar->HideAndDeactivate();
         MarkDirty(true, true);
         return;
     }
     m_ScrollBar->ShowAndActivate();
-    // The range converts as signed, the page as unsigned.
     m_ScrollBar->SetRange(0.0f, (float)(int)newItemCount);
     m_ScrollBar->SetPage((float)(
         (unsigned)m_RowEdges.size() - m_FixedRows));
@@ -1271,7 +1188,6 @@ int CUIScrollTable::GetFirstItem()
     return (int)m_ScrollBar->GetValue();
 }
 
-// Installing a callback immediately requests the currently visible items.
 // Retail: 0x0058f740
 void CUIScrollTable::SetCallback(UIScrollTableCallback newCallback, void* context)
 {
@@ -1295,12 +1211,9 @@ void CUIScrollTable::SetScrollBarGap(float gap)
     m_ScrollBar->SetTransform(&Placement);
 }
 
-// Forward vertical scrolling to the row callback and swallow horizontal scroll messages.
 // Retail: 0x0058f8b0
 bool CUIScrollTable::ProcessMessage(unsigned msg, unsigned scrollBar, unsigned param3)
 {
-    // The own scrollbar's value change goes to the callback; the base class's horizontal bar
-    // (m_ScrollBarH) is swallowed; anything else is CBaseRichTextWin's.
     if (msg == WIN_MSG_SCROLL)
     {
         if (scrollBar == (unsigned)reinterpret_cast<uintptr_t>(m_ScrollBar))

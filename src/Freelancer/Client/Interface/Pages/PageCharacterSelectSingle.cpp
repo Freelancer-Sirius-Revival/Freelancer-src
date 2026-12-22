@@ -1,5 +1,4 @@
-// CPageCharacterSelectSingle: the single-player "Load Game" list. Declared in
-// PageCharacterSelectSingle.h.
+// CPageCharacterSelectSingle.
 //
 // Retail: freelancer.exe, Client\Interface\Intro.cpp, class PageCharacterSelectSingle.
 
@@ -38,36 +37,31 @@
 #include <string>
 #include <vector>
 
-// Types and helpers local to this file.
 namespace
 {
     CPageCharacterSelectSingle s_PageCharacterSelectSingle;
 
     constexpr int VISIBLE_SAVE_ROWS = 20;
 
-    // The text of an empty value window.
     wchar_t const DASH_TEXT[] = L"-";
 
-    // The slide of the button images and the two boxes: m_SlideT runs from SLIDE_IN_START up
-    // past 0 at SLIDE_IN_SPEED per second (frame time capped at SLIDE_IN_MAX_FRAME_SECONDS), is
-    // parked at SLIDE_SETTLED once in place, and on leaving runs from 0 down past
-    // SLIDE_OUT_HIDDEN at SLIDE_OUT_SPEED per second. The constructor's SLIDE_IN_END means no
-    // slide runs.
+    // m_SlideT goes from SLIDE_IN_START past 0 while the page moves in, stays at SLIDE_SETTLED, and
+    // goes from 0 to SLIDE_OUT_HIDDEN while it moves out.
     constexpr double SLIDE_IN_END = 1.0;
     constexpr double SLIDE_SETTLED = 2.0;
     constexpr double SLIDE_IN_SPEED = 1.3;
     constexpr double SLIDE_OUT_SPEED = 1.5;
     constexpr double SLIDE_IN_MAX_FRAME_SECONDS = 0.5;
     constexpr double SLIDE_OUT_HIDDEN = -0.5;
-    // The slide-in times between which each frame plays the swish sound.
+    // The sound plays between these times.
     constexpr double SLIDE_IN_SWISH_FROM = -0.5;
     constexpr double SLIDE_IN_SWISH_TO = -0.1;
-    // Each button image row further up starts this much later.
+    // Each button arrives this much later than the one above it, in m_SlideT.
     constexpr double BUTTON_IMAGE_STAGGER = 0.1;
-    // The big box travels this many times the slide offset, the other way.
+    // The big box moves further than the buttons and from the other side.
     constexpr double BIG_BOX_SLIDE_FACTOR = -1.5;
 
-    // The UIListBox rows carry the CharacterInfo* as their data word.
+    // The data of a list item is its CharacterInfo*.
     int InfoToItemData(CharacterSet::CharacterInfo* info)
     {
         return (int)reinterpret_cast<intptr_t>(info);
@@ -78,7 +72,7 @@ namespace
         return reinterpret_cast<CharacterSet::CharacterInfo*>((intptr_t)data);
     }
 
-    // The {Text, Capacity} local of ShowDetails: freed on every way out.
+    // Frees the text.
     struct ScopedWideText : HUDWideText
     {
         ScopedWideText()
@@ -95,9 +89,6 @@ namespace
         ScopedWideText& operator=(ScopedWideText const&) = delete;
     };
 
-    // The row loop over the "bImg" statics, used twice in Update: the row index runs from the
-    // last image down to 0; an image slides in from the left by row * BUTTON_IMAGE_STAGGER +
-    // slideT until it stands at 0.
     void PlaceButtonImages(CWin3D* const* images, double slideT)
     {
         int row = CPageCharacterSelectSingle::BUTTON_IMAGE_COUNT - 1;
@@ -109,8 +100,6 @@ namespace
         }
     }
 } // namespace
-
-// ---------------------------------------------------------------------------------------------
 
 // Retail: 0x0056b050
 CPageCharacterSelectSingle::CPageCharacterSelectSingle()
@@ -149,15 +138,12 @@ CPageCharacterSelectSingle::~CPageCharacterSelectSingle()
 {
 }
 
-// Destroy all children but delete only the extra static controls built outside the page file.
 // Retail: 0x0056b240
 void CPageCharacterSelectSingle::Destroy()
 {
-    // Hidden first.
     HideAndDeactivate();
 
-    // Every child is destroyed; the StaticControls BuildStatics built are also deleted. The class
-    // name is copied before Destroy and compared afterwards (14 bytes, terminator included).
+    // The page owns the static controls of BuildStatics, m_PageObject the other children.
     CWin3D* child = m_ChildHead;
     while (child != nullptr)
     {
@@ -190,11 +176,9 @@ void CPageCharacterSelectSingle::Destroy()
     m_ScreenTitle = nullptr;
 }
 
-// Request the saves and prepare the page hidden. Update shows it once the slide ends.
 // Retail: 0x0056b330
 bool CPageCharacterSelectSingle::Create(CWin3D* newParent, void* /*Payload*/)
 {
-    // CMasterWin::Create with no payload; its result is not tested.
     UIPage::CMasterWin::Create(newParent, nullptr);
     m_Result = MENU_STATE_NONE;
 
@@ -232,7 +216,6 @@ bool CPageCharacterSelectSingle::Create(CWin3D* newParent, void* /*Payload*/)
 
     g_LoginMgr.ReloadFactions();
 
-    // Only SERVER_WAIT_ANSWERED fills the lists.
     if (g_LoginMgr.RequestCharacterInfo() == SERVER_WAIT_ANSWERED)
         RefillLists();
 
@@ -250,7 +233,6 @@ bool CPageCharacterSelectSingle::Create(CWin3D* newParent, void* /*Payload*/)
 
     HideControls();
 
-    // No trailing-paragraph cut here.
     LoadIDs(m_MoneyLabelText, IDS_CREDITS_COLON);
     LoadIDs(m_RankLabelText, IDS_CHARACTER_LEVEL);
     LoadIDs(m_LocationLabelText, IDS_LOCATION);
@@ -287,7 +269,6 @@ void CPageCharacterSelectSingle::UpdateScrollVisibility()
         m_CharScroll->HideAndDeactivate();
 }
 
-// An empty selection replaces all four values with dashes and disables Load and Delete.
 // Retail: 0x0056bd40
 void CPageCharacterSelectSingle::ShowDetails(CharacterSet::CharacterInfo const* info)
 {
@@ -329,7 +310,6 @@ void CPageCharacterSelectSingle::ShowDetails(CharacterSet::CharacterInfo const* 
     AppendTextAsRdl(number, (unsigned)wcslen(number), rankText, false);
     m_CharacterRank->AppendContent(rankText);
 
-    // A missing ship archetype leaves the window empty.
     m_CharacterShip->ClearContent();
     if (info->ShipArchetype != 0)
     {
@@ -347,7 +327,6 @@ void CPageCharacterSelectSingle::ShowDetails(CharacterSet::CharacterInfo const* 
         }
     }
 
-    // A known system with no name string displays "IDS?".
     Universe::ISystem const* const system = Universe::GetSystem(info->SystemID);
     m_CharacterLocation->ClearContent();
     if (system != nullptr)
@@ -405,7 +384,6 @@ void CPageCharacterSelectSingle::SetControlsActive(bool active)
     m_DeleteCharacter->SetInteractive(active);
 }
 
-// Switch from interactive buttons to their static images for the exit slide.
 void CPageCharacterSelectSingle::BeginLeave(CharacterSelectSingleLeave direction)
 {
     HideControls();
@@ -423,7 +401,7 @@ void CPageCharacterSelectSingle::BeginLeave(CharacterSelectSingleLeave direction
     PlayUISoundSlot(UI_SOUND_MOTION_SWISH);
 }
 
-// Keep the two lists in step. A positive confirmation reissues Delete with m_DeletePending set.
+// The answer to the question about the deletion comes as WIN_MSG_CONFIRM_ANSWER.
 // Retail: 0x0056c360
 bool CPageCharacterSelectSingle::ProcessMessage(unsigned msg, unsigned param2, unsigned param3)
 {
@@ -448,7 +426,7 @@ bool CPageCharacterSelectSingle::ProcessMessage(unsigned msg, unsigned param2, u
         {
             if (m_DeletePending)
             {
-                // The confirm box said yes: everything live again.
+                // The player has confirmed the deletion.
                 m_DeletePending = false;
                 SetControlsActive(true);
                 if (m_CharSelDesc->SelectedIndex == -1)
@@ -457,8 +435,7 @@ bool CPageCharacterSelectSingle::ProcessMessage(unsigned msg, unsigned param2, u
                 return true;
             }
 
-            // First press: the confirm box over the page; everything inactive until it answers
-            // (WIN_MSG_CONFIRM_ANSWER).
+            // No input until the player answers.
             m_DeletePending = true;
             SetControlsActive(false);
             if (m_CharSelDesc->SelectedIndex == -1)
@@ -471,7 +448,6 @@ bool CPageCharacterSelectSingle::ProcessMessage(unsigned msg, unsigned param2, u
         if (param2 != CHAR_SELECT_SINGLE_CMD_CONFIRM_NO)
             return false;
 
-        // The confirm box said no: everything live again; false either way.
         if (!m_DeletePending)
             return false;
 
@@ -482,8 +458,7 @@ bool CPageCharacterSelectSingle::ProcessMessage(unsigned msg, unsigned param2, u
 
     if (msg == WIN_MSG_PRESS)
     {
-        // A click on row param3 (from CUIListBoxBase::MouseEvent) selects it in both lists when
-        // -1 <= param3 < count; the details follow even for an out-of-range param3.
+        // param3 is the row. A click on one list selects the row in both.
         int const row = (int)param3;
         if (row >= -1 && row < m_CharSelDesc->ItemCount)
             m_CharSelDesc->SelectedIndex = row;
@@ -495,7 +470,6 @@ bool CPageCharacterSelectSingle::ProcessMessage(unsigned msg, unsigned param2, u
 
     if (msg == WIN_MSG_CONFIRM_ANSWER)
     {
-        // The confirm box's answer, back through the virtual ProcessMessage.
         if (param2 == 0)
         {
             ProcessMessage(WIN_MSG_COMMAND, CHAR_SELECT_SINGLE_CMD_CONFIRM_NO, 0);
@@ -511,7 +485,6 @@ bool CPageCharacterSelectSingle::ProcessMessage(unsigned msg, unsigned param2, u
 
     if (msg == WIN_MSG_DOUBLE_CLICK)
     {
-        // A double click loads the selection.
         if (m_CharSelDesc->SelectedIndex == -1)
             return true;
         if (m_Leaving)
@@ -522,7 +495,6 @@ bool CPageCharacterSelectSingle::ProcessMessage(unsigned msg, unsigned param2, u
 
     if (msg == WIN_MSG_SCROLL)
     {
-        // The bar moved.
         m_CharSelDesc->FirstVisible = (int)m_CharScroll->GetValue();
         m_CharSelTime->FirstVisible = (int)m_CharScroll->GetValue();
         return true;
@@ -530,10 +502,10 @@ bool CPageCharacterSelectSingle::ProcessMessage(unsigned msg, unsigned param2, u
     return false;
 }
 
-// After a failed delete the roster is requested again; the page is left when that fails too.
+// After a failure it requests the saved games again, and leaves the page when that fails too.
 void CPageCharacterSelectSingle::DeleteSelectedCharacter()
 {
-    // The id is copied before the rows that point into the roster are dropped.
+    // DestroyCharacter frees the characters that the items point to.
     CharacterSet::CharacterInfo const* const victim =
         ItemDataToInfo(m_CharSelDesc->GetItemData(m_CharSelDesc->SelectedIndex));
     CharacterID const victimID = victim->ID;
@@ -559,7 +531,6 @@ void CPageCharacterSelectSingle::DeleteSelectedCharacter()
     }
     if (destroyed != SERVER_WAIT_CANCELLED)
     {
-        // The delete failed.
         CNNError::RunModal(IDS_ERR_CHARACTER_NOT_DESTROYED, false, nullptr);
         m_SlideT = SLIDE_IN_START;
         g_LoginMgr.ReloadFactions();
@@ -576,8 +547,6 @@ void CPageCharacterSelectSingle::DeleteSelectedCharacter()
     RefillLists();
 }
 
-// Build parallel description and timestamp lists, omitting the restart save, and scroll back to
-// the first row.
 // Retail: 0x0056cb40
 void CPageCharacterSelectSingle::RefillLists()
 {
@@ -622,14 +591,12 @@ void CPageCharacterSelectSingle::RefillLists()
     m_CharSelTime->FirstVisible = (int)m_CharScroll->GetValue();
 }
 
-// Share the hover highlight across both lists. A load completes only after MenuNavState
-// signals that the intro base has been left.
 // Retail: 0x0056ce30
 void CPageCharacterSelectSingle::Update()
 {
     CWin3D::Update();
 
-    // The row under the cursor in either list (m_CharSelTime's wins) pulses in both.
+    // The row under the mouse is highlighted in both lists.
     int hover = -1;
     if (m_CharSelDesc->HoverIndex != -1)
         hover = m_CharSelDesc->HoverIndex;
@@ -640,7 +607,6 @@ void CPageCharacterSelectSingle::Update()
     if (hover >= -1 && hover < m_CharSelTime->ItemCount)
         m_CharSelTime->HighlightIndex = hover;
 
-    // Not leaving and below SLIDE_IN_END slides in; leaving slides out at any value.
     bool const belowOne = m_SlideT < SLIDE_IN_END;
     if (!m_Leaving && belowOne)
     {
@@ -651,7 +617,6 @@ void CPageCharacterSelectSingle::Update()
 
         PlaceButtonImages(m_ButtonImages, m_SlideT);
 
-        // At or below 0.0, or unordered, the boxes follow m_SlideT; above, everything arrives.
         if (m_SlideT > 0.0)
         {
             Vector const home = {0.0f, 0.0f, 0.0f};
@@ -687,14 +652,10 @@ void CPageCharacterSelectSingle::Update()
     }
     else if (m_Leaving)
     {
-        // Leaving skips the extra half-second cap used on entry.
         m_SlideT = m_SlideT - GetClientFrameTimeCapped() * SLIDE_OUT_SPEED;
 
         PlaceButtonImages(m_ButtonImages, m_SlideT);
 
-        // Not below SLIDE_OUT_HIDDEN, or unordered, the boxes follow; below, the leave ends.
-        // CHAR_SELECT_SINGLE_LEAVE_LOAD asks CIntroFocus to leave the intro base, anything else
-        // is MENU_STATE_MAIN_MENU.
         if (m_SlideT < SLIDE_OUT_HIDDEN)
         {
             m_ButtonImages[0]->HideAndDeactivate();
@@ -713,8 +674,7 @@ void CPageCharacterSelectSingle::Update()
         }
     }
 
-    // Once CIntroFocus has left the intro base, the selected row's record becomes the chosen
-    // character (loading screen first), MENU_STATE_ENTER_GAME.
+    // MenuNavState has left the intro base: load the selected game.
     if (!m_IntroBaseLeft)
         return;
     m_IntroBaseLeft = false;

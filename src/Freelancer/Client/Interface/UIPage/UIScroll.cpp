@@ -1,5 +1,4 @@
-// CUIScroll and CUICycle: drawing, mouse handling and value changes of the PAGE_*.page scrollbar
-// and cycle widgets. Declared in UIScroll.h.
+// CUIScroll and CUICycle.
 //
 // Retail: freelancer.exe, classes UIScroll and UICycle.
 
@@ -24,32 +23,28 @@
 #include <algorithm>
 #include <string.h>
 
-// Helpers local to this file.
 namespace
 {
-    // The shortest thumb along the track.
     constexpr float MIN_THUMB_LENGTH = 0.01f;
-    // The arrow size as a part of the shorter side of the control.
+    // Of the shorter side of the control.
     constexpr double ARROW_SIZE_FRACTION = 0.2;
 
-    // The one-time UITextures.ini load latch in the ctor.
     bool s_ScrollShapesLoaded = false;
     TexShape const* s_ScrollArrowShape = nullptr;
     TexShape const* s_ScrollTopBottomShape = nullptr;
     TexShape const* s_ScrollMidShape = nullptr;
 
-    // g_UIShapeDB.Find: the named shape, or a warning and null.
+    // Null when there is none.
     // Retail: 0x00595730
     TexShape const* ScrollShapeFind(char const* name)
     {
         return g_UIShapeDB.Find(name);
     }
 
-    // The thumb placement Relayout shares between both orientations.
+    // Position and length of the thumb on a track of the length track.
     void ScrollThumbSpan(float track, float rangeMin, float rangeMax, float value, float page,
                          bool stepMode, double* outPos, float* outThumb)
     {
-        // Equal: thumb = whole track, position 0.
         if (rangeMax == rangeMin)
         {
             *outPos = 0.0;
@@ -69,16 +64,15 @@ namespace
         *outThumb = thumb;
     }
 
-    // The thumb's end-cap length along the track.
+    // Length of the piece at each end of the thumb.
     float const SCROLL_THUMB_CAP = 0.002f;
-    // The auto-repeat delay both MouseEvents arm after an arrow press.
+    // Seconds before a held arrow repeats.
     float const SCROLL_REPEAT_DELAY = 0.3f;
-    // UICycle's auto-repeat interval.
+    // Seconds.
     float const CYCLE_REPEAT_INTERVAL = 0.1f;
-    // The step-mode track click moves a tenth of the range.
+    // In step mode a click on the track moves by this part of the range.
     float const SCROLL_TRACK_STEP_FRACTION = 0.1f;
 
-    // A corner of a textured quad: its position and its texture coordinate.
     struct QuadCorner
     {
         float X;
@@ -87,8 +81,6 @@ namespace
         float V;
     };
 
-    // One textured quad of the thumb at z 0: the shape's texture, then the four corners in
-    // drawing order, each texture coordinate before its vertex.
     void DrawTexturedQuad(TexShape const* shape, QuadCorner const& a, QuadCorner const& b,
                           QuadCorner const& c, QuadCorner const& d)
     {
@@ -105,7 +97,6 @@ namespace
         Win3DEnd();
     }
 
-    // The outline of the track.
     void DrawTrackFrame(float x0, float y0, float x1, float y1)
     {
         Win3DBegin(WIN3D_LINE_LOOP);
@@ -116,7 +107,7 @@ namespace
         Win3DEnd();
     }
 
-    // The middle between the two caps, then a cap at each end, each SCROLL_THUMB_CAP long.
+    // The middle and the two ends.
     void DrawThumbHorizontal(ScrollHitRect const& thumb)
     {
         float const lead = thumb.x0 + SCROLL_THUMB_CAP;
@@ -133,7 +124,6 @@ namespace
                          {tail, thumb.y1, 0.0f, 0.0f});
     }
 
-    // The same three quads along -Y.
     void DrawThumbVertical(ScrollHitRect const& thumb)
     {
         float const lead = thumb.y0 - SCROLL_THUMB_CAP;
@@ -150,13 +140,11 @@ namespace
                          {thumb.x0, tail, 0.0f, 0.0f});
     }
 
-    // A point inside a part rect: x0 <= x <= x1 and y1 <= y <= y0, false when unordered.
     bool ScrollRectContains(ScrollHitRect const& rect, float x, float y)
     {
         return x >= rect.x0 && x <= rect.x1 && y <= rect.y0 && y >= rect.y1;
     }
 
-    // The control's own box: 0 <= x < width and -height < y <= 0.
     bool ScrollInsideBox(float x, float y, float width, float height)
     {
         if (!(x >= 0.0f))
@@ -169,7 +157,7 @@ namespace
     }
 } // namespace
 
-// The latch itself is left set.
+// The textures are not loaded again after this.
 // Retail: 0x00595400
 void UIScrollClearShapes()
 {
@@ -177,7 +165,7 @@ void UIScrollClearShapes()
         g_UIShapeDB.Clear();
 }
 
-// The first scrollbar loads the arrow and thumb textures shared by all instances.
+// The first scroll bar loads the textures of all.
 // Retail: 0x00595420
 CUIScroll::CUIScroll()
     : m_Active(true)
@@ -269,21 +257,18 @@ bool CUIScroll::Create(CWin3D* newParent, void* payload)
     return result;
 }
 
-// Position arrows, thumb and track in local coordinates. Step mode reserves a fixed thumb length.
 // Retail: 0x00595840
 void CUIScroll::Relayout()
 {
-    // Step mode shrinks the range by one while the thumb is placed and restores
-    // it at the end.
+    // In step mode the last value is m_RangeMax - 1.
     bool const step = m_StepMode;
     if (m_Horizontal)
     {
-        // Arrows at both ends along X.
         float const lead = m_Height + m_ArrowSize;
         float const tail = m_Width - m_Height - m_ArrowSize;
         if (step)
             m_RangeMax -= 1.0f;
-        // Step mode has a thumb as long as two arrows.
+        // The thumb is as long as two arrows.
         float const arrows = m_Height * (step ? 4.0f : 2.0f);
         float const track = m_Width - arrows - m_ArrowSize * 2.0f;
         double pos = 0.0;
@@ -325,7 +310,6 @@ void CUIScroll::Relayout()
     }
     else
     {
-        // Arrows at both ends along -Y.
         float const lead = m_Width + m_ArrowSize;
         float const tail = m_Height - m_Width - m_ArrowSize;
         if (step)
@@ -375,7 +359,6 @@ void CUIScroll::Relayout()
         m_RangeMax += 1.0f;
 }
 
-// Clamp the page before computing the last possible starting value.
 // Retail: 0x00595ca0
 void CUIScroll::ClampValues()
 {
@@ -468,12 +451,9 @@ void CUIScroll::SetBarColors(ColorRGBA8 const& idle, ColorRGBA8 const& hot)
     m_BarHotColor = hot;
 }
 
-// Move by the change in offset without recomputing the inverse used by hit tests.
 // Retail: 0x005972d0
 void CUIScroll::SetScrollOffset(Vector const* offset)
 {
-    // Old position - old offset + new offset, handed to CWinControl::SetPosition directly
-    // (not the virtual call).
     Vector const moved = Placement.translation - m_ScrollOffset + *offset;
     m_ScrollOffset = *offset;
     CWinControl::SetPosition(&moved);
@@ -481,14 +461,12 @@ void CUIScroll::SetScrollOffset(Vector const* offset)
 
 Vector CUIScroll::RayToLocal(Vector const* ray) const
 {
-    // The ray scaled onto the z = Placement.translation.z plane, then through m_InverseLayout.
     double const scale = (double)Placement.translation.z / ray->z;
     Vector const scaled = {(float)(ray->x * scale), (float)(ray->y * scale),
                            (float)(ray->z * scale)};
     return TransformPoint(m_InverseLayout, scaled);
 }
 
-// Send the scroll message first. A parent control also receives the resulting integer value.
 void CUIScroll::NotifyParent()
 {
     if (m_Parent == nullptr)
@@ -497,7 +475,6 @@ void CUIScroll::NotifyParent()
     TellParent(WIN_NOTIFY_SCROLL_VALUE, (uintptr_t)(int)m_Value);
 }
 
-// A hit also sends a hover notification to the parent control.
 // Retail: 0x005971e0
 bool CUIScroll::HitTest(Vector const* ray)
 {
@@ -511,7 +488,6 @@ bool CUIScroll::HitTest(Vector const* ray)
 // Retail: 0x00596050
 void CUIScroll::Update()
 {
-    // A dragged thumb stays hot.
     CWin3D::Update();
     Vector ray;
     Win3DGetMouseRay(&ray);
@@ -618,15 +594,12 @@ void CUIScroll::DrawArrowHorizontal(ScrollHitRect const* rect, bool draw, bool l
     Win3DColor4Ubv(rect->Hot ? m_BarIdleColor : m_ArrowIdleColor);
 }
 
-// Drawing advances held arrows once per frame after the delay. Hiding scrollbars stops repeats.
 // Retail: 0x00596450
 void CUIScroll::Draw()
 {
-    // Nothing with GAME_OPT_DRAW_SCROLL_BAR_CONTROLS off.
     if (GetGameOption(GAME_OPT_DRAW_SCROLL_BAR_CONTROLS) == 0)
         return;
 
-    // The four colours are rewritten every frame: the custom colour, or g_NNPaletteCyan.
     if (m_CustomColorFlag)
     {
         m_ArrowIdleColor = m_CustomColor;
@@ -652,12 +625,10 @@ void CUIScroll::Draw()
     {
         DrawArrowVertical(&m_BottomArrow, true, false);
         DrawArrowVertical(&m_TopArrow, true, true);
-        // The track frame, drawn before the thumb in the vertical layout.
         Win3DColor4Ubv(m_ArrowIdleColor);
         DrawTrackFrame(m_TrackAfter.x0, m_TrackBefore.y0, m_TrackAfter.x1, m_TrackAfter.y1);
     }
 
-    // The thumb: m_BarHotColor pulsed while hot and active, else m_ArrowHotColor.
     if (m_Thumb.Hot && m_Active)
     {
         ColorRGBA8 pulse = {0, 0, 0, 0};
@@ -672,7 +643,6 @@ void CUIScroll::Draw()
     {
         DrawThumbHorizontal(m_Thumb);
 
-        // The track frame, drawn after the thumb in the horizontal layout.
         Win3DColor4Ubv(m_ArrowIdleColor);
         DrawTrackFrame(m_TrackBefore.x0, m_TrackAfter.y0, m_TrackAfter.x1, m_TrackAfter.y1);
     }
@@ -684,7 +654,6 @@ void CUIScroll::Draw()
     RepeatHeldArrow();
 }
 
-// The timer is never re-armed here; it counts down by the frame time either way.
 void CUIScroll::RepeatHeldArrow()
 {
     if (m_DragPart == SCROLL_PART_NONE)
@@ -708,15 +677,12 @@ void CUIScroll::RepeatHeldArrow()
 // Retail: 0x00596b90
 void CUIScroll::MouseOver(Vector const* ray)
 {
-    // While the thumb is dragged, map the mouse along the track to a
-    // value (step mode: no grab offset and a truncated value), and on a change apply and notify.
     if (!m_Dragging || !m_Active)
         return;
     Vector const local = RayToLocal(ray);
     float const mouse = m_Horizontal ? local.x : local.y;
     float const start = m_Horizontal ? m_TrackBefore.x0 : m_TrackBefore.y0;
     float const end = m_Horizontal ? m_TrackAfter.x1 : m_TrackAfter.y1;
-    // The value stays in double until it is truncated.
     double const along = m_StepMode ? mouse : (double)mouse + m_DragOffset;
     double newValue = ((double)m_RangeMax - m_RangeMin) * (start - along) / (start - end) + m_RangeMin;
     if (m_StepMode)
@@ -752,7 +718,7 @@ void CUIScroll::PressArrowOrTrack(Vector const& local)
     {
         if (m_StepMode)
         {
-            // A tenth of the range down, truncated; one step when that is no change.
+            // At least one step.
             newValue = (float)(int)(m_Value -
                                     (m_RangeMax - m_RangeMin) * SCROLL_TRACK_STEP_FRACTION);
             if (newValue == m_Value)
@@ -785,7 +751,6 @@ void CUIScroll::PressArrowOrTrack(Vector const& local)
     NotifyParent();
 }
 
-// A double click acts as a press. Only thumb drags capture the mouse.
 // Retail: 0x00596d30
 bool CUIScroll::MouseEvent(Win3DMouseEvent const* event)
 {
@@ -808,7 +773,6 @@ bool CUIScroll::MouseEvent(Win3DMouseEvent const* event)
     {
         if (ScrollRectContains(m_Thumb, local.x, local.y))
         {
-            // Press on the thumb: start dragging it, keeping the grab offset.
             if (press)
             {
                 m_Dragging = true;
@@ -824,7 +788,6 @@ bool CUIScroll::MouseEvent(Win3DMouseEvent const* event)
         handled = true;
     }
 
-    // A release ends a thumb drag.
     if (!press && m_Dragging)
     {
         m_Dragging = false;
@@ -837,7 +800,6 @@ bool CUIScroll::MouseEvent(Win3DMouseEvent const* event)
     return CWinControl::MouseEvent(event);
 }
 
-// The integer range property restores the default page and also sets visibility.
 // Retail: 0x00597350
 intptr_t CUIScroll::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
 {
@@ -845,15 +807,13 @@ intptr_t CUIScroll::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
     {
     case WIN_PROP_OFFSET:
     {
-        // param2 -> Vector, the new scroll offset: move by its change, then the inverse.
         SetScrollOffset(reinterpret_cast<Vector const*>(param2));
         InvertAffineTransform(Placement, m_InverseLayout);
         return 1;
     }
     case SCROLL_PROP_SET_RANGE:
     {
-        // (param2, param3) = the integer range. The page goes back to m_DefaultPage; a range
-        // shorter than the page hides the bar, otherwise it is shown and the top grows by one.
+        // The integer maximum is included. A range that fits into the page hides the bar.
         int const minimum = (int)param2;
         int maximum = (int)param3;
         m_Page = m_DefaultPage;
@@ -884,12 +844,9 @@ intptr_t CUIScroll::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
     }
 }
 
-// Cycle arrows restart their repeat timer after each step.
 // Retail: 0x00597560
 void CUICycle::Draw()
 {
-    // The two arrows only (no option gate, no colour refresh), then the held-arrow
-    // auto-repeat every CYCLE_REPEAT_INTERVAL. Step mode drops the top by one around the clamp.
     BeginDraw();
     if (m_Horizontal)
     {
@@ -931,12 +888,9 @@ void CUICycle::Draw()
     m_RepeatTimer = CYCLE_REPEAT_INTERVAL;
 }
 
-// Only single presses on the arrows step the value. Other left-button events inside are consumed.
 // Retail: 0x00597760
 bool CUICycle::MouseEvent(Win3DMouseEvent const* event)
 {
-    // A press on an arrow steps by m_Step and arms the auto-repeat; anything else inside is
-    // swallowed.
     if (!m_Active)
         return false;
     if (event->Button != WIN3D_MOUSE_LEFT)

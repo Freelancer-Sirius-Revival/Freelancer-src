@@ -1,4 +1,4 @@
-// CUIWinObject: the PAGE_*.page mesh widget, a CWinObject.
+// CUIWinObject: the mesh in a page file (UIWinObject).
 //
 // Retail: freelancer.exe, class UIWinObject.
 
@@ -16,16 +16,14 @@ public:
 
     void SetPosition(Vector const* newPosition) override;
     void SetTransform(Transform const* newXform) override;
-    // False when payload is null or the mesh load fails.
+    // payload is a UIPayloadWinObject*. False when it is null or the mesh cannot be loaded.
     bool Create(CWin3D* newParent, void* payload) override;
-    // The layout frame while g_UIPageLayoutFrames is set (never in the shipped game), then
-    // CWinObject's Draw.
     void Draw() override;
 
 private:
-    float m_Width;                           // the payload's Right
-    float m_Height;                          // the payload's Bottom
-    float m_Depth;                           // the payload's Depth (5th float)
-    float m_Origin[3];                       // SetTransform's block * (0, 0, 0)
-    float m_Corner[3];                       // SetTransform's block * (m_Width, -m_Height, 0)
+    float m_Width;
+    float m_Height;
+    float m_Depth;                           // z of the mesh
+    float m_Origin[3];                       // upper left corner in the page, for the frame of Draw
+    float m_Corner[3];                       // lower right corner
 };

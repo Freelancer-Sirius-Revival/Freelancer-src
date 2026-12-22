@@ -1,5 +1,4 @@
-// CPageCharacterSelect: the multiplayer character list (sortable table of the login manager's
-// character roster). Declared in PageCharacterSelect.h.
+// CPageCharacterSelect.
 //
 // Retail: freelancer.exe, Client\Interface\Intro.cpp, class PageCharacterSelect.
 
@@ -41,31 +40,25 @@
 CharacterID g_NoCharacterID;
 
 CharacterCreateSelection g_CharacterCreateSelection;
-// All 0x11 dwords start at zero, the faction index included.
 
-// Types and helpers local to this file.
 namespace
 {
     CPageCharacterSelect s_PageCharacterSelect;
 
-    char const CHARACTER_TABLE_KEY[] = "CharacterTable"; // also the widget name
+    char const CHARACTER_TABLE_KEY[] = "CharacterTable"; // also the name of the widget
 
-    // The column captions.
     unsigned const COLUMN_HEADER_IDS[CHARACTER_COLUMN_COUNT] = {
         IDS_COLUMN_CHARACTER_NAME, IDS_COLUMN_RANK, IDS_COLUMN_FUNDS, IDS_COLUMN_SHIP_TYPE,
         IDS_COLUMN_LOCATION};
-    // The header cells' tool tips.
     unsigned const COLUMN_HEADER_TIP_IDS[CHARACTER_COLUMN_COUNT] = {
         IDS_TIP_CHARACTER_NAME_COLUMN, IDS_TIP_CHARACTER_RANK, IDS_TIP_CHARACTER_FUNDS,
         IDS_TIP_CHARACTER_SHIP_TYPE, IDS_TIP_CHARACTER_LOCATION};
-    // The column edges Create writes when the registry has none.
+    // Used when the registry has none.
     float const DEFAULT_COLUMN_EDGES[CHARACTER_COLUMN_COUNT] = {0.0f, 0.228489995f, 0.316978991f, 0.413801998f,
                                           0.640625f};
 
-    // The slide of the buttons and the three boxes: m_SlideT runs from SLIDE_IN_START up past 0
-    // at SLIDE_IN_SPEED per second (frame time capped at SLIDE_IN_MAX_FRAME_SECONDS), is parked
-    // at SLIDE_SETTLED once in place, and on leaving runs from 0 down to SLIDE_OUT_HIDDEN at
-    // SLIDE_OUT_SPEED per second.
+    // m_SlideT goes from SLIDE_IN_START past 0 while the page moves in, stays at SLIDE_SETTLED, and
+    // goes from 0 to SLIDE_OUT_HIDDEN while it moves out.
     constexpr double SLIDE_IN_START = -1.0;
     constexpr double SLIDE_IN_END = 1.0;
     constexpr double SLIDE_SETTLED = 2.0;
@@ -73,15 +66,13 @@ namespace
     constexpr double SLIDE_OUT_SPEED = 1.5;
     constexpr double SLIDE_IN_MAX_FRAME_SECONDS = 0.5;
     constexpr double SLIDE_OUT_HIDDEN = -0.9;
-    // The slide-in times between which each frame plays the swish sound.
+    // The sound plays between these times.
     constexpr double SLIDE_IN_SWISH_FROM = -0.5;
     constexpr double SLIDE_IN_SWISH_TO = -0.1;
-    // The character box and the server details box travel this many times the slide offset.
+    // The boxes for the characters and the server details move further than the buttons.
     constexpr float BOX_SLIDE_FACTOR = 1.20000005f;
 
-    // -----------------------------------------------------------------------------------------
-    // The ten qsort comparators, on CharacterInfo* elements. Columns: 0 name, 1 rank, 2 money,
-    // 3 ship, 4 system.
+    // qsort functions for CharacterInfo*.
 
     CharacterSet::CharacterInfo const* ElementOf(void const* element)
     {
@@ -106,7 +97,6 @@ namespace
         return ElementOf(a)->Money - ElementOf(b)->Money;
     }
 
-    // B's name is looked up before A's.
     // Retail: 0x00568ff0
     int __cdecl CompareShipUp(void const* a, void const* b)
     {
@@ -159,10 +149,8 @@ namespace
 
     typedef int(__cdecl* CharacterCompareFn)(void const*, void const*);
 
-    // Used while m_Ascending[m_SortColumn] is set.
     CharacterCompareFn const ASCENDING_COMPARE[CHARACTER_COLUMN_COUNT] = {CompareNameUp, CompareRankUp, CompareMoneyUp,
                                                     CompareShipUp, CompareSystemUp};
-    // Used while it is clear.
     CharacterCompareFn const DESCENDING_COMPARE[CHARACTER_COLUMN_COUNT] = {CompareNameDown, CompareRankDown,
                                                      CompareMoneyDown, CompareShipDown,
                                                      CompareSystemDown};
@@ -181,8 +169,7 @@ namespace
         }
     }
 
-    // The character create page starts with faction record 0, its id and the first key of each
-    // set, with no empty test.
+    // The first faction with its first base, package and pilot.
     void SelectFirstFaction()
     {
         memset(&g_CharacterCreateSelection, 0, sizeof(g_CharacterCreateSelection));
@@ -196,9 +183,6 @@ namespace
     }
 } // namespace
 
-// ---------------------------------------------------------------------------------------------
-// CCharacterRowData
-
 CPageCharacterSelect::CCharacterRowData::CCharacterRowData(CharacterID const& source)
 {
     ID = source;
@@ -208,8 +192,6 @@ CPageCharacterSelect::CCharacterRowData::CCharacterRowData(CharacterID const& so
 CPageCharacterSelect::CCharacterRowData::~CCharacterRowData()
 {
 }
-
-// ---------------------------------------------------------------------------------------------
 
 // Retail: 0x00567020
 CPageCharacterSelect::CPageCharacterSelect()
@@ -258,7 +240,6 @@ bool CPageCharacterSelect::SaveEdges()
     return m_Edges.SaveToKey(CHARACTER_TABLE_KEY);
 }
 
-// Save the current edges and release the sort images while the table still exists.
 // Retail: 0x00567290
 void CPageCharacterSelect::Destroy()
 {
@@ -287,11 +268,9 @@ void CPageCharacterSelect::Destroy()
     m_Motd = nullptr;
 }
 
-// Restore the table layout and request a fresh roster before the page slides in.
 // Retail: 0x005674a0
 bool CPageCharacterSelect::Create(CWin3D* newParent, void* /*Payload*/)
 {
-    // CMasterWin::Create with no payload; its result is not tested.
     UIPage::CMasterWin::Create(newParent, nullptr);
     m_Result = MENU_STATE_NONE;
 
@@ -312,14 +291,12 @@ bool CPageCharacterSelect::Create(CWin3D* newParent, void* /*Payload*/)
 
     RegisterEvent(USER_CANCEL);
 
-    // One tip per cell.
     m_CharacterTable->SetTipMode(TABLE_TIP_CELL);
     m_CharacterTable->SetToolTipEnabled(true);
     m_UpPip = m_CharacterTable->GetDeviceTRC()->CreateImage("interface\\intro\\images\\uppip.bmp");
     m_DownPip =
         m_CharacterTable->GetDeviceTRC()->CreateImage("interface\\intro\\images\\DownPip.bmp");
 
-    // The trailing paragraph is cut without testing the load.
     for (unsigned column = 0; column < CHARACTER_COLUMN_COUNT; ++column)
     {
         RdlClear(m_ColumnHeaders[column]);
@@ -348,7 +325,6 @@ bool CPageCharacterSelect::Create(CWin3D* newParent, void* /*Payload*/)
     m_CharacterTable->SetBorders(false, false, false, true);
     m_CharacterTable->SetRowHighlights(false);
 
-    // Range and page convert the row count as an unsigned dword.
     m_CharacterScroll->SetArrowColors(chromeColor, chromeColor);
     m_CharacterScroll->SetBarColors(chromeColor, chromeColor);
     m_CharacterScroll->SetRange(
@@ -372,7 +348,7 @@ bool CPageCharacterSelect::Create(CWin3D* newParent, void* /*Payload*/)
 
     m_SelectedCharacter = g_NoCharacterID;
 
-    // With five column edges the header row gets its captions and stops hovering.
+    // A page file can have another number of columns.
     if (m_CharacterTable->GetColEdges().size() == CHARACTER_COLUMN_COUNT)
         FillHeaderRow();
 
@@ -410,7 +386,6 @@ bool CPageCharacterSelect::Create(CWin3D* newParent, void* /*Payload*/)
 
 void CPageCharacterSelect::RestoreTableEdges()
 {
-    // Nothing saved: the table's own edges with the default column edges.
     if (!m_Edges.LoadFromKey(CHARACTER_TABLE_KEY))
     {
         m_CharacterTable->GetEdges(&m_Edges);
@@ -454,7 +429,6 @@ void CPageCharacterSelect::ShowServerDetails()
     m_ServerDetails->AppendContent(description);
     m_ServerDetails->AppendParagraph();
 
-    // The restrictions. The style comes before the left justification.
     if (!server.AllowNewPlayers || server.Password)
     {
         m_ServerDetails->AppendJustify(TEXT_JUSTIFY_CENTER);
@@ -476,7 +450,6 @@ void CPageCharacterSelect::ShowServerDetails()
     }
 }
 
-// Style the header separately and append the arrow only to the active sort column.
 // Retail: 0x00568880
 void CPageCharacterSelect::SetCell(unsigned row, unsigned column, RenderDisplayList const* content,
                                   bool enabled, bool selected)
@@ -519,7 +492,6 @@ void CPageCharacterSelect::SetCell(unsigned row, unsigned column, RenderDisplayL
 
     RdlAppendCopy(cell->Source, *content);
 
-    // m_DownPip while ascending, m_UpPip while descending.
     if (sortArrow)
     {
         CImageNode const arrow(m_Ascending[column] ? m_DownPip : m_UpPip);
@@ -528,13 +500,11 @@ void CPageCharacterSelect::SetCell(unsigned row, unsigned column, RenderDisplayL
     m_CharacterTable->InvalidateCell(row, column);
 }
 
-// Sort a copy of the roster pointers and restore the visible selection by character ID.
 // Retail: 0x00568d10
 void CPageCharacterSelect::RebuildTable()
 {
     m_CharacterTable->ClearSelection();
 
-    // The scroll bar is shown only when the roster does not fit.
     int const characterCount = (int)g_LoginMgr.Characters.Count();
     unsigned const rowCount = (unsigned)m_CharacterTable->GetRowEdges().size();
     m_CharacterScroll->SetRange(0.0f, (float)characterCount);
@@ -578,7 +548,6 @@ void CPageCharacterSelect::RebuildTable()
         }
     }
 
-    // The rows left over are emptied.
     for (; row < rowCount; ++row)
     {
         ClearRow(row);
@@ -587,11 +556,9 @@ void CPageCharacterSelect::RebuildTable()
     }
 }
 
-// Store the character ID in the row so selection survives sorting and scrolling.
 // Retail: 0x00569170
 void CPageCharacterSelect::FillRow(unsigned row, CharacterSet::CharacterInfo const* character)
 {
-    // Every cell enabled. The columns are filled in the order 0, 2, 1, 3, 4.
     bool const selected = character->ID == m_SelectedCharacter;
 
     {
@@ -624,7 +591,7 @@ void CPageCharacterSelect::FillRow(unsigned row, CharacterSet::CharacterInfo con
     SetCell(row, CHARACTER_COLUMN_SHIP, ChatGetShipArchName(character->ShipArchetype), true, selected);
     SetCell(row, CHARACTER_COLUMN_SYSTEM, ChatGetSystemName(character->SystemID), true, selected);
 
-    // Assign takes a reference; the construction reference is dropped.
+    // The payload now holds the only reference.
     UIFastTableRow* const rowRecord = m_CharacterTable->GetRow(row);
     rowRecord->Selectable = true;
     rowRecord->Hoverable = true;
@@ -633,8 +600,6 @@ void CPageCharacterSelect::FillRow(unsigned row, CharacterSet::CharacterInfo con
     data->Release();
 }
 
-// Route button commands and table events. Deletion waits for confirmation and reads the
-// selected row again when the answer arrives.
 // Retail: 0x00569670
 bool CPageCharacterSelect::ProcessMessage(unsigned msg, unsigned param2, unsigned param3)
 {
@@ -658,7 +623,6 @@ bool CPageCharacterSelect::ProcessMessage(unsigned msg, unsigned param2, unsigne
             break;
         case CHAR_SELECT_CMD_DELETE:
         {
-            // Delete: the confirm box with the selected character's name.
             unsigned selectedRow = param2;
             if (!m_CharacterTable->GetSelectedRow(&selectedRow))
                 return true;
@@ -685,7 +649,6 @@ bool CPageCharacterSelect::ProcessMessage(unsigned msg, unsigned param2, unsigne
 
     if (msg == WIN_MSG_SELECTION_CHANGED)
     {
-        // A click on the table.
         if ((uintptr_t)param2 != reinterpret_cast<uintptr_t>(m_CharacterTable))
             return false;
         SelectClickedRow();
@@ -695,10 +658,9 @@ bool CPageCharacterSelect::ProcessMessage(unsigned msg, unsigned param2, unsigne
 
     if (msg == WIN_MSG_CONFIRM_ANSWER)
     {
-        // The delete confirm's answer.
         if (param2 == 0)
         {
-            ProcessMessage(WIN_MSG_COMMAND, CHAR_SELECT_CMD_CONFIRM_NO, 0); // virtual, on itself
+            ProcessMessage(WIN_MSG_COMMAND, CHAR_SELECT_CMD_CONFIRM_NO, 0);
             return true;
         }
         if (param2 != 1)
@@ -711,8 +673,7 @@ bool CPageCharacterSelect::ProcessMessage(unsigned msg, unsigned param2, unsigne
 
     if (msg == WIN_MSG_PRESS)
     {
-        // A header click: the sort column or its direction, the headers redrawn, the table
-        // rebuilt.
+        // A click on a column header sorts by the column, or changes the direction.
         if ((uintptr_t)param2 != reinterpret_cast<uintptr_t>(m_CharacterTable))
             return false;
         unsigned const column = param3 & CUIFastTable::PRESS_COLUMN_MASK;
@@ -729,7 +690,6 @@ bool CPageCharacterSelect::ProcessMessage(unsigned msg, unsigned param2, unsigne
 
     if (msg == WIN_MSG_DOUBLE_CLICK)
     {
-        // A double click on the table loads.
         if ((uintptr_t)param2 != reinterpret_cast<uintptr_t>(m_CharacterTable))
             return false;
         BeginLeave();
@@ -745,7 +705,7 @@ bool CPageCharacterSelect::ProcessMessage(unsigned msg, unsigned param2, unsigne
     return false;
 }
 
-// The new and the old row are redrawn.
+// Draws the old and the new row again.
 void CPageCharacterSelect::SelectClickedRow()
 {
     CharacterID const oldSelection = m_SelectedCharacter;
@@ -776,7 +736,6 @@ void CPageCharacterSelect::SelectClickedRow()
     if (oldCharacter == nullptr)
         return;
 
-    // The old one's row: the first row from 1 whose payload carries its id.
     for (unsigned row = 1; row < m_CharacterTable->GetRowEdges().size(); ++row)
     {
         UIFastTableRow* const other = m_CharacterTable->GetRow(row);
@@ -789,11 +748,10 @@ void CPageCharacterSelect::SelectClickedRow()
     }
 }
 
-// After a failed delete the roster is requested again; the page is left for the server list when
+// After a failure it requests the list of characters again, and goes to the list of servers when
 // that fails too.
 void CPageCharacterSelect::DeleteSelectedCharacter()
 {
-    // Row 1 when no row is selected.
     unsigned selectedRow = 1;
     m_CharacterTable->GetSelectedRow(&selectedRow);
     CharacterID const victim =
@@ -838,7 +796,6 @@ void CPageCharacterSelect::DisableToolTips()
 // Retail: 0x0056a1b0
 void CPageCharacterSelect::ClearRow(unsigned row)
 {
-    // The column count is read again each pass.
     for (unsigned column = 0; column < m_CharacterTable->GetColEdges().size(); ++column)
         m_CharacterTable->ClearCell(row, column);
     UIFastTableRow* const rowRecord = m_CharacterTable->GetRow(row);
@@ -856,11 +813,9 @@ void CPageCharacterSelect::UpdateButtons()
                                                       (unsigned)Accounts::g_MaxCharacters);
 }
 
-// Outside the exit slide, Cancel attempts to reconnect and always returns to server selection.
 // Retail: 0x0056a300
 bool CPageCharacterSelect::OnEvent(unsigned msgID)
 {
-    // USER_CANCEL reconnects unless a leave runs.
     if (msgID != USER_CANCEL)
         return UIPage::CMasterWin::OnEvent(msgID);
     if (m_Leaving)
@@ -875,15 +830,12 @@ bool CPageCharacterSelect::OnEvent(unsigned msgID)
     return true;
 }
 
-// After the exit slide, a load waits for MenuNavState to leave the intro base before
-// committing the selected character.
 // Retail: 0x0056a360
 void CPageCharacterSelect::Update()
 {
     RefreshMotd();
     CWin3D::Update();
 
-    // Below SLIDE_IN_END and not leaving slides in; leaving (at any value) slides out.
     bool const belowOne = m_SlideT < SLIDE_IN_END;
     if (belowOne && !m_Leaving)
     {
@@ -894,8 +846,7 @@ void CPageCharacterSelect::Update()
         SlideOut();
     }
 
-    // Once CIntroFocus has left the intro base, the selected row's character becomes the chosen
-    // one (loading screen first), MENU_STATE_ENTER_GAME.
+    // MenuNavState has left the intro base: load the selected character.
     if (!m_IntroBaseLeft)
         return;
     m_IntroBaseLeft = false;
@@ -918,7 +869,6 @@ void CPageCharacterSelect::Update()
     m_CurrentCharacter = m_SelectedCharacter;
 }
 
-// The controls follow m_SlideT up to 0. Past it the page is shown and live.
 void CPageCharacterSelect::SlideIn()
 {
     double dt = GetClientFrameTimeCapped();
@@ -940,8 +890,6 @@ void CPageCharacterSelect::SlideIn()
     }
     else if (m_SlideT > 0.0)
     {
-        // Arrived (strictly past 0): everything in place, shown and live; m_SlideT parked at
-        // SLIDE_SETTLED.
         Vector const zeroOffset = {0.0f, 0.0f, 0.0f};
         SetButtonOffset(zeroOffset);
         m_CharacterBox->SetPosition(&m_CharacterBoxHome);
@@ -982,11 +930,9 @@ void CPageCharacterSelect::SlideIn()
         PlayUISoundSlot(UI_SOUND_MOTION_SWISH);
 }
 
-// Leaving skips the extra half-second cap used on entry.
 void CPageCharacterSelect::SlideOut()
 {
     m_SlideT = m_SlideT - GetClientFrameTimeCapped() * SLIDE_OUT_SPEED;
-    // At or below SLIDE_OUT_HIDDEN, or unordered, the leave ends.
     if (!(m_SlideT > SLIDE_OUT_HIDDEN))
     {
         FinishLeave();
@@ -996,7 +942,6 @@ void CPageCharacterSelect::SlideOut()
     Vector const along = {(float)m_SlideT, 0.0f, 0.0f};
     float const negated = (float)(-m_SlideT);
     SetButtonOffset(along);
-    // The same three positions as the slide-in, but built with float sums.
     float const out[3] = {negated * BOX_SLIDE_FACTOR, 0.0f, 0.0f};
     Vector position = {out[0] + m_CharacterBoxHome.x, out[1] + m_CharacterBoxHome.y,
                        out[2] + m_CharacterBoxHome.z};
@@ -1074,11 +1019,9 @@ void CPageCharacterSelect::RefreshMotd()
     m_Motd->AppendContent(*ChatGetServerMotdRdl());
 }
 
-// Disable input and hide the table while the buttons and frames slide out.
 // Retail: 0x0056ad40
 void CPageCharacterSelect::BeginLeave()
 {
-    // The caller sets the direction.
     m_Leaving = true;
     m_SlideT = 0.0;
     m_LoadCharacter->SetInteractive(false);

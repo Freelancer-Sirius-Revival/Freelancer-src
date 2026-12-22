@@ -1,5 +1,4 @@
-// The client's IMEFocus: the DrawRect and DrawTextW overrides that draw the IME composition and
-// candidate UI, and creation and release of the singleton. Declared in ClientIMEFocus.h.
+// CClientIMEFocus: drawing, creation and release.
 //
 // Retail: freelancer.exe, the client's IMEFocus.
 
@@ -22,16 +21,13 @@
 #include <cstring>
 #include <new>
 
-// Helpers local to this file.
 namespace
 {
     IFont* s_ConfirmPlayerFont = nullptr;
     CClientIMEFocus* s_ClientIMEFocus = nullptr;
-    // Set at static initialization.
     unsigned long s_IMEBackgroundKey = DACOM_CRC::GetCRC32("IMEbkground");
     unsigned long s_IMETextKey = DACOM_CRC::GetCRC32("IMEtext");
 
-    // Swaps the font atlas material key. outPrev must not be null.
     void SwapFontAtlasMaterialKey(unsigned* outPrev, unsigned newKey)
     {
         unsigned const prev = FontAtlasMaterialKey();
@@ -39,7 +35,7 @@ namespace
         *outPrev = prev;
     }
 
-    // DrawTextW receives the toolbar and text colours as 0xAARRGGBB.
+    // color is 0xAARRGGBB.
     ColorRGBA8 ToolbarColor(unsigned color)
     {
         return {(unsigned char)(color >> 16), (unsigned char)(color >> 8),
@@ -70,7 +66,7 @@ void ClientIMESwapFontMaterialKey(unsigned* outPrev, unsigned newKey)
     SwapFontAtlasMaterialKey(outPrev, newKey);
 }
 
-// Draw the IME over the windows and flush its background before the text.
+// The background must be flushed before the text.
 // Retail: 0x00563af0
 void IMEFocusDrawPass()
 {
@@ -105,8 +101,6 @@ void IMEFocusDrawPass()
 
     Win3DEnable(WIN3D_CULL_FACE);
 
-    // The savers restore the depth write state, then the depth function, after the projection
-    // pop.
     Win3DPopProjection();
 }
 
@@ -132,8 +126,7 @@ CClientIMEFocus::~CClientIMEFocus()
 // Retail: 0x00563e70
 void CClientIMEFocus::DrawRect(int x1, int y1, int x2, int y2, DWORD color)
 {
-    // The focused box is a CFLIMEInputBox; the x extents move left by the width of its
-    // composition string.
+    // The rectangle moves left by the width of the text in composition.
     IMEInputBox* box = GetFocus();
     CFontStringChild* sizeProbe = static_cast<CFLIMEInputBox*>(box)->GetCompositionString();
     int sizeWH[2];
@@ -152,7 +145,7 @@ void CClientIMEFocus::DrawRect(int x1, int y1, int x2, int y2, DWORD color)
     float u1 = 1.0f;
     float v1 = 1.0f;
 
-    // Both spans are computed before the x clip.
+    // Before the clipping.
     float const spanX = (float)(right - left + 1);
     float const spanY = (float)(y2 - y1 + 1);
     if (ScreenQuadClip1D(&fx0, &fx1, &u0, &u1, 0.0f,
@@ -184,7 +177,7 @@ void CClientIMEFocus::DrawRect(int x1, int y1, int x2, int y2, DWORD color)
 void CClientIMEFocus::DrawTextW(const wchar_t* text, unsigned color, IMEToolbarVertex* layout,
                                unsigned count)
 {
-    // A triangle fan over the layout entries, then the text centred on the first entry.
+    // The background as a triangle fan, then the text in its middle.
     Win3DBegin(WIN3D_TRIANGLE_FAN);
     Win3DVertex3f(layout[0].x, layout[0].y, 0.0f);
 
@@ -214,8 +207,6 @@ void CClientIMEFocus::DrawTextW(const wchar_t* text, unsigned color, IMEToolbarV
     int sizeWH[2];
     m_ConfirmText->GetSize(sizeWH);
 
-    // The origin converts as unsigned, so a negative result becomes a large positive float.
-    // Paint reads only x and y.
     unsigned const originXBits =
         (unsigned)posX - ((unsigned)sizeWH[0] >> 1);
     unsigned const originYBits =
@@ -230,17 +221,14 @@ void CClientIMEFocus::DrawTextW(const wchar_t* text, unsigned color, IMEToolbarV
     SwapFontAtlasMaterialKey(&discard, prevMat);
 }
 
-// A failed DLL load keeps the current focus. An unavailable IME clears it.
 // Retail: 0x00564060
 IMEFocus* EnsureClientIMEFocus()
 {
-    // On a failed load the current singleton is returned. The handle is never freed (the exe
-    // also imports the DLL).
+    // The library stays loaded.
     if (LoadLibraryA("ImeUi.dll") == nullptr)
         return s_ClientIMEFocus;
 
     CClientIMEFocus* focus = new CClientIMEFocus(g_ClientGlobals.Window);
-    // Stored before the check.
     s_ClientIMEFocus = focus;
 
     if (!focus->IsIMEAvailable())

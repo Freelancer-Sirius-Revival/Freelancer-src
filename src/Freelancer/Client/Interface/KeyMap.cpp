@@ -1,5 +1,4 @@
-// KeyMap.ini loading and saving, the key command and accelerator group tables, and binding
-// lookup and update. Declared in KeyMap.h.
+// Loading, saving, lookup and changes of the key map, and sending of keyboard and mouse input.
 //
 // Retail: freelancer.exe, Client\Interface\KeyMap.cpp.
 
@@ -25,29 +24,24 @@
 #include <vector>
 #include <windows.h>
 
-// Types and helpers local to this file.
 namespace
 {
-    // The KeyMap nickname table, 0xcc entries.
     unsigned const KEY_CMD_NICKNAME_COUNT = 0xCC;
 
-    // The largest key code a keymap.ini line can give as a decimal number.
     constexpr int MAX_KEY_CODE = 0xff;
-    // A command has at most this many bindings, the primary and the alternate.
+    // A primary and an alternate key.
     constexpr unsigned MAX_BINDINGS_PER_COMMAND = 2;
-    // Key codes below this are keyboard keys. The mouse codes are negative and, read as
-    // unsigned, above it.
+    // Unsigned: the negative codes of the mouse are above it.
     constexpr unsigned KEYBOARD_CODE_LIMIT = 0x101;
-    // The ANSI code page of the Cyrillic keyboard layouts.
+    // Of the Cyrillic keyboard layouts.
     constexpr UINT CYRILLIC_CODE_PAGE = 1251;
-    // The high word of a key message's lparam: the scan code in its low byte and the KF_*
-    // flags. A repeated key-down has the previous-state flag and none of the others.
+    // The upper half of the lParam of a key message: scan code and KF_* flags.
     constexpr int KEY_DATA_HIGH_WORD_SHIFT = 16;
     constexpr unsigned KEY_DATA_SCAN_CODE_MASK = 0xff;
     constexpr unsigned KEY_DATA_STATE_FLAGS = (unsigned)(KF_UP | KF_REPEAT | KF_ALTDOWN | KF_MENUMODE)
                                               << KEY_DATA_HIGH_WORD_SHIFT;
     constexpr unsigned KEY_DATA_REPEAT = (unsigned)KF_REPEAT << KEY_DATA_HIGH_WORD_SHIFT;
-    // The bits of GetClientMouseButtons for the first three mouse buttons.
+    // Bits of GetClientMouseButtons.
     constexpr unsigned MOUSE_BUTTON0_HELD = 1;
     constexpr unsigned MOUSE_BUTTON1_HELD = 2;
     constexpr unsigned MOUSE_BUTTON2_HELD = 4;
@@ -56,17 +50,14 @@ namespace
 #include "KeyMapNicknames.inc"
     };
 
-    // Every KeyCmd, by value.
     std::list<KeyCmd> s_KeyCmds;
-    // Every [KeyMap] group, by value.
     std::list<KeyMapGroup> s_KeyMapGroups;
-    // The active groups, newest first. The walkers read a node's next pointer after its body,
-    // as a list iterator does.
+    // The newest group first; it wins.
     std::list<KeyMapGroup*> s_ActiveGroups;
     bool s_KeyMapLoaded = false;
     char s_UserKeyMapPath[MAX_PATH] = {};
 
-    // The keys held down, each with the modifier mask captured at its key-down.
+    // The keys that are down, with the modifiers at the time of the press.
     struct KeyMapHeldKey
     {
         unsigned Key;
@@ -74,8 +65,7 @@ namespace
     };
     std::list<KeyMapHeldKey> s_HeldKeys;
 
-    // The nickname lookup: stricmp against the 0xcc names in order, the first match wins, no
-    // match gives 0 (USER_NONE).
+    // Returns USER_NONE for an unknown name.
     unsigned ResolveNicknameID(char const* name)
     {
         unsigned index = 0;
@@ -87,7 +77,6 @@ namespace
         return USER_NONE;
     }
 
-    // The first KeyCmd in list order with this id.
     KeyCmd* FindKeyCmdByNicknameID(unsigned nicknameID)
     {
         for (KeyCmd& cmd : s_KeyCmds)
@@ -98,7 +87,7 @@ namespace
         return nullptr;
     }
 
-    // Parse one key. Each modifier replaces the previous one, so only the last survives.
+    // Of several modifiers only the last one counts.
     // Retail: 0x005765b0
     bool ParseKeyValue(INIReader& reader, KeyBinding* outBinding)
     {
@@ -153,8 +142,7 @@ namespace
         return true;
     }
 
-    // Only the nickname id is reset; the other fields keep whatever cmd held. True when the
-    // nickname resolved.
+    // Returns false for an unknown nickname.
     // Retail: 0x005766e0
     bool ParseKeyCmdSection(INIReader& reader, KeyCmd* cmd)
     {
@@ -164,14 +152,12 @@ namespace
         {
             if (reader.IsValue("nickname"))
             {
-                // An unknown nickname stores 0 and fails at once.
                 cmd->NicknameID = ResolveNicknameID(reader.GetValueString());
                 if (cmd->NicknameID == 0)
                     return false;
             }
             else if (reader.IsValue("ids_name"))
             {
-                // Read as a float.
                 cmd->IDsName = (unsigned)(int)reader.GetValueFloat(0);
             }
             else if (reader.IsValue("ids_info"))
@@ -180,9 +166,7 @@ namespace
             }
             else if (reader.IsValue("state"))
             {
-                // An empty first parameter means keydown; otherwise
-                // every parameter up to the first empty one ORs its bit in (unknown words add
-                // nothing), and a zero result becomes keydown.
+                // The words are added up. keydown is the default.
                 unsigned mask = 0;
                 unsigned paramIndex = 0;
                 if (!reader.IsValueEmpty(0))
@@ -218,24 +202,20 @@ namespace
         return cmd->NicknameID != 0;
     }
 
-    // The body is in EventHandler.cpp (KeyMap handler registry).
     bool DispatchKeyCommand(unsigned nicknameID, HUDDispatchMode mode)
     {
         return HUDDispatchCommand(nicknameID, mode);
     }
 } // namespace
 
-// The state / modifier gate for one binding against the event being routed.
 // Retail: 0x00576550
 bool KeyCmd::BindingMatchesState(KeyBinding const* binding, HUDCmdRecord const* record) const
 {
-    // KeyDown selects the keydown bit, else keyup.
     unsigned const needBit =
         record->KeyDown ? KEY_CMD_STATE_KEY_DOWN : KEY_CMD_STATE_KEY_UP;
     if ((StateMask & needBit) == 0)
         return false;
 
-    // An auto-repeat key-down (Repeat) needs the `repeat` bit.
     if (record->Repeat && (StateMask & KEY_CMD_STATE_REPEAT) == 0)
         return false;
 
@@ -248,8 +228,6 @@ bool KeyCmd::BindingMatchesState(KeyBinding const* binding, HUDCmdRecord const* 
 // Retail: 0x00576bb0
 bool LoadKeyMapINI(char const* relPath, bool fatal)
 {
-    // Appends every [KeyCmd] and [KeyMap] of the file to
-    // the two lists (nothing is cleared first).
     char fullPath[MAX_PATH];
     GetFileSysPath(fullPath, relPath, nullptr);
 
@@ -257,14 +235,12 @@ bool LoadKeyMapINI(char const* relPath, bool fatal)
     if (!reader.Open(fullPath, fatal))
         return false;
 
-    // A missing or wrong first header is reported and loading goes on.
     if (!reader.ReadHeader() || !reader.IsHeader("KeyMap=1.1"))
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: KeyMap file (%s) is not version 1.1",
               __FILE__, __LINE__, fullPath);
     }
 
-    // The template every new KeyCmd is copied from (built on first use).
     static KeyCmd const defaultKeyCmd = {0u, 0u, 0u, KEY_CMD_STATE_KEY_DOWN,
                                           std::vector<KeyBinding>()};
 
@@ -273,7 +249,6 @@ bool LoadKeyMapINI(char const* relPath, bool fatal)
     {
         if (reader.IsHeader("KeyCmd"))
         {
-            // If the section does not resolve, the appended node is removed again.
             s_KeyCmds.push_back(defaultKeyCmd);
             if (!ParseKeyCmdSection(reader, &s_KeyCmds.back()))
                 s_KeyCmds.pop_back();
@@ -302,11 +277,9 @@ bool LoadKeyMapINI(char const* relPath, bool fatal)
     return groupRead;
 }
 
-// A valid version header clears all bindings, even those omitted from the user file.
 // Retail: 0x00576f40
 bool LoadUserKeyMapINI(char const* path)
 {
-    // The path goes through GetFileSysPath like the base map.
     char fullPath[MAX_PATH];
     GetFileSysPath(fullPath, path, nullptr);
 
@@ -314,16 +287,13 @@ bool LoadUserKeyMapINI(char const* path)
     if (!reader.Open(fullPath, false))
         return false;
 
-    // Without a leading [KeyMap=1.1] nothing changes.
     if (!reader.ReadHeader() || !reader.IsHeader("KeyMap=1.1"))
         return false;
 
     for (KeyCmd& cmd : s_KeyCmds)
         cmd.Bindings.clear();
 
-    // Per [KeyCmd] section, "nickname" selects the existing KeyCmd
-    // (the first with that id, or none) and every later "key" is appended to it while one is
-    // selected. Nothing else in the section is read.
+    // Only the nickname and the keys are read.
     bool sectionRead = false;
     while (reader.ReadHeader())
     {
@@ -355,8 +325,6 @@ bool LoadUserKeyMapINI(char const* path)
 // Retail: 0x005772d0
 bool SaveUserKeyMapINI(char const* fullPath)
 {
-    // Writes only KeyCmds that still have at least one binding; nickname 0 (USER_NONE) is
-    // skipped.
     FILE* file = fopen(fullPath, "w");
     if (file == nullptr)
         return false;
@@ -404,12 +372,9 @@ char const* GetKeyMapINIRelPath()
 // Retail: 0x00575d70
 char const* EnsureUserKeyMapPath()
 {
-    // Built once.
     if (s_UserKeyMapPath[0] == '\0')
     {
         GetUserDataPath(s_UserKeyMapPath);
-        // A user data path too long for the file name leaves the path empty, so the user key map
-        // is neither read nor written.
         size_t len = strlen(s_UserKeyMapPath);
         if (len + sizeof("/UserKeyMap.ini") > sizeof(s_UserKeyMapPath))
         {
@@ -433,7 +398,6 @@ KeyCmd* FindKeyCmdByNickname(char const* nickname)
 // Retail: 0x00577e10
 bool KeyMapFindCommandBinding(unsigned nicknameID, KeyBindingLookup* out, unsigned bindingIndex)
 {
-    // Every command with this id writes out->NicknameID.
     for (KeyCmd& cmd : s_KeyCmds)
     {
         if (cmd.NicknameID != nicknameID)
@@ -480,7 +444,6 @@ unsigned KeyMapGetModifierState()
     return mods;
 }
 
-// Return true only for a replacement or deletion. Adding a binding returns false.
 // Retail: 0x00578220
 bool UpdateKeyCmdBinding(unsigned nicknameID, int newVirtualKey, unsigned newModifiers,
                          int oldVirtualKey, unsigned oldModifiers)
@@ -507,7 +470,6 @@ bool UpdateKeyCmdBinding(unsigned nicknameID, int newVirtualKey, unsigned newMod
         return true;
     }
 
-    // Not found: insert only when newVirtualKey != 0 and fewer than two bindings exist.
     if (newVirtualKey == 0)
         return false;
     if (cmd->Bindings.size() >= MAX_BINDINGS_PER_COMMAND)
@@ -517,13 +479,12 @@ bool UpdateKeyCmdBinding(unsigned nicknameID, int newVirtualKey, unsigned newMod
     added.VirtualKey = newVirtualKey;
     added.Modifiers = newModifiers;
     cmd->Bindings.push_back(added);
-    return false; // false after an insert too
+    return false;
 }
 
 // Retail: 0x00576b60
 KeyMapGroup* FindKeyMapGroup(char const* groupNickname)
 {
-    // An unset nickname reads as "".
     for (KeyMapGroup& group : s_KeyMapGroups)
     {
         if (_stricmp(group.Nickname.c_str(), groupNickname) == 0)
@@ -532,13 +493,11 @@ KeyMapGroup* FindKeyMapGroup(char const* groupNickname)
     return nullptr;
 }
 
-// Helpers local to this file.
 namespace
 {
     void EnsureKeyMapLoaded()
     {
-        // The head of Register / UnregisterAcceleratorGroup. The flag is set only after a
-        // successful load, so a failed load is retried on the next call.
+        // A failed load is tried again on the next call.
         if (s_KeyMapLoaded)
             return;
         if (!LoadKeyMapINI("interface/KeyMap.ini", true))
@@ -547,13 +506,10 @@ namespace
         LoadUserKeyMapINI(EnsureUserKeyMapPath());
     }
 
-    // The character of a WM_CHAR as UTF-16. The game window is an ANSI window, so Windows
-    // hands typed characters over in the code page of the keyboard layout. With a Cyrillic
-    // layout (code page 1251) the bytes from 0x80 up are converted to their Unicode
-    // characters; every other layout keeps the byte as the character, as the text controls
-    // have always read it. Code page 1251 has no rouble and no hryvnia sign, so Windows hands
-    // over '?' for them: with a Cyrillic layout a '?' from the 8 key is the rouble sign and one
-    // from the key left of 1 the hryvnia sign. keyData is the WM_CHAR's lparam.
+    // The character of a WM_CHAR. The game window is an ANSI window, so Windows sends a byte in the
+    // code page of the keyboard layout. For Cyrillic layouts it is converted to Unicode; other
+    // layouts keep the byte. Code page 1251 has no rouble and no hryvnia sign, and Windows sends
+    // '?' for them: from the 8 key it is the rouble sign, from the key left of 1 the hryvnia sign.
     unsigned WideCharOfTypedByte(unsigned charCode, LPARAM keyData)
     {
         bool const unmapped = charCode == '?';
@@ -588,8 +544,7 @@ namespace
         return (unsigned)wide;
     }
 
-    // The key that hides the interface step by step ([Hud] hide_key): a Windows virtual-key
-    // code, 0 for none.
+    // The key of [Hud] hide_key, 0 = none.
     int s_HudHideKey = 0;
 
     const DecompExtended::Key HUD_HIDE_KEYS[] = {
@@ -605,12 +560,12 @@ namespace
 
     DecompExtended::Registration s_HudHideKeysRegistration(HUD_HIDE_KEYS);
 
-    // How far the hide key has hidden the interface, and the option values it restores.
+    // What the hide key has hidden.
     enum HudHideStep
     {
         HUD_HIDE_NONE = 0,
-        HUD_HIDE_HUD = 1,    // the HUD (on a base the whole interface) hidden
-        HUD_HIDE_CURSOR = 2, // the cursor hidden too
+        HUD_HIDE_HUD = 1,    // on a base the whole interface
+        HUD_HIDE_CURSOR = 2, // the cursor too
         HUD_HIDE_STEP_COUNT = 3
     };
     HudHideStep s_HudHideStep = HUD_HIDE_NONE;
@@ -618,7 +573,6 @@ namespace
     int s_SavedInterfaceOption = 1;
     int s_SavedDrawMouseOption = 1;
 
-    // The next step of the hide key.
     void AdvanceHudHideStep()
     {
         s_HudHideStep = (HudHideStep)((s_HudHideStep + 1) % HUD_HIDE_STEP_COUNT);
@@ -628,7 +582,7 @@ namespace
             s_SavedInterfaceOption = GetGameOption(GAME_OPT_INTERFACE_GROUP);
             s_SavedDrawMouseOption = GetGameOption(GAME_OPT_DRAW_MOUSE);
             SetGameOption(GAME_OPT_HUD, 0);
-            // Without a ship in space (on a base) the HUD is the base interface.
+            // On a base.
             if (GetPlayerObjRW() == nullptr)
                 SetGameOption(GAME_OPT_INTERFACE_GROUP, 0);
             return;
@@ -643,9 +597,9 @@ namespace
         SetGameOption(GAME_OPT_DRAW_MOUSE, s_SavedDrawMouseOption);
     }
 
-    // A pressed key goes into s_HeldKeys with its modifiers; a released key gives the record the
-    // modifiers it was pressed with and leaves the list. Shift, Ctrl, Alt and auto-repeats are
-    // not tracked. True when the record's modifiers were replaced.
+    // Remembers a pressed key with its modifiers. A released key gets the modifiers of its press,
+    // so that the command ends when the modifier is released first. Returns true when it changed
+    // the modifiers of the record.
     bool TrackHeldKey(HUDCmdRecord* record)
     {
         unsigned const key = record->Key;
@@ -661,7 +615,6 @@ namespace
             return false;
         }
 
-        // The walk continues past an erase, so the last match wins.
         bool replaced = false;
         std::list<KeyMapHeldKey>::iterator it = s_HeldKeys.begin();
         while (it != s_HeldKeys.end())
@@ -678,8 +631,7 @@ namespace
         return replaced;
     }
 
-    // Every binding on the record's key, in the active groups (newest first), dispatches its
-    // KeyCmd until one is consumed; true then. The record is re-read after every dispatch.
+    // Sends the commands of the record's key until one is consumed.
     bool DispatchKeyBindings(HUDCmdRecord const* record, HUDDispatchMode mode)
     {
         for (std::list<KeyMapGroup*>::iterator groupIt = s_ActiveGroups.begin();
@@ -706,8 +658,7 @@ namespace
         return false;
     }
 
-    // The name of a key on the keyboard, IDS_DASHES when Windows has none. outName must hold an
-    // empty string.
+    // IDS_DASHES when Windows has no name. outName must be empty.
     void GetKeyboardKeyName(unsigned vk, wchar_t (&outName)[256])
     {
         UINT const scan = MapVirtualKeyA(vk, MAPVK_VK_TO_VSC);
@@ -730,7 +681,6 @@ namespace
             GetIDsStringWWithRawFallback(IDS_DASHES, outName, (int)_countof(outName));
     }
 
-    // The string ID of the name of a MOUSE_KEY_... code.
     unsigned GetMouseKeyNameIDs(int key)
     {
         switch (key)
@@ -758,8 +708,7 @@ namespace
         }
     }
 
-    // Append a modifier key's name and " + ". A key without a name in Windows gets the fallback
-    // string, without the " + ".
+    // When Windows has no name, the string fallbackIDs is used.
     void AppendModifierName(wchar_t (&prefix)[256], int key, unsigned fallbackIDs)
     {
         size_t const len = wcslen(prefix);
@@ -790,8 +739,6 @@ bool RegisterAcceleratorGroup(char const* groupNickname)
         if (active == group)
             return true;
     }
-    // The newest group sits at the front and every walker goes front to back, so the most
-    // recently registered group wins.
     s_ActiveGroups.push_front(group);
     return true;
 }
@@ -799,7 +746,6 @@ bool RegisterAcceleratorGroup(char const* groupNickname)
 // Retail: 0x00577590
 void UnregisterAcceleratorGroup(char const* groupNickname)
 {
-    // An empty active list returns before any load, lookup or error box.
     if (s_ActiveGroups.empty())
         return;
     EnsureKeyMapLoaded();
@@ -811,7 +757,6 @@ void UnregisterAcceleratorGroup(char const* groupNickname)
         return;
     }
 
-    // Only the first node holding the group is removed.
     for (std::list<KeyMapGroup*>::iterator it = s_ActiveGroups.begin();
          it != s_ActiveGroups.end(); ++it)
     {
@@ -822,25 +767,20 @@ void UnregisterAcceleratorGroup(char const* groupNickname)
     }
 }
 
-// Give raw input to the handlers first. Key releases use the modifiers saved at key press.
 // Retail: 0x00577850
 bool KeyMapRouteInputMessage(unsigned message, unsigned wparam, unsigned lparam)
 {
-    // Every message the pump reads comes through here.
     HUDCmdRecord* const record = HUDCommandRecord();
 
-    // Every message clears the auto-repeat flag (Repeat), including the ones that fall out
-    // below.
     HUDDispatchMode mode = HUD_DISPATCH_KEY;
     record->Repeat = false;
 
-    // Only WM_KEYDOWN through WM_SYSKEYUP; WM_DEADCHAR shares the "false" arm.
     unsigned kind = USER_NONE;
     switch (message)
     {
     case WM_KEYDOWN:
     case WM_SYSKEYDOWN:
-        // Repeat = previous state down, transition 0, no context bit.
+        // The key was down before and is not released.
         record->Key = wparam;
         record->Repeat = (lparam & KEY_DATA_STATE_FLAGS) == KEY_DATA_REPEAT;
         kind = USER_KEY;
@@ -869,19 +809,15 @@ bool KeyMapRouteInputMessage(unsigned message, unsigned wparam, unsigned lparam)
 
     record->Modifiers = KeyMapGetModifierState();
 
-    // USER_NONE cannot reach here; USER_KEY and USER_CHAR dispatch as HUD_DISPATCH_KEY, anything
-    // else as HUD_DISPATCH_MOUSE.
     if (kind == USER_NONE)
         return false;
     if (kind > USER_CHAR)
         mode = HUD_DISPATCH_MOUSE;
 
-    // The raw kind (USER_KEY or USER_CHAR) goes to the handler registry first.
     if (HUDDispatchCommand(kind, mode))
         return true;
 
-    // [Hud] hide_key, before the key bindings; not while a text box or a modal dialog holds
-    // the input focus, where the key bindings do not reach either.
+    // Not while a text box or a modal dialog has the input focus.
     if (s_HudHideKey != 0 && kind == USER_KEY && record->KeyDown && !record->Repeat &&
         record->Modifiers == 0 && record->Key == (unsigned)s_HudHideKey &&
         HUDGetInputFocus() == nullptr)
@@ -890,14 +826,13 @@ bool KeyMapRouteInputMessage(unsigned message, unsigned wparam, unsigned lparam)
         return true;
     }
 
-    // No key (WM_CHAR) skips the held-key list and the group walk.
+    // Not for characters.
     if (record->Key != 0)
     {
-        // The live modifiers are restored only when a held key lent its own.
         unsigned const liveModifiers = record->Modifiers;
         bool const restoreModifiers = kind == USER_KEY && TrackHeldKey(record);
 
-        // Consumed returns at once: the lent modifiers are NOT restored on this path.
+        // The modifiers of the press stay in the record here.
         if (DispatchKeyBindings(record, mode))
             return true;
 
@@ -905,17 +840,16 @@ bool KeyMapRouteInputMessage(unsigned message, unsigned wparam, unsigned lparam)
             record->Modifiers = liveModifiers;
     }
 
-    // A key event for VK_MENU itself is always consumed.
+    // Windows would open the window menu.
     if (kind == USER_KEY && wparam == VK_MENU)
         return true;
     return false;
 }
 
-// Both the raw mouse event and its bindings bypass the keyboard focus filter.
+// The input focus does not apply to the mouse.
 // Retail: 0x00577680
 bool KeyMapRouteMouseEvent(HUDCmdRecord const* event)
 {
-    // Called only by MouseDispatchEvents for button and wheel events.
     HUDCmdRecord* const record = HUDCommandRecord();
 
     unsigned kind = USER_NONE;
@@ -971,8 +905,6 @@ bool KeyMapRouteMouseEvent(HUDCmdRecord const* event)
 // Retail: 0x00577dd0
 bool KeyMapFindActiveBinding(unsigned nicknameID, KeyBindingLookup* out)
 {
-    // A command with the id writes out->NicknameID even when it has no binding. Nothing is
-    // null-tested.
     for (KeyMapGroup* const group : s_ActiveGroups)
     {
         for (KeyCmd* const cmd : group->Commands)
@@ -992,18 +924,16 @@ bool KeyMapFindActiveBinding(unsigned nicknameID, KeyBindingLookup* out)
     return false;
 }
 
-// Test live key states, allowing extra modifiers. Only the first three mouse buttons count.
+// Other modifiers can be down too.
 // Retail: 0x005784a0
 bool KeyMapIsCommandHeld(unsigned nicknameID)
 {
-    // Only the first command with this id is looked at.
     KeyCmd* const cmd = FindKeyCmdByNicknameID(nicknameID);
     if (cmd == nullptr)
         return false;
 
     for (KeyBinding const& binding : cmd->Bindings)
     {
-        // Re-read for every binding.
         unsigned const modifiers = KeyMapGetModifierState();
         if ((modifiers & binding.Modifiers) != binding.Modifiers)
             continue;
@@ -1015,8 +945,7 @@ bool KeyMapIsCommandHeld(unsigned nicknameID)
             continue;
         }
 
-        // Mouse buttons 0/1/2 -> bits 1/2/4 of GetClientMouseButtons; any other negative key
-        // tests mask 0 and never matches.
+        // Other mouse buttons never match.
         unsigned mask = 0;
         if (binding.VirtualKey == MOUSE_KEY_BUTTON2)
             mask = MOUSE_BUTTON2_HELD;
@@ -1033,7 +962,6 @@ bool KeyMapIsCommandHeld(unsigned nicknameID)
 // Retail: 0x00577f50
 void KeyMapFormatBindingName(KeyBindingLookup const* binding, wchar_t* dest, unsigned destChars)
 {
-    // GetKeyNameTextW with IDS fallbacks, behind a modifier prefix.
     if (binding == nullptr || dest == nullptr || destChars == 0)
         return;
     dest[0] = L'\0';
@@ -1058,7 +986,6 @@ void KeyMapFormatBindingName(KeyBindingLookup const* binding, wchar_t* dest, uns
         return;
     }
 
-    // Modifiers first (Shift/Control/Alt), then the key name.
     wchar_t prefix[256];
     prefix[0] = L'\0';
     if ((binding->Modifiers & KEY_MOD_SHIFT) != 0)

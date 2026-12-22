@@ -1,6 +1,4 @@
-// The ToolTip hover record: the structure controls fill in to ask for a tool tip.
-// CWinControl, the button control and CWireButtonControl pack it on the stack, every
-// CBaseRichTextWin embeds one, and CNNToolTipControl consumes it.
+// What a control tells the tool tip and the rollover.
 //
 // Retail: freelancer.exe, the ToolTip hover record.
 
@@ -12,7 +10,6 @@
 
 struct ToolTipHoverInfo;
 
-// Each site that builds one writes its fields; until then they are zero.
 struct ToolTipHoverInfo
 {
     ToolTipHoverInfo()
@@ -20,25 +17,23 @@ struct ToolTipHoverInfo
           WorldPos{0.0f, 0.0f, 0.0f}, HalfExtents{0.0f, 0.0f, 0.0f}, Live(false)
     {
     }
-    // Frees the caption. Defined in CargoBarControl.cpp.
     ~ToolTipHoverInfo();
     ToolTipHoverInfo(ToolTipHoverInfo const&) = delete;
     ToolTipHoverInfo& operator=(ToolTipHoverInfo const&) = delete;
 
-    int IDs;                     // label IDS; also the record's key
-    int IDsAlt;                  // alternate IDS the tool tip resolves
-    HUDWideText Caption;         // resolve via IDsAlt when Caption.Text is null
+    int IDs;                     // identifies the control; often the string id
+    int IDsAlt;                  // string id of the text when Caption is empty
+    HUDWideText Caption;         // text; null = use IDsAlt
     FontString Text;
-    int AuxField;                // key command nickname id
+    int AuxField;                // command whose key is shown behind the text
     float WorldPos[3];
     float HalfExtents[3];
     bool Live;
 
-    // IDs -1, IDsAlt 0, AuxField 0, the caption emptied when it has a non-empty buffer, Live false.
-    // WorldPos / HalfExtents / Text are untouched.
+    // Leaves WorldPos, HalfExtents and Text.
     void Reset();
 };
 
-// Guarded forward to the ToolTip singleton's UpdateFromHover.
+// Shows the tool tip in this frame. Does nothing before the tool tip exists.
 void NNToolTipFeedHover(ToolTipHoverInfo const* info);
 

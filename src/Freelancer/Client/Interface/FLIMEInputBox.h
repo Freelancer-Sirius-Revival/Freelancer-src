@@ -1,6 +1,4 @@
-// CFLIMEInputBox: the IME input box a CRichTextEditWin builds while an IMEFocus singleton
-// exists. It takes keys and characters, writes the composed text back into its owner and draws
-// the composition.
+// CFLIMEInputBox, which connects a CRichTextEditWin with the Windows input method (IME).
 //
 // Retail: freelancer.exe, class FLImeInputBox.
 
@@ -17,10 +15,9 @@ public:
     explicit CFLIMEInputBox(CRichTextEditWin* owner);
     ~CFLIMEInputBox() override;
 
-    // IMEInputBox::Resize with {0, 0, right, bottom}.
+    // Uses only the right and bottom edges.
     void Resize(const RECT* rect) override;
     void UpdatedText(const wchar_t* text) override;
-    // Empty.
     void Draw(void* context) override;
     void DrawString(int x, int y, unsigned color, const wchar_t* text) override;
 
@@ -28,8 +25,8 @@ public:
 
 private:
     CRichTextEditWin* m_Owner;
-    CFontStringChild* m_TextString;        // the text DrawString paints
-    CFontStringChild* m_CompositionString; // the composed text, measured for the X offset
+    CFontStringChild* m_TextString;
+    CFontStringChild* m_CompositionString; // the text in composition, for its width
 
     CFLIMEInputBox(CFLIMEInputBox const&) = delete;
     CFLIMEInputBox& operator=(CFLIMEInputBox const&) = delete;

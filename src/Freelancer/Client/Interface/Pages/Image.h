@@ -1,7 +1,5 @@
-// IImage and CUIImage: a full-screen picture held in an ximage.dll BigImage.
-//
-// Three users: the startup screen InitializeEngine shows (a stack local), the loading screen,
-// and the menu logo of CIntroFocus.
+// A picture from a file, drawn over the whole screen: startup picture, loading screen and logo of
+// the menu.
 //
 // Retail: freelancer.exe, Client\Interface\Intro.cpp.
 
@@ -9,7 +7,6 @@
 
 struct IBigImage2;
 
-// A picture that loads from a file and draws over the screen.
 struct IImage
 {
     virtual ~IImage();
@@ -17,24 +14,20 @@ struct IImage
     virtual void Draw() = 0;
 };
 
-// A BMP or TGA picture held in a BigImage.
 struct CUIImage : public IImage  // retail: Image
 {
     CUIImage();
     ~CUIImage() override;
 
-    // By the extension after the last '.', "bmp" (DACOM stricmp) goes to
-    // LoadBmp; everything else, including no extension, to LoadTGA.
+    // Files with another extension than "bmp" are read as TGA.
     bool Load(char const* path) override;
-    // Draw at full height with the current widescreen alignment.
+    // As high as the screen, in 4:3.
     void Draw() override;
 
-    // Release the BigImage and clear m_BigImage.
     void Release();
-    // LoadImageA the DIB <data path>[\]<tgaPath><path> into a BigImage.
+    // Relative to the data path and TGAPath of the intro settings.
     bool LoadBmp(char const* path);
-    // Map the TGA through a "FileSystem" rooted at tgaPath and build a
-    // BigImage from the mapped pixels (32-bit formats only).
+    // Relative to TGAPath. Only images with 32 bits per pixel.
     bool LoadTGA(char const* path);
 
 private:
@@ -44,10 +37,9 @@ private:
     CUIImage& operator=(CUIImage const&) = delete;
 };
 
-// Allocates a CUIImage; null when the allocation fails.
+// Null when there is no memory.
 CUIImage* CreateImage();
 
-// Where CUIImage::Draw puts its 4:3 picture on a wider surface until told otherwise (the
-// original always stretches it): -1 against the left edge, +1 against the right, 0 centred
-// (the default).
+// Place of the picture on a screen wider than 4:3: -1 left, 0 centre (default), 1 right. The
+// original stretches it.
 void ImageSetWidescreenAlign(int side);

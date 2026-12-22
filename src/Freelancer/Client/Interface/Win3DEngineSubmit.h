@@ -1,6 +1,4 @@
-// Engine-instance submit for UI widgets (CNNButtonControl and CNNStaticControl mesh branch),
-// the cursor unproject and the CWinControl ray-versus-box hit test, all through the Win3D
-// scene camera.
+// Draws the meshes of the interface and tests whether a ray hits a box.
 //
 // Retail: freelancer.exe, Win3D engine submit helpers.
 
@@ -11,42 +9,36 @@
 #include "Common/Graphics/MeshHolder.h"
 #include "Space/Cameras/SpaceCamera.h"
 
-// The Win3D scene camera: the submit's arch anchor and the UI unproject camera
-// (Win3DGetCamera).
 extern CSpaceCamera g_Win3DSceneCamera;
 
-// Tinted submit. materialSelector goes to IFLAppearance::GetOverrideMaterial;
-// depthTested picks the depth function and z-write states, restored afterwards. Nothing unless
-// GAME_OPT_SHIP_WIRES is on.
+// Draws in one colour. materialSelector is an index for GetOverrideMaterial. With depthTested the
+// mesh is tested against the depth buffer and does not write to it. Draws nothing when the option
+// SHIP_WIRES is off.
 void SubmitWin3DTintedEngineInstance(void* archAnchor, InstanceIndex engineInstance,
                                      unsigned char materialSelector, unsigned long flags,
                                      ColorRGBA8 const& colour, bool depthTested,
                                      float scale);
 
-// Tinted submit with flags | DRAW_NO_VERTEX_COPY | 0x200, plus DRAW_NO_CHILDREN unless drawChildren
-// is set.
+// The same with the wire material.
 void SubmitWin3DTintedEngineInstanceWrapped(void* archAnchor, InstanceIndex engineInstance,
                                             bool drawChildren,
                                             ColorRGBA8 const& colour,
                                             bool depthTested, float scale,
                                             unsigned long flags);
 
-// Render with ColorizeMaterial, using its own texture when useColorizeTexture is set.
-// Child instances are drawn only when drawChildren is set. Returns 1 for an invalid instance,
-// otherwise the renderer's result, which the solar object uses for its LOD.
+// Draws tinted with colour. useColorizeTexture replaces the texture of the mesh. Returns the result
+// of RenderInstance, or 1 for an invalid instance.
 int SubmitWin3DMaterialEngineInstance(void* camera, InstanceIndex engineInstance, bool drawChildren,
                                       ColorRGBA8 const& colour,
                                       bool depthTested, float scale,
                                       bool useColorizeTexture, unsigned long flags);
 
-// The outlined wire: the material submit in black with depthTested false and parameter 0xa off,
-// then the tinted submit with colour and flags | DRAW_NO_VERTEX_COPY | DRAW_NO_CULL
-// (| DRAW_NO_CHILDREN unless drawChildren is set).
+// Draws the mesh black and the wires in front of it in colour.
 void SubmitWin3DOutlinedEngineInstance(void* camera, InstanceIndex engineInstance,
                                        bool drawChildren, ColorRGBA8 const& colour,
                                        float scale, unsigned long flags);
 
-// Three slab tests, strict < half.
+// rayDir starts at the origin. The edges of the box do not count.
 bool Win3DRayHitsAABBHalfExtents(Vector const* halfExtents, Transform const* xform,
                                  Vector const* rayDir);
 

@@ -1,4 +1,4 @@
-// CUIListBox: the PAGE_*.page list widget.
+// CUIListBox: the list in a page file (UIListBox).
 //
 // Retail: freelancer.exe, class UIListBox.
 
@@ -6,8 +6,6 @@
 
 #include "Interface/Controls/UIListBoxBase.h"
 
-// A CUIListBoxBase that keeps the payload's unprojected extent, projects it on every transform
-// and draws the layout frame while g_UIPageLayoutFrames is set (never in the shipped game).
 class CUIListBox : public CUIListBoxBase
 {
 public:
@@ -19,8 +17,8 @@ public:
     void Draw() override;
 
 private:
-    float m_LocalWidth;                       // unprojected width (Create's payload)
-    float m_LocalHeight;                      // unprojected height (Create's payload)
+    float m_LocalWidth;                       // size in the page file, before the page's transform
+    float m_LocalHeight;
 
 private:
     CUIListBox(CUIListBox const&) = delete;

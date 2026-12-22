@@ -1,5 +1,4 @@
-// CUIRichTextWin: the PAGE_*.page rich text widget's destructor and creation. Declared in
-// UIRichTextWin.h.
+// CUIRichTextWin.
 //
 // Retail: freelancer.exe, class UIRichTextWin.
 
@@ -20,8 +19,6 @@ CUIRichTextWin::~CUIRichTextWin()
 // Retail: 0x0059bfa0
 bool CUIRichTextWin::Create(CWin3D* newParent, void* data)
 {
-    // CRichTextWin's Create without a payload, then the page payload's size into m_NormWidth /
-    // m_NormHeight.
     bool const created = CRichTextWin::Create(newParent, nullptr);
     if (created && data != nullptr)
     {

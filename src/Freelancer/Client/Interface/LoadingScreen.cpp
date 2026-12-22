@@ -1,5 +1,4 @@
-// CLoadingScreen and CLoadingProgressBar: the loading screen and its progress bar (refresh,
-// update, draw, registration with Common.dll). Declared in LoadingScreen.h.
+// The loading screen.
 //
 // Retail: freelancer.exe, classes LoadingScreen and LoadingProgressBar.
 
@@ -27,26 +26,18 @@
 
 bool g_LoadingScreenStarted = false;
 
-// Constants local to this file.
 namespace
 {
-    // The bar starts this long after a reset.
+    // After Reset.
     constexpr double BAR_DELAY_SECONDS = 2.0;
-    // A refresh redraws only when more time has passed since the last update.
     constexpr float MIN_UPDATE_INTERVAL_SECONDS = 0.05f;
-    // Update's time step that restarts the bar's animation.
     constexpr float RESTART_ANIMATION_STEP = -1.0f;
 } // namespace
 
-// Variables local to this file.
 namespace
 {
     CLoadingScreen s_LoadingScreen;
 } // namespace
-
-// ---------------------------------------------------------------------------------------
-// CLoadingProgressBar
-// ---------------------------------------------------------------------------------------
 
 CLoadingProgressBar::CLoadingProgressBar()
 {
@@ -90,7 +81,6 @@ bool CLoadingProgressBar::Create(CWin3D* newParent, void* data)
 // Retail: 0x00578cd0
 void CLoadingProgressBar::Update()
 {
-    // Shown (and active) only while the bar runs.
     if (g_LoadingScreenStarted)
     {
         SetHiddenWithChildren(false);
@@ -107,7 +97,6 @@ void CLoadingProgressBar::Update()
 // Retail: 0x00578d10
 void CLoadingProgressBar::UpdateInactive()
 {
-    // Re-activate once the bar runs, then CWin3D's.
     if (g_LoadingScreenStarted)
     {
         SetHiddenWithChildren(false);
@@ -120,10 +109,6 @@ void CLoadingProgressBar::UpdateInactive()
 void CLoadingProgressBar::Draw()
 {
 }
-
-// ---------------------------------------------------------------------------------------
-// CLoadingScreen
-// ---------------------------------------------------------------------------------------
 
 // Retail: 0x00579110
 CLoadingScreen::CLoadingScreen()
@@ -138,11 +123,9 @@ CLoadingScreen::CLoadingScreen()
 // Retail: 0x00579150
 CLoadingScreen::~CLoadingScreen()
 {
-    // The pointer is not cleared.
     delete m_Screen;
 }
 
-// Delay the bar for two seconds, then throttle refreshes to about 20 per second.
 // Retail: 0x00578e90
 void CLoadingScreen::Refresh()
 {
@@ -152,7 +135,6 @@ void CLoadingScreen::Refresh()
     long long const now = Timing::ReadTicks();
     if (!g_LoadingScreenStarted)
     {
-        // Only more than two seconds since the reset starts the bar (virtually, through Start).
         long long const sinceReset = now - m_ResetTicks;
         if (Timing::Seconds(sinceReset) > BAR_DELAY_SECONDS)
             Start();
@@ -172,15 +154,14 @@ void CLoadingScreen::Start()
     Update(RESTART_ANIMATION_STEP);
 }
 
-// Draw the image and bar directly. A negative time step resets the animation.
+// A negative deltaSeconds restarts the animation.
 // Retail: 0x00578f70
 void CLoadingScreen::Update(float deltaSeconds)
 {
     if (m_Disabled)
         return;
     m_LastUpdateTicks = Timing::ReadTicks();
-    // RenderMgrFrameReadyToDraw also draws while an inactive windowed single-player game has
-    // [Developer] run_when_inactive on.
+    // Also true for an inactive window with [Developer] run_when_inactive.
     if (!RenderMgrFrameReadyToDraw())
         return;
     if (!BeginClientRenderFrame())
@@ -200,7 +181,6 @@ void CLoadingScreen::Update(float deltaSeconds)
     {
         Win3DBeginDraw();
         CLoadingProgressBar* const bar = m_ProgressBar;
-        // A negative dt resets.
         if (deltaSeconds < 0.0f)
         {
             bar->Phase = 0.0f;
@@ -221,7 +201,6 @@ void CLoadingScreen::Update(float deltaSeconds)
         }
         if (bar->Text != nullptr)
         {
-            // The override takes a copy of the idle colour.
             ColorRGBA8 color = NNUIPulseIdleColor();
             bar->Text->SetColourOverride(color, true);
             bar->Text->Draw();
@@ -237,7 +216,6 @@ void CLoadingScreen::Update(float deltaSeconds)
 // Retail: 0x00578d50
 void CLoadingScreen::CreateProgressBar()
 {
-    // Only once.
     if (m_ProgressBar != nullptr)
         return;
     CLoadingProgressBar* const bar = new CLoadingProgressBar();
@@ -259,7 +237,7 @@ void LoadingScreenRegister()
     RegisterLoadingScreen(&s_LoadingScreen);
 }
 
-// Restart the delay and leave the previous frame visible when there is no image.
+// Without an image the last frame stays visible.
 // Retail: 0x00579190
 void CLoadingScreen::Reset()
 {
@@ -283,7 +261,6 @@ void CLoadingScreen::Shutdown()
     s_LoadingScreen.m_Disabled = true;
 }
 
-// Discard the previous image before attempting to load its replacement.
 // Retail: 0x00579220
 bool CLoadingScreen::SetImage(char const* path)
 {
@@ -322,7 +299,6 @@ void CLoadingScreen::SetClear(bool value)
 // Retail: 0x00579290
 void LoadingScreenStart()
 {
-    // Update called directly, not through the virtual Start.
     g_LoadingScreenStarted = true;
     s_LoadingScreen.Update(RESTART_ANIMATION_STEP);
 }

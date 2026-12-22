@@ -1,11 +1,9 @@
-// The NeuroNet and HUD mesh that only draws: frames, gauges, cargo bars and the menu "bImg"
-// plates. It can rotate, render into a window of its own and be coloured by properties.
+// CNNStaticControl, a mesh without a function: frames, gauges, backgrounds of the menus. It can
+// turn, have its own colours and be drawn with its own camera.
 //
 // Retail: freelancer.exe, Client\Interface\StaticControl.cpp, class StaticControl.
 
 #pragma once
-
-// Built by the "StaticControl" WinFactory and directly by CWinControl::CreateStaticControl.
 
 #include "Space/Cameras/SpaceCamera.h"
 #include "Common/ColorRGBA8.h"
@@ -23,7 +21,7 @@ public:
 
     void SetPosition(Vector const* newPosition) override;
     void SetOrientation(Matrix const* newOrientation) override;
-    // data is the INIReader positioned on this control's section
+    // data is the INIReader at the section of the control, or null.
     bool Create(CWin3D* newParent, void* data) override;
     void Update() override;
     void Draw() override;
@@ -31,7 +29,6 @@ public:
     void ShowToolTip() override;
     intptr_t SetProperty(int msg, uintptr_t param2, uintptr_t param3) override;
 
-    // m_ForceRadius / m_RotationSpeed arrive as ints and are stored as floats.
     void Init(char const* newMeshPath, Vector const* newOffset, char const* hardpoint,
               Vector const* newHalfExtents, bool newNoZEnable, bool newZClear,
               bool newNoMeshRender, bool newNoWireRender,
@@ -40,7 +37,6 @@ public:
               bool newEnableRotation, Vector const* newStartYpr);
 
     void SetUseColours(bool value) { m_UseColours = value; }
-    // The mesh / wire colour bytes, RGBA in order.
     void SetMeshColour(unsigned char r, unsigned char g, unsigned char b, unsigned char a)
     {
         m_MeshColour = {r, g, b, a};
@@ -51,32 +47,29 @@ public:
     }
 
 private:
-    // The current angles in radians; the instance's orientation is the parent's turned by
-    // these three (SetOrientation).
+    // Angles of the mesh in radians, relative to the control.
     float m_CurRoll;
     float m_CurPitch;
     float m_CurYaw;
-    // "starting_yaw_pitch_roll" as x yaw, y pitch, z roll; Update snaps the current angles
-    // back to these while rotation is off.
+    // "starting_yaw_pitch_roll" as yaw, pitch, roll: the angles while the rotation is off.
     Vector m_StartYpr;
     bool m_NoMeshRender;
     bool m_NoWireRender;
     bool m_NoColoring;
-    bool m_UseColours;    // draw in m_MeshColour / m_WireColour (STATIC_PROP_COLOURS)
+    bool m_UseColours;    // use the two colours below
     bool m_EnableRotation;
     bool m_RenderToWindow;
     bool m_ZClear;
-    CSpaceCamera m_Camera;         // the render-to-window camera
+    CSpaceCamera m_Camera;         // for m_RenderToWindow
     ColorRGBA8 m_MeshColour;
     ColorRGBA8 m_WireColour;
-    float m_ForceRadius;           // the draw scale is m_ForceRadius / the instance's radius
-    float m_RotationSpeed;         // radians per second added to the yaw while rotation is on
+    float m_ForceRadius;           // draws the mesh with this radius; 0 = its own size
+    float m_RotationSpeed;         // of the yaw, in radians per second
 
 private:
-    // The pixel rectangle (left, top, right, bottom) of the box of HalfExtents around centre.
-    // False when a corner lies outside the render surface.
+    // The pixel rectangle (left, top, right, bottom) of the box HalfExtents around centre. False
+    // when a corner is outside the screen.
     bool ProjectWindowRect(Vector const& centre, int (&outRect)[4]) const;
-    // The mesh pass in colour, scaled by scale.
     void DrawMesh(CSpaceCamera* viewCamera, ColorRGBA8 const& colour, float scale);
 
     CNNStaticControl(CNNStaticControl const&) = delete;

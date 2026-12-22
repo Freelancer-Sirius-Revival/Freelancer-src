@@ -1,4 +1,4 @@
-// CUIStaticText: the PAGE_*.page caption widget, a CTextWin.
+// CUIStaticText: a line of text in a page file (UIStaticText).
 //
 // Retail: freelancer.exe, class UIStaticText.
 
@@ -8,7 +8,6 @@
 
 #include <stddef.h>
 
-// Draw frames the layout while g_UIPageLayoutFrames is set (never in the shipped game).
 class CUIStaticText : public CTextWin
 {
 public:
@@ -21,6 +20,6 @@ public:
     void Draw() override;
 
 private:
-    float m_LocalWidth;             // the payload's Right
-    float m_LocalHeight;              // the payload's Bottom
+    float m_LocalWidth;             // size in the page file, before the page's transform
+    float m_LocalHeight;
 };

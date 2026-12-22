@@ -1,4 +1,4 @@
-// CCargoBarControl: drawing and properties of the hold bar. Declared in CargoBarControl.h.
+// CCargoBarControl.
 //
 // Retail: freelancer.exe, class CargoBarControl.
 
@@ -22,10 +22,9 @@
 
 CWinfactory<CCargoBarControl> g_CargoBarControlFactory("CargoBarControl");
 
-// Helpers local to this file.
 namespace
 {
-    // The high 16-bit word of WIN_PROP_RENDER_FLAGS's param2 (no_wire_render): no border.
+    // The part of param2 that holds RENDER_ARG_NO_WIRE_RENDER: no border.
     uintptr_t const RENDER_FLAGS_HIGH_WORD = 0xffff0000;
 
     void SetIdentity9(Matrix* m)
@@ -34,8 +33,6 @@ namespace
     }
 } // namespace
 
-// The start values after the ToolTipHoverInfo constructor. The record's trailing fields are
-// zeroed too.
 void ToolTipHoverInit(ToolTipHoverInfo* info)
 {
     info->IDs = -1;
@@ -44,7 +41,6 @@ void ToolTipHoverInit(ToolTipHoverInfo* info)
     info->Live = false;
 }
 
-// Grows the caption buffer to length + 1, then wcsncpy and a terminating NUL.
 void ToolTipHoverSetCaption(ToolTipHoverInfo* info, wchar_t const* text)
 {
     info->Caption.Assign(text, (unsigned)wcslen(text));
@@ -56,11 +52,9 @@ ToolTipHoverInfo::~ToolTipHoverInfo()
     Caption.Free();
 }
 
-// Helpers local to this file.
 namespace
 {
 
-    // One filled quad in the current colour, z = 0, in the vertex order of every quad in Draw.
     void DrawBarQuad(float x0, float y0, float width, float height)
     {
         Win3DBegin(WIN3D_QUADS);
@@ -88,7 +82,6 @@ CCargoBarControl::CCargoBarControl()
     m_ToolTip2IDs = 0;
     m_Border = true;
     m_Show = true;
-    // The segment colour is yellow.
     m_HighlightColor = {0xff, 0xff, 0, 0xff};
 }
 
@@ -101,7 +94,7 @@ int CCargoBarControl::GetHitPriority()
 // Retail: 0x00401e90
 void CCargoBarControl::RefreshAttachment()
 {
-    // Empty: the bar does not re-attach to a hardpoint.
+    // The transform of the hardpoint is read once, in Create or Init.
 }
 
 // Retail: 0x0055ea20
@@ -126,11 +119,9 @@ void CCargoBarControl::GetAttachPosition(Vector* outPosition)
     *outPosition = {0.0f, 0.0f, 0.0f};
 }
 
-// Read the bar settings from the INI file and capture the parent hardpoint transform once.
 // Retail: 0x0055eb40
 bool CCargoBarControl::Create(CWin3D* newParent, void* data)
 {
-    // CWin3D's Create, then the INI keys.
     bool const result = CWin3D::Create(newParent, nullptr);
     INIReader* const ini = static_cast<INIReader*>(data);
     if (ini == nullptr || !result)
@@ -142,7 +133,6 @@ bool CCargoBarControl::Create(CWin3D* newParent, void* data)
         {
             SetMesh(ini->GetValueString(), 0);
         }
-        // "offset" is tested even after "mesh" matched.
         if (ini->IsValue("offset"))
         {
             Offset = ini->GetVector();
@@ -150,7 +140,7 @@ bool CCargoBarControl::Create(CWin3D* newParent, void* data)
         }
         if (ini->IsValue("hardpoint"))
         {
-            // The new parent's hardpoint; neither m_HardpointName nor m_Attached is written.
+            // Does not set m_HardpointName and m_Attached.
             SetIdentity9(&m_AttachXform.rotation);
             m_AttachXform.translation.z = 0.0f;
             m_AttachXform.translation.y = 0.0f;
@@ -186,7 +176,6 @@ bool CCargoBarControl::Create(CWin3D* newParent, void* data)
         }
         if (ini->IsValue("color"))
         {
-            // Components 2, 1, 0 are read first, then 3.
             double const blue = ini->GetValueFloat(2);
             double const green = ini->GetValueFloat(1);
             double const red = ini->GetValueFloat(0);
@@ -210,7 +199,6 @@ bool CCargoBarControl::Create(CWin3D* newParent, void* data)
     return result;
 }
 
-// Set up a bar created directly by its parent.
 // Retail: 0x0055ee80
 void CCargoBarControl::Init(char const* meshPath, Vector const* newOffset, char const* hardpoint,
                            Vector const* newHalfExtents, bool newHorizontal,
@@ -240,7 +228,7 @@ void CCargoBarControl::Init(char const* meshPath, Vector const* newOffset, char 
     m_HighlightColor = newHighlightColor;
 }
 
-// Fill from the left or bottom. Both highlighted segments count towards the used capacity.
+// Fills from the left or from below. Both segments are part of the used capacity.
 // Retail: 0x0055ef60
 void CCargoBarControl::Draw()
 {
@@ -261,7 +249,6 @@ void CCargoBarControl::Draw()
     ColorRGBA8 const chrome = g_HUDChromeColorRGBA;
     ColorRGBA8 const segment = m_HighlightColor;
 
-    // Nothing but the border when m_Capacity == 0.
     if (m_Capacity != 0.0f)
     {
         float const width = HalfExtents.x + HalfExtents.x;
@@ -271,7 +258,7 @@ void CCargoBarControl::Draw()
         {
             if (width != 0.0f)
             {
-                // The head segment from the left edge.
+                // The head segment, from the left edge.
                 float headLength = 0.0f;
                 if (m_HeadSegment != 0.0f)
                 {
@@ -280,8 +267,7 @@ void CCargoBarControl::Draw()
                     DrawBarQuad(-HalfExtents.x, -HalfExtents.y, headLength, height);
                 }
 
-                // The tail segment ends at m_Used. Unlike the head, it scales through a double
-                // reciprocal.
+                // The tail segment ends at m_Used.
                 double const inverse = 1.0 / m_Capacity;
                 float const usedLength = (float)(inverse * m_Used * width);
                 float tailLength = 0.0f;
@@ -300,7 +286,7 @@ void CCargoBarControl::Draw()
         }
         else if (height != 0.0f)
         {
-            // The same bottom-up along y, full width across.
+            // The same upwards.
             float headLength = 0.0f;
             if (m_HeadSegment != 0.0f)
             {
@@ -343,7 +329,6 @@ void CCargoBarControl::Draw()
 // Retail: 0x0055f5a0
 void CCargoBarControl::SetPosition(Vector const* newPosition)
 {
-    // CWinControl's with the attach position added.
     Vector attach;
     GetAttachPosition(&attach);
     Vector placed;
@@ -356,14 +341,13 @@ void CCargoBarControl::SetPosition(Vector const* newPosition)
 // Retail: 0x0055f5f0
 void CCargoBarControl::SetOrientation(Matrix const* newOrientation)
 {
-    // CWinControl's on newOrientation * the attach orientation.
     Matrix attach;
     GetAttachOrientation(&attach);
     Matrix copy = MultiplyMatrices(*newOrientation, attach);
     CWinControl::SetOrientation(&copy);
 }
 
-// Feed the tooltip while hovered. A tooltip2 prefix takes precedence over a plain tooltip ID.
+// A tooltip2 text takes precedence over a plain tool tip.
 // Retail: 0x0055f660
 void CCargoBarControl::Update()
 {
@@ -371,7 +355,7 @@ void CCargoBarControl::Update()
     {
         if (m_ToolTip2IDs != 0)
         {
-            // "<IDS> used/capacity", keyed by this control.
+            // The address of the control identifies the tool tip.
             int const usedCount = (int)m_Used;
             int const capacityCount = (int)m_Capacity;
             wchar_t name[0x100];
@@ -385,7 +369,6 @@ void CCargoBarControl::Update()
         }
         else if (m_ToolTipIDs != 0)
         {
-            // The plain tooltip id, which is also the record's key.
             ToolTipHoverInfo info;
             info.IDsAlt = m_ToolTipIDs;
             info.IDs = m_ToolTipIDs;
@@ -393,7 +376,6 @@ void CCargoBarControl::Update()
         }
         else
         {
-            // "used/capacity", keyed by this control.
             int const usedCount = (int)m_Used;
             int const capacityCount = (int)m_Capacity;
             wchar_t text[0x100];
@@ -411,7 +393,6 @@ void CCargoBarControl::Update()
 // Retail: 0x0055fa00
 void CCargoBarControl::MouseEnter(Vector const*)
 {
-    // The parent WinControl hears WIN_NOTIFY_HIGHLIGHT with this.
     m_Hovered = true;
     TellParent(WIN_NOTIFY_HIGHLIGHT);
 }
@@ -426,8 +407,7 @@ void CCargoBarControl::MouseLeave(Vector const*)
 // Retail: 0x0055fa80
 bool CCargoBarControl::HitTest(Vector const* ray)
 {
-    // Unlike CWinControl's there is no instance transform, no hit offset
-    // and no parent notification.
+    // Without the hit offset and the notification of CWinControl.
     Transform xform;
     xform.rotation = Placement.rotation;
     xform.translation.x = Placement.translation.x + Offset.x;
@@ -436,7 +416,7 @@ bool CCargoBarControl::HitTest(Vector const* ray)
     return Win3DRayHitsAABBHalfExtents(&HalfExtents, &xform, ray);
 }
 
-// Handle properties locally. Disabling the bar suppresses drawing without deactivating it.
+// WIN_PROP_DISABLE hides the bar but leaves it active.
 // Retail: 0x0055fb00
 intptr_t CCargoBarControl::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
 {
@@ -460,13 +440,11 @@ intptr_t CCargoBarControl::SetProperty(int msg, uintptr_t param2, uintptr_t para
         break;
     case WIN_NOTIFY_HIGHLIGHT:
     case WIN_NOTIFY_UNHIGHLIGHT:
-        // Taken without an effect.
         break;
     case BAR_PROP_COLOUR:
         m_Color = UnpackRGBA((unsigned long)param2);
         break;
     case BAR_PROP_FILL:
-        // The arguments convert as unsigned.
         m_Capacity = (float)(unsigned)param2;
         m_Used = (float)(unsigned)param3;
         break;

@@ -1,5 +1,4 @@
-// CUIShipViewControl: the PAGE_*.page ship preview widget, a CShipViewControl whose size comes
-// from the page line and whose view box follows the widget's transform.
+// CUIShipViewControl: the ship in a page file (UIShipViewControl).
 //
 // Retail: freelancer.exe, Client\Interface\UIWin.cpp.
 
@@ -10,7 +9,6 @@
 class CUIShipViewControl : public CShipViewControl
 {
 public:
-    // m_HalfExtent is written by Create.
     CUIShipViewControl();
     ~CUIShipViewControl() override;
 

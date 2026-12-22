@@ -1,18 +1,11 @@
-// CScrollControl: the NeuroNet mesh scroll bar. A back plate, "next" and "prev" buttons and a
-// thumb that slides between two hardpoints, each a mesh of its own, over an integer range.
+// CScrollControl: the scroll bar of the NeuroNet, with a back plate, two buttons and a thumb
+// between two hardpoints, each with its own mesh.
 //
 // Retail: freelancer.exe, class ScrollControl.
 
 #pragma once
 
-// Built by the "ScrollControl" window factory, and directly by CWinControl::CreateScrollControl,
-// which the trade lists use. MouseOver and MouseLeave both forward to MouseEnter.
-//
-// Each of the three buttons is one ScrollControlPart; the thumb has two hardpoint transforms
-// (its ends of travel) and a current transform interpolated between them by the value.
-//
-// The value is reported to the parent CWinControl as SetProperty(WIN_NOTIFY_SCROLL_VALUE, this,
-// m_Value) whenever the user changes it (NotifyValue and its inlined copies).
+// When the player changes the value, the parent gets WIN_NOTIFY_SCROLL_VALUE with it.
 
 #include "Interface/WinControl.h"
 
@@ -22,15 +15,15 @@
 #include <stddef.h>
 #include <stdint.h>
 
-// One button of the bar (back plate, next, prev).
+// Back plate or button. <part> is back, nextb or prevb.
 struct ScrollControlPart
 {
     CClientMeshHolder Holder;    // "<part>_mesh"
     Vector Offset;              // "<part>_offset"
-    Transform Xform;            // the instance transform: HP moved by Offset + position
-    Vector MouseSize;           // "<part>_mouse" -- the half extents the ray is tested on
-    bool NoMeshRender;          // "<part>_no_mesh_render" -- skip the untinted pass
-    Transform HP;               // "<part>_hp" -- the parent's hardpoint (identity if none)
+    Transform Xform;            // place of the mesh
+    Vector MouseSize;           // "<part>_mouse": half extents for the hit test
+    bool NoMeshRender;          // "<part>_no_mesh_render": only the glow is drawn
+    Transform HP;               // "<part>_hp": hardpoint of the parent
 };
 
 class CScrollControl : public CWinControl  // retail: ScrollControl
@@ -39,9 +32,8 @@ public:
     CScrollControl();
     ~CScrollControl() override;
 
-    // The argument list of CreateScrollControl after the name. A null mesh leaves that holder
-    // alone; a null hardpoint name leaves that transform alone. A null prevMesh skips the whole
-    // prev block (offset, hardpoint, mouse, no-mesh-render).
+    // A null mesh or hardpoint name leaves that part as it is. Without prevMesh the previous button
+    // is not set up at all.
     void Init(char const* backMesh, Vector const* backOffset, char const* backHP,
               Vector const* backMouse, bool backNoMeshRender, char const* nextMesh,
               Vector const* nextOffset, char const* nextHP, Vector const* nextMouse,
@@ -52,7 +44,6 @@ public:
               bool newThumbNoMeshRender, int newMinRange, int newMaxRange, int newPageSize,
               bool newSliderBehavior, bool newNoZEnable);
 
-    // --- CWin3D / CWinControl overrides ---
     bool HitTest(Vector const* ray) override;
     void SetPosition(Vector const* newPosition) override;
     void SetOrientation(Matrix const* newOrientation) override;
@@ -67,24 +58,21 @@ public:
     intptr_t SetProperty(int msg, uintptr_t param2, uintptr_t param3) override;
     void AddAttachOffset(Vector const* delta) override;
 
-    // The thumb transform for the current value (valid only for
-    // MinRange < MaxRange and MinRange <= m_Value <= MaxRange; otherwise m_ThumbValid is
-    // cleared and nothing moves).
+    // Moves the thumb to the current value. With an empty range or a value outside it the thumb
+    // becomes invalid, and the bar is not drawn and takes no input.
     void UpdateThumb();
-    // Rebuild every part transform from its hardpoint, offset and the control's
-    // position, push them to the engine, then UpdateThumb.
+    // Moves all parts to the position of the control.
     void UpdateLayout();
-    // Which way a click on the back plate pages: m_PageTowardMin.
+    // Sets m_PageTowardMin from the side of the thumb that the mouse is on.
     void ChoosePageDirection(unsigned screenX, unsigned screenY);
-    // One page towards the cursor, while the thumb has not reached it.
+    // One page towards the mouse, as long as the thumb has not reached it.
     void PageStep();
-    // The value under the cursor projected on the thumb's track.
+    // Moves the thumb to the point of its track that is nearest to the mouse.
     void DragThumb(unsigned screenX, unsigned screenY);
-    // Tells the parent WIN_NOTIFY_SCROLL_VALUE with m_Value.
+    // Sends WIN_NOTIFY_SCROLL_VALUE to the parent.
     void NotifyValue();
 
-    // The back, next and prev parts' and the thumb's mouse boxes taken from their meshes
-    // (WinControlHalfExtentsFromMesh), in that order.
+    // Sets the mouse areas to the size of the meshes.
     void PartHalfExtentsFromMeshes()
     {
         WinControlHalfExtentsFromMesh(&m_Back.MouseSize, &m_Back.Holder);
@@ -93,27 +81,26 @@ public:
         WinControlHalfExtentsFromMesh(&m_ThumbMouse, &m_ThumbHolder);
     }
     int GetValue() const { return m_Value; }
-    // Mouse wheel scrolling: the value moved by lines button steps (negative toward the
-    // minimum) and reported as a button press reports it. False for a slider, which the wheel
-    // leaves alone.
+    // Moves by lines button steps, negative towards the minimum. False for a slider, which ignores
+    // the wheel.
     bool ScrollByWheel(int lines);
 
 private:
-    // The value moved by one button step within the range, and reported when it moved.
+    // One button step.
     void StepTowardMax();
     void StepTowardMin();
-    // The mouse capture ends and held, the flag of the part it was for, is cleared.
+    // Releases the mouse and clears held, the flag of the pressed part.
     void ReleasePart(bool& held);
 
-    ScrollControlPart m_Back;         // "back_*"
+    ScrollControlPart m_Back;
     ScrollControlPart m_Next;         // "nextb_*"
     ScrollControlPart m_Prev;         // "prevb_*"
     CClientMeshHolder m_ThumbHolder;   // "thumb_mesh"
-    Transform m_ThumbStart;           // m_ThumbHP0 moved by m_ThumbOffset0 + position
-    Transform m_ThumbEnd;             // m_ThumbHP1 moved by m_ThumbOffset1 + position
+    Transform m_ThumbStart;           // place of the thumb at MinRange
+    Transform m_ThumbEnd;             // place of the thumb at MaxRange
     Vector m_ThumbOffset0;            // "thumb_offset0"
     Vector m_ThumbOffset1;            // "thumb_offset1"
-    Transform m_ThumbXform;           // the thumb now
+    Transform m_ThumbXform;           // place of the thumb now
     Vector m_ThumbMouse;              // "thumb_mouse"
     bool m_ThumbNoMeshRender; // "thumb_no_mesh_render"
     Transform m_ThumbHP0;             // "thumb_hp0"
@@ -122,20 +109,20 @@ public:
     int MinRange;                    // "min_range"
     int MaxRange;                    // "max_range"
 private:
-    int m_PageSize;                    // "page_size" (ctor 1)
+    int m_PageSize;                    // "page_size"
     int m_Value;
-    int m_Step;                        // the button step (ctor 1; SCROLL_PROP_SET_PAGE)
-    bool m_SliderBehavior;   // "slider_behavior": a back click drags the thumb
-    bool m_ThumbValid;       // set by UpdateThumb
-    float m_RepeatTime;                // the last auto-repeat; not set by the ctor
-    bool m_Dragging;         // the thumb follows the cursor
-    bool m_Paging;           // the back plate is held: page every 0.3 s
-    bool m_NextPressed;      // the next button is held: step every 0.3 s
-    bool m_PrevPressed;      // the prev button is held
+    int m_Step;                        // of the buttons
+    bool m_SliderBehavior;   // "slider_behavior": a click on the back plate drags the thumb
+    bool m_ThumbValid;
+    float m_RepeatTime;                // time of the last step of a held part
+    bool m_Dragging;
+    bool m_Paging;           // the back plate is held
+    bool m_NextPressed;      // the button is held
+    bool m_PrevPressed;
     bool m_ThumbHover;
     bool m_NextHover;
     bool m_PrevHover;
-    bool m_PageTowardMin;    // ChoosePageDirection; not set by the ctor
+    bool m_PageTowardMin;
 
     CScrollControl(CScrollControl const&) = delete;
     CScrollControl& operator=(CScrollControl const&) = delete;

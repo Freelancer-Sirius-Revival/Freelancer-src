@@ -1,6 +1,4 @@
-// CIntroFocus, the main-menu client state: the state object and its Init and Destroy, starting
-// a single-player session, the EnterState switch that builds each menu page, the Update that
-// moves between states, and the intro mode request accessors. Declared in MenuNavState.h.
+// CIntroFocus: the states of the main menu and their pages.
 //
 // Retail: freelancer.exe, Client\Interface\Intro.cpp, class IntroFocus.
 
@@ -77,25 +75,21 @@
 
 int g_VersionFormatIds = IDS_VERSION_FORMAT;
 
-// Types and helpers local to this file.
 namespace
 {
-    // The main menu column: y = MAIN_COLUMN_POS_Y0 - i * MAIN_COLUMN_POS_Y_STEP.
+    // Place of the entries of the main menu, from top to bottom.
     float const MAIN_COLUMN_POS_X = -0.330000013f;
     float const MAIN_COLUMN_POS_Z = -1.0f;
     float const MAIN_COLUMN_POS_Y0 = 0.155000001f;
     float const MAIN_COLUMN_POS_Y_STEP = 0.081500001f;
     float const MAIN_COLUMN_BOX_WIDTH = 0.25f;
-    // The caption box height of the main menu entries and the version line, the same at every
-    // screen height: that of a 15-pixel line.
     float const MAIN_COLUMN_BOX_HEIGHT = 0.03f;
 
-    // The longest frame time the intro scene, its script and the room objects advance by.
+    // Longest step of the scene, the scripts and the room objects.
     constexpr double MAX_SCENE_FRAME_SECONDS = 0.2;
     constexpr double MILLISECONDS_PER_SECOND = 1000.0;
     constexpr double SECONDS_PER_MILLISECOND = 0.001;
 
-    // The "Version" TextControl position.
     float const VERSION_POS_X = 0.319999993f;
     float const VERSION_POS_Y = -0.349999994f;
     float const VERSION_POS_Z = -1.0f;
@@ -110,7 +104,6 @@ namespace
     char const PAGE_CHARACTER_CREATE[] = "Interface\\intro\\PAGE_CharacterCreate.page";
     char const PAGE_CHAR_SELECT_SINGLE[] = "Interface\\intro\\PAGE_CharSelectSingle.page";
 
-    // The five CTextMsgButtons: caption IDS and ProcessMessage command.
     struct MainColumnSlot
     {
         unsigned LabelIDs;
@@ -125,14 +118,11 @@ namespace
         {IDS_EXIT, MENU_STATE_EXIT},
     };
 
-    // Whether the main menu shows NEW GAME and LOAD GAME ([MainMenu]
-    // show_single_player_buttons) and MULTIPLAYER ([MainMenu] show_multiplayer_button).
+    // [MainMenu] show_single_player_buttons, show_multiplayer_button.
     bool s_ShowSinglePlayerButtons = true;
     bool s_ShowMultiplayerButton = true;
 
-    // How many intro bases (Intro1_Base, Intro2_Base, ...) the menu picks from, 0 for as many
-    // as universe.ini has ([MainMenu] intro_bases), and whether each visit of the menu picks
-    // anew ([MainMenu] new_intro_each_visit).
+    // [MainMenu] intro_bases (0 = as many as universe.ini has) and new_intro_each_visit.
     constexpr int DEFAULT_INTRO_BASE_COUNT = 3;
     int s_IntroBaseCount = DEFAULT_INTRO_BASE_COUNT;
     bool s_NewIntroEachVisit = true;
@@ -165,7 +155,6 @@ namespace
 
     DecompExtended::Registration s_MainMenuKeysRegistration(MAIN_MENU_KEYS);
 
-    // Whether the main column shows the entry of command.
     bool MainColumnSlotShown(MenuState command)
     {
         if (command == MENU_STATE_NEW_GAME || command == MENU_STATE_LOAD_GAME)
@@ -175,9 +164,8 @@ namespace
         return true;
     }
 
-    // The intro base the menu enters: a three-way pick at start-up, unless
-    // [MainMenu] intro_bases names another count or new_intro_each_visit asks for a new pick.
-    // Returns the 1-based number N of IntroN_Base.
+    // Returns N of IntroN_Base. The pick at startup counts only with three bases and
+    // new_intro_each_visit off.
     int PickIntroBaseNumber()
     {
         static int s_PickedNumber = 0;
@@ -211,12 +199,9 @@ namespace
     IntroMode s_IntroModeRequest = INTRO_MODE_NONE;
     IntroMode s_IntroModeLatch = INTRO_MODE_NONE;
 
-    // Set on entering MENU_STATE_SERVER_SELECT, cleared when that state is left.
     bool s_ServerSelectActive = false;
 
-    // The intro base teardown, used by Update's character-select polls and by EnterGame. The
-    // last call clears the location controller's no-server-notify flag, which
-    // LoadLocationBase reads.
+    // LoadLocationBase reads the no-server-notify flag, so it is cleared last.
     void LeaveIntroBase()
     {
         LeaveClientLocationBase();
@@ -228,8 +213,6 @@ namespace
         SetClientLocationNoServerNotify(false);
     }
 
-    // The single-player character page's five chrome statics: nickname, mesh and offset.
-    // CPageCharacterSelectSingle::BuildStatics creates them.
     struct SingleSelectStatic
     {
         char const* Nickname;
@@ -255,10 +238,7 @@ CWin3D*& CPageCharacterSelectSingle::StaticSlot(int index)
     return m_SmallBox;
 }
 
-// Built before the page is loaded. Init's flags: NoWireRender, NoColoring and NoClearRender
-// set, the rest clear. The three "bImg" skip the Init on a null create. Every entry into
-// MENU_STATE_SINGLE_CHARACTER_SELECT builds them again (no latch; the page's Destroy on the way
-// out destroys the old ones as its children).
+// Call it before the page is created. The page owns the images.
 void CPageCharacterSelectSingle::BuildStatics()
 {
     Vector const zero = {0.0f, 0.0f, 0.0f};
@@ -284,13 +264,12 @@ void MenuNavState::ReleaseActivePage()
     }
 }
 
-// Start the local session and request the save list, including Restart.fl.
 // Retail: 0x005739c0
 bool MenuNavState::StartSinglePlayer()
 {
     SetMultiPlayer(false);
     FromMultiplayer = false;
-    // Decomp-only: with chat in single player the message window stays.
+    // Decomp-only: the message window stays when chat is allowed in single player.
     if (ChatWindowAllowed())
         ChatCreateMsgWin();
     else
@@ -307,7 +286,6 @@ bool MenuNavState::StartSinglePlayer()
     return g_LoginMgr.RequestCharacterInfo() != SERVER_WAIT_FAILED;
 }
 
-// Enter one state. Changing CurrentState here queues another entry in the same Update.
 // Retail: 0x005743a0
 void MenuNavState::EnterState(MenuState state)
 {
@@ -328,7 +306,6 @@ void MenuNavState::EnterState(MenuState state)
         break;
 
     case MENU_STATE_MULTIPLAYER:
-        // Multiplayer.
         ShutdownServerConnection();
         ResetMissionOfferAnswer();
         g_LoginMgr.Reset();
@@ -337,7 +314,6 @@ void MenuNavState::EnterState(MenuState state)
         ChatCreateMsgWin();
         CurrentState = MENU_STATE_SERVER_SELECT;
         {
-            // No account or a failed check -> MENU_STATE_ACCOUNT_SELECT, the account page.
             CPlayerAccount account;
             if (!account.LoadAccount() || !account.VerifyAccount())
                 CurrentState = MENU_STATE_ACCOUNT_SELECT;
@@ -350,14 +326,11 @@ void MenuNavState::EnterState(MenuState state)
         GetPageCharacterSelect().SetCurrentCharacter(g_NoCharacterID);
         LoadingScreenStart();
         ShutdownServerConnection();
-        // The chat window is hidden in multiplayer.
         ReleaseActivePage();
         SetClientMouseCursorDrawFlag(true);
-        // Decomp-only: ChatWindowAllowed in place of multiplayer only.
+        // Decomp-only: also in single player when chat is allowed.
         if (ChatWindowAllowed())
             ChatShowMsgWin(false);
-        // Lists reset, the Gun made, the page loaded. A failed load goes back to
-        // MENU_STATE_MAIN_MENU.
         CPageServerSelect& serverPage = GetPageServerSelect();
         g_LoginMgr.ResetServerLists();
         g_LoginMgr.CreateGun();
@@ -374,10 +347,9 @@ void MenuNavState::EnterState(MenuState state)
 
     case MENU_STATE_ACCOUNT_SELECT:
     {
-        // As MENU_STATE_SERVER_SELECT, for the account page.
         ReleaseActivePage();
         SetClientMouseCursorDrawFlag(true);
-        // Decomp-only: ChatWindowAllowed in place of multiplayer only.
+        // Decomp-only: also in single player when chat is allowed.
         if (ChatWindowAllowed())
             ChatShowMsgWin(false);
         CPageAccountSelect& accountPage = GetPageAccountSelect();
@@ -401,10 +373,9 @@ void MenuNavState::EnterState(MenuState state)
 
     case MENU_STATE_CHARACTER_SELECT:
     {
-        // A failed load goes back to MENU_STATE_MAIN_MENU.
         PreConnectReset();
         ReleaseActivePage();
-        // Decomp-only: ChatWindowAllowed in place of multiplayer only.
+        // Decomp-only: also in single player when chat is allowed.
         if (ChatWindowAllowed())
             ChatShowMsgWin(false);
         CPageCharacterSelect& characterPage = GetPageCharacterSelect();
@@ -442,7 +413,6 @@ void MenuNavState::EnterState(MenuState state)
     }
 
     case MENU_STATE_NEW_GAME:
-        // New Game: the Restart.fl record the single-player session listed.
         {
             CharacterSet::CharacterInfo const* const restart = g_LoginMgr.FindRestartCharacter();
             if (restart == nullptr)
@@ -462,7 +432,6 @@ void MenuNavState::EnterState(MenuState state)
         break;
 
     case MENU_STATE_FLASHER:
-        // Minimise, run Flasher.exe and wait for it, maximise again.
         ShowWindow(g_ClientGlobals.Window, SW_MINIMIZE);
         _spawnl(_P_WAIT, "Flasher.exe", "Flasher.exe", nullptr);
         ShowWindow(g_ClientGlobals.Window, SW_MAXIMIZE);
@@ -482,14 +451,12 @@ void MenuNavState::EnterState(MenuState state)
     RefreshLoadingProgress();
 }
 
-// Rebuild the column and restart the local session when returning from multiplayer.
 void MenuNavState::EnterMainMenu()
 {
     g_LoginMgr.DestroyGun();
 
     if (FromMultiplayer)
     {
-        // Back from multiplayer: restart the single-player session.
         ShutdownServerConnection();
         ResetMissionOfferAnswer();
         g_LoginMgr.Reset();
@@ -510,8 +477,6 @@ void MenuNavState::EnterMainMenu()
     column.SetPendingCommand(MENU_STATE_NONE);
     column.Create(nullptr, nullptr);
 
-    // The caption box height (the hover and click strip of each entry, and the version line's
-    // box) is the same at every screen height.
     float const boxHeight = MAIN_COLUMN_BOX_HEIGHT;
 
     for (int index = 0; index < (int)CTypeSelect::BUTTON_COUNT; ++index)
@@ -522,7 +487,6 @@ void MenuNavState::EnterMainMenu()
             continue;
         float const posY =
             MAIN_COLUMN_POS_Y0 - (float)index * MAIN_COLUMN_POS_Y_STEP;
-        // The same Init flags as the single-player character page's statics.
         Vector const offset = {MAIN_COLUMN_POS_X, posY, MAIN_COLUMN_POS_Z};
         Vector const zeroVector = {0.0f, 0.0f, 0.0f};
         static_cast<CNNStaticControl*>(created)->Init(FRONT_BUTTON_MESH, &offset, nullptr,
@@ -538,7 +502,7 @@ void MenuNavState::EnterMainMenu()
         GetIDsStringWWithRawFallback(MAIN_COLUMN_SLOTS[index].LabelIDs, caption, _countof(caption));
         column.GetButtons()[index].Init(&column, caption, MAIN_COLUMN_BOX_WIDTH, boxHeight,
                                    MAIN_COLUMN_SLOTS[index].Command);
-        // A hidden entry keeps its place; nothing draws it or takes its clicks.
+        // A hidden entry keeps its place.
         if (!MainColumnSlotShown(MAIN_COLUMN_SLOTS[index].Command))
             column.GetButtons()[index].HideAndDeactivate();
     }
@@ -552,7 +516,6 @@ void MenuNavState::EnterMainMenu()
     column.SetVersion(versionWin);
     if (versionWin != nullptr)
     {
-        // The text comes from SetText below.
         CNNTextControl* const versionText = static_cast<CNNTextControl*>(versionWin);
         Vector const versionPos = {VERSION_POS_X, VERSION_POS_Y, VERSION_POS_Z};
         versionText->Init("Normal", &versionPos, nullptr, MAIN_COLUMN_BOX_WIDTH, boxHeight, 1.0f,
@@ -560,11 +523,11 @@ void MenuNavState::EnterMainMenu()
 
         wchar_t format[0x100];
         GetIDsStringWWithRawFallback((unsigned)g_VersionFormatIds, format, _countof(format));
-        // The version word is the high half of g_ClientGlobals.PackedVersion.
+        // The game's version is in the high word.
         unsigned const versionWord = HIWORD((unsigned)g_ClientGlobals.PackedVersion);
         wchar_t text[0x100];
         swprintf(text, _countof(text), format, HIBYTE(versionWord), LOBYTE(versionWord));
-        // The decomp's version follows the game's.
+        // The version of the decomp follows.
         size_t const gameVersionLength = wcslen(text);
         swprintf(text + gameVersionLength, _countof(text) - gameVersionLength,
                  DecompStrings::Get(DecompStrings::MENU_VERSION_SUFFIX), DecompVersion::MAJOR,
@@ -577,7 +540,6 @@ void MenuNavState::EnterMainMenu()
     GetPageCharacterSelect().SetCurrentCharacter(g_NoCharacterID);
 }
 
-// Only multiplayer signs in here. Single player can go straight to the save list.
 void MenuNavState::EnterLogin()
 {
     if (SinglePlayer())
@@ -586,7 +548,6 @@ void MenuNavState::EnterLogin()
         return;
     }
     LoadingScreenStart();
-    // LoadAccount's result is not tested; only VerifyAccount decides.
     CPlayerAccount account;
     account.LoadAccount();
     if (!account.VerifyAccount())
@@ -594,9 +555,8 @@ void MenuNavState::EnterLogin()
         CurrentState = MENU_STATE_SERVER_SELECT;
         return;
     }
-    // LoginToServer sends it.
+    // Sent by LoginToServer.
     g_LoginMgr.SetCreateAccount(true);
-    // The login name is the account's signature of the current server's ServerSig.
     g_LoginMgr.SetLoginName(std::wstring(
         account.GetServerSignature(g_LoginMgr.GetCurrentServer().ServerSig.c_str())
             .c_str()));
@@ -612,13 +572,11 @@ void MenuNavState::EnterLogin()
     }
 }
 
-// Select the chosen character or fall back to the autosave when there is no pick.
 void MenuNavState::EnterGame()
 {
     CLoadingScreen::SetClear(true);
     LoadingScreenStart();
-    // With DrawScripts and no reload of the character, the intro base CIntroFocus::Init
-    // entered is left.
+    // A character that is loaded again did not enter an intro base.
     if (GetIntroConfigState()->DrawScripts && s_IntroModeLatch != INTRO_MODE_RELOAD_CHARACTER)
         LeaveIntroBase();
     bool selected = false;
@@ -628,7 +586,6 @@ void MenuNavState::EnterGame()
     }
     else
     {
-        // The autosave, copied to a local first; none leaves the result false.
         CharacterSet::CharacterInfo const* const autoSave =
             g_LoginMgr.FindAutoSaveCharacter();
         if (autoSave != nullptr)
@@ -651,9 +608,7 @@ void MenuNavState::EnterGame()
 
 void MenuNavState::EnterSingleCharacterSelect()
 {
-    // MENU_STATE_SINGLE_CHARACTER_SELECT: the single-player character page.
     ReleaseActivePage();
-    // The path is computed before the statics are built.
     char const* const pagePath = GetFullFilename(PAGE_CHAR_SELECT_SINGLE);
     CPageCharacterSelectSingle& singlePage = GetPageCharacterSelectSingle();
     singlePage.BuildStatics();
@@ -669,12 +624,9 @@ void MenuNavState::EnterSingleCharacterSelect()
     }
 }
 
-// Refresh the character list and optionally reload the player by name.
 void MenuNavState::ReturnFromGame()
 {
-    // MENU_STATE_RETURN_FROM_GAME: back from the game. To the character list ->
-    // MENU_STATE_CHARACTER_SELECT; otherwise the character by the player's kept name, and on
-    // success straight back into the game (MENU_STATE_IN_GAME).
+    // To the list of characters, or straight back into the game with the same character.
     if (g_LoginMgr.RequestCharacterInfo() == SERVER_WAIT_FAILED)
     {
         return;
@@ -684,8 +636,7 @@ void MenuNavState::ReturnFromGame()
         CurrentState = MENU_STATE_CHARACTER_SELECT;
         return;
     }
-    // When the character is no longer in the list, the character list is shown, as the branch
-    // above does.
+    // The character no longer exists: show the list.
     CharacterSet::CharacterInfo* const character =
         g_LoginMgr.FindCharacterByName(GetPlayerCharacterName());
     if (character == nullptr)
@@ -699,14 +650,13 @@ void MenuNavState::ReturnFromGame()
     }
 }
 
-// Finish pending transitions before polling the page. A frame that entered a state still
-// updates sound but skips the intro scene.
+// A frame that enters a state only updates the sound.
 // Retail: 0x00573eb0
 ClientState MenuNavState::Update(float deltaSeconds)
 {
     bool didEnter = false;
 
-    // Leave the old state, enter the new one, until it settles.
+    // EnterState can change the state again.
     while (CurrentState != PrevState)
     {
         didEnter = true;
@@ -719,7 +669,6 @@ ClientState MenuNavState::Update(float deltaSeconds)
         }
         else if (leaving == MENU_STATE_OPTIONS)
         {
-            // Leaving the options always returns to the main menu.
             CurrentState = MENU_STATE_MAIN_MENU;
         }
 
@@ -731,7 +680,6 @@ ClientState MenuNavState::Update(float deltaSeconds)
 
     ClientState const transitionCode = PollState();
 
-    // No camera: the mixer keeps its listener. dt is the uncapped argument.
     SetClientAudioMode(CLIENT_AUDIO_MODE_RTC);
     TickClientSoundMixer(nullptr, deltaSeconds);
 
@@ -745,13 +693,11 @@ ClientState MenuNavState::Update(float deltaSeconds)
     if (BeginClientRenderFrame())
         DrawIntroFrame();
 
-    // Once: the loading screen gets its progress bar, drops the startup picture and stops
-    // clearing.
     if (LoadingScreenSettled)
         return transitionCode;
 
     LoadingScreenCreateProgressBar();
-    // The startup picture is still held only at the first menu after start-up.
+    // The startup picture is only shown before the first menu.
     if (CLoadingScreen::HasImage())
         MouseCursorToSystemCursor();
     CLoadingScreen::ReleaseImage();
@@ -761,14 +707,12 @@ ClientState MenuNavState::Update(float deltaSeconds)
     return transitionCode;
 }
 
-// A page's result becomes the current state; the next Update enters it.
 ClientState MenuNavState::PollState()
 {
     switch (CurrentState)
     {
     case MENU_STATE_MAIN_MENU:
     {
-        // NextState is not cleared here -- EnterMainMenu clears it.
         MenuState const next = GetTypeSelect().NextState;
         if (next != MENU_STATE_NONE)
         {
@@ -780,7 +724,6 @@ ClientState MenuNavState::PollState()
     }
     case MENU_STATE_SERVER_SELECT:
     {
-        // Result is cleared once taken.
         CPageServerSelect& serverPage = GetPageServerSelect();
         if (serverPage.Result != MENU_STATE_NONE)
         {
@@ -791,7 +734,6 @@ ClientState MenuNavState::PollState()
     }
     case MENU_STATE_ACCOUNT_SELECT:
     {
-        // Result is cleared once taken.
         CPageAccountSelect& accountPage = GetPageAccountSelect();
         if (accountPage.Result != MENU_STATE_NONE)
         {
@@ -802,7 +744,6 @@ ClientState MenuNavState::PollState()
     }
     case MENU_STATE_CHARACTER_SELECT:
     {
-        // When reloading the character, the no-server-notify flag is cleared a second time.
         CPageCharacterSelect& characterPage = GetPageCharacterSelect();
         if (characterPage.GetLoadRequested())
         {
@@ -812,7 +753,6 @@ ClientState MenuNavState::PollState()
                 SetClientLocationNoServerNotify(false);
             characterPage.SetIntroBaseLeft(true);
         }
-        // The Result field is not cleared.
         if (characterPage.GetResult() != MENU_STATE_NONE)
         {
             CurrentState = characterPage.GetResult();
@@ -831,7 +771,6 @@ ClientState MenuNavState::PollState()
             options.Result = MENU_STATE_NONE;
             break;
         }
-        // CNNPreferences::m_Closed, set by its close paths and by a failed Create.
         bool const closed = static_cast<CNNPreferences*>(preferences)->IsClosed();
         if (closed)
         {
@@ -849,11 +788,9 @@ ClientState MenuNavState::PollState()
         break;
     }
     case MENU_STATE_QUIT:
-        // The single-player start failed -- CLIENT_STATE_QUIT.
         return CLIENT_STATE_QUIT;
     case MENU_STATE_CHARACTER_CREATE:
     {
-        // The result is not cleared.
         CPageCharacterCreate& createPage = GetPageCharacterCreate();
         if (createPage.HasResult())
             CurrentState = createPage.GetResult();
@@ -861,7 +798,6 @@ ClientState MenuNavState::PollState()
     }
     case MENU_STATE_SINGLE_CHARACTER_SELECT:
     {
-        // Unlike MENU_STATE_CHARACTER_SELECT there is no write for the character reload.
         CPageCharacterSelectSingle& singlePage = GetPageCharacterSelectSingle();
         if (singlePage.GetLoadRequested())
         {
@@ -869,7 +805,6 @@ ClientState MenuNavState::PollState()
                 LeaveIntroBase();
             singlePage.SetIntroBaseLeft(true);
         }
-        // The Result field is not cleared.
         if (singlePage.GetResult() != MENU_STATE_NONE)
         {
             CurrentState = singlePage.GetResult();
@@ -879,8 +814,6 @@ ClientState MenuNavState::PollState()
         break;
     }
     case MENU_STATE_IN_GAME:
-        // Into the game -- CLIENT_STATE_BASE when the player has a base, else
-        // CLIENT_STATE_SPACE.
         return IsSetID(GetPlayerBaseID()) ? CLIENT_STATE_BASE
                                                                    : CLIENT_STATE_SPACE;
     default:
@@ -892,8 +825,6 @@ ClientState MenuNavState::PollState()
 void MenuNavState::UpdateIntroScene(float deltaSeconds)
 {
     double const dt = std::min<double>(deltaSeconds, MAX_SCENE_FRAME_SECONDS);
-    // Whole milliseconds go to the script manager, taken from the sum before it is rounded to
-    // float.
     double const sum = ScriptTimeRemainder + dt;
     double const milliseconds = floor(sum * MILLISECONDS_PER_SECOND);
     ScriptTimeRemainder = (float)((float)sum - milliseconds * SECONDS_PER_MILLISECOND);
@@ -902,7 +833,6 @@ void MenuNavState::UpdateIntroScene(float deltaSeconds)
     float const dtFloat = (float)dt;
     TickClientLocationController(dtFloat);
 
-    // Room objects get the capped double.
     std::list<CRoomObject*>& objects = GetRoomObjectList();
     for (std::list<CRoomObject*>::iterator it = objects.begin(); it != objects.end(); ++it)
     {
@@ -911,7 +841,7 @@ void MenuNavState::UpdateIntroScene(float deltaSeconds)
             object->Update(dt);
     }
 
-    // The material animation tick takes the uncapped argument.
+    // The step of this function has no limit.
     CRoomCamera::UpdateLetterbox(static_cast<CRoomCamera*>(GetClientRoomCamera()), dtFloat);
     UpdateFade(dtFloat);
     TickMaterialAnimationPlayback(deltaSeconds);
@@ -924,8 +854,8 @@ void MenuNavState::DrawIntroFrame()
     Win3DSetPipelineClearColor(0.0f, 0.0f, 0.0f, 1.0f);
     ClearWin3DBuffers(WIN3D_CLEAR_COLOUR | WIN3D_CLEAR_DEPTH);
     DrawClientLocation();
-    // Decomp-only widescreen: the logo sits in the top left of its 4:3 picture and goes
-    // with the main menu column to the left edge (WidescreenHUDShiftScope.cpp).
+    // Decomp-only widescreen: the logo stays with the entries at the left edge
+    // (WidescreenHUDShiftScope.cpp).
     ImageSetWidescreenAlign(-1);
     LogoImage.Draw();
     ImageSetWidescreenAlign(0);
@@ -938,11 +868,8 @@ void MenuNavState::DrawIntroFrame()
     PresentClientRenderFrame();
 }
 
-// Types and helpers local to this file.
 namespace
 {
-    // The main-menu client state: an IEnvironment that runs MenuNavState. One static
-    // instance; the constructor and destructor are the implicit ones.
     struct CIntroFocus : public IEnvironment  // retail: IntroFocus
     {
     private:
@@ -950,7 +877,6 @@ namespace
 
     public:
 
-        // The environment type the client state code tests for.
         // Retail: 0x00517320
         EnvironmentType GetEnvironmentType() override
         {
@@ -967,58 +893,47 @@ namespace
         {
         }
 
-        // The same body as the gameflow state's: ResetGameflowRoomLetterbox, which needs
-        // neither argument.
         // Retail: 0x00437400
         void Resize(int, int) override
         {
             ResetGameflowRoomLetterbox();
         }
 
-        // Consume the requested entry mode before deciding whether to start a local session.
         // Retail: 0x00573860
         bool Init(int) override
         {
-            // Param is not read.
             ShutdownServerConnection();
             ResetMissionOfferAnswer();
             g_LoginMgr.Reset();
             m_Nav.PickedCharacterValid = false;
             m_Nav.PrevState = MENU_STATE_NONE;
 
-            // Latch = request, request = INTRO_MODE_NONE.
             MenuNavConsumeIntroModeRequest();
             IntroMode const latch = MenuNavGetIntroModeLatch();
             if (latch == INTRO_MODE_CHARACTER_SELECT || latch == INTRO_MODE_RELOAD_CHARACTER)
             {
-                m_Nav.CurrentState = MENU_STATE_RETURN_FROM_GAME; // back from the game
+                m_Nav.CurrentState = MENU_STATE_RETURN_FROM_GAME;
             }
             else if (latch == INTRO_MODE_SERVER_SELECT)
             {
-                m_Nav.CurrentState = MENU_STATE_SERVER_SELECT; // CPageServerSelect
+                m_Nav.CurrentState = MENU_STATE_SERVER_SELECT;
             }
             else
             {
-                // INTRO_MODE_NONE starts at the column; any other latch keeps CurrentState. Both
-                // start the single-player session; failure -> MENU_STATE_QUIT.
                 if (latch == INTRO_MODE_NONE)
                     m_Nav.CurrentState = MENU_STATE_MAIN_MENU;
                 if (!m_Nav.StartSinglePlayer())
                     m_Nav.CurrentState = MENU_STATE_QUIT;
             }
 
-            // The logo load's result is not read.
             m_Nav.ActivePage = nullptr;
             m_Nav.LogoImage.Load(GetIntroConfigState()->Logo);
 
-            // With DrawScripts and no reload of the character, the intro base is entered.
-            // The location controller's no-server-notify flag is set before any base work, so
-            // LoadLocationBase returns before server synchronization or looking up the
-            // player's as-yet-unset system id.
+            // The no-server-notify flag comes first: LoadLocationBase must not contact the server
+            // or look up the player's system, which is not set yet.
             if (!GetIntroConfigState()->DrawScripts || latch == INTRO_MODE_RELOAD_CHARACTER)
                 return true;
 
-            // intro.ini's pick of the intro base (PickIntroBaseNumber).
             int const introNumber = PickIntroBaseNumber();
             SetClientLocationNoServerNotify(true);
             char baseNickname[0x20];
@@ -1032,7 +947,6 @@ namespace
             SetClientAudioMode(CLIENT_AUDIO_MODE_RTC);
             SetFadeImmediate(1.0f);
             SetFadeTarget(0.0f, 1.0f / GetFadeDuration());
-            // The gameflow script manager takes id 0xf.
             g_GFScriptManager.RegisterEvents();
             ResetClientLocationController();
             EnterClientLocationBase(baseID);
@@ -1040,7 +954,6 @@ namespace
             return true;
         }
 
-        // Destroy the active page first, then call Destroy on every page, including that one.
         // Retail: 0x00573c00
         void Destroy() override
         {
@@ -1057,8 +970,6 @@ namespace
 
         ClientState Update(float deltaSeconds) override
         {
-            // The whole CIntroFocus frame, the scene step and the draw included. The column's
-            // mouse input arrives through the Win3D manager, not through this method.
             return m_Nav.Update(deltaSeconds);
         }
     };
@@ -1079,7 +990,7 @@ IntroMode MenuNavGetIntroModeLatch()
 
 void MenuNavSetIntroModeRequest(IntroMode mode)
 {
-    // Consumed into the latch at menu Init.
+    // Takes effect the next time the menu starts.
     s_IntroModeRequest = mode;
 }
 
@@ -1091,7 +1002,6 @@ IntroMode MenuNavGetIntroModeRequest()
 // Retail: 0x00564b20
 bool MenuNavIsServerSelectActive()
 {
-    // Read by WaitForServerResponse.
     return s_ServerSelectActive;
 }
 
@@ -1100,7 +1010,3 @@ void MenuNavConsumeIntroModeRequest()
     s_IntroModeLatch = s_IntroModeRequest;
     s_IntroModeRequest = INTRO_MODE_NONE;
 }
-
-// The column's CTextMsgButtons get the mouse this way: MouseDispatchEvents ->
-// KeyMapRouteMouseEvent -> commands 4..13 -> CWin3DInputHandler::Handle -> Win3DPick ->
-// MouseEvent; the hover from Win3DUpdateAll, the draw from Win3DDrawAll.

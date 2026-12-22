@@ -1,5 +1,4 @@
-// CServerFilter::Match: whether a server passes every enabled filter criterion. Declared in
-// ServerFilter.h.
+// CServerFilter.
 //
 // Retail: freelancer.exe, class ServerFilter.
 
@@ -47,7 +46,7 @@ CServerFilter& CServerFilter::operator=(CServerFilter const& other)
     return *this;
 }
 
-// Both ranges include their endpoints. Negative ping codes compare as large unsigned values.
+// An unknown ping is negative, so as an unsigned value it is above every limit.
 // Retail: 0x00562990
 bool CServerFilter::Match(ServerInfo const& server) const
 {

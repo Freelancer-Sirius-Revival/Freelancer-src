@@ -1,5 +1,4 @@
-// CWin3D, the root of the client GUI, and its manager: the object tree, mouse capture and
-// hover, name lookup, the per-frame update and draw passes, and shutdown. Declared in Win3D.h.
+// CWin3D and the manager of all windows: mouse, focus, lookup, update and drawing.
 //
 // Retail: freelancer.exe, Client\Interface\Win3D.cpp.
 
@@ -43,35 +42,27 @@
 #include <vector>
 #include <string.h>
 
-// ---------------------------------------------------------------------------------------
-// Manager state
-// ---------------------------------------------------------------------------------------
-
-// Types and helpers local to this file.
 namespace
 {
-    // The registered windows. An element is null from the unregistering of its window until the
-    // next DrainPendingRemove. The list is not destroyed at exit, because the pages with static
-    // storage unregister themselves there.
+    // All windows. An unregistered window leaves a null entry until DrainPendingRemove, so that
+    // loops over the list stay valid. The list is not destroyed at exit, because static pages
+    // unregister themselves there.
     std::list<CWin3D*>& s_Registry = *new std::list<CWin3D*>;
-    // The registry elements DrainPendingRemove erases.
     std::vector<std::list<CWin3D*>::iterator>& s_PendingRemove =
         *new std::vector<std::list<CWin3D*>::iterator>;
 
-    // Keyboard focus, capture stack head (linked through CaptureNext), object under the mouse.
+    // Focus of the keyboard, first window with the mouse, window under the mouse.
     CWin3D* s_KeyFocus = nullptr;
     CWin3D* s_CaptureHead = nullptr;
     CWin3D* s_Hover = nullptr;
 
-    // The mouse ray, seeded (0, 0, -1); written by the Win3D input handler on USER_MOVE.
+    // Updated by USER_MOVE.
     Vector s_MouseRay = {0.0f, 0.0f, -1.0f};
 
-    // Read by Win3DDrawAll (positive skips the whole draw). Nothing writes it, so it stays
-    // zero.
+    // Win3DDrawAll draws nothing while it is positive. Nothing sets it.
     int s_DrawSuppressCount = 0;
 
-    // Mouse buttons other than the left one go past the windows under the cursor to the key
-    // bindings ([Hud] other_buttons_through_windows).
+    // [Hud] other_buttons_through_windows.
     bool s_OtherButtonsThroughWindows = false;
 
     const DecompExtended::Key WIN3D_KEYS[] = {
@@ -87,12 +78,11 @@ namespace
 
     DecompExtended::Registration s_Win3DKeysRegistration(WIN3D_KEYS);
 
-    // The mouse wheel scrolls the list or text under the cursor by WHEEL_SCROLL_LINES lines a
-    // notch.
+    // For one notch of the wheel.
     constexpr int WHEEL_SCROLL_LINES = 2;
 
-    // The first visible scroll bar (not a slider) among the children of object and of each of
-    // its parents scrolls by one wheel event. False when there is none.
+    // Scrolls the first visible scroll bar beside object or beside one of its parents. Returns
+    // false when there is none.
     bool ScrollListUnderWheel(CWin3D* object, int wheel)
     {
         if (wheel == 0)
@@ -118,7 +108,7 @@ namespace
         return false;
     }
 
-    // Erase the registry elements of the windows unregistered since the last call.
+    // Removes the null entries of s_Registry.
     void DrainPendingRemove()
     {
         for (std::list<CWin3D*>::iterator const element : s_PendingRemove)
@@ -128,15 +118,12 @@ namespace
 
     constexpr unsigned MAX_SORTED_WINDOWS = 1024;
 
-    // The KeyModifier bits of a key record that set each modifier bit of the key event; the
-    // bit beside each KEY_MOD_* bit has no name.
+    // Modifiers bits of a key record. The bits beside KEY_MOD_* have no name.
     constexpr unsigned RECORD_SHIFT_BITS = KEY_MOD_SHIFT | 0x02;
     constexpr unsigned RECORD_CONTROL_BITS = KEY_MOD_CONTROL | 0x08;
     constexpr unsigned RECORD_ALT_BITS = KEY_MOD_ALT | 0x20;
 
-    // The sorted draw used for roots and children: zero layer draws at once, the rest go into a
-    // 1024-entry stack array ordered by the unsigned layer, then by Placement.translation.z
-    // with an ordered-less compare, equal keys keeping insertion order.
+    // Inserts object by DrawLayer, then z; equal ones keep their order.
     void InsertSorted(CWin3D** sorted, unsigned* count, CWin3D* object)
     {
         unsigned const layer = object->DrawLayer;
@@ -150,8 +137,7 @@ namespace
             return;
         }
 
-        // When the 1024-entry stack array is full the object is left out, as the append does.
-        // The original's insertion overruns the array here.
+        // Further windows are not drawn. The original writes behind the array.
         if (size >= MAX_SORTED_WINDOWS)
             return;
         unsigned insertAt = 0;
@@ -170,11 +156,8 @@ namespace
         *count = size + 1;
     }
 
-    // Decomp-only (WidescreenHUDShiftScope.h): every draw, update, hit test and mouse call on an object
-    // runs with the Win3D camera shifted for that object's HUD corner window (no-op for
-    // everything else, and on a 4:3 surface). The calls: Draw(), Update() or UpdateInactive() by
-    // the active flag, HitTest(ray), MouseEnter / MouseOver / MouseLeave with the frame's mouse
-    // ray, MouseEvent, MouseWheelEvent.
+    // Decomp-only (WidescreenHUDShiftScope.h): on a wide screen the windows in a corner of the HUD
+    // are drawn, updated and tested with a shifted camera.
     void DrawWidescreen(CWin3D* object)
     {
         WidescreenHUDShiftScope const scope(WidescreenHUDShiftPixelsFor(object), true);
@@ -190,8 +173,7 @@ namespace
             object->UpdateInactive();
     }
 
-    // ray is the frame's mouse ray; a shifted object is tested against the cursor's ray through
-    // the shifted camera instead.
+    // ray is not valid for the shifted camera.
     bool HitTestWidescreen(CWin3D* object, Vector const* ray)
     {
         float const shift = WidescreenHUDShiftPixelsFor(object);
@@ -234,7 +216,6 @@ namespace
         return object->MouseWheelEvent(wheel);
     }
 
-    // Body shared by CWin3D::DrawChildren and Win3DDrawChildrenOf.
     void DrawChildrenSorted(CWin3D* parent)
     {
         CWin3D* sorted[MAX_SORTED_WINDOWS];
@@ -260,14 +241,9 @@ int g_Win3DLiveCount = 0;
 
 int g_ModalCaptureCount = 0;
 
-// ---------------------------------------------------------------------------------------
-// CWin3D
-// ---------------------------------------------------------------------------------------
-
 // Retail: 0x004b6790
 CWin3D::CWin3D()
 {
-    // Name[1..31] and the upper flag bits are left as allocated.
     m_ChildHead = nullptr;
     m_NextSibling = nullptr;
     m_Parent = nullptr;
@@ -288,7 +264,7 @@ CWin3D::CWin3D()
 // Retail: 0x004b4fd0
 CWin3D::~CWin3D()
 {
-    // Children are destroyed, not deleted.
+    // The children are not deleted.
     --g_Win3DLiveCount;
     HideAndDeactivate();
     for (CWin3D* child = m_ChildHead; child != nullptr; child = child->GetNextSibling())
@@ -340,7 +316,6 @@ void CWin3D::SetOrientation(Matrix const* newOrientation)
 // Retail: 0x00595f70
 void CWin3D::SetTransform(Transform const* newXform)
 {
-    // Both virtual calls.
     SetOrientation(&newXform->rotation);
     SetPosition(&newXform->translation);
 }
@@ -354,7 +329,6 @@ bool CWin3D::Create(CWin3D* newParent, void* /*Data*/)
     return true;
 }
 
-// Unregister the subtree without deleting the windows. DeleteTree also frees their storage.
 // Retail: 0x004b5090
 void CWin3D::Destroy()
 {
@@ -367,7 +341,7 @@ void CWin3D::Destroy()
 // Retail: 0x005a17b0
 void CWin3D::Update()
 {
-    // The next sibling is read before each call.
+    // A child can delete itself.
     CWin3D* child = m_ChildHead;
     while (child != nullptr)
     {
@@ -380,7 +354,6 @@ void CWin3D::Update()
 // Retail: 0x004682f0
 void CWin3D::UpdateInactive()
 {
-    // The next sibling is read after each call.
     for (CWin3D* child = m_ChildHead; child != nullptr; child = child->GetNextSibling())
     {
         if (child->HasFlag(WIN3D_ACTIVE))
@@ -464,26 +437,18 @@ void CWin3D::SetName(char const* newName)
     Name[length] = '\0';
 }
 
-// ---------------------------------------------------------------------------------------
-// Manager
-// ---------------------------------------------------------------------------------------
-
 // Retail: 0x0059d8c0
 void Win3DSetKeyFocus(CWin3D* focus)
 {
     s_KeyFocus = focus;
 }
 
-// Put the window first. Pushing the tail again can create a cycle.
 // Retail: 0x0059d8d0
 void CWin3D::PushCapture(CWin3D* object)
 {
-    // A non-null CaptureNext means the object may already be on the stack: it is moved to the
-    // head. A null CaptureNext means it is the tail or absent -- either way it is pushed
-    // without a search. Pushing the tail (or the only entry) again makes the stack cyclic;
-    // that acts as a counted push (the first removal pops one occurrence). A
-    // walk loops forever only for an unhandled button event or a removal of a window outside
-    // the cycle.
+    // A window that is already in the list moves to its start. The last window is not recognized,
+    // because its CaptureNext is null: pushing it again makes the list a ring, and a walk over the
+    // ring ends only at a window in it.
     CWin3D* const oldNext = object->CaptureNext;
     if (oldNext == nullptr)
     {
@@ -583,7 +548,7 @@ CWin3D* Win3DGetFirstRegistered()
 // Retail: 0x0059da70
 Vector* Win3DGetMouseRay(Vector* out)
 {
-    // Decomp-only: inside a shifted HUD window the ray comes through the shifted camera.
+    // Decomp-only: the ray of the shifted camera.
     if (WidescreenHUDCurrentShift() != 0.0f)
     {
         WidescreenHUDCursorRay(out);
@@ -626,15 +591,12 @@ void Win3DCursorRayFromNearPlane(Vector* ray)
 // Retail: 0x0059da60
 CSpaceCamera* Win3DGetCamera()
 {
-    // The camera's viewport is written only by Win3DSetViewportSize, with the
-    // created surface size.
     return &g_Win3DSceneCamera;
 }
 
 // Retail: 0x0059dcc0
 void Win3DSetViewportSize(int width, int height)
 {
-    // The second argument of 1 is dead in the callee.
     int viewRect[4];
     viewRect[0] = 0;
     viewRect[1] = 0;
@@ -655,7 +617,6 @@ void Win3DRegister(CWin3D* object)
     s_Registry.push_back(object);
 }
 
-// Detach the window now but leave its registry element in place until the next removal pass.
 // Retail: 0x0059dc00
 bool CWin3D::Unregister(CWin3D* object)
 {
@@ -664,7 +625,7 @@ bool CWin3D::Unregister(CWin3D* object)
     object->Flags |= WIN3D_UNREGISTERED;
     if (s_KeyFocus == object)
         s_KeyFocus = nullptr;
-    // The whole capture stack is dropped, not just its head popped.
+    // All windows lose the mouse.
     if (s_CaptureHead == object)
         s_CaptureHead = nullptr;
     if (s_Hover == object)
@@ -701,7 +662,6 @@ void CWin3D::Reparent(CWin3D* child, CWin3D* newParent)
     newParent->AppendChild(child);
 }
 
-// Unlink child from the sibling chain. Silently returns when it is not there.
 // Retail: 0x0059e7d0
 template <class T>
 void LinkTree<T>::RemoveChild(T* child)
@@ -723,7 +683,6 @@ void LinkTree<T>::RemoveChild(T* child)
         m_ChildHead = walk->m_NextSibling;
 }
 
-// The tail append of CWin3D::Reparent.
 template <class T>
 void LinkTree<T>::AppendChild(T* child)
 {
@@ -742,11 +701,9 @@ void LinkTree<T>::AppendChild(T* child)
 
 template struct LinkTree<CWin3D>;
 
-// The focused window gets exclusive key delivery. Without focus, try windows in registration order.
 // Retail: 0x0059dfd0
 bool Win3DDispatchKey(HUDCmdRecord const* record)
 {
-    // The modifier byte starts from zero. Only bits 0..4 are defined.
     unsigned char modifiers = 0;
     bool const keyDown = record->KeyDown;
     modifiers = (unsigned char)(modifiers | (keyDown ? WIN3D_KEY_PRESSED : WIN3D_KEY_RELEASED));
@@ -759,11 +716,9 @@ bool Win3DDispatchKey(HUDCmdRecord const* record)
         modifiers = (unsigned char)(modifiers | WIN3D_KEY_ALT);
     unsigned const key = record->Key;
 
-    // The focus object alone gets the key, and its answer is returned.
     if (s_KeyFocus != nullptr)
         return s_KeyFocus->KeyEvent(key, &modifiers);
 
-    // Otherwise every registered object in order until one takes it.
     bool handled = false;
     for (CWin3D* const object : s_Registry)
     {
@@ -776,7 +731,6 @@ bool Win3DDispatchKey(HUDCmdRecord const* record)
     return handled;
 }
 
-// Pick the highest priority hit, using tree depth for zero priority and greater z for ties.
 // Retail: 0x0059dd80
 CWin3D* Win3DPick(Vector const* ray)
 {
@@ -791,7 +745,6 @@ CWin3D* Win3DPick(Vector const* ray)
             (objectFlags & WIN3D_PICKABLE) == 0)
             continue;
 
-        // Every ancestor (and the object itself) must be visible.
         bool visibleChain = true;
         for (CWin3D* walk = object; walk != nullptr; walk = walk->GetParent())
         {
@@ -821,7 +774,6 @@ CWin3D* Win3DPick(Vector const* ray)
         }
         if (depth != bestDepth)
             continue;
-        // Only a strictly greater Placement.translation.z competes (NaN does not).
         if (!(object->Placement.translation.z > best->Placement.translation.z))
             continue;
         if (HitTestWidescreen(object, ray))
@@ -833,12 +785,9 @@ CWin3D* Win3DPick(Vector const* ray)
     return best;
 }
 
-// Restrict picking to the capture window and its descendants.
 // Retail: 0x0059de50
 CWin3D* Win3DPickWithin(CWin3D* capture, Vector const* ray)
 {
-    // Unlike Win3DPick the ancestor-visibility walk runs only after the
-    // depth comparison, and only on the "deeper" branch.
     CWin3D* best = nullptr;
     int bestDepth = -1;
     for (CWin3D* const object : s_Registry)
@@ -891,7 +840,6 @@ CWin3D* Win3DPickWithin(CWin3D* capture, Vector const* ray)
     return best;
 }
 
-// Stop at the first registered window that handles the message.
 // Retail: 0x0059df40
 bool Win3DBroadcast(unsigned msg, unsigned param2, unsigned param3)
 {
@@ -910,7 +858,6 @@ bool Win3DBroadcast(unsigned msg, unsigned param2, unsigned param3)
 // Retail: 0x0059df80
 void Win3DSetHover(CWin3D* object)
 {
-    // Leave/enter only on a change; MouseOver runs on every call with a non-null object.
     if (s_Hover != object)
     {
         if (s_Hover != nullptr)
@@ -923,18 +870,15 @@ void Win3DSetHover(CWin3D* object)
         MouseCallWidescreen(object, MouseCall::OVER);
 }
 
-// Refresh hover before updating roots. A modal capture can limit updates to one control.
 // Retail: 0x0059e080
 void Win3DUpdateAll(double deltaSeconds)
 {
-    // Decomp-only (WidescreenHUDShiftScope.h): a modal loop opened from a shifted MouseEvent re-enters here
-    // with the outer shift still on the camera; reset to the unshifted baseline for this frame.
+    // Decomp-only: a modal dialog can run a frame from within a shifted MouseEvent.
     WidescreenHUDShiftScope const baseScope(0.0f, false);
     NNUIPulseAdvance(deltaSeconds);
     NNToolTipTickGlobal(deltaSeconds);
     NNRolloverTickGlobal(deltaSeconds);
 
-    // Picking only while the software cursor is drawn.
     CWin3D* picked = nullptr;
     if (GetClientMouseCursorDrawFlag())
     {
@@ -950,7 +894,7 @@ void Win3DUpdateAll(double deltaSeconds)
         }
     }
 
-    // As Win3DSetHover, but MouseOver runs only on a change.
+    // Win3DSetHover would call MouseOver in each frame.
     if (s_Hover != picked)
     {
         if (s_Hover != nullptr)
@@ -965,8 +909,6 @@ void Win3DUpdateAll(double deltaSeconds)
 
     if (g_ModalCaptureCount != 0)
     {
-        // The first registered WinControl holding the mouse gets the only update of the frame,
-        // then the pending list is drained.
         for (CWin3D* const object : s_Registry)
         {
             if (object == nullptr)
@@ -980,7 +922,6 @@ void Win3DUpdateAll(double deltaSeconds)
         }
     }
 
-    // Every registered root.
     for (CWin3D* const object : s_Registry)
     {
         if (object != nullptr && object->GetParent() == nullptr)
@@ -1015,14 +956,13 @@ void Win3DEndDraw()
     DALib::g_MaterialBatcher->SetBinOrder(1, 1);
 }
 
-// Draw layer zero immediately, then visit the sorted roots by sublayer before flushing overlays.
 // Retail: 0x0059e300
 void Win3DDrawAll()
 {
     if (s_DrawSuppressCount > 0)
         return;
 
-    // Decomp-only (WidescreenHUDShiftScope.h): reset any outer widescreen shift when re-entered from a modal loop.
+    // Decomp-only: see Win3DUpdateAll.
     WidescreenHUDShiftScope const baseScope(0.0f, false);
 
     Win3DBeginDraw();
@@ -1076,7 +1016,6 @@ void Win3DDrawChildrenOf(CWin3D* parent)
 // Retail: 0x0043d2a0
 void CWin3D::DeleteTree(CWin3D* root)
 {
-    // The next sibling is read before the child's subtree goes.
     if (root == nullptr)
         return;
     CWin3D* child = root->GetChildHead();
@@ -1104,13 +1043,11 @@ bool Win3DAnyCaptured()
     return false;
 }
 
-// The material-cache entry of interface\interface.generic.vms.
 Archetype::CliMaterialEntry* g_InterfaceGenericMaterial = nullptr;
 
 // Retail: 0x0059d5a0
 void Win3DStartupManager(int width, int height)
 {
-    // Called with the options object's surface size.
     CSpaceCamera* const winCamera = Win3DGetCamera();
 
     int viewRect[4];
@@ -1121,12 +1058,9 @@ void Win3DStartupManager(int width, int height)
     winCamera->SetViewport(viewRect);
     winCamera->SetNearFar(0.1f, 1000.0f);
     winCamera->SetHalfFovX(27.216f);
-    // mouse.ini shapes and cursors.
     MouseInitCursors();
     Win3DImmedBatchCreateAll();
 
-    // A "FileSystem" for interface\interface.generic.vms under DALib::g_DataFileSystem, the description
-    // filled like every other client call site.
     FileSystemDesc desc;
     desc.Init("interface\\interface.generic.vms", "FileSystem");
     IFileSystem* fsOut = nullptr;
@@ -1136,12 +1070,10 @@ void Win3DStartupManager(int width, int height)
         g_InterfaceGenericMaterial = Archetype::ResolveMaterialEntryFromFs(
             fsOut, desc.Path, true, DEFAULT_TEXTURE_SIZE_LIMIT);
     }
-    // Released whenever the out pointer is non-null, whatever the create returned.
     if (fsOut != nullptr)
         fsOut->Release();
 }
 
-// Unregister the remaining windows and release the shared drawing resources.
 // Retail: 0x0059d6d0
 void CWin3D::ShutdownManager()
 {
@@ -1158,7 +1090,6 @@ void CWin3D::ShutdownManager()
     DrainPendingRemove();
     s_Registry.clear();
 
-    // The model cache.
     Win3DModelCacheClear();
 
     Archetype::ReleaseMaterialEntrySlot(&g_InterfaceGenericMaterial);
@@ -1166,14 +1097,9 @@ void CWin3D::ShutdownManager()
     Win3DImmedBatchDestroyAll();
 }
 
-// ---------------------------------------------------------------------------------------
-// Input router
-// ---------------------------------------------------------------------------------------
-
-// Types and helpers local to this file.
 namespace
 {
-    // The CEventHandler that routes the mouse and keyboard command ids into the Win3D tree.
+    // Sends mouse and keyboard commands to the windows.
     class CWin3DInputHandler : public CEventHandler
     {
     public:
@@ -1187,7 +1113,6 @@ namespace
     // Retail: 0x0059d080
     CWin3DInputHandler::CWin3DInputHandler()
     {
-        // The twelve ids registered in this order.
         static unsigned const IDS[] = {USER_MOVE,    USER_WHEEL,   USER_BUTTON0, USER_BUTTON1,
                                         USER_BUTTON2, USER_BUTTON3, USER_BUTTON4, USER_BUTTON5,
                                         USER_BUTTON6, USER_BUTTON7, USER_KEY,     USER_CHAR};
@@ -1198,12 +1123,9 @@ namespace
     // Retail: 0x0059d410
     CWin3DInputHandler::~CWin3DInputHandler()
     {
-        // The CEventHandler base dtor repeats the erase, which finds nothing left.
         UnregisterAllEvents();
     }
 
-    // CharEvent to the focus object and its answer returned; without a focus, to every registered
-    // object until one returns true.
     bool RouteCharacter()
     {
         unsigned const lParam = HUDCommandRecord()->LParam;
@@ -1222,13 +1144,9 @@ namespace
         return handled;
     }
 
-    // Update s_MouseRay from the cursor and the hover object from the ray; true when there is a
-    // hover object.
+    // Returns true when a window is under the mouse.
     bool RouteMouseMove()
     {
-        // Mouse move: the cursor pixel to the Win3D camera's
-        // near plane, into world space through a copy of the camera's orientation, and
-        // normalised into the stored ray.
         int cursorX = 0;
         int cursorY = 0;
         GetClientSoftwareCursor(&cursorX, &cursorY, nullptr);
@@ -1240,8 +1158,6 @@ namespace
         NormalizeX87(world);
         s_MouseRay = world;
 
-        // With a capture, the pick inside it, falling back to the capture head itself;
-        // without one, the global pick. Consumed when there is a hover object.
         CWin3D* picked = nullptr;
         if (s_CaptureHead == nullptr)
         {
@@ -1257,11 +1173,9 @@ namespace
         return picked != nullptr;
     }
 
-    // A press, double click or release of USER_BUTTON0..7: to the capture chain, then to the
-    // object under the mouse.
+    // The windows that hold the mouse get the event first, then the window under it.
     bool RouteMouseButton(unsigned msgID)
     {
-        // USER_BUTTON0..7. The "else 0" arm is unreachable from these ids.
         Win3DMouseEvent event;
         unsigned const buttonIndex = msgID - USER_BUTTON0;
         if (buttonIndex <= USER_BUTTON7 - USER_BUTTON0)
@@ -1274,9 +1188,7 @@ namespace
         else
             event.Action = WIN3D_MOUSE_RELEASE;
 
-        // Walk the capture chain. For each capture object the pick inside it gets the event
-        // first; the capture object itself gets it when the pick missed or
-        // declined, unless the pick WAS the capture object. The walk stops once handled.
+        // The window under the mouse within capture gets the event before capture itself.
         CWin3D* capture = s_CaptureHead;
         while (capture != nullptr)
         {
@@ -1292,7 +1204,6 @@ namespace
             capture = next;
         }
 
-        // Nothing in the capture chain took it; the global pick gets it.
         if (s_OtherButtonsThroughWindows && event.Button != WIN3D_MOUSE_LEFT)
             return false;
         CWin3D* const picked = Win3DPick(&s_MouseRay);
@@ -1301,16 +1212,13 @@ namespace
         return MouseEventWidescreen(picked, &event);
     }
 
-    // Route key and character events by focus. Try captured windows first for mouse input.
     // Retail: 0x0059d140
     bool CWin3DInputHandler::OnEvent(unsigned msgID)
     {
-        // Ids outside USER_KEY..USER_BUTTON7, and USER_BUTTON, are not handled.
         if (msgID - USER_KEY > USER_BUTTON7 - USER_KEY || msgID == USER_BUTTON)
             return false;
 
-        // Decomp-only (WidescreenHUDShiftScope.h): a modal pump opened from a shifted MouseEvent re-enters
-        // here with the outer shift still on the camera; keep s_MouseRay and picking unshifted.
+        // Decomp-only: see Win3DUpdateAll.
         WidescreenHUDShiftScope const baseScope(0.0f, false);
 
         if (msgID == USER_KEY)
@@ -1323,7 +1231,6 @@ namespace
 
         if (msgID == USER_WHEEL)
         {
-            // The wheel: the capture head alone, otherwise the picked object.
             if (s_CaptureHead != nullptr)
                 return WheelWidescreen(s_CaptureHead, GetClientMouseWheel()) ||
                        ScrollListUnderWheel(s_CaptureHead, GetClientMouseWheel());

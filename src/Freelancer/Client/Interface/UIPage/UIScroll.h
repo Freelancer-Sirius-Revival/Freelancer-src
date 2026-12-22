@@ -1,4 +1,4 @@
-// CUIScroll and CUICycle: the PAGE_*.page and CRichTextWin scrollbars.
+// CUIScroll, a scroll bar, and CUICycle, two arrows that change a value.
 //
 // Retail: freelancer.exe, classes UIScroll and UICycle.
 
@@ -13,8 +13,7 @@
 
 struct TexShape;
 
-// One scrollbar part in local coordinates: x0/y0 top-left, x1/y1 bottom-right (Y grows
-// downwards as negative values), Hot = the mouse is over it (Update).
+// Coordinates of the control, y goes down from 0 to negative values.
 struct ScrollHitRect
 {
     float x0;
@@ -24,134 +23,115 @@ struct ScrollHitRect
     bool Hot;
 };
 
-// A scrollbar: two arrows, the track before and after the thumb, and the thumb. Every value
-// change (thumb drag, input, the draw's auto-repeat) sends the parent WIN_MSG_SCROLL, then
-// WIN_NOTIFY_SCROLL_VALUE with the value truncated to int to the parent's CWinControl face.
-// HitTest sends WIN_NOTIFY_HOVER, MouseEvent WIN_NOTIFY_RELEASE.
+// The value is the first visible position; it goes from RangeMin to RangeMax - Page. After each
+// change the parent gets WIN_MSG_SCROLL and WIN_NOTIFY_SCROLL_VALUE.
 class CUIScroll : public CWinControl
 {
 public:
     CUIScroll();
     ~CUIScroll() override;
 
-    // Inside (0..m_Width, 0..-m_Height) tells the parent.
+    // Also sends WIN_NOTIFY_HOVER to the parent.
     bool HitTest(Vector const* ray) override;
-    // Adds the offsets and rebuilds the inverse.
+    // Adds Offset and m_ScrollOffset.
     void SetPosition(Vector const* newPosition) override;
 
     // payload is a UIPayloadScrollCycle*.
     bool Create(CWin3D* newParent, void* payload) override;
 
-    // Then the hit rects' hover flags from the cached mouse ray.
     void Update() override;
     void Draw() override;
-    // Thumb drag.
+    // Moves the thumb while it is dragged.
     void MouseOver(Vector const* ray) override;
     void MouseLeave(Vector const* ray) override;
     bool MouseEvent(Win3DMouseEvent const* event) override;
-    // WIN_PROP_OFFSET scroll offset, SCROLL_PROP_SET_RANGE, SCROLL_PROP_SET_VALUE,
-    // SCROLL_PROP_GET_VALUE, else CWinControl's.
+    // WIN_PROP_OFFSET, SCROLL_PROP_SET_RANGE, SCROLL_PROP_SET_VALUE and SCROLL_PROP_GET_VALUE.
     intptr_t SetProperty(int msg, uintptr_t param2, uintptr_t param3) override;
 
-    // Rebuild the five part rects from the size, range and value.
+    // Places the arrows, the track and the thumb.
     void Relayout();
-    // Clamp min <= max, page, value into range.
     void ClampValues();
-    // m_RangeMin = minimum, m_RangeMax = maximum, clamp, relayout.
     void SetRange(float minimum, float maximum);
     void GetRange(float* outMin, float* outMax) const;
-    // m_Value = value, clamp, relayout; returns 1.
+    // The Set functions do not inform the parent.
     bool SetValue(float value);
-    // m_Page = m_DefaultPage = page, clamp, relayout; returns 1.
+    // Also the page that SCROLL_PROP_SET_RANGE restores.
     bool SetPage(float page);
-    // m_Step = step, clamp, relayout; returns 1.
+    // Change per click on an arrow.
     bool SetStep(float step);
-    // Mouse wheel scrolling: the value moved by lines arrow steps (negative toward the
-    // minimum) and reported as an arrow click reports it.
+    // Negative lines scroll toward the minimum.
     void ScrollByWheel(int lines);
-    // m_Width / m_Height, arrow size = the smaller * 0.2, relayout.
     void SetSize(float width, float height);
     void SetArrowColors(ColorRGBA8 const& idle, ColorRGBA8 const& hot);
     void SetBarColors(ColorRGBA8 const& idle, ColorRGBA8 const& hot);
-    // Move by the change of m_ScrollOffset.
+    // Does not update m_InverseLayout.
     void SetScrollOffset(Vector const* offset);
 
     void SetStepMode(bool stepMode) { m_StepMode = stepMode; }
-    // m_Page alone, without SetPage's m_DefaultPage copy, clamp and relayout (the inventory
-    // screen's use).
+    // Has no effect on the thumb before the next Relayout.
     void SetPageField(float page) { m_Page = page; }
-    // The preferences screen's RefreshRows sets both (greyed: 0 / 1; live: 1 / 0).
     void SetActiveField(bool active) { m_Active = active; }
     void SetCustomColorField(bool customColor) { m_CustomColorFlag = customColor; }
 
     float GetValue() const { return m_Value; }
-    // No relayout.
+    // Has no effect before the next Relayout.
     void SetHorizontal(bool horizontal) { m_Horizontal = horizontal; }
 
 protected:
-    // The arrow held down (m_DragPart); the draw auto-repeats its step.
+    // The arrow that is held down.
     enum ScrollPart
     {
         SCROLL_PART_NONE = -1,
-        SCROLL_PART_UP = 0,      // the up (left) arrow
-        SCROLL_PART_DOWN = 1     // the down (right) arrow
+        SCROLL_PART_UP = 0,      // or left
+        SCROLL_PART_DOWN = 1     // or right
     };
 
-    // Vertical arrow triangle in rect, pointing up when up; drawn only
-    // when draw. Always leaves the current colour at m_BarIdleColor (hot) or m_ArrowIdleColor.
+    // Without draw it only sets the texture and the colour.
     void DrawArrowVertical(ScrollHitRect const* rect, bool draw, bool up);
-    // The same for a horizontal scrollbar, pointing left when left.
+    // As DrawArrowVertical.
     void DrawArrowHorizontal(ScrollHitRect const* rect, bool draw, bool left);
-    // The model-view bind and the seven render states both draws open with.
     void BeginDraw();
-    // The auto-repeat of the arrow held down (m_DragPart): once m_RepeatTimer is below zero, one
-    // step per frame.
+    // One step per frame when m_RepeatTimer has run out.
     void RepeatHeldArrow();
-    // A press beside the thumb, at local: an arrow steps the value and starts the repeat, the
-    // track moves it by a page (in step mode by a tenth of the range).
     void PressArrowOrTrack(Vector const& local);
-    // The parent notifications every value change ends with (after ClampValues and Relayout).
     void NotifyParent();
-    // The mouse ray on the scrollbar plane in local coordinates (through m_InverseLayout).
+    // The point of the control's plane under the ray, in the control's coordinates.
     Vector RayToLocal(Vector const* ray) const;
 
-    bool m_Active;                     // ctor 1; gates the draw hover tint and the drag
-    bool m_CustomColorFlag;                // ctor 0; draw uses m_CustomColor for every part
-    ColorRGBA8 m_CustomColor;           // ctor g_NNPaletteGrey (80 80 80 ff)
-    float m_Width;                      // the payload's Right
-    float m_Height;                     // the payload's Bottom
-    ScrollHitRect m_TopArrow;          // up (left) arrow
-    ScrollHitRect m_BottomArrow;       // down (right) arrow
-    ScrollHitRect m_TrackBefore;       // track before the thumb
-    ScrollHitRect m_TrackAfter;        // track after the thumb
+    bool m_Active;                     // takes input
+    bool m_CustomColorFlag;                // m_CustomColor replaces all colours
+    ColorRGBA8 m_CustomColor;
+    float m_Width;
+    float m_Height;
+    ScrollHitRect m_TopArrow;          // or left
+    ScrollHitRect m_BottomArrow;       // or right
+    ScrollHitRect m_TrackBefore;
+    ScrollHitRect m_TrackAfter;
     ScrollHitRect m_Thumb;
-    // {&m_TopArrow, &m_BottomArrow, &m_Thumb}.
     std::vector<ScrollHitRect*> m_HitRects;
-    float m_ArrowSize;                  // min(m_Width, m_Height) * 0.2
-    bool m_StepMode;                   // ctor 0; set by owners (see SetStepMode)
-    // ctor / MouseLeave SCROLL_PART_NONE
+    float m_ArrowSize;                  // space between the arrows and the track
+    bool m_StepMode;                   // moves in whole steps, the thumb has a fixed length
     ScrollPart m_DragPart;
-    // MouseEvent sets 0.3f, the draw counts it down by the frame time and repeats below 0
+    // Seconds until the held arrow repeats.
     float m_RepeatTimer;
-    float m_RangeMin;                   // the payload's RangeMin
-    float m_RangeMax;                   // the payload's RangeMax
+    float m_RangeMin;
+    float m_RangeMax;
     float m_Value;
-    float m_Page;                       // the payload's Page
-    float m_Step;                       // the payload's Step
+    float m_Page;                       // size of the visible part
+    float m_Step;                       // change per click on an arrow
     bool m_Dragging;
     float m_DragOffset;
-    Transform m_InverseLayout;          // ctor identity; SetPosition: the inverse of Placement
+    Transform m_InverseLayout;          // inverse of Placement
     ColorRGBA8 m_ArrowIdleColor;
     ColorRGBA8 m_ArrowHotColor;
     ColorRGBA8 m_BarIdleColor;
     ColorRGBA8 m_BarHotColor;
     Vector m_ScrollOffset;
-    float m_DefaultPage;                // ctor m_Page (0), the payload's Page, SetPage
-    bool m_Horizontal;                 // the payload's Horizontal
+    float m_DefaultPage;                // see SCROLL_PROP_SET_RANGE
+    bool m_Horizontal;
 };
 
-// CUICycle — the same object with its own draw and input: only the two arrows, stepping by
-// m_Step. Everything else is CUIScroll's.
+// The draw function has only the arrows.
 class CUICycle : public CUIScroll
 {
 public:
@@ -159,5 +139,5 @@ public:
     bool MouseEvent(Win3DMouseEvent const* event) override;
 };
 
-// Clear g_UIShapeDB if UITextures.ini was loaded.
+// Unloads the textures of the scroll bars.
 void UIScrollClearShapes();

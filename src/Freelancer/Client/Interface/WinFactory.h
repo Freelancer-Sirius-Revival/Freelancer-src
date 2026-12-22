@@ -1,28 +1,24 @@
-// CWinFactory and CWinfactory<T>: the registry of widget factories, one per PAGE_*.page widget
-// type.
+// The widget factories: each creates the class of windows that the ini and page files name with its
+// class name.
 //
 // Retail: freelancer.exe, class WinFactory.
 
 #pragma once
 
-// Every CWinfactory<T> is a global built at static initialization and unlinked by its
-// destructor at exit. Create allocates a T, points its class name at the factory's name and
-// calls CWin3D::Create(parent, payload); on failure it deletes the widget and returns null.
-// The class name (at most 31 characters) is the PAGE_*.page type token and the lookup key.
+// Every CWinfactory<T> is a global object that registers itself. The class name has at most 31
+// characters.
 
 #include "Win3D.h"
 
 class CWinFactory  // retail: WinFactory
 {
 public:
-    // Shared head of every CWinfactory<T> constructor: copies the name and registers.
     explicit CWinFactory(char const* name);
-    // Not virtual: Create is the only virtual function.
     ~CWinFactory();
 
     virtual CWin3D* Create(CWin3D* parent, void* payload) = 0;
 
-    CWinFactory* Next;        // next factory in the registry list
+    CWinFactory* Next;
     char ClassName[32];
 
 private:
@@ -52,13 +48,11 @@ public:
     }
 };
 
-// Push-front.
 void WinFactoryRegister(CWinFactory* factory);
 
 void WinFactoryUnregister(CWinFactory* factory);
 
-// The first factory whose name equals className creates the widget,
-// which then takes nickname as its name (clamped to 31 chars; null -> empty). Null when
-// className is null, no factory matches or Create fails.
+// Creates a widget of className with the name nickname (at most 31 characters, null gives an empty
+// name). Returns null when the class is unknown or its Create fails.
 CWin3D* WinFactoryCreate(char const* nickname, char const* className, CWin3D* parent,
                         void* payload);

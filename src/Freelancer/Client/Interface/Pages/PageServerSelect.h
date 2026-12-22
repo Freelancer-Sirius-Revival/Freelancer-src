@@ -1,18 +1,11 @@
-// CPageServerSelect: the multiplayer server browser (PAGE_ServerSelect.page), a
-// UIPage::CMasterWin. One static instance.
+// CPageServerSelect: the multiplayer page with the list of servers (PAGE_ServerSelect.page).
 //
 // Retail: freelancer.exe, Client\Interface\Intro.cpp, class PageServerSelect.
 
 #pragma once
 
-// MenuNavState::EnterState (MENU_STATE_SERVER_SELECT) resets the server lists, creates the Gun,
-// loads the page descriptor, calls Create(0, 0) and makes this the active page.
-// MenuNavState::Update moves to the state in Result and clears it; CIntroFocus::Destroy calls
-// Destroy.
-//
-// The rows are CLoginMgr's servers filtered by m_Filter and sorted by one of the sixteen column
-// comparators (eight ascending, eight descending); each row keeps a CServerRowData copy of its
-// server as the UIFastTable payload.
+// The rows are the servers of g_LoginMgr that pass m_Filter. Each row keeps a copy of its server as
+// payload, a CServerRowData.
 
 #include "Network/LoginMgr.h"
 #include "Interface/ServerFilter.h"
@@ -20,13 +13,13 @@
 #include "Interface/UIPage/UIPage.h"
 #include "Interface/UIPage/UIPageDesc.h"
 
-enum MenuState : int; // MenuNavState.h
+enum MenuState : int;
 class CUIFastTable;
 class CUIRichTextWin;
 class CUIScroll;
 class CUITextMsgButton;
 
-// The button commands CPageServerSelect::ProcessMessage receives with WIN_MSG_COMMAND.
+// param2 of WIN_MSG_COMMAND.
 enum ServerSelectCommand
 {
     SERVER_CMD_MAIN_MENU = 0x3e9,
@@ -35,12 +28,12 @@ enum ServerSelectCommand
     SERVER_CMD_CONNECT = 0x3003
 };
 
-// CPageServerSelect::m_LeaveDirection: where the page goes once its leave slide has run.
+// Where the page goes after it has moved out.
 enum ServerSelectLeave : int
 {
-    SERVER_SELECT_LEAVE_BACK = -1,     // the main menu
+    SERVER_SELECT_LEAVE_BACK = -1,     // to the main menu
     SERVER_SELECT_LEAVE_NONE = 0,
-    SERVER_SELECT_LEAVE_CONNECT = 1,   // the login
+    SERVER_SELECT_LEAVE_CONNECT = 1,   // to MENU_STATE_LOGIN
 };
 
 enum ServerSelectColumn : int
@@ -57,13 +50,9 @@ enum ServerSelectColumn : int
 };
 
 
-// The multiplayer server browser: a filtered, sortable server table, the selected server's
-// details and the list server's status.
 class CPageServerSelect : public UIPage::CMasterWin  // retail: PageServerSelect
 {
 public:
-    // A table row's payload: a copy of the row's server. FillRow makes one per row;
-    // ProcessMessage reads the copy back through the row payload.
     class CServerRowData : public CUIFastTableRefCounter  // retail: ServerRowData
     {
     public:
@@ -78,132 +67,115 @@ public:
 
     bool Create(CWin3D* newParent, void* payload) override;
     void Destroy() override;
-    // The list pump, the slide in / out, then Win3D's child walk.
     void Update() override;
     bool ProcessMessage(unsigned msg, unsigned param2, unsigned param3) override;
-    // USER_CANCEL goes back to the main menu unless a leave runs.
+    // USER_CANCEL goes back to the main menu.
     bool OnEvent(unsigned msgID) override;
 
     UIPageDesc const& GetDesc() const { return m_Desc; }
     UIPageDesc& GetDesc() { return m_Desc; }
 
 private:
-    UIPageDesc m_Desc;                       // MENU_STATE_SERVER_SELECT loads it
+    UIPageDesc m_Desc;
 public:
-    MenuState Result;                        // the next CIntroFocus state
+    MenuState Result;                        // MENU_STATE_NONE until the page is left
 private:
-    CUITextMsgButton* m_Connect;                // "Connect"
-    CUITextMsgButton* m_MainMenu;               // "MainMenu"
-    CUITextMsgButton* m_SetFilter;              // "SetFilter"
-    CUIFastTable* m_ServerTable;                // "ServerTable"
-    CUIScroll* m_ServerScroll;                  // "ServerScroll"
-    CUIRichTextWin* m_ListServerStatus;         // "ListServerStatus"
-    CUIRichTextWin* m_ServerDetails;            // "ServerDetails"
-    CUITextMsgButton* m_Refresh;                // "Refresh"
-    CUIRichTextWin* m_Title;                    // "Title"
-    CUIRichTextWin* m_SubTitle;                 // "SubTitle"
-    CWin3D* m_ServerInfoBox;                    // "ServerInfoBox"
-    CWin3D* m_ServerSelectBox;                  // "ServerSelectBox"
-    CUIRichTextWin* m_Legend;                   // "Legend"
-    CWin3D* m_Version;                          // a TextControl this page creates
-    Vector m_InfoBoxHome;                    // m_ServerInfoBox's position after Create
-    Vector m_SelectBoxHome;                  // m_ServerSelectBox's position after Create
-    double m_SlideT;                           // Create -1.5; 0..2 in, 0..-1.5 leaving
+    CUITextMsgButton* m_Connect;
+    CUITextMsgButton* m_MainMenu;
+    CUITextMsgButton* m_SetFilter;
+    CUIFastTable* m_ServerTable;
+    CUIScroll* m_ServerScroll;
+    CUIRichTextWin* m_ListServerStatus;
+    CUIRichTextWin* m_ServerDetails;
+    CUITextMsgButton* m_Refresh;
+    CUIRichTextWin* m_Title;
+    CUIRichTextWin* m_SubTitle;
+    CWin3D* m_ServerInfoBox;
+    CWin3D* m_ServerSelectBox;
+    CUIRichTextWin* m_Legend;
+    CWin3D* m_Version;                          // created by CreateVersionText, deleted by Destroy
+    Vector m_InfoBoxHome;                    // position at rest
+    Vector m_SelectBoxHome;                  // position at rest
+    double m_SlideT;                           // time of the movement, see SLIDE_IN_START
     bool m_Leaving;
     ServerSelectLeave m_LeaveDirection;
-    int m_FirstVisible;                        // the scroll value at the last rebuild
-    RenderDisplayList m_ColumnHeaders[SERVER_COLUMN_COUNT];      // COLUMN_HEADER_IDS
-    RenderDisplayList m_DetailsHeader;         // IDS_SERVER_DESCRIPTION
-    RenderDisplayList m_DetailsRestricted;     // IDS_OTHER_INFORMATION, trailing paragraph cut
-    RenderDisplayList m_PingUnknown;           // "????" (SERVER_PING_PENDING)
-    RenderDisplayList m_PingNone;              // "-" (SERVER_PING_NO_ANSWER)
-    RenderDisplayList m_TextYes;               // IDS_SERVER_SELECT_YES
-    RenderDisplayList m_TextNo;                // IDS_SERVER_SELECT_NO
-    // IDS_SERVER_REQUIRES_PASSWORD_CONNECT (the server's Password set)
+    int m_FirstVisible;                        // first shown server of the sorted list
+    RenderDisplayList m_ColumnHeaders[SERVER_COLUMN_COUNT];
+    RenderDisplayList m_DetailsHeader;
+    RenderDisplayList m_DetailsRestricted;
+    RenderDisplayList m_PingUnknown;           // for a ping that is not known yet
+    RenderDisplayList m_PingNone;              // for a server that does not answer
+    RenderDisplayList m_TextYes;
+    RenderDisplayList m_TextNo;
+    // The server needs a password.
     RenderDisplayList m_DetailsPassword;
-    // IDS_ACCOUNT_CREATION_DISABLED_SERVER (the server's AllowNewPlayers clear)
+    // The server takes no new players.
     RenderDisplayList m_DetailsNoNewPlayers;
-    RenderDisplayList m_TitleText;             // TEXT_STYLE_SCREEN_TITLE + IDS_FREELANCER_SERVERS
-    RenderDisplayList m_SubTitleText;          // TEXT_STYLE_SCREEN_SUBTITLE + IDS_SELECT_A_SERVER
-    RenderDisplayList m_LegendSkullText;       // IDS_MP_LEGEND_PVP
-    RenderDisplayList m_LegendLockText;        // IDS_MP_LEGEND_PASSWORD
-    // TEXT_STYLE_DISABLED + IDS_MP_GLOBAL_SERVER_DISCONNECTED (any other status)
+    RenderDisplayList m_TitleText;
+    RenderDisplayList m_SubTitleText;
+    RenderDisplayList m_LegendSkullText;
+    RenderDisplayList m_LegendLockText;
     RenderDisplayList m_StatusDisconnected;
-    // TEXT_STYLE_DISABLED + IDS_MP_GLOBAL_SERVER_CONNECTING (STATUS_CONNECTING / STATUS_FAILED)
+    // Also shown for a failed connection.
     RenderDisplayList m_StatusConnecting;
-    // TEXT_STYLE_BODY + IDS_MP_GLOBAL_SERVER_CONNECTED (STATUS_CONNECTED)
     RenderDisplayList m_StatusConnected;
-    RenderDisplayList m_SubTitleLan;           // TEXT_STYLE_PAGE_PROMPT + IDS_LAN_GAMES_ONLY
-    RenderDisplayList m_SubTitleInternet;      // TEXT_STYLE_PAGE_PROMPT + IDS_INTERNET_AND_LAN_GAMES
-    CTextRenderContext::CTextImage* m_UpPip;         // interface\intro\images\uppip.bmp
-    CTextRenderContext::CTextImage* m_DownPip;       // DownPip.bmp
-    CTextRenderContext::CTextImage* m_Locked;        // Locked.bmp
-    CTextRenderContext::CTextImage* m_Skull;         // Skull.bmp
-    CTextRenderContext::CTextImage* m_GrayLock;      // GrayLocked.bmp
-    CTextRenderContext::CTextImage* m_GraySkull;     // GraySkull.bmp
-    CTextRenderContext::CTextImage* m_BlueLock;      // BlueLocked.bmp
-    CTextRenderContext::CTextImage* m_BlueSkull;     // BlueSkull.bmp
-    // Created and destroyed on m_Refresh's TRC; nothing draws them.
-    CTextRenderContext::CTextImage* m_ServerConnectImage;   // MULTI_ServerConnect.bmp
-    CTextRenderContext::CTextImage* m_ServerNoConnectImage; // MULTI_ServerNoConnect.bmp
-    bool m_ListRequested;            // CLoginMgr::RequestServerList answered
+    RenderDisplayList m_SubTitleLan;
+    RenderDisplayList m_SubTitleInternet;
+    CTextRenderContext::CTextImage* m_UpPip;         // sort arrow, descending
+    CTextRenderContext::CTextImage* m_DownPip;       // sort arrow, ascending
+    CTextRenderContext::CTextImage* m_Locked;        // for the selected row
+    CTextRenderContext::CTextImage* m_Skull;         // for the selected row
+    CTextRenderContext::CTextImage* m_GrayLock;      // for a server of another version
+    CTextRenderContext::CTextImage* m_GraySkull;     // for a server of another version
+    CTextRenderContext::CTextImage* m_BlueLock;
+    CTextRenderContext::CTextImage* m_BlueSkull;
+    // Loaded but not drawn.
+    CTextRenderContext::CTextImage* m_ServerConnectImage;
+    CTextRenderContext::CTextImage* m_ServerNoConnectImage;
+    bool m_ListRequested;            // g_LoginMgr has accepted the request for the list
     unsigned m_SortColumn;
-    bool m_Ascending[SERVER_COLUMN_COUNT];             // all true
+    bool m_Ascending[SERVER_COLUMN_COUNT];
     CServerFilter m_Filter;
-    unsigned m_SelectedServerID;               // -1: none
-    // CLoginMgr::GetGunStatus, disconnected at Create
+    unsigned m_SelectedServerID;               // -1 = none
     IGunConnection::ConnectStatus m_ListStatus;
-    UIFastTableEdges m_Edges;                 // HKCU\...\ServerTable "Columns" / "Rows"
+    UIFastTableEdges m_Edges;                 // stored in the registry
 
-    // The table's edges into the registry key
-    // HKCU\Software\Microsoft\Microsoft Games\Freelancer\1.0\ServerTable; true when saved.
+    // Stores the edges in HKCU\Software\Microsoft\Microsoft Games\Freelancer\1.0\ServerTable.
     bool SaveEdges();
-    // m_Version made, hidden, with the client's version as its text.
+    // Shows the version of the game.
     void CreateVersionText();
-    // The edges SaveEdges saved, or the table's own rows with the default columns.
+    // The stored edges, or the default ones for the columns.
     void RestoreTableEdges();
-    // Content into the cell (row, column) behind a style (the header
-    // row: the sort column's, with its sort arrow after the content) and a justification.
+    // Sets the text of a cell. In row 0, the header, the sorted column gets the arrow.
     void SetCell(unsigned row, unsigned column, RenderDisplayList const* content,
                  bool versionMatch, bool selected);
-    // The column captions into row 0, which does not hover.
     void FillHeaderRow();
-    // m_ServerDetails shows only the details caption.
+    // Removes the details of a server.
     void RefreshDetailsText();
-    // m_ListServerStatus shows the text for m_ListStatus.
     void RefreshListStatus();
-    // The filtered, sorted list into the visible rows, the rest emptied.
+    // Fills the visible rows with the filtered and sorted servers.
     void RebuildTable();
-    // One server into the eight cells of row and the row payload.
     void FillRow(unsigned row, ServerInfo const* server);
-    // Every cell of row emptied, its payload released.
     void ClearRow(unsigned row);
-    // Every row from firstRow on cleared, neither selectable nor hovering.
     void EmptyRowsFrom(int firstRow);
-    // m_ServerDetails shows the server of the row selected in the table, and m_SelectedServerID
-    // takes its id.
+    // Shows the details of the selected server and stores its id.
     void ShowSelectedRow();
-    // m_ServerDetails shows the server's description and restrictions;
-    // newServer resets the vertical scroll.
+    // newServer scrolls to the top.
     void ShowServerDetails(ServerInfo const* server, bool newServer);
-    // The tool tips on or off (m_Legend's always off).
+    // The legend never has one.
     void SetToolTipsEnabled(bool enabled);
-    // The leave sequence; the caller sets the direction.
+    // Starts the movement out. The caller sets m_LeaveDirection.
     void BeginLeave();
-    // The connect: current server, the password prompt, then the global
-    // ConnectToServer on the ini path. False when any step fails.
+    // Asks for the password if the server needs one. False for a server of another version, when
+    // the player cancels, or when the connection fails.
     bool ConnectToServer(ServerInfo const* server);
-    // The server the Connect command and a double click act on: the selected row's payload,
-    // else the remembered id through CLoginMgr::FindServer; null when there is neither.
+    // Null when none is selected. The pointer can point into the payload of the row, which FillRow
+    // replaces.
     ServerInfo const* GetSelectedServer();
-    // Connects to GetSelectedServer's server and starts the leave when that succeeds.
     void ConnectToSelectedServer();
-    // Update's steps: the list pumped, with the status line and Connect kept current; one frame
-    // of the slide in; one frame of the slide out, which sets Result at its end.
     void UpdateServerList();
     void SlideIn();
     void SlideOut();
-    // The buttons and the two boxes at their offsets for the current m_SlideT.
     void PlaceSlidingControls();
 
     CPageServerSelect(CPageServerSelect const&) = delete;

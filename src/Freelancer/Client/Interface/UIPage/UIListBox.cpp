@@ -1,5 +1,4 @@
-// CUIListBox: the PAGE_*.page list widget's creation, transform and drawing. Declared in
-// UIListBox.h.
+// CUIListBox.
 //
 // Retail: freelancer.exe, class UIListBox.
 
@@ -23,8 +22,6 @@ CUIListBox::~CUIListBox()
 // Retail: 0x0059a490
 bool CUIListBox::Create(CWin3D* newParent, void* payload)
 {
-    // CUIListBoxBase's Create steps, then the payload's width / height into both the
-    // unprojected and the projected extent.
     SelectedIndex = -1;
     HoverIndex = -1;
     HighlightIndex = -1;
@@ -49,11 +46,9 @@ bool CUIListBox::Create(CWin3D* newParent, void* payload)
     return true;
 }
 
-// Project the original page dimensions each time the transform changes.
 // Retail: 0x0059a530
 void CUIListBox::SetTransform(Transform const* newXform)
 {
-    // Then the shared extent projection with the new z.
     SetOrientation(&newXform->rotation);
     SetPosition(&newXform->translation);
     UIWidgetProjectExtent(&Placement.rotation, newXform->translation.z, m_LocalWidth, m_LocalHeight, &Width,
@@ -63,8 +58,6 @@ void CUIListBox::SetTransform(Transform const* newXform)
 // Retail: 0x0059a6a0
 void CUIListBox::Draw()
 {
-    // The layout frame (0, 0)..(m_LocalWidth, -m_LocalHeight) at the placement while
-    // g_UIPageLayoutFrames is set, then CUIListBoxBase's Draw.
     if (g_UIPageLayoutFrames)
         UIPageDrawLayoutFrame(&Placement, 0.0f, 0.0f, m_LocalWidth, -m_LocalHeight);
     CUIListBoxBase::Draw();

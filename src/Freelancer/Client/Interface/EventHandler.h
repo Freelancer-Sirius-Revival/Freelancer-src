@@ -1,5 +1,5 @@
-// The KeyMap command ids (UserCmd), the CEventHandler command receiver, the HUD command post
-// and dispatch functions and the input focus stack.
+// Commands (UserCmd) of the keyboard, mouse and interface, their receivers (CEventHandler) and the
+// input focus.
 //
 // Retail: freelancer.exe, Client\Interface\KeyMap.cpp (HUD / KeyCmd message post and handler
 // tree).
@@ -7,12 +7,9 @@
 #pragma once
 
 
-// CEventHandler is the single command receiver.
 class CEventHandler;
 
-// The KeyMap command ids: the index of the nickname in the KeyMap table (0xcc entries), which
-// is what the handler registry dispatches as the event id. Names as in the table
-// (KeyMapNicknames.inc).
+// The commands: indices of the nickname table in KeyMapNicknames.inc.
 enum UserCmd : unsigned
 {
     USER_NONE                       = 0x00,
@@ -123,7 +120,7 @@ enum UserCmd : unsigned
     USER_GROUP_WINDOW               = 0x69,
     USER_HELP                       = 0x6a,
     USER_INVENTORY_CLOSE            = 0x6b,
-    USER_NN_TOGGLE_OPEN             = 0x6c, // KeyMap nickname "NN_TOGGLE_OPEN"
+    USER_NN_TOGGLE_OPEN             = 0x6c,
     USER_MINIMIZE_HUD               = 0x6d,
     USER_DISPLAY_LAST_OBJECTIVE     = 0x6e,
     USER_COLLECT_LOOT               = 0x6f,
@@ -219,78 +216,65 @@ enum UserCmd : unsigned
     USER_GROUP_INVITE               = 0xc9,
     USER_TRADE_REQUEST              = 0xca,
     USER_SCREEN_SHOT                = 0xcb,
-    // Past the table: posted by the player's ship when it takes a target (CHUDTarget listens).
+    // Not in the table: sent when the player's ship takes a target.
     USER_TARGET_CHANGED             = 0xcc,
 };
 
-// The record of the event being dispatched. HUDDispatchCommand writes the id; the poster fills
-// the rest before posting. Readers reach it through HUDCommandRecord. Field meanings as the
-// Win3D input handler and the key dispatcher read them:
+// The input that belongs to the command.
 struct HUDCmdRecord
 {
     unsigned MsgID;
-    unsigned Key;            // key code (event 1)
-    unsigned Modifiers;      // Shift 1 / Ctrl 4 / Alt 0x10 (HUDPostCommand)
-    unsigned WindowMessage;  // raw window message
-    unsigned WParam;         // wParam (event 2 first argument)
-    unsigned LParam;         // lParam (event 2 second argument)
-    bool KeyDown;            // key down; also set by HUDPostCommand
-    bool Repeat;             // auto-repeat key event
-    bool DoubleClick;        // mouse events: double click
+    unsigned Key;            // of USER_KEY
+    unsigned Modifiers;      // KeyModifier bits
+    unsigned WindowMessage;
+    unsigned WParam;
+    unsigned LParam;
+    bool KeyDown;
+    bool Repeat;             // from the auto-repeat of the keyboard
+    bool DoubleClick;        // of a mouse button
 };
 
-// The record of the event being dispatched.
+// The record of the command that is being sent.
 HUDCmdRecord* HUDCommandRecord();
 
-// Where a dispatched command comes from. HUD_DISPATCH_KEY is the only one that applies the
-// focus filter and the cancel stack.
+// Where a command comes from. Only HUD_DISPATCH_KEY respects the input focus and the cancel stack.
 enum HUDDispatchMode : int
 {
-    HUD_DISPATCH_POSTED = 0, // HUDPostCommand
-    HUD_DISPATCH_KEY = 1,    // KeyMapRouteInputMessage
-    HUD_DISPATCH_MOUSE = 2,  // KeyMapRouteMouseEvent
+    HUD_DISPATCH_POSTED = 0,
+    HUD_DISPATCH_KEY = 1,
+    HUD_DISPATCH_MOUSE = 2,
 };
 
-// Unless skipMods is set, capture Shift/Ctrl/Alt into Modifiers and set KeyDown; then
-// dispatch as HUD_DISPATCH_POSTED. The result is HUDDispatchCommand's.
+// Sends a command. Returns true when a handler consumed it. With skipMods the command record stays
+// as it is; otherwise it gets the modifier keys that are down now.
 bool HUDPostCommand(unsigned msgID, bool skipMods);
 
-// Try matching handlers newest first until one consumes the command. HUD_DISPATCH_KEY also
-// applies the focus filter and gives an unhandled cancel key press to the cancel stack.
+// Calls the handlers of msgID, the newest first, until one returns true. A USER_CANCEL of the
+// keyboard that no handler consumes goes to the cancel stack.
 bool HUDDispatchCommand(unsigned msgID, HUDDispatchMode mode);
 
-// Make handler the focus filter; a filter already in place is pushed onto the focus stack.
-// Modal NeuroNet dialogs call it when they open.
+// Only handler gets commands of the keyboard until HUDPopInputFocus. Modal dialogs use it.
 void HUDPushInputFocus(CEventHandler* handler);
 
-// Drop handler: if it is the active filter the last pushed one comes back,
-// otherwise it is unlinked from the stack. An emptied stack is freed.
+// Gives the focus back to the previous handler. handler need not have the focus.
 void HUDPopInputFocus(CEventHandler* handler);
 
-// The active focus filter.
+// Null when all handlers get the commands.
 CEventHandler* HUDGetInputFocus();
 
-// CEventHandler (retail Event::Handler), the base a class inherits to receive KeyMap command ids
-// through the command registry above.
-//
-// The base has a single pure virtual, the event callback OnEvent(msgID); the registry calls it
-// and stops at the first handler that returns true. The destructor is not virtual. The base
-// sits wherever the derived class puts it; the registry stores the base's address, the derived
-// object's `this` converted to the base.
+// The base of a class that receives commands.
 
 class CEventHandler
 {
 public:
-    // Handle msgID; true consumes it.
+    // Returns true when it consumes the command.
     virtual bool OnEvent(unsigned msgID) = 0;
 
-    // Add (msgID, this) to the registry.
+    // A second registration of the same command is allowed.
     void RegisterEvent(unsigned msgID);
 
-    // Drop this handler's entries for msgID.
     void UnregisterEvent(unsigned msgID);
 
-    // Drop every entry of this handler.
     void UnregisterAllEvents();
 
 protected:
@@ -298,8 +282,7 @@ protected:
     {
     }
 
-    // HUDPopInputFocus(this), erase every registration (freeing an emptied registry),
-    // RemoveCancelHandler(0).
+    // Removes the handler from all lists.
     ~CEventHandler();
 
 private:
@@ -307,12 +290,10 @@ private:
     CEventHandler& operator=(CEventHandler const&) = delete;
 
 public:
-    // Cancel stack: skip the first skip entries holding this handler and unlink every later
-    // one.
+    // Removes the handler from the cancel stack, except for its first skip entries.
     void RemoveCancelHandler(int skip);
 
-    // RemoveCancelHandler(skip), then push this handler on the cancel stack; USER_CANCEL in
-    // HUD_DISPATCH_KEY pops it and calls its OnEvent with USER_STACKABLE_CANCEL
-    // (HUDDispatchCommand).
+    // The last handler of the cancel stack gets USER_STACKABLE_CANCEL and leaves the stack when the
+    // player presses the cancel key and no other handler consumes it.
     void PushCancelHandler(int skip);
 };

@@ -1,6 +1,4 @@
-// The WinControl::Create* functions that build child controls (button, wire button, static,
-// text, scroll, cycle, rich text, text edit and so on). The class is declared in
-// WinControl.h.
+// The WinControl::Create* functions, which build the child controls.
 //
 // Retail: freelancer.exe, class WinControl.
 
@@ -15,8 +13,7 @@
 #include "WinFactory.h"
 #include "Interface/Controls/WireControls.h"
 
-// The factory links the new child to this control. Some classes read a payload during
-// Create, while others take their settings in a separate Init call.
+// Some classes read a payload in Create, the others get their settings from Init.
 
 // Retail: 0x005a0c90
 CNNButtonControl* CWinControl::CreateButtonControl(char const* name, char const* meshPath,
@@ -135,7 +132,6 @@ CUIScroll* CWinControl::CreateUICycle(char const* name, Vector const* position, 
                                     float height, int minimum, int maximum, int page,
                                     bool horizontal)
 {
-    // CreateUIScroll with the factory name "UICycle".
     UIPayloadScrollCycle payload;
     payload.Right = width;
     payload.Bottom = height;
@@ -155,7 +151,6 @@ CUIScroll* CWinControl::CreateUICycle(char const* name, Vector const* position, 
     return cycle;
 }
 
-// The RichTextWin factory must not fail.
 // Retail: 0x005a10e0
 CRichTextWin* CWinControl::CreateRichTextWin(char const* name, float width, float height,
                                            Vector const* attachOffset, bool autoScrollbar)
@@ -208,7 +203,6 @@ CNNEditControl* CWinControl::CreateEditControl(char const* name, char const* sty
                                              float width, float height, float fontScale, unsigned ids,
                                              int justification, int textToolTipIDs)
 {
-    // CNNTextControl::Init on success.
     CWin3D* const created = WinFactoryCreate(name, "EditControl", this, nullptr);
     if (created != nullptr)
     {
@@ -241,7 +235,7 @@ CNNToggleButtonControl* CWinControl::CreateToggleButtonControl(char const* name,
     return static_cast<CNNToggleButtonControl*>(created);
 }
 
-// Use the two in-plane bounds only. A failed query leaves the caller's extents intact.
+// Without a bounding box halfExtents stays as it is.
 // Retail: 0x005a1340
 bool WinControlHalfExtentsFromMesh(Vector* halfExtents, CClientMeshHolder* holder)
 {

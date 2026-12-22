@@ -1,5 +1,4 @@
-// CButtonMover and CButtonScaler: the timed slide and scale animators. Declared in
-// ButtonMover.h.
+// CButtonMover and CButtonScaler.
 //
 // Retail: freelancer.exe, classes ButtonMover and ButtonScaler.
 
@@ -15,11 +14,6 @@
 
 #include <math.h>
 
-// ---------------------------------------------------------------------------------------------
-// CButtonMover
-// ---------------------------------------------------------------------------------------------
-
-// m_Elapsed and m_Duration stay unwritten.
 // Retail: 0x0055dec0
 CButtonMover::CButtonMover()
     : m_Active(false)
@@ -56,8 +50,6 @@ void CButtonMover::Start(float seconds)
     m_Entries.erase(m_Entries.begin(), m_Entries.end());
 }
 
-// Move each control linearly. OnMoveStep can handle the position in place of the default offset
-// update.
 // Retail: 0x0055e170
 void CButtonMover::Update()
 {
@@ -66,7 +58,6 @@ void CButtonMover::Update()
         return;
     }
 
-    // The end is decided by the sum before it is rounded to float.
     double const sum = GetClientFrameTimeCapped() + m_Elapsed;
     m_Elapsed = (float)sum;
     if (sum >= m_Duration)
@@ -84,7 +75,6 @@ void CButtonMover::Update()
         Vector position = entry.Start + (entry.End - entry.Start) * t;
         if (!OnMoveStep(entry.Control, &position))
         {
-            // SetOwnOffset sets the control's position.
             entry.Control->SetOwnOffset(position);
         }
     }
@@ -95,7 +85,6 @@ void CButtonMover::Update()
     }
 }
 
-// Pass the exact end positions through the move hooks before signalling completion.
 // Retail: 0x0055e290
 void CButtonMover::Finish()
 {
@@ -118,10 +107,6 @@ void CButtonMover::Finish()
 
     OnMoveFinished();
 }
-
-// ---------------------------------------------------------------------------------------------
-// CButtonScaler
-// ---------------------------------------------------------------------------------------------
 
 // Retail: 0x0055e340
 CButtonScaler::CButtonScaler()
@@ -159,8 +144,8 @@ void CButtonScaler::Start(float seconds)
     m_Entries.erase(m_Entries.begin(), m_Entries.end());
 }
 
-// Ease the scale along a cosine curve. The default step keeps the translation and replaces the
-// rotation.
+// The scale follows a cosine curve. The default step replaces the rotation of the mesh by the
+// scale.
 // Retail: 0x0055e5e0
 void CButtonScaler::Update()
 {
@@ -177,7 +162,6 @@ void CButtonScaler::Update()
         m_Active = false;
     }
 
-    // Cosine ease from 0 to 1.
     float const s = (1.0f - cosf(m_Elapsed / m_Duration * PI_FLOAT)) * 0.5f;
 
     int const count = (int)m_Entries.size();
@@ -194,8 +178,6 @@ void CButtonScaler::Update()
             continue;
         }
 
-        // Identity rotation, translation copied from the instance's current transform,
-        // the rotation scaled, then SetInstanceMatrix + UpdateInstance.
         const InstanceIndex instance = entry.Control->GetMeshHolder().EngineInstance;
         Transform xform;
         MatrixSetIdentity(xform.rotation);

@@ -1,16 +1,12 @@
-// CButtonMover and CButtonScaler: two small timed animators a UI class inherits to slide
-// (CButtonMover) or scale (CButtonScaler) a set of WinControls over a fixed duration. Shared by
-// CNNMainButton, CNavBar, CHUDTargetBase, CHUDTarget and CHUD_Status.
+// CButtonMover and CButtonScaler: base classes that move or scale a set of controls over a fixed
+// time.
 //
 // Retail: freelancer.exe, classes ButtonMover and ButtonScaler.
 
 #pragma once
 
-// Neither class has a destructor of its own; the derived destructors free the vector.
-//
-// The two classes' virtuals carry distinct names (OnMove* / OnScale*) because CHUDTarget and
-// CHUD_Status inherit both and override each with a different body; one shared name would force
-// a single override for both.
+// The functions of the two classes have different names because CHUDTarget and CHUD_Status derive
+// from both.
 
 #include <vector>
 
@@ -18,7 +14,6 @@
 
 class CWinControl;
 
-// One CButtonMover entry: a control and its start and end positions.
 struct ButtonMoveEntry
 {
     Vector Start;
@@ -26,7 +21,6 @@ struct ButtonMoveEntry
     CWinControl* Control;
 };
 
-// One CButtonScaler entry: a control and its start and end scales.
 struct ButtonScaleEntry
 {
     float From;
@@ -37,30 +31,25 @@ struct ButtonScaleEntry
 class CButtonMover  // retail: ButtonMover
 {
 public:
-    // Empty list, inactive; m_Elapsed and m_Duration are left unwritten.
     CButtonMover();
 
-    // Called by Update / Finish when the move completes.
+    // Called when the move ends.
     virtual void OnMoveFinished();
-    // Per-control hook with the interpolated position; false lets Update apply it through the
-    // control's SetOwnOffset(position).
+    // Called per control and frame. Return true when position is dealt with; otherwise the
+    // control's own offset is set to it.
     virtual bool OnMoveStep(CWinControl* control, Vector const* position);
 
-    // Append {Start, End, Control}.
     void AddButton(CWinControl* control, Vector const* start, Vector const* end);
-    // Also clears the list, so callers Start first and AddButton after.
+    // Also empties the list, so call AddButton after it.
     void Start(float seconds);
-    // Advance by the frame time and move every control.
     void Update();
-    // Whether a move is running.
     bool IsActive() const { return m_Active; }
-    // When active: stop and put every control at its End, then OnMoveFinished.
+    // Moves every control to its end.
     void Finish();
-    // Decomp-only (WidescreenHUDShiftScope.cpp): how far the running move is, 0..1; 1 when idle.
+    // Decomp-only (WidescreenHUDShiftScope.cpp): how far the move is, 0..1; 1 when no move runs.
     float GetProgress() const { return m_Active && m_Duration > 0.0f ? m_Elapsed / m_Duration : 1.0f; }
 
 protected:
-    // Derived destructors free the list.
     ~CButtonMover() {}
 
     std::vector<ButtonMoveEntry> m_Entries;
@@ -72,22 +61,18 @@ protected:
 class CButtonScaler  // retail: ButtonScaler
 {
 public:
-    // Empty list, inactive.
     CButtonScaler();
 
-    // Called by Update when the scale completes.
+    // Called when the scaling ends.
     virtual void OnScaleFinished();
-    // Per-control hook with the interpolated scale; false lets Update rescale the control's
-    // engine instance.
+    // Called per control and frame. Return true when scale is dealt with; otherwise the control's
+    // mesh is scaled.
     virtual bool OnScaleStep(CWinControl* control, float const* scale);
 
-    // Append {From, To, Control}.
     void AddButton(CWinControl* control, float from, float to);
-    // Also clears the list.
+    // Also empties the list.
     void Start(float seconds);
-    // Advance by the frame time and rescale every control.
     void Update();
-    // Whether a scale is running.
     bool IsActive() const { return m_Active; }
 
 protected:

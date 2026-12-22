@@ -1,5 +1,4 @@
-// The text label and edit box: construction, Init and Create, text and font setting, drawing,
-// mouse and key input and the properties. Declared in NNTextControl.h.
+// The text and edit controls.
 //
 // Retail: freelancer.exe, classes TextControl and EditControl.
 
@@ -39,12 +38,11 @@
 
 CWinfactory<CNNTextControl> g_TextControlFactory("TextControl");
 
-// Helpers local to this file.
 namespace
 {
-    // Whether a typewriter run starts the looped typing sound ([Interface] typing_sound).
+    // Whether texts that appear letter by letter make the typing sound.
     bool s_TypingSound = true;
-    // A blinking text pulses smoothly in its off colour ([Interface] smooth_text_blink).
+    // Whether a blinking text pulses in its off colour, in place of switching between two colours.
     bool s_SmoothTextBlink = true;
 
     const DecompExtended::Key TEXT_CONTROL_KEYS[] = {
@@ -61,29 +59,23 @@ namespace
 
     DecompExtended::Registration s_TextControlKeysRegistration(TEXT_CONTROL_KEYS);
 
-    // How many CNNTextControls hold a typewriter run (m_Typing). The ctor clamps it to 0 from
-    // below; the dtor and TEXT_PROP_TYPEWRITER decrement it and stop
-    // UI_SOUND_TYPING_CHARACTERS when it reaches zero.
+    // Number of texts that are being typed. The typing sound stops when it reaches 0.
     int s_TextControlTypingCount = 0;
 
-    // The most characters a typewriter run shows; a longer text is shown whole.
+    // A longer text is then shown whole.
     constexpr int MAX_TYPED_CHARACTERS = 0x3ff;
-    // TEXT_PROP_TYPEWRITER's param3 is in milliseconds.
     constexpr float SECONDS_PER_MILLISECOND = 0.001f;
-    // The colour phase of a blinking text flips once per this many seconds.
     constexpr float TEXT_BLINK_SECONDS = 1.0f;
-    // A text nearer than this (the negated depth) is not drawn.
+    // Distance from the camera.
     constexpr float MIN_TEXT_DEPTH = 0.001f;
-    // The colour of an inactive text: bytes 80 80 80 ff.
     constexpr unsigned INACTIVE_TEXT_COLOUR = 0xff808080;
 
-    // The second argument every FontString scale call of this class gets.
     float TextDepth(CNNTextControl const* self)
     {
         return self->Offset.z + self->Placement.translation.z;
     }
 
-    // TEXT_PROP_TRIM carries the two trim values as float bits in its dword arguments.
+    // The values are float bits.
     void TrimFromBits(float* trim, uintptr_t bits)
     {
         BitCopy(*trim, (unsigned)bits);
@@ -100,7 +92,6 @@ CNNTextControl::CNNTextControl()
     m_Height = 0.0f;
     m_Highlighted = false;
     m_Justification = FONT_ALIGN_START;
-    // The palette cyan at full alpha.
     m_TextColour = g_NNPaletteCyan;
     m_TextColour.a = 0xff;
     m_LineCount = 0;
@@ -128,8 +119,6 @@ CNNTextControl::CNNTextControl()
     m_InCaptureList = false;
 }
 
-// Finish any typing run before releasing its text. Only the last run stops the shared typing
-// sound.
 // Retail: 0x00589d50
 CNNTextControl::~CNNTextControl()
 {
@@ -141,14 +130,12 @@ CNNTextControl::~CNNTextControl()
 
 }
 
-// Resolve the parent hardpoint and set the label dimensions before loading its text.
 // Retail: 0x0058a110
 void CNNTextControl::Init(char const* styleName, Vector const* position, char const* hardpoint,
                          float width, float height, float, unsigned ids,
                          int justification,
                          int textToolTipIDs, bool topLeftAnchor)
 {
-    // fontScale has no read in the body.
     m_TopLeftAnchor = topLeftAnchor;
 
     if (styleName != nullptr)
@@ -167,7 +154,6 @@ void CNNTextControl::Init(char const* styleName, Vector const* position, char co
         m_AttachXform.translation.z = 0.0f;
         m_AttachXform.translation.y = 0.0f;
         m_AttachXform.translation.x = 0.0f;
-        // The current parent resolves the hardpoint; the result is not looked at.
         CWin3D* const parentWin = GetParent();
         if (parentWin != nullptr)
         {
@@ -184,8 +170,7 @@ void CNNTextControl::Init(char const* styleName, Vector const* position, char co
     m_TextToolTipIDs = textToolTipIDs;
 }
 
-// Read the INI keys in order. A stringID uses the width and depth in effect when the key is
-// read.
+// stringID needs width and offset before it, which set the size of the text.
 // Retail: 0x00589ed0
 bool CNNTextControl::Create(CWin3D* newParent, void* data)
 {
@@ -198,7 +183,6 @@ bool CNNTextControl::Create(CWin3D* newParent, void* data)
         {
             if (ini->IsValue("font"))
             {
-                // Straight into the FontString, not through SetFont.
                 IFont* const font = FindMenuFontImp(ini->GetValueString());
                 if (font != nullptr)
                     m_FontString->SetFont(font);
@@ -209,13 +193,10 @@ bool CNNTextControl::Create(CWin3D* newParent, void* data)
             }
             else if (ini->IsValue("hardpoint"))
             {
-                // Unlike Init, the name is not copied to m_HardpointName.
                 MatrixSetIdentity(m_AttachXform.rotation);
                 m_AttachXform.translation.z = 0.0f;
                 m_AttachXform.translation.y = 0.0f;
                 m_AttachXform.translation.x = 0.0f;
-                // The new parent (the argument, not m_Parent) resolves it; the result is not
-                // looked at.
                 if (newParent != nullptr)
                 {
                     CWinControl* const parentControl = newParent->AsWinControl();
@@ -234,7 +215,7 @@ bool CNNTextControl::Create(CWin3D* newParent, void* data)
             }
             else if (ini->IsValue("font_scale"))
             {
-                // Matched and skipped, no read.
+                // Not used.
             }
             else if (ini->IsValue("stringID"))
             {
@@ -251,14 +232,13 @@ bool CNNTextControl::Create(CWin3D* newParent, void* data)
         } while (ini->ReadValue());
     }
 
-    // The parent is re-placed at its own position, which positions this control with it.
+    // Also positions this control.
     CWin3D* const parentWin = GetParent();
     if (parentWin != nullptr)
         parentWin->SetPosition(&parentWin->Placement.translation);
     return true;
 }
 
-// Test the text rectangle. A hit also feeds the tooltip and notifies the parent of the hover.
 // Retail: 0x0058a230
 bool CNNTextControl::HitTest(Vector const* ray)
 {
@@ -295,8 +275,7 @@ bool CNNTextControl::HitTest(Vector const* ray)
     return true;
 }
 
-// Notify double clicks immediately. A captured left release reports a click without another hit
-// test.
+// A release sends the click even when the mouse has left the text.
 // Retail: 0x0058ad90
 bool CNNTextControl::MouseEvent(Win3DMouseEvent const* event)
 {
@@ -319,7 +298,6 @@ bool CNNTextControl::MouseEvent(Win3DMouseEvent const* event)
         }
     }
 
-    // Onto the capture stack.
     if (event->Button != WIN3D_MOUSE_LEFT || event->Action == WIN3D_MOUSE_RELEASE)
         return false;
     m_InCaptureList = true;
@@ -336,11 +314,9 @@ void CNNTextControl::SetOrientation(Matrix const* newOrientation)
     Placement.rotation = MultiplyMatrices(*newOrientation, attach);
 }
 
-// Finish any typing run after updating the inactive children.
 // Retail: 0x0058afd0
 void CNNTextControl::UpdateInactive()
 {
-    // UpdateInactive on every inactive child.
     for (CWin3D* child = m_ChildHead; child != nullptr; child = child->GetNextSibling())
     {
         if (!child->HasFlag(WIN3D_ACTIVE))
@@ -349,14 +325,11 @@ void CNNTextControl::UpdateInactive()
     EndTyping();
 }
 
-// Advance the visible character count for Draw and update the blink colour independently.
 // Retail: 0x0058b060
 void CNNTextControl::Update()
 {
     CWin3D::Update();
 
-    // The typewriter runs while m_Typewriter is set, the FontString has a child slot (read
-    // inline, no layout rebuild), the control is visible and the local server tick is not held.
     bool const hasChildren = m_FontString->HasChildSlots();
     if (m_Typewriter && hasChildren && HasFlag(WIN3D_VISIBLE) && !ShouldSkipLocalServerTick())
     {
@@ -364,8 +337,6 @@ void CNNTextControl::Update()
     }
     else if (!HasFlag(WIN3D_VISIBLE) || !hasChildren)
     {
-        // A run in progress ends when the control is hidden or its FontString has no child
-        // slot.
         EndTyping();
     }
 
@@ -375,14 +346,12 @@ void CNNTextControl::Update()
 
 void CNNTextControl::AdvanceTypewriter()
 {
-    // An empty pending text takes a copy of the FontString's text.
     if (m_PendingText.empty())
         m_PendingText = m_FontString->GetText();
     if (m_PendingText.empty())
         return;
 
-    // An elapsed time of exactly 0 starts the run (the looped typing sound), which takes
-    // a typing reference once.
+    // The start of the text.
     if (m_TypeElapsed == 0.0f)
     {
         if (s_TypingSound)
@@ -423,7 +392,6 @@ void CNNTextControl::UpdateBlink()
 {
     if (s_SmoothTextBlink)
     {
-        // The off colour through the global UI pulse, every frame.
         NNUIPulseBlendFrom(&m_OverrideColour, m_BlinkColourOff);
         return;
     }
@@ -446,7 +414,6 @@ void CNNTextControl::StoreTextIDs(unsigned ids)
     {
         wchar_t buffer[0x1000];
         unsigned const count = GetIDsStringWWithRawFallback(ids, buffer, _countof(buffer));
-        // "IDS?" when the lookup copied nothing.
         std::wstring temp;
         if (count == 0)
             temp.assign(L"IDS?");
@@ -475,7 +442,6 @@ void CNNTextControl::SetNumberText(char const* format)
 // Retail: 0x0058a740
 void CNNTextControl::SetFont(IFont* font)
 {
-    // The kind byte of a child slot is not looked at: every child gets the font.
     m_FontString->SetFont(font);
 }
 
@@ -503,12 +469,10 @@ void CNNTextControl::SetCachedDraw(bool cached, bool invalidate)
         m_CachedPlacementValid = false;
 }
 
-// Convert a centre anchor to the upper left when applying the attachment offset.
 // Retail: 0x0058ae70
 void CNNTextControl::SetPosition(Vector const* newPosition)
 {
-    // The base WinControl position is the rectangle's upper-left corner when m_TopLeftAnchor is
-    // clear.
+    // Moves the anchor from the middle to the upper left corner.
     m_Attached = true;
     Vector attach;
     GetAttachPosition(&attach);
@@ -525,20 +489,17 @@ void CNNTextControl::SetPosition(Vector const* newPosition)
         placed.y += attach.y;
         placed.z += attach.z;
     }
-    CWinControl::SetPosition(&placed); // a direct base call
+    CWinControl::SetPosition(&placed); // the position is final here
     if (m_Width > 0.0f)
         m_FontString->SetScale(m_Width, TextDepth(this));
 }
 
-// Copy the visible prefix into the font string before measuring it. Cached placement centres the
-// text once per surface width or invalidation.
 // Retail: 0x0058a7f0
 void CNNTextControl::Draw()
 {
-    // Decomp-only: owners that walk their children themselves (CHUDTargetBase, CNNMainButton)
-    // reach this without the Win3D draw walk, so the control sets its own HUD shift.
+    // Decomp-only: some owners draw their children without the loop of Win3D, so the shift is set
+    // here.
     WidescreenHUDShiftScope const widescreenScope(WidescreenHUDShiftPixelsFor(this), true);
-    // Three game options gate the draw before the child walk.
     if (GetGameOption(GAME_OPT_INTERFACE_GROUP) == 0)
         return;
     if (GetGameOption(GAME_OPT_NEURONET) == 0)
@@ -546,7 +507,6 @@ void CNNTextControl::Draw()
     if (GetGameOption(GAME_OPT_DRAW_TEXT_CONTROLS) == 0)
         return;
 
-    // The children first (no visibility test of its own).
     DrawChildren();
 
     if (m_Typewriter)
@@ -554,10 +514,8 @@ void CNNTextControl::Draw()
 
     Vector const world = Placement.translation + Offset;
     m_FontString->SetScale(m_Width, world.z);
-    // No line: nothing more, and no depth-test call.
     if (m_FontString->ChildCount() == 0)
         return;
-    // No font: "Normal".
     if (m_FontString->FontIface == nullptr)
         m_FontString->SetFont(FindMenuFontImp("Normal"));
     if (m_FontString->FontIface == nullptr)
@@ -565,14 +523,12 @@ void CNNTextControl::Draw()
         Win3DDisable(WIN3D_DEPTH_TEST);
         return;
     }
-    // Too close to the camera: returns without the depth-test call.
     if (-world.z < MIN_TEXT_DEPTH)
         return;
 
     SetDrawColour();
 
-    m_LineCount = m_FontString->ChildCount(); // the line count
-    // Scale / Height from TextWinProjectExtent.
+    m_LineCount = m_FontString->ChildCount();
     FontStringDrawOrigin origin;
     origin.VerticalAlign = FONT_ALIGN_START;
     float screenWidth = 0.0f;
@@ -582,12 +538,11 @@ void CNNTextControl::Draw()
     origin.Height = screenHeight;
     if (m_UseCachedPlacement)
     {
-        // A different surface width drops the cache.
         if (m_CachedSurfaceWidth != g_RenderSurfaceWidth)
             m_CachedPlacementValid = false;
         if (!m_CachedPlacementValid)
         {
-            // x moves right by half of (box width - text width).
+            // Centred by the width of the text.
             m_CachedPlacementValid = true;
             TextWinProjectPoint(&world, &m_CachedX, &m_CachedY);
             int extent[2] = {0, 0};
@@ -595,14 +550,12 @@ void CNNTextControl::Draw()
             m_CachedX += (screenWidth - textExtent[0]) * 0.5f;
             m_CachedSurfaceWidth = g_RenderSurfaceWidth;
         }
-        // Left-aligned at the cached point.
         origin.HorizontalAlign = FONT_ALIGN_START;
         origin.x = m_CachedX;
         origin.y = m_CachedY;
     }
     else
     {
-        // Aligned by m_Justification at the projected world point.
         origin.HorizontalAlign = (unsigned)m_Justification;
         TextWinProjectPoint(&world, &origin.x, &origin.y);
     }
@@ -612,21 +565,17 @@ void CNNTextControl::Draw()
 
 void CNNTextControl::ShowTypedText()
 {
-    // An empty pending text takes the FontString's text.
     if (m_PendingText.empty())
         m_PendingText = m_FontString->GetText();
     if (m_PendingText.empty())
         return;
 
-    // Past MAX_TYPED_CHARACTERS (unsigned) the run is cut there: the typewriter goes off
-    // and a live run shows the whole text.
     if ((unsigned)m_TypedCount > MAX_TYPED_CHARACTERS)
     {
         m_TypedCount = MAX_TYPED_CHARACTERS;
         m_Typewriter = false;
         EndTyping();
     }
-    // The first m_TypedCount characters become the text shown.
     std::wstring const typed = m_PendingText.substr(0, (size_t)m_TypedCount);
     float const typedDepth = Placement.translation.z + Offset.z;
     m_FontString->SetScale(m_Width, typedDepth);
@@ -654,7 +603,6 @@ void CNNTextControl::SetDrawColour()
         {
             Vector ray;
             Win3DCursorRay(&ray);
-            // A hit with m_HoverPulse set draws in the pulse colour.
             if (HitTest(&ray) && m_HoverPulse)
             {
                 ColorRGBA8 pulse = {0, 0, 0, 0};
@@ -665,8 +613,8 @@ void CNNTextControl::SetDrawColour()
     }
 }
 
-// Changing the label discards the pending text. Restarting the typewriter first completes the
-// previous run.
+// A new text ends the typewriter's text. Setting the typewriter starts it again from the first
+// character.
 // Retail: 0x0058b360
 intptr_t CNNTextControl::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
 {
@@ -684,10 +632,10 @@ intptr_t CNNTextControl::SetProperty(int msg, uintptr_t param2, uintptr_t param3
             local.x = local.x - m_Width * 0.5f;
             local.y = m_Height * 0.5f + local.y;
         }
-        // Without WIN_POSITION_ADD_OFFSET, Offset itself is placed, not local.
+        // Without WIN_POSITION_ADD_OFFSET the attachment is ignored.
         Vector const position =
             (m_PositionFlags & WIN_POSITION_ADD_OFFSET) != 0 ? local + Offset : Offset;
-        CWinControl::SetPosition(&position); // a direct base call
+        CWinControl::SetPosition(&position);
         return 0;
     }
     case WIN_PROP_LIT:
@@ -713,7 +661,6 @@ intptr_t CNNTextControl::SetProperty(int msg, uintptr_t param2, uintptr_t param3
         m_Clickable = param2 != 0;
         return 0;
     case WIN_PROP_COLOUR:
-        // The override flag is param3 == 1; the colour is the four bytes param2 points at.
         m_ColourOverride = param3 == 1;
         m_OverrideColour = *reinterpret_cast<ColorRGBA8 const*>(param2);
         return 0;
@@ -724,7 +671,6 @@ intptr_t CNNTextControl::SetProperty(int msg, uintptr_t param2, uintptr_t param3
         m_TypedCount = 1;
         m_TypeElapsed = 0.0f;
         m_PendingText.clear();
-        // param2 == 1 turns the typewriter on with param3 (unsigned) milliseconds per step.
         if (param2 == 1)
         {
             m_Typewriter = true;
@@ -744,23 +690,16 @@ intptr_t CNNTextControl::SetProperty(int msg, uintptr_t param2, uintptr_t param3
         return CWinControl::SetProperty(msg, param2, param3);
     }
 
-    // TEXT_PROP_SET_TEXT and TEXT_PROP_SET_IDS: a non-empty pending text is emptied.
     m_PendingText.clear();
     return 0;
 }
 
-// ---------------------------------------------------------------------------
-// CNNEditControl
-// ---------------------------------------------------------------------------
-
 CWinfactory<CNNEditControl> g_EditControlFactory("EditControl");
 
-// Constants local to this file.
 namespace
 {
     wchar_t const EDIT_CURSOR[] = L"|";
     float const EDIT_BLINK_SECONDS = 0.5f;
-    // m_MaxLength of an edit control without a maximum length.
     int const EDIT_NO_MAX_LENGTH = -1;
 } // namespace
 
@@ -776,7 +715,6 @@ CNNEditControl::CNNEditControl()
 // Retail: 0x0058bcb0
 void CNNEditControl::RemoveCursor()
 {
-    // Nothing without the cursor.
     if (!m_CursorShown)
         return;
 
@@ -789,15 +727,12 @@ void CNNEditControl::RemoveCursor()
     m_CursorShown = false;
 }
 
-// Blink by adding or removing a literal cursor character before the normal text update.
 // Retail: 0x0058bdb0
 void CNNEditControl::Update()
 {
-    // Not editable: straight out, without CNNTextControl's Update.
     if (!m_Editable)
         return;
 
-    // One toggle per EDIT_BLINK_SECONDS owed.
     m_CursorTimer += (float)GetClientFrameTimeCapped();
     while (m_CursorTimer >= EDIT_BLINK_SECONDS)
     {
@@ -817,18 +752,15 @@ void CNNEditControl::Update()
     CNNTextControl::Update();
 }
 
-// Report edits and Enter to the parent. The length check includes a visible cursor because it
-// runs before cursor removal.
+// The maximum length counts a visible cursor too.
 // Retail: 0x0058b7a0
 bool CNNEditControl::KeyEvent(unsigned key, unsigned char* modifiers)
 {
-    // Only an active, editable control.
     if (!HasFlag(WIN3D_ACTIVE) || !m_Editable)
         return false;
 
     if (key == VK_RETURN && (*modifiers & WIN3D_KEY_RELEASED) != 0)
     {
-        // Enter. Without a parent nothing happens (but it is taken).
         if (m_Parent == nullptr)
             return true;
         RemoveCursor();
@@ -839,15 +771,13 @@ bool CNNEditControl::KeyEvent(unsigned key, unsigned char* modifiers)
 
     if (key == VK_BACK)
     {
-        // Backspace.
         if ((*modifiers & WIN3D_KEY_PRESSED) != 0)
             return true;
         EraseLastCharacter();
         return true;
     }
 
-    // The numeric keypad types '0'..'9'. Enter without WIN3D_KEY_RELEASED comes here too, as
-    // the character 0x0d.
+    // Enter with WIN3D_KEY_RELEASED clear comes here too, as the character 0x0d.
     if (key != VK_RETURN && key >= VK_NUMPAD0 && key <= VK_NUMPAD9)
         key -= VK_NUMPAD0 - '0';
 
@@ -856,11 +786,9 @@ bool CNNEditControl::KeyEvent(unsigned key, unsigned char* modifiers)
     if ((*modifiers & WIN3D_KEY_PRESSED) != 0)
         return true;
 
-    // With a maximum, a text already that long takes nothing more.
     if (m_MaxLength > 0 && (int)wcslen(m_FontString->GetText()) + 1 > m_MaxLength)
         return true;
 
-    // The key's low byte as a one-byte UTF-8 string, widened by MultiByteToWideChar.
     char narrow[2] = {(char)(key & 0xff), '\0'};
     wchar_t wide[2] = {L'\0', L'\0'};
     if (MultiByteToWideChar(CP_UTF8, 0, narrow, (int)strlen(narrow), wide, _countof(wide)) <= 0)
@@ -896,14 +824,13 @@ void CNNEditControl::ReportText(wchar_t const* text, bool enter)
         owner->SetProperty(WIN_NOTIFY_EDIT_CHANGED, reinterpret_cast<uintptr_t>(text), enter);
 }
 
-// Remove the cursor when editing stops. A zero length argument preserves the previous limit.
+// A length of 0 keeps the old limit.
 // Retail: 0x0058c030
 intptr_t CNNEditControl::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
 {
     switch (msg)
     {
     case TEXT_PROP_SET_TEXT:
-        // The new text carries no cursor.
         m_CursorShown = false;
         return CNNTextControl::SetProperty(msg, param2, param3);
     case EDIT_PROP_EDITABLE:
@@ -914,7 +841,7 @@ intptr_t CNNEditControl::SetProperty(int msg, uintptr_t param2, uintptr_t param3
             return 1;
         }
         m_Editable = true;
-        if (param3 != 0) // unsigned: only zero keeps the old maximum
+        if (param3 != 0)
             m_MaxLength = (int)param3;
         return 1;
     case EDIT_PROP_DIGITS_ONLY:

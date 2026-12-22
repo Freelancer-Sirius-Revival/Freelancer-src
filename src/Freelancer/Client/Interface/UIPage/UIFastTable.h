@@ -1,6 +1,5 @@
-// CUIFastTable and CUIScrollTable: a grid laid out on one rich-text surface, with draggable row
-// and column edges, selectable and hoverable rows, and keyed tool tips; the scroll variant adds
-// a scroll bar.
+// CUIFastTable: a table with text in its cells, drawn as one text surface. The mouse can move the
+// edges of rows and columns and select a row. CUIScrollTable adds a scroll bar.
 //
 // Retail: freelancer.exe, Client\Interface\UIFastTable.cpp.
 
@@ -16,8 +15,8 @@
 
 class CUIScroll;
 
-// A reference count with a virtual destructor, the base of the objects rows hold through
-// UIFastTableRefPtr.
+// The base of the row payloads. Starts with one reference.
+//
 // Retail: freelancer.exe, class UIFastTable::RefCounter
 class CUIFastTableRefCounter
 {
@@ -29,14 +28,12 @@ public:
 
     virtual ~CUIFastTableRefCounter();
 
-    // Called on every pointer copy.
     void AddRef()
     {
         ++m_RefCount;
     }
 
-    // If the count is non-zero decrement it; if it is then zero, set it
-    // back to 1, delete this and return 0, else return the count.
+    // Deletes the object with the last reference and returns the number that is left.
     unsigned Release();
 
 private:
@@ -46,7 +43,7 @@ private:
     CUIFastTableRefCounter& operator=(CUIFastTableRefCounter const&) = delete;
 };
 
-// The one-pointer handle rows keep to a CUIFastTableRefCounter.
+// A counted pointer to a payload.
 class UIFastTableRefPtr
 {
 public:
@@ -55,46 +52,36 @@ public:
     {
     }
 
-    // Copy the pointer and AddRef it.
     UIFastTableRefPtr(UIFastTableRefPtr const& other);
 
-    // Reset().
     ~UIFastTableRefPtr();
 
-    // Release the held object first (pointer = 0), then take other's pointer and AddRef it. No
-    // self-assignment test: assigning a pointer to itself while it holds the last reference
-    // deletes the object first.
+    // The old object is released first: assigning a pointer to itself deletes the object when this
+    // was its last reference.
     UIFastTableRefPtr& operator=(UIFastTableRefPtr const& other);
 
-    // Nothing when raw is already held; otherwise the held object
-    // released, raw taken and AddRef'd when not null. Returns the held pointer.
+    // Adds a reference, unless raw is already held. Returns raw.
     CUIFastTableRefCounter* Assign(CUIFastTableRefCounter* raw);
 
-    // Held object -> Release(), pointer = 0.
     void Reset();
 
     CUIFastTableRefCounter* Object;
 };
 
-// One element of CUIFastTable::m_Cells (rows * columns, index columns * row + column), with the
-// implicit copy, assignment and destruction.
 struct UIFastTableCell
 {
-    // Create's prototype cell.
     UIFastTableCell()
         : SpanToEnd(false)
     {
     }
 
-    RenderDisplayList Source;   // what the owner puts in the cell (GetCell / ClearCell)
-    RenderDisplayList Laid;     // Relayout's output: a CClipNode, then the laid text
-    bool SpanToEnd;   // SetCellSpanToEnd; Relayout clips to the last column edge
+    RenderDisplayList Source;   // the text of the cell
+    RenderDisplayList Laid;     // the text placed in the cell, made by Relayout
+    bool SpanToEnd;   // the text can go on to the right edge of the table
 };
 
-// One element of CUIFastTable::m_Rows, one per row.
 struct UIFastTableRow
 {
-    // Create's prototype row.
     UIFastTableRow()
         : Hoverable(true)
         , Selectable(true)
@@ -103,8 +90,7 @@ struct UIFastTableRow
     {
     }
 
-    // The three flags and the handle are copied; GroupID is set to 0. So every row a resize
-    // adds, and every row a reallocation moves, starts with GroupID 0.
+    // GroupID is not copied: a row that a resize adds or moves to other memory gets group 0.
     UIFastTableRow(UIFastTableRow const& other)
         : Hoverable(other.Hoverable)
         , Selectable(other.Selectable)
@@ -114,29 +100,25 @@ struct UIFastTableRow
     {
     }
 
-    bool Hoverable;  // Update hovers only rows with this set
-    bool Selectable; // selection needs this and Hoverable
-    bool RowLine;    // Draw's row separator above this row (with m_DrawRowLines)
-    unsigned GroupID;          // Draw outlines the hovered row's run of equal ids
+    bool Hoverable;
+    bool Selectable; // needs Hoverable too
+    bool RowLine;    // line above the row
+    unsigned GroupID;          // adjacent rows of one group are outlined together, 0 = none
     UIFastTableRefPtr Payload;
 };
 
 struct RegKeyStack;
 
-// What GetEdges fills and SetEdges reads: the row and the column edges.
+// Row edges go down from 0, column edges to the right from 0.
+//
 // retail: FTableEdges
 struct UIFastTableEdges
 {
-    // The column edges as REG_BINARY "Columns" and the row edges as
-    // "Rows" under stack's top key (either skipped when its vector is empty). Always true.
+    // Values "Columns" and "Rows" of the top key. An empty vector is not stored.
     bool SaveToRegistry(RegKeyStack* stack) const;
-    // Read both values back when the second query returns the size the
-    // first one reported (a failed query counts as size -1 both times); each vector is emptied,
-    // resized to size / 4 and filled; size -1 leaves that vector unchanged (the original resizes
-    // it to 0x3fffffff floats). Always true.
+    // A value that is missing or not REG_BINARY leaves its vector unchanged. Always returns true.
     bool LoadFromRegistry(RegKeyStack* stack);
-    // Both under the key keyName of the game's registry key (HKEY_CURRENT_USER); false when it
-    // cannot be created or opened.
+    // keyName is a key under the registry key of the game. False when it cannot be opened.
     bool SaveToKey(char const* keyName) const;
     bool LoadFromKey(char const* keyName);
 
@@ -144,40 +126,33 @@ struct UIFastTableEdges
     std::vector<float> Cols;
 };
 
-// One element of CUIFastTable::m_Tips: a ToolTipHoverInfo with the copy and teardown the vector
-// instantiation gives it.
 struct UIFastTableTip
 {
-    // SetTipMode's prototype: ToolTipHoverInfo::Reset.
     UIFastTableTip();
 
-    // The copy has its own caption.
     UIFastTableTip(UIFastTableTip const& other);
 
     ToolTipHoverInfo Info;
 
 private:
-    // UIFastTable only ever erases the whole vector and grows it from empty (SetTipMode), so
-    // elements never shift and need no assignment.
     UIFastTableTip& operator=(UIFastTableTip const&) = delete;
 };
 
-// CUIFastTable::m_TipMode (SetTipMode): what one tooltip record belongs to.
+// CUIFastTable::m_TipMode: what has a tool tip of its own.
 enum UITableTipMode
 {
-    TABLE_TIP_SINGLE = 0,   // the one m_HoverInfo of the control
-    TABLE_TIP_COLUMN = 1,   // one record per column
-    TABLE_TIP_ROW = 2,      // one per row
-    TABLE_TIP_CELL = 3      // one per cell
+    TABLE_TIP_SINGLE = 0,   // the table
+    TABLE_TIP_COLUMN = 1,
+    TABLE_TIP_ROW = 2,
+    TABLE_TIP_CELL = 3
 };
 
-// One rich-text surface laid out as a grid: every cell keeps a source RenderDisplayList, and
-// Relayout lays each cell's list into the cell's pixel rectangle and chains all of them into
-// m_LayoutList. CUITable is the older sibling built from one CBaseRichTextWin per cell.
+// Relayout puts the text of all cells into m_LayoutList. The cell of (row, column) has the index
+// columns * row + column.
 class CUIFastTable : public CBaseRichTextWin
 {
 public:
-    // The cell of a WIN_MSG_PRESS to the parent: (row << PRESS_ROW_SHIFT) | column.
+    // param3 of WIN_MSG_PRESS: row << PRESS_ROW_SHIFT | column.
     static constexpr unsigned PRESS_ROW_SHIFT = 16;
     static constexpr unsigned PRESS_COLUMN_MASK = 0xffff;
     static constexpr unsigned PRESS_ROW_MASK = 0xffff0000;
@@ -188,56 +163,50 @@ public:
     bool HitTest(Vector const* ray) override;
     void SetPosition(Vector const* newPosition) override;
     void SetTransform(Transform const* newXform) override;
-    // data points to a UIPayloadTable with the dimensions and row and column counts.
+    // data is a UIPayloadTable*.
     bool Create(CWin3D* newParent, void* data) override;
     void Update() override;
     void Draw() override;
     void MouseLeave(Vector const* ray) override;
     bool MouseEvent(Win3DMouseEvent const* event) override;
     bool Relayout() override;
-    // &m_HoverInfo in TABLE_TIP_SINGLE mode, else null.
+    // Null when the rows, columns or cells have their own tool tips.
     ToolTipHoverInfo* GetToolTipHoverInfo() override;
 
     void SetDrawColumnLines(bool draw);
-    // m_BorderLeft, m_BorderRight, m_BorderTop and m_BorderBottom.
     void SetBorders(bool left, bool right, bool top, bool bottom);
-    // m_HeaderRows = rows when rows < row count.
+    // The lines between the columns start below the header, and only rows below it change the
+    // column widths. rows must be less than the number of rows.
     void SetHeaderRows(unsigned rows);
     void SetRowHighlights(bool quads);
-    // Empty the cell's source list and dirty the layout.
     bool ClearCell(unsigned row, unsigned column);
     bool GetCell(unsigned row, unsigned column, UIFastTableCell** outCell);
-    // Dirty the layout when (row, column) is inside the grid.
+    // Call it after a change of the cell's text.
     void InvalidateCell(unsigned row, unsigned column);
-    // The cell's SpanToEnd.
     void SetCellSpanToEnd(unsigned row, unsigned column, bool span);
-    // Move column edge index (1..count-1) to x, clamped between its
-    // neighbours; false for edge 0 or an index out of range.
+    // x stays between the neighbouring edges. False for edge 0 and an unknown edge.
     bool SetColumnEdge(unsigned index, float x);
-    // The same for row edge index and y.
+    // As SetColumnEdge.
     bool SetRowEdge(unsigned index, float y);
-    // &m_Rows[row], or null out of range.
+    // Null for an unknown row.
     UIFastTableRow* GetRow(unsigned row);
     void GetEdges(UIFastTableEdges* out);
-    // FDUMP notice and no change when the shape or the first column
-    // edge differs.
+    // Has no effect when the numbers of rows or columns or the first column edge differ.
     void SetEdges(UIFastTableEdges const* in);
     void ClearSelection();
     bool SelectRow(unsigned row);
     bool GetSelectedRow(unsigned* outRow);
     void SetFrameColor(ColorRGBA8 const& colour);
-    // Only while the current distance is not negative.
+    // Has no effect when the current distance is negative.
     void SetGrabDistance(float distance);
-    // m_RowsResizable = rows, m_ColumnsResizable = columns.
     void SetResizable(bool rows, bool columns);
     void SetCellMargins(int x, int y);
     void SetLayoutFlag(bool flag);
-    // A UITableTipMode: TABLE_TIP_SINGLE (the base record), TABLE_TIP_COLUMN, TABLE_TIP_ROW or
-    // TABLE_TIP_CELL.
+    // Deletes all tool tips.
     void SetTipMode(UITableTipMode mode);
-    // TABLE_TIP_ROW only.
+    // Null in the other modes.
     ToolTipHoverInfo* GetRowTip(unsigned row);
-    // TABLE_TIP_CELL only.
+    // Null in the other modes.
     ToolTipHoverInfo* GetCellTip(unsigned row, unsigned column);
 
     std::vector<float> const& GetRowEdges() const { return m_RowEdges; }
@@ -288,65 +257,51 @@ private:
     int m_CellMarginY;
 
 protected:
-    // The mouse ray scaled onto the table's z plane, then into table space through
-    // m_InverseTransform.
+    // The point of the table's plane under the ray, in the table's coordinates.
     Vector RayToLocal(Vector const* ray) const;
-    // Draw's row highlight quad.
     void DrawRowQuad(ColorRGBA8 const& colour, unsigned row) const;
 
 private:
-    // The pixel position of every column (row) edge from the projection matrix and the
-    // viewport: the first in the viewport, the others relative to it.
+    // Pixel positions of the edges, all but the first relative to the first.
     void ProjectColumnEdges(float const* projection, int viewX, int viewW,
                             std::vector<int>& outPixels) const;
     void ProjectRowEdges(float const* projection, int viewY, int viewH,
                          std::vector<int>& outPixels) const;
-    // Lay one cell's text into its pixel rectangle.
     void LayoutCell(UIFastTableCell& cell, RECT const& rect);
 
-    // While an edge is dragged, it follows the mouse with the grab offset kept.
     void FollowDraggedEdge();
-    // The tooltip of the hovered column, row or cell; none when nothing is hovered.
     void FeedHoverToolTip();
-    // With the mouse within m_GrabDistance of an edge of the hovered column (row), that edge is
-    // ready to be dragged; true then.
+    // Prepares a drag when the mouse is near an edge of the hovered column or row. True then.
     bool ArmColumnDrag(float x, float left, float right);
     bool ArmRowDrag(float y, float top, float bottom);
     void ArmDrag(bool column, unsigned edge, float offset);
 
     void DrawBorder() const;
     void DrawGridLines() const;
-    // The hovered row, together with the neighbouring rows of the same non-zero group, outlined
-    // in the pulsing amber.
     void OutlineHoveredRows() const;
 
     CUIFastTable(CUIFastTable const&) = delete;
     CUIFastTable& operator=(CUIFastTable const&) = delete;
 };
 
-// CUIScrollTable's m_Callback: called with the context, the scrollbar value truncated to int and
-// the visible row count (rows - fixed rows) whenever the scrollbar moves and once when it is
-// installed.
+// firstItem is the item for the first row below the fixed ones. Called when the scroll bar moves,
+// and once by SetCallback.
 typedef void (*UIScrollTableCallback)(void* context, int firstItem, unsigned visibleRows);
 
 class CUIScrollTable : public CUIFastTable
 {
 public:
     CUIScrollTable();
-    // Nothing of its own.
     ~CUIScrollTable() override;
 
     bool Create(CWin3D* newParent, void* data) override;
     bool ProcessMessage(unsigned msg, unsigned scrollBar, unsigned param3) override;
 
-    // The scrollbar's range for itemCount items with fixedRows rows
-    // not scrolled; hidden (value 0) when everything fits.
+    // The first fixedRows rows do not scroll. The scroll bar is hidden when all items fit.
     void SetItemCount(unsigned itemCount, unsigned fixedRows);
-    // The scrollbar value truncated to int.
     int GetFirstItem();
-    // Install the callback and call it once when it is not null.
     void SetCallback(UIScrollTableCallback callback, void* context);
-    // m_ScrollBarGap = gap, then re-place the scrollbar beside the table.
+    // Space between the table and the scroll bar.
     void SetScrollBarGap(float gap);
 
 private:

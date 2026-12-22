@@ -1,5 +1,4 @@
-// The PAGE_*.page loader: parses a page file into a list of widget entries. Declared in
-// UIPageDesc.h.
+// UIPageDesc.
 //
 // Retail: freelancer.exe, the PAGE_*.txt loader.
 
@@ -15,17 +14,15 @@
 
 char g_UIPageDefaultStyle[] = "<default>";
 
-// Helpers local to this file.
 namespace
 {
-    // An exact match: the literal's NUL is part of the compare.
+    // Compares the terminator too.
     template <unsigned n>
     bool TypeIs(char const* type, char const (&literal)[n])
     {
         return memcmp(type, literal, n) == 0;
     }
 
-    // Truncation toward zero.
     int Ftol(float value)
     {
         return (int)value;
@@ -54,7 +51,6 @@ void UIPageDesc::ClearAllocations()
     }
 }
 
-// Keep every block until the descriptor is reloaded or destroyed.
 void* UIPageDesc::TrackedNew(unsigned size)
 {
     void* block = ::operator new(size);
@@ -78,7 +74,7 @@ char* UIPageDesc::TrackedDup(char const* src)
 
 wchar_t* UIPageDesc::TrackedWiden(char const* src)
 {
-    // Each byte is sign-extended into a 16-bit unit, so bytes >= 0x80 become 0xff80..0xffff.
+    // Only for ASCII: a byte from 0x80 on gives a wrong character.
     unsigned length = (unsigned)strlen(src);
     wchar_t* wide = static_cast<wchar_t*>(TrackedNew((length + 1) * sizeof(wchar_t)));
     unsigned index = 0;
@@ -94,7 +90,6 @@ wchar_t* UIPageDesc::TrackedWiden(char const* src)
 UIWidgetEntry* UIPageDesc::NewEntry(char const* type, char const* name, float left, float top,
                                       float right, float bottom)
 {
-    // The common head of every branch of the loader.
     UIWidgetEntry* entry = static_cast<UIWidgetEntry*>(TrackedNew(sizeof(UIWidgetEntry)));
     entry->Bottom = bottom;
     entry->Right = right;
@@ -109,7 +104,6 @@ UIWidgetEntry* UIPageDesc::NewEntry(char const* type, char const* name, float le
 
 UIWidgetEntry* UIPageDesc::ParseBoundsLine(char const* line, char* type, char* name)
 {
-    // UIListBox / UIWinDeform / UIRichTextWin / UIShipViewControl.
     float left = 0.0f;
     float top = 0.0f;
     float right = 0.0f;
@@ -127,7 +121,6 @@ UIWidgetEntry* UIPageDesc::ParseBoundsLine(char const* line, char* type, char* n
 
 UIWidgetEntry* UIPageDesc::ParseTableLine(char const* line, char* type, char* name)
 {
-    // Read both counts as floats, then truncate the column count first.
     float left = 0.0f;
     float top = 0.0f;
     float right = 0.0f;
@@ -150,7 +143,7 @@ UIWidgetEntry* UIPageDesc::ParseTableLine(char const* line, char* type, char* na
 
 UIWidgetEntry* UIPageDesc::ParseScrollCycleLine(char const* line, char* type, char* name)
 {
-    // UIScroll / UICycle: 10 or 11 fields; the trailing %d slot is zeroed before the scan.
+    // The last field, horizontal, can be missing.
     float left = 0.0f;
     float top = 0.0f;
     float right = 0.0f;
@@ -180,7 +173,7 @@ UIWidgetEntry* UIPageDesc::ParseScrollCycleLine(char const* line, char* type, ch
 
 UIWidgetEntry* UIPageDesc::ParseTextLine(char const* line, char* type, char* name)
 {
-    // UIStaticText / UITextEdit: the caption may be missing.
+    // The text can be missing.
     float left = 0.0f;
     float top = 0.0f;
     float right = 0.0f;
@@ -227,8 +220,6 @@ UIWidgetEntry* UIPageDesc::ParseTextMsgButtonLine(char const* line, char* type, 
     payload->CaptionUTF16 = TrackedWiden(caption);
     payload->Command = Ftol(command);
     payload->CaptionID = captionID;
-    // "<none>" -> null; empty or "<default>" -> g_UIPageDefaultStyle;
-    // otherwise a tracked copy.
     if (TypeIs(style, "<none>"))
         payload->StyleName = nullptr;
     else if (style[0] == '\0' || strcmp(style, g_UIPageDefaultStyle) == 0)
@@ -295,13 +286,10 @@ void UIPageDesc::PublishEntries()
     array[index] = nullptr;
 }
 
-// Discard the previous layout before opening the file. Only a complete parse publishes the
-// null-terminated widget array.
 // Retail: 0x00592230
 bool UIPageDesc::LoadFromFile(char const* fullPath)
 {
-    // The current numeric locale is saved first and restored at the end. Both are "C" in
-    // practice: nothing in the process sets another numeric locale.
+    // The numbers in the file have a decimal point.
     std::string savedLocale(setlocale(LC_NUMERIC, nullptr));
     setlocale(LC_NUMERIC, "C");
     bool ok = false;
@@ -317,14 +305,12 @@ bool UIPageDesc::LoadFromFile(char const* fullPath)
 
         char line[0x100];
         char type[0x100];
-        // UITextMsgButton's command follows the caption. It is not reset per
-        // line, so a 7-field line reuses the previous line's value. It starts at zero.
+        // A UITextMsgButton line without a command uses the command of the line before it.
         float command = 0.0f;
 
         while (fgets(line, sizeof(line), file) != nullptr)
         {
-            // Skip '#', leading whitespace (isspace on the sign-extended char) and lines
-            // without a first token.
+            // Comments, lines that start with a space, and empty lines.
             if (line[0] == '#')
                 continue;
             if (isspace((int)(signed char)line[0]) != 0)
@@ -335,8 +321,6 @@ bool UIPageDesc::LoadFromFile(char const* fullPath)
             UIWidgetEntry* const entry = ParseLine(line, type, command);
             if (entry == nullptr)
             {
-                // Unknown type or a field-count miss: failure, and the loop ends. Entries already
-                // pushed stay in the list. m_Data stays zero.
                 ok = false;
                 break;
             }

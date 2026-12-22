@@ -1,22 +1,12 @@
-// CWin3D: the root of every client GUI object (CWinControl, CTextWin, CWinObject,
-// CUIListBoxBase, UIPage::CMasterWin, CTypeSelect, CUITable, CUIWinDeform, CHUD_Receiver), and
-// the manager functions that update and draw the tree.
+// CWin3D, the base of all windows and controls of the client, and the functions that update and
+// draw their tree.
 //
 // Retail: freelancer.exe, Client\Interface\Win3D.cpp.
 
 #pragma once
 
-// Where the GUI class hierarchy lives:
-//   - Win3D.{h,cpp}             -- CWin3D, the root, and the Win3D manager
-//   - WinControl.{h,cpp}        -- CWinControl : CWin3D, IDataViewOwner
-//   - Controls/{TextWin,WinObject,UIListBoxBase}.{h,cpp} -- CTextWin, CWinObject,
-//     CUIListBoxBase : CWin3D
-//   - Controls/RichDisplay.{h,cpp} -- CBaseRichTextWin : CWinControl, CRichTextWin,
-//     CRichTextEditWin
-//   - UIPage/UI*.{h,cpp}        -- the PAGE_*.page UI* widgets on those bases
-//   - UIPage/UIPage.{h,cpp}     -- UIPage::CPage / CMasterWin : CWin3D, IUIPage
-//   - WinFactory.{h,cpp}        -- CWinfactory<T> / WinFactoryCreate
-// The Options Video/Audio/Credits screens are NeuroNet sub-panels, not CWinControls.
+// Derived classes: CWinControl (WinControl.h), the text and list classes in Controls, and the
+// widgets and pages in UIPage. WinFactory.h creates windows by class name.
 
 #include <stddef.h>
 
@@ -26,7 +16,7 @@ struct CWin3D;
 class CWinControl;
 struct CSpaceCamera;
 
-// The tree links of a CWin3D (parent, next sibling, first child); not polymorphic.
+// Parent, next sibling and first child of a window.
 template <class T>
 struct LinkTree
 {
@@ -36,12 +26,11 @@ public:
     T* GetChildHead() const { return m_ChildHead; }
 
 protected:
-    // The links change only through the tree operations of CWin3D (Reparent, Unregister,
-    // ShutdownManager), which keep the parent and the sibling chain in step.
+    // Only the tree functions of CWin3D change the links.
     void SetParent(T* value) { m_Parent = value; }
-    // Unlink child from the children; nothing when it is not one (Win3D.cpp).
+    // Does nothing when child is not a child.
     void RemoveChild(T* child);
-    // Append child as the last child (CWin3D::Reparent's tail, Win3D.cpp).
+    // As the last child.
     void AppendChild(T* child);
 
     T* m_Parent;
@@ -49,13 +38,7 @@ protected:
     T* m_ChildHead;
 };
 
-// The two values MouseEvent receives (the Win3D input handler builds them for USER_BUTTON0..7)
-// from the queued mouse event that KeyMapRouteMouseEvent copies into the input record: the
-// record's KeyDown is the DirectInput button-down bit, DoubleClick the double-click test (same
-// button within the double-click time and 5 pixels).
-//   Button -- -1 - (event - USER_BUTTON0) for USER_BUTTON0..7 (DirectInput button index), else 0
-//   Action -- WIN3D_MOUSE_RELEASE; WIN3D_MOUSE_PRESS, WIN3D_MOUSE_DOUBLE_CLICK when that press
-//             is a double click
+// Button is WIN3D_MOUSE_LEFT for the first button and one less for each following one.
 enum Win3DMouseButton : int
 {
     WIN3D_MOUSE_LEFT = -1,
@@ -69,15 +52,14 @@ enum Win3DMouseAction : int
     WIN3D_MOUSE_DOUBLE_CLICK = 3
 };
 
-// The modifier byte Win3DDispatchKey builds and passes to KeyEvent as its second argument;
-// bits 5..7 are zero.
+// Bits of the modifiers argument of KeyEvent.
 enum Win3DKeyState : unsigned char
 {
-    WIN3D_KEY_RELEASED = 0x01,   // a key-up event
-    WIN3D_KEY_PRESSED = 0x02,    // a key-down event
-    WIN3D_KEY_SHIFT = 0x04,      // a Shift key is held
-    WIN3D_KEY_CONTROL = 0x08,    // a Control key is held
-    WIN3D_KEY_ALT = 0x10         // an Alt key is held
+    WIN3D_KEY_RELEASED = 0x01,
+    WIN3D_KEY_PRESSED = 0x02,
+    WIN3D_KEY_SHIFT = 0x04,
+    WIN3D_KEY_CONTROL = 0x08,
+    WIN3D_KEY_ALT = 0x10
 };
 
 struct Win3DMouseEvent
@@ -86,26 +68,25 @@ struct Win3DMouseEvent
     Win3DMouseAction Action;
 };
 
-// The message ids ProcessMessage carries between windows. Several panels relay them unchanged
-// into their SetProperty, which then switches on the same ids.
+// Messages between windows. Some panels pass them on to SetProperty with the same number.
 enum Win3DMessage : unsigned
 {
-    // A button's click: param2 = its command (CUITextMsgButton, CTypeSelect).
+    // A button was clicked; param2 is its command.
     WIN_MSG_COMMAND = 0x3004,
-    // CNNConfirm's answer (param2 1 yes / 0 no), CNNError's close.
+    // A dialog was closed; param2 is 1 for yes.
     WIN_MSG_CONFIRM_ANSWER = 0x3006,
-    // CUIFastTable: another row selected (param2 table, param3 row).
+    // Another row of a table was selected; param2 is the table, param3 the row.
     WIN_MSG_SELECTION_CHANGED = 0x300d,
-    WIN_MSG_PRESS = 0xf001,            // CUIListBoxBase row / CUIFastTable cell press
-    WIN_MSG_DOUBLE_CLICK = 0xf002,      // CUIListBoxBase row / CUIFastTable row double click
-    WIN_MSG_ESCAPE = 0xf003,           // CRichTextEditWin: Escape
-    WIN_MSG_ENTER = 0xf004,            // CRichTextEditWin: Enter
-    WIN_MSG_SCROLL = 0xf005,           // CUIScroll: its value changed (param2 = the scroll bar)
-    WIN_MSG_SHOW = 0xef01,             // CWinControl: shown at the parent's position
-    WIN_MSG_HIDE = 0xef02,             // CWinControl: hidden; the NeuroNet panels close on it
+    WIN_MSG_PRESS = 0xf001,            // on a row or cell
+    WIN_MSG_DOUBLE_CLICK = 0xf002,      // on a row
+    WIN_MSG_ESCAPE = 0xf003,           // in an edit box
+    WIN_MSG_ENTER = 0xf004,            // in an edit box
+    WIN_MSG_SCROLL = 0xf005,           // param2 is the scroll bar
+    WIN_MSG_SHOW = 0xef01,             // show at the position of the parent
+    WIN_MSG_HIDE = 0xef02,             // hide; the NeuroNet panels close
 };
 
-// Shared DrawLayer values of the NeuroNet panels and dialogs.
+// Values of DrawLayer for the NeuroNet panels and dialogs.
 enum NNDrawLayer : unsigned
 {
     NN_LAYER_BACKGROUND = 99,
@@ -116,7 +97,6 @@ enum NNDrawLayer : unsigned
     NN_LAYER_DIALOG = 110,
 };
 
-// Flag bits of CWin3D::Flags.
 enum Win3DFlags : unsigned char
 {
     WIN3D_ACTIVE = 0x01,
@@ -130,65 +110,55 @@ struct CWin3D : public LinkTree<CWin3D>  // retail: Win3D
     CWin3D();
     virtual ~CWin3D();
 
-    // Null here; CWinControl returns this.
+    // Null when this is not a CWinControl.
     virtual CWinControl* AsWinControl();
-    // Parent == ancestor, else ask the parent.
     virtual bool IsDescendantOf(CWin3D* ancestor);
-    // Ray pick; false here.
+    // Whether ray, from the camera, hits the window.
     virtual bool HitTest(Vector const* ray);
-    // Copy into Placement.translation.
     virtual void SetPosition(Vector const* newPosition);
-    // True.
     virtual bool IsPositionInViewport(Vector const* position);
-    // Copy into Placement.rotation.
     virtual void SetOrientation(Matrix const* newOrientation);
-    // SetOrientation, then SetPosition, both virtual.
     virtual void SetTransform(Transform const* newXform);
-    // Reparent, register, clear WIN3D_UNREGISTERED and set WIN3D_ACTIVE | WIN3D_VISIBLE; true.
+    // Puts the window into the tree and makes it visible and active.
     virtual bool Create(CWin3D* newParent, void* data);
-    // Clear active and visible, Destroy every child, then Unregister(this).
+    // Hides the window and its children and takes them out of the tree. DeleteTree also deletes
+    // them.
     virtual void Destroy();
-    // Per child: Update when active, else UpdateInactive.
+    // Calls Update of the active children and UpdateInactive of the others.
     virtual void Update();
-    // UpdateInactive on every child that is not active.
+    // Only for the children that are not active.
     virtual void UpdateInactive();
-    // Draw the visible children, sorted.
     virtual void Draw();
-    // Nothing here. Win3DSetHover calls MouseLeave on the old hover object, MouseEnter then
-    // MouseOver on the new one, each with the mouse ray.
+    // MouseOver is called when the window comes under the mouse and for each move over it.
     virtual void MouseOver(Vector const* ray);
     virtual void MouseEnter(Vector const* ray);
     virtual void MouseLeave(Vector const* ray);
-    // False here. The input handler passes the mouse wheel value for USER_WHEEL.
+    // value is that of GetClientMouseWheel. Returns true when it uses the event.
     virtual bool MouseWheelEvent(int value);
-    // Bubble to the parent's MouseEvent; false at the root.
+    // Passes the event to the parent. Returns true when a window uses it.
     virtual bool MouseEvent(Win3DMouseEvent const* event);
-    // False here. Win3DDispatchKey passes (key, &modifier byte).
+    // Returns true when it uses the key. modifiers has Win3DKeyState bits.
     virtual bool KeyEvent(unsigned key, unsigned char* modifiers);
-    // False here. The input handler passes the record's WParam / LParam for USER_CHAR.
+    // wParam and lParam of a WM_CHAR.
     virtual bool CharEvent(unsigned wParam, unsigned lParam);
-    // False here. Broadcast by Win3DBroadcast.
+    // Returns true when it handles the message.
     virtual bool ProcessMessage(unsigned msg, unsigned param2, unsigned param3);
     virtual int GetHitPriority();
 
-    // Draw this object's visible children sorted by DrawLayer, then Placement.translation.z.
+    // In the order of DrawLayer, then z.
     void DrawChildren();
 
-    // The manager functions that change the tree links and the capture stack (Win3D.cpp).
-    // Put object at the head of the capture stack (moving it there if present).
+    // object gets the mouse before the others until RemoveCapture.
     static void PushCapture(CWin3D* object);
-    // Unlink object from the capture stack.
     static void RemoveCapture(CWin3D* object);
-    // Latch WIN3D_UNREGISTERED, drop focus/capture/hover references, unlink from the parent
-    // and queue its registry element for removal. False when it was not registered.
+    // Takes object out of the tree and of the lists of the manager. Returns false when it is not
+    // registered.
     static bool Unregister(CWin3D* object);
-    // Unlink child from its parent and append it as newParent's last child.
+    // As the last child of newParent.
     static void Reparent(CWin3D* child, CWin3D* newParent);
-    // Post-order delete of root's subtree: every child subtree, then Destroy and delete on
-    // root. Null does nothing.
+    // Deletes root and everything below it. root can be null.
     static void DeleteTree(CWin3D* root);
-    // Drop focus / capture, unregister everything, free both lists, give back the
-    // interface material, release the cursors and the line batchers.
+    // Unregisters all windows and frees the shared resources.
     static void ShutdownManager();
 
 private:
@@ -196,96 +166,78 @@ private:
     CWin3D& operator=(CWin3D const&) = delete;
 
 public:
-    // WinFactoryCreate's inline name copy: <= 31 chars + length, or empty.
+    // Keeps at most 31 characters.
     void SetName(char const* newName);
     char const* GetName() const { return Name; }
     bool HasFlag(Win3DFlags flag) const { return (Flags & flag) != 0; }
-    // The active and visible bits set or cleared together in one write of the flags byte.
-    // CWinControl::Show / Hide go through SetProperty instead.
+    // CWinControl::Show and Hide go through SetProperty instead.
     void ShowAndActivate() { Flags = (unsigned char)(Flags | WIN3D_ACTIVE | WIN3D_VISIBLE); }
     void HideAndDeactivate() { Flags = (unsigned char)(Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE)); }
-    // Sets flag when on, clears it otherwise.
     void AssignFlag(Win3DFlags flag, bool on) { Flags = (unsigned char)((Flags & ~flag) | (on ? flag : 0)); }
 
-    char const* ClassName;      // the class name of the factory that built it
+    char const* ClassName;      // of the factory that created the window
 
-    char Name[32];              // at most 31 characters
-    CWin3D* CaptureNext;        // next link of the mouse-capture stack
+    char Name[32];
+    CWin3D* CaptureNext;        // next window with the mouse
 
-    // The orientation (identity at construction) and the position.
     Transform Placement;
     unsigned char Flags;        // Win3DFlags
-    unsigned DrawLayer;         // 0 = draw at once, else the sort key
+    unsigned DrawLayer;         // 0 = drawn first, without sorting
 
     int HitPriority;
 
-    // Win3DDrawAll draws the sorted roots in DrawSubLayer order, 0 to DRAW_SUB_LAYER_COUNT - 1.
     static constexpr int DRAW_SUB_LAYER_COUNT = 8;
-    int DrawSubLayer;           // 0..DRAW_SUB_LAYER_COUNT - 1
+    int DrawSubLayer;           // only for windows without a parent; 0 is drawn first
 };
 
-// ---------------------------------------------------------------------------------------
-// Win3D manager (the rest of Win3D.cpp).
-// ---------------------------------------------------------------------------------------
-
-// Live CWin3D count (raised in the ctor, lowered in the dtor).
+// Number of existing windows.
 extern int g_Win3DLiveCount;
 
-// While set, only this window receives keys and characters.
+// Only this window gets keys and characters. Null for all windows.
 void Win3DSetKeyFocus(CWin3D* focus);
-// Head of the capture stack.
+// The window that gets the mouse first, or null.
 CWin3D* Win3DGetCapture();
-// First registered object whose ClassName stricmp-equals className.
+// Ignores case. Null when there is none.
 CWin3D* Win3DFindByClassName(char const* className);
-// First registered object whose Name stricmp-equals name.
+// Ignores case. Null when there is none.
 CWin3D* Win3DFindByName(char const* name);
-// First registered object, or 0.
+// Null when there is none.
 CWin3D* Win3DGetFirstRegistered();
-// Copy the cached mouse ray into out; returns out.
+// The ray from the camera through the mouse. Returns out.
 Vector* Win3DGetMouseRay(Vector* out);
-// The software cursor's ray through the Win3D camera, built fresh: the cursor pixel onto the
-// near plane ((pixel - centre) / scale * ZNear, z = -ZNear), turned by the camera
-// orientation, normalised by 1 / sqrt in double.
+// The same ray, computed from the present position of the cursor.
 void Win3DCursorRay(Vector* ray);
-// As Win3DCursorRay, with the near-plane point from CSpaceCamera::ScreenToNearPlane
-// ((pixel - centre) * (ZNear / scale)).
+// The same as Win3DCursorRay, with other rounding.
 void Win3DCursorRayFromNearPlane(Vector* ray);
-// The Win3D scene camera (g_Win3DSceneCamera).
+// The camera of the interface.
 CSpaceCamera* Win3DGetCamera();
-// That camera's viewport = {0, 0, width - 1, height - 1}.
 void Win3DSetViewportSize(int width, int height);
-// The object under the mouse.
+// The window under the mouse, or null.
 CWin3D* Win3DGetHover();
-// Append object to the registry.
 void Win3DRegister(CWin3D* object);
-// Key to the focus object (KeyEvent), else to every registered object until one returns true.
-// record is the event record (EventHandler.h).
+// Sends the key to the focus window, or to all windows until one uses it.
 struct HUDCmdRecord;
 bool Win3DDispatchKey(HUDCmdRecord const* record);
-// The topmost pickable root-visible registered object ray hits.
+// The visible window that ray hits. The highest HitPriority wins, or the depth in the tree for
+// priority 0, then the larger z.
 CWin3D* Win3DPick(Vector const* ray);
-// The same pick restricted to capture and its descendants.
+// Only capture and the windows below it.
 CWin3D* Win3DPickWithin(CWin3D* capture, Vector const* ray);
-// ProcessMessage on every registered object until one returns true.
+// Sends the message to all windows until one handles it.
 bool Win3DBroadcast(unsigned msg, unsigned param2, unsigned param3);
-// Change the hover object (MouseLeave on the old one, MouseEnter and MouseOver on the new one).
 void Win3DSetHover(CWin3D* object);
-// Per-frame update of every registered root (see Win3D.cpp).
+// Updates all windows; once per frame.
 void Win3DUpdateAll(double deltaSeconds);
-// Draw visible roots on layer zero immediately. The rest draw by sublayer, layer and z.
+// Windows without a DrawLayer first, the others by DrawSubLayer, DrawLayer and z.
 void Win3DDrawAll();
-// The render-state preamble of Win3DDrawAll on its own.
+// Sets the camera and the render states for drawing the interface.
 void Win3DBeginDraw();
-// g_MaterialBatcher->SetBinOrder(1, 1), the epilogue of Win3DDrawAll.
 void Win3DEndDraw();
-// CWin3D::DrawChildren as a free function taking the parent.
 void Win3DDrawChildrenOf(CWin3D* parent);
-// Raised by the modal NN dialogs' ctors, lowered by their dtors; while it is non-zero
-// Win3DUpdateAll updates only the CWinControl holding the mouse.
+// Number of open modal dialogs. While it is not 0, only the control with the mouse is updated.
 extern int g_ModalCaptureCount;
-// True while any registered CWinControl holds the mouse (m_Captured).
+// Whether a control has the mouse.
 bool Win3DAnyCaptured();
-// The Win3D camera's viewport / near-far / field of view, the cursors, both line batchers, and
-// interface\interface.generic.vms through the material cache.
+// Sets up the camera, cursors, line batches and the material of interface\interface.generic.vms.
 void Win3DStartupManager(int width, int height);
 

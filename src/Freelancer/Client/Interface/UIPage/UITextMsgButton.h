@@ -1,5 +1,4 @@
-// CUITextMsgButton: the PAGE_*.page text button, a CRichTextWin with a caption and mouse
-// handling.
+// CUITextMsgButton: the button in a page file (UITextMsgButton).
 //
 // Retail: freelancer.exe, class UITextMsgButton.
 
@@ -15,19 +14,17 @@ public:
     CUITextMsgButton();
     ~CUITextMsgButton() override;
 
-    // Places the style mesh, then the base SetPosition.
     void SetPosition(Vector const* newPosition) override;
-    // Keeps the style mesh upright.
+    // The mesh is not turned.
     void SetOrientation(Matrix const* newOrientation) override;
     // data is a UIPayloadTextMsgButton*.
     bool Create(CWin3D* newParent, void* data) override;
     void Draw() override;
-    // An interactive button plays the rollover sound.
     void MouseEnter(Vector const* ray) override;
-    // A click sends WIN_MSG_COMMAND (m_MessageArg) to the parent.
+    // A click sends WIN_MSG_COMMAND with m_MessageArg to the parent.
     bool MouseEvent(Win3DMouseEvent const* event) override;
 
-    // Rebuild the content from the caption and text lists.
+    // Call it after a change of GetTextBodyList.
     void ApplyCaptionLayout();
 
     void SetInteractive(bool value) { m_Interactive = value; }
@@ -35,7 +32,7 @@ public:
     RenderDisplayList& GetTextBodyList() { return m_TextBodyList; }
 
 private:
-    bool m_Interactive;            // Create sets it
+    bool m_Interactive;
     float m_LocalWidth;
     float m_LocalHeight;
     int m_MessageArg;

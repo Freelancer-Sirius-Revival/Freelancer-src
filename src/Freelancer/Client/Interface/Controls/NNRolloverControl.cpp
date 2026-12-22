@@ -1,5 +1,4 @@
-// The rollover window and its factory: loading the rollover table, ticking the hold and grace
-// times, mapping a hover through the table and showing it. See NNRolloverControl.h.
+// The rollover window.
 //
 // Retail: freelancer.exe, class Rollover.
 
@@ -27,30 +26,25 @@
 #include <string.h>
 #include <wchar.h>
 
-// Helpers local to this file.
 namespace
 {
     CNNRolloverControl* s_RolloverSingleton = nullptr;
     int s_RolloverCursorX = 0;
     int s_RolloverCursorY = 0;
 
-    // How long a hidden rollover lets the next hover skip the cursor rest, in seconds.
+    // For this time after a rollover, the next one appears without a rest of the mouse, in seconds.
     constexpr float ROLLOVER_GRACE_SECONDS = 0.5f;
-    // How long the cursor must rest on a new hover before the rollover shows, in seconds.
+    // How long the mouse must rest before a rollover appears, in seconds.
     constexpr float ROLLOVER_CURSOR_REST_SECONDS = 0.25f;
-    // The anchor's height and depth; its x depends on the environment.
     constexpr float ROLLOVER_ANCHOR_Y = 0.385f;
     constexpr float ROLLOVER_ANCHOR_Z = -1.0f;
 
-    // Any applied value of "enable_rollover" below 0.999 is off.
     bool IsRolloverEnabled()
     {
         PerfOption const* const option = FindPerfOption("enable_rollover");
         return option->Applied >= 0.999;
     }
 
-    // A record {ids, ids, empty caption} as NNRolloverShowIDsGlobal / NNRolloverShowIDsAtGlobal
-    // build it on the stack: a new record, then IDs = IDsAlt = the argument.
     void BuildIDsRecord(ToolTipHoverInfo* record, int ids)
     {
         record->IDs = ids;
@@ -76,7 +70,6 @@ CNNRolloverControl::CNNRolloverControl()
 // Retail: 0x004b5340
 CNNRolloverControl::~CNNRolloverControl()
 {
-    // The members' own destructors follow (map, then the record).
     if (s_RolloverSingleton == this)
         s_RolloverSingleton = nullptr;
 }
@@ -92,7 +85,6 @@ void CNNRolloverControl::InitRolloverDefaults()
     m_AnchorXIntro = 0.2f;
     m_WasVisible = false;
 
-    // CTextWin::SetFont's body without the scale store.
     m_Text.SetFont(FindMenuFontImp("Rollover"));
     m_Text.SetMaxLines(4);
     m_Text.EnableMultiLine();
@@ -104,7 +96,7 @@ bool CNNRolloverControl::HitTest(Vector const* /*Ray*/)
     return false;
 }
 
-// Register a hidden description window at the anchor for the current environment.
+// Starts hidden.
 // Retail: 0x004b54d0
 bool CNNRolloverControl::Create(CWin3D* newParent, void* /*Data*/)
 {
@@ -121,7 +113,6 @@ bool CNNRolloverControl::Create(CWin3D* newParent, void* /*Data*/)
     m_BackgroundColor = {0x43, 0x43, 0x43, 0xff};
     m_ColorIdle = {0x87, 0xc3, 0xe0, 0xff};
 
-    // In the intro menu m_AnchorXIntro, else m_AnchorXSpace.
     m_Anchor.x = IsClientIntroEnvironment() ? m_AnchorXIntro : m_AnchorXSpace;
     m_Anchor.y = ROLLOVER_ANCHOR_Y;
     m_Anchor.z = ROLLOVER_ANCHOR_Z;
@@ -150,7 +141,6 @@ void CNNRolloverControl::LoadRolloverTable()
         {
             if (reader.IsValue("map"))
             {
-                // Both values are read as floats and truncated, key first.
                 int const key = (int)reader.GetValueFloat(0);
                 int const value = (int)reader.GetValueFloat(1);
                 // A repeated key keeps its first value.
@@ -169,8 +159,7 @@ bool CNNRolloverControl::ProcessMessage(unsigned msg, unsigned /*param2*/, unsig
     return true;
 }
 
-// Keep a timed rollover visible until its hold expires. Recent visibility lets the next hover
-// skip the cursor delay.
+// Hides the rollover when its hold time is over.
 // Retail: 0x004b5600
 void CNNRolloverControl::TickRollover(double deltaSeconds)
 {
@@ -183,7 +172,6 @@ void CNNRolloverControl::TickRollover(double deltaSeconds)
 
     if (!HasFlag(WIN3D_VISIBLE))
     {
-        // Hidden: the grace time runs down to 0.
         Flags &= ~WIN3D_ACTIVE;
         m_HiddenGrace = std::max<float>(m_HiddenGrace - (float)deltaSeconds, 0.0f);
     }
@@ -194,7 +182,6 @@ void CNNRolloverControl::TickRollover(double deltaSeconds)
 
     m_WasVisible = HasFlag(WIN3D_VISIBLE);
 
-    // The software cursor against the last one seen.
     int cursorX = 0;
     int cursorY = 0;
     GetClientSoftwareCursor(&cursorX, &cursorY, nullptr);
@@ -209,7 +196,6 @@ void CNNRolloverControl::TickRollover(double deltaSeconds)
         m_CursorStillSeconds = 0.0f;
     }
 
-    // The hold time runs down; at or below 0 the rollover hides.
     if (m_HoldSeconds > 0.0f)
     {
         m_HoldSeconds -= (float)deltaSeconds;
@@ -220,8 +206,6 @@ void CNNRolloverControl::TickRollover(double deltaSeconds)
     Flags &= ~WIN3D_VISIBLE;
 }
 
-// Map the alternate tooltip ID to a description and reveal it in the knowledge map when the
-// hover key changes.
 // Retail: 0x004b5ca0
 void CNNRolloverControl::FeedHover(ToolTipHoverInfo const* info)
 {
@@ -234,18 +218,17 @@ void CNNRolloverControl::FeedHover(ToolTipHoverInfo const* info)
     }
     if (!IsRolloverEnabled())
         return;
-    // A record still held is not replaced.
+    // A rollover with a hold time is not replaced.
     if (m_HoldSeconds > 0.0f)
         return;
-    // The same record while it was visible goes straight on; otherwise, once the grace time is
-    // over, the cursor must have rested for ROLLOVER_CURSOR_REST_SECONDS.
+    // The mouse must rest first, unless the same rollover is visible or one was visible shortly
+    // before.
     if (m_Entry.IDs != info->IDs || !m_WasVisible)
     {
         if (!(m_HiddenGrace > 0.0f) && m_CursorStillSeconds < ROLLOVER_CURSOR_REST_SECONDS)
             return;
     }
 
-    // The table maps the hover's IDsAlt to the ids shown.
     std::map<int, int>::const_iterator const found = m_Table.find(info->IDsAlt);
     if (found == m_Table.end())
         return;
@@ -289,8 +272,7 @@ void CNNRolloverControl::ShowHover(ToolTipHoverInfo const* info, float holdSecon
     ShowHoverAt(info, holdSeconds, IsClientIntroEnvironment() ? m_AnchorXIntro : m_AnchorXSpace);
 }
 
-// Show the supplied description directly. Repeating a held key leaves its remaining time and
-// its place unchanged.
+// A repeated call for the same control changes neither the remaining time nor the place.
 // Retail: 0x004b6130
 void CNNRolloverControl::ShowHoverAt(ToolTipHoverInfo const* info, float holdSeconds, float anchorX)
 {
@@ -322,7 +304,6 @@ void CNNRolloverControl::ShowHoverAt(ToolTipHoverInfo const* info, float holdSec
     KnowledgeMapReveal((unsigned)info->IDsAlt);
 }
 
-// Measure the text at the current depth and draw the background in screen pixels.
 // Retail: 0x004b5720
 void CNNRolloverControl::Draw()
 {
@@ -340,7 +321,6 @@ void CNNRolloverControl::Draw()
     m_Text.SetScale(0.29f, Placement.translation.z);
     int extent[2];
     m_Text.GetExtent(extent);
-    // Both extents are widened as unsigned.
     float const extentW = (float)(unsigned)extent[0];
     float const extentH = (float)(unsigned)extent[1];
     m_Width = extentW;
@@ -435,7 +415,6 @@ void NNRolloverShowHoverAtGlobal(ToolTipHoverInfo const* info, float holdSeconds
 // Retail: 0x004b6440
 void NNRolloverShowIDsAtGlobal(int ids, float holdSeconds, float anchorX)
 {
-    // NNRolloverShowIDsGlobal's shape around ShowHoverAt.
     if (s_RolloverSingleton == nullptr)
         return;
     ToolTipHoverInfo record;
@@ -454,7 +433,6 @@ void NNRolloverHideGlobal()
 // Retail: 0x004b6580
 void NNRolloverDestroyGlobal()
 {
-    // The singleton is re-read between Destroy and delete.
     if (s_RolloverSingleton == nullptr)
         return;
     s_RolloverSingleton->Destroy();

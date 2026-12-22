@@ -1,4 +1,4 @@
-// The helpers Win3DDrawAll calls around its draw loop (Win3D.cpp).
+// Lines of the interface, collected and drawn together, and the drawing of texts.
 //
 // Retail: freelancer.exe, Win3D draw helpers.
 
@@ -13,7 +13,7 @@ struct IRPVertexBuffer;
 struct IRPIndexBuffer;
 struct IRPDraw;
 
-// One vertex of the immediate batchers: position and diffuse (D3DFVF_XYZ | D3DFVF_DIFFUSE).
+// D3DFVF_XYZ | D3DFVF_DIFFUSE.
 struct ImmedVertex
 {
     float x;
@@ -22,9 +22,8 @@ struct ImmedVertex
     unsigned long Color;
 };
 
-// The immediate line batchers g_ImmedBatchA (the wire controls' lines, drawn through the
-// Win3D camera's perspective) and g_ImmedBatchB (the HUD's 2D lines, drawn through the
-// camera's ortho box). Both start dirty.
+// A list of lines: A for the wire controls, drawn with the perspective of the camera, B for the HUD
+// in 2D.
 struct ImmedBatcher
 {
 private:
@@ -33,51 +32,43 @@ private:
     IRPDraw* m_Draw = nullptr;
     std::vector<ImmedVertex> m_Vertices;
     std::vector<unsigned short> m_Indices;
-    bool m_Dirty = true;   // set by every flush; Win3DImmedBatchReset empties the lists on it
-    bool m_Ortho = false;  // flush through the ortho box instead of the perspective
+    bool m_Dirty = true;   // drawn; the next reset empties the lists
+    bool m_Ortho = false;  // drawn in 2D
 
 public:
     bool IsDirty() const { return m_Dirty; }
     void SetOrtho(bool value) { m_Ortho = value; }
-    // m_Dirty cleared, both lists emptied.
+    // Empties the lists.
     void Rewind();
 
-    // One thick line a -> b: both batchers are flushed and rewound first when 12 more indices
-    // or 8 more vertices would not fit, then eight vertices (a and b in color, each also pushed
-    // width to either side along the perpendicular in edgeColor) and twelve indices.
+    // A line from a to b in color that fades to edgeColor at the distance width on both sides.
+    // Draws both lists first when this one is full.
     void AddLine(Vector const* a, Vector const* b, unsigned long color, unsigned long edgeColor,
                  float width);
 
-    // m_Dirty raised, then the queued lines drawn through the Win3D
-    // camera (or its ortho box when m_Ortho is set).
+    // Draws the lines. The lists stay filled until the reset.
     void Flush();
-    // Both lists emptied and the missing pipeline interfaces queried.
     void Create();
-    // Both lists emptied and the interfaces released.
     void Destroy();
 };
 
 extern ImmedBatcher g_ImmedBatchA;
 extern ImmedBatcher g_ImmedBatchB;
 
-// Create both batchers, then B's SetOrtho(true).
 void Win3DImmedBatchCreateAll();
 void Win3DImmedBatchDestroyAll();
 
-// Reset both immediate batchers whose m_Dirty is set.
+// Empties the lists that were drawn.
 void Win3DImmedBatchReset();
 
-// Flush A, then B.
 void Win3DImmedBatchFlushAll();
 
-// ImmedBatcher::AddLine on B.
+// A line of the HUD.
 void Win3DImmedDrawLine(Vector const* a, Vector const* b, unsigned long color,
                         unsigned long edgeColor, float width);
 
-// 2D overlay prep and the font-atlas screen-quad flush.
+// Draws the collected texts.
 void UIOverlayPrepPipeline();
 
-// Before an overlay draw: flush and reset the immediate batchers,
-// flush the montage buttons (NNMontageFlushButtons), make sure ButtonMontage.ini is loaded
-// (ButtonMontageEnsure), then the UI overlay prep.
+// Draws everything that was collected so far, so that the overlay comes on top.
 void Win3DFlushBeforeOverlayDraw();

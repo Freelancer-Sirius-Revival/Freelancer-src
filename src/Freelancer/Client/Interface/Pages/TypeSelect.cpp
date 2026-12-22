@@ -1,5 +1,4 @@
-// CTypeSelect and CTextMsgButton: the main-menu button column and its caption buttons. Declared
-// in TypeSelect.h.
+// CTypeSelect and CTextMsgButton.
 //
 // Retail: freelancer.exe, Client\Interface\Intro.cpp.
 
@@ -20,18 +19,14 @@
 #include <mmsystem.h>
 #include <string.h>
 
-// Types and helpers local to this file.
 namespace
 {
-    // Set once the multiplayer notice has been accepted.
     bool s_MultiplayerNoticeAccepted = false;
 
-    // Whether MULTIPLAYER asks for the online-play notice first ([MainMenu]
-    // show_online_notice).
+    // [MainMenu] show_online_notice.
     bool s_ShowOnlineNotice = false;
 
-    // The server list MULTIPLAYER opens ([MainMenu] multiplayer_server_list): the choice of the
-    // LAN / INTERNET prompt (0 LAN, 1 internet), or SERVER_LIST_ASK for the prompt.
+    // [MainMenu] multiplayer_server_list.
     const int SERVER_LIST_ASK = -1;
     const int SERVER_LIST_LAN = 0;
     const int SERVER_LIST_INTERNET = 1;
@@ -56,42 +51,35 @@ namespace
 
     DecompExtended::Registration s_TypeSelectKeysRegistration(TYPE_SELECT_KEYS);
 
-    // How far left of the centre the column rests; SLIDE_X is its x.
     float const COLUMN_REST_DISTANCE = 0.455000013f;
     float const SLIDE_X = -COLUMN_REST_DISTANCE;
     float const COLUMN_TOP_Y = 0.172499999f;
     float const COLUMN_STEP_Y = 0.0822000017f;
     float const COLUMN_Z = -1.0f;
 
-    // The column's slide: m_AnimTime runs from CTypeSelect::SLIDE_IN_START up to SLIDE_IN_END
-    // at SLIDE_SPEED per second (frame time capped at SLIDE_IN_MAX_FRAME_SECONDS), and on a
-    // command from SLIDE_OUT_START down to SLIDE_OUT_HIDDEN.
+    // m_AnimTime goes from SLIDE_IN_START to SLIDE_IN_END while the buttons move in, and from
+    // SLIDE_OUT_START to SLIDE_OUT_HIDDEN while they move out.
     constexpr double SLIDE_SPEED = 1.5;
     constexpr double SLIDE_IN_MAX_FRAME_SECONDS = 0.5;
     constexpr double SLIDE_IN_END = 1.0;
     constexpr double SLIDE_OUT_START = 0.35;
     constexpr double SLIDE_OUT_HIDDEN = -0.9;
-    // The slide times between which each frame plays the swish sound.
+    // The sound plays between these times.
     constexpr double SLIDE_IN_SWISH_FROM = -0.8;
     constexpr double SLIDE_IN_SWISH_TO = -0.1;
     constexpr double SLIDE_OUT_SWISH_FROM = 0.0;
     constexpr double SLIDE_OUT_SWISH_TO = -0.4;
-    // The hidden frames after the slide-out before the command becomes NextState.
     constexpr int HIDDEN_FRAMES_BEFORE_COMMAND = 2;
 
-    // The column's Multiplayer button, enabled while a multiplayer client exists.
     constexpr unsigned MULTIPLAYER_BUTTON = 2;
 
     CTypeSelect s_TypeSelect;
 } // namespace
 
-// Button index's slide position for the current m_AnimTime, used by both the slide-in and the
-// slide-out.
+// Each button arrives 0.1 later than the one above it.
 void CTypeSelect::PlaceColumnButton(unsigned index)
 {
     float const slide = (6 - (int)index) * 0.1f + m_AnimTime;
-    // At or left of SLIDE_X the button follows the slide and the mesh is pushed by it; right of
-    // it the button rests at SLIDE_X and the mesh at its origin.
     bool const resting = slide - COLUMN_REST_DISTANCE > SLIDE_X;
     Vector const position = {resting ? SLIDE_X : slide - COLUMN_REST_DISTANCE,
                              COLUMN_TOP_Y - index * COLUMN_STEP_Y, COLUMN_Z};
@@ -99,10 +87,6 @@ void CTypeSelect::PlaceColumnButton(unsigned index)
     m_Buttons[index].SetPosition(&position);
     m_Statics[index]->SetPosition(&staticOffset);
 }
-
-// ---------------------------------------------------------------------------------------
-// CTextMsgButton
-// ---------------------------------------------------------------------------------------
 
 // Retail: 0x00566380
 CTextMsgButton::CTextMsgButton()
@@ -123,7 +107,6 @@ void CTextMsgButton::MouseEnter(Vector const* /*Ray*/)
         PlayUIRolloverSound();
 }
 
-// Send the command on left-button press and return the parent's response.
 // Retail: 0x005664a0
 bool CTextMsgButton::MouseEvent(Win3DMouseEvent const* event)
 {
@@ -144,16 +127,12 @@ void CTextMsgButton::Init(CWin3D* newParent, wchar_t const* caption, float boxWi
 {
     m_Command = newCommand;
     m_Enabled = true;
-    Create(newParent, nullptr); // result not checked
+    Create(newParent, nullptr);
     m_Width = boxWidth;
     m_Height = boxHeight;
     SetText(caption);
     SetFont("ButtonText", 1.0f);
 }
-
-// ---------------------------------------------------------------------------------------
-// CTypeSelect
-// ---------------------------------------------------------------------------------------
 
 // Retail: 0x005662a0
 CTypeSelect::CTypeSelect()
@@ -175,14 +154,11 @@ CTypeSelect::~CTypeSelect()
 {
 }
 
-// Only the presence of the multiplayer client matters.
 bool CTypeSelect::ProbeMultiplayerAvailable()
 {
-    // CDPClient::GetClient on g_LoginMgr's CDPClient base.
     return g_LoginMgr.GetClient() != nullptr;
 }
 
-// Register the column and start polling for multiplayer availability once per second.
 // Retail: 0x005668f0
 bool CTypeSelect::Create(CWin3D* newParent, void* /*Data*/)
 {
@@ -197,15 +173,13 @@ bool CTypeSelect::Create(CWin3D* newParent, void* /*Data*/)
     return true;
 }
 
-// Destroy the children but delete only the allocated static controls and version label.
+// Deletes the children that MenuNavState created. The buttons are members.
 // Retail: 0x00566ab0
 void CTypeSelect::Destroy()
 {
     UnregisterAllEvents();
     HideAndDeactivate();
 
-    // Every child is destroyed; StaticControls are also deleted. The class name (<= 31 chars) is
-    // copied before Destroy and compared afterwards (14 bytes, terminator included).
     CWin3D* child = m_ChildHead;
     while (child != nullptr)
     {
@@ -231,7 +205,7 @@ void CTypeSelect::Destroy()
     CWin3D::Unregister(this);
 }
 
-// Poll multiplayer availability even when idle. Publish the command on the second hidden frame.
+// Also checks once per second whether multiplayer is available.
 // Retail: 0x00566510
 void CTypeSelect::Update()
 {
@@ -244,8 +218,6 @@ void CTypeSelect::Update()
         m_LastPollMs = now;
     }
 
-    // Above SLIDE_IN_END (or unordered) only a running slide-out continues; otherwise a running
-    // slide-out continues and an idle column slides in.
     bool const slideIn = (m_AnimTime <= SLIDE_IN_END) && !m_Animating;
     if (!(m_AnimTime <= SLIDE_IN_END) && !m_Animating)
         return;
@@ -266,7 +238,6 @@ void CTypeSelect::Update()
         return;
     }
 
-    // Slide-out skips the cap of the frame time used on entry.
     m_AnimTime = m_AnimTime - GetClientFrameTimeCapped() * SLIDE_SPEED;
     for (unsigned index = 0; index < BUTTON_COUNT; ++index)
         PlaceColumnButton(index);
@@ -274,8 +245,6 @@ void CTypeSelect::Update()
     if (m_AnimTime < SLIDE_OUT_SWISH_FROM && m_AnimTime > SLIDE_OUT_SWISH_TO)
         PlayUISoundSlot(UI_SOUND_MOTION_SWISH);
 
-    // At or below SLIDE_OUT_HIDDEN the column is hidden; on the second such frame the
-    // pending command becomes the next state.
     if (!(m_AnimTime <= SLIDE_OUT_HIDDEN))
         return;
     ++m_Phase;
@@ -297,7 +266,6 @@ void CTypeSelect::Draw()
     DrawChildren();
 }
 
-// Resolve multiplayer prompts before starting the slide. Exit opens its dialog immediately.
 // Retail: 0x00566bd0
 bool CTypeSelect::ProcessMessage(unsigned msg, unsigned command, unsigned /*param3*/)
 {
@@ -310,7 +278,6 @@ bool CTypeSelect::ProcessMessage(unsigned msg, unsigned command, unsigned /*para
     case MENU_STATE_LOAD_GAME:
     case MENU_STATE_OPTIONS:
     case MENU_STATE_NEW_GAME:
-        // Start the slide-out unless one is running.
         if (m_Animating)
             return false;
         m_PendingCommand = (MenuState)command;
@@ -321,16 +288,12 @@ bool CTypeSelect::ProcessMessage(unsigned msg, unsigned command, unsigned /*para
 
     case MENU_STATE_MULTIPLAYER:
     {
-        // Multiplayer. Until it has been accepted once, the online-play notice
-        // (IDS_MP_ESRB_NOTICE);
-        // declined -> true, nothing started, the latch left clear.
         if (s_ShowOnlineNotice && !s_MultiplayerNoticeAccepted)
         {
             if (!CNNPrompt::RunYesNo(IDS_MP_ESRB_NOTICE, TEXT_STYLE_PAGE_PROMPT, false, 0, 0))
                 return true;
         }
 
-        // LAN / INTERNET choice; each caption is trimmed only when its load succeeds.
         s_MultiplayerNoticeAccepted = true;
         RenderDisplayList lanCaption;
         RenderDisplayList internetCaption;
@@ -342,7 +305,6 @@ bool CTypeSelect::ProcessMessage(unsigned msg, unsigned command, unsigned /*para
         if (LoadIDsIntoRdl(IDS_MP_GAME_TYPE_PROMPT, question))
             RdlRemoveLastParagraph(question);
 
-        // Without the prompt the choice is [MainMenu] multiplayer_server_list.
         int choice = -1;
         if (s_ServerList != SERVER_LIST_ASK)
             choice = s_ServerList;
@@ -356,7 +318,6 @@ bool CTypeSelect::ProcessMessage(unsigned msg, unsigned command, unsigned /*para
             g_InternetServerList = true;
         g_LoginMgr.ResetServerLists();
 
-        // The slide-out of MENU_STATE_LOAD_GAME.
         if (m_Animating)
             return false;
         m_PendingCommand = (MenuState)command;
@@ -367,7 +328,6 @@ bool CTypeSelect::ProcessMessage(unsigned msg, unsigned command, unsigned /*para
     }
 
     case MENU_STATE_EXIT:
-        // NN_Exit.
         RequestClientQuitDialog();
         return true;
 
@@ -383,7 +343,6 @@ bool CTypeSelect::ProcessMessage(unsigned msg, unsigned command, unsigned /*para
 // Retail: 0x00566fc0
 bool CTypeSelect::OnEvent(unsigned msgID)
 {
-    // USER_CANCEL raises NN_Exit.
     if (msgID != USER_CANCEL)
         return false;
     RequestClientQuitDialog();

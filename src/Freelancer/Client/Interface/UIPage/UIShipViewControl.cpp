@@ -1,5 +1,4 @@
-// CUIShipViewControl: creation and transform of the PAGE_*.page ship preview widget. Declared
-// in UIShipViewControl.h.
+// CUIShipViewControl.
 //
 // Retail: freelancer.exe, Client\Interface\UIWin.cpp.
 
@@ -13,7 +12,6 @@
 
 CUIShipViewControl::CUIShipViewControl()
 {
-    // m_HalfExtent stays 0 until Create.
     m_HalfExtent = {0.0f, 0.0f, 0.0f};
 }
 
@@ -22,11 +20,10 @@ CUIShipViewControl::~CUIShipViewControl()
 {
 }
 
-// Use the page dimensions for the rotating ship preview.
+// payload is a UIPayloadBounds*.
 // Retail: 0x0059c010
 bool CUIShipViewControl::Create(CWin3D* newParent, void* payload)
 {
-    // CShipViewControl's Create with no INI reader.
     bool const created = CShipViewControl::Create(newParent, nullptr);
     if (!created)
         return created;
@@ -48,12 +45,10 @@ bool CUIShipViewControl::Create(CWin3D* newParent, void* payload)
     return created;
 }
 
-// Use the rotated half extent for both the view size and the offset from the page position.
+// The position is the centre of the ship, half the size away from the corner in the page file.
 // Retail: 0x0059c100
 void CUIShipViewControl::SetTransform(Transform const* newXform)
 {
-    // The half extent turned by the rotation is the view size; that plus
-    // the translation (each sum rounded to float) is the box's corner, the position.
     Vector source = m_HalfExtent;
     Vector const turned = RotateVector(newXform->rotation, source);
 

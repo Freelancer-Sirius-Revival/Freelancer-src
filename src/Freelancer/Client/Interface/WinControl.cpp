@@ -1,6 +1,4 @@
-// WinControl: the mesh-backed Win3D every NeuroNet control derives from. Construction,
-// position, mesh and hardpoint attachment, drawing, mouse events and properties. Declared in
-// WinControl.h.
+// CWinControl.
 //
 // Retail: freelancer.exe, class WinControl.
 
@@ -21,11 +19,8 @@
 
 #include <string.h>
 
-// Helpers local to this file.
 namespace
 {
-    // SetInstancePosition then UpdateInstance(instance, 0, 0.0f), the pair every CWinControl
-    // method below issues after moving its instance.
     void SetInstancePositionAndUpdate(InstanceIndex instance, Vector* position)
     {
         DALib::g_Engine->SetInstancePosition(instance, position);
@@ -36,7 +31,6 @@ namespace
 // Retail: 0x0059f860
 CWinControl::CWinControl()
 {
-    // The holder's colour floats start at 1.0 and it has no animation.
     m_MeshHolder.Construct();
     m_MeshHolder.GetInstanceColor().Ambient.a = 1.0f;
     m_MeshHolder.GetInstanceColor().Ambient.b = 1.0f;
@@ -76,7 +70,6 @@ CWinControl::~CWinControl()
     }
     m_MeshHolder.ReleaseWithAnim();
 
-    // Destroy and delete every child.
     CWin3D* child = m_ChildHead;
     while (child != nullptr)
     {
@@ -88,7 +81,6 @@ CWinControl::~CWinControl()
     HideAndDeactivate();
     CWin3D::Unregister(this);
 
-    // The mesh holder's and CWin3D's destructors run after this.
 }
 
 // Retail: 0x0043d950
@@ -97,7 +89,6 @@ CWinControl* CWinControl::AsWinControl()
     return this;
 }
 
-// On a hit the parent gets the first chance to handle the hover and suppress the tooltip.
 // Retail: 0x005a0340
 bool CWinControl::HitTest(Vector const* ray)
 {
@@ -123,8 +114,7 @@ bool CWinControl::HitTest(Vector const* ray)
     if (!hit)
         return hit;
 
-    // The parent hears WIN_NOTIFY_HOVER, then WIN_NOTIFY_TOOL_TIP when a tooltip id is set; a
-    // non-zero answer to WIN_NOTIFY_TOOL_TIP suppresses this control's own tooltip.
+    // The parent can suppress the tool tip.
     TellParent(WIN_NOTIFY_HOVER);
     if (m_ToolTipIDs == 0 || TellParent(WIN_NOTIFY_TOOL_TIP) != 0)
         return hit;
@@ -134,7 +124,7 @@ bool CWinControl::HitTest(Vector const* ray)
     return hit;
 }
 
-// The optional offset applies to the mesh. Children receive the original position.
+// The children get the position without the offset.
 // Retail: 0x005a0880
 void CWinControl::SetPosition(Vector const* newPosition)
 {
@@ -173,7 +163,7 @@ void CWinControl::SetOrientation(Matrix const* newOrientation)
         child->SetOrientation(newOrientation);
 }
 
-// Each child unlinks itself during destruction, so take the new head after each delete.
+// The destructor of a child takes it out of the list.
 // Retail: 0x0059fb60
 void CWinControl::Destroy()
 {
@@ -192,8 +182,8 @@ void CWinControl::Destroy()
 // Retail: 0x005a0760
 void CWinControl::Draw()
 {
-    // Decomp-only: owners that walk their children themselves (CHUDTargetBase, CNNMainButton)
-    // reach this without the Win3D draw walk, so the control sets its own HUD shift.
+    // Decomp-only: some owners draw their children without the loop of Win3D, so the shift is set
+    // here.
     WidescreenHUDShiftScope const widescreenScope(WidescreenHUDShiftPixelsFor(this), true);
     DrawStaticMesh();
     DrawChildren();
@@ -203,7 +193,6 @@ void CWinControl::Draw()
 // Retail: 0x005a06a0
 void CWinControl::DrawStaticMesh()
 {
-    // The tint is the HUD chrome colour.
     if (GetGameOption(GAME_OPT_DRAW_STATIC_CONTROLS) == 0 || !m_MeshHolder.HasInstance())
         return;
 
@@ -233,8 +222,6 @@ void CWinControl::SetHiddenWithChildren(bool hide)
 // Retail: 0x005a0650
 bool CWinControl::MouseEvent(Win3DMouseEvent const* event)
 {
-    // A capturing control takes every left-button event; otherwise the event is taken when the
-    // cached mouse ray hits this control.
     if (m_Captured && event->Button == WIN3D_MOUSE_LEFT)
         return true;
     Vector ray;
@@ -319,8 +306,7 @@ void CWinControl::LoadINI(char const* path)
             m_ToolTipIDs = (int)ini.GetValueFloat(0);
     }
 
-    // Every further section names a child; its class_name value picks the factory. A longer
-    // section name is cut to fit the buffer; the child keeps at most 31 characters of it anyway.
+    // A name keeps at most 31 characters anyway.
     while (ini.ReadHeader())
     {
         char sectionName[0x100];
@@ -342,7 +328,6 @@ void CWinControl::SaveINI(FILE* /*File*/)
 {
 }
 
-// Add the offset change to child attachments before reapplying the control's position.
 // Retail: 0x005a0250
 void CWinControl::SetOffset(float x, float y, float z)
 {
@@ -384,8 +369,7 @@ void CWinControl::ReleaseMouse()
 // Retail: 0x005a0530
 void CWinControl::ShowToolTip()
 {
-    // The hover record's key, which the tooltip compares against the one it shows, is this
-    // control. The world position and half extents stay zero.
+    // The address of the control identifies the tool tip.
     ToolTipHoverInfo info;
     info.AuxField = 0;
     info.Live = false;
@@ -394,7 +378,6 @@ void CWinControl::ShowToolTip()
     NNToolTipFeedHover(&info);
 }
 
-// Update child attachments first, then reposition the whole sibling group through the parent.
 // Retail: 0x005a09d0
 void CWinControl::RefreshAttachment()
 {
@@ -418,7 +401,7 @@ void CWinControl::RefreshAttachment()
         m_Parent->SetPosition(&m_Parent->Placement.translation);
 }
 
-// On failure the caller still gets an identity rotation and the control's offset.
+// On failure outXform is the offset of the control without a rotation.
 // Retail: 0x005a0a70
 bool CWinControl::GetHardpointTransform(char const* name, Transform* outXform)
 {
@@ -452,7 +435,6 @@ bool CWinControl::GetHardpointTransform(char const* name, Transform* outXform)
     return false;
 }
 
-// Search direct children only, matching the name case exactly.
 // Retail: 0x005a0bc0
 CWinControl* CWinControl::FindChild(char const* childName)
 {
@@ -464,7 +446,7 @@ CWinControl* CWinControl::FindChild(char const* childName)
     return nullptr;
 }
 
-// A live instance with the same mesh path keeps its material even if materialPath changes.
+// Does nothing when the control already shows path, also for another materialPath.
 // Retail: 0x0059fbd0
 void CWinControl::SetMesh(char const* path, char const* materialPath)
 {
@@ -516,11 +498,9 @@ void CWinControl::GetAttachPosition(Vector* outPosition)
     *outPosition = {0.0f, 0.0f, 0.0f};
 }
 
-// WIN_PROP_OFFSET moves the mesh without applying SetOffset's delta to the children.
 // Retail: 0x005a13c0
 intptr_t CWinControl::SetProperty(int msg, uintptr_t param2, uintptr_t /*param3*/)
 {
-    // The WinControlProperty ids; any other id answers 0.
     switch (msg)
     {
     case WIN_PROP_HIDE:
@@ -610,5 +590,4 @@ bool CWinControl::NameEquals(char const* otherName)
     return strcmp(GetName(), otherName) == 0;
 }
 
-// The factory that builds a CWinControl for the class name "WinControl".
 CWinfactory<CWinControl> g_WinControlFactory("WinControl");

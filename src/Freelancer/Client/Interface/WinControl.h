@@ -1,5 +1,4 @@
-// CWinControl: the mesh-backed CWin3D every NeuroNet control, CUIScroll, CBaseRichTextWin /
-// CRichTextWin and most HUD panels derive from.
+// CWinControl, a window with a mesh: the base of the controls and of most HUD and NeuroNet panels.
 //
 // Retail: freelancer.exe, class WinControl.
 
@@ -30,207 +29,195 @@ class CShipViewControl;
 class CWireButtonControl;
 class CWireStaticControl;
 
-// The property ids CWinControl's own SetProperty handles. Subclasses add their own ids and pass
-// these down. Callers use the typed functions of CWinControl (SetVisible, SetText, ...).
+// Property ids of all controls. CWinControl has typed functions for them (SetVisible, SetText,
+// ...); derived classes have further ids.
 enum WinControlProperty
 {
-    WIN_PROP_HIDE = 1,            // param2 == 1 clears Flags bits 0..1, anything else sets them
-    WIN_PROP_DISABLE = 2,         // Flags bit 0 = (param2 == 0)
-    WIN_PROP_TOOL_TIP = 3,         // m_ToolTipIDs = param2
-    WIN_PROP_OFFSET = 6,          // Offset = *param2, the instance re-placed
-    WIN_PROP_ORIENTATION = 8,     // the instance's rotation from param2 (9 floats)
-    WIN_PROP_GET_INSTANCE = 10,    // returns the mesh instance
+    WIN_PROP_HIDE = 1,            // param2 == 1 hides, others show
+    WIN_PROP_DISABLE = 2,         // param2 != 0 disables
+    WIN_PROP_TOOL_TIP = 3,         // param2 = string id
+    WIN_PROP_OFFSET = 6,          // param2 = Vector const*; does not move the children
+    WIN_PROP_ORIENTATION = 8,     // param2 = Matrix const* for the mesh
+    WIN_PROP_GET_INSTANCE = 10,    // returns the engine instance of the mesh
 };
 
-// The text property ids only CNNTextControl's SetProperty (NNTextControl.cpp) and
-// CNNEditControl's handle; every other control passes them to CWinControl, which ignores them.
+// Property ids of CNNTextControl and CNNEditControl.
 enum WinTextProperty
 {
-    TEXT_PROP_SET_TEXT = 0x1d,      // param2 = the wide text
-    TEXT_PROP_SET_IDS = 0x1e,       // param2 = an IDS string id
-    TEXT_PROP_GET_TEXT = 0x1f,      // returns the text pointer
-    TEXT_PROP_GET_LENGTH = 0x20,    // returns wcslen of the text (0 without one)
+    TEXT_PROP_SET_TEXT = 0x1d,      // param2 = wchar_t const*
+    TEXT_PROP_SET_IDS = 0x1e,       // param2 = string id
+    TEXT_PROP_GET_TEXT = 0x1f,      // returns the text
+    TEXT_PROP_GET_LENGTH = 0x20,    // returns the number of characters
     TEXT_PROP_GET_LINE_COUNT = 0x21,
-    TEXT_PROP_TRIM = 0x23,         // param2, param3 = the left and right trim, as float bits
+    TEXT_PROP_TRIM = 0x23,         // param2, param3 = left and right, as float bits
     TEXT_PROP_CLICKABLE = 0x24,    // param2 != 0
-    TEXT_PROP_TYPEWRITER = 0x50,   // param2 == 1: on, param3 milliseconds per character; else off
+    TEXT_PROP_TYPEWRITER = 0x50,   // param2 == 1 switches on, param3 = milliseconds per character
 };
 
-// CNNEditControl's own ids; both answer 1.
+// Property ids of CNNEditControl.
 enum WinEditProperty
 {
-    // param2 != 0: editable, a non-zero param3 is the new maximum length; param2 == 0: read-only,
-    // the cursor removed.
+    // param2 == 0 makes it read-only. param3 is the new maximum length, 0 keeps the old one.
     EDIT_PROP_EDITABLE = 0x43,
-    EDIT_PROP_DIGITS_ONLY = 0x44,   // param2 bit 0
+    EDIT_PROP_DIGITS_ONLY = 0x44,   // param2 & 1
 };
 
-// CNNStaticControl's own ids.
+// Property ids of CNNStaticControl.
 enum WinStaticProperty
 {
-    STATIC_PROP_SET_ROLL = 0x0d,        // param2 = the float's bits; also the start roll
+    STATIC_PROP_SET_ROLL = 0x0d,        // param2 = float bits
     STATIC_PROP_GET_ROLL = 0x0e,
     STATIC_PROP_SET_PITCH = 0x0f,
     STATIC_PROP_GET_PITCH = 0x10,
     STATIC_PROP_SET_YAW = 0x11,
     STATIC_PROP_GET_YAW = 0x12,
-    STATIC_PROP_SET_INSTANCE = 0x17,    // param2 = a new engine instance; the angles reset
-    STATIC_PROP_COLOURS = 0x18,        // param2 -> the mesh colour, param3 -> the wire colour
-    STATIC_PROP_ENABLE_ROTATION = 0x1c, // param2 == 1; anything else also resets the orientation
-    STATIC_PROP_FORCE_RADIUS = 0x4d,    // param2, converted as unsigned
+    STATIC_PROP_SET_INSTANCE = 0x17,    // param2 = engine instance; resets the angles
+    STATIC_PROP_COLOURS = 0x18,        // param2 = colour of the mesh, param3 = of the wires
+    STATIC_PROP_ENABLE_ROTATION = 0x1c, // param2 == 1; others also reset the orientation
+    STATIC_PROP_FORCE_RADIUS = 0x4d,    // param2 = unsigned
 };
 
-// The button ids: CNNButtonControl, CWireButtonControl and CNNToggleButtonControl.
+// Property ids of the buttons.
 enum WinButtonProperty
 {
-    BUTTON_PROP_GET_COMMAND = 0x2e,     // *param2 = the button's command id
-    BUTTON_TOGGLE_PROP_GET_STATE = 0x2f,       // *param2 = the toggle is in state 1 (a bool)
-    BUTTON_TOGGLE_PROP_SET_STATE = 0x30,       // param2 == 0 selects state 1, else state 0
-    // param2, param3 = the sound names of the two states (null keeps).
+    BUTTON_PROP_GET_COMMAND = 0x2e,     // *param2 = command
+    BUTTON_TOGGLE_PROP_GET_STATE = 0x2f,       // *param2 = in the second state (bool)
+    BUTTON_TOGGLE_PROP_SET_STATE = 0x30,       // param2 == 0 selects the second state
+    // param2, param3 = sound names of the two states, null keeps the old one.
     BUTTON_TOGGLE_PROP_SOUNDS = 0x31,
-    BUTTON_PROP_NO_MESH_RENDER = 0x32,   // param2 != 0 sets, 0 clears BUTTON_NO_MESH_RENDER
+    BUTTON_PROP_NO_MESH_RENDER = 0x32,   // param2 != 0
     BUTTON_PROP_GLOW = 0x35,           // param2 != 0
     BUTTON_PROP_SPIN = 0x36,           // param2 == 1
 };
 
-// CCargoBarControl's own ids.
+// Property ids of CCargoBarControl.
 enum WinCargoBarProperty
 {
-    BAR_PROP_COLOUR = 0x3f,            // param2 = the colour itself, PackRGBA's value
+    BAR_PROP_COLOUR = 0x3f,            // param2 = PackRGBA value
     BAR_PROP_FILL = 0x40,              // param2 = capacity, param3 = used
-    BAR_PROP_SEGMENTS = 0x41,          // param2 = tail segment, param3 = head segment
+    BAR_PROP_SEGMENTS = 0x41,          // param2 = last segment, param3 = first segment
 };
 
-// The scroll bar property ids (CScrollControl and CUIScroll, the only handlers).
+// Property ids of CScrollControl and CUIScroll.
 enum WinScrollProperty
 {
     SCROLL_PROP_SET_RANGE = 0x37,   // param2 = minimum, param3 = maximum
-    SCROLL_PROP_SET_VALUE = 0x38,   // param2
-    SCROLL_PROP_GET_MAX = 0x39,     // CScrollControl only
-    SCROLL_PROP_GET_MIN = 0x3a,     // CScrollControl only
+    SCROLL_PROP_SET_VALUE = 0x38,
+    SCROLL_PROP_GET_MAX = 0x39,     // only CScrollControl
+    SCROLL_PROP_GET_MIN = 0x3a,     // only CScrollControl
     SCROLL_PROP_GET_VALUE = 0x3b,
-    // param2 = page size, param3 = button step (0 = 1); CScrollControl only.
+    // Only CScrollControl. param2 = page size, param3 = step of the buttons (0 = 1).
     SCROLL_PROP_SET_PAGE = 0x3c,
-    SCROLL_PROP_GET_PAGE = 0x3d,    // CScrollControl only
+    SCROLL_PROP_GET_PAGE = 0x3d,    // only CScrollControl
 };
 
-// The words of the param2 / param3 arguments of WIN_PROP_RENDER_FLAGS: a flag is set by any
-// non-zero value in its 16-bit word.
+// param2 and param3 of WIN_PROP_RENDER_FLAGS: two flags in the 16-bit halves of each.
 enum WinRenderFlagsArg
 {
-    RENDER_ARG_NO_MESH_RENDER = 0x1,       // param2, low word
-    RENDER_ARG_NO_WIRE_RENDER = 0x10000,   // param2, high word
-    RENDER_ARG_NO_Z_ENABLE = 0x1,          // param3, low word
-    RENDER_ARG_NO_COLORING = 0x10000,     // param3, high word
+    RENDER_ARG_NO_MESH_RENDER = 0x1,       // param2
+    RENDER_ARG_NO_WIRE_RENDER = 0x10000,   // param2
+    RENDER_ARG_NO_Z_ENABLE = 0x1,          // param3
+    RENDER_ARG_NO_COLORING = 0x10000,     // param3
 };
 
-// Property ids CNNTextControl, CNNButtonControl and CWireStaticControl handle alike.
+// Property ids of several controls.
 enum WinSharedProperty
 {
-    // param2 != 0 shows the control in its lit (selected) state: CNNButtonControl m_ButtonBits
-    // 0x40, CWireStaticControl WIRE_LIT, CNNTextControl m_Highlighted.
+    // param2 != 0 shows the control as selected.
     WIN_PROP_LIT = 0x0c,
-    // Two flags per word, low word first: param2 = (no_mesh_render, no_wire_render), param3 =
-    // (no_z_enable, no_coloring). CNNStaticControl takes all four; CCargoBarControl draws its
-    // border unless param2's high word is set.
+    // WinRenderFlagsArg. CNNStaticControl uses all flags, CCargoBarControl only
+    // RENDER_ARG_NO_WIRE_RENDER, which hides its border.
     WIN_PROP_RENDER_FLAGS = 0x19,
-    // param2 -> the colour dword; param3 == 1 turns the colour override on.
+    // param2 = ColorRGBA8 const*; param3 == 1 uses it in place of the normal colour.
     WIN_PROP_COLOUR = 0x33,
-    // param2 != 0: CNNButtonControl m_ButtonOptionBits 0x10, CWireStaticControl WIRE_DRAW_INACTIVE.
+    // param2 != 0 draws a disabled control too.
     WIN_PROP_DRAW_INACTIVE = 0x34,
-    // The NeuroNet panels (CNNNews, CNNRepair, CNNMissionVendor, CNNShipTrader): closed from
-    // outside (CNavBar), so without their close callback.
+    // Closes a NeuroNet panel without a call of its close callback.
     WIN_PROP_CLOSE_FROM_OUTSIDE = 0x4e,
-    WIN_PROP_BLINK = 0x51,         // param2 != 0 blinks
+    WIN_PROP_BLINK = 0x51,         // param2 != 0
 };
 
-// The ids a control sends to its parent's SetProperty about itself (param2 = the sending control).
+// Sent by a control to SetProperty of its parent. param2 is the control unless noted.
 enum WinControlNotify
 {
-    WIN_NOTIFY_SHIP_VIEW_PICK = 0x15,   // CShipViewControl: param2 = the engine instance picked
-    // CShipViewControl: an item dropped on hardpoint param2 (its name).
+    WIN_NOTIFY_SHIP_VIEW_PICK = 0x15,   // CShipViewControl: param2 = engine instance
+    // CShipViewControl: an item was dropped on the hardpoint with the name param2.
     WIN_NOTIFY_SHIP_VIEW_DROP = 0x16,
-    WIN_NOTIFY_STATIC_CLICK = 0x1a,     // CNNStaticControl: a left-button event other than a double click
-    WIN_NOTIFY_STATIC_DOUBLE_CLICK = 0x1b, // CNNStaticControl: a left double click
-    WIN_NOTIFY_HOVER = 0x25,          // CWinControl::HitTest / CUIScroll: a hit
-    WIN_NOTIFY_CLICK = 0x26,          // a button's Activate, CNNTextControl's release on it
-    // A double click (CWireButtonControl: a non-zero answer suppresses the WIN_NOTIFY_CLICK that
-    // follows).
+    WIN_NOTIFY_STATIC_CLICK = 0x1a,     // CNNStaticControl: left button
+    WIN_NOTIFY_STATIC_DOUBLE_CLICK = 0x1b, // CNNStaticControl: left button
+    WIN_NOTIFY_HOVER = 0x25,          // the mouse is over the control
+    WIN_NOTIFY_CLICK = 0x26,
+    // When the parent of a CWireButtonControl returns non-zero, no WIN_NOTIFY_CLICK follows.
     WIN_NOTIFY_DOUBLE_CLICK = 0x27,
-    WIN_NOTIFY_PRESS = 0x28,          // a left press on a button
-    // A release that is no click (CNNButtonControl: off the button; CUIScroll: every release).
+    WIN_NOTIFY_PRESS = 0x28,          // left button on a button
+    // A release that is not a click. CUIScroll sends it for every release.
     WIN_NOTIFY_RELEASE = 0x29,
-    WIN_NOTIFY_CAPTURED_LEAVE = 0x2a,  // a pressed button: the cursor moved off it
-    WIN_NOTIFY_CAPTURED_ENTER = 0x2b,  // a pressed button: the cursor came back
-    WIN_NOTIFY_HIGHLIGHT = 0x2c,      // MouseEnter, a press, the captured cursor back on
-    WIN_NOTIFY_UNHIGHLIGHT = 0x2d,    // MouseLeave, the captured cursor off
-    // CNNToggleButtonControl: param3 = its new state (the number is also the toggle's own
-    // BUTTON_TOGGLE_PROP_SET_STATE).
+    WIN_NOTIFY_CAPTURED_LEAVE = 0x2a,  // the mouse left the pressed button
+    WIN_NOTIFY_CAPTURED_ENTER = 0x2b,  // the mouse came back to it
+    WIN_NOTIFY_HIGHLIGHT = 0x2c,      // show the look under the mouse
+    WIN_NOTIFY_UNHIGHLIGHT = 0x2d,    // end it
+    // CNNToggleButtonControl: param3 = the new state. The number is that of
+    // BUTTON_TOGGLE_PROP_SET_STATE.
     WIN_NOTIFY_TOGGLED = 0x30,
-    WIN_NOTIFY_SCROLL_VALUE = 0x3e,    // CScrollControl / CUIScroll: param3 = the new value
-    WIN_NOTIFY_EDIT_CHANGED = 0x45,    // CNNEditControl: param2 = the text (null when emptied)
-    WIN_NOTIFY_TEXT_HOVER = 0x46,      // CNNTextControl's hit: handled like WIN_NOTIFY_HOVER
-    // HitTest asks before the child's tooltip; non-zero suppresses it.
+    WIN_NOTIFY_SCROLL_VALUE = 0x3e,    // param3 = the new value
+    WIN_NOTIFY_EDIT_CHANGED = 0x45,    // CNNEditControl: param2 = the text, null when it is empty
+    WIN_NOTIFY_TEXT_HOVER = 0x46,      // CNNTextControl
+    // Asked before the tool tip of the control is shown. Non-zero suppresses it.
     WIN_NOTIFY_TOOL_TIP = 0x4f,
 };
 
-// Two pure virtuals; CWinControl and its subclasses fill them with no-ops, and nothing
-// registers the interface, so their names are not known.
+// The original interface has two functions of unknown name. They do nothing.
 struct IDataViewOwner
 {
     virtual void DataViewSlot0(unsigned param1, unsigned param2) = 0;
     virtual void DataViewSlot1(unsigned param1) = 0;
 };
 
-// The mesh's box (WinControlChildren.cpp); on success halfExtents = {box[0], box[2], 0}.
+// Sets x and y from the size of the mesh.
 bool WinControlHalfExtentsFromMesh(Vector* halfExtents, CClientMeshHolder* holder);
 
-// The bits of CWinControl::m_PositionFlags.
+// Bits of m_PositionFlags.
 enum WinPositionFlag
 {
-    WIN_POSITION_ADD_OFFSET = 0x1,   // the instance is placed at position + Offset (the ctor sets it)
+    WIN_POSITION_ADD_OFFSET = 0x1,   // the mesh stands at the position plus Offset
 };
 
-// The switches of CreateStaticControl's short form, in the order of CNNStaticControl::Init's
-// bool arguments; each is the ini key of the same name.
+// Switches of CreateStaticControl, named after their ini keys.
 enum StaticControlFlags
 {
     STATIC_FLAGS_NONE = 0x00,
-    // "no_z_enable": the mesh pass with the depth test on, the wire pass tinted.
+    // Draws the mesh with the depth test.
     STATIC_FLAG_NO_Z_ENABLE = 0x01,
-    // "zclear": with STATIC_FLAG_NO_Z_ENABLE the mesh is drawn with z-func always and z-write on.
+    // With NO_Z_ENABLE: draws the mesh without the depth test, and it writes to the depth buffer.
     STATIC_FLAG_Z_CLEAR = 0x02,
-    STATIC_FLAG_NO_MESH_RENDER = 0x04,     // "no_mesh_render": no mesh pass
-    STATIC_FLAG_NO_WIRE_RENDER = 0x08,     // "no_wire_render": no wire pass
-    STATIC_FLAG_NO_COLORING = 0x10,        // "no_coloring": the mesh drawn white
-    STATIC_FLAG_RENDER_TO_WINDOW = 0x20,   // "render_to_window": drawn in a viewport of its box
-    STATIC_FLAG_NO_CLEAR_RENDER = 0x40,    // "no_clear_render": stored; nothing reads it
-    STATIC_FLAG_ENABLE_ROTATION = 0x80,    // "enable_rotation": the yaw turns at rotationSpeed
+    STATIC_FLAG_NO_MESH_RENDER = 0x04,
+    STATIC_FLAG_NO_WIRE_RENDER = 0x08,
+    STATIC_FLAG_NO_COLORING = 0x10,        // draws the mesh white
+    STATIC_FLAG_RENDER_TO_WINDOW = 0x20,   // draws within the box of the control
+    STATIC_FLAG_NO_CLEAR_RENDER = 0x40,    // not used
+    STATIC_FLAG_ENABLE_ROTATION = 0x80,    // turns the mesh at rotationSpeed
 };
 
-// The switches of the short forms of CreateButtonControl and CreateToggleButtonControl, in the
-// order of CNNButtonControl::Init's bool arguments; each is the ini key of the same name.
+// Switches of the button functions, named after their ini keys.
 enum ButtonControlFlags
 {
     BUTTON_FLAGS_NONE = 0x00,
-    // "no_mesh_render": no body pass; the glow pass is drawn.
+    // Only the glow is drawn.
     BUTTON_FLAG_NO_MESH_RENDER = 0x01,
-    // "action_button": selected, the body takes the action button colour.
+    // The mesh takes the colour of action buttons when the button is selected.
     BUTTON_FLAG_ACTION = 0x02,
-    BUTTON_FLAG_NO_COLOR_CHANGE = 0x04,    // "no_color_change": the body drawn white
-    BUTTON_FLAG_NO_Z_ENABLE = 0x08,        // "no_z_enable": stored; only static controls read it
+    BUTTON_FLAG_NO_COLOR_CHANGE = 0x04,    // draws the mesh white
+    BUTTON_FLAG_NO_Z_ENABLE = 0x08,        // not used
 };
 
-// The switches of the short forms of the wire factories, in the order of
-// CWireStaticControl::Init's bool arguments.
+// Switches of the functions for wire controls.
 enum WireControlFlags
 {
     WIRE_FLAGS_NONE = 0x00,
-    WIRE_FLAG_ALWAYS_WHITE = 0x01,         // the box drawn white in every state
-    WIRE_FLAG_NO_Z_ENABLE = 0x02,          // stored; only static controls read it
+    WIRE_FLAG_ALWAYS_WHITE = 0x01,         // draws the box white in all states
+    WIRE_FLAG_NO_Z_ENABLE = 0x02,          // not used
 };
 
-// Flags of one enumeration combine into a value of that enumeration.
 constexpr StaticControlFlags operator|(StaticControlFlags a, StaticControlFlags b)
 {
     return (StaticControlFlags)((unsigned)a | (unsigned)b);
@@ -244,30 +231,28 @@ constexpr WireControlFlags operator|(WireControlFlags a, WireControlFlags b)
     return (WireControlFlags)((unsigned)a | (unsigned)b);
 }
 
-// CreateTextControl's last argument: the point of the text rectangle that position gives.
+// The point of the text that is at the position.
 enum TextAnchor
 {
     TEXT_ANCHOR_CENTER = 0,
     TEXT_ANCHOR_TOP_LEFT = 1,
 };
 
-// The horizontal switch of CreateUIScroll, CreateUICycle and CreateCargoBarControl.
 enum WinOrientation
 {
     WIN_VERTICAL = 0,
     WIN_HORIZONTAL = 1,
 };
 
-// CreateRichTextWin's last argument: with auto, a vertical scroll bar exists exactly while the
-// text is taller than the window.
+// Whether a scroll bar appears when the text is higher than the window.
 constexpr bool RICH_TEXT_AUTO_SCROLLBAR = true;
 constexpr bool RICH_TEXT_NO_AUTO_SCROLLBAR = false;
 
-// The id arguments of the factories that take none.
-constexpr unsigned NO_TEXT = 0;            // a string id: no text (an empty text, no caption)
-constexpr int NO_TOOL_TIP = 0;             // a tool-tip string id: no tool tip
-constexpr int NO_COMMAND = 0;              // a button command: a click tells the parent instead
-constexpr int WIRE_EDGE_DEFAULT = 0;       // a wire edge mask: Init draws all four edges
+// Values for arguments that are not used.
+constexpr unsigned NO_TEXT = 0;            // string id
+constexpr int NO_TOOL_TIP = 0;             // string id
+constexpr int NO_COMMAND = 0;              // a click tells the parent
+constexpr int WIRE_EDGE_DEFAULT = 0;       // all four edges
 
 class CWinControl : public CWin3D, public IDataViewOwner  // retail: WinControl
 {
@@ -275,8 +260,7 @@ public:
     CWinControl();
     ~CWinControl() override;
 
-    // --- CWin3D overrides ---
-    // Returns this
+    // CWin3D
     CWinControl* AsWinControl() override;
     bool HitTest(Vector const* ray) override;
     void SetPosition(Vector const* newPosition) override;
@@ -284,45 +268,35 @@ public:
     void Destroy() override;
     void Draw() override;
     bool MouseEvent(Win3DMouseEvent const* event) override;
-    // WIN_MSG_SHOW / WIN_MSG_HIDE
     bool ProcessMessage(unsigned msg, unsigned param2, unsigned param3) override;
 
-    // --- IDataViewOwner ---
-    // No-op
+    // IDataViewOwner
     void DataViewSlot0(unsigned param1, unsigned param2) override;
-    // No-op
     void DataViewSlot1(unsigned param1) override;
 
-    // --- CWinControl's own virtuals ---
-    // Read the [BaseFrame] ini at path, then build every other section's class_name through
-    // the factory with this as the parent.
+    // Reads [BaseFrame] of the file, then creates a child for each further section, with the class
+    // of its class_name.
     virtual void LoadINI(char const* path);
-    // A no-op; CNavBar's override fprintf's its [NavBar] section into file (the counterpart of
-    // LoadINI).
+    // Only CNavBar writes something.
     virtual void SaveINI(FILE* file);
     virtual void SetOffset(float x, float y, float z);
     virtual void CaptureMouse();
     virtual void ReleaseMouse();
-    // Feed the tooltip with this control's tooltip id.
     virtual void ShowToolTip();
     virtual void RefreshAttachment();
     virtual bool GetHardpointTransform(char const* name, Transform* outXform);
     virtual CWinControl* FindChild(char const* name);
-    // materialPath goes on to the mesh holder's load.
+    // materialPath can be null.
     virtual void SetMesh(char const* path, char const* materialPath);
-    // No-op in every CWinControl; every Draw ends by calling it.
+    // Called at the end of every Draw.
     virtual void PostDraw();
     virtual void GetAttachOrientation(Matrix* outOrientation);
     virtual void GetAttachPosition(Vector* outPosition);
-    // The handler behind the property functions below and the notifications of the children
-    // (TellParent). param2 and param3 are an int, a flag or a pointer depending on msg.
+    // Sets or gets a property, or receives the notification of a child. param2 and param3 depend on
+    // msg.
     virtual intptr_t SetProperty(int msg, uintptr_t param2, uintptr_t param3);
 
-    // --- Properties ---
-    // Each function sets or reads one property through SetProperty. A control without that
-    // property ignores the call.
-    //
-    // All controls:
+    // Typed access to the properties. A control without the property ignores the call.
     void SetVisible(bool visible) { SetProperty(WIN_PROP_HIDE, visible ? 0 : 1, 0); }
     void Show() { SetVisible(true); }
     void Hide() { SetVisible(false); }
@@ -330,13 +304,13 @@ public:
     void Enable() { SetEnabled(true); }
     void Disable() { SetEnabled(false); }
     void SetToolTipIDs(int ids) { SetProperty(WIN_PROP_TOOL_TIP, (uintptr_t)ids, 0); }
-    // Moves this control alone; SetOffset moves the children too.
+    // Does not move the children, unlike SetOffset.
     void SetOwnOffset(Vector const& offset)
     {
         SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&offset), 0);
     }
 
-    // Buttons, wire boxes and texts. The colour replaces the control's own while on is set.
+    // Buttons, wire boxes and texts. The colour is used while on is set.
     void SetLit(bool lit) { SetProperty(WIN_PROP_LIT, lit, 0); }
     void SetBlink(bool blink) { SetProperty(WIN_PROP_BLINK, blink, 0); }
     void SetColourOverride(ColorRGBA8 const& colour, bool on)
@@ -344,7 +318,7 @@ public:
         SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&colour), on);
     }
 
-    // Buttons and wire boxes. Highlighted is the look under the cursor.
+    // Buttons and wire boxes. Highlighted is the look under the mouse.
     void SetHighlighted(bool highlighted)
     {
         SetProperty(highlighted ? WIN_NOTIFY_HIGHLIGHT : WIN_NOTIFY_UNHIGHLIGHT, 0, 0);
@@ -372,7 +346,7 @@ public:
     void SetTextIDs(unsigned ids) { SetProperty(TEXT_PROP_SET_IDS, ids, 0); }
     void SetClickable(bool clickable) { SetProperty(TEXT_PROP_CLICKABLE, clickable, 0); }
 
-    // Edit controls. A maxLength of 0 keeps the previous limit.
+    // Edit controls. A maxLength of 0 keeps the old limit.
     void AllowEditing(int maxLength) { SetProperty(EDIT_PROP_EDITABLE, 1, (uintptr_t)maxLength); }
     void StopEditing() { SetProperty(EDIT_PROP_EDITABLE, 0, 0); }
     void SetDigitsOnly(bool digitsOnly) { SetProperty(EDIT_PROP_DIGITS_ONLY, digitsOnly, 0); }
@@ -384,8 +358,8 @@ public:
     }
     void SetScrollValue(int value) { SetProperty(SCROLL_PROP_SET_VALUE, (uintptr_t)value, 0); }
 
-    // Static controls: the flags NO_MESH_RENDER, NO_WIRE_RENDER, NO_Z_ENABLE and NO_COLORING.
-    // Cargo bars: NO_WIRE_RENDER leaves out the border. The other flags are ignored.
+    // Static controls use NO_MESH_RENDER, NO_WIRE_RENDER, NO_Z_ENABLE and NO_COLORING, cargo bars
+    // only NO_WIRE_RENDER, which hides their border.
     void SetRenderFlags(StaticControlFlags flags)
     {
         SetProperty(WIN_PROP_RENDER_FLAGS,
@@ -394,13 +368,13 @@ public:
                     ((flags & STATIC_FLAG_NO_Z_ENABLE) != 0 ? RENDER_ARG_NO_Z_ENABLE : 0) |
                         ((flags & STATIC_FLAG_NO_COLORING) != 0 ? RENDER_ARG_NO_COLORING : 0));
     }
-    // Static controls: the colours of the mesh and of its wires.
+    // Static controls.
     void SetMeshColours(ColorRGBA8 const& mesh, ColorRGBA8 const& wire)
     {
         SetProperty(STATIC_PROP_COLOURS, reinterpret_cast<uintptr_t>(&mesh),
                     reinterpret_cast<uintptr_t>(&wire));
     }
-    // Static controls: releases the mesh instance and shows none.
+    // Static controls. Deletes the mesh.
     void ClearMesh() { SetProperty(STATIC_PROP_SET_INSTANCE, (uintptr_t)INVALID_INSTANCE_INDEX, 0); }
 
     // Cargo bars.
@@ -410,32 +384,23 @@ public:
     }
     void SetBarColour(ColorRGBA8 const& colour) { SetProperty(BAR_PROP_COLOUR, PackRGBA(colour), 0); }
 
-    // The NeuroNet panels that CNavBar closes.
+    // The NeuroNet panels.
     void CloseFromOutside() { SetProperty(WIN_PROP_CLOSE_FROM_OUTSIDE, 0, 0); }
 
-    // SetOffset, then the control and its children placed again at its present position.
+    // Moves the control and its children.
     void PlaceAtOffset(Vector const& offset);
 
     virtual void AddAttachOffset(Vector const* delta);
     virtual bool NameEquals(char const* otherName);
 
-    // With "DRAW STATIC CONTROLS" on and an instance bound, submit the mesh instance with depth
-    // test off, tinted by the HUD chrome colour. The head of Draw; CBaseRichTextWin::Draw and
-    // two HUD draws call it directly.
+    // Draws the mesh in the colour of the HUD, when the option DRAW_STATIC_CONTROLS is on.
     void DrawStaticMesh();
 
-    // SetVisible(!hide) on every child that is a CWinControl, then this control's own two flags.
+    // The children too, but not theirs.
     void SetHiddenWithChildren(bool hide);
 
-    // --- Child construction (WinControlChildren.cpp) ---
-    // Each asks the factory for name with its class name and this as the parent, then -- when
-    // the factory returned an object -- calls that control's Init with the remaining arguments
-    // in order. The return value is the factory's result (null when the factory failed).
-    // A factory with several bool switches has a short form that takes them first, as one value
-    // of its flags enum, and passes each on as a bool in the long form's order:
-    // CreateStaticControl(STATIC_FLAG_NO_WIRE_RENDER, ...).
-    //
-    // "ButtonControl" + CNNButtonControl::Init.
+    // Functions that create a child of a class and set it up. They return null when the class
+    // factory fails.
     CNNButtonControl* CreateButtonControl(char const* name, char const* meshPath, char const* mesh2,
                                          char const* soundName, char const* keyCommandName,
                                          Vector const* position, char const* hardpoint,
@@ -457,7 +422,6 @@ public:
                                    (flags & BUTTON_FLAG_NO_Z_ENABLE) != 0, toolTipIDs, toolTip2IDs,
                                    commandID);
     }
-    // "WireButtonControl" + CWireButtonControl::Init.
     CWireButtonControl* CreateWireButtonControl(char const* name, char const* soundName,
                                                Vector const* position, Vector const* halfExtents,
                                                bool alwaysWhite, bool noZEnable,
@@ -471,7 +435,6 @@ public:
                                        (flags & WIRE_FLAG_NO_Z_ENABLE) != 0, toolTipIDs, commandID,
                                        edgeMask);
     }
-    // "WireStaticControl" + CWireStaticControl::Init.
     CWireStaticControl* CreateWireStaticControl(char const* name, Vector const* position,
                                                Vector const* halfExtents, bool alwaysWhite,
                                                bool noZEnable, int toolTipIDs, int edgeMask);
@@ -484,23 +447,14 @@ public:
                                        (flags & WIRE_FLAG_NO_Z_ENABLE) != 0, toolTipIDs,
                                        edgeMask);
     }
-    // "UIScroll" with the UIPayloadScrollCycle {width, height, float(minimum), float(maximum),
-    // float(page), 1.0f, horizontal}; on a non-null result SetScrollOffset(position), SetValue(0)
-    // and SetHorizontal.
     CUIScroll* CreateUIScroll(char const* name, Vector const* position, float width, float height,
                              int minimum, int maximum, int page, bool horizontal);
-    // CreateUIScroll with the class name "UICycle".
     CUIScroll* CreateUICycle(char const* name, Vector const* position, float width, float height,
                             int minimum, int maximum, int page, bool horizontal);
-    // "RichTextWin", then SetNormSize, SetAttachOffset and SetAutoScrollbar. Unlike the others it
-    // does not test the factory's result before configuring it.
     CRichTextWin* CreateRichTextWin(char const* name, float width, float height,
                                    Vector const* attachOffset, bool autoScrollbar);
-    // "UITextEdit" with the UIPayloadText {width, height, caption}; on a non-null result
-    // SetAttachOffset.
     CRichTextEditWin* CreateUITextEdit(char const* name, Vector const* attachOffset, float width,
                                       float height, wchar_t* caption);
-    // "RichTextWireButtonControl" + CRichTextWireButtonControl::Init.
     CRichTextWireButtonControl* CreateRichTextWireButtonControl(char const* name, char const* soundName,
                                                                Vector const* position, Vector const* halfExtents,
                                                                bool alwaysWhite, bool noZEnable,
@@ -515,7 +469,6 @@ public:
                                                (flags & WIRE_FLAG_NO_Z_ENABLE) != 0,
                                                toolTipIDs, captionIDs, commandID, edgeMask);
     }
-    // "StaticControl" + CNNStaticControl::Init.
     CNNStaticControl* CreateStaticControl(char const* name, char const* meshPath, Vector const* position,
                                          char const* hardpoint, Vector const* halfExtents,
                                          bool noZEnable, bool zClear,
@@ -524,7 +477,7 @@ public:
                                          bool noClearRender, int forceRadius,
                                          int rotationSpeed, bool enableRotation,
                                          Vector const* startYpr);
-    // forceRadius 0 draws the mesh at its own size; rotationSpeed is in radians per second.
+    // forceRadius 0 keeps the size of the mesh. rotationSpeed is in radians per second.
     CNNStaticControl* CreateStaticControl(
         StaticControlFlags flags, char const* name, char const* meshPath, Vector const* position,
         char const* hardpoint, Vector const* halfExtents, Vector const* startYpr,
@@ -541,38 +494,29 @@ public:
                                    rotationSpeed, (flags & STATIC_FLAG_ENABLE_ROTATION) != 0,
                                    startYpr);
     }
-    // "TextControl" + CNNTextControl::Init. The arguments follow the text control's ini keys
-    // (font, offset, hardpoint, width, height, font_scale, stringID, justification, tooltip);
-    // fontScale is never read. topLeftAnchor set: position is the text rectangle's upper-left
-    // corner; clear: its centre.
+    // fontScale is not used. With topLeftAnchor, position is the upper left corner of the text,
+    // otherwise its middle.
     CNNTextControl* CreateTextControl(char const* name, char const* styleName, Vector const* position,
                                      char const* hardpoint, float width, float height,
                                      float fontScale, unsigned ids, int justification,
                                      int textToolTipIDs, bool topLeftAnchor);
-    // "CargoBarControl" + CCargoBarControl::Init (CargoBarControl.cpp).
     CCargoBarControl* CreateCargoBarControl(char const* name, char const* meshPath,
                                            Vector const* newOffset, char const* hardpoint,
                                            Vector const* newHalfExtents, bool horizontal,
                                            int toolTip2IDs, ColorRGBA8 const& color,
                                            ColorRGBA8 const& highlightColor);
-    // "ShipViewControl" + CShipViewControl::Init (ShipViewControl.cpp).
     CShipViewControl* CreateShipViewControl(char const* name, Vector const* rotSpeed,
                                            Vector const* newOffset, Vector const* ypr,
                                            Vector const* newViewSize, char const* hardpoint,
                                            bool showRect, bool showWire,
                                            ColorRGBA8 const& rectColor,
                                            ColorRGBA8 const& wireColor);
-    // "EditControl" + CNNTextControl::Init with the helper's arguments 2..10 and
-    // TEXT_ANCHOR_CENTER for Init's last (topLeftAnchor) argument.
+    // position is the middle of the text.
     CNNEditControl* CreateEditControl(char const* name, char const* styleName, Vector const* position,
                                      char const* hardpoint, float width, float height,
                                      float fontScale, unsigned ids, int justification,
                                      int textToolTipIDs);
-    // "ToggleButtonControl" + CNNToggleButtonControl::Init with arguments 2..14. That Init marks
-    // the button as a toggle, runs CNNButtonControl::Init(meshPath, altMeshPath, soundName,
-    // keyCommandName, position, hardpoint, halfExtents, noMeshRender, actionButton,
-    // noColorChange, noZEnable, toolTipIDs, toolTip2IDs, 0) and loads altMeshPath into a
-    // second mesh holder.
+    // altMeshPath is the mesh of the second state.
     CNNToggleButtonControl* CreateToggleButtonControl(char const* name, char const* meshPath,
                                                      char const* altMeshPath, char const* soundName,
                                                      char const* keyCommandName, Vector const* position,
@@ -593,7 +537,6 @@ public:
                                          (flags & BUTTON_FLAG_NO_Z_ENABLE) != 0, toolTipIDs,
                                          toolTip2IDs);
     }
-    // "ScrollControl" + CScrollControl::Init (ScrollControl.cpp) with the other 27 arguments.
     CScrollControl* CreateScrollControl(
         char const* name, char const* backMesh, Vector const* backOffset, char const* backHP,
         Vector const* backMouse, bool backNoMeshRender, char const* nextMesh,
@@ -607,13 +550,11 @@ public:
 
     CClientMeshHolder const& GetMeshHolder() const { return m_MeshHolder; }
     CClientMeshHolder& GetMeshHolder() { return m_MeshHolder; }
-    // The offset back at the rest offset the HUD panels park in m_HomeOffset.
     void RestoreHomeOffset() { Offset = m_HomeOffset; }
-    // The half extents taken from the mesh's box (WinControlHalfExtentsFromMesh).
     void HalfExtentsFromMesh() { WinControlHalfExtentsFromMesh(&HalfExtents, &m_MeshHolder); }
     Vector const& GetHitOffset() const { return m_HitOffset; }
     int GetToolTipIDs() const { return m_ToolTipIDs; }
-    // Copies path into the mesh path without loading it.
+    // Does not load the mesh.
     void SetMeshPath(char const* path) { strcpy(m_MeshPath, path); }
     char const* GetMeshPath() const { return m_MeshPath; }
     bool IsCaptured() const { return m_Captured; }
@@ -623,16 +564,13 @@ public:
     void SetUserData(int value) { m_UserData = value; }
     void* GetOwnerData() const { return m_OwnerData; }
     void SetOwnerData(void* value) { m_OwnerData = value; }
-    // The stored hardpoint position itself (the virtual GetAttachPosition answers zero when
-    // not attached).
+    // Also valid when the control is not attached.
     Vector const& GetStoredAttachPosition() const { return m_AttachXform.translation; }
 
 protected:
-    // Sends notification to the parent's SetProperty with this control and value. The parent's
-    // answer; 0 without a parent that is a CWinControl.
+    // Calls SetProperty of the parent with this control and value. Returns 0 without a parent.
     intptr_t TellParent(int notification, uintptr_t value = 0);
-    // Whether a control other than the parent holds the mouse; false without a parent that is a
-    // CWinControl.
+    // Whether a control other than the parent holds the mouse.
     bool IsMouseHeldElsewhere() const;
 
     CClientMeshHolder m_MeshHolder;
@@ -647,16 +585,14 @@ protected:
     bool m_Captured;
     bool m_NoZEnable;
     bool m_IdentityHitOrientation;
-    // Not written by the ctor and never read by CWinControl itself: the HUD panels
-    // park a child's rest Offset here (CHUDTarget, CHUD_ContactList) and hand it to
-    // CButtonMover as the slide start.
+    // Offset at rest, set by the owner: HUD panels slide the control away and back. Not set by the
+    // constructor.
     Vector m_HomeOffset;
 
-    int m_UserData;                   // ctor 0
-    void* m_OwnerData;                 // ctor 0
-    unsigned char m_PositionFlags;   // WinPositionFlag bits
-    // The orientation and position of the hardpoint this control is attached to, as
-    // GetHardpointTransform fills them.
+    int m_UserData;                   // for the owner
+    void* m_OwnerData;                 // for the owner
+    unsigned char m_PositionFlags;   // WinPositionFlag
+    // Of the hardpoint of the parent's mesh that the control is attached to.
     Transform m_AttachXform;
     bool m_Attached;
 

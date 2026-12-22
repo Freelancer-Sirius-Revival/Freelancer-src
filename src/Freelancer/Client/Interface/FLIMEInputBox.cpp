@@ -1,5 +1,4 @@
-// CFLIMEInputBox: resizing, text write-back and composition drawing. Declared in
-// FLIMEInputBox.h.
+// CFLIMEInputBox.
 //
 // Retail: freelancer.exe, class FLImeInputBox.
 
@@ -50,7 +49,6 @@ void CFLIMEInputBox::Resize(const RECT* rect)
     IMEInputBox::Resize(&local);
 }
 
-// Keep the edit window and the string measured for the IME offset in sync.
 // Retail: 0x00564390
 void CFLIMEInputBox::UpdatedText(const wchar_t* text)
 {
@@ -63,19 +61,17 @@ void CFLIMEInputBox::Draw(void* /*pContext*/)
 {
 }
 
-// Offset the text by the composition width and flush both IME layers immediately.
 // Retail: 0x005643f0
 void CFLIMEInputBox::DrawString(int x, int y, unsigned color, const wchar_t* text)
 {
     unsigned previousKey = 0;
     ClientIMESwapFontMaterialKey(&previousKey, (unsigned)ClientIMETextKey());
 
-    // The composed text's width comes off X.
     int size[2];
     m_CompositionString->GetSize(size);
     int const left = x - size[0];
 
-    // 0xAARRGGBB -> R, G, B, A in memory.
+    // color is 0xAARRGGBB, the font takes RGBA bytes.
     unsigned char rgba[4];
     rgba[0] = (unsigned char)((color >> 16) & 0xff);
     rgba[1] = (unsigned char)((color >> 8) & 0xff);
@@ -90,8 +86,6 @@ void CFLIMEInputBox::DrawString(int x, int y, unsigned color, const wchar_t* tex
 
     m_TextString->SetText(text);
 
-    // The sums convert as unsigned 32-bit values. Paint reads only x and y; the rest of the
-    // origin record is zero.
     unsigned const sumX = (unsigned)GetMarginX() + (unsigned)left;
     unsigned const sumY = (unsigned)GetMarginY() + (unsigned)y;
     FontStringDrawOrigin origin;

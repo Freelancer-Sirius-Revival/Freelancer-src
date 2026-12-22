@@ -1,17 +1,11 @@
-// CPageCharacterSelectSingle: the single-player "Load Game" list (PAGE_CharSelectSingle.page), a
-// UIPage::CMasterWin. One static instance.
+// CPageCharacterSelectSingle: the single player page with the saved games
+// (PAGE_CharSelectSingle.page).
 //
 // Retail: freelancer.exe, Client\Interface\Intro.cpp, class PageCharacterSelectSingle.
 
 #pragma once
 
-// m_CharSelDesc and m_CharSelTime are CUIListBox; the page writes their CUIListBoxBase fields
-// directly.
-//
-// MenuNavState::EnterState (MENU_STATE_SINGLE_CHARACTER_SELECT) builds the five StaticControls
-// under the page (BuildStatics), loads the descriptor and calls Create(0, 0).
-// MenuNavState::Update watches m_LoadRequested and m_IntroBaseLeft and moves to the state in
-// m_Result with m_SelectedCharacter. CIntroFocus::Destroy calls Destroy.
+// Call BuildStatics before Create.
 
 #include "Common/RenderDisplayList.h"
 #include "Server/CharacterSet.h"
@@ -21,50 +15,45 @@
 #include <string>
 #include <vector>
 
-enum MenuState : int; // MenuNavState.h
+enum MenuState : int;
 class CUIListBox;
 class CUIRichTextWin;
 class CUIScroll;
 class CUITextMsgButton;
 
-// One row of the page's list.
 struct CharSelectSingleEntry
 {
-    CharacterSet::CharacterInfo* Info; // the g_LoginMgr record
-    std::wstring Name;                  // NNLoadSaveEntryText(Info)
-    std::wstring Time;                  // FiletimeToWstring of the record's timestamp
+    CharacterSet::CharacterInfo* Info; // owned by g_LoginMgr
+    std::wstring Name;
+    std::wstring Time;
 };
 
-// The button commands CPageCharacterSelectSingle::ProcessMessage receives with WIN_MSG_COMMAND.
+// param2 of WIN_MSG_COMMAND.
 enum CharSelectSingleCommand
 {
     CHAR_SELECT_SINGLE_CMD_DELETE = 0x3002,
     CHAR_SELECT_SINGLE_CMD_LOAD = 0x3003,
     CHAR_SELECT_SINGLE_CMD_MAIN_MENU = 0x300c,
-    // Sent to itself when the delete confirm says no.
+    // The player does not confirm the deletion.
     CHAR_SELECT_SINGLE_CMD_CONFIRM_NO = 0xf003
 };
 
-// CPageCharacterSelectSingle::m_LeaveDirection: where the page goes once its leave slide has
-// run.
+// Where the page goes after it has moved out.
 enum CharacterSelectSingleLeave : int
 {
     CHAR_SELECT_SINGLE_LEAVE_NONE = -1,
     CHAR_SELECT_SINGLE_LEAVE_MAIN_MENU = 0,
-    CHAR_SELECT_SINGLE_LEAVE_LOAD = 1,      // m_LoadRequested
+    CHAR_SELECT_SINGLE_LEAVE_LOAD = 1,      // loads the selected game
 };
 
-// The single-player Load Game page: the save list, the selected save's details, and the Load,
-// Delete and Main Menu buttons.
 class CPageCharacterSelectSingle : public UIPage::CMasterWin  // retail: PageCharacterSelectSingle
 {
 public:
-    // The statics BuildStatics creates: BUTTON_IMAGE_COUNT button images, then the big box at
-    // slot BIG_BOX_SLOT and the small box after it.
+    // Slots for BuildStatics: the images of the buttons, the big box and the small box.
     static constexpr int BUTTON_IMAGE_COUNT = 3;
     static constexpr int BIG_BOX_SLOT = BUTTON_IMAGE_COUNT;
     static constexpr int STATIC_COUNT = BIG_BOX_SLOT + 2;
-    // m_SlideT where the slide-in starts.
+    // Start value for SetSlideT.
     static constexpr double SLIDE_IN_START = -2.0;
 
     CPageCharacterSelectSingle();
@@ -74,7 +63,7 @@ public:
     void Destroy() override;
     void Update() override;
     bool ProcessMessage(unsigned msg, unsigned param2, unsigned param3) override;
-    // USER_CANCEL returns to the main menu unless a leave runs.
+    // USER_CANCEL goes back to the main menu.
     bool OnEvent(unsigned msgID) override;
 
     UIPageDesc const& GetDesc() const { return m_Desc; }
@@ -84,68 +73,60 @@ public:
     bool GetLoadRequested() const { return m_LoadRequested; }
     void SetIntroBaseLeft(bool value) { m_IntroBaseLeft = value; }
     void SetSlideT(double value) { m_SlideT = value; }
-    // The five chrome statics created as children and stored in their slots.
+    // Creates the images of the buttons and the boxes, which belong to the page.
     void BuildStatics();
 
 private:
-    UIPageDesc m_Desc;                     // MENU_STATE_SINGLE_CHARACTER_SELECT loads it
-    MenuState m_Result;                     // the next CIntroFocus state
-    CUIRichTextWin* m_CharacterMoney;        // "CharacterMoney"
-    CUIRichTextWin* m_CharacterRank;         // "CharacterRank"
-    CUIRichTextWin* m_CharacterLocation;     // "CharacterLocation"
-    CUIRichTextWin* m_CharacterShip;         // "CharacterShip"
-    CUITextMsgButton* m_LoadCharacter;       // "LoadCharacter" (CHAR_SELECT_SINGLE_CMD_LOAD)
-    CUITextMsgButton* m_DeleteCharacter;     // "DeleteCharacter" (CHAR_SELECT_SINGLE_CMD_DELETE)
-    CUITextMsgButton* m_MainMenu;            // "MainMenu" (CHAR_SELECT_SINGLE_CMD_MAIN_MENU)
-    CUIScroll* m_CharScroll;                 // "CharScroll"
-    CUIListBox* m_CharSelDesc;               // "CharSelDesc"
-    CUIListBox* m_CharSelTime;               // "CharSelTime"
-    CUIRichTextWin* m_MoneyLabel;            // "MoneyLabel"
-    CUIRichTextWin* m_RankLabel;             // "RankLabel"
-    CUIRichTextWin* m_LocationLabel;         // "LocationLabel"
-    CUIRichTextWin* m_ShipLabel;             // "ShipLabel"
-    CUIRichTextWin* m_ScreenTitle;           // "ScreenTitle"
-    // The five StaticControls BuildStatics creates under the page: three "bImg"
-    // FRONT_button.cmp, "bigBox" and "smallBox". The constructor does not write them (the static
-    // object starts zeroed).
+    UIPageDesc m_Desc;
+    MenuState m_Result;                     // MENU_STATE_NONE until the page is left
+    CUIRichTextWin* m_CharacterMoney;
+    CUIRichTextWin* m_CharacterRank;
+    CUIRichTextWin* m_CharacterLocation;
+    CUIRichTextWin* m_CharacterShip;
+    CUITextMsgButton* m_LoadCharacter;
+    CUITextMsgButton* m_DeleteCharacter;
+    CUITextMsgButton* m_MainMenu;
+    CUIScroll* m_CharScroll;
+    CUIListBox* m_CharSelDesc;               // names of the saved games
+    CUIListBox* m_CharSelTime;               // their times
+    CUIRichTextWin* m_MoneyLabel;
+    CUIRichTextWin* m_RankLabel;
+    CUIRichTextWin* m_LocationLabel;
+    CUIRichTextWin* m_ShipLabel;
+    CUIRichTextWin* m_ScreenTitle;
+    // Shown in place of the buttons while the page moves.
     CWin3D* m_ButtonImages[BUTTON_IMAGE_COUNT];
     CWin3D* m_BigBox;
     CWin3D* m_SmallBox;
-    double m_SlideT;                        // ctor 1.0, Create -2.0; 0..2 in, 0..-0.5 out
+    double m_SlideT;                        // time of the movement, see SLIDE_IN_END
     bool m_Leaving;
     CharacterSelectSingleLeave m_LeaveDirection;
-    CharacterID m_SelectedCharacter;       // the MenuNavState::Update poll hands it on
-    bool m_DeletePending;                  // the delete confirm box is open
-    bool m_CharacterChosen;                // the load sequence picked one
-    RenderDisplayList m_MoneyLabelText;     // IDS_CREDITS_COLON
-    RenderDisplayList m_RankLabelText;      // IDS_CHARACTER_LEVEL
-    RenderDisplayList m_LocationLabelText;  // IDS_LOCATION
-    RenderDisplayList m_ShipLabelText;      // IDS_SHIP_COLON
-    RenderDisplayList m_TitleText;          // IDS_LOAD_GAME
+    CharacterID m_SelectedCharacter;       // the character to load
+    bool m_DeletePending;                  // the player is asked to confirm a deletion
+    bool m_CharacterChosen;                // the selected game is being loaded
+    RenderDisplayList m_MoneyLabelText;
+    RenderDisplayList m_RankLabelText;
+    RenderDisplayList m_LocationLabelText;
+    RenderDisplayList m_ShipLabelText;
+    RenderDisplayList m_TitleText;
     std::vector<CharSelectSingleEntry> m_Entries;
-    bool m_LoadRequested;         // the MenuNavState::Update poll reads it
-    bool m_IntroBaseLeft;         // the MenuNavState::Update poll sets it
+    bool m_LoadRequested;         // asks MenuNavState::Update to leave the intro base
+    bool m_IntroBaseLeft;         // answer to m_LoadRequested
 
 private:
-    // The scroll bar only when m_CharSelDesc holds more than 20 rows.
     void UpdateScrollVisibility();
-    // The four value windows from info, or "-" with Load / Delete off.
+    // Null shows "-" and disables Load and Delete.
     void ShowDetails(CharacterSet::CharacterInfo const* info);
-    // The roster (all but the restart save) into m_Entries and both lists.
+    // Fills both lists without Restart.fl.
     void RefillLists();
-    // The server deletes the selected save's character; the lists are filled again.
     void DeleteSelectedCharacter();
-    // Every control hidden but the five statics.
+    // Hides all but the images and the boxes.
     void HideControls();
-    // The scroll bar, both lists and the three buttons take input, or not while the delete
-    // confirm box is open.
     void SetControlsActive(bool active);
-    // m_BigBox and m_SmallBox at their offsets for the current m_SlideT.
     void PlaceBoxes();
-    // The leave sequence of ProcessMessage.
+    // Starts the movement out.
     void BeginLeave(CharacterSelectSingleLeave direction);
-    // Below BUTTON_IMAGE_COUNT the button images, BIG_BOX_SLOT the big box, any other the small
-    // box.
+    // index is below STATIC_COUNT.
     CWin3D*& StaticSlot(int index);
 
     CPageCharacterSelectSingle(CPageCharacterSelectSingle const&) = delete;

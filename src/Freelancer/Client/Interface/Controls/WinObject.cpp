@@ -1,5 +1,4 @@
-// CWinObject: creation and drawing of a CWin3D carrying one engine mesh instance. Declared in
-// WinObject.h.
+// CWinObject.
 //
 // Retail: freelancer.exe, class WinObject.
 
@@ -28,19 +27,16 @@ CWinObject::CWinObject()
 // Retail: 0x004c9230
 CWinObject::~CWinObject()
 {
-    // Only the mesh holder's destructor runs (it closes the animation script and releases a
-    // bound instance); the CWin3D destructor runs as the base.
 }
 
 // Retail: 0x004c91a0
 void CWinObject::SetPosition(Vector const* newPosition)
 {
-    // Sets the instance position only, without an instance update.
+    // The mesh is updated in the next Update.
     Placement.translation = *newPosition;
     m_MeshHolder.SetPosition(newPosition);
 }
 
-// Release the animated mesh before destroying child windows and unregistering the object.
 // Retail: 0x004c9150
 void CWinObject::Destroy()
 {
@@ -52,7 +48,7 @@ void CWinObject::Destroy()
     CWin3D::Unregister(this);
 }
 
-// Save the next sibling before each child update and apply the final placement to the instance.
+// A child can delete itself.
 // Retail: 0x004c91d0
 void CWinObject::Update()
 {
@@ -78,7 +74,6 @@ bool CWinObject::LoadMeshAndCreate(CWin3D* parent, char const* meshPath,
     return Create(parent, nullptr);
 }
 
-// Draw children first. Skipping the plain pass also disables lighting in the tinted pass.
 // Retail: 0x0059f120
 void CWinObject::Draw()
 {
@@ -86,7 +81,6 @@ void CWinObject::Draw()
         return;
     DrawChildren();
 
-    // The plain pass. Nothing sets the m_DrawFlags bits that skip it or add the tinted pass.
     DALib::g_Pipeline->SetRenderState(D3DRS_ZFUNC, D3DCMP_ALWAYS);
     DALib::g_Pipeline->SetRenderState(D3DRS_ZWRITEENABLE, 1);
     m_MeshHolder.SubmitWin3DEngineInstance(Win3DGetCamera(), false, 1.0f, 0);

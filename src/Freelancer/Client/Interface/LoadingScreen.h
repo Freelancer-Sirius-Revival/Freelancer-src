@@ -1,6 +1,4 @@
-// CLoadingScreen and CLoadingProgressBar: the loading screen. One static instance, which
-// InitializeEngine registers with Common.dll so that every RefreshLoadingProgress lands in its
-// Refresh.
+// The loading screen. Common calls it through ILoadingScreen (RefreshLoadingProgress).
 //
 // Retail: freelancer.exe, classes LoadingScreen and LoadingProgressBar.
 
@@ -11,28 +9,25 @@
 
 struct CUIImage;
 
-// A CWinControl with a "LoadingProgressText" text control and the FRONT_loadingbar.cmp static
-// control whose material animation advances by the capped frame delta.
+// The text and the animated bar.
 class CLoadingProgressBar : public CWinControl  // retail: LoadingProgressBar
 {
 public:
-    // Also clears g_LoadingScreenStarted; Phase is not written.
     CLoadingProgressBar();
     ~CLoadingProgressBar() override;
 
     bool Create(CWin3D* newParent, void* data) override;
     void Update() override;
     void UpdateInactive() override;
-    // Empty: the bar never draws through the Win3D tree; the loading screen's Update draws its
-    // two children itself.
+    // Empty: CLoadingScreen::Update draws the text and the bar.
     void Draw() override;
 
-    float Phase;             // advanced by dt modulo Period
-    float Fraction;           // min(dt, 1.0), the material animation tick
-    float Period;             // ctor 3.0f
-    CWinControl* Text;         // "LoadingProgressText"
-    wchar_t Caption[0x20];    // IDS_LOADING
-    CWinControl* Bar;          // "LoadingProgressBar" static control
+    float Phase;             // seconds, below Period
+    float Fraction;           // seconds of the last step, at most 1
+    float Period;             // seconds
+    CWinControl* Text;
+    wchar_t Caption[0x20];
+    CWinControl* Bar;
 
 private:
     CLoadingProgressBar(CLoadingProgressBar const&) = delete;
@@ -43,26 +38,23 @@ class CLoadingScreen : public ILoadingScreen  // retail: LoadingScreen
 {
 public:
     CLoadingScreen();
-    // Not virtual: Refresh and Start are the only virtual functions.
     ~CLoadingScreen();
 
-    // RefreshLoadingProgress's entry.
+    // Called during loading. Draws a frame at most 20 times per second.
     void Refresh() override;
-    // LoadingScreenStart runs the same body non-virtually.
+    // Shows the bar.
     void Start() override;
 
     void Update(float deltaSeconds);
-    // Build the progress bar once.
     void CreateProgressBar();
 
-    // The functions below work on the static instance.
+    // For the only instance:
     static void Reset();
-    // Delete the screen and the bar's tree, then disable.
+    // Afterwards the screen does nothing.
     static void Shutdown();
-    // Replace the image. A failed load leaves the newly allocated image in place.
+    // Returns false when the image does not load.
     static bool SetImage(char const* path);
     static void ReleaseImage();
-    // The startup picture is still held (before the first ReleaseImage).
     static bool HasImage();
     static void SetClear(bool value);
 
@@ -71,16 +63,15 @@ private:
     CLoadingProgressBar* m_ProgressBar;
     long long m_ResetTicks;
     long long m_LastUpdateTicks;
-    bool m_Clear;            // clear when there is no m_Screen
-    bool m_Disabled;         // set at shutdown
+    bool m_Clear;            // clear the screen when there is no image
+    bool m_Disabled;
 
 private:
     CLoadingScreen(CLoadingScreen const&) = delete;
     CLoadingScreen& operator=(CLoadingScreen const&) = delete;
 };
 
-// The bar is running (Start sets it, Reset and the bar's ctor clear it). Kept outside
-// CLoadingScreen.
+// The bar is visible.
 extern bool g_LoadingScreenStarted;
 
 void LoadingScreenCreateProgressBar();

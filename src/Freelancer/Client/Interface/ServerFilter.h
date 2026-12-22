@@ -1,12 +1,10 @@
-// CServerFilter: the multiplayer server browser's filter. A server passes when every enabled
-// criterion matches. CPageServerSelect keeps one and hands it to CLoginMgr::GetFilteredServers
-// and to the CServerFilterDialog.
+// CServerFilter, the filter of the server list.
 //
 // Retail: freelancer.exe, class ServerFilter.
 
 #pragma once
 
-// Every criterion has an enable flag and a value.
+// A criterion counts only when its Filter... flag is set.
 
 struct ServerInfo;
 
@@ -15,11 +13,8 @@ class CServerFilter  // retail: ServerFilter
 public:
     CServerFilter();
 
-    // Copies every criterion.
     CServerFilter& operator=(CServerFilter const& other);
 
-    // False as soon as one enabled criterion fails. The ping and
-    // version ranges compare unsigned.
     virtual bool Match(ServerInfo const& server) const;
 
 

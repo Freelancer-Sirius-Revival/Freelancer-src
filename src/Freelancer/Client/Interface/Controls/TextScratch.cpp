@@ -1,4 +1,4 @@
-// Definitions of the two shared text scratch buffers and their capacity. See TextScratch.h.
+// Shared buffers for texts.
 //
 // Retail: freelancer.exe.
 

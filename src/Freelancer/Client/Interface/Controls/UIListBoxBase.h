@@ -1,5 +1,4 @@
-// CUIListBoxBase: a CWin3D drawing up to 0x100 single-line FontString rows with a bevelled frame
-// and optional row rules. Base of CUIListBox; also embedded twice in CNNLoadSave.
+// CUIListBoxBase, a list of up to 0x100 lines of text with a frame.
 //
 // Retail: freelancer.exe, class ListBox.
 
@@ -24,29 +23,27 @@ public:
     void MouseOver(Vector const* ray) override;
     bool MouseEvent(Win3DMouseEvent const* event) override;
 
-    // Replace the text of an existing row. index must not be negative.
+    // False when the row does not exist. index must not be negative.
     bool SetItemText(int index, wchar_t const* text);
-    // Return zero for the no-selection index (NO_ITEM) and indices past the last item.
+    // 0 for NO_ITEM and past the last row.
     int GetItemData(int index);
-    // Append a row; its index, or NO_ITEM when full.
+    // Returns the index, or NO_ITEM when the list is full.
     int AddItem(wchar_t const* text, int data);
 
-    // The row index of no row: no selection, no hover, AddItem on a full list.
     static int const NO_ITEM = -1;
 
-    int HoverIndex;                         // NO_ITEM = none, rebuilt by Update from the cursor
-    // Drawn with the pulse colour; this class never sets it (CNNLoadSave copies the hovered row
-    // into it).
+    int HoverIndex;                         // row under the mouse
+    // Drawn in the pulse colour. Set by the owner.
     int HighlightIndex;
 
     IFont* Font;                            // "ListText"
     static int const ROW_CAPACITY = 0x100;
-    int ItemData[ROW_CAPACITY];             // never initialised by the constructor
-    CFontStringChild* Items[ROW_CAPACITY];   // created on demand
+    int ItemData[ROW_CAPACITY];
+    CFontStringChild* Items[ROW_CAPACITY];   // created on first use
 
     int FirstVisible;
 
-    float Width;                            // world units
+    float Width;                            // in world units
     float Height;
     bool DrawFrame;
     bool DrawRowRules;
@@ -56,15 +53,14 @@ public:
     int SelectedIndex;
 
 private:
-    // The shared body of SetItemText / AddItem.
     void SetRowText(int index, wchar_t const* text);
-    // One row's text at origin (x, y in pixels), at most boxWidth pixels wide.
+    // Cuts the text at boxWidth pixels.
     void DrawRow(int index, float* origin, int boxWidth);
 
     CUIListBoxBase(CUIListBoxBase const&) = delete;
     CUIListBoxBase& operator=(CUIListBoxBase const&) = delete;
 };
 
-// The frame's dark and light RGB bytes.
+// Colours of the frame.
 extern ColorRGBA8 g_ListBoxShadeRGBA;
 extern ColorRGBA8 g_ListBoxLightRGBA;

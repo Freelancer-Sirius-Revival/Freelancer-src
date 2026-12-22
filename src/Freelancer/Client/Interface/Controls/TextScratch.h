@@ -1,15 +1,9 @@
-// Two shared wide-character scratch buffers (0x1000 wchar_t each) and their capacity: a text
-// builder fills one with an IDS string, formats or concatenates into it and hands it to a control
-// or tooltip record in the same call; nothing keeps a pointer into them across calls.
-//
-// Users: CNNInventory::SetProperty, the dealer's stat text, the HUD status and target
-// panels, CNNMainButton and the rollover.
+// Shared buffers for texts. The next text overwrites them, so copy the text before the function
+// returns.
 //
 // Retail: freelancer.exe.
 
 #pragma once
-
-// g_NNTextScratchCapacity (0x1000) is the count to pass for either buffer.
 
 int const NN_TEXT_SCRATCH_CAPACITY = 0x1000;
 extern wchar_t g_NNTextScratchA[NN_TEXT_SCRATCH_CAPACITY];

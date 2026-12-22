@@ -1,12 +1,8 @@
-// CWinObject: a CWin3D carrying one engine mesh instance. Base of CWinButton (CHUD_Button) and
-// CUIWinObject.
+// CWinObject, a window that shows one mesh: the base of CHUD_Button and CUIWinObject.
 //
 // Retail: freelancer.exe, class WinObject.
 
 #pragma once
-
-// m_DrawFlags: bit 0 draws the tinted pass, bit 1 skips the plain pass (and the lighting of the
-// tinted one). m_TintRGBA is the tint of that pass.
 
 #include "Common/ColorRGBA8.h"
 #include "Common/Graphics/MeshHolder.h"
@@ -25,8 +21,7 @@ public:
     void Update() override;
     void Draw() override;
 
-    // Loads meshPath into the holder, then calls Create(parent, nullptr).
-    // CHUD_Button's "object" key calls it with (0, path, 0).
+    // Loads the mesh, then calls Create. materialPath can be null.
     bool LoadMeshAndCreate(CWin3D* parent, char const* meshPath, char const* materialPath);
 
 protected:

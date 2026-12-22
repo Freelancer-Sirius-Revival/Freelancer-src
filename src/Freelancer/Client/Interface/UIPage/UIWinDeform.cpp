@@ -1,5 +1,4 @@
-// CUIWinDeform: building, posing, camera and drawing of the PAGE_*.page character preview.
-// Declared in UIWinDeform.h.
+// CUIWinDeform.
 //
 // Retail: freelancer.exe, Client\Interface\UIWin.cpp.
 
@@ -24,10 +23,8 @@
 #include <stdio.h>
 #include <string.h>
 
-// Constants local to this file.
 namespace
 {
-    // The longest animation step Update hands the body, in seconds.
     constexpr float MAX_ANIMATION_STEP_SECONDS = 0.2f;
 } // namespace
 
@@ -38,8 +35,7 @@ CUIWinDeform::CUIWinDeform()
     , PoseZ(-5.0f)
     , PoseHeight(-1.0f)
 {
-    // The preview camera takes the Win3D scene camera's viewport, near / far and half
-    // horizontal fov.
+
     CSpaceCamera* const scene = Win3DGetCamera();
     Camera.SetViewport(scene->Viewport);
     Camera.SetNearFar(scene->ZNear, scene->ZFar);
@@ -63,13 +59,12 @@ void CUIWinDeform::SetPosition(Vector const* newPosition)
     PoseBody();
 }
 
-// Centre the body in the widget and project the corners to obtain the preview viewport.
+// The position becomes the centre of the widget. The camera draws into its area on the screen.
 // Retail: 0x0059b8f0
 void CUIWinDeform::SetTransform(Transform const* newXform)
 {
     Transform local = *newXform;
 
-    // The widget's centre offset, turned by the incoming rotation.
     Vector halfExtent;
     halfExtent.x = Width * 0.5f;
     halfExtent.y = Height * -0.5f;
@@ -81,11 +76,9 @@ void CUIWinDeform::SetTransform(Transform const* newXform)
     local.translation.y = rotated.y + newXform->translation.y;
     local.translation.z = rotated.z + newXform->translation.z;
 
-    // Virtual calls, so this class's SetPosition poses the body.
     SetOrientation(&local.rotation);
     SetPosition(&local.translation);
 
-    // The top-left and bottom-right corners through the new orientation + position (Placement).
     Transform const& xform = Placement;
     Vector corner;
     corner.x = Width * -0.5f;
@@ -98,7 +91,6 @@ void CUIWinDeform::SetTransform(Transform const* newXform)
     corner.z = 0.0f;
     Vector bottomRight = TransformPoint(xform, corner);
 
-    // Both corners projected by the Win3D scene camera; the results are not tested.
     ICamera* const scene = AsCamera(Win3DGetCamera());
     float x1;
     float y1;
@@ -109,7 +101,6 @@ void CUIWinDeform::SetTransform(Transform const* newXform)
     float z2;
     scene->Project(&x2, &y2, &z2, &bottomRight);
 
-    // Truncated into {left, top, right, bottom}: the preview camera's viewport.
     int rect[4];
     rect[0] = (int)x1;
     rect[1] = (int)y1;
@@ -132,7 +123,6 @@ bool CUIWinDeform::Create(CWin3D* newParent, void* payload)
     return true;
 }
 
-// Advance the preview animation in steps of at most MAX_ANIMATION_STEP_SECONDS.
 // Retail: 0x0059bc30
 void CUIWinDeform::Update()
 {
@@ -150,12 +140,9 @@ void CUIWinDeform::Update()
     }
 }
 
-// Restore the scene camera and viewport after drawing the body and before drawing children.
 // Retail: 0x0059bda0
 void CUIWinDeform::Draw()
 {
-    // While g_UIPageLayoutFrames is set, the layout frame centred on the placement,
-    // (-Width / 2, Height / 2)..(Width / 2, -Height / 2).
     if (g_UIPageLayoutFrames)
         UIPageDrawLayoutFrame(&Placement, Width * -0.5f, Height * 0.5f, Width * 0.5f,
                               Height * -0.5f);
@@ -174,7 +161,6 @@ void CUIWinDeform::Draw()
         DALib::g_Deform->SetLOD(Body.GetDeformable(), 0.0f, zeros);
         DALib::g_Deform->Draw(Body.GetDeformable(), &Camera, zeros, nullptr, &outLOD, 0);
 
-        // The scene camera back.
         Win3DApplyCamera(AsCamera(Win3DGetCamera()));
         Win3DSetViewport(AsCamera(Win3DGetCamera()), __FILE__, __LINE__);
     }
@@ -182,7 +168,6 @@ void CUIWinDeform::Draw()
     CWin3D::Draw();
 }
 
-// Discard the previous body before looking up and posing its replacement.
 // Retail: 0x0059b020
 void CUIWinDeform::SetCostume(char const* name)
 {

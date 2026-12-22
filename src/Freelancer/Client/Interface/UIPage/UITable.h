@@ -1,6 +1,5 @@
-// CUITable: the PAGE_*.page grid widget. Row and column edges the mouse can drag, one optional
-// CBaseRichTextWin per cell, a selectable row highlight and a line frame. The older sibling of
-// CUIFastTable.
+// CUITable: a table with an optional text window per cell. The mouse can move the edges of rows and
+// columns and select a row. The pages of the game use CUIFastTable.
 //
 // Retail: freelancer.exe, class UITable.
 
@@ -16,22 +15,20 @@
 
 class CBaseRichTextWin;
 
-// One element of CUITable::m_Rows.
 struct UITableRow
 {
-    // Create's prototype row: {true, true}.
     UITableRow(bool hoverable, bool selectable)
         : Hoverable(hoverable)
         , Selectable(selectable)
     {
     }
 
-    bool Hoverable;  // Update only hovers rows with this set
-    bool Selectable; // MouseEvent selects only rows with this set
+    bool Hoverable;
+    bool Selectable; // needs Hoverable too
 };
 
-// Cells are rows * columns, index columns * row + column; row edges are y, 0 at the top going
-// negative; column edges x, 0 at the left.
+// The cell of (row, column) has the index columns * row + column. Row edges go down from 0, column
+// edges to the right from 0.
 class CUITable : public CWin3D
 {
 public:
@@ -46,18 +43,16 @@ public:
     void Draw() override;
     bool MouseEvent(Win3DMouseEvent const* event) override;
 
-    // Move column edge index (1..count-1) to x, clamped between its
-    // neighbours; false for edge 0 or an index out of range.
+    // x stays between the neighbouring edges. False for edge 0 and an unknown edge.
     bool SetColumnEdge(unsigned index, float x);
-    // The same for row edge index and y.
+    // As SetColumnEdge.
     bool SetRowEdge(unsigned index, float y);
-    // Place and size the cells of rows [rowStart, rowStart + rowCount)
-    // and columns [colStart, colStart + colCount); a zero count means "to the end".
+    // Places the cells of the given rows and columns. A count of 0 means all to the end.
     void Layout(unsigned rowStart, unsigned rowCount, unsigned colStart, unsigned colCount);
 
 private:
-    float m_Width;                          // the payload's Right
-    float m_Height;                         // the payload's Bottom
+    float m_Width;
+    float m_Height;
     std::vector<CBaseRichTextWin*> m_Cells;
     std::vector<float> m_RowEdges;
     std::vector<float> m_ColumnEdges;
@@ -70,12 +65,12 @@ private:
     ColorRGBA8 m_SelectedRGBA;
     ColorRGBA8 m_HoveredRGBA;
     float m_GrabDistance;
-    bool m_ColumnsResizable;      // ctor true, nothing clears it
-    bool m_RowsResizable;         // ctor true, nothing clears it
+    bool m_ColumnsResizable;
+    bool m_RowsResizable;
     Transform m_InverseTransform;           // inverse of Placement
-    HCURSOR m_RowResizeCursor;              // IDC_SIZENS
-    HCURSOR m_ColumnResizeCursor;           // IDC_SIZEWE
-    HCURSOR m_DefaultCursor;                // the cursor at construction
+    HCURSOR m_RowResizeCursor;
+    HCURSOR m_ColumnResizeCursor;
+    HCURSOR m_DefaultCursor;                // the cursor when the table was constructed
     bool m_DragArmed;
     bool m_Dragging;
     bool m_DragColumn;
@@ -83,9 +78,8 @@ private:
     float m_DragOffset;
 
 private:
-    // The mouse ray scaled onto the table's z plane, then taken into table space.
+    // The point of the table's plane under the ray, in the table's coordinates.
     Vector RayToLocal(Vector const* ray) const;
-    // Draw's highlight quad for the given row.
     void DrawRowQuad(ColorRGBA8 const& colour, unsigned row) const;
 
     CUITable(CUITable const&) = delete;

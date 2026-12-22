@@ -1,4 +1,4 @@
-// CUIRichTextWin: the PAGE_*.page rich text widget, a CRichTextWin with no fields of its own.
+// CUIRichTextWin: the text in a page file (UIRichTextWin).
 //
 // Retail: freelancer.exe, class UIRichTextWin.
 

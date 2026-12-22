@@ -1,5 +1,4 @@
-// CTextWin: creation, hit test, drawing and text setting of a single FontString window.
-// Declared in TextWin.h.
+// CTextWin.
 //
 // Retail: freelancer.exe, class TextWin.
 
@@ -16,10 +15,9 @@
 #include <math.h>
 #include <string.h>
 
-// Constants local to this file.
 namespace
 {
-    // TextWinProjectExtent projects a box nearer than this at a depth of one.
+    // Smaller depths count as 1.
     constexpr double MIN_PROJECTION_DEPTH = 0.001;
 } // namespace
 
@@ -34,7 +32,6 @@ CTextWin::CTextWin()
 // Retail: 0x005a1af0
 CTextWin::~CTextWin()
 {
-    // The text cleared and the CWin3D Destroy body inlined.
     m_Text.ClearContents();
     HideAndDeactivate();
     for (CWin3D* child = m_ChildHead; child != nullptr; child = child->GetNextSibling())
@@ -45,8 +42,6 @@ CTextWin::~CTextWin()
 // Retail: 0x004b51d0
 bool CTextWin::HitTest(Vector const* ray)
 {
-    // The ray's point at this object's depth must sit inside [x, x + width] and
-    // [y - height, y].
     double const t = (double)Placement.translation.z / ray->z;
     float const pointY = (float)(t * ray->y);
     double const deltaX = t * ray->x - Placement.translation.x;
@@ -66,7 +61,6 @@ bool CTextWin::Create(CWin3D* newParent, void* /*Data*/)
     return true;
 }
 
-// Release the text before destroying children and unregistering the window.
 // Retail: 0x005a1c10
 void CTextWin::Destroy()
 {
@@ -77,8 +71,6 @@ void CTextWin::Destroy()
     CWin3D::Unregister(this);
 }
 
-// Project the text box into screen pixels. Only an enabled window under the mouse uses the pulse
-// colour.
 // Retail: 0x005a1d40
 void CTextWin::Draw()
 {
@@ -87,8 +79,6 @@ void CTextWin::Draw()
     if (!HasFlag(WIN3D_VISIBLE))
         return;
 
-    // Under the mouse the pulse built around m_ColorPulse; otherwise the idle colour, or the
-    // inactive colour when m_Enabled is clear. The pulse is computed either way.
     bool const hover = Win3DGetHover() == this;
     ColorRGBA8 pulsed = {0, 0, 0, 0};
     NNUIPulseBlendFrom(&pulsed, m_ColorPulse);
@@ -116,7 +106,7 @@ void CTextWin::Draw()
 
 void CTextWin::DrawTextBackground(float screenX, float screenY) const
 {
-    // The corner is floored to whole pixels; the box is 3 by 2 pixels larger than the text.
+    // 3 x 2 pixels larger than the text.
     float const padW = m_Width + 3.0f;
     float const padH = m_Height + 2.0f;
     float const x0 = floorf(screenX);
@@ -168,13 +158,10 @@ void CTextWin::InitTextDefaults()
 // Retail: 0x005a1cc0
 void CTextWin::SetFont(char const* fontName, float scale)
 {
-    // The call does not look at the child slot's kind byte: a FontString child binds the font,
-    // a NumberString child takes it as its face key; both go through the same virtual.
     m_Text.SetFont(FindMenuFontImp(fontName));
     m_TextScale = scale;
 }
 
-// Project the box at the absolute depth, substituting a depth of one below 0.001.
 // Retail: 0x004176c0
 void TextWinProjectExtent(float width, float height, float z, float* outWidth,
                           float* outHeight)
@@ -189,7 +176,6 @@ void TextWinProjectExtent(float width, float height, float z, float* outWidth,
     *outHeight = (float)-(cam->YScale * invNear * nearOverDepth * height);
 }
 
-// Return the screen origin if the camera cannot project the point.
 // Retail: 0x00417730
 void TextWinProjectPoint(Vector const* world, float* outX, float* outY)
 {

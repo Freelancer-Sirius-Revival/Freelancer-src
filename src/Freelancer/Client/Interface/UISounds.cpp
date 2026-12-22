@@ -1,5 +1,4 @@
-// The UI sound table: loads the sound archetype of each UI slot, plays, rewinds and stops
-// them, and releases them at shutdown. Declared in UISounds.h.
+// The sounds of the user interface. Each archetype is loaded on first use.
 //
 // Retail: freelancer.exe, UI sound table.
 
@@ -22,60 +21,59 @@
 #include <string.h>
 #include <windows.h>
 
-// Helpers local to this file.
 namespace
 {
     constexpr int UI_SOUND_TABLE_COUNT = UI_SOUND_HUD_COMM_WINDOW + 1;
 
+    // In the order of UISoundSlot.
     const char* s_UISoundNames[UI_SOUND_TABLE_COUNT] = {
-        "ui_select_item",                    // 0
-        "ui_item_select",                    // 1
-        "ui_window_open",                    // 2
-        "ui_open_infocard",                  // 3
-        "ui_filter_select",                  // 4
-        "ui_nav_map_expand",                 // 5
-        "hud_zoom_in",                       // 6
-        "hud_zoom_out",                      // 7
-        "ui_nav_map_fade",                   // 8
-        "ui_nav_map_submenu",                // 9
-        "hud_waypoint",                      // 10
-        "ui_typing_characters",              // 11
-        "ui_nn_expansioncontraction",        // 12
-        "ui_begin_scan",                     // 13
-        "ui_end_scan",                       // 14
-        "ui_new_story_star",                 // 15
-        "ui_load_cargo",                     // 16
-        "ui_equip_detach",                   // 17
-        "ui_equip_mount01",                  // 18
-        "ui_equip_mount02",                  // 19
-        "ui_equip_mount03",                  // 20
-        "ui_equip_mount04",                  // 21
-        "ui_equip_mount05",                  // 22
-        "hud_weapon_select",                 // 23
-        "hud_subtarget",                     // 24
-        "ui_incoming_missile",               // 25
-        "ui_execute_transaction",            // 26
-        "ui_motion_swish",                   // 27
-        "ui_toggle_mouse_flight",            // 28
-        "ui_rollover",                       // 29
-        "ui_voice_test",                     // 30
-        "ui_effects_test",                   // 31
-        "ui_music_test",                     // 32
-        "ui_interface_test",                 // 33
-        "ui_ambiance_test",                  // 34
-        "ui_target_change",                  // 35
-        "ui_target_expand_brackets",         // 36
-        "ui_buy_commodity",                  // 37
-        "ui_receive_money",                  // 38
-        "ui_gain_level",                     // 39
-        "ui_use_nanobots_success",           // 40
-        "ui_use_shield_battery_success",     // 41
-        "ui_use_nanobots_failure",           // 42
-        "ui_use_shield_battery_failure",     // 43
-        "hud_comm_window",                   // 44
+        "ui_select_item",
+        "ui_item_select",
+        "ui_window_open",
+        "ui_open_infocard",
+        "ui_filter_select",
+        "ui_nav_map_expand",
+        "hud_zoom_in",
+        "hud_zoom_out",
+        "ui_nav_map_fade",
+        "ui_nav_map_submenu",
+        "hud_waypoint",
+        "ui_typing_characters",
+        "ui_nn_expansioncontraction",
+        "ui_begin_scan",
+        "ui_end_scan",
+        "ui_new_story_star",
+        "ui_load_cargo",
+        "ui_equip_detach",
+        "ui_equip_mount01",
+        "ui_equip_mount02",
+        "ui_equip_mount03",
+        "ui_equip_mount04",
+        "ui_equip_mount05",
+        "hud_weapon_select",
+        "hud_subtarget",
+        "ui_incoming_missile",
+        "ui_execute_transaction",
+        "ui_motion_swish",
+        "ui_toggle_mouse_flight",
+        "ui_rollover",
+        "ui_voice_test",
+        "ui_effects_test",
+        "ui_music_test",
+        "ui_interface_test",
+        "ui_ambiance_test",
+        "ui_target_change",
+        "ui_target_expand_brackets",
+        "ui_buy_commodity",
+        "ui_receive_money",
+        "ui_gain_level",
+        "ui_use_nanobots_success",
+        "ui_use_shield_battery_success",
+        "ui_use_nanobots_failure",
+        "ui_use_shield_battery_failure",
+        "hud_comm_window",
     };
 
-    // Cached SoundArch pointers.
     Archetype::ISound* s_UISoundTable[UI_SOUND_TABLE_COUNT] = {};
 
 } // namespace
@@ -98,11 +96,9 @@ int FindUISoundSlot(const char* name)
     return -1;
 }
 
-// Acquire the archetype on first use and start only when no source is playing it.
 // Retail: 0x00564570
 void PlayUISoundSlot(unsigned int slot)
 {
-    // No range check and no init latch. An empty cache slot is filled lazily.
     if (s_UISoundTable[slot] == nullptr)
     {
         char const* const name = s_UISoundNames[slot];
@@ -117,8 +113,6 @@ void PlayUISoundSlot(unsigned int slot)
 // Retail: 0x00564650
 void PlayUISoundSlotLooped(unsigned int slot)
 {
-    // The play key's Flags has bit 0 set. The other bits of Flags and the bytes after it are
-    // zero.
     if (s_UISoundTable[slot] == nullptr)
     {
         char const* const name = s_UISoundNames[slot];
@@ -135,7 +129,6 @@ void PlayUISoundSlotLooped(unsigned int slot)
 // Retail: 0x005645c0
 void PlayOrRewindUISoundSlot(unsigned int slot)
 {
-    // No range check, no init latch.
     if (s_UISoundTable[slot] == nullptr)
     {
         char const* const name = s_UISoundNames[slot];
@@ -144,7 +137,6 @@ void PlayOrRewindUISoundSlot(unsigned int slot)
         s_UISoundTable[slot] = LookupClientSoundArch(&nicknameID);
         AcquireClientSoundArch(s_UISoundTable[slot]);
     }
-    // It never stops anything.
     PlayOrRewindClientSoundArch(s_UISoundTable[slot], nullptr, nullptr);
 }
 
@@ -165,15 +157,13 @@ void PlayButtonClickSound(int slot, std::string const& soundName)
 // Retail: 0x005646e0
 void StopUISoundSlot(unsigned int slot)
 {
-    // No lazy fill, no range check.
     StopClientSoundArch(s_UISoundTable[slot]);
 }
 
-// Start a fresh rollover sound only in the intro or while the local server tick is paused.
 // Retail: 0x00564700
 void PlayUIRolloverSound()
 {
-    // A plain start, not the if-idle variant.
+    // Also while the sound still plays.
     if (!IsClientIntroEnvironment() && !IsClientServerTickPaused())
         return;
     unsigned int const slot = UI_SOUND_ROLLOVER;
@@ -201,7 +191,6 @@ bool IsAnyUISoundPlaying()
     return false;
 }
 
-// No init latch: the table is static storage, zero before InitUISoundTable runs.
 // Retail: 0x00564540
 void ShutdownUISoundTable()
 {

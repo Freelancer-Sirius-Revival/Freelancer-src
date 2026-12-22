@@ -1,25 +1,18 @@
-// CPageCharacterCreate: the multiplayer "new character" page (PAGE_CharacterCreate.page): ship,
-// pilot body on a UIWinDeform, and the name box. One static instance.
+// CPageCharacterCreate: the multiplayer page for a new character (PAGE_CharacterCreate.page), with
+// the ship, the pilot and the name.
 //
 // Retail: freelancer.exe, Client\Interface\CharCreate.cpp.
 
 #pragma once
 
-// MenuNavState::EnterState (MENU_STATE_CHARACTER_CREATE) releases the active page and loads this
-// one through Load, or moves to MENU_STATE_CHARACTER_SELECT when the file does not load.
-// MenuNavState::Update moves to GetResult() once HasResult(); CIntroFocus::Destroy calls
-// Destroy.
-//
-// The page shows the pick CPageCharacterSelect wrote into g_CharacterCreateSelection: the home
-// base, the package's money, ship and description, and the pilot's body on a UIWinDeform posed
-// with its body.anim scripts. The typed name goes into the pick's Name and
+// Shows and completes g_CharacterCreateSelection, which CPageCharacterSelect fills.
 // CLoginMgr::CreateNewCharacter sends it.
 
 #include "Common/RenderDisplayList.h"
 #include "Interface/UIPage/UIPage.h"
 #include "Interface/UIPage/UIPageDesc.h"
 
-enum MenuState : int; // MenuNavState.h
+enum MenuState : int;
 struct CreateCharacterInfo;
 class CUIRichTextWin;
 class CUITextEdit;
@@ -27,84 +20,74 @@ class CUITextMsgButton;
 class CUIWinDeform;
 class CUIWinObject;
 
-// The button commands CPageCharacterCreate::ProcessMessage receives with WIN_MSG_COMMAND.
+// param2 of WIN_MSG_COMMAND.
 enum CharacterCreateCommand
 {
     CHAR_CREATE_CMD_BACK = 0x300c,
     CHAR_CREATE_CMD_SELECT_SHIP = 0x300d
 };
 
-// CPageCharacterCreate::m_LeaveDirection: where the page goes once its leave slide has run.
+// Where the page goes after it has moved out.
 enum CharacterCreateLeave : int
 {
-    CHAR_CREATE_LEAVE_BACK = -1,       // the character list
+    CHAR_CREATE_LEAVE_BACK = -1,       // to the list of characters
     CHAR_CREATE_LEAVE_NONE = 0,
-    CHAR_CREATE_LEAVE_CREATED = 1,     // the character list
-    CHAR_CREATE_LEAVE_FAILED = 2,      // server select
-    CHAR_CREATE_LEAVE_NAME_IN_USE = 3, // NN_Error, then the character list; never set
+    CHAR_CREATE_LEAVE_CREATED = 1,     // to the list of characters
+    CHAR_CREATE_LEAVE_FAILED = 2,      // to the list of servers
+    CHAR_CREATE_LEAVE_NAME_IN_USE = 3, // not used
 };
 
-// The new-character page: the package preview, the pilot's body and the name box.
 class CPageCharacterCreate : public UIPage::CMasterWin
 {
 public:
-    // newSelection is g_CharacterCreateSelection's Info.
+    // newSelection must outlive the page.
     explicit CPageCharacterCreate(CreateCharacterInfo* newSelection);
     ~CPageCharacterCreate() override;
 
     bool Create(CWin3D* newParent, void* payload) override;
     void Destroy() override;
     void Update() override;
-    // Win3D's sorted children.
     void Draw() override;
     bool MouseEvent(Win3DMouseEvent const* event) override;
     bool ProcessMessage(unsigned msg, unsigned command, unsigned param3) override;
-    // USER_CANCEL leaves back to the character list.
     bool OnEvent(unsigned msgID) override;
 
     MenuState GetResult() const;
-    // The descriptor loaded from fullPath; on success Create(0, 0),
-    // whose result is not tested, and true.
+    // Loads the page file and creates the page. False when the file cannot be read.
     bool Load(char const* fullPath);
     bool HasResult() const;
 
 private:
     UIPageDesc m_Desc;
-    // The next CIntroFocus state (MENU_STATE_SERVER_SELECT or
-    // MENU_STATE_BACK_TO_CHARACTER_SELECT).
+    // MENU_STATE_NONE until the page is left.
     MenuState m_Result;
     CreateCharacterInfo* m_Selection;
-    RenderDisplayList m_BackText;          // IDS_MP_CANCEL, Back's text
-    double m_SlideT;                       // Create -1.0, 0..2 in; Leave 0, down to -0.9
+    RenderDisplayList m_BackText;
+    double m_SlideT;                       // time of the movement, see SLIDE_IN_START
     bool m_Leaving;
     CharacterCreateLeave m_LeaveDirection;
-    Vector m_DataFrameHome;                // m_DataFrame's position at Create
-    CUIWinObject* m_DataFrame;              // "DataFrame"
-    CUIWinDeform* m_BaseCostume;            // "BaseCostume"
-    CUITextMsgButton* m_Back;               // "Back" (CHAR_CREATE_CMD_BACK)
-    CUITextMsgButton* m_SelectShip;         // "SelectShip" (CHAR_CREATE_CMD_SELECT_SHIP)
-    CUITextEdit* m_CharacterName;           // "CharacterName"
-    CUIRichTextWin* m_StartingDesc;         // "StartingDesc"
-    CUIRichTextWin* m_Title;                // "Title"
-    CUIRichTextWin* m_NameLabel;            // "NameLabel"
-    RenderDisplayList m_NameLabelText;     // IDS_ENTER_NAME
-    RenderDisplayList m_BaseLabelText;     // IDS_STARTING_LOCATION
-    RenderDisplayList m_ShipLabelText;     // IDS_MP_SHIP_COLON
-    RenderDisplayList m_MoneyLabelText;    // IDS_STARTING_FUNDS
-    RenderDisplayList m_PackageDescText;   // the package's strid_desc
-    RenderDisplayList m_TitleText;         // IDS_CREATE_A_NEW_CHARACTER
+    Vector m_DataFrameHome;                // position at rest
+    CUIWinObject* m_DataFrame;
+    CUIWinDeform* m_BaseCostume;
+    CUITextMsgButton* m_Back;
+    CUITextMsgButton* m_SelectShip;
+    CUITextEdit* m_CharacterName;
+    CUIRichTextWin* m_StartingDesc;
+    CUIRichTextWin* m_Title;
+    CUIRichTextWin* m_NameLabel;
+    RenderDisplayList m_NameLabelText;
+    RenderDisplayList m_BaseLabelText;
+    RenderDisplayList m_ShipLabelText;
+    RenderDisplayList m_MoneyLabelText;
+    RenderDisplayList m_PackageDescText;
+    RenderDisplayList m_TitleText;
 
 private:
-    // The name box and m_StartingDesc from the pick; with withCostume the
-    // pilot's body on m_BaseCostume, settled for 0.1 s and posed.
+    // Fills the texts; withCostume also dresses the pilot.
     void ShowSelection(bool withCostume);
-    // The typed name into the pick ("higeneko" becomes its hiragana), then
-    // CLoginMgr::CreateNewCharacter and the leave.
+    // Creates the character on the server and leaves the page, unless the name is empty or refused.
     void Confirm();
-    // Start the leave slide.
     void BeginLeave();
-    // The name read-back of ProcessMessage and Confirm: GetText into the pick's Name
-    // (0x18 chars), and the easter egg.
     void ReadNameIntoSelection();
 
     CPageCharacterCreate(CPageCharacterCreate const&) = delete;

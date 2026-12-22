@@ -1,12 +1,8 @@
-// CServerFilterDialog: the modal box CPageServerSelect's "SetFilter" button opens over the
-// server list. It edits the page's CServerFilter in place and keeps a copy to put back on
-// cancel.
+// CServerFilterDialog, the box that edits the filter of the server list.
 //
 // Retail: freelancer.exe, class ServerFilterDialog.
 
 #pragma once
-
-// Only row 0 ("ping") has an edit box.
 
 #include "ServerFilter.h"
 #include "WinControl.h"
@@ -16,9 +12,7 @@
 class CRichTextEditWin;
 class CRichTextWin;
 
-// One description per row, five rows. The toggle is placed at {x, y, z}, the label at
-// {LabelX, y + 0.015, z}, the edit box at {DataX, y + 0.015, z}, each plus the dialog's
-// Offset.
+// A row of the dialog. Positions are relative to the dialog.
 struct ServerFilterRowDesc
 {
     float y;
@@ -26,21 +20,19 @@ struct ServerFilterRowDesc
     float x;
     float LabelX;
     float DataX;
-    bool HasData;   // build "FilterData%d"; the label is 0.28 wide, else 0.38
+    bool HasData;   // with an edit box
     unsigned LabelIDs;
-    int ToolTipIDs;           // the toggle's two tooltip ids and the label's IDsAlt
+    int ToolTipIDs;
 };
 
-// One row of the dialog: the toggle, its label and the optional edit box.
 struct ServerFilterDialogRow
 {
-    // "FilterCheck%d" / "FilterLabel%d" / "FilterData%d" under dialog, then the row counter
-    // raised.
+    // Creates the controls of the row.
     void Build(CWinControl* dialog, ServerFilterRowDesc const& desc);
 
-    CWinControl* Check = nullptr;      // CNNToggleButtonControl
+    CWinControl* Check = nullptr;
     CRichTextWin* Label = nullptr;
-    CRichTextEditWin* Edit = nullptr;  // null unless the row description has one
+    CRichTextEditWin* Edit = nullptr;  // only for the ping
 };
 
 enum ServerFilterRow : int
@@ -60,7 +52,7 @@ public:
     CServerFilterDialog();
     ~CServerFilterDialog() override;
 
-    // data is the CServerFilter* to edit.
+    // data is the CServerFilter to edit.
     bool Create(CWin3D* newParent, void* data) override;
     bool MouseEvent(Win3DMouseEvent const* event) override;
     bool KeyEvent(unsigned key, unsigned char* modifiers) override;
@@ -68,26 +60,23 @@ public:
     intptr_t SetProperty(int msg, uintptr_t control, uintptr_t param3) override;
 
 private:
-    CWinControl* m_OkButton;                 // "FilterOk" (CRichTextWireButtonControl)
-    CWinControl* m_CancelButton;             // "FilterCancel" (CNNButtonControl)
-    CRichTextWin* m_Title;                   // "FilterTitle"
+    CWinControl* m_OkButton;
+    CWinControl* m_CancelButton;
+    CRichTextWin* m_Title;
     ServerFilterDialogRow m_Rows[SERVER_FILTER_ROW_COUNT];
-    CServerFilter* m_Target;                 // the caller's filter, edited live
-    CServerFilter m_Backup;                  // assigned back on every cancel path
+    CServerFilter* m_Target;                 // changes with every click
+    CServerFilter m_Backup;                  // the filter before the dialog, for the cancel button
 
 private:
-    // The five toggles and the ping box into *m_Target.
     void ReadControls();
-    // *m_Target into the five toggles and the ping box.
     void WriteControls();
-    // The close every exit path takes.
+    // Deletes the dialog.
     void Close();
 
     CServerFilterDialog(CServerFilterDialog const&) = delete;
     CServerFilterDialog& operator=(CServerFilterDialog const&) = delete;
 };
 
-// Build a CServerFilterDialog under parent for filter, centre it, capture
-// the mouse and pump frames while one is registered. False only when the message pump sees
-// WM_QUIT; true otherwise, including when the factory failed.
+// Shows the dialog and runs the game until it closes. Returns false when Windows ends the program
+// meanwhile.
 bool ServerFilterDialogRun(CWin3D* parent, CServerFilter* filter);

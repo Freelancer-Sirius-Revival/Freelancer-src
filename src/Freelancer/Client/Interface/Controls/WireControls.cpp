@@ -1,5 +1,4 @@
-// CWireStaticControl, CWireButtonControl and CRichTextWireButtonControl: wire-box drawing, hit
-// test, blinking and button states. Declared in WireControls.h.
+// The wire boxes.
 //
 // Retail: freelancer.exe, the Wire control classes.
 
@@ -36,13 +35,10 @@ CWinfactory<CWireButtonControl> g_WireButtonControlFactory("WireButtonControl");
 CWinfactory<CRichTextWireButtonControl> g_RichTextWireButtonControlFactory(
     "RichTextWireButtonControl");
 
-// Helpers local to this file.
 namespace
 {
-    // The phase of a blinking wire box flips once per this many seconds.
     float const WIRE_BLINK_SECONDS = 1.0f;
 
-    // The width of each edge of a wire box ([Interface] wire_line_width).
     float s_WireLineWidth = 0.003f;
 
     const DecompExtended::Key WIRE_KEYS[] = {
@@ -60,7 +56,7 @@ namespace
         g_ImmedBatchA.AddLine(from, to, argb, rgb, width);
     }
 
-    // Queue the line between two corners, given relative to centre.
+    // The corners are relative to centre.
     void AddWireEdge(Vector const& centre, Vector const& fromCorner, Vector const& toCorner,
                      ColorRGBA8 const& colour)
     {
@@ -82,7 +78,6 @@ namespace
         MatrixSetIdentity(*out);
     }
 
-    // The tool tip record both ShowToolTip overrides build.
     void FeedWireToolTip(CWireStaticControl* self, int aux)
     {
         ToolTipHoverInfo info;
@@ -100,8 +95,6 @@ namespace
     }
 } // namespace
 
-// The sound-name store of both button Init functions: only a non-empty name replaces
-// m_SoundName, and then its slot is looked up in the UI sound table.
 void CWireStaticControl::StoreSoundName(char const* newSoundName)
 {
     if (newSoundName == nullptr || newSoundName[0] == '\0')
@@ -109,10 +102,6 @@ void CWireStaticControl::StoreSoundName(char const* newSoundName)
     m_SoundName.assign(newSoundName);
     m_SoundSlot = FindUISoundSlot(m_SoundName.c_str());
 }
-
-// ---------------------------------------------------------------------------------------
-// CWireStaticControl
-// ---------------------------------------------------------------------------------------
 
 // Retail: 0x005a3210
 CWireStaticControl::CWireStaticControl()
@@ -122,16 +111,12 @@ CWireStaticControl::CWireStaticControl()
     m_Colour = {0, 0, 0, 0};
     m_SoundSlot = 0;
     m_UseColour = false;
-    // Only bit 0 of m_FlushFlags is cleared; the other bits keep whatever the allocation held.
-    // Only bit 0 is ever read.
     m_FlushFlags = (unsigned char)(m_FlushFlags & ~WIRE2_FLUSH_BATCHERS);
     m_Blink = false;
     m_BlinkPhase = false;
     m_BlinkTimer = 0.0f;
     m_WireState = WIRE_LIT_WHILE_PRESSED | WIRE_PULSE_WHILE_HOVERED;
-    // No key command in the tool tip.
     m_ToolTipAux = 0;
-    // m_EdgeMask is not written here; Init writes it.
 }
 
 // Retail: 0x005a3310
@@ -145,7 +130,6 @@ bool CWireStaticControl::HitTest(Vector const* ray)
     return CWin3D::HitTest(ray);
 }
 
-// Keep the requested position separate from the wire centre used for the tooltip.
 // Retail: 0x005a3950
 void CWireStaticControl::SetPosition(Vector const* newPosition)
 {
@@ -181,7 +165,7 @@ void CWireStaticControl::SetPosition(Vector const* newPosition)
 // Retail: 0x005a3a30
 void CWireStaticControl::SetOrientation(Matrix const* newOrientation)
 {
-    // Unlike CWinControl's it neither moves an engine instance nor recurses into children.
+    // Does not turn the children, unlike CWinControl.
     m_Attached = true;
     Matrix attach;
     GetAttachOrientation(&attach);
@@ -193,7 +177,7 @@ void CWireStaticControl::SetOrientation(Matrix const* newOrientation)
 // Retail: 0x005a3ea0
 bool CWireStaticControl::Create(CWin3D* newParent, void* /*Data*/)
 {
-    // Re-placing the parent at its own position positions this control with it.
+    // Also positions this control.
     CWin3D::Reparent(this, newParent);
     Win3DRegister(this);
     Flags = (unsigned char)((Flags & ~WIN3D_UNREGISTERED) | WIN3D_ACTIVE | WIN3D_VISIBLE);
@@ -204,7 +188,6 @@ bool CWireStaticControl::Create(CWin3D* newParent, void* /*Data*/)
 
 void CWireStaticControl::UpdateBlink()
 {
-    // Every whole WIRE_BLINK_SECONDS flips the phase.
     if (!m_Blink)
         return;
     m_BlinkTimer += (float)GetClientFrameTimeCapped();
@@ -222,8 +205,7 @@ void CWireStaticControl::Update()
     UpdateBlink();
 }
 
-// Queue the selected edges after drawing the children. A custom colour takes precedence over all
-// state colours.
+// A colour set by WIN_PROP_COLOUR replaces those of all states.
 // Retail: 0x005a3420
 void CWireStaticControl::Draw()
 {
@@ -253,8 +235,6 @@ void CWireStaticControl::Draw()
     }
     else if ((m_WireState & WIRE_FOCUSED) != 0 || ((m_WireState & WIRE_HOVERED) != 0 && (m_WireState & WIRE_PULSE_WHILE_HOVERED) != 0))
     {
-        // NNUIPulseBlend twice: the first result is the colour, the second lands in a scratch
-        // colour nobody reads.
         NNUIPulseBlend(&colour);
         ColorRGBA8 scratch = {0, 0, 0, 0};
         NNUIPulseBlend(&scratch);
@@ -274,31 +254,25 @@ void CWireStaticControl::Draw()
     Vector cornerA = {-HalfExtents.x, -HalfExtents.y, -HalfExtents.z};
     Vector cornerB = {-cornerA.x, cornerA.y, cornerA.z};
 
-    // Bit 2, the bottom edge, (-hx, -hy) -> (hx, -hy).
     if ((m_EdgeMask & WIRE_EDGE_BOTTOM) != 0)
         AddWireEdge(centre, cornerA, cornerB, colour);
-    // Bit 1, the right edge, (hx, -hy) -> (hx, hy).
     cornerA.x = -cornerA.x;
     cornerA.y = -cornerA.y;
     if ((m_EdgeMask & WIRE_EDGE_RIGHT) != 0)
         AddWireEdge(centre, cornerB, cornerA, colour);
-    // Bit 0, the top edge, (hx, hy) -> (-hx, hy).
     cornerB.x = -cornerB.x;
     cornerB.y = -cornerB.y;
     if ((m_EdgeMask & WIRE_EDGE_TOP) != 0)
         AddWireEdge(centre, cornerA, cornerB, colour);
-    // Bit 3, the left edge, (-hx, hy) -> (-hx, -hy).
     cornerA.x = -HalfExtents.x;
     cornerA.y = -HalfExtents.y;
     cornerA.z = -HalfExtents.z;
     if ((m_EdgeMask & WIRE_EDGE_LEFT) != 0)
         AddWireEdge(centre, cornerB, cornerA, colour);
 
-    // WIRE_LIT goes back to what it was before the inactive branch could clear it.
     m_WireState = (unsigned char)((m_WireState & ~WIRE_LIT) | (savedLit ? WIRE_LIT : 0));
     PostDraw();
 
-    // Flush both line batchers.
     if ((m_FlushFlags & WIRE2_FLUSH_BATCHERS) != 0)
     {
         Win3DImmedBatchFlushAll();
@@ -312,8 +286,7 @@ void CWireStaticControl::ShowToolTip()
     FeedWireToolTip(this, m_ToolTipAux);
 }
 
-// Apply highlight and blink changes locally. A colour override takes effect only when param3 is
-// one. Retail: 0x005a3b00
+// Retail: 0x005a3b00
 intptr_t CWireStaticControl::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
 {
     switch (msg)
@@ -346,7 +319,6 @@ intptr_t CWireStaticControl::SetProperty(int msg, uintptr_t param2, uintptr_t pa
     }
 }
 
-// A zero edge mask requests all four edges when creating a wire box.
 // Retail: 0x005a3360
 void CWireStaticControl::Init(Vector const* newOffset, Vector const* newHalfExtents,
                              bool alwaysWhite, bool newNoZEnable,
@@ -363,14 +335,8 @@ void CWireStaticControl::Init(Vector const* newOffset, Vector const* newHalfExte
     m_ToolTipIDs = newToolTipIDs;
 }
 
-// ---------------------------------------------------------------------------------------
-// CWireButtonControl
-// ---------------------------------------------------------------------------------------
-
 CWireButtonControl::CWireButtonControl()
 {
-    // Bits 1 and 3..7 keep what the allocation held (bit 1 is written by every press before it
-    // is read).
     m_ButtonState = (unsigned char)((m_ButtonState & ~WIRE_BUTTON_CAPTURED) | WIRE_BUTTON_ENABLED);
     m_CommandID = 0;
 }
@@ -388,14 +354,13 @@ bool CWireButtonControl::HitTest(Vector const* ray)
     return CWinControl::HitTest(ray);
 }
 
-// While captured, notify the parent when the pointer crosses the button boundary.
+// While pressed, the look and the parent follow the mouse off and back onto the button.
 // Retail: 0x005a4080
 void CWireButtonControl::Update()
 {
     CWin3D::Update();
     UpdateBlink();
 
-    // While the button holds the capture, light / unlight as the cursor moves on and off.
     if ((m_ButtonState & WIRE_BUTTON_CAPTURED) == 0)
         return;
 
@@ -443,8 +408,7 @@ void CWireButtonControl::MouseLeave(Vector const* /*ray*/)
     m_WireState = (unsigned char)(m_WireState & ~WIRE_HOVERED);
 }
 
-// Activate on release inside the button. An unhandled double click falls back to a parent click
-// notification.
+// Activates on the release over the button.
 // Retail: 0x005a4380
 bool CWireButtonControl::MouseEvent(Win3DMouseEvent const* event)
 {
@@ -455,7 +419,6 @@ bool CWireButtonControl::MouseEvent(Win3DMouseEvent const* event)
 
     if ((m_ButtonState & WIRE_BUTTON_CAPTURED) != 0)
     {
-        // The release of a press this button captured.
         if (event->Button != WIN3D_MOUSE_LEFT || event->Action != WIN3D_MOUSE_RELEASE)
             return false;
         m_WireState = (unsigned char)(m_WireState & ~WIRE_PRESSED);
@@ -467,7 +430,6 @@ bool CWireButtonControl::MouseEvent(Win3DMouseEvent const* event)
 
         if (!HitTest(&ray))
         {
-            // Released off the button.
             TellParent(WIN_NOTIFY_RELEASE);
             m_WireState = (unsigned char)(m_WireState & ~WIRE_HOVERED);
             return true;
@@ -477,8 +439,7 @@ bool CWireButtonControl::MouseEvent(Win3DMouseEvent const* event)
 
         if ((m_ButtonState & WIRE_BUTTON_DOUBLE_CLICK) != 0)
         {
-            // A double click asks the parent WIN_NOTIFY_DOUBLE_CLICK first; a zero answer
-            // becomes WIN_NOTIFY_CLICK.
+            // A parent that does not handle the double click gets a click.
             if (TellParent(WIN_NOTIFY_DOUBLE_CLICK) == 0)
                 TellParent(WIN_NOTIFY_CLICK);
             return true;
@@ -487,7 +448,6 @@ bool CWireButtonControl::MouseEvent(Win3DMouseEvent const* event)
         return true;
     }
 
-    // A left press, single or double click.
     if (event->Button != WIN3D_MOUSE_LEFT)
         return false;
     if (event->Action != WIN3D_MOUSE_PRESS && event->Action != WIN3D_MOUSE_DOUBLE_CLICK)
@@ -511,7 +471,6 @@ bool CWireButtonControl::MouseEvent(Win3DMouseEvent const* event)
 // Retail: 0x005a46c0
 void CWireButtonControl::ShowToolTip()
 {
-    // The record's aux dword is the command id.
     FeedWireToolTip(this, m_CommandID);
 }
 
@@ -549,10 +508,6 @@ void CWireButtonControl::Init(char const* newSoundName, Vector const* newOffset,
     StoreSoundName(newSoundName);
 }
 
-// ---------------------------------------------------------------------------------------
-// CRichTextWireButtonControl
-// ---------------------------------------------------------------------------------------
-
 CRichTextWireButtonControl::CRichTextWireButtonControl()
 {
     m_TextWinRef = &m_TextWin;
@@ -563,7 +518,7 @@ CRichTextWireButtonControl::~CRichTextWireButtonControl()
 {
 }
 
-// Create a centred caption as a child window and leave hit testing to the wire button.
+// The text is a child window that takes no mouse input.
 // Retail: 0x005a4810
 void CRichTextWireButtonControl::Init(char const* newSoundName, Vector const* newOffset,
                                      Vector const* newHalfExtents, bool alwaysWhite,
@@ -583,7 +538,7 @@ void CRichTextWireButtonControl::Init(char const* newSoundName, Vector const* ne
     if (m_TextWin == nullptr)
         return;
 
-    // The caption box sits on the wire box's top-left corner.
+    // At the upper left corner of the box.
     Vector attachOffset;
     attachOffset.x = Offset.x - HalfExtents.x;
     attachOffset.y = Offset.y + HalfExtents.y;
@@ -598,7 +553,6 @@ void CRichTextWireButtonControl::Init(char const* newSoundName, Vector const* ne
     if (captionIDs == 0)
         return;
 
-    // LoadIDsIntoRdl loads the ids without the trailing-paragraph trim; AppendContent appends.
     RenderDisplayList caption;
     CStyleNode style(TEXT_STYLE_BUTTON);
     RdlAppendNode(caption, style.Clone());
@@ -608,8 +562,6 @@ void CRichTextWireButtonControl::Init(char const* newSoundName, Vector const* ne
     m_TextWin->AppendContent(caption);
 }
 
-// Assign shared edges according to adjacent row states. A later row can change the preceding
-// row's bottom edge.
 // Retail: 0x005a4b50
 void CWireStaticControl::JoinColumn(CWinControl* const* controls, int count)
 {
@@ -621,7 +573,7 @@ void CWireStaticControl::JoinColumn(CWinControl* const* controls, int count)
                                             ? static_cast<CWireStaticControl*>(controls[index + 1])
                                             : nullptr;
 
-        // Highlighted (hovered or focused) with no lit neighbour on either side.
+        // Under the mouse or focused, without a selected neighbour.
         unsigned char const state = cur->m_WireState;
         bool const focused = (state & WIRE_FOCUSED) != 0;
         bool alone = false;
@@ -634,8 +586,6 @@ void CWireStaticControl::JoinColumn(CWinControl* const* controls, int count)
                 alone = false;
         }
 
-        // The full box unless the next control is shown, this one is not lit and not
-        // highlighted alone.
         if (next == nullptr || !next->HasFlag(WIN3D_VISIBLE) || !next->HasFlag(WIN3D_ACTIVE)
             || (cur->m_WireState & WIRE_LIT) != 0 || alone)
         {
@@ -657,7 +607,7 @@ void CWireStaticControl::JoinColumn(CWinControl* const* controls, int count)
                 cur->m_EdgeMask |= WIRE_EDGE_BOTTOM;
         }
 
-        // When only the lower row has a custom colour, the upper row draws their shared edge.
+        // When only the lower row has its own colour, the upper row draws the shared edge.
         if (prev != nullptr && (prev->m_EdgeMask & WIRE_EDGE_BOTTOM) == 0 &&
             (cur->m_EdgeMask & WIRE_EDGE_TOP) != 0 && !prev->m_UseColour && cur->m_UseColour)
         {

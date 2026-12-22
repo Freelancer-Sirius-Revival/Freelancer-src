@@ -1,5 +1,4 @@
-// The helpers Win3DDrawAll calls around its draw loop: the batched immediate lines and the UI
-// overlay pipeline state. Declared in Win3DRenderables.h.
+// Line lists of the interface and the drawing of texts.
 //
 // Retail: freelancer.exe, Win3D draw helpers.
 
@@ -31,7 +30,6 @@ void ImmedBatcher::Rewind()
     m_Indices.clear();
 }
 
-// Types and helpers local to this file.
 namespace
 {
     constexpr int IMMED_VERTEX_CAPACITY = 3072;
@@ -46,8 +44,7 @@ namespace
         return DALib::g_Pipeline;
     }
 
-    // {state, value} tables the flush walks until a zero state: render states on, render
-    // states off, and texture stage states (applied to stage 0 and then stage 1).
+    // Ends at state 0. The texture states are for the stages 0 and 1.
     struct ImmedStatePair
     {
         int State;
@@ -61,10 +58,10 @@ namespace
         {D3DTSS_COLORARG2, D3DTA_CURRENT}, {D3DTSS_ALPHAOP, D3DTOP_DISABLE},
         {D3DTSS_ALPHAARG1, D3DTA_TEXTURE}, {D3DTSS_ALPHAARG2, D3DTA_CURRENT}, {0, 0}};
 
-    // The handle the flush passes for "the pipeline's current buffer".
+    // For the current buffer of the pipeline.
     void* const IMMED_CURRENT_BUFFER = reinterpret_cast<void*>((intptr_t)(-1));
 
-    // Reads a render state and sets it to 0; writes it back when it goes out of scope.
+    // Sets a render state to 0 for its lifetime.
     struct ImmedStateSaver
     {
         IRenderPipeline* Pipe;
@@ -84,7 +81,6 @@ namespace
     };
 } // namespace
 
-// Mark even an empty batch dirty. Reset empties the lists separately.
 // Retail: 0x005a2ee0
 void ImmedBatcher::Flush()
 {
@@ -138,7 +134,6 @@ void ImmedBatcher::Flush()
         for (ImmedStatePair const* pair = IMMED_TSS; pair->State != 0; ++pair)
             DALib::g_Pipeline->SetTextureStageState(1, pair->State, pair->Value);
 
-        // The first non-zero result skips the rest; the draw's own result is not read.
         unsigned int vbOffset = 0;
         unsigned int ibOffset = 0;
         if (m_VB->CopyVertices(IMMED_CURRENT_BUFFER, &vbOffset, &desc, 0,
@@ -154,7 +149,6 @@ void ImmedBatcher::Flush()
                                          (unsigned int)m_Indices.size());
         }
 
-        // The perspective again after an ortho flush; the saver restores D3DRS_LIGHTING last.
         for (ImmedStatePair const* pair = IMMED_RS_OFF; pair->State != 0; ++pair)
             DALib::g_Pipeline->SetRenderState((D3DRENDERSTATETYPE)pair->State, pair->Value);
         if (m_Ortho)
@@ -217,7 +211,6 @@ void Win3DImmedBatchFlushAll()
     g_ImmedBatchB.Flush();
 }
 
-// One quad on each side of the line. An exact fit also flushes both batches first.
 // Retail: 0x005a2a40
 void ImmedBatcher::AddLine(Vector const* a, Vector const* b, unsigned long color,
                             unsigned long edgeColor, float width)
@@ -233,11 +226,9 @@ void ImmedBatcher::AddLine(Vector const* a, Vector const* b, unsigned long color
     for (int const point : {0, 1, 2, 2, 3, 1, 4, 5, 6, 6, 7, 5})
         m_Indices.push_back((unsigned short)(base + point));
 
-    // One width to the side of the line, in the plane of the screen.
     Vector const side = Normalize({b->y - a->y, a->x - b->x, 0.0f}) * width;
     Vector const edges[4] = {*a + side, *b + side, *a - side, *b - side};
 
-    // A, A + side, B, B + side, A, A - side, B, B - side.
     ImmedVertex vertices[LINE_VERTEX_COUNT];
     vertices[0] = {a->x, a->y, a->z, color};
     vertices[1] = {edges[0].x, edges[0].y, a->z, edgeColor};
@@ -272,7 +263,6 @@ void Win3DImmedDrawLine(Vector const* a, Vector const* b, unsigned long color,
     g_ImmedBatchB.AddLine(a, b, color, edgeColor, width);
 }
 
-// Flush the font atlas over the scene without writing depth, then restore the saved states.
 // Retail: 0x00417f10
 void UIOverlayPrepPipeline()
 {
@@ -296,8 +286,6 @@ void UIOverlayPrepPipeline()
         pipe->GetRenderState(D3DRS_ZWRITEENABLE, &savedZWrite);
         pipe->SetRenderState(D3DRS_ZWRITEENABLE, FALSE);
 
-        // The font atlas list, found by its key with no material-key call
-        // before it.
         ScreenQuadFlush(pipe, FontAtlasMaterialKey());
 
         pipe->SetTextureStageState(0, D3DTSS_MAGFILTER, savedMagFilter);
@@ -312,7 +300,6 @@ void UIOverlayPrepPipeline()
     }
 }
 
-// Submit lines, button montages and the font atlas in that order.
 // Retail: 0x0045a9f0
 void Win3DFlushBeforeOverlayDraw()
 {

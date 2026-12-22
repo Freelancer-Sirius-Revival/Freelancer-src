@@ -1,5 +1,4 @@
-// The static mesh control: Create from the ini properties, update, drawing and property
-// handling. See NNStaticControl.h.
+// CNNStaticControl.
 //
 // Retail: freelancer.exe, Client\Interface\StaticControl.cpp, class StaticControl.
 
@@ -32,19 +31,17 @@
 
 CWinfactory<CNNStaticControl> g_StaticControlFactory("StaticControl");
 
-// Helpers local to this file.
 namespace
 {
-    // Update's "already at the start angle" threshold.
+    // Smallest squared difference from the start angles that Update corrects.
     float const ANGLE_EPSILON_SQUARED = 0.0001f;
-    // The render-to-window camera's vertical field of view.
+    // Vertical, in degrees.
     float const WINDOW_FOV_Y = 35.0f;
-    // Where a render-to-window instance sits while it is drawn.
+    // z of the mesh while it is drawn with its own camera.
     float const WINDOW_DEPTH = -87.0f;
-    // How far each side of the render-to-window viewport lies inside the projected box, in
-    // pixels.
+    // The viewport is this many pixels smaller than the box on each side.
     int const WINDOW_INSET_PIXELS = 2;
-    // The two 16-bit words of a WIN_PROP_RENDER_FLAGS argument.
+    // The two flags in an argument of WIN_PROP_RENDER_FLAGS.
     uintptr_t const RENDER_FLAGS_LOW_WORD = 0xffff;
     int const RENDER_FLAGS_HIGH_WORD_SHIFT = 16;
 
@@ -54,8 +51,7 @@ namespace
                INVALID_INSTANCE_INDEX;
     }
 
-    // The placement Init, Create's "offset" and STATIC_PROP_SET_INSTANCE share: identity
-    // orientation at offset + position.
+    // At offset + position, without a rotation.
     void PlaceInstanceAtOffset(CNNStaticControl* self)
     {
         Transform transform;
@@ -65,7 +61,7 @@ namespace
         DALib::g_Engine->UpdateInstance(self->GetMeshHolder().EngineInstance, 0, 0.0f);
     }
 
-    // One plane rotation of the three rows of a 3x3.
+    // Turns the matrix in the plane of two of its columns.
     void RotateColumns(Matrix* m, int colA, int colB, float angle)
     {
         float const c = cosf(angle);
@@ -79,8 +75,7 @@ namespace
         }
     }
 
-    // STATIC_PROP_SET_ROLL / STATIC_PROP_SET_PITCH / STATIC_PROP_SET_YAW: the instance turned
-    // back by the old angle, then by the new one.
+    // Replaces one angle of the mesh.
     void TurnInstanceAngle(CNNStaticControl* self, int colA, int colB, float oldAngle,
                            float newAngle)
     {
@@ -92,7 +87,6 @@ namespace
         DALib::g_Engine->UpdateInstance(self->GetMeshHolder().EngineInstance, 0, 0.0f);
     }
 
-    // The "boolean" INI keys: only a value equal to 0.0 gives false.
     bool INIFlag(INIReader* ini)
     {
         return ini->GetValueFloat(0) != 0.0;
@@ -122,10 +116,9 @@ CNNStaticControl::CNNStaticControl()
 // Retail: 0x00587f60
 CNNStaticControl::~CNNStaticControl()
 {
-    // Nothing to free.
 }
 
-// Pass the attachment position to children. Only the mesh gets the additional control offset.
+// The children get the position without the offset.
 // Retail: 0x005896b0
 void CNNStaticControl::SetPosition(Vector const* newPosition)
 {
@@ -165,7 +158,7 @@ void CNNStaticControl::SetPosition(Vector const* newPosition)
         child->SetPosition(&Placement.translation);
 }
 
-// Keep the attachment orientation in Placement and apply pitch, yaw and roll to the mesh alone.
+// The angles turn only the mesh, not Placement.
 // Retail: 0x00588d00
 void CNNStaticControl::SetOrientation(Matrix const* newOrientation)
 {
@@ -184,7 +177,6 @@ void CNNStaticControl::SetOrientation(Matrix const* newOrientation)
     DALib::g_Engine->UpdateInstance(m_MeshHolder.EngineInstance, 0, 0.0f);
 }
 
-// Apply INI keys in order, then ask the parent to position its children again.
 // Retail: 0x00587fc0
 bool CNNStaticControl::Create(CWin3D* newParent, void* data)
 {
@@ -216,8 +208,6 @@ bool CNNStaticControl::Create(CWin3D* newParent, void* data)
             }
             if (ini->IsValue("hardpoint"))
             {
-                // Filled from the new parent's hardpoint of that name; the answer goes to
-                // m_Attached.
                 strcpy(m_HardpointName, ini->GetValueString());
                 MatrixSetIdentity(m_AttachXform.rotation);
                 m_AttachXform.translation = {0.0f, 0.0f, 0.0f};
@@ -262,7 +252,7 @@ bool CNNStaticControl::Create(CWin3D* newParent, void* data)
             }
             if (ini->IsValue("no_clear_render"))
             {
-                // Nothing uses the flag; the value is read for the reader's missing-value report.
+                // Not used; the read keeps the error message for a missing value.
                 ini->GetValueFloat(0);
                 continue;
             }
@@ -291,13 +281,12 @@ bool CNNStaticControl::Create(CWin3D* newParent, void* data)
         }
     }
 
-    // The parent is re-placed at its own position, which positions this control with it.
+    // Also positions this control.
     if (m_Parent != nullptr)
         m_Parent->SetPosition(&m_Parent->Placement.translation);
     return true;
 }
 
-// Update children both before and after the rotation step, even when the mesh is absent.
 // Retail: 0x00588e80
 void CNNStaticControl::Update()
 {
@@ -317,7 +306,7 @@ void CNNStaticControl::Update()
         return;
     }
 
-    // Rotation off: if any angle is more than sqrt(1e-4) away from its start, all three snap back.
+    // The rotation is off: back to the start angles.
     Vector const off = m_StartYpr - Vector{m_CurYaw, m_CurPitch, m_CurRoll};
     if (off.x * off.x > ANGLE_EPSILON_SQUARED || off.y * off.y > ANGLE_EPSILON_SQUARED ||
         off.z * off.z > ANGLE_EPSILON_SQUARED)
@@ -330,13 +319,12 @@ void CNNStaticControl::Update()
     CWin3D::Update();
 }
 
-// Draw mesh and wire passes. Windowed rendering temporarily moves the instance in front of a
-// separate camera.
+// With m_RenderToWindow the mesh is moved in front of a separate camera while it is drawn.
 // Retail: 0x00588770
 void CNNStaticControl::Draw()
 {
-    // Decomp-only: owners that walk their children themselves (CHUDTargetBase, CNNMainButton)
-    // reach this without the Win3D draw walk, so the control sets its own HUD shift.
+    // Decomp-only: some owners draw their children without the loop of Win3D, so the shift is set
+    // here.
     WidescreenHUDShiftScope const widescreenScope(WidescreenHUDShiftPixelsFor(this), true);
     CWin3D::Draw();
     if (GetGameOption(GAME_OPT_NEURONET) == 0)
@@ -352,8 +340,6 @@ void CNNStaticControl::Draw()
         return;
     }
 
-    // The mesh and wire colours: the pair from STATIC_PROP_COLOURS, else the idle cyan for both; an
-    // inactive control's wire goes grey, "no_coloring" whitens the mesh.
     ColorRGBA8 mesh;
     ColorRGBA8 wire;
     if (m_UseColours)
@@ -371,7 +357,6 @@ void CNNStaticControl::Draw()
     if (m_NoColoring)
         mesh = {0xff, 0xff, 0xff, 0xff};
 
-    // The draw scale: "force_radius" over the instance's radius; 0 keeps 1.0.
     float radius = 0.0f;
     Vector centre;
     DALib::g_Engine->GetInstanceExtent(m_MeshHolder.EngineInstance, INSTANCE_EXTENT_SUBTREE, &radius, &centre);
@@ -390,8 +375,6 @@ void CNNStaticControl::Draw()
         if (!ProjectWindowRect(placed, rect))
             return;
 
-        // The instance moved in front of the window camera, fitted to the rect with the Win3D
-        // camera's near / far.
         Vector const behind = {0.0f, 0.0f, WINDOW_DEPTH};
         m_MeshHolder.SetPosition(&behind);
         DALib::g_Engine->UpdateInstance(m_MeshHolder.EngineInstance, 0, 0.0f);
@@ -408,7 +391,6 @@ void CNNStaticControl::Draw()
     if (!m_NoMeshRender)
         DrawMesh(viewCamera, mesh, scale);
 
-    // The wire pass.
     Win3DDisable(WIN3D_DEPTH_TEST);
     if (!m_NoWireRender)
     {
@@ -424,7 +406,6 @@ void CNNStaticControl::Draw()
         }
     }
 
-    // The Win3D camera, the saved viewport and the instance's place restored.
     if (m_RenderToWindow)
     {
         Win3DApplyCamera(AsCamera(Win3DGetCamera()));
@@ -436,8 +417,6 @@ void CNNStaticControl::Draw()
     PostDraw();
 }
 
-// The box is projected by the Win3D camera, truncated to pixels, flipped in y and shrunk by
-// WINDOW_INSET_PIXELS.
 bool CNNStaticControl::ProjectWindowRect(Vector const& centre, int (&outRect)[4]) const
 {
     ICamera* const winCamera = AsCamera(Win3DGetCamera());
@@ -487,7 +466,7 @@ void CNNStaticControl::DrawMesh(CSpaceCamera* viewCamera, ColorRGBA8 const& colo
         Win3DEnable(WIN3D_DEPTH_TEST);
         if (m_ZClear)
         {
-            // Drawn straight through the renderer with a scaled identity.
+            // With zclear the mesh is drawn over everything and writes to the depth buffer.
             IRenderPipeline* const pipe = DALib::g_Pipeline;
             pipe->SetRenderState(D3DRS_ZFUNC, D3DCMP_ALWAYS);
             pipe->SetRenderState(D3DRS_ZWRITEENABLE, 1);
@@ -512,8 +491,7 @@ void CNNStaticControl::DrawMesh(CSpaceCamera* viewCamera, ColorRGBA8 const& colo
 // Retail: 0x00588fe0
 bool CNNStaticControl::MouseEvent(Win3DMouseEvent const* event)
 {
-    // A left-button event is taken; the parent (as a WinControl) hears
-    // a double click, or a click for any other event (release included).
+    // The release counts as a click too.
     if (event->Button != WIN3D_MOUSE_LEFT)
         return false;
     TellParent(event->Action == WIN3D_MOUSE_DOUBLE_CLICK ? WIN_NOTIFY_STATIC_DOUBLE_CLICK
@@ -524,7 +502,6 @@ bool CNNStaticControl::MouseEvent(Win3DMouseEvent const* event)
 // Retail: 0x005897d0
 void CNNStaticControl::ShowToolTip()
 {
-    // CNNButtonControl::ShowToolTip without the command, then NNToolTipFeedHover.
     ToolTipHoverInfo info;
     info.IDs = m_ToolTipIDs;
     info.IDsAlt = m_ToolTipIDs;
@@ -548,16 +525,13 @@ void CNNStaticControl::ShowToolTip()
     NNToolTipFeedHover(&info);
 }
 
-// Angle properties pass radians as float bits. Setting an angle also changes the position to
-// which rotation resets.
+// The angles are radians as float bits. Setting one also sets its start angle.
 // Retail: 0x00589050
 intptr_t CNNStaticControl::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
 {
     switch (msg)
     {
     case STATIC_PROP_SET_ROLL:
-        // Roll: the instance turned back and forth on columns 0/1; the new angle is also the
-        // start roll.
         if (HasInstance(this))
             TurnInstanceAngle(this, 0, 1, m_CurRoll, BitCast<float>(param2));
         m_CurRoll = BitCast<float>(param2);
@@ -566,7 +540,6 @@ intptr_t CNNStaticControl::SetProperty(int msg, uintptr_t param2, uintptr_t para
     case STATIC_PROP_GET_ROLL:
         return BitCast<intptr_t>(m_CurRoll);
     case STATIC_PROP_SET_PITCH:
-        // Pitch on columns 1/2; also the start pitch.
         if (HasInstance(this))
             TurnInstanceAngle(this, 1, 2, m_CurPitch, BitCast<float>(param2));
         m_CurPitch = BitCast<float>(param2);
@@ -575,7 +548,6 @@ intptr_t CNNStaticControl::SetProperty(int msg, uintptr_t param2, uintptr_t para
     case STATIC_PROP_GET_PITCH:
         return BitCast<intptr_t>(m_CurPitch);
     case STATIC_PROP_SET_YAW:
-        // Yaw on columns 2/0; also the start yaw.
         if (HasInstance(this))
             TurnInstanceAngle(this, 2, 0, m_CurYaw, BitCast<float>(param2));
         m_CurYaw = BitCast<float>(param2);
@@ -585,7 +557,7 @@ intptr_t CNNStaticControl::SetProperty(int msg, uintptr_t param2, uintptr_t para
         return BitCast<intptr_t>(m_CurYaw);
     case STATIC_PROP_SET_INSTANCE:
     {
-        // A new engine instance handed in.
+        // The control takes over the instance.
         m_MeshHolder.ReleaseWithAnim();
         m_MeshHolder.EngineInstance = param2;
         m_StartYpr = {0.0f, 0.0f, 0.0f};
@@ -602,8 +574,7 @@ intptr_t CNNStaticControl::SetProperty(int msg, uintptr_t param2, uintptr_t para
         m_WireColour = *reinterpret_cast<ColorRGBA8 const*>(param3);
         return 0;
     case WIN_PROP_RENDER_FLAGS:
-        // Two flags per word: param2 = (no_mesh_render, no_wire_render), param3 = (no_z_enable,
-        // no_coloring), low word first.
+        // param2 holds NO_MESH_RENDER and NO_WIRE_RENDER, param3 NO_Z_ENABLE and NO_COLORING.
         m_NoMeshRender = (param2 & RENDER_FLAGS_LOW_WORD) != 0;
         m_NoWireRender = (param2 >> RENDER_FLAGS_HIGH_WORD_SHIFT) != 0;
         m_NoZEnable = (param3 & RENDER_FLAGS_LOW_WORD) != 0;
@@ -619,7 +590,6 @@ intptr_t CNNStaticControl::SetProperty(int msg, uintptr_t param2, uintptr_t para
         return 0;
     }
     case STATIC_PROP_FORCE_RADIUS:
-        // param2 widened as unsigned.
         m_ForceRadius = (float)(unsigned long long)(unsigned)param2;
         return 0;
     default:
@@ -627,8 +597,6 @@ intptr_t CNNStaticControl::SetProperty(int msg, uintptr_t param2, uintptr_t para
     }
 }
 
-// Place the mesh and initialize both current and starting angles from the supplied yaw, pitch
-// and roll.
 // Retail: 0x00588540
 void CNNStaticControl::Init(char const* newMeshPath, Vector const* newOffset, char const* hardpoint,
                            Vector const* newHalfExtents, bool newNoZEnable,
@@ -647,7 +615,6 @@ void CNNStaticControl::Init(char const* newMeshPath, Vector const* newOffset, ch
 
     if (hardpoint != nullptr)
     {
-        // Filled from this control's parent's hardpoint; the answer goes to m_Attached.
         strcpy(m_HardpointName, hardpoint);
         MatrixSetIdentity(m_AttachXform.rotation);
         m_AttachXform.translation = {0.0f, 0.0f, 0.0f};

@@ -1,5 +1,4 @@
-// CUITextMsgButton: creation, caption layout, mouse handling and drawing of the PAGE_*.page text
-// button. Declared in UITextMsgButton.h.
+// CUITextMsgButton.
 //
 // Retail: freelancer.exe, class UITextMsgButton.
 
@@ -23,17 +22,15 @@
 
 #include <string.h>
 
-// Variables and constants local to this file.
 namespace
 {
-    // The caption's font bits of TextRenderAttributes::Packed: font style index 1.
+    // Font 1 in TextRenderAttributes::Packed.
     constexpr unsigned long CAPTION_FONT_BITS = 1ul << 3;
 
-    // The idle caption attributes (the hover colour is computed per frame): the caption font
-    // and the colour above it ([Interface] menu_button_text_colour).
+    // [Interface] menu_button_text_colour.
     TextRenderAttributes s_TextMsgButtonIdleAttrs = {0xe0c38700ul | CAPTION_FONT_BITS};
 
-    // The caption of a non-interactive button ([Interface] menu_button_disabled_text_colour).
+    // [Interface] menu_button_disabled_text_colour.
     TextRenderAttributes s_TextMsgButtonInactiveAttrs = {0x80808000ul | CAPTION_FONT_BITS};
 
     const DecompExtended::Key TEXT_MSG_BUTTON_KEYS[] = {
@@ -52,7 +49,6 @@ namespace
 
     DecompExtended::Registration s_TextMsgButtonKeysRegistration(TEXT_MSG_BUTTON_KEYS);
 
-    // The "<default>" style mesh.
     char const UI_TEXT_MSG_BUTTON_DEFAULT_STYLE[] =
         "Interface\\NeuroNet\\Inventory\\FRONT_button.cmp";
 
@@ -64,7 +60,6 @@ CUITextMsgButton::CUITextMsgButton()
     , m_LocalHeight(0.0f)
     , m_MessageArg(0)
 {
-    // m_Interactive, m_LocalWidth, m_LocalHeight, m_MessageArg and m_CaptionAttrs start at zero.
     m_CaptionAttrs.Packed = 0;
 }
 
@@ -76,8 +71,7 @@ CUITextMsgButton::~CUITextMsgButton()
 // Retail: 0x00599eb0
 void CUITextMsgButton::SetPosition(Vector const* newPosition)
 {
-    // The style mesh sits at the button's centre: half the payload size along the control's
-    // axes, scaled onto the z = -1 plane and written straight into CWinControl's Offset.
+    // The mesh is at the centre of the button, on the plane z = -1.
     Vector const half = {m_LocalWidth * 0.5f, m_LocalHeight * -0.5f, 0.0f};
     Vector const centre = RotateVector(Placement.rotation, half) + *newPosition;
     Offset = centre * (-1.0f / newPosition->z) - *newPosition;
@@ -88,8 +82,6 @@ void CUITextMsgButton::SetPosition(Vector const* newPosition)
 // Retail: 0x00599e00
 void CUITextMsgButton::SetOrientation(Matrix const* newOrientation)
 {
-    // With a style mesh bound, the instance is reset to the identity
-    // orientation and updated.
     CWinControl::SetOrientation(newOrientation);
     if (!m_MeshHolder.HasInstance())
         return;
@@ -99,7 +91,6 @@ void CUITextMsgButton::SetOrientation(Matrix const* newOrientation)
     DALib::g_Engine->UpdateInstance(m_MeshHolder.EngineInstance, 0, 0.0f);
 }
 
-// Reference both text lists so the button can restyle the caption without copying its body.
 // Retail: 0x0059a110
 void CUITextMsgButton::ApplyCaptionLayout()
 {
@@ -121,7 +112,6 @@ void CUITextMsgButton::ApplyCaptionLayout()
     AppendNode(textRef);
 }
 
-// A caption resource overrides the literal page text. The style selects the optional mesh.
 // Retail: 0x00599f60
 bool CUITextMsgButton::Create(CWin3D* newParent, void* data)
 {
@@ -140,7 +130,6 @@ bool CUITextMsgButton::Create(CWin3D* newParent, void* data)
 
         if (payload->CaptionID != 0)
         {
-            // Appends, with no trailing-paragraph trim here.
             LoadIDsIntoRdl((unsigned)payload->CaptionID, m_TextBodyList);
         }
         else
@@ -153,8 +142,6 @@ bool CUITextMsgButton::Create(CWin3D* newParent, void* data)
 
     SetAlignMode(RICH_ALIGN_MIDDLE);
 
-    // The style name is read only with a payload; without one the button gets no mesh, as for
-    // the style "<none>".
     char const* const styleName = (payload != nullptr) ? payload->StyleName : nullptr;
     if (styleName != nullptr && strcmp(styleName, "<none>") != 0)
     {
@@ -168,13 +155,9 @@ bool CUITextMsgButton::Create(CWin3D* newParent, void* data)
     return result;
 }
 
-// Rebuild the caption when the hover pulse or interaction state changes its colour.
 // Retail: 0x0059a260
 void CUITextMsgButton::Draw()
 {
-    // The caption follows three states: hovered (the pulse around the amber), idle and
-    // non-interactive. Only the three colour bytes of m_CaptionAttrs are compared; a change
-    // rebuilds the content.
     bool const hovered = Win3DGetHover() == this;
     ColorRGBA8 pulse = {0, 0, 0, 0};
     NNUIPulseBlendFrom(&pulse, g_NNPaletteAmber);
@@ -207,8 +190,6 @@ void CUITextMsgButton::Draw()
     if (relayout)
         ApplyCaptionLayout();
 
-    // The layout frame (0, 0)..(m_LocalWidth, -m_LocalHeight) at the placement while
-    // g_UIPageLayoutFrames is set.
     if (g_UIPageLayoutFrames)
         UIPageDrawLayoutFrame(&Placement, 0.0f, 0.0f, m_LocalWidth, -m_LocalHeight);
 
@@ -225,8 +206,6 @@ void CUITextMsgButton::MouseEnter(Vector const* /*ray*/)
 // Retail: 0x0059a3d0
 bool CUITextMsgButton::MouseEvent(Win3DMouseEvent const* event)
 {
-    // A single left press on an interactive button tells the parent and
-    // is consumed.
     if (event->Action != WIN3D_MOUSE_PRESS)
         return false;
     if (event->Button != WIN3D_MOUSE_LEFT)

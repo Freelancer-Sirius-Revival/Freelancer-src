@@ -1,5 +1,5 @@
-// The client's IMEFocus: overrides the destructor, DrawRect and DrawTextW of the ImeUi DLL's
-// IMEFocus so the IME UI draws with the game's renderer.
+// CClientIMEFocus, which draws the windows of the Windows input method (IME) with the renderer of
+// the game.
 //
 // Retail: freelancer.exe, the client's IMEFocus.
 
@@ -22,31 +22,26 @@ struct CClientIMEFocus : public IMEFocus
                    unsigned count) override;
 
 private:
-    CFontStringChild* m_ConfirmText; // the text DrawTextW paints
+    CFontStringChild* m_ConfirmText; // used by DrawTextW
 };
 #pragma pack(pop)
 
-// Construct the client IMEFocus singleton (once, from the pre-init tail).
+// Creates the object. Returns null when Windows has no input method.
 IMEFocus* EnsureClientIMEFocus();
 
-// Delete the singleton and zero it. Called at client
-// shutdown, after StringShutdown and before CoUninitialize.
 void ReleaseClientIMEFocus();
 
 class IFont;
 
-// "ConfirmPlayerText", fetched on first use at every site (CClientIMEFocus and
-// CFLIMEInputBox ctors).
+// The font "ConfirmPlayerText".
 IFont* ClientConfirmPlayerFont();
 
-// The CRCs of "IMEbkground" / "IMEtext".
+// CRCs of "IMEbkground" and "IMEtext", the materials of the two layers.
 unsigned long ClientIMEBackgroundKey();
 unsigned long ClientIMETextKey();
 
-// Swap the font atlas material key; the previous one goes to outPrev.
+// Sets the material of the font atlas. The previous one goes to outPrev.
 void ClientIMESwapFontMaterialKey(unsigned* outPrev, unsigned newKey);
 
-// IME focus overlay pass: with a singleton that has input boxes, IMEFocus::Draw(0)
-// under a 2D projection, point filtering, depth func ALWAYS / no depth write and no culling, then
-// the "IMEbkground" and "IMEtext" screen-quad lists flushed.
+// Draws the input method over the windows.
 void IMEFocusDrawPass();

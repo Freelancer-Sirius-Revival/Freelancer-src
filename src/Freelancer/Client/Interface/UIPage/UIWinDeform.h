@@ -1,6 +1,4 @@
-// CUIWinDeform: the PAGE_*.page character preview widget. It shows one EngineCharacterBody
-// (a Costume's deformable plus its accessories) through a camera of its own laid over the
-// widget's screen rectangle.
+// CUIWinDeform: the character in a page file (UIWinDeform), drawn with a camera of its own.
 //
 // Retail: freelancer.exe, Client\Interface\UIWin.cpp.
 
@@ -24,8 +22,7 @@ public:
     void Update() override;
     void Draw() override;
 
-    // The body rebuilt from the costume called name, then
-    // posed; a failed build FDUMPs a notice.
+    // Without a costume of this name there is no character.
     void SetCostume(char const* name);
 
     EngineCharacterBody Body;
@@ -36,8 +33,7 @@ public:
     float PoseHeight;
 
 private:
-    // The body's pose that SetCostume and SetPosition both spell inline: a rotation of pi about
-    // Y, the height (only with a deformable), position {0, 0, PoseZ}, then the rotation.
+    // Turned to the viewer, at the depth PoseZ and with the height PoseHeight.
     void PoseBody();
 
     CUIWinDeform(CUIWinDeform const&) = delete;

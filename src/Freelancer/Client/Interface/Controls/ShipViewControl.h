@@ -1,14 +1,9 @@
-// CShipViewControl: the rotating 3D ship preview of the NeuroNet inventory, dealer and
-// ship-dealer windows. The ship mesh in its own camera and light rig, with the mounted
-// equipment shown on the hardpoints.
+// CShipViewControl: the 3D preview of a ship or an item in the NeuroNet, with its own camera and
+// lights and the mounted equipment.
 //
 // Retail: freelancer.exe, Client\Interface\ShipViewControl.cpp, class ShipViewControl.
 
 #pragma once
-
-// Built by the "ShipViewControl" window factory, and directly by
-// CWinControl::CreateShipViewControl. SetPosition is CWin3D's, not CWinControl's.
-// CUIShipViewControl derives from this class (UIShipViewControl.h).
 
 #include "Common/ColorRGBA8.h"
 #include "Interface/WinControl.h"
@@ -33,38 +28,34 @@ namespace Archetype
     struct CEquipmentArchetype;
 }
 
-// What a hardpoint takes, by its hp type (HasHPTypeGroup).
+// Kind of a hardpoint by its hp type.
 enum ShipViewHPGroup : int
 {
     SHIP_VIEW_HP_WEAPONS = 0,
     SHIP_VIEW_HP_EQUIPMENT = 1, // shield generators and thrusters
-    SHIP_VIEW_HP_OTHER = 2,     // cargo pods, commodities, internal items and munitions
+    SHIP_VIEW_HP_OTHER = 2,     // cargo pods, goods, ammunition
 };
 
-// One row of the hardpoint list BuildHardpointList builds.
 struct ShipViewHPEntry
 {
-    int IDs;          // the hp-type caption IDS
-    std::string Name; // the hardpoint name
-    int SortKey;      // the caption table row while sorting; 0 in the stored copy
-    ShipViewHPGroup Group; // the group of the hp type
-    int ClassValue;        // ShipViewHPTypeClass of the hp type (0..9)
+    int IDs;          // string id of the hp type
+    std::string Name; // name of the hardpoint
+    int SortKey;      // only for sorting
+    ShipViewHPGroup Group;
+    int ClassValue;        // ShipViewHPTypeClass of the hp type
 };
 
-// The hp class of an equipment archetype for the ship view: 0 when the archetype is unknown,
-// 1 for an item without a hp type, 4 (and *outWeapon) for HP_TYPE_GUN, HP_TYPE_TURRET and
-// HP_TYPE_TORPEDO, otherwise the hp type itself -- and *outShield when that is one of the
-// shield generator hp types on a shield generator archetype.
+// The hp type of an equipment, HP_TYPE_GUN for guns, turrets and torpedoes. 0 for an unknown one, 1
+// without a hp type. Also returns the archetype in outWeapon or outShield for a weapon or a shield
+// generator, null otherwise.
 int ShipViewEquipmentHPClass(unsigned archID, Archetype::CEquipmentArchetype const** outWeapon,
                              Archetype::CEquipmentArchetype const** outShield);
-// The same for an EquipDesc's ArchID.
 int ShipViewEquipDescHPClass(EquipDesc const* desc, Archetype::CEquipmentArchetype const** outWeapon,
                              Archetype::CEquipmentArchetype const** outShield);
-// The hardpoint class shown for an hp type.
+// Class number shown for a hp type, 0..9.
 int ShipViewHPTypeClass(int hpType);
-// The row count of the hp-type caption table (0x3c).
+// Number of hp types with a text, and the type at an index, 0 outside the range.
 int ShipViewHPTypeTableCount();
-// The hp type of caption table row index, 0 outside 0..0x3b.
 int ShipViewHPTypeTableType(int index);
 
 class CShipViewControl : public CWinControl  // retail: ShipViewControl
@@ -73,76 +64,66 @@ public:
     CShipViewControl();
     ~CShipViewControl() override;
 
-    // The argument list of CWinControl::CreateShipViewControl after the name.
     void Init(Vector const* newRotSpeed, Vector const* newOffset, Vector const* newYpr,
               Vector const* newViewSize, char const* hardpoint, bool showRect, bool showWire,
               ColorRGBA8 const& rectColor, ColorRGBA8 const& wireColor);
 
-    // --- CWin3D / CWinControl overrides ---
     bool HitTest(Vector const* ray) override;
     void SetPosition(Vector const* newPosition) override;
     bool IsPositionInViewport(Vector const* position) override;
     bool Create(CWin3D* newParent, void* data) override;
     void Update() override;
     void Draw() override;
-    // With [ShipPreview] zoom_speed the wheel moves the camera towards or away from the ship;
-    // otherwise the base class's answer.
+    // Zooms, when [ShipPreview] zoom_speed is not 0.
     bool MouseWheelEvent(int value) override;
 
-    // Clear the selection and the drag state; frame nothing.
+    // Clears the instance, the selection and the angles.
     void Reset();
-    // Mouse drag rotation: the mouse ray projected into the rect gives
-    // two angles; start records them, otherwise the difference turns m_DragYpr.
+    // Turns the ship with the mouse. Call it with start = true when the drag begins.
     void DragRotate(bool start);
-    // m_DragYpr = *ypr.
     void SetDragYpr(Vector const* ypr);
-    // A null list drops the visuals but keeps the equipment copy and marker meshes.
+    // Shows the equipment on the ship. Null removes it but keeps m_Equipment and the markers.
     void LoadEquipment(EquipDescList const* list);
-    // Frame newInstance: bounds, camera distance, camera placement.
+    // Shows an engine instance and places the camera for its size. -1 releases the mesh.
+    // fixedDistance uses [ShipPreview] camera_distance.
     void SetInstance(long newInstance, bool fixedDistance);
-    // Mode 1 turns the camera a quarter turn about X. Mode 0 keeps the instance orientation.
-    // Other modes update the framed distance alone.
+    // 1: view from above; 0: along the z axis of the instance; others only calculate the distance.
     void PlaceCamera(int placeMode);
-    // Load path into the ship holder, frame it and centre it. materialPath is handed to the
-    // holder's LoadFromPath as its material-library path (may be null).
+    // Loads a mesh and shows it. materialPath can be null. An empty path only asks whether
+    // something is shown.
     bool LoadMesh(char const* path, char const* materialPath, bool fixedDistance,
                   bool dpConnect);
-    // LoadEquipment(null), then the ship archetype's mesh.
+    // dpConnect: shows the damage of the player's ship.
     bool LoadShip(IDString const* shipID, bool fixedDistance, bool dpConnect);
-    // Select newSelection (-1 leaves the selection unchanged).
+    // -1 changes nothing.
     void SelectInstance(long newSelection, bool flag, int param3);
-    // Selecting a hardpoint class clears the selected instance.
+    // These three only clear the selected instance.
     void SelectHPClass(int hpClass, Archetype::CEquipmentArchetype const* weapon,
                        Archetype::CEquipmentArchetype const* shield, bool flag);
-    // Look up the equipment archetype and clear the selected instance.
     void SelectEquipDesc(EquipDesc const* desc, bool flag);
-    // Look up the good and clear the selected instance.
     void SelectGood(unsigned goodID, bool flag);
-    // The hardpoint name of the attached item instance, or null.
+    // Null when not found.
     char const* GetHardpointOfInstance(long itemInstance) const;
-    // The item instance on the hardpoint called name, or -1.
+    // -1 when not found or empty.
     long GetInstanceOnHardpoint(char const* name) const;
-    // FindHardpointForGood(Arch2Good(desc->ArchID)), null for no desc.
     char const* FindHardpointForEquipDesc(EquipDesc const* desc, bool firstMatch) const;
-    // A hardpoint of the ship that can take goodID.
+    // A hardpoint that can take the item, null for none. firstMatch also accepts an occupied one.
     char const* FindHardpointForGood(unsigned goodID, bool firstMatch) const;
-    // The screen rect of the view box around position.
+    // Calculates m_ScreenRect; setCamera also sets the viewport of the camera.
     void ComputeScreenRect(Vector const* position, bool setCamera);
-    // Is hpType among m_HPTypes.
+    // Of the hp types from the last CollectHPTypes.
     bool HasHPType(int hpType) const;
-    // m_HPTypes = the hp types whose legal hardpoints include hpName.
+    // Finds the hp types that the ship allows on the hardpoint.
     void CollectHPTypes(char const* hpName);
-    // Does any hp type in m_HPTypes fall in group.
     bool HasHPTypeGroup(ShipViewHPGroup group) const;
-    // The Init fields one at a time.
     void SetViewSize(float const* newViewSize);
     void SetRotSpeed(Vector const* newRotSpeed);
     void SetObjectYpr(Vector const* newYpr);
     void SetAttachPosition(Vector const* newPosition);
-    // Rebuild m_HPList from the hardpoints of the shown equipment.
+    // Lists the hardpoints of the ship with their hp types.
     void BuildHardpointList();
     int GetHardpointListCount() const;
-    // &m_HPList[index], null out of range.
+    // Null outside the range.
     ShipViewHPEntry const* GetHardpointListEntry(int index) const;
 
     long GetInstance() const { return m_Instance; }
@@ -152,44 +133,42 @@ private:
     IDString m_ShipID;
     CClientMeshHolder m_ShipHolder;
     Matrix m_ObjectOrientation;
-    Vector m_ObjectYpr;                        // degrees
+    Vector m_ObjectYpr;                        // yaw, pitch, roll in degrees
     CSpaceCamera m_Camera;
-    unsigned char m_Ambient[4];                  // RGBA {0,0,0,0xff}
-    CEngineLight* m_Lights[8];                   // three used
+    unsigned char m_Ambient[4];                  // RGBA
+    CEngineLight* m_Lights[8];                   // owned
     int m_LightCount;
     Vector m_ViewSize;
-    Vector m_AttachPos;                        // the hardpoint position
+    Vector m_AttachPos;                        // from the hardpoint of the parent
     Vector m_ViewOffset;
     int m_ScreenRect[4];                         // left, top, right, bottom
-    float m_FramingRadius;                       // radius used to calculate the camera distance
-    // The camera distance PlaceCamera chose, and how far the wheel zoom has moved the camera
-    // from it (MouseWheelEvent); SetInstance zeroes the zoom.
+    float m_FramingRadius;                       // the camera distance is calculated from it
+    // Distance from PlaceCamera, and the change by the mouse wheel.
     float m_FramedReach;
     float m_ZoomOffset;
-    Vector m_Center;                           // bounds centre
+    Vector m_Center;                           // of the bounding box
     float m_FovY;
-    long m_Instance;                             // the framed engine instance (-1)
+    long m_Instance;                             // -1 = none
     EquipDescList m_Equipment;
     EquipVisualSet* m_Visuals;
     Vector m_RotAccum;
     Vector m_RotSpeed;
     long m_SelInstance;
     Vector m_DragYpr;
-    Vector m_DragLast;                         // the last drag angles
-    std::vector<CClientMeshHolder*> m_MountHolders; // a marker per hardpoint
-    std::vector<int> m_HPTypes;                  // the hp types of one hardpoint
+    Vector m_DragLast;                         // angles of the mouse at the last call
+    std::vector<CClientMeshHolder*> m_MountHolders; // owned; a marker per hardpoint
+    std::vector<int> m_HPTypes;                  // hp types of the hardpoint of the last CollectHPTypes
     std::vector<ShipViewHPEntry> m_HPList;
 
 private:
-    // One frame of the rotation by m_RotSpeed; without a speed the ship keeps the object's
-    // orientation.
+    // Turns by m_RotSpeed.
     void TurnShip();
-    // With no equipment shown, re-centres a hull that is much longer on one axis than on the
-    // others. turned holds the hull's rotation; its translation is overwritten.
+    // Centres a hull without equipment that is much longer on one axis. turned holds the rotation;
+    // its translation is overwritten.
     void CentreOnLongestAxis(Transform& turned);
-    // The name that comes first in m_HPList; the first of names when the list has none of them.
+    // The first name of names when the list has none of them.
     char const* FindFirstListed(std::vector<char const*> const& names) const;
-    // The caption table row for the hardpoint whose types m_HPTypes holds, -1 for none.
+    // Row of the text for m_HPTypes, -1 for none.
     int FindCaptionRow() const;
 
     CShipViewControl(CShipViewControl const&) = delete;

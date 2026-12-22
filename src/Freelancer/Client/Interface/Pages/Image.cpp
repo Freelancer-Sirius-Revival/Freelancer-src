@@ -1,7 +1,4 @@
-// The full-screen picture: loading a BMP or TGA into a BigImage, drawing it tiled over the
-// screen, and the widescreen alignment.
-//
-// The classes are declared in Image.h.
+// Loading and drawing of the full-screen picture.
 //
 // Retail: freelancer.exe, Client\Interface\Intro.cpp.
 
@@ -30,36 +27,31 @@
 #include <new>
 #include <string>
 
-// Types and helpers local to this file.
 namespace
 {
-    // Byte offsets of the TGA file header's fields.
+    // Byte offsets in the header of a TGA file.
     enum TGAHeaderOffset
     {
         TGA_ID_LENGTH = 0,
         TGA_COLOUR_MAP_TYPE = 1,
         TGA_IMAGE_TYPE = 2,
-        TGA_COLOUR_MAP_FIRST = 3,        // signed 16-bit
-        TGA_COLOUR_MAP_LENGTH = 5,       // signed 16-bit
+        TGA_COLOUR_MAP_FIRST = 3,        // signed 16 bits
+        TGA_COLOUR_MAP_LENGTH = 5,       // signed 16 bits
         TGA_COLOUR_MAP_ENTRY_BITS = 7,
-        TGA_WIDTH = 0xc,                 // signed 16-bit
-        TGA_HEIGHT = 0xe,                // signed 16-bit
+        TGA_WIDTH = 0xc,                 // signed 16 bits
+        TGA_HEIGHT = 0xe,                // signed 16 bits
         TGA_PIXEL_DEPTH = 0x10,
         TGA_HEADER_SIZE = 0x12,
     };
 
-    // The TGA header's image type (TGA_IMAGE_TYPE, low three bits).
+    // Low three bits of TGA_IMAGE_TYPE.
     constexpr unsigned char TGA_IMAGE_TYPE_MASK = 7;
     constexpr unsigned char TGA_COLOUR_MAPPED = 1;
     constexpr unsigned char TGA_GREYSCALE = 3;
-    // TGA_COLOUR_MAP_TYPE of an image that has a colour map.
     constexpr unsigned char TGA_HAS_COLOUR_MAP = 1;
-    // The palette of a greyscale image: one entry per grey level.
     constexpr int TGA_GREYSCALE_ENTRIES = 0x100;
-    // The bytes of one colour map entry before the pixels.
     constexpr int TGA_PALETTE_ENTRY_BYTES = 3;
 
-    // ImageMappedFile::Open's results.
     enum MappedFileResult
     {
         MAPPED_FILE_OK = 0,
@@ -70,8 +62,7 @@ namespace
 
     char const BIG_IMAGE_FAILED[] = "Failed to create a BigImage from an image source!\n";
 
-    // Sets one render state and puts the saved value back when destroyed. CUIImage::Draw builds
-    // seven; they are destroyed in reverse order.
+    // Restores the old value in the destructor.
     struct ImageRenderStateSave
     {
         ImageRenderStateSave(int newState, int value)
@@ -96,7 +87,7 @@ namespace
         ImageRenderStateSave& operator=(ImageRenderStateSave const&) = delete;
     };
 
-    // {D3DTEXTURESTAGESTATETYPE, value} pairs for stage 0 and stage 1, zero-terminated.
+    // Settings of the texture stages 0 and 1, ending with a zero type.
     struct TextureStageSetting
     {
         int Type;
@@ -119,8 +110,7 @@ namespace
         {D3DTSS_ALPHAARG2, D3DTA_CURRENT},
         {0, 0}};
 
-    // A file mapped into memory through an IFileSystem; CUIImage::LoadTGA keeps one on the
-    // stack. The constructor keeps a reference to the file system.
+    // A file mapped into memory. Holds a reference to the file system.
     struct ImageMappedFile
     {
         // Retail: 0x00575570
@@ -129,8 +119,6 @@ namespace
             Fs = newFs;
             if (Fs != nullptr)
                 Fs->AddRef();
-            // Mapping is left unwritten: Open stores it before anything reads it, and Close
-            // reads it only behind a valid Handle.
             Handle = NO_FILE_HANDLE;
             View = nullptr;
         }
@@ -159,7 +147,6 @@ namespace
             return MAPPED_FILE_VIEW_FAILED;
         }
 
-        // Release the file system reference even if opening or mapping the file failed.
         // Retail: 0x005659b0
         void Close()
         {
@@ -194,8 +181,7 @@ namespace
         ImageMappedFile& operator=(ImageMappedFile const&) = delete;
     };
 
-    // The pixel depth -- the colour-map entry size for a colour-mapped image, else the pixel
-    // depth -- equal to 32 means 8 alpha bits.
+    // For a colour-mapped image the depth is that of a colour map entry.
     // Retail: 0x005657d0
     bool TGAHasAlpha(unsigned char const* header)
     {
@@ -207,7 +193,6 @@ namespace
         return alphaBits > 0;
     }
 
-    // The header words are signed.
     // Retail: 0x00565800
     int TGAPaletteEntries(unsigned char const* header)
     {
@@ -232,7 +217,6 @@ namespace
         return value;
     }
 
-    // The number of set bits in one DIB colour mask.
     unsigned long CountMaskBits(unsigned long mask)
     {
         unsigned long count = 0;
@@ -272,7 +256,6 @@ void CUIImage::Release()
     }
 }
 
-// Only a BMP extension selects the bitmap loader. All other paths go to the TGA loader.
 // Retail: 0x00565430
 bool CUIImage::Load(char const* path)
 {
@@ -292,7 +275,6 @@ bool CUIImage::LoadBmp(char const* path)
     if (m_BigImage != nullptr)
         return true;
 
-    // Data path, a '\\' unless it is empty or already ends in one, tgaPath, then path.
     std::string fullPath(g_Display.DataPath.CStr());
     if (!fullPath.empty() && fullPath[fullPath.size() - 1] != '\\')
         fullPath.append("\\");
@@ -320,7 +302,6 @@ bool CUIImage::LoadBmp(char const* path)
             unsigned long blueBits = 8;
             if (compression != BI_RGB)
             {
-                // BI_BITFIELDS: the widths are the masks' bit counts.
                 redBits = CountMaskBits(dib.dsBitfields[0]);
                 greenBits = CountMaskBits(dib.dsBitfields[1]);
                 blueBits = CountMaskBits(dib.dsBitfields[2]);
@@ -330,8 +311,8 @@ bool CUIImage::LoadBmp(char const* path)
             unsigned long targetFormat = 0;
             PixelFormatFind(&targetFormat, 32, 8, 8, 8, 0);
 
-            // SrcFormat is the 32-bit target format and DstFormat the DIB's own: ximage chooses
-            // the texture format from SrcFormat and steps the pixels with DstFormat.
+            // ximage takes the texture format from SrcFormat and reads the pixels as DstFormat, so
+            // the two are swapped.
             BigImageDesc desc;
             desc.Size = sizeof(BigImageDesc);
             desc.InterfaceName = "BigImage";
@@ -367,7 +348,6 @@ bool CUIImage::LoadTGA(char const* path)
     if (m_BigImage != nullptr)
         return true;
 
-    // A "FileSystem" rooted at tgaPath under DALib::g_DataFileSystem.
     FileSystemDesc desc;
     desc.Init(GetIntroConfigState()->TGAPath, "FileSystem");
     IFileSystem* subFs = nullptr;
@@ -404,11 +384,9 @@ bool CUIImage::LoadTGA(char const* path)
             else
                 PixelFormatFind(&imageFormat, 0x18, 8, 8, 8, 0);
 
-            // Anything under 32 bits fails.
             unsigned long const bpp = PixelFormatGetDesc((int)imageFormat)->Bpp;
             if (bpp >= 0x20)
             {
-                // The header width and height are signed.
                 long const width = (long)TGAShort(header + TGA_WIDTH);
                 long const height = (long)TGAShort(header + TGA_HEIGHT);
                 unsigned long const pitch =
@@ -416,8 +394,6 @@ bool CUIImage::LoadTGA(char const* path)
                 unsigned long targetFormat = 0;
                 PixelFormatFind(&targetFormat, 0x20, 8, 8, 8, 8);
 
-                // The pixels follow the header, the id field and, for a colour-mapped image, the
-                // palette.
                 unsigned char const* pixels = nullptr;
                 if ((header[TGA_IMAGE_TYPE] & TGA_IMAGE_TYPE_MASK) == TGA_COLOUR_MAPPED)
                     pixels = header + header[TGA_ID_LENGTH] +
@@ -430,7 +406,7 @@ bool CUIImage::LoadTGA(char const* path)
                 imageDesc.InterfaceName = "BigImage";
                 imageDesc.Pipeline = DALib::g_Pipeline;
                 imageDesc.ImageSource = nullptr;
-                imageDesc.SrcFormat = &targetFormat; // see LoadBmp
+                imageDesc.SrcFormat = &targetFormat; // swapped as in LoadBmp
                 imageDesc.DstFormat = &imageFormat;
                 imageDesc.Pixels = pixels;
                 imageDesc.Width = (unsigned long)width;
@@ -457,7 +433,6 @@ bool CUIImage::LoadTGA(char const* path)
     return result;
 }
 
-// Variables local to this file.
 namespace
 {
     int s_ImageWidescreenAlign = 0;
@@ -468,7 +443,7 @@ void ImageSetWidescreenAlign(int side)
     s_ImageWidescreenAlign = side;
 }
 
-// Draw the 4:3 image with the selected alignment. Only the render states are restored.
+// Restores the render states but not the texture stages.
 // Retail: 0x00565a10
 void CUIImage::Draw()
 {
@@ -485,7 +460,6 @@ void CUIImage::Draw()
     ImageRenderStateSave destBlend(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
     ImageRenderStateSave alphaBlend(D3DRS_ALPHABLENDENABLE, TRUE);
 
-    // The two stage tables are not restored.
     IRenderPipeline* pipeline = DALib::g_Pipeline;
     for (TextureStageSetting const* setting = IMAGE_STAGE0; setting->Type != 0; ++setting)
         pipeline->SetTextureStageState(0, setting->Type, setting->Value);
@@ -493,9 +467,7 @@ void CUIImage::Draw()
         pipeline->SetTextureStageState(1, setting->Type, setting->Value);
 
     RECT dest;
-    // Hor+: the 4:3 picture keeps its own aspect instead of stretching -- centred, or against
-    // the edge ImageSetWidescreenAlign asked for (the main menu logo). The original stretches
-    // it over the whole surface: left 0, top = height, right = width, bottom 0.
+    // Decomp-only widescreen: the picture keeps 4:3.
     LONG const imageWidth = (LONG)(WidescreenEquivalentSurfaceWidth() + 0.5);
     LONG const spare = (LONG)g_RenderSurfaceWidth - imageWidth;
     if (s_ImageWidescreenAlign < 0)

@@ -1,5 +1,4 @@
-// PageOptions: the main-menu Options page, which hosts the NN_Preferences control. Declared in
-// PageOptions.h.
+// CPageOptions.
 //
 // Retail: freelancer.exe, Client\Interface\Intro.cpp, class PageOptions.
 
@@ -10,7 +9,6 @@
 #include "Interface/WinControl.h"
 #include "MenuNavState.h"
 
-// Variables local to this file.
 namespace
 {
     CPageOptions s_PageOptions;
@@ -29,12 +27,10 @@ CPageOptions::~CPageOptions()
 {
 }
 
-// Create preferences as a separate root window. MenuNavState polls it for closure.
+// NN_Preferences has no parent.
 // Retail: 0x00573650
 bool CPageOptions::Create(CWin3D* newParent, void* /*Payload*/)
 {
-    // With no page data CMasterWin::Create only reparents, registers and sets the flags; its
-    // result is not tested.
     UIPage::CMasterWin::Create(newParent, nullptr);
     Result = MENU_STATE_NONE;
     CWin3D* const created =
@@ -43,7 +39,6 @@ bool CPageOptions::Create(CWin3D* newParent, void* /*Payload*/)
     return true;
 }
 
-// Consume double clicks and play the selection sound for every button command.
 // Retail: 0x005736a0
 bool CPageOptions::ProcessMessage(unsigned msg, unsigned command, unsigned /*param3*/)
 {

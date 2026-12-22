@@ -1,5 +1,4 @@
-// CPageAccountSelect: the multiplayer "enter your CD key" page. Declared in
-// PageAccountSelect.h.
+// CPageAccountSelect.
 //
 // Retail: freelancer.exe, Client\Interface\Intro.cpp, class PageAccountSelect.
 
@@ -28,28 +27,23 @@
 #include <wctype.h>
 #include <vector>
 
-// Helpers local to this file.
 namespace
 {
     CPageAccountSelect s_PageAccountSelect;
 
-    // The key field's allow list, handed to AddFilterChars with its terminator counted.
     wchar_t const ACCOUNT_ID_CHARS[] = L"0123456789-ABCDEF";
 
-    // The characters of a text account key.
     constexpr int ACCOUNT_KEY_LENGTH = 40;
 
-    // The slide of the buttons and the key box: m_SlideT runs from SLIDE_IN_START up past
-    // SLIDE_IN_END at SLIDE_SPEED per second (frame time capped at SLIDE_IN_MAX_FRAME_SECONDS),
-    // is parked at SLIDE_SETTLED once in place, and on leaving runs from 0 down to
-    // SLIDE_OUT_HIDDEN.
+    // m_SlideT goes from SLIDE_IN_START to SLIDE_IN_END while the page moves in, stays at
+    // SLIDE_SETTLED, and goes from 0 to SLIDE_OUT_HIDDEN while it moves out.
     constexpr double SLIDE_IN_START = -1.5;
     constexpr double SLIDE_IN_END = 1.0;
     constexpr double SLIDE_SETTLED = 2.0;
     constexpr double SLIDE_SPEED = 1.5;
     constexpr double SLIDE_IN_MAX_FRAME_SECONDS = 0.5;
     constexpr double SLIDE_OUT_HIDDEN = -0.9;
-    // The slide-in times between which each frame plays the swish sound.
+    // The sound plays between these times.
     constexpr double SLIDE_IN_SWISH_FROM = -0.8;
     constexpr double SLIDE_IN_SWISH_TO = -0.1;
 } // namespace
@@ -68,7 +62,6 @@ CPageAccountSelect::CPageAccountSelect()
     , m_Explain(nullptr)
     , m_AccountBox(nullptr)
 {
-    // The page data pointer is taken before the descriptor is built.
 }
 
 // Retail: 0x00573470
@@ -76,11 +69,9 @@ CPageAccountSelect::~CPageAccountSelect()
 {
 }
 
-// Pre-fill the account ID when a key is available. The field stays hidden during entry.
 // Retail: 0x005727f0
 bool CPageAccountSelect::Create(CWin3D* newParent, void* /*Payload*/)
 {
-    // CMasterWin::Create with no payload.
     if (!UIPage::CMasterWin::Create(newParent, nullptr))
         return false;
     Result = MENU_STATE_NONE;
@@ -99,7 +90,6 @@ bool CPageAccountSelect::Create(CWin3D* newParent, void* /*Payload*/)
 
     LoadStyledIDs(m_ExplainText, TEXT_STYLE_BODY, IDS_MP_ACCOUNT_ID_HELP);
 
-    // The key field: the hex-and-dash allow list shown upper case, '-' for anything refused.
     m_AccountID->SetFixedStyle(true);
     m_AccountID->SetIMEEnabled(false);
     {
@@ -123,13 +113,10 @@ bool CPageAccountSelect::Create(CWin3D* newParent, void* /*Payload*/)
     m_AccountID->SetCaseMode(RICH_CASE_UPPER);
     m_AccountID->SetFilterIsAllowList(true);
 
-    // The explanation shows m_ExplainText by reference.
     m_Explain->ClearContent();
     m_Explain->AppendReference(m_ExplainText);
     m_Explain->SetAutoScrollbar(true);
 
-    // A key of ACCOUNT_KEY_LENGTH characters fits with its terminator (the original's buffer
-    // does not hold it).
     char textKey[ACCOUNT_KEY_LENGTH + 1];
     if (CPlayerAccount::GenerateTextKey(textKey))
     {
@@ -163,11 +150,9 @@ void CPageAccountSelect::Destroy()
     m_AccountBox = nullptr;
 }
 
-// Reveal the edit field on arrival and publish the next state only after the exit slide.
 // Retail: 0x00572cc0
 void CPageAccountSelect::Update()
 {
-    // A NaN m_SlideT still runs the slide-in.
     if (!(m_SlideT > SLIDE_IN_END) && !m_Leaving)
     {
         double dt = GetClientFrameTimeCapped();
@@ -206,7 +191,6 @@ void CPageAccountSelect::Update()
             PlayUISoundSlot(UI_SOUND_MOTION_SWISH);
     }
 
-    // Leaving skips the cap of the frame time used on entry.
     if (m_Leaving && m_LeaveDirection != ACCOUNT_SELECT_LEAVE_NONE)
     {
         m_SlideT = m_SlideT - GetClientFrameTimeCapped() * SLIDE_SPEED;
@@ -233,11 +217,10 @@ void CPageAccountSelect::Update()
         }
     }
 
-    // Win3D's child walk.
     CWin3D::Update();
 }
 
-// Enter submits the key like Select Server, but only button commands play the click sound.
+// Only the buttons make a sound.
 // Retail: 0x00573010
 bool CPageAccountSelect::ProcessMessage(unsigned msg, unsigned command, unsigned /*param3*/)
 {
@@ -263,7 +246,7 @@ bool CPageAccountSelect::ProcessMessage(unsigned msg, unsigned command, unsigned
     return false;
 }
 
-// Validate a lowercase copy. An invalid key consumes the command and leaves the page open.
+// The key is compared in lower case.
 bool CPageAccountSelect::SubmitTypedKey()
 {
     wchar_t typed[ACCOUNT_KEY_LENGTH + 2];
@@ -275,7 +258,6 @@ bool CPageAccountSelect::SubmitTypedKey()
     wcstombs(narrow.data(), typed, count);
     if (!CPlayerAccount::SetTextKey(narrow.data()))
     {
-        // The "invalid key" error, run modally; the page stays.
         CNNError::RunModal(IDS_ERR_ACCOUNT_ID_NOT_VALID, false, nullptr);
         m_LeaveDirection = ACCOUNT_SELECT_LEAVE_NONE;
         return true;
@@ -287,8 +269,6 @@ bool CPageAccountSelect::SubmitTypedKey()
 // Retail: 0x005733b0
 bool CPageAccountSelect::OnEvent(unsigned msgID)
 {
-    // USER_CANCEL leaves back to the main menu; anything else goes to the base handler, which
-    // returns false.
     if (msgID != USER_CANCEL)
         return UIPage::CMasterWin::OnEvent(msgID);
     BeginLeave(ACCOUNT_SELECT_LEAVE_BACK);

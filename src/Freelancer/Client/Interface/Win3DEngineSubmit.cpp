@@ -1,6 +1,4 @@
-// Submitting an engine instance for a UI widget (plain, tinted, material, outlined), the
-// cursor unproject through the Win3D scene camera, and the ray-versus-box hit test. Declared in
-// Win3DEngineSubmit.h.
+// Drawing of interface meshes with override materials, and the ray test.
 //
 // Retail: freelancer.exe, Win3D engine submit helpers.
 
@@ -26,16 +24,14 @@
 
 CSpaceCamera g_Win3DSceneCamera;
 
-// Types and helpers local to this file.
 namespace
 {
-    // FLAppearance's override table and ColorizeMaterial's parameter indices.
+    // Indices of the override materials and of the parameters of ColorizeMaterial.
     constexpr unsigned long COLORIZE_MATERIAL = 0;
     constexpr unsigned char WIRE_MATERIAL = 1;
     constexpr unsigned long COLORIZE_AMBIENT = 0;
     constexpr unsigned long COLORIZE_OPTIONS = 10;
 
-    // A colour byte times BYTE_TO_UNIT gives the 0..1 channel of a material parameter.
     constexpr float BYTE_TO_UNIT = 1.0f / 255.0f;
 
     IRenderPipeline* GetPipe()
@@ -45,7 +41,6 @@ namespace
 
     void ApplyDepthStates(IRenderPipeline* pipe, bool depthTested)
     {
-        // Set: D3DCMP_LESSEQUAL, no z write; else D3DCMP_ALWAYS, z write on.
         if (depthTested)
         {
             pipe->SetRenderState(D3DRS_ZFUNC, D3DCMP_LESSEQUAL);
@@ -58,12 +53,11 @@ namespace
         }
     }
 
-    // Cross the centre plane of axis A in front of the origin. Both remaining coordinates
-    // must fall strictly inside the rectangle.
+    // Whether the ray crosses the plane through the middle of the box, across axis A, within the
+    // rectangle.
     bool SlabHitStrict(float originA, float originB, float originC, float dirA, float dirB,
                        float dirC, float halfB, float halfC)
     {
-        // t is rounded to float.
         if (dirA == 0.0f)
             return false;
         float const t = -(originA / dirA);
@@ -77,16 +71,13 @@ namespace
     }
 } // namespace
 
-// The plain draw leaves both depth states in effect for the next submission.
+// The depth states stay set.
 // Retail: 0x0059efa0
 void CClientMeshHolder::SubmitWin3DEngineInstance(void* archAnchor, bool depthTested,
                                                   float scale, unsigned long flags)
 {
-    // The depth states are not restored.
     ApplyDepthStates(GetPipe(), depthTested);
 
-    // A scale other than 1 passes a scaled identity with DRAW_ROTATE_OFFSET | DRAW_CONJUGATE;
-    // else no matrix.
     Transform const* xform = nullptr;
     unsigned long slotFlags = flags;
     Transform scaleMtx;
@@ -101,7 +92,6 @@ void CClientMeshHolder::SubmitWin3DEngineInstance(void* archAnchor, bool depthTe
     DALib::g_Renderer->RenderInstance(archAnchor, EngineInstance, 1.0f, slotFlags, xform, nullptr);
 }
 
-// Tint a borrowed override material for the wire pass, then restore both depth states.
 // Retail: 0x00434310
 void SubmitWin3DTintedEngineInstance(void* archAnchor, InstanceIndex engineInstance,
                                      unsigned char materialSelector, unsigned long flags,
@@ -113,7 +103,6 @@ void SubmitWin3DTintedEngineInstance(void* archAnchor, InstanceIndex engineInsta
     if (engineInstance == INVALID_INSTANCE_INDEX)
         return;
 
-    // The two depth states saved, then set; restored at the end.
     IRenderPipeline* const pipe = GetPipe();
     int savedDepthFunc = 0;
     int savedZWrite = 0;
@@ -166,17 +155,14 @@ void SubmitWin3DTintedEngineInstanceWrapped(void* archAnchor, InstanceIndex engi
                                             bool depthTested, float scale,
                                             unsigned long flags)
 {
-    // 0x200 has no reader in RendComp.
+    // Nothing in RendComp reads 0x200.
     unsigned long orFlags = flags | DRAW_NO_VERTEX_COPY | 0x200;
     if (!drawChildren)
         orFlags |= DRAW_NO_CHILDREN;
-    // The material selector is the constant 1.
     SubmitWin3DTintedEngineInstance(archAnchor, engineInstance, WIRE_MATERIAL, orFlags, colour,
                                     depthTested, scale);
 }
 
-// Colorize the instance and optionally its children. The options bit selects the override's
-// own texture instead of binding the replaced material.
 // Retail: 0x00433f40
 int SubmitWin3DMaterialEngineInstance(void* camera, InstanceIndex engineInstance, bool drawChildren,
                                       ColorRGBA8 const& colour,
@@ -239,7 +225,7 @@ int SubmitWin3DMaterialEngineInstance(void* camera, InstanceIndex engineInstance
     return result;
 }
 
-// Write depth with the black pass before drawing the depth-tested wire outline.
+// The black mesh writes the depth that hides wires behind it.
 // Retail: 0x00434670
 void SubmitWin3DOutlinedEngineInstance(void* camera, InstanceIndex engineInstance,
                                        bool drawChildren, ColorRGBA8 const& colour,
@@ -254,15 +240,11 @@ void SubmitWin3DOutlinedEngineInstance(void* camera, InstanceIndex engineInstanc
     SubmitWin3DTintedEngineInstance(camera, engineInstance, WIRE_MATERIAL, orFlags, colour, true, scale);
 }
 
-// A hit on any of the three centre planes counts. The rectangle edges are excluded.
 // Retail: 0x005a1130
 bool Win3DRayHitsAABBHalfExtents(Vector const* halfExtents, Transform const* xform,
                                  Vector const* rayDir)
 {
-    // The ray direction is inverse-transformed as a point: localDir = out + translation,
-    // localOrigin = -translation. Then the plane
-    // crossing on each axis whose direction is non-zero: t > 0 and both other coordinates
-    // strictly inside their halves.
+    // The ray starts at the origin of the world.
     if (halfExtents->x == 0.0f && halfExtents->y == 0.0f && halfExtents->z == 0.0f)
         return false;
 

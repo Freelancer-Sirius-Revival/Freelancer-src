@@ -1,11 +1,8 @@
-// UIPage: IUIPage, CPage and CMasterWin, the objects a PAGE_*.page layout becomes once
-// instantiated, plus the helpers shared by the UI* widgets' SetTransform and Draw overrides.
+// The windows of a page file: CPage creates them, CMasterWin is the window around them.
 //
 // Retail: freelancer.exe, Client\Interface UIPage.
 
 #pragma once
-
-// CMasterWin derives from CWin3D; the UI* widgets from CWinControl, CTextWin or CWinObject.
 
 #include "Interface/EventHandler.h"
 #include "UIPageDesc.h"
@@ -16,46 +13,38 @@
 #include <map>
 #include <string>
 
-// Shared body of the UI* SetTransform overrides after their orientation / position calls: with
-// M = mat (the placement rotation) and z = the new translation z,
-//   outWidth  = |(M * (width, 0, z)).x - (M * (0, 0, z)).x|
-//   outHeight = |(M * (0, height, z)).y - (M * (0, 0, z)).y|
+// Size of a widget after the rotation mat. z is the depth of the widget.
 void UIWidgetProjectExtent(Matrix const* mat, float z, float width, float height,
                            float* outWidth, float* outHeight);
 
-// While set, the Draw overrides of CUIStaticText, CUITextMsgButton, CUIListBox, CUIWinObject
-// and CUIWinDeform frame their widget in red. freelancer.ini [Developer] menu_layout_frames sets
-// it.
+// The widgets draw a red frame around their area ([Developer] menu_layout_frames of
+// freelancer.ini).
 extern bool g_UIPageLayoutFrames;
 
-// The frame block those Draw overrides share: the model view from the Win3D scene camera and
-// model, texture / cull / depth test / blend off, colour (0xff, 0, 0), then a line loop
-// (x0, y0) (x1, y0) (x1, y1) (x0, y1) at z = 0.
+// A red rectangle in the coordinates of model.
 void UIPageDrawLayoutFrame(Transform const* model, float x0, float y0, float x1, float y1);
 
 namespace UIPage
 {
-    // The widget lookup a built page offers: by position in name order or by instance name.
+    // Access to the widgets of a page.
     class IUIPage
     {
     public:
         virtual ~IUIPage() {}
-        // Widget count.
         virtual unsigned GetCount() = 0;
-        // The index-th widget name in map order, or null.
+        // In the order of the names. Null when index is too large.
         virtual char const* GetWidgetName(unsigned index) = 0;
-        // The index-th widget in map order, or null.
+        // As GetWidgetName.
         virtual CWin3D* GetWidget(unsigned index) = 0;
-        // Widget by instance name, or null.
+        // Null when there is none.
         virtual CWin3D* FindWidget(char const* name) = 0;
     };
 
-    // The widgets one PAGE_*.page layout built, by instance name.
+    // Owns the widgets of a page.
     class CPage : public IUIPage  // retail: Page
     {
     public:
         CPage();
-        // Delete every mapped widget, then the map.
         ~CPage() override;
 
         unsigned GetCount() override;
@@ -63,9 +52,8 @@ namespace UIPage
         CWin3D* GetWidget(unsigned index) override;
         CWin3D* FindWidget(char const* name) override;
 
-        // Build every entry through the WINFACTORY registry, place it and
-        // record it by name. Returns the result of the last child recursion (1 for an empty
-        // array); a factory miss returns 0 at once.
+        // Creates the widgets and places them with mat. False for an unknown widget type; the
+        // widgets before it stay.
         bool Instantiate(UIWidgetEntry** entries, CWin3D* parent, Transform const* mat);
 
     private:
@@ -75,24 +63,21 @@ namespace UIPage
         CPage& operator=(CPage const&) = delete;
     };
 
-    // A new CPage, Instantiate(data->Entries, parent, mat); on failure the page is deleted and
-    // null returned.
+    // Null for an unknown widget type.
     CPage* CreatePage(UIPageData* data, Transform const* mat, CWin3D* parent);
 
-    // The root window of a PAGE screen: Create builds the CPage from the screen's UIPageData,
-    // and the IUIPage lookups go through it. OnEvent consumes no command; the PAGE screens that
-    // derive from it override it.
+    // Base of the pages of the main menu.
     class CMasterWin : public CWin3D, public IUIPage, public CEventHandler  // retail: MasterWin
     {
     public:
-        // data is the owning screen's UIPageDesc::GetPageData().
+        // data must outlive the window.
         explicit CMasterWin(UIPageData* data);
         ~CMasterWin() override;
 
         bool Create(CWin3D* newParent, void* payload) override;
         void Destroy() override;
 
-        // The IUIPage functions forward to m_PageObject (0 when there is none).
+        // Without a created page they return 0 or null.
         unsigned GetCount() override;
         char const* GetWidgetName(unsigned index) override;
         CWin3D* GetWidget(unsigned index) override;

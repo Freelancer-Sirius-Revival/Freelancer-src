@@ -1,5 +1,4 @@
-// CUITable: row and column edges, per-cell rich text windows, selection and drawing of the
-// PAGE_*.page grid widget. Declared in UITable.h.
+// CUITable.
 //
 // Retail: freelancer.exe, class UITable.
 
@@ -17,16 +16,12 @@
 
 #include <math.h>
 
-// Helpers local to this file.
 namespace
 {
-    // The default frame, selected-row and hovered-row colours, read only by the constructor and
-    // never written. R, G, B, A byte order.
     ColorRGBA8 const UI_TABLE_FRAME_RGBA = {0x00, 0xff, 0x00, 0xff};
     ColorRGBA8 const UI_TABLE_SELECTED_RGBA = {0xa0, 0x00, 0x00, 0xa0};
     ColorRGBA8 const UI_TABLE_HOVERED_RGBA = {0x80, 0x80, 0x80, 0x80};
 
-    // The seven render states both halves of Draw set.
     void UITableSetDrawStates()
     {
         DALib::g_Pipeline->SetRenderState(D3DRS_ZENABLE, 0);
@@ -39,7 +34,6 @@ namespace
     }
 } // namespace
 
-// Draw's highlight quad for the given row.
 void CUITable::DrawRowQuad(ColorRGBA8 const& colour, unsigned row) const
 {
     Win3DColor4Ubv(colour);
@@ -59,8 +53,6 @@ void CUITable::DrawRowQuad(ColorRGBA8 const& colour, unsigned row) const
     Win3DEnd();
 }
 
-// The mouse ray scaled onto the table's z plane, then taken into table space through
-// m_InverseTransform.
 Vector CUITable::RayToLocal(Vector const* ray) const
 {
     double const scale = (double)Placement.translation.z / ray->z;
@@ -104,7 +96,6 @@ CUITable::~CUITable()
 {
 }
 
-// Reposition only the columns adjoining a moved edge.
 // Retail: 0x00597ff0
 bool CUITable::SetColumnEdge(unsigned index, float x)
 {
@@ -130,7 +121,6 @@ bool CUITable::SetColumnEdge(unsigned index, float x)
     return true;
 }
 
-// Moving a horizontal edge lays out both adjacent rows.
 // Retail: 0x00598100
 bool CUITable::SetRowEdge(unsigned index, float y)
 {
@@ -157,7 +147,6 @@ bool CUITable::SetRowEdge(unsigned index, float y)
     return true;
 }
 
-// Place and resize the affected cell windows. A zero count extends to the end of that axis.
 // Retail: 0x00598210
 void CUITable::Layout(unsigned rowStart, unsigned rowCount, unsigned colStart, unsigned colCount)
 {
@@ -173,14 +162,11 @@ void CUITable::Layout(unsigned rowStart, unsigned rowCount, unsigned colStart, u
     unsigned const colEnd = colStart + colCount;
     for (unsigned row = rowStart; row < rowEnd; ++row)
     {
-        // Height of the row: to the next edge, the last one to -m_Height.
         float const rowHeight = row < (unsigned)m_RowEdges.size() - 1
                                     ? m_RowEdges[row] - m_RowEdges[row + 1]
                                     : m_RowEdges[row] + m_Height;
         for (unsigned col = colStart; col < colEnd; ++col)
         {
-            // The element address, or 0 when either index or the flat index is out of range.
-            // A null address skips the cell, as an empty one is.
             CBaseRichTextWin** cell = nullptr;
             if (row < m_RowEdges.size() && col < m_ColumnEdges.size())
             {
@@ -191,7 +177,6 @@ void CUITable::Layout(unsigned rowStart, unsigned rowCount, unsigned colStart, u
             if (cell == nullptr || *cell == nullptr)
                 continue;
 
-            // Cell transform = this transform * (identity, (column edge, row edge, 0)).
             Transform offset;
             Win3DIdentityRotation3X3(&offset.rotation);
             offset.translation = {m_ColumnEdges[col], m_RowEdges[row], 0.0f};
@@ -207,7 +192,7 @@ void CUITable::Layout(unsigned rowStart, unsigned rowCount, unsigned colStart, u
     }
 }
 
-// Allocate slots for the cell windows and evenly space the grid before the first layout.
+// The cells have no windows yet.
 // Retail: 0x00598490
 bool CUITable::Create(CWin3D* newParent, void* data)
 {
@@ -227,7 +212,6 @@ bool CUITable::Create(CWin3D* newParent, void* data)
         m_Rows.resize((unsigned)table->RowCount, prototype);
     }
 
-    // Evenly spaced edges: rows going down from 0, columns going right from 0. No Layout here.
     if (m_ColumnEdges.empty() || m_RowEdges.empty())
         return true;
 
@@ -243,7 +227,6 @@ bool CUITable::Create(CWin3D* newParent, void* data)
 // Retail: 0x005987e0
 void CUITable::SetTransform(Transform const* newXform)
 {
-    // Both setters are virtual calls; then the inverse and a full Layout.
     SetOrientation(&newXform->rotation);
     SetPosition(&newXform->translation);
     InvertAffineTransform(Placement, m_InverseTransform);
@@ -258,7 +241,6 @@ void CUITable::SetPosition(Vector const* newPosition)
     Layout(0, 0, 0, 0);
 }
 
-// Follow a captured drag or arm an edge for the next press. Column edges take priority.
 // Retail: 0x005988c0
 void CUITable::Update()
 {
@@ -266,7 +248,6 @@ void CUITable::Update()
 
     if (Win3DGetCapture() == this && m_Dragging)
     {
-        // Dragging an edge: follow the mouse with the grab offset kept.
         Vector ray;
         Win3DGetMouseRay(&ray);
         Vector const local = RayToLocal(&ray);
@@ -291,7 +272,6 @@ void CUITable::Update()
     m_Hovered = false;
     m_DragArmed = false;
     m_Dragging = false;
-    // Outside the table: nothing more, no SetCursor either.
     if (!(local.x >= 0.0f))
         return;
     if (!(local.x < m_Width))
@@ -334,7 +314,6 @@ void CUITable::Update()
             m_DragArmed = true;
             return;
         }
-        // Above this edge, at or below the next one, or unordered: next row.
         if (!(local.y <= edge) || !(local.y > next))
         {
             ++i;
@@ -350,7 +329,6 @@ void CUITable::Update()
     SetCursor(m_DefaultCursor);
 }
 
-// Draw highlights behind the child windows and the grid in front of them.
 // Retail: 0x00598c40
 void CUITable::Draw()
 {
@@ -386,7 +364,6 @@ void CUITable::Draw()
     Win3DEnd();
 }
 
-// A left press selects a hovered row or captures the mouse for an armed edge.
 // Retail: 0x00599090
 bool CUITable::MouseEvent(Win3DMouseEvent const* event)
 {
@@ -396,7 +373,6 @@ bool CUITable::MouseEvent(Win3DMouseEvent const* event)
         {
             if (m_Hovered)
             {
-                // Press on the hovered row: select it when it is both selectable and hoverable.
                 unsigned const row = m_HoveredRow;
                 if (row < m_RowEdges.size() && m_Rows[row].Selectable
                     && m_Rows[row].Hoverable)
@@ -408,7 +384,6 @@ bool CUITable::MouseEvent(Win3DMouseEvent const* event)
             }
             if (m_DragArmed)
             {
-                // Press on an edge: take the capture and start dragging.
                 CWin3D::PushCapture(this);
                 m_Dragging = true;
                 return true;
@@ -421,7 +396,6 @@ bool CUITable::MouseEvent(Win3DMouseEvent const* event)
             return true;
         }
     }
-    // Bubble to the parent, false at the root.
     if (m_Parent != nullptr)
         return m_Parent->MouseEvent(event);
     return false;
@@ -430,8 +404,6 @@ bool CUITable::MouseEvent(Win3DMouseEvent const* event)
 // Retail: 0x00599160
 bool CUITable::HitTest(Vector const* ray)
 {
-    // The given ray on the table plane, in table space, inside
-    // [0, m_Width) x (-m_Height, 0].
     Vector const local = RayToLocal(ray);
     if (!(local.x >= 0.0f))
         return false;

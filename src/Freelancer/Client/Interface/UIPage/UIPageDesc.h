@@ -1,5 +1,4 @@
-// The PAGE_*.page layout descriptor: the list of widget entries a page file parses into, kept by
-// every PAGE screen and loaded on demand.
+// UIPageDesc: the content of a page file (PAGE_*.page), one widget per line.
 //
 // Retail: freelancer.exe, the PAGE_*.txt loader.
 
@@ -8,115 +7,108 @@
 #include <list>
 #include <set>
 
-// One widget line.
 struct UIWidgetEntry
 {
-    char* TypeName;          // "UIStaticText", ... (the widget factory key)
-    void* Payload;           // type-specific blob (one of the UIPayload* structs below)
-    char* InstanceName;      // nickname; key of the UIPage::CPage name map
-    float Left;              // 1st float -- translation X in CPage::Instantiate
-    float Top;               // 2nd float -- translation Y
-    float Right;             // 3rd float -- also the payload's Right
-    float Bottom;            // 4th float -- also the payload's Bottom
-    // Child entry array (null-terminated) walked by Instantiate's recursion. The loader always
-    // writes 0 here.
+    char* TypeName;          // "UIStaticText", ...
+    void* Payload;           // a UIPayload... for the type
+    char* InstanceName;      // name for CPage::FindWidget
+    float Left;
+    float Top;
+    float Right;             // width
+    float Bottom;            // height
+    // Ends with null. The page file cannot define children, so this is null.
     UIWidgetEntry** NestedChildren;
 };
 
-// CUIStaticText / CUITextEdit payload
+// For CUIStaticText and CUITextEdit.
 struct UIPayloadText
 {
-    float Right;             // 3rd float
-    float Bottom;            // 4th float
-    wchar_t* CaptionUTF16;   // optional "%[^"]" caption, each byte sign-extended
+    float Right;             // width, as in the other payloads
+    float Bottom;            // height
+    wchar_t* CaptionUTF16;   // can be empty
 };
 
-// CUITextMsgButton payload
+// For CUITextMsgButton.
 struct UIPayloadTextMsgButton
 {
     float Right;
     float Bottom;
-    wchar_t* CaptionUTF16;   // caption, each byte sign-extended
-    int Command;             // the float after the caption, truncated
-    int CaptionID;           // nonzero overrides CaptionUTF16
-    // "<none>" → nullptr; "" / "<default>" → g_UIPageDefaultStyle; anything else → a copy
+    wchar_t* CaptionUTF16;
+    int Command;             // param2 of WIN_MSG_COMMAND
+    int CaptionID;           // string id of the text, 0 = CaptionUTF16
+    // Path of the mesh, "<default>", or null for none ("<none>").
     char* StyleName;
 };
 
-// CUIListBox / CUIWinDeform / CUIRichTextWin / CUIShipViewControl payload
+// For CUIListBox, CUIWinDeform, CUIRichTextWin and CUIShipViewControl.
 struct UIPayloadBounds
 {
     float Right;
     float Bottom;
 };
 
-// CUIWinObject payload
+// For CUIWinObject.
 struct UIPayloadWinObject
 {
     float Right;
     float Bottom;
-    char* MeshPath;          // trailing %s (mesh path)
-    float Depth;             // 5th float
+    char* MeshPath;
+    float Depth;             // z of the mesh
 };
 
-// CUITable / CUIFastTable payload
+// For CUITable and CUIFastTable.
 struct UIPayloadTable
 {
     float Right;
     float Bottom;
-    int RowCount;            // fifth float, truncated
-    int ColumnCount;         // sixth float, truncated
+    int RowCount;
+    int ColumnCount;
 };
 
-// CUIScroll / CUICycle payload
+// For CUIScroll and CUICycle.
 struct UIPayloadScrollCycle
 {
     float Right;
     float Bottom;
-    float RangeMin;          // 5th float
-    float RangeMax;          // 6th float
-    float Page;              // 7th float
-    float Step;              // 8th float
-    bool Horizontal;      // trailing %d != 0 (false when absent)
+    float RangeMin;
+    float RangeMax;
+    float Page;              // size of the visible part
+    float Step;              // change per click on an arrow
+    bool Horizontal;
 };
 
-// What GetPageData returns and UIPage::CMasterWin keeps in m_PageData.
 struct UIPageData
 {
-    UIWidgetEntry** Entries;       // null-terminated copy of the list, or null
+    UIWidgetEntry** Entries;       // ends with null; null before LoadFromFile
 };
 
-// The shared StyleName for "" and "<default>".
 extern char g_UIPageDefaultStyle[];
 
-// A parsed PAGE_*.page file: the entry list in file order, the UIPageData CMasterWin keeps, and
-// the set of every block the loader allocated (deleted on reload and on destruction).
+// Owns all memory of the entries. LoadFromFile and the destructor free it.
 class UIPageDesc
 {
 public:
     UIPageDesc();
-    // Every tracked block is deleted, then the containers go.
     ~UIPageDesc();
 
-    // True when the file opened and every line parsed.
+    // False when the file cannot be opened or a line is wrong. The old content is lost in both
+    // cases.
     bool LoadFromFile(char const* fullPath);
 
     UIPageData* GetPageData() { return &m_Data; }
 
 private:
-    // Delete every tracked block and erase it from the set.
     void ClearAllocations();
-    // operator new, recorded in m_Allocations.
+    // The memory is freed by ClearAllocations.
     void* TrackedNew(unsigned size);
     char* TrackedDup(char const* src);
     wchar_t* TrackedWiden(char const* src);
     UIWidgetEntry* NewEntry(char const* type, char const* name, float left, float top,
                              float right, float bottom);
-    // One line of a page file as an entry; type holds its first word. Null for an unknown type or
-    // a wrong number of fields. command keeps the value of the last UITextMsgButton line that
-    // had one.
+    // type is the first word of the line. Null for an unknown type or a wrong number of fields.
+    // command keeps its value when the line has none.
     UIWidgetEntry* ParseLine(char const* line, char* type, float& command);
-    // The lines of one type or of several types with the same fields; null on a field-count miss.
+    // Null for a wrong number of fields.
     UIWidgetEntry* ParseTextLine(char const* line, char* type, char* name);
     UIWidgetEntry* ParseTextMsgButtonLine(char const* line, char* type, char* name,
                                           float& command);
@@ -124,7 +116,7 @@ private:
     UIWidgetEntry* ParseBoundsLine(char const* line, char* type, char* name);
     UIWidgetEntry* ParseTableLine(char const* line, char* type, char* name);
     UIWidgetEntry* ParseScrollCycleLine(char const* line, char* type, char* name);
-    // m_EntryList as the null-terminated array m_Data.Entries.
+    // Fills m_Data.
     void PublishEntries();
 
     std::list<UIWidgetEntry*> m_EntryList;

@@ -1,4 +1,4 @@
-// Definitions of the NeuroNet UI palette and the pulse helpers. See UIPulse.h.
+// The pulsing colour and the palette of the NeuroNet.
 //
 // Retail: freelancer.exe.
 
@@ -19,7 +19,6 @@ ColorRGBA8 g_NNPalettePink = {0xFF, 0x7E, 0xFD, 0xFF};
 ColorRGBA8 g_NNPaletteWhite = {0xFF, 0xFF, 0xFF, 0xFF};
 ColorRGBA8 g_NNPaletteViolet = {0xCE, 0x5A, 0xFF, 0xFF};
 
-// Helpers local to this file.
 namespace
 {
     const DecompExtended::Key PALETTE_KEYS[] = {
@@ -53,7 +52,6 @@ namespace
     bool s_PulseDir = false;
     ColorRGBA8 const PULSE_MID = {0xB9, 0xB9, 0xB9, 0xFF};
 
-    // At t = 0 the second colour wins. Truncate the signed delta before adding it.
     unsigned char BlendByte(unsigned char from, unsigned char to, float t)
     {
         return (unsigned char)(to + (int)((from - to) * t));
@@ -65,8 +63,7 @@ namespace
                 BlendByte(from.a, to.a, t)};
     }
 
-    // The pulse at the current phase: base, mid, highlight colour, and back the same way when the
-    // direction is reversed.
+    // From base over mid to amber, or back when the direction is reversed.
     ColorRGBA8 PulseColor(ColorRGBA8 base, ColorRGBA8 mid)
     {
         float const norm = s_PulsePhase / PULSE_PERIOD_SECONDS;
@@ -77,14 +74,13 @@ namespace
         return BlendColor(end, mid, (norm - 0.5f) + (norm - 0.5f));
     }
 
-    // The grey's level of one channel: the channel moved half way towards the amber's.
+    // Half way from the base colour to amber, for one channel.
     int MidpointByte(unsigned char baseByte, unsigned char hotByte)
     {
         return (unsigned char)(baseByte + (hotByte - baseByte) / 2);
     }
 } // namespace
 
-// Start the forward pulse halfway through its cycle when hover or focus changes.
 // Retail: 0x0059d580
 void NNUIPulseReset()
 {
@@ -94,7 +90,6 @@ void NNUIPulseReset()
 
 void NNUIPulseAdvance(double deltaSeconds)
 {
-    // The start of the per-frame window update; every whole period flips the direction.
     s_PulsePhase += (float)deltaSeconds;
     while (s_PulsePhase > PULSE_PERIOD_SECONDS)
     {
@@ -120,20 +115,16 @@ bool NNUIPulseDirection()
     return s_PulseDir;
 }
 
-// Blend between the idle and highlight colours through a fixed opaque grey midpoint.
 // Retail: 0x00561da0
 void NNUIPulseBlend(ColorRGBA8* outColour)
 {
     *outColour = PulseColor(g_NNPaletteCyan, PULSE_MID);
 }
 
-// Derive the grey midpoint from the caller colour and the highlight colour, forcing its alpha to
-// 255.
+// The middle of the pulse is a grey of the same brightness as the mean of both colours.
 // Retail: 0x00561f20
 void NNUIPulseBlendFrom(ColorRGBA8* outColour, ColorRGBA8 baseColour)
 {
-    // Per channel, byte arithmetic with a double -0.5; dim is the grey of their mean at full
-    // alpha.
     int const midSum = MidpointByte(baseColour.r, g_NNPaletteAmber.r) +
                        MidpointByte(baseColour.g, g_NNPaletteAmber.g) +
                        MidpointByte(baseColour.b, g_NNPaletteAmber.b);
@@ -142,11 +133,9 @@ void NNUIPulseBlendFrom(ColorRGBA8* outColour, ColorRGBA8 baseColour)
     *outColour = PulseColor(baseColour, dim);
 }
 
-// Use red and green at the hostile and friendly thresholds. Both neutral ranges use white.
 // Retail: 0x0045a650
 void NNReputationColor(ColorRGBA8* outColour, float attitude)
 {
-    // An unordered (NaN) attitude ends up white.
     if (attitude <= -0.6f)
     {
         *outColour = g_NNPaletteRed;

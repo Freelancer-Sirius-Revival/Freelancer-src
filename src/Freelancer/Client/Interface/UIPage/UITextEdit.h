@@ -1,4 +1,4 @@
-// CUITextEdit: the PAGE_*.page edit field, a CRichTextEditWin.
+// CUITextEdit: the input field in a page file (UITextEdit).
 //
 // Retail: freelancer.exe, class UITextEdit.
 

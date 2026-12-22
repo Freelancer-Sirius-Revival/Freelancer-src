@@ -1,5 +1,4 @@
-// CUIStaticText: creation, transform and drawing of the PAGE_*.page caption widget. Declared in
-// UIStaticText.h.
+// CUIStaticText.
 //
 // Retail: freelancer.exe, class UIStaticText.
 
@@ -20,7 +19,6 @@ CUIStaticText::~CUIStaticText()
 {
 }
 
-// Start visible and inactive, with placeholder text when the page supplies no payload.
 // Retail: 0x00599ac0
 bool CUIStaticText::Create(CWin3D* newParent, void* payload)
 {
@@ -52,8 +50,6 @@ bool CUIStaticText::Create(CWin3D* newParent, void* payload)
 // Retail: 0x00599b70
 void CUIStaticText::SetTransform(Transform const* newXform)
 {
-    // Unlike the other UI* widgets, the projection's matrix is the argument's rotation rather
-    // than Placement's.
     SetOrientation(&newXform->rotation);
     SetPosition(&newXform->translation);
     UIWidgetProjectExtent(&newXform->rotation, newXform->translation.z, m_LocalWidth, m_LocalHeight,
@@ -63,8 +59,6 @@ void CUIStaticText::SetTransform(Transform const* newXform)
 // Retail: 0x00599ce0
 void CUIStaticText::Draw()
 {
-    // The layout frame (0, 0)..(m_LocalWidth, -m_LocalHeight) at the placement while
-    // g_UIPageLayoutFrames is set, then CTextWin's Draw.
     if (g_UIPageLayoutFrames)
         UIPageDrawLayoutFrame(&Placement, 0.0f, 0.0f, m_LocalWidth, -m_LocalHeight);
     CTextWin::Draw();

@@ -1,11 +1,8 @@
-// CTextWin: a CWin3D that draws one FontString at its position. Base of CNNRolloverControl,
-// CNNToolTipControl, CTextMsgButton and CUIStaticText.
+// CTextWin, a window that shows one text: the base of the tool tip, the rollover and CUIStaticText.
 //
 // Retail: freelancer.exe, class TextWin.
 
 #pragma once
-
-// The constructor zeroes the colours; the rest is left for Create's InitTextDefaults.
 
 #include "Common/ColorRGBA8.h"
 #include "Common/Fonts/FontString.h"
@@ -26,44 +23,39 @@ public:
 
     virtual void SetText(wchar_t const* newText);
 
-    // The text defaults Create installs.
     void InitTextDefaults();
 
-    // A new font is handed to every child and resets the
-    // layout generation; m_TextScale = scale on both paths.
     void SetFont(char const* fontName, float scale);
 
     void SetEnabled(bool value) { m_Enabled = value; }
     void SetHorizontalAlign(FontAlign value) { m_HorizontalAlign = value; }
 
 protected:
-    // The box behind a text of m_Width by m_Height pixels whose corner is at the screen point:
-    // filled with m_BackgroundColor, outlined in the HUD chrome colour.
+    // Draws the box behind a text of m_Width x m_Height pixels whose corner is at the screen point.
     void DrawTextBackground(float screenX, float screenY) const;
 
     FontString m_Text;
     float m_TextScale;
-    float m_Width;                    // the text box, in world units at this depth
+    float m_Width;                    // in world units
     float m_Height;
     ColorRGBA8 m_ColorIdle;
-    ColorRGBA8 m_ColorPulse;          // pulse base, g_NNPaletteAmber
-    ColorRGBA8 m_BackgroundColor;     // the box the rollover / tool tip Draw fills
+    ColorRGBA8 m_ColorPulse;          // under the mouse
+    ColorRGBA8 m_BackgroundColor;
     ColorRGBA8 m_ColorInactive;
 
-    // Rollover / tool tip Draw: the filled, outlined box.
+    // Only for the tool tip and the rollover.
     bool m_DrawBackground;
-    bool m_Enabled;         // Draw: idle / pulse colour, else m_ColorInactive
-    FontAlign m_HorizontalAlign;      // of the FontString draw origin
+    bool m_Enabled;         // otherwise m_ColorInactive is used
+    FontAlign m_HorizontalAlign;
 
 private:
     CTextWin(CTextWin const&) = delete;
     CTextWin& operator=(CTextWin const&) = delete;
 };
 
-// Converts a width/height at depth z in world units to screen units through the Win3D camera.
+// World units at depth z to pixels.
 void TextWinProjectExtent(float width, float height, float z, float* outWidth,
                           float* outHeight);
 
-// Converts a world point to its screen position through the Win3D camera; {0, 0} when it is
-// behind the near plane.
+// World to pixels, {0, 0} for a point behind the camera.
 void TextWinProjectPoint(Vector const* world, float* outX, float* outY);

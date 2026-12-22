@@ -1,5 +1,4 @@
-// CUIWinObject: creation, transform and drawing of the PAGE_*.page mesh widget. Declared in
-// UIWinObject.h.
+// CUIWinObject.
 //
 // Retail: freelancer.exe, class UIWinObject.
 
@@ -37,14 +36,14 @@ void CUIWinObject::SetPosition(Vector const* newPosition)
     m_MeshHolder.Update();
 }
 
-// Project the widget centre onto the mesh depth and keep the original corners for the layout frame.
+// The mesh is at the depth m_Depth, moved along the line of sight so that it covers the centre of
+// the widget.
 // Retail: 0x0059a900
 void CUIWinObject::SetTransform(Transform const* newXform)
 {
     Transform const& block = *newXform;
     Vector const translation = block.translation;
 
-    // The half extent rotated by the block, plus the block translation.
     Vector const halfExtent = {m_Width * 0.5f, m_Height * -0.5f, 0.0f};
     Vector const center = RotateVector(block.rotation, halfExtent) + translation;
 
@@ -63,14 +62,12 @@ void CUIWinObject::SetTransform(Transform const* newXform)
     m_Corner[1] = cornerOut.y;
     m_Corner[2] = cornerOut.z;
 
-    // Both are virtual calls, so SetPosition is this class's override.
     Matrix identity;
     MatrixSetIdentity(identity);
     SetOrientation(&identity);
     SetPosition(&position);
 }
 
-// Register the window only after its mesh loads.
 // Retail: 0x0059a760
 bool CUIWinObject::Create(CWin3D* newParent, void* payload)
 {
@@ -82,7 +79,6 @@ bool CUIWinObject::Create(CWin3D* newParent, void* payload)
     m_Height = objPayload->Bottom;
     m_Depth = objPayload->Depth;
 
-    // The loader always stores a non-null path.
     char const* meshPath = objPayload->MeshPath;
 
     if (!m_MeshHolder.LoadFromPath(meshPath, nullptr, false))
@@ -97,9 +93,6 @@ bool CUIWinObject::Create(CWin3D* newParent, void* payload)
 // Retail: 0x0059ab50
 void CUIWinObject::Draw()
 {
-    // While g_UIPageLayoutFrames is set, the layout frame from the page corners SetTransform
-    // keeps, through a model of identity rotation and translation (0, 0, m_Origin[2]); then
-    // CWinObject's Draw.
     if (g_UIPageLayoutFrames)
     {
         Transform model;

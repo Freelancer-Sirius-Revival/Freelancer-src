@@ -1,4 +1,4 @@
-// CUIListBoxBase: row storage, drawing and selection. Declared in UIListBoxBase.h.
+// CUIListBoxBase.
 //
 // Retail: freelancer.exe, class ListBox.
 
@@ -19,14 +19,11 @@
 ColorRGBA8 g_ListBoxShadeRGBA = {0x37, 0x49, 0x5a, 0xff};
 ColorRGBA8 g_ListBoxLightRGBA = {0x9b, 0xcd, 0xff, 0xff};
 
-// Constants and helpers local to this file.
 namespace
 {
-    // The rows a new or re-created list shows.
     constexpr int DEFAULT_VISIBLE_ROWS = 0x10;
 
-    // The frame's top and left edges in the dark shade, right and bottom in the light one;
-    // alpha is forced to 0xff (glColor3ubv).
+    // Dark at the top and left, light at the right and bottom.
     void DrawFrameLines(float left, float top, float right, float bottom)
     {
         Win3DBegin(WIN3D_LINES);
@@ -47,7 +44,6 @@ namespace
 // Retail: 0x005a2100
 CUIListBoxBase::CUIListBoxBase()
 {
-    // ItemData, Width and Height are not written.
     for (unsigned index = 0; index < (unsigned)ROW_CAPACITY; ++index)
         Items[index] = nullptr;
     SelectedIndex = NO_ITEM;
@@ -65,7 +61,6 @@ CUIListBoxBase::CUIListBoxBase()
 // Retail: 0x005a1fe0
 CUIListBoxBase::~CUIListBoxBase()
 {
-    // The rows released from the last to the first.
     for (unsigned index = ROW_CAPACITY; index != 0; --index)
     {
         CFontStringChild*& row = Items[index - 1];
@@ -80,7 +75,6 @@ CUIListBoxBase::~CUIListBoxBase()
 // Retail: 0x005a26a0
 bool CUIListBoxBase::HitTest(Vector const* ray)
 {
-    // The ray's point at this object's depth inside [x, x + width] and [y - height, y].
     double const t = (double)Placement.translation.z / ray->z;
     float const pointY = (float)(t * ray->y);
     double const deltaX = t * ray->x - Placement.translation.x;
@@ -88,7 +82,7 @@ bool CUIListBoxBase::HitTest(Vector const* ray)
     return deltaX >= 0.0 && deltaX <= Width && deltaY >= 0.0 && deltaY <= Height;
 }
 
-// Reset selection and row counts while keeping allocated rows available for reuse.
+// Keeps the text objects for reuse.
 // Retail: 0x005a2070
 bool CUIListBoxBase::Create(CWin3D* newParent, void* /*Data*/)
 {
@@ -107,7 +101,6 @@ bool CUIListBoxBase::Create(CWin3D* newParent, void* /*Data*/)
     return true;
 }
 
-// Convert the cursor position to a row relative to the first visible item.
 // Retail: 0x005a2230
 void CUIListBoxBase::Update()
 {
@@ -134,16 +127,13 @@ void CUIListBoxBase::Update()
     int const row = (int)((cursorY - screenY) / lineHeight);
     if (row < 0)
         return;
-    // The item index is tested, so a scrolled list does not hover rows past its last item.
     if (FirstVisible + row >= ItemCount)
         return;
     HoverIndex = FirstVisible + row;
 }
 
-// The row in the colour of its state, its text trimmed on the right to boxWidth pixels.
 void CUIListBoxBase::DrawRow(int index, float* origin, int boxWidth)
 {
-    // Selected, pulsing highlight, else the HUD chrome colour.
     ColorRGBA8 color = {0, 0, 0, 0};
     if (SelectedIndex == index)
     {
@@ -167,12 +157,10 @@ void CUIListBoxBase::DrawRow(int index, float* origin, int boxWidth)
     int overflow = 0;
     if (textExtent[0] > boxWidth)
         overflow = textExtent[0] - boxWidth;
-    // Paint takes the overflow as its right trim.
     float const overflowF = (float)overflow;
     row->Paint(origin, 0.0f, overflowF);
 }
 
-// Trim each row to the projected width. Selection takes precedence over the pulsing highlight.
 // Retail: 0x005a2360
 void CUIListBoxBase::Draw()
 {
@@ -187,8 +175,7 @@ void CUIListBoxBase::Draw()
     TextWinProjectExtent(Width, Height, Placement.translation.z, &screenWidth, &screenHeight);
     int const boxWidth = (int)floorf(screenWidth);
 
-    // The row origin lives on the stack as {x, y, x, y}; Paint reads the first two, and y
-    // advances by the line height per row.
+    // The first two are the place of the row, the last two keep the corner of the list.
     float origin[4] = {screenX, screenY, screenX, screenY};
 
     int index = FirstVisible;
@@ -220,7 +207,6 @@ void CUIListBoxBase::Draw()
 
     if (DrawRowRules)
     {
-        // VisibleRows + 1 rules, one line height apart from the top.
         int const lineHeight = Font->GetLineHeight();
         Win3DColor3Ub(g_ListBoxLightRGBA.r, g_ListBoxLightRGBA.g, g_ListBoxLightRGBA.b);
         Win3DBegin(WIN3D_LINES);
@@ -249,8 +235,7 @@ void CUIListBoxBase::MouseOver(Vector const* /*Ray*/)
 {
 }
 
-// Select the hovered item before notifying the parent, including an empty selection when no row
-// is hovered.
+// A click beside the rows clears the selection. The parent is told in both cases.
 // Retail: 0x005a2710
 bool CUIListBoxBase::MouseEvent(Win3DMouseEvent const* event)
 {

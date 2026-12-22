@@ -1,6 +1,4 @@
-// The CMissionBriefing client state: shows the briefing window with the CNNNavMap in
-// briefing mode and returns to space once the player continues. Declared in
-// MissionBriefing.h.
+// The client state that shows the route of the mission on the nav map until the player continues.
 //
 // Retail: freelancer.exe, class MissionBriefing.
 
@@ -28,12 +26,10 @@
 
 #include <windows.h>
 
-// Types and helpers local to this file.
 namespace
 {
     char const BRIEFING_WINDOW_MESH[] = "Interface\\NeuroNet\\Inventory\\repairblackbox.3db";
 
-    // The mission briefing client state; GetMissionBriefingState returns the singleton.
     struct CMissionBriefing : public IEnvironment  // retail: MissionBriefing
     {
         EnvironmentType GetEnvironmentType() override;
@@ -45,18 +41,13 @@ namespace
         ClientState Update(float deltaSeconds) override;
 
     private:
-        // The exit both Destroy and Update take.
         void LeaveBriefing();
 
-        // Zero until PreInit runs.
         bool m_FirstFramePending = false;
-        CWin3D* m_ParentWindow = nullptr;        // the "BriefingParentWindow" CNNStaticControl
-        // The nav-map flags g_MissionBriefingNavMapUp and g_MissionBriefingContinue and the
-        // stored base are in GF.cpp.
+        CWin3D* m_ParentWindow = nullptr;
         bool m_Idle = false;
     };
 
-    // The frame both halves of Update draw.
     void DrawBriefingFrame(float deltaSeconds)
     {
         TickClientSoundMixer(nullptr, deltaSeconds);
@@ -69,7 +60,6 @@ namespace
         PresentClientRenderFrame();
     }
 
-    // The exit both Destroy and Update take.
     void CMissionBriefing::LeaveBriefing()
     {
         m_Idle = true;
@@ -80,14 +70,12 @@ namespace
         NNSystemShutdown();
     }
 
-    // CGF answers ENVIRONMENT_GAMEFLOW, CIntroFocus ENVIRONMENT_INTRO.
     // Retail: 0x0043d2e0
     EnvironmentType CMissionBriefing::GetEnvironmentType()
     {
         return ENVIRONMENT_MISSION_BRIEFING;
     }
 
-    // Create the hidden parent once. The first frame creates the map if the route needs it.
     // Retail: 0x0043d170
     void CMissionBriefing::PreInit()
     {
@@ -101,7 +89,6 @@ namespace
                                                nullptr);
         if (state->m_ParentWindow == nullptr)
             return;
-        // Init flags: only NoWireRender and NoClearRender set.
         Vector const offset = {0.0f, 0.0f, 0.0f};
         Vector const halfExtents = {0.0f, 0.0f, 0.0f};
         Vector const startYpr = {0.0f, 0.0f, 0.0f};
@@ -110,7 +97,6 @@ namespace
                    false, false, true, 0, 0, false, &startYpr);
         Vector const position = {-0.62f, 0.3f, -1.25f};
         state->m_ParentWindow->SetPosition(&position);
-        // Hidden until the first frame.
         state->m_ParentWindow->HideAndDeactivate();
     }
 
@@ -128,7 +114,6 @@ namespace
     {
     }
 
-    // The argument is not read.
     // Retail: 0x0043d2f0
     bool CMissionBriefing::Init(int)
     {
@@ -136,33 +121,30 @@ namespace
         return true;
     }
 
-    // Tear down an active briefing and tell its map to hide.
     // Retail: 0x0043d300
     void CMissionBriefing::Destroy()
     {
         CMissionBriefing* const state = this;
-        // Only while the briefing is up (first frame done) and the window exists.
+        // The briefing is not visible.
         if (state->m_FirstFramePending || state->m_ParentWindow == nullptr)
             return;
         state->LeaveBriefing();
         StoryStarReset();
-        // The window's first child, the CNNNavMap, gets WIN_MSG_HIDE.
+        // The nav map.
         CWin3D* const navMap = state->m_ParentWindow->GetChildHead();
         if (navMap != nullptr)
             navMap->ProcessMessage(WIN_MSG_HIDE, 0, 0);
     }
 
-    // Check the route on entry. After Continue, keep drawing until the UI sounds finish.
     // Retail: 0x0043d360
     ClientState CMissionBriefing::Update(float deltaSeconds)
     {
         CMissionBriefing* const state = this;
 
-        // A NaN deltaSeconds does not count as 0.
         if (deltaSeconds == 0.0f || g_MissionBriefingContinue)
         {
             DrawBriefingFrame(deltaSeconds);
-            // With the continue request up, wait while a UI sound plays.
+            // The sound of the button plays to its end.
             if (g_MissionBriefingContinue && IsAnyUISoundPlaying())
                 return CLIENT_STATE_STAY;
         }
@@ -172,8 +154,7 @@ namespace
 
         if (state->m_FirstFramePending)
         {
-            // No route, an empty route list, or a route whose Text mad-lib ID is 1 or 2: no
-            // briefing, back to space.
+            // Without a route or without a text for it there is no briefing.
             if (BestPathGetWaypointCount() == 0)
             {
                 StoryStarReset();
@@ -191,12 +172,11 @@ namespace
                 return CLIENT_STATE_SPACE;
             }
 
-            // No NN_MainButton.
             state->m_FirstFramePending = false;
             NNSystemInit(false);
             state->m_ParentWindow->ShowAndActivate();
             SetPlayerBaseID(GetGameflowLocationBase());
-            // The nav map's Create reads the "being built" flag.
+            // The nav map reads the flag when it is created.
             g_MissionBriefingNavMapUp = true;
             CWin3D* const navMap = WinFactoryCreate("NeuroNetNavMap", "NeuroNetNavMap",
                                                    state->m_ParentWindow, nullptr);
@@ -205,7 +185,6 @@ namespace
             g_MissionBriefingNavMapUp = false;
             MouseSetCursor("arrow", false);
             SetClientMouseCursorDrawFlag(true);
-            // The player's system's space music; no system, no music change.
             Universe::ISystem const* const system =
                 Universe::GetSystem(GetPlayerStarSystemID());
             if (system != nullptr)
@@ -221,13 +200,11 @@ namespace
             return CLIENT_STATE_STAY;
         }
 
-        // The nav map asked to continue.
         state->LeaveBriefing();
         StoryStarReset();
         return CLIENT_STATE_SPACE;
     }
 
-    // Zero until PreInit runs.
     CMissionBriefing s_MissionBriefing;
 } // namespace
 

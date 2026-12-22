@@ -1,14 +1,8 @@
-// CTypeSelect: the main-menu column of five buttons (New Game, Load Game, Multiplayer, Options,
-// Exit), and CTextMsgButton, its caption button. CIntroFocus builds the column in
-// MENU_STATE_MAIN_MENU.
+// CTypeSelect: the buttons of the main menu, and CTextMsgButton, one of them.
 //
 // Retail: freelancer.exe, Client\Interface\Intro.cpp, classes TypeSelect and TextMsgButton.
 
 #pragma once
-
-// MenuNavState::Update polls CTypeSelect::NextState in MENU_STATE_MAIN_MENU; ProcessMessage
-// starts the slide-out for MENU_STATE_LOAD_GAME, MENU_STATE_OPTIONS and MENU_STATE_NEW_GAME, and
-// Update copies the command into NextState once the buttons are gone.
 
 #include "Interface/EventHandler.h"
 #include "Interface/Controls/TextWin.h"
@@ -17,18 +11,15 @@
 #include <stddef.h>
 #include <windows.h>
 
-enum MenuState : int; // MenuNavState.h
+enum MenuState : int;
 
-// The column's caption button: a CTextWin whose click sends the parent
-// ProcessMessage(WIN_MSG_COMMAND, command, 0).
+// A text that sends WIN_MSG_COMMAND with its command to the parent when it is clicked.
 class CTextMsgButton : public CTextWin  // retail: TextMsgButton
 {
 public:
     CTextMsgButton();
-    // The TextWin dtor, nothing more.
     ~CTextMsgButton() override;
 
-    // The rollover sound while enabled (m_Enabled).
     void MouseEnter(Vector const* ray) override;
     bool MouseEvent(Win3DMouseEvent const* event) override;
 
@@ -36,17 +27,15 @@ public:
               int command);
 
 private:
-    int m_Command; // the ProcessMessage argument sent on a click
+    int m_Command; // a MenuState, param2 of WIN_MSG_COMMAND
 };
 
-// The main-menu column of five buttons: New Game, Load Game, Multiplayer, Options and Exit.
-// One static instance.
+// New Game, Load Game, Multiplayer, Options and Exit.
 class CTypeSelect : public CWin3D, public CEventHandler  // retail: TypeSelect
 {
 public:
-    // The buttons of the column, top to bottom.
     static constexpr unsigned BUTTON_COUNT = 5;
-    // The slide time the column starts its slide-in from (SetAnimTime).
+    // Start value for SetAnimTime.
     static constexpr double SLIDE_IN_START = -2.0;
 
     CTypeSelect();
@@ -55,11 +44,10 @@ public:
     bool Create(CWin3D* newParent, void* data) override;
     void Destroy() override;
     void Update() override;
-    // Win3D's sorted child draw
     void Draw() override;
     bool ProcessMessage(unsigned msg, unsigned command, unsigned param3) override;
 
-    // USER_CANCEL raises NN_Exit.
+    // USER_CANCEL asks whether to leave the game.
     bool OnEvent(unsigned msgID) override;
 
     CTextMsgButton const* GetButtons() const { return m_Buttons; }
@@ -70,21 +58,21 @@ public:
     void SetPendingCommand(MenuState value) { m_PendingCommand = value; }
     void SetAnimating(bool value) { m_Animating = value; }
 
-    MenuState NextState;              // polled by MenuNavState::Update in MENU_STATE_MAIN_MENU
+    MenuState NextState;              // MENU_STATE_NONE until the buttons have moved out
 private:
     CTextMsgButton m_Buttons[BUTTON_COUNT];
-    CWin3D* m_Statics[BUTTON_COUNT];     // the "bImg" StaticControls
-    CWin3D* m_Version;                   // the "Version" TextControl
-    unsigned m_PollIntervalMs;          // 1000 (Create)
-    unsigned m_LastPollMs;              // timeGetTime of the last probe
+    CWin3D* m_Statics[BUTTON_COUNT];     // pictures of the buttons
+    CWin3D* m_Version;                   // version line, deleted by Destroy
+    unsigned m_PollIntervalMs;          // time between two calls of ProbeMultiplayerAvailable
+    unsigned m_LastPollMs;              // timeGetTime of the last call
     double m_AnimTime;
     MenuState m_PendingCommand;
     bool m_Animating;
-    int m_Phase;                        // frames spent hidden after the slide-out
+    int m_Phase;                        // frames since the buttons have moved out
 
-    // The "is the network there" probe of Create and Update.
+    // False when DirectPlay is not available.
     bool ProbeMultiplayerAvailable();
-    // Button index and its mesh at their slide position for the current m_AnimTime.
+    // Places the button and its picture for m_AnimTime.
     void PlaceColumnButton(unsigned index);
 };
 

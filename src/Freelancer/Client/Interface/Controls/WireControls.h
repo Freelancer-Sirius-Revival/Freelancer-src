@@ -1,16 +1,9 @@
-// CWireStaticControl, CWireButtonControl and CRichTextWireButtonControl: the NeuroNet "wire box"
-// controls, a rectangle of thin lines around a hit box, optionally blinking, that dialogs use
-// as buttons.
+// The wire boxes of the NeuroNet: a rectangle of thin lines, also as a button and as a button with
+// a text.
 //
 // Retail: freelancer.exe, the Wire control classes.
 
 #pragma once
-
-// CRichTextWireButtonControl overrides nothing, not even the destructor; it adds the caption
-// CRichTextWin that its Init builds.
-//
-// m_SoundSlot is the UI sound slot of m_SoundName, -1 when the name is not a UI sound.
-// m_CommandID is the KeyMap command a click posts; with none the parent hears WIN_NOTIFY_CLICK.
 
 #include "RichDisplay.h"
 #include "Common/ColorRGBA8.h"
@@ -20,26 +13,26 @@
 #include <stdint.h>
 #include <string>
 
-// CWireStaticControl::m_WireState bits.
+// CWireStaticControl::m_WireState.
 enum WireState
 {
     WIRE_HOVERED = 0x01,
-    WIRE_FOCUSED = 0x02,           // WIN_NOTIFY_HIGHLIGHT / WIN_NOTIFY_UNHIGHLIGHT
+    WIRE_FOCUSED = 0x02,           // between WIN_NOTIFY_HIGHLIGHT and WIN_NOTIFY_UNHIGHLIGHT
     WIRE_PRESSED = 0x04,
-    WIRE_ALWAYS_WHITE = 0x08,       // Init
-    WIRE_LIT = 0x10,               // WIN_PROP_LIT
-    WIRE_LIT_WHILE_PRESSED = 0x20,   // ctor
-    WIRE_PULSE_WHILE_HOVERED = 0x40, // ctor
-    WIRE_DRAW_INACTIVE = 0x80,      // WIN_PROP_DRAW_INACTIVE
+    WIRE_ALWAYS_WHITE = 0x08,
+    WIRE_LIT = 0x10,
+    WIRE_LIT_WHILE_PRESSED = 0x20,   // yellow while pressed
+    WIRE_PULSE_WHILE_HOVERED = 0x40,
+    WIRE_DRAW_INACTIVE = 0x80,
 };
 
-// CWireStaticControl::m_FlushFlags bits.
+// CWireStaticControl::m_FlushFlags.
 enum WireFlushFlags
 {
-    WIRE2_FLUSH_BATCHERS = 0x01,    // flush both line batchers at the end of Draw
+    WIRE2_FLUSH_BATCHERS = 0x01,    // draw all queued lines at the end of Draw
 };
 
-// CWireStaticControl::m_EdgeMask bits: the box edges Draw outlines (Init turns zero into all four).
+// Edges that are drawn. Init takes 0 as all four.
 enum WireEdge
 {
     WIRE_EDGE_TOP = 0x01,
@@ -49,7 +42,7 @@ enum WireEdge
     WIRE_EDGE_ALL = 0x0f,
 };
 
-// CWireButtonControl::m_ButtonState bits.
+// CWireButtonControl::m_ButtonState.
 enum WireButtonState
 {
     WIRE_BUTTON_CAPTURED = 0x01,
@@ -63,7 +56,7 @@ public:
     CWireStaticControl();
     ~CWireStaticControl() override;
 
-    // CWin3D's pick: false
+    // Always false.
     bool HitTest(Vector const* ray) override;
     void SetPosition(Vector const* newPosition) override;
     void SetOrientation(Matrix const* newOrientation) override;
@@ -76,17 +69,15 @@ public:
     void Init(Vector const* newOffset, Vector const* newHalfExtents, bool alwaysWhite,
               bool newNoZEnable, int newToolTipIDs, unsigned newEdgeMask);
 
-    // Joins a column of wire controls: recomputes each one's m_EdgeMask from its own m_WireState,
-    // its neighbours' and whether the next one is visible and active, so a hovered or focused
-    // row and its lit neighbours share edges. Every element must be a wire control and not
-    // null.
+    // Sets the edges of a column of boxes so that neighbours share an edge. All elements must be
+    // wire controls and not null.
     static void JoinColumn(CWinControl* const* controls, int count);
 
     Vector const& GetWireCenter() const { return m_WireCenter; }
     unsigned char GetWireState() const { return m_WireState; }
-    // Clears the given WireState bits.
+    // Takes WireState bits.
     void ClearWireState(unsigned char flags) { m_WireState = (unsigned char)(m_WireState & ~flags); }
-    // Sets the given WireFlushFlags bits.
+    // Takes WireFlushFlags bits.
     void SetFlushFlags(unsigned char flags) { m_FlushFlags = (unsigned char)(m_FlushFlags | flags); }
     void SetColour(ColorRGBA8 const& colour) { m_Colour = colour; }
     void SetUseColour(bool value) { m_UseColour = value; }
@@ -94,24 +85,23 @@ public:
     void SetEdgeMask(unsigned value) { m_EdgeMask = value; }
 
 protected:
-    // A non-empty name replaces the sound name and its UI sound slot is looked up.
+    // Also finds the sound. Null or an empty name changes nothing.
     void StoreSoundName(char const* newSoundName);
 
     Matrix m_WireOrientation;
     Vector m_WireCenter;
     unsigned char m_WireState;
-    unsigned char m_FlushFlags;      // WireFlushFlags bits
+    unsigned char m_FlushFlags;
     bool m_Blink;
     bool m_BlinkPhase;
     float m_BlinkTimer;
-    int m_ToolTipAux;                // the tool tip's key command id; 0, none
+    int m_ToolTipAux;                // command whose key the tool tip shows, 0 = none
     std::string m_SoundName;
     ColorRGBA8 m_Colour;
     bool m_UseColour;
     int m_SoundSlot;
     unsigned m_EdgeMask;
 
-    // The blink half of both Update overrides.
     void UpdateBlink();
 
 private:
@@ -125,25 +115,22 @@ public:
     CWireButtonControl();
     ~CWireButtonControl() override;
 
-    // CWinControl's HitTest
     bool HitTest(Vector const* ray) override;
     void Update() override;
     void MouseEnter(Vector const* ray) override;
     void MouseLeave(Vector const* ray) override;
     bool MouseEvent(Win3DMouseEvent const* event) override;
     void ShowToolTip() override;
-    // BUTTON_PROP_GET_COMMAND reads the command id, the rest is CWireStaticControl's
     intptr_t SetProperty(int msg, uintptr_t param2, uintptr_t param3) override;
 
-    // A left click: post the command, else tell the parent WIN_NOTIFY_CLICK.
+    // Posts the command, if there is one, and sends WIN_NOTIFY_CLICK to the parent.
     virtual void Activate();
 
     void Init(char const* newSoundName, Vector const* newOffset, Vector const* newHalfExtents,
               bool alwaysWhite, bool newNoZEnable, int newToolTipIDs,
               int newCommandID, unsigned newEdgeMask);
 
-    // Set / clear the given WireButtonState bits; AssignButtonState sets flag when on, clears it
-    // otherwise.
+    // Take WireButtonState bits.
     void SetButtonState(unsigned char flags) { m_ButtonState = (unsigned char)(m_ButtonState | flags); }
     void ClearButtonState(unsigned char flags) { m_ButtonState = (unsigned char)(m_ButtonState & ~flags); }
     void AssignButtonState(unsigned char flag, bool on)
@@ -166,7 +153,6 @@ class CRichTextWireButtonControl : public CWireButtonControl  // retail: RichTex
 {
 public:
     CRichTextWireButtonControl();
-    // The caption window is a child and goes with the tree.
     ~CRichTextWireButtonControl() override;
 
     void Init(char const* newSoundName, Vector const* newOffset, Vector const* newHalfExtents,
@@ -177,7 +163,7 @@ public:
 
 private:
     CRichTextWin* m_TextWin;
-    CRichTextWin** m_TextWinRef;      // &m_TextWin
+    CRichTextWin** m_TextWinRef;
 
 private:
     CRichTextWireButtonControl(CRichTextWireButtonControl const&) = delete;

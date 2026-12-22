@@ -1,14 +1,9 @@
-// The NeuroNet and HUD button: a mesh or ButtonMontage-icon button with hover, focus, press,
-// blink and spin states that posts a KeyMap command when activated, with its toggle and rich-text
-// variants.
-//
-// CNNToggleButtonControl and CNNRichTextButtonControl derive from CNNButtonControl here.
+// CNNButtonControl, a button with a mesh or an icon that posts a command of the key map or tells
+// its parent, and its variants with two states and with rich text.
 //
 // Retail: freelancer.exe, class ButtonControl.
 
 #pragma once
-
-// Built by the "ButtonControl" WinFactory and directly by CWinControl::CreateButtonControl.
 
 #include "Common/ColorRGBA8.h"
 #include "Interface/WinControl.h"
@@ -21,27 +16,27 @@
 
 struct ButtonMontageTile;
 
-// Bits of CNNButtonControl::m_ButtonBits.
+// CNNButtonControl::m_ButtonBits.
 enum ButtonBits : unsigned char
 {
-    BUTTON_HOVERED = 0x01,          // MouseEnter / MouseLeave
-    BUTTON_FOCUSED = 0x02,          // WIN_NOTIFY_HIGHLIGHT / WIN_NOTIFY_UNHIGHLIGHT
-    BUTTON_LIT_WHILE_PRESSED = 0x04,  // set while the press this button holds is over it
-    BUTTON_ACTION = 0x08,           // INI "action_button"
-    BUTTON_CAPTURED = 0x10,         // the button holds the press (the capture stack)
-    BUTTON_NO_COLOR_CHANGE = 0x20,    // INI "no_color_change": draw white
-    BUTTON_SELECTED = 0x40,         // WIN_PROP_LIT
+    BUTTON_HOVERED = 0x01,          // the mouse is over the button
+    BUTTON_FOCUSED = 0x02,          // between WIN_NOTIFY_HIGHLIGHT and WIN_NOTIFY_UNHIGHLIGHT
+    BUTTON_LIT_WHILE_PRESSED = 0x04,  // pressed, and the mouse is over the button
+    BUTTON_ACTION = 0x08,           // ini key "action_button"
+    BUTTON_CAPTURED = 0x10,         // pressed; the button holds the mouse
+    BUTTON_NO_COLOR_CHANGE = 0x20,    // ini key "no_color_change": drawn white
+    BUTTON_SELECTED = 0x40,
     BUTTON_DOUBLE_CLICK = 0x80       // the press was a double click
 };
 
-// Bits of CNNButtonControl::m_ButtonOptionBits.
+// CNNButtonControl::m_ButtonOptionBits.
 enum ButtonOptionBits : unsigned char
 {
-    BUTTON_NO_MESH_RENDER = 0x01,      // INI "no_mesh_render"
+    BUTTON_NO_MESH_RENDER = 0x01,      // ini key "no_mesh_render"
     BUTTON_ENABLED = 0x02,
-    BUTTON_LIGHT_WHILE_PRESSED = 0x04, // lit (yellow) while pressed and hovered
+    BUTTON_LIGHT_WHILE_PRESSED = 0x04, // yellow while pressed
     BUTTON_PULSE_WHEN_HOVERED = 0x08,
-    BUTTON_DRAW_WHILE_INACTIVE = 0x10  // WIN_PROP_DRAW_INACTIVE
+    BUTTON_DRAW_WHILE_INACTIVE = 0x10
 };
 
 class CNNButtonControl : public CWinControl
@@ -52,7 +47,7 @@ public:
 
     void SetPosition(Vector const* newPosition) override;
     void SetOrientation(Matrix const* newOrientation) override;
-    // data is the INIReader positioned on this control's section
+    // data is the INIReader at the section of the control, or null.
     bool Create(CWin3D* newParent, void* data) override;
     void Update() override;
     void Draw() override;
@@ -62,7 +57,7 @@ public:
     void ShowToolTip() override;
     intptr_t SetProperty(int msg, uintptr_t param2, uintptr_t param3) override;
 
-    // Posts m_CommandID, else tells the parent WIN_NOTIFY_CLICK.
+    // Posts the command, if there is one, and sends WIN_NOTIFY_CLICK to the parent.
     virtual void Activate();
 
     void Init(char const* newMeshPath, char const* newMesh2, char const* newSoundName,
@@ -72,8 +67,7 @@ public:
               bool newNoZEnable, int newToolTipIDs, int newToolTip2IDs,
               int newCommandID);
 
-    // For owners that write a button's state directly rather than through SetProperty
-    // (CTradeEquipListLine, CNNTrade).
+    // For owners that set the state without SetProperty.
     unsigned char GetButtonBits() const { return m_ButtonBits; }
     void SetButtonBits(unsigned char value) { m_ButtonBits = value; }
     unsigned char GetButtonOptionBits() const { return m_ButtonOptionBits; }
@@ -83,38 +77,36 @@ public:
     void SetColour(ColorRGBA8 const& colour) { m_Colour = colour; }
 
 protected:
-    int m_ToolTip2IDs;               // "tooltip2"; only CNNToggleButtonControl's Update reads it
+    int m_ToolTip2IDs;               // "tooltip2": tool tip of the second state, only for toggle buttons
     unsigned char m_ButtonBits;      // ButtonBits
     unsigned char m_ButtonOptionBits; // ButtonOptionBits
-    bool m_Spin;            // BUTTON_PROP_SPIN
-    bool m_Blink;           // WIN_PROP_BLINK
+    bool m_Spin;            // turns while the mouse is over it
+    bool m_Blink;
     bool m_BlinkPhase;
-    bool m_UseColour;       // draw in m_Colour (WIN_PROP_COLOUR)
-    bool m_Glow;            // draw the glow pass (BUTTON_PROP_GLOW)
+    bool m_UseColour;       // draw in m_Colour
+    bool m_Glow;
 public:
-    ButtonMontageTile* MontageTile;  // looked up by the mesh path in Init / Create
+    ButtonMontageTile* MontageTile;  // found by the mesh path; null = none
 protected:
     float m_SpinAngle;
-    float m_SpinSpeed;               // ctor 180
+    float m_SpinSpeed;               // degrees per second
     float m_BlinkTimer;
-    unsigned long m_GlowARGB;        // the packed ARGB of the last glow pass (Draw)
-    int m_CommandID;                 // KeyMap command posted by Activate ("event" or Init)
-    std::string m_Mesh2;             // "mesh2"
+    unsigned long m_GlowARGB;        // ARGB colour of the glow in the last Draw, 0 = none
+    int m_CommandID;                 // posted by Activate; 0 = none
+    std::string m_Mesh2;
     std::string m_SoundName;         // "button_sound"
-    ColorRGBA8 m_Colour;             // WIN_PROP_COLOUR
-    int m_UISoundSlot;               // UI sound slot of m_SoundName; ctor 0
+    ColorRGBA8 m_Colour;
+    int m_UISoundSlot;               // of m_SoundName
 
 private:
-    // One frame of the m_Spin rotation: m_SpinAngle and the instance's orientation.
+    // Turns the mesh for this frame.
     void UpdateSpin();
 
     CNNButtonControl(CNNButtonControl const&) = delete;
     CNNButtonControl& operator=(CNNButtonControl const&) = delete;
 };
 
-// A button with a second state: its own mesh ("mesh2", drawn while the state is 1), its own
-// tooltip (m_ToolTip2IDs while the state is 1) and a button sound per state. Built by the
-// "ToggleButtonControl" WinFactory and by CWinControl::CreateToggleButtonControl.
+// A button with a second state that has its own mesh ("mesh2"), tool tip ("tooltip2") and sound.
 //
 // Retail: freelancer.exe, class ToggleButtonControl.
 class CNNToggleButtonControl : public CNNButtonControl
@@ -132,8 +124,7 @@ public:
     intptr_t SetProperty(int msg, uintptr_t param2, uintptr_t param3) override;
     void Activate() override;
 
-    // CNNButtonControl::Init with these thirteen arguments and command 0, then newMesh2 (when
-    // not null) into m_ToggleMesh.
+    // newMesh2 can be null.
     void Init(char const* newMeshPath, char const* newMesh2, char const* newSoundName,
               char const* keyCommandName, Vector const* newOffset, char const* hardpoint,
               Vector const* newHalfExtents, bool noMeshRender,
@@ -144,26 +135,23 @@ public:
     CClientMeshHolder& GetToggleMesh() { return m_ToggleMesh; }
 
 private:
-    // The state-1 mesh; torn down after the two strings declared behind it.
+    // Mesh of the second state.
     CClientMeshHolder m_ToggleMesh;
-    bool m_SecondState;              // in state 1; Create / Init clear it
-    std::string m_SoundState0;       // button sound of state 0
-    std::string m_SoundState1;       // button sound of state 1
+    bool m_SecondState;
+    std::string m_SoundState0;
+    std::string m_SoundState1;
     int m_UISoundSlotState0;
     int m_UISoundSlotState1;
 
 private:
-    // The placement Create, Init and Update share after loading m_ToggleMesh: with an instance,
-    // the instance at Placement.translation + Offset and, with a main instance too, the main
-    // instance's orientation; then RefreshAttachment either way.
+    // Puts the second mesh in the place of the first.
     void PlaceToggleMesh();
 
     CNNToggleButtonControl(CNNToggleButtonControl const&) = delete;
     CNNToggleButtonControl& operator=(CNNToggleButtonControl const&) = delete;
 };
 
-// A button built by the "RichTextButtonControl" WinFactory. It overrides nothing, so it adds no
-// behaviour.
+// The class "RichTextButtonControl" of the ini files. It does the same as CNNButtonControl.
 //
 // Retail: freelancer.exe, class RichTextButtonControl.
 class CNNRichTextButtonControl : public CNNButtonControl
@@ -176,5 +164,5 @@ private:
     CNNRichTextButtonControl& operator=(CNNRichTextButtonControl const&) = delete;
 };
 
-// Match a button event name without regard to case. Both IDs are zero for an unknown name.
+// Compared without case. Both ids are 0 for an unknown name.
 void ButtonKeyCommandLookup(char const* keyName, int* outCommandID, int* outToolTipIDs);

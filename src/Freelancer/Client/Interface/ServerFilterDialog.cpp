@@ -1,5 +1,4 @@
-// CServerFilterDialog: building, drawing and message handling of the server filter box. Declared
-// in ServerFilterDialog.h.
+// CServerFilterDialog.
 //
 // Retail: freelancer.exe, class ServerFilterDialog.
 
@@ -26,18 +25,15 @@
 
 CWinfactory<CServerFilterDialog> g_ServerFilterDialogFactory("ServerFilterDialog");
 
-// Helpers local to this file.
 namespace
 {
     float const FILTER_LABEL_X = -0.2f + 0.03f;
 
     float const FILTER_DATA_X = 0.28f + FILTER_LABEL_X + 0.03f;
 
-    // The height of a row's label and edit box; both are centred on the row's y.
     constexpr float FILTER_ROW_HEIGHT = 0.0299999993f;
 
-    // The rows are, in order, FilterPing, FilterKnown, FilterVersion, FilterPassword and
-    // FilterLan.
+    // In the order of ServerFilterRow.
     ServerFilterRowDesc const SERVER_FILTER_ROWS[SERVER_FILTER_ROW_COUNT] = {
         {0.119999997f, 0.0f, -0.200000003f, FILTER_LABEL_X, 0.119999997f, true, IDS_FILTER_PING,
          IDS_TIP_FILTER_PING},
@@ -51,8 +47,7 @@ namespace
          IDS_TIP_FILTER_LAN},
     };
 
-    // The number in the rows' names ("FilterCheck%d" ...), starts at 1 and is raised by every
-    // Build; nothing resets it, so each dialog gets fresh names.
+    // The number in the names of the controls. It is never reset, so that each name is unique.
     int s_ServerFilterRowCounter = 1;
 
     char const* const SERVER_FILTER_DIALOG_CLASS = "ServerFilterDialog";
@@ -77,18 +72,14 @@ CServerFilterDialog::CServerFilterDialog()
 // Retail: 0x00562f60
 CServerFilterDialog::~CServerFilterDialog()
 {
-    // m_Backup has no destructor.
 }
 
-// Give all controls in a row the same numeric suffix, then advance the shared counter.
 // Retail: 0x00562a60
 void ServerFilterDialogRow::Build(CWinControl* dialog, ServerFilterRowDesc const& desc)
 {
-    // The names go through a 0x2000-byte buffer.
     char name[0x2000];
     Vector const* const dialogOffset = &dialog->Offset;
 
-    // The row's tool tip twice.
     Vector const checkOffset = {desc.x, desc.y, desc.z};
     Vector const checkHalfExtents = {0.0120000001f, 0.0120000001f, 0.0f};
     _snprintf(name, sizeof(name), "FilterCheck%d", s_ServerFilterRowCounter);
@@ -101,7 +92,7 @@ void ServerFilterDialogRow::Build(CWinControl* dialog, ServerFilterRowDesc const
     Label = static_cast<CRichTextWin*>(WinFactoryCreate(name, "RichTextWin", dialog, nullptr));
     {
         RenderDisplayList text;
-        LoadIDsIntoRdl(desc.LabelIDs, text); // result ignored
+        LoadIDsIntoRdl(desc.LabelIDs, text);
         Label->ClearContent();
         Label->AppendStyle(TEXT_STYLE_PAGE_LABEL);
         Label->AppendContent(text);
@@ -123,7 +114,6 @@ void ServerFilterDialogRow::Build(CWinControl* dialog, ServerFilterRowDesc const
     }
     else
     {
-        // The edit box: fixed style TEXT_STYLE_BODY, no IME, a centred one-space prefix, four characters.
         _snprintf(name, sizeof(name), "FilterData%d", s_ServerFilterRowCounter);
         Edit = static_cast<CRichTextEditWin*>(
             WinFactoryCreate(name, "RichTextEditWin", dialog, nullptr));
@@ -153,13 +143,10 @@ void ServerFilterDialogRow::Build(CWinControl* dialog, ServerFilterRowDesc const
     ++s_ServerFilterRowCounter;
 }
 
-// Apply the five toggles and ping limit to the live filter. Toggle state zero means checked.
+// The first state of a toggle means checked. FilterAllowNewPlayers is not in the dialog.
 // Retail: 0x00562fd0
 void CServerFilterDialog::ReadControls()
 {
-    // A toggle in its first state is "on". The five rows write
-    // FilterPing, FilterKnown, FilterVersion, FilterPassword and FilterLan;
-    // FilterAllowNewPlayers is never edited by the dialog (nor shown by WriteControls).
     if (m_Target == nullptr)
         return;
     m_Target->FilterPing = !m_Rows[SERVER_FILTER_PING].Check->IsInSecondState();
@@ -168,7 +155,6 @@ void CServerFilterDialog::ReadControls()
     m_Target->FilterPassword = !m_Rows[SERVER_FILTER_PASSWORD].Check->IsInSecondState();
     m_Target->FilterLan = !m_Rows[SERVER_FILTER_LAN].Check->IsInSecondState();
 
-    // The ping box's first 15 characters into the maximum; the minimum back to 0.
     wchar_t text[0x10];
     m_Rows[SERVER_FILTER_PING].Edit->GetText(text, _countof(text));
     m_Target->PingMax = (unsigned)MsvcrtWtoi(text);
@@ -191,14 +177,13 @@ void CServerFilterDialog::WriteControls()
     m_Rows[SERVER_FILTER_PING].Edit->SetText(text, nullptr);
 }
 
-// Release capture before deleting the entire dialog, including this object.
+// Deletes this object.
 void CServerFilterDialog::Close()
 {
     ReleaseMouse();
     CWin3D::DeleteTree(this);
 }
 
-// Save the caller's filter for cancellation and give the ping field initial focus.
 // Retail: 0x005631c0
 bool CServerFilterDialog::Create(CWin3D* newParent, void* data)
 {
@@ -208,7 +193,6 @@ bool CServerFilterDialog::Create(CWin3D* newParent, void* data)
     Offset.z = -1.0f;
     SetMesh(BACK_PLANE_MESH, nullptr);
 
-    // "Filter_BG" 0.01 behind the plane; not kept.
     Vector const backgroundOffset = {Offset.x, Offset.y, Offset.z + 0.00999999978f};
     Vector const zeroHalfExtents = {0.0f, 0.0f, 0.0f};
     Vector const backgroundStartYpr = {0.0f, 0.0f, 0.0f};
@@ -225,7 +209,7 @@ bool CServerFilterDialog::Create(CWin3D* newParent, void* data)
     m_Title->SetNormSize(0.300000012f, 0.0399999991f);
     {
         RenderDisplayList text;
-        LoadIDsIntoRdl(IDS_SELECT_FILTER_OPTIONS, text); // result ignored
+        LoadIDsIntoRdl(IDS_SELECT_FILTER_OPTIONS, text);
         m_Title->ClearContent();
         m_Title->AppendStyle(TEXT_STYLE_BODY);
         m_Title->AppendStyle(TEXT_STYLE_SCREEN_TITLE);
@@ -257,8 +241,7 @@ bool CServerFilterDialog::Create(CWin3D* newParent, void* data)
 // Retail: 0x005635a0
 bool CServerFilterDialog::MouseEvent(Win3DMouseEvent const* event)
 {
-    // On a button-down the edit boxes are dropped one by one until the mouse is
-    // over one of them or its label, which then takes the focus. Every mouse event is taken.
+    // A click on an edit box or its label moves the focus there.
     if (event->Action != WIN3D_MOUSE_PRESS)
         return true;
 
@@ -285,7 +268,7 @@ bool CServerFilterDialog::MouseEvent(Win3DMouseEvent const* event)
 // Retail: 0x00563530
 bool CServerFilterDialog::KeyEvent(unsigned key, unsigned char* modifiers)
 {
-    // Escape (on its release, not the press) cancels: the copy back, then the close.
+    // On the release of the key.
     if ((*modifiers & WIN3D_KEY_PRESSED) != 0 || key != VK_ESCAPE)
         return false;
     *m_Target = m_Backup;
@@ -293,13 +276,12 @@ bool CServerFilterDialog::KeyEvent(unsigned key, unsigned char* modifiers)
     return true;
 }
 
-// Enter in the ping field applies the filter and keeps the dialog open. Escape restores the backup.
+// Enter applies the filter, and the dialog stays open.
 // Retail: 0x00563630
 bool CServerFilterDialog::ProcessMessage(unsigned msg, unsigned param2, unsigned param3)
 {
     if (msg == WIN_MSG_ENTER)
     {
-        // The ping box finished.
         CRichTextEditWin* const data = m_Rows[SERVER_FILTER_PING].Edit;
         if (reinterpret_cast<uintptr_t>(data) == (uintptr_t)param2)
         {
@@ -318,7 +300,6 @@ bool CServerFilterDialog::ProcessMessage(unsigned msg, unsigned param2, unsigned
     return CWinControl::ProcessMessage(msg, param2, param3);
 }
 
-// Toggles update the live filter immediately. Cancel restores the original values.
 // Retail: 0x005636d0
 intptr_t CServerFilterDialog::SetProperty(int msg, uintptr_t control, uintptr_t param3)
 {
@@ -339,14 +320,12 @@ intptr_t CServerFilterDialog::SetProperty(int msg, uintptr_t control, uintptr_t 
     }
     else if (msg == WIN_NOTIFY_TOGGLED)
     {
-        // A toggle changed.
         ReadControls();
         return 0;
     }
     return CWinControl::SetProperty(msg, control, param3);
 }
 
-// Run frames until the dialog closes. Only a quit message returns false.
 // Retail: 0x005637b0
 bool ServerFilterDialogRun(CWin3D* parent, CServerFilter* filter)
 {
@@ -362,8 +341,8 @@ bool ServerFilterDialogRun(CWin3D* parent, CServerFilter* filter)
     {
         if (!PumpMessages(&exitCode))
             return false;
-        // The frame time is measured anew each pass, so a slow frame before the dialog opened
-        // does not speed up the game for as long as it is open.
+        // Measured in each frame, because one slow frame would otherwise speed up the game until
+        // the dialog closes.
         UpdateClientTiming();
         double const delta = GetClientFrameTimeCapped();
         Win3DUpdateAll(delta);

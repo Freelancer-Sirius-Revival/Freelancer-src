@@ -1,38 +1,29 @@
-// CPageCharacterSelect: the multiplayer character list (PAGE_CharacterSelect.page), a
-// UIPage::CMasterWin. One static instance.
+// CPageCharacterSelect: the multiplayer page with the list of characters
+// (PAGE_CharacterSelect.page).
 //
 // Retail: freelancer.exe, Client\Interface\Intro.cpp, class PageCharacterSelect.
 
 #pragma once
 
-// MenuNavState::EnterState (MENU_STATE_CHARACTER_SELECT) loads the descriptor, calls
-// Create(0, 0) and makes this the active page. MenuNavState::Update watches m_LoadRequested and
-// m_IntroBaseLeft and moves to the state in m_Result with m_SelectedCharacter.
-// MENU_STATE_MAIN_MENU and MENU_STATE_SERVER_SELECT reset m_CurrentCharacter to g_NoCharacterID.
-//
-// The rows are CLoginMgr's character roster, sorted with qsort by one of ten column comparators
-// (five ascending, five descending); each row keeps a CCharacterRowData (the character's
-// CharacterID) as the UIFastTable payload.
+// The rows are the characters of g_LoginMgr. Each row keeps the id of its character as payload, a
+// CCharacterRowData.
 
 #include "Server/CharacterSet.h"
 #include "Interface/UIPage/UIFastTable.h"
 #include "Interface/UIPage/UIPage.h"
 #include "Interface/UIPage/UIPageDesc.h"
 
-enum MenuState : int; // MenuNavState.h
+enum MenuState : int;
 class CUIFastTable;
 class CUIRichTextWin;
 class CUIScroll;
 class CUITextMsgButton;
 
-// A static CharacterID only its static initializer writes (first byte 0): the "no character"
-// value the page compares and resets against.
+// "No character".
 extern CharacterID g_NoCharacterID;
 
-// The new character's pick: the CreateCharacterInfo IServer's CreateNewCharacter takes, then
-// the index of the faction record it came from. Written by CPageCharacterSelect's leave toward
-// character creation; CPageCharacterCreate gets its address at static init, shows it and
-// writes the typed name into Info.Name.
+// The new character: what the server gets, and the index of its faction. This page fills it before
+// CPageCharacterCreate opens, which adds the name.
 struct CharacterCreateSelection
 {
     CreateCharacterInfo Info;
@@ -40,26 +31,26 @@ struct CharacterCreateSelection
 };
 extern CharacterCreateSelection g_CharacterCreateSelection;
 
-// CPageCharacterSelect::m_LeaveDirection: where the page goes once its leave slide has run.
+// Where the page goes after it has moved out. The names BACK and MAIN_MENU are swapped here and in
+// CharacterSelectCommand: MAIN_MENU goes to MENU_STATE_MULTIPLAYER.
 enum CharacterSelectLeave
 {
-    CHAR_SELECT_LEAVE_BACK = -2,       // shut the server connection, main menu state
+    CHAR_SELECT_LEAVE_BACK = -2,       // disconnects, goes to the main menu
     CHAR_SELECT_LEAVE_MAIN_MENU = -1,
     CHAR_SELECT_LEAVE_NONE = 0,
-    CHAR_SELECT_LEAVE_LOAD = 1,        // m_LoadRequested
-    CHAR_SELECT_LEAVE_NEW = 2          // the character create page
+    CHAR_SELECT_LEAVE_LOAD = 1,        // loads the selected character
+    CHAR_SELECT_LEAVE_NEW = 2          // to the page for a new character
 };
 
-// The button commands CPageCharacterSelect::ProcessMessage receives with WIN_MSG_COMMAND; the
-// leave direction each starts is in the comment.
+// param2 of WIN_MSG_COMMAND.
 enum CharacterSelectCommand
 {
-    CHAR_SELECT_CMD_MAIN_MENU = 0x3e9,   // CHAR_SELECT_LEAVE_MAIN_MENU
-    CHAR_SELECT_CMD_BACK = 0x3ea,       // CHAR_SELECT_LEAVE_BACK
-    CHAR_SELECT_CMD_NEW = 0x3001,       // CHAR_SELECT_LEAVE_NEW
-    CHAR_SELECT_CMD_DELETE = 0x3002,    // opens the confirm box
-    CHAR_SELECT_CMD_LOAD = 0x3003,      // CHAR_SELECT_LEAVE_LOAD
-    CHAR_SELECT_CMD_CONFIRM_NO = 0xf003 // sent to itself when the delete confirm says no
+    CHAR_SELECT_CMD_MAIN_MENU = 0x3e9,   // button "Back"
+    CHAR_SELECT_CMD_BACK = 0x3ea,       // button "MainMenu"
+    CHAR_SELECT_CMD_NEW = 0x3001,
+    CHAR_SELECT_CMD_DELETE = 0x3002,    // asks for confirmation first
+    CHAR_SELECT_CMD_LOAD = 0x3003,
+    CHAR_SELECT_CMD_CONFIRM_NO = 0xf003 // the player does not confirm the deletion
 };
 
 enum CharacterSelectColumn : int
@@ -73,12 +64,9 @@ enum CharacterSelectColumn : int
 };
 
 
-// The multiplayer character list: a sortable table of the roster, the server's details and its
-// message of the day.
 class CPageCharacterSelect : public UIPage::CMasterWin  // retail: PageCharacterSelect
 {
 public:
-    // A table row's payload: the character's id. Built by FillRow.
     class CCharacterRowData : public CUIFastTableRefCounter
     {
     public:
@@ -95,7 +83,7 @@ public:
     void Destroy() override;
     void Update() override;
     bool ProcessMessage(unsigned msg, unsigned param2, unsigned param3) override;
-    // USER_CANCEL reconnects to the server unless a leave runs.
+    // USER_CANCEL connects again and goes to the list of servers.
     bool OnEvent(unsigned msgID) override;
 
     UIPageDesc const& GetDesc() const { return m_Desc; }
@@ -108,87 +96,76 @@ public:
 
 private:
     CharacterID m_CurrentCharacter;
-    UIPageDesc m_Desc;                        // MENU_STATE_CHARACTER_SELECT loads it
-    MenuState m_Result;                        // the next CIntroFocus state
-    CUIFastTable* m_CharacterTable;             // "CharacterTable"
-    CUIScroll* m_CharacterScroll;               // "CharacterScroll"
-    CUITextMsgButton* m_LoadCharacter;          // "LoadCharacter"
-    CUITextMsgButton* m_NewCharacter;           // "NewCharacter"
-    CUITextMsgButton* m_DeleteCharacter;        // "DeleteCharacter"
-    CUITextMsgButton* m_Back;                   // "Back"
-    CUITextMsgButton* m_MainMenu;               // "MainMenu"
-    CWin3D* m_CharacterBox;                     // "CharacterBox"
-    CWin3D* m_MotdBox;                          // "MOTDBox"
-    CWin3D* m_ServerDetailsBox;                 // "ServerDetailsBox"
-    CUIRichTextWin* m_Title;                    // "Title"
-    CUIRichTextWin* m_ServerDetails;            // "ServerDetails"
-    CUIRichTextWin* m_Motd;                     // "MOTD"
-    int m_MotdVersion;                         // ChatGetServerMotdVersion at the last copy
-    RenderDisplayList m_ColumnHeaders[CHARACTER_COLUMN_COUNT];      // COLUMN_HEADER_IDS
-    RenderDisplayList m_TitleText;             // IDS_SELECT_A_CHARACTER, trailing paragraph cut
-    RenderDisplayList m_ServerNameText;        // IDS_SERVER_NAME "SERVER NAME"
-    RenderDisplayList m_DetailsHeader;         // IDS_SERVER_DESCRIPTION
-    // IDS_SERVER_REQUIRES_PASSWORD_CONNECT (the server's Password set)
+    UIPageDesc m_Desc;
+    MenuState m_Result;                        // MENU_STATE_NONE until the page is left
+    CUIFastTable* m_CharacterTable;
+    CUIScroll* m_CharacterScroll;
+    CUITextMsgButton* m_LoadCharacter;
+    CUITextMsgButton* m_NewCharacter;
+    CUITextMsgButton* m_DeleteCharacter;
+    CUITextMsgButton* m_Back;
+    CUITextMsgButton* m_MainMenu;
+    CWin3D* m_CharacterBox;
+    CWin3D* m_MotdBox;
+    CWin3D* m_ServerDetailsBox;
+    CUIRichTextWin* m_Title;
+    CUIRichTextWin* m_ServerDetails;
+    CUIRichTextWin* m_Motd;
+    int m_MotdVersion;                         // of the shown server message
+    RenderDisplayList m_ColumnHeaders[CHARACTER_COLUMN_COUNT];
+    RenderDisplayList m_TitleText;
+    RenderDisplayList m_ServerNameText;
+    RenderDisplayList m_DetailsHeader;
+    // The server needs a password.
     RenderDisplayList m_DetailsPassword;
-    // IDS_ACCOUNT_CREATION_DISABLED_SERVER (the server's AllowNewPlayers clear)
+    // The server takes no new players.
     RenderDisplayList m_DetailsNoNewPlayers;
-    RenderDisplayList m_DetailsRestricted;     // IDS_OTHER_INFORMATION, trailing paragraph cut
-    RenderDisplayList m_MotdHeader;            // IDS_SERVER_NEWS, trailing paragraph cut
-    CTextRenderContext::CTextImage* m_UpPip;         // interface\intro\images\uppip.bmp
-    CTextRenderContext::CTextImage* m_DownPip;       // interface\intro\images\DownPip.bmp
+    RenderDisplayList m_DetailsRestricted;
+    RenderDisplayList m_MotdHeader;
+    CTextRenderContext::CTextImage* m_UpPip;         // sort arrow, descending
+    CTextRenderContext::CTextImage* m_DownPip;       // sort arrow, ascending
     unsigned m_SortColumn;
-    bool m_Ascending[CHARACTER_COLUMN_COUNT];             // constructor false, Create true
+    bool m_Ascending[CHARACTER_COLUMN_COUNT];
     CharacterID m_SelectedCharacter;
-    bool m_CharacterChosen;          // set once the load sequence picked one
-    int m_FirstVisible;                        // the scroll value at the last rebuild
-    UIFastTableEdges m_Edges;                 // HKCU\...\CharacterTable "Columns"/"Rows"
-    Vector m_CharacterBoxHome;               // m_CharacterBox's position after Create
+    bool m_CharacterChosen;          // the selected character is being loaded
+    int m_FirstVisible;                        // first shown character of the sorted list
+    UIFastTableEdges m_Edges;                 // stored in the registry
+    Vector m_CharacterBoxHome;               // position at rest
     Vector m_MotdBoxHome;
     Vector m_DetailsBoxHome;
-    double m_SlideT;                           // Create -1.0; 0..2 in, 0..-0.9 leaving
+    double m_SlideT;                           // time of the movement, see SLIDE_IN_START
     bool m_Leaving;
     CharacterSelectLeave m_LeaveDirection;
-    bool m_LoadRequested;            // the MenuNavState::Update poll reads it
-    bool m_IntroBaseLeft;            // the MenuNavState::Update poll sets it
+    bool m_LoadRequested;            // asks MenuNavState::Update to leave the intro base
+    bool m_IntroBaseLeft;            // answer to m_LoadRequested
 
 private:
-    // The table's edges into the registry key
-    // HKCU\Software\Microsoft\Microsoft Games\Freelancer\1.0\CharacterTable; true when saved.
+    // Stores the edges in HKCU\Software\Microsoft\Microsoft Games\Freelancer\1.0\CharacterTable.
     bool SaveEdges();
-    // The edges SaveEdges saved, or the table's own rows with the default columns.
+    // The stored edges, or the default ones for the columns.
     void RestoreTableEdges();
-    // Content into the cell (row, column) behind a style (the header
-    // row: the sort column's, with its sort arrow after the content) and a justification.
+    // Sets the text of a cell. In row 0, the header, the sorted column gets the arrow.
     void SetCell(unsigned row, unsigned column, RenderDisplayList const* content, bool enabled,
                  bool selected);
-    // The column captions into row 0, which does not hover.
     void FillHeaderRow();
-    // m_ServerDetails shows the current server's name, description and restrictions.
+    // Name, description and restrictions of the server.
     void ShowServerDetails();
-    // The sorted roster into the visible rows, the rest emptied.
+    // Fills the visible rows with the sorted characters.
     void RebuildTable();
-    // One character into the five cells of row and the row payload.
     void FillRow(unsigned row, CharacterSet::CharacterInfo const* character);
-    // m_SelectedCharacter becomes the character of the row selected in the table, or none.
     void SelectClickedRow();
-    // The server deletes the character of the selected row.
     void DeleteSelectedCharacter();
-    // The tool tips of the five buttons, m_ServerDetails and m_Motd off.
     void DisableToolTips();
-    // Every cell of row emptied, its payload released.
     void ClearRow(unsigned row);
-    // Load and Delete need a selection. New requires room under the account limit.
+    // Load and Delete need a selected character, New a free place in the account.
     void UpdateButtons();
-    // m_Motd re-filled when the server's message of the day changed.
+    // Shows the server's message again when it has changed.
     void RefreshMotd();
-    // The leave sequence; the caller sets the direction.
+    // Starts the movement out. The caller sets m_LeaveDirection.
     void BeginLeave();
-    // One frame of the slide in, and of the slide out.
     void SlideIn();
     void SlideOut();
-    // The end of the slide out: everything hidden, then the step m_LeaveDirection asks for.
     void FinishLeave();
-    // The five buttons drawn at offset from their places.
     void SetButtonOffset(Vector const& offset);
 
     CPageCharacterSelect(CPageCharacterSelect const&) = delete;
