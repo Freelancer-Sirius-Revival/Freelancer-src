@@ -4,11 +4,9 @@
 // Retail: freelancer.exe, class ScrollControl.
 
 #include "ScrollControl.h"
-#include "Decomp/BitCast.h"
 
 #include "Core/GameOptions.h"
 #include "Core/FrameTimer.h"
-#include "Space/HUD/HUD.h"
 #include "Space/HUD/HUDTarget.h"
 #include "Common/Mouse.h"
 #include "UIPulse.h"
@@ -24,6 +22,7 @@
 #include "EngBase/EngBase.h"
 #include "X86Math/X86Math.h"
 
+#include <algorithm>
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
@@ -33,8 +32,6 @@ CWinfactory<CScrollControl> g_ScrollControlFactory("ScrollControl");
 // Helpers local to this file.
 namespace
 {
-    // The bit pattern the fast reciprocal square root subtracts half the float's bits from.
-    constexpr int FAST_INV_SQRT_MAGIC = 0x5f3759df;
     // A held button or back plate repeats its step after this many seconds.
     constexpr double SCROLL_REPEAT_SECONDS = 0.3;
 
@@ -82,41 +79,6 @@ namespace
         return reader->GetValueFloat(0) != 0.0f;
     }
 
-    // The bit-trick reciprocal square root with one Newton step; the result is returned
-    // unrounded, as double.
-    // Retail: 0x00507e70
-    double FastInvSqrt(float x)
-    {
-        int bits = BitCast<int>(x);
-        bits = FAST_INV_SQRT_MAGIC - (bits >> 1);
-        float y = BitCast<float>(bits);
-        return (1.5 - y * y * x * 0.5) * y;
-    }
-
-    // The same step inlined with the squared length kept double (rounded to float for the bits
-    // only), times the length, stored as float.
-    float FastLengthExtended(double len2)
-    {
-        float const len2Float = (float)len2;
-        int bits = BitCast<int>(len2Float);
-        bits = FAST_INV_SQRT_MAGIC - (bits >> 1);
-        float y = BitCast<float>(bits);
-        return (float)((1.5 - y * y * len2 * 0.5) * y * len2);
-    }
-
-    // The FastInvSqrt form: the squared length rounded to float first.
-    float FastLengthStored(double len2)
-    {
-        float const len2Float = (float)len2;
-        return (float)(FastInvSqrt(len2Float) * len2Float);
-    }
-
-    // z * z + y * y + x * x in that order (every call site here sums from z).
-    double SquaredLengthZyx(Vector const& v)
-    {
-        return (double)v.z * v.z + v.y * v.y + v.x * v.x;
-    }
-
     // Retail: 0x00423b30
     Vector Add(Vector const& a, Vector const& b)
     {
@@ -136,11 +98,30 @@ namespace
         xform.translation.z += offset.z;
     }
 
-    // Through the Win3D camera.
-    bool ProjectToScreen(Vector const& world, Vector* outScreen)
+    // The pixel of a transform's position, with z = 0. False when it is behind the camera.
+    bool ProjectPosition(Transform const& xform, Vector* pixel)
     {
-        ICamera* const camera = AsCamera(Win3DGetCamera());
-        return camera->Project(&outScreen->x, &outScreen->y, &outScreen->z, &world);
+        float depth = 0.0f;
+        if (!AsCamera(Win3DGetCamera())->Project(&pixel->x, &pixel->y, &depth, &xform.translation))
+            return false;
+        pixel->z = 0.0f;
+        return true;
+    }
+
+    // How far along the line between two positions a pixel lies: 0 at from, 1 at to, below 0 or
+    // above 1 beyond them. False when a position is behind the camera or both have one pixel.
+    bool ShareOfTrack(Transform const& from, Transform const& to, Vector const& pixel, float* share)
+    {
+        Vector start;
+        Vector end;
+        if (!ProjectPosition(from, &start) || !ProjectPosition(to, &end))
+            return false;
+        Vector const track = end - start;
+        float const lengthSquared = Dot(track, track);
+        if (lengthSquared == 0.0f)
+            return false;
+        *share = Dot(pixel - start, track) / lengthSquared;
+        return true;
     }
 
     bool RayHits(Vector const& halfExtents, Transform const& xform, Vector const* ray)
@@ -288,152 +269,34 @@ void CScrollControl::UpdateLayout()
     UpdateThumb();
 }
 
-// Choose a paging direction by projecting the cursor along the track from the farther endpoint.
+// The direction from the thumb to the cursor, measured from the end of the track that is farther
+// from the thumb.
 // Retail: 0x00580750
 void CScrollControl::ChoosePageDirection(unsigned screenX, unsigned screenY)
 {
-    // At either end of the range the answer is fixed first.
-    if (m_Value == MinRange)
-        m_PageTowardMin = false;
-    else if (m_Value == MaxRange)
-        m_PageTowardMin = true;
-
-    // The pixel converts as unsigned.
     Vector const mouse = {(float)screenX, (float)screenY, 0.0f};
-    Vector const zero = {0.0f, 0.0f, 0.0f};
-
-    int const toMax = abs(MaxRange - m_Value);
-    int const toMin = abs(MinRange - m_Value);
-    if (toMax < toMin)
-    {
-        // Nearer the top. Is the cursor, seen from the thumb's start, at least as far along the
-        // start->Thumb line as the thumb itself?
-        Vector const current = TransformPoint(m_ThumbXform, zero);
-        Vector const start = TransformPoint(m_ThumbStart, zero);
-        Vector currentScreen;
-        Vector startScreen;
-        if (!ProjectToScreen(current, &currentScreen) || !ProjectToScreen(start, &startScreen))
-        {
-            m_PageTowardMin = true;
-            return;
-        }
-        Vector const track = currentScreen - startScreen;
-        float const trackLength = FastLengthExtended(SquaredLengthZyx(track));
-        Vector const toMouse = mouse - startScreen;
-        float const mouseLength = FastLengthExtended(SquaredLengthZyx(toMouse));
-        if (trackLength == 0.0f || mouseLength == 0.0f)
-        {
-            m_PageTowardMin = true;
-            return;
-        }
-        Vector trackDir;
-        Vector mouseDir;
-        HUDVec3ScaleByInverse(&trackDir, &track, trackLength);
-        HUDVec3ScaleByInverse(&mouseDir, &toMouse, mouseLength);
-        double const dot = (double)mouseDir.z * trackDir.z + mouseDir.y * trackDir.y +
-                           mouseDir.x * trackDir.x;
-        m_PageTowardMin = dot * mouseLength < trackLength;
-        return;
-    }
-
-    // Nearer the bottom (or halfway): the same test from the thumb's end.
-    Vector const current = TransformPoint(m_ThumbXform, zero);
-    Vector const end = TransformPoint(m_ThumbEnd, zero);
-    Vector currentScreen;
-    Vector endScreen;
-    if (!ProjectToScreen(current, &currentScreen) || !ProjectToScreen(end, &endScreen))
-    {
+    bool const nearMax = abs(MaxRange - m_Value) < abs(MinRange - m_Value);
+    float share = 0.0f;
+    if (!ShareOfTrack(nearMax ? m_ThumbStart : m_ThumbEnd, m_ThumbXform, mouse, &share))
         m_PageTowardMin = true;
-        return;
-    }
-    Vector const track = currentScreen - endScreen;
-    float const trackLength = FastLengthExtended(SquaredLengthZyx(track));
-    Vector const toMouse = mouse - endScreen;
-    float const mouseLength = FastLengthExtended(SquaredLengthZyx(toMouse));
-    if (trackLength == 0.0f || mouseLength == 0.0f)
-    {
-        m_PageTowardMin = true;
-        return;
-    }
-    Vector trackDir;
-    HUDVec3ScaleByInverse(&trackDir, &track, trackLength);
-    double const invMouse = 1.0 / mouseLength;
-    Vector const mouseDir = {(float)(toMouse.x * invMouse), (float)(toMouse.y * invMouse),
-                             (float)(toMouse.z * invMouse)};
-    double const dot = (double)trackDir.x * mouseDir.x + mouseDir.y * trackDir.y +
-                       mouseDir.z * trackDir.z;
-    m_PageTowardMin = !(dot * mouseLength < trackLength);
+    else
+        m_PageTowardMin = nearMax ? share < 1.0f : share >= 1.0f;
 }
 
 // Advance one page only while the cursor is still ahead of the thumb in the chosen direction.
 // Retail: 0x00580d00
 void CScrollControl::PageStep()
 {
-    // The cursor pixel is read straight from the software cursor, as signed.
-    Vector const zero = {0.0f, 0.0f, 0.0f};
-    Vector const mouse = {(float)CursorPixelX(), (float)CursorPixelY(),
-                           0.0f};
+    Vector const mouse = {(float)CursorPixelX(), (float)CursorPixelY(), 0.0f};
+    float share = 0.0f;
+    if (!ShareOfTrack(m_PageTowardMin ? m_ThumbStart : m_ThumbEnd, m_ThumbXform, mouse, &share) ||
+        share >= 1.0f)
+        return;
 
     if (m_PageTowardMin)
-    {
-        // Towards the start while the cursor lies short of the thumb.
-        Vector const current = TransformPoint(m_ThumbXform, zero);
-        Vector const start = TransformPoint(m_ThumbStart, zero);
-        Vector currentScreen;
-        Vector startScreen;
-        if (!ProjectToScreen(current, &currentScreen))
-            return;
-        if (!ProjectToScreen(start, &startScreen))
-            return;
-        Vector const track = currentScreen - startScreen;
-        float const trackLength = FastLengthStored(SquaredLengthZyx(track));
-        Vector const toMouse = mouse - startScreen;
-        float const mouseLength = FastLengthStored(SquaredLengthZyx(toMouse));
-        if (trackLength == 0.0f || mouseLength == 0.0f)
-            return;
-        Vector trackDir;
-        Vector mouseDir;
-        HUDVec3ScaleByInverse(&trackDir, &track, trackLength);
-        HUDVec3ScaleByInverse(&mouseDir, &toMouse, mouseLength);
-        double const dot = (double)trackDir.x * mouseDir.x + trackDir.y * mouseDir.y +
-                           trackDir.z * mouseDir.z;
-        // Only strictly below goes on.
-        if (!(dot * mouseLength < trackLength))
-            return;
-        m_Value -= m_PageSize;
-        if (m_Value < MinRange)
-            m_Value = MinRange;
-    }
+        m_Value = std::max<int>(m_Value - m_PageSize, MinRange);
     else
-    {
-        // Towards the end.
-        Vector const current = TransformPoint(m_ThumbXform, zero);
-        Vector const end = TransformPoint(m_ThumbEnd, zero);
-        Vector currentScreen;
-        Vector endScreen;
-        if (!ProjectToScreen(current, &currentScreen))
-            return;
-        if (!ProjectToScreen(end, &endScreen))
-            return;
-        Vector const track = currentScreen - endScreen;
-        float const trackLength = FastLengthStored(SquaredLengthZyx(track));
-        Vector const toMouse = mouse - endScreen;
-        float const mouseLength = FastLengthExtended(SquaredLengthZyx(toMouse));
-        if (trackLength == 0.0f || mouseLength == 0.0f)
-            return;
-        Vector trackDir;
-        Vector mouseDir;
-        HUDVec3ScaleByInverse(&trackDir, &track, trackLength);
-        HUDVec3ScaleByInverse(&mouseDir, &toMouse, mouseLength);
-        double const dot = (double)trackDir.x * mouseDir.x + trackDir.y * mouseDir.y +
-                           trackDir.z * mouseDir.z;
-        if (!(dot * mouseLength < trackLength))
-            return;
-        m_Value += m_PageSize;
-        if (m_Value > MaxRange)
-            m_Value = MaxRange;
-    }
-
+        m_Value = std::min<int>(m_Value + m_PageSize, MaxRange);
     UpdateThumb();
     NotifyValue();
 }
@@ -443,44 +306,14 @@ void CScrollControl::PageStep()
 // Retail: 0x005811b0
 void CScrollControl::DragThumb(unsigned screenX, unsigned screenY)
 {
-    Vector const zero = {0.0f, 0.0f, 0.0f};
-    Vector const start = TransformPoint(m_ThumbStart, zero);
-    Vector const end = TransformPoint(m_ThumbEnd, zero);
-    Vector startScreen;
-    Vector endScreen;
-    if (!ProjectToScreen(start, &startScreen))
-        return;
-    if (!ProjectToScreen(end, &endScreen))
-        return;
-
     Vector const mouse = {(float)screenX, (float)screenY, 0.0f};
-    Vector const track = endScreen - startScreen;
-    float const trackLength = FastLengthExtended(SquaredLengthZyx(track));
-    Vector const toMouse = mouse - startScreen;
-    float const mouseLength = FastLengthExtended(SquaredLengthZyx(toMouse));
-    if (trackLength == 0.0f || mouseLength == 0.0f)
+    float share = 0.0f;
+    if (!ShareOfTrack(m_ThumbStart, m_ThumbEnd, mouse, &share))
         return;
 
-    // Both directions through a double reciprocal; the track's reciprocal is also rounded to
-    // float and that float is used again below.
-    double const invTrack = 1.0 / trackLength;
-    float const invTrackFloat = (float)invTrack;
-    Vector const trackDir = {(float)(track.x * invTrack), (float)(track.y * invTrack),
-                             (float)(track.z * invTrack)};
-    double const invMouse = 1.0 / mouseLength;
-    Vector const mouseDir = {(float)(toMouse.x * invMouse), (float)(toMouse.y * invMouse),
-                             (float)(toMouse.z * invMouse)};
-    double const dot = (double)trackDir.x * mouseDir.x + trackDir.y * mouseDir.y +
-                       trackDir.z * mouseDir.z;
-
-    int const minimum = MinRange;
-    int const range = MaxRange - minimum;
-    double const scaled = dot * mouseLength * invTrackFloat * range + 0.5;
-    m_Value = (int)floor(scaled) + minimum;
-    if (m_Value > MaxRange)
-        m_Value = MaxRange;
-    if (m_Value < minimum)
-        m_Value = minimum;
+    // Beyond an end of the track the value stays at that end.
+    share = std::clamp(share, 0.0f, 1.0f);
+    m_Value = MinRange + (int)floorf(share * (MaxRange - MinRange) + 0.5f);
 
     UpdateThumb();
     NotifyValue();
