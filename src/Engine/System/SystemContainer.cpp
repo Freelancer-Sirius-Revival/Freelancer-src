@@ -78,6 +78,7 @@ public:
     void LinkAndProbeNode(ComponentNode* node);
 
 private:
+    void LoadComponentLine(char* line);
 
     ComponentNode* m_Head;
     ComponentNode* m_Tail;
@@ -250,6 +251,65 @@ Genresult DACOM_API CSystemContainer::Shutdown()
     return result;
 }
 
+// Creates and links the component a [System] line names; a comment or an empty line is skipped. The
+// line is cut into name and extra in place.
+void CSystemContainer::LoadComponentLine(char* line)
+{
+    char* name = line;
+    while (*name == ' ' || *name == '\t')
+        ++name;
+    if (*name == ';' || *name == '\0')
+        return;
+
+    AggregatedComponentDesc desc;
+    desc.Size = sizeof(AggregatedComponentDesc);
+
+    char* extra = strchr(name, '=');
+    if (extra != nullptr)
+    {
+        *extra = '\0';
+        do
+        {
+            ++extra;
+        } while (*extra == ' ' || *extra == '\t');
+    }
+
+    ComponentNode* node = new ComponentNode;
+    node->Inner = nullptr;
+    node->Next = nullptr;
+
+    desc.InterfaceName = name;
+    desc.Outer = static_cast<ISystemContainer*>(this);
+    desc.InnerOut = &node->Inner;
+    desc.Value = extra;
+
+    char* token = strchr(name, ' ');
+    if (token != nullptr)
+        *token = '\0';
+    token = strchr(name, '\t');
+    if (token != nullptr)
+        *token = '\0';
+
+    const char* status = nullptr;
+    if (g_Dacom->CreateInstance(&desc,
+                               reinterpret_cast<void**>(&node->Object)) != GR_OK)
+    {
+        status = STATUS_FAILED_TEXT;
+        ReleaseNodeInner(node);
+        delete node;
+    }
+    else
+    {
+        status = STATUS_OK_TEXT;
+        LinkAndProbeNode(node);
+    }
+
+    char scratch[FDUMP_SCRATCH_SIZE];
+    g_Fdump((int)FDUMP_NOTICE, FDUMP_PREFIX, __FILE__, __LINE__,
+          FormatFdumpText(scratch, LOAD_FORMAT, desc.InterfaceName,
+                       desc.Value != nullptr ? desc.Value : EMPTY_EXTRA, status));
+}
+
 // Reads [System] from the DACOM profile parser and aggregates one child per line
 // ("Name [= Extra]").
 // Retail: 0x06f111e0
@@ -267,61 +327,7 @@ Genresult DACOM_API CSystemContainer::LoadSystemComponents()
             char line[LINE_BUFFER_SIZE];
             int lineIndex = 0;
             while (parser->ReadLine(section, lineIndex++, line, LINE_BUFFER_SIZE) != 0)
-            {
-                char* name = line;
-                while (*name == ' ' || *name == '\t')
-                    ++name;
-                if (*name == ';' || *name == '\0')
-                    continue;
-
-                AggregatedComponentDesc desc;
-                desc.Size = sizeof(AggregatedComponentDesc);
-
-                char* extra = strchr(name, '=');
-                if (extra != nullptr)
-                {
-                    *extra = '\0';
-                    do
-                    {
-                        ++extra;
-                    } while (*extra == ' ' || *extra == '\t');
-                }
-
-                ComponentNode* node = new ComponentNode;
-                node->Inner = nullptr;
-                node->Next = nullptr;
-
-                desc.InterfaceName = name;
-                desc.Outer = static_cast<ISystemContainer*>(this);
-                desc.InnerOut = &node->Inner;
-                desc.Value = extra;
-
-                char* token = strchr(name, ' ');
-                if (token != nullptr)
-                    *token = '\0';
-                token = strchr(name, '\t');
-                if (token != nullptr)
-                    *token = '\0';
-
-                const char* status = nullptr;
-                if (g_Dacom->CreateInstance(&desc,
-                                           reinterpret_cast<void**>(&node->Object)) != GR_OK)
-                {
-                    status = STATUS_FAILED_TEXT;
-                    ReleaseNodeInner(node);
-                    delete node;
-                }
-                else
-                {
-                    status = STATUS_OK_TEXT;
-                    LinkAndProbeNode(node);
-                }
-
-                char scratch[FDUMP_SCRATCH_SIZE];
-                g_Fdump((int)FDUMP_NOTICE, FDUMP_PREFIX, __FILE__, __LINE__,
-                      FormatFdumpText(scratch, LOAD_FORMAT, desc.InterfaceName,
-                                   desc.Value != nullptr ? desc.Value : EMPTY_EXTRA, status));
-            }
+                LoadComponentLine(line);
 
             if (!m_Aggregated)
                 Initialize();

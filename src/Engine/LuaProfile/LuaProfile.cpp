@@ -487,6 +487,35 @@ int DACOM_API CFLuaObject::CloseSection(void* handle)
     return 0;
 }
 
+// Helpers local to this file.
+namespace
+{
+    // Formats line index of the table behind luaRef into buffer and returns the bytes copied; zero
+    // when the table or the line does not exist.
+    int ReadTableLine(int luaRef, int index, char* buffer, unsigned int bufferSize)
+    {
+        lua_Object table = lua_getref(luaRef);
+        if (table == LUA_NOOBJECT)
+            return 0;
+        lua_Object func = lua_getglobal(const_cast<char*>("__get_table_line"));
+        if (func == LUA_NOOBJECT)
+            return 0;
+
+        lua_pushobject(table);
+        lua_pushnumber((double)((unsigned int)index));
+        if (lua_callfunction(func) != 0)
+            return 0;
+        lua_Object keyObj = lua_getparam(1);
+        lua_Object valueObj = lua_getparam(2);
+        if (keyObj == LUA_NOOBJECT || valueObj == LUA_NOOBJECT || lua_isnil(keyObj) != 0)
+            return 0;
+        char* key = lua_getstring(keyObj);
+        if (key == nullptr)
+            return 0;
+        return FormatKeyValue(buffer, bufferSize, key, valueObj);
+    }
+} // namespace
+
 // For globals the lookup only pushes the index and returns zero. Only the table path calls the
 // Lua helper and formats a line.
 int DACOM_API CFLuaObject::ReadLine(void* handle, int index, char* buffer, unsigned int bufferSize)
@@ -506,27 +535,7 @@ int DACOM_API CFLuaObject::ReadLine(void* handle, int index, char* buffer, unsig
     }
     else
     {
-        lua_Object table = lua_getref(target->LuaRef);
-        if (table != LUA_NOOBJECT)
-        {
-            lua_Object func = lua_getglobal(const_cast<char*>("__get_table_line"));
-            if (func != LUA_NOOBJECT)
-            {
-                lua_pushobject(table);
-                lua_pushnumber((double)((unsigned int)index));
-                if (lua_callfunction(func) == 0)
-                {
-                    lua_Object keyObj = lua_getparam(1);
-                    lua_Object valueObj = lua_getparam(2);
-                    if (keyObj != LUA_NOOBJECT && valueObj != LUA_NOOBJECT && lua_isnil(keyObj) == 0)
-                    {
-                        char* key = lua_getstring(keyObj);
-                        if (key != nullptr)
-                            copied = FormatKeyValue(buffer, bufferSize, key, valueObj);
-                    }
-                }
-            }
-        }
+        copied = ReadTableLine(target->LuaRef, index, buffer, bufferSize);
     }
 
     lua_setstate(previous);
