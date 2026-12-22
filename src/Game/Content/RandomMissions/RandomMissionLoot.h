@@ -41,6 +41,8 @@ enum RmSolarType
     RM_SOLAR_BACKGROUND = 3
 };
 
+constexpr int RM_SOLAR_PILOT_COUNT = 4;
+
 struct RmKillableSolar
 {
     IDString Nickname;
@@ -57,7 +59,7 @@ struct RmKillableSolar
     // The Universe::ZoneProperty bits that the position must have
     // ("only_allowed_in_zone_type").
     unsigned int ZoneTypeMask;
-    int PilotChoices;               // number of pilots it can have, 1 to 4
+    int PilotChoices;               // number of pilots it can have, 1 to RM_SOLAR_PILOT_COUNT
 };
 
 extern std::map<unsigned int, RmKillableSolar> g_RmKillableSolars;

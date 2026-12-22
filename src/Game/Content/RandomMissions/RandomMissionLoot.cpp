@@ -11,6 +11,7 @@
 #include "Common/FLIDMaker.h"
 #include "Common/INIReader.h"
 #include "Common/Universe.h"
+#include "DACOM/DACOM.h"
 #include "Server/Pub.h"
 #include "Resources/StringIDs.h"
 
@@ -311,7 +312,16 @@ void __cdecl LoadKillableSolars(INIReader* reader)
             }
             else if (reader->IsValue("pilot_choices"))
             {
-                entry.PilotChoices = reader->GetValueInt(0);
+                int const choices = reader->GetValueInt(0);
+                entry.PilotChoices = std::clamp(choices, 1, RM_SOLAR_PILOT_COUNT);
+                if (entry.PilotChoices != choices)
+                {
+                    g_Fdump(FDUMP_ERROR,
+                            "%s(%d) : *** ERROR: %s line %d: pilot_choices is %d, but must be 1 to "
+                            "%d; %d is used\n",
+                            __FILE__, __LINE__, reader->GetFileName(), reader->GetLineNum(),
+                            choices, RM_SOLAR_PILOT_COUNT, entry.PilotChoices);
+                }
             }
         }
 
