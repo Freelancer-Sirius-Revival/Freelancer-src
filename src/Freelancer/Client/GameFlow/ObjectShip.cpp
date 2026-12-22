@@ -269,9 +269,6 @@ CObjectShip::CObjectShip(CRoomRuntime* owner, ObjectShipDesc const& desc)
       m_Shadow(false),
       m_Equipment(nullptr),
       m_Instance(ROOM_OBJECT_NO_INSTANCE),
-      m_EngineFX(nullptr),
-      m_LoopSounds(nullptr),
-      m_RumbleSounds(nullptr),
       m_ScriptState(SHIP_SCRIPT_NONE)
 {
     m_Visuals.ResetFields();
@@ -285,9 +282,9 @@ CObjectShip::~CObjectShip()
     MallocStrfree(&m_LaunchScript);
     for (int index = 0; index < m_Visuals.GetCount(); ++index)
         m_Visuals.Detach(index);
-    delete[] m_EngineFX;
-    delete[] m_LoopSounds;
-    delete[] m_RumbleSounds;
+    m_EngineFX.clear();
+    m_LoopSounds.clear();
+    m_RumbleSounds.clear();
     m_Visuals.Clear();
     // m_Instance keeps its value after the model is destroyed.
     if (m_Instance != ROOM_OBJECT_NO_INSTANCE)
@@ -328,12 +325,9 @@ void CObjectShip::RebuildModel()
     s_GFObjectShip = this;
     for (int index = 0; index < m_Visuals.GetCount(); ++index)
         m_Visuals.Detach(index);
-    delete[] m_EngineFX;
-    delete[] m_LoopSounds;
-    delete[] m_RumbleSounds;
-    m_EngineFX = nullptr;
-    m_LoopSounds = nullptr;
-    m_RumbleSounds = nullptr;
+    m_EngineFX.clear();
+    m_LoopSounds.clear();
+    m_RumbleSounds.clear();
     m_Visuals.Clear();
     if (m_Instance != ROOM_OBJECT_NO_INSTANCE)
     {
@@ -376,16 +370,12 @@ void CObjectShip::RebuildModel()
 void CObjectShip::BuildHardpointArrays()
 {
     int const hpCount = m_Visuals.GetCount();
-    m_EngineFX = new ObjectShipEngineFX[hpCount];
-    m_LoopSounds = new ObjectShipEngineSound[hpCount];
-    m_RumbleSounds = new ObjectShipEngineSound[hpCount];
-    // GetInstance is called once per array.
     for (int index = 0; index < hpCount; ++index)
     {
-        m_LoopSounds[index].Instance =
-            m_Visuals.GetSummary()->GetInstance(index);
-        m_RumbleSounds[index].Instance =
-            m_Visuals.GetSummary()->GetInstance(index);
+        InstanceIndex const instance = m_Visuals.GetSummary()->GetInstance(index);
+        m_EngineFX.emplace_back();
+        m_LoopSounds.emplace_back().Instance = instance;
+        m_RumbleSounds.emplace_back().Instance = instance;
     }
 }
 

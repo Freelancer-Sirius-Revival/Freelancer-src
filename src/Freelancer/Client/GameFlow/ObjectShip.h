@@ -11,6 +11,8 @@
 #include "Space/Effects/LightsCameraParticles.h"
 #include "RoomControl.h"
 
+#include <deque>
+
 class EquipDescList;
 class CHardpointSummary;
 struct CacheString;
@@ -164,9 +166,10 @@ private:
     EquipDescList* m_Equipment;           // owned
     InstanceIndex m_Instance;             // -1 when no model
     EquipVisualSet m_Visuals;
-    ObjectShipEngineFX* m_EngineFX;      // new[count]
-    ObjectShipEngineSound* m_LoopSounds; // new[count] character_loop_sound
-    ObjectShipEngineSound* m_RumbleSounds; // new[count] rumble_sound
+    // One element per hardpoint of m_Visuals each.
+    std::deque<ObjectShipEngineFX> m_EngineFX;
+    std::deque<ObjectShipEngineSound> m_LoopSounds;   // character_loop_sound
+    std::deque<ObjectShipEngineSound> m_RumbleSounds; // rumble_sound
     ShipScriptState m_ScriptState;
 
     void Load(ObjectShipDesc const& desc);
