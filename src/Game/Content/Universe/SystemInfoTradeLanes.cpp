@@ -120,7 +120,7 @@ int CSystemInfo::RebuildTradeLanes()
     m_TradeLanes.clear();
     m_TradeLaneByRing.clear();
 
-    unsigned int const RING_LIMIT = 128;
+    unsigned int const RING_LIMIT = 1024;
     unsigned int rings[RING_LIMIT];
     unsigned int ringCount = 0;
     Vector origin = {0.0f, 0.0f, 0.0f};

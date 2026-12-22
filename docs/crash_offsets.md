@@ -109,7 +109,7 @@ reproduce the cases that game data triggers during normal play. `mp_shot_off_gun
 | c71ae | `ResetFormationState` in `CSpaceSupport::HandleMessage` | A ship that no longer exists leaves its formation. | The message has no effect. | |
 | c71a0 | `ResetFormationState`, `pub::StateGraph::GetStateGraph` | The state graph of a ship that no longer exists has the number -1, which is used as an index. The fault can also be at 5e6c of `dacom.dll`. | A number outside the table gives no state graph. | |
 | d8e14 | `CSystemInfo::RemoveTradeLaneShip` | A ship leaves a ring that belongs to no trade lane. | The message has no effect. | |
-| 5ed9a | `CGameSupport::HandleMessage` | A ship enters a trade lane that has no record. A system has records only for the lanes of its first 128 rings. | The message has no effect. The limit is unchanged: lanes without a record have no attacks. | |
+| 5ed9a | `CGameSupport::HandleMessage` | A ship enters a trade lane that has no record. A system has records only for the lanes of its first 128 rings. | The limit is 1024 rings. For a lane without a record the message has no effect. | |
 | 6c033 | `CPatrolRoute::Update` | An NPC that takes over the patrol of its destroyed leader has not had an order yet. | It flies to the next point of the patrol. | |
 | 93b01 | `CContentNpcShip::CContentNpcShip` | The faction of an NPC has no `[FactionProps]` section, or the server had no free reputation ID. | The NPC looks for no cargo. | |
 | ab23d | `CRandomMissionObject::CRandomMissionObject` | A group accepts a random mission while a member is at the character selection. | The member is skipped and joins the mission on entering space. | |
