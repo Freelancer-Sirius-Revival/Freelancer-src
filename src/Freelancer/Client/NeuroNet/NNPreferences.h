@@ -269,6 +269,8 @@ private:
     void EnterVideoPage();
     void EnterAudioPage();
     void EnterCreditsPage();
+    // The Enter function of page; nothing for PREF_PAGE_CLOSE and PREF_PAGE_ESCAPE.
+    void EnterPage(PrefPage page);
     void LeaveKeyMapPage();
     void LeaveInterfacePage();
     void LeaveVideoPage();
@@ -289,6 +291,9 @@ private:
     void ApplyPercent(int percent);
     void TakeSnapshot();
     void Revert(bool apply);
+    // Selects every entry of the current video mode (width, height and 32-bit flag) when another
+    // mode is chosen. The mode control follows unless row is NO_ROW.
+    void RevertVideoMode(int row);
     // The rows of RefreshRows that show more than their option's value.
     void MoveVideoModeCycleToRow(int index);
     void ShowApplyResolutionButton(int index);
@@ -297,6 +302,11 @@ private:
     void ShowDetailPresetRow(int index);
     void RefreshRows(int id);
     void SetSliderOption(int id, int value, int row);
+    // Sets every video option that has a range, and general_graphics, from the detail preset.
+    void ApplyDetailPreset(int value);
+    // Chooses the video mode at position value of the mode control. The mode text follows unless
+    // row is NO_ROW.
+    void SelectVideoMode(int value, int row);
     bool TryApplyVideoMode(int width, int height, bool color32);
     void SetToggleOption(int id, int value, int row);
     void UpdateDirty(int id, float value);

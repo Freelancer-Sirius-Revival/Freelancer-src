@@ -205,6 +205,60 @@ namespace
         Vector position = {x, y, z};
         control->SetPosition(&position);
     }
+
+    // Places the column buttons and their texts for the slide position anim. A control stops at
+    // x 0.
+    void SlidePageColumn(CWin3D* const* buttons, CWin3D* const* texts, double anim)
+    {
+        for (int step = PREF_PAGE_BUTTON_COUNT, index = 0; step > 0; --step, ++index)
+        {
+            double const offset = step * SLIDE_BUTTON_STAGGER;
+            double const x = offset + anim;
+            if (x > 0.0)
+            {
+                SetPosition3(buttons[index], 0.0f, 0.0f, 0.0f);
+                SetPosition3(texts[index], 0.0f, 0.0f, 0.0f);
+            }
+            else
+            {
+                SetPosition3(buttons[index], (float)x, 0.0f, 0.0f);
+                SetPosition3(texts[index], (float)(offset + anim), 0.0f, 0.0f);
+            }
+        }
+    }
+
+    // Gamma and environment maps need an ability of the device; every other option is supported.
+    bool DeviceSupportsOption(int id)
+    {
+        if (id != IDS_GAMMA && id != IDS_ENVIRONMENT_MAPS)
+            return true;
+        unsigned long ability = 0;
+        DALib::g_Pipeline->QueryDeviceAbility(
+            id == IDS_GAMMA ? Render::DEVICE_ABILITY_FULLSCREEN_GAMMA
+                            : Render::DEVICE_ABILITY_TEXTURE_CUBEMAPS,
+            &ability);
+        return ability != 0;
+    }
+
+    // Whether the device, the display mode or the game mode rules the option out.
+    bool IsOptionUnavailable(int id)
+    {
+        // Dithering is pointless in 32-bit colour.
+        if (id == IDS_16_BIT_DITHER)
+            return g_Display.ColorBpp == 32;
+        if (id == IDS_DIFFICULTY)
+            return !SinglePlayer();
+        return !DeviceSupportsOption(id);
+    }
+
+    // Appends the colour depth to the size of a video mode.
+    void AppendColourDepth(wchar_t (&text)[0x40], bool color32)
+    {
+        // The buffer is copied first, then formatted from the copy.
+        wchar_t size[0x40];
+        wcscpy(size, text);
+        swprintf(text, _countof(text), color32 ? L"%ls x 32" : L"%ls x 16", size);
+    }
 } // namespace
 
 CNNPreferences::CNNPreferences()
@@ -316,21 +370,7 @@ void CNNPreferences::Update()
         {
             // The opening slide.
             m_Anim += dt * SLIDE_SPEED;
-            for (int step = PREF_PAGE_BUTTON_COUNT, index = 0; step > 0; --step, ++index)
-            {
-                double const offset = step * SLIDE_BUTTON_STAGGER;
-                double const x = offset + m_Anim;
-                if (x > 0.0)
-                {
-                    SetPosition3(buttons[index], 0.0f, 0.0f, 0.0f);
-                    SetPosition3(texts[index], 0.0f, 0.0f, 0.0f);
-                }
-                else
-                {
-                    SetPosition3(buttons[index], (float)x, 0.0f, 0.0f);
-                    SetPosition3(texts[index], (float)(offset + m_Anim), 0.0f, 0.0f);
-                }
-            }
+            SlidePageColumn(buttons, texts, m_Anim);
             if (m_Anim > 0.0)
             {
                 EnterInterfacePage();
@@ -362,21 +402,7 @@ void CNNPreferences::Update()
         if (dt > MAX_FLIP_STEP_SECONDS)
             dt = MAX_FLIP_STEP_SECONDS;
         m_Anim -= dt * SLIDE_SPEED;
-        for (int step = PREF_PAGE_BUTTON_COUNT, index = 0; step > 0; --step, ++index)
-        {
-            double const offset = step * SLIDE_BUTTON_STAGGER;
-            double const x = offset + m_Anim;
-            if (x > 0.0)
-            {
-                SetPosition3(buttons[index], 0.0f, 0.0f, 0.0f);
-                SetPosition3(texts[index], 0.0f, 0.0f, 0.0f);
-            }
-            else
-            {
-                SetPosition3(buttons[index], (float)x, 0.0f, 0.0f);
-                SetPosition3(texts[index], (float)(offset + m_Anim), 0.0f, 0.0f);
-            }
-        }
+        SlidePageColumn(buttons, texts, m_Anim);
         if (m_Anim + 0.6 > 0.0)
             PlayUISoundSlot(UI_SOUND_MOTION_SWISH);
         if (m_Anim < -1.0)
@@ -402,17 +428,8 @@ void CNNPreferences::Update()
             m_FlipAngle = dt * m_FlipSpeed + m_FlipAngle;
             if (m_FlipAngle >= 180.0)
             {
-                PrefPage const page = m_CurPage;
                 m_FlipAngle = 0.0;
-                switch (page)
-                {
-                case PREF_PAGE_KEY_MAP: EnterKeyMapPage(); break;
-                case PREF_PAGE_INTERFACE: EnterInterfacePage(); break;
-                case PREF_PAGE_VIDEO: EnterVideoPage(); break;
-                case PREF_PAGE_AUDIO: EnterAudioPage(); break;
-                case PREF_PAGE_CREDITS: EnterCreditsPage(); break;
-                default: break;
-                }
+                EnterPage(m_CurPage);
                 m_FlipHalf = !m_FlipHalf;
                 m_Flipping = false;
             }
@@ -428,15 +445,7 @@ void CNNPreferences::Update()
     }
     else
     {
-        switch (m_CurPage)
-        {
-        case PREF_PAGE_KEY_MAP: EnterKeyMapPage(); break;
-        case PREF_PAGE_INTERFACE: EnterInterfacePage(); break;
-        case PREF_PAGE_VIDEO: EnterVideoPage(); break;
-        case PREF_PAGE_AUDIO: EnterAudioPage(); break;
-        case PREF_PAGE_CREDITS: EnterCreditsPage(); break;
-        default: break;
-        }
+        EnterPage(m_CurPage);
         m_Flipping = false;
     }
 
@@ -1442,6 +1451,19 @@ void CNNPreferences::LeaveCurrentPage()
     }
 }
 
+void CNNPreferences::EnterPage(PrefPage page)
+{
+    switch (page)
+    {
+    case PREF_PAGE_KEY_MAP: EnterKeyMapPage(); break;
+    case PREF_PAGE_INTERFACE: EnterInterfacePage(); break;
+    case PREF_PAGE_VIDEO: EnterVideoPage(); break;
+    case PREF_PAGE_AUDIO: EnterAudioPage(); break;
+    case PREF_PAGE_CREDITS: EnterCreditsPage(); break;
+    default: break;
+    }
+}
+
 // In the main menu, Escape skips the closing slide. In game, both exits delete the window.
 // Retail: 0x004aee30
 void CNNPreferences::GotoRequestedPage()
@@ -1453,11 +1475,13 @@ void CNNPreferences::GotoRequestedPage()
     }
     switch (m_ReqPage)
     {
-    case PREF_PAGE_KEY_MAP: EnterKeyMapPage(); return;
-    case PREF_PAGE_INTERFACE: EnterInterfacePage(); return;
-    case PREF_PAGE_VIDEO: EnterVideoPage(); return;
-    case PREF_PAGE_AUDIO: EnterAudioPage(); return;
-    case PREF_PAGE_CREDITS: EnterCreditsPage(); return;
+    case PREF_PAGE_KEY_MAP:
+    case PREF_PAGE_INTERFACE:
+    case PREF_PAGE_VIDEO:
+    case PREF_PAGE_AUDIO:
+    case PREF_PAGE_CREDITS:
+        EnterPage(m_ReqPage);
+        return;
     case PREF_PAGE_CLOSE:
         if (!m_InGame)
         {
@@ -2083,22 +2107,78 @@ bool CNNPreferences::SeedGraphicsDefaults()
     return true;
 }
 
+void CNNPreferences::ApplyDetailPreset(int value)
+{
+    for (unsigned index = 0; index < m_VideoOptions.size(); ++index)
+    {
+        PrefOption const entry = m_VideoOptions[index];
+        if (entry.Minimum == OPTION_FIELD_UNSET || entry.ID == IDS_DETAIL)
+            continue;
+        if (!entry.Slider)
+        {
+            SetToggleOption(entry.ID, (value >= entry.Minimum && value <= entry.Maximum) ? 1 : 0, NO_ROW);
+        }
+        else if (value <= entry.Minimum)
+        {
+            SetSliderOption(entry.ID, 0, NO_ROW);
+        }
+        else if (value >= entry.Maximum)
+        {
+            SetSliderOption(entry.ID, SLIDER_PERCENT_MAX, NO_ROW);
+        }
+        else
+        {
+            double const scale = (double)SLIDER_PERCENT_MAX / (double)(entry.Maximum - entry.Minimum);
+            SetSliderOption(entry.ID, (int)(scale * (double)(value - entry.Minimum)), NO_ROW);
+        }
+    }
+    // general_graphics follows the preset.
+    SetPerfOptionValue(FindPerfOption("general_graphics"),
+                       (float)((double)value * UNIT_PER_PERCENT));
+    if (m_SeedMode)
+    {
+        RefreshRows(IDS_DETAIL);
+    }
+    else
+    {
+        m_ApplyingPreset = true;
+        RefreshRows(REFRESH_ALL_ROWS);
+        m_ApplyingPreset = false;
+    }
+}
+
+void CNNPreferences::SelectVideoMode(int value, int row)
+{
+    int match = 0;
+    for (int mode = 0; mode < PREF_VIDEO_MODE_COUNT; ++mode)
+    {
+        if (m_CycleIndex[mode] == value)
+            match = mode;
+    }
+    PrefVideoMode const found = m_Modes[match];
+    m_SelWidth = found.Width;
+    m_SelHeight = found.Height;
+    wchar_t text[0x40];
+    swprintf(text, _countof(text), L"%d x %d", found.Width, found.Height);
+    if (m_BigVram)
+    {
+        m_SelColor32 = found.Bpp == 32;
+        AppendColourDepth(text, m_SelColor32);
+    }
+    if (row >= 0)
+    {
+        m_VideoModeText->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(text), 0);
+        RefreshRows(IDS_APPLY_RESOLUTION_CHANGE);
+    }
+}
+
 // Apply linked options too. A negative row suppresses local feedback such as audio previews.
 // Retail: 0x004b1450
 void CNNPreferences::SetSliderOption(int id, int value, int row)
 {
-    if (id == IDS_GAMMA || id == IDS_ENVIRONMENT_MAPS)
-    {
-        // Gamma (ability 1) and environment maps (ability 8) need the device; without it the call
-        // ends here, with no dirty update.
-        unsigned long ability = 0;
-        DALib::g_Pipeline->QueryDeviceAbility(
-            id == IDS_GAMMA ? Render::DEVICE_ABILITY_FULLSCREEN_GAMMA
-                            : Render::DEVICE_ABILITY_TEXTURE_CUBEMAPS,
-            &ability);
-        if (ability == 0)
-            return;
-    }
+    // An option the device does not support ends the call here, with no dirty update.
+    if (!DeviceSupportsOption(id))
+        return;
 
     PerfOption* const option = FindPerfOptionByIDs(id);
     if (option != nullptr && id != IDS_DIFFICULTY)
@@ -2141,48 +2221,7 @@ void CNNPreferences::SetSliderOption(int id, int value, int row)
         }
         else if (id == IDS_DETAIL)
         {
-            // The graphics preset drives every video row that has a range.
-            for (unsigned index = 0; index < m_VideoOptions.size(); ++index)
-            {
-                PrefOption const entry = m_VideoOptions[index];
-                if (entry.Minimum == OPTION_FIELD_UNSET || entry.ID == IDS_DETAIL)
-                    continue;
-                if (entry.Slider)
-                {
-                    if (value <= entry.Minimum)
-                    {
-                        SetSliderOption(entry.ID, 0, NO_ROW);
-                    }
-                    else if (value >= entry.Maximum)
-                    {
-                        SetSliderOption(entry.ID, SLIDER_PERCENT_MAX, NO_ROW);
-                    }
-                    else
-                    {
-                        double const scale = (double)SLIDER_PERCENT_MAX / (double)(entry.Maximum - entry.Minimum);
-                        SetSliderOption(entry.ID,
-                                        (int)(scale * (double)(value - entry.Minimum)),
-                                        NO_ROW);
-                    }
-                }
-                else
-                {
-                    SetToggleOption(entry.ID, (value >= entry.Minimum && value <= entry.Maximum) ? 1 : 0, NO_ROW);
-                }
-            }
-            // general_graphics follows the preset.
-            SetPerfOptionValue(FindPerfOption("general_graphics"),
-                               (float)((double)value * UNIT_PER_PERCENT));
-            if (m_SeedMode)
-            {
-                RefreshRows(IDS_DETAIL);
-            }
-            else
-            {
-                m_ApplyingPreset = true;
-                RefreshRows(REFRESH_ALL_ROWS);
-                m_ApplyingPreset = false;
-            }
+            ApplyDetailPreset(value);
         }
         else if (id == IDS_INTERFACE_VOLUME)
         {
@@ -2208,35 +2247,11 @@ void CNNPreferences::SetSliderOption(int id, int value, int row)
             break;
         }
         case IDS_RESOLUTION:
-        {
             // The video mode cycle; a negative value ends the call (no dirty update).
             if (value < 0)
                 return;
-            int match = 0;
-            for (int mode = 0; mode < PREF_VIDEO_MODE_COUNT; ++mode)
-            {
-                if (m_CycleIndex[mode] == value)
-                    match = mode;
-            }
-            PrefVideoMode const found = m_Modes[match];
-            m_SelWidth = found.Width;
-            m_SelHeight = found.Height;
-            swprintf(text, _countof(text), L"%d x %d", found.Width, found.Height);
-            if (m_BigVram)
-            {
-                m_SelColor32 = found.Bpp == 32;
-                // The buffer is copied first, then formatted from the copy.
-                wchar_t size[0x40];
-                wcscpy(size, text);
-                swprintf(text, _countof(text), m_SelColor32 ? L"%ls x 32" : L"%ls x 16", size);
-            }
-            if (row >= 0)
-            {
-                m_VideoModeText->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(text), 0);
-                RefreshRows(IDS_APPLY_RESOLUTION_CHANGE);
-            }
+            SelectVideoMode(value, row);
             break;
-        }
         case IDS_SOUND_EFFECTS_VOLUME:
             if (row >= 0)
                 PlayUISoundSlotLooped(UI_SOUND_EFFECTS_TEST);
@@ -2517,6 +2532,23 @@ void CNNPreferences::ProbeModes(int)
     }
 }
 
+void CNNPreferences::RevertVideoMode(int row)
+{
+    if (m_CurWidth == m_SelWidth && m_CurHeight == m_SelHeight && m_CurColor32 == m_SelColor32)
+        return;
+    for (int mode = 0; mode < PREF_VIDEO_MODE_COUNT; ++mode)
+    {
+        if (!m_ModeAvail[mode] || m_Modes[mode].Width != m_CurWidth ||
+            m_Modes[mode].Height != m_CurHeight)
+            continue;
+        if (m_CurColor32 != (m_Modes[mode].Bpp == 32))
+            continue;
+        if (row >= 0)
+            m_VideoModeCycle->SetProperty(SCROLL_PROP_SET_VALUE, (uintptr_t)m_CycleIndex[mode], 0);
+        SetSliderOption(IDS_RESOLUTION, m_CycleIndex[mode], row);
+    }
+}
+
 // Restore sliders from the snapshot and pass the opposite state for visible toggle labels.
 // Retail: 0x004b06a0
 void CNNPreferences::Revert(bool apply)
@@ -2540,27 +2572,7 @@ void CNNPreferences::Revert(bool apply)
         {
             if (row.ID == IDS_RESOLUTION)
             {
-                // Back to the current video mode, every matching entry (width, height and 32-bit
-                // flag).
-                if (m_CurWidth == m_SelWidth && m_CurHeight == m_SelHeight && m_CurColor32 == m_SelColor32)
-                    continue;
-                for (int mode = 0; mode < PREF_VIDEO_MODE_COUNT; ++mode)
-                {
-                    if (!m_ModeAvail[mode] || m_Modes[mode].Width != m_CurWidth ||
-                        m_Modes[mode].Height != m_CurHeight)
-                        continue;
-                    if (m_CurColor32 != (m_Modes[mode].Bpp == 32))
-                        continue;
-                    if (apply)
-                    {
-                        m_VideoModeCycle->SetProperty(SCROLL_PROP_SET_VALUE, (uintptr_t)m_CycleIndex[mode], 0);
-                        SetSliderOption(IDS_RESOLUTION, m_CycleIndex[mode], index);
-                    }
-                    else
-                    {
-                        SetSliderOption(IDS_RESOLUTION, m_CycleIndex[mode], NO_ROW);
-                    }
-                }
+                RevertVideoMode(apply ? index : NO_ROW);
                 continue;
             }
             // The scroll value is widened as a qword; equal skips.
@@ -2569,14 +2581,8 @@ void CNNPreferences::Revert(bool apply)
                 continue;
             int const restored = (int)m_Snapshot[index];
             if (apply)
-            {
                 m_OptScroll[index]->SetProperty(SCROLL_PROP_SET_VALUE, (uintptr_t)restored, 0);
-                SetSliderOption(row.ID, restored, index);
-            }
-            else
-            {
-                SetSliderOption(row.ID, restored, NO_ROW);
-            }
+            SetSliderOption(row.ID, restored, apply ? index : NO_ROW);
             continue;
         }
         // Toggles only while their text is visible.
@@ -2674,12 +2680,7 @@ void CNNPreferences::MoveVideoModeCycleToRow(int index)
         m_VideoModeCycle->SetProperty(SCROLL_PROP_SET_VALUE, 0, 0);
     }
     if (m_BigVram)
-    {
-        // The buffer is copied first, then formatted from the copy.
-        wchar_t size[0x40];
-        wcscpy(size, modeText);
-        swprintf(modeText, _countof(modeText), m_SelColor32 ? L"%ls x 32" : L"%ls x 16", size);
-    }
+        AppendColourDepth(modeText, m_SelColor32);
     m_VideoModeText->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(modeText), 0);
     m_VideoModeCycle->ShowAndActivate();
     m_VideoTextFrame->ShowAndActivate();
@@ -2792,24 +2793,7 @@ void CNNPreferences::RefreshRows(int id)
                 row = m_VideoOptions[index];
             else
                 row = m_AudioOptions[index];
-            if (row.ID == IDS_GAMMA || row.ID == IDS_ENVIRONMENT_MAPS)
-            {
-                unsigned long ability = 0;
-                DALib::g_Pipeline->QueryDeviceAbility(
-                    row.ID == IDS_GAMMA ? Render::DEVICE_ABILITY_FULLSCREEN_GAMMA
-                                        : Render::DEVICE_ABILITY_TEXTURE_CUBEMAPS,
-                    &ability);
-                disabled = ability == 0;
-            }
-            else if (row.ID == IDS_16_BIT_DITHER)
-            {
-                // Dithering is pointless in 32-bit colour.
-                disabled = g_Display.ColorBpp == 32;
-            }
-            else if (row.ID == IDS_DIFFICULTY)
-            {
-                disabled = !SinglePlayer();
-            }
+            disabled = IsOptionUnavailable(row.ID);
         }
         int const rowID = row.ID;
         if (id != REFRESH_ALL_ROWS && id != rowID)
