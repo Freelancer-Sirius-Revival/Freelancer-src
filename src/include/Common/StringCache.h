@@ -1,4 +1,4 @@
-// The string cache and number parser of the INI code, and the loading-screen hook.
+// The pool of the strings from ini files, number parsing, and the loading screen.
 //
 // Retail: Common.dll.
 
@@ -6,29 +6,22 @@
 
 COMMON_API char const* __cdecl StringIndex(char const* text, unsigned int index);
 COMMON_API double __cdecl ParseNumber(char const* text);
-// Returns a pointer into Common's static StringCache pool: never null,
-// never freed or moved (null / "" -> the shared empty string; temporary == false interns
-// case-insensitively, so equal names share one pointer).
+// Never null; the pointer stays valid until the process ends. Equal strings (without case) share
+// one pointer unless temporary is set. When the pool is full the result is the empty string.
 COMMON_API char* __cdecl StringAlloc(char const* text, bool temporary);
-// Decomp-only. Names the client (RemoteClient's connection
-// id, 1..128; 0 = none) whose packet the calling thread is handling, so that the one line the
-// decomp adds to StringAlloc's overflow error, the first time the pool is full, says how many
-// bytes the game's own data and each client put into the pool.
+// Names the client whose packet the calling thread handles (1 to 128, 0 for none). The log line
+// about a full pool lists the bytes that the game data and each client took.
 COMMON_API void __cdecl StringCacheSetSource(unsigned int clientID);
-// The client StringCacheSetSource named for the calling thread: the sender of the packet the
-// server is handling, 0 outside a packet of RemoteClient.dll (single player, other threads).
+// The client that StringCacheSetSource named on this thread. 0 in single player.
 COMMON_API unsigned int __cdecl StringCacheGetSource();
 
-// Field index of a comma-separated value, run through the CRT atof rather than ParseNumber,
-// so no 0x / base-N / char-literal handling here.
+// The value of a field in a comma-separated list. Reads plain decimal numbers only, unlike
+// ParseNumber.
 COMMON_API double __cdecl ValueNum(char const* text, unsigned int index);
 
-// Drops the StringCache intern index; the pool stays.
+// Drops the index of the pool. The strings stay valid.
 COMMON_API void __cdecl StringShutdown();
 
-// The loading screen RegisterLoadingScreen stores; RefreshLoadingProgress calls Refresh. Both
-// implementers (FLServer.exe, Freelancer.exe) have exactly two virtual functions, so Start
-// belongs to the interface.
 class ILoadingScreen
 {
 public:

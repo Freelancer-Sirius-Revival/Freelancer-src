@@ -38,7 +38,6 @@ void Rect::Init(int left, int top, int width, int height)
     RectHeight = height;
 }
 
-// Both pairs of edges are inclusive.
 void Rect::InitFromLtrb(int left, int top, int right, int bottom)
 {
     Left = left;
@@ -62,13 +61,12 @@ int Rect::Area() const
     return RectWidth * RectHeight;
 }
 
-// Either zero dimension makes the rectangle null. Negative dimensions still count.
 bool Rect::Null() const
 {
     return RectWidth == 0 || RectHeight == 0;
 }
 
-// Requires both dimensions to be positive, so a rectangle can fail both tests.
+// Not the opposite of Null: a negative side fails both.
 bool Rect::Nonnull() const
 {
     return RectWidth > 0 && RectHeight > 0;
@@ -94,8 +92,7 @@ int Rect::Height() const
     return RectHeight;
 }
 
-// Truncating signed division of (2 * Left + RectWidth - 1); Left + RectWidth / 2 differs by
-// 1 for even sizes.
+// With an even size the left or upper one of the two middle pixels.
 // Retail: 0x0631e2a0
 void Rect::GetCenter(int* outX, int* outY) const
 {
@@ -115,7 +112,6 @@ bool Rect::PointIsInside(int x, int y) const
     return x >= Left && x < Left + RectWidth && y >= Top && y < Top + RectHeight;
 }
 
-// Two null rects compare equal regardless of their other fields.
 // Retail: 0x0631e320
 bool operator==(Rect const& a, Rect const& b)
 {
@@ -125,8 +121,6 @@ bool operator==(Rect const& a, Rect const& b)
     return fieldsEqual || bothNull;
 }
 
-// Not !(a == b): the "non-empty" test here is > 0 where operator== uses != 0, which differs
-// for a negative RectWidth or RectHeight.
 // Retail: 0x0631e390
 bool operator!=(Rect const& a, Rect const& b)
 {
@@ -137,7 +131,6 @@ bool operator!=(Rect const& a, Rect const& b)
     return fieldsDiffer && (aNonEmpty || bNonEmpty);
 }
 
-// Right/Bottom are inclusive.
 // Retail: 0x0631e5f0
 ViewRect __cdecl RectToViewRect(Rect const& in)
 {
@@ -152,7 +145,6 @@ ViewRect __cdecl RectToViewRect(Rect const& in)
 // Retail: 0x0631e620
 Rect __cdecl ViewRectToRect(ViewRect const& in)
 {
-    // The exact inverse.
     Rect out;
     out.Left = in.Left;
     out.Top = in.Top;
@@ -161,7 +153,7 @@ Rect __cdecl ViewRectToRect(ViewRect const& in)
     return out;
 }
 
-// -2, where RectToViewRect uses -1.
+// The right and bottom edge are one less than those of RectToViewRect.
 // Retail: 0x0631e580
 tagRECT __cdecl RectToRECT(Rect const& in)
 {
@@ -173,7 +165,6 @@ tagRECT __cdecl RectToRECT(Rect const& in)
     return out;
 }
 
-// +2, the inverse of RectToRECT.
 // Retail: 0x0631e5b0
 Rect __cdecl RECTToRect(tagRECT const& in)
 {
@@ -224,7 +215,7 @@ COMMON_API Rect __cdecl RectIntersect(Rect const& a, Rect const& b)
     return out;
 }
 
-// Ignores a zero dimension on either input. If both are null the second wins.
+// An empty rectangle is ignored. When both are empty the result is b.
 COMMON_API Rect __cdecl RectUnion(Rect const& a, Rect const& b)
 {
     if (a.RectWidth == 0 || a.RectHeight == 0)

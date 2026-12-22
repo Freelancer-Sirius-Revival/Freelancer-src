@@ -1,7 +1,4 @@
-// CTextRenderContext, CDeviceTRC (fonts, images and GDI output) and the rich text font tables.
-//
-// The context that RenderDisplayList::Execute draws or measures through; CDeviceTRC is the GDI
-// implementation, with its WinFont cache. The display list is in RenderDisplayList.cpp.
+// CTextRenderContext and CDeviceTRC with its fonts and images.
 //
 // Retail: Common.dll, Common\RichDisplayList.cpp.
 
@@ -25,10 +22,6 @@
 #include <vector>
 #include <windows.h>
 
-// ============================================================================
-// CTextRenderContext -- base class, virtual device interface.
-// ============================================================================
-
 // Retail: 0x06327380
 CTextRenderContext::CTextRenderContext()
     : m_CurrentAttrs()
@@ -45,7 +38,6 @@ CTextRenderContext::CTextRenderContext()
 // Retail: 0x06327c90
 CTextRenderContext::~CTextRenderContext()
 {
-    // The two list destructors, m_AttrStack first.
 }
 
 // Retail: 0x06327470
@@ -54,7 +46,6 @@ const TextRenderAttributes& CTextRenderContext::GetCurrentAttributes()
     return m_CurrentAttrs;
 }
 
-// The most recently pushed attributes, else m_DefaultAttrs.
 // Retail: 0x06327480
 const TextRenderAttributes& CTextRenderContext::GetDefaultAttributes()
 {
@@ -77,14 +68,13 @@ void CTextRenderContext::SetDefaultAttributes(const TextRenderAttributes& attrs)
     m_DefaultAttrs = attrs;
 }
 
-// Despite the name it pushes the current attributes; GetDefaultAttributes returns them.
+// Pushes the current attributes. GetDefaultAttributes returns the ones pushed last.
 // Retail: 0x063274c0
 void CTextRenderContext::PushDefaultAttributes()
 {
     m_AttrStack.push_front(m_CurrentAttrs);
 }
 
-// Decomp-only: an empty stack is left alone. The original freed the head node itself.
 // Retail: 0x06327510
 void CTextRenderContext::PopDefaultAttributes()
 {
@@ -163,7 +153,7 @@ void CTextRenderContext::SetOriginV(int v)
     m_OriginV = v;
 }
 
-// Saves the pen, attributes and clip rectangle. The origin and default stack stay separate.
+// Without the origin and the stack of default attributes.
 // Retail: 0x06327690
 void CTextRenderContext::PushState()
 {
@@ -172,8 +162,6 @@ void CTextRenderContext::PushState()
     m_StateStack.push_front(saved);
 }
 
-// Decomp-only: an empty stack is left alone. The original restored from the head node's
-// uninitialised payload and freed the head.
 // Retail: 0x06327700
 void CTextRenderContext::PopState()
 {
@@ -185,11 +173,10 @@ void CTextRenderContext::PopState()
     m_StateStack.pop_front();
 }
 
-// Clears stacked defaults and resets the current attributes without moving the pen.
+// The pen stays where it is.
 // Retail: 0x06327600
 void CTextRenderContext::ResetToDefault()
 {
-    // The "size %d" OutputDebugStringA is a leak diagnostic. m_PosH / m_PosV are not touched.
     if (m_AttrStack.size() != 0)
     {
         char buffer[0x2000];
@@ -218,12 +205,6 @@ void CTextRenderContext::SetState(const State& state)
     SetClipRect(state.ClipRect);
 }
 
-// CTextRenderContext's eleven device virtuals are pure.
-
-// ============================================================================
-// CDeviceTRC -- GDI-based text rendering context.
-// ============================================================================
-
 int CDeviceTRC::s_DropShadowX = 2;
 int CDeviceTRC::s_DropShadowY = 2;
 
@@ -240,7 +221,6 @@ CDeviceTRC::CDeviceTRC()
 // Retail: 0x06327bf0
 CDeviceTRC::CDeviceTRC(HDC dc)
 {
-    // m_ClipRect is zeroed.
     m_MHdc = dc;
     m_ClipRect.left = 0;
     m_ClipRect.top = 0;
@@ -255,36 +235,26 @@ CDeviceTRC::~CDeviceTRC()
 // Constants local to this file.
 namespace
 {
-    // The font table s_Font: 32 styles x 8 bold/italic/underline combinations of WinFont
-    // entries. A font index is (Style << 3) | Combination, one byte of
-    // TextRenderAttributes::Packed.
     const int MAX_FONT_INDICES = 32;
     const int SUB_ENTRIES_PER_FONT = 8;
 
-    // ApplyDefaultStandardFonts repeats this many face and size patterns, starting at
-    // FIRST_DEFAULT_FONT_PATTERN.
+    // The default styles repeat four fonts, starting with FIRST_DEFAULT_FONT_PATTERN.
     const int DEFAULT_FONT_PATTERNS = 4;
     const int FIRST_DEFAULT_FONT_PATTERN = 2;
 
-    // The screen heights at which fonts and images keep their size.
     const double FONT_REFERENCE_HEIGHT = 768.0;
     const double IMAGE_REFERENCE_HEIGHT = 600.0;
 
-    // The major version of Windows NT 4.0.
     const DWORD NT4_MAJOR_VERSION = 4;
 
-    // The colour of the drop shadow ExecuteText draws under the text.
     const COLORREF DROP_SHADOW_COLOR = 0x0A0A0A;
 
-    // GetClipRgn's results without a region: no clipping region, and an error.
     const int CLIP_RGN_NONE = 0;
     const int CLIP_RGN_ERROR = -1;
 } // namespace
 CDeviceTRC::WinFont CDeviceTRC::s_Font[MAX_FONT_INDICES * SUB_ENTRIES_PER_FONT];
 
-// The 32 standard styles. The FontDesc base is what SetStandardFont copies field by field
-// (name, size, bold, italic, underline); Name
-// points at the block's own NameBuffer.
+// Name points to NameBuffer.
 struct StandardFontStyle : CTextRenderContext::FontDesc
 {
     char NameBuffer[0x80];
@@ -294,11 +264,9 @@ namespace
 {
     StandardFontStyle s_StandardFonts[MAX_FONT_INDICES];
 
-    // The face of the styles of patterns 0 and 1 before fonts.ini ([Fonts] default_face).
+    // Used by two of the four default fonts, key default_face in [Fonts] of decomp_extended.ini.
     char s_DefaultFontFace[0x20] = "Vibrocentric";
 
-    // Gives all 32 styles the built-in plain defaults in a repeating cycle of the
-    // DEFAULT_FONT_PATTERNS patterns.
     void ApplyDefaultStandardFonts()
     {
         const char* const names[DEFAULT_FONT_PATTERNS] = {
@@ -318,7 +286,6 @@ namespace
         }
     }
 
-    // The static initializer of the defaults.
     struct DefaultStandardFontsInit
     {
         // Retail: 0x06325f20
@@ -328,8 +295,8 @@ namespace
         }
     } s_DefaultStandardFontsInit;
 
-    // The file is read after the static initializer and before fonts.ini, so the changed
-    // callback applies the defaults again.
+    // The setting is read after the static initialisers and before fonts.ini, so the defaults are
+    // set a second time.
     const DecompExtended::Key FONT_KEYS[] = {
         DecompExtended::Text("Fonts", "default_face", s_DefaultFontFace, "Vibrocentric",
                            DecompExtended::SIDE_CLIENT,
@@ -340,7 +307,7 @@ namespace
     DecompExtended::Registration s_FontKeysRegistration(FONT_KEYS, ApplyDefaultStandardFonts);
 } // namespace
 
-// Eight rows of {bold, italic, underline} flags, indexed bold | italic<<1 | underline<<2.
+// Indexed by bold | italic << 1 | underline << 2.
 struct RichFontCombination
 {
     bool Bold;
@@ -355,12 +322,12 @@ namespace
         {false, false, true},  {true, false, true},  {false, true, true},  {true, true, true},
     };
 
-    // The font scale (screen height / 768) InitializeRichText sets.
+    // Screen height / 768.
     float s_RichTextFontScale = 1.0f;
 } // namespace
 namespace CmnText
 {
-    float g_RichTextImageScale = 1.0f; // declared in TextInternal.h (CImageNode reads it)
+    float g_RichTextImageScale = 1.0f;
 }
 // Variables local to this file.
 namespace
@@ -369,7 +336,6 @@ namespace
     bool s_RichTextOsAboveNt4 = false;
 } // namespace
 
-// s_Font's element constructor. UnscaledSize and the TEXTMETRICA are not touched.
 // Retail: 0x063277b0
 CDeviceTRC::WinFont::WinFont()
 {
@@ -377,7 +343,6 @@ CDeviceTRC::WinFont::WinFont()
     FontHandle = nullptr;
 }
 
-// s_Font's element destructor.
 // Retail: 0x063277d0
 CDeviceTRC::WinFont::~WinFont()
 {
@@ -388,7 +353,6 @@ CDeviceTRC::WinFont::~WinFont()
     }
 }
 
-// FontDesc to LOGFONTA. lfHeight is the unscaled size (UnscaledSize); the caller rescales it.
 // Retail: 0x063277f0
 void CDeviceTRC::WinFont::BuildRichTextLogFont(CTextRenderContext::FontDesc const& desc)
 {
@@ -409,7 +373,6 @@ void CDeviceTRC::WinFont::BuildRichTextLogFont(CTextRenderContext::FontDesc cons
 // Helpers local to this file.
 namespace
 {
-    // The delete sweep over all 256 entries that InitializeRichText and ShutdownRichText inline.
     void ReleaseAllRichTextFonts(CDeviceTRC::WinFont* fonts)
     {
         for (int index = 0; index < MAX_FONT_INDICES * SUB_ENTRIES_PER_FONT; ++index)
@@ -423,9 +386,6 @@ namespace
         }
     }
 
-    // One style's eight bold/italic/underline fonts, for CDeviceTRC::StaticSetFont and
-    // ReinitializeRichTextFonts. Only each combination row's flag bytes are used (name and size
-    // come from base).
     void RebuildRichTextStyleFonts(CDeviceTRC::WinFont* styleFonts,
                                    CTextRenderContext::FontDesc const& base, float scale)
     {
@@ -471,7 +431,6 @@ namespace
 // Retail: 0x06326570
 void __cdecl SetStandardFont(int styleIndex, CTextRenderContext::FontDesc const& desc)
 {
-    // No bounds check: an index outside 0..31 writes past the table.
     StandardFontStyle& style = s_StandardFonts[styleIndex];
     SafeStrcpy(style.NameBuffer, sizeof(style.NameBuffer), desc.Name);
     style.Name = style.NameBuffer;
@@ -481,7 +440,6 @@ void __cdecl SetStandardFont(int styleIndex, CTextRenderContext::FontDesc const&
     style.Size = desc.Size;
 }
 
-// Drops previously loaded fonts and sets the scales for text, images and shadows.
 // Retail: 0x06326340
 bool __cdecl InitializeRichText(int screenHeight)
 {
@@ -490,16 +448,13 @@ bool __cdecl InitializeRichText(int screenHeight)
         ReleaseAllRichTextFonts(CDeviceTRC::s_Font);
     }
 
-    // The exe passes its surface height.
     s_RichTextFontScale = (float)((double)screenHeight / FONT_REFERENCE_HEIGHT);
     g_RichTextImageScale = (float)((double)screenHeight / IMAGE_REFERENCE_HEIGHT);
 
-    // Doubled from the stored (float-rounded) scale.
     CDeviceTRC::s_DropShadowX = (int)((double)s_RichTextFontScale + (double)s_RichTextFontScale);
     CDeviceTRC::s_DropShadowY = CDeviceTRC::s_DropShadowX;
 
-    // Fonts are not created here (see ReinitializeRichTextFonts). GetVersionExA is
-    // version-shimmed on modern Windows; every answer above NT4 gives the same result.
+    // Windows can report a wrong version here. Only NT 4 and older are treated differently.
     OSVERSIONINFOA version;
     memset(&version, 0, sizeof(version));
     version.dwOSVersionInfoSize = sizeof(version);
@@ -519,11 +474,9 @@ bool __cdecl InitializeRichText(int screenHeight)
     return true;
 }
 
-// Rebuilds all eight combinations of each standard font at the current scale.
 // Retail: 0x06326410
 void __cdecl ReinitializeRichTextFonts()
 {
-    // Fonts are scaled by s_RichTextFontScale.
     for (int styleIndex = 0; styleIndex < MAX_FONT_INDICES; ++styleIndex)
     {
         CDeviceTRC::WinFont* const styleFonts = &CDeviceTRC::s_Font[styleIndex * SUB_ENTRIES_PER_FONT];
@@ -547,16 +500,14 @@ void __cdecl ReinitializeRichTextFonts()
 // Retail: 0x063265c0
 void __cdecl ShutdownRichText()
 {
-    // The OS-version flag stays.
     ReleaseAllRichTextFonts(CDeviceTRC::s_Font);
     s_RichTextInitialised = false;
 }
 
-// Rebuilds one cached font family without changing its standard description.
 // Retail: 0x06327d50
 void __cdecl CDeviceTRC::StaticSetFont(int index, const FontDesc& desc, float scale)
 {
-    // No bounds check; the standard-style table is not touched.
+    // index is not checked. The table of SetStandardFont stays as it is.
     RebuildRichTextStyleFonts(&s_Font[index * SUB_ENTRIES_PER_FONT], desc, scale);
 }
 
@@ -566,8 +517,7 @@ namespace
     std::string s_ImageRoot;
 } // namespace
 
-// A null or empty path (an empty "data path" in freelancer.ini) leaves the root empty, so
-// image names stay relative to the working directory.
+// An empty path makes the image names relative to the working directory.
 // Retail: 0x06327e60
 void __cdecl CDeviceTRC::SetImageRoot(const char* path)
 {
@@ -593,7 +543,6 @@ void __cdecl CDeviceTRC::SetDropShadowOffset(int x, int y)
 // Retail: 0x06327fd0
 void __cdecl CDeviceTRC::ReleaseFont(int index)
 {
-    // No bounds check.
     for (int sub = 0; sub < SUB_ENTRIES_PER_FONT; sub++)
     {
         WinFont* entry = &s_Font[index * SUB_ENTRIES_PER_FONT + sub];
@@ -608,8 +557,7 @@ void __cdecl CDeviceTRC::ReleaseFont(int index)
 // Retail: 0x06328010
 int CDeviceTRC::GetCellWidth() const
 {
-    // The attribute byte is the flat (Style << 3) | Sub index into s_Font; no bounds check.
-    // The width is tmMaxCharWidth, not tmAveCharWidth.
+    // The largest character, not the average one.
     unsigned char const combined = (unsigned char)(m_CurrentAttrs.Packed & TEXT_ATTR_FONT_BYTE);
     return s_Font[combined].Metrics.tmMaxCharWidth;
 }
@@ -617,13 +565,11 @@ int CDeviceTRC::GetCellWidth() const
 // Retail: 0x06328020
 int CDeviceTRC::GetCellHeight() const
 {
-    // As GetCellWidth.
     unsigned char const combined = (unsigned char)(m_CurrentAttrs.Packed & TEXT_ATTR_FONT_BYTE);
     return s_Font[combined].Metrics.tmHeight;
 }
 
-// A null text writes only Ascent/Descent -- Width/Height are left as they
-// were. No test of the DC.
+// Without a text the width and height stay as they are.
 // Retail: 0x06328030
 void CDeviceTRC::GetTextVisualSize(const wchar_t* text, VisualSize& size, int len) const
 {
@@ -660,25 +606,22 @@ void CDeviceTRC::GetTextVisualSize(const wchar_t* text, VisualSize& size, int le
 // Retail: 0x063280f0
 void CDeviceTRC::GetFontMetrics(int& ascent, int& descent) const
 {
-    // The cached metrics of the current font, as GetCellWidth; m_MHdc is never touched.
     unsigned char const combined = (unsigned char)(m_CurrentAttrs.Packed & TEXT_ATTR_FONT_BYTE);
     ascent = s_Font[combined].Metrics.tmAscent;
     descent = s_Font[combined].Metrics.tmDescent;
 }
 
-// Only fitCount is written. On NT4 and earlier a run exactly as wide as the limit fails.
+// Sets only fitCount.
 // Retail: 0x06328120
 void CDeviceTRC::GetTextFit(const wchar_t* text, int maxWidth, int& fitCount,
                               int*, VisualSize&, int len) const
 {
-    // The widths and size parameters are never touched. No test of the DC.
     if (text == nullptr || len == 0)
     {
         fitCount = 0;
         return;
     }
 
-    // The font is selected before the wcslen.
     HDC const dc = m_MHdc;
     HGDIOBJ const oldFont = SelectObject(dc, s_Font[(unsigned char)(m_CurrentAttrs.Packed & TEXT_ATTR_FONT_BYTE)].FontHandle);
     if (len == TEXT_TO_TERMINATOR)
@@ -696,8 +639,7 @@ void CDeviceTRC::GetTextFit(const wchar_t* text, int maxWidth, int& fitCount,
     }
     else
     {
-        // NT4 and earlier: per-character GetCharWidthW. A character that would reach maxWidth
-        // exactly does not fit (>=).
+        // NT 4 and older. A character that ends exactly at maxWidth does not fit.
         fitCount = 0;
         int totalWidth = 0;
         int remaining = len;
@@ -721,8 +663,7 @@ void CDeviceTRC::GetTextFit(const wchar_t* text, int maxWidth, int& fitCount,
     SelectObject(dc, oldFont);
 }
 
-// No test of the DC. The text (with its DROP_SHADOW_COLOR drop shadow) is drawn only when draw
-// is set; m_PosH advances by the measured width either way.
+// The pen moves also when draw is false.
 
 // Retail: 0x06328240
 void CDeviceTRC::ExecuteText(const wchar_t* text, bool draw, int len)
@@ -750,7 +691,6 @@ void CDeviceTRC::ExecuteText(const wchar_t* text, bool draw, int len)
         ExtTextOutW(m_MHdc, m_PosH + m_OriginH, m_PosV + m_OriginV, ETO_CLIPPED, nullptr, text, len, nullptr);
     }
 
-    // Decomp-only: SIZE starts zeroed, so a failed measure advances by 0.
     SIZE textSize = {};
     GetTextExtentPoint32W(m_MHdc, text, len, &textSize);
     m_PosH += textSize.cx;
@@ -758,11 +698,10 @@ void CDeviceTRC::ExecuteText(const wchar_t* text, bool draw, int len)
     SelectObject(dc, oldFont);
 }
 
-// CDeviceTRC::CBMPImage: the GDI bitmap behind every image CDeviceTRC::CreateImage hands out.
+// A bitmap file.
 class CDeviceTRC::CBMPImage : public CTextRenderContext::CTextImage  // retail: BMPImage
 {
 private:
-    // Width / Height live in the CTextImage base (CImageNode reads them there).
     HDC m_SourceDC;
     HBITMAP m_Bitmap;
     HGDIOBJ m_OldBitmap;
@@ -770,7 +709,6 @@ private:
 public:
     HDC GetHdcSrc() const { return m_SourceDC; }
 
-    // Called only from CreateImage.
     // Retail: 0x06327880
     explicit CBMPImage(const char* filename)
     {
@@ -784,8 +722,7 @@ public:
             return;
         }
 
-        // A UNC or drive-qualified name is used as given; anything else is appended to the
-        // image root verbatim (SetImageRoot keeps its trailing '\\').
+        // A name with a drive or a share is used as it is, any other is relative to the image root.
         std::string path;
         const char* loadPath = filename;
         const bool unc = filename[0] == '\\' && filename[1] == '\\';
@@ -811,8 +748,6 @@ public:
             return;
         }
 
-        // GetObjectA's result is not checked: the DIBSECTION is zeroed first, so a failure
-        // leaves Width / Height at 0.
         HDC screenDC = GetDC(nullptr);
         m_SourceDC = CreateCompatibleDC(screenDC);
         if (m_SourceDC != nullptr)
@@ -843,12 +778,10 @@ public:
     }
 };
 
-// Advances by the scaled image width even when drawing is disabled.
+// The pen moves also when draw is false.
 // Retail: 0x06328370
 void CDeviceTRC::ExecuteImage(const CTextImage* img, bool draw)
 {
-    // Both axes are scaled by the one image scale (g_RichTextImageScale). Every image this
-    // context draws came from its own CreateImage.
     const CBMPImage* const devImg = static_cast<const CBMPImage*>(img);
     if (draw)
     {
@@ -858,15 +791,13 @@ void CDeviceTRC::ExecuteImage(const CTextImage* img, bool draw)
                    devImg->GetHdcSrc(), 0, 0,
                    (int)devImg->Width, (int)devImg->Height, SRCCOPY);
     }
-    // The sum is formed before truncation.
     m_PosH = (int)((double)g_RichTextImageScale * devImg->Width + m_PosH);
 }
 
-// Offsets the rectangle by the origin for GDI. A zero width or height clears clipping.
+// A rectangle without a width or height switches the clipping off.
 // Retail: 0x063283f0
 void CDeviceTRC::SetClipRect(const RECT& newClip)
 {
-    // The rectangle is cached, DC or not.
     if (m_MHdc != nullptr)
     {
         if (newClip.bottom == newClip.top || newClip.left == newClip.right)
@@ -893,14 +824,11 @@ void CDeviceTRC::SetClipRect(const RECT& newClip)
     m_ClipRect = newClip;
 }
 
-// Returns the clip bounds relative to the origin and uses the cache if the query fails.
 // Retail: 0x063284d0
 void CDeviceTRC::GetClipRect(RECT& outRect)
 {
-    // An error leaves the cache as it was.
     if (m_MHdc != nullptr)
     {
-        // Any region: GetClipRgn replaces its shape.
         HRGN const hrgn = CreateRectRgn(0, 0, 10, 10);
         const int result = GetClipRgn(m_MHdc, hrgn);
         if (result == CLIP_RGN_NONE)
@@ -923,7 +851,7 @@ void CDeviceTRC::GetClipRect(RECT& outRect)
     outRect = m_ClipRect;
 }
 
-// The caller owns the image even if the bitmap failed to load.
+// The caller owns the image. It exists also when the file could not be loaded.
 // Retail: 0x06328590
 CTextRenderContext::CTextImage* CDeviceTRC::CreateImage(const char* const filename)
 {

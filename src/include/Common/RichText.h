@@ -1,5 +1,5 @@
-// The rich-text basics: TextJustify, Rect and ViewRect with their helpers, the mission-log
-// data header, LayoutRichText and LexCompare.
+// Text alignment, the rectangles Rect and ViewRect, the mission log data and the layout of rich
+// text.
 //
 // Retail: Common.dll, Common\RichDisplayList.cpp.
 
@@ -9,27 +9,21 @@
 
 #include <cstddef>
 
-// Forward declarations
 class CTextRenderContext;
 class CDeviceTRC;
 
-// Values from the RDLX "JUST" tag handler: the "loc" attribute maps 'C'/'c' to 1, 'R'/'r' to
-// 2, anything else to 0.
+// The JUST tag of RDLX.
 enum TextJustify
 {
     TEXT_JUSTIFY_LEFT = 0,
     TEXT_JUSTIFY_CENTER = 1,
     TEXT_JUSTIFY_RIGHT = 2,
-    TEXT_JUSTIFY_PATH = 3   // the name is a guess
+    TEXT_JUSTIFY_PATH = 3   // the name is a guess; no tag sets it
 };
 
-// CClipNode's constructor takes a Win32 RECT.
 struct tagRECT;
 class RenderDisplayList;
 
-// ============================================================================
-// Rect — plain struct, 4 ints: left, top, width, height.
-// ============================================================================
 struct COMMON_API Rect
 {
     int Left;
@@ -59,25 +53,21 @@ struct COMMON_API Rect
     bool PointIsInside(int x, int y) const;  // retail: point_is_inside
 };
 
-// Fields all equal, or both rects "null" (Width == 0 or Height == 0).
+// Equal fields, or both rectangles empty (a side of 0).
 COMMON_API bool operator==(Rect const& a, Rect const& b);
 
-// Not !(a == b): its "non-empty" check tests Width > 0 && Height > 0
-// (signed), where operator== tests != 0 (see Rect.cpp).
+// Not the opposite of ==: here a rectangle is empty unless both sides are positive.
 COMMON_API bool operator!=(Rect const& a, Rect const& b);
 
-// ============================================================================
-// ViewRect -- the same rectangle as edges instead of extents.
-// ============================================================================
+// A rectangle by its edges.
 struct ViewRect
 {
     int Left;
     int Top;
-    int Right;      // inclusive: Left + Width - 1
-    int Bottom;     // inclusive: Top + Height - 1
+    int Right;      // inclusive
+    int Bottom;     // inclusive
 };
 
-// Extents <-> inclusive edges; both are pure arithmetic.
 COMMON_API ViewRect __cdecl RectToViewRect(Rect const& in);  // retail: Rect_to_ViewRect
 COMMON_API Rect __cdecl ViewRectToRect(ViewRect const& in);  // retail: ViewRect_to_Rect
 COMMON_API tagRECT __cdecl RectToRECT(Rect const& in);  // retail: Rect_to_RECT
@@ -85,18 +75,15 @@ COMMON_API Rect __cdecl RECTToRect(tagRECT const& in);  // retail: RECT_to_Rect
 COMMON_API Rect __cdecl RectIntersect(Rect const& a, Rect const& b);  // retail: rect_intersect
 COMMON_API Rect __cdecl RectUnion(Rect const& a, Rect const& b);  // retail: rect_union
 
-// The mission-log blob PackMissionLogData writes: this 8-byte header, then Count flattened
-// FmtStrs (ExtractMissionLogData reads one; Freelancer.exe's StoryStarLoadHistory reads Count
-// and walks the records from +8).
+// The mission log data of a packet or a save: this header, then Count packed FmtStrs.
 struct MissionLogDataHeader
 {
-    int Type;   // +0x00 -- PackMissionLogData's Type (MISSION_LOG_DATA_*)
-    int Count;  // +0x04 -- the number of FmtStrs that follow
+    int Type;   // +0x00, MISSION_LOG_DATA_*
+    int Count;  // +0x04
 };
 static_assert(offsetof(MissionLogDataHeader, Count) == 0x04, "FMissionLogDataHeader::Count offset");
 static_assert(sizeof(MissionLogDataHeader) == 0x08, "FMissionLogDataHeader size");
 
-// MissionLogDataHeader::Type: no record, or one FmtStr.
 constexpr int MISSION_LOG_DATA_EMPTY = 0;
 constexpr int MISSION_LOG_DATA_ONE_FMTSTR = 1;
 
@@ -107,12 +94,10 @@ COMMON_API int __cdecl PackMissionLogData(int type, FmtStr const* fmt, unsigned 
 
 class CTextRenderContext;
 class RenderDisplayList;
-// The RDLX layout / line-breaking pass: walks rdl's node list (a deque of list frames),
-// measuring, splitting, wrapping, justifying and positioning each line into
-// outRdl, with a single-line "truncate with an ellipsis" mode gated by singleLine. The edge-case
-// trim when the ellipsis itself does not fit and the meaning of the return value are judgment
-// calls (see RenderDisplayList.cpp).
+// Lays out rdl in lines of at most maxWidth and writes clones of the nodes with their positions to
+// outRdl. singleLine cuts the text after one line and marks the cut with a dot. True when text was
+// split, moved to the next line or left out.
 COMMON_API bool __cdecl LayoutRichText(CTextRenderContext& ctx, RenderDisplayList const& rdl, int maxWidth, RenderDisplayList& outRdl, int originH, int originV, bool singleLine, int* outHeight, bool wordWrap);
-// Compares only the text runs, skipping formatting and other nodes.
+// Compares the text and skips all other nodes. The result is below 0, 0 or above 0 as for strcmp.
 // retail: lex_compare
 COMMON_API int __cdecl LexCompare(RenderDisplayList const& a, RenderDisplayList const& b, bool caseSensitive);

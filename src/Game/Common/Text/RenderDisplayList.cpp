@@ -1,9 +1,4 @@
-// RenderDisplayList (the rich text display list), StyleCollection, the LayoutRichText layout
-// pass and LexCompare.
-//
-// Execute draws or measures the list through a CTextRenderContext and Update steps its nodes
-// (Optimize is empty). The node classes are in RDLNodes.cpp, the
-// readers and writers in XMLReader.cpp and BinaryRDLReader.cpp.
+// The display list, the text styles, the layout of rich text and LexCompare.
 //
 // Retail: Common.dll, Common\RichDisplayList.cpp.
 
@@ -25,24 +20,21 @@
 // Constants local to this file.
 namespace
 {
-    // The font style index of the "." LayoutRichText marks a truncated single line with.
+    // The font of the dot that marks a cut line.
     const unsigned long ELLIPSIS_FONT_STYLE = 2;
-    // The start of GetDimensions' minimum searches, above every pen position.
     const float DIMENSIONS_START_MINIMUM = 100000.0f;
 } // namespace
 
 // Types and helpers local to this file.
 namespace
 {
-    // One frame of the layout's frame deque: the next list node and the list's sentinel.
+    // A position in one of the nested lists.
     struct LayoutFrame
     {
         RdlListNode* Cur;
         RdlListNode* End;
     };
 
-    // One line entry: its VisualSize, its content and a tag (true = paragraph end, not
-    // emitted).
     struct LayoutLineEntry
     {
         VisualSize Size;
@@ -50,7 +42,6 @@ namespace
         bool ParagraphEnd;
     };
 
-    // Pushes a frame that starts at the first node of list.
     void PushLayoutFrame(std::deque<LayoutFrame>& frames, RenderDisplayList const& list)
     {
         RdlListNode* const sentinel = list.GetNodeList();
@@ -58,8 +49,7 @@ namespace
         frames.push_back(frame);
     }
 
-    // Takes the next node to lay out from the frames; null when every list is at its end. A
-    // CRDLRefNode or CStyleNode is not returned: the nodes of its list follow in its place.
+    // Null at the end. A style and a list reference are replaced by their nodes.
     CRDLNode* TakeNextLayoutNode(std::deque<LayoutFrame>& frames)
     {
         while (frames.size() != 0)
@@ -90,7 +80,6 @@ namespace
         return nullptr;
     }
 
-    // The size of textNode in the attributes of attrNode. The state of ctx is restored.
     VisualSize MeasureTextNode(CTextRenderContext& ctx, CTRANode& attrNode, CTextNode const& textNode)
     {
         ctx.PushState();
@@ -102,7 +91,7 @@ namespace
         return size;
     }
 
-    // The summed width of the line, its greatest ascent and descent, and their sum as height.
+    // The height is the greatest ascent plus the greatest descent of the entries.
     VisualSize MeasureLine(std::list<LayoutLineEntry> const& line)
     {
         VisualSize total = { 0, 0, 0, 0 };
@@ -123,8 +112,7 @@ namespace
         return total;
     }
 
-    // Appends clones of the line's nodes to outRdl, each node with a width behind a
-    // CPositionNode. hCursor is the left edge of the line, baseline its vertical position.
+    // Nodes with a width get a position in front. hCursor is the left edge of the line.
     void CommitLine(RenderDisplayList& outRdl, std::list<LayoutLineEntry> const& line, int hCursor,
                     int baseline)
     {
@@ -149,8 +137,7 @@ namespace
         }
     }
 
-    // The text of a CTextNode or CTextPtrNode. An empty CTextNode and any other node leave
-    // outText as it is.
+    // An empty CTextNode leaves outText as it is.
     void ReadTextRun(CRDLNode* node, wchar_t const*& outText, int& outLength)
     {
         CTextNode* const asText = node->operator CTextNode*();
@@ -170,8 +157,7 @@ namespace
         }
     }
 
-    // The difference of two characters as unsigned 16-bit code units, through towlower unless
-    // caseSensitive is set.
+    // Without caseSensitive both characters are changed to lower case.
     int CompareCharacters(wchar_t a, wchar_t b, bool caseSensitive)
     {
         if (caseSensitive)
@@ -184,8 +170,7 @@ namespace
 
 namespace CmnText
 {
-    // RenderDisplayList insert before where (a null prev link is replaced by the new node
-    // itself); the payload is a Clone() of *value.
+    // Stores a clone of value.
     // Retail: 0x0632c490
     void InsertRdlCloneBefore(RenderDisplayList& rdl, RdlListNode* where, CRDLNode* const& value)
     {
@@ -204,27 +189,14 @@ namespace CmnText
     }
 }
 
-// Lays rdl out into outRdl as lines no wider than maxWidth: every committed node is cloned into
-// outRdl behind a CPositionNode that places it. originH / originV are the H/V origin, singleLine
-// is single-line mode (truncate with a "." marker), outHeight receives the laid-out height,
-// wordWrap allows word wrap. The result is true when anything was split, deferred or dropped.
-//
-// The "." is measured in the font of its CTRANode (ELLIPSIS_FONT_STYLE); in single-line mode a
-// dot narrower than maxWidth reserves its width. CRDLRefNode and CStyleNode push a frame over
-// their list and are not laid out themselves. A node that does not fit tries, in order: a word
-// split (SPLIT_AT_WORD, only with wordWrap and not singleLine), a deferral to the next line
-// (wordWrap and the line not empty), a hard split (SPLIT_AT_CHARACTER); a node that cannot be
-// split is committed whole (dropped in single-line mode). TEXT_JUSTIFY_CENTER centres,
-// TEXT_JUSTIFY_RIGHT right-aligns, anything else is left. Each node is cloned into a temporary
-// before the outRdl insert (InsertRdlCloneBefore) and the temporary is deleted after.
-//
-// A whole line is kept until its maximum ascent and descent are known so mixed fonts share a
-// baseline.
+// A line is written when it is complete, because the largest ascent in it gives the baseline. A
+// node that does not fit is split between words, or moved to the next line, or split between
+// characters. When none of this works it stands out of the line, or is left out with singleLine.
 // Retail: 0x06326600
 bool __cdecl LayoutRichText(CTextRenderContext& ctx, RenderDisplayList const& rdl, int maxWidth, RenderDisplayList& outRdl, int originH, int originV, bool singleLine, int* outHeight, bool wordWrap)
 {
     bool result = false;
-    std::list<CRDLNode*> fragments;        // split fragments, deleted at the end
+    std::list<CRDLNode*> fragments;        // the parts of split nodes, deleted at the end
 
     ctx.PushState();
     const int fullWidth = maxWidth;
@@ -247,10 +219,10 @@ bool __cdecl LayoutRichText(CTextRenderContext& ctx, RenderDisplayList const& rd
     std::list<LayoutLineEntry> line;
     int justifyMode = TEXT_JUSTIFY_LEFT;
     int vCursor = originV;
-    int remaining = maxWidth;               // width left on the line
+    int remaining = maxWidth;               // width left in the line
     std::deque<LayoutFrame> frames;
     PushLayoutFrame(frames, rdl);
-    CRDLNode* node = nullptr;              // the pending node
+    CRDLNode* node = nullptr;
 
     for (;;)
     {
@@ -263,7 +235,6 @@ bool __cdecl LayoutRichText(CTextRenderContext& ctx, RenderDisplayList const& rd
             break;
         }
 
-        // Without a node the last line is flushed.
         bool broken = false;
         if (node != nullptr)
         {
@@ -321,11 +292,11 @@ bool __cdecl LayoutRichText(CTextRenderContext& ctx, RenderDisplayList const& rd
                     line.push_back(entry);
                     node = right;
                 }
-                else if (singleLine) // dropped
+                else if (singleLine)
                 {
                     node = nullptr;
                 }
-                else if (!deferred) // committed whole, overflowing
+                else if (!deferred) // too wide
                 {
                     LayoutLineEntry entry = { size, node, false };
                     line.push_back(entry);
@@ -334,8 +305,7 @@ bool __cdecl LayoutRichText(CTextRenderContext& ctx, RenderDisplayList const& rd
             }
         }
 
-        // Line flush. In single-line mode the whole line is dropped when even the dot does not
-        // fit.
+        // When not even the dot fits, only the dot is kept.
         if (singleLine && broken)
         {
             if (ellipsisSize.Width >= fullWidth)
@@ -384,13 +354,7 @@ bool __cdecl LayoutRichText(CTextRenderContext& ctx, RenderDisplayList const& rd
     return result;
 }
 
-// Compares the text runs (CTextNode / CTextPtrNode) of two display lists, raw when
-// caseSensitive is set, through towlower otherwise; returns the first difference (unsigned
-// 16-bit code units subtracted).
-// b's cursor steps past a consumed run, so equal texts compare as 0 and a longer than b gives 1
-// (the original re-read the run and compared equal texts as -1). b's end test compares b's
-// cursor with a's sentinel; the walk also stops at b's own sentinel (same result as reaching
-// the end).
+// Compares characters by their code. A text that goes on after the end of the other is greater.
 // Retail: 0x0632a020
 int __cdecl LexCompare(RenderDisplayList const& a, RenderDisplayList const& b, bool caseSensitive)
 {
@@ -412,7 +376,6 @@ int __cdecl LexCompare(RenderDisplayList const& a, RenderDisplayList const& b, b
             aCur = aCur->Next;
         }
 
-        // b's cursor stays on the node of its run.
         while (bText == nullptr)
         {
             if (bCur == aSentinel || bCur == bSentinel)
@@ -458,7 +421,6 @@ int __cdecl LexCompare(RenderDisplayList const& a, RenderDisplayList const& b, b
         }
         if (bLen <= 0)
         {
-            // The cursor steps past the consumed run.
             bCur = bCur->Next;
             bText = nullptr;
             bLen = 0;
@@ -466,17 +428,11 @@ int __cdecl LexCompare(RenderDisplayList const& a, RenderDisplayList const& b, b
     }
 }
 
-// ============================================================================
-// StyleCollection -- static style registry.
-// ============================================================================
-
 std::map<unsigned short, StyleCollection::Style> StyleCollection::s_Styles;
 
 // Helpers local to this file.
 namespace
 {
-    // The erase-everything loop of SetStyle(id, rdl) and Style::ResetToAttributes. The
-    // sentinel stays.
     void EraseAllStyleNodes(RenderDisplayList& rdl)
     {
         RdlListNode* const sentinel = rdl.GetNodeList();
@@ -506,9 +462,7 @@ void StyleCollection::Style::ResetToAttributes(TextRenderAttributes const& attrs
     delete firstClone;
 }
 
-// Decomp-only: rdl's first node is read after the erase loop, so passing the entry itself
-// (SetStyle(id, GetStyle(id))) leaves the entry empty. The original read it before the loop
-// and walked freed nodes.
+// With the style's own list as rdl the style becomes empty.
 // Retail: 0x0632a3f0
 void __cdecl StyleCollection::SetStyle(unsigned short id, const RenderDisplayList& rdl)
 {
@@ -526,8 +480,7 @@ void __cdecl StyleCollection::SetStyle(unsigned short id, const TextRenderAttrib
     s_Styles[id].ResetToAttributes(attrs);
 }
 
-// A lookup, not operator[]: a miss inserts nothing and returns a function-local static
-// empty list.
+// An unknown style is an empty list.
 // Retail: 0x0632a4d0
 RenderDisplayList& __cdecl StyleCollection::GetStyle(unsigned short id)
 {
@@ -540,10 +493,6 @@ RenderDisplayList& __cdecl StyleCollection::GetStyle(unsigned short id)
     return s_EmptyStyle;
 }
 
-// ============================================================================
-// RenderDisplayList -- linked list of CRDLNode pointers.
-// ============================================================================
-
 // Retail: 0x06325bb0
 RenderDisplayList::RenderDisplayList()
 {
@@ -555,7 +504,6 @@ RenderDisplayList::RenderDisplayList()
     m_Count = 0;
 }
 
-// Creates a separate list and clones each node in source order.
 // Retail: 0x06325be0
 RenderDisplayList::RenderDisplayList(const RenderDisplayList& other)
 {
@@ -566,7 +514,6 @@ RenderDisplayList::RenderDisplayList(const RenderDisplayList& other)
     m_NodeList = sentinel;
     m_Count = 0;
 
-    // Append in order (sentinel->Prev is the tail).
     RdlListNode* const otherSentinel = other.m_NodeList;
     for (RdlListNode* otherCur = otherSentinel->Next; otherCur != otherSentinel; otherCur = otherCur->Next)
     {
@@ -574,7 +521,7 @@ RenderDisplayList::RenderDisplayList(const RenderDisplayList& other)
 
         RdlListNode* const newEntry = static_cast<RdlListNode*>(malloc(sizeof(RdlListNode)));
         RdlListNode* tail = sentinel->Prev;
-        if (tail == nullptr) tail = newEntry;   // degenerate-head fixup
+        if (tail == nullptr) tail = newEntry;
         newEntry->Next = sentinel;
         newEntry->Prev = tail;
         sentinel->Prev = newEntry;
@@ -587,7 +534,6 @@ RenderDisplayList::RenderDisplayList(const RenderDisplayList& other)
 // Retail: 0x06325d90
 RenderDisplayList::~RenderDisplayList()
 {
-    // m_Allocator is not touched.
     RdlListNode* const sentinel = m_NodeList;
     RdlListNode* cur = sentinel->Next;
     while (cur != sentinel)
@@ -603,15 +549,9 @@ RenderDisplayList::~RenderDisplayList()
     free(sentinel);
 }
 
-// Reuses existing list links where possible, cloning each replacement before deleting the old node.
 // Retail: 0x06325cb0
 RenderDisplayList& RenderDisplayList::operator=(const RenderDisplayList& other)
 {
-    // m_Allocator is not touched (only the copy constructor copies it).
-    //
-    // Step 1 deletes the old node and clones other's node into the slot, so the two lists never
-    // share CRDLNode objects. The original copied the pointer, a double delete once both lists
-    // were gone.
     if (this == &other)
     {
         return *this;
@@ -622,7 +562,6 @@ RenderDisplayList& RenderDisplayList::operator=(const RenderDisplayList& other)
     RdlListNode* cur = sentinel->Next;
     RdlListNode* otherCur = otherSentinel->Next;
 
-    // 1. Common prefix.
     while (cur != sentinel && otherCur != otherSentinel)
     {
         CRDLNode* const old = cur->Node;
@@ -633,7 +572,6 @@ RenderDisplayList& RenderDisplayList::operator=(const RenderDisplayList& other)
         otherCur = otherCur->Next;
     }
 
-    // 2. Erase this list's surplus.
     while (cur != sentinel)
     {
         RdlListNode* const next = cur->Next;
@@ -646,14 +584,13 @@ RenderDisplayList& RenderDisplayList::operator=(const RenderDisplayList& other)
         cur = next;
     }
 
-    // 3. Clone other's remainder onto the tail (insert before the sentinel).
     while (otherCur != otherSentinel)
     {
         RdlListNode* const newEntry = static_cast<RdlListNode*>(malloc(sizeof(RdlListNode)));
         RdlListNode* tail = sentinel->Prev;
         if (tail == nullptr)
         {
-            tail = newEntry; // degenerate-head fixup
+            tail = newEntry;
         }
         newEntry->Next = sentinel;
         newEntry->Prev = tail;
@@ -686,13 +623,11 @@ void RenderDisplayList::Update(float dt)
     }
 }
 
-// Measures the range of pen positions after each node. Depth is the largest ascent.
+// The range of the pen positions after each node. The depth is the largest ascent.
 // Retail: 0x06329d30
 void RenderDisplayList::GetDimensions(CTextRenderContext& ctx, float& outWidth,
                                         float& outHeight, float& outDepth)
 {
-    // nodeSize starts with Ascent holding the PosV that PushState saves. Only Ascent is
-    // read.
     VisualSize nodeSize;
     nodeSize.Ascent = ctx.GetPosV();
     ctx.PushState();
@@ -713,13 +648,10 @@ void RenderDisplayList::GetDimensions(CTextRenderContext& ctx, float& outWidth,
     {
         CRDLNode* const node = cur->Node;
 
-        // A node whose GetVisualSize writes nothing (CRDLRefNode) leaves the previous Ascent in
-        // place.
+        // A CRDLRefNode does not set its size: the ascent of the node before it counts again.
         node->GetVisualSize(ctx, nodeSize);
         node->Execute(ctx, false);
 
-        // PosH stays on the x87 stack (an exact double); PosV is stored to a float. The raw pen
-        // fields, no origin.
         const double curH = (double)ctx.GetPosH();
         const float curV = (float)ctx.GetPosV();
 
@@ -753,7 +685,7 @@ void RenderDisplayList::GetDimensions(CTextRenderContext& ctx, float& outWidth,
     outDepth = maxAscent;
 }
 
-// The sum of every node's GetElementSize -- not the node count.
+// The characters and images, not the nodes.
 // Retail: 0x06329f30
 int RenderDisplayList::GetElementCount() const
 {
@@ -768,7 +700,7 @@ int RenderDisplayList::GetElementCount() const
     return total;
 }
 
-// Executes preceding nodes without drawing. An index past the end returns the final pen position.
+// An index past the end gives the last pen position.
 // Retail: 0x06329f70
 bool RenderDisplayList::GetElementPos(CTextRenderContext& ctx, int index,
                                          float& outH, float& outV, float& outDepth)

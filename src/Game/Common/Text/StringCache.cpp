@@ -1,16 +1,12 @@
-// The string cache: the static string pool, its case-insensitive intern index and the static
-// owner whose destructor drops that index.
+// The string pool with its index, and the count of the bytes that each client puts into it.
 //
-// Also StringAlloc, StringShutdown and CacheString::Clear, and the decomp's tally of the bytes each
-// source (the game, a client) put into the pool, logged once when the pool is first found full
-// (StringCacheSetSource). s_StringCacheOwner must be constructed (its atexit destructor
-// registered) before the CacheString globals of the goods files (EquipDesc::CARGO_BAY_HP_NAME),
-// so this file keeps INIReader.cpp's slot in Common.vcxproj, first among its siblings.
+// s_StringCacheOwner must be constructed before the CacheString globals of the goods files. This
+// file therefore stands first among them in Common.vcxproj.
 //
 // Retail: Common.dll, Common\StringCache.cpp.
 
 #include "Common/INIReader.h"
-#include "Common/Archetype.h" // CacheString (Clear lives with the StringCache pool)
+#include "Common/Archetype.h"
 
 #include "DACOM/DACOM.h"
 #include "DACOM/CallDacomStricmp.h"
@@ -24,11 +20,8 @@
 // Types and helpers local to this file.
 namespace
 {
-    // One static pool of 0x180000 bytes (the overflow message prints it as 0x600 KB). Byte 0 is
-    // the shared empty string: StringAlloc(null / "") and CacheString::Clear both hand it out.
-    // Interned strings grow up from the bottom cursor, temporary ones down from the top cursor;
-    // nothing is ever freed or moved, so every pointer stays valid until the process ends
-    // (StringShutdown only drops the index).
+    // Strings that are shared grow from the start of the pool, temporary ones from its end. Nothing
+    // is freed or moved. Byte 0 is the empty string.
     const unsigned int STRING_CACHE_POOL_BYTES = 0x180000;
     char s_StringCachePool[STRING_CACHE_POOL_BYTES];
     unsigned int s_StringCacheBottom = 1;
@@ -36,8 +29,7 @@ namespace
     unsigned int s_StringCacheInternedCount = 1;
     unsigned int s_StringCacheTemporaryCount = 0;
 
-    // The intern index: a unique map keyed by the pooled copy, ordered by DACOM stricmp, so
-    // interning is case-insensitive. The mapped value is the pooled pointer itself.
+    // Compares without case.
     struct StringCacheLess
     {
         bool operator()(char const* left, char const* right) const
@@ -49,7 +41,6 @@ namespace
     typedef std::map<char const*, char*, StringCacheLess> StringCacheIndex;
     StringCacheIndex* s_StringCacheIndex = nullptr;
 
-    // Creates the index the first time an interned string is requested.
     // Retail: 0x06333bb0
     void EnsureStringCacheIndex()
     {
@@ -57,8 +48,6 @@ namespace
             s_StringCacheIndex = new StringCacheIndex();
     }
 
-    // Shared by StringShutdown and the destructor of s_StringCacheOwner. The pool and its
-    // cursors stay.
     void DestroyStringCacheIndex()
     {
         if (s_StringCacheIndex == nullptr)
@@ -67,7 +56,7 @@ namespace
         s_StringCacheIndex = nullptr;
     }
 
-    // The static StringCache object; its destructor, run at exit, drops the index.
+    // Drops the index at the end of the process.
     struct StringCacheOwner
     {
         ~StringCacheOwner()
@@ -78,12 +67,9 @@ namespace
 
     StringCacheOwner s_StringCacheOwner;
 
-    // Decomp-only: which source put the strings into the pool, for one log line when the pool is
-    // found full. Source 0 is everything not attributed to a client (the game's own data, the
-    // whole of single player, the client process); 1..128 are the ids RemoteClient gives its
-    // 128 connections. Per source: the strings copied into the pool (interned or temporary)
-    // and the bytes they took. The source is per thread: the server dispatches client packets
-    // on its own thread, and FLServer's window thread must not be counted against a client.
+    // Strings and bytes per source: 0 for the game's own data and single player, 1 to 128 for the
+    // connections of RemoteClient. The source is set per thread, because FLServer's window thread
+    // also uses the pool.
     const unsigned int STRING_CACHE_SOURCE_COUNT = 129;
 
     struct StringCacheTally
@@ -103,8 +89,8 @@ namespace
         tally.Bytes += bytes;
     }
 
-    // The first time a StringAlloc fails in a process: the bytes and strings of the game's own
-    // data, of all clients, and of the (at most) three clients that took the most bytes.
+    // Logs once per process: the game data, all clients together and the three clients with the
+    // most bytes.
     void ReportStringCacheFull(int line)
     {
         if (s_StringCacheFullReported)
@@ -136,8 +122,7 @@ namespace
             }
         }
 
-        // At most 62 + 2 x 52 characters: "; most from client 128: 4294967295 bytes in 4294967295
-        // strings", then two ", client ..." parts.
+        // The longest text has 166 characters.
         char clients[192];
         clients[0] = '\0';
         for (unsigned int rank = 0; rank < TOP_CLIENT_COUNT && top[rank] != 0; ++rank)
@@ -156,18 +141,14 @@ namespace
 
 void __cdecl StringCacheSetSource(unsigned int clientID)
 {
-    // Decomp-only: RemoteClient.dll names the client whose packet the server thread is
-    // handling, and 0 again afterwards; an id outside 1..128 counts as 0.
     s_StringCacheSource = clientID < STRING_CACHE_SOURCE_COUNT ? clientID : 0;
 }
 
 unsigned int __cdecl StringCacheGetSource()
 {
-    // Server.dll reads the sender of the packet it is handling here.
     return s_StringCacheSource;
 }
 
-// Interns case-insensitively unless temporary. Overflow returns the shared empty string.
 // Retail: 0x06333ca0
 char* __cdecl StringAlloc(char const* text, bool temporary)
 {
@@ -176,7 +157,6 @@ char* __cdecl StringAlloc(char const* text, bool temporary)
 
     if (temporary)
     {
-        // Not interned: the copy goes directly below the top cursor.
         unsigned int const length = (unsigned int)strlen(text);
         if (length + 1 > s_StringCacheTop - s_StringCacheBottom)
         {
@@ -207,7 +187,6 @@ char* __cdecl StringAlloc(char const* text, bool temporary)
         return s_StringCachePool;
     }
 
-    // Unique insert of {copy, 0}: an existing key (with a null value) keeps its node.
     char* const copy = s_StringCachePool + s_StringCacheBottom;
     memcpy(copy, text, length + 1);
     std::pair<StringCacheIndex::iterator, bool> const inserted =
@@ -222,11 +201,9 @@ char* __cdecl StringAlloc(char const* text, bool temporary)
 // Retail: 0x06333e30
 void CacheString::Clear()
 {
-    // The pool's shared empty string.
     Value = s_StringCachePool;
 }
 
-// Drops the index. Existing pointers stay valid and new strings keep using the remaining pool.
 // Retail: 0x06333c70
 void __cdecl StringShutdown()
 {

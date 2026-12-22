@@ -1,5 +1,5 @@
-// FmtStr, the formatted string of every localized text, and its flat form FmtStrFlat /
-// FmtValFlat with the size helpers.
+// FmtStr, the text of a string resource with values for its placeholders, and its packed form in
+// packets and saves.
 //
 // Retail: Common.dll, class FmtStr.
 
@@ -10,50 +10,34 @@
 
 #include <cstddef>
 
-// ============================================================================
-// FmtStr — formatted string with embedded values (linked-list of Val nodes).
-//
-// Besides the head and the mad-lib id, an FmtStr keeps one counter per value kind: every
-// Append* post-increments its own counter and stamps the old value into the new node's Flags,
-// which is how the formatter later binds each value to its placeholder.
-//
-// Exported member by member: the members marked below, and no default constructor. Every owner
-// default-constructs FmtStr inline (e.g. the MissionVendorProperties constructor zeroes the
-// head, the mad-lib id and the counters in place), so the default constructor below is inline
-// and unexported.
-// ============================================================================
+// A string resource id and a list of typed values. Each value gets the running number of its kind
+// (m_ValueIndex, copied to Val::Flags); a placeholder of the text names the kind and the number.
 struct FmtStr
 {
     struct NavMarker;
 
-    // Node in the FmtStr linked list. No default constructor is exported for it (only the
-    // (tag, data, flags), (void const*), (void const*, int&) and copy constructors).
+    // One value of the list.
     struct COMMON_API Val
     {
-        Val* Next;          // next node (or null)
-        // The payload; which member is live depends on TypeTag.
+        Val* Next;
         union
         {
-            FmtStr* Subtree;    // TAG_FMT_STR: owned nested FmtStr (new / delete)
-            NavMarker* Marker;  // TAG_NAV_MARKER: owned block (operator new / operator delete)
-            // Every other tag: the id or number itself; also the raw payload the tag-blind
-            // copies move.
+            FmtStr* Subtree;    // TAG_FMT_STR, owned
+            NavMarker* Marker;  // TAG_NAV_MARKER, owned
+            // Every other tag: the id or the number.
             unsigned int Value;
         };
         unsigned short TypeTag; // a ValTag
         unsigned char Flags;
 
         Val(unsigned short type, void* data, unsigned char flags);
-        // Build from a serialized Val (InitFromVoid), optionally reporting the bytes consumed.
-        // Exported overloads.
+        // From the packed form. outConsumed is the number of bytes read.
         Val(void const* src, int& outConsumed);
         explicit Val(void const* src);
-        // The copy constructor forwards to operator=, which deep-copies the TAG_FMT_STR and
-        // TAG_NAV_MARKER payloads; an implicit memberwise copy would double-own them.
+        // A copy owns copies of the nested string and the marker.
         Val(const Val& other);
         ~Val();
 
-        // Returns a const reference.
         Val const& operator=(const Val& other);
         bool operator==(const Val& other) const;
 
@@ -64,16 +48,11 @@ struct FmtStr
         unsigned int GetFlattenedSize() const;  // retail: get_flattened_size
 
     private:
-        // Called by FmtStr::AppendVoid and FmtStr::Unflatten, so FmtStr is a friend.
         friend struct FmtStr;
         int InitFromVoid(const void* src);
     };
 
-    // The 0x14-byte payload AppendNavMarker copies into a node (TAG_NAV_MARKER). The fields:
-    // Freelancer.exe's waypoint reader (NNNavMapUpdate.cpp) takes SystemID as the star system
-    // and Position as the position; TextIDs is the marker's text (a string resource id, shown by
-    // the %N escape). Content's type 5 / 6 objectives (MissionObjective.cpp) load and save it as
-    // a signed int.
+    // A position in a system with a name. The packed form contains it as it is.
     struct NavMarker
     {
         unsigned int SystemID;
@@ -81,27 +60,24 @@ struct FmtStr
         Vector Position;
     };
 
-    // Val::TypeTag: the kind of value a node holds. The letters are the ASCII codes of the
-    // Append* that stamps them; every tag but TAG_FMT_STR and TAG_NAV_MARKER keeps the id or
-    // number itself in Val::Value.
+    // The kind of a value.
     enum ValTag
     {
-        TAG_FMT_STR = 0x21,       // '!' AppendFmtStr: Val::Subtree, an owned nested FmtStr
-        TAG_NAV_MARKER = 0x4E,    // 'N' AppendNavMarker: Val::Marker, an owned NavMarker
-        TAG_SYSTEM = 0x53,       // 'S' AppendSystem
-        TAG_BASE = 0x42,         // 'B' AppendBase
-        TAG_STRING = 0x73,       // 's' AppendString (an IDS id)
-        TAG_GOOD = 0x47,         // 'G' AppendGood
-        TAG_INT = 0x64,          // 'd' AppendInt
-        TAG_REP_INSTANCE = 0x52,  // 'R' AppendRepInstance
-        TAG_REP_GROUP = 0x46,     // 'F' AppendRepGroup
-        TAG_ZONE_ID = 0x5A,       // 'Z' AppendZoneID
-        TAG_SPACE_OBJ_ID = 0x4F,   // 'O' AppendSpaceobjID
-        TAG_INSTALLATION = 0x49, // 'I' AppendInstallation
-        TAG_LOOT = 0x4C          // 'L' AppendLoot
+        TAG_FMT_STR = 0x21,       // '!' a nested FmtStr
+        TAG_NAV_MARKER = 0x4E,    // 'N' a NavMarker
+        TAG_SYSTEM = 0x53,       // 'S'
+        TAG_BASE = 0x42,         // 'B'
+        TAG_STRING = 0x73,       // 's' id of a string resource
+        TAG_GOOD = 0x47,         // 'G'
+        TAG_INT = 0x64,          // 'd'
+        TAG_REP_INSTANCE = 0x52,  // 'R'
+        TAG_REP_GROUP = 0x46,     // 'F'
+        TAG_ZONE_ID = 0x5A,       // 'Z'
+        TAG_SPACE_OBJ_ID = 0x4F,   // 'O'
+        TAG_INSTALLATION = 0x49, // 'I'
+        TAG_LOOT = 0x4C          // 'L'
     };
-    // Which counter (index into m_ValueIndex) each Append* uses. Only KIND_UNUSED0D is never
-    // stamped by an exported Append*.
+    // The kinds with a running number of their own (m_ValueIndex).
     enum ValueKind
     {
         KIND_NAV_MARKER = 0,
@@ -115,7 +91,7 @@ struct FmtStr
         KIND_REP_GROUP = 8,
         KIND_ZONE_ID = 9,
         KIND_SPACE_OBJ_ID = 10,
-        KIND_FMT_STR = 11,        // AppendFmtStr
+        KIND_FMT_STR = 11,
 
         KIND_INSTALLATION = 12,
         KIND_LOOT = 13,
@@ -123,15 +99,14 @@ struct FmtStr
     };
 
 private:
-    Val* m_Head;                          // head of linked list (or nullptr)
-    unsigned int m_MadLibID;              // set by BeginMadLib / the (id, list) constructor
-    unsigned char m_ValueIndex[KIND_COUNT];// per-kind running index, stamped into Val::Flags
+    Val* m_Head;
+    unsigned int m_MadLibID;              // id of the string resource
+    unsigned char m_ValueIndex[KIND_COUNT];
 
 public:
     Val* GetHead() const { return m_Head; }
     unsigned int GetMadLibID() const { return m_MadLibID; }
 
-    // Inline and unexported (see the struct note).
     FmtStr()
         : m_Head(nullptr), m_MadLibID(0)
     {
@@ -149,8 +124,7 @@ public:
 
     COMMON_API void Destroy();  // retail: destroy
 
-    // Destroy, then zero the mad-lib id and counters (Destroy already clears m_Head). Inline
-    // and unexported like the default constructor.
+    // Back to the state of a new object.
     void Reset()
     {
         Destroy();
@@ -163,7 +137,7 @@ public:
 
     COMMON_API void BeginMadLib(unsigned int id);  // retail: begin_mad_lib
 
-    // Takes ownership of an already-built node.
+    // Takes over the node.
     COMMON_API void Append(Val* node);  // retail: append
     COMMON_API void AppendFmtStr(const FmtStr& other);  // retail: append_fmt_str
     COMMON_API void AppendNavMarker(const NavMarker& marker);  // retail: append_nav_marker
@@ -184,45 +158,37 @@ public:
     COMMON_API int Flatten(void* dest, unsigned int maxSize) const;  // retail: flatten
     COMMON_API int Unflatten(void* src, unsigned int size);  // retail: unflatten
 
-    // The size of this entry in the mission-log block PlayerData::SendMissionLog sends
-    // (CharacterFile.cpp).
+    // The size of the text in the mission log block of a character file (CharacterFile.cpp).
     int MissionLogEntrySize() const;
 
-    // The first Val whose TypeTag equals code and whose Flags (the per-kind running index)
-    // equals index, or null (freelancer's MiscUtil.cpp).
+    // The value of the kind code with the running number index, or null.
     Val const* FindVal(unsigned char index, unsigned short code) const;
-    // Writes at most destChars wide characters (terminator included) into dest and returns the
-    // number written, terminator excluded (freelancer's MiscUtil.cpp). retail: sprintf
+    // Writes at most destChars characters with the terminator. Returns the number without the
+    // terminator.
+    // retail: sprintf
     int Sprintf(wchar_t* dest, int destChars) const;
 
 private:
-    // The body operator= and the (id, list) constructor share: frees this chain,
-    // then deep-copies src node by node (FmtStr.cpp).
+    // Replaces the values by copies of src.
     void CopyChain(Val const* src);
 
-    // The tail link every Append* inlines: the last node's next, or m_Head (FmtStr.cpp).
     void LinkTail(Val* node);
-    // The simple Append* bodies: a malloc'd node stamped with the kind's counter, linked at
-    // the tail (FmtStr.cpp).
     void AppendValueNode(unsigned short tag, unsigned int value, ValueKind kind);
 };
 static_assert(sizeof(FmtStr::NavMarker) == 0x14, "FmtStr::NavMarker must be 0x14");
 static_assert(offsetof(FmtStr::NavMarker, TextIDs) == 0x04, "FmtStr::NavMarker::TextIDs offset");
 static_assert(offsetof(FmtStr::NavMarker, Position) == 0x08, "FmtStr::NavMarker::Position offset");
 
-// The wire form FmtStr::Flatten writes and FmtStr::Unflatten reads: this 6-byte header, then
-// NodeCount packed FmtValFlat records.
+// The packed form of a FmtStr: this header, then NodeCount records of FmtValFlat.
 #pragma pack(push, 1)
 struct FmtStrFlat
 {
     unsigned int MadLibID;     // +0x00
-    unsigned short NodeCount;  // +0x04; the records follow at +0x06
+    unsigned short NodeCount;  // +0x04, the records follow at +0x06
 };
 
-// One node of the wire form (Val::Flatten, Val::InitFromVoid): a 3-byte header and the
-// payload TypeTag selects. TAG_FMT_STR: the nested FmtStr's own wire form (Val::Flatten writes
-// its header and the children after it); TAG_NAV_MARKER: the 0x14-byte block (0x17 bytes in
-// all); every other tag: the dword value (7 bytes in all).
+// One value in packed form: 3 bytes of header, then the payload of the tag. A nested string takes
+// the size of its own packed form, a marker 0x14 bytes, every other value 4 bytes.
 struct FmtValFlat
 {
     unsigned short TypeTag;  // +0x00
@@ -241,20 +207,14 @@ static_assert(offsetof(FmtValFlat, Flags) == 0x02, "FFmtValFlat::Flags offset");
 static_assert(offsetof(FmtValFlat, Value) == 0x03, "FFmtValFlat::Value offset");
 static_assert(sizeof(FmtValFlat) == 0x17, "FFmtValFlat size (the TagNavMarker record)");
 
-// The size of a node's header (tag and flags) in the wire form, and of a node with a dword value.
 constexpr unsigned int FMT_VAL_HEADER_BYTES = offsetof(FmtValFlat, Value);
 constexpr unsigned int FMT_VAL_SIMPLE_BYTES = FMT_VAL_HEADER_BYTES + sizeof(unsigned int);
 
-// Decomp-only: the bytes FmtStr::Unflatten takes from the wire form at data, or 0 when it would
-// read past size bytes or nest deeper than FMT_STR_FLAT_MAX_DEPTH levels. The original Unflatten
-// never looks at its size argument. The walk follows Val::InitFromVoid: the 6-byte header, then
-// per node a 3-byte header and 4 bytes, the 0x14-byte block (TAG_NAV_MARKER) or a nested wire
-// form (TAG_FMT_STR). The work is linear in size: every accepted node takes at least 7 bytes.
-// Stock content nests one level (the random-mission offer text, CRmOfferText::Build).
+// The deepest nesting that the packed form may have. Stock content nests one level.
 const unsigned int FMT_STR_FLAT_MAX_DEPTH = 16;
 
-// Return the bytes occupied by one string and its nested values. Zero signals truncated data or a
-// nesting level beyond the remaining depth.
+// The bytes of the packed FmtStr at data. 0 when it does not fit in size bytes or nests deeper than
+// depth levels. Used to check data from a packet before FmtStr::Unflatten reads it.
 inline unsigned int FmtStrFlatSizeAt(unsigned char const* data, unsigned int size,
                                      unsigned int depth)
 {

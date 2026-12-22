@@ -1,5 +1,4 @@
-// The text renderers: VisualSize, the text attributes, CTextRenderContext, the rich-text
-// entry points and CDeviceTRC.
+// The text renderers: CTextRenderContext and its GDI implementation CDeviceTRC.
 //
 // Retail: Common.dll, classes TextRenderContext and DeviceTRC.
 
@@ -10,9 +9,6 @@
 #include <windows.h>
 #include <list>
 
-// ============================================================================
-// VisualSize — output struct for text/image measurement.
-// ============================================================================
 struct VisualSize
 {
     int Width;
@@ -21,10 +17,8 @@ struct VisualSize
     int Descent;
 };
 
-// The bit fields of TextRenderAttributes::Packed (the "data" / "mask" of an RDLX <TRA> node):
-// bits 0-2 the bold / italic / underline switches (rdlx attributes "bold", "italic",
-// "underline"), bits 3-7 the font style index ("font", 1-based in the file), bits 8-31 the
-// colour ("color"). CDeviceTRC indexes its font cache with the low byte, (Style << 3) | styles.
+// The bits of TextRenderAttributes::Packed. The low byte (font style and switches) is the index
+// into the fonts of CDeviceTRC.
 enum TextAttr : unsigned int
 {
     TEXT_ATTR_BOLD = 0x01,
@@ -35,58 +29,39 @@ enum TextAttr : unsigned int
     TEXT_ATTR_COLOR_MASK = 0xffffff00,
 };
 
-// ============================================================================
-// TextRenderAttributes — opaque attribute bundle; only the first dword is ever copied.
-// CTextRenderContext and CTRANode keep a second, unused dword after each attribute, so
-// copying attributes copies only Packed.
-// ============================================================================
 struct TextRenderAttributes
 {
-    unsigned long Packed;   // packed attributes (font/style/color)
+    unsigned long Packed;   // TextAttr
 };
 
-// LineParser32 and TextFile32 (INI infrastructure) are declared in INIReader.h and
-// ported in TextFile.cpp.
-
-// ============================================================================
-// CTextRenderContext — base class for text rendering.
-// ============================================================================
+// The pen, the text attributes and the clip rectangle a display list is drawn with.
 class COMMON_API CTextRenderContext  // retail: TextRenderContext
 {
 public:
-    // CImageNode holds a pointer to one of these.
     class CTextImage;
 
-    // The record PushState saves and GetState / SetState fill and apply.
     struct State
     {
-        unsigned long Attributes;   // m_CurrentAttrs
-        int PosV;                   // m_PosV
-        int PosH;                   // m_PosH
-        RECT ClipRect;              // GetClipRect / SetClipRect
+        unsigned long Attributes;
+        int PosV;
+        int PosH;
+        RECT ClipRect;
     };
 
-    // A font style as SetStandardFont takes it; CDeviceTRC::WinFont::BuildRichTextLogFont
-    // turns it into a LOGFONTA.
     struct FontDesc
     {
         char const* Name;
-        unsigned long Size;     // scaled by the RichText screen factor before use
+        unsigned long Size;     // at a screen height of 768
         unsigned char Bold;
         unsigned char Italic;
         unsigned char Underline;
     };
 
-    // Nothing of CTextImage itself is exported (no constructor or destructor), so it
-    // is not COMMON_API: the only concrete image is CDeviceTRC's, created and destroyed inside
-    // Common.dll through CreateImage / DestroyImage.
     class CTextImage  // retail: Image
     {
     public:
         virtual ~CTextImage() {}
 
-        // CImageNode::GetVisualSize reads both through the base pointer; the
-        // CDeviceTRC::CBMPImage constructor fills them.
         float Width;
         float Height;
     };
@@ -95,7 +70,6 @@ public:
 
     CTextRenderContext();
 
-    // Attribute management
     const TextRenderAttributes& GetCurrentAttributes();  // retail: get_current_attributes
     const TextRenderAttributes& GetDefaultAttributes();  // retail: get_default_attributes
     void SetCurrentAttributes(const TextRenderAttributes& attrs);  // retail: set_current_attributes
@@ -104,10 +78,8 @@ public:
     void PopDefaultAttributes();  // retail: pop_default_attributes
     void ClearDefaultAttributes();  // retail: clear_default_attributes
 
-    // Position/origin
     void SetPos(int h, int v);  // retail: set_pos
     void SetOrigin(int h, int v);  // retail: set_origin
-    // Non-const.
     int GetPosH();  // retail: get_pos_h
     int GetPosV();  // retail: get_pos_v
     int GetOriginH();  // retail: get_origin_h
@@ -117,13 +89,10 @@ public:
     void SetOriginH(int h);  // retail: set_origin_h
     void SetOriginV(int v);  // retail: set_origin_v
 
-    // State stack
     void PushState();  // retail: push_state
     void PopState();  // retail: pop_state
     void ResetToDefault();  // retail: reset_to_default
 
-    // Virtual device interface. None of these is exported for the base class, so they are pure;
-    // CDeviceTRC implements them.
     virtual int GetCellWidth() const = 0;
     virtual int GetCellHeight() const = 0;
     virtual void GetTextVisualSize(const wchar_t* text, VisualSize& size, int len) const = 0;
@@ -131,7 +100,6 @@ public:
     virtual void GetTextFit(const wchar_t* text, int maxWidth, int& fitCount,
                               int* widths, VisualSize& size, int len) const = 0;
     virtual void ExecuteText(const wchar_t* text, bool draw, int len) = 0;
-    // CImageNode::Execute passes its image and its own bool through.
     virtual void ExecuteImage(const CTextImage* img, bool draw) = 0;
     virtual void SetClipRect(const RECT& clipRect) = 0;
     virtual void GetClipRect(RECT& outRect) = 0;
@@ -139,20 +107,18 @@ public:
     virtual void DestroyImage(CTextImage* img) = 0;
 
 private:
-    // The state PushState saves and PopState restores.
     void GetState(State& outState);  // retail: get_state
     void SetState(const State& state);    // retail: set_state
 
-    // Two stacks at the front: PushState / PushDefaultAttributes insert at the front and
-    // PopState / PopDefaultAttributes / GetDefaultAttributes use the front node.
+    // The front element is the one pushed last.
     std::list<State> m_StateStack;
     std::list<TextRenderAttributes> m_AttrStack;
 
 protected:
-    TextRenderAttributes m_CurrentAttrs; // current attributes
+    TextRenderAttributes m_CurrentAttrs;
 
 private:
-    TextRenderAttributes m_DefaultAttrs; // default attributes
+    TextRenderAttributes m_DefaultAttrs;
 
 protected:
     int m_PosV;
@@ -161,30 +127,19 @@ protected:
     int m_OriginH;
 };
 
-// ============================================================================
-// RichText global entry points.
-// ============================================================================
-
-// Frees every cached font, sets both screen scale factors from the screen height
-// (ScaleX = H/768, ScaleY = H/600 — the two reference heights, 1024x768 and 800x600), derives
-// the drop-shadow offset as (int)(2 * ScaleX), and records whether the OS major version is
-// above 4. Always returns true. The exe passes its surface height.
+// Frees all fonts and sets the scale of text (screenHeight / 768) and images (screenHeight / 600).
+// ReinitializeRichTextFonts creates the fonts. Always true.
 COMMON_API bool __cdecl InitializeRichText(int screenHeight);
 
-// Rebuilds all 32 styles x 8 bold/italic/underline combinations of cached GDI fonts.
+// Creates the fonts of all standard styles at the current scale.
 COMMON_API void __cdecl ReinitializeRichTextFonts();
 
-// Registers one of the 32 standard styles. The face name is copied into the registry's own
-// 0x80-byte buffer.
+// styleIndex is 0 to 31 and is not checked. The name is copied.
 COMMON_API void __cdecl SetStandardFont(int styleIndex, CTextRenderContext::FontDesc const& desc);
 
-// Frees every cached font and clears the initialised flag.
 COMMON_API void __cdecl ShutdownRichText();
 
-// ============================================================================
-// CDeviceTRC — concrete CTextRenderContext using Win32 GDI: adds the DC and the cached clip
-// rectangle.
-// ============================================================================
+// Draws through GDI.
 class COMMON_API CDeviceTRC : public CTextRenderContext  // retail: DeviceTRC
 {
 public:
@@ -192,38 +147,30 @@ public:
     CDeviceTRC(HDC dc);
     virtual ~CDeviceTRC();
 
-    // One cached GDI font: an entry of s_Font. s_Font is 32 styles x 8 bold/italic/underline
-    // combinations, row-major, so a font index is (Style << 3) | Combo. Each entry keeps its
-    // HFONT, the LOGFONTA it was created from and its TEXTMETRICA. Nothing of WinFont is
-    // exported.
+    // One font of the table s_Font: 32 styles with 8 combinations of bold, italic and underline
+    // each. The index is (style << 3) | combination.
     class WinFont
     {
     public:
-        // The constructor zeroes LogFont and FontHandle and leaves UnscaledSize and Metrics;
-        // the destructor deletes FontHandle if set. They are s_Font's element constructor and
-        // destructor.
         WinFont();
         ~WinFont();
 
-        // FontDesc to LOGFONTA. lfHeight is the unscaled size (UnscaledSize); the caller
-        // rescales it. Defined in TextRenderContext.cpp.
+        // Fills LogFont with the unscaled size.
         void BuildRichTextLogFont(CTextRenderContext::FontDesc const& desc);
 
         LOGFONTA LogFont;
-        int UnscaledSize;           // BuildRichTextLogFont stashes the unscaled size here (signed)
+        int UnscaledSize;
         HFONT FontHandle;
         TEXTMETRICA Metrics;
     };
 
-    // Static methods
-    // Rebuilds the eight fonts of one style from desc, scaled by scale.
+    // Creates the eight fonts of one style, not kept in the table of SetStandardFont.
     // retail: static_set_font
     static void __cdecl StaticSetFont(int index, const FontDesc& desc, float scale);
     static void __cdecl SetImageRoot(const char* path);  // retail: set_image_root
     static void __cdecl SetDropShadowOffset(int x, int y);  // retail: set_drop_shadow_offset
     static void __cdecl ReleaseFont(int index);  // retail: release_font
 
-    // Overrides
     virtual int GetCellWidth() const override;  // retail: get_cell_width
     virtual int GetCellHeight() const override;  // retail: get_cell_height
     // retail: get_text_visual_size
@@ -238,30 +185,23 @@ public:
     virtual void ExecuteImage(const CTextImage* img, bool draw) override;  // retail: execute_image
     virtual void SetClipRect(const RECT& newClip) override;  // retail: set_clip_rect
     virtual void GetClipRect(RECT& outRect) override;  // retail: get_clip_rect
-    // The pointer parameter itself is const.
     virtual CTextImage* CreateImage(const char* const filename) override;  // retail: create_image
     virtual void DestroyImage(CTextImage* img) override;  // retail: destroy_image
 
     void BindToDc(HDC dc);    // retail: bind_to_dc
 
 private:
-    // The RichText entry points write the shadow offsets and free / rebuild s_Font.
     friend COMMON_API bool __cdecl InitializeRichText(int screenHeight);
     friend COMMON_API void __cdecl ReinitializeRichTextFonts();
     friend COMMON_API void __cdecl ShutdownRichText();
 
-    // The concrete image CreateImage returns; nothing of it is exported, so it is defined in
-    // TextRenderContext.cpp.
     class CBMPImage;
 
-    // Private static data, exported.
     static int s_DropShadowX;  // retail: mDropShadowX
     static int s_DropShadowY;  // retail: mDropShadowY
     static WinFont s_Font[256];  // retail: mFont
 
     HDC m_MHdc;
-    // The cached clip rectangle in context coordinates. SetClipRect stores its argument here;
-    // GetClipRect refreshes it from the DC's clip region (zeroed when the DC has none) and
-    // returns it. Both constructors zero it.
+    // Relative to the origin. All zero: no clipping.
     RECT m_ClipRect;
 };
