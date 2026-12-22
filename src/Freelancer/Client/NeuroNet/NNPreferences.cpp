@@ -2022,7 +2022,10 @@ bool CNNPreferences::SeedGraphicsDefaults()
     float const score = ProbeMachineGraphicsLevel();
 
     if (score < 0.0f)
+    {
+        delete dialog;
         return false;
+    }
 
     PerfOption* const defaultObject = FindPerfOption("default_graphics");
     if (defaultObject != nullptr)
