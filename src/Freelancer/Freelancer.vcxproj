@@ -253,7 +253,6 @@
     <ClInclude Include="Client\Common\CliArch.h" />
     <ClInclude Include="Client\Common\Graphics\ArchLod.h" />
     <ClInclude Include="Client\Common\Graphics\MaterialLib.h" />
-    <ClInclude Include="Client\Common\CliVc6Vector.h" />
     <ClInclude Include="Client\Common\Graphics\MeshHolder.h" />
     <ClInclude Include="Client\Common\Graphics\EngineCharacter.h" />
     <ClInclude Include="Client\Space\HUD\HUDButton.h" />

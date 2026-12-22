@@ -1418,9 +1418,6 @@
     <ClInclude Include="Client\Common\Graphics\MaterialLib.h">
       <Filter>Common\Graphics</Filter>
     </ClInclude>
-    <ClInclude Include="Client\Common\CliVc6Vector.h">
-      <Filter>Common</Filter>
-    </ClInclude>
     <ClInclude Include="Client\Common\Graphics\MeshHolder.h">
       <Filter>Common\Graphics</Filter>
     </ClInclude>

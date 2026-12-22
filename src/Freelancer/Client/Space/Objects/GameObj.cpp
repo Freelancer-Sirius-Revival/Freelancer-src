@@ -230,7 +230,6 @@ CClientGameobj::~CClientGameobj()
         CGameLight::DetachInstance(m_Object->GetIndex());
         m_Object->Release();
     }
-
 }
 
 // Retail: 0x00524e70
