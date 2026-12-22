@@ -1,13 +1,6 @@
-// Common-internal declarations shared by the physics source files, and the include set they
-// share.
-//
-// Shared helpers live in namespace CmnPhySys; CPhysicalSystem and FLControllerGolemParms keep
-// their global names because other headers forward-declare them.
-//
-// Not a public header; it only arranges declarations for the physics source files.
+// Shared by the physics files, not exported.
 
 #pragma once
-
 
 #include "Common/PhySys.h"
 
@@ -57,57 +50,48 @@
 #include <utility>
 #include <vector>
 
-#include <mmsystem.h>  // timeGetTime; winmm is linked by PlayerAccount.cpp
+#include <mmsystem.h>  // timeGetTime
 
-// Win32 macro conflict: PhySys::GetCurrentTime vs windows.h GetCurrentTime()
+// A macro of windows.h.
 #ifdef GetCurrentTime
 #undef GetCurrentTime
 #endif
 
-
 class IVP_Material;
 
-// ============================================================================
-// CPhysicalSystem -- one per star system: its Ipion environment, collision events and moving
-// objects. The mapped value of the world map g_PhysicalSystems.
-// ============================================================================
+// The physics of one star system.
 // retail: PhysicalSystem
 struct CPhysicalSystem : public IVP_Listener_Object,
                         public IVP_Listener_Collision,
                         public IVP_Collision_Filter_Coll_Group_Ident
 {
     explicit CPhysicalSystem(unsigned systemID);
-    // Member teardown only; it does not delete the environment.
+    // The environment stays: Release deletes it.
     virtual ~CPhysicalSystem() {}
 
     CPhysicalSystem(CPhysicalSystem const&) = delete;
     CPhysicalSystem& operator=(CPhysicalSystem const&) = delete;
 
-    // First-use environment creation + refcount.
+    // The first reference creates the environment.
     void AddRef();
-    // One reference dropped; the last one destroys the environment.
+    // The last one deletes the environment.
     void Release();
-    // One PhySys::Update tick.
     void Update(float dt);
-    // One simulation step of dt, counted in StepCount.
     void SimulateStep(float dt);
-    // The beam ray cast of PhySys::GenerateCollisions.
     void GenerateCollisions(CBeam* beam, Vector const& direction, float length);
     int FindRayCollisions(Vector const& from, Vector const& to, PhySys::RayHit* hits, int maxHits);
     int FindSphereCollisions(Vector const& center, float radius, CObject** outObjects, int maxObjects);
-    // Attach the new polygon body to the object and register the object as its IVP client.
     void CreatePolygonBody(CObject* object, IVP_RealObjectConstructionTemplate* bodyTemplate);
     IVP_Ball* CreateBallBody(Vector const& position, Matrix const& orientation, float radius,
                              IVP_RealObjectConstructionTemplate* bodyTemplate);
 
     // IVP_Listener_Object
     virtual void event_object_deleted(IVP_Environment_Object_Notify_Event* event) override;
-    // A no-op.
     virtual void event_object_created(IVP_Environment_Object_Notify_Event* /*Event*/) override {}
     virtual void event_object_revived(IVP_Environment_Object_Notify_Event* event) override;
     virtual void event_object_frozen(IVP_Environment_Object_Notify_Event* event) override;
 
-    // IVP_Listener_Collision (the other slots keep the base's no-op bodies)
+    // IVP_Listener_Collision
     virtual void event_pre_collision(IVP_Event_Collision* event) override;
 
     // IVP_Collision_Filter
@@ -119,77 +103,62 @@ struct CPhysicalSystem : public IVP_Listener_Object,
     std::vector<PhySys::CollisionEvent> Collisions;
     std::set<CObject*> MovingObjects;
     int RefCount;
-    // Simulation steps run so far (PhySys::GetStepCount).
     unsigned StepCount;
 };
 
-// The tuning struct PhySys::AttachGolemController builds on the stack and hands to the golem
-// constructor (PhySys::RCBegin builds one the same way with its RC_* values).
 struct FLControllerGolemParms : public IVP_Controller_Motion_Parms
 {
-    float MaxDeltaPosition;        // default 10.0f
-    float DeltaOrientation;        // default PI/2
+    float MaxDeltaPosition;        // metres
+    float DeltaOrientation;        // radians
 
-    // The base and the derived default constructor (FLControllerGolem.cpp).
     FLControllerGolemParms();
 };
 
 namespace CmnPhySys
 {
 
-    // The distance argument of IVP_Merge_Object_Into_Core that makes it measure the distance
-    // between the two cores itself (any negative value does).
+    // IVP measures the distance itself for any negative value.
     constexpr float MERGE_MEASURE_DISTANCE = -1.0f;
 
-    // The game's single IVP material (PhySys.cpp).
+    // The material of all bodies.
     extern IVP_Material* g_PhySysMaterial;
-    // The world map: one CPhysicalSystem per system id (PhySys.cpp).
+    // By system id.
     extern std::map<unsigned, CPhysicalSystem> g_PhysicalSystems;
 
-    // The system a systemID names. The lookup is not tested for end(), so a miss uses the
-    // tree's head node, whose value storage was never constructed; the content is
-    // uninitialised. Reading the node pointer never dereferences the iterator, so no
-    // checked-iterator assert fires.
+    // The system must exist. Otherwise the result is storage in which no object was constructed.
     inline CPhysicalSystem& PhySys_FindSystem(unsigned systemID)
     {
         return g_PhysicalSystems.find(systemID)._Ptr->_Myval.second;
     }
 
-    // Each helper below is exactly one IEngine call on an engine instance id (-1 for "none"),
-    // nothing more.
     inline long PhySys_RelatedInstance(long from, unsigned long flags, long cursor)
     {
         return DALib::g_Engine->GetRelatedInstance(from, flags, cursor);
     }
 
-    // GetInstanceUserData: the CObject PhySys stored on the instance, or null.
+    // Null for an instance without an object.
     inline CObject* PhySys_InstanceObject(long instance)
     {
         return static_cast<CObject*>(DALib::g_Engine->GetInstanceUserData(instance));
     }
 
-    // SetInstanceUserData.
     inline void PhySys_SetInstanceObject(long instance, CObject* object)
     {
         DALib::g_Engine->SetInstanceUserData(instance, object);
     }
 
-    // GetInstanceParent.
     inline long PhySys_InstanceParent(long instance)
     {
         return DALib::g_Engine->GetInstanceParent(instance);
     }
 
-    // Re-pose Object's jointed child instances (PhySys.cpp).
     void PhySys_UpdateJointedChildren(long instance, CObject* object);
-    // The MatrixToQuaternion pose conversion of the body builders and CreatePhantom
-    // (PhysicalSystem.cpp).
     void PhySys_OrientationToIvpQuat(Matrix const& orientation, IVP_U_Quat& out);
-    // Deletes an old body pointer, null ignored (PhySysBuild.cpp).
+    // Accepts null.
     void PhySys_DeleteBody(IVP_Real_Object* body);
     // dst = a + b * scale (Phantom.cpp).
     void PhySys_Vec3AddMul(Vector& dst, Vector const& a, Vector const& b, float scale);
-    // A phantom handle's position (Phantom.cpp).
+    // 1 without a phantom, else 0.
     int PhySys_GetPhantomPosition(void* handle, Vector* outPosition);
     int PhySys_SetPhantomPosition(void* handle, Vector const* newPosition);
 }

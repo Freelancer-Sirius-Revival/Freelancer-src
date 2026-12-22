@@ -1,7 +1,6 @@
-// Csys: the coordinate-system class of Common.dll, a position (Vector) plus an orientation
-// (Matrix) with the frame transforms.
+// Csys, a position with an orientation.
 //
-// Layout: Vector, then Matrix; Transform is Matrix then Vector.
+// The position comes first; in Transform the matrix does.
 //
 // Retail: Common.dll, class Csys.
 
@@ -14,7 +13,7 @@
 class COMMON_API Csys
 {
 public:
-    // Empty (no identity). Call SetIdentity / CsysIdentity.
+    // Without values.
     Csys();
 
     void SetIdentity();  // retail: set_identity
@@ -44,46 +43,33 @@ COMMON_API Csys __cdecl CsysIdentity();  // retail: Csys_identity
 COMMON_API Csys __cdecl CsysInit(Vector const& pos, Matrix const& orient);  // retail: Csys_init
 COMMON_API Csys __cdecl operator*(Csys const& left, Csys const& right);
 
-// Not exported; Common.dll-internal.
 void CsysFromPosOrient(Csys& out, Vector const& pos, Matrix const& orient);
 
-// Orthonormal 3x3: column 2 = -normalize(direction).
+// The negative z axis points along direction. A direction that is too short gives (1, 0, 0).
 COMMON_API Matrix __cdecl LookMatrix(Vector const& direction);
 
-// The Y-up sibling of LookMatrix: column 2 is -normalize(direction), column 1 is the
-// perpendicular that keeps Y up, column 0 closes the right-handed basis. It picks its
-// reference axis from X and Z (LookMatrix uses X and Y) and compares the SQUARED length
-// against 1e-4 before the sqrt.
+// The same with y up. A direction that is too short gives (0, 0, -1).
 COMMON_API Matrix __cdecl LookMatrixYup(Vector const& direction);
 
-// The engine instance's transform repackaged as a Csys.
 COMMON_API Csys __cdecl DALibEngineGetCsys(long handle);  // retail: DALib_Engine_get_csys
 
-// Orthonormal basis whose column 2 points from target back to the transform. Column 1 is
-// normally the transform's own column 1 orthogonalised against that direction; when the
-// two are (exactly) parallel it falls back to column 0. The test truncates the dot product to
-// an integer, takes the integer abs and compares it with 0.98 (the <stdlib.h> abs() applied
-// to a float). Returns the transform's rotation unchanged when the two positions coincide.
+// The negative z axis points from xform to target. If both are at the same position, the rotation
+// of xform stays.
 COMMON_API Matrix __cdecl GetDirectionMatrix(Transform const& xform, Vector const& target);
 
-// The MatrixColumn0/1/2 accessors and MatrixSetColumn2 are unexported Common.dll-internal
-// helpers. They read or write a raw column with no sign flip -- unlike the many inlined
-// "Forward = -E[*][2]" sites.
+// The raw columns. The forward direction of an object is the negative of column 2.
 Vector __cdecl MatrixColumn2(Matrix const& m);
 Vector __cdecl MatrixColumn0(Matrix const& m);
 Vector __cdecl MatrixColumn1(Matrix const& m);
-// Writes src into column 2.
 void __cdecl MatrixSetColumn2(Matrix& m, Vector const& src);
 
-// Euler angles in DEGREES, but composed in a different order from EulerMatrix: Ry * Rx * Rz, and each
-// axis whose angle is within 0.01 degrees of zero is skipped entirely (its multiply does
-// not run at all, so no rounding creeps in).
+// In degrees, as Ry * Rx * Rz. EulerMatrix has another order.
 COMMON_API Matrix __cdecl RotateMatrix(Vector const& anglesDegrees);
 
-// Euler angles in DEGREES (pitch = x, yaw = y, roll = z), converted with 0.017453292f.
+// In degrees: pitch, yaw, roll.
 COMMON_API Matrix __cdecl EulerMatrix(Vector const& anglesDegrees);
 
-// Largest absolute component difference across both position and orientation.
+// The largest difference between two values.
 COMMON_API float __cdecl CsysError(Csys const& a, Csys const& b);  // retail: Csys_error
 COMMON_API Csys __cdecl CsysInterpolate(Csys a, Csys b, float t);  // retail: Csys_interpolate
 // retail: DALib_Engine_set_csys

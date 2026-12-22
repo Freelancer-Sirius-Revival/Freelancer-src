@@ -1,8 +1,4 @@
-// CDeadReckonedVector, the network dead reckoning of a remote object's position: a quadratic
-// fitted through the last three samples, blended into the previous track.
-//
-// Implemented in Physics/DeadReckonedVector.cpp. SHARED_INLINE_API emits the inline members
-// into Common.dll and Server.dll alike.
+// CDeadReckonedVector: a smooth position for a remote object, from samples with time stamps.
 //
 // Retail: Common.dll, class CDeadReckonedVector.
 
@@ -16,23 +12,10 @@
 
 constexpr float DEAD_RECKONED_MIN_LENGTH = 1e-05f;
 
-// CDeadReckonedVector: network dead reckoning for position interpolation.
+// A quadratic curve goes through the last three samples. After a new sample a second curve leads
+// from the projected position to the first one, so that the object does not jump.
 //
-// It fits a quadratic P(t) = Base + Velocity*t + 0.5*Accel*t^2 through its last 3 position
-// samples (unevenly spaced in time), then, so a freshly-arrived sample doesn't make the visual
-// position pop, blends from the previously-rendered position/velocity into that new quadratic
-// over a short "converge" window via a second quadratic (m_BlendVelocity/m_BlendAcceleration)
-// anchored at m_BlendBasePosition.
-//
-// Exports: the class is dllexport in every module that compiles it, so its
-// inline members (CalcError, GetSample, the two Normalize members, the copy constructor,
-// operator= and the vtable) are emitted into and exported from Common.dll and Server.dll
-// alike. The copy constructor and operator= are the compiler's memberwise ones, left
-// implicit. Every other member has its only body in Common.dll; Server.dll imports the
-// destructor. SHARED_INLINE_API does this: dllexport in Common.dll and Server.dll,
-// dllimport elsewhere; Server.dll has its own local deleting destructor.
-//
-// Every accessor is non-const.
+// The inline members are compiled into each module. The others are only in Common.dll.
 class SHARED_INLINE_API CDeadReckonedVector
 {
 public:
@@ -41,8 +24,7 @@ public:
 
     void AddSample(Vector const& pos, double timestamp);
 
-    // Nothing is rounded: the differences are summed as (dx^2 + dz^2) + dy^2, and the root is
-    // returned as a double.
+    // The distance to the tracked position.
     double CalcError(Vector const& pos)
     {
         double const dx = (double)pos.x - m_TrackedPosition.x;
@@ -52,20 +34,17 @@ public:
     }
 
     double ConvergeTime();
-    // Advances the projection by dt seconds, blending towards the latest track.
+    // Moves on by dt seconds.
     void Doit(double dt);
     Vector const& GetProjectedPosition();
 
-    // Index 0 is the newest sample, 2 the oldest. No bounds check.
+    // 0 is the newest sample, 2 the oldest.
     Vector const& GetSample(int index)
     {
         return m_Samples[index];
     }
 
-    // NormalizeProjectedPosition and NormalizeTrackedPosition: the same body on different
-    // fields. len = sqrt((x*x + y*y) + z*z) stays unrounded; the divide runs only when len is
-    // strictly greater than 1e-5f (not on unordered), and the reciprocal stays unrounded until
-    // each component's store.
+    // A vector that is too short stays as it is.
     void NormalizeProjectedPosition()
     {
         double const x = m_ProjectedPosition.x;
@@ -96,7 +75,7 @@ public:
         m_TrackedPosition.z = (float)(invLen * z);
     }
 
-    // Adds half the acceleration times dt squared to the velocity.
+    // Adds half the acceleration times dt squared, not the acceleration times dt.
     Vector ProjectVelocity(double dt);
     void Reset();
     void SetMaxCorrectiveConvergeTime(double time);
@@ -107,28 +86,23 @@ public:
     const Vector& GetAcceleration() const { return m_Acceleration; }
 
 private:
-    Vector m_Samples[3];            // raw samples: [0]=newest, [1]=middle, [2]=oldest
-    double m_Timestamps[3];         // timestamps, same order
-    // m_Samples[0] as of the last AddSample; the target quadratic's t=0 anchor.
+    Vector m_Samples[3];            // the newest first
+    double m_Timestamps[3];         // in seconds
+    // The start of the first curve.
     Vector m_BasePosition;
-    // m_ProjectedPosition as of the last AddSample; the corrective quadratic's t=0 anchor.
+    // The start of the second curve.
     Vector m_BlendBasePosition;
-    Vector m_ProjectedPosition;     // rendered/output position (what GetProjectedPosition returns)
-    Vector m_TrackedPosition;       // raw target-quadratic position, kept current every Doit
-    // The target quadratic's linear coefficient (evaluated at m_BasePosition).
+    Vector m_ProjectedPosition;
+    Vector m_TrackedPosition;       // on the first curve
     Vector m_Velocity;
-    // The corrective quadratic's linear coefficient (evaluated at m_BlendBasePosition).
     Vector m_BlendVelocity;
-    // The last "0.5*Accel*t^2 + Velocity" reading; feeds the m_SampleCount==0 fallback.
     Vector m_ConvergedVelocity;
-    Vector m_Acceleration;          // target quadratic's quadratic coefficient
-    Vector m_BlendAcceleration;         // corrective quadratic's quadratic coefficient
-    // Total samples ever added (unbounded; gates AddSample's 0/1/2+ cases).
+    Vector m_Acceleration;
+    Vector m_BlendAcceleration;
     int m_SampleCount;
-    // The current blend duration (ConvergeTime() getter); dt between the 2 newest samples,
-    // sometimes capped by m_MaxCorrectiveTime.
+    // In seconds. How long the second curve is used.
     double m_ConvergeWindow;
-    double m_ElapsedTime;           // time accumulated via Doit since the last AddSample
-    // The cap on m_ConvergeWindow in the degenerate/reversal fallback path; default 0.25.
+    double m_ElapsedTime;           // since the last sample
+    // In seconds. The limit of m_ConvergeWindow for a straight correction.
     double m_MaxCorrectiveTime;
 };

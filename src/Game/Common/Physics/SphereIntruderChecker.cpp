@@ -1,8 +1,6 @@
-// CSphereIntruderChecker: lists the objects inside a sphere by creating a temporary sphere
-// phantom and collecting the objects it reports.
+// CSphereIntruderChecker lists the objects in a sphere. It makes a phantom for a moment.
 //
-// CheckSphere is the entry point; Added collects each intruder. The class is declared in
-// PhySys.h.
+// Declared in PhyCollisionStateManager.h.
 //
 // Retail: Common.dll, class SphereIntruderChecker.
 
@@ -10,10 +8,6 @@
 #include "Common/PhyCollisionStateManager.h"
 
 using namespace CmnPhySys;
-
-// ============================================================================
-// CSphereIntruderChecker
-// ============================================================================
 
 // Retail: 0x06332470
 CSphereIntruderChecker::CSphereIntruderChecker()
@@ -25,21 +19,17 @@ CSphereIntruderChecker::~CSphereIntruderChecker()
 {
 }
 
-// push_back.
 // Retail: 0x06332420
 void CSphereIntruderChecker::Added(CObject* object)
 {
     m_Intruders.push_back(object);
 }
 
-// A no-op.
 void CSphereIntruderChecker::Deleted(CObject* /*Object*/)
 {
 }
 
-// A ball phantom with this as its listener: switching its collision state on
-// reports each intruder through Added(), then it is destroyed. Adjacent duplicates are removed
-// (list::unique) and the result copied to out.
+// Switching the phantom on calls Added for each object inside.
 // Retail: 0x06332660
 void CSphereIntruderChecker::CheckSphere(unsigned systemID, Vector const& center, float radius,
                                          std::list<CObject*>& out)
@@ -56,7 +46,7 @@ void CSphereIntruderChecker::CheckSphere(unsigned systemID, Vector const& center
     MatrixSetIdentity(parms.Orientation);
     parms.Listener = this;
 
-    void* handle = nullptr;  // CreatePhantom writes it on every path
+    void* handle = nullptr;
     PhySys::CreatePhantom(parms, radius, handle);
     PhySys::SetCollisionStatePhantom(handle, true);
     PhySys::DestroyPhantom(handle);

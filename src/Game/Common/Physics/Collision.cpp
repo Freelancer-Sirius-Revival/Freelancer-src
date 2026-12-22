@@ -1,6 +1,4 @@
-// The collision damage table and the damage of an impact: Collision::Load reads the
-// [CollisionConsts] damage entries, GetImpactDamageFromType and the two CalcCollisionDamage
-// compute damage from them. Declared in Common/PhySys.h.
+// The damage of collisions. Declared in Common/PhySys.h.
 //
 // Retail: Common.dll.
 
@@ -10,13 +8,13 @@
 // Variables local to this file.
 namespace
 {
-    // A std::map<unsigned, float> (not multi): DecodeType(name) -> damage.
+    // The damage for each type.
     std::map<unsigned, float> s_CollisionDamage;
-    // Written only by Collision::Load.
+    // In m/s.
     float s_CollisionMaxImpactSpeed = 250.0f;
 } // namespace
 
-// Return true only for [CollisionConsts]. The first damage entry for each type wins.
+// False for another section. The first damage line of a type counts.
 // Retail: 0x06302940
 bool __cdecl Collision::Load(INIReader& reader)
 {
@@ -27,7 +25,6 @@ bool __cdecl Collision::Load(INIReader& reader)
     {
         if (reader.IsValue("damage"))
         {
-            // The amount is read before the typeID test.
             unsigned typeID = DecodeType(reader.GetValueString(0));
             float amount = reader.GetValueFloat(1);
             if (typeID != 0)
@@ -43,14 +40,14 @@ bool __cdecl Collision::Load(INIReader& reader)
     return true;
 }
 
-// max_impact_speed is not touched.
+// max_impact_speed stays.
 // Retail: 0x06302aa0
 void __cdecl Collision::Free()
 {
     s_CollisionDamage.clear();
 }
 
-// A miss gives 0.0f.
+// 0 for a type without damage.
 // Retail: 0x06302b50
 float __cdecl Collision::GetImpactDamageFromType(unsigned typeID)
 {
@@ -62,10 +59,8 @@ float __cdecl Collision::GetImpactDamageFromType(unsigned typeID)
     return 0.0f;
 }
 
-// Type damage * (|relVel| / max_impact_speed) * |normal . unit(relVel)|. The third argument is
-// the velocity (its length is the one divided by max_impact_speed). x87: the length stays
-// unrounded; absDot and ratio are stored as floats.
-// Returns 0 for a zero or NaN relVel length.
+// The damage of the type, times the speed as a part of max_impact_speed, times the cosine between
+// the speed and the normal. relVel is the velocity.
 // Retail: 0x06302ba0
 float __cdecl Collision::CalcCollisionDamage(unsigned typeID, Vector const& normal,
                                               Vector const& relVel)
@@ -95,8 +90,7 @@ float __cdecl Collision::CalcCollisionDamage(unsigned typeID, Vector const& norm
     return (float)(damage * ((double)ratio * (double)absDot));
 }
 
-// g_CollisionDamageFactor * speed, scaled by otherMass / mass only when
-// mass > otherMass (NaN takes 1.0). x87: scaled stays unrounded.
+// If the other object is lighter, the damage is lower by the ratio of the masses.
 // Retail: 0x06302cb0
 float __cdecl Collision::CalcCollisionDamage(float speed, float mass, float otherMass)
 {

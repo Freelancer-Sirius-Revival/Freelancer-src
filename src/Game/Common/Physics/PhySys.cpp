@@ -1,9 +1,7 @@
-// PhySys basics: the physics constants read by ReadConstants, the CmnPhySys helpers and the
-// default PhyArch part.
+// The physics constants and the helpers of the physics files.
 //
-// The collision damage table and its functions are in Collision.cpp. Building bodies is in
-// PhySysBuild.cpp, the object queries and impulses are in PhySysQuery.cpp and
-// CPhysicalSystem is in PhysicalSystem.cpp.
+// Collision.cpp has the damage, PhySysBuild.cpp builds bodies, PhySysQuery.cpp reads and pushes
+// them, PhysicalSystem.cpp has CPhysicalSystem.
 //
 // Retail: Common.dll, Common\physys.cpp.
 
@@ -15,27 +13,22 @@ using namespace CmnPhySys;
 
 namespace CmnPhySys
 {
-    // The game's single IVP material. PhySys::Startup creates it once; Shutdown
-    // deletes it when the world map is empty. The construction templates' default material.
+    // The material of all bodies, from Startup to Shutdown.
     IVP_Material* g_PhySysMaterial = nullptr;
 }
 
 // Variables local to this file.
 namespace
 {
-    // ---- Default part, see GetDefaultPart ----
     PhyArch::Part s_DefaultPartStorage;
 } // namespace
 
-// ============================================================================
-// PhySys constants -- read by Constants.cpp ReadConstants.
-// ============================================================================
 namespace PhySys
 {
     float g_BulletLengthFudge = 0.0f;
     CollisionFilterFn g_CollisionFilter = nullptr;
 
-    // The defaults until ReadConstants reads the INI values.
+    // The defaults; ReadConstants sets the values of the INI file.
     float g_DefaultLinearDamping = 1.0f;
     Vector g_DefaultAngularDamping = {2.0f, 2.0f, 2.0f};
     float g_GolemChildMass = 100000.0f;
@@ -55,15 +48,12 @@ namespace PhySys
 
 namespace CmnPhySys
 {
-    // The world map (PhySys::AnyActive tests its size).
     std::map<unsigned, CPhysicalSystem> g_PhysicalSystems;
 }
 
 namespace CmnPhySys
 {
-    // Re-pose every child instance of instance whose user data is object
-    // from the child's joint block and joint parameter, then recurse into it. The vector
-    // helpers are plain float arithmetic (one rounding per component).
+    // Moves the parts of object to where their joints put them.
     // Retail: 0x062883c0
     void PhySys_UpdateJointedChildren(long instance, CObject* object)
     {
@@ -81,15 +71,13 @@ namespace CmnPhySys
             if (PhySys_InstanceObject(child) != object)
                 continue;
 
-            // GetInstanceRelative hands back the child's joint block; only the fix, prismatic
-            // and revolute types change the pose (anything else: it is left as the parent's).
+            // Other joints leave the part at the pose of its parent.
             Transform local = *parentTransform;
             EngineJointBlock const* const joint = engine->GetInstanceRelative(child);
             Matrix const parentRotation = local.rotation;
 
             if (joint->Type == JOINT_TYPE_FIX)
             {
-                // R = R * Orient; T += ParentR * ChildPoint.
                 local.rotation = MultiplyMatrices(local.rotation, joint->Orient);
                 Vector const offset = RotateVector(parentRotation, joint->ChildPos);
                 local.translation.x = local.translation.x + offset.x;
@@ -98,14 +86,13 @@ namespace CmnPhySys
             }
             else if (joint->Type == JOINT_TYPE_PRIS)
             {
-                // Prismatic: the joint parameter slides along Axis.
+                // The parameter is the distance along Axis.
                 float parameter;
                 engine->GetJointParams(child, 0, &parameter);
 
                 local.rotation = MultiplyMatrices(local.rotation, joint->Orient);
                 Vector const childOffset = RotateVector(local.rotation, joint->ChildPos);
 
-                // Slid = ParentPoint + Axis * Parameter, each product rounded first.
                 Vector scaled;
                 scaled.x = joint->Axis.x * parameter;
                 scaled.y = joint->Axis.y * parameter;
@@ -115,7 +102,6 @@ namespace CmnPhySys
                 slid.y = joint->ParentPos.y + scaled.y;
                 slid.z = joint->ParentPos.z + scaled.z;
 
-                // T += (ParentR * Slid) - ChildOffset.
                 Vector const parentOffset = RotateVector(parentRotation, slid);
                 Vector delta;
                 delta.x = parentOffset.x - childOffset.x;
@@ -127,8 +113,7 @@ namespace CmnPhySys
             }
             else if (joint->Type == JOINT_TYPE_REV)
             {
-                // Revolute: the joint angle about Axis. x87: sin of the half angle is stored as
-                // a float, divided by the unrounded axis length.
+                // The parameter is the angle around Axis.
                 float angle;
                 engine->GetJointParams(child, 0, &angle);
 
@@ -145,12 +130,10 @@ namespace CmnPhySys
                 rotation.y = joint->Axis.y * axisScale;
                 rotation.z = joint->Axis.z * axisScale;
 
-                // R = R * (JointR * Orient).
                 Matrix const jointRotation = QuaternionToMatrix(rotation);
                 local.rotation = MultiplyMatrices(local.rotation,
                                                   MultiplyMatrices(jointRotation, joint->Orient));
 
-                // T += (ParentR * ParentPoint) - (R * ChildPoint).
                 Vector const childOffset = RotateVector(local.rotation, joint->ChildPos);
                 Vector const parentOffset = RotateVector(parentRotation, joint->ParentPos);
                 Vector delta;
@@ -162,10 +145,9 @@ namespace CmnPhySys
                 local.translation.z = local.translation.z + delta.z;
             }
 
-            // Other joint types keep the parent's pose.
             engine->SetInstanceMatrix(child, &local);
 
-            // Writing the child's sphere back invalidates the cached bounds up to the root.
+            // Writing the sphere back makes the engine compute the bounds again.
             float extent;
             Vector extentVector;
             engine->GetInstanceExtent(child, INSTANCE_EXTENT_SELF, &extent, &extentVector);
@@ -176,12 +158,6 @@ namespace CmnPhySys
     }
 }
 
-// ============================================================================
-// PhyArch additions
-// ============================================================================
-
-// The default part gets its surface on the first call; the test is the surface
-// pointer itself, there is no separate "initialised" flag.
 // Retail: 0x062802d0
 PhyArch::Part const* __cdecl PhyArch::GetDefaultPart()
 {
@@ -190,8 +166,7 @@ PhyArch::Part const* __cdecl PhyArch::GetDefaultPart()
         IVP_SurfaceBuilder_Ledge_Soup soup;
         IVP_U_Vector<IVP_U_Float_Point> points;
 
-        // A pyramid: the four corners of the z = +0.5 face and the apex (0, 0, -0.5). The fourth
-        // floats are 0.
+        // A pyramid with its tip at z = -0.5.
         IVP_U_Float_Point pyramid[5] = {
             { -0.5f, -0.5f,  0.5f, 0.0f },
             {  0.5f, -0.5f,  0.5f, 0.0f },
@@ -202,15 +177,12 @@ PhyArch::Part const* __cdecl PhyArch::GetDefaultPart()
         for (int index = 0; index < 5; ++index)
             points.Add(&pyramid[index]);
 
-        // Compiled with the default options.
         IVP_Compact_Ledge* const hull = IVP_SurfaceBuilder_Pointsoup::convert_pointsoup_to_compact_ledge(&points);
         soup.InsertLedge(hull);
         s_DefaultPartStorage.Surface = static_cast<IVP_Compact_Surface*>(soup.Compile(nullptr));
 
-        // NotFixed keeps the constructor's 1; the hardpoint list stays empty.
         s_DefaultPartStorage.ExtentsMin = {-0.5f, -0.5f, -0.5f};
         s_DefaultPartStorage.ExtentsMax = {0.5f, 0.5f, 0.5f};
     }
     return &s_DefaultPartStorage;
 }
-

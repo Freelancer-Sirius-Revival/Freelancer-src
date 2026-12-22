@@ -1,8 +1,4 @@
-// Spatial partitions of Common.dll: NewSpatial / FreeSpatial and the two concrete partitions
-// behind them, CBspPartition ("BSP") and CLinearPartition ("Linear").
-//
-// The system's zone tree is built from SpatialEntry records. Implemented in
-// src/Game/Common/Physics/Spatial.cpp.
+// Spatial partitions: NewSpatial makes one, FreeSpatial deletes it.
 //
 // Retail: Common.dll.
 
@@ -13,8 +9,6 @@
 
 namespace Geometry { struct Sphere; struct Frustum; } // Geometry.h
 
-// The entry the partitions store and Add / AddArray take. SYSTEM's zone-tree build fills one
-// per listed zone as {zone, zone position, zone radius}.
 struct SpatialEntry
 {
     void* Object;
@@ -22,20 +16,18 @@ struct SpatialEntry
     float Radius;
 };
 
-// The result buffer the queries write into, built on the stack as {0x800, 0, items}.
-// The queries append while Count < Capacity and never reset Count.
+// A query adds to the result and does not reset Count. Capacity needs a value before.
 struct SpatialQueryResult
 {
     unsigned Capacity;
     unsigned Count;
     void* Items[0x800];
 
-    // Append object when it is set and there is room (Common's
-    // Spatial.cpp).
+    // Null is left out, and so is everything after Capacity.
     void Append(void* object);
 };
 
-// The segment QueryRay takes: origin, unit direction and length.
+// Direction is a unit vector.
 struct SpatialRay
 {
     Vector Origin;
@@ -43,8 +35,6 @@ struct SpatialRay
     float Length;
 };
 
-// The base of CBspPartition and CLinearPartition. The names below describe what both
-// implementations do.
 struct ISpatialPartition
 {
     virtual ~ISpatialPartition() {}
@@ -52,15 +42,13 @@ struct ISpatialPartition
     virtual void Remove(void* object) = 0;
     virtual void Add(SpatialEntry const* entry) = 0;
     virtual void AddArray(SpatialEntry const* entries, unsigned count) = 0;
-    // BSP approximates the frustum with a sphere. Linear returns zero.
+    // A BSP uses the sphere around the frustum. Linear always gives 0.
     virtual int QueryFrustum(Geometry::Frustum const* frustum, SpatialQueryResult* result) = 0;
     virtual int QuerySphere(Geometry::Sphere const* sphere, SpatialQueryResult* result) = 0;
-    // BSP limits plane crossings by ray length but may return hits beyond the endpoint.
-    // Linear returns zero.
+    // A BSP can also find entries behind the end of the ray. Linear always gives 0.
     virtual int QueryRay(SpatialRay const* ray, SpatialQueryResult* result) = 0;
 };
 
-// Call helpers.
 inline void SpatialAddObject(ISpatialPartition* spatial, SpatialEntry const* entry)
 {
     spatial->Add(entry);

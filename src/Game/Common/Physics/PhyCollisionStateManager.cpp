@@ -1,8 +1,4 @@
-// PhySys::CPhyCollisionStateManager: tracks one object's collision state, which other objects
-// are intruding on it, and turns collisions on or off to match.
-//
-// It listens to the object's phantom and to the Ipion mindist enter and leave events. The class
-// is declared in PhyCollisionStateManager.h.
+// CPhyCollisionStateManager switches the collisions of an object and counts the objects inside it.
 //
 // Retail: Common.dll, Common\PhyCollisionStateManager.cpp.
 
@@ -15,14 +11,9 @@ using namespace CmnPhySys;
 // Constants local to this file.
 namespace
 {
-    // The phantom client data that makes the mindist manager resolve a recursive (compound)
-    // mindist to its ledge pair instead of tracking it (PhantomParms::ResolveCompoundMindists).
+    // See PhantomParms::ResolveCompoundMindists.
     constexpr uintptr_t RESOLVE_COMPOUND_MINDISTS = 1;
 } // namespace
-
-// ============================================================================
-// PhySys::CPhyCollisionStateManager
-// ============================================================================
 
 // Retail: 0x062814b0
 PhySys::CPhyCollisionStateManager::CPhyCollisionStateManager(CObject* object)
@@ -39,7 +30,6 @@ PhySys::CPhyCollisionStateManager::CPhyCollisionStateManager(CObject* object)
 // Retail: 0x062814f0
 PhySys::CPhyCollisionStateManager::~CPhyCollisionStateManager()
 {
-    // A body with a phantom controller has this manager removed from the phantom's listeners.
     IVP_Real_Object* const body = m_OwnerObject->BodyPtr;
     if (body == nullptr)
         return;
@@ -49,8 +39,8 @@ PhySys::CPhyCollisionStateManager::~CPhyCollisionStateManager()
     phantom->remove_listener_phantom(this);
 }
 
-// Immediate activation lets an ordinary body detect overlaps as a phantom until clear.
-// Archetypes with phantom physics keep the phantom even when empty.
+// With immediate the body is a phantom until nothing is inside it. An archetype with phantom
+// physics always stays one.
 // Retail: 0x06281510
 void PhySys::CPhyCollisionStateManager::EnableCollisions(bool enable, bool immediate)
 {
@@ -64,7 +54,6 @@ void PhySys::CPhyCollisionStateManager::EnableCollisions(bool enable, bool immed
 
     if (!enable)
     {
-        // Only an enabled body is switched off.
         if (wasEnabled)
         {
             body->enable_collision_detection(false);
@@ -74,8 +63,7 @@ void PhySys::CPhyCollisionStateManager::EnableCollisions(bool enable, bool immed
         return;
     }
 
-    // Neither immediate nor a phantom-physics archetype: the deferred path drops the collision
-    // phantom and enables detection.
+    // No phantom: the body is solid at once.
     if (!immediate && m_CollisionType == 0)
     {
         if (body->controller_phantom != nullptr)
@@ -86,17 +74,13 @@ void PhySys::CPhyCollisionStateManager::EnableCollisions(bool enable, bool immed
         }
         if (wasEnabled)
             return;
-        // The body pointer is re-read here and below.
         m_OwnerObject->BodyPtr->enable_collision_detection(true);
         return;
     }
 
-    // Immediate (or phantom-physics) path; nothing to do when already enabled.
     if (wasEnabled)
         return;
 
-    // Without a phantom one is built (client_data RESOLVE_COMPOUND_MINDISTS) and this manager
-    // becomes its listener.
     if (body->controller_phantom == nullptr)
     {
         IVP_Template_Phantom phantomTemplate;
@@ -108,8 +92,7 @@ void PhySys::CPhyCollisionStateManager::EnableCollisions(bool enable, bool immed
 
     m_OwnerObject->BodyPtr->enable_collision_detection(true);
 
-    // With a phantom, a non-phantom archetype, detection enabled and nobody inside, the
-    // phantom is turned back into an object at once (m_IntruderCount is already 0).
+    // Nothing is inside, so the body is solid at once.
     IVP_Real_Object* const bodyAfter = m_OwnerObject->BodyPtr;
     if (bodyAfter == nullptr || bodyAfter->controller_phantom == nullptr)
         return;
@@ -124,7 +107,7 @@ void PhySys::CPhyCollisionStateManager::EnableCollisions(bool enable, bool immed
     m_IntruderTime = 0.0f;
 }
 
-// Detection can be enabled while a temporary phantom still prevents physical contact.
+// Also true while a phantom prevents contact.
 // Retail: 0x06281630
 bool PhySys::CPhyCollisionStateManager::GetDesiredCollisionState() const
 {
@@ -135,7 +118,6 @@ bool PhySys::CPhyCollisionStateManager::GetDesiredCollisionState() const
         IVP_Real_Object::COLLISION_DETECTION_TRUE;
 }
 
-// Physical contact requires detection and a solid body.
 // Retail: 0x06281650
 bool PhySys::CPhyCollisionStateManager::GetActualCollisionState() const
 {
@@ -148,14 +130,14 @@ bool PhySys::CPhyCollisionStateManager::GetActualCollisionState() const
     return body->controller_phantom == nullptr;
 }
 
-// Track how long the temporary phantom overlaps other bodies and restore it when clear.
+// The temporary phantom ends when nothing is inside.
 // Retail: 0x06281680
 void PhySys::CPhyCollisionStateManager::Update(float dt)
 {
     IVP_Real_Object* const body = m_OwnerObject->BodyPtr;
     if (body == nullptr)
         return;
-    if (body->controller_phantom == nullptr)         // no phantom controller
+    if (body->controller_phantom == nullptr)
         return;
     if (m_CollisionType != 0)
         return;
@@ -174,21 +156,17 @@ void PhySys::CPhyCollisionStateManager::Update(float dt)
 // Helpers local to this file.
 namespace
 {
-    // IVP_Mindist_Base::get_objects, as every callback below starts.
     void PhySys_GetMindistObjects(IVP_Mindist_Base* mindistBase, IVP_Real_Object* outPair[2])
     {
         mindistBase->get_objects(outPair);
     }
 
-    // The shared selection: the pair member that is not the owner -- pair[1] when
-    // pair[0]->client_data is the owner, else pair[0].
     IVP_Real_Object* PhySys_SelectOther(IVP_Real_Object* const pair[2], CObject const* owner)
     {
         return (owner == pair[0]->client_data) ? pair[1] : pair[0];
     }
 
-    // Only bodies with a client count. A static phantom also ignores static bodies and
-    // other static phantoms.
+    // Only bodies of objects count. A static phantom does not count static bodies.
     bool PhySys_CountsAsIntruder(CObject const* owner, IVP_Real_Object const* other)
     {
         if (other->client_data == nullptr)
@@ -219,7 +197,6 @@ void PhySys::CPhyCollisionStateManager::mindist_left_volume(IVP_Controller_Phant
     IVP_Real_Object* const other = PhySys_SelectOther(pair, m_OwnerObject);
     if (!PhySys_CountsAsIntruder(m_OwnerObject, other))
         return;
-    // A negative count is reported (and kept).
     --m_IntruderCount;
     if ((int)m_IntruderCount < 0)
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", __FILE__, __LINE__,
@@ -229,7 +206,6 @@ void PhySys::CPhyCollisionStateManager::mindist_left_volume(IVP_Controller_Phant
 // Retail: 0x062ed730
 void PhySys::CPhyCollisionStateManager::phantom_is_going_to_be_deleted_event(IVP_Controller_Phantom* phantomCtrl)
 {
-    // Empty.
     (void)phantomCtrl;
 }
 
@@ -244,13 +220,13 @@ IVP_Real_Object* PhySys::CPhyCollisionStateManager::GetOtherObject(IVP_Mindist_B
 // Retail: 0x06281970
 CObject* PhySys::CPhyCollisionStateManager::MindistToCobject(IVP_Mindist_Base* mindistBase)
 {
-    // The non-owner member's client.
     IVP_Real_Object* pair[2];
     PhySys_GetMindistObjects(mindistBase, pair);
     return static_cast<CObject*>(PhySys_SelectOther(pair, m_OwnerObject)->client_data);
 }
 
-// Append intruders or their roots to the set and return its total size, including old entries.
+// root adds the root of each object instead of the object. Returns the size of out, with the old
+// entries.
 // Retail: 0x062817c0
 int PhySys::CPhyCollisionStateManager::GetIntrudingCobjs(bool root, CheapSet<CObject*, std::less<CObject*>>& out)
 {
@@ -260,7 +236,6 @@ int PhySys::CPhyCollisionStateManager::GetIntrudingCobjs(bool root, CheapSet<COb
         IVP_Controller_Phantom* const phantom = body->controller_phantom;
         if (phantom != nullptr)
         {
-            // SizeMm + 1 slots, the bound re-read on every pass.
             for (int slot = 0; slot < phantom->mindist_set.SizeMm + 1; ++slot)
             {
                 IVP_Mindist_Base* const mindist = static_cast<IVP_Mindist_Base*>(phantom->mindist_set.Elems[slot].Elem);
@@ -273,7 +248,6 @@ int PhySys::CPhyCollisionStateManager::GetIntrudingCobjs(bool root, CheapSet<COb
                 if (client == nullptr)
                     continue;
 
-                // The root or the client itself, added unless present.
                 if (root)
                     out.Insert(GetRoot(client));
                 else

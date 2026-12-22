@@ -1,5 +1,4 @@
-// Geometry::Sphere and Geometry::Frustum, the culling helpers FrustumCull and SphereCull, and
-// ZoneFrame, the oriented frame of the zone shapes and the AI user zone's box.
+// Geometry::Sphere, Geometry::Frustum and ZoneFrame, with the tests against zones.
 //
 // Retail: Common.dll.
 
@@ -10,12 +9,9 @@
 
 #include <cstddef>
 
-namespace Universe { struct IZone; }  // FrustumCull / SphereCull
+namespace Universe { struct IZone; }
 
-struct CullPlane;  // Common's zone culling plane (Geometry::Frustum::GetPlane)
-// Geometry::Sphere / Geometry::Frustum -- the argument types of SphereCull / FrustumCull
-// (exported) and of the zone spatial partition queries. Server.dll pub::System::InZones builds
-// both on its stack, so they are public.
+struct CullPlane;
 namespace Geometry
 {
     struct Sphere
@@ -31,34 +27,25 @@ namespace Geometry
         float angleY;
         float distance;
 
-        // Side index (0 near, 1 far, 2 to 5 the sides) as a plane; Common's
-        // zone culling only (ZoneCull.cpp).
+        // 0 is the near side, 1 the far one, 2 to 5 are the others.
         CullPlane GetPlane(unsigned index) const;
     };
 }
 
-// The oriented frame of a zone shape: a transform followed by three dimensions.
-// The box code reads the dimensions as half extents, the cylinder, ring and box clips as their
-// own sizes. PathfindManager::UserZone keeps its box in this form (Server.dll's
-// pub::AI::SubmitState fills it).
+// The position and size of a zone shape. The two functions below take dim as half the size of a
+// box.
 struct ZoneFrame
 {
-    Transform xform; // orientation and centre
+    Transform xform;
     float dim[3];
 
-    // With dim holding half extents: dst = src snapped onto the box surface; returns whether
-    // src was outside (PathfindManager.cpp).
+    // Only for a box. dst is the nearest point of the box. Returns whether src is outside.
     bool ClampPointToBoxSurface(Vector const* src, Vector* dst) const;
-    // With dim holding half extents: signed squared distance from point to the box surface,
-    // negative inside (ZoneCull.cpp).
+    // Only for a box. The squared distance to the surface, negative inside.
     double BoxSignedDistanceSq(Vector const& point) const;
 };
 
-// ============================================================================
-// Frustum/sphere culling (Universe::IZone intersection tests)
-// ============================================================================
-
 COMMON_API bool __cdecl FrustumCull(Geometry::Frustum const& frustum, Universe::IZone const* zone);
 
-// A sphere that only touches the zone is culled.
+// A sphere that only touches the zone is outside.
 COMMON_API bool __cdecl SphereCull(Geometry::Sphere const& sphere, Universe::IZone const* zone);

@@ -1,8 +1,4 @@
-// PhyArch::LoadSurfaces: loads the collision surfaces of an archetype from its .sur file into
-// the map of PhyArch::Part records, one per part.
-//
-// Called from Archetype::CRootArchetype::Load after the mesh is bound. The Part type and GetDefaultPart
-// are declared in PhyArch.h.
+// PhyArch::LoadSurfaces reads the collision surfaces of an archetype from its .sur file.
 //
 // Retail: Common.dll, Common\PhyArch.cpp.
 
@@ -21,37 +17,31 @@
 #include <utility>
 #include <vector>
 
-// IVP's 16-byte aligned block allocator and its release: ivp_malloc_aligned /
-// ivp_free_aligned.
 #include "ivp_utility/ivp_malloc.h"
 #include "ivp_collision/ivp_compact_surface.h"
 
 // Types and helpers local to this file.
 namespace
 {
-    // The only .sur version LoadSurfaces accepts.
     const float SUR_VERSION = 2.0f;
-    // The length of a .sur tag ("vers", "surf", "exts", "!fxd", "hpid").
     constexpr unsigned long SUR_TAG_LENGTH = 4;
-    // The alignment in bytes of every compact surface block.
+    // IVP needs this alignment.
     constexpr unsigned SURFACE_ALIGNMENT = 0x10;
 
     typedef std::map<unsigned, PhyArch::Part> PartMap;
 
-    // A compact surface's byte size: max_deviation_and_size, arithmetic shift right by 8.
+    // The upper 24 bits are the size in bytes.
     unsigned PhyArch_SurfaceByteSize(IVP_Compact_Surface const* surface)
     {
         int const sizeAndFlags = (int)surface->max_deviation_and_size;
         return (unsigned)(sizeAndFlags >> 8);
     }
 
-    // IFileSystem::Read with handle 0 and no position.
     int PhyArch_Read(IFileSystem* filesys, void* buffer, unsigned long size, unsigned long* got)
     {
         return filesys->Read(0, buffer, size, got, 0);
     }
 
-    // The inline release every LoadSurfaces exit performs.
     void PhyArch_Release(IFileSystem* filesys)
     {
         if (filesys != nullptr)
@@ -64,11 +54,10 @@ PhyArch::Part::Part()
     : NotFixed(1)
     , Surface(nullptr)
 {
-    // Both extents are left unwritten, so a part without an 'exts' chunk keeps whatever the
-    // storage held.
+    // A part without an 'exts' chunk has no valid extents.
 }
 
-// A source surface is duplicated, as in operator=; the hardpoint ids get a fresh vector.
+// Copies the surface.
 // Retail: 0x0626c600
 PhyArch::Part::Part(Part const& other)
     : NotFixed(other.NotFixed)
@@ -92,7 +81,7 @@ PhyArch::Part::~Part()
         ivp_free_aligned(Surface);
 }
 
-// Assignment duplicates the source surface when present.
+// Copies the surface.
 // Retail: 0x0627fa90
 PhyArch::Part& PhyArch::Part::operator=(Part const& other)
 {
@@ -111,7 +100,6 @@ PhyArch::Part& PhyArch::Part::operator=(Part const& other)
 
     HardpointIDs = other.HardpointIDs;
 
-    // A source surface is duplicated into a new 16-byte aligned block of its own size.
     if (other.Surface != nullptr)
     {
         unsigned const size = PhyArch_SurfaceByteSize(other.Surface);
@@ -141,11 +129,11 @@ namespace
 {
     void ReadHardpointIDs(IFileSystem* filesys, std::vector<unsigned>& outIDs, int& hardpointCount, unsigned long& got)
     {
-        // A count, then each id appended unless present.
+        // Each id once.
         PhyArch_Read(filesys, &hardpointCount, sizeof(hardpointCount), &got);
         for (int index = 0; index < hardpointCount; ++index)
         {
-            unsigned hardpointID = 0;  // zeroed before every read
+            unsigned hardpointID = 0;  // for a read that fails
             PhyArch_Read(filesys, &hardpointID, sizeof(hardpointID), &got);
             std::vector<unsigned>::iterator found = outIDs.begin();
             for (; found != outIDs.end(); ++found)
@@ -159,12 +147,10 @@ namespace
     }
 } // namespace
 
-// Add parts as their chunks arrive. A duplicate replaces the old part, and an error leaves
-// any parts already read in the map.
+// The second part with an id replaces the first. After an error the parts read before it stay.
 // Retail: 0x0627fc80
 bool __cdecl PhyArch::LoadSurfaces(char const* surPath, std::map<unsigned int, Part>& parts)
 {
-    // A "DOS" FileSystem over surPath through DALib::g_DataFileSystem's CreateInstance.
     FileSystemDesc desc;
     desc.Init(surPath, "FileSystem");
     desc.Implementation = "DOS";
@@ -175,8 +161,6 @@ bool __cdecl PhyArch::LoadSurfaces(char const* surPath, std::map<unsigned int, P
         return false;
     }
 
-    // A failed or short read fails silently. The version is preset to 1.0f and read only
-    // after a "vers" tag.
     unsigned long got = 0;
     char tag[SUR_TAG_LENGTH + 1];
     float version = 1.0f;
@@ -197,7 +181,6 @@ bool __cdecl PhyArch::LoadSurfaces(char const* surPath, std::map<unsigned int, P
         }
     }
 
-    // Only an exact 2.0f continues (NaN fails).
     if (!(version == SUR_VERSION))
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s uses old format, must be rebuilt to version %f.  Non-ignorable.",
@@ -206,8 +189,7 @@ bool __cdecl PhyArch::LoadSurfaces(char const* surPath, std::map<unsigned int, P
         return false;
     }
 
-    // The unchecked reads below land in variables that are never re-initialised, so a failed
-    // read keeps the previous part's or chunk's value. They start at 0.
+    // The reads below are not tested. After one that fails, the variable keeps its last value.
     unsigned partID = 0;
     int chunkCount = 0;
     unsigned surfaceSize = 0;
@@ -216,7 +198,7 @@ bool __cdecl PhyArch::LoadSurfaces(char const* surPath, std::map<unsigned int, P
 
     for (;;)
     {
-        // A failed or short read of the next part id ends the file successfully.
+        // The end of the file.
         readResult = PhyArch_Read(filesys, &partID, sizeof(partID), &got);
         if (readResult == 0 || got != sizeof(partID))
         {
@@ -228,13 +210,11 @@ bool __cdecl PhyArch::LoadSurfaces(char const* surPath, std::map<unsigned int, P
         Part& current = inserted.first->second;
         if (!inserted.second)
         {
-            // A duplicate id is reported and the existing part cleared.
             g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Error reading %s. Duplicate part ids: %u. Second used.",
                   __FILE__, __LINE__, surPath, partID);
             current.Clear();
         }
 
-        // Read without a result test; the compare is signed.
         PhyArch_Read(filesys, &chunkCount, sizeof(chunkCount), &got);
         for (int chunk = 0; chunk < chunkCount; ++chunk)
         {
@@ -243,7 +223,6 @@ bool __cdecl PhyArch::LoadSurfaces(char const* surPath, std::map<unsigned int, P
 
             if (CallDacomStricmp(chunkTag, "surf") == 0)
             {
-                // A previous surface is not freed (leak). Neither read is tested.
                 unsigned long surfGot = 0;
                 PhyArch_Read(filesys, &surfaceSize, sizeof(surfaceSize), &surfGot);
                 IVP_Compact_Surface* const surfaceBlock =
@@ -266,7 +245,6 @@ bool __cdecl PhyArch::LoadSurfaces(char const* surPath, std::map<unsigned int, P
             }
             else
             {
-                // An unknown chunk aborts the file.
                 g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: File(%s) Part(%u) contains unrecognized info type. Aborting.",
                       __FILE__, __LINE__, surPath, partID);
                 PhyArch_Release(filesys);

@@ -1,7 +1,4 @@
-// PhySys::CController, the base class of the game's physics controllers: construction, copying
-// and the list of cores it controls.
-//
-// The class is declared in PhySys.h.
+// PhySys::CController, the base of the game's physics controllers.
 //
 // Retail: Common.dll, class PhySys::Controller.
 
@@ -9,10 +6,6 @@
 #include "Decomp/TextOrEmpty.h"
 
 using namespace CmnPhySys;
-
-// ============================================================================
-// PhySys::CController
-// ============================================================================
 
 // Retail: 0x06285b50
 PhySys::CController::CController()
@@ -25,7 +18,7 @@ PhySys::CController::~CController()
     UnRegister(this);
 }
 
-// Losing any controlled core detaches the controller from all of them.
+// After the loss of one core the controller leaves all others, too.
 // Retail: 0x06285c30
 void PhySys::CController::core_is_going_to_be_deleted_event(IVP_Core* core)
 {
@@ -52,8 +45,7 @@ void PhySys::CController::Wakeup()
         IVP_Controller_Wake_Or_Refresh_Associated_Sim_Unit(this);
 }
 
-// An object with no physics body (its part had no surface, see PhySys::BuildIVPReal) gets
-// no controller: the controller keeps no core and is never simulated.
+// An object without a body gets no controller.
 // Retail: 0x06285cb0
 void __cdecl PhySys::CController::Register(CController* ctrl, CObject* object)
 {
@@ -70,15 +62,14 @@ void __cdecl PhySys::CController::Register(CController* ctrl, CObject* object)
     IVP_Core* const core = object->BodyPtr->core;
     ctrl->m_Cores.Add(core);
 
-    // Reconciled through the controller manager's environment box.
     IVP_Environment* const* const holder = &core->Environment->controller_manager->environment;
     IVP_Controller_Reconcile_Associated_Cores(holder, ctrl);
 
     IVP_Controller_Wake_Or_Refresh_Associated_Sim_Unit(ctrl);
 }
 
-// A core deletion can arrive before the owner's destructor. Clear the registration
-// list on the first detach so subsequent calls leave the remaining cores alone.
+// The core can go before the owner of the controller. The list is then empty, so that the second
+// call does nothing.
 // Retail: 0x06285d10
 void __cdecl PhySys::CController::UnRegister(CController* ctrl)
 {
@@ -89,7 +80,7 @@ void __cdecl PhySys::CController::UnRegister(CController* ctrl)
     }
 }
 
-// Only the first registered core, no loop and no test (push_core_linear).
+// Only for the first core.
 // Retail: 0x06285d60
 void PhySys::CController::Push(Vector const& force, float dt)
 {
@@ -98,7 +89,7 @@ void PhySys::CController::Push(Vector const& force, float dt)
     core->push_core_linear(&copy, dt);
 }
 
-// The same on elems[0] through push_core_angular_ws.
+// Only for the first core.
 // Retail: 0x06285da0
 void PhySys::CController::Rotate(Vector const& torque, float dt)
 {

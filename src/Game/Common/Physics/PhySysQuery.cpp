@@ -1,8 +1,5 @@
-// PhySys object queries and impulses: mass, inertia, damping, velocity, impulses, collision
-// state and group, centre of mass and radius, and the ray, sphere and beam collision searches.
-//
-// Each function takes the CObject whose Ipion body it reads or changes. Other PhySys source
-// files are listed in PhySys.cpp.
+// Reads and changes the body of an object: mass, damping, speed, impulses, collisions and radius.
+// Also the searches along rays and in spheres.
 //
 // Retail: Common.dll, Common\physys.cpp and Common\PhyObj.cpp.
 
@@ -18,24 +15,15 @@ using namespace CmnPhySys;
 // Constants local to this file.
 namespace
 {
-    // PhySys_GetRadius: the low byte of the hull slot holds the use-hull flag.
     constexpr uint32_t HULL_FLAG_MASK = 0xffu;
-    // PhySys_GetRadius: the use-hull flag value (the body radius with its phantoms or hull).
     constexpr uint32_t USE_HULL = 1u;
-    // GenerateCollisions: a beam step this long or shorter traces nothing.
+    // In metres.
     constexpr double MIN_BEAM_TRACE_LENGTH = 0.0001;
 } // namespace
 
-// An object whose body could not be built (BuildIVPReal logs the part and the file, a .sph
-// solar with no radius builds none) has no BodyPtr. The functions below test it: a query then
-// gives zero, a change does nothing.
+// An object can be without a body. A query then returns 0, and a change does nothing.
 
-// ============================================================================
-// Mass / Inertia
-// ============================================================================
-
-// change_mass scales the inertia by NewMass / Mass, then the saved
-// pre-scale inertia is written back: only the mass changes.
+// change_mass also changes the inertia, so the old one is written back.
 // Retail: 0x062841c0
 void __cdecl PhySys::SetMass(CObject* object, float mass)
 {
@@ -77,10 +65,6 @@ Vector __cdecl PhySys::GetMomentOfInertia(CObject const* object)
     return result;
 }
 
-// ============================================================================
-// Damping
-// ============================================================================
-
 // Retail: 0x06285570
 void __cdecl PhySys::GetDamping(CObject const* object, float& outLinear, Vector& outAngular)
 {
@@ -97,7 +81,6 @@ void __cdecl PhySys::GetDamping(CObject const* object, float& outLinear, Vector&
     outAngular.z = core->RotSpeedDamp.z;
 }
 
-// The word after RotSpeedDamp gets 0.
 // Retail: 0x062855c0
 void __cdecl PhySys::SetDamping(CObject* object, float linear, Vector const& angular)
 {
@@ -111,12 +94,7 @@ void __cdecl PhySys::SetDamping(CObject* object, float linear, Vector const& ang
     core->CenterOfMassX = 0.0f;
 }
 
-// ============================================================================
-// Velocity / Angular velocity
-// ============================================================================
-
-// Neither object nor the body's core is tested.
-// In multiplayer a remote controller supplies velocity in preference to the body.
+// In multiplayer a remote controller has a velocity of its own.
 // Retail: 0x062857f0
 Vector __cdecl PhySys::GetVelocity(CObject const* object)
 {
@@ -124,8 +102,6 @@ Vector __cdecl PhySys::GetVelocity(CObject const* object)
 
     if (!SinglePlayer())
     {
-        // A CRemotePhysicsController (dynamic_cast) answers with its own
-        // velocity; any other controller, or none, falls through to the core.
         IVP_Controller* const rc = object->GolemController;
         if (rc != nullptr)
         {
@@ -135,7 +111,6 @@ Vector __cdecl PhySys::GetVelocity(CObject const* object)
         }
     }
 
-    // A null body gives zero.
     IVP_Real_Object const* const body = object->BodyPtr;
     if (body != nullptr)
     {
@@ -146,7 +121,6 @@ Vector __cdecl PhySys::GetVelocity(CObject const* object)
     return result;
 }
 
-// async_add_speed_object_ws.
 // Retail: 0x06285740
 void __cdecl PhySys::AddToVelocity(CObject* object, Vector const& delta)
 {
@@ -170,8 +144,6 @@ Vector __cdecl PhySys::GetAngularVelocityOS(CObject const* object)
     return result;
 }
 
-// The same shape as AddToVelocity, into async_add_rot_speed_object_cs. The object is not
-// tested.
 // Retail: 0x06285770
 void __cdecl PhySys::AddToAngularVelocityOS(CObject* object, Vector const& delta)
 {
@@ -181,10 +153,6 @@ void __cdecl PhySys::AddToAngularVelocityOS(CObject* object, Vector const& delta
     rotSpeedCs.set(delta.x, delta.y, delta.z);
     object->BodyPtr->async_add_rot_speed_object_cs(&rotSpeedCs);
 }
-
-// ============================================================================
-// Impulses
-// ============================================================================
 
 // Retail: 0x06285630
 void __cdecl PhySys::AddImpulseAtPoint(CObject* object, Vector const& impulse, Vector const& point)
@@ -225,10 +193,6 @@ void __cdecl PhySys::AngularImpulseOS(CObject* object, Vector const& axis, float
     object->BodyPtr->core->push_core_angular_cs(&copy, magnitude);
 }
 
-// ============================================================================
-// Activation
-// ============================================================================
-
 // Retail: 0x06285620
 void __cdecl PhySys::Wakeup(CObject* object)
 {
@@ -237,11 +201,7 @@ void __cdecl PhySys::Wakeup(CObject* object)
     object->BodyPtr->EnsureInSimulation();
 }
 
-// ============================================================================
-// Collision state
-// ============================================================================
-
-// Report the requested state, including detection by a temporary phantom.
+// Also true while a phantom prevents contact.
 // Retail: 0x062858c0
 bool __cdecl PhySys::GetCollisionState(CObject const* object)
 {
@@ -258,7 +218,6 @@ void __cdecl PhySys::SetCollisionState(CObject* object, bool enable)
     object->CollisionStateMgr->EnableCollisions(enable, true);
 }
 
-// Without a body the group is the empty name.
 // Retail: 0x06284e10
 char const* __cdecl PhySys::GetCollisionGroup(CObject const* object)
 {
@@ -267,7 +226,6 @@ char const* __cdecl PhySys::GetCollisionGroup(CObject const* object)
     return object->BodyPtr->name;
 }
 
-// Then the body rechecks its collision filter.
 // Retail: 0x06284e20
 void __cdecl PhySys::SetCollisionGroup(CObject* object, char const* const group)
 {
@@ -278,11 +236,6 @@ void __cdecl PhySys::SetCollisionGroup(CObject* object, char const* const group)
     object->BodyPtr->recheck_collision_filter();
 }
 
-// ============================================================================
-// Center of mass / Radius
-// ============================================================================
-
-// Without a body the centre is the object's position.
 // Retail: 0x06284570
 Vector __cdecl PhySys::GetCenterOfMass(CObject const* object)
 {
@@ -296,19 +249,16 @@ Vector __cdecl PhySys::GetCenterOfMass(CObject const* object)
     IVP_SurfaceManager* const manager = object->SurfaceManager;
     if (manager == nullptr)
     {
-        // The body origin.
         result.x = world.vv.k[0];
         result.y = world.vv.k[1];
         result.z = world.vv.k[2];
         return result;
     }
 
-    // The surface's mass centre in object space.
     float center[3];
     manager->get_mass_center(center);
 
-    // x87: X0, Y0 and Z1 stay on the stack; Z0, X1 and Y1 are stored as floats; each result
-    // is rounded once.
+    // Guns aim at this position, so the rounding stays.
     IVP_U_Point const* const rows = world.rows;
     double const x0 = (double)(rows[0].k[0]) * center[0];
     double const y0 = (double)(rows[1].k[0]) * center[0];
@@ -325,10 +275,7 @@ Vector __cdecl PhySys::GetCenterOfMass(CObject const* object)
 // Helpers local to this file.
 namespace
 {
-    // The radius of object's own body. False without a body. A body with a phantom controller
-    // answers true and leaves *outRadius alone. Otherwise *outRadius = extra_radius + the shape
-    // radius: a polygon asks the surface manager for the radius around its mass centre, a ball
-    // takes |shift_core_f_object|.
+    // False without a body. A phantom gives true but leaves outRadius as it is.
     // Retail: 0x062842e0
     bool PhySys_GetBodyRadius(CObject const* object, float* outRadius)
     {
@@ -349,7 +296,6 @@ namespace
         }
         else if (body->object_type == IVP_BALL)
         {
-            // x87: the length stays unrounded until stored.
             IVP_U_Point const& shift = body->shift_core_f_object;
             double const x = shift.k[0];
             double const y = shift.k[1];
@@ -358,7 +304,6 @@ namespace
         }
         else
         {
-            // IVP_CoreTrap traps in every build.
             IVP_CoreTrap();
         }
 
@@ -369,28 +314,24 @@ namespace
     float PhySys_GetChildrenRadius(Vector const& center, CObject const* owner, long instance,
                                    bool includeChildren, uint32_t useHullSlot);
 
-    // The radius starts as useHullSlot's bits read as a float and the hull flag as the low byte
-    // of the object pointer. A path that writes neither (PhySys_GetBodyRadius without a body or
-    // for a phantom body, an unknown mode) keeps those values: the radius 1.4e-45f from
-    // GetRadiusR, the flag the pointer's low byte. On the recursive calls those bits are an
-    // object address.
+    // The low byte of useHullSlot is the hull flag, and all its bits are the first value of the
+    // radius. An object that sets no radius, such as a phantom, keeps this value: almost 0 for the
+    // first object, the bits of an address for its children.
     // Retail: 0x06284390
     float PhySys_GetRadius(CObject const* object, bool includeChildren, uint32_t useHullSlot, Vector& outCenter)
     {
-        // An object with no body has no radius; its centre is its position.
         if (object->BodyPtr == nullptr)
         {
             outCenter = object->GetPosition();
             return 0.0f;
         }
 
-        float radius;                                       // useHullSlot's bits
+        float radius;
         BitCopy(radius, useHullSlot);
-        uint32_t objectSlot = (uint32_t)(uintptr_t)object; // its low byte is the flag
+        uint32_t objectSlot = (uint32_t)(uintptr_t)object; // hull flag of the children
         switch (object->PhysicsControlMode)
         {
         case PhySys::ANIM_TECHNIQUE_NONE:
-            // With phantoms attached the body radius, else the core's.
             if (!object->Phantoms.empty())
             {
                 PhySys_GetBodyRadius(object, &radius);
@@ -422,7 +363,6 @@ namespace
             }
             break;
         default:
-            // Neither slot is written.
             g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", __FILE__, __LINE__,
                   "PhySys::GetRadiusR(): Unknown anim_technique!");
             break;
@@ -430,9 +370,6 @@ namespace
 
         outCenter = PhySys::GetCenterOfMass(object);
 
-        // Without children and without the flag byte, the body radius stands. Otherwise the
-        // farthest child sphere wins when strictly larger; the whole objectSlot is passed as the
-        // callee's useHullSlot.
         if (!includeChildren && (uint8_t)objectSlot == 0)
             return radius;
 
@@ -443,8 +380,7 @@ namespace
         return radius;
     }
 
-    // The largest `child radius + distance(child centre, center)` over instance's children;
-    // instances of owner itself are descended into.
+    // The largest reach of a child, measured from center.
     // Retail: 0x06284480
     float PhySys_GetChildrenRadius(Vector const& center, CObject const* owner, long instance,
                                    bool includeChildren, uint32_t useHullSlot)
@@ -461,7 +397,6 @@ namespace
             }
             else
             {
-                // x87: the squares summed z, x, then y, all unrounded.
                 Vector childCenter;
                 float const childRadius = PhySys_GetRadius(childObject, includeChildren, useHullSlot, childCenter);
                 double const dx = (double)childCenter.x - center.x;
@@ -470,7 +405,6 @@ namespace
                 candidate = childRadius + sqrt((dz * dz + dx * dx) + dy * dy);
             }
 
-            // Only a strictly greater candidate is taken.
             if (candidate > maximum)
                 maximum = (float)candidate;
         }
@@ -478,21 +412,15 @@ namespace
     }
 } // namespace
 
-// Return the radius about the world-space centre of mass, accounting for attached parts.
 // Retail: 0x06284370
 float __cdecl PhySys::GetRadiusR(CObject const* object, bool includeChildren, Vector& outCenter)
 {
     return PhySys_GetRadius(object, includeChildren, USE_HULL, outCenter);
 }
 
-// ============================================================================
-// BeamR
-// ============================================================================
-
 // Helpers local to this file.
 namespace
 {
-    // The transpose of m.
     // Retail: 0x06284f70
     Matrix PhySys_Transpose(Matrix const& m)
     {
@@ -505,16 +433,13 @@ namespace
         return out;
     }
 
-    // Beams object's body to newXform, carries every attached phantom along (its offset kept
-    // in the object's old frame), then the object takes newXform and its jointed children are
-    // re-posed.
+    // Takes the phantoms and the jointed parts along.
     // Retail: 0x06284fc0
     void PhySys_BeamObject(CObject* object, Transform const* newXform, bool optimize)
     {
         IVP_U_Point position;
         position.set(newXform->translation.x, newXform->translation.y, newXform->translation.z);
 
-        // The engine's (W, X, Y, Z) stored as IVP's (x, y, z, w).
         Quaternion const quat = MatrixToQuaternion(newXform->rotation);
         IVP_U_Quat rotation;
         rotation.x = quat.x;
@@ -522,12 +447,9 @@ namespace
         rotation.z = quat.z;
         rotation.w = quat.w;
 
-        // An object with no body only takes the new transform below.
         if (object->BodyPtr != nullptr)
             object->BodyPtr->beam_object_to_new_position(&rotation, &position, optimize ? 1 : 0);
 
-        // Each attached phantom keeps its offset: local = transpose(old orientation) *
-        // (phantom position - old position), new position = newXform * local.
         if (!object->Phantoms.empty())
         {
             Matrix const invRotation = PhySys_Transpose(object->GetOrientation());
@@ -556,10 +478,8 @@ namespace
     }
 
     // retail: PhySys::_BeamR_Children
-    // A child whose user data is object itself is only recursed into. Any other child object
-    // gets childNew = newXform * (invXform * childOld), then by its control mode:
-    // ANIM_TECHNIQUE_GOLEM -> the body is beamed, ANIM_TECHNIQUE_MERGED -> the transform is
-    // stored and the jointed children re-posed, else an error; then it is recursed into.
+    // invXform is the inverse of the old pose. A golem has a body to move, a merged part only gets
+    // its new pose.
     // Retail: 0x06285190
     void PhySys_BeamR_Children(CObject* object, long instance, Transform const* newXform,
                                Transform const* invXform, bool optimize)
@@ -598,7 +518,7 @@ namespace
     }
 } // namespace
 
-// Teleport the object and its descendants while preserving their relative poses.
+// The objects below keep their place relative to this one.
 // Retail: 0x06284e50
 void __cdecl PhySys::BeamR(CObject* object, Vector const& pos, Matrix const& orient,
                             bool optimizeForRepeatedCalls)
@@ -609,7 +529,6 @@ void __cdecl PhySys::BeamR(CObject* object, Vector const& pos, Matrix const& ori
     newXform.translation.y = pos.y;
     newXform.translation.z = pos.z;
 
-    // The inverse of Object's current transform.
     Vector const rotated = InverseRotateVector(object->GetOrientation(), object->GetPosition());
     Transform invXform;
     invXform.rotation = PhySys_Transpose(object->GetOrientation());
@@ -624,14 +543,12 @@ void __cdecl PhySys::BeamR(CObject* object, Vector const& pos, Matrix const& ori
 // Helpers local to this file.
 namespace
 {
-    // rayTemplate's ray against object's body only; nearest hit first, at most
-    // maxHits, client-less hits skipped. Unlike CPhysicalSystem::FindRayCollisions, the x
-    // product stays unrounded (x87) and no normal is written.
+    // The nearest hits come first. Hits without an object are left out. Normal stays as it is,
+    // unlike in CPhysicalSystem::FindRayCollisions.
     // Retail: 0x06289c90
     int PhySys_FindRayIntersectObject(CObject* object, IVP_Ray_Solver_Template const* rayTemplate,
                                       PhySys::RayHit* hits, int maxHits)
     {
-        // A ray meets no object that has no body.
         if (object->BodyPtr == nullptr)
             return 0;
 
@@ -658,7 +575,6 @@ namespace
             {
                 out->Object = client;
 
-                // x87: x * distance stays unrounded; the y / z products are stored first.
                 const double distance = hit->hit_distance;
                 const double scaledX = dirX * distance;
                 const float scaledY = (float)(dirY * distance);
@@ -680,7 +596,7 @@ namespace
     }
 } // namespace
 
-// A miss returns 0.
+// An unknown system gives 0.
 // Retail: 0x06289c20
 int __cdecl PhySys::FindRayCollisions(unsigned systemID, Vector const& from, Vector const& to,
                                        RayHit* hits, int maxHits)
@@ -692,13 +608,11 @@ int __cdecl PhySys::FindRayCollisions(unsigned systemID, Vector const& from, Vec
     return systemIt->second.FindRayCollisions(from, to, hits, maxHits);
 }
 
-// Trace only this object's body. The hits leave the caller's normals untouched.
+// Only the body of this object. The normals in hits stay as they are.
 // Retail: 0x06289ef0
 int __cdecl PhySys::FindRayIntersect(CObject* object, Vector const& from, Vector const& to,
                                       RayHit* hits, int maxHits)
 {
-    // x87: z is stored but its unrounded value is used for its own square, and invLength * dz
-    // stays on the stack until stored.
     const float dx = (float)((double)to.x - from.x);
     const float dy = (float)((double)to.y - from.y);
     const double dzExact = (double)to.z - from.z;
@@ -710,7 +624,6 @@ int __cdecl PhySys::FindRayIntersect(CObject* object, Vector const& from, Vector
     const float dirY = (float)(dy * invLength);
     const float dirZ = (float)(invLength * dz);
 
-    // Both hesse floats are 0.
     IVP_Ray_Solver_Template rayTemplate;
     rayTemplate.ray_start_point.set(from.x, from.y, from.z);
     rayTemplate.ray_start_point.hesse = 0.0f;
@@ -722,8 +635,7 @@ int __cdecl PhySys::FindRayIntersect(CObject* object, Vector const& from, Vector
     return PhySys_FindRayIntersectObject(object, &rayTemplate, hits, maxHits);
 }
 
-// Unlike PhySys::FindRayCollisions, a miss queries the head node's unconstructed storage (see
-// PhySys_FindSystem).
+// The system must exist, see PhySys_FindSystem.
 // Retail: 0x06289ff0
 int __cdecl PhySys::FindSphereCollisions(unsigned systemID, Vector const& center, float radius,
                                           CObject** outObjects, int maxObjects)
@@ -731,11 +643,10 @@ int __cdecl PhySys::FindSphereCollisions(unsigned systemID, Vector const& center
     return PhySys_FindSystem(systemID).FindSphereCollisions(center, radius, outObjects, maxObjects);
 }
 
-// Trace the beam's movement since its last position, skipping negligible distances.
+// The ray goes from the last position to the current one. A very short way is skipped.
 // Retail: 0x06289b20
 void __cdecl PhySys::GenerateCollisions(CBeam* beam)
 {
-    // x87: z is stored but stays unrounded on the stack.
     Vector const& source = (beam->GetMoved() != 0) ? beam->GetStoredLastPos() : beam->GetPosition();
     Vector delta;
     delta.x = (float)((double)(beam->GetPosition().x) - source.x);
@@ -743,19 +654,16 @@ void __cdecl PhySys::GenerateCollisions(CBeam* beam)
     double const deltaZExact = (double)(beam->GetPosition().z) - source.z;
     delta.z = (float)deltaZExact;
 
-    // The length is compared unrounded; the stored float is what is used afterwards. Returns
-    // unless strictly greater than MIN_BEAM_TRACE_LENGTH (NaN returns).
     double const lengthX87 = sqrt((deltaZExact * delta.z + (double)delta.x * delta.x) +
                                   (double)delta.y * delta.y);
     float const length = (float)lengthX87;
     if (!(lengthX87 > MIN_BEAM_TRACE_LENGTH))
         return;
 
-    // The system id is the beam's object database zone.
     Universe::ISystem const* const system = beam->GetObjectDatabase()->GetZoneDB();
     unsigned const systemID = system->GetID();
 
-    // A miss uses the map head node's unconstructed storage (see PhySys_FindSystem).
+    // The system must exist, see PhySys_FindSystem.
     CPhysicalSystem& physSystem = PhySys_FindSystem(systemID);
 
     double const invLength = 1.0 / (double)length;
@@ -766,22 +674,17 @@ void __cdecl PhySys::GenerateCollisions(CBeam* beam)
     physSystem.GenerateCollisions(beam, delta, length);
 }
 
-// Borrow the system's collision range. Update clears it and new events can reallocate it.
+// The range is valid until the next Update.
 // Retail: 0x06289a20
 void __cdecl PhySys::GetCollisions(unsigned systemID, CollisionEvent const*& begin,
                                     CollisionEvent const*& end)
 {
-    // A miss uses the map head node's unconstructed storage (see PhySys_FindSystem).
+    // The system must exist, see PhySys_FindSystem.
     std::vector<CollisionEvent> const& collisions = PhySys_FindSystem(systemID).Collisions;
     begin = collisions.data();
     end = collisions.data() + collisions.size();
 }
 
-// ============================================================================
-// Misc
-// ============================================================================
-
-// Whether the world map holds any system.
 // Retail: 0x06288960
 bool __cdecl PhySys::AnyActive()
 {
@@ -791,7 +694,7 @@ bool __cdecl PhySys::AnyActive()
 // Retail: 0x06289ad0
 unsigned __cdecl PhySys::MovingObjectCount(unsigned systemID)
 {
-    // A miss uses the map head node's unconstructed storage (see PhySys_FindSystem).
+    // The system must exist, see PhySys_FindSystem.
     return (unsigned)PhySys_FindSystem(systemID).MovingObjects.size();
 }
 
@@ -807,12 +710,10 @@ unsigned __cdecl PhySys::GetStepCount(unsigned systemID)
 // Retail: 0x06289a70
 IVP_Time __cdecl PhySys::GetCurrentTime(unsigned systemID)
 {
-    // The environment's split-precision time stamp, copied verbatim as its two halves. A miss
-    // uses the map head node's unconstructed storage (see PhySys_FindSystem).
+    // The system must exist, see PhySys_FindSystem.
     IVP_Environment* const environment = PhySys_FindSystem(systemID).Environment;
     IVP_Time result;
     result.time_base = environment->current_time.time_base;
     result.time_offset = environment->current_time.time_offset;
     return result;
 }
-

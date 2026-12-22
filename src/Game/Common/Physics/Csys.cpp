@@ -1,8 +1,4 @@
-// Csys, a coordinate frame (position plus orientation), and the matrix helpers around it: look,
-// Euler and rotation matrix builders, column accessors and frame interpolation.
-//
-// Also the bridges to the engine, DALibEngineGetCsys and DALibEngineSetCsys.
-// The classes are declared in Csys.h.
+// Csys, a position with an orientation, and functions that build and read matrices.
 //
 // Retail: Common.dll, class Csys.
 
@@ -16,18 +12,18 @@
 
 #include <cmath>
 #include <math.h>
-#include <stdlib.h>  // abs(int) -- GetDirectionMatrix truncates the dot product through it
+#include <stdlib.h>
 
 // Constants local to this file.
 namespace
 {
-    // LookMatrix: a direction at most this long gives the default look.
+    // LookMatrix uses its default for a shorter direction.
     constexpr double MIN_LOOK_LENGTH = 1e-4;
-    // LookMatrixYup: the same test on the squared length.
+    // The squared length for LookMatrixYup.
     constexpr double MIN_LOOK_LENGTH_SQ = 1e-4;
-    // A look component below this magnitude counts as zero when the side axis is chosen.
+    // A smaller component counts as 0.
     constexpr double NEAR_ZERO_COMPONENT = 1e-4;
-    // GetDirectionMatrix: a dot product above this makes column 1 too parallel to the direction.
+    // Above this, column 1 is too parallel to the direction.
     constexpr double PARALLEL_DOT_LIMIT = 0.98;
 } // namespace
 
@@ -105,7 +101,6 @@ void Csys::SetTransform(Transform const& xform)
     CopyMatrix(Orient, xform.rotation);
 }
 
-// RotateVector, then + Pos.
 // Retail: 0x06307490
 Vector Csys::TransFromFrame(Vector const& local) const
 {
@@ -123,7 +118,6 @@ Matrix Csys::TransFromFrame(Matrix const& local) const
     return MultiplyMatrices(Orient, local);
 }
 
-// The two members above, in this order.
 // Retail: 0x06307550
 Csys Csys::TransFromFrame(Csys const& local) const
 {
@@ -133,7 +127,6 @@ Csys Csys::TransFromFrame(Csys const& local) const
     return out;
 }
 
-// world - Pos, then InverseRotateVector.
 // Retail: 0x06307610
 Vector Csys::TransToFrame(Vector const& world) const
 {
@@ -152,7 +145,6 @@ Matrix Csys::TransToFrame(Matrix const& world) const
     return MultiplyMatrices(transposed, world);
 }
 
-// The two members above, in this order.
 // Retail: 0x06307710
 Csys Csys::TransToFrame(Csys const& world) const
 {
@@ -162,7 +154,6 @@ Csys Csys::TransToFrame(Csys const& world) const
     return out;
 }
 
-// Pos' = -InverseRotateVector(Orient, Pos); Orient' = transpose(Orient).
 // Retail: 0x063079b0
 Csys Csys::GetInverse() const
 {
@@ -189,20 +180,13 @@ Csys __cdecl CsysInit(Vector const& pos, Matrix const& orient)
     return out;
 }
 
-// TransFromFrame(Csys) with left as `this`.
 // Retail: 0x06307a80
 Csys __cdecl operator*(Csys const& left, Csys const& right)
 {
     return left.TransFromFrame(right);
 }
 
-// x87 stack values are double here, stored floats are float.
-// - Degenerate look (1, 0, 0) unless the length is strictly greater than 1e-4 (unordered takes
-//   the degenerate arm).
-// - side = (0, 1) only when |lookX| and |lookY| are both strictly below 1e-4; otherwise
-//   (-lookX, lookY), NaN included.
-// - The *0.0 terms are real multiplies (they carry NaN / infinity), and the normalisation has
-//   no length guard.
+// A direction that is too short gives the look (1, 0, 0). The rounding reaches the physics.
 // Retail: 0x063038b0
 Matrix __cdecl LookMatrix(Vector const& direction)
 {
@@ -264,15 +248,14 @@ Matrix __cdecl LookMatrix(Vector const& direction)
     return out;
 }
 
-// Build a Y-up frame with its negative Z axis along the supplied direction.
+// The negative z axis points along direction, and y is up.
 // Retail: 0x06303a60
 Matrix __cdecl LookMatrixYup(Vector const& direction)
 {
-    // x87 stack values are double here, stored floats are float.
+    // The rounding reaches the physics.
     Matrix out;
 
-    // Note the test is on the squared length, unlike LookMatrix. Degenerate look (0, 0, -1)
-    // unless strictly greater (unordered takes the degenerate arm).
+    // This is the squared length; LookMatrix tests the length.
     const double x = direction.x;
     const double y = direction.y;
     const double z = direction.z;
@@ -294,8 +277,6 @@ Matrix __cdecl LookMatrixYup(Vector const& direction)
         lookZ = -1.0f;
     }
 
-    // ref = (0, 0, 1) only when |lookX| and |lookZ| are both strictly below 1e-4; otherwise
-    // (-lookX, 0, lookZ), NaN included.
     const double lx = lookX;
     const double ly = lookY;
     const double lz = lookZ;
@@ -312,20 +293,15 @@ Matrix __cdecl LookMatrixYup(Vector const& direction)
         refZ = 1.0;
     }
 
-    // The up vector is the cross product of look with (refZ, 0, refX). Its Y component is
-    // refZ*lookZ - refX*lookX (still perpendicular to look). The *0.0f terms are real
-    // multiplies (they carry NaN / infinity).
     const double upX = (float)(refX * ly - lz * 0.0f);
     const double upY = (float)(refZ * lz - refX * lx);
     const double upZ = (float)(lx * 0.0f - ly * refZ);
 
-    // No length guard. upX and upY scaled stay unrounded; upZ is stored.
     const float upInv = (float)(1.0f / sqrt((upZ * upZ + upY * upY) + upX * upX));
     const double upXn = upX * upInv;
     const double upYn = upY * upInv;
     const double upZn = (float)(upZ * upInv);
 
-    // Column 2 = Look, column 1 = Up, column 0 = Up x Look.
     out.e[2][2] = lookZ;
     out.e[2][1] = (float)upZn;
     out.e[0][0] = (float)(lz * upYn - upZn * ly);
@@ -338,13 +314,11 @@ Matrix __cdecl LookMatrixYup(Vector const& direction)
     return out;
 }
 
-// Compose roll about Z, yaw about Y and pitch about X as Rz * Ry * Rx.
+// In degrees. The result is Rz * Ry * Rx.
 // Retail: 0x06304230
 Matrix __cdecl EulerMatrix(Vector const& anglesDegrees)
 {
-    // The angles are stored as floats (degrees * DEGREES_TO_RADIANS_FLOAT); the x87 sin / cos
-    // results stay unrounded (cos(yaw) is spilled as a double). Only sinR*cosP and cosR*cosP are
-    // rounded to float; each element is one double expression rounded at its store.
+    // Client and server must get the same orientation, so this rounding stays.
     const float pitch = anglesDegrees.x * DEGREES_TO_RADIANS_FLOAT;
     const float yaw = anglesDegrees.y * DEGREES_TO_RADIANS_FLOAT;
     const float roll = anglesDegrees.z * DEGREES_TO_RADIANS_FLOAT;
@@ -373,16 +347,12 @@ Matrix __cdecl EulerMatrix(Vector const& anglesDegrees)
     return out;
 }
 
-// Multiply the Y, X and Z rotations in that order, skipping angles within 0.01 degrees.
+// In degrees. The result is Ry * Rx * Rz, without angles of 0.01 or less.
 // Retail: 0x06303fe0
 Matrix __cdecl RotateMatrix(Vector const& anglesDegrees)
 {
-    // Starting from identity, the axes are folded in Y, X, Z, each by a matrix product.
-    // An axis whose |angle| is not strictly greater than 0.01
-    // degrees (unordered included) is skipped.
-    // Y and Z take cos/sin of the float-rounded angle. For X, cos uses the unrounded x*k and
-    // sin the float-rounded copy.
-    static const double ANGLE_EPSILON = 0.01;      // compared against fabs()
+    // The x axis rounds differently from the other two.
+    static const double ANGLE_EPSILON = 0.01;      // degrees
 
     Matrix accum;
     MatrixSetIdentity(accum);
@@ -431,7 +401,7 @@ Matrix __cdecl RotateMatrix(Vector const& anglesDegrees)
     return accum;
 }
 
-// Aim the transform's negative Z axis at the target, keeping the old rotation at zero distance.
+// The negative z axis points at target. At distance 0 the rotation stays.
 // Retail: 0x06303c10
 Matrix __cdecl GetDirectionMatrix(Transform const& xform, Vector const& target)
 {
@@ -442,11 +412,10 @@ Matrix __cdecl GetDirectionMatrix(Transform const& xform, Vector const& target)
     delta.y = xform.translation.y - target.y;
     delta.z = xform.translation.z - target.z;
 
-    // Only three exact zeros return the rotation unchanged (NaN rebuilds).
     if (delta.x == 0.0f && delta.y == 0.0f && delta.z == 0.0f)
         return base;
 
-    // x87 stack values are double below, stored floats are float.
+    // The rounding reaches the physics.
     const double dx = delta.x;
     const double dy = delta.y;
     const double dz = delta.z;
@@ -456,8 +425,7 @@ Matrix __cdecl GetDirectionMatrix(Transform const& xform, Vector const& target)
     dir.y = (float)(dy * invLen);
     dir.z = (float)(invLen * dz);
 
-    // How parallel column 1 already is to dir. The dot product is truncated to an integer and
-    // the integer abs is taken before the PARALLEL_DOT_LIMIT compare, so only |dot| >= 1 picks column 0.
+    // The dot product loses its fraction before the test, so only 1 counts as parallel.
     const double dot = ((double)base.e[1][1] * dir.y + (double)base.e[2][1] * dir.z) +
                        (double)base.e[0][1] * dir.x;
     const int truncated = abs((int)(long long)dot);
@@ -466,20 +434,17 @@ Matrix __cdecl GetDirectionMatrix(Transform const& xform, Vector const& target)
     Vector col1;
     if ((double)truncated <= PARALLEL_DOT_LIMIT)
     {
-        // Reference axis: column 1 of the incoming rotation.
         Vector ref;
         ref.x = base.e[0][1];
         ref.y = base.e[1][1];
         ref.z = base.e[2][1];
 
-        // ortho = ref - dir * along, one float product each.
         const float along = (float)(((double)ref.z * dir.z + (double)ref.y * dir.y) + (double)ref.x * dir.x);
         Vector ortho;
         ortho.x = ref.x - along * dir.x;
         ortho.y = ref.y - along * dir.y;
         ortho.z = ref.z - along * dir.z;
 
-        // The reciprocal stays unrounded.
         const double ox = ortho.x;
         const double oy = ortho.y;
         const double oz = ortho.z;
@@ -488,14 +453,12 @@ Matrix __cdecl GetDirectionMatrix(Transform const& xform, Vector const& target)
         col1.y = (float)(oy * inv);
         col1.z = (float)(oz * inv);
 
-        // col0 = col1 x dir.
         col0.z = (float)((double)col1.x * dir.y - (double)col1.y * dir.x);
         col0.y = (float)((double)col1.z * dir.x - (double)col1.x * dir.z);
         col0.x = (float)((double)col1.y * dir.z - (double)col1.z * dir.y);
     }
     else
     {
-        // Reference axis: column 0 instead.
         Vector ref;
         ref.x = base.e[0][0];
         ref.y = base.e[1][0];
@@ -515,13 +478,12 @@ Matrix __cdecl GetDirectionMatrix(Transform const& xform, Vector const& target)
         col0.y = (float)(oy * inv);
         col0.z = (float)(oz * inv);
 
-        // dir x col0, the opposite order from the other arm, so the basis stays right-handed.
+        // The other order than above keeps the axes right-handed.
         col1.x = (float)((double)col0.z * dir.y - (double)col0.y * dir.z);
         col1.y = (float)((double)col0.x * dir.z - (double)col0.z * dir.x);
         col1.z = (float)((double)col0.y * dir.x - (double)col0.x * dir.y);
     }
 
-    // The three vectors are written as columns.
     Matrix out;
     out.e[0][0] = col0.x; out.e[1][0] = col0.y; out.e[2][0] = col0.z;
     out.e[0][1] = col1.x; out.e[1][1] = col1.y; out.e[2][1] = col1.z;
@@ -532,8 +494,7 @@ Matrix __cdecl GetDirectionMatrix(Transform const& xform, Vector const& target)
 // Retail: 0x062d3af0
 Vector __cdecl MatrixColumn2(Matrix const& m)
 {
-    // Raw column 2, no sign flip -- unlike the inlined "Forward = -E[*][2]" call sites
-    // elsewhere.
+    // The forward direction of an object is the negative of this.
     Vector out;
     out.x = m.e[0][2];
     out.y = m.e[1][2];
@@ -544,7 +505,6 @@ Vector __cdecl MatrixColumn2(Matrix const& m)
 // Retail: 0x062e0480
 Vector __cdecl MatrixColumn0(Matrix const& m)
 {
-    // Raw column 0, no sign flip.
     Vector out;
     out.x = m.e[0][0];
     out.y = m.e[1][0];
@@ -555,7 +515,6 @@ Vector __cdecl MatrixColumn0(Matrix const& m)
 // Retail: 0x062e04a0
 Vector __cdecl MatrixColumn1(Matrix const& m)
 {
-    // Raw column 1, no sign flip.
     Vector out;
     out.x = m.e[0][1];
     out.y = m.e[1][1];
@@ -566,7 +525,6 @@ Vector __cdecl MatrixColumn1(Matrix const& m)
 // Retail: 0x062e3710
 void __cdecl MatrixSetColumn2(Matrix& m, Vector const& src)
 {
-    // The setter mirror of MatrixColumn2.
     m.e[0][2] = src.x;
     m.e[1][2] = src.y;
     m.e[2][2] = src.z;
@@ -575,7 +533,6 @@ void __cdecl MatrixSetColumn2(Matrix& m, Vector const& src)
 // Retail: 0x06307900
 Csys __cdecl DALibEngineGetCsys(long handle)
 {
-    // GetInstanceTransform repacked as a Csys. Nothing is tested.
     Transform const* const xform =
         DALib::g_Engine->GetInstanceTransform(handle);
 
@@ -585,9 +542,7 @@ Csys __cdecl DALibEngineGetCsys(long handle)
     return out;
 }
 
-
-// The largest |a - b| over the position and the nine matrix elements. A NaN
-// difference is never taken.
+// The largest difference between two values.
 // Retail: 0x06307cc0
 float __cdecl CsysError(Csys const& a, Csys const& b)
 {
@@ -613,8 +568,7 @@ float __cdecl CsysError(Csys const& a, Csys const& b)
     return error;
 }
 
-// x87: dx, dy, dy*t and dz*t stay unrounded; dz and dx*t are rounded to float. Orientation:
-// MatrixToQuaternion of b then a, BlendQuaternions, QuaternionToMatrix.
+// The orientation goes through quaternions.
 // Retail: 0x06307b40
 Csys __cdecl CsysInterpolate(Csys a, Csys b, float t)
 {
@@ -637,7 +591,6 @@ Csys __cdecl CsysInterpolate(Csys a, Csys b, float t)
     return result;
 }
 
-// The Csys as a Transform, to SetInstanceMatrix.
 // Retail: 0x06307960
 void __cdecl DALibEngineSetCsys(long handle, Csys const& csys)
 {

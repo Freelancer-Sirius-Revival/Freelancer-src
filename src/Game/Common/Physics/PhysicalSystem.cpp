@@ -1,9 +1,7 @@
-// CPhysicalSystem, the game's wrapper for one Ipion physics environment (one star system):
-// creating bodies, stepping the simulation, collision events and ray and sphere queries.
+// CPhysicalSystem, the physics of one star system: creates bodies, runs the simulation, collects
+// collisions and answers queries.
 //
-// PhySys::Startup, Shutdown and Update drive it. Also the CPhyPerfCounter that every
-// CPhysicalSystem hands to its environment, which does nothing. The class is declared in
-// PhySysInternal.h.
+// PhySys::Startup, Shutdown and Update are here, too. The class is declared in PhySysInternal.h.
 //
 // Retail: Common.dll, class PhysicalSystem.
 
@@ -14,13 +12,9 @@
 
 using namespace CmnPhySys;
 
-// ============================================================================
-// PhySys::CPhyPerfCounter -- the IVP performance counter every CPhysicalSystem hands to its
-// environment. Every function is a no-op except the self-delete when the environment goes away
-// and the destructor.
-// ============================================================================
 namespace PhySys
 {
+    // IVP needs a performance counter. This one counts nothing.
     class CPhyPerfCounter : public IVP_PerformanceCounter  // retail: PhyPerfCounter
     {
     public:
@@ -28,7 +22,6 @@ namespace PhySys
         virtual void pcount(int32_t /*element*/) override {}
         virtual void stop_pcount() override {}
 
-        // The deleting destructor.
         // Retail: 0x06285e30
         virtual void environment_is_going_to_be_deleted(IVP_Environment* /*Env*/) override
         {
@@ -46,25 +39,23 @@ namespace PhySys
 // Constants local to this file.
 namespace
 {
-    // The licence key create_environment checks with the "digitalanvil" licensee name.
+    // For the licensee "digitalanvil".
     constexpr uint32_t IVP_LICENSE_KEY = 0x11c2de34;
-    // Update: the longest simulation step in seconds.
+    // In seconds.
     constexpr double MAX_SIM_STEP = 0.0999;
-    // Update, multiplayer: the accumulated seconds above which the system steps.
+    // In seconds. Multiplayer collects time up to this before it runs a step.
     constexpr double MIN_ACCUMULATED_STEP = 0.0051;
-    // Update, multiplayer: the shortest remainder step in seconds.
+    // In seconds. A shorter rest is dropped.
     constexpr float MIN_REMAINDER_STEP = 1.0e-5f;
 } // namespace
 
 // Helpers local to this file.
 namespace
 {
-    // The multiplayer time accumulator Update keeps (one double for all
-    // systems).
+    // The time collected in multiplayer, one value for all systems.
     double s_PhySysSimAccumulator = 0.0;
 
-    // The collision tolerance IVP_Mindist_Settings derives its distances from; the settings
-    // object is built at DLL load, so a changed value is handed to it again.
+    // In metres.
     float s_CollisionTolerance = 0.01f;
 
     void ApplyCollisionTolerance()
@@ -72,7 +63,7 @@ namespace
         G_IVP_MindistSettings.SetCollisionTolerance(s_CollisionTolerance);
     }
 
-    // The Ipion tuning globals; the client predicts its own ship, so both sides need the same.
+    // The client predicts its own ship, so client and server need the same values.
     const DecompExtended::Key PHYSICS_KEYS[] = {
         DecompExtended::Float("Physics", "collision_tolerance", &s_CollisionTolerance, 0.01f,
                             DecompExtended::SIDE_MUST_MATCH, "m",
@@ -89,7 +80,7 @@ namespace
 
     DecompExtended::Registration s_PhysicsKeysRegistration(PHYSICS_KEYS, ApplyCollisionTolerance);
 
-    // The IVP_Compact_Edge part id: the fourth dword of the edge's start point.
+    // The fourth value of the start point holds the part id.
     unsigned PhySys_PartIDOfEdge(IVP_Compact_Edge const* edge)
     {
         IVP_U_Float_Point const* point = edge->GetStartPoint();
@@ -107,7 +98,6 @@ CPhysicalSystem::CPhysicalSystem(unsigned systemID)
 {
 }
 
-// The object's client data is the CObject; a null one is skipped.
 // Retail: 0x0628c300
 void CPhysicalSystem::event_object_deleted(IVP_Environment_Object_Notify_Event* event)
 {
@@ -117,7 +107,6 @@ void CPhysicalSystem::event_object_deleted(IVP_Environment_Object_Notify_Event* 
     MovingObjects.erase(object);
 }
 
-// A null client is skipped, otherwise a unique insert.
 // Retail: 0x0628c5b0
 void CPhysicalSystem::event_object_revived(IVP_Environment_Object_Notify_Event* event)
 {
@@ -127,8 +116,6 @@ void CPhysicalSystem::event_object_revived(IVP_Environment_Object_Notify_Event* 
     MovingObjects.insert(object);
 }
 
-// The same erase without the null test, so a null client erases a null key
-// (normally absent).
 // Retail: 0x0628c660
 void CPhysicalSystem::event_object_frozen(IVP_Environment_Object_Notify_Event* event)
 {
@@ -136,12 +123,11 @@ void CPhysicalSystem::event_object_frozen(IVP_Environment_Object_Notify_Event* e
     MovingObjects.erase(object);
 }
 
-// After the minimum interval, record contacts between game objects and disable any
-// projectile involved, even when the other body has no game object.
+// Records contacts between two objects. A projectile no longer collides after its first contact,
+// also with a body without an object.
 // Retail: 0x0628c410
 void CPhysicalSystem::event_pre_collision(IVP_Event_Collision* event)
 {
-    // Proceeds only when strictly greater (NaN returns).
     if (!((double)(event->d_time_since_last_collision) > PhySys::g_MinTimeBetweenCollisions))
         return;
 
@@ -170,8 +156,6 @@ void CPhysicalSystem::event_pre_collision(IVP_Event_Collision* event)
             Collisions.push_back(collision);
         }
 
-        // A class with the three low bits set (the projectile classes) is taken out of
-        // collision after its first contact.
         if (IsObjectClass(objectA, CObject::CLASS_PROJECTILE))
         {
             objectA->BodyPtr->disable_simulation();
@@ -186,8 +170,7 @@ void CPhysicalSystem::event_pre_collision(IVP_Event_Collision* event)
     }
 }
 
-// On the filter sub-object. When the base filter allows the pair (== 1) and a
-// game filter is installed, the game filter's answer is returned instead.
+// The collision filter of the game is asked only if the collision groups allow the pair.
 // Retail: 0x0628c770
 int32_t CPhysicalSystem::check_objects_for_collision_detection(IVP_Real_Object* a, IVP_Real_Object* b)
 {
@@ -197,7 +180,6 @@ int32_t CPhysicalSystem::check_objects_for_collision_detection(IVP_Real_Object* 
     return result;
 }
 
-// Only Environment is cleared; the base's self-delete is not called.
 // Retail: 0x0628c7a0
 void CPhysicalSystem::environment_will_be_deleted(IVP_Environment* /*Env*/)
 {
@@ -207,7 +189,6 @@ void CPhysicalSystem::environment_will_be_deleted(IVP_Environment* /*Env*/)
 // Helpers local to this file.
 namespace
 {
-    // Copy an IVP body's pose into its CObject.
     // Retail: 0x0628cbe0
     void PhySys_SyncObjectFromBody(CObject* object)
     {
@@ -215,7 +196,7 @@ namespace
         IVP_U_Point bodyPos;
         object->BodyPtr->calc_at_time_AT(&bodyQuat, &bodyPos);
 
-        // The quaternion goes from IVP's (x, y, z, w) to (w, x, y, z).
+        // IVP_U_Quat ends with w, Quaternion starts with it.
         Vector position;
         position.x = bodyPos.x;
         position.y = bodyPos.y;
@@ -231,8 +212,7 @@ namespace
         object->SetPosition(position);
         object->SetOrientation(orientation);
 
-        // Writing the sphere back invalidates the cached bounds up to the root.
-        // The position copy is reused for the sphere centre.
+        // Writing the sphere back makes the engine compute the bounds again.
         if (object->GetIndex() != INVALID_INSTANCE_INDEX)
         {
             float extent;
@@ -241,13 +221,12 @@ namespace
             PhySys_UpdateJointedChildren(object->GetIndex(), object);
         }
 
-        // CSimple-derived classes re-cache their physical properties.
         if (IsObjectClass(object, CObject::CLASS_SIMPLE))
             static_cast<CSimple*>(object)->CachePhysicalProps();
     }
 } // namespace
 
-// The first reference creates the environment and registers this system as a listener.
+// The first reference creates the environment.
 // Retail: 0x0628c900
 void CPhysicalSystem::AddRef()
 {
@@ -257,13 +236,12 @@ void CPhysicalSystem::AddRef()
         return;
 
     IVP_Environment_Create_Parms parms;
-    parms.CollisionFilter = this;                              // implicit upcast to the filter base
+    parms.CollisionFilter = this;
     parms.PerformanceCounter = new PhySys::CPhyPerfCounter();
 
     Environment = IVP_Environment_Manager::get_environment_manager()->create_environment(
         &parms, "digitalanvil", IVP_LICENSE_KEY);
 
-    // IVP's MAX_SPAWNED_MINDIST_COUNT is written between the division and the call.
     float const psiTime = 1.0f / PhySys::g_PhysicalSimRate;
     G_IVP_MindistSettings.max_spawned_mindist_count = PhySys::g_MaxSpawnedMindistCount;
     Environment->set_delta_PSI_time(psiTime);
@@ -280,12 +258,11 @@ void CPhysicalSystem::AddRef()
     rangeManager->look_ahead_max_distance_intra = PhySys::g_RmgrLookAheadMaxDistanceIntra;
     rangeManager->look_ahead_min_seconds_intra = PhySys::g_RmgrLookAheadMinSecondsIntra;
 
-    // Zero gravity (the fourth float is not written).
     IVP_U_Point gravity;
     gravity.set(0.0f, 0.0f, 0.0f);
     Environment->set_gravity(&gravity);
 
-    // The IVP helpers take void*, so the base sub-objects are formed first (implicit upcasts).
+    // Both functions take a void*, so the conversion to the base comes first.
     IVP_Listener_Object* const objectListener = this;
     IVP_Listener_Collision* const collisionListener = this;
     Environment->add_listener_object(objectListener);
@@ -309,20 +286,18 @@ void CPhysicalSystem::Release()
     }
 }
 
-// Clear last tick's contacts and sync moving objects even when multiplayer time is still
-// accumulating. All multiplayer systems share the accumulator.
+// In multiplayer the simulation runs only when enough time has been collected. Clears the
+// collisions of the last call either way.
 // Retail: 0x0628ca80
 void CPhysicalSystem::Update(float dt)
 {
-    // The result is never used.
     timeGetTime();
 
     Collisions.clear();
 
     if (SinglePlayer())
     {
-        // A step that is not a number becomes 0, the step of a frame without elapsed time;
-        // the rest is clamped when strictly greater.
+        // NaN counts as no elapsed time.
         if (std::isnan(dt))
             dt = 0.0f;
         if ((double)dt > MAX_SIM_STEP)
@@ -331,11 +306,9 @@ void CPhysicalSystem::Update(float dt)
     }
     else
     {
-        // Multiplayer: accumulate, and step only once above MIN_ACCUMULATED_STEP.
         s_PhySysSimAccumulator += (double)dt;
         if (s_PhySysSimAccumulator > MIN_ACCUMULATED_STEP)
         {
-            // Whole MAX_SIM_STEP steps, each followed by a sync of the moving objects.
             while (s_PhySysSimAccumulator > MAX_SIM_STEP)
             {
                 SimulateStep((float)MAX_SIM_STEP);
@@ -343,7 +316,6 @@ void CPhysicalSystem::Update(float dt)
                 for (CObject* object : MovingObjects)
                     PhySys_SyncObjectFromBody(object);
             }
-            // The remainder, when above MIN_REMAINDER_STEP.
             if (s_PhySysSimAccumulator > (double)MIN_REMAINDER_STEP)
             {
                 SimulateStep((float)s_PhySysSimAccumulator);
@@ -362,18 +334,15 @@ void CPhysicalSystem::SimulateStep(float dt)
     ++StepCount;
 }
 
-// The beam's ray through this system's environment: the nearest hit whose object
-// is not in the beam's collision group and has a client object moves the beam to the hit point
-// and becomes one CollisionEvent.
+// Finds the nearest object on the way of the beam that is not in the beam's collision group. The
+// beam moves to the hit point, and the hit becomes a collision.
 // Retail: 0x0628ccf0
 void CPhysicalSystem::GenerateCollisions(CBeam* beam, Vector const& direction, float length)
 {
-    // The start is the stored last position when the beam moved, else its position.
     Vector const& source = (beam->GetMoved() != 0) ? beam->GetStoredLastPos() : beam->GetPosition();
     Vector start = source;
 
-    // When g_BulletLengthFudge * 0.5f < length (NaN skips): length += fudge, and the start is
-    // pulled back by (direction * fudge) * 0.5f.
+    // A longer ray, with half of the fudge in front of the start.
     const float fudge = PhySys::g_BulletLengthFudge;
     if ((double)fudge * 0.5f < length)
     {
@@ -391,7 +360,6 @@ void CPhysicalSystem::GenerateCollisions(CBeam* beam, Vector const& direction, f
         start.z = (float)((double)start.z - half.z);
     }
 
-    // The direction is used as given (not normalised here). Both fourth floats are 0.
     IVP_Ray_Solver_Template rayTemplate;
     rayTemplate.ray_start_point.set(start.x, start.y, start.z);
     rayTemplate.ray_start_point.hesse = 0.0f;
@@ -400,7 +368,6 @@ void CPhysicalSystem::GenerateCollisions(CBeam* beam, Vector const& direction, f
     rayTemplate.ray_length = length;
     rayTemplate.ray_flags = 0;
 
-    // Against everything in the simulation.
     IVP_Ray_Solver_Min_Hash solver(&rayTemplate);
     solver.check_ray_against_all_objects_in_sim(Environment);
 
@@ -414,8 +381,7 @@ void CPhysicalSystem::GenerateCollisions(CBeam* beam, Vector const& direction, f
             return;
         IVP_Real_Object* const hitObject = hit->hit_real_object;
 
-        // A hit in the beam's own collision group (both names non-empty and equal), or one
-        // without a client object, is dropped and the next one taken.
+        // The shooter's own group and bodies without an object are passed over.
         bool drop = false;
         if (hitObject->name[0] != 0 && beam->GetCollisionGroup()[0] != 0 &&
             strcmp(hitObject->name, beam->GetCollisionGroup()) == 0)
@@ -428,7 +394,6 @@ void CPhysicalSystem::GenerateCollisions(CBeam* beam, Vector const& direction, f
             continue;
         }
 
-        // The distance is the min hash element's key.
         CObject* const client = static_cast<CObject*>(hitObject->client_data);
         const float distance = solver.min_hash.stadium[1]->value;
         PhySys::CollisionEvent event;
@@ -438,7 +403,6 @@ void CPhysicalSystem::GenerateCollisions(CBeam* beam, Vector const& direction, f
                                                             : 0;
         event.PartIDB = 0;
 
-        // The hit point start + direction * distance becomes the beam's position.
         Vector step;
         step.x = (float)((double)distance * rayTemplate.ray_normized_direction.x);
         step.y = (float)((double)distance * rayTemplate.ray_normized_direction.y);
@@ -450,7 +414,6 @@ void CPhysicalSystem::GenerateCollisions(CBeam* beam, Vector const& direction, f
         beam->SetPosition(hitPoint);
         event.Point = hitPoint;
 
-        // The object-space hit normal rotated to world space through the cache slot.
         IVP_NarrowPhaseCacheSlot* const slot = hitObject->ResolveNarrowPhaseCacheSlot();
         IVP_U_Point normalWs;
         slot->rotate_slot_to_world_space(&hit->hit_surface_direction_os, &normalWs);
@@ -459,7 +422,6 @@ void CPhysicalSystem::GenerateCollisions(CBeam* beam, Vector const& direction, f
         event.SurfaceNormal.y = normalWs.y;
         event.SurfaceNormal.z = normalWs.z;
 
-        // The client body's surface speed at the hit point. The point's fourth float is 0.
         IVP_U_Point hitPointWs;
         hitPointWs.set(hitPoint.x, hitPoint.y, hitPoint.z);
         hitPointWs.hesse = 0.0f;
@@ -471,7 +433,6 @@ void CPhysicalSystem::GenerateCollisions(CBeam* beam, Vector const& direction, f
         event.RelativeVelocity.y = (float)((double)beamVelocity.y - surfaceSpeed.y);
         event.RelativeVelocity.z = (float)((double)beamVelocity.z - surfaceSpeed.z);
 
-        // Only the first accepted hit is used.
         Collisions.push_back(event);
         return;
     }
@@ -479,8 +440,6 @@ void CPhysicalSystem::GenerateCollisions(CBeam* beam, Vector const& direction, f
 
 namespace CmnPhySys
 {
-    // The pose conversion CreatePolygonBody / CreateBallBody inline: MatrixToQuaternion, then
-    // the (W, X, Y, Z) result stored as IVP's (x, y, z, w).
     void PhySys_OrientationToIvpQuat(Matrix const& orientation, IVP_U_Quat& out)
     {
         Quaternion const quat = MatrixToQuaternion(orientation);
@@ -491,12 +450,10 @@ namespace CmnPhySys
     }
 }
 
-// Link the new body and the game object in both directions.
 // Retail: 0x0628c7b0
 void CPhysicalSystem::CreatePolygonBody(CObject* object,
                                         IVP_RealObjectConstructionTemplate* bodyTemplate)
 {
-    // The fourth float of the IVP_U_Point is not written.
     IVP_U_Point position;
     position.set(object->GetPosition().x, object->GetPosition().y, object->GetPosition().z);
 
@@ -506,7 +463,6 @@ void CPhysicalSystem::CreatePolygonBody(CObject* object,
     if (bodyTemplate->Material == nullptr)
         bodyTemplate->Material = g_PhySysMaterial;
 
-    // Object->SurfaceManager is the one BuildPartIVP_Real stores.
     IVP_Polygon* const body = Environment->create_polygon(object->SurfaceManager, bodyTemplate,
                                                           &rotation, &position);
 
@@ -514,7 +470,7 @@ void CPhysicalSystem::CreatePolygonBody(CObject* object,
     body->client_data = object;
 }
 
-// The ball is not bound to a client object.
+// The ball has no object.
 // Retail: 0x0628c860
 IVP_Ball* CPhysicalSystem::CreateBallBody(Vector const& position, Matrix const& orientation, float radius,
                                          IVP_RealObjectConstructionTemplate* bodyTemplate)
@@ -528,21 +484,14 @@ IVP_Ball* CPhysicalSystem::CreateBallBody(Vector const& position, Matrix const& 
     if (bodyTemplate->Material == nullptr)
         bodyTemplate->Material = g_PhySysMaterial;
 
-    // The radius is passed by address.
     float ballRadius = radius;
     return Environment->create_ball(&ballRadius, bodyTemplate, &rotation, &ballPosition);
 }
 
-// ============================================================================
-// PhySys::Startup / Shutdown
-// ============================================================================
-
-// Acquire the system's environment and create the shared material on first use.
+// Adds a reference to the system, and creates it first if necessary.
 // Retail: 0x06289510
 void __cdecl PhySys::Startup(unsigned systemID)
 {
-    // The material singleton once (both constants doubles rounded to float),
-    // then the system by id, created on a miss, and its reference count bumped.
     if (g_PhySysMaterial == nullptr)
     {
         g_PhySysMaterial = new IVP_Material_Simple((float)g_MaterialFriction,
@@ -552,8 +501,7 @@ void __cdecl PhySys::Startup(unsigned systemID)
     std::map<unsigned, CPhysicalSystem>::iterator it = g_PhysicalSystems.find(systemID);
     if (it == g_PhysicalSystems.end())
     {
-        // The system is built in place in the map, since AddRef registers it with IVP by
-        // address.
+        // IVP keeps the address of the system, so it is built inside the map.
         it = g_PhysicalSystems.emplace(std::piecewise_construct, std::forward_as_tuple(systemID),
                                        std::forward_as_tuple(systemID)).first;
     }
@@ -561,7 +509,7 @@ void __cdecl PhySys::Startup(unsigned systemID)
     it->second.AddRef();
 }
 
-// Drop a reference. When the last system disappears, release the shared material and surface cache.
+// Removes a reference. The last system takes the material and IVP's stored surface with it.
 // Retail: 0x06289910
 void __cdecl PhySys::Shutdown(unsigned systemID)
 {
@@ -574,8 +522,6 @@ void __cdecl PhySys::Shutdown(unsigned systemID)
             g_PhysicalSystems.erase(it);
     }
 
-    // The material goes when the map is empty, whether or not systemID was found; then IVP's
-    // cached point-soup surface is freed.
     if (!g_PhysicalSystems.empty())
         return;
 
@@ -584,25 +530,14 @@ void __cdecl PhySys::Shutdown(unsigned systemID)
     IVP_SurfaceBuilder_Pointsoup::Cleanup();
 }
 
-// ============================================================================
-// PhySys::Update
-// ============================================================================
-
 // Retail: 0x062899c0
 void __cdecl PhySys::Update(unsigned systemID, float dt)
 {
-    // A missing systemID updates the map head node's unconstructed storage (see
-    // PhySys_FindSystem).
+    // The system must exist, see PhySys_FindSystem.
     PhySys_FindSystem(systemID).Update(dt);
 }
 
-// ============================================================================
-// Queries: ray / sphere queries against the system's IVP environment
-// ============================================================================
-
-// The ray from -> to against every object of this system's environment, nearest
-// hit first, at most maxHits; hits without a client object are skipped. Returns the number
-// written.
+// The nearest hits come first. Hits without an object are left out.
 // Retail: 0x0628d1a0
 int CPhysicalSystem::FindRayCollisions(Vector const& from, Vector const& to, PhySys::RayHit* hits, int maxHits)
 {
@@ -610,14 +545,12 @@ int CPhysicalSystem::FindRayCollisions(Vector const& from, Vector const& to, Phy
     const float dy = (float)((double)to.y - from.y);
     const float dz = (float)((double)to.z - from.z);
 
-    // x87: the length stays on the stack; each direction component is rounded.
     const double length = sqrt(((double)dy * dy + (double)dz * dz) + (double)dx * dx);
     const double invLength = 1.0 / length;
     const float dirX = (float)(dx * invLength);
     const float dirY = (float)(dy * invLength);
     const float dirZ = (float)(dz * invLength);
 
-    // Both fourth floats are 0.
     IVP_Ray_Solver_Template rayTemplate;
     rayTemplate.ray_start_point.set(from.x, from.y, from.z);
     rayTemplate.ray_start_point.hesse = 0.0f;
@@ -650,7 +583,6 @@ int CPhysicalSystem::FindRayCollisions(Vector const& from, Vector const& to, Phy
             out->Point.y = (float)((double)from.y + vy);
             out->Point.z = (float)((double)from.z + vz);
 
-            // The object-space hit normal through the client's orientation.
             Vector normalOs;
             normalOs.x = hit->hit_surface_direction_os.x;
             normalOs.y = hit->hit_surface_direction_os.y;
@@ -660,7 +592,6 @@ int CPhysicalSystem::FindRayCollisions(Vector const& from, Vector const& to, Phy
             out->Normal.y = normalWs.y;
             out->Normal.z = normalWs.z;
 
-            // The hit ledge's client data (its part id), or 0.
             out->PartID = (hit->hit_compact_ledge != nullptr)
                               ? (unsigned)hit->hit_compact_ledge->ClientData
                               : 0;
@@ -674,8 +605,7 @@ int CPhysicalSystem::FindRayCollisions(Vector const& from, Vector const& to, Phy
     return count;
 }
 
-// Every object whose client is non-null goes to outObjects, at most maxObjects.
-// Returns the count. Nothing else is tested.
+// Bodies without an object are left out.
 // Retail: 0x0628d450
 int CPhysicalSystem::FindSphereCollisions(Vector const& center, float radius, CObject** outObjects, int maxObjects)
 {
@@ -705,4 +635,3 @@ int CPhysicalSystem::FindSphereCollisions(Vector const& center, float radius, CO
     }
     return count;
 }
-

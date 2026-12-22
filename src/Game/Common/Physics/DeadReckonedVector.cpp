@@ -1,7 +1,6 @@
-// CDeadReckonedVector: smooths the position of a remote object from timestamped samples, with a
-// fitted quadratic and a corrective blend toward the newest sample.
+// CDeadReckonedVector: a smooth position for a remote object, from samples with time stamps.
 //
-// This file has the non-inline members; the inline ones are in Common/DeadReckonedVector.h.
+// The inline members are in Common/DeadReckonedVector.h.
 //
 // Retail: Common.dll, class CDeadReckonedVector.
 
@@ -9,35 +8,22 @@
 
 #include <cmath>
 
-// ============================================================================
-// CDeadReckonedVector implementation
+// A curve goes through the three newest samples, with time 0 at the newest. After each sample a
+// second curve leads from the last projected position to the first curve within m_ConvergeWindow
+// seconds. Doit follows the second curve first, then the first.
 //
-// Q(t) = m_BasePosition + m_Velocity*t + 0.5*m_Acceleration*t^2 is fitted through the
-// three newest samples (t=0 at the newest), and a corrective quadratic
-// Q2(tau) = m_BlendBasePosition + m_BlendVelocity*tau + 0.5*m_BlendAcceleration*tau^2 through
-// m_Samples[1] at tau=-T, the previously rendered position at tau=0 and the
-// primary quadratic's value at tau=m_ConvergeWindow. Doit() renders Q2 until
-// m_ElapsedTime reaches m_ConvergeWindow and Q from then on.
-//
-// x87: 53-bit precision. Every Vector component is rounded to float (each Vector goes through
-// MakeVector or the operator helpers); coefficients, lengths, dots and times stay double. A
-// float temporary below is a deliberate rounding to float.
-//
-// CalcError, GetSample and the two Normalize members are inline in Common/DeadReckonedVector.h.
-// ============================================================================
+// Vectors are rounded to float after each step, all other values are double.
 
 // Constants local to this file.
 namespace
 {
-    // cos(175 degrees): a dot product of the two unit sample steps below this marks the
-    // track as near-straight.
+    // The cosine of 175 degrees. Below this the path is almost straight.
     constexpr double NEAR_STRAIGHT_DOT = -0.996194;
 } // namespace
 
 // Helpers local to this file.
 namespace
 {
-    // With each argument already rounded to float.
     // Retail: 0x0628b030
     inline Vector MakeVector(float x, float y, float z)
     {
@@ -48,14 +34,13 @@ namespace
         return result;
     }
 
-    // v * s with s held on the x87 stack as a double, one rounding per component.
+    // Rounds once per component.
     inline Vector ScaleByDouble(Vector const& v, double s)
     {
         return MakeVector((float)(v.x * s), (float)(v.y * s),
                           (float)(v.z * s));
     }
 
-    // Float operands, one rounding per component.
     // Retail: 0x06288800
     inline Vector VecSub(Vector const& a, Vector const& b)
     {
@@ -68,7 +53,6 @@ namespace
         return MakeVector(a.x + b.x, a.y + b.y, a.z + b.z);
     }
 
-    // AddSample's lengths: summed (x^2 + z^2) + y^2, root kept double.
     inline double LengthXZY(Vector const& v)
     {
         double const x = v.x;
@@ -78,8 +62,7 @@ namespace
     }
 } // namespace
 
-// Reset's stores, inlined. m_Samples and m_Timestamps are zeroed too, since GetSample or a
-// m_SampleCount==0 Doit could read them before the first sample.
+// GetSample and Doit can read the samples before the first one arrives.
 // Retail: 0x06290930
 CDeadReckonedVector::CDeadReckonedVector()
 {
@@ -96,7 +79,7 @@ CDeadReckonedVector::~CDeadReckonedVector()
 {
 }
 
-// Reset the fit but keep the samples. Doit can still project from the old position.
+// The samples stay, because Doit can still use them.
 // Retail: 0x06290a20
 void CDeadReckonedVector::Reset()
 {
@@ -115,13 +98,11 @@ void CDeadReckonedVector::Reset()
     m_MaxCorrectiveTime = 0.25;
 }
 
-// Refit the path through the latest samples and start a correction from the last projection.
+// The correction starts at the last projected position.
 // Retail: 0x06290af0
 void CDeadReckonedVector::AddSample(Vector const& pos, double timestamp)
 {
-    // History shift. With no samples yet all three slots take the new one;
-    // with one, only the two newest shift and m_Timestamps[2] is left alone;
-    // otherwise all three shift.
+    // The first sample fills all three places.
     if (m_SampleCount == 0)
     {
         m_Samples[0] = pos;
@@ -175,8 +156,7 @@ void CDeadReckonedVector::AddSample(Vector const& pos, double timestamp)
     bool quadraticFit = false;
     if (dt01 == 0.0 || dt12 == 0.0 || len1 == 0.0 || len2 == 0.0)
     {
-        // The degenerate cases set the near-straight flag before the secant
-        // fallback, so they converge linearly below.
+        // Without a curve the correction is a straight line.
         nearStraight = true;
     }
     else
@@ -190,11 +170,10 @@ void CDeadReckonedVector::AddSample(Vector const& pos, double timestamp)
         d2.y = (float)(d2.y * invLen2);
         d2.z = (float)(d2.z * invLen2);
 
-        // (x*x' + z*z') + y*y', on the stack.
         double const dot = ((double)d2.x * d1.x + (double)d2.z * d1.z) +
                            (double)d2.y * d1.y;
 
-        // The fit runs unless dot > 0 (NaN fits).
+        // A sharp turn (dot above 0) gets no curve.
         if (!(dot > 0.0))
         {
             if (dot < NEAR_STRAIGHT_DOT)
@@ -247,8 +226,7 @@ void CDeadReckonedVector::AddSample(Vector const& pos, double timestamp)
         m_BlendBasePosition = m_ProjectedPosition;
         double const window = m_ConvergeWindow;
 
-        // The primary quadratic at tau = window: ((0.5*A)*window)*window, each product
-        // rounded, then + (window*V + Base).
+        // The point on the first curve after window seconds.
         Vector const halfAcc = MakeVector(m_Acceleration.x * 0.5f, m_Acceleration.y * 0.5f,
                                           m_Acceleration.z * 0.5f);
         Vector const halfAccW = ScaleByDouble(halfAcc, window);
@@ -260,13 +238,12 @@ void CDeadReckonedVector::AddSample(Vector const& pos, double timestamp)
 
         if (nearStraight)
         {
-            // Straight line to the target.
             m_BlendVelocity = ScaleByDouble(offset, 1.0 / window);
             m_BlendAcceleration = MakeVector(0.0f, 0.0f, 0.0f);
         }
         else
         {
-            // Q2(window) == target and Q2(-spanT) == m_Samples[1] with these signs.
+            // The curve goes through m_Samples[1] and reaches target after window seconds.
             double const k1 = 1.0 / spanT - 1.0 / window;
             double const spanWindow = spanT + window;
             double const k2 = spanT / (spanWindow * window);
@@ -277,8 +254,7 @@ void CDeadReckonedVector::AddSample(Vector const& pos, double timestamp)
             Vector const mixed = VecSub(oldK1, p1K3);
             m_BlendVelocity = VecAdd(targetK2, mixed);
 
-            // x87: three intermediates stay unrounded (oldProjected.x*l1, p1.z*l3 and the
-            // z difference); everything else is stored as a float first.
+            // The rounding differs per component.
             double const l3 = 2.0 / (spanT * (spanT + window));
             float const p1XL3 = (float)(p1.x * l3);
             float const p1YL3 = (float)(p1.y * l3);
@@ -309,7 +285,6 @@ double CDeadReckonedVector::ConvergeTime()
     return m_ConvergeWindow;
 }
 
-// Advance the projection along the correction until it meets the fitted path.
 // Retail: 0x062917c0
 void CDeadReckonedVector::Doit(double dt)
 {
@@ -318,7 +293,6 @@ void CDeadReckonedVector::Doit(double dt)
 
     if (m_SampleCount == 0)
     {
-        // The time is rounded to float first.
         float const t = (float)elapsed;
         Vector const drift = MakeVector(m_ConvergedVelocity.x * t, m_ConvergedVelocity.y * t,
                                         m_ConvergedVelocity.z * t);
@@ -328,8 +302,6 @@ void CDeadReckonedVector::Doit(double dt)
 
     double const elapsed2 = elapsed * elapsed;
     bool const blending = elapsed < m_ConvergeWindow;
-    // x87: elapsed2 is then stored as a float into the same slot; only
-    // m_TrackedPosition uses the double.
     float const elapsed2f = (float)elapsed2;
 
     {
@@ -368,12 +340,10 @@ Vector const& CDeadReckonedVector::GetProjectedPosition()
     return m_ProjectedPosition;
 }
 
-// Adds half the acceleration times dt squared to the velocity.
+// Adds half the acceleration times dt squared, not the acceleration times dt.
 // Retail: 0x062916e0
 Vector CDeadReckonedVector::ProjectVelocity(double dt)
 {
-    // dt stays double. The x and y components round after each
-    // multiply, z stays unrounded until the final add.
     float const hx = m_Acceleration.x * 0.5f;
     float const hy = m_Acceleration.y * 0.5f;
     float const hz = m_Acceleration.z * 0.5f;
