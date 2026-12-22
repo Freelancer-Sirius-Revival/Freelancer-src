@@ -17,6 +17,7 @@
 #include "ReadFile/ReadFile.h"
 
 #include <algorithm>
+#include <atomic>
 #include <cctype>
 #include <cstring>
 #include <iterator>
@@ -68,6 +69,8 @@ namespace
 
     // The wait per group of events when the notify thread has more than one group.
     constexpr DWORD NOTIFY_GROUP_WAIT_MS = 5;
+    // ShutdownDevice waits this long for the notify thread to end.
+    constexpr DWORD NOTIFY_EXIT_TIMEOUT_MS = 2000;
 
     // ISoundSource::GetApplyMode answers.
     constexpr unsigned long APPLY_MODE_DEFERRED = 0;
@@ -119,9 +122,15 @@ namespace
         return created;
     }
 
-    // Initialised by every CSoundManager constructor, deleted by every destructor.
-    CRITICAL_SECTION s_InstanceLock;
-    bool s_InstanceLockReady = false;
+    struct InstanceLock : CRITICAL_SECTION
+    {
+        InstanceLock() { InitializeCriticalSection(this); }
+        ~InstanceLock() { DeleteCriticalSection(this); }
+    };
+
+    // The lock and s_MixerEvent exist as long as the DLL is loaded, so a notify thread that ShutdownDevice did not
+    // wait for can still use them.
+    InstanceLock s_InstanceLock;
     long s_FocusOffset = 0;
 
     long BufferVolume(long foreground)
@@ -135,9 +144,11 @@ namespace
     // s_InstanceLock while it does, and walks the list without the lock. The notify thread holds the lock for
     // every access. Both threads write NotifyEvent, always under the lock.
     SoundInstanceList s_Instances;
-    HANDLE s_MixerEvent = nullptr;   // created in the constructor, closed in the destructor
+    // Wakes the notify thread after a change of the list. Auto-reset.
+    HANDLE const s_MixerEvent = CreateEventA(nullptr, FALSE, FALSE, nullptr);
     HANDLE s_NotifyThread = nullptr;
-    unsigned long s_MixerStopFlag = 0; // set by ShutdownDevice, read by NotifyThreadProc
+    // The number of the current notify thread. A thread with another number ends.
+    std::atomic<unsigned long> s_NotifyGeneration = 0;
 
     bool s_AllowHwToSw = false;
     bool s_AllowSwToHw = false;
@@ -374,14 +385,18 @@ namespace
 
     // Wraps the looping sound that signaled its event to LoopStartBytes and closes the event of a
     // one-shot. playPos keeps its value when GetCurrentPosition fails.
-    void HandleNotifyEvent(HANDLE signaled, DWORD& playPos)
+    void HandleNotifyEvent(HANDLE signaled, DWORD& playPos, unsigned long generation)
     {
         EnterCriticalSection(&s_InstanceLock);
         for (SoundInstance& instance : s_Instances)
         {
             if (instance.NotifyEvent != signaled)
                 continue;
-            if (instance.PlayKey->IsLooping() != 0)
+            const bool looping = instance.PlayKey->IsLooping();
+            // The client called ShutdownDevice in IsLooping: the instance is gone.
+            if (generation != s_NotifyGeneration)
+                break;
+            if (looping)
             {
                 instance.Buffer->GetCurrentPosition(&playPos, nullptr);
                 if (playPos > instance.LoopEndBytes)
@@ -418,15 +433,16 @@ namespace
         }
     }
 
-    // The DirectSound notification thread. Waits on every instance's notify event plus s_MixerEvent;
-    // a looping sound wraps to LoopStartBytes, a one-shot's event is closed.
+    // The DirectSound notification thread; parameter is its number. Waits on every instance's notify event plus
+    // s_MixerEvent; a looping sound wraps to LoopStartBytes, a one-shot's event is closed.
     // Retail: 0x06ee18e0
-    DWORD WINAPI NotifyThreadProc(void* /*param1*/)
+    DWORD WINAPI NotifyThreadProc(void* parameter)
     {
+        const unsigned long generation = (unsigned long)reinterpret_cast<UINT_PTR>(parameter);
         // The play cursor keeps its value across iterations when GetCurrentPosition fails.
         DWORD playPos = 0;
         std::vector<HANDLE> events;
-        do
+        while (generation == s_NotifyGeneration)
         {
             events.clear();
             EnterCriticalSection(&s_InstanceLock);
@@ -444,9 +460,26 @@ namespace
             if (signaled == s_MixerEvent)
                 ResetEvent(s_MixerEvent);
             else
-                HandleNotifyEvent(signaled, playPos);
-        } while (s_MixerStopFlag == 0);
+                HandleNotifyEvent(signaled, playPos, generation);
+        }
+        // A newer thread waits on the same event, and this one can have taken its signal.
+        SetEvent(s_MixerEvent);
         return 0;
+    }
+
+    // Ends the notify thread and waits for it, without the instance lock, which the thread takes. A call from the
+    // notify thread itself (a source's IsLooping) does not wait; the thread ends after the call.
+    void StopNotifyThread()
+    {
+        if (s_NotifyThread == nullptr)
+            return;
+        ++s_NotifyGeneration;
+        SetEvent(s_MixerEvent);
+        if (GetThreadId(s_NotifyThread) != GetCurrentThreadId() &&
+            WaitForSingleObject(s_NotifyThread, NOTIFY_EXIT_TIMEOUT_MS) != WAIT_OBJECT_0)
+            Fdump(FDUMP_WARNING, __LINE__, "SoundManager: the notify thread did not end in time.\n");
+        CloseHandle(s_NotifyThread);
+        s_NotifyThread = nullptr;
     }
 
     // DirectSound's default minimum and maximum distances bound the distance.
@@ -510,8 +543,6 @@ void __cdecl SoundManagerSetFocusOffset(long offset)
     if (s_FocusOffset == offset)
         return;
     s_FocusOffset = offset;
-    if (!s_InstanceLockReady)
-        return;
     EnterCriticalSection(&s_InstanceLock);
     for (const SoundInstance& instance : s_Instances)
     {
@@ -797,23 +828,16 @@ CSoundManager::CSoundManager()
       m_Listener(nullptr), m_DirectSound(nullptr), m_Primary(nullptr),
       m_CoInitialized(false)
 {
-    // The global critical section and event are created again on every construction.
-    InitializeCriticalSection(&s_InstanceLock);
-    s_InstanceLockReady = true;
     m_Front = {0.0f, 0.0f, 1.0f};
     m_Up = {0.0f, 1.0f, 0.0f};
     m_Position = {};
     m_Velocity = {};
-    s_MixerEvent = CreateEventA(nullptr, FALSE, FALSE, nullptr);
 }
 
 // Retail: 0x06ee1de0
 CSoundManager::~CSoundManager()
 {
     ShutdownDevice();
-    s_InstanceLockReady = false;
-    DeleteCriticalSection(&s_InstanceLock);
-    CloseHandle(s_MixerEvent);
 }
 
 // The manager takes its bit count from the fourth word and ignores the second.
@@ -2404,7 +2428,8 @@ bool CSoundManager::SetupInstanceNotify(SoundInstance* instance)
     if (s_NotifyThread == nullptr)
     {
         unsigned long tid = 0;
-        s_NotifyThread = CreateThread(nullptr, 0, NotifyThreadProc, nullptr, 0, &tid);
+        void* const parameter = reinterpret_cast<void*>((UINT_PTR)s_NotifyGeneration.load());
+        s_NotifyThread = CreateThread(nullptr, 0, NotifyThreadProc, parameter, 0, &tid);
         if (s_NotifyThread == nullptr)
         {
             Fdump(FDUMP_ERROR, __LINE__, "SoundManager: couldn't create thread for looping sounds.\n");
@@ -2420,14 +2445,7 @@ bool CSoundManager::SetupInstanceNotify(SoundInstance* instance)
 // Retail: 0x06ee4900
 Genresult DACOM_API CSoundManager::ShutdownDevice()
 {
-    // The notify thread is only flagged and its
-    // handle closed: no SetEvent, no wait before the lists are freed.
-    if (s_NotifyThread != nullptr)
-    {
-        s_MixerStopFlag = 1;
-        CloseHandle(s_NotifyThread);
-        s_NotifyThread = nullptr;
-    }
+    StopNotifyThread();
     StopAllInstances();
     // Shutdown drops the attached sources without releasing them.
     m_AttachedSources.clear();
