@@ -93,9 +93,6 @@ namespace
 
     // GFScriptSequence::m_Current when no entry is current.
     constexpr int NO_CURRENT_ENTRY = -1;
-
-    // The script entries of a sequence (CreateSequence).
-    constexpr int SEQUENCE_ENTRY_CAPACITY = 32;
 } // namespace
 
 // =========================================================================================
@@ -182,9 +179,6 @@ GFScriptSequence::GFScriptSequence()
       m_HasAmbient(false),
       m_HasMusic(false),
       m_Room(nullptr),
-      m_Entries(nullptr),
-      m_Capacity(0),
-      m_Count(0),
       m_Current(NO_CURRENT_ENTRY),
       m_Active(false),
       m_OfferType(DIALOG_BLOWOFF),
@@ -217,8 +211,9 @@ GFScriptSequence::~GFScriptSequence()
         SetMissionOfferSequence(nullptr);
     if (!m_Stopped)
         StopPlayback(true);
-    delete[] m_Entries;
-    m_Entries = nullptr;
+    // The last script goes first.
+    while (!m_Entries.empty())
+        m_Entries.pop_back();
     m_DialogName.Destroy();
     m_DialogDescription.Destroy();
     delete m_OfferDialog;
@@ -247,13 +242,12 @@ void GFScriptSequence::SetName(char const* name)
     MallocStrcpy(&m_Name, name);
 }
 
-// The old file string is not freed. The Gameflow arrival caption's delay takes the script's
-// duration. There is no check against m_Capacity: a 33rd script writes past the 32 entries.
+// The Gameflow arrival caption's delay takes the script's duration.
 // Retail: 0x00454eb0
 void GFScriptSequence::AddScript(char const* file, ScriptEntryKind kind, Csys const* frame,
                                   IScriptEngine* scriptEngine)
 {
-    GFScriptEntry& entry = m_Entries[m_Count];
+    GFScriptEntry& entry = m_Entries.emplace_back();
     MallocStrcpy(&entry.ScriptFile, file);
     entry.Kind = kind;
     entry.Frame = *frame;
@@ -266,7 +260,6 @@ void GFScriptSequence::AddScript(char const* file, ScriptEntryKind kind, Csys co
     // engine, which GFScript treats as a script that has ended.
     if (engine != nullptr)
         SetGameflowArrivalDelayMs((unsigned)engine->GetScriptDuration());
-    ++m_Count;
 }
 
 // Retail: 0x00454f30
@@ -303,7 +296,7 @@ void GFScriptSequence::StartEntry(int index)
     m_Entries[m_Current].Script->SetMirror(&m_Mirror);
 
     bool scriptFade = m_Fade;
-    if (m_Location != 0 && NextEntryIndex() >= m_Count)
+    if (m_Location != 0 && NextEntryIndex() >= (int)m_Entries.size())
         scriptFade = true;
 
     GFScriptEntry& started = m_Entries[m_Current];
@@ -377,7 +370,7 @@ void GFScriptSequence::Setup()
 
     m_HasAmbient = false;
     m_HasMusic = false;
-    for (int index = 0; index < m_Count; ++index)
+    for (int index = 0; index < (int)m_Entries.size(); ++index)
     {
         IScriptEngine* const engine = m_Entries[index].Engine;
         bool ambient = false;
@@ -489,10 +482,8 @@ void GFScriptSequence::StopPlayback(bool param1)
         RoomCameraSetZFar(camera, m_CameraZFar);
     }
 
-    for (int index = 0; index < m_Count; ++index)
-    {
-        GFScriptCharacterAnimations(m_Entries[index].Engine, false);
-    }
+    for (GFScriptEntry const& entry : m_Entries)
+        GFScriptCharacterAnimations(entry.Engine, false);
 
     m_Stopped = true;
     // g_Server is not null-tested.
@@ -531,7 +522,7 @@ void GFScriptSequence::OnMissionOfferAnswered()
 bool GFScriptSequence::OfferHasOnlyAcceptBranch() const
 {
     bool hasAccept = false;
-    for (int index = m_Current + 1; index < m_Count; ++index)
+    for (int index = m_Current + 1; index < (int)m_Entries.size(); ++index)
     {
         ScriptEntryKind const kind = m_Entries[index].Kind;
         if (kind == SCRIPT_ENTRY_DECLINE)
@@ -700,7 +691,7 @@ CCharacterObject* GFScriptSequence::FindCharacter(char const* charName) const
 // Retail: 0x00455f50
 int GFScriptSequence::FindNextBranchEntry(ScriptEntryKind branch) const
 {
-    for (int index = m_Current + 1; index < m_Count; ++index)
+    for (int index = m_Current + 1; index < (int)m_Entries.size(); ++index)
     {
         ScriptEntryKind const kind = m_Entries[index].Kind;
         if (kind == SCRIPT_ENTRY_PLAIN || kind == branch)
@@ -708,7 +699,7 @@ int GFScriptSequence::FindNextBranchEntry(ScriptEntryKind branch) const
         if (branch == SCRIPT_ENTRY_ACCEPT && kind == SCRIPT_ENTRY_INFO)
             return index;
     }
-    return m_Count;
+    return (int)m_Entries.size();
 }
 
 // Retail: 0x00455fc0
@@ -769,7 +760,7 @@ bool GFScriptSequence::Update(int ms)
         if (m_Entries[m_Current].Script != nullptr)
             m_Entries[m_Current].Script->Teardown();
         m_Current = NextEntryIndex();
-        if (m_Current >= m_Count)
+        if (m_Current >= (int)m_Entries.size())
         {
             m_Current = NO_CURRENT_ENTRY;
             skippedToEnd = true;
@@ -789,7 +780,7 @@ bool GFScriptSequence::Update(int ms)
         if (m_Entries[m_Current].Script != nullptr)
             m_Entries[m_Current].Script->Teardown();
         m_Current = NextEntryIndex();
-        if (m_Current < m_Count)
+        if (m_Current < (int)m_Entries.size())
         {
             StartEntry(m_Current);
             return !m_Active;
@@ -822,14 +813,10 @@ void GFScriptSequence::AdvanceCurrent(float scale)
 // CGFScriptManager
 // =========================================================================================
 
-// The entries are one array of SEQUENCE_ENTRY_CAPACITY.
 // Retail: 0x00456540
 GFScriptSequence* CGFScriptManager::CreateSequence(CRoomRuntime* room, bool findable)
 {
     GFScriptSequence* const sequence = new GFScriptSequence();
-    sequence->m_Entries = new GFScriptEntry[SEQUENCE_ENTRY_CAPACITY];
-    sequence->m_Capacity = SEQUENCE_ENTRY_CAPACITY;
-    sequence->m_Count = 0;
     sequence->m_Room = room;
     sequence->m_Findable = findable;
     m_Sequences.push_back(sequence);

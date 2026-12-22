@@ -13,6 +13,8 @@
 #include "Common/ScriptBehavior.h"
 #include "Server/Controller.h"
 
+#include <deque>
+
 enum OfferAnswer : int;
 
 // One script slot of a sequence.
@@ -20,6 +22,8 @@ struct GFScriptEntry
 {
     GFScriptEntry();
     ~GFScriptEntry();
+    GFScriptEntry(GFScriptEntry const&) = delete;
+    GFScriptEntry& operator=(GFScriptEntry const&) = delete;
 
     // A new Script bound to room / seq, framed by Frame. A
     // second run reloads the engine from the file first.
@@ -173,9 +177,7 @@ private:
     bool m_HasAmbient;              // a script plays BackgroundAmbient
     bool m_HasMusic;                // a script plays BackgroundMusic
     CRoomRuntime* m_Room;
-    GFScriptEntry* m_Entries;       // new[0x20]
-    int m_Capacity;
-    int m_Count;
+    std::deque<GFScriptEntry> m_Entries;
     int m_Current;                   // -1 = none
     bool m_Active;
     // SetDialog's first argument, from the behavior: picks the CNNOfferDialog
@@ -212,8 +214,7 @@ public:
     // Every sequence still listed deleted, then the list and the CEventHandler base.
     ~CGFScriptManager();
 
-    // A new sequence for room with 0x20 empty entries,
-    // appended.
+    // A new sequence for room without entries, appended.
     GFScriptSequence* CreateSequence(CRoomRuntime* room, bool findable);
     // Every sequence advanced (the finished ones deleted), then the Gf fade advanced by
     // ms * 0.001 and, when it moved, RefreshSound on every spawned object of the current script
