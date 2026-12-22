@@ -84,7 +84,8 @@ namespace
                 *cursor = nullptr;
                 return false;
             }
-            after += 1;
+            if (*after != '\0')
+                after += 1;
             index += 1;
             *cursor = after;
         } while (index < needed);
