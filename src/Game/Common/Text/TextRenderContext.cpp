@@ -664,7 +664,6 @@ void CDeviceTRC::GetTextFit(const wchar_t* text, int maxWidth, int& fitCount,
 }
 
 // The pen moves also when draw is false.
-
 // Retail: 0x06328240
 void CDeviceTRC::ExecuteText(const wchar_t* text, bool draw, int len)
 {

@@ -419,7 +419,6 @@ FmtStr MarshalBuffer::GetFmtStr()
 
 // The number of items as int. Each item: ArchID (u32), Hardpoint (string), Count (int), Health
 // (float), ID (u32), Equipped and Mission (one byte each, 0 or 1).
-
 // Retail: 0x06312ea0
 void MarshalBuffer::PutEquipDescList(const EquipDescList& list)
 {
@@ -465,7 +464,6 @@ EquipDescList MarshalBuffer::GetEquipDescList()
 }
 
 // The number of items as int. Each item: GoodID (u32), Count (int), Price and Field_0x0c (float).
-
 // Retail: 0x06313250
 void MarshalBuffer::PutGoodDescList(const CGoodDescList& list)
 {

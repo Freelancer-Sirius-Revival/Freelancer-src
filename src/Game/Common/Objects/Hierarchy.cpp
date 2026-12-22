@@ -215,7 +215,6 @@ long __cdecl FindChild(long instance, char const* name)
 }
 
 // The user data of an instance is its CObject.
-
 // Retail: 0x0630e6a0
 COMMON_API long __cdecl GetRoot(long inst)
 {
