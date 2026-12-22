@@ -146,8 +146,7 @@ namespace AlchemyImpl
 #pragma float_control(pop)
 
     // The basic bounds body (CFXBasicAppearance::GetBoundingSphere) with no
-    // Appearance_LODCurve scale, the radius being PrimarySizeRamp alone. As in perp, the
-    // peeled tail merge evaluates the head's t.
+    // Appearance_LODCurve scale, the radius being PrimarySizeRamp alone.
     // Retail: 0x0620f830
     Genresult DACOM_API CFLDustAppearance::GetBoundingSphere(BoundingSphere* outSphere)
     {
@@ -164,7 +163,7 @@ namespace AlchemyImpl
         const PooledParticle* const tail = m_InstanceListTail;
         if (head != tail)
         {
-            const float tailInnerTime = (float)((double)head->InvDuration * head->Age);
+            const float tailInnerTime = (float)((double)tail->InvDuration * tail->Age);
             const double tailRadius = ForwardAppearanceSingleEval(
                 m_Descriptor->PrimarySizeRamp, m_AppearanceOuterTime, tailInnerTime);
             BoundingSphere tailSphere;

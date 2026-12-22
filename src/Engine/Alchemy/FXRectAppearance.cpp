@@ -96,7 +96,7 @@ namespace AlchemyImpl
         const PooledParticle* tail = m_InstanceListTail;
         if (head != tail)
         {
-            const float tailInnerTime = (float)((double)head->InvDuration * head->Age);
+            const float tailInnerTime = (float)((double)tail->InvDuration * tail->Age);
             const float tailPrimary = (float)(ForwardAppearanceSingleEval(
                 m_Descriptor->PrimarySizeRamp, m_AppearanceOuterTime, tailInnerTime) * scale);
             const float tailLength = (float)ForwardAppearanceSingleEval(

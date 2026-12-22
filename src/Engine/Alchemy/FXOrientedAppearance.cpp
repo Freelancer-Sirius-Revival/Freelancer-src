@@ -71,7 +71,6 @@ namespace AlchemyImpl
     }
 
     // Use the larger dimension, choosing height on an unordered comparison.
-    // The tail uses the head's age and duration.
     // Retail: 0x0622bed0
     Genresult DACOM_API CFXOrientedAppearance::GetBoundingSphere(BoundingSphere* outSphere)
     {
@@ -98,7 +97,7 @@ namespace AlchemyImpl
         const PooledParticle* const tail = m_InstanceListTail;
         if (head != tail)
         {
-            const float tailInnerTime = (float)((double)head->InvDuration * head->Age);
+            const float tailInnerTime = (float)((double)tail->InvDuration * tail->Age);
             const float tailPrimary = (float)(ForwardAppearanceSingleEval(
                 m_Descriptor->PrimarySizeRamp, m_AppearanceOuterTime, tailInnerTime) * scale);
             const float tailHeight = (float)ForwardAppearanceSingleEval(
