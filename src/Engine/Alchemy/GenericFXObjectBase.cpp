@@ -351,7 +351,6 @@ namespace AlchemyImpl
     // Retail: 0x0623fc30
     void CGenericFXObjectBase::InitNodeFromArchetype(CGenericFXObjectBase* archetype)
     {
-        // Copies the float's bits without an x87 load/store.
         m_Duration = archetype->m_PropertySet->GetLifeSpan();
         if (m_PropertySet != nullptr)
         {

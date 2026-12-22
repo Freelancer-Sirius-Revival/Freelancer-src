@@ -89,8 +89,6 @@ Issuing and returning pool memory does not release the COM references of the rec
 
 The emitter computes the frequency and the number of new items. The appearance applies fields, integration and its own transform and rotation rules. Begin, Apply and End of fields, and the order of ramp evaluation, are part of the graph.
 
-Small numeric operations are in `MathKernels.cpp`. In all configurations it is built with `/O2 /Oi /fp:fast /arch:IA32`. The compiler then emits direct x87 instructions and a single final `float` store. The rest of the arithmetic keeps the precise floating-point mode of the project. A conversion to integer changes only the x87 rounding to truncation for the moment, and restores it after a successful conversion. MXCSR is not touched.
-
 `BeginDraw` and `EndDraw` manage the draw protocol, VB recovery, saving and restoring of render states, the four batch lists and the counters. The material state block defines render states and texture-stage states. It is not a vertex-format declaration. `BeginDraw` sets `g_InDraw` before `SelectVB`; when `SelectVB` fails, it recreates the vertex buffer without selecting it again, and when the recreation fails, it returns an error with `g_InDraw` still set.
 
 Each appearance builds its own geometry. Mesh obtains the object that the client created through the public `IFxMeshFactory`. The camera, the textures and the pipeline belong to other modules. When no mesh factory is bound or `CreateMesh` returns no mesh, the Mesh appearance emits no item.

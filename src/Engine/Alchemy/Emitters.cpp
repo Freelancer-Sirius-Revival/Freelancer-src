@@ -327,7 +327,6 @@ namespace AlchemyImpl
 
         ComputeRelativeTransform(m_AssociatedAppearance, &m_EmitterXform);
 
-        // Each stored as float.
         CFXEmitterPropertySet* const set = EmitterProps();
         m_Pressure = (float)set->PressureRamp->Eval(m_AppearanceOuterTime, m_Age);
         m_InitLifeSpan =
@@ -335,11 +334,9 @@ namespace AlchemyImpl
         const float frequency =
             (float)set->FrequencyRamp->Eval(m_AppearanceOuterTime, m_Age);
 
-        // Elapsed is stored as float, but the product with the frequency uses the unrounded
-        // difference; the conversion truncates.
-        const double elapsedExt = (double)m_Age - m_LastEmitTime;
-        const float elapsed = (float)elapsedExt;
-        long emitCount = (long)(elapsedExt * frequency);
+        const double elapsedExact = (double)m_Age - m_LastEmitTime;
+        const float elapsed = (float)elapsedExact;
+        long emitCount = (long)(elapsedExact * frequency);
 
         // First frame after construction / re-association: InitialParticles is
         // added (unsigned) and the previous position reset to the current translation.
@@ -353,12 +350,12 @@ namespace AlchemyImpl
 
         emitCount = AddKeyedBursts(set, emitCount);
 
-        // LODCurveRamp at (m_AppearanceOuterTime, m_LODInput). m_EmitFraction gets the
-        // rounded sum, the truncation uses the unrounded one.
-        const double fractionExt =
+        // The level of detail scales the number of particles; the fraction left over waits
+        // for the next frame.
+        const double fractionExact =
             set->LODCurveRamp->Eval(m_AppearanceOuterTime, m_LODInput) * emitCount + m_EmitFraction;
-        m_EmitFraction = (float)fractionExt;
-        long emitNow = (long)fractionExt;
+        m_EmitFraction = (float)fractionExact;
+        long emitNow = (long)fractionExact;
         const float emitNowF = (float)emitNow;
         m_EmitFraction = m_EmitFraction - emitNowF;
 

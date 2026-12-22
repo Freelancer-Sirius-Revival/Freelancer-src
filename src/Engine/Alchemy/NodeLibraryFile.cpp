@@ -18,7 +18,6 @@
 #include <cstring>
 #include <new>
 #include <intrin.h>
-#include <xmmintrin.h>
 
 namespace AlchemyImpl
 {

@@ -73,9 +73,7 @@ namespace AlchemyImpl
         Genresult WalkNodesEnumerate(void* callback, void* context);
 
         // Merge the captured node range's spheres.
-        // Distance uses the fast inverse square root and one Newton refinement. The float
-        // stores, strict containment tests and unordered epsilon branch
-        // are retained; no contributing sphere returns GR_GENERIC.
+        // GR_GENERIC when no node has one.
         Genresult MergeNodeBoundsSphere(BoundingSphere* sphere);
 
         // Recursive max-duration walk over a sibling chain.

@@ -245,7 +245,7 @@ namespace AlchemyImpl
             }
             archetype->SetName(name);
 
-            // Less or unordered skips the two header reads and keeps the zeros.
+            // An older version has no header; it stays zero.
             ALEEffectHeader header = {};
             if (version >= threshold)
             {

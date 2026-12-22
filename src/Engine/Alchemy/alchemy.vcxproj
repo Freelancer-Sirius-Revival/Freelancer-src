@@ -51,7 +51,6 @@
     <ClInclude Include="..\..\include\Alchemy\Alchemy.h" />
     <ClInclude Include="Shared.h" />
     <ClInclude Include="NodeLibraryFile.h" />
-    <ClInclude Include="MathKernels.h" />
     <ClInclude Include="Alchemy.h" />
     <ClInclude Include="FXRuntime.h" />
     <ClInclude Include="FXEffectArchetype.h" />
@@ -81,15 +80,6 @@
     <ClCompile Include="AppearancePool.cpp" />
     <ClCompile Include="AlDrawContext.cpp" />
     <ClCompile Include="NodeLibraryFile.cpp" />
-    <ClCompile Include="MathKernels.cpp">
-      <BasicRuntimeChecks>Default</BasicRuntimeChecks>
-      <Optimization>MaxSpeed</Optimization>
-      <IntrinsicFunctions>true</IntrinsicFunctions>
-      <FloatingPointModel>Fast</FloatingPointModel>
-      <EnableEnhancedInstructionSet>NoExtensions</EnableEnhancedInstructionSet>
-      <SupportJustMyCode>false</SupportJustMyCode>
-      <DebugInformationFormat>ProgramDatabase</DebugInformationFormat>
-    </ClCompile>
     <ClCompile Include="Alchemy.cpp" />
     <ClCompile Include="FXRuntime.cpp" />
     <ClCompile Include="FXEffectArchetype.cpp" />
