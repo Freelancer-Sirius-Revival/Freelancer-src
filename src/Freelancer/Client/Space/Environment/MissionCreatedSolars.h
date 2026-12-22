@@ -26,7 +26,7 @@ struct MissionCreatedSolar
 
 extern std::vector<MissionCreatedSolar> g_MissionCreatedSolars;
 // The load latch (set before the file is opened, so a missing file is not retried).
-extern unsigned char g_MissionCreatedSolarsLoaded;
+extern bool g_MissionCreatedSolarsLoaded;
 
 // Once: read MissionCreatedSolars.ini; a record is pushed as soon as a section
 // has given all three keys (and the three flags start over).

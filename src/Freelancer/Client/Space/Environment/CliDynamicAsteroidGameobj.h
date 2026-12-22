@@ -58,8 +58,8 @@ private:
     friend struct CliDynamicAsteroid;
 
     // ---- data ---------------------------------------------------------------------------
-    unsigned char m_Active;   // set when placed; Explode clears it
-    unsigned char m_Placed;   // inside the placement sphere since the last placement
+    bool m_Active;            // set when placed; Explode clears it
+    bool m_Placed;            // inside the placement sphere since the last placement
     float m_Alpha;             // the update's fade, the draw's material alpha
     IDString m_Nickname;      // Create: the archetype's nickname
     EffectCompanion m_Companion; // effect companion {arch, ISoundSource*, particle, light}

@@ -625,7 +625,7 @@ void AsteroidBillboardBlock::EmitRock(AsteroidBillboardRock* rock, Vector const*
     // a spans the base, b reaches the apex.
     Vector a;
     Vector b;
-    if (rock->SwapAxes != 0)
+    if (rock->SwapAxes)
     {
         a.x = rightScaled.x;
         a.y = rightScaled.y;
@@ -644,7 +644,7 @@ void AsteroidBillboardBlock::EmitRock(AsteroidBillboardRock* rock, Vector const*
         b.z = rightScaled.z;
     }
     // b times -1.0.
-    if (rock->NegateApex != 0)
+    if (rock->NegateApex)
     {
         b.x = b.x * -1.0f;
         b.y = b.y * -1.0f;
@@ -672,7 +672,7 @@ void AsteroidBillboardBlock::EmitRock(AsteroidBillboardRock* rock, Vector const*
 // Place and fade rocks during the opaque pass. Draw translucent rocks from their saved state.
 // Retail: 0x0054e900
 void AsteroidBillboardBlock::Draw(CSpaceCamera* camera, Exclusion::CAsteroidExclusionZoneMgr* excl,
-                                   int excludeType)
+                                   Exclusion::ExcludeObjectType excludeType)
 {
     ICamera* const cam = AsCamera(camera);
 
@@ -725,7 +725,7 @@ void AsteroidBillboardBlock::Draw(CSpaceCamera* camera, Exclusion::CAsteroidExcl
 
     // All doubles. The camera's Cut flag re-scatters every rock.
     double const radiusSq = (double)m_SphereRadius * m_SphereRadius;
-    unsigned char const scatterAll = camera->Cut;
+    bool const scatterAll = camera->Cut;
     double const fadeSq = (double)m_SphereFadeWidth * m_SphereFadeWidth;
     double const invFadeSq = 1.0 / fadeSq;
     double const innerSq = radiusSq - fadeSq;
@@ -773,7 +773,7 @@ void AsteroidBillboardBlock::Draw(CSpaceCamera* camera, Exclusion::CAsteroidExcl
                 if (!PlaceRock(rock, farCenter, scatterAll, radiusSq, excl, excludeType, distSq))
                     continue;
 
-                if (rock->Visible == 0)
+                if (!rock->Visible)
                     continue;
 
                 if (!FadeRock(rock, camPos, forward, distSq, radiusSq, innerSq, invFadeSq))
@@ -820,7 +820,7 @@ void AsteroidBillboardBlock::Draw(CSpaceCamera* camera, Exclusion::CAsteroidExcl
                         for (rockIndex = 0; rockIndex < m_RockCount; ++rockIndex)
                         {
                             AsteroidBillboardRock* const rock = &m_Rocks[rockIndex];
-                            if (rock->Visible == 0)
+                            if (!rock->Visible)
                                 continue;
                             if (!(rock->Alpha < 1.0f))
                                 continue;
@@ -890,12 +890,12 @@ Vector AsteroidBillboardBlock::UpdateBasis(Vector const& forward)
 
 // A camera cut scatters the whole field. Otherwise replace only rocks outside the sphere.
 // A false result skips this rock for the frame.
-bool AsteroidBillboardBlock::PlaceRock(AsteroidBillboardRock* rock, Vector const& farCenter, unsigned char scatterAll,
+bool AsteroidBillboardBlock::PlaceRock(AsteroidBillboardRock* rock, Vector const& farCenter, bool scatterAll,
                                        double radiusSq, Exclusion::CAsteroidExclusionZoneMgr* excl,
-                                       int excludeType, double& distSq)
+                                       Exclusion::ExcludeObjectType excludeType, double& distSq)
 {
     Vector const& rockPos = rock->Pos;
-    if (scatterAll != 0)
+    if (scatterAll)
     {
         // Anywhere inside the sphere.
         Vector const offset = RandomInsideSphere(m_SphereRadius);
@@ -906,29 +906,29 @@ bool AsteroidBillboardBlock::PlaceRock(AsteroidBillboardRock* rock, Vector const
         // Outside the zone (immersion exactly 0) -> hidden.
         if (m_ZoneRef != nullptr && m_ZoneRef->GetImmersion(rockPos) == 0.0f)
         {
-            rock->Visible = 0;
+            rock->Visible = false;
             return false;
         }
-        rock->Visible = 1;
+        rock->Visible = true;
         if (excl != nullptr)
         {
             float exclusionDepth = EXCLUSION_DIST_NONE;
             if (excl->IsExcluded(rockPos,
-                                  (Exclusion::ExcludeObjectType)excludeType,
+                                  excludeType,
                                   &exclusionDepth))
             {
-                rock->Visible = 0;
+                rock->Visible = false;
                 return false;
             }
             if (exclusionDepth > 0.0f)
             {
                 if (rock->Phase > exclusionDepth)
-                    rock->Visible = 0;
+                    rock->Visible = false;
             }
             else
             {
                 if (rock->Phase > m_DensityScale)
-                    rock->Visible = 0;
+                    rock->Visible = false;
             }
         }
 
@@ -947,7 +947,7 @@ bool AsteroidBillboardBlock::PlaceRock(AsteroidBillboardRock* rock, Vector const
         if (distSq > radiusSq + ROCK_KEEP_MARGIN_SQ)
         {
             // Respawned on the sphere's surface, invisible (alpha 0) for this frame.
-            rock->Visible = 1;
+            rock->Visible = true;
             Vector const dir = RandomOnUnitSphere();
             float const radius = m_SphereRadius;
             float const offsetZ = (float)((double)radius * dir.z);
@@ -958,7 +958,7 @@ bool AsteroidBillboardBlock::PlaceRock(AsteroidBillboardRock* rock, Vector const
 
             if (m_ZoneRef != nullptr && m_ZoneRef->GetImmersion(rockPos) == 0.0f)
             {
-                rock->Visible = 0;
+                rock->Visible = false;
                 return false;
             }
             // Without an exclusion manager nothing more this frame.
@@ -966,21 +966,21 @@ bool AsteroidBillboardBlock::PlaceRock(AsteroidBillboardRock* rock, Vector const
                 return false;
             float exclusionDepth = EXCLUSION_DIST_NONE;
             if (excl->IsExcluded(rockPos,
-                                  (Exclusion::ExcludeObjectType)excludeType,
+                                  excludeType,
                                   &exclusionDepth))
             {
-                rock->Visible = 0;
+                rock->Visible = false;
                 return false;
             }
             if (exclusionDepth > 0.0f)
             {
                 if (rock->Phase > exclusionDepth)
-                    rock->Visible = 0;
+                    rock->Visible = false;
             }
             else
             {
                 if (rock->Phase > m_DensityScale)
-                    rock->Visible = 0;
+                    rock->Visible = false;
             }
             return false;
         }
@@ -1042,18 +1042,18 @@ bool AsteroidBillboardBlock::FadeRock(AsteroidBillboardRock* rock, Vector const&
 // Helpers local to this file.
 namespace
 {
-    // rand() returns 0..0x7fff, scaled by 1/32768. 1 only when strictly above 0.5.
-    unsigned char BillboardRandomBool()
+    // rand() returns 0..0x7fff, scaled by 1/32768. true only when strictly above 0.5.
+    bool BillboardRandomBool()
     {
         double const unit = (double)rand() * RAND_SCALE;
-        return unit > 0.5 ? 1 : 0;
+        return unit > 0.5;
     }
     constexpr float BILLBOARD_MARGIN_SCALE = 1.25f;
 } // namespace
 
 // The two quality scalars, then EnsureRocks, which rebuilds the rock
 // array at the new m_CountScale / m_StartDistScale. Called from the [AsteroidBillboards] header (before
-// ParseINI, m_Parsed still 0, so the rebuild only frees) and from the detail slider
+// ParseINI, m_Parsed still false, so the rebuild only frees) and from the detail slider
 // (CliAsteroid::ApplyDetail).
 // Retail: 0x00550000
 void AsteroidBillboardBlock::SetQuality(float detail)
@@ -1099,7 +1099,7 @@ void AsteroidBillboardBlock::ApplyTints(ColorRGB const* diffuse, ColorRGB const*
 void AsteroidBillboardBlock::ParseINI(INIReader& reader, ShapeDB* shapes)
 {
     m_FadeDistPercent = DEFAULT_FADE_DIST_PERCENT;
-    m_Parsed = 1;
+    m_Parsed = true;
 
     if (!reader.ReadValue())
         return;
@@ -1164,7 +1164,7 @@ void AsteroidBillboardBlock::EnsureRocks()
     if (m_Rocks != nullptr)
         operator delete(m_Rocks);
 
-    if (m_Parsed == 0)
+    if (!m_Parsed)
         return;
 
     m_RockCount = (int)((double)m_Count * m_CountScale);
@@ -1191,7 +1191,7 @@ void AsteroidBillboardBlock::EnsureRocks()
         rock->HalfSize = (float)(
             ((double)rand() * range * RAND_SCALE + m_SizeMin) * 0.5);
         rock->Alpha = 1.0f;
-        rock->Visible = 1;
+        rock->Visible = true;
         // Four rand() draws, in field order.
         rock->FlipU = BillboardRandomBool();
         rock->FlipV = BillboardRandomBool();

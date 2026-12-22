@@ -92,8 +92,8 @@ CCliDynamicAsteroidGameobj::CCliDynamicAsteroidGameobj(CliDynamicAsteroid* owner
     m_Companion.Sound = nullptr;
     m_Companion.Effect = nullptr;
     m_Companion.Light = nullptr;
-    m_Active = 0;
-    m_Placed = 0;
+    m_Active = false;
+    m_Placed = false;
     m_Object = nullptr;
     m_Nickname.ID = 0;
 }
@@ -154,7 +154,7 @@ void CCliDynamicAsteroidGameobj::OnCollision(ClientCollisionRecord const* contac
     other->OnSurfaceCollisionHit(contact, otherSubObjID, this,
                    reinterpret_cast<void const*>((uintptr_t)SUBOBJ_ID_NONE));
 
-    if (m_Active == 0)
+    if (!m_Active)
         return;
     CObject* const otherObj = other->GetObject();
     if (otherObj == nullptr || !IsObjectClass(otherObj, CObject::CLASS_PROJECTILE))
@@ -207,7 +207,7 @@ void CCliDynamicAsteroidGameobj::OnCollision(ClientCollisionRecord const* contac
 // Retail: 0x005255e0
 void CCliDynamicAsteroidGameobj::Explode(Vector const* pos)
 {
-    m_Active = 0;
+    m_Active = false;
     if (m_Object != nullptr)
         PhySys::SetCollisionState(m_Object, false);
     m_EffectList.Remove(&m_Companion);
@@ -328,8 +328,8 @@ CliDynamicAsteroid* CliDynamicAsteroid::Construct(CmnAsteroid::AsteroidField* cm
     m_PlacementRadiusInner = 75.0f;
     m_Arch = nullptr;
     m_SlotPtrs = nullptr;
-    m_SpawnAllowed = 0;
-    m_AnyVisible = 0;
+    m_SpawnAllowed = false;
+    m_AnyVisible = false;
     m_Zone = nullptr;
     m_Material = nullptr;
     m_Mesh = nullptr;
@@ -536,8 +536,8 @@ CCliDynamicAsteroidGameobj* CliDynamicAsteroid::Spawn()
         PhySys::SetCollisionState(go->GetObject(), false);
     go->PostCreateInit();
     ClientObjDB_RegisterGameobj(go, false);
-    go->m_Active = 0;
-    go->m_Placed = 0;
+    go->m_Active = false;
+    go->m_Placed = false;
     return go;
 }
 
@@ -597,21 +597,21 @@ void CliDynamicAsteroid::Update(CSpaceCamera* cam, float dt,
         IsObjectClass(playerObj, CObject::CLASS_SHIP) &&
         static_cast<CShip*>(playerObj)->IsUsingTradelane())
     {
-        m_SpawnAllowed = 0;
+        m_SpawnAllowed = false;
     }
     else if (m_Zone != nullptr && !(m_Zone->GetImmersion(centre) > SPAWN_IMMERSION))
     {
-        m_SpawnAllowed = 0;
+        m_SpawnAllowed = false;
     }
     else
     {
-        m_SpawnAllowed = 1;
+        m_SpawnAllowed = true;
     }
     // An excluded centre blocks it too.
-    if (m_SpawnAllowed != 0 && exclusionMgr != nullptr)
+    if (m_SpawnAllowed && exclusionMgr != nullptr)
     {
         m_SpawnAllowed =
-            exclusionMgr->IsExcluded(centre, Exclusion::EOT_DYNAMIC_ASTEROID, nullptr) ? 0 : 1;
+            !exclusionMgr->IsExcluded(centre, Exclusion::EOT_DYNAMIC_ASTEROID, nullptr);
     }
 
     // The recycle distance and the fade band are kept as doubles.
@@ -620,14 +620,14 @@ void CliDynamicAsteroid::Update(CSpaceCamera* cam, float dt,
     double const farSq = FAR_FACTOR * radiusSq;
     double const fadeSq = radiusSq * FADE_FACTOR;
     double const bandStart = farSq - fadeSq;
-    m_AnyVisible = 0;
+    m_AnyVisible = false;
 
     for (int index = 0; index < m_SlotCount; ++index)
     {
         CCliDynamicAsteroidGameobj* go = m_SlotPtrs[index];
         float distSq = 0.0f;
         bool fade = false;
-        if (go != nullptr && go->m_Placed != 0)
+        if (go != nullptr && go->m_Placed)
         {
             // Summed z, y, then x, stored as a float; inside the recycle distance -> the fade.
             Vector const& pos = go->GetPosition();
@@ -638,23 +638,23 @@ void CliDynamicAsteroid::Update(CSpaceCamera* cam, float dt,
             if (!(distSq > farSq))
                 fade = true;
             else
-                go->m_Placed = 0;
+                go->m_Placed = false;
         }
 
         if (fade)
         {
-            if (m_SlotPtrs[index]->m_Active == 0)
+            if (!m_SlotPtrs[index]->m_Active)
                 continue;
             double alpha = 1.0;
             if (distSq > bandStart)
                 alpha = (farSq - distSq) / fadeSq;
             m_SlotPtrs[index]->m_Alpha = (float)alpha;
             if (alpha > VISIBLE_ALPHA)
-                m_AnyVisible = 1;
+                m_AnyVisible = true;
             continue;
         }
 
-        if (m_SpawnAllowed == 0)
+        if (!m_SpawnAllowed)
         {
             // Out of range with spawning blocked -- released.
             if (m_SlotPtrs[index] != nullptr)
@@ -673,7 +673,7 @@ void CliDynamicAsteroid::Update(CSpaceCamera* cam, float dt,
             g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", __FILE__, __LINE__,
                   "dynamic asteroid not created");
         }
-        if (m_SlotPtrs[index]->m_Placed != 0)
+        if (m_SlotPtrs[index]->m_Placed)
         {
             g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", __FILE__, __LINE__,
                   "dynamic asteroid should be flagged as !valid_pos");
@@ -704,7 +704,7 @@ void CliDynamicAsteroid::Update(CSpaceCamera* cam, float dt,
         bool live = false;
         if (particle != nullptr && (particle->EffectFlags & EFFECT_FLAG_DEACTIVATED) == 0)
             live = true;
-        else if (sound != nullptr && sound->IsActive() != 0)
+        else if (sound != nullptr && sound->IsActive())
             live = true;
         else if (light != nullptr && light->GetAnim().Keys == nullptr)
             live = true;
@@ -731,15 +731,15 @@ void CliDynamicAsteroid::Update(CSpaceCamera* cam, float dt,
             }
         }
 
-        m_SlotPtrs[index]->m_Placed = 1;
-        m_SlotPtrs[index]->m_Active = 1;
-        m_AnyVisible = 1;
+        m_SlotPtrs[index]->m_Placed = true;
+        m_SlotPtrs[index]->m_Active = true;
+        m_AnyVisible = true;
     }
 }
 
 // Save the camera position for loot checks, then share one mesh upload across visible slots.
 // Retail: 0x005261b0
-void CliDynamicAsteroid::Draw(CSpaceCamera* cam, unsigned char* ambientDone, CliAsteroid* field)
+void CliDynamicAsteroid::Draw(CSpaceCamera* cam, bool* ambientDone, CliAsteroid* field)
 {
     if (GetGameOption(GAME_OPT_DYN_ASTEROIDS) == 0)
         return;
@@ -752,7 +752,7 @@ void CliDynamicAsteroid::Draw(CSpaceCamera* cam, unsigned char* ambientDone, Cli
     ICamera* const camera = AsCamera(cam);
     const Vector* const camPos = camera->GetPosition();
     m_CameraPos = *camPos;
-    if (m_AnyVisible == 0)
+    if (!m_AnyVisible)
         return;
 
     IVertexBufferManager* const vbMgr = DALib::g_VertexBuffer;
@@ -777,7 +777,7 @@ void CliDynamicAsteroid::Draw(CSpaceCamera* cam, unsigned char* ambientDone, Cli
     pipe->SetRenderState(D3DRS_ALPHAREF, ASTEROID_ALPHA_REF_BLEND);
 
     // The material; without LIGHTING the ambient is the diffuse (and its alpha).
-    unsigned char blending = 0;
+    bool blending = false;
     D3DMATERIAL8 material = {};
     int const lighting = GetGameOption(GAME_OPT_LIGHTING);
     material.Diffuse.r = m_TintedDiffuse0;
@@ -802,16 +802,16 @@ void CliDynamicAsteroid::Draw(CSpaceCamera* cam, unsigned char* ambientDone, Cli
     for (int index = 0; index < m_SlotCount; ++index)
     {
         CCliDynamicAsteroidGameobj* const go = m_SlotPtrs[index];
-        if (go == nullptr || go->m_Active == 0)
+        if (go == nullptr || !go->m_Active)
             continue;
         if (go->m_Alpha <= VISIBLE_ALPHA)
             continue;
 
         // The field's ambient pass once per frame.
-        if (*ambientDone == 0)
+        if (!*ambientDone)
         {
             field->LightAround(cam, ASTEROID_LIGHT_AHEAD);
-            *ambientDone = 1;
+            *ambientDone = true;
         }
 
         // PIPELINE_STATE_VIEWSPACE_LIGHTS set -> the combined modelview; otherwise world and
@@ -839,13 +839,13 @@ void CliDynamicAsteroid::Draw(CSpaceCamera* cam, unsigned char* ambientDone, Cli
         {
             ApplyRsTable(pipe, RS_ASTEROID_OPAQUE);
             pipe->SetRenderState(D3DRS_ALPHAREF, ASTEROID_ALPHA_REF_OPAQUE);
-            blending = 0;
+            blending = false;
         }
-        else if (blending == 0)
+        else if (!blending)
         {
             ApplyRsTable(pipe, RS_ASTEROID_BLEND);
             pipe->SetRenderState(D3DRS_ALPHAREF, ASTEROID_ALPHA_REF_BLEND);
-            blending = 1;
+            blending = true;
         }
 
         pipe->SetMaterial(&material);

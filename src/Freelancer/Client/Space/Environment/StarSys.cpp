@@ -99,7 +99,7 @@ namespace
 
     // The scripted music override (StarSysSetMusicOverride / StarSysClearMusicOverride).
     // StarSysEnter resets it on every system enter.
-    unsigned char s_MusicOverrideNoFade = 0;
+    bool s_MusicOverrideNoFade = false;
     float s_MusicOverrideFade = 0.0f;
     unsigned s_MusicOverrideTrack = 0;
     unsigned s_MusicOverrideBattle = 0;
@@ -123,13 +123,13 @@ namespace
         MUSIC_STATE_OVERRIDE = 3,
         MUSIC_STATE_SILENT = 4 // the player's ship is jumping
     };
-    int s_MusicState = MUSIC_STATE_SPACE;
+    MusicState s_MusicState = MUSIC_STATE_SPACE;
     unsigned s_MusicTrack = 0;
-    unsigned char s_MusicCrossFading = 0;
+    bool s_MusicCrossFading = false;
     float s_MusicCrossFadeTime = 0.0f;
-    unsigned char s_MusicBattleHit = 0;
+    bool s_MusicBattleHit = false;
     float s_MusicDangerScanTime = 0.0f;
-    unsigned char s_MusicDanger = 0;
+    bool s_MusicDanger = false;
 
     // Player collisions are not reported until this client time.
     double s_PlayerCollisionsSuppressedUntil = 0.0;
@@ -885,15 +885,15 @@ void StarSysEnter(unsigned systemID)
     s_MusicSystemDanger = 0;
     s_MusicOverrideSpace = 0;
     s_MusicSystemSpace = 0;
-    s_MusicOverrideNoFade = 1;
+    s_MusicOverrideNoFade = true;
     s_MusicOverrideFade = MUSIC_DEFAULT_FADE;
     s_MusicState = MUSIC_STATE_SPACE;
     s_MusicTrack = 0;
-    s_MusicCrossFading = 0;
+    s_MusicCrossFading = false;
     s_MusicCrossFadeTime = 0.0f;
-    s_MusicBattleHit = 0;
+    s_MusicBattleHit = false;
     s_MusicDangerScanTime = MUSIC_DANGER_SCAN_NOW;
-    s_MusicDanger = 0;
+    s_MusicDanger = false;
 
     PreloadSystemObjectArchetypes(&systemID);
 
@@ -1057,8 +1057,8 @@ void StarSysUpdate(float dt)
     }
 
     bool const wasBattle = s_MusicState == MUSIC_STATE_BATTLE;
-    bool const battleHit = s_MusicBattleHit == 1;
-    s_MusicBattleHit = 0;
+    bool const battleHit = s_MusicBattleHit;
+    s_MusicBattleHit = false;
 
     bool playerJumping = false;
     {
@@ -1074,11 +1074,11 @@ void StarSysUpdate(float dt)
     double crossFade = 0.0;
     if (wasBattle && battleHit)
     {
-        s_MusicCrossFading = 1;
+        s_MusicCrossFading = true;
         crossFade = (double)dt;
         timeCrossFade = true;
     }
-    else if (s_MusicCrossFading != 0)
+    else if (s_MusicCrossFading)
     {
         crossFade = (double)s_MusicCrossFadeTime + (double)dt;
         timeCrossFade = true;
@@ -1088,15 +1088,15 @@ void StarSysUpdate(float dt)
         s_MusicCrossFadeTime = (float)crossFade;
         if (crossFade >= (double)g_MusicCrossFadeDelay)
         {
-            s_MusicCrossFading = 0;
+            s_MusicCrossFading = false;
             s_MusicCrossFadeTime = 0.0f;
             s_MusicDangerScanTime = MUSIC_DANGER_SCAN_NOW;
         }
     }
 
     if (overrideTrack != 0)
-        s_MusicCrossFading = 0;
-    else if (s_MusicCrossFading != 0)
+        s_MusicCrossFading = false;
+    else if (s_MusicCrossFading)
         return;
 
     // The unrounded sum is compared.
@@ -1104,14 +1104,14 @@ void StarSysUpdate(float dt)
     s_MusicDangerScanTime = (float)scanTime;
     if (scanTime >= MUSIC_DANGER_SCAN_SECONDS)
     {
-        s_MusicDanger = ScannerSeesHostile() ? 1 : 0;
+        s_MusicDanger = ScannerSeesHostile();
         s_MusicDangerScanTime = 0.0f;
     }
 
-    int state = MUSIC_STATE_SPACE;
+    MusicState state = MUSIC_STATE_SPACE;
     if (battleHit)
         state = MUSIC_STATE_BATTLE;
-    else if (s_MusicDanger != 0)
+    else if (s_MusicDanger)
         state = MUSIC_STATE_DANGER;
     else
         state = playerJumping ? MUSIC_STATE_SILENT : MUSIC_STATE_SPACE;
@@ -1121,7 +1121,7 @@ void StarSysUpdate(float dt)
     if (state != s_MusicState)
     {
         s_MusicState = state;
-        s_MusicCrossFading = 1;
+        s_MusicCrossFading = true;
         s_MusicCrossFadeTime = 0.0f;
     }
 
@@ -1147,7 +1147,8 @@ void StarSysUpdate(float dt)
 
     if (s_MusicTrack != track)
     {
-        SetClientBackgroundMusic(track, s_MusicOverrideNoFade, s_MusicOverrideFade);
+        SetClientBackgroundMusic(track, s_MusicOverrideNoFade ? SOUND_KEY_LOOP : 0u,
+                                 s_MusicOverrideFade);
         s_MusicTrack = track;
     }
 }
@@ -1175,13 +1176,13 @@ void StarSysPreloadVoiceMessage(unsigned voiceID, unsigned msgID)
 void StarSysSetMusicOverride(unsigned spaceMusic, unsigned dangerMusic, unsigned battleMusic,
                              unsigned overrideMusic, float fade, bool noFadeFlag)
 {
-    // The byte flag stores the negation of noFadeFlag.
+    // The flag stores the negation of noFadeFlag.
     s_MusicOverrideSpace = spaceMusic;
     s_MusicOverrideTrack = overrideMusic;
     s_MusicOverrideDanger = dangerMusic;
     s_MusicOverrideBattle = battleMusic;
     s_MusicOverrideFade = fade;
-    s_MusicOverrideNoFade = noFadeFlag ? 0 : 1;
+    s_MusicOverrideNoFade = !noFadeFlag;
 }
 
 // Retail: 0x00553380
@@ -1192,7 +1193,7 @@ void StarSysClearMusicOverride()
     s_MusicOverrideDanger = 0;
     s_MusicOverrideSpace = 0;
     s_MusicOverrideFade = MUSIC_DEFAULT_FADE;
-    s_MusicOverrideNoFade = 1;
+    s_MusicOverrideNoFade = true;
 }
 
 // Flag battle music for damage between the player and an object hostile to the player.
@@ -1216,12 +1217,12 @@ void StarSysNoteDamage(IObjRW* victim, DamageList const* damage)
     {
         if (GetAttitudeClass(PlayerObjRW(), victim) == ATTITUDE_HOSTILE)
         {
-            s_MusicBattleHit = 1;
+            s_MusicBattleHit = true;
             return;
         }
     }
     if (hostileHitPlayer)
-        s_MusicBattleHit = 1;
+        s_MusicBattleHit = true;
 }
 
 // shipID identifies the ship changing target. Only the player ship can trigger battle music here.
@@ -1245,7 +1246,7 @@ void StarSysNoteTargetChange(unsigned shipID)
     if (target == nullptr)
         return;
     if (GetAttitudeClass(PlayerObjRW(), target) == ATTITUDE_HOSTILE)
-        s_MusicBattleHit = 1;
+        s_MusicBattleHit = true;
 }
 
 // Retail: 0x005544d0
@@ -1279,7 +1280,7 @@ bool IsPlayerGroupMember(IObjInspect const* playerShip, IObjInspect const* other
 
 // Classify the viewer's attitude toward the target. Missing objects and failed queries are neutral.
 // Retail: 0x0045a490
-int GetAttitudeClass(IObjInspect const* target, IObjInspect const* viewer)
+AttitudeClass GetAttitudeClass(IObjInspect const* target, IObjInspect const* viewer)
 {
     if (target == nullptr || viewer == nullptr)
         return ATTITUDE_NEUTRAL;

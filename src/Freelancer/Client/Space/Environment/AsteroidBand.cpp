@@ -93,7 +93,7 @@ void AsteroidBand::Init()
     m_FadeDist[2] = 100000.0f;
     m_FadeDist[3] = 130000.0f;
     m_Offset = 0.0f;
-    m_OffsetPercent = 0;
+    m_OffsetPercent = false;
     m_TextureAspect = 1.0f;
     m_VertIncrease = 1;
     m_Pieces = nullptr;
@@ -129,7 +129,7 @@ void AsteroidBand::SetAmbientIncrease(ColorRGB const* rgb)
 // Retail: 0x0054c630
 void AsteroidBand::ParseINI(INIReader& reader, ShapeDB* shapes)
 {
-    m_Lit = 0; // the pad bytes after it untouched
+    m_Lit = false; // the pad bytes after it untouched
     m_UpdateCount = 0;
     m_AmbientIntensity = 1.0f;
     m_RenderParts = 1;
@@ -156,12 +156,12 @@ void AsteroidBand::ParseINI(INIReader& reader, ShapeDB* shapes)
         }
         else if (reader.IsValue("offset_dist"))
         {
-            m_OffsetPercent = 0;
+            m_OffsetPercent = false;
             m_Offset = reader.GetValueFloat(0);
         }
         else if (reader.IsValue("offset_percent"))
         {
-            m_OffsetPercent = 1;
+            m_OffsetPercent = true;
             m_Offset = reader.GetValueFloat(0);
         }
         else if (reader.IsValue("color_shift"))
@@ -193,7 +193,7 @@ void AsteroidBand::ParseINI(INIReader& reader, ShapeDB* shapes)
         }
         else if (reader.IsValue("cull_mode"))
         {
-            m_CullMode = FloatToIntTrunc(reader.GetValueFloat(0));
+            m_CullMode = (AsteroidBandCull)FloatToIntTrunc(reader.GetValueFloat(0));
         }
         else if (reader.IsValue("ambient_intensity"))
         {
@@ -331,7 +331,7 @@ void AsteroidBand::BakeLighting()
             part->ColorBack[c] = ClampTintUpper(back[c]);
         }
     }
-    m_Lit = 1;
+    m_Lit = true;
 }
 
 // Fade by squared camera distance and viewing angle. Facing selects the lit side in DrawPiece.
@@ -382,7 +382,7 @@ void AsteroidBandParticle::UpdateFade(Vector const* camPos, float innerSq, float
     Vector const* const n = &Normal;
     double const inv = 1.0 / sqrt(distSq);
     double const dot = (dz * inv * n->z + dy * inv * n->y) + dx * inv * n->x;
-    Facing = (dot > 0.0) ? 1 : 0;
+    Facing = dot > 0.0;
     // |dot| rounded to float.
     float const absDot = (float)fabs(dot);
     if (absDot < BAND_EDGE_ON_CUTOFF)
@@ -401,7 +401,7 @@ void AsteroidBandParticle::UpdateFade(Vector const* camPos, float innerSq, float
 // Retail: 0x0054d410
 void AsteroidBand::Update(Vector const* camPos)
 {
-    if (m_Lit == 0)
+    if (!m_Lit)
     {
         ++m_UpdateCount;
         if (m_UpdateCount > 1)
@@ -429,7 +429,7 @@ void AsteroidBand::Update(Vector const* camPos)
 // Retail: 0x0054d4e0
 void AsteroidBand::DrawPiece(int pieceIndex)
 {
-    if (m_Lit == 0)
+    if (!m_Lit)
         BakeLighting();
 
     // rel = pieceIndex - FirstPiece; >= m_RenderParts or < 0 -> 0.
@@ -446,7 +446,7 @@ void AsteroidBand::DrawPiece(int pieceIndex)
     int const vertInc = m_VertIncrease;
     float const invVertInc = (float)(1.0 / (double)vertInc);
     int const pointCount = m_ParticleCount;
-    int const cullMode = this->m_CullMode;
+    AsteroidBandCull const cullMode = this->m_CullMode;
     AsteroidBandParticle* const particles = this->m_Particles;
 
     // A shape binds its frame-0 handle, null included.
@@ -486,16 +486,16 @@ void AsteroidBand::DrawPiece(int pieceIndex)
 
             AsteroidBandParticle* const partA = &particles[aIdx];
             AsteroidBandParticle* const partB = &particles[wrapIdx];
-            unsigned char const flagA = partA->Facing;
-            unsigned char const flagB = partB->Facing;
+            bool const flagA = partA->Facing;
+            bool const flagB = partB->Facing;
 
             bool draw = false;
             if (pass == 0)
             {
-                if (flagA == 0 || flagB == 0)
+                if (!flagA || !flagB)
                     draw = true;
             }
-            else if (pass != 1 || (flagA != 0 && flagB != 0))
+            else if (pass != 1 || (flagA && flagB))
             {
                 draw = true;
             }
@@ -506,7 +506,7 @@ void AsteroidBand::DrawPiece(int pieceIndex)
                 float alphaB = partB->Fade;
                 float* colorA = nullptr;
                 float* colorB = nullptr;
-                if (flagA == 0)
+                if (!flagA)
                 {
                     if (cullMode == ASTEROID_BAND_CULL_BACK)
                         alphaA = 0.0f;
@@ -518,7 +518,7 @@ void AsteroidBand::DrawPiece(int pieceIndex)
                         alphaA = 0.0f;
                     colorA = partA->ColorFront;
                 }
-                if (flagB == 0)
+                if (!flagB)
                 {
                     if (cullMode == ASTEROID_BAND_CULL_BACK)
                         alphaB = 0.0f;
@@ -591,7 +591,7 @@ void AsteroidBand::BuildExclusionRings()
     if (this->m_Particles != nullptr)
         operator delete(this->m_Particles);
 
-    m_Lit = 0;
+    m_Lit = false;
     m_UpdateCount = 0;
 
     // An exclusion band whose zone was not found (logged at load) gets no ring: no particles
@@ -632,7 +632,7 @@ void AsteroidBand::BuildExclusionRings()
             part->ColorBack[2] = 0.2f;
             part->Fade = 1.0f;
             part->HalfHeight = 1000.0f;
-            part->Facing = 1;
+            part->Facing = true;
         }
     }
     this->m_Particles = particles;
@@ -670,7 +670,7 @@ void AsteroidBand::BuildExclusionRings()
     float const offset = this->m_Offset;
     float radiusX = 0.0f;
     float radiusZ = 0.0f;
-    if (m_OffsetPercent != 0)
+    if (m_OffsetPercent)
     {
         radiusX = size.x * offset;
         radiusZ = offset * size.z;

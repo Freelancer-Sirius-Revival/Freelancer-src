@@ -59,8 +59,8 @@ enum StarSphereQuality
 struct StarSphereBackground
 {
     StarSphereLayer Layers[STAR_SPHERE_LAYER_COUNT];
-    int CurrentQuality;
-    int DesiredQuality; // written by the star_sphere perf option
+    StarSphereQuality CurrentQuality;
+    StarSphereQuality DesiredQuality; // written by the star_sphere perf option
 
     StarSphereBackground();
     ~StarSphereBackground();
@@ -148,7 +148,7 @@ enum AttitudeClass
 // The viewer's attitude towards the target. Pass (player, other) for the other object's
 // attitude towards the player. A missing object or failed query counts as neutral.
 struct IObjInspect;
-int GetAttitudeClass(IObjInspect const* target, IObjInspect const* viewer);
+AttitudeClass GetAttitudeClass(IObjInspect const* target, IObjInspect const* viewer);
 // other is the ship of another player in the (multiplayer) group of playerShip. Group members
 // count as neutral where reputation alone would make them hostile.
 bool IsPlayerGroupMember(IObjInspect const* playerShip, IObjInspect const* other);

@@ -335,7 +335,7 @@ void CNebulaEffect::AmbientTick(Vector const* camPos3)
     }
 
     float intensity = m_DynAmbientIntensity;
-    if (m_BackLightningFlash != 0)
+    if (m_BackLightningFlash)
         intensity = intensity + m_DynIntensityIncrease;
 
     // Flick stays unrounded (x87).
@@ -547,7 +547,7 @@ void CNebulaEffect::ParseNebulaLightSection(INIReader& reader)
     {
         if (reader.IsValue("ambient"))
         {
-            m_HasAmbient = 1;
+            m_HasAmbient = true;
             m_Ambient[0] = (unsigned char)(int)reader.GetValueFloat(0);
             m_Ambient[1] = (unsigned char)(int)reader.GetValueFloat(1);
             m_Ambient[2] = (unsigned char)(int)reader.GetValueFloat(2);
@@ -688,9 +688,9 @@ void CNebulaEffect::ParseExclusionZonesSection(INIReader& reader, unsigned syste
 // Retail: 0x00504e60
 void CNebulaEffect::Load(char const* filePath, char const* zoneName)
 {
-    if (m_FlagLoaded != 0)
+    if (m_FlagLoaded)
         Shutdown();
-    m_ReachPending = 1;
+    m_ReachPending = true;
 
     // A missing zone is an FDUMP error and nothing else -- the zone's GetShape is called
     // regardless.
@@ -710,7 +710,7 @@ void CNebulaEffect::Load(char const* filePath, char const* zoneName)
     m_FogNear = 0.0f;
     m_ActiveExclusionZone = nullptr;
     m_ExclusionImmersion = 0.0f;
-    m_HasExclusionShell = 0;
+    m_HasExclusionShell = false;
     m_ActiveExclusionShell = nullptr;
     m_BackLightningTimer = -1.0f;
     m_PlaneSlices = 1;
@@ -828,7 +828,7 @@ void CNebulaEffect::Load(char const* filePath, char const* zoneName)
         }
     }
 
-    m_FlagLoaded = 1;
+    m_FlagLoaded = true;
 }
 
 // Screen fog fade overlay, then the lightning (m_Lightning). No test of `this` or
@@ -836,7 +836,7 @@ void CNebulaEffect::Load(char const* filePath, char const* zoneName)
 // Retail: 0x00508b00
 void CNebulaEffect::DrawFogOverlay(CSpaceCamera* camera)
 {
-    if (m_FlagLoaded == 0)
+    if (!m_FlagLoaded)
         return;
     ICamera* const cam = camera;
 
@@ -844,9 +844,9 @@ void CNebulaEffect::DrawFogOverlay(CSpaceCamera* camera)
     bool drawOverlay = true;
     // Only an ordered "less" clears m_FullOverlayDrawn.
     if (*fadePtr < 1.0f)
-        m_FullOverlayDrawn = 0;
+        m_FullOverlayDrawn = false;
     // Otherwise a set m_FullOverlayDrawn goes straight to the lightning.
-    if (!(*fadePtr < 1.0f) && m_FullOverlayDrawn != 0)
+    if (!(*fadePtr < 1.0f) && m_FullOverlayDrawn)
         drawOverlay = false;
     // <= 0 or unordered skips to the lightning.
     else if (!(*fadePtr > 0.0f))
@@ -855,13 +855,13 @@ void CNebulaEffect::DrawFogOverlay(CSpaceCamera* camera)
     if (drawOverlay)
     {
         if (*fadePtr >= 1.0f)
-            m_FullOverlayDrawn = 1;
+            m_FullOverlayDrawn = true;
 
         // Copied before the state calls.
         float const alpha = *fadePtr;
         Win3DSetOrtho2DForCamera(camera);
         Win3DDisable(WIN3D_LIGHTING_CAP);
-        Win3DSetDepthWrite(0);
+        Win3DSetDepthWrite(false);
         Win3DDisable(WIN3D_DEPTH_TEST);
         Win3DDisable(WIN3D_TEXTURE2D); // GL_TEXTURE_2D
         Win3DEnable(WIN3D_BLEND);
@@ -877,7 +877,7 @@ void CNebulaEffect::DrawFogOverlay(CSpaceCamera* camera)
                       0.0f);
         Win3DVertex3f(0.0f, (float)(vp[3] - vp[1]), 0.0f);
         Win3DEnd();
-        Win3DSetDepthWrite(1);
+        Win3DSetDepthWrite(true);
         Win3DEnable(WIN3D_DEPTH_TEST);
         Win3DDisable(WIN3D_BLEND);
         Win3DEnable(WIN3D_CULL_FACE);
@@ -894,7 +894,7 @@ void CNebulaEffect::DrawFogOverlay(CSpaceCamera* camera)
 // Retail: 0x00508cf0
 void CNebulaEffect::DrawFogShell(CSpaceCamera* camera)
 {
-    if (m_FlagLoaded == 0)
+    if (!m_FlagLoaded)
         return;
     // Only an ordered "less" goes on.
     float const fade = m_InsideFade;
@@ -903,7 +903,7 @@ void CNebulaEffect::DrawFogShell(CSpaceCamera* camera)
 
     SetMaterialBatchBinOrder(1, -1);
     DALib::g_Pipeline->SetRenderState(D3DRS_LIGHTING, FALSE);
-    Win3DSetDepthWrite(0);
+    Win3DSetDepthWrite(false);
     Win3DDisable(WIN3D_DEPTH_TEST);
     CEngineLight::ClearRegisteredList();
     DALib::g_Pipeline->SetRenderState(D3DRS_AMBIENT, AMBIENT_WHITE);
@@ -916,7 +916,7 @@ void CNebulaEffect::DrawFogShell(CSpaceCamera* camera)
 
     SetMaterialBatchBinOrder(1, 1);
     DALib::g_Pipeline->SetRenderState(D3DRS_LIGHTING, TRUE);
-    Win3DSetDepthWrite(1);
+    Win3DSetDepthWrite(true);
     Win3DEnable(WIN3D_DEPTH_TEST);
 }
 
@@ -925,7 +925,7 @@ void CNebulaEffect::DrawFogShell(CSpaceCamera* camera)
 // Retail: 0x00508e00
 void CNebulaEffect::DrawExteriorBitsPass(CSpaceCamera* camera)
 {
-    if (m_FlagLoaded == 0)
+    if (!m_FlagLoaded)
         return;
     float const farZ = m_FogStart;
     float const nearValue = m_FogNear;
@@ -938,7 +938,7 @@ void CNebulaEffect::DrawExteriorBitsPass(CSpaceCamera* camera)
 
     SetMaterialBatchBinOrder(1, -1);
     DALib::g_Pipeline->SetRenderState(D3DRS_LIGHTING, FALSE);
-    Win3DSetDepthWrite(0);
+    Win3DSetDepthWrite(false);
     Win3DDisable(WIN3D_DEPTH_TEST);
     CEngineLight::ClearRegisteredList();
     DALib::g_Pipeline->SetRenderState(D3DRS_AMBIENT, AMBIENT_WHITE);
@@ -947,7 +947,7 @@ void CNebulaEffect::DrawExteriorBitsPass(CSpaceCamera* camera)
 
     SetMaterialBatchBinOrder(1, 1);
     DALib::g_Pipeline->SetRenderState(D3DRS_LIGHTING, TRUE);
-    Win3DSetDepthWrite(1);
+    Win3DSetDepthWrite(true);
     Win3DEnable(WIN3D_DEPTH_TEST);
     Win3DDisable(WIN3D_FOG); // GL_FOG
 }
@@ -957,9 +957,9 @@ void CNebulaEffect::DrawExteriorBitsPass(CSpaceCamera* camera)
 // Retail: 0x00508f20
 void CNebulaEffect::DrawExclusionShell(CSpaceCamera* camera)
 {
-    if (m_FlagLoaded == 0)
+    if (!m_FlagLoaded)
         return;
-    if (m_HasExclusionShell == 0)
+    if (!m_HasExclusionShell)
         return;
 
     // Depth test and culling are left alone.
@@ -969,7 +969,7 @@ void CNebulaEffect::DrawExclusionShell(CSpaceCamera* camera)
     int savedAmbient = 0;
     DALib::g_Pipeline->GetRenderState(D3DRS_AMBIENT, &savedAmbient);
     DALib::g_Pipeline->SetRenderState(D3DRS_AMBIENT, AMBIENT_WHITE);
-    Win3DSetDepthWrite(0);
+    Win3DSetDepthWrite(false);
     Win3DDisable(WIN3D_FOG);
 
     // Kept on the FPU.
@@ -1010,7 +1010,7 @@ void CNebulaEffect::DrawExclusionShell(CSpaceCamera* camera)
     DALib::g_Pipeline->SetRenderState(D3DRS_CULLMODE, D3DCULL_CW);
     DALib::g_Pipeline->SetRenderState(D3DRS_LIGHTING, TRUE);
     DALib::g_Pipeline->SetRenderState(D3DRS_AMBIENT, savedAmbient);
-    Win3DSetDepthWrite(1);
+    Win3DSetDepthWrite(true);
 }
 
 // Exterior distance factor against m_Zone, not the active exclusion zone.
@@ -1105,7 +1105,7 @@ ColorRGB* CNebulaEffect::FillFogRGB(ColorRGB* outRGB3)
 
     // The sum is stored as float; the unrounded value is compared below.
     float const accPrev = m_BackLightningTimer;
-    m_BackLightningFlash = 0;
+    m_BackLightningFlash = false;
     float const dt = m_FrameDelta;
     double const acc = (double)dt + accPrev;
     m_BackLightningTimer = (float)acc;
@@ -1113,7 +1113,7 @@ ColorRGB* CNebulaEffect::FillFogRGB(ColorRGB* outRGB3)
     if (accPrev > 0.0f)
     {
         // A sum strictly above the period re-arms the countdown.
-        m_BackLightningFlash = 1;
+        m_BackLightningFlash = true;
         if (acc > period)
         {
             int const r = rand();
@@ -1124,10 +1124,10 @@ ColorRGB* CNebulaEffect::FillFogRGB(ColorRGB* outRGB3)
     }
     else if (acc > 0.0)
     {
-        m_BackLightningFlash = 1;
+        m_BackLightningFlash = true;
     }
 
-    if (m_BackLightningFlash == 0)
+    if (!m_BackLightningFlash)
     {
         ColorRGB const* src = &m_FogColor;
         outRGB3->r = src->r;
@@ -1226,7 +1226,7 @@ float CNebulaEffect::FogFarClamp(float drawFar)
 // Retail: 0x00509770
 unsigned char const* CNebulaEffect::GetAmbientBytes()
 {
-    if (m_HasAmbient == 0)
+    if (!m_HasAmbient)
         return nullptr;
     return m_Ambient;
 }
@@ -1287,18 +1287,18 @@ NebulaCloudsListStorage::~NebulaCloudsListStorage()
 
 // Retail: 0x00504970
 CNebulaEffect::CNebulaEffect()
-    : m_ActiveExclusionZone(nullptr), m_ExclusionImmersion(0), m_HasExclusionShell(0),
+    : m_ActiveExclusionZone(nullptr), m_ExclusionImmersion(0), m_HasExclusionShell(false),
       m_ActiveExclusionShell(nullptr)
 {
     // Bytes not stored below are deliberately left untouched.
-    m_Lightning.Active = 0;
+    m_Lightning.Active = false;
 
     m_ExteriorShapeCount = 0;
     m_ExteriorBitCount = 0;
     m_ExteriorBits = nullptr;
     m_Zone = nullptr;
-    m_FlagLoaded = 0;
-    m_HasAmbient = 0;
+    m_FlagLoaded = false;
+    m_HasAmbient = false;
     m_EquatorBias = 0.0f;
     m_InsideFade = 0.0f;
     m_MaxCloudsReach = 0.0f;
@@ -1308,7 +1308,7 @@ CNebulaEffect::CNebulaEffect()
     // The (empty) zone_shell map is cleared here.
     m_ZoneShells.clear();
 
-    m_BackLightningFlash = 0;
+    m_BackLightningFlash = false;
     m_DynamicLight = nullptr;
     m_FrameDelta = 0.0f;
 
@@ -1317,7 +1317,7 @@ CNebulaEffect::CNebulaEffect()
     m_BitRadiusMin = 1.0f;
     m_BitRadiusMax = 1.0f;
     m_MoveBitPercent = 0.75f;
-    m_CullBackBits = 1;
+    m_CullBackBits = true;
 
     m_ExclusionSortTimer = 0.1f;
     m_ExteriorSortTimer = 10.0f;
@@ -1680,7 +1680,7 @@ void CNebulaEffect::Update(CSpaceCamera* camera, float dt)
 
     // After a (re)load (m_ReachPending), m_MaxCloudsReach = the largest clouds reach, handed
     // to CNebulaExclusionZoneMgr::SetMaxDistance.
-    if (m_ReachPending != 0)
+    if (m_ReachPending)
     {
         m_MaxCloudsReach = 0.0f;
         NebulaCloudsListNode* const sentinel = this->m_Clouds.Sentinel;
@@ -1694,7 +1694,7 @@ void CNebulaEffect::Update(CSpaceCamera* camera, float dt)
         }
         if (m_ExclusionMgr != nullptr)
             m_ExclusionMgr->SetMaxDistance(m_MaxCloudsReach);
-        m_ReachPending = 0;
+        m_ReachPending = false;
     }
 
     ICamera* const cam = camera;
@@ -1702,13 +1702,13 @@ void CNebulaEffect::Update(CSpaceCamera* camera, float dt)
     Vector camPos = *camPosPtr;
     // The camera's cut flag (CSpaceCamera::Cut, raised by CSpaceApp::RaiseActiveCameraCut
     // when the view jumps).
-    unsigned char const cameraCut = camera->Cut;
+    bool const cameraCut = camera->Cut;
 
     // Not yet fully inside (>= and unordered skip): re-orient the exterior bits when
     // m_ExteriorOrientTimer is above the interval or the camera cut, then restart that timer.
     if (m_InsideFade < 1.0)
     {
-        if (m_ExteriorOrientTimer > EXTERIOR_ORIENT_INTERVAL_SECONDS || cameraCut != 0)
+        if (m_ExteriorOrientTimer > EXTERIOR_ORIENT_INTERVAL_SECONDS || cameraCut)
         {
             OrientExteriorBits(camPos.x, camPos.y, camPos.z);
             m_ExteriorOrientTimer = 0.0f;
@@ -1720,7 +1720,7 @@ void CNebulaEffect::Update(CSpaceCamera* camera, float dt)
     // ordered equal skips).
     if (m_InsideFade > 0.0)
     {
-        bool sort = cameraCut != 0;
+        bool sort = cameraCut;
         if (!sort)
             sort = m_ExclusionSortTimer > EXCLUSION_SORT_INTERVAL_SECONDS &&
                    !(m_ExteriorOrientTimer == 0.0f);
@@ -1772,7 +1772,7 @@ void CNebulaEffect::Update(CSpaceCamera* camera, float dt)
             {
                 *exclSlot = nullptr;
                 m_ExclusionImmersion = 0.0f;
-                m_HasExclusionShell = 0;
+                m_HasExclusionShell = false;
                 m_ActiveExclusionShell = nullptr;
             }
         }
@@ -1790,7 +1790,7 @@ void CNebulaEffect::Update(CSpaceCamera* camera, float dt)
                 NebulaZoneShellMap::iterator const found = NebulaFindZoneShell(shells, key);
                 if (found != shells.end())
                 {
-                    m_HasExclusionShell = 1;
+                    m_HasExclusionShell = true;
                     m_ActiveExclusionShell = found->second;
                 }
             }
@@ -1991,7 +1991,7 @@ void CNebulaEffect::DrawFillSheets(float camX, float camY, float camZ)
 
     Win3DDisable(WIN3D_LIGHTING_CAP);
     Win3DDisable(WIN3D_CULL_FACE);
-    Win3DSetDepthWrite(0);
+    Win3DSetDepthWrite(false);
     Win3DDisable(WIN3D_DEPTH_TEST);
     Win3DEnable(WIN3D_BLEND);
     Win3DBindTexture(shape->GetGPUHandle(0));
@@ -2054,7 +2054,7 @@ void CNebulaEffect::DrawFillSheets(float camX, float camY, float camZ)
     // Lighting is left off.
     Win3DEnd();
     Win3DEnable(WIN3D_DEPTH_TEST);
-    Win3DSetDepthWrite(1);
+    Win3DSetDepthWrite(true);
     Win3DDisable(WIN3D_BLEND);
     Win3DEnable(WIN3D_CULL_FACE);
 }
@@ -2139,7 +2139,7 @@ void CNebulaEffect::DrawExteriorBits(CSpaceCamera* camera)
 
     Win3DDisable(WIN3D_LIGHTING_CAP);
     Win3DDisable(WIN3D_CULL_FACE);
-    Win3DSetDepthWrite(0);
+    Win3DSetDepthWrite(false);
     Win3DDisable(WIN3D_DEPTH_TEST);
     Win3DEnable(WIN3D_BLEND);
     Win3DApplyCamera(cam);
@@ -2152,7 +2152,7 @@ void CNebulaEffect::DrawExteriorBits(CSpaceCamera* camera)
     {
         int format = PixelFormatFromD3D(D3DFMT_UNKNOWN);
         DALib::g_TextureLib->GetGroupPixelFormat(boundShape->Texture, nullptr, &format);
-        boundShape->AlphaCache = TextureFormatHasAlpha(format);
+        boundShape->AlphaCache = TextureFormatHasAlpha(format) ? 1 : 0;
     }
     // Also picks the colour call per bit below.
     bool const hasAlpha = boundShape->AlphaCache != 0;
@@ -2218,15 +2218,15 @@ void CNebulaEffect::DrawExteriorBits(CSpaceCamera* camera)
 
         // Facing fade. Dot uses the bit's offset from the zone centre, not its axis.
 
-        int const mode = m_CullBackBits;
-        if (mode != 0 || edgeFade < 1.0f)
+        bool const cullBack = m_CullBackBits;
+        if (cullBack || edgeFade < 1.0f)
         {
             float const sx = bit->Offset.x;
             float const sy = bit->Offset.y;
             float const sz = bit->Offset.z;
             float const inv = 1.0f / sqrtf(sx * sx + sz * sz + sy * sy);
             float const dot = toCam.x * (sx * inv) + toCam.z * (sz * inv) + toCam.y * (sy * inv);
-            if (mode == 0)
+            if (!cullBack)
             {
                 if (dot < EXTERIOR_EDGE_DOT)
                     a = edgeFade * baseAlpha;
@@ -2287,7 +2287,7 @@ void CNebulaEffect::DrawExteriorBits(CSpaceCamera* camera)
     Win3DEnd();
     DALib::g_Pipeline->SetRenderState(D3DRS_ALPHAREF, savedAlphaRef);
     Win3DEnable(WIN3D_DEPTH_TEST);
-    Win3DSetDepthWrite(1);
+    Win3DSetDepthWrite(true);
     Win3DDisable(WIN3D_BLEND);
     Win3DEnable(WIN3D_CULL_FACE);
 
@@ -2303,7 +2303,7 @@ void CNebulaEffect::DrawExteriorBits(CSpaceCamera* camera)
 // Retail: 0x00506cc0
 void CNebulaEffect::Shutdown()
 {
-    if (m_FlagLoaded == 0)
+    if (!m_FlagLoaded)
         return;
 
     m_ExteriorShapeCount = 0;
@@ -2368,7 +2368,7 @@ void CNebulaEffect::Shutdown()
 
     m_Shapes.Clear();
     m_Zone = nullptr;
-    m_FlagLoaded = 0;
+    m_FlagLoaded = false;
 }
 
 // Retail: 0x00504cf0
@@ -2384,7 +2384,7 @@ CNebulaEffect::~CNebulaEffect()
 // Retail: 0x005091a0
 void CNebulaEffect::DrawCloudsPanels(CSpaceCamera* camera)
 {
-    if (m_FlagLoaded == 0)
+    if (!m_FlagLoaded)
         return;
 
     // Every registered light is turned off and depth writes stop.
@@ -2394,7 +2394,7 @@ void CNebulaEffect::DrawCloudsPanels(CSpaceCamera* camera)
     unsigned long savedAmbient = 0;
     PipelineGetRenderState(DALib::g_Pipeline, D3DRS_AMBIENT, &savedAmbient);
     PipelineSetRenderState(DALib::g_Pipeline, D3DRS_AMBIENT, (unsigned long)AMBIENT_WHITE);
-    Win3DSetDepthWrite(0);
+    Win3DSetDepthWrite(false);
 
     FogApplyColorAndRange(&m_FogColor.r, m_FogStart, m_FogEnd);
     PipelineSetRenderState(DALib::g_Pipeline, D3DRS_CULLMODE, D3DCULL_NONE);
@@ -2408,6 +2408,6 @@ void CNebulaEffect::DrawCloudsPanels(CSpaceCamera* camera)
     PipelineSetRenderState(DALib::g_Pipeline, D3DRS_CULLMODE, D3DCULL_CW);
     PipelineSetRenderState(DALib::g_Pipeline, D3DRS_LIGHTING, TRUE);
     PipelineSetRenderState(DALib::g_Pipeline, D3DRS_AMBIENT, savedAmbient);
-    Win3DSetDepthWrite(1);
+    Win3DSetDepthWrite(true);
     Win3DDisable(WIN3D_FOG);
 }

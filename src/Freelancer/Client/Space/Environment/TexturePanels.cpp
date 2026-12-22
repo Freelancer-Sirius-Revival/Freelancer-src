@@ -189,7 +189,7 @@ namespace
     }
 
     // Once-flag of the batch's exit cleanup.
-    unsigned char s_PanelBatcherDtorOnce = 0;
+    bool s_PanelBatcherDtorOnce = false;
 
     // The exit cleanup, once-guarded by s_PanelBatcherDtorOnce: a file-scope object's
     // destructor, as for the effect batch.
@@ -198,9 +198,9 @@ namespace
         // Retail: 0x0050a020
         ~PanelBatcherAtExit()
         {
-            if ((s_PanelBatcherDtorOnce & 1) != 0)
+            if (s_PanelBatcherDtorOnce)
                 return;
-            s_PanelBatcherDtorOnce = (unsigned char)(s_PanelBatcherDtorOnce | 1u);
+            s_PanelBatcherDtorOnce = true;
             s_PanelBatcher.Destroy();
         }
     };
@@ -305,7 +305,7 @@ float* Vec3AddInPlace(float* color, float const* other)
 // dropped). GetGPUHandle returns null for a reference that holds no record, so the handles
 // need no separate test.
 // Retail: 0x0050b2d0
-int CTexturePanels::SetupPipeline()
+bool CTexturePanels::SetupPipeline()
 {
     IRenderPipeline* const pipe = DALib::g_Pipeline;
     if (m_DetailShape != nullptr && m_Shape != nullptr)
@@ -319,17 +319,17 @@ int CTexturePanels::SetupPipeline()
         PipelineApplyTssTable(pipe, 2, TSS_STAGE2);
         PipelineApplyRsTable(pipe, RS_PANEL_BOTH);
         pipe->VerifyState();
-        return 1;
+        return true;
     }
     if (m_Shape == nullptr)
-        return 0;
+        return false;
 
     pipe->SetTextureStageTexture(0, m_Shape->GetGPUHandle(0));
     pipe->SetTextureStageState(0, D3DTSS_TEXCOORDINDEX, 0);
     PipelineApplyTssTable(pipe, 0, TSS_STAGE0);
     PipelineApplyTssTable(pipe, 1, TSS_STAGE2);
     PipelineApplyRsTable(pipe, RS_PANEL_BOTH);
-    return 1;
+    return true;
 }
 
 // Only unlink and free the nodes. Clear releases the cloud layers first.
@@ -387,7 +387,7 @@ CTexturePanels::CTexturePanels()
     m_ThicknessEdge = DEFAULT_RING_EDGE;
     m_InnerEdge = DEFAULT_RING_EDGE;
     m_OuterEdge = DEFAULT_RING_EDGE;
-    m_Loaded = 0;
+    m_Loaded = false;
     m_Zone = nullptr;
     m_Visibility = 0.0f;
     m_MeshBuffer = nullptr;
@@ -415,7 +415,7 @@ IPlanetRing::~IPlanetRing()
 // Release the ring resources but retain the list sentinel for a reload.
 void CTexturePanels::Clear()
 {
-    if (m_Loaded == 0)
+    if (!m_Loaded)
         return;
 
     // ReleaseBits and delete per clouds object; the node keeps its (now dangling) pointer until
@@ -440,7 +440,7 @@ void CTexturePanels::Clear()
     m_Shapes.Clear();
 
     m_Zone = nullptr;
-    m_Loaded = 0;
+    m_Loaded = false;
 }
 
 
@@ -700,7 +700,7 @@ void CTexturePanels::Update(ICamera* camera, float dt)
 // Retail: 0x0050b510
 void CTexturePanels::DrawPiece(ICamera* camera, int pieceIndex)
 {
-    if (m_Loaded == 0)
+    if (!m_Loaded)
         return;
     if (pieceIndex < 0)
         return;
@@ -724,8 +724,8 @@ void CTexturePanels::DrawPiece(ICamera* camera, int pieceIndex)
     TransformSetIdentity(world);
     Win3DBindModelview(camera, &world);
 
-    // Zero skips straight to the restorers.
-    if (SetupPipeline() == 0)
+    // false skips straight to the restorers.
+    if (!SetupPipeline())
         return;
 
     TexturePanelPiece const* const piece = &m_Pieces[pieceIndex];
@@ -826,7 +826,7 @@ void CTexturePanels::DrawPiece(ICamera* camera, int pieceIndex)
 // Retail: 0x0050bc90
 void CTexturePanels::DrawPanels(CSpaceCamera* camera)
 {
-    if (m_Loaded == 0)
+    if (!m_Loaded)
         return;
     if (!(m_Visibility > ZERO))
         return;
@@ -841,7 +841,7 @@ void CTexturePanels::DrawPanels(CSpaceCamera* camera)
 void CTexturePanels::Load(char const* iniPath,
                                        char const* nickname)
 {
-    if (m_Loaded != 0)
+    if (m_Loaded)
         Clear();
 
     // A missing zone is reported after the parse. The original faults here first, calling
@@ -940,7 +940,7 @@ void CTexturePanels::Load(char const* iniPath,
     }
 
     // The ring counts as loaded from here on, zone or not.
-    m_Loaded = 1;
+    m_Loaded = true;
     if (m_Zone == nullptr)
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", __FILE__, __LINE__,

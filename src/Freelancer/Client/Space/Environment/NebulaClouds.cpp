@@ -138,8 +138,8 @@ void NebulaClouds::Construct()
     m_PuffCountINI = 0;
     m_PuffCount = 0;
     m_Owner = nullptr;
-    m_Loaded = 0;
-    m_DisableBatcher = 0;
+    m_Loaded = false;
+    m_DisableBatcher = false;
 }
 
 // On the FPU: a = 1.0f - d; m_DetailCountScale = float(CLOUDS_MIN_DETAIL_COUNT_SCALE * a + d);
@@ -173,11 +173,11 @@ void NebulaClouds::FreePuffTable()
 // Retail: 0x005501e0
 void NebulaClouds::ReleaseBits()
 {
-    if (m_Loaded == 0)
+    if (!m_Loaded)
         return;
     FreePuffTable();
     m_PuffCountINI = 0;
-    m_Loaded = 0;
+    m_Loaded = false;
 }
 
 // Pick a fallback shape uniformly before the weighted draw, which may leave that choice intact.
@@ -231,7 +231,7 @@ void NebulaCloudPuff::Fill(Vector const& sample, float scale, Vector const& minC
 // Retail: 0x00550b60
 void NebulaClouds::RebuildBits()
 {
-    if (m_Loaded == 0)
+    if (!m_Loaded)
         return;
 
     // The table is the one pointer tested here.
@@ -251,8 +251,8 @@ void NebulaClouds::RebuildBits()
         NebulaCloudPuff* puff = static_cast<NebulaCloudPuff*>(operator new(sizeof(NebulaCloudPuff)));
         if (puff != nullptr)
         {
-            puff->Active = 0;
-            puff->Hidden = 0;
+            puff->Active = false;
+            puff->Hidden = false;
         }
         table[i] = puff;
 
@@ -281,7 +281,7 @@ void NebulaClouds::RebuildBits()
                  (double)rPhase * RAND_SCALE * LIGHTNING_REARM_SPAN) *
                 m_LightningGap);
         }
-        puff->Active = 1;
+        puff->Active = true;
     }
 }
 
@@ -313,7 +313,7 @@ namespace
 void NebulaClouds::Update(ICamera* camera, float dt, float visibility,
                           Exclusion::CNebulaExclusionZoneMgr* exclusionMgr)
 {
-    if (m_Loaded == 0)
+    if (!m_Loaded)
         return;
 
     int const puffCount = m_PuffCount;
@@ -362,10 +362,10 @@ void NebulaClouds::Update(ICamera* camera, float dt, float visibility,
         // An ordered fade <= 0 deactivates every puff.
         if (m_Fade <= 0.0f)
         {
-            puff->Active = 0;
-            puff->Hidden = 1;
+            puff->Active = false;
+            puff->Hidden = true;
         }
-        if (puff->Active == 0)
+        if (!puff->Active)
             continue;
         // <= and unordered distances stay active.
         double const dx = (double)m_Centre[0] - puff->Position.x;
@@ -374,8 +374,8 @@ void NebulaClouds::Update(ICamera* camera, float dt, float visibility,
         double const distSq = dz * dz + dy * dy + dx * dx;
         if (distSq > cullDistSq)
         {
-            puff->Active = 0;
-            puff->Hidden = 1;
+            puff->Active = false;
+            puff->Hidden = true;
         }
         else
             ++active;
@@ -408,7 +408,7 @@ void NebulaClouds::Update(ICamera* camera, float dt, float visibility,
     for (int i = 0; i < m_PuffCount; ++i)
     {
         // An inactive puff respawns while fewer than the budget are active.
-        if (table[i]->Active == 0 && active < m_PuffBudget)
+        if (!table[i]->Active && active < m_PuffBudget)
         {
             // On the sphere of radius R around the centre.
             float const spawnRadius = m_CloudRadius;
@@ -447,8 +447,8 @@ void NebulaClouds::Update(ICamera* camera, float dt, float visibility,
             {
                 // Inside an exclusion zone deeper than 0.9 it stays hidden.
                 ++active;
-                table[i]->Active = 1;
-                table[i]->Hidden = 0;
+                table[i]->Active = true;
+                table[i]->Hidden = false;
                 if (exclusionMgr != nullptr)
                 {
                     Exclusion::NebulaExclusionZone* hitZone;
@@ -457,14 +457,14 @@ void NebulaClouds::Update(ICamera* camera, float dt, float visibility,
                             table[i]->Position, &hitZone, &depth,
                             true) &&
                         depth > CLOUDS_EXCLUSION_DEPTH)
-                        table[i]->Hidden = 1;
+                        table[i]->Hidden = true;
                 }
             }
         }
 
         // Only active, visible puffs flash and move.
         NebulaCloudPuff* const puff = table[i];
-        if (puff->Active == 0 || puff->Hidden != 0)
+        if (!puff->Active || puff->Hidden)
             continue;
 
         float* const timer = &puff->LightningTimer;
@@ -562,8 +562,8 @@ void NebulaClouds::RegenExcluded(void* exclusionCtx)
         // Past m_PuffBudget -> hidden.
         if (i >= m_PuffBudget)
         {
-            puff->Active = 0;
-            puff->Hidden = 1;
+            puff->Active = false;
+            puff->Hidden = true;
             continue;
         }
 
@@ -581,14 +581,14 @@ void NebulaClouds::RegenExcluded(void* exclusionCtx)
         if (zone == nullptr ||
             !(zone->GetImmersion(puff->Position) > 0.0))
         {
-            puff->Active = 0;
-            puff->Hidden = 1;
+            puff->Active = false;
+            puff->Hidden = true;
             continue;
         }
 
         // An exclusion hit deeper than CLOUDS_EXCLUSION_DEPTH hides it again.
-        puff->Active = 1;
-        puff->Hidden = 0;
+        puff->Active = true;
+        puff->Hidden = false;
         if (exclMgr == nullptr)
             continue;
 
@@ -598,7 +598,7 @@ void NebulaClouds::RegenExcluded(void* exclusionCtx)
                                           &hitDist, true) &&
             hitDist > CLOUDS_EXCLUSION_DEPTH)
         {
-            puff->Hidden = 1;
+            puff->Hidden = true;
         }
     }
 }
@@ -616,20 +616,20 @@ void NebulaClouds::Destroy(unsigned char flags)
 // Retail: 0x00550240
 void NebulaClouds::ParseINI(INIReader& reader, ShapeDB* shapes)
 {
-    if (m_Loaded != 0)
+    if (m_Loaded)
     {
         FreePuffTable();
         m_PuffCountINI = 0;
-        m_Loaded = 0;
+        m_Loaded = false;
     }
 
     // Defaults; m_DisableWisps, m_DisableBatcher, m_LightningColor, m_LightningShapes and
     // m_PuffShapes are left as they are.
-    m_ZWriteClouds = 0;
-    m_NoCloudBlend = 0;
-    m_DisableLightningFlash = 0;
-    m_DisableLightningBolts = 0;
-    m_DisableClouds = 0;
+    m_ZWriteClouds = false;
+    m_NoCloudBlend = false;
+    m_DisableLightningFlash = false;
+    m_DisableLightningBolts = false;
+    m_DisableClouds = false;
     m_Up.z = 0.0f;
     m_Up.x = 1.0f;
     m_Up.y = 1.0f;
@@ -791,31 +791,31 @@ void NebulaClouds::ParseINI(INIReader& reader, ShapeDB* shapes)
         }
         else if (reader.IsValue("no_cloud_blend"))
         {
-            m_NoCloudBlend = (int)reader.GetValueFloat(0);
+            m_NoCloudBlend = (int)reader.GetValueFloat(0) != 0;
         }
         else if (reader.IsValue("zwrite_clouds"))
         {
-            m_ZWriteClouds = (int)reader.GetValueFloat(0);
+            m_ZWriteClouds = (int)reader.GetValueFloat(0) != 0;
         }
         else if (reader.IsValue("disable_clouds"))
         {
-            m_DisableClouds = (int)reader.GetValueFloat(0);
+            m_DisableClouds = (int)reader.GetValueFloat(0) != 0;
         }
         else if (reader.IsValue("disable_wisps"))
         {
-            m_DisableWisps = (int)reader.GetValueFloat(0);
+            m_DisableWisps = (int)reader.GetValueFloat(0) != 0;
         }
         else if (reader.IsValue("disable_lightning_flash"))
         {
-            m_DisableLightningFlash = (int)reader.GetValueFloat(0);
+            m_DisableLightningFlash = (int)reader.GetValueFloat(0) != 0;
         }
         else if (reader.IsValue("disable_lightning_bolts"))
         {
-            m_DisableLightningBolts = (int)reader.GetValueFloat(0);
+            m_DisableLightningBolts = (int)reader.GetValueFloat(0) != 0;
         }
         else if (reader.IsValue("disable_batcher"))
         {
-            m_DisableBatcher = (int)reader.GetValueFloat(0);
+            m_DisableBatcher = (int)reader.GetValueFloat(0) != 0;
         }
     }
 
@@ -829,7 +829,7 @@ void NebulaClouds::ParseINI(INIReader& reader, ShapeDB* shapes)
     }
 
     // Weights normalised; the sum stays on the FPU, no zero test.
-    m_Loaded = 1;
+    m_Loaded = true;
     {
         float* const weights = m_PuffWeights;
         int const weightCount = m_PuffShapeCount;
@@ -956,7 +956,7 @@ void NebulaClouds::DrawClouds(CSpaceCamera* camera, void* exclusionCtx)
         RegenExcluded(exclusionCtx);
 
     // m_Loaded, the active count and the first shape.
-    if (m_Loaded == 0)
+    if (!m_Loaded)
         return;
     if (m_ActiveCount == 0)
         return;
@@ -982,7 +982,7 @@ void NebulaClouds::DrawClouds(CSpaceCamera* camera, void* exclusionCtx)
     BillboardVertexCursor posCursor((int)sizeof(Vector));
     BillboardVertexCursor diffCursor((int)sizeof(unsigned));
     BillboardVertexCursor uvCursor((int)(2 * sizeof(float)));
-    unsigned char locked = 0;
+    bool locked = false;
 
     // The first shape's alpha probe, cached in its AlphaCache while negative.
     TexShape* const shape0 = m_PuffShapes[0];
@@ -990,9 +990,9 @@ void NebulaClouds::DrawClouds(CSpaceCamera* camera, void* exclusionCtx)
     {
         int fmt = PixelFormatFromD3D(D3DFMT_UNKNOWN);
         DALib::g_TextureLib->GetGroupPixelFormat(shape0->Texture, nullptr, &fmt);
-        shape0->AlphaCache = (int)TextureFormatHasAlpha(fmt);
+        shape0->AlphaCache = TextureFormatHasAlpha(fmt) ? 1 : 0;
     }
-    unsigned char const alphaFlag = (unsigned char)(shape0->AlphaCache != 0);
+    bool const alphaFlag = shape0->AlphaCache != 0;
 
     IRenderPipeline* const pipe = DALib::g_Pipeline;
 
@@ -1017,7 +1017,7 @@ void NebulaClouds::DrawClouds(CSpaceCamera* camera, void* exclusionCtx)
 
     // Without alpha both stores name SRCBLEND and DESTBLEND is never set, unless [Fixes]
     // nebula_cloud_dest_blend is on.
-    if (alphaFlag != 0)
+    if (alphaFlag)
     {
         pipe->SetRenderState(D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
         pipe->SetRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
@@ -1091,7 +1091,7 @@ void NebulaClouds::DrawClouds(CSpaceCamera* camera, void* exclusionCtx)
         // The puff must be active and not hidden.
         float alpha = static_cast<float>((double)m_PuffMaxAlpha * m_Fade);
         NebulaCloudPuff* const puff = table[i];
-        if (puff->Active == 0 || puff->Hidden != 0)
+        if (!puff->Active || puff->Hidden)
             continue;
 
         Vector vp;
@@ -1138,9 +1138,9 @@ void NebulaClouds::DrawClouds(CSpaceCamera* camera, void* exclusionCtx)
         // The first puff that gets here locks the vertex buffer. The flag is set before the
         // call, so a failed lock is never retried and the cursors keep their null pointers (and
         // the writes below go through them).
-        if (locked == 0)
+        if (!locked)
         {
-            locked = 1;
+            locked = true;
             LockPuffVertices(vertTotal, desc, posCursor, diffCursor, uvCursor);
         }
 
@@ -1189,7 +1189,7 @@ void NebulaClouds::DrawClouds(CSpaceCamera* camera, void* exclusionCtx)
     }
 
     // After a lock (even a failed one) the buffer is unlocked and drawn.
-    if (locked != 0)
+    if (locked)
     {
         DALib::g_VertexBuffer->UnlockVertexMemory(&desc);
         pipe->DrawPrimitiveVB(D3DPT_TRIANGLELIST, desc.Listing.VertexBuffer, (unsigned int)desc.Listing.BaseVertex,
@@ -1239,7 +1239,7 @@ void NebulaClouds::AlignUp(Vector const& w)
 
 // When the texture lacks alpha, fold the fade into the RGB channels instead.
 unsigned NebulaClouds::PuffDiffuse(NebulaCloudPuff const* puff, float const* wisp2, float alpha2,
-                                    unsigned char alphaFlag)
+                                    bool alphaFlag)
 {
     // The puff's diffuse word: its colour, the lightning wisp added, and alpha2.
     float col[3];
@@ -1248,7 +1248,7 @@ unsigned NebulaClouds::PuffDiffuse(NebulaCloudPuff const* puff, float const* wis
     col[2] = puff->Color.b;
 
     // The wisp is added and each channel not ordered-less than 1 is set to 1.0f.
-    if (m_DisableLightningFlash == 0 && m_LightningIntensity > 0.0f &&
+    if (!m_DisableLightningFlash && m_LightningIntensity > 0.0f &&
         puff->LightningTimer >= 0.0f)
     {
         Vec3AddInPlace(col, wisp2);
@@ -1263,7 +1263,7 @@ unsigned NebulaClouds::PuffDiffuse(NebulaCloudPuff const* puff, float const* wis
     // The diffuse word through _ftol of each channel * 255. Without alpha the alpha byte is
     // 0xff and each channel is colour * alpha2. Only the low byte of each _ftol survives.
     unsigned diffuse = 0;
-    if (alphaFlag != 0)
+    if (alphaFlag)
     {
         unsigned const r = CloudsFtol((double)col[0] * 255.0f);
         unsigned const a = CloudsFtol((double)alpha2 * 255.0f);
@@ -1287,11 +1287,11 @@ unsigned NebulaClouds::PuffDiffuse(NebulaCloudPuff const* puff, float const* wis
 
 // Ids 10..14 (the DXT formats) have alpha.
 // Retail: 0x00552420
-unsigned char TextureFormatHasAlpha(int formatID)
+bool TextureFormatHasAlpha(int formatID)
 {
     if (formatID >= TEXTURE_FORMAT_DXT1 && formatID <= TEXTURE_FORMAT_DXT5)
-        return 1;
-    return (unsigned char)(PixelFormatGetDesc(formatID)->HasAlpha & 0xff);
+        return true;
+    return (PixelFormatGetDesc(formatID)->HasAlpha & 0xff) != 0;
 }
 
 // [Lightning] INI into the nebula's lightning member; no test of `this`.
@@ -1319,7 +1319,7 @@ void NebulaLightning::LoadINI(INIReader& reader)
     // write of Timer in Freelancer.exe, so the draw's "Timer >= 0" test keeps a lightning with
     // a positive gap dark for good.
     int const r = rand();
-    Active = 1;
+    Active = true;
     Timer = (float)(
         (LIGHTNING_REARM_BASE -
          (double)r * RAND_SCALE * LIGHTNING_REARM_SPAN) *
@@ -1330,7 +1330,7 @@ void NebulaLightning::LoadINI(INIReader& reader)
 // Retail: 0x005526d0
 void NebulaLightning::Disable()
 {
-    Active = 0;
+    Active = false;
 }
 
 // Helpers local to this file.
@@ -1421,13 +1421,13 @@ void NebulaLightning::Draw(ICamera* camera)
     // in Freelancer.exe loads Texture (zeroed by the load), builds the segments or advances the
     // countdown, so with gap <= 0, NaN or no gap key the original goes on and faults reading the
     // null texture.
-    if (Active == 0 || Timer < 0.0f || Texture == nullptr)
+    if (!Active || Timer < 0.0f || Texture == nullptr)
         return;
 
     Win3DDisable(WIN3D_CULL_FACE);
     Win3DEnable(WIN3D_BLEND);
     Win3DSetBlendFunc(WIN3D_BLEND_ONE, WIN3D_BLEND_ONE);
-    Win3DSetDepthWrite(0);
+    Win3DSetDepthWrite(false);
 
     // The red product stays on the FPU between the two multiplies; green and blue are
     // rounded to float after the first.
@@ -1456,7 +1456,7 @@ void NebulaLightning::Draw(ICamera* camera)
     }
 
     Win3DEnd();
-    Win3DSetDepthWrite(1);
+    Win3DSetDepthWrite(true);
     Win3DDisable(WIN3D_BLEND);
     Win3DEnable(WIN3D_CULL_FACE);
 }

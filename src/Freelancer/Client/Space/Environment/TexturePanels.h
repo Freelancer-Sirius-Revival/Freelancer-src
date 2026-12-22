@@ -94,11 +94,11 @@ private:
     TexturePanelsListNode* m_ListSentinel;
     int m_ListCount;
     float m_Visibility;                     // written by Update from GetImmersion
-    unsigned char m_Loaded;
+    bool m_Loaded;
 
 private:
     // Bind the ring's textures and states; 0 without a shape.
-    int SetupPipeline();
+    bool SetupPipeline();
     // A clouds node at the tail of the clouds list (inlined in Load).
     void PushCloudsNode(NebulaClouds* clouds);
     // The list erase Clear and the destructor run: every node after sentinel unlinked and

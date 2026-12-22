@@ -30,11 +30,11 @@ struct AsteroidBillboardRock
     Vector Pos;                     // zeroed by EnsureRocks, placed by Draw
     float HalfSize;                   // (rand * (m_SizeMax - m_SizeMin) / 32768 + m_SizeMin) / 2
     float Alpha;                      // 1.0 at creation, recomputed every draw
-    unsigned char Visible;
-    unsigned char FlipU;             // corner-UV / corner-colour index, bit 0
-    unsigned char FlipV;             // corner-UV / corner-colour index, bit 1
-    unsigned char SwapAxes;          // EmitRock: which of right/up spans the base
-    unsigned char NegateApex;        // EmitRock: apex offset negated
+    bool Visible;
+    bool FlipU;                      // corner-UV / corner-colour index, bit 0
+    bool FlipV;                      // corner-UV / corner-colour index, bit 1
+    bool SwapAxes;                   // EmitRock: which of right/up spans the base
+    bool NegateApex;                 // EmitRock: apex offset negated
     float Phase;                      // index / m_RockCount, the density-cull threshold
 };
 
@@ -81,7 +81,7 @@ private:
     float m_AmbientIntensity;
     float m_CountScale;
     float m_StartDistScale;
-    unsigned char m_Parsed;            // ParseINI; EnsureRocks builds no rocks
+    bool m_Parsed;                     // ParseINI; EnsureRocks builds no rocks
                                       // while it is clear
 
 public:
@@ -95,11 +95,11 @@ public:
                          float* outCorner2, float* outCorner3);
 
     // The field tick passes the field's m_ExclusionMgr and Exclusion::EOT_BILLBOARD.
-    void Draw(CSpaceCamera* camera, Exclusion::CAsteroidExclusionZoneMgr* excl, int excludeType);
+    void Draw(CSpaceCamera* camera, Exclusion::CAsteroidExclusionZoneMgr* excl, Exclusion::ExcludeObjectType excludeType);
     // Draw's phases.
     Vector UpdateBasis(Vector const& forward);
-    bool PlaceRock(AsteroidBillboardRock* rock, Vector const& farCenter, unsigned char scatterAll,
-                   double radiusSq, Exclusion::CAsteroidExclusionZoneMgr* excl, int excludeType,
+    bool PlaceRock(AsteroidBillboardRock* rock, Vector const& farCenter, bool scatterAll,
+                   double radiusSq, Exclusion::CAsteroidExclusionZoneMgr* excl, Exclusion::ExcludeObjectType excludeType,
                    double& distSq);
     bool FadeRock(AsteroidBillboardRock* rock, Vector const& camPos, Vector const& forward, double distSq,
                   double radiusSq, double innerSq, double invFadeSq);
@@ -131,7 +131,7 @@ struct AsteroidBandParticle
     float ColorFront[3];              // BakeLighting: drawn when facing (1.0 at creation)
     float ColorBack[3];               // BakeLighting: drawn otherwise (0.2 at creation)
     float Fade;                       // UpdateFade (1.0 at creation)
-    unsigned char Facing;            // UpdateFade: the camera on the normal's side
+    bool Facing;                     // UpdateFade: the camera on the normal's side
 
     // The fade and facing flag from the camera position and the band's four
     // squared fade distances.
@@ -152,7 +152,7 @@ struct AsteroidBandPiece
 
 // AsteroidBand::m_CullMode, the cull_mode key: the side of the ring that is not drawn (a
 // particle faces front when the camera is on its normal's side).
-enum AsteroidBandCull
+enum AsteroidBandCull : int
 {
     ASTEROID_BAND_CULL_NONE = 0,
     ASTEROID_BAND_CULL_BACK = 1,
@@ -176,7 +176,7 @@ private:
     int m_ParticleCount;
     float m_Height;                     // height; halved by BuildExclusionRings
     int m_VertIncrease;                 // vert_increase (at least 1)
-    int m_CullMode;                     // AsteroidBandCull, the cull_mode key
+    AsteroidBandCull m_CullMode;        // the cull_mode key
     float m_MaxAlpha;                   // 1.0; an exclusion band's near-field fraction
     int m_RenderParts;                  // render_parts: the piece count
 public:
@@ -184,9 +184,9 @@ public:
 private:
     AsteroidBandPiece* m_Pieces;
     float m_FadeDist[4];                // fade; multiplied by height in BuildExclusionRings
-    unsigned char m_OffsetPercent;     // offset_percent (1) or offset_dist (0)
+    bool m_OffsetPercent;              // offset_percent; otherwise offset_dist
     float m_Offset;
-    unsigned char m_Lit;               // BakeLighting has baked the particle colours
+    bool m_Lit;                        // BakeLighting has baked the particle colours
     int m_UpdateCount;                  // Update calls while m_Lit is clear
 
 public:
@@ -229,7 +229,7 @@ public:
 struct CliAsteroid
 {
 private:
-    unsigned char m_TestPlacement;                     // test_asteroid_placement: no near draw
+    bool m_TestPlacement;                              // test_asteroid_placement: no near draw
     CmnAsteroid::AsteroidField* m_CmnField;
     CliAsteroidCubeMap m_Cubes;
 public:
@@ -238,7 +238,7 @@ private:
     int m_CubeSize;                                      // cube_size
     int m_FillDist;                                      // fill_dist
     float m_EmptyCubeFreq;                               // empty_cube_frequency
-    unsigned char m_Loaded;                             // the field ini opened
+    bool m_Loaded;                                      // the field ini opened
     RpVertexSrcDesc m_MeshDesc;                         // CliAsteroidFillVertexSource
     IMaterial* m_Material;                               // first IMeshRead material
     void* m_MeshVerts;                                   // merged stride-0x2C verts
@@ -255,21 +255,21 @@ private:
     unsigned char m_AmbientIncrease0;                    // ambient_increase
     unsigned char m_AmbientIncrease1;
     unsigned char m_AmbientIncrease2;
-    unsigned char m_ContainsFogZone;                    // contains_fog_zone
+    bool m_ContainsFogZone;                             // contains_fog_zone
     CNebulaEffect* m_FogNebula;                          // the nebula the lighting pass fogs with
     float m_ExclusionSortTimer;
     Exclusion::CAsteroidExclusionZoneMgr* m_ExclusionMgr;
     ShapeDB m_Shapes;
-    unsigned char m_HasBand;                            // [Band]
+    bool m_HasBand;                                     // [Band]
     AsteroidBand m_Band;                                // [Band]
-    unsigned char m_HasExclusionBands;
+    bool m_HasExclusionBands;
     // The [ExclusionBand] bands, a VC6 vector (the ctor zeroes the three pointers; the
     // allocator byte is never read; LoadFieldINI inserts through it).
     Archetype::CliVc6Vector<AsteroidBand*> m_ExclusionBands;
     unsigned m_ExclusionPieceCount;                      // the exclusion bands' m_RenderParts
-    unsigned char m_HasBillboards;                      // [AsteroidBillboards]
+    bool m_HasBillboards;                               // [AsteroidBillboards]
     AsteroidBillboardBlock m_Billboard;
-    unsigned char m_NebulaLookupPending;                // the first update's nebula lookup
+    bool m_NebulaLookupPending;                         // the first update's nebula lookup
     // The field's CliDynamicAsteroid managers, a VC6 vector of pointers (same handling
     // as m_ExclusionBands).
     Archetype::CliVc6Vector<CliDynamicAsteroid*> m_DynamicAsteroids;
@@ -343,7 +343,7 @@ private:
     void DrawNearField(CSpaceCamera* cam);
     // Fragments of DrawNearField, each used there twice: the mesh upload and one cube's draw.
     bool UploadMesh(VertexMemoryLock* desc, int line);
-    void DrawCube(D3DMATERIAL8 const* material, unsigned char* blendState, const VertexMemoryLock* desc);
+    void DrawCube(D3DMATERIAL8 const* material, bool* blendState, const VertexMemoryLock* desc);
 };
 
 class CCliDynamicAsteroidGameobj; // CliDynamicAsteroidGameobj.h
@@ -377,8 +377,8 @@ private:
     float m_PlacementRadius;                       // default 150
     float m_PlacementRadiusInner;                  // default 75 / radius*0.7
     Vector m_CameraPos;                            // Draw: the camera's position
-    unsigned char m_SpawnAllowed;                 // Update (zone, tradelane, exclusion)
-    unsigned char m_AnyVisible;                   // Update: some slot above alpha 0.005
+    bool m_SpawnAllowed;                          // Update (zone, tradelane, exclusion)
+    bool m_AnyVisible;                            // Update: some slot above alpha 0.005
     RpVertexSrcDesc m_MeshDesc;                   // CliAsteroidFillVertexSource, as the field
     IMaterial* m_Material;                         // IMeshRead::GetFaceGroupMaterial; released
     unsigned m_PrimitiveType;                      // IMeshRead::GetFaceGroupPrimitiveType
@@ -440,7 +440,7 @@ public:
     // Copy the mesh into a locked vertex buffer, then draw every visible
     // slot with its alpha, the field's ambient pass run once (*ambientDone). Called from the
     // per-field tick.
-    void Draw(CSpaceCamera* cam, unsigned char* ambientDone, CliAsteroid* field);
+    void Draw(CSpaceCamera* cam, bool* ambientDone, CliAsteroid* field);
 
     // A new DynamicAsteroid gameobj for this manager: created from the
     // archetype, init'ed in the active system, collisions off, PostCreateInit, into the ObjDB.

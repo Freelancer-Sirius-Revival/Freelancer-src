@@ -264,14 +264,14 @@ void CliAsteroid::ApplyDetail(float detail)
     float const oneMinusDetailF = (float)oneMinusDetail;
     m_FillDetailScale = (float)(
         (oneMinusDetail * (double)FILL_SCALE_AT_ZERO_DETAIL + (double)detail) * (double)s_AsteroidDistanceScale);
-    if (m_Loaded == 0 || m_CmnField == nullptr)
+    if (!m_Loaded || m_CmnField == nullptr)
         return;
 
     int const syncedFill = (int)(
         (double)m_FillDist * (double)m_FillDetailScale);
     m_CmnField->SetFillDist(syncedFill);
 
-    if (m_HasBillboards != 0)
+    if (m_HasBillboards)
     {
         // fillScaled is rounded to float before the add.
         float const fillScaled = (float)(
@@ -325,7 +325,7 @@ void CliDynamicAsteroid::ResizeSlots(float detailScale, float invDetailScale)
 }
 
 // m_TestPlacement, m_MeshDesc, m_PrimitiveType and the padding bytes are not written here. The
-// three members are written before they are read: m_TestPlacement by the field-ini load (= 0
+// three members are written before they are read: m_TestPlacement by the field-ini load (= false
 // before the section loop), m_MeshDesc and m_PrimitiveType by the mesh build inside the same
 // load.
 // Retail: 0x005201e0
@@ -377,7 +377,7 @@ CliAsteroid::CliAsteroid()
     m_Billboard.m_AmbientIntensity = 1.0f;
     m_Billboard.m_CountScale = 1.0f;
     m_Billboard.m_StartDistScale = 1.0f;
-    m_Billboard.m_Parsed = 0;
+    m_Billboard.m_Parsed = false;
 
     m_DynamicAsteroids.Begin = nullptr;
     m_DynamicAsteroids.End = nullptr;
@@ -401,8 +401,8 @@ CliAsteroid::CliAsteroid()
     m_FillDist = 1200;
     m_MaxAlpha = 1.0f;
     m_FillDetailScale = s_AsteroidDistanceScale;
-    m_Loaded = 0;
-    m_ContainsFogZone = 0;
+    m_Loaded = false;
+    m_ContainsFogZone = false;
     m_EmptyCubeFreq = 0.0f;
     m_AmbientIncrease0 = 0;
     m_AmbientIncrease1 = 0;
@@ -419,10 +419,10 @@ CliAsteroid::CliAsteroid()
     m_ExclusionPieceCount = 0;
 
     Zone = nullptr;
-    m_HasBand = 0;
-    m_HasExclusionBands = 0;
-    m_HasBillboards = 0;
-    m_NebulaLookupPending = 1;
+    m_HasBand = false;
+    m_HasExclusionBands = false;
+    m_HasBillboards = false;
+    m_NebulaLookupPending = true;
 }
 
 // LoadFieldINI's [Field] section. lod is a local of LoadFieldINI.
@@ -488,11 +488,11 @@ void CliAsteroid::ParseFieldSection(INIReader& reader, int& lod)
         }
         else if (reader.IsValue("test_asteroid_placement"))
         {
-            m_TestPlacement = 1;
+            m_TestPlacement = true;
         }
         else if (reader.IsValue("contains_fog_zone"))
         {
-            m_ContainsFogZone = 1;
+            m_ContainsFogZone = true;
         }
     } while (reader.ReadValue());
 }
@@ -510,10 +510,10 @@ void CliAsteroid::LoadFieldINI(char const* fieldINIRel)
     m_EmptyCubeFreq = 0.0f;
     int lod = 0;
     m_MaxAlpha = 1.0f;
-    m_HasBand = 0;
-    m_HasBillboards = 0;
-    m_HasExclusionBands = 0;
-    m_TestPlacement = 0;
+    m_HasBand = false;
+    m_HasBillboards = false;
+    m_HasExclusionBands = false;
+    m_TestPlacement = false;
 
     // A field with no zone is reported and loading goes on.
     if (Zone == nullptr)
@@ -534,7 +534,7 @@ void CliAsteroid::LoadFieldINI(char const* fieldINIRel)
     else
     {
         // The reader's state is saved for the common field.
-        m_Loaded = 1;
+        m_Loaded = true;
 
         INIReader::State saved;
         reader.GetState(saved);
@@ -559,7 +559,7 @@ void CliAsteroid::LoadFieldINI(char const* fieldINIRel)
             else if (reader.IsHeader("Band"))
             {
                 // The field's own band.
-                m_HasBand = 1;
+                m_HasBand = true;
                 this->m_Band.ParseINI(reader, &m_Shapes);
                 ColorRGB diffuse = {m_DiffuseColor0, m_DiffuseColor1, m_DiffuseColor2};
                 ColorRGB ambient = {m_AmbientColor0, m_AmbientColor1, m_AmbientColor2};
@@ -610,7 +610,7 @@ void CliAsteroid::LoadFieldINI(char const* fieldINIRel)
             }
             else if (reader.IsHeader("AsteroidBillboards"))
             {
-                m_HasBillboards = 1;
+                m_HasBillboards = true;
                 m_Billboard.SetQuality(AsteroidDetailScalar());
                 m_Billboard.ParseINI(reader, &m_Shapes);
                 ColorRGB diffuse = {m_DiffuseColor0, m_DiffuseColor1, m_DiffuseColor2};
@@ -636,7 +636,7 @@ void CliAsteroid::LoadFieldINI(char const* fieldINIRel)
                 // The section again: every "zone" into the manager's zone; no zone found -> the
                 // field's zone, when it has one.
                 reader.SetState(savedDyn);
-                unsigned char zoneSet = 0;
+                bool zoneSet = false;
                 while (reader.ReadValue())
                 {
                     if (!reader.IsValue("zone"))
@@ -655,10 +655,10 @@ void CliAsteroid::LoadFieldINI(char const* fieldINIRel)
                     else
                     {
                         dyn->SetZone(z);
-                        zoneSet = 1;
+                        zoneSet = true;
                     }
                 }
-                if (zoneSet == 0 && Zone != nullptr)
+                if (!zoneSet && Zone != nullptr)
                     dyn->SetZone(Zone);
 
                 dyn->ApplyParentTints(this);
@@ -686,7 +686,7 @@ void CliAsteroid::LoadFieldINI(char const* fieldINIRel)
 
         // With billboards, the count raised to the exclusion manager's maximum and
         // m_DensityScale = old count / new count (no zero test).
-        if (m_HasBillboards != 0)
+        if (m_HasBillboards)
         {
             int use = m_Billboard.m_Count;
             if (m_ExclusionMgr != nullptr)
@@ -710,7 +710,7 @@ void CliAsteroid::LoadFieldINI(char const* fieldINIRel)
     // The field's own band gets the zone and its rings; the piece cursor starts at its piece
     // count.
     int pieceCursor = 0;
-    if (m_HasBand != 0)
+    if (m_HasBand)
     {
         this->m_Band.SetZone(Zone);
         this->m_Band.BuildExclusionRings();
@@ -721,7 +721,7 @@ void CliAsteroid::LoadFieldINI(char const* fieldINIRel)
     m_ExclusionPieceCount = 0;
     if (m_ExclusionBands.Begin != nullptr && m_ExclusionBands.End != m_ExclusionBands.Begin)
     {
-        m_HasExclusionBands = 1;
+        m_HasExclusionBands = true;
         for (AsteroidBand** it = m_ExclusionBands.Begin; it != m_ExclusionBands.End; ++it)
         {
             AsteroidBand* const band = *it;
@@ -742,7 +742,7 @@ void CliAsteroid::LoadFieldINI(char const* fieldINIRel)
     }
 
     // fillScaled is rounded to float before the add.
-    if (m_HasBillboards != 0)
+    if (m_HasBillboards)
     {
         m_Billboard.m_ZoneRef = Zone;
         m_Billboard.EnsureRocks();
@@ -941,11 +941,11 @@ void CliAsteroid::Update(CSpaceCamera* cam, float dt)
 {
     // Once (m_NebulaLookupPending, set by the constructor), with a zone: the nebula at the
     // zone's position into m_FogNebula. The flag is cleared either way.
-    if (m_NebulaLookupPending != 0 && Zone != nullptr)
+    if (m_NebulaLookupPending && Zone != nullptr)
     {
         m_FogNebula = StarSysFindNebula(&Zone->GetPos(), nullptr, nullptr);
     }
-    m_NebulaLookupPending = 0;
+    m_NebulaLookupPending = false;
 
     const Vector* const pos3 = AsCamera(cam)->GetPosition();
     Vector camPos = *pos3;
@@ -1023,11 +1023,11 @@ void CliAsteroid::Update(CSpaceCamera* cam, float dt)
     if (GetGameOption(GAME_OPT_ASTEROID_EXT) >= ASTEROID_EXT_COUNT)
         return;
 
-    if (m_HasBand != 0)
+    if (m_HasBand)
         m_Band.Update(&camPos);
 
     // Exclusion bands: one near-field fraction into every band's m_MaxAlpha.
-    if (m_HasExclusionBands == 0)
+    if (!m_HasExclusionBands)
         return;
     float const fraction = m_CmnField->NearFieldFraction(camPos, EXCLUSION_BAND_FADE_DIST);
     for (AsteroidBand** it = m_ExclusionBands.Begin; it != m_ExclusionBands.End; ++it)
@@ -1099,7 +1099,7 @@ void CliAsteroidForEach(CliAsteroidVisitFn fn, void* ctx)
 void CliAsteroid::DrawFarPiece(CSpaceCamera* cam, int pieceIndex)
 {
     // Nothing is tested for null.
-    if (m_HasBand == 0 && m_HasExclusionBands == 0)
+    if (!m_HasBand && !m_HasExclusionBands)
         return;
     if (GetGameOption(GAME_OPT_ASTEROID_EXT) == ASTEROID_EXT_OFF)
         return;
@@ -1117,7 +1117,7 @@ void CliAsteroid::DrawFarPiece(CSpaceCamera* cam, int pieceIndex)
 
     Win3DDisable(WIN3D_LIGHTING_CAP);
     Win3DDisable(WIN3D_CULL_FACE);
-    Win3DSetDepthWrite(0);
+    Win3DSetDepthWrite(false);
     Win3DDisable(WIN3D_DEPTH_TEST);
     Win3DEnable(WIN3D_BLEND);
     Win3DApplyCamera(camera);
@@ -1151,7 +1151,7 @@ void CliAsteroid::DrawFarPiece(CSpaceCamera* cam, int pieceIndex)
 
     Win3DDisable(WIN3D_BLEND);
     Win3DEnable(WIN3D_DEPTH_TEST);
-    Win3DSetDepthWrite(1);
+    Win3DSetDepthWrite(true);
     Win3DEnable(WIN3D_CULL_FACE);
     DALib::g_Pipeline->SetRenderState(D3DRS_ALPHAREF, savedAlphaRef);
 
@@ -1178,7 +1178,7 @@ void CliAsteroid::LightAround(CSpaceCamera* cam, float scale)
     // m_FogNebula and its inside fade the fog factor; otherwise m_FogNebula = nullptr. Without
     // the flag m_FogNebula is left as it is.
     float fogFactor = 1.0f;
-    if (m_ContainsFogZone != 0)
+    if (m_ContainsFogZone)
     {
         CNebulaEffect* const controller = GetSpaceFieldController();
         if (controller != nullptr && GetSpaceFieldEnclosure() != FIELD_ENCLOSURE_NONE)
@@ -1580,25 +1580,25 @@ namespace
 } // namespace
 
 // Used twice in the near-field draw: a material alpha below 1.0 (NaN not) applies the
-// blend states once (the state byte); anything else applies the opaque states every time
-// and clears the byte.
-void CliAsteroid::DrawCube(D3DMATERIAL8 const* material, unsigned char* blendState, const VertexMemoryLock* desc)
+// blend states once (*blendState); anything else applies the opaque states every time
+// and clears *blendState.
+void CliAsteroid::DrawCube(D3DMATERIAL8 const* material, bool* blendState, const VertexMemoryLock* desc)
 {
     IRenderPipeline* const pipe = DALib::g_Pipeline;
     if (material->Diffuse.a < 1.0)
     {
-        if (*blendState == 0)
+        if (!*blendState)
         {
             BillboardApplyRenderStates(pipe, RS_ASTEROID_BLEND);
             pipe->SetRenderState(D3DRS_ALPHAREF, ASTEROID_ALPHA_REF_BLEND);
-            *blendState = 1;
+            *blendState = true;
         }
     }
     else
     {
         BillboardApplyRenderStates(pipe, RS_ASTEROID_OPAQUE);
         pipe->SetRenderState(D3DRS_ALPHAREF, ASTEROID_ALPHA_REF_OPAQUE);
-        *blendState = 0;
+        *blendState = false;
     }
     pipe->SetMaterial(material);
     pipe->DrawIndexedPrimitiveVB(m_PrimitiveType, desc->Listing.VertexBuffer,
@@ -1617,7 +1617,7 @@ void CliAsteroid::DrawNearField(CSpaceCamera* cam)
     // A field whose zone does not exist has no cubes to draw (CliAsteroidCreateAndLoad logs it).
     if (Zone == nullptr)
         return;
-    if (m_TestPlacement != 0)
+    if (m_TestPlacement)
         return;
     ICamera* const camera = AsCamera(cam);
     CmnAsteroid::AsteroidField* const cmn = m_CmnField;
@@ -1707,15 +1707,15 @@ void CliAsteroid::DrawNearField(CSpaceCamera* cam)
     int savedAlphaRef = 0;
     pipe->GetRenderState(D3DRS_ALPHAREF, &savedAlphaRef);
 
-    // max_alpha below 1.0f (NaN not) sets both bytes.
-    unsigned char blendState = m_MaxAlpha < 1.0f ? 1 : 0;
-    unsigned char fading = m_MaxAlpha < 1.0f ? 1 : 0;
+    // max_alpha below 1.0f (NaN not) sets both flags.
+    bool blendState = m_MaxAlpha < 1.0f;
+    bool fading = m_MaxAlpha < 1.0f;
 
     // A fading field turns z-writes off, clears the registered lights and sets a white
     // ambient.
     int savedZWrite = 0;
     pipe->GetRenderState(D3DRS_ZWRITEENABLE, &savedZWrite);
-    if (fading != 0)
+    if (fading)
     {
         pipe->SetRenderState(D3DRS_ZWRITEENABLE, 0);
         CEngineLight::ClearRegisteredList();
@@ -1730,7 +1730,7 @@ void CliAsteroid::DrawNearField(CSpaceCamera* cam)
     material.Diffuse.r = m_DiffuseColor0;
     material.Diffuse.g = m_DiffuseColor1;
     material.Diffuse.b = m_DiffuseColor2;
-    if (GetGameOption(GAME_OPT_LIGHTING) != 0 && fading == 0)
+    if (GetGameOption(GAME_OPT_LIGHTING) != 0 && !fading)
     {
         material.Ambient.r = m_AmbientColor0;
         material.Ambient.g = m_AmbientColor1;
@@ -1755,8 +1755,8 @@ void CliAsteroid::DrawNearField(CSpaceCamera* cam)
     // The camera's own cube id (from the camera position, not the cached eye).
     unsigned long const playerCubeID =
         CmnAsteroid::ComputeCubeID(cmn->ClosestCubePos(camPos));
-    unsigned char playerCubeSeen = 0;
-    unsigned char first = 1;
+    bool playerCubeSeen = false;
+    bool first = true;
     VertexMemoryLock desc = {};
     // The plane test's depth, read by the fade.
     double depth = 0.0;
@@ -1810,36 +1810,34 @@ void CliAsteroid::DrawNearField(CSpaceCamera* cam)
                 // An exclusion distance not below 0 replaces the frequency when not
                 // excluded.
                 float freq = m_EmptyCubeFreq;
-                unsigned char notExcluded = 1;
+                bool notExcluded = true;
                 if (m_ExclusionMgr != nullptr)
                 {
                     float dist = EXCLUSION_DIST_NONE;
-                    notExcluded = m_ExclusionMgr->IsExcluded(
-                                       cubePos, Exclusion::EOT_CLI_ASTEROID, &dist)
-                                       ? 0
-                                       : 1;
-                    if (notExcluded != 0 && dist >= 0.0f)
+                    notExcluded = !m_ExclusionMgr->IsExcluded(
+                        cubePos, Exclusion::EOT_CLI_ASTEROID, &dist);
+                    if (notExcluded && dist >= 0.0f)
                         freq = dist;
                 }
 
                 unsigned long const cubeID = CmnAsteroid::ComputeCubeID(cubePos);
                 if (cubeID == CmnAsteroid::NO_CUBE_ID)
                     continue;
-                if (notExcluded == 0)
+                if (!notExcluded)
                     continue;
                 if (cubeID == playerCubeID)
-                    playerCubeSeen = 1;
+                    playerCubeSeen = true;
 
                 Matrix orient(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f);
                 if (!CmnAsteroid::ComputeCubeOrientation(cubeID, &orient, cmn->GetRotations(),
                                                            freq))
                     continue;
 
-                // The first cube uploads the mesh (byte cleared before the lock); a failed
+                // The first cube uploads the mesh (the flag cleared before the lock); a failed
                 // lock returns.
-                if (first != 0)
+                if (first)
                 {
-                    first = 0;
+                    first = false;
                     if (!UploadMesh(&desc, __LINE__))
                         return;
                 }
@@ -1875,29 +1873,27 @@ void CliAsteroid::DrawNearField(CSpaceCamera* cam)
 
     // When the walk never met the camera's own (non-zero) cube, that cube is drawn on its own
     // with the same tests and the full max_alpha (no fade).
-    if (playerCubeSeen == 0 && playerCubeID != 0)
+    if (!playerCubeSeen && playerCubeID != 0)
     {
         Vector const playerPos = cmn->ClosestCubePos(camPos);
         if (Zone->GetImmersion(playerPos) > MIN_CUBE_IMMERSION)
         {
             float freq = m_EmptyCubeFreq;
-            unsigned char notExcluded = 1;
+            bool notExcluded = true;
             if (m_ExclusionMgr != nullptr)
             {
                 float dist = EXCLUSION_DIST_NONE;
-                notExcluded = m_ExclusionMgr->IsExcluded(
-                                   playerPos, Exclusion::EOT_CLI_ASTEROID, &dist)
-                                   ? 0
-                                   : 1;
-                if (notExcluded != 0 && dist >= 0.0f)
+                notExcluded = !m_ExclusionMgr->IsExcluded(
+                    playerPos, Exclusion::EOT_CLI_ASTEROID, &dist);
+                if (notExcluded && dist >= 0.0f)
                     freq = dist;
             }
             Matrix orient(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f);
-            if (notExcluded != 0 &&
+            if (notExcluded &&
                 CmnAsteroid::ComputeCubeOrientation(playerCubeID, &orient, cmn->GetRotations(),
                                                       freq))
             {
-                if (first != 0 && !UploadMesh(&desc, __LINE__))
+                if (first && !UploadMesh(&desc, __LINE__))
                     return;
                 Transform cubeXform;
                 cubeXform.rotation = orient;
@@ -1917,34 +1913,34 @@ void CliAsteroid::DrawNearField(CSpaceCamera* cam)
 // Retail: 0x005225d0
 void CliAsteroid::Tick(CSpaceCamera* cam)
 {
-    unsigned char ambientDone = 0;
+    bool ambientDone = false;
     const Vector* const pos3 = AsCamera(cam)->GetPosition();
     Vector camPos = *pos3;
 
     // Each gate is read only when the one before passed; ASTEROID_EXT is a signed compare.
-    if (m_HasBillboards != 0 && GetGameOption(GAME_OPT_ASTEROID_EXT) > ASTEROID_EXT_NO_BILLBOARDS &&
+    if (m_HasBillboards && GetGameOption(GAME_OPT_ASTEROID_EXT) > ASTEROID_EXT_NO_BILLBOARDS &&
         GetGameOption(GAME_OPT_EFFECTS_GROUP) != 0 &&
         m_Billboard.NearCamera(camPos))
     {
         LightAround(cam, ASTEROID_LIGHT_AHEAD);
-        ambientDone = 1;
+        ambientDone = true;
         m_Billboard.Draw(cam, m_ExclusionMgr, Exclusion::EOT_BILLBOARD);
     }
 
-    // After the near-field draw the ambient byte is cleared again when max_alpha is strictly
+    // After the near-field draw ambientDone is cleared again when max_alpha is strictly
     // below 1.0f (NaN does not clear).
     if (s_DrawNearFieldAsteroids && GetGameOption(GAME_OPT_ASTEROIDS) != 0 &&
         GetGameOption(GAME_OPT_OBJECTS_GROUP) != 0 && m_CmnField != nullptr &&
         m_CmnField->NearField(camPos))
     {
-        if (ambientDone == 0)
+        if (!ambientDone)
         {
             LightAround(cam, ASTEROID_LIGHT_AHEAD);
-            ambientDone = 1;
+            ambientDone = true;
         }
         DrawNearField(cam);
         if (m_MaxAlpha < 1.0f)
-            ambientDone = 0;
+            ambientDone = false;
     }
 
     for (CliDynamicAsteroid** it = m_DynamicAsteroids.Begin; it != m_DynamicAsteroids.End; ++it)

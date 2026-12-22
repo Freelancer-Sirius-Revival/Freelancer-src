@@ -168,7 +168,7 @@ private:
     // the cursor and which is nearest the player; null unless that distance is under 11000.
     CClientGameobj* FindPickableNearCursor();
     // The nearest on-screen fighter contact that is hostile to the player
-    // (GetAttitudeClass == -1) and whose bracket circle holds the cursor.
+    // (ATTITUDE_HOSTILE) and whose bracket circle holds the cursor.
     IObjRW* FindHostileContactNearCursor();
 
     // --- the Render tree ---

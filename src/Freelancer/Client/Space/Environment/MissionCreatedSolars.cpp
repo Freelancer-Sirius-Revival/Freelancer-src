@@ -13,18 +13,18 @@
 #include <map>
 
 std::vector<MissionCreatedSolar> g_MissionCreatedSolars;
-unsigned char g_MissionCreatedSolarsLoaded = 0;
+bool g_MissionCreatedSolarsLoaded = false;
 
 // Attempt the load only once, even if the file is absent. One section can supply several bases.
 // Retail: 0x00476c40
 void LoadMissionCreatedSolars()
 {
-    if (g_MissionCreatedSolarsLoaded != 0)
+    if (g_MissionCreatedSolarsLoaded)
         return;
 
     // The latch first, then the path against no file system.
     char path[MAX_PATH];
-    g_MissionCreatedSolarsLoaded = 1;
+    g_MissionCreatedSolarsLoaded = true;
     GetFileSysPath(path, "Universe\\MissionCreatedSolars.ini", nullptr);
 
     INIReader reader;

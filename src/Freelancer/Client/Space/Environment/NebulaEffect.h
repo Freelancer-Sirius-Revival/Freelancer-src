@@ -40,8 +40,8 @@ struct NebulaCloudPuff
     float LightningFlash;     // per-frame flash intensity
     float LightningPhase;
     float Velocity[3];        // random within puff_drift
-    unsigned char Active;
-    unsigned char Hidden;
+    bool Active;
+    bool Hidden;
     float ViewDepth;          // sort key, written by the clouds draw
 
     // A new puff at sample: size, colour between the two corners, shape by
@@ -87,20 +87,20 @@ private:
     float m_Fade;                                // visibility / m_FullVisibility, clamped to [0, 1]
     float m_NearFadeStart;                       // near_fade_distance[0]
     float m_NearFadeEnd;                         // near_fade_distance[1]
-    unsigned char m_Loaded;                     // set once the [Clouds] block is parsed
+    bool m_Loaded;                              // set once the [Clouds] block is parsed
     // The original has an int here that the parse zeroes; nothing reads it.
     float m_Centre[3];                           // camera position + m_CentreAhead along -z
     float m_CloudRadius;                         // max_distance / 2 + puff_radius
     float m_FullVisibility;                      // visibility at full fade
     float m_BudgetVisibility;                    // visibility at the full puff budget
     float m_AcceptVisibility;                    // from here up a respawn skips the zone test
-    int m_NoCloudBlend;                          // no_cloud_blend
-    int m_ZWriteClouds;                          // zwrite_clouds
-    int m_DisableClouds;                         // disable_clouds
-    int m_DisableWisps;                          // disable_wisps
-    int m_DisableLightningBolts;                 // disable_lightning_bolts
-    int m_DisableLightningFlash;                 // disable_lightning_flash
-    int m_DisableBatcher;                        // disable_batcher
+    bool m_NoCloudBlend;                         // no_cloud_blend
+    bool m_ZWriteClouds;                         // zwrite_clouds
+    bool m_DisableClouds;                        // disable_clouds
+    bool m_DisableWisps;                         // disable_wisps
+    bool m_DisableLightningBolts;                // disable_lightning_bolts
+    bool m_DisableLightningFlash;                // disable_lightning_flash
+    bool m_DisableBatcher;                       // disable_batcher
 
 public:
     float GetPuffRadius() const { return m_PuffRadius; }
@@ -143,7 +143,7 @@ private:
     // DrawClouds' phases.
     void AlignUp(Vector const& w);
     unsigned PuffDiffuse(NebulaCloudPuff const* puff, float const* wisp2, float alpha2,
-                         unsigned char alphaFlag);
+                         bool alphaFlag);
     // Free every puff and the table.
     void FreePuffTable();
     // Rebuild the puff table while m_Loaded is set.
@@ -243,7 +243,7 @@ struct NebulaLightning
     NebulaLightningSegment Segments[LIGHTNING_SEGMENT_COUNT];
     int SegmentAge[LIGHTNING_SEGMENT_COUNT]; // a segment draws while below LIGHTNING_SEGMENT_MAX_AGE
     Universe::IZone* Zone;                 // zeroed by the load, then the nebula zone
-    unsigned char Active;
+    bool Active;
 
     // The [Lightning] section.
     void LoadINI(class INIReader& reader);
@@ -288,13 +288,13 @@ private:
     Universe::IZone* m_Zone;
     Exclusion::NebulaExclusionZone* m_ActiveExclusionZone;
     float m_ExclusionImmersion;                        // the camera's immersion in it
-    unsigned char m_HasExclusionShell;
+    bool m_HasExclusionShell;
     NebulaZoneShell* m_ActiveExclusionShell;
     Exclusion::CNebulaExclusionZoneMgr* m_ExclusionMgr;
     NebulaZoneShellMap m_ZoneShells;
     // The original reserves more bytes for the zone shell map; nothing touches the bytes past
     // it.
-    unsigned char m_ReachPending;                     // set by Load, cleared once Update took the clouds reach
+    bool m_ReachPending;                              // set by Load, cleared once Update took the clouds reach
     float m_ExclusionSortTimer;
     float m_ExteriorSortTimer;
     float m_ExteriorOrientTimer;
@@ -313,7 +313,7 @@ private:
     float m_BitRadiusMax;                              // 1 + bit_radius_random_variation
     float m_EquatorBias;                               // 1 - [Exterior] equator_bias
     float m_MoveBitPercent;                            // [Exterior] move_bit_percent
-    int m_CullBackBits;                               // 1 from the ctor; skips bits facing away
+    bool m_CullBackBits;                              // true from the ctor; skips bits facing away
     int m_ExteriorBitCount;
     NebulaExteriorBit* m_ExteriorBits;
     NebulaEffectCompanion m_Companion;
@@ -324,7 +324,7 @@ private:
     float m_BackLightningTimer;
     ColorRGB m_BackLightningColor;                     // [BackgroundLightning] color
     float m_BackLightningIntensity;                    // [BackgroundLightning] intensity
-    unsigned char m_BackLightningFlash;               // set while the background flashes
+    bool m_BackLightningFlash;                        // set while the background flashes
     CGameLight* m_DynamicLight;                        // built when m_DynLightningDuration > 0
     float m_DynLightningGap;                           // [DynamicLightning] gap
     float m_DynLightningDuration;                      // [DynamicLightning] duration
@@ -339,12 +339,12 @@ private:
     float m_FogStart;                                  // current fog start
     float m_FogEnd;                                    // current fog end
     float m_MaxCloudsReach;                            // largest max_distance / 2 + puff_radius
-    unsigned char m_FullOverlayDrawn;                 // the overlay was drawn at full fade
+    bool m_FullOverlayDrawn;                          // the overlay was drawn at full fade
     float m_FogFarMin;                                 // floor of FogFarClamp (5000)
-    unsigned char m_FlagLoaded;
+    bool m_FlagLoaded;
     float m_SunBurnthroughIntensity;                   // [NebulaLight] sun_burnthrough_intensity
     float m_SunBurnthroughScaler;                      // [NebulaLight] sun_burnthrough_scaler
-    unsigned char m_HasAmbient;
+    bool m_HasAmbient;
     unsigned char m_Ambient[3];                        // [NebulaLight] ambient
 
 public:

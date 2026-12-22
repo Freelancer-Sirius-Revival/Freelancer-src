@@ -388,7 +388,7 @@ void CNNMissionMessage::Update()
     }
 
     // The scan notice counts its s_ScanNoticeSeconds. A scanner that is gone, fails the class test, or
-    // hostile (GetAttitudeClass == -1) sets the count to that time at once, so any running frame
+    // hostile (ATTITUDE_HOSTILE) sets the count to that time at once, so any running frame
     // time closes it.
     if (m_Kind != KIND_SCAN_NOTICE)
         return;

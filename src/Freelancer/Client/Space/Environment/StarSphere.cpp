@@ -178,7 +178,7 @@ void StarGlowDesc::InitDefaults()
         OuterColor.b = 1.0f;
         Scale = 1.0f;
         Alpha = 1.0f;
-        ShapeAlpha = 0;
+        ShapeAlpha = false;
         Shape = nullptr;
     }
 
@@ -207,9 +207,9 @@ StarFXChild40* StarFXChild40::Create(float minRadius, float maxRadius)
     // with a shape, the pipeline's GetTextureFormat on its frame-0 handle, and only a 0 result
     // sets the flag -- ids 10..14 have alpha, any other id takes PixelFormatGetDesc(id)'s
     // HasAlpha byte.
-    unsigned char ProbeShapeAlpha(TexShape const* shape)
+    bool ProbeShapeAlpha(TexShape const* shape)
     {
-        unsigned char hasAlpha = 0;
+        bool hasAlpha = false;
         int format = PixelFormatFromD3D(D3DFMT_UNKNOWN);
         if (shape == nullptr)
             return hasAlpha;
@@ -218,15 +218,15 @@ StarFXChild40* StarFXChild40::Create(float minRadius, float maxRadius)
         if (pipe->GetTextureFormat(shape->GetGPUHandle(0), &format) == 0)
         {
             if (format >= TEXTURE_FORMAT_DXT1 && format <= TEXTURE_FORMAT_DXT5)
-                hasAlpha = 1;
+                hasAlpha = true;
             else
-                hasAlpha = (unsigned char)(PixelFormatGetDesc(format)->HasAlpha & 0xff);
+                hasAlpha = (PixelFormatGetDesc(format)->HasAlpha & 0xff) != 0;
         }
         return hasAlpha;
     }
 
     TexShape const* ResolveNamedShape(char const* name, TexShape const** cacheSlot,
-                                       unsigned char* alphaFlagSlot)
+                                       bool* alphaFlagSlot)
     {
         // ShapeDB path used by UpdateIntensity, DrawCorona, LensFlareDraw and SpinesDraw: every
         // site tests only the cache slot, then keys the find on the owner's inline name buffer
@@ -271,7 +271,7 @@ StarFXChild40* StarFXChild40::Create(float minRadius, float maxRadius)
     // Retail: 0x00512460
     void SunCoronaSlot::ApproachAlpha(float occlusion, float stepUp, float stepDown, float alphaScale)
     {
-        Touched = 1;
+        Touched = true;
         float target = (1.0f - occlusion) * alphaScale;
         Alpha = ApproachFloat(Alpha, target, stepUp, stepDown);
         if (Alpha < 0.0f)
@@ -286,7 +286,7 @@ StarFXChild40* StarFXChild40::Create(float minRadius, float maxRadius)
     // to [0, 1]. The steps stay in double except where the Draw rounds one to a float.
     void CoronaSlotFadeToZero(SunCoronaSlot* slot, double stepUp, double stepDown)
     {
-        slot->Touched = 1;
+        slot->Touched = true;
         float* const alpha = &slot->Alpha;
         // 0 > alpha (ordered).
         if (0.0f > *alpha)
@@ -441,8 +441,8 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
 
     // Is the ray from -> to blocked by something big enough on screen?
     // Retail: 0x0050c750
-    unsigned char SunRayIsOccluded(CStarSphere* sphere, Vector const* from, Vector const* to,
-                                   ICamera* cam)
+    bool SunRayIsOccluded(CStarSphere* sphere, Vector const* from, Vector const* to,
+                          ICamera* cam)
     {
         // The sun's own solar is excluded when it is a CLASS_SOLAR.
         CObject* excludeOwn = nullptr;
@@ -499,15 +499,15 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
             float const zNear = camera->GetZNear();
             float const size = zNear * xScaleOverNear * (-1.0f / z) * radius;
             if (size > threshold)
-                return 1;
+                return true;
         }
-        return 0;
+        return false;
     }
 
-    void ApproachSlotAlpha(float* alpha, unsigned char* flag, float target, float stepUp,
+    void ApproachSlotAlpha(float* alpha, bool* flag, float target, float stepUp,
                            float stepDown)
     {
-        *flag = 1;
+        *flag = true;
         *alpha = ApproachFloat(*alpha, target, stepUp, stepDown);
         if (*alpha < 0.0f)
             *alpha = 0.0f;
@@ -527,8 +527,8 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
     // UpdateOcclusion's per-sample ray (inlined three times): camera Unproject, the direction
     // normalised in place (no zero test) and rounded to floats, to = cam + dir * dist (the z
     // product rounded to a float first), then SunRayIsOccluded.
-    unsigned char SunSampleRayBlocked(CStarSphere* sphere, ICamera* camera, Vector const& camPos,
-                                      float dist, float sx, float sy)
+    bool SunSampleRayBlocked(CStarSphere* sphere, ICamera* camera, Vector const& camPos,
+                             float dist, float sx, float sy)
     {
         Vector dir;
         camera->Unproject(&dir, sx, sy);
@@ -579,10 +579,10 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
         // Touched flags cleared -- rim and interior slot i for i = 0..11, then rim slot 12.
         for (int i = 0; i < CORONA_SAMPLES_PER_RING; ++i)
         {
-            m_Slots[i].Touched = 0;
-            m_InteriorSlots[i].Touched = 0;
+            m_Slots[i].Touched = false;
+            m_InteriorSlots[i].Touched = false;
         }
-        m_Slots[CORONA_SAMPLES_PER_RING].Touched = 0;
+        m_Slots[CORONA_SAMPLES_PER_RING].Touched = false;
 
         // LOD = the first k whose int threshold m_LODPixelThresholds[k] is an ordered "greater"
         // than the pixel scale, else CORONA_MAX_LOD.
@@ -634,11 +634,11 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
                 (float)((double)pixelScale * main->y + screenY);
             if (SunSampleOnScreen(sx, sy, margin, negMargin, width, height))
             {
-                // Target 1 - (blocked ? 1 : 0), approached with the two steps, then the [0, 1]
+                // Target 0 when blocked, else 1, approached with the two steps, then the [0, 1]
                 // clamp.
-                unsigned char const blocked =
+                bool const blocked =
                     SunSampleRayBlocked(sphere, camera, camPos, dist, sx, sy);
-                float const target = 1.0f - (blocked != 0 ? 1.0f : 0.0f);
+                float const target = 1.0f - (blocked ? 1.0f : 0.0f);
                 ApproachSlotAlpha(mainAlpha, &main->Touched, target, stepUp, stepDown);
             }
             else
@@ -695,9 +695,9 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
                 float* const alpha = &slot->Alpha;
                 if (SunSampleOnScreen(sx, sy, margin, negMargin, width, height))
                 {
-                    unsigned char const blocked =
+                    bool const blocked =
                         SunSampleRayBlocked(sphere, camera, camPos, dist, sx, sy);
-                    float const target = (1.0f - (blocked != 0 ? 1.0f : 0.0f)) * mul;
+                    float const target = (1.0f - (blocked ? 1.0f : 0.0f)) * mul;
                     ApproachSlotAlpha(alpha, &slot->Touched, target, stepUp, stepDown);
                 }
                 else
@@ -728,9 +728,9 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
                 float* const alpha = &slot->Alpha;
                 if (SunSampleOnScreen(sx, sy, margin, negMargin, width, height))
                 {
-                    unsigned char const blocked =
+                    bool const blocked =
                         SunSampleRayBlocked(sphere, camera, camPos, dist, sx, sy);
-                    float const target = (1.0f - (blocked != 0 ? 1.0f : 0.0f)) * mul;
+                    float const target = (1.0f - (blocked ? 1.0f : 0.0f)) * mul;
                     ApproachSlotAlpha(alpha, &slot->Touched, target, stepUp, stepDown);
                 }
                 else
@@ -811,14 +811,22 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
         } while (stride > 1);
     }
 
+    // The range a corona sample's alpha is in.
+    enum CoronaAlphaBand
+    {
+        CORONA_ALPHA_CLEAR = -1,      // below CORONA_CLEAR_ALPHA
+        CORONA_ALPHA_INTERMEDIATE = 0,
+        CORONA_ALPHA_OPAQUE = 1       // above CORONA_OPAQUE_ALPHA
+    };
+
     // Classify a sample as opaque, transparent or intermediate to choose a quad diagonal.
-    int CoronaAlphaSignBand(float v)
+    CoronaAlphaBand CoronaAlphaSignBand(float v)
     {
         if (v > CORONA_OPAQUE_ALPHA)
-            return 1;
+            return CORONA_ALPHA_OPAQUE;
         if (v < CORONA_CLEAR_ALPHA)
-            return -1;
-        return 0;
+            return CORONA_ALPHA_CLEAR;
+        return CORONA_ALPHA_INTERMEDIATE;
     }
 
     // One corona vertex at the slot's offset and UV (the flag byte argument is never read).
@@ -841,13 +849,13 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
     void SunEffectBody::DrawCorona(CStarSphere* sphere, float intensityMul)
     {
         TexShape const** shapeSlot = &m_Shape;
-        unsigned char* alphaFlag = &m_ShapeAlpha;
+        bool* alphaFlag = &m_ShapeAlpha;
         char const* shapeName = m_ShapeName;
         TexShape const* shape = ResolveNamedShape(shapeName, shapeSlot, alphaFlag);
         if (shape == nullptr)
             return;
 
-        int const blendSrc = (*alphaFlag == 0) ? WIN3D_BLEND_ONE : WIN3D_BLEND_SRC_ALPHA;
+        int const blendSrc = *alphaFlag ? WIN3D_BLEND_SRC_ALPHA : WIN3D_BLEND_ONE;
         Win3DSetBlendFunc(blendSrc, WIN3D_BLEND_ONE);
 
         // The scale is rounded to a float.
@@ -894,17 +902,16 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
                 SunCoronaSlot const* const midA = &m_InteriorSlots[slotA];
                 SunCoronaSlot const* const ringB = &m_Slots[slotB];
                 SunCoronaSlot const* const ringC = &m_Slots[slotC];
-                int* const edgeFlag = &m_EdgeFlags[index];
+                bool* const edgeFlag = &m_EdgeFlags[index];
 
-                // Alpha bands (opaque -> 1; clear -> -1; else and unordered 0) of
-                // mid i and mid A;
+                // Alpha bands (unordered counts as intermediate) of mid i and mid A;
                 // equal -> the bands of ring B and ring C decide instead. Where they differ:
-                // the first +1 -> 0, the first -1 -> 1, the second +1 -> 1, the second -1 -> 0,
-                // stored in the flag; equal pairs keep the flag.
-                int const bandMid = CoronaAlphaSignBand(mid->Alpha);
-                int const bandMidA = CoronaAlphaSignBand(midA->Alpha);
-                int first = bandMid;
-                int second = bandMidA;
+                // the first opaque clears the flag, the first clear sets it, the second opaque
+                // sets it, the second clear clears it; equal pairs keep the flag.
+                CoronaAlphaBand const bandMid = CoronaAlphaSignBand(mid->Alpha);
+                CoronaAlphaBand const bandMidA = CoronaAlphaSignBand(midA->Alpha);
+                CoronaAlphaBand first = bandMid;
+                CoronaAlphaBand second = bandMidA;
                 if (bandMid == bandMidA)
                 {
                     first = CoronaAlphaSignBand(ringB->Alpha);
@@ -912,20 +919,20 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
                 }
                 if (first != second)
                 {
-                    if (first == 1)
-                        *edgeFlag = 0;
-                    else if (first == -1)
-                        *edgeFlag = 1;
-                    else if (second == 1)
-                        *edgeFlag = 1;
-                    else if (second == -1)
-                        *edgeFlag = 0;
+                    if (first == CORONA_ALPHA_OPAQUE)
+                        *edgeFlag = false;
+                    else if (first == CORONA_ALPHA_CLEAR)
+                        *edgeFlag = true;
+                    else if (second == CORONA_ALPHA_OPAQUE)
+                        *edgeFlag = true;
+                    else if (second == CORONA_ALPHA_CLEAR)
+                        *edgeFlag = false;
                 }
 
-                // Flag 0 -> (mid A, mid i, ring B) (mid A, ring B,
+                // Flag clear -> (mid A, mid i, ring B) (mid A, ring B,
                 // ring C); otherwise (mid A, mid i, ring C) (mid i, ring B, ring C). Mid slots
                 // in the mid colour, ring slots in the outer colour.
-                if (*edgeFlag == 0)
+                if (!*edgeFlag)
                 {
                     midA->EmitVertex(cx, cy, scale, midRGB, intensityMul);
                     mid->EmitVertex(cx, cy, scale, midRGB, intensityMul);
@@ -1370,7 +1377,7 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
             return;
 
         Win3DEnable(WIN3D_BLEND);
-        if (ShapeAlpha == 0)
+        if (!ShapeAlpha)
             Win3DSetBlendFunc(WIN3D_BLEND_ONE, D3DBLEND_INVSRCCOLOR);
         else
             Win3DSetBlendFunc(WIN3D_BLEND_SRC_ALPHA, WIN3D_BLEND_INV_SRC_ALPHA);
@@ -1466,14 +1473,14 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
 
     // Resolve the named star and its effects. Bake the corona even when loading fails.
     // Retail: 0x00511020
-    int CStarSphere::Load(char const* iniPath, char const* nickname)
+    StarLoadResult CStarSphere::Load(char const* iniPath, char const* nickname)
     {
         // Nothing is null-tested.
-        int result = STAR_NOT_FOUND;
-        unsigned char lensFlare = 0;
-        unsigned char lensGlow = 0;
-        unsigned char starGlow = 0;
-        unsigned char spines = 0;
+        StarLoadResult result = STAR_NOT_FOUND;
+        bool lensFlare = false;
+        bool lensGlow = false;
+        bool starGlow = false;
+        bool spines = false;
 
         INIReader reader;
         if (!reader.Open(iniPath, false))
@@ -1510,18 +1517,19 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
                     {
                         m_Radius = reader.GetValueFloat(0);
                     }
-                    else if (starGlow == 0 && reader.IsValue("star_glow"))
+                    else if (!starGlow && reader.IsValue("star_glow"))
                     {
-                        // Loaded when LoadFromINI returns 0.
-                        starGlow = (unsigned char)(
+                        // Set when LoadFromINI returns STAR_SECTION_LOADED.
+                        starGlow =
                             m_StarGlow->LoadFromINI(iniPath, reader.GetValueString()) ==
-                            STAR_SECTION_LOADED);
+                            STAR_SECTION_LOADED;
                     }
                     else if (reader.IsValue("star_center"))
                     {
                         // The old m_StarCenter freed when set, a new record (InitDefaults, or
                         // null when new fails) into m_StarCenter, LoadFromINI on whatever it
-                        // holds; a non-zero result frees it and zeroes m_StarCenter.
+                        // holds; any other result than STAR_SECTION_LOADED frees it and zeroes
+                        // m_StarCenter.
                         if (m_StarCenter != nullptr)
                             operator delete(m_StarCenter);
                         StarGlowDesc* center = static_cast<StarGlowDesc*>(operator new(sizeof(StarGlowDesc)));
@@ -1535,23 +1543,23 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
                             m_StarCenter = nullptr;
                         }
                     }
-                    else if (lensFlare == 0 && reader.IsValue("lens_flare"))
+                    else if (!lensFlare && reader.IsValue("lens_flare"))
                     {
-                        lensFlare = (unsigned char)(
+                        lensFlare =
                             m_LensFlare->LensFlareLoadFromINI(iniPath, reader.GetValueString()) ==
-                            STAR_SECTION_LOADED);
+                            STAR_SECTION_LOADED;
                     }
-                    else if (lensGlow == 0 && reader.IsValue("lens_glow"))
+                    else if (!lensGlow && reader.IsValue("lens_glow"))
                     {
-                        lensGlow = (unsigned char)(
+                        lensGlow =
                             m_SunBody->LensGlowLoadFromINI(iniPath, reader.GetValueString()) ==
-                            STAR_SECTION_LOADED);
+                            STAR_SECTION_LOADED;
                     }
-                    else if (spines == 0 && reader.IsValue("spines"))
+                    else if (!spines && reader.IsValue("spines"))
                     {
-                        spines = (unsigned char)(
+                        spines =
                             m_Spines->SpinesLoadFromINI(iniPath, reader.GetValueString()) ==
-                            STAR_SECTION_LOADED);
+                            STAR_SECTION_LOADED;
                     }
                     else if (reader.IsValue("intensity_fade_in"))
                     {
@@ -1612,7 +1620,7 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
     {
         Win3DDisable(WIN3D_CULL_FACE);
         Win3DDisable(WIN3D_DEPTH_TEST);
-        Win3DSetDepthWrite(0);
+        Win3DSetDepthWrite(false);
 
         // The far plane pushed to g_DistantFarPlane and the camera applied.
         CSpaceCamera* const spaceCam = cam;
@@ -1681,7 +1689,7 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
         spaceCam->ZNear = savedNear;
         spaceCam->ZFar = savedFar;
         Win3DApplyCamera(camera);
-        Win3DSetDepthWrite(1);
+        Win3DSetDepthWrite(true);
         Win3DEnable(WIN3D_DEPTH_TEST);
         Win3DEnable(WIN3D_CULL_FACE);
     }
@@ -1925,7 +1933,7 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
 SunEffectBody* SunEffectBody::Init()
 {
     // The centre and 12 rim slots, then the 12 interior slots:
-    // position and UV 0, alpha 1.0f; the touched bytes are left alone.
+    // position and UV 0, alpha 1.0f; the Touched flags are left alone.
     for (int i = 0; i < CORONA_SLOT_COUNT; ++i)
     {
         SunCoronaSlot* const slot = &m_Slots[i];
@@ -1945,7 +1953,7 @@ SunEffectBody* SunEffectBody::Init()
         slot->Alpha = 1.0f;
     }
     for (int i = 0; i < CORONA_SAMPLES_PER_RING; ++i)
-        m_EdgeFlags[i] = 1;
+        m_EdgeFlags[i] = true;
     m_ShapeLen = 0;
     m_ShapeName[0] = 0;
     m_InnerColor.r = 1.0f;
@@ -1960,7 +1968,7 @@ SunEffectBody* SunEffectBody::Init()
     m_InteriorRayTween = 1.0f;
     m_GlowFadeIn = 0.25f;
     m_GlowFadeOut = 0.25f;
-    m_ShapeAlpha = 0;
+    m_ShapeAlpha = false;
     m_Shape = nullptr;
     m_LOD = 0;
     m_LODReduction = 0;
@@ -1979,7 +1987,7 @@ SunEffectBody* SunEffectBody::Init()
 
 // Read the first matching [star_glow] section. Both glow and centre use this format.
 // Retail: 0x0050c950
-int StarGlowDesc::LoadFromINI(char const* iniPath, char const* nickname)
+StarSectionLoadResult StarGlowDesc::LoadFromINI(char const* iniPath, char const* nickname)
 {
     if (iniPath == nullptr || nickname == nullptr)
         return STAR_SECTION_NOT_LOADED;
@@ -2057,7 +2065,7 @@ int StarGlowDesc::LoadFromINI(char const* iniPath, char const* nickname)
 
 // Derive the interior ring colour from the two endpoint colours after reading the section.
 // Retail: 0x0050d420
-int SunEffectBody::LensGlowLoadFromINI(char const* iniPath, char const* nickname)
+StarSectionLoadResult SunEffectBody::LensGlowLoadFromINI(char const* iniPath, char const* nickname)
 {
     if (iniPath == nullptr || nickname == nullptr)
         return STAR_SECTION_NOT_LOADED;
@@ -2268,7 +2276,7 @@ void StarFXChild40::SpinesFree()
 
 // Replace the existing beads and sort them by allocation address.
 // Retail: 0x0050f3a0
-int StarFXChild40::LensFlareLoadFromINI(char const* iniPath, char const* nickname)
+StarSectionLoadResult StarFXChild40::LensFlareLoadFromINI(char const* iniPath, char const* nickname)
 {
     if (iniPath == nullptr || nickname == nullptr)
         return STAR_SECTION_NOT_LOADED;
@@ -2354,7 +2362,7 @@ int StarFXChild40::LensFlareLoadFromINI(char const* iniPath, char const* nicknam
 
 // Space the spines evenly around the star before applying the final radius scale.
 // Retail: 0x0050fba0
-int StarFXChild40::SpinesLoadFromINI(char const* iniPath, char const* nickname)
+StarSectionLoadResult StarFXChild40::SpinesLoadFromINI(char const* iniPath, char const* nickname)
 {
     if (iniPath == nullptr || nickname == nullptr)
         return STAR_SECTION_NOT_LOADED;

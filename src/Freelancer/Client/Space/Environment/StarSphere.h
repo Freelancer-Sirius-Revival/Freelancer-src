@@ -62,10 +62,10 @@ struct StarGlowDesc
     // The original has a dword here that the constructor and the load's initialisation zero;
     // nothing reads it.
     TexShape const* Shape; // resolved from ShapeName on first use (UpdateIntensity)
-    unsigned char ShapeAlpha; // the shape's texture has alpha
+    bool ShapeAlpha;          // the shape's texture has alpha
 
-    // Parse [star_glow] nickname into this record from iniPath. Returns 0 on ok.
-    int LoadFromINI(char const* iniPath, char const* nickname);
+    // Parse [star_glow] nickname into this record from iniPath.
+    StarSectionLoadResult LoadFromINI(char const* iniPath, char const* nickname);
 
     // Defined in StarSphere.cpp.
     void InitDefaults();
@@ -84,7 +84,7 @@ struct SunCoronaSlot
     float u;
     float v;
     float Alpha;
-    unsigned char Touched;  // set by the pass that updated Alpha this frame
+    bool Touched;           // set by the pass that updated Alpha this frame
 
     // The alpha approaches (1 - occlusion) * alphaScale, clamped to [0, 1].
     void ApproachAlpha(float occlusion, float stepUp, float stepDown, float alphaScale);
@@ -101,7 +101,7 @@ private:
     // Between the centre and the rim, at interior_tween.
     SunCoronaSlot m_InteriorSlots[CORONA_SAMPLES_PER_RING];
     // The diagonal choice per interior quad (LOD >= 3).
-    int m_EdgeFlags[CORONA_SAMPLES_PER_RING];
+    bool m_EdgeFlags[CORONA_SAMPLES_PER_RING];
     ColorRGB m_InnerColor;               // inner_color
     ColorRGB m_InteriorColor;            // inner / outer lerp by interior_tween
     ColorRGB m_OuterColor;               // outer_color
@@ -112,7 +112,7 @@ private:
     unsigned m_ShapeLen;
     char m_ShapeName[0x20];              // shape
     TexShape const* m_Shape;            // resolved on first draw
-    unsigned char m_ShapeAlpha;
+    bool m_ShapeAlpha;
     float m_GlowFadeIn;                  // glow_fade_in_seconds
     float m_GlowFadeOut;                 // glow_fade_out_seconds
     float m_InteriorTween;               // interior_tween
@@ -135,8 +135,8 @@ public:
     // Every rim and interior slot's alpha fades toward 0 with the two steps.
     void FadeSlotsToZero(double stepUp, double stepDown);
 
-    // Parse [lens_glow] into m_SunBody. Returns 0 on ok.
-    int LensGlowLoadFromINI(char const* iniPath, char const* nickname);
+    // Parse [lens_glow] into m_SunBody.
+    StarSectionLoadResult LensGlowLoadFromINI(char const* iniPath, char const* nickname);
 
     // Bake corona ring positions/UVs after lens_glow load.
     void BakeCorona();
@@ -193,11 +193,11 @@ private:
     float m_MaxRadius;             // max_radius (its ceiling)
 
 public:
-    // Parse [lens_flare] into the lens-flare child. Returns 0 on ok.
-    int LensFlareLoadFromINI(char const* iniPath, char const* nickname);
+    // Parse [lens_flare] into the lens-flare child.
+    StarSectionLoadResult LensFlareLoadFromINI(char const* iniPath, char const* nickname);
 
-    // Parse [spines] into the spines child. Returns 0 on ok.
-    int SpinesLoadFromINI(char const* iniPath, char const* nickname);
+    // Parse [spines] into the spines child.
+    StarSectionLoadResult SpinesLoadFromINI(char const* iniPath, char const* nickname);
 
     // Defined in StarSphere.cpp.
     void LensFlareFree();
@@ -233,7 +233,7 @@ struct CStarSphere
 {
     explicit CStarSphere(IObjInspect* owner);
     virtual ~CStarSphere();
-    virtual int Load(char const* iniPath, char const* nickname);
+    virtual StarLoadResult Load(char const* iniPath, char const* nickname);
     virtual void UpdateIntensity(float dt);
     virtual void DrawSimple(CSpaceCamera* camera);
     virtual void Draw(CSpaceCamera* camera, float dt);

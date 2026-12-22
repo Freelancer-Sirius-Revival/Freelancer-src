@@ -24,7 +24,7 @@ void ReadColor255(INIReader& reader, float* out);
 
 // Defined in NebulaClouds.cpp.
 // Ids 10..14 (the DXT formats) have alpha.
-unsigned char TextureFormatHasAlpha(int formatID);
+bool TextureFormatHasAlpha(int formatID);
 
 // Defined in TexturePanels.cpp.
 // color += other per channel, summed as other + color; returns color.
