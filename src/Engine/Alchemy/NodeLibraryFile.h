@@ -11,25 +11,16 @@ namespace AlchemyImpl
 {
     extern const unsigned long ALE_VERSION10_BITS;
     extern const unsigned long ALE_VERSION11_BITS; // 1.1f
-    // ---- ALE node-lib parsing helpers (shared by CAlchemy / CFXEffectArchetype
-    //      / CFXEffectObject / CGenericFXObjectBase) ------------------------------
-    // Direct node-library readers; mutations and COM cleanup follow each chunk read.
-    int ReadRampSingleBlock(ALEChunk* chunk, IRampSingle* target);
-    int ReadRampColorBlock(ALEChunk* chunk, IRampColor* target);
-    int ReadAnimatedSingleBlock(ALEChunk* chunk, IFxAnimatedSingle* target);
-    int ReadAnimatedSingleRamp(ALEChunk* chunk, INestedSingleRamp* outer,
-                               unsigned long versionBits);
-    int ReadAnimatedTransform(ALEChunk* chunk, IAnimatedTransform* anim,
-                              unsigned long versionBits);
+
     IGenericFx* AsFXNode(void* node);
     IDAComponent* CallGetAttachParent(void* node);
     IDAComponent* CallGetFirstChild(void* node);
     IDAComponent* CallGetNextSibling(void* node);
     void LinkNodeTree(IDAComponent* parent, IDAComponent* child);
-    unsigned long RemapNodeLibHash(unsigned long hash);
-    unsigned long RemapNodeLibKind(unsigned long kind, unsigned long versionBits);
-    // The node library's property stream: the loader's per-property loop and the save's
-    // per-node body (class name, one record per row, zero type).
+    // The properties of a node in the node library, which end with the type NODE_LIB_TYPE_END:
+    // each has a type (16 bits), the hash of its name and the value. Returns -1 when the stream
+    // ends before.
     int ReadNodeLibProperties(ALEChunk* chunk, IFxNodePropertySet* set, unsigned long versionBits);
+    // The node's class name and its properties in the same form.
     int WriteNodeLibProperties(ALEChunk* chunk, IDAComponent* node);
 }
