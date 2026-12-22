@@ -930,23 +930,9 @@ bool HUDTradelaneCaption(CSimple const* object, wchar_t* out, int capacity)
         return false;
     }
 
-    Matrix const orientation = object->GetOrientation();
-    Vector const back = {0.0f, 0.0f, -1.0f};
-    Vector const axis = RotateVector(orientation, back);
-    double const inverse = 1.0 / LengthX87(axis);
-    float const normalX = (float)(axis.x * inverse);
-    float const normalY = (float)(axis.y * inverse);
-    double const normalZExact = inverse * axis.z;
-    float const normalZ = (float)normalZExact;
-    Vector const& ringPos = object->GetPosition();
-    float const planeOffset = (float)(
-        -(normalZExact * ringPos.z + (double)normalY * ringPos.y +
-          (double)normalX * ringPos.x));
-
-    Vector const playerPos = player->GetPosition();
-    bool const swapFlag =
-        (playerPos.z * normalZ + playerPos.y * normalY + playerPos.x * normalX) + planeOffset >
-        0.0f;
+    // The player is in front of the ring.
+    Vector const forward = -GetMatrixColumn(object->GetOrientation(), 2);
+    bool const swapFlag = Dot(player->GetPosition() - object->GetPosition(), forward) > 0.0f;
 
     CSolar const* const head = LastTradeRing(ring, false);
     CSolar const* const tail = LastTradeRing(ring, true);
@@ -1700,11 +1686,7 @@ unsigned CHUDTargetBase::PickSubTarget(int x, int y, unsigned short* outSubID, i
     // The mouse must be over the panel.
     CSpaceCamera const* const uiCamera = Win3DGetCamera();
     Vector nearObject;
-    nearObject.x = (float)(((double)screenX - uiCamera->ScreenCenterX) *
-                                ((double)uiCamera->ZNear / uiCamera->XScale));
-    nearObject.y = (float)(((double)screenY - uiCamera->ScreenCenterY) *
-                                ((double)uiCamera->ZNear / uiCamera->YScale));
-    nearObject.z = -uiCamera->ZNear;
+    uiCamera->ScreenToNearPlane(nearObject, screenX, screenY);
     Matrix orientation = uiCamera->WorldXform.rotation;
     Vector direction = RotateVector(orientation, nearObject);
     if (!HitTest(&direction))

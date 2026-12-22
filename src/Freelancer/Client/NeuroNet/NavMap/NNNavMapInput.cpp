@@ -92,8 +92,8 @@ namespace
         if (chatServer == nullptr)
             return;
         wchar_t line[128];
-        swprintf(line, sizeof(line) / sizeof(line[0]), L"/teleport %.9g %.9g %.9g", (double)pos.x,
-                 (double)pos.y, (double)pos.z);
+        swprintf(line, sizeof(line) / sizeof(line[0]), L"/teleport %.9g %.9g %.9g", pos.x, pos.y,
+                 pos.z);
         RenderDisplayList rdl;
         CTextNode text(line, -1);
         RdlAppendNode(rdl, text.Clone());
@@ -359,13 +359,12 @@ void CNNNavMap::ZoomAtSelection()
         return;
 
     HideObjectTools();
-    double const distance = (double)m_MapExtentX / m_ZoomScale;
     m_TransitionStart = m_PanOffset;
-    m_ZoomDistance = (float)distance;
+    m_ZoomDistance = m_MapExtentX / m_ZoomScale;
     m_TransitionDelta.x = -m_PanOffset.x;
     m_TransitionDelta.y = -m_PanOffset.y;
     m_Transition = true;
-    m_TransitionDelta.z = (float)(m_MapExtentX - distance);
+    m_TransitionDelta.z = m_MapExtentX - m_ZoomDistance;
     m_TransitionView = NAV_MAP_VIEW_SYSTEM;
     m_TransitionTime = 0.0f;
     m_TransitionDuration = g_NavMapZoomOutSeconds;

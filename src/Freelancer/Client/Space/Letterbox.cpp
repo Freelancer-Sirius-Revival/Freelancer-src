@@ -56,17 +56,15 @@ namespace
 
         if (s_LetterboxAmount < s_LetterboxTarget)
         {
-            const double sum = (double)s_LetterboxSpeed * deltaSeconds + s_LetterboxAmount;
-            s_LetterboxAmount = (float)sum;
-            if (!(sum >= s_LetterboxTarget))
+            s_LetterboxAmount += s_LetterboxSpeed * deltaSeconds;
+            if (s_LetterboxAmount < s_LetterboxTarget)
                 return true;
             s_LetterboxAmount = s_LetterboxTarget;
         }
         else if (s_LetterboxAmount > s_LetterboxTarget)
         {
-            const double difference = s_LetterboxAmount - (double)s_LetterboxSpeed * deltaSeconds;
-            s_LetterboxAmount = (float)difference;
-            if (!(difference <= s_LetterboxTarget))
+            s_LetterboxAmount -= s_LetterboxSpeed * deltaSeconds;
+            if (s_LetterboxAmount > s_LetterboxTarget)
                 return true;
             s_LetterboxAmount = s_LetterboxTarget;
         }

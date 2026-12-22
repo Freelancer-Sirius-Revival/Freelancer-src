@@ -183,9 +183,8 @@ void CNNNavMap::ZoomToClick()
     m_TransitionView = NAV_MAP_VIEW_SYSTEM_ZOOMED;
     m_TransitionDuration = g_NavMapZoomInSeconds;
     m_TransitionStart.z = m_PanOffset.z;
-    double const distance = (double)m_MapExtentX / m_ZoomScale;
-    m_TransitionDelta.z = (float)(m_MapExtentX * g_NavMapZoomedDistance - distance);
-    m_ZoomDistance = (float)distance;
+    m_ZoomDistance = m_MapExtentX / m_ZoomScale;
+    m_TransitionDelta.z = m_MapExtentX * g_NavMapZoomedDistance - m_ZoomDistance;
 
     PlayOrRewindUISoundSlot(UI_SOUND_HUD_ZOOM_IN);
 }

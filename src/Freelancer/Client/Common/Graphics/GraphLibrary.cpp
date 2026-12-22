@@ -133,7 +133,7 @@ double GraphRange::Wrap(float t) const
         return std::min<float>(std::max<float>(t, Min), Max - GRAPH_CLAMP_MARGIN);
 
     float const span = Max - Min;
-    double const frac = ((double)t - Min) / span;
+    float const frac = (t - Min) / span;
     return (frac - std::floor(frac)) * span;
 }
 

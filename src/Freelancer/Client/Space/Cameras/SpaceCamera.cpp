@@ -760,12 +760,12 @@ void CSpaceCamera::ScreenToNearPlane(Vector& out, float screenX, float screenY) 
     out.z = (float)(-nearValue);
 }
 
-void CSpaceCamera::ShearView(double shear)
+void CSpaceCamera::ShearView(float shear)
 {
     // Moves the HUD on a wide screen.
     for (int column = 0; column < 3; ++column)
     {
-        ViewXform.rotation.e[0][column] -= (float)shear * ViewXform.rotation.e[2][column];
+        ViewXform.rotation.e[0][column] -= shear * ViewXform.rotation.e[2][column];
     }
-    ViewXform.translation.x -= (float)shear * ViewXform.translation.z;
+    ViewXform.translation.x -= shear * ViewXform.translation.z;
 }

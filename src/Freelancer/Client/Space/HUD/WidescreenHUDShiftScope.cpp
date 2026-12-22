@@ -112,7 +112,7 @@ namespace
         s_BaseViewPos = cam->ViewXform.translation;
         s_BaseScreenCenterX = cam->ScreenCenterX;
 
-        cam->ShearView((double)shiftPx / cam->XScale);
+        cam->ShearView(shiftPx / cam->XScale);
         // For projections that do not use the view matrix.
         cam->ScreenCenterX += shiftPx;
     }

@@ -141,7 +141,7 @@ void CHUDTargetableObjects::CollectLeadMarkers()
             screen.x = 0.0f;
             clamped = true;
         }
-        else if (screen.x > (double)lastColumn)
+        else if (screen.x > (float)lastColumn)
         {
             screen.x = (float)lastColumn;
             clamped = true;
@@ -151,7 +151,7 @@ void CHUDTargetableObjects::CollectLeadMarkers()
             screen.y = 0.0f;
             clamped = true;
         }
-        else if (screen.y > (double)lastRow)
+        else if (screen.y > (float)lastRow)
         {
             screen.y = (float)lastRow;
             clamped = true;

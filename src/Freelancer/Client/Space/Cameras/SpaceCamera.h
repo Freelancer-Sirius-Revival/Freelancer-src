@@ -47,7 +47,7 @@ struct CSpaceCamera : ICamera
 
     void MarkViewDirty() { ViewDirty = true; }
     // Shifts the view sideways in proportion to the depth: x' = x - shear * z.
-    void ShearView(double shear);
+    void ShearView(float shear);
     void RaiseCut() { Cut = true; }
     void ClearCut() { Cut = false; }
 

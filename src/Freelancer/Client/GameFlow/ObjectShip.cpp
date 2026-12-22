@@ -166,9 +166,8 @@ void ObjectShipEngineFX::Update(float delta)
     {
         if (Lifetime < 0.0f)
             return;
-        double const remaining = (double)Lifetime - delta;
-        Lifetime = (float)remaining;
-        if (remaining > 0.0)
+        Lifetime -= delta;
+        if (Lifetime > 0.0f)
             return;
         if (Particles.GetEffect() != nullptr)
             Particles.GetEffect()->DestroyNodes(FX_NODE_CLASS_EMITTER);

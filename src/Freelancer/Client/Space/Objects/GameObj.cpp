@@ -305,10 +305,7 @@ unsigned* CClientGameobj::PickLOD(unsigned* outLOD, CSpaceCamera* camera, unsign
     if (lodLow >= SPHERE_STRADDLING)
     {
         lodHigh = LOD_GROUP_NEAR;
-        const float distSq = (float)(
-            (double)viewPoint.y * viewPoint.y +
-            (double)viewPoint.z * viewPoint.z +
-            (double)viewPoint.x * viewPoint.x);
+        const float distSq = Dot(viewPoint, viewPoint);
 
         Archetype::CCliObjArchetype const* companion = nullptr;
         if (m_Object != nullptr && m_Object->GetArchetype() != nullptr)
@@ -320,16 +317,14 @@ unsigned* CClientGameobj::PickLOD(unsigned* outLOD, CSpaceCamera* camera, unsign
         bool done = false;
         if (distRender > 0.0f)
         {
-            const double renderSq = (double)distRender * distRender;
-            if (distSq < renderSq)
+            if (distSq < distRender * distRender)
                 done = true;
             else
                 lodHigh = LOD_GROUP_FAR;
         }
         if (!done && distLOD > 0.0f)
         {
-            const double lodSq = (double)distLOD * distLOD;
-            if (distSq > lodSq)
+            if (distSq > distLOD * distLOD)
                 lodHigh = LOD_GROUP_CULLED;
         }
     }
