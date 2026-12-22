@@ -559,6 +559,31 @@ unsigned CZone::GetShape() const
     return m_Shape;
 }
 
+// Helpers of InZone and InZoneXZ. local is a point in the zone's frame; height is its distance
+// from the middle plane of the zone, or 0 when the height does not count.
+namespace
+{
+    bool IsInCylinder(Vector const& size, Vector const& local, double height, float margin)
+    {
+        if (!((double)size.y * 0.5 >= height - margin))
+            return false;
+        double const radialSq = (double)local.x * local.x + (double)local.z * local.z;
+        double const reach = ((double)margin + margin + size.x) * size.x + (double)margin * margin;
+        return radialSq - reach < 0.0;
+    }
+
+    bool IsInRing(Vector const& size, Vector const& local, double height, float margin)
+    {
+        if (!((double)size.z * 0.5 >= height - margin))
+            return false;
+        float const inner = (float)(sqrt((double)size.y * size.y + ((double)size.z * size.z) * 0.25));
+        double const radialSq = (double)local.x * local.x + (double)local.z * local.z;
+        double const outerReach = ((double)margin + margin + size.x) * size.x + (double)margin * margin;
+        double const innerReach = ((double)inner + inner + size.y) * size.y + (double)inner * inner;
+        return radialSq - outerReach <= 0.0 && radialSq - innerReach >= 0.0;
+    }
+}
+
 // Retail: 0x062a6690
 unsigned long CZone::GetProperties() const
 {
@@ -691,34 +716,14 @@ bool CZone::InZone(Vector const& point, float margin) const
     {
         Vector const delta = Vec3Sub(point, m_Transform.translation);
         Vector const local = InverseRotateVector(m_Transform.rotation, delta);
-        if (!((double)m_Size.y * 0.5 >= fabs((double)local.y) - margin))
-            return false;
-        double const radialSq = (double)local.x * local.x + (double)local.z * local.z;
-        double const reach = ((double)margin + margin + m_Size.x) * m_Size.x +
-                             (double)margin * margin;
-        if (!(radialSq - reach < 0.0))
-            return false;
-        return true;
+        return IsInCylinder(m_Size, local, fabs((double)local.y), margin);
     }
 
     case Universe::ZONE_SHAPE_RING:
     {
         Vector const delta = Vec3Sub(point, m_Transform.translation);
         Vector const local = InverseRotateVector(m_Transform.rotation, delta);
-        float const inner = (float)(sqrt((double)m_Size.y * m_Size.y +
-                                                    ((double)m_Size.z * m_Size.z) * 0.25));
-        if (!((double)m_Size.z * 0.5 >= fabs((double)local.y) - margin))
-            return false;
-        double const radialSq = (double)local.x * local.x + (double)local.z * local.z;
-        double const outerReach = ((double)margin + margin + m_Size.x) * m_Size.x +
-                                  (double)margin * margin;
-        if (!(radialSq - outerReach <= 0.0))
-            return false;
-        double const innerReach = ((double)inner + inner + m_Size.y) * m_Size.y +
-                                  (double)inner * inner;
-        if (!(radialSq - innerReach >= 0.0))
-            return false;
-        return true;
+        return IsInRing(m_Size, local, fabs((double)local.y), margin);
     }
 
     case Universe::ZONE_SHAPE_MESH:
@@ -792,34 +797,14 @@ bool CZone::InZoneXZ(Vector const& point, float margin) const
         // The height test is |0.0| - margin: the height never excludes the point.
         Vector const delta = Vec3Sub(point, m_Transform.translation);
         Vector const local = InverseRotateVector(m_Transform.rotation, delta);
-        if (!((double)m_Size.y * 0.5 >= fabs(0.0) - margin))
-            return false;
-        double const radialSq = (double)local.x * local.x + (double)local.z * local.z;
-        double const reach = ((double)margin + margin + m_Size.x) * m_Size.x +
-                             (double)margin * margin;
-        if (!(radialSq - reach < 0.0))
-            return false;
-        return true;
+        return IsInCylinder(m_Size, local, 0.0, margin);
     }
 
     case Universe::ZONE_SHAPE_RING:
     {
         Vector const delta = Vec3Sub(point, m_Transform.translation);
         Vector const local = InverseRotateVector(m_Transform.rotation, delta);
-        float const inner = (float)(sqrt((double)m_Size.y * m_Size.y +
-                                                    ((double)m_Size.z * m_Size.z) * 0.25));
-        if (!((double)m_Size.z * 0.5 >= fabs(0.0) - margin))
-            return false;
-        double const radialSq = (double)local.x * local.x + (double)local.z * local.z;
-        double const outerReach = ((double)margin + margin + m_Size.x) * m_Size.x +
-                                  (double)margin * margin;
-        if (!(radialSq - outerReach <= 0.0))
-            return false;
-        double const innerReach = ((double)inner + inner + m_Size.y) * m_Size.y +
-                                  (double)inner * inner;
-        if (!(radialSq - innerReach >= 0.0))
-            return false;
-        return true;
+        return IsInRing(m_Size, local, 0.0, margin);
     }
 
     case Universe::ZONE_SHAPE_MESH:
