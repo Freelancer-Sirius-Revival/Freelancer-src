@@ -380,23 +380,17 @@ bool __cdecl ReadConstants(char const* relPath)
             {
                 if (reader.IsValue("DEFAULT_ANGULAR_DAMPING"))
                 {
-                    PhySys::g_DefaultAngularDamping.x = reader.GetValueFloat(0);
-                    PhySys::g_DefaultAngularDamping.y = reader.GetValueFloat(1);
-                    PhySys::g_DefaultAngularDamping.z = reader.GetValueFloat(2);
+                    PhySys::g_DefaultAngularDamping = reader.GetVector();
                     continue;
                 }
                 if (reader.IsValue("GOLEM_CHILD_ANGULAR_DAMP"))
                 {
-                    PhySys::g_GolemChildAngularDamp.x = reader.GetValueFloat(0);
-                    PhySys::g_GolemChildAngularDamp.y = reader.GetValueFloat(1);
-                    PhySys::g_GolemChildAngularDamp.z = reader.GetValueFloat(2);
+                    PhySys::g_GolemChildAngularDamp = reader.GetVector();
                     continue;
                 }
                 if (reader.IsValue("GOLEM_MAX_TRANSLATION_FORCE"))
                 {
-                    PhySys::g_GolemMaxTranslationForce.x = reader.GetValueFloat(0);
-                    PhySys::g_GolemMaxTranslationForce.y = reader.GetValueFloat(1);
-                    PhySys::g_GolemMaxTranslationForce.z = reader.GetValueFloat(2);
+                    PhySys::g_GolemMaxTranslationForce = reader.GetVector();
                     continue;
                 }
                 if (ApplyFloatKey(reader, phyFloats, sizeof(phyFloats) / sizeof(phyFloats[0])))

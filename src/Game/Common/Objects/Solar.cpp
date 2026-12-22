@@ -708,23 +708,16 @@ bool CSolar::ReadObj(INIReader& reader, Archetype::CSolarArchetype*& outArch, Cr
         }
         else if (reader.IsValue("pos"))
         {
-            parms.Pos.x = reader.GetValueFloat(0);
-            parms.Pos.y = reader.GetValueFloat(1);
-            parms.Pos.z = reader.GetValueFloat(2);
+            parms.Pos = reader.GetVector();
         }
         else if (reader.IsValue("rotate"))
         {
-            Vector rotateDegrees;
-            rotateDegrees.x = reader.GetValueFloat(0);
-            rotateDegrees.y = reader.GetValueFloat(1);
-            rotateDegrees.z = reader.GetValueFloat(2);
+            Vector const rotateDegrees = reader.GetVector();
             parms.Orient = EulerMatrix(rotateDegrees);
         }
         else if (reader.IsValue("spin"))
         {
-            parms.AngularVelocity.x = reader.GetValueFloat(0);
-            parms.AngularVelocity.y = reader.GetValueFloat(1);
-            parms.AngularVelocity.z = reader.GetValueFloat(2);
+            parms.AngularVelocity = reader.GetVector();
         }
         else if (reader.IsValue("visit"))
         {

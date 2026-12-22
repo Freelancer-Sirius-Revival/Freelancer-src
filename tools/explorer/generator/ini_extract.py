@@ -50,7 +50,7 @@ _IGNORED_CALL_NAMES = {
     "static_cast", "dynamic_cast", "reinterpret_cast", "const_cast",
     "IsHeader", "FindHeader", "OpenSection", "CreateSection",
     "IsValue", "IsValueEmpty", "ReadValue", "ReadHeader", "Reset", "GetState", "SetState",
-    "GetValueString", "GetValueFloat", "GetValueInt", "GetValueBool", "GetValueVector",
+    "GetValueString", "GetValueFloat", "GetValueInt", "GetValueBool", "GetVector",
     "CreateID", "StringAlloc", "FDUMP", "g_Fdump", "SinglePlayer", "Clear", "IsEmpty",
     "push_back", "insert", "find", "begin", "end", "size", "empty", "back", "front",
 }

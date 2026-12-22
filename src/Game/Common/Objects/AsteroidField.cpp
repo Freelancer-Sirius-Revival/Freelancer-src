@@ -140,10 +140,7 @@ namespace
         entry.Extent.y = (float)(halfCube * extentY);
         entry.Extent.z = (float)(halfCube * (float)extentZ);
 
-        // They are read in the order 5, 4, 6.
-        float angleX = 0.0f;
-        float angleY = 0.0f;
-        float angleZ = 0.0f;
+        Vector angles = {0.0f, 0.0f, 0.0f};
         if (reader.IsValueEmpty(4) || reader.IsValueEmpty(5) ||
             reader.IsValueEmpty(6))
         {
@@ -153,17 +150,15 @@ namespace
         }
         else
         {
-            angleY = reader.GetValueFloat(5);
-            angleX = reader.GetValueFloat(4);
-            angleZ = reader.GetValueFloat(6);
+            angles = reader.GetVector(4);
         }
 
         // Three row rotations of the identity the entry starts with. cos is
         // rounded to float, sin and r stay unrounded.
         Matrix& entryOrient = entry.Orient;
         {
-            // Rows 1 and 2 by angleX.
-            double const r = (double)angleX * DEGREES_TO_RADIANS_FLOAT;
+            // Rows 1 and 2 by angles.x.
+            double const r = (double)angles.x * DEGREES_TO_RADIANS_FLOAT;
             double const c = X87CosF(r);
             double const s = X87Sin(r);
             for (int col = 0; col < 3; ++col)
@@ -175,8 +170,8 @@ namespace
             }
         }
         {
-            // Rows 0 and 2 by angleY.
-            double const r = (double)angleY * DEGREES_TO_RADIANS_FLOAT;
+            // Rows 0 and 2 by angles.y.
+            double const r = (double)angles.y * DEGREES_TO_RADIANS_FLOAT;
             double const c = X87CosF(r);
             double const s = X87Sin(r);
             for (int col = 0; col < 3; ++col)
@@ -188,8 +183,8 @@ namespace
             }
         }
         {
-            // Rows 0 and 1 by angleZ.
-            double const r = (double)angleZ * DEGREES_TO_RADIANS_FLOAT;
+            // Rows 0 and 1 by angles.z.
+            double const r = (double)angles.z * DEGREES_TO_RADIANS_FLOAT;
             double const c = X87CosF(r);
             double const s = X87Sin(r);
             for (int col = 0; col < 3; ++col)

@@ -255,7 +255,8 @@ public:
     COMMON_API char const* GetIndexedValue(unsigned int index);  // retail: get_indexed_value
     COMMON_API bool GetBool(unsigned int index);  // retail: get_bool
     COMMON_API double ValueNum(unsigned int index);  // retail: value_num
-    COMMON_API Vector GetVector();  // retail: get_vector
+    // Three consecutive values as a vector, x from the value at first.
+    COMMON_API Vector GetVector(unsigned int first = 0);  // retail: get_vector
 
     COMMON_API void GetState(State& out) const;  // retail: get_state
     COMMON_API void SetState(State const& in);  // retail: set_state

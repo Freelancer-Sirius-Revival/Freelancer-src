@@ -1047,13 +1047,12 @@ double INIReader::ValueNum(unsigned int index)
 }
 
 // Retail: 0x06263460
-Vector INIReader::GetVector()
+Vector INIReader::GetVector(unsigned int first)
 {
-    // GetValueFloat(0), (1), (2) in that order.
     Vector result;
-    result.x = GetValueFloat(0);
-    result.y = GetValueFloat(1);
-    result.z = GetValueFloat(2);
+    result.x = GetValueFloat(first);
+    result.y = GetValueFloat(first + 1);
+    result.z = GetValueFloat(first + 2);
     return result;
 }
 

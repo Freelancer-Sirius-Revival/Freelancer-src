@@ -80,7 +80,7 @@ Getters number comma-separated fields from zero and trim leading and trailing bl
 | `GetValueFloat(i)` / `ValueNum(i)` | `ParseNumber` of the field (below), returned as `double` | byte/int/float converted, string through `atof` |
 | `GetValueBool(i)` | see below | byte/int non-zero, float non-zero, string `true`/`false` else `atoi != 0` |
 | `GetValueWstring()` | whole parameter string widened with `mbstowcs` | joined parameters widened |
-| `GetVector()` | `GetValueFloat(0..2)` | same |
+| `GetVector(first)` | `GetValueFloat` of `first`, `first + 1` and `first + 2`; `first` is 0 when omitted | same |
 | `GetLinePtr()` | `"key = params"` | `"key = joined params"` |
 
 * Copy [`GetValueString(i)`](../../src/Game/Common/INI/INIReader.cpp#L1003) before reading another field. Text fields and formatted BINI numbers use shared buffers. BINI strings point into the string table. The overload without an index returns the whole value from the reader's own buffer.

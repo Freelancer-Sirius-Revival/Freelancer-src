@@ -234,9 +234,7 @@ namespace
             }
             else if (reader.IsValue("real_pos"))
             {
-                record.Pos.x = reader.GetValueFloat(0);
-                record.Pos.y = reader.GetValueFloat(1);
-                record.Pos.z = reader.GetValueFloat(2);
+                record.Pos = reader.GetVector();
             }
         } while (reader.ReadValue());
     }
@@ -368,16 +366,11 @@ void CZone::ReadZoneValues(INIReader& reader)
         }
         else if (reader.IsValue("pos"))
         {
-            m_Transform.translation.x = reader.GetValueFloat(0);
-            m_Transform.translation.y = reader.GetValueFloat(1);
-            m_Transform.translation.z = reader.GetValueFloat(2);
+            m_Transform.translation = reader.GetVector();
         }
         else if (reader.IsValue("rotate"))
         {
-            Vector angles;
-            angles.x = reader.GetValueFloat(0);
-            angles.y = reader.GetValueFloat(1);
-            angles.z = reader.GetValueFloat(2);
+            Vector const angles = reader.GetVector();
             m_Transform.rotation = EulerMatrix(angles);
         }
         else if (reader.IsValue("shape"))
@@ -418,10 +411,8 @@ void CZone::ReadZoneValues(INIReader& reader)
         }
         else if (reader.IsValue("property_fog_color"))
         {
-            double const INV255 = 0.00392156862745098;
-            m_FogColor.x = (float)(reader.GetValueFloat(0) * INV255);
-            m_FogColor.y = (float)(reader.GetValueFloat(1) * INV255);
-            m_FogColor.z = (float)(reader.GetValueFloat(2) * INV255);
+            m_FogColor = reader.GetVector();
+            m_FogColor /= 255.0f;
         }
         else if (reader.IsValue("drag_modifier"))
         {
@@ -583,13 +574,7 @@ namespace
             }
             else if (reader.IsValue("pos"))
             {
-                // Value 1 is read first, then 0, then 2.
-                float y = reader.GetValueFloat(1);
-                float x = reader.GetValueFloat(0);
-                float z = reader.GetValueFloat(2);
-                record.Pos.x = x;
-                record.Pos.y = y;
-                record.Pos.z = z;
+                record.Pos = reader.GetVector();
             }
             else if (reader.IsValue("archetype"))
             {
@@ -730,9 +715,7 @@ namespace
             }
             else if (reader.IsValue("pos"))
             {
-                pos.x = reader.GetValueFloat(0);
-                pos.y = reader.GetValueFloat(1);
-                pos.z = reader.GetValueFloat(2);
+                pos = reader.GetVector();
             }
             else if (reader.IsValue("visit"))
             {

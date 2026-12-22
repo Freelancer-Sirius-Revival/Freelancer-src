@@ -51,17 +51,12 @@ void FlashLightSetInfo::ReadFlashLightKeys(INIReader& reader, bool acceptNumLigh
     {
         if (reader.IsValue("color"))
         {
-            m_Color.x = reader.GetValueFloat(0);
-            m_Color.y = reader.GetValueFloat(1);
-            m_Color.z = reader.GetValueFloat(2);
+            m_Color = reader.GetVector();
         }
         else if (reader.IsValue("icolor"))
         {
-            // Values 0 and 1 are rounded to float before the multiply; value 2 is still
-            // the unrounded x87 result when its multiply runs (ValueNum).
-            m_Color.x = reader.GetValueFloat(0) * BYTE_TO_UNIT;
-            m_Color.y = reader.GetValueFloat(1) * BYTE_TO_UNIT;
-            m_Color.z = (float)(reader.ValueNum(2) * (double)BYTE_TO_UNIT);
+            m_Color = reader.GetVector();
+            m_Color *= BYTE_TO_UNIT;
         }
         else if (reader.IsValue("scale"))
         {
