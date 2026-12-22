@@ -6,11 +6,13 @@
 
 #pragma once
 
+#include "Common/Fuse.h" // std::vector<unsigned short>, which Common.dll exports
 #include "EngBase/IEngineInstance.h" // InstanceIndex / ArchetypeIndex
 #include "X86Math/X86Math.h"
 
 #include <cstddef>
 #include <map>
+#include <vector>
 
 struct IVMeshWire;
 struct IMeshRead;
@@ -33,24 +35,21 @@ private:
     // The cache builds, searches, hides and draws its entries.
     friend struct PartCache;
 
-    unsigned m_VertexCount;
-    PartCacheVertex* m_Vertices;
-    unsigned m_IndexCount;
-    unsigned short* m_Indices;
+    std::vector<PartCacheVertex> m_Vertices;
+    std::vector<unsigned short> m_Indices;
     InstanceIndex m_InstanceID;  // borrowed from the target hierarchy
     unsigned m_Tag;              // packed colour copied to each vertex
     bool m_Hidden;
     bool m_Active;
-    // A flag that skipped the wire edge weight test is removed: it was never set.
 
     void BuildFromWire(IVMeshWire* wire, Transform const* xform);
     void BuildFromMeshEdges(IMeshRead* mesh, Transform const* xform);
-    unsigned BuildFromMesh(IMeshRead* mesh, Transform const* xform);
-    void StoreVertex(unsigned slot, Vector const& source, Transform const& xform);
+    // The edge indices of mesh; with a non-zero indexCount they and their vertices are stored.
+    unsigned BuildFromMesh(IMeshRead* mesh, Transform const* xform, unsigned indexCount);
+    void AddVertex(Vector const& source, Transform const& xform);
 
 public:
     PartCacheEntry();
-    void FreeBuffers();
     void Build(InstanceIndex instance, unsigned tag);
     // Retag the vertices only when the colour changes.
     void Activate(unsigned tag);
@@ -62,14 +61,13 @@ static_assert(sizeof(PartCacheVertex) == 0x10, "FPartCacheVertex 0x10");
 struct PartCache
 {
 private:
-    PartCacheEntry* m_Entries;  // root followed by its descendants in engine order
-    unsigned m_PartCount;
-    unsigned m_TotalIndices;
-    unsigned m_TotalVertices;
-    unsigned short* m_MergedIndices;
+    std::vector<PartCacheEntry> m_Entries; // root followed by its descendants in engine order
+    unsigned m_TotalIndices = 0;
+    unsigned m_TotalVertices = 0;
+    std::vector<unsigned short> m_MergedIndices;
 
 public:
-    // Destroy all entries and the merged index buffer.
+    // Drop all entries and the merged indices.
     void Clear();
 
     // Rebuild whole hierarchy cache for Instance with Tag color.

@@ -93,56 +93,30 @@ namespace
     }
 } // namespace
 
-// Retail: 0x004058b0
-void PartCacheEntry::FreeBuffers()
-{
-    delete[] m_Vertices;
-    m_Vertices = nullptr;
-    delete[] m_Indices;
-    m_Indices = nullptr;
-}
-
 // Retail: 0x00405f80
 PartCacheEntry::PartCacheEntry()
 {
-    m_VertexCount = 0;
-    m_Vertices = nullptr;
-    m_IndexCount = 0;
-    m_Indices = nullptr;
     m_InstanceID = INVALID_INSTANCE_INDEX;
     m_Tag = OPAQUE_WHITE;
     m_Hidden = false;
     m_Active = true;
 }
 
-// Release each part's buffers in hierarchy order before freeing the shared index buffer.
 // Retail: 0x004058e0
 void PartCache::Clear()
 {
-    if (m_Entries != nullptr)
-    {
-        for (unsigned index = 0; index < m_PartCount; ++index)
-            m_Entries[index].FreeBuffers();
-        delete[] m_Entries;
-    }
-    delete[] m_MergedIndices;
-    m_Entries = nullptr;
-    m_PartCount = 0;
+    m_Entries.clear();
     m_TotalIndices = 0;
     m_TotalVertices = 0;
-    m_MergedIndices = nullptr;
+    m_MergedIndices.clear();
 }
 
-// Store one vertex, transformed by xform, with the entry's tag.
-void PartCacheEntry::StoreVertex(unsigned slot, Vector const& source, Transform const& xform)
+// Append one vertex, transformed by xform, with the entry's tag.
+void PartCacheEntry::AddVertex(Vector const& source, Transform const& xform)
 {
     Vector transformed;
     PartCacheMath()->TransformXform(transformed, xform, source);
-    PartCacheVertex* outVert = m_Vertices + slot;
-    outVert->x = transformed.x;
-    outVert->y = transformed.y;
-    outVert->z = transformed.z;
-    outVert->Tag = m_Tag;
+    m_Vertices.push_back({transformed.x, transformed.y, transformed.z, m_Tag});
 }
 
 // A wire with no mesh or wire data is left empty; one whose indices do not fit its mesh is
@@ -158,93 +132,65 @@ void PartCacheEntry::BuildFromWire(IVMeshWire* wire, Transform const* xform)
     VmeshDataHeader const* meshHeader = reinterpret_cast<VmeshDataHeader*>(headerBytes);
     VwireDataHeader const* partHeader = reinterpret_cast<VwireDataHeader*>(partBytes);
 
-    unsigned remapCount = partHeader->RemapCount;
-    m_VertexCount = remapCount;
+    unsigned const remapCount = partHeader->RemapCount;
     if (remapCount == 0)
         return;
 
     unsigned const stride = FvfStride(meshHeader->Fvf);
 
-    m_Vertices = new PartCacheVertex[m_VertexCount];
-    m_IndexCount = partHeader->Count;
-    m_Indices = new unsigned short[m_IndexCount];
+    m_Vertices.reserve(remapCount);
+    m_Indices.reserve(partHeader->Count);
 
+    // The compacted vertex of each mesh vertex counted from IBBias.
     unsigned short const headerVerts = meshHeader->Vertices;
-    unsigned short* remap = new unsigned short[headerVerts];
-    // Every entry REMAP_UNUSED.
-    memset(remap, 0xFF, headerVerts * sizeof(*remap));
+    std::vector<unsigned short> remap(headerVerts, REMAP_UNUSED);
 
     unsigned char const* vertexPool = meshHeader->VertexArray();
-
-    unsigned short compacted = 0;
-    unsigned indexIter = 0;
     unsigned short const* partIndices = partHeader->IndexArray();
-
-    if (m_IndexCount != 0)
+    unsigned short const ibBias = partHeader->IBBias;
+    for (unsigned index = 0; index < partHeader->Count; ++index)
     {
-        do
+        // A wire whose index lies past the mesh's vertices, or that uses more vertices than its
+        // remap count, is left out of the wireframe.
+        unsigned short const rawIndex = partIndices[index];
+        unsigned const meshVertex = (unsigned)ibBias + (unsigned)rawIndex;
+        bool const fits = meshVertex < headerVerts &&
+            (remap[rawIndex] != REMAP_UNUSED || m_Vertices.size() < remapCount);
+        if (!fits)
         {
-            unsigned short rawIndex = partIndices[indexIter];
-            unsigned short ibBias = partHeader->IBBias;
-            // A wire whose index lies past the mesh's vertices, or that uses more vertices
-            // than its remap count, is left out of the wireframe.
-            unsigned meshVertex = (unsigned)ibBias + (unsigned)rawIndex;
-            bool fits = meshVertex < headerVerts
-                && (remap[rawIndex] != REMAP_UNUSED || compacted < m_VertexCount);
-            if (!fits)
-            {
-                LogBadWire(partHeader->CRC, meshVertex, headerVerts, m_VertexCount);
-                delete[] remap;
-                FreeBuffers();
-                m_VertexCount = 0;
-                m_IndexCount = 0;
-                return;
-            }
-            unsigned short* remapSlot = remap + rawIndex;
-            unsigned short mapped = *remapSlot;
-            if (mapped == REMAP_UNUSED)
-            {
-                *remapSlot = compacted;
-                Vector const* source = reinterpret_cast<Vector const*>(
-                    vertexPool
-                    + (unsigned)(unsigned short)(ibBias + rawIndex)
-                          * stride);
-                StoreVertex(compacted, *source, *xform);
-                mapped = compacted;
-                compacted = (unsigned short)(compacted + 1);
-            }
-            m_Indices[indexIter] = mapped;
-            indexIter += 1;
-        } while (indexIter < m_IndexCount);
+            LogBadWire(partHeader->CRC, meshVertex, headerVerts, remapCount);
+            m_Vertices.clear();
+            m_Indices.clear();
+            return;
+        }
+        if (remap[rawIndex] == REMAP_UNUSED)
+        {
+            remap[rawIndex] = (unsigned short)m_Vertices.size();
+            AddVertex(*reinterpret_cast<Vector const*>(vertexPool + meshVertex * stride), *xform);
+        }
+        m_Indices.push_back(remap[rawIndex]);
     }
-
-    delete[] remap;
 }
 
 // Count accepted edge indices on the first pass. On the second, weld their vertices
 // and write the remapped index pairs.
 // Retail: 0x00406230
-unsigned PartCacheEntry::BuildFromMesh(IMeshRead* mesh, Transform const* xform)
+unsigned PartCacheEntry::BuildFromMesh(IMeshRead* mesh, Transform const* xform, unsigned indexCount)
 {
-    unsigned short* remap = nullptr;
+    std::vector<unsigned short> remap;
     unsigned acceptedIndices = 0;
-    unsigned compacted = 0;
-    unsigned writeCursor = 0;
     MeshStreamView positions = {};
 
-    // The count pass leaves m_Indices null. Only the fill pass needs buffers.
-    if (m_IndexCount != 0 && m_Indices == nullptr)
+    bool const fill = indexCount != 0;
+    if (fill)
     {
-        m_Indices = new unsigned short[m_IndexCount];
+        m_Indices.reserve(indexCount);
         mesh->OpenFaceGroup(0);
         mesh->OpenFaceGroupChannels(MESH_CHANNEL_EDGE_INDICES);
 
         mesh->GetFaceGroupData(MESH_CHANNEL_EDGE_INDICES, &positions);
-        m_Vertices = new PartCacheVertex[positions.Count];
         mesh->CloseFaceGroup();
-        remap = new unsigned short[positions.Count];
-        // Every entry REMAP_UNUSED.
-        memset(remap, 0xFF, positions.Count * sizeof(*remap));
+        remap.assign(positions.Count, REMAP_UNUSED);
     }
 
     int groupCountCell = 0;
@@ -257,8 +203,7 @@ unsigned PartCacheEntry::BuildFromMesh(IMeshRead* mesh, Transform const* xform)
         if (mesh->OpenFaceGroup((int)groupIndex) < 0)
             continue;
 
-        // GR_NOT_FOUND closes and returns 0 at once, without freeing the remap table or
-        // storing VertexCount.
+        // GR_NOT_FOUND closes and returns 0 at once.
         if (mesh->OpenFaceGroupChannels(MESH_CHANNEL_EDGE_INDICES | MESH_CHANNEL_EDGE_ANGLES) ==
             GR_NOT_FOUND)
         {
@@ -284,8 +229,7 @@ unsigned PartCacheEntry::BuildFromMesh(IMeshRead* mesh, Transform const* xform)
 
             acceptedIndices += 2;
 
-            // The counting pass only moves the cursor.
-            if (m_Indices == nullptr)
+            if (!fill)
                 continue;
 
             for (unsigned end = 0; end < 2; ++end)
@@ -294,17 +238,15 @@ unsigned PartCacheEntry::BuildFromMesh(IMeshRead* mesh, Transform const* xform)
                 unsigned short mapped = remap[rawIndex];
                 if (mapped == REMAP_UNUSED)
                 {
-                    mapped = (unsigned short)compacted;
-                    compacted += 1;
+                    mapped = (unsigned short)m_Vertices.size();
                     remap[rawIndex] = mapped;
 
                     Vector source;
                     std::memcpy(&source, positions.Element(rawIndex), sizeof(source));
-                    StoreVertex(mapped, source, *xform);
+                    AddVertex(source, *xform);
                 }
 
-                m_Indices[writeCursor] = mapped;
-                writeCursor += 1;
+                m_Indices.push_back(mapped);
             }
         }
 
@@ -312,9 +254,6 @@ unsigned PartCacheEntry::BuildFromMesh(IMeshRead* mesh, Transform const* xform)
         mesh->CloseFaceGroup();
     }
 
-    if (m_Vertices != nullptr)
-        m_VertexCount = compacted;
-    delete[] remap;
     return acceptedIndices;
 }
 
@@ -343,18 +282,17 @@ void PartCacheEntry::Build(InstanceIndex instance, unsigned tag)
 // Retail: 0x00406200
 void PartCacheEntry::BuildFromMeshEdges(IMeshRead* mesh, Transform const* xform)
 {
-    m_IndexCount = BuildFromMesh(mesh, xform);
-    BuildFromMesh(mesh, xform);
+    unsigned const indexCount = BuildFromMesh(mesh, xform, 0);
+    if (indexCount != 0)
+        BuildFromMesh(mesh, xform, indexCount);
 }
 
 PartCacheEntry* PartCache::FindRecord(InstanceIndex instance)
 {
-    int const partCount = (int)m_PartCount;
-    for (int partIndex = 0; partIndex < partCount; ++partIndex)
+    for (PartCacheEntry& entry : m_Entries)
     {
-        PartCacheEntry* entry = m_Entries + partIndex;
-        if (entry->m_InstanceID == instance)
-            return entry;
+        if (entry.m_InstanceID == instance)
+            return &entry;
     }
     return nullptr;
 }
@@ -365,8 +303,8 @@ void PartCacheEntry::Activate(unsigned tag)
     if (tag == m_Tag)
         return;
     m_Tag = tag;
-    for (int vertIndex = 0; vertIndex < (int)m_VertexCount; ++vertIndex)
-        m_Vertices[vertIndex].Tag = tag;
+    for (PartCacheVertex& vertex : m_Vertices)
+        vertex.Tag = tag;
 }
 
 // Retail: 0x00405930
@@ -391,15 +329,14 @@ void PartCache::MarkHidden(InstanceIndex instance, bool recurseChildren)
 }
 
 // From the second record on, a hidden record loses its active flag.
-// PartCount (re-read each pass) compared signed.
 // Retail: 0x004059d0
 void PartCache::ClearHiddenActive()
 {
-    for (int partIndex = 1; partIndex < (int)m_PartCount; ++partIndex)
+    for (size_t partIndex = 1; partIndex < m_Entries.size(); ++partIndex)
     {
-        PartCacheEntry* entry = m_Entries + partIndex;
-        if (entry->m_Hidden)
-            entry->m_Active = false;
+        PartCacheEntry& entry = m_Entries[partIndex];
+        if (entry.m_Hidden)
+            entry.m_Active = false;
     }
 }
 
@@ -452,30 +389,21 @@ bool PartCache::Build(InstanceIndex instance, unsigned tag)
     engine->SetInstanceMatrix(instance, &identity);
     engine->UpdateInstance(instance, 0, 0.0f);
 
-    // Count the root and all descendants before allocating their entries.
-    m_PartCount = 1;
-    InstanceIndex child = engine->GetRelatedInstance(
-        instance, RELATED_DESCENDANTS, INVALID_INSTANCE_INDEX);
+    // The root, then all descendants.
+    m_Entries.emplace_back();
+    m_Entries.back().Build(instance, tag);
+    InstanceIndex child =
+        engine->GetRelatedInstance(instance, RELATED_DESCENDANTS, INVALID_INSTANCE_INDEX);
     while (child != INVALID_INSTANCE_INDEX)
     {
-        m_PartCount += 1;
+        m_Entries.emplace_back();
+        m_Entries.back().Build(child, tag);
         child = engine->GetRelatedInstance(instance, RELATED_DESCENDANTS, child);
     }
-
-    m_Entries = new PartCacheEntry[m_PartCount];
-    PartCacheEntry* entry = m_Entries;
-    entry->Build(instance, tag);
-    m_TotalIndices = entry->m_IndexCount;
-    m_TotalVertices = entry->m_VertexCount;
-
-    child = engine->GetRelatedInstance(instance, RELATED_DESCENDANTS, INVALID_INSTANCE_INDEX);
-    while (child != INVALID_INSTANCE_INDEX)
+    for (PartCacheEntry const& entry : m_Entries)
     {
-        ++entry;
-        entry->Build(child, tag);
-        m_TotalIndices += entry->m_IndexCount;
-        m_TotalVertices += entry->m_VertexCount;
-        child = engine->GetRelatedInstance(instance, RELATED_DESCENDANTS, child);
+        m_TotalIndices += (unsigned)entry.m_Indices.size();
+        m_TotalVertices += (unsigned)entry.m_Vertices.size();
     }
 
     engine->SetInstanceMatrix(instance, &savedTransform);
@@ -491,7 +419,7 @@ bool PartCache::Build(InstanceIndex instance, unsigned tag)
         return false;
     }
 
-    m_MergedIndices = new unsigned short[m_TotalIndices];
+    m_MergedIndices.resize(m_TotalIndices);
     return true;
 }
 
@@ -558,31 +486,28 @@ void PartCache::Draw(ICamera* camera, Transform const* xform)
 
     // Every active part's indices rebased by the vertices already placed (a 16-bit add).
     unsigned vertexTotal = 0;
-    PartCacheEntry* entry = m_Entries;
-    for (int partIndex = 0; partIndex < (int)m_PartCount; ++partIndex, ++entry)
+    for (PartCacheEntry const& entry : m_Entries)
     {
-        if (!entry->m_Active)
+        if (!entry.m_Active || entry.m_Vertices.empty())
         {
             continue;
         }
-        unsigned short* merged = m_MergedIndices + indexTotal;
-        for (int index = 0; index < (int)entry->m_IndexCount; ++index)
+        for (unsigned short const index : entry.m_Indices)
         {
-            merged[index] = (unsigned short)(
-                entry->m_Indices[index] + (unsigned short)vertexTotal);
+            m_MergedIndices[indexTotal] = (unsigned short)(index + (unsigned short)vertexTotal);
+            ++indexTotal;
         }
-        indexTotal += entry->m_IndexCount;
 
-        source.Position.Base = reinterpret_cast<unsigned char const*>(entry->m_Vertices);
-        source.Position.Count = entry->m_VertexCount;
-        source.Diffuse.Base = reinterpret_cast<unsigned char const*>(&entry->m_Vertices->Tag);
-        source.Diffuse.Count = entry->m_VertexCount;
-        source.SrcCount = entry->m_VertexCount;
+        unsigned const vertexCount = (unsigned)entry.m_Vertices.size();
+        source.Position.Base = reinterpret_cast<unsigned char const*>(entry.m_Vertices.data());
+        source.Position.Count = vertexCount;
+        source.Diffuse.Base = reinterpret_cast<unsigned char const*>(&entry.m_Vertices[0].Tag);
+        source.Diffuse.Count = vertexCount;
+        source.SrcCount = vertexCount;
         unsigned char* const dest =
             static_cast<unsigned char*>(lockOut.Vertices) + stride * (int)vertexTotal;
-        DALib::g_VertexBuffer->CopyVertexData(
-            dest, lockOut.Listing.Fvf, &source, 0, entry->m_VertexCount);
-        vertexTotal += entry->m_VertexCount;
+        DALib::g_VertexBuffer->CopyVertexData(dest, lockOut.Listing.Fvf, &source, 0, vertexCount);
+        vertexTotal += vertexCount;
     }
     DALib::g_VertexBuffer->UnlockVertexMemory(&lockOut);
 
@@ -616,7 +541,7 @@ void PartCache::Draw(ICamera* camera, Transform const* xform)
     // D3DPT_LINELIST over everything placed above.
     DALib::g_Pipeline->DrawIndexedPrimitiveVB(D3DPT_LINELIST, lockOut.Listing.VertexBuffer,
                                             (unsigned)lockOut.Listing.BaseVertex, vertexTotal,
-                                            m_MergedIndices, indexTotal, 0);
+                                            m_MergedIndices.data(), indexTotal, 0);
     PartDrawApplyStates(DALib::g_Pipeline, PART_DRAW_COLOUR_VERTEX_OFF);
 }
 
