@@ -183,8 +183,7 @@ void CPageAccountSelect::Update()
             Vector const lift = {0.0f, t, 0.0f};
             m_Back->SetOwnOffset(backOffset);
             m_SelectServer->SetOwnOffset(serverOffset);
-            Vector boxPosition;
-            Win3DVec3Add(&boxPosition, &m_BoxHome, &lift);
+            Vector const boxPosition = m_BoxHome + lift;
             m_AccountBox->SetPosition(&boxPosition);
         }
         else

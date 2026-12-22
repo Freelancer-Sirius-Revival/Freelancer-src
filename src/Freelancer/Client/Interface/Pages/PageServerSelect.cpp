@@ -1286,11 +1286,10 @@ void CPageServerSelect::PlaceSlidingControls()
     m_SetFilter->SetOwnOffset(right);
     m_Connect->SetOwnOffset(left);
     m_Refresh->SetOwnOffset(left);
-    Vector boxPosition;
-    Win3DVec3Add(&boxPosition, &m_InfoBoxHome, &left);
-    m_ServerInfoBox->SetPosition(&boxPosition);
-    Win3DVec3Add(&boxPosition, &m_SelectBoxHome, &right);
-    m_ServerSelectBox->SetPosition(&boxPosition);
+    Vector const infoBox = m_InfoBoxHome + left;
+    m_ServerInfoBox->SetPosition(&infoBox);
+    Vector const selectBox = m_SelectBoxHome + right;
+    m_ServerSelectBox->SetPosition(&selectBox);
 }
 
 // Retail: 0x00572330

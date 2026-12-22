@@ -38,9 +38,6 @@ namespace
     constexpr int IMMED_INDEX_CAPACITY = 6144;
     constexpr int LINE_VERTEX_COUNT = 8;
     constexpr int LINE_INDEX_COUNT = 12;
-    // The quarter turn added to a line's direction for its width offset; not the nearest
-    // double of pi/2.
-    constexpr double LINE_QUARTER_TURN = 1.57079632675;
 
     IRenderPipeline* GetPipe()
     {
@@ -236,29 +233,20 @@ void ImmedBatcher::AddLine(Vector const* a, Vector const* b, unsigned long color
     for (int const point : {0, 1, 2, 2, 3, 1, 4, 5, 6, 6, 7, 5})
         m_Indices.push_back((unsigned short)(base + point));
 
-    // atan2(dx, dy) -- the arguments in that order -- plus pi/2. x87: the cosine is rounded to
-    // float before the multiply; the sine * width stays double.
-    double const dx = (double)b->x - (double)a->x;
-    double const dy = (double)b->y - (double)a->y;
-    double const angle = atan2(dx, dy) + LINE_QUARTER_TURN;
-    float const cosAngle = (float)cos(angle);
-    double const sinW = sin(angle) * (double)width;
-    double const cosW = (double)cosAngle * (double)width;
+    // One width to the side of the line, in the plane of the screen.
+    Vector const side = Normalize({b->y - a->y, a->x - b->x, 0.0f}) * width;
+    Vector const edges[4] = {*a + side, *b + side, *a - side, *b - side};
 
-    // A, A + off, B, B + off, A, A - off, B, B - off with off = (sinW, cosW, 0).
+    // A, A + side, B, B + side, A, A - side, B, B - side.
     ImmedVertex vertices[LINE_VERTEX_COUNT];
     vertices[0] = {a->x, a->y, a->z, color};
-    vertices[1] = {(float)((double)a->x + sinW),
-                   (float)((double)a->y + cosW), a->z, edgeColor};
+    vertices[1] = {edges[0].x, edges[0].y, a->z, edgeColor};
     vertices[2] = {b->x, b->y, b->z, color};
-    vertices[3] = {(float)((double)b->x + sinW),
-                   (float)((double)b->y + cosW), b->z, edgeColor};
+    vertices[3] = {edges[1].x, edges[1].y, b->z, edgeColor};
     vertices[4] = {a->x, a->y, a->z, color};
-    vertices[5] = {(float)((double)a->x - sinW),
-                   (float)((double)a->y - cosW), a->z, edgeColor};
+    vertices[5] = {edges[2].x, edges[2].y, a->z, edgeColor};
     vertices[6] = {b->x, b->y, b->z, color};
-    vertices[7] = {(float)((double)b->x - sinW),
-                   (float)((double)b->y - cosW), b->z, edgeColor};
+    vertices[7] = {edges[3].x, edges[3].y, b->z, edgeColor};
     m_Vertices.insert(m_Vertices.end(), std::begin(vertices), std::end(vertices));
 }
 

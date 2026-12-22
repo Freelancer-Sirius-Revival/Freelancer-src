@@ -33,6 +33,7 @@
 #include "DACOM/DACOM.h"
 #include "Resources/StringIDs.h"
 
+#include <algorithm>
 #include <stdint.h>
 #include <string.h>
 #include <wchar.h>
@@ -193,7 +194,7 @@ bool CPageCharacterCreate::Create(CWin3D* newParent, void* /*Payload*/)
     m_BaseCostume->PoseHeight = -0.9f;
 
     // The preview camera's half horizontal fov is the scene camera's scaled by the ratio of the
-    // viewport widths, computed in double and stored as float.
+    // viewport widths.
     CSpaceCamera* const scene = Win3DGetCamera();
     int const sceneWidth = scene->Viewport[2] - scene->Viewport[0];
     CSpaceCamera* const preview = &m_BaseCostume->Camera;
@@ -201,9 +202,8 @@ bool CPageCharacterCreate::Create(CWin3D* newParent, void* /*Payload*/)
     int const previewWidth = previewRect[2] - previewRect[0];
     // Hor+: the scene's HalfFovXDeg is its angle on a 4:3 surface, so the width it spans is the
     // scene width over the Hor+ factor (the original divides by the scene width itself).
-    preview->SetHalfFovX((float)((double)previewWidth *
-                                    (double)scene->HalfFovXDeg /
-                                    ((double)sceneWidth / SpaceCameraHorPlusScale(scene))));
+    preview->SetHalfFovX((float)(previewWidth * scene->HalfFovXDeg /
+                                 (sceneWidth / SpaceCameraHorPlusScale(scene))));
     preview->SetNearFar(1.0f, 100.0f);
 
     RdlClear(m_Back->GetTextBodyList());
@@ -335,18 +335,13 @@ void CPageCharacterCreate::ShowSelection(bool withCostume)
         body.PlayAnimation(animation.c_str(), 0, 0.0f, 1.0f, 2);
     }
 
-    // BODY_SETTLE_SECONDS of animation in steps of at most MAX_ANIMATION_STEP_SECONDS (that
-    // step when unordered). The loop tests the double difference, before it is rounded to float.
+    // BODY_SETTLE_SECONDS of animation in steps of at most MAX_ANIMATION_STEP_SECONDS.
     float remaining = BODY_SETTLE_SECONDS;
-    for (;;)
+    while (remaining > 0.0f)
     {
-        float const step =
-            (remaining < MAX_ANIMATION_STEP_SECONDS) ? remaining : MAX_ANIMATION_STEP_SECONDS;
+        float const step = std::min<float>(remaining, MAX_ANIMATION_STEP_SECONDS);
         body.Advance(step);
-        double const left = (double)remaining - (double)step;
-        remaining = (float)left;
-        if (!(left > 0.0))
-            break;
+        remaining -= step;
     }
 
     body.StopAnimations();
@@ -509,8 +504,7 @@ void CPageCharacterCreate::Update()
             Vector const shipOffset = {(float)(-m_SlideT), 0.0f, 0.0f};
             SetButtonOffset(m_SelectShip, &shipOffset);
             Vector const frameOffset = {0.0f, (float)m_SlideT, 0.0f};
-            Vector framePosition;
-            Win3DVec3Add(&framePosition, &m_DataFrameHome, &frameOffset);
+            Vector const framePosition = m_DataFrameHome + frameOffset;
             m_DataFrame->SetPosition(&framePosition);
         }
         else

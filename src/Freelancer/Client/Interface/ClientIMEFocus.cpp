@@ -153,8 +153,8 @@ void CClientIMEFocus::DrawRect(int x1, int y1, int x2, int y2, DWORD color)
     float v1 = 1.0f;
 
     // Both spans are computed before the x clip.
-    float const spanX = (float)((double)fx1 - fx0 + 1.0);
-    float const spanY = (float)((double)fy1 - fy0 + 1.0);
+    float const spanX = (float)(right - left + 1);
+    float const spanY = (float)(y2 - y1 + 1);
     if (ScreenQuadClip1D(&fx0, &fx1, &u0, &u1, 0.0f,
                          (float)((int)g_RenderSurfaceWidth - 1),
                          spanX) == 0)
@@ -221,8 +221,8 @@ void CClientIMEFocus::DrawTextW(const wchar_t* text, unsigned color, IMEToolbarV
     unsigned const originYBits =
         (unsigned)posY - ((unsigned)sizeWH[1] >> 1);
     FontStringDrawOrigin origin;
-    origin.x = (float)(double)originXBits;
-    origin.y = (float)(double)originYBits;
+    origin.x = (float)originXBits;
+    origin.y = (float)originYBits;
     origin.Scale = 0.0f;
     m_ConfirmText->Paint(&origin, 0.0f, 0.0f);
 

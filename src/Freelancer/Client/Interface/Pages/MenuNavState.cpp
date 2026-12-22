@@ -63,6 +63,7 @@
 #include "Resources/StringIDs.h"
 #include "Common/FLIDMaker.h"
 
+#include <algorithm>
 #include <math.h>
 #include <process.h>
 #include <stdarg.h>
@@ -223,7 +224,7 @@ namespace
         SetPlayerBaseID(0);
         SetPlayerLocationID(0);
         SetFadeImmediate(1.0f);
-        SetFadeTarget(0.0f, static_cast<float>(1.0 / (double)GetFadeDuration()));
+        SetFadeTarget(0.0f, 1.0f / GetFadeDuration());
         SetClientLocationNoServerNotify(false);
     }
 
@@ -890,17 +891,12 @@ ClientState MenuNavState::PollState()
 
 void MenuNavState::UpdateIntroScene(float deltaSeconds)
 {
-    // Capped at MAX_SCENE_FRAME_SECONDS; a NaN passes the cap unchanged.
-    double dt = (double)deltaSeconds;
-    if (dt > MAX_SCENE_FRAME_SECONDS)
-        dt = MAX_SCENE_FRAME_SECONDS;
-    // Whole milliseconds go to the script manager; the remainder is computed from the sum
-    // rounded to float, while floor() takes the unrounded sum.
-    double const sum = (double)ScriptTimeRemainder + dt;
-    float const sumAsFloat = (float)sum;
+    double const dt = std::min<double>(deltaSeconds, MAX_SCENE_FRAME_SECONDS);
+    // Whole milliseconds go to the script manager, taken from the sum before it is rounded to
+    // float.
+    double const sum = ScriptTimeRemainder + dt;
     double const milliseconds = floor(sum * MILLISECONDS_PER_SECOND);
-    ScriptTimeRemainder =
-        (float)((double)sumAsFloat - milliseconds * SECONDS_PER_MILLISECOND);
+    ScriptTimeRemainder = (float)((float)sum - milliseconds * SECONDS_PER_MILLISECOND);
     g_GFScriptManager.Update((int)milliseconds);
 
     float const dtFloat = (float)dt;
@@ -1035,7 +1031,7 @@ namespace
             m_Nav.ScriptTimeRemainder = 0.0f;
             SetClientAudioMode(CLIENT_AUDIO_MODE_RTC);
             SetFadeImmediate(1.0f);
-            SetFadeTarget(0.0f, static_cast<float>(1.0 / (double)GetFadeDuration()));
+            SetFadeTarget(0.0f, 1.0f / GetFadeDuration());
             // The gameflow script manager takes id 0xf.
             g_GFScriptManager.RegisterEvents();
             ResetClientLocationController();

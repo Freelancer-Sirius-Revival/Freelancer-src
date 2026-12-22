@@ -929,19 +929,14 @@ void CPageCharacterSelect::SlideIn()
     if (m_SlideT < 0.0)
     {
         Vector const along = {(float)m_SlideT, 0.0f, 0.0f};
-        float const against[3] = {(float)(-m_SlideT), 0.0f, 0.0f};
         Vector const up = {0.0f, (float)m_SlideT, 0.0f};
         SetButtonOffset(along);
-        Vector scaled;
-        Vector position;
-        ScaleVec3(&scaled.x, against, BOX_SLIDE_FACTOR);
-        Win3DVec3Add(&position, &m_CharacterBoxHome, &scaled);
-        m_CharacterBox->SetPosition(&position);
-        Win3DVec3Add(&position, &m_MotdBoxHome, &up);
-        m_MotdBox->SetPosition(&position);
-        ScaleVec3(&scaled.x, &along.x, BOX_SLIDE_FACTOR);
-        Win3DVec3Add(&position, &m_DetailsBoxHome, &scaled);
-        m_ServerDetailsBox->SetPosition(&position);
+        Vector const characterBox = m_CharacterBoxHome - along * BOX_SLIDE_FACTOR;
+        m_CharacterBox->SetPosition(&characterBox);
+        Vector const motdBox = m_MotdBoxHome + up;
+        m_MotdBox->SetPosition(&motdBox);
+        Vector const detailsBox = m_DetailsBoxHome + along * BOX_SLIDE_FACTOR;
+        m_ServerDetailsBox->SetPosition(&detailsBox);
     }
     else if (m_SlideT > 0.0)
     {

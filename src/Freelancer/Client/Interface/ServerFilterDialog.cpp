@@ -29,14 +29,9 @@ CWinfactory<CServerFilterDialog> g_ServerFilterDialogFactory("ServerFilterDialog
 // Helpers local to this file.
 namespace
 {
-    // -0.2f + 0.03f, the exact sum rounded once, as the x87 does.
-    float const FILTER_LABEL_X =
-        (float)((double)(-0.200000003f) + (double)0.0299999993f);
+    float const FILTER_LABEL_X = -0.2f + 0.03f;
 
-    // Both sums are exact in double, so the one rounding to float matches the x87's.
-    float const FILTER_DATA_X = (float)((double)0.280000001f +
-                                                   (double)FILTER_LABEL_X +
-                                                   (double)0.0299999993f);
+    float const FILTER_DATA_X = 0.28f + FILTER_LABEL_X + 0.03f;
 
     // The height of a row's label and edit box; both are centred on the row's y.
     constexpr float FILTER_ROW_HEIGHT = 0.0299999993f;
@@ -112,13 +107,8 @@ void ServerFilterDialogRow::Build(CWinControl* dialog, ServerFilterRowDesc const
         Label->AppendContent(text);
     }
 
-    // Summed in double in this order and rounded to float.
-    Vector const labelOffset = {
-        (float)((double)desc.LabelX +
-                           (double)dialogOffset->x),
-        (float)((FILTER_ROW_HEIGHT * 0.5 + (double)desc.y) +
-                           (double)dialogOffset->y),
-        (float)((double)desc.z + (double)dialogOffset->z)};
+    float const middleY = desc.y + FILTER_ROW_HEIGHT * 0.5f;
+    Vector const labelOffset = *dialogOffset + Vector{desc.LabelX, middleY, desc.z};
     Label->SetAttachOffset(&labelOffset);
 
     Label->SetNormSize(desc.HasData ? 0.280000001f : 0.379999995f, FILTER_ROW_HEIGHT);
@@ -137,13 +127,7 @@ void ServerFilterDialogRow::Build(CWinControl* dialog, ServerFilterRowDesc const
         _snprintf(name, sizeof(name), "FilterData%d", s_ServerFilterRowCounter);
         Edit = static_cast<CRichTextEditWin*>(
             WinFactoryCreate(name, "RichTextEditWin", dialog, nullptr));
-        Vector const dataOffset = {
-            (float)((double)desc.DataX +
-                               (double)dialogOffset->x),
-            (float)((FILTER_ROW_HEIGHT * 0.5 + (double)desc.y) +
-                               (double)dialogOffset->y),
-            (float)((double)desc.z +
-                               (double)dialogOffset->z)};
+        Vector const dataOffset = *dialogOffset + Vector{desc.DataX, middleY, desc.z};
         Edit->SetAttachOffset(&dataOffset);
         Edit->SetNormSize(0.100000001f, FILTER_ROW_HEIGHT);
         Edit->SetFixedStyle(true);

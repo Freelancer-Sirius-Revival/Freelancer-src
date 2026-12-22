@@ -20,6 +20,7 @@
 #include "Common/Timing.h"
 #include "Resources/StringIDs.h"
 
+#include <algorithm>
 #include <math.h>
 #include <stddef.h>
 #include <stdint.h>
@@ -158,13 +159,10 @@ void CLoadingScreen::Refresh()
         return;
     }
 
-    // The time since the last update is rounded to float for Update but compared unrounded
-    // against MIN_UPDATE_INTERVAL_SECONDS; a NaN dt counts as skipped.
     long long const sinceUpdate = now - m_LastUpdateTicks;
     double const seconds = Timing::Seconds(sinceUpdate);
-    float const deltaSeconds = (float)seconds;
-    if ((double)MIN_UPDATE_INTERVAL_SECONDS < fabs(seconds))
-        Update(deltaSeconds);
+    if (fabs(seconds) > MIN_UPDATE_INTERVAL_SECONDS)
+        Update((float)seconds);
 }
 
 // Retail: 0x00578f50
@@ -202,7 +200,7 @@ void CLoadingScreen::Update(float deltaSeconds)
     {
         Win3DBeginDraw();
         CLoadingProgressBar* const bar = m_ProgressBar;
-        // A negative dt resets; zero, positive and NaN advance.
+        // A negative dt resets.
         if (deltaSeconds < 0.0f)
         {
             bar->Phase = 0.0f;
@@ -210,21 +208,10 @@ void CLoadingScreen::Update(float deltaSeconds)
         }
         else
         {
-            // The sum stays double; it is stored once, and again after Period is subtracted
-            // while it is still above Period.
-            double const period = (double)bar->Period;
-            double phase = (double)deltaSeconds + (double)bar->Phase;
-            bar->Phase = (float)phase;
-            if (phase > period)
-            {
-                do
-                {
-                    phase -= period;
-                } while (phase > period);
-                bar->Phase = (float)phase;
-            }
-            // NaN gives 1.0.
-            bar->Fraction = (deltaSeconds < 1.0f) ? deltaSeconds : 1.0f;
+            bar->Phase += deltaSeconds;
+            while (bar->Phase > bar->Period)
+                bar->Phase -= bar->Period;
+            bar->Fraction = std::min<float>(deltaSeconds, 1.0f);
         }
 
         if (bar->Bar != nullptr)

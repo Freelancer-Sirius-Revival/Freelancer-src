@@ -36,7 +36,7 @@ namespace
     constexpr unsigned long COLORIZE_OPTIONS = 10;
 
     // A colour byte times BYTE_TO_UNIT gives the 0..1 channel of a material parameter.
-    constexpr double BYTE_TO_UNIT = 0.00392156862745098;
+    constexpr float BYTE_TO_UNIT = 1.0f / 255.0f;
 
     // No exit-time destructor: nothing needs undoing for CSpaceCamera.
     struct Win3DSceneCameraStaticInit
@@ -147,10 +147,10 @@ void SubmitWin3DTintedEngineInstance(void* archAnchor, InstanceIndex engineInsta
 
     ShadingPropertyValue tint;
     tint.Type = MATERIAL_PARAM_VECTOR4;
-    tint.Floats[0] = (float)((double)colour.r * BYTE_TO_UNIT);
-    tint.Floats[1] = (float)((double)colour.g * BYTE_TO_UNIT);
-    tint.Floats[2] = (float)((double)colour.b * BYTE_TO_UNIT);
-    tint.Floats[3] = (float)((double)colour.a * BYTE_TO_UNIT);
+    tint.Floats[0] = colour.r * BYTE_TO_UNIT;
+    tint.Floats[1] = colour.g * BYTE_TO_UNIT;
+    tint.Floats[2] = colour.b * BYTE_TO_UNIT;
+    tint.Floats[3] = colour.a * BYTE_TO_UNIT;
     material->SetParameterValue(0, &tint);
 
     Transform const* xform = nullptr;
@@ -219,10 +219,10 @@ int SubmitWin3DMaterialEngineInstance(void* camera, InstanceIndex engineInstance
 
     ShadingPropertyValue ambient;
     ambient.Type = MATERIAL_PARAM_VECTOR4;
-    ambient.Floats[0] = (float)((double)colour.r * BYTE_TO_UNIT);
-    ambient.Floats[1] = (float)((double)colour.g * BYTE_TO_UNIT);
-    ambient.Floats[2] = (float)((double)colour.b * BYTE_TO_UNIT);
-    ambient.Floats[3] = (float)((double)colour.a * BYTE_TO_UNIT);
+    ambient.Floats[0] = colour.r * BYTE_TO_UNIT;
+    ambient.Floats[1] = colour.g * BYTE_TO_UNIT;
+    ambient.Floats[2] = colour.b * BYTE_TO_UNIT;
+    ambient.Floats[3] = colour.a * BYTE_TO_UNIT;
     material->SetParameterValue(COLORIZE_AMBIENT, &ambient);
     ShadingPropertyValue options = {};
     options.Type = MATERIAL_PARAM_INTEGER;

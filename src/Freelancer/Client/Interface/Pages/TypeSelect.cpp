@@ -89,26 +89,13 @@ namespace
 // slide-out.
 void CTypeSelect::PlaceColumnButton(unsigned index)
 {
-    int const count = 6 - (int)index;
-    double const offset = (double)count * 0.1;
-    double const slideX = offset + m_AnimTime - (double)COLUMN_REST_DISTANCE;
-    Vector position;
-    position.y = (float)((double)COLUMN_TOP_Y -
-                                     (double)index *
-                                         (double)COLUMN_STEP_Y);
-    position.z = COLUMN_Z;
-    Vector staticOffset = {0.0f, 0.0f, 0.0f};
-    // At or left of SLIDE_X (or unordered) the button follows the slide and the mesh is pushed
-    // by offset + m_AnimTime; right of it the button rests at SLIDE_X and the mesh at its origin.
-    if (slideX > (double)SLIDE_X)
-    {
-        position.x = SLIDE_X;
-    }
-    else
-    {
-        position.x = (float)slideX;
-        staticOffset.x = (float)(offset + m_AnimTime);
-    }
+    float const slide = (6 - (int)index) * 0.1f + m_AnimTime;
+    // At or left of SLIDE_X the button follows the slide and the mesh is pushed by it; right of
+    // it the button rests at SLIDE_X and the mesh at its origin.
+    bool const resting = slide - COLUMN_REST_DISTANCE > SLIDE_X;
+    Vector const position = {resting ? SLIDE_X : slide - COLUMN_REST_DISTANCE,
+                             COLUMN_TOP_Y - index * COLUMN_STEP_Y, COLUMN_Z};
+    Vector const staticOffset = {resting ? 0.0f : slide, 0.0f, 0.0f};
     m_Buttons[index].SetPosition(&position);
     m_Statics[index]->SetPosition(&staticOffset);
 }

@@ -30,6 +30,7 @@
 #include "Common/Universe.h"
 #include "Resources/StringIDs.h"
 
+#include <algorithm>
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
@@ -95,23 +96,15 @@ namespace
     };
 
     // The row loop over the "bImg" statics, used twice in Update: the row index runs from the
-    // last image down to 0, v = row * BUTTON_IMAGE_STAGGER + slideT; at or below 0.0 (or
-    // unordered) the image goes to {v, 0, 0}, above to {0, 0, 0}.
+    // last image down to 0; an image slides in from the left by row * BUTTON_IMAGE_STAGGER +
+    // slideT until it stands at 0.
     void PlaceButtonImages(CWin3D* const* images, double slideT)
     {
         int row = CPageCharacterSelectSingle::BUTTON_IMAGE_COUNT - 1;
         for (int index = 0; index < CPageCharacterSelectSingle::BUTTON_IMAGE_COUNT; ++index, --row)
         {
-            double const v = (double)row * BUTTON_IMAGE_STAGGER + slideT;
-            Vector position;
-            if (v > 0.0)
-            {
-                position = {0.0f, 0.0f, 0.0f};
-            }
-            else
-            {
-                position = {(float)v, 0.0f, 0.0f};
-            }
+            float const x = std::min<float>((float)(row * BUTTON_IMAGE_STAGGER + slideT), 0.0f);
+            Vector const position = {x, 0.0f, 0.0f};
             images[index]->SetPosition(&position);
         }
     }

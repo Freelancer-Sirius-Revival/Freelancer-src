@@ -600,18 +600,13 @@ void Win3DCursorRay(Vector* ray)
     int cursorY = 0;
     GetClientSoftwareCursor(&cursorX, &cursorY, nullptr);
     Vector local;
-    local.x = (float)(((double)cursorX - cam->ScreenCenterX) / cam->XScale * cam->ZNear);
-    local.y = (float)(((double)cursorY - cam->ScreenCenterY) / cam->YScale * cam->ZNear);
+    local.x = (float)((cursorX - cam->ScreenCenterX) / cam->XScale * cam->ZNear);
+    local.y = (float)((cursorY - cam->ScreenCenterY) / cam->YScale * cam->ZNear);
     local.z = -cam->ZNear;
     Matrix camOrientation = cam->WorldXform.rotation;
-    Vector const world = RotateVector(camOrientation, local);
-    double const inv =
-        1.0 / sqrt((double)world.x * world.x +
-                   (double)world.y * world.y +
-                   (double)world.z * world.z);
-    ray->x = (float)(world.x * inv);
-    ray->y = (float)(world.y * inv);
-    ray->z = (float)(world.z * inv);
+    Vector world = RotateVector(camOrientation, local);
+    NormalizeX87(world);
+    *ray = world;
 }
 
 void Win3DCursorRayFromNearPlane(Vector* ray)
@@ -623,14 +618,9 @@ void Win3DCursorRayFromNearPlane(Vector* ray)
     Vector local;
     cam->ScreenToNearPlane(local, (float)cursorX, (float)cursorY);
     Matrix camOrientation = cam->WorldXform.rotation;
-    Vector const world = RotateVector(camOrientation, local);
-    double const inv =
-        1.0 / sqrt((double)world.x * world.x +
-                   (double)world.y * world.y +
-                   (double)world.z * world.z);
-    ray->x = (float)(world.x * inv);
-    ray->y = (float)(world.y * inv);
-    ray->z = (float)(world.z * inv);
+    Vector world = RotateVector(camOrientation, local);
+    NormalizeX87(world);
+    *ray = world;
 }
 
 // Retail: 0x0059da60
