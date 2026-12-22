@@ -14,6 +14,7 @@
 #include "Common/Graphics/MeshHolder.h"
 #include "Common/Csys.h"
 #include "Common/FLIDMaker.h"
+#include "Common/INIColor.h"
 #include "Common/INIReader.h"
 #include "Common/CmnMisc.h"
 #include "Common/Universe.h"
@@ -181,8 +182,8 @@ void NebulaClouds::ReleaseBits()
 
 // Pick a fallback shape uniformly before the weighted draw, which may leave that choice intact.
 // Retail: 0x00550040
-void NebulaCloudPuff::Fill(Vector const& sample, float scale, Vector const& minCorner,
-                           Vector const& maxCorner, float const* weights, int weightCount)
+void NebulaCloudPuff::Fill(Vector const& sample, float scale, ColorRGB const& colorA,
+                           ColorRGB const& colorB, float const* weights, int weightCount)
 {
     Position = sample;
 
@@ -192,17 +193,17 @@ void NebulaCloudPuff::Fill(Vector const& sample, float scale, Vector const& minC
          PUFF_SIZE_MIN) *
         scale);
 
-    // x is rounded once after the add; y and z add minCorner to the rounded product.
-    float const dx = maxCorner.x - minCorner.x;
-    float const dy = maxCorner.y - minCorner.y;
-    float const dz = maxCorner.z - minCorner.z;
+    // r is rounded once after the add; g and b add colorA to the rounded product.
+    float const dx = colorB.r - colorA.r;
+    float const dy = colorB.g - colorA.g;
+    float const dz = colorB.b - colorA.b;
     int const rTint = rand();
     double const t = (double)rTint * RAND_SCALE;
     float const py = (float)(dy * t);
     float const pz = (float)(dz * t);
-    Color.r = (float)(dx * t + minCorner.x);
-    Color.g = py + minCorner.y;
-    Color.b = pz + minCorner.z;
+    Color.r = (float)(dx * t + colorA.r);
+    Color.g = py + colorA.g;
+    Color.b = pz + colorA.b;
 
     int const rIndex = rand();
     ShapeIndex = (rIndex * weightCount) / RAND_RANGE;
@@ -712,19 +713,10 @@ void NebulaClouds::ParseINI(INIReader& reader, ShapeDB* shapes)
             // ignored.
             if (colorCount < 2)
             {
-                ColorRGB color;
-                ReadColor255(reader, &color.r);
-                float* const dest = colorCount == 0 ? &m_PuffColorA.x : &m_PuffColorB.x;
-                dest[0] = color.r;
-                dest[1] = color.g;
-                dest[2] = color.b;
+                ColorRGB const color = ReadColor255(reader);
                 if (colorCount == 0)
-                {
-                    float* const second = &m_PuffColorB.x;
-                    second[0] = dest[0];
-                    second[1] = dest[1];
-                    second[2] = dest[2];
-                }
+                    m_PuffColorA = color;
+                m_PuffColorB = color;
                 ++colorCount;
             }
         }
@@ -787,7 +779,7 @@ void NebulaClouds::ParseINI(INIReader& reader, ShapeDB* shapes)
         }
         else if (reader.IsValue("lightning_color"))
         {
-            ReadColor255(reader, &m_LightningColor.r);
+            m_LightningColor = ReadColor255(reader);
         }
         else if (reader.IsValue("lightning_gap"))
         {
@@ -1303,9 +1295,7 @@ void NebulaLightning::LoadINI(INIReader& reader)
             Gap = reader.GetValueFloat(0);
         else if (reader.IsValue("color"))
         {
-            Color.r = reader.GetValueFloat(0) * (1.0f / 255.0f);
-            Color.g = reader.GetValueFloat(1) * (1.0f / 255.0f);
-            Color.b = reader.GetValueFloat(2) * (1.0f / 255.0f);
+            Color = ReadColor255(reader);
         }
         else if (reader.IsValue("size"))
             Size = reader.GetValueFloat(0);

@@ -46,8 +46,8 @@ struct NebulaCloudPuff
 
     // A new puff at sample: size, colour between the two corners, shape by
     // the weights, timers.
-    void Fill(Vector const& sample, float scale, Vector const& minCorner, Vector const& maxCorner,
-              float const* weights, int weightCount);
+    void Fill(Vector const& sample, float scale, ColorRGB const& colorA,
+              ColorRGB const& colorB, float const* weights, int weightCount);
 };
 
 // A [Clouds] block: the puff table, its shapes and the keys of the [Clouds] parse. Also
@@ -67,8 +67,8 @@ private:
     float m_PuffWeights[NEBULA_SHAPE_CAPACITY];               // puff_weights, normalised
     int m_PuffShapeCount;
     Vector m_Up;                                 // billboard up, re-squared to the camera per draw
-    Vector m_PuffColorA;                         // puff_colora
-    Vector m_PuffColorB;                         // puff_colorb
+    ColorRGB m_PuffColorA;                       // puff_colora
+    ColorRGB m_PuffColorB;                       // puff_colorb
     ColorRGB m_LightningColor;                   // lightning_color
     float m_LightningGap;                        // lightning_gap
     float m_LightningDuration;                   // lightning_duration

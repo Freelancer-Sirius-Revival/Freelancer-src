@@ -442,12 +442,12 @@ void CBeamEffect::BuildSingleSegment(Transform const* worldXform, float t, float
 
     // Tip cross: V0 WorldT, V1 tip+X, V2 tip+Y, V3 tip-X, V4 tip-Y.
     // Fan: (0,1,2)(0,3,2)(0,3,4)(0,1,4).
-    batch->SetColorScaled(scale0, arch->ColorOuterR, arch->ColorOuterG, arch->ColorOuterB);
+    batch->SetColorScaled(scale0, arch->ColorOuter.r, arch->ColorOuter.g, arch->ColorOuter.b);
     batch->SetU(UV_CORE);
     batch->SetV(uvVMid);
     unsigned short const i0 = AppendPoint(batch, worldT);
 
-    batch->SetColorScaled(scale0, arch->ColorTipR, arch->ColorTipG, arch->ColorTipB);
+    batch->SetColorScaled(scale0, arch->ColorTip.r, arch->ColorTip.g, arch->ColorTip.b);
     batch->SetU(HALF);
     batch->SetV(uvV0);
     unsigned short const i1 = AppendPoint(batch, xfTipPosX);
@@ -469,22 +469,22 @@ void CBeamEffect::BuildSingleSegment(Transform const* worldXform, float t, float
     // A2 XfEnd   mid   U=0.25 V=UvU1
     // A3 XfPosX  tip   U=0.25 V=UvU0
     // A4 XfNegX / A5 XfPosY / A6 XfNegY (reuse tip colour/UV)
-    batch->SetColorScaled(scale1, arch->ColorOuterR, arch->ColorOuterG, arch->ColorOuterB);
+    batch->SetColorScaled(scale1, arch->ColorOuter.r, arch->ColorOuter.g, arch->ColorOuter.b);
     batch->SetU(0.0f);
     batch->SetV(uvU0);
     unsigned short const a0 = AppendPoint(batch, worldT);
 
-    batch->SetColorScaled(scale1, arch->ColorCoreR, arch->ColorCoreG, arch->ColorCoreB);
+    batch->SetColorScaled(scale1, arch->ColorCore.r, arch->ColorCore.g, arch->ColorCore.b);
     batch->SetU(UV_MID);
     batch->SetV(uvU1);
     unsigned short const a1 = AppendPoint(batch, xfStart);
 
-    batch->SetColorScaled(scale1, arch->ColorMidR, arch->ColorMidG, arch->ColorMidB);
+    batch->SetColorScaled(scale1, arch->ColorMid.r, arch->ColorMid.g, arch->ColorMid.b);
     batch->SetU(UV_MID);
     batch->SetV(uvU1);
     unsigned short const a2 = AppendPoint(batch, xfEnd);
 
-    batch->SetColorScaled(scale1, arch->ColorTipR, arch->ColorTipG, arch->ColorTipB);
+    batch->SetColorScaled(scale1, arch->ColorTip.r, arch->ColorTip.g, arch->ColorTip.b);
     batch->SetU(UV_MID);
     batch->SetV(uvU0);
     unsigned short const a3 = AppendPoint(batch, xfPosX);
@@ -642,12 +642,12 @@ void CBeamEffect::BuildMultiSegment(Transform const* worldXform, float t, float 
     float const scale1 = intensity * arch->IntensityScale1;
 
     // Tip cross, head_brightness.
-    batch->SetColorScaled(scale0, arch->ColorOuterR, arch->ColorOuterG, arch->ColorOuterB);
+    batch->SetColorScaled(scale0, arch->ColorOuter.r, arch->ColorOuter.g, arch->ColorOuter.b);
     batch->SetU(UV_CORE);
     batch->SetV(uvVMid);
     unsigned short const i0 = AppendPoint(batch, worldT);
 
-    batch->SetColorScaled(scale0, arch->ColorTipR, arch->ColorTipG, arch->ColorTipB);
+    batch->SetColorScaled(scale0, arch->ColorTip.r, arch->ColorTip.g, arch->ColorTip.b);
     batch->SetU(HALF);
     batch->SetV(uvV0);
     unsigned short const i1 = AppendPoint(batch, xfTipPosX);
@@ -663,18 +663,18 @@ void CBeamEffect::BuildMultiSegment(Transform const* worldXform, float t, float 
     unsigned short const i4 = AppendPoint(batch, xfTipNegY);
 
     // Tube, trail_brightness.
-    batch->SetColorScaled(scale1, arch->ColorOuterR, arch->ColorOuterG, arch->ColorOuterB);
+    batch->SetColorScaled(scale1, arch->ColorOuter.r, arch->ColorOuter.g, arch->ColorOuter.b);
     batch->SetU(0.0f);
     batch->SetV(uvU1);
     unsigned short const a0 = AppendPoint(batch, worldT);
 
-    batch->SetColorScaled(scale1, arch->ColorCoreR, arch->ColorCoreG, arch->ColorCoreB);
+    batch->SetColorScaled(scale1, arch->ColorCore.r, arch->ColorCore.g, arch->ColorCore.b);
     batch->SetU(UV_MID);
     batch->SetV(uvU0);
     unsigned short const a1 = AppendPoint(batch, xfStart);
 
     // outter_color, U 0.25, the second trail V: the nearR ring.
-    batch->SetColorScaled(scale1, arch->ColorTipR, arch->ColorTipG, arch->ColorTipB);
+    batch->SetColorScaled(scale1, arch->ColorTip.r, arch->ColorTip.g, arch->ColorTip.b);
     batch->SetU(UV_MID);
     batch->SetV(uvU1);
     unsigned short const a2 = AppendPoint(batch, xfNearPosX);
@@ -683,21 +683,21 @@ void CBeamEffect::BuildMultiSegment(Transform const* worldXform, float t, float 
     unsigned short const b2 = AppendPoint(batch, xfNearNegY);
 
     // sec_core_color, U 0, the first trail V: mid.
-    batch->SetColorScaled(scale1, arch->ColorBand1R, arch->ColorBand1G, arch->ColorBand1B);
+    batch->SetColorScaled(scale1, arch->ColorBand1.r, arch->ColorBand1.g, arch->ColorBand1.b);
     batch->SetU(0.0f);
     batch->SetV(uvU0);
     unsigned short const b3 = AppendPoint(batch, xfMid);
 
     // tail_color, U 0.25, the second trail V: mid + end.
-    batch->SetColorScaled(scale1, arch->ColorMidR, arch->ColorMidG, arch->ColorMidB);
+    batch->SetColorScaled(scale1, arch->ColorMid.r, arch->ColorMid.g, arch->ColorMid.b);
     batch->SetU(UV_MID);
     batch->SetV(uvU1);
     unsigned short const b4 = AppendPoint(batch, xfEndMid);
 
     // SetColor with the float-rounded products trail_brightness * sec_outter_color, U 0.25,
     // the first trail V: the ring pushed forward to mid.
-    batch->SetColor(scale1 * arch->ColorBand2R, scale1 * arch->ColorBand2G,
-                    scale1 * arch->ColorBand2B);
+    batch->SetColor(scale1 * arch->ColorBand2.r, scale1 * arch->ColorBand2.g,
+                    scale1 * arch->ColorBand2.b);
     batch->SetV(uvU0);
     batch->SetU(UV_MID);
     unsigned short const c0 = AppendPoint(batch, xfNearPosXMid);

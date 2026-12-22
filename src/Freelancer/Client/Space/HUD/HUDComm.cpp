@@ -772,19 +772,12 @@ bool CommWindow::ReadINI(INIReader& reader)
     }
     if (reader.IsValue("btn_pos"))
     {
-        // Value 1 is read first, then 0, then 2.
-        float const y = reader.GetValueFloat(1);
-        float const x = reader.GetValueFloat(0);
-        float const z = reader.GetValueFloat(2);
-        BtnPos = {x, y, z};
+        BtnPos = reader.GetVector();
         return true;
     }
     if (reader.IsValue("win_pos"))
     {
-        float const y = reader.GetValueFloat(1);
-        float const x = reader.GetValueFloat(0);
-        float const z = reader.GetValueFloat(2);
-        WinPos = {x, y, z};
+        WinPos = reader.GetVector();
         return true;
     }
     if (reader.IsValue("win_size"))
@@ -1539,24 +1532,15 @@ CHUD_Receiver::CHUD_Receiver(INIReader& reader) : m_Light(nullptr), m_LowEndComm
         }
         else if (reader.IsValue("male_speaker_offset"))
         {
-            float const x = reader.GetValueFloat(0);
-            float const y = reader.GetValueFloat(1);
-            float const z = reader.GetValueFloat(2);
-            m_MaleOffset = {x, y, z};
+            m_MaleOffset = reader.GetVector();
         }
         else if (reader.IsValue("female_speaker_offset"))
         {
-            float const x = reader.GetValueFloat(0);
-            float const y = reader.GetValueFloat(1);
-            float const z = reader.GetValueFloat(2);
-            m_FemaleOffset = {x, y, z};
+            m_FemaleOffset = reader.GetVector();
         }
         else if (reader.IsValue("speaker_rotate"))
         {
-            Vector angles;
-            angles.x = reader.GetValueFloat(0);
-            angles.y = reader.GetValueFloat(1);
-            angles.z = reader.GetValueFloat(2);
+            Vector const angles = reader.GetVector();
             Matrix const rotation = EulerMatrix(angles);
             m_SpeakerRotate = rotation;
         }

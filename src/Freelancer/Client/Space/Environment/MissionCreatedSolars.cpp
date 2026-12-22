@@ -56,9 +56,7 @@ void LoadMissionCreatedSolars()
             }
             else if (reader.IsValue("pos"))
             {
-                pos.x = reader.GetValueFloat(0);
-                pos.y = reader.GetValueFloat(1);
-                pos.z = reader.GetValueFloat(2);
+                pos = reader.GetVector();
                 hasPos = true;
             }
 

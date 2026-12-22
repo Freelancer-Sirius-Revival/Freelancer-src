@@ -197,10 +197,7 @@ bool CStartExplosionAction::Read(INIReader& reader)
         }
         else if (reader.IsValue("pos_offset"))
         {
-            float const x = reader.GetValueFloat(0);
-            float const y = reader.GetValueFloat(1);
-            float const z = reader.GetValueFloat(2);
-            m_PosOffset = {x, y, z};
+            m_PosOffset = reader.GetVector();
         }
     }
     return true;
@@ -649,11 +646,7 @@ bool CClientImpulseAction::Read(INIReader& reader)
         }
         else if (reader.IsValue("pos_offset"))
         {
-            // Values read in the order 2, 1, 0.
-            float const z = reader.GetValueFloat(2);
-            float const y = reader.GetValueFloat(1);
-            float const x = reader.GetValueFloat(0);
-            m_PosOffset = {x, y, z};
+            m_PosOffset = reader.GetVector();
         }
     }
     return true;

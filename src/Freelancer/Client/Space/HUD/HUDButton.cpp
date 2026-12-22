@@ -275,12 +275,8 @@ CHUD_Button::CHUD_Button(INIReader& reader)
         }
         else if (reader.IsValue("object_pos"))
         {
-            // Values 1, 0, 2 read in that order.
-            float const y = reader.GetValueFloat(1);
-            float const x = reader.GetValueFloat(0);
-            float const z = reader.GetValueFloat(2);
-            Placement.translation = {x, y, z};
-            m_RestPose.translation = {x, y, z};
+            Placement.translation = reader.GetVector();
+            m_RestPose.translation = Placement.translation;
             SetTransform(m_RestPose);
         }
         else if (reader.IsValue("tool_tip_id"))

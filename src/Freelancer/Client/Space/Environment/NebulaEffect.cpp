@@ -14,6 +14,7 @@
 #include "Common/Graphics/MeshHolder.h"
 #include "Common/Csys.h"
 #include "Common/FLIDMaker.h"
+#include "Common/INIColor.h"
 #include "Common/INIReader.h"
 #include "Common/CmnMisc.h"
 #include "Common/Universe.h"
@@ -185,16 +186,6 @@ namespace
     }
 
 } // namespace
-
-void ReadColor255(INIReader& reader, float* out)
-{
-    float const r = reader.GetValueFloat(0);
-    float const g = reader.GetValueFloat(1);
-    float const bl = reader.GetValueFloat(2);
-    out[0] = r * (1.0f / 255.0f);
-    out[1] = g * (1.0f / 255.0f);
-    out[2] = bl * (1.0f / 255.0f);
-}
 
 // Releases the mesh instance and both material slots of the handle.
 // Retail: 0x00506eb0
@@ -398,7 +389,7 @@ void CNebulaEffect::ParseExteriorSection(INIReader& reader)
         }
         else if (reader.IsValue("color"))
         {
-            ReadColor255(reader, &m_ExteriorColor.r);
+            m_ExteriorColor = ReadColor255(reader);
         }
         else if (reader.IsValue("shape"))
         {
@@ -487,10 +478,10 @@ void CNebulaEffect::ParseFogSection(INIReader& reader)
         else if (reader.IsValue("color"))
         {
             // Only a value below 1.0 is kept; anything else (>=, NaN) becomes 1.0f.
-            float* const color = &m_FogColor.r;
-            ReadColor255(reader, color);
-            for (int i = 0; i < 3; ++i)
-                color[i] = (color[i] < 1.0f) ? color[i] : 1.0f;
+            ColorRGB const color = ReadColor255(reader);
+            m_FogColor.r = (color.r < 1.0f) ? color.r : 1.0f;
+            m_FogColor.g = (color.g < 1.0f) ? color.g : 1.0f;
+            m_FogColor.b = (color.b < 1.0f) ? color.b : 1.0f;
         }
     }
 }
@@ -512,7 +503,7 @@ void CNebulaEffect::ParseBackgroundLightningSection(INIReader& reader)
         }
         else if (reader.IsValue("color"))
         {
-            ReadColor255(reader, &m_BackLightningColor.r);
+            m_BackLightningColor = ReadColor255(reader);
         }
         else if (reader.IsValue("intensity"))
         {
@@ -531,7 +522,7 @@ void CNebulaEffect::ParseDynamicLightningSection(INIReader& reader)
         else if (reader.IsValue("duration"))
             m_DynLightningDuration = reader.GetValueFloat(0);
         else if (reader.IsValue("color"))
-            ReadColor255(reader, &m_DynLightningColor.r);
+            m_DynLightningColor = ReadColor255(reader);
         else if (reader.IsValue("ambient_intensity"))
             m_DynAmbientIntensity = reader.GetValueFloat(0);
         else if (reader.IsValue("intensity_increase"))
@@ -683,15 +674,10 @@ void CNebulaEffect::ParseExclusionZonesSection(INIReader& reader, unsigned syste
             // anything else is 1.0.
             if (zonesAdded == 0 || shell == nullptr)
                 continue;
-            float const r = reader.GetValueFloat(0);
-            float const g = reader.GetValueFloat(1);
-            float const bl = reader.GetValueFloat(2);
-            float const scaledB = (float)(bl * (1.0f / 255.0f));
-            float const scaledG = (float)(g * (1.0f / 255.0f));
-            float const scaledR = (float)(r * (1.0f / 255.0f));
-            shell->Tint.r = (scaledR < 1.0f) ? scaledR : 1.0f;
-            shell->Tint.g = (scaledG < 1.0f) ? scaledG : 1.0f;
-            shell->Tint.b = (scaledB < 1.0f) ? scaledB : 1.0f;
+            ColorRGB const tint = ReadColor255(reader);
+            shell->Tint.r = (tint.r < 1.0f) ? tint.r : 1.0f;
+            shell->Tint.g = (tint.g < 1.0f) ? tint.g : 1.0f;
+            shell->Tint.b = (tint.b < 1.0f) ? tint.b : 1.0f;
         }
     }
 }

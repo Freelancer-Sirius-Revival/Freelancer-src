@@ -24,6 +24,7 @@
 #include "Common/Universe.h"
 #include "DACOM/IIDs.h"
 #include "Common/Graphics/EngineLight.h"
+#include "Common/INIColor.h"
 #include "Core/GameOptions.h"
 #include "Render/RenderPipeline.h"
 #include "Render/IMesh.h"
@@ -326,12 +327,8 @@ void CliDynamicAsteroid::ResizeSlots(float detailScale, float invDetailScale)
 // Retail: 0x005201e0
 CliAsteroid::CliAsteroid()
 {
-    m_DiffuseColor0 = 1.0f;
-    m_DiffuseColor1 = 1.0f;
-    m_DiffuseColor2 = 1.0f;
-    m_AmbientColor0 = 1.0f;
-    m_AmbientColor1 = 1.0f;
-    m_AmbientColor2 = 1.0f;
+    m_DiffuseColor = {1.0f, 1.0f, 1.0f};
+    m_AmbientColor = {1.0f, 1.0f, 1.0f};
 
     m_Band.Init();
 
@@ -350,9 +347,7 @@ CliAsteroid::CliAsteroid()
     m_Billboard.m_TintedAmbient0 = 1.0f;
     m_Billboard.m_TintedAmbient1 = 1.0f;
     m_Billboard.m_TintedAmbient2 = 1.0f;
-    m_Billboard.m_ColorShift0 = 1.0f;
-    m_Billboard.m_ColorShift1 = 1.0f;
-    m_Billboard.m_ColorShift2 = 1.0f;
+    m_Billboard.m_ColorShift = {1.0f, 1.0f, 1.0f};
 
     m_Billboard.m_SphereRadius = 2500.0f;
     m_Billboard.m_StartDist = 1500.0f;
@@ -426,8 +421,6 @@ void CliAsteroid::ParseFieldSection(INIReader& reader, int& lod)
     if (!reader.ReadValue())
         return;
 
-    float const INV_255 = 1.0f / 255.0f;
-
     do
     {
         if (reader.IsValue("cube_size"))
@@ -445,27 +438,16 @@ void CliAsteroid::ParseFieldSection(INIReader& reader, int& lod)
         }
         else if (reader.IsValue("tint_field"))
         {
-            float r = reader.GetValueFloat(0) * INV_255;
-            float g = reader.GetValueFloat(1) * INV_255;
-            float b = reader.GetValueFloat(2) * INV_255;
-            m_DiffuseColor0 = r;
-            m_DiffuseColor1 = g;
-            m_DiffuseColor2 = b;
-            m_AmbientColor0 = r;
-            m_AmbientColor1 = g;
-            m_AmbientColor2 = b;
+            m_DiffuseColor = ReadColor255(reader);
+            m_AmbientColor = m_DiffuseColor;
         }
         else if (reader.IsValue("diffuse_color"))
         {
-            m_DiffuseColor0 = reader.GetValueFloat(0) * INV_255;
-            m_DiffuseColor1 = reader.GetValueFloat(1) * INV_255;
-            m_DiffuseColor2 = reader.GetValueFloat(2) * INV_255;
+            m_DiffuseColor = ReadColor255(reader);
         }
         else if (reader.IsValue("ambient_color"))
         {
-            m_AmbientColor0 = reader.GetValueFloat(0) * INV_255;
-            m_AmbientColor1 = reader.GetValueFloat(1) * INV_255;
-            m_AmbientColor2 = reader.GetValueFloat(2) * INV_255;
+            m_AmbientColor = ReadColor255(reader);
         }
         else if (reader.IsValue("ambient_increase"))
         {
@@ -494,9 +476,7 @@ void CliAsteroid::ParseFieldSection(INIReader& reader, int& lod)
 
 void CliAsteroid::TintBand(AsteroidBand& band)
 {
-    ColorRGB diffuse = {m_DiffuseColor0, m_DiffuseColor1, m_DiffuseColor2};
-    ColorRGB ambient = {m_AmbientColor0, m_AmbientColor1, m_AmbientColor2};
-    band.ApplyTints(&diffuse, &ambient);
+    band.ApplyTints(&m_DiffuseColor, &m_AmbientColor);
     ColorRGB inc;
     ScaleRGB255(&inc, (float)m_AmbientIncrease0,
                 (float)m_AmbientIncrease1,
@@ -689,9 +669,7 @@ void CliAsteroid::LoadFieldINI(char const* fieldINIRel)
                 m_HasBillboards = true;
                 m_Billboard.SetQuality(AsteroidDetailScalar());
                 m_Billboard.ParseINI(reader, &m_Shapes);
-                ColorRGB diffuse = {m_DiffuseColor0, m_DiffuseColor1, m_DiffuseColor2};
-                ColorRGB ambient = {m_AmbientColor0, m_AmbientColor1, m_AmbientColor2};
-                m_Billboard.ApplyTints(&diffuse, &ambient);
+                m_Billboard.ApplyTints(&m_DiffuseColor, &m_AmbientColor);
             }
             else if (reader.IsHeader("DynamicAsteroids"))
             {
@@ -1759,14 +1737,14 @@ void CliAsteroid::DrawNearField(CSpaceCamera* cam)
     // included (still 0 here).
     D3DMATERIAL8 material;
     memset(&material, 0, sizeof(material));
-    material.Diffuse.r = m_DiffuseColor0;
-    material.Diffuse.g = m_DiffuseColor1;
-    material.Diffuse.b = m_DiffuseColor2;
+    material.Diffuse.r = m_DiffuseColor.r;
+    material.Diffuse.g = m_DiffuseColor.g;
+    material.Diffuse.b = m_DiffuseColor.b;
     if (GetGameOption(GAME_OPT_LIGHTING) != 0 && !fading)
     {
-        material.Ambient.r = m_AmbientColor0;
-        material.Ambient.g = m_AmbientColor1;
-        material.Ambient.b = m_AmbientColor2;
+        material.Ambient.r = m_AmbientColor.r;
+        material.Ambient.g = m_AmbientColor.g;
+        material.Ambient.b = m_AmbientColor.b;
     }
     else
     {

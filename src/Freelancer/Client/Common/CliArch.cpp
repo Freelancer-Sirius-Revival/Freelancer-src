@@ -12,6 +12,7 @@
 #include "Common/EquipDesc.h"
 #include "Common/EquipmentArchetype.h"
 #include "Common/FLIDMaker.h"
+#include "Common/INIColor.h"
 #include "Common/INIReader.h"
 #include "Common/CmnMisc.h"
 #include "DACOM/DACOM.h"
@@ -1662,46 +1663,25 @@ namespace Archetype
         if (CCliObjArchetype::Read(reader))
             return true;
 
-        static float const COLOR_SCALE = 1.0f / 255.0f;
-
         if (reader->IsValue("color"))
         {
-            float r = reader->GetValueFloat(0) * COLOR_SCALE;
-            float g = reader->GetValueFloat(1) * COLOR_SCALE;
-            float b = reader->GetValueFloat(2) * COLOR_SCALE;
-            Color.r = r;
-            Color.g = g;
-            Color.b = b;
+            Color = ReadColor255(*reader);
             // The copy into glow_color happens only while all three glow components are
             // still exactly 0.0 (unordered skips too), so a `color=` line seeds an unset glow.
             if (GlowColor.r == 0.0f && GlowColor.g == 0.0f && GlowColor.b == 0.0f)
-            {
-                GlowColor.r = r;
-                GlowColor.g = g;
-                GlowColor.b = b;
-            }
+                GlowColor = Color;
             return true;
         }
 
         if (reader->IsValue("glow_color"))
         {
-            float r = reader->GetValueFloat(0);
-            float g = reader->GetValueFloat(1);
-            float b = reader->GetValueFloat(2);
-            GlowColor.r = r * COLOR_SCALE;
-            GlowColor.g = g * COLOR_SCALE;
-            GlowColor.b = b * COLOR_SCALE;
+            GlowColor = ReadColor255(*reader);
             return true;
         }
 
         if (reader->IsValue("min_color"))
         {
-            float r = reader->GetValueFloat(0);
-            float g = reader->GetValueFloat(1);
-            float b = reader->GetValueFloat(2);
-            MinColor.r = r * COLOR_SCALE;
-            MinColor.g = g * COLOR_SCALE;
-            MinColor.b = b * COLOR_SCALE;
+            MinColor = ReadColor255(*reader);
             return true;
         }
 

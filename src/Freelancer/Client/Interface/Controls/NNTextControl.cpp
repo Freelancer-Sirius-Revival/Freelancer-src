@@ -228,11 +228,7 @@ bool CNNTextControl::Create(CWin3D* newParent, void* data)
             }
             else if (ini->IsValue("offset"))
             {
-                // The values are read in the order 1, 0, 2.
-                float const y = (float)ini->GetValueFloat(1);
-                float const x = ini->GetValueFloat(0);
-                float const z = ini->GetValueFloat(2);
-                Offset = {x, y, z};
+                Offset = ini->GetVector();
             }
             else if (ini->IsValue("hardpoint"))
             {

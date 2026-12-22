@@ -9,6 +9,7 @@
 #pragma once
 
 #include "EffectBase.h"
+#include "Common/ColorRGB.h"
 #include "X86Math/X86Math.h"
 
 #include <cstddef>
@@ -44,24 +45,12 @@ struct BeamEffectArch
     SegmentModeType SegmentMode;
     HeadTexture UVModeV;       // head_texture: ball → head V∈{0,.5}, else {.5,1}
     TrailTexture UVModeU;      // trail_texture: thin → trail V∈{0,.45}, else {.55,1}
-    float ColorCoreR;          // tip_color
-    float ColorCoreG;
-    float ColorCoreB;
-    float ColorMidR;           // tail_color
-    float ColorMidG;
-    float ColorMidB;
-    float ColorOuterR;         // core_color
-    float ColorOuterG;
-    float ColorOuterB;
-    float ColorBand1R;         // sec_core_color
-    float ColorBand1G;
-    float ColorBand1B;
-    float ColorTipR;           // outter_color
-    float ColorTipG;
-    float ColorTipB;
-    float ColorBand2R;         // sec_outter_color
-    float ColorBand2G;
-    float ColorBand2B;
+    ColorRGB ColorCore;        // tip_color
+    ColorRGB ColorMid;         // tail_color
+    ColorRGB ColorOuter;       // core_color
+    ColorRGB ColorBand1;       // sec_core_color
+    ColorRGB ColorTip;         // outter_color
+    ColorRGB ColorBand2;       // sec_outter_color
     float IntensityScale0;     // head_brightness
     float IntensityScale1;     // trail_brightness
     float Radius0;             // tip_length

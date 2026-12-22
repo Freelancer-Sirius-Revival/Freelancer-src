@@ -10,6 +10,7 @@
 #include "Alchemy/Alchemy.h"
 #include "Common/CliArch.h"
 #include "Common/FLIDMaker.h"
+#include "Common/INIColor.h"
 #include "Common/INIReader.h"
 #include "DACOM/DACOM.h"
 #include "DALib/DALib.h"
@@ -32,7 +33,6 @@ EffectArch* FindEffectArch(unsigned const* nicknameID);
 // Types and helpers local to this file.
 namespace
 {
-    static const float COLOR_SCALE = 0.003921569f; // 1/255
     static const float BRIGHT_MIN = 0.01f;
     static const float BRIGHT_MAX = 1.0f;
 
@@ -122,13 +122,6 @@ namespace
             b += 1;
         }
         return equal;
-    }
-
-    void WriteRGB255(float* dest, float r, float g, float b)
-    {
-        dest[0] = r * COLOR_SCALE;
-        dest[1] = g * COLOR_SCALE;
-        dest[2] = b * COLOR_SCALE;
     }
 
     // Retail: 0x0042ed30
@@ -656,10 +649,10 @@ void BeamEffectArch::InitDefaults()
     SegmentMode = SEGMENT_SPEAR;
     UVModeV = HEAD_TEXTURE_STAR;
     UVModeU = TRAIL_TEXTURE_WIDE;
-    // Every float from ColorCoreR to the end.
+    // Every float from ColorCore to the end.
     int const floatCount =
-        (int)((sizeof(BeamEffectArch) - offsetof(BeamEffectArch, ColorCoreR)) / sizeof(float));
-    float* f = &ColorCoreR;
+        (int)((sizeof(BeamEffectArch) - offsetof(BeamEffectArch, ColorCore)) / sizeof(float));
+    float* f = &ColorCore.r;
     for (int index = 0; index < floatCount; ++index)
         f[index] = 1.0f;
 }
@@ -709,38 +702,32 @@ bool BeamEffectArch::ParseValue(INIReader* reader)
 {
     if (reader->IsValue("tip_color"))
     {
-        WriteRGB255(&ColorCoreR, reader->GetValueFloat(0), reader->GetValueFloat(1),
-                    reader->GetValueFloat(2));
+        ColorCore = ReadColor255(*reader);
         return true;
     }
     if (reader->IsValue("tail_color"))
     {
-        WriteRGB255(&ColorMidR, reader->GetValueFloat(0), reader->GetValueFloat(1),
-                    reader->GetValueFloat(2));
+        ColorMid = ReadColor255(*reader);
         return true;
     }
     if (reader->IsValue("core_color"))
     {
-        WriteRGB255(&ColorOuterR, reader->GetValueFloat(0), reader->GetValueFloat(1),
-                    reader->GetValueFloat(2));
+        ColorOuter = ReadColor255(*reader);
         return true;
     }
     if (reader->IsValue("sec_core_color"))
     {
-        WriteRGB255(&ColorBand1R, reader->GetValueFloat(0), reader->GetValueFloat(1),
-                    reader->GetValueFloat(2));
+        ColorBand1 = ReadColor255(*reader);
         return true;
     }
     if (reader->IsValue("outter_color"))
     {
-        WriteRGB255(&ColorTipR, reader->GetValueFloat(0), reader->GetValueFloat(1),
-                    reader->GetValueFloat(2));
+        ColorTip = ReadColor255(*reader);
         return true;
     }
     if (reader->IsValue("sec_outter_color"))
     {
-        WriteRGB255(&ColorBand2R, reader->GetValueFloat(0), reader->GetValueFloat(1),
-                    reader->GetValueFloat(2));
+        ColorBand2 = ReadColor255(*reader);
         return true;
     }
     if (reader->IsValue("tip_length"))

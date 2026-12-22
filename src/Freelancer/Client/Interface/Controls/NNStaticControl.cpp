@@ -224,18 +224,12 @@ bool CNNStaticControl::Create(CWin3D* newParent, void* data)
             }
             if (ini->IsValue("mouse_size"))
             {
-                float const y = (float)ini->GetValueFloat(1);
-                float const x = (float)ini->GetValueFloat(0);
-                float const z = (float)ini->GetValueFloat(2);
-                HalfExtents = {x, y, z};
+                HalfExtents = ini->GetVector();
                 continue;
             }
             if (ini->IsValue("offset"))
             {
-                float const y = (float)ini->GetValueFloat(1);
-                float const x = (float)ini->GetValueFloat(0);
-                float const z = (float)ini->GetValueFloat(2);
-                Offset = {x, y, z};
+                Offset = ini->GetVector();
                 if (HasInstance(this))
                     PlaceInstanceAtOffset(this);
                 continue;
@@ -310,10 +304,7 @@ bool CNNStaticControl::Create(CWin3D* newParent, void* data)
             if (!ini->IsValue("starting_yaw_pitch_roll"))
                 continue;
 
-            float const pitch = (float)ini->GetValueFloat(1);
-            float const yaw = (float)ini->GetValueFloat(0);
-            float const roll = (float)ini->GetValueFloat(2);
-            m_StartYpr = {yaw, pitch, roll};
+            m_StartYpr = ini->GetVector();
             m_CurYaw = m_StartYpr.x;
             m_CurPitch = m_StartYpr.y;
             m_CurRoll = m_StartYpr.z;

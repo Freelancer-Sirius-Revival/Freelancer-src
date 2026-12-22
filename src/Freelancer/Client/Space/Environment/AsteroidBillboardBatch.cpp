@@ -15,6 +15,7 @@
 #include "Common/Graphics/ShapeDB.h"
 
 #include "DALib/DALib.h"
+#include "Common/INIColor.h"
 #include "Common/INIReader.h"
 #include "Common/CmnMisc.h"
 #include "Common/Universe.h"
@@ -520,9 +521,9 @@ void AsteroidBillboardBlock::ComputeLighting(Vector const* pos, Vector const* fo
     outCorner0[0] = ax;
     outCorner0[1] = ay;
     outCorner0[2] = az;
-    float const sx = outCorner0[0] * m_ColorShift0;
-    float const sy = outCorner0[1] * m_ColorShift1;
-    float const sz = outCorner0[2] * m_ColorShift2;
+    float const sx = outCorner0[0] * m_ColorShift.r;
+    float const sy = outCorner0[1] * m_ColorShift.g;
+    float const sz = outCorner0[2] * m_ColorShift.b;
     outCorner0[0] = sx;
     outCorner0[1] = sy;
     outCorner0[2] = sz;
@@ -1070,13 +1071,13 @@ void AsteroidBillboardBlock::SetFadePlanes(float a, float b)
     }
 }
 
-// Called with the field's m_DiffuseColor0 and m_AmbientColor0.
+// Called with the field's m_DiffuseColor and m_AmbientColor.
 // Retail: 0x0054fee0
 void AsteroidBillboardBlock::ApplyTints(ColorRGB const* diffuse, ColorRGB const* ambient)
 {
-    m_TintedDiffuse0 = ClampTintUpper(m_ColorShift0 * diffuse->r);
-    m_TintedDiffuse1 = ClampTintUpper(m_ColorShift1 * diffuse->g);
-    m_TintedDiffuse2 = ClampTintUpper(m_ColorShift2 * diffuse->b);
+    m_TintedDiffuse0 = ClampTintUpper(m_ColorShift.r * diffuse->r);
+    m_TintedDiffuse1 = ClampTintUpper(m_ColorShift.g * diffuse->g);
+    m_TintedDiffuse2 = ClampTintUpper(m_ColorShift.b * diffuse->b);
     m_TintedAmbient0 = ClampTintUpper(ambient->r);
     m_TintedAmbient1 = ClampTintUpper(ambient->g);
     m_TintedAmbient2 = ClampTintUpper(ambient->b);
@@ -1137,9 +1138,7 @@ void AsteroidBillboardBlock::ParseINI(INIReader& reader, ShapeDB* shapes)
         }
         else if (reader.IsValue("color_shift"))
         {
-            m_ColorShift0 = reader.GetValueFloat(0);
-            m_ColorShift1 = reader.GetValueFloat(1);
-            m_ColorShift2 = reader.GetValueFloat(2);
+            m_ColorShift = ReadColor(reader);
         }
     } while (reader.ReadValue());
 }

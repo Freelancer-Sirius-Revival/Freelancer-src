@@ -288,10 +288,7 @@ void CWinControl::LoadINI(char const* path)
         }
         if (ini.IsValue("offset"))
         {
-            float const y = ini.GetValueFloat(1);
-            float const x = ini.GetValueFloat(0);
-            float const z = ini.GetValueFloat(2);
-            Offset = {x, y, z};
+            Offset = ini.GetVector();
             if (!m_MeshHolder.HasInstance())
                 continue;
 
@@ -306,10 +303,7 @@ void CWinControl::LoadINI(char const* path)
             continue;
         if (ini.IsValue("mouse_size"))
         {
-            float const y = ini.GetValueFloat(1);
-            float const x = ini.GetValueFloat(0);
-            float const z = ini.GetValueFloat(2);
-            HalfExtents = {x, y, z};
+            HalfExtents = ini.GetVector();
             continue;
         }
         if (ini.IsValue("no_z_enable"))

@@ -121,11 +121,7 @@ bool CRearViewCamera::Load(const char* cockpitINIPath)
             if (!reader.IsValue("view_position"))
                 continue;
 
-            const float x = reader.GetValueFloat(0);
-            const float y = reader.GetValueFloat(1);
-            const float z = reader.GetValueFloat(2);
-
-            m_ViewPosition = {x, y, z};
+            m_ViewPosition = reader.GetVector();
         }
     }
 

@@ -13,6 +13,7 @@
 #include "DALib/DALib.h"
 #include "AsteroidBillboardBatch.h"
 #include "Common/Csys.h"
+#include "Common/INIColor.h"
 #include "Common/INIReader.h"
 #include "Common/CmnMisc.h"
 #include "Common/Universe.h"
@@ -38,7 +39,6 @@
 // Types and helpers local to this file.
 namespace
 {
-    float const COLOR_SCALE = 1.0f / 255.0f;
     float const ZERO = 0.0f;
 
     // [Exterior] defaults of a planet ring: thickness_edge, inner_edge and outer_edge,
@@ -398,9 +398,7 @@ CTexturePanels::CTexturePanels()
     m_TransitionDist = DEFAULT_RING_TRANSITION_DIST;
     m_DetailTileU = 10.0f;
     m_DetailTileV = 2;
-    m_ColorR = 1.0f;
-    m_ColorG = 1.0f;
-    m_ColorB = 1.0f;
+    m_Color = {1.0f, 1.0f, 1.0f};
     m_Opacity = 1.0f;
     m_Shape = nullptr;
     m_DetailShape = nullptr;
@@ -747,9 +745,9 @@ void CTexturePanels::DrawPiece(ICamera* camera, int pieceIndex)
     s_PanelBatcher.Reset();
     s_PanelBatcher.PrimitiveType = D3DPT_TRIANGLESTRIP;
     // Truncated, low byte kept.
-    s_PanelBatcher.ColorR = (unsigned char)(int)(m_ColorR * BYTE_SCALE);
-    s_PanelBatcher.ColorG = (unsigned char)(int)(m_ColorG * BYTE_SCALE);
-    s_PanelBatcher.ColorB = (unsigned char)(int)(m_ColorB * BYTE_SCALE);
+    s_PanelBatcher.ColorR = (unsigned char)(int)(m_Color.r * BYTE_SCALE);
+    s_PanelBatcher.ColorG = (unsigned char)(int)(m_Color.g * BYTE_SCALE);
+    s_PanelBatcher.ColorB = (unsigned char)(int)(m_Color.b * BYTE_SCALE);
     s_PanelBatcher.ColorA = (unsigned char)(int)(m_Opacity * BYTE_SCALE);
 
     // 2*i indexes the ring mesh, wrapped by one subtraction each.
@@ -843,9 +841,7 @@ void CTexturePanels::ParseExteriorSection(INIReader& reader)
     {
         if (reader.IsValue("color"))
         {
-            m_ColorR = reader.GetValueFloat(0) * COLOR_SCALE;
-            m_ColorG = reader.GetValueFloat(1) * COLOR_SCALE;
-            m_ColorB = reader.GetValueFloat(2) * COLOR_SCALE;
+            m_Color = ReadColor255(reader);
         }
         else if (reader.IsValue("shape"))
         {

@@ -459,32 +459,20 @@ bool CShipViewControl::Create(CWin3D* newParent, void* data)
         // Every key is tested in turn; only "viewSize" skips the "hardpoint" test.
         if (ini->IsValue("rot_speed"))
         {
-            float const y = ini->GetValueFloat(1);
-            float const x = ini->GetValueFloat(0);
-            float const z = ini->GetValueFloat(2);
-            m_RotSpeed = {x, y, z};
+            m_RotSpeed = ini->GetVector();
         }
         if (ini->IsValue("offset"))
         {
-            float const y = ini->GetValueFloat(1);
-            float const x = ini->GetValueFloat(0);
-            float const z = ini->GetValueFloat(2);
-            m_ViewOffset = {x, y, z};
+            m_ViewOffset = ini->GetVector();
         }
         if (ini->IsValue("object_ypr"))
         {
-            float const y = ini->GetValueFloat(1);
-            float const x = ini->GetValueFloat(0);
-            float const z = ini->GetValueFloat(2);
-            m_ObjectYpr = {x, y, z};
+            m_ObjectYpr = ini->GetVector();
             BuildYprOrientation(&m_ObjectOrientation, &m_ObjectYpr);
         }
         if (ini->IsValue("viewSize"))
         {
-            float const y = ini->GetValueFloat(1);
-            float const x = ini->GetValueFloat(0);
-            float const z = ini->GetValueFloat(2);
-            m_ViewSize = {x, y, z};
+            m_ViewSize = ini->GetVector();
         }
         else if (ini->IsValue("hardpoint"))
         {

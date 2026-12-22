@@ -330,10 +330,7 @@ bool CNNButtonControl::Create(CWin3D* newParent, void* data)
             }
             if (ini->IsValue("offset"))
             {
-                float const y = ini->GetValueFloat(1);
-                float const x = ini->GetValueFloat(0);
-                float const z = ini->GetValueFloat(2);
-                Offset = {x, y, z};
+                Offset = ini->GetVector();
                 if (!HasInstance(this))
                     continue;
 
@@ -363,10 +360,7 @@ bool CNNButtonControl::Create(CWin3D* newParent, void* data)
             }
             if (ini->IsValue("mouse_size"))
             {
-                float const y = ini->GetValueFloat(1);
-                float const x = ini->GetValueFloat(0);
-                float const z = ini->GetValueFloat(2);
-                HalfExtents = {x, y, z};
+                HalfExtents = ini->GetVector();
                 continue;
             }
             if (ini->IsValue("no_mesh_render"))

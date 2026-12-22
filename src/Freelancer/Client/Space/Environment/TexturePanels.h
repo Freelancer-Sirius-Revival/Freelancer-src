@@ -84,9 +84,7 @@ private:
     Vector* m_MeshBuffer;                   // ring mesh, m_MeshVertexCount world-space points; freed on Clear
     int m_PieceCount;                       // Load sets 8; GetPieceCenter bounds
     TexturePanelPiece* m_Pieces;
-    float m_ColorR;
-    float m_ColorG;
-    float m_ColorB;
+    ColorRGB m_Color;
     float m_Opacity;
     TexShape const* m_Shape;               // Exterior shape=
     TexShape const* m_DetailShape;         // detail_shape=

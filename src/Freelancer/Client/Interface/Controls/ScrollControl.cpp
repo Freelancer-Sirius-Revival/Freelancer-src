@@ -84,15 +84,6 @@ namespace
         owner->GetHardpointTransform(name, xform);
     }
 
-    // The three floats of a vector key, read in the order index 1, 0, 2.
-    void ReadVector(INIReader* reader, Vector* out)
-    {
-        float const y = reader->GetValueFloat(1);
-        float const x = reader->GetValueFloat(0);
-        float const z = reader->GetValueFloat(2);
-        *out = {x, y, z};
-    }
-
     // A flag key: GetValueFloat(0) != 0.0.
     bool ReadFlag(INIReader* reader)
     {
@@ -653,7 +644,7 @@ bool CScrollControl::Create(CWin3D* newParent, void* data)
             }
             else if (reader->IsValue("back_offset"))
             {
-                ReadVector(reader, &m_Back.Offset);
+                m_Back.Offset = reader->GetVector();
                 UpdateLayout();
                 PushInstancePosition(&m_Back.Holder, &m_Back.Xform.translation);
             }
@@ -666,7 +657,7 @@ bool CScrollControl::Create(CWin3D* newParent, void* data)
             }
             else if (reader->IsValue("back_mouse"))
             {
-                ReadVector(reader, &m_Back.MouseSize);
+                m_Back.MouseSize = reader->GetVector();
             }
             else if (reader->IsValue("back_no_mesh_render"))
             {
@@ -678,7 +669,7 @@ bool CScrollControl::Create(CWin3D* newParent, void* data)
             }
             else if (reader->IsValue("nextb_offset"))
             {
-                ReadVector(reader, &m_Next.Offset);
+                m_Next.Offset = reader->GetVector();
                 UpdateLayout();
                 PushInstancePosition(&m_Next.Holder, &m_Next.Xform.translation);
             }
@@ -690,7 +681,7 @@ bool CScrollControl::Create(CWin3D* newParent, void* data)
             }
             else if (reader->IsValue("nextb_mouse"))
             {
-                ReadVector(reader, &m_Next.MouseSize);
+                m_Next.MouseSize = reader->GetVector();
             }
             else if (reader->IsValue("nextb_no_mesh_render"))
             {
@@ -702,7 +693,7 @@ bool CScrollControl::Create(CWin3D* newParent, void* data)
             }
             else if (reader->IsValue("prevb_offset"))
             {
-                ReadVector(reader, &m_Prev.Offset);
+                m_Prev.Offset = reader->GetVector();
                 UpdateLayout();
                 PushInstancePosition(&m_Prev.Holder, &m_Prev.Xform.translation);
             }
@@ -714,7 +705,7 @@ bool CScrollControl::Create(CWin3D* newParent, void* data)
             }
             else if (reader->IsValue("prevb_mouse"))
             {
-                ReadVector(reader, &m_Prev.MouseSize);
+                m_Prev.MouseSize = reader->GetVector();
             }
             else if (reader->IsValue("prevb_no_mesh_render"))
             {
@@ -726,13 +717,13 @@ bool CScrollControl::Create(CWin3D* newParent, void* data)
             }
             else if (reader->IsValue("thumb_offset0"))
             {
-                ReadVector(reader, &m_ThumbOffset0);
+                m_ThumbOffset0 = reader->GetVector();
                 UpdateLayout();
                 PushInstancePosition(&m_ThumbHolder, &m_ThumbXform.translation);
             }
             else if (reader->IsValue("thumb_offset1"))
             {
-                ReadVector(reader, &m_ThumbOffset1);
+                m_ThumbOffset1 = reader->GetVector();
                 UpdateLayout();
                 PushInstancePosition(&m_ThumbHolder, &m_ThumbXform.translation);
             }
@@ -750,7 +741,7 @@ bool CScrollControl::Create(CWin3D* newParent, void* data)
             }
             else if (reader->IsValue("thumb_mouse"))
             {
-                ReadVector(reader, &m_ThumbMouse);
+                m_ThumbMouse = reader->GetVector();
             }
             else if (reader->IsValue("thumb_no_mesh_render"))
             {

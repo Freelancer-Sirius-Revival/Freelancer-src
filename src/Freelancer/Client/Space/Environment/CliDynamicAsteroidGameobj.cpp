@@ -25,6 +25,7 @@
 #include "DACOM/IIDs.h"
 #include "EngBase/EngBase.h"
 #include "Common/Graphics/GameLight.h"
+#include "Common/INIColor.h"
 #include "Core/GameOptions.h"
 #include "Space/Effects/ParticleEffect.h"
 #include "Space/PlayerBehavior.h"
@@ -317,9 +318,7 @@ CliDynamicAsteroid* CliDynamicAsteroid::Construct(CmnAsteroid::AsteroidField* cm
     m_TintedAmbient0 = 1.0f;
     m_TintedAmbient1 = 1.0f;
     m_TintedAmbient2 = 1.0f;
-    m_ColorShift0 = 1.0f;
-    m_ColorShift1 = 1.0f;
-    m_ColorShift2 = 1.0f;
+    m_ColorShift = {1.0f, 1.0f, 1.0f};
     m_DetailScale = 1.0f;
     m_MaxVelocity = 50.0f;
     m_MaxAngularVelocity = 5.0f;
@@ -502,13 +501,7 @@ void CliDynamicAsteroid::ParseINI(INIReader& reader)
         }
         else if (reader.IsValue("color_shift"))
         {
-            // All three read, then stored.
-            float const r = reader.GetValueFloat(0);
-            float const g = reader.GetValueFloat(1);
-            float const b = reader.GetValueFloat(2);
-            m_ColorShift0 = r;
-            m_ColorShift1 = g;
-            m_ColorShift2 = b;
+            m_ColorShift = ReadColor(reader);
         }
     }
 
@@ -897,15 +890,15 @@ void CliDynamicAsteroid::Draw(CSpaceCamera* cam, bool* ambientDone, CliAsteroid*
 void CliDynamicAsteroid::ApplyParentTints(CliAsteroid* parent)
 {
     ColorRGB diffuse;
-    diffuse.r = parent->GetDiffuseColor0() * m_ColorShift0;
-    diffuse.g = m_ColorShift1 * parent->GetDiffuseColor1();
-    diffuse.b = m_ColorShift2 * parent->GetDiffuseColor2();
+    diffuse.r = parent->GetDiffuseColor().r * m_ColorShift.r;
+    diffuse.g = m_ColorShift.g * parent->GetDiffuseColor().g;
+    diffuse.b = m_ColorShift.b * parent->GetDiffuseColor().b;
     m_TintedDiffuse0 = diffuse.r;
     m_TintedDiffuse1 = diffuse.g;
     m_TintedDiffuse2 = diffuse.b;
 
     ColorRGB ambient;
-    CliAsteroidMulColor(&ambient, &m_ColorShift0, parent->GetAmbientColor());
+    CliAsteroidMulColor(&ambient, &m_ColorShift.r, &parent->GetAmbientColor().r);
     m_TintedAmbient0 = ambient.r;
     m_TintedAmbient1 = ambient.g;
     m_TintedAmbient2 = ambient.b;

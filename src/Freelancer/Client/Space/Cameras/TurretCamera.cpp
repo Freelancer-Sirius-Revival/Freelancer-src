@@ -457,10 +457,7 @@ bool CTurretCamera::Load(const char* cockpitINIPath)
         {
             if (reader.IsValue("tether"))
             {
-                const float x = reader.GetValueFloat(0);
-                const float y = reader.GetValueFloat(1);
-                const float z = reader.GetValueFloat(2);
-                m_Tether = {x, y, z};
+                m_Tether = reader.GetVector();
             }
             else if (reader.IsValue("yaw_rotate_speed"))
             {

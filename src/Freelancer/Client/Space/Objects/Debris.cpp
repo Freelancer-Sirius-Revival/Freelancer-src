@@ -109,11 +109,7 @@ bool ReadDebrisArch(INIReader* reader, bool quiet)
         }
         else if (reader->IsValue("angular_drag"))
         {
-            // Read as values 2, 1, 0.
-            float const z = reader->GetValueFloat(2);
-            float const y = reader->GetValueFloat(1);
-            float const x = reader->GetValueFloat(0);
-            arch.AngularDrag = {x, y, z};
+            arch.AngularDrag = reader->GetVector();
         }
     }
 

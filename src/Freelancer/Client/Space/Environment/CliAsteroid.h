@@ -75,9 +75,7 @@ private:
     float m_TintedAmbient0;
     float m_TintedAmbient1;
     float m_TintedAmbient2;
-    float m_ColorShift0;                // color_shift
-    float m_ColorShift1;
-    float m_ColorShift2;
+    ColorRGB m_ColorShift;              // color_shift
     float m_AmbientIntensity;
     float m_CountScale;
     float m_StartDistScale;
@@ -249,12 +247,8 @@ private:
     void* m_MeshIndices;                                 // ushort indices
     unsigned m_MeshIndexCount;
     unsigned m_PrimitiveType;                            // IMeshRead face-group primitive type
-    float m_DiffuseColor0;                               // diffuse_color / tint_field / 255
-    float m_DiffuseColor1;
-    float m_DiffuseColor2;
-    float m_AmbientColor0;                               // ambient_color / tint_field / 255
-    float m_AmbientColor1;
-    float m_AmbientColor2;
+    ColorRGB m_DiffuseColor;                             // diffuse_color / tint_field / 255
+    ColorRGB m_AmbientColor;                             // ambient_color / tint_field / 255
     float m_MaxAlpha;                                    // max_alpha
     unsigned char m_AmbientIncrease0;                    // ambient_increase
     unsigned char m_AmbientIncrease1;
@@ -283,12 +277,8 @@ private:
 
 public:
     CmnAsteroid::AsteroidField* GetCmnField() const { return m_CmnField; }
-    // The diffuse colour's red, green and blue components.
-    float GetDiffuseColor0() const { return m_DiffuseColor0; }
-    float GetDiffuseColor1() const { return m_DiffuseColor1; }
-    float GetDiffuseColor2() const { return m_DiffuseColor2; }
-    // The three ambient colour floats from m_AmbientColor0 on.
-    float const* GetAmbientColor() const { return &m_AmbientColor0; }
+    ColorRGB const& GetDiffuseColor() const { return m_DiffuseColor; }
+    ColorRGB const& GetAmbientColor() const { return m_AmbientColor; }
 
     // Leaves m_TestPlacement, m_MeshDesc, m_PrimitiveType and the padding bytes unwritten
     // (see the body).
@@ -402,9 +392,7 @@ private:
     float m_TintedAmbient0;
     float m_TintedAmbient1;
     float m_TintedAmbient2;
-    float m_ColorShift0;
-    float m_ColorShift1;
-    float m_ColorShift2;
+    ColorRGB m_ColorShift;
     float m_DetailScale;
 public:
     float InvDetailScale;

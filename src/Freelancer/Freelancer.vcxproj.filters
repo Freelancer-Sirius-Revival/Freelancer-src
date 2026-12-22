@@ -1043,6 +1043,9 @@
     <ClInclude Include="Client\Common\ColorRGBA8.h">
       <Filter>Common</Filter>
     </ClInclude>
+    <ClInclude Include="Client\Common\INIColor.h">
+      <Filter>Common</Filter>
+    </ClInclude>
     <ClInclude Include="Client\Interface\UIPage\UIWinObject.h">
       <Filter>Interface\UIPage</Filter>
     </ClInclude>

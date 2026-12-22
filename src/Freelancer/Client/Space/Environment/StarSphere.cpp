@@ -14,6 +14,7 @@
 #include "Common/Object.h"
 #include "Common/Csys.h"
 #include "Common/IObjInspectImpl.h"
+#include "Common/INIColor.h"
 #include "Common/INIReader.h"
 #include "Common/CmnMisc.h"
 #include "Common/PhySys.h"
@@ -2048,21 +2049,11 @@ StarSectionLoadResult StarGlowDesc::LoadFromINI(char const* iniPath, char const*
             }
             else if (reader.IsValue("inner_color"))
             {
-                float const g = reader.GetValueFloat(1);
-                float const r = reader.GetValueFloat(0);
-                float const b = reader.GetValueFloat(2);
-                InnerColor.r = r;
-                InnerColor.g = g;
-                InnerColor.b = b;
+                InnerColor = ReadColor(reader);
             }
             else if (reader.IsValue("outer_color"))
             {
-                float const g = reader.GetValueFloat(1);
-                float const r = reader.GetValueFloat(0);
-                float const b = reader.GetValueFloat(2);
-                OuterColor.r = r;
-                OuterColor.g = g;
-                OuterColor.b = b;
+                OuterColor = ReadColor(reader);
             }
             else if (reader.IsValue("alpha"))
             {
@@ -2112,21 +2103,11 @@ StarSectionLoadResult SunEffectBody::LensGlowLoadFromINI(char const* iniPath, ch
             }
             else if (reader.IsValue("inner_color"))
             {
-                float const g = reader.GetValueFloat(1);
-                float const r = reader.GetValueFloat(0);
-                float const b = reader.GetValueFloat(2);
-                m_InnerColor.r = r;
-                m_InnerColor.g = g;
-                m_InnerColor.b = b;
+                m_InnerColor = ReadColor(reader);
             }
             else if (reader.IsValue("outer_color"))
             {
-                float const g = reader.GetValueFloat(1);
-                float const r = reader.GetValueFloat(0);
-                float const b = reader.GetValueFloat(2);
-                m_OuterColor.r = r;
-                m_OuterColor.g = g;
-                m_OuterColor.b = b;
+                m_OuterColor = ReadColor(reader);
             }
             else if (reader.IsValue("glow_fade_in_seconds"))
             {
@@ -2391,12 +2372,8 @@ StarSectionLoadResult StarFXChild40::SpinesLoadFromINI(char const* iniPath, char
                 StarSpine spine{};
                 spine.Length = (float)reader.GetValueFloat(0);
                 spine.Width = (float)reader.GetValueFloat(1);
-                spine.InnerColor.r = (float)reader.GetValueFloat(2);
-                spine.InnerColor.g = (float)reader.GetValueFloat(3);
-                spine.InnerColor.b = (float)reader.GetValueFloat(4);
-                spine.OuterColor.r = (float)reader.GetValueFloat(5);
-                spine.OuterColor.g = (float)reader.GetValueFloat(6);
-                spine.OuterColor.b = (float)reader.GetValueFloat(7);
+                spine.InnerColor = ReadColor(reader, 2);
+                spine.OuterColor = ReadColor(reader, 5);
                 spine.Alpha = (float)reader.GetValueFloat(8);
                 PushSpine(spine);
             }

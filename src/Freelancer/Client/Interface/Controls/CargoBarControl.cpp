@@ -150,10 +150,7 @@ bool CCargoBarControl::Create(CWin3D* newParent, void* data)
         // "offset" is tested even after "mesh" matched.
         if (ini->IsValue("offset"))
         {
-            float const y = (float)ini->GetValueFloat(1);
-            float const x = (float)ini->GetValueFloat(0);
-            float const z = (float)ini->GetValueFloat(2);
-            Offset = {x, y, z};
+            Offset = ini->GetVector();
             continue;
         }
         if (ini->IsValue("hardpoint"))
@@ -173,10 +170,7 @@ bool CCargoBarControl::Create(CWin3D* newParent, void* data)
         }
         if (ini->IsValue("mouse_size"))
         {
-            float const y = (float)ini->GetValueFloat(1);
-            float const x = (float)ini->GetValueFloat(0);
-            float const z = (float)ini->GetValueFloat(2);
-            HalfExtents = {x, y, z};
+            HalfExtents = ini->GetVector();
             continue;
         }
         if (ini->IsValue("horizontal"))

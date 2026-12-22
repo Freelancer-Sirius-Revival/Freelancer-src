@@ -21,6 +21,7 @@
 #include "Common/Universe.h"
 #include "DACOM/IIDs.h"
 #include "Common/Graphics/EngineLight.h"
+#include "Common/INIColor.h"
 #include "Core/GameOptions.h"
 #include "Render/RenderPipeline.h"
 #include "Render/IMesh.h"
@@ -166,9 +167,7 @@ void AsteroidBand::ParseINI(INIReader& reader, ShapeDB* shapes)
         }
         else if (reader.IsValue("color_shift"))
         {
-            m_ColorShift.r = reader.GetValueFloat(0);
-            m_ColorShift.g = reader.GetValueFloat(1);
-            m_ColorShift.b = reader.GetValueFloat(2);
+            m_ColorShift = ReadColor(reader);
         }
         else if (reader.IsValue("fade"))
         {
