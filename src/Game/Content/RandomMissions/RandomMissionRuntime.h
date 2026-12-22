@@ -400,9 +400,6 @@ private:
 public:
     int Key = 0;                    // the CRmObjectiveMap key (AddObjective writes it)
 private:
-    // The original has a position here that nothing reads (the base SetPosition ignores its
-    // argument), and a byte that the constructors zero and the Clones copy and nothing
-    // reads.
 };
 
 // ---------------------------------------------------------------------------------------

@@ -18,8 +18,7 @@ namespace Archetype
         bool Read(INIReader& reader);
         void Redefine(MotorData const& other);
 
-        // The original has a table pointer here (Read and Redefine are virtual there).
-        IDString Nickname;
+            IDString Nickname;
         float Delay;              // default 0
         float Accel;              // default 15
         float Lifetime;           // default 1.5

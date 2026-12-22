@@ -146,8 +146,6 @@ namespace Reputation
             unsigned Infocard;
             wchar_t DisplayName[0x18];                // wcsncpy-filled, NUL-terminated
             unsigned Rank;
-            // The original has 4 more bytes here (an allocator byte of the vector below) that
-            // hold no data; they are left out.
             AttitudeDelta* Deltas;                         // head of the attitude-delta list
             // Per-other-group feeling overrides, read by GetGroupFeelingsTowards and grown by
             // SetGroupFeelingsTowards.

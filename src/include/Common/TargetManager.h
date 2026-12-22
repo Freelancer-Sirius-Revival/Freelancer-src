@@ -160,11 +160,4 @@ private:
     bool m_Committed;                       // set when the engaged owner drifts from the anchor
     float m_CommitTimer;                     // UpdateCommitTimer accumulates it
     int m_AttackWeaponFlags;                 // Weapon mask from the selected attack preference.
-    // The original has UpdateAttackTargetOverride's count of hostile entries here; nothing reads it.
-    // The original has its count of maximally hostile entries here; nothing reads it.
-    // The original has its count of attack candidates here; nothing reads it.
-    // The original has a flag that the engaged target is a player here; nothing reads it.
-    // The original has a player candidate's targeted-enemy count here; nothing reads it.
-    // The original has a flag that the player enemy clamp kept an over-clamp player; nothing reads it.
-    // The original has a flag that the player enemy clamp dropped a player; nothing reads it.
 };

@@ -91,30 +91,22 @@ private:
     Vector m_Direction;                // FACE_TARGET_DIRECTION
     Matrix m_Basis;                    // FACE_TARGET_BASIS: the frame is used as it is
     Vector m_Axis;                     // FACE_TARGET_AXIS
-    // The original has a byte here that only the constructor clears; while set, Update would
-    // aim with an explicit up direction.
-    // The original has a matrix here that only the constructor zeroes; its column 1 would be
-    // the up hint of a point target.
+    // Not built: aiming with an explicit up direction, and an up hint for a point target.
+    //
     // Update reports the facing reached once m_RemainingAngle is below this angle; pi/32 at
     // first.
     float m_FacingTolerance;
-    // The original has a float here that the constructor zeroes and SetThrottleScale() sets to its argument; nothing reads it.
     // The longest axis-throttle vector Update hands to ThrustManager::SetAxisThrottle; 1 at
     // first. SetTurnThrottle sets it, SetThrottleScale from the ship's projected axis throttle.
     float m_TurnThrottle;
     // The reference angle Update passes to LimitAxisThrottleForTurn when no moving target leads
     // the aim; 0.61 at first, then set by SetContext from the ship's turn rate.
     float m_AngularDistanceTravelled;
-    // The original has a float here that the constructor and SetContext set to pi/16; nothing
-    // reads it.
     FaceTargetKind m_TargetKind;
-    // The original has four bytes here that no code touches.
     // The angle still between the ship's orientation and the target frame, written by Update
     // through TurnHelper::GetAngularThrottle; pi at first.
     float m_RemainingAngle;
-    // The original has a byte here that nothing reads or writes.
     // Set by SetUpVector for a non-zero vector; Update adds m_UpVector once and clears it.
     unsigned char m_UpValid;
     Vector m_UpVector;                 // written by SetUpVector
-    // The original has a float here that the constructor sets to 0.98; nothing reads it.
 };

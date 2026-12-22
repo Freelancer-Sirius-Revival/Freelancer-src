@@ -128,8 +128,6 @@ private:
     // OnApplyDirective: GotoParams.TetherNearRange. Update() compares the intercept clearance
     // with it.
     float m_EscortMaxClearance;
-    // The original has a field here that OnApplyDirective sets to GotoParams.TetherFarRange;
-    // nothing reads it.
     // Zeroed by ctor; written by OnApplyDirective from the follow offset's length. Update()
     // compares the intercept clearance with it.
     float m_EscortMinClearance;
@@ -165,8 +163,6 @@ private:
     float m_SampleElapsed;
     // Distance to m_GuideDestination at the last sampling tick.
     float m_LastSampleDistance;
-    // The original has a float here that OnApplyDirective() sets from the op's Field_0xac;
-    // nothing reads it.
     // Ctor -10.0f; OnApplyDirective: CDirectiveGuideOp::ProgressLowThreshold.
     float m_ProgressLowThreshold;
     // Ctor 10.0f; OnApplyDirective: CDirectiveGuideOp::ProgressHighThreshold.

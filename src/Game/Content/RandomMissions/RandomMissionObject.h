@@ -163,7 +163,6 @@ protected:
     CSystemInfo* m_DestSystem = nullptr;                  // FindSystemInfo(&DestSys)
     // The owned objective list; its Owner starts 0.
     MissionOwnedObjectiveList m_Objectives;
-    // The original has a byte here that RM_MSG_REFRESH_OBJECTIVES sets to 1; nothing reads it.
     std::vector<unsigned int> m_PendingMachines;          // ids not started yet
     std::vector<unsigned int> m_StartingMachines;         // ids sent RM_MSG_START_MACHINE
     std::vector<unsigned int> m_RunningMachines;          // ids that answered RM_MSG_MACHINE_STARTED

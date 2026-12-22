@@ -34,10 +34,8 @@ struct ZonePopulation
     bool PopulationKeysRead = false;                    // set by every key ParseValue takes
     float TradelaneAttack = 0.0f;                       // "tradelane_attack" * 0.01
     std::list<DensityRestriction> DensityRestrictions; // "density_restriction"
-    // The original has a float here that the constructor sets to 3.0; nothing reads it.
     // "encounter" (EncounterParameters.h).
     std::vector<ZoneEncounter> Encounters;
-    // The original has a float here that the constructor sets to -1.0; nothing reads it.
     bool PopulationAdditive = true;                    // "population_additive"
     int MaxBattleSize = 0;                              // "max_battle_size"
     float ReliefTime = 15.0f;                           // "relief_time"

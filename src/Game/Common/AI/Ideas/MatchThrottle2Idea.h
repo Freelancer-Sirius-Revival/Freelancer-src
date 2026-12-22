@@ -87,7 +87,6 @@ private:
     bool m_CatchingUp;
     float m_ClosingFloor;           // -200 at first
     float m_ClosingBias;            // -0.5 at first
-    // The original has a float here that the constructor sets to 0.05f; nothing reads it.
     // Set by SetContext: Behavior_GetTimeToAccelerate up to the ship's top cruise speed, plus
     // 300. Update divides the closing distance by it.
     float m_CruiseSpeed;

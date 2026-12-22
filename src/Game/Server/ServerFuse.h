@@ -48,7 +48,6 @@ public:
     bool HasDestroyRoot() const { return m_HasDestroyRoot; }
 
 private:
-    // The original also stored the owner here. Only the actions use it.
     // Set by Read when a [destroy_root] section is met; read by CSrvEqObj::LightFuse to
     // decide whether igniting this fuse kills the object.
     bool m_HasDestroyRoot;

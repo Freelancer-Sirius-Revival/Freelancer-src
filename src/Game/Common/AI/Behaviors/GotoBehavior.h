@@ -46,12 +46,9 @@ protected:
     bool m_UserEngineOn;
     // SetDirection() set path: Update faces m_SteerAxis and moves along the own heading.
     bool m_SteerAxisSet;
-    // The original has a byte here that the constructor zeroes and SetThrottle() and
-    // CFreeFlightBehavior's constructor set to 1; nothing reads it.
     // BrakeReverse() state (CFreeFlightBehavior::OnEngage: owner throttle < 0); a player goto
     // then reverses.
     bool m_BrakeReverse;
-    // The original has a float here that the constructor sets to 1.5f; nothing reads it.
     // GOTO_KIND_NONE from the ctor; OnApplyDirective mirrors m_GotoOp.GotoKind into it.
     int m_GotoKind;
     // Lead point. OnApplyDirective's spline case copies m_Spline.P2 here; Update mirrors other
@@ -71,12 +68,9 @@ protected:
     // Ctor/OnEngage true: Update takes the cruise-range test once, then clears it.
     bool m_CruiseRangePending;
     bool m_FlyThrough;          // Zeroed by ctor. OnApplyDirective: m_GotoOp.FlyThrough.
-    // The original has a byte here that SetContext sets to 1 and OnApplyDirective to the
-    // goto op's Field_0x59; nothing reads it.
     // m_Move runs in cruise mode; Update switches the CMoveIdea mode when the cruise wish
     // differs.
     bool m_Cruising;
-    // The original has a byte here that the constructor and OnEngage zero; nothing reads it.
     bool m_GotoCruise;     // Zeroed by ctor; m_GotoOp.GotoCruise, forces cruise on.
     bool m_GotoNoCruise;   // Zeroed by ctor; m_GotoOp.GotoNoCruise, forces cruise off.
     // Ctor/OnEngage true; CDockBehavior clears it on its pilot. While clear the face counts as

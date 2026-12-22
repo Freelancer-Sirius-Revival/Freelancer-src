@@ -93,10 +93,6 @@ private:
 	CGunWrapper* m_GunWrapper = nullptr;      // DALib gun (matchmaking) reporter
 	ServerControl m_ServerControl;
 
-	// The original has an array of 64 owned std::string pointers and their count here, which
-	// the destructor frees; their only writer is never called, so both stay empty and the
-	// decomp leaves them out.
-
 	RECT m_ConsoleFrameRect = {};             // frame rect saved when leaving the console
 	CView* m_MainView = nullptr;              // main frame's active view after startup
 	CFLSummaryForm* m_SummaryForm = nullptr;

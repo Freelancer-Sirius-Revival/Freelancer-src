@@ -249,7 +249,6 @@ public:
     // client (SETDIRECTIVE carries no drastic-evade op); only the ctors write it.
     Vector   Nudge;
     float    Duration;
-    // The original has four dwords here that the constructor zeroes; nothing reads them.
 
     CDirectiveDrasticEvadeOp();
     CDirectiveDrasticEvadeOp(CDirectiveDrasticEvadeOp const& other);

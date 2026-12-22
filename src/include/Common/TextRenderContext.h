@@ -61,7 +61,6 @@ public:
     struct State
     {
         unsigned long Attributes;   // m_CurrentAttrs
-        // The original has a dword here that PushState zeroes; nothing reads it.
         int PosV;                   // m_PosV
         int PosH;                   // m_PosH
         RECT ClipRect;              // GetClipRect / SetClipRect
@@ -155,9 +154,7 @@ protected:
     TextRenderAttributes m_CurrentAttrs; // current attributes
 
 private:
-    // The original has a dword here that the constructors zero; nothing reads it.
     TextRenderAttributes m_DefaultAttrs; // default attributes
-    // The original has a dword here that the constructors zero; nothing reads it.
 
 protected:
     int m_PosV;

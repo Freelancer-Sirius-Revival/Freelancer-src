@@ -299,14 +299,12 @@ private:
     SustainedThresholdTimer m_Timers[TIMER_CHANNEL_COUNT];
 
     float m_DecayScale;              // 0.5f, the second factor of m_DamageLevel's decay
-    // The original has a byte here that Construct zeroes; nothing reads it.
     // The heap-allocated sentinel of the circular candidate list; it starts out
     // pointing at itself.
     SystemManagerTimerListNode* m_ListHeadNode;
     int m_ListCount;                 // 0
     // The current best missile-reaction candidate (UpdateCandidateScan sets it).
     BaseWatcher m_BestCandidateWatcher;
-    // The original has an int here that Construct zeroes; nothing reads it.
     float m_MinMissileImpactTime;          // FLT_MAX sentinel
 
     // Tears down the candidate list (nodes, sentinel, m_ListHeadNode,
@@ -523,7 +521,6 @@ struct GunGroupSlot
     float NoBurstTime;              // ... then restarts at -NoBurstTime
     float FireInterval;
     float Phase;                    // >= 0 inside a burst
-    // The original has a byte here that the gun groups' constructor zeroes; nothing reads it.
 };
 
 // One line-of-fire cache record (sixteen of them in
@@ -585,8 +582,6 @@ private:
         LAUNCHER_LINE_OF_FIRE_BLOCKED = 7,
     };
 
-    // The decomp leaves out the unused members noted below.
-    // The original has UpdateGunFireState's last result here; nothing reads it.
     SystemManager* m_Owner;              // SystemManager::Init writes it
     // Watches the current target. Its destructor clears it when the gun groups are
     // destroyed.
@@ -602,7 +597,6 @@ private:
     float m_ScanPeriod;                   // AUTO_TURRET_SCAN_PERIOD
     GunGroupSlot m_Guns[GUN_GROUP_CAPACITY];
     int m_GunCount;
-    // The original has an int here that the constructor and Init set to -1; nothing reads it.
     GunGroupSlot m_MineDroppers[GUN_GROUP_CAPACITY];
     int m_MineDropperCount;
 
@@ -620,15 +614,11 @@ private:
     float m_MissileLaunchIntervalVariance;    // missile_launch_interval_variance_percent
     float m_MissileLaunchConeAngle;           // missile_launch_cone_angle
     float m_MissileLaunchRange;               // missile_launch_range
-    // The original has missile_launch_allow_out_of_range as a float here; nothing reads it.
-    // The original has MineParams mine_launch_interval here; nothing reads it.
     float m_MineLaunchConeAngle;             // mine_launch_cone_angle
-    // The original has a float here that the constructor zeroes; nothing reads it.
     float m_GunFireAccuracyConeAngle;         // GunParams gun_fire_accuracy_cone_angle
     // Longest plain-gun range * jittered gun_range_threshold.
     float m_GunRange;
     int m_FireAllGuns;                       // fire_style MULTIPLE -> 1, SINGLE -> 0
-    // The original has a float here that the constructor sets to pi/32; nothing reads it.
     float m_WideConeAngle;                    // ctor pi/32; UpdateMissileFireState's wide aim angle
     unsigned char m_Enabled;                 // ctor 1; FireAutoTurrets / RunFireControlTick need it
     LauncherFireCacheSlot m_LineOfFireCache[LINE_OF_FIRE_CACHE_CAPACITY];
@@ -771,7 +761,6 @@ struct FormationFollowerEnvelope
     float Speed;
     float Throttle;
     float AngularSpeed;
-    // The original has GetProjectedAxisThrottleXY's answer for AngularSpeed here; nothing reads it.
     unsigned char CruiseAllowed; // ComputeFormationFollowerEnvelope writes it, CGotoBehavior reads it
 };
 
@@ -808,7 +797,6 @@ private:
     // ComputeFormationFollowerEnvelope; ctor 0.1f / 0.2f.
     float m_FormationNarrowAngle;
     float m_FormationWideAngle;
-    // The original has a float here that the constructor sets to 200.0f; nothing reads it.
     unsigned m_OrderEntranceRingID;
     unsigned m_OrderNextRingID;
     // The gate the formation leader left the system by (0 = none); m_LeaderExitGateIDValid
@@ -929,7 +917,6 @@ public:
     // nothing is cached.
     IObjRW* OwnerObject() const { return WatchedObject(Watcher); }
 
-    // The original has the owner's GetID here, cached by Init; nothing reads it.
     // Back-pointer to the owning IBehaviorManager; zeroed by the constructor, set by
     // SystemManager::Init.
     IBehaviorManager* Owner;

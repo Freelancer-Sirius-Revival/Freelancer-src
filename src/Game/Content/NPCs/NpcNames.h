@@ -22,7 +22,6 @@ struct NpcNameRequest
     NpcNameRequest(int nameIndex, int formationSize, int escortNumber, int desig,
                     int desigNumber);
 
-    // Unused members of the original are left out; the note below marks them.
     // Index into the faction's name ids; non-zero builds the ship-type name
     // (FactionNames::GetNameID), zero the pilot name.
     int NameIndex;
@@ -35,7 +34,6 @@ struct NpcNameRequest
     // NPC_NAME_ESCORT, the latter appending it as the escort number ("%s0 %d0 %s1 %s2" with
     // %s0 = NPC_NAME_ESCORT_WORD "Escort").
     int EscortNumber;
-    // The original has a byte here that the default constructor zeroes; nothing reads it.
     int RankLevel;              // FactionNames::GetRankDesig; non-zero -> NPC_NAME_RANKED_PILOT
     unsigned int ShipArchID;    // pub::GetType / pub::GetShipArchSTRID
 };

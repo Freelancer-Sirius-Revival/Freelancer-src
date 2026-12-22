@@ -90,11 +90,9 @@ bool __cdecl LoadNpcCharacterDesc(IDString* outNickname, NpcCharacterDesc* desc,
 // Mission [NPC] block (mission ini; random mission runtime).
 struct MsnNpc
 {
-    // Unused members of the original are left out; the note below marks them.
     unsigned int Affiliation;  // affiliation, pub::Reputation::GetReputationGroup
     int IndividualName;        // individual_name
     IDString NpcShipArch;     // npc_ship_arch
-    // The original has an IDString here that the constructor clears; nothing reads it.
     Costume Appearance;        // space_costume
     unsigned int Voice;        // voice, pub::GetVoiceID
     IDString Nickname;        // nickname

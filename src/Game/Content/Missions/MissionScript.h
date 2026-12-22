@@ -249,8 +249,7 @@ protected:
     // When 1, SetDesiredMissionState drops FAIL requests. Only the ctor writes it, from
     // freelancer.ini [Developer] missions_cannot_fail (ContentMissionsCannotFail).
     bool m_IgnoreFail;
-    // The original also stores the start chapter and title string ID. Nothing reads either.
-    // (mission ctor): the chapter reported to the story (OnMissionEvent) when the group
+    // The chapter reported to the story (OnMissionEvent) when the group
     // joins the mission and when it succeeds. On the join CStory sets it as the mission number;
     // on the success CStory picks the next mission by it.
     StoryChapter m_JoinedChapter;

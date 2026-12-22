@@ -41,7 +41,6 @@ private:
     float m_FollowDistance;        // Ctor 150.0f; OnApplyDirective copies the op's FollowDistance.
     bool m_LeaderInRange;   // Ctor true; UpdateFollowerSteering toggles it on range transitions.
     float m_OffsetDistance;          // OnApplyDirective: |m_FollowOffset|.
-    // The original has a float here that the constructor sets to 150.0f; nothing reads it.
     float m_LeadClearanceScale;             // Ctor 2.0f; UpdateFollowerSteering's weight factor.
     // Ctor 400.0f; OnEvaluateReadiness's range; OnApplyDirective's failure path copies the op's
     // EngageRange.

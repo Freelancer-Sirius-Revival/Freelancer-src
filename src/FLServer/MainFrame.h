@@ -51,7 +51,6 @@ private:
 
 	CTime m_StartTime;                 // CTime::GetCurrentTime() in the ctor
 	CStatusBar m_StatusBar;
-	// The original has a CToolBar here that nothing creates.
 	// Traffic summed over every client at the last 1 s sample (OnTimer).
 	unsigned int m_TotalBytes;         // sent + received
 	unsigned int m_BytesReceived;

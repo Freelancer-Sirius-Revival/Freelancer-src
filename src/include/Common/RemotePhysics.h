@@ -181,7 +181,6 @@ private:
     // The blend window: RemoteUpdate copies m_PositionDRV.m_ConvergeWindow here, Reset
     // zeroes it, Doit compares the clock with it.
     double m_ConvergeWindow;
-    // The original has eight bytes here that only the copy constructor and operator= copy.
     // CheckForSync's resync backoff timer: 5.0 from the ctor/Reset, doubled each time
     // m_SimulationTime outgrows it, back to 5.0 once a resync is forced.
     double m_SyncBackoff;

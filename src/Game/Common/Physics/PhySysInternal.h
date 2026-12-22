@@ -129,8 +129,6 @@ struct FLControllerGolemParms : public IVP_Controller_Motion_Parms
 {
     float MaxDeltaPosition;        // default 10.0f
     float DeltaOrientation;        // default PI/2
-    // The original had three more floats here (10.0f, 1e20f, 5.0f), copied into the golem
-    // controller and never read.
 
     // The base and the derived default constructor (FLControllerGolem.cpp).
     FLControllerGolemParms();

@@ -52,7 +52,6 @@ public:
 private:
     bool UpdateNpcLagManoeuvre(IObjRW* leader, int& outResult);
 
-    // The original's unused members are noted below.
     // ---- CTrailBehavior's own fields ----
     CMatchThrottle2Idea m_MatchThrottle;
     CFaceIdea m_Face;
@@ -76,9 +75,6 @@ private:
     bool m_AxisArmed;    // false at first
     float m_SightTimer;            // OnEngage clears
     float m_SightTime;             // 4.0
-    // The original has a float here that the constructor sets to about 0.0386; nothing reads it.
-    // The original has a float here that the constructor sets to 400.0f; nothing reads it.
     bool m_MatchThrottleDriving; // OnUpdate: m_MatchThrottle is driving
-    // The original has a float here that the constructor sets to 20.0f; nothing reads it.
     float m_CatchUpRange;          // 1500 at first; handed to m_MatchThrottle
 };

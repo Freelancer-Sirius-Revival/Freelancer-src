@@ -70,12 +70,10 @@ public:
     void SelectStrafePoint(StrafeMode mode, IObjInspect const* target);
 
 private:
-    // The original's unused members are noted below.
     // ---- CStrafeBehavior's own fields ----
     // OnEngage: engine speed * (1 + the 0.1-step loop counter); OnUpdate's STRAFE_MODE_ATTACK
     // re-picks the strafe point once the obstacle/target distance drops below it.
     float m_TriggerRange;
-    // The original has four bytes here that no code touches.
     float m_StrafeDistance;      // OnEngage: StrafeParams.StrafeRunAwayDistance.
     Vector m_StrafeDir;          // OnEngage: -column 2 of the ship's rotation.
     float m_ForwardExtent;       // OnEngage: the owner's archetype Min.z.
@@ -85,10 +83,6 @@ private:
     // target is below pi/8).
     float m_AttackThrottle;
     float m_TurnThrottle;            // OnEngage: StrafeParams.StrafeTurnThrottle.
-    // The original has an int here that the constructor and SetContext() set to 2 and OnEvaluateReadiness() to 1; nothing reads it.
-    // The original has a byte here that SetContext() and OnEngage() zero; nothing reads it.
-    // The original has an int here that SetContext() sets to 999; nothing reads it.
-    // The original has an int here that SetContext() zeroes; nothing reads it.
     CMoveIdea m_Move;
     CFaceIdea m_Face;
     CAfterburnerIdea m_Afterburner;

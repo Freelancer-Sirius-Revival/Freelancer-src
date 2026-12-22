@@ -33,7 +33,6 @@ struct MissionDialogLine
     // The first line of the section (the id before it is not set);
     // StartMissionDialog sends this line at once.
     bool First;
-    // The original has a byte here that the loader zeroes; nothing reads it.
     // The pending comm the speaker gets: Key = the id of the line before this one in the
     // section (0 for the first), TextID = pub::GetNicknameID of value 2, TargetID = the target's
     // SpaceObj id (written by StartMissionDialog).

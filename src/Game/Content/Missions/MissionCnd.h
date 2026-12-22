@@ -493,7 +493,6 @@ private:
     bool m_DelayRunning;                     // set by Matches on NPC_SYSTEM_ENTER / NPC_SHIP_CREATED
     float m_DelayStart;                       // mission time at start
     float m_Delay;                            // NPC_SYSTEM_ENTER_*_DELAY (MissionCnd.cpp)
-    // The original also stores whether every saved system ID matches. Nothing reads it.
 };
 
 // Cnd_NPCSystemExit: message NPC_SYSTEM_EXIT. Its OnActivate is Cnd_NPCSystemEnter's.

@@ -176,8 +176,7 @@ struct RmCommSequence
 {
     RmCommTrigger Trigger;
     RmCommTarget Target;
-    // The original has a float here that Parse sets to comm_sequence value 2 (1.0 on every
-    // VignetteParams.ini line); nothing reads it.
+    // comm_sequence value 2 is not used.
     // Values 3 / 4: the conversation's delay is minDelay + (maxDelay - minDelay)
     // * rand() / 32768 (CRandomMissionGenerator::BuildCommSequences).
     float MinDelay;

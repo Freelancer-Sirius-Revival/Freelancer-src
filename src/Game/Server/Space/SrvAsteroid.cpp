@@ -85,10 +85,7 @@ void SrvAsteroid_UnloadSystem(unsigned int systemID)
 // objects standing in for its live asteroids and mines.
 struct SrvAsteroidCube
 {
-    // The original stored a cube pointer here that the server never read.
     unsigned int SystemID;                         // ApplyMarker looks it up in g_SysMap
-    // The original also stored the cube ID here, already known from the map key.
-    // The original copied the cube size here without using it.
     // AsteroidMarker::AsteroidID -> the server object. SrvAsteroidField::Update erases the
     // cubes whose map is empty.
     std::map<unsigned long, CSrvGameObject*> Objects;

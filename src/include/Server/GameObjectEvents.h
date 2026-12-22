@@ -40,8 +40,6 @@ struct SubObjDamage
     unsigned int InflictorID;
     unsigned short SubObjID;
     float Damage;
-    // The original has a byte here that the builder sets to the low byte of its
-    // record pointer; nothing reads it.
 };
 
 // MunitionHit's record. The base body reads the sub-object and the munition

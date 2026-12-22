@@ -136,9 +136,6 @@ private:
 
     CBreakAwayIdea m_BreakAway;
 
-    // The original has a Vector here that RecomputeApproach() sets to RandomVector(1.0f); nothing reads it.
-    // The original has a float here that SetContext() sets to 300.0f; nothing reads it.
-    // The original has a byte here that SetContext() and RecomputeApproach() zero; nothing reads it.
     // Per-tick accumulator compared against m_FastPathMaxDuration in Update(); RecomputeApproach()
     // zeroes it.
     float m_FastPathElapsed;
@@ -168,9 +165,7 @@ private:
     // Ctor 500.0f; RecomputeApproach(): BuzzMinDistanceToHeadToward scaled by
     // (1 + r * BuzzMinDistanceToHeadTowardVariancePercent), r in [-1, 1).
     float m_MinDistanceToHeadToward;
-    // The original has a float here that the constructor sets to 1.5f; nothing reads it.
     float m_DistanceToPassBy;          // Ctor 100.0f; BuzzDistanceToPassBy.
-    // The original has a float here that the constructor sets to 5.0f; nothing reads it.
     float m_PassByTime;                // Ctor 3.0f; BuzzPassByTime.
     // Ctor 0. m_DeltaTime sum in the pass-by stage, compared against m_PassByTime.
     float m_PassByElapsed;

@@ -390,7 +390,6 @@ public:
     CBehavior* const* GetBehaviorDispatchTable() const { return m_BehaviorDispatchTable; }
 
 private:
-    // The decomp leaves out the unused members noted below.
     IStateGraph* m_StateGraph;
     SystemManager* m_Sys;
     // The owned PathfindManager: the constructor allocates it, the destructor deletes it,
@@ -451,13 +450,10 @@ private:
     // Last direction vector passed to UpdateCurrentBehaviorDirection (or zeroed by
     // ResetCurrentBehaviorDirection).
     Vector m_LastCommandedDirection;
-    // The original has a flag here that the direction updates clear; nothing reads it.
     Vector m_ShipUpDirection;
     Vector m_CameraUp;
-    // The original has 4 bytes here that the constructor zeroes; nothing reads them.
     unsigned char m_UserTurningInputState;
     IBehaviorCameraMode m_CameraLevelStatus;
-    // The original has the notification queue's allocator byte here; nothing reads it.
     // Notification queue (see NotificationNode), laid out as a VC6 std::list: the head and the
     // size.
     // Circular-list sentinel (self-referencing when empty).

@@ -158,7 +158,6 @@ struct RmSolarFormationSlot
 struct RmSolarFormation
 {
     unsigned int Nickname;
-    // The original also stores the formation type. Nothing reads it.
     std::vector<RmSolarFormationSlot> Slots;
 
     void CollectOptionalSlotTypes(std::vector<RmSolarType>* outTypes) const;

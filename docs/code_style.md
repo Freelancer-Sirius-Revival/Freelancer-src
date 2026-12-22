@@ -419,18 +419,16 @@ the members of an anonymous union; their uses from outside the class are found b
 
 ### Unused members and code
 
-Remove fields that the original code writes but never reads. Leave a one-line comment
-describing the original field and preserve any side effects of the assignment. Keep fields
-in packet and file records, raw memory layouts and exported accessors. Remove redundant
-padding fields without a comment.
+Remove fields that the original code writes but never reads, and preserve any side effects of
+the assignment. Keep fields in packet and file records, raw memory layouts and exported
+accessors. A removed field leaves no comment, unless it belongs to a behavior that someone
+could still build or switch on; then one short sentence names that behavior:
 
 ```cpp
-    unsigned long m_Extra;
-    // The original has a dword here that Initialize zeroes; nothing reads it.
-    float m_Gain;
+    // Not built: aiming with an explicit up direction, and an up hint for a point target.
 ```
 
-(`src/Engine/SoundStreamer/SoundStreamerInternal.h`)
+(`src/Game/Common/AI/Ideas/FaceIdea.h`)
 
 Code of the original that nothing calls stays when it is a usable part of its class's interface
 (a query, an accessor, a utility) or a feature that can be switched on

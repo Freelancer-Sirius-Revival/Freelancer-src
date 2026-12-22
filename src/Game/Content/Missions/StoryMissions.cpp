@@ -71,8 +71,6 @@ namespace
         // Once-flag: set when the player first enters Li01_01_Base; gates the
         // [Mission01aSave] block.
         bool m_BaseEnterHandled;
-        // The original has two blocks here whose first values the constructor sets to -1,
-        // and two bytes that it zeroes; nothing reads them.
     };
 
     // The heartbeat is set to MISSION_HEARTBEAT_INTERVAL again here.

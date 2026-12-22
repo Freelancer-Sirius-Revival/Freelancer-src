@@ -103,8 +103,6 @@ private:
     // The player states in the system, added uniquely by AddPlayer; searched through the
     // player's ship by FindShip / FindShipOrSolar.
     std::vector<CContentPlayerState*> m_Players;
-    // The original has a std::map here that is only constructed, copied and destroyed;
-    // nothing inserts into or reads it.
     // The space objects (NPC ships) of the system: AddSpaceObj appends and sets their system,
     // RemoveSpaceObj removes.
     std::list<CContentSpaceObj*> m_SpaceObjs;

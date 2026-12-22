@@ -329,7 +329,6 @@ public:
 
 private:
     unsigned int m_TargetID;   // (ctor 0) pub::GetNicknameID(s0)
-    // The original has an id here that the constructor clears; nothing reads it.
 };
 
 // Act_EnableManeuver: allows or forbids one maneuver for the player's ship.
@@ -380,7 +379,6 @@ public:
 
 private:
     bool m_Clamp;
-    // The original has two bytes here that the constructor sets to 1; nothing reads them.
 };
 
 // Act_PlayerEnemyClamp: sets the enemy clamp range of the player's ship.
@@ -1151,7 +1149,6 @@ private:
     Transform m_Offset;         // rotation identity (never parsed), offset f4..f6
     // Unknown values leave the mode unchanged. The default sets only the rotation.
     SpawnRelMode m_Mode;
-    // The original has a byte here that the constructor zeroes; nothing reads it.
     bool m_Rename;              // value 8 present
     unsigned int m_ObjList;      // CreateID(s1)
     float m_Heading;             // (ctor -1.0f) optional f7, degrees about Y (< 0: none)

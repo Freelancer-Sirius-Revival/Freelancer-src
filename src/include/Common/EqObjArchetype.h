@@ -58,8 +58,6 @@ namespace Archetype
         // against these thresholds and ignites the named fuse; the server's equipment sweep
         // (ServerEquip.cpp) does the same against the ServerFuseDB (ServerFuse.cpp).
         std::vector<GroupFuse>* Fuses;
-        // The original has two more words of the list here that the constructors zero; nothing
-        // reads them.
         bool Nomad;
         bool DockingCamera;                      // default true
         struct DockingSphere

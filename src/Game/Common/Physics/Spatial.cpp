@@ -45,8 +45,6 @@ namespace
 // Types and helpers local to this file.
 namespace
 {
-    // The original had two query counters zeroed by every sphere and ray query and an object
-    // count kept by Add and Remove, none of them read.
 
     // Retail: 0x062c47a0
     double DotZyx(Vector const& a, Vector const& b)
@@ -569,7 +567,7 @@ namespace
             SpatialNode Value;
         };
 
-        // One malloc block of m_Blocks. The original also kept its byte size, never read.
+        // One malloc block of m_Blocks.
         struct Block
         {
             FListNode* Memory; // BSP_NODES_PER_BLOCK nodes
@@ -580,7 +578,6 @@ namespace
         std::list<Block> m_Blocks;
         FListNode* m_FreeNodes;
         FListNode* m_Head;
-        // The original also counted the nodes handed out and the list size, never read.
     };
 
     // Retail: 0x0632e850
@@ -753,7 +750,6 @@ struct CBspPartition : public ISpatialPartition  // retail: BspPartition
 {
 private:
     SpatialNode* m_Root;
-    // The original also counted the entries stored in the leaves, never read.
 
 public:
     CBspPartition() : m_Root(nullptr) {}

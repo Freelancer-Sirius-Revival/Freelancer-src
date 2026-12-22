@@ -50,8 +50,5 @@ private:
     CFaceIdea m_Face;
     bool m_HasTractor;   // SetContext: the owner carries tractor equipment
     float m_TractorReach;          // SetContext: tractor range * TRACTOR_REACH_FRACTION
-    // The original has a byte here, 1 at first, that a refused OnApplyDirective sets from the
-    // op; nothing reads it.
-    // The original has a float here that the constructor sets to 13; nothing reads it.
     BaseWatcher m_TargetWatcher;   // the loot being collected
 };

@@ -45,7 +45,6 @@ enum NpcCreationKind : unsigned int
 // the members below with their ctor values.
 struct CContentNpcShipParams : public CContentShipParams
 {
-    // Unused members of the original are left out; the notes below mark them.
     bool ExcludeFromShipCount = false;             // -> ship m_ExcludeFromShipCount
     unsigned int Loadout = 0;                            // ShipInfo::LoadoutID; NpcShipArch::Loadout
     std::vector<pub::SpaceObj::CargoDesc> Cargo;         // copied into ShipInfo::Cargo
@@ -63,8 +62,6 @@ struct CContentNpcShipParams : public CContentShipParams
     IDString Pilot;                                     // cleared
     float Longevity = NO_LONGEVITY;                      // -> ship Longevity
     float InitialLifeTime = 24.0f;                       // -> ship LifeTime
-    // The original has a float here that the constructor sets to 500 and the copy
-    // constructor copies; nothing reads it.
     int DockIndex = -1;                                // read by the dock launch queue
     // An object id; when set, the guide starts only if the object is a jump gate, an airlock
     // gate or a jump hole.
@@ -176,7 +173,6 @@ public:
     void SetEncounterParamsID(unsigned int id) { m_EncounterParamsID.ID = id; }
 
 private:
-    // Unused members of the original are left out; the notes below mark them.
     // Ref-holding; the dtor releases it after m_LabelIDs and before the ship base.
     ContentGuideHandle m_Guide;
     std::list<unsigned int> m_LabelIDs;           // params LabelIDs; the labels HasLabel tests
@@ -208,8 +204,6 @@ public:
     // ship flies in a formation; -1 = never expires (CSystemInfo::UpdateNpcShipLives).
     float Longevity;
 private:
-    // The original has a float here that the constructor copies from the parameters'
-    // unused float; nothing reads it.
 public:
     // params InitialLifeTime: the remaining life; run down by UpdateNpcShipLives at
     // GetNpcShipLifeRate, the ship is destroyed when it drops below 0.

@@ -182,8 +182,6 @@ private:
     TradeRouteState m_State = TRADE_ROUTE_START;
     Vector m_Center = {};
     float m_Range = 0.0f;                          // radius + 3000
-    // The original has a dword here that the trade guide's constructor and copy and the
-    // route's Clone set to 0; nothing reads it.
 };
 
 // ---------------------------------------------------------------------------------------
@@ -351,8 +349,6 @@ private:
     std::vector<unsigned int> m_ScannedIDs;
     std::vector<unsigned int> m_LootIDs;           // the jettisoned cargo
     float m_AnswerTimer = 0.0f;                    // SCAN_WAIT_ANSWER
-    // The original has a dword here that the constructor zeroes and the copy constructor
-    // copies; nothing reads it.
     float m_ScanChance = 0.0f;                     // SetShip: personality or faction scan_chance
     float m_LootTimer = -1.0f;                     // 3.1 s before the loot is collected; -1 off
     bool m_ScanEnabled = true;                    // SetScanEnabled

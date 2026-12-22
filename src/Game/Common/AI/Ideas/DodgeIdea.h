@@ -100,8 +100,6 @@ private:
     // The engine throttle Update sets. CEvadeBehavior passes the ship's own throttle,
     // CBuzzBehavior its buzzHeadTowardEngineThrottle key.
     float m_Throttle;
-    // The original has a byte here that only the constructor writes, then 27 bytes no code
-    // touches.
     // A DodgeStyle; DODGE_STYLE_WAGGLE_RANDOM at first. CEvadeBehavior::PickDodgeStyle draws
     // it from the EvadeDodgeStyleWeight* keys. CBuzzBehavior sets DODGE_STYLE_SLIDE with the
     // BuzzSlide* keys, DODGE_STYLE_WAGGLE, or DODGE_STYLE_CORKSCREW when
@@ -109,14 +107,12 @@ private:
     int m_DodgeStyle;
     // DODGE_STYLE_SLIDE draws this vector each interval and nudges perpendicular to it.
     Vector m_SlideDirection;
-    // The original has a float here that the constructor sets to 30.0f; nothing reads it.
     float m_SlideThrottle;               // DODGE_STYLE_SLIDE: scales the nudge; 1 at first
     // DODGE_STYLE_CORKSCREW: the axis throttle in the ship's frame; {0.1, 0, 1} at first.
     // .x is the corkscrew turn throttle, .z the roll throttle.
     Vector m_CorkscrewThrottle;
     // Set: each interval of DODGE_STYLE_CORKSCREW reverses the roll (m_CorkscrewThrottle.z).
     bool m_RollFlipDirection;
-    // The original has a byte here that only the constructor writes.
     // Set while the afterburner-damage timer forces the thrusters on; once it runs out, Update
     // switches them off and clears this.
     bool m_DamageAfterburner;

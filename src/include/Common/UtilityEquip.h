@@ -229,7 +229,6 @@ public:
     }
 
     ScanList Scans;
-    // The original has a copy of the constructor's missionFlag here; nothing reads it.
     // The cargo scan results as a [begin, end, capacity) array, the same shape as
     // EquipDescVector.
     EquipDesc* CargoVecBegin;

@@ -81,7 +81,6 @@ struct ObstacleAvoidance
 
     // Point of the PhySys::RayHit that triggered avoidance (the hit's Object is not kept).
     Vector ContactPoint;
-    // The original has the hit's Normal here; nothing reads it.
     unsigned ContactObjectID;                     // id of the hit object
     Vector AvoidDirection;
     Vector AvoidPoint;

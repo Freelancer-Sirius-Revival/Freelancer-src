@@ -156,8 +156,6 @@ private:
     std::vector<ExhaustNozzleInfo> m_Nozzles;
     // Ship throttle at the last Update that woke the controller.
     float m_LastWakeThrottle;
-    // The original has 4 bytes here that the constructor leaves unset and the copy constructor
-    // copies; nothing reads them.
     // Elapsed time of the cruise thrust ramp, in seconds. Once cruise is charged,
     // do_simulation_controller adds dt and scales the cruise thrust by
     // min(1, m_CruiseRampElapsed / g_CruiseAccelTime). A normal engage seeds it with

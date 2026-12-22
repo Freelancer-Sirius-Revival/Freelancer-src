@@ -48,7 +48,6 @@ struct CharacterEncounter
     // mission_text_id (the second GetValueInt(0)); CMissionScript::StartRTCScript re-copies
     // LoadedMissionTextID into it when the player has no live mission.
     int MissionTextID;
-    // The original also stores nooffer_text_id. Nothing reads it.
     int LoadedMissionTextID;                        // mission_text_id (the first read)
     // relocate_player: pub::GF::GetSpaceflightLocation() for "Spaceflight", otherwise
     // FindLocation(base, room).

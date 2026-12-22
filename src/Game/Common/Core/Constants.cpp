@@ -121,8 +121,7 @@ namespace
 // Constants
 // ---------------------------------------------------------------------------
 
-// [Constants] TestValue and TestString are accepted and ignored; the original stored them in
-// variables that nothing read.
+// [Constants] TestValue and TestString are accepted and ignored.
 
 // [Constants] tuning values (declared in Common/Constants.h), with their defaults.
 // g_FireFailedSound and g_SndCargoJettisoned are IDString globals defined in CmnMisc.cpp.

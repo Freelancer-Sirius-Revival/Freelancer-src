@@ -417,16 +417,12 @@ namespace
     {
         JointEnumNode* Next;
         JointEnumNode* Prev;
-        // The original also kept the parent handle here.
         long Child;                     // the child handle
-        // The original also kept a copy of the engine's joint block here.
     };
 
     struct JointEnumContext
     {
-        // The original also kept the list's allocator byte here.
         JointEnumNode* Head;            // sentinel
-        // The original also kept the node count here.
     };
 } // namespace
 

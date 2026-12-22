@@ -123,8 +123,6 @@ private:
     // Seconds the current engine-kill state has been held, compared against EngineKillParams'
     // EngineKillSearchTime / EngineKillFaceTime. Zeroed by ctor/OnEngage().
     float m_EngineKillStateElapsed;
-    // The original has a float here that SetContext() sets to the owner's turn rate; nothing reads it.
-    // The original has a float here that the constructor sets to 0.9f; nothing reads it.
     // Set by SetThrottle(); Update consumes it and finishes with BEHAVIOR_UPDATE_FINISHED.
     bool m_ThrottleRequested;
     // Seconds spent turning toward the target while the bearing is still wide, capped by

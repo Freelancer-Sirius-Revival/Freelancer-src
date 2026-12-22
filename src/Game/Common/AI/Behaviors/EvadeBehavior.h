@@ -93,9 +93,8 @@ private:
     bool m_BreakDamageTriggered;
     // EvadeDodgeMoreDamageTrigger triples the cone and adjusts the dodge interval.
     bool m_DodgeMore;
-    // The original has two more bytes here that only the constructor writes (zero); OnUpdate
-    // tests them to skip the dodge mode or finish instead of the break mode, which never
-    // happens. Both and their tests are left out.
+    // Not built: a switch that skips the dodge mode, and one that finishes the behavior instead
+    // of the break mode.
     float m_DodgeConeCos;            // Ctor 0; OnEngage -cos(pi/3) for DODGE_STYLE_SLIDE.
     float m_EvadeConeCos;            // Ctor 0.707f.
 };

@@ -25,7 +25,4 @@ public:
     EvaluateResult Evaluate(unsigned int context) override;
     bool OnApplyDirective(pub::AI::CBaseOp const* directiveOp) override;
     void EngageEngine(bool on) override;
-
-    // The original has one own byte here that OnEngage clears and nothing reads; it is left
-    // out.
 };

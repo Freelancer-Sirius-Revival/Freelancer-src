@@ -39,8 +39,6 @@ public:
 
 private:
     CEShield* m_LinkedShield;
-    // The original has a float here that the constructor zeroes and the copy
-    // constructor copies; nothing reads it.
     // Timing::GetGlobalTime() snapshot; Update() computes its own dt from the time since then
     // instead of using its dt parameter.
     double m_LastUpdateTime;
@@ -63,7 +61,6 @@ public:
     void SetPhantom(void* value) { m_Phantom = value; }
 
 private:
-    // The original has 4 bytes here that nothing writes or reads.
     void* m_Phantom;      // PhySys phantom handle
 public:
     int IntruderCount;  // -1 while torn down, 0 after Attach, +1/-1 per intruder
@@ -152,9 +149,7 @@ private:
     bool m_Online;
     float m_CurrentHitPoints;         // returned by GetHitPoints()
     double m_OfflineEndTime;          // compared against Timing::GetGlobalTime()
-    // The original has a copy of the constructor's missionFlag here; nothing reads it.
-    // Heap-allocated. The original's member is a whole vector, whose last 8 bytes nothing
-    // reads; they are left out.
+    // Heap-allocated.
     std::vector<CEShieldGenerator*>* m_Gens;
     // Set by AddGen: the archetype of the linked generator with the highest Toughness (the
     // archetype, not the CEShieldGenerator itself).

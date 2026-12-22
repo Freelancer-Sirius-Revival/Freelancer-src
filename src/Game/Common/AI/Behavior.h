@@ -223,8 +223,6 @@ public:
 
 private:
 protected:
-    // The original has OnEvaluateReadiness's last result here, set by every override; nothing
-    // reads it.
     int m_UpdateResult;               // OnUpdate's result; GetStatus returns it
     IObjRW* m_OwnerContext;           // the owner (BindContext's first argument)
     IObjDB* m_ObjectDB;               // set by SetObjectDB

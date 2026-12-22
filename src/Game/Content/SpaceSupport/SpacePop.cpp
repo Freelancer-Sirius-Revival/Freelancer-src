@@ -248,8 +248,6 @@ namespace
                              SpaceObjPlacement const* placement,
                              std::vector<SystemZone*> const* atShip,
                              std::vector<SystemZone*> const* nearObject);
-
-        // The original has a dword here that nothing writes or reads.
     };
 
     // Retail: 0x06f5a550

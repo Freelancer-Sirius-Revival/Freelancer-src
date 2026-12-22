@@ -132,7 +132,6 @@ private:
     Archetype::CollisionGroup const* m_Arch;
     int m_RootIndex;                              // set by FindChild; -1 for none
     float m_HitPts;
-    // The original has an int here that the constructor sets to 1; nothing reads it.
     int m_State;                                  // STATE_*
     DamageEntry::SubObjFate m_Fate;
     CObject* m_DestroyedObj;
@@ -218,8 +217,6 @@ protected:
 
 private:
     CEqObj* m_Owner;
-    // The original has the map's allocator and comparator bytes here; nothing reads them.
     std::map<unsigned short, ArchGroup*>* m_Groups;
-    // The original has the map's nil-node slot and multi flag here; nothing reads them.
     unsigned m_Count;                                     // the map's size
 };

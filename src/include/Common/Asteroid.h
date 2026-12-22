@@ -63,7 +63,6 @@ public:
     void SetSystem(unsigned int systemID);    // retail: set_system
 
 private:
-    // The original has 4 bytes here that only the copy constructor copies; nothing reads them.
     unsigned long m_AsteroidID;
     unsigned m_CubeID;                // owning cube's id (CreateParms::CubeID)
     bool m_Mine;

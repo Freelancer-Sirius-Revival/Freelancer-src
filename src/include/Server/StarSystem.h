@@ -138,8 +138,6 @@ struct SystemTrackedObject
 {
     // The object being tracked.
     CSrvGameObject* Object;
-    // The original has a dword here, the alignment gap before the 8-aligned
-    // simulation, that nothing writes or reads.
     // The network-physics interpolator, by value.
     CRemotePhysicsSimulation Simulation;
     // "The client has been told this object exists". AddTrackedObject seeds it from
@@ -171,7 +169,6 @@ public:
     unsigned int GetPlayerID() const { return m_PlayerID; }
 
 private:
-    // The original has a dword here that nothing writes or reads.
     // The objects this view tracks, one record each, in the order they were added. The
     // records are owned by the view: ~CObserver deletes them.
     typedef std::list<SystemTrackedObject*> TrackedList;
@@ -192,7 +189,6 @@ private:
     // notifiers (ship, solar, countermeasure, loot, guided, mine) return silently while it
     // is set. The name is the decomp's.
     bool m_ShipGone;
-    // The original has a dword here that nothing writes or reads.
     // The observer's own clock. Update accumulates its
     // double argument into it and stamps it (narrowed to float) into every UPDATEOBJECT
     // so the client can order samples.
@@ -449,9 +445,6 @@ private:
     // every solar; GetBucket returns it; Unload frees it with FreeSpatial and nulls it.
     // The copy constructor copies the pointer; the destructor does not free it.
     ISpatialPartition* m_Spatial;
-
-    // The original has a vector here that the constructors, Unload and the destructor
-    // create, empty and free; nothing fills or reads it.
 
     // The ten object lists (CObjectList above), named by the type mask each one answers
     // to in GetNext and FindObject(id, typeMask).

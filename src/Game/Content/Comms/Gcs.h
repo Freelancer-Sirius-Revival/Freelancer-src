@@ -449,7 +449,6 @@ public:
     unsigned int Speaker = 0;           // the patrol ship
     unsigned int Listener = 0;          // the scanned ship
     unsigned int LootTakerID = 0;       // GCS_EVENT_SCAN_LOOT_TAKEN: the ship that took the loot
-    // The original also stores the scanned good and the AI's answer. Neither is read.
 };
 
 // GCS_EVENT_FIDGET, built on the stack by CGcsFidgetHandler.
@@ -643,7 +642,6 @@ struct GcsRecentComm
     Vector Position;                    // GetLocation of the speaker (else listener)
     unsigned int Speaker;
     unsigned int Listener;
-    // The original has an int here that RecordGcsComm sets to -1; nothing reads it.
 };
 
 // Sets the interval of a category without its own.

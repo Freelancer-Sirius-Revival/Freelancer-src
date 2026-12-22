@@ -154,7 +154,6 @@ struct BarCharacter
 
     int UseCount;                  // one use per visit or scene holding this character
     unsigned long Behavior;         // -1, pub::GF::CharacterBehaviorCreate handle
-    // The original has an int here that only the copy constructor writes; nothing reads it.
     unsigned int CharacterID;       // 0, pub::GF::CharacterCreate
     unsigned int RoomID;
     unsigned int Affiliation;

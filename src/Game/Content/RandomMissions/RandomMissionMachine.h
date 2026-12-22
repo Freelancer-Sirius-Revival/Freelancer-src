@@ -558,7 +558,6 @@ private:
     // RM_MSG_LOOT_DROPPED in RM_STATE_CRITICAL_LOOT: the loot objective marks the loot again.
     void OnCriticalLootDropped(unsigned int lootID);
 
-    // The original has a dword here that the factory zeroes; nothing reads it.
     // The game time the players left the combat area (GetContentGameTime, stored as float),
     // -1.0 while they are in it.
     float m_LeftAreaTime = -1.0f;

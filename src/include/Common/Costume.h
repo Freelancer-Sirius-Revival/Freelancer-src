@@ -52,7 +52,6 @@ private:
 
     std::vector<std::pair<float, float>> m_Table;
     float m_FovXHalf; // half of "fovx", in degrees
-    // The original has "sizex" here (default 1280.0f); nothing reads it.
 };
 
 // FixedString<N> (the length-prefixed fixed string) lives in FixedString.h.

@@ -595,8 +595,6 @@ public:
     // one round per shot from cargo, or one per projectile with ammo_per_barrel.
     bool UseAmmo();
 
-    // The original counted firing attempts here without using the count.
-
     // The time of the last damage, written by CSrvEqObj::ApplyEquipEntry and read by
     // CSrvEqObj::Update's weapons-offline repair. It starts at zero.
     double LastDamageTime;
@@ -943,16 +941,13 @@ protected:
                                   IVP_U_Vector<IVP_Core>* coreList) override;
 
 private:
-    // The decomp leaves out the unused members noted below.
     void* m_Phantom;                  // PhySys phantom handle (CreatePhantom)
     unsigned int m_IntruderCount;     // objects inside the phantom (Added ++ / Deleted --)
-    // The original has a dword here that nothing writes or reads.
     bool m_Seeking;                  // Update sets it while a target is in range
     Vector m_Target;                  // closest intruder position (GetClosestPhantomIntruderPos)
     // The original cycled a seek timer here without using its value.
     bool m_Triggered;                // Added() latch: a CSimple root triggered the mine
     unsigned int m_TriggerObjID;      // that root's id
-    // The original has a dword here that nothing writes or reads.
 };
 
 // ---------------------------------------------------------------------------
@@ -1083,10 +1078,6 @@ public:
     void MunitionHit(MunitionImpact const& hit, DamageList& damage) override;
     void ExplosionHit(ExplosionDamageEvent const& blast, DamageList& damage) override;
     void ApplyDamageList(DamageList& damage) override;
-
-    // The decomp leaves out the unused members noted below.
-    // The original has a byte here that the constructor zeroes; nothing reads it.
-    // The original kept a heap pointer here that stayed null.
 };
 
 // A second base, PhySys::CObjectCB, holds the two phantom callbacks.

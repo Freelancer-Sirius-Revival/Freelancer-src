@@ -85,11 +85,9 @@ private:
     // The break-away ends once the watched object is out of this range; 350 at first. No
     // behavior sets it.
     float m_BreakAwayRange;
-    // The original has a byte here that the constructor sets to 1; nothing reads it.
     // The engine throttle Update sets; 1 at first. CEvadeBehavior passes the ship's own
     // throttle.
     float m_Throttle;
-    // The original has a byte here that only the constructor writes.
     // BREAK_STYLE_REVERSE: the time spent trying to reverse, compared against
     // m_AttemptReverseTime.
     float m_AttemptReverseElapsed;

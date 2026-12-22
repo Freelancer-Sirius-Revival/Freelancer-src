@@ -178,8 +178,7 @@ namespace CmnAsteroid
     };
 
     // One grid cell of an AsteroidField: its position, snap orientation and state, and the
-    // asteroids it spawned, which the destructor releases. The original also has a byte that
-    // the constructor writes with a stale value; nothing reads it.
+    // asteroids it spawned, which the destructor releases.
     class COMMON_API AsteroidCube  // retail: CAsteroidCube
     {
     public:

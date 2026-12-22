@@ -39,8 +39,6 @@ namespace PhySys
 
         // Retail: 0x063602c0
         virtual ~CPhyPerfCounter() {}
-
-        // The original had an int and a byte here, zeroed by its constructor and never read.
     };
 }
 

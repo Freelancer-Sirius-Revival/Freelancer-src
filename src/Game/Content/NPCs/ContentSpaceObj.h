@@ -58,11 +58,9 @@ struct SpaceObjAttacker
 // vector is assigned by StartMissionDialog and the system info.
 struct SpaceObjPendingComm
 {
-    // Unused members of the original are left out; the note below marks them.
     unsigned int Key;          // the dialog line after which this one is spoken
     unsigned int TextID;       // the line's id, SendComm's text id
     unsigned int TargetID;     // the addressee's SpaceObj id, SendComm's target id
-    // The original has a dword here that the dialog loader zeroes; nothing reads it.
 };
 
 // GetPlacement's output: orientation first, then position.

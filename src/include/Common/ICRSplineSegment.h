@@ -24,7 +24,6 @@ struct COMMON_API ICRSplineSegment
     Vector P3;              // neighbor control point after the segment
     float ArcLength;        // running accumulated length; written by CalculateArclength()
     unsigned SampleCount;    // numerical-integration sample count; the constructor sets 20
-    // The original has 8 unused bytes here that operator= copies; no method touches them.
 
     // Only SampleCount is set; P0..P3 and ArcLength stay uninitialised, so
     // callers must fill in P0..P3 before evaluating the curve.

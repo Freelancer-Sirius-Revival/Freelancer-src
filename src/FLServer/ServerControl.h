@@ -80,7 +80,6 @@ public:
 	StartupInfo const& GetStartupInfo() const { return StartupParams; }
 
 	char INIFileName[MAX_PATH];           // "freelancer.ini"
-	// The original has a 0x104-byte char buffer here that the ctor zeroes; nothing reads it.
 	// "FLServerBWLog-%u.txt" from the command line; passed to CMainFrame.
 	char BandwidthLogPath[MAX_PATH];
 	char INIDir[0x100];                // _splitpath dir of SetINIPath's argument
@@ -108,7 +107,6 @@ public:
 	std::vector<int> LogCategories;
 	ServerLogLevel LogLevel;           // LOG_LEVEL_TRACE1; SetLogLevel accepts 1..7
 	GUID AppGUID;                      // [Freelancer] AppGUID
-	// The original has a bool here that the ctor sets to true; nothing reads it.
 	StartupInfo StartupParams;          // handed to IServer::Startup
 	bool LogOpen;
 	// false; command line /X; InitInstance and the server thread unmask zero-divide, overflow

@@ -452,7 +452,6 @@ namespace Archetype
         // nonzero (true for an empty list).
         bool IsValid();
 
-        // The original has the list's allocator byte here; nothing reads it.
         std::vector<DamageObjInfo>* Items;
         unsigned Count;
     };
@@ -467,7 +466,6 @@ namespace Archetype
         ~FuseIgnitionList();
         FuseIgnitionList& operator=(FuseIgnitionList const& other);
 
-        // The original has the list's allocator byte here; nothing reads it.
         std::vector<GroupFuse>* Items;
         unsigned Count;
     };

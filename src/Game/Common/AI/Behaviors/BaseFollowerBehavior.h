@@ -87,11 +87,9 @@ protected:
     bool m_GotoDelegateActive; // m_GotoDelegate is running
     // The leader left through a gate (its exit gate id consumed); OnUpdate then returns busy.
     bool m_LeaderLeftSystem;
-    // The original has an int here that OnEngage() zeroes; nothing reads it.
     // Restored into m_MatchThrottle's m_KeepThrottleOnCommit after CFollowBehavior's forced Commit.
     bool m_KeepThrottleOnCommit;
     // CFormationBehavior: the owner's GetFormationOffset (OnEngage, UpdateFollowerSteering);
     // CFollowBehavior: the follow offset its OnApplyDirective copies from the directive op.
     Vector m_FollowOffset;
-    // The original has an int here that OnDisengage() zeroes; nothing reads it.
 };

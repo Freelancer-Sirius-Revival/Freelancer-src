@@ -167,7 +167,6 @@ struct MissionLoot
     FixedString<0x30> RelPosObj;                          // "rel_pos_obj"
     Vector RelPosOffset;                              // "rel_pos_offset"
     bool RelPos;                                     // set by "rel_pos_obj"
-    // The original has a dword here that the LoadMission template zeroes; nothing reads it.
     std::list<unsigned int> LabelIDs;                 // CreateID of the nickname and labels
     // SUBOBJ_ID_NONE at first; CMissionScript stores the sub-object id of a LOOT_ACQUIRED here.
     unsigned short SubObjID;
@@ -628,7 +627,6 @@ public:
     // idle (UpdateJumpers brings the jumpers in once it passes JumpDelay).
     bool JumpPending;                                // initially false
     float JumpTimer;                                  // -1.0f at first
-    // The original has an IDString here that the constructor clears; nothing reads it.
     std::map<unsigned int, CMissionPlayer*> Players;
 
     FmtStr MissionTitle;                              // [Mission] "mission_title"
@@ -640,7 +638,6 @@ public:
 
     bool Destroyed;
     float ObjectiveResendTimer;                       // UpdateObjectiveTimer adds the frame time
-    // The original has a dword here that the constructor zeroes; nothing reads it.
     // Random-encounter formations to create again, consumed by RespawnMissionObjects
     // (SPACE_ENTER).
     std::list<MissionRandEncRespawn> RandEncRespawns;

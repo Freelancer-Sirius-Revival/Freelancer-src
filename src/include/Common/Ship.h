@@ -335,9 +335,6 @@ public:
     void SetJumpedOut(bool jumpedOut) { m_JumpedOut = jumpedOut; }
     CSolar* GetAtmosphereSolar() const { return m_AtmosphereSolar; }
 
-    // CShip is smaller than the original's: the PhySys::CController base and the three
-    // controllers embedded below each leave out an unused field of the original.
-    //
     // The multiplayer group id; not part of PhySys::CController. The Server's
     // CPlayerGroup::AddMember / DelMember and ship creation and the client's MISCOBJUPDATE
     // write it. Readers compare two player ships' values (equal and non-zero -> same group).

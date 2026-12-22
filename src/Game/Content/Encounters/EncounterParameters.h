@@ -106,7 +106,6 @@ struct EncounterFormation
     bool FeelingToFormation;
     EncounterReroll RerollFrequency;    // default ENCOUNTER_REROLL_EVERY
     unsigned int FeelingMask;           // EncounterFeeling (default ENCOUNTER_FEELING_ANY)
-    // The original has an int here that the constructor sets to -1; nothing reads it.
     int FeelingValue;                   // feeling_to_formation value 1 (-1 default)
     // The faction choices of the formation (BuildFormationFactions builds them, PickFaction
     // picks from them).

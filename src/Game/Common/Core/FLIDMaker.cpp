@@ -20,8 +20,7 @@
 #include <string.h>
 
 // The FLIDMaker CRC state: a reflected, table-driven CRC with a start value and final XOR of
-// 0. The original's state also held the start value, the final XOR, and flags selecting the
-// reflected and table paths; Initialize set them to these values only.
+// 0.
 struct FlidCRCState
 {
     unsigned int Table[256];

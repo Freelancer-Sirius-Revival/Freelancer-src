@@ -149,7 +149,6 @@ public:
 
 private:
     TextRenderAttributes m_Attrs;
-    // The original has a dword here that the constructors zero; nothing reads it.
     unsigned int m_Mask;
     unsigned int m_DefaultMask;
 };
