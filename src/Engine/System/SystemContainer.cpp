@@ -8,15 +8,14 @@
 // Retail: system.dll, Src\System\SysContainer.cpp.
 
 #include "DACOM/DACOM.h"
+#include "DACOM/AggregatedComponent.h"
 #include "DACOM/DacomComponentFactory.h"
-#include "DACOM/DacomInnerUnknown.h"
 #include "LuaProfile/LuaProfile.h"
 #include "System/System.h"
 
 #include <new>
 #include <stddef.h>
 #include <stdint.h>
-#include <stdlib.h>
 #include <string.h>
 
 
@@ -54,15 +53,17 @@ struct ComponentNode
     IAggregateComponent* Aggregate;
 };
 
-class CSystemContainer final : public ISystemContainer
+class CSystemContainer final : public CAggregatedComponent<CSystemContainer, ISystemContainer>
 {
 public:
     CSystemContainer();
     ~CSystemContainer();
 
-    Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
-    unsigned long DACOM_API AddRef() override;
-    unsigned long DACOM_API Release() override;
+    // ISystemContainer, also as IAggregateComponent and as ISystemComponent.
+    IDAComponent* FindInterface(const char* iid);
+
+    // The container's own interfaces, then those of the children in insertion order.
+    Genresult NonDelegatingQueryInterface(const char* iid, void** out);
 
     Genresult DACOM_API Initialize() override;
     Genresult DACOM_API Shutdown() override;
@@ -70,10 +71,6 @@ public:
     Genresult DACOM_API UnloadSystemComponents() override;
     Genresult DACOM_API AddComponent(ComponentDesc* desc) override;
 
-    Genresult BindOuter(AggregatedComponentDesc* desc);
-    // The inner unknown's QueryInterface and its destruction of the container at a count of 0.
-    Genresult NonDelegatingQueryInterface(const char* iid, void** out);
-    void DestroyFromInner();
     // Appends the node to the component list and probes its system and aggregate faces.
     void LinkAndProbeNode(ComponentNode* node);
 
@@ -82,19 +79,15 @@ private:
 
     ComponentNode* m_Head;
     ComponentNode* m_Tail;
-    CDacomInnerUnknown<CSystemContainer> m_Inner;
-    IDAComponent* m_Controlling;
-    bool m_Aggregated;
     bool m_Loaded;
 };
 
-// QueryInterface (*out = 0, then an exact compare with "1.11_IComponentFactory"), AddRef and
-// Release are CDacomComponentFactory's.
-class CSystemContainerFactory final : public CDacomComponentFactory
+class CSystemContainerFactory final : public CComponentFactoryOf<CSystemContainer, ISystemContainer>
 {
 public:
-    CSystemContainerFactory();
+    using CComponentFactoryOf::CComponentFactoryOf;
 
+    // Refuses a descriptor whose Value is "SystemContainer".
     Genresult DACOM_API CreateInstance(ComponentDesc* desc, void** instance) override;
 };
 
@@ -134,18 +127,19 @@ void CSystemContainer::LinkAndProbeNode(ComponentNode* node)
         node->Aggregate->Release();
 }
 
-// Check the container first, then ask children in insertion order.
-Genresult CSystemContainer::NonDelegatingQueryInterface(const char* iid, void** out)
+IDAComponent* CSystemContainer::FindInterface(const char* iid)
 {
     if (strcmp(iid, IID_ISystemContainer) == 0 || strcmp(iid, IID_IAggregateComponent) == 0 ||
         strcmp(iid, IID_ISystemComponent) == 0)
-    {
-        AddRef();
-        *out = static_cast<ISystemContainer*>(this);
-        return GR_OK;
-    }
+        return this;
+    return nullptr;
+}
 
-    *out = nullptr;
+Genresult CSystemContainer::NonDelegatingQueryInterface(const char* iid, void** out)
+{
+    if (CAggregatedComponent::NonDelegatingQueryInterface(iid, out) == GR_OK)
+        return GR_OK;
+
     ComponentNode* node = m_Head;
     while (node != nullptr)
     {
@@ -157,19 +151,8 @@ Genresult CSystemContainer::NonDelegatingQueryInterface(const char* iid, void** 
     return GR_INTERFACE_UNSUPPORTED;
 }
 
-// The inner Release at a count of 0: the container destructor, then free() of the calloc'd
-// block.
-// Retail: 0x06f119a0
-void CSystemContainer::DestroyFromInner()
-{
-    this->~CSystemContainer();
-    free(this);
-}
-
-// CreateInstance constructs it on calloc'd memory: m_Inner's count 1 and outer this,
-// m_Controlling = &m_Inner; m_Head, m_Tail, m_Aggregated and m_Loaded are calloc zeros.
 CSystemContainer::CSystemContainer()
-    : m_Head(nullptr), m_Tail(nullptr), m_Inner(this), m_Controlling(&m_Inner), m_Aggregated(false), m_Loaded(false)
+    : m_Head(nullptr), m_Tail(nullptr), m_Loaded(false)
 {
 }
 
@@ -177,27 +160,8 @@ CSystemContainer::CSystemContainer()
 // Retail: 0x06f11130
 CSystemContainer::~CSystemContainer()
 {
-    m_Controlling->AddRef();
+    AddRef();
     UnloadSystemComponents();
-}
-
-// QueryInterface, AddRef and Release forward to m_Controlling.
-// Retail: 0x06f11160
-Genresult DACOM_API CSystemContainer::QueryInterface(const char* iid, void** out)
-{
-    return m_Controlling->QueryInterface(iid, out);
-}
-
-// Retail: 0x06f11170
-unsigned long DACOM_API CSystemContainer::AddRef()
-{
-    return m_Controlling->AddRef();
-}
-
-// Retail: 0x06f11180
-unsigned long DACOM_API CSystemContainer::Release()
-{
-    return m_Controlling->Release();
 }
 
 // Remove a failed child before reporting the error to the outer aggregate. A standalone container
@@ -222,7 +186,7 @@ Genresult DACOM_API CSystemContainer::Initialize()
                     m_Tail = previous;
                 ReleaseNodeInner(node);
                 delete node;
-                if (m_Aggregated)
+                if (HasOuter())
                     return result;
                 node = m_Head;
                 previous = nullptr;
@@ -331,7 +295,7 @@ Genresult DACOM_API CSystemContainer::LoadSystemComponents()
             while (parser->ReadLine(section, lineIndex++, line, LINE_BUFFER_SIZE) != 0)
                 LoadComponentLine(line);
 
-            if (!m_Aggregated)
+            if (!HasOuter())
                 Initialize();
             m_Loaded = true;
         }
@@ -395,71 +359,20 @@ Genresult DACOM_API CSystemContainer::AddComponent(ComponentDesc* desc)
     return result;
 }
 
-// Refuse a Value of exactly "SystemContainer" (16-byte compare, NUL
-// included), else adopt the outer unknown when one is given.
-// Retail: 0x06f110e0
-Genresult CSystemContainer::BindOuter(AggregatedComponentDesc* desc)
-{
-    if (desc->Value != nullptr && strcmp(desc->Value, COMPONENT_NAME) == 0)
-        return GR_GENERIC;
-    if (desc->Outer != nullptr)
-    {
-        m_Controlling = desc->Outer;
-        *desc->InnerOut = &m_Inner;
-        m_Aggregated = true;
-    }
-    return GR_OK;
-}
-
-CSystemContainerFactory::CSystemContainerFactory() : CDacomComponentFactory(COMPONENT_NAME) {}
-
-// Bind the controlling unknown before returning the container. Loading is a separate step.
 // Retail: 0x06f118a0
 Genresult DACOM_API CSystemContainerFactory::CreateInstance(ComponentDesc* desc, void** instance)
 {
-    AggregatedComponentDesc* systemDesc = static_cast<AggregatedComponentDesc*>(desc);
-    if (systemDesc->Size != sizeof(AggregatedComponentDesc) || strcmp(systemDesc->InterfaceName, Name) != 0)
+    if (Accepts<AggregatedComponentDesc>(desc))
     {
-        *instance = nullptr;
-        return GR_INTERFACE_UNSUPPORTED;
+        const char* const value = static_cast<AggregatedComponentDesc*>(desc)->Value;
+        if (value != nullptr && strcmp(value, COMPONENT_NAME) == 0)
+        {
+            *instance = nullptr;
+            return GR_GENERIC;
+        }
     }
-
-    // calloc'd storage with placement construction, freed with free() on release.
-    void* memory = calloc(sizeof(CSystemContainer), 1);
-    if (memory == nullptr)
-    {
-        *instance = nullptr;
-        return GR_OUT_OF_MEMORY;
-    }
-    CSystemContainer* object = new (memory) CSystemContainer();
-
-    Genresult result = object->BindOuter(systemDesc);
-    if (result != GR_OK)
-    {
-        object->~CSystemContainer();
-        free(object);
-        *instance = nullptr;
-        return result;
-    }
-
-    *instance = static_cast<ISystemContainer*>(object);
-    return result;
+    return CComponentFactoryOf::CreateInstance(desc, instance);
 }
-
-// Helpers local to this file.
-namespace
-{
-    // Allocate (silent return on null), register, drop the creation reference.
-    // Retail: 0x06f117a0
-    void RegisterSystemContainer(ICOManager* dacom)
-    {
-        CSystemContainerFactory* factory = new (std::nothrow) CSystemContainerFactory();
-        if (factory == nullptr)
-            return;
-        dacom->RegisterComponent(factory, COMPONENT_NAME, DACOM_REGISTER_PRIORITY_LOWER);
-        factory->Release();
-    }
-} // namespace
 
 // Retail: 0x06f117f0
 BOOL WINAPI DllMain(HINSTANCE instance, DWORD reason, LPVOID)
@@ -471,6 +384,6 @@ BOOL WINAPI DllMain(HINSTANCE instance, DWORD reason, LPVOID)
     g_Module = instance;
     DisableThreadLibraryCalls(instance);
     g_Dacom = DACOM_Acquire();
-    RegisterSystemContainer(g_Dacom);
+    RegisterComponentFactory<CSystemContainerFactory>(COMPONENT_NAME, DACOM_REGISTER_PRIORITY_LOWER);
     return TRUE;
 }
