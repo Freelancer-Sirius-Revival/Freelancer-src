@@ -477,31 +477,13 @@ namespace
 
     // Used by MixerApplyInstance, only when DistSq > MinDistSq:
     // 10 * log10(minDistance / (minDistance + rolloffFactor * (dist * distanceFactor - minDistance)))
-    // + clientAtten. Written as x87 code because FYL2X is not bit-identical to the CRT log10. No
-    // guard on the log argument.
+    // + clientAtten. No guard on the log argument.
     float SoftwareAttenuation(float minDistance, float dist, float distanceFactor,
                               float rolloffFactor, float clientAtten)
     {
-        static const double TEN = 10.0;
-        float result;
-        __asm
-        {
-            fld minDistance
-            fld dist
-            fmul distanceFactor
-            fsub st(0), st(1)
-            fmul rolloffFactor
-            fadd st(0), st(1)
-            fdivr st(0), st(1)
-            fldlg2
-            fxch st(1)
-            fyl2x
-            fmul TEN
-            fstp st(1)
-            fadd clientAtten
-            fstp result
-        }
-        return result;
+        const double minimum = minDistance;
+        const double beyondMinimum = (double)dist * distanceFactor - minimum;
+        return (float)(10.0 * log10(minimum / (minimum + rolloffFactor * beyondMinimum)) + clientAtten);
     }
 
     // Clamp to [-100, 100], then pow(2.0, pitch * 0.01f). NaN is clamped by neither test.
