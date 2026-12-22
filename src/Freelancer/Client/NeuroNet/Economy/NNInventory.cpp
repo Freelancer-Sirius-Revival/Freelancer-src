@@ -3237,10 +3237,10 @@ void CNNInventory::UpdateRowVisibility(int count)
         if (m_DealerMode)
             noPrice = false;
 
-        uintptr_t const hidePriceValue = (hidePrice || noPrice) ? 1 : 0;
+        bool const hidePriceValue = hidePrice || noPrice;
 
         if (m_ItemName[row] != nullptr)
-            m_ItemName[row]->SetProperty(WIN_PROP_HIDE, hide ? 1 : 0, 0);
+            m_ItemName[row]->SetProperty(WIN_PROP_HIDE, hide, 0);
         if (m_ItemPrice[row] != nullptr)
             m_ItemPrice[row]->SetProperty(WIN_PROP_HIDE, hidePriceValue, 0);
         if (m_ItemQuantity[row] != nullptr && hide)
@@ -3248,9 +3248,9 @@ void CNNInventory::UpdateRowVisibility(int count)
         if (m_ItemGoodDeal[row] != nullptr)
             m_ItemGoodDeal[row]->SetProperty(WIN_PROP_HIDE, hidePriceValue, 0);
         if (m_ItemDamage[row] != nullptr)
-            m_ItemDamage[row]->SetProperty(WIN_PROP_HIDE, hide ? 1 : 0, 0);
+            m_ItemDamage[row]->SetProperty(WIN_PROP_HIDE, hide, 0);
         if (m_CargoMissionText[row] != nullptr)
-            m_CargoMissionText[row]->SetProperty(WIN_PROP_HIDE, hide ? 1 : 0, 0);
+            m_CargoMissionText[row]->SetProperty(WIN_PROP_HIDE, hide, 0);
 
         if (m_EquipToggle[row] != nullptr)
         {
@@ -3270,12 +3270,11 @@ void CNNInventory::UpdateRowVisibility(int count)
         if (m_ItemView[row] == nullptr || m_ItemButton[row] == nullptr || m_ItemMesh[row] == nullptr)
             continue;
 
-        uintptr_t const hideValue = hide ? 1 : 0;
         m_ItemButton[row]->Show();
-        m_ItemMesh[row]->SetProperty(WIN_PROP_HIDE, hideValue, 0);
+        m_ItemMesh[row]->SetProperty(WIN_PROP_HIDE, hide, 0);
         m_ItemView[row]->Show();
-        m_ItemView[row]->SetProperty(WIN_PROP_DISABLE, hideValue, 0);
-        m_ItemButton[row]->SetProperty(WIN_PROP_DISABLE, hideValue, 0);
+        m_ItemView[row]->SetProperty(WIN_PROP_DISABLE, hide, 0);
+        m_ItemButton[row]->SetProperty(WIN_PROP_DISABLE, hide, 0);
         if (hide)
         {
             m_ItemView[row]->SetProperty(WIN_PROP_TOOL_TIP, 0, 0);

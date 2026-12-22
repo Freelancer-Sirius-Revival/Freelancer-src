@@ -363,7 +363,6 @@ NNItemFilter NNItemFilterMode(unsigned archID);
 // whose projectile archetype is ammoArchID.
 bool NNListHasLauncherFor(EquipDescList const* list, unsigned ammoArchID);
 
-
 // Open the dealer: nothing while an "NN_Dealer" window exists; else the "NN_Inventory" window
 // (made under the USER_INVENTORY panel button when missing or WIN3D_UNREGISTERED) and an
 // "NN_Dealer" beside it, then the inventory's SetProperty with INV_PROP_SET_TRADE_MODE

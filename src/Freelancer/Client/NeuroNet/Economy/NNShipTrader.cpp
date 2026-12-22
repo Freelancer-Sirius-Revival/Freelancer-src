@@ -621,7 +621,7 @@ void CNNShipTrader::RefreshRows()
         FormatGroupedNumber(priceText, m_RowPrices[row], -1);
         m_ShipPrices[row]->SetProperty(TEXT_PROP_SET_TEXT, PointerArg(priceText), 0);
 
-        uintptr_t const locked = m_RowStatus[row] != SHIP_ROW_BUYABLE ? 1 : 0;
+        bool const locked = m_RowStatus[row] != SHIP_ROW_BUYABLE;
         unsigned char const frameColor[4] = {0x80, 0x80, 0x80, 0xff};
         m_NameFrames[row]->SetProperty(WIN_PROP_COLOUR, PointerArg(frameColor), locked);
         m_NameIconFrames[row]->SetProperty(WIN_PROP_COLOUR, PointerArg(frameColor), locked);
@@ -822,7 +822,7 @@ void CNNShipTrader::SelectRow(int row)
     // Only row's frames are lit (WIN_PROP_LIT).
     for (int index = 0; index < m_RowCount; ++index)
     {
-        uintptr_t const checked = index == row ? 1 : 0;
+        bool const checked = index == row;
         m_NameFrames[index]->SetProperty(WIN_PROP_LIT, checked, 0);
         m_NameIconFrames[index]->SetProperty(WIN_PROP_LIT, checked, 0);
     }

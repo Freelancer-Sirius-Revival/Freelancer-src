@@ -1619,7 +1619,6 @@ void CNNDealer::RefreshMarketList()
         // The package price; health and flags are unset, the row is usable when CanBuyGood
         // passed the good.
         int const price = GetMarketPackagePrice(entry->Info.GoodID);
-
         bool const rowSelected =
             FillItemRow(&counter, archID, filter, stock, price, 0, false, false, false, entry->CanBuy, 0, false);
 

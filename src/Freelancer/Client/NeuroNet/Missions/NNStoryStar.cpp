@@ -1274,12 +1274,10 @@ void CNNStoryStar::SetMissionMode(bool mission)
     // With both toggles, the chosen one highlighted (WIN_PROP_LIT).
     if (m_MissionButton != nullptr && m_LogButton != nullptr)
     {
-        uintptr_t const on = mission ? 1u : 0u;
-        uintptr_t const off = mission ? 0u : 1u;
-        m_MissionButton->SetProperty(WIN_PROP_LIT, on, 0);
-        m_MissionText->SetProperty(WIN_PROP_LIT, on, 0);
-        m_LogButton->SetProperty(WIN_PROP_LIT, off, 0);
-        m_LogText->SetProperty(WIN_PROP_LIT, off, 0);
+        m_MissionButton->SetProperty(WIN_PROP_LIT, mission, 0);
+        m_MissionText->SetProperty(WIN_PROP_LIT, mission, 0);
+        m_LogButton->SetProperty(WIN_PROP_LIT, !mission, 0);
+        m_LogText->SetProperty(WIN_PROP_LIT, !mission, 0);
     }
 
     RebuildHistoryText();

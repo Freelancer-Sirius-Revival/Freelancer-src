@@ -794,9 +794,8 @@ bool CNNMainButton::HasActivePanel() const
 // Retail: 0x0045da10
 void CNNMainButton::SetGroupButtonAlert(bool alert)
 {
-    uintptr_t const flag = alert ? 1u : 0u;
-    m_GroupButton->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&g_NNPaletteRed), flag);
-    m_GroupRoot->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&g_NNPaletteRed), flag);
+    m_GroupButton->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&g_NNPaletteRed), alert);
+    m_GroupRoot->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&g_NNPaletteRed), alert);
 }
 
 // Swap both icons, restoring the saved transform after each mesh loads.

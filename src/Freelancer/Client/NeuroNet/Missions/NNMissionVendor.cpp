@@ -462,7 +462,7 @@ void CNNMissionVendor::RefreshRows()
         FormatReward(offer, buffer);
         m_SummaryRewards[row]->SetProperty(TEXT_PROP_SET_TEXT, PointerArg(buffer), 0);
 
-        uintptr_t const selected = (index == m_Selected) ? 1u : 0u;
+        bool const selected = index == m_Selected;
         m_IconFrames[row]->SetProperty(WIN_PROP_LIT, selected, 0);
         m_SummaryBoxes[row]->SetProperty(WIN_PROP_LIT, selected, 0);
 

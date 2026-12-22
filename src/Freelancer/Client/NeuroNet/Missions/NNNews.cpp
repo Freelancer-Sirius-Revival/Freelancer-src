@@ -437,7 +437,7 @@ void CNNNews::RefreshRows()
             moved.y = (float)((double)stored->y - SINGLE_LINE_HEADLINE_DROP);
         m_Headlines[row]->SetProperty(WIN_PROP_OFFSET, PointerArg(&moved), 0);
 
-        uintptr_t const selected = (index == m_Selected) ? 1u : 0u;
+        bool const selected = index == m_Selected;
         m_IconFrames[row]->SetProperty(WIN_PROP_LIT, selected, 0);
         m_HeadlineBoxes[row]->SetProperty(WIN_PROP_LIT, selected, 0);
 
