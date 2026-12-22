@@ -13,6 +13,7 @@
 #include <cstddef>
 #include <list>
 #include <string>
+#include <vector>
 
 // ---------------------------------------------------------------------------
 // Exclusion namespace classes
@@ -129,8 +130,8 @@ public:
     void Sort(Vector const* observer) override;  // retail: sort
 
     CAsteroidExclusionZoneMgr();
-    CAsteroidExclusionZoneMgr(const CAsteroidExclusionZoneMgr& other);
-    CAsteroidExclusionZoneMgr& operator=(const CAsteroidExclusionZoneMgr& other);
+    CAsteroidExclusionZoneMgr(const CAsteroidExclusionZoneMgr&) = delete;
+    CAsteroidExclusionZoneMgr& operator=(const CAsteroidExclusionZoneMgr&) = delete;
 
     AsteroidExclusionZone* back();
     int  GetMaxBillboardCount();  // retail: get_max_billboard_count
@@ -156,10 +157,7 @@ private:
     bool IsBillboardExcluded(const Vector& pos, float* outDensity);
     bool IsDynamicAsteroidExcluded(const Vector& pos);  // retail: is_dynamic_asteroid_excluded
 
-    unsigned char           m_ZonesAllocator;       // VC6 vector allocator byte, never read
-    AsteroidExclusionZone** m_Begin;
-    AsteroidExclusionZone** m_End;
-    AsteroidExclusionZone** m_CapacityEnd;
+    std::vector<AsteroidExclusionZone*> m_Zones;    // owned
     // Both hold squared distances (compared directly against AsteroidExclusionZone::MaxDistSq,
     // itself squared). The setters square their argument before storing.
     float                   m_MaxCliDist;           // default 4000000.0f (2000^2)
@@ -182,8 +180,8 @@ public:
     void Sort(Vector const* observer) override;  // retail: sort
 
     CNebulaExclusionZoneMgr();
-    CNebulaExclusionZoneMgr(const CNebulaExclusionZoneMgr& other);
-    CNebulaExclusionZoneMgr& operator=(const CNebulaExclusionZoneMgr& other);
+    CNebulaExclusionZoneMgr(const CNebulaExclusionZoneMgr&) = delete;
+    CNebulaExclusionZoneMgr& operator=(const CNebulaExclusionZoneMgr&) = delete;
 
     NebulaExclusionZone* back();
     // nearOnly uses a fixed squared distance of 10, independent of SetMaxDistance.
@@ -193,10 +191,7 @@ public:
     void SetMaxDistance(float dist);  // retail: set_max_distance
 
 private:
-    unsigned char         m_ZonesAllocator;         // VC6 vector allocator byte, never read
-    NebulaExclusionZone** m_Begin;
-    NebulaExclusionZone** m_End;
-    NebulaExclusionZone** m_CapacityEnd;
+    std::vector<NebulaExclusionZone*> m_Zones;      // owned
     // Squared distance (SetMaxDistance squares its argument). Starts at 0.0f. Nothing in Common
     // reads it.
     float                 m_MaxDist;
