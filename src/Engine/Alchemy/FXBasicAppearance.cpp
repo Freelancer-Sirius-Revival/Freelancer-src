@@ -23,6 +23,10 @@ namespace AlchemyImpl
         // screen axis.
         const float STREAK_SHIFT_SCALE = 0.0333333f;
 
+        // cos 30 degrees: half the side of an equilateral triangle in units of the distance
+        // from its centre to a corner.
+        const float TRIANGLE_HALF_SIDE = 0.8660254f;
+
         // A particle with a lower alpha is not drawn.
         const float MIN_ALPHA = 0.01f;
 
@@ -253,8 +257,8 @@ namespace AlchemyImpl
         }
     }
 
-    // One triangle per particle, also for a scale of 0 and behind the camera. The third corner is
-    // offset by the alpha, not by the size.
+    // One equilateral triangle per particle, its corners twice the size away from the particle.
+    // Also drawn for a scale of 0 and behind the camera.
     // Retail: 0x06216f20
     void CFXBasicAppearance::FillTriangleGeometry()
     {
@@ -282,9 +286,10 @@ namespace AlchemyImpl
             if (frameLookup && UpdateParticleFrame(m_Descriptor->AxisOverrideRamp, lifeShare, lastFrame, &frame))
                 LoadTriangleUVs(m_Descriptor->Flags, frame, u, v);
 
-            const Vector right = Vector{cosine, -sine, 0.0f} * (size * 2.0f);
-            const Vector up = {sine, cosine, 0.0f};
-            const Vector corners[] = {center + right - up * size, center - right - up * size, center + up * alpha};
+            const float radius = size * 2.0f;
+            const Vector right = Vector{cosine, -sine, 0.0f} * (radius * TRIANGLE_HALF_SIDE);
+            const Vector up = Vector{sine, cosine, 0.0f} * radius;
+            const Vector corners[] = {center + right - up * 0.5f, center - right - up * 0.5f, center + up};
             unsigned short indices[3];
             for (int corner = 0; corner < 3; ++corner)
             {
