@@ -150,13 +150,20 @@ typedef decltype(&DestroyInstance) ControllerDestroyInstanceFn;
 
 namespace
 {
+    // Does nothing for a DLL without DestroyInstance.
+    void DestroyControllerInstance(HMODULE mod, IDLL* instance)
+    {
+        ControllerDestroyInstanceFn DestroyInstance =
+            (ControllerDestroyInstanceFn)GetProcAddress(mod, "DestroyInstance");
+        if (DestroyInstance != nullptr)
+            DestroyInstance(instance);
+    }
+
     void DestroyPendingControllers()
     {
         for (std::list<LoadedController>::iterator const controller : s_DestroyPending)
         {
-            ControllerDestroyInstanceFn DestroyInstance =
-                (ControllerDestroyInstanceFn)GetProcAddress(controller->ModuleHandle, "DestroyInstance");
-            DestroyInstance(controller->InterfacePtr);
+            DestroyControllerInstance(controller->ModuleHandle, controller->InterfacePtr);
             char moduleName[MAX_PATH];
             GetModuleFileNameA(controller->ModuleHandle, moduleName, MAX_PATH);
             FreeLibrary(controller->ModuleHandle);
@@ -208,7 +215,7 @@ extern "C" bool __cdecl Server_ControllerExists(const unsigned int& flid)
 typedef decltype(&CreateInstance) ControllerCreateInstanceFn;
 
 // Loads the DLL and creates the controller. 0 on a failure, which leaves out a DLL that is
-// missing. The DLL must have both CreateInstance and DestroyInstance; this is not tested.
+// missing or that does not export CreateInstance.
 // Retail: 0x06d43ce0
 unsigned int Server_ControllerCreate(const char* dllPath, const char* instanceName,
                                              void* parms, pub::Controller::Priority priority)
@@ -224,6 +231,18 @@ unsigned int Server_ControllerCreate(const char* dllPath, const char* instanceNa
         return 0;
     }
 
+    ControllerCreateInstanceFn CreateInstance =
+        (ControllerCreateInstanceFn)GetProcAddress(mod, "CreateInstance");
+    if (CreateInstance == nullptr)
+    {
+        g_Fdump(FDUMP_ERROR,
+                "%s(%d) : *** ERROR: DLL '%s' does not export CreateInstance; its controller '%s' is "
+                "left out\n",
+                __FILE__, __LINE__, dllPath, instanceName);
+        FreeLibrary(mod);
+        return 0;
+    }
+
     const bool deferred = (s_ReentrancyGuard != 0);
     std::list<LoadedController>& controllers = deferred ? s_DeferredControllers : s_ActiveControllers;
     std::list<LoadedController>::iterator const controller = controllers.insert(
@@ -233,14 +252,10 @@ unsigned int Server_ControllerCreate(const char* dllPath, const char* instanceNa
     RefreshLoadingProgress();
     char moduleName[MAX_PATH];
     GetModuleFileNameA(mod, moduleName, MAX_PATH);
-    ControllerCreateInstanceFn CreateInstance =
-        (ControllerCreateInstanceFn)GetProcAddress(mod, "CreateInstance");
     controller->InterfacePtr = CreateInstance(flid, instanceName, parms);
     if (controller->InterfacePtr != nullptr) return flid;
 
-    ControllerDestroyInstanceFn DestroyInstance =
-        (ControllerDestroyInstanceFn)GetProcAddress(mod, "DestroyInstance");
-    DestroyInstance(controller->InterfacePtr);
+    DestroyControllerInstance(mod, controller->InterfacePtr);
     GetModuleFileNameA(mod, moduleName, MAX_PATH);
     FreeLibrary(mod);
     controllers.erase(controller);
