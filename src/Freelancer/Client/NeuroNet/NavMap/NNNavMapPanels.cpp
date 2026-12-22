@@ -25,7 +25,7 @@
 #include <string.h>
 #include <wchar.h>
 
-// Variables local to this file.
+// Variables and helpers local to this file.
 namespace
 {
     // The filter title per mode (SetFilterMode), indexed by NavMapFilterMode ([NavMap]
@@ -45,6 +45,45 @@ namespace
     };
 
     DecompExtended::Registration s_NavMapPanelKeysRegistration(NAV_MAP_PANEL_KEYS);
+
+    // Whether the player is in the system or has a waypoint there.
+    bool IsSystemOnPlayerRoute(Universe::ISystem const* system)
+    {
+        if (GetPlayerStarSystemID() == system->GetID())
+            return true;
+        int const count = GetPlayerWaypointCount();
+        for (int index = 0; index < count; ++index)
+        {
+            PlayerWaypointRecord const* const record = GetPlayerWaypoint(index);
+            if (record->SystemID == system->GetID())
+                return true;
+        }
+        return false;
+    }
+
+    // The objective text of a player waypoint in the second scratch buffer: "Waypoint %d", the
+    // system line (IDS_SYSTEM_NAME_FORMAT with the system name) and the sector.
+    void FormatPlayerWaypoint(PlayerWaypointRecord const* record)
+    {
+        GetIDsStringWWithRawFallback(IDS_NAVMAP_PLAYER_WAYPOINT_N, g_NNTextScratchA, g_NNTextScratchCapacity);
+        _swprintf(g_NNTextScratchB, g_NNTextScratchA, record->AutoID);
+        wchar_t sector[0x100];
+        NavMapSectorName(&record->Pos, sector);
+        Universe::ISystem const* const system = Universe::GetSystem(record->SystemID);
+        if (system != nullptr)
+        {
+            GetIDsStringWWithRawFallback(IDS_SYSTEM_NAME_FORMAT, g_NNTextScratchA,
+                                         g_NNTextScratchCapacity);
+            wcscat(g_NNTextScratchB, L"\n");
+            wchar_t systemName[0x100];
+            GetIDsStringWWithRawFallback((unsigned)system->GetStridName(), systemName,
+                                         (int)_countof(systemName));
+            _swprintf(g_NNTextScratchB + wcslen(g_NNTextScratchB), g_NNTextScratchA,
+                      systemName);
+        }
+        wcscat(g_NNTextScratchB, L"\n");
+        wcscat(g_NNTextScratchB, sector);
+    }
 } // namespace
 
 // ----------------------------------------------------------------------------------------
@@ -98,6 +137,19 @@ void CNNNavMap::BuildJumpLinks()
     }
 }
 
+bool CNNNavMap::IsSystemOnBestPath(Universe::ISystem const* system)
+{
+    if (GetPlayerStarSystemID() == system->GetID())
+        return true;
+    int const count = BestPathGetWaypointCount();
+    for (int index = 0; index < count; ++index)
+    {
+        if (BestPathWaypointSystem(index) == system)
+            return true;
+    }
+    return false;
+}
+
 // Merge reverse links and give the best path priority over the player's waypoint route.
 // Retail: 0x004976e0
 void CNNNavMap::AddJumpLink(NavMapItem* from, NavMapItem* to)
@@ -122,82 +174,10 @@ void CNNNavMap::AddJumpLink(NavMapItem* from, NavMapItem* to)
     link->BothWays = false;
     link->Kind = NAV_MAP_LINK_PLAIN;
 
-    // Both ends on the best path (a best-path waypoint's system, or the
-    // player's own system) -> NAV_MAP_LINK_BEST_PATH.
-    bool fromOnPath = GetPlayerStarSystemID() == from->System->GetID();
-    if (!fromOnPath)
-    {
-        int const count = BestPathGetWaypointCount();
-        for (int index = 0; index < count; ++index)
-        {
-            if (BestPathWaypointSystem(index) == from->System)
-            {
-                fromOnPath = true;
-                break;
-            }
-        }
-    }
-    bool kindSet = false;
-    if (fromOnPath)
-    {
-        bool toOnPath = GetPlayerStarSystemID() == to->System->GetID();
-        if (!toOnPath)
-        {
-            int const count = BestPathGetWaypointCount();
-            for (int index = 0; index < count; ++index)
-            {
-                if (BestPathWaypointSystem(index) == to->System)
-                {
-                    toOnPath = true;
-                    break;
-                }
-            }
-        }
-        if (toOnPath)
-        {
-            link->Kind = NAV_MAP_LINK_BEST_PATH;
-            kindSet = true;
-        }
-    }
-
-    // Otherwise both ends on the player's waypoint route (a waypoint in
-    // the system, or the player's own system) -> NAV_MAP_LINK_WAYPOINT.
-    if (!kindSet)
-    {
-        bool fromOnRoute = GetPlayerStarSystemID() == from->System->GetID();
-        if (!fromOnRoute)
-        {
-            int const count = GetPlayerWaypointCount();
-            for (int index = 0; index < count; ++index)
-            {
-                PlayerWaypointRecord const* const record = GetPlayerWaypoint(index);
-                if (record->SystemID == from->System->GetID())
-                {
-                    fromOnRoute = true;
-                    break;
-                }
-            }
-        }
-        if (fromOnRoute)
-        {
-            bool toOnRoute = GetPlayerStarSystemID() == to->System->GetID();
-            if (!toOnRoute)
-            {
-                int const count = GetPlayerWaypointCount();
-                for (int index = 0; index < count; ++index)
-                {
-                    PlayerWaypointRecord const* const record = GetPlayerWaypoint(index);
-                    if (record->SystemID == to->System->GetID())
-                    {
-                        toOnRoute = true;
-                        break;
-                    }
-                }
-            }
-            if (toOnRoute)
-                link->Kind = NAV_MAP_LINK_WAYPOINT;
-        }
-    }
+    if (IsSystemOnBestPath(from->System) && IsSystemOnBestPath(to->System))
+        link->Kind = NAV_MAP_LINK_BEST_PATH;
+    else if (IsSystemOnPlayerRoute(from->System) && IsSystemOnPlayerRoute(to->System))
+        link->Kind = NAV_MAP_LINK_WAYPOINT;
 
     m_JumpLinks.push_back(link);
 }
@@ -317,6 +297,29 @@ void CNNNavMap::HideObjectTools()
     m_ObjectToolsShown = false;
 }
 
+void CNNNavMap::UpdateObjectiveScroll(int count)
+{
+    int firstScroll = count - OBJECTIVE_ROWS;
+    if (firstScroll < 0)
+        firstScroll = 0;
+    m_ObjectiveScroll->SetProperty(SCROLL_PROP_SET_RANGE, 0, (uintptr_t)(count - 1));
+    if (firstScroll == 0)
+        m_ObjectiveScroll->Disable();
+    else
+        m_ObjectiveScroll->Enable();
+    if (m_ObjectiveFirstRow >= count)
+        m_ObjectiveFirstRow = 0;
+}
+
+void CNNNavMap::HideObjectiveRows(int firstRow)
+{
+    for (int row = firstRow; row < OBJECTIVE_ROWS; ++row)
+    {
+        m_ObjectiveText[row]->Hide();
+        m_MissionObjective[row]->Hide();
+    }
+}
+
 // Refresh the visible rows and scroll range from player waypoints or listed best-path stops.
 // Retail: 0x0049f7a0
 void CNNNavMap::RefreshObjectives()
@@ -326,19 +329,8 @@ void CNNNavMap::RefreshObjectives()
 
     if (!m_BestPathObjectives)
     {
-        // The player's waypoints -- the scroll range, and the first row
-        // back to 0 when it ran past the end.
         int const count = GetPlayerWaypointCount();
-        int firstScroll = count - OBJECTIVE_ROWS;
-        if (firstScroll < 0)
-            firstScroll = 0;
-        m_ObjectiveScroll->SetProperty(SCROLL_PROP_SET_RANGE, 0, (uintptr_t)(count - 1));
-        if (firstScroll == 0)
-            m_ObjectiveScroll->Disable();
-        else
-            m_ObjectiveScroll->Enable();
-        if (m_ObjectiveFirstRow >= count)
-            m_ObjectiveFirstRow = 0;
+        UpdateObjectiveScroll(count);
 
         // Up to three rows from m_ObjectiveFirstRow.
         for (int index = m_ObjectiveFirstRow; index < count; ++index)
@@ -346,29 +338,7 @@ void CNNNavMap::RefreshObjectives()
             g_NNTextScratchB[0] = L'\0';
             PlayerWaypointRecord const* const record = GetPlayerWaypoint(index);
             if (record != nullptr)
-            {
-                // "Waypoint %d", the system line ("\n" + IDS_SYSTEM_NAME_FORMAT with the system
-                // name) and the sector ("\n" + NavMapSectorName).
-                GetIDsStringWWithRawFallback(IDS_NAVMAP_PLAYER_WAYPOINT_N, g_NNTextScratchA, g_NNTextScratchCapacity);
-                _swprintf(g_NNTextScratchB, g_NNTextScratchA, record->AutoID);
-                wchar_t sector[0x100];
-                NavMapSectorName(&record->Pos, sector);
-                Universe::ISystem const* const system =
-                    Universe::GetSystem(record->SystemID);
-                if (system != nullptr)
-                {
-                    GetIDsStringWWithRawFallback(IDS_SYSTEM_NAME_FORMAT, g_NNTextScratchA,
-                                                 g_NNTextScratchCapacity);
-                    wcscat(g_NNTextScratchB, L"\n");
-                    wchar_t systemName[0x100];
-                    GetIDsStringWWithRawFallback((unsigned)system->GetStridName(),
-                                                 systemName, (int)_countof(systemName));
-                    _swprintf(g_NNTextScratchB + wcslen(g_NNTextScratchB), g_NNTextScratchA,
-                              systemName);
-                }
-                wcscat(g_NNTextScratchB, L"\n");
-                wcscat(g_NNTextScratchB, sector);
-            }
+                FormatPlayerWaypoint(record);
 
             // The row's text in the idle colour, both shown.
             m_ObjectiveText[row]->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(g_NNTextScratchB),
@@ -383,12 +353,7 @@ void CNNNavMap::RefreshObjectives()
                 return;
         }
 
-        // The rows left, hidden.
-        for (; row < OBJECTIVE_ROWS; ++row)
-        {
-            m_ObjectiveText[row]->Hide();
-            m_MissionObjective[row]->Hide();
-        }
+        HideObjectiveRows(row);
         return;
     }
 
@@ -432,23 +397,9 @@ void CNNNavMap::RefreshObjectives()
         ++row;
     }
 
-    for (; row < OBJECTIVE_ROWS; ++row)
-    {
-        m_ObjectiveText[row]->Hide();
-        m_MissionObjective[row]->Hide();
-    }
+    HideObjectiveRows(row);
 
-    // The scroll range over the listed records.
-    int firstScroll = listed - OBJECTIVE_ROWS;
-    if (firstScroll < 0)
-        firstScroll = 0;
-    m_ObjectiveScroll->SetProperty(SCROLL_PROP_SET_RANGE, 0, (uintptr_t)(listed - 1));
-    if (firstScroll == 0)
-        m_ObjectiveScroll->Disable();
-    else
-        m_ObjectiveScroll->Enable();
-    if (m_ObjectiveFirstRow >= listed)
-        m_ObjectiveFirstRow = 0;
+    UpdateObjectiveScroll(listed);
 }
 
 // Restore controls hidden by the previous mode before applying the new filter.

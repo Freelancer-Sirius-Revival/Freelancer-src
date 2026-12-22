@@ -68,6 +68,24 @@ namespace
                 (float)((double)point.z * inverse)};
     }
 
+    // Whether number is that of the first or the last waypoint of the player's route. They differ
+    // from the intermediate stops in the object tools.
+    bool IsRouteEnd(int number)
+    {
+        int const count = GetPlayerWaypointCount();
+        int maxID = -1;
+        int minID = INT_MAX;
+        for (int index = 0; index < count; ++index)
+        {
+            int const id = GetPlayerWaypoint(index)->AutoID;
+            if (id > maxID)
+                maxID = id;
+            if (id < minID)
+                minID = id;
+        }
+        return number == maxID || number == minID;
+    }
+
     bool IsSystemMarker(NavMapItemKind kind)
     {
         return kind == NAV_MAP_ITEM_SOLAR || kind == NAV_MAP_ITEM_UNUSED;
@@ -706,6 +724,31 @@ bool CNNNavMap::CursorMapFraction(float* outU, float* outV)
     return true;
 }
 
+void CNNNavMap::PlaceObjectTools(Vector const& rayPos)
+{
+    Vector pos;
+    pos.x = (float)((double)rayPos.x - (double)NAV_MAP_TOOL_SPACING);
+    pos.y = rayPos.y;
+    pos.z = rayPos.z;
+    m_InZoomButton->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&pos), 0);
+    m_OutZoomButton->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&pos), 0);
+    m_JumpGateButton->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&pos), 0);
+    pos.x = (float)((double)rayPos.x + (double)NAV_MAP_TOOL_SPACING);
+    pos.y = rayPos.y;
+    pos.z = rayPos.z;
+    m_SetWaypointButton->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&pos), 0);
+    m_SelectObjectButton->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&pos), 0);
+    pos.x = rayPos.x;
+    pos.y = (float)((double)rayPos.y + (double)NAV_MAP_TOOL_SPACING);
+    pos.z = rayPos.z;
+    m_InfoButton->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&pos), 0);
+    pos.x = rayPos.x;
+    pos.y = (float)((double)rayPos.y - (double)NAV_MAP_TOOL_SPACING);
+    pos.z = rayPos.z;
+    m_ClearWaypointButton->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&pos), 0);
+    m_BestPathButton->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&pos), 0);
+}
+
 // Remember the click and offer actions for the object, waypoint or zone under the cursor.
 // Retail: 0x0049ea50
 void CNNNavMap::ShowObjectTools()
@@ -732,33 +775,7 @@ void CNNNavMap::ShowObjectTools()
         v < NAV_MAP_TOOLS_LEGEND_V)
         return;
 
-    // The tools around the ray point -- zoom / jump left, waypoint /
-    // select right, info above, clear / best path below.
-    Vector pos;
-    pos.x = (float)((double)rayPos.x -
-                                (double)NAV_MAP_TOOL_SPACING);
-    pos.y = rayPos.y;
-    pos.z = rayPos.z;
-    m_InZoomButton->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&pos), 0);
-    m_OutZoomButton->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&pos), 0);
-    m_JumpGateButton->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&pos), 0);
-    pos.x = (float)((double)rayPos.x +
-                                (double)NAV_MAP_TOOL_SPACING);
-    pos.y = rayPos.y;
-    pos.z = rayPos.z;
-    m_SetWaypointButton->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&pos), 0);
-    m_SelectObjectButton->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&pos), 0);
-    pos.x = rayPos.x;
-    pos.y = (float)((double)rayPos.y +
-                                (double)NAV_MAP_TOOL_SPACING);
-    pos.z = rayPos.z;
-    m_InfoButton->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&pos), 0);
-    pos.x = rayPos.x;
-    pos.y = (float)((double)rayPos.y -
-                                (double)NAV_MAP_TOOL_SPACING);
-    pos.z = rayPos.z;
-    m_ClearWaypointButton->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&pos), 0);
-    m_BestPathButton->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&pos), 0);
+    PlaceObjectTools(rayPos);
 
     // What is under the cursor.
     bool info = false;
@@ -770,21 +787,8 @@ void CNNNavMap::ShowObjectTools()
     {
         if (item->Kind == NAV_MAP_ITEM_WAYPOINT)
         {
-            // The first and last waypoint differ from intermediate stops in the object tools.
             waypointMarker = true;
-            int const count = GetPlayerWaypointCount();
-            int maxID = -1;
-            int minID = INT_MAX;
-            for (int index = 0; index < count; ++index)
-            {
-                int const id = GetPlayerWaypoint(index)->AutoID;
-                if (id > maxID)
-                    maxID = id;
-                if (id < minID)
-                    minID = id;
-            }
-            if (item->Variant == maxID || item->Variant == minID)
-                waypointEnd = true;
+            waypointEnd = IsRouteEnd(item->Variant);
             NavMapItem const* const target = FindWaypointObject(item);
             if (target != nullptr && target->System != nullptr)
                 jump = true;

@@ -396,18 +396,58 @@ namespace
         "nav_terrain_mines",    "nav_terrain_badlands", "nav_terrain_ice",
         "nav_terrain_lava",     "nav_terrain_nomadast", "nav_terrain_ice"};
 
-    // Used for each of the eight tool buttons.
-    void ScaleToolButtonMesh(CWinControl* button)
+    // A filter toggle of the frame.
+    CNNButtonControl* CreateFilterButton(CNNNavMap* map, char const* name, char const* mesh,
+                                         Vector const& position, unsigned toolTipIDs)
     {
-        NavMapScaleMeshRotation(&button->GetMeshHolder(), 1.7f);
+        Vector const half = {0.018f, 0.018f, 0.0f};
+        return map->CreateButtonControl(BUTTON_FLAGS_NONE, name, mesh, nullptr, "ui_filter_select",
+                                        nullptr, &position, nullptr, &half, toolTipIDs, NO_TOOL_TIP,
+                                        NO_COMMAND);
     }
 
-    // Used three times in Create: the objective line's FontString goes multi-line,
-    // dropping its layout when it changes.
-    void SetObjectiveTextMultiLine(CWinControl* text)
+    // One of the tools around a clicked object, its mesh scaled by 1.7.
+    CNNButtonControl* CreateToolButton(CNNNavMap* map, char const* name, char const* mesh,
+                                       Vector const& position, unsigned toolTipIDs)
     {
-        FontString* const font = static_cast<CNNTextControl*>(text)->GetFontString();
-        font->EnableMultiLine();
+        Vector const half = {0.02f, 0.02f, 0.0f};
+        CNNButtonControl* const button = map->CreateButtonControl(
+            BUTTON_FLAGS_NONE, name, mesh, nullptr, "ui_select_item", nullptr, &position, nullptr,
+            &half, toolTipIDs, NO_TOOL_TIP, NO_COMMAND);
+        NavMapScaleMeshRotation(&button->GetMeshHolder(), 1.7f);
+        return button;
+    }
+
+    // The frame of an objective row.
+    CWireStaticControl* CreateObjectiveBox(CNNNavMap* map, char const* name, float y)
+    {
+        Vector const halfExtents = {0.146f, 0.068f, 0.0f};
+        Vector const position = {NAV_MAP_OBJECTIVE_PANEL_X - 0.547f, y, 0.0f};
+        return map->CreateWireStaticControl(WIRE_FLAGS_NONE, name, &position, &halfExtents,
+                                            NO_TOOL_TIP, WIRE_EDGE_DEFAULT);
+    }
+
+    // The multi-line text of an objective row.
+    CNNTextControl* CreateObjectiveText(CNNNavMap* map, char const* name, float y)
+    {
+        Vector const position = {NAV_MAP_OBJECTIVE_PANEL_X - 0.686f, y, 0.0f};
+        CNNTextControl* const text = map->CreateTextControl(
+            name, "NewsMission", &position, nullptr, 0.285f, 0.03f, 1.4f, NO_TEXT, FONT_ALIGN_START,
+            NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
+        text->SetProperty(TEXT_PROP_UNKNOWN_22, 0, 5);
+        text->GetFontString()->EnableMultiLine();
+        return text;
+    }
+
+    // The hidden label of a house in the universe view.
+    CNNTextControl* CreateFactionLabel(CNNNavMap* map, char const* name, Vector const& position,
+                                       unsigned ids)
+    {
+        CNNTextControl* const label = map->CreateTextControl(
+            name, "SubHeader", &position, nullptr, 0.132f, 0.03f, 1.9f, ids, FONT_ALIGN_START,
+            NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
+        label->Hide();
+        return label;
     }
 } // namespace
 
@@ -824,141 +864,90 @@ bool CNNNavMap::Create(CWin3D* newParent, void* data)
     }
     m_NoBestPathText->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&g_NNPaletteAmber), 1);
 
-    // The filter toggles along the top edge.
-    {
-        Vector const position = {0.092f, 0.295f, 0.0f};
-        m_LegendFilter = CreateButtonControl(
-            BUTTON_FLAGS_NONE, "NavMapLegendFilter",
-            "Interface\\NeuroNet\\NavMap\\NewNavMap\\NAV_legendtoggle.3db", nullptr,
-            "ui_filter_select", nullptr, &position, nullptr, &smallHalf,
-            (unsigned)s_FilterTooltipIds[FILTER_TOOLTIP_LEGEND], NO_TOOL_TIP, NO_COMMAND);
-    }
-    {
-        Vector const position = {0.138f, 0.295f, 0.0f};
-        m_BaseListFilter = CreateButtonControl(
-            BUTTON_FLAGS_NONE, "NavMapBaseListFilter",
-            "Interface\\NeuroNet\\NavMap\\NewNavMap\\NAV_knownbases.3db", nullptr,
-            "ui_filter_select", nullptr, &position, nullptr, &smallHalf,
-            (unsigned)s_FilterTooltipIds[FILTER_TOOLTIP_BASE_LIST], NO_TOOL_TIP, NO_COMMAND);
-    }
-    {
-        Vector const position = {-0.092f, 0.295f, 0.0f};
-        m_PhysicalFilter = CreateButtonControl(
-            BUTTON_FLAGS_NONE, "NavMapPhysicalFilter",
-            "Interface\\NeuroNet\\NavMap\\NewNavMap\\NAV_filter_physical.3db", nullptr,
-            "ui_filter_select", nullptr, &position, nullptr, &smallHalf,
-            (unsigned)s_FilterTooltipIds[FILTER_TOOLTIP_PHYSICAL], NO_TOOL_TIP, NO_COMMAND);
-    }
+    // The filter toggles along the top edge, the zone filters hidden below them.
+    m_LegendFilter =
+        CreateFilterButton(this, "NavMapLegendFilter",
+                           "Interface\\NeuroNet\\NavMap\\NewNavMap\\NAV_legendtoggle.3db",
+                           {0.092f, 0.295f, 0.0f},
+                           (unsigned)s_FilterTooltipIds[FILTER_TOOLTIP_LEGEND]);
+    m_BaseListFilter =
+        CreateFilterButton(this, "NavMapBaseListFilter",
+                           "Interface\\NeuroNet\\NavMap\\NewNavMap\\NAV_knownbases.3db",
+                           {0.138f, 0.295f, 0.0f},
+                           (unsigned)s_FilterTooltipIds[FILTER_TOOLTIP_BASE_LIST]);
+    m_PhysicalFilter =
+        CreateFilterButton(this, "NavMapPhysicalFilter",
+                           "Interface\\NeuroNet\\NavMap\\NewNavMap\\NAV_filter_physical.3db",
+                           {-0.092f, 0.295f, 0.0f},
+                           (unsigned)s_FilterTooltipIds[FILTER_TOOLTIP_PHYSICAL]);
     m_PhysicalFilter->SetProperty(WIN_PROP_LIT, 1, 0);
-    {
-        Vector const position = {-0.046f, 0.295f, 0.0f};
-        m_PoliticalFilter = CreateButtonControl(
-            BUTTON_FLAGS_NONE, "NavMapPoliticalFilter",
-            "Interface\\NeuroNet\\NavMap\\NewNavMap\\NAV_filter_political.3db", nullptr,
-            "ui_filter_select", nullptr, &position, nullptr, &smallHalf,
-            (unsigned)s_FilterTooltipIds[FILTER_TOOLTIP_POLITICAL], NO_TOOL_TIP, NO_COMMAND);
-    }
-    {
-        Vector const position = {0.0f, 0.295f, 0.0f};
-        m_PatrolFilter = CreateButtonControl(
-            BUTTON_FLAGS_NONE, "NavMapPatrolFilter",
-            "Interface\\NeuroNet\\NavMap\\NewNavMap\\NAV_patrol.3db", nullptr, "ui_filter_select",
-            nullptr, &position, nullptr, &smallHalf,
-            (unsigned)s_FilterTooltipIds[FILTER_TOOLTIP_PATROL], NO_TOOL_TIP, NO_COMMAND);
-    }
-    {
-        Vector const position = {0.046f, 0.295f, 0.0f};
-        m_MineableFilter = CreateButtonControl(
-            BUTTON_FLAGS_NONE, "NavMapmineableFilter",
-            "Interface\\NeuroNet\\NavMap\\NewNavMap\\NAV_minablezonefilter.3db", nullptr,
-            "ui_filter_select", nullptr, &position, nullptr, &smallHalf,
-            (unsigned)s_FilterTooltipIds[FILTER_TOOLTIP_MINEABLE], NO_TOOL_TIP, NO_COMMAND);
-    }
-    {
-        Vector const position = {-0.018f, 0.295f, 0.0f};
-        m_MissionFilter = CreateButtonControl(
-            BUTTON_FLAGS_NONE, "NavMapMissionFilter",
-            "Interface\\NeuroNet\\NavMap\\NewNavMap\\NAV_filter_missions.3db", nullptr,
-            "ui_filter_select", nullptr, &position, nullptr, &smallHalf, IDS_TIP_MISSION_ZONES,
-            NO_TOOL_TIP, NO_COMMAND);
-    }
-    {
-        Vector const position = {0.161f, 0.246f, 0.0f};
-        m_NeutralFilter = CreateButtonControl(
-            BUTTON_FLAGS_NONE, "NavMapAllFilter",
-            "Interface\\NeuroNet\\NavMap\\NewNavMap\\NAV_allzonefilter.3db", nullptr,
-            "ui_filter_select", nullptr, &position, nullptr, &smallHalf, IDS_TIP_NEUTRAL,
-            NO_TOOL_TIP, NO_COMMAND);
-    }
+    m_PoliticalFilter =
+        CreateFilterButton(this, "NavMapPoliticalFilter",
+                           "Interface\\NeuroNet\\NavMap\\NewNavMap\\NAV_filter_political.3db",
+                           {-0.046f, 0.295f, 0.0f},
+                           (unsigned)s_FilterTooltipIds[FILTER_TOOLTIP_POLITICAL]);
+    m_PatrolFilter =
+        CreateFilterButton(this, "NavMapPatrolFilter",
+                           "Interface\\NeuroNet\\NavMap\\NewNavMap\\NAV_patrol.3db",
+                           {0.0f, 0.295f, 0.0f},
+                           (unsigned)s_FilterTooltipIds[FILTER_TOOLTIP_PATROL]);
+    m_MineableFilter =
+        CreateFilterButton(this, "NavMapmineableFilter",
+                           "Interface\\NeuroNet\\NavMap\\NewNavMap\\NAV_minablezonefilter.3db",
+                           {0.046f, 0.295f, 0.0f},
+                           (unsigned)s_FilterTooltipIds[FILTER_TOOLTIP_MINEABLE]);
+    m_MissionFilter =
+        CreateFilterButton(this, "NavMapMissionFilter",
+                           "Interface\\NeuroNet\\NavMap\\NewNavMap\\NAV_filter_missions.3db",
+                           {-0.018f, 0.295f, 0.0f}, IDS_TIP_MISSION_ZONES);
+    m_NeutralFilter =
+        CreateFilterButton(this, "NavMapAllFilter",
+                           "Interface\\NeuroNet\\NavMap\\NewNavMap\\NAV_allzonefilter.3db",
+                           {0.161f, 0.246f, 0.0f}, IDS_TIP_NEUTRAL);
     m_NeutralFilter->Hide();
-    {
-        Vector const position = {0.207f, 0.246f, 0.0f};
-        m_HostileFilter = CreateButtonControl(
-            BUTTON_FLAGS_NONE, "NavMapHostileFilter",
-            "Interface\\NeuroNet\\NavMap\\NewNavMap\\NAV_hostilezonefilter.3db", nullptr,
-            "ui_filter_select", nullptr, &position, nullptr, &smallHalf, IDS_TIP_HOSTILE,
-            NO_TOOL_TIP, NO_COMMAND);
-    }
+    m_HostileFilter =
+        CreateFilterButton(this, "NavMapHostileFilter",
+                           "Interface\\NeuroNet\\NavMap\\NewNavMap\\NAV_hostilezonefilter.3db",
+                           {0.207f, 0.246f, 0.0f}, IDS_TIP_HOSTILE);
     m_HostileFilter->Hide();
-    {
-        Vector const position = {0.253f, 0.246f, 0.0f};
-        m_FriendlyFilter = CreateButtonControl(
-            BUTTON_FLAGS_NONE, "NavMapFriendlyFilter",
-            "Interface\\NeuroNet\\NavMap\\NewNavMap\\NAV_friendlyzonefilter.3db", nullptr,
-            "ui_filter_select", nullptr, &position, nullptr, &smallHalf, IDS_TIP_FRIENDLY,
-            NO_TOOL_TIP, NO_COMMAND);
-    }
+    m_FriendlyFilter =
+        CreateFilterButton(this, "NavMapFriendlyFilter",
+                           "Interface\\NeuroNet\\NavMap\\NewNavMap\\NAV_friendlyzonefilter.3db",
+                           {0.253f, 0.246f, 0.0f}, IDS_TIP_FRIENDLY);
     m_FriendlyFilter->Hide();
 
-    // The object tools, each mesh scaled by 1.7.
-    Vector const toolHalf = {0.02f, 0.02f, 0.0f};
+    // The object tools.
     Vector const zoomPosition = {0.25f, 0.298f, 0.0f};
     Vector const waypointPosition = {-0.68f, 0.228f, 0.0f};
-    m_InZoomButton = CreateButtonControl(BUTTON_FLAGS_NONE, "NavMapInZoom",
-                                         "Interface\\NeuroNet\\NavMap\\NewNavMap\\NAV_zoomin.cmp",
-                                         nullptr, "ui_select_item", nullptr, &zoomPosition, nullptr,
-                                         &toolHalf, IDS_TIP_ZOOM_IN, NO_TOOL_TIP, NO_COMMAND);
-    ScaleToolButtonMesh(m_InZoomButton);
-    m_OutZoomButton = CreateButtonControl(
-        BUTTON_FLAGS_NONE, "NavMapOutZoom",
-        "Interface\\NeuroNet\\NavMap\\NewNavMap\\NAV_zoomout.cmp", nullptr, "ui_select_item",
-        nullptr, &zoomPosition, nullptr, &toolHalf, IDS_TIP_ZOOM_OUT, NO_TOOL_TIP, NO_COMMAND);
-    ScaleToolButtonMesh(m_OutZoomButton);
-    m_SetWaypointButton = CreateButtonControl(
-        BUTTON_FLAGS_NONE, "NavMapSetWaypointButton",
-        "Interface\\NeuroNet\\NavMap\\NewNavMap\\NAV_addwaypoint.cmp", nullptr, "ui_select_item",
-        nullptr, &waypointPosition, nullptr, &toolHalf, IDS_TIP_SET_WAYPOINT, NO_TOOL_TIP,
-        NO_COMMAND);
-    ScaleToolButtonMesh(m_SetWaypointButton);
-    m_BestPathButton = CreateButtonControl(
-        BUTTON_FLAGS_NONE, "NavMapBestPathButton",
-        "Interface\\NeuroNet\\NavMap\\NewNavMap\\NAV_shortestpath.cmp", nullptr, "ui_select_item",
-        nullptr, &waypointPosition, nullptr, &toolHalf, IDS_TIP_SET_BEST_PATH, NO_TOOL_TIP,
-        NO_COMMAND);
-    ScaleToolButtonMesh(m_BestPathButton);
-    m_JumpGateButton = CreateButtonControl(
-        BUTTON_FLAGS_NONE, "NavMapJumpGateButton",
-        "Interface\\NeuroNet\\NavMap\\NewNavMap\\NAV_jumptosystem.cmp", nullptr, "ui_select_item",
-        nullptr, &waypointPosition, nullptr, &toolHalf, IDS_TIP_SWITCH_TO_SYSTEM_MAP, NO_TOOL_TIP,
-        NO_COMMAND);
-    ScaleToolButtonMesh(m_JumpGateButton);
-    m_SelectObjectButton = CreateButtonControl(
-        BUTTON_FLAGS_NONE, "NavMapSelectObjectButton",
-        "Interface\\NeuroNet\\NavMap\\NewNavMap\\NAV_selectorhand.cmp", nullptr, "ui_select_item",
-        nullptr, &waypointPosition, nullptr, &toolHalf, IDS_TIP_TARGET_OBJECT, NO_TOOL_TIP,
-        NO_COMMAND);
-    ScaleToolButtonMesh(m_SelectObjectButton);
-    m_InfoButton = CreateButtonControl(BUTTON_FLAGS_NONE, "NavMapInfo",
-                                       "Interface\\NeuroNet\\NavMap\\NewNavMap\\NAV_info.cmp",
-                                       nullptr, "ui_select_item", nullptr, &zoomPosition, nullptr,
-                                       &toolHalf, IDS_TIP_INFORMATION, NO_TOOL_TIP, NO_COMMAND);
-    ScaleToolButtonMesh(m_InfoButton);
-    m_ClearWaypointButton = CreateButtonControl(
-        BUTTON_FLAGS_NONE, "NavMapClearWaypointButton",
-        "Interface\\NeuroNet\\NavMap\\NewNavMap\\NAV_subtractwaypoint.cmp", nullptr,
-        "ui_select_item", nullptr, &waypointPosition, nullptr, &toolHalf, IDS_TIP_CLEAR_WAYPOINT,
-        NO_TOOL_TIP, NO_COMMAND);
-    ScaleToolButtonMesh(m_ClearWaypointButton);
+    m_InZoomButton = CreateToolButton(this, "NavMapInZoom",
+                                      "Interface\\NeuroNet\\NavMap\\NewNavMap\\NAV_zoomin.cmp",
+                                      zoomPosition, IDS_TIP_ZOOM_IN);
+    m_OutZoomButton = CreateToolButton(this, "NavMapOutZoom",
+                                       "Interface\\NeuroNet\\NavMap\\NewNavMap\\NAV_zoomout.cmp",
+                                       zoomPosition, IDS_TIP_ZOOM_OUT);
+    m_SetWaypointButton =
+        CreateToolButton(this, "NavMapSetWaypointButton",
+                         "Interface\\NeuroNet\\NavMap\\NewNavMap\\NAV_addwaypoint.cmp",
+                         waypointPosition, IDS_TIP_SET_WAYPOINT);
+    m_BestPathButton =
+        CreateToolButton(this, "NavMapBestPathButton",
+                         "Interface\\NeuroNet\\NavMap\\NewNavMap\\NAV_shortestpath.cmp",
+                         waypointPosition, IDS_TIP_SET_BEST_PATH);
+    m_JumpGateButton =
+        CreateToolButton(this, "NavMapJumpGateButton",
+                         "Interface\\NeuroNet\\NavMap\\NewNavMap\\NAV_jumptosystem.cmp",
+                         waypointPosition, IDS_TIP_SWITCH_TO_SYSTEM_MAP);
+    m_SelectObjectButton =
+        CreateToolButton(this, "NavMapSelectObjectButton",
+                         "Interface\\NeuroNet\\NavMap\\NewNavMap\\NAV_selectorhand.cmp",
+                         waypointPosition, IDS_TIP_TARGET_OBJECT);
+    m_InfoButton = CreateToolButton(this, "NavMapInfo",
+                                    "Interface\\NeuroNet\\NavMap\\NewNavMap\\NAV_info.cmp",
+                                    zoomPosition, IDS_TIP_INFORMATION);
+    m_ClearWaypointButton =
+        CreateToolButton(this, "NavMapClearWaypointButton",
+                         "Interface\\NeuroNet\\NavMap\\NewNavMap\\NAV_subtractwaypoint.cmp",
+                         waypointPosition, IDS_TIP_CLEAR_WAYPOINT);
 
     // The info text and the info card, both hidden.
     {
@@ -1047,78 +1036,28 @@ bool CNNNavMap::Create(CWin3D* newParent, void* data)
     m_OptionBridge->Hide();
 
     // The three objective boxes, their scroll bar and texts.
-    {
-        Vector const halfExtents = {0.146f, 0.068f, 0.0f};
-        float const x = NAV_MAP_OBJECTIVE_PANEL_X - 0.547f;
-        Vector const position1 = {x, 0.181f, 0.0f};
-        m_MissionObjective[0] = CreateWireStaticControl(WIRE_FLAGS_NONE, "NavMapMissionObjective1",
-                                                        &position1, &halfExtents, NO_TOOL_TIP,
-                                                        WIRE_EDGE_DEFAULT);
-        Vector const position2 = {x, 0.046f, 0.0f};
-        m_MissionObjective[1] = CreateWireStaticControl(WIRE_FLAGS_NONE, "NavMapMissionObjective2",
-                                                        &position2, &halfExtents, NO_TOOL_TIP,
-                                                        WIRE_EDGE_DEFAULT);
-        Vector const position3 = {x, -0.089f, 0.0f};
-        m_MissionObjective[2] = CreateWireStaticControl(WIRE_FLAGS_NONE, "NavMapMissionObjective3",
-                                                        &position3, &halfExtents, NO_TOOL_TIP,
-                                                        WIRE_EDGE_DEFAULT);
-    }
+    m_MissionObjective[0] = CreateObjectiveBox(this, "NavMapMissionObjective1", 0.181f);
+    m_MissionObjective[1] = CreateObjectiveBox(this, "NavMapMissionObjective2", 0.046f);
+    m_MissionObjective[2] = CreateObjectiveBox(this, "NavMapMissionObjective3", -0.089f);
     {
         Vector const position = {NAV_MAP_OBJECTIVE_PANEL_X + 0.3261f, -0.058f, 0.0f};
         m_ObjectiveScroll = CreateUIScroll("NavMapMissionObjectiveScroll", &position, 0.019f,
                                            0.285f, 0, 5, OBJECTIVE_ROWS, WIN_VERTICAL);
     }
-    {
-        float const x = NAV_MAP_OBJECTIVE_PANEL_X - 0.686f;
-        Vector const position1 = {x, 0.25100002f, 0.0f}; // one ulp above 0.251f
-        m_ObjectiveText[0] = CreateTextControl("NavMapMissionObjectiveText1", "NewsMission",
-                                               &position1, nullptr, 0.285f, 0.03f, 1.4f, NO_TEXT,
-                                               FONT_ALIGN_START, NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
-        m_ObjectiveText[0]->SetProperty(TEXT_PROP_UNKNOWN_22, 0, 5);
-        SetObjectiveTextMultiLine(m_ObjectiveText[0]);
-        Vector const position2 = {x, 0.116f, 0.0f};
-        m_ObjectiveText[1] = CreateTextControl("NavMapMissionObjectiveText2", "NewsMission",
-                                               &position2, nullptr, 0.285f, 0.03f, 1.4f, NO_TEXT,
-                                               FONT_ALIGN_START, NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
-        m_ObjectiveText[1]->SetProperty(TEXT_PROP_UNKNOWN_22, 0, 5);
-        SetObjectiveTextMultiLine(m_ObjectiveText[1]);
-        Vector const position3 = {x, -0.019000001f, 0.0f}; // one ulp below -0.019f
-        m_ObjectiveText[2] = CreateTextControl("NavMapMissionObjectiveText3", "NewsMission",
-                                               &position3, nullptr, 0.285f, 0.03f, 1.4f, NO_TEXT,
-                                               FONT_ALIGN_START, NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
-        m_ObjectiveText[2]->SetProperty(TEXT_PROP_UNKNOWN_22, 0, 5);
-        SetObjectiveTextMultiLine(m_ObjectiveText[2]);
-    }
+    // The first y is one ulp above 0.251f, the last one ulp below -0.019f.
+    m_ObjectiveText[0] = CreateObjectiveText(this, "NavMapMissionObjectiveText1", 0.25100002f);
+    m_ObjectiveText[1] = CreateObjectiveText(this, "NavMapMissionObjectiveText2", 0.116f);
+    m_ObjectiveText[2] = CreateObjectiveText(this, "NavMapMissionObjectiveText3", -0.019000001f);
 
     // The four faction labels of the universe view, hidden.
-    {
-        Vector const position = {-0.055f, -0.09f, 0.0f};
-        m_FactionLabels[0] = CreateTextControl("NavMapLibertyLabel", "SubHeader", &position,
-                                               nullptr, 0.132f, 0.03f, 1.9f, IDS_LIBERTY,
-                                               FONT_ALIGN_START, NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
-    }
-    m_FactionLabels[0]->Hide();
-    {
-        Vector const position = {-0.245f, -0.123f, 0.0f};
-        m_FactionLabels[1] = CreateTextControl("NavMapBretoniaLabel", "SubHeader", &position,
-                                               nullptr, 0.132f, 0.03f, 1.9f, IDS_BRETONIA,
-                                               FONT_ALIGN_START, NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
-    }
-    m_FactionLabels[1]->Hide();
-    {
-        Vector const position = {0.005f, 0.121f, 0.0f};
-        m_FactionLabels[2] = CreateTextControl("NavMapKusariLabel", "SubHeader", &position, nullptr,
-                                               0.132f, 0.03f, 1.9f, IDS_KUSARI, FONT_ALIGN_START,
-                                               NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
-    }
-    m_FactionLabels[2]->Hide();
-    {
-        Vector const position = {0.065f, -0.15f, 0.0f};
-        m_FactionLabels[3] = CreateTextControl("NavMapRheinlandLabel", "SubHeader", &position,
-                                               nullptr, 0.132f, 0.03f, 1.9f, IDS_RHEINLAND,
-                                               FONT_ALIGN_START, NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
-    }
-    m_FactionLabels[3]->Hide();
+    m_FactionLabels[0] = CreateFactionLabel(this, "NavMapLibertyLabel", {-0.055f, -0.09f, 0.0f},
+                                            IDS_LIBERTY);
+    m_FactionLabels[1] = CreateFactionLabel(this, "NavMapBretoniaLabel", {-0.245f, -0.123f, 0.0f},
+                                            IDS_BRETONIA);
+    m_FactionLabels[2] = CreateFactionLabel(this, "NavMapKusariLabel", {0.005f, 0.121f, 0.0f},
+                                            IDS_KUSARI);
+    m_FactionLabels[3] = CreateFactionLabel(this, "NavMapRheinlandLabel", {0.065f, -0.15f, 0.0f},
+                                            IDS_RHEINLAND);
 
     {
         Vector const position = {-0.274f, 0.266f, 0.0f};

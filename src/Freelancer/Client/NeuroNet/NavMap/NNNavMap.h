@@ -783,6 +783,17 @@ private:
     void RefreshSystemName();
     void BeginViewFade(NavMapView view);
 
+    // Whether the player is in the system or a best-path waypoint names it.
+    bool IsSystemOnBestPath(Universe::ISystem const* system);
+    // The scroll range over count objectives. The first row goes back to 0 when it ran past the
+    // end.
+    void UpdateObjectiveScroll(int count);
+    // Hides the objective rows from firstRow on.
+    void HideObjectiveRows(int firstRow);
+    // The tools around the ray point: zoom / jump left, waypoint / select right, info above,
+    // clear / best path below.
+    void PlaceObjectTools(Vector const& rayPos);
+
     // Rebuild the objective list and jump links after a waypoint change.
     void RefreshWaypointButtons();
     // The item's visit bits and shown flag refreshed from the visit map, then its info card.
