@@ -459,22 +459,6 @@ LauncherEffectCompanion::~LauncherEffectCompanion()
     Clear();
 }
 
-CCliLauncherFX::CCliLauncherFX()
-    : m_DryFireSoundArch(nullptr)
-    , m_OneShotSoundArch(nullptr)
-    , m_FireVoice(nullptr)
-    , m_ConstEffectArch(nullptr)
-    , m_MunitionExplosion(nullptr)
-    , m_MuzzleEffect(nullptr)
-    , m_DefaultEffectArch(nullptr)
-{
-    m_AnimJointIndex.Value = LAUNCHER_ANIM_HANDLE_NONE;
-    m_Companion.EffectArchetype = nullptr;
-    m_Companion.Sound = nullptr;
-    m_Companion.Effect = nullptr;
-    m_Companion.Light = nullptr;
-}
-
 // Helpers local to this file.
 namespace
 {
@@ -818,14 +802,19 @@ namespace
 
 } // namespace
 
-// The constructor's work after the object's allocation; the default constructor has already
-// cleared the members and set the animation handle to LAUNCHER_ANIM_HANDLE_NONE.
 // Retail: 0x0052c830
-void CCliLauncherFX::Fill(CEquip* equip, CClientGameobj* host)
+CCliLauncherFX::CCliLauncherFX(CEquip* equip, CClientGameobj* host)
+    : CClientEquip(equip, host)
+    , m_AnimJointIndex{LAUNCHER_ANIM_HANDLE_NONE}
+    , m_DryFireSoundArch(nullptr)
+    , m_OneShotSoundArch(nullptr)
+    , m_FireVoice(nullptr)
+    , m_ConstEffectArch(nullptr)
+    , m_MunitionExplosion(nullptr)
+    , m_MuzzleEffect(nullptr)
+    , m_DefaultEffectArch(nullptr)
+    , m_Companion{}
 {
-    // Connect, separation explosion.
-    BaseFill(equip, host);
-
     // A non-empty use_animation plays on the equipment's root into m_AnimJointIndex.
     CELauncher* const launch = LaunchEquip();
     Archetype::CLauncherArchetype const* const launchArch =
@@ -897,43 +886,36 @@ void CCliLauncherFX::Fill(CEquip* equip, CClientGameobj* host)
 }
 
 // Retail: 0x0052d570
-CCliLauncherFX* CliMineEquipFXConstruct(CEquip* equip, CClientGameobj* host)
+CCliMineDropperFX::CCliMineDropperFX(CEquip* equip, CClientGameobj* host)
+    : CCliLauncherFX(equip, host)
 {
-    CCliLauncherFX* wrapper = new CCliMineDropperFX();
-    wrapper->Fill(equip, host);
-    return wrapper;
 }
 
 // Retail: 0x0052d6e0
-CCliLauncherFX* CliCmEquipFXConstruct(CEquip* equip, CClientGameobj* host)
+CCliCmDropperFX::CCliCmDropperFX(CEquip* equip, CClientGameobj* host)
+    : CCliLauncherFX(equip, host)
 {
-    CCliLauncherFX* wrapper = new CCliCmDropperFX();
-    wrapper->Fill(equip, host);
-    return wrapper;
 }
 
 // Retail: 0x0052d880
-CCliLauncherFX* CliGunEquipFXConstruct(CEquip* equip, CClientGameobj* host)
+CCliGunFX::CCliGunFX(CEquip* equip, CClientGameobj* host)
+    : CCliLauncherFX(equip, host)
+    , TurretVoice(nullptr)
 {
-    CCliGunFX* const wrapper = new CCliGunFX();
-    wrapper->Fill(equip, host);
-    wrapper->TurretVoice = nullptr;
     // The gun companion's turret sound must be non-empty and DALib::g_Sound live.
     IDString const* const turretSound =
-        &static_cast<Archetype::CCliGunArchetype const*>(wrapper->GetEquip()->EquipArch()->Companion)->GetTurretSound();
+        &static_cast<Archetype::CCliGunArchetype const*>(m_Equip->EquipArch()->Companion)->GetTurretSound();
     if (turretSound->IsEmpty() || DALib::g_Sound == nullptr)
-        return wrapper;
+        return;
 
     // Look up and Acquire; the result is not read.
     PreloadClientSoundArch(turretSound);
     // A Source3D.
-    wrapper->TurretVoice = CreateClientSoundSource3D();
+    TurretVoice = CreateClientSoundSource3D();
     // Looping, posed on the equipment's root with an identity frame.
-    wrapper->TurretVoice->SetLooping(true);
-    long const rootIndex = wrapper->LaunchEquip()->GetRootIndex();
+    TurretVoice->SetLooping(true);
+    long const rootIndex = LaunchEquip()->GetRootIndex();
     Transform const identity = IdentityTransform();
-    wrapper->TurretVoice->SetPose((int)rootIndex,
-                                  &identity);
-    return wrapper;
+    TurretVoice->SetPose((int)rootIndex, &identity);
 }
 

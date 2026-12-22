@@ -35,8 +35,8 @@ namespace Archetype
     class CCliLauncherArchetype; // Common/CliArch.h
 }
 
-// The fire host of the launcher family: a CClientEquip whose m_Equip is the CELauncher. Only
-// the mine, countermeasure and gun factories build one.
+// The fire host of the launcher family: a CClientEquip whose m_Equip is the CELauncher.
+// Mine droppers, countermeasure droppers and guns derive from it.
 //
 // The use-animation handle and the effect companion are member objects with destructors,
 // constructed in that order after the CClientEquip base and destroyed in reverse after the
@@ -68,7 +68,7 @@ struct CCliLauncherFX : CClientEquip
     CELauncher* LaunchEquip() const { return static_cast<CELauncher*>(m_Equip); }
 
 private:
-    // Fields as Fill sets them and the destructor releases them.
+    // Fields as the constructor sets them and the destructor releases them.
     LauncherAnimHandle m_AnimJointIndex;        // use_animation PlayScript handle
     Archetype::ISound* m_DryFireSoundArch;       // launcher companion's dry-fire sound, acquired
     Archetype::ISound* m_OneShotSoundArch;       // munition companion's one-shot sound, acquired
@@ -85,13 +85,9 @@ private:
     LauncherEffectCompanion m_Companion;
 
 public:
-    CCliLauncherFX();
+    // Starts the use animation and takes the sounds, the effect and the explosion archs.
+    CCliLauncherFX(CEquip* equip, CClientGameobj* host);
     ~CCliLauncherFX() override;
-
-    // The constructor's work after the allocation (the default constructor has cleared the
-    // members and set the animation handle to LAUNCHER_ANIM_HANDLE_NONE): the CClientEquip fill,
-    // the use animation, the sounds, the effect and explosion archs.
-    void Fill(CEquip* equip, CClientGameobj* host);
 
     // EQUIP_DESTROYING: the use animation dropped, the companion out of the host's effect
     // list, the muzzle effect killed and released; then CClientEquip::Notify.
@@ -143,18 +139,21 @@ private:
 // The mine dropper.
 struct CCliMineDropperFX : CCliLauncherFX
 {
+    CCliMineDropperFX(CEquip* equip, CClientGameobj* host);
     void Notify(Event code, void* param) override;
 };
 
 // The countermeasure dropper.
 struct CCliCmDropperFX : CCliLauncherFX
 {
+    CCliCmDropperFX(CEquip* equip, CClientGameobj* host);
     void Notify(Event code, void* param) override;
 };
 
 // The gun, with its turret-motion voice.
 struct CCliGunFX : CCliLauncherFX
 {
+    CCliGunFX(CEquip* equip, CClientGameobj* host);
     // Stops and releases the turret-motion voice, then ~CCliLauncherFX.
     ~CCliGunFX() override;
     void Notify(Event code, void* param) override;
@@ -170,13 +169,6 @@ struct CCliGunFX : CCliLauncherFX
     // The looping turret-motion voice; the gun's destructor releases it.
     ISoundSource* TurretVoice;
 };
-
-// Builds the mine dropper.
-CCliLauncherFX* CliMineEquipFXConstruct(CEquip* equip, CClientGameobj* host);
-// Builds the countermeasure dropper.
-CCliLauncherFX* CliCmEquipFXConstruct(CEquip* equip, CClientGameobj* host);
-// Builds the gun and its turret voice (a Source3D from CreateClientSoundSource3D).
-CCliLauncherFX* CliGunEquipFXConstruct(CEquip* equip, CClientGameobj* host);
 
 class CClientEquippedObj; // Objects/EquippedObj.h
 

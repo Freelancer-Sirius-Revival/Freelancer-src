@@ -15,7 +15,9 @@ struct ClientCollisionRecord; // Objects/GameObj.h
 // object's update calls Update with dt and deletes the wrapper when that returns false.
 struct CClientEquip : INotify
 {
-    CClientEquip();
+    // Connects to equip. The separation explosion of an attached equipment is resolved and
+    // referenced when found.
+    CClientEquip(CEquip* equip, CClientGameobj* host);
     // A non-null m_Equip is told to drop this notify, a non-null m_SeparationExplosion is
     // released (ExplosionArchRelease).
     virtual ~CClientEquip();
@@ -36,10 +38,6 @@ protected:
 public:
     CEquip* GetEquip() const { return m_Equip; }
     CClientGameobj* GetHost() const { return m_Host; }
-
-    // The CClientEquip constructor body every type constructor runs first: the fields, CEquip::ConnectClientEquip, the attached
-    // equipment's separation explosion.
-    void BaseFill(CEquip* equip, CClientGameobj* host);
 };
 
 // IFLAppearance from DALib::g_Engine, RemoveInstanceValue(key) when the query succeeded,
