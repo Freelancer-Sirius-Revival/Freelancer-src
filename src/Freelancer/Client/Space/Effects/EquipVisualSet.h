@@ -68,7 +68,6 @@ private:
     int m_Count;                 // hardpoint count
     // The engine instance of the item on each hardpoint, INVALID_INSTANCE_INDEX when empty.
     long* m_Instances;
-    // The original keeps the archetype id of each hardpoint's item here; nothing reads it.
 
     // The material-library entries loaded for the attached meshes.
     std::vector<Archetype::CliMaterialEntry*> m_MaterialEntries;

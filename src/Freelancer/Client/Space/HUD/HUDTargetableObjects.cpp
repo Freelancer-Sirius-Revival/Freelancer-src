@@ -1070,9 +1070,6 @@ HUDContactRecord const* g_HUDHoverRecord = nullptr;
 // Helpers local to this file.
 namespace
 {
-    // The original keeps a half-second toggle here (a timer and a phase byte) that Render
-    // advances and nothing reads.
-
     // Render's tooltip feed for one object: an unvisited solar shows its type caption
     // (HUDObjectTypeIDs) under unvisitedIDs; anything else its caption (HUDBuildObjectCaption,
     // CAPTION_NAME_AND_LOCATION without an owner player, else CAPTION_LOCATION, with the

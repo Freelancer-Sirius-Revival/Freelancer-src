@@ -28,9 +28,7 @@ private:
     // Written from the "HpCockpit" hardpoint, or the fallback (0, 0, NO_COCKPIT_HARDPOINT_Z).
     // The solver adds it to the look offset.
     Vector m_HardpointPos;
-    // The original's hardpoint orientation was here; nothing read it.
 
-    // The original's copy of Solve()'s placement was here; Solve() returns it in the view.
     // The level-camera toggle that gates the auto-level branch is freelancer.exe's
     // PlayerStart::g_LevelCamera (Common/PlayerStartStates.h): the camera lives in g_SpaceApp,
     // which is built before decomp_extended.ini is read.
@@ -40,15 +38,12 @@ private:
     float m_LookOffsetX;                  // always 0
     float m_LookOffsetY;                  // ICliObj camera_offset[0]
     float m_LookOffsetZ;                  // ICliObj camera_offset[1]
-    // The original's second offset vector, always zero and added to it, was here.
 
     // The camera orientation as of the last solve; seeded from the target on a reset.
     Matrix m_ResetOrient;
 
-    // The original's second copy of the target's orientation was here; nothing read it.
     Vector m_LevelAxis;                 // reset to (0, 0, -1)
     float m_PrevAngularRate;              // the last frame's turn rate (rad/s)
-    // The original's first copy of the target's orientation was here; Attach() uses a local.
 
     float m_AngularAcceleration;          // companion CamAngularAccel
     float m_AngularSlerpMultiplier;       // companion CamAngularSlerp
@@ -67,7 +62,6 @@ private:
     float m_TurnRateScale;                // ctor 2.0f
 
     Vector m_UpAxis;                    // the up the camera levels towards
-    // The original has a float here that the constructor zeroes; nothing reads it.
 
     // Set on every exit from the attach; the next update skips its own solve and clears it.
     bool m_JustAttached;

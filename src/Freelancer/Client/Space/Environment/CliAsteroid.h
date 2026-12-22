@@ -272,8 +272,6 @@ private:
     // as m_ExclusionBands).
     Archetype::CliVc6Vector<CliDynamicAsteroid*> m_DynamicAsteroids;
     float m_FillDetailScale;                             // ApplyDetail: (1 - d) * 0.65 + d
-    // The original has a byte here, 1 from the constructor and never written again;
-    // DrawFarPiece tested it.
 
 public:
     CmnAsteroid::AsteroidField* GetCmnField() const { return m_CmnField; }

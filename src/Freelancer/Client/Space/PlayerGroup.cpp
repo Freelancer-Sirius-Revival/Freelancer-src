@@ -14,7 +14,6 @@ namespace
     // id getters; IClientImpl::SendServerMiscObjUpdateFormation clears and fills it.
     struct FormationMemberList
     {
-        // The original's leading flag byte was here; nothing wrote or read it.
         std::vector<unsigned> Items;
     };
     FormationMemberList s_FormationMembers;

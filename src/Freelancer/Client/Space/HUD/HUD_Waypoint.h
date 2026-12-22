@@ -90,7 +90,6 @@ private:
     float m_Scale;                   // 1.0; 0 inside 15 m, distance / 100 inside 100 m
     bool m_Reached;                 // the "objective_reached" latch
     int m_ID;                        // -1; the player waypoint's AutoID
-    // The original has an int here that the constructor zeroes; nothing reads it.
     bool m_Active;                  // the waypoint is targeted
 
 private:

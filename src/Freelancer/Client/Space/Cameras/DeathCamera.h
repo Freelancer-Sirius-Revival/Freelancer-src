@@ -37,8 +37,6 @@ struct CDeathCamera : CGameCamera
     // The shake timer starts over at the full shake duration.
     void RestartShake() { ShakeTimer = ShakeDuration; }
 
-    // The original's watched-object position at attach was here; nothing read it.
-
     // The direction the camera drifts in: the watched object's velocity, clamped to
     // MaxDriftSpeed. With no object at all this becomes (-1, 0, 0).
     Vector DriftDirection;

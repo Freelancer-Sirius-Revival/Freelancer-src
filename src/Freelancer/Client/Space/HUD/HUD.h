@@ -36,9 +36,7 @@ extern double g_PlayerNameDrop;
 // FilterCommand() and HandleCommand() receive the command record the space command dispatch
 // hands the active camera (SpaceCommand, whose first dword is the command id; CHUD_Button::
 // MouseEvent() builds one) through the HUD camera's FilterCommand() and HandleCommand(). No HUD
-// element overrides FilterCommand() or HandleCommand(). The original's three further slots
-// (one before SetViewport(), two after HandleCommand()) return false or nothing; nothing calls
-// or overrides them, and the decomp leaves them out.
+// element overrides FilterCommand() or HandleCommand().
 // -------------------------------------------------------------------------------------------
 
 class CHUDItem  // retail: HUDItem
@@ -62,8 +60,6 @@ public:
 
 
 protected:
-    // The original has the element's name here (FixedString<32>, "Core", "Target", ...); nothing
-    // reads it.
     BaseWatcher m_Target;
     int m_ToolTipIDs;            // "tool_tip_id" in the CHUD_Button ini section
 
@@ -89,7 +85,6 @@ public:
 
     // Build the element for the [m_SectionName] section the reader sits on.
     virtual CHUDItem* Create(INIReader& reader);
-    // The original's second slot returns null; nothing calls or overrides it.
 
     CHUDItemFactory* GetNext() const { return m_Next; }
     FixedString<32> const& GetSectionName() const { return m_SectionName; }
@@ -136,13 +131,8 @@ struct CHUD_Steer : public CHUDItem  // retail: HUD_Steer
     void Render(CSpaceCamera* camera, float deltaSeconds) override;
 
 private:
-    // The decomp leaves out the unused members noted below.
-    // The original has a byte here that the constructor zeroes and its Slot1() override returns;
-    // nothing sets it.
     float m_Radius;                  // "radius", 40.0f
     float m_Range;                   // "range", 200.0f
-    // The original has a float here that the constructor sets to 0.2f; nothing reads it.
-    // The original has a byte here that the constructor zeroes; nothing reads it.
     CClientMeshHolder m_MeshHolder;  // interface\hud\HUD_steeringarrow.3db
 };
 

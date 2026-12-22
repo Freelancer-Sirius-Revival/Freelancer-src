@@ -17,7 +17,6 @@ private:
     float m_Timer;              // counts down from m_Duration
     float m_Duration;
     float m_BaseSize;
-    // The original has a float here that the constructor sets to 32.0f; nothing reads it.
     float m_CornerFrac;
     float m_TickFrac;
     float m_TickLenFrac;

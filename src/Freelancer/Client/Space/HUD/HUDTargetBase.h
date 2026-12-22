@@ -74,17 +74,12 @@ Vector* HUDInverseTransformPoint(Transform const* xform, Vector* out, Vector con
 // -------------------------------------------------------------------------------------------
 // HUDSpherePick -- a ray against the part spheres of an instance hierarchy, keeping the nearest
 // part (the largest cosine to the ray) whose closest point lies within a slack distance of its
-// sphere. The original also has a block of members that nothing reads or writes; it is left
-// out.
+// sphere.
 // -------------------------------------------------------------------------------------------
 struct HUDSpherePick
 {
     Vector Origin;
     Vector Dir;                // unit length
-    // The original has a float here that Setup() sets to -1.0f; nothing reads it.
-    // The original has a byte here that the constructor sets to 1; nothing reads it.
-    // The original has an int here that the constructor and Setup() set to -1; nothing
-    // reads it.
     int HitCount;
     float BestKey;              // -cosine of the best hit
     Vector HitPoint;           // ray point of the best hit

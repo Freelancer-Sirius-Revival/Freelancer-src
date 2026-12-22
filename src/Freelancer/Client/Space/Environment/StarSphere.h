@@ -59,8 +59,6 @@ struct StarGlowDesc
     ColorRGB InnerColor;
     ColorRGB OuterColor;
     float Alpha;
-    // The original has a dword here that the constructor and the load's initialisation zero;
-    // nothing reads it.
     TexShape const* Shape; // resolved from ShapeName on first use (UpdateIntensity)
     bool ShapeAlpha;          // the shape's texture has alpha
 
@@ -259,14 +257,11 @@ private:
     float m_IntensityFadeOut;          // default 1
     float m_ZoneOcclusionFadeIn;       // default 2
     float m_ZoneOcclusionFadeOut;      // default 2
-    // The original has a float here that the constructor sets to pi; nothing reads it.
     float m_ZoneOcclusion;             // approaches ZoneOcclusionFactor
     float m_CoronaOcclusion;           // 1 - ComputeCoronaFactor, the hidden corona share
-    // The original has 0x24 bytes here that nothing writes or reads.
     float m_Dt;                       // UpdateIntensity stores dt
     float m_Intensity;                 // default 1
     Vector m_ViewPos;               // owner position in view space (Draw)
-    // The original has a dword here that nothing writes or reads.
     float m_ScreenDepth;               // Project outZ
     float m_ScreenX;                   // Project outX
     float m_ScreenY;                   // Project outY

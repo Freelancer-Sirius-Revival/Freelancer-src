@@ -72,8 +72,6 @@ namespace
     // EmitLayer's alpha ramp bias.
     float const ALPHA_BIAS = 0.05f;
 
-    // The original has a Draw call counter and an EmitLayer ring-step counter here; nothing
-    // reads them.
     // EmitLayer's 3DMathEngine, acquired on first use at both Rotate sites.
     CI3DMathEngine* s_GateTunnelMath = nullptr;
 

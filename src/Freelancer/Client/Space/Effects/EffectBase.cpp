@@ -47,9 +47,6 @@ namespace
     // The Common.dll Heap pool for particle-sized effects, without a free-count limit.
     // EffectAlloc and EffectFree allocate and free through it, EffectSystemShutdown shrinks it.
     Heap s_EffectHeap(EFFECT_POOL_BLOCK_SIZE, HEAP_NO_FREE_LIMIT);
-
-    // The original has a second Heap of the same kind here that nothing allocates from;
-    // EffectSystemShutdown only shrank it.
 } // namespace
 
 // Retail: 0x004f7140

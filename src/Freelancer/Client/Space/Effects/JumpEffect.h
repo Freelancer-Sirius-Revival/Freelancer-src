@@ -175,7 +175,6 @@ struct JumpShipEffect
     // TunnelEffectKilled latches.
     void Update(float dt);
 
-    // The original has one more member, noted below, that nothing reads.
     JumpShipEffectDesc* Desc;
     // The gate constructor copies these from the gate's JumpEffectDesc (JumpOutTime is 0 when
     // the gate's type includes OBJ_JUMP_HOLE). ShakeAmplitude divides by JumpOutTime in state 1 and by
@@ -194,7 +193,6 @@ struct JumpShipEffect
     JumpFXCompanion JumpInFX;
     JumpFXCompanion JumpDoneFX;              // also linked into the ship's effect list
     CClientShipGameobj* Ship;
-    // The original has a byte here that both constructors zero; nothing reads it.
     bool TunnelEffectKilled;                   // constructor false; Update sets it, StartJumpOut clears it
     float Clock;                  // constructor 0; the effect's clock (ShakeAmplitude)
     // Where the ship comes out of the jump: the ship's no-gate jump code copies its Vector and

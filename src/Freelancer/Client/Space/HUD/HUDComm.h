@@ -187,8 +187,6 @@ protected:
 
 private:
     bool m_Ducking;
-    // The original has a byte here, always 0, that PlayLine() puts into bit 2 of the play key's
-    // flags.
     float m_Attenuation;            // the message's Attenuation
     float m_DuckDB;                 // channel B: g_CommDuck.CurrentDB every frame
     bool m_Positional;
@@ -222,7 +220,6 @@ public:
 
     bool Open;
     int Rect[4];                  // screen rect of corners 0 and 3 (ctor 0, 0, 1, 1)
-    // The original has 0x10 bytes here that nothing writes or reads.
     Vector WinPos;               // "win_pos" (ctor 0.3, 0.3, -1)
     Vector BtnPos;               // "btn_pos" (ctor 0, 0, -2)
     float WinSizeX;               // "win_size" (ctor 0.2)

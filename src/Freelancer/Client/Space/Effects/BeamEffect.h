@@ -60,7 +60,6 @@ struct BeamEffectArch
     float SecCoreWidth;        // sec_core_width (clamped for BeamBolt)
     float RadiusTip;           // head_width
     float RadiusNearAlt;       // flash_size
-    // The original has one more float here that the defaults set to 1.0; nothing reads it.
 
     // Default TrailAppearance / BeamEffectArch (all 1.0f).
     void InitDefaults();

@@ -44,13 +44,10 @@ struct HUDManeuver
     FixedString<128> Mesh;             // value 3
     FixedString<128> GrayMesh;         // value 4 (hovered / selected / unavailable)
     int ToolTipIDs;                // value 1 -- the button's tooltip
-    // The original has an int here that holds value 2; nothing reads it.
     // Key command of the button: USER_MANEUVER_DOCK, USER_MANEUVER_GOTO,
     // USER_MANEUVER_FORMATION or USER_MANEUVER_FREE_FLIGHT; else 0.
     int CommandID;
     int BehaviorID;                // BehaviorTypes::GetBehaviorID(Name)
-    // The original has a byte here that UpdateButtons() sets on the last available button;
-    // nothing reads it.
     ButtonMontageTile* MontageTile;     // FindButtonMontageTile(Mesh)
     ButtonMontageTile* GrayMontageTile; // FindButtonMontageTile(GrayMesh)
 };
@@ -112,26 +109,17 @@ private:
     bool CancelManeuver();
     void RequestFormation(CShip* ship, IBehaviorManager* behavior);
 
-    // The decomp leaves out the unused members noted below.
     CWinControl* m_Buttons[MANEUVER_BUTTON_COUNT];
     std::vector<HUDManeuver> m_Maneuvers;
     FormationRequestState m_FormationState;
     BaseWatcher m_FormationTarget;
-    // The original has three floats here that the constructor sets to
-    // {0.039f, 0.039f, 0.0f}; nothing reads them.
-    // The original has two ints here that the constructor and
-    // ActivateManeuver() set to -1; nothing reads them.
     // 100; USER_MANEUVER_TRAIL_CLOSER / USER_MANEUVER_TRAIL_FARTHER keep it in [20, 2000].
     float m_TrailDistance;
-    // The original has a float here, always 0, that the trail request copies into
-    // CDirectiveTrailOp::Field_0x14, whose constructor already writes 0.
     int m_FrameButtonCount;                // SetFrameButtonCount()'s last count
     CWinControl* m_Frame;                   // "ManeuverFrame"
     CWinControl* m_Tab;                     // "ManeuverTab"
     bool m_TabMeshReset;                  // true once the tab carries CITY_maneuvertab1
     CWinControl* m_CruiseButton;            // "ManeuverCruiseButton"
-    // The original has an int here that the constructor sets to 0x13; nothing reads it.
-    // The original has two bytes here that the constructor zeroes; nothing reads them.
     Vector m_FrameHalfExtents;
     Vector m_TabHalfExtents;
     float m_ThrottleRate;                  // USER_INC_THROTTLE / USER_DEC_THROTTLE: +1 / -1 / 0

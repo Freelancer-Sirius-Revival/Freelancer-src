@@ -40,9 +40,6 @@ namespace
     // The most lights FlashLightSet::Draw hands to DrawFlashlightFlares.
     constexpr int FLASHLIGHT_DRAW_MAX = 32;
 
-    // The original has a flag here that FlashLightSet::Draw sets when a set holds more than
-    // FLASHLIGHT_DRAW_MAX lights; nothing reads it.
-
     // 1/(RAND_MAX + 1), the rand() scale.
     float const RAND_SCALE = 1.0f / (RAND_MAX + 1);
     double const JITTER_SPAN = 0.20000004768371582;

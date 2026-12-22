@@ -55,7 +55,6 @@ struct NebulaCloudPuff
 struct NebulaClouds
 {
 private:
-    // The decomp leaves out the unused members noted below.
     NebulaCloudPuff** m_PuffTable;
     int m_PuffCountINI;                          // puff_count
     float m_DetailCountScale;                    // from the detail level (SetDetail)
@@ -81,21 +80,16 @@ private:
     float m_NearFadeReach;
     float m_MaxDistance;                         // max_distance
     Universe::IZoneImmersion const* m_Owner;     // the nebula zone or the TexturePanels
-    // The original has llight_range and llight_color here; nothing reads them.
-    // The original has a float here that nothing writes or reads.
     float m_LightningIntensity;                  // lightning_intensity
     float m_Fade;                                // visibility / m_FullVisibility, clamped to [0, 1]
     float m_NearFadeStart;                       // near_fade_distance[0]
     float m_NearFadeEnd;                         // near_fade_distance[1]
     bool m_Loaded;                              // set once the [Clouds] block is parsed
-    // The original has an int here that the parse zeroes; nothing reads it.
     float m_Centre[3];                           // camera position + m_CentreAhead along -z
     float m_CloudRadius;                         // max_distance / 2 + puff_radius
     float m_FullVisibility;                      // visibility at full fade
     float m_BudgetVisibility;                    // visibility at the full puff budget
     float m_AcceptVisibility;                    // from here up a respawn skips the zone test
-    // The original has a flag here for each of no_cloud_blend, zwrite_clouds, disable_clouds,
-    // disable_wisps, disable_lightning_bolts and disable_batcher; nothing reads them.
     bool m_DisableLightningFlash;                // disable_lightning_flash
 
 public:
@@ -230,18 +224,13 @@ struct NebulaLightningSegment
 // The nebula's [Lightning] member (load, disable and draw).
 struct NebulaLightning
 {
-    // The decomp leaves out the unused members noted below.
     float Timer;                           // countdown, only written by the load (nothing advances it)
-    // The original has four floats here that nothing writes or reads.
     float Intensity;
-    // The original has a float here that the load zeroes; nothing reads it.
     ColorRGB Color;                        // color
     float Gap;                             // gap
     float Size;
     float Duration;                        // duration
-    // The original has a float here that nothing writes or reads.
     TextureRef const* Texture;            // zeroed by the load
-    // The original has three floats here that the load zeroes; nothing reads them.
     NebulaLightningSegment Segments[LIGHTNING_SEGMENT_COUNT];
     int SegmentAge[LIGHTNING_SEGMENT_COUNT]; // a segment draws while below LIGHTNING_SEGMENT_MAX_AGE
     Universe::IZone* Zone;                 // zeroed by the load, then the nebula zone
@@ -283,9 +272,7 @@ struct CNebulaEffect : INebula
     ~CNebulaEffect() override;
 
 private:
-    // The decomp leaves out the unused members noted below.
     ShapeDB m_Shapes;
-    // The original reserves more bytes for the shape table; nothing touches the bytes past it.
     float m_FrameDelta;
     Universe::IZone* m_Zone;
     Exclusion::NebulaExclusionZone* m_ActiveExclusionZone;
@@ -294,8 +281,6 @@ private:
     NebulaZoneShell* m_ActiveExclusionShell;
     Exclusion::CNebulaExclusionZoneMgr* m_ExclusionMgr;
     NebulaZoneShellMap m_ZoneShells;
-    // The original reserves more bytes for the zone shell map; nothing touches the bytes past
-    // it.
     bool m_ReachPending;                              // set by Load, cleared once Update took the clouds reach
     float m_ExclusionSortTimer;
     float m_ExteriorSortTimer;

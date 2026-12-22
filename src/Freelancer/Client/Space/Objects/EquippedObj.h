@@ -129,7 +129,6 @@ private:
     CCliLauncherFX* FindLauncherFX(unsigned short equipID);
 
     // ---- data -------------------------------------------------------------------------
-    // The original has a byte here whose bit 0 the constructor clears; nothing reads it.
 public:
     // Equipment-effect wrappers (ClientEquipFX.cpp owns them).
     EquipFXList EquipFX;

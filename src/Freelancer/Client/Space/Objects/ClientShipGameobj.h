@@ -205,7 +205,6 @@ private:
         unsigned char Oneshot;    // bit 0 splash, bit 1 enter, bit 2 exit or disrupt
     };
     TradeLaneFlags m_TradeLaneFlags;
-    // The original cleared two unused bytes with these flags.
     // Built by BeginJumpOut or BeginJumpIn, deleted by SetJumpState(JUMP_STATE_NONE),
     // BeginJumpOut, BeginJumpIn and the destructor. SetJumpState's tail clears its clock.
     JumpShipEffect* m_JumpEffect;

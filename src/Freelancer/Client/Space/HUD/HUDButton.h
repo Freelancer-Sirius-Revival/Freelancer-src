@@ -44,11 +44,6 @@ protected:
 
 private:
     float m_SpinAngle;
-    // The original has a float here that the constructor sets to 180, the spin speed in degrees
-    // per second; nothing changes it.
-    // The original has a float here that the constructor sets to 0.85f; nothing reads it.
-    // The original has a float here that the constructor sets to 0.75f; nothing reads it.
-    // The original has a byte here that the constructor zeroes; nothing reads it.
 };
 
 // The instance's projected screen rectangle as four floats (left, top, right, bottom):

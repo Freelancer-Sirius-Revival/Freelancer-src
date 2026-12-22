@@ -176,8 +176,7 @@ enum ActivateSubOp
 
 // The command record SpaceSendCommand() routes and the watched ship reads. HUD_Button's click
 // zeroes it, sets PostedFlag and the id; the other posters fill the target or equipment
-// fields as well. Two blocks that only raw-input posters write and only an always-false test
-// reads are left out.
+// fields as well.
 struct SpaceCommand
 {
     int ID;                        // the USER_* id; 0 ends routing after the camera's first look

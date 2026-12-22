@@ -77,9 +77,8 @@ namespace
     Vector s_TlHPRight = {};
     Vector s_TlHPLeft = {};
 
-    // The original has a flag here, always 0, that would start the travel effect with the
-    // enter effect; the travel effect is only started by AssignShipToRing /
-    // TradeLaneStartCommand.
+    // Feature of the original that nothing switches on: a flag that starts the travel effect with
+    // the enter effect. Only AssignShipToRing and TradeLaneStartCommand start the travel effect.
 
     // This file's 3DMathEngine, acquired on first use.
     CI3DMathEngine* s_TlMath = nullptr;

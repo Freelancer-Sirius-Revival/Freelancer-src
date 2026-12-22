@@ -174,8 +174,6 @@ private:
     Transform m_Frame;               // the path's world frame (the JumpShipEffect sets it)
     CClientShipGameobj* m_Ship;
     float m_SpeedClock;
-    // The original keeps the path segment of the ship here; Update recomputes it before every
-    // read.
     float m_Phase;                   // the path position (0..1) the ship is at
     Vector m_ShipPosition;
     Matrix m_ShipOrientation;

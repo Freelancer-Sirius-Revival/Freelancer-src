@@ -73,7 +73,6 @@ struct CGameCamera : CSpaceCamera
 protected:
     BaseWatcher    m_Watched;          // the watched object
     float          m_BaseHalfFovXDeg;  // 35.0f; re-cached whenever fovx/fovy is set
-    // The original has a 4-byte field here that nothing writes or reads.
     float          m_LastPosition[3];  // zeroed; the position as of the last update
     float          m_Velocity[3];      // zeroed; GetVelocity() hands this out
 
@@ -81,8 +80,6 @@ protected:
     // depth (see Clear()).
     unsigned char  m_Flags;
     unsigned char  m_ClearColor[3];    // R, G, B bytes, read by Clear()
-    // The original has two 4-byte fields here that the constructor zeroes; nothing reads them.
-    // The original has three bytes here that the constructor zeroes; nothing reads them.
 
 public:
     // Field initialisation only; C++ construction owns the vptrs.
@@ -135,9 +132,6 @@ struct CHUDCamera : CGameCamera, CEventHandler
     void DrawScene(unsigned layerFlags, unsigned param2) override;
     ClientAudioMode GetSoundMode() override;
     bool OnEvent(unsigned msgID) override;
-
-    // The original has three bytes here that the constructor sets to 0, 0 and 1 (the
-    // first-person and third-person constructors zero the first two again); nothing reads them.
 
 public:
     void Construct();

@@ -73,7 +73,6 @@ struct CTexturePanels : IPlanetRing
 
 private:
     ShapeDB m_Shapes;                     // destroyed automatically on constructor failure
-    // The original reserved unused bytes after the shape database.
     Universe::IZone const* m_Zone;          // Load: Universe::GetZone(system id, nickname)
     int m_NumSegments;                      // default 32
     float m_ThicknessEdge;                  // Exterior thickness_edge= (ctor 0.1)

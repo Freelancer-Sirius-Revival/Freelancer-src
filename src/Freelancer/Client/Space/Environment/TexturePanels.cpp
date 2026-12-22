@@ -145,8 +145,6 @@ namespace
         int VertGrow;
         unsigned VertCap;
         unsigned IndexCap;
-        // The original has a close-loop flag, a quad-strip flag and a quad counter here; the
-        // piece draw keeps both flags clear.
         // DrawPiece stores the ring colour * 255 here; PushVert writes it as a D3DCOLOR (BGRA).
         unsigned char ColorR;
         unsigned char ColorG;
