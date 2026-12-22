@@ -446,8 +446,6 @@ void IClientImpl::SendServerCreateSolar(unsigned int /*clientID*/, const CSolarC
     float playerRadius = 0.0f;
     player->GetPhysicalRadius(playerRadius, playerCenter);
 
-    // The differences and the summed radius stay on the FPU; the sum is also stored as a
-    // float. The squared distance adds dz*dz + dy*dy first, then dx*dx.
     double const dx = (double)solarCenter.x - playerCenter.x;
     double const dy = (double)solarCenter.y - playerCenter.y;
     double const dz = (double)solarCenter.z - playerCenter.z;
@@ -705,8 +703,7 @@ namespace
             ClientObjDB_RegisterGameobj(go, false);
         }
 
-        // The dropper that let it go fires at Position + 1e10 * Velocity. The x and y products
-        // stay on the FPU; z's is stored to a float before the add.
+        // The dropper that let it go fires at Position + 1e10 * Velocity.
         CCliLauncherFX* const launcher = FindRemoteLauncher(info->OwnerID, info->SubObjID);
         if (launcher == nullptr)
         {
@@ -876,7 +873,7 @@ void IClientImpl::SendServerCreateGuided(const unsigned int& /*clientID*/, const
     }
 
     // The launcher that fired it fires at Position minus 1e10 times the orientation's third
-    // column. The x and y products are stored to floats before the add; z's stays on the FPU.
+    // column.
     CCliLauncherFX* const launcher = FindRemoteLauncher(info.OwnerID, info.SubObjID);
     if (launcher == nullptr)
     {

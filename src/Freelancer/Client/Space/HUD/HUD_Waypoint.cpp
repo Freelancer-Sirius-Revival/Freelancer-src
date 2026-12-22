@@ -346,7 +346,6 @@ void CHUD_Waypoint::SpinWaypoint(float deltaSeconds)
 void CHUD_Waypoint::SetWaypoint(Vector const* pos, bool newUser, int newIndex, int newID)
 {
     // The same entry, and its Solar strictly within 2 m on every axis -- just target it again.
-    // dx stays unrounded, dy / dz are rounded to float.
     IObjRW* const current = WatchedObject(m_Waypoint);
     if (current != nullptr && newUser == m_User && newIndex == m_Index &&
         newID == m_ID)

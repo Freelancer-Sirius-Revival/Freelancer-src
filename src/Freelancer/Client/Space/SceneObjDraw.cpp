@@ -437,7 +437,7 @@ namespace
 {
     // RemoveAppearanceInstanceValue is in ClientEquipFX.cpp.
 
-    // 1.0 - the generic effect perf, returned on the FPU, never rounded to a float.
+    // 1.0 - the generic effect perf.
     // Retail: 0x004f70c0
     double EffectPerfOneMinus()
     {
@@ -574,7 +574,7 @@ namespace
         }
 
         // Skip dynamic lights unless requested. Keep lights whose squared XZ distance is below
-        // (range + radius)^2 (x87, unrounded; unordered drops the light).
+        // (range + radius)^2.
         int filterCount = 0;
         for (int i = 0; i < sortedCount; ++i)
         {

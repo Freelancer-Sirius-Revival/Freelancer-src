@@ -364,11 +364,7 @@ bool CHUD_Status::Create(CWin3D* newParent, void* data)
         }
     }
 
-    // Ten rows. step = float(index * 0.018f). The number column is -0.199f - step; the name
-    // and ammo columns are the double -0.199 - step, rounded once to float and reused. The
-    // double subtraction rounds to the same float as the x87 extended one for all ten rows.
-    // The number and name columns' height 0.016999999f is one float step below the ammo
-    // column's 0.017f.
+    // Ten rows, 0.018 apart.
     char controlName[64];
     for (int index = 0; index < HUD_WEAPON_ROWS; ++index)
     {

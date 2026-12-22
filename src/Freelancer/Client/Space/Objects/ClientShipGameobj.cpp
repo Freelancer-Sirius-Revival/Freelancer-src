@@ -590,7 +590,6 @@ IObjRW* CClientShipGameobj::PickNextTarget(int)
         }
         Vector const& mine = GetPosition();
         Vector const& theirs = other->GetPosition();
-        // x87 keeps the distance unrounded until it is stored as the new best.
         double const dx = (double)theirs.x - mine.x;
         double const dy = (double)theirs.y - mine.y;
         double const dz = (double)theirs.z - mine.z;
@@ -1120,7 +1119,6 @@ void CClientShipGameobj::UpdateNebula(float dt)
         StarSysFindNebula(&GetPosition(), &m_NebulaFogFactor, hint);
     m_CurrentNebula = nebula;
 
-    // The clock is reloaded, reduced on the FPU and stored once.
     double clock = m_NebulaUpdateTimer;
     if (!(clock > period))
         return;

@@ -422,8 +422,7 @@ void UpdateMouseFlightDirection()
         return;
     }
 
-    // Below the threshold. dx is stored as a float, dy stays on the FPU. Only an ordered
-    // r*r < sum forces the timer to the threshold.
+    // Below the threshold. A cursor outside the cancel radius sets the timer to the threshold.
     float const deltaX = cursorX - s_MouseFlightOriginX;
     float const deltaY = MouseFlightAdjustedCursorY(cursorY) - s_MouseFlightOriginY;
     double const cancelRadius =

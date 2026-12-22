@@ -922,7 +922,7 @@ void CHUDTarget::UpdateLabels()
     bool const playerShip = ship != nullptr && ship->IsPlayer();
 
     // The font and the rest position: the home offset copied to the offset, a player ship's y
-    // lowered by g_PlayerNameDrop (0.004; subtracted in double, rounded to float).
+    // lowered by g_PlayerNameDrop (0.004).
     CNNTextControl* const labels[2] = {m_ShipName,
                                       m_SubtargetName};
     for (int index = 0; index < 2; ++index)

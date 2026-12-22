@@ -139,8 +139,7 @@ namespace
         return info;
     }
 
-    // The ship's orientation's third column scaled by scale, plus its position. The x product
-    // is stored as a float before the add; y and z are added unrounded.
+    // The ship's orientation's third column scaled by scale, plus its position.
     void PointAlongShipZ(CShip const* ship, float scale, Vector* out)
     {
         float const cx = ship->GetOrientation().e[0][2];

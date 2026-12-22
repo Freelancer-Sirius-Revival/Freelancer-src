@@ -16,7 +16,7 @@ class CClientGameobj;
 class CClientEquippedObj;
 
 
-// 1.0 - the generic effect perf, left unrounded on the FPU.
+// 1.0 - the generic effect perf.
 double SpaceEffectPerfOneMinus();
 
 // The StarSys per-object lighting: ambient (with the containing nebula's lerp and fog), then
