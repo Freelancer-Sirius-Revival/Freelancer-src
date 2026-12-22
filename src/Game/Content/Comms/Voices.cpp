@@ -8,6 +8,7 @@
 #include "Gcs.h"
 #include "Common/INIReader.h"
 #include "Decomp/Vc6Sort.h"
+#include "DACOM/DACOM.h"
 #include "Server/Pub.h"
 
 #include <algorithm>
@@ -133,6 +134,14 @@ void __cdecl LoadVoiceProperties(INIReader* reader)
                 }
                 record->VoiceID = voiceID;
             }
+            else if (record == nullptr)
+            {
+                g_Fdump(FDUMP_ERROR,
+                        "%s(%d) : *** ERROR: %s line %d: [mVoiceProp] has %s before its voice "
+                        "line; the line is left out\n",
+                        __FILE__, __LINE__, reader->GetFileName(), reader->GetLineNum(),
+                        reader->GetNamePtr());
+            }
             else if (reader->IsValue("gender"))
             {
                 // "male" is compared case-insensitively, "female" case-sensitively.
@@ -187,7 +196,7 @@ void __cdecl LoadVoiceProperties(INIReader* reader)
             }
         }
 
-        if (!existing)
+        if (record != nullptr && !existing)
             g_VoiceProperties.insert(g_VoiceProperties.end(), *record);
     }
 }
