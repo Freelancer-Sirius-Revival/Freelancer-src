@@ -1,7 +1,3 @@
-// The method bodies of CFXEffectObject: node transforms, update and draw, node lookup and
-// enumeration, destroying nodes, the finished test, and binding to the archetype. Declared in
-// FXEffectObject.h.
-//
 // Retail: alchemy.dll, Src\Alchemy\FxEffect.cpp.
 
 #include "FXEffectObject.h"
@@ -18,19 +14,17 @@
 
 namespace AlchemyImpl
 {
-    // The parent index of a root node in the effect's node records.
+    // The parent ID of a root node.
     constexpr unsigned long NODE_PARENT_ROOT = 0x8000;
 
-    // The node-name hash of the folder record whose node becomes the effect's transform node
-    // (m_TransformNode); the name behind it is not known.
+    // The node with this name hash is the transform node of its effect. The name is not known.
     constexpr unsigned long TRANSFORM_FOLDER_NAME_HASH = 0xEE223B51;
 
-    // ALERec16::Kind: a node made from a node-library prototype, or an FxNode group.
+    // ALERec16::Kind: a copy of a node from the node library, or an FxNode as a group.
     constexpr unsigned long ALE_REC_KIND_PROTOTYPE = 0;
     constexpr unsigned long ALE_REC_KIND_GROUP = 1;
 
-    // Every instance of an effect meets the same faults of its archetype; each is reported
-    // once per effect and node ids.
+    // False when the same fault was reported before; every effect made from the archetype has it.
     static bool IsFirstReport(IFxEffectArchetype* archetype, unsigned long firstID,
                               unsigned long secondID)
     {
@@ -40,8 +34,6 @@ namespace AlchemyImpl
         return s_Reported.insert(key).second;
     }
 
-    // Reports one of the effect's node pairs (emitter to appearance, appearance to field)
-    // that cannot be bound.
     static void ReportBadNodePair(IFxEffectArchetype* archetype, const ALERec8& pair,
                                   const char* problem)
     {
@@ -53,7 +45,6 @@ namespace AlchemyImpl
                 __FILE__, __LINE__, archetype->GetName(), pair.SourceID, pair.TargetID, problem);
     }
 
-    // Every node this object holds is an IGenericFx, so this is a cast, not a QueryInterface.
     static IGenericFx* AsFX(IDAComponent* node)
     {
         return static_cast<IGenericFx*>(node);
@@ -104,21 +95,18 @@ namespace AlchemyImpl
     // Retail: 0x0621f6d0
     Genresult DACOM_API CFXEffectObject::ComposeTransforms(void* deltaBits)
     {
-        // The ComposeNodeTransforms walk only (no SetNodeAge call).
         return WalkNodesAlchemy(&IAlchemy::ComposeNodeTransforms, deltaBits);
     }
 
     // Retail: 0x0621f730
     Genresult DACOM_API CFXEffectObject::Update(void* deltaBits)
     {
-        // The UpdateNodes walk only.
         return WalkNodesAlchemy(&IAlchemy::UpdateNodes, deltaBits);
     }
 
     // Retail: 0x0621f790
     Genresult DACOM_API CFXEffectObject::Draw(void* cookie)
     {
-        // The DrawNodes walk only.
         return WalkNodesAlchemy(&IAlchemy::DrawNodes, cookie);
     }
 
@@ -174,7 +162,6 @@ namespace AlchemyImpl
     // Retail: 0x0621eed0
     Genresult DACOM_API CFXEffectObject::Initialize(ComponentDesc* desc)
     {
-        // Reads desc->Archetype unconditionally (no size test).
         FXEffectCreateDesc* extended = static_cast<FXEffectCreateDesc*>(desc);
         IFxEffectArchetype* const initialArchetype = extended->Archetype;
         BindArchetype(initialArchetype);
@@ -183,8 +170,6 @@ namespace AlchemyImpl
 
     void CFXEffectObject::BindArchetype(IFxEffectArchetype* archetype)
     {
-        // Initialize's inline rebind: if the archetype changes, release the old, store and
-        // AddRef the new.
         if (m_Archetype == archetype)
             return;
         if (m_Archetype != nullptr)
@@ -194,7 +179,7 @@ namespace AlchemyImpl
             m_Archetype->AddRef();
     }
 
-    // Dead nodes get the value too, and the results of the calls are ignored.
+    // Also for nodes that are dead.
     Genresult CFXEffectObject::WalkNodes(Genresult (DACOM_API IGenericFx::*method)(float), float value)
     {
         for (const NodeRecord& record : m_Nodes)
@@ -233,7 +218,7 @@ namespace AlchemyImpl
         return (nodeClasses & FX_NODE_CLASS_APPEARANCE) && CallNodeFlagSlot(node, &IGenericFx::GetIsAppearance);
     }
 
-    // The extra transform follows the effect and can outlive every visible node.
+    // The transform node does not count.
     // Retail: 0x0621fa80
     Genresult DACOM_API CFXEffectObject::IsFinished(unsigned long nodeClasses)
     {
@@ -248,8 +233,8 @@ namespace AlchemyImpl
         return 1;
     }
 
-    // Full teardown hands the roots to Alchemy and discards the node records.
-    // A partial stop keeps the tree so the remaining nodes can finish.
+    // With FX_NODE_CLASS_ALL the effect loses its nodes. Otherwise the nodes of the given classes
+    // are only marked as dead, so that the others can finish.
     // Retail: 0x0621fba0
     Genresult DACOM_API CFXEffectObject::DestroyNodes(unsigned long nodeClasses)
     {
@@ -325,7 +310,6 @@ namespace AlchemyImpl
             IDAComponent* child = fx->GetFirstChild();
             if (child != nullptr)
             {
-                // The first result is reused: the walk only reads stored durations and links.
                 const float subtreeMax = ComputeMaxSubtreeDuration(child);
                 if (!(subtreeMax < maxDuration))
                     maxDuration = subtreeMax;
@@ -339,16 +323,13 @@ namespace AlchemyImpl
     // Helpers local to this file.
     namespace
     {
-        // Clones the prototype a record names or creates a group node. Null, with an error line,
-        // when that fails.
+        // Null, with a log line, when the node cannot be made.
         ComReference<IGenericFx> CreateRecordNode(const ALERec16& rec)
         {
             IDAComponent* created = nullptr;
             ComReference<IGenericFx> node;
             if (rec.Kind == ALE_REC_KIND_PROTOTYPE)
             {
-                // rec.NameHash is the node-name hash (HashNameCRC, as LoadNodeLibrary inserts it),
-                // not rec.ParentID, the parent tag used later for the list insert.
                 if (g_EffectNodeLibrary->CreateNodeByHash(rec.NameHash, &created) < 0)
                 {
                     g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s",
@@ -373,8 +354,7 @@ namespace AlchemyImpl
         }
     } // namespace
 
-    // Finds the record of the transform folder's ID. The effect has no transform node when the ID is
-    // NODE_PARENT_ROOT or names no node of the effect.
+    // The effect has no transform node when overrideID is NODE_PARENT_ROOT or no node has it.
     void CFXEffectObject::BindTransformNode(IFxEffectArchetype* initialArchetype, unsigned long overrideID)
     {
         m_TransformNode = nullptr;
@@ -388,9 +368,7 @@ namespace AlchemyImpl
                     __FILE__, __LINE__, initialArchetype->GetName(), overrideID);
     }
 
-    // Every record of kind ALE_REC_KIND_GROUP (the "FxNode" groups) gets the max duration
-    // of its subtree (ComputeMaxSubtreeDuration) through SetNodeDuration; a group with
-    // no children gets 0. Leaf nodes keep their own 100.0 default.
+    // A group lives as long as the longest life below it, and 0 seconds without children.
     void CFXEffectObject::SetGroupDurations()
     {
         for (const NodeRecord& record : m_Nodes)
@@ -421,7 +399,7 @@ namespace AlchemyImpl
             if (rec.Kind != ALE_REC_KIND_PROTOTYPE && rec.NameHash == TRANSFORM_FOLDER_NAME_HASH)
                 overrideID = rec.ID;
 
-            // Root nodes go in front of all others, after the roots with the same or a lower sort key.
+            // Root nodes come before all others, ordered by their sort key.
             size_t position = m_Nodes.size();
             if (rec.ParentID == NODE_PARENT_ROOT)
             {
@@ -459,7 +437,7 @@ namespace AlchemyImpl
             if (record.Parent != NODE_PARENT_ROOT)
             {
                 parent = FindNodeByID(record.Parent);
-                // A parent id this effect does not have: the node stays out of the tree.
+                // The effect has no node with the parent's ID. The node stays out of the tree.
                 if (parent == nullptr)
                 {
                     if (IsFirstReport(archetype, record.ID, record.Parent))
@@ -479,7 +457,7 @@ namespace AlchemyImpl
         }
     }
 
-    // The first node's interface selects the association, emitter to appearance or appearance to field.
+    // An emitter gets its appearance, an appearance one of its fields.
     void CFXEffectObject::BindRec8Associates(IFxEffectArchetype* initialArchetype)
     {
         const unsigned long rec8Count = initialArchetype->GetRec8Count();
@@ -488,7 +466,6 @@ namespace AlchemyImpl
             ALERec8 rec8 = {};
             initialArchetype->GetRec8((unsigned long)index, &rec8);
             IGenericFx* const sourceNode = FindNodeByID(rec8.SourceID);
-            // A pair naming a node this effect does not have is skipped.
             if (sourceNode == nullptr)
             {
                 ReportBadNodePair(initialArchetype, rec8, "but the effect has no node with the first id");
@@ -505,8 +482,7 @@ namespace AlchemyImpl
                     ReportBadNodePair(initialArchetype, rec8, "but the effect has no node with the second id");
                     continue;
                 }
-                // An emitter paired with a node of another kind keeps no appearance. Two nodes
-                // of one name share their id, so the lookup can find either of them.
+                // Two nodes of the same name share their ID, so the wrong one can be found.
                 if (targetNode->QueryInterface(IID_IFxAppearance,
                                           reinterpret_cast<void**>(&appearance.Pointer)) < 0)
                     ReportBadNodePair(initialArchetype, rec8,
@@ -524,9 +500,8 @@ namespace AlchemyImpl
                     ReportBadNodePair(initialArchetype, rec8, "but the effect has no node with the second id");
                     continue;
                 }
-                // Every field an appearance holds is run on each update, so a node of another
-                // kind is not stored. Two nodes of one name share their id, so the lookup can
-                // find either of them.
+                // Only a field may be stored, because the appearance calls every one of them. Two
+                // nodes of the same name share their ID, so the wrong one can be found.
                 if (targetNode->QueryInterface(IID_IFxField, reinterpret_cast<void**>(&field.Pointer)) < 0)
                 {
                     ReportBadNodePair(initialArchetype, rec8,

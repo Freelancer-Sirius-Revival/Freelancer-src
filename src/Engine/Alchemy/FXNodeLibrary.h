@@ -1,6 +1,5 @@
-// The node library registry shared by CAlchemy's embedded IFxNodeLibrary and the standalone
-// g_FXNodeLibrary component. A map by name hash owns the node prototypes, and a list keeps the
-// order in which they were inserted, in which they are enumerated and saved.
+// The node library: prototypes of the effect nodes by the hash of their name. CAlchemy has one, and
+// the FxNodeLibrary component is another.
 //
 // Retail: alchemy.dll, Src\Alchemy\FxNodeLibrary.cpp.
 
@@ -24,7 +23,6 @@ namespace AlchemyImpl
         NodePrototypeRegistry(const NodePrototypeRegistry&) = delete;
         NodePrototypeRegistry& operator=(const NodePrototypeRegistry&) = delete;
 
-        // Null when no prototype has the hash.
         IGenericFx* Find(unsigned long hash) const;
         Genresult FindWithRef(unsigned long hash, IDAComponent** out);
         Genresult Insert(IFxNodeLibrary* library, const char* name, IDAComponent* node,
@@ -32,13 +30,11 @@ namespace AlchemyImpl
         Genresult Remove(unsigned long hash);
         Genresult Enumerate(NodeLibraryEnumCallback callback, void* context);
         Genresult Load(IFxNodeLibrary* library, IFileSystem* filesys);
-        // The node library file: version, count and each prototype's properties.
         Genresult Save(IFileSystem* filesys);
-        // name, or name with "#N" before its extension, the first that is not in the table
-        // (in a static buffer).
+        // The first of name and name with "#N" before its extension that no prototype has. *out
+        // points to a static buffer.
         Genresult MakeUniqueName(const char* name, const char** out);
-        // CloneNode of the prototype with hash; a miss is GR_ALE_CREATE_FAIL with *out
-        // untouched.
+        // Makes a clone of the prototype. Without one, GR_ALE_CREATE_FAIL, and *out stays as it is.
         Genresult CreateByHash(unsigned long hash, IDAComponent** out);
         void Clear();
 
@@ -64,22 +60,16 @@ namespace AlchemyImpl
         {
             return HashNameCRC(name);
         }
-        // Name, prototype, optional output hash.
         Genresult DACOM_API InsertNode(const char* name, IDAComponent* node,
                                        unsigned long* outHash) override;
         Genresult DACOM_API RemoveNodeByHash(unsigned long hash) override;
-        // Enumerate this object's own node-lib entries,
-        // callback(node, context), stop at first nonzero result.
+        // Stops at the first result other than 0.
         Genresult DACOM_API EnumerateNodes(NodeLibraryEnumCallback callback, void* context) override;
         Genresult DACOM_API ClearNodeLibrary() override;
-        // "#N" collision-avoidance MakeUniqueName, checked
-        // against this object's own table (not CAlchemy's).
+        // *out points to a static buffer.
         Genresult DACOM_API MakeUniqueName(const char* name, const char** out) override;
-        // Find the prototype by hash, then CloneNode(out).
-        // Miss = GR_ALE_CREATE_FAIL (-8), output untouched.
         Genresult DACOM_API CreateNodeByHash(unsigned long hash, IDAComponent** out) override;
-        // Find CRC in this object's own table, out = stored
-        // node, AddRef.
+        // *out receives a reference to the prototype.
         Genresult DACOM_API FindNodeByHash(unsigned long hash, IDAComponent** out) override;
 
     private:

@@ -1,6 +1,3 @@
-// The module initialization: registers the factory of every component and makes the particle pools.
-// Declared in ComponentFactory.h.
-//
 // Retail: alchemy.dll.
 
 #include "ComponentFactory.h"
@@ -64,7 +61,7 @@ namespace AlchemyImpl
         RegisterFactory<CFXEffectArchetype, IFxEffectArchetype>("FxEffectArchetype");
         RegisterFactory<CFXEffectObject, IFxEffect>("FxEffect");
         RegisterFactory<CFXEffectLibrary, IFxEffectLibrary>("FxEffectLibrary");
-        // FxNode's own property set, not a node.
+        // The property set of FxNode.
         RegisterFactory<CFXNodeOwnPropertySet, IFxNodePropertySet>("FxNodePropertySet");
 
         RegisterNodeFactory<CFXNode>(FX_NODE_FACTORY);

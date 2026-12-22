@@ -1,6 +1,5 @@
-// CAlchemy, the Alchemy component (IAlchemy and IFxNodeLibrary): the node library (load, save,
-// insert, enumerate, create by hash), the node tree (create, attach, compose, update, draw),
-// the particle vertex buffer, and the draw begin/end with the fixed particle render state.
+// CAlchemy, the Alchemy component (IAlchemy and IFxNodeLibrary): the node library, the node tree
+// and the drawing of the effects.
 //
 // Retail: alchemy.dll, Src\Alchemy\Alchemy.cpp.
 
@@ -15,14 +14,11 @@
 
 namespace AlchemyImpl
 {
-    // The fixed particle-draw render-state and texture-stage block, applied to
-    // g_RenderPipeline.
     void ApplyParticleDrawRenderState();
 
     class CAlchemy final : public CAggregatedComponent<CAlchemy, IAlchemy>
     {
     public:
-        // DLL-global callbacks set by SetUpdateCallback / SetFilterCallback.
         using UpdateCallbackFn = void(__cdecl*)(unsigned long, void*, unsigned long);
         using FilterCallbackFn = IDAComponent*(__cdecl*)(void*, void*);
 
@@ -32,7 +28,6 @@ namespace AlchemyImpl
 
         ~CAlchemy();
 
-        // IAlchemy, also as the node library.
         IDAComponent* FindInterface(const char* iid);
         Genresult InitializeFromDescriptor(AggregatedComponentDesc* desc) { return Initialize(desc); }
 
@@ -42,19 +37,17 @@ namespace AlchemyImpl
         {
             return HashNameCRC(name);
         }
-        // Name, prototype, optional output hash.
         Genresult DACOM_API InsertNode(const char* name, IDAComponent* node,
                                        unsigned long* outHash) override;
         Genresult DACOM_API RemoveNodeByHash(unsigned long hash) override;
-        // Enumerate node-lib entries, Callback(Node, Context),
-        // stop at first nonzero result.
+        // Stops at the first result other than 0.
         Genresult DACOM_API EnumerateNodes(NodeLibraryEnumCallback callback, void* context) override;
         Genresult DACOM_API ClearNodeLibrary() override;
-        // MakeUniqueName-style "#N" collision avoidance.
+        // *out points to a static buffer.
         Genresult DACOM_API MakeUniqueName(const char* name, const char** out) override;
-        // Find prototype by hash, then CloneNode(Out).
+        // Makes a clone of the prototype.
         Genresult DACOM_API CreateNodeByHash(unsigned long hash, IDAComponent** out) override;
-        // Find CRC, write stored ptr, AddRef.
+        // *out receives a reference to the prototype.
         Genresult DACOM_API FindNodeByHash(unsigned long hash, IDAComponent** out) override;
 
         Genresult DACOM_API CreateVertexBuffer() override;
@@ -74,7 +67,7 @@ namespace AlchemyImpl
         Genresult DACOM_API SubmitNode(IDAComponent* node) override;
         Genresult DACOM_API SubmitChildNodes(IDAComponent* node) override;
         Genresult DACOM_API GetRootNode(IDAComponent** out) override;
-        // out is written only when a node matches; a null startNode means the root.
+        // *out is written only when a node has the hash searchKey. A null startNode means the root.
         Genresult DACOM_API FindNode(IDAComponent** out, void* searchKey, IDAComponent* startNode) override;
         Genresult DACOM_API SetUpdateCallback(void* fn) override;
         Genresult DACOM_API SetFilterCallback(void* fn) override;
@@ -113,9 +106,8 @@ namespace AlchemyImpl
     private:
         Genresult AcquirePipelineInterfaces(ComponentDesc* desc);
         void BindInitFXNode();
-        // Shared submit walk used by SubmitNode/SubmitChildNodes.
         void SubmitNodeChain(IDAComponent* node);
-        // The descendant walk of UpdateNodes. deltaBits carries the frame time as float bits.
+        // Updates the descendants of node. deltaBits holds the frame time as the bits of a float.
         void WalkNodeChainFlagDispatch(void* deltaBits, IDAComponent* node);
 
         NodePrototypeRegistry m_NodeRegistry;

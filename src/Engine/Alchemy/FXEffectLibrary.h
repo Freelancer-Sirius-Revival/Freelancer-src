@@ -1,5 +1,5 @@
-// CFXEffectLibrary, the effect library component (IFxEffectLibrary): a registry of effect
-// archetypes by key, loading and saving ALE files, and creating effects from archetypes.
+// CFXEffectLibrary (IFxEffectLibrary): the effect archetypes by the hash of their name, their file
+// and the creation of effects from them.
 //
 // Retail: alchemy.dll, Src\Alchemy\FxEffect.cpp.
 
@@ -43,7 +43,6 @@ namespace AlchemyImpl
         }
 
     private:
-        // Null when no archetype has the hash.
         IFxEffectArchetype* Find(unsigned long hash) const;
 
         // By the hash of the name.

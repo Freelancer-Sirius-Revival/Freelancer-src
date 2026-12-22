@@ -1,10 +1,7 @@
-// The node library registry: insert, remove, look up, enumerate and clear prototypes, unique
-// names, and loading and saving the library. Declared in FXNodeLibrary.h.
-//
 // Retail: alchemy.dll, Src\Alchemy\FxNodeLibrary.cpp.
 
 #include "FXNodeLibrary.h"
-#include "Decomp/MsvcrtCompat.h" // MsvcrtAtoi: MSVCRT.DLL wraps mod 2^32, the UCRT saturates
+#include "Decomp/MsvcrtCompat.h" // atoi of MSVCRT.DLL, which wraps where the UCRT saturates
 
 #include "Shared.h"
 #include "GenericFXObjectBase.h"
@@ -16,7 +13,7 @@
 
 namespace AlchemyImpl
 {
-    // The UTF folder of the node library file.
+    // The folder of the nodes in a .ale file.
     static const char NODE_LIB_NAME[] = "AlchemyNodeLibrary";
 
     IGenericFx* NodePrototypeRegistry::Find(unsigned long hash) const
@@ -46,7 +43,6 @@ namespace AlchemyImpl
 
     Genresult NodePrototypeRegistry::MakeUniqueName(const char* nameRaw, const char** outRaw)
     {
-        // The result is the borrowed original name or g_NodeLibraryResolvedName.
         const char* currentName = nameRaw;
         const char** out = outRaw;
         char base[256];
@@ -96,7 +92,7 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // An existing hash keeps its prototype and leaves outHash untouched, even on a name collision.
+    // A prototype with the same hash stays, and *outHash is then not written.
     Genresult NodePrototypeRegistry::Insert(IFxNodeLibrary* library, const char* name,
                                              IDAComponent* node, unsigned long* outHash)
     {
@@ -152,9 +148,7 @@ namespace AlchemyImpl
         m_Prototypes.clear();
     }
 
-    // The shared embedded/standalone loader retains one IFxNode and
-    // its property set until insertion. Header failures close without leaving;
-    // record failures leave then close. EH only closes, after releasing owners.
+    // Stops at the first node that cannot be made. The nodes before it are kept.
     // Retail: 0x06228b90
     Genresult NodePrototypeRegistry::Load(IFxNodeLibrary* library, IFileSystem* filesys)
     {
@@ -225,9 +219,6 @@ namespace AlchemyImpl
                 unsigned long suffix = 0;
                 while (Find(library->HashNodeName(currentName)) != nullptr)
                 {
-                    // The inline loader starts from the fixed literal "unnamed":
-                    // every collision retains this base and an empty extension.
-                    // Unsigned increment wraps the counter at 32 bits.
                     ++suffix;
                     std::sprintf(g_ResolvedName, "unnamed#%d", (int)suffix);
                     currentName = g_ResolvedName;

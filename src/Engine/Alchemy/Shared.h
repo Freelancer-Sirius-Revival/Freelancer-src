@@ -1,9 +1,4 @@
-// Shared constants, globals and helpers of the effects module: name CRC, strings and FDUMP,
-// field defaults, the module's component pointers, and math helpers. It includes the
-// declarations of the ALE node-library readers and writers (NodeLibraryFile.h); those of the
-// pools and the draw context come with AlchemyInternal.h (AppearancePool.h, AlDrawContext.h).
-//
-// The globals are defined in Shared.cpp.
+// Constants, globals and helpers of the effects module.
 //
 // Retail: alchemy.dll.
 
@@ -12,40 +7,32 @@
 #include "AlchemyInternal.h"
 #include "NodeLibraryFile.h"
 
-
 namespace AlchemyImpl
 {
     // ---- Constants ----------------------------------------------------
-    // GR_INTERFACE_UNSUPPORTED / GR_OUT_OF_MEMORY are DACOM-wide and come from DACOM.h;
-    // only alchemy's own ALE codes live here.
     constexpr Genresult GR_ALE_LOAD_FAIL = (Genresult)0xFFFFFFFA;
     constexpr Genresult GR_ALE_CREATE_FAIL = (Genresult)0xFFFFFFF8;
-    // CAlchemy::FindNode: no node has the searched instance-name hash.
     constexpr Genresult GR_NODE_NOT_FOUND = (Genresult)0xFFFFFFF8;
-    // A slot the object does not implement (GetBoundingSphere on a node without a sphere,
-    // GetKeyFactoryName on a flat ramp); nothing is written.
+    // The object has no such function.
     constexpr Genresult GR_NOT_IMPLEMENTED = (Genresult)0xFFFFFFF9;
 
     extern const char FX_NODE_FACTORY[];
     extern const char ALE_LEAVE_NODE[];
-    // Used as an array bound (char name[ALE_NAME_MAX]) across translation
-    // units, so it must be a real constant expression, not an extern const.
     constexpr unsigned long ALE_NAME_MAX = 0x100;
 
-    // Node_ClassName, the first property of every node's set (NodePropertySet.cpp's base table).
+    // Node_ClassName.
     constexpr unsigned long NODE_CLASS_NAME_HASH = 0xF54EF296;
-    // Node_Name, the node's instance name (the second property of every node's set).
+    // Node_Name.
     constexpr unsigned long NODE_NAME_HASH = 0xEFA8CE01;
-    // Emitter_LODCurve and Appearance_LODCurve, the LOD curves of emitters and appearances.
+    // Emitter_LODCurve and Appearance_LODCurve.
     constexpr unsigned long EMITTER_LOD_CURVE_HASH = 0xFE077E05;
     constexpr unsigned long APPEARANCE_LOD_CURVE_HASH = 0x0C53B008;
 
-    // The red, green and blue of the key a colour ramp gets when it is made without one.
+    // The red, green and blue of a new colour ramp.
     constexpr float DEFAULT_COLOR_KEY_GREY = 0.8f;
 
     extern const char FDUMP_ERROR_FMT[];
     extern const char FDUMP_WARNING_FMT[];
-
 
     // ---- Shared globals -------------------------------------------------
     extern char g_ResolvedName[0x100];
@@ -55,15 +42,13 @@ namespace AlchemyImpl
     extern IAlchemy* g_EffectAlchemy;
     extern IFxNodeLibrary* g_EffectNodeLibrary;
     extern IAlchemy* g_InitializedAlchemy;
-    // The runtime borrows the client's factory. GetMeshFactory returns an owned reference.
+    // Borrowed from the client. GetMeshFactory returns a counted reference.
     extern IFxMeshFactory* g_FXMeshFactory;
-    // IFxRuntime's Bind* stores (no AddRef): the IAlchemy, a pointer whose type is not known,
-    // and the IFxEffectLibrary. The particle appearance's child-effect spawn reads
-    // g_RuntimeAlchemy and g_RuntimeEffectLibrary directly.
+    // What the client bound through IFxRuntime. Borrowed.
     extern IAlchemy* g_RuntimeAlchemy;
     extern void* g_RuntimeUnknown;
     extern IFxEffectLibrary* g_RuntimeEffectLibrary;
-    extern IDAComponent* g_RootNode;  // GetRootNode / detach root
+    extern IDAComponent* g_RootNode;
     // ---- CRC / hash / string helpers ------------------------------------
     unsigned long HashNameCRC(const char* name);
     void CopyCString(char* dest, unsigned long destChars, const char* src);
@@ -74,11 +59,8 @@ namespace AlchemyImpl
     void FdumpAlchemyWarning(const char* file, int line, const char* message);
     void FdumpDrawContextError(const char* file, int line, const char* message);
 
-    // Defined in GenericFXObjectBase.h, which includes this header.
     class CGenericFXObjectBase;
 
-    // Typed Release-and-null for a smart-pointer member: release a non-null pointer, null
-    // the slot.
     template <typename InterfaceType>
     void ReleaseDescriptorSlot(InterfaceType*& slot)
     {
@@ -117,9 +99,5 @@ namespace AlchemyImpl
     void MergeBoundingSphere(BoundingSphere& sphere, const BoundingSphere& other);
 
     void FillIdentity3X3(Matrix* out);
-    // The node-transform cache (flags, local and world transforms, Node_Transform) lives in
-    // CGenericFXObjectBase (GetNodeTransform / SetNodeTransform / ComposeNodeTransform,
-    // GenericFXObjectBase.h).
-
 
 } // namespace AlchemyImpl

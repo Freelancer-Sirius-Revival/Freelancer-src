@@ -1,38 +1,32 @@
-// The ALE node-library data: the readers of ramps, node properties and node links, and the
-// writers of node properties.
-// Declared in NodeLibraryFile.h.
-//
 // Retail: alchemy.dll, Src\Alchemy\FxNodeLibrary.cpp.
 
 #include "Shared.h"
 #include "NodeLibraryFile.h"
 
-// The concrete ramp classes the node-lib readers construct with `new`.
 #include "Ramp.h"
 
 namespace AlchemyImpl
 {
     const unsigned long ALE_VERSION10_BITS = 0x3F800000;
-    const unsigned long ALE_VERSION11_BITS = 0x3F8CCCCD; // 1.1f
+    const unsigned long ALE_VERSION11_BITS = 0x3F8CCCCD;
 
     // Constants local to this file.
     namespace
     {
-        // The animated transform header: three packed-mode bytes, then this byte, which has
-        // TRANSFORM_HEADER_HAS_CHANNELS set when the nine channels follow.
+        // An animated transform starts with its three modes and this byte. It tells whether the
+        // nine channels follow.
         constexpr int TRANSFORM_HEADER_CHANNELS_BYTE = 3;
         constexpr unsigned char TRANSFORM_HEADER_HAS_CHANNELS = 0x80;
 
-        // The LOD curve hashes of old node libraries, replaced by EMITTER_LOD_CURVE_HASH and
-        // APPEARANCE_LOD_CURVE_HASH.
+        // The hashes of the LOD curves in old files.
         constexpr unsigned long OLD_EMITTER_LOD_CURVE_HASH = 0xEE1429BA;
         constexpr unsigned long OLD_APPEARANCE_LOD_CURVE_HASH = 0xF0382D6B;
 
-        // The type word that ends a node's property list.
+        // The type word that ends the properties of a node.
         constexpr unsigned short NODE_LIB_TYPE_END = 0;
     } // namespace
 
-    // The readers: false when the stream ends early or holds something unknown. What was read
+    // The readers return false when the stream ends early or holds something unknown. What was read
     // until then stays in the target.
     namespace
     {
@@ -42,7 +36,7 @@ namespace AlchemyImpl
             return chunk->ReadBytes(&value, sizeof(value)) >= 0;
         }
 
-        // The mode and the number of keys of a ramp, one byte each.
+        // One byte each.
         template <typename RampType>
         bool ReadRampHeader(ALEChunk* chunk, RampType* ramp, unsigned char& keyCount)
         {
@@ -53,7 +47,7 @@ namespace AlchemyImpl
             return ReadValue(chunk, keyCount);
         }
 
-        // Per key the time and VALUE_COUNT floats.
+        // Every key has its time and VALUE_COUNT floats.
         template <int VALUE_COUNT, typename TrackType>
         bool ReadKeys(ALEChunk* chunk, TrackType* track, int keyCount)
         {
@@ -104,9 +98,9 @@ namespace AlchemyImpl
             return false;
         }
 
-        // A ramp of tracks. Version 1.0 stores one track, which gets the time 0; version 1.1
-        // the mode and the tracks with their times. A track without keys gets the key
-        // emptyTrackValue at time 0, unless that is null.
+        // Version 1.0 stores one track without a time, which gets the time 0; version 1.1 a mode
+        // and several tracks with their times. A track without keys gets the key emptyTrackValue at
+        // time 0, unless that is null.
         // Retail: 0x06227c70
         template <typename TrackClass, typename RampType>
         bool ReadNestedRamp(ALEChunk* chunk, RampType* ramp, unsigned long versionBits,
@@ -142,7 +136,6 @@ namespace AlchemyImpl
             return true;
         }
 
-        // Three mode bytes and the byte TRANSFORM_HEADER_CHANNELS_BYTE, then the channels.
         // Retail: 0x062280a0
         bool ReadAnimatedTransform(ALEChunk* chunk, IAnimatedTransform* anim, unsigned long versionBits)
         {
@@ -167,8 +160,7 @@ namespace AlchemyImpl
         }
     } // namespace
 
-    // The helpers below call IGenericFx (AlchemyInternal.h) on the stored node pointer with
-    // no QueryInterface.
+    // Only for nodes: no QueryInterface.
     IGenericFx* AsFXNode(void* node)
     {
         return static_cast<IGenericFx*>(node);
@@ -191,7 +183,7 @@ namespace AlchemyImpl
         return (node != nullptr) ? AsFXNode(node)->GetNextSibling() : nullptr;
     }
 
-    // Insert after all siblings with the same sort key.
+    // Orders the children by their sort key. A new child comes after those with the same key.
     // Retail: 0x06201e00
     void LinkNodeTree(IDAComponent* parent, IDAComponent* child)
     {
@@ -224,12 +216,11 @@ namespace AlchemyImpl
         childNode->SetNextSibling(cursor);
     }
 
-    // The type word of a property in an ALE node-library stream: the FXPropKind in the low
-    // 15 bits, and for a bool its value in bit 15.
+    // The type word of a property: the FXPropKind in the low 15 bits, and the value of a bool in
+    // bit 15.
     const unsigned long NODE_LIB_TYPE_KIND_MASK = 0x7FFF;
     const unsigned long NODE_LIB_TYPE_BOOL_SET = 0x8000;
 
-    // Map old LOD curve hashes to Emitter_LODCurve and Appearance_LODCurve.
     unsigned long RemapNodeLibHash(unsigned long hash)
     {
         if (hash == OLD_EMITTER_LOD_CURVE_HASH)
@@ -239,9 +230,8 @@ namespace AlchemyImpl
         return hash;
     }
 
-    // A version 1.0 file writes FX_PROP_SINGLE_RAMP_RAMP, FX_PROP_COLOR_RAMP_RAMP and
-    // FX_PROP_ANIMATED_SINGLE_RAMP as FX_PROP_SINGLE_RAMP, FX_PROP_COLOR_RAMP and
-    // FX_PROP_ANIMATED_SINGLE.
+    // In version 1.0, FX_PROP_SINGLE_RAMP, FX_PROP_COLOR_RAMP and FX_PROP_ANIMATED_SINGLE stand for
+    // the ramps of these.
     unsigned long RemapNodeLibKind(unsigned long kind, unsigned long versionBits)
     {
         if (versionBits != ALE_VERSION10_BITS)
@@ -255,9 +245,8 @@ namespace AlchemyImpl
         return kind;
     }
 
-
-    // One property. What is wrong with it does not end the loading. The bytes of a ramp the
-    // set does not have are read into a ramp of its own, those of a colour ramp are not read.
+    // A faulty property does not end the loading. A ramp that the set does not have is read all the
+    // same, to get past its bytes; a colour ramp is not.
     // Retail: 0x062291a0
     static void ReadNodeLibProperty(ALEChunk* chunk, IFxNodePropertySet* set, unsigned long hash,
                                     unsigned long type, unsigned long versionBits)
@@ -380,21 +369,20 @@ namespace AlchemyImpl
     // Types and helpers local to this file.
     namespace
     {
-        // The context WriteNodeLibProperties hands WriteNodeProperty.
         struct NodeWriteContext
         {
             ALEChunk* Chunk;
             IFxNodePropertySet* Set;
         };
 
-        // The writers mirror the readers above. Failed writes are ignored.
+        // The writers ignore failed writes.
         template <typename ValueType>
         void WriteValue(ALEChunk* chunk, const ValueType& value)
         {
             chunk->WriteBytes(&value, sizeof(value));
         }
 
-        // Returns the number of keys written into the header.
+        // Returns the number of keys that it wrote.
         template <typename RampType>
         unsigned char WriteRampHeader(ALEChunk* chunk, RampType* ramp)
         {
@@ -472,7 +460,7 @@ namespace AlchemyImpl
             }
         }
 
-        // The channels are left out when all of them are at their identity value.
+        // The channels are left out when all of them have their identity value.
         // Retail: 0x06227ef0
         void WriteAnimatedTransform(ALEChunk* chunk, IAnimatedTransform* anim)
         {
@@ -495,9 +483,8 @@ namespace AlchemyImpl
             }
         }
 
-        // Writes one property: its type word, its hash and its value, which for a bool is in the
-        // type word. The class name is left out, it stands in front of the properties.
-        // Returns 0, so that the walk visits every row.
+        // The class name is left out; it stands in front of the properties. Returns 0 to go on with
+        // the next row.
         // Retail: 0x06228350
         int WriteNodeProperty(const NodePropertyRow* row, void* contextRaw)
         {

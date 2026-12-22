@@ -1,6 +1,4 @@
-// CFXEffectObject, a running effect (IFxEffect): the node tree instantiated from an effect
-// archetype, with its age, time and LOD inputs, and the node-class mask that selects emitters,
-// fields or appearances for queries.
+// CFXEffectObject, a running effect (IFxEffect): the nodes made from an effect archetype.
 //
 // Retail: alchemy.dll, Src\Alchemy\FxEffect.cpp.
 
@@ -28,10 +26,9 @@ namespace AlchemyImpl
         IDAComponent* FindInterface(const char* iid);
 
         // slot is FX_TRANSFORM_WORLD or FX_TRANSFORM_LOCAL. The effect's transform node takes the
-        // transform and its result is returned. Without a transform node every root node that is
-        // not dead takes it, and the result is GR_OK.
+        // transform. Without one, every root node that is not dead takes it.
         Genresult DACOM_API SetTransform(unsigned long slot, const Transform* xform) override;
-        // The transform node's transform, else that of the first node. GR_GENERIC when the effect
+        // The transform of the transform node, else of the first node. GR_GENERIC when the effect
         // has no nodes.
         Genresult DACOM_API GetTransform(unsigned long slot, Transform** out) override;
         Genresult DACOM_API SetAge(float age) override;
@@ -39,17 +36,15 @@ namespace AlchemyImpl
         Genresult DACOM_API ComposeTransforms(void* deltaBits) override;
         Genresult DACOM_API Update(void* deltaBits) override;
         Genresult DACOM_API Draw(void* cookie) override;
-        // Finds the record with ID == id and sets *out to its node; a miss returns
-        // GR_GENERIC.
+        // *out is null and the result GR_GENERIC when no node has the ID.
         Genresult DACOM_API FindNodeByID(void* idRaw, void** out) override;
         Genresult DACOM_API IsFinished(unsigned long nodeClasses) override;
-        // Per-node {Id,Node} enumeration callback. See WalkNodesEnumerate.
+        // Calls callback(NodeIDPair*, context) for every node until it returns something else than
+        // 0.
         Genresult DACOM_API EnumerateNodes(void* callback, void* context) override;
         Genresult DACOM_API DestroyNodes(unsigned long nodeClasses) override;
-        // SetNodeLODInput on every node. See WalkNodes.
         Genresult DACOM_API SetLODInput(float lodInput) override;
-        // Combined bounding-sphere merge over the nodes' GetBoundingSphere spheres (Ritter
-        // two-sphere merge). See MergeNodeBoundsSphere.
+        // The sphere around the spheres of all nodes. GR_GENERIC when no node has one.
         Genresult DACOM_API GetBoundingSphere(BoundingSphere* outSphere) override;
         Genresult DACOM_API GetBoundComponent(void** out) override;
         // desc is an FXEffectCreateDesc, although its Size is that of a ComponentDesc.
@@ -59,45 +54,31 @@ namespace AlchemyImpl
         void BindArchetype(IFxEffectArchetype* archetype);
 
     private:
-        // WalkNodes: an empty list returns GR_OK, else every node's method gets the value
-        // (SetNodeAge, SetNodeOuterTime or SetNodeLODInput). WalkNodesAlchemy: every root
-        // node that is not dead goes to the IAlchemy method with value (ComposeNodeTransforms,
-        // UpdateNodes or DrawNodes); none of these walks also calls SetNodeAge.
+        // WalkNodes calls the method on every node, WalkNodesAlchemy on every root node that is not
+        // dead.
         Genresult WalkNodes(Genresult (DACOM_API IGenericFx::*method)(float), float value);
         Genresult WalkNodesAlchemy(Genresult (DACOM_API IAlchemy::*method)(void*, IDAComponent*),
                                    void* value);
 
         static bool MatchesNodeClass(IDAComponent* node, unsigned long nodeClasses);
 
-        // For each node build a {Id, Node} pair and invoke the
-        // caller-supplied callback(&pair, context) until it returns
-        // nonzero or the list is exhausted. Always returns GR_OK.
         Genresult WalkNodesEnumerate(void* callback, void* context);
 
-        // Merge the captured node range's spheres.
-        // GR_GENERIC when no node has one.
         Genresult MergeNodeBoundsSphere(BoundingSphere* sphere);
 
-        // Recursive max-duration walk over a sibling chain.
-        // Per sibling: read its own duration (GetSubtreeDuration), recurse into its first
-        // child for the subtree below it, and continue to the next sibling. Returns the max
-        // duration seen anywhere in the chain/subtree.
+        // The longest duration of firstSibling, its siblings and everything below them.
         float ComputeMaxSubtreeDuration(IDAComponent* firstSibling);
 
-        // The per-node class query of IsFinished and DestroyNodes: calls the query with the
-        // out flag zeroed first and returns whatever the callee set. The call's own
-        // Genresult is ignored.
+        // The query's own result is ignored; false when it writes nothing.
         static bool CallNodeFlagSlot(
             IDAComponent* node, Genresult (DACOM_API IGenericFx::*query)(unsigned char*));
 
-        // The enumeration record built per node for EnumerateNodes' callback.
         struct NodeIDPair
         {
             unsigned long ID;
             IDAComponent* Node;
         };
 
-        // A node of the effect with its data from the archetype (ALERec16).
         struct NodeRecord
         {
             ComReference<IGenericFx> Node;
@@ -110,27 +91,22 @@ namespace AlchemyImpl
                                                const FXEffectCreateDesc* desc);
         void BindTransformNode(IFxEffectArchetype* initialArchetype, unsigned long overrideID);
         void SetGroupDurations();
-        // Null when the effect has no node with the ID.
         IGenericFx* FindNodeByID(unsigned long id) const;
 
-        // Attaches the root nodes to the descriptor's RootParent and every other node to its parent.
-        // The archetype names the effect in the log line of a node whose parent the effect does
-        // not have.
+        // Attaches the root nodes to the parent in desc and every other node to its parent node.
+        // archetype gives the name for the log.
         void AttachAlchemyTree(const FXEffectCreateDesc* desc, IFxEffectArchetype* archetype);
 
-        // For an emitter SourceID, pass the appearance at TargetID to AssociateAppearance
-        // and release both temporary interfaces.
-        // When the source is an appearance, TargetID names a field for
-        // AssociateField(field), releasing both. Else FDUMP "Unknown associate
-        // combination".
+        // Associates emitters with appearances and appearances with fields, by the pairs of the
+        // archetype.
         void BindRec8Associates(IFxEffectArchetype* initialArchetype);
 
         void ClearNodes();
 
         IFxEffectArchetype* m_Archetype;
-        // One of the nodes, or null (see BindTransformNode).
+        // One of the nodes, or null.
         IGenericFx* m_TransformNode;
-        // The first m_RootNodeCount records are the root nodes, ordered by their sort key.
+        // The first m_RootNodeCount nodes are the root nodes, ordered by their sort key.
         std::vector<NodeRecord> m_Nodes;
         long m_RootNodeCount;
     };

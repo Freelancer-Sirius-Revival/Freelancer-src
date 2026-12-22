@@ -1,7 +1,3 @@
-// Shared helpers of the effects module: the names, name CRC, FDUMP reporting, node-library
-// prototypes, field defaults, the module's component pointers and the 3D-math engine.
-// Declared in Shared.h.
-//
 // Retail: alchemy.dll, Src\Alchemy\Alchemy.cpp and FxNodeLibrary.cpp.
 
 #include "Shared.h"
@@ -11,12 +7,10 @@
 #include <cstdio>
 #include <cstring>
 
-// alchemy.dll shared helpers, and the definitions of the globals declared in
-// Shared.h.
 namespace AlchemyImpl
 {
     const char FX_NODE_FACTORY[] = "FxNode";
-    // The misspelt field class name of old effect files and its correction (FixColideFieldAlias).
+    // A misspelt class name in old .ale files, and the correct one.
     static const char COLIDE_TYPO[] = "FxColideField";
     static const char COLLIDE_FIXED[] = "FxCollideField";
     const char ALE_LEAVE_NODE[] = "..";
@@ -25,8 +19,7 @@ namespace AlchemyImpl
     char g_NodeLibraryResolvedName[0x100];
     char g_EffectResolvedName[0x100];
 
-    // Hash the original spelling. Effect and node lookups are case-sensitive. VisEffect effect_crc
-    // is this hash of the ALE effect name.
+    // Case-sensitive. The effect_crc of a VisEffect is this hash of the effect's name.
     // Retail: 0x0623ef70
     unsigned long HashNameCRC(const char* name)
     {
@@ -49,7 +42,6 @@ namespace AlchemyImpl
         dest[index] = 0;
     }
 
-    // Correct the exact FxColideField spelling used by older ALE files.
     void FixColideFieldAlias(char* name)
     {
         if (name == nullptr)
@@ -70,8 +62,6 @@ namespace AlchemyImpl
     const char FDUMP_ERROR_FMT[] = "%s(%d) : ERROR:General:%s";
     const char FDUMP_WARNING_FMT[] = "%s(%d) : WARNING:General:%s";
 
-    // DACOM's FDUMP pointer is statically initialised to DefaultFdump (DACOM.cpp), so it is
-    // called unconditionally.
     void FdumpAlchemyError(const char* file, int line, const char* message)
     {
         g_Fdump(FDUMP_ERROR, FDUMP_ERROR_FMT, file, line, message);
@@ -89,13 +79,11 @@ namespace AlchemyImpl
 
     IAlchemy* g_EffectAlchemy = nullptr;
     IFxNodeLibrary* g_EffectNodeLibrary = nullptr;
-    // The runtime borrows the client's factory. GetMeshFactory returns an owned reference.
     IFxMeshFactory* g_FXMeshFactory = nullptr;
     IAlchemy* g_RuntimeAlchemy = nullptr;
     void* g_RuntimeUnknown = nullptr;
     IFxEffectLibrary* g_RuntimeEffectLibrary = nullptr;
-    IDAComponent* g_RootNode = nullptr;  // GetRootNode / detach root
-    // An identity 3x3; a null out is ignored.
+    IDAComponent* g_RootNode = nullptr;
     // Retail: 0x06206c70
     void FillIdentity3X3(Matrix* out)
     {

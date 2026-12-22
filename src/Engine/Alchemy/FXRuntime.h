@@ -1,6 +1,5 @@
-// CFXRuntime, the g_FXRuntime component (IFxRuntime): holds the bindings that tie the effects
-// module together (the Alchemy instance, the effect library and the mesh factory), and its
-// aggregate facet.
+// CFXRuntime (IFxRuntime): gives the effects access to the Alchemy component, the effect library
+// and the client's mesh factory.
 //
 // Retail: alchemy.dll.
 
@@ -15,7 +14,6 @@ namespace AlchemyImpl
     class CFXRuntime final : public CAggregatedComponent<CFXRuntime, IFxRuntime, IAggregateComponent>
     {
     public:
-        // IFxRuntime and IAggregateComponent.
         IDAComponent* FindInterface(const char* iid);
 
         Genresult DACOM_API Initialize() override { return GR_OK; }

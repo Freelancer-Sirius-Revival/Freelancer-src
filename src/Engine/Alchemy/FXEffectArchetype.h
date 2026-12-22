@@ -1,5 +1,4 @@
-// CFXEffectArchetype, the effect archetype component (IFxEffectArchetype): the stored node
-// records and association pairs from which an effect is instantiated.
+// CFXEffectArchetype (IFxEffectArchetype): the nodes of an effect and which of them work together.
 //
 // Retail: alchemy.dll.
 
@@ -54,16 +53,15 @@ namespace AlchemyImpl
         }
 
     private:
-        // Null when no node has the ID.
         ALERec16* FindNode(unsigned long id);
-        // The end of m_Pairs when the pair is not in it.
+        // m_Pairs.end() when the pair is not in it.
         std::vector<ALERec8>::iterator FindPair(const ALERec8& pair);
 
         std::string m_Name;
         ALEEffectHeader m_Header;
         unsigned long m_NextID;
         std::vector<ALERec16> m_Nodes;
-        // Which appearance an emitter feeds and which fields act on an appearance.
+        // Emitter and appearance, or appearance and field.
         std::vector<ALERec8> m_Pairs;
     };
 

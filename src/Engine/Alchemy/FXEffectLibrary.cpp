@@ -1,10 +1,7 @@
-// The method bodies of CFXEffectLibrary: the archetype registry, ALE load and save, and effect
-// instantiation. Declared in FXEffectLibrary.h.
-//
 // Retail: alchemy.dll, Src\Alchemy\FxEffect.cpp.
 
 #include "FXEffectLibrary.h"
-#include "Decomp/MsvcrtCompat.h" // MsvcrtAtoi: MSVCRT.DLL wraps mod 2^32, the UCRT saturates
+#include "Decomp/MsvcrtCompat.h" // atoi of MSVCRT.DLL, which wraps where the UCRT saturates
 
 #include "Shared.h"
 #include "FXEffectArchetype.h"
@@ -18,7 +15,7 @@
 
 namespace AlchemyImpl
 {
-    // The UTF folder of the effect library file.
+    // The folder of the effects in a .ale file.
     static const char ALE_NODE_NAME[] = "ALEffectLib";
 
     // Retail: 0x062229f0
@@ -70,10 +67,8 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // The new effect comes FIRST, then FindByHash(key as a raw dword). A failure releases
-    // the new effect and returns GR_ALE_CREATE_FAIL. Otherwise the effect is initialised
-    // from {8, "FxEffect", archetype, rootParent}; if out is not null, *out = effect,
-    // whatever the result is; the archetype reference is released and the result returned.
+    // GR_ALE_CREATE_FAIL when no archetype has the hash key. Otherwise *out receives the effect
+    // even when its initialization fails.
     // Retail: 0x06220020
     Genresult DACOM_API CFXEffectLibrary::CreateEffect(IDAComponent* rootParent, void* key, IFxEffect** out)
     {
@@ -82,7 +77,6 @@ namespace AlchemyImpl
         const unsigned long hash = (unsigned long)reinterpret_cast<unsigned int>(key);
         if (FindByHash(hash, &archetype) != GR_OK)
         {
-            // An effect name the loaded .ale files do not define leaves the new effect unused.
             effect->Release();
             return GR_ALE_CREATE_FAIL;
         }
@@ -99,7 +93,7 @@ namespace AlchemyImpl
         return result;
     }
 
-    // Write archetypes in insertion order. Individual write failures leave the result at GR_OK.
+    // The result is GR_OK even when a write fails.
     // Retail: 0x06220140
     Genresult DACOM_API CFXEffectLibrary::SaveALE(IFileSystem* filesys)
     {
@@ -141,9 +135,7 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // Failed header reads close only; failed record-count reads
-    // take the successful leave/close epilogue. Neither path releases the current
-    // archetype. Its construction EH owns storage only until construction ends.
+    // GR_OK also when the file ends within an effect. The effects before it are kept.
     // Retail: 0x06220310
     Genresult DACOM_API CFXEffectLibrary::LoadALE(IFileSystem* filesys)
     {
@@ -174,7 +166,7 @@ namespace AlchemyImpl
             }
             archetype->SetName(name);
 
-            // An older version has no header; it stays zero.
+            // Version 1.0 has no header; it stays zero.
             ALEEffectHeader header = {};
             if (version >= threshold)
             {
@@ -223,7 +215,7 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // A nonzero callback result stops enumeration and still returns GR_OK.
+    // Stops at the first result other than 0.
     // Retail: 0x062206d0
     Genresult DACOM_API CFXEffectLibrary::EnumerateArchetypes(EffectLibraryEnumCallback callback,
                                                             void* context)
@@ -236,8 +228,7 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // A miss returns GR_GENERIC with *out untouched. A hit sets *out to the archetype, then
-    // AddRefs it and returns GR_OK.
+    // *out receives a reference. Without an archetype, GR_GENERIC, and *out stays as it is.
     // Retail: 0x06220760
     Genresult DACOM_API CFXEffectLibrary::FindByHash(unsigned long hash, IFxEffectArchetype** out)
     {
@@ -255,7 +246,7 @@ namespace AlchemyImpl
         return entry == m_Archetypes.end() ? nullptr : entry->second.Pointer;
     }
 
-    // Return the original name or a borrowed pointer into the shared suffix buffer.
+    // *out is name itself or points to a static buffer.
     // Retail: 0x06220840
     Genresult DACOM_API CFXEffectLibrary::MakeUniqueName(const char* name, const char** out)
     {
@@ -280,7 +271,7 @@ namespace AlchemyImpl
                 else
                     ext[0] = '\0';
             }
-            // The counter wraps at 32 bits; unsigned avoids signed overflow.
+            // The number wraps after 32 bits.
             unsigned int suffixBits;
             suffixBits = (unsigned int)suffix;
             ++suffixBits;

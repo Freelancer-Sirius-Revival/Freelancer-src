@@ -1,5 +1,3 @@
-// The method bodies of CFXEffectArchetype. Declared in FXEffectArchetype.h.
-//
 // Retail: alchemy.dll.
 
 #include "FXEffectArchetype.h"
@@ -51,7 +49,7 @@ namespace AlchemyImpl
                             { return stored.SourceID == pair.SourceID && stored.TargetID == pair.TargetID; });
     }
 
-    // The node gets requestedID, or the next free ID when that is 0. With a requested ID, a node
+    // The node gets requestedID, or the next free ID when that is 0. With a requestedID, a node
     // that equals rec in every member is refused.
     // Retail: 0x0621e7d0
     Genresult DACOM_API CFXEffectArchetype::AddRec16(const ALERec16* rec, unsigned long* outID,
@@ -77,7 +75,7 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // Removes the first node with the ID and every pair that names it.
+    // Also removes every pair with the node.
     // Retail: 0x0621e890
     Genresult DACOM_API CFXEffectArchetype::RemoveRec16(unsigned long id)
     {

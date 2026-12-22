@@ -1,5 +1,3 @@
-// DllMain of the effects module: registers the effect components with DACOM.
-//
 // Retail: alchemy.dll.
 
 #include "DACOM/DACOM.h"

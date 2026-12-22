@@ -1,6 +1,3 @@
-// ALEChunk, the cursor over an ALE effect library file: opening and creating nodes, and
-// reading and writing the chunk's values. Declared in AlchemyInternal.h.
-//
 // Retail: alchemy.dll.
 
 #include "AlchemyInternal.h"
@@ -18,8 +15,7 @@ namespace AlchemyImpl
     // Constants local to this file.
     namespace
     {
-        // The transferred byte count before the file system sets it. No request is this
-        // size, so a count left unset fails the size test.
+        // No request has this size, so a count that the file system does not set is an error.
         constexpr unsigned long NO_BYTE_COUNT = 0xFFFFFFFF;
     } // namespace
 
@@ -28,14 +24,12 @@ namespace AlchemyImpl
         return m_Filesys->OpenNode(name);
     }
 
-    // IFileSystem::CreateNode(name, 0): the savers create the directory before entering it
-    // (for example CFXEffectLibrary::SaveALE).
     void ALEChunk::CreateNode(const char* name)
     {
         m_Filesys->CreateNode(name, 0);
     }
 
-    // Writing replaces the chunk and opens it for exclusive access.
+    // Writing replaces the chunk.
     bool ALEChunk::OpenChunk(IFileSystem* fs, const char* name, bool write)
     {
         m_Filesys = fs;
@@ -86,7 +80,7 @@ namespace AlchemyImpl
         return bytes == size ? 0 : -1;
     }
 
-    // For odd lengths the pad read supplies the result even if the string read failed.
+    // For an odd length the result is that of the padding byte.
     // Retail: 0x06223070
     int ALEChunk::ReadString(char* buffer, unsigned long maxChars)
     {
@@ -108,7 +102,7 @@ namespace AlchemyImpl
         return result;
     }
 
-    // The length includes the terminator. For odd lengths the pad write supplies the result.
+    // For an odd length the result is that of the padding byte.
     // Retail: 0x06222f80
     int ALEChunk::WriteString(const char* text)
     {
