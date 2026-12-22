@@ -22,7 +22,7 @@ their own folder. The original DLL is not used.
 | `x86math.dll` | functions for vectors, matrices and quaternions; the component `3DMathEngine` in the original | `src/Engine/X86Math` | built from source |
 | `EngBase.dll` | `Animation`, `Hardpoint`, `Engine`, `ChannelArchetype` | `src/Engine/EngBase` | built from source |
 | `system.dll` | `SystemContainer`, loading of `[System]` components | `src/Engine/System` | built from source |
-| `rp8.dll` (decomp: `RP9.dll`) | render pipeline; the decomp is a Direct3D 9 pipeline (`DirectX9`), see [rp9.md](re/rp9.md) | `src/Engine/RP9` | built from source |
+| `rp8.dll` (decomp: `RP9.dll`) | render pipeline; the decomp is a Direct3D 9 pipeline (`DirectX9`), see [the RP9 guide](architecture/d3d8-to-d3d9-pipeline-rp9.md) | `src/Engine/RP9` | built from source |
 | `SoundManager.dll` / `SoundStreamer.dll` | SFX (DirectSound/EAX) and streaming audio (ACM); create DirectSound via `CoCreateInstance` | `src/Engine/SoundManager`, `src/Engine/SoundStreamer` | built from source |
 | `Deformable2.dll` | deformable meshes, skinning, IK | `src/Engine/Deformable2` | built from source |
 | `Thorn.dll` | THORN: `.thn` scene scripts, embedded Lua 3.2, curves | `src/Engine/Thorn` | built from source |
@@ -49,7 +49,7 @@ their own folder. The original DLL is not used.
 | `Server.dll` | server side of the world (SP and dedicated) | `src/Game/Server` | built from source |
 | `FLServer.exe` | dedicated server | `src/FLServer` | built from source |
 | `remoteserver.dll` / `RemoteClient.dll` | MP transport (client and server sides of one `Network\` code base) | `src/Network/RemoteServer`, `src/Network/RemoteClient`, `src/Network/RemoteCommon` | built from source |
-| `gundll.dll` | list server library: a COM object over DirectPlay 8 through which the dedicated server registers with a list server and the client fetches the server list; not a DACOM component, loaded by DALib's `CGunWrapper` from the program's folder. See [gundll.md](re/gundll.md) and [list_server_protocol.md](re/list_server_protocol.md) | `src/Network/GunDll` | built from source into `bin\` |
+| `gundll.dll` | list server library: a COM object over DirectPlay 8 through which the dedicated server registers with a list server and the client fetches the server list; not a DACOM component, loaded by DALib's `CGunWrapper` from the program's folder. See [list_server_protocol.md](re/list_server_protocol.md) | `src/Network/GunDll` | built from source into `bin\` |
 | `listserver.exe` | list server: a DirectPlay 8 server with which dedicated servers register and from which clients fetch the server list, through the original or the rebuilt `gundll.dll`; not part of the original game, not loaded by it. See [listserver.md](listserver.md) | `src/ListServer` | new program, built from source into `bin\` |
 
 ## Resource DLLs

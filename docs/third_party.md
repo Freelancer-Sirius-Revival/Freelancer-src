@@ -14,7 +14,7 @@ and the [behavioural differences](deviations.md) the observed effects.
 | Lua | `.thn` scene scripts (Thorn); the unused `"ILua"` component (luaprofile) | built into `thorn.dll` and `luaprofile.dll` | `src/Engine/Thorn/lua32` in `Thorn.dll`, `src/Engine/LuaProfile/lua32` in `luaprofile.dll` | `Lua 3.2` | Lua 3.2.2 with local changes |
 | Ipion Virtual Physics (IVP) | physics simulation and collision | built into `common.dll` | `src/ThirdParty/IVP`, compiled into `Common.dll` | no version string | rebuilt from the original |
 | D3DX 8.1 with IJG libjpeg | texture and image file loading | built into `rp8.dll` | none; `src/Engine/RP9/Image.cpp` replaces it | libjpeg `6a  7-Feb-96` | - |
-| Microsoft "GUN Dll" (MSN Gaming Zone list server library) | registration of dedicated servers with a list server, server list of the client | own DLL `gundll.dll`, loaded from the program's folder | `src/Network/GunDll`, builds `bin\gundll.dll`; the original DLL is not used. See [re/gundll.md](re/gundll.md) | 0.50.142.1 | rebuilt from the original, only the interfaces the game calls |
+| Microsoft "GUN Dll" (MSN Gaming Zone list server library) | registration of dedicated servers with a list server, server list of the client | own DLL `gundll.dll`, loaded from the program's folder | `src/Network/GunDll`, builds `bin\gundll.dll`; the original DLL is not used. See [re/list_server_protocol.md](re/list_server_protocol.md) | 0.50.142.1 | rebuilt from the original, only the interfaces the game calls |
 
 ## zlib
 
@@ -29,7 +29,7 @@ Only the network code calls zlib. The game uses none of the DLL's gz or MiniZip 
 
 ### Original
 
-`EXE\zlib.dll`, its own DLL. Version resource: FileVersion `1.1.4.0`, LegalCopyright `(C) 1995-2002 Jean-loup Gailly & Mark Adler`. Strings: `deflate 1.1.4 Copyright 1995-2002 Jean-loup Gailly`, `inflate 1.1.4 Copyright 1995-2002 Mark Adler`, `unzip 0.18 Copyright 1998-2002 Gilles Vollant` and `zip 0.18 Copyright 1998-2002 Gilles Vollant`. The export table has ordinal base 1, 87 slots and 65 names. `DALib.dll` is the only original module that imports it, by ordinal: 4 `deflate`, 6 `deflateEnd`, 8 `deflateInit_`, 10 `deflateReset`, 19 `inflate`, 20 `inflateEnd`, 22 `inflateInit_`, 23 `inflateReset`. The calling convention and the full export list are in [re/zlib.md](re/zlib.md).
+`EXE\zlib.dll`, its own DLL. Version resource: FileVersion `1.1.4.0`, LegalCopyright `(C) 1995-2002 Jean-loup Gailly & Mark Adler`. Strings: `deflate 1.1.4 Copyright 1995-2002 Jean-loup Gailly`, `inflate 1.1.4 Copyright 1995-2002 Mark Adler`, `unzip 0.18 Copyright 1998-2002 Gilles Vollant` and `zip 0.18 Copyright 1998-2002 Gilles Vollant`. The export table has ordinal base 1, 87 slots and 65 names. `DALib.dll` is the only original module that imports it, by ordinal: 4 `deflate`, 6 `deflateEnd`, 8 `deflateInit_`, 10 `deflateReset`, 19 `inflate`, 20 `inflateEnd`, 22 `inflateInit_`, 23 `inflateReset`. The functions are `__stdcall`, except `gzprintf`, which is `__cdecl`. A standard `zlib1.dll` has `__cdecl` functions and corrupts the stack in its place.
 
 ### Decomp
 
@@ -173,8 +173,8 @@ None. `src/ThirdParty/IVP` has no licence file, and the file headers carry no th
 
 ## Replacement libraries and system components
 
-- **Direct3D 9 in place of Direct3D 8.** The original's render pipeline `rp8.dll` draws through Direct3D 8. The decomp's `RP9.dll` implements the same interfaces on Direct3D 9; see [re/rp9.md](re/rp9.md).
-- **D3DX 8.1 and IJG libjpeg in `rp8.dll`.** The original's renderer links D3DX 8.1 statically (it imports no `d3dx8.dll`; strings such as `D3DXERR_INVALIDDATA`). D3DX contains the IJG JPEG library: `Copyright (C) 1996, Thomas G. Lane` and the version `6a  7-Feb-96`. The decomp replaces these functions with `src/Engine/RP9/Image.cpp`; see [re/rp9.md](re/rp9.md) and [re/render.md](re/render.md).
+- **Direct3D 9 in place of Direct3D 8.** The original's render pipeline `rp8.dll` draws through Direct3D 8. The decomp's `RP9.dll` implements the same interfaces on Direct3D 9; see [the RP9 guide](architecture/d3d8-to-d3d9-pipeline-rp9.md).
+- **D3DX 8.1 and IJG libjpeg in `rp8.dll`.** The original's renderer links D3DX 8.1 statically (it imports no `d3dx8.dll`; strings such as `D3DXERR_INVALIDDATA`). D3DX contains the IJG JPEG library: `Copyright (C) 1996, Thomas G. Lane` and the version `6a  7-Feb-96`. The decomp replaces these functions with `src/Engine/RP9/Image.cpp`; see [the RP9 guide](architecture/d3d8-to-d3d9-pipeline-rp9.md#texture-formats-and-image-loading).
 - **C runtime and standard library.** The original's modules import `MSVCRT.dll` and `MSVCP60.dll`, the runtime and standard library of Visual C++ 6. The decomp uses the current UCRT and standard library; [crt_compat.md](crt_compat.md) lists where it reproduces the old behaviour.
 - **MFC.** The original's `FLServer.exe` imports `MFC42.DLL`, the MFC of Visual C++ 6. The decomp's `FLServer.exe` links MFC dynamically (`UseOfMfc` Dynamic in `src/FLServer/FLServer.vcxproj`) and imports `mfc140.dll`.
 - **Regular expressions of the server's chat commands.** The original's `server.dll` links the GRETA regular expression library statically; the decomp uses `std::wregex` ([deviations.md](deviations.md), "Server.dll: chat commands on std::wregex instead of GRETA").

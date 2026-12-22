@@ -1,5 +1,5 @@
 // The interfaces of the renderer. Their numbers are those of Direct3D 8; RP9 translates them for
-// Direct3D 9 (docs/re/rp9.md).
+// Direct3D 9 (docs/architecture/d3d8-to-d3d9-pipeline-rp9.md).
 //
 // Retail: rp8.dll, IRenderPipeline.
 

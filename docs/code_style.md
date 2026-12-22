@@ -661,6 +661,6 @@ A numeric key with a range (`src/Freelancer/Client/NeuroNet/Chat/ChatInit.cpp`):
 
 Follow the original function's data structures, module calls and execution order when
 reconstructing a function from its address. Document library replacements in the relevant
-reference for [Direct3D 9](re/rp9.md), [third-party libraries](third_party.md) or
+reference for [Direct3D 9](architecture/d3d8-to-d3d9-pipeline-rp9.md), [third-party libraries](third_party.md) or
 [the C runtime](crt_compat.md). Record other differences and omitted components in
 [deviations.md](deviations.md).

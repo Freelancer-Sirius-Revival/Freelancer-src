@@ -114,6 +114,30 @@ Direct3D 9 moved the sampler properties out of the texture stage states. [[CDire
 
 [[src/Engine/RP9/Image.cpp]] contains DDS and TGA decoders, Windows Imaging Component loading for BMP, PNG, JPG and other formats, pixel format conversion and resampling. It decides the created format and mip levels of a texture file. [[src/Engine/RP9/Texture.cpp]] connects these functions to textures, cubemaps and `IFileSystem`. [[CDirectX9::PopulateFormatCatalog]] reads `[TextureFormatClasses]`, which replaces the candidate formats of a format class such as `DAA8` or `DXT1`. A `clear` line empties all lists.
 
+### Other calls that differ
+
+| Direct3D 8 | RP9 |
+|---|---|
+| `SetVertexShader` with a vertex format | `SetFVF`. RP9 sets no shader for the game's draws. |
+| `GetDeviceCaps` | The capabilities in the Direct3D 8 layout. `ZBIAS` is reported for `DEPTHBIAS` and `ANTIALIASEDGES` for antialiased lines, and `CANRENDERWINDOWED` is always set. |
+| `GetAdapterIdentifier` | The identifier in the Direct3D 8 layout, without the device name |
+| `CreateImageSurface` | `CreateOffscreenPlainSurface` in system memory |
+| D3DX 8.1 functions for images, textures and error texts | Functions of `Image.cpp` with the same arguments |
+
+The render state and texture stage caches use the Direct3D 8 numbers, and `Get` functions return the Direct3D 8 values. The translation happens when RP9 sends a value to the device.
+
+### What Direct3D 9 cannot reproduce
+
+`RP9-GAP:` in the comments of `src/Engine/RP9` marks these places:
+
+- The step of `ZBIAS`, `LINEPATTERN` and `ZVISIBLE` (see [Render states and samplers](#/guide/d3d8-to-d3d9-pipeline-rp9?section=render-states-and-samplers)).
+- The texture filters `FLATCUBIC` and `GAUSSIANCUBIC` are passed on, but Direct3D 9 has none.
+- The indices of the display modes differ, because Direct3D 9 lists the modes per format.
+- The device capabilities can contain bits that only Direct3D 9 defines. No caller reads them.
+- `Image.cpp`, not D3DX, chooses the format and the mip levels of a loaded texture.
+- The texts of unknown error codes differ.
+- `SetPipelineState` with an unknown ID does nothing. In the original it overwrites other members.
+
 ## Device creation and display settings
 
 [[StartupRenderPipeline]] calls [[CDirectX9::Startup]], which creates `IDirect3D9`, reads `[RenderPipeline]` in `bin/DACOM.INI` and enumerates adapters and modes. [[Rp9Caps8FromCaps9]] converts the Direct3D 9 capabilities into the Direct3D 8 layout [[Rp9Caps8]] that the callers read. [[RenderMgrCreateBuffers]] passes the selected [[RenderMode]] to [[CDirectX9::CreateBuffers]].
