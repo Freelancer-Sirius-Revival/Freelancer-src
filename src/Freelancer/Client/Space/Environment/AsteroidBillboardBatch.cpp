@@ -764,24 +764,23 @@ void AsteroidBillboardBlock::Draw(CSpaceCamera* camera, Exclusion::CAsteroidExcl
     batch.SetInterfaces(DALib::g_Pipeline, DALib::g_VertexBuffer);
 
     int deferred = 0;
-    if (BatchBegin(batch, m_RockCount * 3))
+    if (BatchBegin(batch, (int)m_Rocks.size() * 3))
     {
         // Place, fade and draw the opaque rocks.
-        for (int rockIndex = 0; rockIndex < m_RockCount; ++rockIndex)
+        for (AsteroidBillboardRock& rock : m_Rocks)
         {
-            AsteroidBillboardRock* const rock = &m_Rocks[rockIndex];
             double distSq = 0.0;
 
-            if (!PlaceRock(rock, farCenter, scatterAll, radiusSq, excl, excludeType, distSq))
+            if (!PlaceRock(&rock, farCenter, scatterAll, radiusSq, excl, excludeType, distSq))
                 continue;
 
-            if (!rock->Visible)
+            if (!rock.Visible)
                 continue;
 
-            if (!FadeRock(rock, camPos, forward, distSq, radiusSq, innerSq, invFadeSq))
+            if (!FadeRock(&rock, camPos, forward, distSq, radiusSq, innerSq, invFadeSq))
                 continue;
             // Translucent rocks wait for the blended pass.
-            if (rock->Alpha < 1.0f)
+            if (rock.Alpha < 1.0f)
             {
                 ++deferred;
                 continue;
@@ -789,10 +788,10 @@ void AsteroidBillboardBlock::Draw(CSpaceCamera* camera, Exclusion::CAsteroidExcl
 
             // The corner colour uses rock 0's FlipU and this rock's FlipV.
             int const index =
-                (int)m_Rocks[0].FlipU + (int)rock->FlipV * 2;
+                (int)m_Rocks[0].FlipU + (int)rock.FlipV * 2;
             float const* const pick = PickCorner(index, corner0, corner1, corner2, corner3);
             ColorRGB cornerColor = {pick[0], pick[1], pick[2]};
-            EmitRock(rock, &right, this->m_Up, &cornerColor, centerColor);
+            EmitRock(&rock, &right, this->m_Up, &cornerColor, centerColor);
         }
 
         BatchFlush(batch);
@@ -806,14 +805,13 @@ void AsteroidBillboardBlock::Draw(CSpaceCamera* camera, Exclusion::CAsteroidExcl
             if (BatchBegin(batch, deferred * 3))
             {
                 int drawn = 0;
-                for (int rockIndex = 0; rockIndex < m_RockCount; ++rockIndex)
+                for (AsteroidBillboardRock& rock : m_Rocks)
                 {
-                    AsteroidBillboardRock* const rock = &m_Rocks[rockIndex];
-                    if (!rock->Visible)
+                    if (!rock.Visible)
                         continue;
-                    if (!(rock->Alpha < 1.0f))
+                    if (!(rock.Alpha < 1.0f))
                         continue;
-                    if (!(rock->Alpha > ROCK_MIN_ALPHA))
+                    if (!(rock.Alpha > ROCK_MIN_ALPHA))
                         continue;
                     ++drawn;
                     if (drawn > deferred)
@@ -824,11 +822,11 @@ void AsteroidBillboardBlock::Draw(CSpaceCamera* camera, Exclusion::CAsteroidExcl
                         continue;
                     }
                     int const index = (int)m_Rocks[0].FlipU +
-                                      (int)rock->FlipV * 2;
+                                      (int)rock.FlipV * 2;
                     float const* const pick =
                         PickCorner(index, corner0, corner1, corner2, corner3);
                     ColorRGB cornerColor = {pick[0], pick[1], pick[2]};
-                    EmitRock(rock, &right, this->m_Up, &cornerColor, centerColor);
+                    EmitRock(&rock, &right, this->m_Up, &cornerColor, centerColor);
                 }
 
                 BatchFlush(batch);
@@ -1144,18 +1142,15 @@ void AsteroidBillboardBlock::ParseINI(INIReader& reader, ShapeDB* shapes)
 // Retail: 0x0054de10
 void AsteroidBillboardBlock::EnsureRocks()
 {
-    // The pointer is not cleared (it is overwritten below, or left alone when m_Parsed is
-    // clear).
-    if (m_Rocks != nullptr)
-        operator delete(m_Rocks);
+    m_Rocks.clear();
 
     if (!m_Parsed)
         return;
 
-    m_RockCount = (int)((double)m_Count * m_CountScale);
-    if (m_RockCount <= 0)
+    int const rockCount = (int)((double)m_Count * m_CountScale);
+    if (rockCount <= 0)
     {
-        // An error, not a return -- the allocation still happens.
+        // The rest of the block is set up all the same.
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s",
               __FILE__, __LINE__,
               "Billboard rock count is not > 0  If we have no rocks to draw, this instance "
@@ -1163,26 +1158,25 @@ void AsteroidBillboardBlock::EnsureRocks()
     }
 
     // The 1.0 is a double.
-    m_Rocks = static_cast<AsteroidBillboardRock*>(
-        operator new((unsigned)m_RockCount * sizeof(AsteroidBillboardRock)));
     float const range = m_SizeMax - m_SizeMin;
-    float const invCount = (float)(1.0 / (double)m_RockCount);
+    float const invCount = (float)(1.0 / (double)rockCount);
 
-    for (int index = 0; index < m_RockCount; ++index)
+    for (int index = 0; index < rockCount; ++index)
     {
-        AsteroidBillboardRock* const rock = &m_Rocks[index];
-        rock->Pos = {0.0f, 0.0f, 0.0f};
+        AsteroidBillboardRock rock;
+        rock.Pos = {0.0f, 0.0f, 0.0f};
         // One unrounded chain, rounded to float once.
-        rock->HalfSize = (float)(
+        rock.HalfSize = (float)(
             ((double)rand() * range * RAND_SCALE + m_SizeMin) * 0.5);
-        rock->Alpha = 1.0f;
-        rock->Visible = true;
+        rock.Alpha = 1.0f;
+        rock.Visible = true;
         // Four rand() draws, in field order.
-        rock->FlipU = BillboardRandomBool();
-        rock->FlipV = BillboardRandomBool();
-        rock->SwapAxes = BillboardRandomBool();
-        rock->NegateApex = BillboardRandomBool();
-        rock->Phase = (float)((double)index * invCount);
+        rock.FlipU = BillboardRandomBool();
+        rock.FlipV = BillboardRandomBool();
+        rock.SwapAxes = BillboardRandomBool();
+        rock.NegateApex = BillboardRandomBool();
+        rock.Phase = (float)((double)index * invCount);
+        m_Rocks.push_back(rock);
     }
 
     // Only for start_dist > 0 (NaN skips).

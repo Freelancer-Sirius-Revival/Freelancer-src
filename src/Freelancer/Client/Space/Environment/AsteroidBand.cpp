@@ -36,7 +36,6 @@
 
 #include <list>
 #include <math.h>
-#include <new>
 #include <stdio.h>
 #include <string.h>
 #include <vector>
@@ -64,45 +63,12 @@ namespace
     constexpr float BAND_MIN_DRAW_ALPHA = 0.01f;
     // A zone thinner than this along z is treated as round: its x extent is used.
     constexpr float FLAT_ZONE_DEPTH = 0.1f;
+    // The most particles a ring can have.
+    constexpr int MAX_BAND_PARTICLES = 1000000;
 } // namespace
 
-// It writes nothing else: m_AmbientIntensity, m_Lit, m_UpdateCount and the pad bytes after
-// m_OffsetPercent keep whatever the storage held -- ParseINI sets m_AmbientIntensity /
-// m_RenderParts / m_Lit / m_UpdateCount when a section is read.
 // Retail: 0x0054c580
-void AsteroidBand::Init()
-{
-    m_TintedDiffuse[0] = 1.0f;
-    m_TintedDiffuse[1] = 1.0f;
-    m_TintedDiffuse[2] = 1.0f;
-    m_TintedAmbient.r = 1.0f;
-    m_TintedAmbient.g = 1.0f;
-    m_TintedAmbient.b = 1.0f;
-    m_ColorShift.r = 1.0f;
-    m_ColorShift.g = 1.0f;
-    m_ColorShift.b = 1.0f;
-    m_AmbientIncrease.r = 0.0f;
-    m_AmbientIncrease.g = 0.0f;
-    m_AmbientIncrease.b = 0.0f;
-    m_Shape = nullptr;
-    m_Zone = nullptr;
-    m_Particles = nullptr;
-    m_ParticleCount = 0;
-    m_Height = 1000.0f;
-    m_FadeDist[0] = 1500.0f;
-    m_FadeDist[1] = 2500.0f;
-    m_FadeDist[2] = 100000.0f;
-    m_FadeDist[3] = 130000.0f;
-    m_Offset = 0.0f;
-    m_OffsetPercent = false;
-    m_TextureAspect = 1.0f;
-    m_VertIncrease = 1;
-    m_Pieces = nullptr;
-    m_RenderParts = 0;
-    m_CullMode = ASTEROID_BAND_CULL_NONE;
-    FirstPiece = 0;
-    m_MaxAlpha = 1.0f;
-}
+AsteroidBand::AsteroidBand() = default;
 
 // Tint both light components before BakeLighting samples the zone.
 // Retail: 0x0054d970
@@ -130,7 +96,7 @@ void AsteroidBand::SetAmbientIncrease(ColorRGB const* rgb)
 // Retail: 0x0054c630
 void AsteroidBand::ParseINI(INIReader& reader, ShapeDB* shapes)
 {
-    m_Lit = false; // the pad bytes after it untouched
+    m_Lit = false;
     m_UpdateCount = 0;
     m_AmbientIntensity = 1.0f;
     m_RenderParts = 1;
@@ -199,18 +165,6 @@ void AsteroidBand::ParseINI(INIReader& reader, ShapeDB* shapes)
             m_AmbientIntensity = reader.GetValueFloat(0);
         }
     } while (reader.ReadValue());
-}
-
-// Free the band's particles and pieces; both pointers and both counts cleared.
-// Retail: 0x0054c600
-void AsteroidBand::FreeRingMesh()
-{
-    operator delete(m_Particles);
-    m_Particles = nullptr;
-    m_ParticleCount = 0;
-    operator delete(m_Pieces);
-    m_Pieces = nullptr;
-    m_RenderParts = 0;
 }
 
 // A piece's centre. pieceIndex - FirstPiece, a negative result clamped to 0; nothing is
@@ -294,16 +248,15 @@ void AsteroidBand::BakeLighting()
     ambient.b = ambient.b * scale;
 
     double const softDenom = (double)BAND_LIGHT_SOFT + 1.0f;
-    for (int p = 0; p < m_ParticleCount; ++p)
+    for (AsteroidBandParticle& particle : m_Particles)
     {
-        AsteroidBandParticle* const part = &m_Particles[p];
         float front[3] = {ambient.r, ambient.g, ambient.b};
         float back[3] = {ambient.r, ambient.g, ambient.b};
         for (int l = 0; l < dirCount; ++l)
         {
             float const* const dir = lights[l];
             float const* const color = lights[l] + 3;
-            Vector const* const n = &part->Normal;
+            Vector const* const n = &particle.Normal;
             // Summed x, z, then y. The first test reads the unrounded dot, everything after
             // it the float copy.
             double const dot = ((double)dir[0] * n->x + (double)dir[2] * n->z) +
@@ -326,8 +279,8 @@ void AsteroidBand::BakeLighting()
         // Capped from above only; 1.0 and NaN become 1.0.
         for (int c = 0; c < 3; ++c)
         {
-            part->ColorFront[c] = ClampTintUpper(front[c]);
-            part->ColorBack[c] = ClampTintUpper(back[c]);
+            particle.ColorFront[c] = ClampTintUpper(front[c]);
+            particle.ColorBack[c] = ClampTintUpper(back[c]);
         }
     }
     m_Lit = true;
@@ -418,10 +371,8 @@ void AsteroidBand::Update(Vector const* camPos)
     float const nearSq = nearFade * nearFade;
     float const farSq = farFade * farFade;
     float const outerSq = outer * outer;
-    int const particleCount = this->m_ParticleCount;
-    AsteroidBandParticle* const particles = this->m_Particles;
-    for (int index = 0; index < particleCount; ++index)
-        particles[index].UpdateFade(camPos, innerSq, nearSq, farSq, outerSq);
+    for (AsteroidBandParticle& particle : m_Particles)
+        particle.UpdateFade(camPos, innerSq, nearSq, farSq, outerSq);
 }
 
 // Helpers local to this file.
@@ -458,9 +409,8 @@ void AsteroidBand::DrawPiece(int pieceIndex)
 
     int const vertInc = m_VertIncrease;
     float const invVertInc = (float)(1.0 / (double)vertInc);
-    int const pointCount = m_ParticleCount;
+    int const pointCount = (int)m_Particles.size();
     AsteroidBandCull const cullMode = this->m_CullMode;
-    AsteroidBandParticle* const particles = this->m_Particles;
 
     // A shape binds its frame-0 handle, null included.
     TexShape const* shape = this->m_Shape;
@@ -497,8 +447,8 @@ void AsteroidBand::DrawPiece(int pieceIndex)
             if (wrapIdx >= pointCount)
                 wrapIdx -= pointCount;
 
-            AsteroidBandParticle* const partA = &particles[aIdx];
-            AsteroidBandParticle* const partB = &particles[wrapIdx];
+            AsteroidBandParticle const* const partA = &m_Particles[aIdx];
+            AsteroidBandParticle const* const partB = &m_Particles[wrapIdx];
             bool const flagA = partA->Facing;
             bool const flagB = partB->Facing;
 
@@ -574,9 +524,9 @@ void AsteroidBand::ComputeNormals()
     // Each normal: up x (next - this) plus up x (this - previous), each normalised, then the
     // sum normalised (no zero guards). The products with 0.0 are kept, so a NaN offset stays
     // NaN.
-    for (int i = 1; i <= m_ParticleCount; ++i)
+    int const count = (int)m_Particles.size();
+    for (int i = 1; i <= count; ++i)
     {
-        int const count = m_ParticleCount;
         int prev = i - 2;
         if (prev < 0)
             prev += count;
@@ -635,36 +585,34 @@ void AsteroidBand::BuildPieces()
 {
     // render_parts capped at half the particle count: an unrounded compare (NaN and equal
     // keep it), truncated.
-    double const half = (double)m_ParticleCount * 0.5f;
+    int const count = (int)m_Particles.size();
+    double const half = (double)count * 0.5f;
     if ((double)m_RenderParts > half)
         m_RenderParts = AsteroidFtol(half);
 
-    m_Pieces = static_cast<AsteroidBandPiece*>(operator new(
-        (unsigned)m_RenderParts * sizeof(AsteroidBandPiece), std::nothrow));
+    m_Pieces.assign((size_t)m_RenderParts, AsteroidBandPiece());
 
     // Even pieces: count / render_parts rounded to float once (no zero test), the running sum
     // unrounded; each end is the sum + 0.0001f, truncated.
     float const step =
-        (float)((double)m_ParticleCount / m_RenderParts);
+        (float)((double)count / m_RenderParts);
     double acc = 0.0;
     int start = 0;
-    for (int i = 0; i < m_RenderParts; ++i)
+    for (AsteroidBandPiece& piece : m_Pieces)
     {
         acc += step;
-        m_Pieces[i].FirstParticle = start;
+        piece.FirstParticle = start;
         start = AsteroidFtol(acc + 0.0001f);
-        m_Pieces[i].EndParticle = start;
+        piece.EndParticle = start;
     }
 
     // Each piece's centre and radius.
-    for (int i = 0; i < m_RenderParts; ++i)
+    for (AsteroidBandPiece& piece : m_Pieces)
     {
-        AsteroidBandPiece* const piece = &m_Pieces[i];
-        int first = piece->FirstParticle;
-        int end = piece->EndParticle;
+        int first = piece.FirstParticle;
+        int end = piece.EndParticle;
         int const diff = end - first;
         int mid = first - AsteroidFtol((double)diff * -0.5f);
-        int const count = m_ParticleCount;
         if (mid >= count)
             mid -= count;
 
@@ -676,17 +624,17 @@ void AsteroidBand::BuildPieces()
             if (mid2 >= count)
                 mid2 -= count;
             Vector const* const b = &this->m_Particles[mid2].Pos;
-            piece->Center.x = a->x + b->x;
-            piece->Center.y = a->y + b->y;
-            piece->Center.z = a->z + b->z;
-            piece->Center.x = piece->Center.x * 0.5f;
-            piece->Center.y = piece->Center.y * 0.5f;
-            piece->Center.z = piece->Center.z * 0.5f;
+            piece.Center.x = a->x + b->x;
+            piece.Center.y = a->y + b->y;
+            piece.Center.z = a->z + b->z;
+            piece.Center.x = piece.Center.x * 0.5f;
+            piece.Center.y = piece.Center.y * 0.5f;
+            piece.Center.z = piece.Center.z * 0.5f;
         }
         else
         {
             Vector const* const a = &this->m_Particles[mid].Pos;
-            piece->Center = *a;
+            piece.Center = *a;
         }
 
         if (first >= count)
@@ -698,30 +646,27 @@ void AsteroidBand::BuildPieces()
         // one is kept (the first on a tie or NaN).
         Vector const* const p0 = &this->m_Particles[first].Pos;
         Vector const* const p1 = &this->m_Particles[end].Pos;
-        double const d0X = (double)piece->Center.x - p0->x;
-        double const d0Y = (double)piece->Center.y - p0->y;
-        double const d0Z = (double)piece->Center.z - p0->z;
+        double const d0X = (double)piece.Center.x - p0->x;
+        double const d0Y = (double)piece.Center.y - p0->y;
+        double const d0Z = (double)piece.Center.z - p0->z;
         double const dist0 = sqrt((d0Z * d0Z + d0Y * d0Y) + d0X * d0X);
-        double const d1X = (double)piece->Center.x - p1->x;
-        double const d1Y = (double)piece->Center.y - p1->y;
-        double const d1Z = (double)piece->Center.z - p1->z;
+        double const d1X = (double)piece.Center.x - p1->x;
+        double const d1Y = (double)piece.Center.y - p1->y;
+        double const d1Z = (double)piece.Center.z - p1->z;
         double const dist1 = sqrt((d1Z * d1Z + d1Y * d1Y) + d1X * d1X);
-        piece->Radius = (float)(dist1 > dist0 ? dist1 : dist0);
+        piece.Radius = (float)(dist1 > dist0 ? dist1 : dist0);
     }
 }
 
 // Builds the particle ring around the zone: the count from zone size * pi / (texture_aspect *
 // height), positions on an ellipse in the zone's XZ plane rotated by its orientation,
-// per-particle normals, then render_parts pieces. The zone and the particle allocation are
-// tested (below). Some x87 intermediates are kept unrounded as doubles. Both allocations use
-// the nothrow form: VC6's operator new returns null on failure (a negative count) instead of
-// throwing.
+// per-particle normals, then render_parts pieces. Some intermediates are kept unrounded as
+// doubles.
 // Retail: 0x0054c8b0
 void AsteroidBand::BuildExclusionRings()
 {
-    if (this->m_Particles != nullptr)
-        operator delete(this->m_Particles);
-
+    m_Particles.clear();
+    m_Pieces.clear();
     m_Lit = false;
     m_UpdateCount = 0;
 
@@ -729,8 +674,6 @@ void AsteroidBand::BuildExclusionRings()
     // and no pieces. The original faults at GetSize() here.
     if (this->m_Zone == nullptr)
     {
-        this->m_Particles = nullptr;
-        m_ParticleCount = 0;
         m_RenderParts = 0;
         return;
     }
@@ -746,36 +689,13 @@ void AsteroidBand::BuildExclusionRings()
                               ((double)m_TextureAspect * m_Height) +
                           0.5f;
     int const pointCount = AsteroidFtol(countD) * m_VertIncrease;
-    m_ParticleCount = pointCount;
-
-    AsteroidBandParticle* const particles = static_cast<AsteroidBandParticle*>(
-        operator new((unsigned)pointCount * sizeof(AsteroidBandParticle), std::nothrow));
-    if (particles != nullptr)
+    // Broken band data gives such a count; the band has no ring.
+    if (pointCount <= 0 || pointCount > MAX_BAND_PARTICLES)
     {
-        for (int i = 0; i < pointCount; ++i)
-        {
-            AsteroidBandParticle* const part = &particles[i];
-            part->ColorFront[0] = 1.0f;
-            part->ColorFront[1] = 1.0f;
-            part->ColorFront[2] = 1.0f;
-            part->ColorBack[0] = 0.2f;
-            part->ColorBack[1] = 0.2f;
-            part->ColorBack[2] = 0.2f;
-            part->Fade = 1.0f;
-            part->HalfHeight = 1000.0f;
-            part->Facing = true;
-        }
-    }
-    this->m_Particles = particles;
-
-    // A failed allocation (an absurd count from the band's data) leaves the band without a
-    // ring.
-    if (particles == nullptr)
-    {
-        m_ParticleCount = 0;
         m_RenderParts = 0;
         return;
     }
+    m_Particles.resize((size_t)pointCount);
 
     // The fade distances scale with the full height, then the height is halved.
     m_FadeDist[0] = m_FadeDist[0] * m_Height;
@@ -812,12 +732,11 @@ void AsteroidBand::BuildExclusionRings()
         radiusZ = size.z - offset;
     }
 
-    // The count is re-read from the band on every pass.
-    AsteroidBandParticle* part = particles;
-    for (int i = 0; i < m_ParticleCount; ++i, ++part)
+    for (int i = 0; i < pointCount; ++i)
     {
+        AsteroidBandParticle* const part = &m_Particles[i];
         // (i / count) * 2pi, unrounded; cos and sin of the same angle.
-        double const angle = ((double)i / m_ParticleCount) * TWO_PI_FLOAT;
+        double const angle = ((double)i / pointCount) * TWO_PI_FLOAT;
         Vector local;
         local.x = (float)(cos(angle) * radiusX);
         local.y = 0.0f;

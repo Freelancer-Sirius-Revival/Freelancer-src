@@ -34,6 +34,7 @@
 #include "Common/Reputation.h"
 #include "Server/IServerTypes.h"
 #include "Common/FixedString.h"
+#include "Common/Fuse.h" // extern template of std::vector<unsigned short>, which Common.dll exports
 #include "Common/Universe.h"
 #include "DACOM/DACOM.h"
 #include "Core/GameOptions.h"

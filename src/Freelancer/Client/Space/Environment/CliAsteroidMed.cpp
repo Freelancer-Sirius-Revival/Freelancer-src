@@ -134,11 +134,8 @@ CliAsteroidCube::CliAsteroidCube()
 // Retail: 0x00524af0
 CliAsteroidCube::~CliAsteroidCube()
 {
-    for (std::map<unsigned long, CCliMedAsteroidGameobj*>::iterator it = Asteroids.begin();
-         it != Asteroids.end(); ++it)
-    {
-        it->second->MarkForRemoval(true);
-    }
+    for (std::pair<unsigned long const, CCliMedAsteroidGameobj*> const& entry : Asteroids)
+        entry.second->MarkForRemoval(true);
 }
 
 // Register newly active asteroids in the client object database. Removal is deferred.

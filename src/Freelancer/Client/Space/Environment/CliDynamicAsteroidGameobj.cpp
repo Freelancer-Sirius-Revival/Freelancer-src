@@ -292,91 +292,44 @@ void CCliDynamicAsteroidGameobj::SetOwner(CliDynamicAsteroid* owner)
 // ===========================================================================
 
 // Retail: 0x005256a0
-CliDynamicAsteroid* CliDynamicAsteroid::Construct(CmnAsteroid::AsteroidField* cmnField)
+CliDynamicAsteroid::CliDynamicAsteroid(CmnAsteroid::AsteroidField* cmnField)
+    : m_CmnField(cmnField)
 {
-    // m_SlotCount, m_CameraPos, m_MeshDesc, m_PrimitiveType, the two totals and
-    // InvDetailScale are not written; CliAsteroid::LoadFieldINI sets InvDetailScale right after.
-    this->m_CmnField = cmnField;
-    m_TintedDiffuse0 = 1.0f;
-    m_TintedDiffuse1 = 1.0f;
-    m_TintedDiffuse2 = 1.0f;
-    m_TintedAmbient0 = 1.0f;
-    m_TintedAmbient1 = 1.0f;
-    m_TintedAmbient2 = 1.0f;
-    m_ColorShift = {1.0f, 1.0f, 1.0f};
-    m_DetailScale = 1.0f;
-    m_MaxVelocity = 50.0f;
-    m_MaxAngularVelocity = 5.0f;
-    m_CountINI = 10;
-    m_PlacementRadius = 150.0f;
-    m_PlacementRadiusInner = 75.0f;
-    m_Arch = nullptr;
-    m_SlotPtrs = nullptr;
-    m_SpawnAllowed = false;
-    m_AnyVisible = false;
-    m_Zone = nullptr;
-    m_Material = nullptr;
-    m_Mesh = nullptr;
     if (this->m_CmnField == nullptr)
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", __FILE__, __LINE__,
               "NULL common field passed to dynamic asteroid manager");
     }
-    return this;
 }
 
-// Mark the objects for removal but leave the slot array allocated.
+// Mark the objects for removal and leave the slots empty.
 // Retail: 0x005267b0
 void CliDynamicAsteroid::ReleaseSlots()
 {
-    if (m_SlotPtrs == nullptr)
-        return;
-    for (int index = 0; index < m_SlotCount; ++index)
+    for (CCliDynamicAsteroidGameobj*& rock : m_Slots)
     {
-        if (m_SlotPtrs[index] == nullptr)
+        if (rock == nullptr)
             continue;
-        m_SlotPtrs[index]->MarkForRemoval(true);
-        m_SlotPtrs[index] = nullptr;
+        rock->MarkForRemoval(true);
+        rock = nullptr;
     }
 }
 
-// Release the managed resources. The field frees the manager itself.
 // Retail: 0x00525760
-void CliDynamicAsteroid::Destroy()
+CliDynamicAsteroid::~CliDynamicAsteroid()
 {
-    // m_Arch is left as it is after the release.
     if (m_Arch != nullptr)
         m_Arch->Release();
     ReleaseSlots();
-    ::operator delete(m_SlotPtrs);
-    m_SlotPtrs = nullptr;
     if (m_Material != nullptr)
-    {
         m_Material->Release();
-        m_Material = nullptr;
-    }
-    // m_Mesh is not cleared.
-    CliDynamicAsteroidMesh* const mesh = this->m_Mesh;
-    if (mesh == nullptr)
-        return;
-
-    ::operator delete(mesh->Verts);
-    mesh->Verts = nullptr;
-    mesh->VertCount = 0;
-    ::operator delete(mesh->Indices);
-    mesh->Indices = nullptr;
-    mesh->IndexCount = 0;
-    ::operator delete(mesh);
 }
 
 void CliDynamicAsteroid::AllocateSlots()
 {
-    m_SlotCount = (int)(
+    int const slotCount = (int)(
         (double)m_CountINI * m_DetailScale + 0.5f);
-    m_SlotPtrs = static_cast<CCliDynamicAsteroidGameobj**>(::operator new(
-        (unsigned)m_SlotCount * sizeof(CCliDynamicAsteroidGameobj*)));
-    for (int index = 0; index < m_SlotCount; ++index)
-        m_SlotPtrs[index] = nullptr;
+    m_Slots.assign((size_t)(slotCount > 0 ? slotCount : 0), nullptr);
 }
 
 // The LOD 0 mesh and its material; without an archetype there is no mesh.
@@ -387,7 +340,8 @@ void CliDynamicAsteroid::LoadMesh()
         m_Material->Release();
         m_Material = nullptr;
     }
-    m_MeshVertTotal = 0;
+    m_MeshVertices.clear();
+    m_MeshIndices.clear();
 
     if (m_Arch == nullptr)
         return;
@@ -398,8 +352,6 @@ void CliDynamicAsteroid::LoadMesh()
     if (DALib::g_Engine->QueryEngineComponent(engineIndex, IID_IMeshRead,
                                             reinterpret_cast<void**>(&mesh)) < 0)
     {
-        // No mesh block and no vertex source descriptor.
-        this->m_Mesh = nullptr;
         if (rMesh != nullptr)
             rMesh->Release();
         if (mesh != nullptr)
@@ -416,23 +368,16 @@ void CliDynamicAsteroid::LoadMesh()
     DALib::g_Engine->QueryEngineComponent(engineIndex,
                                         IID_IRenderableMesh,
                                         reinterpret_cast<void**>(&rMesh));
-    CliDynamicAsteroidMesh* const block =
-        static_cast<CliDynamicAsteroidMesh*>(::operator new(sizeof(CliDynamicAsteroidMesh)));
-    block->Verts = nullptr;
-    block->Indices = nullptr;
-    block->IndexCount = 0;
-    block->VertCount = 0;
-    this->m_Mesh = block;
-    rMesh->GetVertexCount(&block->VertCount);
-    block->Verts = static_cast<unsigned char*>(
-        ::operator new((unsigned)block->VertCount * ASTEROID_VERTEX_STRIDE));
-    m_MeshVertTotal += (unsigned)block->VertCount;
-    rMesh->CopyVertexData(block->Verts, D3DFVF_XYZ | D3DFVF_NORMAL | D3DFVF_DIFFUSE | D3DFVF_TEX2,
-                 0, block->VertCount);
-    rMesh->GetIndexCount(&block->IndexCount);
-    block->Indices = static_cast<unsigned short*>(
-        ::operator new((unsigned)block->IndexCount * 2));
-    rMesh->CopyIndices(&block->Indices, block->IndexCount);
+    int vertCount = 0;
+    rMesh->GetVertexCount(&vertCount);
+    m_MeshVertices.resize((unsigned)vertCount);
+    rMesh->CopyVertexData(m_MeshVertices.data(), D3DFVF_XYZ | D3DFVF_NORMAL | D3DFVF_DIFFUSE | D3DFVF_TEX2,
+                 0, vertCount);
+    int indexCount = 0;
+    rMesh->GetIndexCount(&indexCount);
+    m_MeshIndices.resize((unsigned)indexCount);
+    unsigned short* indices = m_MeshIndices.data();
+    rMesh->CopyIndices(&indices, indexCount);
     if (rMesh != nullptr)
         rMesh->Release();
     if (mesh != nullptr)
@@ -489,18 +434,15 @@ void CliDynamicAsteroid::ParseINI(INIReader& reader)
     }
 
     ReleaseSlots();
-    ::operator delete(m_SlotPtrs);
-    m_SlotPtrs = nullptr;
     AllocateSlots();
 
     LoadMesh();
 
-    // Without an archetype there is no mesh, and the manager places no asteroids (Update). The
-    // original reads the null m_Mesh here and crashes.
-    if (this->m_Mesh == nullptr)
+    // Without an archetype there is no mesh, and the manager places no asteroids (Update).
+    if (m_MeshVertices.empty())
         return;
-    CliAsteroidFillVertexSource(&m_MeshDesc, this->m_Mesh->Verts,
-                                (unsigned short)m_MeshVertTotal);
+    CliAsteroidFillVertexSource(&m_MeshDesc, m_MeshVertices.data(),
+                                (unsigned short)m_MeshVertices.size());
 }
 
 // Register an inactive asteroid with collisions disabled until its first placement.
@@ -604,14 +546,14 @@ void CliDynamicAsteroid::StartEffect(CCliDynamicAsteroidGameobj* go)
 void CliDynamicAsteroid::PlaceInSlot(int index, Vector const& centre)
 {
     // Both conditions below only warn.
-    if (m_SlotPtrs[index] == nullptr)
-        m_SlotPtrs[index] = Spawn();
-    if (m_SlotPtrs[index] == nullptr)
+    if (m_Slots[index] == nullptr)
+        m_Slots[index] = Spawn();
+    if (m_Slots[index] == nullptr)
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", __FILE__, __LINE__,
               "dynamic asteroid not created");
     }
-    if (m_SlotPtrs[index]->m_Placed)
+    if (m_Slots[index]->m_Placed)
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", __FILE__, __LINE__,
               "dynamic asteroid should be flagged as !valid_pos");
@@ -624,18 +566,18 @@ void CliDynamicAsteroid::PlaceInSlot(int index, Vector const& centre)
     place.y = placeRadius * unit.y + centre.y;
     place.z = placeRadius * unit.z + centre.z;
 
-    CCliDynamicAsteroidGameobj* const go = m_SlotPtrs[index];
+    CCliDynamicAsteroidGameobj* const go = m_Slots[index];
     go->RemoveEffect(&go->m_Companion);
-    if (m_SlotPtrs[index]->GetObject() != nullptr)
-        PhySys::SetCollisionState(m_SlotPtrs[index]->GetObject(), false);
-    m_SlotPtrs[index]->Place(&place, m_MaxVelocity, m_MaxAngularVelocity);
-    if (m_SlotPtrs[index]->GetObject() != nullptr)
-        PhySys::SetCollisionState(m_SlotPtrs[index]->GetObject(), true);
+    if (m_Slots[index]->GetObject() != nullptr)
+        PhySys::SetCollisionState(m_Slots[index]->GetObject(), false);
+    m_Slots[index]->Place(&place, m_MaxVelocity, m_MaxAngularVelocity);
+    if (m_Slots[index]->GetObject() != nullptr)
+        PhySys::SetCollisionState(m_Slots[index]->GetObject(), true);
 
-    StartEffect(m_SlotPtrs[index]);
+    StartEffect(m_Slots[index]);
 
-    m_SlotPtrs[index]->m_Placed = true;
-    m_SlotPtrs[index]->m_Active = true;
+    m_Slots[index]->m_Placed = true;
+    m_Slots[index]->m_Active = true;
 }
 
 // Fade rocks by distance from the spawn centre. Reuse outlying rocks while spawning is allowed.
@@ -647,20 +589,16 @@ void CliDynamicAsteroid::Update(CSpaceCamera* cam, float,
 
     if (GetGameOption(GAME_OPT_DYN_ASTEROIDS) == 0)
     {
-        if (m_SlotPtrs == nullptr)
-            return;
         ReleaseSlots();
-        ::operator delete(m_SlotPtrs);
-        m_SlotPtrs = nullptr;
+        m_Slots.clear();
         return;
     }
 
-    // A section without a loaded archetype and mesh (ParseINI) places nothing; the original
-    // crashes creating the first asteroid or drawing it.
-    if (m_Arch == nullptr || m_Mesh == nullptr)
+    // A section without a loaded archetype and mesh (ParseINI) places nothing.
+    if (m_Arch == nullptr || m_MeshVertices.empty())
         return;
 
-    if (m_SlotPtrs == nullptr)
+    if (m_Slots.empty())
         AllocateSlots();
 
     // The spawn centre: the camera position plus the view axis (the orientation's third
@@ -687,9 +625,9 @@ void CliDynamicAsteroid::Update(CSpaceCamera* cam, float,
     double const bandStart = farSq - fadeSq;
     m_AnyVisible = false;
 
-    for (int index = 0; index < m_SlotCount; ++index)
+    for (int index = 0; index < (int)m_Slots.size(); ++index)
     {
-        CCliDynamicAsteroidGameobj* const go = m_SlotPtrs[index];
+        CCliDynamicAsteroidGameobj* const go = m_Slots[index];
         float distSq = 0.0f;
         bool fade = false;
         if (go != nullptr && go->m_Placed)
@@ -708,12 +646,12 @@ void CliDynamicAsteroid::Update(CSpaceCamera* cam, float,
 
         if (fade)
         {
-            if (!m_SlotPtrs[index]->m_Active)
+            if (!m_Slots[index]->m_Active)
                 continue;
             double alpha = 1.0;
             if (distSq > bandStart)
                 alpha = (farSq - distSq) / fadeSq;
-            m_SlotPtrs[index]->m_Alpha = (float)alpha;
+            m_Slots[index]->m_Alpha = (float)alpha;
             if (alpha > VISIBLE_ALPHA)
                 m_AnyVisible = true;
             continue;
@@ -722,10 +660,10 @@ void CliDynamicAsteroid::Update(CSpaceCamera* cam, float,
         if (!m_SpawnAllowed)
         {
             // Out of range with spawning blocked -- released.
-            if (m_SlotPtrs[index] != nullptr)
+            if (m_Slots[index] != nullptr)
             {
-                m_SlotPtrs[index]->MarkForRemoval(true);
-                m_SlotPtrs[index] = nullptr;
+                m_Slots[index]->MarkForRemoval(true);
+                m_Slots[index] = nullptr;
             }
             continue;
         }
@@ -741,7 +679,7 @@ void CliDynamicAsteroid::Draw(CSpaceCamera* cam, bool* ambientDone, CliAsteroid*
 {
     if (GetGameOption(GAME_OPT_DYN_ASTEROIDS) == 0)
         return;
-    if (m_SlotPtrs == nullptr)
+    if (m_Slots.empty())
         return;
     if (cam == nullptr)
         return;
@@ -797,9 +735,9 @@ void CliDynamicAsteroid::Draw(CSpaceCamera* cam, bool* ambientDone, CliAsteroid*
 
     Transform view = *camera->GetViewTransform();
 
-    for (int index = 0; index < m_SlotCount; ++index)
+    for (int index = 0; index < (int)m_Slots.size(); ++index)
     {
-        CCliDynamicAsteroidGameobj* const go = m_SlotPtrs[index];
+        CCliDynamicAsteroidGameobj* const go = m_Slots[index];
         if (go == nullptr || !go->m_Active)
             continue;
         if (go->m_Alpha <= VISIBLE_ALPHA)
@@ -814,7 +752,7 @@ void CliDynamicAsteroid::Draw(CSpaceCamera* cam, bool* ambientDone, CliAsteroid*
 
         // PIPELINE_STATE_VIEWSPACE_LIGHTS set -> the combined modelview; otherwise world and
         // view apart.
-        Transform world = m_SlotPtrs[index]->GetTransform();
+        Transform world = m_Slots[index]->GetTransform();
         int modelviewFlag = 1;
         pipe->GetPipelineState(Render::PIPELINE_STATE_VIEWSPACE_LIGHTS, &modelviewFlag);
         if (modelviewFlag != 0)
@@ -830,7 +768,7 @@ void CliDynamicAsteroid::Draw(CSpaceCamera* cam, bool* ambientDone, CliAsteroid*
 
         // Not below 1.0 (NaN included) -> the opaque states every time; below 1.0 -> the blend
         // states, once until an opaque slot resets the flag.
-        material.Diffuse.a = m_SlotPtrs[index]->m_Alpha;
+        material.Diffuse.a = m_Slots[index]->m_Alpha;
         if (!(material.Diffuse.a < 1.0f))
         {
             ApplyRsTable(pipe, RS_ASTEROID_OPAQUE);
@@ -848,16 +786,16 @@ void CliDynamicAsteroid::Draw(CSpaceCamera* cam, bool* ambientDone, CliAsteroid*
         pipe->DrawIndexedPrimitiveVB(m_PrimitiveType, lock.Listing.VertexBuffer,
                                      (unsigned int)lock.Listing.BaseVertex,
                                      (unsigned int)m_MeshDesc.SrcCount,
-                                     m_Mesh->Indices,
-                                     (unsigned int)m_Mesh->IndexCount, 0);
+                                     m_MeshIndices.data(),
+                                     (unsigned int)m_MeshIndices.size(), 0);
 
         // The particle's intensity follows the alpha.
-        if (m_SlotPtrs[index]->m_Companion.Effect != nullptr)
+        if (m_Slots[index]->m_Companion.Effect != nullptr)
         {
-            static_cast<CParticleEffect*>(m_SlotPtrs[index]->m_Companion.Effect)
+            static_cast<CParticleEffect*>(m_Slots[index]->m_Companion.Effect)
                 ->SetIntensity(material.Diffuse.a);
         }
-        m_SlotPtrs[index]->SweepEffects();
+        m_Slots[index]->SweepEffects();
     }
 
     pipe->SetRenderState(D3DRS_ALPHAREF, savedAlphaRef);
