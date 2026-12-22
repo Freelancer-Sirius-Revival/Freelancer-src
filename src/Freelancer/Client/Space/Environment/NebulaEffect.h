@@ -140,6 +140,12 @@ public:
     void DrawClouds(CSpaceCamera* camera, void* exclusionCtx);
 
 private:
+    void ComputeNearFadeReach();
+    // Update's phases.
+    void SortPuffsByDepth();
+    bool RespawnPuff(NebulaCloudPuff* puff, float visibility,
+                     Exclusion::CNebulaExclusionZoneMgr* exclusionMgr);
+    void UpdatePuffLightning(NebulaCloudPuff* puff, ICamera* camera, float dt);
     // DrawClouds' phases.
     void AlignUp(Vector const& w);
     unsigned PuffDiffuse(NebulaCloudPuff const* puff, float const* wisp2, float alpha2,
@@ -364,6 +370,15 @@ private:
     void AmbientTick(Vector const* camPos3);
     // Rebuild's pull-in step of one exterior bit.
     void BitShrink(NebulaExteriorBit* bit, double len);
+    // Rebuild's random radius, axis and shape of one exterior bit.
+    void RandomizeBit(NebulaExteriorBit* bit, float scale) const;
+    // The exterior bits back to front around the camera.
+    void SortExteriorBits(Vector const& camPos, Vector const& zonePos);
+
+    // Update's phases.
+    void UpdateCloudsReach();
+    float UpdateInsideFade(Vector const& camPos);
+    void UpdateActiveExclusionZone(Vector const& camPos);
 
     // Fragments of Load: the clouds-list insert and the sections.
     void PushClouds(NebulaClouds* clouds);
@@ -373,6 +388,8 @@ private:
     void ParseDynamicLightningSection(INIReader& reader);
     void ParseNebulaLightSection(INIReader& reader);
     void ParseExclusionZonesSection(INIReader& reader, unsigned systemID);
+    // The light the dynamic lightning flashes.
+    void CreateDynamicLight();
 };
 
 CNebulaEffect* NebulaCreate();

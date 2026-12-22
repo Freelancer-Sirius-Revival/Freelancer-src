@@ -305,6 +305,157 @@ namespace
     }
 } // namespace
 
+// Bubble sort by descending ViewDepth until a pass makes no swap; unordered pairs never swap.
+void NebulaClouds::SortPuffsByDepth()
+{
+    NebulaCloudPuff** const table = m_PuffTable;
+    for (;;)
+    {
+        if (m_PuffCount <= 1)
+            break;
+        int swaps = 0;
+        for (int j = 1; j < m_PuffCount; ++j)
+        {
+            NebulaCloudPuff* const left = table[j - 1];
+            NebulaCloudPuff* const right = table[j];
+            float const l = left->ViewDepth;
+            float const r = right->ViewDepth;
+            if (l < r)
+            {
+                table[j - 1] = right;
+                ++swaps;
+                table[j] = left;
+            }
+        }
+        if (swaps <= 0)
+            break;
+    }
+}
+
+// Put an inactive puff at a random point of the cloud sphere. False when the point is refused; the
+// puff then stays inactive.
+bool NebulaClouds::RespawnPuff(NebulaCloudPuff* puff, float visibility,
+                               Exclusion::CNebulaExclusionZoneMgr* exclusionMgr)
+{
+    // On the sphere of radius R around the centre.
+    float const spawnRadius = m_CloudRadius;
+    Vector const onSphere = RandomOnUnitSphere();
+    float const sz = (float)((double)spawnRadius * onSphere.z);
+    Vector* const pos = &puff->Position;
+    pos->x = (float)((double)spawnRadius * onSphere.x + m_Centre[0]);
+    pos->y = (float)((double)spawnRadius * onSphere.y + m_Centre[1]);
+    pos->z = (float)((double)sz + m_Centre[2]);
+
+    Vector const vel = RandomInsideSphere(m_PuffDrift);
+    puff->Velocity[0] = vel.x;
+    puff->Velocity[1] = vel.y;
+    puff->Velocity[2] = vel.z;
+
+    // Visibility not below m_AcceptVisibility accepts outright; otherwise the owner
+    // zone (m_Owner, null rejects) must report a density above 0 at the new position.
+    bool accept = true;
+    if (!(visibility >= m_AcceptVisibility))
+    {
+        Universe::IZoneImmersion const* const owner = m_Owner;
+        if (owner == nullptr)
+            accept = false;
+        else
+        {
+            float const density = (float)owner->GetImmersion(*pos);
+            if (!((double)density > 0.0))
+                accept = false;
+        }
+    }
+
+    if (!accept)
+        return false;
+
+    // Inside an exclusion zone deeper than 0.9 it stays hidden.
+    puff->Active = true;
+    puff->Hidden = false;
+    if (exclusionMgr != nullptr)
+    {
+        Exclusion::NebulaExclusionZone* hitZone;
+        float depth = -1.0f;
+        if (exclusionMgr->IsInExclusionZone(puff->Position, &hitZone, &depth, true) &&
+            depth > CLOUDS_EXCLUSION_DEPTH)
+            puff->Hidden = true;
+    }
+    return true;
+}
+
+// Count the puff's lightning timer up; from zero to the lightning duration the puff flashes, then
+// the timer restarts at a random negative value.
+void NebulaClouds::UpdatePuffLightning(NebulaCloudPuff* puff, ICamera* camera, float dt)
+{
+    float* const timer = &puff->LightningTimer;
+    float const period = m_LightningDuration;
+
+    // The branch is taken on the OLD timer value; < 0 and unordered go to the
+    // zero-crossing test.
+    float const oldTimer = *timer;
+    *timer = (float)((double)dt + oldTimer);
+    if (oldTimer >= 0.0f)
+    {
+        // Past the period the timer restarts negative.
+        if (*timer > period)
+        {
+            int const r = rand();
+            *timer = (float)(
+                (LIGHTNING_REARM_BASE -
+                 (double)r * RAND_SCALE * LIGHTNING_REARM_SPAN) *
+                m_LightningGap);
+        }
+    }
+    else if (*timer >= 0.0f)
+    {
+        // The timer just crossed zero: anchor = position; the lightning direction is
+        // a random in-plane direction of LookMatrix(anchor - camera), length
+        // LIGHTNING_DIR_LENGTH.
+        puff->LightningAnchor[0] = puff->Position.x;
+        puff->LightningAnchor[1] = puff->Position.y;
+        puff->LightningAnchor[2] = puff->Position.z;
+        const Vector* const camPos = camera->GetPosition();
+        Vector toAnchor;
+        toAnchor.x = puff->LightningAnchor[0] - camPos->x;
+        toAnchor.y = puff->LightningAnchor[1] - camPos->y;
+        toAnchor.z = puff->LightningAnchor[2] - camPos->z;
+        Matrix const look = LookMatrix(toAnchor);
+
+        int const rAngle = rand();
+        double const angle = (double)rAngle * RAND_SCALE * (double)TWO_PI_FLOAT;
+        Vector inPlane;
+        inPlane.x = (float)cos(angle);
+        inPlane.y = (float)sin(angle);
+        inPlane.z = 0.0f;
+        Vector dir;
+        AcquireCloudsMath()->TransformMatrix(dir, look, inPlane);
+        float* const driftDir = puff->LightningDir;
+        driftDir[0] = dir.x;
+        driftDir[1] = dir.y;
+        driftDir[2] = dir.z;
+        double const len = sqrt((double)driftDir[0] * driftDir[0] +
+                                (double)driftDir[1] * driftDir[1] +
+                                (double)driftDir[2] * driftDir[2]);
+        double const scale = (double)LIGHTNING_DIR_LENGTH / len;
+        driftDir[0] = (float)(scale * driftDir[0]);
+        driftDir[1] = (float)(scale * driftDir[1]);
+        driftDir[2] = (float)(scale * driftDir[2]);
+
+        int const rPhase = rand();
+        puff->LightningPhase = (float)((double)rPhase * RAND_SCALE);
+    }
+
+    // < 0 and unordered skip.
+    if (*timer >= 0.0f)
+    {
+        int const flashRollA = rand();
+        float const a = (float)((double)flashRollA * RAND_SCALE);
+        int const flashRollB = rand();
+        puff->LightningFlash = (float)((double)flashRollB * a * RAND_SCALE);
+    }
+}
+
 // visibility is the owner's fade (the nebula's m_InsideFade or the panels' visibility);
 // manager is the nebula's exclusion manager, or null for the panels.
 // Each puff drifts by its velocity; its lightning timer runs while lightning_duration is
@@ -381,163 +532,22 @@ void NebulaClouds::Update(ICamera* camera, float dt, float visibility,
             ++active;
     }
 
-    // Bubble sort by descending ViewDepth until a pass makes no swap; unordered pairs never swap.
-    for (;;)
-    {
-        if (m_PuffCount <= 1)
-            break;
-        int swaps = 0;
-        for (int j = 1; j < m_PuffCount; ++j)
-        {
-            NebulaCloudPuff* const left = table[j - 1];
-            NebulaCloudPuff* const right = table[j];
-            float const l = left->ViewDepth;
-            float const r = right->ViewDepth;
-            if (l < r)
-            {
-                table[j - 1] = right;
-                ++swaps;
-                table[j] = left;
-            }
-        }
-        if (swaps <= 0)
-            break;
-    }
+    SortPuffsByDepth();
 
     // Pass 2: respawn, lightning, move.
     for (int i = 0; i < m_PuffCount; ++i)
     {
         // An inactive puff respawns while fewer than the budget are active.
-        if (!table[i]->Active && active < m_PuffBudget)
-        {
-            // On the sphere of radius R around the centre.
-            float const spawnRadius = m_CloudRadius;
-            Vector const onSphere = RandomOnUnitSphere();
-            float const sz = (float)((double)spawnRadius * onSphere.z);
-            Vector* const pos = &table[i]->Position;
-            pos->x = (float)((double)spawnRadius * onSphere.x +
-                                        m_Centre[0]);
-            pos->y = (float)((double)spawnRadius * onSphere.y +
-                                        m_Centre[1]);
-            pos->z = (float)((double)sz + m_Centre[2]);
-
-            Vector const vel = RandomInsideSphere(m_PuffDrift);
-            table[i]->Velocity[0] = vel.x;
-            table[i]->Velocity[1] = vel.y;
-            table[i]->Velocity[2] = vel.z;
-
-            // Visibility not below m_AcceptVisibility accepts outright; otherwise the owner
-            // zone (m_Owner, null rejects) must report a density above 0 at the new position.
-            bool accept = true;
-            if (!(visibility >= m_AcceptVisibility))
-            {
-                Universe::IZoneImmersion const* const owner = m_Owner;
-                if (owner == nullptr)
-                    accept = false;
-                else
-                {
-                    float const density =
-                        (float)owner->GetImmersion(*pos);
-                    if (!((double)density > 0.0))
-                        accept = false;
-                }
-            }
-
-            if (accept)
-            {
-                // Inside an exclusion zone deeper than 0.9 it stays hidden.
-                ++active;
-                table[i]->Active = true;
-                table[i]->Hidden = false;
-                if (exclusionMgr != nullptr)
-                {
-                    Exclusion::NebulaExclusionZone* hitZone;
-                    float depth = -1.0f;
-                    if (exclusionMgr->IsInExclusionZone(
-                            table[i]->Position, &hitZone, &depth,
-                            true) &&
-                        depth > CLOUDS_EXCLUSION_DEPTH)
-                        table[i]->Hidden = true;
-                }
-            }
-        }
+        if (!table[i]->Active && active < m_PuffBudget && RespawnPuff(table[i], visibility, exclusionMgr))
+            ++active;
 
         // Only active, visible puffs flash and move.
         NebulaCloudPuff* const puff = table[i];
         if (!puff->Active || puff->Hidden)
             continue;
 
-        float* const timer = &puff->LightningTimer;
-        float const period = m_LightningDuration;
-        if (period > 0.0f)
-        {
-            // The branch is taken on the OLD timer value; < 0 and unordered go to the
-            // zero-crossing test.
-            float const oldTimer = *timer;
-            *timer = (float)((double)dt + oldTimer);
-            if (oldTimer >= 0.0f)
-            {
-                // Past the period the timer restarts negative.
-                if (*timer > period)
-                {
-                    int const r = rand();
-                    *timer = (float)(
-                        (LIGHTNING_REARM_BASE -
-                         (double)r * RAND_SCALE * LIGHTNING_REARM_SPAN) *
-                        m_LightningGap);
-                }
-            }
-            else if (*timer >= 0.0f)
-            {
-                // The timer just crossed zero: anchor = position; the lightning direction is
-                // a random in-plane direction of LookMatrix(anchor - camera), length
-                // LIGHTNING_DIR_LENGTH.
-                puff->LightningAnchor[0] = puff->Position.x;
-                puff->LightningAnchor[1] = puff->Position.y;
-                puff->LightningAnchor[2] = puff->Position.z;
-                const Vector* const camPos = cam->GetPosition();
-                Vector toAnchor;
-                toAnchor.x = puff->LightningAnchor[0] - camPos->x;
-                toAnchor.y = puff->LightningAnchor[1] - camPos->y;
-                toAnchor.z = puff->LightningAnchor[2] - camPos->z;
-                Matrix const look = LookMatrix(toAnchor);
-
-                int const rAngle = rand();
-                double const angle = (double)rAngle * RAND_SCALE * (double)TWO_PI_FLOAT;
-                Vector inPlane;
-                inPlane.x = (float)cos(angle);
-                inPlane.y = (float)sin(angle);
-                inPlane.z = 0.0f;
-                Vector dir;
-                AcquireCloudsMath()->TransformMatrix(
-                    dir, look, inPlane);
-                float* const driftDir = puff->LightningDir;
-                driftDir[0] = dir.x;
-                driftDir[1] = dir.y;
-                driftDir[2] = dir.z;
-                double const len = sqrt((double)driftDir[0] * driftDir[0] +
-                                        (double)driftDir[1] * driftDir[1] +
-                                        (double)driftDir[2] * driftDir[2]);
-                double const scale = (double)LIGHTNING_DIR_LENGTH / len;
-                driftDir[0] = (float)(scale * driftDir[0]);
-                driftDir[1] = (float)(scale * driftDir[1]);
-                driftDir[2] = (float)(scale * driftDir[2]);
-
-                int const rPhase = rand();
-                puff->LightningPhase =
-                    (float)((double)rPhase * RAND_SCALE);
-            }
-
-            // < 0 and unordered skip.
-            if (*timer >= 0.0f)
-            {
-                int const flashRollA = rand();
-                float const a = (float)((double)flashRollA * RAND_SCALE);
-                int const flashRollB = rand();
-                puff->LightningFlash = (float)(
-                    (double)flashRollB * a * RAND_SCALE);
-            }
-        }
+        if (m_LightningDuration > 0.0f)
+            UpdatePuffLightning(puff, cam, dt);
 
         Vector& pos = puff->Position;
         float const stepZ = (float)((double)dt * puff->Velocity[2]);
@@ -610,6 +620,36 @@ void NebulaClouds::Destroy(unsigned char flags)
     ReleaseBits();
     if ((flags & DESTROY_FREE) != 0)
         operator delete(this);
+}
+
+// m_NearFadeReach from the near fade, the cloud radius and the puff radius.
+void NebulaClouds::ComputeNearFadeReach()
+{
+    // Only an m_NearFadeStart strictly above 0 computes a reach.
+    float const nearFade = m_NearFadeStart;
+    if (!(nearFade > 0.0f))
+    {
+        m_NearFadeReach = 0.0f;
+        return;
+    }
+    // a is rounded to float, bReach stays on the FPU.
+    double const tanValue = tan(CLOUDS_NEAR_FADE_HALF_ANGLE);
+    double const reach = m_CloudRadius;
+    float const a = (float)(reach * 0.8f / tanValue - nearFade);
+    double const bReach =
+        (tanValue * nearFade + (double)m_PuffRadius * 1.2f) * 1.25f;
+    double x;
+    if (bReach > reach)
+        x = a;
+    else
+        x = sqrt(reach * reach - bReach * bReach);
+    if (x > a)
+        x = a;
+    // Only an ordered "less" becomes 0.
+    double const result = (x + nearFade) - reach;
+    m_NearFadeReach = (float)result;
+    if (result < 0.0)
+        m_NearFadeReach = 0.0f;
 }
 
 // Resolve shapes against the owner's ShapeDB and build the initial puff table.
@@ -828,21 +868,8 @@ void NebulaClouds::ParseINI(INIReader& reader, ShapeDB* shapes)
                 reader.GetFileName());
     }
 
-    // Weights normalised; the sum stays on the FPU, no zero test.
     m_Loaded = true;
-    {
-        float* const weights = m_PuffWeights;
-        int const weightCount = m_PuffShapeCount;
-        double sum = 0.0f;
-        for (int i = 0; i < weightCount; ++i)
-            sum += weights[i];
-        if (weightCount > 0)
-        {
-            double const invSum = 1.0f / sum;
-            for (int i = 0; i < m_PuffShapeCount; ++i)
-                weights[i] = (float)(invSum * weights[i]);
-        }
-    }
+    NormalizeWeights(m_PuffWeights, m_PuffShapeCount);
 
     m_PuffCount = m_PuffCountINI;
     m_PuffBudget = m_PuffCountINI;
@@ -850,31 +877,7 @@ void NebulaClouds::ParseINI(INIReader& reader, ShapeDB* shapes)
         (float)((double)m_MaxDistance * 0.5f + m_PuffRadius);
     RebuildBits();
 
-    // m_NearFadeReach; only an m_NearFadeStart strictly above 0 computes it.
-    float const nearFade = m_NearFadeStart;
-    if (!(nearFade > 0.0f))
-    {
-        m_NearFadeReach = 0.0f;
-        return;
-    }
-    // a is rounded to float, bReach stays on the FPU.
-    double const tanValue = tan(CLOUDS_NEAR_FADE_HALF_ANGLE);
-    double const reach = m_CloudRadius;
-    float const a = (float)(reach * 0.8f / tanValue - nearFade);
-    double const bReach =
-        (tanValue * nearFade + (double)m_PuffRadius * 1.2f) * 1.25f;
-    double x;
-    if (bReach > reach)
-        x = a;
-    else
-        x = sqrt(reach * reach - bReach * bReach);
-    if (x > a)
-        x = a;
-    // Only an ordered "less" becomes 0.
-    double const result = (x + nearFade) - reach;
-    m_NearFadeReach = (float)result;
-    if (result < 0.0)
-        m_NearFadeReach = 0.0f;
+    ComputeNearFadeReach();
 }
 
 
@@ -984,15 +987,8 @@ void NebulaClouds::DrawClouds(CSpaceCamera* camera, void* exclusionCtx)
     BillboardVertexCursor uvCursor((int)(2 * sizeof(float)));
     bool locked = false;
 
-    // The first shape's alpha probe, cached in its AlphaCache while negative.
     TexShape* const shape0 = m_PuffShapes[0];
-    if (shape0->AlphaCache < 0)
-    {
-        int fmt = PixelFormatFromD3D(D3DFMT_UNKNOWN);
-        DALib::g_TextureLib->GetGroupPixelFormat(shape0->Texture, nullptr, &fmt);
-        shape0->AlphaCache = TextureFormatHasAlpha(fmt) ? 1 : 0;
-    }
-    bool const alphaFlag = shape0->AlphaCache != 0;
+    bool const alphaFlag = ShapeHasAlpha(*shape0);
 
     IRenderPipeline* const pipe = DALib::g_Pipeline;
 
@@ -1285,13 +1281,43 @@ unsigned NebulaClouds::PuffDiffuse(NebulaCloudPuff const* puff, float const* wis
     return diffuse;
 }
 
-// Ids 10..14 (the DXT formats) have alpha.
-// Retail: 0x00552420
-bool TextureFormatHasAlpha(int formatID)
+// Helpers local to this file.
+namespace
 {
-    if (formatID >= TEXTURE_FORMAT_DXT1 && formatID <= TEXTURE_FORMAT_DXT5)
-        return true;
-    return (PixelFormatGetDesc(formatID)->HasAlpha & 0xff) != 0;
+    // Ids 10..14 (the DXT formats) have alpha.
+    // Retail: 0x00552420
+    bool TextureFormatHasAlpha(int formatID)
+    {
+        if (formatID >= TEXTURE_FORMAT_DXT1 && formatID <= TEXTURE_FORMAT_DXT5)
+            return true;
+        return (PixelFormatGetDesc(formatID)->HasAlpha & 0xff) != 0;
+    }
+} // namespace
+
+bool ShapeHasAlpha(TexShape& shape)
+{
+    // Probed while the cached answer is negative.
+    if (shape.AlphaCache < 0)
+    {
+        int format = PixelFormatFromD3D(D3DFMT_UNKNOWN);
+        DALib::g_TextureLib->GetGroupPixelFormat(shape.Texture, nullptr, &format);
+        shape.AlphaCache = TextureFormatHasAlpha(format) ? 1 : 0;
+    }
+    return shape.AlphaCache != 0;
+}
+
+void NormalizeWeights(float* weights, int count)
+{
+    // The sum stays on the FPU.
+    double sum = 0.0f;
+    for (int i = 0; i < count; ++i)
+        sum += weights[i];
+    if (count > 0)
+    {
+        double const invSum = 1.0f / sum;
+        for (int i = 0; i < count; ++i)
+            weights[i] = (float)(invSum * weights[i]);
+    }
 }
 
 // [Lightning] INI into the nebula's lightning member; no test of `this`.

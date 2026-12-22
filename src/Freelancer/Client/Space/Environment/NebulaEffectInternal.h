@@ -7,6 +7,7 @@
 #pragma once
 
 class INIReader;
+struct TexShape; // ShapeDB.h
 
 // rand() * RAND_SCALE is a random fraction in [0, 1) (1 / 32768, one more than RAND_MAX).
 constexpr float RAND_SCALE = 3.0517578125e-05f;
@@ -23,8 +24,10 @@ constexpr unsigned OPAQUE_ALPHA_SEED = 0xffffff00;
 void ReadColor255(INIReader& reader, float* out);
 
 // Defined in NebulaClouds.cpp.
-// Ids 10..14 (the DXT formats) have alpha.
-bool TextureFormatHasAlpha(int formatID);
+// Whether the shape's texture has alpha; the answer is kept in the shape.
+bool ShapeHasAlpha(TexShape& shape);
+// Scale the weights to a sum of 1 (no zero test).
+void NormalizeWeights(float* weights, int count);
 
 // Defined in TexturePanels.cpp.
 // color += other per channel, summed as other + color; returns color.
