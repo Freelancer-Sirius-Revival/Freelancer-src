@@ -1,7 +1,5 @@
-// BaseData and BaseDataList, the bases of the universe with their markets, and MarketGoodInfo
-// and TransactionType.
-//
-// Implemented in Bases/BaseData.cpp. See docs/re/common.md (bases).
+// BaseData and BaseDataList, the bases of the universe with their markets. See docs/re/common.md
+// (bases).
 //
 // Retail: Common.dll, Common\BaseData.cpp.
 
@@ -15,12 +13,7 @@
 
 class INIReader;
 
-// ---------------------------------------------------------------------------
-// Market / bases
-// ---------------------------------------------------------------------------
-
-// How a base trades a good. Server.dll's market filters take 0 for both directions, 1 for
-// demand only and 2 for sale only; any other value matches neither.
+// How a base trades a good. The market filters of the server read these values.
 enum TransactionType
 {
     TRANSACTION_BUY_AND_SELL = 0,      // base both sells it and buys it
@@ -28,28 +21,23 @@ enum TransactionType
     TRANSACTION_SALE_ONLY = 2,        // base sells it only
 };
 
-// One market entry of a base, the mapped value of BaseData::Market. Filled from a MarketGood
-// line by BaseDataList::LoadMarketData and by BaseData::SetMarketGood. INI index 6, the price
-// multiplier, only produces Price; index 7 is read and thrown away. MinLevel and MinRep (INI
-// indexes 1 and 2) have no known reader; their names rest on the INI order and the defaults.
+// One market entry of a base, from a MarketGood line or from BaseData::SetMarketGood. The value
+// numbers are the positions in the MarketGood line; value 7 is not used.
 struct COMMON_API MarketGoodInfo
 {
     MarketGoodInfo();
 
     unsigned GoodID;
-    float Price;                    // nominal price * INI index 6, truncated to an integer
-    int MinInventory;               // INI index 3, default 0
-    // freelancer.exe stocks a market entry only when MinInventory is nonzero and this is
-    // positive.
-    int MaxInventory;               // INI index 4, default 0
-    TransactionType Type;           // INI index 5, default TRANSACTION_BUY_AND_SELL
-    float MinLevel;                 // INI index 1, default 0.0
-    float MinRep;                   // INI index 2, default -1.0
+    float Price;                    // the good's nominal price times value 6, without the fraction
+    int MinInventory;               // value 3
+    // The client stocks a good only if MinInventory is not 0 and this is positive.
+    int MaxInventory;               // value 4
+    TransactionType Type;           // value 5
+    float MinLevel;                 // value 1
+    float MinRep;                   // value 2
 };
 
-// One base: its id, start room, prices, market and the rooms read from its INI. The copy
-// constructor and operator= are memberwise: a copy shares the RoomData objects and assigning
-// deletes none of the old ones.
+// One base. A copy shares the rooms, which the destructor deletes.
 class COMMON_API BaseData
 {
 public:
@@ -64,16 +52,16 @@ public:
     std::list<RoomData*>* GetRoomDataList();  // retail: get_room_data_list
     std::list<RoomData*> const* GetConstRoomDataList() const;  // retail: get_const_room_data_list
     void ReadFromINI(char const* relPath, unsigned baseID);  // retail: read_from_ini
-    // Sets one market entry; priceMult scales the good's nominal price.
+    // priceMult scales the good's nominal price.
     // retail: set_market_good
     void SetMarketGood(unsigned goodID, int minInventory, int maxInventory,
                          TransactionType type, float priceMult, float minLevel,
                          float minRep);
 
 private:
-    // [Base]/[BaseInfo] block: start_room, price_variance, ship_repair_cost.
+    // [Base] or [BaseInfo]: start_room, price_variance, ship_repair_cost.
     void ReadBaseBlock(INIReader* reader);  // retail: read_Base_block
-    // [Room] block: allocates and appends one RoomData from nickname/file.
+    // [Room]: nickname and file.
     void ReadRoomBlock(INIReader* reader);  // retail: read_Room_block
 
 public:
@@ -81,15 +69,13 @@ public:
     unsigned BaseID;
     unsigned StartRoomID;
     float PriceVariance;
-    float ShipRepairCost;           // default 0.33
+    float ShipRepairCost;           // credits for one missing hit point
     std::map<unsigned, MarketGoodInfo> Market;
-    // The rooms of the [Room] blocks; the destructor deletes them.
+    // Owned.
     std::list<RoomData*> Rooms;
 };
 
-// All bases, with lookups by base id and by room id. Both maps are filled by Load() after
-// every base has been read. The copy constructor and operator= are memberwise: the BaseData
-// pointers are shared.
+// All bases. A copy shares the bases, which the destructor deletes.
 class COMMON_API BaseDataList
 {
 public:
@@ -97,11 +83,11 @@ public:
     ~BaseDataList();
 
     void Load();  // retail: load
-    // An unknown base name leaves the preceding base selected for subsequent goods.
+    // Under an unknown base name the goods go to the base before it.
     void LoadMarketData(char const* relPath);  // retail: load_market_data
     BaseData* GetBaseData(unsigned baseID) const;  // retail: get_base_data
     RoomData* GetRoomData(unsigned roomID) const;  // retail: get_room_data
-    // Like GetRoomData, this also returns rooms that are already loaded.
+    // Like GetRoomData: the room can already be loaded.
     RoomData* GetUnloadedRoomData(unsigned roomID) const;  // retail: get_unloaded_room_data
     std::list<BaseData*>* GetBaseDataList();  // retail: get_base_data_list
     std::list<BaseData*> const* GetConstBaseDataList() const;  // retail: get_const_base_data_list

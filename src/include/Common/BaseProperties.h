@@ -1,8 +1,6 @@
-// The base-side records: the mission vendor, news broadcast, character and ambient script
-// properties and their descriptions, AmbientScriptInfo, CBaseHint, CCostumeHint and CBase.
-//
-// Network-serializable property bags, using FmtStr (FmtStr.h). Implemented in
-// Bases/BaseProperties.cpp.
+// The records of a base's rooms that the server sends to the client: mission vendor offers, news
+// broadcasts, characters and ambient scripts, with their descriptions. Also CBaseHint, CCostumeHint
+// and CBase.
 //
 // Retail: Common.dll.
 
@@ -18,19 +16,10 @@
 
 struct CObject;
 
-// A handle of Server's BaseDB (a character behaviour, an ambient script, a news broadcast or a
-// mission vendor offer of pub::GF, and CharacterProperties::BehaviorID) that names nothing: what
-// a failed create answers, and an empty handle.
+// The handle of a BaseDB record (behavior, ambient script, broadcast, offer) that names nothing.
 static const unsigned int NO_BASE_DB_HANDLE = 0xffffffff;
 
-// ---------------------------------------------------------------------------
-// MissionVendorProperties / NewsBroadcastProperties / CharacterProperties
-// Network-serializable property bags. Use FmtStr (FmtStr.h).
-// ---------------------------------------------------------------------------
-
-// The mission class of a vendor offer (MissionVendorOfferDescription / MissionVendorProperties::
-// MissionClass), named as the icon textures GetIconTexture maps it to; any other value has no
-// icon.
+// The mission class of an offer. GetIconTexture has an icon for each; any other value has none.
 enum MissionClass
 {
     MISSION_CLASS_DESTROY = 1,
@@ -40,10 +29,8 @@ enum MissionClass
     MISSION_CLASS_BOUNTY_OFFER = 5,
     MISSION_CLASS_RETRIEVE_MISSING_ITEM = 6,
 };
-// Property bag description structs
 struct MissionVendorOfferDescription
 {
-    // FmtStr::Destroy on the three texts, then the members' own ~FmtStr.
     ~MissionVendorOfferDescription()
     {
         Title.Destroy();
@@ -51,12 +38,8 @@ struct MissionVendorOfferDescription
         Briefing.Destroy();
     }
 
-    // MissionVendorProperties::Init copies it to BaseID, which Server.dll's
-    // BaseDB::CreateMissionVendor looks up in the base map.
     unsigned BaseID;
-    // The offer id and kind (2 = vendor offer) the client sends back in
-    // IServer::MissionResponse (ScriptSequence.cpp) and Content reads as the offerID and kind
-    // of the MISSION_RESPONSE message (pub::Controller::MissionResponseMessage).
+    // The client sends both back in IServer::MissionResponse. Kind 2 is a vendor offer.
     unsigned OfferID;
     unsigned OfferKind;
     unsigned MissionClass;
@@ -64,20 +47,17 @@ struct MissionVendorOfferDescription
     FmtStr Description;
     FmtStr Briefing;
     unsigned Reward;
-    // pub::GF::MissionVendorOfferCreate hands it to BaseDB as the record's session filter
-    // (0 = every session). MissionVendorProperties::Init does not read it.
+    // The session that gets the offer, 0 for every session.
     unsigned Filter;
 
-    // Run after the three FmtStr default constructors: every field zero, each FmtStr destroyed
-    // and zeroed (Content's MissionVendorOffers.cpp).
+    // Sets every field to zero and empties the texts.
     void Init();
 };
 
-// NewsBroadcastDescription::Icon / NewsBroadcastProperties::Icon, named as the news.ini "icon"
-// keywords; the client indexes its news icon tables with it.
+// The "icon" keywords of news.ini. The client indexes its icon tables with the value.
 enum NewsIcon : unsigned
 {
-    NEWS_ICON_DEFAULT = 0,      // Init's value, also kept for an unknown keyword
+    NEWS_ICON_DEFAULT = 0,      // also for an unknown keyword
     NEWS_ICON_CRITICAL = 1,
     NEWS_ICON_WORLD = 2,
     NEWS_ICON_MISSION = 3,
@@ -88,10 +68,8 @@ enum NewsIcon : unsigned
 
 struct NewsBroadcastDescription
 {
-    // NewsBroadcastProperties::Init copies it to BaseID, the key BaseDB::CreateNewsBroadcast
-    // looks up in the base map.
     unsigned BaseID;
-    // The rest from news.ini [NewsItem] keys.
+    // From the [NewsItem] keys of news.ini.
     bool Breaking;          // "breaking"
     bool Autoselect;        // "autoselect"
     unsigned Icon;           // "icon", NewsIcon
@@ -100,33 +78,25 @@ struct NewsBroadcastDescription
     FmtStr Text;             // "text"
     char const* LogoTexture; // "logo"
     char const* AudioName;   // "audio"
-    // pub::GF::NewsBroadcastCreate's session filter; NewsBroadcastProperties::Init does not
-    // read it.
+    // The session that gets the broadcast, 0 for every session.
     unsigned Filter;
 
-    // Run after the three FmtStr default constructors: every field zero, each FmtStr destroyed
-    // and zeroed (Content's BaseSupport.cpp).
+    // Sets every field to zero and empties the texts.
     void Init();
 };
 
 struct CharacterDescription
 {
-    // A room/location id, not a system id: CharacterProperties::Init copies it to RoomID, and
-    // Server.dll keys BaseDB's location tree by it.
+    // The id of a room, not of a system.
     unsigned RoomID;
     Costume Cost;
-    // CharacterProperties::Init copies NameIDs, BehaviorID and VoiceID to the fields of the
-    // same names. Content's BarCharacter::Create stores the individual name into NameIDs, -1
-    // into BehaviorID and the voice into VoiceID.
     unsigned NameIDs;
     unsigned FactionID;
     char const* Script;
     unsigned BehaviorID;
     char const* Location;
     unsigned VoiceID;
-    // pub::GF::CharacterCreate stores it as the new node's session filter, which BaseDB tests
-    // before every per-session dispatch, 0 meaning every session. CharacterProperties::Init
-    // does not read it.
+    // The session that sees the character, 0 for every session.
     unsigned Filter;
 };
 
@@ -147,8 +117,7 @@ public:
     unsigned long GetKey() const;
     char const* GetIconTexture() const;  // retail: get_icon_texture
 
-    // Server.dll's BaseDB stamps the handle into Key and keys the offer by BaseID.
-    int Key;                    // default -1
+    int Key;                    // the handle, set by the server
     unsigned BaseID;
     unsigned OfferID;
     unsigned OfferKind;
@@ -156,16 +125,12 @@ public:
     FmtStr Title;
     FmtStr Description;
     FmtStr Briefing;
-    // freelancer.exe's mission vendor shows it as the reward in credits (nonzero: FmtStr
-    // string 0x732 with AppendInt(value); zero: string 0x741).
+    // In credits. The client shows a different text for 0.
     unsigned Reward;
 };
 
-// Carries a client's accept/decline response (with an optional FmtStr reason) to a mission
-// vendor offer. Not to be confused with the unrelated free function
-// pub::GF::MissionVendorAcceptance (PubGF.cpp), which sends this same data
-// (handle/accepted/reason/session) over the wire but does not use this class's marshal
-// format directly.
+// A client's answer to a mission vendor offer, with an optional reason.
+// pub::GF::MissionVendorAcceptance sends the same data without this class.
 class COMMON_API MissionVendorAcceptanceInfo  // retail: MissionVendorAcceptance
 {
 public:
@@ -180,8 +145,7 @@ public:
     void Unmarshal(class MarshalBuffer* buf);  // retail: unmarshal
     unsigned long GetKey() const;  // retail: get_key
 
-    // Server.dll fills a local one field by field before marshalling it.
-    int Key;              // default -1
+    int Key;              // the handle of the offer
     unsigned TargetID;
     bool Accepted;
     FmtStr Reason;
@@ -191,7 +155,7 @@ class COMMON_API NewsBroadcastProperties
 {
 public:
     NewsBroadcastProperties();
-    // Each copy owns its own LogoTexture string.
+    // Each copy owns its LogoTexture.
     NewsBroadcastProperties(NewsBroadcastProperties const& other);
     ~NewsBroadcastProperties();
     NewsBroadcastProperties& operator=(NewsBroadcastProperties const& other);
@@ -205,17 +169,16 @@ public:
     unsigned long GetKey() const;
     char const* GetLogoTexture() const;  // retail: get_logo_texture
 
-    // Server.dll's BaseDB stamps Key and keys the broadcast by BaseID.
-    int Key;                    // default -1
+    int Key;                    // the handle, set by the server
     unsigned BaseID;
-    bool Breaking;             // from NewsBroadcastDescription::Breaking
-    bool Autoselect;           // from NewsBroadcastDescription::Autoselect
-    unsigned Icon;              // from NewsBroadcastDescription::Icon
+    bool Breaking;
+    bool Autoselect;
+    unsigned Icon;              // NewsIcon
     FmtStr CategoryName;
-    FmtStr Headline;            // the list entry and the story title (freelancer NNNews.cpp)
-    FmtStr Text;                // the story text
-    char* LogoTexture;          // heap-owned (MallocStrcpy/MallocStrfree); nullptr => fall back to "genericnews"
-    unsigned AudioID;           // CreateID() of NewsBroadcastDescription::AudioName
+    FmtStr Headline;            // the list entry and the title of the story
+    FmtStr Text;
+    char* LogoTexture;          // owned; "genericnews" stands in for null
+    unsigned AudioID;           // CreateID of NewsBroadcastDescription::AudioName
 };
 
 class COMMON_API CharacterProperties
@@ -232,48 +195,39 @@ public:
     // retail: get_key
     unsigned long GetKey() const;
 
-    // Server.dll's BaseDB writes these directly: Key is the pool handle (GetKey()),
-    // SessionID the owning player's session (matched by BaseDB::ExitLocation), RoomID the
-    // room (BaseDB keys its location map by it) and BehaviorID the script-behaviour handle.
+    // The server sets the handle, the session of the player, the room and the handle of the script
+    // behavior (BehaviorID).
     unsigned Key;
     unsigned SessionID;
     unsigned RoomID;
-    // Init fills NameIDs, FactionID and Script from CharacterDescription. freelancer.exe's
-    // CCharacterObject reads NameIDs as the ids of the name it shows, FactionID as the faction
-    // marked met on a click and Script as the idle script it plays.
+    // The ids of the shown name, the faction that a click marks as met, and Script, the idle Thorn
+    // script.
     unsigned NameIDs;
     unsigned FactionID;
-    wchar_t* NameWide;          // wide string
-    // Server's BaseDB stores CharType 1 for a player and 0 for a placed character, with the
-    // placement's posture; freelancer.exe's RoomControl matches both against the placement's
-    // char type and posture, and CCharacterObject treats CharType 1 as the shared-deform
-    // player. VoiceID is CreateID(voice) on the server and Content's voice on a bar character.
-    char* NameAnsi;             // heap-owned (MallocStrcpy); the character-placement name
+    wchar_t* NameWide;          // owned
+    // NameAnsi is the name of the placement. The client finds the placement by the name, the
+    // character type and the posture. CharType is SETPOINT_CHAR_PC for a player.
+    char* NameAnsi;             // owned
     unsigned CharType;
     unsigned Posture;
     Costume Cost;
-    char* Script;               // heap-owned (MallocStrcpy); the idle script (Thorn file)
+    char* Script;               // owned
     unsigned BehaviorID;
     unsigned VoiceID;
 };
 
-// AmbientScriptDescription — input to pub::GF::AmbientScriptCreate (Server.dll). Lives here
-// (not Pub.h) because it pairs with the other pub::GF property-bag classes below.
+// The input of pub::GF::AmbientScriptCreate.
 struct AmbientScriptDescription
 {
-    unsigned RoomID;      // BaseDB room/location key (BaseDB::FindLocation)
+    unsigned RoomID;
     unsigned ScriptID;
-    unsigned Flags;       // only the low byte is read (AmbientScriptProperties::Init)
+    unsigned Flags;       // the low byte is SoundsUseFade
     char const* Name;
-    // pub::GF::AmbientScriptCreate stores it as the new record's session filter, the value
-    // BaseDB compares against each session id.
+    // The session that gets the script, 0 for every session.
     unsigned Filter;
 };
 
-// Backs Server.dll's pub::GF::AmbientScriptCreate (see PubGF.cpp / BaseDB::CreateAmbientScript).
-// Same small "network property bag" shape as MissionVendorProperties/NewsBroadcastProperties
-// above, just simpler: no FmtStr members -- Name is a plain heap string copied from
-// AmbientScriptDescription::Name.
+// An ambient script of a room.
 class COMMON_API AmbientScriptProperties
 {
 public:
@@ -289,29 +243,21 @@ public:
     // retail: get_key
     unsigned long GetKey() const;
 
-    // Key defaults to -1; Init() resets it to 0. Server.dll's
-    // RoomEntry::CreateAmbientScript then stores the allocated handle directly; there is no
-    // setter.
-    int Key;                // default -1; 0 right after Init(); handle id once registered
-    unsigned RoomID;        // from AmbientScriptDescription::RoomID
-    unsigned ScriptID;      // from AmbientScriptDescription::ScriptID
-    bool SoundsUseFade;             // from AmbientScriptDescription::Flags (low byte); default true
-    char* Name;             // heap-owned (MallocStrcpy/MallocStrfree)
+    int Key;                // the handle, set by the server after Init
+    unsigned RoomID;
+    unsigned ScriptID;
+    bool SoundsUseFade;
+    char* Name;             // owned
 };
 
-// AmbientScriptInfo::Type: the kind of a room's "scene =" line (ambient | traffic | once).
+// The kind of a room's "scene" line.
 enum AmbientScriptType
 {
     AMBIENT_SCRIPT_AMBIENT = 1,
     AMBIENT_SCRIPT_TRAFFIC = 2,    // obsolete, ReadAmbientScript warns
     AMBIENT_SCRIPT_ONCE = 3,
 };
-// ---------------------------------------------------------------------------
-// AmbientScriptInfo -- the record of a room's "scene =" line. RoomData keeps them behind
-// pointers in AmbientScripts: ReadAmbientScript writes the type, copies the script path with
-// MallocStrcpy and stores the priority id, and the destructor frees Path. freelancer.exe
-// reads the three fields directly when a room scene starts.
-// ---------------------------------------------------------------------------
+// One "scene" line of a room. RoomData owns the records.
 struct COMMON_API AmbientScriptInfo
 {
     AmbientScriptInfo();
@@ -322,14 +268,11 @@ struct COMMON_API AmbientScriptInfo
     void Destroy();  // retail: destroy
 
     int Type;               // AmbientScriptType
-    char* Path;             // the .thn script (MallocStrcpy; MallocStrfree in Destroy)
-    unsigned Priority;      // CreateID(priority token), 0 without one; RtcSlider gate
+    char* Path;             // the .thn script; owned
+    unsigned Priority;      // CreateID of the priority, 0 without one
 };
 
-// ---------------------------------------------------------------------------
-// CCostumeHint / CBaseHint — serializable hint structs
-// ---------------------------------------------------------------------------
-// The base of the hint family: a kind tag and the Serialize / UnSerialize / CleanUp interface.
+// A hint of what to load, with its kind and functions that write and read it as bytes.
 struct COMMON_API CBaseHint  // retail: BaseHint
 {
     CBaseHint();
@@ -342,8 +285,7 @@ struct COMMON_API CBaseHint  // retail: BaseHint
     unsigned GetKind() const { return m_Kind; }
 
 protected:
-    // The hint's kind. CCostumeHint's constructor sets it to 1 (CCostumeHint is the only known
-    // subclass). CBaseHint's constructor sets it to zero.
+    // LOAD_HINT_KIND_COSTUME for CCostumeHint.
     unsigned m_Kind;
 };
 
@@ -354,25 +296,19 @@ struct COMMON_API CCostumeHint : public CBaseHint  // retail: CostumeHint
     virtual ~CCostumeHint();
     CCostumeHint& operator=(CCostumeHint const& other);
 
-    // The caller releases the returned buffer with CleanUp.
+    // CleanUp releases the buffer.
     unsigned Serialize(unsigned char** outBuf) override;
     void UnSerialize(unsigned char* buf, unsigned size) override;
     void CleanUp(unsigned char* buf) override;
 
     Costume const& GetCost() const { return m_Cost; }
-    // Copies the part ids, the accessory count and that many accessory ids from source.
     void AssignCost(Costume const& source);
 
 private:
-    // The hinted costume. The constructor zeroes it, the copy constructor copies it whole,
-    // operator= is Costume's count-bounded copy, and Serialize / UnSerialize move exactly
-    // sizeof(Costume) bytes. Content fills it from a dialog Costume.
     Costume m_Cost;
 };
 
-// ---------------------------------------------------------------------------
-// CBase — lightweight base holding a CObject. IObjInspectImpl (IObjInspectImpl.h) embeds it
-// inline with no room for anything past m_Object.
+// The CObject of an IObjInspectImpl.
 struct COMMON_API CBase
 {
     CBase();
@@ -381,8 +317,7 @@ struct COMMON_API CBase
     void Cobject(CObject* obj);  // retail: cobject
     CObject* Cobject() const;  // retail: cobject
     long GetIndex() const;  // retail: get_index
-    // Non-virtual read of m_Object for classes where IObjInspectImpl's virtual Cobject() hides
-    // the one above.
+    // For classes whose virtual Cobject() hides the one above.
     CObject* GetCObject() const { return m_Object; }
 
 protected:

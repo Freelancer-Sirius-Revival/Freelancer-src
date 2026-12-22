@@ -1,8 +1,5 @@
-// Thorn script glue of Common.dll: the entity descriptor types of thorn.dll and the ThornGet*
-// and ThornScript* accessors.
-//
-// The accessors are implemented in Bases/ThornScript.cpp; Thorn.h publishes the layouts
-// of the descriptors.
+// Functions that read a Thorn script: its entities, their user properties and the script engine.
+// Thorn.h has the layouts.
 //
 // Retail: Common.dll, Common\ThornScript.cpp.
 
@@ -12,44 +9,33 @@
 #include "Csys.h"
 #include "Thorn/Thorn.h"
 
-// ---------------------------------------------------------------------------
-// Common's names for thorn.dll's entity descriptor and its two property tails, as its
-// exported signatures use them. The layouts are the ones Thorn.h publishes; the names
-// stay distinct types for those signatures.
-// ---------------------------------------------------------------------------
+// Common's names for the entity record of thorn.dll and its property tails.
 struct ThornEntity : ThornEntitySnap
 {
 };
 
-// The light entity's property tail.
 struct ThornLightProperties : ThornLightProps
 {
 };
 
-// The camera / monitor entity's property tail: fovh, near, far, aspect.
-// RoomData::AddSetScriptCamera reads the first three.
+// fovh, near, far, aspect.
 struct ThornCameraProperties : ThornCameraProps
 {
 };
 static_assert(sizeof(ThornCameraProperties) == 0x10, "camera tail is four floats");
 
-// Thorn glue. The user-property accessors share one shape: the entity handle by index, then
-// the user property by key, 0 meaning "found".
+// The user property key of the entity at index. Null or false without one.
 COMMON_API char const* __cdecl ThornGetUserString(IScriptEngine* engine, int index, char const* key);
-// The same lookup parsed with atoi / atof.
 COMMON_API bool __cdecl ThornGetUserInt(IScriptEngine* engine, int index, char const* key,
                                         int* out);
 COMMON_API bool __cdecl ThornGetUserFloat(IScriptEngine* engine, int index, char const* key,
                                           float* out);
-// Reads the entity's UsrFlg byte: bit 0 -> 1, bit 1 -> 2 (bit 1 wins), else 0.
+// 0 for a mesh, 1 for a star sphere, 2 for a backdrop.
 COMMON_API unsigned long __cdecl ThornGetRenderType(ThornEntity const* entity);
-// Creates the "IScriptEngine" component through DALib::g_Dacom, queries
-// "1.11_IScriptEngine" off it, then feeds it the script file opened as a "DOS" filesystem.
+// Null without a path or a file. ThornScriptDestroy releases the engine.
 COMMON_API IScriptEngine* __cdecl ThornScriptLoad(char const* path);
-// Releases the engine and nulls the pointer.
+// Also sets the pointer to null.
 COMMON_API void __cdecl ThornScriptDestroy(IScriptEngine** engine);
-// The first THORN_ENTITY_DEFORMABLE entity whose "actor" user property equals actorName wins
-// (with a null actorName: no actor property, or any actor except "player"); its Csys takes x
-// and z from the entity position, y from its floor height, and the entity's orientation.
-// Identity on a miss.
+// The frame of the first character whose "actor" property is actorName, on the floor. The identity
+// if there is none. Without a name any actor except "player" matches.
 COMMON_API Csys __cdecl ThornScriptGetCsys(IScriptEngine* engine, char const* actorName);

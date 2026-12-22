@@ -1,8 +1,4 @@
-// Bases and their markets: MarketGoodInfo, BaseData, BaseDataList and the BaseDataList_* entry
-// points.
-//
-// BaseData reads a base's INI (the Base and Room blocks) and owns its room data list; the list
-// finds bases by id and nickname.
+// The bases with their markets and rooms.
 //
 // Retail: Common.dll, Common\BaseData.cpp.
 
@@ -28,14 +24,11 @@ using CmnGoods::PATH_CHARS;
 // Constants local to this file.
 namespace
 {
-    // The MarketGood price multiplier of a line that gives none.
     constexpr float DEFAULT_PRICE_MULT = 1.0f;
 
-    // The MarketGood minimum reputation of a line that gives none: the lowest reputation, so
-    // every player meets it.
+    // The lowest reputation: every player meets it.
     constexpr float NO_MIN_REP = -1.0f;
 
-    // The ship_repair_cost of a base whose section does not set it.
     float s_DefaultShipRepairCost = 0.33f;
 
     const DecompExtended::Key BASE_KEYS[] = {
@@ -50,12 +43,6 @@ namespace
     DecompExtended::Registration s_BaseKeysRegistration(BASE_KEYS);
 } // namespace
 
-// ---------------------------------------------------------------------------
-// Bases / markets
-// ---------------------------------------------------------------------------
-
-// The Price DEFAULT_PRICE_MULT is the price multiplier's default leaking into the field it
-// feeds, not a plausible price.
 // Retail: 0x06264950
 MarketGoodInfo::MarketGoodInfo()
     : GoodID(0)
@@ -117,15 +104,13 @@ std::list<RoomData*>* BaseData::GetRoomDataList()
     return &Rooms;
 }
 
-// The same body as GetRoomDataList.
 // Retail: 0x06261dd0
 std::list<RoomData*> const* BaseData::GetConstRoomDataList() const
 {
     return &Rooms;
 }
 
-// An all-default line is a no-op: it does not erase an existing entry. Otherwise the entry is
-// overwritten whether or not the key was already there.
+// Only default values leave an existing entry as it is.
 // Retail: 0x06264b60
 void BaseData::SetMarketGood(unsigned goodID, int minInventory, int maxInventory,
                                TransactionType type, float priceMult, float minLevel,
@@ -137,7 +122,6 @@ void BaseData::SetMarketGood(unsigned goodID, int minInventory, int maxInventory
         return;
     }
 
-    // A good that does not exist has no price; the market is left as it is.
     CGoodInfo const* const good = GoodList::FindByID(goodID);
     if (good == nullptr)
     {
@@ -150,7 +134,7 @@ void BaseData::SetMarketGood(unsigned goodID, int minInventory, int maxInventory
 
     MarketGoodInfo entry;
     entry.GoodID = goodID;
-    // The product is exact in a double, so it truncates as the x87 one does.
+    // The product is exact in a double. Its fraction is cut.
     entry.Price = (float)(int)((double)good->Price * priceMult);
     entry.MinInventory = minInventory;
     entry.MaxInventory = maxInventory;
@@ -161,7 +145,6 @@ void BaseData::SetMarketGood(unsigned goodID, int minInventory, int maxInventory
     Market[goodID] = entry;
 }
 
-// [Base]/[BaseInfo] block.
 // Retail: 0x06264d80
 void BaseData::ReadBaseBlock(INIReader* reader)
 {
@@ -196,13 +179,10 @@ void BaseData::ReadBaseBlock(INIReader* reader)
     }
 }
 
-// [Room] block. The RoomData is new-ed and appended BEFORE the keys are read; when
-// the block lacks a nickname or a file the never-initialised RoomData stays in the list, its
-// Loaded whatever the heap held (RoomData's constructor does not write it).
+// A block without a nickname or a file leaves a room without Init in the list.
 // Retail: 0x06264ea0
 void BaseData::ReadRoomBlock(INIReader* reader)
 {
-    // A (possibly null) pointer is appended either way.
     RoomData* room = new (std::nothrow) RoomData();
     Rooms.push_back(room);
 
@@ -222,7 +202,6 @@ void BaseData::ReadRoomBlock(INIReader* reader)
     }
     if (nickname.length() != 0 && file.length() != 0)
     {
-        // Init copies both strings with MallocStrcpy; RoomData::Destroy frees them.
         char combined[0x100];
         sprintf(combined, "%X_%s", BaseID, nickname.c_str());
         room->Init(BaseID, CreateNicknameID(combined), nickname.c_str(), file.c_str());
@@ -235,7 +214,6 @@ void BaseData::ReadRoomBlock(INIReader* reader)
     }
 }
 
-// BaseID is stored before the open.
 // Retail: 0x06265100
 void BaseData::ReadFromINI(char const* relPath, unsigned newBaseID)
 {
@@ -307,14 +285,12 @@ std::list<BaseData*>* BaseDataList::GetBaseDataList()
     return &m_Bases;
 }
 
-// The same body as GetBaseDataList.
 // Retail: 0x06261260
 std::list<BaseData*> const* BaseDataList::GetConstBaseDataList() const
 {
     return &m_Bases;
 }
 
-// Like GetUnloadedRoomData, this returns the room without loading its INI.
 // Retail: 0x06266080
 RoomData* BaseDataList::GetRoomData(unsigned roomID) const
 {
@@ -326,7 +302,6 @@ RoomData* BaseDataList::GetRoomData(unsigned roomID) const
     return nullptr;
 }
 
-// The lookup also returns rooms that have already been loaded.
 // Retail: 0x06266000
 RoomData* BaseDataList::GetUnloadedRoomData(unsigned roomID) const
 {
@@ -338,8 +313,7 @@ RoomData* BaseDataList::GetUnloadedRoomData(unsigned roomID) const
     return nullptr;
 }
 
-// A base without an ini keeps BaseID 0 (ReadFromINI is what stores it). The two maps are
-// filled only after the whole walk, by insert, so the first of two equal keys wins.
+// A base without an INI file keeps BaseID 0. The first of two equal ids wins.
 // Retail: 0x06265780
 void BaseDataList::Load()
 {
@@ -376,8 +350,8 @@ void BaseDataList::Load()
 // Helpers local to this file.
 namespace
 {
-    // One "MarketGood" line into the market of base. A line of an unknown good, a line ahead of
-    // the block's base (null) and a line with only default values are left out.
+    // Reads one MarketGood line into the market of base. A line with an unknown good, a line before
+    // the base and a line with only default values are left out.
     void ReadMarketGoodLine(INIReader& reader, BaseData* base)
     {
         unsigned goodID = 0;
@@ -385,13 +359,12 @@ namespace
         if (info != nullptr)
             goodID = info->ID;
 
-        // The record is assembled only once the line is kept.
-        float valueLevel = 0.0f;        // index 1  -> MinLevel
-        float valueRep = NO_MIN_REP;    // index 2  -> MinRep
-        int valueMinInventory = 0;      // index 3  -> MinInventory
-        int valueMaxInventory = 0;      // index 4  -> MaxInventory
-        int valueType = TRANSACTION_BUY_AND_SELL; // index 5
-        float valuePriceMult = DEFAULT_PRICE_MULT; // index 6 -> feeds Price
+        float valueLevel = 0.0f;
+        float valueRep = NO_MIN_REP;
+        int valueMinInventory = 0;
+        int valueMaxInventory = 0;
+        int valueType = TRANSACTION_BUY_AND_SELL;
+        float valuePriceMult = DEFAULT_PRICE_MULT;
 
         if (!reader.IsValueEmpty(1))
             valueLevel = reader.GetValueFloat(1);
@@ -405,7 +378,6 @@ namespace
             valueType = reader.GetValueInt(5);
         if (!reader.IsValueEmpty(6))
             valuePriceMult = reader.GetValueFloat(6);
-        // Index 7 is ignored.
 
         if (goodID == 0 || base == nullptr)
             return;
@@ -419,8 +391,7 @@ namespace
 
         MarketGoodInfo market;
         market.GoodID = goodID;
-        // The product of two floats is exact in a double, so it truncates as the
-        // x87 one does.
+        // As in BaseData::SetMarketGood.
         double const product =
             (double)GoodList::FindByID(goodID)->Price * valuePriceMult;
         market.Price = (float)(int)product;
@@ -430,12 +401,11 @@ namespace
         market.MinLevel = valueLevel;
         market.MinRep = valueRep;
 
-        // Assign-over-existing, not insert-if-absent.
+        // A later line replaces an earlier one.
         base->Market[goodID] = market;
     }
 } // namespace
 
-// An unknown "base" name only warns and leaves the current base as it was.
 // Retail: 0x06265900
 void BaseDataList::LoadMarketData(char const* relPath)
 {
@@ -494,7 +464,7 @@ void BaseDataList::LoadMarketData(char const* relPath)
     reader.Close();
 }
 
-// The previous list is not destroyed -- it is overwritten.
+// An earlier list is not deleted.
 // Retail: 0x06266110
 void __cdecl BaseDataListLoad()
 {

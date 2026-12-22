@@ -1,8 +1,4 @@
-﻿// FlashLightSetInfo: the per-object table of resolved flashlight hardpoint frames.
-//
-// Fills LIGHT_SLOTS hardpoint and setpoint names and Csys frames from a CHardpointSummary and a RoomData,
-// either verbatim or interpolated along a line between two frames. Declared in RoomData.h.
-//
+﻿// FlashLightSetInfo, the flashlights of a room.
 // Retail: Common.dll, Common\RoomData.cpp.
 
 #include "Common/RoomData.h"
@@ -22,14 +18,12 @@ FlashLightSetInfo::FlashLightSetInfo()
     Clear();
 }
 
-// The same body as Destroy().
 // Retail: 0x06273bf0
 FlashLightSetInfo::~FlashLightSetInfo()
 {
     Destroy();
 }
 
-// Frees both malloc'd string banks, then runs Clear().
 // Retail: 0x06273bf0
 void FlashLightSetInfo::Destroy()
 {
@@ -71,19 +65,16 @@ void FlashLightSetInfo::Clear()
 // Retail: 0x06273d70
 void FlashLightSetInfo::AddLightCsys(Csys const& lightFrame)
 {
-    // No bound check of m_Cursor against the LIGHT_SLOTS bank.
     m_FinalFrames[m_Cursor] = lightFrame;
     ++m_Cursor;
 }
 
-// Discard the resolved lights but keep their definitions for the next Fixup.
 // Retail: 0x06274120
 void FlashLightSetInfo::Unfixup()
 {
     m_Cursor = 0;
 }
 
-// Resolve each light in world space, then copy the set or interpolate the line.
 // Retail: 0x06273db0
 void FlashLightSetInfo::Fixup(CHardpointSummary const* hpSum, RoomData const* room)
 {
@@ -93,11 +84,9 @@ void FlashLightSetInfo::Fixup(CHardpointSummary const* hpSum, RoomData const* ro
         char const* const hardpointName = m_HardpointNames[index];
         if (hardpointName != nullptr)
         {
-            // A miss logs and keeps the frame.
             HardpointInfo const* const info = hpSum->GetInfoByName(hardpointName);
             if (info != nullptr)
             {
-                // World = instance world transform * the hardpoint's local transform.
                 long const hpInstance = hpSum->FindNameInstance(hardpointName);
                 Transform local;
                 local.rotation = info->Orient;
@@ -114,16 +103,14 @@ void FlashLightSetInfo::Fixup(CHardpointSummary const* hpSum, RoomData const* ro
             }
         }
 
-        // The setpoint override.
         char const* const setpointName = m_SetpointNames[index];
         if (setpointName == nullptr)
             continue;
 
-        // Every setpoint is compared; the last case-insensitive match wins.
+        // The last setpoint with the name wins.
         SetpointInfo const* found = nullptr;
         for (SetpointInfo* setpoint : room->Setpoints)
         {
-            // DACOM.DLL stricmp, not the CRT.
             if (CallDacomStricmp(setpointName, setpoint->Name) == 0)
                 found = setpoint;
         }
@@ -134,7 +121,6 @@ void FlashLightSetInfo::Fixup(CHardpointSummary const* hpSum, RoomData const* ro
         }
         else
         {
-            // Two errors, the first with an empty script name.
             g_Fdump(FDUMP_ERROR,
                   "%s(%d) : *** ERROR: script %s calls for setpoint %s which does not exist in room .ini = %s\n",
                   __FILE__, __LINE__, "", setpointName, room->FilePath);
@@ -153,8 +139,6 @@ void FlashLightSetInfo::Fixup(CHardpointSummary const* hpSum, RoomData const* ro
     }
     else if (m_Mode == FLASH_LIGHT_MODE_LINE)
     {
-        // m_NumLineLights frames interpolated from m_LightFrames[0] to [1]; the quotient is formed
-        // unrounded and rounded once.
         for (long step = 0; step < m_NumLineLights; ++step)
         {
             float const t = (float)((double)step / (m_NumLineLights - 1));

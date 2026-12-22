@@ -1,8 +1,4 @@
-// The Thorn script glue: ThornGetUserString / Int / Float, ThornGetRenderType, ThornScriptLoad,
-// ThornScriptDestroy and ThornScriptGetCsys.
-//
-// RoomData reads a room's scene through these (RoomData.cpp). Declared in
-// ThornScript.h.
+// Functions that read a Thorn script.
 //
 // Retail: Common.dll, Common\ThornScript.cpp.
 
@@ -23,11 +19,11 @@
 // Constants local to this file.
 namespace
 {
-    // The bits of a Thorn entity's UsrFlg that select how a room draws it.
+    // The bits of UsrFlg that select how a room draws the entity.
     constexpr unsigned char USER_FLAG_STARSPHERE = 0x1;
     constexpr unsigned char USER_FLAG_BACKDROP = 0x2;
 
-    // ThornGetRenderType's answers; the client's ROOM_RENDER_MESH, ROOM_RENDER_STARSPHERE and
+    // The same values as the client's ROOM_RENDER_MESH, ROOM_RENDER_STARSPHERE and
     // ROOM_RENDER_BACKDROP (RoomControl.h).
     constexpr unsigned long RENDER_TYPE_MESH = 0;
     constexpr unsigned long RENDER_TYPE_STARSPHERE = 1;
@@ -45,7 +41,6 @@ char const* __cdecl ThornGetUserString(IScriptEngine* engine, int index, char co
     return out;
 }
 
-// ThornGetUserString inlined.
 // Retail: 0x0627bd00
 bool __cdecl ThornGetUserInt(IScriptEngine* engine, int index, char const* key, int* out)
 {
@@ -62,7 +57,7 @@ bool __cdecl ThornGetUserFloat(IScriptEngine* engine, int index, char const* key
     char const* text = ThornGetUserString(engine, index, key);
     if (text == nullptr)
         return false;
-    *out = (float)MsvcrtAtof(text); // MSVCRT.DLL atof
+    *out = (float)MsvcrtAtof(text);
     return true;
 }
 
@@ -77,7 +72,7 @@ unsigned long __cdecl ThornGetRenderType(ThornEntity const* entity)
     return result;
 }
 
-// Return an engine to be released with ThornScriptDestroy, even if Load fails.
+// The engine is returned even if Load fails.
 // Retail: 0x0627b8f0
 IScriptEngine* __cdecl ThornScriptLoad(char const* path)
 {
@@ -88,7 +83,6 @@ IScriptEngine* __cdecl ThornScriptLoad(char const* path)
         return nullptr;
     }
 
-    // None of the CreateInstance / QueryInterface / Release results is tested.
     ICOManager* const manager = DALib::g_Dacom;
 
     static_assert(sizeof(AggregatedComponentDesc) == 0x14, "retail descriptor is 0x14 bytes");
@@ -112,7 +106,6 @@ IScriptEngine* __cdecl ThornScriptLoad(char const* path)
     DAEngineCreateFilesystem(path, &filesys, "DOS");
     if (filesys != nullptr)
     {
-        // Hands the script file to the engine.
         engine->Load(filesys);
         DAEngineReleaseFilesystem(&filesys);
         return engine;
@@ -134,8 +127,6 @@ void __cdecl ThornScriptDestroy(IScriptEngine** engine)
     }
 }
 
-// Return the first matching deformable's frame at floor height, or identity on a miss.
-// A null actorName accepts any actor except player, including an unnamed one.
 // Retail: 0x0627ba30
 Csys __cdecl ThornScriptGetCsys(IScriptEngine* engine, char const* actorName)
 {
@@ -166,7 +157,6 @@ Csys __cdecl ThornScriptGetCsys(IScriptEngine* engine, char const* actorName)
         if (!match)
             continue;
 
-        // y comes from the floor height, not the entity position.
         Vector const position = {entity->Pos.x, floorHeight, entity->Pos.z};
         CsysFromPosOrient(out, position, entity->Orient);
         return out;

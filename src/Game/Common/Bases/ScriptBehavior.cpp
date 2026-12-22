@@ -1,9 +1,4 @@
-// ScriptBehavior: the description of a base character's script behavior, with its copy,
-// clear, destroy, init, marshal and unmarshal.
-//
-// It holds the ids, strings and dialogue and offer settings of one character behavior record
-// (pub::GF::CharacterBehaviorCreate); it is not one of the AI behaviors. The class is declared
-// in ScriptBehavior.h.
+// ScriptBehavior, the script behavior of a character in a base. It is not one of the AI behaviors.
 //
 // Retail: Common.dll, class ScriptBehavior.
 
@@ -47,20 +42,12 @@ namespace
     }
 }
 
-// The string slots (StringArray[i] / ScriptFiles[i]) own MallocStrcpy / MarshalBuffer::GetString
-// heap copies that MallocStrfree releases. Only the first IDArrayCount entries of StringArray
-// are ever freed (Destroy, the destructor, operator= and Init all loop to IDArrayCount), while
-// all 32 ScriptFiles entries are freed unconditionally. Unmarshal, the only reader of peer
-// data, clamps both counts to 32, and every other producer keeps them <= 32.
-
-// The FmtStr members are empty when Clear runs. The string slots are still uninitialised.
 // Retail: 0x0632dcb0
 ScriptBehavior::ScriptBehavior()
 {
     Clear();
 }
 
-// The copy owns its strings: operator= duplicates them into the cleared record.
 // Retail: 0x0632d760
 ScriptBehavior::ScriptBehavior(ScriptBehavior const& other)
 {
@@ -68,15 +55,12 @@ ScriptBehavior::ScriptBehavior(ScriptBehavior const& other)
     *this = other;
 }
 
-// Destroy(), then the compiler-generated ~FmtStr member destructors.
 // Retail: 0x0632ddb0
 ScriptBehavior::~ScriptBehavior()
 {
     Destroy();
 }
 
-// No self-assignment test: it releases its own strings and FmtStr first (Destroy()) and then
-// copies from other.
 // Retail: 0x0632e370
 ScriptBehavior& ScriptBehavior::operator=(ScriptBehavior const& other)
 {
@@ -88,8 +72,7 @@ ScriptBehavior& ScriptBehavior::operator=(ScriptBehavior const& other)
     return *this;
 }
 
-// Clear destroys the FmtStr contents but drops the string pointers without freeing them.
-// This lets the constructor clear uninitialised slots. Use Destroy first on a populated record.
+// Does not free the strings, because the constructor calls it on unset slots.
 // Retail: 0x0632de70
 void ScriptBehavior::Clear()
 {
@@ -121,8 +104,6 @@ void ScriptBehavior::Clear()
     RTCID = 0;
 }
 
-// Releases the owned strings and the FmtStr contents; counts and the other
-// fields are left as they are.
 // Retail: 0x0632df20
 void ScriptBehavior::Destroy()
 {
@@ -144,8 +125,6 @@ unsigned long ScriptBehavior::GetKey() const
     return (unsigned long)BehaviorID;
 }
 
-// Starts with Destroy() (StringArray freed for i < the old IDArrayCount) -- no Clear(), no
-// zeroing -- then copies the description. MallocStrcpy stores a null slot for a null source.
 // Retail: 0x0632e530
 void ScriptBehavior::Init(CharacterBehaviorDescription const& desc)
 {
@@ -156,7 +135,7 @@ void ScriptBehavior::Init(CharacterBehaviorDescription const& desc)
     RTCID = desc.RtcID;
 }
 
-// The field order is the wire format; PutBool normalises to 0/1 itself.
+// The order of the fields is the packet.
 // Retail: 0x0632df90
 void ScriptBehavior::Marshal(MarshalBuffer* buf) const
 {
@@ -188,10 +167,8 @@ void ScriptBehavior::Marshal(MarshalBuffer* buf) const
     buf->PutVoid(&RTCID, sizeof(RTCID));
 }
 
-// No Clear(): every field is overwritten in place (string slots that still owned a string
-// leak). Each dword is read through one scratch slot, so when GetVoid has too few bytes left
-// and writes nothing, the field receives the slot's previous content (initially the
-// MarshalBuffer pointer itself). RTCID goes through a cell that starts at 0.
+// For an empty record: earlier strings are not freed. If the buffer is too short, a field gets the
+// value read before it.
 // Retail: 0x0632e160
 void ScriptBehavior::Unmarshal(MarshalBuffer* buf)
 {
@@ -211,8 +188,7 @@ void ScriptBehavior::Unmarshal(MarshalBuffer* buf)
     BindSingleCharacter = buf->GetBool();
     buf->GetVoid(&scratch, sizeof(scratch));
     IDArrayCount = (int)scratch;
-    // At most 32 entries are read into the 32-entry arrays. The original read IDArrayCount
-    // entries, so the 33rd string pointer landed on the count.
+    // A packet can give a larger count.
     if (IDArrayCount > BEHAVIOR_ID_SLOTS)
         IDArrayCount = BEHAVIOR_ID_SLOTS;
     for (int i = 0; i < IDArrayCount; ++i)
@@ -223,7 +199,6 @@ void ScriptBehavior::Unmarshal(MarshalBuffer* buf)
     }
     buf->GetVoid(&scratch, sizeof(scratch));
     ScriptCount = (int)scratch;
-    // The same for the second pair, where the 33rd kind would land on ScriptCount.
     if (ScriptCount > BEHAVIOR_SCRIPT_SLOTS)
         ScriptCount = BEHAVIOR_SCRIPT_SLOTS;
     for (int i = 0; i < ScriptCount; ++i)

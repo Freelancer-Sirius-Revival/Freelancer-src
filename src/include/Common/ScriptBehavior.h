@@ -1,7 +1,5 @@
-// ScriptBehavior, the serializable description of a scripted character behavior, and its input
-// record CharacterBehaviorDescription.
-//
-// Implemented in Bases/ScriptBehavior.cpp.
+// ScriptBehavior, the script behavior of a character in a base, and its input
+// CharacterBehaviorDescription.
 //
 // Retail: Common.dll, class ScriptBehavior.
 
@@ -12,16 +10,10 @@
 
 #include <cstddef>
 
-// ============================================================================
-// ScriptBehavior — serializable behavior description
-// ============================================================================
-
-// Capacities shared by the input description and the serialized behavior.
 constexpr int BEHAVIOR_ID_SLOTS = 32;
 constexpr int BEHAVIOR_SCRIPT_SLOTS = 32;
 
-// The values of DialogType (CharacterBehaviorDescription / ScriptBehavior); the client picks the
-// cursor `talk_<name>` of the same name (CCharacterObject::UpdateCursor).
+// The client shows the cursor "talk_<name>" of the same name.
 enum CharacterDialogType : int
 {
     DIALOG_BLOWOFF = 0,
@@ -32,8 +24,7 @@ enum CharacterDialogType : int
     DIALOG_STORY = 5,
 };
 
-// The value paired with each script of a behavior (ScriptKinds): Content's bar and generic
-// scripts give it, and the client's GFScriptSequence plays the entry by it (GFScriptEntry::Kind).
+// What the client does with a script of a behavior.
 enum ScriptEntryKind : int
 {
     SCRIPT_ENTRY_PLAIN = 0,       // played, then the next entry
@@ -45,11 +36,10 @@ enum ScriptEntryKind : int
     SCRIPT_ENTRY_OFFER_TAKEN = 6, // a multiplayer group offer another player accepted
 };
 
-// CharacterBehaviorDescription — input to ScriptBehavior::Init. Not exported.
+// The input of ScriptBehavior::Init.
 struct CharacterBehaviorDescription
 {
-    // Used by Content's bar scene creator and generic-script behavior builder. IDArray and
-    // StringArray are not written.
+    // IDArray and StringArray stay unset.
     CharacterBehaviorDescription()
         : LocationID(0), ApplySpatial(1), Autoplay(0), GenericScript(1), RelocateLocationID(0), StartRoomLocationID(0), BindSingleCharacter(1),
           IDArrayCount(0), ScriptCount(0), DialogType(DIALOG_BLOWOFF), OfferID(0), OfferKind(0),
@@ -61,7 +51,6 @@ struct CharacterBehaviorDescription
             ScriptKinds[index] = SCRIPT_ENTRY_PLAIN;
         }
     }
-    // FmtStr::Destroy on NameFmtStr then DescFmtStr, then the members' own ~FmtStr.
     ~CharacterBehaviorDescription()
     {
         NameFmtStr.Destroy();
@@ -82,24 +71,19 @@ struct CharacterBehaviorDescription
     unsigned ScriptKinds[BEHAVIOR_SCRIPT_SLOTS];
     int ScriptCount;
     unsigned DialogType;
-    unsigned OfferID;             // echoed by the client in IServer::MissionResponse
+    unsigned OfferID;             // the client sends it back in IServer::MissionResponse
     unsigned OfferKind;           // pub::Controller::MissionOfferKind
     FmtStr NameFmtStr;
     FmtStr DescFmtStr;
-    unsigned RtcID;               // copied into ScriptBehavior::RTCID
-    // pub::GF::CharacterBehaviorCreate passes it on as the behaviour record's session filter.
-    // ScriptBehavior::Init does not read it.
+    unsigned RtcID;
+    // The session that gets the behavior, 0 for every session.
     unsigned Filter;
 
-    // Content's GenericScripts.cpp: text is appended to ScriptFiles, with value in
-    // ScriptKinds, when it is non-null and non-empty. No bound check (32 slots).
+    // Adds a script unless text is null or empty. The caller adds at most BEHAVIOR_SCRIPT_SLOTS.
     void AppendText(char const* text, unsigned int value);
 };
 
-// ScriptBehavior -- one character behavior record, sent over the network through Marshal /
-// Unmarshal. Server.dll's CBehaviorRecord embeds one and freelancer.exe's room bucket
-// allocates them. The default constructor zero-constructs both FmtStr members and then calls
-// Clear().
+// One behavior, sent from the server to the client with Marshal and Unmarshal.
 class COMMON_API ScriptBehavior
 {
 public:
@@ -115,20 +99,20 @@ public:
     void Marshal(MarshalBuffer* buf) const;  // retail: marshal
     void Unmarshal(MarshalBuffer* buf);  // retail: unmarshal
 
-    int BehaviorID;               // default -1
+    int BehaviorID;               // the handle of the server's record
     unsigned LocationID;
-    unsigned char ApplySpatial;  // default 1
+    unsigned char ApplySpatial;
     unsigned char Autoplay;
-    unsigned char GenericScript; // default 1
+    unsigned char GenericScript;
     unsigned RelocateLocationID;
     unsigned StartRoomLocationID;
-    unsigned char BindSingleCharacter; // default 1
-    // Two parallel arrays of 32 entries each, ids and strings; IDArrayCount entries are used.
+    unsigned char BindSingleCharacter;
+    // The first IDArrayCount entries are used. The strings are owned.
     unsigned IDArray[BEHAVIOR_ID_SLOTS];
     char* StringArray[BEHAVIOR_ID_SLOTS];
     int IDArrayCount;
-    // Second pair of parallel arrays: the script files and the ScriptEntryKind paired with
-    // each; ScriptCount entries are used. Marshal and Unmarshal carry both.
+    // The first ScriptCount entries are used. ScriptKinds are ScriptEntryKind values. The strings
+    // are owned.
     char* ScriptFiles[BEHAVIOR_SCRIPT_SLOTS];
     unsigned ScriptKinds[BEHAVIOR_SCRIPT_SLOTS];
     int ScriptCount;
@@ -137,5 +121,5 @@ public:
     unsigned OfferKind;
     FmtStr NameFmtStr;
     FmtStr DescFmtStr;
-    unsigned RTCID;                // from CharacterBehaviorDescription::RtcID
+    unsigned RTCID;
 };

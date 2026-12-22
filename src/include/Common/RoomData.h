@@ -1,8 +1,5 @@
-// RoomData, the scene description of one room of a base, with the records it owns: setpoints,
-// cameras, character and ship placements, hotspots, lights, props, nozzles, and FlashLightSetInfo.
-//
-// Implemented in Bases/RoomInfo.cpp, FlashLightSetInfo.cpp and RoomData.cpp.
-// See docs/re/common.md (bases, rooms).
+// RoomData, the description of one room of a base, and the records it owns. See docs/re/common.md
+// (bases, rooms).
 //
 // Retail: Common.dll, Common\RoomData.cpp and Common\SetpointProperties.cpp.
 
@@ -24,8 +21,7 @@
 class INIReader;
 struct CObject;
 
-// SetpointProperties::CharType: the "pc" / "npc" / "none" / "rpc" token of the setpoint name
-// (ExtractFromName, CombineToName).
+// The "pc", "npc", "none" or "rpc" part of a setpoint name.
 enum SetpointCharType
 {
     SETPOINT_CHAR_NONE = -1,
@@ -34,8 +30,8 @@ enum SetpointCharType
     SETPOINT_CHAR_RPC = 2,
 };
 
-// SetpointProperties::Posture: the "stand" / "sitlow" / "sithigh" token of the setpoint name;
-// any other token is SETPOINT_POSTURE_SPECIAL (a relocation marker). -1 is the unset default.
+// The last part of a setpoint name: "stand", "sitlow" or "sithigh". Any other text is
+// SETPOINT_POSTURE_SPECIAL, a relocation marker.
 enum SetpointPosture : int
 {
     SETPOINT_POSTURE_UNSET = -1,
@@ -45,12 +41,8 @@ enum SetpointPosture : int
     SETPOINT_POSTURE_SPECIAL = 3,
 };
 
-// ---------------------------------------------------------------------------
-// SetpointProperties — the parts of a setpoint name that follows the convention
-// "zs/pc/Segment/00/Name/posture" (or "zg/..." for a zone-group setpoint). ExtractFromName
-// splits a name; CombineToName builds "Zs|Zg / pc|npc|rpc / Segment / %02d(Zone) / NameBuffer /
-// posture" back from the fields.
-// ---------------------------------------------------------------------------
+// The parts of a setpoint name: "zs|zg / pc|npc|none|rpc / Segment / Zone / NameBuffer / posture",
+// for example "zs/pc/Segment/00/Name/stand".
 struct COMMON_API SetpointProperties
 {
     SetpointProperties();
@@ -60,32 +52,25 @@ struct COMMON_API SetpointProperties
 
     void Clear();  // retail: clear
     void Destroy();  // retail: destroy
-    // Writes the uppercase name to NameBuffer and leaves Segment unchanged.
+    // Sets NameBuffer, in upper case. It does not set Segment.
     void SetSegment(char const* segment);  // retail: set_segment
     void ExtractFromName(char const* name);  // retail: extract_from_name
     char const* CombineToName() const;  // retail: combine_to_name
 
-    unsigned char Valid;       // 0 or 1 -- name matched zs/zg naming convention
-    unsigned char ZoneScript;  // 1="zs/" prefix (zone/solar setpoint), 0="zg/" prefix (zone group)
-    int CharType;               // SetpointCharType, default SETPOINT_CHAR_NONE
-    char const* Segment;        // malloc'd string
-    int Zone;                   // zone number (-1 default)
-    char NameBuffer[16];        // the name token, uppercased by SetSegment
-    int Posture;                // SetpointPosture, default SETPOINT_POSTURE_UNSET
+    unsigned char Valid;       // 1 if the name follows the convention
+    unsigned char ZoneScript;  // 1 for "zs" (zone or solar), 0 for "zg" (zone group)
+    int CharType;               // SetpointCharType
+    char const* Segment;        // owned
+    int Zone;                   // -1 if not set
+    char NameBuffer[16];        // the name part in upper case, at most 15 characters
+    int Posture;                // SetpointPosture
 };
 
-// ---------------------------------------------------------------------------
-// Room sub-structures
-// ---------------------------------------------------------------------------
-
-// RoomCameraInfo — camera snapshot from Thorn or INI [Camera].
-// Clear zeros name, sets identity Csys, fov=35, near=0.25, far=1e6.
+// A camera of the set script, or the one that [Camera] names.
 struct COMMON_API RoomCameraInfo
 {
     RoomCameraInfo();
-    // operator= is exported, but no copy constructor: the copy constructor is the
-    // implicit trivial one (a raw member copy, Name shared), which is not exported. RoomData's
-    // own copy uses it for the embedded Camera.
+    // The implicit copy constructor shares Name; operator= copies it.
     ~RoomCameraInfo();
     RoomCameraInfo& operator=(RoomCameraInfo const& other);
 
@@ -93,18 +78,17 @@ struct COMMON_API RoomCameraInfo
     void Destroy();  // retail: destroy
 
     char const* Name;
-    Csys Frame;                 // position and orientation
-    float Fov;                  // default 35.0
-    float NearPlane;            // default 0.25
-    float FarPlane;             // default 1000000.0
+    Csys Frame;
+    float Fov;
+    float NearPlane;
+    float FarPlane;
 };
 
-// SetpointInfo — named position in a room (a set script marker or camera).
+// A named position in a room, from a marker or a camera of the set script.
 struct COMMON_API SetpointInfo
 {
     SetpointInfo();
     ~SetpointInfo();
-    // No operator= is exported; RoomData keeps setpoints as SetpointInfo*.
     SetpointInfo& operator=(SetpointInfo const& other) = delete;
 
     void Clear();  // retail: clear
@@ -115,14 +99,10 @@ struct COMMON_API SetpointInfo
     SetpointProperties Props;
 };
 
-// CharPlaceInfo — character placement slot in a room.
+// The place of a character in a room.
 struct COMMON_API CharPlaceInfo
 {
     CharPlaceInfo();
-    // Neither a copy ctor nor operator= is exported: placements live behind pointers
-    // (RoomData::CharacterPlacements) and RoomData's own copy only copies those pointers.
-    // (The implicit trivial copy ctor is not exported; operator= is deleted so that no
-    // implicit copy assignment is exported either.)
     ~CharPlaceInfo();
 
     CharPlaceInfo& operator=(CharPlaceInfo const& other) = delete;
@@ -132,23 +112,19 @@ struct COMMON_API CharPlaceInfo
     bool IsNamed(char const* name) const;  // retail: is_named
 
     char const* Name;
-    // Frame and the three fields after it come from the matching setpoint.
-    // ReadCharacterPlacementBlock (INI [CharacterPlacement]) only ever supplies Name and
-    // StartScript; RoomData::ReadSetScript's pass over Setpoints, after the main Thorn entity
-    // loop, creates one placement for every setpoint whose Props.Valid is set (its name
-    // matched the zs/zg convention) and fills them.
-    Csys Frame;                 // identity by default
-    int CharType;                // default SETPOINT_CHAR_NONE -- copy of SetpointProperties::CharType
-    int Posture;                 // default SETPOINT_POSTURE_UNSET -- copy of SetpointProperties::Posture
-    unsigned char ZoneScript;   // default 0 -- copy of SetpointProperties::ZoneScript
+    // From the setpoint with the same name. Only StartScript comes from the [CharacterPlacement]
+    // block.
+    Csys Frame;
+    int CharType;                // SetpointCharType
+    int Posture;                 // SetpointPosture
+    unsigned char ZoneScript;   // as in SetpointProperties
     char const* StartScript;
 };
 
-// ShipPlaceInfo — ship placement in a room (PlayerShipPlacement / ForSaleShipPlacement).
+// The place of a ship, from a [PlayerShipPlacement] or [ForSaleShipPlacement] block.
 struct COMMON_API ShipPlaceInfo
 {
     ShipPlaceInfo();
-    // Neither a copy ctor nor operator= is exported (see CharPlaceInfo).
     ~ShipPlaceInfo();
 
     ShipPlaceInfo& operator=(ShipPlaceInfo const& other) = delete;
@@ -156,17 +132,15 @@ struct COMMON_API ShipPlaceInfo
     void Clear();  // retail: clear
     void Destroy();  // retail: destroy
 
-    char const* Nickname;        // copied from the matched Setpoint's Name on "name="
-    Csys Frame;                  // copied from the matched Setpoint's Frame on "name="
-    bool IsPlayerShip;          // true for [PlayerShipPlacement], false for [ForSaleShipPlacement]
-    bool IsForSale;             // false for [PlayerShipPlacement], true for [ForSaleShipPlacement]
-    char const* LandingScript;   // [PlayerShipPlacement] "landing_script" only
-    char const* LaunchingScript; // [PlayerShipPlacement] "launching_script" only
+    char const* Nickname;        // the name of the setpoint that "name" gives
+    Csys Frame;                  // the position of that setpoint
+    bool IsPlayerShip;
+    bool IsForSale;
+    char const* LandingScript;   // "landing_script" of a [PlayerShipPlacement]
+    char const* LaunchingScript; // "launching_script" of a [PlayerShipPlacement]
 };
 
-// RoomButtonInfo::Behavior: the "behavior=" option table RoomData::ReadHotspotBlock reads
-// (names as in the table; no match gives -1). The client's NavBar keeps the same value as a
-// service tab's type.
+// The values of the "behavior" key of a [Hotspot]. The client's NavBar uses them as well.
 enum HotspotBehavior : int
 {
     HOTSPOT_EXIT_DOOR = 1,
@@ -183,12 +157,10 @@ enum HotspotBehavior : int
     HOTSPOT_REPAIR = 0xc,
 };
 
-// RoomButtonInfo — button/hotspot in a room.
+// A [Hotspot] of a room.
 struct COMMON_API RoomButtonInfo
 {
     RoomButtonInfo();
-    // Neither a copy constructor nor operator= is exported: RoomData keeps its
-    // hotspots as RoomButtonInfo*, appended by ReadHotspotBlock.
     ~RoomButtonInfo();
 
     RoomButtonInfo& operator=(RoomButtonInfo const& other) = delete;
@@ -200,12 +172,12 @@ struct COMMON_API RoomButtonInfo
     char const* RoomSwitch;         // "room_switch="
     char const* VirtualRoom;        // "virtual_room="
     char const* SetVirtualRoom;     // "set_virtual_room="
-    int Behavior;                   // "behavior=", HotspotBehavior, -1 if unset
+    int Behavior;                   // "behavior=", HotspotBehavior, -1 for an unknown text
     unsigned int StateRead;         // "state_read=" bitmask
     char const* StateTransition[4]; // "state_transition=", up to 4 entries
 };
 
-// RoomLightInfo — light entity from Thorn type 5.
+// A light of the set script.
 struct COMMON_API RoomLightInfo
 {
     RoomLightInfo();
@@ -215,104 +187,85 @@ struct COMMON_API RoomLightInfo
     void Destroy();  // retail: destroy
 
     Csys Frame;
-    // RoomData::AddSetScriptLight copies this from ThornLightProperties::Direction.
-    // It is a direction: for the "LtGlareSource" light ReadSetScript turns the same value by the
-    // entity's orientation and normalizes it into RoomData's GlareLightDirection. The
-    // constructor and Clear() set (0, 0, -1.0f).
+    // Relative to Frame.
     Vector Direction;
-    // The Thorn light's D3DLIGHT8 (ThornLightProperties::D3d), which the client
-    // hands to its light wrapper. Left uninitialized by the ctor and Clear().
+    // Not set by the constructor and Clear().
     D3DLight8 D3d;
-    // AddSetScriptLight's type parameter; ReadSetScript passes the Thorn entity's
-    // light group. The constructor and Clear() zero it; nothing in Common.dll reads it.
+    // The light group of the Thorn entity.
     unsigned char Type;
 };
 
-// RoomPropInfo — furniture/prop from a THORN_ENTITY_COMPOUND entity.
+// A compound of the set script: a prop or the room itself.
 struct COMMON_API RoomPropInfo
 {
     RoomPropInfo();
-    // operator= (a plain copy) is exported, but no copy constructor (the implicit trivial one is
-    // not exported).
+    // A copy shares the strings, which the destructor frees.
     ~RoomPropInfo();
 
     void Clear();  // retail: clear
     void Destroy();  // retail: destroy
 
-    // RoomData::ReadSetScript fills these fields for THORN_ENTITY_COMPOUND.
-    // CRoomRuntime::LoadProps uses them to create each enabled CObjectProp.
-    char const* TemplateName;       // the entity's TemplateName (the archetype / PetalDB nickname)
-    char const* Name;           // the entity's Name
-    PetalCategory Category;     // PetalInterfaceDatabase::GetCategory("category")
-    Csys Frame;                 // the entity's position and orientation
-    bool LitAmbient;           // LIT_AMBIENT
-    bool LitDynamic;           // LIT_DYNAMIC
-    bool Fog;                  // no "nofog" user property
-    bool RoomMain;             // "hardpoint" user property, or PETAL_CATEGORY_ROOM
-    unsigned char LightGroup;   // the entity's light group
+    char const* TemplateName;       // the archetype nickname in the petal database
+    char const* Name;
+    PetalCategory Category;     // the "category" user property
+    Csys Frame;
+    bool LitAmbient;
+    bool LitDynamic;
+    bool Fog;                  // false with a "nofog" user property
+    bool RoomMain;             // a "hardpoint" user property or PETAL_CATEGORY_ROOM
+    unsigned char LightGroup;
     unsigned char Layer;        // the entity's sort group
-    unsigned RenderType;        // ThornGetRenderType of the entity
-    char const* Loadout;        // "loadout" user property, or ""
-    unsigned PriorityID;        // CreateID("priority"), 0 without one; RtcSlider gate
+    unsigned RenderType;        // from ThornGetRenderType
+    char const* Loadout;        // the "loadout" user property or ""
+    unsigned PriorityID;        // CreateID of the "priority" user property, 0 without one
     bool RunningLights;        // "running_lights" user property
 };
 
-// ExhaustNozzleInfo — engine exhaust nozzle offset.
+// The hardpoint of an engine's exhaust.
 struct COMMON_API ExhaustNozzleInfo
 {
     ExhaustNozzleInfo();
 
     bool GetHardpointOffsetNS(Transform& out) const;  // retail: GetHardpointOffset_NS
 
-    // Fields as CEEngine's constructor fills each appended element.
-    unsigned short SubObjID;     // SUBOBJ_ID_NONE = no hardpoint bound
+    unsigned short SubObjID;     // SUBOBJ_ID_NONE without a hardpoint
     int Index;                   // N of "HpEngine0<N>"
-    long ParentInstance;         // FindHardpointOS out handle
-    Transform Offset;            // hardpoint Orient then Position
+    long ParentInstance;         // the instance that has the hardpoint
+    Transform Offset;            // the hardpoint's position in that instance
 };
 
 class RoomData;
 
-// FlashLightSetInfo::m_Mode, stamped by ReadFlashLightSetBlock / ReadFlashLightLineBlock and
-// tested by FlashLightSetInfo::Fixup; 0 is the cleared state.
+// Set by the kind of the INI block, 0 after Clear().
 enum FlashLightMode
 {
-    FLASH_LIGHT_MODE_SET = 1,     // the m_LightFrames are used verbatim
-    FLASH_LIGHT_MODE_LINE = 2,    // m_NumLineLights frames interpolated between m_LightFrames[0] and [1]
+    FLASH_LIGHT_MODE_SET = 1,     // the light frames are used as they are
+    FLASH_LIGHT_MODE_LINE = 2,    // m_NumLineLights frames between the first two light frames
 };
-// FlashLightSetInfo -- per-object runtime table of resolved flashlight-hardpoint frames
-// (unrelated to RoomLightInfo).
-//
-// Clear() and the destructor reset the two 64-slot Csys banks (m_LightFrames/m_FinalFrames)
-// to identity.
+// The lights of one [FlashlightSet] or [FlashlightLine] block.
 struct COMMON_API FlashLightSetInfo
 {
 public:
-    // The number of light slots of each bank.
+    // The number of hardpoint and setpoint lines that a block can have.
     enum : int { LIGHT_SLOTS = 64 };
 
     FlashLightSetInfo();
     ~FlashLightSetInfo();
 
     void Clear();  // retail: clear
-    // Frees both string banks, then runs Clear(); the destructor has the same body.
+    // Frees the strings, then runs Clear().
     void Destroy();  // retail: destroy
     void Unfixup();  // retail: unfixup
 
-    // Resolves m_HardpointNames[]/m_SetpointNames[] (hardpoints of the room's compound instance,
-    // then room setpoints) into m_LightFrames[0..m_NumLights), then appends to m_FinalFrames:
-    // FLASH_LIGHT_MODE_SET copies m_LightFrames verbatim (AddLightCsys inlined),
-    // FLASH_LIGHT_MODE_LINE interpolates m_NumLineLights steps between m_LightFrames[0] and
-    // m_LightFrames[1]. Called by RoomData::FixupFlashLightList.
+    // Finds the frames of the hardpoints and setpoints and fills m_FinalFrames from them.
     // retail: fixup
     void Fixup(CHardpointSummary const* hpSum, RoomData const* room);
 
 private:
-    // Fixup() does the same append itself rather than calling it.
     void AddLightCsys(Csys const& lightFrame);  // retail: add_light_csys
 
 public:
-    // The [FlashlightSet] / [FlashlightLine] keys of one block (RoomData's two block readers).
+    // acceptNumLights: "numlights" is a key of [FlashlightLine] only.
     void ReadFlashLightKeys(INIReader& reader, bool acceptNumLights);
 
     Vector const* GetColor() const { return &m_Color; }
@@ -325,37 +278,28 @@ public:
     Csys const* GetFinalFrames() const { return m_FinalFrames; }
 
 private:
-    // Clear(): 7 floats + a mode, defaulting to 1.0f, 1.0f, 1.0f, 2.0f, 0.1f, 0.2f, 1.0f, 0.
-    // The floats are the [FlashlightSet] / [FlashlightLine] keys color (or icolor / 255),
-    // scale, gap, blink, endpause (ReadFlashLightKeys); only m_Mode is read by Fixup(), the
-    // rest by the client's room flashlights.
-    Vector m_Color;   // 1.0f each
-    float m_Scale;    // 2.0f
-    float m_Gap;      // 0.1f
-    float m_Blink;    // 0.2f
-    float m_EndPause; // 1.0f
-    // Fixup() branches on this: FLASH_LIGHT_MODE_SET copies m_LightFrames verbatim,
-    // FLASH_LIGHT_MODE_LINE interpolates m_LightFrames[0]/[1] over m_NumLineLights steps.
-    long  m_Mode;     // 0
+    // The keys color (or icolor, 0 to 255), scale, gap, blink and endpause.
+    Vector m_Color;
+    float m_Scale;
+    float m_Gap;
+    float m_Blink;
+    float m_EndPause;
+    // FlashLightMode.
+    long  m_Mode;
 
-    // LIGHT_SLOTS parallel malloc'd string slots. m_HardpointNames[i]/m_SetpointNames[i]
-    // form a pair per light slot (Fixup() resolves m_HardpointNames[i] against a
-    // CHardpointSummary, then overrides that Csys from a room setpoint lookup when
-    // m_SetpointNames[i] is also set). Freed with MallocStrfree.
+    // The hardpoint or the setpoint of each light. Owned.
     char const* m_HardpointNames[LIGHT_SLOTS];
     char const* m_SetpointNames[LIGHT_SLOTS];
 
-    // Bank of LIGHT_SLOTS Csys, identity by default. Filled by Fixup() from
-    // m_HardpointNames/m_SetpointNames.
+    // The frame of each hardpoint or setpoint.
     Csys m_LightFrames[LIGHT_SLOTS];
 
-    long m_NumLights;      // count of valid m_HardpointNames/m_LightFrames slots
-    // "numlights" ([FlashlightLine] only); Fixup() reads it in FLASH_LIGHT_MODE_LINE.
+    long m_NumLights;      // the number of used slots
+    // "numlights".
     long m_NumLineLights;
-    long m_Cursor;         // write index into m_FinalFrames; reset to 0 by Unfixup()
+    long m_Cursor;         // the number of used entries in m_FinalFrames
 
-    // Second bank of LIGHT_SLOTS Csys, also identity by default. AddLightCsys() appends
-    // to m_FinalFrames[m_Cursor++].
+    // The frames of the lights that the client draws.
     Csys m_FinalFrames[LIGHT_SLOTS];
     struct LayoutCheck;
 };
@@ -372,20 +316,17 @@ struct FlashLightSetInfo::LayoutCheck
 };
 static_assert(sizeof(FlashLightSetInfo) == 0x1A2C, "FlashLightSetInfo sizeof 0x1A2C");
 
-// ---------------------------------------------------------------------------
-// RoomData -- one room of a base. Records are owned
-// through pointers in the vectors; Destroy() deletes them, Clear() only drops them.
-// freelancer.exe and Server.dll read the fields directly.
-// ---------------------------------------------------------------------------
+// One room of a base. It owns the records in the vectors: Destroy() deletes them, Clear() only
+// empties the vectors.
 class COMMON_API RoomData
 {
 public:
     RoomData();
     ~RoomData();
 
-    // ReadFromINI(FilePath) unless Loaded, then Loaded = true.
+    // Reads the file once. A failed read is not repeated.
     void Load();  // retail: load
-    // Takes the base id, the room id (CreateID of "%X_%s"), the nickname and the file.
+    // newRoomID is the id of "%X_%s" with the base id and the nickname.
     // retail: init
     void Init(unsigned newBaseID, unsigned newRoomID, char const* newNickname, char const* newFile);
     void Clear();  // retail: clear
@@ -393,7 +334,8 @@ public:
     void Fixup(long instance);  // retail: fixup
     void Unfixup();  // retail: unfixup
 
-    // Camera and setpoint lookups take the last match, including generic lookups.
+    // The last record with the name wins. The generic functions compare only the part between the
+    // first and the last "/".
     // retail: find_camera
     RoomCameraInfo const* FindCamera(char const* name, char const* scriptName) const;
     // retail: find_camera_generic
@@ -403,7 +345,7 @@ public:
     // retail: find_setpoint_generic
     SetpointInfo const* FindSetpointGeneric(char const* pattern, char const* scriptName) const;
 
-    // Reopens the room INI and counts only [CharacterPlacement] blocks.
+    // Reads the file again and calls callback for each [CharacterPlacement] block.
     // retail: enumerate_CharacterPlacement_ini
     void EnumerateCharacterPlacementINI(void(__cdecl* callback)(int, INIReader*, void*),
                                           void* context) const;
@@ -427,7 +369,6 @@ private:
 
     // retail: add_set_script_light
     void AddSetScriptLight(Csys const& frame, ThornLightProperties const* props, unsigned char type);
-    // The parameters in RoomPropInfo field order.
     // retail: add_set_script_Prop
     void AddSetScriptProp(char const* templateObject, char const* name, PetalCategory category,
                              Csys const& frame, bool litAmbient, bool litDynamic, bool fog,
@@ -439,7 +380,6 @@ private:
     // retail: add_set_script_Setpoint
     void AddSetScriptSetpoint(Csys const& frame, char const* name);
 
-    // Called from Fixup() and Unfixup() only.
     void SetupCamera();  // retail: setup_Camera
     void UnsetupCamera();  // retail: unsetup_Camera
 
@@ -456,54 +396,44 @@ private:
 
 public:
 
-    // Init writes the ids, names and Loaded; ReadRoomInfoBlock the animation and goods cart
-    // fields; ReadSoundBlock music and ambient sound; ReadSetScript the ambient colour,
-    // the shadow and glare lights and the record vectors; ReadCameraBlock CameraName;
-    // SetupCamera Camera.
     unsigned BaseID;
     unsigned RoomID;
-    // Set by Init (false) and Load (true). Neither the constructor nor Clear() writes it: it
-    // stays uninitialised until Init, which its only creator, BaseData::ReadRoomBlock, calls
-    // right after the constructor.
+    // Set by Init and Load only, not by the constructor and Clear().
     bool Loaded;
-    char* Nickname;                     // MallocStrcpy (Init)
-    char* FilePath;                         // MallocStrcpy (Init)
-    // The "animation" / "animation_oneshot" names, their loop flags (true / false) and the
-    // count. ReadRoomInfoBlock indexes both arrays by the count with no bound check.
+    char* Nickname;                     // owned
+    char* FilePath;                         // owned
+    // The "animation" names, which loop, and the "animation_oneshot" names.
     enum : int { ANIMATION_SLOTS = 0x20 };
     char* Animations[ANIMATION_SLOTS];
     bool AnimationLoop[ANIMATION_SLOTS];
     int AnimationCount;
-    char* GoodscartScript;              // "goodscart_script" value 0
-    unsigned GoodscartPriorityID;       // CreateID(value 1), 0 without one; RtcSlider gate
+    char* GoodscartScript;              // "goodscart_script"; owned
+    unsigned GoodscartPriorityID;       // CreateID of the second value, 0 without one
     IDString Music;                    // [Sound] music = id [, oneshot]
     IDString Ambient;                  // [Sound] ambient = id [, oneshot]
-    bool MusicLoop;                    // true unless "oneshot"
-    bool AmbientLoop;                  // true unless "oneshot"
-    // The set script's THORN_ENTITY_SCENE entity: three ints / 255.0. Clear() sets (1, 1, 1).
+    bool MusicLoop;                    // false with "oneshot"
+    bool AmbientLoop;                  // false with "oneshot"
+    // The ambient light of the set script, 0 to 1.
     Vector AmbientColor;
     bool ShadowLight;                  // the set script has a light named "LtShadowSource"
-    // The set script light named "LtGlareSource". GlareLightWorldSpaceDir is true when the light
-    // is directional (D3DLIGHT_DIRECTIONAL in the light blob): then the direction is the blob's
-    // direction turned by the entity's orientation and normalized; for any other light type
-    // only the position (the entity's own) is written. The colour is the blob's diffuse colour.
+    // The light "LtGlareSource" of the set script. A directional light sets GlareLightDirection, in
+    // world space; any other light sets GlareLightPosition.
     bool GlareLight;
-    bool GlareLightWorldSpaceDir;      // Clear(): true
+    bool GlareLightWorldSpaceDir;
     Vector GlareLightPosition;
-    Vector GlareLightDirection;         // Clear(): (0, 1, 0)
+    Vector GlareLightDirection;
     Vector GlareLightColor;
-    // The owned record vectors. Destroy() deletes every element; Clear() only empties them.
-    std::vector<RoomCameraInfo*> Cameras;           // set script cameras
-    std::vector<RoomLightInfo*> Lights;             // set script lights that are on
-    std::vector<RoomPropInfo*> Props;               // set script compounds
-    std::vector<SetpointInfo*> Setpoints;           // set script markers and cameras
-    std::vector<CharPlaceInfo*> CharacterPlacements; // one per zs/zg setpoint
-    // [PlayerShipPlacement] and [ForSaleShipPlacement] in file order; IsPlayerShip / IsForSale
-    // tell them apart. freelancer.exe indexes it directly.
+    // Owned.
+    std::vector<RoomCameraInfo*> Cameras;
+    std::vector<RoomLightInfo*> Lights;             // only the lights that are on
+    std::vector<RoomPropInfo*> Props;
+    std::vector<SetpointInfo*> Setpoints;           // the markers and cameras of the set script
+    std::vector<CharPlaceInfo*> CharacterPlacements; // one for each valid setpoint
+    // The [PlayerShipPlacement] and [ForSaleShipPlacement] blocks in the order of the file.
     std::vector<ShipPlaceInfo*> ShipPlacements;
     std::vector<RoomButtonInfo*> Hotspots;
     std::vector<FlashLightSetInfo*> FlashLightSets;
-    std::vector<AmbientScriptInfo*> AmbientScripts; // [Room] scene =
-    char* CameraName;                   // [Camera] name
-    RoomCameraInfo Camera;              // the camera SetupCamera resolved
+    std::vector<AmbientScriptInfo*> AmbientScripts; // the "scene" lines
+    char* CameraName;                   // [Camera] name; owned
+    RoomCameraInfo Camera;              // the camera with that name, set by SetupCamera
 };

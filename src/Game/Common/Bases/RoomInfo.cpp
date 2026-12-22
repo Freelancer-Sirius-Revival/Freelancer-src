@@ -1,7 +1,4 @@
-// The records inside a room description: RoomCameraInfo, SetpointProperties, SetpointInfo,
-// CharPlaceInfo, ShipPlaceInfo, RoomButtonInfo, RoomLightInfo, RoomPropInfo and ExhaustNozzleInfo.
-//
-// RoomData (RoomData.cpp) owns lists of these.
+// The records of a room.
 //
 // Retail: Common.dll, Common\SetpointProperties.cpp and Common\RoomData.cpp.
 
@@ -16,15 +13,11 @@
 // Constants local to this file.
 namespace
 {
-    // The field of view and the clip planes of a cleared room camera.
+    // The defaults of a room camera.
     constexpr float DEFAULT_CAMERA_FOV = 35.0f;
     constexpr float DEFAULT_CAMERA_NEAR_PLANE = 0.25f;
     constexpr float DEFAULT_CAMERA_FAR_PLANE = 1000000.0f;
 } // namespace
-
-// ---------------------------------------------------------------------------
-// Room sub-structure implementations
-// ---------------------------------------------------------------------------
 
 // Retail: 0x06273230
 RoomCameraInfo::RoomCameraInfo()
@@ -36,15 +29,12 @@ RoomCameraInfo::RoomCameraInfo()
     Frame.SetIdentity();
 }
 
-// The same body as Destroy().
 // Retail: 0x06273300
 RoomCameraInfo::~RoomCameraInfo()
 {
     Destroy();
 }
 
-// No self-assignment test, so assigning an object to itself drops its Name and
-// resets its Frame.
 // Retail: 0x06273370
 RoomCameraInfo& RoomCameraInfo::operator=(RoomCameraInfo const& other)
 {
@@ -74,10 +64,6 @@ void RoomCameraInfo::Destroy()
     Clear();
 }
 
-// SetpointProperties strings: Segment is owned through MallocStrcpy / MallocStrfree in every
-// writer, never StringAlloc.
-
-// NameBuffer[1..15] is not written.
 // Retail: 0x0627b190
 SetpointProperties::SetpointProperties()
     : Valid(0)
@@ -90,14 +76,12 @@ SetpointProperties::SetpointProperties()
     NameBuffer[0] = '\0';
 }
 
-// The same body as Destroy().
 // Retail: 0x0627b1d0
 SetpointProperties::~SetpointProperties()
 {
     Destroy();
 }
 
-// Segment is duplicated here (unlike operator=).
 // Retail: 0x0627b200
 SetpointProperties::SetpointProperties(SetpointProperties const& other)
     : Valid(other.Valid)
@@ -111,8 +95,7 @@ SetpointProperties::SetpointProperties(SetpointProperties const& other)
     Posture = other.Posture;
 }
 
-// A plain member copy. Segment is copied as a pointer, so the two objects share it and the
-// old one leaks.
+// Shares Segment with other and does not free the earlier one.
 // Retail: 0x06261270
 SetpointProperties& SetpointProperties::operator=(SetpointProperties const& other)
 {
@@ -126,8 +109,6 @@ SetpointProperties& SetpointProperties::operator=(SetpointProperties const& othe
     return *this;
 }
 
-// Segment is overwritten with null without being freed (it leaks here; Destroy() is the
-// freeing variant).
 // Retail: 0x0627b1b0
 void SetpointProperties::Clear()
 {
@@ -147,9 +128,6 @@ void SetpointProperties::Destroy()
     Clear();
 }
 
-// This sets the uppercase name token in NameBuffer. Segment holds a separate token.
-// A source longer than 15 characters is cut to 15. toupper through unsigned char gives MSVCRT's
-// C-locale result for a sign-extended char.
 // Retail: 0x0627b250
 void SetpointProperties::SetSegment(char const* newSegment)
 {
@@ -170,16 +148,12 @@ void SetpointProperties::SetSegment(char const* newSegment)
 // Helpers local to this file.
 namespace
 {
-    // CombineToName's result buffer.
     char s_SetpointNameBuffer[0x400];
 } // namespace
 
-// Name convention "zs|zg / pc|npc|none|rpc / <Segment> / <Zone> / <NameBuffer> / posture".
-// No reset of the object first: fields not reached keep their previous values.
 // Retail: 0x0627b2b0
 void SetpointProperties::ExtractFromName(char const* fullName)
 {
-    // A null name crashes in the strlen. tolower as in SetSegment.
     char* work = nullptr;
     MallocStrcpy(&work, fullName);
     size_t length = strlen(work);
@@ -193,7 +167,6 @@ void SetpointProperties::ExtractFromName(char const* fullName)
     char* nameToken = strtok(nullptr, "/");
     char const* postureToken = strtok(nullptr, "/");
 
-    // Neither "zs" nor "zg": not a setpoint, no dump. A null prefix crashes.
     if (strcmp(prefixToken, "zs") != 0 && strcmp(prefixToken, "zg") != 0)
     {
         Valid = 0;
@@ -201,8 +174,6 @@ void SetpointProperties::ExtractFromName(char const* fullName)
         return;
     }
 
-    // A missing token 0..4 is reported and parsing carries on regardless (a null token then
-    // crashes below).
     if (postureToken == nullptr)
         postureToken = "";
     Valid = 1;
@@ -213,7 +184,6 @@ void SetpointProperties::ExtractFromName(char const* fullName)
               __FILE__, __LINE__, fullName);
     }
 
-    // The prefix is "zs" or "zg" here.
     ZoneScript = strcmp(prefixToken, "zs") == 0 ? 1 : 0;
 
     if (strcmp(charTypeToken, "pc") == 0)
@@ -229,7 +199,6 @@ void SetpointProperties::ExtractFromName(char const* fullName)
               "%s(%d) : *** ERROR: setpoint character type %s (of %s) is not pc, npc, none, or rpc\n",
               __FILE__, __LINE__, charTypeToken, fullName);
 
-    // The previous value is not freed.
     MallocStrcpy(const_cast<char**>(&Segment), segmentToken);
 
     char* zoneEnd = nullptr;
@@ -259,7 +228,7 @@ void SetpointProperties::ExtractFromName(char const* fullName)
     MallocStrfree(&work);
 }
 
-// Unchecked appends into the shared buffer.
+// The result is valid until the next call.
 // Retail: 0x0627b660
 char const* SetpointProperties::CombineToName() const
 {
@@ -279,7 +248,6 @@ char const* SetpointProperties::CombineToName() const
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", __FILE__, __LINE__,
               "Invalid occupancy value for setpoint\n");
 
-    // A null Segment faults.
     strcat(s_SetpointNameBuffer, Segment);
     strcat(s_SetpointNameBuffer, "/");
 
@@ -360,7 +328,6 @@ void CharPlaceInfo::Clear()
     StartScript = nullptr;
 }
 
-// The destructor has the same body.
 // Retail: 0x062738f0
 void CharPlaceInfo::Destroy()
 {
@@ -404,7 +371,6 @@ void ShipPlaceInfo::Clear()
     LaunchingScript = nullptr;
 }
 
-// The destructor has the same body.
 // Retail: 0x06273a50
 void ShipPlaceInfo::Destroy()
 {
@@ -446,7 +412,6 @@ void RoomButtonInfo::Clear()
     StateTransition[3] = nullptr;
 }
 
-// The destructor has the same body.
 // Retail: 0x06273b30
 void RoomButtonInfo::Destroy()
 {
@@ -463,10 +428,8 @@ void RoomButtonInfo::Destroy()
 RoomLightInfo::RoomLightInfo()
     : Type(0)
 {
-    // Direction is the ThornLightProperties direction (see the header).
     Frame.SetIdentity();
     Direction = {0.0f, 0.0f, -1.0f};
-    // D3d stays uninitialized; AddSetScriptLight overwrites it before use.
 }
 
 RoomLightInfo::~RoomLightInfo()
@@ -477,13 +440,11 @@ RoomLightInfo::~RoomLightInfo()
 // Retail: 0x06273490
 void RoomLightInfo::Clear()
 {
-    // As the constructor, leaving D3d untouched.
     Frame.SetIdentity();
     Direction = {0.0f, 0.0f, -1.0f};
     Type = 0;
 }
 
-// Nothing to free.
 // Retail: 0x062a8920
 void RoomLightInfo::Destroy()
 {
@@ -516,7 +477,6 @@ RoomPropInfo::~RoomPropInfo()
 // Retail: 0x062735b0
 void RoomPropInfo::Clear()
 {
-    // The strings are dropped, not freed (Destroy() frees them).
     TemplateName = nullptr;
     Name = nullptr;
     Category = PETAL_CATEGORY_NONE;
@@ -533,11 +493,9 @@ void RoomPropInfo::Clear()
     RunningLights = false;
 }
 
-// The destructor has the same body.
 // Retail: 0x06273590
 void RoomPropInfo::Destroy()
 {
-    // No Clear(): the other fields keep their values.
     MallocStrfree(const_cast<char**>(&TemplateName));
     MallocStrfree(const_cast<char**>(&Name));
     MallocStrfree(const_cast<char**>(&Loadout));
@@ -551,7 +509,6 @@ ExhaustNozzleInfo::ExhaustNozzleInfo()
     memset(&Offset, 0, sizeof(Offset));
 }
 
-// out is left untouched when there is no subobject.
 // Retail: 0x06295bf0
 bool ExhaustNozzleInfo::GetHardpointOffsetNS(Transform& out) const
 {
