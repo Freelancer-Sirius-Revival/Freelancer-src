@@ -122,13 +122,14 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // The sphere around one ring, without the level of detail scale of the drawn ring.
+    // The sphere around one ring.
     BoundingSphere CFLBeamAppearance::GetRingSphere(const PooledParticle* p) const
     {
         const float t = p->InvDuration * p->Age;
+        const double scale = m_Descriptor->EffectScaleRamp->Eval(m_AppearanceOuterTime, m_LODInput);
         const double size = m_Descriptor->PrimarySizeRamp->Eval(m_AppearanceOuterTime, t);
         const double width = m_Descriptor->TexFrameRamp->Eval(m_AppearanceOuterTime, t);
-        return {p->Pos, (float)(width * size * 0.5)};
+        return {p->Pos, (float)(width * size * scale * 0.5)};
     }
 
     // The sphere around the rings, in world space: the first, then the last, then those between
