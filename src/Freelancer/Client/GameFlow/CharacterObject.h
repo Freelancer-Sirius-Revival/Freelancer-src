@@ -15,6 +15,7 @@
 #include "RoomControl.h"
 
 class DetailSwitchTable;
+struct DeformPartDesc;
 struct GFScriptSequence;
 struct ICamera;
 
@@ -33,6 +34,9 @@ struct CharacterLODSet
     // Build the deformable from the four bodyparts (0 body, 1 head,
     // 2 left hand, 3 right hand) and read back its LOD switch table.
     void BuildDeformable(Bodypart const* const* bodyParts);
+
+private:
+    void ReadLODs(Bodypart const* const* bodyParts, DeformPartDesc const* entries);
 };
 
 // BuildDeformable's part table is IDeformable::Create's DeformPartDesc / DeformLODDesc
@@ -204,6 +208,8 @@ private:
     // The record, role, body, accessories, hotspot, name and
     // own script.
     void Load(CharacterDesc const& desc);
+    void LoadAccessory(int index, Accessory const& accessory);
+    void ConnectAccessory(int index, Accessory const& accessory);
     // m_LODIDs from the camera distance.
     void PickLods(ICamera* camera);
 

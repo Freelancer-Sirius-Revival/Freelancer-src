@@ -156,6 +156,28 @@ namespace
         }
         return nullptr;
     }
+
+    // True for a bodypart that has a mesh file.
+    bool HasMesh(Bodypart const* part)
+    {
+        return part != nullptr && !part->Mesh.empty();
+    }
+
+    // The role that the setpoint segment of a placement's name stands for.
+    CharacterRole RoleFromPlacementName(char const* name)
+    {
+        SetpointProperties setpoint;
+        setpoint.ExtractFromName(name);
+        if (_stricmp(setpoint.Segment, "bartender") == 0)
+            return CHARACTER_ROLE_BARTENDER;
+        if (_stricmp(setpoint.Segment, "trader") == 0)
+            return CHARACTER_ROLE_TRADER;
+        if (_stricmp(setpoint.Segment, "shipdealer") == 0)
+            return CHARACTER_ROLE_SHIP_DEALER;
+        if (_stricmp(setpoint.Segment, "equipment") == 0)
+            return CHARACTER_ROLE_EQUIPMENT_DEALER;
+        return CHARACTER_ROLE_NONE;
+    }
 } // namespace
 
 // Build the deformable from the four bodyparts (0 body, 1 head,
@@ -192,7 +214,7 @@ void CharacterLODSet::BuildDeformable(Bodypart const* const* bodyParts)
     for (int index = 0; index < BODYPART_TYPE_COUNT; ++index)
     {
         Bodypart const* const part = bodyParts[index];
-        if (part == nullptr || part->Mesh.empty())
+        if (!HasMesh(part))
             continue;
         strcpy(paths[count], GetFullFilename(part->Mesh.c_str()));
         for (int lod = 0; lod < MAX_LODS_PER_PART; ++lod)
@@ -218,7 +240,7 @@ void CharacterLODSet::BuildDeformable(Bodypart const* const* bodyParts)
     for (int index = 0; index < BODYPART_TYPE_COUNT; ++index)
     {
         Bodypart const* const part = bodyParts[index];
-        if (part == nullptr || part->Mesh.empty())
+        if (!HasMesh(part))
             continue;
         materials[index] = Archetype::ResolveMaterialEntry(part->Mesh.c_str(), true,
                                                            DEFAULT_TEXTURE_SIZE_LIMIT);
@@ -231,7 +253,7 @@ void CharacterLODSet::BuildDeformable(Bodypart const* const* bodyParts)
     for (int index = 0; index < BODYPART_TYPE_COUNT; ++index)
     {
         Bodypart const* const part = bodyParts[index];
-        if (part == nullptr || part->Mesh.empty())
+        if (!HasMesh(part))
             continue;
         Archetype::ReleaseMaterialEntrySlot(&materials[index]);
     }
@@ -244,14 +266,20 @@ void CharacterLODSet::BuildDeformable(Bodypart const* const* bodyParts)
         return;
     }
 
-    // Per bodypart, the LOD count the part came back with and each
-    // LOD's switch distance (DetailSwitchTable::GetSwitchDistance(fraction * 100.0)); the
-    // last one is the table's distance at 0. A part without a mesh gets 0 and no table.
+    ReadLODs(bodyParts, entries);
+}
+
+// Take the LOD count the deformable was built with and each LOD's switch distance
+// (DetailSwitchTable::GetSwitchDistance(fraction * 100.0)) per bodypart; the last one is the
+// table's distance at 0. A part without a mesh gets 0 and no table. entries holds the parts with
+// a mesh in bodypart order.
+void CharacterLODSet::ReadLODs(Bodypart const* const* bodyParts, DeformPartDesc const* entries)
+{
     int entryIndex = 0;
     for (int index = 0; index < BODYPART_TYPE_COUNT; ++index)
     {
         Bodypart const* const part = bodyParts[index];
-        if (part == nullptr || part->Mesh.empty())
+        if (!HasMesh(part))
         {
             Counts[index] = 0;
             Tables[index] = nullptr;
@@ -429,6 +457,54 @@ CCharacterObject::~CCharacterObject()
     // The members' destructors and ~CRoomObject follow.
 }
 
+// Load an accessory with its material entries into MaterialEntries and connect it to the body.
+void CCharacterObject::LoadAccessory(int index, Accessory const& accessory)
+{
+    Archetype::CliVc6Vector<Archetype::CliMaterialPathPair> paths;
+    paths.Cookie = 0;
+    paths.Begin = nullptr;
+    paths.End = nullptr;
+    paths.Capacity = nullptr;
+    std::list<std::string>::const_iterator it = accessory.Materials.begin();
+    for (; it != accessory.Materials.end(); ++it)
+    {
+        Archetype::PushMaterialPathPair(&paths, StringAlloc(it->c_str(), true),
+                                        DEFAULT_TEXTURE_SIZE_LIMIT);
+    }
+
+    const InstanceIndex instance = MiscUtilLoadEngineInstance(accessory.Mesh.c_str(), DALib::g_DataFileSystem,
+                                                      nullptr, nullptr, &paths,
+                                                      &MaterialEntries, nullptr);
+    m_AccessoryInstances[index] = reinterpret_cast<long>(instance);
+    m_AccessoryHardpoints[index].AnalyzeInstance(m_AccessoryInstances[index]);
+    if (m_AccessoryInstances[index] != -1)
+        ConnectAccessory(index, accessory);
+    delete[] paths.Begin;
+}
+
+// Connect the accessory's AccessoryHardpoint to the body's CharacterHardpoint when both exist.
+void CCharacterObject::ConnectAccessory(int index, Accessory const& accessory)
+{
+    char const* const characterHP = accessory.CharacterHardpoint.c_str();
+    char const* const accessoryHP = accessory.AccessoryHardpoint.c_str();
+    int const characterIndex = m_Hardpoints.FindName(characterHP);
+    int const accessoryIndex = m_AccessoryHardpoints[index].FindName(accessoryHP);
+    if (characterIndex == NO_HARDPOINT || accessoryIndex == NO_HARDPOINT)
+        return;
+
+    NameKey accessoryKey;
+    accessoryKey.Name = accessoryHP;
+    accessoryKey.CRC = DACOM_CRC::GetCRC32(accessoryHP);
+    NameKey characterKey;
+    characterKey.Name = characterHP;
+    characterKey.CRC = DACOM_CRC::GetCRC32(characterHP);
+    const InstanceIndex accessoryPart = m_AccessoryHardpoints[index].GetInstance(accessoryIndex);
+    const InstanceIndex characterPart =
+        m_Hardpoints.GetInstance(characterIndex);
+    DALib::g_Hardpoint->ConnectHardpoints(characterPart, &characterKey, accessoryPart,
+                                        &accessoryKey);
+}
+
 // Build the room character and advance its idle sequence by a random offset.
 // Retail: 0x00444290
 void CCharacterObject::Load(CharacterDesc const& desc)
@@ -441,20 +517,8 @@ void CCharacterObject::Load(CharacterDesc const& desc)
     m_SharedDeform = m_Props.CharType == SETPOINT_CHAR_PC;
     m_Role = CHARACTER_ROLE_NONE;
 
-    // The role from the placement's setpoint segment.
     if (m_Placement != nullptr)
-    {
-        SetpointProperties setpoint;
-        setpoint.ExtractFromName(m_Placement->Name);
-        if (_stricmp(setpoint.Segment, "bartender") == 0) // DACOM stricmp
-            m_Role = CHARACTER_ROLE_BARTENDER;
-        else if (_stricmp(setpoint.Segment, "trader") == 0)
-            m_Role = CHARACTER_ROLE_TRADER;
-        else if (_stricmp(setpoint.Segment, "shipdealer") == 0)
-            m_Role = CHARACTER_ROLE_SHIP_DEALER;
-        else if (_stricmp(setpoint.Segment, "equipment") == 0)
-            m_Role = CHARACTER_ROLE_EQUIPMENT_DEALER;
-    }
+        m_Role = RoleFromPlacementName(m_Placement->Name);
 
     // The head is costume part 0, the body part 1.
     CostumeDescriptions const* const descs = GetCostumeDescriptions();
@@ -506,53 +570,11 @@ void CCharacterObject::Load(CharacterDesc const& desc)
     m_Hardpoints.AnalyzeInstance(bone);
     RefreshLoadingProgress();
 
-    // Each accessory with a mesh: loaded (the material entries into MaterialEntries) and its
-    // AccessoryHardpoint connected to the body's CharacterHardpoint when both exist.
     for (index = 0; index < (int)m_Props.Cost.AccessoryCount; ++index)
     {
         Accessory const* const found = accessories[index];
-        if (found == nullptr || found->Mesh.empty())
-            continue;
-
-        Archetype::CliVc6Vector<Archetype::CliMaterialPathPair> paths;
-        paths.Cookie = 0;
-        paths.Begin = nullptr;
-        paths.End = nullptr;
-        paths.Capacity = nullptr;
-        std::list<std::string>::const_iterator it = found->Materials.begin();
-        for (; it != found->Materials.end(); ++it)
-        {
-            Archetype::PushMaterialPathPair(&paths, StringAlloc(it->c_str(), true),
-                                            DEFAULT_TEXTURE_SIZE_LIMIT);
-        }
-
-        const InstanceIndex instance = MiscUtilLoadEngineInstance(found->Mesh.c_str(), DALib::g_DataFileSystem,
-                                                          nullptr, nullptr, &paths,
-                                                          &MaterialEntries, nullptr);
-        m_AccessoryInstances[index] = reinterpret_cast<long>(instance);
-        m_AccessoryHardpoints[index].AnalyzeInstance(m_AccessoryInstances[index]);
-        if (m_AccessoryInstances[index] != -1)
-        {
-            char const* const characterHP = found->CharacterHardpoint.c_str();
-            char const* const accessoryHP = found->AccessoryHardpoint.c_str();
-            int const characterIndex = m_Hardpoints.FindName(characterHP);
-            int const accessoryIndex = m_AccessoryHardpoints[index].FindName(accessoryHP);
-            if (characterIndex != NO_HARDPOINT && accessoryIndex != NO_HARDPOINT)
-            {
-                NameKey accessoryKey;
-                accessoryKey.Name = accessoryHP;
-                accessoryKey.CRC = DACOM_CRC::GetCRC32(accessoryHP);
-                NameKey characterKey;
-                characterKey.Name = characterHP;
-                characterKey.CRC = DACOM_CRC::GetCRC32(characterHP);
-                const InstanceIndex accessoryPart = m_AccessoryHardpoints[index].GetInstance(accessoryIndex);
-                const InstanceIndex characterPart =
-                    m_Hardpoints.GetInstance(characterIndex);
-                DALib::g_Hardpoint->ConnectHardpoints(characterPart, &characterKey, accessoryPart,
-                                                    &accessoryKey);
-            }
-        }
-        delete[] paths.Begin;
+        if (found != nullptr && !found->Mesh.empty())
+            LoadAccessory(index, *found);
     }
 
     m_AccessoryCount = (int)m_Props.Cost.AccessoryCount;

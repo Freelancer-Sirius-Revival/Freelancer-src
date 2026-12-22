@@ -441,4 +441,6 @@ private:
     // The start script of the live character with that key run; sets the "start script ran"
     // flag.
     void RunStartScript(int characterKey, int behaviorKey);
+    // type is an AmbientScriptType.
+    void AddSceneScript(int type, char const* path, bool soundsUseFade);
 };

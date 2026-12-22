@@ -1053,6 +1053,46 @@ namespace
             sequence->Play();
         }
     }
+
+    void PlayGoodscartScript(CRoomRuntime* room, char const* script)
+    {
+        GFScriptSequence* const sequence = g_GFScriptManager.CreateSequence(room, false);
+        Csys frame;
+        frame.SetIdentity();
+        sequence->AddScript(script, SCRIPT_ENTRY_PLAIN, &frame, nullptr);
+        sequence->SetPropsToRoom(true);
+        sequence->SetBindMode(SCRIPT_BIND_SEQUENCE);
+        sequence->SetLetterbox(true);
+        sequence->SetApplySpatial(true);
+        sequence->SetRestoreCamera(true);
+        sequence->SetPriority(0);
+        sequence->SetTransition(true);
+        sequence->Play();
+    }
+
+    // Play the start script of the character's placement for the character.
+    void PlayPlacementScript(CRoomRuntime* room, CCharacterObject* character, char const* script)
+    {
+        GFScriptSequence* const sequence = g_GFScriptManager.CreateSequence(room, false);
+        if (sequence == nullptr)
+            return;
+
+        Csys frame;
+        frame.Pos = {0.0f, 0.0f, 0.0f};
+        MatrixSetIdentity(frame.Orient);
+        sequence->AddScript(script, SCRIPT_ENTRY_PLAIN, &frame, nullptr);
+        sequence->AddMirror(character, nullptr);
+        sequence->SetBindMode(SCRIPT_BIND_MIRROR_FIRST);
+        sequence->SetLetterbox(true);
+        sequence->SetApplySpatial(true);
+        sequence->SetRestorePlayer(false);
+        sequence->SetRestoreCamera(true);
+        sequence->SetPriority(0);
+        sequence->SetDuckAmbient(false);
+        sequence->SetDuckMusic(false);
+        sequence->SetTransition(true);
+        sequence->Play();
+    }
 } // namespace
 
 // The room character whose script behaviour is a start script. Each index gets a fresh walk to
@@ -1141,10 +1181,44 @@ void CRoomRuntime::RunStartScript(int characterKey, int behaviorKey)
     m_SceneFlags[ROOM_START_SCRIPT_RAN] = true;
 }
 
+// Keep a scene script for playing in the slots of its type. It is left out once those are full
+// (the original writes a 17th over the flags and the count).
+void CRoomRuntime::AddSceneScript(int type, char const* path, bool soundsUseFade)
+{
+    char** paths;
+    bool* fadeFlags;
+    int* count;
+    switch (type)
+    {
+    case AMBIENT_SCRIPT_AMBIENT:
+        paths = m_SceneAmbient;
+        fadeFlags = m_SceneAmbientSoundsUseFade;
+        count = &m_SceneAmbientCount;
+        break;
+    case AMBIENT_SCRIPT_TRAFFIC:
+        paths = m_SceneTraffic;
+        fadeFlags = m_SceneTrafficSoundsUseFade;
+        count = &m_SceneTrafficCount;
+        break;
+    case AMBIENT_SCRIPT_ONCE:
+        paths = m_SceneOnce;
+        fadeFlags = m_SceneOnceSoundsUseFade;
+        count = &m_SceneOnceCount;
+        break;
+    default:
+        return;
+    }
+
+    if (*count >= ROOM_SCENE_SLOTS)
+        return;
+    MallocStrcpy(&paths[*count], path);
+    fadeFlags[*count] = soundsUseFade;
+    ++*count;
+}
+
 // Start the room's scene scripts: the RoomData "scene =" records and the room state's ambient
-// scripts are collected and played. A script is left out once the 0x10 slots of its kind are
-// full (the original writes a 17th over the flags and the count). A room character with a start
-// script (FindStartScript) skips the ship, goods-cart and character scripts.
+// scripts are collected and played. A room character with a start script (FindStartScript) skips
+// the ship, goods-cart and character scripts.
 // Retail: 0x0044a540
 void CRoomRuntime::StartScenes()
 {
@@ -1153,79 +1227,17 @@ void CRoomRuntime::StartScenes()
          ++recordIndex)
     {
         AmbientScriptInfo const& record = *room->AmbientScripts[recordIndex];
-        if (!RtcSlider::IsEnabled((unsigned long)record.Priority))
-            continue;
-        if (record.Type == AMBIENT_SCRIPT_AMBIENT)
-        {
-            if (m_SceneAmbientCount >= ROOM_SCENE_SLOTS)
-                continue;
-            MallocStrcpy(&m_SceneAmbient[m_SceneAmbientCount], record.Path);
-            m_SceneAmbientSoundsUseFade[m_SceneAmbientCount] = true;
-            ++m_SceneAmbientCount;
-        }
-        else if (record.Type == AMBIENT_SCRIPT_TRAFFIC)
-        {
-            if (m_SceneTrafficCount >= ROOM_SCENE_SLOTS)
-                continue;
-            MallocStrcpy(&m_SceneTraffic[m_SceneTrafficCount], record.Path);
-            m_SceneTrafficSoundsUseFade[m_SceneTrafficCount] = true;
-            ++m_SceneTrafficCount;
-        }
-        else if (record.Type == AMBIENT_SCRIPT_ONCE)
-        {
-            if (m_SceneOnceCount >= ROOM_SCENE_SLOTS)
-                continue;
-            MallocStrcpy(&m_SceneOnce[m_SceneOnceCount], record.Path);
-            m_SceneOnceSoundsUseFade[m_SceneOnceCount] = true;
-            ++m_SceneOnceCount;
-        }
+        if (RtcSlider::IsEnabled((unsigned long)record.Priority))
+            AddSceneScript(record.Type, record.Path, true);
     }
 
     MirrorPropertyBucket<AmbientScriptProperties>* const scripts =
         GetClientLocationRoomAmbientScripts(m_RoomID);
-    int nodeCount = 0;
     MetaNode<AmbientScriptProperties>* cursor = nullptr;
     while (scripts->List.Traverse(cursor, true))
-        ++nodeCount;
-    for (int nodeIndex = 0; nodeIndex < nodeCount; ++nodeIndex)
     {
-        // A walk that ran out would read through null; nodeIndex < nodeCount keeps it reachable.
-        AmbientScriptProperties const* script = nullptr;
-        int step = 0;
-        cursor = nullptr;
-        while (scripts->List.Traverse(cursor, true))
-        {
-            if (step == nodeIndex)
-            {
-                script = cursor->Data;
-                break;
-            }
-            ++step;
-        }
-        if (script->ScriptID == AMBIENT_SCRIPT_AMBIENT)
-        {
-            if (m_SceneAmbientCount >= ROOM_SCENE_SLOTS)
-                continue;
-            MallocStrcpy(&m_SceneAmbient[m_SceneAmbientCount], script->Name);
-            m_SceneAmbientSoundsUseFade[m_SceneAmbientCount] = script->SoundsUseFade;
-            ++m_SceneAmbientCount;
-        }
-        else if (script->ScriptID == AMBIENT_SCRIPT_TRAFFIC)
-        {
-            if (m_SceneTrafficCount >= ROOM_SCENE_SLOTS)
-                continue;
-            MallocStrcpy(&m_SceneTraffic[m_SceneTrafficCount], script->Name);
-            m_SceneTrafficSoundsUseFade[m_SceneTrafficCount] = script->SoundsUseFade;
-            ++m_SceneTrafficCount;
-        }
-        else if (script->ScriptID == AMBIENT_SCRIPT_ONCE)
-        {
-            if (m_SceneOnceCount >= ROOM_SCENE_SLOTS)
-                continue;
-            MallocStrcpy(&m_SceneOnce[m_SceneOnceCount], script->Name);
-            m_SceneOnceSoundsUseFade[m_SceneOnceCount] = script->SoundsUseFade;
-            ++m_SceneOnceCount;
-        }
+        AmbientScriptProperties const* const script = cursor->Data;
+        AddSceneScript((int)script->ScriptID, script->Name, script->SoundsUseFade);
     }
 
     PlayRoomSceneList(this, m_SceneAmbient, m_SceneAmbientSoundsUseFade,
@@ -1249,18 +1261,7 @@ void CRoomRuntime::StartScenes()
     if (GFObjectShip() != nullptr && room->GoodscartScript != nullptr &&
         RtcSlider::IsEnabled((unsigned long)room->GoodscartPriorityID))
     {
-        GFScriptSequence* const sequence = g_GFScriptManager.CreateSequence(this, false);
-        Csys frame;
-        frame.SetIdentity();
-        sequence->AddScript(room->GoodscartScript, SCRIPT_ENTRY_PLAIN, &frame, nullptr);
-        sequence->SetPropsToRoom(true);
-        sequence->SetBindMode(SCRIPT_BIND_SEQUENCE);
-        sequence->SetLetterbox(true);
-        sequence->SetApplySpatial(true);
-        sequence->SetRestoreCamera(true);
-        sequence->SetPriority(0);
-        sequence->SetTransition(true);
-        sequence->Play();
+        PlayGoodscartScript(this, room->GoodscartScript);
         m_SceneFlags[ROOM_ENTRY_SCRIPT_STARTED] = true;
     }
 
@@ -1277,25 +1278,7 @@ void CRoomRuntime::StartScenes()
             m_Placements[character->GetPlacementIndex()].Info->StartScript;
         if (startScript == nullptr || startScript[0] == '\0')
             continue;
-        GFScriptSequence* const sequence = g_GFScriptManager.CreateSequence(this, false);
-        if (sequence != nullptr)
-        {
-            Csys frame;
-            frame.Pos = {0.0f, 0.0f, 0.0f};
-            MatrixSetIdentity(frame.Orient);
-            sequence->AddScript(startScript, SCRIPT_ENTRY_PLAIN, &frame, nullptr);
-            sequence->AddMirror(m_Characters[slot], nullptr);
-            sequence->SetBindMode(SCRIPT_BIND_MIRROR_FIRST);
-            sequence->SetLetterbox(true);
-            sequence->SetApplySpatial(true);
-            sequence->SetRestorePlayer(false);
-            sequence->SetRestoreCamera(true);
-            sequence->SetPriority(0);
-            sequence->SetDuckAmbient(false);
-            sequence->SetDuckMusic(false);
-            sequence->SetTransition(true);
-            sequence->Play();
-        }
+        PlayPlacementScript(this, character, startScript);
         m_SceneFlags[ROOM_ENTRY_SCRIPT_STARTED] = true;
     }
 
@@ -1766,6 +1749,77 @@ namespace
             visit(object);
         }
     }
+
+    // Light the instance with the room's directional glare light.
+    void ApplyGlareLight(RoomData const& data, InstanceIndex instance)
+    {
+        // The instance position.
+        const Vector* instancePos = DALib::g_Engine->GetInstancePosition(instance);
+        Vector pos = {instancePos->x, instancePos->y, instancePos->z};
+        Vector direction;
+        if (data.GlareLightWorldSpaceDir)
+        {
+            // The world-space direction as it is.
+            direction = data.GlareLightDirection;
+        }
+        else
+        {
+            // From the light position to the instance, normalised.
+            direction.x = pos.x - data.GlareLightPosition.x;
+            direction.y = pos.y - data.GlareLightPosition.y;
+            direction.z = pos.z - data.GlareLightPosition.z;
+            RoomVec3Normalize(&direction);
+        }
+        float color[3] = {data.GlareLightColor.x, data.GlareLightColor.y,
+                          data.GlareLightColor.z};
+        IFLAppearance* appearance = nullptr;
+        if (DALib::g_Engine->QueryInterface(IID_IFLAppearance,
+                                          reinterpret_cast<void**>(&appearance)) >= 0)
+            appearance->SetDirectionalLight(&direction.x, color);
+        // Release and clear.
+        if (appearance != nullptr)
+            appearance->Release();
+    }
+
+    void DisableDirectionalLight()
+    {
+        IFLAppearance* appearance = nullptr;
+        if (DALib::g_Engine->QueryInterface(IID_IFLAppearance,
+                                          reinterpret_cast<void**>(&appearance)) >= 0)
+            appearance->SetDirectionalLightEnabled(false);
+        if (appearance != nullptr)
+            appearance->Release();
+    }
+
+    // The override material for a room object drawn with environment maps, null for one without.
+    // The "envmapbasic" value is set on its instance.
+    void* ApplyEnvironmentMap(CRoomObject* object)
+    {
+        void* envValue = nullptr;
+        if (!object->EnvMap || !(GetPerfOptionSlot(PERF_SLOT_USE_ENVIRONMENT_MAPS) > 0.0f))
+            return envValue;
+
+        IFLAppearance* appearance = nullptr;
+        if (DALib::g_Engine->QueryInterface(IID_IFLAppearance,
+                                          reinterpret_cast<void**>(&appearance)) < 0)
+            return envValue;
+        bool const haveEnv =
+            appearance->GetOverrideMaterial(ENVMAP_OVERRIDE_MATERIAL, &envValue) >= 0;
+        appearance->Release();
+        appearance = nullptr;
+        if (!haveEnv)
+            return envValue;
+
+        const InstanceIndex instance = object->GetEngineInstance();
+        if (DALib::g_Engine->QueryInterface(IID_IFLAppearance,
+                                          reinterpret_cast<void**>(&appearance)) >= 0)
+        {
+            appearance->SetInstanceValue((int)instance, const_cast<char*>("envmapbasic"));
+        }
+        if (appearance != nullptr)
+            appearance->Release();
+        return envValue;
+    }
 } // namespace
 
 // Apply lighting and glare for this instance, then disable the directional light after drawing.
@@ -1778,77 +1832,15 @@ void CRoomRuntime::DrawObject(CRoomObject* object)
 
     LightObject(object);
 
-    // The RoomData glare light: SetDirectionalLight, otherwise SetDirectionalLightEnabled(0).
-    RoomData* data = m_Room;
-    if (RtcSlider::IsEnabled("shadow_glare") && data->GlareLight)
-    {
-        // The instance position.
-        const Vector* instancePos = DALib::g_Engine->GetInstancePosition(instance);
-        Vector pos = {instancePos->x, instancePos->y, instancePos->z};
-        Vector direction;
-        if (data->GlareLightWorldSpaceDir)
-        {
-            // The world-space direction as it is.
-            direction = data->GlareLightDirection;
-        }
-        else
-        {
-            // From the light position to the instance, normalised.
-            direction.x = pos.x - data->GlareLightPosition.x;
-            direction.y = pos.y - data->GlareLightPosition.y;
-            direction.z = pos.z - data->GlareLightPosition.z;
-            RoomVec3Normalize(&direction);
-        }
-        float color[3] = {data->GlareLightColor.x, data->GlareLightColor.y,
-                          data->GlareLightColor.z};
-        IFLAppearance* appearance = nullptr;
-        if (DALib::g_Engine->QueryInterface(IID_IFLAppearance,
-                                          reinterpret_cast<void**>(&appearance)) >= 0)
-            appearance->SetDirectionalLight(&direction.x, color);
-        // Release and clear.
-        if (appearance != nullptr)
-            appearance->Release();
-    }
+    if (RtcSlider::IsEnabled("shadow_glare") && m_Room->GlareLight)
+        ApplyGlareLight(*m_Room, instance);
     else
-    {
-        IFLAppearance* appearance = nullptr;
-        if (DALib::g_Engine->QueryInterface(IID_IFLAppearance,
-                                          reinterpret_cast<void**>(&appearance)) >= 0)
-            appearance->SetDirectionalLightEnabled(false);
-        if (appearance != nullptr)
-            appearance->Release();
-    }
+        DisableDirectionalLight();
 
     RoomRenderMode const mode = object->RenderMode;
     if (mode == ROOM_RENDER_MESH)
     {
-        // The environment-map perf option compared with 0.0f; GetOverrideMaterial, then
-        // SetInstanceValue.
-        void* envValue = nullptr;
-        if (object->EnvMap && GetPerfOptionSlot(PERF_SLOT_USE_ENVIRONMENT_MAPS) > 0.0f)
-        {
-            IFLAppearance* appearance = nullptr;
-            bool haveEnv = false;
-            if (DALib::g_Engine->QueryInterface(IID_IFLAppearance,
-                                              reinterpret_cast<void**>(&appearance)) >= 0)
-            {
-                haveEnv = appearance->GetOverrideMaterial(ENVMAP_OVERRIDE_MATERIAL, &envValue) >= 0;
-                appearance->Release();
-                appearance = nullptr;
-                if (haveEnv)
-                {
-                    const InstanceIndex envInstance = object->GetEngineInstance();
-                    if (DALib::g_Engine->QueryInterface(IID_IFLAppearance,
-                                                      reinterpret_cast<void**>(&appearance)) >= 0)
-                    {
-                        appearance->SetInstanceValue((int)envInstance,
-                                          const_cast<char*>("envmapbasic"));
-                    }
-                    if (appearance != nullptr)
-                        appearance->Release();
-                }
-            }
-        }
+        void* const envValue = ApplyEnvironmentMap(object);
         DALib::g_Renderer->RenderInstance(m_Camera, instance, 1.0f, DRAW_PICK_SWITCH, nullptr, envValue);
     }
     else if (mode == ROOM_RENDER_STARSPHERE)
@@ -1875,13 +1867,7 @@ void CRoomRuntime::DrawObject(CRoomObject* object)
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Invalid render type %d\n", __FILE__, __LINE__, mode);
     }
 
-    // SetDirectionalLightEnabled(0) again.
-    IFLAppearance* appearance = nullptr;
-    if (DALib::g_Engine->QueryInterface(IID_IFLAppearance,
-                                      reinterpret_cast<void**>(&appearance)) >= 0)
-        appearance->SetDirectionalLightEnabled(false);
-    if (appearance != nullptr)
-        appearance->Release();
+    DisableDirectionalLight();
 }
 
 // Retail: 0x0044b370

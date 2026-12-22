@@ -132,6 +132,8 @@ struct GFScript
     void Advance(float scale);
 
     // --- the spawn's factories (ScriptSpawn.cpp) -----------------------------------
+    void ApplySceneUserStrings(int index);
+    void ApplySnapshot(ThornEntitySnap const* snap, CThornComponent* object);
     CThornScene* SpawnScene(ThornEntitySnap const* snap);
     void ApplySpecialMarker(ThornEntitySnap const* snap, CThornComponent* obj);
     CThornComponent* SpawnMarker(ThornEntitySnap const* snap);

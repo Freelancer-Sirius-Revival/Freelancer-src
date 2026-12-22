@@ -915,6 +915,53 @@ bool CNavBar::SetINIValue(char const* name, char const* value)
     return true;
 }
 
+// Whether the current room shows a button for the hotspot.
+bool CNavBar::IsHotspotShown(RoomButtonInfo const* hotspot) const
+{
+    // A hotspot of another virtual room is skipped, except the
+    // Deck / Planetscape ones outside any virtual room.
+    if (hotspot->VirtualRoom != nullptr && m_VirtualRoom.compare(hotspot->VirtualRoom) != 0)
+    {
+        if (_stricmp(hotspot->VirtualRoom, "Deck") != 0 &&
+            _stricmp(hotspot->VirtualRoom, "Planetscape") != 0)
+            return false;
+        if (m_VirtualRoom.size() != 0)
+            return false;
+    }
+
+    // A news hotspot only with news at this base.
+    if (hotspot->Behavior == HOTSPOT_NEWS_VENDOR)
+    {
+        MirrorPropertyBucket<NewsBroadcastProperties>* const news =
+            GetClientLocationBaseNews(CurrentRoomRuntime()->GetBaseID());
+        int newsCount = 0;
+        MetaNode<NewsBroadcastProperties>* node = nullptr;
+        while (news->List.Traverse(node, true))
+            ++newsCount;
+        if (newsCount == 0)
+            return false;
+    }
+    return true;
+}
+
+// Reset the named children to the default mesh without a tooltip, hide and disable them, and
+// empty the list.
+void CNavBar::HideUnusedControls(std::list<std::string>& names)
+{
+    std::list<std::string>::iterator name;
+    for (name = names.begin(); name != names.end(); ++name)
+    {
+        CWinControl* const control = FindChild(name->c_str());
+        if (control == nullptr)
+            continue;
+        control->SetProperty(WIN_PROP_MESH, reinterpret_cast<uintptr_t>(m_DefaultMesh), 0);
+        control->SetProperty(WIN_PROP_TOOL_TIP, 0, 0);
+        control->Hide();
+        control->Disable();
+    }
+    names.clear();
+}
+
 // Reuse the named controls for the new room and hide any left over.
 // Retail: 0x0043f2e0
 void CNavBar::Rebuild()
@@ -937,29 +984,8 @@ void CNavBar::Rebuild()
     {
         RoomButtonInfo const* const hotspot = data->Hotspots[hotspotIndex];
 
-        // A hotspot of another virtual room is skipped, except the
-        // Deck / Planetscape ones outside any virtual room.
-        if (hotspot->VirtualRoom != nullptr && m_VirtualRoom.compare(hotspot->VirtualRoom) != 0)
-        {
-            if (_stricmp(hotspot->VirtualRoom, "Deck") != 0 &&
-                _stricmp(hotspot->VirtualRoom, "Planetscape") != 0)
-                continue;
-            if (m_VirtualRoom.size() != 0)
-                continue;
-        }
-
-        // A news hotspot only with news at this base.
-        if (hotspot->Behavior == HOTSPOT_NEWS_VENDOR)
-        {
-            MirrorPropertyBucket<NewsBroadcastProperties>* const news =
-                GetClientLocationBaseNews(CurrentRoomRuntime()->GetBaseID());
-            int newsCount = 0;
-            MetaNode<NewsBroadcastProperties>* node = nullptr;
-            while (news->List.Traverse(node, true))
-                ++newsCount;
-            if (newsCount == 0)
-                continue;
-        }
+        if (!IsHotspotShown(hotspot))
+            continue;
 
         // A room button for a set_virtual_room or room_switch hotspot
         // (the latter selected when it names this room), else a tab of the hotspot's behaviour.
@@ -1002,31 +1028,8 @@ void CNavBar::Rebuild()
         }
     }
 
-    // Every unused child reset to the default mesh, no tooltip,
-    // hidden and disabled; both name queues emptied (ButtonControl first).
-    std::list<std::string>::iterator name;
-    for (name = m_ButtonControlNames.begin(); name != m_ButtonControlNames.end(); ++name)
-    {
-        CWinControl* const control = FindChild(name->c_str());
-        if (control == nullptr)
-            continue;
-        control->SetProperty(WIN_PROP_MESH, reinterpret_cast<uintptr_t>(m_DefaultMesh), 0);
-        control->SetProperty(WIN_PROP_TOOL_TIP, 0, 0);
-        control->Hide();
-        control->Disable();
-    }
-    m_ButtonControlNames.clear();
-    for (name = m_RoomControlNames.begin(); name != m_RoomControlNames.end(); ++name)
-    {
-        CWinControl* const control = FindChild(name->c_str());
-        if (control == nullptr)
-            continue;
-        control->SetProperty(WIN_PROP_MESH, reinterpret_cast<uintptr_t>(m_DefaultMesh), 0);
-        control->SetProperty(WIN_PROP_TOOL_TIP, 0, 0);
-        control->Hide();
-        control->Disable();
-    }
-    m_RoomControlNames.clear();
+    HideUnusedControls(m_ButtonControlNames);
+    HideUnusedControls(m_RoomControlNames);
 }
 
 // Retail: 0x0043f8e0

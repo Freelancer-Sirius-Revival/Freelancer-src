@@ -94,16 +94,7 @@ void GFScript::Spawn()
         {
         case THORN_ENTITY_SCENE:
         {
-            float textStart = 0.0f;
-            int textString = 0;
-            bool const hasStart = ThornGetUserFloat(m_Engine, index, "TextStart", &textStart);
-            bool const hasString = ThornGetUserInt(m_Engine, index, "TextString", &textString);
-            if (hasStart && hasString)
-                NNArrivalTextShowRaw(textStart, (uintptr_t)textString);
-            // The scene's "priority" (read again) is the script's.
-            char const* const scenePriority = ThornGetUserString(m_Engine, index, "priority");
-            if (scenePriority != nullptr)
-                m_Priority = MsvcrtAtoi(scenePriority);
+            ApplySceneUserStrings(index);
             lastScene = SpawnScene(snap); // null or not
             object = lastScene;
             break;
@@ -187,41 +178,62 @@ void GFScript::Spawn()
         if (object->IsBackgroundSound() || reference)
             continue;
 
-        int const type = snap->Type;
-        if (type == THORN_ENTITY_CAMERA)
-        {
-            object->SetFov(&snap->Camera.Fovh);
-            object->SetNear(&snap->Camera.NearPlane);
-            object->SetFar(&snap->Camera.FarPlane);
-        }
-        else if (type == THORN_ENTITY_SOUND)
-        {
-            object->SetAudioProps(&snap->Audio, ALL_AUDIO_PROPS);
-        }
+        ApplySnapshot(snap, object);
+    }
+}
 
-        if (m_ApplySpatial)
-        {
-            if (type == THORN_ENTITY_COMPOUND || type == THORN_ENTITY_DEFORMABLE ||
-                type == THORN_ENTITY_CAMERA || type == THORN_ENTITY_SOUND || type == THORN_ENTITY_PSYS)
-            {
-                SetGeoPose(object, &snap->Pos, &snap->Orient);
-            }
-            if (type == THORN_ENTITY_DEFORMABLE)
-                object->SetFloorHeight(snap->FloorHeight);
-        }
+// Show the arrival text of a SCENE entity and take its "priority" as the script's.
+void GFScript::ApplySceneUserStrings(int index)
+{
+    float textStart = 0.0f;
+    int textString = 0;
+    bool const hasStart = ThornGetUserFloat(m_Engine, index, "TextStart", &textStart);
+    bool const hasString = ThornGetUserInt(m_Engine, index, "TextString", &textString);
+    if (hasStart && hasString)
+        NNArrivalTextShowRaw(textStart, (uintptr_t)textString);
+    char const* const scenePriority = ThornGetUserString(m_Engine, index, "priority");
+    if (scenePriority != nullptr)
+        m_Priority = MsvcrtAtoi(scenePriority);
+}
 
-        if (type == THORN_ENTITY_MARKER)
+// Hand an entity the values of its snapshot: the camera or audio values, the pose when the
+// script applies it, and the setpoint or room camera a "special/" or "camera/" name selects.
+void GFScript::ApplySnapshot(ThornEntitySnap const* snap, CThornComponent* object)
+{
+    int const type = snap->Type;
+    if (type == THORN_ENTITY_CAMERA)
+    {
+        object->SetFov(&snap->Camera.Fovh);
+        object->SetNear(&snap->Camera.NearPlane);
+        object->SetFar(&snap->Camera.FarPlane);
+    }
+    else if (type == THORN_ENTITY_SOUND)
+    {
+        object->SetAudioProps(&snap->Audio, ALL_AUDIO_PROPS);
+    }
+
+    if (m_ApplySpatial)
+    {
+        if (type == THORN_ENTITY_COMPOUND || type == THORN_ENTITY_DEFORMABLE ||
+            type == THORN_ENTITY_CAMERA || type == THORN_ENTITY_SOUND || type == THORN_ENTITY_PSYS)
         {
-            ApplySpecialMarker(snap, object);
+            SetGeoPose(object, &snap->Pos, &snap->Orient);
         }
-        else if (type == THORN_ENTITY_CAMERA)
-        {
-            float cameraProps[3];
-            cameraProps[0] = snap->Camera.Fovh;
-            cameraProps[1] = snap->Camera.NearPlane;
-            cameraProps[2] = snap->Camera.FarPlane;
-            ApplySpecialCamera(snap, object, cameraProps);
-        }
+        if (type == THORN_ENTITY_DEFORMABLE)
+            object->SetFloorHeight(snap->FloorHeight);
+    }
+
+    if (type == THORN_ENTITY_MARKER)
+    {
+        ApplySpecialMarker(snap, object);
+    }
+    else if (type == THORN_ENTITY_CAMERA)
+    {
+        float cameraProps[3];
+        cameraProps[0] = snap->Camera.Fovh;
+        cameraProps[1] = snap->Camera.NearPlane;
+        cameraProps[2] = snap->Camera.FarPlane;
+        ApplySpecialCamera(snap, object, cameraProps);
     }
 }
 

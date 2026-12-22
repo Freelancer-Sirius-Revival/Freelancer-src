@@ -155,6 +155,8 @@ private:
     void CloseOpenService();
     void StartServiceClose(NavBarButton* button);
     void DeleteScaledBackground();
+    bool IsHotspotShown(RoomButtonInfo const* hotspot) const;
+    void HideUnusedControls(std::list<std::string>& names);
 
     std::string m_VirtualRoom;
 public:
