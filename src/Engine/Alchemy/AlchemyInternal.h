@@ -239,67 +239,6 @@ namespace AlchemyImpl
         IAnimatedTransform* ParticleTransform;
     };
 
-    // Owning effect record: its node reference has observable copy/assignment calls.
-    struct FXEffectNodeRec
-    {
-        IDAComponent* Node;
-        // The archetype rec16's first dword (ALERec16::Kind). 0 = node made through
-        // IAlchemy::CreateNodeByHash, non-zero = "FxNode" group. CFXEffectObject::Initialize
-        // gates the child-duration pass on Kind == 1.
-        unsigned long Kind;
-        unsigned long ID;
-        unsigned long Parent;
-
-        FXEffectNodeRec(IDAComponent* initialNode, unsigned long initialKind,
-                         unsigned long initialID, unsigned long initialParent)
-            : Node(initialNode)
-        {
-            // The reference is stored before the AddRef.
-            if (Node != nullptr)
-                Node->AddRef();
-            Kind = initialKind;
-            ID = initialID;
-            Parent = initialParent;
-        }
-
-        FXEffectNodeRec(const FXEffectNodeRec& other) : Node(other.Node)
-        {
-            // The scalar fields are read after the AddRef call.
-            if (Node != nullptr)
-                Node->AddRef();
-            Kind = other.Kind;
-            ID = other.ID;
-            Parent = other.Parent;
-        }
-
-        FXEffectNodeRec& operator=(const FXEffectNodeRec& other)
-        {
-            // No self-assignment guard, and release before acquire.
-            if (Node != nullptr)
-            {
-                Node->Release();
-                Node = nullptr;
-            }
-            Node = other.Node;
-            if (Node != nullptr)
-                Node->AddRef();
-            Kind = other.Kind;
-            ID = other.ID;
-            Parent = other.Parent;
-            return *this;
-        }
-
-        ~FXEffectNodeRec() noexcept(false)
-        {
-            // Cleared only after Release returns.
-            if (Node != nullptr)
-            {
-                Node->Release();
-                Node = nullptr;
-            }
-        }
-    };
-
     // No QI: the caller supplies its live FileSystem interface.
     struct ALEChunk
     {

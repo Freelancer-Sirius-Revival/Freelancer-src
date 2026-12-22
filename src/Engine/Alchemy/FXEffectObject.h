@@ -8,14 +8,15 @@
 
 #include "AlchemyInternal.h"
 
+#include <vector>
+
 namespace AlchemyImpl
 {
     class CFXEffectObject final : public IFxEffect
     {
     public:
         CFXEffectObject()
-            : m_RefCount(1), m_Archetype(nullptr), m_TransformExtra(nullptr), m_Nodes(nullptr),
-              m_NodeCount(0), m_NodeCapacity(0), m_RootNodeCount(0)
+            : m_RefCount(1), m_Archetype(nullptr), m_TransformNode(nullptr), m_RootNodeCount(0)
         {
         }
         CFXEffectObject(const CFXEffectObject&) = delete;
@@ -27,14 +28,12 @@ namespace AlchemyImpl
         unsigned long DACOM_API AddRef() override { return ++m_RefCount; }
         unsigned long DACOM_API Release() override;
 
-        // When m_TransformExtra is set, only that node's SetNodeTransform runs and its result
-        // is returned. Otherwise every root node that is not dead gets SetNodeTransform(slot, xform),
-        // each failure FDUMPs "Failed to set node transform. Continuing.", and the result is
-        // GR_OK. This never writes m_TransformExtra. slot is the node transform slot index
-        // (0 composed, 1 raw), xform the source; ScriptPsys Tick passes (1, Xform).
+        // slot is FX_TRANSFORM_WORLD or FX_TRANSFORM_LOCAL. The effect's transform node takes the
+        // transform and its result is returned. Without a transform node every root node that is
+        // not dead takes it, and the result is GR_OK.
         Genresult DACOM_API SetTransform(unsigned long slot, const Transform* xform) override;
-        // m_TransformExtra's node GetNodeTransform(slot, out) when set, else the first list
-        // node's; no count test.
+        // The transform node's transform, else that of the first node. GR_GENERIC when the effect
+        // has no nodes.
         Genresult DACOM_API GetTransform(unsigned long slot, Transform** out) override;
         Genresult DACOM_API SetAge(float age) override;
         Genresult DACOM_API SetOuterTime(float outerTime) override;
@@ -97,38 +96,42 @@ namespace AlchemyImpl
             IDAComponent* Node;
         };
 
-        void InsertNodeRecords(unsigned long insertIndex, unsigned long insertCount,
-                               const FXEffectNodeRec& record);
-        void AppendNodeRecord(const FXEffectNodeRec& record);
-        FXEffectNodeRec* NodeRecordsEnd() const;
+        // A node of the effect with its data from the archetype (ALERec16).
+        struct NodeRecord
+        {
+            ComReference<IGenericFx> Node;
+            unsigned long Kind;
+            unsigned long ID;
+            unsigned long Parent;
+        };
+
         Genresult InstantiateNodesFromArchetype(IFxEffectArchetype* initialArchetype,
                                                const FXEffectCreateDesc* desc);
         void BindTransformNode(IFxEffectArchetype* initialArchetype, unsigned long overrideID);
-        void SetGroupDurations(const FXEffectNodeRec* attachedEnd);
-        IDAComponent* FindNodeByID(unsigned long id) const;
+        void SetGroupDurations();
+        // Null when the effect has no node with the ID.
+        IGenericFx* FindNodeByID(unsigned long id) const;
 
-        // Root parent comes from the descriptor; the captured end is
-        // reused after the association phase for the duration walk. The archetype names the
-        // effect in the log line of a node whose parent the effect does not have.
-        FXEffectNodeRec* AttachAlchemyTree(const FXEffectCreateDesc* desc,
-                                           IFxEffectArchetype* archetype);
+        // Attaches the root nodes to the descriptor's RootParent and every other node to its parent.
+        // The archetype names the effect in the log line of a node whose parent the effect does
+        // not have.
+        void AttachAlchemyTree(const FXEffectCreateDesc* desc, IFxEffectArchetype* archetype);
 
         // For an emitter SourceID, pass the appearance at TargetID to AssociateAppearance
         // and release both temporary interfaces.
         // When the source is an appearance, TargetID names a field for
         // AssociateField(field), releasing both. Else FDUMP "Unknown associate
-        // combination". The pairs are not kept: the destructor releases only m_Archetype
-        // and the node list.
+        // combination".
         void BindRec8Associates(IFxEffectArchetype* initialArchetype);
 
-        void DestroyNodeRecords();
+        void ClearNodes();
 
         unsigned long m_RefCount;
         IFxEffectArchetype* m_Archetype;
-        FXEffectNodeRec* m_TransformExtra;
-        FXEffectNodeRec* m_Nodes;
-        unsigned long m_NodeCount;
-        unsigned long m_NodeCapacity;
+        // One of the nodes, or null (see BindTransformNode).
+        IGenericFx* m_TransformNode;
+        // The first m_RootNodeCount records are the root nodes, ordered by their sort key.
+        std::vector<NodeRecord> m_Nodes;
         long m_RootNodeCount;
     };
 
