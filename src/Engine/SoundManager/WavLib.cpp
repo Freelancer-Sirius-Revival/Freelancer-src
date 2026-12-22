@@ -1,8 +1,5 @@
-// The WavLib WAV reader linked into SoundManager.dll: RIFF/WAVE parsing of a file mapped through
-// an IFileSystem, and whole-file ACM decoding of compressed sounds.
-//
-// WavLibLoad hands the PCM to a CWavSink while the mapping is still open. Sink and entry point
-// are declared in SoundManagerInternal.h.
+// WavLib, the WAV reader of soundmanager.dll: finds the chunks of a mapped RIFF/WAVE file and
+// decodes compressed sound as a whole through the audio compression manager (ACM).
 //
 // Retail: SoundManager.dll, Src\WavLib\wavlib.cpp.
 
@@ -23,12 +20,12 @@
 // Types and helpers local to this file.
 namespace
 {
-    // WavLibLoad loads files (SoundManagerSetLoadWaves).
+    // Off: WavLibLoad loads nothing.
     bool s_LoadWaves = true;
 
-    // The output buffer of an ACM decode is this much larger than acmStreamSize's estimate.
+    // Room for output beyond the estimate of acmStreamSize.
     constexpr DWORD ACM_DECODE_SLACK_BYTES = 0x2000;
-    // A sample count of a 'fact' or 'trim' chunk that is absent.
+    // There is no 'fact' or 'trim' chunk.
     constexpr unsigned long NO_SAMPLE_COUNT = 0xFFFFFFFF;
 
     void FdumpWavLib(unsigned int flags, int line, const char* message)
@@ -36,12 +33,9 @@ namespace
         FdumpAt((int)flags, __FILE__, line, message);
     }
 
-    // ---- WavLib (statically linked into SoundManager.dll) ----
-
     HACMDRIVER s_WavLibDriver = nullptr;
 
-    // Enumerates the ACM drivers for longName, then opens whatever id the search left (still 0
-    // when nothing matched - acmDriverOpen then fails).
+    // Opens the ACM driver with this name; fails when it is not installed.
     // Retail: 0x06ee8d00
     HACMDRIVER WavLibOpenAcmDriver(const char* longName)
     {
@@ -56,15 +50,14 @@ namespace
         return driver;
     }
 
-    // A null driver lets ACM choose the decoder. FillFromWav reports an actual load failure.
+    // Without that driver ACM chooses the decoder.
     // Retail: 0x06ee8660
     void WavLibInitAcmDriver()
     {
         s_WavLibDriver = WavLibOpenAcmDriver("Fraunhofer IIS MPEG Layer-3 Codec (advanced)");
     }
 
-    // The mapping state WavLibLoad keeps on the stack: file system, map handle, view, mapped
-    // size, read cursor. The destructor closes the mapping on every exit, exceptions included.
+    // An open mapping; the destructor closes it.
     struct WavLibMap
     {
         IFileSystem* FileSystem;
@@ -94,9 +87,8 @@ namespace
         }
     };
 
-    // Whole-file ACM decode of a compressed WAV; the PCM goes to the sink
-    // and is freed afterwards. Trim (encoder delay) and fact (sample count) are honoured only
-    // when positive.
+    // Decodes the whole sound and gives the PCM to the sink, without the first trimSamples samples
+    // and with at most factSamples. A value that is not positive has no effect.
     // Retail: 0x06ee86c0
     bool WavLibAcmDecode(const WAVEFORMATEX* src, const unsigned char* data, unsigned long dataSize,
                                   unsigned long trimSamples, unsigned long factSamples, CWavSink* sink)
@@ -105,7 +97,7 @@ namespace
             WavLibInitAcmDriver();
         ACMSTREAMHEADER header;
         memset(&header, 0, sizeof(header));
-        WAVEFORMATEX dst;                    // only the tag is set before the suggest
+        WAVEFORMATEX dst;
         dst.wFormatTag = WAVE_FORMAT_PCM;
         bool ok = false;
         HACMSTREAM acm = nullptr;
@@ -117,7 +109,7 @@ namespace
             return false;
         header.cbStruct = sizeof(header);
         header.cbSrcLength = dataSize;
-        if (dataSize < src->nBlockAlign) // unsigned
+        if (dataSize < src->nBlockAlign)
             header.cbSrcLength = src->nBlockAlign;
         header.cbSrcLengthUsed = 0;
         header.cbDstLength = 0;
@@ -139,7 +131,6 @@ namespace
                     unsigned long used = header.cbDstLengthUsed;
                     if (used == header.cbDstLength)
                         FdumpWavLib(FDUMP_WARNING, __LINE__, "WavLib: possible incomplete ACM decode.\n");
-                    // Signed division by 8.
                     const int frameBytes =
                         ((int)dst.wBitsPerSample * (int)dst.nChannels) / 8;
                     const unsigned char* pcm = header.pbDst;
@@ -149,7 +140,7 @@ namespace
                         const unsigned long skip = (unsigned long)(frameBytes * trim);
                         if (skip < used)
                         {
-                            pcm += skip; // the pointer advances; nothing is moved
+                            pcm += skip;
                             used -= skip;
                         }
                     }
@@ -169,7 +160,6 @@ namespace
                 }
             }
         }
-        // Common exit.
         if (acm == nullptr)
             return ok;
 
@@ -190,10 +180,8 @@ void __cdecl SoundManagerSetLoadWaves(bool load)
     s_LoadWaves = load;
 }
 
-// Maps the file through the caller's IFileSystem (CreateMapping, MapFileView, GetSize), walks
-// RIFF/WAVE, and hands fmt/data to the sink while the mapping is open. PCM goes to the sink as
-// is; anything else through WavLibAcmDecode. Returns the sink's result, 0 on any failure. No
-// path and no other file access.
+// Reads the file and gives its format and samples to the sink, which must copy them. Returns the
+// result of the sink, or 0 for a file that cannot be read.
 // Retail: 0x06ee8960
 unsigned char WavLibLoad(IFileSystem* fileSystem, CWavSink* sink)
 {
@@ -221,7 +209,7 @@ unsigned char WavLibLoad(IFileSystem* fileSystem, CWavSink* sink)
     if (riff->fcc != mmioFOURCC('R', 'I', 'F', 'F') ||
         riff->fccListType != mmioFOURCC('W', 'A', 'V', 'E'))
         return 0;
-    // A chunk pointer addresses its 8-byte header; the last chunk of each kind wins.
+    // Pointers to the chunk headers; of two chunks with the same name the later one counts.
     const RIFFCHUNK* fmtChunk = nullptr;
     const RiffDwordChunk* factChunk = nullptr;
     const RiffDwordChunk* trimChunk = nullptr;
@@ -241,7 +229,7 @@ unsigned char WavLibLoad(IFileSystem* fileSystem, CWavSink* sink)
             fmtChunk = chunk;
         else if (id == mmioFOURCC('d', 'a', 't', 'a'))
             dataChunk = chunk;
-        // No even-size padding; the signed sum is clamped to [0, mapped size].
+        // Chunks are not padded to an even size here.
         long next = (long)(chunk->cb + map.Cursor);
         if (next < 0)
             next = 0;
@@ -253,7 +241,6 @@ unsigned char WavLibLoad(IFileSystem* fileSystem, CWavSink* sink)
         return 0;
     const WAVEFORMATEX* format = reinterpret_cast<const WAVEFORMATEX*>(fmtChunk + 1);
     const unsigned short tag = format->wFormatTag;
-    // A PCM 'fmt ' chunk holds at least a WAVEFORMAT, any other at least a WAVEFORMATEX.
     if (fmtChunk->cb < (tag == WAVE_FORMAT_PCM ? sizeof(WAVEFORMAT) : sizeof(WAVEFORMATEX)))
         return 0;
     unsigned long factSamples = NO_SAMPLE_COUNT;

@@ -1,8 +1,7 @@
-// What SoundManager's WavLib and SoundStreamer share for MP3 sound: the dword chunks of a
-// compressed WAVE file and the search for the MP3 ACM driver by its long name.
+// What soundmanager.dll and soundstreamer.dll share for MP3 sound: two chunks of a compressed WAVE
+// file and the search for the MP3 driver of the audio compression manager (ACM).
 //
-// Retail: one copy in each module: soundmanager.dll's WavLib (the chunk reader and the driver
-// enumeration callback) and soundstreamer.dll (LoadWav and its callback).
+// Retail: soundmanager.dll and soundstreamer.dll, one copy in each.
 
 #pragma once
 
@@ -14,26 +13,24 @@
 #include <cstddef>
 #include <cstring>
 
-// A WAVE chunk whose payload is one dword: 'fact' (the sample count, taken when cb >= 4) and
-// 'trim' (taken when cb == 4).
+// A chunk with one number: 'fact' (the length in samples; cb is 4 or more) or 'trim' (the encoder
+// delay in samples; cb is 4).
 struct RiffDwordChunk
 {
-    RIFFCHUNK Header;   // +0x00
-    DWORD Value;        // +0x08
+    RIFFCHUNK Header;
+    DWORD Value;
 };
 static_assert(offsetof(RiffDwordChunk, Value) == 8, "dword chunk Value");
 static_assert(sizeof(RiffDwordChunk) == 0xC, "dword chunk 0xC");
 
-// The instance block handed to acmDriverEnum with AcmDriverSearchCallback: the long name to match
-// and the id of the driver found (left as it was when none matches).
+// The name to look for and the driver found; DriverID is not changed when there is none.
 struct AcmDriverSearch
 {
     const char* LongName;
     HACMDRIVERID DriverID;
 };
 
-// ACMDRIVERENUMCB over an AcmDriverSearch: the first driver whose long name matches is stored and
-// stops the enumeration (FALSE); TRUE keeps enumerating. A null block or name matches nothing.
+// For acmDriverEnum with an AcmDriverSearch as the instance. Stops at the first match.
 inline BOOL CALLBACK AcmDriverSearchCallback(HACMDRIVERID driverID, DWORD_PTR instance, DWORD /*Support*/)
 {
     AcmDriverSearch* search = reinterpret_cast<AcmDriverSearch*>(instance);
@@ -43,8 +40,7 @@ inline BOOL CALLBACK AcmDriverSearchCallback(HACMDRIVERID driverID, DWORD_PTR in
     details.cbStruct = sizeof(details);
     if (acmDriverDetailsA(driverID, &details, 0) != 0)
         return TRUE;
-    // SOUND-ACM-DECODE-ONLY (docs/deviations.md): the decode-only codec of current Windows is
-    // accepted as well as the requested name.
+    // SOUND-ACM-DECODE-ONLY (docs/deviations.md): current Windows has only this decoder.
     if (std::strcmp(search->LongName, details.szLongName) != 0 &&
         std::strcmp(details.szLongName, "Fraunhofer IIS MPEG Layer-3 Codec (decode only)") != 0)
         return TRUE;
