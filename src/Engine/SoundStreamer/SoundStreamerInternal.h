@@ -214,6 +214,8 @@ public:
     bool OpenOwnDirectSound();
 
 private:
+    void FillActiveStreams();
+
     IDirectSound* m_DirectSound;
     HWND m_Window;
     // The original has StreamerInitDesc::Extra here and a dword that Initialize zeroes; nothing

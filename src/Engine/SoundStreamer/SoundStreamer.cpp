@@ -502,74 +502,78 @@ void CSoundStreamer::MovePendingActive()
     LeaveCriticalSection(&m_Lock);
 }
 
-// Every 40 ms, refill streams with less than 120 ms buffered. Give one extra fill to the
-// least buffered of the remaining playing or priming streams below 60 seconds.
+// Refills the streams with less than 120 ms buffered. Gives one extra fill to the least buffered of
+// the remaining playing or priming streams below 60 seconds.
+void CSoundStreamer::FillActiveStreams()
+{
+    // x87 (/arch:IA32): the double locals are exact widenings, the float locals (rate,
+    // threshold, bestBuffered) are rounded to float, and each multiply / divide rounds
+    // once.
+    EnterCriticalSection(&m_Lock);
+    StreamingSound* emptiest = nullptr;
+    float bestBuffered = EXTRA_FILL_MAX_BUFFERED_SECONDS;
+    const float threshold = LOW_BUFFER_PERIODS * PUMP_PERIOD_SECONDS;
+    StreamingSound** scan = m_ActiveBegin;
+    while (scan != m_ActiveEnd)
+    {
+        StreamingSound* stream = *scan;
+        ++scan;
+        if (stream == nullptr)
+            continue;
+        stream->Pump();
+        if (stream->GetState() != STREAM_PLAYING && stream->GetState() != STREAM_PRIMING)
+            continue;
+        const unsigned long buffered = stream->GetBufferedBytes();
+        // A zero rate gives inf/NaN, which fails both '<' tests below.
+        const float rate = (float)(unsigned long long)stream->GetBytesPerSec();
+        const double seconds =
+            (double)(unsigned long long)buffered / (double)rate;
+        if (seconds < (double)threshold)
+        {
+            unsigned long want = 0;
+            const unsigned long block = stream->GetPcmBlock();
+            if (block != 0)
+            {
+                const unsigned long raw = (unsigned long)(
+                    (long long)((double)threshold * (double)rate));
+                want = ((raw + block - 1) / block) * block;
+            }
+            stream->Fill(want);
+        }
+        else if (seconds < (double)bestBuffered)
+        {
+            bestBuffered = (float)seconds;
+            emptiest = stream;
+        }
+    }
+    if (emptiest != nullptr)
+    {
+        const unsigned long count = (unsigned long)(m_ActiveEnd - m_ActiveBegin);
+        unsigned long want = 0;
+        const unsigned long block = emptiest->GetPcmBlock();
+        if (block != 0)
+        {
+            // The rate is multiplied as a signed int.
+            const double raw = (double)(int)count * EXTRA_FILL_PERIODS_PER_STREAM *
+                               (double)PUMP_PERIOD_SECONDS *
+                               (double)(int)emptiest->GetBytesPerSec();
+            const unsigned long bytes =
+                (unsigned long)(long long)raw;
+            want = ((bytes + block - 1) / block) * block;
+        }
+        emptiest->Fill(want);
+    }
+    LeaveCriticalSection(&m_Lock);
+}
+
+// The worker thread: fills the active streams every 40 ms.
 unsigned long CSoundStreamer::PumpStreams()
 {
     m_ThreadFlags |= STREAMER_THREAD_STARTED;
     while ((m_ThreadFlags & STREAMER_THREAD_STOP) == 0)
     {
         if (m_ActiveBegin != m_ActiveEnd)
-        {
-            // x87 (/arch:IA32): the double locals are exact widenings, the float locals (rate,
-            // threshold, bestBuffered) are rounded to float, and each multiply / divide rounds
-            // once.
-            EnterCriticalSection(&m_Lock);
-            StreamingSound* emptiest = nullptr;
-            float bestBuffered = EXTRA_FILL_MAX_BUFFERED_SECONDS;
-            const float threshold = LOW_BUFFER_PERIODS * PUMP_PERIOD_SECONDS;
-            StreamingSound** scan = m_ActiveBegin;
-            while (scan != m_ActiveEnd)
-            {
-                StreamingSound* stream = *scan;
-                ++scan;
-                if (stream == nullptr)
-                    continue;
-                stream->Pump();
-                if (stream->GetState() != STREAM_PLAYING && stream->GetState() != STREAM_PRIMING)
-                    continue;
-                const unsigned long buffered = stream->GetBufferedBytes();
-                // A zero rate gives inf/NaN, which fails both '<' tests below.
-                const float rate = (float)(unsigned long long)stream->GetBytesPerSec();
-                const double seconds =
-                    (double)(unsigned long long)buffered / (double)rate;
-                if (seconds < (double)threshold)
-                {
-                    unsigned long want = 0;
-                    const unsigned long block = stream->GetPcmBlock();
-                    if (block != 0)
-                    {
-                        const unsigned long raw = (unsigned long)(
-                            (long long)((double)threshold * (double)rate));
-                        want = ((raw + block - 1) / block) * block;
-                    }
-                    stream->Fill(want);
-                }
-                else if (seconds < (double)bestBuffered)
-                {
-                    bestBuffered = (float)seconds;
-                    emptiest = stream;
-                }
-            }
-            if (emptiest != nullptr)
-            {
-                const unsigned long count = (unsigned long)(m_ActiveEnd - m_ActiveBegin);
-                unsigned long want = 0;
-                const unsigned long block = emptiest->GetPcmBlock();
-                if (block != 0)
-                {
-                    // The rate is multiplied as a signed int.
-                    const double raw = (double)(int)count * EXTRA_FILL_PERIODS_PER_STREAM *
-                                       (double)PUMP_PERIOD_SECONDS *
-                                       (double)(int)emptiest->GetBytesPerSec();
-                    const unsigned long bytes =
-                        (unsigned long)(long long)raw;
-                    want = ((bytes + block - 1) / block) * block;
-                }
-                emptiest->Fill(want);
-            }
-            LeaveCriticalSection(&m_Lock);
-        }
+            FillActiveStreams();
         MovePendingActive();
         Sleep(PUMP_PERIOD_MS);
     }
