@@ -7,14 +7,10 @@
 #include "AlDrawContext.h"
 
 #include "Shared.h"
-#include "MathKernels.h"
-#include "Decomp/BitCast.h"
 #include "Render/ICamera.h"
-#include "Shading/Shading.h"
 
+#include <algorithm>
 #include <cmath>
-#include <cstdint>
-#include <cstring>
 #include <new>
 
 namespace AlchemyImpl
@@ -26,20 +22,7 @@ namespace AlchemyImpl
         // at least this far in front of the camera (view z at or below it).
         constexpr float MAX_VIEW_Z = -1.0f;
         // Below this projection of the camera motion the streak runs along the view y axis.
-        constexpr double MIN_STREAK_PROJECTION = 0.025;
-    } // namespace
-
-    // Helpers local to this file.
-    namespace
-    {
-        // TransformXform on the lazily acquired math engine: the call both fills make for a
-        // point.
-        void CameraSpacePoint(const Transform* viewWorld, const Vector* point, Vector* out)
-        {
-            Acquire3DMath()->TransformXform(*out,
-                                            *viewWorld,
-                                            *point);
-        }
+        constexpr float MIN_STREAK_PROJECTION = 0.025f;
     } // namespace
 
     // m_ViewXform starts as identity, m_LastDt at 0.05, the camera position and step at 0.
@@ -90,108 +73,24 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // The basic update with dt also stored in m_LastDt; then the field walk and the
-    // integration (Age <= Duration or NaN keeps a particle).
-#pragma float_control(except, on, push)
+    // The basic update with dt also stored in m_LastDt.
     // Retail: 0x0620fb70
     Genresult DACOM_API CFLDustAppearance::UpdateNode(float dt)
     {
-        // A float is exact in double; this volatile copy keeps the load and the later float
-        // store apart.
-        volatile double pendingDt = (double)dt;
-        const double storedDt = pendingDt;
-        StoreAlchemyFpuFloat(m_LastDt, storedDt);
-        const double nextAge = (double)dt + m_Age;
-        StoreAlchemyFpuFloat(m_Age, nextAge);
-        if (m_EmitterRefCount == 0 && m_InstanceListHead == nullptr)
-            m_NodeFlags |= NODE_FLAG_LIFETIME_OVER;
-
-        NameKey key;
-        key.Name = TEX_NAME_UNKNOWN;
-        key.CRC = m_Descriptor->TextureCRC;
-        m_Texture.SetTexture(&key);
-        if (m_Texture.GetHandle() == FXTextureWrapper::NO_HANDLE)
-            m_Texture.Resolve();
-        if ((m_Descriptor->Flags & APP_FLAG_USE_COMMON_TEX_FRAME) == APP_FLAG_USE_COMMON_TEX_FRAME)
-        {
-            // Texture callbacks can publish a different live descriptor.
-            const double positionValue = ForwardAppearanceSingleEval(
-                m_Descriptor->AxisOverrideRamp, m_AppearanceOuterTime, m_Age);
-            float position;
-            StoreAlchemyFpuFloat(position, positionValue);
-            const int frameCount = m_Texture.GetFrameCount();
-            if (frameCount != 1)
-            {
-                const int handle = m_Texture.GetHandle();
-                if (handle != FXTextureWrapper::NO_HANDLE)
-                {
-                    const unsigned long span = (unsigned long)frameCount - 1;
-                    const std::int64_t spanWide = (std::int64_t)span;
-                    const double wideSpan = ComputeAlchemyFpuWideInteger(spanWide);
-                    ITextureLibrary2* const volatile& librarySlot = g_TextureLibrary;
-                    ITextureLibrary2* const library = librarySlot;
-                    const std::int64_t frame = ConvertAlchemyFpuInteger(wideSpan * position);
-                    m_Texture.FetchFrame(library, (int)frame);
-                }
-            }
-        }
-        else if (m_Texture.GetFrameCount() != 1)
-        {
-            m_Texture.Advance(dt);
-        }
+        m_LastDt = dt;
+        UpdateSpriteTexture(dt, &CAppearanceRampDescriptor::AxisOverrideRamp);
         ApplyFieldsToPool(this, false);
         IntegratePool(this, &g_PoolDust, dt);
         return GR_OK;
     }
-#pragma float_control(pop)
 
-    // The basic bounds body (CFXBasicAppearance::GetBoundingSphere) with no
-    // Appearance_LODCurve scale, the radius being PrimarySizeRamp alone.
+    // Without Appearance_LODCurve: the draw does not scale with it either.
     // Retail: 0x0620f830
     Genresult DACOM_API CFLDustAppearance::GetBoundingSphere(BoundingSphere* outSphere)
     {
-        const PooledParticle* const head = m_InstanceListHead;
-        if (head == nullptr)
-            return GR_GENERIC;
-        const float firstInnerTime = (float)((double)head->InvDuration * head->Age);
-        const double firstRadius = ForwardAppearanceSingleEval(
-            m_Descriptor->PrimarySizeRamp, m_AppearanceOuterTime, firstInnerTime);
-        outSphere->Center.x = head->Pos.x;
-        outSphere->Center.y = head->Pos.y;
-        outSphere->Radius = (float)firstRadius;
-        outSphere->Center.z = head->Pos.z;
-        const PooledParticle* const tail = m_InstanceListTail;
-        if (head != tail)
-        {
-            const float tailInnerTime = (float)((double)tail->InvDuration * tail->Age);
-            const double tailRadius = ForwardAppearanceSingleEval(
-                m_Descriptor->PrimarySizeRamp, m_AppearanceOuterTime, tailInnerTime);
-            BoundingSphere tailSphere;
-            tailSphere.Center.x = tail->Pos.x;
-            tailSphere.Center.y = tail->Pos.y;
-            tailSphere.Radius = (float)tailRadius;
-            tailSphere.Center.z = tail->Pos.z;
-            MergePerpRectBoundsSphere(outSphere, tailSphere.Center, tailSphere.Radius,
-                PerpRectBoundsDistance::PERP_UNROUNDED_XYZ);
-            const PooledParticle* particle = head->Next;
-            for (; particle != tail; particle = particle->Next)
-            {
-                const float innerTime = (float)((double)particle->InvDuration * particle->Age);
-                const double radius = ForwardAppearanceSingleEval(
-                    m_Descriptor->PrimarySizeRamp, m_AppearanceOuterTime, innerTime);
-                BoundingSphere sphere;
-                sphere.Center.x = particle->Pos.x;
-                sphere.Center.y = particle->Pos.y;
-                sphere.Radius = (float)radius;
-                sphere.Center.z = particle->Pos.z;
-                MergePerpRectBoundsSphere(outSphere, sphere.Center, sphere.Radius,
-                    PerpRectBoundsDistance::PERP_UNROUNDED_XYZ);
-            }
-        }
-        Vector worldCenter;
-        TransformPerpBoundsCenter(m_NodeWorldXform, worldCenter, outSphere->Center);
-        outSphere->Center = worldCenter;
-        return GR_OK;
+        return GetParticleBounds(outSphere, [&](float lifeShare) {
+            return EvalRamp(m_Descriptor->PrimarySizeRamp, lifeShare);
+        });
     }
 
     // A full pool first evicts the oldest particle; then the spawn, and the tail's
@@ -219,54 +118,35 @@ namespace AlchemyImpl
         AppendParticleNode(&m_InstanceListHead, &m_InstanceListTail, particle);
 
         Vector* lastViewPos = &static_cast<PooledDustParticle*>(m_InstanceListTail)->LastViewPos;
-        CameraSpacePoint(&m_ViewXform, &spawn->Pos, lastViewPos);
+        Shared3DMath()->TransformXform(*lastViewPos, m_ViewXform, spawn->Pos);
         return GR_OK;
     }
 
-#pragma optimize("", off)
-#pragma float_control(except, on, push)
-#pragma intrinsic(sqrt)
-    // The fade by how far the camera moved since the last draw (length, and stepLen rounded), per
-    // unit of m_LastDt: v < 100 (ordered) 1 - (1 - v/100)^2, v < 1200 1 - ((v - 100)/1100)^2, else
-    // or unordered 0; a change of more than 20 against m_LastCameraStep fades out by 35.
-    // Dust visibility peaks at FADE_NEAR camera speed. A sudden change in distance travelled per
-    // frame can suppress the streaks even at that speed.
-    float CFLDustAppearance::ComputeFade(double length, float stepLen) const
+    // Dust is brightest when the camera moves with FADE_NEAR units per second and fades out
+    // towards standstill and FADE_FAR. A jump of the distance per frame (cameraStep against
+    // m_LastCameraStep) also fades it out, between JERK_LOW and JERK_HIGH.
+    float CFLDustAppearance::ComputeFade(float cameraStep) const
     {
         const float FADE_NEAR = 100.0f;
         const float FADE_FAR = 1200.0f;
         const float JERK_LOW = 20.0f;
         const float JERK_HIGH = 35.0f;
-        // Kept unrounded (the length is stored, the quotient never), hence double.
-        const double speed = length / m_LastDt;
-        float fade = 0.0f;
-        if (speed < FADE_NEAR)
-        {
-            const double rise = 1.0 - speed / FADE_NEAR;
-            StoreAlchemyFpuFloat(fade, (1.0 - rise * rise));
-        }
-        else if (speed < FADE_FAR)
-        {
-            const double fall = (speed - FADE_NEAR) / (FADE_FAR - FADE_NEAR);
-            StoreAlchemyFpuFloat(fade, (1.0f - fall * fall));
-        }
-        const double jerkValue = std::fabs((double)m_LastCameraStep - stepLen);
-        float jerk;
-        StoreAlchemyFpuFloat(jerk, (jerkValue));
-        if (jerkValue > JERK_LOW)
-        {
-            if (!(jerk < JERK_HIGH))
-                fade = 0.0f;
-            else
-                StoreAlchemyFpuFloat(fade, ((1.0 - ((double)jerk - JERK_LOW) /
-                    ((double)JERK_HIGH - JERK_LOW)) * fade));
-        }
-        return fade;
+        const float speed = cameraStep / m_LastDt;
+        const float jerk = std::fabs(m_LastCameraStep - cameraStep);
+        // speed is not a number when nothing moved in a frame without duration.
+        if (!(speed < FADE_FAR) || jerk >= JERK_HIGH)
+            return 0.0f;
+
+        const float distance =
+            speed < FADE_NEAR ? 1.0f - speed / FADE_NEAR : (speed - FADE_NEAR) / (FADE_FAR - FADE_NEAR);
+        const float fade = 1.0f - distance * distance;
+        return jerk > JERK_LOW ? fade * (JERK_HIGH - jerk) / (JERK_HIGH - JERK_LOW) : fade;
     }
 
-    // One streak from the particle's previous camera position to viewPos.
+    // One streak through viewPos, along the particle's way since the last draw as the camera
+    // sees it.
     void CFLDustAppearance::StoreStreak(const PooledDustParticle* particle, const Vector& viewPos,
-                                        float fade, const TextureFrame& frameBlock)
+                                        float fade, const TextureFrame& frame)
     {
         const float STREAK_SCALE = 0.035f;
         const float STREAK_MAX = 100.0f;
@@ -274,163 +154,24 @@ namespace AlchemyImpl
         const float HEAD_SCALE = 1.5384616f; // 1 / TAIL_SCALE
         const float MIN_ALPHA = 0.01f;
 
-        const Vector& lastView = particle->LastViewPos;
-        const float& u0 = frameBlock.U0;
-        const float& v0 = frameBlock.V0;
-        const float& u1 = frameBlock.U1;
-        const float& v1 = frameBlock.V1;
-        float innerTime;
-        StoreAlchemyFpuFloat(innerTime, (
-            (double)particle->InvDuration * particle->Age));
-        float alpha;
-        StoreAlchemyFpuFloat(alpha, (ForwardAppearanceSingleEval(
-                m_Descriptor->AlphaRamp, m_AppearanceOuterTime, innerTime) * fade));
-        float halfSize;
-        StoreAlchemyFpuFloat(halfSize, (
-            ForwardAppearanceSingleEval(
-                m_Descriptor->PrimarySizeRamp, m_AppearanceOuterTime, innerTime) * 0.5));
+        const float lifeShare = LifeShare(*particle);
+        const float alpha = (float)(EvalRamp(m_Descriptor->AlphaRamp, lifeShare) * fade);
+        if (alpha <= MIN_ALPHA)
+            return;
 
-        float mz;
-        StoreAlchemyFpuFloat(mz, ((double)viewPos.z - lastView.z));
-        float my;
-        StoreAlchemyFpuFloat(my, ((double)viewPos.y - lastView.y));
-        float mx;
-        StoreAlchemyFpuFloat(mx, ((double)viewPos.x - lastView.x));
-        const double nx = (double)viewPos.y * mz - (double)viewPos.z * my;
-        const double ny = (double)viewPos.z * mx - (double)viewPos.x * mz;
-        const double nz = (double)viewPos.x * my - (double)viewPos.y * mx;
-        float ux;
-        StoreAlchemyFpuFloat(ux, ((double)viewPos.z * ny - (double)viewPos.y * nz));
-        float uy;
-        StoreAlchemyFpuFloat(uy, ((double)viewPos.x * nz - (double)viewPos.z * nx));
-        const double unroundedUz = nx * viewPos.y - (double)viewPos.x * ny;
-        float lenSq;
-        StoreAlchemyFpuFloat(lenSq, (((double)uy * uy +
-            (double)ux * ux) + unroundedUz * unroundedUz));
-        const double invLen = AppearanceInverseLength(lenSq);
-        StoreAlchemyFpuFloat(ux, ((double)ux * invLen));
-        StoreAlchemyFpuFloat(uy, ((double)uy * invLen));
-        float uz;
-        StoreAlchemyFpuFloat(uz, (unroundedUz * invLen));
+        const float halfSize = (float)(EvalRamp(m_Descriptor->PrimarySizeRamp, lifeShare) * 0.5);
+        const Vector motion = viewPos - particle->LastViewPos;
+        Vector direction = Normalize(Cross(Cross(viewPos, motion), viewPos));
+        const float halfLength = Dot(motion, direction) * (STREAK_SCALE / m_LastDt) * 0.5f;
+        if (halfLength < MIN_STREAK_PROJECTION)
+            direction = {0.0f, 1.0f, 0.0f};
 
-        float scaledMz;
-        StoreAlchemyFpuFloat(scaledMz, ((double)mz * STREAK_SCALE));
-        float scaledMy;
-        StoreAlchemyFpuFloat(scaledMy, ((double)my * STREAK_SCALE));
-        float scaledMx;
-        StoreAlchemyFpuFloat(scaledMx, ((double)mx * STREAK_SCALE));
-        const double invDt = 1.0 / m_LastDt;
-        float wz;
-        StoreAlchemyFpuFloat(wz, (scaledMz * invDt));
-        float wy;
-        StoreAlchemyFpuFloat(wy, (scaledMy * invDt));
-        float wx;
-        StoreAlchemyFpuFloat(wx, (scaledMx * invDt));
-        double proj = (((double)wy * uy + (double)wx * ux) +
-            (double)wz * uz) * 0.5;
-        if (proj < MIN_STREAK_PROJECTION)
-        {
-            ux = 0.0f;
-            uy = 1.0f;
-            uz = 0.0f;
-        }
-        if (proj > STREAK_MAX)
-            proj = STREAK_MAX;
-        const double reach = proj + halfSize;
-        float az;
-        StoreAlchemyFpuFloat(az, (uz * reach));
-        float ay;
-        StoreAlchemyFpuFloat(ay, (uy * reach));
-        float ax;
-        StoreAlchemyFpuFloat(ax, (reach * ux));
-        float bz;
-        StoreAlchemyFpuFloat(bz, ((double)az * TAIL_SCALE));
-        float by;
-        StoreAlchemyFpuFloat(by, ((double)ay * TAIL_SCALE));
-        float bx;
-        StoreAlchemyFpuFloat(bx, ((double)ax * TAIL_SCALE));
-        float dz;
-        StoreAlchemyFpuFloat(dz, ((double)az * HEAD_SCALE));
-        float dy;
-        StoreAlchemyFpuFloat(dy, ((double)ay * HEAD_SCALE));
-        float dx;
-        StoreAlchemyFpuFloat(dx, ((double)ax * HEAD_SCALE));
-        float sideX;
-        StoreAlchemyFpuFloat(sideX, (-(double)uy * halfSize));
-        float sideY;
-        StoreAlchemyFpuFloat(sideY, ((double)ux * halfSize));
-
-        if (alpha > MIN_ALPHA)
-        {
-            const unsigned long color = ForwardAppearanceColorEval(
-                m_Descriptor->ColorRamp, m_AppearanceOuterTime, innerTime);
-            const std::int64_t alphaInteger = ConvertAlchemyFpuInteger((double)alpha * 255.0f);
-            const unsigned long diffuse = color | ((unsigned long)alphaInteger << 24);
-            const double firstZ = (double)viewPos.z - dz;
-            const double firstY = (double)viewPos.y - dy;
-            unsigned short i0 = (unsigned short)g_DustDrawContext.GetRequestedVerts();
-            if ((long)g_DustDrawContext.VertCount <= (long)g_DustDrawContext.GetRequestedVerts())
-            {
-                AlchemyVertex* const vert = g_DustDrawContext.LockedVerts;
-                StoreAlchemyFpuFloat(vert->x, (double)viewPos.x - dx);
-                vert->Diffuse = diffuse;
-                StoreAlchemyFpuFloat(vert->y, firstY);
-                StoreAlchemyFpuFloat(vert->z, firstZ);
-                StoreAlchemyFpuFloat(vert->u, LoadAppearanceScalar(u1));
-                StoreAlchemyFpuFloat(vert->v, LoadAppearanceScalar(v0));
-                i0 = g_DustDrawContext.VertCount;
-                ++g_DustDrawContext.VertCount;
-                g_DustDrawContext.LockedVerts = vert + 1;
-            }
-            unsigned short i1 = (unsigned short)g_DustDrawContext.GetRequestedVerts();
-            if ((long)g_DustDrawContext.VertCount <= (long)g_DustDrawContext.GetRequestedVerts())
-            {
-                AlchemyVertex* const vert = g_DustDrawContext.LockedVerts;
-                StoreAlchemyFpuFloat(vert->x, (double)viewPos.x + sideX);
-                const double secondY = (double)viewPos.y + sideY;
-                vert->Diffuse = diffuse;
-                StoreAlchemyFpuFloat(vert->y, secondY);
-                StoreAlchemyFpuFloat(vert->z, LoadAppearanceScalar(viewPos.z));
-                StoreAlchemyFpuFloat(vert->u, LoadAppearanceScalar(u1));
-                StoreAlchemyFpuFloat(vert->v, LoadAppearanceScalar(v1));
-                i1 = g_DustDrawContext.VertCount;
-                ++g_DustDrawContext.VertCount;
-                g_DustDrawContext.LockedVerts = vert + 1;
-            }
-            unsigned short i2 = (unsigned short)g_DustDrawContext.GetRequestedVerts();
-            if ((long)g_DustDrawContext.VertCount <= (long)g_DustDrawContext.GetRequestedVerts())
-            {
-                AlchemyVertex* const vert = g_DustDrawContext.LockedVerts;
-                StoreAlchemyFpuFloat(vert->x, (double)viewPos.x - sideX);
-                const double thirdY = (double)viewPos.y - sideY;
-                vert->Diffuse = diffuse;
-                StoreAlchemyFpuFloat(vert->y, thirdY);
-                StoreAlchemyFpuFloat(vert->z, LoadAppearanceScalar(viewPos.z));
-                StoreAlchemyFpuFloat(vert->u, LoadAppearanceScalar(u0));
-                StoreAlchemyFpuFloat(vert->v, LoadAppearanceScalar(v0));
-                i2 = g_DustDrawContext.VertCount;
-                g_DustDrawContext.LockedVerts = vert + 1;
-                ++g_DustDrawContext.VertCount;
-            }
-            const double lastY = (double)viewPos.y + by;
-            float lastZ;
-            StoreAlchemyFpuFloat(lastZ, (double)viewPos.z + bz);
-            unsigned short i3 = (unsigned short)g_DustDrawContext.GetRequestedVerts();
-            if ((long)g_DustDrawContext.VertCount <= (long)g_DustDrawContext.GetRequestedVerts())
-            {
-                AlchemyVertex* const vert = g_DustDrawContext.LockedVerts;
-                StoreAlchemyFpuFloat(vert->x, (double)viewPos.x + bx);
-                vert->z = lastZ;
-                vert->Diffuse = diffuse;
-                StoreAlchemyFpuFloat(vert->y, lastY);
-                StoreAlchemyFpuFloat(vert->u, LoadAppearanceScalar(u0));
-                StoreAlchemyFpuFloat(vert->v, LoadAppearanceScalar(v1));
-                i3 = g_DustDrawContext.VertCount;
-                ++g_DustDrawContext.VertCount;
-                g_DustDrawContext.LockedVerts = vert + 1;
-            }
-            StoreQuadIndices(g_DustDrawContext, i0, i1, i2, i3);
-        }
+        const Vector reach = direction * (std::min<float>(halfLength, STREAK_MAX) + halfSize);
+        const Vector side = {-direction.y * halfSize, direction.x * halfSize, 0.0f};
+        const Vector corners[] = {viewPos - reach * HEAD_SCALE, viewPos + side, viewPos - side,
+                                  viewPos + reach * TAIL_SCALE};
+        SubmitQuad(g_DustDrawContext, corners, ParticleDiffuse(lifeShare, alpha), frame,
+                   QuadTextureOrder::V_CHANGES_FIRST);
     }
 
     // Draw and fill in one; the camera-space view transform is kept in m_ViewXform. Streaks run
@@ -444,8 +185,7 @@ namespace AlchemyImpl
         if (particle == nullptr)
             return GR_OK;
 
-        ICamera* const camera = g_DrawCookie;
-        const Transform* cameraView = camera->GetViewTransform();
+        const Transform* const cameraView = g_DrawCookie->GetViewTransform();
         ComposeTransform(&m_ViewXform, cameraView, m_NodeWorldXform);
 
         unsigned long vertCount = 0;
@@ -453,53 +193,24 @@ namespace AlchemyImpl
         GetQueuedVertCount(&vertCount);
         GetQueuedIndexCount(&indexCount);
 
-        Vector cameraPos;
-        ICamera* const positionCamera = g_DrawCookie;
-        cameraPos = *positionCamera->GetPosition();
-        Vector cameraDelta;
-        StoreAlchemyFpuFloat(cameraDelta.x, (double)cameraPos.x - m_LastCameraPos.x);
-        StoreAlchemyFpuFloat(cameraDelta.y, (double)cameraPos.y - m_LastCameraPos.y);
-        StoreAlchemyFpuFloat(cameraDelta.z, (double)cameraPos.z - m_LastCameraPos.z);
+        const Vector cameraPos = *g_DrawCookie->GetPosition();
         Vector step;
-        Shared3DMath()->TransformMatrix(step,
-            cameraView->rotation,
-            cameraDelta);
-        const double squareX = (double)step.x * step.x;
-        const double squareY = (double)step.y * step.y;
-        const double sumXy = squareX + squareY;
-        const double squareZ = (double)step.z * step.z;
-        const double lengthSquared = sumXy + squareZ;
-        const double length = ComputeAlchemyFpuSquareRoot(lengthSquared);
-        float stepLen;
-        StoreAlchemyFpuFloat(stepLen, (length));
-        const float fade = ComputeFade(length, stepLen);
+        Shared3DMath()->TransformMatrix(step, cameraView->rotation, cameraPos - m_LastCameraPos);
+        const float stepLength = Length(step);
+        const float fade = ComputeFade(stepLength);
 
         if (g_DustDrawContext.Begin(D3DPT_TRIANGLELIST, vertCount, indexCount))
         {
-            TextureFrame frameBlock = m_Texture.GetFrame();
-            const unsigned long flags = m_Descriptor->Flags;
-            if ((flags & APP_FLAG_FLIP_TEX_U) != 0)
-            {
-                const double swap = LoadAppearanceScalar(frameBlock.U0);
-                BitCopy(frameBlock.U0, frameBlock.U1);
-                StoreAlchemyFpuFloat(frameBlock.U1, (swap));
-            }
-            if ((flags & APP_FLAG_FLIP_TEX_V) != 0)
-            {
-                const double swap = LoadAppearanceScalar(frameBlock.V0);
-                BitCopy(frameBlock.V0, frameBlock.V1);
-                StoreAlchemyFpuFloat(frameBlock.V1, (swap));
-            }
+            TextureFrame frame;
+            LoadSpriteFrame(&frame);
             for (; particle != nullptr; particle = particle->Next)
             {
                 Vector* lastView = &static_cast<PooledDustParticle*>(particle)->LastViewPos;
                 Vector viewPos;
-                Shared3DMath()->TransformXform(viewPos,
-                    m_ViewXform,
-                    particle->Pos);
+                Shared3DMath()->TransformXform(viewPos, m_ViewXform, particle->Pos);
 
-                if (!(viewPos.z > MAX_VIEW_Z) && !(lastView->z > MAX_VIEW_Z))
-                    StoreStreak(static_cast<PooledDustParticle*>(particle), viewPos, fade, frameBlock);
+                if (viewPos.z <= MAX_VIEW_Z && lastView->z <= MAX_VIEW_Z)
+                    StoreStreak(static_cast<PooledDustParticle*>(particle), viewPos, fade, frame);
 
                 *lastView = viewPos;
             }
@@ -507,24 +218,20 @@ namespace AlchemyImpl
             if (g_DustDrawContext.End() != 0)
             {
                 ++g_DrawCounters[DRAW_COUNTER_BATCHES];
-                CallSetRenderState(g_RenderPipeline, D3DRS_SRCBLEND, (int)m_Descriptor->BlendInfo[0]);
-                CallSetRenderState(g_RenderPipeline, D3DRS_DESTBLEND, (int)m_Descriptor->BlendInfo[1]);
-                RpTextureHandle* const frameTexture = m_Texture.GetFrame().Handle;
-                CallRenderPipelineSetTexture(g_RenderPipeline, 0, frameTexture);
+                g_RenderPipeline->SetRenderState(D3DRS_SRCBLEND, (int)m_Descriptor->BlendInfo[0]);
+                g_RenderPipeline->SetRenderState(D3DRS_DESTBLEND, (int)m_Descriptor->BlendInfo[1]);
+                g_RenderPipeline->SetTextureStageTexture(0, m_Texture.GetFrame().Handle);
                 Transform identity;
                 FillIdentity3X3(&identity.rotation);
                 identity.translation = {0.0f, 0.0f, 0.0f};
-                CallRenderPipelineSetTransform(g_RenderPipeline, &identity);
+                g_RenderPipeline->SetModelview(&identity);
                 g_DustDrawContext.Draw();
             }
         }
 
         m_LastCameraPos = cameraPos;
-        m_LastCameraStep = stepLen;
+        m_LastCameraStep = stepLength;
         return GR_OK;
     }
-#pragma function(sqrt)
-#pragma float_control(pop)
-#pragma optimize("", on)
 
 } // namespace AlchemyImpl
