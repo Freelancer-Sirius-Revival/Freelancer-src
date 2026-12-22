@@ -165,7 +165,8 @@ bool GridCovers(FontAtlasPage const* head, unsigned width, unsigned height)
 }
 
 // A grid of linked pages over the extents, each page with its offset in the string. Null when
-// an extent is 0. Unsigned clamps, signed loop tests, both limits re-read every step.
+// an extent is 0 or a page has no texture. Unsigned clamps, signed loop tests, both limits
+// re-read every step.
 FontAtlasPage* CreateAtlasGrid(unsigned width, unsigned height)
 {
     FontAtlasPage* head = nullptr;
@@ -189,6 +190,11 @@ FontAtlasPage* CreateAtlasGrid(unsigned width, unsigned height)
                 tileW = (unsigned)leftW;
             }
             FontAtlasPage* const page = CreateAtlasPage(tileW, tileH);
+            if (page == nullptr)
+            {
+                FontAtlasFreePages(head);
+                return nullptr;
+            }
             if (previous != nullptr)
             {
                 previous->NextX = page;
