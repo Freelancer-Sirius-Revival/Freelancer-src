@@ -64,7 +64,6 @@ namespace AlchemyImpl
     extern IAlchemy* g_RuntimeAlchemy;
     extern void* g_RuntimeUnknown;
     extern IFxEffectLibrary* g_RuntimeEffectLibrary;
-    extern CI3DMathEngine* g_G3DMath;    // filled by Acquire3DMath
     extern IDAComponent* g_RootNode;  // GetRootNode / detach root
     // ---- CRC / hash / string helpers ------------------------------------
     unsigned long HashNameCRC(const char* name);
@@ -100,37 +99,18 @@ namespace AlchemyImpl
     // Subtract half the float's signed bit pattern to seed the Newton step.
     constexpr int INV_SQRT_SEED = 0x5f3759df;
 
-    // Only the seed uses the rounded squared length. The Newton step uses the full sum
-    // unless the appearance already rounded it while building the particle axis.
-    inline double AppearanceInverseLength(double lengthSquared, const float& rounded)
-    {
-        const std::int32_t bits = BitCast<std::int32_t>(rounded);
-        const std::uint32_t guessBits = INV_SQRT_SEED - (std::uint32_t)(bits >> 1);
-        const float guess = BitCast<float>(guessBits);
-        const double guessSquared = (double)guess * guess;
-        return (1.5 - ((guessSquared * lengthSquared) * 0.5)) * guess;
-    }
-
-    inline double AppearanceInverseLength(const float& lengthSquared)
-    {
-        return AppearanceInverseLength(lengthSquared, lengthSquared);
-    }
-
     // Fades a quad out while its view changes from 30 to 10 degrees off edge-on; facing is 1 when
-    // it is seen edge-on. False when it is not drawn at all. NaN leaves alpha as it is.
-    inline bool FadeByViewingAngle(double facing, float& alpha)
+    // it is seen edge-on. False when it is not drawn at all.
+    inline bool FadeByViewingAngle(float facing, float& alpha)
     {
         const float FACING_CULL = 0.9848077f;      // cos 10 degrees
         const float FACING_FADE = 0.8660254f;      // cos 30 degrees
-        const float FACING_FADE_SCALE = 8.418759f; // 1 / (FACING_CULL - FACING_FADE)
-        // The first test uses the unrounded value.
-        const float roundedFacing = (float)facing;
         if (facing > FACING_CULL)
             return false;
-        if (roundedFacing > FACING_FADE)
+        if (facing > FACING_FADE)
         {
-            const double fade = ((double)FACING_CULL - roundedFacing) * FACING_FADE_SCALE;
-            alpha = (float)(((double)alpha * fade) * fade);
+            const float fade = (FACING_CULL - facing) / (FACING_CULL - FACING_FADE);
+            alpha *= fade * fade;
         }
         return true;
     }
@@ -142,9 +122,6 @@ namespace AlchemyImpl
         return Length(v) > MIN_LENGTH ? Normalize(v) : Vector{0.0f, 1.0f, 0.0f};
     }
 
-    // The MergeBoundingSphere centre moves towards a new sphere only when the two centres are
-    // farther apart than this.
-    constexpr double BOUNDS_MERGE_MIN_DISTANCE = 1e-6;
     // Grows sphere to the smallest sphere around itself and other.
     void MergeBoundingSphere(BoundingSphere& sphere, const BoundingSphere& other);
 
@@ -154,7 +131,6 @@ namespace AlchemyImpl
     // ---- 3D-math / mesh-pose helpers ---------------------------------------
     // The module's one lazily created engine.
     CI3DMathEngine* Shared3DMath();
-    CI3DMathEngine* Acquire3DMath();
     // The node-transform cache (flags, local and world transforms, Node_Transform) lives in
     // CGenericFXObjectBase (GetNodeTransform / SetNodeTransform / ComposeNodeTransform,
     // GenericFXObjectBase.h).

@@ -23,7 +23,7 @@ On process detach, Alchemy frees the pools in this order: Oriented, Mesh, Rect, 
 
 The DLL owns the callbacks, runtime bindings, pipeline cache, draw flags and batch lists. All Alchemy instances share them. `CFXRuntime` stores each of its four bindings (`BindAlchemy`, `BindUnknown`, `BindEffectLibrary`, `BindMeshFactory`) in its own global without AddRef, also when a caller passes the same pointer to two of them.
 
-`Shared3DMath` and `Acquire3DMath` keep separate 3DMathEngine caches, and each creates its own engine instance on first use.
+`Shared3DMath` creates the 3DMathEngine instance of the module on first use.
 
 Where an external callback (AddRef, Release, an initialisation callback) can change a cache, a property set or a link, the code reads it again after the callback returns: the `CFXRuntime` getters reload the binding after AddRef, and `InitNodeFromArchetype` reads the archetype's property set after releasing its own. The billboard and particle appearances derive their typed cache (`m_Descriptor`, `m_ParticlePropertySet`) in `OnPropertySetChanged` whenever the owning `m_PropertySet` changes, and each appearance's `CloneNode` then copies the prototype's cache again.
 

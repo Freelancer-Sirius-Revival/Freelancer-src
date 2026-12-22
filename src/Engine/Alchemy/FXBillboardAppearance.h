@@ -1,6 +1,6 @@
-// The appearance leaves' common declarations: the forwarders for float arguments, the
-// billboard property classes, CFXBillboardPropertySet, CFXBillboardAppearance (the base of the
-// six billboard leaves) and the helpers the appearance sources share. Each leaf has its own
+// The appearance leaves' common declarations: the billboard property classes,
+// CFXBillboardPropertySet, CFXBillboardAppearance (the base of the six billboard leaves) and the
+// helpers the appearance sources share. Each leaf has its own
 // header (FXBasicAppearance.h, FXRectAppearance.h, FXPerpAppearance.h, FXOrientedAppearance.h,
 // FLDustAppearance.h, FLBeamAppearance.h, FXMeshAppearance.h, FXParticleAppearance.h).
 //
@@ -29,11 +29,6 @@ namespace AlchemyImpl
 {
     __declspec(noinline) double ForwardAppearanceSingleEval(
         INestedSingleRamp* ramp, const float& outerTime, const float& innerTime);
-    __declspec(noinline) unsigned long ForwardAppearanceColorEval(
-        IRampColorRamp* ramp, const float& outerTime, const float& innerTime);
-    __declspec(noinline) float* ForwardAppearanceRGBEval(
-        IRampColorRamp* ramp, float* out, const float& outerTime, const float& innerTime);
-    __declspec(noinline) void ForwardAppearanceSinCos(const float& angle, float* output);
 
     // One case of a billboard set's GetPropSingleRampRamp or GetPropAnimatedSingleRamp: the
     // hash and the set field it hands out, AddRef'd.
@@ -142,28 +137,15 @@ namespace AlchemyImpl
         // The four sprite classes store their common frame ramp in different descriptor fields.
         void UpdateSpriteTexture(float dt, INestedSingleRamp* CAppearanceRampDescriptor::*commonFrame);
         bool UsesParticleFrames() const;
-        void LoadSpriteFrame(TextureFrame* frameBlock) const;
+        void LoadSpriteFrame(TextureFrame* frame) const;
         // True when a frame change requires new UVs, including the triangle lookup table.
-        bool UpdateParticleFrame(INestedSingleRamp* ramp, const float& innerTime, int& lastFrame, TextureFrame* frameBlock);
-        unsigned long ParticleDiffuse(const float& innerTime, float alpha) const;
+        bool UpdateParticleFrame(INestedSingleRamp* ramp, float lifeShare, int& lastIndex, TextureFrame* frame);
+        unsigned long ParticleDiffuse(float lifeShare, float alpha) const;
 
     private:
         const BillboardPropertyClass* m_PropertyClass;
     };
 
-    // Helpers of the appearance sources that more than one of them uses; defined in
-    // FXBillboardAppearance.cpp. The x87 ones are compiled with optimisation off and
-    // float exceptions on (see there).
-    struct AlDrawContext;
-    __declspec(noinline) bool IsNonzeroParticleField(const float& value);
-    __declspec(noinline) double LoadAppearanceScalar(const float& value);
-    enum class PerpRectBoundsDistance
-    {
-        PERP_UNROUNDED_XYZ,
-        RECT_ROUNDED_YZX
-    };
-    __declspec(noinline) void MergePerpRectBoundsSphere(BoundingSphere* sphere,
-        const Vector& center, const float& radius, PerpRectBoundsDistance distanceKind);
     // The texture corners of a quad's four vertices: (U1, V0), (U0, V0), (U1, V1), (U0, V1), or
     // with V_CHANGES_FIRST (U1, V0), (U1, V1), (U0, V0), (U0, V1).
     enum class QuadTextureOrder
@@ -173,10 +155,6 @@ namespace AlchemyImpl
     };
     void SubmitQuad(AlDrawContext& context, const Vector (&corners)[QUAD_VERTEX_COUNT],
                     unsigned long diffuse, const TextureFrame& frame, QuadTextureOrder order);
-    void CallRenderPipelineSetTexture(IRenderPipeline* pipeline, int stage, RpTextureHandle* handle);
-    void CallRenderPipelineSetTransform(IRenderPipeline* pipeline, const Transform* xform);
-    void StoreQuadIndices(AlDrawContext& context, unsigned short i0, unsigned short i1,
-                          unsigned short i2, unsigned short i3);
 
     // The six billboard property classes (FXBillboardAppearance.cpp) and the descriptor
     // builders the creators hand to CFXBillboardAppearance::AdoptBillboardSet.

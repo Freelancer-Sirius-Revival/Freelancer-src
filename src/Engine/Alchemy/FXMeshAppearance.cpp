@@ -205,7 +205,7 @@ namespace AlchemyImpl
         MeshProps()->ParticleTransform->Evaluate(m_AppearanceOuterTime, phase, &anim);
         const Transform t = { Matrix(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f),
                               position };
-        CI3DMathEngine* const math = Acquire3DMath();
+        CI3DMathEngine* const math = Shared3DMath();
         Transform a;
         math->MulTransform(a, world, t);
         Transform b;
@@ -237,7 +237,7 @@ namespace AlchemyImpl
 
         // Both halves of spawn are transformed as points -- the velocity picks up the
         // translation too.
-        CI3DMathEngine* const math = Acquire3DMath();
+        CI3DMathEngine* const math = Shared3DMath();
         ParticleSpawn worldSpawn;
         math->TransformXform(worldSpawn.Pos,
                              *world,
@@ -371,7 +371,7 @@ namespace AlchemyImpl
             {
                 Transform m = *mesh->GetTransform();
                 Vector worldPos;
-                Acquire3DMath()->TransformXform(worldPos,
+                Shared3DMath()->TransformXform(worldPos,
                                                 *world,
                                                 item->Pos);
                 m.translation = worldPos;

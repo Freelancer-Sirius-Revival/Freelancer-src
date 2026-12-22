@@ -35,23 +35,6 @@ namespace AlchemyImpl
         return ramp->Eval(outerTime, innerTime);
     }
 
-    __declspec(noinline) unsigned long ForwardAppearanceColorEval(
-        IRampColorRamp* ramp, const float& outerTime, const float& innerTime)
-    {
-        return ramp->EvalPacked(outerTime, innerTime);
-    }
-
-    __declspec(noinline) float* ForwardAppearanceRGBEval(
-        IRampColorRamp* ramp, float* out, const float& outerTime, const float& innerTime)
-    {
-        return ramp->EvalRGB(out, outerTime, innerTime);
-    }
-
-    __declspec(noinline) void ForwardAppearanceSinCos(const float& angle, float* output)
-    {
-        ComputeSinCos(angle, output);
-    }
-
     __declspec(noinline) Genresult ForwardTestParticleSpawn(
         IGenericFx* appearance, const ParticleSpawn* spawn, const float& ageOffset, const float& lifeSpan)
     {

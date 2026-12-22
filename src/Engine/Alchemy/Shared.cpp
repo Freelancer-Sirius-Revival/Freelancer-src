@@ -6,16 +6,10 @@
 
 #include "Shared.h"
 #include "AlDrawContext.h"
-#include "Decomp/BitCast.h"
-#include "Render/ICamera.h"
 
 #include <cmath>
 #include <cstdio>
-#include <cstdlib>
 #include <cstring>
-#include <new>
-#include <intrin.h>
-#include <xmmintrin.h>
 
 // alchemy.dll shared helpers, and the definitions of the globals declared in
 // Shared.h.
@@ -115,7 +109,6 @@ namespace AlchemyImpl
     IAlchemy* g_RuntimeAlchemy = nullptr;
     void* g_RuntimeUnknown = nullptr;
     IFxEffectLibrary* g_RuntimeEffectLibrary = nullptr;
-    CI3DMathEngine* g_G3DMath = nullptr;    // filled by Acquire3DMath
     IDAComponent* g_RootNode = nullptr;  // GetRootNode / detach root
     // An identity 3x3; a null out is ignored.
     // Retail: 0x06206c70
@@ -138,7 +131,8 @@ namespace AlchemyImpl
         if (distance + other.Radius < sphere.Radius)
             return;
         const float radius = (sphere.Radius + other.Radius + distance) * 0.5f;
-        if (distance > BOUNDS_MERGE_MIN_DISTANCE)
+        const float MIN_DISTANCE = 1e-6f;
+        if (distance > MIN_DISTANCE)
             sphere.Center += offset * ((radius - sphere.Radius) / distance);
         sphere.Radius = radius;
     }
@@ -165,25 +159,6 @@ namespace AlchemyImpl
     {
         static CI3DMathEngine* engine = nullptr;
         return MathEngineCached(engine);
-    }
-
-    // Cache this engine separately from Shared3DMath and retry failed acquisitions.
-    CI3DMathEngine* Acquire3DMath()
-    {
-        if (g_G3DMath != nullptr)
-            return g_G3DMath;
-        ICOManager* manager = DACOM_Acquire();
-        if (manager == nullptr)
-            return nullptr;
-        MathDesc desc;
-        desc.Size = sizeof(desc);
-        desc.InterfaceName = "3DMathEngine";
-        desc.implementation = nullptr;
-        void* instance = nullptr;
-        if (manager->CreateInstance(&desc, &instance) != GR_OK)
-            return nullptr;
-        g_G3DMath = static_cast<CI3DMathEngine*>(instance);
-        return g_G3DMath;
     }
 
 } // namespace AlchemyImpl

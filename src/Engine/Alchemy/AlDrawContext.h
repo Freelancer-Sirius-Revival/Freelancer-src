@@ -11,7 +11,7 @@
 
 #include "AlchemyInternal.h"
 
-struct ICamera;  // DrawCameraFromCookie
+struct ICamera;
 
 namespace AlchemyImpl
 {
@@ -134,21 +134,10 @@ namespace AlchemyImpl
     extern AlDrawContext g_RectDrawContext;
     extern void* g_DrawVBHandle;
 
-    ICamera* DrawCameraFromCookie();
-    const Transform* GetDrawCameraTransform();
-    // ComputeGeneralInverseTransform: CI3DMathEngine::GeneralInverse on a 12-float
-    // transform; used by oriented/perp/rect.
-    Vector* TransformOrientedBoundsCenter(const Transform& xform, Vector& out,
-                                           const Vector& input);
-    Vector* TransformPerpBoundsCenter(const Transform& xform, Vector& out,
-                                       const Vector& input);
-    Transform* ComputeGeneralInverseTransform(const Transform& source,
-                                              Transform& out, float& outW);
     void ComputeDrawBufferHints();
 
     // ---- Generic COM/VB call-thunk helpers -----------------------------------
     Genresult CallSelectVB(IRPVertexBuffer* vb, void* handle);
-    Genresult CallSetRenderState(IRenderPipeline* pipeline, int state, int value);
     Genresult CallUnlockVB(IRPVertexBuffer* vb, void* handle);
     Genresult CallUnlockIB(IRPIndexBuffer* ib, void* handle);
     Genresult CallSelectIB(IRPIndexBuffer* ib, void* handle, unsigned int baseVertexIndex);
@@ -159,6 +148,4 @@ namespace AlchemyImpl
     void ClearBatchLists();
     Genresult EnqueueAppearanceToList(unsigned long listIndex, IDAComponent* appearance);
     void FlushAppearanceBatches();
-    // cos -> out[0], sin -> out[1].
-    void ComputeSinCos(float angleRadians, float* out);
 }

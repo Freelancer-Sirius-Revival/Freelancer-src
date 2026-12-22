@@ -1,13 +1,11 @@
-// The particle draw side: the draw camera and transform helpers, the buffer hints, the
-// pipeline and vertex-buffer thunks, the sin/cos selection, the draw context (begin, submit,
-// end, draw) and the appearance batch lists.
+// The particle draw side: the buffer hints, the vertex-buffer thunks, the draw context (begin,
+// submit, end, draw) and the appearance batch lists.
 // Declared in AlDrawContext.h.
 //
 // Retail: alchemy.dll, Src\ALIL\ImpFxDrawContext.cpp and Src\Alchemy\Alchemy.cpp.
 
 #include "Shared.h"
 #include "AlDrawContext.h"
-#include "Decomp/BitCast.h"
 #include "Render/ICamera.h"
 
 // CGenericFXObjectBase's definition, for the batch links; included here rather than in
@@ -15,10 +13,7 @@
 #include "GenericFXObjectBase.h"
 
 #include <cstdio>
-#include <cstdlib>
 #include <cstring>
-#include <new>
-#include <xmmintrin.h>
 
 namespace AlchemyImpl
 {
@@ -29,17 +24,6 @@ namespace AlchemyImpl
         // (IRPIndexBuffer::LockIB).
         constexpr std::uintptr_t SCRATCH_INDEX_BUFFER = (std::uintptr_t)-1;
 
-        // The sign bit and the other bits of a float.
-        constexpr unsigned long FLOAT_SIGN_BIT = 0x80000000;
-        constexpr unsigned long FLOAT_MAGNITUDE_MASK = 0x7FFFFFFF;
-
-        // ComputeSinCos: 2/pi turns the angle into quarter turns, and
-        // sin(x * pi/2) ~ x * (c1 + c3 x^2 + c5 x^4 + c7 x^6) on [-1, 1]. Float bits.
-        constexpr unsigned long SINCOS_TWO_OVER_PI_BITS = 0x3F22F983;   // 0.63661975
-        constexpr unsigned long SINCOS_C1_BITS = 0x3FC90FDB;            // pi/2
-        constexpr unsigned long SINCOS_C3_BITS = 0xBF255DE7;            // -0.64596409
-        constexpr unsigned long SINCOS_C5_BITS = 0x3DA335E3;            // 0.079692625
-        constexpr unsigned long SINCOS_C7_BITS = 0xBB996966;            // -0.0046817539
     } // namespace
 
     const unsigned int ALCHEMY_VB_FVF = D3DFVF_XYZ | D3DFVF_DIFFUSE | D3DFVF_TEX1;
@@ -93,45 +77,6 @@ namespace AlchemyImpl
     void* g_DrawVBHandle = nullptr;
 
 
-    // DrawNodes forwards the caller's canonical camera through the draw cookie.
-    ICamera* DrawCameraFromCookie()
-    {
-        return g_DrawCookie;
-    }
-
-    const Transform* GetDrawCameraTransform()
-    {
-        ICamera* camera = DrawCameraFromCookie();
-        if (camera == nullptr)
-            return nullptr;
-        return camera->GetViewTransform();
-    }
-
-    Vector* TransformPerpBoundsCenter(const Transform& xform, Vector& out,
-                                       const Vector& input)
-    {
-        Vector temporary;
-        Shared3DMath()->TransformXform(temporary, xform, input);
-        out = temporary;
-        return &out;
-    }
-
-    Vector* TransformOrientedBoundsCenter(const Transform& xform, Vector& out,
-                                           const Vector& input)
-    {
-        Shared3DMath()->TransformXform(out, xform, input);
-        return &out;
-    }
-
-    Transform* ComputeGeneralInverseTransform(const Transform& source,
-                                              Transform& out, float& outW)
-    {
-        Transform temporary;
-        Shared3DMath()->GeneralInverse(temporary, outW, source);
-        out = temporary;
-        return &out;
-    }
-
     static unsigned long MaxSignedDword(unsigned long left, unsigned long right)
     {
         return (long)left > (long)right ? left : right;
@@ -180,13 +125,6 @@ namespace AlchemyImpl
         return vb->SelectVB(handle);
     }
 
-    Genresult CallSetRenderState(IRenderPipeline* pipeline, int state, int value)
-    {
-        if (pipeline == nullptr)
-            return GR_GENERIC;
-        return pipeline->SetRenderState((D3DRENDERSTATETYPE)state, value);
-    }
-
     Genresult CallUnlockVB(IRPVertexBuffer* vb, void* handle)
     {
         if (vb == nullptr)
@@ -218,8 +156,7 @@ namespace AlchemyImpl
                                                                   startIndex, count);
     }
 
-    // MulTransform of the shared math engine (the one Acquire3DMath hands out) into a local,
-    // then a copy to out.
+    // MulTransform of the shared math engine into a local, then a copy to out.
     // Retail: 0x06208640
     void ComposeTransform(Transform* out, const Transform* a, const Transform& b)
     {
@@ -282,63 +219,6 @@ namespace AlchemyImpl
         index[2] = i2;
         m_IndexCount = (unsigned short)(m_IndexCount + TRIANGLE_INDEX_COUNT);
         m_LockedIndices = index + TRIANGLE_INDEX_COUNT;
-    }
-
-    // A polynomial in float precision. The SSE instructions define the result of the conversion
-    // to integer also for angles out of range.
-    // Retail: 0x0623f590
-    void ComputeSinCos(float angleRadians, float* out)
-    {
-        const unsigned long angleBits = BitCast<unsigned long>(angleRadians);
-        const unsigned long absBits = angleBits & FLOAT_MAGNITUDE_MASK;
-        const float absAngle = BitCast<float>(absBits);
-        __m128 cosValue = _mm_load_ss(&absAngle);
-        cosValue = _mm_mul_ss(cosValue, _mm_set_ss(BitCast<float>(SINCOS_TWO_OVER_PI_BITS)));
-        __m128 sinValue = cosValue;
-        cosValue = _mm_add_ss(cosValue, _mm_set_ss(1.0f));
-        const int cosQuadrant = _mm_cvtt_ss2si(cosValue);
-        const int sinQuadrant = _mm_cvtt_ss2si(sinValue);
-        const unsigned long cosSign =
-            ((unsigned long)cosQuadrant << 30) & FLOAT_SIGN_BIT;
-        const unsigned long sinSign = (angleBits & FLOAT_SIGN_BIT) ^
-            (((unsigned long)sinQuadrant << 30) & FLOAT_SIGN_BIT);
-        const __m128 cosQuadrantFloat = _mm_cvtsi32_ss(_mm_setzero_ps(), cosQuadrant);
-        const __m128 sinQuadrantFloat = _mm_cvtsi32_ss(_mm_setzero_ps(), sinQuadrant);
-        cosValue = _mm_sub_ss(cosValue, cosQuadrantFloat);
-        if ((cosQuadrant & 1) != 0)
-            cosValue = _mm_sub_ss(_mm_set_ss(1.0f), cosValue);
-        sinValue = _mm_sub_ss(sinValue, sinQuadrantFloat);
-        if ((sinQuadrant & 1) != 0)
-            sinValue = _mm_sub_ss(_mm_set_ss(1.0f), sinValue);
-
-        __m128 cosFactor = cosValue;
-        cosValue = _mm_mul_ss(cosValue, cosValue);
-        __m128 sinFactor = sinValue;
-        sinValue = _mm_mul_ss(sinValue, sinValue);
-        BitCopy(out[0], cosSign);
-        const __m128 cosSquare = cosValue;
-        cosValue = _mm_mul_ss(cosValue, _mm_set_ss(BitCast<float>(SINCOS_C7_BITS)));
-        const __m128 sinSquare = sinValue;
-        sinValue = _mm_mul_ss(sinValue, _mm_set_ss(BitCast<float>(SINCOS_C7_BITS)));
-        cosValue = _mm_add_ss(cosValue, _mm_set_ss(BitCast<float>(SINCOS_C5_BITS)));
-        BitCopy(out[1], sinSign);
-        sinValue = _mm_add_ss(sinValue, _mm_set_ss(BitCast<float>(SINCOS_C5_BITS)));
-        cosValue = _mm_mul_ss(cosValue, cosSquare);
-        const __m128 cosSignValue = _mm_load_ss(&out[0]);
-        sinValue = _mm_mul_ss(sinValue, sinSquare);
-        const __m128 sinSignValue = _mm_load_ss(&out[1]);
-        cosValue = _mm_add_ss(cosValue, _mm_set_ss(BitCast<float>(SINCOS_C3_BITS)));
-        sinValue = _mm_add_ss(sinValue, _mm_set_ss(BitCast<float>(SINCOS_C3_BITS)));
-        cosValue = _mm_mul_ss(cosValue, cosSquare);
-        cosFactor = _mm_or_ps(cosFactor, cosSignValue);
-        sinValue = _mm_mul_ss(sinValue, sinSquare);
-        sinFactor = _mm_or_ps(sinFactor, sinSignValue);
-        cosValue = _mm_add_ss(cosValue, _mm_set_ss(BitCast<float>(SINCOS_C1_BITS)));
-        sinValue = _mm_add_ss(sinValue, _mm_set_ss(BitCast<float>(SINCOS_C1_BITS)));
-        cosValue = _mm_mul_ss(cosValue, cosFactor);
-        sinValue = _mm_mul_ss(sinValue, sinFactor);
-        _mm_store_ss(&out[0], cosValue);
-        _mm_store_ss(&out[1], sinValue);
     }
 
     // The requested counts are stored before the capacity checks (signed comparisons); an

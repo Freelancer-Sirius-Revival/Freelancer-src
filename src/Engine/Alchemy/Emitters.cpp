@@ -401,7 +401,7 @@ namespace AlchemyImpl
         // 1 / emitNowF stays in double for the per-particle step and is rounded to float for
         // the time step.
         Vector delta = { 0.0f, 0.0f, 0.0f };
-        Acquire3DMath()->InverseTransform(delta,
+        Shared3DMath()->InverseTransform(delta,
                                           m_NodeWorldXform,
                                           m_PrevNodePos);
         const double invCountExt = 1.0 / (double)emitNowF;

@@ -9,143 +9,21 @@
 
 #include "Shared.h"
 #include "Ramp.h"
-#include "Decomp/BitCast.h"
 #include "Render/ICamera.h"
 
-#include <cstdint>
 #include <cstring>
+#include <utility>
 
 namespace AlchemyImpl
 {
-    // The compare raises INVALID for quiet NaNs and still treats unordered as
-    // unequal. Plain != compiles to a quiet compare, so keep ordered relational comparisons.
-    // Release /O2 reverses constant/field operands and x87 condition flags without this scope.
-#pragma optimize("", off)
-#pragma float_control(except, on, push)
-    __declspec(noinline) bool IsNonzeroParticleField(const float& value)
+    // The frame's texture positions, mirrored as the flip properties say.
+    static void FlipFrame(unsigned long flags, TextureFrame* frame)
     {
-        return value <= 0.0f ? value < 0.0f : true;
+        if ((flags & APP_FLAG_FLIP_TEX_U) != 0)
+            std::swap(frame->U0, frame->U1);
+        if ((flags & APP_FLAG_FLIP_TEX_V) != 0)
+            std::swap(frame->V0, frame->V1);
     }
-
-    // Perp/Rect frame flips convert only one side through x87; UV words may be sNaN/subnormal.
-    __declspec(noinline) double LoadAppearanceScalar(const float& value)
-    {
-        return value;
-    }
-
-    // Perp's distance keeps the XYZ sum in double; Rect's inline YZX sum is rounded to
-    // float.
-    __declspec(noinline) void MergePerpRectBoundsSphere(BoundingSphere* sphere,
-        const Vector& center, const float& radius, PerpRectBoundsDistance distanceKind)
-    {
-        const double differenceZ = (double)center.z - sphere->Center.z;
-        const double differenceY = (double)center.y - sphere->Center.y;
-        const double differenceX = (double)center.x - sphere->Center.x;
-        float difference[3];
-        difference[0] = (float)differenceX;
-        difference[1] = (float)differenceY;
-        difference[2] = (float)differenceZ;
-        double lengthSquared;
-        float roundedLengthSquared;
-        if (distanceKind == PerpRectBoundsDistance::PERP_UNROUNDED_XYZ)
-        {
-            const double squareX = (double)difference[0] * difference[0];
-            const double squareY = (double)difference[1] * difference[1];
-            const double sumXy = squareX + squareY;
-            const double squareZ = (double)difference[2] * difference[2];
-            lengthSquared = sumXy + squareZ;
-            roundedLengthSquared = (float)lengthSquared;
-        }
-        else
-        {
-            const double squareY = (double)difference[1] * difference[1];
-            const double squareZ = (double)difference[2] * difference[2];
-            const double sumYz = squareY + squareZ;
-            const double squareX = (double)difference[0] * difference[0];
-            roundedLengthSquared = (float)(sumYz + squareX);
-            lengthSquared = roundedLengthSquared;
-        }
-        const double inverseLength = AppearanceInverseLength(lengthSquared, roundedLengthSquared);
-        const double distance = inverseLength * lengthSquared;
-        const float roundedDistance = (float)distance;
-        // Each test below takes its branch only for an ordered result.
-        if (distance + sphere->Radius < radius)
-        {
-            sphere->Center = center;
-            sphere->Radius = radius;
-            return;
-        }
-        if ((double)radius + roundedDistance < sphere->Radius)
-            return;
-        const float newRadius = (float)(
-            (((double)radius + sphere->Radius) + roundedDistance) * 0.5);
-        if (!((double)roundedDistance <= BOUNDS_MERGE_MIN_DISTANCE))
-        {
-            const double inverseDistance = 1.0 / roundedDistance;
-            difference[0] = (float)(inverseDistance * difference[0]);
-            difference[1] = (float)(inverseDistance * difference[1]);
-            difference[2] = (float)(inverseDistance * difference[2]);
-            const float step = (float)((double)newRadius - sphere->Radius);
-            const double stepZ = (double)step * difference[2];
-            const double stepY = (double)step * difference[1];
-            const double stepX = (double)step * difference[0];
-            float offset[3];
-            offset[0] = (float)stepX;
-            offset[1] = (float)stepY;
-            offset[2] = (float)stepZ;
-            sphere->Center.x = (float)((double)offset[0] + sphere->Center.x);
-            sphere->Center.y = (float)((double)offset[1] + sphere->Center.y);
-            sphere->Center.z = (float)((double)offset[2] + sphere->Center.z);
-        }
-        sphere->Radius = newRadius;
-    }
-#pragma float_control(pop)
-#pragma optimize("", on)
-
-    // Pipeline calls CFXPerpAppearance::DrawOrEnqueue makes: SetTextureStageTexture and
-    // SetModelview.
-    void CallRenderPipelineSetTexture(IRenderPipeline* pipeline, int stage, RpTextureHandle* handle)
-    {
-        if (pipeline == nullptr)
-            return;
-        pipeline->SetTextureStageTexture(stage, handle);
-    }
-
-    void CallRenderPipelineSetTransform(IRenderPipeline* pipeline, const Transform* xform)
-    {
-        if (pipeline == nullptr || xform == nullptr)
-            return;
-        pipeline->SetModelview(xform);
-    }
-
-    namespace
-    {
-        // Copy one UV endpoint bit for bit. Only the other passes through a float load.
-        void FlipAxis(float& loaded, float& copied)
-        {
-            const std::uint32_t bits = BitCast<std::uint32_t>(copied);
-            copied = (float)LoadAppearanceScalar(loaded);
-            BitCopy(loaded, bits);
-        }
-
-        void FlipFrame(unsigned long flags, TextureFrame* frameBlock, bool loadEnd)
-        {
-            if ((flags & APP_FLAG_FLIP_TEX_U) != 0)
-            {
-                if (loadEnd)
-                    FlipAxis(frameBlock->U1, frameBlock->U0);
-                else
-                    FlipAxis(frameBlock->U0, frameBlock->U1);
-            }
-            if ((flags & APP_FLAG_FLIP_TEX_V) != 0)
-            {
-                if (loadEnd)
-                    FlipAxis(frameBlock->V1, frameBlock->V0);
-                else
-                    FlipAxis(frameBlock->V0, frameBlock->V1);
-            }
-        }
-    } // namespace
 
     void SubmitQuad(AlDrawContext& context, const Vector (&corners)[QUAD_VERTEX_COUNT],
                     unsigned long diffuse, const TextureFrame& frame, QuadTextureOrder order)
@@ -163,13 +41,6 @@ namespace AlchemyImpl
         }
         // The opposite winding to SubmitQuadIndices.
         context.SubmitQuadIndices(indices[3], indices[2], indices[1], indices[0]);
-    }
-
-    // The billboard lists use the opposite winding to SubmitQuadIndices.
-    void StoreQuadIndices(AlDrawContext& context, unsigned short i0, unsigned short i1,
-                          unsigned short i2, unsigned short i3)
-    {
-        context.SubmitQuadIndices(i3, i2, i1, i0);
     }
 
     // ---- The property sets' tables ----
@@ -628,7 +499,7 @@ namespace AlchemyImpl
 
     void CFXBillboardAppearance::UpdateSpriteTexture(float dt, INestedSingleRamp* CAppearanceRampDescriptor::*commonFrame)
     {
-        m_Age = (float)((double)dt + m_Age);
+        m_Age += dt;
         if (m_EmitterRefCount == 0 && m_InstanceListHead == nullptr)
             m_NodeFlags |= NODE_FLAG_LIFETIME_OVER;
 
@@ -644,13 +515,11 @@ namespace AlchemyImpl
         }
 
         // Common frames follow the node's age. Per-particle frames follow each particle's lifetime.
-        const float position = (float)ForwardAppearanceSingleEval(
-            m_Descriptor->*commonFrame, m_AppearanceOuterTime, m_Age);
+        const float position = (float)EvalRamp(m_Descriptor->*commonFrame, m_Age);
         if (m_Texture.GetFrameCount() != 1 && m_Texture.GetHandle() != FXTextureWrapper::NO_HANDLE)
         {
-            const std::uint32_t span = m_Texture.GetFrameCount() - 1u;
-            const std::int64_t frame = (std::int64_t)((double)span * position);
-            m_Texture.FetchFrame(g_TextureLibrary, (int)frame);
+            const int lastFrame = m_Texture.GetFrameCount() - 1;
+            m_Texture.FetchFrame(g_TextureLibrary, (int)((double)lastFrame * position));
         }
     }
 
@@ -659,34 +528,29 @@ namespace AlchemyImpl
         return m_Texture.GetFrameCount() != 1 && (m_Descriptor->Flags & APP_FLAG_USE_COMMON_TEX_FRAME) == 0;
     }
 
-    void CFXBillboardAppearance::LoadSpriteFrame(TextureFrame* frameBlock) const
+    void CFXBillboardAppearance::LoadSpriteFrame(TextureFrame* frame) const
     {
-        *frameBlock = m_Texture.GetFrame();
-        FlipFrame(m_Descriptor->Flags, frameBlock, false);
+        *frame = m_Texture.GetFrame();
+        FlipFrame(m_Descriptor->Flags, frame);
     }
 
-    bool CFXBillboardAppearance::UpdateParticleFrame(INestedSingleRamp* ramp, const float& innerTime,
-                                                    int& lastFrame, TextureFrame* frameBlock)
+    bool CFXBillboardAppearance::UpdateParticleFrame(INestedSingleRamp* ramp, float lifeShare, int& lastIndex,
+                                                    TextureFrame* frame)
     {
-        const double position = ForwardAppearanceSingleEval(ramp, m_AppearanceOuterTime, innerTime);
-        const std::int32_t span = (std::int32_t)(m_Texture.GetFrameCount() - 1u);
-        const int frame = (int)(std::int64_t)(position * span);
-        if (frame == lastFrame)
+        const int index = (int)(EvalRamp(ramp, lifeShare) * (m_Texture.GetFrameCount() - 1));
+        if (index == lastIndex)
             return false;
 
-        lastFrame = frame;
-        m_Texture.LookupFrame(frame, frameBlock);
-        // Only Perp and Oriented reverse which UV endpoint gets converted on a frame change.
-        const bool loadEnd = m_PropertyClass == &PERP_CLASS || m_PropertyClass == &ORIENTED_CLASS;
-        FlipFrame(m_Descriptor->Flags, frameBlock, loadEnd);
+        lastIndex = index;
+        m_Texture.LookupFrame(index, frame);
+        FlipFrame(m_Descriptor->Flags, frame);
         return true;
     }
 
-    unsigned long CFXBillboardAppearance::ParticleDiffuse(const float& innerTime, float alpha) const
+    unsigned long CFXBillboardAppearance::ParticleDiffuse(float lifeShare, float alpha) const
     {
-        const unsigned long color = ForwardAppearanceColorEval(m_Descriptor->ColorRamp, m_AppearanceOuterTime, innerTime);
-        const std::int64_t alphaByte = (std::int64_t)((double)alpha * 255.0);
-        return color | ((unsigned long)alphaByte << 24);
+        const unsigned long color = m_Descriptor->ColorRamp->EvalPacked(m_AppearanceOuterTime, lifeShare);
+        return color | ((unsigned long)(int)((double)alpha * 255.0) << 24);
     }
 
     // ---- The six billboard set builders ----
