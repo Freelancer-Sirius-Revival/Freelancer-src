@@ -91,7 +91,10 @@ CRandomMissionObject::CRandomMissionObject(unsigned int const* controllerID,
     SetPlayer(m_Data->PlayerID);
     for (int index = 0; index < (int)m_PlayerStates.size(); ++index)
     {
+        // A group member at the character selection has no record. SPACE_ENTER creates it.
         CMissionPlayer* record = CMissionObject::GetOrCreatePlayer(m_PlayerStates[index]->GetPlayerID());
+        if (record == nullptr)
+            continue;
         if (record->GetForceResendObjectives())
             record->SetForceResendObjectives(false);
         record->SendPlaceholderObjective();
@@ -115,7 +118,7 @@ CRandomMissionObject::~CRandomMissionObject()
 CMissionPlayer* CRandomMissionObject::GetOrCreatePlayer(unsigned int playerID)
 {
     CMissionPlayer* record = CMissionObject::GetOrCreatePlayer(playerID);
-    if (record->GetForceResendObjectives())
+    if (record != nullptr && record->GetForceResendObjectives())
         record->SetForceResendObjectives(false);
     return record;
 }
@@ -588,7 +591,9 @@ void CRandomMissionObject::AddGroupMember(unsigned int playerID)
     state->GetName(&name);
     AddPlayerName(name);
     state->JoinMission(&ControllerID, 0, false, 0);
-    GetOrCreatePlayer(state->GetPlayerID())->SendPlaceholderObjective();
+    CMissionPlayer* const record = GetOrCreatePlayer(state->GetPlayerID());
+    if (record != nullptr)
+        record->SendPlaceholderObjective();
     unsigned int const target = state->GetPlayerID();
     {
         FmtStr empty;
@@ -629,7 +634,9 @@ bool CRandomMissionObject::OnStateEvent(CSMEventData const* event, int const& st
             static_cast<pub::Controller::SpaceEnterMessage const*>(controller->DataPtr);
         if (m_PlayerStateMap.find(spaceEnter->PlayerID) != m_PlayerStateMap.end())
         {
-            GetOrCreatePlayer(spaceEnter->PlayerID)->ClearObjectives();
+            CMissionPlayer* const record = GetOrCreatePlayer(spaceEnter->PlayerID);
+            if (record != nullptr)
+                record->ClearObjectives();
             RefreshObjectives(spaceEnter->PlayerID);
         }
         if (m_ElapsedTime <= m_Data->FlagTime)

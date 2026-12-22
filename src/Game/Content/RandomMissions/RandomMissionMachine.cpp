@@ -1204,7 +1204,11 @@ void CRmRuntimeMachine::SendPlaceholderObjectives()
 {
     std::vector<CContentPlayerState*> players = *GetMissionPlayers();
     for (CContentPlayerState* player : players)
-        m_Mission->GetOrCreatePlayer(player->GetPlayerID())->SendPlaceholderObjective();
+    {
+        CMissionPlayer* const record = m_Mission->GetOrCreatePlayer(player->GetPlayerID());
+        if (record != nullptr)
+            record->SendPlaceholderObjective();
+    }
 }
 
 // Replaces only the mission's part of the list. Only players in this system get a change.
@@ -1252,8 +1256,10 @@ void CRmRuntimeMachine::UpdatePlayerObjectives(unsigned int playerID)
         replaced = true;
     }
 
+    // A player at the character selection is in no system.
     CContentPlayerState* state = player->PlayerState;
-    if (state->GetSystemRecord()->GetSystemID() != GetSystemID())
+    CSystemInfo* const playerSystem = state->GetSystemRecord();
+    if (playerSystem == nullptr || playerSystem->GetSystemID() != GetSystemID())
         return;
 
     bool pathChanged = false;

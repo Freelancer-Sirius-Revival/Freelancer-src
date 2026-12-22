@@ -131,11 +131,11 @@ GuideRouteStatus CPatrolRoute::Update(std::list<CObjListDirective*>* out)
     }
     else if (m_State == PATROL_ROUTE_GOTO)
     {
-        CObjListDirective** active = m_Ship->GetActiveDirectiveSlot();
-        if ((*active)->GetType() == OBJLIST_GOTO_VEC)
+        // A new leader that takes over the guide may not have had a directive yet.
+        CObjListDirective* const active = *m_Ship->GetActiveDirectiveSlot();
+        if (active != nullptr && active->GetType() == OBJLIST_GOTO_VEC)
         {
-            Vector const destination =
-                static_cast<CObjListGotoVec*>(*m_Ship->GetActiveDirectiveSlot())->Op.Destination;
+            Vector const destination = static_cast<CObjListGotoVec*>(active)->Op.Destination;
             Vector const& point = m_Path->Points[m_NextPoint];
             double const dx = (double)destination.x - point.x;
             double const dy = (double)destination.y - point.y;
@@ -365,7 +365,7 @@ void CCargoScanRoute::SetShip(CContentNpcShip* ship)
 
     unsigned int affiliation = ship->ReputationHandle->GetAffiliation();
     CFactionProps* props = GetFactionProps(&affiliation);
-    if (props->ScanForCargo.empty())
+    if (props == nullptr || props->ScanForCargo.empty())
     {
         if (m_State != SCAN_OFF)
             Reset();

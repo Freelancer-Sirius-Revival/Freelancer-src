@@ -209,6 +209,11 @@ FixedString<0x40> __cdecl MakeObjectReferenceName(GcsObjectReference kind, CCont
         result = name;
         unsigned int affiliation = object->ReputationHandle->GetAffiliation();
         CFactionProps* const props = GetFactionProps(&affiliation);
+        if (props == nullptr)
+        {
+            result.Clear();
+            return result;
+        }
         result.Append(props->Legality == FACTION_LEGALITY_LAWFUL ? "_leg" : "_ill");
         return result;
     }

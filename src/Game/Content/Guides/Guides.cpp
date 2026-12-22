@@ -488,10 +488,10 @@ GuideRouteStatus CTradeRoute::Update(std::list<CObjListDirective*>* out)
         }
         case TRADE_ROUTE_GOTO:
         {
-            CObjListDirective** active = m_Ship->GetActiveDirectiveSlot();
+            CObjListDirective* const active = *m_Ship->GetActiveDirectiveSlot();
             Vector from;
-            if ((*active)->GetType() == OBJLIST_GOTO_VEC)
-                from = static_cast<CObjListGotoVec*>(*active)->Op.Destination;
+            if (active != nullptr && active->GetType() == OBJLIST_GOTO_VEC)
+                from = static_cast<CObjListGotoVec*>(active)->Op.Destination;
             else
                 from = GetShipPosition(m_Ship);
             BuildPathDirectives(m_Ship->GetSystem(), &from, &m_Center, out, &m_Range);

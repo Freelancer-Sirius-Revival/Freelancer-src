@@ -196,17 +196,6 @@ CContentNpcShip::CContentNpcShip(ContentNpcShipParams const* params)
     personalize.ValueSet = 1;
     personalize.Value = params->PilotPersonality;
 
-    // These values are overwritten below by the personality of params.
-    unsigned int affiliation = ReputationHandle->GetAffiliation();
-    CFactionProps* factionProps = GetFactionProps(&affiliation);
-    m_Personality.JobParams.ScanForCargoCount = 0;
-    for (FactionScanCargo const& cargo : factionProps->ScanForCargo)
-    {
-        if (m_Personality.JobParams.ScanForCargoCount >= 16)
-            break;
-        m_Personality.JobParams.ScanForCargo[m_Personality.JobParams.ScanForCargoCount] = cargo.Archetype;
-        ++m_Personality.JobParams.ScanForCargoCount;
-    }
     m_Personality = params->PilotPersonality;
 
     int stateGraph = params->StateGraph;
@@ -291,6 +280,8 @@ int CContentNpcShip::GetScanForCargo(unsigned int* out, int maxCount)
 {
     unsigned int affiliation = ReputationHandle->GetAffiliation();
     CFactionProps* factionProps = GetFactionProps(&affiliation);
+    if (factionProps == nullptr)
+        return 0;
     int count = 0;
     for (FactionScanCargo const& cargo : factionProps->ScanForCargo)
     {

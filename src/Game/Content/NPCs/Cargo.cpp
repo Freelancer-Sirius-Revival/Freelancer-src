@@ -447,6 +447,9 @@ void __cdecl GenerateCargo(ContentNpcShipParams* params, std::vector<CargoPick>*
         ++attempt;
         unsigned int faction = params->ReputationHandle->GetAffiliation();
         CFactionProps* const props = GetFactionProps(&faction);
+        // A ship without a reputation belongs to no faction.
+        if (props == nullptr)
+            return;
         bool picked = false;
         unsigned int good = 0;
         unsigned int returnGood = 0;

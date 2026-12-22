@@ -599,7 +599,9 @@ namespace
                 CancelDockingBehindLeader(ship, ship->GetFormationID());
                 ship->SetFormation(NO_FORMATION_ID, 0, nullptr);
             }
-            ResetFormationState(static_cast<CContentShipBase*>(system->FindShip(request->ShipID)));
+            // The ship can be gone already.
+            if (ship != nullptr)
+                ResetFormationState(ship);
             if (!pub::SinglePlayer())
                 break;
             CContentPlayerState* player = FindContentPlayerStateByShip(&request->ShipID);
