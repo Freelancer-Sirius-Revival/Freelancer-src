@@ -703,7 +703,6 @@ Genresult CTextureLibrary::LoadLegacyTextureRecord(IFileSystem* rootFileSystem,
     if (!ReadTextureProperty(textureFileSystem, "Texture count", &textureCount, sizeof(textureCount)))
         return GR_NOT_FOUND;
     std::vector<TextureEntry*> children;
-    children.reserve(textureCount);
     for (unsigned long index = 0; index < textureCount; ++index)
     {
         const std::string childName = std::string(name) + "_" + std::to_string(index);
@@ -728,23 +727,36 @@ Genresult CTextureLibrary::LoadLegacyTextureRecord(IFileSystem* rootFileSystem,
     // The textures of the frames keep their references after an error.
     if (!ReadTextureProperty(textureFileSystem, "Frame count", &frameCount, sizeof(frameCount)))
         return GR_GENERIC;
-    StoredTextureFrame defaultFrame = {};
-    defaultFrame.UV[2] = 1.0f;
-    defaultFrame.UV[3] = 1.0f;
-    std::vector<StoredTextureFrame> frames(frameCount, defaultFrame);
-    unsigned long frameBytes = frameCount * sizeof(StoredTextureFrame);
     FileSystemDesc rectDesc = MakeTextureDescriptor("Frame rects");
     const int rectHandle = textureFileSystem->OpenByDesc(&rectDesc);
     if (rectHandle == NO_FILE_HANDLE)
         return GR_GENERIC;
-    if (frameBytes == 0)
-        frameBytes = textureFileSystem->GetSize((unsigned long)rectHandle, 0);
+    if (frameCount == 0 ||
+        textureFileSystem->GetSize((unsigned long)rectHandle, 0) / sizeof(StoredTextureFrame) < frameCount)
+    {
+        textureFileSystem->CloseFile((unsigned long)rectHandle);
+        return GR_GENERIC;
+    }
+    StoredTextureFrame defaultFrame = {};
+    defaultFrame.UV[2] = 1.0f;
+    defaultFrame.UV[3] = 1.0f;
+    std::vector<StoredTextureFrame> frames(frameCount, defaultFrame);
+    const unsigned long frameBytes = frameCount * sizeof(StoredTextureFrame);
     unsigned long bytesRead = 0;
     const int readResult = textureFileSystem->Read((unsigned long)rectHandle,
                                                   frames.data(), frameBytes, &bytesRead, 0);
     textureFileSystem->CloseFile((unsigned long)rectHandle);
     if (readResult == 0 || bytesRead != frameBytes)
         return GR_GENERIC;
+    for (const StoredTextureFrame& frame : frames)
+    {
+        if (frame.ChildIndex >= textureCount)
+        {
+            g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:texture '%s': a frame uses texture %u of %u\n",
+                    __FILE__, __LINE__, name, frame.ChildIndex, textureCount);
+            return GR_GENERIC;
+        }
+    }
     TextureEntry* entry = new TextureEntry();
     entry->SetName(name);
     *out = entry;
@@ -816,6 +828,12 @@ namespace
         }
     };
 
+    // The size of the next mip level.
+    unsigned long HalfTextureSize(unsigned long size)
+    {
+        return size > 1 ? size / 2 : 1;
+    }
+
     struct TextureDDSCursor
     {
         const unsigned char* Pixels;
@@ -831,10 +849,41 @@ namespace
             Bytes >>= 2;
             if (Bytes < MinimumBlock)
                 Bytes = MinimumBlock;
-            Width >>= 1;
-            Height >>= 1;
+            Width = HalfTextureSize(Width);
+            Height = HalfTextureSize(Height);
         }
     };
+
+    unsigned long DDSBlockCount(unsigned long size)
+    {
+        return (size + DXT_BLOCK_WIDTH - 1) / DXT_BLOCK_WIDTH;
+    }
+
+    // In bytes, for a row of pixels or of 4 x 4 blocks.
+    unsigned long DDSLevelPitch(const TextureDDSCursor& cursor, bool pitchFlag, unsigned long bitsPerPixel)
+    {
+        return pitchFlag ? bitsPerPixel / 8 * cursor.Width : cursor.Bytes / DDSBlockCount(cursor.Width);
+    }
+
+    // Returns how many of the levels from cursor on lie completely in the next available bytes.
+    unsigned long CountDDSLevelsInFile(TextureDDSCursor cursor, unsigned long available, bool pitchFlag,
+                                       unsigned long bitsPerPixel, unsigned long levels)
+    {
+        unsigned long long offset = 0;
+        for (unsigned long level = 0; level < levels; ++level)
+        {
+            const unsigned long rows = pitchFlag ? cursor.Height : DDSBlockCount(cursor.Height);
+            const unsigned long pitch = DDSLevelPitch(cursor, pitchFlag, bitsPerPixel);
+            const unsigned long rowBytes =
+                pitchFlag ? pitch : DDSBlockCount(cursor.Width) * cursor.MinimumBlock;
+            const unsigned long long bytes = (unsigned long long)pitch * (rows - 1) + rowBytes;
+            if (rows == 0 || offset + bytes > available)
+                return level;
+            offset += cursor.Bytes;
+            cursor.Advance();
+        }
+        return levels;
+    }
 
     void TextureDDSWarning(int line, const char* format, const char* name, int mip = 0)
     {
@@ -871,8 +920,8 @@ unsigned long CTextureLibrary::SelectTextureMipLevels(unsigned long* width, unsi
 
     while (*width > limit || *height > limit)
     {
-        *width >>= 1;
-        *height >>= 1;
+        *width = HalfTextureSize(*width);
+        *height = HalfTextureSize(*height);
         ++count;
     }
     return count;
@@ -958,6 +1007,22 @@ Genresult CTextureLibrary::LoadDDSTexture(IFileSystem* fileSystem, const char* n
         if ((int)levels <= 0)
             return GR_GENERIC;
     }
+    TextureDDSCursor cursor = {map.View + sizeof(DDSFileHeader),
+        pitchFlag ? header->PitchOrLinearSize * header->Height : header->PitchOrLinearSize,
+        minimumBlock, header->Width, header->Height};
+    const unsigned long levelsInFile =
+        CountDDSLevelsInFile(cursor, map.Size - sizeof(DDSFileHeader), pitchFlag,
+                             header->PixelFormat.RGBBitCount, skip + levels);
+    if (levelsInFile < skip + levels)
+    {
+        TextureDDSWarning(__LINE__, "load_dds_mips: %s: the file ends in mip level %d\n", name,
+                          (int)levelsInFile);
+        if (levelsInFile <= skip)
+            return GR_GENERIC;
+        levels = levelsInFile - skip;
+    }
+    for (unsigned long index = 0; index < skip; ++index)
+        cursor.Advance();
     unsigned long destinationWidth;
     unsigned long destinationHeight;
     SelectTextureDimensions(width, height, &destinationWidth, &destinationHeight);
@@ -970,16 +1035,10 @@ Genresult CTextureLibrary::LoadDDSTexture(IFileSystem* fileSystem, const char* n
         TextureDDSWarning(__LINE__, "load_dds_mips: %s: failed to create texture!", name);
         return GR_GENERIC;
     }
-    TextureDDSCursor cursor = {map.View + sizeof(DDSFileHeader),
-        pitchFlag ? header->PitchOrLinearSize * header->Height : header->PitchOrLinearSize,
-        minimumBlock, header->Width, header->Height};
-    for (unsigned long index = 0; index < skip; ++index)
-        cursor.Advance();
     unsigned int uploadFormat = sourceFormat;
     for (unsigned long level = 0; level < levels; ++level)
     {
-        const unsigned long pitch = pitchFlag ? header->PixelFormat.RGBBitCount / 8 * cursor.Width
-            : cursor.Bytes / ((cursor.Width + DXT_BLOCK_WIDTH - 1) / DXT_BLOCK_WIDTH);
+        const unsigned long pitch = DDSLevelPitch(cursor, pitchFlag, header->PixelFormat.RGBBitCount);
         if (m_Pipeline->SetTextureLevelData(handle, level, cursor.Width, cursor.Height, pitch,
                                           &uploadFormat, cursor.Pixels, nullptr, nullptr) < 0)
         {
