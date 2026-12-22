@@ -370,7 +370,7 @@ namespace
 
 // Attach the beam in local space and seed its animation from the projectile speed.
 // Retail: 0x0053f340
-void CClientBeamGameobj::ActivateEffects(Vector const* lookDir, unsigned char useLookDir)
+void CClientBeamGameobj::ActivateEffects(Vector const* lookDir, bool useLookDir)
 {
     // The projectile object's archetype companion; a null
     // companion goes straight to CClientProjectileGameobj::PostCreateInit.
@@ -380,7 +380,7 @@ void CClientBeamGameobj::ActivateEffects(Vector const* lookDir, unsigned char us
     if (companion != nullptr)
     {
         Transform localXform;
-        if (useLookDir == 0)
+        if (!useLookDir)
         {
             MatrixSetIdentity(localXform.rotation);
         }

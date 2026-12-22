@@ -108,11 +108,11 @@ void CCliLauncherFX::FireProjectiles(Vector const* target)
         // The player's own launcher looks along ComputeProjectilePosAndVelocityOneBarrel's
         // velocity; any other along the launch velocity.
         Vector lookDir = info.Velocity;
-        unsigned char useLook = 0;
+        bool useLook = false;
         if (static_cast<IObjRW*>(m_Host) == GetPlayerObjRW())
         {
             Vector pos;
-            useLook = 1;
+            useLook = true;
             launch->ComputeProjectilePosAndVelocityOneBarrel(pos, lookDir,
                                                               (int)barrel, *target);
         }
@@ -125,7 +125,7 @@ void CCliLauncherFX::FireProjectiles(Vector const* target)
 }
 
 // Retail: 0x0052d410
-unsigned char CCliLauncherFX::TryFire(Vector const* target)
+bool CCliLauncherFX::TryFire(Vector const* target)
 {
     // The gun's TryFire calls it directly. No test of the equipment.
     CELauncher* const launch = LaunchEquip();
@@ -146,13 +146,13 @@ unsigned char CCliLauncherFX::TryFire(Vector const* target)
                 if (item != nullptr)
                 {
                     int const perFire = (int)launch->GetProjectilesPerFire();
-                    unsigned char const moreThanOneShot = (item->GetCount() > perFire) ? 1 : 0;
+                    bool const moreThanOneShot = item->GetCount() > perFire;
                     RemovePlayerEquip(moreThanOneShot, item->GetID(), perFire);
                 }
             }
         }
         StarSysNoteTargetChange(m_Host->GetID());
-        return 1;
+        return true;
     }
     if (result == FIRE_NO_AMMO)
     {
@@ -162,7 +162,7 @@ unsigned char CCliLauncherFX::TryFire(Vector const* target)
         {
             PlayClientSoundArch(m_DryFireSoundArch, nullptr, nullptr, false);
         }
-        return 0;
+        return false;
     }
     if (result > FIRE_MUZZLE_CONE && result <= FIRE_CLOAK_ACTIVE)
     {
@@ -171,14 +171,14 @@ unsigned char CCliLauncherFX::TryFire(Vector const* target)
         if (static_cast<IObjRW*>(m_Host) == GetPlayerObjRW())
             static_cast<CClientShipGameobj*>(m_Host)->PlayFireFailedSound();
     }
-    return 0;
+    return false;
 }
 
 // Retail: 0x0052dd00
-unsigned char CCliGunFX::TryFire(Vector const* target)
+bool CCliGunFX::TryFire(Vector const* target)
 {
-    unsigned char const fired = CCliLauncherFX::TryFire(target);
-    if (fired != 0)
+    bool const fired = CCliLauncherFX::TryFire(target);
+    if (fired)
     {
         // The munition's Seeker: unguided -> launch.
         CEGun const* const gun = static_cast<CEGun const*>(m_Equip);
@@ -229,7 +229,7 @@ void CCliGunFX::FireDirect(Vector const* target)
 }
 
 // Retail: 0x0052d280
-unsigned char CCliLauncherFX::FireBarrelAim()
+bool CCliLauncherFX::FireBarrelAim()
 {
     CELauncher* const launch = LaunchEquip();
     Vector const pos = launch->GetAvgBarrelPosWS();
@@ -247,8 +247,8 @@ unsigned char CCliLauncherFX::FireBarrelAim()
     aim.y = pos.y + dir.y;
     aim.z = pos.z + dir.z;
     // TryFire (virtual) on it.
-    unsigned char const fired = TryFire(&aim);
-    if (fired == 0)
+    bool const fired = TryFire(&aim);
+    if (!fired)
         return fired;
 
     // One shot record with this equipment's id to the server. With the server connection shut
@@ -434,7 +434,7 @@ void CCliLauncherFX::PlayMuzzleFX()
     barrelXform.translation = barrel->Position;
     effect->Attach(m_Host, barrel->EngineIndex, &barrelXform);
 
-    if (effect->Start(effectArch) == 0)
+    if (!effect->Start(effectArch))
     {
         effect->Release();
         m_MuzzleEffect = nullptr;
@@ -626,7 +626,7 @@ void CCliLauncherFX::PlayBarrelFlashes(Archetype::CCliLauncherArchetype* compani
         barrelXform.rotation = barrel->Orient;
         barrelXform.translation = barrel->Position;
         effect->Attach(m_Host, barrel->EngineIndex, &barrelXform);
-        if (effect->Start(effectArch) == 0)
+        if (!effect->Start(effectArch))
         {
             effect->Release();
             continue;

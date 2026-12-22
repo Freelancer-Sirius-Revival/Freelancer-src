@@ -142,7 +142,7 @@ private:
     IDString m_ID;                  // nickname ("default")
     int m_LayerCount;
     GateTunnelLayer m_Layers[2];
-    unsigned char m_WriteDepthBuffer; // write_depth_buffer (1)
+    bool m_WriteDepthBuffer;          // write_depth_buffer (true)
     int m_NumSplineControlPoints;    // num_spline_control_points (11)
     float m_XRange;                  // x_range (0)
     float m_YRange;                  // y_range (0)

@@ -809,7 +809,7 @@ void CClientShipGameobj::Update(float dt)
     // OBJ_SUN pick the warning below.
     CSolar* const atmosphere = ship->GetAtmosphereSolar();
 
-    if (CreateEffectCompanionAlive(&m_AtmosphereBurnCompanion) != 0)
+    if (CreateEffectCompanionAlive(&m_AtmosphereBurnCompanion))
     {
         // Stop the effect once the ship stops colliding, leaves the atmosphere or is
         // landing (SHIP_FLAG_LANDING).

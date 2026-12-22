@@ -35,14 +35,14 @@ struct CEffectBase
     void AddRef();
     int Release();
     void Attach(IObjRW* owner, int engineIndex, Transform const* localXform);
-    virtual unsigned char Start(EffectArch* arch);
+    virtual bool Start(EffectArch* arch);
     virtual void Kill();
     virtual float GetWorldPos(Vector* out) = 0;
     virtual void SetIntensity(float intensity);
-    virtual unsigned char IsAlive() = 0;
-    virtual unsigned char UpdateVisibility(float dt, CSpaceCamera* cam) = 0;
-    virtual unsigned char TickDraw(float dt, CSpaceCamera* cam) = 0;
-    virtual unsigned char BuildGeometry(CSpaceCamera* cam) = 0;
+    virtual bool IsAlive() = 0;
+    virtual bool UpdateVisibility(float dt, CSpaceCamera* cam) = 0;
+    virtual bool TickDraw(float dt, CSpaceCamera* cam) = 0;
+    virtual bool BuildGeometry(CSpaceCamera* cam) = 0;
     virtual ~CEffectBase();
     static void operator delete(void* memory, size_t size);
 
@@ -85,7 +85,7 @@ struct CEffectBase
     // applied, then the camera's ClassifySphere with the view-space centre and the radius:
     // true when the class is SPHERE_STRADDLING or more (straddling or inside), a signed
     // compare.
-    unsigned char InCameraView(CSpaceCamera* cam);
+    bool InCameraView(CSpaceCamera* cam);
 
     // The world transform (instance × local when watched and attached, else the local
     // transform) copied into *out.

@@ -34,14 +34,14 @@ struct CParticleEffect : CEffectBase
 {
     // typeID is the initial EffectTypeID (0 from the factory).
     explicit CParticleEffect(unsigned typeID);
-    unsigned char Start(EffectArch* effectArch) override;
+    bool Start(EffectArch* effectArch) override;
     void Kill() override;
     float GetWorldPos(Vector* out) override;
     void SetIntensity(float intensity) override;
-    unsigned char IsAlive() override { return 1; }
-    unsigned char UpdateVisibility(float dt, CSpaceCamera* cam) override;
-    unsigned char TickDraw(float dt, CSpaceCamera* cam) override;
-    unsigned char BuildGeometry(CSpaceCamera* cam) override;
+    bool IsAlive() override { return true; }
+    bool UpdateVisibility(float dt, CSpaceCamera* cam) override;
+    bool TickDraw(float dt, CSpaceCamera* cam) override;
+    bool BuildGeometry(CSpaceCamera* cam) override;
     ~CParticleEffect() override;
     virtual void SetLOD(float lod);
 
@@ -69,7 +69,7 @@ public:
     void CleanupAlchemy();
 
     // CreateInstance FxNode + LoadALE + CreateEffect + AttachNode(root).
-    unsigned char CreateAlchemyNodes();
+    bool CreateAlchemyNodes();
 };
 
 // NPC cruise exhaust: a particle effect with a scale of its own. ParticleEffectCreateCruise
@@ -80,7 +80,7 @@ struct CParticleEffectCruise : CParticleEffect
     CParticleEffectCruise();
     float GetWorldPos(Vector* out) override;
     void SetIntensity(float scale) override;
-    unsigned char UpdateVisibility(float dt, CSpaceCamera* cam) override;
+    bool UpdateVisibility(float dt, CSpaceCamera* cam) override;
 
 private:
     float m_CruiseScale;         // 1.0f at construction; SetIntensity stores it
@@ -89,14 +89,14 @@ private:
 struct CJumpParticleEffect : CParticleEffect
 {
     CJumpParticleEffect() : CParticleEffect(EFT_JUMP_EFFECTS) {}
-    unsigned char UpdateVisibility(float dt, CSpaceCamera* cam) override;
+    bool UpdateVisibility(float dt, CSpaceCamera* cam) override;
 };
 
 struct CParticleTunnel : CParticleEffect
 {
     CParticleTunnel() : CParticleEffect(0) {}
-    unsigned char UpdateVisibility(float dt, CSpaceCamera* cam) override;
-    unsigned char TickDraw(float dt, CSpaceCamera* cam) override;
+    bool UpdateVisibility(float dt, CSpaceCamera* cam) override;
+    bool TickDraw(float dt, CSpaceCamera* cam) override;
 };
 
 struct CSpaceCamera;
@@ -122,16 +122,16 @@ CParticleEffect* ParticleTunnelCreate();
 struct CCameraParticles : CEffectBase
 {
     CCameraParticles();
-    unsigned char Start(EffectArch* arch) override;
+    bool Start(EffectArch* arch) override;
     float GetWorldPos(Vector* out) override;
-    unsigned char IsAlive() override { return 1; }
-    unsigned char UpdateVisibility(float dt, CSpaceCamera* cam) override { return 1; }
-    unsigned char TickDraw(float dt, CSpaceCamera* cam) override;
-    unsigned char BuildGeometry(CSpaceCamera* cam) override { return 1; }
+    bool IsAlive() override { return true; }
+    bool UpdateVisibility(float dt, CSpaceCamera* cam) override { return true; }
+    bool TickDraw(float dt, CSpaceCamera* cam) override;
+    bool BuildGeometry(CSpaceCamera* cam) override { return true; }
 
 private:
     float m_Timer;                   // constructor: twice the fade time (0.4f + 0.4f)
-    unsigned char m_StartOpaque;    // constructor 1; Start: distance factor <= 0.0f
+    bool m_StartOpaque;              // constructor true; Start: distance factor <= 0.0f
     CSpaceCamera* m_Camera;          // constructor null; Start: the listener camera
 };
 
@@ -142,13 +142,13 @@ CEffectBase* CameraParticlesCreate();
 
 // Whether the companion is alive: a particle not deactivated, an active sound, or a light
 // without animation keys.
-unsigned char CreateEffectCompanionAlive(EffectCompanion const* companion);
+bool CreateEffectCompanionAlive(EffectCompanion const* companion);
 
 // The createeffect one-shot (particle, sound and light) on CLI_EFFECT_FACTORY_STANDARD. A
 // non-null listOwner gets the companion inserted into its effect list.
-unsigned char CliCreateEffectOneShot(EffectArch* effectArch, CClientGameobj* listOwner,
-                                     int engineIndex, Transform const* localXform,
-                                     EffectCompanion* companionOut);
+bool CliCreateEffectOneShot(EffectArch* effectArch, CClientGameobj* listOwner,
+                            int engineIndex, Transform const* localXform,
+                            EffectCompanion* companionOut);
 
 struct CCliEffectFactory;
 
@@ -166,25 +166,25 @@ struct CCliEffectFactory
     virtual CGameLight* CreateLight() const = 0;
 
     // CliCreateEffectOneShot with its factory explicit.
-    unsigned char CreateEffectOneShotOn(EffectArch* effectArch, CClientGameobj* listOwner, int engineIndex,
-                                        Transform const* localXform, EffectCompanion* companionOut) const;
+    bool CreateEffectOneShotOn(EffectArch* effectArch, CClientGameobj* listOwner, int engineIndex,
+                               Transform const* localXform, EffectCompanion* companionOut) const;
 
     // The world-space one-shot (no list owner, no list insert). Copies localXform into the
     // particle's LocalXform and the light's local transform (or CEngineLight::SetTransform when
     // the light has no engine index); velocity goes to the particle's FrozenVelocity, the
     // sound's SetVelocity and the light's free-motion offset. companionOut may be null
     // (tradelane player leave/approach).
-    unsigned char CreateEffectWorldOneShotOn(EffectArch* effectArch, Transform const* localXform,
-                                             Vector const* velocity, EffectCompanion* companionOut) const;
+    bool CreateEffectWorldOneShotOn(EffectArch* effectArch, Transform const* localXform,
+                                    Vector const* velocity, EffectCompanion* companionOut) const;
 
     // An empty id gives false, else CreateEffectOneShotOn on this factory with
     // FindEffectArch(id).
-    unsigned char CreateEffectFromID(IDString const* id, CClientGameobj* listOwner, int engineIndex,
-                                     Transform const* xform, EffectCompanion* companionOut) const;
+    bool CreateEffectFromID(IDString const* id, CClientGameobj* listOwner, int engineIndex,
+                            Transform const* xform, EffectCompanion* companionOut) const;
     // The world-space twin of CreateEffectFromID: CreateEffectWorldOneShotOn with
     // FindEffectArch(id).
-    unsigned char CreateWorldEffectFromID(IDString const* id, Transform const* xform,
-                                          Vector const* velocity, EffectCompanion* companionOut) const;
+    bool CreateWorldEffectFromID(IDString const* id, Transform const* xform,
+                                 Vector const* velocity, EffectCompanion* companionOut) const;
 };
 
 struct CStandardCliEffectFactory : CCliEffectFactory
@@ -223,5 +223,5 @@ extern CTunnelCliEffectFactory const CLI_EFFECT_FACTORY_TUNNEL;
 // CreateEffectWorldOneShotOn on CLI_EFFECT_FACTORY_STANDARD (the explosion's factory, among others).
 // Camera particles go through CCliEffectFactory::CreateEffectWorldOneShotOn with
 // CLI_EFFECT_FACTORY_CAMERA_PARTICLES.
-unsigned char CliCreateEffectWorldOneShot(EffectArch* effectArch, Transform const* localXform,
-                                          Vector const* velocity, EffectCompanion* companionOut);
+bool CliCreateEffectWorldOneShot(EffectArch* effectArch, Transform const* localXform,
+                                 Vector const* velocity, EffectCompanion* companionOut);

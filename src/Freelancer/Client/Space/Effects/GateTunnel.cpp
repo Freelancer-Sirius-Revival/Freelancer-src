@@ -265,7 +265,7 @@ CGateTunnel::CGateTunnel()
     m_MinRadius = 50.0f;
     m_MinRGB = {0.0f, 0.0f, 0.0f};
     m_MaxRGB = {0.0f, 0.0f, 0.0f};
-    m_WriteDepthBuffer = 1;
+    m_WriteDepthBuffer = true;
     m_NumSplineControlPoints = 11;
     m_ZRange = 0.0f;
     m_YRange = 0.0f;
@@ -676,7 +676,7 @@ void CGateTunnel::Draw(CSpaceCamera* camera)
     }
 
     Win3DEnable(WIN3D_CULL_FACE);
-    Win3DSetDepthWrite(1);
+    Win3DSetDepthWrite(true);
     Win3DDisable(WIN3D_BLEND);
 }
 
@@ -1019,7 +1019,7 @@ void CGateTunnel::LoadINI(char const* path)
                 else if (reader.IsValue("write_depth_buffer"))
                 {
                     // Only an exact 0 clears it (NaN sets it).
-                    tunnel->m_WriteDepthBuffer = reader.GetValueFloat(0) != 0.0f ? 1 : 0;
+                    tunnel->m_WriteDepthBuffer = reader.GetValueFloat(0) != 0.0f;
                 }
                 else if (reader.IsValue("num_spline_control_points"))
                     tunnel->m_NumSplineControlPoints = (int)reader.GetValueFloat(0);

@@ -72,13 +72,13 @@ namespace
     // into that type's bucket, and the bucket walk then runs its visibility, tick and draw.
     struct CCliEquipLight : CEffectBase
     {
-        explicit CCliEquipLight(unsigned char lightSource);
+        explicit CCliEquipLight(bool lightSource);
         ~CCliEquipLight() override;
         float GetWorldPos(Vector* out) override;
-        unsigned char IsAlive() override;
-        unsigned char UpdateVisibility(float dt, CSpaceCamera* cam) override;
-        unsigned char TickDraw(float dt, CSpaceCamera* cam) override;
-        unsigned char BuildGeometry(CSpaceCamera* cam) override;
+        bool IsAlive() override;
+        bool UpdateVisibility(float dt, CSpaceCamera* cam) override;
+        bool TickDraw(float dt, CSpaceCamera* cam) override;
+        bool BuildGeometry(CSpaceCamera* cam) override;
 
     private:
         Archetype::ICliObj* m_Companion;      // the CliEQLight archetype (set by Init)
@@ -86,19 +86,19 @@ namespace
         float m_BlinkRate;
         float m_BlinkPhase;
         float m_BlinkBrightness;
-        unsigned char m_LightSource;         // the constructor's argument: a light source
+        bool m_LightSource;                  // the constructor's argument: a light source
         TextureFrame m_TexFrame;             // the texture frame of "shine"
         bool m_HasShine = false;              // the "shine" shape was found (Init)
         CCliEquipGameLight* m_EngineLight;    // the real light (light sources only)
 
     public:
         // Read the blink settings and the shine texture frame. Create a GameLight for
-        // light sources with positive intensity. Always returns 1.
-        unsigned char Init(Archetype::ICliObj* companion);
+        // light sources with positive intensity. Always returns true.
+        bool Init(Archetype::ICliObj* companion);
 
     private:
-        // The flare. Returns 1.
-        unsigned char DrawFlare(CSpaceCamera* cam);
+        // The flare. Returns true.
+        bool DrawFlare(CSpaceCamera* cam);
     };
 
     // The real light Init creates for a light source. It follows the owner's
@@ -201,7 +201,7 @@ namespace
         void Notify(Event code, void* param) override;
         // A new CCliEquipLight on the hardpoint, taken into m_Companion and the
         // host's effect list.
-        unsigned char Activate();
+        bool Activate();
 
     private:
         // The effect companion {archetype, sound, effect, light}; only the effect is ever
@@ -272,7 +272,7 @@ namespace
 
     // Nothing else of the class's own fields is written here; Init fills them.
     // Retail: 0x004fd9d0
-    CCliEquipLight::CCliEquipLight(unsigned char lightSource) : CEffectBase(EFT_FLASHLIGHT)
+    CCliEquipLight::CCliEquipLight(bool lightSource) : CEffectBase(EFT_FLASHLIGHT)
     {
         CCliEquipLight* const self = this;
         self->m_LightSource = lightSource;
@@ -280,9 +280,9 @@ namespace
     }
 
     // Read the blink settings and the shine texture frame. Create a GameLight for
-    // light sources with positive intensity. Always returns 1.
+    // light sources with positive intensity. Always returns true.
     // Retail: 0x004fda00
-    unsigned char CCliEquipLight::Init(Archetype::ICliObj* companion)
+    bool CCliEquipLight::Init(Archetype::ICliObj* companion)
     {
         m_Companion = companion;
         m_BlinkRate = 0.0f;
@@ -318,7 +318,7 @@ namespace
 
         // Only an intensity above zero.
         if (!(view->Intensity > 0.0f))
-            return 1;
+            return true;
 
         // Only an exact 0.0 rate is quiet.
         if (m_BlinkRate != 0.0f)
@@ -327,8 +327,8 @@ namespace
                   "CliEquipLight: real light sources so no longer blink");
         }
 
-        if (m_LightSource == 0)
-            return 1;
+        if (!m_LightSource)
+            return true;
 
         // GameLightHeapAlloc is a plain malloc, not the pool; m_EngineLight is stored either
         // way.
@@ -365,17 +365,17 @@ namespace
             m_EngineLight->Release();
             m_EngineLight = nullptr;
         }
-        return 1;
+        return true;
     }
 
     // The flare: the "shine" node of the screen-quad batch, the fade from the flare cone, then
-    // ScreenQuadEnqueueFlare. Returns 1.
+    // ScreenQuadEnqueueFlare. Returns true.
     // Retail: 0x004fdda0
-    unsigned char CCliEquipLight::DrawFlare(CSpaceCamera* cam)
+    bool CCliEquipLight::DrawFlare(CSpaceCamera* cam)
     {
         // No "shine" shape (see Init): no flare.
         if (!m_HasShine)
-            return 1;
+            return true;
         Transform world;
         GetWorldTransform(&world);
         ScreenQuadBeginBatchFrame(&m_TexFrame, SCREEN_QUAD_BLEND_ONE_ONE, true);
@@ -453,7 +453,7 @@ namespace
         Vector const position = {world.translation.x, world.translation.y, world.translation.z};
         ScreenQuadEnqueueFlare(AsCamera(cam), &position, &bulb, &glow, view->BulbSize,
                                view->GlowSize);
-        return 1;
+        return true;
     }
 
     // Start and Kill are CEffectBase's.
@@ -476,30 +476,30 @@ namespace
 
     // EFFECT_FLAG_LIVE (set by the owner's effect list sweep).
     // Retail: 0x004fd990
-    unsigned char CCliEquipLight::IsAlive()
+    bool CCliEquipLight::IsAlive()
     {
         CCliEquipLight* const self = this;
-        return (unsigned char)(self->EffectFlags & EFFECT_FLAG_LIVE);
+        return (self->EffectFlags & EFFECT_FLAG_LIVE) != 0;
     }
 
     // Both arguments unread: EFFECT_FLAG_LIVE cleared, its old value back.
     // Retail: 0x004fdcf0
-    unsigned char CCliEquipLight::UpdateVisibility(float /*Dt*/, CSpaceCamera* /*Cam*/)
+    bool CCliEquipLight::UpdateVisibility(float /*Dt*/, CSpaceCamera* /*Cam*/)
     {
         CCliEquipLight* const self = this;
         unsigned char const flags = self->EffectFlags;
         self->EffectFlags = (unsigned char)(flags & ~EFFECT_FLAG_LIVE);
-        return (unsigned char)(flags & EFFECT_FLAG_LIVE);
+        return (flags & EFFECT_FLAG_LIVE) != 0;
     }
 
-    // The blink. Returns 1.
+    // The blink. Returns true.
     // Retail: 0x004fdd00
-    unsigned char CCliEquipLight::TickDraw(float dt, CSpaceCamera* cam)
+    bool CCliEquipLight::TickDraw(float dt, CSpaceCamera* cam)
     {
         CCliEquipLight* const self = this;
         // A rate of exactly 0.0 does nothing.
         if (self->m_BlinkRate == 0.0f)
-            return 1;
+            return true;
 
         // The unrounded new phase at or above 1.0 (NaN keeps it) wraps to x - floor(x).
         double const phase =
@@ -512,7 +512,7 @@ namespace
         if (self->m_BlinkPhase > self->m_BlinkDuty)
         {
             self->m_BlinkBrightness = 0.0f;
-            return 1;
+            return true;
         }
 
         // The triangle 2/duty * phase, folded above 1.0 as 2 - x.
@@ -520,22 +520,22 @@ namespace
         if (wave > 1.0)
             wave = BLINK_PEAK - wave;
         self->m_BlinkBrightness = (float)wave;
-        return 1;
+        return true;
     }
 
     // The FLASHLIGHTS option is read twice.
     // Retail: 0x004fdfe0
-    unsigned char CCliEquipLight::BuildGeometry(CSpaceCamera* cam)
+    bool CCliEquipLight::BuildGeometry(CSpaceCamera* cam)
     {
         CCliEquipLight* const self = this;
         if (GetGameOption(GAME_OPT_FLASHLIGHTS) == 0)
-            return 0;
+            return false;
         // Only a negative brightness (ordered) stops it.
         if (self->m_BlinkBrightness < 0.0f)
-            return 0;
+            return false;
         if (GetGameOption(GAME_OPT_FLASHLIGHTS) == 1)
             return self->DrawFlare(cam);
-        return 1;
+        return true;
     }
 
     // The CGameLight tick, then the owner's world transform.
@@ -628,7 +628,7 @@ namespace
     }
 
     // Retail: 0x00531cf0
-    unsigned char CCliLightEquipFX::Activate()
+    bool CCliLightEquipFX::Activate()
     {
         // The light becomes a light source on the player's ship (matched by id; CB-175), and
         // on every ship with s_LightSourcesOnEveryShip.
@@ -637,8 +637,7 @@ namespace
         if (mem != nullptr)
         {
             bool const playerShip = IsPlayerShipHost(static_cast<IObjRW*>(m_Host));
-            unsigned char const lightSource =
-                (unsigned char)(s_LightSourcesOnEveryShip || playerShip ? 1 : 0);
+            bool const lightSource = s_LightSourcesOnEveryShip || playerShip;
             light = ::new (mem) CCliEquipLight(lightSource);
         }
 
@@ -648,7 +647,7 @@ namespace
         if (!external->GetHardPointInfo(hardpoint))
         {
             light->Release();
-            return 0;
+            return false;
         }
 
         // The hardpoint as the local frame, on the parent connector's part.
@@ -660,8 +659,8 @@ namespace
 
         // The arch's CliEQLight companion, null without an equipment.
         Archetype::ICliObj* const lightArch = (m_Equip != nullptr) ? m_Equip->EquipArch()->Companion : nullptr;
-        unsigned char const ok = light->Init(lightArch);
-        if (ok != 0)
+        bool const ok = light->Init(lightArch);
+        if (ok)
         {
             // m_Companion (the old contents released) becomes {0, 0, light, 0} with a reference
             // of its own.
@@ -1135,7 +1134,7 @@ namespace
         ~CCliTractorEquipFX() override;
         void Notify(Event code, void* param) override;
         // A fresh tractor beam effect into m_BeamCompanion and the host's effect list.
-        unsigned char StartBeam();
+        bool StartBeam();
         void DropLoot(unsigned lootID, int units);
         // Factory arm; null on a failed allocation.
         static CCliTractorEquipFX* Construct(CEquip* equip, CClientGameobj* host);
@@ -1231,8 +1230,8 @@ namespace
         void SoundInit();
         // One nozzle slot with a flame and a trail effect per resolved nozzle.
         void AttachExhaustEffects();
-        // EQUIP_ACTIVATING passes 0, EQUIP_DEACTIVATING passes 1.
-        void SetActiveSounds(unsigned char deactivating);
+        // EQUIP_ACTIVATING passes false, EQUIP_DEACTIVATING passes true.
+        void SetActiveSounds(bool deactivating);
         // ENGINE_CRUISE_STATE_CHANGED, the new cruise state.
         void SetCruiseState(CruiseState state);
         // ARCH_GROUP_DESTROYED: every emitter re-seated on the nozzles that are left.
@@ -1243,7 +1242,7 @@ namespace
         void ClearNozzles();
     };
 
-    unsigned char const ENGINE_SOUND_LOOP[ENGINE_SOUND_COUNT] = {1, 0, 1, 0, 0, 1, 0, 0, 0};
+    bool const ENGINE_SOUND_LOOP[ENGINE_SOUND_COUNT] = {true, false, true, false, false, true, false, false, false};
 
     // AvgNozzleLocalPos's lazily acquired 3DMathEngine.
     CI3DMathEngine* s_EngineNozzleMath = nullptr;
@@ -1381,7 +1380,7 @@ namespace
         // Per cue, in slot order: a found archetype gets an emitter; the slot
         // takes the emitter or null. Every emitter but engine_kill, cruise_disrupt and
         // cruise_backfire gets the cone; the host's index is read per emitter.
-        static unsigned char const ENGINE_SOUND_CONE[ENGINE_SOUND_COUNT] = {1, 1, 1, 0, 1, 1, 1, 0, 0};
+        static bool const ENGINE_SOUND_CONE[ENGINE_SOUND_COUNT] = {true, true, true, false, true, true, true, false, false};
         for (int index = 0; index < ENGINE_SOUND_COUNT; ++index)
         {
             IDString const* const cue = &(comp->*Archetype::CCliEngineArchetype::SOUND_CUES[index]);
@@ -1395,14 +1394,14 @@ namespace
             m_SoundEmitters[index] = emitter;
             if (emitter == nullptr)
                 continue;
-            if (ENGINE_SOUND_CONE[index] != 0)
+            if (ENGINE_SOUND_CONE[index])
             {
                 SetClientSoundSourceCone(emitter, coneInner, coneOuter);
                 SetClientSoundSourceConeOutsideVolume(emitter, coneOutsideVol);
             }
             emitter->SetPose((int)m_Host->GetIndex(),
                              &poseXform);
-            emitter->SetLooping(ENGINE_SOUND_LOOP[index] != 0);
+            emitter->SetLooping(ENGINE_SOUND_LOOP[index]);
         }
 
         // In cruise (no class test) the cruise loop starts, otherwise rumble, character start
@@ -1503,7 +1502,7 @@ namespace
             {
                 CParticleEffect* const effect = ParticleEffectCreate();
                 effect->Attach(m_Host, part, local);
-                if (effect->Start(flameArch) != 0)
+                if (effect->Start(flameArch))
                     CliEngineAssignParticleRef(slot->FlameFX, effect);
                 effect->Release();
             }
@@ -1525,7 +1524,7 @@ namespace
                 continue;
 
             trail->Attach(m_Host, part, local);
-            if (trail->Start(trailArch) != 0)
+            if (trail->Start(trailArch))
                 CliEngineAssignParticleRef(slot->TrailFX, trail);
             trail->Release();
         }
@@ -1845,12 +1844,12 @@ namespace
 
     // The host list and the tractor wrapper each keep a reference to the same beam.
     // Retail: 0x0052fa10
-    unsigned char CCliTractorEquipFX::StartBeam()
+    bool CCliTractorEquipFX::StartBeam()
     {
         // A failed allocation leaves null, used anyway.
         CCliTractorBeam* const beam = CliTractorBeamCreate();
-        unsigned char const ok = beam->Init(this);
-        if (ok != 0)
+        bool const ok = beam->Init(this);
+        if (ok)
         {
             // {0, 0, beam, 0} into the host's list, whose copy takes a reference.
             EffectCompanion local = {nullptr, nullptr, beam, nullptr};
@@ -2363,12 +2362,12 @@ namespace
             slot->Destruct();
     }
 
-    // EQUIP_ACTIVATING passes 0, EQUIP_DEACTIVATING passes 1.
+    // EQUIP_ACTIVATING passes false, EQUIP_DEACTIVATING passes true.
     // Retail: 0x005288a0
-    void CCliEngineEquipFX::SetActiveSounds(unsigned char deactivating)
+    void CCliEngineEquipFX::SetActiveSounds(bool deactivating)
     {
         ISoundSource** const snd = m_SoundEmitters;
-        if (deactivating != 0)
+        if (deactivating)
         {
             // Stop rumble, character loop and character start.
             if (snd[ENGINE_SOUND_RUMBLE] != nullptr)
@@ -2572,10 +2571,10 @@ namespace
             break;
         }
         case EQUIP_ACTIVATING:
-            SetActiveSounds(0);
+            SetActiveSounds(false);
             break;
         case EQUIP_DEACTIVATING:
-            SetActiveSounds(1);
+            SetActiveSounds(true);
             break;
         case ARCH_GROUP_DESTROYED:
         {

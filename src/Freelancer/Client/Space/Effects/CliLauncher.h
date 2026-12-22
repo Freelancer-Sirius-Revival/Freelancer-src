@@ -103,10 +103,10 @@ public:
     // CELauncher::Fire at target; FIRE_OK plays the muzzle, consumes, updates the player's
     // ammo and battle music (true); the refusals play the dry-fire sound or notify the
     // player's ship (false).
-    virtual unsigned char TryFire(Vector const* target);
+    virtual bool TryFire(Vector const* target);
     // Aims 1e10 along the averaged barrel direction, calls TryFire on that point and on
     // success sends IServer::FireWeapon. Shared by every class of the family.
-    virtual unsigned char FireBarrelAim();
+    virtual bool FireBarrelAim();
     // target is not read: with an equipment, the muzzle, the multiplayer resource
     // consumption and the battle-music note.
     virtual void FireDirect(Vector const* target);
@@ -162,7 +162,7 @@ struct CCliGunFX : CCliLauncherFX
     bool Update(float dt) override;
     // CCliLauncherFX::TryFire (non-virtual), then an unguided munition (Seeker == 0)
     // launches its projectiles (FireProjectiles).
-    unsigned char TryFire(Vector const* target) override;
+    bool TryFire(Vector const* target) override;
     // CCliLauncherFX::FireDirect's body, then the target point for an owned host and the
     // projectiles of an unguided munition.
     void FireDirect(Vector const* target) override;

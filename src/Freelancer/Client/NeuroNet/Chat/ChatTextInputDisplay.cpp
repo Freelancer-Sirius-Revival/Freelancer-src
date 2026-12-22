@@ -267,8 +267,8 @@ bool ChatBackground::Draw(Transform const* placement, float width, float height)
     // repeats the tile over the box from (0, 0) to (width, -height).
     float const v1 = height / TileHeight;
     batch->SetType(D3DPT_TRIANGLELIST);
-    batch->SetCloseLoop(0);
-    batch->SetStripMode(1);
+    batch->SetCloseLoop(false);
+    batch->SetStripMode(true);
     batch->SetU(0.0f);
     batch->SetV(v1);
     batch->Append(0.0f, 0.0f, 0.0f);

@@ -86,10 +86,10 @@ struct EffectTypeInfo
     char const* Nickname;     // "EFT_*"
     float Priority;
     float GenericPriority;
-    int LODType;              // index into EFT_LOD_* / EffectLOD row
+    EffectLODType LODType;    // index into EFT_LOD_* / EffectLOD row
     float Radius;
-    unsigned char VisibilityOffscreen; // EXIST_OFFSCREEN
-    unsigned char UpdateOffscreen;     // UPDATE_OFFSCREEN
+    bool VisibilityOffscreen; // EXIST_OFFSCREEN
+    bool UpdateOffscreen;     // UPDATE_OFFSCREEN
     float RunTime;            // <0 → EffectArch flags bit0
     float Fps;
     float PbubbleNear;

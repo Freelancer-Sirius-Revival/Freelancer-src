@@ -43,8 +43,8 @@ private:
     int m_Growth;                   // 0x80
     unsigned m_VertCapacity;
     unsigned m_IndexCapacity;
-    unsigned char m_CloseLoop;     // the flush repeats vertex 0 at the end
-    unsigned char m_StripMode;
+    bool m_CloseLoop;              // the flush repeats vertex 0 at the end
+    bool m_StripMode;
     unsigned m_StripCounter;
     unsigned char m_ColorR;         // (written to vertex r)
     unsigned char m_ColorG;         // (vertex g)
@@ -60,8 +60,8 @@ private:
 
 public:
     void SetType(unsigned type) { m_Type = type; }
-    void SetCloseLoop(unsigned char closeLoop) { m_CloseLoop = closeLoop; }
-    void SetStripMode(unsigned char stripMode) { m_StripMode = stripMode; }
+    void SetCloseLoop(bool closeLoop) { m_CloseLoop = closeLoop; }
+    void SetStripMode(bool stripMode) { m_StripMode = stripMode; }
     void SetU(float u) { m_U = u; }
     void SetV(float v) { m_V = v; }
 
@@ -125,7 +125,7 @@ public:
 extern EffectVertexBatch g_EffectVertexBatch;
 
 // Once-flag for the exit-time release (StaticShutdown).
-extern unsigned char g_EffectVertexBatchDtorOnce;
+extern bool g_EffectVertexBatchDtorOnce;
 
 // Lazy CI3DMathEngine* cache for the effect and beam TransformXform calls.
 struct CI3DMathEngine;

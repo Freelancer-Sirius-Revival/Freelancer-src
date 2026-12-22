@@ -30,9 +30,9 @@ struct TradeLaneRingRuntime
     TlShipListNode* ShipListSentinel;
     int ShipListCount;
     BaseWatcher RingWatcher;         // the ring gameobj's watchable
-    unsigned char Forward;  // next_ring when set, prev_ring otherwise
+    bool Forward;                    // next_ring when set, prev_ring otherwise
     // A disruption prevents the ring from restarting tl_ring_active.
-    unsigned char Active;
+    bool Active;
     // The glow fade block SetGlowRange / UpdateGlow run on.
     float GlowMax;                   // the larger of ActivationStart / ActivationEnd
     float GlowMin;                   // the smaller
@@ -56,7 +56,7 @@ public:
     // False once the last ship has left and the glow has faded.
     bool UpdateRingGlow(CClientGameobj* nearestApproach, float dt);
 
-    static TradeLaneRingRuntime* FindOrCreate(CClientGameobj* ringGameobj, unsigned char forward,
+    static TradeLaneRingRuntime* FindOrCreate(CClientGameobj* ringGameobj, bool forward,
                                               bool create);
 
     void ShipLeaveRingEffects(CClientGameobj* ship);
@@ -80,16 +80,16 @@ private:
     CClientGameobj* NextRingGameobj();
 };
 
-// The HpRightLane (forward != 0) / HpLeftLane position of the ring, cached on the first call for
+// The HpRightLane (forward) / HpLeftLane position of the ring, cached on the first call for
 // the process.
-void TradeLaneRingLaneHardpoint(Vector* out, CClientGameobj* ringGameobj, unsigned char forward);
+void TradeLaneRingLaneHardpoint(Vector* out, CClientGameobj* ringGameobj, bool forward);
 
 // Identity orientation, translation as the position.
 void TradeLaneRingMakeTranslationXform(Transform* out, Vector const* translation);
 
 // The two rings must be neighbours. Mid-lane entry skips the first ring's effects.
 bool TradeLaneStartCommand(CClientGameobj* entranceRing, CClientGameobj* secondRing,
-                           CClientGameobj* ship, unsigned char midLane);
+                           CClientGameobj* ship, bool midLane);
 
 // Per frame: a player ship that stopped using the lane leaves its node; then every live node
 // runs KeepAlive and the ones it rejects go to the free list.
@@ -111,7 +111,7 @@ void TradeLaneIClientGoTradelane(GoTradelaneInfo const* info);
 // UseTradelane(false) and TradeLaneShipStop on the ship.
 void TradeLaneIClientStopTradelane(unsigned shipID, unsigned entranceID);
 
-// After CShip::GoTradelane succeeds: TradeLaneStartCommand(ringA, ringB, ship, 0).
+// After CShip::GoTradelane succeeds: TradeLaneStartCommand(ringA, ringB, ship, false).
 bool TradeLaneShipGoHandler(CClientGameobj* ship, CClientGameobj* ringA,
                             CClientGameobj* ringB);
 
@@ -123,6 +123,6 @@ void TradeLaneRingSideCommand(CClientGameobj* ringGameobj, unsigned shipID, bool
 void TradeLaneSPObjActivate(unsigned objectID, bool activate, unsigned shipID);
 
 // The ring's shield sends its online state. A disruption slows both sides and stops
-// their active effects. Return 1 when the disruption count is zero, or preserve
+// their active effects. Return true when the disruption count is zero, or preserve
 // TradeLaneActive when the ring has no lane equipment.
-unsigned char TradeLaneSolarLaneSwitch(CClientGameobj* solarGo, unsigned char shieldOnline);
+bool TradeLaneSolarLaneSwitch(CClientGameobj* solarGo, bool shieldOnline);

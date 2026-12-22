@@ -821,19 +821,19 @@ int CClientEquippedObj::FireWeapons(unsigned short const* equipIDs, unsigned cou
                 // id is 0.
                 if (launch == nullptr)
                     continue;
-                unsigned char firedFlag = 0;
+                bool firedFlag = false;
                 if (targetPos != nullptr &&
                     !launch->ProjectileArch()->ForceGunOri)
                 {
                     firedFlag = launcher->TryFire(targetPos);
-                    if (firedFlag != 0)
+                    if (firedFlag)
                         info.Hardpoints.insert(info.Hardpoints.end(), 1u, equipIDs[i]);
                 }
                 else
                 {
                     firedFlag = launcher->FireBarrelAim();
                 }
-                if (firedFlag != 0 && firedCount < MAX_SOUND_LAUNCHERS)
+                if (firedFlag && firedCount < MAX_SOUND_LAUNCHERS)
                 {
                     fired[firedCount] = launcher;
                     ++firedCount;
@@ -853,19 +853,19 @@ int CClientEquippedObj::FireWeapons(unsigned short const* equipIDs, unsigned cou
                     launch->GetType() == (unsigned)EQUIP_TYPE_CM_DROPPER)
                     continue;
                 CCliLauncherFX* const launcher = static_cast<CCliLauncherFX*>(node->Wrapper);
-                unsigned char firedFlag = 0;
+                bool firedFlag = false;
                 if (targetPos != nullptr &&
                     !launch->ProjectileArch()->ForceGunOri)
                 {
                     firedFlag = launcher->TryFire(targetPos);
-                    if (firedFlag != 0)
+                    if (firedFlag)
                         info.Hardpoints.insert(info.Hardpoints.end(), 1u, launch->GetID());
                 }
                 else
                 {
                     firedFlag = launcher->FireBarrelAim();
                 }
-                if (firedFlag != 0 && firedCount < MAX_SOUND_LAUNCHERS)
+                if (firedFlag && firedCount < MAX_SOUND_LAUNCHERS)
                 {
                     fired[firedCount] = launcher;
                     ++firedCount;

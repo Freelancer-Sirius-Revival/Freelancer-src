@@ -116,8 +116,8 @@ struct GameobjEffectListStorage
     // payload: [0] arch, [1] sound, [2] particle or beam, [3] light.
     void Insert(void const* payload);
     // The node holding payload's effect, sound and light: its references dropped, payload
-    // stopped and cleared; 1 when found. The node is not unlinked.
-    unsigned char Remove(EffectCompanion* payload);
+    // stopped and cleared; true when found. The node is not unlinked.
+    bool Remove(EffectCompanion* payload);
     // Stop and release every node's companion (or, with a non-zero effectType, only the nodes
     // whose arch is non-null and has that EFT_* type), then erase every node.
     void Clear(int effectType);
@@ -306,7 +306,7 @@ public:
     // RemoveEffect clears the matching companion but leaves its node linked for the sweep.
     // ClearEffects takes an effect type, or zero for all effects.
     void InsertEffect(void const* payload) { m_EffectList.Insert(payload); }
-    unsigned char RemoveEffect(EffectCompanion* payload) { return m_EffectList.Remove(payload); }
+    bool RemoveEffect(EffectCompanion* payload) { return m_EffectList.Remove(payload); }
     void ClearEffects(int effectType) { m_EffectList.Clear(effectType); }
     void SweepEffects() { m_EffectList.Sweep(); }
 

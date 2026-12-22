@@ -125,16 +125,16 @@ int CEffectBase::Release()
 
 // Use the archetype's type only when the effect has no positive type ID of its own.
 // Retail: 0x004f7ab0
-unsigned char CEffectBase::Start(EffectArch* arch)
+bool CEffectBase::Start(EffectArch* arch)
 {
     if (arch == nullptr)
-        return 1;
+        return true;
 
     // A signed test on the type id.
     if ((int)EffectTypeID <= 0)
         EffectTypeID = (unsigned)arch->EffectType;
     Priority = EffectTypeInfoByIndex((int)EffectTypeID)->Priority;
-    return 1;
+    return true;
 }
 
 // Retail: 0x004f8dd0
@@ -287,7 +287,7 @@ void CEffectBase::GetWorldTransform(Transform* out) const
 }
 
 // Retail: 0x004f7b50
-unsigned char CEffectBase::InCameraView(CSpaceCamera* cam)
+bool CEffectBase::InCameraView(CSpaceCamera* cam)
 {
     // The effect's own GetWorldPos gives the world position and radius.
     Vector worldPos;
@@ -302,5 +302,5 @@ unsigned char CEffectBase::InCameraView(CSpaceCamera* cam)
     // The camera's sphere classification; SPHERE_STRADDLING and up is visible.
     Vector centre = viewPos;
     int const classValue = camIface->ClassifySphere(&centre, radius);
-    return (unsigned char)(classValue >= SPHERE_STRADDLING ? 1 : 0);
+    return classValue >= SPHERE_STRADDLING;
 }

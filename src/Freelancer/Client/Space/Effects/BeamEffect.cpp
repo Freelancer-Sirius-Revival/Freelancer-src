@@ -109,12 +109,12 @@ CBeamEffect::~CBeamEffect()
 
 // All beams share the projectile bucket and the first successful code_beam lookup.
 // Retail: 0x004f9600
-unsigned char CBeamEffect::Start(EffectArch* effectArch)
+bool CBeamEffect::Start(EffectArch* effectArch)
 {
     BeamEffectArch* const beamArch = effectArch->VisBeam;
     m_Arch = beamArch;
     if (beamArch == nullptr)
-        return 0;
+        return false;
 
     // The beam bucket is always EFT_CODE_PROJ_EFFECT.
     constexpr unsigned BEAM_EFFECT_TYPE_ID = EFT_CODE_PROJ_EFFECT;
@@ -126,13 +126,13 @@ unsigned char CBeamEffect::Start(EffectArch* effectArch)
 
     // Already resolved once.
     if (g_BeamEffectTexture != nullptr)
-        return 1;
+        return true;
 
     // "code_beam" from the effect ShapeDB; a miss is FDUMPed by Find.
     g_BeamEffectTexture = g_EffectShapeDB.Find("code_beam");
 
     if (g_BeamEffectTexture != nullptr)
-        return 1;
+        return true;
 
     g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s",
           __FILE__, __LINE__,
@@ -141,7 +141,7 @@ unsigned char CBeamEffect::Start(EffectArch* effectArch)
     // Texture miss: frozen and marked dead (the effect is already linked).
     FreezeToWorld();
     EffectFlags |= EFFECT_FLAG_DEACTIVATED;
-    return 0;
+    return false;
 }
 
 // Beams are created by the launcher code in CliLauncher.cpp.
@@ -180,11 +180,11 @@ void CBeamEffect::Kill()
 
 // Only the side-plane tests replace the visibility bit. Earlier exits preserve it.
 // Retail: 0x004f9980
-unsigned char CBeamEffect::UpdateVisibility(float dt, CSpaceCamera* cam)
+bool CBeamEffect::UpdateVisibility(float dt, CSpaceCamera* cam)
 {
     // No code_beam texture: the visibility bit as it stands.
     if (g_BeamEffectTexture == nullptr)
-        return (unsigned char)(m_BeamFlags & BEAM_FLAG_VISIBLE);
+        return (m_BeamFlags & BEAM_FLAG_VISIBLE) != 0;
 
     // Below the perf level (or unordered) the beam is killed with the base kill: link if
     // needed, freeze to the world, then mark it deactivated.
@@ -192,7 +192,7 @@ unsigned char CBeamEffect::UpdateVisibility(float dt, CSpaceCamera* cam)
     if (!(Priority >= perf))
     {
         CEffectBase::Kill();
-        return (unsigned char)(m_BeamFlags & BEAM_FLAG_VISIBLE);
+        return (m_BeamFlags & BEAM_FLAG_VISIBLE) != 0;
     }
 
     Vector worldPos;
@@ -208,7 +208,7 @@ unsigned char CBeamEffect::UpdateVisibility(float dt, CSpaceCamera* cam)
     float const negZ = -viewPos.z;
     float const farEdge = negZ + radius;
     if (!(camIface->GetZNear() < farEdge))
-        return (unsigned char)(m_BeamFlags & BEAM_FLAG_VISIBLE);
+        return (m_BeamFlags & BEAM_FLAG_VISIBLE) != 0;
 
     // The pbubble test: NegZ - Radius must be strictly inside Near + (Far - Near) * (1 - perf)
     // (NaN leaves).
@@ -219,7 +219,7 @@ unsigned char CBeamEffect::UpdateVisibility(float dt, CSpaceCamera* cam)
     float const pbubbleFar = typeInfo->PbubbleFar * g_EffectDistanceScale;
     float const threshold = (pbubbleFar - pbubbleNear) * (float)(1.0 - (double)perf) + pbubbleNear;
     if (!(threshold > nearDistance))
-        return (unsigned char)(m_BeamFlags & BEAM_FLAG_VISIBLE);
+        return (m_BeamFlags & BEAM_FLAG_VISIBLE) != 0;
 
     // The two side planes (cam->PlaneX and cam->PlaneY): outside when the plane distance
     // is greater than the radius or NaN.
@@ -228,22 +228,22 @@ unsigned char CBeamEffect::UpdateVisibility(float dt, CSpaceCamera* cam)
     if (!(distX <= radius) || !(distY <= radius))
     {
         m_BeamFlags = (unsigned char)(m_BeamFlags & ~BEAM_FLAG_VISIBLE);
-        return (unsigned char)(m_BeamFlags & BEAM_FLAG_VISIBLE);
+        return (m_BeamFlags & BEAM_FLAG_VISIBLE) != 0;
     }
 
     m_BeamFlags = (unsigned char)(m_BeamFlags | BEAM_FLAG_VISIBLE);
-    return (unsigned char)(m_BeamFlags & BEAM_FLAG_VISIBLE);
+    return (m_BeamFlags & BEAM_FLAG_VISIBLE) != 0;
 }
 
 // Advance extension and fade time. Expiry deactivates the beam before geometry is built.
 // Retail: 0x004f9c20
-unsigned char CBeamEffect::TickDraw(float dt, CSpaceCamera* cam)
+bool CBeamEffect::TickDraw(float dt, CSpaceCamera* cam)
 {
     if (GetGameOption(GAME_OPT_PARTICLES) == 0)
-        return 0;
+        return false;
 
     if (ShouldSkipLocalServerTick())
-        return 1;
+        return true;
 
     // Below zero (or NaN) restarts at 0, else accumulates.
     if (!(m_Age >= 0.0f))
@@ -253,25 +253,25 @@ unsigned char CBeamEffect::TickDraw(float dt, CSpaceCamera* cam)
 
     // No lifetime (<= 0 or NaN): keep drawing.
     if (!(m_FadeTimeLeft > 0.0f))
-        return 1;
+        return true;
 
     // Still above zero (or NaN) after the tick: keep drawing.
     m_FadeTimeLeft = m_FadeTimeLeft - dt;
     if (!(m_FadeTimeLeft <= 0.0f))
-        return 1;
+        return true;
 
     // The base kill, which marks the beam dead.
     CEffectBase::Kill();
-    return 0;
+    return false;
 }
 
 // Hits and the first frame use a single flash even for a multi-segment bolt.
 // Retail: 0x004fa0a0
-unsigned char CBeamEffect::BuildGeometry(CSpaceCamera* cam)
+bool CBeamEffect::BuildGeometry(CSpaceCamera* cam)
 {
     m_BeamFlags = (unsigned char)(m_BeamFlags & ~BEAM_FLAG_VISIBLE);
     if (!BeamGeometryOptionEnabled())
-        return 0;
+        return false;
 
     Transform stackXform;
     Transform* useXform = &LocalXform;
@@ -292,14 +292,14 @@ unsigned char CBeamEffect::BuildGeometry(CSpaceCamera* cam)
         t = m_Age / m_ExtendTime;
 
     // With m_FadeTimeLeft above 0, intensity = m_FadeTimeLeft / BEAM_FADE_SECONDS; the
-    // unrounded quotient at or below 0 returns 0.
+    // unrounded quotient at or below 0 returns false.
     float intensity = 1.0f;
     if (m_FadeTimeLeft > 0.0f)
     {
         double const quotient = (double)m_FadeTimeLeft / BEAM_FADE_SECONDS;
         intensity = (float)quotient;
         if (quotient <= 0.0)
-            return 0;
+            return false;
     }
 
     BeamEffectArch* const arch = this->m_Arch;
@@ -307,24 +307,24 @@ unsigned char CBeamEffect::BuildGeometry(CSpaceCamera* cam)
     if ((m_BeamFlags & BEAM_FLAG_HIT) != 0)
     {
         BuildSingleSegment(useXform, 0.0f, intensity);
-        return 1;
+        return true;
     }
     if (t == 0.0f)
     {
         BuildSingleSegment(useXform, 0.0f, intensity);
-        return 1;
+        return true;
     }
 
     if (arch->SegmentMode == BeamEffectArch::SEGMENT_SPEAR)
         BuildSingleSegment(useXform, t, intensity);
     else if (arch->SegmentMode == BeamEffectArch::SEGMENT_BOLT)
         BuildMultiSegment(useXform, t, intensity);
-    return 1;
+    return true;
 }
 
 // Append the tip fan and the crossed trail triangles to the shared beam batch.
 // Retail: 0x004fa270
-int CBeamEffect::BuildSingleSegment(Transform const* worldXform, float t, float intensity)
+void CBeamEffect::BuildSingleSegment(Transform const* worldXform, float t, float intensity)
 {
     BeamEffectArch* const arch = this->m_Arch;
     EffectVertexBatch* const batch = &g_EffectVertexBatch;
@@ -505,7 +505,6 @@ int CBeamEffect::BuildSingleSegment(Transform const* worldXform, float t, float 
     batch->PushTriangle(a0, a2, a4);
     batch->PushTriangle(a0, a2, a5);
     batch->PushTriangle(a0, a2, a6);
-    return 1;
 }
 
 // Helpers local to this file.
@@ -530,11 +529,11 @@ namespace
     }
 } // namespace
 
-// The SEGMENT_BOLT ("BeamBolt") builder; returns 1. A tip cross (tipR) fanned from the
+// The SEGMENT_BOLT ("BeamBolt") builder. A tip cross (tipR) fanned from the
 // origin, then a tube: origin -> start behind it, the nearR ring around the origin, the ring
 // pushed forward to mid, and mid -> mid+end in front.
 // Retail: 0x004fb1e0
-int CBeamEffect::BuildMultiSegment(Transform const* worldXform, float t, float intensity)
+void CBeamEffect::BuildMultiSegment(Transform const* worldXform, float t, float intensity)
 {
     BeamEffectArch* const arch = this->m_Arch;
     EffectVertexBatch* const batch = &g_EffectVertexBatch;
@@ -756,7 +755,6 @@ int CBeamEffect::BuildMultiSegment(Transform const* worldXform, float t, float i
     batch->PushTriangle(b3, b4, c1);
     batch->PushTriangle(b3, b4, c2);
     batch->PushTriangle(b3, b4, c3);
-    return 1;
 }
 
 // Convert the padded beam length to seconds until full extension.

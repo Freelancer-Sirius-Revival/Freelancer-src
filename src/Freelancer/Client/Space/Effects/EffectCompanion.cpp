@@ -44,7 +44,7 @@ void GameobjEffectListStorage::Insert(void const* payload)
 
 // Stop the first matching companion and clear both copies. Sweep unlinks the empty node.
 // Retail: 0x004fcef0
-unsigned char GameobjEffectListStorage::Remove(EffectCompanion* payload)
+bool GameobjEffectListStorage::Remove(EffectCompanion* payload)
 {
     // The node is cleared but not unlinked.
     EffectListNode* const head = m_Head;
@@ -77,14 +77,14 @@ unsigned char GameobjEffectListStorage::Remove(EffectCompanion* payload)
 
         CliEffectCompanionArmStop(payload);
         payload->Clear();
-        return 1;
+        return true;
     }
-    return 0;
+    return false;
 }
 
 // Walks from the sentinel's next until the node is the sentinel again. A node whose particle
 // is live (non-null, EFFECT_FLAG_DEACTIVATED clear) is kept. So is one whose sound's IsActive
-// returns non-zero, and one whose light's anim keys are null. Every other node is unlinked,
+// returns true, and one whose light's anim keys are null. Every other node is unlinked,
 // its companion cleared, the node freed and the count decremented. A kept node with a
 // particle gets EFFECT_FLAG_LIVE and LinkToTypeList. No test of the list or the sentinel.
 // Retail: 0x004fd040
@@ -95,7 +95,7 @@ void GameobjEffectList::Sweep()
     {
         EffectCompanion* const companion = &node->Companion;
         bool keep = companion->Effect != nullptr && (companion->Effect->EffectFlags & EFFECT_FLAG_DEACTIVATED) == 0;
-        if (!keep && companion->Sound != nullptr && companion->Sound->IsActive() != 0)
+        if (!keep && companion->Sound != nullptr && companion->Sound->IsActive())
             keep = true;
         if (!keep && companion->Light != nullptr && companion->Light->GetAnim().Keys == nullptr)
             keep = true;

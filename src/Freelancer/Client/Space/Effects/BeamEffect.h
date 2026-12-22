@@ -42,8 +42,8 @@ struct BeamEffectArch
 
     char* Nickname;            // StringAlloc'd
     SegmentModeType SegmentMode;
-    int UVModeV;               // head_texture: ball=1 → head V∈{0,.5}, else {.5,1}
-    int UVModeU;               // trail_texture: thin=1 → trail V∈{0,.45}, else {.55,1}
+    HeadTexture UVModeV;       // head_texture: ball → head V∈{0,.5}, else {.5,1}
+    TrailTexture UVModeU;      // trail_texture: thin → trail V∈{0,.45}, else {.55,1}
     float ColorCoreR;          // tip_color
     float ColorCoreG;
     float ColorCoreB;
@@ -94,13 +94,13 @@ struct CBeamEffect : CEffectBase
 {
     // Increments g_BeamEffectLiveCount.
     explicit CBeamEffect(unsigned typeID);
-    unsigned char Start(EffectArch* effectArch) override;
+    bool Start(EffectArch* effectArch) override;
     void Kill() override;
     float GetWorldPos(Vector* out) override;
-    unsigned char IsAlive() override { return 1; }
-    unsigned char UpdateVisibility(float dt, CSpaceCamera* cam) override;
-    unsigned char TickDraw(float dt, CSpaceCamera* cam) override;
-    unsigned char BuildGeometry(CSpaceCamera* cam) override;
+    bool IsAlive() override { return true; }
+    bool UpdateVisibility(float dt, CSpaceCamera* cam) override;
+    bool TickDraw(float dt, CSpaceCamera* cam) override;
+    bool BuildGeometry(CSpaceCamera* cam) override;
     ~CBeamEffect() override;
 
 private:
@@ -114,10 +114,10 @@ private:
 
 public:
     // Single-segment cross-billboard builder.
-    int BuildSingleSegment(Transform const* worldXform, float t, float intensity);
+    void BuildSingleSegment(Transform const* worldXform, float t, float intensity);
 
     // Multi-segment builder.
-    int BuildMultiSegment(Transform const* worldXform, float t, float intensity);
+    void BuildMultiSegment(Transform const* worldXform, float t, float intensity);
 
     void SetProgressFromSpeed(float speed);
 
@@ -125,10 +125,12 @@ public:
     void SetHitFlags(bool hit, bool hitPlayer);
 
     // m_BeamFlags bit 3 = useLookDir (the other bits kept).
-    void SetUseLookDir(unsigned char useLookDir)
+    void SetUseLookDir(bool useLookDir)
     {
-        m_BeamFlags = (unsigned char)(
-            (((useLookDir << 3) ^ m_BeamFlags) & BEAM_FLAG_USE_LOOK_DIR) ^ m_BeamFlags);
+        if (useLookDir)
+            m_BeamFlags |= BEAM_FLAG_USE_LOOK_DIR;
+        else
+            m_BeamFlags &= ~BEAM_FLAG_USE_LOOK_DIR;
     }
 };
 

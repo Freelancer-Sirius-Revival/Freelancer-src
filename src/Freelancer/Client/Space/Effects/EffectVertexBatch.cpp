@@ -20,7 +20,7 @@
 #include <new>
 
 EffectVertexBatch g_EffectVertexBatch = {};
-unsigned char g_EffectVertexBatchDtorOnce = 0;
+bool g_EffectVertexBatchDtorOnce = false;
 CI3DMathEngine* g_EffectMathEngine = nullptr;
 
 // Types and helpers local to this file.
@@ -145,8 +145,8 @@ void EffectVertexBatch::StaticInit()
     g_EffectVertexBatch.m_Pipeline = nullptr;
     g_EffectVertexBatch.m_VertCapacity = 0;
     g_EffectVertexBatch.m_IndexCapacity = 0;
-    g_EffectVertexBatch.m_CloseLoop = 0;
-    g_EffectVertexBatch.m_StripMode = 0;
+    g_EffectVertexBatch.m_CloseLoop = false;
+    g_EffectVertexBatch.m_StripMode = false;
     g_EffectVertexBatch.m_StripCounter = 0;
     g_EffectVertexBatch.m_Type = D3DPT_POINTLIST;
     g_EffectVertexBatch.m_Fvf = EFFECT_FVF;
@@ -162,10 +162,9 @@ void EffectVertexBatch::StaticInit()
 // Retail: 0x004f93f0
 void EffectVertexBatch::StaticShutdown()
 {
-    if ((g_EffectVertexBatchDtorOnce & 1) != 0)
+    if (g_EffectVertexBatchDtorOnce)
         return;
-    g_EffectVertexBatchDtorOnce =
-        (unsigned char)(g_EffectVertexBatchDtorOnce | 1u);
+    g_EffectVertexBatchDtorOnce = true;
 
     if (g_EffectVertexBatch.m_Pipeline != nullptr)
     {
@@ -226,8 +225,8 @@ void EffectVertexBatch::GrowVertices()
 void EffectVertexBatch::Reset()
 {
     m_VertCount = 0;
-    m_StripMode = 0;
-    m_CloseLoop = 0;
+    m_StripMode = false;
+    m_CloseLoop = false;
     m_StripCounter = 0;
     m_IndexCount = 0;
     GrowVertices();
@@ -239,7 +238,7 @@ void EffectVertexBatch::Reset()
 // Retail: 0x0046eab0
 int EffectVertexBatch::Append(float x, float y, float z)
 {
-    if (m_StripMode != 0)
+    if (m_StripMode)
     {
         if ((m_StripCounter & 3) == 3)
         {
@@ -324,8 +323,8 @@ void EffectVertexBatch::SetColor(float r, float g, float b)
 void EffectVertexBatch::ClearCounts()
 {
     m_VertCount = 0;
-    m_StripMode = 0;
-    m_CloseLoop = 0;
+    m_StripMode = false;
+    m_CloseLoop = false;
     m_StripCounter = 0;
     m_IndexCount = 0;
 }
@@ -336,7 +335,7 @@ void EffectVertexBatch::DrawPrimitive()
     if (count == 0)
         return;
 
-    if (m_CloseLoop != 0)
+    if (m_CloseLoop)
     {
         m_Vertices[count] = m_Vertices[0];
         ++count;

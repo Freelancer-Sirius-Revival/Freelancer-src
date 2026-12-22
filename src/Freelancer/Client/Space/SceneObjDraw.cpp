@@ -1235,12 +1235,12 @@ namespace
                 effect->ApplyFrozenVelocity(dt);
 
             // The update / visibility step.
-            unsigned char const updateOk = effect->UpdateVisibility(dt, cam);
+            bool const updateOk = effect->UpdateVisibility(dt, cam);
 
             // The type's EXIST_OFFSCREEN info.
             EffectTypeInfo const* const info =
                 EffectTypeInfoByIndex(effect->EffectTypeID);
-            if (info->VisibilityOffscreen == 0 && updateOk == 0)
+            if (!info->VisibilityOffscreen && !updateOk)
             {
                 // The type-list link.
                 effect->LinkToTypeList();
@@ -1250,20 +1250,20 @@ namespace
             else
             {
                 // TickDraw; BuildGeometry only when both it and the UpdateVisibility result are
-                // non-zero.
-                unsigned char const drawOk =
+                // true.
+                bool const drawOk =
                     effect->TickDraw(dt, cam);
-                if (drawOk != 0 && updateOk != 0)
+                if (drawOk && updateOk)
                 {
                     effect->BuildGeometry(cam);
                 }
             }
 
             // A dead effect goes straight to the unlink; a live one asks IsAlive and is
-            // unlinked only when that returns 0.
+            // unlinked only when that returns false.
             if ((effect->EffectFlags & EFFECT_FLAG_DEACTIVATED) == 0)
             {
-                if (effect->IsAlive() != 0)
+                if (effect->IsAlive())
                     continue;
             }
             effect->UnlinkFromTypeListAndRelease();

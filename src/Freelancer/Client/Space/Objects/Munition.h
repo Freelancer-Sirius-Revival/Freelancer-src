@@ -111,7 +111,7 @@ private:
 public:
     // The beam's activate: beam effect + light into m_Companion, insert it into the effect
     // list, then CClientProjectileGameobj::PostCreateInit called directly.
-    void ActivateEffects(Vector const* lookDir, unsigned char useLookDir);
+    void ActivateEffects(Vector const* lookDir, bool useLookDir);
 };
 
 // A mine.

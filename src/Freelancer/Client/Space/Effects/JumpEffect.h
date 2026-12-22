@@ -102,7 +102,7 @@ struct JumpFXCompanion : EffectCompanion
 // One glow ring of a JumpGateEffect; its destructor is the companion's.
 struct JumpGateRingFX
 {
-    unsigned char Created;  // set before the single attempt to start the ring's effect
+    bool Created;            // set before the single attempt to start the ring's effect
     float CreateTime;        // the descriptor ring's CreateTime
     Vector Position;         // the ring hardpoint (FindHardpointPS, parent space)
     JumpFXCompanion FX;
@@ -132,7 +132,7 @@ struct JumpGateEffect
     CClientSolarGameobj* Solar;
     float Clock;                       // Update advances it
     Vector JumpOutPosition;            // the archetype's jumpOutHP (parent space)
-    unsigned char Firing;               // Fire sets it
+    bool Firing;                       // Fire sets it
     JumpFXCompanion FX;
     JumpGateRingFX Rings[JUMP_GATE_RING_COUNT];
 
@@ -163,7 +163,7 @@ struct JumpShipEffect
     // descriptor's jump_out_effect started at the ship into JumpOutFX and moved onto the ship too.
     void EnterTunnel();
     // State 4: tunnel state 3; the descriptor's jump_in_effect
-    // started at the ship into JumpInFX and moved onto it; SkipFirstJumpInTick = 1.
+    // started at the ship into JumpInFX and moved onto it; SkipFirstJumpInTick set.
     void StartJumpIn();
     // State 5: tunnel state 0; the descriptor's jump done
     // effect (player or non-player) started on the ship into JumpDoneFX.
@@ -195,7 +195,7 @@ struct JumpShipEffect
     JumpFXCompanion JumpDoneFX;              // also linked into the ship's effect list
     CClientShipGameobj* Ship;
     // The original has a byte here that both constructors zero; nothing reads it.
-    unsigned char TunnelEffectKilled;          // constructor 0; Update sets 1, StartJumpOut 0
+    bool TunnelEffectKilled;                   // constructor false; Update sets it, StartJumpOut clears it
     float Clock;                  // constructor 0; the effect's clock (ShakeAmplitude)
     // Where the ship comes out of the jump: the ship's no-gate jump code copies its Vector and
     // Matrix arguments here; SetJumpState's jump-in case hands both to CShip::JumpIn /
@@ -204,7 +204,7 @@ struct JumpShipEffect
     Matrix JumpInOrientation;
     unsigned DestSystem;               // the gate constructor: the gate CSolar's destination (player)
     Transform GateHardpointFrame;              // identity; the gate constructor: the gate hardpoint
-    unsigned char SkipFirstJumpInTick;          // constructor 0; Update clears it
+    bool SkipFirstJumpInTick;                   // constructor false; Update clears it
 };
 
 // The JumpShipEffectDesc the [JumpShipEffect] section of the jump-effect INI

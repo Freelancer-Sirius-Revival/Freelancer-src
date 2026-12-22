@@ -82,7 +82,7 @@ float CCliTractorBeam::GetWorldPos(Vector* out)
 }
 
 // Retail: 0x005133f0
-unsigned char CCliTractorBeam::UpdateVisibility(float dt, CSpaceCamera* cam)
+bool CCliTractorBeam::UpdateVisibility(float dt, CSpaceCamera* cam)
 {
     CCliTractorBeam* const self = this;
     return self->InCameraView(cam);
@@ -90,12 +90,12 @@ unsigned char CCliTractorBeam::UpdateVisibility(float dt, CSpaceCamera* cam)
 
 // Draw one beam per tracked arm and add five curved sparks when its tip passes the loot shell.
 // Retail: 0x00512da0
-unsigned char CCliTractorBeam::BuildGeometry(CSpaceCamera* cam)
+bool CCliTractorBeam::BuildGeometry(CSpaceCamera* cam)
 {
     CCliTractorBeam* const self = this;
     CETractor* const tractor = BeamTractor(self);
     if (!tractor->IsFunctioning())
-        return 0;
+        return false;
 
     // The line record's fixed fields. The rest of the record is value-initialised; each draw
     // fills it.
@@ -110,7 +110,7 @@ unsigned char CCliTractorBeam::BuildGeometry(CSpaceCamera* cam)
     line.EyePos = *eye;
     line.SideScale = 1.0f;
 
-    Win3DSetDepthWrite(0);
+    Win3DSetDepthWrite(false);
     Win3DDisable(WIN3D_CULL_FACE);
     Win3DApplyCamera(AsCamera(cam));
 
@@ -248,10 +248,10 @@ unsigned char CCliTractorBeam::BuildGeometry(CSpaceCamera* cam)
         ++drawn;
     }
 
-    Win3DSetDepthWrite(1);
+    Win3DSetDepthWrite(true);
     Win3DEnable(WIN3D_CULL_FACE);
     Win3DDisable(WIN3D_BLEND);
-    return 1;
+    return true;
 }
 
 CCliTractorBeam::CCliTractorBeam() : CEffectBase(TRACTOR_BEAM_EFFECT_TYPE)
@@ -273,7 +273,7 @@ CCliTractorBeam* CliTractorBeamCreate()
 }
 
 // Retail: 0x00512be0
-unsigned char CCliTractorBeam::Init(CClientEquip* owner)
+bool CCliTractorBeam::Init(CClientEquip* owner)
 {
     this->m_Owner = owner;
 
@@ -288,12 +288,12 @@ unsigned char CCliTractorBeam::Init(CClientEquip* owner)
     // The ShapeDB find FDUMPs a miss.
     m_LineShape = g_EffectShapeDB.Find("line");
     if (m_LineShape == nullptr)
-        return 0;
+        return false;
 
     // The "bulb" record is only required.
     if (g_EffectShapeDB.Find("bulb") == nullptr)
-        return 0;
+        return false;
 
     LinkToTypeList();
-    return 1;
+    return true;
 }

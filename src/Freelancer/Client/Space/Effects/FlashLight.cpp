@@ -392,7 +392,7 @@ void DrawFlashlightFlares(FlashLight* const* lights, int count, ICamera* camera)
     Win3DDisable(WIN3D_CULL_FACE);
     Win3DEnable(WIN3D_BLEND);
     Win3DSetBlendFunc(WIN3D_BLEND_ONE, WIN3D_BLEND_ONE);
-    Win3DSetDepthWrite(0);
+    Win3DSetDepthWrite(false);
     Win3DEnable(WIN3D_DEPTH_TEST);
     Win3DSetDepthFunc(D3DCMP_LESSEQUAL);
     Win3DDisable(WIN3D_FOG);
@@ -416,7 +416,7 @@ void DrawFlashlightFlares(FlashLight* const* lights, int count, ICamera* camera)
 
     Win3DSetDepthFunc(D3DCMP_LESS);
     Win3DEnable(WIN3D_DEPTH_TEST);
-    Win3DSetDepthWrite(1);
+    Win3DSetDepthWrite(true);
     Win3DEnable(WIN3D_CULL_FACE);
     Win3DEnable(WIN3D_BLEND);
     Win3DSetBlendFunc(WIN3D_BLEND_SRC_ALPHA, WIN3D_BLEND_INV_SRC_ALPHA);

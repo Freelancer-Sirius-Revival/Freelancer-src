@@ -18,10 +18,10 @@ struct CCliTractorBeam : CEffectBase
 {
     CCliTractorBeam();
     float GetWorldPos(Vector* out) override;
-    unsigned char IsAlive() override { return 1; }
-    unsigned char UpdateVisibility(float dt, CSpaceCamera* cam) override;
-    unsigned char TickDraw(float dt, CSpaceCamera* cam) override { return 1; }
-    unsigned char BuildGeometry(CSpaceCamera* cam) override;
+    bool IsAlive() override { return true; }
+    bool UpdateVisibility(float dt, CSpaceCamera* cam) override;
+    bool TickDraw(float dt, CSpaceCamera* cam) override { return true; }
+    bool BuildGeometry(CSpaceCamera* cam) override;
 
 private:
     CClientEquip* m_Owner;   // the tractor's equipment-FX wrapper (Init)
@@ -32,7 +32,7 @@ private:
 public:
     // Owner, colour, "line" / "bulb" shapes (each a ShapeDB find, FDUMP on a miss, false when
     // missing), then the type-bucket link (LinkToTypeList). True on success.
-    unsigned char Init(CClientEquip* owner);
+    bool Init(CClientEquip* owner);
 
     CClientEquip* GetOwner() const { return m_Owner; }
 };
