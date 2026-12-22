@@ -264,7 +264,7 @@ Where a toughness word sets a threshold, `EASIEST` to `HARDEST` select 0.15, 0.3
 | `combat_drift_distance` | - | - | Recognised, value discarded. |
 | `attack_order` | list of ship class words | one record `ANYTHING`, range 5000, all weapon types | Separators: space, comma, tab. Replaces the default list. Each known word adds a record with range 5000 and all weapon types. The word `ANYTHING` adds **two** records (as in the original). Unknown words are skipped. |
 | `attack_preference` | repeated: class word, range, weapons | see `attack_order` | Value 0 ship class word, value 1 float range, value 2 text containing any of `GUNS` (1), `GUIDED` (2), `UNGUIDED` (4), `TORPEDO` (8), tested on the upper-cased text. `UNGUIDED` also contains `GUIDED`, so it sets both bits 2 and 4. The n-th occurrence fills record n; at most 12 records. An unknown class word leaves that record as it was; the list is always terminated after the record just processed. |
-| `attack_subtarget_order` | list of words | `ANYTHING` | Separators space, comma, tab. Words: `ANYTHING` (6), `GUNS` (0), `TURRETS` (1), `LAUNCHERS` (2), `TOWERS` (3), `ENGINES` (4), `HULL` (5); unknown words are skipped. The list is not length-checked. |
+| `attack_subtarget_order` | list of words | - | Not used. |
 | `field_targeting` | string | `ALWAYS` (3) | `NEVER` (0), `LOW_DENSITY` (1), `HIGH_DENSITY` (2), `ALWAYS` (3); any other text -> 1. |
 | `force_attack_formation` | trueFalse | false | An explicit value overrides the pilot's setting. Omitting the key preserves it. |
 | `allow_player_targeting` | trueFalse | true | When false, the ship does not pick a player ship as target. |

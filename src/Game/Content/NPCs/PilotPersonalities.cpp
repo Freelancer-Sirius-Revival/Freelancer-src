@@ -10,6 +10,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <map>
+#include <string>
 #include <utility>
 
 // Types and helpers local to this file.
@@ -57,10 +58,6 @@ namespace
     std::map<unsigned int, Personality::CountermeasureUseStruct> s_CountermeasureBlocks;
     std::map<unsigned int, Personality::FormationUseStruct> s_FormationBlocks;
     std::map<unsigned int, Personality::JobStruct> s_JobBlocks;
-
-    // LoadAttackPreference copies the weapon-type parameter here and
-    // _strupr's it before the strstr tests.
-    char s_AttackPreferenceWeapons[256];
 
     typedef Personality::JobStruct JobStruct;
 
@@ -137,7 +134,6 @@ namespace
     // Retail: 0x06f3a2d0
     void LoadEvadeDodgeBlock(INIReader* reader, Personality::EvadeDodgeUseStruct* out, IDString* outNickname)
     {
-        char name[256];
         while (reader->ReadValue())
         {
             if (reader->IsValue("nickname"))
@@ -180,8 +176,8 @@ namespace
             }
             else if (reader->IsValue("evade_dodge_style_weight"))
             {
-                std::strcpy(name, reader->GetValueString(0));
-                float weight = reader->GetValueFloat(1);
+                float const weight = reader->GetValueFloat(1);
+                char const* const name = reader->GetValueString(0);
                 if (_stricmp(name, "WAGGLE") == 0)
                     out->EvadeDodgeStyleWeightWaggle = weight;
                 else if (_stricmp(name, "WAGGLE_RANDOM") == 0)
@@ -198,7 +194,6 @@ namespace
     // Retail: 0x06f3a690
     void LoadEvadeBreakBlock(INIReader* reader, Personality::EvadeBreakUseStruct* out, IDString* outNickname)
     {
-        char name[256];
         while (reader->ReadValue())
         {
             if (reader->IsValue("nickname"))
@@ -224,8 +219,8 @@ namespace
                 out->EvadeBreakTurnThrottle = reader->GetValueFloat(0);
             else if (reader->IsValue("evade_break_style_weight"))
             {
-                std::strcpy(name, reader->GetValueString(0));
-                float weight = reader->GetValueFloat(1);
+                float const weight = reader->GetValueFloat(1);
+                char const* const name = reader->GetValueString(0);
                 if (_stricmp(name, "SIDEWAYS") == 0)
                     out->EvadeBreakStyleWeightSideways = weight;
                 else if (_stricmp(name, "OUTRUN") == 0)
@@ -245,15 +240,14 @@ namespace
     void LoadBuzzHeadTowardBlock(INIReader* reader, Personality::BuzzHeadTowardUseStruct* out,
                                  IDString* outNickname)
     {
-        char name[256];
         while (reader->ReadValue())
         {
             if (reader->IsValue("nickname"))
                 outNickname->ID = CreateID(reader->GetValueString());
             else if (reader->IsValue("buzz_head_toward_style_weight"))
             {
-                std::strcpy(name, reader->GetValueString(0));
-                float weight = reader->GetValueFloat(1);
+                float const weight = reader->GetValueFloat(1);
+                char const* const name = reader->GetValueString(0);
                 if (_stricmp(name, "STRAIGHT_TO") == 0)
                     out->BuzzHeadTowardStyleWeightStraightTo = weight;
                 else if (_stricmp(name, "SLIDE") == 0)
@@ -310,15 +304,14 @@ namespace
     // Retail: 0x06f3ad40
     void LoadBuzzPassByBlock(INIReader* reader, Personality::BuzzPassByUseStruct* out, IDString* outNickname)
     {
-        char name[256];
         while (reader->ReadValue())
         {
             if (reader->IsValue("nickname"))
                 outNickname->ID = CreateID(reader->GetValueString());
             else if (reader->IsValue("buzz_pass_by_style_weight"))
             {
-                std::strcpy(name, reader->GetValueString(0));
-                float weight = reader->GetValueFloat(1);
+                float const weight = reader->GetValueFloat(1);
+                char const* const name = reader->GetValueString(0);
                 if (_stricmp(name, "BREAK_AWAY") == 0)
                     out->BuzzPassByStyleWeightBreakAway = weight;
                 else if (_stricmp(name, "STRAIGHT_BY") == 0)
@@ -684,56 +677,21 @@ namespace
             record->ShipClass = SHIP_CLASS_NAMES[classIndex].ClassID;
             record->Range = reader->GetValueFloat(1);
             record->WeaponFlags = 0;
-            std::strcpy(s_AttackPreferenceWeapons, reader->GetValueString(2));
-            _strupr(s_AttackPreferenceWeapons);
-            if (std::strstr(s_AttackPreferenceWeapons, "GUNS") != nullptr)
+            std::string weapons = reader->GetValueString(2);
+            _strupr(weapons.data());
+            if (std::strstr(weapons.c_str(), "GUNS") != nullptr)
                 record->WeaponFlags |= JobStruct::ATTACK_WEAPON_GUNS;
-            if (std::strstr(s_AttackPreferenceWeapons, "GUIDED") != nullptr)
+            if (std::strstr(weapons.c_str(), "GUIDED") != nullptr)
                 record->WeaponFlags |= JobStruct::ATTACK_WEAPON_GUIDED;
-            if (std::strstr(s_AttackPreferenceWeapons, "UNGUIDED") != nullptr)
+            if (std::strstr(weapons.c_str(), "UNGUIDED") != nullptr)
                 record->WeaponFlags |= JobStruct::ATTACK_WEAPON_UNGUIDED;
-            if (std::strstr(s_AttackPreferenceWeapons, "TORPEDO") != nullptr)
+            if (std::strstr(weapons.c_str(), "TORPEDO") != nullptr)
                 record->WeaponFlags |= JobStruct::ATTACK_WEAPON_TORPEDO;
             break;
         }
 
         // Terminator after this record, matched or not.
         records[index + 1].ShipClass = JobStruct::ATTACK_CLASS_END;
-    }
-
-    // attack_subtarget_order token list -> JobStruct::AttackSubtargetOrder,
-    // terminated by ATTACK_SUBTARGET_END.
-    // Retail: 0x06f3cad0
-    void LoadAttackSubtargetOrder(Personality::JobStruct* job, char* text)
-    {
-        char delimiters[] = " ,\t\n";
-        int32_t* order = job->AttackSubtargetOrder;
-        char* token = std::strtok(text, delimiters);
-        int count = 0;
-        if (token == nullptr)
-        {
-            order[0] = JobStruct::ATTACK_SUBTARGET_END;
-            return;
-        }
-        do
-        {
-            if (_stricmp(token, "ANYTHING") == 0)
-                order[count++] = JobStruct::ATTACK_SUBTARGET_ANYTHING;
-            if (_stricmp(token, "GUNS") == 0)
-                order[count++] = JobStruct::ATTACK_SUBTARGET_GUNS;
-            if (_stricmp(token, "TURRETS") == 0)
-                order[count++] = JobStruct::ATTACK_SUBTARGET_TURRETS;
-            if (_stricmp(token, "LAUNCHERS") == 0)
-                order[count++] = JobStruct::ATTACK_SUBTARGET_LAUNCHERS;
-            if (_stricmp(token, "TOWERS") == 0)
-                order[count++] = JobStruct::ATTACK_SUBTARGET_TOWERS;
-            if (_stricmp(token, "ENGINES") == 0)
-                order[count++] = JobStruct::ATTACK_SUBTARGET_ENGINES;
-            if (_stricmp(token, "HULL") == 0)
-                order[count++] = JobStruct::ATTACK_SUBTARGET_HULL;
-            token = std::strtok(nullptr, delimiters);
-        } while (token != nullptr);
-        order[count] = JobStruct::ATTACK_SUBTARGET_END;
     }
 
     // Both attack_order and attack_preference write the same list, each starting at slot zero.
@@ -814,8 +772,6 @@ namespace
                 LoadAttackPreference(out, reader, preferenceIndex);
                 ++preferenceIndex;
             }
-            else if (reader->IsValue("attack_subtarget_order"))
-                LoadAttackSubtargetOrder(out, const_cast<char*>(reader->GetValueString()));
             else if (reader->IsValue("field_targeting"))
             {
                 char const* text = reader->GetValueString();

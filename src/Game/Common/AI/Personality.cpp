@@ -302,7 +302,7 @@ Personality::FormationUseStruct::FormationUseStruct()
 
 Personality::FormationUseStruct& Personality::FormationUseStruct::operator=(FormationUseStruct const& other) = default;
 
-// The rest of AttackPreferences and AttackSubtargetOrder, WaitForLeaderTarget and ScanForCargo
+// The rest of AttackPreferences, WaitForLeaderTarget and ScanForCargo
 // start at zero.
 // Retail: 0x062da980
 Personality::JobStruct::JobStruct()
@@ -310,7 +310,6 @@ Personality::JobStruct::JobStruct()
     , SceneToughnessThreshold(TOUGHNESS_EQUAL)
     , CombatDriftDistance(10000.0f)
     , AttackPreferences()
-    , AttackSubtargetOrder()
     , WaitForLeaderTarget(0)
     , MaximumLeaderTargetDistance(5000.0f)
     , FieldTargetingMode(FIELD_TARGETING_ALWAYS)
@@ -332,8 +331,6 @@ Personality::JobStruct::JobStruct()
     AttackPreferences[0].WeaponFlags =
         ATTACK_WEAPON_GUNS | ATTACK_WEAPON_GUIDED | ATTACK_WEAPON_UNGUIDED | ATTACK_WEAPON_TORPEDO;
     AttackPreferences[1].ShipClass = ATTACK_CLASS_END;
-    AttackSubtargetOrder[0] = ATTACK_SUBTARGET_ANYTHING;
-    AttackSubtargetOrder[1] = ATTACK_SUBTARGET_END;
 }
 
 // Retail: 0x062a8890

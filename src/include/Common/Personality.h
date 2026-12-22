@@ -382,20 +382,6 @@ public:
             ATTACK_WEAPON_TORPEDO = 8,
         };
 
-        // AttackSubtargetOrder entries, named as the "attack_subtarget_order" keywords;
-        // ATTACK_SUBTARGET_END ends the list.
-        enum AttackSubtarget
-        {
-            ATTACK_SUBTARGET_GUNS = 0,
-            ATTACK_SUBTARGET_TURRETS = 1,
-            ATTACK_SUBTARGET_LAUNCHERS = 2,
-            ATTACK_SUBTARGET_TOWERS = 3,
-            ATTACK_SUBTARGET_ENGINES = 4,
-            ATTACK_SUBTARGET_HULL = 5,
-            ATTACK_SUBTARGET_ANYTHING = 6,
-            ATTACK_SUBTARGET_END = 7,
-        };
-
         // FieldTargetingMode, named as the "field_targeting" keywords (unknown text gives
         // FIELD_TARGETING_LOW_DENSITY): the highest zone density tier in which targeting still runs normally.
         enum FieldTargeting
@@ -427,10 +413,6 @@ public:
         // {ATTACK_CLASS_ANYTHING, 5000.0, all four AttackWeapon bits} and record 1's class =
         // ATTACK_CLASS_END; the rest starts at zero.
         AttackPreference AttackPreferences[13];
-        // "attack_subtarget_order" entries (AttackSubtarget), terminated by ATTACK_SUBTARGET_END.
-        // The constructor writes {ATTACK_SUBTARGET_ANYTHING, ATTACK_SUBTARGET_END}; the rest starts
-        // at zero.
-        int32_t  AttackSubtargetOrder[8];
         uint8_t  WaitForLeaderTarget;      // starts at zero
         float    MaximumLeaderTargetDistance;
         int32_t  FieldTargetingMode;            // FieldTargeting, default FIELD_TARGETING_ALWAYS
