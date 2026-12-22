@@ -95,6 +95,10 @@ namespace
         return dot < -LIGHT_WRAP ? 0.0f : (dot + LIGHT_WRAP) / (LIGHT_WRAP + 1.0f);
     }
 
+    // UpdateBillboardAxes: the camera looks along the up axis when the square of the sine of the
+    // angle between them is below this.
+    constexpr float MIN_SIDE_AXIS_SQ = 1e-8f;
+
     // The light one directional light adds to a colour that faces dir (any length).
     ColorRGB LightFrom(Vector const& dir, Vector const& lightDir, ColorRGB const& lightAmbient,
                        ColorRGB const& lightColor)
@@ -474,13 +478,13 @@ void AsteroidBillboardBlock::Draw(CSpaceCamera* camera, Exclusion::CAsteroidExcl
     ICamera* const cam = AsCamera(camera);
 
     Vector const camPos = *cam->GetPosition();
-    Vector const forward = -GetMatrixColumn(*cam->GetOrientation(), 2);
+    Matrix const& orientation = *cam->GetOrientation();
+    Vector const forward = -GetMatrixColumn(orientation, 2);
 
     // The centre of the rock sphere.
     Vector const farCenter = camPos + forward * m_SphereAhead;
 
-    // right, and the block's m_Up made square to forward and right.
-    Vector const right = UpdateBasis(forward);
+    Vector const right = UpdateBillboardAxes(m_Up, orientation);
 
     // The five colours: lit, or the plain tinted diffuse.
     AsteroidBillboardColors const colors =
@@ -590,11 +594,14 @@ void AsteroidBillboardBlock::Draw(CSpaceCamera* camera, Exclusion::CAsteroidExcl
     BillboardApplyRenderStates(pipe, RENDER_STATES_RESTORE);
 }
 
-// Return the right axis and retain the new up axis for the next frame.
-Vector AsteroidBillboardBlock::UpdateBasis(Vector const& forward)
+Vector UpdateBillboardAxes(Vector& up, Matrix const& cameraOrientation)
 {
-    Vector const right = Normalize(Cross(forward, m_Up));
-    m_Up = Normalize(Cross(right, forward));
+    Vector const back = GetMatrixColumn(cameraOrientation, 2);
+    Vector right = Cross(up, back);
+    if (Dot(right, right) < MIN_SIDE_AXIS_SQ)
+        right = GetMatrixColumn(cameraOrientation, 0);
+    right = Normalize(right);
+    up = Cross(back, right);
     return right;
 }
 

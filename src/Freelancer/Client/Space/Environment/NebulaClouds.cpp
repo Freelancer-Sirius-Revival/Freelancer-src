@@ -629,10 +629,8 @@ void NebulaClouds::DrawClouds(CSpaceCamera* camera, void* exclusionCtx)
     if (m_PuffShapes[0] == nullptr)
         return;
 
-    // The previous up direction made square to the new view axis.
     Transform const camXform = camera->GetTransform();
-    Vector const viewAxis = GetMatrixColumn(camXform.rotation, 2);
-    m_Up = Normalize(Cross(viewAxis, Cross(m_Up, viewAxis)));
+    UpdateBillboardAxes(m_Up, camXform.rotation);
 
     int const vertTotal = (int)m_Puffs.size() * VERTICES_PER_PUFF;
     int vertCount = 0;

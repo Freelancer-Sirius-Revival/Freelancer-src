@@ -99,7 +99,6 @@ public:
     // The field tick passes the field's m_ExclusionMgr and Exclusion::EOT_BILLBOARD.
     void Draw(CSpaceCamera* camera, Exclusion::CAsteroidExclusionZoneMgr* excl, Exclusion::ExcludeObjectType excludeType);
     // Draw's phases.
-    Vector UpdateBasis(Vector const& forward);
     bool PlaceRock(AsteroidBillboardRock* rock, Vector const& farCenter, bool scatterAll,
                    Exclusion::CAsteroidExclusionZoneMgr* excl, Exclusion::ExcludeObjectType excludeType,
                    float& distSq);

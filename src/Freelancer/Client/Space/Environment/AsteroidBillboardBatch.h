@@ -38,6 +38,11 @@ struct BillboardVertexCursor
     int Stride;
 };
 
+// Turn up, the up axis the billboards of one block keep from frame to frame, square to the view
+// axis of the camera and return their right axis. A camera that looks along up sets both to its
+// own axes.
+Vector UpdateBillboardAxes(Vector& up, Matrix const& cameraOrientation);
+
 // One saved vertex (AsteroidBillboardBatch::Saved).
 struct BillboardSavedVertex
 {
