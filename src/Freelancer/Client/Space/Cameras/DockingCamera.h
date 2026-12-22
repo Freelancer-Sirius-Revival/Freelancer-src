@@ -33,7 +33,7 @@ struct CDockingCamera : CGameCamera
     void Update(float deltaSeconds) override;
 
 private:
-    unsigned char m_FadePending;      // ctor writes 0
+    bool m_FadePending;               // ctor clears it
     float         m_TotalSeconds;      // ctor writes 0
     float         m_ElapsedSeconds;    // ctor writes 0
 

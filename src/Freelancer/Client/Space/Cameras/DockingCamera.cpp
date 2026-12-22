@@ -36,7 +36,7 @@ void CDockingCamera::Construct()
 {
     CGameCamera::Construct();
 
-    m_FadePending = 0;          // a BYTE
+    m_FadePending = false;
     m_TotalSeconds = 0.0f;
     m_ElapsedSeconds = 0.0f;
 }
@@ -66,7 +66,7 @@ bool CDockingCamera::Activate(int const* viewRect4)
 
     // Clears the FLAG only: the two floats keep whatever the last sequence left, and the arm
     // rewrites both.
-    m_FadePending = 0;
+    m_FadePending = false;
 
     // Unlike the script and static cameras, this one does NOT notify the ship.
 
@@ -79,7 +79,7 @@ void CDockingCamera::Deactivate()
     // The base Deactivate() does nothing and is not called.
     SetLetterboxTarget(LETTERBOX_AMOUNT_NONE, LETTERBOX_SLIDE_SPEED);
 
-    m_FadePending = 0;
+    m_FadePending = false;
 }
 
 // Track the ship from a fixed point. The fade countdown continues if the ship disappears.
@@ -124,14 +124,14 @@ void CDockingCamera::Update(float deltaSeconds)
         return;
 
     // Disarmed first, so the fade is started exactly once.
-    m_FadePending = 0;
+    m_FadePending = false;
     FadeOut();
 }
 
 // Retail: 0x0051ebd0
 void CDockingCamera::BeginSequence(float seconds)
 {
-    m_FadePending = 1;
+    m_FadePending = true;
     m_TotalSeconds = seconds;
     m_ElapsedSeconds = DOCKING_ELAPSED_SEED;
 }

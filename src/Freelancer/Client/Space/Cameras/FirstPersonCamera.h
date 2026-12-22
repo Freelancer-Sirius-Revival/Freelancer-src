@@ -44,7 +44,7 @@ private:
     // to find the cockpit's camera hardpoint.
     CMeshHolder m_Mesh;
 
-    unsigned char m_JustAttached;     // ctor and attach set 1, the update clears it
+    bool m_JustAttached;              // ctor and attach set it, the update clears it
 
 public:
     // Chains to the CHUDCamera constructor, builds the mesh holder, then plants three

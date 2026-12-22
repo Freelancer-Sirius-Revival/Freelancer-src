@@ -229,8 +229,8 @@ void CSpaceCamera::Construct()
     TransformSetIdentity(WorldXform);
     TransformSetIdentity(ViewXform);
 
-    ViewDirty = 1;
-    Cut = 0;
+    ViewDirty = true;
+    Cut = false;
 
     Aspect = DEFAULT_ASPECT;
     HalfWidth = DEFAULT_HALF_WIDTH;
@@ -381,7 +381,7 @@ CGameCamera* CSpaceApp::SwitchCameraMode(const char* modeName, IObjRW* attachTar
 
     bool script = false;
 
-    int selected = SPACE_CAMERA_NONE;
+    SpaceCameraMode selected = SPACE_CAMERA_NONE;
     bool crosshair = false;
 
     if (strcmp(name, "player") == 0)
@@ -456,7 +456,7 @@ CGameCamera* CSpaceApp::SwitchCameraMode(const char* modeName, IObjRW* attachTar
     }
 
     // "player" with a stored preference other than 0/1 installs nothing and returns null.
-    if (selected < 0)
+    if (selected == SPACE_CAMERA_NONE)
         return nullptr;
 
     CGameCamera* cam = CameraForSlot(selected);
@@ -497,7 +497,7 @@ bool CSpaceApp::IsCameraControllerReady()
     return g_SpaceApp.m_CameraReady != 0;
 }
 
-// A filter consumes a command by clearing its id. A handler consumes it by returning nonzero.
+// A filter consumes a command by clearing its id. A handler consumes it by returning true.
 // Retail: 0x0054bcb0
 bool SpaceSendCommand(SpaceCommand* command)
 {
@@ -515,9 +515,9 @@ bool SpaceSendCommand(SpaceCommand* command)
         if (command->ID == 0)
             return true;
 
-        // HandleCommand(); non-zero consumes the record.
+        // HandleCommand(); true consumes the record.
         camera = CSpaceApp::GetActiveCamera();
-        if (camera->HandleCommand(command) != 0)
+        if (camera->HandleCommand(command))
             return true;
 
         camera = CSpaceApp::GetActiveCamera();
@@ -548,7 +548,7 @@ bool SpaceSendSetTarget(unsigned objectID, unsigned subObjectID)
     command.ID = USER_SET_TARGET;
     command.ObjectID = objectID;
     command.SubObjectID = subObjectID;
-    command.PostedFlag = 1;
+    command.PostedFlag = true;
     return SpaceSendCommand(&command);
 }
 
@@ -558,7 +558,7 @@ bool SpaceSendActivateItem(unsigned short equipID, ActivateSubOp subOp)
     command.ID = USER_ACTIVATE_ITEM;
     command.EquipID = equipID;
     command.ActivateSubOp = subOp;
-    command.PostedFlag = 1;
+    command.PostedFlag = true;
     return SpaceSendCommand(&command);
 }
 
@@ -829,7 +829,7 @@ int DACOM_API CSpaceCamera::ClassifySphere(const Vector* center, float radius)
 // Retail: 0x0040f390
 const Transform* DACOM_API CSpaceCamera::GetViewTransform()
 {
-    if (ViewDirty == 0)
+    if (!ViewDirty)
         return &ViewXform;
 
     Vector out;
@@ -848,7 +848,7 @@ const Transform* DACOM_API CSpaceCamera::GetViewTransform()
     this->ViewXform.translation.y = -out.y;
     this->ViewXform.translation.z = -out.z;
 
-    ViewDirty = 0;
+    ViewDirty = false;
     return &ViewXform;
 }
 

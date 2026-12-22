@@ -44,11 +44,11 @@ void CStaticCamera::Deactivate()
 
 // Cancel returns the view to the player but leaves the command available for further routing.
 // Retail: 0x0051e9d0
-int CStaticCamera::HandleCommand(SpaceCommand* command)
+bool CStaticCamera::HandleCommand(SpaceCommand* command)
 {
     if (command->ID == USER_CANCEL)
         CSpaceApp::RequestCameraMode("player");
 
-    // Always zero, whether or not the event matched.
-    return 0;
+    // Always false, whether or not the event matched.
+    return false;
 }

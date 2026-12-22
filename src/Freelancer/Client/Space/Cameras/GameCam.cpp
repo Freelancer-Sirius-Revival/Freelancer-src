@@ -97,8 +97,8 @@ namespace
     float s_HUDKeySteerNegZ = 0.0f; // USER_Z_UNROTATE
     // USER_FIRE_WEAPONS: the fire key's down state and the "just changed" latch
     // CHUDCamera::Update() consumes.
-    unsigned char s_HUDFireHeld = 0;
-    int s_HUDFireChanged = 0;
+    bool s_HUDFireHeld = false;
+    bool s_HUDFireChanged = false;
 
     // CHUDCamera::Update()'s keyboard-steering ramp: grows by s_HUDSteerRampRate per second
     // while a steering key is held, capped at 1, dropped to 0 when the keys change or let go.
@@ -426,11 +426,11 @@ bool CHUDCamera::OnEvent(unsigned msgID)
     if (HUDIsMousePickBlocked())
         return false;
 
-    // A zeroed record, PostedFlag = 1. Only USER_RADIO stores its id into ID, which is what the
+    // A zeroed record with PostedFlag set. Only USER_RADIO stores its id into ID, which is what the
     // send test below reads.
     SpaceCommand record;
     memset(&record, 0, sizeof(record));
-    record.PostedFlag = 1;
+    record.PostedFlag = true;
 
     switch (msgID)
     {
@@ -461,8 +461,8 @@ bool CHUDCamera::OnEvent(unsigned msgID)
         // Ignored while the arrow cursor is up.
         if (!MouseIsArrowCursor())
         {
-            s_HUDFireHeld = (HUDCommandRecord()->KeyDown != 0) ? 1 : 0;
-            s_HUDFireChanged = 1;
+            s_HUDFireHeld = HUDCommandRecord()->KeyDown != 0;
+            s_HUDFireChanged = true;
         }
         break;
     case USER_TURN_SHIP:
@@ -758,11 +758,11 @@ void CHUDCamera::Update(float deltaSeconds)
     // The fire latch drops when USER_FIRE_WEAPONS is no longer held, the ship is under
     // CONTROL_EXCLUSION_CINEMATIC, or a NeuroNet window is up. It also drops with no ship (the
     // camera is not attached to the player's ship yet, or the ship is removed).
-    if (s_HUDFireHeld != 0)
+    if (s_HUDFireHeld)
     {
         if (!KeyMapIsCommandHeld(USER_FIRE_WEAPONS) || ship == nullptr ||
             ship->IsControlExcluded(CONTROL_EXCLUSION_CINEMATIC) || g_NNScreenUp)
-            s_HUDFireHeld = 0;
+            s_HUDFireHeld = false;
     }
 
     // The aim point of the Targetable_Objects element.
@@ -782,17 +782,17 @@ void CHUDCamera::Update(float deltaSeconds)
     }
 
     // Firing while the latch is up.
-    if (s_HUDFireHeld != 0)
+    if (s_HUDFireHeld)
     {
         Win3DBroadcast(WIN_MSG_CONFIRM_ANSWER, 0, 0);
 
         // The watched object's FireWeapons().
         CClientEquippedObj* const firing = static_cast<CClientEquippedObj*>(WatchedObject(m_Watched));
 
-        if (s_HUDFireChanged != 0)
+        if (s_HUDFireChanged)
         {
             // The first frame after the key changed fires with no hardpoint list at all.
-            s_HUDFireChanged = 0;
+            s_HUDFireChanged = false;
             firing->FireWeapons(nullptr, 0, &aim,
                                 (int)GetPlayerConnectionID());
         }
@@ -1179,14 +1179,14 @@ void CGameCamera::Deactivate()
 {
 }
 
-int CGameCamera::FilterCommand(SpaceCommand* command)
+bool CGameCamera::FilterCommand(SpaceCommand* command)
 {
-    return 0;
+    return false;
 }
 
-int CGameCamera::HandleCommand(SpaceCommand* command)
+bool CGameCamera::HandleCommand(SpaceCommand* command)
 {
-    return 0;
+    return false;
 }
 
 // Retail: 0x0051c8b0
@@ -1197,7 +1197,7 @@ void CGameCamera::ScaleEnvironmentEffects()
 }
 
 // Retail: 0x0051ca40
-int CGameCamera::GetSoundMode()
+ClientAudioMode CGameCamera::GetSoundMode()
 {
     return CLIENT_AUDIO_MODE_SPACE;
 }
@@ -1208,26 +1208,22 @@ char const* CHUDCamera::GetName()
 }
 
 // Retail: 0x0051da40
-int CHUDCamera::FilterCommand(SpaceCommand* command)
+bool CHUDCamera::FilterCommand(SpaceCommand* command)
 {
-    // While a NeuroNet window holds the screen nothing is offered to the HUD; otherwise 1 when
+    // While a NeuroNet window holds the screen nothing is offered to the HUD; otherwise true when
     // some element's FilterCommand took it.
-    if (!g_NNScreenUp && HUDElementListFilterCommand(command))
-        return 1;
-    return 0;
+    return !g_NNScreenUp && HUDElementListFilterCommand(command);
 }
 
 // Retail: 0x0051da70
-int CHUDCamera::HandleCommand(SpaceCommand* command)
+bool CHUDCamera::HandleCommand(SpaceCommand* command)
 {
     // The same gate, then HandleCommand.
-    if (g_NNScreenUp)
-        return 0;
-    return HUDElementListHandleCommand(command) ? 1 : 0;
+    return !g_NNScreenUp && HUDElementListHandleCommand(command);
 }
 
 // Retail: 0x00517320
-int CHUDCamera::GetSoundMode()
+ClientAudioMode CHUDCamera::GetSoundMode()
 {
     return CLIENT_AUDIO_MODE_HUD;
 }

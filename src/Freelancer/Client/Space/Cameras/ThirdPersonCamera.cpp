@@ -285,7 +285,7 @@ void CThirdPersonCamera::Construct()
     m_TurnRateScale = 2.0f;
     m_LevelAxis = {0.0f, 0.0f, -1.0f};
     m_PrevAngularRate = 0.0f;
-    m_JustAttached = 0;
+    m_JustAttached = false;
 
     m_AngularSlerpMultiplier = 2.0f;
     m_AngularAcceleration = 0.049087385f;  // pi / 64
@@ -311,7 +311,7 @@ void CThirdPersonCamera::Attach(IObjRW* object)
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", __FILE__, __LINE__,
               "no object linked to third person camera");
-        m_JustAttached = 1;
+        m_JustAttached = true;
         return;
     }
 
@@ -367,7 +367,7 @@ void CThirdPersonCamera::Attach(IObjRW* object)
     space->WorldXform.rotation = view.rotation;
     space->WorldXform.translation = view.translation;
     space->MarkViewDirty();
-    m_JustAttached = 1;
+    m_JustAttached = true;
 }
 
 // Skip the first solve after attachment but still process the HUD controls.
@@ -379,7 +379,7 @@ void CThirdPersonCamera::Update(float deltaSeconds)
     TransformSetIdentity(view);
 
     // Skipped for the frame right after an attach.
-    if (m_JustAttached == 0)
+    if (!m_JustAttached)
     {
         if (Solve(&view, deltaSeconds, false))
         {
@@ -397,7 +397,7 @@ void CThirdPersonCamera::Update(float deltaSeconds)
 
     // CHUDCamera's update, then the attach latch cleared.
     CHUDCamera::Update(deltaSeconds);
-    m_JustAttached = 0;
+    m_JustAttached = false;
 }
 
 // Place the camera before applying shake so the shake affects only its orientation.

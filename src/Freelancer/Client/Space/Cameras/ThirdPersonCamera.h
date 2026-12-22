@@ -70,7 +70,7 @@ private:
     // The original has a float here that the constructor zeroes; nothing reads it.
 
     // Set on every exit from the attach; the next update skips its own solve and clears it.
-    unsigned char m_JustAttached;
+    bool m_JustAttached;
 
 public:
 

@@ -111,7 +111,7 @@ void CFirstPersonCamera::Construct()
     m_EyePosition = {0.0f, 0.0f, 0.0f};
     MatrixSetIdentity(m_EyeOrientation);
 
-    m_JustAttached = 1;
+    m_JustAttached = true;
 }
 
 // Retail: 0x00517330
@@ -186,7 +186,7 @@ void CFirstPersonCamera::Attach(IObjRW* object)
         space->WorldXform.translation = position;
     }
 
-    m_JustAttached = 1;
+    m_JustAttached = true;
 }
 
 // The mesh follows the ship rigidly. Only the eye receives head lag, roll and shake.
@@ -213,7 +213,7 @@ void CFirstPersonCamera::Update(float deltaSeconds)
 
         // On the first update after an attach, back to the normal camera mode.
         IBehaviorManager* const manager = GetBehaviorManager(object);
-        if (m_JustAttached != 0 && manager != nullptr)
+        if (m_JustAttached && manager != nullptr)
             manager->SetCameraMode(IBehaviorManager::CAMERA_MODE_NORMAL);
 
         // + ship rotation x cockpit hardpoint position.
@@ -358,7 +358,7 @@ void CFirstPersonCamera::Update(float deltaSeconds)
 
     // CHUDCamera's update, then the attach flag drops.
     CHUDCamera::Update(deltaSeconds);
-    m_JustAttached = 0;
+    m_JustAttached = false;
 }
 
 // Draw the world first and the HUD last. The cockpit mesh has its own depth range.
@@ -409,9 +409,9 @@ void CFirstPersonCamera::DrawScene(unsigned layerFlags, unsigned param2)
             // removed; the mesh is then lit with no nebula.
             Vector center;
             const float radius = m_Mesh.GetBoundingSphere(&center);
-            unsigned char includeDynamicLights = 1;
+            bool includeDynamicLights = true;
             if (SpaceEffectPerfOneMinus() < PERF_OPTION_ON)
-                includeDynamicLights = 0;
+                includeDynamicLights = false;
             float fogFactor = 0.0f;
             CNebulaEffect* const nebula = (ship != nullptr) ? ship->GetNebula(&fogFactor) : nullptr;
             SpaceApplyObjectLighting(&center, radius, space, nebula, fogFactor, includeDynamicLights);

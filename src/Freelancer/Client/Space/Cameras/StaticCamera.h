@@ -19,7 +19,7 @@ struct CStaticCamera : CGameCamera
 {
     bool Activate(int const* viewRect4) override;
     void Deactivate() override;
-    int HandleCommand(SpaceCommand* command) override;
+    bool HandleCommand(SpaceCommand* command) override;
 
 };
 

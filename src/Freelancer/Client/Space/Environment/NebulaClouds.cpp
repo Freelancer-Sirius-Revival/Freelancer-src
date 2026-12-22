@@ -952,7 +952,7 @@ void NebulaClouds::DrawClouds(CSpaceCamera* camera, void* exclusionCtx)
     ICamera* const cam = camera;
 
     // CSpaceCamera::Cut: the view jumped this frame.
-    if (camera->Cut != 0)
+    if (camera->Cut)
         RegenExcluded(exclusionCtx);
 
     // m_Loaded, the active count and the first shape.

@@ -48,16 +48,16 @@ struct CSpaceCamera : ICamera
     void GetVelocity(Vector* out3) override;
     int SetProperty(char const* key, char const* value) override;
 
-    void MarkViewDirty() { ViewDirty = 1; }
+    void MarkViewDirty() { ViewDirty = true; }
     // Row 0 of the cached view minus Shear times row 2, and the view position's x likewise:
     // x' = x - Shear * z.
     void ShearView(double shear);
-    void RaiseCut() { Cut = 1; }
-    void ClearCut() { Cut = 0; }
+    void RaiseCut() { Cut = true; }
+    void ClearCut() { Cut = false; }
 
     // Orientation (row-major; ctor writes identity), then position
     Transform WorldXform;
-    unsigned char ViewDirty;   // ctor sets 1; GetViewTransform() clears it after rebuilding
+    bool ViewDirty;            // ctor sets it; GetViewTransform() clears it after rebuilding
     // Cached transpose of the rotation and negative rotated position
     Transform ViewXform;
     float  ScreenCenterX;       // NOT initialised by the base ctor
@@ -79,7 +79,7 @@ struct CSpaceCamera : ICamera
     // aspect, the half-extents, the screen centre and both frustum planes from it.
     int    Viewport[4];
     // The view jumped this frame: set on a hard cut, cleared after the scene draw.
-    unsigned char Cut;
+    bool Cut;
 
     // Explicit field initialization; the C++ object already owns its vptr.
     void Construct();
@@ -175,7 +175,7 @@ enum ActivateSubOp
 };
 
 // The command record SpaceSendCommand() routes and the watched ship reads. HUD_Button's click
-// zeroes it, sets PostedFlag = 1 and the id; the other posters fill the target or equipment
+// zeroes it, sets PostedFlag and the id; the other posters fill the target or equipment
 // fields as well. Two blocks that only raw-input posters write and only an always-false test
 // reads are left out.
 struct SpaceCommand
@@ -201,7 +201,7 @@ struct SpaceCommand
         int ActivateSubOp;
     };
     Vector TargetPos;              // USER_USE_ITEM's fire target
-    unsigned char PostedFlag;      // 1 at every poster; never read
+    bool PostedFlag;               // true at every poster; never read
 };
 
 // Route a command through the in-flight camera controller. False when no controller exists;
@@ -212,11 +212,11 @@ struct SpaceCommand
 bool SpaceSendCommand(SpaceCommand* command);
 
 // USER_SET_TARGET through SpaceSendCommand: a zeroed record with the target's object and
-// sub-object ids and PostedFlag 1.
+// sub-object ids and PostedFlag set.
 bool SpaceSendSetTarget(unsigned objectID, unsigned subObjectID);
 
 // USER_ACTIVATE_ITEM through SpaceSendCommand: a zeroed record with the equipment id, the
-// sub-operation and PostedFlag 1.
+// sub-operation and PostedFlag set.
 bool SpaceSendActivateItem(unsigned short equipID, ActivateSubOp subOp);
 
 // Is the camera GetClientSoundListenerObject() hands out the first-person camera?

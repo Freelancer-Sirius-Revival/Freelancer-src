@@ -28,6 +28,7 @@
 #include "Interface/EventHandler.h"
 
 #include "Common/Watchable.h"
+#include "Common/Audio/SoundConfig.h"
 
 #include <stddef.h>
 
@@ -55,12 +56,12 @@ struct CGameCamera : CSpaceCamera
     virtual bool Activate(int const* viewRect4);
     virtual void Deactivate();
     virtual void Update(float deltaSeconds);
-    virtual int FilterCommand(SpaceCommand* command);
-    virtual int HandleCommand(SpaceCommand* command);
+    virtual bool FilterCommand(SpaceCommand* command);
+    virtual bool HandleCommand(SpaceCommand* command);
     virtual void DrawScene(unsigned layerFlags, unsigned param2);
-    // The sound environment the frame uses: 2 in CHUDCamera and the four cockpit cameras, 1 in
-    // CGameCamera and the cameras built on it.
-    virtual int GetSoundMode();
+    // The sound environment the frame uses: CLIENT_AUDIO_MODE_HUD in CHUDCamera and the four
+    // cockpit cameras, CLIENT_AUDIO_MODE_SPACE in CGameCamera and the cameras built on it.
+    virtual ClientAudioMode GetSoundMode();
 
     const BaseWatcher& GetWatched() const { return m_Watched; }
     void ClearWatched() { m_Watched.Set(nullptr); }
@@ -121,11 +122,11 @@ struct CHUDCamera : CGameCamera, CEventHandler
     void Deactivate() override;
     void Update(float deltaSeconds) override;
     // Offer a command to the HUD elements unless a NeuroNet window is up. CGameCamera's own
-    // FilterCommand() and HandleCommand() return 0.
-    int FilterCommand(SpaceCommand* command) override;
-    int HandleCommand(SpaceCommand* command) override;
+    // FilterCommand() and HandleCommand() return false.
+    bool FilterCommand(SpaceCommand* command) override;
+    bool HandleCommand(SpaceCommand* command) override;
     void DrawScene(unsigned layerFlags, unsigned param2) override;
-    int GetSoundMode() override;
+    ClientAudioMode GetSoundMode() override;
     bool OnEvent(unsigned msgID) override;
 
     // The original has three bytes here that the constructor sets to 0, 0 and 1 (the

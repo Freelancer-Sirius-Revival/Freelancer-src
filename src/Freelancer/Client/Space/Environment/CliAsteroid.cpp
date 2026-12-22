@@ -956,7 +956,7 @@ void CliAsteroid::Update(CSpaceCamera* cam, float dt)
     // The exclusion timer: above EXCLUSION_SORT_PERIOD or on a camera cut (the camera's Cut
     // flag), the exclusion manager is re-sorted around the camera.
     m_ExclusionSortTimer += dt;
-    if (m_ExclusionSortTimer > EXCLUSION_SORT_PERIOD || cam->Cut != 0)
+    if (m_ExclusionSortTimer > EXCLUSION_SORT_PERIOD || cam->Cut)
     {
         m_ExclusionSortTimer = 0.0f;
         if (m_ExclusionMgr != nullptr)
