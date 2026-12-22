@@ -1,4 +1,4 @@
-// The module's uniform random index: rand() scaled into 0 .. count - 1.
+// A random index.
 //
 // Retail: Content.dll.
 
@@ -6,8 +6,7 @@
 
 #include <cstdlib>
 
-// (rand() * count) / 32768 as a signed division (rounding toward zero). With the CRT's 15-bit
-// rand the result is 0 .. count - 1; one rand call.
+// 0 .. count - 1, with one call of rand.
 inline int RandomIndex(int count)
 {
     return (rand() * count) / 32768;

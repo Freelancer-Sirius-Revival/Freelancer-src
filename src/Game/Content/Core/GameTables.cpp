@@ -1,7 +1,5 @@
-// The loader of the static game tables: LoadContentGameTables reads the data INI files of the
-// other Content files (voices, formations, pilots, NPC ships, factions, loot, ranks, news) and
-// UnloadContentGameTables releases them. Declared in GameTables.h; the GameSupport ctor and dtor
-// call them.
+// Loads and releases the static tables of Content: voices, formations, pilots, NPC ships,
+// factions, loot, ranks and news.
 //
 // Retail: Content.dll.
 
@@ -31,8 +29,7 @@
 #include <utility>
 #include <vector>
 
-// One INIReader for every file; the result of OpenContentDataINI is never tested, the loader
-// runs regardless.
+// A file that cannot be opened leaves its table empty.
 // Retail: 0x06efe300
 void __cdecl LoadContentGameTables()
 {

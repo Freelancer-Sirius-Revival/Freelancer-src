@@ -1,10 +1,4 @@
-// The per-translation-unit static IDs of Content.dll: 16 CreateID constants ("any",
-// "fighters", "freighters", "can_use_berths", ...), a header of internal-linkage globals
-// included by every source file.
-//
-// Each id is CreateID(<literal>) stored into a file-private global. Each including source file
-// gets its own copy, initialized in this declaration order. ("default", present only in some
-// files, is DefaultID.h.)
+// CreateID constants of common names. "default" is in DefaultID.h.
 //
 // Retail: Content.dll.
 

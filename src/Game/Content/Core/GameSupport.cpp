@@ -1,6 +1,5 @@
-// The GameSupport controller: the game-wide controller that loads the game tables, keeps the
-// game time and the player states, and handles the global game messages (heartbeat, base and
-// system enter / exit, tradelane enter / exit, save and load, best-path requests).
+// The GameSupport controller: loads the game tables, keeps the game time and the player states,
+// and handles the messages about players, saved games and best paths.
 //
 // Retail: Content.dll.
 
@@ -36,11 +35,9 @@
 // Types and helpers local to this file.
 namespace
 {
-    // Total time accumulated from GameSupport heartbeats.
     double s_GameSupportElapsed = 0.0;
 
-    // Collects the {group, feeling} pairs for Message::REQUEST_PLAYER_STATS; PlayerRep is the
-    // player's reputation from pub::Player::GetRep.
+    // Collects how the player with the reputation PlayerRep feels towards each group.
     struct CGroupFeelingEnumerator : pub::Reputation::CEnumerator
     {
         std::vector<Reputation::Relation> Feelings;
@@ -49,8 +46,7 @@ namespace
         bool Execute(unsigned int groupID) override;
     };
 
-    // Feeling of the player's vibe towards the group (0 when the call fails), push_back
-    // {group, feeling}, return true.
+    // 0 for a feeling that cannot be read.
     // Retail: 0x06f00000
     bool CGroupFeelingEnumerator::Execute(unsigned int groupID)
     {
@@ -65,10 +61,8 @@ namespace
         return true;
     }
 
-    // The reply block of Message::REQUEST_BEST_PATH for pub::Player::ReturnBestPath is a
-    // BestPathHeader, then Count BestPathPoint (IServerTypes.h). NoPath: same system -- set
-    // when BuildBestPathLegs found no lane path; across systems -- the failure flag (no route,
-    // a locked gate, a missing system or a failed system path).
+    // The reply to REQUEST_BEST_PATH is a BestPathHeader and Count BestPathPoint
+    // (IServerTypes.h). NoPath means that there is no way, for example because of a locked gate.
 
     struct CGameSupport : IDLL
     {
@@ -80,23 +74,17 @@ namespace
         ~CGameSupport() override;
         void HandleMessage(pub::Controller::Message messageID, void const* parms) override;
 
-        // Message::PLAYER_LOAD body.
         static void OnPlayerLoad(pub::Controller::PlayerLoadMessage const* message);
-        // Message::REQUEST_PLAYER_STATS body.
         static void OnPlayerStatsRequest(unsigned int const* playerID);
-        // Message::SPACE_ENTER body.
         static void OnPlayerLaunch(unsigned int const* playerID);
-        // Message::REQUEST_BEST_PATH body.
         static void OnBestPathRequest(pub::Controller::BestPathRequestMessage const* request);
-        // Message::TRADELANE_ENTER body.
         static void OnTradelaneEnter(pub::Controller::TradelaneMessage const* lane);
     };
 
-    // The point loop shared by both halves of Message::REQUEST_BEST_PATH: per leg, its start point unless
-    // it equals the previous end point (any unequal or unordered component adds it) --
-    // dropped again when it is the block's first point and has no object -- then its end
-    // point. Last is the previous end point (all zero at the start); Index the block's point
-    // count, not capped here. Returns the last point written (null when none).
+    // The start point is left out when it equals the end of the leg before, and when it is the
+    // first point of the reply and has no object. last is the end point of the leg before. The
+    // function does not limit index; a leg adds at most two points. The result is the last point,
+    // null without one.
     BestPathPoint* AppendLegPoints(BestPathPoint* points, int* index, Vector* last,
                                     NNPathLeg const* leg, unsigned int systemID)
     {
@@ -120,13 +108,12 @@ namespace
         return end;
     }
 
-    // Message::REQUEST_BEST_PATH: the best path between two points, sent with
-    // pub::Player::ReturnBestPath.
+    // Best path between two points.
     void CGameSupport::OnBestPathRequest(pub::Controller::BestPathRequestMessage const* request)
     {
         if (request->FromSystemID == request->ToSystemID)
         {
-            // No system record -> no reply.
+            // Without a system record there is no reply.
             CSystemInfo* system = FindSystemInfo(&request->FromSystemID);
             if (system == nullptr)
                 return;
@@ -137,7 +124,6 @@ namespace
             bool const path = BuildBestPathLegs(system, &request->FromPosition,
                                                  &request->ToPosition, &legs, &range);
 
-            // Two points per leg at most.
             std::vector<unsigned char> data(
                 legs.size() * 2 * sizeof(BestPathPoint) + sizeof(BestPathHeader));
             BestPathHeader* header = reinterpret_cast<BestPathHeader*>(data.data());
@@ -154,17 +140,14 @@ namespace
             pub::Player::ReturnBestPath(request->PlayerID, data.data(),
                                         count * (int)sizeof(BestPathPoint) +
                                             (int)sizeof(BestPathHeader));
-            // The block is freed before the unload; the legs after it.
             data.clear();
             data.shrink_to_fit();
             system->Unload();
             return;
         }
 
-        // A block of the header and 99 points, and the jump gate path between the systems.
-        // The block has room for two points more: the cap test sits only at the loop top, so a
-        // leg that starts at point 98 writes point 99, one point past the 99, and the reply
-        // then reads it. The two spare points keep that overrun in owned memory.
+        // The limit is tested before each leg, so the last leg can write one point past it. The
+        // buffer has room for two more points.
         int const MAX_POINTS = 99;
         std::vector<unsigned char> data(
             sizeof(BestPathHeader) + (MAX_POINTS + 2) * sizeof(BestPathPoint));
@@ -174,7 +157,6 @@ namespace
         std::list<unsigned int> route =
             GetSystemPath(request->FromSystemID, request->ToSystemID, CONN_TYPE_JUMP_GATE);
 
-        // The gates locked for the player (or everybody).
         std::vector<unsigned int> lockedGates;
         CollectContentGateLocks(request->PlayerID, lockedGates);
 
@@ -188,7 +170,6 @@ namespace
             return;
         }
 
-        // The walk starts at the route's second system.
         unsigned int currentSystemID = request->FromSystemID;
         unsigned int previousSystemID = currentSystemID;
         std::list<unsigned int>::const_iterator next = route.begin();
@@ -197,7 +178,7 @@ namespace
         bool failed = false;
         for (;;)
         {
-            // Past the route's end, the target system.
+            // The route ends in the target system.
             unsigned int nextSystemID;
             if (next != route.end())
             {
@@ -217,9 +198,8 @@ namespace
             }
             system->Load(false);
 
-            // Where the trip through this system starts: the request's point, or the jump in
-            // from the previous system. A locked entry gate is a failure; an earlier failure
-            // also stops here (only tested when gates are locked).
+            // The way through the system starts at the player or at the jump gate from the
+            // previous system. A locked gate means that there is no path.
             bool exitIsConnection = false;
             unsigned int exitObjectID = 0;
             Vector start;
@@ -247,7 +227,7 @@ namespace
                 }
             }
 
-            // Where it ends: the request's point, or the jump out to the next system.
+            // It ends at the target or at the jump gate to the next system.
             Vector end;
             if (currentSystemID == request->ToSystemID)
             {
@@ -262,7 +242,7 @@ namespace
                 exitIsConnection = true;
             }
 
-            // A failed path marks the failure, and the walk goes on.
+            // The walk goes on after a failure.
             std::list<NNPathLeg> legs;
             float const range = 1.0f;
             if (!BuildNNPath(system, &start, &end, &legs, &range))
@@ -271,8 +251,7 @@ namespace
             }
             else
             {
-                // The last point written in this system gets the exit connection as its
-                // object.
+                // The exit gate belongs to the last point of its system.
                 BestPathPoint* lastPoint = nullptr;
                 Vector last = {0.0f, 0.0f, 0.0f};
                 for (std::list<NNPathLeg>::const_iterator leg = legs.begin();
@@ -303,7 +282,6 @@ namespace
                                         (int)sizeof(BestPathHeader));
     }
 
-    // Message::SPACE_ENTER: build the player ship.
     void CGameSupport::OnPlayerLaunch(unsigned int const* playerID)
     {
         CContentPlayerShipParams params;
@@ -314,12 +292,10 @@ namespace
         params.ShipArchID = shipArch;
         GetShipMissionProperties(shipArch, &params.ClassIDs);
 
-        // A player Content has no state for (none loaded) gets no ship object.
         CContentPlayerState* state = FindContentPlayerState(*playerID);
         if (state == nullptr)
             return;
 
-        // The reputation handle takes the player state.
         if (params.ReputationHandle != state)
         {
             if (params.ReputationHandle != nullptr)
@@ -330,7 +306,7 @@ namespace
         }
         params.System = state->GetSystemRecord();
 
-        // Fighters and freighters get their class id once.
+        // The class of a fighter or freighter is added when the ship archetype does not name it.
         unsigned int type;
         pub::SpaceObj::GetType(params.ShipID, type);
         unsigned int const* classID = nullptr;
@@ -352,8 +328,6 @@ namespace
         : m_ControllerID(controllerID)
     {
         pub::Controller::SetHeartbeatInterval(m_ControllerID, 1.0f);
-        // The router constructor publishes itself in g_MessageRouter; the pointer is not kept
-        // here.
         new CContentMessageRouter;
         LoadContentGameTables();
     }
@@ -373,8 +347,7 @@ namespace
         state->Load(message->Reader);
     }
 
-    // Message::REQUEST_PLAYER_STATS: build the statistics block and send it with
-    // pub::Player::ReturnPlayerStats. Type 7 contributes only to completions.
+    // Mission type 7 counts only in the completed missions.
     void CGameSupport::OnPlayerStatsRequest(unsigned int const* playerID)
     {
         CContentPlayerState* state = FindContentPlayerState(*playerID);
@@ -440,12 +413,10 @@ namespace
         pub::Player::ReturnPlayerStats(*playerID, data.data(), blockSize);
     }
 
-    // Message::TRADELANE_ENTER: a ship entered a trade lane; it travels to the lane's last ring
-    // on the side of its exit ring.
+    // The ship travels to the last ring of the lane in its direction.
     void CGameSupport::OnTradelaneEnter(pub::Controller::TradelaneMessage const* lane)
     {
         CSystemInfo* system = FindSystemInfo(&lane->SystemID);
-        // A message for a system without a record is skipped.
         if (system == nullptr)
             return;
         CContentShipBase* ship =
@@ -454,7 +425,7 @@ namespace
             return;
         TradeLane* tradeLane;
         system->FindTradeLaneByRing(&lane->EntranceRingID, &tradeLane);
-        // The entry ring comes from the client, so a ring that has no lane is skipped.
+        // The client sends the ring, so it can be one without a lane.
         if (tradeLane == nullptr)
             return;
         std::vector<TradeLaneRing> const& rings = tradeLane->Rings;
@@ -477,7 +448,7 @@ namespace
             }
         }
         unsigned int shipID = ship->SpaceObjID;
-        // Unsigned compare: forward when the entry comes first.
+        // entryIndex and targetIndex are 0xffffffff for a ring that was not found.
         if (entryIndex < targetIndex)
         {
             ship->SetTradeLaneRings(&lane->EntranceRingID, &rings.back().ObjectID);
@@ -492,7 +463,7 @@ namespace
         }
     }
 
-    // Unlisted messages are ignored.
+    // Messages about a player without a state are ignored.
     // Retail: 0x06efec50
     void CGameSupport::HandleMessage(pub::Controller::Message messageID, void const* parms)
     {
@@ -501,8 +472,7 @@ namespace
         {
         case Message::PLAYER_WORTH_CHANGED:
         {
-            // The payload is the player's id. This message and the player messages below
-            // are skipped for a player Content has no state for, as BASE_ENTER does.
+            // The parameter is the player's id.
             CContentPlayerState* const state =
                 FindContentPlayerState(*static_cast<unsigned int const*>(parms));
             if (state != nullptr)
@@ -513,7 +483,6 @@ namespace
         {
             pub::Controller::BaseMessage const* message =
                 static_cast<pub::Controller::BaseMessage const*>(parms);
-            // OnBaseChange is skipped for a player Content has no state for.
             CContentPlayerState* const state = FindContentPlayerState(message->PlayerID);
             if (state != nullptr)
                 state->OnBaseChange(message->BaseID);
@@ -553,7 +522,6 @@ namespace
             break;
         case Message::HEARTBEAT:
         {
-            // Parms = float elapsed.
             float deltaTime = *static_cast<float const*>(parms);
             s_GameSupportElapsed = s_GameSupportElapsed + deltaTime;
             UpdateAllContentPlayerTimes(deltaTime);
@@ -604,7 +572,6 @@ namespace
             break;
         }
         case Message::PLAYER_LOGOUT:
-            // Parms = &player id.
             RemoveContentPlayerState(*static_cast<unsigned int const*>(parms));
             break;
         case Message::REQUEST_PLAYER_STATS:
@@ -621,7 +588,6 @@ namespace
         }
         case Message::LOAD_GAME:
         {
-            // Parms = INIReader*.
             INIReader* reader = static_cast<INIReader*>(const_cast<void*>(parms));
             LoadDynBaseInfo(reader);
             reader->Reset();
@@ -634,7 +600,6 @@ namespace
         }
         case Message::SAVE_GAME:
         {
-            // Parms = FILE*.
             FILE* file = static_cast<FILE*>(const_cast<void*>(parms));
             SaveContentBases(file);
             SaveContentGateLocks(file);
@@ -670,7 +635,6 @@ namespace
             break;
         }
         case Message::SPACE_ENTER:
-            // Player launch.
             OnPlayerLaunch(&static_cast<pub::Controller::SpaceEnterMessage const*>(parms)->PlayerID);
             break;
         case Message::REQUEST_BEST_PATH:
@@ -685,11 +649,10 @@ namespace
 // Variables local to this file.
 namespace
 {
-    // The last formation id handed out.
+    // The last one given out.
     unsigned int s_LastFormationID = 0;
 } // namespace
 
-// Declared in ShipFormations.h.
 // Retail: 0x06efeb00
 unsigned int __cdecl AllocateFormationID()
 {

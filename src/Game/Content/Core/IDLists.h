@@ -1,5 +1,4 @@
-// The id-list helpers the module's loaders and controllers share: a linear membership test, the
-// append of a value that is not yet in a list, and the intersection of two id lists.
+// Functions for lists of ids.
 //
 // Retail: Content.dll.
 
@@ -8,8 +7,6 @@
 #include <algorithm>
 #include <vector>
 
-// True when value is in values. The second parameter takes the element type, so a
-// literal 0 for a vector<unsigned int> converts as at a direct comparison.
 template <typename ValueType>
 bool Contains(std::vector<ValueType> const& values,
               typename std::vector<ValueType>::value_type const& value)
@@ -17,7 +14,6 @@ bool Contains(std::vector<ValueType> const& values,
     return std::find(values.begin(), values.end(), value) != values.end();
 }
 
-// A linear find, then an insert at the end when the value is absent.
 template <typename ValueType>
 void AppendUnique(std::vector<ValueType>* values,
                   typename std::vector<ValueType>::value_type const& value)
@@ -26,8 +22,7 @@ void AppendUnique(std::vector<ValueType>* values,
         values->push_back(value);
 }
 
-// The ids of first that are also in second, each once, in first's order. A fresh
-// copy of the result is returned, so the returned vector's capacity equals its size.
+// The ids that are in both lists, each once, in the order of first.
 inline std::vector<unsigned int> IntersectIDs(std::vector<unsigned int> const& first,
                                               std::vector<unsigned int> const& second)
 {

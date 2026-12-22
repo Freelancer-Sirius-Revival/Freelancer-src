@@ -1,11 +1,9 @@
-// Per-player content state: construction, the player ship, location tracking, save, rumors,
-// vnpc records and the dock and tradelane access checks. See ContentPlayerState.h.
-//
-// Load, statistics and rank are in ContentPlayerStateLoad.cpp.
+// The state of a player: ship, location, saving, rumors, records of bar characters, and the
+// rights to dock and to use trade lanes. Loading and rank are in ContentPlayerStateLoad.cpp.
 //
 // Retail: Content.dll.
 
-// Included first so that its static ids are initialized before the player-state map.
+// First, so that its static ids are initialized before the map of the player states.
 #include "StaticIDs.h"
 
 #include "ContentPlayerState.h"
@@ -28,9 +26,7 @@
 // Types and helpers local to this file.
 namespace
 {
-    // The player states by player id. The destructor only frees the nodes: a state still in
-    // the map at unload is never deleted. Logout (Message::PLAYER_LOGOUT) and
-    // CGameSupport::OnPlayerLoad are the only places that delete a state.
+    // By player id. A state that is still in the map when the module is unloaded is not deleted.
     struct ContentPlayerStateMap : public std::map<unsigned int, std::unique_ptr<CContentPlayerState>>
     {
         ~ContentPlayerStateMap()
@@ -42,11 +38,10 @@ namespace
 
     ContentPlayerStateMap s_ContentPlayerStates;
 
-    // The id of "FP7_system", looked up again by OnSystemChange on every call.
+    // "FP7_system".
     unsigned int s_Fp7SystemID = 0;
 
-    // A bar character's record (talk count, mission state) belongs to one base; else the
-    // first record of the character at any base is its record everywhere.
+    // When false, the first record of a character counts at every base.
     bool s_BarNpcRecordsPerBase = true;
 
     const DecompExtended::Key PLAYER_STATE_KEYS[] = {
@@ -59,10 +54,9 @@ namespace
     DecompExtended::Registration s_PlayerStateKeysRegistration(PLAYER_STATE_KEYS);
 
     // Constants local to this file.
-    // UpdateHostileContacts only counts objects within 2500 of the player's ship.
+    // Hostile objects count within 2500 m of the player's ship.
     constexpr float HOSTILE_CONTACT_RANGE_SQUARED = 2500.0f * 2500.0f;
 
-    // The record is the bar character npcID's record at baseID.
     bool IsVnpcRecordOf(VnpcRecord const& record, unsigned int baseID, unsigned int npcID)
     {
         return (record.BaseID == baseID || !s_BarNpcRecordsPerBase) && record.NpcID == npcID;
@@ -75,8 +69,6 @@ CContentPlayerStateBase::CContentPlayerStateBase()
 {
 }
 
-// The out value is not initialised; the Server export always writes it (0xffffffff on
-// failure).
 // Retail: 0x06eb6bb0
 unsigned int CContentPlayerStateBase::GetAffiliation() const
 {
@@ -92,7 +84,7 @@ int CContentPlayerStateBase::GetReputation() const
     return m_Reputation;
 }
 
-// Never deletes: the map owns the object.
+// The map of the player states owns the object.
 // Retail: 0x06f479a0
 unsigned int CContentPlayerState::Release()
 {
@@ -122,7 +114,6 @@ CContentPlayerShip::CContentPlayerShip(CContentPlayerShipParams const* params)
 {
     SpaceObjID = params->ShipID;
 
-    // CSetPersonalityParams with only the state graph set.
     pub::AI::CSetPersonalityParams op;
     op.SetPersonality = 0;
     op.StateGraphID = pub::StateGraph::GetStateGraph("PLAYER", pub::StateGraph::LEADER);
@@ -131,13 +122,12 @@ CContentPlayerShip::CContentPlayerShip(CContentPlayerShipParams const* params)
     pub::AI::SubmitState(SpaceObjID, &op);
 }
 
-// Member and base destructors only.
 // Retail: 0x06f472e0
 CContentPlayerShip::~CContentPlayerShip()
 {
 }
 
-// SHIP_LEFT_SYSTEM supplies the exit object. A jump hole marks both ends visited.
+// A jump hole counts as visited together with the hole at its other end.
 // Retail: 0x06f47430
 void CContentPlayerShip::OnTargetChanged(unsigned int const* newTargetID)
 {
@@ -149,7 +139,6 @@ void CContentPlayerShip::OnTargetChanged(unsigned int const* newTargetID)
     if (owner == nullptr || (type & OBJ_JUMP_HOLE) == 0)
         return;
 
-    // The hole and its jump target, each once, into holes_visited.
     std::vector<unsigned int>& holes = owner->Stats.HolesVisited;
     unsigned int hole = *newTargetID;
     AppendUnique(&holes, hole);
@@ -200,7 +189,6 @@ bool CContentPlayerState::HasShip() const
     return m_ShipObject != nullptr;
 }
 
-// The GetBasePosition result is ignored.
 // Retail: 0x06f47af0
 Vector* CContentPlayerState::GetPosition(Vector* out) const
 {
@@ -219,7 +207,7 @@ Vector* CContentPlayerState::GetPosition(Vector* out) const
     return out;
 }
 
-// Update the ship even on exit. FP7 never counts as a visited system.
+// systemID is 0 when the player leaves a system. FP7 never counts as visited.
 // Retail: 0x06f478d0
 void CContentPlayerState::OnSystemChange(unsigned int systemID)
 {
@@ -255,18 +243,15 @@ void CContentPlayerState::SetLocation(unsigned int locationID)
     m_LocationID = locationID;
 }
 
-// Accumulate play time and clear the mission area flag when its countdown expires.
+// The mission area flag is cleared when its countdown ends.
 // Retail: 0x06f49030
 void CContentPlayerState::UpdateTime(float deltaTime)
 {
     Stats.TotalTimePlayed = deltaTime + Stats.TotalTimePlayed;
 
-    // -1.0f means idle; NaN goes on.
     if (m_MissionAreaTimeout == -1.0f)
         return;
 
-    // Greater (or unordered) keeps counting; less or equal resets the countdown and
-    // PLAYER_FLAG_MISSION_AREA.
     m_MissionAreaTimeout = m_MissionAreaTimeout - deltaTime;
     if (m_MissionAreaTimeout <= 0.0f)
     {
@@ -287,7 +272,6 @@ void CContentPlayerState::Save(FILE* file)
 
     for (VnpcRecord const& record : m_Vnpcs)
     {
-        // The buffer is printed uninitialized when the lookup misses.
         char baseNickname[0x40];
         pub::GetBaseNickname(baseNickname, sizeof(baseNickname), record.BaseID);
         IDString vnpcID;
@@ -314,7 +298,6 @@ void CContentPlayerState::Save(FILE* file)
 // Helpers local to this file.
 namespace
 {
-    // The count of one random-mission type, or 0.
     int FindMissionCount(std::map<unsigned char, int> const& counts, RmMissionType missionType)
     {
         std::map<unsigned char, int>::const_iterator entry = counts.find(missionType);
@@ -451,8 +434,6 @@ unsigned int CContentPlayerState::AllocateVendorOfferID()
     return id;
 }
 
-// The cash starts at 0, the asset value at 0.0. The sum is returned in double, as the x87
-// stack holds it.
 // Retail: 0x06f48070
 double CContentPlayerState::GetWorth() const
 {
@@ -463,7 +444,6 @@ double CContentPlayerState::GetWorth() const
     return (double)cash + (double)assetValue;
 }
 
-// A member without a state is skipped.
 // Retail: 0x06f487d0
 unsigned int CContentPlayerState::GetGroupLiveMission() const
 {
@@ -537,8 +517,8 @@ void CContentPlayerState::SetTradelaneAccess(bool allowed,
     m_TradelaneExceptions = *exceptions;
 }
 
-// The last exception starting at ringA decides. A destination on either end of the pair or
-// between its rings reverses can_tl. A destination outside that pair is always refused.
+// The last exception that starts at ringA counts. It reverses can_tl when ringB is one of its two
+// rings or lies between them, and refuses every other destination.
 // Retail: 0x06f47ee0
 TradelaneRouteResult CContentPlayerState::CheckTradelaneRoute(unsigned int ringA, unsigned int ringB)
 {
@@ -631,10 +611,8 @@ bool CContentPlayerState::CanDockAt(unsigned int dockTargetID) const
     return listed;
 }
 
-// The lookup, erase, new and insert part of CGameSupport::OnPlayerLoad.
 CContentPlayerState* ReplaceContentPlayerState(unsigned int playerID)
 {
-    // On a hit the old state is deleted first, then the node is unlinked.
     std::map<unsigned int, std::unique_ptr<CContentPlayerState>>::iterator entry =
         s_ContentPlayerStates.lower_bound(playerID);
     if (entry != s_ContentPlayerStates.end() && !(playerID < entry->first))
@@ -648,19 +626,16 @@ CContentPlayerState* ReplaceContentPlayerState(unsigned int playerID)
     return inserted.first->second.get();
 }
 
-// The player state removal of GameSupport's Message::PLAYER_LOGOUT.
 void RemoveContentPlayerState(unsigned int playerID)
 {
     std::map<unsigned int, std::unique_ptr<CContentPlayerState>>::iterator entry =
         s_ContentPlayerStates.lower_bound(playerID);
     if (entry == s_ContentPlayerStates.end() || playerID < entry->first)
         return;
-    // The state is deleted first, then the node is unlinked.
     entry->second.reset();
     s_ContentPlayerStates.erase(entry);
 }
 
-// The result of AdjustCash is dropped.
 // Retail: 0x06f48030
 void CContentPlayerState::AdjustCash(int amount)
 {
@@ -674,7 +649,6 @@ void CContentPlayerState::RewardGroup(int amount)
     pub::Player::RewardGroup(m_PlayerID, amount);
 }
 
-// The size local starts at 1; GetGroupSize's result code is ignored.
 // Retail: 0x06f480c0
 unsigned int CContentPlayerState::GetGroupSize() const
 {
@@ -689,8 +663,6 @@ unsigned int CContentPlayerState::GetLiveMission() const
     return m_LiveMissionID;
 }
 
-// EndLiveMission's leave-mission step for one state (per group member and for the player
-// alone).
 void CContentPlayerState::LeaveLiveMission()
 {
     m_LiveMissionID = 0;
@@ -713,7 +685,6 @@ void CContentPlayerState::EndLiveMission(VnpcMissionState vnpcState, bool group)
         LeaveLiveMission();
         return;
     }
-    // Every group member with a state, in member order.
     std::vector<unsigned int> members;
     pub::Player::GetGroupMembers(m_PlayerID, members);
     for (unsigned int memberID : members)
@@ -725,14 +696,11 @@ void CContentPlayerState::EndLiveMission(VnpcMissionState vnpcState, bool group)
     }
 }
 
-// GameSupport Message::HEARTBEAT.
 void UpdateAllContentPlayerTimes(float deltaTime)
 {
     for (auto const& [playerID, state] : s_ContentPlayerStates)
         state->UpdateTime(deltaTime);
 }
-
-// ---- Random-mission support ----
 
 // Retail: 0x06f471a0
 unsigned int CContentPlayerState::GetFlags() const
@@ -752,8 +720,6 @@ void CContentPlayerState::SetCountdown(float countdown)
     m_MissionAreaTimeout = countdown;
 }
 
-// The name goes into a local first (GetName's result code is ignored), then *out is built
-// from it.
 // Retail: 0x06f480e0
 std::wstring* CContentPlayerState::GetName(std::wstring* out) const
 {
@@ -763,7 +729,6 @@ std::wstring* CContentPlayerState::GetName(std::wstring* out) const
     return out;
 }
 
-// The local answer starts false; the call's result code is ignored.
 // Retail: 0x06f48190
 bool CContentPlayerState::IsGroupMember(unsigned int otherPlayerID) const
 {
@@ -780,7 +745,6 @@ void CContentPlayerState::GetGroupMembers(std::vector<unsigned int>* out) const
     pub::Player::GetGroupMembers(m_PlayerID, *out);
 }
 
-// The message goes to controller 0.
 // Retail: 0x06f48ba0
 void CContentPlayerState::JoinMission(unsigned int const* controllerID, unsigned int subID,
                                       bool notify, unsigned int notifyArg)
@@ -824,7 +788,7 @@ void CContentPlayerState::CountRandomMissionFailed(RmMissionType missionType)
         ++entry->second;
 }
 
-// vnpcOwner is only the vnpc key. The vnpc state is written only to a found record.
+// vnpcOwner is the base of the bar character vnpc.
 // Retail: 0x06f488b0
 void CContentPlayerState::JoinMissionAsGroup(unsigned int controllerID, unsigned int vnpcOwner,
                                              IDString const* vnpc, bool notify,
@@ -949,12 +913,9 @@ int CContentPlayerShip::GetHostileContactCount() const
     return m_HostileContactCount;
 }
 
-// The ship's system is not null-tested. The squared distance y*y + z*z + x*x (x87; double
-// here) is compared with 2500^2; unordered skips. A listed contact is refreshed -- in single
-// player only while the object's attitude towards the ship is not above -0.6; an unlisted
-// object with attitude <= -0.6 is appended and counted. Contacts not seen this pass are
-// erased. Leaving combat sets m_CalmSince to the game time and unmutes the system's NPC ships;
-// entering it sets m_CalmSince = -1.0 and mutes them.
+// Hostile are objects with an attitude of -0.6 or less. In single player a known contact is
+// dropped when its attitude rises above that, in multiplayer only when it is out of range. While
+// there are contacts, the NPC ships of the system are muted.
 // Retail: 0x06f47590
 void CContentPlayerShip::UpdateHostileContacts(float deltaTime)
 {

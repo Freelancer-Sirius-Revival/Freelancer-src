@@ -1,8 +1,5 @@
-// Per-player content state, load half: [mPlayer] loading, the toughness scale and rank
-// recalculation, and the mission number.
-//
-// The rest of the player state (construction, save, access checks) is in ContentPlayerState.cpp.
-// The class is declared in ContentPlayerState.h.
+// Loading of the [mPlayer] section, the rank from the player's worth, and the mission number. The
+// rest of the player state is in ContentPlayerState.cpp.
 //
 // Retail: Content.dll.
 
@@ -33,20 +30,18 @@
 // Types and helpers local to this file.
 namespace
 {
-    // One ptough_graph_pt element: experience (worth) and rank.
+    // One ptough_graph_pt line: the worth needed for a rank.
     struct PlayerToughPt
     {
         int Experience;
         int Toughness;
     };
 
-    // The [PlayerToughnessScale] points, filled by LoadPlayerToughnessScale and read by
-    // RecalculateRank.
     std::vector<PlayerToughPt> s_PlayerToughnessScale;
 
-    // The highest rank a ptough_graph_pt line gives.
+    // Higher ranks in ptough_graph_pt are cut to this value.
     int s_RankMaxLevel = 40;
-    // RecalculateRank sets the player's rank and the money to the next rank from the worth.
+    // The rank and the money for the next rank follow the player's worth.
     bool s_RankFromWorth = true;
 
     const DecompExtended::Key RANK_KEYS[] = {
@@ -65,15 +60,15 @@ namespace
     DecompExtended::Registration s_RankKeysRegistration(RANK_KEYS);
 
     // Constants local to this file.
-    // The points s_PlayerToughnessScale has room for before the first [PlayerToughnessScale].
+    // Points for which memory is reserved.
     constexpr std::size_t TOUGHNESS_SCALE_INITIAL_CAPACITY = 0x29;
-    // Multiplayer appends worth thresholds until one reaches this worth.
+    // In multiplayer, thresholds are added up to this worth.
     constexpr int MULTIPLAYER_MAX_RANK_WORTH = 999999999;
-    // The money needed to the next rank when no higher rank has a worth threshold.
+    // There is no higher rank.
     constexpr int NO_NEXT_RANK_MONEY_NEEDED = 0x7fffffff;
 } // namespace
 
-// Called by CContentPlayerState::Load for unhandled [mPlayer] keys.
+// The [mPlayer] keys that CContentPlayerState::Load does not know.
 // Retail: 0x06f49780
 void ContentPlayerStats::LoadValue(INIReader* reader)
 {
@@ -131,8 +126,8 @@ void ContentPlayerStats::LoadValue(INIReader* reader)
     }
 }
 
-// Keep worth thresholds in nondecreasing unsigned order. Multiplayer extends
-// the table by one eighth of the previous threshold at each step.
+// A threshold below the one before it is raised to that one. In multiplayer more thresholds
+// follow, each one eighth higher than the last.
 // Retail: 0x06f49c50
 void LoadPlayerToughnessScale(INIReader* reader)
 {
@@ -176,7 +171,6 @@ void LoadPlayerToughnessScale(INIReader* reader)
         }
     }
 
-    // The extrapolation fill is skipped when SinglePlayer() is true.
     if (SinglePlayer())
         return;
 
@@ -191,8 +185,7 @@ void LoadPlayerToughnessScale(INIReader* reader)
     }
 }
 
-// Reputation rank follows the worth table. After the story, update the money
-// needed for the next player rank and allow promotions only.
+// After the story the rank can rise but not fall.
 // Retail: 0x06f49440
 void CContentPlayerState::RecalculateRank()
 {
@@ -261,7 +254,6 @@ void CContentPlayerState::RecalculateRank()
                 (float)(unsigned int)found->Experience;
             if (nextThreshold != 0.0f)
             {
-                // The difference stays on the x87 stack (double, not float).
                 double remainder = (double)nextThreshold - (double)worth;
                 if (remainder < 1.0)
                     remainder = 1.0;
@@ -282,8 +274,7 @@ void CContentPlayerState::RecalculateRank()
         pub::Player::SetRank(m_PlayerID, (int)tableRank);
 }
 
-// Restore player records and restart saved random missions. Return the reader
-// to its original position for the other loaders.
+// Also restarts a saved random mission. The reader returns to its position.
 // Retail: 0x06f483d0
 void CContentPlayerState::Load(INIReader* reader)
 {
@@ -344,7 +335,6 @@ void CContentPlayerState::Load(INIReader* reader)
         }
         else if (reader->IsHeader("RandomMission"))
         {
-            // The type string is copied, then ignored by CreateRandomMissionLoader.
             while (reader->ReadValue())
             {
                 if (!reader->IsValue("type"))
@@ -353,7 +343,6 @@ void CContentPlayerState::Load(INIReader* reader)
                 char missionType[0x3c];
                 std::strncpy(missionType, reader->GetValueString(0), sizeof(missionType));
 
-                // CreateRandomMissionLoader always produces a loader.
                 CRandomMissionLoader* loader = nullptr;
                 CreateRandomMissionLoader(missionType, &loader);
 

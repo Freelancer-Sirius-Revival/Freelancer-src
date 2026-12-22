@@ -1,10 +1,5 @@
-// The module's entry points: DllMain, the CreateInstance factory that builds every Content
-// controller by name, and DestroyInstance.
-//
-// CreateInstance matches the name against the 23 controllers (GameSupport,
-// SpaceSupport, BaseSupport, DestroyMission, SpacePop, BasePop, StoryLauncher, Story,
-// Mission_01a .. Mission_13, GenericMission), each with its own factory function. The file
-// also holds the GCS clamp switch.
+// The entry points of the module: DllMain, CreateInstance, which builds a controller by its name,
+// and DestroyInstance. The GCS clamp switch is here too.
 //
 // Retail: Content.dll.
 
@@ -44,7 +39,6 @@ void __cdecl SpacePopSetGcsClampEnabled(bool enabled)
     ContentSetGcsClampEnabled(enabled);
 }
 
-// Content.def exports these three.
 IDLL::IDLL() = default;
 IDLL::IDLL(IDLL const& other) = default;
 IDLL& IDLL::operator=(IDLL const& other) = default;
@@ -65,8 +59,7 @@ namespace
         CreateFactoryFn Create;
     };
 
-    // CreateInstance compares the name case-insensitively against the entries in this order;
-    // the first match wins. A failed new or an unknown name returns null.
+    // The names are not case-sensitive. An unknown name gives null.
     FactoryEntry const FACTORIES[] = {
         { "GameSupport", &CreateGameSupport },
         { "SpaceSupport", &CreateSpaceSupport },

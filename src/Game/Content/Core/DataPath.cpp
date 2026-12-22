@@ -1,5 +1,4 @@
-// The DATA path helper (OpenContentDataINI) used by the mission controller constructors and by
-// the ini loaders of several Content subsystems, and the PlaceFacingAnchor placement helper.
+// OpenContentDataINI and PlaceFacingAnchor.
 //
 // Retail: Content.dll.
 
@@ -39,8 +38,8 @@ void __cdecl PlaceFacingAnchor(Transform const* anchor, float const* heading, fl
     GetRelativeSpawnPosition(*anchor, *heading, *range, position);
     out->translation = position;
 
-    // Forward = normalize(out position - anchor position). The sum under the sqrt is
-    // (y*y + z*z) + x*x.
+    // The order of the terms in each sum decides the last bit of the orientation of a created
+    // object.
     float forwardX = (float)((double)out->translation.x - anchor->translation.x);
     float forwardY = (float)((double)out->translation.y - anchor->translation.y);
     float forwardZ = (float)((double)out->translation.z - anchor->translation.z);
@@ -51,14 +50,12 @@ void __cdecl PlaceFacingAnchor(Transform const* anchor, float const* heading, fl
     forwardY = (float)(forwardY * inverse);
     forwardZ = (float)(forwardZ * inverse);
 
-    // Right = (z - y * 0, x * 0 - z * 0, y * 0 - x) with the products by 0.0f kept.
     double const zero = 0.0f;
     double const yZero = forwardY * zero;
     float rightX = (float)(forwardZ - yZero);
     float rightY = (float)(forwardX * zero - forwardZ * zero);
     float rightZ = (float)(yZero - forwardX);
 
-    // Note the different sum order from Forward's.
     inverse = 1.0 / std::sqrt(((double)rightZ * rightZ +
                                (double)rightY * rightY) +
                               (double)rightX * rightX);
@@ -66,7 +63,6 @@ void __cdecl PlaceFacingAnchor(Transform const* anchor, float const* heading, fl
     rightY = (float)(rightY * inverse);
     rightZ = (float)(rightZ * inverse);
 
-    // Up = Forward x Right. Keep the negation after each subtraction.
     float const upX = (float)(-((double)forwardZ * rightY -
                                            (double)forwardY * rightZ));
     float const upY = (float)(-((double)rightZ * forwardX -
@@ -74,7 +70,6 @@ void __cdecl PlaceFacingAnchor(Transform const* anchor, float const* heading, fl
     float const upZ = (float)(-((double)forwardY * rightX -
                                            (double)rightY * forwardX));
 
-    // The columns Right, Up, Forward.
     out->rotation.e[0][0] = rightX;
     out->rotation.e[0][1] = upX;
     out->rotation.e[0][2] = forwardX;

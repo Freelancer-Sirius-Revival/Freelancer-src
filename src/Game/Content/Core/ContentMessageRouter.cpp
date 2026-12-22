@@ -1,4 +1,4 @@
-// Implementation of the StateMachine message router declared in ContentMessageRouter.h.
+// The StateMachine message router.
 //
 // Retail: Content.dll.
 
@@ -26,7 +26,7 @@ CContentMessageRouter::CContentMessageRouter()
 {
 }
 
-// The handlers themselves are not deleted.
+// The router does not own the handlers.
 // Retail: 0x06f05990
 CContentMessageRouter::~CContentMessageRouter()
 {
@@ -38,8 +38,7 @@ CContentMessageRouter::~CContentMessageRouter()
     }
 }
 
-// A delay of zero or less delivers now. Otherwise (greater or unordered) the router queues a
-// clone and arms a timer.
+// Without a delay the message is delivered now, else the router queues a copy and sets a timer.
 // Retail: 0x06f05a70
 void CContentMessageRouter::RouteMessage(CStateMachineMessage* msg, float delay,
                                          unsigned int target, unsigned int sender, int scope)
@@ -57,7 +56,6 @@ void CContentMessageRouter::RouteMessage(CStateMachineMessage* msg, float delay,
 
     float deliveryTime = (float)(GetContentGameTime() + delay);
 
-    // Insert before the first queued message whose time is greater.
     std::list<CStateMachineMessage*>::iterator where = m_PendingMessages.begin();
     for (; where != m_PendingMessages.end(); ++where)
     {
@@ -109,9 +107,7 @@ CMessageHandler* CContentMessageRouter::LookupHandlerByID(unsigned int id)
     return nullptr;
 }
 
-// Only the timer armed by this router is handled: the earliest queued message is delivered
-// like an immediate one, then deleted. The first node is taken without an emptiness test:
-// every queued message arms exactly one timer.
+// Each queued message has set one timer, so the list is not empty here.
 // Retail: 0x06f05b90
 void CContentMessageRouter::OnTimerExpired(pub::Controller::TimerExpired const* timer)
 {

@@ -1,7 +1,4 @@
-// The "default" static ID of Content.dll, a second header included after StaticIDs.h.
-//
-// One more static id, CreateID("default"), private to the file. Internal linkage, so each
-// including source file gets its own copy.
+// CreateID("default").
 //
 // Retail: Content.dll.
 

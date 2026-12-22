@@ -1,8 +1,5 @@
-// The StateMachine message router that every Content CMessageHandler /
-// CStateMachineMessageHandler is bound to.
-//
-// GameSupport creates the single instance and deletes it in its destructor. The methods are in
-// ContentMessageRouter.cpp.
+// Delivers StateMachine messages to the message handlers of Content by their id. There is one
+// router, which GameSupport owns.
 //
 // Retail: Content.dll.
 
@@ -15,11 +12,10 @@
 
 class CContentMessageRouter;
 
-// The live router, or null.
+// Null without a router.
 extern CContentMessageRouter* g_MessageRouter;
 
-// Abstract base over IMessageRouter. Its constructor publishes the object in g_MessageRouter;
-// its destructor clears it.
+// Sets g_MessageRouter in the constructor and clears it in the destructor.
 class CContentMessageRouterBase : public IMessageRouter
 {
 protected:
@@ -27,8 +23,7 @@ protected:
     ~CContentMessageRouterBase();
 };
 
-// Delivers StateMachine messages to the registered handlers by id, at once or after a delay
-// through a SpaceSupport timer.
+// Delivers at once, or after a delay with a timer of the SpaceSupport controller.
 class CContentMessageRouter : public CContentMessageRouterBase
 {
 public:
@@ -40,13 +35,12 @@ public:
     void UnregisterHandler(CMessageHandler* handler) override;
     CMessageHandler* LookupHandlerByID(unsigned int id) override;
     virtual ~CContentMessageRouter();
-    // SpaceSupport forwards its timer message here, for the timers RouteMessage sets on
-    // g_SpaceSupportControllerID.
+    // SpaceSupport passes its timer messages on to this function.
     virtual void OnTimerExpired(pub::Controller::TimerExpired const* timer);
 
 private:
     std::list<CStateMachineMessage*> m_PendingMessages;   // ordered by delivery time
-    unsigned int m_TimerID;                               // g_ContentNextUniqueID++ at construction
-    unsigned int m_LastHandlerID;                         // last handler id handed out
+    unsigned int m_TimerID;
+    unsigned int m_LastHandlerID;
     std::list<CMessageHandler*> m_Handlers;
 };

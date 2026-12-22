@@ -1,9 +1,5 @@
-// The per-player content state: the player's rank, visited bases and systems, vnpc and rumor
-// records, tradelane and dock access, and the player ship.
-//
-// The states are kept in a map keyed by player id. The class is implemented in
-// ContentPlayerState.cpp (state, save, access) and ContentPlayerStateLoad.cpp (load, stats,
-// rank).
+// What Content knows about a player: ship, location, mission, statistics, records of bar
+// characters and rumors, and the rights to dock and to use trade lanes.
 //
 // Retail: Content.dll.
 
@@ -19,15 +15,13 @@
 #include <string>
 #include <vector>
 
-struct IDString;   // FLIDMaker.h
+struct IDString;
 class INIReader;
 enum RmMissionType : unsigned char;
-struct PlayerStatsShipKills;   // Server/IServerTypes.h
+struct PlayerStatsShipKills;
 
-// VnpcRecord::MissionState: the outcome of the mission a bar character gave
-// (JoinMissionAsGroup sets VNPC_MISSION_ACTIVE; EndLiveMission turns it into the given
-// VNPC_MISSION_SUCCEEDED, VNPC_MISSION_FAILED, or VNPC_MISSION_ABORTED on abort or when
-// another mission replaces it).
+// The result of the mission that a bar character gave. An active mission that another one
+// replaces counts as aborted.
 enum VnpcMissionState : unsigned int
 {
     VNPC_MISSION_NONE = 0,
@@ -37,24 +31,23 @@ enum VnpcMissionState : unsigned int
     VNPC_MISSION_ABORTED = 4,
 };
 
-// [mPlayer] "vnpc" record: base, npc, and two values.
+// [mPlayer] vnpc: a conversation with a bar character.
 struct VnpcRecord
 {
     unsigned int BaseID;
-    unsigned int NpcID;           // the bar character's nickname id
-    unsigned int TalkCount;       // RecordVnpcTalk: 1 on the first talk, then ++
+    unsigned int NpcID;           // CreateID of its nickname
+    unsigned int TalkCount;       // number of conversations
     unsigned int MissionState;    // VnpcMissionState
 };
 
-// [mPlayer] "rumor" record.
+// [mPlayer] rumor
 struct RumorRecord
 {
     unsigned int RumorID;
-    unsigned int Count;           // AddRumor: 1 on the first, then ++
+    unsigned int Count;
 };
 
-// [mPlayer] "tlr_exception" record: the two rings that bound an exempt stretch of a lane
-// (Act_PlayerCanTradelane's nickname pairs).
+// [mPlayer] tlr_exception: the two rings at the ends of a stretch of a trade lane.
 struct TlrException
 {
     unsigned int FirstRingID;
@@ -68,22 +61,21 @@ enum TradelaneRouteResult
     TRADELANE_ROUTE_OUTSIDE_EXCEPTION
 };
 
-// CContentPlayerState::m_EncounterFlags bits, named after their readers.
+// Bits of m_EncounterFlags.
 enum ContentPlayerFlags : unsigned int
 {
-    // EncounterParams: the player gets no encounter of a hostile (<= -0.6) faction.
+    // No encounters with factions that are hostile to the player (-0.6 or less).
     PLAYER_FLAG_NO_HOSTILE_ENCOUNTERS = 0x1,
-    // EncounterParams: the player gets no encounter of any other faction.
+    // No encounters with any other faction.
     PLAYER_FLAG_NO_FRIENDLY_ENCOUNTERS = 0x2,
-    // Set by the random mission in its offer / destination system or near its objective
-    // (with a 120 s m_MissionAreaTimeout); SpacePopClampBlockAttitudes clamps for it.
+    // The player is near the place of a random mission. SpacePop then limits the attitude of the
+    // other ships (SpacePopClampBlockAttitudes).
     PLAYER_FLAG_MISSION_AREA = 0x4,
-    // Set by the random mission in its destination system; no trade lane attacks
-    // (CSystemInfo::SpawnTradeLaneAttack).
+    // The player is in the target system of a random mission: no attacks on trade lanes.
     PLAYER_FLAG_MISSION_DEST_SYSTEM = 0x8,
 };
 
-// The player's statistics block, saved and loaded with the [mPlayer] section.
+// Saved in the [mPlayer] section.
 struct ContentPlayerStats
 {
     std::map<unsigned int, int> ShipTypesKilled;
@@ -96,14 +88,11 @@ struct ContentPlayerStats
     std::vector<unsigned int> BasesVisited;
     std::vector<unsigned int> HolesVisited;
 
-    // Write the statistics block.
     void Save(FILE* file) const;
-    // Read one statistics key of [mPlayer].
     void LoadValue(INIReader* reader);
 };
 
-// The reference-counted base of the player state: holds the player's reputation handle, -1
-// until set.
+// m_Reputation is -1 until it is set.
 struct CContentPlayerStateBase : public CContentRefObject
 {
 protected:
@@ -112,41 +101,31 @@ protected:
 public:
     CContentPlayerStateBase();
 
-    // pub::Reputation::GetAffiliation of m_Reputation; returns the affiliation (the call's
-    // status is ignored).
     unsigned int GetAffiliation() const;
     int GetReputation() const;
 };
 
-// Parameter block of the player ship, built by GameSupport Message::SPACE_ENTER: the
-// CContentShipParams block and the ship's space object id. The directive list
-// (CContentShipParams::Directives) stays empty for the player.
+// Directives stays empty for a player.
 struct CContentPlayerShipParams : public CContentShipParams
 {
-    unsigned int ShipID = 0;                                  // pub::Player::GetShip
+    unsigned int ShipID = 0;
 };
 
-struct CSystemInfo;   // SystemInfo.h
+struct CSystemInfo;
 
-// Player ship controller owned by the player state (m_ShipObject). Created by GameSupport
-// Message::SPACE_ENTER (player launch).
+// The ship of a player. Created at launch; the player state owns it.
 class CContentPlayerShip : public CContentShipBase
 {
 public:
-    // CContentShipBase from params, SpaceObjID = params->ShipID, then the "PLAYER" state
-    // graph through pub::AI::SubmitState.
+    // Starts the "PLAYER" state graph for the ship.
     explicit CContentPlayerShip(CContentPlayerShipParams const* params);
     ~CContentPlayerShip() override;
 
-    // GameSupport Message::SHIP_LEFT_SYSTEM: remember the target; a target with the
-    // OBJ_JUMP_HOLE type bit and its jump target go into the owner's holes_visited.
+    // The player leaves the system through targetID.
     void OnTargetChanged(unsigned int const* targetID);
-    // SpaceSupport heartbeat: the hostile space objects of the system within 2500 of the ship
-    // (see m_HostileContacts); entering / leaving that state flips m_InCombat and mutes /
-    // unmutes the system's NPC ships.
+    // Searches the system for hostile objects near the ship. When the first one comes or the last
+    // one goes, the NPC ships of the system are muted or unmuted.
     void UpdateHostileContacts(float deltaTime);
-    // SpaceSupport Message::SYSTEM_ENTER: m_InCombat = 0, m_CalmSince = -1.0,
-    // m_HostileContactCount = 0.
     void ResetHostileState();
     double GetCalmSince() const;
     int GetHostileContactCount() const;
@@ -154,22 +133,20 @@ public:
 
 private:
     unsigned int m_TargetID = 0;
-    // The game time the last hostile contact was lost (UpdateHostileContacts); -1.0 while
-    // hostiles are near.
+    // Game time when the last hostile contact was lost, -1.0 while there are contacts.
     double m_CalmSince = -1.0;
-    // Written by UpdateHostileContacts: a hostile space object within 2500 of the ship.
+    // A hostile object near the ship.
     struct HostileContact
     {
         CContentSpaceObj* Object;
-        float TimeNear;                                       // seconds spent near
-        float TimeSinceSeen;                                  // reset to 0 when seen
+        float TimeNear;                                       // seconds
+        float TimeSinceSeen;                                  // seconds
     };
     std::list<HostileContact> m_HostileContacts;
-    // Contacts added since the ship last became calm (0 from the constructor).
+    // Contacts found since the ship last had none.
     int m_HostileContactCount = 0;
 };
 
-// Base record; BaseDB.h.
 struct CContentBase;
 
 struct CContentPlayerState : CContentPlayerStateBase
@@ -178,7 +155,7 @@ private:
     unsigned int m_PlayerID;
     CContentPlayerShip* m_ShipObject = nullptr;                 // owned
     unsigned int m_LocationID = 0;
-    CSystemInfo* m_SystemRecord = nullptr;                      // FindSystemInfo result
+    CSystemInfo* m_SystemRecord = nullptr;
     CContentBase* m_BaseRecord = nullptr;
     bool m_CanDock;
     std::vector<unsigned int> m_DockExceptions;
@@ -188,25 +165,21 @@ public:
     ContentPlayerStats Stats;
 private:
     unsigned int m_EncounterFlags;                              // ContentPlayerFlags
-    // Seconds until PLAYER_FLAG_MISSION_AREA clears (UpdateTime), -1 = idle.
+    // Seconds until PLAYER_FLAG_MISSION_AREA is cleared, -1 when it is not set.
     float m_MissionAreaTimeout;
-    // The controller id of the mission the player is on (JoinMission, JoinMissionAsGroup; 0
-    // after LeaveLiveMission).
+    // Controller id of the player's mission, 0 without one.
     unsigned int m_LiveMissionID;
     unsigned int m_MissionNumber;
-    // The next mission vendor offer id, 1 at first; only AllocateVendorOfferID reads and
-    // writes it.
     unsigned int m_NextVendorOfferID;
-    // The player's last maneuver, SpaceSupport message PLAYER_MANEUVER {player, target,
-    // behavior id}: the behavior id (BehaviorTypes; the formation behavior is reset to 0 when
-    // the player leaves the formation) and its target (0 when that object is destroyed).
+    // The last maneuver of the player: a BehaviorTypes value and its target. 0 when the player
+    // has left the formation, or when the target was destroyed.
     unsigned int m_ManeuverBehaviorID;
     unsigned int m_ManeuverTargetID;
     std::vector<VnpcRecord> m_Vnpcs;
     std::vector<RumorRecord> m_Rumors;
 
 public:
-    // The destructor only destroys the containers: it does not delete m_ShipObject.
+    // The destructor does not delete m_ShipObject.
     explicit CContentPlayerState(unsigned int playerID);
 
     unsigned int GetPlayerID() const { return m_PlayerID; }
@@ -214,176 +187,127 @@ public:
     unsigned int GetLocationID() const { return m_LocationID; }
     unsigned int GetMissionNumber() const { return m_MissionNumber; }
 
-    // Decrements the count only: the player-state map owns the object, and GameSupport
-    // Message::PLAYER_LOGOUT deletes it.
+    // Does not delete the object: the map of the player states owns it.
     unsigned int Release() override;
 
-    // can_dock and its exception list (Act_PlayerCanDock).
+    // can_dock. The targets in exceptions have the opposite right.
     void SetDockAccess(bool allowed, std::vector<unsigned int> const* exceptions);
-    // can_tl and its exception pairs (Act_PlayerCanTradelane).
+    // can_tl. The stretches in exceptions have the opposite right.
     void SetTradelaneAccess(bool allowed, std::vector<TlrException> const* exceptions);
-    // A route outside an exception starting at ringA is also refused.
+    // Also refuses a route that starts at an exception but does not end inside it.
     TradelaneRouteResult CheckTradelaneRoute(unsigned int ringA, unsigned int ringB);
-    // can_dock inverted for the targets of its exception list.
     bool CanDockAt(unsigned int dockTargetID) const;
-    // Delete the old ship object, store the new one.
     void SetShipObject(CContentPlayerShip* newShip);
     CSystemInfo* GetSystemRecord() const;
     CContentBase* GetBaseRecord() const;
-    // The system record's id, 0 without one.
     unsigned int GetSystemID() const;
-    // The ship object's SpaceObj id, 0 without a ship.
+    // 0 without a ship.
     unsigned int GetShipID() const;
-    // The ship's position; docked, the position of the base (pub::GF::GetBasePosition of the
-    // system and base ids, 0 without a record), else 0.
+    // The position of the ship, or of the base while docked. 0 without either.
     Vector* GetPosition(Vector* out) const;
-    // System change (0 = left the system).
+    // 0 when the player left the system.
     void OnSystemChange(unsigned int systemID);
-    // Base enter / exit (0 = exit).
+    // 0 when the player left the base.
     void OnBaseChange(unsigned int baseID);
     void SetLocation(unsigned int locationID);
-    // Heartbeat: play time and the m_MissionAreaTimeout countdown.
+    // Also counts down m_MissionAreaTimeout.
     void UpdateTime(float deltaTime);
-    // Write the [mPlayer] section.
     void Save(FILE* file);
 
-    // Statistics readers used by GameSupport Message::REQUEST_PLAYER_STATS.
-    // Count for one random-mission type, 0 if absent.
+    // 0 for a type without a mission.
     int GetRandomMissionsCompleted(RmMissionType missionType) const;
     int GetRandomMissionsAborted(RmMissionType missionType) const;
     int GetRandomMissionsFailed(RmMissionType missionType) const;
-    // Visited-list sizes.
     int GetBasesVisitedCount() const;
     int GetHolesVisitedCount() const;
     int GetSystemsVisitedCount() const;
-    // The float totals truncated to int.
+    // Rounded towards zero.
     int GetTotalCashEarned() const;
     int GetTotalTimePlayed() const;
-    // Number of ship types killed.
+    // The number of different ship types.
     unsigned int GetShipTypesKilledCount() const;
-    // The player-stats ship-kill table: one entry per ship type, in key order.
+    // out has room for GetShipTypesKilledCount entries. They are ordered by ship type.
     void CopyShipTypesKilled(PlayerStatsShipKills* out) const;
-    // Count of the first m_Rumors record whose RumorID is id, 0 when none.
     unsigned int FindRumor(unsigned int id) const;
-    // ++Count of the first m_Rumors record for id, else a new record {id, 1} at the end.
     void AddRumor(unsigned int id);
-    // A bar character was talked to. npcID 0 -> nothing. The first m_Vnpcs record {baseID,
-    // npcID}: none, or TalkCount == 0 -> a new record {baseID, npcID, 1, VNPC_MISSION_NONE}
-    // at the end; else a MissionState other than VNPC_MISSION_ACTIVE -> VNPC_MISSION_NONE,
-    // and ++TalkCount.
+    // Counts a conversation with a bar character. The result of a finished mission is cleared.
+    // Nothing happens for npcID 0.
     void RecordVnpcTalk(unsigned int baseID, unsigned int npcID);
-    // m_LiveMissionID, else the first non-zero m_LiveMissionID among the group members that
-    // have a state, else 0.
+    // The mission of the player, or of the first group member who has one. 0 without one.
     unsigned int GetGroupLiveMission() const;
-    // Returns m_NextVendorOfferID and post-increments it: the id of a new mission vendor
-    // offer.
+    // Each mission vendor offer gets its own id.
     unsigned int AllocateVendorOfferID();
-    // pub::Player::InspectCash + pub::Player::GetAssetValue of the player, returned in double
-    // as (double)cash + asset value.
+    // Cash plus the asset value, in credits.
     double GetWorth() const;
 
-    // pub::Player::AdjustCash(m_PlayerID, amount).
     void AdjustCash(int amount);
 
-    // Mission end.
-    // pub::Player::RewardGroup(m_PlayerID, amount).
+    // Pays amount to the group.
     void RewardGroup(int amount);
-    // pub::Player::GetGroupSize(m_PlayerID) into a local preset to 1.
+    // 1 without a group.
     unsigned int GetGroupSize() const;
-    // m_LiveMissionID, the live mission controller.
     unsigned int GetLiveMission() const;
-    // m_Vnpcs records in VNPC_MISSION_ACTIVE take vnpcState; then the
-    // player (or, with group, every group member that has a state) leaves its mission.
+    // vnpcState goes to the records of the bar characters who gave the mission. With group, the
+    // mission ends for all members of the group.
     void EndLiveMission(VnpcMissionState vnpcState, bool group);
 
-    // Random-mission support.
-    // Return m_EncounterFlags.
     unsigned int GetFlags() const;
-    // m_EncounterFlags = flags.
     void SetFlags(unsigned int flags);
-    // m_MissionAreaTimeout = countdown.
     void SetCountdown(float countdown);
-    // *out = pub::Player::GetName(m_PlayerID); returns out.
     std::wstring* GetName(std::wstring* out) const;
-    // True for the player himself, else pub::Player::IsGroupMember.
+    // Also true for the player himself.
     bool IsGroupMember(unsigned int otherPlayerID) const;
-    // pub::Player::GetGroupMembers(m_PlayerID, *out).
     void GetGroupMembers(std::vector<unsigned int>* out) const;
-    // m_LiveMissionID = *controllerID, Message::PLAYER_MISSION_CHANGED {controller, player} to
-    // every controller, then pub::Player::SetMsnID(m_PlayerID, m_LiveMissionID, subID or
-    // m_PlayerID, notify, notifyArg).
+    // Also tells all controllers and the client. With subID 0 the player's own id is used.
     void JoinMission(unsigned int const* controllerID, unsigned int subID, bool notify,
                      unsigned int notifyArg);
-    // ++ the per-type count of Stats.RandomMissionsCompleted / RandomMissionsAborted /
-    // RandomMissionsFailed; absent -> 1.
     void CountRandomMissionCompleted(RmMissionType missionType);
     void CountRandomMissionAborted(RmMissionType missionType);
     void CountRandomMissionFailed(RmMissionType missionType);
 
-    // SpaceSupport support.
-    // m_ManeuverBehaviorID = value (SpaceSupport FORMATION_LEAVE with 0, PLAYER_MANEUVER with
-    // PlayerManeuverMessage::BehaviorID).
+    // The two values of the last maneuver.
     void SetManeuverBehaviorID(unsigned int value);
-    // m_ManeuverTargetID = value (SpaceSupport Message::OBJECT_DESTROYED with 0 when it holds
-    // the destroyed object, PLAYER_MANEUVER with PlayerManeuverMessage::TargetID).
     void SetManeuverTargetID(unsigned int value);
-    // m_ManeuverBehaviorID. With GetManeuverTargetID the goto guide reads the pair
-    // PLAYER_MANEUVER stores.
     unsigned int GetManeuverBehaviorID() const;
     unsigned int GetManeuverTargetID() const;
-    // SpaceSupport Message::OBJECT_DESTROYED with the killed ship's arch:
-    // ++ Stats.ShipTypesKilled[shipArchID], a new entry starting at 1.
     void CountShipTypeKilled(unsigned int shipArchID);
-    // The vnpc record {vnpcOwner, *vnpc} gets VNPC_MISSION_ACTIVE (vnpcOwner 0 or an empty
-    // vnpc: none); then every group member with a state joins controllerID as JoinMission does
-    // (m_LiveMissionID, Message::PLAYER_MISSION_CHANGED to controller 0, pub::Player::SetMsnID
-    // with subID = this player's id, or the member's when that is 0).
+    // All group members join the mission of controllerID. The record of the bar character vnpc at
+    // base vnpcOwner becomes VNPC_MISSION_ACTIVE; vnpcOwner 0 means that no bar character gave
+    // the mission.
     void JoinMissionAsGroup(unsigned int controllerID, unsigned int vnpcOwner,
                             IDString const* vnpc, bool notify, unsigned int notifyArg);
-    // The first vnpc record {baseID, *npcID} -> *outValue = its MissionState, true; false
-    // (outValue untouched) when there is none.
+    // *outValue stays as it is without a record.
     bool FindVnpcMissionState(unsigned int baseID, unsigned int const* npcID,
                               VnpcMissionState* outValue) const;
-    // TalkCount of the first vnpc record {baseID, npcID}, 0 when there is none.
     unsigned int GetVnpcTalkCount(unsigned int baseID, unsigned int npcID) const;
 
-    // Rank and next-rank cash from the PTough scale table.
+    // From the player's worth and [PlayerToughnessScale].
     void RecalculateRank();
 
-    // The state has a ship object.
     bool HasShip() const;
 
-    // Read the [mPlayer] section (the counterpart of Save).
+    // Reads the [mPlayer] section.
     void Load(INIReader* reader);
-    // Store m_MissionNumber; with advanceRank, the chapters that finish a rank step the
-    // player rank first.
+    // With advanceRank, a chapter that completes a rank first raises the rank of the player.
     void SetMissionNumber(unsigned int missionNumber, bool advanceRank);
 
 private:
-    // EndLiveMission's leave-mission step: m_LiveMissionID = 0, the PLAYER_MISSION_CHANGED
-    // message, then pub::Player::SetMsnID.
     void LeaveLiveMission();
 };
 
 CContentPlayerState* FindContentPlayerState(unsigned int playerID);
-// The first player state in key order, or null (Act_DockRequest).
+// The player with the lowest id, or null.
 CContentPlayerState* GetFirstContentPlayerState();
-// The player whose ship object carries this id, or null.
 CContentPlayerState* FindContentPlayerStateByShip(unsigned int const* shipID);
-// The first player state in key order whose live mission is *controllerID, or null.
+// The player with the lowest id, or null.
 CContentPlayerState* FindContentPlayerStateByLiveMission(unsigned int const* controllerID);
-// The player-state map itself, for the SpaceSupport code that walks it.
 std::map<unsigned int, std::unique_ptr<CContentPlayerState>>& GetContentPlayerStates();
-// SpaceSupport Message::SPACE_EXIT / Message::SYSTEM_EXIT: the system's record (not
-// null-tested) has players.
+// The system must be known.
 bool IsContentSystemOccupied(unsigned int systemID);
-// CGameSupport::OnPlayerLoad: drop the old state (virtual delete) and insert a new one.
 CContentPlayerState* ReplaceContentPlayerState(unsigned int playerID);
-// GameSupport Message::PLAYER_LOGOUT: delete and erase the player's state, if any.
 void RemoveContentPlayerState(unsigned int playerID);
-// Walk of the player-state map in key order (GameSupport heartbeat).
 void UpdateAllContentPlayerTimes(float deltaTime);
 
-// Load [PlayerToughnessScale] / ptough_graph_pt.
+// [PlayerToughnessScale] ptough_graph_pt.
 void LoadPlayerToughnessScale(INIReader* reader);
 

@@ -1,4 +1,4 @@
-// Map INI stage names to the MissionNum values stored in saves.
+// The names that ini files use for the story chapters.
 // Retail: Content.dll.
 
 #include "Content/Content.h"

@@ -1,9 +1,5 @@
-// The [Developer] key of freelancer.ini that Content.dll reads: missions_cannot_fail, the value
-// the CMissionScript constructor stores to m_IgnoreFail. The file is the freelancer.ini next to
-// the process's exe, the one Freelancer.exe and FLServer.exe start with. It is read from memory,
-// so the read draws no loading screen frame.
-//
-// Decomp-only: the original has no such key and allows missions to fail.
+// [Developer] missions_cannot_fail of the freelancer.ini in the folder of the exe. Freelancer 1.1
+// has no such key.
 
 #include "ContentInternal.h"
 
@@ -20,8 +16,6 @@ namespace
     bool s_ContentDeveloperRead = false;
     bool s_ContentMissionsCannotFail = false;
 
-    // Freelancer.exe opens "Freelancer.ini" in its exe folder (WinMain makes it the current
-    // directory); FLServer.exe builds the path from its module path (ServerControl::SetINIPath).
     void ReadContentDeveloperSection()
     {
         char modulePath[MAX_PATH];
@@ -33,8 +27,8 @@ namespace
         char iniPath[MAX_PATH];
         _makepath(iniPath, drive, dir, "freelancer.ini", nullptr);
 
-        // The file is read into memory and parsed with INIReader::OpenMemory. INIReader::Open
-        // calls RefreshLoadingProgress, which can draw a loading screen frame.
+        // INIReader::Open could draw a frame of the loading screen, so the text is parsed from
+        // memory.
         HANDLE const file = CreateFileA(iniPath, GENERIC_READ, FILE_SHARE_READ, nullptr,
                                         OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
         if (file == INVALID_HANDLE_VALUE)
@@ -47,7 +41,6 @@ namespace
                            bytesRead == bytes;
         CloseHandle(file);
 
-        // OpenMemory keeps its own copy of the text.
         INIReader reader;
         bool const open = read && reader.OpenMemory(text.data(), bytes);
         if (!open)
@@ -75,7 +68,6 @@ namespace
 
 bool ContentMissionsCannotFail()
 {
-    // The file is read at the first call: the first mission script constructed.
     if (!s_ContentDeveloperRead)
     {
         s_ContentDeveloperRead = true;

@@ -1,10 +1,5 @@
-// Helpers shared inside Content.dll (not a DACOM surface): game time, vector helpers,
-// the data-path helpers, the [Developer] switch of freelancer.ini, and the
-// factory function of every controller that CreateInstance builds.
-//
-// Definitions are spread over Content.cpp, GameSupport.cpp, DataPath.cpp,
-// Developer.cpp, BasePop.cpp, SpacePop.cpp and SpaceSupport.cpp, as the comment on each
-// declaration says.
+// Helpers shared inside Content.dll: game time, vectors, ini files below the data path, the
+// [Developer] switch of freelancer.ini and the factory functions of the controllers.
 //
 // Retail: Content.dll.
 
@@ -19,9 +14,8 @@
 #include <cstdio>
 #include <windows.h>
 
-// The attitude levels that mission scripts name with REP_* (GetRepValueFromName in
-// MissionAct.cpp). An attitude runs from REP_HOSTILE_MAXIMUM to REP_FRIEND_MAXIMUM; at or below
-// REP_HOSTILE_THRESHOLD the other side is hostile.
+// The attitude levels that mission scripts name with REP_*. At or below REP_HOSTILE_THRESHOLD the
+// other side is hostile.
 constexpr float REP_HOSTILE_MAXIMUM = -1.0f;
 constexpr float REP_HOSTILE_THRESHOLD = -0.6f;
 constexpr float REP_NEUTRAL_HOSTILE = -0.2f;
@@ -30,37 +24,30 @@ constexpr float REP_NEUTRAL_FRIENDLY = 0.2f;
 constexpr float REP_FRIEND_THRESHOLD = 0.6f;
 constexpr float REP_FRIEND_MAXIMUM = 1.0f;
 
-// An attitude outside that range that means "none": GetRepValueFromName for an unknown name,
-// SetObjectAttitude when an object has no reputation, a random mission spawn that sets no
-// attitude.
+// No attitude: an unknown REP_* name, or an object without a reputation.
 constexpr float NO_ATTITUDE = -2.0f;
 
 extern HMODULE g_ContentModule;
 
-// Module-wide id generator (Content.cpp), starting at 1; timer and handler ids are taken
-// from it by post-increment.
+// The next id for a timer or a message handler.
 extern unsigned int g_ContentNextUniqueID;
 
-// GameSupport.cpp: the game time accumulated from GameSupport heartbeats.
+// The sum of the GameSupport heartbeats, in seconds.
 double __cdecl GetContentGameTime();
 
-// GameSupport.cpp: |*a - *b|, or -1.0 when either time is the -1.0 sentinel.
+// -1.0 when one of the times is not set (-1.0).
 double __cdecl GetContentTimeDistance(double const* a, double const* b);
 
-class Vector;   // INIReader.h
+class Vector;
 
-// SpacePop.cpp: a - b returned by value, each component rounded to float.
 Vector __cdecl SubtractVectors(Vector const& a, Vector const& b);
 
-// SpacePop.cpp: the integer-shift estimate y of 1 / sqrt(value) refined by one Newton step,
-// (1.5f - ((y * y) * value) * 0.5f) * y, returned in double as the x87 stack holds it.
+// 1 / sqrt(value), approximately: an estimate from the bits of value and one Newton step.
 double __cdecl FastReciprocalSqrt(float value);
 
-// SpaceSupport.cpp: the SpaceSupport controller id, written by its constructor; the message
-// router sets its timers on it.
+// The message router sets its timers on this controller.
 extern unsigned int g_SpaceSupportControllerID;
 
-// The message router singleton; the class is in ContentMessageRouter.h.
 class CContentMessageRouter;
 extern CContentMessageRouter* g_MessageRouter;
 
@@ -70,17 +57,14 @@ void __cdecl SpacePopSetGcsClampEnabled(bool enabled);
 
 class INIReader;
 
-// Decomp-only (Developer.cpp): freelancer.ini [Developer] missions_cannot_fail, read
-// at the first call. The CMissionScript constructor stores it to m_IgnoreFail.
+// [Developer] missions_cannot_fail of freelancer.ini, read at the first call.
 bool ContentMissionsCannotFail();
 
-// DataPath.cpp: opens relativePath under the data path (pub::GetDataPath()) with
-// INIReader::Open(path, false).
+// relativePath is below the data path.
 bool __cdecl OpenContentDataINI(char const* relativePath, INIReader* reader);
 
-// Transform a heading (radians) and range in the anchor's XZ plane to world space.
 void GetRelativeSpawnPosition(Transform const& anchor, float heading, float range, Vector& position);
-// Also align the positive Z axis with the direction from the anchor to the new position.
+// Turns out so that its positive Z axis points away from the anchor.
 void __cdecl PlaceFacingAnchor(Transform const* anchor, float const* heading, float const* range,
                                Transform* out);
 
@@ -92,7 +76,6 @@ IDLL* CreateBasePop(char const* name, unsigned int controllerID, void const* par
 IDLL* CreateStoryLauncher(char const* name, unsigned int controllerID, void const* parms);
 IDLL* CreateStory(char const* name, unsigned int controllerID, void const* parms);
 IDLL* CreateDestroyMission(char const* name, unsigned int controllerID, void const* parms);
-// StoryMissions.cpp: one class per CreateInstance name.
 IDLL* CreateGenericMission(char const* name, unsigned int controllerID, void const* parms);
 IDLL* CreateMission01a(char const* name, unsigned int controllerID, void const* parms);
 IDLL* CreateMission01b(char const* name, unsigned int controllerID, void const* parms);

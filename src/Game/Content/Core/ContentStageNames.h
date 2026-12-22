@@ -1,4 +1,4 @@
-// Story stage names for rank_diff, news, rumors and other INI entries.
+// Names of the story chapters, for rank_diff, news, rumors and other ini entries.
 // Retail: Content.dll.
 
 #pragma once
@@ -9,8 +9,8 @@ struct ContentStageName
     int Value;
 };
 
-int const CONTENT_STAGE_NAME_COUNT = 43;  // 42 named stages and the null entry
+int const CONTENT_STAGE_NAME_COUNT = 43;  // with a null entry at the end
 extern ContentStageName const CONTENT_STAGE_NAMES[CONTENT_STAGE_NAME_COUNT];
 
-// Unknown names return defaultValue, which may be the previous stage.
+// defaultValue for an unknown name.
 int FindContentStageValue(char const* name, int defaultValue);
