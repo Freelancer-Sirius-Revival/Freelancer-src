@@ -92,37 +92,11 @@ CSearchPathInstance::~CSearchPathInstance()
     ReleaseChildren();
 }
 
-Genresult DACOM_API CSearchPathInstance::QueryInterface(const char* iid, void** out)
+IDAComponent* CSearchPathInstance::FindInterface(const char* iid)
 {
-    if (std::strcmp(IID_ISearchPath, iid) != 0 && std::strcmp(IID_IComponentFactory, iid) != 0)
-    {
-        *out = nullptr;
-        return GR_INTERFACE_UNSUPPORTED;
-    }
-    ISearchPath* face = this;
-    face->AddRef();
-    *out = face;
-    return GR_OK;
-}
-
-unsigned long DACOM_API CSearchPathInstance::AddRef()
-{
-    ++m_RefCount;
-    return m_RefCount;
-}
-
-unsigned long DACOM_API CSearchPathInstance::Release()
-{
-    if (m_RefCount != 0)
-        --m_RefCount;
-    const unsigned long remaining = m_RefCount;
-    if (remaining == 0)
-    {
-        m_RefCount = 1;
-        delete this;
-        return 0;
-    }
-    return remaining;
+    if (std::strcmp(iid, IID_ISearchPath) == 0 || std::strcmp(iid, IID_IComponentFactory) == 0)
+        return this;
+    return nullptr;
 }
 
 // Try nonempty slots in path order, returning the last failure if none succeeds.

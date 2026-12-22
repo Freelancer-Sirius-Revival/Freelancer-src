@@ -6,7 +6,7 @@
 // (UTFFileSystem.cpp, UTFWalker.cpp), CMemFileSystem serves a memory buffer (MemFileSystem.cpp)
 // and CSearchPathInstance tries a list of roots separated by ';' (SearchPathInstance.cpp); the
 // three file systems share CFileSystemBase (FileSystemBase.cpp). This file holds the module's
-// globals, the factories of the MEM FileSystem and of the SearchPath component and DllMain;
+// globals and DllMain;
 // the declarations are in ReadFileInternal.h. The ABI (IFileSystem, ISearchPath, IDataBuffer)
 // is src/include/ReadFile/ReadFile.h; the object contracts are in docs/re/readfile.md.
 //
@@ -14,87 +14,13 @@
 
 #include "ReadFileInternal.h"
 
-#include <cstring>
+#include "DACOM/DacomComponentFactory.h"
+
 #include <new>
 
 CDosFileSystem* g_DosFactory = nullptr;
 CRITICAL_SECTION* g_DosRootLock = nullptr;
 ICOManager* g_Dacom = nullptr;
-
-Genresult DACOM_API CNamedFactory::QueryInterface(const char* iid, void** out)
-{
-    *out = nullptr;
-    if (std::strcmp(IID_IComponentFactory, iid) != 0)
-        return GR_INTERFACE_UNSUPPORTED;
-    IComponentFactory* face = this;
-    *out = face;
-    face->AddRef();
-    return GR_OK;
-}
-
-unsigned long DACOM_API CNamedFactory::AddRef()
-{
-    ++m_RefCount;
-    return m_RefCount;
-}
-
-unsigned long DACOM_API CNamedFactory::Release()
-{
-    if (m_RefCount != 0)
-        --m_RefCount;
-    const unsigned long remaining = m_RefCount;
-    if (remaining == 0)
-    {
-        m_RefCount = 1;
-        delete this;
-        return 0;
-    }
-    return remaining;
-}
-
-// Only the full descriptor includes the memory buffer fields.
-Genresult DACOM_API CMemFactory::CreateInstance(ComponentDesc* desc, void** instance)
-{
-    if (desc->Size != sizeof(FileSystemDesc) || std::strcmp(desc->InterfaceName, m_Name) != 0)
-    {
-        *instance = nullptr;
-        return GR_INTERFACE_UNSUPPORTED;
-    }
-    CMemFileSystem* object = new (std::nothrow) CMemFileSystem();
-    if (object == nullptr)
-    {
-        *instance = nullptr;
-        return GR_OUT_OF_MEMORY;
-    }
-    FileSystemDesc* memDesc = static_cast<FileSystemDesc*>(desc);
-    const Genresult initResult = object->InitializeFromDescriptor(memDesc);
-    if (initResult != GR_OK)
-    {
-        delete object;
-        *instance = nullptr;
-        return initResult;
-    }
-    *instance = static_cast<IFileSystem*>(object);
-    return GR_OK;
-}
-
-// Retail: 0x06b78090
-Genresult DACOM_API CSearchPathFactory::CreateInstance(ComponentDesc* desc, void** instance)
-{
-    if (desc->Size != sizeof(ComponentDesc) || std::strcmp(desc->InterfaceName, m_Name) != 0)
-    {
-        *instance = nullptr;
-        return GR_INTERFACE_UNSUPPORTED;
-    }
-    CSearchPathInstance* object = new (std::nothrow) CSearchPathInstance();
-    if (object == nullptr)
-    {
-        *instance = nullptr;
-        return GR_OUT_OF_MEMORY;
-    }
-    *instance = static_cast<ISearchPath*>(object);
-    return GR_OK;
-}
 
 // DACOM tries higher priorities first, newest first on ties. Registering UTF before
 // MEM gives FileSystem requests the order MEM, UTF, DOS.
@@ -114,8 +40,6 @@ BOOL WINAPI DllMain(HINSTANCE instance, DWORD reason, LPVOID /*reserved*/)
                                    DACOM_REGISTER_PRIORITY_LOWER);
         g_DosFactory->Release();
 
-        // A null UTF or MEM factory (allocation failure) is skipped, a null SearchPath factory
-        // ends the attach.
         CUTFFileSystem* utfFactory = new (std::nothrow) CUTFFileSystem();
         if (utfFactory != nullptr)
         {
@@ -124,21 +48,10 @@ BOOL WINAPI DllMain(HINSTANCE instance, DWORD reason, LPVOID /*reserved*/)
             utfFactory->Release();
         }
 
-        CMemFactory* memFactory = new (std::nothrow) CMemFactory();
-        if (memFactory != nullptr)
-        {
-            g_Dacom->RegisterComponent(memFactory, "FileSystem",
-                                       DACOM_REGISTER_PRIORITY_HIGHER);
-            memFactory->Release();
-        }
-
-        CSearchPathFactory* searchFactory = new (std::nothrow) CSearchPathFactory();
-        if (searchFactory == nullptr)
-            return TRUE;
-        g_Dacom->RegisterComponent(searchFactory, "SearchPath",
-                                   DACOM_REGISTER_PRIORITY_HIGHER);
-        searchFactory->Release();
+        RegisterComponentFactory<CComponentFactoryOf<CMemFileSystem, IFileSystem, FileSystemDesc>>(
+            "FileSystem", DACOM_REGISTER_PRIORITY_HIGHER);
+        RegisterComponentFactory<CComponentFactoryOf<CSearchPathInstance, ISearchPath, ComponentDesc>>(
+            "SearchPath", DACOM_REGISTER_PRIORITY_HIGHER);
     }
-    // The original releases g_Dacom on DLL_PROCESS_DETACH; the manager's Release does nothing.
     return TRUE;
 }

@@ -40,24 +40,11 @@ CMemFileSystem::~CMemFileSystem()
     ReleaseMemBuffer();
 }
 
-Genresult DACOM_API CMemFileSystem::QueryInterface(const char* iid, void** out)
+IDAComponent* CMemFileSystem::FindInterface(const char* iid)
 {
-    if (std::strcmp(IID_IFileSystem, iid) == 0)
-    {
-        IFileSystem* face = this;
-        face->AddRef();
-        *out = face;
-        return GR_OK;
-    }
-    if (std::strcmp(IID_IDataBuffer, iid) == 0)
-    {
-        IDataBuffer* face = &m_Inner;
-        face->AddRef();
-        *out = face;
-        return GR_OK;
-    }
-    *out = nullptr;
-    return GR_INTERFACE_UNSUPPORTED;
+    if (std::strcmp(iid, IID_IDataBuffer) == 0)
+        return &m_Inner;
+    return CFileSystemBase::FindInterface(iid);
 }
 
 // Retail: 0x06b77290

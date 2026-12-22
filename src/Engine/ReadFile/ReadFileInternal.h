@@ -1,7 +1,7 @@
 // The file subsystem's internal declarations: the module's constants and globals, the
 // helpers more than one of its sources uses, the UTF and DOS records, and the classes
 // (UTFWalker, CFileSystemBase with CDosFileSystem, CUTFFileSystem and CMemFileSystem,
-// CSearchPathInstance and the factories). Only ReadFile's own sources include it. The
+// CSearchPathInstance). Only ReadFile's own sources include it. The
 // shared functions are defined in the source of their main user: the path helpers in
 // FileSystemBase.cpp, InvokeDosRootLockedCall in MemFileSystem.cpp, ReadUTFDword in
 // UTFWalker.cpp; the globals in ReadFile.cpp.
@@ -11,6 +11,7 @@
 #pragma once
 
 #include "ReadFile/ReadFile.h"
+#include "DACOM/CountedComponent.h"
 
 #include <cstring>
 #include <list>
@@ -262,30 +263,7 @@ private:
     FILETIME m_ArchiveTimes[ARCHIVE_TIME_COUNT]; // small-node walker only
 };
 
-class CNamedFactory : public IComponentFactory
-{
-public:
-    explicit CNamedFactory(const char* registeredName)
-        : m_Name(registeredName), m_RefCount(1)
-    {
-    }
-
-    Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
-
-    unsigned long DACOM_API AddRef() override;
-
-    unsigned long DACOM_API Release() override;
-
-    virtual ~CNamedFactory() {}
-
-protected:
-    const char* m_Name;
-
-private:
-    unsigned long m_RefCount;
-};
-
-class CFileSystemBase : public IFileSystem
+class CFileSystemBase : public CCountedComponent<CFileSystemBase, IFileSystem>
 {
 public:
     CFileSystemBase();
@@ -298,12 +276,8 @@ public:
 
     void CopyNestedLastError();
 
-    // Knows only "1.11_IFileSystem"; hit -> AddRef + *out = this; miss -> *out = 0, -3.
-    Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
-
-    unsigned long DACOM_API AddRef() override;
-
-    unsigned long DACOM_API Release() override;
+    // IFileSystem; the memory file system adds IDataBuffer.
+    virtual IDAComponent* FindInterface(const char* iid);
 
     int DACOM_API CloseFile(unsigned long handle) override;
 
@@ -406,7 +380,6 @@ public:
     }
 
 protected:
-    unsigned long m_RefCount;
     char m_RootPath[264];
     IFileSystem* m_NestedChild;
     unsigned long m_PathPrefix;
@@ -579,8 +552,7 @@ public:
 
     ~CMemFileSystem() override;
 
-    // "1.11_IFileSystem" resolves to this, "1.11_IDataBuffer" to m_Inner.
-    Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
+    IDAComponent* FindInterface(const char* iid) override;
 
     Genresult DACOM_API CreateInstance(ComponentDesc*, void** instance) override;
     int DACOM_API GetAccessFlags() override
@@ -651,19 +623,11 @@ private:
     unsigned long m_LogicalSize;
 };
 
-class CMemFactory final : public CNamedFactory
-{
-public:
-    CMemFactory() : CNamedFactory("FileSystem") {}
-
-    Genresult DACOM_API CreateInstance(ComponentDesc* desc, void** instance) override;
-};
-
 // Ordered child file systems searched for an instance request.
-class CSearchPathInstance final : public ISearchPath
+class CSearchPathInstance final : public CCountedComponent<CSearchPathInstance, ISearchPath>
 {
 public:
-    CSearchPathInstance() : m_RefCount(1), m_ChildCount(0)
+    CSearchPathInstance() : m_ChildCount(0)
     {
         std::memset(m_PathText, 0, sizeof(m_PathText));
     }
@@ -671,12 +635,8 @@ public:
     // Release the child file systems in reverse search order.
     ~CSearchPathInstance();
 
-    // "1.11_ISearchPath" and "1.11_IComponentFactory" both resolve to this.
-    Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
-
-    unsigned long DACOM_API AddRef() override;
-
-    unsigned long DACOM_API Release() override;
+    // ISearchPath, also as IComponentFactory.
+    IDAComponent* FindInterface(const char* iid);
 
     Genresult DACOM_API CreateInstance(ComponentDesc* desc, void** instance) override;
 
@@ -693,17 +653,7 @@ public:
     void ReleaseChildren();
 
 private:
-    unsigned long m_RefCount;
     char m_PathText[0x108];
     std::vector<IFileSystem*> m_Children; // slot count = size()
     int m_ChildCount;
-};
-
-class CSearchPathFactory final : public CNamedFactory
-{
-public:
-    CSearchPathFactory() : CNamedFactory("SearchPath") {}
-
-    // Case-sensitive name compare.
-    Genresult DACOM_API CreateInstance(ComponentDesc* desc, void** instance) override;
 };

@@ -123,7 +123,7 @@ bool JoinRoot(const char* root, const char* rel, char* out, long outChars)
     return true;
 }
 
-CFileSystemBase::CFileSystemBase() : m_RefCount(1), m_NestedChild(nullptr), m_PathPrefix(0)
+CFileSystemBase::CFileSystemBase() : m_NestedChild(nullptr), m_PathPrefix(0)
 {
     std::memset(m_RootPath, 0, sizeof(m_RootPath));
     m_FileHandle = INVALID_HANDLE_VALUE;
@@ -171,37 +171,9 @@ void CFileSystemBase::CopyNestedLastError()
         m_LastError = GetLastError();
 }
 
-Genresult DACOM_API CFileSystemBase::QueryInterface(const char* iid, void** out)
+IDAComponent* CFileSystemBase::FindInterface(const char* iid)
 {
-    if (std::strcmp(IID_IFileSystem, iid) != 0)
-    {
-        *out = nullptr;
-        return GR_INTERFACE_UNSUPPORTED;
-    }
-    IFileSystem* face = this;
-    face->AddRef();
-    *out = face;
-    return GR_OK;
-}
-
-unsigned long DACOM_API CFileSystemBase::AddRef()
-{
-    ++m_RefCount;
-    return m_RefCount;
-}
-
-unsigned long DACOM_API CFileSystemBase::Release()
-{
-    if (m_RefCount != 0)
-        --m_RefCount;
-    const unsigned long remaining = m_RefCount;
-    if (remaining == 0)
-    {
-        m_RefCount = 1;
-        delete this;
-        return 0;
-    }
-    return remaining;
+    return std::strcmp(iid, IID_IFileSystem) == 0 ? this : nullptr;
 }
 
 // Accept mapping tokens and separately opened files. The current file closes at teardown.
