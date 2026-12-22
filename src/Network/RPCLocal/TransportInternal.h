@@ -1,6 +1,5 @@
-// The rpclocal RPC transport foundation: the packet routing, the packet-type registry and the
-// connection queues that carry packets between freelancer.exe and Server.dll (implemented in
-// Transport.cpp).
+// The transport of rpclocal: the packet queues between freelancer.exe and Server.dll, the
+// registration of the packet types and the session state (Transport.cpp).
 //
 // Retail: rpclocal.dll.
 
@@ -19,30 +18,16 @@ class IChatClient;
 struct IServer;
 class IChatServer;
 
-// CRPCRefObject, CDAPacket, PacketFactoryFn, the factory / registry return codes,
-// PacketTypeInfo and CPacketFactory are shared with remoteserver.dll (its
-// IServerImpl allocates packets the same way) and live in src/include/RPC/Packet.h.
 #include "RPC/Packet.h"
 
-// See docs/re/rpclocal.md. rpclocal.dll is a bidirectional proxy, not a wrapper:
-//   * freelancer.exe asks it for IServer  -> IServerImpl copies each call into a
-//     CDAPacket (channel 1 or 3) and pushes it through PushToServer;
-//   * Server.dll asks it for IClient      -> the IClient proxy copies each call into a
-//     CDAPacket (channel 1 or 2) and hands it to its packet send.
-// The queues pass packet pointers directly. Encode and Decode are unused here.
-// IServerImpl::Update drains the client-bound queue and RPCHandleIncomingPacket
-// re-dispatches each packet into the real IClient inside freelancer.exe or the chat client
-// (LocalSession::RealClient and RealChatClient).
-//
-// Routing header: CDAPacket's PacketID.
-//   Channel = header >> 16 ; Opcode = header & 0xfff ; the payload follows the CDAPacket base.
+// freelancer.exe calls IServerImpl, which queues packets of channel 1 or 3 for the server.
+// Server.dll calls the client proxy, which queues packets of channel 1 or 2 for the client.
+// IServerImpl::Update empties both queues. See docs/re/rpclocal.md.
 
-// The session's packet factory. Returns it when there is one (use count not incremented),
-// otherwise builds and stores a new one.
-// IServerImpl::Shutdown releases it and clears the session.
+// The session's packet factory, created on the first call. The caller gets no reference.
 CPacketFactory* RPCGetPacketFactory();
 
-// Registration succeeds when a factory is supplied, even for an already registered type.
+// REGISTER_OK also when a type was registered already.
 enum RPCRegisterResult
 {
     REGISTER_OK = 0,
@@ -53,15 +38,11 @@ RPCRegisterResult RPCRegisterCommonPackets(CPacketFactory* packetFactory);
 RPCRegisterResult RPCRegisterServerPackets(CPacketFactory* packetFactory);
 RPCRegisterResult RPCRegisterClientPackets(CPacketFactory* packetFactory);
 
-// RPCConnection -- the connection and its two packet queues.
-//
-// The server-bound queue is drained by the client pump, the client-bound queue by
-// IServerImpl::Update. A queue holds the packet pointers in order; CDAPacket's Field_0x08 is
-// not used as a link. Push and pop take no lock.
+// The two packet queues. They take no lock.
 class RPCConnection
 {
 public:
-    // Deletes the packets still queued, the client-bound queue first.
+    // Deletes the packets that are still queued.
     ~RPCConnection();
 
     void PushServerBound(CDAPacket* packet);
@@ -76,50 +57,45 @@ private:
     std::deque<CDAPacket*> m_ClientBound;
 };
 
-// LocalSession -- the state IServerImpl and the IClient proxy share
+// The state that IServerImpl and the client proxy share.
 struct LocalSession
 {
-    // Made by IServerImpl::Connect (RPCCreateConnection), freed by IServerImpl::Shutdown.
+    // Made by IServerImpl::Connect, deleted by IServerImpl::Shutdown.
     RPCConnection* Connection = nullptr;
     // Made by the first RPCGetPacketFactory, released by IServerImpl::Shutdown.
     CPacketFactory* Factory = nullptr;
-    // Set by IServerImpl::Connect when it makes the connection; cleared by DisConnect, Shutdown
-    // and the IClient proxy's DisconnectClient. Read by the client pump.
+    // Set when IServerImpl::Connect makes the connection; cleared by DisConnect, Shutdown and the
+    // proxy's DisconnectClient.
     bool Connected = false;
-    // Set by the client pump the first time it runs while connected, cleared by
-    // DisconnectClient.
+    // Set by the first client pump after Connect, cleared by DisconnectClient.
     bool PumpStarted = false;
-    // Set together with PumpStarted, cleared only by Shutdown. Until then the IClient proxy
-    // drops the packets it sends.
+    // Set together with PumpStarted, cleared only by Shutdown. Before that the proxy drops the
+    // packets it sends.
     bool ClientAttached = false;
-    // Server.dll's interfaces, set by IServerImpl::Startup once Server.dll's Startup succeeded.
-    // Read by RPCDispatchToServer.
+    // Server.dll's interfaces, set when Server.dll has started.
     IServer* RealServer = nullptr;
     IChatServer* RealChatServer = nullptr;
-    // The client interfaces inside freelancer.exe, set by the IClient proxy's Startup before it
-    // calls the real client's Startup.
+    // The interfaces of freelancer.exe, set before its Startup is called.
     IClient* RealClient = nullptr;
     IChatClient* RealChatClient = nullptr;
-    // The caller's module path, saved by IServerImpl::Startup. The IClient proxy's Startup loads
-    // this module to reach the real client.
+    // The path of the client module, which the proxy loads.
     char CallerModulePath[MAX_PATH] = {};
 };
 
 LocalSession& RPCSession();
 
-// Deletes the connection (and the packets still queued) and resets every field of the
-// session. IServerImpl::Shutdown calls it after releasing the packet factory.
+// Deletes the connection with its packets and resets every field. The packet factory must have
+// been released before.
 void RPCEndSession();
 
-// Returns the session's connection, creating it when there is none.
+// Creates the connection if there is none.
 RPCConnection* RPCCreateConnection();
 
-// Incoming dispatch -- IServerImpl::HandlePacket
+// Hands the packet to the client. The caller releases it.
 void RPCHandleIncomingPacket(CDAPacket* packet);
 
-// The IClient proxy rpclocal exports.
 IClient* RPCGetClientProxy();
 IChatClient* RPCGetChatClientProxy();
-// The IClient proxy's Update: the client-side pump IServerImpl::Update runs.
+// Runs the Update of the client proxy.
 void RPCClientPump();
 

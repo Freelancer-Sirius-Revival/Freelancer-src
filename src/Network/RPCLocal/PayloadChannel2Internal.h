@@ -1,8 +1,5 @@
-// The fill functions of the channel-2 packets (FLPACKET_SERVER_*). A sender of the local client
-// proxy (LocalClientProxy.cpp) allocates its packet and passes it to the Fill overload of the
-// packet's class with its own arguments; the client id is not among them.
-//
-// The functions are defined in PayloadChannel2.cpp beside the packet's Deliver.
+// The fill functions of the channel 2 packets (FLPACKET_SERVER_*). The senders are the methods of
+// the local client proxy; they leave the client id out.
 //
 // Exists only in the decomp.
 
@@ -16,20 +13,14 @@
 #include <string>
 #include <vector>
 
-// REVERT_CAMERA and CANCEL_MUSIC have no payload: their Fill is the no-payload template of
-// PacketClassesInternal.h.
-
-// A packet whose payload is one dword, the sender's one value: the five GFCOMPLETE*LIST
-// packets, SETCASH, SETNUMKILLS, SETMISSIONSUCCESSES, SETMISSIONFAILURES, SET_STORY_CUE,
-// PLAY_SOUND_EFFECT and MISSIONSAVEA.
+// The packets with one dword.
 template<FLPacket ID>
 inline void Fill(CLocalPacket<ID, PayloadServerDword>& packet, unsigned int value)
 {
     packet.Wire.Value = value;
 }
 
-// A packet whose payload is two dwords, the sender's two values in order: SETSTARTROOM,
-// SCANNOTIFY and the five GFDESTROY* packets.
+// The packets with two dwords.
 template<FLPacket ID>
 inline void Fill(CLocalPacket<ID, PayloadServerDwordPair>& packet, unsigned int first,
                  unsigned int second)
@@ -38,9 +29,7 @@ inline void Fill(CLocalPacket<ID, PayloadServerDwordPair>& packet, unsigned int 
     packet.Wire.Field_0x04 = second;
 }
 
-// A blob the packet owns: a copy of size bytes at data. GFUPDATECHAR, GFSCRIPTBEHAVIOR,
-// GFUPDATEMISSIONCOMPUTER, GFMISSIONVENDORACCEPTANCE, GFUPDATENEWSBROADCAST, and
-// GFUPDATEAMBIENTSCRIPT with the two fields the other way round.
+// The packet gets a copy of the bytes. data and size are not tested.
 template<FLPacket ID, typename BlobType>
 inline void Fill(CLocalBlobPacket<ID, BlobType>& packet, const unsigned char* data, unsigned int size)
 {
@@ -48,8 +37,7 @@ inline void Fill(CLocalBlobPacket<ID, BlobType>& packet, const unsigned char* da
     packet.Wire.Size = size;
 }
 
-// PLAYERLIST and MISCOBJUPDATE have several senders each, some with the same argument types;
-// each Fill overload of these two takes its sender's tag first.
+// The messages of PLAYERLIST and MISCOBJUPDATE.
 struct PlayerListAdd {};
 struct PlayerListRemove {};
 struct PlayerListClear {};

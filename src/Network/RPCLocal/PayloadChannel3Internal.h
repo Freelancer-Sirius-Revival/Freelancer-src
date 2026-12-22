@@ -1,8 +1,5 @@
-// The fill functions of the channel-3 packets (FLPACKET_CLIENT_*). An IServerImpl sender
-// allocates its packet and passes it to the Fill overload of the packet's class with its own
-// arguments; the session id is not among them.
-//
-// The functions are defined in PayloadChannel3.cpp beside the packet's Deliver.
+// The fill functions of the channel 3 packets (FLPACKET_CLIENT_*). The senders are the methods of
+// IServerImpl; they leave the session id out.
 //
 // Exists only in the decomp.
 
@@ -13,10 +10,7 @@
 
 #include <list>
 
-// REQUESTCHARINFO, REQUESTCREATESHIP, REQUESTNEWCHARINFO and SKIP_AUTOSAVE have no payload:
-// their Fill is the no-payload template of PacketClassesInternal.h.
-
-// A packet whose payload is one dword, the sender's one value.
+// The packets with one dword.
 template<FLPacket ID>
 inline void Fill(CLocalPacket<ID, PayloadClientDword>& packet, unsigned int value)
 {
@@ -27,7 +21,6 @@ void Fill(CClientLoginPacket& packet, const LoginInfo& info);
 void Fill(CClientMunitionCollisionPacket& packet, const SPMunitionCollisionInfo& info);
 void Fill(CClientRequestLaunchPacket& packet, unsigned int shipID);
 void Fill(CClientRTCDonePacket& packet, unsigned int rtcID);
-// SELECTCHARACTER and DESTROYCHAR.
 void Fill(CRPCCharacterIDPacket& packet, const CharacterID& charID);
 void Fill(CClientRequestBaseInfoPacket& packet, unsigned int baseID, bool full);
 void Fill(CClientRequestLocationInfoPacket& packet, unsigned int locationID, bool full);

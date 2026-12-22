@@ -1,10 +1,5 @@
-// The server-to-client sender of rpclocal: its own IClient and IChatClient, the object that
-// Server.dll gets from GetClientInterface. Each packet sender fills a packet on channel 1 or 2
-// with its arguments and hands it to PushToClient.
-//
-// The payload layouts are in PayloadChannel1RecordsInternal.h and PayloadChannel2RecordsInternal.h. The
-// senders fill their packets through the Fill overloads of PayloadChannel1Internal.h (channel 1) and
-// PayloadChannel2Internal.h (channel 2).
+// The IClient and IChatClient of rpclocal, which Server.dll gets from GetClientInterface. Each
+// method fills a packet of channel 1 or 2 with its arguments and hands it to PushToClient.
 //
 // Retail: rpclocal.dll, the Client object.
 
@@ -20,28 +15,19 @@
 
 #include <cstring>
 
-// The outgoing half of the server -> client direction. Server.dll loads the module named by
-// StartupInfo's module path, calls its GetClientInterface and gets this object, because
-// IServerImpl::Startup overwrites the first 0x104 bytes of the StartupInfo copy it forwards
-// with rpclocal's own module path. The caller's original path (freelancer.exe) is kept in
-// the session's CallerModulePath, and Startup loads that one to reach the real client interface.
-//
-// Every sender creates its packet, fills the payload and hands the packet to PushToClient. Opcodes
-// and arities are listed in docs/re/rpclocal.md.
+// IServerImpl::Startup gives Server.dll the path of rpclocal, so Server.dll takes this object for
+// the client. Startup loads the real client (freelancer.exe) from the session's CallerModulePath.
 
 // Variables local to this file.
 namespace
 {
-    // The interfaces Startup gets from the real client module; Startup publishes them in the
-    // session, and Shutdown clears only these two.
+    // The interfaces of the real client. Startup puts them into the session; Shutdown clears only
+    // these two.
     IClient* s_CachedRealClient = nullptr;
     IChatClient* s_CachedRealChatClient = nullptr;
-    // The module handle from Startup's LoadLibraryA.
     HMODULE s_RealClientModule = nullptr;
 } // namespace
 
-// CLocalClientProxy -- the client-interface object of rpclocal: one object that is both an
-// IClient and an IChatClient, like IServerImpl = IServer + IChatServer.
 class CLocalClientProxy : public IClient, public IChatClient
 {
 public:
@@ -50,8 +36,7 @@ public:
     {
     }
 
-    // Creates a PacketType, fills it with the sender's arguments through the Fill overload of that
-    // class (PayloadChannel1Internal.h, PayloadChannel2Internal.h) and pushes it.
+    // Fills a new packet with the arguments and pushes it.
     template<typename PacketType, typename... ArgType>
     void SendToClient(unsigned int clientID, const ArgType&... args)
     {
@@ -102,7 +87,7 @@ public:
         SendToClient<CCommonGoTradeLanePacket>(clientID, info);
     }
 
-    // Only the ship id is sent; the two rings are not read, and the receiver gets 0 for both.
+    // The two rings are not sent; the receiver gets 0 for both.
     // Retail: 0x06d8bd10
     void SendCommonStopTradeLane(unsigned int clientID, unsigned int shipID,
                                  unsigned int tradelaneRing1, unsigned int tradelaneRing2) override
@@ -118,11 +103,8 @@ public:
         SendToClient<CCommonJettisonCargoPacket>(clientID, info);
     }
 
-    // The single outbound enqueue point: pushes the packet onto the connection's client-bound
-    // queue. The client id is never used. Before the pump has attached to the connection
-    // (Update, once IServerImpl::Connect set the connected flag) and after
-    // IServerImpl::Shutdown the packet is dropped and released. Every type is queued,
-    // FLPACKET_COMMON_SET_WEAPON_GROUP included.
+    // Queues the packet for the client. Before the first Update after Connect and after
+    // IServerImpl::Shutdown the packet is released.
     // Retail: 0x06d8f080
     void PushToClient(unsigned int clientID, CDAPacket* packet) override
     {
@@ -138,10 +120,9 @@ public:
         }
     }
 
-    // Loads the module path IServerImpl::Startup saved (the session's CallerModulePath, i.e.
-    // freelancer.exe) on every call; on a load failure
-    // the cached interfaces keep whatever they held. Forwards both arguments to the real
-    // client's Startup, then gets the packet factory and registers channel 2, then channel 1.
+    // Loads the client module and starts the real client, then registers channel 2 and channel 1
+    // in the packet factory. If the module cannot be loaded, the interfaces keep their old
+    // values.
     // Retail: 0x06d8eed0
     bool Startup(unsigned int maxPlayers, unsigned int port) override
     {
@@ -181,7 +162,7 @@ public:
         return true;
     }
 
-    // The proxy does nothing here. CONNECTRESPONSE goes to the real client in freelancer.exe.
+    // Nothing to do; CONNECTRESPONSE goes to the real client.
     // Retail: 0x06d8eae0
     void OnConnect(unsigned int clientID) override
     {
@@ -207,8 +188,7 @@ public:
         SendToClient<CServerCharSelectVerifiedPacket>(clientID, info);
     }
 
-    // The interfaces published in the session and the pump flags are not touched;
-    // IServerImpl::Shutdown resets the session.
+    // The interfaces in the session stay; IServerImpl::Shutdown resets the session.
     // Retail: 0x06d8ef80
     void Shutdown() override
     {
@@ -222,11 +202,8 @@ public:
         s_CachedRealClient = nullptr;
     }
 
-    // The client-side pump, called by IServerImpl::Update. Once connected, the first call
-    // fetches the existing connection and, when the packet factory exists, sends
-    // FLPACKET_SERVER_CONNECTRESPONSE with value 1; every connected call then drains the
-    // server-bound queue. RPCDispatchToServer does not release the packet, so the Release sits
-    // after the call here.
+    // The client pump. The first call after Connect sends CONNECTRESPONSE; every call while
+    // connected hands the queued packets to the server.
     // Retail: 0x06d8efc0
     int Update() override
     {
@@ -237,8 +214,7 @@ public:
             {
                 return 1;
             }
-            // Connected implies the connection exists: IServerImpl::Connect sets the flag only
-            // when it made one.
+            // Connected is set only when the connection exists.
             session.ClientAttached = true;
             session.PumpStarted = true;
             SendToClient<CServerConnectResponsePacket>(LOCAL_CLIENT_ID);
@@ -247,7 +223,6 @@ public:
         {
             return 1;
         }
-        // PopServerBound answers null for an empty queue.
         CDAPacket* packet = session.Connection->PopServerBound();
         while (packet != nullptr)
         {
@@ -258,7 +233,7 @@ public:
         return 1;
     }
 
-    // Resets the pump so the next connection gets a fresh connect response.
+    // The next connection gets a new connect response.
     // Retail: 0x06d8f070
     void DisconnectClient(unsigned int clientID) override
     {
@@ -267,7 +242,6 @@ public:
         RPCSession().Connected = false;
     }
 
-    // Always 0.
     // Retail: 0x06d8f0a0
     unsigned int GetSendQSize(unsigned int clientID) override
     {
@@ -275,7 +249,6 @@ public:
         return 0;
     }
 
-    // Always 0.
     // Retail: 0x06d8f0a0
     unsigned int GetSendQBytes(unsigned int clientID) override
     {
@@ -283,7 +256,6 @@ public:
         return 0;
     }
 
-    // Always 0.0.
     // Retail: 0x06d8f0b0
     double GetLinkSaturation(unsigned int clientID) override
     {
@@ -478,7 +450,6 @@ public:
         SendToClient<CServerCreateGuidedPacket>(clientID, info);
     }
 
-    // clientID by reference.
     // Retail: 0x06d8a270
     void SendServerCreateCounter(const unsigned int& clientID,
                                  const ServerCreateProjectileInfo& info) override
@@ -613,7 +584,6 @@ public:
         SendToClient<CServerReplaceMissionObjectivePacket>(clientID, info);
     }
 
-    // The client id is read through its reference.
     // Retail: 0x06d8b020
     void SendServerSetMissionObjectives(const unsigned int& clientID,
                                         const ServerSetMissionObjectivesInfo& info) override
@@ -696,7 +666,7 @@ public:
         SendToClient<CServerRepairObjectPacket>(clientID, info);
     }
 
-    // The packet includes only unequipped items from the supplied vector.
+    // Only the items that are not equipped are sent.
     // Retail: 0x06d8c040
     void SendServerRemoteObjectCargoUpdate(const unsigned int& clientID, unsigned int objectID,
                                            const EquipDescVector& cargo, unsigned char flag) override
@@ -735,14 +705,14 @@ public:
         SendToClient<CServerSetStoryCuePacket>(clientID, cueID);
     }
 
-    // The packet borrows data until the client processes it.
+    // The packet borrows data; the caller must keep it until the client has processed the packet.
     // Retail: 0x06d8b4f0
     void SendCommonSetWeaponGroup(unsigned int clientID, const unsigned char* data, unsigned int size) override
     {
         SendToClient<CCommonSetWeaponGroupPacket>(clientID, BufferBorrowed{}, data, size);
     }
 
-    // The packet takes the caller's block over and frees it; the same for REQUEST_GROUP_POSITIONS,
+    // The packet takes data over and frees it. The same holds for REQUEST_GROUP_POSITIONS,
     // SET_MISSION_LOG, SET_INTERFACE_STATE and REQUEST_RANK_LEVEL.
     // Retail: 0x06d8b540
     void SendCommonSetVisitedState(unsigned int clientID, unsigned char* data, unsigned int size) override
@@ -750,7 +720,7 @@ public:
         SendToClient<CCommonSetVisitedStatePacket>(clientID, BufferTakenOver{}, data, size);
     }
 
-    // The packet copies the bytes; the same for REQUEST_PLAYER_STATS.
+    // The packet copies data. The same holds for REQUEST_PLAYER_STATS.
     // Retail: 0x06d8b590
     void SendCommonRequestBestPath(unsigned int clientID, const unsigned char* data, unsigned int size) override
     {
@@ -794,7 +764,6 @@ public:
         SendToClient<CCommonRequestRankLevelPacket>(clientID, BufferTakenOver{}, data, size);
     }
 
-    // clientID by reference.
     // Retail: 0x06d8a480
     void SendServerSetDirective(const unsigned int& clientID, const PayloadServerSetDirective& info) override
     {
@@ -957,8 +926,6 @@ public:
         SendToClient<CServerPlaySoundEffectPacket>(clientID, soundID);
     }
 
-    // Asks the packet factory singleton afresh rather than m_PacketFactory, as
-    // IServerImpl::DumpPacketStats does.
     // Retail: 0x06d8f480
     void DumpPacketStats(const char* name) override
     {
@@ -966,10 +933,7 @@ public:
         factory->DumpStats(name);
     }
 
-    // IChatClient -- the second base, one function.
-    //
-    // targetID and senderID go to the payload whole; PushToClient gets targetID's low word --
-    // the client id inside the ChatID. rpclocal's PushToClient never reads it.
+    // Both ids are sent whole. PushToClient does not read the client id.
     // Retail: 0x06d8c470
     void SendCommonChatMsg(ChatID targetID, ChatID senderID, unsigned long size,
                            const void* data) override
@@ -979,15 +943,12 @@ public:
     }
 
 private:
-    // Startup sets the registry. SendToClient checks it before allocation.
-    // IServerImpl::Shutdown releases it and leaves this pointer dangling.
+    // Set by Startup, without a reference: after IServerImpl::Shutdown it is dangling.
     CPacketFactory* m_PacketFactory;
 };
 
-// The singleton exported as the undecorated data name `Client`;
-// GetClientInterface returns it and GetChatClientInterface its IChatClient sub-object.
-// extern "C" because the export name is the bare C name.
-extern "C" RPCLOCAL_API CLocalClientProxy g_Client;  // retail: Client
+// Exported as the data name `Client`.
+extern "C" RPCLOCAL_API CLocalClientProxy g_Client;
 CLocalClientProxy g_Client;
 
 IClient* RPCGetClientProxy()
@@ -1000,7 +961,6 @@ IChatClient* RPCGetChatClientProxy()
     return static_cast<IChatClient*>(&g_Client);
 }
 
-// Runs the proxy's IClient::Update; called from IServerImpl::Update.
 void RPCClientPump()
 {
     g_Client.Update();

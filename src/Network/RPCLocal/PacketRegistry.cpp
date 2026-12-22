@@ -1,10 +1,10 @@
-// The three channel registration functions for the 162 packet classes in PacketClassesInternal.h.
+// Registers the 162 packet classes of PacketClassesInternal.h, one function per channel.
 //
 // Retail: rpclocal.dll, the CDAPacket classes.
 
 #include "TransportInternal.h"
 #include "ContainersInternal.h"
-#include "Common/CmnMisc.h"        // SUBOBJ_ID_NONE, the default of three word fields
+#include "Common/CmnMisc.h"
 
 #include <cstdlib>
 #include <new>
@@ -12,33 +12,10 @@
 
 #include "PacketClassesInternal.h"
 
-// THE HIERARCHY:
-//   * CRPCRefObject, the refcounted root;
-//   * CDAPacket, with its encode, decode and a no-op dump;
-//   * CRPCCreateObjectPacket, an abstract create-object class whose destructor part is
-//     inlined into CREATESHIP's and CREATESOLAR's;
-//   * CRPCEquipListPacket, the equipment-list class under five classes whose own
-//     destructor only resets the vtable pointer and goes on to it;
-//   * the 162 concrete classes, C<Channel><Name>Packet.
-//
-// FACTORIES. All 162 use RPCPacketFactory<T> (RPC/Packet.h).
-//
-// CONSTRUCTORS store the fields listed per class and nothing else; operator new does not
-// zero. The base stores (a 1, the packet id and three zeroes) are CRPCRefObject's and
-// CDAPacket's. A byte that holds no value (the empty allocator object of an MSVCP60
-// container, for one) is stored as 0; nothing ever reads it.
-//
-// DESTRUCTORS end with the implicit call to ~CDAPacket. A class without one shares the common
-// scalar destructor.
-//
-// ENCODE / DECODE are CDAPacket's own in every class. DUMP is the class's own, with its
-// body in PacketDump.cpp; 150 classes keep the no-op dump.
-
 // Types and helpers local to this file.
 namespace
 {
-    // One packet type: its id, the name DumpStats prints (the enumerator's spelling) and its
-    // factory.
+    // Name is printed by DumpStats.
     struct PacketRegistration
     {
         FLPacket ID;
@@ -48,7 +25,6 @@ namespace
 
 #define RPC_PACKET(id, PacketType) { id, #id, &RPCPacketFactory<PacketType> }
 
-    // Channel 1, FLPACKET_COMMON_*.
     const PacketRegistration COMMON_PACKETS[] = {
         RPC_PACKET(FLPACKET_COMMON_FIREWEAPON, CCommonFireWeaponPacket),
         RPC_PACKET(FLPACKET_COMMON_UPDATEOBJECT, CCommonUpdateObjectPacket),
@@ -73,7 +49,6 @@ namespace
         RPC_PACKET(FLPACKET_COMMON_TRACTOROBJECTS, CCommonTractorObjectsPacket),
     };
 
-    // Channel 2, FLPACKET_SERVER_*.
     const PacketRegistration SERVER_PACKETS[] = {
         RPC_PACKET(FLPACKET_SERVER_CONNECTRESPONSE, CServerConnectResponsePacket),
         RPC_PACKET(FLPACKET_SERVER_LOGINRESPONSE, CServerLoginResponsePacket),
@@ -158,7 +133,6 @@ namespace
         RPC_PACKET(FLPACKET_SERVER_PLAY_SOUND_EFFECT, CServerPlaySoundEffectPacket),
     };
 
-    // Channel 3, FLPACKET_CLIENT_*.
     const PacketRegistration CLIENT_PACKETS[] = {
         RPC_PACKET(FLPACKET_CLIENT_REQCHANGECASH, CClientRequestChangeCashPacket),
         RPC_PACKET(FLPACKET_CLIENT_REQSETCASH, CClientRequestSetCashPacket),
@@ -224,8 +198,7 @@ namespace
 
 #undef RPC_PACKET
 
-    // A null packet factory returns REGISTER_NULL_FACTORY; otherwise every RegisterType result
-    // is ignored and REGISTER_OK returned.
+    // The results of RegisterType are ignored.
     template<unsigned int COUNT>
     RPCRegisterResult RegisterPackets(CPacketFactory* packetFactory, const PacketRegistration (&packets)[COUNT])
     {

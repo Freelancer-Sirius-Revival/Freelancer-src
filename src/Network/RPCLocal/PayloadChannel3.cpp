@@ -1,7 +1,6 @@
-// The client-to-server half of rpclocal: the channel-3 packet types, the fill functions
-// IServerImpl's senders call (declared in PayloadChannel3Internal.h), and the client-side dispatcher
-// that reads a packet's routing header and calls one slot of the real IServer Server.dll
-// handed back. The channel-1 deliver functions toward the server are in PayloadChannel1.cpp.
+// The channel 3 packets (client to server): the Fill function of each (PayloadChannel3Internal.h)
+// stores the arguments of IServerImpl's method, the Deliver function calls the IServer of
+// Server.dll. RPCDispatchToServer hands the packets of channels 1 and 3 to the server.
 //
 // Retail: rpclocal.dll, the channel-3 packet types and Network\FLServerPacketHandler.cpp.
 
@@ -12,41 +11,21 @@
 #include "Server/Pub.h"
 #include "Server/IServer.h"
 #include "Decomp/BitCast.h"
-// CollisionGroupDesc's complete definition, for ch3 0x36 REQCOLLISIONGROUPS, for which a real
-// std::list<CollisionGroupDesc> is built.
 #include "Common/Object.h"
 
 #include <cstring>
 #include <list>
 #include <new>
 
-// RPCDispatchToServer reads the routing
-// header, looks up the server-bound deliver of channel 1 or 3, and calls one method of the real
-// IServer Server.dll handed back (the session's RealServer, set by IServerImpl::Startup). Channel 2
-// never reaches it.
+// A value that the packet carries wider or narrower than the argument is cut or widened without a
+// test. GFREQUESTSHIPINFO is registered, but nothing sends it and it has no codec.
 //
-// The 27 channel-1 and 53 channel-3 cases reach 80 distinct IServer methods whose arity and
-// argument types match IServer.h; the 13 no packet reaches are the nine lifecycle and connection
-// methods, GetServerID, GetServerSig, DumpPacketStats and PushToServer (IServerImpl's own
-// virtual).
-//
-// ch3 0x0a GFREQUESTSHIPINFO is registered (payload 0) but has no sender and no case: a dead
-// entry (docs/re/rpclocal.md).
-//
-// REQEQUIPMENT and REQCARGO use RPCEquipWireList (ContainersInternal.h and
-// Containers.cpp). The receiver rebuilds Common's EquipDescList before calling IServer.
-// REQCOLLISIONGROUPS carries a copy of the std::list<CollisionGroupDesc>.
-//
-// See docs/re/rpclocal.md for the packet layouts.
-
-// REQADDITEM's and REQMODIFYITEM's hardpoint, SAVEGAME's description and TRADERESPONSE's blob
-// are copied with RPCCopyBlock (CodecInternal.h) into a block the packet owns; block and length
-// are stored in two payload fields.
+// The packets and their numbers are listed in docs/re/rpclocal.md.
 
 // Helpers local to this file.
 namespace
 {
-    // wcslen; text must not be null. (strlen is RPCStringLength.)
+    // In characters, without the terminator. text must not be null.
     unsigned int RPCWideLength(const wchar_t* text)
     {
         unsigned int length = 0;
@@ -57,8 +36,7 @@ namespace
         return length;
     }
 
-    // The hardpoint name, strlen + 1 bytes, copied into a block for Hardpoint and HardpointSize
-    // of REQADDITEM and REQMODIFYITEM. hardpoint must not be null.
+    // hardpoint must not be null.
     template<typename PayloadType>
     void CopyHardpoint(PayloadType& wire, const char* hardpoint)
     {
@@ -67,9 +45,9 @@ namespace
         wire.HardpointSize = size;
     }
 
-    // Generic delivery shapes, one instance per IServer method in the table.
+    // Delivery functions for several packets.
 
-    // (the payload's value converted to the method's parameter type, sessionID).
+    // Passes the value of the packet, converted to ParamType, and the session.
     template<typename PacketType, typename ParamType,
              void (IServer::*Method)(ParamType, unsigned int)>
     void DeliverValue(const PacketType& packet, IServer* server, unsigned int sessionID)
@@ -77,7 +55,7 @@ namespace
         (server->*Method)((ParamType)packet.Wire.Value, sessionID);
     }
 
-    // As DeliverValue, for the methods that take the session first.
+    // The same for the methods that take the session first.
     template<typename PacketType, typename ParamType,
              void (IServer::*Method)(unsigned int, ParamType)>
     void DeliverSessionAndValue(const PacketType& packet, IServer* server, unsigned int sessionID)
@@ -85,7 +63,6 @@ namespace
         (server->*Method)(sessionID, (ParamType)packet.Wire.Value);
     }
 
-    // The session only; the packet has no payload.
     template<typename PacketType, void (IServer::*Method)(unsigned int)>
     void DeliverSession(const PacketType&, IServer* server, unsigned int sessionID)
     {
@@ -93,14 +70,7 @@ namespace
     }
 } // namespace
 
-// ch3 0x01 FLPACKET_CLIENT_LOGIN -- sender IServerImpl::Login,
-// IServer::Login(LoginInfo const&, uint).
-//
-// The receiver caps the two names at 0x28 and 0x10 wide characters and terminates both
-// explicitly.
-
-// The payload is zeroed, so the characters behind each name's terminator are zero. CreateFlag
-// is stored as 0 or 1.
+// The rest of both fields is 0.
 void Fill(CClientLoginPacket& packet, const LoginInfo& info)
 {
     PayloadClientLogin& wire = packet.Wire;
@@ -118,7 +88,7 @@ namespace
     {
         const PayloadClientLogin* wire =
             &packet.Wire;
-        // wcsncpy pads with NULs up to the count.
+        // A longer name is cut.
         LoginInfo info = {};
         wcsncpy(info.AccountName, wire->AccountName, _countof(info.AccountName));
         wcsncpy(info.Password, wire->Password, _countof(info.Password));
@@ -129,8 +99,6 @@ namespace
     }
 } // namespace
 
-// ch3 0x03 FLPACKET_CLIENT_MUNCOLLISION --
-// IServer::SPMunitionCollision(SPMunitionCollisionInfo const&, uint).
 void Fill(CClientMunitionCollisionPacket& packet, const SPMunitionCollisionInfo& info)
 {
     packet.Wire = info;
@@ -146,12 +114,6 @@ namespace
     }
 } // namespace
 
-// ch3 0x04 REQUESTLAUNCH / 0x07 ENTERBASE / 0x0b SYSTEM_SWITCH_OUT_COMPLETE /
-// 0x0d EXITBASE / 0x0e ENTERLOCATION / 0x0f EXITLOCATION / 0x13 GFSELECTOBJECT /
-// 0x15 REQSHIPARCH / 0x1b REQSETCASH / 0x1c REQCHANGECASH / 0x24 DOCK -- one dword, the
-// FIRST argument; the session is the second and is not sent. Receivers pass (the payload
-// dword, sessionID) in that order. Except REQUESTLAUNCH, the senders fill through the one-dword
-// Fill of PayloadChannel3Internal.h. REQHULLSTATUS and REQDIFFICULTYSCALE send one float the same way.
 void Fill(CClientRequestLaunchPacket& packet, unsigned int shipID)
 {
     packet.Wire.Value = shipID;
@@ -167,10 +129,6 @@ void Fill(CClientRequestDifficultyScalePacket& packet, float scale)
     packet.Wire.Value = scale;
 }
 
-// ch3 0x35 INTERFACEITEMUSED / 0x41 ABORT_MISSION / 0x45 MISSIONSAVEB / 0x47 RTCDONE --
-// these four take the session FIRST, so the SECOND argument is sent and the receiver passes
-// (sessionID, the payload dword). Except RTCDONE, the senders fill through the one-dword Fill
-// of PayloadChannel3Internal.h.
 void Fill(CClientRTCDonePacket& packet, unsigned int rtcID)
 {
     packet.Wire.Value = rtcID;
@@ -179,11 +137,7 @@ void Fill(CClientRTCDonePacket& packet, unsigned int rtcID)
 // Helpers local to this file.
 namespace
 {
-    // ch3 0x05 REQUESTCHARINFO -- sender IServerImpl::CharacterInfoReq writes NOTHING, and
-    // the receiver passes a literal 0 for the bool. So the bool argument is lost in transit
-    // on purpose: the short form is always asked for over the wire.
-    // ch3 0x10 REQUESTCREATESHIP / 0x38 REQUESTNEWCHARINFO / 0x42 SKIP_AUTOSAVE take the
-    // session only.
+    // sendEmpty is not sent; the server gets false.
     void DeliverCharacterInfoReq(const CClientRequestCharInfoPacket&, IServer* server,
                                  unsigned int sessionID)
     {
@@ -191,8 +145,6 @@ namespace
     }
 } // namespace
 
-// ch3 0x06 SELECTCHARACTER / 0x3a DESTROYCHAR -- the payload is the CharacterID, and the
-// receiver hands it straight to the method.
 void Fill(CRPCCharacterIDPacket& packet, const CharacterID& charID)
 {
     packet.CharID = charID;
@@ -214,8 +166,6 @@ namespace
     }
 } // namespace
 
-// ch3 0x08 REQUESTBASEINFO / 0x09 REQUESTLOCATIONINFO -- IServer::BaseInfoRequest and
-// LocationInfoRequest, both (uint, uint, bool). The bool travels as a byte.
 void Fill(CClientRequestBaseInfoPacket& packet, unsigned int baseID, bool full)
 {
     packet.Wire.ID = baseID;
@@ -246,7 +196,6 @@ namespace
     }
 } // namespace
 
-// ch3 0x0c OBJCOLLISION -- the payload is the argument record.
 void Fill(CClientObjectCollisionPacket& packet, const SPObjCollisionInfo& info)
 {
     packet.Wire = info;
@@ -262,7 +211,6 @@ namespace
     }
 } // namespace
 
-// ch3 0x3d BADLANDSOBJCOLLISION -- the same idea, a three-field rotation.
 void Fill(CClientBadlandsObjectCollisionPacket& packet, const SPBadLandsObjCollisionInfo& info)
 {
     PayloadClientBadLandsObjCollision& wire = packet.Wire;
@@ -286,8 +234,6 @@ namespace
     }
 } // namespace
 
-// ch3 0x11 GFGOODSELL / 0x12 GFGOODBUY / 0x3c GFGOODVAPORIZED -- straight copies of three,
-// four and three dwords.
 void Fill(CClientGFGoodSellPacket& packet, const GFGoodSellInfo& info)
 {
     PayloadClientDwordTriple& wire = packet.Wire;
@@ -351,7 +297,6 @@ namespace
     }
 } // namespace
 
-// ch3 0x14 MISSIONRESPONSE -- IServer::MissionResponse.
 void Fill(CClientMissionResponsePacket& packet, unsigned int offerID,
           pub::Controller::MissionOfferKind offerKind, bool accepted)
 {
@@ -373,8 +318,6 @@ namespace
     }
 } // namespace
 
-// ch3 0x18 REQADDITEM / 0x1a REQMODIFYITEM -- IServer::ReqAddItem and ReqModifyItem.
-// The packet owns the hardpoint copy, so both are self-contained and get a destructor.
 void Fill(CClientRequestAddItemPacket& packet, unsigned int archID, const char* hardpoint, int count,
           float health, bool mounted)
 {
@@ -398,13 +341,11 @@ namespace
     }
 } // namespace
 
-// Stores the equipment ID after the count and hardpoint length. The packet owns the name.
 void Fill(CClientRequestModifyItemPacket& packet, unsigned short equipID, const char* hardpoint,
           int count, float health, bool mounted)
 {
     PayloadClientReqModifyItem& wire = packet.Wire;
     wire.Count = count;
-    // Zero-extended into the dword.
     wire.EquipID = equipID;
     wire.Health = health;
     wire.Mounted = mounted ? 1 : 0;
@@ -418,14 +359,11 @@ namespace
                               IServer* server, unsigned int sessionID)
     {
         const PayloadClientReqModifyItem& wire = packet.Wire;
-        // EquipID is read back as a word, not the dword the sender wrote.
         server->ReqModifyItem((unsigned short)wire.EquipID, wire.Hardpoint, wire.Count,
                               wire.Health, wire.Mounted != 0, sessionID);
     }
 } // namespace
 
-// ch3 0x19 REQREMOVEITEM -- IServer::ReqRemoveItem.
-// The sender zero-extends the ushort into a dword; the receiver reads it back as a word.
 void Fill(CClientRequestRemoveItemPacket& packet, unsigned short equipID, int count)
 {
     packet.Wire.EquipID = equipID;
@@ -443,10 +381,7 @@ namespace
     }
 } // namespace
 
-// ch3 0x1e SAVEGAME -- IServer::SaveGame. The packet owns the description copy.
-
-// CharacterID::operator= into the payload, as for SELECTCHARACTER, then the description with
-// its terminator; description must not be null.
+// description must not be null.
 void Fill(CClientSaveGamePacket& packet, const CharacterID& charID, const wchar_t* description)
 {
     packet.Wire.CharID = charID;
@@ -459,7 +394,6 @@ void Fill(CClientSaveGamePacket& packet, const CharacterID& charID, const wchar_
 // Helpers local to this file.
 namespace
 {
-    // Passes the stored description directly. The server reads it as a terminated string.
     void DeliverSaveGame(const CClientSaveGamePacket& packet, IServer* server,
                          unsigned int sessionID)
     {
@@ -468,7 +402,6 @@ namespace
     }
 } // namespace
 
-// ch3 0x20 MINEASTEROID -- IServer::MineAsteroid.
 void Fill(CClientMineAsteroidPacket& packet, unsigned int systemID, const Vector& position,
           unsigned int lootID, unsigned int secondaryLoot, unsigned int quantity)
 {
@@ -491,9 +424,6 @@ namespace
                              wire.Quantity, sessionID);
     }
 
-    // ch3 0x24 DOCK -- IServer::Dock(uint const&, uint const&); the sender sends the value of
-    // its first argument. The receiver passes the payload dword for the first and the
-    // ADDRESS of its own session local for the second.
     void DeliverDock(const CClientDockPacket& packet, IServer* server,
                      unsigned int sessionID)
     {
@@ -501,10 +431,7 @@ namespace
     }
 } // namespace
 
-// ch3 0x27 TRADERESPONSE -- length first, block second.
-// IServer::TradeResponse(uchar const*, int, uint).
-
-// The blob is copied with no test of the source or the length.
+// data and size are not tested.
 void Fill(CClientTradeResponsePacket& packet, const unsigned char* data, int size)
 {
     packet.Wire.Size = (unsigned int)size;
@@ -522,9 +449,6 @@ namespace
     }
 } // namespace
 
-// ch3 0x2b CARGOSCAN -- the sender sends the values of both `uint const&` arguments.
-// IServer::SPScanCargo; the receiver passes the two payload dwords as the two
-// references, so the packet's own storage backs them.
 void Fill(CClientCargoScanPacket& packet, unsigned int scannerID, unsigned int targetID)
 {
     packet.Wire.ScannerID = scannerID;
@@ -543,8 +467,6 @@ namespace
     }
 } // namespace
 
-// ch3 0x2f SETMANEUVER -- IServer::SetManeuver(uint session, SetManeuverInfo const&):
-// the session comes FIRST.
 void Fill(CClientSetManeuverPacket& packet, const SetManeuverInfo& info)
 {
     PayloadClientDwordTriple& wire = packet.Wire;
@@ -568,9 +490,7 @@ namespace
     }
 } // namespace
 
-// ch3 0x31 REQUEST_EVENT / 0x32 REQUEST_CANCEL -- IServer::RequestEvent and
-// RequestCancel. The int event type and the trailing ulong are truncated to one byte each
-// on the way out and extended back on the way in.
+// The event type and the last argument are cut to a byte.
 void Fill(CClientRequestEventPacket& packet, RequestEventType eventType, unsigned int shipID, unsigned int targetID,
           unsigned int secondID, bool noTimeout)
 {
@@ -612,8 +532,6 @@ namespace
     }
 } // namespace
 
-// ch3 0x37 COMMCOMPLETE -- IServer::CommComplete. The method takes four payload values
-// and no session id.
 void Fill(CClientCommCompletePacket& packet, unsigned int senderID, unsigned int receiverID,
           unsigned int msgID, CommResult result)
 {
@@ -635,10 +553,7 @@ namespace
     }
 } // namespace
 
-// ch3 0x39 CREATENEWCHAR -- IServer::CreateNewCharacter.
-
-// wcsncpy of 0x40 wide characters out of the 0x18-character Name (it stops at the first NUL
-// and pads); all 0x90 payload bytes are written.
+// A name is at most 63 characters long here.
 void Fill(CClientCreateNewCharacterPacket& packet, const CreateCharacterInfo& info)
 {
     PayloadClientCreateNewChar& wire = packet.Wire;
@@ -657,8 +572,7 @@ namespace
                                    IServer* server, unsigned int sessionID)
     {
         const PayloadClientCreateNewChar& wire = packet.Wire;
-        // The payload's name has room for 0x3f characters; a longer name than the record holds
-        // is cut.
+        // A longer name is cut.
         CreateCharacterInfo info = {};
         const unsigned int nameLength = sizeof(info.Name) / sizeof(info.Name[0]);
         wcsncpy(info.Name, wire.Name, nameLength - 1);
@@ -671,8 +585,6 @@ namespace
     }
 } // namespace
 
-// ch3 0x3e LAUNCHCOMPLETE / 0x43 JUMPINCOMPLETE -- IServer::LaunchComplete and
-// JumpInComplete. Both arguments travel; no session is appended.
 void Fill(CClientLaunchCompletePacket& packet, unsigned int baseObjID, unsigned int shipID)
 {
     packet.Wire.BaseObjID = baseObjID;
@@ -703,7 +615,6 @@ namespace
     }
 } // namespace
 
-// ch3 0x3f HAIL -- IServer::Hail. All three arguments travel; no session is appended.
 void Fill(CClientHailPacket& packet, unsigned int shipID, unsigned int targetID, unsigned int systemID)
 {
     PayloadClientHail& wire = packet.Wire;
@@ -722,7 +633,6 @@ namespace
     }
 } // namespace
 
-// ch3 0x40 REQUEST_USE_ITEM -- IServer::SPRequestUseItem. Identity mapping of SPUseItem.
 void Fill(CClientRequestUseItemPacket& packet, const SPUseItem& info)
 {
     PayloadClientUseItem& wire = packet.Wire;
@@ -746,9 +656,6 @@ namespace
     }
 } // namespace
 
-// ch3 0x44 REQINVINCIBILITY -- IServer::SPRequestInvincibility. The sender crosses the
-// two byte arguments (the reason first, then the bool) and the receiver crosses them
-// back.
 void Fill(CClientRequestInvincibilityPacket& packet, unsigned int shipID, bool invincible,
           InvincibilityReason reason)
 {
@@ -769,10 +676,8 @@ namespace
                                        (InvincibilityReason)wire.Reason, sessionID);
     }
 
-    // The six debug-only channel-3 types. They are registered but have no sender; the
-    // dispatcher logs each unexpected packet and returns false.
+    // The debug packets have no sender. One that arrives is only logged.
 
-    // A DACOM FDUMP at error severity; the format has no trailing newline.
     void ReportDebugPacket(int line, const char* message)
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", __FILE__, line, message);
@@ -809,20 +714,7 @@ namespace
     }
 } // namespace
 
-// Equipment, cargo and collision groups (ContainersInternal.h and Containers.cpp).
-//
-// 0x16 REQEQUIPMENT        -- IServerImpl::ReqEquipment -> IServer::ReqEquipment
-// 0x17 REQCARGO            -- IServerImpl::ReqCargo -> IServer::ReqCargo
-// 0x36 REQCOLLISIONGROUPS  -- IServerImpl::ReqCollisionGroups -> IServer::ReqCollisionGroups
-//
-// The two REQ*EQUIPMENT senders differ only in the opcode they allocate, their receivers
-// only in the IServer method they call. Payloads: REQEQUIPMENT and REQCARGO 0x04 (the
-// handle pointer), REQCOLLISIONGROUPS 0x0c (the std::list header itself). Each case
-// passes one container reference plus the session id.
-//
-// Both containers are the real Common types (docs/re/rpclocal.md).
-
-// The caller's EquipDescList, one record per item; internal items carry no hardpoint name.
+// Internal items are sent without a hardpoint name.
 void Fill(CClientRequestEquipmentPacket& packet, const EquipDescList& equipment)
 {
     packet.Wire.AddItems(equipment, HardpointRule::SKIP_INTERNAL, false);
@@ -833,7 +725,6 @@ void Fill(CClientRequestCargoPacket& packet, const EquipDescList& cargo)
     packet.Wire.AddItems(cargo, HardpointRule::SKIP_INTERNAL, false);
 }
 
-// 0x36 REQCOLLISIONGROUPS. The payload is a copy of the caller's list.
 void Fill(CClientRequestCollisionGroupsPacket& packet, const std::list<CollisionGroupDesc>& groups)
 {
     packet.Wire = groups;
@@ -842,7 +733,7 @@ void Fill(CClientRequestCollisionGroupsPacket& packet, const std::list<Collision
 // Helpers local to this file.
 namespace
 {
-    // The server takes the list as the ship's complete equipment or cargo.
+    // The server takes the list as the complete equipment or cargo of the ship.
     void DeliverReqEquipmentCommon(const RPCEquipWireList& equipment, IServer* server,
                                    unsigned int sessionID, bool cargo)
     {
@@ -880,7 +771,7 @@ namespace
     }
 } // namespace
 
-// The channel-3 table. Ordered by opcode.
+// In the order of the opcodes.
 const RPCServerBoundCodec CLIENT_PACKET_CODECS[] = {
     { FLPacketOpcode(FLPACKET_CLIENT_LOGIN),                    RPCDeliverToServerAs<DeliverLogin> },
     { FLPacketOpcode(FLPACKET_CLIENT_MUNCOLLISION),             RPCDeliverToServerAs<DeliverMunCollision> },
@@ -965,14 +856,12 @@ const RPCServerBoundCodec CLIENT_PACKET_CODECS[] = {
 const unsigned int CLIENT_PACKET_CODEC_COUNT =
     (unsigned int)(sizeof(CLIENT_PACKET_CODECS) / sizeof(CLIENT_PACKET_CODECS[0]));
 
-// Looks up the server-bound codec of a channel-1 or channel-3 packet.
 const RPCServerBoundCodec* RPCFindServerBoundCodec(unsigned int channel, unsigned int opcode)
 {
     const RPCServerBoundCodec* codecs = nullptr;
     unsigned int count = 0;
     if (channel == PACKET_CHANNEL_COMMON)
     {
-        // COMMON_SERVER_BOUND_CODECS lives in src/Network/RPCLocal/PayloadChannel1.cpp.
         codecs = COMMON_SERVER_BOUND_CODECS;
         count = COMMON_SERVER_BOUND_CODEC_COUNT;
     }
@@ -991,9 +880,7 @@ const RPCServerBoundCodec* RPCFindServerBoundCodec(unsigned int channel, unsigne
     return nullptr;
 }
 
-// RPCDispatchToServer -- the entry point.
-//
-// The caller (the pump in LocalClientProxy.cpp) releases the packet; this function only routes.
+// The caller releases the packet. A packet without a codec is dropped.
 // Retail: 0x06d86a70
 void RPCDispatchToServer(CDAPacket* packet, unsigned int sessionID)
 {
@@ -1010,8 +897,6 @@ void RPCDispatchToServer(CDAPacket* packet, unsigned int sessionID)
     const RPCServerBoundCodec* codec = RPCFindServerBoundCodec(packet->GetChannel(), packet->GetOpcode());
     if (codec == nullptr)
     {
-        // Dropped without a message: channel 2 (it never reaches this dispatcher), an unknown
-        // channel-1 opcode, and ch3 0x0a GFREQUESTSHIPINFO (registered, no case).
         return;
     }
     codec->Deliver(packet, server, sessionID);

@@ -11,45 +11,27 @@
 #include <cstring>
 #include <new>
 
-// Each payload is written by the sender (the IClient proxy method, which allocates the packet
-// through CPacketFactory::Allocate and writes behind the CDAPacket base) and read by
-// the receiver (the matching case of RPCHandleIncomingPacket, which rebuilds the argument
-// struct and calls one method of the real IClient or chat client).
-//
-// The sender passes its typed parameters to the packet's Fill function: PayloadChannel1Internal.h for
-// channel 1 (both directions), PayloadChannel2Internal.h for channel 2, PayloadChannel3Internal.h for
-// channel 3.
-//
-// The payload records are in PayloadChannel1RecordsInternal.h, PayloadChannel2RecordsInternal.h and
-// PayloadChannel3RecordsInternal.h.
-//
-// CONNECTRESPONSE carries the client id in its payload.
+// The sender passes its arguments to the packet's Fill function (PayloadChannel<n>Internal.h);
+// the Deliver function of the packet rebuilds them and calls one method of the receiver.
 
 class IClient;
 class IChatClient;
 
-// Codec table entry
-
-// Rebuilds the argument list out of the payload and makes the one call of its HandlePacket
-// case. A packet that cannot be delivered makes no call.
+// Makes the one call for the packet. A packet that cannot be delivered makes no call.
 typedef void (*RPCDeliverFn)(const CDAPacket* packet, IClient* client, IChatClient* chatClient);
 
-// A client-bound codec of channel 1 or 2: its senders fill the packet through the Fill
-// functions of PayloadChannel1Internal.h or PayloadChannel2Internal.h, so the table holds only the deliver.
 struct RPCClientBoundCodec
 {
     unsigned short Opcode;
     RPCDeliverFn Deliver;
 };
 
-// The deliver of a channel-1 or channel-2 packet; nullptr for a channel/opcode with no codec.
+// nullptr for a channel or opcode without a codec.
 RPCDeliverFn RPCFindClientBoundDeliver(unsigned int channel, unsigned int opcode);
 
-// Codec-table adapters. A codec that serves one packet class takes that class (or the one
-// base its classes share); the table holds it through these, which supply the generic
-// RPCDeliverFn / RPCServerBoundDeliverFn signature. The packet factory built the
-// class registered for the entry's (channel, opcode) (RPCPacketFactory<T>,
-// RPC/Packet.h), so the downcast is exact.
+// Adapters for the tables: a codec takes its concrete packet class, the table holds the generic
+// signature. The factory built exactly the class registered for the entry's id, so the downcast
+// is safe.
 template<typename FnType>
 struct RPCCodecPacket;
 
@@ -59,7 +41,6 @@ struct RPCCodecPacket<void (*)(PacketType&, ArgsType...)>
     typedef PacketType Type;
 };
 
-// MSVC deduces an `auto` template argument naming a function as a function reference.
 template<typename PacketType, typename... ArgsType>
 struct RPCCodecPacket<void (&)(PacketType&, ArgsType...)>
 {
@@ -73,9 +54,7 @@ void RPCDeliverAs(const CDAPacket* packet, IClient* client, IChatClient* chatCli
     deliver(*static_cast<PacketType*>(packet), client, chatClient);
 }
 
-// Bare operator new(N) -- a size of 0 included -- and a copy of the bytes; the packet owns
-// the block. The writers that test `size == 0 || src == 0` first have that test in their
-// callers.
+// A copy of the bytes in a block that the packet owns, also for a size of 0.
 inline void* RPCCopyBlock(const void* source, unsigned int size)
 {
     void* block = ::operator new(size);
@@ -83,7 +62,7 @@ inline void* RPCCopyBlock(const void* source, unsigned int size)
     return block;
 }
 
-// strlen. text must not be null.
+// text must not be null.
 inline unsigned int RPCStringLength(const char* text)
 {
     unsigned int length = 0;
@@ -94,28 +73,21 @@ inline unsigned int RPCStringLength(const char* text)
     return length;
 }
 
-// Client-bound codec tables (channels 1 and 2)
-
-// The 21 client-bound channel-1 codecs live in src/Network/RPCLocal/PayloadChannel1.cpp; the
-// server-bound ones are declared with the channel-3 table below.
+// PayloadChannel1.cpp
 extern const RPCClientBoundCodec COMMON_PACKET_CODECS[];
 extern const unsigned int COMMON_PACKET_CODEC_COUNT;
 
-// The channel-2 codecs live in PayloadChannel2.cpp.
+// PayloadChannel2.cpp
 extern const RPCClientBoundCodec SERVER_PACKET_CODECS[];
 extern const unsigned int SERVER_PACKET_CODEC_COUNT;
 
-// Server-bound codec tables (channels 1 and 3). The deliver side calls the real IServer inside
-// Server.dll, not IClient, so it has its own signature.
+// The server-bound codecs of channels 1 and 3 call the IServer of Server.dll.
 struct IServer;
 class IChatServer;
 
-// Rebuilds the argument list out of the payload and makes the single IServer call of the
-// dispatcher's matching case. sessionID is the dispatcher's own argument, which stands in
-// wherever the session id was dropped.
+// sessionID is used wherever the packet does not carry the session.
 typedef void (*RPCServerBoundDeliverFn)(const CDAPacket* packet, IServer* server, unsigned int sessionID);
 
-// Passes the concrete packet and the session supplied by the pump to the server handler.
 template<auto deliver>
 void RPCDeliverToServerAs(const CDAPacket* packet, IServer* server, unsigned int sessionID)
 {
@@ -123,33 +95,27 @@ void RPCDeliverToServerAs(const CDAPacket* packet, IServer* server, unsigned int
     deliver(*static_cast<PacketType*>(packet), server, sessionID);
 }
 
-// The senders fill these packets through the Fill overloads of PayloadChannel3Internal.h; the table
-// holds only the receiving side.
 struct RPCServerBoundCodec
 {
     unsigned short Opcode;
     RPCServerBoundDeliverFn Deliver;
 };
 
-// The channel-3 codecs live in src/Network/RPCLocal/PayloadChannel3.cpp.
+// PayloadChannel3.cpp
 extern const RPCServerBoundCodec CLIENT_PACKET_CODECS[];
 extern const unsigned int CLIENT_PACKET_CODEC_COUNT;
 
-// The server-bound channel-1 codecs live in src/Network/RPCLocal/PayloadChannel1.cpp.
+// PayloadChannel1.cpp
 extern const RPCServerBoundCodec COMMON_SERVER_BOUND_CODECS[];
 extern const unsigned int COMMON_SERVER_BOUND_CODEC_COUNT;
 
-// The server-bound codec of a channel-1 or channel-3 packet; nullptr for any other channel and
-// for an opcode with no codec (on channel 3 only 0x0a GFREQUESTSHIPINFO).
+// nullptr for any other channel and for an opcode without a codec.
 const RPCServerBoundCodec* RPCFindServerBoundCodec(unsigned int channel, unsigned int opcode);
 
-// The client-side dispatcher for channels 1 and 3.
+// Hands a packet of channel 1 or 3 to the server. The caller releases the packet.
 void RPCDispatchToServer(CDAPacket* packet, unsigned int sessionID);
 
-// Bodies of the exported non-virtual members IServerImpl::HandleCharacterInfo
-// (ch2 0x03) and IServerImpl::HandleDamageObject (ch2 0x05).
-// clientID is the value both pass as the IClient slot's first argument. Defined in
-// PayloadChannel2.cpp beside their codecs.
+// The bodies of IServerImpl::HandleCharacterInfo and HandleDamageObject.
 class CDAPCharacterInfo;
 class CDAPDamageSpaceObj;
 bool RPCHandleCharacterInfo(const CDAPCharacterInfo* packet, IClient* client, unsigned int clientID);

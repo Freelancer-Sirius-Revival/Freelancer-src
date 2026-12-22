@@ -1,5 +1,5 @@
-// IServerImpl queues calls from freelancer.exe for Server.dll. Update delivers replies to
-// the client before RPCClientPump processes the calls queued for the server.
+// IServerImpl turns the calls of freelancer.exe into packets for Server.dll. Update delivers the
+// replies to the client and then runs the pump that hands the queued packets to the server.
 // Startup, Shutdown, ElapseTime, Connect and DisConnect call Server.dll directly.
 //
 // Retail: rpclocal.dll, RPCLocal\RPCServer.cpp, class IServerImpl.
@@ -18,53 +18,27 @@
 #include <cstdio>
 #include <new>
 
-// rpclocal is a bidirectional RPC proxy: freelancer.exe asks it for IServer,
-// Server.dll asks it for IClient, and every call in either direction becomes a CDAPacket on
-// one of three channels. The transport is in TransportInternal.h and Transport.cpp, the 162 packet types in
-// PacketClassesInternal.h, the exported 126-slot IClient in LocalClientProxy.cpp and
-// HandlePacket below.
-//
-// All 81 serializing IServerImpl methods (those that allocate a packet) build a packet and
-// hand it to PushToServer; the pump in Update() drains the server-bound queue into Server.dll
-// through RPCDispatchToServer. Startup, Shutdown, ElapseTime, Connect and DisConnect call
-// Server.dll directly (ElapseTime forwards straight to the real IServer).
+// rpclocal stands between freelancer.exe and Server.dll in single player: freelancer.exe asks it
+// for IServer, Server.dll asks it for IClient, and every call becomes a CDAPacket on one of three
+// channels. The transport is in Transport.cpp, the packet classes in PacketClassesInternal.h,
+// IClient in LocalClientProxy.cpp.
 
 // Helpers local to this file.
 namespace
 {
-    // Global state
     HMODULE s_ServerDll = nullptr;
-    // The interfaces Startup gets from server.dll; published in the session once Server.dll's
-    // Startup succeeded.
+    // The interfaces of Server.dll. Startup puts them into the session when Server.dll has
+    // started.
     IServer* s_ServerInterface = nullptr;
     IChatServer* s_ChatServerInterface = nullptr;
 
-    // Our own HMODULE, captured in DllMain(DLL_PROCESS_ATTACH).
-    // IServerImpl::Startup needs it for GetModuleFileNameA.
+    // Our own module; Startup needs its path.
     HMODULE s_SelfModule = nullptr;
 
-    // CDAPacket queueing lives in Transport.cpp: the connection queues packet pointers
-    // (std::deque<CDAPacket*>) and never copies packet bytes.
+    // The methods of IServer. Each one sends a packet; the session id is not in it (only
+    // StopTradeRequest sends its argument). Nothing is sent back.
 
-    // The IServer-direction senders fill their packets through the Fill overloads of
-    // PayloadChannel3Internal.h (channel 3, client -> server only) and PayloadChannel1Internal.h (channel 1,
-    // both directions; where the two directions fill a packet differently, the overload takes
-    // the ServerBound tag).
-
-    // IServerImpl -- the IServer methods, IServerImpl's own PushToServer, plus IChatServer.
-    //
-    // Every serializing method allocates a CDAPacket through m_PacketFactory,
-    // writes the payload and pushes it through the virtual PushToServer.
-    //
-    // Nothing is sent back: every serializing export returns void; only the non-RPC exports
-    // Startup, Update, GetServerID and GetServerSig return a value.
-    //
-    // The session id is never on the wire, with one exception: StopTradeRequest puts
-    // its single argument in the target-id field of its siblings (reproduced by the receiver,
-    // PayloadChannel1.cpp, DeliverPlayerTradeToServer).
-
-    // Creates a PacketType, fills it with the sender's arguments through the Fill overload of that
-    // class and pushes it.
+    // Fills a new packet with the arguments and pushes it.
     template<typename PacketType, typename... ArgType>
     void SendToServer(IServerImpl* self, const ArgType&... args)
     {
@@ -73,8 +47,7 @@ namespace
         self->PushToServer(packet);
     }
 
-    // The Server.dll half of IServerImpl::Shutdown: the real IServer::Shutdown, then
-    // FreeLibrary (clearing the HMODULE and the chat server) and s_ServerInterface = 0.
+    // Shuts Server.dll down and unloads it.
     void RPCShutdownServerDll()
     {
         s_ServerInterface->Shutdown();
@@ -90,7 +63,6 @@ namespace
     }
 } // namespace
 
-// === Combat and ship control (channel 1) ===
 // Retail: 0x06d8ddd0
 void IServerImpl::FireWeapon(unsigned int playerID, const FireWeaponInfo& info)
 {
@@ -129,7 +101,6 @@ void IServerImpl::GoTradelane(unsigned int playerID, const GoTradelaneInfo& info
 // Retail: 0x06d8e770
 void IServerImpl::StopTradelane(unsigned int sessionID, unsigned int shipID, unsigned int entranceRingID, unsigned int exitRingID)
 {
-    // Sends the three arguments after the session id.
     SendToServer<CCommonStopTradeLanePacket>(this, ServerBound{}, shipID, entranceRingID, exitRingID);
 }
 // Retail: 0x06d8ea90
@@ -138,13 +109,11 @@ void IServerImpl::JettisonCargo(unsigned int playerID, const JettisonCargoInfo& 
     SendToServer<CCommonJettisonCargoPacket>(this, info);
 }
 
-// === Core lifecycle (NOT serialized -- direct Server.dll calls) ===
-// Saves the client module path and gives Server.dll the proxy path for callbacks.
+// Remembers the path of the client module and gives Server.dll our own path instead.
 // Retail: 0x06d8f1e0
 bool IServerImpl::Startup(const StartupInfo& info)
 {
-    // The client proxy's startup LoadLibraryA's this path to reach the real client. A path of
-    // MAX_PATH characters or more is cut and terminated.
+    // The client proxy loads this path later. A path of MAX_PATH characters or more is cut.
     LocalSession& session = RPCSession();
     strncpy(session.CallerModulePath, info.ModulePath, MAX_PATH - 1);
     session.CallerModulePath[MAX_PATH - 1] = '\0';
@@ -155,7 +124,7 @@ bool IServerImpl::Startup(const StartupInfo& info)
     s_ServerDll = LoadLibraryA("server.dll");
     if (s_ServerDll != nullptr)
     {
-        // Neither GetProcAddress result is tested.
+        // Neither result is tested.
         GetServerInterfaceFn getServer =
             (GetServerInterfaceFn)GetProcAddress(s_ServerDll, "GetServerInterface");
         s_ServerInterface = getServer();
@@ -165,39 +134,33 @@ bool IServerImpl::Startup(const StartupInfo& info)
     }
     else
     {
-        // Through DACOM's FDUMP.
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Connect - failed to LoadLibrary(%s)\n",
               __FILE__, __LINE__, "server.dll");
     }
 
-    // Nothing is freed or cleared on this path.
     if (s_ServerInterface == nullptr)
     {
         return false;
     }
 
-    // A stack copy of the StartupInfo whose ModulePath is replaced with rpclocal.dll's own
-    // path: Server.dll is told rpclocal is the loading module; INIPath passes through.
+    // Server.dll must ask rpclocal for IClient, so ModulePath becomes our own path.
     StartupInfo forwarded = info;
     GetModuleFileNameA(s_SelfModule, forwarded.ModulePath, MAX_PATH);
 
-    // A refusal is returned as is: the library stays loaded and both interface pointers
-    // stay set.
+    // On a refusal the library stays loaded and both interfaces stay set.
     const bool started = s_ServerInterface->Startup(forwarded);
     if (!started)
     {
         return false;
     }
 
-    // The interfaces RPCDispatchToServer reads.
+    // For RPCDispatchToServer.
     session.RealServer = s_ServerInterface;
     session.RealChatServer = s_ChatServerInterface;
 
-    // The packet factory singleton, stored whatever it is. Server.dll's Startup has usually
-    // created it already through the client proxy's startup, which registers channels 2
-    // and 1.
+    // Server.dll's Startup has usually created the factory already, through the client proxy.
     m_PacketFactory = RPCGetPacketFactory();
-    // Channel 3, then channel 1. A failed registration does not fail the start-up.
+    // A failed registration does not fail the start.
     if (RPCRegisterClientPackets(m_PacketFactory) == REGISTER_OK)
     {
         RPCRegisterCommonPackets(m_PacketFactory);
@@ -205,12 +168,7 @@ bool IServerImpl::Startup(const StartupInfo& info)
     return true;
 }
 
-// The whole body is guarded by the connection: with none, Shutdown does nothing (no
-// Server.dll call, no FreeLibrary, no packet factory release). Otherwise: the real
-// IServer::Shutdown, FreeLibrary (clearing the HMODULE and chat server), s_ServerInterface = 0,
-// release the packet factory, then end the session (the connection is freed and every session
-// field reset). The client proxy's shutdown is not called here (Server.dll's own Shutdown
-// calls it).
+// Does nothing without a connection. Server.dll's Shutdown shuts the client proxy down.
 // Retail: 0x06d8f300
 void IServerImpl::Shutdown()
 {
@@ -221,21 +179,15 @@ void IServerImpl::Shutdown()
 
     RPCShutdownServerDll();
 
-    // The use count is 1 and never raised, so the release destroys the factory.
+    // The last reference: this deletes the factory.
     m_PacketFactory->Release();
     m_PacketFactory = nullptr;
 
     RPCEndSession();
 }
 
-// COMMON.DLL GiveServerRunPermission, drain the client-bound read queue through HandlePacket
-// (which releases each packet), COMMON.DLL WaitForClientRunPermission, then the client pump
-// RPCClientPump; returns 1.
-//
-// Without a connection (before Connect, after Shutdown) Update does nothing.
-// freelancer.exe connects in the synchronous sequence after Startup (RunConnectFlow ->
-// RunPostConnectGate -> InvokeServerBeginLogin) before the frame tick reaches Update. The
-// pointer is re-read for every pop.
+// Lets the server thread run, delivers the packets for the client, waits for the server thread,
+// then runs the client pump. Does nothing without a connection.
 // Retail: 0x06d8f400
 void IServerImpl::Update()
 {
@@ -249,30 +201,25 @@ void IServerImpl::Update()
     CDAPacket* packet = RPCSession().Connection->PopClientBound();
     while (packet != nullptr)
     {
-        HandlePacket(packet);   // releases the packet
+        HandlePacket(packet);   // also releases it
         packet = RPCSession().Connection->PopClientBound();
     }
 
     WaitForClientRunPermission();
 
-    // The client-side pump.
     RPCClientPump();
 }
 
-// Forwards straight to the real IServer, no test.
 // Retail: 0x06d8f370
 void IServerImpl::ElapseTime(float dt)
 {
     s_ServerInterface->ElapseTime(dt);
 }
 
-// === Connections ===
 // Retail: 0x06d8f390
 void IServerImpl::Connect(const char* serverName, const wchar_t* password)
 {
-    // An existing connection is reused and the connected byte left as it was. Otherwise
-    // create one (RPCCreateConnection); a new connection sets the connected byte. Always
-    // forwarded to the real IServer.
+    // An existing connection is used again and Connected stays as it is.
     LocalSession& session = RPCSession();
     if (session.Connection == nullptr)
     {
@@ -281,20 +228,17 @@ void IServerImpl::Connect(const char* serverName, const wchar_t* password)
     }
     s_ServerInterface->Connect(serverName, password);
 }
-// Forward, then clear the connected byte. No test.
 // Retail: 0x06d8f3d0
 void IServerImpl::DisConnect(unsigned int sessionID, FLConnection type)
 {
     s_ServerInterface->DisConnect(sessionID, type);
     RPCSession().Connected = false;
 }
-// A no-op.
 // Retail: 0x06d8eae0
 void IServerImpl::OnConnect(unsigned int /*sessionID*/)
 {
 }
 
-// === Authentication and character ===
 // Retail: 0x06d8cc70
 void IServerImpl::Login(const LoginInfo& info, unsigned int sessionID)
 {
@@ -303,7 +247,7 @@ void IServerImpl::Login(const LoginInfo& info, unsigned int sessionID)
 // Retail: 0x06d8cd00
 void IServerImpl::CharacterInfoReq(unsigned int sessionID, bool sendEmpty)
 {
-    // The flag is not sent.
+    // sendEmpty is not sent.
     SendToServer<CClientRequestCharInfoPacket>(this);
 }
 // Retail: 0x06d8cd60
@@ -332,7 +276,6 @@ void IServerImpl::CharacterSkipAutosave(unsigned int sessionID)
     SendToServer<CClientSkipAutosavePacket>(this);
 }
 
-// === Ship and equipment requests ===
 // Retail: 0x06d8ced0
 void IServerImpl::ReqShipArch(unsigned int archID, unsigned int sessionID)
 {
@@ -346,7 +289,6 @@ void IServerImpl::ReqHullStatus(float hullStatus, unsigned int sessionID)
 // Retail: 0x06d8cf50
 void IServerImpl::ReqCollisionGroups(const std::list<CollisionGroupDesc>& groups, unsigned int sessionID)
 {
-    // The packet deep-copies the list node by node.
     SendToServer<CClientRequestCollisionGroupsPacket>(this, groups);
 }
 // Retail: 0x06d8cf90
@@ -377,7 +319,6 @@ void IServerImpl::ReqModifyItem(unsigned short equipID, const char* hardpoint, i
     SendToServer<CClientRequestModifyItemPacket>(this, equipID, hardpoint, count, health, mounted);
 }
 
-// === Cash (int, not float) ===
 // Retail: 0x06d8d380
 void IServerImpl::ReqSetCash(int cash, unsigned int sessionID)
 {
@@ -389,7 +330,6 @@ void IServerImpl::ReqChangeCash(int delta, unsigned int sessionID)
     SendToServer<CClientRequestChangeCashPacket>(this, (unsigned int)delta);
 }
 
-// === Base and location ===
 // Retail: 0x06d8d480
 void IServerImpl::BaseEnter(unsigned int baseID, unsigned int sessionID)
 {
@@ -421,7 +361,6 @@ void IServerImpl::LocationInfoRequest(unsigned int locationID, unsigned int sess
     SendToServer<CClientRequestLocationInfoPacket>(this, locationID, full);
 }
 
-// === GF events ===
 // Retail: 0x06d8da40
 void IServerImpl::GFObjSelect(unsigned int objectID, unsigned int sessionID)
 {
@@ -440,7 +379,7 @@ void IServerImpl::MissionResponse(unsigned int offerID, pub::Controller::Mission
 // Retail: 0x06d8dad0
 void IServerImpl::TradeResponse(const unsigned char* data, int size, unsigned int sessionID)
 {
-    // The blob is copied into the packet.
+    // The packet copies the block.
     SendToServer<CClientTradeResponsePacket>(this, data, size);
 }
 // Retail: 0x06d8d5a0
@@ -454,7 +393,6 @@ void IServerImpl::GFGoodSell(const GFGoodSellInfo& info, unsigned int sessionID)
     SendToServer<CClientGFGoodSellPacket>(this, info);
 }
 
-// === System and launch ===
 // Retail: 0x06d8d6a0
 void IServerImpl::SystemSwitchOutComplete(unsigned int shipObjectID, unsigned int sessionID)
 {
@@ -481,12 +419,10 @@ void IServerImpl::Hail(unsigned int shipID, unsigned int targetID, unsigned int 
     SendToServer<CClientHailPacket>(this, shipID, targetID, systemID);
 }
 
-// === SP collisions ===
 // Retail: 0x06d8dc30
 void IServerImpl::SPObjUpdate(const SPObjUpdateInfo& info, unsigned int sessionID)
 {
-    // The argument struct is NOT the one the IClient sender reads; its Fill overload narrows the
-    // timestamp.
+    // The timestamp becomes a float.
     SendToServer<CCommonUpdateObjectPacket>(this, info);
 }
 // Retail: 0x06d8d6e0
@@ -505,7 +441,6 @@ void IServerImpl::SPObjCollision(const SPObjCollisionInfo& info, unsigned int se
     SendToServer<CClientObjectCollisionPacket>(this, info);
 }
 
-// === SP requests ===
 // Retail: 0x06d8ec20
 void IServerImpl::SPRequestUseItem(const SPUseItem& info, unsigned int sessionID)
 {
@@ -515,7 +450,7 @@ void IServerImpl::SPRequestUseItem(const SPUseItem& info, unsigned int sessionID
 void IServerImpl::SPRequestInvincibility(unsigned int shipID, bool invincible,
                             InvincibilityReason reason, unsigned int sessionID)
 {
-    // The reason and the flag are written as single bytes.
+    // Both are sent as bytes.
     SendToServer<CClientRequestInvincibilityPacket>(this, shipID, invincible, reason);
 }
 // Retail: 0x06d8db10
@@ -529,7 +464,6 @@ void IServerImpl::MissionSaveB(unsigned int sessionID, unsigned long missionID)
     SendToServer<CClientMissionSaveBPacket>(this, (unsigned int)missionID);
 }
 
-// === Events and mining ===
 // Retail: 0x06d8eaf0
 void IServerImpl::RequestEvent(RequestEventType eventType, unsigned int shipID, unsigned int targetID, unsigned int secondID,
                   bool noTimeout, unsigned int sessionID)
@@ -554,7 +488,6 @@ void IServerImpl::CommComplete(unsigned int senderID, unsigned int receiverID, u
     SendToServer<CClientCommCompletePacket>(this, senderID, receiverID, msgID, result);
 }
 
-// === Ship creation, cargo scan and maneuvers ===
 // Retail: 0x06d8d9d0
 void IServerImpl::RequestCreateShip(unsigned int sessionID)
 {
@@ -568,11 +501,9 @@ void IServerImpl::SPScanCargo(const unsigned int& scannerID, const unsigned int&
 // Retail: 0x06d8e670
 void IServerImpl::SetManeuver(unsigned int sessionID, const SetManeuverInfo& info)
 {
-    // The session comes FIRST in this one.
     SendToServer<CClientSetManeuverPacket>(this, info);
 }
 
-// === Interface and mission ===
 // Retail: 0x06d8d820
 void IServerImpl::InterfaceItemUsed(unsigned int sessionID, unsigned int itemID)
 {
@@ -588,70 +519,56 @@ void IServerImpl::RTCDone(unsigned int sessionID, unsigned int rtcID)
 {
     SendToServer<CClientRTCDonePacket>(this, rtcID);
 }
-// The queue borrows the caller's buffer until the server processes this packet.
+// The caller must keep the bytes until the server has processed the packet.
 // Retail: 0x06d8dfb0
 void IServerImpl::SetWeaponGroup(unsigned int sessionID, unsigned char* data, int size)
 {
-    // The one buffer-family member that stores the caller's pointer on this side too; the
-    // packet is queued with the caller's pointer inside it.
     SendToServer<CCommonSetWeaponGroupPacket>(this, BufferBorrowed{}, data, (unsigned int)size);
 }
 
-// === Buffer-parameter methods (channel 1) ===
-//
-// Seven of the eight copy the caller's bytes on this side (BufferCopied). 0x16 and 0x18 copy on
-// the IClient side as well; there the other five take the caller's block over. The packet
-// class's destructor frees the block when OwnsBuffer is set.
+// The packets of the next seven methods with a block copy its bytes.
 // Retail: 0x06d8e000
 void IServerImpl::SetVisitedState(unsigned int sessionID, unsigned char* data, int size)
 {
-    // Copies the bytes into a new block.
     SendToServer<CCommonSetVisitedStatePacket>(this, BufferCopied{}, data, (unsigned int)size);
 }
 // Retail: 0x06d8e080
 void IServerImpl::RequestBestPath(unsigned int sessionID, unsigned char* data, int size)
 {
-    // Copies in both directions.
     SendToServer<CCommonRequestBestPathPacket>(this, BufferCopied{}, data, (unsigned int)size);
 }
 // Retail: 0x06d8e100
 void IServerImpl::RequestPlayerStats(unsigned int sessionID, unsigned char* data, int size)
 {
-    // Copies in both directions.
     SendToServer<CCommonRequestPlayerStatsPacket>(this, BufferCopied{}, data, (unsigned int)size);
 }
 // Retail: 0x06d8e180
 void IServerImpl::PopUpDialog(unsigned int sessionID, PopUpButton button)
 {
-    // One dword in Buttons and nothing else.
     SendToServer<CCommonPopUpDialogPacket>(this, ServerBound{}, button);
 }
 // Retail: 0x06d8e1c0
 void IServerImpl::RequestGroupPositions(unsigned int sessionID, unsigned char* data, int size)
 {
-    // Copies the bytes into a new block.
     SendToServer<CCommonRequestGroupPositionsPacket>(this, BufferCopied{}, data, (unsigned int)size);
 }
 // Retail: 0x06d8e240
 void IServerImpl::SetMissionLog(unsigned int sessionID, unsigned char* data, int size)
 {
-    // Copies the bytes into a new block.
     SendToServer<CCommonSetMissionLogPacket>(this, BufferCopied{}, data, (unsigned int)size);
 }
 // Retail: 0x06d8e2c0
 void IServerImpl::SetInterfaceState(unsigned int sessionID, unsigned char* data, int size)
 {
-    // Copies the bytes into a new block.
     SendToServer<CCommonSetInterfaceStatePacket>(this, BufferCopied{}, data, (unsigned int)size);
 }
 // Retail: 0x06d8e340
 void IServerImpl::RequestRankLevel(unsigned int sessionID, unsigned char* data, int size)
 {
-    // Copies the bytes into a new block.
     SendToServer<CCommonRequestRankLevelPacket>(this, BufferCopied{}, data, (unsigned int)size);
 }
 
-// === Trade (all FLPACKET_COMMON_PLAYER_TRADE, told apart by the sub-type bitmask) ===
+// The trade messages all use COMMON_PLAYER_TRADE; its sub-type tells them apart.
 
 // Constants local to this file.
 namespace
@@ -662,7 +579,6 @@ namespace
 // Retail: 0x06d8e3c0
 void IServerImpl::InitiateTrade(unsigned int sessionID, unsigned int targetSessionID)
 {
-    // The target id goes into the target-id field.
     (void)sessionID;
     SendToServer<CCommonPlayerTradePacket>(this, PlayerTradeInitiate{}, targetSessionID);
 }
@@ -693,37 +609,35 @@ void IServerImpl::AddTradeEquip(unsigned int sessionID, const EquipDesc& equip)
 // Retail: 0x06d8e570
 void IServerImpl::DelTradeEquip(unsigned int sessionID, const EquipDesc& equip)
 {
-    // Removing equipment omits the health.
+    // The health is not sent.
     (void)sessionID;
     SendToServer<CCommonPlayerTradePacket>(this, PlayerTradeDelEquip{}, NO_TRADE_TARGET, equip);
 }
 // Retail: 0x06d8e5d0
 void IServerImpl::RequestTrade(unsigned int sessionID, unsigned int targetSessionID)
 {
-    // The target id goes into the target-id field.
     (void)sessionID;
     SendToServer<CCommonPlayerTradePacket>(this, PlayerTradeRequest{}, targetSessionID);
 }
-// The packet carries the session ID in the slot normally used for the trade target.
+// The session id is sent in the field of the trade target.
 // Retail: 0x06d8e620
 void IServerImpl::StopTradeRequest(unsigned int sessionID)
 {
     SendToServer<CCommonPlayerTradePacket>(this, PlayerTradeStopRequest{}, sessionID);
 }
 
-// === Tail ===
 // Retail: 0x06d8dbf0
 void IServerImpl::ReqDifficultyScale(float scale, unsigned int sessionID)
 {
     SendToServer<CClientRequestDifficultyScalePacket>(this, scale);
 }
-// Always zero, never forwarded to Server.dll.
+// Always 0.
 // Retail: 0x06d8cda0
 unsigned int IServerImpl::GetServerID()
 {
     return 0;
 }
-// The local server's signature is the empty string.
+// The local server has an empty signature.
 // Retail: 0x06d8cdb0
 const char* IServerImpl::GetServerSig()
 {
@@ -733,20 +647,15 @@ const char* IServerImpl::GetServerSig()
 // Retail: 0x06d8f480
 void IServerImpl::DumpPacketStats(const char* name)
 {
-    // DumpStats on the singleton (RPCGetPacketFactory), not this->m_PacketFactory -- asked
-    // afresh (a dump before Startup builds an empty registry); never forwarded to Server.dll.
     CPacketFactory* const factory = RPCGetPacketFactory();
     factory->DumpStats(name);
 }
 // Retail: 0x06d8dbb0
 void IServerImpl::Dock(const unsigned int& baseID, const unsigned int& sessionID)
 {
-    // Sends the value of baseID only.
     SendToServer<CClientDockPacket>(this, baseID);
 }
-// Queues the packet pointer server-bound.
-// With no connection (before Connect, after Shutdown) the packet is dropped and released; the
-// queue's answer is ignored.
+// Without a connection the packet is released.
 // Retail: 0x06d8f460
 void IServerImpl::PushToServer(CDAPacket* packet)
 {
@@ -761,25 +670,16 @@ void IServerImpl::PushToServer(CDAPacket* packet)
     }
 }
 
-// IChatServer::SubmitChat sends FLPACKET_COMMON_CHATMSG through the same packet factory and
-// PushToServer, reached from the IChatServer sub-object.
+// The sender id and the system id are not sent; the receiver sets both again.
 // Retail: 0x06d8ecd0
 void IServerImpl::SubmitChat(ChatID senderID, unsigned long size, const void* msgData, ChatID targetID, int systemID)
 {
-    // The sender id and the system id are not sent.
     (void)senderID;
     (void)systemID;
     SendToServer<CCommonChatMsgPacket>(this, ServerBound{}, (unsigned int)size, msgData, targetID);
 }
 
-// === Internal packet handling ===
-//
-// IServerImpl::HandlePacket is the whole server -> client half: channel = header >> 16,
-// opcode = header & 0xfff, then a channel-1 switch (op 1..0x1d) or channel-2 switch
-// (op 1..0x5b). Each case deserializes the payload and calls one IClient method
-// (the session's RealClient), or IChatClient (RealChatClient) for channel 1 op 5. The case bodies are
-// the Deliver halves in PayloadChannel1.cpp / PayloadChannel2.cpp, selected by
-// RPCHandleIncomingPacket. Every path, the default included, releases the packet.
+// The way from the server to the client: hands the packet to the client and releases it.
 // Retail: 0x06d81170
 void IServerImpl::HandlePacket(CDAPacket* packet)
 {
@@ -787,15 +687,10 @@ void IServerImpl::HandlePacket(CDAPacket* packet)
     packet->Release();
 }
 
-// Anything outside channel 1 opcodes 1..0x1d and channel 2 opcodes 1..0x5b is dropped.
+// A packet without a codec is dropped.
 
-// The switch of IServerImpl::HandlePacket
 void RPCHandleIncomingPacket(CDAPacket* packet)
 {
-    // Every non-default slot of both jump tables has exactly one deliver in COMMON_PACKET_CODECS /
-    // SERVER_PACKET_CODECS, and none of the default slots has one (ch1 defaults 3,6,7,9,a,b,c,d;
-    // ch2 defaults 9,c,12,18,1b,1c,36,3a,3b,50; 21 + 81 = 102 codecs). A missing codec
-    // therefore IS the default branch.
     const RPCDeliverFn deliver = RPCFindClientBoundDeliver(packet->GetChannel(), packet->GetOpcode());
     if (deliver == nullptr)
     {
@@ -804,71 +699,53 @@ void RPCHandleIncomingPacket(CDAPacket* packet)
     deliver(packet, RPCSession().RealClient, RPCSession().RealChatClient);
 }
 
-// Export ordinal 41. HandlePacket's channel-2 case 3 calls it with (packet, the real
-// client, 1); the body is beside the CHARACTERINFO codec in PayloadChannel2.cpp.
 // Retail: 0x06d84490
 bool IServerImpl::HandleCharacterInfo(CDAPCharacterInfo* packet, IClient* client, unsigned int clientID)
 {
     return RPCHandleCharacterInfo(packet, client, clientID);
 }
 
-// Export ordinal 42. Not called by HandlePacket (its channel-2 case 5 inlines the same
-// logic); exported only. Body in PayloadChannel2.cpp.
 // Retail: 0x06d84c60
 bool IServerImpl::HandleDamageObject(CDAPDamageSpaceObj* packet, IClient* client, unsigned int clientID)
 {
     return RPCHandleDamageObject(packet, client, clientID);
 }
 
-// The constructor and the exported singleton.
-//
 // Retail: 0x06d81110
 IServerImpl::IServerImpl() : m_PacketFactory(nullptr)
 {
 }
 
-// Export ordinal 113, built by a static initializer with the default constructor's stores
-// inlined.
 IServerImpl g_Server;
-
-// Exported functions
 
 extern "C" {
 
-// Export ordinal 112.
 // Retail: 0x06d8f1c0
 IServer* __cdecl GetServerInterface()
 {
     return &g_Server;
 }
 
-// Export ordinal 110: the IChatServer sub-object of g_Server.
 // Retail: 0x06d8f1d0
 void* __cdecl GetChatServerInterface()
 {
     return static_cast<IChatServer*>(&g_Server);
 }
 
-// Export ordinal 111: the client proxy, the object Server.dll receives (Startup hands it
-// rpclocal's own module path). The proxy is in LocalClientProxy.cpp.
+// The object that Server.dll gets.
 // Retail: 0x06d8eeb0
 IClient* __cdecl GetClientInterface()
 {
     return RPCGetClientProxy();
 }
 
-// Export ordinal 109: the IChatClient sub-object of the very same instance, one slot wide.
 void* __cdecl GetChatClientInterface()
 {
     return RPCGetChatClientProxy();
 }
 
-} // extern "C"
+}
 
-// DllMain
-//
-// Only DLL_PROCESS_ATTACH does anything (store our HMODULE in s_SelfModule,
-// DisableThreadLibraryCalls); returns 1. PROCESS_DETACH is a no-op.
 // Retail: 0x06d8ed90
 BOOL APIENTRY DllMain(HMODULE module, DWORD ulReasonForCall, LPVOID reserved)
 {

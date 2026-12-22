@@ -1,7 +1,5 @@
-// The transport of rpclocal: its part of the packet base (Encode, Decode, the packet factory
-// instance and its statistics file), the embedded list helpers and the connection queues. The
-// classes are declared in TransportInternal.h; the shared part of the packet base is
-// src/Network/RemoteCommon/PacketBase.cpp.
+// The transport of rpclocal: its part of CDAPacket and CPacketFactory (the shared part is
+// RemoteCommon/PacketBase.cpp), the packet queues and the session.
 //
 // Retail: rpclocal.dll.
 
@@ -15,11 +13,7 @@
 #include <cstring>
 #include <cstdio>
 
-// CDAPacket -- rpclocal's part of the packet base (the shared part is
-// src/Network/RemoteCommon/PacketBase.cpp).
-
-// Local packets cross by pointer; nothing encodes them. Every class keeps this body and
-// Decode's.
+// The packets are passed as pointers, so nothing encodes or decodes them.
 // Retail: 0x06da13d0
 unsigned int CDAPacket::Encode(unsigned char**, unsigned int, unsigned int* outLength)
 {
@@ -33,9 +27,6 @@ unsigned int CDAPacket::Decode(const unsigned char*, unsigned int, unsigned int*
     *outLength = 0;
     return 0;
 }
-
-// CPacketFactory -- the packet-type registry.
-// Registration call: RegisterType(channel << 16 | opcode, name, factory).
 
 CPacketFactory::CPacketFactory()
 {
@@ -68,10 +59,8 @@ CPacketFactory* RPCGetPacketFactory()
     return s_Session.Factory;
 }
 
-// IServerImpl::DumpPacketStats and the IClient proxy's stats dump both land here. The
-// argument is a file name passed straight to fopen(.., "w"); nothing happens when the open
-// fails. Local packets are never encoded or decoded, so no packet type has a count and the
-// file holds only the header line.
+// Writes only the header line: without Encode and Decode there are no counts. Does nothing when
+// the file cannot be opened.
 // Retail: 0x06d961b0
 void CPacketFactory::DumpStats(const char* name) const
 {
@@ -86,10 +75,6 @@ void CPacketFactory::DumpStats(const char* name) const
             "Out Count,Out Max Size,Out Avg Size,Out Total Bytes\n\n");
     fclose(file);
 }
-
-// The three per-channel registrators live in PacketRegistry.cpp.
-
-// RPCConnection -- the connection and its two queues.
 
 // Helpers local to this file.
 namespace
@@ -106,8 +91,7 @@ namespace
         return packet;
     }
 
-    // Deletes the queued packets in order; a null entry stops it. The packet is deleted
-    // through its virtual destructor, not released: its use count is ignored.
+    // Deletes the packets without regard to their references. A null entry ends it.
     void DeletePackets(std::deque<CDAPacket*>& queue)
     {
         while (!queue.empty())
@@ -123,7 +107,6 @@ namespace
     }
 } // namespace
 
-// Run by IServerImpl::Shutdown before the free.
 // Retail: 0x06d857c0
 RPCConnection::~RPCConnection()
 {
@@ -137,7 +120,6 @@ void RPCConnection::PushServerBound(CDAPacket* packet)
     m_ServerBound.push_back(packet);
 }
 
-// Drained by the client pump (RPCClientPump).
 // Retail: 0x06d86580
 CDAPacket* RPCConnection::PopServerBound()
 {
@@ -150,7 +132,6 @@ void RPCConnection::PushClientBound(CDAPacket* packet)
     m_ClientBound.push_back(packet);
 }
 
-// Drained by IServerImpl::Update.
 // Retail: 0x06d864a0
 CDAPacket* RPCConnection::PopClientBound()
 {

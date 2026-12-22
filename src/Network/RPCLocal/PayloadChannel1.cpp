@@ -1,13 +1,8 @@
 ﻿// The 21 channel-1 (common) packet types, filled and delivered. Channel 1 travels in both
-// directions: the senders of the local client proxy and of IServerImpl fill the payload through
-// the Fill functions below (declared in PayloadChannel1Internal.h). Each type has two Deliver
-// functions: one calls the real client (the table COMMON_PACKET_CODECS, read by
-// IServerImpl::HandlePacket), the other the real server (COMMON_SERVER_BOUND_CODECS, read by
-// RPCDispatchToServer). Where both directions rebuild the same argument record, one function
-// does it for both.
+// Each type has a Fill function (PayloadChannel1Internal.h) and two Deliver functions: one calls
+// the real client, the other (...ToServer) the real server. The two tables at the end list them.
 //
 // Retail: rpclocal.dll, the channel-1 cases of IServerImpl::HandlePacket and of
-// RPCDispatchToServer.
 
 #include "PayloadChannel1Internal.h"
 #include "CodecInternal.h"
@@ -21,22 +16,14 @@
 #include <cstring>
 #include <new>
 
-// Because the same types travel in BOTH directions, every layout has two independent
-// readings: rpclocal's IClient method (server -> client) and its IServerImpl method
-// (client -> server). Where a documented struct exists the two agree field for field.
-//
-// Every client-bound Deliver below makes the call of its HandlePacket case, with
-// LOCAL_CLIENT_ID in place of the session id. Every server-bound Deliver (...ToServer) passes
-// the session id the pump hands to RPCDispatchToServer, except STOP_TRADE_REQUEST.
+// The client gets LOCAL_CLIENT_ID as its client id, the server the session id of the pump.
 
-// ch1 op 0x01 FLPACKET_COMMON_UPDATEOBJECT
 void Fill(CCommonUpdateObjectPacket& packet, const CommonUpdateObjectInfo& info)
 {
     packet.Wire = info;
 }
 
-// The IServer sender's record (IServerImpl::SPObjUpdate): the fields copy across by name, the
-// double Timestamp narrowed to float.
+// The timestamp becomes a float.
 void Fill(CCommonUpdateObjectPacket& packet, const SPObjUpdateInfo& info)
 {
     CommonUpdateObjectInfo& wire = packet.Wire;
@@ -57,7 +44,6 @@ namespace
         client->SendCommonUpdateObject(LOCAL_CLIENT_ID, packet.Wire);
     }
 
-    // SPObjUpdate widens the float timestamp back to double.
     void DeliverUpdateObjectToServer(const CCommonUpdateObjectPacket& packet, IServer* server,
                                      unsigned int sessionID)
     {
@@ -73,10 +59,6 @@ namespace
     }
 } // namespace
 
-// ch1 op 0x02 FLPACKET_COMMON_FIREWEAPON
-// The argument struct is FireWeaponInfo (see IServerTypes.h).
-//
-// The payload is the argument record; the packet holds its own copy of the hardpoint ids.
 void Fill(CCommonFireWeaponPacket& packet, const FireWeaponInfo& info)
 {
     packet.Wire = info;
@@ -98,7 +80,6 @@ namespace
     }
 } // namespace
 
-// ch1 op 0x04 FLPACKET_COMMON_SETTARGET
 void Fill(CCommonSetTargetPacket& packet, const SetTargetInfo& info)
 {
     packet.Wire = info;
@@ -119,11 +100,7 @@ namespace
         server->SetTarget(sessionID, packet.Wire);
     }
 
-    // ch1 op 0x05 FLPACKET_COMMON_CHATMSG
-    // The only channel-1 type that goes to the chat client rather than to IClient.
-    //
-    // Only a non-null body with a non-zero size is copied; otherwise Size and Buffer stay
-    // zero.
+    // Without a body Size and Buffer stay 0.
     void FillChatBody(PayloadCommonChatMsg& wire, unsigned int size, const void* data)
     {
         if (data != nullptr && size != 0)
@@ -134,7 +111,6 @@ namespace
     }
 } // namespace
 
-// The proxy's sender (IChatClient::SendCommonChatMsg): both chat ids go into the payload whole.
 void Fill(CCommonChatMsgPacket& packet, ClientBound, ChatID targetID, ChatID senderID,
           unsigned int size, const void* data)
 {
@@ -143,8 +119,7 @@ void Fill(CCommonChatMsgPacket& packet, ClientBound, ChatID targetID, ChatID sen
     FillChatBody(packet.Wire, size, data);
 }
 
-// IServerImpl::SubmitChat: the sender id and the system id are not sent, and SenderID is zero;
-// the receiver rebuilds the two from the session id and -1.
+// The sender id and the system id are not sent; the receiver sets them to the session id and -1.
 void Fill(CCommonChatMsgPacket& packet, ServerBound, unsigned int size, const void* data,
           ChatID targetID)
 {
@@ -156,7 +131,7 @@ void Fill(CCommonChatMsgPacket& packet, ServerBound, unsigned int size, const vo
 // Helpers local to this file.
 namespace
 {
-    // The client receives the message under its local ID regardless of the target.
+    // The client gets its own id as the target.
     void DeliverChatMsg(const CCommonChatMsgPacket& packet, IClient*,
                         IChatClient* chatClient)
     {
@@ -165,7 +140,6 @@ namespace
                                       wire.Size, wire.Buffer);
     }
 
-    // Only the player ID from the session identifies the sender.
     void DeliverChatMsgToServer(const CCommonChatMsgPacket& packet, IServer*,
                                 unsigned int sessionID)
     {
@@ -181,7 +155,6 @@ namespace
     }
 } // namespace
 
-// ch1 op 0x08 FLPACKET_COMMON_ACTIVATEEQUIP
 void Fill(CCommonActivateEquipPacket& packet, const ActivateEquipInfo& info)
 {
     PayloadCommonActivateEquip& wire = packet.Wire;
@@ -193,7 +166,6 @@ void Fill(CCommonActivateEquipPacket& packet, const ActivateEquipInfo& info)
 // Helpers local to this file.
 namespace
 {
-    // The ACTIVATEEQUIP record of both directions.
     ActivateEquipInfo ToInfo(const PayloadCommonActivateEquip& wire)
     {
         ActivateEquipInfo info = {};
@@ -216,7 +188,6 @@ namespace
     }
 } // namespace
 
-// ch1 op 0x0e FLPACKET_COMMON_ACTIVATECRUISE
 void Fill(CCommonActivateCruisePacket& packet, const ActivateCruiseInfo& info)
 {
     PayloadCommonActivateCruise& wire = packet.Wire;
@@ -228,7 +199,6 @@ void Fill(CCommonActivateCruisePacket& packet, const ActivateCruiseInfo& info)
 // Helpers local to this file.
 namespace
 {
-    // The ACTIVATECRUISE record of both directions.
     ActivateCruiseInfo ToInfo(const PayloadCommonActivateCruise& wire)
     {
         ActivateCruiseInfo info = {};
@@ -251,7 +221,6 @@ namespace
     }
 } // namespace
 
-// ch1 op 0x0f FLPACKET_COMMON_GOTRADELANE
 void Fill(CCommonGoTradeLanePacket& packet, const GoTradelaneInfo& info)
 {
     PayloadCommonGoTradelane& wire = packet.Wire;
@@ -264,7 +233,6 @@ void Fill(CCommonGoTradeLanePacket& packet, const GoTradelaneInfo& info)
 // Helpers local to this file.
 namespace
 {
-    // The GOTRADELANE record of both directions.
     GoTradelaneInfo ToInfo(const PayloadCommonGoTradelane& wire)
     {
         GoTradelaneInfo info = {};
@@ -288,10 +256,7 @@ namespace
     }
 } // namespace
 
-// ch1 op 0x10 FLPACKET_COMMON_STOPTRADELANE
-// See the note on PayloadCommonStopTradelane.
-//
-// The IClient sender sends the ship id only: the receiver gets 0 for both rings.
+// The client does not get the rings.
 void Fill(CCommonStopTradeLanePacket& packet, ClientBound, unsigned int shipID)
 {
     packet.Wire.ShipID = shipID;
@@ -299,7 +264,6 @@ void Fill(CCommonStopTradeLanePacket& packet, ClientBound, unsigned int shipID)
     packet.Wire.TradelaneRing2 = 0;
 }
 
-// IServerImpl::StopTradelane sends ship, entrance and exit.
 void Fill(CCommonStopTradeLanePacket& packet, ServerBound, unsigned int shipID,
           unsigned int entranceRingID, unsigned int exitRingID)
 {
@@ -325,17 +289,12 @@ namespace
         server->StopTradelane(sessionID, wire.ShipID, wire.TradelaneRing1, wire.TradelaneRing2);
     }
 
-    // The buffer family. The senders fill these packets through the buffer templates of
-    // PayloadChannel1Internal.h; the ownership tag of each sender is noted at the sender.
-
-    // Toward the server: (session, Buffer, Size) to the packet's IServer method.
     template<typename PacketType, void (IServer::*Method)(unsigned int, unsigned char*, int)>
     void DeliverBufferToServer(const PacketType& packet, IServer* server, unsigned int sessionID)
     {
         (server->*Method)(sessionID, static_cast<unsigned char*>(packet.Wire.Buffer), (int)packet.Wire.Size);
     }
 
-    // op 0x11 FLPACKET_COMMON_SET_WEAPON_GROUP
     void DeliverSetWeaponGroup(const CCommonSetWeaponGroupPacket& packet,
                                IClient* client, IChatClient*)
     {
@@ -343,7 +302,6 @@ namespace
         client->SendCommonSetWeaponGroup(LOCAL_CLIENT_ID, static_cast<const unsigned char*>(wire.Buffer), wire.Size);
     }
 
-    // op 0x13 FLPACKET_COMMON_SET_VISITED_STATE
     void DeliverSetVisitedState(const CCommonSetVisitedStatePacket& packet,
                                 IClient* client, IChatClient*)
     {
@@ -351,7 +309,6 @@ namespace
         client->SendCommonSetVisitedState(LOCAL_CLIENT_ID, static_cast<unsigned char*>(wire.Buffer), wire.Size);
     }
 
-    // op 0x16 FLPACKET_COMMON_REQUEST_BEST_PATH
     void DeliverRequestBestPath(const CCommonRequestBestPathPacket& packet,
                                 IClient* client, IChatClient*)
     {
@@ -359,7 +316,6 @@ namespace
         client->SendCommonRequestBestPath(LOCAL_CLIENT_ID, static_cast<const unsigned char*>(wire.Buffer), wire.Size);
     }
 
-    // op 0x17 FLPACKET_COMMON_REQUEST_GROUP_POSITIONS
     void DeliverRequestGroupPositions(const CCommonRequestGroupPositionsPacket& packet,
                                       IClient* client, IChatClient*)
     {
@@ -367,7 +323,6 @@ namespace
         client->SendCommonRequestGroupPositions(LOCAL_CLIENT_ID, static_cast<unsigned char*>(wire.Buffer), wire.Size);
     }
 
-    // op 0x18 FLPACKET_COMMON_REQUEST_PLAYER_STATS
     void DeliverRequestPlayerStats(const CCommonRequestPlayerStatsPacket& packet,
                                    IClient* client, IChatClient*)
     {
@@ -375,7 +330,6 @@ namespace
         client->SendCommonRequestPlayerStats(LOCAL_CLIENT_ID, static_cast<const unsigned char*>(wire.Buffer), wire.Size);
     }
 
-    // op 0x19 FLPACKET_COMMON_SET_MISSION_LOG
     void DeliverSetMissionLog(const CCommonSetMissionLogPacket& packet,
                               IClient* client, IChatClient*)
     {
@@ -383,7 +337,6 @@ namespace
         client->SendCommonSetMissionLog(LOCAL_CLIENT_ID, static_cast<unsigned char*>(wire.Buffer), wire.Size);
     }
 
-    // op 0x1a FLPACKET_COMMON_REQUEST_RANK_LEVEL
     void DeliverRequestRankLevel(const CCommonRequestRankLevelPacket& packet,
                                  IClient* client, IChatClient*)
     {
@@ -391,7 +344,6 @@ namespace
         client->SendCommonRequestRankLevel(LOCAL_CLIENT_ID, static_cast<unsigned char*>(wire.Buffer), wire.Size);
     }
 
-    // op 0x1c FLPACKET_COMMON_SET_INTERFACE_STATE
     void DeliverSetInterfaceState(const CCommonSetInterfaceStatePacket& packet,
                                   IClient* client, IChatClient*)
     {
@@ -400,12 +352,9 @@ namespace
     }
 } // namespace
 
-// ch1 op 0x12 FLPACKET_COMMON_PLAYER_TRADE -- eight messages, one sub-switch.
-//
-// Each Fill writes its SubType and the fields its message needs; the others keep the
-// constructor's defaults (EquipArchID 0xffffffff, every other field 0). So every message but
-// ADD_TRADE_EQUIP and DEL_TRADE_EQUIP carries EquipArchID -1. The IServer senders that have
-// no ship id (AcceptTrade, SetTradeMoney, AddTradeEquip, DelTradeEquip) pass 0.
+// COMMON_PLAYER_TRADE: eight messages, told apart by SubType. Each Fill sets only the fields of
+// its message; the others keep the defaults (EquipArchID -1, the rest 0). A server method without
+// a target sends the ShipID 0.
 void Fill(CCommonPlayerTradePacket& packet, PlayerTradeInitiate, unsigned int shipID)
 {
     packet.Wire.SubType = PLAYER_TRADE_INITIATE_TRADE;
@@ -437,7 +386,7 @@ void Fill(CCommonPlayerTradePacket& packet, PlayerTradeAddEquip, unsigned int sh
     packet.Wire.EquipStatus = item.Health;
 }
 
-// As ADD_TRADE_EQUIP without the health: EquipStatus keeps the constructor's 0.
+// The health is not sent.
 void Fill(CCommonPlayerTradePacket& packet, PlayerTradeDelEquip, unsigned int shipID,
           const EquipDesc& item)
 {
@@ -470,10 +419,7 @@ void Fill(CCommonPlayerTradePacket& packet, PlayerTradeStopRequest, unsigned int
 // Helpers local to this file.
 namespace
 {
-    // The equipment of ADD_TRADE_EQUIP and DEL_TRADE_EQUIP, for both directions:
-    // EquipDesc::EquipDesc(), then SetArchID, SetCount, SetStatus and SetID. Only adding
-    // equipment restores its status; removal skips SetStatus, so Health keeps the constructor's
-    // default.
+    // Only ADD_TRADE_EQUIP has the health; otherwise it keeps the default of EquipDesc.
     EquipDesc ToTradeEquip(const PayloadCommonPlayerTrade& wire)
     {
         EquipDesc desc;
@@ -512,20 +458,18 @@ namespace
             client->SendCommonPlayerTradeRequestTrade(LOCAL_CLIENT_ID, wire.ShipID);
             break;
         case PLAYER_TRADE_ACCEPT_TRADE:
-            // The byte goes out zero-extended; the sender only ever stored a bool's 0/1.
             client->SendCommonPlayerTradeAcceptTrade(LOCAL_CLIENT_ID, wire.ShipID, wire.Accepted != 0);
             break;
         case PLAYER_TRADE_STOP_TRADE_REQUEST:
             client->SendCommonPlayerTradeStopTradeRequest(LOCAL_CLIENT_ID, wire.ShipID);
             break;
         default:
-            // A packet with any other sub-type is dropped.
+            // Any other sub-type is dropped.
             break;
         }
     }
 
-    // SET_TRADE_MONEY sends Money only, ACCEPT_TRADE the flag only; STOP_TRADE_REQUEST passes
-    // ShipID in place of the session id.
+    // STOP_TRADE_REQUEST has the session id in ShipID.
     void DeliverPlayerTradeToServer(const CCommonPlayerTradePacket& packet, IServer* server,
                                     unsigned int sessionID)
     {
@@ -557,13 +501,12 @@ namespace
             server->StopTradeRequest(wire.ShipID);
             break;
         default:
-            // A packet with any other sub-type is dropped.
+            // Any other sub-type is dropped.
             break;
         }
     }
 } // namespace
 
-// ch1 op 0x14 FLPACKET_COMMON_JETTISONCARGO
 void Fill(CCommonJettisonCargoPacket& packet, const JettisonCargoInfo& info)
 {
     PayloadCommonJettisonCargo& wire = packet.Wire;
@@ -575,7 +518,6 @@ void Fill(CCommonJettisonCargoPacket& packet, const JettisonCargoInfo& info)
 // Helpers local to this file.
 namespace
 {
-    // The JETTISONCARGO record of both directions.
     JettisonCargoInfo ToInfo(const PayloadCommonJettisonCargo& wire)
     {
         JettisonCargoInfo info = {};
@@ -598,7 +540,6 @@ namespace
     }
 } // namespace
 
-// ch1 op 0x15 FLPACKET_COMMON_ACTIVATETHRUSTERS
 void Fill(CCommonActivateThrustersPacket& packet, const ActivateThrustersInfo& info)
 {
     packet.Wire.ObjectID = info.ObjectID;
@@ -608,7 +549,6 @@ void Fill(CCommonActivateThrustersPacket& packet, const ActivateThrustersInfo& i
 // Helpers local to this file.
 namespace
 {
-    // The ACTIVATETHRUSTERS record of both directions.
     ActivateThrustersInfo ToInfo(const PayloadCommonActivateThrusters& wire)
     {
         ActivateThrustersInfo info = {};
@@ -630,10 +570,6 @@ namespace
     }
 } // namespace
 
-// ch1 op 0x1b FLPACKET_COMMON_POP_UP_DIALOG
-//
-// Both FmtStrs are flattened through the COMMON.DLL exports (see the flattened-FmtStr
-// section in PayloadChannel2RecordsInternal.h). GetFlattenedSize includes nested strings recursively.
 void Fill(CCommonPopUpDialogPacket& packet, ClientBound, const FmtStr& title, const FmtStr& text,
           unsigned int buttons)
 {
@@ -643,7 +579,7 @@ void Fill(CCommonPopUpDialogPacket& packet, ClientBound, const FmtStr& title, co
     wire.Buttons = buttons;
 }
 
-// IServerImpl::PopUpDialog sends the clicked button only; the FmtStr fields stay zero.
+// The server gets only the button; the texts stay empty.
 void Fill(CCommonPopUpDialogPacket& packet, ServerBound, PopUpButton buttons)
 {
     packet.Wire.Buttons = (unsigned int)buttons;
@@ -663,8 +599,6 @@ namespace
         client->SendCommonPopUpDialog(LOCAL_CLIENT_ID, title, text, wire.Buttons);
     }
 
-    // Only Buttons is forwarded; the two FmtStr blocks (zero from the IServer sender) are not
-    // read.
     void DeliverPopUpDialogToServer(const CCommonPopUpDialogPacket& packet, IServer* server,
                                     unsigned int sessionID)
     {
@@ -672,9 +606,6 @@ namespace
     }
 } // namespace
 
-// ch1 op 0x1d FLPACKET_COMMON_TRACTOROBJECTS
-//
-// The packet holds its own copy of the target ids.
 void Fill(CCommonTractorObjectsPacket& packet, const TractorObjectsInfo& info)
 {
     packet.Wire = info;
@@ -696,7 +627,6 @@ namespace
     }
 } // namespace
 
-// The tables, toward the client and toward the server. Order follows the opcode.
 const RPCClientBoundCodec COMMON_PACKET_CODECS[] = {
     { FLPacketOpcode(FLPACKET_COMMON_UPDATEOBJECT),            RPCDeliverAs<DeliverUpdateObject> },
     { FLPacketOpcode(FLPACKET_COMMON_FIREWEAPON),              RPCDeliverAs<DeliverFireWeapon> },
@@ -759,7 +689,6 @@ const RPCServerBoundCodec COMMON_SERVER_BOUND_CODECS[] = {
 const unsigned int COMMON_SERVER_BOUND_CODEC_COUNT =
     (unsigned int)(sizeof(COMMON_SERVER_BOUND_CODECS) / sizeof(COMMON_SERVER_BOUND_CODECS[0]));
 
-// Looks up the deliver of a client-bound packet on the common and server channels.
 RPCDeliverFn RPCFindClientBoundDeliver(unsigned int channel, unsigned int opcode)
 {
     const RPCClientBoundCodec* codecs = nullptr;
@@ -771,12 +700,9 @@ RPCDeliverFn RPCFindClientBoundDeliver(unsigned int channel, unsigned int opcode
     }
     else if (channel == PACKET_CHANNEL_SERVER)
     {
-        // SERVER_PACKET_CODECS lives in src/Network/RPCLocal/PayloadChannel2.cpp.
         codecs = SERVER_PACKET_CODECS;
         count = SERVER_PACKET_CODEC_COUNT;
     }
-    // Channel 3 (client -> server) delivers to IServer, not IClient: see RPCFindServerBoundCodec
-    // in src/Network/RPCLocal/PayloadChannel3.cpp.
     for (unsigned int i = 0; i < count; ++i)
     {
         if (codecs[i].Opcode == (unsigned short)opcode)

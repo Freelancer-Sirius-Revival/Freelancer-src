@@ -1,9 +1,5 @@
-// The fill functions of the channel-1 packets (FLPACKET_COMMON_*). Channel 1 travels in both
-// directions: a sender of the local client proxy (LocalClientProxy.cpp) or of IServerImpl
-// (IServerImpl.cpp) allocates its packet and passes it to the Fill overload of the packet's
-// class with its own arguments; the client id or session id is not among them.
-//
-// The functions are defined in PayloadChannel1.cpp beside the packet's Deliver.
+// The fill functions of the channel 1 packets (FLPACKET_COMMON_*). The senders are the methods of
+// the local client proxy and of IServerImpl; they leave the client id or session id out.
 //
 // Exists only in the decomp.
 
@@ -15,16 +11,14 @@
 #include "RPC/IClientArgs.h"
 #include "Server/IServerTypes.h"
 
-// STOPTRADELANE, CHATMSG and POP_UP_DIALOG are filled differently by the two directions: their
-// Fill overloads take the sender's direction first.
-struct ClientBound {};  // a sender of the local client proxy (IClient)
-struct ServerBound {};  // a sender of IServerImpl (IServer, IChatServer)
+// The direction, for the packets that the two directions fill differently.
+struct ClientBound {};  // sent by the local client proxy
+struct ServerBound {};  // sent by IServerImpl
 
-// The buffer family (CLocalBufferPacket, PayloadCommonBuffer): the sender says how the packet
-// holds its bytes.
-struct BufferBorrowed {};   // the caller's pointer; the packet does not free it
-struct BufferTakenOver {};  // the caller's pointer; the packet frees the block
-struct BufferCopied {};     // a copy in a block the packet owns
+// How the packet holds the bytes of a block.
+struct BufferBorrowed {};   // the caller's block; the packet does not free it
+struct BufferTakenOver {};  // the caller's block; the packet frees it
+struct BufferCopied {};     // a copy that the packet owns
 
 template<FLPacket ID>
 inline void Fill(CLocalBufferPacket<ID>& packet, BufferBorrowed, const unsigned char* data,
@@ -53,8 +47,7 @@ inline void Fill(CLocalBufferPacket<ID>& packet, BufferCopied, const unsigned ch
     packet.Wire.OwnsBuffer = true;
 }
 
-// PLAYER_TRADE carries eight messages, told apart by its SubType; each Fill overload takes its
-// message's tag first. Both directions use the same overloads.
+// The messages of PLAYER_TRADE.
 struct PlayerTradeInitiate {};
 struct PlayerTradeTerminate {};
 struct PlayerTradeSetMoney {};
@@ -64,7 +57,6 @@ struct PlayerTradeRequest {};
 struct PlayerTradeAccept {};
 struct PlayerTradeStopRequest {};
 
-// UPDATEOBJECT: the IClient sender's record and the IServer sender's record.
 void Fill(CCommonUpdateObjectPacket& packet, const CommonUpdateObjectInfo& info);
 void Fill(CCommonUpdateObjectPacket& packet, const SPObjUpdateInfo& info);
 void Fill(CCommonFireWeaponPacket& packet, const FireWeaponInfo& info);

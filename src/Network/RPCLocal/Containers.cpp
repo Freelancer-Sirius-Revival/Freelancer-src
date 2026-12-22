@@ -1,18 +1,13 @@
-// The equipment record list, the create-object header, the character-info record conversions
-// and the FmtStr flatten helpers declared in ContainersInternal.h.
+// The equipment record list, the create-object header, the conversions of the character records
+// and the FmtStr helpers of ContainersInternal.h.
 //
 // Retail: rpclocal.dll.
 
 #include "ContainersInternal.h"
 
-// EquipDesc::IsInternal and MakeInternal are the hardpoint gate on both sides of the wire.
 #include "Common/CmnMisc.h"
 
-// The equipment list
-
-// Remote cargo updates leave out equipped items. SETCARGO and SETEQUIPMENT keep the whole
-// vector. A non-internal hardpoint travels even when it is the empty string, as size 1 and a
-// lone NUL.
+// An empty hardpoint name of a mounted item is sent too.
 // Retail: 0x06d8c750
 void RPCEquipWireList::AddItems(const EquipDescVector& source, bool includeEquipped)
 {
@@ -34,8 +29,7 @@ void RPCEquipWireList::AddItems(const EquipDescList& source, HardpointRule rule,
     }
 }
 
-// Each item is a default EquipDesc filled from its record and appended as it is: there is no
-// merging of combinable items.
+// Combinable items are not merged.
 void RPCEquipWireList::ApplyTo(EquipDescList& dest, bool withMission) const
 {
     for (const RPCEquipWireRecord& record : m_Records)
@@ -46,10 +40,7 @@ void RPCEquipWireList::ApplyTo(EquipDescList& dest, bool withMission) const
     }
 }
 
-// The create-object header (ch2 0x04 CREATESHIP, 0x42 CREATESOLAR)
-
-// Copies the shared ship and solar fields. A count above the accessory slots is cut to
-// COSTUME_ACCESSORY_CAPACITY, a negative count gives none.
+// The number of accessories is limited to 0..COSTUME_ACCESSORY_CAPACITY.
 // Retail: 0x06d8c830
 void RPCCreateObjectHeaderWrite(RPCCreateObjectWire& wire, const CEqObjCreateInfo& source)
 {
@@ -127,13 +118,10 @@ void RPCCreateObjectHeaderRead(CEqObjCreateInfo& dest, const RPCCreateObjectWire
     dest.Damage = wire.Damage;
 }
 
-// ch2 0x03 CHARACTERINFO -- the record conversions
-
 // Helpers local to this file.
 namespace
 {
-    // A count above the accessory slots is cut to COSTUME_ACCESSORY_CAPACITY, a negative
-    // count gives none.
+    // The number of accessories is limited to 0..COSTUME_ACCESSORY_CAPACITY.
     RPCCostumeWire ToCostumeWire(const Costume& source)
     {
         RPCCostumeWire wire;
@@ -157,7 +145,6 @@ namespace
         return wire;
     }
 
-    // The accessory slots past Count are zero.
     void FromCostumeWire(Costume& dest, const RPCCostumeWire& wire)
     {
         dest = Costume();
@@ -173,7 +160,7 @@ namespace
     }
 } // namespace
 
-// The character list carries the mission flag and a hardpoint name even for internal items.
+// Internal items keep their hardpoint name here.
 void RPCCharacterInfoRecordToWire(RPCCharacterInfoWireRecord& wire,
                                   const CharacterSet::CharacterInfo& source)
 {
@@ -202,12 +189,11 @@ void RPCCharacterInfoRecordToWire(RPCCharacterInfoWireRecord& wire,
     wire.CollisionGroups = source.CollisionGroups;
 }
 
-// Interns the hardpoint names so the character can outlive the packet.
+// The hardpoint names are copied, so the character can outlive the packet.
 void RPCCharacterInfoRecordFromWire(CharacterSet::CharacterInfo& dest,
                                     const RPCCharacterInfoWireRecord& wire)
 {
     dest.ID = wire.CharID;
-    // The receiver re-normalises both flags to 0/1 instead of copying the byte back verbatim.
     dest.IsRestart = wire.IsRestart != 0;
     dest.IsAutoSave = wire.IsAutoSave != 0;
     dest.Name = wire.CharacterName;
@@ -230,15 +216,11 @@ void RPCCharacterInfoRecordFromWire(CharacterSet::CharacterInfo& dest,
     FromCostumeWire(dest.ComCostume, wire.ComCostume);
     FromCostumeWire(dest.BaseCostume, wire.BaseCostume);
 
-    // Every record carries a hardpoint name, internal equipment the cargo bay's.
     dest.Equipment.Clear();
     wire.Equipment.ApplyTo(dest.Equipment, true);
     dest.CollisionGroups = wire.CollisionGroups;
 }
 
-// The flattened FmtStr (ch1 0x1b, ch2 0x29, 0x34, 0x35, 0x45)
-
-// Counts the four-byte string ID and two-byte node count before the variable-length nodes.
 unsigned int RPCFlattenedFmtStrSize(const FmtStr& source)
 {
     unsigned int total = sizeof(FmtStrFlat);

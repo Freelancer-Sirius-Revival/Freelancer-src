@@ -1,5 +1,6 @@
-// The 162 packet classes and their shared bases. PacketRegistry.cpp registers them.
-// All inherit Encode and Decode from CDAPacket. PacketDump.cpp defines the Dump overrides.
+// The 162 packet classes and their bases. PacketRegistry.cpp registers them; the Dump functions
+// are in PacketDump.cpp. The packets never leave the process, so none has an Encode or a Decode
+// of its own.
 //
 // Retail: rpclocal.dll, the CDAPacket classes.
 
@@ -20,9 +21,7 @@
 #include <new>
 #include <ostream>
 
-// The abstract base of CServerCreateShipPacket and CServerCreateSolarPacket. The
-// create-object header is the first member of each derived payload, RPCCreateObjectWire
-// (ContainersInternal.h).
+// The base of CREATESHIP and CREATESOLAR. Both payloads start with an RPCCreateObjectWire.
 class CRPCCreateObjectPacket : public CDAPacket
 {
 protected:
@@ -31,14 +30,11 @@ public:
     ~CRPCCreateObjectPacket() override = 0;
 };
 
-// Empty: the create-object members belong to RPCCreateObjectWire and are gone by the time this
-// body runs.
 inline CRPCCreateObjectPacket::~CRPCCreateObjectPacket()
 {
 }
 
-// The base of the two classes that carry a CharacterID, CClientSelectCharacterPacket and
-// CClientDestroyCharacterPacket; it holds their shared Dump.
+// The base of the two packets with a CharacterID.
 class CRPCCharacterIDPacket : public CDAPacket
 {
 protected:
@@ -48,10 +44,9 @@ public:
     ::CharacterID CharID;
 };
 
-// The uniform packet classes. The classes below that have only an id and a payload, or own
-// one block, are aliases of these templates; the others are written out.
+// The classes that have only an id and a payload, or own one block, are aliases of the following
+// templates.
 
-// A packet with no payload.
 template<FLPacket ID>
 class CLocalNoPayloadPacket : public CDAPacket
 {
@@ -59,14 +54,12 @@ public:
     CLocalNoPayloadPacket() : CDAPacket(ID) {}
 };
 
-// The fill function of a packet with no payload (the senders' Fill, PayloadChannel2Internal.h and
-// PayloadChannel3Internal.h): nothing to write.
 template<FLPacket ID>
 inline void Fill(CLocalNoPayloadPacket<ID>& /*packet*/)
 {
 }
 
-// A packet whose payload starts value-initialised; the sender fills it.
+// The payload starts with zeroes or its own defaults.
 template<FLPacket ID, typename PayloadType>
 class CLocalPacket : public CDAPacket
 {
@@ -75,8 +68,7 @@ public:
     PayloadType Wire{};
 };
 
-// The buffer family of channel 1. OwnsBuffer says whether the packet frees Buffer; the
-// senders choose through the ownership tags of PayloadChannel1Internal.h.
+// The packets of channel 1 with one byte block. OwnsBuffer says whether the packet frees it.
 template<FLPacket ID>
 class CLocalBufferPacket : public CDAPacket
 {
@@ -92,7 +84,7 @@ public:
     PayloadCommonBuffer Wire{};
 };
 
-// A channel 2 blob; the packet always owns the block. BlobType is PayloadServerBlob or
+// The packets with a block that they always own. BlobType is PayloadServerBlob or
 // PayloadServerBlobReversed.
 template<FLPacket ID, typename BlobType>
 class CLocalBlobPacket : public CDAPacket
@@ -109,13 +101,11 @@ public:
     BlobType Wire{};
 };
 
-// Channel 1 -- the classes registered by RPCRegisterCommonPackets, in its registration order.
+// Channel 1.
 
-// FLPACKET_COMMON_FIREWEAPON -- id 0x10002. FireWeaponInfo's constructor sets the target
-// position to FLT_MAX.
+// FireWeaponInfo's constructor sets the target position to FLT_MAX.
 using CCommonFireWeaponPacket = CLocalPacket<FLPACKET_COMMON_FIREWEAPON, FireWeaponInfo>;
 
-// FLPACKET_COMMON_UPDATEOBJECT -- id 0x10001.
 class CCommonUpdateObjectPacket : public CDAPacket
 {
 public:
@@ -126,7 +116,6 @@ public:
     CommonUpdateObjectInfo Wire{};
 };
 
-// FLPACKET_COMMON_CHATMSG -- id 0x10005.
 class CCommonChatMsgPacket : public CDAPacket
 {
 public:
@@ -155,7 +144,6 @@ using CCommonStopTradeLanePacket = CLocalPacket<FLPACKET_COMMON_STOPTRADELANE, P
 
 using CCommonSetWeaponGroupPacket = CLocalBufferPacket<FLPACKET_COMMON_SET_WEAPON_GROUP>;
 
-// FLPACKET_COMMON_PLAYER_TRADE -- id 0x10012.
 constexpr unsigned int NO_TRADE_EQUIPMENT = 0xffffffff;
 
 class CCommonPlayerTradePacket : public CDAPacket
@@ -176,14 +164,12 @@ using CCommonRequestBestPathPacket = CLocalBufferPacket<FLPACKET_COMMON_REQUEST_
 
 using CCommonRequestPlayerStatsPacket = CLocalBufferPacket<FLPACKET_COMMON_REQUEST_PLAYER_STATS>;
 
-// FLPACKET_COMMON_POP_UP_DIALOG -- id 0x1001b.
 class CCommonPopUpDialogPacket : public CDAPacket
 {
 public:
     CCommonPopUpDialogPacket() : CDAPacket(FLPACKET_COMMON_POP_UP_DIALOG) {}
     ~CCommonPopUpDialogPacket() override
     {
-        // TextData is freed before TitleData.
         if (Wire.TextData != nullptr)
         {
             ::operator delete(Wire.TextData);
@@ -206,9 +192,8 @@ using CCommonSetInterfaceStatePacket = CLocalBufferPacket<FLPACKET_COMMON_SET_IN
 
 using CCommonTractorObjectsPacket = CLocalPacket<FLPACKET_COMMON_TRACTOROBJECTS, TractorObjectsInfo>;
 
-// Channel 2 -- the classes registered by RPCRegisterServerPackets, in its registration order.
+// Channel 2.
 
-// FLPACKET_SERVER_CONNECTRESPONSE -- id 0x20001.
 class CServerConnectResponsePacket : public CDAPacket
 {
 public:
@@ -217,7 +202,6 @@ public:
     PayloadServerConnectResponse Wire{};
 };
 
-// FLPACKET_SERVER_LOGINRESPONSE -- id 0x20002.
 class CServerLoginResponsePacket : public CDAPacket
 {
 public:
@@ -226,7 +210,6 @@ public:
     PayloadServerByte Wire{};
 };
 
-// FLPACKET_SERVER_DAMAGEOBJECT -- id 0x20005.
 class CDAPDamageSpaceObj : public CDAPacket
 {
 public:
@@ -238,12 +221,9 @@ public:
 
 using CServerDestroyObjectPacket = CLocalPacket<FLPACKET_SERVER_DESTROYOBJECT, PayloadServerDestroyObject>;
 
-// FLPACKET_SERVER_CREATESHIP -- id 0x20004.
 class CServerCreateShipPacket : public CRPCCreateObjectPacket
 {
 public:
-    // Wire.Header is built by RPCCreateObjectWire's constructor (the head, then its
-    // std::list<CollisionGroupDesc> and its DamageList); the tail starts zero.
     CServerCreateShipPacket() : CRPCCreateObjectPacket(FLPACKET_SERVER_CREATESHIP) {}
     ~CServerCreateShipPacket() override
     {
@@ -259,14 +239,12 @@ public:
         {
             ::operator delete(Wire.NameABuffer);
         }
-        // Wire.Header's destructor and ~CDAPacket follow.
     }
     PayloadServerCreateShip Wire{};
 };
 
 using CServerRequestReturnedPacket = CLocalPacket<FLPACKET_SERVER_REQUEST_RETURNED, PayloadServerRequestReturned>;
 
-// FLPACKET_SERVER_CHARACTERINFO -- id 0x20003.
 class CDAPCharacterInfo : public CDAPacket
 {
 public:
@@ -275,7 +253,6 @@ public:
     PayloadServerCharacterInfo Wire{};
 };
 
-// FLPACKET_SERVER_LAUNCH -- id 0x20007.
 class CServerLaunchPacket : public CDAPacket
 {
 public:
@@ -287,7 +264,6 @@ public:
     ServerLaunchInfo Wire{};
 };
 
-// FLPACKET_SERVER_CHARSELECTVERIFIED -- id 0x20008.
 class CServerCharSelectVerifiedPacket : public CDAPacket
 {
 public:
@@ -312,7 +288,6 @@ using CServerGFCompleteAmbientScriptListPacket = CLocalPacket<FLPACKET_SERVER_GF
 
 using CServerSystemSwitchOutPacket = CLocalPacket<FLPACKET_SERVER_SYSTEM_SWITCH_OUT, ServerSystemSwitchOutInfo>;
 
-// FLPACKET_SERVER_SYSTEM_SWITCH_IN -- id 0x20022.
 class CServerSystemSwitchInPacket : public CDAPacket
 {
 public:
@@ -323,7 +298,6 @@ public:
     PayloadServerSystemSwitchIn Wire{};
 };
 
-// FLPACKET_SERVER_SETSHIPARCH -- id 0x20023.
 class CServerSetShipArchPacket : public CDAPacket
 {
 public:
@@ -367,7 +341,6 @@ using CServerGFUpdateCharPacket = CLocalBlobPacket<FLPACKET_SERVER_GFUPDATECHAR,
 
 using CServerCreateLootPacket = CLocalPacket<FLPACKET_SERVER_CREATELOOT, PayloadServerCreateLoot>;
 
-// FLPACKET_SERVER_SETREPUTATION -- id 0x20029.
 class CServerSetReputationPacket : public CDAPacket
 {
 public:
@@ -401,7 +374,6 @@ public:
 
 using CServerAdjustAttitudePacket = CLocalPacket<FLPACKET_SERVER_ADJUSTATTITUDE, PayloadServerAdjustAttitude>;
 
-// FLPACKET_SERVER_SETGROUPFEELINGS -- id 0x2002b.
 class CServerSetGroupFeelingsPacket : public CDAPacket
 {
 public:
@@ -416,7 +388,6 @@ public:
     PayloadServerSetGroupFeelings Wire{};
 };
 
-// FLPACKET_SERVER_CREATEMINE -- id 0x2002c.
 class CServerCreateMinePacket : public CDAPacket
 {
 public:
@@ -427,7 +398,6 @@ public:
     ServerCreateProjectileInfo Wire{};
 };
 
-// FLPACKET_SERVER_CREATECOUNTER -- id 0x2002d.
 class CServerCreateCounterPacket : public CDAPacket
 {
 public:
@@ -441,7 +411,6 @@ public:
 
 using CServerExplodeAsteroidMinePacket = CLocalPacket<FLPACKET_SERVER_EXPLODEASTEROIDMINE, MineExplosion>;
 
-// FLPACKET_SERVER_LOADHINT -- id 0x2004d.
 class CServerLoadHintPacket : public CDAPacket
 {
 public:
@@ -456,11 +425,10 @@ public:
     PayloadServerLoadHint Wire{};
 };
 
-// FLPACKET_SERVER_SETDIRECTIVE -- id 0x2004e.
 class CServerSetDirectivePacket : public CDAPacket
 {
 public:
-    // The sender supplies DirectiveKind. The default dock port is -1 and no goto mode is set.
+    // The defaults of the fields that the sender does not set.
     CServerSetDirectivePacket() : CDAPacket(FLPACKET_SERVER_SETDIRECTIVE)
     {
         Wire.DockPortIndex = pub::AI::NO_DOCK_PORT;
@@ -469,7 +437,6 @@ public:
     PayloadServerSetDirective Wire{};
 };
 
-// FLPACKET_SERVER_CREATEGUIDED -- id 0x20037.
 class CServerCreateGuidedPacket : public CDAPacket
 {
 public:
@@ -482,11 +449,9 @@ public:
 
 using CServerItemTractoredPacket = CLocalPacket<FLPACKET_SERVER_ITEMTRACTORED, PayloadServerItemTractored>;
 
-// SETREMOVEITEM and REQREMOVEITEM start with the same count.
 constexpr unsigned int UNSET_REMOVE_ITEM_COUNT = 0xffffffff;
 constexpr unsigned int UNSET_REMOVE_ITEM_RESULT = 0xffffffff;
 
-// FLPACKET_SERVER_SETREMOVEITEM -- id 0x2002f.
 class CServerSetRemoveItemPacket : public CDAPacket
 {
 public:
@@ -498,7 +463,6 @@ public:
     PayloadServerSetRemoveItem Wire{};
 };
 
-// FLPACKET_SERVER_SETADDITEM -- id 0x2002e.
 class CServerSetAddItemPacket : public CDAPacket
 {
 public:
@@ -515,7 +479,6 @@ public:
 
 using CServerSetCashPacket = CLocalPacket<FLPACKET_SERVER_SETCASH, PayloadServerDword>;
 
-// FLPACKET_SERVER_REQUESTSPACESCRIPT -- id 0x20032.
 class CServerRequestSpaceScriptPacket : public CDAPacket
 {
 public:
@@ -539,12 +502,10 @@ using CServerCfgInterfaceNotificationPacket = CLocalPacket<FLPACKET_SERVER_CFGIN
 
 using CServerMarkObjPacket = CLocalPacket<FLPACKET_SERVER_MARKOBJ, PayloadServerMarkObj>;
 
-// FLPACKET_SERVER_SETMISSIONOBJECTIVES -- id 0x20035.
 class CServerSetMissionObjectivesPacket : public CDAPacket
 {
 public:
     CServerSetMissionObjectivesPacket() : CDAPacket(FLPACKET_SERVER_SETMISSIONOBJECTIVES) {}
-    // Each objective owns its text.
     ~CServerSetMissionObjectivesPacket() override
     {
         for (const RPCMissionObjectiveRecord& record : Wire.Objectives)
@@ -563,7 +524,6 @@ public:
     PayloadServerSetMissionObjectives Wire{};
 };
 
-// FLPACKET_SERVER_REPLACEMISSIONOBJECTIVE -- id 0x20034.
 class CServerReplaceMissionObjectivePacket : public CDAPacket
 {
 public:
@@ -580,7 +540,6 @@ public:
 
 using CServerSetStoryCuePacket = CLocalPacket<FLPACKET_SERVER_SET_STORY_CUE, PayloadServerDword>;
 
-// FLPACKET_SERVER_SET_CAMERA -- id 0x2004b.
 class CServerSetCameraPacket : public CDAPacket
 {
 public:
@@ -593,7 +552,6 @@ public:
 
 using CServerRevertCameraPacket = CLocalNoPayloadPacket<FLPACKET_SERVER_REVERT_CAMERA>;
 
-// FLPACKET_SERVER_SET_MISSION_MESSAGE -- id 0x20045.
 class CServerSetMissionMessagePacket : public CDAPacket
 {
 public:
@@ -608,7 +566,6 @@ public:
     PayloadServerSetMissionMessage Wire{};
 };
 
-// FLPACKET_SERVER_REPAIROBJECT -- id 0x2003c.
 class CServerRepairObjectPacket : public CDAPacket
 {
 public:
@@ -623,7 +580,6 @@ using CServerSetMissionSuccessesPacket = CLocalPacket<FLPACKET_SERVER_SETMISSION
 
 using CServerSetMissionFailuresPacket = CLocalPacket<FLPACKET_SERVER_SETMISSIONFAILURES, PayloadServerDword>;
 
-// FLPACKET_SERVER_BURNFUSE -- id 0x20041.
 constexpr float DEFAULT_FUSE_LIFETIME = -1.0f;
 
 class CServerBurnFusePacket : public CDAPacket
@@ -637,12 +593,9 @@ public:
     ServerBurnFuseInfo Wire{};
 };
 
-// FLPACKET_SERVER_CREATESOLAR -- id 0x20042.
 class CServerCreateSolarPacket : public CRPCCreateObjectPacket
 {
 public:
-    // Wire.Header is built by RPCCreateObjectWire's constructor (the head, then Common.dll's
-    // list and DamageList constructors); the tail starts zero.
     CServerCreateSolarPacket() : CRPCCreateObjectPacket(FLPACKET_SERVER_CREATESOLAR) {}
     ~CServerCreateSolarPacket() override
     {
@@ -654,7 +607,6 @@ public:
         {
             ::operator delete(Wire.NameABuffer);
         }
-        // Wire.Header's destructor and ~CDAPacket follow.
     }
     PayloadServerCreateSolar Wire{};
 };
@@ -665,7 +617,6 @@ using CServerSetHullStatusPacket = CLocalPacket<FLPACKET_SERVER_SETHULLSTATUS, P
 
 using CServerSetGuidedTargetPacket = CLocalPacket<FLPACKET_SERVER_SETGUIDEDTARGET, PayloadServerSetGuidedTarget>;
 
-// FLPACKET_SERVER_SENDCOMM -- id 0x2004f.
 class CServerSendCommPacket : public CDAPacket
 {
 public:
@@ -687,7 +638,6 @@ using CServerUseItemPacket = CLocalPacket<FLPACKET_SERVER_USE_ITEM, PayloadServe
 
 using CServerScanNotifyPacket = CLocalPacket<FLPACKET_SERVER_SCANNOTIFY, PayloadServerDwordPair>;
 
-// FLPACKET_SERVER_PLAYERLIST -- id 0x20052.
 class CServerPlayerListPacket : public CDAPacket
 {
 public:
@@ -699,7 +649,7 @@ public:
     {
         if (Wire.Name != nullptr)
         {
-            ::free(Wire.Name);          // MSVCRT free, not delete
+            ::free(Wire.Name);          // made with _wcsdup
         }
     }
     PayloadServerPlayerList Wire{};
@@ -707,7 +657,6 @@ public:
 
 using CServerRemoteObjectCargoUpdatePacket = CLocalPacket<FLPACKET_SERVER_REMOTEOBJECTCARGOUPDATE, PayloadServerRemoteObjectCargoUpdate>;
 
-// FLPACKET_SERVER_MISCOBJUPDATE -- id 0x20054.
 class CServerMiscObjUpdatePacket : public CDAPacket
 {
 public:
@@ -720,7 +669,6 @@ public:
 
 using CServerFormationUpdatePacket = CLocalPacket<FLPACKET_SERVER_FORMATION_UPDATE, PayloadServerFormationUpdate>;
 
-// FLPACKET_SERVER_OBJECTCARGOUPDATE -- id 0x20055.
 class CServerObjectCargoUpdatePacket : public CDAPacket
 {
 public:
@@ -732,7 +680,6 @@ public:
     PayloadServerObjectCargoUpdate Wire{};
 };
 
-// FLPACKET_SERVER_SENDNNMESSAGE -- id 0x20056.
 class CServerSendNNMessagePacket : public CDAPacket
 {
 public:
@@ -746,13 +693,12 @@ using CServerCancelMusicPacket = CLocalNoPayloadPacket<FLPACKET_SERVER_CANCEL_MU
 
 using CServerPlaySoundEffectPacket = CLocalPacket<FLPACKET_SERVER_PLAY_SOUND_EFFECT, PayloadServerDword>;
 
-// Channel 3 -- the classes registered by RPCRegisterClientPackets, in its registration order.
+// Channel 3.
 
 using CClientRequestChangeCashPacket = CLocalPacket<FLPACKET_CLIENT_REQCHANGECASH, PayloadClientDword>;
 
 using CClientRequestSetCashPacket = CLocalPacket<FLPACKET_CLIENT_REQSETCASH, PayloadClientDword>;
 
-// FLPACKET_CLIENT_REQREMOVEITEM -- id 0x30019.
 class CClientRequestRemoveItemPacket : public CDAPacket
 {
 public:
@@ -763,7 +709,6 @@ public:
     PayloadClientReqRemoveItem Wire{};
 };
 
-// FLPACKET_CLIENT_REQMODIFYITEM -- id 0x3001a.
 class CClientRequestModifyItemPacket : public CDAPacket
 {
 public:
@@ -780,7 +725,6 @@ public:
 
 using CClientRequestCargoPacket = CLocalPacket<FLPACKET_CLIENT_REQCARGO, RPCEquipWireList>;
 
-// FLPACKET_CLIENT_REQADDITEM -- id 0x30018.
 class CClientRequestAddItemPacket : public CDAPacket
 {
 public:
@@ -799,7 +743,6 @@ using CClientRequestShipArchPacket = CLocalPacket<FLPACKET_CLIENT_REQSHIPARCH, P
 
 using CClientRequestEquipmentPacket = CLocalPacket<FLPACKET_CLIENT_REQEQUIPMENT, RPCEquipWireList>;
 
-// FLPACKET_CLIENT_MUNCOLLISION -- id 0x30003.
 class CClientMunitionCollisionPacket : public CDAPacket
 {
 public:
@@ -820,7 +763,6 @@ using CClientRequestCancelPacket = CLocalPacket<FLPACKET_CLIENT_REQUEST_CANCEL, 
 
 using CClientCargoScanPacket = CLocalPacket<FLPACKET_CLIENT_CARGOSCAN, PayloadClientScanCargo>;
 
-// FLPACKET_CLIENT_REQUESTLAUNCH -- id 0x30004.
 class CClientRequestLaunchPacket : public CDAPacket
 {
 public:
@@ -833,7 +775,6 @@ using CClientRequestCharInfoPacket = CLocalNoPayloadPacket<FLPACKET_CLIENT_REQUE
 
 using CClientSkipAutosavePacket = CLocalNoPayloadPacket<FLPACKET_CLIENT_SKIP_AUTOSAVE>;
 
-// FLPACKET_CLIENT_SELECTCHARACTER -- id 0x30006.
 class CClientSelectCharacterPacket : public CRPCCharacterIDPacket
 {
 public:
@@ -844,7 +785,6 @@ using CClientCommCompletePacket = CLocalPacket<FLPACKET_CLIENT_COMMCOMPLETE, Pay
 
 using CClientRequestNewCharInfoPacket = CLocalNoPayloadPacket<FLPACKET_CLIENT_REQUESTNEWCHARINFO>;
 
-// FLPACKET_CLIENT_CREATENEWCHAR -- id 0x30039.
 class CClientCreateNewCharacterPacket : public CDAPacket
 {
 public:
@@ -853,14 +793,12 @@ public:
     PayloadClientCreateNewChar Wire{};
 };
 
-// FLPACKET_CLIENT_DESTROYCHAR -- id 0x3003a.
 class CClientDestroyCharacterPacket : public CRPCCharacterIDPacket
 {
 public:
     CClientDestroyCharacterPacket() : CRPCCharacterIDPacket(FLPACKET_CLIENT_DESTROYCHAR) {}
 };
 
-// FLPACKET_CLIENT_LOGIN -- id 0x30001.
 class CClientLoginPacket : public CDAPacket
 {
 public:
@@ -889,7 +827,6 @@ using CClientRequestCreateShipPacket = CLocalNoPayloadPacket<FLPACKET_CLIENT_REQ
 
 using CClientInterfaceItemUsedPacket = CLocalPacket<FLPACKET_CLIENT_INTERFACEITEMUSED, PayloadClientDword>;
 
-// FLPACKET_CLIENT_RTCDONE -- id 0x30047.
 class CClientRTCDonePacket : public CDAPacket
 {
 public:
@@ -913,13 +850,10 @@ using CClientGFGoodVaporizedPacket = CLocalPacket<FLPACKET_CLIENT_GFGOODVAPORIZE
 
 using CClientGFSelectObjectPacket = CLocalPacket<FLPACKET_CLIENT_GFSELECTOBJECT, PayloadClientDword>;
 
-// FLPACKET_CLIENT_SAVEGAME -- id 0x3001e.
 class CClientSaveGamePacket : public CDAPacket
 {
 public:
     CClientSaveGamePacket() : CDAPacket(FLPACKET_CLIENT_SAVEGAME) {}
-    // Description starts null, so a packet released before the sender stored a description
-    // frees nothing.
     ~CClientSaveGamePacket() override
     {
         if (Wire.Description != nullptr)
@@ -934,19 +868,17 @@ using CClientMineAsteroidPacket = CLocalPacket<FLPACKET_CLIENT_MINEASTEROID, Pay
 
 using CClientMissionResponsePacket = CLocalPacket<FLPACKET_CLIENT_MISSIONRESPONSE, PayloadClientMissionResponse>;
 
-// FLPACKET_CLIENT_TRADERESPONSE -- id 0x30027.
 class CClientTradeResponsePacket : public CDAPacket
 {
 public:
     CClientTradeResponsePacket() : CDAPacket(FLPACKET_CLIENT_TRADERESPONSE) {}
     ~CClientTradeResponsePacket() override
     {
-        ::operator delete(Wire.Buffer);   // no test
+        ::operator delete(Wire.Buffer);
     }
     PayloadClientBlob Wire{};
 };
 
-// FLPACKET_CLIENT_DBGCREATESHIP -- id 0x30022.
 class CClientDebugCreateShipPacket : public CDAPacket
 {
 public:
@@ -978,7 +910,6 @@ public:
 
 using CClientDebugLoadSystemPacket = CLocalBlobPacket<FLPACKET_CLIENT_DBGLOADSYSTEM, PayloadServerBlobReversed>;
 
-// FLPACKET_CLIENT_DBGFREESYSTEM -- id 0x3002e.
 class CClientDebugFreeSystemPacket : public CDAPacket
 {
 public:
@@ -1005,7 +936,6 @@ using CClientRequestInvincibilityPacket = CLocalPacket<FLPACKET_CLIENT_REQINVINC
 
 using CClientMissionSaveBPacket = CLocalPacket<FLPACKET_CLIENT_MISSIONSAVEB, PayloadClientDword>;
 
-// FLPACKET_CLIENT_REQDIFFICULTYSCALE -- id 0x30046.
 class CClientRequestDifficultyScalePacket : public CDAPacket
 {
 public:
