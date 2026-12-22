@@ -19,6 +19,7 @@
 #include "ServerInternal.h"
 #include "Space/SrvGameObject.h"
 #include <windows.h>
+#include <algorithm>
 #include <cmath>
 #include <cstring>
 #include <list>
@@ -95,11 +96,9 @@ char g_DllPath[MAX_PATH] = {0};
 
 // Controller / timer / physics infrastructure.
 
-// One loaded controller instance, linked into the active or the deferred-create list.
-struct ControllerNode
+// One loaded controller instance.
+struct LoadedController
 {
-    ControllerNode* Prev;
-    ControllerNode* Next;
     IDLL* InterfacePtr;           // CreateInstance result (Content.dll's IDLL)
     HMODULE ModuleHandle;
     float HeartbeatPeriod;        // seconds between Heartbeat messages; < 0 = none
@@ -111,60 +110,49 @@ struct ControllerNode
 // Helpers local to this file.
 namespace
 {
-    ControllerNode s_ControllerListSentinel = { &s_ControllerListSentinel, &s_ControllerListSentinel, nullptr, nullptr, 0, 0, 0, pub::Controller::HIGHEST };
+    // The controllers in the order of their priority. A message handler can create a controller, so the lists can grow
+    // while they are walked.
+    std::list<LoadedController> s_ActiveControllers;
 
-    ControllerNode s_DeferredListSentinel = { &s_DeferredListSentinel, &s_DeferredListSentinel, nullptr, nullptr, 0, 0, 0, pub::Controller::HIGHEST };
+    // The controllers created during a heartbeat walk or a broadcast, in the order of their creation.
+    std::list<LoadedController> s_DeferredControllers;
 
-    // Searches the ACTIVE list, then the DEFERRED-create list, so a controller created
-    // during a broadcast is already addressable. Returns the node.
+    // Searches the active list, then the deferred list, so a controller created
+    // during a broadcast is already addressable.
     // Retail: 0x06d43600
-    ControllerNode* Server_ControllerFind(unsigned int flid)
+    LoadedController* Server_ControllerFind(unsigned int flid)
     {
-        ControllerNode* node = s_ControllerListSentinel.Next;
-        while (node != &s_ControllerListSentinel)
+        for (LoadedController& controller : s_ActiveControllers)
         {
-            if (node->Flid == flid) return node;
-            node = node->Next;
+            if (controller.Flid == flid) return &controller;
         }
-        node = s_DeferredListSentinel.Next;
-        while (node != &s_DeferredListSentinel)
+        for (LoadedController& controller : s_DeferredControllers)
         {
-            if (node->Flid == flid) return node;
-            node = node->Next;
+            if (controller.Flid == flid) return &controller;
         }
         return nullptr;
     }
 
-    void ListRemove(ControllerNode* node)
+    // The place of a new controller in the active list: before the first one with the same or a higher priority value.
+    std::list<LoadedController>::iterator FindPriorityPosition(pub::Controller::Priority priority)
     {
-        node->Prev->Next = node->Next;
-        node->Next->Prev = node->Prev;
+        return std::find_if(s_ActiveControllers.begin(), s_ActiveControllers.end(),
+            [priority](LoadedController const& controller) { return controller.Priority >= priority; });
     }
 
     // After the outermost heartbeat or broadcast, inserts deferred controllers by priority.
     void Server_ControllerDrainDeferred()
     {
-        ControllerNode* cur = s_DeferredListSentinel.Next;
-        while (cur != &s_DeferredListSentinel)
+        while (!s_DeferredControllers.empty())
         {
-            ControllerNode* next = cur->Next;
-            ListRemove(cur);
-            ControllerNode* insertCur = s_ControllerListSentinel.Next;
-            while (insertCur != &s_ControllerListSentinel)
-            {
-                if (cur->Priority <= insertCur->Priority) break;
-                insertCur = insertCur->Next;
-            }
-            cur->Next = insertCur;
-            cur->Prev = insertCur->Prev;
-            insertCur->Prev->Next = cur;
-            insertCur->Prev = cur;
-            cur = next;
+            s_ActiveControllers.splice(FindPriorityPosition(s_DeferredControllers.front().Priority),
+                                       s_DeferredControllers, s_DeferredControllers.begin());
         }
     }
 
-    // Keep active nodes alive until callbacks have returned from the current broadcast.
-    std::list<ControllerNode*> s_DestroyPending;
+    // The active controllers to destroy. They stay in the active list until the callbacks have returned from the
+    // current broadcast.
+    std::list<std::list<LoadedController>::iterator> s_DestroyPending;
 
     unsigned int s_ReentrancyGuard = 0;
 } // namespace
@@ -175,39 +163,36 @@ namespace
 {
     void DestroyPendingControllers()
     {
-        for (std::list<ControllerNode*>::iterator it = s_DestroyPending.begin();
-             it != s_DestroyPending.end(); ++it)
+        for (std::list<LoadedController>::iterator const controller : s_DestroyPending)
         {
-            ControllerNode* const node = *it;
             ControllerDestroyInstanceFn DestroyInstance =
-                (ControllerDestroyInstanceFn)GetProcAddress(node->ModuleHandle, "DestroyInstance");
-            DestroyInstance(node->InterfacePtr);
+                (ControllerDestroyInstanceFn)GetProcAddress(controller->ModuleHandle, "DestroyInstance");
+            DestroyInstance(controller->InterfacePtr);
             char moduleName[MAX_PATH];
-            GetModuleFileNameA(node->ModuleHandle, moduleName, MAX_PATH);
-            FreeLibrary(node->ModuleHandle);
-            ListRemove(node);
-            free(node);
+            GetModuleFileNameA(controller->ModuleHandle, moduleName, MAX_PATH);
+            FreeLibrary(controller->ModuleHandle);
+            s_ActiveControllers.erase(controller);
         }
         s_DestroyPending.clear();
     }
 
     // One callback covers all complete periods. Subtract them after the callback,
     // which can change the controller's heartbeat settings.
-    void UpdateControllerHeartbeat(ControllerNode* controller, float dt)
+    void UpdateControllerHeartbeat(LoadedController& controller, float dt)
     {
-        if (!(controller->HeartbeatPeriod >= 0.0f))
+        if (!(controller.HeartbeatPeriod >= 0.0f))
             return;
 
         // Test the unrounded sum, but keep the accumulator in single precision.
-        double const elapsed = (double)dt + (double)controller->HeartbeatAccum;
-        controller->HeartbeatAccum = (float)elapsed;
-        double const period = (double)controller->HeartbeatPeriod;
+        double const elapsed = (double)dt + (double)controller.HeartbeatAccum;
+        controller.HeartbeatAccum = (float)elapsed;
+        double const period = (double)controller.HeartbeatPeriod;
         if (!(elapsed >= period))
             return;
 
         float heartbeatSeconds = (float)(floor(elapsed / period) * period);
-        controller->InterfacePtr->HandleMessage(pub::Controller::Message::HEARTBEAT, &heartbeatSeconds);
-        controller->HeartbeatAccum -= heartbeatSeconds;
+        controller.InterfacePtr->HandleMessage(pub::Controller::Message::HEARTBEAT, &heartbeatSeconds);
+        controller.HeartbeatAccum -= heartbeatSeconds;
     }
 } // namespace
 
@@ -218,11 +203,8 @@ void Server_UpdateControllers(float dt)
     DestroyPendingControllers();
 
     s_ReentrancyGuard++;
-    for (ControllerNode* node = s_ControllerListSentinel.Next;
-         node != &s_ControllerListSentinel; node = node->Next)
-    {
-        UpdateControllerHeartbeat(node, dt);
-    }
+    for (LoadedController& controller : s_ActiveControllers)
+        UpdateControllerHeartbeat(controller, dt);
     s_ReentrancyGuard--;
     if (s_ReentrancyGuard == 0)
         Server_ControllerDrainDeferred();
@@ -240,22 +222,9 @@ extern "C" bool __cdecl Server_ControllerExists(const unsigned int& flid)
 // only controller DLL ever named is Content.dll, so the pointer types come from Content.h.
 typedef decltype(&CreateInstance) ControllerCreateInstanceFn;
 
-// Helpers local to this file.
-namespace
-{
-    // Linked list helpers
-    void ListInsertBefore(ControllerNode* sentinel, ControllerNode* node)
-    {
-        node->Next = sentinel;
-        node->Prev = sentinel->Prev;
-        sentinel->Prev->Next = node;
-        sentinel->Prev = node;
-    }
-} // namespace
-
 // The body of pub::Controller::Create. A failed DLLLoadLibrary FDUMPs and returns 0, so a
-// freelancer.ini DLL entry that names a missing file is skipped. During a broadcast the record goes to the DEFERRED list, else into the ACTIVE list before
-// the first node with priority >= this one. GetModuleFileNameA's result is unused.
+// freelancer.ini DLL entry that names a missing file is skipped. The controller goes to the deferred list during a broadcast, else
+// into the active list by its priority. GetModuleFileNameA's result is unused.
 // Neither GetProcAddress result is tested before the call; a null instance is destroyed,
 // unloaded and unlinked, returning 0.
 // Retail: 0x06d43ce0
@@ -273,45 +242,26 @@ unsigned int Server_ControllerCreate(const char* dllPath, const char* instanceNa
         return 0;
     }
 
-    ControllerNode* node = static_cast<ControllerNode*>(malloc(sizeof(ControllerNode)));
-    node->InterfacePtr = nullptr;
-    node->ModuleHandle = mod;
-    node->HeartbeatAccum = 0.0f;
-    node->HeartbeatPeriod = pub::Controller::HEARTBEAT_OFF;
-    node->Flid = flid;
-    node->Priority = priority;
-
     const bool deferred = (s_ReentrancyGuard != 0);
-    if (deferred)
-    {
-        ListInsertBefore(&s_DeferredListSentinel, node);
-    }
-    else
-    {
-        ControllerNode* cur = s_ControllerListSentinel.Next;
-        while (cur != &s_ControllerListSentinel)
-        {
-            if (cur->Priority >= priority) break;
-            cur = cur->Next;
-        }
-        ListInsertBefore(cur, node);
-    }
+    std::list<LoadedController>& controllers = deferred ? s_DeferredControllers : s_ActiveControllers;
+    std::list<LoadedController>::iterator const controller = controllers.insert(
+        deferred ? controllers.end() : FindPriorityPosition(priority),
+        { nullptr, mod, pub::Controller::HEARTBEAT_OFF, 0.0f, flid, priority });
 
     RefreshLoadingProgress();
     char moduleName[MAX_PATH];
-    GetModuleFileNameA(node->ModuleHandle, moduleName, MAX_PATH);
+    GetModuleFileNameA(mod, moduleName, MAX_PATH);
     ControllerCreateInstanceFn CreateInstance =
-        (ControllerCreateInstanceFn)GetProcAddress(node->ModuleHandle, "CreateInstance");
-    node->InterfacePtr = CreateInstance(flid, instanceName, parms);
-    if (node->InterfacePtr != nullptr) return flid;
+        (ControllerCreateInstanceFn)GetProcAddress(mod, "CreateInstance");
+    controller->InterfacePtr = CreateInstance(flid, instanceName, parms);
+    if (controller->InterfacePtr != nullptr) return flid;
 
     ControllerDestroyInstanceFn DestroyInstance =
-        (ControllerDestroyInstanceFn)GetProcAddress(node->ModuleHandle, "DestroyInstance");
-    DestroyInstance(node->InterfacePtr);
-    GetModuleFileNameA(node->ModuleHandle, moduleName, MAX_PATH);
-    FreeLibrary(node->ModuleHandle);
-    ListRemove(node);
-    free(node);
+        (ControllerDestroyInstanceFn)GetProcAddress(mod, "DestroyInstance");
+    DestroyInstance(controller->InterfacePtr);
+    GetModuleFileNameA(mod, moduleName, MAX_PATH);
+    FreeLibrary(mod);
+    controllers.erase(controller);
     return 0;
 }
 
@@ -405,80 +355,53 @@ extern "C" int __cdecl Server_ControllerDispatch(unsigned int flid, pub::Control
     if (!IsSetID(flid))
     {
         s_ReentrancyGuard++;
-        ControllerNode* cur = s_ControllerListSentinel.Next;
-        while (cur != &s_ControllerListSentinel)
-        {
-            cur->InterfacePtr->HandleMessage(msgID, msgData);
-            cur = cur->Next;
-        }
+        for (LoadedController& controller : s_ActiveControllers)
+            controller.InterfacePtr->HandleMessage(msgID, msgData);
         s_ReentrancyGuard--;
         if (s_ReentrancyGuard == 0)
             Server_ControllerDrainDeferred();
         return 0;
     }
-    ControllerNode* node = Server_ControllerFind(flid);
-    if (node == nullptr) return PUB_RESULT_NOT_FOUND;
-    node->InterfacePtr->HandleMessage(msgID, msgData);
+    LoadedController* controller = Server_ControllerFind(flid);
+    if (controller == nullptr) return PUB_RESULT_NOT_FOUND;
+    controller->InterfacePtr->HandleMessage(msgID, msgData);
     return 0;
 }
 
-// The body of pub::Controller::Destroy. Queues every ACTIVE node with that flid and
+// The body of pub::Controller::Destroy. Queues every active controller with that flid and
 // broadcasts CONTROLLER_DESTROYED. Nothing is unlinked or unloaded here -- that happens at
 // the top of the next heartbeat walk (Server_UpdateControllers), so a broadcast in progress never
-// sees a freed node. The deferred-create list is not searched.
+// sees a freed controller. The deferred-create list is not searched.
 // Retail: 0x06d43f70
 void Server_ControllerDestroy(unsigned int flid)
 {
-    for (std::list<ControllerNode*>::iterator it = s_DestroyPending.begin();
-         it != s_DestroyPending.end(); ++it)
+    for (std::list<LoadedController>::iterator const controller : s_DestroyPending)
     {
-        if ((*it)->Flid == flid) return;
+        if (controller->Flid == flid) return;
     }
-    ControllerNode* cur = s_ControllerListSentinel.Next;
-    while (cur != &s_ControllerListSentinel)
+    for (std::list<LoadedController>::iterator controller = s_ActiveControllers.begin();
+         controller != s_ActiveControllers.end(); ++controller)
     {
-        if (cur->Flid == flid)
+        if (controller->Flid == flid)
         {
-            s_DestroyPending.push_back(cur);
-            unsigned int destroyedFlid = cur->Flid;
+            s_DestroyPending.push_back(controller);
+            unsigned int destroyedFlid = controller->Flid;
             Server_ControllerDispatch(0, pub::Controller::Message::CONTROLLER_DESTROYED, &destroyedFlid);
         }
-        cur = cur->Next;
     }
 }
 
 // Called by Shutdown: sorts the active list by flid (unsigned, stable), destroys every
-// controller from the LAST node back, then one heartbeat walk with 0.0 tears down
+// controller from the last one back, then one heartbeat walk with 0.0 tears down
 // everything Destroy just queued. The deferred-create list is left alone.
 // Retail: 0x06d43c00
 void Server_ControllerCleanup()
 {
-    // Stable ascending sort by flid, by insertion into a fresh chain.
-    if (s_ControllerListSentinel.Next != &s_ControllerListSentinel)
+    s_ActiveControllers.sort([](LoadedController const& a, LoadedController const& b) { return a.Flid < b.Flid; });
+    for (std::list<LoadedController>::reverse_iterator controller = s_ActiveControllers.rbegin();
+         controller != s_ActiveControllers.rend(); ++controller)
     {
-        ControllerNode* pending = s_ControllerListSentinel.Next;
-        s_ControllerListSentinel.Prev->Next = nullptr;
-        s_ControllerListSentinel.Next = &s_ControllerListSentinel;
-        s_ControllerListSentinel.Prev = &s_ControllerListSentinel;
-        while (pending != nullptr)
-        {
-            ControllerNode* nextPending = pending->Next;
-            ControllerNode* before = s_ControllerListSentinel.Prev;
-            while (before != &s_ControllerListSentinel && pending->Flid < before->Flid)
-                before = before->Prev;
-            ListInsertBefore(before->Next, pending);
-            pending = nextPending;
-        }
-    }
-
-    ControllerNode* cur = &s_ControllerListSentinel;
-    if (cur != cur->Next)
-    {
-        do
-        {
-            Server_ControllerDestroy(cur->Prev->Flid);
-            cur = cur->Prev;
-        } while (cur != s_ControllerListSentinel.Next);
+        Server_ControllerDestroy(controller->Flid);
     }
     Server_UpdateControllers(0.0f);
 }
@@ -532,16 +455,16 @@ SERVER_API void __cdecl Destroy(unsigned int flid)
 } // namespace pub
 
 // The body of pub::Controller::SetHeartbeatInterval: HeartbeatPeriod = interval (also the
-// gate: the heartbeat walk runs the node when it is >= 0.0), HeartbeatAccum =
+// gate: the heartbeat walk runs the controller when it is >= 0.0), HeartbeatAccum =
 // rand() / 32768 * interval, so freshly configured controllers do not all fire on the
 // same frame; PUB_RESULT_NOT_FOUND when not found.
 // Retail: 0x06d44030
 extern "C" int __cdecl Server_ControllerSetHeartbeat(unsigned int flid, float interval)
 {
-    ControllerNode* node = Server_ControllerFind(flid);
-    if (node == nullptr) return PUB_RESULT_NOT_FOUND;
-    node->HeartbeatPeriod = interval;
-    node->HeartbeatAccum = (float)rand() * RAND_SCALE_FLOAT * interval;
+    LoadedController* controller = Server_ControllerFind(flid);
+    if (controller == nullptr) return PUB_RESULT_NOT_FOUND;
+    controller->HeartbeatPeriod = interval;
+    controller->HeartbeatAccum = (float)rand() * RAND_SCALE_FLOAT * interval;
     return 0;
 }
 
@@ -550,8 +473,8 @@ namespace pub
 namespace Controller
 {
 
-// Sets the controller node's interval and a random phase rand() * 2^-15 * interval;
-// PUB_RESULT_NOT_FOUND when the node is not found. No controller message is sent.
+// Sets the controller's interval and a random phase rand() * 2^-15 * interval;
+// PUB_RESULT_NOT_FOUND when the controller is not found. No controller message is sent.
 SERVER_API int __cdecl SetHeartbeatInterval(const unsigned int& flid, float interval)
 {
     return Server_ControllerSetHeartbeat(flid, interval);
