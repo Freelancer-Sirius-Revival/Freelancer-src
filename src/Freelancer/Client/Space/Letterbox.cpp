@@ -93,6 +93,35 @@ namespace
         s_LetterboxAnimating = false;
         return true;
     }
+
+    // Advance the amount and remember cam. True when cam needs the viewport of the current
+    // amount: while the bars slide and after a change of the camera. A null camera only advances
+    // the amount.
+    bool StepLetterbox(void const* cam, float deltaSeconds)
+    {
+        const bool stepped = StepLetterboxAmount(deltaSeconds);
+        if (cam == nullptr)
+            return false;
+        const bool cameraChanged = (s_LetterboxLastCamera != cam);
+        s_LetterboxLastCamera = cam;
+        return stepped || cameraChanged;
+    }
+
+    // The picture between the bars, in pixels of the surface.
+    Rect GetLetterboxBounds()
+    {
+        int width = 0;
+        int height = 0;
+        GetSurfaceSize(&width, &height);
+        const int bars = GetLetterboxBarHeight(s_LetterboxAmount);
+
+        Rect bounds;
+        bounds.Left = 0;
+        bounds.Top = bars;
+        bounds.RectWidth = width;
+        bounds.RectHeight = height - bars * 2;
+        return bounds;
+    }
 } // namespace
 
 // An opaque fade hides the transition, so the next viewport uses the final amount.
@@ -163,35 +192,10 @@ int GetLetterboxBarHeight(float amount)
 // Retail: 0x0041a420
 void UpdateLetterbox(CSpaceCamera* cam, float deltaSeconds)
 {
-    // Merely BEING animated counts as a change, so the bars are applied on every
-    // tick of the slide.
-    const bool stepped = StepLetterboxAmount(deltaSeconds);
-
-    // A null camera is not an error -- the amount has been advanced and that is all this call
-    // can do.
-    if (cam == nullptr)
+    if (!StepLetterbox(cam, deltaSeconds))
         return;
 
-    // The camera is compared and stored before the change test.
-    const bool cameraChanged = (s_LetterboxLastCamera != cam);
-    s_LetterboxLastCamera = cam;
-    if (!stepped && !cameraChanged)
-        return;
-
-    int width = 0;
-    int height = 0;
-    GetSurfaceSize(&width, &height);
-
-    const int bars = GetLetterboxBarHeight(s_LetterboxAmount);
-
-    // Built as extents and converted to inclusive edges before it reaches the camera.
-    Rect bounds;
-    bounds.Left = 0;
-    bounds.Top = bars;
-    bounds.RectWidth = width;
-    bounds.RectHeight = height - bars * 2;
-
-    const ViewRect view = RectToViewRect(bounds);
+    const ViewRect view = RectToViewRect(GetLetterboxBounds());
 
     // The flag argument is dead.
     cam->SetViewportEx(&view.Left, 0);
@@ -203,28 +207,10 @@ void CRoomCamera::UpdateLetterbox(CRoomCamera* cam, float deltaSeconds)
 {
     // The room camera has no two-argument viewport setter, so the viewport and
     // the projection fields are rebuilt inline.
-    const bool stepped = StepLetterboxAmount(deltaSeconds);
-
-    if (cam == nullptr)
+    if (!StepLetterbox(cam, deltaSeconds))
         return;
 
-    const bool cameraChanged = (s_LetterboxLastCamera != cam);
-    s_LetterboxLastCamera = cam;
-    if (!stepped && !cameraChanged)
-        return;
-
-    int width = 0;
-    int height = 0;
-    GetSurfaceSize(&width, &height);
-
-    const int bars = GetLetterboxBarHeight(s_LetterboxAmount);
-
-    Rect bounds;
-    bounds.Left = 0;
-    bounds.Top = bars;
-    bounds.RectWidth = width;
-    bounds.RectHeight = height - bars * 2;
-
+    const Rect bounds = GetLetterboxBounds();
     const ViewRect view = RectToViewRect(bounds);
 
     // Read BEFORE the viewport is stored.
