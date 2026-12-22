@@ -1,6 +1,5 @@
-// The game material classes of flmaterials.dll other than CWire2Material, each class's
-// members together: parameter tables, initialization, bind, submit and teardown through
-// the fixed-function pipeline.
+// The game material classes of flmaterials.dll other than CWire2Material: for each its parameter
+// table, initialization, bind, submit and teardown.
 //
 // Retail: flmaterials.dll, FLMaterials\FLMaterials.cpp and shadows_inl.h.
 
@@ -35,16 +34,13 @@ namespace
     const float GLASS_RAISE_THRESHOLD = 0.8f;
     const double WIRE_BLEND_THRESHOLD = 0.99;
 
-    // The product is truncated to a 64-bit integer and its low byte kept, with no clamp.
     const double FLM_WIRE_COLOR_SCALE = 255.0;
 
-    // A texture coordinate pair: two floats.
     const unsigned long UV_PAIR_BYTES = 2 * sizeof(float);
-    // ColorizeMaterial "Options" bit: bind the material's own texture instead of the replaced
-    // material.
+    // ColorizeMaterial "Options" bit: use the material's own texture instead of binding the
+    // replaced material.
     const unsigned long COLORIZE_OPTION_OWN_TEXTURE = 0x1;
-    // Wire edges have two position indices each; Wire2 draws an edge as four triangles, twelve
-    // vertices. A position is three floats.
+    // An edge has two position indices. Wire2 draws it as four triangles.
     const unsigned long INDICES_PER_EDGE = 2;
     const unsigned long WIRE2_VERTICES_PER_EDGE = 12;
     const unsigned long FLOATS_PER_POSITION = 3;
@@ -71,7 +67,7 @@ namespace
         return row;
     }
 
-    // ColorizeMaterial. CloakMaterial has the first GENERIC_PROPERTY_COUNT rows.
+    // CloakMaterial uses the first GENERIC_PROPERTY_COUNT rows.
     const ShadingPropertyRecord COLORIZE_PARAMETERS[COLORIZE_PARAM_COUNT] = {
         ColorAlphaParameter("Ac", "Ambient Color"),
         ColorParameter("Dc", "Diffuse Color", 1.0f),
@@ -119,11 +115,9 @@ namespace
 
     double NomadFadeFromValue(float value)
     {
-        // The difference is rounded to float, but the sign test uses the double.
         const double wideDelta = 1.0 - (double)value;
         const float delta = (float)wideDelta;
         double curve;
-        // Unordered skips the zero branch and takes the polynomial.
         if (wideDelta < 0.0)
             curve = 0.0;
         else if (delta >= 1.0f)
@@ -138,7 +132,7 @@ namespace
         return (char*)(lockOut->Vertices);
     }
 
-    // Rotate the camera's forward direction into model space for the normal dot product.
+    // The camera's forward direction in model space.
     void NomadInverseLight(const Transform* world, const Transform* view, Vector* outLight)
     {
         Transform const combined = MultiplyTransforms(*view, *world);
@@ -146,27 +140,25 @@ namespace
         *outLight = InverseRotateVector(combined.rotation, minusZ);
     }
 
-    // A destination cursor into locked vertex memory.
     struct NomadCursor
     {
         char* Pointer;
         unsigned long Stride;
 
-        // The two default texture cursors start with the stride of one UV pair.
         // Retail: 0x066f95b0
         NomadCursor() : Pointer(nullptr), Stride(UV_PAIR_BYTES) {}
         NomadCursor(char* pointer, unsigned long stride)
             : Pointer(pointer), Stride(stride) {}
     };
 
-    // Generate the final UV pair from the light response and animation phase.
+    // Writes one vertex. The coordinates of the last texture set are made here: u from the angle to
+    // the camera, v from the phase of the animation.
     void NomadWriteVert(NomadCursor& positionOut, NomadCursor& colorOut,
                         NomadCursor* textureOut, unsigned long index,
                         const unsigned long& stage, unsigned long color, float phase,
                         const float* position, const float* normal, const Vector* light,
                         const unsigned char* uvBase, const unsigned long* uvIndex, unsigned long uvStride, bool indexed)
     {
-        // DWORD copies preserve all position/UV bit patterns; neither path copies normals.
         const unsigned long* positionWords = (const unsigned long*)(position);
         unsigned long* destPosition = (unsigned long*)(positionOut.Pointer);
         destPosition[0] = positionWords[0];
@@ -176,7 +168,6 @@ namespace
         const float normalY = normal[1];
         const float normalZ = normal[2];
         *(unsigned long*)(colorOut.Pointer) = color;
-        // Summation order Z, Y, then X, on the x87 stack.
         const double zy = (double)light->z * normalZ + (double)light->y * normalY;
         const double lit = ((zy + (double)light->x * normalX) + 1.0) * NOMAD_HALF;
         if ((long)stage > 1)
@@ -187,7 +178,6 @@ namespace
             destUV[0] = sourceUV[0];
             destUV[1] = sourceUV[1];
         }
-        // The generated coordinates go into the last texture set.
         const long generatedStage = (long)stage;
         if (generatedStage > 0)
         {
@@ -200,7 +190,7 @@ namespace
         colorOut.Pointer += colorOut.Stride;
     }
 
-    // Indexed meshes supply separate position, normal and UV indices.
+    // Indexed meshes have separate position, normal and UV indices.
     void NomadCopyMesh(const RpVertexSrcDesc* mesh, unsigned long start, unsigned long count,
                        NomadCursor& positionOut, NomadCursor& colorOut, NomadCursor* textureOut,
                        const unsigned long& stage, unsigned long color, float phase, const Vector* light)
@@ -241,8 +231,7 @@ namespace
         }
     }
 
-    // Saves a render state and restores it through the stored pipeline. The caller sets Active
-    // after its own SetRenderState call; it does not depend on the result of GetRenderState.
+    // Saves a render state; the destructor restores it when Active is set.
     struct FlmRenderStateRestore
     {
         IRenderPipeline* Pipeline;
@@ -268,7 +257,7 @@ namespace
         }
     };
 
-    // A draw can refer to a single part, but the client sets the override on the root.
+    // An override value is set on the root instance, a draw can be for one of its parts.
     bool LookupRootInstanceValue(InstanceIndex instance, void** out)
     {
         if (g_FlmEngineOuter != nullptr)
@@ -284,7 +273,7 @@ namespace
         return BitCast<float>((uintptr_t)value);
     }
 
-    // The caller keeps the queried interface alive until it has read back the material state.
+    // The caller keeps the queried interface until it has read back the material state.
     void BindReplacedMaterial(MaterialSubmitContext* context, ScopedComponentReference& batched)
     {
         if (context->ReplacedMaterial->QueryInterface(IID_IBatchedMaterial, &batched.Object) >= 0)
@@ -298,7 +287,8 @@ namespace
         return RootInstanceOpacity(context);
     }
 
-    // The second texture scrolls over five seconds. The fallback uses a fixed tint and half alpha.
+    // The second texture scrolls once in NOMAD_PERIOD seconds. Without it the nomad gets a fixed
+    // tint and half alpha.
     Genresult SubmitNomadGeometry(const bool& secondTexture, const float& elapsed,
                           const unsigned long& stage, IVertexBufferManager* const& vbMgr,
                           IRenderPipeline* const& pipeline, MaterialSubmitContext* context,
@@ -319,7 +309,6 @@ namespace
         {
             const int byte = (int)(fade * NOMAD_COLOR_SCALE);
             color = ((unsigned long)byte << COLOR_ALPHA_SHIFT) | COLOR_RGB_WHITE;
-            // The division stays in double until the result is stored as float.
             phase = (float)(1.0 - std::fmod((double)elapsed, (double)NOMAD_PERIOD) / NOMAD_PERIOD);
         }
 
@@ -358,7 +347,6 @@ namespace
         return GR_OK;
     }
 
-    // D3DRS_ZFUNC is restored before D3DRS_ZWRITEENABLE, also when an exception unwinds.
     Genresult SubmitPlanetWaterGeometry(IRenderPipeline* pipeline, IRPDraw* rpDraw, IVertexBufferManager* vbMgr, MaterialSubmitContext* context,
                                 unsigned long prim, unsigned long start, unsigned long count,
                                 unsigned long ibStart, unsigned long indexSpan, unsigned long flags)
@@ -376,8 +364,7 @@ namespace
         return result;
     }
 
-    // Returns GR_OK before reading context when the animation is off or no buffers are used;
-    // otherwise draws through FlmMeshDrawPass.
+    // Draws nothing while the animation is off.
     Genresult SubmitHUDAnimatedGeometry(bool hudAnimEnabled, IRPDraw* rpDraw, IRenderPipeline* pipeline,
                             IVertexBufferManager* vbMgr, MaterialSubmitContext* context, unsigned long prim, unsigned long start,
                             unsigned long count, unsigned long ibStart, unsigned long indexSpan,
@@ -389,9 +376,8 @@ namespace
                               indexSpan, flags);
     }
 
-    // Wire drawing queries the shared IMeshRead and IVMeshWire interfaces.
-
-    // Reject near-degenerate edges; Wire2 offsets duplicate points by the half-width.
+    // Edges with a smaller angle value are not drawn. Wire2 shifts its duplicate points by the half
+    // width.
     const double WIRE_EDGE_DEGENERATE_THRESHOLD = 0.1;
     const float WIRE_EDGE_QUAD_HALF_OFFSET = 0.005f;
 
@@ -436,8 +422,6 @@ namespace
         }
     };
 
-    // The source vertices, counts and engine may be null. The interface references and saved
-    // states are released in reverse order.
     Genresult SubmitWireGeometry(const unsigned long& wireColor, IRenderPipeline* pipeline, IVertexBufferManager* vertexBufferManager,
                         unsigned long* groupCursor, MaterialSubmitContext* context, unsigned long startArg,
                         unsigned long countArg, unsigned long indexSpanArg)
@@ -465,8 +449,8 @@ namespace
         return WireDrawEdges(pipeline, vertexBufferManager, mesh, wireColor, 0, false);
     }
 
-    // Forwards to the replaced material, or draws in two passes. The resolved handle is passed
-    // by reference so that it is read after the first pass.
+    // Glass is drawn in two passes, the second with the reflection; other materials draw
+    // themselves. The caller's handle is read after the first pass.
     Genresult SubmitEnvMapGeometry(IRenderPipeline* pipeline, IRPDraw* rpDraw, IVertexBufferManager* vbMgr,
                               bool envMapGlass, RpTextureHandle* const& envMapResolvedHandle,
                               MaterialSubmitContext* context, unsigned long prim, unsigned long start, unsigned long count,
@@ -482,7 +466,6 @@ namespace
         const Genresult pass1 = FlmMeshDrawPass(pipeline, rpDraw, vbMgr, context, prim, start,
                                                count, ibStart, indexSpan, flags);
         pipeline->SetRenderState(D3DRS_CULLMODE, D3DCULL_CW);
-        // Returns count even when the first pass fails.
         if (pass1 < 0)
             return (Genresult)(count);
 
@@ -496,7 +479,6 @@ namespace
                 stage = 1;
                 pipeline->GetTextureStageState(1, D3DTSS_COLOROP, &colorOp);
             }
-            // The second query reuses the first result if it leaves colorOp untouched.
             if (colorOp == D3DTOP_DISABLE)
             {
                 PipelineApplyTssTable(pipeline, stage, TSS_TEXTURE_TIMES_CURRENT_2X);
@@ -513,7 +495,8 @@ namespace
         return (Genresult)(count);
     }
 
-    // The engine and the user data may be null.
+    // Draws with the colours of the instance's user data, a MaterialInstanceColor, when there is
+    // one.
     Genresult SubmitExclusionGeometry(IRenderPipeline* pipeline, IRPDraw* rpDraw, IVertexBufferManager* vbMgr, MaterialSubmitContext* context,
                                  unsigned long primArg, unsigned long startArg, unsigned long countArg,
                                  unsigned long ibStartArg, unsigned long indexSpanArg, unsigned long flagsArg,
@@ -536,7 +519,6 @@ namespace
             if (result != nullptr)
             {
                 const MaterialInstanceColor* data = static_cast<const MaterialInstanceColor*>(result);
-                // Copied as bits, like the HUDIcon material's structure copy.
                 BitCopy(material->Diffuse.a, data->DiffuseAlpha);
                 BitCopy(material->Ambient.r, data->Ambient.r);
                 BitCopy(material->Ambient.g, data->Ambient.g);
@@ -553,7 +535,7 @@ namespace
         return GR_OK;
     }
 
-    // Draw with opposite culling on each pass. Only the second pass enables blending.
+    // Draws the faces of each side in a pass of its own; only the second pass is blended.
     Genresult SubmitGlassGeometry(IRenderPipeline* pipeline, IRPDraw* rpDraw, IVertexBufferManager* vbMgr, MaterialSubmitContext* context,
                              unsigned long primArg, unsigned long startArg, unsigned long countArg, unsigned long ibStartArg,
                              unsigned long indexSpanArg, unsigned long flagsArg)
@@ -599,7 +581,6 @@ bool MeshSelectAndAdvanceCursor(IMeshRead* mesh, unsigned long* cursor)
 // Helpers local to this file.
 namespace
 {
-    // Moves the position by half the quad width down (-1) or up (1) in x and y.
     void OffsetWirePosition(float* position, signed char direction)
     {
         const double offset = (double)WIRE_EDGE_QUAD_HALF_OFFSET;
@@ -616,7 +597,7 @@ namespace
     }
 } // namespace
 
-// Stop at the first edge at or below the threshold. Wire2 expands each edge into four triangles.
+// Stops at the first edge at or below the threshold: the edges must be sorted by falling angle.
 Genresult WireDrawEdges(IRenderPipeline* pipeline, IVertexBufferManager* vertexBufferManager,
                        IMeshRead* mesh, const unsigned long& color0, const unsigned long& color1, bool wire2)
 {
@@ -644,7 +625,6 @@ Genresult WireDrawEdges(IRenderPipeline* pipeline, IVertexBufferManager* vertexB
         {
             float angle;
             std::memcpy(&angle, arrays.Angles.Element(arrays.AngleIndices.Data[edge]), sizeof(angle));
-            // An unordered angle falls through and draws.
             if ((double)angle <= WIRE_EDGE_DEGENERATE_THRESHOLD)
                 break;
             if (!wire2)
@@ -661,7 +641,6 @@ Genresult WireDrawEdges(IRenderPipeline* pipeline, IVertexBufferManager* vertexB
             }
             else
             {
-                // Emit four triangles from original and offset endpoints.
                 const unsigned long endpoints[WIRE2_VERTICES_PER_EDGE] = {0, 1, 1, 0, 0, 1, 0, 1, 1, 0, 0, 1};
                 const unsigned char colorSelectors[WIRE2_VERTICES_PER_EDGE] = {0, 0, 1, 0, 1, 1, 0, 0, 1, 0, 1, 1};
                 const signed char offsets[WIRE2_VERTICES_PER_EDGE] = {0, 0, -1, 0, -1, -1, 0, 0, 1, 0, 1, 1};
@@ -724,7 +703,6 @@ Genresult DACOM_API CBackdropMaterial::Submit(MaterialSubmitContext* context, un
     return DrawBackdrop(context, primType, start, count, ibStart, indexSpan, flags);
 }
 
-// The same class reports the factory name selected at creation.
 const char* __thiscall CBackdropMaterial::ClassName()
 {
     return m_Backdrop ? NAME_BACKDROP_MATERIAL : NAME_STARSPHERE_MATERIAL;
@@ -738,7 +716,6 @@ Genresult __thiscall CBackdropMaterial::InitializeFromDescriptor(void* desc)
     return GR_OK;
 }
 
-// Forward the bind but return failure even when the replaced material succeeds.
 // Retail: 0x066f2da0
 Genresult DACOM_API CBackdropMaterial::Bind(MaterialSubmitContext* context)
 {
@@ -749,7 +726,7 @@ Genresult DACOM_API CBackdropMaterial::Bind(MaterialSubmitContext* context)
     return GR_GENERIC;
 }
 
-// Submit through the replaced material with depth testing and writes disabled.
+// Draws the replaced material without depth test and depth writes.
 Genresult CBackdropMaterial::DrawBackdrop(MaterialSubmitContext* context, unsigned long prim, unsigned long start,
                                       unsigned long count, unsigned long ibStart,
                                       unsigned long indexSpan, unsigned long flags)
@@ -757,7 +734,6 @@ Genresult CBackdropMaterial::DrawBackdrop(MaterialSubmitContext* context, unsign
     if (context == nullptr || context->ReplacedMaterial == nullptr)
         return GR_GENERIC;
 
-    // Each state is saved, then set, then marked active.
     FlmRenderStateRestore depth(m_Pipeline, D3DRS_ZENABLE);
     depth.Pipeline->SetRenderState(depth.State, FALSE);
     depth.Active = true;
@@ -768,7 +744,6 @@ Genresult CBackdropMaterial::DrawBackdrop(MaterialSubmitContext* context, unsign
     depthFunction.Pipeline->SetRenderState(depthFunction.State, D3DCMP_ALWAYS);
     depthFunction.Active = true;
     Genresult result = SubmitReplacedMaterial(context, prim, start, count, ibStart, indexSpan, flags);
-    // Restored in reverse order, also when an exception unwinds.
     depthFunction.Restore();
     depthWrite.Restore();
     depth.Restore();
@@ -794,7 +769,6 @@ Genresult DACOM_API CCloakMaterial::Submit(MaterialSubmitContext* context, unsig
                                            unsigned long count, unsigned long ibStart, unsigned long indexSpan,
                                            unsigned long flags)
 {
-    // The flag comes from this material's m_AlphaBlend, not from the context.
     if (context == nullptr || context->ReplacedMaterial == nullptr)
         return GR_OK;
     unsigned long forwardFlags = flags;
@@ -814,8 +788,7 @@ const char* __thiscall CCloakMaterial::ClassName() { return NAME_CLOAK_MATERIAL;
 
 unsigned long __thiscall CCloakMaterial::GetParameterTable(const ShadingPropertyRecord** outBase)
 {
-    // The first ten Colorize descriptors, without Colorize Options; Ambient keeps its fourth
-    // component.
+    // Without the options word. In this table Ambient has an alpha.
     ReturnParameterTable(COLORIZE_PARAMETERS, outBase);
     return GENERIC_PROPERTY_COUNT;
 }
@@ -873,7 +846,6 @@ Genresult DACOM_API CColorizeMaterial::Teardown(MaterialSubmitContext* context)
     return GR_OK;
 }
 
-// m_ColorizeAmbientAlpha at or above 1.0, or unordered, does not add the translucent bit.
 // Retail: 0x066f4a90
 Genresult DACOM_API CColorizeMaterial::GetRenderFlags(unsigned long* out)
 {
@@ -886,7 +858,6 @@ Genresult DACOM_API CColorizeMaterial::GetRenderFlags(unsigned long* out)
 
 const char* __thiscall CColorizeMaterial::ClassName() { return NAME_COLORIZE_MATERIAL; }
 
-// Ambient and the options word have their own storage.
 // Retail: 0x066f4ad0
 Genresult __thiscall CColorizeMaterial::StoreParameterValue(unsigned long index,
                                                             const ShadingPropertyRecord* entry,
@@ -949,14 +920,13 @@ MaterialParamTarget __thiscall CColorizeMaterial::GetParameterAddress(unsigned l
     return result;
 }
 
-// Both branches start from m_ColorizeAmbientAlpha, the fourth Ambient component.
+// The alpha of the ambient colour is the base opacity.
 // Retail: 0x066f4d20
 Genresult DACOM_API CColorizeMaterial::Bind(MaterialSubmitContext* context)
 {
     float opacity = m_ColorizeAmbientAlpha;
     if ((m_ColorizeOptionsFlags & COLORIZE_OPTION_OWN_TEXTURE) != 0)
     {
-        // Only this branch binds our texture/TSS.
         PipelineSetTextureStageTexture(m_Pipeline, 0, TextureHandleAt(m_TextureBlock));
         ApplyTssFromTextureBlock(0, m_TextureBlock);
         PipelineApplyTssTable(m_Pipeline, 0, TSS_DISABLE);
@@ -970,37 +940,32 @@ Genresult DACOM_API CColorizeMaterial::Bind(MaterialSubmitContext* context)
         ScopedComponentReference batched;
         BindReplacedMaterial(context, batched);
 
-        // The descriptor owns three typed values. It is built after the bind and destroyed
-        // before batched is released.
         struct ScopedParameterDescriptor
         {
             ShadingPropertyRecord Entry = {};
             ~ScopedParameterDescriptor() noexcept(false) { FlmResetParameter(&Entry); }
         } descriptor;
 
-        // The replaced material keeps its opacity in the generic row; the tag test checks it.
+        // Multiply by the opacity of the replaced material, if its generic row is the "Oc"
+        // parameter.
         const Genresult descriptorResult =
             context->ReplacedMaterial->GetParameterDescriptor(GENERIC_PROPERTY_OPACITY, &descriptor.Entry);
         if (descriptorResult == GR_OK)
         {
             const char* shortTag = descriptor.Entry.Name;
-            // Two characters compared, no length test.
             if (shortTag[0] == 'O' && shortTag[1] == 'c')
             {
                 FlmScopedValue value;
                 value.Value.Type = MATERIAL_PARAM_FLOAT;
                 context->ReplacedMaterial->GetParameterValue(GENERIC_PROPERTY_OPACITY, &value.Value);
                 const float candidateOpacity = value.Value.Floats[0];
-                // Multiply in x87 precision, then round.
                 opacity = (float)((double)candidateOpacity * (double)opacity);
             }
         }
     }
 
-    // Bind does not change m_AlphaBlend or m_OneBitAlpha.
     m_Material.Diffuse.a = opacity;
     m_Pipeline->SetMaterial(&m_Material);
-    // Equal/greater/unordered take the plain table.
     PipelineApplyRsTable(m_Pipeline, (double)opacity < OPAQUE_ALPHA ? RS_LIT_BLEND : RS_LIT_OPAQUE);
     return GR_OK;
 }
@@ -1010,7 +975,7 @@ CEngineGlowMaterial::CEngineGlowMaterial()
     SeedWhiteMaterial();
 }
 
-// Replace the material colours with the glow's emissive tint before verification.
+// The glow is drawn in a fixed emissive colour.
 // Retail: 0x066f5700
 Genresult DACOM_API CEngineGlowMaterial::ApplyVerify(void* /*Context*/, float /*Extra*/)
 {
@@ -1057,7 +1022,6 @@ CEnvMapMaterial::CEnvMapMaterial()
 {
 }
 
-// The retained environment texture is released before the base destructor runs.
 // Retail: 0x066f6450
 CEnvMapMaterial::~CEnvMapMaterial() noexcept(false)
 {
@@ -1072,7 +1036,7 @@ void CEnvMapMaterial::ReleaseEnvMapTexture()
     m_EnvMapTexNameCRC = 0;
 }
 
-// Keep the record across draws, but ask the library for the current handle on each bind.
+// Keeps the texture record between draws and looks a name up only when it changes.
 void CEnvMapMaterial::ResolveEnvMapTexture(const char* name)
 {
     m_EnvMapResolvedHandle = nullptr;
@@ -1133,7 +1097,8 @@ Genresult DACOM_API CEnvMapMaterial::GetRenderFlags(unsigned long* out)
 
 const char* __thiscall CEnvMapMaterial::ClassName() { return NAME_ENV_MAP_MATERIAL; }
 
-// Glass draws reflections in a second pass. Other materials use the first free texture stage.
+// Glass draws the reflection in a second pass in Submit; other materials use the first free
+// texture stage here.
 // Retail: 0x066f5af0
 Genresult DACOM_API CEnvMapMaterial::Bind(MaterialSubmitContext* context)
 {
@@ -1241,7 +1206,7 @@ unsigned long __thiscall CGlassMaterial::GetParameterTable(const ShadingProperty
     return ReturnParameterTable(GENERIC_PARAMETERS, outBase);
 }
 
-// Low diffuse alpha raises both diffuse and ambient alpha to the glass threshold.
+// Glass is at least as opaque as GLASS_RAISE_THRESHOLD.
 // Retail: 0x066f7500
 Genresult DACOM_API CGlassMaterial::Bind(MaterialSubmitContext* context)
 {
@@ -1276,7 +1241,7 @@ unsigned long __thiscall CHUDIconMaterial::GetParameterTable(const ShadingProper
     return ReturnParameterTable(GENERIC_PARAMETERS, outBase);
 }
 
-// Instance data supplies ambient RGBA followed by diffuse alpha.
+// The instance's user data gives the ambient colour and the diffuse alpha.
 // Retail: 0x066f8030
 Genresult DACOM_API CHUDIconMaterial::Bind(MaterialSubmitContext* context)
 {
@@ -1295,7 +1260,6 @@ Genresult DACOM_API CHUDIconMaterial::Bind(MaterialSubmitContext* context)
         }
     }
     m_Pipeline->SetMaterial(&m_Material);
-    // Unordered follows opaque when m_AlphaBlend is clear, like equal/greater.
     if (!((double)(GetDiffuseAlpha()) < OPAQUE_ALPHA) && !m_AlphaBlend)
         PipelineApplyRsTable(m_Pipeline, RS_LIT_OPAQUE);
     else
@@ -1311,11 +1275,10 @@ CNomadMaterial::CNomadMaterial()
     m_NomadDiffuseColor = {};
 }
 
-// Retry with one texture if the two-stage bind or verification fails.
+// Falls back to one texture when the device cannot bind two.
 // Retail: 0x066f8bf0
 Genresult DACOM_API CNomadMaterial::ApplyVerify(void* /*Context*/, float /*Extra*/)
 {
-    // Enables the second texture before the first bind.
     Setup();
     m_SecondTexture = true;
     Genresult bindResult = Bind(nullptr);
@@ -1402,7 +1365,6 @@ MaterialParamTarget __thiscall CNomadMaterial::GetParameterAddress(unsigned long
     return result;
 }
 
-// The number of bound stages determines the UV sets generated by Submit.
 // Retail: 0x066f8940
 Genresult DACOM_API CNomadMaterial::Bind(MaterialSubmitContext* /*Context*/)
 {
@@ -1415,7 +1377,6 @@ Genresult DACOM_API CNomadMaterial::Bind(MaterialSubmitContext* /*Context*/)
     m_StageCounter += 1;
     if (m_SecondTexture)
     {
-        // The second of Nomad's two allocated texture records.
         const FlmTextureRecord* second = &m_TextureBlock[1];
         PipelineSetTextureStageTexture(m_Pipeline, m_StageCounter, TextureHandleAt(second));
         ApplyTssFromTextureBlock(m_StageCounter, second);
@@ -1440,7 +1401,7 @@ CPlanetWaterMaterial::~CPlanetWaterMaterial() noexcept(false)
         m_MatAnim->Release();
 }
 
-// Refresh the animation by material name when the animation library is available.
+// Creates the animation with the material's name, if there is one.
 // Retail: 0x066f9c00
 Genresult DACOM_API CPlanetWaterMaterial::ApplyVerify(void* /*Context*/, float /*Extra*/)
 {
@@ -1514,7 +1475,6 @@ Genresult DACOM_API CPlanetWaterMaterial::Bind(MaterialSubmitContext* context)
     if (m_MatAnim == nullptr)
         return GR_OK;
 
-    // Animated water supplies a UV matrix and enables the corresponding texture transform.
     float uvTransform[16];
     std::memset(uvTransform, 0, sizeof(uvTransform));
     if (m_MatAnim->FillUVMatrix(uvTransform))
@@ -1562,7 +1522,7 @@ Genresult DACOM_API CShadowMaterial::Submit(MaterialSubmitContext* context, unsi
 
 const char* __thiscall CShadowMaterial::ClassName() { return NAME_SHADOW_MATERIAL; }
 
-// Looks the texture up on the first bind only; a failed lookup is not retried.
+// A failed lookup of the shadow texture is not repeated.
 // Retail: 0x066fa3f0
 Genresult DACOM_API CShadowMaterial::Bind(MaterialSubmitContext* context)
 {
@@ -1585,7 +1545,7 @@ Genresult DACOM_API CShadowMaterial::Bind(MaterialSubmitContext* context)
     if (context == nullptr || context->ReplacedMaterial == nullptr)
         return GR_GENERIC;
 
-    // A pass count that GetPassCount does not write keeps the pointer bits of context.
+    // A replaced material that does not write its pass count counts as a multi-pass material here.
     int layerCount = (int)((intptr_t)context);
     context->ReplacedMaterial->GetPassCount(&layerCount);
     m_ShadowLayerCount = (unsigned long)layerCount;
@@ -1594,13 +1554,12 @@ Genresult DACOM_API CShadowMaterial::Bind(MaterialSubmitContext* context)
     return GR_GENERIC;
 }
 
-// Project onto stage one for a single pass. Multiple passes use stage zero and an extra draw.
+// A material with one pass gets the shadow in texture stage 1. With more passes the shadow is an
+// extra draw with stage 0.
 Genresult CShadowMaterial::DrawShadow(MaterialSubmitContext* context, unsigned long prim, unsigned long start,
                                     unsigned long count, unsigned long ibStart,
                                     unsigned long indexSpan, unsigned long flags)
 {
-    // Only batched is released when an exception unwinds; the state resets run on the normal
-    // path only.
     int savedZFunc;
     m_Pipeline->GetRenderState(D3DRS_ZFUNC, &savedZFunc);
     const unsigned long stage = m_ShadowLayerCount < 2 ? 1 : 0;
@@ -1671,7 +1630,6 @@ Genresult DACOM_API CVisibleCounterMaterial::Teardown(MaterialSubmitContext* /*C
     return GR_OK;
 }
 
-// Accumulate the submitted ranges without drawing them.
 // Retail: 0x066fadc0
 Genresult DACOM_API CVisibleCounterMaterial::Submit(MaterialSubmitContext* context, unsigned long primType, unsigned long start,
                                                     unsigned long count, unsigned long ibStart, unsigned long indexSpan,
@@ -1723,7 +1681,6 @@ Genresult DACOM_API CWireMaterial::GetRenderFlags(unsigned long* out)
 
 const char* __thiscall CWireMaterial::ClassName() { return NAME_WIRE_MATERIAL; }
 
-// The colour starts white.
 // Retail: 0x066fb1b0
 Genresult __thiscall CWireMaterial::InitializeFromDescriptor(void* /*desc*/)
 {
@@ -1735,7 +1692,6 @@ Genresult __thiscall CWireMaterial::InitializeFromDescriptor(void* /*desc*/)
     return GR_OK;
 }
 
-// The packed colour is updated after the RGBA store.
 // Retail: 0x066fb1f0
 Genresult __thiscall CWireMaterial::StoreParameterValue(unsigned long index,
                                                         const ShadingPropertyRecord* entry,
@@ -1759,7 +1715,6 @@ Genresult __thiscall CWireMaterial::StoreParameterValue(unsigned long index,
     unsigned long green;
     unsigned long blue;
     unsigned long alpha;
-    // Overwrites the RGBA fields for every value type.
     m_WireColor.r = components[0];
     m_WireColor.g = components[1];
     m_WireColor.b = components[2];
@@ -1783,7 +1738,6 @@ unsigned long __thiscall CWireMaterial::GetParameterTable(const ShadingPropertyR
     return ReturnParameterTable(WIRE_PARAMETERS, outBase);
 }
 
-// Only WIRE_COLOR, the RGBA colour.
 // Retail: 0x066fbe40
 MaterialParamTarget __thiscall CWireMaterial::GetParameterAddress(unsigned long index)
 {
@@ -1817,8 +1771,6 @@ CHUDAnimMaterial::~CHUDAnimMaterial() noexcept(false)
         m_MatAnim->Release();
 }
 
-// Unless the base Initialize fails (a negative result), queries the material library and
-// releases it at once. Returns the base result.
 // Retail: 0x066ffee0
 Genresult DACOM_API CHUDAnimMaterial::Initialize(IDAComponent* outer)
 {
@@ -1826,11 +1778,11 @@ Genresult DACOM_API CHUDAnimMaterial::Initialize(IDAComponent* outer)
     if (result < 0)
         return result;
     outer->QueryInterface(IID_IMaterialLibrary, (void**)(&m_MaterialLibrary));
-    m_MaterialLibrary->Release(); // The outer container owns the object.
+    m_MaterialLibrary->Release(); // the outer container owns the object
     return result;
 }
 
-// Resolves the texture records, then updates the HUD animation.
+// Creates or releases the animation when the library's MATERIAL_RECORD_HUD_ANIMATION value changes.
 // Retail: 0x066fff20
 Genresult DACOM_API CHUDAnimMaterial::ResolveTextures(float /*Delta*/)
 {
@@ -1858,7 +1810,6 @@ Genresult DACOM_API CHUDAnimMaterial::ResolveTextures(float /*Delta*/)
 
     if (m_HUDAnimEnabled)
     {
-        // Only while m_MatAnim is still empty.
         if (m_MatAnim == nullptr)
         {
             const char* name = m_InstanceName;
@@ -1873,11 +1824,9 @@ Genresult DACOM_API CHUDAnimMaterial::ResolveTextures(float /*Delta*/)
         m_MatAnim->Release();
         m_MatAnim = nullptr;
     }
-    // animLib releases the library on every exit, also when an exception unwinds.
     return GR_OK;
 }
 
-// Nothing is reset unless the animated bind ran.
 // Retail: 0x06700200
 Genresult DACOM_API CHUDAnimMaterial::Teardown(MaterialSubmitContext* context)
 {
@@ -1915,7 +1864,6 @@ unsigned long __thiscall CHUDAnimMaterial::GetParameterTable(const ShadingProper
     return ReturnParameterTable(GENERIC_PARAMETERS, outBase);
 }
 
-// m_HUDAnimEnabled gates the whole bind, D3DRS_COLORVERTEX included.
 // Retail: 0x06700070
 Genresult DACOM_API CHUDAnimMaterial::Bind(MaterialSubmitContext* context)
 {

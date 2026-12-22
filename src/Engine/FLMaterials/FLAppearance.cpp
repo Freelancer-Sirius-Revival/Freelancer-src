@@ -1,6 +1,5 @@
-// The g_FLAppearance component (IFLAppearance, an engine component): creates the override
-// materials, and draws the backdrop, starsphere and shadows, and counts visible geometry for
-// the engine.
+// The g_FLAppearance component (IFLAppearance): creates the override materials, draws the
+// backdrop, starsphere and shadows, and counts visible geometry.
 //
 // Retail: flmaterials.dll, FLMaterials\FLMaterials.cpp and shadows_inl.h.
 
@@ -41,8 +40,7 @@ namespace
 
     IMaterial* s_Overrides[OVERRIDE_COUNT] = {};
 
-    // SetDirectionalLight and SetDirectionalLightEnabled write these; nothing in this module
-    // reads them.
+    // Set by SetDirectionalLight; nothing reads them yet.
     float s_DirectionalLightDir[3] = {0.0f, -1.0f, 0.0f};
     float s_DirectionalLightColor[3] = {1.0f, 1.0f, 1.0f};
     bool s_DirectionalLightEnabled = false;
@@ -50,7 +48,7 @@ namespace
     // The values of SetInstanceValue, keyed by instance id.
     std::map<int, void*> s_InstanceValues;
 
-    // Options of DrawFadingShadows and DrawFixedShadows; nothing changes them.
+    // Options of DrawFadingShadows and DrawFixedShadows.
     bool s_FadingShadowFadeAlpha = true;
     bool s_FadingShadowScaleQuad = true;
     bool s_FadingShadowAddExtent = false;
@@ -74,10 +72,8 @@ namespace
     const float SHADOW_COLOR_SCALE = 255.0f;
     const double SHADOW_SCALE_BIAS = 0.8;
     const unsigned long SHADOW_FVF = D3DFVF_XYZ | D3DFVF_DIFFUSE | D3DFVF_TEX1;
-    // D3DRS_ZBIAS of the shadow quads.
     const unsigned long SHADOW_DEPTH_BIAS = 4;
-    // A shadow quad has four corners; the vertex writer repeats two of them to make the second
-    // triangle.
+    // A shadow quad has four corners; two of them are written twice to make the second triangle.
     const unsigned long SHADOW_QUAD_CORNERS = 4;
     const unsigned long SHADOW_QUAD_REPEATED_CORNERS = 2;
     // ICamera::GetViewport: left, top, right, bottom.
@@ -105,8 +101,6 @@ namespace
             return std::strcmp(iid, IID_ICamera) == 0 ? this : nullptr;
         }
 
-        // With m_OwnTransform set, the translation of m_CameraTransform; else the inner
-        // camera's position.
         // Retail: 0x066fdc60
         virtual const Vector* DACOM_API GetPosition()
         {
@@ -115,8 +109,6 @@ namespace
             return m_Inner->GetPosition();
         }
 
-        // With m_OwnTransform set, the rotation of m_CameraTransform; else the inner camera's
-        // orientation.
         // Retail: 0x066fdc80
         virtual const Matrix* DACOM_API GetOrientation()
         {
@@ -134,7 +126,6 @@ namespace
         // Retail: 0x066fdce0
         virtual float DACOM_API GetFovYDeg() { return m_Inner->GetFovYDeg(); }
 
-        // With m_BackdropClip set, the fixed near plane 1; else the inner camera's.
         // Retail: 0x066fdcf0
         virtual float DACOM_API GetZNear()
         {
@@ -143,7 +134,6 @@ namespace
             return m_Inner->GetZNear();
         }
 
-        // With m_BackdropClip set, the fixed far plane 200000; else the inner camera's.
         // Retail: 0x066fdd10
         virtual float DACOM_API GetZFar()
         {
@@ -155,8 +145,8 @@ namespace
         // Retail: 0x066fdd30
         virtual float DACOM_API GetAspect() { return m_Inner->GetAspect(); }
 
-        // Rounds the inner scale to float; with m_BackdropClip set, multiplies it by the inner
-        // camera's near plane.
+        // The inner camera's scale; with m_BackdropClip set, multiplied by its near plane, which
+        // gives the scale for a near plane at 1.
         virtual double DACOM_API GetXScaleOverNear()
         {
             const float first = (float)(m_Inner->GetXScaleOverNear());
@@ -165,7 +155,6 @@ namespace
             return (double)(m_Inner->GetZNear()) * first;
         }
 
-        // Same as GetXScaleOverNear, on the Y scale.
         // Retail: 0x066fdd80
         virtual double DACOM_API GetYScaleOverNear()
         {
@@ -187,8 +176,7 @@ namespace
             m_Inner->Unproject(outWorld3, screenX, screenY);
         }
 
-        // With m_BackdropClip clear, forwards to the inner camera. With it set, classifies
-        // against this camera's near and far planes and m_SidePlaneX / m_SidePlaneY.
+        // With m_BackdropClip set, tests against this camera's own clip planes.
         // Retail: 0x066fddf0
         virtual int DACOM_API ClassifySphere(const Vector* center, float radius)
         {
@@ -228,7 +216,6 @@ namespace
             return SPHERE_STRADDLING;
         }
 
-        // With m_OwnTransform set, m_ViewTransform; else the inner camera's view transform.
         // Retail: 0x066fdca0
         virtual const Transform* DACOM_API GetViewTransform()
         {
@@ -265,7 +252,6 @@ namespace
             m_CameraTransform.translation = *translation;
         }
 
-        // Preserve source; write inverse to the separate output transform.
         // Retail: 0x066fe4b0
         void BuildInverseTransform(Transform* outTransform)
         {
@@ -290,9 +276,9 @@ namespace
 
     private:
         ICamera* m_Inner;
-        // Backdrop draw: fixed near 1 / far 200000, scales times ZNear, own frustum test.
+        // For the backdrop: near plane 1, far plane 200000, and a sphere test against them.
         bool m_BackdropClip;
-        // Starsphere draw: position / orientation / view come from the transforms below.
+        // For the starsphere: position, orientation and view come from the transforms below.
         bool m_OwnTransform;
         Transform m_CameraTransform;
         Transform m_ViewTransform;   // inverse of m_CameraTransform
@@ -319,7 +305,8 @@ namespace
         }
     }
 
-    // Keep the reference returned by FindOrCreate but remove the name from the library.
+    // Creates one override material and removes its name from the library; s_Overrides keeps the
+    // reference.
     void CreateOneOverride(IDAComponent* library, int index)
     {
         const char* name = OVERRIDE_NAMES[index];
@@ -465,7 +452,6 @@ namespace
         if (m_System == nullptr)
             return GR_GENERIC;
 
-        // Holds the material library until the function returns, on every path.
         struct MaterialLibraryReference
         {
             IDAComponent* Library = nullptr;
@@ -494,7 +480,8 @@ namespace
                      "FLAppearance: Initialize: Unable to acquire IID_IRenderPipeline, unable to continue.");
             return GR_GENERIC;
         }
-        // Released right after the successful QI; the raw pointer is kept.
+        // The appearance holds no references to these interfaces; the system and the engine own
+        // them.
         m_Pipeline->Release();
 
         result =
@@ -526,7 +513,6 @@ namespace
         }
         m_Renderer->Release();
 
-        // The materials reach the engine through g_FlmEngineOuter; see FLMaterialsInternal.h.
         g_FlmEngineOuter = m_Engine;
         CreateOverrides(reference.Library);
 
@@ -557,7 +543,6 @@ namespace
         return GR_OK;
     }
 
-    // Sets the flag before reading either vector; neither pointer is tested for null.
     // Retail: 0x066fe1f0
     Genresult DACOM_API CFLAppearance::SetDirectionalLight(const float* direction, const float* color)
     {
@@ -584,7 +569,6 @@ namespace
 
     void CallSetPerspective(IRenderPipeline* pipeline, CCameraBlob* camera)
     {
-        // The calls run in this order, and each result is rounded to float.
         const float farPlane = camera->GetZFar();
         const float nearPlane = camera->GetZNear();
         const float aspect = camera->GetAspect();
@@ -592,7 +576,7 @@ namespace
         PipelineSetPerspective(pipeline, fov, aspect, nearPlane, farPlane);
     }
 
-    // Build the side plane normals for the backdrop camera's sphere test.
+    // Computes the side planes for the sphere test of the backdrop camera.
     void FillLocalAxes(CCameraBlob* camera)
     {
         const int* viewport = camera->Inner()->GetViewport();
@@ -720,11 +704,11 @@ namespace
         void Emit(float x, float y, float z);
     };
 
-    // Use the granted vertex format to locate each channel in the locked buffer.
+    // Finds the place of each channel in the vertex format of the buffer, which can differ from the
+    // requested one.
     void ShadowVertWriter::Reset(char* dest, int vertexLimit, unsigned long fvf)
     {
         Xyz = dest;
-        // The sizes FvfPositionSize, FvfNormalSize, FvfColorSize and FvfTexSize give.
         const unsigned long positionBytes = (fvf & D3DFVF_XYZB4) == D3DFVF_XYZB4 ? 7 * sizeof(float) :
             ((fvf & D3DFVF_XYZRHW) != 0 ? 4 * sizeof(float) : ((fvf & D3DFVF_XYZ) != 0 ? 3 * sizeof(float) : 0));
         const unsigned long normalBytes = (fvf & D3DFVF_NORMAL) != 0 ? 3 * sizeof(float) : 0;
@@ -766,8 +750,8 @@ namespace
         Written += 1;
     }
 
-    // Writes one corner. After every fourth corner it repeats corners 0 and 2, so each quad
-    // becomes the triangles (0,1,2) and (3,0,2).
+    // Writes one corner. After every fourth corner it repeats corners 0 and 2, so each quad becomes
+    // the triangles (0,1,2) and (3,0,2).
     // Retail: 0x066ff460
     void ShadowVertWriter::Emit(float x, float y, float z)
     {
@@ -791,7 +775,7 @@ namespace
         }
     }
 
-    // The handle of the texture efxshadow, whose record goes into texture. Null when it is missing.
+    // The texture efxshadow, whose record goes into texture. Null when it is missing.
     RpTextureHandle* FindShadowTexture(ShadowTextureScope& texture)
     {
         NameKey query = {"efxshadow", DACOM_CRC::GetCRC32("efxshadow")};
@@ -886,10 +870,9 @@ namespace
                 if (addExtent)
                     radius = (float)((double)radius + extents[3]);
                 double fade = (double)posY - radius;
-                // Unordered is kept; only negative becomes zero.
                 if (fade < 0.0)
                     fade = 0.0;
-                // Skips only ordered-greater values.
+                // Too high above the floor.
                 if (fade > SHADOW_FADE_RANGE)
                     continue;
                 fade /= SHADOW_FADE_RANGE;
@@ -899,13 +882,11 @@ namespace
                 if (fadeAlpha)
                 {
                     alpha = (double)SHADOW_ALPHA_SUB - fade;
-                    // Negative skips; <= 1 and unordered are kept.
                     if (alpha < 0.0)
                         continue;
                     if (alpha > 1.0)
                         alpha = 1.0;
                 }
-                // Skips <= 0 and unordered.
                 if (!(alpha > 0.0))
                     continue;
                 const int colorByte = (int)((alpha * alpha) * SHADOW_COLOR_SCALE);
@@ -959,7 +940,6 @@ namespace
         blob->BindArg(camera, 1, 0);
         CallSetPerspective(m_Pipeline, blob);
         FillLocalAxes(blob);
-        // Draws the instance with the backdrop override material.
         m_Renderer->RenderInstance(blob, extra, 1.0f, 0, nullptr, override);
         blob->SetBackdropClip(0);
         CallSetPerspective(m_Pipeline, blob);
@@ -984,7 +964,6 @@ namespace
             blob->BuildInverseTransform(&inverse);
             *blob->ViewTransform() = inverse;
         }
-        // Draws the instance with the starsphere override material.
         m_Renderer->RenderInstance(blob, extra, 1.0f, DRAW_KEEP_CURRENT, nullptr, override);
         blob->ClearArg();
         return GR_OK;
@@ -1008,8 +987,7 @@ namespace
         return GR_OK;
     }
 
-    // The override counts submissions, indices and vertices in that order. A missing
-    // override leaves the output untouched.
+    // outCount is a VisibleGeometryCounts; not changed when the override material is missing.
     // Retail: 0x066ff620
     Genresult DACOM_API CFLAppearance::CountVisibleGeometry(void* camera,
                                                                 InstanceIndex instance,
@@ -1020,7 +998,6 @@ namespace
         if (got < 0)
             return GR_OK;
         FlmVisibleCounterReset();
-        // Neither m_Renderer nor the result pointer is tested for null.
         m_Renderer->RenderInstance(camera, instance, 1.0f, DRAW_KEEP_CURRENT, nullptr, visible);
         FlmVisibleCounterCopy(static_cast<VisibleGeometryCounts*>(outCount));
         return GR_OK;

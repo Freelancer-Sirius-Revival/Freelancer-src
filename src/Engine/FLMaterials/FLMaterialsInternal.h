@@ -1,7 +1,6 @@
-// Declarations of the Freelancer game materials: CMaterialImpl, the base every flmaterials
-// material shares, the fifteen material classes derived from it (nomad, HUD icon and animation,
-// glass, cloak, wire, shadow, backdrop, env map, planet water and others), and the aggregation
-// wrapper CFlmMaterialObject.
+// Declarations of the Freelancer game materials: CMaterialImpl, the base of every material of
+// flmaterials.dll, and the fifteen material classes derived from it (nomad, HUD icon and
+// animation, glass, cloak, wire, shadow, backdrop, environment map, planet water and others).
 //
 // Retail: flmaterials.dll, FLMaterials\FLMaterials.cpp and libs\include\IMaterialImpl.h.
 
@@ -44,8 +43,7 @@ void FlmFdump(int flags, const char* file, int line, const char* kind, const cha
 // Registers the FLAppearance component (FLAppearance.cpp).
 void FlmRegisterAppearance();
 
-// The visible geometry counters: CVisibleCounterMaterial::Submit adds to them,
-// CountVisibleGeometry resets and reads them.
+// The visible geometry counters: CVisibleCounterMaterial::Submit adds to them.
 extern unsigned long g_VisibleSubmissionCount;
 extern unsigned long g_VisibleIndexCount;
 extern unsigned long g_VisibleVertexCount;
@@ -59,27 +57,25 @@ struct VisibleGeometryCounts
 };
 void FlmVisibleCounterCopy(VisibleGeometryCounts* out);
 
-// Borrowed engine outer component cached by g_FLAppearance initialization.
+// The engine that g_FLAppearance was created in; borrowed.
 extern IEngine* g_FlmEngineOuter;
 
-// Look up the root instance's fade value or environment texture name; leave out untouched on a miss.
+// The fade value or environment texture name set for a root instance. False when it has none;
+// out is then not changed.
 bool FlmLookupInstanceValue(int id, void** out);
 
-// One texture of a material: CMaterialImpl::Initialize allocates one per texture-name
-// parameter, GetParameterAddress hands out its parameter fields, Setup resolves the name
-// through the texture library.
+// One texture of a material. Setup looks the name up in the texture library.
 struct FlmTextureRecord
 {
-    char* Name;                  // the texture-name parameter, malloc'ed; freed on release
+    char* Name;                  // the texture-name parameter; owned, allocated with malloc
     int PlaybackGroupID;         // the texture library playback group, or NO_PLAYBACK_GROUP
-    // The current frame from ITextureLibrary2::GetFrame; Handle is null when there is none.
-    // Nothing reads the UV rectangle. new[] leaves it uninitialised.
+    // The current frame; Handle is null when there is none.
     TextureFrame Frame;
     // The wrap parameter (see TEXTURE_WRAP_FIRST_COORD_SET); initially coordinate set 0.
     unsigned long Wrap;
-    unsigned long AddressU;      // D3DTSS_ADDRESSU minus 1; initially 0
-    unsigned long AddressV;      // D3DTSS_ADDRESSV minus 1; initially 0
-    // The texture has one frame: Setup fetches its handle once and ResolveTextures leaves it.
+    unsigned long AddressU;      // D3DTSS_ADDRESSU minus 1
+    unsigned long AddressV;      // D3DTSS_ADDRESSV minus 1
+    // The texture has only one frame, so ResolveTextures does not fetch it again.
     bool SingleFrame;
 };
 
@@ -122,7 +118,6 @@ public:
     Genresult __thiscall StoreParameterValue(unsigned long index,
                                              const ShadingPropertyRecord* entry,
                                              const ShadingPropertyValue* value) override;
-    // One declared parameter loaded from / saved to the file system.
     bool LoadDeclaredParameter(IFileSystem* fileSystem, const ShadingPropertyRecord* entry,
                                unsigned long index);
     bool SaveParameterToFileSystem(IFileSystem* fileSystem, const ShadingPropertyRecord* entry,
@@ -141,7 +136,6 @@ protected:
     Genresult SubmitReplacedMaterial(MaterialSubmitContext* context, unsigned long primType,
                                      unsigned long start, unsigned long count, unsigned long ibStart,
                                      unsigned long indexSpan, unsigned long flags);
-    // Copies a value into the storage GetParameterAddress gives for index, by the value's type.
     void StoreIntoParameter(unsigned long index, const ShadingPropertyValue* value);
     void ApplyTssFromTextureBlock(unsigned long stage, const FlmTextureRecord* record);
     RpTextureHandle* TextureHandleAt(const FlmTextureRecord* record) const;
@@ -154,12 +148,11 @@ protected:
     IRPDraw* m_RpDraw;
     char* m_InstanceName;                         // owned, lowercase, at most 64 bytes
     FlmTextureRecord* m_TextureBlock;             // owned array of m_TextureVerifyCount records
-    unsigned long m_TextureVerifyCount;           // number of texture records
+    unsigned long m_TextureVerifyCount;
     D3DMATERIAL8 m_Material;
-    // Alpha-blended draw (diffuse alpha below the threshold, or a texture with more than one
-    // alpha bit); selects the blend render-state tables and render flag 2.
+    // Draw alpha-blended: the diffuse alpha is below 1, or the texture has more than one alpha bit.
     bool m_AlphaBlend;
-    // The texture's format has a 1-bit alpha.
+    // The texture has a 1-bit alpha.
     bool m_OneBitAlpha;
 };
 
@@ -179,7 +172,7 @@ enum GenericPropertyParam
     GENERIC_PROPERTY_COUNT = 10,
 };
 
-// The base of the seven classes that share one GetParameterAddress over the generic rows.
+// The base of the seven classes whose parameters are the generic ones.
 class CGenericPropertyMaterial : public CMaterialImpl
 {
 public:
@@ -203,7 +196,7 @@ protected:
     Genresult DrawBackdrop(MaterialSubmitContext* context, unsigned long prim, unsigned long start, unsigned long count,
                            unsigned long ibStart, unsigned long indexSpan, unsigned long flags);
 
-    bool m_Backdrop;                       // true for "BackdropMaterial", false for "StarsphereMaterial"
+    bool m_Backdrop;                       // false for "StarsphereMaterial"
 };
 
 // "CloakMaterial".
@@ -256,8 +249,8 @@ public:
 protected:
     CColorizeMaterial();
 
-    float m_ColorizeAmbientAlpha;               // alpha component: render flags and base opacity
-    unsigned long m_ColorizeOptionsFlags; // raw "Options" flags word
+    float m_ColorizeAmbientAlpha;               // the alpha of "Ac": the base opacity
+    unsigned long m_ColorizeOptionsFlags; // the "flcopt" parameter: COLORIZE_OPTION_ bits
 };
 
 // "EngineGlowMaterial".
@@ -295,9 +288,9 @@ private:
     void ReleaseEnvMapTexture();
     void ResolveEnvMapTexture(const char* name);
 
-    void* m_EnvMapTextureRecord;  // Retained until the texture name changes or the material is destroyed.
+    void* m_EnvMapTextureRecord;  // the texture record for the name; owned
     bool m_EnvMapGlass;
-    RpTextureHandle* m_EnvMapResolvedHandle;  // Frame zero of the retained record for this draw.
+    RpTextureHandle* m_EnvMapResolvedHandle;  // frame 0 of the record
     unsigned long m_EnvMapTexNameCRC;
 };
 
@@ -375,12 +368,11 @@ public:
 protected:
     CNomadMaterial();
 
-    // Seconds accumulated by ResolveTextures; drives the second texture's phase in Submit.
+    // Seconds accumulated by ResolveTextures; moves the second texture.
     float m_NomadElapsed;
-    // The second texture is used (set by InitializeFromDescriptor and ApplyVerify, read by Bind
-    // and Submit).
+    // The second texture is drawn; off when the device cannot bind it.
     bool m_SecondTexture;
-    D3DCOLORVALUE m_NomadDiffuseColor; // property 0, "Diffuse Color" (r, g, b)
+    D3DCOLORVALUE m_NomadDiffuseColor; // the "Dc" parameter
     unsigned long m_StageCounter;
 };
 
@@ -421,11 +413,11 @@ protected:
     Genresult DrawShadow(MaterialSubmitContext* context, unsigned long prim, unsigned long start, unsigned long count,
                          unsigned long ibStart, unsigned long indexSpan, unsigned long flags);
 
-    unsigned long m_ShadowLayerCount;         // candidate layer count
+    unsigned long m_ShadowLayerCount;         // pass count of the replaced material
     ITextureLibrary2* m_ShadowTextureLibrary; // borrowed
-    RpTextureHandle* m_ShadowResolvedHandle;     // pipeline texture
-    void* m_ShadowTextureRecord;              // retained
-    bool m_ShadowTextureInitialized;         // one-shot lookup
+    RpTextureHandle* m_ShadowResolvedHandle;
+    void* m_ShadowTextureRecord;              // owned
+    bool m_ShadowTextureInitialized;         // the texture was looked up, found or not
 };
 
 // "VisibleCounterMaterial".
@@ -468,9 +460,9 @@ public:
 protected:
     CWireMaterial();
 
-    D3DCOLORVALUE m_WireColor;      // initially white
+    D3DCOLORVALUE m_WireColor;
     unsigned long m_WireColorARGB;
-    unsigned long m_WireGroupIndex; // cached facegroup cursor; group zero is retried once
+    unsigned long m_WireGroupIndex; // the face group to draw next
 };
 
 // "WireMaterial2".
@@ -495,10 +487,10 @@ public:
 protected:
     CWire2Material();
 
-    D3DCOLORVALUE m_WireColor;        // initially white
+    D3DCOLORVALUE m_WireColor;
     unsigned long m_WireColorARGB;
-    unsigned long m_WireColorRGB555;  // reduced RGB for the shifted duplicate points
-    unsigned long m_WireGroupIndex;   // cached facegroup cursor; group zero is retried once
+    unsigned long m_WireColorRGB555;  // 5 bits per channel, for the shifted copies
+    unsigned long m_WireGroupIndex;   // the face group to draw next
 };
 
 // "HUDAnimMaterial".
@@ -538,8 +530,7 @@ public:
     unsigned long DACOM_API InnerRelease() override { return this->GetInnerUnknown()->Release(); }
 };
 
-// Helpers of the material sources (MaterialImpl.cpp, FLMaterialClasses.cpp, Wire2Material.cpp)
-// that more than one of them uses.
+// Helpers that more than one of the material sources uses.
 
 // A diffuse alpha below this one draws alpha-blended.
 const double OPAQUE_ALPHA = 1.0;
@@ -549,30 +540,26 @@ const unsigned long COLOR_OPAQUE_WHITE = 0xFFFFFFFF;
 const unsigned long COLOR_RGB_WHITE = 0x00FFFFFF;
 const unsigned long COLOR_ALPHA_SHIFT = 24;
 
-// The low byte of component * 255, without clamp (FLM_WIRE_COLOR_SCALE in FLMaterialClasses.cpp).
+// The low byte of component * 255; values outside 0..1 are not clamped.
 unsigned char FlmWireColorByte(float component);
 
-// Empties a parameter record that GetParameterDescriptor filled: clears the metadata, then
-// releases the maximum, minimum and default values; the earlier values are still released when a
-// later release throws.
+// Releases the metadata and the owned values of a record that GetParameterDescriptor filled.
 void FlmResetParameter(ShadingPropertyRecord* record);
 
-// Releases a value's string or component when it leaves scope, also when an exception unwinds.
+// Releases the string or component of a value at the end of the scope.
 struct FlmScopedValue
 {
     ShadingPropertyValue Value = {};
     ~FlmScopedValue() noexcept(false) { Value.ReleaseOwnedPayload(); }
 };
 
-// A text parameter's storage in a material: a malloc'ed copy of the value's text, or null.
+// Replaces the text in slot with a malloc'ed copy of the value's text, or null.
 void FlmStoreText(char** slot, const ShadingPropertyValue* value);
 
-// A component parameter's storage in a material: the new component is AddRef'd before the old
-// one is released.
+// Replaces the component in slot and adds a reference to the new one.
 void FlmStoreComponent(IDAComponent** slot, IDAComponent* component);
 
-// Holds a queried interface and releases it at scope exit, also when an exception unwinds.
-// Pass Object as the output of the query so that it is owned from the start.
+// Releases an interface at the end of the scope. Pass Object as the output of QueryInterface.
 struct ScopedComponentReference
 {
     void* Object = nullptr;
@@ -586,17 +573,16 @@ struct ScopedComponentReference
     }
 };
 
-// Try the direct draw and existing vertex listing before copying vertices.
+// Draws from the buffers in RPDraw or from the existing vertex listing; copies the vertices only
+// when neither works.
 Genresult FlmMeshDrawPass(IRenderPipeline* pipeline, IRPDraw* rpDraw, IVertexBufferManager* vbMgr, MaterialSubmitContext* context,
                           unsigned long prim, unsigned long start, unsigned long count,
                           unsigned long ibStart, unsigned long indexSpan, unsigned long flags);
 
-// Both listings: select current group, retry zero on any nonzero result.
-// The caller owns the QI pointer before the call, including negative QI outputs.
+// Selects the face group at *cursor and moves the cursor to the next; starts again at group 0 when
+// there is no such group. False when group 0 cannot be selected either.
 bool MeshSelectAndAdvanceCursor(IMeshRead* mesh, unsigned long* cursor);
 
-// OpenFaceGroupChannels returns a status; only GR_NOT_FOUND has its own branch. The index count comes
-// from the edge-index channel. Each accepted edge writes two vertices for Wire, twelve for
-// Wire2.
+// Draws the edges of the selected face group: as lines, or with wire2 as four triangles each.
 Genresult WireDrawEdges(IRenderPipeline* pipeline, IVertexBufferManager* vertexBufferManager,
                        IMeshRead* mesh, const unsigned long& color0, const unsigned long& color1, bool wire2);

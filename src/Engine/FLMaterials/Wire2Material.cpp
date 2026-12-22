@@ -1,5 +1,5 @@
-// CWire2Material, the second wireframe material of flmaterials.dll: its parameter table,
-// bind, submit and teardown.
+// CWire2Material, the second wireframe material of flmaterials.dll: it draws each edge as four
+// triangles, wider than the one-pixel lines of CWireMaterial.
 //
 // Retail: flmaterials.dll, FLMaterials\WireMaterial2.cpp.
 
@@ -15,8 +15,6 @@ namespace
         ColorAlphaParameter("Dc", "Color"),
     };
 
-    // Queries the instance's mesh, selects the current group and draws its edges, twelve
-    // output vertices per edge.
     // Retail: 0x066fc150
     Genresult SubmitWire2Geometry(const unsigned long& colorFromP0, const unsigned long& colorFromP1, IRenderPipeline* pipeline,
                          IVertexBufferManager* vertexBufferManager, unsigned long* groupCursor, MaterialSubmitContext* context,
@@ -43,7 +41,6 @@ CWire2Material::CWire2Material()
     SeedWhiteMaterial();
 }
 
-// Verify twice and report only the second result.
 // Retail: 0x066fc0d0
 Genresult DACOM_API CWire2Material::ApplyVerify(void* /*Context*/, float /*Extra*/)
 {
@@ -63,7 +60,7 @@ Genresult DACOM_API CWire2Material::Submit(MaterialSubmitContext* context, unsig
                                            unsigned long count, unsigned long ibStart, unsigned long indexSpan,
                                            unsigned long flags)
 {
-    // m_WireColorARGB colours the original points, m_WireColorRGB555 the shifted duplicates.
+    // The lines have the full colour, their shifted copies the reduced one.
     return SubmitWire2Geometry(m_WireColorARGB, m_WireColorRGB555, m_Pipeline, m_VertexBufferManager,
                        &m_WireGroupIndex, context, count, indexSpan);
 }
@@ -77,7 +74,6 @@ Genresult DACOM_API CWire2Material::GetRenderFlags(unsigned long* out)
 
 const char* __thiscall CWire2Material::ClassName() { return NAME_WIRE_MATERIAL2; }
 
-// The colour starts white.
 // Retail: 0x066fbe60
 Genresult __thiscall CWire2Material::InitializeFromDescriptor(void* /*desc*/)
 {
@@ -99,7 +95,6 @@ Genresult __thiscall CWire2Material::ApplyInitialRenderStates(void* /*param1*/)
     return GR_OK;
 }
 
-// The packed colours are updated after the RGBA store.
 // Retail: 0x066fbe90
 Genresult __thiscall CWire2Material::StoreParameterValue(unsigned long index,
                                                          const ShadingPropertyRecord* entry,
@@ -123,8 +118,7 @@ Genresult __thiscall CWire2Material::StoreParameterValue(unsigned long index,
     unsigned long green;
     unsigned long blue;
     unsigned long alpha;
-    // Packs the incoming colour without writing it back to the RGBA fields or the material.
-    // The reduced colour keeps the top 5 bits of each channel.
+    // The reduced colour keeps the top 5 bits of each channel. The colour fields do not change.
     red = FlmWireColorByte(components[0]);
     green = FlmWireColorByte(components[1]);
     blue = FlmWireColorByte(components[2]);
@@ -141,7 +135,6 @@ unsigned long __thiscall CWire2Material::GetParameterTable(const ShadingProperty
     return ReturnParameterTable(WIRE2_PARAMETERS, outBase);
 }
 
-// Only WIRE_COLOR, the RGBA colour.
 // Retail: 0x066fbe40
 MaterialParamTarget __thiscall CWire2Material::GetParameterAddress(unsigned long index)
 {

@@ -1,6 +1,5 @@
-// DllMain and component registration of the flmaterials module (the material factories and the
-// g_FLAppearance component), the visible geometry counters, and the FDUMP wrapper the materials
-// use.
+// DllMain and component registration of the flmaterials module, the visible geometry counters, and
+// the FDUMP wrapper the materials use.
 //
 // Retail: flmaterials.dll, FLMaterials\FLMaterials.cpp.
 
