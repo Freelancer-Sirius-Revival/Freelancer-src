@@ -19,6 +19,7 @@
 #include "Core/ContentRef.h"
 #include "Universe/SystemInfo.h"
 #include "Common/CmnMisc.h"
+#include "DACOM/DACOM.h"
 #include "Server/Pub.h"
 #include "Resources/StringIDs.h"
 #include "Server/SpaceObjInfo.h"
@@ -134,10 +135,30 @@ namespace
         return &offer->Ships.Position;
     }
 
-    // Null when VignetteParams.ini has no objective_text for the key.
+    // The offer has no objective when VignetteParams.ini has no objective_text for it on the path
+    // of the mission. It then gets one without a text.
+    CRmParamText* RmFindOrAddObjective(CRmObjectiveMap* map, int key)
+    {
+        CRmParamText*& objective = map->Objectives[key];
+        if (objective == nullptr)
+        {
+            g_Fdump(FDUMP_ERROR,
+                    "%s(%d) : *** ERROR: VignetteParams.ini has no objective_text for the "
+                    "objective %d of a random mission; it is shown without a text\n",
+                    __FILE__, __LINE__, key);
+            CRmParamText const noText;
+            if (key == RM_OBJ_GUIDE_TO_PRE_BATTLE || key == RM_OBJ_GUIDE_TO_MAIN_BATTLE ||
+                key == RM_OBJ_GUIDE_TO_MAIN_FROM_PRE)
+                objective = new CRmObjectiveNavMarker(&noText);
+            else
+                objective = new CRmObjectiveTargets(&noText);
+        }
+        return objective;
+    }
+
     CRmParamText* RmComponentObjective(CRmOfferComponent* component, int key)
     {
-        return component->Objectives.Objectives[key];
+        return RmFindOrAddObjective(&component->Objectives, key);
     }
 
     void RmGetObjectPlace(unsigned int objectID, Vector& where, unsigned int& systemID)
@@ -428,10 +449,11 @@ void CRmVignetteMachine::SendSystemConversations(unsigned int playerID, unsigned
         m_VignetteOffer->General.SendConversations(RM_COMM_IN_SPACE_NOT_IN_SYSTEM, this, player);
 }
 
-// The group must have a ship.
 // Retail: 0x06f90b70
 void CRmVignetteMachine::MarkGroupTargets(CRmRecordList* members, CRmObjectiveMap* map)
 {
+    if (members->Records.empty())
+        return;
     bool marked = false;
 
     CRmShipRecord* flagged = nullptr;
@@ -451,9 +473,10 @@ void CRmVignetteMachine::MarkGroupTargets(CRmRecordList* members, CRmObjectiveMa
         unsigned int const systemID = m_Offer->MissionSystem->GetSystemID();
         if (active == m_ActiveObjectives.end())
         {
-            static_cast<CRmObjectiveTargets*>(map->Objectives[key])
-                ->SetTargetRecords(members, GetMissionPlayers(), RM_RECORD_FLAG_TARGET, systemID, m_Position);
-            AddObjective(key, static_cast<CRmObjective*>(map->Objectives[key]));
+            CRmObjectiveTargets* const kill =
+                static_cast<CRmObjectiveTargets*>(RmFindOrAddObjective(map, key));
+            kill->SetTargetRecords(members, GetMissionPlayers(), RM_RECORD_FLAG_TARGET, systemID, m_Position);
+            AddObjective(key, kill);
         }
         else
         {
