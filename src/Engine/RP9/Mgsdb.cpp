@@ -853,12 +853,12 @@ bool MgsdbDatabase::ReadPropertySets()
             MgsdbRecordSet* set = new (std::nothrow) MgsdbRecordSet(this);
             if (!ReadBlock(set))
             {
-                delete set;
+                DeletePropertySet(set);
                 return false;
             }
             // A repeated definition replaces the set.
             MgsdbRecordSet*& slot = m_PropertySets[name];
-            delete slot;
+            DeletePropertySet(slot);
             slot = set;
         }
         else if (Match("vendor") || Match("applytoall"))
@@ -869,6 +869,20 @@ bool MgsdbDatabase::ReadPropertySets()
         if (m_End <= m_Cursor)
             return true;
     }
+}
+
+// Also removes the set from the detail map.
+void MgsdbDatabase::DeletePropertySet(MgsdbRecordSet* set)
+{
+    std::map<std::string, MgsdbRecordSet*>::iterator it = m_DetailSets.begin();
+    while (it != m_DetailSets.end())
+    {
+        if (it->second == set)
+            it = m_DetailSets.erase(it);
+        else
+            ++it;
+    }
+    delete set;
 }
 
 // Reads the "applytoall" blocks before the first vendor.

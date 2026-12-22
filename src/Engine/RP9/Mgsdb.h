@@ -108,6 +108,7 @@ private:
     bool ReadVendorDevice();
     bool ReadTrailingApplyToAll();
     bool ReadBlock(MgsdbRecordSet* target);
+    void DeletePropertySet(MgsdbRecordSet* set);
     bool ReadDetailLimit();
     bool ReadPropertySetUse(MgsdbRecordSet* target);
 
