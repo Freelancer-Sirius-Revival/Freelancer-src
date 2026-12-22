@@ -221,7 +221,7 @@ namespace
     // The other player's object, or null.
     CClientGameobj* FindTradeObject(unsigned objectID)
     {
-        return ClientObjDB_FindObject(objectID, 1);
+        return ClientObjDB_FindObject(objectID, ClientGameobjKind::SHIP);
     }
 } // namespace
 

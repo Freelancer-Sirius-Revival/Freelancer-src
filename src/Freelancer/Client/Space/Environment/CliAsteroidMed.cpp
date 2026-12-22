@@ -180,8 +180,8 @@ void CliAsteroidCube::ApplyEvent(CmnAsteroid::AsteroidMarker const* event)
             event->AsteroidID, med));
         med->Find(event->ObjID);
         med->PostCreateInit();
-        // The instant-kill byte is stored after PostCreateInit.
-        med->SetWatchListed(event->InstantKill ? 1 : 0);
+        // The instant-kill flag is stored after PostCreateInit.
+        med->SetWatchListed(event->InstantKill);
         ClientObjDB_RegisterGameobj(med, false);
         return;
     }

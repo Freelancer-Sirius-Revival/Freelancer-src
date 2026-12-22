@@ -373,8 +373,8 @@ intptr_t CNNGroupControl::SetProperty(int msg, uintptr_t control, uintptr_t para
         else
         {
             // Accept the trade -- target the trader, then RequestTrade.
-            CClientGameobj* const self = ClientObjDB_FindObject(GetPlayerCharacterID(), (int)ClientGameobjKind::SHIP);
-            CClientGameobj* const trader = ClientObjDB_FindObject(m_ShownShipID, (int)ClientGameobjKind::SHIP);
+            CClientGameobj* const self = ClientObjDB_FindObject(GetPlayerCharacterID(), ClientGameobjKind::SHIP);
+            CClientGameobj* const trader = ClientObjDB_FindObject(m_ShownShipID, ClientGameobjKind::SHIP);
             if (self != nullptr && trader != nullptr)
             {
                 // The player's gameobj when it is a ship (null otherwise, used anyway), its
@@ -547,7 +547,7 @@ void CNNGroupControl::AddTradeRequest(unsigned shipID)
     NNGroupRequest request;
     request.From = CHAT_ID_NONE;
     request.ShipID = shipID;
-    CClientGameobj* const go = ClientObjDB_FindObject(shipID, (int)ClientGameobjKind::SHIP);
+    CClientGameobj* const go = ClientObjDB_FindObject(shipID, ClientGameobjKind::SHIP);
     if (go != nullptr)
     {
         CObject* const obj = go->GetObject();

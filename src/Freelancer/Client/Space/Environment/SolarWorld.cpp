@@ -108,7 +108,7 @@ void SolarSpheresApplyDetail(float detail)
     int const tessellation = (int)(SPHERE_TESSELLATION_SPAN * t + SPHERE_TESSELLATION_MIN);
     int const level = (int)(SPHERE_LOD_SCALE_BASE - (t + t));
 
-    int const solarKind = (int)ClientGameobjKind::SOLAR;
+    ClientGameobjKind const solarKind = ClientGameobjKind::SOLAR;
     for (CClientGameobj* go = ClientObjDB_GetKindHead(&solarKind); go != nullptr;
          go = go->GetListNext())
     {

@@ -139,7 +139,7 @@ CClientEquippedObj::CClientEquippedObj(ClientGameobjKind kind)
     , Fuses((unsigned char)(int)kind)
 {
     // m_SubTargets is built by its own constructor.
-    m_CloakOverrideActive = 0;
+    m_CloakOverrideActive = false;
 }
 
 // Drop the effect wrappers before unloading fuse prototypes for the object and its groups.
@@ -365,7 +365,7 @@ unsigned* CClientEquippedObj::SubmitDraw(unsigned* outLOD, CSpaceCamera* camera,
     {
         // The opacity goes to the appearance as the float's bits.
         float const opacity = (float)(1.0 - (double)fade);
-        m_CloakOverrideActive = 1;
+        m_CloakOverrideActive = true;
         long const inst = GetIndex();
         SetAppearanceInstanceValue((intptr_t)inst, AsOpaqueDword(opacity));
 
@@ -378,9 +378,9 @@ unsigned* CClientEquippedObj::SubmitDraw(unsigned* outLOD, CSpaceCamera* camera,
                 GetAppearanceOverrideMaterial(3, &extra);
         }
     }
-    else if (m_CloakOverrideActive != 0)
+    else if (m_CloakOverrideActive)
     {
-        m_CloakOverrideActive = 0;
+        m_CloakOverrideActive = false;
         long const inst = GetIndex();
         if (inst != INVALID_INSTANCE_INDEX)
             RemoveAppearanceInstanceValue((int)inst);
@@ -683,7 +683,7 @@ namespace
 
 // Only USER_USE_ITEM reports the command handled, even when activation changed equipment.
 // Retail: 0x00534460
-unsigned char CClientEquippedObj::HandleEquipMsg(SpaceCommand const* command)
+bool CClientEquippedObj::HandleEquipMsg(SpaceCommand const* command)
 {
     // Neither `this` nor the command is tested at entry.
     if (command->ID == USER_USE_ITEM)
@@ -700,19 +700,19 @@ unsigned char CClientEquippedObj::HandleEquipMsg(SpaceCommand const* command)
         Vector target = command->TargetPos;
         int const playerID = (int)GetPlayerConnectionID();
         FireWeapons(ids, count, &target, playerID);
-        return 1;
+        return true;
     }
 
     if (command->ID != USER_ACTIVATE_ITEM)
-        return 0;
+        return false;
 
-    // ActivateEquip arm, cases 0..4 (all return 0). FindByID is called with no test of the
+    // ActivateEquip arm, cases 0..4 (all return false). FindByID is called with no test of the
     // class & 0x103 narrowing's result.
     CEqObj* ship = GetEqObject();
 
     CEquip* equip = ship->GetEquipManager().FindByID(command->EquipID);
     if (equip == nullptr || equip->IsDestroyed())
-        return 0;
+        return false;
 
     int const playerID = (int)GetPlayerConnectionID();
     unsigned short hpID = equip->GetID();
@@ -722,15 +722,15 @@ unsigned char CClientEquippedObj::HandleEquipMsg(SpaceCommand const* command)
     {
     case ACTIVATE_SUB_OP_DEACTIVATE:
         ToggleItem(&hpID, false, playerID);
-        return 0;
+        return false;
     case ACTIVATE_SUB_OP_ACTIVATE:
         ToggleItem(&hpID, true, playerID);
-        return 0;
+        return false;
     case ACTIVATE_SUB_OP_TOGGLE:
     {
         bool const active = equip->IsActive();
         ToggleItem(&hpID, !active, playerID);
-        return 0;
+        return false;
     }
     case ACTIVATE_SUB_OP_EXCLUSIVE:
     {
@@ -751,7 +751,7 @@ unsigned char CClientEquippedObj::HandleEquipMsg(SpaceCommand const* command)
             }
             walk = ship->GetEquipManager().Traverse(trav);
         }
-        return 0;
+        return false;
     }
     case ACTIVATE_SUB_OP_SYNC_TYPE:
     {
@@ -769,10 +769,10 @@ unsigned char CClientEquippedObj::HandleEquipMsg(SpaceCommand const* command)
             }
             walk = ship->GetEquipManager().Traverse(trav);
         }
-        return 0;
+        return false;
     }
     default:
-        return 0;
+        return false;
     }
 }
 
@@ -1086,11 +1086,9 @@ int CClientEquippedObj::SetGunTarget(unsigned short const* equipID, IObjRW* targ
                                      unsigned short subTarget, int sourceClient)
 {
     int const localID = (int)GetPlayerConnectionID();
-    unsigned char local = 0;
-    if (sourceClient == NO_SOURCE_CLIENT || sourceClient == localID)
-        local = 1;
+    bool const local = sourceClient == NO_SOURCE_CLIENT || sourceClient == localID;
 
-    if (SinglePlayer() && local == 0)
+    if (SinglePlayer() && !local)
         return 0;
 
     CObject* const obj0 = m_Object;
@@ -1110,7 +1108,7 @@ int CClientEquippedObj::SetGunTarget(unsigned short const* equipID, IObjRW* targ
             : nullptr;
 
     bool const changed = gun->SetTarget(targetSimple, subTarget);
-    if (!changed || local == 0)
+    if (!changed || !local)
         return 0;
 
     SetTargetInfo info{};
@@ -1127,11 +1125,10 @@ int CClientEquippedObj::SetGunTarget(unsigned short const* equipID, IObjRW* targ
 int CClientEquippedObj::ToggleItem(unsigned short const* equipID, bool activate, int sourceClient)
 {
     // Every path returns 0.
-    unsigned char local = 1;
-    if (sourceClient != -1)
-        local = ((unsigned)sourceClient == GetPlayerConnectionID()) ? 1 : 0;
+    bool const local =
+        sourceClient == NO_SOURCE_CLIENT || (unsigned)sourceClient == GetPlayerConnectionID();
     // In single player only local requests go on.
-    if (SinglePlayer() && local == 0)
+    if (SinglePlayer() && !local)
         return 0;
 
     // The object narrowed by 0x103, null when the narrow fails.
@@ -1153,7 +1150,6 @@ int CClientEquippedObj::ToggleItem(unsigned short const* equipID, bool activate,
             return 0;
     }
 
-    // A byte compare.
     bool const active = equip->IsActive();
     if (active == activate)
         return 0;

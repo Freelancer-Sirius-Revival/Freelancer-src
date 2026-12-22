@@ -111,7 +111,7 @@ void CHUDTargetableObjects::CollectLeadMarkers()
     int const lastRow = (int)g_RenderSurfaceHeight - 1;
 
     // Every gameobj of ObjDB bucket 9.
-    int const kind = (int)ClientGameobjKind::DYNAMIC_ASTEROID;
+    ClientGameobjKind const kind = ClientGameobjKind::DYNAMIC_ASTEROID;
     for (CClientGameobj* gameobj = ClientObjDB_GetKindHead(&kind); gameobj != nullptr;
          gameobj = gameobj->GetListNext())
     {

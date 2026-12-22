@@ -1065,7 +1065,7 @@ void StarSysUpdate(float dt)
         IObjRW* const player = GetPlayerObjRW();
         // The player ship Gameobj's jump state, read with no class test.
         if (player != nullptr)
-            playerJumping = static_cast<CClientShipGameobj const*>(player)->GetJumpState() != 0;
+            playerJumping = static_cast<CClientShipGameobj const*>(player)->GetJumpState() != JUMP_STATE_NONE;
     }
 
     // x87: the sum is stored as a float but the unrounded value is compared with

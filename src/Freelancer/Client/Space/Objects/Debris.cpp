@@ -187,7 +187,7 @@ CClientDebrisGameobj::CClientDebrisGameobj()
     // The death method and the two lifetimes are left for Init.
     m_Explosion = nullptr;
     m_Remaining = 0.0f;
-    m_NeverCulled = 1;
+    m_NeverCulled = true;
 }
 
 // Retail: 0x00530160
@@ -232,8 +232,8 @@ void CClientDebrisGameobj::Update(float dt)
     m_Remaining = m_Remaining - dt;
 
     // The time is measured from the maximum lifetime, even for a shorter random lifetime.
-    int const method = m_DeathMethod;
-    if (method == DEBRIS_VANISHING && m_NeverCulled == 0)
+    DebrisDeathMethod const method = m_DeathMethod;
+    if (method == DEBRIS_VANISHING && !m_NeverCulled)
     {
         if (m_LifetimeMax - m_Remaining > m_LifetimeMin)
             m_Remaining = 0.0f;
@@ -264,7 +264,7 @@ unsigned* CClientDebrisGameobj::PickLOD(unsigned* outLOD, CSpaceCamera* camera,
     unsigned short const lowWord = (unsigned short)(lod & 0xffff);
     short const highWord = (short)(unsigned short)(lod >> 16);
     if (lowWord < (unsigned)SPHERE_STRADDLING || highWord >= LOD_GROUP_CULLED)
-        m_NeverCulled = 0;
+        m_NeverCulled = false;
     *outLOD = lod;
     return outLOD;
 }

@@ -733,7 +733,7 @@ void JumpShipEffect::FinishJump()
 void JumpShipEffect::Update(float dt)
 {
     // The effect's Clock is not advanced here.
-    int const state = Ship->GetJumpState();
+    JumpState const state = Ship->GetJumpState();
     if ((state == JUMP_STATE_JUMP_OUT_TUNNEL || state == JUMP_STATE_JUMP_IN_TUNNEL) && Tunnel != nullptr)
         Tunnel->Update(dt);
 

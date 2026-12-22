@@ -904,7 +904,7 @@ void CClientLootGameobj::ApplyDamageList(DamageList const& damage)
 
 // Tractor pickup uses its own explosion or removes the crate immediately.
 // Retail: 0x0053e8a0
-void CClientLootGameobj::Destroy(int destroyType)
+void CClientLootGameobj::Destroy(DestroyType destroyType)
 {
     if (destroyType != DESTROY_TRACTORED)
     {

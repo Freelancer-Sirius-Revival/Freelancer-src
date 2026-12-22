@@ -1248,7 +1248,7 @@ void CHUDTarget::Update()
     IObjRW* const synced = SyncPlayerTarget();
     if (synced != nullptr && WatchedObject(CHUDItem::m_Target) != nullptr)
     {
-        CClientGameobj* const gameobj = ClientObjDB_FindObject(synced->GetID(), (int)ClientGameobjKind::SHIP);
+        CClientGameobj* const gameobj = ClientObjDB_FindObject(synced->GetID(), ClientGameobjKind::SHIP);
         if (gameobj != nullptr)
         {
             CObject const* const object = gameobj->Cobject();
@@ -1327,7 +1327,7 @@ void CHUDTarget::Update()
                     for (int index = 0; index < members; ++index)
                     {
                         unsigned const memberID = GetFormationMemberID((unsigned)index);
-                        if (memberID != 0 && ClientObjDB_FindObject(memberID, (int)ClientGameobjKind::SHIP) != nullptr)
+                        if (memberID != 0 && ClientObjDB_FindObject(memberID, ClientGameobjKind::SHIP) != nullptr)
                         {
                             if (memberID == player->GetID())
                             {

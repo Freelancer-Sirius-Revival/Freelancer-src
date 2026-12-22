@@ -269,7 +269,7 @@ bool CHUDTargetableObjects::PickUnderCursor(bool quiet)
             if (!solar->GetParentNickname().IsEmpty())
             {
                 CClientGameobj* const parent =
-                    ClientObjDB_FindObject(solar->GetParentNickname().ID, (int)ClientGameobjKind::SOLAR);
+                    ClientObjDB_FindObject(solar->GetParentNickname().ID, ClientGameobjKind::SOLAR);
                 if (parent != nullptr)
                     m_PickID = static_cast<IObjRW*>(parent)->GetID();
             }
@@ -424,7 +424,7 @@ void CHUDTargetableObjects::PickRayTarget(CameraRayHit const* hit, unsigned* out
         if (!solar->GetParentNickname().IsEmpty())
         {
             CClientGameobj* const parent =
-                ClientObjDB_FindObject(solar->GetParentNickname().ID, (int)ClientGameobjKind::SOLAR);
+                ClientObjDB_FindObject(solar->GetParentNickname().ID, ClientGameobjKind::SOLAR);
             if (parent != nullptr)
             {
                 *outID = static_cast<IObjRW*>(parent)->GetID();
@@ -447,7 +447,7 @@ CClientGameobj* CHUDTargetableObjects::FindPickableNearCursor()
     // Bucket 2 of the client ObjDB.
     CClientGameobj* best = nullptr;
     float bestDistance = NO_PICKABLE_DISTANCE;
-    int const kind = (int)ClientGameobjKind::SOLAR;
+    ClientGameobjKind const kind = ClientGameobjKind::SOLAR;
     for (CClientGameobj* gameobj = ClientObjDB_GetKindHead(&kind); gameobj != nullptr;
          gameobj = gameobj->GetListNext())
     {

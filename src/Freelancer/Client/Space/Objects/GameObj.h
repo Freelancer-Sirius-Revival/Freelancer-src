@@ -10,6 +10,7 @@
 #include "Common/Explosion.h"
 #include "Common/Archetype.h"
 #include "Space/Effects/EffectBase.h"
+#include "Space/Effects/EffectTypes.h"
 #include "Common/Csys.h"
 #include "Common/Equip.h"
 #include "Common/Object.h"
@@ -18,6 +19,7 @@
 #include "Common/FixedString.h"
 #include "Common/Fonts/FontString.h"
 #include "Common/ColorRGB.h"
+#include "Server/SpaceObjInfo.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -118,9 +120,9 @@ struct GameobjEffectListStorage
     // The node holding payload's effect, sound and light: its references dropped, payload
     // stopped and cleared; true when found. The node is not unlinked.
     bool Remove(EffectCompanion* payload);
-    // Stop and release every node's companion (or, with a non-zero effectType, only the nodes
+    // Stop and release every node's companion (or, unless effectType is EFT_NONE, only the nodes
     // whose arch is non-null and has that EFT_* type), then erase every node.
-    void Clear(int effectType);
+    void Clear(EffectType effectType);
     // Every node whose engine instance is partIndex or a descendant leaves the list: with
     // newOwner, a still-alive one is moved to the end of newOwner's list; the rest are stopped
     // and released.
@@ -237,7 +239,7 @@ public:
     virtual void ApplyDamageList(DamageList const& damage);
     // DESTROY_VANISH -> MarkForRemoval(true); DESTROY_FUSE -> m_Flags |= 4 and
     // Explode(nullptr); anything else FDUMPs "Invalid DestroyType!".
-    virtual void Destroy(int destroyType);
+    virtual void Destroy(DestroyType destroyType);
     // Surface-hit effect (the archetype's distance record for the collision damage, then
     // SpawnSurfaceHitEffect). contact holds the hit point and the surface normal; subObjID and
     // otherSubObjID are not read.
@@ -267,8 +269,8 @@ public:
     // Cache the first attitude result for one more call and later results for eight more.
     int GetCachedAttitude();
     // The radar records one attempt per ship, even when the affiliation lookup fails.
-    unsigned char HasCheckedFaction() const { return m_FactionChecked; }
-    void SetFactionChecked(unsigned char value) { m_FactionChecked = value; }
+    bool HasCheckedFaction() const { return m_FactionChecked; }
+    void SetFactionChecked(bool value) { m_FactionChecked = value; }
     FontString* GetHUDLabel() { return &m_HUDLabel; }
     // A cached contact label is usable only at the width it was built for.
     bool HasValidHUDLabel() const;
@@ -299,15 +301,15 @@ public:
     ClientGameobjKind GetManagerKind() const { return m_ManagerKind; }
     void SetExplosionArch(Archetype::Explosion* value) { m_ExplosionArch = value; }
     unsigned char GetFlags() const { return m_Flags; }
-    unsigned char GetWatchListed() const { return m_WatchListed; }
-    void SetWatchListed(unsigned char value) { m_WatchListed = value; }
+    bool GetWatchListed() const { return m_WatchListed != 0; }
+    void SetWatchListed(bool value) { m_WatchListed = value ? 1 : 0; }
     // Appends Action to the object's action list.
     void AddAction(IAction* action) { m_Actions.Add(action); }
     // RemoveEffect clears the matching companion but leaves its node linked for the sweep.
-    // ClearEffects takes an effect type, or zero for all effects.
+    // ClearEffects takes an effect type, or EFT_NONE for all effects.
     void InsertEffect(void const* payload) { m_EffectList.Insert(payload); }
     bool RemoveEffect(EffectCompanion* payload) { return m_EffectList.Remove(payload); }
-    void ClearEffects(int effectType) { m_EffectList.Clear(effectType); }
+    void ClearEffects(EffectType effectType) { m_EffectList.Clear(effectType); }
     void SweepEffects() { m_EffectList.Sweep(); }
 
     // The object narrowed to a CSimple ((class & 3) == 3, else null), then
@@ -378,7 +380,7 @@ protected:
     CParticleEffect* m_HitEffects[3];    // SpawnSurfaceHitEffect fills them
     int m_CachedAttitude;                // GetCachedAttitude
     int m_AttitudeCountdown;             // constructor -1
-    unsigned char m_FactionChecked;
+    bool m_FactionChecked;
 
     // The first field of each derived class: CClientSimpleGameobj's watch-list flag, the medium
     // asteroid's instant-kill flag, the dynamic asteroid's owner and the debris death method.
@@ -442,7 +444,7 @@ public:
     // Multiplayer only: the root entry's hit points go to CSimple::SetHitPts.
     void ApplyDamageList(DamageList const& damage) override;
     // CSimple::SetHitPts(0), then CClientGameobj::Destroy.
-    void Destroy(int destroyType) override;
+    void Destroy(DestroyType destroyType) override;
 
     // The CSimple's m_TypeBits.
     virtual unsigned GetTypeBits() const;

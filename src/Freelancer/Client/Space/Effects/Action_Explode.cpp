@@ -92,14 +92,14 @@ CAction_Explode* CAction_Explode::Create(Archetype::Explosion* arch, CClientGame
             if (player->GetID() != ownerID)
                 action->ApplyImpulse(player);
         }
-        int kind = (int)ClientGameobjKind::DEBRIS;
+        ClientGameobjKind kind = ClientGameobjKind::DEBRIS;
         CClientGameobj* go = ClientObjDB_GetKindHead(&kind);
         while (go != nullptr)
         {
             action->ApplyImpulse(go);
             go = go->GetListNext();
         }
-        kind = (int)ClientGameobjKind::DYNAMIC_ASTEROID;
+        kind = ClientGameobjKind::DYNAMIC_ASTEROID;
         go = ClientObjDB_GetKindHead(&kind);
         while (go != nullptr)
         {

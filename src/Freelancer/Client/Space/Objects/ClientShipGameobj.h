@@ -61,7 +61,7 @@ public:
     bool LightFuse(unsigned sourceID, IDString const* fuseID, unsigned short subObjID, float atT,
                  float lifetime) override;
     // The body is CClientEquippedObj::ShipHandleEquipUpdate (ClientShipGameobj.cpp).
-    unsigned char HandleEquipMsg(SpaceCommand const* command) override;
+    bool HandleEquipMsg(SpaceCommand const* command) override;
     // The "fire failed" beep, rate-limited by m_FireFailedCooldown.
     virtual void PlayFireFailedSound();
 
@@ -108,12 +108,12 @@ public:
     // tunnel, system switch requested, jump in, done. Each state runs its entry work (and the
     // JumpShipEffect's hook); any other value warns. The state lands in m_JumpState and the
     // effect's clock restarts.
-    void SetJumpState(int state);
+    void SetJumpState(JumpState state);
     // The jump out through gate (the gate / hole solar game object): a fresh JumpShipEffect for
     // it in m_JumpEffect, JUMP_STATE_JUMP_OUT, and a CAction_JumpOut over the effect's
     // JumpOutTime.
     void BeginJumpOut(CClientGameobj* gate);
-    // The jump in at pos / orient: m_JumpInReady = 1; the player's ship stores them in its
+    // The jump in at pos / orient: m_JumpInReady is set; the player's ship stores them in its
     // effect and raises the camera cut, any other ship gets a fresh no-gate JumpShipEffect with
     // them and goes to JUMP_STATE_JUMP_IN.
     void BeginJumpIn(Vector const* pos, Matrix const* orient);
@@ -150,7 +150,7 @@ public:
     // Notify's BAY_STATE_CHANGED, with that sound).
     void PlayCargoJettisonSound();
 
-    int GetJumpState() const { return m_JumpState; }
+    JumpState GetJumpState() const { return m_JumpState; }
     void ResetTradeLaneFlags() { m_TradeLaneFlags = {}; }
     unsigned char GetTradeLaneShipFlags() const { return m_TradeLaneFlags.Ship; }
     void SetTradeLaneShipFlags(unsigned char flags) { m_TradeLaneFlags.Ship = flags; }
@@ -182,11 +182,11 @@ private:
     Archetype::ISound* m_FireFailedSoundArch;     // fire-failed sound archetype
     ISoundSource* m_FireFailedSound;         // the destructor stops and releases it
     float m_FireFailedCooldown;                 // the update runs it down by dt while above 0
-    unsigned char m_HullBreachWarned;
+    bool m_HullBreachWarned;
     // The JumpState SetJumpState stores last. Readers: the draw pass (the tunnel states),
     // StarSys music, SetJumpState itself (JUMP_STATE_ARRIVED).
-    int m_JumpState;
-    unsigned char m_JumpInReady;         // BeginJumpIn sets 1
+    JumpState m_JumpState;
+    bool m_JumpInReady;                  // BeginJumpIn sets it
 public:
     // The tradelane ring the ship is on and the two tradelane ring effect companions.
     TradeLaneRingRuntime* TradeLaneRing; // the ring node the ship is on (TradeLaneRingRuntime.cpp)

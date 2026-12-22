@@ -222,7 +222,7 @@ void IClientImpl::SendCommonActivateEquip(unsigned int /*clientID*/, const Activ
 // Retail: 0x0053c940
 void IClientImpl::SendCommonActivateCruise(unsigned int /*clientID*/, const ActivateCruiseInfo& info)
 {
-    CClientGameobj* const go = ClientObjDB_FindObject(info.ObjectID, (int)ClientGameobjKind::SHIP);
+    CClientGameobj* const go = ClientObjDB_FindObject(info.ObjectID, ClientGameobjKind::SHIP);
     if (go == nullptr)
     {
         return;
@@ -234,7 +234,7 @@ void IClientImpl::SendCommonActivateCruise(unsigned int /*clientID*/, const Acti
 // Retail: 0x0053c980
 void IClientImpl::SendCommonActivateThrusters(unsigned int /*clientID*/, const ActivateThrustersInfo& info)
 {
-    CClientGameobj* const go = ClientObjDB_FindObject(info.ObjectID, (int)ClientGameobjKind::SHIP);
+    CClientGameobj* const go = ClientObjDB_FindObject(info.ObjectID, ClientGameobjKind::SHIP);
     if (go == nullptr)
     {
         return;
@@ -947,7 +947,7 @@ void IClientImpl::SendServerCreateCounter(const unsigned int& /*clientID*/,
 // Retail: 0x0053d480
 void IClientImpl::SendServerExplodeAsteroidMine(unsigned int /*clientID*/, const MineExplosion& info)
 {
-    CClientGameobj* const go = ClientObjDB_FindObject(info.MineID, (int)ClientGameobjKind::MED_ASTEROID);
+    CClientGameobj* const go = ClientObjDB_FindObject(info.MineID, ClientGameobjKind::MED_ASTEROID);
     if (go == nullptr)
     {
         return;
@@ -1009,7 +1009,7 @@ void IClientImpl::SendServerDestroyObject(unsigned int /*clientID*/, const Serve
         CSimple* const simple = ObjectCast<CSimple>(go->GetObject(), CObject::CLASS_SIMPLE);
         simple->Connect(GetClientObjDB());
     }
-    go->Destroy((int)destroyType);
+    go->Destroy((DestroyType)destroyType);
     if (SinglePlayer() || destroyType != DESTROY_VANISH)
     {
         return;
@@ -1030,7 +1030,7 @@ void IClientImpl::SendServerActivateObject(unsigned int /*clientID*/, const Payl
 void IClientImpl::SendServerSystemSwitchOut(unsigned int /*clientID*/, const ServerSystemSwitchOutInfo& info)
 {
     CClientShipGameobj* const ship =
-        static_cast<CClientShipGameobj*>(ClientObjDB_FindObject(info.ShipID, (int)ClientGameobjKind::SHIP));
+        static_cast<CClientShipGameobj*>(ClientObjDB_FindObject(info.ShipID, ClientGameobjKind::SHIP));
     if (ship == nullptr)
     {
         return;
@@ -1038,7 +1038,7 @@ void IClientImpl::SendServerSystemSwitchOut(unsigned int /*clientID*/, const Ser
 
     // A missing gate is an ERROR and the call stops there; for the player's own ship the game
     // ends with a message.
-    CClientGameobj* const gate = ClientObjDB_FindObject(info.GateID, (int)ClientGameobjKind::SOLAR);
+    CClientGameobj* const gate = ClientObjDB_FindObject(info.GateID, ClientGameobjKind::SOLAR);
     // Decomp-only: a server move to another system without a gate (the plugin interface's
     // MovePlayer) names the system itself; the switch starts at once, and the server's
     // SYSTEM_SWITCH_IN places the ship.
@@ -1121,7 +1121,7 @@ void IClientImpl::SendServerSystemSwitchOut(unsigned int /*clientID*/, const Ser
 void IClientImpl::SendServerSystemSwitchIn(unsigned int /*clientID*/, const PayloadServerSystemSwitchIn& info)
 {
     CClientShipGameobj* const ship = static_cast<CClientShipGameobj*>(
-        ClientObjDB_FindObject(info.ShipID, (int)ClientGameobjKind::SHIP));
+        ClientObjDB_FindObject(info.ShipID, ClientGameobjKind::SHIP));
     if (ship == nullptr)
     {
         return;
@@ -1150,7 +1150,7 @@ void IClientImpl::SendServerSystemSwitchIn(unsigned int /*clientID*/, const Payl
 void IClientImpl::SendServerLand(unsigned int /*clientID*/, const ServerLandInfo& info)
 {
     CClientShipGameobj* const ship = static_cast<CClientShipGameobj*>(
-        ClientObjDB_FindObject(info.ShipID, (int)ClientGameobjKind::SHIP));
+        ClientObjDB_FindObject(info.ShipID, ClientGameobjKind::SHIP));
     if (ship == nullptr)
     {
         return;
@@ -1206,7 +1206,7 @@ void IClientImpl::SendServerLand(unsigned int /*clientID*/, const ServerLandInfo
 void IClientImpl::SendServerLaunch(unsigned int /*clientID*/, const ServerLaunchInfo& info)
 {
     CClientShipGameobj* const ship =
-        static_cast<CClientShipGameobj*>(ClientObjDB_FindObject(info.ShipID, (int)ClientGameobjKind::SHIP));
+        static_cast<CClientShipGameobj*>(ClientObjDB_FindObject(info.ShipID, ClientGameobjKind::SHIP));
     if (ship == nullptr)
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Launch (): launching object %d not found.",
@@ -1494,7 +1494,7 @@ void IClientImpl::SendServerRequestReturned(const unsigned int& /*clientID*/, un
                                             int response, int extra)
 {
     CClientGameobj* const go =
-        ClientObjDB_FindObject(shipID, (int)ClientGameobjKind::SHIP);
+        ClientObjDB_FindObject(shipID, ClientGameobjKind::SHIP);
     if (go == nullptr)
     {
         return;

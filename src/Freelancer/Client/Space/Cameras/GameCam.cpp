@@ -667,10 +667,10 @@ namespace
         if (scanner != nullptr)
             radarRange = static_cast<CEScanner*>(scanner)->GetRadarRange();
 
-        int kind = (int)ClientGameobjKind::SHIP;
+        ClientGameobjKind kind = ClientGameobjKind::SHIP;
         for (CClientGameobj* go = ClientObjDB_GetKindHead(&kind); go != nullptr; go = go->GetListNext())
         {
-            if (go->HasCheckedFaction() != 0)
+            if (go->HasCheckedFaction())
                 continue;
             if (static_cast<void*>(go) == static_cast<void*>(player))
                 continue;
@@ -689,7 +689,7 @@ namespace
                 continue;
 
             // Once in range, a ship gets one check even if the affiliation lookup fails.
-            go->SetFactionChecked(1);
+            go->SetFactionChecked(true);
 
             int vibeID = (int)ship->GetVibe();
             unsigned affiliation = 0;

@@ -10,6 +10,7 @@
 #include "Common/IObjDB.h"
 #include "Common/IObjInspectImpl.h"
 #include "Common/Object.h"
+#include "Space/Objects/GameObj.h"
 
 #include <cstddef>
 #include <list>
@@ -68,7 +69,7 @@ void ClientObjDB_RebuildSpatial();
 
 // The first game object of m_ManagerKind bucket *kind (1..10), null for any other kind
 // or an empty bucket. The rest of the chain follows CClientGameobj::GetListNext.
-CClientGameobj* ClientObjDB_GetKindHead(int const* kind);
+CClientGameobj* ClientObjDB_GetKindHead(ClientGameobjKind const* kind);
 // The draw pass and HUD walk the large solars, excluding trade lane rings. *it is
 // a slot index. ClientObjDB_LargeSolarFirst
 // starts at the first slot; ClientObjDB_LargeSolarNext advances one. Each returns the entry at
@@ -85,15 +86,15 @@ void ClientObjDB_ProcessCollisions();
 // Advance each multiplayer ship's prediction. PaceShipUpdate decides when to send a
 // position update and feed the sent timestamp back into the simulation.
 void ClientObjDB_UpdateRemotePhysics(float dt);
-// The game object whose GetID is objectID: kind 0 searches buckets
+// The game object whose GetID is objectID: ANY_GAMEOBJ_KIND searches buckets
 // 1, 4, 5, 6, 7, 2 in that order, any other kind searches only that bucket. Null for an id
 // with no value bit set (FLIDMaker::ID_VALUE_MASK).
-CClientGameobj* ClientObjDB_FindObject(unsigned objectID, int kind);
+CClientGameobj* ClientObjDB_FindObject(unsigned objectID, ClientGameobjKind kind);
 
 // The kind of ClientObjDB_FindObject and ClientObjDB_FindEqObjByVibeID that searches every
-// bucket (ClientGameobjKind::NONE).
-constexpr int ANY_GAMEOBJ_KIND = 0;
+// bucket.
+constexpr ClientGameobjKind ANY_GAMEOBJ_KIND = ClientGameobjKind::NONE;
 
-// Kind 0: the ship (bucket 1) or else solar (bucket 2) whose CEqObj vibe equals vibeID; any
-// other kind: the GetID match in that bucket, as ClientObjDB_FindObject does.
-CClientGameobj* ClientObjDB_FindEqObjByVibeID(unsigned vibeID, int kind);
+// ANY_GAMEOBJ_KIND: the ship (bucket 1) or else solar (bucket 2) whose CEqObj vibe equals
+// vibeID; any other kind: the GetID match in that bucket, as ClientObjDB_FindObject does.
+CClientGameobj* ClientObjDB_FindEqObjByVibeID(unsigned vibeID, ClientGameobjKind kind);

@@ -123,7 +123,7 @@ void GameobjEffectList::Sweep()
 
 // The type filter controls which effects stop. Both passes together remove every node.
 // Retail: 0x004fd0d0
-void GameobjEffectListStorage::Clear(int effectType)
+void GameobjEffectListStorage::Clear(EffectType effectType)
 {
     // The owner's constructor allocates the head.
     EffectListNode* const head = m_Head;

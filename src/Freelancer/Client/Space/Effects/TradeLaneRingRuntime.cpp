@@ -390,7 +390,7 @@ CClientGameobj* TradeLaneRingRuntime::NextRingGameobj()
     GetRingGameobj()->GetStatus(health);
     if (health == 0.0f)
         return nullptr;
-    return ClientObjDB_FindObject(nextID, (int)ClientGameobjKind::SOLAR);
+    return ClientObjDB_FindObject(nextID, ClientGameobjKind::SOLAR);
 }
 
 // The node is never read: the player's tunnel companion stopped and cleared
@@ -581,7 +581,7 @@ void TradeLaneRingRuntime::PlayLeaveEffects(CClientGameobj* ship)
         ship->RemoveEffect(lane);
     CClientSolarGameobj const* const shipRingGo =
         static_cast<CClientSolarGameobj const*>(shipGameobj->TradeLaneRing->GetRingGameobj());
-    if (shipRingGo->TradeLaneActive != 0)
+    if (shipRingGo->TradeLaneActive)
     {
         PlayExitEffects(ship, false);
     }
@@ -660,7 +660,7 @@ CClientGameobj* TradeLaneRingRuntime::UpdateShips()
     {
         TlShipListNode* const next = node->Next;
         CClientShipGameobj* const ship = static_cast<CClientShipGameobj*>(
-            ClientObjDB_FindObject(node->ShipID, (int)ClientGameobjKind::SHIP));
+            ClientObjDB_FindObject(node->ShipID, ClientGameobjKind::SHIP));
         if (ship == nullptr)
         {
             EraseShipNode(node);
@@ -813,7 +813,7 @@ void TradeLaneRingRuntime::ResetForReuse()
         TlShipListNode* node = head->Next;
         while (node != head)
         {
-            CClientGameobj* const ship = ClientObjDB_FindObject(node->ShipID, (int)ClientGameobjKind::SHIP);
+            CClientGameobj* const ship = ClientObjDB_FindObject(node->ShipID, ClientGameobjKind::SHIP);
             if (ship != nullptr)
                 ShipLeaveRingEffects(ship);
             EraseShipNode(node);
@@ -833,7 +833,7 @@ void TradeLaneRingRuntime::Destruct()
         TlShipListNode* node = head->Next;
         while (node != head)
         {
-            CClientGameobj* const ship = ClientObjDB_FindObject(node->ShipID, (int)ClientGameobjKind::SHIP);
+            CClientGameobj* const ship = ClientObjDB_FindObject(node->ShipID, ClientGameobjKind::SHIP);
             if (ship != nullptr)
                 ShipLeaveRingEffects(ship);
             EraseShipNode(node);
@@ -1163,7 +1163,7 @@ void TradeLaneShutdown()
             TlShipListNode* entry = head->Next;
             while (entry != head)
             {
-                CClientGameobj* const ship = ClientObjDB_FindObject(entry->ShipID, (int)ClientGameobjKind::SHIP);
+                CClientGameobj* const ship = ClientObjDB_FindObject(entry->ShipID, ClientGameobjKind::SHIP);
                 if (ship != nullptr)
                     node->ShipLeaveRingEffects(ship);
                 node->EraseShipNode(entry);
@@ -1192,7 +1192,7 @@ void TradeLaneShutdown()
 void TradeLaneRingSideCommand(CClientGameobj* ringGameobj, unsigned shipID, bool activate)
 {
     CClientShipGameobj* const ship = static_cast<CClientShipGameobj*>(
-        ClientObjDB_FindObject(shipID, (int)ClientGameobjKind::SHIP));
+        ClientObjDB_FindObject(shipID, ClientGameobjKind::SHIP));
     if (ship == nullptr)
         return;
 
@@ -1333,7 +1333,7 @@ bool TradeLaneSolarLaneSwitch(CClientGameobj* solarGo, bool shieldOnline)
 // Retail: 0x0053d940
 void TradeLaneSPObjActivate(unsigned objectID, bool activate, unsigned shipID)
 {
-    CClientGameobj* const go = ClientObjDB_FindObject(objectID, (int)ClientGameobjKind::NONE); // any kind
+    CClientGameobj* const go = ClientObjDB_FindObject(objectID, ClientGameobjKind::NONE);      // any kind
     if (go == nullptr)
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", __FILE__, __LINE__,
@@ -1366,15 +1366,15 @@ void TradeLaneIClientGoTradelane(GoTradelaneInfo const* info)
     block.ExitID = info->TradelaneRing2;
     TlNotifyPlayerBehavior(&block);
 
-    CClientGameobj* const ship = ClientObjDB_FindObject(info->ObjectID, (int)ClientGameobjKind::SHIP);
+    CClientGameobj* const ship = ClientObjDB_FindObject(info->ObjectID, ClientGameobjKind::SHIP);
     if (ship != nullptr)
     {
         CShip* const shipObj = TlNarrowShip(ship);
         if (shipObj != nullptr)
             shipObj->UseTradelane(true);
     }
-    CClientGameobj* const ring1 = ClientObjDB_FindObject(info->TradelaneRing1, (int)ClientGameobjKind::SOLAR);
-    CClientGameobj* const ring2 = ClientObjDB_FindObject(info->TradelaneRing2, (int)ClientGameobjKind::SOLAR);
+    CClientGameobj* const ring1 = ClientObjDB_FindObject(info->TradelaneRing1, ClientGameobjKind::SOLAR);
+    CClientGameobj* const ring2 = ClientObjDB_FindObject(info->TradelaneRing2, ClientGameobjKind::SOLAR);
     if (ship != nullptr && ring1 != nullptr && ring2 != nullptr)
         TradeLaneStartCommand(ring1, ring2, ship, info->MidLane);
 }
@@ -1393,7 +1393,7 @@ void TradeLaneIClientStopTradelane(unsigned shipID, unsigned entranceID)
     block.ExitID = 0;
     TlNotifyPlayerBehavior(&block);
 
-    CClientGameobj* const ship = ClientObjDB_FindObject(shipID, (int)ClientGameobjKind::SHIP);
+    CClientGameobj* const ship = ClientObjDB_FindObject(shipID, ClientGameobjKind::SHIP);
     if (ship == nullptr)
         return;
     CShip* const shipObj = TlNarrowShip(ship);

@@ -318,7 +318,7 @@ namespace
     {
         if (object == nullptr)
             return;
-        CClientGameobj* const gameobj = ClientObjDB_FindObject(object->GetID(), (int)ClientGameobjKind::SHIP);
+        CClientGameobj* const gameobj = ClientObjDB_FindObject(object->GetID(), ClientGameobjKind::SHIP);
         if (gameobj == nullptr || !gameobj->IsPlayer())
             return;
         if ((static_cast<CClientShipGameobj*>(gameobj)->GetShipFlags() & SHIP_FLAG_TRADE_REQUEST) != 0)
@@ -901,14 +901,14 @@ void CHUDTargetableObjects::RebuildContacts()
 
         // Whether the client gameobj is watch-listed, looked up in the bucket of the type (ships,
         // solars, loot).
-        int kind = (int)ClientGameobjKind::NONE;
+        ClientGameobjKind kind = ClientGameobjKind::NONE;
         if ((type & OBJ_SHIP_MASK) != 0)
-            kind = (int)ClientGameobjKind::SHIP;
+            kind = ClientGameobjKind::SHIP;
         else if ((type & OBJ_SOLAR_NO_WAYPOINT_MASK) != 0)
-            kind = (int)ClientGameobjKind::SOLAR;
+            kind = ClientGameobjKind::SOLAR;
         else if ((type & OBJ_LOOT) != 0)
-            kind = (int)ClientGameobjKind::LOOT;
-        if (kind != (int)ClientGameobjKind::NONE)
+            kind = ClientGameobjKind::LOOT;
+        if (kind != ClientGameobjKind::NONE)
         {
             CClientGameobj* const gameobj = ClientObjDB_FindObject(object->GetID(), kind);
             if (gameobj != nullptr)
@@ -1010,7 +1010,7 @@ void CHUDTargetableObjects::RebuildContacts()
         IDString const& parent = static_cast<CSolar*>(rayTarget)->GetParentNickname();
         if (!parent.IsEmpty())
         {
-            CClientGameobj* const gameobj = ClientObjDB_FindObject(parent.ID, (int)ClientGameobjKind::SOLAR);
+            CClientGameobj* const gameobj = ClientObjDB_FindObject(parent.ID, ClientGameobjKind::SOLAR);
             if (gameobj != nullptr)
             {
                 CObject* const parentObject = CObjectOfObjRW(gameobj);
@@ -1236,7 +1236,7 @@ void CHUDTargetableObjects::Render(CSpaceCamera* /*camera*/, float /*deltaSecond
                 if (!solar->GetParentNickname().IsEmpty())
                 {
                     CClientGameobj* const parent =
-                        ClientObjDB_FindObject(solar->GetParentNickname().ID, (int)ClientGameobjKind::SOLAR);
+                        ClientObjDB_FindObject(solar->GetParentNickname().ID, ClientGameobjKind::SOLAR);
                     if (parent != nullptr)
                         contact = parent;
                 }
@@ -1368,7 +1368,7 @@ void CHUDTargetableObjects::Render(CSpaceCamera* /*camera*/, float /*deltaSecond
             if (!solar->GetParentNickname().IsEmpty())
             {
                 CClientGameobj* const parent =
-                    ClientObjDB_FindObject(solar->GetParentNickname().ID, (int)ClientGameobjKind::SOLAR);
+                    ClientObjDB_FindObject(solar->GetParentNickname().ID, ClientGameobjKind::SOLAR);
                 if (parent != nullptr)
                 {
                     CObject* const parentObject = CObjectOfObjRW(parent);

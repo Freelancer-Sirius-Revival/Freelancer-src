@@ -1450,7 +1450,7 @@ bool CHUD_Status::IsLootInReach()
     }
 
     // The loot list.
-    int kind = (int)ClientGameobjKind::LOOT;
+    ClientGameobjKind kind = ClientGameobjKind::LOOT;
     CClientGameobj* loot = ClientObjDB_GetKindHead(&kind);
     while (loot != nullptr)
     {
@@ -1742,7 +1742,7 @@ void CHUD_Status::TractorInAllLoot()
     // (player position asked first); the square is summed y, z, x in double against it, >= and
     // NaN skipping.
     std::vector<IObjRW*> loot;
-    int kind = (int)ClientGameobjKind::LOOT;
+    ClientGameobjKind kind = ClientGameobjKind::LOOT;
     CClientGameobj* item = ClientObjDB_GetKindHead(&kind);
     while (item != nullptr)
     {

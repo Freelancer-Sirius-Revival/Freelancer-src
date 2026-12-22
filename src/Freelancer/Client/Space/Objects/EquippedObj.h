@@ -105,7 +105,7 @@ public:
     // True when a death fuse on the Fuses list is not yet spent (IsSpent).
     virtual bool IsDeathFuseBurning();
     // The equipment message: USER_USE_ITEM fires, USER_ACTIVATE_ITEM activates.
-    virtual unsigned char HandleEquipMsg(SpaceCommand const* command);
+    virtual bool HandleEquipMsg(SpaceCommand const* command);
 
     // A part that came off becomes a debris game object (its [Debris] record by debrisType,
     // the default with a warning when there is none), the part's effects move to it, and a
@@ -137,7 +137,7 @@ private:
     // The target each gun hardpoint was last told to track, written by SetSubTarget and
     // applied by ApplySubTarget.
     std::map<unsigned short, EquipSubTarget> m_SubTargets;
-    unsigned char m_CloakOverrideActive;
+    bool m_CloakOverrideActive;
 
 public:
     // USER_NEXT_ITEM / USER_PREV_ITEM select the entry after or before the active launcher
@@ -150,7 +150,7 @@ public:
     // The ship's equipment message: gate, copy, ShipPreprocessEquipUpdate,
     // CClientEquippedObj::HandleEquipMsg. USER_SET_TARGET -> SetTarget and every gun's
     // SetGunTarget; USER_FIRE_FORWARD -> ShipLeadAimFire.
-    unsigned char ShipHandleEquipUpdate(SpaceCommand const* command);
+    bool ShipHandleEquipUpdate(SpaceCommand const* command);
 
 protected:
     // The set-target helpers SetGunTarget and CClientShipGameobj::SetTarget share: host's

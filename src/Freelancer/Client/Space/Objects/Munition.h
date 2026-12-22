@@ -225,7 +225,7 @@ public:
     void ApplyDamageList(DamageList const& damage) override;
     // DESTROY_TRACTORED (tractored in) explodes with the tractored_explosion; anything else
     // goes to CClientSimpleGameobj::Destroy.
-    void Destroy(int destroyType) override;
+    void Destroy(DestroyType destroyType) override;
 
 private:
     Archetype::Explosion* m_TractoredExplosionArch; // PostCreateInit resolves; the destructor releases

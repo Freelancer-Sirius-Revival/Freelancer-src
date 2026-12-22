@@ -1204,7 +1204,7 @@ void CHUD_ContactList::AddFormationContacts(CShip const* playerShip)
             CShip const* const leaderShip = AsShip(leader->Cobject());
             if (leaderShip != nullptr)
             {
-                AddShipEntry(leaderShip, ClientObjDB_FindObject(leader->GetID(), (int)ClientGameobjKind::SHIP));
+                AddShipEntry(leaderShip, ClientObjDB_FindObject(leader->GetID(), ClientGameobjKind::SHIP));
                 int const followerCount = (int)leaderShip->GetFormationFollowerSlots().size();
                 for (int follower = 0; follower < followerCount; ++follower)
                 {
@@ -1215,7 +1215,7 @@ void CHUD_ContactList::AddFormationContacts(CShip const* playerShip)
                         continue;
                     }
                     CClientGameobj* const gameobj =
-                        ClientObjDB_FindObject(followerRw->GetID(), (int)ClientGameobjKind::SHIP);
+                        ClientObjDB_FindObject(followerRw->GetID(), ClientGameobjKind::SHIP);
                     if (gameobj == nullptr)
                     {
                         continue;
@@ -1249,7 +1249,7 @@ void CHUD_ContactList::AddFormationContacts(CShip const* playerShip)
                 {
                     continue;
                 }
-                CClientGameobj* const gameobj = ClientObjDB_FindObject(memberID, (int)ClientGameobjKind::SHIP);
+                CClientGameobj* const gameobj = ClientObjDB_FindObject(memberID, ClientGameobjKind::SHIP);
                 if (gameobj == nullptr)
                 {
                     continue;
@@ -1271,7 +1271,7 @@ void CHUD_ContactList::AddShipContacts(IObjRW* player, Vector const& playerPos, 
     if ((m_FilterMode == CONTACT_FILTER_IMPORTANT && s_ImportantShowsShips) ||
         m_FilterMode == CONTACT_FILTER_SHIPS || m_FilterMode == CONTACT_FILTER_ALL)
     {
-        int const shipKind = (int)ClientGameobjKind::SHIP;
+        ClientGameobjKind const shipKind = ClientGameobjKind::SHIP;
         for (CClientGameobj* gameobj = ClientObjDB_GetKindHead(&shipKind); gameobj != nullptr;
              gameobj = gameobj->GetListNext())
         {
@@ -1375,7 +1375,7 @@ void CHUD_ContactList::AddLootContacts(Vector const& playerPos, bool limited, fl
     // Loot (filters loot, all).
     if (m_FilterMode == CONTACT_FILTER_LOOT || m_FilterMode == CONTACT_FILTER_ALL)
     {
-        int const lootKind = (int)ClientGameobjKind::LOOT;
+        ClientGameobjKind const lootKind = ClientGameobjKind::LOOT;
         for (CClientGameobj* gameobj = ClientObjDB_GetKindHead(&lootKind); gameobj != nullptr;
              gameobj = gameobj->GetListNext())
         {

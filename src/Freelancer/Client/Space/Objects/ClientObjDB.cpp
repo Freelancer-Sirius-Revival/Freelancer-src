@@ -61,9 +61,9 @@ namespace
 {
     // The kinds that have a bucket in the object database, SHIP through DEBRIS; NONE's bucket
     // exists but nothing links into it.
-    constexpr int FIRST_LISTED_KIND = (int)ClientGameobjKind::SHIP;
-    constexpr int LAST_LISTED_KIND = (int)ClientGameobjKind::DEBRIS;
-    constexpr int KIND_BUCKET_COUNT = LAST_LISTED_KIND + 1;
+    constexpr ClientGameobjKind FIRST_LISTED_KIND = ClientGameobjKind::SHIP;
+    constexpr ClientGameobjKind LAST_LISTED_KIND = ClientGameobjKind::DEBRIS;
+    constexpr int KIND_BUCKET_COUNT = (int)LAST_LISTED_KIND + 1;
 
     struct GameobjList
     {
@@ -315,11 +315,11 @@ namespace
     static CFIObjDB s_ClientObjDB = {};
 
     // The list ClientObjDB_RegisterGameobj / ClientObjDB_Unregister switch m_ManagerKind into.
-    GameobjList* KindList(int kind)
+    GameobjList* KindList(ClientGameobjKind kind)
     {
-        if ((unsigned)(kind - FIRST_LISTED_KIND) > (unsigned)(LAST_LISTED_KIND - FIRST_LISTED_KIND))
+        if (kind < FIRST_LISTED_KIND || kind > LAST_LISTED_KIND)
             return nullptr;
-        return &s_ClientObjDB.Lists[kind];
+        return &s_ClientObjDB.Lists[(int)kind];
     }
 
     // The next link is read after the update.
@@ -441,7 +441,7 @@ void ClientObjDB_RegisterGameobj(CClientGameobj* go, bool remotePhysics)
     }
     else
     {
-        GameobjList* const list = KindList((int)kind);
+        GameobjList* const list = KindList(kind);
         if (list != nullptr)
             list->LinkGameobj(go);
     }
@@ -504,7 +504,7 @@ void ClientObjDB_Unregister(CClientGameobj* go)
         return;
     }
 
-    GameobjList* const list = KindList((int)kind);
+    GameobjList* const list = KindList(kind);
     if (list != nullptr)
         list->UnlinkGameobj(go);
 }
@@ -591,19 +591,19 @@ void ClientObjDB_Reap()
 CClientGameobj* ClientObjDB_FindByCObject(CObject const* obj)
 {
     // ObjectClass picks the bucket. Any other class is no game object.
-    int kind = 0;
+    ClientGameobjKind kind = ClientGameobjKind::NONE;
     switch ((int)obj->ObjectClass)
     {
-    case CObject::CLASS_SHIP: kind = (int)ClientGameobjKind::SHIP; break;
-    case CObject::CLASS_SOLAR: kind = (int)ClientGameobjKind::SOLAR; break;
-    case CObject::CLASS_BEAM: kind = (int)ClientGameobjKind::BEAM; break;
-    case CObject::CLASS_GUIDED: kind = (int)ClientGameobjKind::GUIDED; break;
-    case CObject::CLASS_MINE: kind = (int)ClientGameobjKind::MINE; break;
-    case CObject::CLASS_COUNTER_MEASURE: kind = (int)ClientGameobjKind::COUNTER_MEASURE; break;
-    case CObject::CLASS_LOOT: kind = (int)ClientGameobjKind::LOOT; break;
-    case CObject::CLASS_ASTEROID: kind = (int)ClientGameobjKind::MED_ASTEROID; break;
-    case CObject::CLASS_DYNAMIC_ASTEROID: kind = (int)ClientGameobjKind::DYNAMIC_ASTEROID; break;
-    case CObject::CLASS_OBJECT: kind = (int)ClientGameobjKind::DEBRIS; break;
+    case CObject::CLASS_SHIP: kind = ClientGameobjKind::SHIP; break;
+    case CObject::CLASS_SOLAR: kind = ClientGameobjKind::SOLAR; break;
+    case CObject::CLASS_BEAM: kind = ClientGameobjKind::BEAM; break;
+    case CObject::CLASS_GUIDED: kind = ClientGameobjKind::GUIDED; break;
+    case CObject::CLASS_MINE: kind = ClientGameobjKind::MINE; break;
+    case CObject::CLASS_COUNTER_MEASURE: kind = ClientGameobjKind::COUNTER_MEASURE; break;
+    case CObject::CLASS_LOOT: kind = ClientGameobjKind::LOOT; break;
+    case CObject::CLASS_ASTEROID: kind = ClientGameobjKind::MED_ASTEROID; break;
+    case CObject::CLASS_DYNAMIC_ASTEROID: kind = ClientGameobjKind::DYNAMIC_ASTEROID; break;
+    case CObject::CLASS_OBJECT: kind = ClientGameobjKind::DEBRIS; break;
     default: return nullptr;
     }
 
@@ -617,13 +617,12 @@ CClientGameobj* ClientObjDB_FindByCObject(CObject const* obj)
 }
 
 // Retail: 0x00540fc0
-CClientGameobj* ClientObjDB_GetKindHead(int const* kind)
+CClientGameobj* ClientObjDB_GetKindHead(ClientGameobjKind const* kind)
 {
     // Each kind returns one bucket's head.
-    int const index = *kind;
-    if (index < FIRST_LISTED_KIND || index > LAST_LISTED_KIND)
+    if (*kind < FIRST_LISTED_KIND || *kind > LAST_LISTED_KIND)
         return nullptr;
-    return s_ClientObjDB.Lists[index].GetFirst();
+    return s_ClientObjDB.Lists[(int)*kind].GetFirst();
 }
 
 // Retail: 0x00540a00
@@ -662,7 +661,7 @@ bool ClientObjDB_IsLargeSolar(CClientGameobj const* go)
 // Retail: 0x00540bd0
 void ClientObjDB_MoveBeams(float dt)
 {
-    int kind = (int)ClientGameobjKind::BEAM;
+    ClientGameobjKind kind = ClientGameobjKind::BEAM;
     for (CClientGameobj* go = ClientObjDB_GetKindHead(&kind); go != nullptr; go = go->GetListNext())
     {
         CObject* const obj = go->GetObject();
@@ -736,7 +735,7 @@ namespace
 void ClientObjDB_ProcessCollisions()
 {
     // A beam whose life is below 0 or NaN is skipped.
-    int kind = (int)ClientGameobjKind::BEAM;
+    ClientGameobjKind kind = ClientGameobjKind::BEAM;
     for (CClientGameobj* go = ClientObjDB_GetKindHead(&kind); go != nullptr; go = go->GetListNext())
     {
         CObject* const obj = go->GetObject();
@@ -915,7 +914,7 @@ void ClientObjDB_UpdateRemotePhysics(float dt)
 namespace
 {
     // The loop ClientObjDB_FindObject repeats once per bucket.
-    CClientGameobj* FindObjectInKind(int kind, unsigned objectID)
+    CClientGameobj* FindObjectInKind(ClientGameobjKind kind, unsigned objectID)
     {
         CClientGameobj* go = ClientObjDB_GetKindHead(&kind);
         for (; go != nullptr; go = go->GetListNext())
@@ -928,7 +927,7 @@ namespace
 
     // The loop ClientObjDB_FindEqObjByVibeID runs over buckets 1 and 2. The narrowed pointer
     // is not null-tested; buckets 1 and 2 only ever hold ships and solars, both CEqObj.
-    CClientGameobj* FindEqObjInKind(int kind, unsigned vibeID)
+    CClientGameobj* FindEqObjInKind(ClientGameobjKind kind, unsigned vibeID)
     {
         CClientGameobj* go = ClientObjDB_GetKindHead(&kind);
         for (; go != nullptr; go = go->GetListNext())
@@ -943,16 +942,16 @@ namespace
 } // namespace
 
 // Retail: 0x005416c0
-CClientGameobj* ClientObjDB_FindObject(unsigned objectID, int kind)
+CClientGameobj* ClientObjDB_FindObject(unsigned objectID, ClientGameobjKind kind)
 {
     if ((objectID & FLIDMaker::ID_VALUE_MASK) == 0)
         return nullptr;
     if (kind != ANY_GAMEOBJ_KIND)
         return FindObjectInKind(kind, objectID);
 
-    int const ORDER[6] = {(int)ClientGameobjKind::SHIP, (int)ClientGameobjKind::GUIDED,
-                           (int)ClientGameobjKind::MINE, (int)ClientGameobjKind::COUNTER_MEASURE,
-                           (int)ClientGameobjKind::LOOT, (int)ClientGameobjKind::SOLAR};
+    ClientGameobjKind const ORDER[6] = {ClientGameobjKind::SHIP, ClientGameobjKind::GUIDED,
+                                        ClientGameobjKind::MINE, ClientGameobjKind::COUNTER_MEASURE,
+                                        ClientGameobjKind::LOOT, ClientGameobjKind::SOLAR};
     for (int orderIndex = 0; orderIndex < 6; ++orderIndex)
     {
         CClientGameobj* const found = FindObjectInKind(ORDER[orderIndex], objectID);
@@ -964,17 +963,17 @@ CClientGameobj* ClientObjDB_FindObject(unsigned objectID, int kind)
 
 // Only an unrestricted search compares vibes. A specific bucket compares object IDs.
 // Retail: 0x00541890
-CClientGameobj* ClientObjDB_FindEqObjByVibeID(unsigned vibeID, int kind)
+CClientGameobj* ClientObjDB_FindEqObjByVibeID(unsigned vibeID, ClientGameobjKind kind)
 {
     if ((vibeID & FLIDMaker::ID_VALUE_MASK) == 0)
         return nullptr;
     if (kind != ANY_GAMEOBJ_KIND)
         return FindObjectInKind(kind, vibeID);
 
-    CClientGameobj* const ship = FindEqObjInKind((int)ClientGameobjKind::SHIP, vibeID);
+    CClientGameobj* const ship = FindEqObjInKind(ClientGameobjKind::SHIP, vibeID);
     if (ship != nullptr)
         return ship;
-    return FindEqObjInKind((int)ClientGameobjKind::SOLAR, vibeID);
+    return FindEqObjInKind(ClientGameobjKind::SOLAR, vibeID);
 }
 
 // Unload a system, preserving the listed game objects and their remote physics blocks.

@@ -67,7 +67,7 @@ CClientSolarGameobj::CClientSolarGameobj()
     StarSphere = 0;
     DockScript.Length = 0;
     DockScript.Data[0] = '\0';
-    TradeLaneActive = 1;
+    TradeLaneActive = true;
     BurnColor.r = 1.0f;
     BurnColor.g = 1.0f;
     BurnColor.b = 1.0f;

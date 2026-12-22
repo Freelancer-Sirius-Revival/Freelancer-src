@@ -698,7 +698,7 @@ void CClientImpulseAction::Trigger(unsigned sourceID, unsigned short subObjID)
                 (double)m_Force > IMPULSE_MINIMUM)
             {
                 // The Debris bucket.
-                int kind = (int)ClientGameobjKind::DEBRIS;
+                ClientGameobjKind kind = ClientGameobjKind::DEBRIS;
                 CClientGameobj* go = ClientObjDB_GetKindHead(&kind);
                 while (go != nullptr)
                 {

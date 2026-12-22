@@ -476,7 +476,7 @@ bool CNNHelp::Create(CWin3D* newParent, void* data)
     if (s_NNHelpPendingTarget)
     {
         // The target, looked up again by id, fills the window.
-        CClientGameobj* const found = ClientObjDB_FindObject(s_NNHelpPendingTargetID, 0);
+        CClientGameobj* const found = ClientObjDB_FindObject(s_NNHelpPendingTargetID, ANY_GAMEOBJ_KIND);
         if (found != nullptr)
             ShowObjectInfo(found);
         s_NNHelpPendingTargetID = 0;

@@ -309,7 +309,7 @@ bool CNNMissionMessage::Create(CWin3D* newParent, void* data)
 
         // A scanner that is still present and passes the CLASS_SIMPLE test gives its pilot
         // name as the title.
-        CClientGameobj* const scanner = ClientObjDB_FindObject(s_NNMissionMessageScanner, 0);
+        CClientGameobj* const scanner = ClientObjDB_FindObject(s_NNMissionMessageScanner, ANY_GAMEOBJ_KIND);
         if (scanner != nullptr)
         {
             CBase const* const base = scanner;
@@ -390,7 +390,7 @@ void CNNMissionMessage::Update()
     if (m_Kind != MISSION_MESSAGE_SCAN_NOTICE)
         return;
     IObjRW const* const player = GetPlayerObjRW();
-    CClientGameobj* const scanner = ClientObjDB_FindObject(s_NNMissionMessageScanner, 0);
+    CClientGameobj* const scanner = ClientObjDB_FindObject(s_NNMissionMessageScanner, ANY_GAMEOBJ_KIND);
     bool scannerOk = false;
     if (scanner != nullptr && player != nullptr)
     {

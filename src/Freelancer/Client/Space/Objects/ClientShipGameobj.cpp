@@ -128,8 +128,8 @@ CClientShipGameobj::CClientShipGameobj()
     m_FireFailedSoundArch = nullptr;
     m_FireFailedSound = nullptr;
     m_FireFailedCooldown = 0;
-    m_HullBreachWarned = 0;
-    m_JumpInReady = 0;
+    m_HullBreachWarned = false;
+    m_JumpInReady = false;
     TradeLaneRing = 0;
     TradeLaneShipCompanion.EffectArchetype = nullptr;
     TradeLaneShipCompanion.Sound = nullptr;
@@ -586,7 +586,7 @@ IObjRW* CClientShipGameobj::PickNextTarget(int connectionID)
         {
             CClientGameobj* const otherGo = ClientObjDB_FindObject(other->GetID(), ANY_GAMEOBJ_KIND);
             if (otherGo != nullptr)
-                listed = otherGo->GetWatchListed() != 0;
+                listed = otherGo->GetWatchListed();
             if ((static_cast<CSimple const*>(otherObj)->GetType() & OBJ_SHIP_MASK) == 0 && !listed)
                 continue;
         }
@@ -662,7 +662,7 @@ bool CClientShipGameobj::RequestTractor(IObjRW* target)
 
 // Read only by the ship update: the "fade the tunnel out" latch (initially set) and the two
 // fade times.
-unsigned char g_JumpTunnelFadeOutPending = 1;
+bool g_JumpTunnelFadeOutPending = true;
 float g_JumpTunnelFadeOutTime = 1.5f;
 float g_JumpTunnelFadeInTime = 1.5f;
 
@@ -753,12 +753,12 @@ void CClientShipGameobj::Update(float dt)
 
         // In the tunnel, once, when no more than 1.5 s of JumpOutTunnelTime remain (greater
         // and NaN skip), the screen fades out to white.
-        if (g_JumpTunnelFadeOutPending != 0 && m_JumpState == JUMP_STATE_JUMP_OUT_TUNNEL &&
+        if (g_JumpTunnelFadeOutPending && m_JumpState == JUMP_STATE_JUMP_OUT_TUNNEL &&
             (double)jumpFX->JumpOutTunnelTime -
                     (double)jumpFX->Clock <=
                 (double)g_JumpTunnelFadeOutTime)
         {
-            g_JumpTunnelFadeOutPending = 0;
+            g_JumpTunnelFadeOutPending = false;
             float const white[3] = {1.0f, 1.0f, 1.0f};
             FadeOutColoured(white, g_JumpTunnelFadeOutTime);
         }
@@ -774,7 +774,7 @@ void CClientShipGameobj::Update(float dt)
             // The screen fades back in from white (starting opaque).
             if (jumpFX->JumpOutTunnelTime < jumpFX->Clock)
             {
-                g_JumpTunnelFadeOutPending = 1;
+                g_JumpTunnelFadeOutPending = true;
                 SetJumpState(JUMP_STATE_JUMP_IN_TUNNEL);
                 float const white[3] = {1.0f, 1.0f, 1.0f};
                 FadeInColoured(white, g_JumpTunnelFadeInTime, true);
@@ -782,7 +782,7 @@ void CClientShipGameobj::Update(float dt)
             break;
         case JUMP_STATE_JUMP_IN_TUNNEL:
             // Only once the jump in was ordered.
-            if (jumpFX->JumpInTunnelTime < jumpFX->Clock && m_JumpInReady != 0)
+            if (jumpFX->JumpInTunnelTime < jumpFX->Clock && m_JumpInReady)
                 SetJumpState(JUMP_STATE_JUMP_IN);
             break;
         case JUMP_STATE_JUMP_IN:
@@ -1023,13 +1023,13 @@ void CClientShipGameobj::ApplyDamageList(DamageList const& damage)
         CSimple* const simple = ObjectCast<CSimple>(m_Object, CObject::CLASS_SHIP);
         if (!(simple->GetRelativeHealth() < HULL_BREACH_HEALTH))
         {
-            m_HullBreachWarned = 0;
+            m_HullBreachWarned = false;
             StarSysNoteDamage(this, &damage);
             return;
         }
-        if (m_HullBreachWarned == 0 && !damage.Destroyed)
+        if (!m_HullBreachWarned && !damage.Destroyed)
         {
-            m_HullBreachWarned = 1;
+            m_HullBreachWarned = true;
             NNVoiceEnqueue(g_ShipVoiceHullBreachID, false);
         }
     }
@@ -1199,7 +1199,7 @@ bool CClientShipGameobj::LightFuse(unsigned sourceID, IDString const* fuseID,
     return lit;
 }
 
-unsigned char CClientShipGameobj::HandleEquipMsg(SpaceCommand const* command)
+bool CClientShipGameobj::HandleEquipMsg(SpaceCommand const* command)
 {
     // The body is CClientEquippedObj::ShipHandleEquipUpdate (below).
     return ShipHandleEquipUpdate(command);
@@ -1329,18 +1329,18 @@ void CClientEquippedObj::ShipLeadAimFire()
 
 // Offer commands to the equipment handler before processing ship targeting and forward fire.
 // Retail: 0x00544d70
-unsigned char CClientEquippedObj::ShipHandleEquipUpdate(SpaceCommand const* command)
+bool CClientEquippedObj::ShipHandleEquipUpdate(SpaceCommand const* command)
 {
     // Neither `this` nor the command is tested.
     if (ShouldSkipLocalServerTick())
-        return 1;
+        return true;
 
     SpaceCommand local = *command;
     ShipPreprocessEquipUpdate(&local);
     // Qualified: the plain call would reach CClientShipGameobj::HandleEquipMsg, which calls this.
-    unsigned char const handled = CClientEquippedObj::HandleEquipMsg(&local);
-    if (handled != 0)
-        return 1;
+    bool const handled = CClientEquippedObj::HandleEquipMsg(&local);
+    if (handled)
+        return true;
 
     if (local.ID == USER_SET_TARGET)
     {
@@ -1375,7 +1375,7 @@ unsigned char CClientEquippedObj::ShipHandleEquipUpdate(SpaceCommand const* comm
     {
         ShipLeadAimFire();
     }
-    return 1;
+    return true;
 }
 
 // Rate-limit failed-fire sounds even when the sound archetype is missing.
@@ -1523,15 +1523,13 @@ int CClientShipGameobj::JettisonCargo(unsigned short equipID, int count, int sou
 int CClientShipGameobj::SetTarget(IObjRW* target, unsigned short subTarget, int sourceClient)
 {
     int const localID = (int)GetPlayerConnectionID();
-    unsigned char local = 0;
-    if (sourceClient == NO_SOURCE_CLIENT || sourceClient == localID)
-        local = 1;
+    bool const local = sourceClient == NO_SOURCE_CLIENT || sourceClient == localID;
 
     CEqObj* eqObj = GetEqObject();
     CShip* const ship = ObjectCast<CShip>(eqObj, CObject::CLASS_SHIP);
 
     unsigned short effectiveSub = subTarget;
-    if (local != 0)
+    if (local)
     {
         if (target != nullptr)
             HUDPostCommand(USER_TARGET_CHANGED, 0);
@@ -1540,7 +1538,7 @@ int CClientShipGameobj::SetTarget(IObjRW* target, unsigned short subTarget, int 
             effectiveSub = SUBOBJ_ID_NONE;
     }
 
-    if (SinglePlayer() && local == 0)
+    if (SinglePlayer() && !local)
         return 0;
 
     // GetSubTarget is only asked when the target is unchanged.
@@ -1550,7 +1548,7 @@ int CClientShipGameobj::SetTarget(IObjRW* target, unsigned short subTarget, int 
     ship->SetTarget(target);
     ship->SetSubTarget(effectiveSub);
 
-    if (local == 0)
+    if (!local)
         return 0;
 
     SetTargetInfo info{};
@@ -1578,7 +1576,7 @@ int CClientShipGameobj::ToggleCruise(bool engage, bool instant, int sourceClient
         return OBJ_RESULT_NOT_FOUND;
 
     // Engaging from this client first stops the thrusters.
-    if (engine->GetCruiseActive() != (unsigned char)engage)
+    if ((engine->GetCruiseActive() != 0) != engage)
     {
         changed = true;
         if (engage && local)
@@ -1696,8 +1694,8 @@ int CClientShipGameobj::GoTradelane(IObjInspect const* entranceRing, IObjInspect
     info.MidLane = midLane;
     GetLocalServerInterface()->GoTradelane(GetPlayerConnectionID(), info);
 
-    CClientGameobj* const entranceGo = ClientObjDB_FindObject(entranceRing->GetID(), (int)ClientGameobjKind::SOLAR);
-    CClientGameobj* const secondGo = ClientObjDB_FindObject(secondRing->GetID(), (int)ClientGameobjKind::SOLAR);
+    CClientGameobj* const entranceGo = ClientObjDB_FindObject(entranceRing->GetID(), ClientGameobjKind::SOLAR);
+    CClientGameobj* const secondGo = ClientObjDB_FindObject(secondRing->GetID(), ClientGameobjKind::SOLAR);
     TradeLaneShipGoHandler(this, entranceGo, secondGo);
     return 0;
 }
@@ -1915,7 +1913,7 @@ void CClientGameobj::SetOwnerPlayer(unsigned playerID)
 
 // Run entry actions while the old state is visible, then reset the clock and store the state.
 // Retail: 0x005437d0
-void CClientShipGameobj::SetJumpState(int state)
+void CClientShipGameobj::SetJumpState(JumpState state)
 {
     // The player test is made afresh at every use.
     switch (state)
@@ -2014,7 +2012,7 @@ void CClientShipGameobj::SetJumpState(int state)
             }
         }
         ObjectCast<CShip>(m_Object, CObject::CLASS_SHIP)->SetTarget(nullptr);
-        m_JumpInReady = 0;
+        m_JumpInReady = false;
         break;
     }
     case JUMP_STATE_ARRIVED:
@@ -2063,7 +2061,7 @@ void CClientShipGameobj::BeginJumpOut(CClientGameobj* gate)
 // Retail: 0x00543630
 void CClientShipGameobj::BeginJumpIn(Vector const* pos, Matrix const* orient)
 {
-    m_JumpInReady = 1;
+    m_JumpInReady = true;
 
     // The player's ship: its effect takes the exit frame and the active camera's cut flag is
     // raised. A switch-in through a gate that no jump out started has no effect, and the ship

@@ -1230,7 +1230,7 @@ bool HUDBuildObjectCaption(CSimple const* object, HUDWideText* out, HUDCaptionMo
                     CClientGameobj* scan = nullptr;
                     for (;;)
                     {
-                        int kind = (int)ClientGameobjKind::SOLAR; // re-stored every pass
+                        ClientGameobjKind kind = ClientGameobjKind::SOLAR; // re-stored every pass
                         scan = scan != nullptr ? scan->GetListNext() : ClientObjDB_GetKindHead(&kind);
                         if (scan == nullptr)
                         {
@@ -1309,10 +1309,10 @@ void HUDReputationColor(ColorRGBA8* outColour, IObjRW* player, IObjRW* other)
         return;
     }
 
-    CClientGameobj* const gameobj = ClientObjDB_FindObject(other->GetID(), (int)ClientGameobjKind::SHIP);
+    CClientGameobj* const gameobj = ClientObjDB_FindObject(other->GetID(), ClientGameobjKind::SHIP);
     if (gameobj != nullptr)
     {
-        // Lookup kind 1 holds ships only. SHIP_FLAG_TRADE_REQUEST marks a pending trade
+        // ClientGameobjKind::SHIP finds ships only. SHIP_FLAG_TRADE_REQUEST marks a pending trade
         // request (set by RequestTrade in IClientImpl.cpp).
         if ((static_cast<CClientShipGameobj*>(gameobj)->GetShipFlags() & SHIP_FLAG_TRADE_REQUEST) != 0)
         {
@@ -1417,7 +1417,7 @@ CHUDTargetBase::~CHUDTargetBase()
 // Retail: 0x004e6270
 void CHUDTargetBase::SetViewObject(IObjRW* target)
 {
-    // The client object (lookup kind 0) of target's id, kept only when its CObject is a
+    // The client object (of any kind) of target's id, kept only when its CObject is a
     // CSimple.
     IObjRW* found = nullptr;
     if (target != nullptr)

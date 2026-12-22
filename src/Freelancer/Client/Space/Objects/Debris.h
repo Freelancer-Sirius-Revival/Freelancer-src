@@ -30,7 +30,7 @@ struct DebrisArch
 
     float LifetimeMin;    // lifetime = min[, max]; default 0
     float LifetimeMax;     // default FLT_MAX; max < min -> min
-    int DeathMethod;       // DebrisDeathMethod, defaults to DEBRIS_VANISHING
+    DebrisDeathMethod DeathMethod;  // defaults to DEBRIS_VANISHING
     IDString Explosion;   // explosion = nickname (CreateID)
     IDString Trail;       // trail = effect nickname (CreateID)
     float LinearDrag;      // linear_drag
@@ -82,13 +82,14 @@ private:
     // CClientGameobj owns the m_WatchListed byte, so the death method is a field of its own.
     // Init also stores its low byte into m_WatchListed (the HUD's contact lists read that byte
     // through GetWatchListed).
-    int m_DeathMethod;                     // DebrisArch::DeathMethod
+    DebrisDeathMethod m_DeathMethod;       // DebrisArch::DeathMethod
     float m_LifetimeMin;                   // DebrisArch::LifetimeMin
     float m_LifetimeMax;                   // DebrisArch::LifetimeMax
     Archetype::Explosion* m_Explosion;     // GetExplosion(DebrisArch::Explosion)
     float m_Remaining;                     // rand between min and max, counts down
-    // Constructor 1; PickLOD clears it when the pick is out of view or beyond the LOD range.
-    unsigned char m_NeverCulled;
+    // The constructor sets it; PickLOD clears it when the pick is out of view or beyond the LOD
+    // range.
+    bool m_NeverCulled;
 };
 
 // A debris game object around an existing object.

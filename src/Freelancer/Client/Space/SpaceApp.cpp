@@ -204,7 +204,7 @@ void CSpaceApp::UpdateSpaceDocking()
         return;
 
     CClientShipGameobj const* const ship = static_cast<CClientShipGameobj const*>(playerObjRW);
-    int const dockState = ship->GetJumpState();
+    JumpState const dockState = ship->GetJumpState();
     if (m_DockingActive != 0)
     {
         if (dockState == JUMP_STATE_NONE)

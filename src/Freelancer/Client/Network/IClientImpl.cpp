@@ -435,13 +435,13 @@ void IClientImpl::SendServerSetMissionObjectiveState(const unsigned int& /*clien
 // Retail: 0x005a5ed0
 void IClientImpl::SendServerMarkObj(const unsigned int& /*clientID*/, unsigned int objectID, MarkObjMode markType)
 {
-    CClientGameobj* found = ClientObjDB_FindObject(objectID, (int)ClientGameobjKind::SHIP);
+    CClientGameobj* found = ClientObjDB_FindObject(objectID, ClientGameobjKind::SHIP);
     if (found == nullptr)
     {
-        found = ClientObjDB_FindObject(objectID, (int)ClientGameobjKind::SOLAR);
+        found = ClientObjDB_FindObject(objectID, ClientGameobjKind::SOLAR);
         if (found == nullptr)
         {
-            found = ClientObjDB_FindObject(objectID, (int)ClientGameobjKind::LOOT);
+            found = ClientObjDB_FindObject(objectID, ClientGameobjKind::LOOT);
             if (found == nullptr)
             {
                 return;
@@ -512,7 +512,7 @@ void IClientImpl::SendCommonPlayerTradeTerminateTrade(unsigned int /*clientID*/,
     {
         if (reason == TRADE_END_COMPLETED)
         {
-            CClientGameobj* const found = ClientObjDB_FindObject(GetPlayerCharacterID(), (int)ClientGameobjKind::SHIP);
+            CClientGameobj* const found = ClientObjDB_FindObject(GetPlayerCharacterID(), ClientGameobjKind::SHIP);
             if (found != nullptr)
             {
                 // The player's id names no ship when the packet comes while the player has none
@@ -601,7 +601,7 @@ void IClientImpl::SendCommonPlayerTradeDelTradeEquip(unsigned int /*clientID*/, 
 // Retail: 0x005a61c0
 void IClientImpl::SendCommonPlayerTradeRequestTrade(unsigned int /*clientID*/, unsigned int shipID)
 {
-    CClientGameobj* const found = ClientObjDB_FindObject(shipID, (int)ClientGameobjKind::SHIP);
+    CClientGameobj* const found = ClientObjDB_FindObject(shipID, ClientGameobjKind::SHIP);
     if (found != nullptr && found->GetManagerKind() == ClientGameobjKind::SHIP)
     {
         CClientShipGameobj* const ship = static_cast<CClientShipGameobj*>(found);
@@ -614,7 +614,7 @@ void IClientImpl::SendCommonPlayerTradeRequestTrade(unsigned int /*clientID*/, u
 // Retail: 0x005a6200
 void IClientImpl::SendCommonPlayerTradeStopTradeRequest(unsigned int /*clientID*/, unsigned int shipID)
 {
-    CClientGameobj* const found = ClientObjDB_FindObject(shipID, (int)ClientGameobjKind::SHIP);
+    CClientGameobj* const found = ClientObjDB_FindObject(shipID, ClientGameobjKind::SHIP);
     if (found != nullptr && found->GetManagerKind() == ClientGameobjKind::SHIP)
     {
         CClientShipGameobj* const ship = static_cast<CClientShipGameobj*>(found);

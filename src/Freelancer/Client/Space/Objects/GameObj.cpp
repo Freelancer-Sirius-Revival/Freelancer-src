@@ -196,7 +196,7 @@ CClientGameobj::CClientGameobj(ClientGameobjKind kind)
     m_SoundsBegin = nullptr;
     m_SoundsEnd = nullptr;
     m_SoundsCap = nullptr;
-    m_FactionChecked = 0;
+    m_FactionChecked = false;
     m_AttitudeCountdown = ATTITUDE_COUNTDOWN_UNSET;
     m_HitEffects[0] = nullptr;
     m_HitEffects[1] = nullptr;
@@ -230,7 +230,7 @@ CClientGameobj::~CClientGameobj()
         m_HitEffects[index] = nullptr;
     }
 
-    m_EffectList.Clear(0);
+    m_EffectList.Clear(EFT_NONE);
     m_Actions.Free();
     if (m_ExplosionArch != nullptr)
         ExplosionArchRelease(m_ExplosionArch);
@@ -547,7 +547,7 @@ void CClientGameobj::ApplyDamageList(DamageList const& damage)
 }
 
 // Retail: 0x0053a820
-void CClientGameobj::Destroy(int destroyType)
+void CClientGameobj::Destroy(DestroyType destroyType)
 {
     if (destroyType == DESTROY_VANISH)
     {
@@ -667,7 +667,7 @@ void CClientGameobj::Explode(Vector const* pos)
         MarkForRemoval(true);
         return;
     }
-    m_EffectList.Clear(0);
+    m_EffectList.Clear(EFT_NONE);
     Vector const* const where = (pos != nullptr) ? pos : &GetPosition();
     Vector const copy = *where;
     m_Actions.Add(CAction_Explode::Create(m_ExplosionArch, this, &copy));
@@ -1047,7 +1047,7 @@ void CClientSimpleGameobj::ApplyDamageList(DamageList const& damage)
 }
 
 // Retail: 0x00547500
-void CClientSimpleGameobj::Destroy(int destroyType)
+void CClientSimpleGameobj::Destroy(DestroyType destroyType)
 {
     ObjectCast<CSimple>(m_Object, CObject::CLASS_SIMPLE)->SetHitPts(0.0f);
     CClientGameobj::Destroy(destroyType);
