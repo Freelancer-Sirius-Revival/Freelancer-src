@@ -1,8 +1,4 @@
-// Declarations shared by the dacom.dll source files: the string copy helpers, the private
-// IProfileParser2 interface and the built-in profile parser factory.
-//
-// The component manager is in DACOM.cpp, the INI parser in INIParser.cpp and the RegExp
-// component in RegExp.cpp.
+// Declarations shared by the dacom.dll source files.
 
 #pragma once
 
@@ -14,8 +10,7 @@
 // Types and helpers local to this file.
 namespace
 {
-    // Every INI and registry string is copied with new[strlen + 1] and freed with FreeString.
-    // A null source stays null.
+    // Null stays null. FreeString frees the copy.
     char* DuplicateString(const char* source)
     {
         if (source == nullptr)
@@ -33,17 +28,15 @@ namespace
 
     struct IProfileParser2;
 
-    // The visitor IProfileParser2::EnumerateSections / EnumerateKeys call with (face, name,
-    // value, context); a zero return stops the walk.
+    // A return of 0 stops the walk.
     struct IProfileParserVisitor
     {
         virtual int DACOM_API Visit(IProfileParser2* parser, const char* name, const char* value,
                                     void* context) = 0;
     };
 
-    // "1.11_IProfileParser2", the parser's second face. Private to dacom.dll: SetINIConfig
-    // (flag 2) is its only user. The methods it shares with IProfileParser carry the same names
-    // so one override serves both faces.
+    // A second interface of the parser, which only dacom.dll uses. The methods it shares with
+    // IProfileParser have the same names, so one override serves both.
     struct IProfileParser2 : IDAComponent
     {
         virtual Genresult DACOM_API LoadFile(const char* path, unsigned int flags) = 0;
@@ -64,5 +57,4 @@ namespace
 // manager registers one as "ProfileParser" and one as "ProfileParser2"; both create the same component.
 IComponentFactory* CreateProfileParserFactory(const char* name);
 
-// Called from DllMain: registers the RegExp factory (RegExp.cpp).
 void RegisterRegExpComponent();

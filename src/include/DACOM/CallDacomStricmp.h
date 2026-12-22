@@ -1,6 +1,5 @@
-// CallDacomStricmp: the case-insensitive string compare that the modules import from DACOM.DLL.
-// Common, ReadFile and x86math each define it in their own source file, the one file of the
-// module that declares the import.
+// CallDacomStricmp: the case-insensitive string compare of DACOM.DLL. Common, ReadFile and x86math
+// each define it in their own source file.
 //
 // Retail: Common.dll, ReadFile.dll and x86math.dll, import of DACOM.DLL!stricmp.
 

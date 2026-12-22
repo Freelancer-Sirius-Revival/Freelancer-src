@@ -1,7 +1,5 @@
-// Every DACOM interface id used anywhere in the decomp, in one place.
-//
-// The strings are the ones the modules pass to QueryInterface and CreateInstance; a typo is a
-// silent QueryInterface failure at runtime (docs/cross_dll_protocol.md).
+// Every DACOM interface id. A typo in one only makes QueryInterface fail at runtime
+// (docs/cross_dll_protocol.md).
 
 #pragma once
 
@@ -107,9 +105,7 @@ static const char IID_IVMeshWire[] = "1.11_IVMeshWire";
 
 namespace Iids
 {
-    // The exact compare of two interface id strings the QueryInterface and CreateInstance
-    // bodies use. Deformable2, EngBase, flmaterials, RendComp, RP9 and Shading test both pointers
-    // for null first (false then).
+    // False when one of them is null.
     inline bool Equal(const char* left, const char* right)
     {
         if (left == nullptr || right == nullptr)
@@ -117,7 +113,6 @@ namespace Iids
         return std::strcmp(left, right) == 0;
     }
 
-    // The same compare without the null test, for SoundManager, SoundStreamer and alchemy.
     inline bool EqualNoNullTest(const char* left, const char* right)
     {
         return std::strcmp(left, right) == 0;

@@ -1,8 +1,5 @@
-// The severity word that FDUMP takes as its first argument.
-//
-// dacom.dll formats the message from it ("%s(%d) : ERROR:General:%s", "... WARNING ...", "...
-// NOTICE ..."); the low word is the severity, 0x100000 the "General" category every caller in the
-// game uses. The enumerator names are the decomp's.
+// The severity that FDUMP takes as its first argument. The low word is the severity, 0x100000 the
+// "General" category that the whole game uses. The names are the decomp's.
 //
 // Retail: dacom.dll, FDUMP.
 
@@ -20,8 +17,7 @@ enum FdumpSeverity : int
     FDUMP_TRACE1  = 0x100004,
 };
 
-// The FDUMP format of a severity, "%s(%d) : <SEVERITY>:General:%s" (file, line, message), as each
-// module picks it before calling FDUMP. Any other word gets the NOTICE text.
+// The FDUMP format of a severity: file, line and message.
 inline const char* FdumpFormat(int severity)
 {
     switch (severity)
@@ -39,12 +35,10 @@ inline const char* FdumpFormat(int severity)
     }
 }
 
-// The size of the message buffer that FormatFdumpText fills.
 constexpr unsigned int FDUMP_TEXT_SIZE = 0x2000;
 
-// _vsnprintf(buffer, FDUMP_TEXT_SIZE, format, ...) and return buffer: the message text a module
-// hands to FDUMP. buffer must hold at least FDUMP_TEXT_SIZE bytes. No terminator is forced, so the
-// text is left unterminated when it fills the whole buffer.
+// Formats a message for FDUMP. buffer must hold FDUMP_TEXT_SIZE bytes; a text that fills it has no
+// terminator.
 inline char* FormatFdumpText(char* buffer, const char* format, ...)
 {
     va_list args;

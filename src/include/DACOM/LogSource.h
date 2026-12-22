@@ -2,8 +2,8 @@
 
 #include <cstring>
 
-// MSVC /FC expands __FILE__ to an absolute path. Keep the path from src onwards
-// so logs point to the same file in every checkout. Leave other messages alone.
+// Cuts the path in front of src from a log message, so that messages are the same in every
+// checkout (with /FC the compiler puts absolute paths into __FILE__).
 inline void TrimLogSourcePath(char* text)
 {
     static constexpr char path[] = __FILE__;

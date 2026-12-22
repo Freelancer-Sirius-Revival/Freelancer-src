@@ -1,7 +1,4 @@
-// The RegExp component: Henry Spencer's regexp (compile and execute) behind the IRegExp interface,
-// with its component factory.
-//
-// RegisterRegExpComponent registers the factory with the component manager; DllMain calls it.
+// The RegExp component: Henry Spencer's regexp behind the IRegExp interface.
 //
 // Retail: dacom.dll, the RegExp component.
 
@@ -24,9 +21,10 @@
 namespace
 {
     // ---------------------------------------------------------------------------------------
-    // Henry Spencer's regexp compiler and matcher behind IRegExp
+    // Henry Spencer's regexp compiler and matcher
 
-    // Node opcodes (OP(p) = p[0]; NEXT offset in p[1..2], big-endian; operand from p+3).
+    // Node opcodes. A node is the opcode, a 16-bit big-endian offset to the next node and the
+    // operand.
     enum RegexOpcode : char
     {
         REG_OP_END = 0,
@@ -49,14 +47,12 @@ namespace
 
     const int REG_SUB_EXPRESSIONS = 10;
     const unsigned char REG_MAGIC = 0x9c;
-    // The opcode and the two link bytes in front of every node's operand.
+    // The opcode and the offset.
     constexpr int REG_NODE_HEADER_SIZE = 3;
-    // The links are 16-bit offsets, so a program must stay below this size.
+    // The offsets have 16 bits, so a program must stay below this size.
     constexpr long REG_MAX_PROGRAM_SIZE = 0x7fff;
-    // GetCaptureOffsetFromMatch and GetCaptureOffsetFromSubject for a capture without a match.
     constexpr int NO_CAPTURE_OFFSET = -1;
 
-    // Parse flags.
     enum RegexParseFlag : int
     {
         REG_WORST = 0,
@@ -65,8 +61,8 @@ namespace
         REG_SP_START = 4,
     };
 
-    // A compiled program, malloc'd as the header plus the code size: the capture pointers, the
-    // first-character and anchor hints, the longest literal every match contains, and the code.
+    // A compiled program: the captures, hints for the search (first character, anchor, longest
+    // literal of every match) and the code.
     struct RegexpProgram
     {
         const char* StartP[REG_SUB_EXPRESSIONS];
@@ -78,16 +74,16 @@ namespace
         char Program[1];
     };
 
-    // Compiler / matcher globals (not reentrant).
-    const char* s_RegParse = nullptr; // borrowed pattern cursor
+    // State of the compiler and the matcher; only one can run at a time.
+    const char* s_RegParse = nullptr; // the rest of the pattern
     int s_RegNpar = 0;
     char s_RegDummy = 0;
     char* s_RegCode = nullptr;
     long s_RegSize = 0;
-    const char* s_RegInput = nullptr; // borrowed subject cursor
+    const char* s_RegInput = nullptr; // the rest of the subject
     const char* s_RegBol = nullptr;   // subject start
-    const char** s_RegStartP = nullptr; // writable capture pointers
-    const char** s_RegEndP = nullptr;   // writable capture pointers
+    const char** s_RegStartP = nullptr;
+    const char** s_RegEndP = nullptr;
 
     char* RegBranch(int* flagP);
     char* RegPiece(int* flagP);
@@ -95,7 +91,7 @@ namespace
 
     char* RegOperand(char* node) { return node + REG_NODE_HEADER_SIZE; }
 
-    // Follow the relative link backwards for REG_OP_BACK and forwards for all other nodes.
+    // The offset of REG_OP_BACK counts backwards.
     // Retail: 0x065b5a00
     char* RegNext(char* node)
     {
@@ -109,7 +105,7 @@ namespace
         return node + offset;
     }
 
-    // Emits a node (or only counts it in the sizing pass).
+    // Adds a node; the first pass only counts its size.
     // Retail: 0x065b5340
     char* RegNode(char op)
     {
@@ -127,7 +123,7 @@ namespace
         return ret;
     }
 
-    // Count one byte on the sizing pass and emit it on the second pass.
+    // Adds one byte; the first pass only counts it.
     // Retail: 0x065b5380
     void RegC(char byte)
     {
@@ -137,7 +133,7 @@ namespace
             ++s_RegSize;
     }
 
-    // Inserts a node in front of operand, moving the code up 3 bytes.
+    // Inserts a node in front of operand and moves the code after it.
     // Retail: 0x065b53b0
     void RegInsert(char op, char* operand)
     {
@@ -157,7 +153,6 @@ namespace
         *place++ = '\0';
     }
 
-    // Points the last node of a chain at value.
     // Retail: 0x065b5400
     void RegTail(char* node, char* value)
     {
@@ -176,7 +171,6 @@ namespace
         scan[2] = (char)(offset & 0xff);
     }
 
-    // RegTail on the operand of a BRANCH.
     // Retail: 0x065b5460
     void RegOpTail(char* node, char* value)
     {
@@ -185,8 +179,7 @@ namespace
         RegTail(RegOperand(node), value);
     }
 
-    // Alternation, optionally parenthesised. Alternatives are separated
-    // by '|' or a newline.
+    // Alternatives, separated by '|' or a line end, with or without parentheses.
     // Retail: 0x065b4b60
     char* Reg(int paren, int* flagP)
     {
@@ -242,7 +235,7 @@ namespace
         return ret;
     }
 
-    // One alternative - a run of pieces.
+    // One alternative.
     // Retail: 0x065b4c80
     char* RegBranch(int* flagP)
     {
@@ -269,7 +262,6 @@ namespace
 
     bool RegIsMultiplier(char ch) { return ch == '*' || ch == '+' || ch == '?'; }
 
-    // An atom with an optional '*', '+' or '?'.
     // Retail: 0x065b4d20
     char* RegPiece(int* flagP)
     {
@@ -294,7 +286,7 @@ namespace
         }
         else if (op == '*')
         {
-            // x* as (x&|), where & means "self".
+            // x* as (x&|), where & means "itself".
             RegInsert(REG_OP_BRANCH, ret);
             RegOpTail(ret, RegNode(REG_OP_BACK));
             RegOpTail(ret, ret);
@@ -329,7 +321,7 @@ namespace
         return ret;
     }
 
-    // Emits the characters of a class escape; an unknown escape is dropped.
+    // An unknown escape is dropped.
     void RegClassEscape(char escaped)
     {
         switch (escaped)
@@ -364,7 +356,7 @@ namespace
         }
     }
 
-    // A character class, from after its '[' up to and including the ']'.
+    // A character class; its '[' is already read.
     char* RegClass()
     {
         char* ret = nullptr;
@@ -415,8 +407,8 @@ namespace
         return ret;
     }
 
-    // Copies chars while the next one is not special. Before a multiplier the last char is given
-    // back (unless it is the only one) so the multiplier applies to it alone.
+    // Reads ordinary characters. A multiplier belongs to the last character only, so that one is
+    // left for the next node.
     char* RegLiteralRun(int* flagP)
     {
         char* ret = RegNode(REG_OP_EXACTLY);
@@ -460,9 +452,8 @@ namespace
         return ret;
     }
 
-    // The lowest level. Besides Spencer's original this build knows "\<"
-    // and "\>" (word start / end), backslash escapes inside literal runs, and the class
-    // escapes \- \\ \d \n \r \s \t (any other class escape is dropped).
+    // The lowest level. In addition to Spencer's version: "\<" and "\>" (word start and end),
+    // backslash escapes in ordinary text, and the class escapes \- \\ \d \n \r \s \t.
     // Retail: 0x065b4e90
     char* RegAtom(int* flagP)
     {
@@ -511,7 +502,6 @@ namespace
                 return RegNode(REG_OP_WORD_START);
             if (escaped == '>')
                 return RegNode(REG_OP_WORD_END);
-            // The escaped char starts a literal run.
             break;
         }
         default:
@@ -522,8 +512,7 @@ namespace
         return RegLiteralRun(flagP);
     }
 
-    // Two passes (size, then emit). Unlike Spencer's original there is
-    // no regerror; every failure just returns null (the second-pass failure leaks the block).
+    // The first pass measures the program, the second writes it. Null when the pattern is wrong.
     // Retail: 0x065b4a10
     RegexpProgram* RegComp(const char* expression)
     {
@@ -586,8 +575,7 @@ namespace
 
     bool RegMatch(char* program);
 
-    // How many times the simple node
-    // at node matches from s_RegInput; s_RegInput is left after the run.
+    // Reads as many matches of a simple node as possible and returns their number.
     // Retail: 0x065b5910
     int RegRepeat(char* node)
     {
@@ -628,11 +616,11 @@ namespace
         return count;
     }
 
-    // isalnum gets the byte value so the CRT's range assertion cannot fire.
+    // A negative char would fail the range assertion of isalnum.
     bool RegIsWordChar(char ch) { return isalnum((unsigned char)ch) != 0 || ch == '_'; }
 
-    // Try alternatives in order and shorten greedy repetitions on failure.
-    // Record capture boundaries only when the rest of the pattern matches.
+    // Tries alternatives in order and shortens repetitions when the rest does not match. A capture
+    // is set only when the rest of the pattern matches.
     // Retail: 0x065b55f0
     bool RegMatch(char* program)
     {
@@ -718,7 +706,7 @@ namespace
             {
                 if (next[0] != REG_OP_BRANCH)
                 {
-                    next = RegOperand(scan); // no choice, avoid recursion
+                    next = RegOperand(scan); // only one alternative
                 }
                 else
                 {
@@ -759,14 +747,13 @@ namespace
             }
             else
             {
-                return false; // OPEN+0, CLOSE+0 and unknown opcodes
+                return false;
             }
             scan = next;
         }
         return false;
     }
 
-    // One attempt at start.
     // Retail: 0x065b5580
     bool RegTry(RegexpProgram* program, const char* start)
     {
@@ -787,8 +774,7 @@ namespace
         return false;
     }
 
-    // A missing required substring rules out the whole input. Only the anchor and the first
-    // character restrict where a match can start.
+    // A subject without the literal of every match is refused at once.
     // Retail: 0x065b5490
     int RegExec(RegexpProgram* program, const char* string)
     {
@@ -872,7 +858,7 @@ namespace
             return m_Program != nullptr;
         }
 
-        // Captures point into the caller's subject until the next search or recompile.
+        // subjectIn must stay valid while the captures are used.
         // Retail: 0x065b5b00
         int DACOM_API Search(const char* subjectIn) override
         {
@@ -883,8 +869,8 @@ namespace
             return m_MatchResult;
         }
 
-        // A null buffer requests scratch space owned by this object. For a caller's buffer,
-        // size limits the bytes copied and excludes the trailing NUL.
+        // Without a buffer the text is in one that the object owns until the next call. size does
+        // not count the terminator.
         // Retail: 0x065b5b30
         char* DACOM_API CopyCapture(int index, char* buffer, int size, int skip, int nullOnFail) override
         {
@@ -951,12 +937,11 @@ namespace
 
         char* m_CaptureBuffer;
         RegexpProgram* m_Program;
-        int m_MatchResult;         // left unset by the constructor
+        int m_MatchResult;         // set by Search
         const char* m_Subject;
     };
 } // namespace
 
-// Called from DllMain.
 // Retail: 0x065b5c40
 void RegisterRegExpComponent()
 {

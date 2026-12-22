@@ -1,8 +1,5 @@
-// The built-in INI parser: the lexer, the section and key database, the IProfileParser object that
-// serves them and the "ProfileParser" / "ProfileParser2" component factories.
-//
-// SetINIConfig of the component manager (DACOM.cpp) loads DACOM.INI through the ProfileParser2
-// face declared in DACOMInternal.h; the public IProfileParser is in src/include/DACOM/DACOM.h.
+// The INI parser: the lexer, the list of sections and keys, and the "ProfileParser" and
+// "ProfileParser2" components that serve them. The manager in DACOM.cpp loads DACOM.INI with it.
 //
 // Retail: dacom.dll, the profile parser code.
 
@@ -24,15 +21,14 @@
 // Types and helpers local to this file.
 namespace
 {
-    // The " = " that GetLine writes between a key and its value.
     constexpr int KEY_VALUE_SEPARATOR_LENGTH = 3;
-    // The longest key phrase, value or section name Parse reads, terminator included.
+    // The longest key, value or section name, terminator included.
     constexpr int PHRASE_MAX_LENGTH = 0x400;
 
     // ---------------------------------------------------------------------------------------
     // INI database (the built-in profile parser's storage)
 
-    // One key line. Value is null for a line without '=' (distinct from an empty value).
+    // One line. Value is null for a line without '='.
     struct INIKeyValue
     {
         // Retail: 0x065b1000
@@ -56,8 +52,7 @@ namespace
         char* Value;
     };
 
-    // A section: its name and its key lines in file order. The section pointer itself is the
-    // IProfileParser section handle.
+    // A section and its lines in file order. Its address is the section handle of IProfileParser.
     class INISection
     {
     public:
@@ -75,7 +70,6 @@ namespace
         INISection(const INISection&) = delete;
         INISection& operator=(const INISection&) = delete;
 
-        // A failed allocation stores a null record.
         // Retail: 0x065b11c0
         void AddKey(const char* key, const char* value)
         {
@@ -83,8 +77,8 @@ namespace
             Keys.push_back(pair);
         }
 
-        // lineNumber is 1-based. "key = value", or the bare key when the
-        // line had no '='. The "key = value" path is an unbounded sprintf.
+        // lineNumber starts at 1. "key = value" is copied without regard to bufferSize; a line
+        // without '=' is cut.
         // Retail: 0x065b1230
         bool GetLine(int lineNumber, unsigned int bufferSize, char* buffer) const
         {
@@ -102,7 +96,6 @@ namespace
             return true;
         }
 
-        // The length GetLine would produce (0 when out of range).
         // Retail: 0x065b12a0
         int GetLineLength(int lineNumber) const
         {
@@ -116,7 +109,7 @@ namespace
             return keyLength + (int)(std::strlen(pair->Value)) + KEY_VALUE_SEPARATOR_LENGTH;
         }
 
-        // First key with _stricmp == 0. A key without a value yields "".
+        // The first key with the name, in upper or lower case. A key without a value gives "".
         // Retail: 0x065b1300
         bool GetValue(const char* key, unsigned int bufferSize, char* buffer) const
         {
@@ -156,7 +149,6 @@ namespace
         std::list<INIKeyValue*> Keys;
 
     private:
-        // The walk shared by GetLine and GetLineLength: lineNumber < 1 or past the end -> end().
         std::list<INIKeyValue*>::const_iterator FindLine(int lineNumber) const
         {
             if (lineNumber < 1)
@@ -175,7 +167,6 @@ namespace
         }
     };
 
-    // Lexer token codes (the return values of INILexer::Scan).
     enum INIToken : int
     {
         INI_TOKEN_WORD = 0,
@@ -188,7 +179,6 @@ namespace
         INI_TOKEN_END = 0x66,
     };
 
-    // The INI lexer: the loaded text, the read cursor and the text of the last token.
     class INILexer
     {
     public:
@@ -204,8 +194,6 @@ namespace
         INILexer(const INILexer&) = delete;
         INILexer& operator=(const INILexer&) = delete;
 
-        // The whole file into one buffer ("rb"). A short read frees the
-        // buffer and fails without resetting the cursor.
         // Retail: 0x065b1b80
         bool LoadFile(const char* path)
         {
@@ -234,7 +222,6 @@ namespace
             return true;
         }
 
-        // Copy of the caller's buffer.
         // Retail: 0x065b1c30
         bool LoadBuffer(const char* source, unsigned int sourceSize)
         {
@@ -252,7 +239,7 @@ namespace
             return Scan();
         }
 
-        // Reads one char; past the end -> -1.
+        // m_Current is -1 at the end.
         void Advance()
         {
             if (m_Cursor < m_Buffer + m_Size)
@@ -270,12 +257,11 @@ namespace
         int GetLength() const { return m_Length; }
 
     private:
-        // A word longer than 0x400 chars runs past it into m_Length (the word loop has no
-        // bound).
+        // Not checked: a longer word writes past the end.
         char m_Text[0x400];
         int m_Length;
 
-        // Start with a synthetic newline before the first byte of the input.
+        // Starts with a line end, as if one came before the text.
         // Retail: 0x065b1ca0
         void Reset()
         {
@@ -296,7 +282,7 @@ namespace
             return token;
         }
 
-        // Skip spaces and comments but return newlines to delimit keys and values.
+        // Skips spaces and comments. Line ends are tokens, since they end keys and values.
         // Retail: 0x065b1cc0
         int Scan()
         {
@@ -313,7 +299,6 @@ namespace
                     Advance();
                     continue;
                 case ';':
-                    // Comment: up to (and keeping current) the newline, or the end.
                     for (;;)
                     {
                         if (!(m_Cursor < m_Buffer + m_Size))
@@ -340,8 +325,8 @@ namespace
                     break;
                 }
 
-                // Word: everything up to a delimiter or the end. strchr also matches
-                // a NUL byte (it finds the terminator), so NUL ends a word too.
+                // A word ends at a delimiter, at a NUL byte (strchr finds the terminator) or at
+                // the end.
                 do
                 {
                     m_Text[m_Length] = (char)m_Current;
@@ -359,7 +344,7 @@ namespace
         int m_Current;
     };
 
-    // The parsed sections, sorted by name, and the section that new keys go to.
+    // Sections are sorted by name; new keys go to m_CurrentSection.
     class INIDatabase
     {
     public:
@@ -372,7 +357,7 @@ namespace
         INIDatabase(const INIDatabase&) = delete;
         INIDatabase& operator=(const INIDatabase&) = delete;
 
-        // A null path just empties the database.
+        // A null path empties the database.
         // Retail: 0x065b1480
         bool LoadFile(const char* path)
         {
@@ -400,8 +385,6 @@ namespace
                 delete *it;
         }
 
-        // The list is sorted, so the walk stops at the first name that sorts after the one asked
-        // for.
         // Retail: 0x065b1570
         INISection* FindSection(const char* name) const
         {
@@ -422,8 +405,7 @@ namespace
         std::list<INISection*> Sections;
 
     private:
-        // Inserted before the first section that sorts after it, so
-        // duplicates are kept and a new one lands behind its equals.
+        // Sections with the same name are all kept, in file order; FindSection returns the first.
         // Retail: 0x065b15c0
         INISection* AddSection(const char* name)
         {
@@ -435,8 +417,8 @@ namespace
             return section;
         }
 
-        // Space-joins tokens until stopToken, a newline or the end
-        // (the end reports a newline). INI_TOKEN_OVERFLOW when the phrase would not fit.
+        // Joins words with spaces until stopToken or the end of the line. INI_TOKEN_OVERFLOW when
+        // they do not fit.
         // Retail: 0x065b1650
         static int ReadPhrase(INILexer& lexer, int stopToken, int maxLength, char* out)
         {
@@ -505,7 +487,6 @@ namespace
             return Parse(lexer, "(local buffer)");
         }
 
-        // "first tail" when the phrase after the first word is not empty.
         static void BuildKey(char* out, const char* first, const char* tail)
         {
             if (std::strlen(tail) != 0)
@@ -514,7 +495,6 @@ namespace
                 std::strcpy(out, first);
         }
 
-        // Writes an FDUMP warning about malformed text in sourceName.
         static void WarnSyntax(const char* sourceName, const char* problem)
         {
             char message[FDUMP_TEXT_SIZE];
@@ -522,7 +502,6 @@ namespace
                     FormatFdumpText(message, "DACOM: INI '%s': %s\n", sourceName, problem));
         }
 
-        // Adds a key to the current section. A key before the first section is skipped.
         void AddKey(const char* line, const char* value, const char* sourceName)
         {
             if (m_CurrentSection == nullptr)
@@ -531,7 +510,7 @@ namespace
                 m_CurrentSection->AddKey(line, value);
         }
 
-        // Parses the file named after an include word. False when no file name follows.
+        // False when no file name follows "@include".
         bool ParseInclude(INILexer& lexer, const char* sourceName)
         {
             char drive[0x100];
@@ -544,7 +523,7 @@ namespace
             _splitpath(lexer.GetText(), drive, directory, fileName, extension);
             if (drive[0] == '\0' && directory[0] != '\\')
             {
-                // Relative include: next to the file being parsed.
+                // Relative to the file that includes it.
                 _splitpath(sourceName, drive, directory, fileName, extension);
                 sprintf(line, "%s%s%s", drive, directory, lexer.GetText());
             }
@@ -552,13 +531,13 @@ namespace
             {
                 std::strcpy(line, lexer.GetText());
             }
-            ParseFile(line); // result ignored
+            ParseFile(line); // a missing file is not an error
             lexer.Advance();
             return true;
         }
 
-        // An included file shares the current section and can change it for subsequent keys.
-        // Malformed input gets a warning; a key before the first section is skipped.
+        // An included file continues the current section and can start others for the lines after
+        // it.
         // Retail: 0x065b17d0
         bool Parse(INILexer& lexer, const char* sourceName)
         {
@@ -619,7 +598,6 @@ namespace
                 case INI_TOKEN_NEWLINE:
                     break;
                 default:
-                    // A stray ']' or '=', or INI_TOKEN_OVERFLOW: a warning, then keep going.
                     WarnSyntax(sourceName, "a stray ']' or '=', or a word that is too long");
                     break;
                 }
@@ -641,7 +619,6 @@ namespace
     public:
         CProfileParserObject() = default;
 
-        // The database destructor frees the sections.
         // Retail: 0x065b4400
         ~CProfileParserObject() {}
 
@@ -658,7 +635,7 @@ namespace
             return nullptr;
         }
 
-        // Load an INI file. Flag 1 is refused.
+        // Flag 1 always fails.
         // Retail: 0x065b4430
         Genresult DACOM_API LoadFile(const char* path, unsigned int flags) override
         {
@@ -667,8 +644,8 @@ namespace
             return m_Database.LoadFile(path) ? GR_OK : GR_GENERIC;
         }
 
-        // callback(this, section name, context) for every section, in
-        // sorted order; a zero return stops the walk and returns 0.
+        // Calls back for each section in sorted order until the callback returns 0; the result is
+        // then 0.
         // Retail: 0x065b4460
         int DACOM_API EnumerateSections(SectionEnumCallback callback, void* context) override
         {
@@ -689,7 +666,7 @@ namespace
             return m_Database.LoadBuffer(buffer, size) ? GR_OK : GR_GENERIC;
         }
 
-        // The database owns the returned section until the next load or parser destruction.
+        // The handle is valid until the next load.
         // Retail: 0x065b44b0
         void* DACOM_API OpenSection(const char* name, unsigned int flags) override
         {
@@ -701,8 +678,7 @@ namespace
         // Retail: 0x065b44d0
         int DACOM_API CloseSection(void* /*Handle*/) override { return 1; }
 
-        // Strlen of the line written, or with no buffer the length the
-        // line would need. index is 0-based here and 1-based in the section.
+        // index starts at 0. Returns the length of the line; a null buffer only asks for it.
         // Retail: 0x065b44e0
         int DACOM_API ReadLine(void* handle, int index, char* buffer, unsigned int bufferSize) override
         {
@@ -716,7 +692,7 @@ namespace
             return (int)(std::strlen(buffer));
         }
 
-        // Same contract for a key's value.
+        // Returns the length of the value; a null buffer only asks for it.
         // Retail: 0x065b4540
         int DACOM_API GetString(void* handle, const char* key, char* buffer, unsigned int bufferSize) override
         {
@@ -730,7 +706,6 @@ namespace
             return (int)(std::strlen(buffer));
         }
 
-        // visitor->Visit(face, section name, nullptr, context).
         // Retail: 0x065b45c0
         int DACOM_API EnumerateSections(IProfileParserVisitor* visitor, void* context) override
         {
@@ -745,7 +720,6 @@ namespace
             return 1;
         }
 
-        // visitor->Visit(face, key, value, context) for one section.
         // Retail: 0x065b4620
         int DACOM_API EnumerateKeys(IProfileParserVisitor* visitor, void* handle, void* context) override
         {
