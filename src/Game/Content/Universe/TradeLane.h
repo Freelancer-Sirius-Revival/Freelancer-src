@@ -1,5 +1,4 @@
-// The jump gates and trade lanes of a system: SystemJump, the trade-lane rings and TradeLane.
-// The code is in SystemInfoTradeLanes.cpp.
+// The jump objects and trade lanes of a system.
 //
 // Retail: Content.dll.
 
@@ -13,87 +12,74 @@
 
 struct SystemZone;
 
-// The travel direction of a ship in a trade lane: towards the last ring (forward) or the first.
-// The value is also the sign of the distance along the lane.
+// The travel direction in a trade lane, towards the last or the first ring. Also the sign of a
+// distance along the lane.
 constexpr int TRADE_LANE_FORWARD = 1;
 constexpr int TRADE_LANE_BACKWARD = -1;
 
-// A jump gate / jump hole of the system ([Object] archetype jumpgate / jumphole), element
-// of CSystemInfo's jump list.
+// A jump gate or jump hole.
 struct SystemJump
 {
-    // The archetype of the jump object; also the random missions' jump preference values
-    // (0 there = either).
+    // Random missions also use the values for the kind of jump they prefer, with 0 for any.
     enum JumpType
     {
-        JUMP_GATE = 1,          // jumpgate
-        JUMP_HOLE = 2,          // jumphole
+        JUMP_GATE = 1,
+        JUMP_HOLE = 2,
     };
 
-    unsigned int ObjectID;      // pub::GetNicknameID(nickname)
+    unsigned int ObjectID;
     JumpType Type;
-    Vector Position;            // "pos"
-    unsigned int GotoSystem;    // "goto" value 0 (pub::GetSystemID)
-    unsigned int GotoObject;    // "goto" value 1 (pub::GetNicknameID)
+    Vector Position;
+    unsigned int GotoSystem;
+    unsigned int GotoObject;    // the object where the ship arrives
 };
 
-// A Trade_Lane_Ring [Object], value of the loader's local map keyed by the ring nickname;
-// consumed by CSystemInfo::BuildTradeLanes.
+// A ring as read from the ini file.
 struct TradeLaneRingInfo
 {
     unsigned int ObjectID;
-    Vector Position;                // "pos"
-    // Copied whole. Rotation = "rotate" (identity when absent); the loader zeroes the
-    // translation and never sets it.
+    Vector Position;
+    // The translation is zero.
     Transform Placement;
-    unsigned int PrevRing;          // "prev_ring"
-    unsigned int NextRing;          // "next_ring"
-    unsigned int Reputation;        // "reputation" (zero when absent)
+    unsigned int PrevRing;          // by nickname; 0 for none
+    unsigned int NextRing;          // by nickname; 0 for none
+    unsigned int Reputation;        // 0 for none
 };
 
-// One ring of a trade lane. Built by CSystemInfo::BuildTradeLanes from the loader's ring map
-// and by CSystemInfo::RebuildTradeLanes from the live ring objects.
 struct TradeLaneRing
 {
     unsigned int ObjectID;
     Vector Position;
-    Transform Placement;           // translation always zero
-    unsigned int Reputation;        // ring "reputation"; -1 from RebuildTradeLanes
+    Transform Placement;           // the translation is zero
+    unsigned int Reputation;        // -1 for a ring that is read from the live objects
 
-    // The empty ring: id 0, identity rotation, zero translation, reputation -1.
+    // Id 0 and reputation -1.
     void InitEmpty();
 };
 
-// Element of TradeLane::RingCandidates: the zones around one ring whose population can
-// attack the lane. Only CSystemInfo::RebuildTradeLanes writes it, from CollectRingCandidates.
+// The zones near a ring whose NPCs can attack the lane there.
 struct TradeLaneRingCandidates
 {
-    int RingIndex = 0;                                         // index into Rings
-    // {patrol zone, its tradelane_attack} for the zones near the ring with a patrol path
-    // whose population is partly hostile to the ring's faction.
+    int RingIndex = 0;
+    // Patrol zones with factions hostile to the owner of the ring, and their tradelane_attack.
     std::vector<std::pair<SystemZone*, float>> Candidates;
-    float MaxWeight = 0.0f;                                    // max of .second
+    float MaxWeight = 0.0f;                                    // the largest tradelane_attack
 };
 
-// A trade lane of the system, element of CSystemInfo's lane list. Default values from
-// BuildTradeLanes / RebuildTradeLanes.
 struct TradeLane
 {
-    std::vector<TradeLaneRing> Rings;          // prev_ring -> next_ring order
-    Vector StartPosition;                       // ring with no prev_ring (else unset)
-    Vector EndPosition;                         // ring with no next_ring (else unset)
-    Transform Placement;                       // rotation of the first ring taken
-    // The ids of the ships travelling the lane forward (towards the last ring) / backward.
-    // CSystemInfo::AddTradeLaneShip appends (GameSupport TRADELANE_ENTER), RemoveTradeLaneShip
-    // removes (GameSupport TRADELANE_EXIT, SpaceSupport).
+    std::vector<TradeLaneRing> Rings;          // from the first to the last
+    Vector StartPosition;
+    Vector EndPosition;
+    Transform Placement;                       // of one of the rings; only the rotation is used
+    // The ids of the ships that travel towards the last ring, and towards the first.
     std::vector<unsigned int> ForwardShips;
     std::vector<unsigned int> BackwardShips;
-    // The game time a ship last left ForwardShips / BackwardShips (RemoveTradeLaneShip); -1
-    // until then.
+    // Game time; -1 before the first ship leaves.
     float LastForwardLeaveTime = -1.0f;
     float LastBackwardLeaveTime = -1.0f;
-    float MaxWeight = 0.0f;                     // RebuildTradeLanes: max over RingCandidates
-    // The game time of the last trade-lane attack roll (SpawnTradeLaneAttack); 0 = never.
+    float MaxWeight = 0.0f;                     // the largest tradelane_attack of all rings
+    // Game time of the last chance for an attack; 0 for none yet.
     float LastAttackTime = 0.0f;
     std::vector<TradeLaneRingCandidates> RingCandidates;
 

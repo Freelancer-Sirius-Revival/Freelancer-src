@@ -1,5 +1,4 @@
-// The zones of a system (SystemZone), their vignette types and path labels, and the zone
-// enumerator that reads them (CSystemZoneEnumerator). The code is in SystemZoneEnumerator.cpp.
+// The zones of a system and the enumerator that reads them.
 //
 // Retail: Content.dll.
 
@@ -16,63 +15,55 @@
 struct CSystemInfo;
 struct ZonePathLabel;
 
-// SystemZone::VignetteType, the "vignette_type" of the zone, also the bits of a random
-// mission node's allowable_zone_types (CRmVignetteParams::AllowableZoneTypes).
+// vignette_type of a zone. A random mission allows a set of these bits.
 enum VignetteZoneType : unsigned int
 {
-    VIGNETTE_ZONE_OPEN = 1,        // the default ("open")
-    VIGNETTE_ZONE_FIELD = 2,       // "field"
-    VIGNETTE_ZONE_EXCLUSION = 4    // "exclusion"
+    VIGNETTE_ZONE_OPEN = 1,
+    VIGNETTE_ZONE_FIELD = 2,
+    VIGNETTE_ZONE_EXCLUSION = 4
 };
 
-// A zone of a system, element of CSystemInfo's zone list. Built by the zone enumerator
-// (CSystemZoneEnumerator::OnZone) and parsed by Parse.
 struct SystemZone
 {
-    unsigned int ZoneID = 0;            // the enumerated zone
-    IDString Nickname;                 // CreateID("nickname")
-    CSystemInfo* System = nullptr;      // the owning system
-    PatrolPath* Path = nullptr;        // the path of the zone's path_label (BuildPatrolPaths)
-    // True by default; on an encounter load, true only when the zone has neither population
-    // keys nor a path_label. A lawful or unlawful mission zone is kept either way.
+    unsigned int ZoneID = 0;
+    IDString Nickname;
+    CSystemInfo* System = nullptr;
+    PatrolPath* Path = nullptr;        // null without a path_label
+    // The zone has no population keys and no path_label. Always true when the encounters are not
+    // loaded.
     bool Unpopulated = true;
-    bool Tradelane = false;            // "Tradelane" ring zone, 10x longer than wide
-    bool Lawful = false;               // mission_type lawful, or a "vignette" nickname
+    bool Tradelane = false;            // a trade lane runs through it
+    bool Lawful = false;               // mission_type lawful, or "vignette" in the nickname
     bool Unlawful = false;             // mission_type unlawful
     VignetteZoneType VignetteType = VIGNETTE_ZONE_OPEN;
     ZonePopulation Population;
 
-    // The zone's centre moved by +/- half its y size along its own y axis.
-    // Always true.
+    // The ends of the zone along its y axis. Always true.
     bool GetPathEnds(Vector* outFirst, Vector* outSecond);
     void SetPath(PatrolPath* path);
     PatrolPath* GetPath();
-    // pub::Zone::GetPopulation(ZoneID) -- the zone's faction weights (the result code is
-    // ignored).
+    // The factions of the zone and their weights.
     WeightedVector<unsigned int> const* GetPopulationFactions();
-    // x87 result: 0 for an unpopulated zone, else Population.TradelaneAttack.
+    // 0 for a zone without population.
     float GetTradelaneAttack() const;
 
-    // Parse one [Zone] section into this zone / pathLabel; false = drop.
+    // Reads one [Zone] section. False when the zone is not needed.
     bool Parse(INIReader* reader, ZonePathLabel* pathLabel, bool loadEncounters);
 };
 
-// "path_label" record the enumerator collects for CSystemInfo::BuildPatrolPaths (the
-// loader's local vector).
+// The path_label of a zone, for CSystemInfo::BuildPatrolPaths.
 struct ZonePathLabel
 {
-    unsigned int ZoneID = 0;            // 0 = the zone had no path_label
-    IDString Label;                    // CreateID(value 0)
-    std::vector<int> Indices;           // values 1.., unique, in first-seen order
-    // The zone's two path ends, written by the PatrolPath ctor through
-    // SystemZone::GetPathEnds; the enumerator leaves them zero.
+    unsigned int ZoneID = 0;            // 0 without a path_label
+    IDString Label;
+    std::vector<int> Indices;           // each once, in the order of the file
+    // The ends of the zone, set by PatrolPath.
     Vector Start = {};
     Vector End = {};
-    unsigned int Usage = 0;             // "usage": PATH_USAGE_TRADE, PATH_USAGE_PATROL
-    bool MissionEligible = false;      // "mission_eligible"
+    unsigned int Usage = 0;             // PATH_USAGE_TRADE, PATH_USAGE_PATROL
+    bool MissionEligible = false;
 };
 
-// The CZoneEnumerator CSystemInfo::LoadFromReader hands to pub::System::EnumerateZones.
 struct CSystemZoneEnumerator : public pub::System::CZoneEnumerator
 {
     CSystemInfo* System;

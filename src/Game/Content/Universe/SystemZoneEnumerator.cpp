@@ -1,4 +1,4 @@
-// The zone enumerator that fills CSystemInfo's zones.
+// The zones of a system, read from its ini file.
 //
 // Retail: Content.dll.
 
@@ -20,7 +20,7 @@
 namespace
 {
 
-    // True when text contains word, letters compared without case.
+    // Ignores case.
     bool ContainsNoCase(char const* text, char const* word)
     {
         size_t const length = strlen(word);
@@ -32,8 +32,8 @@ namespace
         return false;
     }
 
-    // A zone that cuts an exclusion out of an asteroid field or a nebula: its property flags
-    // hold an exclusion bit or its nickname contains "exclusion".
+    // A zone that is cut out of an asteroid field or a nebula, found by its property flags or
+    // by "exclusion" in its nickname.
     bool IsExclusionZone(unsigned int zoneID, char const* nickname)
     {
         unsigned long properties = 0;
@@ -43,10 +43,10 @@ namespace
         return ContainsNoCase(nickname, "exclusion");
     }
 
-    // A "Tradelane" box zone is a trade lane zone when its z size exceeds this many times its x
-    // and y sizes.
+    // A box zone named Tradelane counts as a trade lane when it is longer than this many times
+    // its width and height.
     constexpr double TRADELANE_ZONE_LENGTH_RATIO = 10.0;
-    // The repop_time a value of 0 or below is replaced with.
+    // For a repop_time of 0 or less.
     constexpr float REPOP_TIME_FALLBACK_SECONDS = 1.0f;
 } // namespace
 
@@ -59,7 +59,7 @@ bool SystemZone::GetPathEnds(Vector* outFirst, Vector* outSecond)
     Matrix orientation;
     pub::Zone::GetOrientation(ZoneID, orientation);
 
-    // The zone transform and (0, y/2, 0).
+    // The ends of the zone along its y axis.
     Transform placement;
     for (int row = 0; row < 3; ++row)
     {
@@ -94,7 +94,6 @@ PatrolPath* SystemZone::GetPath()
     return Path;
 }
 
-// The result code of GetPopulation is not read.
 // Retail: 0x06fa7fb0
 WeightedVector<unsigned int> const* SystemZone::GetPopulationFactions()
 {
@@ -130,8 +129,7 @@ void CSystemZoneEnumerator::OnZone(unsigned int const* zoneID, INIReader* reader
     }
 }
 
-// Keep path and mission zones even without population data. On an encounter load,
-// population keys also qualify a zone.
+// A zone without population is kept only when it has a path_label or a mission_type.
 // Retail: 0x06fa7980
 bool SystemZone::Parse(INIReader* reader, ZonePathLabel* pathLabel, bool loadEncounters)
 {
@@ -148,8 +146,6 @@ bool SystemZone::Parse(INIReader* reader, ZonePathLabel* pathLabel, bool loadEnc
                 {
                     Vector size;
                     pub::Zone::GetSize(ZoneID, size);
-                    // Unordered skips. The product stays in x87 precision (not rounded to
-                    // float).
                     if ((double)size.x * TRADELANE_ZONE_LENGTH_RATIO < (double)size.z &&
                         (double)size.y * TRADELANE_ZONE_LENGTH_RATIO < (double)size.z)
                         Tradelane = true;
@@ -157,14 +153,14 @@ bool SystemZone::Parse(INIReader* reader, ZonePathLabel* pathLabel, bool loadEnc
             }
             else if (strstr(reader->GetValueString(), "vignette") != nullptr)
             {
-                // The exclusion zone of a vignette is no mission zone (GA-055).
+                // Not a mission zone, although its nickname contains "vignette" (GA-055).
                 if (!IsExclusionZone(ZoneID, reader->GetValueString()))
                     Lawful = true;
             }
         }
         else if (reader->IsValue("path_label"))
         {
-            // Label, then unique path indices from value 1 on.
+            // The label, then the indices.
             pathLabel->ZoneID = ZoneID;
             pathLabel->Label.ID = CreateID(reader->GetValueString(0));
             AppendUnique(&pathLabel->Indices, reader->GetValueInt(1));
@@ -194,7 +190,7 @@ bool SystemZone::Parse(INIReader* reader, ZonePathLabel* pathLabel, bool loadEnc
         }
         else if (reader->IsValue("faction"))
         {
-            // Recognised and ignored.
+            // Read by Common.
         }
         else if (reader->IsValue("density"))
         {
@@ -202,14 +198,13 @@ bool SystemZone::Parse(INIReader* reader, ZonePathLabel* pathLabel, bool loadEnc
         }
         else if (reader->IsValue("repop_time"))
         {
-            // A value <= 0 becomes 1.0 (NaN stays).
             Population.RepopTime = reader->GetValueFloat(0);
             if (Population.RepopTime <= 0.0f)
                 Population.RepopTime = REPOP_TIME_FALLBACK_SECONDS;
         }
         else if (reader->IsValue("mission_type"))
         {
-            // unlawful is not reset first.
+            // Unlawful is kept from an earlier line.
             Lawful = false;
             unsigned int index = 0;
             while (!reader->IsValueEmpty(index))
@@ -234,7 +229,6 @@ bool SystemZone::Parse(INIReader* reader, ZonePathLabel* pathLabel, bool loadEnc
         }
         else if (loadEncounters)
         {
-            // The return value is not used.
             Population.ParseValue(reader, System, this);
         }
     }
