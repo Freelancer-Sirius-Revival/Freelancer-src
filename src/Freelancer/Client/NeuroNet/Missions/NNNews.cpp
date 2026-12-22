@@ -65,7 +65,7 @@ namespace
     // writes it.
     char const* s_NewsTickerStyle = "NewsTicker";
 
-    // The seven paths Create stores into m_IconPaths, in that order.
+    // The icon meshes by news category.
     char const* const NEWS_ICON_MESHES[NEWS_ICON_COUNT] = {
         HEADLINE_ICON_MESH,
         "Interface\\NeuroNet\\NewsVendor\\NEWS_missioncriticalnews.3db",
@@ -75,7 +75,7 @@ namespace
         "Interface\\NeuroNet\\NewsVendor\\NEWS_faction.3db",
         "Interface\\NeuroNet\\NewsVendor\\NEWS_universe.3db",
     };
-    // The seven tooltip ids Create stores into m_IconIDs.
+    // The icons' tooltip ids by news category.
     int const NEWS_ICON_IDS[NEWS_ICON_COUNT] = {
         IDS_TIP_HEADLINE_NEWS, IDS_TIP_MISSION_CRITICAL_NEWS, IDS_TIP_WORLD_NEWS,
         IDS_TIP_MISSION_LEAD_NEWS, IDS_TIP_SYSTEM_NEWS, IDS_TIP_FACTION_NEWS,
@@ -100,34 +100,27 @@ namespace
     {
         return reinterpret_cast<uintptr_t>(pointer);
     }
-} // namespace
 
-// The icon of a news category for RefreshRows and ShowSelected; unsigned compare.
-void CNNNews::NewsIconFor(unsigned category, char const** outPath, int* outIDs) const
-{
-    *outPath = m_IconPaths[0];
-    *outIDs = NEWS_DEFAULT_ICON_IDS;
-    if (category < m_IconPathCount)
+    // The icon mesh and tooltip ids of a news category, the default ones past the table.
+    void NewsIconFor(unsigned category, char const** outPath, int* outIDs)
     {
-        *outPath = m_IconPaths[category];
-        *outIDs = m_IconIDs[category];
+        *outPath = NEWS_ICON_MESHES[0];
+        *outIDs = NEWS_DEFAULT_ICON_IDS;
+        if (category < (unsigned)NEWS_ICON_COUNT)
+        {
+            *outPath = NEWS_ICON_MESHES[category];
+            *outIDs = NEWS_ICON_IDS[category];
+        }
     }
-}
+} // namespace
 
 // Retail: 0x004a3ff0
 CNNNews::CNNNews()
-    : m_TickerText(nullptr)
-    , m_TickerWidths(nullptr)
-    , m_TickerLength(0)
-    , m_TickerScroll(0.0f)
+    : m_TickerScroll(0.0f)
     , m_TickerIndex(0)
     , m_VideoTexture(nullptr)
     , m_ScrollOffset(0)
     , m_Selected(0)
-    , m_News(nullptr)
-    , m_NewsCount(0)
-    , m_IconPaths(nullptr)
-    , m_IconPathCount(0)
     , m_Hovered(-1)
     , m_Clicked(0)
     , m_OpenSoundPlaying(false)
@@ -142,10 +135,6 @@ CNNNews::~CNNNews()
 {
     if (m_OpenSoundPlaying)
         StopClientSoundArch(LookupClientSoundArch(&m_OpenSound));
-    delete[] m_News;
-    ::operator delete(static_cast<void*>(m_IconPaths));
-    free(m_TickerText);
-    ::operator delete(static_cast<void*>(m_TickerWidths));
     MallocStrfree(&m_VideoTexture);
     m_VideoMaterial.Release();
     m_VideoMaterial.Reset();
@@ -166,7 +155,7 @@ void CNNNews::RevealSelected()
 {
     // The selection lies past the list when the base has no news left: the server can remove
     // news after the NavBar showed the news button.
-    if (m_Selected < 0 || m_Selected >= m_NewsCount)
+    if (m_Selected < 0 || m_Selected >= (int)m_News.size())
         return;
     NewsBroadcastProperties const& item = m_News[m_Selected];
     KnowledgeMapRevealFmtStr(&item.Headline);
@@ -320,13 +309,6 @@ bool CNNNews::Create(CWin3D* newParent, void* data)
     SetOffset(0.0f, 0.0f, 0.0f);
     SetPosition(&Placement.translation);
 
-    m_IconPathCount = NEWS_ICON_COUNT;
-    m_IconPaths = static_cast<char const**>(::operator new(NEWS_ICON_COUNT * sizeof(char const*)));
-    for (int index = 0; index < NEWS_ICON_COUNT; ++index)
-        m_IconPaths[index] = NEWS_ICON_MESHES[index];
-    for (int index = 0; index < NEWS_ICON_COUNT; ++index)
-        m_IconIDs[index] = NEWS_ICON_IDS[index];
-
     LoadNews();
     BuildTicker();
     RefreshRows();
@@ -357,16 +339,12 @@ void CNNNews::LoadNews()
     while (bucket->List.Traverse(node, true))
         ++count;
 
-    m_News = new NewsBroadcastProperties[count];
-    m_NewsCount = count;
+    m_News.clear();
+    m_News.reserve((size_t)count);
+    std::vector<bool> taken((size_t)count);
 
-    bool* const taken = static_cast<bool*>(::operator new((size_t)count));
-    if (count > 0)
-        memset(taken, 0, (size_t)count);
-
-    // Four passes over the nodes in list order, each copying the not-yet-taken nodes that pass
-    // its test into the next slot.
-    int next = 0;
+    // Four passes over the nodes in list order, each appending the not-yet-taken nodes that pass
+    // its test.
     for (int pass = 0; pass < SORT_PASS_COUNT; ++pass)
     {
         node = nullptr;
@@ -386,16 +364,14 @@ void CNNNews::LoadNews()
             }
             if (!take)
                 continue;
-            m_News[next] = item;
-            ++next;
+            m_News.push_back(item);
             taken[index] = true;
         }
     }
 
     m_ScrollOffset = 0;
     m_Selected = 0;
-    m_Scroll->SetScrollRange(0, m_NewsCount - 1);
-    ::operator delete(static_cast<void*>(taken));
+    m_Scroll->SetScrollRange(0, (int)m_News.size() - 1);
 }
 
 // Retail: 0x004a5270
@@ -403,7 +379,7 @@ void CNNNews::RefreshRows()
 {
     wchar_t buffer[0x400];
     int row = 0;
-    for (int index = m_ScrollOffset; index < m_NewsCount; ++index)
+    for (int index = m_ScrollOffset; index < (int)m_News.size(); ++index)
     {
         NewsBroadcastProperties const& item = m_News[index];
         CWinControl* const controls[ROW_CONTROL_COUNT] = {m_HeadlineIcons[row], m_IconFrames[row], m_HeadlineBoxes[row],
@@ -452,7 +428,7 @@ void CNNNews::RefreshRows()
             controls[slot]->Disable();
         for (int slot = 0; slot < ROW_CONTROL_COUNT; ++slot)
             controls[slot]->Hide();
-        m_HeadlineIcons[row]->SetMesh(m_IconPaths[0], nullptr);
+        m_HeadlineIcons[row]->SetMesh(NEWS_ICON_MESHES[0], nullptr);
         m_HeadlineBoxes[row]->SetTextIDs(NO_TEXT);
         m_Headlines[row]->SetTextIDs(NO_TEXT);
     }
@@ -463,7 +439,7 @@ void CNNNews::RefreshRows()
 void CNNNews::ShowSelected()
 {
     // The selection lies past the list when the base has no news left (see RevealSelected).
-    if (m_Selected == -1 || m_Selected >= m_NewsCount)
+    if (m_Selected == -1 || m_Selected >= (int)m_News.size())
         return;
 
     wchar_t buffer[0x1000];
@@ -528,9 +504,8 @@ void CNNNews::BuildTicker()
     do
     {
         // Every Breaking news item, when it still fits.
-        for (int index = 0; index < m_NewsCount; ++index)
+        for (NewsBroadcastProperties const& item : m_News)
         {
-            NewsBroadcastProperties const& item = m_News[index];
             if (!item.Breaking)
                 continue;
             item.Headline.Sprintf(part, (int)(sizeof(part) / sizeof(part[0])));
@@ -587,10 +562,10 @@ void CNNNews::BuildTicker()
     } while (total != 0 && total < TICKER_MIN_CHARS);
 
     // A width per character from the ticker font.
-    m_TickerText = _wcsdup(tickerBuffer);
-    m_TickerLength = (int)wcslen(m_TickerText);
-    m_TickerWidths = static_cast<int*>(::operator new((size_t)m_TickerLength * sizeof(*m_TickerWidths)));
-    FindMenuFontImp(s_NewsTickerStyle)->GetCharWidths(m_TickerText, -1, m_TickerWidths);
+    m_TickerText = tickerBuffer;
+    m_TickerWidths.assign(m_TickerText.length(), 0);
+    FindMenuFontImp(s_NewsTickerStyle)
+        ->GetCharWidths(m_TickerText.c_str(), (int)m_TickerText.length(), m_TickerWidths.data());
 
     TickerShow(0, 0.0f);
 }
@@ -599,7 +574,7 @@ void CNNNews::BuildTicker()
 // Retail: 0x004a5ca0
 void CNNNews::TickerShow(int start, float offset)
 {
-    if (m_TickerLength == 0)
+    if (m_TickerText.empty())
         return;
 
     // Every value here is exact in double (an integer-valued float, integer widths, a 24-bit
@@ -611,20 +586,17 @@ void CNNNews::TickerShow(int start, float offset)
     // Characters from start (wrapping) while fewer than TICKER_VIEW_CHARS are taken and x is
     // below limit (unordered stops).
     int count = 0;
-    if (m_TickerLength > 0)
+    do
     {
-        do
-        {
-            int const index = (count + start) % m_TickerLength;
-            if (count >= TICKER_VIEW_CHARS)
-                break;
-            if (!(x < limit))
-                break;
-            m_TickerView[count] = m_TickerText[index];
-            x += (double)m_TickerWidths[index];
-            ++count;
-        } while (count < m_TickerLength);
-    }
+        int const index = (count + start) % (int)m_TickerText.length();
+        if (count >= TICKER_VIEW_CHARS)
+            break;
+        if (!(x < limit))
+            break;
+        m_TickerView[count] = m_TickerText[index];
+        x += (double)m_TickerWidths[index];
+        ++count;
+    } while (count < (int)m_TickerText.length());
 
     m_TickerView[count] = L'\0';
     float const overhang = (float)(x - limit);
@@ -674,7 +646,7 @@ void CNNNews::Update()
 {
     // The frame time scrolls the ticker TICKER_PIXELS_PER_SECOND.
     double const dt = GetClientFrameTimeCapped();
-    if (m_TickerLength != 0)
+    if (!m_TickerText.empty())
     {
         m_TickerScroll = (float)(dt * TICKER_PIXELS_PER_SECOND + (double)m_TickerScroll);
 
@@ -687,7 +659,7 @@ void CNNNews::Update()
                 m_TickerScroll = (float)((double)m_TickerScroll -
                                                   (double)width);
                 ++m_TickerIndex;
-                if (!(m_TickerIndex < m_TickerLength))
+                if (!(m_TickerIndex < (int)m_TickerText.length()))
                     m_TickerIndex = 0;
                 width = m_TickerWidths[m_TickerIndex];
             } while ((double)width <= (double)m_TickerScroll);

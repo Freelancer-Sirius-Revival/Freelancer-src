@@ -59,7 +59,7 @@ namespace
         IDS_MISSION_TYPE_ASSASSINATE, IDS_MISSION_TYPE_DESTROY_CONTRABAND,
         IDS_MISSION_TYPE_CAPTURE_PRISONER, IDS_MISSION_TYPE_TRACTOR_LOOT};
 
-    // The seven paths Create stores into m_IconPaths, in that order.
+    // The icon meshes by mission class.
     char const* const MISSION_ICON_MESHES[MISSION_VENDOR_ICON_COUNT] = {
         HEADLINE_ICON_MESH,
         "Interface\\NeuroNet\\MissionVendor\\MV_missiondestroy.3db",
@@ -141,10 +141,6 @@ CNNMissionVendor::CNNMissionVendor()
     : m_CloseRequested(false)
     , m_ScrollOffset(0)
     , m_Selected(0)
-    , m_Offers(nullptr)
-    , m_OfferCount(0)
-    , m_IconPaths(nullptr)
-    , m_IconPathCount(0)
 {
     m_StatusText.Reset();
     m_VideoTexture.clear();
@@ -159,8 +155,6 @@ CNNMissionVendor::CNNMissionVendor()
 CNNMissionVendor::~CNNMissionVendor()
 {
     m_StatusText.Destroy();
-    delete[] m_Offers;
-    ::operator delete(static_cast<void*>(m_IconPaths));
     ResetVideo();
     DALib::g_MaterialLib->DeleteGroup(m_MaterialGroup);
 }
@@ -383,10 +377,6 @@ bool CNNMissionVendor::Create(CWin3D* newParent, void* data)
     }
 
     DrawLayer = NN_LAYER_PANEL;
-    m_IconPathCount = MISSION_VENDOR_ICON_COUNT;
-    m_IconPaths = static_cast<char const**>(::operator new(MISSION_VENDOR_ICON_COUNT * sizeof(char const*)));
-    for (int index = 0; index < MISSION_VENDOR_ICON_COUNT; ++index)
-        m_IconPaths[index] = MISSION_ICON_MESHES[index];
 
     LoadOffers();
     RefreshRows();
@@ -404,21 +394,14 @@ void CNNMissionVendor::LoadOffers()
     // The offers of the base the player is in.
     MirrorPropertyBucket<MissionVendorProperties>* const bucket =
         GetClientLocationBaseMissionOffers(GetClientLocationCurrentBase());
-    int const count = CountOffers(bucket);
-
-    m_Offers = new MissionVendorProperties[count];
-    m_OfferCount = count;
-
+    m_Offers.clear();
     MetaNode<MissionVendorProperties>* node = nullptr;
-    for (int index = 0; index < count; ++index)
-    {
-        bucket->List.Traverse(node, true);
-        m_Offers[index] = *node->Data;
-    }
+    while (bucket->List.Traverse(node, true))
+        m_Offers.push_back(*node->Data);
 
     m_ScrollOffset = 0;
     m_Selected = 0;
-    m_SummaryScroll->SetScrollRange(0, m_OfferCount - 1);
+    m_SummaryScroll->SetScrollRange(0, (int)m_Offers.size() - 1);
 }
 
 // Retail: 0x0048c8a0
@@ -426,7 +409,7 @@ void CNNMissionVendor::RefreshRows()
 {
     wchar_t buffer[TEXT_BUFFER_CHARS];
     int row = 0;
-    for (int index = m_ScrollOffset; index < m_OfferCount; ++index)
+    for (int index = m_ScrollOffset; index < (int)m_Offers.size(); ++index)
     {
         MissionVendorProperties const& offer = m_Offers[index];
         CWinControl* const controls[ROW_CONTROL_COUNT] = {m_SummaryIcons[row], m_IconFrames[row], m_SummaryBoxes[row],
@@ -438,11 +421,11 @@ void CNNMissionVendor::RefreshRows()
             controls[slot]->Show();
 
         // An unknown class keeps path 0 and ids 0 (unsigned compare).
-        char const* path = m_IconPaths[0];
+        char const* path = MISSION_ICON_MESHES[0];
         int ids = 0;
-        if (offer.MissionClass < m_IconPathCount)
+        if (offer.MissionClass < (unsigned)MISSION_VENDOR_ICON_COUNT)
         {
-            path = m_IconPaths[offer.MissionClass];
+            path = MISSION_ICON_MESHES[offer.MissionClass];
             ids = MISSION_VENDOR_ICON_IDS[offer.MissionClass];
         }
         m_SummaryIcons[row]->SetMesh(path, nullptr);
@@ -476,7 +459,7 @@ void CNNMissionVendor::RefreshRows()
             controls[slot]->Disable();
         for (int slot = 0; slot < ROW_CONTROL_COUNT; ++slot)
             controls[slot]->Hide();
-        m_SummaryIcons[row]->SetMesh(m_IconPaths[0], nullptr);
+        m_SummaryIcons[row]->SetMesh(MISSION_ICON_MESHES[0], nullptr);
         m_SummaryBoxes[row]->SetTextIDs(NO_TEXT);
         m_SummaryDests[row]->SetTextIDs(NO_TEXT);
         m_SummaryTitles[row]->SetTextIDs(NO_TEXT);
@@ -533,11 +516,11 @@ void CNNMissionVendor::UpdateVideo()
         g_Fdump(FDUMP_ERROR, NO_MATERIAL_IN_VENDOR, __FILE__, __LINE__, VIDEO_MATERIAL_NAME);
     m_VideoMaterial.Swap(m_VideoTexture.c_str(), VIDEO_TEXTURE_LIBRARY);
 
-    char const* path = m_IconPaths[0];
+    char const* path = MISSION_ICON_MESHES[0];
     int ids = 0;
-    if (offer.MissionClass < m_IconPathCount)
+    if (offer.MissionClass < (unsigned)MISSION_VENDOR_ICON_COUNT)
     {
-        path = m_IconPaths[offer.MissionClass];
+        path = MISSION_ICON_MESHES[offer.MissionClass];
         ids = MISSION_VENDOR_ICON_IDS[offer.MissionClass];
     }
     m_MissionIcon->SetMesh(path, nullptr);

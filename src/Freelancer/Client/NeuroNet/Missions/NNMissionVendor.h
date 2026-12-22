@@ -18,6 +18,7 @@
 
 #include <stdint.h>
 #include <string>
+#include <vector>
 
 class MissionVendorAcceptanceInfo;
 class MissionVendorProperties;
@@ -69,10 +70,7 @@ private:
     int m_ScrollOffset;                     // first offer in row 0
     int m_Selected;                         // offer index, -1 none
     FmtStr m_StatusText;                    // the full text without a selection
-    MissionVendorProperties* m_Offers;      // new[] copy of the bucket
-    int m_OfferCount;
-    char const** m_IconPaths;               // mesh paths indexed by mission class
-    unsigned m_IconPathCount;               // 7
+    std::vector<MissionVendorProperties> m_Offers; // copy of the bucket
     CWinControl* m_AcceptButton;            // "MissionVendorAcceptButton"
     CWinControl* m_CloseButton;             // "MissionVendorCloseButton"
     CWinControl* m_SummaryIcons[MISSION_VENDOR_ROWS];         // "MissionVendorSummaryIcon%d"

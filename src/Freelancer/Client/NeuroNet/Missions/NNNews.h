@@ -18,6 +18,8 @@
 #include "Common/FLIDMaker.h"
 
 #include <stdint.h>
+#include <string>
+#include <vector>
 
 class NewsBroadcastProperties;
 class CNNButtonControl;
@@ -57,9 +59,8 @@ private:
     static constexpr int TICKER_VIEW_CHARS = 0x100;
 
     Vector m_BasePosition;                  // {0, -0.1, -1.498}, set by Create
-    wchar_t* m_TickerText;                  // _wcsdup (CRT free)
-    int* m_TickerWidths;                    // width of each ticker character in pixels
-    int m_TickerLength;
+    std::wstring m_TickerText;
+    std::vector<int> m_TickerWidths;        // width of each ticker character in pixels
     float m_TickerScroll;                   // pixels into m_TickerText[m_TickerIndex]
     int m_TickerIndex;                      // first character shown
     wchar_t m_TickerView[TICKER_VIEW_CHARS + 2];    // the visible slice and its NUL
@@ -69,11 +70,7 @@ private:
     SwappedMaterial m_VideoMaterial;        // "MV_vidmaterial"
     int m_ScrollOffset;                     // first item in row 0
     int m_Selected;                         // item index, -1 none
-    NewsBroadcastProperties* m_News;        // new[] sorted copy of the bucket
-    int m_NewsCount;
-    char const** m_IconPaths;               // mesh paths indexed by news category
-    unsigned m_IconPathCount;               // 7
-    int m_IconIDs[NEWS_ICON_COUNT];                       // the icons' tooltip ids
+    std::vector<NewsBroadcastProperties> m_News; // sorted copy of the bucket
     CNNButtonControl* m_CloseButton;        // "NewsCloseButton"
     CNNTextControl* m_Ticker;               // "NewsTicker"
     CNNStaticControl* m_HeadlineIcons[NEWS_ROWS];   // "NewsHeadlineIcon%d"
@@ -108,9 +105,6 @@ private:
     void RevealSelected();
     // The control of a row in a column of row controls, null for a row outside 0..4.
     static CWinControl* RowControl(CWinControl* const (&column)[NEWS_ROWS], int row);
-
-    // The icon mesh path and tooltip ids of a news category (the default ones past the table).
-    void NewsIconFor(unsigned category, char const** outPath, int* outIDs) const;
 
     CNNNews(CNNNews const&) = delete;
     CNNNews& operator=(CNNNews const&) = delete;
