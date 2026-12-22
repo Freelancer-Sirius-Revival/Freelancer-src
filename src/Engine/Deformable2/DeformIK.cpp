@@ -200,17 +200,17 @@ namespace
         return -magnitude;
     }
 
-    // The matrix a becomes the left singular vectors, v the right ones. superDiagonal is only used
+    // The matrix A becomes the left singular vectors, V the right ones. SuperDiagonal is only used
     // between the steps.
     struct SvdState
     {
-        float* a;
-        float* v;
-        float* singularValues;
-        float superDiagonal[SVD_MAX_DIM];
-        int rowCount;
-        int colCount;
-        float norm;   // the largest |singular value| + |super diagonal|
+        float* A;
+        float* V;
+        float* SingularValues;
+        float SuperDiagonal[SVD_MAX_DIM];
+        int RowCount;
+        int ColCount;
+        float Norm;   // the largest |singular value| + |super diagonal|
     };
 
     void RotateColumns(float* cells, int rowCount, int i, int j, double cosValue, double sinValue)
@@ -227,19 +227,19 @@ namespace
     // The reflection that makes the elements of column i below the diagonal 0.
     void HouseholderColumn(SvdState& s, int i, float* g, double* scale)
     {
-        float* const a = s.a;
+        float* const a = s.A;
         const int l = i + 1;
         *g = 0.0f;
         *scale = 0.0;
-        if (i >= s.rowCount)
+        if (i >= s.RowCount)
             return;
-        for (int k = i; k < s.rowCount; ++k)
+        for (int k = i; k < s.RowCount; ++k)
             *scale += std::fabs((double)SvdCell(a, k, i));
         if (*scale == 0.0)
             return;
         double sum = 0.0;
         const double inv = 1.0 / *scale;
-        for (int k = i; k < s.rowCount; ++k)
+        for (int k = i; k < s.RowCount; ++k)
         {
             const double scaled = inv * (double)SvdCell(a, k, i);
             SvdCell(a, k, i) = (float)scaled;
@@ -250,36 +250,36 @@ namespace
         const double h = (double)f * (double)*g - sum;
         SvdCell(a, i, i) = (float)((double)f - (double)*g);
         const double hInv = 1.0 / h;
-        for (int j = l; j < s.colCount; ++j)
+        for (int j = l; j < s.ColCount; ++j)
         {
             double dot = 0.0;
-            for (int k = i; k < s.rowCount; ++k)
+            for (int k = i; k < s.RowCount; ++k)
                 dot += (double)SvdCell(a, k, j) * (double)SvdCell(a, k, i);
             const float factor = (float)(hInv * dot);
-            for (int k = i; k < s.rowCount; ++k)
+            for (int k = i; k < s.RowCount; ++k)
                 SvdCell(a, k, j) = (float)((double)factor * SvdCell(a, k, i) +
                                            (double)SvdCell(a, k, j));
         }
-        for (int k = i; k < s.rowCount; ++k)
+        for (int k = i; k < s.RowCount; ++k)
             SvdCell(a, k, i) = (float)(*scale * (double)SvdCell(a, k, i));
     }
 
     // The reflection that makes the elements of row i to the right of the super diagonal 0.
     void HouseholderRow(SvdState& s, int i, float* g, double* scale)
     {
-        float* const a = s.a;
+        float* const a = s.A;
         const int l = i + 1;
         *g = 0.0f;
         *scale = 0.0;
-        if (i >= s.rowCount || l >= s.colCount)
+        if (i >= s.RowCount || l >= s.ColCount)
             return;
-        for (int k = l; k < s.colCount; ++k)
+        for (int k = l; k < s.ColCount; ++k)
             *scale += std::fabs((double)SvdCell(a, i, k));
         if (*scale == 0.0)
             return;
         double sum = 0.0;
         const double inv = 1.0 / *scale;
-        for (int k = l; k < s.colCount; ++k)
+        for (int k = l; k < s.ColCount; ++k)
         {
             const double scaled = inv * (double)SvdCell(a, i, k);
             SvdCell(a, i, k) = (float)scaled;
@@ -292,92 +292,92 @@ namespace
         const float h = (float)(gd * (double)f - (double)sumF);
         SvdCell(a, i, l) = (float)((double)f - (double)*g);
         const double hInv = 1.0 / (double)h;
-        for (int k = l; k < s.colCount; ++k)
-            s.superDiagonal[k] = (float)(hInv * (double)SvdCell(a, i, k));
-        for (int j = l; j < s.rowCount; ++j)
+        for (int k = l; k < s.ColCount; ++k)
+            s.SuperDiagonal[k] = (float)(hInv * (double)SvdCell(a, i, k));
+        for (int j = l; j < s.RowCount; ++j)
         {
             double dot = 0.0;
-            for (int k = l; k < s.colCount; ++k)
+            for (int k = l; k < s.ColCount; ++k)
                 dot += (double)SvdCell(a, i, k) * (double)SvdCell(a, j, k);
-            for (int k = l; k < s.colCount; ++k)
-                SvdCell(a, j, k) = (float)(dot * (double)s.superDiagonal[k] +
+            for (int k = l; k < s.ColCount; ++k)
+                SvdCell(a, j, k) = (float)(dot * (double)s.SuperDiagonal[k] +
                                            (double)SvdCell(a, j, k));
         }
-        for (int k = l; k < s.colCount; ++k)
+        for (int k = l; k < s.ColCount; ++k)
             SvdCell(a, i, k) = (float)(*scale * (double)SvdCell(a, i, k));
     }
 
     void AccumulateRight(SvdState& s)
     {
-        float* const a = s.a;
-        float* const v = s.v;
+        float* const a = s.A;
+        float* const v = s.V;
         float g = 0.0f;
-        int l = s.colCount;
-        for (int i = s.colCount - 1; i >= 0; --i)
+        int l = s.ColCount;
+        for (int i = s.ColCount - 1; i >= 0; --i)
         {
             if (g != 0.0f)
             {
                 const double gInv = 1.0 / (double)g;
-                for (int j = l; j < s.colCount; ++j)
+                for (int j = l; j < s.ColCount; ++j)
                     SvdCell(v, j, i) = (float)((double)SvdCell(a, i, j) /
                                                (double)SvdCell(a, i, l) * gInv);
-                for (int j = l; j < s.colCount; ++j)
+                for (int j = l; j < s.ColCount; ++j)
                 {
                     double dot = 0.0;
-                    for (int k = l; k < s.colCount; ++k)
+                    for (int k = l; k < s.ColCount; ++k)
                         dot += (double)SvdCell(v, k, j) * (double)SvdCell(a, i, k);
-                    for (int k = l; k < s.colCount; ++k)
+                    for (int k = l; k < s.ColCount; ++k)
                         SvdCell(v, k, j) = (float)(dot * (double)SvdCell(v, k, i) +
                                                    (double)SvdCell(v, k, j));
                 }
             }
-            for (int j = l; j < s.colCount; ++j)
+            for (int j = l; j < s.ColCount; ++j)
             {
                 SvdCell(v, j, i) = 0.0f;
                 SvdCell(v, i, j) = 0.0f;
             }
             SvdCell(v, i, i) = 1.0f;
-            g = s.superDiagonal[i];
+            g = s.SuperDiagonal[i];
             l = i;
         }
     }
 
     void AccumulateLeft(SvdState& s)
     {
-        float* const a = s.a;
-        const int minDim = (s.rowCount < s.colCount) ? s.rowCount : s.colCount;
+        float* const a = s.A;
+        const int minDim = (s.RowCount < s.ColCount) ? s.RowCount : s.ColCount;
         for (int i = minDim - 1; i >= 0; --i)
         {
             const int l = i + 1;
-            const float value = s.singularValues[i];
-            for (int j = l; j < s.colCount; ++j)
+            const float value = s.SingularValues[i];
+            for (int j = l; j < s.ColCount; ++j)
                 SvdCell(a, i, j) = 0.0f;
             if (value != 0.0f)
             {
                 const float gInv = (float)(1.0 / (double)value);
-                for (int j = l; j < s.colCount; ++j)
+                for (int j = l; j < s.ColCount; ++j)
                 {
                     double dot = 0.0;
-                    for (int k = l; k < s.rowCount; ++k)
+                    for (int k = l; k < s.RowCount; ++k)
                         dot += (double)SvdCell(a, k, i) * (double)SvdCell(a, k, j);
                     const float factor = (float)(dot / (double)SvdCell(a, i, i) * (double)gInv);
-                    for (int k = i; k < s.rowCount; ++k)
+                    for (int k = i; k < s.RowCount; ++k)
                         SvdCell(a, k, j) = (float)((double)factor * SvdCell(a, k, i) +
                                                    (double)SvdCell(a, k, j));
                 }
-                for (int k = i; k < s.rowCount; ++k)
+                for (int k = i; k < s.RowCount; ++k)
                     SvdCell(a, k, i) = (float)((double)gInv * (double)SvdCell(a, k, i));
             }
             else
             {
-                for (int k = i; k < s.rowCount; ++k)
+                for (int k = i; k < s.RowCount; ++k)
                     SvdCell(a, k, i) = 0.0f;
             }
             SvdCell(a, i, i) = (float)((double)SvdCell(a, i, i) + 1.0);
         }
     }
 
-    // Clears superDiagonal[l] to [k], because the singular value l - 1 is nearly 0.
+    // Clears SuperDiagonal[l] to [k], because the singular value l - 1 is nearly 0.
     void CancelSuperDiagonal(SvdState& s, int l, int k)
     {
         const int nm = l - 1;
@@ -385,25 +385,25 @@ namespace
         double sinValue = 1.0;
         for (int row = l; row <= k; ++row)
         {
-            const float f = (float)(sinValue * (double)s.superDiagonal[row]);
-            s.superDiagonal[row] = (float)((double)cosValue * s.superDiagonal[row]);
-            if (SvdIsNegligible(SvdAbs(f), s.norm))
+            const float f = (float)(sinValue * (double)s.SuperDiagonal[row]);
+            s.SuperDiagonal[row] = (float)((double)cosValue * s.SuperDiagonal[row]);
+            if (SvdIsNegligible(SvdAbs(f), s.Norm))
                 break;
-            const float g = s.singularValues[row];
+            const float g = s.SingularValues[row];
             const double hyp = SvdPythag(f, g);
-            s.singularValues[row] = (float)hyp;
+            s.SingularValues[row] = (float)hyp;
             const double hInv = 1.0 / hyp;
             cosValue = (float)((double)g * hInv);
             sinValue = -(hInv * (double)f);
-            RotateColumns(s.a, s.rowCount, nm, row, cosValue, sinValue);
+            RotateColumns(s.A, s.RowCount, nm, row, cosValue, sinValue);
         }
     }
 
     // One QR step over the singular values l to k.
     void QrSweep(SvdState& s, int l, int k)
     {
-        float* const w = s.singularValues;
-        float* const rv1 = s.superDiagonal;
+        float* const w = s.SingularValues;
+        float* const rv1 = s.SuperDiagonal;
         const float z = w[k];
         float x = w[l];
         const int nm = k - 1;
@@ -435,7 +435,7 @@ namespace
             g = (float)((double)cosValue * g - (double)x * sinValue);
             h = (float)((double)y * sinValue);
             y = (float)((double)y * cosValue);
-            RotateColumns(s.v, s.colCount, j, next, cosValue, sinValue);
+            RotateColumns(s.V, s.ColCount, j, next, cosValue, sinValue);
             zd = SvdPythag(f, h);
             w[j] = (float)zd;
             if (zd != 0.0)
@@ -446,7 +446,7 @@ namespace
             }
             f = (float)((double)y * sinValue + (double)cosValue * g);
             x = (float)((double)y * cosValue - (double)sinValue * g);
-            RotateColumns(s.a, s.rowCount, j, next, cosValue, sinValue);
+            RotateColumns(s.A, s.RowCount, j, next, cosValue, sinValue);
         }
         w[k] = x;
         rv1[l] = 0.0f;
@@ -458,17 +458,17 @@ namespace
     {
         for (int iteration = 1;; ++iteration)
         {
-            // Find the start of the part that is not split yet. superDiagonal[0] is always 0.
+            // Find the start of the part that is not split yet. SuperDiagonal[0] is always 0.
             bool cancel = true;
             int l = k;
             while (l >= 0)
             {
-                if (SvdIsNegligible(SvdAbs(s.superDiagonal[l]), s.norm))
+                if (SvdIsNegligible(SvdAbs(s.SuperDiagonal[l]), s.Norm))
                 {
                     cancel = false;
                     break;
                 }
-                if (SvdIsNegligible(SvdAbs(s.singularValues[l - 1]), s.norm))
+                if (SvdIsNegligible(SvdAbs(s.SingularValues[l - 1]), s.Norm))
                     break;
                 l -= 1;
             }
@@ -477,12 +477,12 @@ namespace
 
             if (l == k)
             {
-                const float z = s.singularValues[k];
+                const float z = s.SingularValues[k];
                 if ((double)z < 0.0)
                 {
-                    s.singularValues[k] = -z;
-                    for (int j = 0; j < s.colCount; ++j)
-                        SvdCell(s.v, j, k) = -SvdCell(s.v, j, k);
+                    s.SingularValues[k] = -z;
+                    for (int j = 0; j < s.ColCount; ++j)
+                        SvdCell(s.V, j, k) = -SvdCell(s.V, j, k);
                 }
                 return true;
             }
@@ -499,30 +499,30 @@ namespace
 bool SvdMatrix::SvdCmp(float* a, float* singularValues, float* v)
 {
     SvdState s;
-    s.a = a;
-    s.v = v;
-    s.singularValues = singularValues;
-    s.rowCount = m_RowCount;
-    s.colCount = m_ColCount;
-    s.norm = 0.0f;
+    s.A = a;
+    s.V = v;
+    s.SingularValues = singularValues;
+    s.RowCount = m_RowCount;
+    s.ColCount = m_ColCount;
+    s.Norm = 0.0f;
 
     float g = 0.0f;
     double scale = 0.0;
-    for (int i = 0; i < s.colCount; ++i)
+    for (int i = 0; i < s.ColCount; ++i)
     {
-        s.superDiagonal[i] = (float)(scale * (double)g);
+        s.SuperDiagonal[i] = (float)(scale * (double)g);
         HouseholderColumn(s, i, &g, &scale);
         singularValues[i] = (float)(scale * (double)g);
         HouseholderRow(s, i, &g, &scale);
         const float rowNorm = (float)(std::fabs((double)singularValues[i]) +
-                                      std::fabs((double)s.superDiagonal[i]));
-        if (!(s.norm > rowNorm))
-            s.norm = rowNorm;
+                                      std::fabs((double)s.SuperDiagonal[i]));
+        if (!(s.Norm > rowNorm))
+            s.Norm = rowNorm;
     }
 
     AccumulateRight(s);
     AccumulateLeft(s);
-    for (int k = s.colCount - 1; k >= 0; --k)
+    for (int k = s.ColCount - 1; k >= 0; --k)
     {
         if (!DiagonaliseValue(s, k))
             return false;
