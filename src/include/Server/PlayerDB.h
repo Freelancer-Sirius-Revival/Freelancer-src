@@ -1,9 +1,7 @@
-// Server.dll's account database: CaseInsensitiveCharTraits and CaseInsensitiveString,
-// CAccount, PlayerDB and the g_Players singleton.
+// The account database of Server.dll: CAccount, PlayerDB and its instance g_Players.
 //
-// Separate from Pub.h (which includes it) because FLServer.exe needs these types in MFC
-// translation units, where Freelancer's CObject collides with MFC's; this header's include closure
-// must stay free of Object.h. PlayerData is in PlayerData.h.
+// Separate from Pub.h, because the MFC code of FLServer.exe cannot include Object.h (both have a
+// CObject). Nothing with Object.h may be included here.
 //
 // Retail: Server.dll, classes CAccount and PlayerDB.
 
@@ -20,14 +18,7 @@
 #include <string>
 #include <vector>
 
-// ============================================================================
-// CaseInsensitiveCharTraits / CaseInsensitiveWcharTraits -- case-insensitive string traits
-// ============================================================================
-// Every PlayerDB/CAccount export that takes an account or character name uses one of
-// these. They are over the real wchar_t, so they do not match the original's ABI, which
-// used VC6's `unsigned short` wchar_t. The only member that matters is compare, used by
-// basic_string::compare for the two account maps (_wcsnicmp / _strnicmp over the shorter
-// length; equal -> shorter is less).
+// String traits that ignore the case. They replace only compare.
 struct CaseInsensitiveCharTraits : public std::char_traits<char>  // retail: ci_char_traits
 {
     static int compare(const char* lhs, const char* rhs, size_t count)
@@ -44,16 +35,11 @@ struct CaseInsensitiveWcharTraits : public std::char_traits<wchar_t>  // retail:
     }
 };
 
-// Account and character names.
 typedef std::basic_string<wchar_t, CaseInsensitiveWcharTraits> CaseInsensitiveWString;
-// "<hash>.fl" character ids.
+// The file names of characters, "<hash>.fl".
 typedef std::basic_string<char, CaseInsensitiveCharTraits> CaseInsensitiveString;
 
-// ============================================================================
-// CAccount
-// ============================================================================
-// One account directory: its name, directory, character names and the locked, banned and
-// admin flags. The data is public and PlayerDB.cpp reads it directly.
+// One account: a folder with character files.
 class SERVER_API CAccount
 {
 public:
@@ -61,40 +47,29 @@ public:
     virtual ~CAccount();
 
     void DeleteCharacterFromID(CaseInsensitiveString& charID);
-    // Request a disconnect if this account has a client.
+    // Disconnects the client of the account, if there is one.
     void ForceLogout();
     void InitFromFolder(const char* folderPath);
 
     void SetDirectoryPath(char const* value) { DirectoryPath = value; }
 
-    // Member order follows the original. The constructor sets Locked and Admin to false,
-    // NotBanned to true and ClientID to 0. There is no password member.
-    // The account name, the same type as the m_AccountNameMap key.
+    // The account name.
     CaseInsensitiveWString Name;
-    // The account's own directory on disk. Written by the internal-login helper
-    // PlayerData::LoginAccount and read back by PlayerDB::Logout for its FDUMP line.
+    // The folder of the account.
     std::string DirectoryPath;
-    // The character list. It holds the character NAMES, wide and case-insensitive, not
-    // the ".fl" file names: CAccount::DeleteCharacterFromID hashes EVERY entry back into a
-    // "<hash>.fl" through Server_AccountDirName before comparing it with the id it was given.
+    // The names of the characters, not their file names.
     std::list<CaseInsensitiveWString> Characters;
-    // Set by PlayerDB::LockAccountAccess, cleared by UnlockAccountAccess;
-    // PlayerData::LoginAccount refuses a login with LOGIN_ACCOUNT_LOCKED while it is set.
+    // A login is refused with LOGIN_ACCOUNT_LOCKED.
     bool Locked;
-    // True = the account may log in. InitFromFolder clears it when a "banned" file exists;
-    // PlayerData::LoginAccount returns LOGIN_BANNED when it is clear; GetAccountBanned
-    // returns its negation.
+    // false when the folder has a file "banned"; a login is then refused with LOGIN_BANNED.
     bool NotBanned;
-    // InitFromFolder sets it for an "admin" file; GetAccountAdminRights returns it.
+    // The folder has a file "admin".
     bool Admin;
-    // The logged-in client, 0 when none (set by PlayerData::LoginAccount).
+    // The client that is logged in, 0 for none.
     unsigned int ClientID;
 };
 
-// ============================================================================
-// PlayerData & PlayerDB
-// ============================================================================
-// PlayerData is defined in PlayerData.h.
+// PlayerData is in PlayerData.h.
 
 class SERVER_API PlayerDB
 {
@@ -111,13 +86,12 @@ public:
     unsigned int GetServerID();
     const char* GetServerSig();
     bool IsValid(const unsigned int& id);  // retail: is_valid
-    // The first reference is the player id (range-checked against the slot count
-    // and the slot's client id), the second the ship flid.
+    // shipFlid is the ship of the player.
     // retail: is_valid_ship_owner
     bool IsValidShipOwner(const unsigned int& playerID, const unsigned int& shipFlid);
-    // The caller supplies a valid one-based session ID.
+    // id must be a valid session id; it is not tested.
     PlayerData& operator[](const unsigned int& id);
-    // Pass null to start or the previous slot to continue. Only occupied slots are returned.
+    // null starts. Returns only used slots, null at the end.
     PlayerData* TraverseActive(PlayerData* current);  // retail: traverse_active
     LoginStatus Login(const LoginInfo& info, unsigned int sessionID);  // retail: login
     void Logout(unsigned int sessionID);  // retail: logout
@@ -134,8 +108,6 @@ public:
     // retail: create_new_character
     bool CreateNewCharacter(const CreateCharacterInfo& info, unsigned int sessionID);
 
-    // Name/id parameters are non-const references, as in the original's exported
-    // signatures.
     void UnlockAccountAccess(CaseInsensitiveWString& accountName);
     void ReadCharacterName(const char* filePath, CaseInsensitiveWString& outName);
     void SetMOTD(std::wstring& message);
@@ -154,35 +126,29 @@ public:
     CAccount* FindAccountFromCharacterID(CaseInsensitiveString& charID);
     bool GetAccountAdminRights(CaseInsensitiveWString& name);
     bool SetAccountAdminRights(CaseInsensitiveWString& name, bool admin);
-    // Disconnect the current client before locking the account.
+    // Disconnects the client of the account first.
     void LockAccountAccess(CaseInsensitiveWString& accountName);
 
     std::map<CaseInsensitiveWString, CAccount*> const& GetAccountNameMap() const { return m_AccountNameMap; }
 
 private:
-    // Whether the account was created.
     bool CreateAccount(const LoginInfo& info);  // retail: create_account
     // retail: load_user_data
     LoginStatus LoadUserData(const LoginInfo& info, unsigned int sessionID);
     unsigned int ToIndex(unsigned int sessionID);  // retail: to_index
 
-    // One slot for each session: slot n - 1 belongs to session id n.
+    // Session id n uses the slot n - 1.
     std::vector<PlayerData> m_PlayerSlots;
-    // Read by sscanf(sig, "%x") from the server account's signature.
+    // The start of the signature of the server account, read as a hexadecimal number.
     unsigned int m_ServerID;
-    // From the startup info; gates account creation.
+    // A login can create a new account.
     bool m_AllowNewPlayers;
-    // What GetServerSig goes through.
     CPlayerAccount m_ServerAccount;
     std::wstring m_Motd;
-    // Account lookup maps, ordered by the case-insensitive traits' compare like the
-    // std::less keys. Values are bare CAccount*; the name map owns them (PlayerDB::~PlayerDB
-    // deletes through it).
+    // Accounts by the file name of a character. m_AccountNameMap owns the accounts.
     std::map<CaseInsensitiveString, CAccount*> m_CharacterIDMap;
-    // FLServer.exe's accounts dialog walks this map inline; PlayerDB exports no accessor
-    // for it.
+    // Accounts by name. FLServer.exe reads this map directly.
     std::map<CaseInsensitiveWString, CAccount*> m_AccountNameMap;
 };
 
-// The one and only PlayerDB, exported by Server.dll.
 extern SERVER_API PlayerDB g_Players;  // retail: Players

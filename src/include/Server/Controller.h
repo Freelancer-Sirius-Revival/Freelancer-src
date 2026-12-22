@@ -1,9 +1,5 @@
-// pub::Controller: the controller interface that Server.dll gives to the DLLs it loads
-// (Content.dll and others): priorities, the message ids of IDLL::HandleMessage and the creation
-// parameters.
-//
-// Message lists every message id with its sender and payload. 0x00..0x41 are sent by Server.dll,
-// 0x1000..0x1011 by Content.dll.
+// pub::Controller: priorities, messages and creation of the controllers that Content.dll and
+// other DLLs provide.
 //
 // Retail: Server.dll, namespace pub::Controller.
 
@@ -18,16 +14,15 @@ namespace pub
 namespace Controller
 {
 
-// Values and names from Server.dll's priority table (five rows {char[16] name, int value}),
-// read for the [Initial * DLLs] `DLL` rows; Controller::Create keeps the list ordered by it,
-// lowest value first.
+// The `DLL` rows of [Initial * DLLs] name the priority. Controllers get broadcasts in this order,
+// HIGHEST first.
 // retail: PRIORITY
 enum Priority { HIGHEST = 0, ABOVE_NORMAL = 1, NORMAL = 2, BELOW_NORMAL = 3, LOWEST = 4 };
 
-// The message id of _SendMessage and IDLL::HandleMessage (Content.dll's controllers).
-// 0x00..0x41 are sent by Server.dll (through _SendMessage(&0u, id, data) unless noted),
-// 0x1000..0x1011 by Content.dll. Nothing sends 0x0e, 0x0f or 0x34.
-// Each line: sender, then the payload.
+// The messages of _SendMessage and IDLL::HandleMessage. 0x00 to 0x41 come from Server.dll, to all
+// controllers unless noted; 0x1000 to 0x1011 come from Content.dll. Each line gives the sender,
+// the payload (ControllerMessages.h) and the mission condition that it can fire. Nothing sends
+// 0x0e, 0x0f and 0x34.
 enum class Message : int
 {
     PLAYER_WORTH_CHANGED    = 0x00, // PlayerData cash / cargo / equipment setters: &client id
@@ -65,13 +60,13 @@ enum class Message : int
     RTC_DONE               = 0x22, // IServerImpl::RTCDone: RTCDoneMessage (Cnd_RTCDone)
     CARGO_JETTISONED       = 0x23, // Ship jettison request: CargoJettisonedMessage
     ABORT_MISSION          = 0x24, // IServerImpl::AbortMission: AbortMissionMessage
-    // IServerImpl::SystemSwitchOutComplete and Server_UpdateSpace (dock exits):
-    // ShipLeftSystemMessage. SpaceSupport destroys the ship when it is one of its system's
-    // objects, MissionObject treats it as the ship's jump.
+    // IServerImpl::SystemSwitchOutComplete, Server_UpdateSpace (dock exit):
+    // ShipLeftSystemMessage. SpaceSupport destroys the ship when it belongs to its system;
+    // MissionObject takes it as the jump of the ship.
     SHIP_LEFT_SYSTEM        = 0x25,
     JUMP_IN_COMPLETE        = 0x26, // Ship: JumpInCompleteMessage (Cnd_JumpInComplete)
-    // StarSystem's dock queue served an entry: DockEventMessage (the ship landed, or docked
-    // with a target); SpaceSupport ends the ship's docking when Land is set.
+    // The dock queue of the star system: DockEventMessage. SpaceSupport ends the docking when
+    // Land is set.
     DOCK_EVENT             = 0x27,
     LAUNCH_COMPLETE        = 0x28, // Ship: LaunchCompleteMessage (Cnd_LaunchComplete)
     LOCATION_ENTER         = 0x29, // IServerImpl::LocationEnter: LocationMessage (Cnd_LocEnter)
@@ -118,38 +113,41 @@ enum class Message : int
     TETHER_OBJECT          = 0x1011, // Content TetherObjectEvent (also a mission-trigger tick): TetherObjectMessage (Cnd_TetherBroke)
 };
 
-// Content.dll's StoryLauncher passes a polymorphic parameter object whose payload is the
-// player ID read from message 7. Server forwards it unchanged.
+// Content's StoryLauncher creates the story with a CStoryCreateParms. The server passes the
+// object on unread.
 struct CCreateParms { virtual ~CCreateParms() = default; };  // retail: CreateParms
 struct CStoryCreateParms final : CCreateParms { unsigned int PlayerID; };
 struct TimerExpired { unsigned int TimerID; unsigned int UserData; };
 
-// Return the new controller ID or zero on failure. A broadcast defers insertion into the active list.
+// Returns the id of the controller, 0 on a failure. During a broadcast the controller joins the
+// list afterwards.
 SERVER_API unsigned int __cdecl Create(const char* dllPath, const char* instanceName, const CCreateParms* parms, Priority priority);
-// Announce destruction now and release the controller on the next heartbeat walk.
+// Sends CONTROLLER_DESTROYED at once; the controller is released at the next heartbeat pass.
 SERVER_API void __cdecl Destroy(unsigned int flid);
-// The heartbeat interval that disables heartbeats (any negative interval does).
+// Every negative interval turns the heartbeat off.
 constexpr float HEARTBEAT_OFF = -1.0f;
-// Start at a random phase. A negative interval disables heartbeats.
+// In seconds. The first heartbeat comes at a random point of the interval.
 SERVER_API int __cdecl SetHeartbeatInterval(const unsigned int& flid, float interval);
-// Dispatch synchronously. A zero ID after masking broadcasts in priority order.
+// Calls the receiver directly. An id without value bits means all controllers, in the order of
+// their priority.
 SERVER_API int __cdecl _SendMessage(const unsigned int& flid, Message msgID, const void* msgData);
 
-// What the offer id of IServer::MissionResponse / Message::MISSION_RESPONSE identifies.
+// What the offer id of IServer::MissionResponse and MISSION_RESPONSE stands for.
 enum MissionOfferKind : unsigned
 {
-    MISSION_OFFER_CONTROLLER   = 0, // a mission controller: a story script's offer, or a bar mission just created
-    MISSION_OFFER_BAR_CHARACTER = 1, // a bar character (Content's generic bar scripts)
-    MISSION_OFFER_VENDOR       = 2, // a mission vendor (job board) offer
+    MISSION_OFFER_CONTROLLER   = 0, // a mission controller: the offer of a story script or a bar mission
+                                    // just created
+    MISSION_OFFER_BAR_CHARACTER = 1, // a bar character
+    MISSION_OFFER_VENDOR       = 2, // an offer of the mission vendor
 };
 
 } // namespace Controller
 
-// Copy both timer fields for delivery as TIMER_EXPIRED on a later timer pass.
+// Sends TIMER_EXPIRED with a copy of timer to the controller after timeout seconds.
 SERVER_API int __cdecl SetTimer(const unsigned int& flid, const Controller::TimerExpired& timer, float timeout);
 
 } // namespace pub
 
-// Server.dll-internal: pub::Controller::_SendMessage's dispatch core (Dlls.cpp).
+// The common part of pub::Controller::_SendMessage (Dlls.cpp); not exported.
 extern "C" int __cdecl Server_ControllerDispatch(unsigned int flid, pub::Controller::Message msgID,
                                                  const void* msgData);

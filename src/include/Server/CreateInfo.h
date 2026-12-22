@@ -1,27 +1,11 @@
-// The CREATE* record types that Server.dll hands to IClient (CShipCreateInfo, CSolarCreateInfo and
-// the loot, projectile and guided records) and the builders that fill them, declared once for
-// rpclocal.dll and freelancer.exe as well.
+// The CREATE* records that Server.dll hands to IClient, and the functions that fill them.
 //
 // Retail: Server.dll, class CShipCreateInfo and its siblings.
 
 #pragma once
 
-// ===========================================================================
-// One type, three modules. Observer hands a ship or solar record by reference
-// to IClient::SendServerCreateShip (CREATESHIP) / SendServerCreateSolar
-// (CREATESOLAR), rpclocal's marshaller reads it back field by field, and
-// rpclocal's receiver delivers its own copy to the client's IClient.
-// The same struct is compiled into both DLLs from this header with inline
-// members: every module that constructs one gets its own copy. Nothing is
-// exported, and nothing here is a binary interface of the original: the two
-// std::list members and the DamageList are
-// this toolchain's containers on both sides of the call, which is why both
-// sides must see this one declaration and no private mirror of it.
-//
-// The members typed by Common.dll's classes (DamageList, EquipDescVector,
-// CollisionGroupDesc, IDString) are Common.dll's published types, included,
-// never redeclared.
-// ===========================================================================
+// Server.dll, rpclocal.dll and freelancer.exe pass these records between each other, so all of
+// them must be built with this header. There must be no second declaration.
 
 #include <list>
 
@@ -33,23 +17,16 @@
 #include "Common/PhySys.h"
 #include "Common/Reputation.h"
 
-// The objects the fill functions below read, by pointer.
 struct CLoot;        // Loot.h
 struct CProjectile;  // Projectile.h
 struct CGuided;      // Projectile.h
 struct CShip;        // Ship.h
 
-// ===========================================================================
-// CEqObjCreateInfo -- the part of the ship and solar create records the two
-// share: identity, costume, position and orientation, hit points, equipment,
-// collision groups, damage and the marked-by flag.
-// ===========================================================================
+// The common part of the create records of ships and solars.
 constexpr int CREATE_HIT_PTS_USE_MAX = -1;
 
 struct CEqObjCreateInfo
 {
-    // The accessory array, position and orientation start at zero so that no
-    // reader ever sees indeterminate bytes. Every fill overwrites them.
     CEqObjCreateInfo()
         : ObjID(0)
         , ArchetypeNickname(0)
@@ -74,9 +51,8 @@ struct CEqObjCreateInfo
     CEqObjCreateInfo(CEqObjCreateInfo const& other) = default;
     CEqObjCreateInfo& operator=(CEqObjCreateInfo const&) = delete;
 
-    // The only virtual member. Zeroes the ids, VoiceID, LoadoutID and MarkedBy,
-    // sets VibeGroupID to -1 and empties the equipment vector and both lists. It does not touch HitPts, the costume, position,
-    // orientation, or the DamageList's four tail members.
+    // Does not reset HitPts, the costume, Position, Orientation and the cause and inflictor of
+    // Damage.
     virtual void Clear()
     {
         ObjID = 0;
@@ -88,18 +64,16 @@ struct CEqObjCreateInfo
         VibeGroupID = NO_VIBE_ID;
         Equipment.Clear();
         CollisionGroups.clear();
-        // DamageList keeps the list's size a second time in Count, so both go to
-        // zero together. The tail members are left alone.
+        // Count is the size of the list and must agree with it.
         Damage.Entries.clear();
         Damage.Count = 0;
     }
 
-    unsigned int ObjID;                 // the object's GetID()
-    unsigned int ArchetypeNickname;     // GetArchetype()->GetID()
-    unsigned int DockingBaseID;         // GetBase()
-    int VibeGroupID;                    // GetVibe(); constructor seeds -1
-    // The object's space costume: the four part ids, then the accessories. The
-    // fill copies exactly CostumeAccessoryCount accessory ids.
+    unsigned int ObjID;
+    unsigned int ArchetypeNickname;     // the id of the archetype
+    unsigned int DockingBaseID;
+    int VibeGroupID;                    // the reputation vibe
+    // The space costume. Only CostumeAccessoryCount accessories are valid.
     unsigned int CostumeHead;
     unsigned int CostumeBody;
     unsigned int CostumeLeftHand;
@@ -108,34 +82,21 @@ struct CEqObjCreateInfo
     int CostumeAccessoryCount;
     unsigned int VoiceID;
     Vector Position;
-    // Wire order is x,y,z,w; rpclocal's header codec reads all four as floats
-    // and quantizes them against 127.0 (a unit quaternion).
+    // A unit quaternion; it is sent with 8 bits per component.
     Quaternion Orientation;
-    // An integer: rpclocal's codec converts it to float on the way out and
-    // truncates it back on the way in.
-    int HitPts;                         // (int)GetHitPts(); constructor seeds -1
-    unsigned int LoadoutID;            // always stored 0
-    EquipDescVector Equipment;          // GetEquipDescList()
+    // Sent as a float.
+    int HitPts;                         // CREATE_HIT_PTS_USE_MAX for the maximum
+    unsigned int LoadoutID;            // 0
+    EquipDescVector Equipment;
     std::list<CollisionGroupDesc> CollisionGroups;
-    // One Common.dll DamageList: the entry list and then its four tail members
-    // (Destroyed, Cause, InflictorID, InflictorOwner). Destroyed travels as a
-    // byte on the wire.
     DamageList Damage;
-    // CSrvGameObject::IsMarkedBy for the receiving player.
+    // Marked for the receiving player.
     bool MarkedBy;
 };
 
-// ===========================================================================
-// CShipCreateInfo -- the FLPACKET_SERVER_CREATESHIP record that
-// IClient::SendServerCreateShip takes.
-//
-// Clear() does not touch Velocity and AngularVelocity; the fill always
-// overwrites them.
-// ===========================================================================
+// The record of FLPACKET_SERVER_CREATESHIP.
 struct CShipCreateInfo : CEqObjCreateInfo
 {
-    // Here Velocity and AngularVelocity start at zero as well (see the base
-    // constructor).
     CShipCreateInfo()
         : OwnerPlayer(0)
         , GroupNameID(0)
@@ -149,8 +110,7 @@ struct CShipCreateInfo : CEqObjCreateInfo
         AngularVelocity = {0.0f, 0.0f, 0.0f};
     }
 
-    // The base Clear(), then the ship fields; Velocity and AngularVelocity keep
-    // their values.
+    // Does not reset Velocity and AngularVelocity.
     virtual void Clear() override
     {
         CEqObjCreateInfo::Clear();
@@ -163,47 +123,35 @@ struct CShipCreateInfo : CEqObjCreateInfo
         UsingTradelane = false;
     }
 
-    // Wire: a full dword; the encoder's flag bit 0x04 is set when it is nonzero.
-    unsigned int OwnerPlayer;      // GetOwnerPlayer()
-    // Wire: only the low word travels and the receiver zero-extends it back.
-    unsigned int GroupNameID;       // GetGroupNameID()
-    // Wire: only the low byte travels and the receiver zero-extends it back.
-    unsigned int ReputationRank;   // Reputation::Vibe::GetRank out-parameter
-    Vector Velocity;               // GetVelocity()
-    Vector AngularVelocity;        // GetAngularVelocity()
-    // Quantized against 127.0 on the wire.
-    float Throttle;                // GetThrottle()
-    // Sender-only: the second group of Reputation::Vibe::AttitudeTowards.
-    // Server.dll stores PlayerData::RepVibe here.
-    int VibeOtherGroupID;          // constructor seeds -1
-    // Wire: only the low word travels and the receiver zero-extends it back.
-    unsigned int GroupID;       // the multiplayer group id
-    bool UsingTradelane;           // CShip::IsUsingTradelane()
+    unsigned int OwnerPlayer;      // the player, 0 for an NPC
+    // Only the low 16 bits are sent.
+    unsigned int GroupNameID;
+    // Only the low 8 bits are sent.
+    unsigned int ReputationRank;
+    Vector Velocity;
+    Vector AngularVelocity;
+    // Sent with 8 bits.
+    float Throttle;
+    // The vibe of the receiving player. The sender needs it for the attitude; it is not sent.
+    int VibeOtherGroupID;
+    // Only the low 16 bits are sent.
+    unsigned int GroupID;       // the player group
+    bool UsingTradelane;
 };
 
-// ===========================================================================
-// CShipCreateRequest -- the argument of CStarSystem::CreateShip: a
-// CShipCreateInfo and three more members right after it. CreateShip copies only
-// the CShipCreateInfo part and reads the rest straight from the request: the
-// EquipIDMaker state, the CSrvShip::EquipState data, and the player id that,
-// when set (IsSetID), it marks the ship for.
-// ===========================================================================
+// The argument of CStarSystem::CreateShip. The members behind the CShipCreateInfo are used only
+// there.
 struct CShipCreateRequest : CShipCreateInfo
 {
-    SubObjectID::EquipIDMaker EquipIDs;   // a word
+    SubObjectID::EquipIDMaker EquipIDs;
     void const* EquipStateData;
     unsigned int MarkPlayerID;
 };
 
-// ===========================================================================
-// CSolarCreateInfo -- the FLPACKET_SERVER_CREATESOLAR record that
-// IClient::SendServerCreateSolar takes. It has no Clear() of its own.
+// The record of FLPACKET_SERVER_CREATESOLAR.
 //
-// The last three members are written by pub::SpaceObj::CreateSolar and read
-// only by CStarSystem::CreateSolar: the visit value (from the SolarInfo), the
-// nickname, and the player id that is tested with IsSetID. The constructor
-// leaves these three as they lie.
-// ===========================================================================
+// The last three members are passed from pub::SpaceObj::CreateSolar to CStarSystem::CreateSolar
+// and are not sent. The constructor does not set them.
 struct CSolarCreateInfo : CEqObjCreateInfo
 {
     CSolarCreateInfo()
@@ -213,106 +161,85 @@ struct CSolarCreateInfo : CEqObjCreateInfo
     {
     }
 
-    // pub::SpaceObj::CreateSolar sets it; CStarSystem::CreateSolar hands it to
-    // the CSolar initialization parameter block.
     bool Dynamic;
-    // pub::SpaceObj::CreateSolar sets it. Travels on the wire.
     bool Destructible;
-    // The second group of Reputation::Vibe::AttitudeTowards.
-    // CStarSystem::CreateSolar stores PlayerData::RepVibe here per player, as the
-    // ship path does for its VibeOtherGroupID.
-    int VibeOtherGroupID;           // constructor seeds -1
+    // The vibe of the receiving player, as in CShipCreateInfo.
+    int VibeOtherGroupID;
     unsigned char VisitValue;
     IDString NicknameSrc;
     unsigned int MarkPlayerID;
 };
 
-// ===========================================================================
-// The four flat records: plain POD, one named member per store. rpclocal's codecs
-// (PayloadChannel2.cpp) read and rebuild these types for IClient::SendServerCreateLoot /
-// CreateCounter / CreateMine / CreateGuided.
-// ===========================================================================
+// Flat records for loot, mines, countermeasures and guided munitions.
 
-// The loot description that ServerLootDescFill fills. It is NOT the SendServerCreateLoot
-// argument -- it hangs off ServerCreateLootRequest::Items below.
+// One loot object of a ServerCreateLootRequest.
 struct ServerLootDesc
 {
     unsigned int LootID;
-    unsigned int ContentsNickname;    // the contents archetype's id
+    unsigned int ContentsNickname;    // the archetype of the contents
     float ContentsHitPts;
     unsigned int Units;
-    unsigned int ContainerNickname;   // GetArchetype()->GetID()
+    unsigned int ContainerNickname;   // the archetype of the container
     float HitPts;
-    // Set only when the loot's GetName() differs from the contents' IDsName.
+    // Only set when the loot has another name than its contents.
     unsigned int NameOverride;
     Vector Position;
     Quaternion Orientation;
     Vector Velocity;
-    bool Temporary;                   // set by the builder: IsLootTemporary()
-    // IsMarkedBy for the receiving player: set by CObserver::CreateLootForPlayer,
-    // CObserver::SendObjectCreation and CStarSystem::SyncLootToPlayer.
+    bool Temporary;
+    // Marked for the receiving player.
     bool MarkedBy;
 
-    // The constructor, as an explicit member rather than a C++ constructor:
-    // CStarSystem::CreateLoot runs it over raw storage, and the other places that make one
-    // do not call it. Defined in CreateInfo.cpp.
+    // Sets the start values, but not the position, orientation and velocity. There is no constructor.
     void Init();
 };
 
-// How a CREATELOOT's loot came about. The client plays the jettison sound only for
-// LOOT_CREATE_JETTISONED.
+// How the loot came about. The client plays the jettison sound only for LOOT_CREATE_JETTISONED.
 enum LootCreateKind : unsigned int
 {
-    LOOT_CREATE_JETTISONED = 1,  // CSrvShip::TickJettison, cargo destroyed by CARGO_POD_JETTISON
-    LOOT_CREATE_DROPPED = 2,     // dropped or dumped cargo and equipment, a split loot stack
-    LOOT_CREATE_MINED = 3,       // CStarSystem::SpawnMinedLoot
+    LOOT_CREATE_JETTISONED = 1,  // cargo that a ship has jettisoned
+    LOOT_CREATE_DROPPED = 2,     // cargo and equipment that an object drops, or a split stack
+    LOOT_CREATE_MINED = 3,       // mined from an asteroid
     LOOT_CREATE_SCRIPTED = 4,    // pub::SpaceObj::CreateLoot
-    LOOT_CREATE_EXISTING = 5,    // loot that exists already, sent to a player who sees it now
+    LOOT_CREATE_EXISTING = 5,    // existing loot that a player sees from now on
 };
 
-// The SendServerCreateLoot argument block, built on the stack by the CREATELOOT branch.
+// The argument of SendServerCreateLoot.
 struct ServerCreateLootRequest
 {
-    unsigned int OwnerID;             // the loot's owner id
+    unsigned int OwnerID;
     LootCreateKind Kind;
     ServerLootDesc* Items;
-    unsigned char Count;              // number of Items, narrowed to one byte
+    unsigned char Count;              // entries of Items
 };
 
-// The record ServerCreateProjectileInfoFill fills, sent through
-// IClient::SendServerCreateCounter (CREATECOUNTER) and SendServerCreateMine (CREATEMINE).
-// One builder, two packets.
+// The argument of SendServerCreateCounter and SendServerCreateMine.
 struct ServerCreateProjectileInfo
 {
     unsigned int ObjID;
     unsigned int ArchetypeNickname;
-    unsigned int OwnerID;             // CProjectile::GetOwner()
+    unsigned int OwnerID;
     unsigned short SubObjID;          // SUBOBJ_ID_NONE
     Vector Position;
     Quaternion Orientation;
     Vector Velocity;
-    Vector AngularVelocity;           // initial spin at creation, zero for a new observer
-    unsigned int OwnerPlayer;          // always 0
+    Vector AngularVelocity;           // 0 for a player who sees the object later
+    unsigned int OwnerPlayer;          // 0
 };
 
-// The record ServerCreateGuidedInfoFill fills, sent through
-// IClient::SendServerCreateGuided.
+// The argument of SendServerCreateGuided.
 struct ServerCreateGuidedInfo
 {
     unsigned int ObjID;
     Vector Position;
     Quaternion Orientation;
-    unsigned int TargetID;            // target->GetID() or 0
-    unsigned short TargetSubObjID;    // CGuided::GetSubTarget()
+    unsigned int TargetID;            // 0 without a target
+    unsigned short TargetSubObjID;
     unsigned int ArchetypeNickname;
-    unsigned int OwnerPlayer;          // always 0
-    unsigned int OwnerID;             // CProjectile::GetOwner()
+    unsigned int OwnerPlayer;          // 0
+    unsigned int OwnerID;
     unsigned short SubObjID;          // SUBOBJ_ID_NONE
 };
-
-// ---------------------------------------------------------------------------
-// The builders, named for the record they fill.
-// ---------------------------------------------------------------------------
 
 void __cdecl CShipCreateInfoFill(CShipCreateInfo* info, CShip* ship);
 
@@ -320,7 +247,7 @@ void __cdecl CSolarCreateInfoFill(CSolarCreateInfo* info, CSolar* solar);
 
 void __cdecl ServerLootDescFill(ServerLootDesc* desc, CLoot* loot);
 
-// CProjectile covers both CMine and CCounterMeasure.
+// For mines and countermeasures.
 void __cdecl ServerCreateProjectileInfoFill(ServerCreateProjectileInfo* info,
                                              CProjectile* projectile);
 

@@ -1,9 +1,8 @@
-// Server.dll exports its implementation of IServer and IChatServer and the instance g_Server.
-// FLServer.exe calls the server methods directly and uses the IChatServer base for SubmitChat.
+// Server.dll's implementation of IServer and IChatServer and its instance g_Server, for
+// FLServer.exe and RemoteClient.dll.
 //
-// FLServer.exe and RemoteClient.dll use this declaration. The rpclocal and RemoteServer
-// proxies use RPC/IServerImpl.h, which declares a different type with the same name.
-// Keep the two headers separate and avoid Pub.h and Object.h here for MFC callers.
+// RPC/IServerImpl.h declares another class with the same name for rpclocal and RemoteServer:
+// never include both. Do not include Pub.h or Object.h here (MFC callers).
 //
 // Retail: Server.dll, class IServerImpl.
 
@@ -13,27 +12,21 @@
 #include "IServerTypes.h"
 #include <list>
 
-// RemoteClient emits the inline members and tables; their virtual bodies still
-// come from Server.dll. Data and factory exports keep the separate SERVER_API.
+// RemoteClient.dll exports the inline members and tables too. Data and functions use SERVER_API.
 #if defined(SERVER_EXPORTS) || defined(REMOTECLIENT_EXPORTS)
 #define SERVER_ISERVERIMPL_API __declspec(dllexport)
 #else
 #define SERVER_ISERVERIMPL_API __declspec(dllimport)
 #endif
 
-// C4275: IServer / IChatServer are not exported themselves; Server.dll exports no
-// IServer / IChatServer symbol.
+// IServer and IChatServer are not exported.
 #pragma warning(push)
 #pragma warning(disable : 4275)
 
-// ===========================================================================
-// IServerImpl -- the server's IServer and IChatServer implementation. Bodies:
-// src/Game/Server/IServerImpl.cpp, IServerS.cpp and FLChatServer.cpp (SubmitChat).
-// ===========================================================================
+// The functions are in IServerImpl.cpp, IServerS.cpp and FLChatServer.cpp of src/Game/Server.
 struct SERVER_ISERVERIMPL_API IServerImpl : public IServer, public IChatServer
 {
 public:
-    // --- IServer, slot order (IServer.h) ---
     void FireWeapon(unsigned int playerID, const FireWeaponInfo& info) override;
     void ActivateEquip(unsigned int playerID, const ActivateEquipInfo& info) override;
     void ActivateCruise(unsigned int playerID, const ActivateCruiseInfo& info) override;
@@ -127,17 +120,15 @@ public:
     void DumpPacketStats(const char* name) override;
     void Dock(const unsigned int& baseID, const unsigned int& sessionID) override;
 
-    // Server.dll ignores the packet. This virtual belongs to IServerImpl.
+    // Does nothing.
     virtual void PushToServer(CDAPacket* packet);
 
-    // --- IChatServer ---
     void SubmitChat(ChatID sender, unsigned long size, const void* data, ChatID target, int systemID) override;
 
-    // Copy the server counters and count the active slots at the time of the call.
+    // Copies the counters and counts the active players.
     void GetServerStats(ServerStats& outStats);
 };
 
 #pragma warning(pop)
 
-// Server.dll's data export, undecorated, hence extern "C".
 extern "C" SERVER_API IServerImpl g_Server;  // retail: Server

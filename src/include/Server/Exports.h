@@ -1,10 +1,5 @@
-// The SERVER_API macro: dllexport while Server.dll is built, dllimport in every other module that
-// includes the Server headers.
-//
-// Server.vcxproj defines SERVER_EXPORTS; do not define it in freelancer or other DLLs. It also
-// suppresses the dll-interface warnings for STL members.
-//
-// Build plumbing for the exports declared in the headers.
+// SERVER_API: export in Server.dll, import in every other module. Only Server.vcxproj may define
+// SERVER_EXPORTS.
 
 #pragma once
 
@@ -15,6 +10,6 @@
 #define SERVER_API __declspec(dllimport)
 #endif
 
-// Suppress dll-interface warnings for STL members
+// Exported classes with members of the standard library.
 #pragma warning(disable : 4251)
 #pragma warning(disable : 4275)

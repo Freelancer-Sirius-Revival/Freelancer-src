@@ -1,6 +1,5 @@
-// The argument records of the CSrvGameObject / CSrvEqObj virtual methods of Server.dll, each
-// passed by pointer, and the payload records of the object events Server.dll sends to the
-// controllers. Content's mission and space code builds some of them too.
+// The arguments of the virtual functions of CSrvGameObject and CSrvEqObj, and the controller
+// messages about objects.
 //
 // Retail: Server.dll.
 
@@ -13,28 +12,24 @@
 #include "Common/Equip.h"
 #include "Common/Explosion.h"
 #include "Common/Archetype.h"
-// Common.dll's instantiation of std::vector<unsigned short> (extern template): without it a
-// user of these records outside Server would instantiate its own copy.
+// Uses the instantiation of std::vector<unsigned short> in Common.dll.
 #include "Common/Fuse.h"
 #include "Server/SpaceObjInfo.h"
 
 class CSrvGameObject;
 enum InvincibilityReason : int;  // IServerTypes.h
 
-// SetInvincible's command, the element of CSrvGameObject::m_Invincibilities. SetInvincible
-// keys the list by Type and reduces the commands into m_Invincible, m_InvincibleToPlayers and
-// m_MaxHPLoss (the smallest MaxHPLoss). CSrvShip::ApplyLaunchInvincibility passes
-// {INVINCIBILITY_LAUNCH, Protect true, FromPlayers true, MaxHPLoss 0.0f}.
+// The argument of SetInvincible. An object keeps one entry for each reason and is as invincible
+// as all of them together; the smallest MaxHPLoss counts.
 struct Invincibility
 {
-    InvincibilityReason Type;   // list key
-    bool Protect;               // blocks non-player damage   -> m_Invincible
-    bool FromPlayers;           // blocks player damage       -> m_InvincibleToPlayers
-    float MaxHPLoss;            // fraction of max hp that may still be lost -> m_MaxHPLoss
+    InvincibilityReason Type;   // the key of the entry
+    bool Protect;               // against damage by NPCs and the world
+    bool FromPlayers;           // against damage by players
+    float MaxHPLoss;            // the part of the maximum hit points that can still be lost
 };
 
-// DamageSubObj's record, built by CStarSystem: the inflictor's id, the damaged
-// sub-object and the damage.
+// The argument of DamageSubObj.
 struct SubObjDamage
 {
     unsigned int InflictorID;
@@ -42,8 +37,7 @@ struct SubObjDamage
     float Damage;
 };
 
-// MunitionHit's record. The base body reads the sub-object and the munition
-// archetype's hull damage.
+// The argument of MunitionHit.
 struct MunitionImpact
 {
     Archetype::CMunitionArchetype const* Munition;
@@ -51,9 +45,7 @@ struct MunitionImpact
     Vector HitPos;
 };
 
-// ExplosionHit's record, also passed to CSrvEqObj's four explosion passes. The base
-// body reads the position and the Explosion archetype (its radius and hull damage);
-// CSrvEqObj's bodies read the inflictor and the cause.
+// The argument of ExplosionHit.
 struct ExplosionDamageEvent
 {
     unsigned int ExplodingObjID;
@@ -61,89 +53,75 @@ struct ExplosionDamageEvent
     DamageCause Cause;
     Vector Position;
     Archetype::Explosion const* ExplosionArch;
-    // A collision-group name the blast skips. CStarSystem's explosion reads it per
-    // candidate, and when both it and PhySys::GetCollisionGroup(candidate) are
-    // non-null and DACOM stricmp says equal, the candidate is not collected. The
-    // CSrvMedMine blast stores 0 here.
+    // Objects of this PhySys collision group are left out, without regard to case. Can be null.
     char const* SkipCollisionGroup;
 };
 
-// OnCollision's record, built twice per PhySys collision by the system collision
-// pass: each side gets its own sub-object, the other side's wrapper and
-// sub-object, the shared contact point, and SurfaceNormal and RelativeVelocity
-// negated for side B.
+// The argument of OnCollision. Each of the two objects gets its own record.
 struct CollisionEvent
 {
     unsigned short SubObjID;
     CSrvGameObject* Other;
     unsigned short OtherSubObjID;
-    Vector Point;                            // same for both sides
-    Vector SurfaceNormal;                    // negated for side B
-    Vector RelativeVelocity;                 // negated for side B
+    Vector Point;                            // the same for both objects
+    Vector SurfaceNormal;                    // opposite signs for the two objects
+    Vector RelativeVelocity;                 // opposite signs for the two objects
 };
 
-// One loot object to create: the element of the std::vector that
-// CSrvEqObj::BuildLoot / BuildEquipLoot fill and CStarSystem::CreateLoot consumes.
+// One loot object to create, for CStarSystem::CreateLoot.
 struct FLootRecord
 {
-    unsigned int ID;                                 // FLIDMaker id & FLIDMaker::ID_VALUE_MASK
-    Archetype::CEquipmentArchetype const* Arch;                // the loot object's archetype
+    unsigned int ID;                                 // without the flag bits
+    Archetype::CEquipmentArchetype const* Arch;                // of the loot object
     float HitPts;
-    Archetype::CEquipmentArchetype const* ContentsArch;        // what it carries (itself unless a cargo pod)
+    Archetype::CEquipmentArchetype const* ContentsArch;        // of the contents; Arch itself unless it is
+                                                               // a cargo pod
     float ContentsHitPts;
     int Count;
-    unsigned int MarkForPlayer;                      // optional player id to mark loot for (0 = none)
-    // The loot's name IDS override, which CreateLoot passes to the loot's create
-    // parameters; from the LootInfo, else 0.
+    unsigned int MarkForPlayer;                      // the player for whom it is marked, 0 for none
+    // Replaces the name of the loot. 0 for none.
     unsigned int NameID;
     Vector Velocity;
     Vector Position;
     Matrix Orientation;
     Vector AngularVelocity;
-    bool CanAITractor;                               // BuildLoot stores true
-    bool Mission;                                    // EquipDesc::Mission / the CEquip's mission flag
+    bool CanAITractor;                               // AI ships may tractor it in
+    bool Mission;                                    // mission cargo
 };
 
-// OBJECT_DESTROYED (0x39), sent through Server_ControllerDispatch: "this object
-// was destroyed". Built on the stack by CSrvEqObj::Destroy, CSrvLoot::Destroy and
-// Server_DestroyInTransit (only the object id set); the dispatcher only forwards the pointer.
-// SpaceSupport may rewrite the dropped equipment; CSrvEqObj::Destroy drops the list it is left with.
+// OBJECT_DESTROYED. SpaceSupport can change DroppedEquip; the object then drops what is left in
+// it. In a jump only ObjID is set.
 struct ObjectDestroyedMessage
 {
-    unsigned int ObjID;                      // GetID()
-    unsigned int KillerID;                   // Destroy's objID argument
-    unsigned int SystemID;                   // the id of m_OwnerSystem; 0 in transit
-    unsigned int OwnerPlayer;                // CSrvEqObj: CSimple::m_OwnerPlayer; CSrvLoot: 0
-    DestroyType Kind;                        // Destroy's kind argument
-    Vector Position;                         // GetPosition()
-    // CSrvEqObj fills it through CollectDroppableEquip when Kind == DESTROY_FUSE;
-    // CSrvLoot leaves it empty.
+    unsigned int ObjID;
+    unsigned int KillerID;
+    unsigned int SystemID;                   // 0 during a jump
+    unsigned int OwnerPlayer;                // 0 for loot
+    DestroyType Kind;
+    Vector Position;
+    // Only filled for DESTROY_FUSE; empty for loot.
     std::vector<EquipDesc> DroppedEquip;
 };
 
-// OBJECT_DAMAGED (0x0d): "a sub-object's hit points were applied". Built on the
-// stack by CSrvEqObj's ApplyRootEntry, ApplyEquipEntry, ApplyPowerEntry and
-// ApplyGroupEntry: zeroed, then filled per member below. CSrvSolar::MunitionHit and
-// ExplosionHitHull send it for an indestructible solar's root with no damage and
-// relative health 1.
+// OBJECT_DAMAGED: the hit points of a part have changed. An indestructible solar that is hit
+// sends it with no damage and RelativeHealth 1.
 struct ObjectDamagedMessage
 {
-    unsigned int ObjID;                      // GetID()
-    unsigned int SystemID;                   // the id of m_OwnerSystem
-    unsigned int InflictorID;                // the DamageList's inflictor
-    EquipType DamagedEquipType;                    // the CEquip's type (equip), EQUIP_TYPE_POWER (power), EQUIP_TYPE_NONE otherwise
-    // ArchGroup::GetCollisionGroupType (group), GROUP_TYPE_NONE otherwise.
+    unsigned int ObjID;
+    unsigned int SystemID;
+    unsigned int InflictorID;
+    EquipType DamagedEquipType;                    // EQUIP_TYPE_POWER for the power plant, EQUIP_TYPE_NONE
+                                                   // when the part is not equipment
+    // GROUP_TYPE_NONE when the part is not a collision group.
     Archetype::CollisionGroup::GroupType CollisionGroupType;
-    DamageCause Cause;                       // the DamageList's cause
-    float Damage;                            // hit points before - Entry.HitPts
-    float RelativeDamage;                    // Damage / max hit points
-    float RelativeHealth;                    // Entry.HitPts / max hit points
+    DamageCause Cause;
+    float Damage;                            // the hit points lost
+    float RelativeDamage;                    // the part of the maximum hit points
+    float RelativeHealth;                    // the part of the maximum hit points that is left
 };
 
-// EQUIP_DROP_LOOT (0x13): "this equipment is about to be dropped as loot". Built
-// by CSrvEqObj::DestroyEquip and DestroyCargo for SubObjFate::LOOT only: the four
-// ids, then the CEquip's GetEquipDesc into Desc. After the dispatch Desc is copied
-// back out and that copy is looted, so a handler may rewrite it.
+// EQUIP_DROP_LOOT: equipment is about to become loot. The receiver can change Desc; the changed
+// equipment is dropped.
 struct EquipDropLootMessage
 {
     unsigned int SystemID;
@@ -153,25 +131,21 @@ struct EquipDropLootMessage
     EquipDesc Desc;
 };
 
-// DEATH_FUSE_LIT (0x38), raised the first time a death fuse is lit: by
-// CSrvEqObj::LightFuse and CSrvEqObj::Destroy. The handler may write Lifetime;
-// the caller reads it back after the dispatch.
+// DEATH_FUSE_LIT: the first death fuse of an object is lit. The receiver can set Lifetime.
 struct DeathFuseLitMessage
 {
     unsigned int SystemID;
     unsigned int ObjID;
-    unsigned int ObjType;                    // the object's GetType()
-    float Lifetime;                          // zeroed before the dispatch
+    unsigned int ObjType;
+    float Lifetime;                          // 0 when sent
 };
 
-// LOOT_ACQUIRED (0x18), built on the stack by CStarSystem's TractorLoot after
-// AddCargo (StarSystemEvents.cpp). Field_0x0a is never written. Content's mission script
-// copies SubObjID into its loot record.
+// LOOT_ACQUIRED: a ship has tractored in loot. Field_0x0a is not set.
 struct LootAcquiredMessage
 {
     unsigned int LootID;
     unsigned int ShipID;
-    unsigned short SubObjID;      // AddCargo's result
+    unsigned short SubObjID;      // the id of the new cargo
     unsigned short Field_0x0a;
     unsigned int GoodID;
     unsigned int Count;           // the amount taken

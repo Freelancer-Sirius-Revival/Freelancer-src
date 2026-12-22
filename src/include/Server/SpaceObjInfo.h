@@ -1,6 +1,4 @@
-// The Server.dll space-object structures: the pub::SpaceObj info records (ShipInfo, SolarInfo,
-// LootInfo, EQInfo, TerminalInfo, CargoDesc) that Create, CreateSolar, CreateLoot and their
-// neighbours take.
+// The records of pub::SpaceObj for Create, CreateSolar, CreateLoot and related functions.
 //
 // Retail: Server.dll, pub::SpaceObj.
 
@@ -13,17 +11,9 @@
 #include "Common/PubTypes.h"
 #include "Exports.h"
 
-// ===========================================================================
-// pub::SpaceObj info structures — input to Create / CreateSolar / CreateLoot
-// ===========================================================================
-
-// DestroyType: a global enum, not pub::SpaceObj's.
-//   DESTROY_VANISH: the object just goes away (expired countermeasure / mine / loot, out of
-//   range);
-//   DESTROY_FUSE: it is killed: the controller gets the death-fuse event, the explosion plays,
-//   loot drops;
-//   DESTROY_TRACTORED: a loot crate tractored in (the client explodes it with the
-//   tractored_explosion).
+// How an object ends. DESTROY_VANISH removes it without an effect (expired or out of range).
+// DESTROY_FUSE kills it, with the explosion and the loot. DESTROY_TRACTORED is for loot that was
+// tractored in; the client shows the tractored_explosion.
 enum DestroyType
 {
     DESTROY_VANISH = 0,
@@ -31,8 +21,7 @@ enum DestroyType
     DESTROY_TRACTORED = 2,
 };
 
-// EquipmentRtype: the return type of ActivateEquipment, also a global enum. (EQInfo, by
-// contrast, is pub::SpaceObj's.)
+// The result of ActivateEquipment.
 enum EquipmentRtype // retail: EQUIPMENT_RTYPE
 {
     EQUIPMENT_RTYPE_OK = 0,
@@ -47,39 +36,29 @@ namespace pub
 namespace SpaceObj
 {
 
-// CargoDesc: one element of ShipInfo's cargo list (forward-declared in Pub.h for the
-// COwnerList<CargoDesc> exports). Only the two dwords the cargo loader reads are declared;
-// nothing in the decomp allocates one.
+// One entry of ShipInfo::Cargo.
 struct CargoDesc
 {
-    unsigned int GoodID;   // GoodList::FindByID, Good2Arch
-    // Loaded as unsigned, so the division reads it unsigned; SetCount takes it raw.
+    unsigned int GoodID;
     unsigned int Count;
 };
 
-// ShipInfo: pub::SpaceObj::Create's argument. Create copies the members into its
-// CShipCreateRequest (CreateInfo.h), which is copied again and fills
-// CShip::CreateParms. Members Create never reads are placeholders.
+// The argument of pub::SpaceObj::Create.
 struct ShipInfo
 {
-    // Server_ControllerExists (Dlls.cpp) reads it as the controller's id; the same value
-    // is stored in the new controller-map entry.
+    // The controller must exist.
     unsigned int ControllerID;
     unsigned int SystemID;
-    unsigned int ShipArchID;         // Archetype::GetShip
+    unsigned int ShipArchID;
     Vector Position;
     Vector AngularVelocity;
     Vector Velocity;
-    // Turned into a quaternion for the request and back into a matrix for
-    // CShip::CreateParms.
     Matrix Orientation;
-    // CShip::GetGroupName returns it when nonzero, else the affiliation's name.
+    // 0 uses the name of the affiliation.
     unsigned int GroupNameID;
-    unsigned int LoadoutID;          // Loadout::Get
-    // The cargo loader walks this list's nodes; Server.dll exports the members of
-    // COwnerList<CargoDesc>.
+    unsigned int LoadoutID;
     COwnerList<CargoDesc> Cargo;
-    // Copy the four costume parts followed by CostumeAccessoryCount accessories.
+    // The space costume. Only CostumeAccessoryCount accessories are valid.
     unsigned int CostumeHead;
     unsigned int CostumeBody;
     unsigned int CostumeLeftHand;
@@ -89,31 +68,24 @@ struct ShipInfo
     int VibeGroupID;
     unsigned int VoiceID;
     unsigned int DockingBaseID;
-    // An integer, converted to the float CShip::CreateParms::HitPts.
     int HitPts;
-    // Not read by Create; Content's NPC ship spawn (ContentNpcShip.cpp) writes 0.
+    // 0; not read
     unsigned int Field_0xb4;
-    // The player the ship is marked for: when it has a value bit set, the ship goes on
-    // that player's mark list, the one pub::Player::MarkObj adds to.
+    // This player gets the ship marked, as with pub::Player::MarkObj. 0 for none.
     unsigned int MarkPlayerID;
-    unsigned int ReputationRank;     // CShip::CreateParms::Rank
+    unsigned int ReputationRank;
 };
 
-// SolarInfo: pub::SpaceObj::CreateSolar's argument, copied into its CSolarCreateInfo
-// request (CreateInfo.h) and from there into CSolar::CreateParms.
+// The argument of pub::SpaceObj::CreateSolar.
 struct SolarInfo
 {
-    // Not read by CreateSolar. Both Content writers store the creating mission's
-    // controller id (MissionObjectSpawn.cpp solar spawn, RandomMissionMachine.cpp), as
-    // ShipInfo::ControllerID holds the controller id pub::SpaceObj::Create checks.
+    // The controller of the mission; not read.
     unsigned int ControllerID;
-    unsigned int SolarArchID;        // Archetype::GetSolar
+    unsigned int SolarArchID;
     unsigned int SystemID;
     Vector Position;
-    // Turned into a quaternion for the request and back into a matrix for
-    // CSolar::CreateParms.
     Matrix Orientation;
-    unsigned int LoadoutID;          // Loadout::Get
+    unsigned int LoadoutID;
     unsigned int CostumeHead;
     unsigned int CostumeBody;
     unsigned int CostumeLeftHand;
@@ -124,79 +96,65 @@ struct SolarInfo
     unsigned int VoiceID;
     unsigned int DockingBaseID;
     unsigned char VisitValue;
-    // An integer, converted to float for CSolar::CreateParms.
     int HitPts;
-    // Inline, not a pointer: CreateSolar fails with PUB_RESULT_INVALID_ARGUMENT when it is
-    // empty and passes it to CreateID. Nothing bounds it; 0x44 is the gap up to the next member
-    // the original reads.
+    // Must not be empty (PUB_RESULT_INVALID_ARGUMENT). The function does not test the length.
     char Nickname[0x44];
-    // When the value has a value bit set, the solar goes on that player's mark list,
-    // the one pub::Player::MarkObj adds to.
+    // This player gets the solar marked, as with pub::Player::MarkObj. 0 for none.
     unsigned int MarkPlayerID;
 };
 
-// LootInfo: passed to pub::SpaceObj::CreateLoot, which copies it member by member into
-// one FLootRecord (GameObjectEvents.h) and hands that to CStarSystem::CreateLoot in mode 4.
-// The names follow the FLootRecord member each lands in.
+// The argument of pub::SpaceObj::CreateLoot.
 struct LootInfo
 {
-    unsigned int SystemID;          // system lookup (missing -> PUB_RESULT_INVALID_ARGUMENT)
-    unsigned int EquipArchID;       // Archetype::GetEquipment -> FLootRecord::ContentsArch
+    unsigned int SystemID;          // an unknown one gives PUB_RESULT_INVALID_ARGUMENT
+    unsigned int EquipArchID;       // the contents; the container follows from it
     unsigned int NameID;
-    unsigned int OwnerObjID;        // CreateLoot's SourceObjID (the loot's owner)
+    unsigned int OwnerObjID;        // the object that dropped it
     Vector Velocity;
     Vector Position;
     Matrix Orientation;
     Vector AngularVelocity;
-    unsigned int Units;             // -> FLootRecord::Count
-    float HitPtsScale;              // times the loot appearance's hit points -> FLootRecord::HitPts
+    unsigned int Units;
+    float HitPtsScale;              // the part of the maximum hit points
     bool CanAITractor;
     bool Mission;
-    unsigned int MarkForPlayer;     // copied when non-zero
+    unsigned int MarkForPlayer;     // the player for whom it is marked, 0 for none
 };
 
-// DestroyType and EquipmentRtype are global enums -- declared above, before
 // namespace pub.
 
-// EQInfo: equipment activation descriptor passed to ActivateEquipment.
-// pub::SpaceObj::ActivateEquipment reads Type, On (cloak and docking lights), Count,
-// TargetObjID and CargoOut.
-// Type values, from ActivateEquipment's switch; the names are the decomp's.
+// What ActivateEquipment does. The names are those of the decomp.
 enum EQInfoType : unsigned int
 {
-    EQINFO_TYPE_CRUISE = 0,          // IObjAffect::ToggleCruise
-    EQINFO_TYPE_SCAN_CARGO = 1,      // IObjInspect::ScanCargo
-    EQINFO_TYPE_CLOAK = 2,           // ToggleItem on FindFirst(EQUIP_TYPE_CLOAK)
-    EQINFO_TYPE_DOCKING_LIGHTS = 3,  // ToggleItem on every light whose archetype is a docking light
+    EQINFO_TYPE_CRUISE = 0,          // turns the cruise engine on or off
+    EQINFO_TYPE_SCAN_CARGO = 1,
+    EQINFO_TYPE_CLOAK = 2,           // the first cloak
+    EQINFO_TYPE_DOCKING_LIGHTS = 3,  // all docking lights
 };
 struct EQInfo
 {
     EQInfoType Type = EQINFO_TYPE_CRUISE;
-    bool On = false;                // cloak and docking lights: switch on, else off
-    unsigned int Count = 0;         // EQINFO_TYPE_CRUISE requires this to be exactly 1
-    // EQINFO_TYPE_SCAN_CARGO only: the object whose cargo is scanned. 0 skips the
-    // case; otherwise the object is looked up (missing -> EQUIPMENT_RTYPE_BAD_TYPE) and
-    // IObjInspect::ScanCargo gets it.
+    bool On = false;                // for the cloak and the docking lights
+    unsigned int Count = 0;         // must be 1 for the cruise engine
+    // Scan: the object to scan. 0 does nothing; an unknown object gives EQUIPMENT_RTYPE_BAD_TYPE.
     unsigned int TargetObjID = 0;
-    // EQINFO_TYPE_SCAN_CARGO only: receives the cargo of the scanned object.
+    // Scan: gets the cargo.
     EquipDescVector CargoOut;
 };
 
 SERVER_API EquipmentRtype __cdecl ActivateEquipment(unsigned int const& objID, EQInfo* info);
 
-// GetTerminalInfo's output.
+// One docking sphere of an object.
 struct TerminalInfo
 {
-    char Name[0x20];                // terminal name string (max 31 chars + null)
-    TerminalType Type;              // the docking sphere's type
+    char Name[0x20];                // at most 31 characters
+    TerminalType Type;
 };
 
-// Fills the docking sphere's name and type.
 SERVER_API int __cdecl GetTerminalInfo(const unsigned int& objID, int index, TerminalInfo& outInfo);
 
-// PosSelectionType — position selection algorithm for GetEmptyPos: the offset is placed on a
-// circle of the radius in the plane (0 XY: (cos, sin, 0), 1 YZ: (0, cos, sin), 2 XZ:
-// (cos, 0, sin)) or inside the box of that edge (3), then transformed by the base transform.
+// Where GetEmptyPos tries: on a circle around the base transform in one of its planes, or in a
+// box.
 enum PosSelectionType
 {
     POS_SEL_XY_PLANE = 0,
@@ -205,12 +163,12 @@ enum PosSelectionType
     POS_SEL_3D_VOLUME = 3,
 };
 
-// Try random offsets around the base transform, doubling the radius after ten collisions.
+// Tries random offsets from the base transform. The radius doubles after ten collisions.
 SERVER_API int __cdecl GetEmptyPos(const unsigned int& systemIDRef, const Transform& baseTransform,
                                    const float& startRadius, const float& clearance,
                                    const PosSelectionType& selectionType, Vector& outPos);
 
-// If the local scan finds nothing, check planetary atmospheres as well.
+// Tests the atmospheres of planets too.
 SERVER_API int __cdecl IsPosEmpty(const unsigned int& systemIDRef, const Vector& pos,
                                   const float& radius, bool& outEmpty);
 
@@ -222,7 +180,7 @@ SERVER_API int __cdecl CreateLoot(unsigned int& outID, LootInfo const& info);
 
 SERVER_API int __cdecl GetHealth(const unsigned int& objIDRef, float& outCurrent, float& outMax);
 
-// An object in transit is destroyed even though the call returns PUB_RESULT_NOT_FOUND.
+// An object that is between two systems is destroyed, but the result is PUB_RESULT_NOT_FOUND.
 SERVER_API int __cdecl Destroy(unsigned int objID, DestroyType type);
 
 } // namespace SpaceObj

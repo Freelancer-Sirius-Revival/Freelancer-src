@@ -1,10 +1,5 @@
-// CharacterSet: the character-select list that Server.dll builds for every saved character, the
-// list that FLPACKET_SERVER_CHARACTERINFO carries, declared once for Server.dll, rpclocal.dll
-// and freelancer.exe.
-//
-// The list is a COwnerList of CharacterInfo records (MetaList.h). The record keeps the original
-// member order and values; its strings are std::wstring and its lists std::list, so its layout
-// differs from the original one.
+// The list of saved characters that FLPACKET_SERVER_CHARACTERINFO carries. Server.dll,
+// rpclocal.dll and freelancer.exe share it.
 //
 // Retail: Server.dll, class CCharacterSet (RTTI OwnerList<CCharacterSet::CharacterInfo>).
 
@@ -24,69 +19,57 @@ class CharacterSet
 public:
     struct CharacterInfo;
 
-    // m_UseHeap is false in every module.
+    // Owns the records.
     COwnerList<CharacterInfo> Characters;
 
-    // Server fills it from PlayerData::SaveFailureCount and then zeroes the
-    // counter; rpclocal carries it as the payload's first dword; freelancer.exe
-    // copies it to its connect context. When CharacterInfoReq's bool is true it keeps the
-    // constructor's zero.
+    // Saves that failed since the last list; the server then sets its counter to 0. The client
+    // shows it. Stays 0 in the empty reply to CharacterInfoReq.
     unsigned int SaveFailureCount;
 
-    // Defined below, after OwnerListDeleteData's specialisation for the record:
-    // the constructor is what instantiates COwnerList<CharacterInfo>'s virtual
-    // functions, and with them Free() and the element delete.
+    // Defined below, behind the specialisation of OwnerListDeleteData, because it instantiates
+    // Free.
     CharacterSet();
 };
 
-// The record. Server.dll builds it from a PlayerData::SavedCharacter (each
-// member comes from the SavedCharacter member of the same name unless its
-// comment says otherwise); freelancer.exe copies it member by member and reads
-// it at character select.
+// One saved character, made from the members of PlayerData::SavedCharacter with the same names.
 struct CharacterSet::CharacterInfo
 {
-    // The description string id every autosave record gets in place of its own.
+    // The description of every autosave.
     enum : unsigned int { AUTOSAVE_DESCRIP_STRID = 0x65c };
 
-    CharacterID ID;                // the SavedCharacters key
-    // stricmp(FileName, "Restart.fl") == 0 and stricmp(FileName, "AutoSave.fl") == 0.
-    // Also the first two keys of the list's sort order.
+    CharacterID ID;                // the key of SavedCharacters
+    // "Restart.fl" and "AutoSave.fl", without regard to case. Both come first in the list.
     bool IsRestart;
     bool IsAutoSave;
     std::wstring Name;
-    std::wstring Description;        // L"" for the autosave
+    std::wstring Description;        // empty for the autosave
     unsigned int DescripStrID;       // AUTOSAVE_DESCRIP_STRID for the autosave
-    // A FILETIME, compared with CompareFileTime.
-    unsigned int TimestampLow;       // dwLowDateTime
-    unsigned int TimestampHigh;      // dwHighDateTime
+    // A FILETIME.
+    unsigned int TimestampLow;
+    unsigned int TimestampHigh;
     unsigned int ShipArchetype;
     int Money;
     int NumKills;
     int NumMissionSuccesses;
     int NumMissionFailures;
     float HullStatus;
-    // Common.dll's EquipDescList, built and destroyed through its imported
-    // constructor and destructor.
     EquipDescList Equipment;
     std::list<CollisionGroupDesc> CollisionGroups;
     unsigned int SystemID;
     unsigned int BaseID;
     unsigned int LocationID;
-    unsigned int VoiceID;            // CreateID of SavedCharacter::Voice's text
+    unsigned int VoiceID;            // the id of SavedCharacter::Voice
     unsigned int Rank;
     Costume ComCostume;
     Costume BaseCostume;
 
-    // CharacterID clears its own buffer. Only the four parts and accessory
-    // count of each costume need initialization. Each copy reads accessory ids
-    // only up to AccessoryCount, so the remaining slots stay unwritten.
+    // The accessory ids are not set; readers go only up to AccessoryCount.
     CharacterInfo()
         : IsRestart(false), IsAutoSave(false), DescripStrID(0), TimestampLow(0), TimestampHigh(0),
           ShipArchetype(0), Money(0), NumKills(0), NumMissionSuccesses(0),
           NumMissionFailures(0), HullStatus(0.0f), SystemID(0), BaseID(0), LocationID(0),
           VoiceID(0), Rank(0)
     {
-        // The Costume constructor: ComCostume, then BaseCostume.
         ComCostume.PartIDs[COSTUME_HEAD] = 0;
         ComCostume.PartIDs[COSTUME_BODY] = 0;
         ComCostume.PartIDs[COSTUME_LEFT_HAND] = 0;
@@ -100,9 +83,7 @@ struct CharacterSet::CharacterInfo
     }
 };
 
-// COwnerList<T>::Free deletes its elements through OwnerListDeleteData. This
-// record has real members, and Free runs its destructor (the two lists, the two strings)
-// before it frees the block.
+// The record has members with destructors, so the list must delete it with its type.
 template <>
 inline void OwnerListDeleteData<CharacterSet::CharacterInfo>(CharacterSet::CharacterInfo* data)
 {

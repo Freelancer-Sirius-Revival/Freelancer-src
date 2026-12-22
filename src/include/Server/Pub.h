@@ -1,7 +1,5 @@
-// The shared Server.dll interface: the declarations behind its pub:: exports (GF, System, Zone,
-// Market, Audio, Phantom, AI, Player, SpaceObj) and CPlayerGroup.
-//
-// Content.dll, FLServer.exe and server plugins call these exports.
+// The pub:: functions that Server.dll exports for Content.dll, FLServer.exe and plugins, and
+// CPlayerGroup.
 //
 // Retail: Server.dll, pub:: exports.
 
@@ -23,12 +21,8 @@
 #include <list>
 #include <set>
 
-// ===========================================================================
-// Forward declarations and type definitions for Server.dll export signatures
-// These types must match the original's mangled names exactly.
-// ===========================================================================
+// The exported names contain these types, so struct, class and enum must not be exchanged.
 
-// Global types used in Server.dll exports
 struct CBaseHint; // BaseProperties.h (pub::Player::LoadHint)
 struct AmbientScriptDescription; // BaseProperties.h (pub::GF::AmbientScriptCreate)
 struct CharacterBehaviorDescription; // ScriptBehavior.h (pub::GF::CharacterBehaviorCreate)
@@ -44,57 +38,53 @@ enum BodypartType : int;  // Costume.h
 enum SetpointPosture : int;  // RoomData.h
 enum RequestSpaceScriptCameraMode : unsigned int;  // RPC/IClientArgs.h
 
-// The result codes of the pub functions that return an int; 0 is success and the functions keep
-// the int return. -1 and -3 have several meanings, which the functions' comments give, and stay
-// numbers. pub::SpaceObj::ActivateEquipment has its own EquipmentRtype (SpaceObjInfo.h).
-// The level of pub::DebugPrint; any other level prints nothing.
+// The level of pub::DebugPrint. Any other value prints nothing.
 enum PubDebugLevel
 {
     PUB_DEBUG_WARNING = 1,
     PUB_DEBUG_ERROR = 2,
 };
 
+// The results of the pub functions that return an int; 0 is success. -1 and -3 have several
+// meanings, which the functions name. ActivateEquipment has its own EquipmentRtype.
 enum PubResult
 {
-    // What the call names does not exist: a player, object, zone, system, controller, group or
-    // catalogue entry, or an id with no value bits.
+    // The player, object, zone, system, controller, group or archetype does not exist, or the id
+    // has no value bits.
     PUB_RESULT_NOT_FOUND = -2,
-    // An argument is refused: a zero id, a null or empty name, a value out of range, or an id
-    // that names nothing the function can use.
+    // An argument is not allowed: an id of 0, an empty name, a value out of range or an id that
+    // cannot be used here.
     PUB_RESULT_INVALID_ARGUMENT = -4,
-    // A pub::Phantom function called while Server_PumpPhantomEvents dispatches.
+    // A pub::Phantom function was called while phantom events are sent.
     PUB_RESULT_BUSY = -5,
 };
 
-// MissionMessageType — used in Player::DisplayMissionMessage
-// The client (StoryStarOnMissionMessage) acts on the value: 0 and 1 queue the
-// message under the "Mission Result: Failure" / "Mission Result: Success" heading (ids 0x412 /
-// 0x4cf), 2 and 3 clear the pending objectives first (3 with the
-// success heading), 7 / 8 / 9 are the OBJECTIVE / HISTORY / OBJECTIVE_HISTORY keywords of the
-// mission scripts, 0xa prunes the history.
+// What the client does with a mission message. FAILURE and SUCCESS show it under "Mission Result:
+// Failure" (0x412) or "Mission Result: Success" (0x4cf); the RANDOM values remove the open
+// objectives first. OBJECTIVE, HISTORY and OBJECTIVE_HISTORY are keywords of the mission scripts.
+// PRUNE_HISTORY shortens the history.
 enum MissionMessageType
 {
-    MISSION_MSG_FAILURE = 0,         // the only server type that opens the mission log
+    MISSION_MSG_FAILURE = 0,         // opens the mission log
     MISSION_MSG_SUCCESS = 1,
-    MISSION_MSG_RANDOM_FAILURE = 2,  // a random mission's failure reason (CDestroyMission)
-    MISSION_MSG_RANDOM_SUCCESS = 3,  // a random mission's reward text (CRmVignetteMachine)
-    MISSION_MSG_SHIP_LOST = 5,       // client only: "You are dead." recorded, the mission log opens
+    MISSION_MSG_RANDOM_FAILURE = 2,  // why a random mission has failed
+    MISSION_MSG_RANDOM_SUCCESS = 3,  // the reward of a random mission
+    MISSION_MSG_SHIP_LOST = 5,       // made by the client: "You are dead."; opens the mission log
     MISSION_MSG_OBJECTIVE = 7,
     MISSION_MSG_HISTORY = 8,
     MISSION_MSG_OBJECTIVE_HISTORY = 9,
     MISSION_MSG_PRUNE_HISTORY = 0xa,
 };
 
-// Act_MarkObj reads a signed integer. The server ignores unknown modes in its
-// mark list but still sends the low byte to the client.
+// The server ignores other values for its own list, but sends the low byte to the client.
 enum MarkObjMode : int
 {
     MARK_OBJ_UNMARK = 0,
     MARK_OBJ_MARK = 1
 };
 
-// CRmOffer::Type, the mission type shown to the player (text IDS_MISSION_TYPE_KILL_SHIPS + type)
-// and counted in the rm_* statistics; named after the filter and node flags that pick it.
+// The type of a mission. The client shows the text IDS_MISSION_TYPE_KILL_SHIPS + type; the save
+// file counts the types in rm_*.
 enum RmMissionType : unsigned char
 {
     RM_MISSION_TYPE_ASSASSINATE_SOLAR = 0,
@@ -104,65 +94,54 @@ enum RmMissionType : unsigned char
     RM_MISSION_TYPE_ASSASSINATE_SHIP_BRING_BACK_LOOT = 4,
     RM_MISSION_TYPE_ASSASSINATE_SHIP_TRACTOR_IN_LOOT = 5,
     RM_MISSION_TYPE_COUNT = 6,
-    // The type of a script (story or generic) mission in the player statistics; it counts
-    // as a completed random mission.
+    // A mission of a script; it counts as a completed random mission.
     RM_MISSION_TYPE_SCRIPTED = 7,
-    // The client handles 8 like a scripted mission for waypoints and the abort button.
-    // No mission in the decomp sends it.
+    // Not sent. The client handles it like a scripted mission.
     RM_MISSION_TYPE_UNKNOWN_8 = 8,
 };
 
-// The State of pub::Player::SetMissionObjectiveState: the script keywords of Content's
-// Act_SetNNState (ACTIVE, FAILED, COMPLETE, INACTIVE). The objective's Type keeps it in its
-// state nibble (MissionObjectiveState).
+// The state of a mission objective, with the keywords of Act_SetNNState.
 enum NNObjectiveState
 {
-    NN_OBJECTIVE_ACTIVE = 1,      // ACTIVE
-    NN_OBJECTIVE_FAILED = 2,      // FAILED
-    NN_OBJECTIVE_COMPLETE = 3,    // COMPLETE
-    NN_OBJECTIVE_INACTIVE = 4     // INACTIVE
+    NN_OBJECTIVE_ACTIVE = 1,
+    NN_OBJECTIVE_FAILED = 2,
+    NN_OBJECTIVE_COMPLETE = 3,
+    NN_OBJECTIVE_INACTIVE = 4
 };
 
-// pub::Player::MissionObjective::Type, which the client keeps as BestPathWaypoint::
-// ObjectiveState. The low nibble is the objective's state: an NNObjectiveState or one of the
-// two list kinds below. The OBJECTIVE_REQUEST_* bits are one-shot requests the client serves
-// and clears. The OBJECTIVE_KEEP_* bits are Content's own: CMissionPlayer::SendObjectives sends an
-// objective again without its requests, and these hold requests back for one more send.
+// MissionObjective::Type: a state in the low four bits (NNObjectiveState or one of the values
+// here) and flags. The client carries out an OBJECTIVE_REQUEST_ flag once and clears it. The
+// OBJECTIVE_KEEP_ flags are for Content: when objectives are sent again it removes the requests,
+// except where these flags keep them once more.
 enum MissionObjectiveState
 {
-    OBJECTIVE_STATE_LISTED = 8,        // in the nav map's objective list, without a stop number
-    // Marked on the nav map without a stop number; left out of its objective list.
+    OBJECTIVE_STATE_LISTED = 8,        // in the objective list of the nav map, without a number
+    // On the nav map, but not in its list.
     OBJECTIVE_STATE_NO_NUMBER = 9,
-    OBJECTIVE_STATE_NUMBERED = 0xa,    // a numbered stop
-    OBJECTIVE_STATE_MASK = 0xf,        // the state nibble
-    OBJECTIVE_REQUEST_PENDING = 0x10,  // StoryStarPushPending (mission-log queue)
-    OBJECTIVE_REQUEST_HISTORY = 0x20,  // StoryStarAddHistory (mission-log history)
-    OBJECTIVE_KEEP_PENDING = 0x40,     // the next resend clears this bit, not the pending request
-    OBJECTIVE_REQUEST_RESET = 0x80,    // StoryStarReset (story star reset)
-    OBJECTIVE_KEEP_REQUESTS = 0x100,   // the next resend clears this bit and no request
+    OBJECTIVE_STATE_NUMBERED = 0xa,    // a stop with a number
+    OBJECTIVE_STATE_MASK = 0xf,
+    OBJECTIVE_REQUEST_PENDING = 0x10,  // put into the queue of the mission log
+    OBJECTIVE_REQUEST_HISTORY = 0x20,  // put into the history of the mission log
+    OBJECTIVE_KEEP_PENDING = 0x40,     // keeps OBJECTIVE_REQUEST_PENDING for the next send
+    OBJECTIVE_REQUEST_RESET = 0x80,    // reset the story star
+    OBJECTIVE_KEEP_REQUESTS = 0x100,   // keeps all requests for the next send
 };
 
-// DockHostResponse — used in pub::SpaceObj::Dock
-// The enumerator names are the decomp's, after what Content.dll's producers mean by each value:
-// CheckDockPermission and ChooseDockTerminal. Server's pub::SpaceObj::Dock switches the
-// docking lights on for 3 and 4 and stops after the lights for 3; CSrvShip::RequestReturned
-// keeps a dock request (type 0) answered 3 pending (m_DockInUse).
+// The answer to a dock request. pub::SpaceObj::Dock turns on the docking lights for BUSY and
+// PROCEED; a request answered with BUSY stays open. The names are those of the decomp.
 enum DockHostResponse // retail: DOCK_HOST_RESPONSE
 {
-    DOCK_HOST_RESPONSE_DENIED_HOSTILE = 0,      // the target's attitude to the ship is hostile
-    DOCK_HOST_RESPONSE_ACCESS_DENIED = 1,       // gate locked for the ship / docking not allowed
-    DOCK_HOST_RESPONSE_NO_FITTING_TERMINAL = 2, // no terminal fits the ship's class
-    DOCK_HOST_RESPONSE_BUSY = 3,                // every fitting terminal busy, or the target moves
-    // Content passes 4 after a granted dock and 5 when a ship's docking is cancelled;
-    // ChooseDockTerminal answers 5 for a target without terminals.
+    DOCK_HOST_RESPONSE_DENIED_HOSTILE = 0,      // the target is hostile to the ship
+    DOCK_HOST_RESPONSE_ACCESS_DENIED = 1,       // the gate is locked for the ship, or docking is not
+                                                // allowed
+    DOCK_HOST_RESPONSE_NO_FITTING_TERMINAL = 2, // no terminal for the size of the ship
+    DOCK_HOST_RESPONSE_BUSY = 3,                // all terminals are in use, or the target moves
+    // NO_TERMINAL is also sent when a docking is cancelled.
     DOCK_HOST_RESPONSE_PROCEED = 4,
     DOCK_HOST_RESPONSE_NO_TERMINAL = 5,
 };
 
-// EQInfo and TerminalInfo are declared in SpaceObjInfo.h under pub::SpaceObj namespace
-
-// ZoneShape — used in Zone::GetShape, which answers IZone::Shape: the values are
-// Universe::IZone's ZoneShape (the zone "shape" keyword table, 0 = invalid).
+// The shapes of Universe::IZone.
 enum ZoneShape
 {
     ZONE_SHAPE_SPHERE = 1,
@@ -173,27 +152,23 @@ enum ZoneShape
     ZONE_SHAPE_MESH = 6,
 };
 
-// Why a base's mission vendor has no offers: Content's BuildMissionVendorOffers reports it with
-// GF::ReportWhyMissionVendorEmpty, and the client's NN_MissionVendor picks its text by it.
+// Why a mission vendor has no offers. The client shows a text for it.
 enum MVEmptyReason
 {
     MV_EMPTY_REASON_NONE = 0,             // "No missions available at this time."
-    MV_EMPTY_REASON_REPUTATION = 1,       // no faction of the base offers work: "... friendlier with the factions"
-    MV_EMPTY_REASON_LEVEL = 2,            // no difficulty for the player: "... a more advanced pilot"
-    MV_EMPTY_REASON_TOO_MANY_PLAYERS = 3, // no free objective zone (RM_CREATE_NO_OBJECTIVE): "Too many players ..."
-    MV_EMPTY_REASON_CREATE_FAILED = 4,    // another mission creation failure; the text of 0
+    MV_EMPTY_REASON_REPUTATION = 1,       // no faction of the base offers work: "... friendlier with the
+                                          // factions"
+    MV_EMPTY_REASON_LEVEL = 2,            // no difficulty that suits the player: "... a more advanced
+                                          // pilot"
+    MV_EMPTY_REASON_TOO_MANY_PLAYERS = 3, // no free zone for the objective: "Too many players ..."
+    MV_EMPTY_REASON_CREATE_FAILED = 4,    // another failure; the text of MV_EMPTY_REASON_NONE
 };
 
-// Defined in WeightedVector.h.
 template <typename T>
 class WeightedVector;
 
-// ---------------------------------------------------------------------------
-// pub::CCargoEnumerator — the sink pub::SpaceObj::EnumerateCargo and
-// pub::Player::EnumerateCargo call with (goodID, count, id): the good id by reference to a
-// local. Not the same type as IObjInspect::CCargoEnumerator (IObjInspect.h), whose order is
-// (id, archID, count).
-// ---------------------------------------------------------------------------
+// Gets the cargo from EnumerateCargo. IObjInspect::CCargoEnumerator is another type with the
+// order (id, archID, count).
 namespace pub
 {
 struct CCargoEnumerator // retail: CargoEnumerator
@@ -205,12 +180,10 @@ struct CCargoEnumerator // retail: CargoEnumerator
 struct Costume; // Costume.h
 struct CharacterDescription; // BaseProperties.h
 
-// pub::Reputation::CEnumerator
 namespace pub
 {
 namespace Reputation
 {
-// One virtual, called with the group id by value.
 struct CEnumerator // retail: Enumerator
 {
     // false stops the enumeration.
@@ -219,7 +192,6 @@ struct CEnumerator // retail: Enumerator
 
 SERVER_API int __cdecl EnumerateGroups(CEnumerator& groupEnumerator);
 
-// GlobalReputation::Vibe::SetRank; Content passes the table rank as float.
 SERVER_API int __cdecl SetRank(int const& vibeHandle, float rank);
 
 SERVER_API int __cdecl Alloc(int& vibeHandle, FmtStr const& name, FmtStr const& nickname);
@@ -240,7 +212,7 @@ SERVER_API int __cdecl GetShortGroupName(unsigned int const& groupID, unsigned i
 
 SERVER_API int __cdecl GetReputation(int& outRep, char const* name);
 
-// The vibe overload.
+// Sets what the group thinks of the vibe.
 SERVER_API int __cdecl SetReputation(int const& vibeHandle, unsigned int const& groupID,
                                      float value);
 
@@ -249,15 +221,13 @@ SERVER_API int __cdecl GetRank(int const& vibeHandle, float& outRank);
 SERVER_API int __cdecl GetGroupFeelingsTowards(int const& vibeHandle, unsigned int const& groupID,
                                                float& outFeeling);
 
-// The vibe/group overload: outValue = 0, then Vibe::GetGroupFeelingsTowards.
+// What the group thinks of the vibe.
 SERVER_API int __cdecl GetReputation(int const& vibeHandle, unsigned int const& groupID,
                                      float& outValue);
 
-// Frees a vibe handle.
 SERVER_API int __cdecl Free(int const& vibeHandle);
 
-// The group/group overload: PUB_RESULT_INVALID_ARGUMENT for an invalid id without writing
-// outValue, else Reputation::GetFeelingsTowards.
+// What group A thinks of group B. PUB_RESULT_INVALID_ARGUMENT leaves outValue unchanged.
 SERVER_API int __cdecl GetReputation(unsigned int const& groupA, unsigned int const& groupB,
                                      float& outValue);
 
@@ -266,59 +236,48 @@ SERVER_API int __cdecl GetAttitude(int const& vibeA, int const& vibeB, float& ou
 
 namespace GF
 {
-// MakeLocationID(base, room).
+// The id of the room name on the base.
 SERVER_API unsigned int __cdecl FindLocation(unsigned int baseID, char const* name);
 
-// Common's g_SpaceflightLocationID.
 SERVER_API unsigned int __cdecl GetSpaceflightLocation();
 
-// Position of the solar that docks with baseID in systemID; 0 on success, PUB_RESULT_NOT_FOUND
-// when none.
+// The position of the solar that belongs to the base.
 SERVER_API int __cdecl GetBasePosition(const unsigned int& systemID, const unsigned int& baseID,
                                        Vector& outPos);
 
-// Index of the named character placement of a room, 0 on success.
 SERVER_API int __cdecl GetCharacterPlacementByName(unsigned int locationID, char const* name,
                                                    int& outIndex);
 
-// Costume tables.
 SERVER_API int __cdecl GetBodyPart(char const* name, BodypartType typeID);
 SERVER_API int __cdecl GetAccessory(char const* name);
 
 SERVER_API void __cdecl GetCostumeByID(int id, Costume& outCostume);
 
-// BaseDB destroy.
 SERVER_API void __cdecl AmbientScriptDestroy(unsigned long* handle);
 
 SERVER_API unsigned long __cdecl AmbientScriptCreate(AmbientScriptDescription const& description);
 
-// Bar characters.
 SERVER_API int __cdecl GetCostumeSkeletonGender(Costume const& desc, CostumeGender& outGender);
 SERVER_API unsigned int __cdecl CharacterCreate(CharacterDescription const& description);
 SERVER_API void __cdecl CharacterDestroy(unsigned int* handle);
 SERVER_API void __cdecl CharacterSetBehavior(unsigned int characterID, unsigned long behaviorHandle);
-// The description struct is in ScriptBehavior.h.
 SERVER_API unsigned long __cdecl CharacterBehaviorCreate(CharacterBehaviorDescription const& description);
 SERVER_API void __cdecl CharacterBehaviorDestroy(unsigned long* handle);
 SERVER_API int __cdecl GetNumCharacterPlacements(unsigned int locationID);
 SERVER_API char const* __cdecl GetCharacterPlacementName(unsigned int locationID, int index);
 SERVER_API int __cdecl GetCharacterPlacementPosture(unsigned int locationID, int index,
                                                     SetpointPosture& outPosture);
-// News and mission vendor.
 SERVER_API unsigned long __cdecl NewsBroadcastCreate(NewsBroadcastDescription const& description);
 SERVER_API void __cdecl NewsBroadcastDestroy(unsigned long* handle);
 SERVER_API unsigned long __cdecl MissionVendorOfferCreate(MissionVendorOfferDescription const& description);
 SERVER_API void __cdecl MissionVendorOfferDestroy(unsigned long* handle);
-// Content.dll passes the player id and the reason its offer builder reports (0 offers made,
-// 1 no faction to offer for, 2 no difficulty, 3 no objective zone, 4 other CreateMission
-// failure); Server only forwards both to the player's client.
+// Tells the client why its mission vendor is empty.
 SERVER_API int __cdecl ReportWhyMissionVendorEmpty(unsigned int clientID, MVEmptyReason reason);
 SERVER_API void __cdecl MissionVendorAcceptance(unsigned long handle, bool accepted,
                                                 FmtStr const& reason, unsigned int playerID);
 } // namespace GF
 } // namespace pub
 
-// pub::System enumerators and ConnectionType enum
 enum ConnectionType
 {
     CONN_TYPE_ALL = 0,
@@ -331,9 +290,7 @@ namespace pub
 {
 namespace System
 {
-// Not an interface: pub::System::EnumerateConnections writes straight into the caller's
-// arrays at index Count and stops when they are full. Each array holds one field of a
-// SystemConnection.
+// The connections of a system. Each array holds one field.
 struct ConnectionEnumerator
 {
     static unsigned int const CAPACITY = 10;
@@ -344,35 +301,33 @@ struct ConnectionEnumerator
     unsigned int Count;
 };
 
-// Appends from enumerator.Count on (the caller zeroes Count and clears Object[] first);
-// connections past CAPACITY are left out and logged once per system.
+// Adds connections from enumerator.Count on; set Count to 0 and clear Object first. Connections
+// beyond CAPACITY are left out.
 SERVER_API int __cdecl EnumerateConnections(const unsigned int& systemID,
                                             ConnectionEnumerator& enumerator,
                                             ConnectionType connectionType);
 
-// The record pub::System::EnumerateObjects builds from each Universe::SystemObject before
-// handing it to the sink. The type name is the decomp's.
+// One object of a system file. The name of the type is that of the decomp.
 struct SysObj
 {
-    char Nickname[0x20];        // the SystemObject's nickname, cut to 0x20 bytes
+    char Nickname[0x20];        // cut to 31 characters
     Vector Pos;
     unsigned int ArchetypeID;
     int IDsName;
     int IDsInfo;
-    char Reputation[0x20];      // the SystemObject's reputation, cut to 0x20 bytes
+    char Reputation[0x20];      // cut to 31 characters
     unsigned int DockWith;
     unsigned int GotoValue;
-    unsigned int SystemID;      // the enumerated system
+    unsigned int SystemID;
 };
 
-// One virtual; the enumeration stops when it returns false.
+// false ends the enumeration.
 struct CSysObjEnumerator // retail: SysObjEnumerator
 {
     virtual bool OnObject(SysObj const* object) = 0;
 };
 
-// One virtual, called with the reader already positioned (SetState) on the zone's [Zone]
-// section. The return value is not read.
+// reader stands at the start of the [Zone] section.
 struct CZoneEnumerator // retail: ZoneEnumerator
 {
     virtual void OnZone(unsigned int const* zoneID, INIReader* reader) = 0;
@@ -380,21 +335,18 @@ struct CZoneEnumerator // retail: ZoneEnumerator
 
 SERVER_API int __cdecl EnumerateObjects(const unsigned int& systemID, CSysObjEnumerator& enumerator);
 
-// Walks the Universe zone INI sections.
 SERVER_API int __cdecl EnumerateZones(unsigned int const& systemID, CZoneEnumerator& enumerator);
 
-// ISystem zone-property query.
 SERVER_API int __cdecl GetNestedProperties(unsigned int const& systemID, Vector const& position,
                                            unsigned long& outProps);
 
-// The system's name string id.
 SERVER_API int __cdecl GetName(unsigned int systemID, unsigned int& outNameID);
 
-// The Vector overload.
+// The zones within radius of position.
 SERVER_API int __cdecl InZones(unsigned int systemID, const Vector& position, float radius,
                                unsigned int* const outZones, unsigned int maxZones,
                                unsigned int& outCount);
-// The view frustum overload: angle x, angle y, distance.
+// The zones in the view of transform.
 SERVER_API int __cdecl InZones(unsigned int systemID, const Transform& transform,
                                float angleX, float angleY, float distance,
                                unsigned int* const outZones, unsigned int maxZones,
@@ -403,15 +355,14 @@ SERVER_API int __cdecl InZones(unsigned int systemID, const Transform& transform
 SERVER_API int __cdecl ScanObjects(const unsigned int& systemID, unsigned int* const buffer,
                                    unsigned int maxResults, const Vector& position, float radius,
                                    unsigned int typeMask, unsigned int& outCount);
-// Decomp-only declaration of an existing export (Pub.cpp): loads the system's objects; -1 for an
-// unknown system.
+// Loads the objects of the system. -1 for an unknown system.
 SERVER_API int __cdecl LoadSystem(const unsigned int& systemID);
 } // namespace System
 
 namespace Zone
 {
 SERVER_API float __cdecl GetRadius(unsigned int zoneID);
-// Signed, negative inside.
+// Negative inside the zone.
 SERVER_API float __cdecl GetDistance(unsigned int zoneID, const Vector& point);
 SERVER_API int __cdecl GetSize(unsigned int zoneID, Vector& outSize);
 SERVER_API int __cdecl GetShape(unsigned int zoneID, ZoneShape& outShape);
@@ -420,25 +371,19 @@ SERVER_API int __cdecl GetOrientation(const unsigned int& zoneID, Matrix& outMat
 SERVER_API int __cdecl GetProperties(unsigned int zoneID, unsigned long& outProps);
 // 0 for an unknown zone.
 SERVER_API unsigned int __cdecl GetSystem(unsigned int zoneID);
-// The zone's faction population; null and PUB_RESULT_NOT_FOUND for an unknown zone.
+// The factions of the zone. null for an unknown zone.
 SERVER_API int __cdecl GetPopulation(unsigned int zoneID,
                                      WeightedVector<unsigned int> const*& outPopulation);
-// Content's wander guide takes a point when the result is < 1.0.
+// Below 1.0 inside the zone; 1.0 for an unknown zone.
 SERVER_API float __cdecl ClassifyPoint(unsigned int zoneID, const Vector& point);
-// The zone's name string id, PUB_RESULT_NOT_FOUND for an unknown zone.
 SERVER_API int __cdecl GetName(unsigned int zoneID, unsigned int& outNameID);
 } // namespace Zone
 } // namespace pub
 
-// Server.dll internal: format, wrap as CStyleNode(style) + CTextNode(text) rich text, encode
-// into the chat command buffer and send it to target from the console id. Defined in
-// src/Game/Server/FLChatServer.cpp.
+// Sends a formatted chat message from the server to target.
 void __cdecl Server_SendStyledChat(unsigned short style, unsigned int target,
                                    const wchar_t* fmt, ...);
 
-// ============================================================================
-// SrvAsteroid
-// ============================================================================
 namespace CmnAsteroid
 {
     class AsteroidSystem;
@@ -447,8 +392,7 @@ namespace CmnAsteroid
 
 namespace SrvAsteroid
 {
-    // One server-side record ("field entry") per CmnAsteroid::AsteroidField. Defined in
-    // src/Game/Server/Space/SrvAsteroid.cpp.
+    // One field with the server's data (SrvAsteroid.cpp).
     struct SrvAsteroidField;
 
     class SERVER_API SrvAsteroidSystem
@@ -459,16 +403,16 @@ namespace SrvAsteroid
         ~SrvAsteroidSystem();
         SrvAsteroidSystem& operator=(const SrvAsteroidSystem&) = delete;
 
-        // Create a field for each [Asteroids] section with a file and a known zone.
+        // Creates a field for each [Asteroids] section with a file and a known zone.
         void Load(const char* path);  // retail: load
         void Update();  // retail: update
         void SetSysID(unsigned int systemID);  // retail: set_sys_id
-        // Take a reference to the shared asteroid system and copy its ID.
+        // Uses the shared asteroid system and its id. Takes a reference.
         void SetCmnSystem(CmnAsteroid::AsteroidSystem* sys);  // retail: set_cmn_system
-        // Append a server entry for each field already loaded by the client.
+        // Adds an entry for each field that the client has loaded.
         void MapAsteroidFields();  // retail: map_asteroid_fields
         int AddRef();
-        // Only decrement the count. The system map owns the object.
+        // Does not delete the object; the system map owns it.
         int Release();
 
     protected:
@@ -477,50 +421,34 @@ namespace SrvAsteroid
         unsigned int m_SystemID;
         int m_RefCount;
 
-        // The module-internal free functions below operate on the members
-        // directly.
         friend void SrvAsteroid_LoadSystem(unsigned int systemID, const char* path);
         friend void SrvAsteroid_UnloadSystem(unsigned int systemID);
         friend void SrvAsteroid_UpdateSystem(IObjDB* db);
         friend void SrvAsteroid_MapSystem(unsigned int systemID);
     };
 
-    // -- Server.dll-internal free functions over the per-system map
-    //    (std::map<unsigned int, SrvAsteroidSystem>).
+    // The asteroid systems by system id; not exported.
 
-    // Multiplayer: CStarSystem::Load, right after CmnAsteroid::Load.
-    // Existing entry -> ++m_RefCount; otherwise insert a default entry,
-    // ++m_RefCount, m_SystemID = id, Load(path).
+    // Multiplayer: loads the system or takes another reference.
     void SrvAsteroid_LoadSystem(unsigned int systemID, const char* path);
 
-    // From CStarSystem::Unload. Missing -> nothing; else --m_RefCount, and the entry is
-    // erased at zero.
+    // Releases a reference; the last one removes the system.
     void SrvAsteroid_UnloadSystem(unsigned int systemID);
 
-    // CStarSystem's step: the system id from db's zone database, then an update of every
-    // field entry.
     void SrvAsteroid_UpdateSystem(IObjDB* db);
 
-    // Single player: CStarSystem::Load. Mirrors the fields the client
-    // already built (CmnAsteroid::Find).
+    // Single player: uses the fields that the client has loaded.
     void SrvAsteroid_MapSystem(unsigned int systemID);
 }
 
-// ============================================================================
-// CPlayerGroup
-// ============================================================================
-// The same 8-byte control payload { msgType, param & 0xffff } sent to every active player,
-// each addressed by its client id. Defined in FLChatServer.cpp.
+// Sends a group message to every active player.
 void Server_BroadcastGroupControl(BaseGroupMessage::Type msgType, unsigned int param);
 
-// The mission objectives record; defined in IClientArgs.h.
 struct MissionObjectives;  // retail: CMissionObjectives
 
-// A text and a type; defined in IClientArgs.h.
 struct SetMissionMessageInfo;
 
-// A player group: its id, its member set and its invite set. IsFull is
-// m_Members.size() >= 8. Only GetMember is const.
+// A group of up to 8 players.
 class SERVER_API CPlayerGroup
 {
 public:
@@ -529,32 +457,32 @@ public:
     virtual ~CPlayerGroup();
     CPlayerGroup& operator=(const CPlayerGroup&) = delete;
     static CPlayerGroup* __cdecl FromGroupID(unsigned int groupID);
-    // Notify the existing members and the joiner before inserting the new ID.
+    // Tells the members and the new player. false when the player cannot join.
     bool AddMember(unsigned int playerID);
-    // Controllers receive GROUP_MEMBER_LEFT while the player is still a member.
+    // The controllers get GROUP_MEMBER_LEFT while the player is still a member.
     bool DelMember(unsigned int playerID);
     bool IsMember(unsigned int playerID);
     bool AddInvite(unsigned int playerID);
     bool DelInvite(unsigned int playerID);
     bool IsInvited(unsigned int playerID);
     unsigned int GetMemberCount();
-    // Zero-based in ascending player ID order. An invalid index returns zero.
+    // Members in the order of their ids. 0 for an invalid index.
     unsigned int GetMember(int index) const;
     unsigned int GetInviteCount();
     unsigned int GetID();
     bool IsFull();
-    // Withdraw the invitation and membership. An empty group deletes itself.
+    // Removes the player and the invitation. A group without members deletes itself.
     void HandleClientLogout(unsigned int playerID);
     void SendGroup(BaseGroupMessage::Type msgType, unsigned int param);
     void SendChat(int style, const wchar_t* msg, ...);
     void DeliverChat(unsigned long msgType, const void* msgData);
     void SetMissionObjectives(MissionObjectives& objs);
     void SetMissionMessage(SetMissionMessageInfo& msg);
-    // Append member IDs to the caller's vector in ascending order.
+    // Adds the ids to outMembers.
     void StoreMemberList(std::vector<unsigned int>& outMembers);
-    // Each member earns the full amount.
+    // Each member gets the full amount.
     void RewardMembers(int amount);
-    // Each query returns the first nonzero value it finds on a member.
+    // The first value that is not 0 among the members.
     unsigned int GetMissionID();
     unsigned int GetMissionSetBy();
     void SetMissionID(unsigned int missionID, unsigned int setBy);
@@ -563,23 +491,17 @@ protected:
     std::set<unsigned int> m_Members;
     std::set<unsigned int> m_Invites;
 
-    // Both protected statics, s_GroupIDToGroupPtrMap and s_UIGroupID, are exported.
-    // The original's VC6 map spells its allocator with the mapped type; the decomp uses a
-    // plain std::map, so the exported name differs on purpose.
+    // Both are exported.
     typedef std::map<unsigned int, CPlayerGroup*> GroupMapType;
     static GroupMapType s_GroupIDToGroupPtrMap;
     static unsigned int s_UIGroupID;  // retail: s_uiGroupID
 };
 
-// ============================================================================
-// pub namespaces
-// ============================================================================
 namespace pub
 {
 
 SERVER_API int __cdecl IsCommodity(const unsigned int& goodID, bool& outCommodity);
 SERVER_API int __cdecl GetCargoHoldSize(const unsigned int& shipArchID, unsigned int& outSize);
-// Equipment volume, Root mass.
 SERVER_API int __cdecl GetGoodProperties(const unsigned int& goodID, float& outVolume, float& outMass);
 SERVER_API int __cdecl GetLoadoutName(const unsigned int& loadoutID, char* outBuffer, int maxLen);
 SERVER_API int __cdecl GetLoadoutID(unsigned int& outID, const char* nickname);
@@ -591,20 +513,20 @@ SERVER_API int __cdecl TranslateArchToGood(const unsigned int& archID, unsigned 
 SERVER_API int __cdecl GetVoiceID(unsigned int& outID, const char* nickname);
 SERVER_API int __cdecl GetCostumeID(int& outID, const char* nickname);
 SERVER_API struct IFileSystem* __cdecl GetDataPath();
-// Server time in game days, including the time base.
+// In game days, with the time base.
 SERVER_API int __cdecl GetTime(double& outTime);
-// The same server clock in seconds, before the conversion to game days.
+// In seconds, with the time base.
 SERVER_API int __cdecl GetRwTime(double& outTime);
-// Forwards to Common's ::SinglePlayer.
 SERVER_API bool __cdecl SinglePlayer();
-// Pass zero for the first system. Each call scans from the start to find the previous ID.
+// 0 starts. Each call searches from the start.
 SERVER_API bool __cdecl NextSystemID(unsigned int& outID);
-// Pass zero for the first base. Each call scans from the start to find the previous ID.
+// 0 starts. Each call searches from the start.
 SERVER_API bool __cdecl NextBaseID(unsigned int& outID);
 SERVER_API int __cdecl GetSystemID(unsigned int& outID, const char* nickname);
 SERVER_API int __cdecl GetSystemGateConnection(const unsigned int& gateID, unsigned int& outConnectedSystemID);
 SERVER_API int __cdecl GetBaseID(unsigned int& outID, const char* nickname);
-// Single player only. Type 1 autosaves, other values supply the mission save description ID.
+// Single player only. Type 1 writes the autosave; any other value is the description id of a
+// mission save.
 SERVER_API int __cdecl Save(unsigned int playerID, unsigned int saveType);
 SERVER_API int __cdecl BuildSystemReader(INIReader& reader, const unsigned int& systemID);
 SERVER_API int __cdecl BuildBaseReader(INIReader& reader, const unsigned int& baseID);
@@ -618,16 +540,12 @@ SERVER_API int __cdecl GetSystem(unsigned int& outSystemID, const unsigned int& 
 SERVER_API unsigned int __cdecl GetNicknameID(const char* nickname);  // retail: GetNicknameId
 // retail: TranslateSystemToMsgIdPrefix
 SERVER_API int __cdecl TranslateSystemToMsgIDPrefix(unsigned int systemID, FixedString<64>& outPrefix);
-// The ship archetype's msg_id_prefix.
 // retail: TranslateShipToMsgIdPrefix
 SERVER_API int __cdecl TranslateShipToMsgIDPrefix(unsigned int shipArchID, FixedString<64>& outPrefix);
-// The good's msg_id_prefix.
 // retail: TranslateGoodToMsgIdPrefix
 SERVER_API int __cdecl TranslateGoodToMsgIDPrefix(unsigned int goodID, FixedString<64>& outPrefix);
-// The ship archetype's CRootArchetype::ObjectType.
 SERVER_API int __cdecl GetType(const unsigned int& shipArchID, unsigned int& outType);
 SERVER_API int __cdecl GetShipArchSTRID(const unsigned int& shipArchID, unsigned int& outStrid);
-// 0 success, PUB_RESULT_NOT_FOUND solar missing, PUB_RESULT_INVALID_ARGUMENT bad id.
 SERVER_API int __cdecl GetMaxHitPoints(unsigned int const& objID, int& outHP);
 SERVER_API unsigned short __cdecl MakeID(const char* nickname);  // retail: MakeId
 SERVER_API void __cdecl DebugPrint(const char* msg, PubDebugLevel level);
@@ -643,11 +561,11 @@ namespace Market
     SERVER_API int __cdecl GetGoodJumpDist(unsigned int goodID, unsigned int& outDist);
     SERVER_API int __cdecl IsGoodInDemand(unsigned int baseID, unsigned int goodID, bool& outDemand);
     SERVER_API int __cdecl GetNumCommoditiesForSale(unsigned int baseID, int* outCount);
-    // On success, replace the buffer capacity in outCount with the number of IDs written.
+    // outCount: the size of outGoods, then the ids written.
     SERVER_API int __cdecl GetCommoditiesForSale(unsigned int baseID, unsigned int* const outGoods,
                                                  int* outCount);
     SERVER_API int __cdecl GetNumCommoditiesInDemand(unsigned int baseID, int* outCount);
-    // Pass the capacity in IDs. On success outCount holds the number written.
+    // outCount: the size of outGoods, then the ids written.
     SERVER_API int __cdecl GetCommoditiesInDemand(unsigned int baseID, unsigned int* const outGoods,
                                                   int* outCount);
 }
@@ -660,14 +578,9 @@ namespace Audio
         unsigned int DangerMusic;
         unsigned int BattleMusic;
         unsigned int OverrideMusic;
-        // Content's CActPlayMusic stores value 5 of its line (bool), the death music 1;
-        // SetMusic passes it as a byte to the client's SET_MUSIC, and Freelancer.exe stores
-        // its negation beside the override tracks.
-        // The music plays once, not looping.
+        // The music does not loop.
         bool PlayOnce;
-        // The fade time, a float's bits (-1.0f = none). Declared unsigned because every reader
-        // and writer (CActPlayMusic, the random mission and death music, SetMusic) only copies
-        // the bits.
+        // The bits of a float: the fade time, -1.0f for none.
         unsigned int FadeBits;
     };
 
@@ -708,7 +621,7 @@ namespace AI
     SERVER_API bool __cdecl RemoveForcedTarget(unsigned int flid, unsigned int targetFlid);
     // retail: set_player_enemy_clamp
     SERVER_API bool __cdecl SetPlayerEnemyClamp(unsigned int flid, int minClamp, int maxClamp);
-    // shipFlid is the ship whose formation leader and offset change.
+    // shipFlid gets a new leader and offset.
     // retail: update_formation_state
     SERVER_API FormationRtype __cdecl UpdateFormationState(unsigned int shipFlid, unsigned int leaderFlid, const Vector& offset);
     SERVER_API void __cdecl RefreshStateGraph(unsigned int flid);  // retail: refresh_state_graph
@@ -732,7 +645,7 @@ namespace Player
                                           CCargoEnumerator& enumerator);
     SERVER_API int __cdecl RemoveCargo(const unsigned int& playerID, unsigned short cargoSlot,
                                        unsigned int quantity);
-    // Into the hold of the ship in space, or into the cargo bay while docked.
+    // Into the ship in space or, on a base, into the equipment of the player.
     SERVER_API int __cdecl AddCargo(const unsigned int& playerID, const unsigned int& goodID,
                                     unsigned int quantity, float health, bool missionFlag);
     SERVER_API int __cdecl SetShipAndLoadout(const unsigned int& playerID, unsigned int shipArchID,
@@ -741,18 +654,17 @@ namespace Player
     SERVER_API int __cdecl SetInitialPos(const unsigned int& playerID, const Vector& position);
     SERVER_API int __cdecl SetInitialOrnt(const unsigned int& playerID, const Matrix& orientation);
     SERVER_API int __cdecl AdjustCash(const unsigned int& playerID, int amount);
-    // The ship archetype ID, including while docked.
+    // The archetype, also on a base.
     SERVER_API int __cdecl GetShipID(const unsigned int& playerID, unsigned int& outShipID);
-    // The ship's space object id.
+    // The object in space.
     SERVER_API int __cdecl GetShip(const unsigned int& playerID, unsigned int& outShipObjID);
-    // Decomp-only declarations of existing exports (PubPlayer.cpp): the player's system (also
-    // while docked) and docked base.
+    // Also on a base.
     SERVER_API int __cdecl GetSystem(const unsigned int& playerID, unsigned int& outSystemID);
     SERVER_API int __cdecl GetBase(const unsigned int& playerID, unsigned int& outBaseID);
     SERVER_API int __cdecl GetAssetValue(const unsigned int& playerID, float& outValue);
     SERVER_API int __cdecl GetRank(const unsigned int& playerID, int& outRank);
     SERVER_API int __cdecl SetRank(unsigned int playerID, int rank);
-    // Store both mission IDs and update the client. notify adds a MissionSaveA message first.
+    // Stores both ids and tells the client. notify sends MissionSaveA first.
     SERVER_API int __cdecl SetMsnID(unsigned int playerID, unsigned int missionID,
                                    unsigned int subID, bool notify, unsigned int notifyArg);
     SERVER_API int __cdecl DisplayMissionMessage(unsigned int const& playerID, FmtStr const& text,
@@ -765,18 +677,16 @@ namespace Player
     SERVER_API int __cdecl GetMoneyNeededToNextRank(const unsigned int& playerID, int& outMoney);
     SERVER_API int __cdecl ReturnPlayerStats(unsigned int playerID, unsigned char* data, int dataLen);
     SERVER_API int __cdecl ReturnBestPath(unsigned int playerID, unsigned char* data, int dataLen);
-    // Replace the list with the group members or just the player when alone.
+    // Replaces the list. A player without a group is the only member.
     SERVER_API int __cdecl GetGroupMembers(unsigned int playerID, std::vector<unsigned int>& outMembers);
-    // A player without a group counts as one.
+    // 1 without a group.
     SERVER_API int __cdecl GetGroupSize(unsigned int playerID, unsigned int& outSize);
-    // Award the full amount to each member or to the player alone.
+    // Each member gets the full amount; a player without a group too.
     SERVER_API int __cdecl RewardGroup(unsigned int playerID, int amount);
-    // The original takes VC6's wstring.
     SERVER_API int __cdecl GetName(unsigned int playerID, std::wstring& outName);
     SERVER_API int __cdecl IsGroupMember(unsigned int playerID, unsigned int otherID, bool& outResult);
     SERVER_API int __cdecl RemoveFromGroup(unsigned int playerID);
-    // The session costume: a monkey head, the robot costume, Trent's own costume. The client
-    // shows it from the next base entry.
+    // The client shows the costume from the next landing on.
     SERVER_API int __cdecl SetMonkey(unsigned int playerID);
     SERVER_API int __cdecl SetRobot(unsigned int playerID);
     SERVER_API int __cdecl SetTrent(unsigned int playerID);
@@ -791,27 +701,21 @@ namespace Player
 
 } // namespace pub
 
-// ============================================================================
-// COwnerList<pub::SpaceObj::CargoDesc> (templates in MetaList.h). The original exports the
-// six COwnerList<CargoDesc> members (default and copy constructor, destructor, operator=,
-// vftable, Free) from Common.dll, Server.dll and Freelancer.exe with identical bodies, so
-// each module expands OWNERLIST_CARGODESC_EXPORTS once (GoodList.cpp, Space/PubSpace.cpp,
-// ClientObjDB.cpp).
-// ============================================================================
+// COwnerList<CargoDesc> is exported by Common.dll, Server.dll and Freelancer.exe. Each of them
+// expands OWNERLIST_CARGODESC_EXPORTS once.
 namespace pub
 {
 namespace SpaceObj
 {
-    // Full definition in SpaceObjInfo.h; COwnerList frees Data with operator delete.
+    // SpaceObjInfo.h.
     struct CargoDesc;
 
-    // When enabled, the last argument limits the fraction of maximum hit points the object may lose.
+    // maxHPLoss: the part of the maximum hit points that the object can still lose.
     SERVER_API int __cdecl SetInvincible(unsigned int objID, bool invincible, bool playerCanDamage,
                                         float maxHPLoss);
-    // Pass both flags and the hit point loss fraction through unchanged.
+    // The same with the two flags passed on unchanged.
     SERVER_API int __cdecl SetInvincible2(unsigned int objID, bool invincible, bool fromPlayers,
                                          float maxHPLoss);
-    // Writes the two invincibility flags and the hit point loss fraction.
     SERVER_API int __cdecl GetInvincible(unsigned int objID, bool& outFromPlayers, bool& outProtect,
                                          float& outMaxHPLoss);
 
@@ -829,7 +733,7 @@ namespace SpaceObj
 
     SERVER_API int __cdecl LightFuse(const unsigned int& objID, const char* fuseName, float delay);
 
-    // clientID is the client the request goes to (IClient::SendServerRequestSpaceScript).
+    // Sends the request to clientID.
     SERVER_API int __cdecl RequestSpaceScript(const unsigned int& objID, const Vector& pos,
                                               RequestSpaceScriptCameraMode cameraMode,
                                               unsigned int clientID, const char* scriptName);
@@ -841,11 +745,11 @@ namespace SpaceObj
     SERVER_API int __cdecl GetRadius(unsigned int const& objID, float& outRadius,
                                      Vector& outCenter);
 
-    // The atmosphere range around the object's position.
+    // The range of the atmosphere around the object.
     SERVER_API int __cdecl GetBurnRadius(const unsigned int& objID, float& outRadius,
                                          Vector& outCenter);
 
-    // The archetype of an equipped object (a solar or a ship).
+    // Of a ship or solar.
     SERVER_API int __cdecl GetSolarArchetypeID(unsigned int objID, unsigned int& outArchID);
 
     SERVER_API int __cdecl GetTarget(unsigned int const& objID, unsigned int& outTargetID);
@@ -859,7 +763,7 @@ namespace SpaceObj
 
     SERVER_API int __cdecl GetMotion(unsigned int objID, Vector& outLinear, Vector& outAngular);
 
-    // outArchID = Good2Arch(goodID).
+    // goodID is a good, not an object.
     SERVER_API int __cdecl GetArchetypeID(unsigned int const& goodID, unsigned int& outArchID);
 
     SERVER_API int __cdecl GetCargoSpaceOccupied(unsigned int const& objID, unsigned int& outOccupied);
@@ -872,7 +776,7 @@ namespace SpaceObj
 
     SERVER_API int __cdecl DrainShields(unsigned int objID);
 
-    // 0 when the object exists and is alive, PUB_RESULT_NOT_FOUND otherwise.
+    // 0 when the object exists and is not destroyed.
     SERVER_API int __cdecl ExistsAndAlive(unsigned int objID);
 
     SERVER_API int __cdecl GetVoiceID(unsigned int const& objID, unsigned int& outVoiceID);
@@ -894,7 +798,7 @@ namespace SpaceObj
     SERVER_API int __cdecl Launch(const unsigned int& launchObjID, const unsigned int& dockObjID,
                                   int dockPortIndex);
 
-    // Content passes (dock target, occupied, terminal).
+    // param is the terminal of a dock target or the ship at a trade-lane ring.
     SERVER_API int __cdecl Activate(const unsigned int& objID, bool activate, int param);
 
     SERVER_API int __cdecl FormationResponse(const unsigned int& objID, FormationRtype response);
@@ -908,14 +812,12 @@ namespace SpaceObj
                                              const unsigned short& equipID, const int& quantity);
 } // namespace SpaceObj
 
-// 0 found, PUB_RESULT_NOT_FOUND the archetype failed to load, -3 no such hardpoint.
+// -3 when the archetype has no such hardpoint, PUB_RESULT_NOT_FOUND without the archetype.
 SERVER_API int __cdecl FindHardpoint(char const* name, unsigned int shipArchID, Vector& outPos,
                                      Matrix& outRot);
 } // namespace pub
 
-// Member-level export on purpose: class-level dllexport (or an extern-template base) also
-// exports all of MetaList<CargoDesc>, which the original never exports. Known gap: MSVC
-// member-level export emits no vftable export.
+// Exports only these members. An export of the whole class would also export MetaList<CargoDesc>.
 #define OWNERLIST_CARGODESC_EXPORTS                                                               \
     template SHARED_INLINE_API COwnerList<pub::SpaceObj::CargoDesc>::COwnerList();                  \
     template SHARED_INLINE_API COwnerList<pub::SpaceObj::CargoDesc>::COwnerList(                    \

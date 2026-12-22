@@ -1,9 +1,8 @@
-// IServer (the server interface), IChatServer, Server.dll's two C factories and its three
-// chat-hook data exports.
+// IServer (the server interface), IChatServer, the two functions that return them and the three
+// chat hooks.
 //
-// Separate from Pub.h (which includes it) so that FLServer.exe's MFC code, whose CObject
-// clashes with Freelancer's, can name IServer without seeing Object.h. Closure:
-// IServerTypes.h and Exports.h.
+// Separate from Pub.h, because the MFC code of FLServer.exe cannot include Object.h (both have a
+// CObject). Nothing with Object.h may be included here.
 //
 // Retail: Server.dll, interface IServer.
 
@@ -13,11 +12,9 @@
 #include "IServerTypes.h"
 #include <list>
 
-// The server interface. Each IServerImpl (src/include/Server/IServerImpl.h,
-// src/include/RPC/IServerImpl.h) adds PushToServer as its own virtual after these methods.
-//
-// The session ID is implicit in single player. Its position in the interface varies by
-// method. For example, GoTradelane takes it first and PlayerLaunch takes it last.
+// The server interface. The client's calls carry the session id; rpclocal does not send it,
+// because it is always the same in single player. Its position differs: GoTradelane has it first,
+// PlayerLaunch last.
 namespace pub
 {
 namespace Controller
@@ -43,9 +40,7 @@ struct IServer
 
     virtual void GoTradelane(unsigned int playerID, const GoTradelaneInfo& info) = 0;
 
-    // rpclocal serializes the last three only, so the session id is the first argument. The
-    // client sends {its ship, entrance ring, exit ring}; Server.dll hands them to
-    // CStarSystem::NotifyStopTradelane in that order.
+    // The first argument is the session id. The rings are the entrance and the exit.
     virtual void StopTradelane(unsigned int sessionID, unsigned int shipID, unsigned int tradelaneRing1, unsigned int tradelaneRing2) = 0;
 
     virtual void JettisonCargo(unsigned int playerID, const JettisonCargoInfo& info) = 0;
@@ -54,24 +49,24 @@ struct IServer
 
     virtual void Shutdown() = 0;
 
-    // Server.dll pumps the client interface here. ElapseTime advances the simulation.
+    // Handles the packets of the client interface. ElapseTime moves the world.
     virtual void Update() = 0;
 
-    // Step physics and subsystems by dt seconds, then run heartbeats and timers.
+    // Moves the world by dt seconds, then runs heartbeats and timers.
     virtual void ElapseTime(float dt) = 0;
 
-    // password: the wide-string session password, null when none.
+    // password can be null.
     virtual void Connect(const char* serverName, const wchar_t* password) = 0;
 
-    // Leave the current location and base before logging out.
+    // The player leaves the room and the base before the logout.
     virtual void DisConnect(unsigned int sessionID, FLConnection type) = 0;
 
-    // Send the message of the day to the newly connected client.
+    // Sends the message of the day.
     virtual void OnConnect(unsigned int sessionID) = 0;
 
     virtual void Login(const LoginInfo& info, unsigned int sessionID) = 0;
 
-    // A failed character creation can request an empty reply without rebuilding the list.
+    // sendEmpty asks for an empty list, as the answer to a failed creation.
     virtual void CharacterInfoReq(unsigned int sessionID, bool sendEmpty) = 0;
 
     virtual void CharacterSelect(const CharacterID& charID, unsigned int sessionID) = 0;
@@ -120,7 +115,7 @@ struct IServer
 
     virtual void GFGoodVaporized(const GFGoodVaporizedInfo& info, unsigned int sessionID) = 0;
 
-    // The answer to a mission offer: offerKind (MissionOfferKind) says what offerID identifies.
+    // offerKind tells what offerID is.
     virtual void MissionResponse(unsigned int offerID, pub::Controller::MissionOfferKind offerKind, bool accepted, unsigned int sessionID) = 0;
 
     virtual void TradeResponse(const unsigned char* data, int size, unsigned int sessionID) = 0;
@@ -129,22 +124,18 @@ struct IServer
 
     virtual void GFGoodSell(const GFGoodSellInfo& info, unsigned int sessionID) = 0;
 
-    // shipObjectID is the player's ship: Server.dll looks it up and requires its
-    // CSimple::m_OwnerPlayer to be sessionID; the gate is read from the ship.
+    // shipObjectID must belong to the player of sessionID.
     virtual void SystemSwitchOutComplete(unsigned int shipObjectID, unsigned int sessionID) = 0;
 
     virtual void PlayerLaunch(unsigned int shipID, unsigned int sessionID) = 0;
 
-    // Both arguments are serialized, so neither is the implicit session id: Server.dll
-    // resolves the object from objectID and passes baseObjID to its
-    // IObjAffect::LaunchComplete.
+    // Neither argument is a session id.
     virtual void LaunchComplete(unsigned int baseObjID, unsigned int objectID) = 0;
 
-    // Same shape as LaunchComplete: systemID goes to IObjAffect::JumpInComplete.
+    // Neither argument is a session id.
     virtual void JumpInComplete(unsigned int systemID, unsigned int objectID) = 0;
 
-    // All three arguments are serialized; Server.dll resolves the object from shipID. The client passes the player's ship, the
-    // hailed object and the player's system.
+    // None of the arguments is a session id.
     virtual void Hail(unsigned int shipID, unsigned int targetID, unsigned int systemID) = 0;
 
     virtual void SPObjUpdate(const SPObjUpdateInfo& info, unsigned int sessionID) = 0;
@@ -161,15 +152,12 @@ struct IServer
 
     virtual void SaveGame(const CharacterID& charID, const wchar_t* description, unsigned int sessionID) = 0;
 
-    // rpclocal serializes only missionID, so the session id is the first argument.
+    // The first argument is the session id.
     virtual void MissionSaveB(unsigned int sessionID, unsigned long missionID) = 0;
 
-    // Server.dll resolves objectID and calls its
-    // IObjAffect::RequestEvent(eventType, &targetID, &secondID, noTimeout, nullptr). The wire
-    // receivers pass noTimeout for a flag byte of exactly 1.
+    // From the network noTimeout is true only for a flag byte of 1.
     virtual void RequestEvent(RequestEventType eventType, unsigned int objectID, unsigned int targetID, unsigned int secondID, bool noTimeout, unsigned int sessionID) = 0;
 
-    // IObjAffect::RequestCancel(eventType, &targetID, param4) on objectID.
     virtual void RequestCancel(RequestEventType eventType, unsigned int objectID, unsigned int targetID,
                                unsigned long param4, unsigned int sessionID) = 0;
 
@@ -178,7 +166,7 @@ struct IServer
     virtual void CommComplete(unsigned int speakerID, unsigned int listenerID, unsigned int lastTextID,
                               CommResult result) = 0;
 
-    // Reserve a ship ID for PlayerLaunch, reusing a previous reservation if present.
+    // Reserves a ship id for PlayerLaunch; an id that is still reserved is used again.
     virtual void RequestCreateShip(unsigned int sessionID) = 0;
 
     virtual void SPScanCargo(const unsigned int& scannerID, const unsigned int& targetID, unsigned int sessionID) = 0;
@@ -199,9 +187,7 @@ struct IServer
 
     virtual void RequestPlayerStats(unsigned int sessionID, unsigned char* data, int size) = 0;
 
-    // button = the button the player answered a mission pop-up with (freelancer.exe's
-    // CNNMissionMessage, and LATER when another panel takes the pop-up down) -- the same bits
-    // Content's Cnd_PopUpDialog tests.
+    // The button that closes a dialog; POP_UP_BUTTON_LATER also when another panel closes it.
     virtual void PopUpDialog(unsigned int sessionID, PopUpButton button) = 0;
 
     virtual void RequestGroupPositions(unsigned int sessionID, unsigned char* data, int size) = 0;
@@ -234,27 +220,23 @@ struct IServer
 
     virtual const char* GetServerSig() = 0;
 
-    // Takes the stats dump name.
     virtual void DumpPacketStats(const char* name) = 0;
 
-    // rpclocal serializes only baseID; the second argument is the session id.
+    // The second argument is the session id.
     virtual void Dock(const unsigned int& baseID, const unsigned int& sessionID) = 0;
 };
 
-// The chat interface; IServerImpl derives from both IServer and IChatServer.
+// The chat interface. IServerImpl implements it too.
 class IChatServer
 {
 public:
-    // size is the byte size of data, a BinaryRDL buffer (SubmitChat hands both to
-    // CBinaryRDLReader::ExtractTextFromBuffer). Pass NO_CHAT_SYSTEM_ID for messages
-    // without a star system, such as RPCLocal's CHATMSG.
+    // data is a BinaryRDL buffer of size bytes. systemID is NO_CHAT_SYSTEM_ID for a message
+    // without a star system.
     virtual void SubmitChat(ChatID sender, unsigned long size, const void* data, ChatID target, int systemID) = 0;
 };
 
-// Server.dll data exports, zero-initialised, that nothing inside Server.dll ever writes: a
-// host installs them. IServerImpl::SubmitChat calls them with the decoded chat text and a
-// player or system id -- see src/Game/Server/FLChatServer.cpp. FLServer.exe's chat dialogs
-// install them.
+// Called by SubmitChat with the text of a chat message. null until a host such as FLServer.exe
+// sets them.
 // retail: g_pPrivateChatHook
 extern SERVER_API void (__cdecl* g_PrivateChatHook)(wchar_t* text, int playerID);
 // retail: g_pSystemChatHook
@@ -262,7 +244,6 @@ extern SERVER_API void (__cdecl* g_SystemChatHook)(wchar_t* text, int systemID);
 // retail: g_pUniverseChatHook
 extern SERVER_API void (__cdecl* g_UniverseChatHook)(wchar_t* text, int playerID);
 
-// Export functions (C API)
 extern "C" {
     SERVER_API IServer* __cdecl GetServerInterface();
     SERVER_API void* __cdecl GetChatServerInterface();
