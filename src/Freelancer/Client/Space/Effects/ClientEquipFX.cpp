@@ -1548,10 +1548,7 @@ namespace
         Transform xform;
         xform.rotation = hpInfo.Orient;
         xform.translation = hpInfo.Position;
-        // hpHandle is the part that carries the hardpoint, but xform is in the frame of the root
-        // part.
-        CliCreateEffectOneShot(FindEffectArch(&particles->ID), host, (int)hpHandle,
-                               &xform, &Companion);
+        CliCreateEffectOneShot(FindEffectArch(&particles->ID), host, (int)root, &xform, &Companion);
     }
 
     unsigned const THRUSTER_DESTROYED_ID = CreateID("thruster_destroyed");
