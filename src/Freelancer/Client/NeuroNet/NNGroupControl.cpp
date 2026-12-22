@@ -95,6 +95,67 @@ namespace
     {
         return g_ChatChannelTable->FindName(ChatIDForPlayer(word));
     }
+
+    // Commits entry with the text alone.
+    void PostNotice(ChatMessageEntry* entry, RenderDisplayList& text)
+    {
+        AppendPrefixAndName(entry, text, nullptr);
+        ChatCommitEntries();
+    }
+
+    // Commits entry with prefix and the name of the player payload stands for; without a name
+    // the entry is discarded.
+    void PostNameNotice(ChatMessageEntry* entry, RenderDisplayList& prefix, unsigned payload)
+    {
+        RenderDisplayList const* const name = FindChatNameForWord(payload);
+        if (name == nullptr)
+        {
+            DiscardEntry(entry);
+            return;
+        }
+        AppendPrefixAndName(entry, prefix, name);
+        ChatCommitEntries();
+    }
+
+    // Switches the player's ship to free flight when it flies in formation.
+    void StopPlayerFormation()
+    {
+        CHUD_Maneuvers* const hud = GetHUDManeuvers();
+        if (hud == nullptr)
+            return;
+        IObjRW* const playerRw = GetPlayerObjRW();
+        if (playerRw == nullptr)
+            return;
+        CObject* const obj = static_cast<CClientGameobj*>(playerRw)->GetObject();
+        if (obj == nullptr || !IsObjectClass(obj, CObject::CLASS_SHIP))
+            return;
+        IBehaviorManager* const behavior = static_cast<CEqObj*>(obj)->GetBehaviorInterface();
+        if (behavior != nullptr && behavior->GetCurrentBehaviorIndex() == BEHAVIOR_FORMATION)
+            hud->RequestManeuver(BEHAVIOR_FREE_FLIGHT, false);
+    }
+
+    // One of the window's three text buttons, half extents {0.089, 0.021}, with its caption.
+    CRichTextWireButtonControl* CreateTextButton(CNNGroupControl* window, char const* name,
+                                                 Vector const& position, int toolTipIDs,
+                                                 RenderDisplayList& caption)
+    {
+        Vector const half = {0.089f, 0.021f, 0.0f};
+        CRichTextWireButtonControl* const button = window->CreateRichTextWireButtonControl(
+            WIRE_FLAGS_NONE, name, "ui_select_item", &position, &half, toolTipIDs, NO_TEXT,
+            NO_COMMAND, WIRE_EDGE_DEFAULT);
+        CRDLRefNode ref(caption);
+        (*button->GetTextWinRef())->AppendNode(ref);
+        return button;
+    }
+
+    // Replaces the caption of a text button.
+    void SetButtonCaption(CRichTextWireButtonControl* button, RenderDisplayList& caption)
+    {
+        CRichTextWin* const textWin = *button->GetTextWinRef();
+        textWin->ClearContent();
+        CRDLRefNode ref(caption);
+        textWin->AppendNode(ref);
+    }
 } // namespace
 
 // Retail: 0x0045e360
@@ -218,37 +279,13 @@ bool CNNGroupControl::Create(CWin3D* newParent, void* data)
         m_RequestDisplay->SetToolTipEnabled(true);
     }
 
-    // m_BtnAccept: half extents {0.089, 0.021} at {-0.11, -0.03}.
-    {
-        Vector const position = {-0.11f, -0.03f, 0.0f};
-        Vector const half = {0.089f, 0.021f, 0.0f};
-        m_BtnAccept = CreateRichTextWireButtonControl(
-            WIRE_FLAGS_NONE, "BtnAccept", "ui_select_item", &position, &half,
-            IDS_TIP_GROUP_OFFER_ACCEPT, NO_TEXT, NO_COMMAND, WIRE_EDGE_DEFAULT);
-        CRDLRefNode ref(m_Texts[NN_GROUP_TEXT_ACCEPT]);
-        (*m_BtnAccept->GetTextWinRef())->AppendNode(ref);
-    }
-    // m_BtnDecline: half extents {0.089, 0.021} at {0.12, -0.03}.
-    {
-        Vector const position = {0.12f, -0.03f, 0.0f};
-        Vector const half = {0.089f, 0.021f, 0.0f};
-        m_BtnDecline = CreateRichTextWireButtonControl(
-            WIRE_FLAGS_NONE, "BtnDecline", "ui_select_item", &position, &half,
-            IDS_TIP_GROUP_OFFER_DECLINE, NO_TEXT, NO_COMMAND, WIRE_EDGE_DEFAULT);
-        CRDLRefNode ref(m_Texts[NN_GROUP_TEXT_DECLINE]);
-        (*m_BtnDecline->GetTextWinRef())->AppendNode(ref);
-    }
-    // m_BtnLeave: half extents {0.089, 0.021} at {0, -0.1}.
-    {
-        Vector const position = {0.0f, -0.1f, 0.0f};
-        Vector const half = {0.089f, 0.021f, 0.0f};
-        CRichTextWireButtonControl* const leave = CreateRichTextWireButtonControl(
-            WIRE_FLAGS_NONE, "BtnLeave", "ui_select_item", &position, &half,
-            IDS_TIP_LEAVE_YOUR_CURRENT_GROUP, NO_TEXT, NO_COMMAND, WIRE_EDGE_DEFAULT);
-        m_BtnLeave = leave;
-        CRDLRefNode ref(m_Texts[NN_GROUP_TEXT_LEAVE_GROUP]);
-        (*leave->GetTextWinRef())->AppendNode(ref);
-    }
+    m_BtnAccept = CreateTextButton(this, "BtnAccept", {-0.11f, -0.03f, 0.0f},
+                                   IDS_TIP_GROUP_OFFER_ACCEPT, m_Texts[NN_GROUP_TEXT_ACCEPT]);
+    m_BtnDecline = CreateTextButton(this, "BtnDecline", {0.12f, -0.03f, 0.0f},
+                                    IDS_TIP_GROUP_OFFER_DECLINE, m_Texts[NN_GROUP_TEXT_DECLINE]);
+    m_BtnLeave = CreateTextButton(this, "BtnLeave", {0.0f, -0.1f, 0.0f},
+                                  IDS_TIP_LEAVE_YOUR_CURRENT_GROUP,
+                                  m_Texts[NN_GROUP_TEXT_LEAVE_GROUP]);
     {
         Vector const position = {0.23f, 0.23f, 0.0f};
         Vector const half = {0.02f, 0.02f, 0.0f};
@@ -471,31 +508,21 @@ void CNNGroupControl::RefreshRequestDisplay()
             m_RequestDisplay->AppendNode(style);
         }
 
-        CRichTextWin* const acceptCaption = *m_BtnAccept->GetTextWinRef();
-        CRichTextWin* const declineCaption = *m_BtnDecline->GetTextWinRef();
         if (m_ShownShipID == 0)
         {
             // A group invitation.
             CRDLRefNode what(m_Texts[NN_GROUP_TEXT_INVITE_FROM]);
             m_RequestDisplay->AppendNode(what);
-            acceptCaption->ClearContent();
-            CRDLRefNode acceptRef(m_Texts[NN_GROUP_TEXT_ACCEPT]);
-            acceptCaption->AppendNode(acceptRef);
-            declineCaption->ClearContent();
-            CRDLRefNode declineRef(m_Texts[NN_GROUP_TEXT_DECLINE]);
-            declineCaption->AppendNode(declineRef);
+            SetButtonCaption(m_BtnAccept, m_Texts[NN_GROUP_TEXT_ACCEPT]);
+            SetButtonCaption(m_BtnDecline, m_Texts[NN_GROUP_TEXT_DECLINE]);
         }
         else
         {
             // A trade request.
             CRDLRefNode what(m_Texts[NN_GROUP_TEXT_TRADE_FROM]);
             m_RequestDisplay->AppendNode(what);
-            acceptCaption->ClearContent();
-            CRDLRefNode acceptRef(m_Texts[NN_GROUP_TEXT_ACCEPT_TRADE]);
-            acceptCaption->AppendNode(acceptRef);
-            declineCaption->ClearContent();
-            CRDLRefNode declineRef(m_Texts[NN_GROUP_TEXT_DECLINE_TRADE]);
-            declineCaption->AppendNode(declineRef);
+            SetButtonCaption(m_BtnAccept, m_Texts[NN_GROUP_TEXT_ACCEPT_TRADE]);
+            SetButtonCaption(m_BtnDecline, m_Texts[NN_GROUP_TEXT_DECLINE_TRADE]);
         }
 
         {
@@ -614,7 +641,6 @@ void CNNGroupControl::HandleInviteMessage(void const* buffer, unsigned sizeBytes
     ChatID const key = ChatIDForPlayer(payload);
 
     // Each case either appends to entry and commits it or discards it.
-    RenderDisplayList* name = nullptr;
     switch (message->Opcode)
     {
     case BaseGroupMessage::INVITE:
@@ -626,11 +652,7 @@ void CNNGroupControl::HandleInviteMessage(void const* buffer, unsigned sizeBytes
         return;
 
     case BaseGroupMessage::INVITE_SENT:
-        name = FindChatNameForWord(payload);
-        if (name == nullptr)
-            break;
-        AppendPrefixAndName(entry, m_Texts[NN_GROUP_TEXT_INVITE_SENT], name);
-        ChatCommitEntries();
+        PostNameNotice(entry, m_Texts[NN_GROUP_TEXT_INVITE_SENT], payload);
         return;
 
     case BaseGroupMessage::INVITE_RECEIVED:
@@ -652,7 +674,7 @@ void CNNGroupControl::HandleInviteMessage(void const* buffer, unsigned sizeBytes
         m_Requests.push_back(request);
         RefreshRequestDisplay();
 
-        name = FindChatNameForWord(payload);
+        RenderDisplayList const* const name = FindChatNameForWord(payload);
         if (name == nullptr)
             break;
         CStyleNode style(TEXT_STYLE_NOTICE);
@@ -684,11 +706,7 @@ void CNNGroupControl::HandleInviteMessage(void const* buffer, unsigned sizeBytes
         m_GroupMembers.insert(key.ID);
         RefreshRequestDisplay();
 
-        name = FindChatNameForWord(payload);
-        if (name == nullptr)
-            break;
-        AppendPrefixAndName(entry, m_Texts[NN_GROUP_TEXT_JOINED_GROUP], name);
-        ChatCommitEntries();
+        PostNameNotice(entry, m_Texts[NN_GROUP_TEXT_JOINED_GROUP], payload);
         return;
     }
 
@@ -710,128 +728,67 @@ void CNNGroupControl::HandleInviteMessage(void const* buffer, unsigned sizeBytes
         m_GroupMembers.insert(key.ID);
         RefreshRequestDisplay();
 
-        name = FindChatNameForWord(payload);
-        if (name == nullptr)
-            break;
-        AppendPrefixAndName(entry, m_Texts[NN_GROUP_TEXT_NEW_MEMBER], name);
-        ChatCommitEntries();
+        PostNameNotice(entry, m_Texts[NN_GROUP_TEXT_NEW_MEMBER], payload);
         return;
 
     case BaseGroupMessage::MEMBER_REMOVED_FROM_GROUP:
-    {
         m_GroupMembers.clear();
         RefreshRequestDisplay();
-
-        // A player ship flying in formation is switched to free flight.
-        CHUD_Maneuvers* const hud = GetHUDManeuvers();
-        if (hud != nullptr)
-        {
-            IObjRW* const playerRw = GetPlayerObjRW();
-            if (playerRw != nullptr)
-            {
-                CClientGameobj* const playerGo =
-                    static_cast<CClientGameobj*>(playerRw);
-                CObject* const obj = playerGo->GetObject();
-                if (obj != nullptr &&
-                    IsObjectClass(obj, CObject::CLASS_SHIP))
-                {
-                    IBehaviorManager* const behavior =
-                        static_cast<CEqObj*>(obj)->GetBehaviorInterface();
-                    if (behavior != nullptr && behavior->GetCurrentBehaviorIndex() == BEHAVIOR_FORMATION)
-                        hud->RequestManeuver(BEHAVIOR_FREE_FLIGHT, false);
-                }
-            }
-        }
-
-        AppendPrefixAndName(entry, m_Texts[NN_GROUP_TEXT_LEFT_GROUP], nullptr);
-        ChatCommitEntries();
+        StopPlayerFormation();
+        PostNotice(entry, m_Texts[NN_GROUP_TEXT_LEFT_GROUP]);
         return;
-    }
 
     case BaseGroupMessage::MEMBER_LEFT:
         m_GroupMembers.erase(key.ID);
         RefreshRequestDisplay();
 
-        name = FindChatNameForWord(payload);
-        if (name == nullptr)
-            break;
-        AppendPrefixAndName(entry, m_Texts[NN_GROUP_TEXT_MEMBER_LEFT], name);
-        ChatCommitEntries();
+        PostNameNotice(entry, m_Texts[NN_GROUP_TEXT_MEMBER_LEFT], payload);
         return;
 
     case BaseGroupMessage::CANNOT_INVITE_SELF:
-        AppendPrefixAndName(entry, m_Texts[NN_GROUP_TEXT_CANNOT_INVITE_SELF], nullptr);
-        ChatCommitEntries();
+        PostNotice(entry, m_Texts[NN_GROUP_TEXT_CANNOT_INVITE_SELF]);
         return;
 
     case BaseGroupMessage::GROUP_FULL:
-        AppendPrefixAndName(entry, m_Texts[NN_GROUP_TEXT_GROUP_FULL], nullptr);
-        ChatCommitEntries();
+        PostNotice(entry, m_Texts[NN_GROUP_TEXT_GROUP_FULL]);
         return;
 
     case BaseGroupMessage::ALREADY_IN_YOUR_GROUP:
-        name = FindChatNameForWord(payload);
-        if (name == nullptr)
-            break;
-        AppendPrefixAndName(entry, m_Texts[NN_GROUP_TEXT_ALREADY_IN_YOUR_GROUP], name);
-        ChatCommitEntries();
+        PostNameNotice(entry, m_Texts[NN_GROUP_TEXT_ALREADY_IN_YOUR_GROUP], payload);
         return;
 
     case BaseGroupMessage::CANNOT_JOIN_OWN_GROUP:
-        AppendPrefixAndName(entry, m_Texts[NN_GROUP_TEXT_CANNOT_JOIN_OWN_GROUP], nullptr);
-        ChatCommitEntries();
+        PostNotice(entry, m_Texts[NN_GROUP_TEXT_CANNOT_JOIN_OWN_GROUP]);
         return;
 
     case BaseGroupMessage::NOT_INVITED:
-        name = FindChatNameForWord(payload);
-        if (name == nullptr)
-            break;
-        AppendPrefixAndName(entry, m_Texts[NN_GROUP_TEXT_NOT_INVITED], name);
-        ChatCommitEntries();
+        PostNameNotice(entry, m_Texts[NN_GROUP_TEXT_NOT_INVITED], payload);
         return;
 
     case BaseGroupMessage::ALREADY_MEMBER:
-        name = FindChatNameForWord(payload);
-        if (name == nullptr)
-            break;
-        AppendPrefixAndName(entry, m_Texts[NN_GROUP_TEXT_ALREADY_MEMBER], name);
-        ChatCommitEntries();
+        PostNameNotice(entry, m_Texts[NN_GROUP_TEXT_ALREADY_MEMBER], payload);
         return;
 
     case BaseGroupMessage::JOIN_FAILED_MISSION:
         // The full payload against the local player's connection id.
         if (payload == GetPlayerConnectionID())
         {
-            AppendPrefixAndName(entry, m_Texts[NN_GROUP_TEXT_ABORT_MISSION], nullptr);
-            ChatCommitEntries();
+            PostNotice(entry, m_Texts[NN_GROUP_TEXT_ABORT_MISSION]);
             return;
         }
-        name = FindChatNameForWord(payload);
-        if (name == nullptr)
-            break;
-        AppendPrefixAndName(entry, m_Texts[NN_GROUP_TEXT_JOIN_FAILED_MISSION], name);
-        ChatCommitEntries();
+        PostNameNotice(entry, m_Texts[NN_GROUP_TEXT_JOIN_FAILED_MISSION], payload);
         return;
 
     case BaseGroupMessage::GROUP_NOW_FULL:
-        name = FindChatNameForWord(payload);
-        if (name == nullptr)
-            break;
-        AppendPrefixAndName(entry, m_Texts[NN_GROUP_TEXT_GROUP_NOW_FULL], name);
-        ChatCommitEntries();
+        PostNameNotice(entry, m_Texts[NN_GROUP_TEXT_GROUP_NOW_FULL], payload);
         return;
 
     case BaseGroupMessage::NOT_IN_GROUP:
-        AppendPrefixAndName(entry, m_Texts[NN_GROUP_TEXT_NOT_IN_GROUP], nullptr);
-        ChatCommitEntries();
+        PostNotice(entry, m_Texts[NN_GROUP_TEXT_NOT_IN_GROUP]);
         return;
 
     case BaseGroupMessage::PLAYER_DIED:
-        name = FindChatNameForWord(payload);
-        if (name == nullptr)
-            break;
-        AppendPrefixAndName(entry, m_Texts[NN_GROUP_TEXT_PLAYER_DIED], name);
-        ChatCommitEntries();
+        PostNameNotice(entry, m_Texts[NN_GROUP_TEXT_PLAYER_DIED], payload);
         return;
 
     default:
