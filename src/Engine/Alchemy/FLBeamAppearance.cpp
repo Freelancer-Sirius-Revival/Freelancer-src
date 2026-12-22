@@ -153,14 +153,13 @@ namespace AlchemyImpl
     // tip is not more than 0.1 from the head.
     bool CFLBeamAppearance::FindFieldTip(const Vector& headPos, Vector& outTip) const
     {
-        for (unsigned long index = 0; index < m_FieldCount; ++index)
+        for (const ComReference<IGenericFx>& field : m_AssociatedFields)
         {
-            IGenericFx* const field = AsFXNode(m_AssociatedFields[index]);
-            if (strcmp(field->GetFXFactoryName(), "FLBeamField") != 0)
+            if (strcmp(field.Pointer->GetFXFactoryName(), "FLBeamField") != 0)
                 continue;
 
             Transform* fieldWorld = nullptr;
-            field->GetNodeTransform(FX_TRANSFORM_WORLD, &fieldWorld);
+            field.Pointer->GetNodeTransform(FX_TRANSFORM_WORLD, &fieldWorld);
             outTip = TransformPoint(*fieldWorld, -m_NodeWorldXform.translation);
             return IsLongSegment(headPos - outTip);
         }

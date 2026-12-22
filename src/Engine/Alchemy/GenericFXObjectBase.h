@@ -13,6 +13,7 @@
 #include "Shared.h"
 
 #include <cstring>
+#include <vector>
 
 // Concrete leaves (declared in their own family headers):
 //   FxNode                                            — this file (trivial)
@@ -273,7 +274,7 @@ namespace AlchemyImpl
             return GR_OK;
         }
         Genresult DACOM_API EndBatchedDraw() override { return GR_OK; }
-        // Removes field from the field array (see the definition).
+        // Removes field from the associated fields, if it is one of them.
         Genresult DACOM_API RemoveField(IDAComponent* field) override;
         // Begins every associated field.
         Genresult DACOM_API BeginFields() override;
@@ -324,24 +325,18 @@ namespace AlchemyImpl
         // One slot; last wins. No emit.
         Genresult DACOM_API AssociateAppearance(IDAComponent* appearance) override;
 
-        // AddRef, insert at the end of the field array, Release. A null field is stored
-        // too. BeginFields walks every entry.
+        // Appends field to the associated fields, with a reference. It must not be null.
         Genresult DACOM_API AssociateField(IDAComponent* field) override;
 
         IDAComponent* DACOM_API GetAssociatedField() override;
         Genresult DACOM_API GetAssociatedFieldCount(unsigned long* out) override
         {
-            *out = m_FieldCount;
+            *out = (unsigned long)m_AssociatedFields.size();
             return GR_OK;
         }
         Genresult DACOM_API GetAssociatedFieldAt(unsigned long index, IDAComponent** out) override;
-        // The field-update loops borrow an array entry directly.
-        unsigned long BorrowAssociatedFieldCount() const { return m_FieldCount; }
-        // The shift-erase ApplyFieldsToPool uses when a field's IsNodeDead reports it
-        // dead. Not part of IGenericFx.
-        IDAComponent** EraseAssociatedField(IDAComponent** position);
-        // The field list assignment of InitAppearanceFromArchetype.
-        void CopyAssociatedFieldsFrom(CGenericFXObjectBase* source);
+        // Drops the associated fields that are dead (IsNodeDead).
+        void RemoveDeadFields();
         const CAppearanceRampDescriptor* DACOM_API GetAppearanceRampDescriptor() override
         {
             return m_Descriptor;
@@ -374,7 +369,7 @@ namespace AlchemyImpl
         void InitNodeFromArchetype(CGenericFXObjectBase* archetype);
 
         // The appearance copy base all eight appearance clones call: InitNodeFromArchetype,
-        // then the field list assigned from the archetype's (CopyAssociatedFieldsFrom).
+        // then the field list assigned from the archetype's.
         void InitAppearanceFromArchetype(CGenericFXObjectBase* archetype);
 
         // Shared by every node class: *out = InvertAffineTransform(other's composed transform) *
@@ -408,11 +403,6 @@ namespace AlchemyImpl
         // Returns the next particle.
         PooledParticle* EraseListParticle(AppearancePool* pool, PooledParticle* particle);
 
-        void ReleaseAssociatedFields();
-        void DestroyListAppearance(AppearancePool* pool);
-        void ReleaseRectFields();
-        void DetachRectList();
-        void ReleaseRectPropertySet();
         unsigned long ResolveLiveInstanceCount() const;
 
         unsigned long m_RefCount;
@@ -435,9 +425,7 @@ namespace AlchemyImpl
         // InitNodeFromArchetype.
         CFXNodePropertySet* m_PropertySet;
         IDAComponent* m_AssociatedAppearance;
-        IDAComponent** m_AssociatedFields;
-        unsigned long m_FieldCount;
-        unsigned long m_FieldCapacity;
+        std::vector<ComReference<IGenericFx>> m_AssociatedFields;
         IDAComponent* m_AttachParent;
         IDAComponent* m_FirstChild;
         IDAComponent* m_PrevSibling;

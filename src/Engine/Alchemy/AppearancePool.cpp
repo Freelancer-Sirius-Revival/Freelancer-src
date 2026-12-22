@@ -422,37 +422,18 @@ namespace AlchemyImpl
     static_assert(sizeof(AlchemyVertex) == ALCHEMY_VERTEX_STRIDE,
                   "AlchemyVertex must match AlDrawContext::SubmitVertex stride 0x18");
 
-    // Field pointers are borrowed from the captured vector range. Alive callbacks
-    // reload the slot; only an erase refreshes the loop end. Particle arguments alias
-    // the stored position/velocity and age directly, including on exception paths.
     void ApplyFieldsToPool(CGenericFXObjectBase* owner, bool liveItemsOnly)
     {
-        IDAComponent** position = owner->m_AssociatedFields;
-        IDAComponent** loopEnd = position;
-        if (owner->m_FieldCount != 0)
-            loopEnd += owner->m_FieldCount;
-        if (position == loopEnd)
-            return;
-        do
+        owner->RemoveDeadFields();
+        for (const ComReference<IGenericFx>& field : owner->m_AssociatedFields)
         {
-            if ((unsigned char)AsFXNode(*position)->IsNodeDead() != 0)
+            field.Pointer->BeginField(owner);
+            for (PooledParticle* particle = owner->m_InstanceListHead; particle != nullptr; particle = particle->Next)
             {
-                owner->EraseAssociatedField(position);
-                loopEnd = owner->m_AssociatedFields + owner->m_FieldCount;
+                if (!liveItemsOnly || particle->Age < particle->Duration)
+                    field.Pointer->ApplyFieldToVel(&particle->Pos, &particle->Vel, &particle->Age);
             }
-            else
-            {
-                AsFXNode(*position)->BeginField(owner);
-                PooledParticle* particle = owner->m_InstanceListHead;
-                while (particle != nullptr)
-                {
-                    if (!liveItemsOnly || particle->Age < particle->Duration)
-                        AsFXNode(*position)->ApplyFieldToVel(&particle->Pos, &particle->Vel, &particle->Age);
-                    particle = particle->Next;
-                }
-                AsFXNode(*position)->EndField();
-                ++position;
-            }
-        } while (position != loopEnd);
+            field.Pointer->EndField();
+        }
     }
 } // namespace AlchemyImpl

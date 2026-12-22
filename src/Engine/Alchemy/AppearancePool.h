@@ -167,6 +167,7 @@ namespace AlchemyImpl
     void FreeAllAppearancePools();
     void ApplyAlchemyINIAndPools();
 
+    // Removes the owner's dead fields and applies the others to its particles.
     // liveItemsOnly: apply only to items with Age < Duration (the particle appearance's
     // walk); otherwise to every listed item.
     void ApplyFieldsToPool(CGenericFXObjectBase* owner, bool liveItemsOnly);

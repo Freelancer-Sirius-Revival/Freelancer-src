@@ -278,34 +278,15 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // Dead fields are erased from the array. Live particles (Age <= Duration)
-    // move and tick their IFxMesh (Update, dt); dead ones are unlinked and released.
+    // Live particles (Age <= Duration) move and tick their IFxMesh (Update, dt); dead ones are
+    // unlinked and released.
     // Retail: 0x06225470
     Genresult DACOM_API CFXMeshAppearance::UpdateNode(float dt)
     {
         m_Age += dt;
         if (m_EmitterRefCount == 0 && m_InstanceListHead == nullptr)
             m_NodeFlags |= NODE_FLAG_LIFETIME_OVER;
-        IDAComponent** field = m_AssociatedFields;
-        IDAComponent** fieldEnd = m_AssociatedFields + m_FieldCount;
-        while (field != fieldEnd)
-        {
-            if ((unsigned char)AsFXNode(*field)->IsNodeDead() != 0)
-            {
-                field = EraseAssociatedField(field);
-                fieldEnd = m_AssociatedFields + m_FieldCount;
-                continue;
-            }
-            AsFXNode(*field)->BeginField(static_cast<IGenericFx*>(this));
-            PooledParticle* fieldParticle = m_InstanceListHead;
-            while (fieldParticle != nullptr)
-            {
-                AsFXNode(*field)->ApplyFieldToVel(&fieldParticle->Pos, &fieldParticle->Vel, &fieldParticle->Age);
-                fieldParticle = fieldParticle->Next;
-            }
-            AsFXNode(*field)->EndField();
-            ++field;
-        }
+        ApplyFieldsToPool(this, false);
 
         const unsigned long dtBits = BitCast<unsigned long>(dt);
         PooledParticle* particle = m_InstanceListHead;

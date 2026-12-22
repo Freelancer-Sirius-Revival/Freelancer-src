@@ -18,7 +18,7 @@
 
 #include <cstddef>
 #include <cstdint>
-#include <list>
+#include <utility>
 
 namespace AlchemyImpl
 {
@@ -56,20 +56,26 @@ namespace AlchemyImpl
 
 namespace AlchemyImpl
 {
-    // An owning interface reference: AddRef when made from a non-null pointer or copied, Release
-    // on Reset and on destruction. Not assignable.
+    // An owning interface reference: AddRef when it is made from a pointer or copied, Release when it is reset,
+    // overwritten or destroyed. A function that hands out a reference writes it into Pointer of an empty one.
     template <typename InterfaceType>
     struct ComReference
     {
-        ComReference() : Pointer(nullptr) {}
+        ComReference() = default;
         explicit ComReference(InterfaceType* value) : Pointer(value)
         {
             if (Pointer != nullptr)
                 Pointer->AddRef();
         }
         ComReference(const ComReference& other) : ComReference(other.Pointer) {}
+        ComReference(ComReference&& other) noexcept : Pointer(std::exchange(other.Pointer, nullptr)) {}
         ~ComReference() { Reset(); }
-        ComReference& operator=(const ComReference&) = delete;
+
+        ComReference& operator=(ComReference other) noexcept
+        {
+            std::swap(Pointer, other.Pointer);
+            return *this;
+        }
 
         void Reset()
         {
@@ -80,7 +86,7 @@ namespace AlchemyImpl
             }
         }
 
-        InterfaceType* Pointer;
+        InterfaceType* Pointer = nullptr;
     };
 
     // The owner of a library's heap map while the map is torn down: on destruction a storage

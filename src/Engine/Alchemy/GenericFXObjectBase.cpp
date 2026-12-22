@@ -11,6 +11,7 @@
 #include "Shared.h"
 #include "X86Math/X86Math.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstring>
 #include <new>
@@ -38,26 +39,6 @@ namespace AlchemyImpl
             particle.Duration = duration;
             particle.InvDuration = 1.0f / duration;
         }
-
-        // AssociateField's by-value COM argument: one reference for the call, released on
-        // every exit, an exception included.
-        struct ScopedFieldReference
-        {
-            explicit ScopedFieldReference(IDAComponent* fieldIn) : Field(fieldIn)
-            {
-                if (Field != nullptr)
-                    Field->AddRef();
-            }
-            ~ScopedFieldReference()
-            {
-                if (Field != nullptr)
-                    Field->Release();
-            }
-
-            ScopedFieldReference(const ScopedFieldReference&) = delete;
-            ScopedFieldReference& operator=(const ScopedFieldReference&) = delete;
-            IDAComponent* Field;
-        };
     } // namespace
 
     // ---- CGenericFXObjectBase ----
@@ -68,7 +49,6 @@ namespace AlchemyImpl
           m_NodeFlags(0), m_PrimaryIID(primaryIID), m_FactoryName(factoryName),
           m_PropertySet(nullptr),
           m_AssociatedAppearance(nullptr),
-          m_AssociatedFields(nullptr), m_FieldCount(0), m_FieldCapacity(0),
           m_AttachParent(nullptr), m_FirstChild(nullptr), m_PrevSibling(nullptr),
           m_NextSibling(nullptr), m_LiveInstanceCount(0),
           m_LODInput(1.0f), m_IsAppearanceNode(false), m_IsEmitterNode(false), m_IsFieldNode(false),
@@ -93,49 +73,14 @@ namespace AlchemyImpl
     // Retail: 0x06219070
     CGenericFXObjectBase::~CGenericFXObjectBase() noexcept(false)
     {
-        if (NameEqual(m_FactoryName, "FxRectAppearance"))
-        {
-            DestroyListAppearance(&g_PoolRect);
-            return;
-        }
-        if (NameEqual(m_FactoryName, "FxBasicAppearance"))
-        {
-            DestroyListAppearance(&g_PoolBasic);
-            return;
-        }
-        // The first action erases this instance's particle list: each node's next pointer
-        // is fetched before the node is unlinked, the live count dropped and the node
-        // freed to its pool. Particles that aged out earlier were already freed by IntegratePool and are no
-        // longer on the list.
-        if (m_InstanceListHead != nullptr)
-        {
-            AppearancePool* instancePool = PoolForAppearanceFactory(m_FactoryName);
-            PooledParticle* node = m_InstanceListHead;
-            while (node != nullptr)
-            {
-                PooledParticle* next = node->Next;
-                if (instancePool == &g_PoolPerp)
-                {
-                    next = EraseListParticle(instancePool, node);
-                }
-                else
-                {
-                    UnlinkParticleNode(&m_InstanceListHead, &m_InstanceListTail, node);
-                    if (m_LiveInstanceCount != 0)
-                        --m_LiveInstanceCount;
-                    ReleaseAppearancePoolItem(instancePool, node);
-                }
-                node = next;
-            }
-        }
-        // The texture is released after the list and before the field array.
+        AppearancePool* const pool = PoolForAppearanceFactory(m_FactoryName);
+        PooledParticle* particle = m_InstanceListHead;
+        while (particle != nullptr)
+            particle = EraseListParticle(pool, particle);
         m_Texture.ReleaseHandle();
         if (m_AssociatedAppearance != nullptr)
             m_AssociatedAppearance->Release();
-        ReleaseAssociatedFields();
-        // The node base releases its property set reference: the set dies with its
-        // last node (archetype and clones share it).
-        m_Descriptor = nullptr;
+        m_AssociatedFields.clear();
         ReleaseDescriptorSlot(m_PropertySet);
     }
 
@@ -355,7 +300,7 @@ namespace AlchemyImpl
     void CGenericFXObjectBase::InitAppearanceFromArchetype(CGenericFXObjectBase* archetype)
     {
         InitNodeFromArchetype(archetype);
-        CopyAssociatedFieldsFrom(archetype);
+        m_AssociatedFields = archetype->m_AssociatedFields;
     }
 
     // A new FxNode initialised from this archetype.
@@ -432,45 +377,7 @@ namespace AlchemyImpl
     // Retail: 0x062443b0
     Genresult DACOM_API CGenericFXObjectBase::AssociateField(IDAComponent* field)
     {
-        // The argument is a by-value smart pointer, inserted at the end of the field
-        // array, then the copy is Released. A null field is stored as a null slot; there is
-        // no early return. Growth is size + max(size, 1).
-        ScopedFieldReference argument(field);
-        IDAComponent** next = nullptr;
-        unsigned long capacity = 0;
-        unsigned long index = 0;
-        if (m_FieldCount == m_FieldCapacity)
-        {
-            capacity = m_FieldCount + (m_FieldCount > 1 ? m_FieldCount : 1);
-            next = new IDAComponent*[capacity];
-            for (index = 0; index < m_FieldCount; ++index)
-            {
-                next[index] = m_AssociatedFields[index];
-                if (next[index] != nullptr)
-                    next[index]->AddRef();
-            }
-            next[m_FieldCount] = field;
-            if (field != nullptr)
-                field->AddRef();
-            for (index = 0; index < m_FieldCount; ++index)
-            {
-                if (m_AssociatedFields[index] != nullptr)
-                {
-                    m_AssociatedFields[index]->Release();
-                    m_AssociatedFields[index] = nullptr;
-                }
-            }
-            delete[] m_AssociatedFields;
-            m_AssociatedFields = next;
-            m_FieldCapacity = capacity;
-        }
-        else
-        {
-            m_AssociatedFields[m_FieldCount] = field;
-            if (field != nullptr)
-                field->AddRef();
-        }
-        m_FieldCount += 1;
+        m_AssociatedFields.emplace_back(AsFXNode(field));
         return GR_OK;
     }
 
@@ -479,15 +386,8 @@ namespace AlchemyImpl
     // Retail: 0x06244580
     Genresult DACOM_API CGenericFXObjectBase::BeginFields()
     {
-        IDAComponent** position = m_AssociatedFields;
-        IDAComponent** end = position;
-        if (m_FieldCount != 0)
-            end += m_FieldCount;
-        while (position != end)
-        {
-            AsFXNode(*position)->BeginField(static_cast<IGenericFx*>(this));
-            ++position;
-        }
+        for (const ComReference<IGenericFx>& field : m_AssociatedFields)
+            field.Pointer->BeginField(this);
         return GR_OK;
     }
 
@@ -504,28 +404,20 @@ namespace AlchemyImpl
         ParticleSpawn spawnCopy = *spawn;
 
         float ageCopy = age;
-        for (unsigned long fieldIndex = 0; fieldIndex < m_FieldCount; ++fieldIndex)
+        for (const ComReference<IGenericFx>& field : m_AssociatedFields)
         {
-            AsFXNode(m_AssociatedFields[fieldIndex])->ApplyFieldToVel(&spawnCopy.Pos, &spawnCopy.Vel, &ageCopy);
+            field.Pointer->ApplyFieldToVel(&spawnCopy.Pos, &spawnCopy.Vel, &ageCopy);
             if (ageCopy != age && ageCopy > duration)
                 return GR_GENERIC;
         }
         return GR_OK;
     }
 
-    // Borrowed field End calls over a captured vector range.
     // Retail: 0x06244660
     Genresult DACOM_API CGenericFXObjectBase::EndFields()
     {
-        IDAComponent** position = m_AssociatedFields;
-        IDAComponent** end = position;
-        if (m_FieldCount != 0)
-            end += m_FieldCount;
-        while (position != end)
-        {
-            AsFXNode(*position)->EndField();
-            ++position;
-        }
+        for (const ComReference<IGenericFx>& field : m_AssociatedFields)
+            field.Pointer->EndField();
         return GR_OK;
     }
 
@@ -581,9 +473,7 @@ namespace AlchemyImpl
     // The first associated field, borrowed (no AddRef); separate from GetAssociatedFieldAt.
     IDAComponent* DACOM_API CGenericFXObjectBase::GetAssociatedField()
     {
-        if (m_FieldCount == 0 || m_AssociatedFields == nullptr)
-            return nullptr;
-        return m_AssociatedFields[0];
+        return m_AssociatedFields.empty() ? nullptr : m_AssociatedFields.front().Pointer;
     }
 
     // The error branch does not write out; the valid branch writes before AddRef and has no null-field guard.
@@ -591,191 +481,35 @@ namespace AlchemyImpl
     Genresult DACOM_API CGenericFXObjectBase::GetAssociatedFieldAt(unsigned long index,
                                                                 IDAComponent** out)
     {
-        if ((long)index < 0 || m_AssociatedFields == nullptr || index >= m_FieldCount)
+        if (index >= m_AssociatedFields.size())
         {
             g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s",
                   __FILE__, __LINE__, "Index range over.\n");
             return GR_GENERIC;
         }
-        IDAComponent* field = m_AssociatedFields[index];
-        *out = field;
-        field->AddRef();
+        *out = m_AssociatedFields[index].Pointer;
+        (*out)->AddRef();
         return GR_OK;
     }
 
-    // The slot that holds field is erased: each later slot moves down one (Released, then
-    // assigned and AddRef'd), the last one is Released, and the count drops by one. A field
-    // that is not associated leaves the array alone. Every path returns GR_OK. The original
-    // erases at the address of its by-value argument as if it were an iterator into the
-    // field array.
     // Retail: 0x06244430
     Genresult DACOM_API CGenericFXObjectBase::RemoveField(IDAComponent* field)
     {
-        // Keeps field alive across the shift.
-        if (field != nullptr)
-            field->AddRef();
-        IDAComponent** const end = m_AssociatedFields != nullptr ? m_AssociatedFields + m_FieldCount : nullptr;
-        IDAComponent** cursor = m_AssociatedFields;
-        while (cursor != end && *cursor != field)
-            ++cursor;
-        if (cursor != end)
-        {
-            while (cursor + 1 != end)
-            {
-                if (*cursor != nullptr)
-                    (*cursor)->Release();
-                *cursor = cursor[1];
-                if (*cursor != nullptr)
-                    (*cursor)->AddRef();
-                ++cursor;
-            }
-            if (*cursor != nullptr)
-            {
-                (*cursor)->Release();
-                *cursor = nullptr;
-            }
-            m_FieldCount -= 1;
-        }
-        if (field != nullptr)
-            field->Release();
+        const auto found = std::find_if(m_AssociatedFields.begin(), m_AssociatedFields.end(),
+                                        [field](const ComReference<IGenericFx>& associated)
+                                        { return associated.Pointer == field; });
+        if (found != m_AssociatedFields.end())
+            m_AssociatedFields.erase(found);
         return GR_OK;
     }
 
-    // Keep the shift bound fixed across Release and AddRef. Reload the count to clear the tail.
     // Retail: 0x06226600
-    IDAComponent** CGenericFXObjectBase::EraseAssociatedField(IDAComponent** position)
+    void CGenericFXObjectBase::RemoveDeadFields()
     {
-        IDAComponent** const shiftEnd = m_AssociatedFields + m_FieldCount;
-        IDAComponent** destination = position;
-        IDAComponent** source = position + 1;
-        while (source != shiftEnd)
-        {
-            if (*destination != nullptr)
-            {
-                (*destination)->Release();
-                *destination = nullptr;
-            }
-            *destination = *source;
-            if (*destination != nullptr)
-                (*destination)->AddRef();
-            destination = source;
-            source = destination + 1;
-        }
-        IDAComponent** const tailEnd = m_AssociatedFields + m_FieldCount;
-        destination = tailEnd - 1;
-        while (destination != tailEnd)
-        {
-            if (*destination != nullptr)
-            {
-                (*destination)->Release();
-                *destination = nullptr;
-            }
-            ++destination;
-        }
-        --m_FieldCount;
-        return position;
-    }
-
-    // The field array assignment of InitAppearanceFromArchetype (skipped for the same
-    // object). Every path ends with the archetype's fields, each AddRef'd once, and the old ones Released.
-    void CGenericFXObjectBase::CopyAssociatedFieldsFrom(CGenericFXObjectBase* source)
-    {
-        IDAComponent** next = nullptr;
-        unsigned long index = 0;
-        if (source == this)
-            return;
-        if (source->m_FieldCount > m_FieldCapacity)
-            next = new IDAComponent*[source->m_FieldCount];
-        for (index = 0; index < source->m_FieldCount; ++index)
-        {
-            if (source->m_AssociatedFields[index] != nullptr)
-                source->m_AssociatedFields[index]->AddRef();
-        }
-        for (index = 0; index < m_FieldCount; ++index)
-        {
-            if (m_AssociatedFields[index] != nullptr)
-                m_AssociatedFields[index]->Release();
-        }
-        if (next != nullptr)
-        {
-            delete[] m_AssociatedFields;
-            m_AssociatedFields = next;
-            m_FieldCapacity = source->m_FieldCount;
-        }
-        for (index = 0; index < source->m_FieldCount; ++index)
-            m_AssociatedFields[index] = source->m_AssociatedFields[index];
-        m_FieldCount = source->m_FieldCount;
-    }
-
-    // Clear any links left by an interrupted erase without releasing more pool slots.
-    void CGenericFXObjectBase::DetachRectList()
-    {
-        while (m_InstanceListHead != nullptr)
-        {
-            PooledParticle* particle = m_InstanceListHead;
-            m_InstanceListHead = particle->Next;
-            particle->Next = nullptr;
-            particle->Prev = nullptr;
-        }
-        m_InstanceListHead = nullptr;
-        m_InstanceListTail = nullptr;
-    }
-
-    void CGenericFXObjectBase::ReleaseRectFields()
-    {
-        IDAComponent** position = m_AssociatedFields;
-        IDAComponent** end = position;
-        if (m_FieldCount != 0)
-            end += m_FieldCount;
-        while (position != end)
-        {
-            ReleaseDescriptorSlot(*position);
-            ++position;
-        }
-        delete[] m_AssociatedFields;
-        m_AssociatedFields = nullptr;
-        m_FieldCount = 0;
-        m_FieldCapacity = 0;
-    }
-
-    void CGenericFXObjectBase::ReleaseRectPropertySet()
-    {
-        ReleaseDescriptorSlot(m_PropertySet);
-        m_Descriptor = nullptr;
-    }
-
-    // Basic and rect detach the list before releasing texture, fields and property set on unwind.
-    void CGenericFXObjectBase::DestroyListAppearance(AppearancePool* pool)
-    {
-        MemberCleanup<CGenericFXObjectBase> propertyScope(this,
-            &CGenericFXObjectBase::ReleaseRectPropertySet);
-        MemberCleanup<CGenericFXObjectBase> fieldsScope(this,
-            &CGenericFXObjectBase::ReleaseRectFields);
-        MemberCleanup<FXTextureWrapper> textureScope(&m_Texture, &FXTextureWrapper::ReleaseHandle);
-        MemberCleanup<CGenericFXObjectBase> listScope(this, &CGenericFXObjectBase::DetachRectList);
-        PooledParticle* particle = m_InstanceListHead;
-        while (particle != nullptr)
-            particle = EraseListParticle(pool, particle);
-        listScope.Dismiss();
-        textureScope.Dismiss();
-        m_Texture.ReleaseHandle();
-        fieldsScope.Dismiss();
-        ReleaseRectFields();
-        propertyScope.Dismiss();
-        ReleaseRectPropertySet();
-    }
-
-    void CGenericFXObjectBase::ReleaseAssociatedFields()
-    {
-        for (unsigned long index = 0; index < m_FieldCount; ++index)
-        {
-            if (m_AssociatedFields[index] != nullptr)
-                m_AssociatedFields[index]->Release();
-        }
-        delete[] m_AssociatedFields;
-        m_AssociatedFields = nullptr;
-        m_FieldCount = 0;
-        m_FieldCapacity = 0;
+        const auto isDead = [](const ComReference<IGenericFx>& field)
+        { return (unsigned char)field.Pointer->IsNodeDead() != 0; };
+        m_AssociatedFields.erase(std::remove_if(m_AssociatedFields.begin(), m_AssociatedFields.end(), isDead),
+                                 m_AssociatedFields.end());
     }
 
     unsigned long CGenericFXObjectBase::ResolveLiveInstanceCount() const
