@@ -1051,8 +1051,6 @@ void CSpaceApp::Destroy()
     // Unload the sound arches by category mask.
     UnloadClientSoundArchesByCategory(1);
 
-    AnimDB::Shutdown();
-
     // The NN system teardown.
     NNSystemShutdown();
 }

@@ -1,8 +1,8 @@
 // AnimDB: Common.dll's table of registered animation channels, which it ticks once per frame.
 //
 // Two registration families are exported: Add(int) / Rem(int) for freelancer.exe (muzzle joint,
-// bay, gates) and Add(CVChannel*) / Rem(CVChannel const*) for per-frame joint channels, plus Count,
-// Shutdown and Update. Defined in src/Game/Common/Objects/AnimDB.cpp.
+// bay, gates) and Add(CVChannel*) / Rem(CVChannel const*) for per-frame joint channels, plus Count
+// and Update. Defined in src/Game/Common/Objects/AnimDB.cpp.
 //
 // Retail: Common.dll, namespace AnimDB.
 
@@ -29,7 +29,6 @@ COMMON_API void __cdecl Add(CVChannel* chan);
 COMMON_API void __cdecl Rem(int playbackID);
 COMMON_API void __cdecl Rem(CVChannel const* chan);
 COMMON_API unsigned int __cdecl Count();
-COMMON_API void __cdecl Shutdown();
 COMMON_API void __cdecl Update(float dt);
 
 } // namespace AnimDB
