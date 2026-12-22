@@ -70,7 +70,7 @@ namespace AlchemyImpl
     {
     public:
         CFXTurbulenceFieldPropertySet();
-        ~CFXTurbulenceFieldPropertySet() noexcept(false) override;
+        ~CFXTurbulenceFieldPropertySet() override;
         Genresult DACOM_API GetPropAnimatedSingleRamp(unsigned long hash,
                                                       INestedSingleRamp** out) override;
         int DACOM_API EnumerateProps(NodePropertyRowCallback callback, void* context) override;
@@ -87,7 +87,7 @@ namespace AlchemyImpl
     {
     public:
         CFXCollideFieldPropertySet();
-        ~CFXCollideFieldPropertySet() noexcept(false) override;
+        ~CFXCollideFieldPropertySet() override;
         Genresult DACOM_API GetPropAnimatedSingleRamp(unsigned long hash,
                                                       INestedSingleRamp** out) override;
         int DACOM_API EnumerateProps(NodePropertyRowCallback callback, void* context) override;

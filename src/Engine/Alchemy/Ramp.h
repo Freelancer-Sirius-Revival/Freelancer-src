@@ -12,6 +12,7 @@
 #include "DACOM/CountedComponent.h"
 
 #include <algorithm>
+#include <memory>
 #include <utility>
 #include <vector>
 
@@ -245,8 +246,6 @@ namespace AlchemyImpl
         CFXAnimatedSingle();
         CFXAnimatedSingle(const CFXAnimatedSingle&) = delete;
         CFXAnimatedSingle& operator=(const CFXAnimatedSingle&) = delete;
-        // When a track exists, its keys and the track itself are freed.
-        ~CFXAnimatedSingle();
 
         IDAComponent* FindInterface(const char* iid);
 
@@ -274,7 +273,7 @@ namespace AlchemyImpl
         static float EvalSegment(const Key* a, const Key* b, float time);
 
         float m_Weight;
-        Track* m_Track;
+        std::unique_ptr<Track> m_Track;
     };
 
     // What the three ramps of ramps share. The value of a key is another ramp, the child. It starts with mode RAMP_MODE_EASE_IN_OUT, no keys and one
@@ -401,36 +400,6 @@ namespace AlchemyImpl
         CFXAnimatedTransform(const CFXAnimatedTransform&) = delete;
         CFXAnimatedTransform& operator=(const CFXAnimatedTransform&) = delete;
 
-        // Children 8..0, Release then clear each slot; if a Release throws, the remaining
-        // earlier children are still released.
-        ~CFXAnimatedTransform() noexcept(false)
-        {
-            struct ChildCleanup
-            {
-                CAnimatedSingleRamp** Children;
-                unsigned long Remaining;
-
-                ~ChildCleanup() noexcept(false) { ReleaseRemaining(); }
-
-                void ReleaseRemaining()
-                {
-                    while (Remaining != 0)
-                    {
-                        --Remaining;
-                        CAnimatedSingleRamp*& child = Children[Remaining];
-                        if (child != nullptr)
-                        {
-                            child->Release();
-                            child = nullptr;
-                        }
-                    }
-                }
-            };
-
-            ChildCleanup cleanup = {m_Children, CHANNEL_COUNT};
-            cleanup.ReleaseRemaining();
-        }
-
         IDAComponent* FindInterface(const char* iid);
 
         // Rebuilds every channel to a single default key and sets
@@ -491,7 +460,7 @@ namespace AlchemyImpl
 
         unsigned long m_PackedModes;
         unsigned long m_ChannelFlags;
-        CAnimatedSingleRamp* m_Children[CHANNEL_COUNT];
+        ComReference<CAnimatedSingleRamp> m_Children[CHANNEL_COUNT];
     };
 
 } // namespace AlchemyImpl

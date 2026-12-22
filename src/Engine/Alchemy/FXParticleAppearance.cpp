@@ -198,39 +198,6 @@ namespace AlchemyImpl
             return static_cast<ParticleAppRecord*>(record);
         }
 
-        // Used by SpawnParticle's child and held unwind scopes.
-        struct ParticleEffectReference
-        {
-            ParticleEffectReference() : Value(nullptr), ReleaseOnDestruction(true) {}
-            explicit ParticleEffectReference(IFxEffect* effect)
-                : Value(effect), ReleaseOnDestruction(true)
-            {
-                if (Value != nullptr)
-                    Value->AddRef();
-            }
-            ~ParticleEffectReference() noexcept(false)
-            {
-                if (ReleaseOnDestruction)
-                    Reset();
-            }
-            ParticleEffectReference(const ParticleEffectReference&) = delete;
-            ParticleEffectReference& operator=(const ParticleEffectReference&) = delete;
-
-            void Reset()
-            {
-                // SpawnParticle disarms its unwind state before the normal Release call.
-                ReleaseOnDestruction = false;
-                if (Value != nullptr)
-                {
-                    Value->Release();
-                    Value = nullptr;
-                }
-            }
-
-            IFxEffect* Value;
-            bool ReleaseOnDestruction;
-        };
-
         // The rotation by angle about axis; the identity for a zero axis.
         Quaternion RotationAboutAxis(const Vector& axis, float angle)
         {
@@ -331,23 +298,22 @@ namespace AlchemyImpl
             return GR_OK;
         const char* const lifeName = lifeNameString.Buffer;
 
-        ParticleEffectReference child;
         if (g_RuntimeAlchemy == nullptr)
             return GR_OK;
 
         IAlchemy* const alchemy = g_RuntimeAlchemy;
         IFxEffectLibrary* const library = g_RuntimeEffectLibrary;
         const unsigned long key = alchemy->HashNodeName(lifeName);
+        ComReference<IFxEffect> child;
         if (library->CreateEffect(static_cast<IGenericFx*>(this),
                                   reinterpret_cast<void*>((std::uintptr_t)key),
-                                  &child.Value) == GR_OK)
+                                  &child.Pointer) == GR_OK)
         {
-            ParticleEffectReference held(child.Value);
             const ParticleSpawn captured = *spawn;
 
             ParticleAppRecord* const record =
                 static_cast<ParticleAppRecord*>(g_PoolParticle.AllocItem());
-            // A failed allocation spawns nothing; both references release the child.
+            // A failed allocation spawns nothing; the reference releases the child.
             if (record == nullptr)
                 return GR_OK;
             record->Appearance = this;
@@ -355,13 +321,11 @@ namespace AlchemyImpl
             record->Vel = captured.Vel;
             record->Duration = duration;
             record->Age = age;
-            record->LifeEffect = held.Value;
-            if (held.Value != nullptr)
-                held.Value->AddRef();
+            record->LifeEffect = child.Pointer;
+            child.Pointer->AddRef();
             record->DeathEffect = nullptr;
             record->InvDuration = 1.0f / duration;
             AppendParticleNode(&m_InstanceListHead, &m_InstanceListTail, record);
-            held.Reset();
 
             ParticleAppRecord* const tail = AsParticleRecord(m_InstanceListTail);
             tail->BlendQuat.w = 1.0f;
@@ -376,9 +340,9 @@ namespace AlchemyImpl
             IntegrateRecord(m_InstanceListTail, 0.0f);
 
             if (m_AppearanceOuterTime != 0.0f)
-                child.Value->SetOuterTime(m_AppearanceOuterTime);
+                child.Pointer->SetOuterTime(m_AppearanceOuterTime);
             if (m_LODInput != 1.0f)
-                child.Value->SetLODInput(m_LODInput);
+                child.Pointer->SetLODInput(m_LODInput);
         }
         return GR_OK;
     }

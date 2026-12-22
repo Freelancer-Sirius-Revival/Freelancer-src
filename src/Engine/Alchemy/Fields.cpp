@@ -112,25 +112,6 @@ namespace AlchemyImpl
             ramp->AddRef();
             return GR_OK;
         }
-
-        // Releases the first Remaining ramp slots in reverse construction order: the set
-        // constructors' unwind guard, and the release loop of two set destructors.
-        struct FieldRampCleanup
-        {
-            INestedSingleRamp** Slots[4];
-            unsigned long Remaining;
-
-            ~FieldRampCleanup() noexcept(false) { ReleaseRemaining(); }
-
-            void ReleaseRemaining()
-            {
-                while (Remaining != 0)
-                {
-                    --Remaining;
-                    ReleaseDescriptorSlot(*Slots[Remaining]);
-                }
-            }
-        };
     } // namespace
 
     // ---- Field property sets ------------------------------------------------
@@ -138,9 +119,7 @@ namespace AlchemyImpl
     // A one-key CAnimatedSingleRamp of 9.8.
     CFXGravityFieldPropertySet::CFXGravityFieldPropertySet() : m_GravityRamp(nullptr)
     {
-        FieldRampCleanup cleanup = {{&m_GravityRamp, nullptr, nullptr, nullptr}, 1};
         MakeAnimatedSingleRamp(DEFAULT_GRAVITY, &m_GravityRamp);
-        cleanup.Remaining = 0;
     }
 
     CFXGravityFieldPropertySet::~CFXGravityFieldPropertySet()
@@ -151,10 +130,8 @@ namespace AlchemyImpl
     // Two one-key CAnimatedSingleRamps.
     CFXAirFieldPropertySet::CFXAirFieldPropertySet() : m_ApproachRamp(nullptr), m_MagnitudeRamp(nullptr)
     {
-        FieldRampCleanup cleanup = {{&m_ApproachRamp, &m_MagnitudeRamp, nullptr, nullptr}, 2};
         MakeAnimatedSingleRamp(DEFAULT_AIR_APPROACH, &m_ApproachRamp);
         MakeAnimatedSingleRamp(DEFAULT_AIR_MAGNITUDE, &m_MagnitudeRamp);
-        cleanup.Remaining = 0;
     }
 
     CFXAirFieldPropertySet::~CFXAirFieldPropertySet()
@@ -169,37 +146,16 @@ namespace AlchemyImpl
     CFXRadialFieldPropertySet::CFXRadialFieldPropertySet()
         : MagnitudeRamp(nullptr), ApproachRamp(nullptr), RadiusRamp(nullptr), FalloffRamp(nullptr)
     {
-        FieldRampCleanup cleanup = {{&MagnitudeRamp, &ApproachRamp, &RadiusRamp, &FalloffRamp}, 4};
         MakeAnimatedSingleRamp(DEFAULT_RADIAL_MAGNITUDE, &MagnitudeRamp);
         MakeAnimatedSingleRamp(DEFAULT_RADIAL_APPROACH, &ApproachRamp);
         MakeAnimatedSingleRamp(DEFAULT_RADIAL_RADIUS, &RadiusRamp);
-        struct ChildReference
-        {
-            IDAComponent* Child;
-            ~ChildReference() noexcept(false)
-            {
-                if (Child != nullptr)
-                    Child->Release();
-            }
-        };
-        {
-            CRampSingleRamp* const ramp = new CRampSingleRamp();
-            ChildReference childReference = {nullptr};
-            IRampSingle* child = nullptr;
-            MakeRampSingle(1.0f, &child);
-            childReference.Child = child;
-            ramp->AddKey(0.0f, child);
-            FalloffRamp = ramp;
-        }
-        {
-            ChildReference childReference = {nullptr};
-            FalloffRamp->GetKeyValue(0, &childReference.Child);
-            IRampSingle* const child = static_cast<IRampSingle*>(childReference.Child);
-            const float endValue = 0.001f;
-            child->AddKey(1.0f, &endValue);
-            child->SetMode(RAMP_MODE_EASE_OUT);
-        }
-        cleanup.Remaining = 0;
+        MakeRampSingleRamp(1.0f, &FalloffRamp);
+        ComReference<IDAComponent> child;
+        FalloffRamp->GetKeyValue(0, &child.Pointer);
+        IRampSingle* const falloff = static_cast<IRampSingle*>(child.Pointer);
+        const float endValue = 0.001f;
+        falloff->AddKey(1.0f, &endValue);
+        falloff->SetMode(RAMP_MODE_EASE_OUT);
     }
 
     // Retail: 0x062373c0
@@ -215,16 +171,14 @@ namespace AlchemyImpl
     CFXTurbulenceFieldPropertySet::CFXTurbulenceFieldPropertySet()
         : m_ApproachRamp(nullptr), m_MagnitudeRamp(nullptr)
     {
-        FieldRampCleanup cleanup = {{&m_ApproachRamp, &m_MagnitudeRamp, nullptr}, 2};
         MakeAnimatedSingleRamp(DEFAULT_TURBULENCE_APPROACH, &m_ApproachRamp);
         MakeAnimatedSingleRamp(DEFAULT_TURBULENCE_MAGNITUDE, &m_MagnitudeRamp);
-        cleanup.Remaining = 0;
     }
 
-    CFXTurbulenceFieldPropertySet::~CFXTurbulenceFieldPropertySet() noexcept(false)
+    CFXTurbulenceFieldPropertySet::~CFXTurbulenceFieldPropertySet()
     {
-        FieldRampCleanup cleanup = {{&m_ApproachRamp, &m_MagnitudeRamp, nullptr}, 2};
-        cleanup.ReleaseRemaining();
+        ReleaseDescriptorSlot(m_ApproachRamp);
+        ReleaseDescriptorSlot(m_MagnitudeRamp);
     }
 
     // Three one-key CAnimatedSingleRamps.
@@ -232,26 +186,23 @@ namespace AlchemyImpl
     CFXCollideFieldPropertySet::CFXCollideFieldPropertySet()
         : m_ReflectRamp(nullptr), m_WidthRamp(nullptr), m_HeightRamp(nullptr)
     {
-        FieldRampCleanup cleanup = {{&m_ReflectRamp, &m_WidthRamp, &m_HeightRamp}, 3};
         MakeAnimatedSingleRamp(DEFAULT_COLLIDE_REFLECT, &m_ReflectRamp);
         MakeAnimatedSingleRamp(DEFAULT_COLLIDE_WIDTH, &m_WidthRamp);
         MakeAnimatedSingleRamp(DEFAULT_COLLIDE_HEIGHT, &m_HeightRamp);
-        cleanup.Remaining = 0;
     }
 
-    CFXCollideFieldPropertySet::~CFXCollideFieldPropertySet() noexcept(false)
+    CFXCollideFieldPropertySet::~CFXCollideFieldPropertySet()
     {
-        FieldRampCleanup cleanup = {{&m_ReflectRamp, &m_WidthRamp, &m_HeightRamp}, 3};
-        cleanup.ReleaseRemaining();
+        ReleaseDescriptorSlot(m_ReflectRamp);
+        ReleaseDescriptorSlot(m_WidthRamp);
+        ReleaseDescriptorSlot(m_HeightRamp);
     }
 
     // A one-key CAnimatedSingleRamp of DEFAULT_DUST_RADIUS.
     // Retail: 0x06212810
     CFXDustFieldPropertySet::CFXDustFieldPropertySet() : m_RadiusRamp(nullptr)
     {
-        FieldRampCleanup cleanup = {{&m_RadiusRamp, nullptr, nullptr}, 1};
         MakeAnimatedSingleRamp(DEFAULT_DUST_RADIUS, &m_RadiusRamp);
-        cleanup.Remaining = 0;
     }
 
     CFXDustFieldPropertySet::~CFXDustFieldPropertySet()

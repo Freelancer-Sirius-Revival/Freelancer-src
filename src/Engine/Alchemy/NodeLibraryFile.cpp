@@ -36,18 +36,6 @@ namespace AlchemyImpl
     // until then stays in the target.
     namespace
     {
-        // A reference to a component, released at the end of the scope.
-        template <typename InterfaceType>
-        struct ComponentReference
-        {
-            InterfaceType* Pointer;
-
-            explicit ComponentReference(InterfaceType* pointer = nullptr) : Pointer(pointer) {}
-            ComponentReference(const ComponentReference&) = delete;
-            ComponentReference& operator=(const ComponentReference&) = delete;
-            ~ComponentReference() { ReleaseDescriptorSlot(Pointer); }
-        };
-
         template <typename ValueType>
         bool ReadValue(ALEChunk* chunk, ValueType& value)
         {
@@ -140,7 +128,8 @@ namespace AlchemyImpl
 
             for (unsigned char index = 0; index < trackCount; ++index)
             {
-                ComponentReference<TrackClass> track(new TrackClass());
+                ComReference<TrackClass> track;
+                track.Pointer = new TrackClass();
                 float time = 0.0f;
                 if (timedTracks && !ReadValue(chunk, time))
                     return false;
@@ -167,7 +156,7 @@ namespace AlchemyImpl
                 return true;
             for (unsigned long channel = 0; channel < CFXAnimatedTransform::CHANNEL_COUNT; ++channel)
             {
-                ComponentReference<IDAComponent> child;
+                ComReference<IDAComponent> child;
                 anim->GetChild(channel, &child.Pointer);
                 if (!ReadNestedRamp<CFXAnimatedSingle>(chunk, static_cast<INestedSingleRamp*>(child.Pointer),
                                                        versionBits, nullptr))
@@ -308,7 +297,7 @@ namespace AlchemyImpl
         }
         case FX_PROP_SINGLE_RAMP:
         {
-            ComponentReference<IRampSingle> ramp;
+            ComReference<IRampSingle> ramp;
             set->GetPropSingleRamp(hash, &ramp.Pointer);
             if (ramp.Pointer != nullptr)
                 ReadTrack(chunk, ramp.Pointer);
@@ -316,7 +305,7 @@ namespace AlchemyImpl
         }
         case FX_PROP_COLOR_RAMP:
         {
-            ComponentReference<IRampColor> ramp;
+            ComReference<IRampColor> ramp;
             set->GetPropColorRamp(hash, &ramp.Pointer);
             if (ramp.Pointer != nullptr)
                 ReadTrack(chunk, ramp.Pointer);
@@ -324,7 +313,7 @@ namespace AlchemyImpl
         }
         case FX_PROP_ANIMATED_SINGLE:
         {
-            ComponentReference<IFxAnimatedSingle> single;
+            ComReference<IFxAnimatedSingle> single;
             set->GetPropAnimatedSingle(hash, &single.Pointer);
             if (single.Pointer != nullptr)
                 ReadTrack(chunk, single.Pointer);
@@ -332,7 +321,7 @@ namespace AlchemyImpl
         }
         case FX_PROP_TRANSFORM:
         {
-            ComponentReference<IAnimatedTransform> anim;
+            ComReference<IAnimatedTransform> anim;
             set->GetPropTransform(hash, &anim.Pointer);
             if (anim.Pointer != nullptr)
                 ReadAnimatedTransform(chunk, anim.Pointer, versionBits);
@@ -340,7 +329,7 @@ namespace AlchemyImpl
         }
         case FX_PROP_SINGLE_RAMP_RAMP:
         {
-            ComponentReference<INestedSingleRamp> ramp;
+            ComReference<INestedSingleRamp> ramp;
             if (set->GetPropSingleRampRamp(hash, &ramp.Pointer) < 0)
                 ramp.Pointer = new CRampSingleRamp();
             const float zero = 0.0f;
@@ -349,7 +338,7 @@ namespace AlchemyImpl
         }
         case FX_PROP_COLOR_RAMP_RAMP:
         {
-            ComponentReference<IRampColorRamp> ramp;
+            ComReference<IRampColorRamp> ramp;
             set->GetPropColorRampRamp(hash, &ramp.Pointer);
             const float grey[3] = {DEFAULT_COLOR_KEY_GREY, DEFAULT_COLOR_KEY_GREY, DEFAULT_COLOR_KEY_GREY};
             if (ramp.Pointer != nullptr)
@@ -358,7 +347,7 @@ namespace AlchemyImpl
         }
         case FX_PROP_ANIMATED_SINGLE_RAMP:
         {
-            ComponentReference<INestedSingleRamp> ramp;
+            ComReference<INestedSingleRamp> ramp;
             if (set->GetPropAnimatedSingleRamp(hash, &ramp.Pointer) < 0)
                 ramp.Pointer = new CAnimatedSingleRamp();
             ReadNestedRamp<CFXAnimatedSingle>(chunk, ramp.Pointer, versionBits, nullptr);
@@ -475,7 +464,7 @@ namespace AlchemyImpl
             for (unsigned char index = 0; index < trackCount; ++index)
             {
                 float time = 0.0f;
-                ComponentReference<KeyValueType> track;
+                ComReference<KeyValueType> track;
                 ramp->GetKeyTime(index, &time);
                 ramp->GetKeyValue(index, &track.Pointer);
                 WriteValue(chunk, time);
@@ -500,7 +489,7 @@ namespace AlchemyImpl
                 return;
             for (unsigned long channel = 0; channel < CFXAnimatedTransform::CHANNEL_COUNT; ++channel)
             {
-                ComponentReference<IDAComponent> child;
+                ComReference<IDAComponent> child;
                 anim->GetChild(channel, &child.Pointer);
                 WriteNestedRamp<IFxAnimatedSingle, IDAComponent>(chunk, static_cast<INestedSingleRamp*>(child.Pointer));
             }
@@ -564,49 +553,49 @@ namespace AlchemyImpl
             }
             case FX_PROP_SINGLE_RAMP:
             {
-                ComponentReference<IRampSingle> ramp;
+                ComReference<IRampSingle> ramp;
                 set->GetPropSingleRamp(hash, &ramp.Pointer);
                 WriteTrack(chunk, ramp.Pointer);
                 break;
             }
             case FX_PROP_COLOR_RAMP:
             {
-                ComponentReference<IRampColor> ramp;
+                ComReference<IRampColor> ramp;
                 set->GetPropColorRamp(hash, &ramp.Pointer);
                 WriteTrack(chunk, ramp.Pointer);
                 break;
             }
             case FX_PROP_ANIMATED_SINGLE:
             {
-                ComponentReference<IFxAnimatedSingle> single;
+                ComReference<IFxAnimatedSingle> single;
                 set->GetPropAnimatedSingle(hash, &single.Pointer);
                 WriteTrack(chunk, single.Pointer);
                 break;
             }
             case FX_PROP_TRANSFORM:
             {
-                ComponentReference<IAnimatedTransform> anim;
+                ComReference<IAnimatedTransform> anim;
                 set->GetPropTransform(hash, &anim.Pointer);
                 WriteAnimatedTransform(chunk, anim.Pointer);
                 break;
             }
             case FX_PROP_SINGLE_RAMP_RAMP:
             {
-                ComponentReference<INestedSingleRamp> ramp;
+                ComReference<INestedSingleRamp> ramp;
                 set->GetPropSingleRampRamp(hash, &ramp.Pointer);
                 WriteNestedRamp<IRampSingle, IDAComponent>(chunk, ramp.Pointer);
                 break;
             }
             case FX_PROP_COLOR_RAMP_RAMP:
             {
-                ComponentReference<IRampColorRamp> ramp;
+                ComReference<IRampColorRamp> ramp;
                 set->GetPropColorRampRamp(hash, &ramp.Pointer);
                 WriteNestedRamp<IRampColor, IRampColor>(chunk, ramp.Pointer);
                 break;
             }
             case FX_PROP_ANIMATED_SINGLE_RAMP:
             {
-                ComponentReference<INestedSingleRamp> ramp;
+                ComReference<INestedSingleRamp> ramp;
                 set->GetPropAnimatedSingleRamp(hash, &ramp.Pointer);
                 WriteNestedRamp<IFxAnimatedSingle, IDAComponent>(chunk, ramp.Pointer);
                 break;
@@ -622,7 +611,7 @@ namespace AlchemyImpl
 
     int WriteNodeLibProperties(ALEChunk* chunk, IDAComponent* node)
     {
-        ComponentReference<IFxNodePropertySet> set;
+        ComReference<IFxNodePropertySet> set;
         AsFXNode(node)->GetPropertySet(&set.Pointer);
         const char* className = nullptr;
         set.Pointer->GetPropName(NODE_CLASS_NAME_HASH, &className);

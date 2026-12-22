@@ -88,26 +88,6 @@ namespace AlchemyImpl
 
         InterfaceType* Pointer = nullptr;
     };
-
-    // Runs a member function of the owner on destruction unless Dismiss was called.
-    template <typename OwnerType>
-    struct MemberCleanup
-    {
-        OwnerType* Owner;
-        void (OwnerType::*Action)();
-        bool Active;
-
-        MemberCleanup(OwnerType* owner, void (OwnerType::*action)())
-            : Owner(owner), Action(action), Active(true) {}
-        ~MemberCleanup() noexcept(false)
-        {
-            if (Active)
-                (Owner->*Action)();
-        }
-        void Dismiss() { Active = false; }
-        MemberCleanup(const MemberCleanup&) = delete;
-        MemberCleanup& operator=(const MemberCleanup&) = delete;
-    };
 }
 
 // NodePropertySet.h includes this header and needs the declarations above.

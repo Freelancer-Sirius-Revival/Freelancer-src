@@ -11,7 +11,6 @@
 #include <algorithm>
 #include <cmath>
 #include <cstring>
-#include <new>
 
 namespace AlchemyImpl
 {
@@ -794,18 +793,8 @@ namespace AlchemyImpl
 
     // ---- CFXAnimatedSingle ----------------------------------------------------------------
 
-    CFXAnimatedSingle::CFXAnimatedSingle() : m_Weight(1.0f), m_Track(nullptr)
+    CFXAnimatedSingle::CFXAnimatedSingle() : m_Weight(1.0f)
     {
-    }
-
-    // Retail: 0x06242e70
-    CFXAnimatedSingle::~CFXAnimatedSingle()
-    {
-        if (m_Track != nullptr)
-        {
-            delete m_Track;
-            m_Track = nullptr;
-        }
     }
 
     // {"1.11_IAnimatedSingle", "1.11_IDAComponent"}.
@@ -882,7 +871,7 @@ namespace AlchemyImpl
     {
         if (m_Track == nullptr)
         {
-            m_Track = new Track();
+            m_Track = std::make_unique<Track>();
             m_Track->m_LoopType = 0;
         }
     }
@@ -1176,8 +1165,8 @@ namespace AlchemyImpl
     // Retail: 0x062434c0
     CFXAnimatedTransform::CFXAnimatedTransform() : m_PackedModes(DEFAULT_PACKED_MODES), m_ChannelFlags(0)
     {
-        for (CAnimatedSingleRamp*& channel : m_Children)
-            channel = new CAnimatedSingleRamp();
+        for (ComReference<CAnimatedSingleRamp>& channel : m_Children)
+            channel.Pointer = new CAnimatedSingleRamp();
         Reset();
     }
 
@@ -1195,10 +1184,10 @@ namespace AlchemyImpl
     {
         for (unsigned long index = 0; index < CHANNEL_COUNT; ++index)
         {
-            m_Children[index]->Reset();
+            m_Children[index].Pointer->Reset();
             CFXAnimatedSingle* key = new CFXAnimatedSingle();
             key->SetWeight(s_ChannelDefaults[index]);
-            m_Children[index]->AddKey(0.0f, key);
+            m_Children[index].Pointer->AddKey(0.0f, key);
             key->Release();
         }
         m_ChannelFlags = CHANNEL_ALL_IDENTITY;
@@ -1212,7 +1201,7 @@ namespace AlchemyImpl
         {
             IDAComponent* otherChild = nullptr;
             other->GetChild(index, &otherChild);
-            m_Children[index]->CopyFrom(static_cast<INestedSingleRamp*>(otherChild));
+            m_Children[index].Pointer->CopyFrom(static_cast<INestedSingleRamp*>(otherChild));
             if (otherChild != nullptr)
                 otherChild->Release();
         }
@@ -1229,7 +1218,7 @@ namespace AlchemyImpl
     // Retail: 0x06243830
     Genresult DACOM_API CFXAnimatedTransform::GetChild(unsigned long index, IDAComponent** out)
     {
-        *out = m_Children[index];
+        *out = m_Children[index].Pointer;
         (*out)->AddRef();
         return GR_OK;
     }
@@ -1244,7 +1233,7 @@ namespace AlchemyImpl
         unsigned long bit = 1;
         for (unsigned long index = 0; index < CHANNEL_COUNT; ++index)
         {
-            CAnimatedSingleRamp* child = m_Children[index];
+            CAnimatedSingleRamp* child = m_Children[index].Pointer;
             const int keyCount = child->GetKeyCount();
             bool matchesDefault = true;
             int keyIndex = 0;
@@ -1316,7 +1305,7 @@ namespace AlchemyImpl
     void DACOM_API CFXAnimatedTransform::Evaluate(float timeA, float timeB, Transform* out)
     {
         TransformSetIdentity(*out);
-        const auto channel = [&](int index) { return (float)m_Children[index]->Eval(timeA, timeB); };
+        const auto channel = [&](int index) { return (float)m_Children[index].Pointer->Eval(timeA, timeB); };
 
         if ((m_ChannelFlags & CHANNEL_ROTATE_MASK) != CHANNEL_ROTATE_MASK)
             BuildEulerRotation3X3(out->rotation, channel(CHANNEL_ROTATE_X), channel(CHANNEL_ROTATE_Y),

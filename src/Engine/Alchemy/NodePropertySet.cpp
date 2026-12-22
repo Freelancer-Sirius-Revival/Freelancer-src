@@ -10,7 +10,6 @@
 #include "Ramp.h"
 
 #include <cstring>
-#include <new>
 
 namespace AlchemyImpl
 {
@@ -29,23 +28,6 @@ namespace AlchemyImpl
             {"Node_LifeSpan", NODE_LIFE_SPAN_HASH, FX_PROP_FLOAT, 0.0f, NODE_PROPERTY_ROW_MAX},
             {"Node_Transform", NODE_TRANSFORM_HASH, FX_PROP_TRANSFORM, 0.0f, 0.0f},
             {nullptr, 0, 0, 0.0f, 0.0f},
-        };
-
-        template <typename InterfaceType>
-        struct PointerCleanup
-        {
-            InterfaceType*& Slot;
-            bool Active;
-
-            explicit PointerCleanup(InterfaceType*& slot) : Slot(slot), Active(true) {}
-            ~PointerCleanup() noexcept(false)
-            {
-                if (Active)
-                    ReleaseDescriptorSlot(Slot);
-            }
-            void Dismiss() { Active = false; }
-            PointerCleanup(const PointerCleanup&) = delete;
-            PointerCleanup& operator=(const PointerCleanup&) = delete;
         };
     } // namespace
 
@@ -104,27 +86,14 @@ namespace AlchemyImpl
     // Retail: 0x0623f7b0
     CFXNodePropertySet::CFXNodePropertySet() : m_Transform(nullptr), m_LifeSpan(3.0f)
     {
-        MemberCleanup<CFXNodePropertySet> constructionScope(this,
-            &CFXNodePropertySet::CleanupFailedConstruction);
-        m_Transform = new (std::nothrow) CFXAnimatedTransform();
+        m_Transform = new CFXAnimatedTransform();
         m_Transform->Reset();
         m_Name.Assign(nullptr);
-        constructionScope.Dismiss();
     }
 
-    void CFXNodePropertySet::CleanupFailedConstruction()
-    {
-        m_Name.ReleaseBuffer();
-        ReleaseDescriptorSlot(m_Transform);
-    }
-
-    // Node_Name buffer, transform, class name buffer. The name storage is released here
-    // so automatic member destruction cannot defer it past the transform; the class name
-    // still unwinds last.
     // Retail: 0x06212ec0
-    CFXNodePropertySet::~CFXNodePropertySet() noexcept(false)
+    CFXNodePropertySet::~CFXNodePropertySet()
     {
-        m_Name.ReleaseBuffer();
         ReleaseDescriptorSlot(m_Transform);
     }
 
@@ -154,20 +123,7 @@ namespace AlchemyImpl
     CFXAppearancePropertySet::CFXAppearancePropertySet()
         : EffectScaleRamp(nullptr)
     {
-        PointerCleanup<INestedSingleRamp> publishedScope(EffectScaleRamp);
-        CRampSingleRamp* const ramp = new CRampSingleRamp();
-        IRampSingle* temporaryChild = nullptr;
-        PointerCleanup<IRampSingle> childScope(temporaryChild);
-        const float value = 1.0f;
-        CRampSingle* const child = new CRampSingle();
-        child->SetMode(RAMP_MODE_EASE_IN_OUT);
-        child->AddKey(0.0f, &value);
-        temporaryChild = child;
-        ramp->AddKey(0.0f, child);
-        EffectScaleRamp = ramp;
-        childScope.Dismiss();
-        child->Release();
-        publishedScope.Dismiss();
+        MakeRampSingleRamp(1.0f, &EffectScaleRamp);
     }
 
     CFXAppearancePropertySet::~CFXAppearancePropertySet()

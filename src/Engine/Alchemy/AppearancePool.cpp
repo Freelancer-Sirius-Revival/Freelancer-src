@@ -310,52 +310,25 @@ namespace AlchemyImpl
         ++FreeCount;
     }
 
-    template <typename ComponentType> struct PoolComponentSlotOwner
-    {
-        ComponentType** Slot;
-
-        void Release()
-        {
-            ComponentType** const current = Slot;
-            Slot = nullptr;
-            if (*current != nullptr)
-            {
-                (*current)->Release();
-                *current = nullptr;
-            }
-        }
-
-        ~PoolComponentSlotOwner() noexcept(false)
-        {
-            if (Slot != nullptr)
-                Release();
-        }
-    };
-
     // Destroy mesh or child effect state and release owned interfaces before recycling the slot.
     void ReleaseAppearancePoolItem(AppearancePool* pool, PooledParticle* item)
     {
         if (pool == &g_PoolMesh)
         {
-            IFxMesh** const meshSlot = &static_cast<PooledMeshParticle*>(item)->Mesh;
-            PoolComponentSlotOwner<IFxMesh> meshOwner = {meshSlot};
-            if (*meshSlot != nullptr)
-                (*meshSlot)->Destroy();
-            meshOwner.Release();
+            IFxMesh*& mesh = static_cast<PooledMeshParticle*>(item)->Mesh;
+            if (mesh != nullptr)
+                mesh->Destroy();
+            ReleaseDescriptorSlot(mesh);
         }
         if (pool == &g_PoolParticle)
         {
             ParticleAppRecord* const record = static_cast<ParticleAppRecord*>(item);
-            IFxEffect** const life = &record->LifeEffect;
-            IFxEffect** const death = &record->DeathEffect;
-            PoolComponentSlotOwner<IFxEffect> lifeOwner = {life};
-            PoolComponentSlotOwner<IFxEffect> deathOwner = {death};
-            if (*life != nullptr)
-                (*life)->DestroyNodes(FX_NODE_CLASS_ALL);
-            if (*death != nullptr)
-                (*death)->DestroyNodes(FX_NODE_CLASS_ALL);
-            deathOwner.Release();
-            lifeOwner.Release();
+            if (record->LifeEffect != nullptr)
+                record->LifeEffect->DestroyNodes(FX_NODE_CLASS_ALL);
+            if (record->DeathEffect != nullptr)
+                record->DeathEffect->DestroyNodes(FX_NODE_CLASS_ALL);
+            ReleaseDescriptorSlot(record->DeathEffect);
+            ReleaseDescriptorSlot(record->LifeEffect);
         }
         pool->FreeItem(item);
     }

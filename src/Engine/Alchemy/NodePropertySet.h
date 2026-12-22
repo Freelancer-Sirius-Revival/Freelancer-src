@@ -144,7 +144,7 @@ namespace AlchemyImpl
     {
     public:
         CFXNodePropertySet();
-        virtual ~CFXNodePropertySet() noexcept(false);
+        virtual ~CFXNodePropertySet();
 
         // The table QueryInterface every set class has. The tables hold the class's IID
         // (PrimaryIID) then "1.11_IDAComponent", all at offset 0.
@@ -201,7 +201,6 @@ namespace AlchemyImpl
 
     private:
 
-        void CleanupFailedConstruction();
         CFXNodePropertySet(const CFXNodePropertySet&) = delete;
         CFXNodePropertySet& operator=(const CFXNodePropertySet&) = delete;
     };
