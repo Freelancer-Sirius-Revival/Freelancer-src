@@ -50,8 +50,7 @@ struct CEffectBase
     static void operator delete(void* memory, size_t size);
 
     // The translation moved by dt times the frozen velocity (the bucket walk
-    // SpaceEffectsDrawFrame runs it while EngineIndex is -1). x87: the x and y products stay
-    // unrounded; the z product is stored to a float first.
+    // SpaceEffectsDrawFrame runs it while EngineIndex is -1).
     void ApplyFrozenVelocity(float dt);
 
     // The unlink-and-release: linked only;

@@ -165,10 +165,10 @@ void EffectVertexBatch::PushQuad(unsigned short i0, unsigned short i1, unsigned 
 // Retail: 0x004fc950
 void EffectVertexBatch::SetColor(float r, float g, float b)
 {
-    // Each argument * 255.0 (a double) truncated, the low byte stored.
-    m_ColorR = (unsigned char)(long)((double)r * 255.0);
-    m_ColorG = (unsigned char)(long)((double)g * 255.0);
-    m_ColorB = (unsigned char)(long)((double)b * 255.0);
+    // Each argument * 255 truncated, the low byte stored.
+    m_ColorR = (unsigned char)(long)(r * 255.0f);
+    m_ColorG = (unsigned char)(long)(g * 255.0f);
+    m_ColorB = (unsigned char)(long)(b * 255.0f);
     m_ColorA = 0xff;
 }
 

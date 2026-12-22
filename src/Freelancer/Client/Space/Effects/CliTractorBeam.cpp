@@ -33,13 +33,12 @@ namespace
     // The tractor effect's type bucket, EFT_TRACTORBEAM.
     constexpr unsigned TRACTOR_BEAM_EFFECT_TYPE = EFT_TRACTORBEAM;
 
-    // The beam draw's constants: LOOT_RADIUS_SCALE and SPARK_SPREAD_SCALE (0.8 pi) are
-    // doubles.
+    // The beam draw's constants.
     constexpr float LINE_JITTER_SCALE = 0.2f;
     constexpr float BEAM_WIDTH = 5.0f;
-    constexpr double LOOT_RADIUS_SCALE = 0.2;
+    constexpr float LOOT_RADIUS_SCALE = 0.2f;
     constexpr float END_JITTER = 0.5f;
-    constexpr double SPARK_SPREAD_SCALE = 2.5132741928100586;
+    constexpr float SPARK_SPREAD_SCALE = 0.8f * PI_FLOAT;
     constexpr float SPARK_PULL_BACK = 0.3f;
     // The sparks drawn where an arm meets the loot, and their width.
     constexpr int SPARKS_PER_ARM = 5;
@@ -51,42 +50,17 @@ namespace
     // 1/RAND_MAX as a float.
     constexpr float RAND_UNIT = 1.0f / RAND_MAX;
 
-    // `rand() * scale * RAND_UNIT`, unrounded.
+    // A random number between 0 and scale.
     // Retail: 0x0053ebe0
-    double RandomScaled(float scale)
+    float RandomScaled(float scale)
     {
-        return (double)rand() * scale * RAND_UNIT;
+        return (float)rand() * RAND_UNIT * scale;
     }
 
     // The wrapper's equipment, used as the CETractor without a type test.
     CETractor* BeamTractor(CCliTractorBeam const* self)
     {
         return static_cast<CETractor*>(self->GetOwner()->GetEquip());
-    }
-
-    // The point on the line from source along toLoot, `reach` away from source -- unscaled when
-    // |toLoot|^2 is exactly 0. z keeps its product unrounded into the sum; x and y are rounded
-    // first.
-    Vector PointOnLootShell(Vector const& source, float const (&toLoot)[3], float reach)
-    {
-        double const lootDistanceSq = (double)toLoot[1] * toLoot[1] +
-                                      (double)toLoot[2] * toLoot[2] +
-                                      (double)toLoot[0] * toLoot[0];
-        float shellX = toLoot[0];
-        float shellY = toLoot[1];
-        double shellZ = toLoot[2];
-        if (lootDistanceSq != 0.0)
-        {
-            double const scale = reach / sqrt(lootDistanceSq);
-            shellX = (float)(toLoot[0] * scale);
-            shellY = (float)(toLoot[1] * scale);
-            shellZ = toLoot[2] * scale;
-        }
-        Vector point;
-        point.x = shellX + source.x;
-        point.y = shellY + source.y;
-        point.z = (float)(shellZ + source.z);
-        return point;
     }
 } // namespace
 
@@ -149,44 +123,22 @@ bool CCliTractorBeam::BuildGeometry(CSpaceCamera* cam)
         if (loot == nullptr)
             continue;
 
-        // The source -> tip distance (rounded to float) and the unit direction.
         Vector const tip = arm.GetTipPos();
-        float const toTip[3] = {tip.x - source.x, tip.y - source.y, tip.z - source.z};
-        float const tipDistance = (float)(
-            sqrt((double)toTip[1] * toTip[1] +
-                 (double)toTip[2] * toTip[2] +
-                 (double)toTip[0] * toTip[0]));
-        double const invTipDistance = 1.0 / tipDistance;
-        float const tipDir[3] = {(float)(toTip[0] * invTipDistance),
-                                 (float)(toTip[1] * invTipDistance),
-                                 (float)(toTip[2] * invTipDistance)};
-
+        Vector const toTip = tip - source;
         Vector const lootPos = loot->GetPosition();
-        float const toLoot[3] = {lootPos.x - source.x, lootPos.y - source.y,
-                                 lootPos.z - source.z};
-        float const lootDistance = (float)(
-            sqrt((double)toLoot[1] * toLoot[1] +
-                 (double)toLoot[2] * toLoot[2] +
-                 (double)toLoot[0] * toLoot[0]));
+        Vector const toLoot = lootPos - source;
 
         // reach = distance to the loot's shell (0.2 x its physical radius), excess = how far the
         // tip is beyond it.
         Vector radiusCentre;
-        float const radius =
-            (float)(loot->GetPhysicalRadiusR(radiusCentre) * LOOT_RADIUS_SCALE);
-        float const reach = lootDistance - radius;
-        Vector endPoint = {tip.x, tip.y, tip.z};
-        float const excess = tipDistance - reach;
+        float const radius = loot->GetPhysicalRadiusR(radiusCentre) * LOOT_RADIUS_SCALE;
+        float const reach = Length(toLoot) - radius;
+        float const excess = Length(toTip) - reach;
 
-        // Strictly past the shell (not NaN) the end stops on it.
-        if (excess > 0.0f)
-            endPoint = PointOnLootShell(source, toLoot, reach);
-
-        // Two draws: the first (rounded) moves y, the second (unrounded) moves x.
-        float const jitterY = (float)RandomScaled(END_JITTER);
-        double const jitterX = RandomScaled(END_JITTER);
-        endPoint.x = (float)(endPoint.x + jitterX);
-        endPoint.y = endPoint.y + jitterY;
+        // Past the shell the end stops on it.
+        Vector endPoint = excess > 0.0f ? source + Normalize(toLoot) * reach : tip;
+        endPoint.x += RandomScaled(END_JITTER);
+        endPoint.y += RandomScaled(END_JITTER);
 
         // The straight beam, source -> end.
         line.Curved = false;
@@ -198,45 +150,23 @@ bool CCliTractorBeam::BuildGeometry(CSpaceCamera* cam)
         // The same excess test again for the sparks.
         if (excess > 0.0f)
         {
-            // The spread excess / radius * 0.8 pi.
-            float const spread = (float)((double)excess / radius *
-                                                    SPARK_SPREAD_SCALE);
-            Vector lookDir = {toLoot[0], toLoot[1], toLoot[2]};
-            Matrix const look = LookMatrixYup(lookDir);
-            Matrix lookMatrix;
-            for (int row = 0; row < 3; ++row)
-            {
-                for (int col = 0; col < 3; ++col)
-                    lookMatrix.e[row][col] = look.e[row][col];
-            }
+            // The angle of the sparks to the beam grows with the excess.
+            float const spread = excess / radius * SPARK_SPREAD_SCALE;
+            Matrix const look = LookMatrixYup(toLoot);
 
-            // The spark centre, 0.3f back along the beam from the loot; x and y subtract the
-            // unrounded product, z the rounded one.
-            float const centre[3] = {
-                (float)(lootPos.x - (double)tipDir[0] * SPARK_PULL_BACK),
-                (float)(lootPos.y - (double)tipDir[1] * SPARK_PULL_BACK),
-                lootPos.z - tipDir[2] * SPARK_PULL_BACK};
-
-            // sin kept as a double, cos rounded to float.
-            double const sinSpread = sin((double)spread);
-            float const cosSpread = (float)cos((double)spread);
+            // The spark centre, 0.3f back along the beam from the loot.
+            Vector const centre = lootPos - Normalize(toTip) * SPARK_PULL_BACK;
 
             for (int spark = 0; spark < SPARKS_PER_ARM; ++spark)
             {
                 // A direction on the cone about the look axis.
-                double const theta = RandomScaled(TWO_PI_FLOAT);
-                Vector coneDir;
-                coneDir.x = (float)(cos(theta) * sinSpread);
-                coneDir.y = (float)(sin(theta) * sinSpread);
-                coneDir.z = cosSpread;
-
-                Vector const local = RotateVector(lookMatrix, coneDir);
+                float const theta = RandomScaled(TWO_PI_FLOAT);
+                Vector const local = RotateVector(
+                    look, {cosf(theta) * sinf(spread), sinf(theta) * sinf(spread), cosf(spread)});
 
                 // The arc from the beam end to centre + local, bent about centre.
-                line.End.x = local.x + centre[0];
-                line.End.y = local.y + centre[1];
-                line.End.z = local.z + centre[2];
-                line.Control = {centre[0], centre[1], centre[2]};
+                line.End = centre + local;
+                line.Control = centre;
                 line.Start = endPoint;
                 line.Width = SPARK_WIDTH;
                 line.Curved = true;

@@ -14,6 +14,7 @@
 #include "DACOM/DACOM.h"
 #include "Core/PerfOptions.h"
 
+#include <algorithm>
 #include <string.h>
 
 // Constants local to this file.
@@ -56,7 +57,7 @@ namespace
     // The radius a negative [EffectType] radius is replaced with.
     constexpr float NEGATIVE_RADIUS_REPLACEMENT = 1.0f;
     // Below this distance RowBlend gives full detail without asking the camera.
-    constexpr double LOD_MIN_DISTANCE = 1e-05;
+    constexpr float LOD_MIN_DISTANCE = 1e-05f;
     // An [EffectLOD] size no section has set.
     constexpr float LOD_SIZE_UNSET = -1.0f;
 } // namespace
@@ -289,36 +290,24 @@ bool LoadEffectLODSection(INIReader* reader)
 bool EffectLODSizes::RowBlend(ICamera* cam, float distance, float radius, float* outBlend) const
 {
     // Only a distance strictly below LOD_MIN_DISTANCE gives 1.0 straight away.
-    if ((double)distance < LOD_MIN_DISTANCE)
+    if (distance < LOD_MIN_DISTANCE)
     {
         *outBlend = 1.0f;
         return true;
     }
 
-    // GetXScaleOverNear first (rounded to float), then GetZNear times it; the rest unrounded.
-    float const xScale = (float)cam->GetXScaleOverNear();
-    double const zNear = cam->GetZNear();
-    double const screenSize =
-        ((double)radius / distance) * (zNear * (double)xScale);
+    float const screenSize =
+        radius / distance * cam->GetZNear() * (float)cam->GetXScaleOverNear();
 
-    // At or below min_screen_size (or NaN) the effect is not drawn.
+    // At or below min_screen_size the effect is not drawn.
     if (!(screenSize > MinScreenSize))
     {
         *outBlend = 0.0f;
         return false;
     }
 
-    // Clamped to [0, 1].
-    double blend = (screenSize - MinLODScreenSize) /
-                   ((double)MaxLODScreenSize - MinLODScreenSize);
-    if (blend > 1.0)
-    {
-        *outBlend = 1.0f;
-        return true;
-    }
-    if (blend < 0.0)
-        blend = 0.0;
-    *outBlend = (float)blend;
+    *outBlend = std::clamp((screenSize - MinLODScreenSize) /
+                               (MaxLODScreenSize - MinLODScreenSize), 0.0f, 1.0f);
     return true;
 }
 

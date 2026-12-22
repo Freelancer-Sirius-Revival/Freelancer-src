@@ -6,9 +6,7 @@
 // Retail: freelancer.exe, Client\supt\LightsCamera.cpp (neighbourhood).
 
 #include "FlashLight.h"
-#include "Decomp/BitCast.h"
 
-#include "Common/ClientMath.h"
 #include "Common/CliArch.h"
 #include "Core/GameOptions.h"
 #include "Common/MiscUtil.h"
@@ -20,13 +18,13 @@
 #include "DACOM/DACOM.h"
 #include "Shading/Shading.h"
 
+#include <algorithm>
 #include <math.h>
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <windows.h>
-#include "Common/ColorRGB.h"
 
 // The "bulb" and "shine" textures of fx\efx.txm, the ITextureLibrary2 records
 // FindTextureByCRC hands out. Written by LoadFlashlightTextures / ReleaseFlashlightTextures,
@@ -42,64 +40,24 @@ namespace
 
     // 1/(RAND_MAX + 1), the rand() scale.
     float const RAND_SCALE = 1.0f / (RAND_MAX + 1);
-    double const JITTER_SPAN = 0.20000004768371582;
-    double const JITTER_BASE = 0.8999999761581421;
+    float const JITTER_SPAN = 0.2f;
+    float const JITTER_BASE = 0.9f;
 
-    // Normalise in place with the fast inverse square root (FAST_INV_SQRT_SEED) and one Newton
-    // step; lenSq is rounded to float, the factor kept double.
-    // Retail: 0x00557d00
-    void FlashLightNormalizeFast(Vector* v)
+    // The camera-facing quad both flare passes emit.
+    void EmitFlareQuad(ICamera* camera, Vector const& center, float halfSize)
     {
-        float const lenSq = (float)(
-            ((double)v->x * v->x + (double)v->y * v->y) +
-            (double)v->z * v->z);
-        int bits = BitCast<int>(lenSq);
-        int const guessBits = FAST_INV_SQRT_SEED - (bits >> 1);
-        float guess = BitCast<float>(guessBits);
-        double const scale =
-            (1.5 - (double)guess * guess * lenSq * 0.5) * (double)guess;
-        v->x = (float)(scale * v->x);
-        v->y = (float)(scale * v->y);
-        v->z = (float)(scale * v->z);
-    }
-
-    // The quad both flare passes emit. Corners center - r + u, center + r + u, center + r - u,
-    // center - r - u at texture (0,0), (1,0), (1,1), (0,1).
-    void EmitFlareQuad(Vector const* center, Vector const* r, Vector const* u)
-    {
-        Win3DTexCoord2f(0.0f, 0.0f);
-        Vector left;
-        Win3DVec3Sub(&left, center, r);
-        Vector corner;
-        Win3DVec3Add(&corner, &left, u);
-        Win3DVertex3f(corner.x, corner.y, corner.z);
-
-        Win3DTexCoord2f(1.0f, 0.0f);
-        Vector rightEdge = {center->x + r->x, center->y + r->y, center->z + r->z};
-        corner.x = u->x + rightEdge.x;
-        corner.y = u->y + rightEdge.y;
-        corner.z = u->z + rightEdge.z;
-        Win3DVertex3f(corner.x, corner.y, corner.z);
-
-        // center + r is recomputed.
-        Win3DTexCoord2f(1.0f, 1.0f);
-        rightEdge.x = center->x + r->x;
-        rightEdge.y = center->y + r->y;
-        rightEdge.z = center->z + r->z;
-        corner.x = rightEdge.x - u->x;
-        corner.y = rightEdge.y - u->y;
-        corner.z = rightEdge.z - u->z;
-        Win3DVertex3f(corner.x, corner.y, corner.z);
-
-        // center - r - u: x and y keep center - r unrounded, z rounds it to float first.
-        Win3DTexCoord2f(0.0f, 1.0f);
-        float const leftZ = center->z - r->z;
-        corner.x = (float)(
-            ((double)center->x - (double)r->x) - (double)u->x);
-        corner.y = (float)(
-            ((double)center->y - (double)r->y) - (double)u->y);
-        corner.z = leftZ - u->z;
-        Win3DVertex3f(corner.x, corner.y, corner.z);
+        Matrix const& view = *camera->GetOrientation();
+        Vector const right = GetMatrixColumn(view, 0) * halfSize;
+        Vector const up = GetMatrixColumn(view, 1) * halfSize;
+        auto const emitVertex = [](float u, float v, Vector const& point)
+        {
+            Win3DTexCoord2f(u, v);
+            Win3DVertex3f(point.x, point.y, point.z);
+        };
+        emitVertex(0.0f, 0.0f, center - right + up);
+        emitVertex(1.0f, 0.0f, center + right + up);
+        emitVertex(1.0f, 1.0f, center + right - up);
+        emitVertex(0.0f, 1.0f, center - right - up);
     }
 } // namespace
 
@@ -122,18 +80,13 @@ FlashLight::FlashLight(Archetype::ICliObj* companion)
     m_BlinkFraction = 1.0f;
 
     // Randomize the interval from 90% to 110% of avg_delay.
-    double const period =
-        ((double)((float)rand() * RAND_SCALE) * JITTER_SPAN + JITTER_BASE) *
-        light->AvgDelay;
-    float const periodF = (float)period;
+    float const period =
+        ((float)rand() * RAND_SCALE * JITTER_SPAN + JITTER_BASE) * light->AvgDelay;
     // Only a positive period sets the rate and the lit fraction (blink_duration).
-    if (period > 0.0)
+    if (period > 0.0f)
     {
-        double const inverse = 1.0 / (double)periodF;
-        m_Rate = (float)inverse;
-        float const blinkDuration = light->BlinkDuration;
-        float const lit = blinkDuration <= periodF ? blinkDuration : periodF;
-        m_BlinkFraction = (float)(inverse * lit);
+        m_Rate = 1.0f / period;
+        m_BlinkFraction = std::min<float>(light->BlinkDuration, period) / period;
     }
 
     m_Phase = (float)rand() * RAND_SCALE;
@@ -159,16 +112,11 @@ FlashLight::FlashLight(Vector const* color, Vector const* minColor, float period
     m_Rate = 0.0f;
     m_BlinkFraction = 1.0f;
 
-    // Only a positive period (not NaN) goes on.
-    if (!(period > 0.0f))
-        return;
-
-    // The quotient is kept unrounded for the lit fraction.
-    double const inverse = 1.0 / (double)period;
-    m_Rate = (float)inverse;
-    // Unordered takes blinkDuration.
-    float const lit = period < blinkDuration ? period : blinkDuration;
-    m_BlinkFraction = (float)(inverse * (double)lit);
+    if (period > 0.0f)
+    {
+        m_Rate = 1.0f / period;
+        m_BlinkFraction = std::min<float>(blinkDuration, period) / period;
+    }
 
     // m_BlendColor / m_GlowColor are not written, as in the companion constructor.
 }
@@ -189,12 +137,8 @@ void FlashLight::Update(float delta)
     if (m_Rate == 0.0f)
         return;
 
-    // Phase wraps by its floor once it reaches 1.
-    double const advanced = (double)delta * m_Rate + m_Phase;
-    if (advanced < 1.0)
-        m_Phase = (float)advanced;
-    else
-        m_Phase = static_cast<float>(advanced - floor(advanced));
+    m_Phase += delta * m_Rate;
+    m_Phase -= floorf(m_Phase);
 
     // A triangle over the lit fraction of the period, 0 outside it.
     float level = 0.0f;
@@ -205,87 +149,41 @@ void FlashLight::Update(float delta)
             level = 2.0f - level;
     }
 
-    m_GlowColor.x = level * m_Color.x;
-    m_GlowColor.y = level * m_Color.y;
-    m_GlowColor.z = level * m_Color.z;
-    m_BlendColor.x = (m_Color.x - m_MinColor.x) * level + m_MinColor.x;
-    m_BlendColor.y = (m_Color.y - m_MinColor.y) * level + m_MinColor.y;
-    m_BlendColor.z = (m_Color.z - m_MinColor.z) * level + m_MinColor.z;
+    m_GlowColor = m_Color * level;
+    m_BlendColor = m_MinColor + (m_Color - m_MinColor) * level;
 }
 
 // Retail: 0x005579b0
 void FlashLight::DrawShine(ICamera* camera)
 {
-    Vector const center = {m_Pos.x, m_Pos.y, m_Pos.z};
-
-    // Nothing for a black m_GlowColor (any NaN component draws).
+    // Nothing for a black m_GlowColor.
     if (m_GlowColor.x == 0.0f && m_GlowColor.y == 0.0f && m_GlowColor.z == 0.0f)
         return;
 
-    double level = 1.0;
+    // The cone fades the flare as the camera leaves the light's axis.
+    float level = 1.0f;
     if (m_FlareConeOuterCos > m_FlareConeInnerCos)
     {
-        Vector dir;
-        Win3DVec3Sub(&dir, &m_Pos, camera->GetPosition());
-        FlashLightNormalizeFast(&dir);
-        // The light's third axis; the dot (z + y) + x stays unrounded.
-        float const axis[3] = {m_Orient.e[0][2], m_Orient.e[1][2], m_Orient.e[2][2]};
-        double const dotWide =
-            ((double)dir.z * axis[2] + (double)dir.y * axis[1]) +
-            (double)dir.x * axis[0];
-        // The first compare uses the unrounded dot, the second the rounded copy.
-        float const dot = (float)dotWide;
-        if (dotWide < (double)m_FlareConeInnerCos)
-        {
-            level = 0.0;
-        }
-        else if (dot < m_FlareConeOuterCos)
-        {
-            level = ((double)dot - (double)m_FlareConeInnerCos) /
-                    ((double)m_FlareConeOuterCos -
-                     (double)m_FlareConeInnerCos);
-        }
+        Vector const direction = Normalize(m_Pos - *camera->GetPosition());
+        float const cosAngle = Dot(direction, GetMatrixColumn(m_Orient, 2));
+        level = std::clamp((cosAngle - m_FlareConeInnerCos) /
+                               (m_FlareConeOuterCos - m_FlareConeInnerCos), 0.0f, 1.0f);
     }
 
-    ColorRGB shade;
-    ScaleVec3(&shade.r, &m_GlowColor.x, (float)level);
-    Win3DColor3f(shade.r, shade.g, shade.b);
-
-    // The camera's first two columns (orientation read twice), scaled by m_GlowSize.
-    Matrix const* view = camera->GetOrientation();
-    float const right[3] = {view->e[0][0], view->e[1][0], view->e[2][0]};
-    view = camera->GetOrientation();
-    float const up[3] = {view->e[0][1], view->e[1][1], view->e[2][1]};
-    Vector r;
-    ScaleVec3(&r.x, right, m_GlowSize);
-    Vector u;
-    ScaleVec3(&u.x, up, m_GlowSize);
-
-    EmitFlareQuad(&center, &r, &u);
+    Vector const shade = m_GlowColor * level;
+    Win3DColor3f(shade.x, shade.y, shade.z);
+    EmitFlareQuad(camera, m_Pos, m_GlowSize);
 }
 
 // Retail: 0x00557d70
 void FlashLight::DrawBulb(ICamera* camera)
 {
-    Vector const center = {m_Pos.x, m_Pos.y, m_Pos.z};
-
     // Nothing for a black m_BlendColor.
     if (m_BlendColor.x == 0.0f && m_BlendColor.y == 0.0f && m_BlendColor.z == 0.0f)
         return;
 
     Win3DColor3f(m_BlendColor.x, m_BlendColor.y, m_BlendColor.z);
-
-    // The camera's first two columns, scaled by m_BulbSize.
-    Matrix const* view = camera->GetOrientation();
-    float const right[3] = {view->e[0][0], view->e[1][0], view->e[2][0]};
-    view = camera->GetOrientation();
-    float const up[3] = {view->e[0][1], view->e[1][1], view->e[2][1]};
-    Vector r;
-    ScaleVec3(&r.x, right, m_BulbSize);
-    Vector u;
-    ScaleVec3(&u.x, up, m_BulbSize);
-
-    EmitFlareQuad(&center, &r, &u);
+    EmitFlareQuad(camera, m_Pos, m_BulbSize);
 }
 
 // Retail: 0x00558310

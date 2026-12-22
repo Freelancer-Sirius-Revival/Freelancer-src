@@ -203,12 +203,7 @@ void CEffectBase::SetOwner(CClientGameobj* owner)
 
 void CEffectBase::ApplyFrozenVelocity(float dt)
 {
-    Vector* const pos = &LocalXform.translation;
-    Vector const* const vel = &FrozenVelocity;
-    float const stepZ = dt * vel->z;
-    pos->x = (float)((double)dt * vel->x + pos->x);
-    pos->y = (float)((double)dt * vel->y + pos->y);
-    pos->z = stepZ + pos->z;
+    LocalXform.translation += FrozenVelocity * dt;
 }
 
 // Carry the instance velocity into world space. A lost owner deactivates an attached effect.

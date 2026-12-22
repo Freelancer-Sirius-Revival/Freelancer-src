@@ -110,7 +110,7 @@ struct EffectLODSizes
 
     // Screen size = radius / distance * ZNear * XScaleOverNear; at or below min_screen_size
     // -> *outBlend = 0, false; else the blend (size - min_lod) / (max_lod - min_lod) clamped to
-    // [0, 1], true. A distance below 1e-5 (a double) gives 1.0 without asking the camera.
+    // [0, 1], true. A distance below 1e-5 gives 1.0 without asking the camera.
     bool RowBlend(ICamera* cam, float distance, float radius, float* outBlend) const;
 };
 
