@@ -158,8 +158,9 @@ struct IServer
     // From the network noTimeout is true only for a flag byte of 1.
     virtual void RequestEvent(RequestEventType eventType, unsigned int objectID, unsigned int targetID, unsigned int secondID, bool noTimeout, unsigned int sessionID) = 0;
 
+    // The packet has the low byte of unusedValue; nothing reads it.
     virtual void RequestCancel(RequestEventType eventType, unsigned int objectID, unsigned int targetID,
-                               unsigned long param4, unsigned int sessionID) = 0;
+                               unsigned long unusedValue, unsigned int sessionID) = 0;
 
     virtual void MineAsteroid(unsigned int systemID, const Vector& position, unsigned int lootID, unsigned int secondaryLoot, unsigned int quantity, unsigned int sessionID) = 0;
 

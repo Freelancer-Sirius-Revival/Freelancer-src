@@ -140,13 +140,12 @@ struct DeathFuseLitMessage
     float Lifetime;                          // 0 when sent
 };
 
-// LOOT_ACQUIRED: a ship has tractored in loot. Field_0x0a is not set.
+// LOOT_ACQUIRED: a ship has tractored in loot.
 struct LootAcquiredMessage
 {
     unsigned int LootID;
     unsigned int ShipID;
     unsigned short SubObjID;      // the id of the new cargo
-    unsigned short Field_0x0a;
     unsigned int GoodID;
     unsigned int Count;           // the amount taken
 };

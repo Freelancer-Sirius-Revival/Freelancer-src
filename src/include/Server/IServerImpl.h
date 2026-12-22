@@ -87,7 +87,7 @@ public:
     void MissionSaveB(unsigned int sessionID, unsigned long missionID) override;
     void RequestEvent(RequestEventType eventType, unsigned int objectID, unsigned int targetID, unsigned int secondID, bool noTimeout, unsigned int sessionID) override;
     void RequestCancel(RequestEventType eventType, unsigned int objectID, unsigned int targetID,
-                       unsigned long param4, unsigned int sessionID) override;
+                       unsigned long unusedValue, unsigned int sessionID) override;
     void MineAsteroid(unsigned int systemID, const Vector& position, unsigned int lootID, unsigned int secondaryLoot, unsigned int quantity, unsigned int sessionID) override;
     void CommComplete(unsigned int speakerID, unsigned int listenerID, unsigned int lastTextID,
                       CommResult result) override;

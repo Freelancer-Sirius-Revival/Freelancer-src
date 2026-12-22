@@ -175,7 +175,7 @@ struct VmeshDataHeader
 // The VMeshRef leaf: a part of the mesh data with the number CRC.
 struct VmeshRef
 {
-    unsigned long Field_0x00;   // not used
+    unsigned long Size;         // of this record; not read
     unsigned long CRC;          // of the name of the .vms file
     unsigned short VertexStart;
     unsigned short VertexCount;
@@ -194,14 +194,14 @@ struct VmeshFacegroup
     unsigned short VertexBegin; // added to the indices of the group
     unsigned short VertexEnd;   // included
     unsigned short IndexCount;
-    unsigned short Field_0x0a;
+    unsigned short Unused;      // 0xcc in the stock files; not read
 };
 
 // The start of a VWireData leaf; the indices follow.
 struct VwireDataHeader
 {
-    unsigned short Field_0x00;
-    unsigned short Field_0x02;
+    unsigned short HeaderSize;  // of this record; not read
+    unsigned short UnusedZero;  // not read
     unsigned long CRC;          // of the mesh data
     unsigned short IBBias;      // first vertex in the mesh data
     unsigned short RemapCount;  // read by the client

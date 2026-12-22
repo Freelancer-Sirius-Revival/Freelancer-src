@@ -10,8 +10,6 @@
 // SYSTEM_LOADED and SYSTEM_UNLOADED pass the address of an id, HEARTBEAT that of a float;
 // LOAD_GAME passes an INIReader and SAVE_GAME a FILE. MISSION_START has no payload.
 //
-// A member with an unknown meaning is called Field_0x...
-//
 // Retail: Server.dll and Content.dll, no named records (each sender builds the words itself).
 
 #pragma once
@@ -84,8 +82,6 @@ struct DockCancelMessage
 {
     unsigned int ShipID;
     unsigned int TargetID;
-    // The third argument of RequestCancel; 0 and not read.
-    unsigned int Field_0x08;
 };
 
 // DOCK_COMPLETE: a ship has reached its dock.
@@ -144,7 +140,6 @@ struct BarCharacterSelectMessage
 struct GoodBuyMessage
 {
     unsigned int BaseID;
-    unsigned int Field_0x04;    // GFGoodBuyInfo::Field_0x04; 0 from the client
     unsigned int GoodID;
     unsigned int Count;
     unsigned int PlayerID;
@@ -159,12 +154,9 @@ struct GoodSellMessage
     unsigned int PlayerID;
 };
 
-// GF_GOOD_VAPORIZED: the contents of GFGoodVaporizedInfo and the player. No controller reads it.
+// GF_GOOD_VAPORIZED. No controller reads it.
 struct GoodVaporizedMessage
 {
-    unsigned int Field_0x00;
-    unsigned int Field_0x04;
-    unsigned int Field_0x08;
     unsigned int PlayerID;
 };
 
@@ -195,7 +187,6 @@ struct CargoJettisonedMessage
 {
     unsigned int ShipID;
     unsigned short EquipID;     // of the cargo
-    unsigned short Field_0x06;  // 0
     unsigned int GoodID;
     unsigned int Count;
 };
@@ -449,7 +440,6 @@ struct TetherObjectMessage
 {
     unsigned int ShipID;
     unsigned int WatchedID;     // the object that is watched
-    unsigned int Field_0x08;    // 0; not read
 };
 
 } // namespace Controller

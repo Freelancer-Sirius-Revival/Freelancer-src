@@ -24,11 +24,9 @@ class IChatClient;
 // The number of client slots: client ids run from 1 to MAX_REMOTE_CLIENTS, one proxy each.
 constexpr unsigned int MAX_REMOTE_CLIENTS = 128;
 
-// Only the final five words are written by RemoteClient.dll.
-// The caller owns the preceding part of each statistics record.
+// The traffic of one client.
 struct ClientStats  // retail: client_stats_t
 {
-    unsigned char Field_0x00[0x64];
     unsigned long BytesSentGuaranteed;
     unsigned long BytesReceivedGuaranteed;
     unsigned long PacketsSentGuaranteed;

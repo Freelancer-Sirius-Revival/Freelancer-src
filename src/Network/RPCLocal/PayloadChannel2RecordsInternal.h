@@ -26,10 +26,11 @@ struct PayloadServerByte
     unsigned char Value;
 };
 
+// Two ids; the arguments of the IClient method of the packet, in their order.
 struct PayloadServerDwordPair
 {
-    unsigned int Field_0x00;
-    unsigned int Field_0x04;
+    unsigned int First;
+    unsigned int Second;
 };
 
 struct PayloadServerBlob
@@ -164,8 +165,6 @@ struct PayloadServerMiscObjUpdate
     unsigned int MissionID;
     unsigned int MissionSetBy;
     std::wstring Text;
-
-    unsigned int Field_0x30;          // always 0
     unsigned int Affiliation;          // -1 when not set
     std::vector<unsigned int> IDs;
     // The low byte of the number of ids.

@@ -32,7 +32,6 @@ CDAPacket::CDAPacket(unsigned int packetID) : PacketID(packetID)
 {
     MarshalCursor = 0;
     MarshalError = 0;
-    Field_0x08 = nullptr;
 }
 
 // Retail: 0x06da1370 (rpclocal)

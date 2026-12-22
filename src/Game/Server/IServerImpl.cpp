@@ -306,7 +306,6 @@ void IServerImpl::CharacterSelect(const CharacterID& charID, unsigned int sessio
 
     ServerCharSelectVerifiedInfo verified;
     verified.VibeHandle = info.VibeHandle;
-    verified.Field_0x04 = 0;
     verified.ServerTime = g_ElapsedTimeAccum + g_ServerTimeBase;
     g_ClientInterface->SendServerCharSelectVerified(sessionID, verified);
 
@@ -452,8 +451,8 @@ void IServerImpl::BaseEnter(unsigned int baseID, unsigned int sessionID)
     if (!g_Players.IsValid(sessionID)) return;
     PlayerData& slot = g_Players[sessionID];
     // Without a character Content has no state for the player.
-    slot.SendLongEquipmentList();
     if (!slot.HasSelectedCharacter()) return;
+    slot.SendLongEquipmentList();
     if (IsSetID(slot.EnteredBaseID)) return;
 
     unsigned int const exitedBase = slot.ExitedBaseID;
@@ -588,10 +587,9 @@ void IServerImpl::GFObjSelect(unsigned int objectID, unsigned int sessionID)
     Server_ControllerDispatch(0, pub::Controller::Message::GF_OBJ_SELECT, &selectEvent);
 }
 // Retail: 0x06d17c30
-void IServerImpl::GFGoodVaporized(const GFGoodVaporizedInfo& info, unsigned int sessionID)
+void IServerImpl::GFGoodVaporized(const GFGoodVaporizedInfo& /*info*/, unsigned int sessionID)
 {
-    pub::Controller::GoodVaporizedMessage msgData = { info.Field_0x00, info.Field_0x04,
-                                                       info.Field_0x08, sessionID };
+    pub::Controller::GoodVaporizedMessage msgData = { sessionID };
     Server_ControllerDispatch(0, pub::Controller::Message::GF_GOOD_VAPORIZED, &msgData);
 }
 // Retail: 0x06d45770
@@ -616,18 +614,11 @@ void IServerImpl::TradeResponse(const unsigned char* data, int size, unsigned in
 
     struct TradeResponseMessage
     {
-        // Not read by any controller.
-        int Field_0x00;
-        int Field_0x04;
-        bool Field_0x08;
         CGoodDescList OfferedGoods;
         CGoodDescList RequestedGoods;
         unsigned int SessionID;
     };
     TradeResponseMessage message;
-    message.Field_0x00 = info.Field_0x00;
-    message.Field_0x08 = info.Field_0x08;
-    message.Field_0x04 = info.Field_0x04;
     message.OfferedGoods = info.OfferedGoods;                     // adds the goods to the empty list
     message.RequestedGoods = info.RequestedGoods;
     message.SessionID = sessionID;
@@ -639,8 +630,7 @@ void IServerImpl::TradeResponse(const unsigned char* data, int size, unsigned in
 void IServerImpl::GFGoodBuy(const GFGoodBuyInfo& info, unsigned int sessionID)
 {
     AntiCheat::OnGoodBuy(info, sessionID);
-    pub::Controller::GoodBuyMessage msgData = { info.BaseID, info.Field_0x04, info.GoodID,
-                                                 info.Count, sessionID };
+    pub::Controller::GoodBuyMessage msgData = { info.BaseID, info.GoodID, info.Count, sessionID };
     Server_ControllerDispatch(0, pub::Controller::Message::GF_GOOD_BUY, &msgData);
 }
 // The removal of the item comes next.
@@ -723,9 +713,6 @@ void IServerImpl::GetServerStats(ServerStats& outStats)
         ++playerCount;
         slot = g_Players.TraverseActive(slot);
     }
-    outStats.Field_0x28 = 0;
-    outStats.Field_0x24 = 0;
-    outStats.Field_0x20 = 0;
     outStats.PlayerCount = playerCount;
 }
 

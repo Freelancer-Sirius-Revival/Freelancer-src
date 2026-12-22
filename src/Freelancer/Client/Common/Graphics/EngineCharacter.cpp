@@ -48,7 +48,7 @@ EngineCharacterBodyDesc::EngineCharacterBodyDesc(Costume const& source)
     {
         m_Entry[index].LODCount = 0;
         m_Entry[index].LODs = nullptr;
-        m_Entry[index].Field_0x08 = 0;
+        m_Entry[index].UnusedZero = 0;
         m_Entry[index].Path = nullptr;
         m_Entry[index].Flags = 0;
         m_Entry[index].LODLimit = DEFORM_SKIN_ALL_LODS;
@@ -151,7 +151,7 @@ void EngineCharacterBodyDesc::SetPart(int index, int typeID, char const* path)
     record.Source.Name = record.Path.Data;
     DeformPartDesc& slot = m_Entry[index];
     slot.LODs = &record.Source;
-    slot.Field_0x08 = 0;
+    slot.UnusedZero = 0;
     slot.Path = nullptr;
     slot.LODCount = 1;
     slot.Flags = DEFORM_PART_STOP_AFTER_LOD0;

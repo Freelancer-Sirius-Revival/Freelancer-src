@@ -82,8 +82,6 @@ struct BehaviorTradelaneEvent
     unsigned char ExitRequested;  // leave the lane with the leader
     unsigned char MidLane;        // join between two rings, without docking
     float SpawnOffset;  // in metres from the first ring
-    // Always 0.
-    unsigned int Field_0x08;
     unsigned int ShipID;
     unsigned int EntranceID;
     unsigned int ExitID;  // the ring after EntranceID, which gives the direction

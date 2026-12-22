@@ -56,14 +56,14 @@ enum Fmt8Word
 };
 
 // The PCM descriptor ISoundManager::CreateArchetypeFromSource reads and hands to
-// CSoundArchetype::FillFromPcm. Field_0x10 is not read; nothing past Samples is.
+// CSoundArchetype::FillFromPcm.
 struct SoundPcmSource
 {
     // FillFromPcm's fmt8: channels, bytes per sample, rate, block align.
     unsigned short Format[FMT8_WORDS];
     unsigned long LoopStart;
     unsigned long LoopEnd;
-    unsigned long Field_0x10;   // not read by CreateArchetypeFromSource
+    unsigned long Unused;       // not read
     unsigned long ByteCount;
     void* Samples;
 };

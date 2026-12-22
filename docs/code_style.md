@@ -78,7 +78,7 @@ Choose a name only when the code and its callers show the purpose. Until then, u
 - virtual function: its index in the interface, `Slot5`
 - parameter: its position, `param2`
 
-Bytes that a packet or file record does not use are `Pad_0x10`.
+Padding bytes of a packet or file record are `Pad_0x10`. A value that is sent or stored but never read starts with `Unused` (`UnusedZero`, `UnusedFlag`).
 
 These names do not follow the rules:
 

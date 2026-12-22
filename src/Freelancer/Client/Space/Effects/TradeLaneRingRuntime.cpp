@@ -952,7 +952,6 @@ void TradeLaneIClientGoTradelane(GoTradelaneInfo const* info)
     block.ExitRequested = 0;
     block.MidLane = (unsigned char)info->MidLane;
     block.SpawnOffset = 0.0f;
-    block.Field_0x08 = 0;
     block.ShipID = info->ObjectID;
     block.EntranceID = info->TradelaneRing1;
     block.ExitID = info->TradelaneRing2;
@@ -979,7 +978,6 @@ void TradeLaneIClientStopTradelane(unsigned shipID, unsigned entranceID)
     block.ExitRequested = 0;
     block.MidLane = 0;
     block.SpawnOffset = 0.0f;
-    block.Field_0x08 = 0;
     block.ShipID = shipID;
     block.EntranceID = entranceID;
     block.ExitID = 0;

@@ -94,7 +94,7 @@ void CThornEvent::ApplyCommonDesc(const ThornEventDesc* desc)
     own.StartMs = incoming.StartMs;
     own.Flags = incoming.Flags;
     own.EventFlags = incoming.EventFlags;
-    own.Field_0x10 = incoming.Field_0x10;
+    own.UnusedZero = incoming.UnusedZero;
     own.UniqueID = incoming.UniqueID;
     own.DurationMs = incoming.DurationMs;
     own.PrimaryIndex = incoming.PrimaryIndex;
@@ -367,11 +367,11 @@ void CThornMotionEvent::SetPayloadDefaults(ThornMotionEventDesc& desc)
     desc.TimeScale = 1.0f;
     desc.Weight = 1.0f;
     desc.Animation = nullptr;
-    desc.Field_0x40 = 0;
+    desc.UnusedMotionByte = 0;
     desc.Heading = DEFAULT_MOTION_HEADING;
     desc.LockedBone = nullptr;
     desc.TransScale = 1.0f;
-    desc.Field_0x50 = 0;
+    desc.UnusedMotionInt = 0;
 }
 
 // Retail: 0x06f43af0
@@ -387,10 +387,10 @@ void CThornMotionEvent::ApplyDesc(const ThornEventDesc* desc)
         return;
     }
     m_Desc.Heading = in->Heading;
-    m_Desc.Field_0x40 = in->Field_0x40;
+    m_Desc.UnusedMotionByte = in->UnusedMotionByte;
     m_Desc.StartTime = in->StartTime;
     m_Desc.TimeScale = in->TimeScale;
-    m_Desc.Field_0x50 = in->Field_0x50;
+    m_Desc.UnusedMotionInt = in->UnusedMotionInt;
     m_Desc.TransTime = in->TransTime;
     m_Desc.TransScale = in->TransScale;
     m_Desc.Weight = in->Weight;

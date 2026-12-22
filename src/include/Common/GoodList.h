@@ -21,7 +21,7 @@ struct CGoodDescList;
 // One good of a trade.
 struct COMMON_API GoodDesc
 {
-    GoodDesc() : GoodID(0), Count(-1), Price(1.0f), Field_0x0c(1.0f) {}
+    GoodDesc() : GoodID(0), Count(-1), Price(1.0f), UnusedValue(1.0f) {}
 
     static void* operator new(size_t size);
     static void operator delete(void* ptr);
@@ -30,7 +30,7 @@ struct COMMON_API GoodDesc
     int Count;
     float Price;
     // Sent, but nothing reads it.
-    float Field_0x0c;
+    float UnusedValue;
 };
 
 // The list deletes its elements with GoodDesc's operator delete.
@@ -57,9 +57,9 @@ struct COMMON_API CGoodDescList : public COwnerList<GoodDesc>  // retail: GoodDe
 };
 
 // Adds a good. If combinable is set and the list has the good, only its count grows and the result
-// is 1, otherwise 0.
+// is 1, otherwise 0. unusedValue goes into GoodDesc::UnusedValue.
 // retail: add_good_item
-COMMON_API int __cdecl AddGoodItem(unsigned int goodID, int count, float price, float param4,
+COMMON_API int __cdecl AddGoodItem(unsigned int goodID, int count, float price, float unusedValue,
                                      bool combinable, CGoodDescList* list);
 // Takes count items away, or all of them for a count of -1. Returns -1 if the list does not have
 // the good, 1 if some are left and 0 if the entry was removed.
@@ -71,21 +71,21 @@ COMMON_API int __cdecl RemoveGoodItem(unsigned int goodID, int count, CGoodDescL
 COMMON_API GoodDesc* __cdecl FindGoodItem(CGoodDescList* list, unsigned int goodID,
                                             MetaNode<GoodDesc>** outNode);
 
-// The two sides of a trade, sent over the network. Field_0x00, Field_0x04 and Field_0x08 are sent,
-// but nothing reads them.
+// The two sides of a trade, sent over the network. The Unused members are sent, but nothing reads
+// them.
 class COMMON_API TradeResponseInfo
 {
 public:
-    TradeResponseInfo() : Field_0x00(0), Field_0x08(false) {}
+    TradeResponseInfo() : UnusedInt1(0), UnusedFlag(false) {}
     TradeResponseInfo(TradeResponseInfo const& other) = default;
     ~TradeResponseInfo() { Destroy(); }
 
     TradeResponseInfo& operator=(TradeResponseInfo const& other)
     {
         Destroy();
-        Field_0x00 = other.Field_0x00;
-        Field_0x04 = other.Field_0x04;
-        Field_0x08 = other.Field_0x08;
+        UnusedInt1 = other.UnusedInt1;
+        UnusedInt2 = other.UnusedInt2;
+        UnusedFlag = other.UnusedFlag;
         OfferedGoods = other.OfferedGoods;
         RequestedGoods = other.RequestedGoods;
         return *this;
@@ -94,8 +94,8 @@ public:
     // Keeps the goods.
     void Clear()  // retail: clear
     {
-        Field_0x00 = 0;
-        Field_0x08 = false;
+        UnusedInt1 = 0;
+        UnusedFlag = false;
     }
 
     void Destroy()  // retail: destroy
@@ -108,9 +108,9 @@ public:
     void Marshal(class MarshalBuffer* buf) const;  // retail: marshal
     void Unmarshal(class MarshalBuffer* buf);  // retail: unmarshal
 
-    int Field_0x00;
-    int Field_0x04;                 // not set by the constructor
-    bool Field_0x08;
+    int UnusedInt1;
+    int UnusedInt2;                 // not set by the constructor
+    bool UnusedFlag;
     CGoodDescList OfferedGoods;
     CGoodDescList RequestedGoods;
 };

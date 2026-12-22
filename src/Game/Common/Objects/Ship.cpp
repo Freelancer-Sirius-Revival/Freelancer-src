@@ -1814,7 +1814,6 @@ void CShip::RequestExitTradelane()
         payload.ExitRequested = 1;
         payload.MidLane = 0;
         payload.SpawnOffset = 0.0f;
-        payload.Field_0x08 = 0;
         payload.ShipID = GetID();
         payload.EntranceID = 0;
         payload.ExitID = 0;

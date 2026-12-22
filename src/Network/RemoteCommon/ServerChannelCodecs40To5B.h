@@ -312,7 +312,6 @@ public:
     unsigned int MissionID;
     unsigned int MissionSetBy;
     std::wstring Text;            // the message of the day
-    unsigned int Field_0x50;      // not used
     unsigned int Affiliation;
     std::vector<unsigned int> IDs; // the members of a formation
     unsigned char IDCount;        // low byte of the number of IDs

@@ -268,8 +268,7 @@ struct ThornEventDesc
     int StartMs;
     int Flags;
     int EventFlags;
-    // Unused.
-    int Field_0x10;
+    int UnusedZero;     // 0; nothing reads it
     int UniqueID;
     int DurationMs;
     int PrimaryIndex;
@@ -333,13 +332,11 @@ struct ThornMotionEventDesc : ThornEventDesc
     float TimeScale;
     float Weight;
     char const* Animation;        // the animation script's name
-    // Unused.
-    unsigned char Field_0x40;
+    unsigned char UnusedMotionByte; // 0; nothing reads it
     float Heading;
     char const* LockedBone;
     float TransScale;
-    // Unused.
-    int Field_0x50;
+    int UnusedMotionInt;          // 0; nothing reads it
 };
 
 // The loader puts ik_id into Key; the event replaces it with its own address.

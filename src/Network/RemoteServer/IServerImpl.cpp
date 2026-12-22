@@ -294,7 +294,7 @@ void IServerImpl::GFObjSelect(unsigned int objectID, unsigned int sessionID)
 
 void IServerImpl::GFGoodVaporized(const GFGoodVaporizedInfo& info, unsigned int sessionID)
 {
-    SendToServer<CGFGoodVaporizedPacket>(this, info.Field_0x00, info.Field_0x04, info.Field_0x08);
+    SendToServer<CGFGoodVaporizedPacket>(this, info.UnusedValue1, info.UnusedValue2, info.UnusedValue3);
 }
 
 void IServerImpl::MissionResponse(unsigned int offerID, pub::Controller::MissionOfferKind offerKind, bool accepted, unsigned int sessionID)
@@ -315,7 +315,7 @@ void IServerImpl::TradeResponse(const unsigned char* data, int size, unsigned in
 
 void IServerImpl::GFGoodBuy(const GFGoodBuyInfo& info, unsigned int sessionID)
 {
-    SendToServer<CGFGoodBuyPacket>(this, info.BaseID, info.Field_0x04, info.GoodID, info.Count);
+    SendToServer<CGFGoodBuyPacket>(this, info.BaseID, info.UnusedZero, info.GoodID, info.Count);
 }
 
 void IServerImpl::GFGoodSell(const GFGoodSellInfo& info, unsigned int sessionID)
@@ -436,13 +436,13 @@ void IServerImpl::RequestEvent(RequestEventType eventType, unsigned int objectID
 }
 
 void IServerImpl::RequestCancel(RequestEventType eventType, unsigned int objectID, unsigned int targetID,
-                                unsigned long param4, unsigned int sessionID)
+                                unsigned long unusedValue, unsigned int sessionID)
 {
     CRequestCancelPacket* packet = new CRequestCancelPacket;
     packet->EventType = (unsigned char)eventType;
     packet->ShipID = objectID;
     packet->TargetID = targetID;
-    packet->Field_0x0c = (unsigned char)param4;
+    packet->UnusedValue = (unsigned char)unusedValue;
     PushToServer(packet);
 }
 

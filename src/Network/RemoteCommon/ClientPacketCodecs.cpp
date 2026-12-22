@@ -137,10 +137,10 @@ unsigned int CRequestCollisionGroupsPacket::Decode(const unsigned char* buffer,
 }
 
 CDebugCreateShipPacket::CDebugCreateShipPacket()
-    : CDAPacket(FLPACKET_CLIENT_DBGCREATESHIP), Field_0x14{0.0f, 0.0f, 0.0f},
-      Field_0x20{0.0f, 0.0f, 0.0f}, Orientation{1.0f, 0.0f, 0.0f, 0.0f},
-      Field_0x3c(0), WideCount(0), DataSizeA(0), DataSizeB(0), Field_0x50(0), Field_0x54(0),
-      Field_0x58(0), Field_0x5c(0), ArrayCount(0) {}
+    : CDAPacket(FLPACKET_CLIENT_DBGCREATESHIP), UnusedVector1{0.0f, 0.0f, 0.0f},
+      UnusedVector2{0.0f, 0.0f, 0.0f}, Orientation{1.0f, 0.0f, 0.0f, 0.0f},
+      UnusedValue6(0), WideCount(0), DataSizeA(0), DataSizeB(0), CostumeHead(0), CostumeBody(0),
+      CostumeLeftHand(0), CostumeRightHand(0), CostumeAccessoryCount(0) {}
 
 // Retail: 0x06c05c80
 unsigned int CDebugCreateShipPacket::Encode(unsigned char** bufferHolder,
@@ -148,15 +148,15 @@ unsigned int CDebugCreateShipPacket::Encode(unsigned char** bufferHolder,
 {
     RPCWireStream stream(*this, bufferHolder, capacity);
     stream.PutHeader();
-    if (!stream.Put(&Field_0x00, sizeof(Field_0x00))) return PACKET_ENCODE_OVERFLOW;
-    if (!stream.Put(&Field_0x04, sizeof(Field_0x04))) return PACKET_ENCODE_OVERFLOW;
-    if (!stream.Put(&Field_0x08, sizeof(Field_0x08))) return PACKET_ENCODE_OVERFLOW;
-    if (!stream.Put(&Field_0x0c, sizeof(Field_0x0c))) return PACKET_ENCODE_OVERFLOW;
-    if (!stream.Put(&Field_0x10, sizeof(Field_0x10))) return PACKET_ENCODE_OVERFLOW;
-    if (!stream.Put(&Field_0x14, sizeof(Field_0x14))) return PACKET_ENCODE_OVERFLOW;
-    if (!stream.Put(&Field_0x20, sizeof(Field_0x20))) return PACKET_ENCODE_OVERFLOW;
+    if (!stream.Put(&UnusedValue1, sizeof(UnusedValue1))) return PACKET_ENCODE_OVERFLOW;
+    if (!stream.Put(&UnusedValue2, sizeof(UnusedValue2))) return PACKET_ENCODE_OVERFLOW;
+    if (!stream.Put(&UnusedValue3, sizeof(UnusedValue3))) return PACKET_ENCODE_OVERFLOW;
+    if (!stream.Put(&UnusedValue4, sizeof(UnusedValue4))) return PACKET_ENCODE_OVERFLOW;
+    if (!stream.Put(&UnusedValue5, sizeof(UnusedValue5))) return PACKET_ENCODE_OVERFLOW;
+    if (!stream.Put(&UnusedVector1, sizeof(UnusedVector1))) return PACKET_ENCODE_OVERFLOW;
+    if (!stream.Put(&UnusedVector2, sizeof(UnusedVector2))) return PACKET_ENCODE_OVERFLOW;
     if (!stream.Put(&Orientation, sizeof(Orientation))) return PACKET_ENCODE_OVERFLOW;
-    if (!stream.Put(&Field_0x3c, sizeof(Field_0x3c))) return PACKET_ENCODE_OVERFLOW;
+    if (!stream.Put(&UnusedValue6, sizeof(UnusedValue6))) return PACKET_ENCODE_OVERFLOW;
     if (!stream.Put(&WideCount, sizeof(WideCount))) return PACKET_ENCODE_OVERFLOW;
     if (WideCount != 0)
     {
@@ -172,14 +172,14 @@ unsigned int CDebugCreateShipPacket::Encode(unsigned char** bufferHolder,
     {
         if (!stream.Put(DataB.get(), DataSizeB)) return PACKET_ENCODE_OVERFLOW;
     }
-    if (!stream.Put(&Field_0x50, sizeof(Field_0x50))) return PACKET_ENCODE_OVERFLOW;
-    if (!stream.Put(&Field_0x54, sizeof(Field_0x54))) return PACKET_ENCODE_OVERFLOW;
-    if (!stream.Put(&Field_0x58, sizeof(Field_0x58))) return PACKET_ENCODE_OVERFLOW;
-    if (!stream.Put(&Field_0x5c, sizeof(Field_0x5c))) return PACKET_ENCODE_OVERFLOW;
-    if (!stream.Put(&ArrayCount, sizeof(ArrayCount))) return PACKET_ENCODE_OVERFLOW;
-    if (ArrayCount != 0)
+    if (!stream.Put(&CostumeHead, sizeof(CostumeHead))) return PACKET_ENCODE_OVERFLOW;
+    if (!stream.Put(&CostumeBody, sizeof(CostumeBody))) return PACKET_ENCODE_OVERFLOW;
+    if (!stream.Put(&CostumeLeftHand, sizeof(CostumeLeftHand))) return PACKET_ENCODE_OVERFLOW;
+    if (!stream.Put(&CostumeRightHand, sizeof(CostumeRightHand))) return PACKET_ENCODE_OVERFLOW;
+    if (!stream.Put(&CostumeAccessoryCount, sizeof(CostumeAccessoryCount))) return PACKET_ENCODE_OVERFLOW;
+    if (CostumeAccessoryCount != 0)
     {
-        if (!stream.Put(ArrayData.get(), ArrayCount * sizeof(unsigned int))) return PACKET_ENCODE_OVERFLOW;
+        if (!stream.Put(CostumeAccessories.get(), CostumeAccessoryCount * sizeof(unsigned int))) return PACKET_ENCODE_OVERFLOW;
     }
     return stream.FinishEncodeSuccess(outLength);
 }
@@ -188,15 +188,15 @@ unsigned int CDebugCreateShipPacket::Decode(const unsigned char* buffer,
     unsigned int size, unsigned int* outLength)
 {
     RPCWireStream stream(*this, const_cast<unsigned char*>(buffer), size);
-    if (!stream.Get(&Field_0x00, sizeof(Field_0x00))) return MarshalError;
-    if (!stream.Get(&Field_0x04, sizeof(Field_0x04))) return MarshalError;
-    if (!stream.Get(&Field_0x08, sizeof(Field_0x08))) return MarshalError;
-    if (!stream.Get(&Field_0x0c, sizeof(Field_0x0c))) return MarshalError;
-    if (!stream.Get(&Field_0x10, sizeof(Field_0x10))) return MarshalError;
-    if (!stream.Get(&Field_0x14, sizeof(Field_0x14))) return MarshalError;
-    if (!stream.Get(&Field_0x20, sizeof(Field_0x20))) return MarshalError;
+    if (!stream.Get(&UnusedValue1, sizeof(UnusedValue1))) return MarshalError;
+    if (!stream.Get(&UnusedValue2, sizeof(UnusedValue2))) return MarshalError;
+    if (!stream.Get(&UnusedValue3, sizeof(UnusedValue3))) return MarshalError;
+    if (!stream.Get(&UnusedValue4, sizeof(UnusedValue4))) return MarshalError;
+    if (!stream.Get(&UnusedValue5, sizeof(UnusedValue5))) return MarshalError;
+    if (!stream.Get(&UnusedVector1, sizeof(UnusedVector1))) return MarshalError;
+    if (!stream.Get(&UnusedVector2, sizeof(UnusedVector2))) return MarshalError;
     if (!stream.Get(&Orientation, sizeof(Orientation))) return MarshalError;
-    if (!stream.Get(&Field_0x3c, sizeof(Field_0x3c))) return MarshalError;
+    if (!stream.Get(&UnusedValue6, sizeof(UnusedValue6))) return MarshalError;
     if (!stream.Get(&WideCount, sizeof(WideCount))) return MarshalError;
     unsigned int result;
     if (WideCount != 0)
@@ -216,14 +216,14 @@ unsigned int CDebugCreateShipPacket::Decode(const unsigned char* buffer,
         result = RPCWireDecodeBlock(*this, stream, DataSizeB, DataB);
         if (result != 0) return result;
     }
-    if (!stream.Get(&Field_0x50, sizeof(Field_0x50))) return MarshalError;
-    if (!stream.Get(&Field_0x54, sizeof(Field_0x54))) return MarshalError;
-    if (!stream.Get(&Field_0x58, sizeof(Field_0x58))) return MarshalError;
-    if (!stream.Get(&Field_0x5c, sizeof(Field_0x5c))) return MarshalError;
-    if (!stream.Get(&ArrayCount, sizeof(ArrayCount))) return MarshalError;
-    if (ArrayCount != 0)
+    if (!stream.Get(&CostumeHead, sizeof(CostumeHead))) return MarshalError;
+    if (!stream.Get(&CostumeBody, sizeof(CostumeBody))) return MarshalError;
+    if (!stream.Get(&CostumeLeftHand, sizeof(CostumeLeftHand))) return MarshalError;
+    if (!stream.Get(&CostumeRightHand, sizeof(CostumeRightHand))) return MarshalError;
+    if (!stream.Get(&CostumeAccessoryCount, sizeof(CostumeAccessoryCount))) return MarshalError;
+    if (CostumeAccessoryCount != 0)
     {
-        result = RPCWireDecodeBlock(*this, stream, ArrayCount, ArrayData);
+        result = RPCWireDecodeBlock(*this, stream, CostumeAccessoryCount, CostumeAccessories);
         if (result != 0) return result;
     }
     return stream.Finish(outLength, false);
@@ -262,8 +262,8 @@ unsigned int CDebugDestroyObjectPacket::Encode(unsigned char** bufferHolder,
 {
     RPCWireStream stream(*this, bufferHolder, capacity);
     stream.PutHeader();
-    if (!stream.Put(&Field_0x00, sizeof(Field_0x00))) return PACKET_ENCODE_OVERFLOW;
-    if (!stream.Put(&Field_0x04, sizeof(Field_0x04))) return PACKET_ENCODE_OVERFLOW;
+    if (!stream.Put(&UnusedDword, sizeof(UnusedDword))) return PACKET_ENCODE_OVERFLOW;
+    if (!stream.Put(&UnusedWord, sizeof(UnusedWord))) return PACKET_ENCODE_OVERFLOW;
     return stream.FinishEncodeSuccess(outLength);
 }
 
@@ -271,8 +271,8 @@ unsigned int CDebugDestroyObjectPacket::Decode(const unsigned char* buffer,
     unsigned int size, unsigned int* outLength)
 {
     RPCWireStream stream(*this, const_cast<unsigned char*>(buffer), size);
-    if (!stream.Get(&Field_0x00, sizeof(Field_0x00))) return MarshalError;
-    if (!stream.Get(&Field_0x04, sizeof(Field_0x04))) return MarshalError;
+    if (!stream.Get(&UnusedDword, sizeof(UnusedDword))) return MarshalError;
+    if (!stream.Get(&UnusedWord, sizeof(UnusedWord))) return MarshalError;
     return stream.Finish(outLength, false);
 }
 
@@ -282,7 +282,7 @@ unsigned int CDebugConsolePacket::Encode(unsigned char** bufferHolder,
 {
     RPCWireStream stream(*this, bufferHolder, capacity);
     stream.PutHeader();
-    if (!stream.Put(&Field_0x00, sizeof(Field_0x00))) return PACKET_ENCODE_OVERFLOW;
+    if (!stream.Put(&UnusedZero, sizeof(UnusedZero))) return PACKET_ENCODE_OVERFLOW;
     if (!stream.Put(Command, sizeof(Command))) return PACKET_ENCODE_OVERFLOW;
     return stream.FinishEncodeSuccess(outLength);
 }
@@ -291,7 +291,7 @@ unsigned int CDebugConsolePacket::Decode(const unsigned char* buffer,
     unsigned int size, unsigned int* outLength)
 {
     RPCWireStream stream(*this, const_cast<unsigned char*>(buffer), size);
-    if (!stream.Get(&Field_0x00, sizeof(Field_0x00))) return MarshalError;
+    if (!stream.Get(&UnusedZero, sizeof(UnusedZero))) return MarshalError;
     if (!stream.Get(Command, sizeof(Command))) return MarshalError;
     return stream.Finish(outLength, false);
 }
@@ -302,7 +302,7 @@ unsigned int CDebugRelocateShipPacket::Encode(unsigned char** bufferHolder,
 {
     RPCWireStream stream(*this, bufferHolder, capacity);
     stream.PutHeader();
-    if (!stream.Put(&Field_0x00, sizeof(Field_0x00))) return PACKET_ENCODE_OVERFLOW;
+    if (!stream.Put(&UnusedValue, sizeof(UnusedValue))) return PACKET_ENCODE_OVERFLOW;
     if (!stream.Put(&Position, sizeof(Position))) return PACKET_ENCODE_OVERFLOW;
     return stream.FinishEncodeSuccess(outLength);
 }
@@ -311,7 +311,7 @@ unsigned int CDebugRelocateShipPacket::Decode(const unsigned char* buffer,
     unsigned int size, unsigned int* outLength)
 {
     RPCWireStream stream(*this, const_cast<unsigned char*>(buffer), size);
-    if (!stream.Get(&Field_0x00, sizeof(Field_0x00))) return MarshalError;
+    if (!stream.Get(&UnusedValue, sizeof(UnusedValue))) return MarshalError;
     if (!stream.Get(&Position, sizeof(Position))) return MarshalError;
     return stream.Finish(outLength, false);
 }
@@ -479,7 +479,7 @@ unsigned int CRequestCancelPacket::Encode(unsigned char** bufferHolder,
     if (!stream.Put(&EventType, sizeof(EventType))) return PACKET_ENCODE_OVERFLOW;
     if (!stream.Put(&ShipID, sizeof(ShipID))) return PACKET_ENCODE_OVERFLOW;
     if (!stream.Put(&TargetID, sizeof(TargetID))) return PACKET_ENCODE_OVERFLOW;
-    if (!stream.Put(&Field_0x0c, sizeof(Field_0x0c))) return PACKET_ENCODE_OVERFLOW;
+    if (!stream.Put(&UnusedValue, sizeof(UnusedValue))) return PACKET_ENCODE_OVERFLOW;
     return stream.FinishEncodeSuccess(outLength);
 }
 
@@ -490,7 +490,7 @@ unsigned int CRequestCancelPacket::Decode(const unsigned char* buffer,
     if (!stream.Get(&EventType, sizeof(EventType))) return MarshalError;
     if (!stream.Get(&ShipID, sizeof(ShipID))) return MarshalError;
     if (!stream.Get(&TargetID, sizeof(TargetID))) return MarshalError;
-    if (!stream.Get(&Field_0x0c, sizeof(Field_0x0c))) return MarshalError;
+    if (!stream.Get(&UnusedValue, sizeof(UnusedValue))) return MarshalError;
     return stream.Finish(outLength, false);
 }
 

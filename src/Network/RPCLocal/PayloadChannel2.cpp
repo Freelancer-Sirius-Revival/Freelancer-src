@@ -46,7 +46,7 @@ namespace
              void (IClient::*Method)(unsigned int, unsigned int, unsigned int)>
     void DeliverPair(const PacketType& packet, IClient* client, IChatClient*)
     {
-        (client->*Method)(LOCAL_CLIENT_ID, packet.Wire.Field_0x00, packet.Wire.Field_0x04);
+        (client->*Method)(LOCAL_CLIENT_ID, packet.Wire.First, packet.Wire.Second);
     }
 
     template<typename PacketType,
@@ -661,7 +661,6 @@ void Fill(CServerConnectResponsePacket& packet)
     packet.Wire.ClientID = LOCAL_CLIENT_ID;
 }
 
-// Field_0x04 stays 0.
 void Fill(CServerCharSelectVerifiedPacket& packet, const ServerCharSelectVerifiedInfo& info)
 {
     packet.Wire.VibeHandle = info.VibeHandle;

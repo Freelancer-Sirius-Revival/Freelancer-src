@@ -1320,8 +1320,7 @@ ObjListDirectiveType CObjListTractorBeam::GetType()
 }
 
 // Retail: 0x06f28df0
-void CObjListTractorBeam::SetTarget(unsigned int targetID, bool param2)
+void CObjListTractorBeam::SetTarget(unsigned int targetID)
 {
     m_Op.TargetID = targetID;
-    m_Op.Field_0x10 = param2 ? 1 : 0;
 }

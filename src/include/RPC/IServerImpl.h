@@ -86,7 +86,7 @@ struct RPCLOCAL_API IServerImpl : public IServer, public IChatServer
     void MissionSaveB(unsigned int sessionID, unsigned long missionID) override;
     void RequestEvent(RequestEventType eventType, unsigned int objectID, unsigned int targetID, unsigned int secondID, bool noTimeout, unsigned int sessionID) override;
     void RequestCancel(RequestEventType eventType, unsigned int objectID, unsigned int targetID,
-                       unsigned long param4, unsigned int sessionID) override;
+                       unsigned long unusedValue, unsigned int sessionID) override;
     void MineAsteroid(unsigned int systemID, const Vector& position, unsigned int lootID, unsigned int secondaryLoot, unsigned int quantity, unsigned int sessionID) override;
     void CommComplete(unsigned int senderID, unsigned int receiverID, unsigned int msgID, CommResult result) override;
     void RequestCreateShip(unsigned int sessionID) override;

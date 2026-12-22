@@ -176,8 +176,8 @@ struct RPCServerCharacterRecord
     unsigned int LocationID;
     unsigned int VoiceID;
     unsigned int Rank;
-    // Always 0 from the sender and ignored by the receiver, but part of the wire format.
-    unsigned int Field_0x24c;
+    // Sent as 0; nothing reads it.
+    unsigned int UnusedZero;
     float HullStatus;
     unsigned int NumKills;
     unsigned int NumMissionFailures;

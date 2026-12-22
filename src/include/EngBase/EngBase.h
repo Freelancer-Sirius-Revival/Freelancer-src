@@ -52,7 +52,7 @@ struct EngineJointBlock
         {
             float RollMin;   // of a sphere joint
             float RollMax;
-            float Field_0x48;
+            float UnusedZero; // 0; not read
             float YawMin;
             float YawMax;
             float PitchMin;

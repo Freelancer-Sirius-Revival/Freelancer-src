@@ -20,14 +20,6 @@ struct PayloadClientFloat
     float Value;
 };
 
-// GFGOODSELL, GFGOODVAPORIZED and SETMANEUVER.
-struct PayloadClientDwordTriple
-{
-    unsigned int Field_0x00;
-    unsigned int Field_0x04;
-    unsigned int Field_0x08;
-};
-
 struct PayloadClientReqRemoveItem
 {
     unsigned int EquipID;
@@ -74,7 +66,7 @@ struct PayloadClientCommComplete
 struct PayloadClientGFGoodBuy
 {
     unsigned int BaseID;
-    unsigned int Field_0x04;      // always 0 from the client
+    unsigned int UnusedZero;      // GFGoodBuyInfo::UnusedZero
     unsigned int GoodID;
     unsigned int Count;
 };
@@ -138,45 +130,47 @@ struct PayloadClientMineAsteroid
     unsigned int Quantity;
 };
 
-// DBGCREATESHIP. Nothing sends it, so the meaning of most fields is not known. The packet owns
-// the four blocks.
+// DBGCREATESHIP. Nothing sends it, and the receiver only logs it. The meaning of the Unused members
+// is not known. The packet owns the four blocks.
 struct PayloadClientDbgCreateShip
 {
-    unsigned int Field_0x00;
-    unsigned int Field_0x04;
-    unsigned int Field_0x08;
-    unsigned int Field_0x0c;
-    unsigned int Field_0x10;
-    Vector Field_0x14;
-    Vector Field_0x20;
+    unsigned int UnusedValue1;
+    unsigned int UnusedValue2;
+    unsigned int UnusedValue3;
+    unsigned int UnusedValue4;
+    unsigned int UnusedValue5;
+    Vector UnusedVector1;
+    Vector UnusedVector2;
     Quaternion Orientation;
-    unsigned int Field_0x3c;
+    unsigned int UnusedValue6;
     wchar_t* NameChars;
     unsigned int NameCharCount;     // in characters
     unsigned int BlockASize;        // in bytes
     unsigned int BlockBSize;        // in bytes
-    unsigned int Field_0x50;
-    unsigned int Field_0x54;
-    unsigned int Field_0x58;
-    unsigned int Field_0x5c;
-    unsigned int DwordArrayCount;   // in dwords
-    unsigned int* DwordArray;
+    unsigned int CostumeHead;
+    unsigned int CostumeBody;
+    unsigned int CostumeLeftHand;
+    unsigned int CostumeRightHand;
+    unsigned int CostumeAccessoryCount;
+    unsigned int* CostumeAccessories;
     void* BlockA;
     void* BlockB;
 };
 
-// DBGDESTROYOBJECT. Nothing sends it; the meaning of the fields is not known.
+// DBGDESTROYOBJECT. Nothing sends it, and the receiver only logs it. The meaning of the members is
+// not known.
 struct PayloadClientDbgDestroyObject
 {
-    unsigned int Field_0x00;
-    unsigned short Field_0x04;
+    unsigned int UnusedDword;
+    unsigned short UnusedWord;
 };
 
-// DBGRELOCATE_SHIP. Nothing sends it; the meaning of the fields is not known.
+// DBGRELOCATE_SHIP. Nothing sends it, and the receiver only logs it. The meaning of UnusedValue is
+// not known.
 struct PayloadClientDbgRelocateShip
 {
-    unsigned int Field_0x00;
-    Vector Field_0x04;
+    unsigned int UnusedValue;
+    Vector Position;
 };
 
 struct PayloadClientBlob
@@ -188,7 +182,7 @@ struct PayloadClientBlob
 // DBGCONSOLE. Nothing sends it.
 struct PayloadClientDbgConsole
 {
-    unsigned int Field_0x00;      // meaning not known
+    unsigned int UnusedZero;      // 0; nothing else sets or reads it
     char Text[128];
 };
 
@@ -207,8 +201,8 @@ struct PayloadClientRequestCancel
     unsigned char EventType;      // RequestEventType
     unsigned int ShipID;
     unsigned int TargetID;
-    // The low byte of the fourth argument of IServer::RequestCancel. Content does not read it.
-    unsigned char Field_0x0c;
+    // The low byte of the fourth argument of IServer::RequestCancel. Nothing reads it.
+    unsigned char UnusedValue;
 };
 
 // CREATENEWCHAR. CreateCharacterInfo::Name is shorter; the receiver cuts the name to 23

@@ -226,7 +226,7 @@ public:
         MissileUseStruct();
     };
 
-    // [DamageReactionBlock]. Field_0x3c and Field_0x40 have no effect.
+    // [DamageReactionBlock]
     struct COMMON_API DamageReactionStruct
     {
         float EvadeBreakDamageTriggerPercent;
@@ -244,8 +244,6 @@ public:
         float FireMissilesDamageTriggerTime;
         float FireGunsDamageTriggerPercent;
         float FireGunsDamageTriggerTime;
-        float Field_0x3c;
-        float Field_0x40;
 
         DamageReactionStruct();
     };

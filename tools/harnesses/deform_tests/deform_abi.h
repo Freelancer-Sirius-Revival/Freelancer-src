@@ -195,7 +195,7 @@ namespace abi
         Matrix Orient;
         float RollMin;
         float RollMax;
-        float Field_0x48;
+        float UnusedZero;
         float YawMin;
         float YawMax;
         float PitchMin;
@@ -704,7 +704,7 @@ namespace abi
     {
         int LODCount;
         DeformLODDesc* LODs;
-        int Field_0x08;
+        int UnusedZero;
         const char* Path;
         unsigned long Flags;
         unsigned long LODLimit;

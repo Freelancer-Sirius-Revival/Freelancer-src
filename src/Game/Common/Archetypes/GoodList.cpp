@@ -159,7 +159,7 @@ CGoodDescList const& CGoodDescList::operator=(CGoodDescList const& other)
 }
 
 // Retail: 0x0630a9d0
-COMMON_API int __cdecl AddGoodItem(unsigned int goodID, int count, float price, float param4,
+COMMON_API int __cdecl AddGoodItem(unsigned int goodID, int count, float price, float unusedValue,
                                      bool combinable, CGoodDescList* list)
 {
     GoodDesc* found = nullptr;
@@ -180,7 +180,7 @@ COMMON_API int __cdecl AddGoodItem(unsigned int goodID, int count, float price, 
     item->GoodID = goodID;
     item->Count = count;
     item->Price = price;
-    item->Field_0x0c = param4;
+    item->UnusedValue = unusedValue;
     list->Append(item);
     return 0;
 }
@@ -239,9 +239,9 @@ COMMON_API GoodDesc* __cdecl FindGoodItem(CGoodDescList* list, unsigned int good
 // Retail: 0x0627c2b0
 void TradeResponseInfo::Marshal(MarshalBuffer* buf) const
 {
-    buf->PutInt(Field_0x00);
-    buf->PutInt(Field_0x04);
-    buf->PutBool(Field_0x08);
+    buf->PutInt(UnusedInt1);
+    buf->PutInt(UnusedInt2);
+    buf->PutBool(UnusedFlag);
     buf->PutGoodDescList(OfferedGoods);
     buf->PutGoodDescList(RequestedGoods);
 }
@@ -249,9 +249,9 @@ void TradeResponseInfo::Marshal(MarshalBuffer* buf) const
 // Retail: 0x0627c310
 void TradeResponseInfo::Unmarshal(MarshalBuffer* buf)
 {
-    Field_0x00 = buf->GetInt();
-    Field_0x04 = buf->GetInt();
-    Field_0x08 = buf->GetBool();
+    UnusedInt1 = buf->GetInt();
+    UnusedInt2 = buf->GetInt();
+    UnusedFlag = buf->GetBool();
     OfferedGoods = buf->GetGoodDescList();
     RequestedGoods = buf->GetGoodDescList();
 }

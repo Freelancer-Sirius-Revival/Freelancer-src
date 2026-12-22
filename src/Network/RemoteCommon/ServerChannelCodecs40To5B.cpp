@@ -359,7 +359,7 @@ namespace
 // Retail: 0x06be57c0 (RemoteServer), 0x06b4aca0 (RemoteClient)
 CServerSetDirectivePacket::CServerSetDirectivePacket() : CDAPacket(FLPACKET_SERVER_SETDIRECTIVE)
 {
-    Directive.Field_0x04 = 0;
+    Directive.UnusedZero = 0;
     Directive.DockApproachCleared = 0;
     Directive.DelaySeconds = 0.0f;
     Directive.DockObjectID = 0;
@@ -382,7 +382,7 @@ CServerSetDirectivePacket::CServerSetDirectivePacket() : CDAPacket(FLPACKET_SERV
     Directive.GotoRange = 0.0f;
     Directive.GotoSpeed = 0.0f;
     Directive.GotoFlyThrough = 0;
-    Directive.Field_0x8d = 0;
+    Directive.GotoUnusedFlag = 0;
     Directive.GotoCruise = 0;
     Directive.GotoNoCruise = 0;
     Directive.GotoDisableAvoidance = 0;
@@ -640,7 +640,7 @@ unsigned int CServerSendCommPacket::Decode(const unsigned char* buffer,
 // Retail: 0x06be7cd0 (RemoteServer), 0x06b4d0b0 (RemoteClient)
 CServerMiscObjUpdatePacket::CServerMiscObjUpdatePacket()
     : CDAPacket(FLPACKET_SERVER_MISCOBJUPDATE), Flags(0), PlayerID(0), ObjectID(0), Rank(0),
-      SystemID(0), GroupID(0), MissionID(0), MissionSetBy(0), Field_0x50(0),
+      SystemID(0), GroupID(0), MissionID(0), MissionSetBy(0),
       Affiliation(NO_AFFILIATION), IDCount(0) {}
 
 // Retail: 0x06b45830

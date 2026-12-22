@@ -46,7 +46,7 @@ struct DeformPartDesc
 {
     int LODCount;           // in: largest number to load, out: number loaded
     DeformLODDesc* LODs;
-    int Field_0x08;
+    int UnusedZero;         // 0; not read
     char const* Path;       // can be null
     unsigned long Flags;    // 2: leave out LOD 0, 1: only LOD 0
     // The skin of a LOD with a number below this follows the bones.

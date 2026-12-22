@@ -472,9 +472,9 @@ void IServerImpl::RequestEvent(RequestEventType eventType, unsigned int shipID, 
 }
 // Retail: 0x06d8eb60
 void IServerImpl::RequestCancel(RequestEventType eventType, unsigned int shipID, unsigned int targetID,
-                                unsigned long param4, unsigned int sessionID)
+                                unsigned long unusedValue, unsigned int sessionID)
 {
-    SendToServer<CClientRequestCancelPacket>(this, eventType, shipID, targetID, param4);
+    SendToServer<CClientRequestCancelPacket>(this, eventType, shipID, targetID, unusedValue);
 }
 // Retail: 0x06d8dcf0
 void IServerImpl::MineAsteroid(unsigned int systemID, const Vector& position, unsigned int lootID,

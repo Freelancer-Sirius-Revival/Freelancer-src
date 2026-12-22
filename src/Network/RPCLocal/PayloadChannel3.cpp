@@ -236,25 +236,19 @@ namespace
 
 void Fill(CClientGFGoodSellPacket& packet, const GFGoodSellInfo& info)
 {
-    PayloadClientDwordTriple& wire = packet.Wire;
-    wire.Field_0x00 = info.BaseID;
-    wire.Field_0x04 = info.GoodID;
-    wire.Field_0x08 = info.Count;
+    packet.Wire = info;
 }
 
 void Fill(CClientGFGoodVaporizedPacket& packet, const GFGoodVaporizedInfo& info)
 {
-    PayloadClientDwordTriple& wire = packet.Wire;
-    wire.Field_0x00 = info.Field_0x00;
-    wire.Field_0x04 = info.Field_0x04;
-    wire.Field_0x08 = info.Field_0x08;
+    packet.Wire = info;
 }
 
 void Fill(CClientGFGoodBuyPacket& packet, const GFGoodBuyInfo& info)
 {
     PayloadClientGFGoodBuy& wire = packet.Wire;
     wire.BaseID = info.BaseID;
-    wire.Field_0x04 = info.Field_0x04;
+    wire.UnusedZero = info.UnusedZero;
     wire.GoodID = info.GoodID;
     wire.Count = info.Count;
 }
@@ -265,23 +259,13 @@ namespace
     void DeliverGFGoodSell(const CClientGFGoodSellPacket& packet, IServer* server,
                            unsigned int sessionID)
     {
-        const PayloadClientDwordTriple& wire = packet.Wire;
-        GFGoodSellInfo info;
-        info.BaseID = wire.Field_0x00;
-        info.GoodID = wire.Field_0x04;
-        info.Count = wire.Field_0x08;
-        server->GFGoodSell(info, sessionID);
+        server->GFGoodSell(packet.Wire, sessionID);
     }
 
     void DeliverGFGoodVaporized(const CClientGFGoodVaporizedPacket& packet,
                                 IServer* server, unsigned int sessionID)
     {
-        const PayloadClientDwordTriple& wire = packet.Wire;
-        GFGoodVaporizedInfo info;
-        info.Field_0x00 = wire.Field_0x00;
-        info.Field_0x04 = wire.Field_0x04;
-        info.Field_0x08 = wire.Field_0x08;
-        server->GFGoodVaporized(info, sessionID);
+        server->GFGoodVaporized(packet.Wire, sessionID);
     }
 
     void DeliverGFGoodBuy(const CClientGFGoodBuyPacket& packet, IServer* server,
@@ -290,7 +274,7 @@ namespace
         const PayloadClientGFGoodBuy& wire = packet.Wire;
         GFGoodBuyInfo info;
         info.BaseID = wire.BaseID;
-        info.Field_0x04 = wire.Field_0x04;
+        info.UnusedZero = wire.UnusedZero;
         info.GoodID = wire.GoodID;
         info.Count = wire.Count;
         server->GFGoodBuy(info, sessionID);
@@ -469,10 +453,7 @@ namespace
 
 void Fill(CClientSetManeuverPacket& packet, const SetManeuverInfo& info)
 {
-    PayloadClientDwordTriple& wire = packet.Wire;
-    wire.Field_0x00 = info.ShipFrom;
-    wire.Field_0x04 = info.ObjectID;
-    wire.Field_0x08 = info.ManeuverID;
+    packet.Wire = info;
 }
 
 // Helpers local to this file.
@@ -481,12 +462,7 @@ namespace
     void DeliverSetManeuver(const CClientSetManeuverPacket& packet, IServer* server,
                             unsigned int sessionID)
     {
-        const PayloadClientDwordTriple& wire = packet.Wire;
-        SetManeuverInfo info;
-        info.ShipFrom = wire.Field_0x00;
-        info.ObjectID = wire.Field_0x04;
-        info.ManeuverID = wire.Field_0x08;
-        server->SetManeuver(sessionID, info);
+        server->SetManeuver(sessionID, packet.Wire);
     }
 } // namespace
 
@@ -503,13 +479,13 @@ void Fill(CClientRequestEventPacket& packet, RequestEventType eventType, unsigne
 }
 
 void Fill(CClientRequestCancelPacket& packet, RequestEventType eventType, unsigned int shipID, unsigned int targetID,
-          unsigned long param4)
+          unsigned long unusedValue)
 {
     PayloadClientRequestCancel& wire = packet.Wire;
     wire.EventType = (unsigned char)eventType;
     wire.ShipID = shipID;
     wire.TargetID = targetID;
-    wire.Field_0x0c = (unsigned char)param4;
+    wire.UnusedValue = (unsigned char)unusedValue;
 }
 
 // Helpers local to this file.
@@ -528,7 +504,7 @@ namespace
     {
         const PayloadClientRequestCancel& wire = packet.Wire;
         server->RequestCancel((RequestEventType)wire.EventType, wire.ShipID, wire.TargetID,
-                              (unsigned long)wire.Field_0x0c, sessionID);
+                              (unsigned long)wire.UnusedValue, sessionID);
     }
 } // namespace
 

@@ -1,6 +1,6 @@
 // The shared memory through which the crash filters of freelancer.exe (Client/Core/Main.cpp) and
-// FLServer.exe (CrashReport.cpp) tell Dr. Watson (dw15.exe) about a crash. Members named Field_ are
-// not written.
+// FLServer.exe (CrashReport.cpp) tell Dr. Watson (dw15.exe) about a crash. Members marked
+// "not set" stay 0.
 //
 // Decomp-only: stands in for the dw15 SDK header, which the Windows SDK does not ship.
 
@@ -17,21 +17,21 @@ struct DwSharedMem
     void* ExceptionAddress;               // +0x0c
     EXCEPTION_POINTERS* ExceptionPointers; // +0x10
     HANDLE EventDone;                     // +0x14 dw15 has finished, or does not answer any more
-    DWORD Field_0x18;                     // +0x18
+    HANDLE EventAppDone;                  // +0x18 not set; ends the wait for the program (WaitForAppFlags)
     HANDLE EventAlive;                    // +0x1c set by dw15 while it works; waited for up to 20 s
     HANDLE Mutex;                         // +0x20
     HANDLE Process;                       // +0x24 inheritable
     DWORD BehaviorFlags;                  // +0x28 0x100
     DWORD Result;                         // +0x2c written by dw15; 0x10 = continue the search
-    DWORD Field_0x30;                     // +0x30
+    DWORD UnusedZero;                     // +0x30 not set; dw15 does not read it
     DWORD OfferFlags;                     // +0x34 1
-    DWORD Field_0x38;                     // +0x38
+    DWORD WaitForAppFlags;                // +0x38 not set; the bits of Result for which dw15 waits for the program
     DWORD LetRunFlags;                    // +0x3c 0x10
-    DWORD Field_0x40;                     // +0x40
-    DWORD Field_0x44;                     // +0x44
+    DWORD ProgressPos;                    // +0x40 not set; the progress bar during that wait
+    DWORD ProgressMax;                    // +0x44 not set
     wchar_t FormalAppName[0x38];          // +0x48 the name shown to the user
     wchar_t ModuleFileName[MAX_PATH];        // +0xb8
-    unsigned char Field_0x2c0[0x1040 - 0x2c0]; // +0x2c0
+    unsigned char OptionalTexts[0x1040 - 0x2c0]; // +0x2c0 not set; replace the texts and the report server of dw15
     char PidRegKey[0x104];                // +0x1040 the registry path of DigitalProductID
     DWORD LcidUI;                         // +0x1144 LangID + 0x400
     char RegSubPath[0xc8];                // +0x1148 "Microsoft\PCHealth\ErrorReporting\DW"

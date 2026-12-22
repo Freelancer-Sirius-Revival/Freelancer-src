@@ -187,7 +187,7 @@ void CharacterLODSet::BuildDeformable(Bodypart const* const* bodyParts)
     {
         entries[index].LODCount = 0;
         entries[index].LODs = nullptr;
-        entries[index].Field_0x08 = 0;
+        entries[index].UnusedZero = 0;
         entries[index].Path = nullptr;
         entries[index].Flags = 0;
         entries[index].LODLimit = SKIN_ALL_LODS;

@@ -140,7 +140,8 @@ struct IObjAffect
                         bool noTimeout, CRequestCB* callback) = 0;
     // Only one request can be open at a time.
 
-    virtual int RequestCancel(RequestEventType requestType, unsigned const* targetID, int param3) = 0;
+    // unusedValue is 0 for a dock or a trade lane and -1 for a formation; nothing reads it.
+    virtual int RequestCancel(RequestEventType requestType, unsigned const* targetID, int unusedValue) = 0;
 
     // The direction goes from entranceRing to secondRing. midLane starts at full speed.
     virtual int GoTradelane(IObjInspect const* entranceRing, IObjInspect const* secondRing,

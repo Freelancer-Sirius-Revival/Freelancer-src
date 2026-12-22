@@ -844,9 +844,9 @@ using CClientHailPacket = CLocalPacket<FLPACKET_CLIENT_HAIL, PayloadClientHail>;
 
 using CClientGFGoodBuyPacket = CLocalPacket<FLPACKET_CLIENT_GFGOODBUY, PayloadClientGFGoodBuy>;
 
-using CClientGFGoodSellPacket = CLocalPacket<FLPACKET_CLIENT_GFGOODSELL, PayloadClientDwordTriple>;
+using CClientGFGoodSellPacket = CLocalPacket<FLPACKET_CLIENT_GFGOODSELL, GFGoodSellInfo>;
 
-using CClientGFGoodVaporizedPacket = CLocalPacket<FLPACKET_CLIENT_GFGOODVAPORIZED, PayloadClientDwordTriple>;
+using CClientGFGoodVaporizedPacket = CLocalPacket<FLPACKET_CLIENT_GFGOODVAPORIZED, GFGoodVaporizedInfo>;
 
 using CClientGFSelectObjectPacket = CLocalPacket<FLPACKET_CLIENT_GFSELECTOBJECT, PayloadClientDword>;
 
@@ -900,9 +900,9 @@ public:
         {
             ::operator delete(Wire.BlockB);
         }
-        if (Wire.DwordArray != nullptr)
+        if (Wire.CostumeAccessories != nullptr)
         {
-            ::operator delete(Wire.DwordArray);
+            ::operator delete(Wire.CostumeAccessories);
         }
     }
     PayloadClientDbgCreateShip Wire{};
@@ -924,7 +924,7 @@ using CClientDebugDestroyObjectPacket = CLocalPacket<FLPACKET_CLIENT_DBGDESTROYO
 
 using CClientDebugRelocateShipPacket = CLocalPacket<FLPACKET_CLIENT_DBGRELOCATE_SHIP, PayloadClientDbgRelocateShip>;
 
-using CClientSetManeuverPacket = CLocalPacket<FLPACKET_CLIENT_SETMANEUVER, PayloadClientDwordTriple>;
+using CClientSetManeuverPacket = CLocalPacket<FLPACKET_CLIENT_SETMANEUVER, SetManeuverInfo>;
 
 using CClientRequestCollisionGroupsPacket = CLocalPacket<FLPACKET_CLIENT_REQCOLLISIONGROUPS, std::list<CollisionGroupDesc>>;
 

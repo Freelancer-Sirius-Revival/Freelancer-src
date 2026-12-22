@@ -306,7 +306,7 @@ unsigned int CServerCreateShipPacket::Decode(const unsigned char* buffer,
 RPCServerCharacterRecord::RPCServerCharacterRecord()
     : IsRestart(0), IsAutoSave(0), DescripStrID(0), TimestampLow(0), TimestampHigh(0),
       ShipArchetype(0), Money(0), SystemID(0), BaseID(0), LocationID(0),
-      VoiceID(0), Rank(0), Field_0x24c(0), HullStatus(0.0f), NumKills(0),
+      VoiceID(0), Rank(0), UnusedZero(0), HullStatus(0.0f), NumKills(0),
       NumMissionFailures(0), NumMissionSuccesses(0)
 {
     Name.Buffer[0] = '\0';
@@ -487,7 +487,7 @@ unsigned int CDAPCharacterInfo::Encode(unsigned char** bufferHolder,
             if (!stream.Put(&record.LocationID, sizeof(record.LocationID))) return PACKET_ENCODE_OVERFLOW;
             if (!stream.Put(&record.VoiceID, sizeof(record.VoiceID))) return PACKET_ENCODE_OVERFLOW;
             if (!stream.Put(&record.Rank, sizeof(record.Rank))) return PACKET_ENCODE_OVERFLOW;
-            if (!stream.Put(&record.Field_0x24c, sizeof(record.Field_0x24c))) return PACKET_ENCODE_OVERFLOW;
+            if (!stream.Put(&record.UnusedZero, sizeof(record.UnusedZero))) return PACKET_ENCODE_OVERFLOW;
             if (!stream.Put(&record.HullStatus, sizeof(record.HullStatus))) return PACKET_ENCODE_OVERFLOW;
             if (!stream.Put(&record.NumKills, sizeof(record.NumKills))) return PACKET_ENCODE_OVERFLOW;
             if (!stream.Put(&record.NumMissionFailures, sizeof(record.NumMissionFailures))) return PACKET_ENCODE_OVERFLOW;
@@ -589,7 +589,7 @@ unsigned int CDAPCharacterInfo::Decode(const unsigned char* buffer,
         if (!stream.Get(&record.LocationID, sizeof(record.LocationID))) return MarshalError;
         if (!stream.Get(&record.VoiceID, sizeof(record.VoiceID))) return MarshalError;
         if (!stream.Get(&record.Rank, sizeof(record.Rank))) return MarshalError;
-        if (!stream.Get(&record.Field_0x24c, sizeof(record.Field_0x24c))) return MarshalError;
+        if (!stream.Get(&record.UnusedZero, sizeof(record.UnusedZero))) return MarshalError;
         if (!stream.Get(&record.HullStatus, sizeof(record.HullStatus))) return MarshalError;
         if (!stream.Get(&record.NumKills, sizeof(record.NumKills))) return MarshalError;
         if (!stream.Get(&record.NumMissionFailures, sizeof(record.NumMissionFailures))) return MarshalError;

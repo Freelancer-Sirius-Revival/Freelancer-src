@@ -174,7 +174,7 @@ namespace
     {
         GFGoodBuyInfo info;
         info.BaseID = packet.First;
-        info.Field_0x04 = packet.Second;
+        info.UnusedZero = packet.Second;
         info.GoodID = packet.Third;
         info.Count = packet.Fourth;
         server->GFGoodBuy(info, clientID);
@@ -258,7 +258,7 @@ namespace
     void HandleRequestCancel(const CRequestCancelPacket& packet, IServer* server, unsigned int clientID)
     {
         server->RequestCancel((RequestEventType)packet.EventType, packet.ShipID, packet.TargetID,
-                              (unsigned long)packet.Field_0x0c, clientID);
+                              (unsigned long)packet.UnusedValue, clientID);
     }
 
     void HandleReqCollisionGroups(const CRequestCollisionGroupsPacket& packet,
@@ -293,9 +293,9 @@ namespace
     void HandleGFGoodVaporized(const CGFGoodVaporizedPacket& packet, IServer* server, unsigned int clientID)
     {
         GFGoodVaporizedInfo info;
-        info.Field_0x00 = packet.First;
-        info.Field_0x04 = packet.Second;
-        info.Field_0x08 = packet.Third;
+        info.UnusedValue1 = packet.First;
+        info.UnusedValue2 = packet.Second;
+        info.UnusedValue3 = packet.Third;
         server->GFGoodVaporized(info, clientID);
     }
 

@@ -149,7 +149,6 @@ CContentNpcShip::CContentNpcShip(ContentNpcShipParams const* params)
     info.VoiceID = 0;
     info.DockingBaseID = 0;
     info.HitPts = -1;
-    info.Field_0xb4 = 0;
     info.MarkPlayerID = 0;
     info.ReputationRank = 0;
     MatrixSetIdentity(info.Orientation);
@@ -351,7 +350,6 @@ void CContentNpcShip::TetherObjectEvent(Uint objectID1, Uint objectID2, TetherSt
     pub::Controller::TetherObjectMessage msg;
     msg.ShipID = objectID1;
     msg.WatchedID = objectID2;
-    msg.Field_0x08 = 0;
     unsigned int controller = GetControllerID();
     pub::Controller::_SendMessage(controller, pub::Controller::Message::TETHER_OBJECT, &msg);
 }

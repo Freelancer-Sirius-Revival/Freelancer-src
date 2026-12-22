@@ -496,7 +496,6 @@ void CStarSystem::NotifyGoTradelane(unsigned int shipID, unsigned int entranceID
         payload.SpawnOffset = spawnOffset;
         payload.ExitRequested = 0;
         payload.EnteringLane = 1;
-        payload.Field_0x08 = 0;
         payload.ExitID = secondRingID;
         payload.ShipID = shipID;
         BehaviorManagerEvent laneEvent;
@@ -563,7 +562,6 @@ void CStarSystem::NotifyStopTradelane(unsigned int shipID, unsigned int entrance
         payload.ExitID = 0;
         payload.EnteringLane = 0;
         payload.ExitRequested = 0;
-        payload.Field_0x08 = 0;
         payload.ShipID = shipID;
         BehaviorManagerEvent laneEvent;
         laneEvent.EventType = BehaviorManagerEvent::EVENT_TRADELANE;

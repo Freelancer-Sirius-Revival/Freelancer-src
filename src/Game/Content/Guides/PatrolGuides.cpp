@@ -400,7 +400,7 @@ void CCargoScanRoute::AddTractorBeamDirective(unsigned int targetID,
     RefHandle<CObjListDirective> directive;
     CreateObjListDirective(OBJLIST_TRACTOR_BEAM, &directive.Pointer);
     CObjListTractorBeam* tractor = static_cast<CObjListTractorBeam*>(directive.Pointer);
-    tractor->SetTarget(targetID, false);
+    tractor->SetTarget(targetID);
     tractor->SetOpPriority(pub::AI::DIR_PRI_NONE);
     list->push_back(directive.Pointer);
     directive->AddRef();

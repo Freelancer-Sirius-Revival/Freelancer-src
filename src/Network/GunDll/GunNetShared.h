@@ -48,7 +48,7 @@ constexpr unsigned short GUN_LAST_TRANSPORT_RECORD = 999;
 struct GunLatencyRecord
 {
     unsigned short Type;       // GUN_RECORD_LATENCY
-    unsigned short Field_0x02;
+    unsigned short UnusedWord; // in the record; nothing reads it
     unsigned long Probe;
 };
 
@@ -66,7 +66,7 @@ struct GunClockRecord
 {
     unsigned short Type;       // GUN_RECORD_CLOCK
     unsigned char Phase;       // GunClockPhase
-    unsigned char Field_0x03;
+    unsigned char UnusedByte;  // in the record; nothing reads it
     unsigned short Offset;     // bytes between the head and the data
     unsigned short Length;     // bytes of data
 };

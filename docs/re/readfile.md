@@ -30,10 +30,12 @@ All numbers are little-endian. The header has 56 bytes:
 | 0x04 | uint32 | Version, 0x101 |
 | 0x08 | uint32 | Offset of the nodes |
 | 0x0C | uint32 | Size of the nodes |
+| 0x10 | uint32 | Offset of the first unused node, or 0. Not read |
 | 0x14 | uint32 | Size of a node, 0x2C or 0x0C |
 | 0x18 | uint32 | Offset of the names |
 | 0x1C, 0x20 | uint32 | Size of the names: reserved, used |
 | 0x24 | uint32 | Offset of the data |
+| 0x28, 0x2C | uint32 | Unused blocks of the data: offset of the first one, or 0; size of all. Not read |
 | 0x30 | FILETIME | Time of writing |
 
 The loader checks the first two fields and the node size and reads the three offsets. All archives of the game have nodes of 0x2C bytes:

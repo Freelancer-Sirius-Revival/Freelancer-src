@@ -463,7 +463,7 @@ EquipDescList MarshalBuffer::GetEquipDescList()
     return result;
 }
 
-// The number of items as int. Each item: GoodID (u32), Count (int), Price and Field_0x0c (float).
+// The number of items as int. Each item: GoodID (u32), Count (int), Price and UnusedValue (float).
 // Retail: 0x06313250
 void MarshalBuffer::PutGoodDescList(const CGoodDescList& list)
 {
@@ -474,7 +474,7 @@ void MarshalBuffer::PutGoodDescList(const CGoodDescList& list)
         PutU32(node->Data->GoodID);
         PutInt(node->Data->Count);
         PutFloat(node->Data->Price);
-        PutFloat(node->Data->Field_0x0c);
+        PutFloat(node->Data->UnusedValue);
     }
 }
 
@@ -489,7 +489,7 @@ CGoodDescList MarshalBuffer::GetGoodDescList()
         item->GoodID = GetU32();
         item->Count = GetInt();
         item->Price = GetFloat();
-        item->Field_0x0c = GetFloat();
+        item->UnusedValue = GetFloat();
         result.Append(item);
     }
     return result;

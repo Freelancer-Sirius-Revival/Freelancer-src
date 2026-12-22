@@ -177,8 +177,8 @@ public:
     unsigned char EventType;
     unsigned int ShipID;
     unsigned int TargetID;
-    // Sign-extended by the dispatcher. It reaches DOCK_CANCEL msg[2], which Content never reads.
-    unsigned char Field_0x0c;
+    // The low byte of the fourth argument. Nothing reads it.
+    unsigned char UnusedValue;
 };
 
 class CRequestEquipmentPacket : public CServerEquipListPacketBase
@@ -342,6 +342,8 @@ using CSkipAutosavePacket = CEmptyPacket<FLPACKET_CLIENT_SKIP_AUTOSAVE>;
 using CRequestCreateShipPacket = CEmptyPacket<FLPACKET_CLIENT_REQUESTCREATESHIP>;
 using CGFRequestShipInfoPacket = CEmptyPacket<FLPACKET_CLIENT_GFREQUESTSHIPINFO>;
 
+// DBGCREATESHIP. Nothing sends it, and the receiver only logs it. The meaning of the Unused members
+// is not known.
 class CDebugCreateShipPacket : public CDAPacket
 {
 public:
@@ -351,28 +353,27 @@ public:
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
 
-    // The meaning of the numbered fields is not known.
-    unsigned int Field_0x00;
-    unsigned int Field_0x04;
-    unsigned int Field_0x08;
-    unsigned int Field_0x0c;
-    unsigned int Field_0x10;
-    Vector Field_0x14;
-    Vector Field_0x20;
+    unsigned int UnusedValue1;
+    unsigned int UnusedValue2;
+    unsigned int UnusedValue3;
+    unsigned int UnusedValue4;
+    unsigned int UnusedValue5;
+    Vector UnusedVector1;
+    Vector UnusedVector2;
     Quaternion Orientation;
-    unsigned int Field_0x3c;
+    unsigned int UnusedValue6;
     std::unique_ptr<wchar_t[]> WideData;
     unsigned int WideCount;
     std::unique_ptr<unsigned char[]> DataA;
     unsigned int DataSizeA;
     std::unique_ptr<unsigned char[]> DataB;
     unsigned int DataSizeB;
-    unsigned int Field_0x50;
-    unsigned int Field_0x54;
-    unsigned int Field_0x58;
-    unsigned int Field_0x5c;
-    unsigned int ArrayCount;
-    std::unique_ptr<unsigned int[]> ArrayData;
+    unsigned int CostumeHead;
+    unsigned int CostumeBody;
+    unsigned int CostumeLeftHand;
+    unsigned int CostumeRightHand;
+    unsigned int CostumeAccessoryCount;
+    std::unique_ptr<unsigned int[]> CostumeAccessories;
 };
 
 class CDebugLoadSystemPacket : public CDAPacket
@@ -387,6 +388,8 @@ public:
     unsigned int DataSize;
 };
 
+// DBGDESTROYOBJECT. Nothing sends it, and the receiver only logs it. The meaning of the members is
+// not known.
 class CDebugDestroyObjectPacket : public CDAPacket
 {
 public:
@@ -395,22 +398,25 @@ public:
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
-    unsigned int Field_0x00; // no release build sends DBGDESTROYOBJECT; the receiver only logs it
-    unsigned short Field_0x04;
+    unsigned int UnusedDword;
+    unsigned short UnusedWord;
 };
 
+// DBGCONSOLE. Nothing sends it, and the receiver only logs it.
 class CDebugConsolePacket : public CDAPacket
 {
 public:
-    CDebugConsolePacket() : CDAPacket(FLPACKET_CLIENT_DBGCONSOLE), Field_0x00(0) {}
+    CDebugConsolePacket() : CDAPacket(FLPACKET_CLIENT_DBGCONSOLE), UnusedZero(0) {}
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
-    unsigned int Field_0x00; // no release build sends DBGCONSOLE; the receiver only logs it
+    unsigned int UnusedZero;
     unsigned char Command[128];
 };
 
+// DBGRELOCATE_SHIP. Nothing sends it, and the receiver only logs it. The meaning of UnusedValue is
+// not known.
 class CDebugRelocateShipPacket : public CDAPacket
 {
 public:
@@ -420,7 +426,7 @@ public:
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
-    unsigned int Field_0x00; // no release build sends DBGRELOCATE_SHIP; the receiver only logs it
+    unsigned int UnusedValue;
     Vector Position;
 };
 

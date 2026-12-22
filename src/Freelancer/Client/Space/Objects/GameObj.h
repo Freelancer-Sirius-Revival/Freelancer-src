@@ -265,7 +265,7 @@ public:
     int UseItem(unsigned short equipID, unsigned count, int sourceClient) override;
     int RequestEvent(RequestEventType requestType, unsigned const* targetID, unsigned const* secondID,
                 bool noTimeout, CRequestCB* callback) override;
-    int RequestCancel(RequestEventType requestType, unsigned const* targetID, int param3) override;
+    int RequestCancel(RequestEventType requestType, unsigned const* targetID, int unusedValue) override;
     int GoTradelane(IObjInspect const* entranceRing, IObjInspect const* secondRing,
                      bool midLane, float spawnOffset) override;
     int StopTradelane() override;

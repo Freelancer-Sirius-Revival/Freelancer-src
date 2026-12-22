@@ -549,13 +549,13 @@ void IServerImpl::RequestEvent(RequestEventType eventType, unsigned int objectID
 
 // Retail: 0x06cf0930
 void IServerImpl::RequestCancel(RequestEventType eventType, unsigned int objectID, unsigned int targetID,
-                                unsigned long param4, unsigned int sessionID)
+                                unsigned long unusedValue, unsigned int sessionID)
 {
     if (!g_Players.IsValidShipOwner(sessionID, objectID)) return;
     CSrvGameObject* const obj = Server_LookupGameObject(objectID);
     if (obj == nullptr)
         return;
-    static_cast<IObjAffect*>(obj)->RequestCancel(eventType, &targetID, (int)param4);
+    static_cast<IObjAffect*>(obj)->RequestCancel(eventType, &targetID, (int)unusedValue);
 }
 
 // Retail: 0x06cf0980

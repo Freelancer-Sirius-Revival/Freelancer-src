@@ -14,7 +14,7 @@ struct StreamerInitDesc
     IDirectSound* DirectSound;
     HWND Window;
     unsigned long Extra;       // not used
-    unsigned long Field_0x10;
+    unsigned long UnusedZero;  // 0; not read
     float Gain;                // 0 means 1
 };
 

@@ -26,7 +26,6 @@ struct ServerSetReputationInfo
 struct ServerCharSelectVerifiedInfo
 {
     int VibeHandle;
-    unsigned int Field_0x04;                // not set
     double ServerTime;
 };
 
@@ -108,7 +107,7 @@ struct PayloadServerSetDirective
 {
     unsigned int DirectiveKind;        // ServerDirectiveKind; not initialised
     // Always 0; the client does not read it.
-    unsigned int Field_0x04;
+    unsigned int UnusedZero;
     unsigned char DockApproachCleared;
     unsigned char Pad_0x09[3];      // not copied by the codecs
     float DelaySeconds;
@@ -132,8 +131,8 @@ struct PayloadServerSetDirective
     float GotoRange;
     float GotoSpeed;
     unsigned char GotoFlyThrough;
-    // Copied into the client's CDirectiveGotoOp, where nothing reads it.
-    unsigned char Field_0x8d;
+    // 1 for a goto directive; nothing reads it.
+    unsigned char GotoUnusedFlag;
     unsigned char GotoCruise;
     unsigned char GotoNoCruise;
     unsigned char GotoDisableAvoidance;

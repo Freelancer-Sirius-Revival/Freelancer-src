@@ -1539,12 +1539,12 @@ int CClientShipGameobj::RequestEvent(RequestEventType requestType, unsigned cons
 }
 
 // Retail: 0x00546e40
-int CClientShipGameobj::RequestCancel(RequestEventType requestType, unsigned const* targetID, int param3)
+int CClientShipGameobj::RequestCancel(RequestEventType requestType, unsigned const* targetID, int unusedValue)
 {
     m_PendingRequestCB = nullptr;
     unsigned const target = *targetID;
     unsigned const selfID = GetID();
-    GetLocalServerInterface()->RequestCancel(requestType, selfID, target, (unsigned long)param3,
+    GetLocalServerInterface()->RequestCancel(requestType, selfID, target, (unsigned long)unusedValue,
                                  GetPlayerConnectionID());
     return 0;
 }
@@ -1587,7 +1587,6 @@ int CClientShipGameobj::StopTradelane()
     block.ExitRequested = 0;
     block.MidLane = 0;
     block.SpawnOffset = 0.0f;
-    block.Field_0x08 = 0;
     block.ShipID = GetID();
     block.EntranceID = ship->GetTradelaneEntranceRing();
     block.ExitID = 0;

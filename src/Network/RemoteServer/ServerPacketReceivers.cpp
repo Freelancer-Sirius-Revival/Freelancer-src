@@ -450,7 +450,6 @@ namespace
 
     void HandleServerCharSelectVerified(const CServerCharSelectVerifiedPacket& packet, IClient* client)
     {
-        // Field_0x04 is not in the packet and stays unset; the game does not read it.
         ServerCharSelectVerifiedInfo info;
         info.VibeHandle = (int)packet.RepInstance;
         BitCopy(info.ServerTime, packet.Time);

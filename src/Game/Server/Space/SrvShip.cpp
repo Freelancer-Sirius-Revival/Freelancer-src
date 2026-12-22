@@ -576,7 +576,6 @@ int CSrvShip::JettisonCargo(unsigned short equipID, int count, int sourceClient)
     pub::Controller::CargoJettisonedMessage msg;
     msg.ShipID = GetID();
     msg.EquipID = equipID;
-    msg.Field_0x06 = 0;
     msg.GoodID = Arch2Good(cargo->EquipArch()->GetID());
     msg.Count = amount;
     Server_ControllerDispatch(0, pub::Controller::Message::CARGO_JETTISONED, &msg);
@@ -771,7 +770,7 @@ int CSrvShip::RequestEvent(RequestEventType requestType, unsigned const* targetI
 
 // Also ends the protection of the jump.
 // Retail: 0x06d027a0
-int CSrvShip::RequestCancel(RequestEventType requestType, unsigned const* targetID, int param3)
+int CSrvShip::RequestCancel(RequestEventType requestType, unsigned const* targetID, int /*unusedValue*/)
 {
     m_PendingRequest = nullptr;
     m_DockInUse = false;
@@ -781,7 +780,6 @@ int CSrvShip::RequestCancel(RequestEventType requestType, unsigned const* target
         pub::Controller::DockCancelMessage msg;
         msg.ShipID = GetID();
         msg.TargetID = *targetID;
-        msg.Field_0x08 = (unsigned int)param3;
         Server_ControllerDispatch(0, pub::Controller::Message::DOCK_CANCEL, &msg);
     }
     else if (requestType == REQUEST_EVENT_FORMATION)

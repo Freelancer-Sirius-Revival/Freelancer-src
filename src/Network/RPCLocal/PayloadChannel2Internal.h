@@ -25,8 +25,8 @@ template<FLPacket ID>
 inline void Fill(CLocalPacket<ID, PayloadServerDwordPair>& packet, unsigned int first,
                  unsigned int second)
 {
-    packet.Wire.Field_0x00 = first;
-    packet.Wire.Field_0x04 = second;
+    packet.Wire.First = first;
+    packet.Wire.Second = second;
 }
 
 // The packet gets a copy of the bytes. data and size are not tested.

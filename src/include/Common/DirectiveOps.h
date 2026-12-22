@@ -60,8 +60,6 @@ public:
     float   MaxSpeed;              // NO_MAX_SPEED
     // The ship does not stop at the destination.
     uint8_t FlyThrough;
-    // 1. Without effect.
-    uint8_t Field_0x59;
     uint8_t GotoCruise;           // "goto_cruise"
     uint8_t GotoNoCruise;         // "goto_no_cruise", not together with GotoCruise
     uint32_t TetherObjectID;
@@ -123,9 +121,6 @@ class COMMON_API CDirectiveTrailOp : public CBaseOp  // retail: DirectiveTrailOp
 public:
     Uint   TargetID;               // not 0
     float  TrailDistance;
-    // Without effect.
-    float  Field_0x14;
-    float  Field_0x18;
 
     CDirectiveTrailOp();
     CDirectiveTrailOp& operator=(CDirectiveTrailOp const& other) = delete;
@@ -148,8 +143,6 @@ class COMMON_API CDirectiveTractorBeamOp : public CBaseOp  // retail: DirectiveT
 {
 public:
     Uint    TargetID;              // not 0
-    // Without effect.
-    uint8_t Field_0x10;
 
     CDirectiveTractorBeamOp();
     CDirectiveTractorBeamOp& operator=(CDirectiveTractorBeamOp const& other) = delete;
@@ -265,8 +258,6 @@ class COMMON_API CDirectiveWaitForShip : public CBaseOp  // retail: DirectiveWai
 {
 public:
     Uint     ShipID;
-    // Without effect.
-    uint32_t Field_0x10;
 
     CDirectiveWaitForShip();
     CDirectiveWaitForShip& operator=(CDirectiveWaitForShip const& other) = delete;

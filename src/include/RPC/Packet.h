@@ -326,8 +326,6 @@ protected:
     unsigned int DecodeCreateObject(RPCWireStream& stream, RPCServerCreateObjectFields& fields);
 
 public:
-    // Always null.
-    CDAPacket* Field_0x08;
     unsigned int PacketID;
     // The state of a running Encode or Decode. The constructor leaves MarshalLimit and MarshalPtr
     // uninitialised.
@@ -360,11 +358,11 @@ const int PACKET_ALLOCATE_UNKNOWN_TYPE = 0x19;
 const unsigned int PACKET_ENCODE_OVERFLOW = 0x16;
 const unsigned int PACKET_DECODE_OVERRUN = 0x17;
 // Decode: no memory for a field of the packet.
+const unsigned int PACKET_NO_MEMORY = 5;
+
 // FLPACKET_SERVER_CHARACTERINFO has one byte for the number of a character's items. The server sends
 // a longer list after the selection (PlayerData::SendLongEquipmentList).
 const unsigned int CHARACTER_INFO_MAX_ITEMS = 255;
-
-const unsigned int PACKET_NO_MEMORY = 5;
 
 struct PacketTypeInfo
 {

@@ -72,15 +72,11 @@ struct LoginInfo // retail: SLoginInfo
 {
     // A received text is cut to the size of its array.
     wchar_t AccountName[40];
-    // Never set and never read.
-    unsigned char Field_0x50[0x50];
     // Only its length is known; the name is a guess.
     wchar_t Password[16];
     bool CreateFlag;            // create the account when it does not exist
 };
 #pragma pack(pop)
-
-// The records below: a member with an unknown meaning is called Field_0x...
 
 struct FireWeaponInfo // retail: XFireWeaponInfo
 {
@@ -156,7 +152,7 @@ struct SPUseItem // retail: SSPUseItem
 struct GFGoodBuyInfo // retail: SGFGoodBuyInfo
 {
     unsigned int BaseID;
-    unsigned int Field_0x04;   // 0 from the client
+    unsigned int UnusedZero;   // 0 from the client; nothing reads it
     unsigned int GoodID;
     unsigned int Count;
 };
@@ -169,12 +165,12 @@ struct GFGoodSellInfo // retail: SGFGoodSellInfo
     unsigned int Count;
 };
 
-// The server passes it on in GF_GOOD_VAPORIZED. The client never sends it.
+// The client never sends it, and nothing reads the values.
 struct GFGoodVaporizedInfo // retail: SGFGoodVaporizedInfo
 {
-    unsigned int Field_0x00;
-    unsigned int Field_0x04;
-    unsigned int Field_0x08;
+    unsigned int UnusedValue1;
+    unsigned int UnusedValue2;
+    unsigned int UnusedValue3;
 };
 
 struct SPObjUpdateInfo // retail: SSPObjUpdateInfo
@@ -395,12 +391,7 @@ struct ServerStats
     unsigned int LoginFailCount;        // refused logins
     // Ships of players destroyed in multiplayer.
     unsigned int PlayerDeathCount;
-    unsigned int Field_0x14;            // 0
-    unsigned int Field_0x18;            // 0
     unsigned int AbortMissionCount;
-    unsigned int Field_0x20;            // 0
-    unsigned int Field_0x24;            // 0
-    unsigned int Field_0x28;            // 0
 };
 
 // The sender names no star system.

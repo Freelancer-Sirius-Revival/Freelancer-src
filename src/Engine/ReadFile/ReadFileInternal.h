@@ -41,15 +41,17 @@ struct UTFHeader
     unsigned long Version;
     unsigned long TreeOffset;
     unsigned long TreeSize;
-    unsigned long Field_0x10;
+    unsigned long FirstFreeNode; // file offset of the first unused node, or 0; not read
     unsigned long NodeSize;
     unsigned long StringOffset;
     // The size of the name block.
     unsigned long StringSize;
     unsigned long StringUsedSize; // the part of the name block in use
     unsigned long DataOffset;     // start of the data that the records' data offsets count from
-    unsigned long Field_0x28;
-    unsigned long Field_0x2c;
+    // The unused blocks of the data, not read. Each starts with its size and the data offset of the
+    // next one.
+    unsigned long FirstFreeData; // file offset, or 0
+    unsigned long FreeDataSize;  // of all blocks
     unsigned long FileTimeLow; // when the file was written
     unsigned long FileTimeHigh;
 };

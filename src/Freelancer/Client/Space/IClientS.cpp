@@ -1623,7 +1623,6 @@ void IClientImpl::SendServerSetDirective(const unsigned int& /*clientID*/, const
         op.ArrivalRange = info.GotoRange;
         op.MaxSpeed = info.GotoSpeed;
         op.FlyThrough = info.GotoFlyThrough;
-        op.Field_0x59 = info.Field_0x8d;
         op.GotoCruise = info.GotoCruise;
         op.GotoNoCruise = info.GotoNoCruise;
         op.TetherObjectID = info.ProxTargetID;

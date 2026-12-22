@@ -69,8 +69,6 @@ struct ShipInfo
     unsigned int VoiceID;
     unsigned int DockingBaseID;
     int HitPts;
-    // 0; not read
-    unsigned int Field_0xb4;
     // This player gets the ship marked, as with pub::Player::MarkObj. 0 for none.
     unsigned int MarkPlayerID;
     unsigned int ReputationRank;

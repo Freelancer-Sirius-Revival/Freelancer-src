@@ -72,7 +72,7 @@ Face group (12 bytes): uint32 CRC of the material, uint16 first vertex, uint16 l
 
 | Offset | Type | Content |
 |---|---|---|
-| `0x00` | uint32 | Not used |
+| `0x00` | uint32 | Size of this record, 60. Not read |
 | `0x04` | uint32 | CRC of the mesh name |
 | `0x08` | uint16 × 6 | First vertex, vertices, first index, indices, first face group, face groups |
 | `0x14` | float × 6 | Bounding box |
@@ -82,6 +82,7 @@ Face group (12 bytes): uint32 CRC of the material, uint16 first vertex, uint16 l
 
 | Offset | Type | Content |
 |---|---|---|
+| `0x00` | uint16 | Size of this header, 16. Not read |
 | `0x04` | uint32 | CRC of the mesh name |
 | `0x08` | uint16 | First vertex in the mesh |
 | `0x0A` | uint16 | Number of different vertices that the lines use |
