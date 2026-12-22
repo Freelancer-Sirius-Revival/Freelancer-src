@@ -916,6 +916,26 @@ MaterialLibraryRecord* DACOM_API CMaterialLibrary::CreateAfterMap(const char* na
     return record;
 }
 
+// Helpers local to this file.
+namespace
+{
+// The first character at or after text that is no blank.
+char* SkipBlanks(char* text)
+{
+    while (*text == ' ' || *text == '\t')
+        ++text;
+    return text;
+}
+
+// Ends the field from begin to end in front of the separators at its end.
+void TrimMapField(const char* begin, char* end)
+{
+    while (end > begin && std::strchr("=; \t", end[-1]) != nullptr)
+        --end;
+    *end = '\0';
+}
+} // namespace
+
 // Adds the rule of one line. The last equals sign starts the replacement type; a separate first one
 // ends the optional selector.
 void CMaterialLibrary::ParseMapLine(char* line)
@@ -927,36 +947,17 @@ void CMaterialLibrary::ParseMapLine(char* line)
     char* firstEq = std::strchr(line, '=');
     int mode = MAP_RULE_TYPE;
     char* pattern = line;
-    if (firstEq != nullptr && firstEq != lastEq)
+    if (firstEq != lastEq)
     {
-        char* selector = line;
-        while (*selector == ' ' || *selector == '\t')
-            ++selector;
-        char* selectorEnd = firstEq;
-        while (*selectorEnd != '\0' &&
-               (*selectorEnd == '=' || *selectorEnd == ';' ||
-                *selectorEnd == ' ' || *selectorEnd == '\t'))
-            --selectorEnd;
-        selectorEnd[1] = '\0';
+        const char* selector = SkipBlanks(line);
+        TrimMapField(selector, firstEq);
         mode = _stricmp(selector, "name") != 0 ? MAP_RULE_TYPE : MAP_RULE_NAME;
         pattern = firstEq + 1;
     }
-    while (*pattern == ' ' || *pattern == '\t')
-        ++pattern;
-    char* patternEnd = lastEq;
-    while (*patternEnd != '\0' &&
-           (*patternEnd == '=' || *patternEnd == ';' ||
-            *patternEnd == ' ' || *patternEnd == '\t'))
-        --patternEnd;
-    patternEnd[1] = '\0';
-    char* type = lastEq + 1;
-    while (*type == ' ' || *type == '\t')
-        ++type;
-    char* typeEnd = type + std::strlen(type) - 1;
-    while (*typeEnd != '\0' &&
-           (*typeEnd == ';' || *typeEnd == ' ' || *typeEnd == '\t'))
-        --typeEnd;
-    typeEnd[1] = '\0';
+    pattern = SkipBlanks(pattern);
+    TrimMapField(pattern, lastEq);
+    char* type = SkipBlanks(lastEq + 1);
+    TrimMapField(type, type + std::strlen(type));
     AddMapRule(mode, pattern, type);
 }
 
