@@ -426,6 +426,44 @@ namespace
         BindInsertedRecord(record);
         return record;
     }
+
+    // What projectile_archetype of a launcher must be. A_CLASS_ROOT for any other equipment.
+    Archetype::AClassType ProjectileClassOf(Archetype::AClassType launcherClass)
+    {
+        switch (launcherClass)
+        {
+        case Archetype::A_CLASS_GUN:
+            return Archetype::A_CLASS_MUNITION;
+        case Archetype::A_CLASS_MINE_DROPPER:
+            return Archetype::A_CLASS_MINE;
+        case Archetype::A_CLASS_COUNTER_MEASURE_DROPPER:
+            return Archetype::A_CLASS_COUNTER_MEASURE;
+        default:
+            return Archetype::A_CLASS_ROOT;
+        }
+    }
+
+    // A launcher with a projectile of another kind loses it. The projectile can be in a later file
+    // than the launcher, so a missing one is no error here.
+    void CheckLauncherProjectile(Archetype::CEquipmentArchetype* record)
+    {
+        Archetype::AClassType const projectileClass = ProjectileClassOf(record->GetClassType());
+        if (projectileClass == Archetype::A_CLASS_ROOT)
+            return;
+
+        Archetype::CLauncherArchetype* const launcher = static_cast<Archetype::CLauncherArchetype*>(record);
+        Archetype::CEquipmentArchetype const* const projectile =
+            Archetype::g_EquipmentDB.Find(launcher->ProjectileArchetype.ID);
+        if (projectile == nullptr || projectile->GetClassType() == projectileClass)
+            return;
+
+        g_Fdump(FDUMP_ERROR,
+                "%s(%d) : *** ERROR: projectile_archetype of launcher %s names %s, which is no "
+                "projectile of this launcher; the launcher has no projectile\n",
+                __FILE__, __LINE__, launcher->Nickname.GetLogString(),
+                launcher->ProjectileArchetype.GetLogString());
+        launcher->ProjectileArchetype.Clear();
+    }
 } // namespace
 
 // Retail: 0x062f7c50
@@ -464,6 +502,7 @@ int __cdecl Archetype::LoadEquipment(char const* path, bool reload, ICliObjFacto
         }
     }
 
+    g_EquipmentDB.ForEach(CheckLauncherProjectile);
     CMunitionArchetype::LoadBeamArchIdx();
     return (int)(g_EquipmentDB.Size() + g_MotorDB.Size() - saved);
 }
