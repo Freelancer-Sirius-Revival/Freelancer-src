@@ -517,8 +517,18 @@ void CNNNews::BuildTicker()
 
     m_TickerText = tickerBuffer;
     m_TickerWidths.assign(m_TickerText.length(), 0);
-    FindMenuFontImp(s_NewsTickerStyle)
-        ->GetCharWidths(m_TickerText.c_str(), (int)m_TickerText.length(), m_TickerWidths.data());
+    int const width =
+        FindMenuFontImp(s_NewsTickerStyle)
+            ->GetCharWidths(m_TickerText.c_str(), (int)m_TickerText.length(), m_TickerWidths.data());
+    // Update would not find the character at the left edge.
+    if (width <= 0 && !m_TickerText.empty())
+    {
+        g_Fdump(FDUMP_ERROR,
+                "%s(%d) : *** ERROR: the font of the text style %s has no character with a width; the "
+                "news ticker stays empty\n",
+                __FILE__, __LINE__, s_NewsTickerStyle);
+        m_TickerText.clear();
+    }
 
     TickerShow(0, 0.0f);
 }
