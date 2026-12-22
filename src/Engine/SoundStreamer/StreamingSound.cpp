@@ -8,7 +8,6 @@
 #define ENGINE_SETTINGS_EXPORTS
 #include "Decomp/EngineSettings.h"
 #include "ReadFile/ReadFile.h"
-#include "Decomp/TextOrEmpty.h"
 
 #include <climits>
 #include <cstring>
@@ -145,21 +144,14 @@ long StreamingSound::QueryBufferPan()
     return m_Pan;
 }
 
-// The stream handle constructor. calloc gives every other member 0, m_State STREAM_IDLE
-// included; LoadWav runs once, on this fresh handle.
+// The stream keeps a reference to fileSystem. LoadWav runs once, on the new stream.
 // Retail: 0x06ef1200
-void StreamingSound::Construct(const char* name, IDAComponent* fs)
+StreamingSound::StreamingSound(const char* path, IDAComponent* fileSystem)
+    : m_Path(path), m_FileSystem(fileSystem), m_FactSamples(NO_FACT_SAMPLES),
+      m_EncoderDelayBytes(ENCODER_DELAY_UNSET)
 {
-    const size_t nameLen = strlen(name);
-    m_Path = static_cast<char*>(malloc(nameLen + 1));
-    memcpy(m_Path, name, nameLen + 1);
-    m_FileSystem = fs;
-    if (fs != nullptr)
-        fs->AddRef();
-    m_FileHandle = NO_FILE_HANDLE;
-    m_MapHandle = NO_FILE_HANDLE;
-    m_FactSamples = NO_FACT_SAMPLES;
-    m_EncoderDelayBytes = ENCODER_DELAY_UNSET;
+    if (m_FileSystem != nullptr)
+        m_FileSystem->AddRef();
 }
 
 unsigned long StreamingSound::PcmFrameBytes()
@@ -209,13 +201,13 @@ bool StreamingSound::MapFileView()
 // An empty path selects the file system's own file through handle zero.
 void StreamingSound::OpenNestedWavFile()
 {
-    if (m_Path == nullptr || m_Path[0] == 0)
+    if (m_Path.empty())
     {
         m_FileHandle = 0;
         return;
     }
     FileSystemDesc desc;
-    desc.Init(m_Path, "FileSystem");
+    desc.Init(m_Path.c_str(), "FileSystem");
     m_FileHandle = static_cast<IFileSystem*>(m_FileSystem)
                              ->OpenByDesc(&desc);
 }
@@ -780,10 +772,8 @@ bool StreamingSound::Pump()
 }
 
 // Retail: 0x06ef1120
-void StreamingSound::ReleaseResources()
+StreamingSound::~StreamingSound()
 {
-    // The teardown and destructor sequence; the caller frees the block, so no member is
-    // cleared.
     if (m_Buffer != nullptr)
     {
         m_Buffer->Stop();
@@ -801,7 +791,6 @@ void StreamingSound::ReleaseResources()
     free(m_DecodeHeap);
     if (m_AcmStream != nullptr)
         acmStreamClose(m_AcmStream, 0);
-    free(m_Path);
 }
 
 // Choose a PCM format and reserve temporary storage for three decoded blocks.
@@ -953,11 +942,10 @@ bool StreamingSound::LoadWav(IDirectSound* directSound, float gain)
     {
         if (!OpenAcmStream())
         {
-            const char* name = TextOrEmpty(m_Path);
             Fdump(FDUMP_ERROR, __FILE__, __LINE__,
                   FormatFdumpText(msg,
                                         "StreamingSound: Error initializing ACM for WAV file  '%s'\n",
-                                        name));
+                                        m_Path.c_str()));
             return false;
         }
         m_BytesPerSec = m_PcmFormat.nAvgBytesPerSec;
@@ -973,10 +961,9 @@ bool StreamingSound::LoadWav(IDirectSound* directSound, float gain)
     const HRESULT createHr = directSound->CreateSoundBuffer(&desc, &m_Buffer, nullptr);
     if (createHr < 0)
     {
-        const char* name = TextOrEmpty(m_Path);
         Fdump(FDUMP_ERROR, __FILE__, __LINE__,
               FormatFdumpText(msg, "StreamingSound: '%s': createsoundbuffer failed, error=#%08X",
-                                    name, (unsigned int)createHr));
+                                    m_Path.c_str(), (unsigned int)createHr));
         return false;
     }
     // No buffer checks.

@@ -434,24 +434,14 @@ void CSoundStreamer::ShutdownDevice()
     scan = m_ActiveBegin;
     while (scan != m_ActiveEnd)
     {
-        StreamingSound* stream = *scan;
-        if (stream != nullptr)
-        {
-            stream->ReleaseResources();
-            free(stream);
-        }
+        delete *scan;
         ++scan;
     }
     m_ActiveEnd = m_ActiveBegin;
     scan = m_PendingBegin;
     while (scan != m_PendingEnd)
     {
-        StreamingSound* stream = *scan;
-        if (stream != nullptr)
-        {
-            stream->ReleaseResources();
-            free(stream);
-        }
+        delete *scan;
         ++scan;
     }
     m_PendingEnd = m_PendingBegin;
@@ -618,9 +608,7 @@ void* DACOM_API CSoundStreamer::CreateStream(const char* path, IDAComponent* fil
             return reinterpret_cast<void*>(STREAM_HANDLE_NOT_FOUND);
     }
 
-    // A null allocation is dereferenced.
-    StreamingSound* stream = static_cast<StreamingSound*>(calloc(1, sizeof(StreamingSound)));
-    stream->Construct(name, fileSystem);
+    StreamingSound* const stream = new StreamingSound(name, fileSystem);
     stream->SetLoop((flags & STREAM_CREATE_LOOP) != 0);
     if (!stream->LoadWav(m_DirectSound, m_Gain))
     {
@@ -628,8 +616,7 @@ void* DACOM_API CSoundStreamer::CreateStream(const char* path, IDAComponent* fil
         FdumpStreamer(FDUMP_ERROR, __LINE__,
                       FormatFdumpText(readMsg, "StreamingSound: Error reading WAV file  '%s'\n",
                                             name));
-        stream->ReleaseResources();
-        free(stream);
+        delete stream;
         if (ownedFs != nullptr)
             ownedFs->Release();
         return nullptr;
@@ -662,11 +649,7 @@ Genresult DACOM_API CSoundStreamer::DestroyStream(void* handle)
         ++scan;
     if (scan != m_ActiveEnd)
     {
-        if (*scan != nullptr)
-        {
-            (*scan)->ReleaseResources();
-            free(*scan);
-        }
+        delete *scan;
         memmove(scan, scan + 1, (size_t)(m_ActiveEnd - (scan + 1)) * sizeof(*scan));
         --m_ActiveEnd;
     }
@@ -675,11 +658,7 @@ Genresult DACOM_API CSoundStreamer::DestroyStream(void* handle)
         ++scan;
     if (scan != m_PendingEnd)
     {
-        if (*scan != nullptr)
-        {
-            (*scan)->ReleaseResources();
-            free(*scan);
-        }
+        delete *scan;
         memmove(scan, scan + 1, (size_t)(m_PendingEnd - (scan + 1)) * sizeof(*scan));
         --m_PendingEnd;
     }

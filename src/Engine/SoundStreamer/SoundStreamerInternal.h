@@ -10,6 +10,7 @@
 
 #include "DACOM/DACOM.h"
 #include "DACOM/DacomComponentFactory.h"
+#include "ReadFile/ReadFile.h"
 #include "SoundStreamer/SoundStreamer.h"
 #include "SoundManager/AcmMp3Driver.h"
 #include "SDK/DSound8.h"
@@ -17,6 +18,8 @@
 #include <msacm.h>
 #include <aviriff.h>
 #include <stddef.h>
+
+#include <string>
 
 static const unsigned long AGG_DESC_SIZE = sizeof(AggregatedComponentDesc);
 
@@ -86,67 +89,66 @@ enum StreamerThreadFlag
 // buffer.
 struct StreamingSound
 {
+    StreamingSound(const char* path, IDAComponent* fileSystem);
+    ~StreamingSound();
+    StreamingSound(const StreamingSound&) = delete;
+    StreamingSound& operator=(const StreamingSound&) = delete;
+
     unsigned long GetState() const { return m_State; }
     void SetLoop(bool value) { m_Loop = value; }
     unsigned short GetPcmBlock() const { return m_PcmFormat.nBlockAlign; }
     unsigned long GetBytesPerSec() const { return m_BytesPerSec; }
 
 private:
-    char* m_Path;
-    // The original has the path's length, its capacity and one more dword here; nothing reads
-    // them.
+    std::string m_Path;
     IDAComponent* m_FileSystem;
-    unsigned long m_FileHandle;
-    unsigned long m_MapHandle;
-    unsigned char* m_MappedView;
-    unsigned long m_MappedSize;
-    unsigned long m_ReadCursor;
-    HACMSTREAM m_AcmStream;
-    ACMSTREAMHEADER m_AcmHeader;
-    unsigned long m_State;
-    // The original has a byte here that LoadWav sets and tests; LoadWav runs once per stream.
-    bool m_Loop;
-    bool m_WantPlay;
-    // The original has a byte here for a mapping of its own; nothing uses it.
-    long m_Volume;
-    long m_Pan;
+    unsigned long m_FileHandle = NO_FILE_HANDLE;
+    unsigned long m_MapHandle = NO_FILE_HANDLE;
+    unsigned char* m_MappedView = nullptr;
+    unsigned long m_MappedSize = 0;
+    unsigned long m_ReadCursor = 0;
+    HACMSTREAM m_AcmStream = nullptr;
+    ACMSTREAMHEADER m_AcmHeader = {};
+    unsigned long m_State = STREAM_IDLE;
+    bool m_Loop = false;
+    bool m_WantPlay = false;
+    long m_Volume = 0;
+    long m_Pan = 0;
     unsigned long m_FactSamples;
-    unsigned long m_SourceBlockBytes;  // source bytes per conversion block
-    unsigned long m_PcmBlockBytes;     // PCM bytes for one source block
-    unsigned char* m_DataPtr;
-    unsigned long m_DataSize;
-    unsigned long m_DataCursor;
-    unsigned char* m_DecodeHeap;
-    unsigned long m_DecodeCap;
-    unsigned long m_DecodeRead;
-    unsigned long m_DecodeFilled;
-    IDirectSoundBuffer* m_Buffer;
-    unsigned long m_BufferBytes;
-    unsigned long m_WriteCursor;
-    float m_BufferSeconds;             // seconds of PCM requested by LoadWav
-    unsigned long m_EmittedPcm;
-    unsigned long m_TrimSamples;
+    unsigned long m_SourceBlockBytes = 0;  // source bytes per conversion block
+    unsigned long m_PcmBlockBytes = 0;     // PCM bytes for one source block
+    unsigned char* m_DataPtr = nullptr;
+    unsigned long m_DataSize = 0;
+    unsigned long m_DataCursor = 0;
+    unsigned char* m_DecodeHeap = nullptr;
+    unsigned long m_DecodeCap = 0;
+    unsigned long m_DecodeRead = 0;
+    unsigned long m_DecodeFilled = 0;
+    IDirectSoundBuffer* m_Buffer = nullptr;
+    unsigned long m_BufferBytes = 0;
+    unsigned long m_WriteCursor = 0;
+    float m_BufferSeconds = 0.0f;          // seconds of PCM requested by LoadWav
+    unsigned long m_EmittedPcm = 0;
+    unsigned long m_TrimSamples = 0;
     long m_EncoderDelayBytes;
-    WAVEFORMATEX* m_FmtBlob;           // the 'fmt ' chunk's payload in the mapped file
+    WAVEFORMATEX* m_FmtBlob = nullptr;     // the 'fmt ' chunk's payload in the mapped file
     // The format the DirectSound buffer plays: the file's PCM format, or the one the ACM
     // decoder suggests
-    WAVEFORMATEX m_PcmFormat;
-    unsigned long m_AlignedSize;
-    unsigned long m_BytesPerSec;
-    unsigned long m_DrainStartCursor;  // play cursor at EOF
-    unsigned long m_DrainEndCursor;    // write cursor at EOF, or DRAIN_END_NOT_ARMED
-    unsigned long m_SilenceBytes;      // silence still to write (SilenceLocked)
-    void* m_LockPtr1;
-    unsigned long m_LockBytes1;
-    void* m_LockPtr2;
-    unsigned long m_LockBytes2;
+    WAVEFORMATEX m_PcmFormat = {};
+    unsigned long m_AlignedSize = 0;
+    unsigned long m_BytesPerSec = 0;
+    unsigned long m_DrainStartCursor = 0;  // play cursor at EOF
+    unsigned long m_DrainEndCursor = 0;    // write cursor at EOF, or DRAIN_END_NOT_ARMED
+    unsigned long m_SilenceBytes = 0;      // silence still to write (SilenceLocked)
+    void* m_LockPtr1 = nullptr;
+    unsigned long m_LockBytes1 = 0;
+    void* m_LockPtr2 = nullptr;
+    unsigned long m_LockBytes2 = 0;
 
 public:
     // Defined in StreamingSound.cpp.
-    void Construct(const char* name, IDAComponent* fs);          // The constructor body
     bool LoadWav(IDirectSound* directSound, float gain);
     bool OpenAcmStream();
-    void ReleaseResources(); // the destructor body with the member destructors
     void Stop();
     void Start();
     void SetVolume(long value);
