@@ -1,4 +1,4 @@
-# reference: bins d2-cd977a8b-f66d97, commit 603fbd73, Deformable2.dll sha256 cd977a8be5b0e5d7a8d2b995d914d2ca99036fbb208c708f7aa374b123f9f4f2
+# reference: bins final, commit 0afb83403, Deformable2.dll sha256 8960c8064df8fdfee6c7abb4613978628f3af6c9875c2bff06d6db9683c58efa
 # hash exit group
 b28b20793eed7592 0 prologue
 43c0697d3523330e 0 ik start

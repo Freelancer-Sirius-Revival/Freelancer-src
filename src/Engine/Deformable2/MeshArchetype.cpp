@@ -887,8 +887,11 @@ int FaceGroup::Draw(MaterialSubmitContext* context, int startIndex)
     context->MaterialContext = UVBinding;
     IMaterial* groupMaterial = this->Material;
     groupMaterial->Bind(context);
+    // The context has only the buffers, so the batcher has nothing to copy.
     groupMaterial->Submit(context, Kind, IndexMin, (unsigned long)numVerts,
-                     (unsigned long)startIndex, IndexCount, MATERIAL_SUBMIT_USE_BUFFERS);
+                          (unsigned long)startIndex, IndexCount,
+                          MATERIAL_SUBMIT_USE_BUFFERS | MATERIAL_SUBMIT_KEEP_VERTICES |
+                              MATERIAL_SUBMIT_KEEP_INDICES | MATERIAL_SUBMIT_COMPUTE_DEPTH);
     groupMaterial->Teardown(context);
     return numVerts;
 }
