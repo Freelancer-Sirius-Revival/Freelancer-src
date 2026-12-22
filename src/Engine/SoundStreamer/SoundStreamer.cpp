@@ -1,7 +1,7 @@
 // The streaming sound component: plays music and voice-over from WAV and MP3 files through ACM
 // decoding into a DirectSound buffer that a worker thread keeps filled.
 //
-// CSoundStreamer implements IStreamer2: the factory, the inner unknown, device start-up and the
+// CSoundStreamer implements IStreamer2: device start-up and the
 // worker thread that pumps the streams; each stream is a StreamingSound (StreamingSound.cpp). If
 // no DirectSound object is passed to InitializeDevice the streamer creates its own. The classes
 // are in SoundStreamerInternal.h, the ABI in src/include/SoundStreamer/SoundStreamer.h.
@@ -11,11 +11,12 @@
 #include "SoundStreamerInternal.h"
 #define ENGINE_SETTINGS_EXPORTS
 #include "Decomp/EngineSettings.h"
+#include "DACOM/DacomComponentFactory.h"
 #include "ReadFile/ReadFile.h"
 
+#include <algorithm>
 #include <cstring>
 #include <mmsystem.h>
-#include <new>
 #include <stddef.h>
 
 #pragma comment(lib, "ole32.lib")
@@ -26,9 +27,6 @@
 // Constants local to this file.
 namespace
 {
-    // The first allocation of a stream list, in entries; a full list doubles.
-    constexpr size_t STREAM_LIST_FIRST_CAPACITY = 4;
-
     // The worker thread's stack size.
     constexpr SIZE_T WORKER_STACK_BYTES = 0x1000;
 
@@ -122,21 +120,36 @@ namespace
             static_cast<IFileSystem*>(fileSystem)->GetPathAttributes(path));
     }
 
-    void PtrListPush(StreamingSound*** begin, StreamingSound*** end, StreamingSound*** cap,
-                     StreamingSound* value)
+    // The states in which the worker fills a stream.
+    bool NeedsWorker(const StreamingSound* stream)
     {
-        if (*end == *cap)
+        const unsigned long state = stream->GetState();
+        return state == STREAM_PRIMING || state == STREAM_PLAYING || state == STREAM_DRAINING;
+    }
+
+    // Moves the streams whose NeedsWorker is needsWorker to the end of the other list.
+    void MoveStreams(std::vector<StreamingSound*>& from, std::vector<StreamingSound*>& to, bool needsWorker)
+    {
+        for (auto scan = from.begin(); scan != from.end();)
         {
-            const size_t count = (size_t)(*end - *begin);
-            const size_t newCap = count == 0 ? STREAM_LIST_FIRST_CAPACITY : count * 2;
-            StreamingSound** grown =
-                static_cast<StreamingSound**>(realloc(*begin, newCap * sizeof(StreamingSound*)));
-            *begin = grown;
-            *end = grown + count;
-            *cap = grown + newCap;
+            StreamingSound* const stream = *scan;
+            if (NeedsWorker(stream) != needsWorker)
+            {
+                ++scan;
+                continue;
+            }
+            scan = from.erase(scan);
+            to.push_back(stream);
         }
-        **end = value;
-        *end += 1;
+    }
+
+    void DeleteFromList(std::vector<StreamingSound*>& list, StreamingSound* stream)
+    {
+        const auto found = std::find(list.begin(), list.end(), stream);
+        if (found == list.end())
+            return;
+        delete stream;
+        list.erase(found);
     }
 } // namespace
 
@@ -150,87 +163,28 @@ void Fdump(unsigned int flags, const char* file, int line, const char* message)
     FdumpAt((int)flags, file, line, message);
 }
 
-CStreamerInner::CStreamerInner() : m_RefCount(1), m_Self(nullptr) {}
-
+// IStreamer and IStreamer2 answer with the streamer.
 // Retail: 0x06ef3d00
-Genresult DACOM_API CStreamerInner::QueryInterface(const char* iid, void** out)
+IDAComponent* CSoundStreamer::FindInterface(const char* iid)
 {
-    // IStreamer and IStreamer2 answer with the streamer, IAggregateComponent with its aggregate
-    // facet. The hit is AddRef'd through its own interface.
     if (Iids::EqualNoNullTest(iid, IID_IStreamer) || Iids::EqualNoNullTest(iid, IID_IStreamer2))
-    {
-        IStreamer2* facet = m_Self;
-        facet->AddRef();
-        *out = facet;
-        return GR_OK;
-    }
+        return static_cast<IStreamer2*>(this);
     if (Iids::EqualNoNullTest(iid, IID_IAggregateComponent))
-    {
-        IAggregateComponent* facet = m_Self;
-        facet->AddRef();
-        *out = facet;
-        return GR_OK;
-    }
-    *out = nullptr;
-    return GR_INTERFACE_UNSUPPORTED;
+        return static_cast<IAggregateComponent*>(this);
+    return nullptr;
 }
 
-unsigned long DACOM_API CStreamerInner::AddRef()
+Genresult CSoundStreamer::InitializeFromDescriptor(const AggregatedComponentDesc* /*desc*/)
 {
-    ++m_RefCount;
-    return m_RefCount;
-}
-
-// Retail: 0x06ef3dd0
-unsigned long DACOM_API CStreamerInner::Release()
-{
-    if (m_RefCount > 0)
-        --m_RefCount;
-    const unsigned long remaining = m_RefCount;
-    if (remaining != 0)
-        return remaining;
-
-    // The destructor's ShutdownDevice clears s_Streamer; this does not.
-    m_RefCount = 1;
-    CSoundStreamer* owner = m_Self;
-    delete owner;
-    return 0;
-}
-
-CSoundStreamerFactory::CSoundStreamerFactory() : CDacomComponentFactory(COMPONENT_NAME) {}
-
-// Retail: 0x06ef3bf0
-Genresult DACOM_API CSoundStreamerFactory::CreateInstance(ComponentDesc* desc, void** instance)
-{
-    *instance = nullptr;
-    AggregatedComponentDesc* streamDesc = static_cast<AggregatedComponentDesc*>(desc);
-    if (streamDesc->Size != AGG_DESC_SIZE || strcmp(streamDesc->InterfaceName, Name) != 0)
-        return GR_INTERFACE_UNSUPPORTED;
-
-    CSoundStreamer* object = new (std::nothrow) CSoundStreamer();
-    if (object == nullptr)
-        return GR_OUT_OF_MEMORY;
-
-    object->BindOuter(streamDesc);
-    // A second streamer is refused with GR_GENERIC.
     if (s_Streamer != nullptr)
-    {
-        if (streamDesc->InnerOut != nullptr)
-            *streamDesc->InnerOut = nullptr;
-        delete object;
         return GR_GENERIC;
-    }
-    s_Streamer = object;
-    object->Initialize();
-    *instance = static_cast<IStreamer2*>(object);
-    return GR_OK;
+    s_Streamer = this;
+    return Initialize();
 }
 
 CSoundStreamer::CSoundStreamer()
     : m_DirectSound(nullptr), m_Window(nullptr), m_Gain(1.0f),
-      m_ActiveBegin(nullptr), m_ActiveEnd(nullptr), m_ActiveCap(nullptr),
-      m_PendingBegin(nullptr), m_PendingEnd(nullptr), m_PendingCap(nullptr),
-      m_WorkerThread(nullptr), m_ThreadFlags(0), m_WakeEvent(nullptr), m_Controlling(nullptr)
+      m_WorkerThread(nullptr), m_ThreadFlags(0), m_WakeEvent(nullptr)
 {
     InitializeCriticalSection(&m_Lock);
     m_WakeEvent = CreateEventA(nullptr, FALSE, FALSE, nullptr);
@@ -243,49 +197,7 @@ CSoundStreamer::~CSoundStreamer()
     ShutdownDevice();
     CloseDeviceCom();
     CloseHandle(m_WakeEvent);
-    free(m_PendingBegin);
-    m_PendingBegin = nullptr;
-    m_PendingEnd = nullptr;
-    m_PendingCap = nullptr;
-    free(m_ActiveBegin);
-    m_ActiveBegin = nullptr;
-    m_ActiveEnd = nullptr;
-    m_ActiveCap = nullptr;
     DeleteCriticalSection(&m_Lock);
-}
-
-void CSoundStreamer::BindOuter(AggregatedComponentDesc* desc)
-{
-    // Inline in CreateInstance; InnerOut is written unchecked when there is an outer.
-    m_Inner.Init(this);
-    if (desc->Outer != nullptr)
-    {
-        m_Controlling = desc->Outer;
-        *desc->InnerOut = &m_Inner;
-    }
-    else
-    {
-        m_Controlling = &m_Inner;
-    }
-}
-
-// QueryInterface, AddRef and Release forward to the controlling unknown.
-// Retail: 0x06ef3e10
-Genresult DACOM_API CSoundStreamer::QueryInterface(const char* iid, void** out)
-{
-    return m_Controlling->QueryInterface(iid, out);
-}
-
-// Retail: 0x06ef3e20
-unsigned long DACOM_API CSoundStreamer::AddRef()
-{
-    return m_Controlling->AddRef();
-}
-
-// Retail: 0x06ef3e30
-unsigned long DACOM_API CSoundStreamer::Release()
-{
-    return m_Controlling->Release();
 }
 
 // A null driver lets ACM choose the decoder. OpenAcmStream failures include the file name.
@@ -414,12 +326,8 @@ void CSoundStreamer::ShutdownDevice()
     s_Streamer = nullptr;
 
     EnterCriticalSection(&m_Lock);
-    StreamingSound** scan = m_ActiveBegin;
-    while (scan != m_ActiveEnd)
-    {
-        (*scan)->Stop();
-        ++scan;
-    }
+    for (StreamingSound* const stream : m_ActiveStreams)
+        stream->Stop();
     LeaveCriticalSection(&m_Lock);
 
     if (m_WorkerThread != nullptr)
@@ -431,20 +339,12 @@ void CSoundStreamer::ShutdownDevice()
     }
 
     EnterCriticalSection(&m_Lock);
-    scan = m_ActiveBegin;
-    while (scan != m_ActiveEnd)
-    {
-        delete *scan;
-        ++scan;
-    }
-    m_ActiveEnd = m_ActiveBegin;
-    scan = m_PendingBegin;
-    while (scan != m_PendingEnd)
-    {
-        delete *scan;
-        ++scan;
-    }
-    m_PendingEnd = m_PendingBegin;
+    for (StreamingSound* const stream : m_ActiveStreams)
+        delete stream;
+    m_ActiveStreams.clear();
+    for (StreamingSound* const stream : m_PendingStreams)
+        delete stream;
+    m_PendingStreams.clear();
     LeaveCriticalSection(&m_Lock);
 
     if (m_DirectSound != nullptr)
@@ -460,35 +360,9 @@ void CSoundStreamer::ShutdownDevice()
 // Retail: 0x06ef3790
 void CSoundStreamer::MovePendingActive()
 {
-    // No null-handle checks. A moving entry is erased in place and appended to the other
-    // vector.
     EnterCriticalSection(&m_Lock);
-    StreamingSound** scan = m_ActiveBegin;
-    while (scan != m_ActiveEnd)
-    {
-        StreamingSound* stream = *scan;
-        if (stream->GetState() == STREAM_PRIMING || stream->GetState() == STREAM_PLAYING || stream->GetState() == STREAM_DRAINING)
-        {
-            ++scan;
-            continue;
-        }
-        memmove(scan, scan + 1, (size_t)(m_ActiveEnd - (scan + 1)) * sizeof(*scan));
-        --m_ActiveEnd;
-        PtrListPush(&m_PendingBegin, &m_PendingEnd, &m_PendingCap, stream);
-    }
-    scan = m_PendingBegin;
-    while (scan != m_PendingEnd)
-    {
-        StreamingSound* stream = *scan;
-        if (stream->GetState() != STREAM_PRIMING && stream->GetState() != STREAM_PLAYING && stream->GetState() != STREAM_DRAINING)
-        {
-            ++scan;
-            continue;
-        }
-        memmove(scan, scan + 1, (size_t)(m_PendingEnd - (scan + 1)) * sizeof(*scan));
-        --m_PendingEnd;
-        PtrListPush(&m_ActiveBegin, &m_ActiveEnd, &m_ActiveCap, stream);
-    }
+    MoveStreams(m_ActiveStreams, m_PendingStreams, false);
+    MoveStreams(m_PendingStreams, m_ActiveStreams, true);
     LeaveCriticalSection(&m_Lock);
 }
 
@@ -503,13 +377,8 @@ void CSoundStreamer::FillActiveStreams()
     StreamingSound* emptiest = nullptr;
     float bestBuffered = EXTRA_FILL_MAX_BUFFERED_SECONDS;
     const float threshold = LOW_BUFFER_PERIODS * PUMP_PERIOD_SECONDS;
-    StreamingSound** scan = m_ActiveBegin;
-    while (scan != m_ActiveEnd)
+    for (StreamingSound* const stream : m_ActiveStreams)
     {
-        StreamingSound* stream = *scan;
-        ++scan;
-        if (stream == nullptr)
-            continue;
         stream->Pump();
         if (stream->GetState() != STREAM_PLAYING && stream->GetState() != STREAM_PRIMING)
             continue;
@@ -538,7 +407,7 @@ void CSoundStreamer::FillActiveStreams()
     }
     if (emptiest != nullptr)
     {
-        const unsigned long count = (unsigned long)(m_ActiveEnd - m_ActiveBegin);
+        const unsigned long count = (unsigned long)m_ActiveStreams.size();
         unsigned long want = 0;
         const unsigned long block = emptiest->GetPcmBlock();
         if (block != 0)
@@ -562,7 +431,7 @@ unsigned long CSoundStreamer::PumpStreams()
     m_ThreadFlags |= STREAMER_THREAD_STARTED;
     while ((m_ThreadFlags & STREAMER_THREAD_STOP) == 0)
     {
-        if (m_ActiveBegin != m_ActiveEnd)
+        if (!m_ActiveStreams.empty())
             FillActiveStreams();
         MovePendingActive();
         Sleep(PUMP_PERIOD_MS);
@@ -626,7 +495,7 @@ void* DACOM_API CSoundStreamer::CreateStream(const char* path, IDAComponent* fil
         stream->Start();
 
     EnterCriticalSection(&m_Lock);
-    PtrListPush(&m_PendingBegin, &m_PendingEnd, &m_PendingCap, stream);
+    m_PendingStreams.push_back(stream);
     LeaveCriticalSection(&m_Lock);
 
     if (ownedFs != nullptr)
@@ -640,28 +509,11 @@ Genresult DACOM_API CSoundStreamer::DestroyStream(void* handle)
     StreamingSound* stream = static_cast<StreamingSound*>(handle);
     if (stream == nullptr || m_WorkerThread == nullptr)
         return 0;
-    // The handle is torn down and freed only where it is found (first match in the active
-    // vector, then in the pending vector). A handle in neither vector is left alone.
+    // A handle in neither list is left alone.
     StopStream(stream);
     EnterCriticalSection(&m_Lock);
-    StreamingSound** scan = m_ActiveBegin;
-    while (scan != m_ActiveEnd && *scan != stream)
-        ++scan;
-    if (scan != m_ActiveEnd)
-    {
-        delete *scan;
-        memmove(scan, scan + 1, (size_t)(m_ActiveEnd - (scan + 1)) * sizeof(*scan));
-        --m_ActiveEnd;
-    }
-    scan = m_PendingBegin;
-    while (scan != m_PendingEnd && *scan != stream)
-        ++scan;
-    if (scan != m_PendingEnd)
-    {
-        delete *scan;
-        memmove(scan, scan + 1, (size_t)(m_PendingEnd - (scan + 1)) * sizeof(*scan));
-        --m_PendingEnd;
-    }
+    DeleteFromList(m_ActiveStreams, stream);
+    DeleteFromList(m_PendingStreams, stream);
     LeaveCriticalSection(&m_Lock);
     return 1;
 }
@@ -703,12 +555,10 @@ void CSoundStreamer::SetFocusOffset(long offset)
     if (StreamingSound::FocusOffset != offset)
     {
         StreamingSound::FocusOffset = offset;
-        for (StreamingSound** scan = m_ActiveBegin; scan != m_ActiveEnd; ++scan)
-            if (*scan != nullptr)
-                (*scan)->ApplyBufferVolume();
-        for (StreamingSound** scan = m_PendingBegin; scan != m_PendingEnd; ++scan)
-            if (*scan != nullptr)
-                (*scan)->ApplyBufferVolume();
+        for (StreamingSound* const stream : m_ActiveStreams)
+            stream->ApplyBufferVolume();
+        for (StreamingSound* const stream : m_PendingStreams)
+            stream->ApplyBufferVolume();
     }
     LeaveCriticalSection(&m_Lock);
 }
@@ -776,12 +626,8 @@ BOOL WINAPI DllMain(HINSTANCE /*Instance*/, DWORD reason, LPVOID /*Reserved*/)
     if (reason == DLL_PROCESS_ATTACH)
     {
         // No DisableThreadLibraryCalls.
-        CSoundStreamerFactory* factory = new (std::nothrow) CSoundStreamerFactory();
-        if (factory == nullptr)
-            return TRUE;
-        ICOManager* dacom = DACOM_Acquire();
-        dacom->RegisterComponent(factory, COMPONENT_NAME, DACOM_REGISTER_PRIORITY_LOWER);
-        factory->Release();
+        RegisterComponentFactory<CComponentFactoryOf<CSoundStreamer, IStreamer2>>(COMPONENT_NAME,
+                                                                                  DACOM_REGISTER_PRIORITY_LOWER);
     }
     else if (reason == DLL_PROCESS_DETACH)
     {

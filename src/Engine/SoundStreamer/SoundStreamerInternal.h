@@ -1,5 +1,5 @@
-// Declarations private to SoundStreamer.dll: the streaming sound handle, the streamer object and
-// its factory, stream states and the DirectSound identifiers it uses.
+// Declarations private to SoundStreamer.dll: the streaming sound handle, the streamer object,
+// stream states and the DirectSound identifiers it uses.
 //
 // The ABI that other modules see is src/include/SoundStreamer/SoundStreamer.h; the implementation is in
 // SoundStreamer.cpp and StreamingSound.cpp.
@@ -8,8 +8,8 @@
 
 #pragma once
 
+#include "DACOM/AggregatedComponent.h"
 #include "DACOM/DACOM.h"
-#include "DACOM/DacomComponentFactory.h"
 #include "ReadFile/ReadFile.h"
 #include "SoundStreamer/SoundStreamer.h"
 #include "SoundManager/AcmMp3Driver.h"
@@ -20,8 +20,7 @@
 #include <stddef.h>
 
 #include <string>
-
-static const unsigned long AGG_DESC_SIZE = sizeof(AggregatedComponentDesc);
+#include <vector>
 
 static const char COMPONENT_NAME[] = "SoundStreamer";
 
@@ -33,37 +32,6 @@ static const GUID IID_DIRECT_SOUND_RETAIL = {
 // Defined in SoundStreamer.cpp, used by both files.
 extern HACMDRIVER g_FraunhoferDriver;
 void Fdump(unsigned int flags, const char* file, int line, const char* message);
-
-class CSoundStreamer;
-
-class CStreamerInner final : public IDAComponent
-{
-public:
-    CStreamerInner();
-
-    Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
-    unsigned long DACOM_API AddRef() override;
-    unsigned long DACOM_API Release() override;
-
-    void Init(CSoundStreamer* self)
-    {
-        m_RefCount = 1;
-        m_Self = self;
-    }
-
-private:
-    unsigned long m_RefCount;
-    CSoundStreamer* m_Self;
-};
-
-// QueryInterface, AddRef and Release are CDacomComponentFactory's.
-class CSoundStreamerFactory final : public CDacomComponentFactory
-{
-public:
-    CSoundStreamerFactory();
-
-    Genresult DACOM_API CreateInstance(ComponentDesc* desc, void** instance) override;
-};
 
 // StreamingSound::m_State.
 enum StreamState
@@ -184,15 +152,15 @@ public:
 
 // The streamer: IStreamer2 and the aggregate facet; owns the worker thread and the active and
 // pending stream lists.
-class CSoundStreamer final : public IStreamer2, public IAggregateComponent
+class CSoundStreamer final : public CAggregatedComponent<CSoundStreamer, IStreamer2, IAggregateComponent>
 {
 public:
     CSoundStreamer();
     ~CSoundStreamer();
 
-    Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
-    unsigned long DACOM_API AddRef() override;
-    unsigned long DACOM_API Release() override;
+    IDAComponent* FindInterface(const char* iid);
+    // A process has one streamer; a second one is refused with GR_GENERIC.
+    Genresult InitializeFromDescriptor(const AggregatedComponentDesc* desc);
 
     int DACOM_API InitializeDevice(StreamerInitDesc* desc) override;
     void* DACOM_API CreateStream(const char* path, IDAComponent* fileSystem,
@@ -208,7 +176,6 @@ public:
 
     Genresult DACOM_API Initialize() override;
 
-    void BindOuter(AggregatedComponentDesc* desc);
     void ShutdownDevice();
     unsigned long PumpStreams();
     void MovePendingActive();
@@ -222,18 +189,11 @@ private:
     HWND m_Window;
     float m_Gain;
     CRITICAL_SECTION m_Lock;
-    // The original has a vector allocator dword before each of the two lists.
-    StreamingSound** m_ActiveBegin;
-    StreamingSound** m_ActiveEnd;
-    StreamingSound** m_ActiveCap;
-    StreamingSound** m_PendingBegin;
-    StreamingSound** m_PendingEnd;
-    StreamingSound** m_PendingCap;
+    std::vector<StreamingSound*> m_ActiveStreams;
+    std::vector<StreamingSound*> m_PendingStreams;
     HANDLE m_WorkerThread;
     unsigned long m_ThreadFlags;    // StreamerThreadFlag bits
     HANDLE m_WakeEvent;
-    IDAComponent* m_Controlling;
-    CStreamerInner m_Inner;
     DWORD m_DeviceComThread = 0;
     void CloseDeviceCom();
 };
