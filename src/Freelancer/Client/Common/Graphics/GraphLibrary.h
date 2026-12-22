@@ -15,6 +15,7 @@
 // This is an ordinary C++ object, not a DACOM component. IGraph has no virtual destructor.
 
 #include <string>
+#include <vector>
 
 // The {flag, min, max} block every graph carries. Callers build one on the stack and pass it
 // to Evaluate / EvaluateColor to map their own parameter range onto the curve's X range.
@@ -36,7 +37,7 @@ struct GraphRange
 };
 
 // One key: X, then either a float (GRAPH_ELEM_FLOAT) or a dword (GRAPH_ELEM_INTEGER, or
-// GRAPH_ELEM_COLOR packed 0xAARRGGBB). 8 bytes, the stride every CGraphData loop uses.
+// GRAPH_ELEM_COLOR packed 0xAARRGGBB).
 struct GraphPoint
 {
     float x;
@@ -86,11 +87,8 @@ class CGraphData : public IGraph
 public:
     // m_ElemType is left unset: SetData writes it before anything reads it.
     CGraphData();
-    // Memberwise copy (the list's node construct): the name, then the other members verbatim,
-    // so the key buffer is shared, not duplicated.
-    CGraphData(CGraphData const& other);
-    // Free the key buffer, then the name.
-    ~CGraphData();
+    CGraphData(CGraphData const&) = delete;
+    CGraphData& operator=(CGraphData const&) = delete;
 
     char const* GetName() override;
     int GetElemType() override;
@@ -108,12 +106,9 @@ public:
     bool SetName(char const* newName);
 
 private:
-    CGraphData& operator=(CGraphData const&) = delete;
-
     std::string m_Name;
     int m_ElemType;
-    unsigned m_Count;
-    GraphPoint* m_Data;    // malloc/realloc'd, m_Count keys
+    std::vector<GraphPoint> m_Keys;
     GraphRange m_Range;    // clamp is always 0 here (wrap); Min/Max = key X extent
     int m_RefCount;
 };

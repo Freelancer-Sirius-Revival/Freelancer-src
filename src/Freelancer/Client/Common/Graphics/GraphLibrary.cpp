@@ -115,17 +115,13 @@ namespace
     // Add a curve to the library. False when the name is taken or refused.
     bool AddGraph(char const* name, GraphDesc const& desc)
     {
-        for (std::list<CGraphData>::iterator it = s_GraphLibrary.begin();
-             it != s_GraphLibrary.end(); ++it)
+        for (CGraphData& graph : s_GraphLibrary)
         {
-            if (_stricmp(it->GetName(), name) == 0)
+            if (_stricmp(graph.GetName(), name) == 0)
                 return false;
         }
 
-        {
-            CGraphData temp;
-            s_GraphLibrary.push_back(temp);
-        }
+        s_GraphLibrary.emplace_back();
         CGraphData* const graph = &s_GraphLibrary.back();
         if (!graph->SetName(name))
         {
@@ -166,24 +162,11 @@ double GraphRange::Normalize(float t) const
 
 // Retail: 0x00419d20
 CGraphData::CGraphData()
-    : m_Count(0), m_Data(nullptr), m_RefCount(0)
+    : m_RefCount(0)
 {
     m_Range.Clamp = GRAPH_RANGE_WRAP;
     m_Range.Min = 0.0f;
     m_Range.Max = 0.0f;
-}
-
-// Retail: 0x00419f50
-CGraphData::CGraphData(CGraphData const& other)
-    : m_Name(other.m_Name), m_ElemType(other.m_ElemType), m_Count(other.m_Count), m_Data(other.m_Data),
-      m_Range(other.m_Range), m_RefCount(other.m_RefCount)
-{
-}
-
-// Retail: 0x00419100
-CGraphData::~CGraphData()
-{
-    free(m_Data);
 }
 
 // Retail: 0x004191d0
@@ -201,7 +184,7 @@ int CGraphData::GetElemType()
 // Retail: 0x004191e0
 unsigned CGraphData::GetCount()
 {
-    return m_Count;
+    return (unsigned)m_Keys.size();
 }
 
 // Retail: 0x00431680
@@ -215,50 +198,29 @@ GraphRange* CGraphData::GetRange()
 GraphDesc* CGraphData::GetDesc(GraphDesc* out)
 {
     out->ElemType = m_ElemType;
-    out->Count = m_Count;
-    out->Data = m_Data;
+    out->Count = (unsigned)m_Keys.size();
+    out->Data = m_Keys.data();
     return out;
 }
 
-// Replace the keys and recompute their X extent. A zero count leaves the old count and range.
+// Replace the keys and recompute their X extent. Without keys the old extent stays.
 // Retail: 0x00419210
 void CGraphData::SetData(GraphDesc const* desc)
 {
     m_ElemType = desc->ElemType;
-    bool const sameBuffer = desc->Data == m_Data && desc->Count <= m_Count;
-
-    unsigned const newCount = desc->Count;
-    if (newCount != m_Count)
-    {
-        if (newCount != 0)
-        {
-            m_Data = static_cast<GraphPoint*>(realloc(m_Data, newCount * sizeof(GraphPoint)));
-            m_Count = newCount;
-        }
-        else if (m_Data != nullptr)
-        {
-            // Count is left as it was.
-            free(m_Data);
-            m_Data = nullptr;
-        }
-    }
-
-    // A graph without keys (an [IGraph] section without point lines, or a count of 0) has no
-    // key data; its extent is left as it is.
-    if (m_Data == nullptr)
+    // A copy first: desc may lend this graph's own keys (GetDesc).
+    std::vector<GraphPoint> keys(desc->Data, desc->Data + desc->Count);
+    m_Keys.swap(keys);
+    if (m_Keys.empty())
         return;
 
-    if (!sameBuffer)
-        memcpy(m_Data, desc->Data, desc->Count * sizeof(GraphPoint));
-
-    // X extent of the keys, reading m_Count (not desc->Count) keys; unordered takes x.
-    m_Range.Max = m_Data[0].x;
-    m_Range.Min = m_Data[0].x;
-    for (unsigned index = 1; index < m_Count; ++index)
+    // The X extent of the keys; unordered takes x.
+    m_Range.Max = m_Keys[0].x;
+    m_Range.Min = m_Keys[0].x;
+    for (GraphPoint const& key : m_Keys)
     {
-        float const x = m_Data[index].x;
-        m_Range.Min = (m_Range.Min < x) ? m_Range.Min : x;
-        m_Range.Max = (m_Range.Max > x) ? m_Range.Max : x;
+        m_Range.Min = (m_Range.Min < key.x) ? m_Range.Min : key.x;
+        m_Range.Max = (m_Range.Max > key.x) ? m_Range.Max : key.x;
     }
 }
 
@@ -266,7 +228,7 @@ void CGraphData::SetData(GraphDesc const* desc)
 double CGraphData::Evaluate(float t, GraphRange const* caller)
 {
     // A graph without keys evaluates to 0.
-    if (m_Data == nullptr)
+    if (m_Keys.empty())
         return 0.0;
 
     double x;
@@ -286,9 +248,9 @@ double CGraphData::Evaluate(float t, GraphRange const* caller)
 
     int lo;
     int hi;
-    FindBracketingKeys(m_Data, m_Count, x, lo, hi);
-    GraphPoint const& loKey = m_Data[lo];
-    GraphPoint const& hiKey = m_Data[hi];
+    FindBracketingKeys(m_Keys.data(), (unsigned)m_Keys.size(), x, lo, hi);
+    GraphPoint const& loKey = m_Keys[lo];
+    GraphPoint const& hiKey = m_Keys[hi];
 
     double const span = (double)hiKey.x - loKey.x;
     double weight;
@@ -305,7 +267,7 @@ double CGraphData::Evaluate(float t, GraphRange const* caller)
 unsigned CGraphData::EvaluateColor(float t, GraphRange const* caller)
 {
     // A graph without keys evaluates to 0.
-    if (m_Data == nullptr)
+    if (m_Keys.empty())
         return 0;
 
     double x;
@@ -323,9 +285,9 @@ unsigned CGraphData::EvaluateColor(float t, GraphRange const* caller)
 
     int lo;
     int hi;
-    FindBracketingKeys(m_Data, m_Count, x, lo, hi);
-    GraphPoint const& loKey = m_Data[lo];
-    GraphPoint const& hiKey = m_Data[hi];
+    FindBracketingKeys(m_Keys.data(), (unsigned)m_Keys.size(), x, lo, hi);
+    GraphPoint const& loKey = m_Keys[lo];
+    GraphPoint const& hiKey = m_Keys[hi];
 
     double const span = (double)hiKey.x - loKey.x;
     double weight;
@@ -389,7 +351,7 @@ int CGraphData::Release()
 // Retail: 0x00419d50
 bool CGraphData::SetName(char const* newName)
 {
-    if (m_RefCount != 0 || m_Data != nullptr)
+    if (m_RefCount != 0 || !m_Keys.empty())
         return false;
     m_Name.assign(newName);
     AddRef();
@@ -399,14 +361,12 @@ bool CGraphData::SetName(char const* newName)
 // Retail: 0x00419760
 IGraph* GraphLibraryFind(char const* name)
 {
-    for (std::list<CGraphData>::iterator it = s_GraphLibrary.begin(); it != s_GraphLibrary.end();
-         ++it)
+    for (CGraphData& graph : s_GraphLibrary)
     {
-        if (_stricmp(it->GetName(), name) == 0)
+        if (_stricmp(graph.GetName(), name) == 0)
         {
-            IGraph* const graph = &*it;
-            graph->AddRef();
-            return graph;
+            graph.AddRef();
+            return &graph;
         }
     }
 
