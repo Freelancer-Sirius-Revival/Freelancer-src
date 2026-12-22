@@ -1,15 +1,9 @@
-// The particle draw side: the buffer hints, the vertex-buffer thunks, the draw context (begin,
-// submit, end, draw) and the appearance batch lists.
-// Declared in AlDrawContext.h.
-//
 // Retail: alchemy.dll, Src\ALIL\ImpFxDrawContext.cpp and Src\Alchemy\Alchemy.cpp.
 
 #include "Shared.h"
 #include "AlDrawContext.h"
 #include "Render/ICamera.h"
 
-// CGenericFXObjectBase's definition, for the batch links; included here rather than in
-// AlDrawContext.h to avoid an include cycle.
 #include "GenericFXObjectBase.h"
 
 #include <cstdio>
@@ -20,10 +14,8 @@ namespace AlchemyImpl
     // Constants local to this file.
     namespace
     {
-        // The index buffer handle that selects the pipeline's own scratch index buffer
-        // (IRPIndexBuffer::LockIB).
+        // The handle of the pipeline's own index buffer (IRPIndexBuffer::LockIB).
         constexpr std::uintptr_t SCRATCH_INDEX_BUFFER = (std::uintptr_t)-1;
-
     } // namespace
 
     const unsigned int ALCHEMY_VB_FVF = D3DFVF_XYZ | D3DFVF_DIFFUSE | D3DFVF_TEX1;
@@ -33,8 +25,6 @@ namespace AlchemyImpl
         "MORE vertices submitted to vertex buffer, than requested at lock";
     const char MSG_MORE_INDICES[] =
         "MORE indices submitted to vertex buffer, than requested at lock";
-    // The dynamic VB and IB capacity checks of AlDrawContext::Begin. The text names both
-    // overflow cases "vertices".
     const char MSG_MAX_VERTICES_EXCEEDED[] =
         "Max Vertices exceeded\n  (%d) vertices requested from DynamicVB of size %d\n";
     const char MSG_MAX_INDICES_EXCEEDED[] =
@@ -46,7 +36,6 @@ namespace AlchemyImpl
     unsigned long g_DrawMaxIndices = 0;
 
     bool g_InDraw = false;
-    // The Outer of the descriptor IAlchemy::Initialize receives.
     IDAComponent* g_PipelineOuter = nullptr;
     IRenderPipeline* g_RenderPipeline = nullptr;
     ITextureLibrary2* g_TextureLibrary = nullptr;
@@ -54,19 +43,14 @@ namespace AlchemyImpl
     IRPIndexBuffer* g_RpIndexBuffer = nullptr;
     IRPDraw* g_RpDraw = nullptr;
     void* g_VBHandle = nullptr;
-    // The camera given as IAlchemy::DrawNodes's first argument, stored before the node walk.
-    // The draw code reads its position and view transform, e.g. in the dust fade and the
-    // rect appearance's camera-facing axis.
+    // The camera of the draw in progress.
     ICamera* g_DrawCookie = nullptr;
     unsigned long g_DrawCounters[DRAW_COUNTER_COUNT] = {};
     bool g_UseDynamicVB = true;
     bool g_CopyToDynamicVB = true;
 
-
     std::vector<IGenericFx*> g_BatchLists[BATCH_LIST_COUNT];
 
-
-    // One draw context per billboard class, zero-initialised.
     AlDrawContext g_BeamDrawContext = {};
     AlDrawContext g_DustDrawContext = {};
     AlDrawContext g_BasicDrawContext = {};
@@ -75,13 +59,11 @@ namespace AlchemyImpl
     AlDrawContext g_RectDrawContext = {};
     void* g_DrawVBHandle = nullptr;
 
-
     static unsigned long MaxSignedDword(unsigned long left, unsigned long right)
     {
         return (long)left > (long)right ? left : right;
     }
 
-    // The VB hint and draw-context limit have distinct initial values.
     // Retail: 0x06202260
     static void SetAlchemyMaxVertices(unsigned long value)
     {
@@ -95,8 +77,7 @@ namespace AlchemyImpl
         g_DrawMaxIndices = value;
     }
 
-    // Products wrap to 32 bits before the signed comparisons.
-    // Basic/Rect/Perp/Oriented/Dust need a quad per particle, Beam a ring.
+    // One quad per particle, for the beam one ring.
     // Retail: 0x06203480
     void ComputeDrawBufferHints()
     {
@@ -115,7 +96,6 @@ namespace AlchemyImpl
         SetAlchemyMaxVertices(vertices);
         SetAlchemyMaxIndices(indices);
     }
-
 
     Genresult CallSelectVB(IRPVertexBuffer* vb, void* handle)
     {
@@ -138,7 +118,6 @@ namespace AlchemyImpl
         return ib->UnlockIB(handle);
     }
 
-    // AlDrawContext::Draw passes the offset the VB Lock returned as the base vertex index.
     Genresult CallSelectIB(IRPIndexBuffer* ib, void* handle, unsigned int baseVertexIndex)
     {
         if (ib == nullptr)
@@ -155,9 +134,7 @@ namespace AlchemyImpl
                                                                   startIndex, count);
     }
 
-    // A vertex count above the requested count (signed) returns the requested count and
-    // writes nothing; otherwise the vertex is written, the write pointer and the count
-    // advance, and the count before the increment is returned.
+    // Returns the index of the vertex. Writes nothing when the requested number is reached.
     // Retail: 0x06208aa0
     unsigned short AlDrawContext::SubmitVertex(float x, float y, float z, unsigned long diffuse,
                                                float u, float v)
@@ -177,8 +154,8 @@ namespace AlchemyImpl
         return (unsigned short)count;
     }
 
-    // Two triangles (i0, i1, i2) and (i2, i1, i3). The last index offset may equal
-    // the requested index count (signed comparison).
+    // Two triangles: (i0, i1, i2) and (i2, i1, i3). Writes nothing when they exceed the requested
+    // number.
     // Retail: 0x06208b50
     void AlDrawContext::SubmitQuadIndices(unsigned short i0, unsigned short i1, unsigned short i2,
                                           unsigned short i3)
@@ -196,8 +173,7 @@ namespace AlchemyImpl
         m_LockedIndices = index + QUAD_INDEX_COUNT;
     }
 
-    // One triangle. The last index offset may equal the requested index count
-    // (signed comparison).
+    // Writes nothing when the triangle exceeds the requested number.
     // Retail: 0x06208b00
     void AlDrawContext::SubmitTriangleIndices(unsigned short i0, unsigned short i1, unsigned short i2)
     {
@@ -211,11 +187,8 @@ namespace AlchemyImpl
         m_LockedIndices = index + TRIANGLE_INDEX_COUNT;
     }
 
-    // The requested counts are stored before the capacity checks (signed comparisons); an
-    // overflow reports through FDUMP and returns false, leaving the counters and the locked
-    // pointers as they were. Otherwise the VB handle goes to g_DrawVBHandle (one module
-    // global shared by the six contexts), the counters and offsets are reset, and the VB
-    // and the IB are locked, both always. True only when both locks succeed.
+    // Locks the vertex and the index buffer. False when a lock fails or the draw is too large for
+    // the buffers.
     // Retail: 0x06240f50
     bool AlDrawContext::Begin(unsigned long primitive, unsigned long verts, unsigned long indices)
     {
@@ -256,9 +229,8 @@ namespace AlchemyImpl
         return vbLock >= 0 && ibLock >= 0;
     }
 
-    // Without Begin: FDUMP and return 0. Unlocks the VB and the IB; more vertices or more
-    // indices than requested (signed comparisons) report through FDUMP and zero
-    // m_IndexCount. Returns m_IndexCount.
+    // Unlocks both buffers. Returns the number of indices to draw, 0 when more was written than
+    // requested.
     // Retail: 0x06241070
     unsigned long AlDrawContext::End()
     {
@@ -283,9 +255,7 @@ namespace AlchemyImpl
         return m_IndexCount;
     }
 
-    // Inside Begin: FDUMP and return GR_GENERIC. A failed VB or IB select returns GR_OK
-    // without drawing; the VB offset is the base vertex index and the IB offset the start
-    // index of DrawIndexedPrimitive.
+    // GR_OK also when a buffer cannot be selected and nothing is drawn.
     // Retail: 0x06241180
     Genresult AlDrawContext::Draw()
     {
@@ -310,7 +280,7 @@ namespace AlchemyImpl
             list.clear();
     }
 
-    // Also the body of IAlchemy::EnqueueAppearance. listIndex must be below BATCH_LIST_COUNT.
+    // listIndex must be below BATCH_LIST_COUNT.
     // Retail: 0x06201c70
     Genresult EnqueueAppearanceToList(unsigned long listIndex, IDAComponent* appearance)
     {
@@ -318,8 +288,7 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // Draws each list with one draw call, which its first appearance begins and ends. EndDraw calls
-    // it when the batcher is on.
+    // One draw call per list, which the first appearance in the list begins and ends.
     // Retail: 0x06201cc0
     void FlushAppearanceBatches()
     {

@@ -1,4 +1,4 @@
-// CFXRectAppearance, the node-local rectangle appearance.
+// CFXRectAppearance, rectangles along the velocity of each particle.
 //
 // Retail: alchemy.dll.
 
@@ -8,8 +8,6 @@
 
 namespace AlchemyImpl
 {
-    // Rect appearance: one node-local rectangle per particle along its velocity. List-driven
-    // (see FXBillboardAppearance.h).
     class CFXRectAppearance final : public CFXBillboardAppearance
     {
     public:

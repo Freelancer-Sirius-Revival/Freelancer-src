@@ -1,6 +1,4 @@
-// The billboard appearances' common part: the helpers the appearance sources share, the six
-// billboard classes with their tables, CFXBillboardPropertySet, CFXBillboardAppearance
-// and the descriptor builders of the billboard sets. Declared in FXBillboardAppearance.h.
+// The six billboard classes with their properties, and the draw they share.
 //
 // Retail: alchemy.dll.
 
@@ -17,7 +15,6 @@
 
 namespace AlchemyImpl
 {
-    // The frame's texture positions, mirrored as the flip properties say.
     static void FlipFrame(unsigned long flags, TextureFrame* frame)
     {
         if ((flags & APP_FLAG_FLIP_TEX_U) != 0)
@@ -50,41 +47,39 @@ namespace AlchemyImpl
     {
         typedef CAppearanceRampDescriptor CSet;
 
-        // The property hashes of the billboard sets, with the property names of the class
-        // tables below.
-        const unsigned long BASIC_TRI_TEXTURE_HASH = 0xF863872E;           // BasicApp_TriTexture
-        const unsigned long BASIC_QUAD_TEXTURE_HASH = 0xF87B5FD5;          // BasicApp_QuadTexture
-        const unsigned long BASIC_MOTION_BLUR_HASH = 0xE91467F1;           // BasicApp_MotionBlur
-        const unsigned long BILLBOARD_COLOR_HASH = 0x048767E8;             // BasicApp_Color
-        const unsigned long BASIC_ALPHA_HASH = 0x04FC9016;                 // BasicApp_Alpha
-        const unsigned long BASIC_SIZE_HASH = 0xF7C2EBA9;                  // BasicApp_Size
-        const unsigned long BASIC_H_TO_V_ASPECT_HASH = 0xE0E97650;         // BasicApp_HToVAspect
-        const unsigned long BASIC_ROTATE_HASH = 0x05DB630E;                // BasicApp_Rotate
-        const unsigned long BILLBOARD_TEX_NAME_HASH = 0x1BA23359;          // BasicApp_TexName
-        const unsigned long BILLBOARD_BLEND_INFO_HASH = 0x1506EB6C;        // BasicApp_BlendInfo
-        const unsigned long BASIC_USE_COMMON_TEX_FRAME_HASH = 0xE2F60EEB;  // BasicApp_UseCommonTexFrame
-        const unsigned long BASIC_TEX_FRAME_HASH = 0x015A6F47;             // BasicApp_TexFrame
-        const unsigned long BASIC_COMMON_TEX_FRAME_HASH = 0xF52B8DD5;      // BasicApp_CommonTexFrame
-        const unsigned long BASIC_FLIP_TEX_U_HASH = 0xF3D52EE4;            // BasicApp_FlipTexU
-        const unsigned long BASIC_FLIP_TEX_V_HASH = 0xE8DC7F5E;            // BasicApp_FlipTexV
-        const unsigned long RECT_CENTER_ON_POS_HASH = 0xFB7958C1;          // RectApp_CenterOnPos
-        const unsigned long RECT_VIEWING_ANGLE_FADE_HASH = 0xF9FEBF0D;     // RectApp_ViewingAngleFade
-        const unsigned long RECT_SCALE_HASH = 0xFBA203B8;                  // RectApp_Scale
-        const unsigned long RECT_LENGTH_HASH = 0xE48DDAE2;                 // RectApp_Length
-        const unsigned long RECT_WIDTH_HASH = 0x1266735F;                  // RectApp_Width
-        const unsigned long ORIENTED_HEIGHT_HASH = 0xF267B8E1;             // OrientedApp_Height
-        const unsigned long ORIENTED_WIDTH_HASH = 0xFA03992F;              // OrientedApp_Width
-        const unsigned long BEAM_DISABLE_PLACE_HOLDER_HASH = 0x08508C35;   // BeamApp_DisablePlaceHolder
-        const unsigned long BEAM_DUPE_FIRST_PARTICLE_HASH = 0xE8B8CDE7;    // BeamApp_DupeFirstParticle
-        const unsigned long BEAM_LINE_APPEARANCE_HASH = 0x1C65B7B9;        // BeamApp_LineAppearance
+        // The CRCs of the property names.
+        const unsigned long BASIC_TRI_TEXTURE_HASH = 0xF863872E;
+        const unsigned long BASIC_QUAD_TEXTURE_HASH = 0xF87B5FD5;
+        const unsigned long BASIC_MOTION_BLUR_HASH = 0xE91467F1;
+        const unsigned long BILLBOARD_COLOR_HASH = 0x048767E8;
+        const unsigned long BASIC_ALPHA_HASH = 0x04FC9016;
+        const unsigned long BASIC_SIZE_HASH = 0xF7C2EBA9;
+        const unsigned long BASIC_H_TO_V_ASPECT_HASH = 0xE0E97650;
+        const unsigned long BASIC_ROTATE_HASH = 0x05DB630E;
+        const unsigned long BILLBOARD_TEX_NAME_HASH = 0x1BA23359;
+        const unsigned long BILLBOARD_BLEND_INFO_HASH = 0x1506EB6C;
+        const unsigned long BASIC_USE_COMMON_TEX_FRAME_HASH = 0xE2F60EEB;
+        const unsigned long BASIC_TEX_FRAME_HASH = 0x015A6F47;
+        const unsigned long BASIC_COMMON_TEX_FRAME_HASH = 0xF52B8DD5;
+        const unsigned long BASIC_FLIP_TEX_U_HASH = 0xF3D52EE4;
+        const unsigned long BASIC_FLIP_TEX_V_HASH = 0xE8DC7F5E;
+        const unsigned long RECT_CENTER_ON_POS_HASH = 0xFB7958C1;
+        const unsigned long RECT_VIEWING_ANGLE_FADE_HASH = 0xF9FEBF0D;
+        const unsigned long RECT_SCALE_HASH = 0xFBA203B8;
+        const unsigned long RECT_LENGTH_HASH = 0xE48DDAE2;
+        const unsigned long RECT_WIDTH_HASH = 0x1266735F;
+        const unsigned long ORIENTED_HEIGHT_HASH = 0xF267B8E1;
+        const unsigned long ORIENTED_WIDTH_HASH = 0xFA03992F;
+        const unsigned long BEAM_DISABLE_PLACE_HOLDER_HASH = 0x08508C35;
+        const unsigned long BEAM_DUPE_FIRST_PARTICLE_HASH = 0xE8B8CDE7;
+        const unsigned long BEAM_LINE_APPEARANCE_HASH = 0x1C65B7B9;
 
-        // The transform property hashes for which GetPropTransform hands out
-        // LocalTransform: the oriented set's MeshApp_ParticleTransform, and the beam set's,
-        // whose name is not known.
+        // The property LocalTransform: MeshApp_ParticleTransform in the oriented set. The name in
+        // the beam set is not known.
         const unsigned long ORIENTED_PARTICLE_TRANSFORM_HASH = 0xF0004D58;
         const unsigned long BEAM_TRANSFORM_HASH = 0x0BA0B3BB;
 
-        // Bool tables (GetPropBool and SetPropBool test the same hashes in the same order).
+        // The bool properties.
         const DescriptorFlagBit BASIC_FLAGS[] = {
             {BASIC_TRI_TEXTURE_HASH, APP_FLAG_TRI_TEXTURE},         {BASIC_QUAD_TEXTURE_HASH, APP_FLAG_QUAD_TEXTURE},
             {BASIC_MOTION_BLUR_HASH, APP_FLAG_MOTION_BLUR},         {BASIC_USE_COMMON_TEX_FRAME_HASH, APP_FLAG_USE_COMMON_TEX_FRAME},
@@ -112,8 +107,7 @@ namespace AlchemyImpl
             {BASIC_FLIP_TEX_U_HASH, APP_FLAG_FLIP_TEX_U},
             {BASIC_FLIP_TEX_V_HASH, APP_FLAG_FLIP_TEX_V},
         };
-        // Hashes 0x03503B61 (name not known), BASIC_USE_COMMON_TEX_FRAME_HASH and 0x0ABE0402
-        // (name not known) share the tail that reads 0 or leaves Flags alone and returns GR_OK.
+        // The names of the two hashes without a constant are not known.
         const DescriptorFlagBit BEAM_FLAGS[] = {
             {BEAM_DISABLE_PLACE_HOLDER_HASH, APP_FLAG_BEAM_DISABLE_PLACE_HOLDER}, {BEAM_DUPE_FIRST_PARTICLE_HASH, APP_FLAG_BEAM_DUPE_FIRST_PARTICLE},
             {BEAM_LINE_APPEARANCE_HASH, APP_FLAG_BEAM_LINE_APPEARANCE},     {BASIC_QUAD_TEXTURE_HASH, APP_FLAG_QUAD_TEXTURE},
@@ -121,7 +115,7 @@ namespace AlchemyImpl
             {0x0ABE0402u, 0x0},
         };
 
-        // GetPropSingleRampRamp tables.
+        // The ramp properties.
         const BillboardRampSlot BASIC_SINGLE_RAMPS[] = {
             {BASIC_ALPHA_HASH, &CSet::AlphaRamp},
             {BASIC_SIZE_HASH, &CSet::PrimarySizeRamp},
@@ -156,15 +150,13 @@ namespace AlchemyImpl
             {BASIC_TEX_FRAME_HASH, &CSet::FrameRamp},
         };
 
-        // GetPropAnimatedSingleRamp tables: BasicApp_CommonTexFrame in all six, handed out
-        // from a field that differs by class.
+        // BasicApp_CommonTexFrame, which the basic set keeps in another member.
         const BillboardRampSlot BASIC_ANIMATED_RAMPS[] = {{BASIC_COMMON_TEX_FRAME_HASH, &CSet::FrameRamp}};
         const BillboardRampSlot COMMON_TEX_FRAME_ANIMATED_RAMPS[] = {
             {BASIC_COMMON_TEX_FRAME_HASH, &CSet::CommonTexFrameRamp}};
         const BillboardRampSlot AXIS_OVERRIDE_ANIMATED_RAMPS[] = {
             {BASIC_COMMON_TEX_FRAME_HASH, &CSet::AxisOverrideRamp}};
 
-        // The class tables, walked after the base table.
         const NodePropertyRow BASIC_PROPERTY_ROWS[] = {
             {"Appearance_LODCurve", APPEARANCE_LOD_CURVE_HASH, FX_PROP_SINGLE_RAMP_RAMP, 0.0f, 100.0f},
             {"BasicApp_TriTexture", BASIC_TRI_TEXTURE_HASH, FX_PROP_BOOL, 0.0f, 0.0f},
@@ -270,23 +262,16 @@ namespace AlchemyImpl
         {
             return n;
         }
-
     } // namespace
 
-    // ---- The six billboard set builders ----
-    // Each runs CFXAppearancePropertySet's constructor first (the Appearance_LODCurve
-    // ramp), zeroes Flags, TextureCRC and its ramp slots, seeds BlendInfo {5, 2}
-    // (CAppearanceRampDescriptor's constructor), then builds ColorRamp (a CRampColorRamp of
-    // {0.8, 0.8, 0.8}) and its own list; each step first releases what its slot holds (the
-    // set is new: nothing). Nested scalar ramps are one-key CRampSingleRamps unless noted.
-    // The colour ramp comes first in all six.
+    // ---- The property values of new nodes ----
     static void BuildDescriptorHead(CAppearanceRampDescriptor& descriptor)
     {
         const float grey[3] = {DEFAULT_COLOR_KEY_GREY, DEFAULT_COLOR_KEY_GREY, DEFAULT_COLOR_KEY_GREY};
         MakeRampColorRamp(grey, &descriptor.ColorRamp);
     }
 
-    // Basic uses TexFrameRamp for rotation and CommonTexFrameRamp for aspect ratio.
+    // Basic uses TexFrameRamp for the rotation and CommonTexFrameRamp for the aspect ratio.
     // Retail: 0x06215570
     static void BuildBasicDescriptorRamps(CAppearanceRampDescriptor& descriptor)
     {
@@ -300,7 +285,6 @@ namespace AlchemyImpl
         descriptor.Flags = 0;
     }
 
-    // Also the ramp part of BuildOrientedDescriptorRamps.
     // Retail: 0x06237840
     static void BuildRectDescriptorRamps(CAppearanceRampDescriptor& descriptor)
     {
@@ -314,7 +298,6 @@ namespace AlchemyImpl
         descriptor.Flags = 0;
     }
 
-    // Perp's builder.
     // Retail: 0x062323a0
     static void BuildPerpDescriptorRamps(CAppearanceRampDescriptor& descriptor)
     {
@@ -326,8 +309,6 @@ namespace AlchemyImpl
         descriptor.Flags = 0;
     }
 
-    // The rect list, then a fresh CFXAnimatedTransform. The descriptor holds its only
-    // reference.
     // Retail: 0x0622b3e0
     static void BuildOrientedDescriptorRamps(CAppearanceRampDescriptor& descriptor)
     {
@@ -335,7 +316,6 @@ namespace AlchemyImpl
         descriptor.LocalTransform = new CFXAnimatedTransform();
     }
 
-    // The descriptor holds the only reference to the transform.
     // Retail: 0x06204670
     static void BuildBeamDescriptorRamps(CAppearanceRampDescriptor& descriptor)
     {
@@ -350,9 +330,6 @@ namespace AlchemyImpl
         descriptor.Flags = APP_FLAG_QUAD_TEXTURE;
     }
 
-    // GetPropTransform: basic / rect / perp / dust use the base getter alone; oriented
-    // (ORIENTED_PARTICLE_TRANSFORM_HASH) and beam (BEAM_TRANSFORM_HASH) hand out
-    // LocalTransform first.
     const BillboardClass BASIC_CLASS = {
         BASIC_FLAGS, CountOf(BASIC_FLAGS),
         BASIC_SINGLE_RAMPS, CountOf(BASIC_SINGLE_RAMPS),
@@ -396,7 +373,6 @@ namespace AlchemyImpl
         &BuildBeamDescriptorRamps, nullptr,
         &g_PoolBeam, &g_BeamDrawContext, BATCH_LIST_BEAM, false};
 
-    // The name every texture key and the TexName getter hand out.
     const char TEX_NAME_UNKNOWN[] = "???";
 
     // ---- CFXBillboardPropertySet ----
@@ -406,8 +382,6 @@ namespace AlchemyImpl
     {
     }
 
-    // The first row with the hash wins; the setter tests the value's low byte. A row with
-    // mask 0 reads 0 and ignores a set.
     // Retail: 0x06215930
     Genresult DACOM_API CFXBillboardPropertySet::GetPropBool(unsigned long hash, unsigned char* out)
     {
@@ -449,7 +423,6 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // Set the source and destination blend factors in draw order.
     // Retail: 0x06218b90
     Genresult DACOM_API CFXBillboardPropertySet::SetPropPair(unsigned long hash,
                                                              const unsigned long* in2)
@@ -461,7 +434,6 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // Only the CRC is kept, so TexName reads back as "???".
     // Retail: 0x06218c60
     Genresult DACOM_API CFXBillboardPropertySet::GetPropName(unsigned long hash, const char** out)
     {
@@ -495,7 +467,6 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // Past the last case it falls back to the base getter (Appearance_LODCurve).
     // Retail: 0x06215b50
     Genresult DACOM_API CFXBillboardPropertySet::GetPropSingleRampRamp(unsigned long hash,
                                                                        INestedSingleRamp** out)
@@ -528,8 +499,6 @@ namespace AlchemyImpl
         return GR_ALE_CREATE_FAIL;
     }
 
-    // LocalTransform first, then the base getter. Only beam and oriented have a copy of
-    // their own; the address is beam's.
     // Retail: 0x0620db40
     Genresult DACOM_API CFXBillboardPropertySet::GetPropTransform(unsigned long hash,
                                                                   IAnimatedTransform** out)
@@ -543,7 +512,6 @@ namespace AlchemyImpl
         return CFXNodePropertySet::GetPropTransform(hash, out);
     }
 
-    // The base table first; a non-zero result is returned, else the class table.
     // Retail: 0x06218cd0
     int DACOM_API CFXBillboardPropertySet::EnumerateProps(NodePropertyRowCallback callback,
                                                           void* context)
@@ -561,13 +529,10 @@ namespace AlchemyImpl
     {
     }
 
-    // The draws read the set through m_Descriptor, the creators' cache of the set pointer.
     void CFXBillboardAppearance::OnPropertySetChanged()
     {
         m_Descriptor = static_cast<CAppearanceRampDescriptor*>(m_PropertySet);
     }
-
-    // The Retail lines of the node functions below name basic's copy.
 
     // Retail: 0x06215e80
     void CFXBillboardAppearance::CreatePropertySet()
@@ -577,7 +542,6 @@ namespace AlchemyImpl
         AdoptPropertySet(set);
     }
 
-    // The new node shares the property set of this one.
     // Retail: 0x06215d80
     Genresult DACOM_API CFXBillboardAppearance::CloneNode(IDAComponent** out)
     {
@@ -646,7 +610,7 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // Nothing is drawn when the fill wrote no vertices.
+    // Draws nothing when no vertices were written.
     // Retail: 0x062193b0
     Genresult DACOM_API CFXBillboardAppearance::EndBatchedDraw()
     {
@@ -714,7 +678,7 @@ namespace AlchemyImpl
             return;
         }
 
-        // Common frames follow the node's age. Per-particle frames follow each particle's lifetime.
+        // The common frame follows the age of the node.
         const float position = (float)EvalRamp(m_Descriptor->*m_Class->CommonFrameRamp, m_Age);
         if (m_Texture.GetFrameCount() != 1 && m_Texture.GetHandle() != FXTextureWrapper::NO_HANDLE)
         {

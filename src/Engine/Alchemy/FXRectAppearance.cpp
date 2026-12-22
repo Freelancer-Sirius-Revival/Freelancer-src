@@ -1,6 +1,3 @@
-// CFXRectAppearance: the node-local rectangle per particle and its bounds.
-// Declared in FXRectAppearance.h.
-//
 // Retail: alchemy.dll.
 
 #include "FXRectAppearance.h"
@@ -24,7 +21,7 @@ namespace AlchemyImpl
         return new (std::nothrow) CFXRectAppearance();
     }
 
-    // A particle's radius is the longer side of its rectangle.
+    // The radius around a particle is the longer side of its rectangle.
     // Retail: 0x06238280
     Genresult DACOM_API CFXRectAppearance::GetBoundingSphere(BoundingSphere* outSphere)
     {
@@ -36,8 +33,8 @@ namespace AlchemyImpl
         });
     }
 
-    // Align each rectangle with its velocity. Motion blur adds length proportional to speed.
-    // Centred rectangles extend in both directions; others start at the particle.
+    // Motion blur makes the rectangle longer with the speed. Without APP_FLAG_CENTER_ON_POS it
+    // starts at the particle.
     // Retail: 0x06238a70
     void CFXRectAppearance::FillGeometry()
     {
@@ -78,7 +75,7 @@ namespace AlchemyImpl
             if (frameLookup)
                 UpdateParticleFrame(m_Descriptor->FrameRamp, lifeShare, lastFrame, &frame);
 
-            // The rectangle turns its broad side to the camera; seen along its flight it has none.
+            // The broad side faces the camera. Seen along its flight, a rectangle has none.
             const Vector side = Cross(direction, view);
             const float sideLength = Length(side);
             if (sideLength <= TINY_LENGTH)

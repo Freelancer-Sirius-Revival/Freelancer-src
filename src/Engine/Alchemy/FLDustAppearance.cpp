@@ -1,6 +1,3 @@
-// CFLDustAppearance: the camera-space dust streaks, their update, spawn, bounds and draw.
-// Declared in FLDustAppearance.h.
-//
 // Retail: alchemy.dll.
 
 #include "FLDustAppearance.h"
@@ -19,14 +16,14 @@ namespace AlchemyImpl
     // Constants local to this file.
     namespace
     {
-        // A dust particle is drawn only when its position and its last position both lie
-        // at least this far in front of the camera (view z at or below it).
+        // A particle is drawn when its last and its present position are this far in front of the
+        // camera. The view looks along -z.
         constexpr float MAX_VIEW_Z = -1.0f;
-        // Below this projection of the camera motion the streak runs along the view y axis.
+        // The streak runs along the y axis of the view when the camera's motion is seen shorter
+        // than this.
         constexpr float MIN_STREAK_PROJECTION = 0.025f;
     } // namespace
 
-    // m_ViewXform starts as identity, m_LastDt at 0.05, the camera position and step at 0.
     // Retail: 0x0620f4e0
     CFLDustAppearance::CFLDustAppearance()
         : CFXBillboardAppearance("FLDustAppearance", &DUST_CLASS),
@@ -49,7 +46,7 @@ namespace AlchemyImpl
         return CFXBillboardAppearance::UpdateNode(dt);
     }
 
-    // Without Appearance_LODCurve: the draw does not scale with it either.
+    // Without the scale of Appearance_LODCurve, which the draw does not use either.
     // Retail: 0x0620f830
     Genresult DACOM_API CFLDustAppearance::GetBoundingSphere(BoundingSphere* outSphere)
     {
@@ -58,7 +55,7 @@ namespace AlchemyImpl
         });
     }
 
-    // The particle's first streak starts where the last draw's camera sees the spawn point.
+    // The first streak starts at the place where the last draw would have shown the particle.
     // Retail: 0x06212700
     Genresult DACOM_API CFLDustAppearance::SpawnParticle(const ParticleSpawn* spawn, float age, float duration)
     {
@@ -68,9 +65,8 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // Dust is brightest when the camera moves with FADE_NEAR units per second and fades out
-    // towards standstill and FADE_FAR. A jump of the distance per frame (cameraStep against
-    // m_LastCameraStep) also fades it out, between JERK_LOW and JERK_HIGH.
+    // Dust is brightest when the camera moves with FADE_NEAR units per second. It fades out towards
+    // standstill and FADE_FAR, and when the speed changes much from one frame to the next.
     float CFLDustAppearance::ComputeFade(float cameraStep) const
     {
         const float FADE_NEAR = 100.0f;
@@ -89,8 +85,7 @@ namespace AlchemyImpl
         return jerk > JERK_LOW ? fade * (JERK_HIGH - jerk) / (JERK_HIGH - JERK_LOW) : fade;
     }
 
-    // One streak through viewPos, along the particle's way since the last draw as the camera
-    // sees it.
+    // Along the way of the particle since the last draw, as the camera sees it.
     void CFLDustAppearance::StoreStreak(const PooledDustParticle* particle, const Vector& viewPos,
                                         const TextureFrame& frame)
     {
@@ -120,8 +115,7 @@ namespace AlchemyImpl
                    QuadTextureOrder::V_CHANGES_FIRST);
     }
 
-    // Keeps the view transform and the camera's position and step of this draw for the next one,
-    // also when nothing was drawn. Also counts a draw of a node without particles.
+    // Keeps the camera of this draw for the next one, also when nothing was drawn.
     // Retail: 0x0620fcb0
     Genresult DACOM_API CFLDustAppearance::DrawOrEnqueue()
     {
@@ -141,8 +135,7 @@ namespace AlchemyImpl
         return CFXBillboardAppearance::DrawOrEnqueue();
     }
 
-    // Streaks run from the particle's position in the last draw (LastViewPos, updated for every
-    // particle, drawn or not).
+    // LastViewPos is updated for every particle, drawn or not.
     void CFLDustAppearance::FillGeometry()
     {
         TextureFrame frame;

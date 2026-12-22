@@ -1,4 +1,4 @@
-// CFXParticleAppearance, whose particles own child effects, and its particle record.
+// CFXParticleAppearance, whose particles are effects themselves.
 //
 // Retail: alchemy.dll.
 
@@ -8,37 +8,28 @@
 
 namespace AlchemyImpl
 {
-    // A g_PoolParticle record on a particle appearance's list (the 3-word child-pool list,
-    // not the billboard list). It owns two child effects created through
-    // IFxEffectLibrary::CreateEffect: the life effect (ParticleApp_LifeName) at spawn and the
-    // death effect (ParticleApp_DeathName) once the record has aged out. SpawnParticle fills
-    // the PooledParticle members after the links and the two effects on the new record, then
-    // BlendQuat..Blend on the list tail.
+    // A particle of g_PoolParticle. It holds references to its life effect, which starts with the
+    // particle, and to its death effect, which starts when the particle's life is over.
     struct ParticleAppRecord : PooledParticle
     {
-        Quaternion BlendQuat;   // w x y z: the SmoothRotation slerp state
-        Quaternion VelQuat;     // w x y z: orientation from the velocity
+        Quaternion BlendQuat;   // the smoothed orientation
+        Quaternion VelQuat;     // the orientation along the velocity
         float Blend;
         IFxEffect* LifeEffect;
         IFxEffect* DeathEffect;
     };
 
-    // Particle appearance: each particle is a ParticleAppRecord whose life and death effects
-    // are ordinary child effects. The appearance draws nothing itself.
+    // Draws nothing itself: every particle is an effect.
     class CFXParticleAppearance final : public CGenericFXObjectBase
     {
     public:
         CFXParticleAppearance();
 
-        // Death effects, then the shared compose.
         Genresult DACOM_API ComposeNodeTransform(void* deltaBits, const Transform* parent) override;
-        // Age, fields, records.
         Genresult DACOM_API UpdateNode(float dt) override;
         Genresult DACOM_API SetNodeOuterTime(float outerTime) override;
         Genresult DACOM_API SetNodeLODInput(float lodInput) override;
-        // The children's bounds merged.
         Genresult DACOM_API GetBoundingSphere(BoundingSphere* outSphere) override;
-        // Spawn one record + life effect.
         Genresult DACOM_API SpawnParticle(const ParticleSpawn* spawn, float age, float duration) override;
 
         Genresult DACOM_API GetQueuedVertCount(unsigned long* out) override;
@@ -47,7 +38,6 @@ namespace AlchemyImpl
         Genresult DACOM_API CloneNode(IDAComponent** out) override;
 
     protected:
-        // The set is a CFXParticleAppearancePropertySet (AlchemyInternal.h).
         void CreatePropertySet() override;
         void OnPropertySetChanged() override;
 
@@ -59,13 +49,12 @@ namespace AlchemyImpl
             return m_ParticlePropertySet;
         }
 
-        // Borrowed typed cache of the adopted set; clones read the source after callbacks.
+        // m_PropertySet by its own type.
         CFXParticleAppearancePropertySet* m_ParticlePropertySet;
 
-        // Move, orient, hand the life effect its transform.
+        // Moves the particle and passes its transform to the life effect.
         void IntegrateRecord(PooledParticle* record, float dt);
-        // On the node's list: unlink, tear the record down (inside
-        // ReleaseAppearancePoolItem) and give it back to the pool. Returns the next record.
+        // Removes a particle with its effects. Returns the next one.
         PooledParticle* EraseRecord(PooledParticle* record);
     };
 

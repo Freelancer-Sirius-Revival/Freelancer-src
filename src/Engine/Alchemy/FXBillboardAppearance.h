@@ -1,8 +1,5 @@
-// The appearance leaves' common declarations: the billboard classes,
-// CFXBillboardPropertySet, CFXBillboardAppearance (the base of the six billboard leaves) and the
-// helpers the appearance sources share. Each leaf has its own
-// header (FXBasicAppearance.h, FXRectAppearance.h, FXPerpAppearance.h, FXOrientedAppearance.h,
-// FLDustAppearance.h, FLBeamAppearance.h, FXMeshAppearance.h, FXParticleAppearance.h).
+// What the six billboard appearances share: CFXBillboardPropertySet, CFXBillboardAppearance and
+// their helpers.
 //
 // Retail: alchemy.dll.
 
@@ -12,49 +9,28 @@
 #include "GenericFXObjectBase.h"
 #include "X86Math/X86Math.h"
 
-// Each appearance's properties live in its property set (AlchemyInternal.h): the six
-// billboards in a CAppearanceRampDescriptor behind CFXBillboardPropertySet's table-driven
-// getters, particle and mesh in their own sets. CreatePropertySet creates the set (run by
-// InitializeFromDescriptor); clones share the archetype's.
-//
-// Particle list: each node has one list, CGenericFXObjectBase::m_InstanceListHead /
-// m_InstanceListTail / m_LiveInstanceCount, filled by SpawnListParticle from SpawnParticle
-// and aged by UpdateNode. SpawnParticle takes (spawn, age, duration); the
-// particle keeps Age, Duration and 1 / Duration. The billboards draw from their
-// class's pool (BillboardClass::Pool). Mesh and
-// particle use a different 3-word {link, ?, pool} child pool with no count word.
-//
-// None of the eight overrides Release. The six billboard classes compose their node transform
-// with CGenericFXObjectBase::ComposeNodeTransform. Dust and beam have their own spawns.
 namespace AlchemyImpl
 {
-    // One case of a billboard set's GetPropSingleRampRamp or GetPropAnimatedSingleRamp: the
-    // hash and the set field it hands out, AddRef'd.
+    // A ramp property and the member that holds the ramp.
     struct BillboardRampSlot
     {
         unsigned long Hash;
         INestedSingleRamp* CAppearanceRampDescriptor::*Field;
     };
 
-    // What one billboard set class (basic, rect, perp, oriented, dust, beam) knows about
-    // its properties; the six sets share every getter body but these tables. Filled per
-    // class in FXBillboardAppearance.cpp.
+    // What differs between the six billboard classes besides their geometry.
     struct BillboardClass
     {
-        // The Flags bit table (GetPropBool / SetPropBool).
+        // The bool properties.
         const DescriptorFlagBit* Flags;
         unsigned long FlagCount;
-        // GetPropSingleRampRamp: first match wins; no match -> the base getter
-        // (Appearance_LODCurve).
         const BillboardRampSlot* SingleRamps;
         unsigned long SingleRampCount;
-        // GetPropAnimatedSingleRamp: first match wins; no match -> GR_ALE_CREATE_FAIL.
         const BillboardRampSlot* AnimatedRamps;
         unsigned long AnimatedRampCount;
-        // GetPropTransform: this hash -> LocalTransform AddRef'd, any other -> the base
-        // getter; 0 = the base getter only.
+        // The property that is LocalTransform; 0 for a class without one.
         unsigned long LocalTransformHash;
-        // EnumerateProps: the class table walked after the base one.
+        // The properties besides those of every node.
         const NodePropertyRow* Rows;
         // Fills the property set of a new node.
         void (*BuildDescriptor)(CAppearanceRampDescriptor& descriptor);
@@ -70,9 +46,7 @@ namespace AlchemyImpl
         bool CameraSpaceVertices;
     };
 
-    // The six billboard set classes (CAppearanceRampDescriptor's layout). The Retail lines in
-    // the .cpp name basic's copy of each getter. The int getters fail and the float getters
-    // are the base set's in all six.
+    // The property set of all six billboard classes.
     class CFXBillboardPropertySet final : public CAppearanceRampDescriptor
     {
     public:
@@ -96,8 +70,7 @@ namespace AlchemyImpl
         const BillboardClass* m_Class;
     };
 
-    // The six billboard appearances: the node part. m_Descriptor is m_PropertySet typed. A leaf
-    // adds its geometry and its bounds; what else differs is in its BillboardClass.
+    // The base of the six billboard appearances. A derived class adds its geometry and its bounds.
     class CFXBillboardAppearance : public CGenericFXObjectBase
     {
     public:
@@ -107,9 +80,9 @@ namespace AlchemyImpl
         Genresult DACOM_API SpawnParticle(const ParticleSpawn* spawn, float age, float duration) override;
         Genresult DACOM_API UpdateNode(float dt) override;
 
-        // Draws the node, or queues it on its class's list when the material batcher is on.
+        // Draws the node, or queues it when the material batcher is on and the class has a batch
+        // list.
         Genresult DACOM_API DrawOrEnqueue() override;
-        // The steps of a draw, for one node or for a batch.
         Genresult DACOM_API BeginBatchedDraw(unsigned long verts, unsigned long indices) override;
         Genresult DACOM_API FillBatchedGeometry() override;
         Genresult DACOM_API EndBatchedDraw() override;
@@ -134,7 +107,6 @@ namespace AlchemyImpl
         {
             return ramp->Eval(m_AppearanceOuterTime, lifeShare);
         }
-        // Appearance_LODCurve at the node's level of detail.
         float GetLODScale() const;
         // The position of the camera that draws, in the node's space.
         Vector GetCameraInNodeSpace() const;
@@ -175,8 +147,8 @@ namespace AlchemyImpl
         const BillboardClass* m_Class;
     };
 
-    // The texture corners of a quad's four vertices: (U1, V0), (U0, V0), (U1, V1), (U0, V1), or
-    // with V_CHANGES_FIRST (U1, V0), (U1, V1), (U0, V0), (U0, V1).
+    // Which texture corner each of a quad's four vertices gets: (U1, V0), (U0, V0), (U1, V1), (U0,
+    // V1), or with V_CHANGES_FIRST (U1, V0), (U1, V1), (U0, V0), (U0, V1).
     enum class QuadTextureOrder
     {
         U_CHANGES_FIRST,
@@ -185,14 +157,13 @@ namespace AlchemyImpl
     void SubmitQuad(AlDrawContext& context, const Vector (&corners)[QUAD_VERTEX_COUNT],
                     unsigned long diffuse, const TextureFrame& frame, QuadTextureOrder order);
 
-    // The six billboard classes (FXBillboardAppearance.cpp).
     extern const BillboardClass BASIC_CLASS;
     extern const BillboardClass RECT_CLASS;
     extern const BillboardClass PERP_CLASS;
     extern const BillboardClass ORIENTED_CLASS;
     extern const BillboardClass DUST_CLASS;
     extern const BillboardClass BEAM_CLASS;
-    // The name every texture key and the TexName getter hand out.
+    // The name in every texture key; textures are found by the CRC.
     extern const char TEX_NAME_UNKNOWN[];
 
 } // namespace AlchemyImpl

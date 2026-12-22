@@ -1,6 +1,3 @@
-// CFXBasicAppearance: the camera-facing quad or triangle per particle and its bounds.
-// Declared in FXBasicAppearance.h.
-//
 // Retail: alchemy.dll.
 
 #include "FXBasicAppearance.h"
@@ -18,20 +15,18 @@ namespace AlchemyImpl
     // Helpers local to this file.
     namespace
     {
-        // ~1/30: the streak's backward shift per unit of camera-space speed along the
-        // screen axis.
+        // How far the tail of a blurred quad lags behind, in seconds of flight.
         const float STREAK_SHIFT_SCALE = 0.0333333f;
 
-        // cos 30 degrees: half the side of an equilateral triangle in units of the distance
-        // from its centre to a corner.
+        // cos 30 degrees: half a side of an equilateral triangle whose corners are at the distance
+        // 1 from its centre.
         const float TRIANGLE_HALF_SIDE = 0.8660254f;
 
         // A particle with a lower alpha is not drawn.
         const float MIN_ALPHA = 0.01f;
 
-        // The texture positions of a triangle's three corners in the current frame.
-        // APP_FLAG_TRI_TEXTURE: the frame's lower left half, otherwise a triangle that
-        // stands on the frame's lower edge.
+        // With APP_FLAG_TRI_TEXTURE the lower left half of the frame, otherwise a triangle that
+        // stands on its lower edge.
         void LoadTriangleUVs(unsigned long flags, const TextureFrame& frame, float (&u)[3], float (&v)[3])
         {
             const float TRI_TEXTURE_U[] = {0.0f, 0.0f, 1.0f};
@@ -75,9 +70,8 @@ namespace AlchemyImpl
             FillTriangleGeometry();
     }
 
-    // One quad per particle in front of the camera. With APP_FLAG_MOTION_BLUR the quad lies along
-    // the particle's velocity as the camera sees it and its tail lags behind by STREAK_SHIFT_SCALE;
-    // otherwise it is turned by the rotation ramp.
+    // One quad for every particle in front of the camera. With APP_FLAG_MOTION_BLUR it lies along
+    // the particle's velocity as the camera sees it, otherwise the rotation ramp turns it.
     // Retail: 0x06216550
     void CFXBasicAppearance::FillQuadGeometry()
     {
@@ -132,8 +126,8 @@ namespace AlchemyImpl
         }
     }
 
-    // One equilateral triangle per particle, its corners twice the size away from the particle.
-    // Also drawn for a scale of 0 and behind the camera.
+    // The corners are twice the size away from the particle. Particles behind the camera are not
+    // left out.
     // Retail: 0x06216f20
     void CFXBasicAppearance::FillTriangleGeometry()
     {

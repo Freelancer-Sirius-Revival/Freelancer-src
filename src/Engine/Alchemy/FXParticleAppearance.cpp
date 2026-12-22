@@ -1,7 +1,3 @@
-// CFXParticleAppearance and its property set: each particle record owns a life and a death
-// effect, created through the effect library and posed by the node.
-// Declared in FXParticleAppearance.h.
-//
 // Retail: alchemy.dll.
 
 #include "FXParticleAppearance.h"
@@ -21,27 +17,24 @@ namespace AlchemyImpl
     // Constants local to this file.
     namespace
     {
-        // The hashes of the bool and name properties.
+        // The CRCs of the property names.
         const unsigned long PARTICLE_USE_DYNAMIC_ROTATION_HASH = 0xE34C3C55;
         const unsigned long PARTICLE_SMOOTH_ROTATION_HASH = 0x049A6DBE;
         const unsigned long PARTICLE_LIFE_NAME_HASH = 0x0EC7A290;
         const unsigned long PARTICLE_DEATH_NAME_HASH = 0x03B76E6C;
 
-        // UseDynamicRotation: from this |N.y| on, the direction is too close to the y axis
-        // to turn about it, and the rotation is built about the x axis instead.
+        // With a direction this close to the y axis, the rotation is made about the x axis.
         constexpr float DYNAMIC_ROTATION_MAX_ABS_Y = 0.99f;
-        // SmoothRotation: below this speed the record turns back towards identity, the
-        // blend growing by dt plus SMOOTH_ROTATION_BLEND_STEP each update.
+        // A slower particle turns back towards no rotation, faster with every update.
         constexpr float SMOOTH_ROTATION_MIN_SPEED = 0.5f;
         constexpr float SMOOTH_ROTATION_BLEND_STEP = 0.01f;
-        // UseDynamicRotation's further turn about z in that case: -pi/2.
+        // The turn about the z axis in that case, in radians.
         constexpr float DYNAMIC_ROTATION_TWIST = -1.5707963f;
     } // namespace
 
     // Helpers local to this file.
     namespace
     {
-        // The class table, walked after the base table.
         const NodePropertyRow PARTICLE_PROPERTY_ROWS[] = {
             {"ParticleApp_LifeName", PARTICLE_LIFE_NAME_HASH, FX_PROP_NAME, 0.0f, 0.0f},
             {"ParticleApp_DeathName", PARTICLE_DEATH_NAME_HASH, FX_PROP_NAME, 0.0f, 0.0f},
@@ -67,8 +60,6 @@ namespace AlchemyImpl
         m_ParticlePropertySet = static_cast<CFXParticleAppearancePropertySet*>(m_PropertySet);
     }
 
-    // The records draw through their child effects; nothing goes into a
-    // batched buffer.
     // Retail: 0x06232170
     Genresult DACOM_API CFXParticleAppearance::GetQueuedVertCount(unsigned long* out)
     {
@@ -76,7 +67,6 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // 0, as the vertex count.
     // Retail: 0x06232180
     Genresult DACOM_API CFXParticleAppearance::GetQueuedIndexCount(unsigned long* out)
     {
@@ -84,12 +74,10 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // Cache the prototype's shared particle properties after initialising the clone.
     // Retail: 0x0622f480
     Genresult DACOM_API CFXParticleAppearance::CloneNode(IDAComponent** out)
     {
         CFXParticleAppearance* const node = new (std::nothrow) CFXParticleAppearance();
-        // The allocation fails when memory is exhausted.
         if (node == nullptr)
             return GR_OUT_OF_MEMORY;
         node->InitAppearanceFromArchetype(this);
@@ -98,7 +86,6 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // UseDynamicRotation bit 0, SmoothRotation bit 1 of m_Flags.
     // Retail: 0x06231930
     Genresult DACOM_API CFXParticleAppearancePropertySet::GetPropBool(unsigned long hash,
                                                                       unsigned char* out)
@@ -134,7 +121,6 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // m_LifeName and m_DeathName, else the base getter.
     // Retail: 0x06231ad0
     Genresult DACOM_API CFXParticleAppearancePropertySet::GetPropName(unsigned long hash,
                                                                       const char** out)
@@ -152,7 +138,6 @@ namespace AlchemyImpl
         return CFXNodePropertySet::GetPropName(hash, out);
     }
 
-    // m_LifeName and m_DeathName, else the base setter.
     // Retail: 0x06231b20
     Genresult DACOM_API CFXParticleAppearancePropertySet::SetPropName(unsigned long hash,
                                                                       const char* text)
@@ -170,9 +155,6 @@ namespace AlchemyImpl
         return CFXNodePropertySet::SetPropName(hash, text);
     }
 
-    // GetPropSingleRampRamp is inherited from CFXAppearancePropertySet.
-
-    // The base table, then the class table unless it returned non-zero.
     // Retail: 0x06231cf0
     int DACOM_API CFXParticleAppearancePropertySet::EnumerateProps(
         NodePropertyRowCallback callback, void* context)
@@ -184,12 +166,6 @@ namespace AlchemyImpl
     }
 
     // ---- CFXParticleAppearance ----
-    //
-    // m_ParticlePropertySet is the class's own property set (built by CreatePropertySet and
-    // copied into every clone): m_LifeName (ParticleApp_LifeName), m_DeathName
-    // (ParticleApp_DeathName) and the UseDynamicRotation / SmoothRotation bits. The spawn
-    // hashes the name through IAlchemy::HashNodeName and hands the hash to
-    // IFxEffectLibrary::CreateEffect.
     // Types and helpers local to this file.
     namespace
     {
@@ -198,7 +174,7 @@ namespace AlchemyImpl
             return static_cast<ParticleAppRecord*>(record);
         }
 
-        // The rotation by angle about axis; the identity for a zero axis.
+        // No rotation for an axis of length 0.
         Quaternion RotationAboutAxis(const Vector& axis, float angle)
         {
             const Vector v = Normalize(axis) * std::sin(angle * 0.5f);
@@ -206,10 +182,9 @@ namespace AlchemyImpl
         }
     } // namespace
 
-    // Moves the record and poses its life effect (SetTransform).
-    //   UseDynamicRotation: turns the effect's y axis into the flight direction.
-    //   SmoothRotation: follows that rotation by speed * dt of the way, and turns back
-    //     towards identity below SMOOTH_ROTATION_MIN_SPEED.
+    // Moves the particle and sets the transform of its life effect. With
+    // ParticleApp_UseDynamicRotation the y axis of the effect points along the flight. With
+    // ParticleApp_SmoothRotation it follows this direction by the share speed * dt.
     // Retail: 0x0622ff00
     void CFXParticleAppearance::IntegrateRecord(PooledParticle* record, float dt)
     {
@@ -262,8 +237,6 @@ namespace AlchemyImpl
         r->LifeEffect->SetTransform(FX_TRANSFORM_LOCAL, &m);
     }
 
-    // Unlinks the record and yields the next one; ReleaseAppearancePoolItem's particle
-    // branch tears down LifeEffect and DeathEffect and returns the record to g_PoolParticle.
     // Retail: 0x062306e0
     PooledParticle* CFXParticleAppearance::EraseRecord(PooledParticle* record)
     {
@@ -273,15 +246,11 @@ namespace AlchemyImpl
         return next;
     }
 
-    // Always returns GR_OK. A full pool evicts the oldest record through its owner. An
-    // empty m_LifeName or no g_RuntimeAlchemy spawns nothing; g_RuntimeEffectLibrary is not
-    // tested. The child gets SetOuterTime / SetLODInput only when m_AppearanceOuterTime != 0
-    // / m_LODInput != 1.
+    // Without a life name nothing is spawned. The oldest particle makes room when the pool is full.
     // Retail: 0x0622f6a0
     Genresult DACOM_API CFXParticleAppearance::SpawnParticle(const ParticleSpawn* spawn, float age, float duration)
     {
-        // A pool of size 0 (FxParticleAppearance.poolSize = 0 in the Alchemy INI) has no
-        // record to evict or allocate; the spawn is dropped.
+        // The poolSize in the INI file can be 0.
         if (g_PoolParticle.Capacity == 0)
             return GR_OK;
         if (g_PoolParticle.FreeCount == 0)
@@ -313,7 +282,6 @@ namespace AlchemyImpl
 
             ParticleAppRecord* const record =
                 static_cast<ParticleAppRecord*>(g_PoolParticle.AllocItem());
-            // A failed allocation spawns nothing; the reference releases the child.
             if (record == nullptr)
                 return GR_OK;
             record->Appearance = this;
@@ -346,10 +314,8 @@ namespace AlchemyImpl
         }
         return GR_OK;
     }
-    // Always returns GR_OK. Fields apply only to records with Age < Duration. A record that
-    // just ran out stops its life effect's emitters unless IsFinished already reports it
-    // finished; an expired record is erased only once both its life and death effects
-    // report finished.
+    // The fields act only on particles whose life is not over. When it ends, the emitters of the
+    // life effect stop. The particle stays until both effects are finished.
     // Retail: 0x06230370
     Genresult DACOM_API CFXParticleAppearance::UpdateNode(float dt)
     {
@@ -387,9 +353,7 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // Spawns the death effect of each record strictly past its Duration (ordered) that has
-    // none yet, when m_DeathName is set and both g_RuntimeEffectLibrary and
-    // g_RuntimeAlchemy are bound; then the shared compose.
+    // Starts the death effect of every particle whose life is over.
     // Retail: 0x0622fcf0
     Genresult DACOM_API CFXParticleAppearance::ComposeNodeTransform(void* deltaBits,
                                                                    const Transform* parent)
@@ -427,7 +391,6 @@ namespace AlchemyImpl
         }
         return CGenericFXObjectBase::ComposeNodeTransform(deltaBits, parent);
     }
-    // Calls method with value on every life and death effect.
     void CFXParticleAppearance::SetChildValue(Genresult (DACOM_API IFxEffect::*method)(float), float value)
     {
         for (PooledParticle* record = m_InstanceListHead; record != nullptr; record = record->Next)
@@ -456,7 +419,6 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // The sphere around the spheres of all life and death effects.
     // Retail: 0x0622fa10
     Genresult DACOM_API CFXParticleAppearance::GetBoundingSphere(BoundingSphere* outSphere)
     {

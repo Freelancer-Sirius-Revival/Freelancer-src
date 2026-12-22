@@ -1,6 +1,3 @@
-// The method bodies of FXTextureWrapper, the texture-library handle of an appearance's texture
-// name.
-//
 // Retail: alchemy.dll, Src\ALIL\ImpFxTexInfo.cpp.
 
 #include "GenericFXObjectBase.h"
@@ -13,7 +10,6 @@ namespace AlchemyImpl
     // Helpers local to this file.
     namespace
     {
-        // The name every texture key carries.
         const char TEX_INFO_KEY_NAME[] = "???";
         const char TEX_INFO_RESOLVE_FAIL_FMT[] = "couldnt get effect texture %s";
 
@@ -34,7 +30,7 @@ namespace AlchemyImpl
         m_Frame.V1 = 0.0f;
     }
 
-    // Always clear the CRC. Clear the playback handle only when the library can release it.
+    // The handle stays when there is no library to release it.
     // Retail: 0x06244b50
     void FXTextureWrapper::ReleaseHandle()
     {
@@ -46,7 +42,6 @@ namespace AlchemyImpl
         m_TexCRC = 0;
     }
 
-    // Releases the handle as ReleaseHandle does, then takes the new CRC.
     // Retail: 0x06244b80
     void FXTextureWrapper::SetTexture(const NameKey* key)
     {
@@ -97,7 +92,7 @@ namespace AlchemyImpl
         TexInfoLibrary()->GetFrame(m_Handle, TEXTURE_FRAME_CURRENT, &m_Frame);
     }
 
-    // A missing playback handle leaves the caller's frame unchanged.
+    // Does nothing without a texture.
     // Retail: 0x06244f30
     void FXTextureWrapper::LookupFrame(int frameIndex, TextureFrame* out)
     {

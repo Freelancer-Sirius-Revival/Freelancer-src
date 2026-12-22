@@ -1,6 +1,4 @@
-// CFALMaterial, the stub material that alchemy.dll builds at load, and its batched material
-// facet. It answers "1.11_IMaterial" and "1.11_IBatchedMaterial" and is not one of the
-// registered component names.
+// CFALMaterial, the material of all particles. There is one, made when the DLL is loaded.
 //
 // Retail: alchemy.dll, ALMaterial.
 
@@ -10,13 +8,11 @@
 #include "Render/IBatchedMaterial.h"
 #include "DACOM/CountedComponent.h"
 
-// Alchemy creates one ALMaterial at DLL load. Its IMaterial interface is shorter
-// than FLMaterials', but the batch facet implements the shared IBatchedMaterial.
 namespace AlchemyImpl
 {
     class CFALMaterial;
 
-    // QueryInterface and reference counting delegate to the outer material.
+    // Counts its references at the material.
     class CFALBatchedMaterialFacet final : public IBatchedMaterial
     {
     public:
@@ -39,7 +35,7 @@ namespace AlchemyImpl
         CFALMaterial* m_Outer;
     };
 
-    // The "1.11_IMaterial" interface.
+    // The "1.11_IMaterial" interface. It is shorter than the IMaterial of FLMaterials.
     struct IALMaterial : IDAComponent
     {
         virtual Genresult DACOM_API Initialize(void* outer) = 0;
@@ -60,8 +56,6 @@ namespace AlchemyImpl
         virtual Genresult DACOM_API GetParameterDescriptor(void* index, void* outDesc) = 0;
         virtual Genresult DACOM_API GetParameterValue(void* index, void* outDesc) = 0;
         virtual Genresult DACOM_API SetParameterValue(void* index, void* value) = 0;
-        // Returns "ALMaterial". __thiscall, as the shared IMaterial::ClassName
-        // (Render/IMaterial.h) declares the same method.
         virtual const char* __thiscall GetClassName() = 0;
     };
 
@@ -92,16 +86,13 @@ namespace AlchemyImpl
         Genresult DACOM_API SetParameterValue(void* index, void* value) override;
         const char* __thiscall GetClassName() override;
 
-        // Both Bind methods apply the same render and texture-stage state block as
-        // BeginDraw (ApplyParticleDrawRenderState), then return success.
+        // Sets the render states that BeginDraw sets.
         static Genresult ApplyDefaultRenderPipelineState();
 
     private:
-        // References to the facet count for the material.
         CFALBatchedMaterialFacet m_Facet;
     };
 
-    // The global instance built at DLL load.
     extern CFALMaterial g_DefaultALMaterial;
 
 } // namespace AlchemyImpl

@@ -1,8 +1,3 @@
-// The appearance particle pools: the pool and particle lists, the COM-pointer helpers,
-// particle emission, integration and release, pool allocation, the alchemy.ini pool
-// configuration and ApplyFieldsToPool.
-// Declared in AppearancePool.h.
-//
 // Retail: alchemy.dll, Src\Alchemy\Alchemy.cpp.
 
 #include "Shared.h"
@@ -11,8 +6,6 @@
 #include "Render/ICamera.h"
 #include "DACOM/ProfileValue.h"
 
-// CGenericFXObjectBase's definition, for IntegratePool / ApplyFieldsToPool (its friends);
-// included here rather than in AppearancePool.h to avoid an include cycle.
 #include "GenericFXObjectBase.h"
 #include "FXParticleAppearance.h"
 #include "FXEffectObject.h"
@@ -28,11 +21,9 @@
 namespace AlchemyImpl
 {
     const char ALCHEMY_SECTION[] = "Alchemy";
-    const unsigned long ALCHEMY_VERTEX_STRIDE = 0x18; // the step of AlDrawContext::SubmitVertex
-    // The default when the key is missing.
+    const unsigned long ALCHEMY_VERTEX_STRIDE = 0x18; // the size of an AlchemyVertex
     const unsigned long DEFAULT_POOL_SIZE = 1000;
 
-    // The item size of each appearance pool (AllocateAppearancePool's stride).
     const unsigned long STRIDE_BASIC = sizeof(PooledParticle);
     const unsigned long STRIDE_PARTICLE = sizeof(ParticleAppRecord);
     const unsigned long STRIDE_RECT = sizeof(PooledParticle);
@@ -50,7 +41,7 @@ namespace AlchemyImpl
                                   DEFAULT_POOL_SIZE,
                                   DEFAULT_POOL_SIZE,
                                   DEFAULT_POOL_SIZE,
-                                  0}; // off; SpaceEffectsDrawFrame sets it from BATCH_PARTICLES
+                                  0}; // the client sets it from BATCH_PARTICLES
 
     AppearancePool g_PoolBasic = {};
     AppearancePool g_PoolParticle = {};
@@ -61,10 +52,9 @@ namespace AlchemyImpl
     AppearancePool g_PoolDust = {};
     AppearancePool g_PoolBeam = {};
 
-    // AlchemyRand01's state and call counter.
     unsigned long g_AlchemyRandState = 0;
     unsigned long g_AlchemyRandCounter = 0;
-    // 1/255 as a float.
+    // 1 / 255.
     const float ALCHEMY_RAND_SCALE = 0.003921568859368563f;
 
     void UnlinkPoolNode(PoolLink** head, PoolLink** tail, PoolLink* node)
@@ -94,8 +84,6 @@ namespace AlchemyImpl
         *tail = node;
     }
 
-    // As UnlinkPoolNode/AppendPoolNode, on PooledParticle's own Next/Prev (the per-node
-    // particle list).
     void UnlinkParticleNode(PooledParticle** head, PooledParticle** tail, PooledParticle* node)
     {
         PooledParticle* prev = node->Prev;
@@ -123,9 +111,6 @@ namespace AlchemyImpl
         *tail = node;
     }
 
-    // The link-in half of the beam's EmitOne: prev = null, next = head, the old head's
-    // prev = node, head = node, and tail = node when the tail was empty. The beam spawn
-    // prepends; everything else appends.
     void PrependParticleNode(PooledParticle** head, PooledParticle** tail, PooledParticle* node)
     {
         node->Prev = nullptr;
@@ -150,12 +135,7 @@ namespace AlchemyImpl
     // Retail: 0x0623eb40
     void AppearancePool::Free()
     {
-        // The chains are not walked: the item and node buffers are freed (the nodes live in
-        // the latter), stride and capacity are zeroed, and ResetLists zeroes the free count
-        // and the four chain ends.
-        // No COM release of any live item: the per-item teardown (IFxMesh::Destroy, the
-        // particle record's child effects) belongs to the erasers. On the perp and dust pools
-        // the member after PooledParticle is a float triple, not a COM pointer.
+        // The particles must be gone: their meshes and effects are not released here.
         ::operator delete(Items);
         ::operator delete(FreeNodes);
         Items = nullptr;
@@ -200,8 +180,6 @@ namespace AlchemyImpl
                                                   index * pool->Stride);
     }
 
-    // The shared body of the beam and basic EmitOne: AllocItem, then the spawn values and
-    // 1/duration.
     PooledParticle* EmitOneParticle(AppearancePool* pool, CGenericFXObjectBase* appearance, const ParticleSpawn* spawn,
                                     float age, float duration)
     {
@@ -216,13 +194,7 @@ namespace AlchemyImpl
         particle->Age = age;
         particle->Duration = duration;
         particle->InvDuration = 1.0f / duration;
-        // Mesh particles never come through here: CFXMeshAppearance overrides EmitOne
-        // (FXMeshAppearance.cpp), which asks the mesh factory and fills
-        // PooledMeshParticle::Mesh itself. Particle records never come through here either:
-        // CFXParticleAppearance::SpawnParticle allocates and fills them itself.
-        //
-        // Pool storage is raw, so the member a kind adds after PooledParticle is cleared here:
-        // the first frame reads the perp axis and the dust position.
+        // The pool's memory is not cleared, and the first frame reads these two members.
         if (pool == &g_PoolPerp)
             static_cast<PooledPerpParticle*>(particle)->Axis = {0.0f, 0.0f, 0.0f};
         else if (pool == &g_PoolDust)
@@ -230,12 +202,7 @@ namespace AlchemyImpl
         return particle;
     }
 
-    // The module's shift-register generator. State S = g_AlchemyRandState, call counter
-    // C = g_AlchemyRandCounter (both 0 at load).
-    //   Mixed = ((S & 0xff) << 8) ^ (S & 0xff00) | ((C ^ S) & 0xff)
-    //   Bit   = ((S >> 14) & 1) ^ (S & 1);  C += 1
-    //   S     = Bit + Mixed * 2
-    //   return ((S & 0xff) ^ ((S >> 8) & 0xff)) * ALCHEMY_RAND_SCALE (1/255), in [0, 1].
+    // A random number from 0 to 1 in steps of 1/255. The sequence is the same after every start.
     // Retail: 0x0623f1f0
     double AlchemyRand01()
     {
@@ -250,9 +217,8 @@ namespace AlchemyImpl
         return (double)byte * ALCHEMY_RAND_SCALE;
     }
 
-    // Ages the particles of owner's list. A particle older than its duration goes back to the
-    // pool, any other moves by dt. The particle appearance has its own version. The Retail line
-    // names the basic appearance's copy.
+    // Ages the particles of owner. One whose life is over goes back to the pool, any other moves by
+    // dt.
     // Retail: 0x062188c0
     void IntegratePool(CGenericFXObjectBase* owner, AppearancePool* pool, float dt)
     {
@@ -279,7 +245,7 @@ namespace AlchemyImpl
         }
     }
 
-    // Move the first free link to the used chain. The caller fills in the particle.
+    // The caller fills in the particle.
     // Retail: 0x0623ec90
     void* AppearancePool::AllocItem()
     {
@@ -310,7 +276,7 @@ namespace AlchemyImpl
         ++FreeCount;
     }
 
-    // Destroy mesh or child effect state and release owned interfaces before recycling the slot.
+    // Releases the mesh or the effects of a particle and gives its place back to the pool.
     void ReleaseAppearancePoolItem(AppearancePool* pool, PooledParticle* item)
     {
         if (pool == &g_PoolMesh)
@@ -333,8 +299,6 @@ namespace AlchemyImpl
         pool->FreeItem(item);
     }
 
-
-    // Replace both buffers and queue all slots in increasing index order.
     // Retail: 0x0623ebc0
     void AllocateAppearancePool(AppearancePool* pool, unsigned long count, unsigned long stride)
     {

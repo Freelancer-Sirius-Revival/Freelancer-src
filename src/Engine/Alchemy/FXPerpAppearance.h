@@ -1,4 +1,4 @@
-// CFXPerpAppearance, the quad perpendicular to each particle's velocity.
+// CFXPerpAppearance, quads perpendicular to the velocity of each particle.
 //
 // Retail: alchemy.dll.
 
@@ -8,8 +8,6 @@
 
 namespace AlchemyImpl
 {
-    // Perp appearance: one quad per particle perpendicular to its velocity, in the node's
-    // local frame. List-driven (see FXBillboardAppearance.h).
     class CFXPerpAppearance final : public CFXBillboardAppearance
     {
     public:

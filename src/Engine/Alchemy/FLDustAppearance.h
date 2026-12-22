@@ -1,4 +1,4 @@
-// CFLDustAppearance, the camera-space dust streaks.
+// CFLDustAppearance, streaks of dust near the camera.
 //
 // Retail: alchemy.dll.
 
@@ -8,9 +8,8 @@
 
 namespace AlchemyImpl
 {
-    // Dust appearance: camera-space streaks from each particle's previous view-space
-    // position (PooledDustParticle::LastViewPos) to its current one, faded by how fast
-    // the camera moves.
+    // Draws a streak from the position of each particle in camera space at the last draw to its
+    // present one. The streaks fade with the speed of the camera.
     class CFLDustAppearance final : public CFXBillboardAppearance
     {
     public:
@@ -30,11 +29,11 @@ namespace AlchemyImpl
         void StoreStreak(const PooledDustParticle* particle, const Vector& viewPos,
                          const TextureFrame& frame);
 
-        Transform m_ViewXform;    // the view transform of the last draw (starts as identity)
-        float m_LastDt;           // the last update's dt (starts at 0.05)
-        Vector m_LastCameraPos;   // the camera position of the last draw
-        float m_LastCameraStep;   // its view-space step length
-        float m_Fade;             // ComputeFade of the draw in progress
+        Transform m_ViewXform;    // the view transform of the last draw
+        float m_LastDt;           // the dt of the last update
+        Vector m_LastCameraPos;   // the position of the camera at the last draw
+        float m_LastCameraStep;   // how far the camera moved up to the last draw
+        float m_Fade;
     };
 
 } // namespace AlchemyImpl

@@ -1,6 +1,4 @@
-// The particle pools: AlchemyDefaults, the pool links and AppearancePool, the pooled particle
-// records (PooledParticle and its perp, dust, mesh and beam forms), and the declarations of the
-// pool functions and globals (defined in AppearancePool.cpp).
+// The particle pools and the records they hold.
 //
 // Not standalone: included from AlchemyInternal.h, whose includes and earlier declarations it
 // relies on.
@@ -27,8 +25,8 @@ namespace AlchemyImpl
         bool UseMaterialBatcher;
     };
 
-    // An item pool: the items, one {Next, Prev} link per item, and the used and free chains
-    // through the links. Alloc and free only, no particle update.
+    // A pool of items of one size. Every item has a link, which is in the chain of used or of free
+    // items.
     struct PoolLink
     {
         PoolLink* Next;
@@ -47,28 +45,15 @@ namespace AlchemyImpl
         PoolLink* FreeHead;
         PoolLink* FreeTail;
 
-        // Takes a node off the free chain, returns its item or null.
+        // Null when the pool is full.
         void* AllocItem();
-        // Gives the item's node back to the free chain.
         void FreeItem(void* item);
-        // Frees the item and node buffers and zeroes the pool.
         void Free();
-        // The counters and chain heads zeroed.
         void ResetLists();
     };
 
-    // The basic, rect, oriented and beam pools use this record directly. The original
-    // has an extra component pointer on beams that is always null.
-    // The perp, dust and mesh records below each add one member.
-    //
-    // STRIDE_PARTICLE (g_PoolParticle / CFXParticleAppearance only): the tail past this
-    // head is ParticleAppRecord (FXParticleAppearance.h): two quaternions, a blend, and
-    // the record's life and death child effects
-    // (IFxEffect from IFxEffectLibrary::CreateEffect, keyed by ParticleApp_LifeName /
-    // ParticleApp_DeathName).
-    // CFXParticleAppearance::SpawnParticle builds them; ReleaseAppearancePoolItem's
-    // g_PoolParticle branch calls IFxEffect::DestroyNodes(FX_NODE_CLASS_ALL) on each and
-    // releases them.
+    // A particle as the basic, rect, oriented and beam pools hold it. The records of the other
+    // pools begin with it.
     struct PooledParticle
     {
         PooledParticle* Next;
@@ -81,34 +66,31 @@ namespace AlchemyImpl
         float InvDuration;
     };
 
-    // A g_PoolPerp record (stride STRIDE_PERP): the billboard axis CFXPerpAppearance
-    // seeds at spawn and carries from frame to frame.
+    // A particle of the perp pool with the axis of its quad, kept from one draw to the next.
     struct PooledPerpParticle : PooledParticle
     {
         Vector Axis;
     };
 
-    // A g_PoolDust record (stride STRIDE_DUST, the same as STRIDE_PERP): the camera-space position CFLDustAppearance
-    // stores at spawn and on every draw, where a streak starts.
+    // A particle of the dust pool with its position in camera space at the last draw, where its
+    // streak starts.
     struct PooledDustParticle : PooledParticle
     {
         Vector LastViewPos;
     };
 
-    // A g_PoolMesh record (stride STRIDE_MESH): the particle's own mesh, a counted copy
-    // the mesh EmitOne stores through AssignComPtr; updated, drawn and destroyed with the
-    // record.
+    // A particle of the mesh pool. It holds a reference to its mesh.
     struct PooledMeshParticle : PooledParticle
     {
         IFxMesh* Mesh;
     };
 
     extern const char ALCHEMY_SECTION[];
-    extern const unsigned long ALCHEMY_VERTEX_STRIDE; // the step of AlDrawContext::SubmitVertex
-    // The defaults when the key or the parser is missing.
+    extern const unsigned long ALCHEMY_VERTEX_STRIDE;
+    // The number of particles in a pool when dacom.ini does not set it.
     extern const unsigned long DEFAULT_POOL_SIZE;
 
-    // The item size of each appearance pool.
+    // The size of a particle in each pool, in bytes.
     extern const unsigned long STRIDE_BASIC;
     extern const unsigned long STRIDE_PARTICLE;
     extern const unsigned long STRIDE_RECT;
@@ -131,20 +113,15 @@ namespace AlchemyImpl
     extern unsigned long g_AlchemyRandState;
     extern unsigned long g_AlchemyRandCounter;
 
-    // ---- Appearance-pool alloc/free --------------------------------------
     void UnlinkPoolNode(PoolLink** head, PoolLink** tail, PoolLink* node);
     void AppendPoolNode(PoolLink** head, PoolLink** tail, PoolLink* node);
-    // As above, on PooledParticle's own Next/Prev: the per-node particle list
-    // (CGenericFXObjectBase::m_InstanceListHead / m_InstanceListTail) that IntegratePool and
-    // ApplyFieldsToPool walk.
+    // The same for the particle list of a node.
     void UnlinkParticleNode(PooledParticle** head, PooledParticle** tail, PooledParticle* node);
     void AppendParticleNode(PooledParticle** head, PooledParticle** tail, PooledParticle* node);
     void PrependParticleNode(PooledParticle** head, PooledParticle** tail, PooledParticle* node);
     AppearancePool* PoolForAppearanceFactory(const char* factory);
 
-    // ---- COM-pointer helpers ----------------------------------------------
-    // *slot = value, and AddRef when value is set. No QI, no Release of the previous
-    // pointer.
+    // Stores value with a reference. Does not release what the slot held.
     // Retail: 0x062257b0
     template <typename InterfaceType>
     InterfaceType** AssignComPtr(InterfaceType** slot, InterfaceType* value)
@@ -159,7 +136,7 @@ namespace AlchemyImpl
     PooledParticle* EmitOneParticle(AppearancePool* pool, CGenericFXObjectBase* appearance, const ParticleSpawn* spawn,
                                     float age, float duration);
     double AlchemyRand01();
-    // Walks owner's own particle list (m_InstanceListHead / m_InstanceListTail).
+    // Ages and moves the particles of owner and removes those whose life is over.
     void IntegratePool(CGenericFXObjectBase* owner, AppearancePool* pool, float dt);
 
     void ReleaseAppearancePoolItem(AppearancePool* pool, PooledParticle* item);
@@ -167,8 +144,7 @@ namespace AlchemyImpl
     void FreeAllAppearancePools();
     void ApplyAlchemyINIAndPools();
 
-    // Removes the owner's dead fields and applies the others to its particles.
-    // liveItemsOnly: apply only to items with Age < Duration (the particle appearance's
-    // walk); otherwise to every listed item.
+    // Removes the dead fields of owner and applies the others to its particles. With liveItemsOnly,
+    // particles whose life is over are left out.
     void ApplyFieldsToPool(CGenericFXObjectBase* owner, bool liveItemsOnly);
 }

@@ -1,6 +1,3 @@
-// CFXPerpAppearance: the quad perpendicular to each particle's velocity, its spawn and bounds.
-// Declared in FXPerpAppearance.h.
-//
 // Retail: alchemy.dll.
 
 #include "FXPerpAppearance.h"
@@ -16,16 +13,13 @@ namespace AlchemyImpl
     // Helpers local to this file.
     namespace
     {
-        // Perp's spawn tail: the squared distance of the spawn velocity from +X, and its Y
-        // and Z squares, are each compared against about 1.0e-6 (one step above the 1.0e-6
-        // used by the draw).
+        // How close to (1, 0, 0) a velocity counts as parallel to the x axis, squared.
         const float PERP_AXIS_PARALLEL_EPSILON = 1.0000001e-6f;
 
         // A size, an alpha or a speed up to this counts as zero.
         const float TINY_LENGTH = 1e-6f;
 
-        // The direction a particle flies in. A particle at rest gets the y axis, or the x axis
-        // when its quad already lies along y.
+        // A particle at rest gets the y axis, or the x axis when its quad already lies along y.
         Vector FlightDirection(const Vector& velocity, const Vector& quadAxis)
         {
             const float TINY_AXIS_SQUARED = 9.999999e-9f;
@@ -39,9 +33,8 @@ namespace AlchemyImpl
             return axisIsY ? Vector{1.0f, 0.0f, 0.0f} : yAxis;
         }
 
-        // The direction across both the quad's axis and the flight. An axis that points exactly
-        // along the flight gives none; the z axis, or for a flight across x the x axis, is then
-        // used instead.
+        // Perpendicular to the quad's axis and to the flight. When these are parallel, the z axis,
+        // or the x axis for a flight across x.
         Vector QuadSide(const Vector& quadAxis, const Vector& direction)
         {
             const Vector side = Cross(quadAxis, direction);
@@ -71,8 +64,7 @@ namespace AlchemyImpl
         });
     }
 
-    // The quad's axis starts as the x axis, or as the z axis for a particle with a velocity of
-    // about (1, 0, 0).
+    // The quad's axis starts as the x axis, or as the z axis for a flight along x.
     // Retail: 0x06235db0
     Genresult DACOM_API CFXPerpAppearance::SpawnParticle(const ParticleSpawn* spawn, float age, float duration)
     {
@@ -88,7 +80,7 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // Build each quad perpendicular to its velocity. Save the new axis for the next draw.
+    // Every quad keeps its axis for the next draw, so that it does not turn about its flight.
     // Retail: 0x06233330
     void CFXPerpAppearance::FillGeometry()
     {

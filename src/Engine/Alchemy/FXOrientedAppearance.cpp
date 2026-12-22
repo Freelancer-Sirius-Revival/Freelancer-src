@@ -1,6 +1,3 @@
-// CFXOrientedAppearance: the quad in the node's local frame per particle and its bounds.
-// Declared in FXOrientedAppearance.h.
-//
 // Retail: alchemy.dll.
 
 #include "FXOrientedAppearance.h"
@@ -24,7 +21,7 @@ namespace AlchemyImpl
         return new (std::nothrow) CFXOrientedAppearance();
     }
 
-    // A particle's radius is the longer side of its quad.
+    // The radius around a particle is the longer side of its quad.
     // Retail: 0x0622bed0
     Genresult DACOM_API CFXOrientedAppearance::GetBoundingSphere(BoundingSphere* outSphere)
     {
@@ -36,7 +33,6 @@ namespace AlchemyImpl
         });
     }
 
-    // Also counts a draw of a node without particles.
     // Retail: 0x0622c500
     Genresult DACOM_API CFXOrientedAppearance::DrawOrEnqueue()
     {
@@ -44,7 +40,7 @@ namespace AlchemyImpl
         return CFXBillboardAppearance::DrawOrEnqueue();
     }
 
-    // LocalTransform gives each particle's position offset and axes.
+    // LocalTransform moves and turns the quad of each particle.
     void CFXOrientedAppearance::FillGeometry()
     {
         const float TINY_SCALE = 1e-11f;

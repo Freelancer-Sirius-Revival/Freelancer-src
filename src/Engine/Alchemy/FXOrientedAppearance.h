@@ -1,4 +1,4 @@
-// CFXOrientedAppearance, the quad in the node's local frame.
+// CFXOrientedAppearance, quads with the orientation of the node and its LocalTransform.
 //
 // Retail: alchemy.dll.
 
@@ -8,8 +8,6 @@
 
 namespace AlchemyImpl
 {
-    // Oriented appearance: one quad per particle in the node's local frame, posed by the
-    // set's LocalTransform. List-driven (see FXBillboardAppearance.h).
     class CFXOrientedAppearance final : public CFXBillboardAppearance
     {
     public:

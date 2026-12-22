@@ -1,6 +1,3 @@
-// CFLBeamAppearance: the ribbon through the particle list, its spawn, bounds and draw state.
-// Declared in FLBeamAppearance.h.
-//
 // Retail: alchemy.dll.
 
 #include "FLBeamAppearance.h"
@@ -19,14 +16,13 @@ namespace AlchemyImpl
     // Constants local to this file.
     namespace
     {
-        // The squared length a beam segment must exceed to give a ribbon direction.
+        // The square of the shortest segment that gives the ribbon a direction.
         constexpr float MIN_SEGMENT_LENGTH_SQUARED = 0.01f;
     } // namespace
 
     // Helpers local to this file.
     namespace
     {
-        // Whether two ring centres are far enough apart to draw the segment between them.
         bool IsLongSegment(const Vector& segment)
         {
             return Dot(segment, segment) > MIN_SEGMENT_LENGTH_SQUARED;
@@ -37,8 +33,6 @@ namespace AlchemyImpl
             return g_BeamDrawContext.SubmitVertex(pos.x, pos.y, pos.z, diffuse, u, v);
         }
 
-        // The colour 0xAARRGGBB of {R, G, B} and alpha, each cut to an integer. The products are
-        // double, so that no channel is rounded up to the next integer.
         unsigned long PackRingColor(const float* rgb, float alpha)
         {
             const int a = (int)((double)alpha * 255.0);
@@ -59,7 +53,6 @@ namespace AlchemyImpl
         return new (std::nothrow) CFLBeamAppearance();
     }
 
-    // The new particle goes to the front of the list.
     // Retail: 0x0620e430
     Genresult DACOM_API CFLBeamAppearance::SpawnParticle(const ParticleSpawn* spawn, float age, float duration)
     {
@@ -71,7 +64,7 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // The sphere around one ring has half the ring's width as radius.
+    // The radius around a particle is half the width of its ring.
     // Retail: 0x062050c0
     Genresult DACOM_API CFLBeamAppearance::GetBoundingSphere(BoundingSphere* outSphere)
     {
@@ -82,7 +75,6 @@ namespace AlchemyImpl
         });
     }
 
-    // One ring per particle plus one for the cap (APP_FLAG_BEAM_DUPE_FIRST_PARTICLE).
     // Retail: 0x06206a30
     Genresult DACOM_API CFLBeamAppearance::GetQueuedVertCount(unsigned long* out)
     {
@@ -93,7 +85,6 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // One ring per particle plus one for the cap.
     // Retail: 0x06206a70
     Genresult DACOM_API CFLBeamAppearance::GetQueuedIndexCount(unsigned long* out)
     {
@@ -104,9 +95,7 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // APP_FLAG_BEAM_LINE_APPEARANCE draws untextured in wireframe (fill mode 2), else
-    // textured solid (3). The fill-mode saver is destroyed at the end of this function, so
-    // the fill mode is restored before the caller's Draw.
+    // With APP_FLAG_BEAM_LINE_APPEARANCE the ribbon is a wireframe without texture.
     // Retail: 0x06206850
     void CFLBeamAppearance::ApplyDrawState()
     {
@@ -126,8 +115,6 @@ namespace AlchemyImpl
         }
         g_RenderPipeline->SetTextureStageTexture(0, texture);
 
-        // Saves the fill mode and sets the new one; the destructor restores the saved one on
-        // the normal exit and on unwind.
         struct BeamFillModeState
         {
             IRenderPipeline* Pipeline;
@@ -149,8 +136,8 @@ namespace AlchemyImpl
         g_RenderPipeline->SetModelview(&viewWorld);
     }
 
-    // The first associated "FLBeamField" field pins the tip. False when there is none or when the
-    // tip is not more than 0.1 from the head.
+    // The position of the first beam field. False when there is none or when it is closer than 0.1
+    // to the head.
     bool CFLBeamAppearance::FindFieldTip(const Vector& headPos, Vector& outTip) const
     {
         for (const ComReference<IGenericFx>& field : m_AssociatedFields)
@@ -166,18 +153,11 @@ namespace AlchemyImpl
         return false;
     }
 
-    // The beam ribbon.
-    //   Tip: the first associated field whose factory name is "FLBeamField" pins the tip
-    //     (its transform applied to minus m_NodeWorldXform's translation) when it is more
-    //     than 0.1 from the head; otherwise, with two or more particles and
-    //     APP_FLAG_BEAM_DISABLE_PLACE_HOLDER clear, the tip is extrapolated back from the
-    //     first segment by head.Age / (next.Age - head.Age).
-    //   APP_FLAG_BEAM_DUPE_FIRST_PARTICLE draws a cap ring at the tip, with the head's width and
-    //     colour; without it the tip replaces the position of the head's ring, and every later
-    //     ring takes the position of the particle before its own.
-    //   Rings follow every particle further than 0.1 from the last ring.
-    // Both rails are always built. The UVs are m_Texture's frame, read without the
-    // APP_FLAG_FLIP_TEX_U / V flips.
+    // The ribbon goes from the newest particle, the head, to the oldest and leaves out particles
+    // closer than 0.1 to the last ring. It begins at the tip: at a beam field, or without one where
+    // a new particle would be by now (not with APP_FLAG_BEAM_DISABLE_PLACE_HOLDER).
+    // With APP_FLAG_BEAM_DUPE_FIRST_PARTICLE the tip gets a ring of its own. Without it the head's
+    // ring moves to the tip, and every later ring to the place of the one before it.
     // Retail: 0x06205720
     void CFLBeamAppearance::FillGeometry()
     {
@@ -194,7 +174,7 @@ namespace AlchemyImpl
             const PooledParticle* const next = head->Next;
             const Vector segment = next->Pos - head->Pos;
             const float ageStep = next->Age - head->Age;
-            // Two particles of the same age give no speed, so the tip is not extrapolated.
+            // Two particles of the same age give no speed.
             if ((flags & APP_FLAG_BEAM_DISABLE_PLACE_HOLDER) == 0 && IsLongSegment(segment) && ageStep != 0.0f)
             {
                 tip = head->Pos - segment * (head->Age / ageStep);
@@ -221,7 +201,6 @@ namespace AlchemyImpl
         }
     }
 
-    // V alternates by the parity of ringIndex against m_RibbonParity.
     // Retail: 0x06205f00
     void CFLBeamAppearance::EvalRingParams(const PooledParticle* p, long ringIndex, float& outHalfWidth,
                                            unsigned long& outDiffuse, float& outV) const
@@ -239,9 +218,6 @@ namespace AlchemyImpl
         outV = oddRing == m_RibbonParity ? m_Texture.GetFrame().V0 : m_Texture.GetFrame().V1;
     }
 
-    // One ring of two rails (rail A along the view's first column, rail B along its
-    // second), joined to the previous ring by two quads, or with APP_FLAG_QUAD_TEXTURE by
-    // eight triangles around a centre vertex.
     // Retail: 0x06206020
     void CFLBeamAppearance::EmitRing(BeamRingState& state, const PooledParticle* p, const Vector& pos)
     {
@@ -268,8 +244,8 @@ namespace AlchemyImpl
         ++state.Counter;
     }
 
-    // APP_FLAG_QUAD_TEXTURE: a vertex in the middle of the two rings, with the colour of the new
-    // one and U = V = 0.5, and four triangles around it per rail; else one quad per rail.
+    // One quad per rail. With APP_FLAG_QUAD_TEXTURE, four triangles per rail around a vertex in the
+    // middle of the two rings.
     void CFLBeamAppearance::JoinRing(const BeamRingState& state, const Vector& pos,
                                      unsigned long diffuse, const unsigned short* newIdx)
     {

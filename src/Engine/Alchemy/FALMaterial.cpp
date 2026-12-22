@@ -1,6 +1,3 @@
-// The method bodies of CFALMaterial and CFALBatchedMaterialFacet, and the global default
-// instance. Declared in FALMaterial.h.
-//
 // Retail: alchemy.dll, ALMaterial.
 
 #include "FALMaterial.h"
@@ -13,13 +10,13 @@ namespace AlchemyImpl
     // Constants local to this file.
     namespace
     {
-        // The batch bin of translucent materials (MATERIAL_RENDER_TRANSLUCENT).
+        // The bin of translucent materials.
         constexpr unsigned long TRANSLUCENT_BATCH_BIN = 1;
     } // namespace
 
     CFALMaterial g_DefaultALMaterial;
 
-    // ---- CFALBatchedMaterialFacet ("1.11_IBatchedMaterial") -----
+    // ---- CFALBatchedMaterialFacet ----
 
     // Retail: 0x06203440
     Genresult DACOM_API CFALBatchedMaterialFacet::QueryInterface(const char* iid, void** out)
@@ -68,7 +65,7 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // The batched interface accepts submissions without drawing. The material itself rejects them.
+    // Accepts the geometry without drawing it. The material itself refuses it.
     // Retail: 0x062032f0
     Genresult DACOM_API CFALBatchedMaterialFacet::Submit(MaterialSubmitContext*, unsigned long,
                                                         unsigned long, unsigned long, unsigned long,
@@ -77,7 +74,7 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // ---- CFALMaterial ("1.11_IMaterial") -------------------------
+    // ---- CFALMaterial ----
 
     // Retail: 0x06203350
     IDAComponent* CFALMaterial::FindInterface(const char* iid)
@@ -199,13 +196,11 @@ namespace AlchemyImpl
     // Retail: 0x06203340
     const char* __thiscall CFALMaterial::GetClassName()
     {
-        // Returns the class string without accessing the receiver.
         return "ALMaterial";
     }
 
     Genresult CFALMaterial::ApplyDefaultRenderPipelineState()
     {
-        // ApplyParticleDrawRenderState (Alchemy.cpp); both Bind methods then return GR_OK.
         ApplyParticleDrawRenderState();
         return GR_OK;
     }

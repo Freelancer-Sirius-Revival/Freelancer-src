@@ -1,6 +1,4 @@
-// The draw side of the effects: the batch lists, AlDrawContext and the particle vertex
-// AlchemyVertex, and the declarations of the draw functions, thunks and draw globals (defined
-// in AlDrawContext.cpp).
+// How the effects draw: the batch lists, the draw contexts and the particle vertex.
 //
 // Not standalone: included from AlchemyInternal.h, whose includes and earlier declarations it
 // relies on.
@@ -19,12 +17,9 @@ namespace AlchemyImpl
 {
     struct AlchemyVertex;
 
-    // The draw context of one billboard class (six globals, see g_BeamDrawContext and its
-    // siblings below): Begin locks the dynamic VB and IB, the Submit calls write one draw's
-    // vertices and indices, End unlocks and Draw draws. Draw hands the VB offset to SelectIB
-    // as the base vertex and the IB offset to DrawIndexedPrimitive as the start index. The
-    // VB handle Begin fetches is not per context: it is the module global g_DrawVBHandle,
-    // shared by all six.
+    // The vertices and indices of one billboard class for one draw. Begin locks the dynamic
+    // buffers, the Submit functions write into them, End unlocks them and Draw draws. All contexts
+    // share g_DrawVBHandle.
     struct AlDrawContext
     {
         bool Begin(unsigned long primitive, unsigned long verts, unsigned long indices);
@@ -63,9 +58,8 @@ namespace AlchemyImpl
         float v;
     };
 
-    // The vertices and indices one particle needs in the draw buffers: a quad (two
-    // triangles) for the billboard appearances, and for the beam one ring of four vertices
-    // plus the centre vertex and the eight triangles that join it to the previous ring.
+    // The vertices and indices of one particle: a quad for the billboards. For the beam, a ring of
+    // four vertices with a vertex in its centre, and the eight triangles to the previous ring.
     constexpr unsigned long QUAD_VERTEX_COUNT = 4;
     constexpr unsigned long QUAD_INDEX_COUNT = 6;
     constexpr unsigned long TRIANGLE_INDEX_COUNT = 3;
@@ -98,7 +92,7 @@ namespace AlchemyImpl
     extern IRPDraw* g_RpDraw;
     extern void* g_VBHandle;
     extern ICamera* g_DrawCookie;
-    // CopyCounters exposes all nine words. Slots 0 and 2 have no writer after reset.
+    // What CopyCounters copies out. The effects never raise the first and the third counter.
     enum DrawCounter
     {
         DRAW_COUNTER_BATCHES = 1,
@@ -114,11 +108,10 @@ namespace AlchemyImpl
     extern bool g_UseDynamicVB;
     extern bool g_CopyToDynamicVB;
 
-    // The appearances whose particles EndDraw draws together, one list per class. The lists hold no
-    // references. With the batcher on, BeginDraw empties them.
+    // The appearances that EndDraw draws together, one list per class. The lists hold no
+    // references. BeginDraw empties them when the batcher is on.
     extern std::vector<IGenericFx*> g_BatchLists[];
 
-    // The six draw contexts and the VB handle AlDrawContext::Begin fetches for all of them.
     extern AlDrawContext g_BeamDrawContext;
     extern AlDrawContext g_DustDrawContext;
     extern AlDrawContext g_BasicDrawContext;
@@ -129,7 +122,6 @@ namespace AlchemyImpl
 
     void ComputeDrawBufferHints();
 
-    // ---- Generic COM/VB call-thunk helpers -----------------------------------
     Genresult CallSelectVB(IRPVertexBuffer* vb, void* handle);
     Genresult CallUnlockVB(IRPVertexBuffer* vb, void* handle);
     Genresult CallUnlockIB(IRPIndexBuffer* ib, void* handle);

@@ -1,4 +1,4 @@
-// CFXMeshAppearance, one IFxMesh per particle.
+// CFXMeshAppearance, whose particles are meshes.
 //
 // Retail: alchemy.dll.
 
@@ -8,15 +8,13 @@
 
 namespace AlchemyImpl
 {
-    // Each particle in g_PoolMesh owns a mesh. EmitOne sets its initial pose when animated,
-    // and ComposeNodeTransform updates each mesh after composing the node transform.
+    // Every particle owns a mesh, which gets its pose in ComposeNodeTransform.
     class CFXMeshAppearance final : public CGenericFXObjectBase
     {
     public:
         CFXMeshAppearance();
 
-        // The mesh emit-one. Asks the bound IFxMeshFactory for the particle's IFxMesh; see
-        // the body.
+        // Makes a particle with a mesh from the client's mesh factory.
         Genresult DACOM_API EmitOne(const ParticleSpawn* spawn, float age,
                                     float duration) override;
         Genresult DACOM_API SpawnParticle(const ParticleSpawn* spawn, float age, float duration) override
@@ -25,9 +23,7 @@ namespace AlchemyImpl
         }
         Genresult DACOM_API UpdateNode(float dt) override;
 
-        // The shared compose, then pose every instance's IFxMesh.
         Genresult DACOM_API ComposeNodeTransform(void* deltaBits, const Transform* parent) override;
-        // Each instance's IFxMesh draws itself.
         Genresult DACOM_API DrawOrEnqueue() override;
 
         Genresult DACOM_API GetQueuedVertCount(unsigned long* out) override;
@@ -35,11 +31,9 @@ namespace AlchemyImpl
 
         Genresult DACOM_API CloneNode(IDAComponent** out) override;
 
-        // Raw center/radius output.
         Genresult DACOM_API GetBoundingSphere(BoundingSphere* outSphere) override;
 
     protected:
-        // The set is a CFXMeshAppearancePropertySet (AlchemyInternal.h).
         void CreatePropertySet() override;
 
     private:
@@ -51,7 +45,7 @@ namespace AlchemyImpl
         void SetParticleTransform(IFxMesh* mesh, const Transform& world, const Vector& position,
                                   float phase);
 
-        CFXMeshAppearancePropertySet* m_MeshPropertySet; // non-owning cache of the adopted set
+        CFXMeshAppearancePropertySet* m_MeshPropertySet; // m_PropertySet by its own type
     };
 
 } // namespace AlchemyImpl
