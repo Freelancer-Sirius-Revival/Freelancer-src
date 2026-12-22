@@ -1,8 +1,4 @@
-// The zone path of a system: the zones sharing one "path_label", chained in path-index order
-// into a polyline of points.
-//
-// CSystemInfo owns the paths and every zone of a path points at it. The class name is the
-// decomp's.
+// The path through the zones that share a path_label.
 //
 // Retail: Content.dll.
 
@@ -17,68 +13,59 @@
 struct CSystemInfo;
 struct ZonePathLabel;
 
-// PatrolPath::Objects element: a space object near the path and the indices of the path
-// points it is near.
+// An object near the path and the points it is near.
 struct PatrolPathObject
 {
     unsigned int ObjectID = 0;
-    std::vector<int> PointIndices;      // indices into PatrolPath::Points
+    std::vector<int> PointIndices;
 };
 
-// One element of PatrolPath::GetZoneSegments: the two points of PatrolPath::Points one path
-// step spans.
+// A part of the path: two indices into PatrolPath::Points.
 struct PatrolPathSegment
 {
-    int FirstPoint;                     // step index
-    int SecondPoint;                    // step index + 1
+    int FirstPoint;
+    int SecondPoint;
 };
 
-// PatrolPath::Usage (the "usage" keys of the zone's path_label).
+// Bits for the usage values of path_label.
 enum PathUsage
 {
-    PATH_USAGE_PATROL = 0x1,    // "patrol"
-    PATH_USAGE_TRADE = 0x10     // "trade"
+    PATH_USAGE_PATROL = 0x1,
+    PATH_USAGE_TRADE = 0x10
 };
 
-// The squared distance from a path point within which a dockable object is registered with
-// the point (RegisterObject; CSystemInfo looks for paths in the zones within its root).
+// Largest distance of a dockable object from a point of the path, squared.
 extern float g_PatrolPathObjectDistanceSq;
 
-// One zone path of a system: the polyline through the zones sharing a path_label, the
-// objects near its points and the steps of each zone.
+// CSystemInfo owns the paths; each zone of a path points at it.
 struct PatrolPath
 {
-    std::vector<PatrolPathObject> Objects;         // filled by RegisterObject
-    IDString Label;                                // the shared "path_label"
-    std::vector<Vector> Points;                     // the path polyline
-    // Zone id -> the steps (indices of the path's zones in path-index order) of that
-    // zone; step i spans Points[i]..Points[i + 1].
+    std::vector<PatrolPathObject> Objects;
+    IDString Label;                                // path_label
+    std::vector<Vector> Points;
+    // The parts of the path that belong to a zone, by zone id. Part i lies between Points[i] and
+    // Points[i + 1].
     std::map<unsigned int, std::vector<int>> ZoneSteps;
     CSystemInfo* System = nullptr;
-    bool Loop = false;                             // the last point meets the first
-    bool MissionEligible = false;                  // first label's "mission_eligible"
-    unsigned int Usage = 0;                         // first label's "usage" bits
+    bool Loop = false;                             // the last point is also the first
+    bool MissionEligible = false;
+    unsigned int Usage = 0;                         // PathUsage bits
 
-    // Takes pointers to the two iterators of the label range [first, last) of one
-    // path_label; the labels' Start / End are written here.
+    // first and last point to the iterators of all labels with one path_label. The constructor
+    // sets the Start and End of the labels.
     PatrolPath(ZonePathLabel* const* first, ZonePathLabel* const* last,
                 CSystemInfo* system);
 
-    // Records objectID against every point closer than the root of
-    // g_PatrolPathObjectDistanceSq to position; true when at least one point was.
+    // Adds the object to all points it is near. False when there is none.
     bool RegisterObject(unsigned int objectID, Vector const* position);
-    // out = copies of the objects (each once) of type typeMask near
-    // a point with index in [first, last] (-1 = the path's first / last point); when
-    // first > last the range wraps around the end of the path.
+    // The objects near the points first to last whose type has a bit of typeMask. -1 stands for
+    // the first and the last point of the path. first can be greater than last.
     void FindObjectsInRange(std::vector<PatrolPathObject>* out, int first, int last,
                             unsigned int typeMask);
-    // out = the point indices of objectID, empty when it is not
-    // registered.
+    // Empty for an object that is not near the path.
     void GetObjectPointIndices(unsigned int const* objectID, std::vector<int>* out);
-    // out = the segments of zoneID's steps; false (out empty) when the
-    // zone is not on the path.
+    // False when the zone is not on the path.
     bool GetZoneSegments(unsigned int zoneID, std::vector<PatrolPathSegment>* out);
-    // out = the zone ids of the path in ascending order; returns the
-    // count.
+    // In ascending order. Returns their number.
     int GetZoneIDs(std::vector<unsigned int>* out);
 };

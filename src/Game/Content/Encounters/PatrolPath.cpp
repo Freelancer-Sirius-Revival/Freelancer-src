@@ -1,5 +1,4 @@
-// Implementation of the zone path class declared in PatrolPath.h: building the polyline and
-// the queries over it.
+// Builds the points of a patrol path from its zones and answers questions about it.
 //
 // Retail: Content.dll.
 
@@ -15,11 +14,11 @@
 // Constants local to this file.
 namespace
 {
-    // The default distance of a dockable object from a patrol path point.
+    // In meters.
     constexpr float DEFAULT_OBJECT_DISTANCE = 5000.0f;
-    // Two path ends are the same point when every squared component difference is at most this.
+    // Two points are the same when no component differs by more than 1 m.
     constexpr double SAME_POINT_TOLERANCE_SQUARED = 1.0;
-    // A path whose last end lies this close to its first point (5000, squared) is a loop.
+    // A path whose ends are less than 5000 m apart is a loop.
     constexpr double LOOP_DISTANCE_SQUARED = 25000000.0;
 } // namespace
 
@@ -40,7 +39,6 @@ namespace
 
     DecompExtended::Registration s_PatrolPathKeysRegistration(PATROL_PATH_KEYS);
 
-    // Returns a + b, each component stored as a float.
     // Retail: 0x06f0bb80
     Vector AddVectors(Vector const& a, Vector const& b)
     {
@@ -51,9 +49,8 @@ namespace
         return result;
     }
 
-    // Returns v * (1.0f / divisor). The reciprocal is rounded to float but the unrounded one
-    // is kept in x87 precision: z is scaled by the unrounded value, y and x by the rounded
-    // float.
+    // The result decides where ships are placed: z is scaled with the unrounded reciprocal, x and
+    // y with the rounded one.
     // Retail: 0x06f37d00
     Vector DivideVector(Vector const& v, float divisor)
     {
@@ -66,14 +63,12 @@ namespace
         return result;
     }
 
-    // Squared length summed x, z, y, in double.
     double LengthSquaredXZY(Vector const& v)
     {
         return (double)v.x * v.x + (double)v.z * v.z
              + (double)v.y * v.y;
     }
 
-    // Linear find of the entry with objectID.
     // Retail: 0x06f38120
     std::vector<PatrolPathObject>::iterator FindPathObject(std::vector<PatrolPathObject>* objects,
                                                             unsigned int objectID)
@@ -85,7 +80,7 @@ namespace
     }
 } // namespace
 
-// Join adjacent zone ends at their midpoint and index the resulting segments by zone.
+// Two neighbouring zones meet at the midpoint of their nearest ends.
 // Retail: 0x06f37110
 PatrolPath::PatrolPath(ZonePathLabel* const* first, ZonePathLabel* const* last,
                          CSystemInfo* system)
@@ -96,14 +91,12 @@ PatrolPath::PatrolPath(ZonePathLabel* const* first, ZonePathLabel* const* last,
     Usage = (*first)->Usage;
     MissionEligible = (*first)->MissionEligible;
 
-    // The number of path indices over the whole label range.
     int indexCount = 0;
     for (ZonePathLabel* it = *first; it != *last; ++it)
         indexCount += (int)it->Indices.size();
 
-    // The labels in path-index order; each gets its zone's two ends. A label listing several
-    // indices is taken once per index. An index that no label of the range lists (a gap in
-    // the path_label numbers) is skipped.
+    // The labels ordered by their path index. A label with several indices is used for each of
+    // them, and a gap in the numbers is skipped.
     std::vector<ZonePathLabel*> steps;
     for (int index = 1; index <= indexCount; ++index)
     {
@@ -117,11 +110,9 @@ PatrolPath::PatrolPath(ZonePathLabel* const* first, ZonePathLabel* const* last,
         steps.insert(steps.end(), step);
     }
 
-    // Without a step the path has no points and no zone refers to it.
     if (steps.empty())
         return;
 
-    // One step -> its two ends.
     if (steps.begin() + 1 == steps.end())
     {
         ZonePathLabel* step = steps.front();
@@ -131,8 +122,7 @@ PatrolPath::PatrolPath(ZonePathLabel* const* first, ZonePathLabel* const* last,
     }
     else
     {
-        // Which end of the first step lies nearer the second step's segment: the start
-        // distance is rounded to float, the end distance is not; start only when less.
+        // The path starts at the end of the first zone that is farther from the second one.
         ZonePathLabel* firstStep = steps[0];
         ZonePathLabel* secondStep = steps[1];
         Vector startClosest;
@@ -144,9 +134,6 @@ PatrolPath::PatrolPath(ZonePathLabel* const* first, ZonePathLabel* const* last,
         Vector const nearObject = ((double)startDistance < endDistance)
             ? firstStep->Start : firstStep->End;
 
-        // The near end equals Start when every squared component difference is at most 1
-        // (greater or unordered fails). The far end is the first point; current is the near
-        // end, not yet added.
         double const deltaX = (double)nearObject.x - firstStep->Start.x;
         double const deltaY = (double)nearObject.y - firstStep->Start.y;
         double const deltaZ = (double)nearObject.z - firstStep->Start.z;
@@ -163,8 +150,7 @@ PatrolPath::PatrolPath(ZonePathLabel* const* first, ZonePathLabel* const* last,
             current = firstStep->End;
         }
 
-        // Every further step adds the midpoint between current and its nearer end; its other
-        // end becomes current. The start is taken only when strictly nearer.
+        // current is the end of the zone before.
         for (std::vector<ZonePathLabel*>::iterator it = steps.begin() + 1; it != steps.end(); ++it)
         {
             ZonePathLabel* step = *it;
@@ -184,9 +170,7 @@ PatrolPath::PatrolPath(ZonePathLabel* const* first, ZonePathLabel* const* last,
             Points.insert(Points.end(), 1, joint);
         }
 
-        // A path whose last end lies within 5000 of its first point (squared distance below
-        // 25e6) is a loop; both ends become their midpoint (float adds, then * 0.5f). The
-        // difference is stored as floats in z, y, x order.
+        // The two ends of a loop become one point.
         Vector gap;
         gap.z = Points.front().z - current.z;
         gap.y = Points.front().y - current.y;
@@ -209,7 +193,6 @@ PatrolPath::PatrolPath(ZonePathLabel* const* first, ZonePathLabel* const* last,
         }
     }
 
-    // Every step index under its zone.
     int stepIndex = 0;
     for (ZonePathLabel const* label : steps)
     {
@@ -225,15 +208,13 @@ PatrolPath::PatrolPath(ZonePathLabel* const* first, ZonePathLabel* const* last,
     }
 }
 
-// A dockable object can serve several points, including both ends of a loop.
+// An object can be near several points.
 // Retail: 0x06f378c0
 bool PatrolPath::RegisterObject(unsigned int objectID, Vector const* position)
 {
     bool registered = false;
     for (unsigned int index = 0; index < Points.size(); ++index)
     {
-        // The offset is built from float differences; the squares are summed z, y, x.
-        // Only a squared distance below g_PatrolPathObjectDistanceSq passes.
         Vector offset;
         offset.x = Points[index].x - position->x;
         offset.y = Points[index].y - position->y;
@@ -253,7 +234,6 @@ bool PatrolPath::RegisterObject(unsigned int objectID, Vector const* position)
         }
         else
         {
-            // Inserted at the end.
             entry.PointIndices.insert(entry.PointIndices.end(), 1, (int)index);
             Objects.insert(Objects.end(), entry);
         }
@@ -262,7 +242,8 @@ bool PatrolPath::RegisterObject(unsigned int objectID, Vector const* position)
     return registered;
 }
 
-// The inclusive range wraps when first exceeds last. Copy all indices of each matching object.
+// When first is greater than last, the range goes through the end of the path to its start. Each
+// object is returned once, with all its points. A mask of 0 finds nothing.
 // Retail: 0x06f37aa0
 void PatrolPath::FindObjectsInRange(std::vector<PatrolPathObject>* out, int first, int last,
                                      unsigned int typeMask)
@@ -276,7 +257,6 @@ void PatrolPath::FindObjectsInRange(std::vector<PatrolPathObject>* out, int firs
 
     for (PatrolPathObject const& object : Objects)
     {
-        // A zero mask never matches.
         unsigned int type = 0xffffffff;
         if (typeMask != 0)
             pub::SpaceObj::GetType(object.ObjectID, type);
@@ -285,7 +265,6 @@ void PatrolPath::FindObjectsInRange(std::vector<PatrolPathObject>* out, int firs
 
         for (int index : object.PointIndices)
         {
-            // Signed: inside [first, last]; when first > last (wrapping): outside (last, first).
             bool inRange;
             if (first <= last)
                 inRange = first <= index && index <= last;
@@ -294,8 +273,6 @@ void PatrolPath::FindObjectsInRange(std::vector<PatrolPathObject>* out, int firs
             if (!inRange)
                 continue;
 
-            // The first index in range settles the object: added unless out already holds
-            // its id, then the index scan stops.
             if (FindPathObject(out, object.ObjectID) == out->end())
                 out->insert(out->end(), object);
             break;
@@ -311,7 +288,6 @@ void PatrolPath::GetObjectPointIndices(unsigned int const* objectID, std::vector
     std::vector<PatrolPathObject>::iterator found = FindPathObject(&Objects, *objectID);
     if (found == Objects.end())
         return;
-    // vector operator= (self-assignment skipped).
     if (&found->PointIndices == out)
         return;
     *out = found->PointIndices;
@@ -329,7 +305,6 @@ bool PatrolPath::GetZoneSegments(unsigned int zoneID, std::vector<PatrolPathSegm
     std::vector<int> const& steps = found->second;
     out->reserve(steps.size() * 2);
 
-    // {step, step + 1} each.
     for (int step : steps)
     {
         PatrolPathSegment segment;

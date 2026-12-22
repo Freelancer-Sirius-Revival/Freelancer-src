@@ -1,5 +1,4 @@
-// The zone population block of a system zone (ZonePopulation) with its density
-// restrictions, and the encounter-density globals. The code is in ZonePopulation.cpp.
+// The keys of a [Zone] about its encounters, and how encounters are spawned.
 //
 // Retail: Content.dll.
 
@@ -18,50 +17,42 @@ struct CSystemInfo;
 struct SystemZone;
 struct SpawnRequest;
 
-// "density_restriction = count, type" list element.
+// density_restriction = count, class
 struct DensityRestriction
 {
-    int MaxCount;               // GetValueInt(0)
-    IDString Type;             // CreateID(GetValueString(1))
+    int MaxCount;
+    IDString Type;
 };
 
-// The population keys of one [Zone]: its encounters, density restrictions and spawn limits.
+// Which ships appear in a zone and how many.
 struct ZonePopulation
 {
-    int Density = 0;                                   // zone "density"
-    float RepopTime = 10.0f;                            // zone "repop_time"
-    bool Valid = false;                                // Validate result
-    bool PopulationKeysRead = false;                    // set by every key ParseValue takes
-    float TradelaneAttack = 0.0f;                       // "tradelane_attack" * 0.01
-    std::list<DensityRestriction> DensityRestrictions; // "density_restriction"
-    // "encounter" (EncounterParameters.h).
+    int Density = 0;
+    float RepopTime = 10.0f;                            // seconds
+    bool Valid = false;
+    bool PopulationKeysRead = false;                    // the zone has at least one of these keys
+    float TradelaneAttack = 0.0f;                       // the chance, 0 to 1
+    std::list<DensityRestriction> DensityRestrictions;
     std::vector<ZoneEncounter> Encounters;
-    bool PopulationAdditive = true;                    // "population_additive"
-    int MaxBattleSize = 0;                              // "max_battle_size"
-    float ReliefTime = 15.0f;                           // "relief_time"
-    CSystemInfo* System = nullptr;                      // written by ParseValue
+    bool PopulationAdditive = true;
+    int MaxBattleSize = 0;
+    float ReliefTime = 15.0f;                           // seconds
+    CSystemInfo* System = nullptr;
 
-    // One [Zone] value; false when the key is not a population key.
+    // False for a key that is not about the population.
     bool ParseValue(INIReader* reader, CSystemInfo* system, SystemZone* zone);
-    // Valid = every encounter passes Refresh(0).
+    // False when an encounter finds no faction. Sets Valid.
     bool Validate();
 
-    // Every encounter refreshes at *time (failures are erased; Valid drops when none is left)
-    // and spawns its starred formations; then, when RollSpawnChance allows, encounters are
-    // drawn by chance (rand) until one spawns. Returns the sum of the block counts reported by
-    // Spawn.
+    // Returns the number of ships the encounters asked for.
     int Populate(SpawnRequest const* request, float const* time, float const* densityScale,
                  unsigned int const* maxDensity);
-    // The chance of a spawn -- clamp((*maxDensity * *densityScale - ships within the density
-    // radius) / (RepopTime / *densityScale), 0, 1) -- against rand(). *maxDensity -1 means
-    // the zone's own density. False (without rand) when the zone is already full.
+    // Draws whether ships are created. *maxDensity 0xffffffff stands for the density of the zone.
     bool RollSpawnChance(SpaceObjPlacement const* placement, float const* densityScale,
                          unsigned int const* maxDensity);
-    // As Populate without the chance roll; the draw repeats (a successful encounter stays in
-    // the pool) until the reported block counts reach *maxCount or the pool empties.
+    // Without the draw whether ships are created, and until there are *maxCount ships or no
+    // encounter is left.
     int PopulateUpTo(SpawnRequest const* request, float const* time, unsigned int const* maxCount);
-    // The density; it is compared unsigned and widened to 64 bits before any conversion to
-    // floating point.
     unsigned int GetDensity() const
     {
         return (unsigned int)Density;
@@ -69,16 +60,11 @@ struct ZonePopulation
 
 
 private:
-    // Shared head of Populate / PopulateUpTo: every encounter refreshes at *time; the ones that
-    // fail are erased (Valid drops when the list becomes empty), the others spawn their
-    // starred formations. Each encounter contributes its last reported block count.
     int RefreshAndSpawnStarred(SpawnRequest const* request, float const* time);
 };
 
-// The encounter-density globals.
-extern float g_EncounterDensityRadiusSP;     // 3750, the single-player density radius
-extern float g_EncounterDensityRadiusMP;     // 850 * 2 + 7500 = 9200
-extern float g_EncounterRestrictionCone;     // 3750, the density_restriction cone range
-// 2700, read by SpawnPlacement.cpp: the search range of the non-arrival spawn placement
-// points.
+extern float g_EncounterDensityRadiusSP;     // meters, single player
+extern float g_EncounterDensityRadiusMP;     // meters, multiplayer
+extern float g_EncounterRestrictionCone;     // meters, for density_restriction
+// Range for the search of a place for new ships, in meters.
 extern float g_EncounterPlacementRange;

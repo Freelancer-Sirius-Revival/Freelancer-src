@@ -1,8 +1,4 @@
-// The formations database: the [Formation] blocks of missions\formations.ini, a formation's
-// slot positions and the lookup by nickname.
-//
-// Declared in Formations.h. The zone population block is in ZonePopulation.cpp, the loader of
-// the static game tables in Core/GameTables.cpp.
+// The [Formation] sections of missions\formations.ini.
 //
 // Retail: Content.dll.
 
@@ -50,7 +46,7 @@ int Formation::CountShipSlots() const
     return count;
 }
 
-// Return the world position, or the zero vector for a missing slot.
+// The zero vector for an unknown index.
 // Retail: 0x06efcb20
 Vector Formation::GetSlotPosition(unsigned int index) const
 {
@@ -67,7 +63,7 @@ Vector Formation::GetSlotPosition(unsigned int index) const
     return result;
 }
 
-// Return the world transform. A missing slot leaves both outputs unchanged.
+// An unknown index returns false and leaves both outputs as they are.
 // Retail: 0x06efcbe0
 bool Formation::GetSlotTransform(unsigned int index, Vector* outPosition,
                                   Matrix* outOrientation) const
@@ -94,8 +90,7 @@ bool Formation::IsPlayerSlot(int index) const
     return index >= 0 && index < (int)Slots.size() && Slots[index].PlayerSlot;
 }
 
-// One [Formation] block whose header is already matched. Values: nickname, pos
-// (ship slot), pl_pos (player slot).
+// The reader is at a [Formation] header. pos is a place for a ship, pl_pos for a player.
 // Retail: 0x06efccf0
 void __cdecl LoadFormation(INIReader* reader)
 {
@@ -107,7 +102,6 @@ void __cdecl LoadFormation(INIReader* reader)
     IDString key;
     key.Clear();
 
-    // The orientation copied into every slot.
     Matrix slotOrientation;
     SetMatrixIdentity(&slotOrientation);
 
@@ -137,7 +131,7 @@ void __cdecl LoadFormation(INIReader* reader)
         }
     }
 
-    // An existing key keeps its formation.
+    // The first formation with a nickname counts.
     g_Formations.insert(std::pair<unsigned int const, Formation>(key.ID, formation));
 }
 

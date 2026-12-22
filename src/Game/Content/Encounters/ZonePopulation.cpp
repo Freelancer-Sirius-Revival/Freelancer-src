@@ -1,5 +1,4 @@
-// The zone population block of a system zone (ZonePopulation, declared in ZonePopulation.h):
-// parsing a zone's "encounter" lines, validating them and spawning the encounters around a ship.
+// The encounters of a zone: reads them and spawns ships around a player.
 //
 // Retail: Content.dll.
 
@@ -29,16 +28,10 @@
 #include <utility>
 #include <vector>
 
-// ---------------------------------------------------------------------------------------
-// The zone population block (ZonePopulation.h). The constructor is the member initialisers
-// of ZonePopulation.
-// ---------------------------------------------------------------------------------------
-
 // Helpers local to this file.
 namespace
 {
-    // Reads past the "faction" lines that follow an "encounter" line; the first other line is
-    // put back.
+    // The reader stops before the first other line.
     void SkipFactionLines(INIReader* reader)
     {
         for (;;)
@@ -56,21 +49,18 @@ namespace
     }
 } // namespace
 
-// An encounter also consumes its following faction lines, even for an unknown encounter ID.
+// Takes the faction lines that follow an encounter line, too.
 // Retail: 0x06ef9000
 bool ZonePopulation::ParseValue(INIReader* reader, CSystemInfo* system, SystemZone* zone)
 {
     System = system;
     if (reader->IsValue("encounter"))
     {
-        // "encounter = id, level, chance".
         unsigned int const encounterID = CreateID(reader->GetValueString(0));
-        int const level = (int)reader->GetValueFloat(1);     // ftol
+        int const level = (int)reader->GetValueFloat(1);
         float const chance = reader->GetValueFloat(2);
 
-        // The system's parameters for that id, bound to this zone and tagged with the level.
-        // An id with no [EncounterParameters] in the system leaves the encounter out, together
-        // with the "faction" lines that follow it.
+        // Without an [EncounterParameters] section the encounter is left out.
         EncounterParameters parameters;
         if (!system->GetEncounterParameters(encounterID, &parameters))
         {
@@ -86,8 +76,7 @@ bool ZonePopulation::ParseValue(INIReader* reader, CSystemInfo* system, SystemZo
         parameters.SetZoneID(zone->ZoneID);
         parameters.ApplyDifficulty(level);
 
-        // Parameters without faction weights take the "faction = name, weight" lines that
-        // follow; the first other line is put back (SetState).
+        // The faction lines that follow belong to this encounter.
         if (parameters.Factions.Items.empty())
         {
             WeightedVector<unsigned int> factions;
@@ -111,7 +100,6 @@ bool ZonePopulation::ParseValue(INIReader* reader, CSystemInfo* system, SystemZo
             parameters.Factions = factions;
         }
 
-        // The copy with its chance goes at the end.
         ZoneEncounter encounter(parameters, chance);
         Encounters.insert(Encounters.end(), 1, encounter);
     }
@@ -129,7 +117,6 @@ bool ZonePopulation::ParseValue(INIReader* reader, CSystemInfo* system, SystemZo
     }
     else if (reader->IsValue("tradelane_attack"))
     {
-        // Scaled by the double 0.01, then stored as float.
         TradelaneAttack = (float)((double)reader->GetValueFloat(0) * 0.01);
     }
     else if (reader->IsValue("max_battle_size"))
@@ -138,8 +125,7 @@ bool ZonePopulation::ParseValue(INIReader* reader, CSystemInfo* system, SystemZo
     }
     else if (reader->IsValue("relief_time"))
     {
-        // RepopTime is tested, not ReliefTime: a negative repop time zeroes the relief time
-        // just read.
+        // A negative repop_time also sets relief_time to 0.
         ReliefTime = reader->GetValueFloat(0);
         if (RepopTime < 0.0f)
             ReliefTime = 0.0f;
@@ -152,11 +138,10 @@ bool ZonePopulation::ParseValue(INIReader* reader, CSystemInfo* system, SystemZo
     return true;
 }
 
-// Refresh at time zero picks the initial factions and permutations as part of validation.
+// The first refresh picks factions and permutations.
 // Retail: 0x06ef9dd0
 bool ZonePopulation::Validate()
 {
-    // Every encounter must refresh at time 0.
     for (ZoneEncounter& encounter : Encounters)
     {
         if (!encounter.Refresh(0.0f))
@@ -172,15 +157,12 @@ bool ZonePopulation::Validate()
 // Constants local to this file.
 namespace
 {
-    // The default single-player density radius.
+    // In meters.
     constexpr float DEFAULT_DENSITY_RADIUS_SP = 3750.0f;
-    // *maxDensity of RollSpawnChance that stands for the zone's own density.
     constexpr unsigned int ZONE_OWN_DENSITY = 0xffffffff;
 } // namespace
 
-// The encounter-density globals.
 float g_EncounterDensityRadiusSP = DEFAULT_DENSITY_RADIUS_SP;
-// 850.0f doubled, plus 7500.0f.
 float g_EncounterDensityRadiusMP = (float)(850.0 + 850.0 + 7500.0);
 float g_EncounterRestrictionCone = 3750.0f;
 float g_EncounterPlacementRange = 2700.0f;
@@ -206,7 +188,7 @@ namespace
 
     typedef std::vector<std::pair<unsigned int, float>> EncounterPool;
 
-    // {encounter index, chance} for every encounter (capacity = count).
+    // The index and the chance of each encounter.
     void BuildEncounterPool(ZonePopulation const* population, EncounterPool* pool)
     {
         pool->reserve(population->Encounters.size());
@@ -218,16 +200,14 @@ namespace
         }
     }
 
-    // A weighted pick; *empty when the weights sum to 0 (no rand then).
-    // The sum and the running total stay in x87 precision; the sum and the scaled roll are
-    // stored as floats. Returns pool->size() when nothing is picked.
+    // Draws an encounter by its chance. The size of pool when none is drawn; *empty when all
+    // chances are 0.
     EncounterPool::size_type PickFromPool(EncounterPool const* pool, bool* empty)
     {
         double sum = 0.0;
         for (EncounterPool::value_type const& entry : *pool)
             sum += (double)entry.second;
         float const sumStored = (float)sum;
-        // Only an exactly zero sum stops the draw (a NaN sum does not).
         *empty = sum == 0.0;
         if (*empty)
             return pool->size();
@@ -245,9 +225,7 @@ namespace
     }
 } // namespace
 
-// Shared head of Populate / PopulateUpTo: every encounter refreshes at *time; the
-// ones that fail are erased (Valid drops when the list becomes empty), the others spawn
-// their starred formations. Sum the last block count returned by each encounter.
+// An encounter that fails to refresh is removed.
 int ZonePopulation::RefreshAndSpawnStarred(SpawnRequest const* request, float const* time)
 {
     int created = 0;
@@ -268,7 +246,7 @@ int ZonePopulation::RefreshAndSpawnStarred(SpawnRequest const* request, float co
     return created;
 }
 
-// Starred formations spawn before the density roll. Then try unstarred encounters without replacement.
+// Formations with a star spawn without a draw. Then encounters are drawn until one creates ships.
 // Retail: 0x06ef95d0
 int ZonePopulation::Populate(SpawnRequest const* request, float const* time,
                               float const* densityScale, unsigned int const* maxDensity)
@@ -285,8 +263,6 @@ int ZonePopulation::Populate(SpawnRequest const* request, float const* time,
     {
         bool empty;
         EncounterPool::size_type const picked = PickFromPool(&pool, &empty);
-        // The loop ends on no pick or once an encounter has spawned (the roll of that extra
-        // round is still drawn).
         if (empty || picked == pool.size() || drawnCount != 0)
             break;
         bool const starred = false;
@@ -296,7 +272,7 @@ int ZonePopulation::Populate(SpawnRequest const* request, float const* time,
     return starredCount + drawnCount;
 }
 
-// A full zone skips the random draw. Otherwise the scaled shortfall and repopulation time set the odds.
+// The chance grows with the number of missing ships and falls with repop_time.
 // Retail: 0x06ef9940
 bool ZonePopulation::RollSpawnChance(SpaceObjPlacement const* placement,
                                       float const* densityScale, unsigned int const* maxDensity)
@@ -307,10 +283,9 @@ bool ZonePopulation::RollSpawnChance(SpaceObjPlacement const* placement,
     float const* radius = pub::SinglePlayer() ? &g_EncounterDensityRadiusSP : &g_EncounterDensityRadiusMP;
     int const ships = CountNpcShipsNear(System, placement, radius, &g_EncounterRestrictionCone,
                                         nullptr);
-    if ((unsigned int)ships >= limit)                          // unsigned compare
+    if ((unsigned int)ships >= limit)
         return false;
 
-    // limit is converted as an unsigned 64-bit integer. All in x87 precision.
     double const third = (double)(1.0f / 3.0f);
     double const numerator = ((double)limit * (double)(*densityScale) -
                               (double)ships) * third;
@@ -325,12 +300,11 @@ bool ZonePopulation::RollSpawnChance(SpaceObjPlacement const* placement,
     {
         chance = 0.0f;
     }
-    // A roll at or above the chance fails.
     return (double)rand() * (double)(1.0f / 32768.0f) <
            (double)chance;
 }
 
-// Check the limit between formations, so the final group can take the total past maxCount.
+// The last formation can exceed *maxCount.
 // Retail: 0x06ef9a60
 int ZonePopulation::PopulateUpTo(SpawnRequest const* request, float const* time,
                                   unsigned int const* maxCount)
@@ -346,16 +320,15 @@ int ZonePopulation::PopulateUpTo(SpawnRequest const* request, float const* time,
         EncounterPool::size_type const picked = PickFromPool(&pool, &empty);
         if (empty || picked == pool.size())
             break;
-        // The total compares unsigned.
         if ((unsigned int)(drawnCount + starredCount) >= *maxCount)
             break;
         ZoneEncounter& encounter = Encounters[pool[picked].first];
-        encounter.Refresh(*time);                                           // result ignored
+        encounter.Refresh(*time);
         bool const starred = false;
         int const created = encounter.Spawn(request, &starred, &DensityRestrictions);
         if (created != 0)
         {
-            // A successful encounter stays in the pool.
+            // An encounter that created ships can be drawn again.
             drawnCount += created;
             continue;
         }
