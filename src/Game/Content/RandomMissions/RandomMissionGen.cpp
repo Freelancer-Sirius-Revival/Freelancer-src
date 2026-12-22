@@ -2065,9 +2065,37 @@ bool CRmPathFilter::CreateOffer(RmOfferQuery const* /*Query*/, CRmOffer** outOff
     return false;
 }
 
-// The shares are computed on x87; an unordered divisor becomes 1.0. A friendly block with no
-// count gets count 1 (and level 1 for level 0) on a copy of the block. Every block is built
-// even after a failure; the results are ANDed.
+// Helpers local to this file.
+namespace
+{
+    // A copy of block with at least one ship: no count gives count 1, and level 1 for level 0.
+    RmShipBlock CopyFriendlyRmShipBlock(RmShipBlock const* block)
+    {
+        RmShipBlock copy = *block;
+        if (block->Size.Count == 0)
+        {
+            if (block->Size.Level == 0)
+                copy.Size.Level = 1;
+            copy.Size.Count = 1;
+        }
+        return copy;
+    }
+
+    // Adds a group of friendly ships that spawns delay seconds after the phase starts.
+    bool AddFriendlyShips(RmOfferQuery const* query, CRmShipComponent* ships,
+                          Vector const* position, float share, int delay)
+    {
+        RmShipBlock block = {};
+        block.SpawnTriggerMode = RM_SPAWN_PHASE_DELAY;
+        block.SpawnTriggerParam = delay;
+        PickRmShipFormationSize(&block.Size, share, (unsigned int)query->OfferGroup);
+        RmShipBlock const friendly = CopyFriendlyRmShipBlock(&block);
+        return BuildRmShipGroup(query, ships, &friendly, position, true, nullptr);
+    }
+} // namespace
+
+// The shares are computed on x87; an unordered divisor becomes 1.0. Every block is built even
+// after a failure; the results are ANDed.
 // Retail: 0x06f9a700
 bool CRmDestroySolarsFilter::CreateOffer(RmOfferQuery const* query, CRmOffer** outOffer)
 {
@@ -2114,20 +2142,8 @@ bool CRmDestroySolarsFilter::CreateOffer(RmOfferQuery const* query, CRmOffer** o
 
     if (m_FriendlyShipsAtInstallation)
     {
-        RmShipBlock block = {};
-        block.Size.Difficulty = 0.0f;
-        block.SpawnTriggerMode = RM_SPAWN_PHASE_DELAY;
-        block.SpawnTriggerParam = FRIENDLY_AT_INSTALLATION_DELAY;
-        PickRmShipFormationSize(&block.Size, friendlyShare, (unsigned int)query->OfferGroup);
-        RmShipBlock friendly = block;
-        if (block.Size.Count == 0)
-        {
-            if (block.Size.Level == 0)
-                friendly.Size.Level = 1;
-            friendly.Size.Count = 1;
-        }
-        bool const built =
-            BuildRmShipGroup(query, &offer->Ships, &friendly, &position, true, nullptr);
+        bool const built = AddFriendlyShips(query, &offer->Ships, &position, friendlyShare,
+                                            FRIENDLY_AT_INSTALLATION_DELAY);
         success = success && built;
     }
 
@@ -2155,20 +2171,8 @@ bool CRmDestroySolarsFilter::CreateOffer(RmOfferQuery const* query, CRmOffer** o
 
     if (m_FriendlyShipsAfter30S)
     {
-        RmShipBlock block = {};
-        block.Size.Difficulty = 0.0f;
-        block.SpawnTriggerMode = RM_SPAWN_PHASE_DELAY;
-        block.SpawnTriggerParam = FRIENDLY_AFTER_30_S_DELAY;
-        PickRmShipFormationSize(&block.Size, friendlyShare, (unsigned int)query->OfferGroup);
-        RmShipBlock friendly = block;
-        if (block.Size.Count == 0)
-        {
-            if (block.Size.Level == 0)
-                friendly.Size.Level = 1;
-            friendly.Size.Count = 1;
-        }
-        bool const built =
-            BuildRmShipGroup(query, &offer->Ships, &friendly, &position, true, nullptr);
+        bool const built = AddFriendlyShips(query, &offer->Ships, &position, friendlyShare,
+                                            FRIENDLY_AFTER_30_S_DELAY);
         success = success && built;
     }
 
@@ -2469,19 +2473,6 @@ namespace
         block->CriticalLootMode = RM_CRITICAL_LOOT_NONE;
         block->SpawnTriggerMode = spawnTriggerMode;
         block->SpawnTriggerParam = spawnTriggerParam;
-    }
-
-    // The friendly block fix of FillShipGroups (as in CRmDestroySolarsFilter::CreateOffer).
-    RmShipBlock CopyFriendlyRmShipBlock(RmShipBlock const* block)
-    {
-        RmShipBlock copy = *block;
-        if (block->Size.Count == 0)
-        {
-            if (block->Size.Level == 0)
-                copy.Size.Level = 1;
-            copy.Size.Count = 1;
-        }
-        return copy;
     }
 
     // The critical loot mode of a target block: bring_back_loot RM_CRITICAL_LOOT_RETURN, else
