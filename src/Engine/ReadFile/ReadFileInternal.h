@@ -378,7 +378,7 @@ public:
 
     DosOpenFile* FindOpenFile(unsigned long handle);
 
-    int DropMapToken(unsigned long token);
+    bool DropMapToken(unsigned long token);
 
     void ReleaseOpenFile(DosOpenFile* open);
 

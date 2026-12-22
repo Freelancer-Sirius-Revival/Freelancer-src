@@ -220,7 +220,7 @@ int DACOM_API CFileSystemBase::CloseFile(unsigned long handle)
             m_LastError = (unsigned long)(m_NestedChild->GetFileSystemError());
         return result;
     }
-    if (DropMapToken(handle) != 0)
+    if (DropMapToken(handle))
         return 1;
     DosOpenFile* open = FindOpenFile(handle);
     if (open == nullptr)
@@ -694,7 +694,7 @@ DosOpenFile* CFileSystemBase::FindOpenFile(unsigned long handle)
     return it->second;
 }
 
-int CFileSystemBase::DropMapToken(unsigned long token)
+bool CFileSystemBase::DropMapToken(unsigned long token)
 {
     const unsigned long count = (unsigned long)(m_MapTokens.size());
     for (unsigned long index = 0; index < count; ++index)
@@ -703,10 +703,10 @@ int CFileSystemBase::DropMapToken(unsigned long token)
         {
             delete m_MapTokens[index];
             m_MapTokens.erase(m_MapTokens.begin() + (int)index);
-            return 1;
+            return true;
         }
     }
-    return 0;
+    return false;
 }
 
 void CFileSystemBase::ReleaseOpenFile(DosOpenFile* open)

@@ -310,13 +310,13 @@ public:
     unsigned char MixerApplyInstance(SoundInstanceNode* node);
     void MixerApplyEax(SoundInstanceNode* node);
     void RefreshInstancePose(SoundInstanceNode* node);
-    unsigned char MixerAllowCreate(ISoundSource* playKey);
+    bool MixerAllowCreate(ISoundSource* playKey);
     unsigned char MaybeMigrateHwSw(SoundInstanceNode* node, unsigned long attachedIndex);
     void LinkPendingInstance(SoundInstanceNode* node);
     void SplicePendingInstances();
     unsigned char MixerSetStartOffset(SoundInstanceNode* node);
     void ApplyListenerFromSource(ISoundListenerPose* pose);
-    unsigned char OneShotAlreadyExpired(ISoundSource* playKey);
+    bool OneShotAlreadyExpired(ISoundSource* playKey);
     unsigned char SetupInstanceNotify(SoundInstanceNode* node);
 
 private:

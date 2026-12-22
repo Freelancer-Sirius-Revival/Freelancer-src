@@ -1853,17 +1853,17 @@ void CSoundManager::RefreshInstancePose(SoundInstanceNode* node)
     node->DistSq = (float)((dirX * dirX + dirY * dirY) + dirZ * dirZ);
 }
 
-unsigned char CSoundManager::MixerAllowCreate(ISoundSource* playKey)
+bool CSoundManager::MixerAllowCreate(ISoundSource* playKey)
 {
     // Inline in the mixer. A distance-culled archetype (SOUND_ARCH_MUTE3D_AT_MAX_DISTANCE) is
     // allowed only when max^2 > dist^2; equal and NaN deny.
-    if (playKey->Is3d() == 0)
-        return 1;
+    if (!playKey->Is3d())
+        return true;
     const int archID = playKey->GetArchID();
     CSoundArchetype* archetype = LookupArchetype(archID);
     if (archetype == nullptr)
-        return 0;
-    unsigned char allow = 1;
+        return false;
+    bool allow = true;
     if ((archetype->GetFlags() & SOUND_ARCH_MUTE3D_AT_MAX_DISTANCE) != 0)
     {
         // The position local is not pre-initialised; GetPosition fills it.
@@ -1883,7 +1883,7 @@ unsigned char CSoundManager::MixerAllowCreate(ISoundSource* playKey)
                               (double)delta.x * delta.x;
         const double maxSq = (double)maxDist * maxDist;
         if (!(maxSq > distSq))
-            allow = 0;
+            allow = false;
     }
     archetype->Release();
     return allow;
@@ -2149,19 +2149,19 @@ unsigned char CSoundManager::MixerApplyInstance(SoundInstanceNode* node)
 }
 
 // Retail: 0x06ee6070
-unsigned char CSoundManager::OneShotAlreadyExpired(ISoundSource* playKey)
+bool CSoundManager::OneShotAlreadyExpired(ISoundSource* playKey)
 {
     // Unsigned compare.
-    if (playKey->IsLooping() != 0)
-        return 0;
+    if (playKey->IsLooping())
+        return false;
     const int archID = playKey->GetArchID();
     CSoundArchetype* archetype = LookupArchetype(archID);
     if (archetype == nullptr)
-        return 1;
+        return true;
     const unsigned long durationMs = ScaledDurationMs(archetype, playKey);
     const unsigned long startTick = playKey->GetStartTick();
     archetype->Release();
-    return m_CurrentTickMs > (durationMs + startTick) ? 1 : 0;
+    return m_CurrentTickMs > (durationMs + startTick);
 }
 
 // Retail: 0x06ee6e20
@@ -3293,7 +3293,7 @@ Genresult DACOM_API CSoundManager::MixerTick(ISoundListenerPose* listenerPose)
                 skip = 1;
             else if (playKey->IsActive() == 0)
                 skip = 1;
-            else if (OneShotAlreadyExpired(playKey) != 0)
+            else if (OneShotAlreadyExpired(playKey))
                 skip = 1;
             else if (m_CurrentTickMs < playKey->GetStartTick())
                 skip = 1;
@@ -3352,7 +3352,7 @@ Genresult DACOM_API CSoundManager::MixerTick(ISoundListenerPose* listenerPose)
                         }
                     }
                 }
-                else if (MixerAllowCreate(playKey) != 0)
+                else if (MixerAllowCreate(playKey))
                 {
                     // The MaybeMigrateHwSw result is unused here.
                     SoundInstanceNode* createdNode = CreateInstanceFromKey(playKey);
