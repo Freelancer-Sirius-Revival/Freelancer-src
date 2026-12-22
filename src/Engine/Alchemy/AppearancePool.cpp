@@ -10,7 +10,7 @@
 #include "AppearancePool.h"
 #include "Decomp/BitCast.h"
 #include "Render/ICamera.h"
-#include "Decomp/MsvcrtCompat.h" // MsvcrtAtoi: MSVCRT.DLL wraps mod 2^32, the UCRT saturates
+#include "DACOM/ProfileValue.h"
 
 // CGenericFXObjectBase's definition, for IntegratePool / ApplyFieldsToPool (its friends);
 // included here rather than in AppearancePool.h to avoid an include cycle.
@@ -30,7 +30,7 @@ namespace AlchemyImpl
 {
     const char ALCHEMY_SECTION[] = "Alchemy";
     const unsigned long ALCHEMY_VERTEX_STRIDE = 0x18; // the step of AlDrawContext::SubmitVertex
-    // The defaults when the key or the parser is missing.
+    // The default when the key is missing.
     const unsigned long DEFAULT_POOL_SIZE = 1000;
 
     // The item size of each appearance pool (AllocateAppearancePool's stride).
@@ -42,8 +42,6 @@ namespace AlchemyImpl
     const unsigned long STRIDE_ORIENTED = sizeof(PooledParticle);
     const unsigned long STRIDE_DUST = sizeof(PooledDustParticle);
     const unsigned long STRIDE_BEAM = sizeof(PooledParticle);
-
-    const char CHARSET_VALUE[] = "0123456789truefalsynoxTRUEFALSYNOX+-";
 
     AlchemyDefaults g_Defaults = {DEFAULT_POOL_SIZE,
                                   DEFAULT_POOL_SIZE,
@@ -408,101 +406,24 @@ namespace AlchemyImpl
         g_PoolBeam.Free();
     }
 
-    // The value parse of ReadAlchemyINIValue: strspn over the charset, then
-    // "true"/"yes"/"false"/"no", else strtoul (hex) or atoi.
-    unsigned long ParseAlchemyINIValue(char* buffer)
+    void ApplyAlchemyINIAndPools()
     {
-        const size_t span = strspn(buffer, CHARSET_VALUE);
-        if (span != 0)
-            buffer[span] = '\0';
-
-        if (_stricmp(buffer, "true") == 0 || _stricmp(buffer, "yes") == 0)
-            return 1;
-        if (_stricmp(buffer, "false") == 0 || _stricmp(buffer, "no") == 0)
-            return 0;
-
-        if (strchr(buffer, 'x') != nullptr || strchr(buffer, 'X') != nullptr)
-            return strtoul(buffer, nullptr, 16);
-
-        return (unsigned long)MsvcrtAtoi(buffer);
-    }
-
-    // ReadAlchemyINIValue owns only the parser across exceptions; an open section is
-    // closed on the normal GetString path. The buffer is shared across reads.
-    char g_AlchemyINIBuffer[0x400] = {};
-
-    struct AlchemyINIParserRef
-    {
-        IProfileParser* Parser = nullptr;
-
-        ~AlchemyINIParserRef()
-        {
-            if (Parser != nullptr)
-                Parser->Release();
-        }
-    };
-
-    // A failed parser query leaves the caller's output untouched, even when a default is supplied.
-    // Retail: 0x06203c20
-    unsigned long ReadAlchemyINIValue(ICOManager* manager, IProfileParser* parser,
-                                     const char* sectionName, const char* key,
-                                     unsigned long defaultValue, unsigned long* out)
-    {
-        unsigned long localResult = 0;
-        if (out == nullptr)
-            out = &localResult;
-
-        AlchemyINIParserRef owned;
-        owned.Parser = parser;
-        if (owned.Parser != nullptr)
-            owned.Parser->AddRef();
-        if (owned.Parser == nullptr &&
-            manager->QueryInterface(IID_IProfileParser,
-                                    reinterpret_cast<void**>(&owned.Parser)) != GR_OK)
-            return *out;
-
-        *out = defaultValue;
-        void* section = owned.Parser->OpenSection(sectionName, IProfileParser::OPEN_SECTION_FLAGS);
-        if (section == nullptr)
-            return *out;
-
-        const int got = owned.Parser->GetString(section, key, g_AlchemyINIBuffer,
-                                                 sizeof(g_AlchemyINIBuffer));
-        if (got != 0)
-            *out = ParseAlchemyINIValue(g_AlchemyINIBuffer);
-        owned.Parser->CloseSection(section);
-        // The value is read before owned releases the parser.
-        return *out;
-    }
-
-    // RTC stack poisoning would otherwise seed the two stack words with a compiler-defined
-    // value before either parser QI.
-#pragma runtime_checks("", off)
-    void ApplyAlchemyINIAndPools(ICOManager* manager)
-    {
-        // The two inline reads seed their defaults only after the parser QI; a QI failure
-        // leaves these stack words untouched, with no fallback.
-        unsigned long basicPoolSize;
-        unsigned long particlePoolSize;
-        ReadAlchemyINIValue(manager, nullptr, ALCHEMY_SECTION, "FxBasicAppearance.poolSize",
-                            DEFAULT_POOL_SIZE, &basicPoolSize);
-        ReadAlchemyINIValue(manager, nullptr, ALCHEMY_SECTION, "FxParticleAppearance.poolSize",
-                            DEFAULT_POOL_SIZE, &particlePoolSize);
-        g_Defaults.BasicPoolSize = basicPoolSize;
-        g_Defaults.ParticlePoolSize = particlePoolSize;
-        g_Defaults.RectPoolSize = ReadAlchemyINIValue(
-            manager, nullptr, ALCHEMY_SECTION, "FxRectAppearance.poolSize", DEFAULT_POOL_SIZE, nullptr);
-        g_Defaults.PerpPoolSize = ReadAlchemyINIValue(
-            manager, nullptr, ALCHEMY_SECTION, "FxPerpAppearance.poolSize", DEFAULT_POOL_SIZE, nullptr);
-        g_Defaults.MeshPoolSize = ReadAlchemyINIValue(
-            manager, nullptr, ALCHEMY_SECTION, "FxMeshAppearance.poolSize", DEFAULT_POOL_SIZE, nullptr);
-        g_Defaults.OrientedPoolSize = ReadAlchemyINIValue(
-            manager, nullptr, ALCHEMY_SECTION, "FxOrientedAppearance.poolSize", DEFAULT_POOL_SIZE, nullptr);
-        g_Defaults.DustPoolSize = ReadAlchemyINIValue(
-            manager, nullptr, ALCHEMY_SECTION, "FLDustAppearance.poolSize", DEFAULT_POOL_SIZE, nullptr);
-        g_Defaults.BeamPoolSize = ReadAlchemyINIValue(
-            manager, nullptr, ALCHEMY_SECTION, "FLBeamAppearance.poolSize", DEFAULT_POOL_SIZE, nullptr);
-        // The original also reads Alchemy.useMaterialBatcher here and discards the value.
+        g_Defaults.BasicPoolSize =
+            ReadProfileUnsigned(ALCHEMY_SECTION, "FxBasicAppearance.poolSize", DEFAULT_POOL_SIZE);
+        g_Defaults.ParticlePoolSize =
+            ReadProfileUnsigned(ALCHEMY_SECTION, "FxParticleAppearance.poolSize", DEFAULT_POOL_SIZE);
+        g_Defaults.RectPoolSize =
+            ReadProfileUnsigned(ALCHEMY_SECTION, "FxRectAppearance.poolSize", DEFAULT_POOL_SIZE);
+        g_Defaults.PerpPoolSize =
+            ReadProfileUnsigned(ALCHEMY_SECTION, "FxPerpAppearance.poolSize", DEFAULT_POOL_SIZE);
+        g_Defaults.MeshPoolSize =
+            ReadProfileUnsigned(ALCHEMY_SECTION, "FxMeshAppearance.poolSize", DEFAULT_POOL_SIZE);
+        g_Defaults.OrientedPoolSize =
+            ReadProfileUnsigned(ALCHEMY_SECTION, "FxOrientedAppearance.poolSize", DEFAULT_POOL_SIZE);
+        g_Defaults.DustPoolSize =
+            ReadProfileUnsigned(ALCHEMY_SECTION, "FLDustAppearance.poolSize", DEFAULT_POOL_SIZE);
+        g_Defaults.BeamPoolSize =
+            ReadProfileUnsigned(ALCHEMY_SECTION, "FLBeamAppearance.poolSize", DEFAULT_POOL_SIZE);
 
         AllocateAppearancePool(&g_PoolBasic, g_Defaults.BasicPoolSize, STRIDE_BASIC);
         AllocateAppearancePool(&g_PoolParticle, g_Defaults.ParticlePoolSize, STRIDE_PARTICLE);
@@ -514,7 +435,6 @@ namespace AlchemyImpl
         AllocateAppearancePool(&g_PoolBeam, g_Defaults.BeamPoolSize, STRIDE_BEAM);
         ComputeDrawBufferHints();
     }
-#pragma runtime_checks("", restore)
 
     static_assert(sizeof(AlchemyVertex) == ALCHEMY_VERTEX_STRIDE,
                   "AlchemyVertex must match AlDrawContext::SubmitVertex stride 0x18");

@@ -118,8 +118,6 @@ namespace AlchemyImpl
     extern const unsigned long STRIDE_DUST;
     extern const unsigned long STRIDE_BEAM;
 
-    extern const char CHARSET_VALUE[];
-
     extern AlchemyDefaults g_Defaults;
     extern AppearancePool g_PoolBasic;
     extern AppearancePool g_PoolParticle;
@@ -167,11 +165,7 @@ namespace AlchemyImpl
     void ReleaseAppearancePoolItem(AppearancePool* pool, PooledParticle* item);
     void AllocateAppearancePool(AppearancePool* pool, unsigned long count, unsigned long stride);
     void FreeAllAppearancePools();
-    unsigned long ParseAlchemyINIValue(char* buffer);
-    unsigned long ReadAlchemyINIValue(ICOManager* manager, IProfileParser* parser,
-                                     const char* sectionName, const char* key,
-                                     unsigned long defaultValue, unsigned long* out);
-    void ApplyAlchemyINIAndPools(ICOManager* manager);
+    void ApplyAlchemyINIAndPools();
 
     // liveItemsOnly: apply only to items with Age < Duration (the particle appearance's
     // walk); otherwise to every listed item.

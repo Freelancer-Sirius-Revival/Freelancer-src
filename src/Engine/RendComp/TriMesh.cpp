@@ -8,11 +8,10 @@
 // Retail: RendComp.dll, Src\RendComp\TriMesh\TriMesh.cpp.
 
 #include "RendCompInternal.h"
-#include "LuaProfile/LuaProfile.h"
 #include "Decomp/BitCast.h"
 #include "RenderPlugin.h"
 #include "TriMeshArch.h"
-#include "Decomp/MsvcrtCompat.h" // MsvcrtAtoi: MSVCRT.DLL wraps mod 2^32, the UCRT saturates
+#include "DACOM/ProfileValue.h"
 #include "Render/ICamera.h"
 #include "Shading/Shading.h"
 
@@ -40,66 +39,6 @@ namespace
 namespace
 {
     Genresult TriMeshAnimQueryInterface(CTriMeshAnim* anim, const char* iid, void** out);
-
-    // The buffer TriMeshPluginReadProfile reads the "Tristrips" value into.
-    char s_TriMeshProfileValue[0x400];
-
-    // A missing parser leaves the caller's setting alone. With a parser, Tristrips defaults to on.
-    Genresult TriMeshPluginReadProfile(int* flag, const RenderPluginDesc* desc)
-    {
-        if (desc->Parent == nullptr || desc->Engine == nullptr)
-            return GR_INVALID_PARMS;
-        ICOManager* dacom = DACOM_Acquire();
-        IProfileParser* first = nullptr;
-        if (dacom->QueryInterface(IID_IProfileParser, (void**)(&first)) < 0)
-        {
-            if (first != nullptr)
-                first->Release();
-            return GR_OK;
-        }
-        IProfileParser* parser = nullptr;
-        if (first != nullptr)
-        {
-            parser = first;
-            parser->AddRef();
-        }
-        if (parser != nullptr ||
-            dacom->QueryInterface(IID_IProfileParser, (void**)(&parser)) == 0)
-        {
-            *flag = 1;
-            void* section = parser->OpenSection(NAME_TRI_MESH, IProfileParser::OPEN_SECTION_FLAGS);
-            if (section != nullptr)
-            {
-                if (parser->GetString(section, "Tristrips", s_TriMeshProfileValue,
-                                      sizeof(s_TriMeshProfileValue)) != 0)
-                {
-                    const char tokenChars[] = "0123456789truefalsynoxTRUEFALSYNOX+-";
-                    const size_t span = std::strspn(s_TriMeshProfileValue, tokenChars);
-                    if (span != 0)
-                        s_TriMeshProfileValue[span] = '\0';
-                    if (_stricmp(s_TriMeshProfileValue, "true") == 0)
-                        *flag = 1;
-                    else if (_stricmp(s_TriMeshProfileValue, "yes") == 0)
-                        *flag = 1;
-                    else if (_stricmp(s_TriMeshProfileValue, "false") == 0)
-                        *flag = 0;
-                    else if (_stricmp(s_TriMeshProfileValue, "no") == 0)
-                        *flag = 0;
-                    else if (std::strchr(s_TriMeshProfileValue, 'x') != nullptr ||
-                             std::strchr(s_TriMeshProfileValue, 'X') != nullptr)
-                        *flag = (int)(std::strtoul(s_TriMeshProfileValue, nullptr, 16));
-                    else
-                        *flag = MsvcrtAtoi(s_TriMeshProfileValue);
-                }
-                parser->CloseSection(section);
-            }
-        }
-        if (parser != nullptr)
-            parser->Release();
-        if (first != nullptr)
-            first->Release();
-        return GR_OK;
-    }
 
     // MSVCRT _ftol: truncation towards zero into a 64-bit integer; the callers keep the low
     // 32 bits.
@@ -548,11 +487,14 @@ public:
         });
     }
 
-    // See TriMeshPluginReadProfile.
+    // [TriMesh] Tristrips, on by default.
     // Retail: 0x06c211a0
     Genresult Initialize(const RenderPluginDesc* desc)
     {
-        return TriMeshPluginReadProfile(&m_Tristrips, desc);
+        if (desc->Parent == nullptr || desc->Engine == nullptr)
+            return GR_INVALID_PARMS;
+        m_Tristrips = (int)ReadProfileUnsigned(NAME_TRI_MESH, "Tristrips", 1);
+        return GR_OK;
     }
 
     // The clone is CTriMeshArch::Clone.

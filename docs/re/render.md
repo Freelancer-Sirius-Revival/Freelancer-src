@@ -70,7 +70,7 @@ Device lifecycle:
 - Frame: the client calls `BeginScene` and `EndScene`. `SwapBuffers` does `Present`.
 - Slot 4 shuts the pipeline down (DALib `Shutdown`). Slot 14 releases GPU resources without touching the device.
 
-The `[RenderPipeline]` keys configure the device: `DeviceId`, `DeviceType`, the vertex processing flags, `FPU_PRESERVE`, `MULTITHREADED` and the default state keys. The MGSDB file (`FLConfigDatabase.txt`) is a list of "bad" drivers and cards. The pipeline uses it to set workaround flags (`FL_BAD_*`, `NoAlphaTest`, `DefaultBltNotFlip`, and others) and the array of device capabilities.
+The `[RenderPipeline]` keys configure the device: the vertex processing flags, `FPU_PRESERVE`, `MULTITHREADED` and the default state keys. The MGSDB file (`FLConfigDatabase.txt`) is a list of "bad" drivers and cards. The pipeline uses it to set workaround flags (`FL_BAD_*`, `NoAlphaTest`, `DefaultBltNotFlip`, and others) and the array of device capabilities.
 
 `QueryDeviceAbility(index)` reads the capabilities. ximage uses the indices 5, 6 and 7 (`TEXTURE_SQUARE_ONLY`, `TEXTURE_MAX_WIDTH`, `TEXTURE_MAX_HEIGHT`). Cubemap loading checks `TEXTURE_CUBEMAPS`.
 

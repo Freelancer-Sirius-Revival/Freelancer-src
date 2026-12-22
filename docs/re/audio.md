@@ -53,7 +53,7 @@ Lost buffers (`DSERR_BUFFERLOST`) are logged as an error and not restored. Insta
 
 **Play key.** The manager does not create sources itself. The client (`src/Freelancer/Client/Common/Audio/ClientSoundArch.cpp`) passes its own `ISoundSource` object (`AttachPlayKey`). The mixer polls it every tick for position, volume, range and whether it is alive. Slot 33 (WAV) takes an `IFileSystem*` and not a path.
 
-**EAX.** EAX is set through `IKsPropertySet`. SoundManager sends four `reverb*` values in a single `Set` call (`DSPROPSETID_EAX20_BufferProperties`, `ulId = 0`, 16 bytes). It reads `reverbMix` but never applies it. Listener parameters are written to `DSPROPSETID_EAX20_ListenerProperties`.
+**EAX.** EAX is set through `IKsPropertySet`. SoundManager sends four `reverb*` values in a single `Set` call (`DSPROPSETID_EAX20_BufferProperties`, `ulId = 0`, 16 bytes). `reverbMix` is not read; the original reads it and never applies it. Listener parameters are written to `DSPROPSETID_EAX20_ListenerProperties`.
 
 **GUIDs that differ from the SDK.** The last bytes of the IIDs `IDirectSound`, `IDirectSound3DListener` and `IDirectSound3DBuffer` in the original are `E5 60`. The SDK header `dsound.h` has `A7 70`. The CLSID matches the SDK. The decomp copies the 16 bytes of the original (`SoundManagerInternal.h`, `SDK/DSound8.h`) and does not use the SDK macros. `IKsPropertySet` has the same difference.
 

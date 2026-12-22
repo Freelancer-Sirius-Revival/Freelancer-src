@@ -559,13 +559,9 @@ public:
     }
 
 private:
-    IProfileParser* m_Parser;
     // The section name of the AggregatedComponentDesc (or "RenderPipeline") is strcpy'd here;
     // Startup(nullptr) reads this.
     char m_SectionName[RP9_PROFILE_TEXT_SIZE];
-    // The section startup last read DeviceId/DeviceType/DeviceTypeFallback from; a startup with
-    // the same name skips that block. The ability map is read from this section too.
-    char m_LastSection[RP9_PROFILE_TEXT_SIZE];
     unsigned long m_CreateFlags;
     // Rp9SwapFlag bits.
     unsigned long m_SwapFlags;

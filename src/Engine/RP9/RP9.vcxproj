@@ -60,6 +60,7 @@
     <ClInclude Include="WindowGamma.h" />
     <ClInclude Include="WindowGammaShader.h" />
     <ClInclude Include="..\..\include\DACOM\DACOM.h" />
+    <ClInclude Include="..\..\include\DACOM\ProfileValue.h" />
     <ClInclude Include="..\..\include\Render\PixelFormat.h" />
     <ClInclude Include="..\..\include\Render\FvfSize.h" />
     <ClInclude Include="..\..\include\Render\IRenderPipeline.h" />

@@ -6,7 +6,7 @@
 #include "Deformable2Internal.h"
 #include "EyeMaterial.h"
 #include "Render/ICamera.h"
-#include "Decomp/MsvcrtCompat.h"
+#include "DACOM/ProfileValue.h"
 
 #include <cstddef>
 #include <cstdarg>
@@ -153,48 +153,15 @@ CDeformable::~CDeformable()
     ReleaseComponentCaches();
 }
 
-// Helpers local to this file.
-namespace
-{
-    const char* const RATE_CHARSET = "0123456789truefalsynoxTRUEFALSYNOX+-";
-
-    // DeformRate accepts decimal, hexadecimal and boolean values.
-    unsigned long ParseDeformRateValue(char* text)
-    {
-        const size_t span = strspn(text, RATE_CHARSET);
-        if (span != 0)
-            text[span] = '\0';
-
-        if (_stricmp(text, "true") == 0) // DACOM's stricmp is _stricmp (DacomStricmp)
-            return 1;
-        if (_stricmp(text, "yes") == 0)
-            return 1;
-        if (_stricmp(text, "false") == 0)
-            return 0;
-        if (_stricmp(text, "no") == 0)
-            return 0;
-
-        if (strchr(text, 'x') != nullptr || strchr(text, 'X') != nullptr)
-            return strtoul(text, nullptr, 16);
-
-        return (unsigned long)(MsvcrtAtoi(text));
-    }
-
-    // Reused parser buffer; a failed read leaves its contents unchanged.
-    char s_DeformRateValue[0x400];
-} // namespace
 float g_DeformRate = 0.0f;
 
 // Helpers local to this file.
 namespace
 {
-    // Widen the unsigned rate before dividing, then round the result to float.
-    void ApplyParsedRate(unsigned long rate)
+    // The skin update interval of a DeformRate: 1 / rate, 0 for the rate 0.
+    float DeformInterval(unsigned long rate)
     {
-        if (rate == 0)
-            g_DeformRate = 0.0f;
-        else
-            g_DeformRate = (float)(1.0 / (double)rate);
+        return rate == 0 ? 0.0f : (float)(1.0 / (double)rate);
     }
 } // namespace
 
@@ -207,54 +174,15 @@ Genresult CDeformableObject::ApplyCreateInstanceInit(EngineComponentDesc* desc)
         return GR_GENERIC;
 
     s_System->AddRef();
-    ICOManager* dacom = DACOM_Acquire();
-    IProfileParser* first = nullptr;
-    if (dacom->QueryInterface(IID_IProfileParser, (void**)(&first)) >= 0)
-    {
-        IProfileParser* parser = nullptr;
-        if (first != nullptr)
-        {
-            parser = first;
-            parser->AddRef();
-        }
-        unsigned long rate = 0;
-        bool parse = true;
-        if (parser == nullptr &&
-            dacom->QueryInterface(IID_IProfileParser, (void**)(&parser)) != 0)
-        {
-            // The rate stays 0 (no rate).
-            parse = false;
-        }
-        if (parse)
-        {
-            void* const section = parser->OpenSection(DEFORMABLE_SECTION, IProfileParser::OPEN_SECTION_FLAGS);
-            if (section != nullptr)
-            {
-                if (parser->GetString(section, DEFORM_RATE_KEY, s_DeformRateValue,
-                                      sizeof(s_DeformRateValue)) != 0)
-                    rate = ParseDeformRateValue(s_DeformRateValue);
-                parser->CloseSection(section);
-            }
-        }
-        if (parser != nullptr)
-        {
-            parser->Release();
-            parser = nullptr;
-        }
-        ApplyParsedRate(rate);
-    }
+    g_DeformRate = DeformInterval(ReadProfileUnsigned(DEFORMABLE_SECTION, DEFORM_RATE_KEY, 0));
 
     if (QueryInterface(IID_IEngine, (void**)(&g_Engine)) < 0)
     {
         LogDeformError(__LINE__, "Deform: Initialize: Unable to acquire IID_IEngine, unable to continue.");
         ReleaseInterface(s_System);
-        if (first != nullptr)
-            first->Release();
         return GR_GENERIC;
     }
     g_Engine->Release();
-    if (first != nullptr)
-        first->Release();
     return GR_OK;
 }
 

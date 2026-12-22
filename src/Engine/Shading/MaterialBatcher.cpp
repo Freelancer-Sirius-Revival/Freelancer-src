@@ -6,7 +6,7 @@
 
 #include "MaterialBatcher.h"
 #include "Render/Slots.h"
-#include "Decomp/MsvcrtCompat.h"
+#include "DACOM/ProfileValue.h"
 
 #include <algorithm>
 #include <cmath>
@@ -17,6 +17,8 @@ namespace
 {
     // A flush order slot without a bin.
     constexpr unsigned long NO_BATCH_BIN = 0xFFFFFFFF;
+    // The dacom.ini section of the batcher's own settings.
+    const char MATERIAL_BATCHER_SECTION[] = "MaterialBatcher";
     // The scratch arena size when [MaterialBatcher] has no BufferSize.
     constexpr unsigned long DEFAULT_SCRATCH_SIZE = 0x100000;
     // The indices of one triangle of an indexed triangle list.
@@ -351,65 +353,10 @@ Genresult CMaterialBatcher::InitializeFromDescriptor(const AggregatedComponentDe
     return GR_OK;
 }
 
-// Helpers local to this file.
-namespace
-{
-    // The two keyed reads in StartupFromOuter() share this buffer.
-    char s_BatcherProfileValue[0x400];
-
-    unsigned long ReadBatcherProfileUnsigned(IProfileParser* parser, const char* key,
-                                            unsigned long defaultValue)
-    {
-        parser->AddRef();
-        unsigned long value = defaultValue;
-        void* section = parser->OpenSection("MaterialBatcher", IProfileParser::OPEN_SECTION_FLAGS);
-        if (section != nullptr)
-        {
-            if (parser->GetString(section, key, s_BatcherProfileValue, sizeof(s_BatcherProfileValue)) != 0)
-            {
-                const size_t span = std::strspn(s_BatcherProfileValue,
-                    "0123456789truefalsynoxTRUEFALSYNOX+-");
-                if (span != 0)
-                    s_BatcherProfileValue[span] = '\0';
-                if (_stricmp(s_BatcherProfileValue, "true") == 0 ||
-                    _stricmp(s_BatcherProfileValue, "yes") == 0)
-                    value = 1;
-                else if (_stricmp(s_BatcherProfileValue, "false") == 0 ||
-                         _stricmp(s_BatcherProfileValue, "no") == 0)
-                    value = 0;
-                else if (std::strchr(s_BatcherProfileValue, 'x') != nullptr ||
-                         std::strchr(s_BatcherProfileValue, 'X') != nullptr)
-                    value = std::strtoul(s_BatcherProfileValue, nullptr, 16);
-                else
-                {
-                    // MsvcrtAtoi wraps out-of-range values mod 2^32 like MSVCRT.DLL; the UCRT
-                    // atoi saturates.
-                    value = (unsigned long)MsvcrtAtoi(s_BatcherProfileValue);
-                }
-            }
-            parser->CloseSection(section);
-        }
-        parser->Release();
-        return value;
-    }
-} // namespace
-
 // Borrow the pipeline interfaces and load the batch rules. Bin zero starts in immediate mode.
 // Retail: 0x06ec85d0
 Genresult CMaterialBatcher::StartupFromOuter()
 {
-    IProfileParser* parser = nullptr;
-    ICOManager* manager = DACOM_Acquire();
-    const Genresult parserResult = manager->QueryInterface(IID_IProfileParser, (void**)&parser);
-    if (parserResult < 0)
-    {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s",
-              __FILE__, __LINE__, "Unable to acquire IID_IProfileParser, cannot continue");
-        if (parser != nullptr)
-            parser->Release();
-        return GR_GENERIC;
-    }
-
     // Success includes nonzero HRESULT. Each acquired dependency is borrowed:
     // the aggregate/pipeline owns it after this immediately balances the QI ref.
     const Genresult pipelineResult = m_Outer->QueryInterface(IID_IRenderPipeline8B,
@@ -418,8 +365,6 @@ Genresult CMaterialBatcher::StartupFromOuter()
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s",
               __FILE__, __LINE__, "Unable to acquire IID_IRenderPipeline, cannot continue");
-        if (parser != nullptr)
-            parser->Release();
         return GR_GENERIC;
     }
     m_Pipeline->Release();
@@ -438,16 +383,13 @@ Genresult CMaterialBatcher::StartupFromOuter()
     else
         m_RpIndexBuffer->Release();
 
-    m_BufferSize = ReadBatcherProfileUnsigned(parser, "BufferSize", DEFAULT_SCRATCH_SIZE);
+    m_BufferSize = ReadProfileUnsigned(MATERIAL_BATCHER_SECTION, "BufferSize", DEFAULT_SCRATCH_SIZE);
     InitializeScratch(m_BufferSize);
     const Genresult baseResult = m_Library.InitializeBase(m_Outer);
     if (baseResult < 0)
-    {
-        parser->Release();
         return GR_GENERIC;
-    }
     ParseBatchedMaterials();
-    m_Bin1SortOrder = ReadBatcherProfileUnsigned(parser, "Bin1SortOrder", BATCH_SORT_ASCENDING);
+    m_Bin1SortOrder = ReadProfileUnsigned(MATERIAL_BATCHER_SECTION, "Bin1SortOrder", BATCH_SORT_ASCENDING);
     m_BinOrder[0] = BATCH_BIN_OPAQUE;
     BatchBin* opaqueBin = new BatchBin();
     m_Bins[BATCH_BIN_OPAQUE].reset(opaqueBin);
@@ -460,7 +402,6 @@ Genresult CMaterialBatcher::StartupFromOuter()
     m_Bins[BATCH_BIN_TRANSLUCENT]->SortKind = m_Bin1SortOrder;
     m_SelectedBin = m_Bins[BATCH_BIN_OPAQUE].get();
     m_ScratchResetOffset = m_ScratchOffset;
-    parser->Release();
     return GR_OK;
 }
 

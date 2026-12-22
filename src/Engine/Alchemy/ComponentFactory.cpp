@@ -349,7 +349,7 @@ namespace AlchemyImpl
             RegisterComponent(manager, COMPONENT_SPECS[FX_RUNTIME_SPEC_INDEX]);
         }
 
-        ApplyAlchemyINIAndPools(manager);
+        ApplyAlchemyINIAndPools();
 
         const int count = (int)(sizeof(COMPONENT_SPECS) / sizeof(COMPONENT_SPECS[0]));
         for (int index = FIRST_LATE_SPEC_INDEX; index < count; ++index)

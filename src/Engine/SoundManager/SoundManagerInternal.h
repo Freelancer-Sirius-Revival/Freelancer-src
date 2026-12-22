@@ -12,7 +12,6 @@
 #include "DACOM/DacomComponentFactory.h"
 #include "SoundManager/SoundManager.h"
 #include "SoundManager/AcmMp3Driver.h"
-#include "LuaProfile/LuaProfile.h"
 #include "SDK/DSound8.h"
 #include <mmreg.h>
 #include <aviriff.h>
@@ -67,13 +66,6 @@ struct SoundPcmSource
     unsigned long Field_0x10;   // not read by CreateArchetypeFromSource
     unsigned long ByteCount;
     void* Samples;
-};
-
-// The parser-bind facet; not in the aggregator's interface table. BindParser binds
-// IProfileParser.
-struct ISoundManagerParserBind : IDAComponent
-{
-    virtual Genresult DACOM_API BindParser() = 0;
 };
 
 class CSoundArchetype final : public ISoundArchetype
@@ -219,8 +211,7 @@ public:
 };
 
 class CSoundManager final : public ISoundManager,
-                            public ISoundManagerStatus,
-                            public ISoundManagerParserBind
+                            public ISoundManagerStatus
 {
 public:
     CSoundManager();
@@ -291,7 +282,6 @@ public:
     bool DACOM_API GetArchetypeReady(int id) override;
 
     Genresult DACOM_API GetInstanceStatus(int index, SoundInstanceStatus* out) override;
-    Genresult DACOM_API BindParser() override;
 
     void BindOuter(AggregatedComponentDesc* desc);
     Genresult CreateDirectSound();
@@ -320,8 +310,8 @@ public:
     bool SetupInstanceNotify(SoundInstanceNode* node);
 
 private:
-    void ReadDeviceID(ICOManager* dacom);
-    void ReadSoftware3DAlgorithm(ICOManager* dacom);
+    void ReadDeviceID();
+    void ReadSoftware3DAlgorithm();
     void ApplyConeSettings(SoundInstanceNode* node, unsigned long apply);
     void ApplyBuffer3D(SoundInstanceNode* node, bool was3d, unsigned long apply);
     bool ApplySoftware3DPan(SoundInstanceNode* node, float dist);
@@ -329,7 +319,6 @@ private:
     bool StopSkippedSource(ISoundSource* playKey, bool channelLimitReached);
     void StartInstance(SoundInstanceNode* node);
 
-    bool m_ParserBound;
     char m_DeviceIDString[0x28];
     GUID m_DeviceGUID;
     float m_MasterGain;
@@ -344,7 +333,6 @@ private:
     float m_SavedEaxVol;           // cached EAX volume for restore
     float m_SavedEaxDecay;         // cached EAX decay for restore
     float m_SavedEaxDamp;          // cached EAX damping for restore
-    // The original has reverbMix from the ini here (an int), which nothing reads; it is left out.
     // The original has the DS3DALG GUID of 3D_SW_Algorithm here, which nothing reads; it is left
     // out.
     unsigned long m_Flags;
@@ -380,7 +368,6 @@ private:
     IDirectSound3DListener* m_Listener;
     IDirectSound* m_DirectSound;
     IDirectSoundBuffer* m_Primary;
-    IProfileParser* m_Parser;
     bool m_CoInitialized;
     IDAComponent* m_Controlling;
     CSoundInner m_Inner;

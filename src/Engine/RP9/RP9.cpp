@@ -16,7 +16,7 @@
 #include "Render/Slots.h"
 #include "X86Math/X86Math.h"
 #include "Decomp/BitCast.h"
-#include "Decomp/MsvcrtCompat.h"
+#include "DACOM/ProfileValue.h"
 #define ENGINE_SETTINGS_EXPORTS
 #include "Decomp/EngineSettings.h"
 
@@ -298,117 +298,6 @@ namespace
                             false);
         FillPropertyMap(map, STAGE_STATE_PROPERTIES,
                         sizeof(STAGE_STATE_PROPERTIES) / sizeof(STAGE_STATE_PROPERTIES[0]), false);
-    }
-
-    // The three static buffers the profile reads put INI strings into (string keys / numeric
-    // keys / the ability-key probe).
-    char s_ProfileStringBuf[0x400];
-    char s_ProfileValueBuf[0x400];
-    char s_ProfileProbeBuf[0x400];
-
-    // Startup's parser reference: take the held parser (with an AddRef), or ask DACOM for one
-    // when none is held. False = the QI failed.
-    bool AcquireStartupParser(ICOManager* dacom, IProfileParser* held, IProfileParser** out)
-    {
-        *out = nullptr;
-        if (held != nullptr)
-        {
-            *out = held;
-            held->AddRef();
-            return true;
-        }
-        return dacom->QueryInterface(IID_IProfileParser, (void**)(out)) == GR_OK;
-    }
-
-    void ReleaseStartupParser(IProfileParser** parser)
-    {
-        if (*parser != nullptr)
-        {
-            (*parser)->Release();
-            *parser = nullptr;
-        }
-    }
-
-    // Accept yes/no and true/false as numbers. An x or X in the token selects hexadecimal.
-    unsigned long ReadProfileNumber(ICOManager* dacom, IProfileParser* held, const char* section,
-                                    const char* key, unsigned long defaultValue, unsigned long* out)
-    {
-        // When out is null and the IProfileParser QI fails, this local is returned as 0.
-        unsigned long local = 0;
-        if (out == nullptr)
-            out = &local;
-        IProfileParser* parser = nullptr;
-        if (AcquireStartupParser(dacom, held, &parser))
-        {
-            *out = defaultValue;
-            void* handle = parser->OpenSection(section, IProfileParser::OPEN_SECTION_FLAGS);
-            if (handle != nullptr)
-            {
-                if (parser->GetString(handle, key, s_ProfileValueBuf, sizeof(s_ProfileValueBuf)) != 0)
-                {
-                    const size_t span =
-                        strspn(s_ProfileValueBuf, "0123456789truefalsynoxTRUEFALSYNOX+-");
-                    if (span != 0)
-                        s_ProfileValueBuf[span] = '\0';
-                    if (_stricmp(s_ProfileValueBuf, "true") == 0)
-                        *out = 1;
-                    else if (_stricmp(s_ProfileValueBuf, "yes") == 0)
-                        *out = 1;
-                    else if (_stricmp(s_ProfileValueBuf, "false") == 0)
-                        *out = 0;
-                    else if (_stricmp(s_ProfileValueBuf, "no") == 0)
-                        *out = 0;
-                    else if (strchr(s_ProfileValueBuf, 'x') != nullptr ||
-                             strchr(s_ProfileValueBuf, 'X') != nullptr)
-                        *out = strtoul(s_ProfileValueBuf, nullptr, 16);
-                    else
-                        *out = (unsigned long)(MsvcrtAtoi(s_ProfileValueBuf));
-                }
-                parser->CloseSection(handle);
-            }
-        }
-        const unsigned long result = *out;
-        ReleaseStartupParser(&parser);
-        return result;
-    }
-
-    // Startup's string reads (DeviceId, DeviceType, MGSDB): once a parser is held, out gets
-    // defaultObject (strncpy RP9_PROFILE_TEXT_SIZE), then the key's text (through
-    // s_ProfileStringBuf, strncpy RP9_PROFILE_TEXT_SIZE) when present.
-    void ReadProfileString(ICOManager* dacom, IProfileParser* held, const char* section,
-                           const char* key, const char* defaultObject, char* out)
-    {
-        IProfileParser* parser = nullptr;
-        if (AcquireStartupParser(dacom, held, &parser))
-        {
-            strncpy(out, defaultObject, RP9_PROFILE_TEXT_SIZE);
-            void* handle = parser->OpenSection(section, IProfileParser::OPEN_SECTION_FLAGS);
-            if (handle != nullptr)
-            {
-                if (parser->GetString(handle, key, s_ProfileStringBuf, sizeof(s_ProfileStringBuf)) != 0)
-                    strncpy(out, s_ProfileStringBuf, RP9_PROFILE_TEXT_SIZE);
-                parser->CloseSection(handle);
-            }
-        }
-        ReleaseStartupParser(&parser);
-    }
-
-    bool ProfileHasKey(ICOManager* dacom, IProfileParser* held, const char* section, const char* key)
-    {
-        bool found = false;
-        IProfileParser* parser = nullptr;
-        if (AcquireStartupParser(dacom, held, &parser))
-        {
-            void* handle = parser->OpenSection(section, IProfileParser::OPEN_SECTION_FLAGS);
-            if (handle != nullptr)
-            {
-                if (parser->GetString(handle, key, s_ProfileProbeBuf, sizeof(s_ProfileProbeBuf)) != 0)
-                    found = true;
-                parser->CloseSection(handle);
-            }
-        }
-        ReleaseStartupParser(&parser);
-        return found;
     }
 
     struct DepthFormatRow
@@ -838,7 +727,7 @@ Genresult DACOM_API CRp9Factory::CreateInstance(ComponentDesc* desc, void** inst
 // adapter vector, the property maps) are constructed by their own constructors.
 // Retail: 0x06d01143
 CDirectX9::CDirectX9()
-    : m_Parser(nullptr), m_CreateFlags(0), m_SwapFlags(0), m_D3D(nullptr), m_Device(nullptr),
+    : m_CreateFlags(0), m_SwapFlags(0), m_D3D(nullptr), m_Device(nullptr),
       m_LockBufferSurf(nullptr), m_VidMem(0), m_VBPoolBytes(0), m_DeviceReady(0),
       m_FormatCatalogBegin(nullptr), m_FormatCatalogEnd(nullptr), m_FormatCatalogCap(nullptr),
       m_AdapterIndex(NO_ADAPTER), m_DeviceType(D3DDEVTYPE_HAL), m_DisplayPfIndex(0), m_BbPfIndex(0), m_Hwnd(nullptr),
@@ -846,7 +735,6 @@ CDirectX9::CDirectX9()
       m_DepthRangeValid(0), m_ViewportRectValid(0), m_DeviceBaseVertex(0), m_Outer(nullptr)
 {
     memset(m_SectionName, 0, sizeof(m_SectionName));
-    memset(m_LastSection, 0, sizeof(m_LastSection));
     memset(&m_StreamCache, 0, sizeof(m_StreamCache));
     // The stream cache starts as {0, 0, 0, NO_BASE_VERTEX, 0}.
     m_StreamCache.BaseVertex = NO_BASE_VERTEX;
@@ -878,11 +766,6 @@ CDirectX9::~CDirectX9()
     // The destructor frees the pool nodes that DestroyGPUResources and VBMgrReleaseAll only
     // strip of their buffers.
     ReleasePoolVbs();
-    if (m_Parser != nullptr)
-    {
-        m_Parser->Release();
-        m_Parser = nullptr;
-    }
     // The adapter vector and the property maps are released by their own destructors after
     // this body.
     ClearFormatCatalog(); // frees each node's Values array
@@ -2006,9 +1889,6 @@ unsigned int CDirectX9::PfToD3d(unsigned int format)
 // Retail: 0x06d01c68
 Genresult DACOM_API CDirectX9::Initialize()
 {
-    // The QI result is not checked.
-    if (m_Parser == nullptr)
-        DACOM_Acquire()->QueryInterface(IID_IProfileParser, (void**)(&m_Parser));
     // Creates the math engine once.
     Rp9MathEngine();
     FillPropertyMap(&m_PropertyMap, PIPELINE_PROPERTIES,
@@ -2029,7 +1909,6 @@ Genresult DACOM_API CDirectX9::Initialize()
 // Retail: 0x06d05da0
 Genresult DACOM_API CDirectX9::Startup(const char* sectionName)
 {
-    ICOManager* dacom = DACOM_Acquire();
     m_D3D = Direct3DCreate9(D3D_SDK_VERSION);
     if (m_D3D == nullptr)
     {
@@ -2040,21 +1919,7 @@ Genresult DACOM_API CDirectX9::Startup(const char* sectionName)
     if (sectionName == nullptr)
         sectionName = m_SectionName;
 
-    if (strcmp(sectionName, m_LastSection) != 0)
-    {
-        char deviceID[RP9_PROFILE_TEXT_SIZE];
-        ReadProfileString(dacom, m_Parser, sectionName, "DeviceId",
-                          "{00000000-0000-0000-0000-000000000000}", deviceID);
-        char deviceType[RP9_PROFILE_TEXT_SIZE];
-        ReadProfileString(dacom, m_Parser, sectionName, "DeviceType", "Hardware", deviceType);
-        unsigned long deviceTypeFallback = 0;
-        ReadProfileNumber(dacom, m_Parser, sectionName, "DeviceTypeFallback", 0,
-                          &deviceTypeFallback);
-        strcpy(m_LastSection, sectionName);
-    }
-
-    // MGSDB -> m_MgsdbPath (default an empty string).
-    ReadProfileString(dacom, m_Parser, sectionName, "MGSDB", "", m_MgsdbPath);
+    strncpy_s(m_MgsdbPath, ReadProfileString(sectionName, "MGSDB", "").c_str(), _TRUNCATE);
 
     EnumAdapters();
 
@@ -2068,32 +1933,29 @@ Genresult DACOM_API CDirectX9::Startup(const char* sectionName)
     // in D3D9 (FPU_PRESERVE 2, MULTITHREADED 4, PUREDEVICE 0x10, SOFTWARE/HARDWARE/MIXED
     // _VERTEXPROCESSING 0x20/0x40/0x80). Without FPU_PRESERVE Direct3D 9 CreateDevice drops the
     // thread's x87 precision to 24 bits exactly as Direct3D 8 does (Directory.Build.props).
-    if (ReadProfileNumber(dacom, m_Parser, sectionName, "FPU_PRESERVE", 0, nullptr) != 0)
+    if (ReadProfileUnsigned(sectionName, "FPU_PRESERVE", 0) != 0)
         m_CreateFlags |= D3DCREATE_FPU_PRESERVE;
-    if (ReadProfileNumber(dacom, m_Parser, sectionName, "MULTITHREADED", 0, nullptr) != 0)
+    if (ReadProfileUnsigned(sectionName, "MULTITHREADED", 0) != 0)
         m_CreateFlags |= D3DCREATE_MULTITHREADED;
-    if (ReadProfileNumber(dacom, m_Parser, sectionName, "PUREDEVICE", 0, nullptr) != 0)
+    if (ReadProfileUnsigned(sectionName, "PUREDEVICE", 0) != 0)
         m_CreateFlags |= D3DCREATE_PUREDEVICE;
-    // SOFTWARE -> 0x20, else MIXED -> 0x80, else 0x40 whatever HARDWARE_VERTEXPROCESSING
-    // says (it is read, and both of its outcomes OR 0x40).
-    if (ReadProfileNumber(dacom, m_Parser, sectionName, "SOFTWARE_VERTEXPROCESSING", 0, nullptr) != 0)
+    // Hardware vertex processing is the choice when neither other key is set, so
+    // HARDWARE_VERTEXPROCESSING needs no read.
+    if (ReadProfileUnsigned(sectionName, "SOFTWARE_VERTEXPROCESSING", 0) != 0)
         m_CreateFlags |= D3DCREATE_SOFTWARE_VERTEXPROCESSING;
-    else if (ReadProfileNumber(dacom, m_Parser, sectionName, "MIXED_VERTEXPROCESSING", 0, nullptr) != 0)
+    else if (ReadProfileUnsigned(sectionName, "MIXED_VERTEXPROCESSING", 0) != 0)
         m_CreateFlags |= D3DCREATE_MIXED_VERTEXPROCESSING;
-    else if (ReadProfileNumber(dacom, m_Parser, sectionName, "HARDWARE_VERTEXPROCESSING", 0, nullptr) !=
-             0)
-        m_CreateFlags |= D3DCREATE_HARDWARE_VERTEXPROCESSING;
     else
         m_CreateFlags |= D3DCREATE_HARDWARE_VERTEXPROCESSING;
 
     // SWAP_FLAG_LOCKABLE_BACKBUFFER (dacom.ini's commented-out "LOCAKABLE_BACKBUFFER" is a typo
     // that is never read), SWAP_FLAG_USE_SYSLOCK, SWAP_FLAG_HANDLE_SWAP_LOSS (default 1).
     m_SwapFlags = 0;
-    if (ReadProfileNumber(dacom, m_Parser, sectionName, "LOCKABLE_BACKBUFFER", 0, nullptr) != 0)
+    if (ReadProfileUnsigned(sectionName, "LOCKABLE_BACKBUFFER", 0) != 0)
         m_SwapFlags |= SWAP_FLAG_LOCKABLE_BACKBUFFER;
-    if (ReadProfileNumber(dacom, m_Parser, sectionName, "USE_SYSLOCK", 0, nullptr) != 0)
+    if (ReadProfileUnsigned(sectionName, "USE_SYSLOCK", 0) != 0)
         m_SwapFlags |= SWAP_FLAG_USE_SYSLOCK;
-    if (ReadProfileNumber(dacom, m_Parser, sectionName, "HANDLE_SWAPLOSS", 1, nullptr) != 0)
+    if (ReadProfileUnsigned(sectionName, "HANDLE_SWAPLOSS", 1) != 0)
         m_SwapFlags |= SWAP_FLAG_HANDLE_SWAP_LOSS;
 
     // Every enabled pipeline-state property is read into its node and stored as
@@ -2104,8 +1966,7 @@ Genresult DACOM_API CDirectX9::Startup(const char* sectionName)
         Rp9Property& property = it->second;
         if (!property.Enabled)
             continue;
-        ReadProfileNumber(dacom, m_Parser, sectionName, property.Name, property.DefaultValue,
-                          &property.Value);
+        property.Value = ReadProfileUnsigned(sectionName, property.Name, property.DefaultValue);
         // Property ids are the table's 0..0xD.
         Rp9PipelineStateSlot& slot = m_PipelineStates[property.ID];
         slot.HasDefault = 1;
@@ -2113,17 +1974,16 @@ Genresult DACOM_API CDirectX9::Startup(const char* sectionName)
         slot.Value = property.Value;
     }
 
-    // An ability key present in the last-read section (m_LastSection) enables its node and
+    // An ability key present in the section enables its node and
     // is read into it; ApplyDeviceCaps applies it.
     Rp9PropertyMap& abilities = m_AbilityMap;
     for (Rp9PropertyMap::iterator it = abilities.begin(); it != abilities.end(); ++it)
     {
         Rp9Property& ability = it->second;
-        if (ProfileHasKey(dacom, m_Parser, m_LastSection, ability.Name))
+        if (ProfileHasKey(sectionName, ability.Name))
         {
             ability.Enabled = true;
-            ReadProfileNumber(dacom, m_Parser, m_LastSection, ability.Name, ability.DefaultValue,
-                              &ability.Value);
+            ability.Value = ReadProfileUnsigned(sectionName, ability.Name, ability.DefaultValue);
         }
     }
 
@@ -2133,7 +1993,7 @@ Genresult DACOM_API CDirectX9::Startup(const char* sectionName)
     {
         Rp9Property& state = it->second;
         if (state.Enabled)
-            ReadProfileNumber(dacom, m_Parser, sectionName, state.Name, state.DefaultValue, &state.Value);
+            state.Value = ReadProfileUnsigned(sectionName, state.Name, state.DefaultValue);
     }
 
     m_VidMem = QueryVidMem();

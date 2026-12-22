@@ -44,14 +44,14 @@ Source files: [DACOM.cpp](../../src/Engine/DACOM/DACOM.cpp), [INIParser.cpp](../
 
 ### 1.1 The "numeric value" parser shared by the engine modules
 
-Most modules copy the same routine to turn a value into a number (here called the **retail integer**). It is applied to the text returned by `GetString`:
+The modules turn a value into a number with one routine (here called the **retail integer**). It is applied to the text returned by `GetString`:
 
 1. Take the longest prefix made only of the characters `0123456789truefalsynoxTRUEFALSYNOX+-` and cut the text there (if the prefix is empty nothing is cut).
 2. If the result equals (case-insensitive) `true` or `yes` the value is 1; `false` or `no` gives 0.
 3. Otherwise, if the text contains `x` or `X`, it is parsed with `strtoul(text, 0, 16)` (so `0x10` is read as hexadecimal 16).
 4. Otherwise it is parsed with the MSVCRT `atoi` (which wraps modulo 2^32 on overflow and returns 0 for text such as `Light`).
 
-There is no floating-point syntax: a value such as `1.5` reads as 1. Where a D3D state is float-typed, the value must be given as the raw IEEE-754 bit pattern in hexadecimal (the built-in defaults, for example `0x3F800000` for 1.0, are written that way). The sound reverb keys use a separate float parser (section 9.2). Implementations: [RP9.cpp](../../src/Engine/RP9/RP9.cpp#L306), [SoundManager.cpp](../../src/Engine/SoundManager/SoundManager.cpp#L199), [TextureLibrary.cpp](../../src/Engine/Shading/TextureLibrary.cpp#L49), [MaterialBatcher.cpp](../../src/Engine/Shading/MaterialBatcher.cpp#L361), [TriMesh.cpp](../../src/Engine/RendComp/TriMesh.cpp#L47), [AppearancePool.cpp](../../src/Engine/Alchemy/AppearancePool.cpp#L477), [Deformable.cpp](../../src/Engine/Deformable2/Deformable.cpp#L666).
+There is no floating-point syntax: a value such as `1.5` reads as 1. Where a D3D state is float-typed, the value must be given as the raw IEEE-754 bit pattern in hexadecimal (the built-in defaults, for example `0x3F800000` for 1.0, are written that way). The sound reverb keys use a separate float parser (section 9.2). Implementation: `ParseProfileUnsigned` and `ReadProfileUnsigned` in [ProfileValue.h](../../src/include/DACOM/ProfileValue.h).
 
 ---
 
@@ -131,7 +131,7 @@ A missing section logs "[RenderManager] section not found!" and the manager fail
 
 ### 7.2 `[TriMesh]`
 
-Read by `TriMeshPluginReadProfile` ([TriMesh.cpp](../../src/Engine/RendComp/TriMesh.cpp#L47)).
+Read by `CTriMeshPlugin::Initialize` ([TriMesh.cpp](../../src/Engine/RendComp/TriMesh.cpp#L47)).
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
@@ -141,22 +141,22 @@ Read by `TriMeshPluginReadProfile` ([TriMesh.cpp](../../src/Engine/RendComp/TriM
 
 ## 8. `[RenderPipeline]` (RP9, the Direct3D 9 pipeline)
 
-The section name is `RenderPipeline` unless `[System]` says `DirectX9 = OtherName` (section 5). The keys are those of the original RP8 (Direct3D 8) pipeline, read in the same order. All keys are read once in `CDirectX9::Startup` ([RP9.cpp](../../src/Engine/RP9/RP9.cpp#L2016)) with the retail integer parser (1.1) unless stated. The client starts the pipeline with `Pipeline->Startup(nullptr)`.
+The section name is `RenderPipeline` unless `[System]` says `DirectX9 = OtherName` (section 5). The keys are those of the original RP8 (Direct3D 8) pipeline. All keys are read once in `CDirectX9::Startup` ([RP9.cpp](../../src/Engine/RP9/RP9.cpp#L2016)) with the retail integer parser (1.1) unless stated. The client starts the pipeline with `Pipeline->Startup(nullptr)`.
 
 ### 8.1 Device creation and flags
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `DeviceId` | GUID text | `{00000000-0000-0000-0000-000000000000}` | Read when the section name differs from the previously started one; the value is **not used afterwards**, as in the original. | [RP9.cpp](../../src/Engine/RP9/RP9.cpp#L2033) |
-| `DeviceType` | string | `Hardware` | Read like `DeviceId`; **not used afterwards**. | same |
-| `DeviceTypeFallback` | int | 0 | Read like `DeviceId`; **not used afterwards**. | same |
+| `DeviceId` | GUID text | `{00000000-0000-0000-0000-000000000000}` | **Not read.** The original reads the key and does not use the value. | [RP9.cpp](../../src/Engine/RP9/RP9.cpp#L2033) |
+| `DeviceType` | string | `Hardware` | **Not read**, like `DeviceId`. | same |
+| `DeviceTypeFallback` | int | 0 | **Not read**, like `DeviceId`. | same |
 | `MGSDB` | path | empty | Hardware-quirk database (for example `FLConfigDatabase.txt`); up to 127 characters, used as written. An empty value skips the database. The file uses its own syntax, not INI. | [RP9.cpp](../../src/Engine/RP9/RP9.cpp#L2044) |
 | `FPU_PRESERVE` | bool | 0 | Non-zero adds `D3DCREATE_FPU_PRESERVE` (0x2). | [RP9.cpp](../../src/Engine/RP9/RP9.cpp#L2058) |
 | `MULTITHREADED` | bool | 0 | Non-zero adds `D3DCREATE_MULTITHREADED` (0x4). | same |
 | `PUREDEVICE` | bool | 0 | Non-zero adds `D3DCREATE_PUREDEVICE` (0x10). | same |
 | `SOFTWARE_VERTEXPROCESSING` | bool | 0 | Checked first: non-zero selects software vertex processing (0x20). | [RP9.cpp](../../src/Engine/RP9/RP9.cpp#L2066) |
 | `MIXED_VERTEXPROCESSING` | bool | 0 | Checked only if the software key is 0: non-zero selects mixed (0x80). | same |
-| `HARDWARE_VERTEXPROCESSING` | bool | 0 | Read, but **hardware processing (0x40) is chosen whenever neither of the two keys above is non-zero, whatever this key says.** The vertex-processing keys are mutually exclusive in this priority order. | same |
+| `HARDWARE_VERTEXPROCESSING` | bool | 0 | Not read: **hardware processing (0x40) is chosen whenever neither of the two keys above is non-zero.** The vertex-processing keys are mutually exclusive in this priority order. | same |
 | `LOCKABLE_BACKBUFFER` | bool | 0 | Non-zero creates the back buffer with `D3DPRESENTFLAG_LOCKABLE_BACKBUFFER` and without multisampling; `LockBuffer` fails without it ([RP9.cpp](../../src/Engine/RP9/RP9.cpp#L2494)). (The comment in the original `DACOM.INI` misspells it `LOCAKABLE_BACKBUFFER`; the misspelling is never read.) | [RP9.cpp](../../src/Engine/RP9/RP9.cpp#L2082) |
 | `USE_SYSLOCK` | bool | 0 | 0 adds `D3DLOCK_NOSYSLOCK` to texture and buffer locks. | same |
 | `HANDLE_SWAPLOSS` | bool | **1** | Non-zero: when `Present` and then `TestCooperativeLevel` return `D3DERR_DEVICELOST`, the pipeline re-creates its buffers ([RP9.cpp](../../src/Engine/RP9/RP9.cpp#L2719)). | same |
@@ -212,8 +212,8 @@ Read in `CSoundManager::StartupDevice` ([SoundManager.cpp](../../src/Engine/Soun
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `deviceID` | GUID text | `{00000000-0000-0000-0000-000000000000}` | DirectSound device GUID in braces (at most 40 characters). The all-zero GUID selects the default device. A malformed text is not validated. | [SoundManager.cpp](../../src/Engine/SoundManager/SoundManager.cpp#L2924) |
-| `3D_SW_Algorithm` | enum | `LIGHT` | `FULL`, `LIGHT`, `BASIC`, `USER`, `NONE` (case-insensitive, first 32 characters read). `FULL`, `LIGHT` and `BASIC` select the DirectSound 3D algorithms HRTF-full, HRTF-light and no-virtualisation; `USER` selects the null algorithm GUID; `NONE` also uses the null GUID and changes the DirectSound3D creation flags (clears 0x10, sets 0x40). Any other text clears the algorithm bits and selects none. | [SoundManager.cpp](../../src/Engine/SoundManager/SoundManager.cpp#L2953) |
+| `deviceID` | GUID text | `{00000000-0000-0000-0000-000000000000}` | DirectSound device GUID in braces (at most 39 characters). The all-zero GUID selects the default device. A malformed text is not validated. | [SoundManager.cpp](../../src/Engine/SoundManager/SoundManager.cpp#L2924) |
+| `3D_SW_Algorithm` | enum | `LIGHT` | `FULL`, `LIGHT`, `BASIC`, `USER`, `NONE` (case-insensitive). `FULL`, `LIGHT` and `BASIC` select the DirectSound 3D algorithms HRTF-full, HRTF-light and no-virtualisation; `USER` selects the null algorithm GUID; `NONE` also uses the null GUID and changes the DirectSound3D creation flags (clears 0x10, sets 0x40). Any other text clears the algorithm bits and selects none. | [SoundManager.cpp](../../src/Engine/SoundManager/SoundManager.cpp#L2953) |
 | `useNoHW` | bool | 0 | Non-zero forces both hardware buffer kinds off (clears `use2DHW` and `use3DHW` before they are read, so they then default to 0). | [SoundManager.cpp](../../src/Engine/SoundManager/SoundManager.cpp#L2999) |
 | `rightHandedCoordinates` | bool | 1 | Right-handed coordinate system; when set the manager also uses a coordinate scale of -1. | [SoundManager.cpp](../../src/Engine/SoundManager/SoundManager.cpp#L3012) |
 | `createAll2DInSoftware` | bool | 0 | Create every 2D sound as a software buffer. | [SoundManager.cpp](../../src/Engine/SoundManager/SoundManager.cpp#L3022) |
@@ -239,7 +239,7 @@ Float keys use a separate parser: the longest prefix of `0123456789eE.+-` is tak
 | `reverbMasterVolume` | float | 0.0 | Reverb master volume. | [SoundManager.cpp](../../src/Engine/SoundManager/SoundManager.cpp#L2859) |
 | `reverbDecayTime` | float | 0.1 | Reverb decay time. | [SoundManager.cpp](../../src/Engine/SoundManager/SoundManager.cpp#L2875) |
 | `reverbDamping` | float | 1.0 | Reverb damping. | [SoundManager.cpp](../../src/Engine/SoundManager/SoundManager.cpp#L2891) |
-| `reverbMix` | float, stored as int | 0 | Truncated to an integer. | [SoundManager.cpp](../../src/Engine/SoundManager/SoundManager.cpp#L2907) |
+| `reverbMix` | float, stored as int | 0 | **Not read.** The original reads the key and does not use the value. | [SoundManager.cpp](../../src/Engine/SoundManager/SoundManager.cpp#L2907) |
 
 None of the numeric ranges are validated.
 

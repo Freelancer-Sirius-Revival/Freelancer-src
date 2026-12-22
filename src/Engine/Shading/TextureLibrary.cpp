@@ -6,6 +6,7 @@
 // Retail: Shading.dll, Src\Shading\TextureLibrary\TextureLibrary.cpp and DX8TexLoader_inl.h.
 
 #include "TextureLibrary.h"
+#include "DACOM/ProfileValue.h"
 #include "Decomp/BitCast.h"
 #include "Decomp/MsvcrtCompat.h"
 #include "Render/Slots.h"
@@ -124,57 +125,6 @@ namespace
     };
 
     std::vector<TextureFormatMap> s_FormatMaps;
-
-    // Profile numbers accept a narrower syntax than general C integer parsing.
-    char s_ProfileValue[0x401]; // shared profile scratch
-
-    unsigned long ParseProfileInteger(char* value)
-    {
-        const size_t span = std::strspn(value, "0123456789truefalsynoxTRUEFALSYNOX+-");
-        if (span != 0)
-            value[span] = '\0';
-        if (_stricmp(value, "true") == 0 || _stricmp(value, "yes") == 0)
-            return 1;
-        if (_stricmp(value, "false") == 0 || _stricmp(value, "no") == 0)
-            return 0;
-        if (std::strchr(value, 'x') != nullptr || std::strchr(value, 'X') != nullptr)
-            return std::strtoul(value, nullptr, 16);
-        // MsvcrtAtoi wraps out-of-range values mod 2^32 like MSVCRT.DLL; the UCRT atoi
-        // saturates.
-        return (unsigned long)MsvcrtAtoi(value);
-    }
-
-    // The supplied output survives a failed parser acquisition.
-    // Retail: 0x06ec09a0
-    unsigned long ReadProfileInteger(ICOManager* manager, IProfileParser* suppliedParser,
-                                     const char* sectionName, const char* key,
-                                     unsigned long defaultValue, unsigned long* out)
-    {
-        unsigned long localValue;
-        unsigned long* value = out != nullptr ? out : &localValue;
-        IProfileParser* parser = suppliedParser;
-        if (parser != nullptr)
-            parser->AddRef();
-        else if (manager->QueryInterface(IID_IProfileParser,
-                                        (void**)&parser) != GR_OK)
-        {
-            const unsigned long result = *value;
-            if (parser != nullptr)
-                parser->Release();
-            return result;
-        }
-        *value = defaultValue;
-        void* section = parser->OpenSection(sectionName, IProfileParser::OPEN_SECTION_FLAGS);
-        if (section != nullptr)
-        {
-            if (parser->GetString(section, key, s_ProfileValue, sizeof(s_ProfileValue) - 1) != 0)
-                *value = ParseProfileInteger(s_ProfileValue);
-            parser->CloseSection(section);
-        }
-        const unsigned long result = *value;
-        parser->Release();
-        return result;
-    }
 
     void FormatMapClear()
     {
@@ -704,27 +654,9 @@ Genresult DACOM_API CTexLibAggregate::Initialize()
 
     InitializeFormatMaps();
 
-    ICOManager* manager = DACOM_Acquire();
-    IProfileParser* parser = nullptr;
-    if (manager->QueryInterface(IID_IProfileParser,
-                                (void**)&parser) >= 0)
-    {
-        parser->AddRef();
-        unsigned long value = 1;
-        void* section = parser->OpenSection("TextureLibrary", IProfileParser::OPEN_SECTION_FLAGS);
-        if (section != nullptr)
-        {
-            if (parser->GetString(section, "TEXTURE_LOD_LOAD", s_ProfileValue, sizeof(s_ProfileValue) - 1) != 0)
-                value = ParseProfileInteger(s_ProfileValue);
-            parser->CloseSection(section);
-        }
-        parser->Release();
-        m_Owner->SetGenericSlot(TEXTURE_SLOT_LOD_LOAD, value);
-        ReadProfileInteger(manager, parser, "TextureLibrary", "TEXTURE_LOD_LOAD_MIN", 0, &value);
-        m_Owner->SetGenericSlot(TEXTURE_SLOT_LOD_SIZE_LIMIT, value);
-    }
-    if (parser != nullptr)
-        parser->Release();
+    m_Owner->SetGenericSlot(TEXTURE_SLOT_LOD_LOAD, ReadProfileUnsigned("TextureLibrary", "TEXTURE_LOD_LOAD", 1));
+    m_Owner->SetGenericSlot(TEXTURE_SLOT_LOD_SIZE_LIMIT,
+                            ReadProfileUnsigned("TextureLibrary", "TEXTURE_LOD_LOAD_MIN", 0));
     return GR_OK;
 }
 

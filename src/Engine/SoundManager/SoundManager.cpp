@@ -1,7 +1,7 @@
 // The sound-effects component: DirectSound mixing of short sounds, the 3D listener, spatial
 // sources, EAX reverb and the sound archetypes (decoded sample data shared by playing sources).
 //
-// CSoundManager implements ISoundManager and its status and parser-bind facets; the instance
+// CSoundManager implements ISoundManager and its status facet; the instance
 // list holds the playing sources, and a DirectSound notification thread wraps looping buffers
 // and retires finished one-shots. The WavLib WAV reader (WavLib.cpp) is linked in. The
 // classes are declared in SoundManagerInternal.h, the ABI in src/include/SoundManager/SoundManager.h.
@@ -9,8 +9,8 @@
 // Retail: SoundManager.dll, Src\SoundManager\SoundMan.cpp.
 
 #include "SoundManagerInternal.h"
+#include "DACOM/ProfileValue.h"
 #include "Decomp/BitCast.h"
-#include "Decomp/MsvcrtCompat.h" // MsvcrtAtoi: MSVCRT.DLL wraps mod 2^32, the UCRT saturates
 #define ENGINE_SETTINGS_EXPORTS
 #include "Decomp/EngineSettings.h"
 #include "ReadFile/ReadFile.h"
@@ -31,8 +31,9 @@
 // Constants local to this file.
 namespace
 {
-    // IProfileParser::GetString's capacity for every INI value read here.
-    constexpr unsigned int INI_VALUE_CAPACITY = 0x400;
+    // The dacom.ini sections StartupDevice reads.
+    const char SOUND_MANAGER_SECTION[] = "SoundManager";
+    const char AUDIO_PROPERTIES_SECTION[] = "AudioProperties";
     // The archetype id of no archetype: the answer of a failed CreateArchetype* call, never a key
     // of the archetype map.
     constexpr int NO_ARCHETYPE_ID = -1;
@@ -154,9 +155,6 @@ namespace
     unsigned long s_Ds3DCreateFlags = DSBCAPS_LOCDEFER | DSBCAPS_CTRLVOLUME | DSBCAPS_CTRL3D;
 
     const char DEFAULT_DEVICE_ID[] = "{00000000-0000-0000-0000-000000000000}";
-    // 36 characters; the trailing "OX+-" lets "0X1F" reach the hex branch.
-    const char INT_CHARSET[] = "0123456789truefalsynoxTRUEFALSYNOX+-";
-    const char FLOAT_CHARSET[] = "0123456789eE.+-";
 
     const unsigned long SPEAKER_TABLE[] = {
         DSSPEAKER_MONO,                             // 0 rejected by SetSpeakerConfig
@@ -245,159 +243,6 @@ namespace
         out->Data2 = (unsigned short)data2;
         out->Data3 = (unsigned short)data3;
         memcpy(out->Data4, data4, sizeof(data4));
-    }
-
-    // StartupDevice and its helpers read every INI value through IProfileParser::GetString
-    // (section, key, buffer, INI_VALUE_CAPACITY) into one of four global scratch buffers, never
-    // cleared first: integers, reverb floats, deviceID and 3D_SW_Algorithm, and the
-    // speakerConfiguration presence probe.
-    char s_INIIntBuffer[0x420];
-    char s_INIFloatBuffer[0x420];
-    char s_INIStringBuffer[0x420];
-    char s_INISpeakerBuffer[0x404];
-
-    // Applied after every integer GetString: strspn against the 36-char set and cut there only
-    // when the span is non-zero; then "true"/"yes" -> 1 and "false"/"no" -> 0 (stricmp, one call
-    // each), an 'x' or 'X' anywhere -> strtoul(.., 0, 16), else atoi.
-    unsigned long ParseINIUnsigned(char* text)
-    {
-        const size_t span = strspn(text, INT_CHARSET);
-        if (span != 0)
-            text[span] = '\0';
-        if (_stricmp(text, "true") == 0)
-            return 1;
-        if (_stricmp(text, "yes") == 0)
-            return 1;
-        if (_stricmp(text, "false") == 0)
-            return 0;
-        if (_stricmp(text, "no") == 0)
-            return 0;
-        if (strchr(text, 'x') != nullptr || strchr(text, 'X') != nullptr)
-            return strtoul(text, nullptr, 16);
-        return (unsigned long)MsvcrtAtoi(text);
-    }
-
-    // Applied after every float GetString.
-    float ParseINIFloat(char* text)
-    {
-        const size_t span = strspn(text, FLOAT_CHARSET);
-        if (span != 0)
-            text[span] = '\0';
-        return (float)atof(text);
-    }
-
-    // Smart-pointer assignment.
-    // Retail: 0x06ee74d0
-    IDAComponent* AssignComPtr(IDAComponent** dest, IDAComponent* src)
-    {
-        if (*dest == src)
-            return *dest;
-
-        if (*dest != nullptr)
-        {
-            (*dest)->Release();
-            *dest = nullptr;
-        }
-        *dest = src;
-        if (src != nullptr)
-            src->AddRef();
-        return *dest;
-    }
-
-    // Retail: 0x06ee7600
-    void ReleaseComPtr(IDAComponent** ptr)
-    {
-        if (*ptr != nullptr)
-        {
-            (*ptr)->Release();
-            *ptr = nullptr;
-        }
-    }
-
-    // Puts a reference to the cached parser into local or, when there is none, asks Dacom for a
-    // parser. True when a parser is held.
-    bool AcquireParserLocal(ICOManager* dacom, IProfileParser* cached, IDAComponent** local)
-    {
-        *local = nullptr;
-        if (AssignComPtr(local, cached) != nullptr)
-            return true;
-        return dacom->QueryInterface(IID_IProfileParser, reinterpret_cast<void**>(local)) == GR_OK;
-    }
-
-    // out may be null (then a local holds the value). Parser acquisition as above; when no parser
-    // is obtained *out is NOT written and its previous content is returned - StartupDevice passes
-    // one stack variable to every call and reads it back, so a failed acquisition keeps the
-    // previous key's value. Otherwise *out = default, OpenSection (0 -> skip),
-    // GetString(key, s_INIIntBuffer) (0 -> keep default), parse, CloseSection; release the
-    // parser; return *out.
-    // Retail: 0x06ee72f0
-    unsigned long ReadProfileInt(ICOManager* dacom, IProfileParser* cached, const char* section,
-                                 const char* key, unsigned long defaultValue, unsigned long* out)
-    {
-        unsigned long fallback = 0;
-        if (out == nullptr)
-            out = &fallback;
-        IDAComponent* local = nullptr;
-        if (cached != nullptr)
-        {
-            local = cached;
-            cached->AddRef();
-        }
-        else if (dacom->QueryInterface(IID_IProfileParser, reinterpret_cast<void**>(&local)) != GR_OK)
-            return *out;
-        IProfileParser* parser = static_cast<IProfileParser*>(local);
-        *out = defaultValue;
-        void* handle = parser->OpenSection(section, IProfileParser::OPEN_SECTION_FLAGS);
-        if (handle != nullptr)
-        {
-            if (parser->GetString(handle, key, s_INIIntBuffer, INI_VALUE_CAPACITY) != 0)
-                *out = ParseINIUnsigned(s_INIIntBuffer);
-            parser->CloseSection(handle);
-        }
-        const unsigned long value = *out;
-        local->Release();
-        return value;
-    }
-
-    // ReadProfileInt for a float value.
-    void ReadProfileFloat(ICOManager* dacom, IProfileParser* cached, const char* section,
-                          const char* key, float defaultValue, float* out)
-    {
-        IDAComponent* local = nullptr;
-        if (AcquireParserLocal(dacom, cached, &local))
-        {
-            IProfileParser* parser = static_cast<IProfileParser*>(local);
-            *out = defaultValue;
-            void* handle = parser->OpenSection(section, IProfileParser::OPEN_SECTION_FLAGS);
-            if (handle != nullptr)
-            {
-                if (parser->GetString(handle, key, s_INIFloatBuffer, INI_VALUE_CAPACITY) != 0)
-                    *out = ParseINIFloat(s_INIFloatBuffer);
-                parser->CloseSection(handle);
-            }
-        }
-        ReleaseComPtr(&local);
-    }
-
-    // True when [SoundManager] has the key speakerConfiguration.
-    bool HasSpeakerConfiguration(ICOManager* dacom, IProfileParser* cached)
-    {
-        bool found = false;
-        IDAComponent* local = nullptr;
-        if (AcquireParserLocal(dacom, cached, &local))
-        {
-            IProfileParser* parser = static_cast<IProfileParser*>(local);
-            void* section = parser->OpenSection("SoundManager", IProfileParser::OPEN_SECTION_FLAGS);
-            if (section != nullptr)
-            {
-                if (parser->GetString(section, "speakerConfiguration", s_INISpeakerBuffer,
-                                      INI_VALUE_CAPACITY) != 0)
-                    found = true;
-                parser->CloseSection(section);
-            }
-        }
-        ReleaseComPtr(&local);
-        return found;
     }
 
     // Retail: 0x06ee54e0
@@ -1148,14 +993,14 @@ Genresult DACOM_API CSoundManagerFactory::CreateInstance(ComponentDesc* desc, vo
 
 // Retail: 0x06ee1b40
 CSoundManager::CSoundManager()
-    : m_ParserBound(false), m_MasterGain(0.0f), m_CurrentTickMs(0), m_FreeHwMixingBuffers(0), m_MaxChannels(0), m_EaxEnv(0),
+    : m_MasterGain(0.0f), m_CurrentTickMs(0), m_FreeHwMixingBuffers(0), m_MaxChannels(0), m_EaxEnv(0),
       m_EaxVol(0.0f), m_EaxDecay(0.0f), m_EaxDamp(0.0f), m_SavedEaxEnv(0), m_SavedEaxVol(0.0f), m_SavedEaxDecay(0.0f), m_SavedEaxDamp(0.0f),
       m_Flags(SOUND_FLAG_HW2D | SOUND_FLAG_HW3D | SOUND_FLAG_RIGHT_HANDED | SOUND_FLAG_ALG_LIGHT), m_CapsFlags(0),
       m_FreeHw3DBuffers(0), m_SampleRate(22050), m_Channels(2), m_BitsPerSample(16), m_CoordScale(1),
       m_DistanceFactor(1.0f), m_DopplerFactor(1.0f), m_RolloffFactor(1.0f), m_Max3DPan((float)DSBPAN_RIGHT),
       m_Window(nullptr), m_ArchEntries(nullptr), m_ArchCount(0), m_ArchCap(0),
       m_AttachedSentinel(nullptr), m_AttachedCount(0), m_InstanceSentinel(nullptr), m_InstanceEmbeddedCount(0), m_NextArchID(1),
-      m_Listener(nullptr), m_DirectSound(nullptr), m_Primary(nullptr), m_Parser(nullptr),
+      m_Listener(nullptr), m_DirectSound(nullptr), m_Primary(nullptr),
       m_CoInitialized(false), m_Controlling(nullptr)
 {
     // The global critical section and event are created again on every construction.
@@ -1184,11 +1029,6 @@ CSoundManager::~CSoundManager()
     s_InstanceLockReady = false;
     DeleteCriticalSection(&s_InstanceLock);
     CloseHandle(s_MixerEvent);
-    if (m_Parser != nullptr)
-    {
-        m_Parser->Release();
-        m_Parser = nullptr;
-    }
     ReleaseCom();
 }
 
@@ -2653,21 +2493,6 @@ unsigned long DACOM_API CSoundManager::GetPlayingCount()
     return s_InstanceCount;
 }
 
-// Retail: 0x06ee56f0
-Genresult DACOM_API CSoundManager::BindParser()
-{
-    if (m_Parser != nullptr)
-    {
-        m_Parser->Release();
-        m_Parser = nullptr;
-    }
-    // DACOM_Acquire() unchecked; the QI result is ignored.
-    ICOManager* dacom = DACOM_Acquire();
-    dacom->QueryInterface(IID_IProfileParser, reinterpret_cast<void**>(&m_Parser));
-    m_ParserBound = true;
-    return GR_OK;
-}
-
 // Retail: 0x06ee5b20
 void CSoundManager::DumpDeviceNotices()
 {
@@ -2838,79 +2663,49 @@ Genresult CSoundManager::CreateDirectSound()
 }
 
 // [SoundManager] deviceID, as text and GUID.
-void CSoundManager::ReadDeviceID(ICOManager* dacom)
+void CSoundManager::ReadDeviceID()
 {
-    IDAComponent* local = nullptr;
-    // The default is copied into m_DeviceIDString only once a parser was obtained;
-    // without one it keeps the constructor's zeros. Neither strncpy forces a terminator.
-    if (AcquireParserLocal(dacom, m_Parser, &local))
-    {
-        IProfileParser* ini = static_cast<IProfileParser*>(local);
-        strncpy(m_DeviceIDString, DEFAULT_DEVICE_ID, sizeof(m_DeviceIDString));
-        void* section = ini->OpenSection("SoundManager", IProfileParser::OPEN_SECTION_FLAGS);
-        if (section != nullptr)
-        {
-            if (ini->GetString(section, "deviceID", s_INIStringBuffer, INI_VALUE_CAPACITY) != 0)
-                strncpy(m_DeviceIDString, s_INIStringBuffer, sizeof(m_DeviceIDString));
-            ini->CloseSection(section);
-        }
-    }
-    ReleaseComPtr(&local);
+    const std::string deviceID = ReadProfileString(SOUND_MANAGER_SECTION, "deviceID", DEFAULT_DEVICE_ID);
+    strncpy_s(m_DeviceIDString, deviceID.c_str(), _TRUNCATE);
     ParseGUIDString(m_DeviceIDString, &m_DeviceGUID);
 }
 
 // [SoundManager] 3D_SW_Algorithm. The default is the algorithm m_Flags names.
-void CSoundManager::ReadSoftware3DAlgorithm(ICOManager* dacom)
+void CSoundManager::ReadSoftware3DAlgorithm()
 {
-    IDAComponent* local = nullptr;
     const unsigned long algBits = m_Flags & SOUND_FLAG_ALG_MASK;
-    const char* algName = "USER";
+    const char* defaultName = "USER";
     if (algBits == SOUND_FLAG_ALG_FULL)
-        algName = "FULL";
+        defaultName = "FULL";
     else if (algBits == SOUND_FLAG_ALG_BASIC)
-        algName = "BASIC";
+        defaultName = "BASIC";
     else if (algBits == SOUND_FLAG_ALG_LIGHT)
-        algName = "LIGHT";
+        defaultName = "LIGHT";
     else if (algBits == SOUND_FLAG_ALG_NONE)
-        algName = "NONE";
-    // The buffer is filled with the default name up front, so it is defined when no parser is
-    // obtained.
-    char algBuf[0x20];
-    strncpy(algBuf, algName, sizeof(algBuf));
-    if (AcquireParserLocal(dacom, m_Parser, &local))
-    {
-        IProfileParser* ini = static_cast<IProfileParser*>(local);
-        void* section = ini->OpenSection("SoundManager", IProfileParser::OPEN_SECTION_FLAGS);
-        if (section != nullptr)
-        {
-            if (ini->GetString(section, "3D_SW_Algorithm", s_INIStringBuffer, INI_VALUE_CAPACITY) != 0)
-                strncpy(algBuf, s_INIStringBuffer, sizeof(algBuf));
-            ini->CloseSection(section);
-        }
-    }
-    ReleaseComPtr(&local);
+        defaultName = "NONE";
+    const std::string algorithm = ReadProfileString(SOUND_MANAGER_SECTION, "3D_SW_Algorithm", defaultName);
     m_Flags &= ~SOUND_FLAG_ALG_MASK;
-    if (_stricmp(algBuf, "FULL") == 0)
+    if (_stricmp(algorithm.c_str(), "FULL") == 0)
     {
         m_Flags |= SOUND_FLAG_ALG_FULL;
         m_CapsFlags |= SOUND_FLAG_ALG_FULL;
     }
-    else if (_stricmp(algBuf, "LIGHT") == 0)
+    else if (_stricmp(algorithm.c_str(), "LIGHT") == 0)
     {
         m_Flags |= SOUND_FLAG_ALG_LIGHT;
         m_CapsFlags |= SOUND_FLAG_ALG_LIGHT;
     }
-    else if (_stricmp(algBuf, "BASIC") == 0)
+    else if (_stricmp(algorithm.c_str(), "BASIC") == 0)
     {
         m_Flags |= SOUND_FLAG_ALG_BASIC;
         m_CapsFlags |= SOUND_FLAG_ALG_BASIC;
     }
-    else if (_stricmp(algBuf, "USER") == 0)
+    else if (_stricmp(algorithm.c_str(), "USER") == 0)
     {
         m_Flags |= SOUND_FLAG_ALG_USER;
         m_CapsFlags |= SOUND_FLAG_ALG_USER;
     }
-    else if (_stricmp(algBuf, "NONE") == 0)
+    else if (_stricmp(algorithm.c_str(), "NONE") == 0)
     {
         s_Ds3DCreateFlags = (s_Ds3DCreateFlags & ~DSBCAPS_CTRL3D) | DSBCAPS_CTRLPAN;
     }
@@ -2921,10 +2716,6 @@ void CSoundManager::ReadSoftware3DAlgorithm(ICOManager* dacom)
 // Retail: 0x06ee3670
 Genresult DACOM_API CSoundManager::StartupDevice(HWND hwnd, unsigned long flags)
 {
-    // The parser bind runs before the flags == 0 reject.
-    if (!m_ParserBound)
-        BindParser();
-
     m_Window = hwnd;
     if (flags == 0)
     {
@@ -2936,40 +2727,24 @@ Genresult DACOM_API CSoundManager::StartupDevice(HWND hwnd, unsigned long flags)
     if ((flags & SOUND_FLAG_NO_HW) != 0)
         m_Flags &= ~(SOUND_FLAG_HW2D | SOUND_FLAG_HW3D);
 
-    // One integer and one float variable carry every value. A read whose parser acquisition fails
-    // leaves them as they are, so its setting inherits the previous value.
-    unsigned long value = 0;
-    float floatValue = 0.0f;
-    ICOManager* dacom = DACOM_Acquire();
-    IProfileParser* cached = m_Parser;
-
-    ReadProfileInt(dacom, cached, "AudioProperties", "useEAX", m_Flags & SOUND_FLAG_EAX, &value);
-    if (value != 0)
+    if (ReadProfileUnsigned(AUDIO_PROPERTIES_SECTION, "useEAX", m_Flags & SOUND_FLAG_EAX) != 0)
         m_Flags |= SOUND_FLAG_EAX;
     else
         m_Flags &= ~SOUND_FLAG_EAX;
 
-    ReadProfileInt(dacom, cached, "AudioProperties", "reverbBaseEnvironment", 0, &value);
-    m_EaxEnv = (int)value;
-    ReadProfileFloat(dacom, cached, "AudioProperties", "reverbMasterVolume", 0.0f, &floatValue);
-    m_EaxVol = floatValue;
-    ReadProfileFloat(dacom, cached, "AudioProperties", "reverbDecayTime", 0.1f, &floatValue);
-    m_EaxDecay = floatValue;
-    ReadProfileFloat(dacom, cached, "AudioProperties", "reverbDamping", 1.0f, &floatValue);
-    m_EaxDamp = floatValue;
-    // The original also reads reverbMix here; nothing uses the value.
+    m_EaxEnv = (int)ReadProfileUnsigned(AUDIO_PROPERTIES_SECTION, "reverbBaseEnvironment", 0);
+    m_EaxVol = ReadProfileFloat(AUDIO_PROPERTIES_SECTION, "reverbMasterVolume", 0.0f);
+    m_EaxDecay = ReadProfileFloat(AUDIO_PROPERTIES_SECTION, "reverbDecayTime", 0.1f);
+    m_EaxDamp = ReadProfileFloat(AUDIO_PROPERTIES_SECTION, "reverbDamping", 1.0f);
 
-    ReadDeviceID(dacom);
-    ReadSoftware3DAlgorithm(dacom);
+    ReadDeviceID();
+    ReadSoftware3DAlgorithm();
 
-    // useNoHW (default = current SOUND_FLAG_NO_HW): a non-zero value clears SOUND_FLAG_HW2D and
-    // SOUND_FLAG_HW3D.
-    ReadProfileInt(dacom, cached, "SoundManager", "useNoHW", m_Flags & SOUND_FLAG_NO_HW, &value);
-    if (value != 0)
+    if (ReadProfileUnsigned(SOUND_MANAGER_SECTION, "useNoHW", m_Flags & SOUND_FLAG_NO_HW) != 0)
         m_Flags &= ~(SOUND_FLAG_HW2D | SOUND_FLAG_HW3D);
 
-    ReadProfileInt(dacom, cached, "SoundManager", "rightHandedCoordinates", m_Flags & SOUND_FLAG_RIGHT_HANDED, &value);
-    if (value != 0)
+    if (ReadProfileUnsigned(SOUND_MANAGER_SECTION, "rightHandedCoordinates",
+                            m_Flags & SOUND_FLAG_RIGHT_HANDED) != 0)
     {
         m_Flags |= SOUND_FLAG_RIGHT_HANDED;
         m_CapsFlags |= SOUND_FLAG_RIGHT_HANDED;
@@ -2978,8 +2753,8 @@ Genresult DACOM_API CSoundManager::StartupDevice(HWND hwnd, unsigned long flags)
     else
         m_Flags &= ~SOUND_FLAG_RIGHT_HANDED;
 
-    ReadProfileInt(dacom, cached, "SoundManager", "createAll2DInSoftware", m_Flags & SOUND_FLAG_ALL2D_IN_SOFTWARE, &value);
-    if (value != 0)
+    if (ReadProfileUnsigned(SOUND_MANAGER_SECTION, "createAll2DInSoftware",
+                            m_Flags & SOUND_FLAG_ALL2D_IN_SOFTWARE) != 0)
     {
         m_Flags |= SOUND_FLAG_ALL2D_IN_SOFTWARE;
         m_CapsFlags |= SOUND_FLAG_ALL2D_IN_SOFTWARE;
@@ -2990,59 +2765,39 @@ Genresult DACOM_API CSoundManager::StartupDevice(HWND hwnd, unsigned long flags)
         m_CapsFlags &= ~SOUND_FLAG_ALL2D_IN_SOFTWARE;
     }
 
-    // speakerConfiguration is read (default DEFAULT_SPEAKER_CONFIG) only when the key exists, and
-    // applied after the device is up.
-    unsigned long speakerValue = 0;
-    const bool speakerKey = HasSpeakerConfiguration(dacom, cached);
-    if (speakerKey)
-    {
-        ReadProfileInt(dacom, cached, "SoundManager", "speakerConfiguration", DEFAULT_SPEAKER_CONFIG, &value);
-        speakerValue = value;
-    }
+    m_MaxChannels = ReadProfileUnsigned(SOUND_MANAGER_SECTION, "maxSoundChannels", m_MaxChannels);
 
-    ReadProfileInt(dacom, cached, "SoundManager", "maxSoundChannels", m_MaxChannels, &value);
-    m_MaxChannels = value;
-
-    ReadProfileInt(dacom, cached, "SoundManager", "use2DHW", m_Flags & SOUND_FLAG_HW2D, &value);
-    if (value != 0)
+    if (ReadProfileUnsigned(SOUND_MANAGER_SECTION, "use2DHW", m_Flags & SOUND_FLAG_HW2D) != 0)
         m_Flags |= SOUND_FLAG_HW2D;
     else
         m_Flags &= ~SOUND_FLAG_HW2D;
 
-    ReadProfileInt(dacom, cached, "SoundManager", "use3DHW", m_Flags & SOUND_FLAG_HW3D, &value);
-    if (value != 0)
+    if (ReadProfileUnsigned(SOUND_MANAGER_SECTION, "use3DHW", m_Flags & SOUND_FLAG_HW3D) != 0)
         m_Flags |= SOUND_FLAG_HW3D;
     else
         m_Flags &= ~SOUND_FLAG_HW3D;
 
-    ReadProfileInt(dacom, cached, "SoundManager", "ALLOW_HW_TO_SW", s_AllowHwToSw ? 1ul : 0ul, &value);
-    if (value != 0 && (m_Flags & (SOUND_FLAG_HW2D | SOUND_FLAG_HW3D)) != 0)
-        s_AllowHwToSw = true;
-    else
-        s_AllowHwToSw = false;
-
-    ReadProfileInt(dacom, cached, "SoundManager", "ALLOW_SW_TO_HW", s_AllowSwToHw ? 1ul : 0ul, &value);
-    if (value != 0 && (m_Flags & (SOUND_FLAG_HW2D | SOUND_FLAG_HW3D)) != 0)
-        s_AllowSwToHw = true;
-    else
-        s_AllowSwToHw = false;
-
-    ReadProfileInt(dacom, cached, "SoundManager", "FORCE_FREQ_CONTROL_TO_SW", s_ForceFreqToSw ? 1ul : 0ul, &value);
-    s_ForceFreqToSw = value != 0;
-    ReadProfileInt(dacom, cached, "SoundManager", "NEVER_SET_START_POS", s_NeverSetStartPos, &value);
-    s_NeverSetStartPos = value;
-    ReadProfileInt(dacom, cached, "SoundManager", "DISPLAY_EXTRA_DEBUG_INFO", s_DisplayExtraDebug,
-                   &value);
-    s_DisplayExtraDebug = value;
+    const bool hardware = (m_Flags & (SOUND_FLAG_HW2D | SOUND_FLAG_HW3D)) != 0;
+    s_AllowHwToSw =
+        ReadProfileUnsigned(SOUND_MANAGER_SECTION, "ALLOW_HW_TO_SW", s_AllowHwToSw ? 1 : 0) != 0 && hardware;
+    s_AllowSwToHw =
+        ReadProfileUnsigned(SOUND_MANAGER_SECTION, "ALLOW_SW_TO_HW", s_AllowSwToHw ? 1 : 0) != 0 && hardware;
+    s_ForceFreqToSw =
+        ReadProfileUnsigned(SOUND_MANAGER_SECTION, "FORCE_FREQ_CONTROL_TO_SW", s_ForceFreqToSw ? 1 : 0) != 0;
+    s_NeverSetStartPos = ReadProfileUnsigned(SOUND_MANAGER_SECTION, "NEVER_SET_START_POS", s_NeverSetStartPos);
+    s_DisplayExtraDebug =
+        ReadProfileUnsigned(SOUND_MANAGER_SECTION, "DISPLAY_EXTRA_DEBUG_INFO", s_DisplayExtraDebug);
 
     // The 32-bit product is converted as unsigned.
-    ReadProfileInt(dacom, cached, "SoundManager", "max3DPan", DEFAULT_MAX_3D_PAN_PERCENT, &value);
-    m_Max3DPan = (float)(unsigned long long)(value * PAN_UNITS_PER_PERCENT);
+    const unsigned long max3DPanPercent =
+        ReadProfileUnsigned(SOUND_MANAGER_SECTION, "max3DPan", DEFAULT_MAX_3D_PAN_PERCENT);
+    m_Max3DPan = (float)(unsigned long long)(max3DPanPercent * PAN_UNITS_PER_PERCENT);
 
     if (CreateDirectSound() < 0)
         return GR_GENERIC;
-    if (speakerKey)
-        SetSpeakerConfig(speakerValue);
+    if (ProfileHasKey(SOUND_MANAGER_SECTION, "speakerConfiguration"))
+        SetSpeakerConfig(
+            ReadProfileUnsigned(SOUND_MANAGER_SECTION, "speakerConfiguration", DEFAULT_SPEAKER_CONFIG));
     ApplyListener();
     return GR_OK;
 }
@@ -3090,7 +2845,7 @@ bool CSoundManager::SetupInstanceNotify(SoundInstanceNode* node)
 // Retail: 0x06ee4900
 Genresult DACOM_API CSoundManager::ShutdownDevice()
 {
-    // Does not release the parser cache m_Parser. The notify thread is only flagged and its
+    // The notify thread is only flagged and its
     // handle closed: no SetEvent, no wait before the lists are freed.
     if (s_NotifyThread != nullptr)
     {
