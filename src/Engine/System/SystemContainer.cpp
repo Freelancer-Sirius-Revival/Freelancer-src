@@ -218,6 +218,8 @@ Genresult DACOM_API CSystemContainer::Initialize()
                     previous->Next = node->Next;
                 else
                     m_Head = node->Next;
+                if (node == m_Tail)
+                    m_Tail = previous;
                 ReleaseNodeInner(node);
                 delete node;
                 if (m_Aggregated)

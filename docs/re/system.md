@@ -56,6 +56,6 @@ The components of the `[System]` section are set in `bin/DACOM.INI` (VMeshLibrar
 ## Component ownership and shutdown
 
 - `LinkAndProbeNode` keeps a reference to the inner `IUnknown`. It borrows `ISystemComponent` and `IAggregateComponent` until that reference is released.
-- If the last child fails `Initialize`, removing its node leaves `m_Tail` pointing to the old node.
+- `Initialize` removes a child that fails.
 - `Shutdown` calls each child that implements `ISystemComponent`. It returns the last child's result, `GR_OK` if that child lacks the interface, or the container pointer value if the list is empty.
 - `AddComponent` restores `Outer` and `InnerOut` on both success and failure.
