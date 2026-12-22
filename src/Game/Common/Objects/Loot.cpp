@@ -27,7 +27,6 @@ CLoot::CLoot(Class objectClass)
     m_ContentsHitPts = 0.0f;
     m_OwnerSafeTime = 0.0f;
     m_Temporary = false;
-    Field_0x100 = 0;
     m_CanAITractor = true;
     m_TypeBits = OBJ_LOOT;
 }

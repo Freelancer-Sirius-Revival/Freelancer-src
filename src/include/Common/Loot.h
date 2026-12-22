@@ -58,5 +58,4 @@ private:
     float m_OwnerSafeTime;          // seconds until others may take it
     bool m_CanAITractor;
     bool m_Temporary;
-    unsigned Field_0x100;
 };
