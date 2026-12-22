@@ -1,17 +1,14 @@
 // The shared emitter body and the three generic emitters (cone, cube, sphere): property
 // evaluation, lifetime, and particle spawning. Declared in Emitters.h.
 //
-// Values kept on the x87 stack are double, and every float store is a cast to float. The
-// properties are the ramps of the emitter's property set (shared with clones).
+// The properties are the ramps of the emitter's property set (shared with clones).
 //
 // Retail: alchemy.dll.
 
 #include "Emitters.h"
 
 #include "Shared.h"
-#include "MathKernels.h"
 #include "Ramp.h"
-#include "Decomp/BitCast.h"
 
 #include <cmath>
 #include <cstring>
@@ -85,34 +82,11 @@ namespace AlchemyImpl
             return GR_OK;
         }
 
-        // The length squared is stored as float; one Newton step of the fast inverse square
-        // root (with 0.5 and 1.5) stays in double.
-        // Retail: 0x0623bf90
-        __declspec(noinline) void FastNormalize3(float* vec)
+        // The direction spread radians off the y axis, turned about it by azimuth.
+        Vector SpreadDirection(float azimuth, float spread)
         {
-            float lengthSq;
-            StoreAlchemyFpuFloat(lengthSq, (double)vec[0] * vec[0] +
-                                              (double)vec[1] * vec[1] +
-                                              (double)vec[2] * vec[2]);
-            long bits = BitCast<long>(lengthSq);
-            bits = INV_SQRT_SEED - (bits >> 1);
-            const float guess = BitCast<float>(bits);
-            const double scale =
-                (1.5 - (double)guess * guess * lengthSq * 0.5) * guess;
-            StoreAlchemyFpuFloat(vec[0], scale * vec[0]);
-            StoreAlchemyFpuFloat(vec[1], scale * vec[1]);
-            StoreAlchemyFpuFloat(vec[2], scale * vec[2]);
-        }
-
-        // The cone / cube direction (inlined in both samplers): the spread stays in the
-        // FPU and its sine is reused for x and z.
-        __declspec(noinline) void SpreadDirection(float azimuth, double spread, float* dir)
-        {
-            const double sinSpread = ComputeAlchemyFpuSine(spread);
-            const double azimuthExt = azimuth;
-            StoreAlchemyFpuFloat(dir[0], ComputeAlchemyFpuCosine(azimuthExt) * sinSpread);
-            StoreAlchemyFpuFloat(dir[1], ComputeAlchemyFpuCosine(spread));
-            StoreAlchemyFpuFloat(dir[2], -(ComputeAlchemyFpuSine(azimuthExt) * sinSpread));
+            const float sine = std::sin(spread);
+            return {std::cos(azimuth) * sine, std::cos(spread), -std::sin(azimuth) * sine};
         }
     } // namespace
 
@@ -319,7 +293,6 @@ namespace AlchemyImpl
             float keyTime = 0.0f;
             if (keys->GetKeyTime((int)keyIndex, &keyTime) != GR_OK)
                 continue;
-            // Ordered compares: NaN key times neither skip nor stop.
             if (keyTime < m_LastEmitTime)
                 continue;
             if (keyTime > m_Age)
@@ -397,121 +370,61 @@ namespace AlchemyImpl
             return GR_OK;
         }
 
-        // How far the emitter moved since the last emit, in this frame's local space;
-        // 1 / emitNowF stays in double for the per-particle step and is rounded to float for
-        // the time step.
-        Vector delta = { 0.0f, 0.0f, 0.0f };
-        Shared3DMath()->InverseTransform(delta,
-                                          m_NodeWorldXform,
-                                          m_PrevNodePos);
-        const double invCountExt = 1.0 / (double)emitNowF;
-        float fullDelta[3] = { delta.x, delta.y, delta.z };
-        float velocity[3] = { 0.0f, 0.0f, 0.0f };
+        // How far the emitter moved since the last emit, in this frame's local space.
+        Vector posOffset;
+        Shared3DMath()->InverseTransform(posOffset, m_NodeWorldXform, m_PrevNodePos);
         m_PrevNodePos = m_NodeWorldXform.translation;
-        const float invCount = (float)invCountExt;
-        float step[3] = { (float)(delta.x * invCountExt),
-                          (float)(delta.y * invCountExt),
-                          (float)(delta.z * invCountExt) };
 
-        // elapsed <= 0 (or unordered) skips. 1 / -elapsed and the VelocityApproach Eval stay
-        // double; the scaled delta is rounded to float.
+        // The particles inherit the share of the emitter's velocity VelocityApproach gives.
+        Vector inheritedVelocity = {0.0f, 0.0f, 0.0f};
         if (elapsed > 0.0f)
         {
-            const double negInvElapsed = 1.0 / -(double)elapsed;
-            const float scaled[3] = { (float)(delta.x * negInvElapsed),
-                                      (float)(delta.y * negInvElapsed),
-                                      (float)(delta.z * negInvElapsed) };
-            const double approach = set->VelocityApproachRamp->Eval(m_AppearanceOuterTime, m_Age);
-            velocity[0] = (float)(scaled[0] * approach);
-            velocity[1] = (float)(scaled[1] * approach);
-            velocity[2] = (float)(scaled[2] * approach);
+            const float approach = (float)set->VelocityApproachRamp->Eval(m_AppearanceOuterTime, m_Age);
+            inheritedVelocity = posOffset * (-approach / elapsed);
         }
 
-        // Sub-frame spacing; no motion compensation when the appearance shares this
-        // emitter's parent.
-        float ageOffset = elapsed;
-        const float timeStep = invCount * elapsed;
+        // No motion compensation when the appearance shares this emitter's parent.
         if (appearance->GetAttachParent() == m_AttachParent)
-        {
-            step[0] = 0.0f;
-            step[1] = 0.0f;
-            step[2] = 0.0f;
-            fullDelta[0] = 0.0f;
-            fullDelta[1] = 0.0f;
-            fullDelta[2] = 0.0f;
-        }
+            posOffset = {0.0f, 0.0f, 0.0f};
 
-        // room = MaxParticles minus the appearance's live count, in double; an ordered
-        // room < emitNow clamps emitNow to the truncated room.
+        // The particles are spread evenly over the elapsed time and the emitter's way.
+        const float share = 1.0f / emitNowF;
+        const Vector posStep = posOffset * share;
+        const float timeStep = elapsed * share;
+        float ageOffset = elapsed;
+
+        // At most MaxParticles live particles.
         const float maxParticles =
             (float)set->MaxParticlesRamp->Eval(m_AppearanceOuterTime, m_Age);
         unsigned long liveCount = 0;
         appearance->GetLiveInstanceCount(&liveCount);
-        const double room =
-            (double)maxParticles - (double)(long)liveCount;
+        const double room = (double)maxParticles - (double)(long)liveCount;
         if (room < emitNowF)
             emitNow = (long)room;
 
-        // BeginFields, emitNow emits, EndFields.
         appearance->BeginFields();
-        if (emitNow > 0)
+        for (; emitNow > 0; --emitNow)
         {
-            do
-            {
-                ageOffset = ageOffset - timeStep;
-                fullDelta[0] = fullDelta[0] - step[0];
-                fullDelta[1] = fullDelta[1] - step[1];
-                fullDelta[2] = fullDelta[2] - step[2];
-                EmitParticle(ageOffset, fullDelta, velocity);
-                --emitNow;
-            } while (emitNow != 0);
+            ageOffset -= timeStep;
+            posOffset -= posStep;
+            EmitParticle(ageOffset, posOffset, inheritedVelocity);
         }
         appearance->EndFields();
 
-        m_LastEmitTime = elapsed + m_LastEmitTime;
+        m_LastEmitTime += elapsed;
         return GR_OK;
     }
 
-    // Advance the sample to the current time and test it in the appearance's coordinate system.
-    void CFXEmitterBase::SubmitParticle(const float* pos3, const float* vel3, const float& ageOffset,
-                                       const float* posOffset3, const float* velIn3)
+    void CFXEmitterBase::SubmitParticle(const Vector& pos, const Vector& velocity, float ageOffset,
+                                        const Vector& posOffset, const Vector& inheritedVelocity)
     {
-        // q = vel3 * ageOffset, each stored as float.
-        Vector q;
-        StoreAlchemyFpuFloat(q.z, (double)vel3[2] * ageOffset);
-        StoreAlchemyFpuFloat(q.y, (double)vel3[1] * ageOffset);
-        StoreAlchemyFpuFloat(q.x, (double)vel3[0] * ageOffset);
-        // The common sampler tail: the x and y sums stay in double until + posOffset; the z
-        // sum is rounded to float first.
-        Vector pos;
-        const double sumX = (double)q.x + pos3[0];
-        const double sumY = (double)pos3[1] + q.y;
-        float sumZ;
-        StoreAlchemyFpuFloat(sumZ, (double)pos3[2] + q.z);
-        StoreAlchemyFpuFloat(pos.x, sumX + posOffset3[0]);
-        StoreAlchemyFpuFloat(pos.y, sumY + posOffset3[1]);
-        StoreAlchemyFpuFloat(pos.z, (double)sumZ + posOffset3[2]);
-        Vector vel;
-        StoreAlchemyFpuFloat(vel.x, (double)vel3[0] + velIn3[0]);
-        StoreAlchemyFpuFloat(vel.y, (double)vel3[1] + velIn3[1]);
-        StoreAlchemyFpuFloat(vel.z, (double)vel3[2] + velIn3[2]);
-
-        CI3DMathEngine* math = Shared3DMath();
-        Vector rotated = { 0.0f, 0.0f, 0.0f };
-        math->Rotate(rotated,
-                     m_EmitterXform,
-                     vel);
         ParticleSpawn spawn;
-        spawn.Vel = rotated;
-        Vector placed = { 0.0f, 0.0f, 0.0f };
-        math->TransformXform(placed,
-                             m_EmitterXform,
-                             pos);
+        Shared3DMath()->Rotate(spawn.Vel, m_EmitterXform, velocity + inheritedVelocity);
+        Shared3DMath()->TransformXform(spawn.Pos, m_EmitterXform, pos + velocity * ageOffset + posOffset);
 
-        spawn.Pos = placed;
         IGenericFx* const appearance = AsFXNode(m_AssociatedAppearance);
-        if (ForwardTestParticleSpawn(appearance, &spawn, ageOffset, m_InitLifeSpan) >= 0)
-            ForwardSpawnParticle(appearance, &spawn, ageOffset, m_InitLifeSpan);
+        if (appearance->TestParticleSpawn(&spawn, ageOffset, m_InitLifeSpan) >= 0)
+            appearance->SpawnParticle(&spawn, ageOffset, m_InitLifeSpan);
     }
 
     // ---- CFXConeEmitter -------------------------------------------------------
@@ -585,21 +498,14 @@ namespace AlchemyImpl
         return UpdateEmitter(dt);
     }
 
-    // The spread and radius stay in the FPU; then the common tail.
     // Retail: 0x0621ba90
-    void CFXConeEmitter::EmitParticle(float ageOffset, const float* posOffset3, const float* vel3)
+    void CFXConeEmitter::EmitParticle(float ageOffset, const Vector& posOffset, const Vector& inheritedVelocity)
     {
         const float azimuth = (float)(AlchemyRand01() * TWO_PI_FLOAT);
-        const double spread = AlchemyRand01() * m_SpreadRangeRad + m_MinSpreadRad;
-        float dir[3];
-        SpreadDirection(azimuth, spread, dir);
-        const double radius = AlchemyRand01() * m_RadiusRange + m_MinRadius;
-        float pos[3];
-        StoreAlchemyFpuFloat(pos[2], dir[2] * radius);
-        StoreAlchemyFpuFloat(pos[1], dir[1] * radius);
-        StoreAlchemyFpuFloat(pos[0], dir[0] * radius);
-        const float vel[3] = { dir[0] * m_Pressure, dir[1] * m_Pressure, dir[2] * m_Pressure };
-        SubmitParticle(pos, vel, ageOffset, posOffset3, vel3);
+        const float spread = (float)(AlchemyRand01() * m_SpreadRangeRad + m_MinSpreadRad);
+        const Vector direction = SpreadDirection(azimuth, spread);
+        const float radius = (float)(AlchemyRand01() * m_RadiusRange + m_MinRadius);
+        SubmitParticle(direction * radius, direction * m_Pressure, ageOffset, posOffset, inheritedVelocity);
     }
 
     // ---- CFXCubeEmitter -------------------------------------------------------
@@ -679,18 +585,16 @@ namespace AlchemyImpl
     // Direction as the cone; the three extent draws come in the
     // order height (y), width (x), depth (z).
     // Retail: 0x0621d430
-    void CFXCubeEmitter::EmitParticle(float ageOffset, const float* posOffset3, const float* vel3)
+    void CFXCubeEmitter::EmitParticle(float ageOffset, const Vector& posOffset, const Vector& inheritedVelocity)
     {
         const float azimuth = (float)(AlchemyRand01() * TWO_PI_FLOAT);
-        const double spread = AlchemyRand01() * m_SpreadRangeRad + m_MinSpreadRad;
-        float dir[3];
-        SpreadDirection(azimuth, spread, dir);
-        float pos[3];
-        StoreAlchemyFpuFloat(pos[1], (AlchemyRand01() - 0.5) * m_Height * 2.0);
-        StoreAlchemyFpuFloat(pos[0], (AlchemyRand01() - 0.5) * m_Width * 2.0);
-        StoreAlchemyFpuFloat(pos[2], (AlchemyRand01() - 0.5) * m_Depth * 2.0);
-        const float vel[3] = { dir[0] * m_Pressure, dir[1] * m_Pressure, dir[2] * m_Pressure };
-        SubmitParticle(pos, vel, ageOffset, posOffset3, vel3);
+        const float spread = (float)(AlchemyRand01() * m_SpreadRangeRad + m_MinSpreadRad);
+        const Vector direction = SpreadDirection(azimuth, spread);
+        Vector pos;
+        pos.y = (float)((AlchemyRand01() - 0.5) * m_Height * 2.0);
+        pos.x = (float)((AlchemyRand01() - 0.5) * m_Width * 2.0);
+        pos.z = (float)((AlchemyRand01() - 0.5) * m_Depth * 2.0);
+        SubmitParticle(pos, direction * m_Pressure, ageOffset, posOffset, inheritedVelocity);
     }
 
     // ---- CFXSphereEmitter -----------------------------------------------------
@@ -753,20 +657,15 @@ namespace AlchemyImpl
 
     // The three direction draws come in the order y, x, z.
     // Retail: 0x0623bd60
-    void CFXSphereEmitter::EmitParticle(float ageOffset, const float* posOffset3, const float* vel3)
+    void CFXSphereEmitter::EmitParticle(float ageOffset, const Vector& posOffset, const Vector& inheritedVelocity)
     {
-        float dir[3];
-        StoreAlchemyFpuFloat(dir[1], (AlchemyRand01() - 0.5) * 2.0);
-        StoreAlchemyFpuFloat(dir[0], (AlchemyRand01() - 0.5) * 2.0);
-        StoreAlchemyFpuFloat(dir[2], (AlchemyRand01() - 0.5) * 2.0);
-        FastNormalize3(dir);
-        const double radius = AlchemyRand01() * m_RadiusRange + m_MinRadius;
-        float pos[3];
-        StoreAlchemyFpuFloat(pos[2], dir[2] * radius);
-        StoreAlchemyFpuFloat(pos[1], dir[1] * radius);
-        StoreAlchemyFpuFloat(pos[0], dir[0] * radius);
-        const float vel[3] = { dir[0] * m_Pressure, dir[1] * m_Pressure, dir[2] * m_Pressure };
-        SubmitParticle(pos, vel, ageOffset, posOffset3, vel3);
+        Vector direction;
+        direction.y = (float)((AlchemyRand01() - 0.5) * 2.0);
+        direction.x = (float)((AlchemyRand01() - 0.5) * 2.0);
+        direction.z = (float)((AlchemyRand01() - 0.5) * 2.0);
+        direction = Normalize(direction);
+        const float radius = (float)(AlchemyRand01() * m_RadiusRange + m_MinRadius);
+        SubmitParticle(direction * radius, direction * m_Pressure, ageOffset, posOffset, inheritedVelocity);
     }
 
 } // namespace AlchemyImpl

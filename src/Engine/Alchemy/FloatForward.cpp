@@ -8,7 +8,6 @@
 #include "FXEffectObject.h"
 #include "AlDrawContext.h"
 #include "FXBillboardAppearance.h"
-#include "Emitters.h"
 #include "Shared.h"
 
 // Per-file SSE2 is used only for argument copies, without arithmetic or /RTC.
@@ -33,18 +32,6 @@ namespace AlchemyImpl
         INestedSingleRamp* ramp, const float& outerTime, const float& innerTime)
     {
         return ramp->Eval(outerTime, innerTime);
-    }
-
-    __declspec(noinline) Genresult ForwardTestParticleSpawn(
-        IGenericFx* appearance, const ParticleSpawn* spawn, const float& ageOffset, const float& lifeSpan)
-    {
-        return appearance->TestParticleSpawn(spawn, ageOffset, lifeSpan);
-    }
-
-    __declspec(noinline) Genresult ForwardSpawnParticle(
-        IGenericFx* appearance, const ParticleSpawn* spawn, const float& ageOffset, const float& lifeSpan)
-    {
-        return appearance->SpawnParticle(spawn, ageOffset, lifeSpan);
     }
 
     // SetNodeAge on every node, with the original argument.

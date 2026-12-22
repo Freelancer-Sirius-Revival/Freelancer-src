@@ -23,11 +23,6 @@
 // the getters.
 namespace AlchemyImpl
 {
-    __declspec(noinline) Genresult ForwardTestParticleSpawn(
-        IGenericFx* appearance, const ParticleSpawn* spawn, const float& ageOffset, const float& lifeSpan);
-    __declspec(noinline) Genresult ForwardSpawnParticle(
-        IGenericFx* appearance, const ParticleSpawn* spawn, const float& ageOffset, const float& lifeSpan);
-
     // The emitter part of every emitter's property set; the values after each member are
     // its property name and default.
     class CFXEmitterPropertySet : public CFXNodePropertySet
@@ -142,19 +137,15 @@ namespace AlchemyImpl
         long AddKeyedBursts(CFXEmitterPropertySet* set, long emitCount) const;
 
         // The per-type sampler: spawn one particle. ageOffset = how long ago inside this
-        // frame it was emitted, posOffset3 = the emitter-motion compensation
-        // (emitter-local), vel3 = the inherited velocity term.
-        virtual void EmitParticle(float ageOffset, const float* posOffset3,
-                                  const float* vel3) = 0;
+        // frame it was emitted, posOffset = the emitter-motion compensation (emitter-local),
+        // inheritedVelocity = the emitter's own velocity share.
+        virtual void EmitParticle(float ageOffset, const Vector& posOffset, const Vector& inheritedVelocity) = 0;
 
-        // The common tail of all three samplers. pos3 = the sampled position P, vel3 = the
-        // sampled velocity W (both already rounded to float). Q = W * ageOffset (float);
-        // position = (Q + P) + posOffset with x and y kept in double and z rounded after
-        // Q + P; velocity = W + velIn; then Rotate / TransformXform by m_EmitterXform, and
-        // the appearance's TestParticleSpawn and, when that is >= 0, SpawnParticle with
-        // (spawn = {pos, vel}, ageOffset, m_InitLifeSpan).
-        void SubmitParticle(const float* pos3, const float* vel3, const float& ageOffset,
-                            const float* posOffset3, const float* velIn3);
+        // The common tail of all three samplers: moves the sampled particle by ageOffset along
+        // its velocity, brings it into the appearance's space (m_EmitterXform) and spawns it
+        // when TestParticleSpawn accepts it.
+        void SubmitParticle(const Vector& pos, const Vector& velocity, float ageOffset, const Vector& posOffset,
+                            const Vector& inheritedVelocity);
 
         Vector m_PrevNodePos;        // world translation at the last emit
         float m_LastEmitTime;        // age at which emission was last settled
@@ -175,7 +166,7 @@ namespace AlchemyImpl
 
     protected:
         void CreatePropertySet() override;
-        void EmitParticle(float ageOffset, const float* posOffset3, const float* vel3) override;
+        void EmitParticle(float ageOffset, const Vector& posOffset, const Vector& inheritedVelocity) override;
 
     private:
         CFXConeEmitterPropertySet* ConeProps() const
@@ -199,7 +190,7 @@ namespace AlchemyImpl
 
     protected:
         void CreatePropertySet() override;
-        void EmitParticle(float ageOffset, const float* posOffset3, const float* vel3) override;
+        void EmitParticle(float ageOffset, const Vector& posOffset, const Vector& inheritedVelocity) override;
 
     private:
         CFXCubeEmitterPropertySet* CubeProps() const
@@ -224,7 +215,7 @@ namespace AlchemyImpl
 
     protected:
         void CreatePropertySet() override;
-        void EmitParticle(float ageOffset, const float* posOffset3, const float* vel3) override;
+        void EmitParticle(float ageOffset, const Vector& posOffset, const Vector& inheritedVelocity) override;
 
     private:
         CFXSphereEmitterPropertySet* SphereProps() const
