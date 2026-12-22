@@ -534,7 +534,7 @@ int FmtStr::Sprintf(wchar_t* dest, int destChars) const
 // transfer material references to entries on success or release them if entries is null.
 // Retail: 0x0041c540
 InstanceIndex MiscUtilLoadEngineInstance(char const* file, AnimScriptSet* scripts,
-                                         Archetype::CliVc6Vector<Archetype::CliMaterialPathPair> const* materialPaths,
+                                         std::vector<Archetype::CliMaterialPathPair> const* materialPaths,
                                          std::vector<Archetype::CliMaterialEntry*>* entries,
                                          long* outHandle)
 {

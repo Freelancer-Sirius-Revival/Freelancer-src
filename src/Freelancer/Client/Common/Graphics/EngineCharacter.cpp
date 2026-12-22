@@ -228,15 +228,6 @@ EngineCharacterAccessoryLink::EngineCharacterAccessoryLink()
     AccessoryHardpoint.Data[0] = '\0';
     CharacterHardpoint.Length = 0;
     CharacterHardpoint.Data[0] = '\0';
-    MaterialPaths.Cookie = 0;
-    MaterialPaths.Begin = nullptr;
-    MaterialPaths.End = nullptr;
-    MaterialPaths.Capacity = nullptr;
-}
-
-EngineCharacterAccessoryLink::~EngineCharacterAccessoryLink()
-{
-    delete[] MaterialPaths.Begin;
 }
 
 // Return the loaded instance even if the hardpoints fail to connect.

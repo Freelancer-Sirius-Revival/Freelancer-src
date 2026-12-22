@@ -457,17 +457,9 @@ CCharacterObject::~CCharacterObject()
 // Load an accessory with its material entries into MaterialEntries and connect it to the body.
 void CCharacterObject::LoadAccessory(int index, Accessory const& accessory)
 {
-    Archetype::CliVc6Vector<Archetype::CliMaterialPathPair> paths;
-    paths.Cookie = 0;
-    paths.Begin = nullptr;
-    paths.End = nullptr;
-    paths.Capacity = nullptr;
-    std::list<std::string>::const_iterator it = accessory.Materials.begin();
-    for (; it != accessory.Materials.end(); ++it)
-    {
-        Archetype::PushMaterialPathPair(&paths, StringAlloc(it->c_str(), true),
-                                        DEFAULT_TEXTURE_SIZE_LIMIT);
-    }
+    std::vector<Archetype::CliMaterialPathPair> paths;
+    for (std::string const& material : accessory.Materials)
+        paths.push_back({StringAlloc(material.c_str(), true), DEFAULT_TEXTURE_SIZE_LIMIT});
 
     const InstanceIndex instance = MiscUtilLoadEngineInstance(
         accessory.Mesh.c_str(), nullptr, &paths, &MaterialEntries, nullptr);
@@ -475,7 +467,6 @@ void CCharacterObject::LoadAccessory(int index, Accessory const& accessory)
     m_AccessoryHardpoints[index].AnalyzeInstance(m_AccessoryInstances[index]);
     if (m_AccessoryInstances[index] != -1)
         ConnectAccessory(index, accessory);
-    delete[] paths.Begin;
 }
 
 // Connect the accessory's AccessoryHardpoint to the body's CharacterHardpoint when both exist.

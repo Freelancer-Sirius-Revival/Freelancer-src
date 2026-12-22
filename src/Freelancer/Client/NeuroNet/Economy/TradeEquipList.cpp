@@ -108,10 +108,10 @@ void GetTradeItemVisuals(EquipDesc const* item, CacheString* outMesh, CacheStrin
         Archetype::ICliObj* const companion = arch->Companion;
         if (companion != nullptr)
         {
-            Archetype::CliVc6Vector<Archetype::CliMaterialPathPair> const* const paths =
+            std::vector<Archetype::CliMaterialPathPair> const* const paths =
                 Archetype::CliObjMaterialPaths(companion);
-            if (paths->Begin != nullptr && paths->End - paths->Begin != 0)
-                outMaterial->Value = paths->Begin->Path;
+            if (!paths->empty())
+                outMaterial->Value = paths->front().Path;
         }
         *outIDsName = arch->IDsName;
         *outIDsInfo = arch->IDsInfo;
@@ -136,10 +136,10 @@ void GetTradeItemVisuals(EquipDesc const* item, CacheString* outMesh, CacheStrin
             Archetype::ICliObj* const companion = arch->Companion;
             if (companion != nullptr)
             {
-                Archetype::CliVc6Vector<Archetype::CliMaterialPathPair> const* const paths =
+                std::vector<Archetype::CliMaterialPathPair> const* const paths =
                     Archetype::CliObjMaterialPaths(companion);
-                if (paths->Begin != nullptr && paths->End - paths->Begin != 0)
-                    outMaterial->Value = paths->Begin->Path;
+                if (!paths->empty())
+                    outMaterial->Value = paths->front().Path;
             }
         }
     }

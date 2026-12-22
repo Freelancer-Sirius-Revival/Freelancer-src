@@ -5,7 +5,7 @@
 
 #pragma once
 
-#include "Common/CliVc6Vector.h"
+#include <vector>
 
 struct IFileSystem;
 struct CRoomObject;
@@ -42,7 +42,7 @@ namespace Archetype
     // Resolve at most maximum entries of paths through ResolveMaterialEntry (with forceApply)
     // into out, FDUMP an error first when paths holds more than maximum. Returns the number
     // written; 0 for a null paths.
-    int ResolveMaterialEntryList(CliVc6Vector<CliMaterialPathPair> const* paths,
+    int ResolveMaterialEntryList(std::vector<CliMaterialPathPair> const* paths,
                                  CliMaterialEntry** out, int maximum);
 
     // Apply and resolve the textures of the entry's material group again, under

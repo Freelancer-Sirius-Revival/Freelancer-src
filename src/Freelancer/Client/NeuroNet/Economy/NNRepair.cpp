@@ -110,11 +110,11 @@ namespace
         Archetype::ICliObj* const companion = equipment->Companion;
         if (companion == nullptr)
             return nullptr;
-        Archetype::CliVc6Vector<Archetype::CliMaterialPathPair> const* const paths =
+        std::vector<Archetype::CliMaterialPathPair> const* const paths =
             Archetype::CliObjMaterialPaths(companion);
-        if (paths->Begin == nullptr || paths->End - paths->Begin == 0)
+        if (paths->empty())
             return nullptr;
-        return paths->Begin->Path;
+        return paths->front().Path;
     }
 
     // A list entry without id and icon, marked for repair.

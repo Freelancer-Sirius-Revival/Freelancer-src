@@ -209,20 +209,12 @@ void CObjectProp::LoadPetal(PetalInterfaceDatabase::PetalRecord const* record,
     }
 
     // The record's extra material names as {name, -1} pairs.
-    Archetype::CliVc6Vector<Archetype::CliMaterialPathPair> extras;
-    extras.Cookie = 0;
-    extras.Begin = nullptr;
-    extras.End = nullptr;
-    extras.Capacity = nullptr;
-    std::vector<char const*>::const_iterator it = record->Extras.begin();
-    for (; it != record->Extras.end(); ++it)
-    {
-        Archetype::PushMaterialPathPair(&extras, *it, DEFAULT_TEXTURE_SIZE_LIMIT);
-    }
+    std::vector<Archetype::CliMaterialPathPair> extras;
+    for (char const* const material : record->Extras)
+        extras.push_back({material, DEFAULT_TEXTURE_SIZE_LIMIT});
 
     char const* mesh = record->Mesh.c_str();
     m_Instance = MiscUtilLoadEngineInstance(mesh, &m_Scripts, &extras, &MaterialEntries, nullptr);
-    delete[] extras.Begin;
 }
 
 // Retail: 0x00446280

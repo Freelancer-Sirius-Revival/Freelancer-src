@@ -14,25 +14,21 @@
 
 #include "Common/ICliObjFactory.h"
 #include "ColorRGB.h"
-#include "CliVc6Vector.h"
 #include "Common/Graphics/ArchLod.h"
 #include "Common/Graphics/MaterialLib.h"
 
 #include <cstddef>
+#include <vector>
 
 struct EffectArch; // VisEffectArch.h
 struct EquipDescVector; // EquipDesc.h
 
 namespace Archetype
 {
-    // Record the optional texture size limit alongside the material library path.
-    void PushMaterialPathPair(CliVc6Vector<CliMaterialPathPair>* vec, char const* path,
-                              unsigned sizeLimit);
-
     // The companion (ICliObj) fields and methods other client code reads: the envmap material
     // name (CacheString), the material path list, and the explicit-parameter LOD recompute.
     char const* CliObjEnvmapMaterial(ICliObj* companion);
-    CliVc6Vector<CliMaterialPathPair> const* CliObjMaterialPaths(ICliObj* companion);
+    std::vector<CliMaterialPathPair> const* CliObjMaterialPaths(ICliObj* companion);
     // A solar archetype's companion's shape_name text. The companion must be a
     // CCliSolarArchetype; there is no type test.
     char const* CliSolarShapeName(ICliObj* companion);
@@ -45,37 +41,21 @@ namespace Archetype
     // while that archetype is not loaded).
     void CliObjRecomputeLODPick(ICliObj* companion, float const* blendSource);
 
-    // Each surface or shield hit band keeps the configured IDs and the effects
-    // resolved from them. Both vectors retain their VC6 layout.
+    // One distance band of surface_hit_effects or shield_hit_effects: the configured effect ids
+    // and the effects found for them. A loaded record holds a reference on each live effect until
+    // ClearLiveEffects; a copy of the record takes no reference of its own.
     struct CliDistanceRecord
     {
         float DistanceThreshold;
+        std::vector<unsigned> EffectIDs;
+        std::vector<EffectArch*> LiveEffects;
 
-    private:
-        CliVc6Vector<unsigned> m_EffectIDs;
-        CliVc6Vector<EffectArch*> m_LiveEffects;
-
-    public:
-        // Copy-constructs a record in raw storage at dst.
-        static void CopyConstruct(CliDistanceRecord* dst, CliDistanceRecord const* src);
-        // Appends effectID to the id vector (doubling the buffer when full); nothing for a null
-        // record.
-        static void PushEffectID(CliDistanceRecord* record, unsigned effectID);
-        // Frees both buffers and nulls the six pointers; the live EffectArch references are
-        // not released.
-        void FreeBuffers();
-
-        // Random pick from the live EffectArch* vector.
+        // A random live effect; null when there is none.
         EffectArch* Activate();
-        // Release every live EffectArch* and reset end = begin.
+        // Releases every live effect and empties the list.
         void ClearLiveEffects();
-        // Rebuild the live list from the effect id keys.
+        // Rebuilds the live effects from the effect ids.
         void Apply(unsigned param1);
-        // Free the buffers in the reverse order of FreeBuffers.
-        void DestroyBuffers();
-        // The record's operator=: threshold, the id vector (skipped only on self-assignment),
-        // then the live vector. Cookies are not copied.
-        void Assign(CliDistanceRecord const* src);
     };
 
     // The base companion: material library paths, LOD list, envmap material, surface hit
@@ -116,7 +96,7 @@ namespace Archetype
         float GetDistanceRender() const { return m_DistanceRender; }
         float GetLODPick() const { return m_LODPick; }
         CacheString const& GetEnvmapMaterial() const { return m_EnvmapMaterial; }
-        CliVc6Vector<CliMaterialPathPair> const& GetMaterialPaths() const { return m_MaterialPaths; }
+        std::vector<CliMaterialPathPair> const& GetMaterialPaths() const { return m_MaterialPaths; }
 
     protected:
         LODNode* m_LODHead;
@@ -132,9 +112,9 @@ namespace Archetype
 
     private:
         void* m_PendingLoad;
-        CliVc6Vector<CliMaterialPathPair> m_MaterialPaths{};
-        CliVc6Vector<CliMaterialEntry*> m_ResolvedEntries{};
-        CliVc6Vector<CliDistanceRecord> m_DistanceRecords{};
+        std::vector<CliMaterialPathPair> m_MaterialPaths;
+        std::vector<CliMaterialEntry*> m_ResolvedEntries;
+        std::vector<CliDistanceRecord> m_DistanceRecords;
 
     protected:
         unsigned char m_StateFlags;
@@ -144,8 +124,6 @@ namespace Archetype
         // Every Inherit runs it.
         void AssignRootMembers(CCliObjArchetype const* src);
         bool BuildMaterialCache(bool applyNow);
-        void PushResolvedEntry(CliMaterialEntry* entry);
-        void FreeVectorBuffers();
     };
 
     // The ship companion: bay door sounds, cockpit ini, pilot mesh and the camera block.
@@ -365,7 +343,6 @@ namespace Archetype
     {
     public:
         CCliMunitionArchetype();
-        ~CCliMunitionArchetype();
 
         bool Read(INIReader* reader) override;
         void Redefine(ICliObj* donor) override;
@@ -384,8 +361,8 @@ namespace Archetype
 
     private:
         CacheString m_HPTrailParent;
-        CliVc6Vector<unsigned> m_HitEffectIDs{};
-        CliVc6Vector<EffectArch*> m_LiveEffects{};
+        std::vector<unsigned> m_HitEffectIDs;
+        std::vector<EffectArch*> m_LiveEffects;
     };
 
     // The shield companion: the base companion with an empty RealizeMaterials, so it never
@@ -421,7 +398,6 @@ namespace Archetype
     {
     public:
         CCliShieldGeneratorArchetype();
-        ~CCliShieldGeneratorArchetype();
 
         bool Read(INIReader* reader) override;
         void Redefine(ICliObj* donor) override;
@@ -440,7 +416,7 @@ namespace Archetype
         IDString m_CollapseParticle;                       // "shield_collapse_particle"
         IDString m_CollapseSound;                           // "shield_collapse_sound"
         IDString m_RebuiltSound;                            // "shield_rebuilt_sound"
-        CliVc6Vector<CliDistanceRecord> m_ShieldHitEffects{}; // "shield_hit_effects"
+        std::vector<CliDistanceRecord> m_ShieldHitEffects;  // "shield_hit_effects"
     };
 
     // The launcher companion of mine and countermeasure droppers, and the base of

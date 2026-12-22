@@ -301,26 +301,24 @@ namespace Archetype
 
     // Keep the path order. A failed load still occupies an output slot.
     // Retail: 0x0041af40
-    int ResolveMaterialEntryList(CliVc6Vector<CliMaterialPathPair> const* paths,
+    int ResolveMaterialEntryList(std::vector<CliMaterialPathPair> const* paths,
                                  CliMaterialEntry** out, int maximum)
     {
         int count = 0;
         if (paths == nullptr)
             return count;
         // More pairs than maximum is an error, reported once.
-        if (paths->Begin != nullptr && (unsigned)(paths->End - paths->Begin) >
-                                           (unsigned)maximum)
+        if (paths->size() > (unsigned)maximum)
         {
             g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s\n",
                   __FILE__, __LINE__,
                   "too many material files passed to the material loader");
         }
-        CliMaterialPathPair const* pair = paths->Begin;
-        for (; pair != paths->End; ++pair)
+        for (CliMaterialPathPair const& pair : *paths)
         {
             if (count >= maximum)
                 break;
-            out[count] = ResolveMaterialEntry(pair->Path, true, pair->TextureSizeLimit);
+            out[count] = ResolveMaterialEntry(pair.Path, true, pair.TextureSizeLimit);
             ++count;
         }
         return count;

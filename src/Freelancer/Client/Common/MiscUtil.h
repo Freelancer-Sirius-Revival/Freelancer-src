@@ -61,7 +61,7 @@ int MiscUtilLoadMaterialLibrary(char const* file);
 // release them when entries is null. When it does: instance it, and read scripts from a fresh
 // file system. *outHandle receives the archetype handle when outHandle is not null.
 InstanceIndex MiscUtilLoadEngineInstance(char const* file, AnimScriptSet* scripts,
-                                         Archetype::CliVc6Vector<Archetype::CliMaterialPathPair> const* materialPaths,
+                                         std::vector<Archetype::CliMaterialPathPair> const* materialPaths,
                                          std::vector<Archetype::CliMaterialEntry*>* entries,
                                          long* outHandle);
 

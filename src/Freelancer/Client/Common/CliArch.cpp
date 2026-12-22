@@ -29,6 +29,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <map>
+#include <vector>
 #include <windows.h>
 
 // The turn-angle clamp of the camera block of a ship archetype's ini loader
@@ -60,8 +61,6 @@ namespace Archetype
     // Types and helpers local to this file.
     namespace
     {
-        // CliVc6Vector is declared in CliVc6Vector.h, CliMaterialPathPair in MaterialLib.h.
-
         // m_StateFlags bits, kept by BuildMaterialCache, RealizeMaterials, ReleaseResources,
         // LoadHitEffects, ReleaseHitEffects and Load.
         enum CliObjStateFlags : unsigned char
@@ -127,92 +126,68 @@ namespace Archetype
             HookUpMeshMaterials(handle);
         }
 
-        // The EffectArch registry the distance records and CCliMunitionArchetype share: the
-        // lookup ::FindEffectArch and ::EffectArch::AddRef / ::EffectArch::Release live with the
-        // registry in VisEffectArch.cpp.
+        // One of the effects at random; null when there is none.
+        EffectArch* PickRandomEffect(std::vector<EffectArch*> const& effects)
+        {
+            int const count = (int)effects.size();
+            if (count == 0)
+                return nullptr;
+            return effects[rand() * count / (RAND_MAX + 1)];
+        }
+
+        // Releases every effect and empties the list.
+        void ReleaseEffects(std::vector<EffectArch*>& effects)
+        {
+            for (EffectArch* const effect : effects)
+                effect->Release();
+            effects.clear();
+        }
+
+        // Replaces the effects by those found for effectIDs, with a reference on each. An id
+        // without an effect is skipped.
+        void ResolveEffects(std::vector<unsigned> const& effectIDs, unsigned param1,
+                            std::vector<EffectArch*>& effects)
+        {
+            ReleaseEffects(effects);
+            effects.reserve(effectIDs.size());
+            for (unsigned const effectID : effectIDs)
+            {
+                EffectArch* const effect = FindEffectArch(&effectID);
+                if (effect == nullptr)
+                    continue;
+                effect->AddRef(param1);
+                effects.push_back(effect);
+            }
+        }
+
+        // The value of a surface_hit_effects or shield_hit_effects line: a distance, then the
+        // names of its effects.
+        void ReadHitEffects(INIReader* reader, std::vector<CliDistanceRecord>& records)
+        {
+            CliDistanceRecord record;
+            record.DistanceThreshold = reader->GetValueFloat(0);
+            for (unsigned valueIndex = 1; !reader->IsValueEmpty(valueIndex); ++valueIndex)
+                record.EffectIDs.push_back(CreateID(reader->GetValueString(valueIndex)));
+            records.push_back(record);
+        }
     } // namespace
 
-    // Random pick from live EffectArch* vector.
     // Retail: 0x00555810
     EffectArch* CliDistanceRecord::Activate()
     {
-        if (m_LiveEffects.Begin == nullptr)
-            return nullptr;
-
-        int count = (int)(m_LiveEffects.End - m_LiveEffects.Begin);
-        if (count == 0)
-            return nullptr;
-
-        // Signed divide by 0x8000. rand() is at most 0x7fff, so the index is always below
-        // count; there is no clamp.
-        int raw = rand() * count;
-        int pick = (raw + ((raw >> 31) & 0x7fff)) >> 15;
-        return m_LiveEffects.Begin[pick];
+        return PickRandomEffect(LiveEffects);
     }
 
-    // Also run at the start of Apply.
     // Retail: 0x005559c0
     void CliDistanceRecord::ClearLiveEffects()
     {
-        // A null live begin is an empty range.
-        if (m_LiveEffects.Begin == nullptr)
-            return;
-        EffectArch** it = m_LiveEffects.Begin;
-        EffectArch** end = m_LiveEffects.End;
-        while (it != end)
-        {
-            (*it)->Release();
-            it += 1;
-        }
-        m_LiveEffects.End = m_LiveEffects.Begin;
+        ReleaseEffects(LiveEffects);
     }
 
-    // Rebuild the live list from the effect id keys (EffectArch::AddRef does not read param1).
     // Retail: 0x00555860
     void CliDistanceRecord::Apply(unsigned param1)
     {
-        ClearLiveEffects();
-
-        int idCount = 0;
-        if (m_EffectIDs.Begin != nullptr && m_EffectIDs.End != nullptr)
-            idCount = (int)(m_EffectIDs.End - m_EffectIDs.Begin);
-
-        int capacity = 0;
-        if (m_LiveEffects.Begin != nullptr && m_LiveEffects.Capacity != nullptr)
-            capacity = (int)(m_LiveEffects.Capacity - m_LiveEffects.Begin);
-
-        if (capacity < idCount)
-        {
-            int newCap = idCount;
-            if (newCap < 0)
-                newCap = 0;
-            EffectArch** newBuf = nullptr;
-            if (newCap > 0)
-                newBuf = new EffectArch*[(unsigned)newCap];
-
-            // After ClearLiveEffects the live range is empty, so the old buffer is freed
-            // without a copy.
-            delete[] m_LiveEffects.Begin;
-            m_LiveEffects.Begin = newBuf;
-            m_LiveEffects.End = newBuf;
-            m_LiveEffects.Capacity = newBuf != nullptr ? newBuf + newCap : nullptr;
-        }
-
-        unsigned* idIt = m_EffectIDs.Begin;
-        unsigned* idEnd = m_EffectIDs.End;
-        while (idIt != idEnd)
-        {
-            // The reserve above guarantees room for every id, so the plain store never
-            // outgrows the buffer.
-            EffectArch* arch = FindEffectArch(idIt);
-            if (arch != nullptr)
-            {
-                arch->AddRef(param1);
-                *m_LiveEffects.End = arch;
-                m_LiveEffects.End += 1;
-            }
-            idIt += 1;
-        }
+        ResolveEffects(EffectIDs, param1, LiveEffects);
     }
 
     // Retail: 0x004068d0
@@ -231,330 +206,6 @@ namespace Archetype
     // Helpers local to this file.
     namespace
     {
-        // Free VC6 vector buffer at header (cookie + begin/end/cap): delete begin, zero ptrs.
-        // Retail: 0x004de730
-        template <typename T>
-        void DestroyVc6Buffer(CliVc6Vector<T>* vec)
-        {
-            if (vec == nullptr)
-                return;
-            delete[] vec->Begin;
-            vec->Begin = nullptr;
-            vec->End = nullptr;
-            vec->Capacity = nullptr;
-        }
-    } // namespace
-
-    void CliDistanceRecord::FreeBuffers()
-    {
-        delete[] m_EffectIDs.Begin;
-        m_EffectIDs.Begin = nullptr;
-        m_EffectIDs.End = nullptr;
-        m_EffectIDs.Capacity = nullptr;
-        delete[] m_LiveEffects.Begin;
-        m_LiveEffects.Begin = nullptr;
-        m_LiveEffects.End = nullptr;
-        m_LiveEffects.Capacity = nullptr;
-    }
-
-    void CCliObjArchetype::FreeVectorBuffers()
-    {
-        if (m_DistanceRecords.Begin != nullptr)
-        {
-            CliDistanceRecord* it = m_DistanceRecords.Begin;
-            CliDistanceRecord* end = m_DistanceRecords.End;
-            while (it != end)
-            {
-                // Only the buffers are freed; ReleaseHitEffects releases the live EffectArch
-                // references.
-                it->FreeBuffers();
-                it += 1;
-            }
-            delete[] m_DistanceRecords.Begin;
-            m_DistanceRecords.Begin = nullptr;
-            m_DistanceRecords.End = nullptr;
-            m_DistanceRecords.Capacity = nullptr;
-        }
-
-        DestroyVc6Buffer(&m_ResolvedEntries);
-        DestroyVc6Buffer(&m_MaterialPaths);
-    }
-
-    // Free the live then the effect id buffers of one distance record.
-    // Retail: 0x00407000
-    void CliDistanceRecord::DestroyBuffers()
-    {
-        delete[] m_LiveEffects.Begin;
-        m_LiveEffects.Begin = nullptr;
-        m_LiveEffects.End = nullptr;
-        m_LiveEffects.Capacity = nullptr;
-        delete[] m_EffectIDs.Begin;
-        m_EffectIDs.Begin = nullptr;
-        m_EffectIDs.End = nullptr;
-        m_EffectIDs.Capacity = nullptr;
-    }
-
-    // Helpers local to this file.
-    namespace
-    {
-        // VC6 vector<POD>::operator= (for pointers, unsigned and the 8-byte path pairs): only a
-        // self test; a count within the capacity reuses the buffer, otherwise it is freed and
-        // reallocated to exactly the count.
-        template <typename T>
-        void AssignVc6Vector(CliVc6Vector<T>* dst, CliVc6Vector<T> const* src)
-        {
-            if (dst == src)
-                return;
-
-            unsigned srcCount = 0;
-            if (src->Begin != nullptr && src->End != nullptr)
-                srcCount = (unsigned)(src->End - src->Begin);
-
-            unsigned dstCap = 0;
-            if (dst->Begin != nullptr && dst->Capacity != nullptr)
-                dstCap = (unsigned)(dst->Capacity - dst->Begin);
-
-            if (dstCap < srcCount)
-            {
-                delete[] dst->Begin;
-                T* newBuf = nullptr;
-                if (srcCount > 0)
-                    newBuf = new T[srcCount];
-                dst->Begin = newBuf;
-                dst->End = newBuf;
-                dst->Capacity = newBuf != nullptr ? newBuf + srcCount : nullptr;
-            }
-
-            unsigned index = 0;
-            while (index < srcCount)
-            {
-                dst->Begin[index] = src->Begin[index];
-                index += 1;
-            }
-            if (dst->Begin != nullptr)
-                dst->End = dst->Begin + srcCount;
-            else
-                dst->End = nullptr;
-        }
-    } // namespace
-
-    // Copy-construct a distance record in raw storage: threshold, both
-    // cookies, and each vector with a buffer of exactly its size (allocated even for n == 0),
-    // end = cap = begin + n.
-    // Retail: 0x0040dfa0
-    void CliDistanceRecord::CopyConstruct(CliDistanceRecord* dst, CliDistanceRecord const* src)
-    {
-        dst->DistanceThreshold = src->DistanceThreshold;
-        dst->m_EffectIDs.Cookie = src->m_EffectIDs.Cookie;
-        unsigned idCount = 0;
-        if (src->m_EffectIDs.Begin != nullptr)
-            idCount = (unsigned)(src->m_EffectIDs.End - src->m_EffectIDs.Begin);
-        unsigned* ids = new unsigned[idCount];
-        unsigned j = 0;
-        while (j < idCount)
-        {
-            ids[j] = src->m_EffectIDs.Begin[j];
-            j += 1;
-        }
-        dst->m_EffectIDs.Begin = ids;
-        dst->m_EffectIDs.End = ids + idCount;
-        dst->m_EffectIDs.Capacity = ids + idCount;
-
-        dst->m_LiveEffects.Cookie = src->m_LiveEffects.Cookie;
-        unsigned liveCount = 0;
-        if (src->m_LiveEffects.Begin != nullptr)
-            liveCount = (unsigned)(src->m_LiveEffects.End - src->m_LiveEffects.Begin);
-        EffectArch** live = new EffectArch*[liveCount];
-        j = 0;
-        while (j < liveCount)
-        {
-            live[j] = src->m_LiveEffects.Begin[j];
-            j += 1;
-        }
-        dst->m_LiveEffects.Begin = live;
-        dst->m_LiveEffects.End = live + liveCount;
-        dst->m_LiveEffects.Capacity = live + liveCount;
-    }
-
-    // The distance record operator=: threshold; the id vector (skipped only on
-    // self-assignment); then the live vector. Cookies are not copied.
-    // Retail: 0x0040e0a0
-    void CliDistanceRecord::Assign(CliDistanceRecord const* src)
-    {
-        DistanceThreshold = src->DistanceThreshold;
-        if (this != src)
-            AssignVc6Vector(&m_EffectIDs, &src->m_EffectIDs);
-        AssignVc6Vector(&m_LiveEffects, &src->m_LiveEffects);
-    }
-
-    // Helpers local to this file.
-    namespace
-    {
-        // vector<distance record>::operator=. Self test only. Source count
-        //  <= size:     assign over the first n (Assign), destroy the tail (DestroyBuffers),
-        //               end = begin + n;
-        //  <= capacity: assign over the existing size, copy-construct the rest (CopyConstruct),
-        //               end = begin + n;
-        //  else:        destroy all (DestroyBuffers), free, allocate exactly n, copy-construct
-        //               each, end = cap = begin + n.
-        // Retail: 0x0040d4b0
-        void AssignDistanceRecords(CliVc6Vector<CliDistanceRecord>* dst,
-                                   CliVc6Vector<CliDistanceRecord> const* src)
-        {
-            if (dst == src)
-                return;
-
-            unsigned srcCount = 0;
-            if (src->Begin != nullptr)
-                srcCount = (unsigned)(src->End - src->Begin);
-            unsigned dstSize = 0;
-            if (dst->Begin != nullptr)
-                dstSize = (unsigned)(dst->End - dst->Begin);
-
-            if (srcCount <= dstSize)
-            {
-                unsigned index = 0;
-                while (index < srcCount)
-                {
-                    dst->Begin[index].Assign(&src->Begin[index]);
-                    index += 1;
-                }
-                CliDistanceRecord* it = dst->Begin + srcCount;
-                while (it != dst->End)
-                {
-                    it->DestroyBuffers();
-                    it += 1;
-                }
-                dst->End = dst->Begin + srcCount;
-                return;
-            }
-
-            unsigned dstCap = 0;
-            if (dst->Begin != nullptr)
-                dstCap = (unsigned)(dst->Capacity - dst->Begin);
-
-            if (srcCount <= dstCap)
-            {
-                unsigned index = 0;
-                while (index < dstSize)
-                {
-                    dst->Begin[index].Assign(&src->Begin[index]);
-                    index += 1;
-                }
-                while (index < srcCount)
-                {
-                    CliDistanceRecord::CopyConstruct(&dst->Begin[index], &src->Begin[index]);
-                    index += 1;
-                }
-                dst->End = dst->Begin + srcCount;
-                return;
-            }
-
-            CliDistanceRecord* it = dst->Begin;
-            while (it != dst->End)
-            {
-                it->DestroyBuffers();
-                it += 1;
-            }
-            delete[] dst->Begin;
-            CliDistanceRecord* buf = new CliDistanceRecord[srcCount];
-            unsigned index = 0;
-            while (index < srcCount)
-            {
-                CliDistanceRecord::CopyConstruct(&buf[index], &src->Begin[index]);
-                index += 1;
-            }
-            dst->Begin = buf;
-            dst->End = buf + srcCount;
-            dst->Capacity = buf + srcCount;
-        }
-    } // namespace
-
-    // Keep the texture size limit with its material path. The list owner frees Begin with delete[].
-    // Retail: 0x0040d830
-    void PushMaterialPathPair(CliVc6Vector<CliMaterialPathPair>* vec, char const* path,
-                              unsigned sizeLimit)
-    {
-        if (vec == nullptr)
-            return;
-
-        unsigned count = 0;
-        if (vec->Begin != nullptr && vec->End != nullptr)
-            count = (unsigned)(vec->End - vec->Begin);
-        unsigned cap = 0;
-        if (vec->Begin != nullptr && vec->Capacity != nullptr)
-            cap = (unsigned)(vec->Capacity - vec->Begin);
-
-        if (count + 1 > cap)
-        {
-            unsigned grow = 1;
-            if (vec->Begin != nullptr && count >= 1)
-                grow = count;
-            unsigned newCap = count + grow;
-            if (newCap < count + 1)
-                newCap = count + 1;
-            CliMaterialPathPair* newBuf = new CliMaterialPathPair[newCap];
-            unsigned index = 0;
-            while (index < count)
-            {
-                newBuf[index] = vec->Begin[index];
-                index += 1;
-            }
-            delete[] vec->Begin;
-            vec->Begin = newBuf;
-            vec->End = newBuf + count;
-            vec->Capacity = newBuf + newCap;
-        }
-
-        vec->End->Path = path;
-        vec->End->TextureSizeLimit = sizeLimit;
-        vec->End += 1;
-    }
-
-    // Helpers local to this file.
-    namespace
-    {
-        // Appends one empty distance record and returns it.
-        // Retail: 0x0040daa0
-        CliDistanceRecord* PushEmptyDistanceRecord(CliVc6Vector<CliDistanceRecord>* vec)
-        {
-            if (vec == nullptr)
-                return nullptr;
-
-            unsigned count = 0;
-            if (vec->Begin != nullptr && vec->End != nullptr)
-                count = (unsigned)(vec->End - vec->Begin);
-            unsigned cap = 0;
-            if (vec->Begin != nullptr && vec->Capacity != nullptr)
-                cap = (unsigned)(vec->Capacity - vec->Begin);
-
-            if (count + 1 > cap)
-            {
-                unsigned grow = 1;
-                if (vec->Begin != nullptr && count >= 1)
-                    grow = count;
-                unsigned newCap = count + grow;
-                if (newCap < count + 1)
-                    newCap = count + 1;
-                CliDistanceRecord* newBuf = new CliDistanceRecord[newCap]();
-                unsigned index = 0;
-                while (index < count)
-                {
-                    newBuf[index] = vec->Begin[index];
-                    index += 1;
-                }
-                delete[] vec->Begin;
-                vec->Begin = newBuf;
-                vec->End = newBuf + count;
-                vec->Capacity = newBuf + newCap;
-            }
-
-            *vec->End = CliDistanceRecord{};
-            CliDistanceRecord* added = vec->End;
-            vec->End += 1;
-            return added;
-        }
-
         // A copy of the LOD list from head on, node by node; null for an empty list.
         LODNode* CloneLODList(LODNode const* head)
         {
@@ -571,45 +222,10 @@ namespace Archetype
         }
     } // namespace
 
-    void CliDistanceRecord::PushEffectID(CliDistanceRecord* record, unsigned effectID)
-    {
-        if (record == nullptr)
-            return;
-
-        unsigned count = 0;
-        if (record->m_EffectIDs.Begin != nullptr && record->m_EffectIDs.End != nullptr)
-            count = (unsigned)(record->m_EffectIDs.End - record->m_EffectIDs.Begin);
-        unsigned cap = 0;
-        if (record->m_EffectIDs.Begin != nullptr && record->m_EffectIDs.Capacity != nullptr)
-            cap = (unsigned)(record->m_EffectIDs.Capacity - record->m_EffectIDs.Begin);
-
-        if (count + 1 > cap)
-        {
-            unsigned newCap = (count == 0) ? 1u : (count * 2);
-            unsigned* newBuf = new unsigned[newCap];
-            unsigned index = 0;
-            while (index < count)
-            {
-                newBuf[index] = record->m_EffectIDs.Begin[index];
-                index += 1;
-            }
-            delete[] record->m_EffectIDs.Begin;
-            record->m_EffectIDs.Begin = newBuf;
-            record->m_EffectIDs.End = newBuf + count;
-            record->m_EffectIDs.Capacity = newBuf + newCap;
-        }
-
-        *record->m_EffectIDs.End = effectID;
-        record->m_EffectIDs.End += 1;
-    }
-
     // Retail: 0x00406b80
     CCliObjArchetype::~CCliObjArchetype()
     {
-        // The LOD list first, then the vectors.
         FreeLODList(m_LODHead);
-        m_LODHead = nullptr;
-        FreeVectorBuffers();
     }
 
     void CCliObjArchetype::AddRef()
@@ -639,7 +255,7 @@ namespace Archetype
             if (!reader->IsValueEmpty(2))
                 sizeLimit = (unsigned)reader->GetValueInt(2);
             char const* path = StringAlloc(reader->GetValueString(), true);
-            PushMaterialPathPair(&m_MaterialPaths, path, sizeLimit);
+            m_MaterialPaths.push_back({path, sizeLimit});
             return true;
         }
 
@@ -661,21 +277,8 @@ namespace Archetype
         if (!reader->IsValue("surface_hit_effects"))
             return false;
 
-        float threshold = reader->GetValueFloat(0);
-        CliDistanceRecord* added = PushEmptyDistanceRecord(&m_DistanceRecords);
-        if (added == nullptr)
-            return true;
-
-        added->DistanceThreshold = threshold;
-        unsigned valueIndex = 1;
-        while (!reader->IsValueEmpty(valueIndex))
-        {
-            unsigned effectID = CreateID(reader->GetValueString(valueIndex));
-            CliDistanceRecord::PushEffectID(added, effectID);
-            valueIndex += 1;
-        }
+        ReadHitEffects(reader, m_DistanceRecords);
         return true;
-
     }
 
     // Retail: 0x00407030
@@ -738,9 +341,9 @@ namespace Archetype
         m_RefCount = src->m_RefCount;
         m_PendingLoad = src->m_PendingLoad;
 
-        AssignVc6Vector(&m_MaterialPaths, &src->m_MaterialPaths);
-        AssignVc6Vector(&m_ResolvedEntries, &src->m_ResolvedEntries);
-        AssignDistanceRecords(&m_DistanceRecords, &src->m_DistanceRecords);
+        m_MaterialPaths = src->m_MaterialPaths;
+        m_ResolvedEntries = src->m_ResolvedEntries;
+        m_DistanceRecords = src->m_DistanceRecords;
 
         m_StateFlags = src->m_StateFlags;
     }
@@ -793,44 +396,6 @@ namespace Archetype
         m_LODPick = ComputeLODPick(engineIndex, m_LODHead, blendSource, solarOrShip);
     }
 
-    void CCliObjArchetype::PushResolvedEntry(CliMaterialEntry* entry)
-    {
-        // Append to m_ResolvedEntries with VC6 growth when no slot is free:
-        // grow = 1 if empty or size < 2, else grow = size; new_cap = size + grow.
-        unsigned count = 0;
-        if (m_ResolvedEntries.Begin != nullptr && m_ResolvedEntries.End != nullptr)
-            count = (unsigned)(m_ResolvedEntries.End - m_ResolvedEntries.Begin);
-
-        unsigned cap = 0;
-        if (m_ResolvedEntries.Begin != nullptr && m_ResolvedEntries.Capacity != nullptr)
-            cap = (unsigned)(m_ResolvedEntries.Capacity - m_ResolvedEntries.Begin);
-
-        if (count + 1 > cap)
-        {
-            unsigned grow = 1;
-            if (m_ResolvedEntries.Begin != nullptr && count >= 2)
-                grow = count;
-            unsigned newCap = count + grow;
-            if (newCap < count + 1)
-                newCap = count + 1;
-
-            CliMaterialEntry** newBuf = new CliMaterialEntry*[newCap];
-            unsigned index = 0;
-            while (index < count)
-            {
-                newBuf[index] = m_ResolvedEntries.Begin[index];
-                index += 1;
-            }
-            delete[] m_ResolvedEntries.Begin;
-            m_ResolvedEntries.Begin = newBuf;
-            m_ResolvedEntries.End = newBuf + count;
-            m_ResolvedEntries.Capacity = newBuf + newCap;
-        }
-
-        *m_ResolvedEntries.End = entry;
-        m_ResolvedEntries.End += 1;
-    }
-
     // Resolve libraries in INI order, then the root mesh. Only the first call uses applyNow.
     // Retail: 0x00407100
     bool CCliObjArchetype::BuildMaterialCache(bool applyNow)
@@ -844,25 +409,19 @@ namespace Archetype
 
         bool const forceApply = applyNow;
 
-        CliMaterialPathPair* pair = m_MaterialPaths.Begin;
-        CliMaterialPathPair* pairEnd = m_MaterialPaths.End;
-        if (pair != pairEnd)
+        for (CliMaterialPathPair const& pair : m_MaterialPaths)
         {
-            while (pair != pairEnd)
-            {
-                CliMaterialEntry* entry =
-                    ResolveMaterialEntry(pair->Path, forceApply, pair->TextureSizeLimit);
-                if (entry != nullptr)
-                    PushResolvedEntry(entry);
-                pair += 1;
-            }
+            CliMaterialEntry* entry =
+                ResolveMaterialEntry(pair.Path, forceApply, pair.TextureSizeLimit);
+            if (entry != nullptr)
+                m_ResolvedEntries.push_back(entry);
         }
 
         char const* archPath = m_BoundRoot->DAArchetype.Value;
         CliMaterialEntry* rootEntry =
             ResolveMaterialEntry(archPath, forceApply, DEFAULT_TEXTURE_SIZE_LIMIT);
         if (rootEntry != nullptr)
-            PushResolvedEntry(rootEntry);
+            m_ResolvedEntries.push_back(rootEntry);
 
         if (applyNow)
             m_StateFlags = (unsigned char)(m_StateFlags | CLI_OBJ_FLAG_MATERIALS_REALIZED);
@@ -877,13 +436,8 @@ namespace Archetype
         if ((m_StateFlags & CLI_OBJ_FLAG_MATERIALS_REALIZED) == 0)
         {
             m_StateFlags = (unsigned char)(m_StateFlags | CLI_OBJ_FLAG_MATERIALS_REALIZED);
-            CliMaterialEntry** it = m_ResolvedEntries.Begin;
-            CliMaterialEntry** end = m_ResolvedEntries.End;
-            while (it != end)
-            {
-                ForceRealizeMaterialEntry(*it);
-                it += 1;
-            }
+            for (CliMaterialEntry* const entry : m_ResolvedEntries)
+                ForceRealizeMaterialEntry(entry);
         }
 
         if ((m_StateFlags & CLI_OBJ_FLAG_ENGINE_SIDE) == 0)
@@ -900,13 +454,9 @@ namespace Archetype
     {
         if ((m_StateFlags & CLI_OBJ_FLAG_CACHE_BUILT) != 0)
         {
-            CliMaterialEntry** it = m_ResolvedEntries.Begin;
-            while (it != m_ResolvedEntries.End)
-            {
-                ReleaseMaterialEntrySlot(it);
-                it += 1;
-            }
-            m_ResolvedEntries.End = m_ResolvedEntries.Begin;
+            for (CliMaterialEntry*& entry : m_ResolvedEntries)
+                ReleaseMaterialEntrySlot(&entry);
+            m_ResolvedEntries.clear();
             m_StateFlags = (unsigned char)(m_StateFlags & ~(CLI_OBJ_FLAG_CACHE_BUILT | CLI_OBJ_FLAG_MATERIALS_REALIZED));
         }
 
@@ -918,13 +468,8 @@ namespace Archetype
     void CCliObjArchetype::LoadHitEffects(unsigned param1)
     {
         m_StateFlags = (unsigned char)(m_StateFlags | CLI_OBJ_FLAG_HIT_EFFECTS_LOADED);
-        CliDistanceRecord* it = m_DistanceRecords.Begin;
-        CliDistanceRecord* end = m_DistanceRecords.End;
-        while (it != end)
-        {
-            it->Apply(param1);
-            it += 1;
-        }
+        for (CliDistanceRecord& record : m_DistanceRecords)
+            record.Apply(param1);
     }
 
     // Retail: 0x00407530
@@ -933,60 +478,40 @@ namespace Archetype
         if ((m_StateFlags & CLI_OBJ_FLAG_HIT_EFFECTS_LOADED) == 0)
             return;
 
-        CliDistanceRecord* it = m_DistanceRecords.Begin;
-        CliDistanceRecord* end = m_DistanceRecords.End;
-        while (it != end)
-        {
-            it->ClearLiveEffects();
-            it += 1;
-        }
+        for (CliDistanceRecord& record : m_DistanceRecords)
+            record.ClearLiveEffects();
         m_StateFlags = (unsigned char)(m_StateFlags & ~CLI_OBJ_FLAG_HIT_EFFECTS_LOADED);
     }
 
     // Helpers local to this file.
     namespace
     {
-        // The body PickDistanceRecord (m_DistanceRecords) and PickShieldHitEffect
-        // (m_ShieldHitEffects) share: null begin or empty list -> null; the first record whose
-        // threshold is above distance (strictly, ordered) selects the record before it, or null
-        // when it is the first; no such record -> the last.
-        EffectArch* PickRecordByDistance(CliVc6Vector<CliDistanceRecord> const* records, float distance)
+        // A random live effect of the record before the first one with a threshold above
+        // distance, or of the last record when there is no such threshold; null when distance is
+        // below the first threshold or there is no record.
+        EffectArch* PickRecordByDistance(std::vector<CliDistanceRecord>& records, float distance)
         {
-            if (records->Begin == nullptr)
-                return nullptr;
-
-            int count = (int)(records->End - records->Begin);
-            if (count == 0)
-                return nullptr;
-
-            int index = 0;
-            CliDistanceRecord* it = records->Begin;
-            while (index < count)
+            CliDistanceRecord* band = nullptr;
+            for (CliDistanceRecord& record : records)
             {
-                if (distance < it->DistanceThreshold)
-                {
-                    if (index == 0)
-                        return nullptr;
-                    return (it - 1)->Activate();
-                }
-                index += 1;
-                it += 1;
+                if (distance < record.DistanceThreshold)
+                    break;
+                band = &record;
             }
-
-            return (records->End - 1)->Activate();
+            return band != nullptr ? band->Activate() : nullptr;
         }
     } // namespace
 
     // Retail: 0x00407450
     EffectArch* CCliObjArchetype::PickDistanceRecord(float distance)
     {
-        return PickRecordByDistance(&m_DistanceRecords, distance);
+        return PickRecordByDistance(m_DistanceRecords, distance);
     }
 
     // Retail: 0x00409f10
     EffectArch* CCliShieldGeneratorArchetype::PickShieldHitEffect(float distance)
     {
-        return PickRecordByDistance(&m_ShieldHitEffects, distance);
+        return PickRecordByDistance(m_ShieldHitEffects, distance);
     }
 
     // Load missing materials and hit effects. Mark the LOD pick done even if the root is unloaded.
@@ -1273,33 +798,6 @@ namespace Archetype
         {
             *out = obj;
             obj->AddRef();
-        }
-
-        // vector<unsigned>::push_back.
-        // Retail: 0x00537260
-        void PushU32ToVc6Vector(CliVc6Vector<unsigned>* vec, unsigned value)
-        {
-            if (vec->End == vec->Capacity)
-            {
-                unsigned oldCount = 0;
-                if (vec->Begin != nullptr && vec->End != nullptr)
-                    oldCount = (unsigned)(vec->End - vec->Begin);
-                unsigned newCap = (oldCount == 0) ? 1u : (oldCount * 2);
-                unsigned* newBuf = new unsigned[newCap];
-                unsigned index = 0;
-                while (index < oldCount)
-                {
-                    newBuf[index] = vec->Begin[index];
-                    index += 1;
-                }
-                delete[] vec->Begin;
-                vec->Begin = newBuf;
-                vec->End = newBuf + oldCount;
-                vec->Capacity = newBuf + newCap;
-            }
-
-            *vec->End = value;
-            vec->End += 1;
         }
 
         template <typename T>
@@ -1882,7 +1380,7 @@ namespace Archetype
 
         if (reader->IsValue("munition_hit_effect"))
         {
-            PushU32ToVc6Vector(&m_HitEffectIDs, CreateID(reader->GetValueString()));
+            m_HitEffectIDs.push_back(CreateID(reader->GetValueString()));
             return true;
         }
 
@@ -1900,91 +1398,20 @@ namespace Archetype
         m_HPTrailParent.Clear();
     }
 
-    // Free the m_LiveEffects and m_HitEffectIDs buffers (no EffectArch release --
-    // ReleaseResources does that before Release reaches the destructor), then the
-    // CCliObjArchetype part.
-    // Retail: 0x0040d1e0
-    CCliMunitionArchetype::~CCliMunitionArchetype()
-    {
-        delete[] m_LiveEffects.Begin;
-        m_LiveEffects.Begin = nullptr;
-        m_LiveEffects.End = nullptr;
-        m_LiveEffects.Capacity = nullptr;
-        delete[] m_HitEffectIDs.Begin;
-        m_HitEffectIDs.Begin = nullptr;
-        m_HitEffectIDs.End = nullptr;
-        m_HitEffectIDs.Capacity = nullptr;
-    }
-
-    // Used by ReleaseResources and Load: release every live EffectArch, then erase.
     void CCliMunitionArchetype::ReleaseLiveEffects()
     {
-        EffectArch** it = m_LiveEffects.Begin;
-        while (it != m_LiveEffects.End)
-        {
-            (*it)->Release();
-            it += 1;
-        }
-        m_LiveEffects.End = m_LiveEffects.Begin;
+        ReleaseEffects(m_LiveEffects);
     }
 
-    // Drop the previous references and acquire one per resolved munition hit effect.
     void CCliMunitionArchetype::RebuildLiveEffects(unsigned param1)
     {
-        ReleaseLiveEffects();
-
-        // reserve(m_HitEffectIDs.size()): a buffer of exactly that many slots when the
-        // capacity is smaller.
-        unsigned idCount = 0;
-        if (m_HitEffectIDs.Begin != nullptr)
-            idCount = (unsigned)(m_HitEffectIDs.End - m_HitEffectIDs.Begin);
-        unsigned liveCap = 0;
-        if (m_LiveEffects.Begin != nullptr)
-            liveCap = (unsigned)(m_LiveEffects.Capacity - m_LiveEffects.Begin);
-        if (liveCap < idCount)
-        {
-            EffectArch** newBuf = new EffectArch*[idCount];
-            unsigned liveCount = (unsigned)(m_LiveEffects.End - m_LiveEffects.Begin);
-            unsigned index = 0;
-            while (index < liveCount)
-            {
-                newBuf[index] = m_LiveEffects.Begin[index];
-                index += 1;
-            }
-            delete[] m_LiveEffects.Begin;
-            m_LiveEffects.Capacity = newBuf + idCount;
-            m_LiveEffects.End = newBuf + liveCount;
-            m_LiveEffects.Begin = newBuf;
-        }
-
-        // The reserve above guarantees room for every push.
-        unsigned* idIt = m_HitEffectIDs.Begin;
-        while (idIt != m_HitEffectIDs.End)
-        {
-            EffectArch* arch = FindEffectArch(idIt);
-            if (arch != nullptr)
-            {
-                arch->AddRef(param1);
-                *m_LiveEffects.End = arch;
-                m_LiveEffects.End += 1;
-            }
-            idIt += 1;
-        }
+        ResolveEffects(m_HitEffectIDs, param1, m_LiveEffects);
     }
 
     // Retail: 0x00408a70
     EffectArch* CCliMunitionArchetype::PickLiveEffect()
     {
-        if (m_LiveEffects.Begin == nullptr)
-            return nullptr;
-        int count = (int)(m_LiveEffects.End - m_LiveEffects.Begin);
-        if (count == 0)
-            return nullptr;
-
-        // Signed divide by 0x8000, as in CliDistanceRecord::Activate.
-        int raw = rand() * count;
-        int pick = (raw + ((raw >> 31) & 0x7fff)) >> 15;
-        return m_LiveEffects.Begin[pick];
+        return PickRandomEffect(m_LiveEffects);
     }
 
     // Release and erase the live list, then the base ReleaseResources.
@@ -2045,8 +1472,8 @@ namespace Archetype
         m_OneShotSound.ID = src->m_OneShotSound.ID;
         m_HPTrailParent.Value = src->m_HPTrailParent.Value;
 
-        AssignVc6Vector(&m_HitEffectIDs, &src->m_HitEffectIDs);
-        AssignVc6Vector(&m_LiveEffects, &src->m_LiveEffects);
+        m_HitEffectIDs = src->m_HitEffectIDs;
+        m_LiveEffects = src->m_LiveEffects;
 
         m_RefCount = savedRef;
     }
@@ -2105,24 +1532,6 @@ namespace Archetype
         m_RebuiltSound.Clear();
     }
 
-    // Every m_ShieldHitEffects record's buffers are freed -- no EffectArch release -- then
-    // the vector's own buffer; then the CCliObjArchetype part.
-    // Retail: 0x004097a0
-    CCliShieldGeneratorArchetype::~CCliShieldGeneratorArchetype()
-    {
-        CliDistanceRecord* it = m_ShieldHitEffects.Begin;
-        CliDistanceRecord* end = m_ShieldHitEffects.End;
-        while (it != end)
-        {
-            it->DestroyBuffers();
-            it += 1;
-        }
-        delete[] m_ShieldHitEffects.Begin;
-        m_ShieldHitEffects.Begin = nullptr;
-        m_ShieldHitEffects.End = nullptr;
-        m_ShieldHitEffects.Capacity = nullptr;
-    }
-
     // Each shield_hit_effects line adds a distance band separate from surface hits.
     // Retail: 0x004098b0
     bool CCliShieldGeneratorArchetype::Read(INIReader* reader)
@@ -2151,19 +1560,8 @@ namespace Archetype
         if (!reader->IsValue("shield_hit_effects"))
             return false;
 
-        // Unlike the base's surface_hit_effects, the appended record is not null-tested.
-        float threshold = reader->GetValueFloat(0);
-        CliDistanceRecord* added = PushEmptyDistanceRecord(&m_ShieldHitEffects);
-        added->DistanceThreshold = threshold;
-        unsigned valueIndex = 1;
-        while (!reader->IsValueEmpty(valueIndex))
-        {
-            unsigned effectID = CreateID(reader->GetValueString(valueIndex));
-            CliDistanceRecord::PushEffectID(added, effectID);
-            valueIndex += 1;
-        }
+        ReadHitEffects(reader, m_ShieldHitEffects);
         return true;
-
     }
 
     // The base redefine, then m_CollapseParticle copied when it differs.
@@ -2177,7 +1575,7 @@ namespace Archetype
     }
 
     // The root members; m_CollapseParticle, m_CollapseSound and m_RebuiltSound raw; the
-    // m_ShieldHitEffects records assigned when the two vectors differ; m_RefCount kept.
+    // m_ShieldHitEffects records; m_RefCount kept.
     // Retail: 0x00409c80
     void CCliShieldGeneratorArchetype::Inherit(ICliObj* donor)
     {
@@ -2187,7 +1585,7 @@ namespace Archetype
         m_CollapseParticle.ID = src->m_CollapseParticle.ID;
         m_CollapseSound.ID = src->m_CollapseSound.ID;
         m_RebuiltSound.ID = src->m_RebuiltSound.ID;
-        AssignDistanceRecords(&m_ShieldHitEffects, &src->m_ShieldHitEffects);
+        m_ShieldHitEffects = src->m_ShieldHitEffects;
         m_RefCount = savedRef;
     }
 
@@ -2197,12 +1595,8 @@ namespace Archetype
     void CCliShieldGeneratorArchetype::LoadHitEffects(unsigned param1)
     {
         CCliObjArchetype::LoadHitEffects(param1);
-        CliDistanceRecord* it = m_ShieldHitEffects.Begin;
-        while (it != m_ShieldHitEffects.End)
-        {
-            it->Apply(param1);
-            it += 1;
-        }
+        for (CliDistanceRecord& record : m_ShieldHitEffects)
+            record.Apply(param1);
     }
 
     // The m_DistanceRecords records released and CLI_OBJ_FLAG_HIT_EFFECTS_LOADED dropped only
@@ -2212,12 +1606,8 @@ namespace Archetype
     void CCliShieldGeneratorArchetype::ReleaseHitEffects()
     {
         CCliObjArchetype::ReleaseHitEffects();
-        CliDistanceRecord* it = m_ShieldHitEffects.Begin;
-        while (it != m_ShieldHitEffects.End)
-        {
-            it->ClearLiveEffects();
-            it += 1;
-        }
+        for (CliDistanceRecord& record : m_ShieldHitEffects)
+            record.ClearLiveEffects();
     }
 
     CCliLauncherArchetype::CCliLauncherArchetype()
@@ -3072,7 +2462,7 @@ namespace Archetype
         return static_cast<CCliObjArchetype*>(companion)->GetEnvmapMaterial().Value;
     }
 
-    CliVc6Vector<CliMaterialPathPair> const* CliObjMaterialPaths(ICliObj* companion)
+    std::vector<CliMaterialPathPair> const* CliObjMaterialPaths(ICliObj* companion)
     {
         return &static_cast<CCliObjArchetype*>(companion)->GetMaterialPaths();
     }

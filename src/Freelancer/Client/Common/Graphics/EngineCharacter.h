@@ -27,6 +27,7 @@
 #include "X86Math/X86Math.h"
 
 #include <list>
+#include <vector>
 
 struct IFileSystem;
 
@@ -79,10 +80,7 @@ private:
 // ------------------------------------------------------------------------------------------
 struct EngineCharacterAccessoryLink
 {
-    // Three empty strings and an empty material-path vector.
     EngineCharacterAccessoryLink();
-    // The vector's buffer freed.
-    ~EngineCharacterAccessoryLink();
 
     // MiscUtilLoadEngineInstance(Mesh, 0,
     // &MaterialPaths, 0, 0), FindHardpoint(bone, CharacterHardpoint), then
@@ -93,7 +91,7 @@ struct EngineCharacterAccessoryLink
     FixedString<0x80> Mesh;
     FixedString<0x40> AccessoryHardpoint;
     FixedString<0x40> CharacterHardpoint;
-    Archetype::CliVc6Vector<Archetype::CliMaterialPathPair> MaterialPaths;
+    std::vector<Archetype::CliMaterialPathPair> MaterialPaths;
 
 private:
     EngineCharacterAccessoryLink(EngineCharacterAccessoryLink const&) = delete;
