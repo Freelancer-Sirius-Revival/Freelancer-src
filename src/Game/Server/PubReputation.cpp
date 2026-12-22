@@ -255,32 +255,30 @@ SERVER_API int __cdecl GetRank(const int& vibeHandle, float& outRank)
     return PUB_RESULT_NOT_FOUND;
 }
 
-// In multiplayer all players get the new rank of a player.
+// In multiplayer the other players get the rank of a player when it changes. The player always gets
+// it, because his client drops a rank that comes before the answer to the character selection.
 // Retail: 0x06d5f5e0
 SERVER_API int __cdecl SetRank(const int& vibeHandle, float rank)
 {
     unsigned int clientID = 0;
-    // Bug of Freelancer 1.1: looks up the old rank by the client id instead of the vibe.
-    unsigned int oldRank;
+    unsigned int oldRank = 0;
     if (!SinglePlayer())
     {
         clientID = GlobalReputation::Vibe::GetClientID(vibeHandle);
         if (IsSetID(clientID))
-        {
-            int rankLookupID = (int)clientID;
-            GlobalReputation::Vibe::GetRank(rankLookupID, oldRank);
-        }
+            GlobalReputation::Vibe::GetRank(vibeHandle, oldRank);
     }
     unsigned newRank = (unsigned)(int)rank;
     VibeResult const result = GlobalReputation::Vibe::SetRank(vibeHandle, newRank);
     if (result != VIBE_RESULT_OK) return PUB_RESULT_NOT_FOUND;
-    if (!IsSetID(clientID) || newRank == oldRank)
+    if (!IsSetID(clientID))
         return 0;
     for (PlayerData* active = g_Players.TraverseActive(nullptr); active != nullptr;
          active = g_Players.TraverseActive(active))
     {
-        g_ClientInterface->SendServerMiscObjUpdateRank(active->ClientID, clientID,
-                                                        (int)newRank);
+        if (newRank != oldRank || active->ClientID == clientID)
+            g_ClientInterface->SendServerMiscObjUpdateRank(active->ClientID, clientID,
+                                                            (int)newRank);
     }
     return 0;
 }
