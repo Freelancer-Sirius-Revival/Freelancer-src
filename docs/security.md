@@ -2,7 +2,7 @@
 
 This page documents, for server operators and contributors, the checks FLServer applies to
 network packets, player reports, transactions and connections that never log in. The
-[packet reference](network_hardening.md) lists the individual packet checks.
+[packet reference](network_hardening.md) lists the packets that are refused.
 [Log contents and locations](#log-contents-and-locations) lists the log lines.
 
 ## Scope
@@ -22,22 +22,19 @@ connection limits apply only in multiplayer.
 
 ## Packet validation
 
-The decomp validates lengths, counts, strings and IDs before using them. Valid packets follow
-the same code paths as in the original game. The module interfaces (`IServer`, `IClient`) and
-the order of calls stay the same.
+The decomp checks lengths, counts, strings and IDs before it uses them.
 
 | Where | Invalid input | Response |
 |---|---|---|
-| Server decoder | Malformed packet | The server disconnects the sender as in the original game. It also discards queued messages from that client. |
+| Server decoder | Malformed packet | The server disconnects the sender and drops its queued messages. |
 | Server decoder | A server-only packet, one of eight unused client packet types or any packet other than LOGIN before login succeeds | The server disconnects the sender. |
 | Server, game code | Unknown object ID or invalid request | The server ignores the request. |
-| Server, game code | A command for another player's ship | The server ignores the command. This includes equipment, targeting, cargo scans, docking, formation and trade lane requests. See [ship commands](network_hardening.md#serverdll-and-contentdll) for the full list. |
+| Server, game code | A command for another player's ship | The server ignores the command ([list of commands](network_hardening.md#serverdll-and-contentdll)). |
 | Client decoder | Malformed packet or client-only packet | The client drops the packet and the rest of the received block. |
-| Client, game code | Missing data such as an archetype, base or script | The original client can crash. The decomp skips the affected item or action, or ends the session in [three cases](network_hardening.md#freelancerexe). |
+| Client, game code | Missing data such as an archetype, base or script | The client leaves out the affected item or action. In [five cases](network_hardening.md#freelancerexe), such as a launch from an object that the client does not have, the session ends. |
 
-Single player hands packets over in memory (`rpclocal.dll`), so the checks in the decoders and the
-receive loops do not run there. The checks in the game code (Common.dll, Server.dll, Content.dll,
-freelancer.exe) also run in single player. Unmodified game data passes these checks.
+Single player passes packets in memory, so only the checks in the game code run there. Unmodified
+game data passes these checks.
 
 ## Player reports
 
@@ -52,8 +49,8 @@ The original server accepts most of these reports without a check. The decomp ch
 | Observed | The report could be legitimate, or the server calculated a different transaction amount. | Logs the discrepancy and accepts the report or substitutes the calculated amount. |
 
 The second column gives the check name of the [log line](#log-contents-and-locations). The
-[report list](network_hardening.md#multiplayer-report-validation) gives the exact conditions
-and the effect of each check on the original client.
+[packet reference](network_hardening.md#multiplayer-report-validation) gives further conditions for
+some reports.
 
 | Report | Check names | Reasons for rejection | Measurements and observations |
 |---|---|---|---|
@@ -114,9 +111,9 @@ The server assumes the client uses the default price ceiling of 9,999,999 credit
 ([`[Trade] max_distance`](ini/decomp_extended.md#trade)). Changing these can trigger
 `cash_buy` or `trade_distance` entries during normal play.
 
-The client calculates hull repair costs using
-[`[Repair] hull_cost_from_ship_price`](ini/decomp_extended.md#repair). The server does not
-enforce its value. Both sides must use the same
+The client calculates hull repair costs with
+[`[Repair] hull_cost_from_ship_price`](ini/decomp_extended.md#repair), and the server does not
+check them. Both sides must use the same
 [`[Economy]`](ini/decomp_extended.md#economy) resale fractions because the server uses its
 own configuration to calculate prices.
 
@@ -178,11 +175,8 @@ hosting starts. DALib tracks connections in `src/Engine/DALib/ConnectionTable.cp
 DirectPlay rejects a connection before creating a player, so RemoteClient and Server.dll never
 see rejected attempts. The client displays its standard connection error.
 
-On each server tick, `IServer::Update` calls `CDPServer::DispatchMsgs`. The server processes
-incoming logins before checking timeouts. To disconnect a player who times out, it calls
-`CDPClientProxy::Disconnect`. DirectPlay removes the player, then RemoteClient decrements the
-client count and calls `IServer::DisConnect`. Incomplete joins count towards the limits until
-DirectPlay cancels them.
+On each tick the server processes incoming logins before it checks the timeouts. Incomplete joins
+count towards the limits until DirectPlay cancels them.
 
 ### Shared addresses
 
@@ -287,5 +281,5 @@ to a single byte, so each entry stays on one line.
 - Accounts: the pending connection limit ends at login. With "Allow New Players" enabled,
   the server creates an account folder for each new account name.
 - IPv6: the limits apply separately to each /64 within a larger network.
-- String storage: the original limit on the pool of hardpoint names still applies.
-  The [packet reference](network_hardening.md) gives the effect of exhaustion and the log entry.
+- String storage: a client can fill the pool of hardpoint names. New names are then empty until the
+  server restarts ([limit and log line](network_hardening.md#limits-for-mods)).
