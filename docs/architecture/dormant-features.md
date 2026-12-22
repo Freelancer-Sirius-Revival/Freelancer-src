@@ -33,7 +33,7 @@ This guide documents code of the original game that the stock game with its stoc
 
 Two bug fixes apply to this code and are always active: [CB-176](../retail_bugs_fixed.md#cb-176) (effect mesh appearances load no mesh) makes the trade lane tube visible, and XS-009 in [retail_bugs_fixed.md](../retail_bugs_fixed.md) (nebula lightning reads a null texture) prevents a crash with modded nebula data. A further decomp difference is the startup value of `DISABLE_COLLIDE` (see [Collisions of the player's ship](#/guide/dormant-features?section=collisions-of-the-player-s-ship-disable-collide)).
 
-The guide is for modders who use these features in their data or for testing, and for contributors who change the code. The [developer switch reference](../developer_switches.md) shows how to enable the keys and gives, for each key, the process that reads it and when, the original address, the log line and the multiplayer rules. It also lists every entry of the developer option table and documents `allow_multiple_instances`, which has no counterpart in the original.
+The guide is for modders who use these features in their data or for testing, and for contributors who change the code. The [developer switch reference](../developer_switches.md) shows how to enable the keys and lists the program that reads each key, the multiplayer rules and all developer options.
 
 ## Readers of the [Developer] section
 
@@ -137,7 +137,7 @@ recipe: tools/harnesses/fl_probe/scenarios/scene_layout_frames.ini
 caption: A request to fail is dropped while m_IgnoreFail is set.
 :::
 
-The original constructor stores 0 to `m_IgnoreFail`. The decomp stores the value of [[ContentMissionsCannotFail]] ([which file it reads](../developer_switches.md#keys)). With the switch set, `Act_ChangeState` with `FAIL`, countdown warnings and friendly fire do not end a story mission, and success conditions work as before. A mission that needs a failure to advance stalls, also after saving and loading. Random missions are not affected.
+The original constructor stores 0 to `m_IgnoreFail`. The decomp stores the value of [[ContentMissionsCannotFail]] ([which program reads it](../developer_switches.md#keys)). With the switch set, `Act_ChangeState` with `FAIL`, countdown warnings and friendly fire do not end a story mission, and success conditions work as before. A mission that needs a failure to advance stalls, also after saving and loading. Random missions are not affected.
 
 ### Background execution: `run_when_inactive`
 

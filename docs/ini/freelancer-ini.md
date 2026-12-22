@@ -40,18 +40,7 @@ Sections not listed here (for example the commented-out `[;Display]` block of th
 
 ## `[Developer]`
 
-Decomp-only section. How to enable the keys, which process reads each key and when, and the log lines: [developer switches](../developer_switches.md).
-
-| Key | Type | Default | Meaning / allowed values |
-|---|---|---|---|
-| `allow_multiple_instances` | bool (`true`/`false`/`1`/`0`) | `false` | Client only. `true` lets several clients run on one machine. With the key absent or false a second client exits with code 1. Read time and the original single-instance mutex: [developer switches](../developer_switches.md#keys). See also [deviations.md](../deviations.md). |
-| `nav_map_teleport` | bool | `false` | Client. The nav map shows a TELEPORT button that arms one click on the system map; the click moves the ship (in multiplayer through the server, for administrator accounts only). |
-| `nav_map_zone_outlines` | bool | `false` | Client. Red outlines of all zones on the system map. |
-| `run_when_inactive` | bool | `false` | Client. A windowed single-player game keeps running while its window is inactive. |
-| `menu_layout_frames` | bool | `false` | Client. Red frames round the elements of the `PAGE_*` menu screens. |
-| `option` | `<name>, <int>` (repeated) | none | Client. Sets the value of an entry of the developer option table. |
-| `missions_cannot_fail` | bool | `false` | Content.dll (the server side of the process). Ignores requests to mark story missions as failed. |
-| `server_traffic_panes` | bool | `false` | FLServer.exe only. Five traffic panes in the status bar of the server window (traffic, connects, throughput, packets out, packets in). |
+Decomp-only section for tests and unused features. [Developer switches](../developer_switches.md#keys) lists its keys.
 
 ## `[Startup]`
 
