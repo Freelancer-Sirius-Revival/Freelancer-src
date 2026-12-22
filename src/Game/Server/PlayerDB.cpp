@@ -36,6 +36,7 @@
 #include <list>
 #include <map>
 #include <new>
+#include <utility>
 #include <io.h>
 #include <direct.h>
 #include <wchar.h>
@@ -624,10 +625,18 @@ void PlayerDB::Init(unsigned int maxPlayers, bool allowNewPlayers)
             _makepath_s(accountDir, sizeof(accountDir), nullptr, s_AccountRootDir,
                         directory.c_str(), nullptr);
 
-            // When two folders have the same account name, the later one is used and gets the
-            // characters of the earlier one after the last folder.
-            if (CAccount* const replaced = RegisterAccountFolder(accountDir))
-                replacedAccounts.push_back(replaced);
+            CAccount* replaced = RegisterAccountFolder(accountDir);
+            if (replaced == nullptr)
+                continue;
+
+            // Two folders have the same account name, for example because one is a copy. The ban and
+            // the admin rights come from the folder that the login uses. Its account gets the
+            // characters of the other one after the last folder.
+            char loginDir[MAX_PATH];
+            Server_AccountDirName(loginDir, replaced->Name.c_str());
+            if (_stricmp(directory.c_str(), loginDir) != 0)
+                std::swap(m_AccountNameMap[replaced->Name], replaced);
+            replacedAccounts.push_back(replaced);
         }
 
         for (CAccount* replaced : replacedAccounts)
