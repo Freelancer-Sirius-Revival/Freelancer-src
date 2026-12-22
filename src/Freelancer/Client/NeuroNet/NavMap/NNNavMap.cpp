@@ -190,7 +190,7 @@ namespace
     {
         g_NavMapZoomedScale = (float)g_NavMapZoomFactor;
         g_NavMapZoomedDistance = 1.0 / g_NavMapZoomFactor;
-        g_NavMapZoomedMeshScale = (float)(1.0 / (double)g_NavMapZoomedScale);
+        g_NavMapZoomedMeshScale = 1.0f / g_NavMapZoomedScale;
         // The product rounds to a float one step above 200000 / 15, so the defaults keep the
         // float of 200000 / 15.
         if (g_NavMapUniversePosScale == NAV_MAP_UNIVERSE_POS_SCALE &&
@@ -199,8 +199,7 @@ namespace
             g_NavMapUniverseMarkerScale = NAV_MAP_DEFAULT_UNIVERSE_MARKER_SCALE;
             return;
         }
-        g_NavMapUniverseMarkerScale =
-            (float)((double)g_NavMapUniversePosScale * (double)g_NavMapUniverseSpan);
+        g_NavMapUniverseMarkerScale = g_NavMapUniversePosScale * g_NavMapUniverseSpan;
     }
 
     const DecompExtended::Key NAV_MAP_KEYS[] = {
@@ -516,9 +515,7 @@ CNNNavMap::CNNNavMap()
 
     m_ScreenRectSize = {1.0f, 1.0f, 0.0f};
     m_ScreenRectMin = {0.0f, 0.0f, 0.0f};
-    m_MapOrigin[0] = -0.234f;
-    m_MapOrigin[1] = -0.234f;
-    m_MapOrigin[2] = 0.0f;
+    m_MapOrigin = {-0.234f, -0.234f, 0.0f};
     m_MapSize = {0.468f, 0.468f, 0.0f};
 
     m_MapExtentX = 112000.0f;
@@ -549,14 +546,10 @@ CNNNavMap::CNNNavMap()
     m_TradeLaneCacheZoom = -1.0f;
     m_TradeLaneCacheSystem = 0;
     m_TradeLaneCacheSegments = 0;
-    m_TerrainCachePan[0] = 0.0f;
-    m_TerrainCachePan[1] = 0.0f;
-    m_TerrainCachePan[2] = 0.0f;
-    m_ShadeCachePan[0] = 0.0f;
-    m_ShadeCachePan[1] = 0.0f;
+    m_TerrainCachePan = {0.0f, 0.0f, 0.0f};
     m_TerrainCacheZoom = -1.0f;
     m_TerrainCacheSystem = 0;
-    m_ShadeCachePan[2] = 0.0f;
+    m_ShadeCachePan = {0.0f, 0.0f, 0.0f};
     m_ShadeCacheZoom = -1.0f;
     m_ShadeCacheSystem = 0;
     m_ShadeCacheZoneFilter = -1;
@@ -1032,9 +1025,8 @@ bool CNNNavMap::Create(CWin3D* newParent, void* data)
     for (int index = 0; index < GRID_LABELS; ++index)
     {
         sprintf(name, "NavMapGridLetter%c", 'A' + index);
-        Vector const position = {
-            (float)((double)index * g_NavMapGridSpacing + g_NavMapGridLetterStartX),
-            g_NavMapGridLetterY, 0.0f};
+        Vector const position = {(float)index * g_NavMapGridSpacing + g_NavMapGridLetterStartX,
+                                 g_NavMapGridLetterY, 0.0f};
         m_GridLetters[index] = CreateTextControl(name, "Normal", &position, nullptr, 0.08f, 0.03f,
                                                  1.9f, (unsigned)(IDS_SECTOR_COLUMN_A + index), FONT_ALIGN_CENTER,
                                                  NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
@@ -1045,7 +1037,7 @@ bool CNNNavMap::Create(CWin3D* newParent, void* data)
         sprintf(name, "NavMapGridNumber%d", index + 1);
         Vector const position = {
             g_NavMapGridNumberX,
-            (float)(g_NavMapGridNumberStartY - (double)index * g_NavMapGridSpacing), 0.0f};
+            g_NavMapGridNumberStartY - (float)index * g_NavMapGridSpacing, 0.0f};
         m_GridNumbers[index] = CreateTextControl(name, "Normal", &position, nullptr, 0.032f, 0.03f,
                                                  1.9f, (unsigned)(IDS_SECTOR_ROW_1 + index), FONT_ALIGN_CENTER,
                                                  NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
@@ -1092,7 +1084,7 @@ bool CNNNavMap::Create(CWin3D* newParent, void* data)
     for (int index = 0; index < BASE_LIST_ROWS; ++index)
     {
         sprintf(name, "NavMapBaseText%d", index);
-        float const y = (float)(0.171f - (double)index * 0.03f);
+        float const y = 0.171f - (float)index * 0.03f;
         Vector const basePosition = {-0.259f, y, 0.0f};
         m_BaseTexts[index] = CreateTextControl(name, "ItemName", &basePosition, nullptr, 0.39f,
                                                0.03f, 1.9f, NO_TEXT, FONT_ALIGN_START, NO_TOOL_TIP,
@@ -1259,13 +1251,13 @@ void CNNNavMap::LoadMapResources()
     engine->SetInstancePosition(m_ZoomedViewMapMesh.EngineInstance, &m_MeshPosition);
     engine->UpdateInstance(m_ZoomedViewMapMesh.EngineInstance, 0, 0.0f);
 
-    // The pretty map, E[0][0] * 1.175 and E[1][1] * 1.5 by default (products in double).
+    // The pretty map, E[0][0] * 1.175 and E[1][1] * 1.5 by default.
     engine->SetInstancePosition(m_PrettyMapMesh.EngineInstance, &m_MeshPosition);
     transform = *engine->GetInstanceTransform(m_PrettyMapMesh.EngineInstance);
     transform.rotation.e[0][0] =
-        (float)((double)transform.rotation.e[0][0] * g_NavMapUniverseStretchX);
+        (float)(transform.rotation.e[0][0] * g_NavMapUniverseStretchX);
     transform.rotation.e[1][1] =
-        (float)((double)transform.rotation.e[1][1] * g_NavMapUniverseStretchY);
+        (float)(transform.rotation.e[1][1] * g_NavMapUniverseStretchY);
     engine->SetInstanceMatrix(m_PrettyMapMesh.EngineInstance, &transform);
     engine->UpdateInstance(m_PrettyMapMesh.EngineInstance, 0, 0.0f);
 
@@ -1315,20 +1307,6 @@ void CNNNavMap::InitialShow()
         BuildUniverseItems();
     }
 
-    // The map's four corners.
-    for (int axis = 0; axis < 3; ++axis)
-    {
-        m_MapCorner0[axis] = m_MapOrigin[axis];
-        m_MapCorner1[axis] = m_MapOrigin[axis];
-    }
-    m_MapCorner1[0] = m_MapCorner1[0] + m_MapSize.x;
-    m_MapCorner2[0] = m_MapSize.x + m_MapOrigin[0];
-    m_MapCorner2[1] = m_MapOrigin[1] + m_MapSize.y;
-    m_MapCorner2[2] = m_MapOrigin[2] + m_MapSize.z;
-    for (int axis = 0; axis < 3; ++axis)
-        m_MapCorner3[axis] = m_MapOrigin[axis];
-    m_MapCorner3[1] = m_MapSize.y + m_MapCorner3[1];
-
     // Everything on the filter row hidden.
     m_UniverseButton->Hide();
     m_LabelButton->Hide();
@@ -1368,17 +1346,14 @@ void CNNNavMap::BuildUniverseItems()
         int const random = rand() * g_NavMapStarSizeRange / (RAND_MAX + 1) + g_NavMapStarSizeMin;
         float const randomRadius = (float)random;
 
-        // The [system] pos scaled to the map (by default 1/15 * 200000 - 100000; z is rounded
-        // to float after the first product and shifted by 5000).
+        // The [system] pos scaled to the map (by default 1/15 * 200000 - 100000; z is shifted
+        // by 5000).
         Vector const* const pos = system->GetPos();
-        float const posX = pos->x;
-        float const posY = pos->y;
-        float const scaledY = posY * g_NavMapUniversePosScale;
+        float const scaledY = pos->y * g_NavMapUniversePosScale;
         float const x =
-            (float)((double)posX * g_NavMapUniversePosScale * g_NavMapUniverseSpan -
-                    g_NavMapUniverseOffset);
-        float const z = (float)(
-            (double)scaledY * g_NavMapUniverseSpan - g_NavMapUniverseOffset + g_NavMapUniverseLift);
+            pos->x * g_NavMapUniversePosScale * g_NavMapUniverseSpan - g_NavMapUniverseOffset;
+        float const z =
+            scaledY * g_NavMapUniverseSpan - g_NavMapUniverseOffset + g_NavMapUniverseLift;
 
         unsigned const id = system->GetID();
         unsigned char const visit = system->GetVisit();
@@ -1400,9 +1375,9 @@ void CNNNavMap::BuildUniverseItems()
             twinkle = NAV_MAP_STAR_PHASE_MIN;
             pulse = 0;
         }
-        item->PulsePhase = (float)((double)twinkle * 0.001f);
+        item->PulsePhase = (float)twinkle * 0.001f;
         item->RestSize = randomRadius;
-        item->PulseRate = (float)((double)pulse * g_NavMapStarPulseRate);
+        item->PulseRate = (float)pulse * g_NavMapStarPulseRate;
 
         RefreshItemVisit(item);
     }

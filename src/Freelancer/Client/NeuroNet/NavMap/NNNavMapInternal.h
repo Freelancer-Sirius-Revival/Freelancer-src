@@ -29,12 +29,6 @@ float const NAV_MAP_COLOR_BYTE_SCALE = 255.0f;
 // The depth of the zone shading, terrain, trade lanes and group markers (one ulp above
 // -0.55f).
 float const NAV_MAP_ZONE_DEPTH = -0.5499999523162842f;
-// A quarter turn (not the nearest double to pi/2).
-double const NAV_MAP_QUARTER_TURN = 1.57079632675;
-// The texture's centre line.
-float const NAV_MAP_HALF = 0.5f;
-// 1 in double.
-double const NAV_MAP_ONE = 1.0;
 
 // The modelview every map drawer binds (DrawJumpLinks and the others): m_MapRotation
 // with the offset (0, 0, depth), pushed through TransformPoint of the zero
@@ -45,7 +39,11 @@ void BindMapModelview(CNNNavMap const* map, float depth);
 // SRCALPHA / INVSRCALPHA.
 void BeginMapLines(CNNNavMap const* map, float depth);
 
+// The offset from the line from -> to to the edge of its band, width long, at a right angle to
+// the line in x / y. Zero for a line without a length.
+Vector NavMapBandSide(Vector const& from, Vector const& to, float width);
+
 // A band of two triangle pairs either side of from -> to, centerColour on the line, edgeColour
 // at the edges (into the caller's triangle list).
-void NavMapDrawBand(float const* from, float const* to, ColorRGBA8 const& centerColour,
+void NavMapDrawBand(Vector const& from, Vector const& to, ColorRGBA8 const& centerColour,
                     ColorRGBA8 const& edgeColour, float width);

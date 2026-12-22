@@ -60,7 +60,7 @@ namespace
     // The index buffer handle that selects the pipeline's own scratch index buffer.
     constexpr intptr_t SCRATCH_INDEX_BUFFER = -1;
 
-    // The points of a zone's ring in the zone shading and the outlines, NAV_MAP_STEP16 apart.
+    // The points of a zone's ring in the zone shading and the outlines.
     constexpr int ZONE_RING_POINTS = 16;
     // The points of a box's top face or a cylinder's side.
     constexpr int QUAD_POINTS = 4;
@@ -72,14 +72,13 @@ namespace
     constexpr int CYLINDER_BOTTOM_CENTRE = CYLINDER_BOTTOM_RING + ZONE_RING_POINTS;
     constexpr int CYLINDER_POINTS = CYLINDER_BOTTOM_CENTRE + 1;
 
-    // A terrain zone's points: a ring NAV_MAP_STEP32 apart and the centre, one fan triangle a
-    // ring point.
+    // A terrain zone's points: a ring and the centre, one fan triangle a ring point.
     constexpr int TERRAIN_RING_POINTS = 32;
     constexpr int TERRAIN_CENTRE = TERRAIN_RING_POINTS;
     constexpr int TERRAIN_ZONE_VERTICES = TERRAIN_RING_POINTS + 1;
     constexpr int TERRAIN_ZONE_INDICES = 3 * TERRAIN_RING_POINTS;
     // The terrain alpha in the zoomed view.
-    constexpr int TERRAIN_ZOOMED_ALPHA = 0x56;
+    constexpr unsigned char TERRAIN_ZOOMED_ALPHA = 0x56;
 
     // A white vertex colour without its alpha byte; a trade lane band is opaque on its line and
     // transparent at its edges.
@@ -98,15 +97,10 @@ namespace
     // DrawZoneOutlines draws its triangle list and begins a new one once this many outline
     // points are in it.
     int const NAV_MAP_OUTLINE_BATCH_POINTS = 0x100;
-    // 0.5 in double.
-    double const NAV_MAP_HALF_D = 0.5;
     // The trade lane half width from the zoom.
     float const NAV_MAP_LANE_WIDTH_PER_ZOOM = 0.1315789520740509f;
     float const NAV_MAP_LANE_WIDTH_SCALE = 0.0020000000949949026f;
     float const NAV_MAP_LANE_WIDTH_BASE = 0.003000000026077032f;
-    // Pi/16 and pi/8 rounded to float (the zone outlines' steps).
-    float const NAV_MAP_STEP32 = 0.19634954631328583f;
-    float const NAV_MAP_STEP16 = 0.39269909262657166f;
     // The terrain texture's scale per zoom.
     float const NAV_MAP_TERRAIN_UV_SCALE = 0.09000000357627869f;
     // The terrain alpha during a transition: 191 / zoom + 64.
@@ -272,63 +266,23 @@ namespace
         Win3DBegin(WIN3D_TRIANGLES);
     }
 
-    // The map frame the zone / lane builders share (BuildTradeLanes, BuildTerrainPatches,
-    // BuildZoneShading): the origin of
-    // the map in map-frame units at the current pan / zoom, and m_MapSize scaled by the zoom. The
-    // rounding of these three is the same and differs from DrawGroupMarkers / DrawItemLabel:
-    // Origin.x adds the unrounded Pan.x * Zoom, Origin.y / .z the rounded ones, and the z term
-    // HalfZ * (Zoom - 1) stays unrounded.
-    struct NavMapFrame
+    NavMapTexVertex MakeTexVertex(Vector const& point, unsigned long diffuse, float u, float v)
     {
-        Vector Origin;
-        Vector Size;
-    };
-
-    NavMapFrame MakeZoneFrame(CNNNavMap const* map)
-    {
-        double const zoom = (double)map->GetZoomScale();
-        float const halfX = map->GetMapSize().x * 0.5f; // exact
-        float const halfY = map->GetMapSize().y * 0.5f;
-        float const halfZ = map->GetMapSize().z * 0.5f;
-        float const zoomM1 = (float)(zoom - 1.0);
-        float const growX =
-            (float)((double)halfX * (double)zoomM1);
-        double const growY = (double)halfY * (double)zoomM1;
-        double const growZ = (double)halfZ * (double)zoomM1;
-        float const baseX =
-            (float)((double)(-halfX) - (double)growX);
-        float const baseY = (float)((double)(-halfY) - growY);
-        double const baseZ = (double)(-halfZ) - growZ;
-        double const panX = (double)map->GetPanOffset().x * zoom;
-        float const panY = (float)((double)map->GetPanOffset().y * zoom);
-        float const panZ = (float)((double)map->GetPanOffset().z * zoom);
-        NavMapFrame frame;
-        frame.Origin.x = (float)(panX + (double)baseX);
-        frame.Origin.y = (float)((double)panY + (double)baseY);
-        frame.Origin.z = (float)((double)panZ + baseZ);
-        frame.Size.x = (float)((double)map->GetMapSize().x * zoom);
-        frame.Size.y = (float)((double)map->GetMapSize().y * zoom);
-        frame.Size.z = (float)((double)map->GetMapSize().z * zoom);
-        return frame;
+        return {point.x, point.y, point.z, diffuse, u, v};
     }
 
-    // A point in map units to the map frame, in place (the builders' projection loops, e.g.
-    // BuildTradeLanes): x from (EX + x) / 2EX, y from 1 - (EZ + z) / 2EZ,
-    // z the frame's depth. 2EX / 2EZ are rounded to float here (they are not in
-    // DrawGroupMarkers).
-    void ProjectToFrame(CNNNavMap const* map, NavMapFrame const& frame, Vector& point)
+    // The colour as a vertex colour, 0xAARRGGBB.
+    unsigned long PackVertexColour(ColorRGBA8 const& colour)
     {
-        float const extentX = map->GetMapExtentX();
-        float const extentZ = map->GetMapExtentZ();
-        float const twoX = static_cast<float>((double)extentX + (double)extentX);
-        float const twoZ = static_cast<float>((double)extentZ + (double)extentZ);
-        double const x = ((double)extentX + (double)point.x) / (double)twoX * (double)frame.Size.x;
-        double const y = (NAV_MAP_ONE - ((double)extentZ + (double)point.z) /
-                                          (double)twoZ) *
-                        (double)frame.Size.y;
-        point.x = static_cast<float>((double)frame.Origin.x + x);
-        point.y = static_cast<float>((double)frame.Origin.y + y);
-        point.z = static_cast<float>((double)frame.Size.z + (double)frame.Origin.z);
+        return ((unsigned long)colour.a << 24) | ((unsigned long)colour.r << 16) |
+               ((unsigned long)colour.g << 8) | (unsigned long)colour.b;
+    }
+
+    // A channel of a nebula's fog colour, brightened, as a byte.
+    unsigned char NebulaColourByte(float channel)
+    {
+        return (unsigned char)(fminf(channel * NAV_MAP_ZONE_COLOUR_BOOST, 1.0f) *
+                               NAV_MAP_COLOR_BYTE_SCALE);
     }
 
     bool IsZoneVisited(Universe::IZone const* zone, unsigned char bit)
@@ -364,10 +318,10 @@ namespace
     void JitterTerrainPoint(Vector& point)
     {
         int const whole = (int)point.x;
-       int const jitterX = ((whole & 0xff) - 0x80) << 5;
-        point.x = static_cast<float>((double)jitterX + (double)point.x);
+        int const jitterX = ((whole & 0xff) - 0x80) << 5;
         int const jitterY = ((whole >> 3) & 0x1fe0) - 0x1000;
-        point.y = static_cast<float>((double)jitterY + (double)point.y);
+        point.x += (float)jitterX;
+        point.y += (float)jitterY;
     }
 
     // A zone's transform as BuildTerrainPatches / BuildZoneShading use it: GetTransform with the
@@ -375,38 +329,28 @@ namespace
     Transform ZoneMapTransform(Universe::IZone const* zone, float systemScale)
     {
         Transform xform = zone->GetTransform();
-        xform.translation.x = static_cast<float>((double)xform.translation.x * (double)systemScale);
-        xform.translation.z = static_cast<float>((double)xform.translation.z * (double)systemScale);
+        xform.translation *= systemScale;
         xform.translation.y = 0.0f;
         return xform;
     }
 
-    // IZone::GetSize scaled by systemScale (each component rounded).
-    Vector ZoneMapSize(Universe::IZone const* zone, float systemScale)
+    // pointCount points round an ellipsoid zone's outline: the surface distance along the
+    // direction (sin, 0, cos) of each angle, times systemScale, about the zone's scaled position.
+    // JitterTerrainPoint takes single units of x, so radius stays unrounded.
+    void EllipsoidRingPoints(Universe::IZone const* zone, float systemScale,
+                             Transform const& xform, int pointCount, Vector* outPoints)
     {
-        Vector size = zone->GetSize();
-        size.x = static_cast<float>((double)size.x * (double)systemScale);
-        size.y = static_cast<float>((double)size.y * (double)systemScale);
-        size.z = static_cast<float>((double)size.z * (double)systemScale);
-        return size;
-    }
-
-    // The ellipse point of the zone outlines (BuildTerrainPatches, BuildZoneShading): the
-    // direction (sin, 0, cos) of angle through GetRadiusAlong, times systemScale, about the
-    // zone's scaled position.
-    void ZoneEllipsePoint(Universe::IZone const* zone, float angle, float systemScale,
-                          Transform const& xform, Vector& outPoint)
-    {
-        Vector dir;
-        dir.x = (float)sin((double)angle);
-        dir.y = 0.0f;
-        dir.z = (float)cos((double)angle);
-        double const radius = (double)zone->GetRadiusAlong(dir) * (double)systemScale;
-        float const mid = static_cast<float>((double)dir.y * radius);
-        float const farValue = static_cast<float>((double)dir.z * radius);
-        outPoint.x = static_cast<float>((double)dir.x * radius + (double)xform.translation.x);
-        outPoint.y = static_cast<float>((double)mid + (double)xform.translation.y);
-        outPoint.z = static_cast<float>((double)farValue + (double)xform.translation.z);
+        float const step = TWO_PI_FLOAT / (float)pointCount;
+        float angle = 0.0f;
+        for (int index = 0; index < pointCount; ++index)
+        {
+            Vector const direction = {sinf(angle), 0.0f, cosf(angle)};
+            double const radius = (double)zone->GetRadiusAlong(direction) * systemScale;
+            outPoints[index] = {(float)(direction.x * radius + xform.translation.x),
+                                xform.translation.y,
+                                (float)(direction.z * radius + xform.translation.z)};
+            angle += step;
+        }
     }
 
     // The population's feeling towards the player, weighted. 0 without a population.
@@ -425,19 +369,17 @@ namespace
                 float feel = 0.0f;
                 if (Reputation::Vibe::GetGroupFeelingsTowards(playerVibe, group, feel) != VIBE_RESULT_OK)
                     continue;
-                weightedFeel = static_cast<float>((double)feel * (double)weight +
-                                                  (double)weightedFeel);
-                totalWeight = static_cast<float>((double)weight + (double)totalWeight);
+                weightedFeel += feel * weight;
+                totalWeight += weight;
             }
-            if (totalWeight == 0.0f) // x87: kept unless equal
+            if (totalWeight == 0.0f)
                 totalWeight = 1.0f;
         }
         else
         {
             totalWeight = 1.0f;
         }
-        float const average = static_cast<float>((double)weightedFeel / (double)totalWeight);
-        return average;
+        return weightedFeel / totalWeight;
     }
 
     // Whether the political and patrol modes show a zone with this feeling: they keep only the
@@ -451,133 +393,92 @@ namespace
         if (!g_NavMapZoneBandFilter ||
             (mode != NAV_MAP_FILTER_POLITICAL && mode != NAV_MAP_FILTER_PATROL))
             return true;
-        // An unordered feeling is hostile and friendly, not neutral.
         switch (g_NavMapZoneFilter)
         {
         case NAV_MAP_ZONE_FILTER_NEUTRAL:
             return feel > NAV_MAP_HOSTILE_FEEL && feel < NAV_MAP_FRIENDLY_FEEL;
         case NAV_MAP_ZONE_FILTER_HOSTILE:
-            return !(feel > NAV_MAP_HOSTILE_FEEL);
+            return feel <= NAV_MAP_HOSTILE_FEEL;
         case NAV_MAP_ZONE_FILTER_FRIENDLY:
-            return !(feel < NAV_MAP_FRIENDLY_FEEL);
+            return feel >= NAV_MAP_FRIENDLY_FEEL;
         default:
             return true;
         }
     }
 
-    // ZONE_RING_POINTS points round a sphere's equator (the local XZ plane).
-    void SphereRingPoints(Transform const& xform, float radius, Vector* outPoints)
+    // pointCount points round a sphere's equator (the local XZ plane). JitterTerrainPoint takes
+    // single units of x, so the sines and cosines stay unrounded.
+    void SphereRingPoints(Transform const& xform, float radius, int pointCount, Vector* outPoints)
     {
+        float const step = TWO_PI_FLOAT / (float)pointCount;
         float angle = 0.0f;
-        for (int index = 0; index < ZONE_RING_POINTS; ++index)
+        for (int index = 0; index < pointCount; ++index)
         {
-            float const localX = static_cast<float>(sin((double)angle) * (double)radius);
-            float const localZ = static_cast<float>(cos((double)angle) * (double)radius);
+            float const localX = (float)(sin((double)angle) * radius);
+            float const localZ = (float)(cos((double)angle) * radius);
             outPoints[index] = TransformPoint(xform, {localX, 0.0f, localZ});
-            angle = static_cast<float>((double)angle + (double)NAV_MAP_STEP16);
+            angle += step;
         }
     }
 
-    // A cylinder's CYLINDER_POINTS points: its side as a rectangle and both caps as rings with
-    // their centres.
-    void CylinderPoints(Transform const& xform, float radius, float halfLen, Vector* outPoints)
+    // The four top corners of a box with these half extents.
+    void BoxTopPoints(Transform const& xform, Vector const& half, Vector* outPoints)
+    {
+        outPoints[0] = TransformPoint(xform, {half.x, half.y, half.z});
+        outPoints[1] = TransformPoint(xform, {-half.x, half.y, half.z});
+        outPoints[2] = TransformPoint(xform, {-half.x, half.y, -half.z});
+        outPoints[3] = TransformPoint(xform, {half.x, half.y, -half.z});
+    }
+
+    // A cylinder's side, the rectangle through its axis.
+    void CylinderSidePoints(Transform const& xform, float radius, float halfLen, Vector* outPoints)
     {
         outPoints[0] = TransformPoint(xform, {radius, halfLen, 0.0f});
         outPoints[1] = TransformPoint(xform, {-radius, halfLen, 0.0f});
         outPoints[2] = TransformPoint(xform, {-radius, -halfLen, 0.0f});
         outPoints[3] = TransformPoint(xform, {radius, -halfLen, 0.0f});
+    }
 
-        // The caps' centres along the local y axis (column 1 of
-        // the rotation) -- the x offset rounded, the y / z ones not -- with identity
-        // rotations.
-        float const offsetX = static_cast<float>((double)xform.rotation.e[0][1] *
-                                                 (double)halfLen);
-        double const offsetY = (double)xform.rotation.e[1][1] * (double)halfLen;
-        double const offsetZ = (double)xform.rotation.e[2][1] * (double)halfLen;
-        Transform top;
-        Transform bottom;
-        TransformSetIdentity(top);
-        bottom = top;
-        top.translation.x = static_cast<float>((double)offsetX + (double)xform.translation.x);
-        top.translation.y = static_cast<float>(offsetY + (double)xform.translation.y);
-        top.translation.z = static_cast<float>((double)xform.translation.z + offsetZ);
-        bottom.translation.x = static_cast<float>((double)xform.translation.x -
-                                                  (double)offsetX);
-        bottom.translation.y = static_cast<float>((double)xform.translation.y - offsetY);
-        bottom.translation.z = static_cast<float>((double)xform.translation.z - offsetZ);
+    // A cylinder's CYLINDER_POINTS points: its side and both caps as rings with their centres.
+    // The rings lie flat on the map, whatever the cylinder's rotation.
+    void CylinderPoints(Transform const& xform, float radius, float halfLen, Vector* outPoints)
+    {
+        CylinderSidePoints(xform, radius, halfLen, outPoints);
 
-        // Both rings (sin / cos kept as doubles for the second).
-        float angle = 0.0f;
+        Vector const top = TransformPoint(xform, {0.0f, halfLen, 0.0f});
+        Vector const bottom = TransformPoint(xform, {0.0f, -halfLen, 0.0f});
+        float const step = TWO_PI_FLOAT / (float)ZONE_RING_POINTS;
         for (int index = 0; index < ZONE_RING_POINTS; ++index)
         {
-            double const sinA = sin((double)angle);
-            double const cosA = cos((double)angle);
-            outPoints[CYLINDER_TOP_RING + index] =
-                TransformPoint(top, {static_cast<float>(sinA * (double)radius), 0.0f, static_cast<float>(cosA * (double)radius)});
-            outPoints[CYLINDER_BOTTOM_RING + index] =
-                TransformPoint(bottom, {static_cast<float>((double)radius * sinA), 0.0f, static_cast<float>((double)radius * cosA)});
-            angle = static_cast<float>((double)angle + (double)NAV_MAP_STEP16);
+            float const angle = (float)index * step;
+            Vector const offset = {sinf(angle) * radius, 0.0f, cosf(angle) * radius};
+            outPoints[CYLINDER_TOP_RING + index] = top + offset;
+            outPoints[CYLINDER_BOTTOM_RING + index] = bottom + offset;
         }
-        outPoints[CYLINDER_TOP_CENTRE] = top.translation;
-        outPoints[CYLINDER_BOTTOM_CENTRE] = bottom.translation;
+        outPoints[CYLINDER_TOP_CENTRE] = top;
+        outPoints[CYLINDER_BOTTOM_CENTRE] = bottom;
     }
 
     // The outline points of a zone in map units. Returns their count, 0 for a shape without an
     // outline.
     int ZoneOutlinePoints(Universe::IZone const* zone, float systemScale, Vector* outPoints)
     {
-        Vector size = ZoneMapSize(zone, systemScale);
+        Vector const size = zone->GetSize() * systemScale;
         Transform const xform = ZoneMapTransform(zone, systemScale);
         switch (zone->GetShape())
         {
         case Universe::ZONE_SHAPE_SPHERE:
-            SphereRingPoints(xform, size.x, outPoints);
+            SphereRingPoints(xform, size.x, ZONE_RING_POINTS, outPoints);
             return ZONE_RING_POINTS;
         case Universe::ZONE_SHAPE_ELLIPSOID:
-        {
-            // 16 points of the outline in the world XZ plane: the surface distance along
-            // (sin, 0, cos) through GetRadiusAlong, times systemScale, about the centre (the
-            // products unrounded, each sum rounded to float).
-            float angle = 0.0f;
-            for (int index = 0; index < ZONE_RING_POINTS; ++index)
-            {
-                Vector dir;
-                dir.y = 0.0f;
-                dir.x = (float)sin((double)angle);
-                dir.z = (float)cos((double)angle);
-                double const radius = zone->GetRadiusAlong(dir) * (double)systemScale;
-                outPoints[index].x = static_cast<float>((double)dir.x * radius +
-                                                        (double)xform.translation.x);
-                outPoints[index].y = static_cast<float>((double)dir.y * radius +
-                                                        (double)xform.translation.y);
-                outPoints[index].z = static_cast<float>((double)dir.z * radius +
-                                                        (double)xform.translation.z);
-                angle = static_cast<float>((double)angle + (double)NAV_MAP_STEP16);
-            }
+            EllipsoidRingPoints(zone, systemScale, xform, ZONE_RING_POINTS, outPoints);
             return ZONE_RING_POINTS;
-        }
         case Universe::ZONE_SHAPE_BOX:
-        {
-            // The four top corners.
-            size.x = size.x * NAV_MAP_HALF;
-            size.y = size.y * NAV_MAP_HALF;
-            size.z = size.z * NAV_MAP_HALF;
-            outPoints[0] = TransformPoint(xform, {size.x, size.y, size.z});
-            outPoints[1] = TransformPoint(xform, {-size.x, size.y, size.z});
-            outPoints[2] = TransformPoint(xform, {-size.x, size.y, -size.z});
-            outPoints[3] = TransformPoint(xform, {size.x, size.y, -size.z});
+            BoxTopPoints(xform, size * 0.5f, outPoints);
             return QUAD_POINTS;
-        }
         case Universe::ZONE_SHAPE_CYLINDER:
-        {
-            // The side through the axis: radius Size.x, half length Size.y / 2.
-            size.y = size.y * NAV_MAP_HALF;
-            outPoints[0] = TransformPoint(xform, {size.x, size.y, 0.0f});
-            outPoints[1] = TransformPoint(xform, {-size.x, size.y, 0.0f});
-            outPoints[2] = TransformPoint(xform, {-size.x, -size.y, 0.0f});
-            outPoints[3] = TransformPoint(xform, {size.x, -size.y, 0.0f});
+            CylinderSidePoints(xform, size.x, size.y * 0.5f, outPoints);
             return QUAD_POINTS;
-        }
         default:
             // Ring, mesh and invalid zones have no outline.
             return 0;
@@ -660,17 +561,16 @@ void CNNNavMap::DrawZoneShading()
 
 bool CNNNavMap::IsZoneShadingCurrent()
 {
-    if (!(m_PanOffset.x == m_ShadeCachePan[0] && m_PanOffset.y == m_ShadeCachePan[1] &&
-          m_PanOffset.z == m_ShadeCachePan[2] && m_ShadeCacheZoom == m_ZoomScale &&
+    if (!(m_PanOffset.x == m_ShadeCachePan.x && m_PanOffset.y == m_ShadeCachePan.y &&
+          m_PanOffset.z == m_ShadeCachePan.z && m_ShadeCacheZoom == m_ZoomScale &&
           m_ShadeCacheSystem == m_CurrentSystem->GetID() &&
           m_ShadeCacheZoneFilter == g_NavMapZoneFilter && m_ShadeCacheFilterMode == g_NavMapFilterMode))
         return false;
 
-    double const sum = GetClientFrameTimeCapped() + (double)m_ShadeRecheckTimer;
-    m_ShadeRecheckTimer = (float)sum;
-    if (sum < ZONE_RECHECK_SECONDS) // x87: unordered goes on
+    m_ShadeRecheckTimer += (float)GetClientFrameTimeCapped();
+    if (m_ShadeRecheckTimer < ZONE_RECHECK_SECONDS)
         return true;
-    m_ShadeRecheckTimer = static_cast<float>(sum - ZONE_RECHECK_SECONDS);
+    m_ShadeRecheckTimer -= ZONE_RECHECK_SECONDS;
     int const missionZoneCount = (int)m_MissionZoneIDs.size();
     std::list<Universe::SystemZone> const* const zones = m_CurrentSystem->GetZones();
     int count = 0;
@@ -722,16 +622,13 @@ bool CNNNavMap::BuildZoneShading()
         return false;
 
     // The view it is built for.
-    m_ShadeCachePan[0] = m_PanOffset.x;
-    m_ShadeCachePan[1] = m_PanOffset.y;
-    m_ShadeCachePan[2] = m_PanOffset.z;
+    m_ShadeCachePan = m_PanOffset;
     m_ShadeCacheZoom = m_ZoomScale;
     m_ShadeCacheSystem = m_CurrentSystem->GetID();
     m_ShadeCacheZoneFilter = g_NavMapZoneFilter;
     m_ShadeCacheFilterMode = g_NavMapFilterMode;
     m_ShadeVertices.clear();
     m_ShadeIndices.clear();
-    NavMapFrame const frame = MakeZoneFrame(this);
     int const playerVibe = GetPlayerRepVibe();
 
     for (Universe::SystemZone const& systemZone : *zones)
@@ -756,10 +653,10 @@ bool CNNNavMap::BuildZoneShading()
         if (mode == NAV_MAP_FILTER_MINEABLE)
             colour = g_NNPaletteAmber;
         if (mode != NAV_MAP_FILTER_PATROL && mode != NAV_MAP_FILTER_POLITICAL)
-            colour.a = (unsigned char)((int)((double)colour.a * (double)NAV_MAP_HALF));
+            colour.a = (unsigned char)(colour.a / 2);
 
         // The zone's size and transform in map units, its shape.
-        Vector size = ZoneMapSize(zone, m_SystemScale);
+        Vector const size = zone->GetSize() * m_SystemScale;
         Transform const xform = ZoneMapTransform(zone, m_SystemScale);
         unsigned const shape = zone->GetShape();
 
@@ -768,46 +665,30 @@ bool CNNNavMap::BuildZoneShading()
         if (shape == Universe::ZONE_SHAPE_SPHERE)
         {
             // Sphere: the points round its equator, the centre.
-            SphereRingPoints(xform, size.x, points);
+            SphereRingPoints(xform, size.x, ZONE_RING_POINTS, points);
             points[ZONE_RING_POINTS] = xform.translation;
             pointCount = ZONE_RING_POINTS + 1;
         }
         else if (shape == Universe::ZONE_SHAPE_ELLIPSOID)
         {
             // Ellipsoid: 16 points of the ellipsoid's outline, the centre.
-            float angle = 0.0f;
-            for (int index = 0; index < ZONE_RING_POINTS; ++index)
-            {
-                ZoneEllipsePoint(zone, angle, m_SystemScale, xform, points[index]);
-                angle = static_cast<float>((double)angle + (double)NAV_MAP_STEP16);
-            }
+            EllipsoidRingPoints(zone, m_SystemScale, xform, ZONE_RING_POINTS, points);
             points[ZONE_RING_POINTS] = xform.translation;
             pointCount = ZONE_RING_POINTS + 1;
         }
         else if (shape == Universe::ZONE_SHAPE_BOX)
         {
-            // Box: the box's four top corners.
-            float const halfX = static_cast<float>((double)size.x * 0.5);
-            float const halfY = static_cast<float>((double)size.y * 0.5);
-            float const halfZ = static_cast<float>((double)size.z * 0.5);
-            points[0] = TransformPoint(xform, {halfX, halfY, halfZ});
-            points[1] = TransformPoint(xform, {-halfX, halfY, halfZ});
-            points[2] = TransformPoint(xform, {-halfX, halfY, -halfZ});
-            points[3] = TransformPoint(xform, {halfX, halfY, -halfZ});
+            BoxTopPoints(xform, size * 0.5f, points);
             pointCount = QUAD_POINTS;
         }
         else if (shape == Universe::ZONE_SHAPE_CYLINDER)
         {
             // Cylinder: its side and both caps. In the zoomed view (or a transition) the radius
             // shrinks with the zoom.
-            size.y = static_cast<float>((double)size.y * 0.5);
+            float radius = size.x;
             if (m_Transition || m_ViewMode == NAV_MAP_VIEW_SYSTEM_ZOOMED)
-            {
-                double const shrink = ((double)m_ZoomScale - 1.0) *
-                                      (double)NAV_MAP_LANE_WIDTH_PER_ZOOM;
-                size.x = static_cast<float>((double)size.x / (shrink + shrink + 1.0));
-            }
-            CylinderPoints(xform, size.x, size.y, points);
+                radius /= 2.0f * (m_ZoomScale - 1.0f) * NAV_MAP_LANE_WIDTH_PER_ZOOM + 1.0f;
+            CylinderPoints(xform, radius, size.y * 0.5f, points);
             pointCount = CYLINDER_POINTS;
         }
         else
@@ -817,13 +698,10 @@ bool CNNNavMap::BuildZoneShading()
 
         // To the map frame.
         for (int index = 0; index < pointCount; ++index)
-            ProjectToFrame(this, frame, points[index]);
+            points[index] = FramePoint(points[index]);
 
-        // The ARGB dword; a full vertex buffer ends the build.
-        unsigned long const argb = ((unsigned long)colour.a << 24) |
-                                   ((unsigned long)colour.r << 16) |
-                                   ((unsigned long)colour.g << 8) |
-                                   (unsigned long)colour.b;
+        // A full vertex buffer ends the build.
+        unsigned long const argb = PackVertexColour(colour);
         if ((int)m_ShadeVertices.size() + pointCount >= SHADE_VERTEX_CAPACITY)
             return true;
         AppendShadeTriangles(pointCount, shape);
@@ -895,16 +773,15 @@ void CNNNavMap::DrawTerrainPatches()
 
 bool CNNNavMap::IsTerrainCurrent()
 {
-    if (!(m_PanOffset.x == m_TerrainCachePan[0] && m_PanOffset.y == m_TerrainCachePan[1] &&
-          m_PanOffset.z == m_TerrainCachePan[2] && m_TerrainCacheZoom == m_ZoomScale &&
+    if (!(m_PanOffset.x == m_TerrainCachePan.x && m_PanOffset.y == m_TerrainCachePan.y &&
+          m_PanOffset.z == m_TerrainCachePan.z && m_TerrainCacheZoom == m_ZoomScale &&
           m_TerrainCacheSystem == m_CurrentSystem->GetID()))
         return false;
 
-    double const sum = GetClientFrameTimeCapped() + (double)m_TerrainRecheckTimer;
-    m_TerrainRecheckTimer = (float)sum;
-    if (sum < ZONE_RECHECK_SECONDS) // x87: unordered goes on
+    m_TerrainRecheckTimer += (float)GetClientFrameTimeCapped();
+    if (m_TerrainRecheckTimer < ZONE_RECHECK_SECONDS)
         return true;
-    m_TerrainRecheckTimer = static_cast<float>(sum - ZONE_RECHECK_SECONDS);
+    m_TerrainRecheckTimer -= ZONE_RECHECK_SECONDS;
     int const zoneCount = (int)m_MapZones.size();
     int count = 0;
     for (int index = 0; index < zoneCount; ++index)
@@ -930,13 +807,10 @@ bool CNNNavMap::BuildTerrainPatches()
     if (IsTerrainCurrent())
         return false;
 
-    // The view it is built for, the frame, everything emptied.
-    m_TerrainCachePan[0] = m_PanOffset.x;
-    m_TerrainCachePan[1] = m_PanOffset.y;
-    m_TerrainCachePan[2] = m_PanOffset.z;
+    // The view it is built for, everything emptied.
+    m_TerrainCachePan = m_PanOffset;
     m_TerrainCacheZoom = m_ZoomScale;
     m_TerrainCacheSystem = m_CurrentSystem->GetID();
-    NavMapFrame const frame = MakeZoneFrame(this);
     m_TerrainVertices.clear();
     m_TerrainIndices.clear();
     m_TerrainPatchCount = 0;
@@ -951,30 +825,23 @@ bool CNNNavMap::BuildTerrainPatches()
         if (!m_DebugShowAll && !IsZoneVisited(zone, VISIT_SHOWN))
             continue;
 
-        // A nebula zone takes its fog colour, brightened by 1.5 and clamped to 1.
+        // White, a nebula zone in its fog colour, brightened by 1.5.
         TerrainShape shape = TerrainShapeOf(properties);
         bool noJitter = false;
-        float colour[3] = {0.0f, 0.0f, 0.0f};
+        ColorRGBA8 colour = {0xff, 0xff, 0xff, 0xff};
         if (shape == TERRAIN_SHAPE_DUST_CLOUD)
         {
-            Vector const& tint = zone->GetFogColor();
-            colour[0] = static_cast<float>((double)tint.x * (double)NAV_MAP_ZONE_COLOUR_BOOST);
-            colour[1] = static_cast<float>((double)tint.y * (double)NAV_MAP_ZONE_COLOUR_BOOST);
-            colour[2] = static_cast<float>((double)tint.z * (double)NAV_MAP_ZONE_COLOUR_BOOST);
-            for (int channel = 0; channel < 3; ++channel)
-            {
-                if (colour[channel] > 1.0f) // x87: kept unless greater
-                    colour[channel] = 1.0f;
-            }
+            Vector const& fog = zone->GetFogColor();
+            colour.r = NebulaColourByte(fog.x);
+            colour.g = NebulaColourByte(fog.y);
+            colour.b = NebulaColourByte(fog.z);
         }
 
         // Exclusion zones are black dust clouds, unjittered; no texture
         // at all (or a missing shape) is no patch.
         if ((properties & Universe::ZONE_PROP_EXCLUSION_ZONE) != 0)
         {
-            colour[0] = 0.0f;
-            colour[1] = 0.0f;
-            colour[2] = 0.0f;
+            colour = {0x00, 0x00, 0x00, 0xff};
             shape = TERRAIN_SHAPE_DUST_CLOUD;
             noJitter = true;
         }
@@ -995,13 +862,11 @@ bool CNNNavMap::BuildTerrainPatches()
 
         // Opaque, fading with the zoom during a transition, faint in
         // the zoomed view.
-        int alpha = 0xff;
         if (m_Transition)
-            alpha = (int)((double)NAV_MAP_TERRAIN_ALPHA_SPAN /
-                                         (double)m_ZoomScale +
-                                     (double)NAV_MAP_TERRAIN_ALPHA_BASE);
+            colour.a = (unsigned char)(NAV_MAP_TERRAIN_ALPHA_SPAN / m_ZoomScale +
+                                       NAV_MAP_TERRAIN_ALPHA_BASE);
         else if (m_ViewMode == NAV_MAP_VIEW_SYSTEM_ZOOMED)
-            alpha = TERRAIN_ZOOMED_ALPHA;
+            colour.a = TERRAIN_ZOOMED_ALPHA;
 
         // A texture change opens a new patch.
         if (shape != previousShape)
@@ -1016,83 +881,38 @@ bool CNNNavMap::BuildTerrainPatches()
             m_TerrainPatchCount = patch + 1;
         }
 
-        // White at that alpha, or the dust cloud's colour.
-        unsigned long argb = ((unsigned long)alpha << 24) | WHITE_RGB;
-        if (shape == TERRAIN_SHAPE_DUST_CLOUD)
-        {
-            int const red = (int)((double)colour[0] * (double)NAV_MAP_COLOR_BYTE_SCALE);
-            int const green = (int)((double)colour[1] * (double)NAV_MAP_COLOR_BYTE_SCALE);
-            int const blue = (int)((double)colour[2] * (double)NAV_MAP_COLOR_BYTE_SCALE);
-            unsigned long packed = ((unsigned long)red & 0xff) | ((unsigned long)alpha << 8);
-            packed = (packed << 8) | ((unsigned long)green & 0xff);
-            packed = (packed << 8) | ((unsigned long)blue & 0xff);
-            argb = packed;
-        }
-
-        // The zone in map units; spheres and ellipsoids only.
-        Vector const size = ZoneMapSize(zone, m_SystemScale);
+        // The zone in map units, a ring of 32 points and the centre; spheres and ellipsoids
+        // only.
+        Vector const size = zone->GetSize() * m_SystemScale;
         Transform const xform = ZoneMapTransform(zone, m_SystemScale);
         unsigned const zoneShape = zone->GetShape();
         Vector points[TERRAIN_ZONE_VERTICES];
         if (zoneShape == Universe::ZONE_SHAPE_SPHERE)
-        {
-            // 32 points round the sphere's equator.
-            float angle = 0.0f;
-            for (int index = 0; index < TERRAIN_RING_POINTS; ++index)
-            {
-                float const localX = static_cast<float>(sin((double)angle) * (double)size.x);
-                float const localZ = static_cast<float>(cos((double)angle) * (double)size.x);
-                points[index] = TransformPoint(xform, {localX, 0.0f, localZ});
-                angle = static_cast<float>((double)angle + (double)NAV_MAP_STEP32);
-                if (!noJitter)
-                    JitterTerrainPoint(points[index]);
-            }
-        }
+            SphereRingPoints(xform, size.x, TERRAIN_RING_POINTS, points);
         else if (zoneShape == Universe::ZONE_SHAPE_ELLIPSOID)
-        {
-            // 32 points of the ellipsoid's outline.
-            float angle = 0.0f;
-            for (int index = 0; index < TERRAIN_RING_POINTS; ++index)
-            {
-                ZoneEllipsePoint(zone, angle, m_SystemScale, xform, points[index]);
-                if (!noJitter)
-                    JitterTerrainPoint(points[index]);
-                angle = static_cast<float>((double)angle + (double)NAV_MAP_STEP32);
-            }
-        }
+            EllipsoidRingPoints(zone, m_SystemScale, xform, TERRAIN_RING_POINTS, points);
         else
-        {
             continue;
-        }
-        // The centre, jittered the same way.
         points[TERRAIN_CENTRE] = xform.translation;
-        if (!noJitter)
-            JitterTerrainPoint(points[TERRAIN_CENTRE]);
 
-        // To the map frame.
-        for (int index = 0; index < TERRAIN_ZONE_VERTICES; ++index)
-            ProjectToFrame(this, frame, points[index]);
+        // Jittered, then to the map frame.
+        for (Vector& point : points)
+        {
+            if (!noJitter)
+                JitterTerrainPoint(point);
+            point = FramePoint(point);
+        }
 
         // The vertices -- the texture spans 1 / (zoom * 0.09) map
         // units round the centre.
         m_TerrainNumVertices[m_TerrainPatchCount - 1] += TERRAIN_ZONE_VERTICES;
-        double const uvScale = NAV_MAP_ONE / ((double)m_ZoomScale *
-                                             (double)NAV_MAP_TERRAIN_UV_SCALE);
-        for (int index = 0; index < TERRAIN_RING_POINTS; ++index)
-        {
-            NavMapTexVertex vertex;
-            vertex.x = points[index].x;
-            vertex.y = points[index].y;
-            vertex.z = points[index].z;
-            vertex.Diffuse = argb;
-            vertex.u = static_cast<float>(((double)points[index].x -
-                                            (double)points[TERRAIN_CENTRE].x) * uvScale + NAV_MAP_HALF_D);
-            vertex.v = static_cast<float>(((double)points[index].y -
-                                            (double)points[TERRAIN_CENTRE].y) * uvScale + NAV_MAP_HALF_D);
-            m_TerrainVertices.push_back(vertex);
-        }
+        unsigned long const argb = PackVertexColour(colour);
+        float const uvScale = 1.0f / (m_ZoomScale * NAV_MAP_TERRAIN_UV_SCALE);
         Vector const& centre = points[TERRAIN_CENTRE];
-        m_TerrainVertices.push_back({centre.x, centre.y, centre.z, argb, 0.5f, 0.5f});
+        for (Vector const& point : points)
+            m_TerrainVertices.push_back(MakeTexVertex(point, argb,
+                                                      (point.x - centre.x) * uvScale + 0.5f,
+                                                      (point.y - centre.y) * uvScale + 0.5f));
 
         // A triangle per ring point round the centre.
         m_TerrainPatchIndexCount[m_TerrainPatchCount - 1] += TERRAIN_ZONE_INDICES;
@@ -1113,11 +933,10 @@ void CNNNavMap::DrawTradeLanes()
         return;
 
     // The animation frame, one step per g_NavMapTradeLaneFrameSeconds (1/15 s).
-    double const sum = GetClientFrameTimeCapped() + (double)m_TradeLaneFrameTimer;
-    m_TradeLaneFrameTimer = (float)sum;
-    if (sum > (double)g_NavMapTradeLaneFrameSeconds) // x87: on only when greater
+    m_TradeLaneFrameTimer += (float)GetClientFrameTimeCapped();
+    if (m_TradeLaneFrameTimer > g_NavMapTradeLaneFrameSeconds)
     {
-        m_TradeLaneFrameTimer = (float)(sum - (double)g_NavMapTradeLaneFrameSeconds);
+        m_TradeLaneFrameTimer -= g_NavMapTradeLaneFrameSeconds;
         int const frame = m_TradeLaneFrame + 1;
         m_TradeLaneFrame = frame;
         if (frame >= TRADE_LANE_FRAMES)
@@ -1185,59 +1004,34 @@ bool CNNNavMap::BuildTradeLanes()
     m_TradeLaneVertices.clear();
     m_TradeLaneIndices.clear();
 
-    // The frame and the band's half width from the zoom.
-    NavMapFrame const frame = MakeZoneFrame(this);
-    float const zoomM1 = static_cast<float>((double)m_ZoomScale - 1.0);
-    float const halfWidth = static_cast<float>((double)zoomM1 *
-                                                   (double)NAV_MAP_LANE_WIDTH_PER_ZOOM *
-                                                   (double)NAV_MAP_LANE_WIDTH_SCALE +
-                                               (double)NAV_MAP_LANE_WIDTH_BASE);
+    // The band's half width from the zoom.
+    float const halfWidth =
+        (m_ZoomScale - 1.0f) * NAV_MAP_LANE_WIDTH_PER_ZOOM * NAV_MAP_LANE_WIDTH_SCALE +
+        NAV_MAP_LANE_WIDTH_BASE;
     for (int segment = 0; segment < segmentCount; ++segment)
     {
         // Both ends to the map frame.
         NavMapSegment const& lane = m_LaneSegments[(size_t)segment];
-        Vector from;
-        Vector to;
-        from = lane.Start;
-        to = lane.End;
-        ProjectToFrame(this, frame, from);
-        ProjectToFrame(this, frame, to);
+        Vector const from = FramePoint(lane.Start);
+        Vector const to = FramePoint(lane.End);
 
         // Four triangles form a quad on each side of the line.
         int const base = (int)m_TradeLaneVertices.size();
         for (int const point : {0, 1, 2, 2, 3, 1, 4, 5, 6, 6, 7, 5})
             m_TradeLaneIndices.push_back((unsigned short)(base + point));
 
-        // The side offset from atan2(dx, dy) + a quarter turn -- sin
-        // times the half width unrounded; cos rounded, times the half width, used unrounded on
-        // this side and rounded on the other.
-        double const dx = (double)to.x - (double)from.x;
-        double const dy = (double)to.y - (double)from.y;
-        double const angle = atan2(dx, dy) + NAV_MAP_QUARTER_TURN;
-        double const sideX = sin(angle) * (double)halfWidth;
-        float const cosF = (float)cos(angle);
-        double const sideY = (double)cosF * (double)halfWidth;
-        float const sideYF = (float)sideY;
-        float const nearPlusX = static_cast<float>(sideX + (double)from.x);
-        float const nearPlusY = static_cast<float>((double)from.y + sideY);
-        float const farPlusX = static_cast<float>(sideX + (double)to.x);
-        float const farPlusY = static_cast<float>((double)to.y + sideY);
-        float const nearMinusX = static_cast<float>(-sideX + (double)from.x);
-        float const nearMinusY = static_cast<float>((double)from.y + static_cast<double>(-sideYF));
-        float const farMinusX = static_cast<float>(-sideX + (double)to.x);
-        float const farMinusY = static_cast<float>((double)to.y + static_cast<double>(-sideYF));
-
         // The eight vertices -- on the line opaque at u 0.5, at the
         // edges transparent at u 1; v 0 at From, 1 at To.
+        Vector const side = NavMapBandSide(from, to, halfWidth);
         NavMapTexVertex const band[] = {
-            {from.x, from.y, from.z, OPAQUE_WHITE, 0.5f, 0.0f},
-            {nearPlusX, nearPlusY, from.z, WHITE_RGB, 1.0f, 0.0f},
-            {to.x, to.y, to.z, OPAQUE_WHITE, 0.5f, 1.0f},
-            {farPlusX, farPlusY, to.z, WHITE_RGB, 1.0f, 1.0f},
-            {from.x, from.y, from.z, OPAQUE_WHITE, 0.5f, 0.0f},
-            {nearMinusX, nearMinusY, from.z, WHITE_RGB, 1.0f, 0.0f},
-            {to.x, to.y, to.z, OPAQUE_WHITE, 0.5f, 1.0f},
-            {farMinusX, farMinusY, to.z, WHITE_RGB, 1.0f, 1.0f}};
+            MakeTexVertex(from, OPAQUE_WHITE, 0.5f, 0.0f),
+            MakeTexVertex(from + side, WHITE_RGB, 1.0f, 0.0f),
+            MakeTexVertex(to, OPAQUE_WHITE, 0.5f, 1.0f),
+            MakeTexVertex(to + side, WHITE_RGB, 1.0f, 1.0f),
+            MakeTexVertex(from, OPAQUE_WHITE, 0.5f, 0.0f),
+            MakeTexVertex(from - side, WHITE_RGB, 1.0f, 0.0f),
+            MakeTexVertex(to, OPAQUE_WHITE, 0.5f, 1.0f),
+            MakeTexVertex(to - side, WHITE_RGB, 1.0f, 1.0f)};
         m_TradeLaneVertices.insert(m_TradeLaneVertices.end(), std::begin(band), std::end(band));
     }
     return true;
@@ -1265,39 +1059,6 @@ void CNNNavMap::DrawZoneOutlines()
     Win3DBindModelview(nullptr, &model);
     BeginOutlineBatch();
 
-    // The map frame at the current pan / zoom. MakeZoneFrame's sums, except that the pan term
-    // is rounded per component and added by Win3DVec3Add: the corner -m_MapSize / 2
-    // (Win3DVec3Sub from zero), moved out by half the size times (zoom - 1) (the x product
-    // rounded, y / z not), plus the pan times the zoom; the size times the zoom.
-    Vector half;
-    half.x = m_MapSize.x * NAV_MAP_HALF;
-    half.y = m_MapSize.y * NAV_MAP_HALF;
-    half.z = m_MapSize.z * NAV_MAP_HALF;
-    Vector const zero = {0.0f, 0.0f, 0.0f};
-    Vector corner;
-    Win3DVec3Sub(&corner, &zero, &half);
-    float const zoomM1 = static_cast<float>((double)m_ZoomScale - 1.0);
-    float const growX = static_cast<float>((double)(m_MapSize.x * NAV_MAP_HALF) * (double)zoomM1);
-    Vector shifted;
-    shifted.x = static_cast<float>((double)corner.x - (double)growX);
-    shifted.y = static_cast<float>((double)corner.y -
-                                   (double)(m_MapSize.y * NAV_MAP_HALF) *
-                                       (double)zoomM1);
-    shifted.z = static_cast<float>((double)corner.z -
-                                   (double)(m_MapSize.z * NAV_MAP_HALF) *
-                                       (double)zoomM1);
-    Vector panZoom;
-    panZoom.x = static_cast<float>((double)m_PanOffset.x * (double)m_ZoomScale);
-    panZoom.y = static_cast<float>((double)m_PanOffset.y * (double)m_ZoomScale);
-    panZoom.z = static_cast<float>((double)m_PanOffset.z * (double)m_ZoomScale);
-    Vector origin;
-    Win3DVec3Add(&origin, &shifted, &panZoom);
-    NavMapFrame frame;
-    frame.Origin = origin;
-    frame.Size.x = static_cast<float>((double)m_MapSize.x * (double)m_ZoomScale);
-    frame.Size.y = static_cast<float>((double)m_MapSize.y * (double)m_ZoomScale);
-    frame.Size.z = static_cast<float>((double)m_MapSize.z * (double)m_ZoomScale);
-
     std::list<Universe::SystemZone> const* const zones = m_CurrentSystem->GetZones();
     int batchPoints = 0;
     for (Universe::SystemZone const& systemZone : *zones)
@@ -1311,18 +1072,12 @@ void CNNNavMap::DrawZoneOutlines()
             // To the map frame, then a closed loop of red bands (opaque on the line, fading
             // to transparent at the edges).
             for (int index = 0; index < pointCount; ++index)
-                ProjectToFrame(this, frame, points[index]);
+                points[index] = FramePoint(points[index]);
             ColorRGBA8 const centre = {0xff, 0x00, 0x00, 0xff};
             ColorRGBA8 const edge = {0x1f, 0x00, 0x00, 0x00};
-            for (int index = 0; index < pointCount - 1; ++index)
-            {
-                Vector from = points[index];
-                Vector to = points[index + 1];
-                NavMapDrawBand(&from.x, &to.x, centre, edge, NAV_MAP_OUTLINE_WIDTH);
-            }
-            Vector last = points[pointCount - 1];
-            Vector first = points[0];
-            NavMapDrawBand(&last.x, &first.x, centre, edge, NAV_MAP_OUTLINE_WIDTH);
+            for (int index = 0; index < pointCount; ++index)
+                NavMapDrawBand(points[index], points[(index + 1) % pointCount], centre, edge,
+                               NAV_MAP_OUTLINE_WIDTH);
             batchPoints += pointCount;
         }
 

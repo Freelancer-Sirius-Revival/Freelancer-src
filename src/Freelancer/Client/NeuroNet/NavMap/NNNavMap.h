@@ -453,11 +453,6 @@ public:
     };
 
     Matrix const& GetMapRotation() const { return m_MapRotation; }
-    float GetZoomScale() const { return m_ZoomScale; }
-    Vector const& GetMapSize() const { return m_MapSize; }
-    Vector const& GetPanOffset() const { return m_PanOffset; }
-    float GetMapExtentX() const { return m_MapExtentX; }
-    float GetMapExtentZ() const { return m_MapExtentZ; }
 
 private:
     // --- Members ---
@@ -471,15 +466,11 @@ private:
                                             // transition, 8.6 zoomed in)
     std::list<NavMapItem*> m_Items;
     bool m_InitialShowDone;                 // InitialShow's latch
-    float m_MapOrigin[3];                   // ctor {-0.234, -0.234, 0}
+    Vector m_MapOrigin;                     // ctor {-0.234, -0.234, 0}
     Vector m_MapSize;                       // ctor {0.468, 0.468, 0}
     Vector m_ScreenRectMin;                 // ctor zero; Update: the map frame's top-left in
                                             // pixels (Win3D camera projection, floored)
     Vector m_ScreenRectSize;                // ctor {1, 1, 0}; Update: its size in pixels
-    float m_MapCorner0[3];                  // InitialShow: m_MapOrigin
-    float m_MapCorner1[3];                  // InitialShow: m_MapOrigin + (m_MapSize.x, 0, 0)
-    float m_MapCorner2[3];                  // InitialShow: m_MapOrigin + m_MapSize
-    float m_MapCorner3[3];                  // InitialShow: m_MapOrigin + (0, m_MapSize.y, 0)
     Vector m_PanOffset;                     // InitialShow: zero. The map's pan in map-frame
                                             // units (x / y; Update's drag, clamped to half
                                             // m_MapSize) and, during a zoom, the distance
@@ -692,7 +683,7 @@ private:
     int m_TerrainZoneCount;                 // ctor / BuildMapZones 0; visited terrain zones
                                             // counted at the last recheck
     unsigned m_TerrainVBOffset;             // CopyVertices' out offset (DrawTerrainPatches)
-    float m_TerrainCachePan[3];             // ctor zero
+    Vector m_TerrainCachePan;               // ctor zero
     float m_TerrainCacheZoom;               // ctor -1.0f
     unsigned m_TerrainCacheSystem;          // ctor 0
     // BuildZoneShading's zone shading (FVF 0x42 {pos, diffuse}) and the view / filter it was
@@ -700,7 +691,7 @@ private:
     static constexpr int SHADE_VERTEX_CAPACITY = 6000;
     std::vector<NavMapColorVertex> m_ShadeVertices; // fewer than SHADE_VERTEX_CAPACITY
     std::vector<unsigned short> m_ShadeIndices;
-    float m_ShadeCachePan[3];               // ctor zero
+    Vector m_ShadeCachePan;                 // ctor zero
     float m_ShadeCacheZoom;                 // ctor -1.0f
     unsigned m_ShadeCacheSystem;            // ctor 0
     int m_ShadeCacheZoneFilter;             // ctor -1; g_NavMapZoneFilter when built
@@ -749,10 +740,8 @@ private:
 
     // Steps of Update.
     // The object tools close once the cursor moved away from where they opened (squared distance
-    // strictly over 0.005; unordered does not close).
+    // over 0.005).
     void CloseDistantObjectTools();
-    // The map frame's corners from m_MapOrigin / m_MapSize.
-    void UpdateMapCorners();
     // Builds the system view of a map just opened. A requested focus point (NavMapRequestFocus)
     // is scaled into the map and zoomed on.
     void BuildPendingSystemView();
@@ -801,6 +790,12 @@ private:
     // The triangles of the zone about to be added: a box as two, a cylinder as its side and two
     // fans, the rest as one fan round the last point.
     void AppendShadeTriangles(int pointCount, unsigned shape);
+
+    // The place of a point in map units on the drawn map, at the current pan and zoom.
+    Vector FramePoint(Vector const& mapPoint) const;
+    // The size of a marker, which shrinks with the zoom from twice the size on. While zooming it
+    // goes from its size at the start of the zoom to that at the end.
+    float MarkerSize(float size, bool zooming) const;
 
     // Pins the player marker to the map's edge, pointing out.
     void ClampPlayerMarker(NavMapItem* item);

@@ -16,6 +16,7 @@
 #include "Common/Universe.h"
 #include "X86Math/X86Math.h"
 
+#include <math.h>
 #include <string.h>
 
 // Constants local to this file.
@@ -28,21 +29,10 @@ namespace
 // Types and helpers local to this file.
 namespace
 {
-    // 1/255 rounded to float.
-    float const NAV_MAP_INV255 = 0.003921568859368563f;
-
-    // The product is kept in double and rounded to float once.
-    float NavMapByteToUnit(unsigned char value)
+    // White at alpha, which goes through a byte.
+    ColorRGBA8 NavMapWhite(float alpha)
     {
-        return (float)((double)value * NAV_MAP_INV255);
-    }
-
-    // The alpha SetMapMeshTransform gives a map mesh: Alpha * 255 truncated to an integer, its
-    // low byte, back to a float through NAV_MAP_INV255.
-    float NavMapAlphaByte(float alpha)
-    {
-        int const whole = (int)((double)alpha * 255.0);
-        return NavMapByteToUnit((unsigned char)whole);
+        return {0xff, 0xff, 0xff, (unsigned char)(alpha * 255.0f)};
     }
 
     float const NAV_MAP_FLAT_MESH_SCALE = 1.5f;
@@ -51,15 +41,14 @@ namespace
     // zoomed scale are [NavMap] keys (NNNavMap.h).
     float const NAV_MAP_GRID_OFFSET_X = 0.027000000700354576f;
     float const NAV_MAP_GRID_OFFSET_Y = 0.011500000022351742f;
-    float const NAV_MAP_GRID_OFFSET_NEG_Y = -0.011500000022351742f;
 
     // Horizontal offsets of the two panels while closed (the same constants as
     // NNNavMap.cpp's; SlideSidePanels derives the panels' off-screen x from them).
     float const NAV_MAP_INFO_PANEL_X = -0.434f;
     float const NAV_MAP_OBJECTIVE_PANEL_X = 0.421f;
 
-    // One control SlideSidePanels slides: off-screen x (the panel base plus an offset, summed
-    // in double and stored as a float), on-screen x, and the y both share (z 0).
+    // One control SlideSidePanels slides: off-screen x (the panel base plus an offset),
+    // on-screen x, and the y both share (z 0).
     struct NavMapSlide
     {
         CWinControl* Control;
@@ -67,63 +56,53 @@ namespace
         float OnX;
         float y;
     };
-
-    // The double sum SlideSidePanels stores as a panel control's off-screen x.
-    float NavMapPanelX(float base, double offset)
-    {
-        return (float)((double)base + offset);
-    }
 } // namespace
 
 // ----------------------------------------------------------------------------------------
 // The map meshes and the grid
 // ----------------------------------------------------------------------------------------
 
+Vector CNNNavMap::FramePoint(Vector const& mapPoint) const
+{
+    Vector const half = m_MapSize * 0.5f;
+    return {(m_PanOffset.x + mapPoint.x / m_MapExtentX * half.x) * m_ZoomScale,
+            (m_PanOffset.y - mapPoint.z / m_MapExtentZ * half.y) * m_ZoomScale,
+            (m_PanOffset.z + half.z) * m_ZoomScale};
+}
+
+float CNNNavMap::MarkerSize(float size, bool zooming) const
+{
+    if (!zooming)
+        return size / fmaxf(m_ZoomScale * 0.5f, 1.0f);
+
+    float const zoomFrom = m_MapExtentX / m_ZoomDistance;
+    float const zoomTo = m_MapExtentX / (m_ZoomDistance + m_TransitionDelta.z);
+    float const sizeFrom = size / fmaxf(zoomFrom * 0.5f, 1.0f);
+    float const sizeTo = size / fmaxf(zoomTo * 0.5f, 1.0f);
+    return sizeFrom + (sizeTo - sizeFrom) * m_TransitionEase;
+}
+
 // Scale the pan by the current zoom and quantise the mesh alpha through a byte.
 // Retail: 0x004963d0
 void CNNNavMap::SetMapMeshTransform(NavMapView view, float alpha)
 {
+    // The zoomed view's mesh (m_ZoomedViewMapMesh) at m_ZoomedMeshPosition, scaled by
+    // m_ZoomScale * 5/43, or the flat one (m_ZoomedMapMesh) at m_MeshPosition, scaled by
+    // m_ZoomScale * 1.5; both plus the scaled pan. The rest of the rotation is kept.
+    bool const zoomed = view == NAV_MAP_VIEW_SYSTEM_ZOOMED;
+    CClientMeshHolder& mesh = zoomed ? m_ZoomedViewMapMesh : m_ZoomedMapMesh;
+    Vector const& position = zoomed ? m_ZoomedMeshPosition : m_MeshPosition;
+    float const scale =
+        m_ZoomScale * (zoomed ? g_NavMapZoomedMeshScale : NAV_MAP_FLAT_MESH_SCALE);
+
     IEngine* const engine = DALib::g_Engine;
-    double const zoom = (double)m_ZoomScale;
-    double const panX = (double)m_PanOffset.x * zoom;
-    double const panY = (double)m_PanOffset.y * zoom;
-
-    if (view == NAV_MAP_VIEW_SYSTEM_ZOOMED)
-    {
-        // m_ZoomedViewMapMesh, placed at m_ZoomedMeshPosition plus the scaled pan,
-        // its rotation's [0][0] / [1][1] = m_ZoomScale * 5/43 (the rest of the rotation kept).
-        float const scale = (float)(zoom * (double)g_NavMapZoomedMeshScale);
-        Transform xform = *engine->GetInstanceTransform(m_ZoomedViewMapMesh.EngineInstance);
-        xform.rotation.e[0][0] = scale;
-        xform.rotation.e[1][1] = scale;
-        xform.translation.x = (float)((double)m_ZoomedMeshPosition.x + panX);
-        xform.translation.y = (float)((double)m_ZoomedMeshPosition.y + panY);
-        xform.translation.z = m_ZoomedMeshPosition.z;
-        engine->SetInstanceMatrix(m_ZoomedViewMapMesh.EngineInstance, &xform);
-
-        // White, the alpha through a byte.
-        m_ZoomedViewMapMesh.GetInstanceColor().Ambient.r = 1.0f;
-        m_ZoomedViewMapMesh.GetInstanceColor().Ambient.g = 1.0f;
-        m_ZoomedViewMapMesh.GetInstanceColor().Ambient.b = 1.0f;
-        m_ZoomedViewMapMesh.GetInstanceColor().DiffuseAlpha = NavMapAlphaByte(alpha);
-        return;
-    }
-
-    // The flat mesh (m_ZoomedMapMesh) at m_MeshPosition plus the scaled pan, scale
-    // m_ZoomScale * 1.5.
-    float const scale = (float)(zoom * (double)NAV_MAP_FLAT_MESH_SCALE);
-    Transform xform = *engine->GetInstanceTransform(m_ZoomedMapMesh.EngineInstance);
+    Transform xform = *engine->GetInstanceTransform(mesh.EngineInstance);
     xform.rotation.e[0][0] = scale;
     xform.rotation.e[1][1] = scale;
-    xform.translation.x = (float)((double)m_MeshPosition.x + panX);
-    xform.translation.y = (float)((double)m_MeshPosition.y + panY);
-    xform.translation.z = m_MeshPosition.z;
-    engine->SetInstanceMatrix(m_ZoomedMapMesh.EngineInstance, &xform);
-
-    m_ZoomedMapMesh.GetInstanceColor().Ambient.r = 1.0f;
-    m_ZoomedMapMesh.GetInstanceColor().Ambient.g = 1.0f;
-    m_ZoomedMapMesh.GetInstanceColor().Ambient.b = 1.0f;
-    m_ZoomedMapMesh.GetInstanceColor().DiffuseAlpha = NavMapAlphaByte(alpha);
+    xform.translation = {position.x + m_PanOffset.x * m_ZoomScale,
+                         position.y + m_PanOffset.y * m_ZoomScale, position.z};
+    engine->SetInstanceMatrix(mesh.EngineInstance, &xform);
+    mesh.SetColor(NavMapWhite(alpha));
 }
 
 // Interpolate the label positions between views and hide labels outside the frame.
@@ -146,47 +125,37 @@ void CNNNavMap::PlaceGridLabels()
         if (m_ViewMode == NAV_MAP_VIEW_SYSTEM_ZOOMED)
         {
             // Zooming out of NAV_MAP_VIEW_SYSTEM_ZOOMED.
-            fromX = (float)((double)NAV_MAP_GRID_OFFSET_X -
-                                       (double)m_TransitionDelta.x);
-            fromY = (float)((double)NAV_MAP_GRID_OFFSET_NEG_Y -
-                                       (double)m_TransitionDelta.y);
+            fromX = NAV_MAP_GRID_OFFSET_X - m_TransitionDelta.x;
+            fromY = -NAV_MAP_GRID_OFFSET_Y - m_TransitionDelta.y;
             scaleFrom = g_NavMapZoomedScale;
         }
         else
         {
             // Zooming in.
             scaleTo = g_NavMapZoomedScale;
-            toX = (float)((double)m_TransitionDelta.x +
-                                     (double)NAV_MAP_GRID_OFFSET_X);
+            toX = m_TransitionDelta.x + NAV_MAP_GRID_OFFSET_X;
             fromX = NAV_MAP_GRID_OFFSET_X;
-            fromY = NAV_MAP_GRID_OFFSET_NEG_Y;
-            toY = (float)((double)m_TransitionDelta.y -
-                                     (double)NAV_MAP_GRID_OFFSET_Y);
+            fromY = -NAV_MAP_GRID_OFFSET_Y;
+            toY = m_TransitionDelta.y - NAV_MAP_GRID_OFFSET_Y;
         }
     }
     else if (m_ViewMode == NAV_MAP_VIEW_SYSTEM_ZOOMED)
     {
         // Zoomed in, following the pan.
         scaleTo = g_NavMapZoomedScale;
-        fromX = (float)((double)m_PanOffset.x +
-                                   (double)NAV_MAP_GRID_OFFSET_X);
-        fromY = (float)((double)m_PanOffset.y -
-                                   (double)NAV_MAP_GRID_OFFSET_Y);
+        fromX = m_PanOffset.x + NAV_MAP_GRID_OFFSET_X;
+        fromY = m_PanOffset.y - NAV_MAP_GRID_OFFSET_Y;
         scaleFrom = g_NavMapZoomedScale;
     }
 
-    // The letters A..H along the bottom: x87 compares hide one right of 0.23 or left of -0.31
-    // by default (an unordered x stays shown).
+    // The letters A..H along the bottom, hidden right of 0.23 or left of -0.31 by default.
+    // The labels are drawn at whole pixels, so their places stay unrounded up to the end.
     for (int index = 0; index < GRID_LABELS; ++index)
     {
-        double const step = (double)index * (double)g_NavMapGridSpacing;
-        double const a = (((double)fromX + step) +
-                          (double)g_NavMapGridLetterStartX) *
-                         (double)scaleFrom;
-        double const b = ((step + (double)toX) +
-                          (double)g_NavMapGridLetterStartX) *
-                         (double)scaleTo;
-        float const x = (float)((b - a) * (double)ease + a);
+        double const step = (double)index * g_NavMapGridSpacing;
+        double const a = (fromX + step + g_NavMapGridLetterStartX) * scaleFrom;
+        double const b = (toX + step + g_NavMapGridLetterStartX) * scaleTo;
+        float const x = (float)((b - a) * ease + a);
         CWinControl* const label = m_GridLetters[index];
         if (x > g_NavMapGridLetterMaxX || x < g_NavMapGridLetterMinX)
         {
@@ -201,11 +170,10 @@ void CNNNavMap::PlaceGridLabels()
     // The numbers 1..8 down the left side.
     for (int index = 0; index < GRID_LABELS; ++index)
     {
-        double const step = (double)g_NavMapGridNumberStartY -
-                            (double)index * (double)g_NavMapGridSpacing;
-        double const a = ((double)fromY + step) * (double)scaleFrom;
-        double const b = (step + (double)toY) * (double)scaleTo;
-        float const y = (float)((b - a) * (double)ease + a);
+        double const step = g_NavMapGridNumberStartY - (double)index * g_NavMapGridSpacing;
+        double const a = (fromY + step) * scaleFrom;
+        double const b = (toY + step) * scaleTo;
+        float const y = (float)((b - a) * ease + a);
         CWinControl* const label = m_GridNumbers[index];
         if (y > g_NavMapGridNumberMaxY || y < g_NavMapGridNumberMinY)
         {
@@ -225,16 +193,10 @@ void CNNNavMap::ZoomToClick()
     HideObjectTools();
 
     // The pan that puts the click at the centre, less the current pan.
-    double const halfX = (double)m_MapSize.x * 0.5;
-    double const halfY = (double)m_MapSize.y * 0.5;
-    m_TransitionDelta.x = (float)(
-        halfX - (double)m_ClickU * (double)m_MapSize.x);
-    m_TransitionDelta.y = (float)(
-        halfY - (1.0 - (double)m_ClickV) * (double)m_MapSize.y);
-    m_TransitionDelta.x = (float)((double)m_TransitionDelta.x -
-                                            (double)m_PanOffset.x);
-    m_TransitionDelta.y = (float)((double)m_TransitionDelta.y -
-                                            (double)m_PanOffset.y);
+    m_TransitionDelta.x = m_MapSize.x * 0.5f - m_ClickU * m_MapSize.x;
+    m_TransitionDelta.y = m_MapSize.y * 0.5f - (1.0f - m_ClickV) * m_MapSize.y;
+    m_TransitionDelta.x -= m_PanOffset.x;
+    m_TransitionDelta.y -= m_PanOffset.y;
 
     // A transition (1.5 s by default) to NAV_MAP_VIEW_SYSTEM_ZOOMED from the current pan; the
     // distance goes from m_MapExtentX / m_ZoomScale to m_MapExtentX / zoom_factor.
@@ -245,9 +207,8 @@ void CNNNavMap::ZoomToClick()
     m_TransitionView = NAV_MAP_VIEW_SYSTEM_ZOOMED;
     m_TransitionDuration = g_NavMapZoomInSeconds;
     m_TransitionStart.z = m_PanOffset.z;
-    double const distance = (double)m_MapExtentX / (double)m_ZoomScale;
-    m_TransitionDelta.z = (float)(
-        (double)m_MapExtentX * g_NavMapZoomedDistance - distance);
+    double const distance = (double)m_MapExtentX / m_ZoomScale;
+    m_TransitionDelta.z = (float)(m_MapExtentX * g_NavMapZoomedDistance - distance);
     m_ZoomDistance = (float)distance;
 
     PlayOrRewindUISoundSlot(UI_SOUND_HUD_ZOOM_IN);
@@ -502,38 +463,38 @@ void CNNNavMap::SlideSidePanels(bool open)
     // Six of the on-screen places are one ulp away from the nearest float to their decimal, so
     // those are spelled with their exact value.
     NavMapSlide const slides[17] = {
-        {m_ClearAllWaypointsButton, NavMapPanelX(NAV_MAP_OBJECTIVE_PANEL_X, -(double)0.516f),
+        {m_ClearAllWaypointsButton, NAV_MAP_OBJECTIVE_PANEL_X - 0.516f,
          -0.516f, -0.237f},
-        {m_ClearAllWaypointsText, NavMapPanelX(NAV_MAP_OBJECTIVE_PANEL_X, -(double)0.659f),
+        {m_ClearAllWaypointsText, NAV_MAP_OBJECTIVE_PANEL_X - 0.659f,
          -0.659f, -0.209f},
-        {m_InfoText, NavMapPanelX(NAV_MAP_INFO_PANEL_X, (double)0.93f), 0.897f, -0.06f},
-        {m_InfoTitle, NavMapPanelX(NAV_MAP_INFO_PANEL_X, (double)0.36f),
+        {m_InfoText, NAV_MAP_INFO_PANEL_X + 0.93f, 0.897f, -0.06f},
+        {m_InfoTitle, NAV_MAP_INFO_PANEL_X + 0.36f,
          0.3270000219345093f, 0.256f},
-        {m_AbortMissionButton, NavMapPanelX(NAV_MAP_INFO_PANEL_X, (double)0.53f),
+        {m_AbortMissionButton, NAV_MAP_INFO_PANEL_X + 0.53f,
          0.49699997901916504f, -0.23f},
-        {m_AbortMissionText, NavMapPanelX(NAV_MAP_INFO_PANEL_X, (double)0.397f),
+        {m_AbortMissionText, NAV_MAP_INFO_PANEL_X + 0.397f,
          0.36400002241134644f, -0.206f},
-        {m_AbortYesButton, NavMapPanelX(NAV_MAP_INFO_PANEL_X, (double)0.447f), 0.414f,
+        {m_AbortYesButton, NAV_MAP_INFO_PANEL_X + 0.447f, 0.414f,
          -0.23f},
-        {m_AbortYesText, NavMapPanelX(NAV_MAP_INFO_PANEL_X, (double)0.381f),
+        {m_AbortYesText, NAV_MAP_INFO_PANEL_X + 0.381f,
          0.34800001978874207f, -0.206f},
-        {m_AbortNoButton, NavMapPanelX(NAV_MAP_INFO_PANEL_X, (double)0.617f), 0.584f,
+        {m_AbortNoButton, NAV_MAP_INFO_PANEL_X + 0.617f, 0.584f,
          -0.23f},
-        {m_AbortNoText, NavMapPanelX(NAV_MAP_INFO_PANEL_X, (double)0.55f), 0.517f,
+        {m_AbortNoText, NAV_MAP_INFO_PANEL_X + 0.55f, 0.517f,
          -0.206f},
-        {m_MissionObjective[0], NavMapPanelX(NAV_MAP_OBJECTIVE_PANEL_X, -(double)0.547f),
+        {m_MissionObjective[0], NAV_MAP_OBJECTIVE_PANEL_X - 0.547f,
          -0.517f, 0.181f},
-        {m_MissionObjective[1], NavMapPanelX(NAV_MAP_OBJECTIVE_PANEL_X, -(double)0.547f),
+        {m_MissionObjective[1], NAV_MAP_OBJECTIVE_PANEL_X - 0.547f,
          -0.517f, 0.046f},
-        {m_MissionObjective[2], NavMapPanelX(NAV_MAP_OBJECTIVE_PANEL_X, -(double)0.547f),
+        {m_MissionObjective[2], NAV_MAP_OBJECTIVE_PANEL_X - 0.547f,
          -0.517f, -0.089f},
-        {m_ObjectiveScroll, NavMapPanelX(NAV_MAP_OBJECTIVE_PANEL_X, (double)0.3261f), 0.3261f,
+        {m_ObjectiveScroll, NAV_MAP_OBJECTIVE_PANEL_X + 0.3261f, 0.3261f,
          -0.058f},
-        {m_ObjectiveText[0], NavMapPanelX(NAV_MAP_OBJECTIVE_PANEL_X, -(double)0.686f),
+        {m_ObjectiveText[0], NAV_MAP_OBJECTIVE_PANEL_X - 0.686f,
          -0.656f, 0.2510000169277191f},
-        {m_ObjectiveText[1], NavMapPanelX(NAV_MAP_OBJECTIVE_PANEL_X, -(double)0.686f),
+        {m_ObjectiveText[1], NAV_MAP_OBJECTIVE_PANEL_X - 0.686f,
          -0.656f, 0.116f},
-        {m_ObjectiveText[2], NavMapPanelX(NAV_MAP_OBJECTIVE_PANEL_X, -(double)0.686f),
+        {m_ObjectiveText[2], NAV_MAP_OBJECTIVE_PANEL_X - 0.686f,
          -0.656f, -0.01900000125169754f},
     };
 

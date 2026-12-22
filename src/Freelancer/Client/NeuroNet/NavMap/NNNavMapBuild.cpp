@@ -34,7 +34,6 @@ namespace
 namespace
 {
     float const NAV_MAP_RAD_TO_DEG = 57.2957763671875f;
-    float const NAV_MAP_FULL_TURN = 360.0f;
     // A sun's alpha.
     float const NAV_MAP_SUN_ALPHA = 0.99f;
     // The waypoint markers' scale.
@@ -102,32 +101,14 @@ void CNNNavMap::BuildSystemItems()
         // Moons and planets face the system centre.
         float heading = 0.0f;
         Archetype::ICliObj* const companion = arch->Companion;
-        if ((type & (OBJ_MOON | OBJ_PLANET)) != 0)
-        {
-            double const toCentreX = -(double)object.Pos.x;
-            double const toCentreZ = -(double)object.Pos.z;
-            double const length = sqrt(toCentreZ * toCentreZ + toCentreX * toCentreX);
-            // x87: only "greater than 0" computes a heading (unordered does not).
-            if (length > 0.0)
-            {
-                double const inv = 1.0 / length;
-                float const cosAngle = (float)(inv * toCentreX);
-                float const sinAngle = (float)(inv * toCentreZ);
-                heading = (float)(acos((double)cosAngle) *
-                                             (double)NAV_MAP_RAD_TO_DEG);
-                if (sinAngle > 0.0f)
-                    heading = (float)((double)NAV_MAP_FULL_TURN -
-                                                 (double)heading);
-            }
-        }
+        if ((type & (OBJ_MOON | OBJ_PLANET)) != 0 &&
+            (object.Pos.x != 0.0f || object.Pos.z != 0.0f))
+            heading = atan2f(object.Pos.z, -object.Pos.x) * NAV_MAP_RAD_TO_DEG;
 
         unsigned const id = CreateID(object.Nickname.Data);
-        double const scale = (double)m_SystemScale;
-        float const x = (float)((double)object.Pos.x * scale);
-        float const y = (float)((double)object.Pos.y * scale);
-        float const z = (float)(scale * (double)object.Pos.z);
+        Vector const pos = object.Pos * m_SystemScale;
         NavMapItem* const item = AddItem(
-            NAV_MAP_ITEM_SOLAR, (int)type, x, y, z, arch->SolarRadius,
+            NAV_MAP_ITEM_SOLAR, (int)type, pos.x, pos.y, pos.z, arch->SolarRadius,
             Archetype::CliSolarShapeName(companion), object.IDsName, object.IDsInfo, heading, id,
             object.Visit);
 
@@ -213,15 +194,8 @@ void CNNNavMap::BuildLaneSegments()
                 break;
 
             NavMapSegment segment;
-            double const endScale = (double)m_SystemScale;
-            float const endX = (float)((double)next->Pos.x * endScale);
-            float const endY = (float)((double)next->Pos.y * endScale);
-            float const endZ = (float)((double)next->Pos.z * endScale);
-            double const startScale = (double)m_SystemScale;
-            segment.Start.x = (float)((double)pos.x * startScale);
-            segment.Start.y = (float)((double)pos.y * startScale);
-            segment.Start.z = (float)((double)pos.z * startScale);
-            segment.End = {endX, endY, endZ};
+            segment.Start = pos * m_SystemScale;
+            segment.End = next->Pos * m_SystemScale;
             m_LaneSegments.push_back(segment);
 
             next->Nickname.Data[0] = '\0';

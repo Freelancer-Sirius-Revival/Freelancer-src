@@ -62,10 +62,9 @@ namespace
 
     Vector MapToWorld(Vector const& point, float scale)
     {
-        double const inverse = 1.0 / (double)scale;
-        return {(float)((double)point.x * inverse),
-                (float)((double)point.y * inverse),
-                (float)((double)point.z * inverse)};
+        double const inverse = 1.0 / scale;
+        return {(float)(point.x * inverse), (float)(point.y * inverse),
+                (float)(point.z * inverse)};
     }
 
     // Whether number is that of the first or the last waypoint of the player's route. They differ
@@ -371,13 +370,13 @@ void CNNNavMap::ZoomAtSelection()
 
     // Zoom back out and center the map over the full system.
     HideObjectTools();
-    double const distance = (double)m_MapExtentX / (double)m_ZoomScale;
+    double const distance = (double)m_MapExtentX / m_ZoomScale;
     m_TransitionStart = m_PanOffset;
     m_ZoomDistance = (float)distance;
     m_TransitionDelta.x = -m_PanOffset.x;
     m_TransitionDelta.y = -m_PanOffset.y;
     m_Transition = true;
-    m_TransitionDelta.z = (float)((double)m_MapExtentX - distance);
+    m_TransitionDelta.z = (float)(m_MapExtentX - distance);
     m_TransitionView = NAV_MAP_VIEW_SYSTEM;
     m_TransitionTime = 0.0f;
     m_TransitionDuration = g_NavMapZoomOutSeconds;
@@ -398,11 +397,10 @@ void CNNNavMap::OpenBaseListRow(int row)
 
     // Convert to map fractions after EnterSystemView updates the scale and extents.
     // The scaled Z coordinate is rounded to float before the fraction is computed.
-    double const scale = (double)m_SystemScale;
-    double const x = (double)entry->Pos.x * scale;
-    float const z = (float)((double)entry->Pos.z * scale);
-    m_ClickU = (float)((x + m_MapExtentX) / ((double)m_MapExtentX + m_MapExtentX));
-    m_ClickV = (float)(((double)z + m_MapExtentZ) / ((double)m_MapExtentZ + m_MapExtentZ));
+    double const x = (double)entry->Pos.x * m_SystemScale;
+    float const z = entry->Pos.z * m_SystemScale;
+    m_ClickU = (float)((x + m_MapExtentX) / (2.0f * m_MapExtentX));
+    m_ClickV = (z + m_MapExtentZ) / (2.0f * m_MapExtentZ);
     ZoomToClick();
 }
 
@@ -713,40 +711,30 @@ bool CNNNavMap::CursorMapFraction(float* outU, float* outV)
     // then * 0.5 + 0.5.
     Vector ray;
     AsCamera(&m_Camera)->Unproject(&ray, screenX, screenY);
-    double const k = NAV_MAP_PLANE_DEPTH / (double)ray.z;
-    double const rayX = (double)ray.x * k;
-    float const rayY = (float)((double)ray.y * k);
-    *outU = (float)(rayX / ((double)m_MapSize.x * 0.5));
-    *outV = (float)(-((double)rayY /
-                                 ((double)m_MapSize.y * 0.5)));
-    *outU = (float)((double)(*outU) * 0.5 + 0.5);
-    *outV = (float)((double)(*outV) * 0.5 + 0.5);
+    double const k = NAV_MAP_PLANE_DEPTH / ray.z;
+    double const rayX = ray.x * k;
+    float const rayY = (float)(ray.y * k);
+    *outU = (float)(rayX / (m_MapSize.x * 0.5));
+    *outV = -(rayY / (m_MapSize.y * 0.5f));
+    *outU = *outU * 0.5f + 0.5f;
+    *outV = *outV * 0.5f + 0.5f;
     return true;
 }
 
 void CNNNavMap::PlaceObjectTools(Vector const& rayPos)
 {
-    Vector pos;
-    pos.x = (float)((double)rayPos.x - (double)NAV_MAP_TOOL_SPACING);
-    pos.y = rayPos.y;
-    pos.z = rayPos.z;
-    m_InZoomButton->SetOwnOffset(pos);
-    m_OutZoomButton->SetOwnOffset(pos);
-    m_JumpGateButton->SetOwnOffset(pos);
-    pos.x = (float)((double)rayPos.x + (double)NAV_MAP_TOOL_SPACING);
-    pos.y = rayPos.y;
-    pos.z = rayPos.z;
-    m_SetWaypointButton->SetOwnOffset(pos);
-    m_SelectObjectButton->SetOwnOffset(pos);
-    pos.x = rayPos.x;
-    pos.y = (float)((double)rayPos.y + (double)NAV_MAP_TOOL_SPACING);
-    pos.z = rayPos.z;
-    m_InfoButton->SetOwnOffset(pos);
-    pos.x = rayPos.x;
-    pos.y = (float)((double)rayPos.y - (double)NAV_MAP_TOOL_SPACING);
-    pos.z = rayPos.z;
-    m_ClearWaypointButton->SetOwnOffset(pos);
-    m_BestPathButton->SetOwnOffset(pos);
+    Vector const left = rayPos - Vector{NAV_MAP_TOOL_SPACING, 0.0f, 0.0f};
+    m_InZoomButton->SetOwnOffset(left);
+    m_OutZoomButton->SetOwnOffset(left);
+    m_JumpGateButton->SetOwnOffset(left);
+    Vector const right = rayPos + Vector{NAV_MAP_TOOL_SPACING, 0.0f, 0.0f};
+    m_SetWaypointButton->SetOwnOffset(right);
+    m_SelectObjectButton->SetOwnOffset(right);
+    Vector const above = rayPos + Vector{0.0f, NAV_MAP_TOOL_SPACING, 0.0f};
+    m_InfoButton->SetOwnOffset(above);
+    Vector const below = rayPos - Vector{0.0f, NAV_MAP_TOOL_SPACING, 0.0f};
+    m_ClearWaypointButton->SetOwnOffset(below);
+    m_BestPathButton->SetOwnOffset(below);
 }
 
 // Remember the click and offer actions for the object, waypoint or zone under the cursor.
@@ -768,9 +756,8 @@ void CNNNavMap::ShowObjectTools()
     if (!CursorMapFraction(&u, &v))
         return;
 
-    // The political and patrol modes -- none in the corner right of U 0.81 and below V -0.0133 (x87
-    // compares; unordered does not return). The bounds are kept although CursorMapFraction
-    // gives V from 0 up inside the map.
+    // The political and patrol modes -- none in the corner right of U 0.81 and below V -0.0133.
+    // The bounds are kept although CursorMapFraction gives V from 0 up inside the map.
     if ((g_NavMapFilterMode == NAV_MAP_FILTER_POLITICAL || g_NavMapFilterMode == NAV_MAP_FILTER_PATROL) && u > NAV_MAP_TOOLS_LEGEND_U &&
         v < NAV_MAP_TOOLS_LEGEND_V)
         return;
@@ -841,12 +828,7 @@ void CNNNavMap::ShowObjectTools()
     m_ClickU = u;
     m_ObjectToolsShown = true;
     m_OptionBridge->Show();
-    rayPos.x = (float)((double)rayPos.x +
-                                   (double)m_OptionBridge->GetStoredAttachPosition().x);
-    rayPos.y = (float)((double)rayPos.y +
-                                   (double)m_OptionBridge->GetStoredAttachPosition().y);
-    rayPos.z = (float)((double)rayPos.z +
-                                   (double)m_OptionBridge->GetStoredAttachPosition().z);
+    rayPos += m_OptionBridge->GetStoredAttachPosition();
     m_OptionBridge->SetOwnOffset(rayPos);
 
     // The zoom button of the view, hidden when the jump applies.
@@ -877,9 +859,7 @@ void CNNNavMap::ShowObjectTools()
         }
         else if (m_ViewMode == NAV_MAP_VIEW_SYSTEM && item != nullptr)
         {
-            // x87: kept on not-less (or unordered).
-            if ((double)m_SystemScale * (double)item->Size <
-                (double)NAV_MAP_SELECT_MIN_SIZE)
+            if (m_SystemScale * item->Size < NAV_MAP_SELECT_MIN_SIZE)
                 select = false;
         }
     }

@@ -55,25 +55,18 @@ namespace
     // A press starts a drag once the cursor moved more than this many pixels (Manhattan).
     constexpr int DRAG_START_PIXELS = 4;
     // The blink flag of the player marker and the target star toggles at this interval.
-    constexpr double BLINK_SECONDS = 1.0;
+    constexpr float BLINK_SECONDS = 1.0f;
 } // namespace
 
 // Helpers local to this file.
 namespace
 {
-    // 1/255 rounded to float.
-    float const NAV_MAP_INV255 = 0.003921568859368563f;
     float const NAV_MAP_MILLI = 0.001f;
-    // The pulse's swing of NavMapItem::Size (double).
-    double const NAV_MAP_PULSE_SWING = 1000.0;
-    float const NAV_MAP_PULSE_ALPHA_SCALE = 64.0f;
-    float const NAV_MAP_PULSE_BASE = 191.0f;
-
-    float NavMapByteToUnit(unsigned char value)
-    {
-        // Times 1/255, rounded to float once.
-        return static_cast<float>((double)value * NAV_MAP_INV255);
-    }
+    // The pulse's swing of NavMapItem::Size.
+    float const NAV_MAP_PULSE_SWING = 1000.0f;
+    // The pulse of a star's tint: 0 to 64 above 191.
+    float const NAV_MAP_PULSE_LEVELS = 64.0f;
+    int const NAV_MAP_PULSE_BASE = 191;
 
     // Not the nearest float to 180/pi.
     float const NAV_MAP_RAD_TO_DEG = 57.2957763671875f;
@@ -107,83 +100,40 @@ namespace
     char const NAV_MAP_SPACE_OBJECTS_MAT[] =
         "Interface\\NeuroNet\\NavMap\\NewNavMap\\SpaceObjects\\spaceobjects.mat";
 
-    // The universe / system / waypoint markers' tint (RefreshWaypointItems):
-    // the palette colour's four bytes scaled by 1/255 into the instance colour.
-    void NavMapTintFromPalette(NavMapItem* item, ColorRGBA8 colour)
+    // Colours a star by its Variant (NavMapStarTint): the full channels stay at 255, the others
+    // take level.
+    void ApplyStarTint(NavMapItem* item, unsigned char level, unsigned char alpha)
     {
-        item->Mesh.GetInstanceColor().Ambient.r = NavMapByteToUnit(colour.r);
-        item->Mesh.GetInstanceColor().Ambient.g = NavMapByteToUnit(colour.g);
-        item->Mesh.GetInstanceColor().Ambient.b = NavMapByteToUnit(colour.b);
-        item->Mesh.GetInstanceColor().DiffuseAlpha = NavMapByteToUnit(colour.a);
-    }
-
-    // Colours a star by its Variant (NavMapStarTint): the full channels stay at 1, the others take
-    // tintByte.
-    void ApplyStarTint(NavMapItem* item, unsigned char tintByte, unsigned char alphaByte)
-    {
-        MaterialInstanceColor& colour = item->Mesh.GetInstanceColor();
+        unsigned char const full = 0xff;
+        ColorRGBA8 tint = {level, level, level, alpha};
         switch (item->Variant)
         {
         case NAV_MAP_STAR_TINT_RED:
-            // Red full, green / blue the tint.
-            colour.Ambient.r = 1.0f;
-            colour.Ambient.g = NavMapByteToUnit(tintByte);
-            colour.Ambient.b = colour.Ambient.g;
-            colour.DiffuseAlpha = NavMapByteToUnit(alphaByte);
+            tint.r = full;
             break;
         case NAV_MAP_STAR_TINT_GREEN:
-            // Green full.
-            colour.Ambient.g = 1.0f;
-            colour.Ambient.r = NavMapByteToUnit(tintByte);
-            colour.Ambient.b = colour.Ambient.r;
-            colour.DiffuseAlpha = NavMapByteToUnit(alphaByte);
+            tint.g = full;
             break;
         case NAV_MAP_STAR_TINT_BLUE:
-            // Blue full.
-            colour.Ambient.b = 1.0f;
-            colour.Ambient.r = NavMapByteToUnit(tintByte);
-            colour.Ambient.g = colour.Ambient.r;
-            colour.DiffuseAlpha = NavMapByteToUnit(alphaByte);
+            tint.b = full;
             break;
         case NAV_MAP_STAR_TINT_CYAN:
-            // Green and blue full.
-            colour.Ambient.g = 1.0f;
-            colour.Ambient.b = 1.0f;
-            colour.Ambient.r = NavMapByteToUnit(tintByte);
-            colour.DiffuseAlpha = NavMapByteToUnit(alphaByte);
+            tint.g = full;
+            tint.b = full;
             break;
         case NAV_MAP_STAR_TINT_MAGENTA:
-        {
-            // {0xff, tint, 0xff, alpha} packed, then every byte
-            // scaled back (so red / blue are 255 * (1/255), not a literal 1.0).
-            unsigned char const rgba[4] = {0xff, tintByte, 0xff, alphaByte};
-            colour.Ambient.r = NavMapByteToUnit(rgba[0]);
-            colour.Ambient.g = NavMapByteToUnit(rgba[1]);
-            colour.Ambient.b = NavMapByteToUnit(rgba[2]);
-            colour.DiffuseAlpha = NavMapByteToUnit(rgba[3]);
+            tint.r = full;
+            tint.b = full;
             break;
-        }
         case NAV_MAP_STAR_TINT_YELLOW:
-        {
-            // {0xff, 0xff, tint, alpha}.
-            unsigned char const rgba[4] = {0xff, 0xff, tintByte, alphaByte};
-            colour.Ambient.r = NavMapByteToUnit(rgba[0]);
-            colour.Ambient.g = NavMapByteToUnit(rgba[1]);
-            colour.Ambient.b = NavMapByteToUnit(rgba[2]);
-            colour.DiffuseAlpha = NavMapByteToUnit(rgba[3]);
+            tint.r = full;
+            tint.g = full;
             break;
-        }
-        case NAV_MAP_STAR_TINT_GREY:
-        {
-            // {tint, tint, tint, alpha} through SetColor.
-            ColorRGBA8 const grey = {tintByte, tintByte, tintByte, alphaByte};
-            item->Mesh.SetColor(grey);
-            break;
-        }
         default:
-            // Above NAV_MAP_STAR_TINT_GREY -- untouched.
+            // NAV_MAP_STAR_TINT_GREY has no full channel.
             break;
         }
+        item->Mesh.SetColor(tint);
     }
 
     // PlaceItems: a NAV_MAP_ITEM_PLAYER item's mesh swapped for Name (the holder released, then
@@ -208,8 +158,7 @@ namespace
         Vector ray;
         Win3DGetMouseRay(&ray);
         record->WorldPos[0] = ray.x;
-        record->WorldPos[1] = (float)((double)ray.y -
-                                                 (double)NAV_MAP_HOVER_DROP);
+        record->WorldPos[1] = ray.y - NAV_MAP_HOVER_DROP;
         record->WorldPos[2] = ray.z;
         record->HalfExtents[0] = 0.0f;
         record->HalfExtents[1] = 0.0f;
@@ -380,16 +329,9 @@ void CNNNavMap::PlayerMapPosition(Vector* outPos, float* outHeading)
             if (system->GetID() != GetPlayerStarSystemID())
                 continue;
             Vector const* const pos = system->GetPos();
-            *outPos = *pos;
-            outPos->z = (float)((double)outPos->y *
-                                               (double)g_NavMapUniverseMarkerScale -
-                                           (double)g_NavMapUniverseOffset);
-            outPos->y = 0.0f;
-            outPos->x = (float)((double)outPos->x *
-                                               (double)g_NavMapUniverseMarkerScale -
-                                           (double)g_NavMapUniverseOffset);
-            outPos->z = (float)((double)outPos->z +
-                                           (double)g_NavMapUniverseLift);
+            float const z = pos->y * g_NavMapUniverseMarkerScale - g_NavMapUniverseOffset;
+            *outPos = {pos->x * g_NavMapUniverseMarkerScale - g_NavMapUniverseOffset, 0.0f,
+                       z + g_NavMapUniverseLift};
             return;
         }
         return;
@@ -416,44 +358,16 @@ void CNNNavMap::PlayerMapPosition(Vector* outPos, float* outHeading)
     }
     else
     {
-        // In space -- the heading from the orientation's third column
-        // (m[0][2], m[2][2]) normalised, in degrees, wrapped into [0, 360).
+        // In space -- the direction of the orientation's third column (m[0][2], m[2][2]) on the
+        // map, in degrees from 0 to 360.
         float const* const orientation = GetPlayerLastOrientation();
-        double const axisX = (double)orientation[2];
-        double const axisZ = (double)orientation[8];
-        double const invLength = 1.0 / sqrt(axisZ * axisZ + axisX * axisX);
-        float const x = (float)(axisX * invLength);
-        float const y = (float)(axisZ * invLength);
-        double heading =
-            -(double)HUDVectorAngle(x, y) * (double)NAV_MAP_RAD_TO_DEG;
-        *outHeading = (float)heading;
-        // x87: only "less than 0" enters the loop (the compare runs on the
-        // unrounded value).
-        if (heading < 0.0)
-        {
-            do
-            {
-                heading += (double)NAV_MAP_FULL_TURN;
-            } while (heading < 0.0);
-            *outHeading = (float)heading;
-        }
-        // x87: greater or equal (not unordered) enters the loop.
-        double wrapped = (double)(*outHeading);
-        if (wrapped >= (double)NAV_MAP_FULL_TURN)
-        {
-            do
-            {
-                wrapped -= (double)NAV_MAP_FULL_TURN;
-            } while (wrapped >= (double)NAV_MAP_FULL_TURN);
-            *outHeading = (float)wrapped;
-        }
+        *outHeading = -HUDVectorAngle(orientation[2], orientation[8]) * NAV_MAP_RAD_TO_DEG;
+        if (*outHeading < 0.0f)
+            *outHeading += NAV_MAP_FULL_TURN;
     }
 
     // Scaled by the system's navMapScale.
-    double const scale = (double)m_SystemScale;
-    outPos->x = (float)(scale * (double)outPos->x);
-    outPos->y = (float)(scale * (double)outPos->y);
-    outPos->z = (float)(scale * (double)outPos->z);
+    *outPos *= m_SystemScale;
 }
 
 // ----------------------------------------------------------------------------------------
@@ -466,20 +380,15 @@ void CNNNavMap::AnimateItems()
 {
     float const dt = (float)GetClientFrameTimeCapped();
 
-    // The highlight timer. x87: the re-arm is skipped when the
-    // timer is still greater than 0 (or unordered); <= 0 re-arms it.
-    double remaining = (double)m_PulseTimer;
+    // The highlight moves to another star when its time is up.
     if (g_NavMapStarHighlightMoves)
-        remaining -= (double)dt;
-    m_PulseTimer = (float)remaining;
-    if (remaining <= 0.0)
+        m_PulseTimer -= dt;
+    if (m_PulseTimer <= 0.0f)
     {
         int const delay =
             rand() * NAV_MAP_PULSE_DELAY_SPREAD_MS / (RAND_MAX + 1) + NAV_MAP_PULSE_DELAY_MIN_MS;
         int const itemCount = (int)m_Items.size();
-        m_PulseTimer = static_cast<float>((double)(unsigned)delay *
-                                            (double)NAV_MAP_MILLI +
-                                        (double)m_PulseTimer);
+        m_PulseTimer += (float)delay * NAV_MAP_MILLI;
         m_PulseIndex = rand() * itemCount * 3 / (RAND_MAX + 1);
     }
 
@@ -490,49 +399,39 @@ void CNNNavMap::AnimateItems()
         if (!item->Shown || item->Kind != NAV_MAP_ITEM_SOLAR)
             continue;
 
-        // The phase advances and wraps while it is above 1 (the compare
-        // runs on the unrounded sum; only the final value is stored).
-        double phase = (double)dt * (double)item->PulseRate + (double)item->PulsePhase;
-        item->PulsePhase = (float)phase;
-        if (phase > 1.0)
-        {
-            do
-            {
-                phase -= 1.0;
-            } while (phase > 1.0);
-            item->PulsePhase = (float)phase;
-        }
+        item->PulsePhase += dt * item->PulseRate;
+        while (item->PulsePhase > 1.0f)
+            item->PulsePhase -= 1.0f;
 
-        // A triangle wave, 0 -> 1 -> 0 over one phase (x87:
-        // only "less than 0.5" keeps the phase itself).
-        double tri;
-        if (item->PulsePhase < 0.5f)
-            tri = (double)item->PulsePhase;
-        else
-            tri = 1.0 - (double)item->PulsePhase;
-        double const wave = tri + tri;
+        // A triangle wave, 0 -> 1 -> 0 over one phase.
+        float const phase = item->PulsePhase;
+        float const wave = 2.0f * (phase < 0.5f ? phase : 1.0f - phase);
+        item->Size = item->RestSize + NAV_MAP_PULSE_SWING * wave;
 
-        item->Size = static_cast<float>(NAV_MAP_PULSE_SWING * wave + (double)item->RestSize);
-
-        // Alpha = min(level * 4, 255), 255 for every other item;
-        // the tint = level + 191 (truncated to a byte).
-        int const level = (int)(wave * (double)NAV_MAP_PULSE_ALPHA_SCALE);
-        int alpha = level * 4;
-        if (alpha > 0xff)
-            alpha = 0xff;
-        int const tint = (int)((double)level + (double)NAV_MAP_PULSE_BASE);
-        if (m_PulseIndex != index)
-            alpha = 0xff;
-        unsigned char const tintByte = (unsigned char)tint;
-        unsigned char const alphaByte = (unsigned char)alpha;
-
-        ApplyStarTint(item, tintByte, alphaByte);
+        // Only the highlighted star also pulses its alpha.
+        int const level = (int)(wave * NAV_MAP_PULSE_LEVELS);
+        int alpha = 0xff;
+        if (m_PulseIndex == index && level * 4 < alpha)
+            alpha = level * 4;
+        ApplyStarTint(item, (unsigned char)(level + NAV_MAP_PULSE_BASE), (unsigned char)alpha);
     }
 }
 
 // ----------------------------------------------------------------------------------------
 // Group positions
 // ----------------------------------------------------------------------------------------
+
+// Helpers local to this file.
+namespace
+{
+    // Whether all three components lie within 128 of the origin.
+    bool IsNearOrigin(Vector const& pos)
+    {
+        float const NEAR_ORIGIN = 128.0f;
+        return fabsf(pos.x) < NEAR_ORIGIN && fabsf(pos.y) < NEAR_ORIGIN &&
+               fabsf(pos.z) < NEAR_ORIGIN;
+    }
+} // namespace
 
 // Replace the group markers, using base positions for docked members and dropping near-origin entries.
 // Retail: 0x0048d8a0
@@ -552,19 +451,15 @@ void NavMapSetGroupPositions(void const* data, unsigned int size)
         count = (int)maxCount;
     NavMapGroupMember const* record = reinterpret_cast<NavMapGroupMember const*>(
         static_cast<unsigned char const*>(data) + sizeof(int));
-    double const NEAR_ORIGIN = 128.0;
     for (int index = 0; index < count; ++index, ++record)
     {
         NavMapGroupMember member;
         if (record->BaseID != 0)
         {
-            // Docked -- the base's position. The member is kept unless all three
-            // components lie within 128 of the origin (an unordered compare keeps it).
+            // Docked -- the base's position.
             Vector pos;
             NavMapBasePosition(&pos, record->BaseID, record->SystemID);
-            if ((fabs((double)pos.x) < NEAR_ORIGIN) &&
-                (fabs((double)pos.y) < NEAR_ORIGIN) &&
-                (fabs((double)pos.z) < NEAR_ORIGIN))
+            if (IsNearOrigin(pos))
                 continue;
 
             member.Pos = pos;
@@ -575,10 +470,8 @@ void NavMapSetGroupPositions(void const* data, unsigned int size)
             continue;
         }
 
-        // In space -- the record's own position under the same 128.0 test.
-        if ((fabs((double)record->Pos.x) < NEAR_ORIGIN) &&
-            (fabs((double)record->Pos.y) < NEAR_ORIGIN) &&
-            (fabs((double)record->Pos.z) < NEAR_ORIGIN))
+        // In space -- the record's own position.
+        if (IsNearOrigin(record->Pos))
             continue;
 
         member.Pos = record->Pos;
@@ -599,11 +492,10 @@ int CNNNavMap::GroupMemberAt(Vector const* mapPos)
     int const count = (int)g_NavMapGroupPositions.size();
 
     // The pick radius m_ShipMarkerSize / max(m_ZoomScale / 2, 1) * 1.05, squared.
-    double half = (double)m_ZoomScale * 0.5;
+    double half = m_ZoomScale * 0.5;
     if (half < 1.0)
         half = 1.0;
-    double const radius =
-        (double)m_ShipMarkerSize / half * (double)NAV_MAP_PICK_MARGIN;
+    double const radius = m_ShipMarkerSize / half * NAV_MAP_PICK_MARGIN;
     float const radius2 = (float)(radius * radius);
 
     for (int index = 0; index < count; ++index)
@@ -611,10 +503,10 @@ int CNNNavMap::GroupMemberAt(Vector const* mapPos)
         NavMapGroupMember const& member = g_NavMapGroupPositions[(size_t)index];
         if (member.SystemID != m_CurrentSystem->GetID())
             continue;
-        double const dx = (double)mapPos->x - (double)member.Pos.x;
-        double const dy = (double)mapPos->y - (double)member.Pos.y;
-        double const dz = (double)mapPos->z - (double)member.Pos.z;
-        if (dx * dx + dz * dz + dy * dy <= (double)radius2)
+        double const dx = (double)mapPos->x - member.Pos.x;
+        double const dy = (double)mapPos->y - member.Pos.y;
+        double const dz = (double)mapPos->z - member.Pos.z;
+        if (dx * dx + dz * dz + dy * dy <= radius2)
             return member.RepID;
     }
     return NO_GROUP_MEMBER;
@@ -696,15 +588,13 @@ bool CNNNavMap::MapPointUnderCursor(Vector* outMapPos)
         // map units.
         Vector ray;
         AsCamera(&m_Camera)->Unproject(&ray, screenX, screenY);
-        double const k = NAV_MAP_PLANE_DEPTH / (double)ray.z;
-        double const rayX = (double)ray.x * k;
-        double const rayY = (double)ray.y * k;
-        float const v = (float)(-(rayY / ((double)m_MapSize.y * 0.5)));
-        outMapPos->x = (float)(rayX / ((double)m_MapSize.x * 0.5) *
-                                          (double)m_MapExtentX);
+        double const k = NAV_MAP_PLANE_DEPTH / ray.z;
+        double const rayX = ray.x * k;
+        double const rayY = ray.y * k;
+        float const v = (float)(-(rayY / (m_MapSize.y * 0.5)));
+        outMapPos->x = (float)(rayX / (m_MapSize.x * 0.5) * m_MapExtentX);
         outMapPos->y = 0.0f;
-        outMapPos->z = (float)((double)v *
-                                          (double)m_MapExtentZ);
+        outMapPos->z = v * m_MapExtentZ;
         return true;
     }
     if (m_ViewMode != NAV_MAP_VIEW_SYSTEM_ZOOMED)
@@ -714,33 +604,27 @@ bool CNNNavMap::MapPointUnderCursor(Vector* outMapPos)
     // the pan, back to map units.
     Vector ray;
     AsCamera(&m_Camera)->Unproject(&ray, screenX, screenY);
-    double const k = NAV_MAP_PLANE_DEPTH / (double)ray.z;
-    double const rayX = (double)ray.x * k;
-    float const rayY = (float)((double)ray.y * k);
-    double const u = rayX / ((double)m_MapSize.x * 0.5) * 0.5 + 0.5;
-    double const v = -1.0 / ((double)m_MapSize.y * 0.5) * (double)rayY *
-                         0.5 +
-                     0.5;
-    double const invZoom = 1.0 / (double)m_ZoomScale;
-    float const zoomedX = (float)((double)m_MapSize.x * invZoom);
-    float const zoomedY = (float)((double)m_MapSize.y * invZoom);
-    float const fracX = (float)(u * (double)zoomedX);
-    float const halfZoomedY = (float)((double)zoomedY * 0.5);
-    double const localX = (double)fracX - (double)zoomedX * 0.5;
-    float const localY = (float)(v * (double)zoomedY -
-                                            (double)halfZoomedY);
-    float const negPanY = -m_PanOffset.y;
-    double const pannedX = localX - (double)m_PanOffset.x;
-    double const pannedY = (double)localY - (double)negPanY;
-    float const halfY = (float)((double)m_MapSize.y * 0.5);
-    float const sumX = (float)((double)m_MapSize.x * 0.5 + pannedX);
-    double const sumY = (double)halfY + pannedY;
-    double const fracY = sumY / (double)m_MapSize.y;
-    outMapPos->x = (float)(
-        (((double)sumX / (double)m_MapSize.x) * 2.0 - 1.0) *
-        (double)m_MapExtentX);
+    double const k = NAV_MAP_PLANE_DEPTH / ray.z;
+    double const rayX = ray.x * k;
+    float const rayY = (float)(ray.y * k);
+    double const u = rayX / (m_MapSize.x * 0.5) * 0.5 + 0.5;
+    double const v = -1.0 / (m_MapSize.y * 0.5) * rayY * 0.5 + 0.5;
+    double const invZoom = 1.0 / m_ZoomScale;
+    float const zoomedX = (float)(m_MapSize.x * invZoom);
+    float const zoomedY = (float)(m_MapSize.y * invZoom);
+    float const fracX = (float)(u * zoomedX);
+    float const halfZoomedY = zoomedY * 0.5f;
+    double const localX = fracX - zoomedX * 0.5;
+    float const localY = (float)(v * zoomedY - halfZoomedY);
+    double const pannedX = localX - m_PanOffset.x;
+    double const pannedY = (double)localY + m_PanOffset.y;
+    float const halfY = m_MapSize.y * 0.5f;
+    float const sumX = (float)(m_MapSize.x * 0.5 + pannedX);
+    double const sumY = halfY + pannedY;
+    double const fracY = sumY / m_MapSize.y;
+    outMapPos->x = (float)(((double)sumX / m_MapSize.x * 2.0 - 1.0) * m_MapExtentX);
     outMapPos->y = 0.0f;
-    outMapPos->z = (float)((fracY * 2.0 - 1.0) * (double)m_MapExtentZ);
+    outMapPos->z = (float)((fracY * 2.0 - 1.0) * m_MapExtentZ);
     return true;
 }
 
@@ -756,39 +640,14 @@ bool CNNNavMap::CursorRayPoint(Vector* outPoint)
     if (!ContainsCursor(mouseX, mouseY))
         return false;
 
-    // The cursor on the Win3D camera's near plane, turned by the camera
-    // (a copy of its orientation).
-    CSpaceCamera const* const cam = Win3DGetCamera();
-    Vector local;
-    local.x = (float)(((double)screenX -
-                                  (double)cam->ScreenCenterX) /
-                                 (double)cam->XScale *
-                                 (double)cam->ZNear);
-    local.y = (float)(((double)screenY -
-                                  (double)cam->ScreenCenterY) /
-                                 (double)cam->YScale *
-                                 (double)cam->ZNear);
-    local.z = -cam->ZNear;
-    Matrix orientation = cam->WorldXform.rotation;
-    Vector const turned = RotateVector(orientation, local);
-
-    // Scaled onto this control's depth (Offset z + Position z), moved by
-    // (0.0025, -0.001) and made relative to Offset + Position in x / y; z is 0.
-    double const k = ((double)Offset.z + (double)Placement.translation.z) /
-                     (double)turned.z;
-    float const x = (float)((double)turned.x * k);
-    float const y = (float)((double)turned.y * k);
-    double const originX = (double)Placement.translation.x + (double)Offset.x;
-    float const originY = (float)((double)Offset.y +
-                                             (double)Placement.translation.y);
-    outPoint->x = (float)((double)x +
-                                     (double)NAV_MAP_RAY_OFFSET_X);
-    outPoint->y = (float)((double)y -
-                                     (double)NAV_MAP_RAY_OFFSET_Y);
-    outPoint->x = (float)((double)outPoint->x - originX);
-    outPoint->y = (float)((double)outPoint->y -
-                                     (double)originY);
-    outPoint->z = 0.0f;
+    // The cursor's ray to this control's depth, moved by (0.0025, -0.001) and made relative to
+    // the control in x / y.
+    Vector ray;
+    AsCamera(Win3DGetCamera())->Unproject(&ray, screenX, screenY);
+    Vector const origin = Offset + Placement.translation;
+    float const k = origin.z / ray.z;
+    *outPoint = {ray.x * k + NAV_MAP_RAY_OFFSET_X - origin.x,
+                 ray.y * k - NAV_MAP_RAY_OFFSET_Y - origin.y, 0.0f};
     return true;
 }
 
@@ -804,28 +663,28 @@ NavMapItem* CNNNavMap::ItemAt(Vector const* mapPos, bool skipWaypoints)
             continue;
 
         // The distance in the XZ plane, squared.
-        double const dx = (double)mapPos->x - (double)item->Position.x;
-        double const dz = (double)mapPos->z - (double)item->Position.z;
+        double const dx = (double)mapPos->x - item->Position.x;
+        double const dz = (double)mapPos->z - item->Position.z;
         double const dist2 = dz * dz + dx * dx;
 
         // The pick radius -- a universe-view system's is 1.5 x; the markers
         // (player, waypoint and best-path kinds) shrink with the zoom (over max(m_ZoomScale / 2, 1)), the rest follow
         // m_SystemScale; then the 1.05 margin.
-        double radius = (double)item->Size;
+        double radius = item->Size;
         if ((item->Type & OBJ_SUN) != 0)
-            radius *= (double)NAV_MAP_SYSTEM_PICK_SCALE;
+            radius *= NAV_MAP_SYSTEM_PICK_SCALE;
         if (item->Kind == NAV_MAP_ITEM_PLAYER || item->Kind == NAV_MAP_ITEM_WAYPOINT || item->Kind == NAV_MAP_ITEM_BEST_PATH)
         {
-            double half = (double)m_ZoomScale * 0.5;
+            double half = m_ZoomScale * 0.5;
             if (half < 1.0)
                 half = 1.0;
             radius /= half;
         }
         else
         {
-            radius *= (double)m_SystemScale;
+            radius *= m_SystemScale;
         }
-        radius *= (double)NAV_MAP_PICK_MARGIN;
+        radius *= NAV_MAP_PICK_MARGIN;
 
         if (dist2 <= radius * radius)
             return item;
@@ -915,13 +774,13 @@ bool CNNNavMap::RefreshPlayerWaypointItems()
         {
             NavMapItem* const item =
                 AddItem(NAV_MAP_ITEM_WAYPOINT, 0, 0.0f, 0.0f, 0.0f,
-                        (float)((double)m_WaypointMarkerSize + (double)m_WaypointMarkerSize),
+                        2.0f * m_WaypointMarkerSize,
                         "NAV_waypointdiamond", IDS_NAV_MAP_WAYPOINT, 0, 0.0f, 0, 0);
             m_WaypointItems[index] = item;
             item->Variant = index + 1;
             item->Ordinal = index + 1;
             item->Shown = true;
-            NavMapTintFromPalette(item, g_NNPaletteViolet);
+            item->Mesh.SetColor(g_NNPaletteViolet);
         }
 
         NavMapItem* const item = m_WaypointItems[index];
@@ -940,11 +799,7 @@ bool CNNNavMap::RefreshPlayerWaypointItems()
             number = 0;
         item->Shown = true;
         item->Ordinal = record->AutoID;
-        double const scale = (double)m_SystemScale;
-        Vector const pos = {(float)(scale * (double)record->Pos.x),
-                            (float)(scale * (double)record->Pos.y),
-                            (float)(scale * (double)record->Pos.z)};
-        // x87: any component not equal (or unordered) moves the marker.
+        Vector const pos = record->Pos * m_SystemScale;
         if ((item->Position.x == pos.x) && (item->Position.y == pos.y) &&
             (item->Position.z == pos.z) && item->Variant == number)
             continue;
@@ -973,12 +828,12 @@ bool CNNNavMap::RefreshBestPathItems(bool& outPathChanged)
         {
             NavMapItem* const item =
                 AddItem(NAV_MAP_ITEM_BEST_PATH, 0, 0.0f, 0.0f, 0.0f,
-                        (float)((double)m_WaypointMarkerSize + (double)m_WaypointMarkerSize),
+                        2.0f * m_WaypointMarkerSize,
                         "NAV_waypointdiamond", IDS_NAV_MAP_WAYPOINT, 0, 0.0f, 0, 0);
             m_BestPathItems[index] = item;
             item->Shown = false;
             outPathChanged = true;
-            NavMapTintFromPalette(item, g_NNPaletteViolet);
+            item->Mesh.SetColor(g_NNPaletteViolet);
         }
 
         NavMapItem* const item = m_BestPathItems[index];
@@ -1015,15 +870,12 @@ bool CNNNavMap::RefreshBestPathItems(bool& outPathChanged)
         }
 
         item->Shown = true;
-        double const scale = (double)m_SystemScale;
-        float const scaled[3] = {(float)((double)pos.x * scale),
-                                 (float)((double)pos.y * scale),
-                                 (float)((double)pos.z * scale)};
-        if ((item->Position.x == scaled[0]) && (item->Position.y == scaled[1]) &&
-            (item->Position.z == scaled[2]))
+        Vector const scaled = pos * m_SystemScale;
+        if ((item->Position.x == scaled.x) && (item->Position.y == scaled.y) &&
+            (item->Position.z == scaled.z))
             continue;
 
-        item->Position = {scaled[0], scaled[1], scaled[2]};
+        item->Position = scaled;
         moved = true;
         outPathChanged = true;
     }
@@ -1128,26 +980,6 @@ void CNNNavMap::ClampPlayerMarker(NavMapItem* item)
 // Retail: 0x00496600
 void CNNNavMap::PlaceItems()
 {
-    // The zoomed frame in x / y -- its size (m_MapSize * m_ZoomScale) and its corner (the pan
-    // scaled, less the half size scaled), with float stores.
-    double const zoom = (double)m_ZoomScale;
-    float const zoomLess1 = (float)(zoom - 1.0);
-    float const negHalfX = (float)(-((double)m_MapSize.x * 0.5));
-    float const negHalfY = (float)(-((double)m_MapSize.y * 0.5));
-    float const growX = (float)((double)m_MapSize.x * 0.5 *
-                                           (double)zoomLess1);
-    double const growY = (double)m_MapSize.y * 0.5 * (double)zoomLess1;
-    float const cornerX0 = (float)((double)negHalfX -
-                                              (double)growX);
-    float const cornerY0 = (float)((double)negHalfY - growY);
-    float const panY = (float)((double)m_PanOffset.y * zoom);
-    float const originX = (float)((double)m_PanOffset.x * zoom +
-                                             (double)cornerX0);
-    float const originY = (float)((double)panY +
-                                             (double)cornerY0);
-    float const frameX = (float)((double)m_MapSize.x * zoom);
-    float const frameY = (float)((double)m_MapSize.y * zoom);
-
     IEngine* const engine = DALib::g_Engine;
     for (NavMapItem* const item : m_Items)
     {
@@ -1174,76 +1006,29 @@ void CNNNavMap::PlaceItems()
                 item->Position.z = -m_MapExtentZ;
         }
 
-        // The item's place in the zoomed frame, at the item depth.
-        float const twiceExtZ = (float)((double)m_MapExtentZ +
-                                                   (double)m_MapExtentZ);
-        double const u = ((double)item->Position.x + (double)m_MapExtentX) /
-                         ((double)m_MapExtentX + (double)m_MapExtentX);
-        double const v = ((double)m_MapExtentZ + (double)item->Position.z) /
-                         (double)twiceExtZ;
-        Vector place;
-        place.x = (float)((double)originX + u * (double)frameX);
-        place.y = (float)((double)originY +
-                                      (1.0 - v) * (double)frameY);
-
-        // The size -- the markers (player, waypoint and best-path kinds) shrink with the zoom
-        // (during a zoom from the start distance to the end one), the rest follow m_SystemScale.
-        double size = (double)item->Size;
+        // The markers (player, waypoint and best-path kinds) shrink with the zoom, the rest
+        // follow m_SystemScale.
+        float size = item->Size;
         if (kind == NAV_MAP_ITEM_PLAYER || kind == NAV_MAP_ITEM_WAYPOINT || kind == NAV_MAP_ITEM_BEST_PATH)
-        {
-            if (m_Transition && !m_ViewSwitch)
-            {
-                double halfFrom = (double)m_MapExtentX /
-                                  (double)m_ZoomDistance * 0.5;
-                if (halfFrom < 1.0)
-                    halfFrom = 1.0;
-                double const sizeFrom = size / halfFrom;
-                double halfTo = (double)m_MapExtentX /
-                                ((double)m_TransitionDelta.z +
-                                 (double)m_ZoomDistance) *
-                                0.5;
-                if (halfTo < 1.0)
-                    halfTo = 1.0;
-                size = (size / halfTo - sizeFrom) * (double)m_TransitionEase + sizeFrom;
-            }
-            else
-            {
-                double half = zoom * 0.5;
-                if (half < 1.0)
-                    half = 1.0;
-                size = size / half;
-            }
-        }
+            size = MarkerSize(size, m_Transition && !m_ViewSwitch);
         else
-        {
-            size *= (double)m_SystemScale;
-        }
-        size = size / (double)twiceExtZ * (double)frameX;
+            size *= m_SystemScale;
+        float meshScale =
+            size / (2.0f * m_MapExtentZ) * m_MapSize.x * m_ZoomScale * NAV_MAP_MESH_SCALE;
         if ((type & OBJ_SUN) != 0)
-            size *= (double)NAV_MAP_SYSTEM_MESH_SCALE;
-        float const meshScale = (float)(size * (double)NAV_MAP_MESH_SCALE);
-        place.z = NAV_MAP_ITEM_DEPTH;
+            meshScale *= NAV_MAP_SYSTEM_MESH_SCALE;
 
-        // The rotation about z by Heading (cos of the unrounded angle, sin
-        // of the float one), scaled, written back; then the
-        // position and UpdateInstance.
-        double const radians = (double)item->Heading * (double)DEGREES_TO_RADIANS_FLOAT;
-        float const radiansF = (float)radians;
-        Transform xform = *engine->GetInstanceTransform(item->Mesh.EngineInstance);
-        double const cosValue = cos(radians);
-        double const sinValue = sin((double)radiansF);
-        xform.rotation.e[0][2] = 0.0f;
-        xform.rotation.e[1][2] = 0.0f;
-        xform.rotation.e[2][0] = 0.0f;
-        xform.rotation.e[2][1] = 0.0f;
-        xform.rotation.e[2][2] = 1.0f;
-        xform.rotation.e[0][0] = (float)cosValue;
-        xform.rotation.e[0][1] = (float)(-sinValue);
-        xform.rotation.e[1][0] = (float)sinValue;
-        xform.rotation.e[1][1] = (float)cosValue;
-        xform.rotation = ScaleMatrix(xform.rotation, meshScale);
+        // Turned about z by the heading.
+        float const radians = item->Heading * DEGREES_TO_RADIANS_FLOAT;
+        float const cosValue = cosf(radians);
+        float const sinValue = sinf(radians);
+        Transform xform;
+        xform.rotation = ScaleMatrix(Matrix(cosValue, -sinValue, 0.0f,
+                                            sinValue, cosValue, 0.0f,
+                                            0.0f, 0.0f, 1.0f), meshScale);
+        xform.translation = FramePoint(item->Position);
+        xform.translation.z = NAV_MAP_ITEM_DEPTH;
         engine->SetInstanceMatrix(item->Mesh.EngineInstance, &xform);
-        engine->SetInstancePosition(item->Mesh.EngineInstance, &place);
         engine->UpdateInstance(item->Mesh.EngineInstance, 0, 0.0f);
 
         RefreshItemVisit(item);
@@ -1266,9 +1051,7 @@ namespace
     // The fade's alpha: (1 - Ease) * the palette's alpha byte, truncated.
     unsigned char NavMapFadeAlpha(float ease)
     {
-        int const paletteAlpha = NavMapPaletteAlpha();
-        return (unsigned char)(
-            (int)((1.0 - (double)ease) * (double)paletteAlpha));
+        return (unsigned char)((1.0f - ease) * (float)NavMapPaletteAlpha());
     }
 } // namespace
 
@@ -1297,45 +1080,12 @@ void CNNNavMap::CloseDistantObjectTools()
     Vector ray;
     if (!CursorRayPoint(&ray))
         return;
-    float const dx = (float)((double)ray.x - (double)m_ClickRayPos.x);
-    float const dy = (float)((double)ray.y - (double)m_ClickRayPos.y);
-    if ((double)dy * (double)dy + (double)dx * (double)dx > (double)NAV_MAP_TOOLS_CLOSE_DIST2)
+    Vector const moved = ray - m_ClickRayPos;
+    if (Dot(moved, moved) > NAV_MAP_TOOLS_CLOSE_DIST2)
     {
         m_ObjectToolsShown = false;
         HideObjectTools();
     }
-}
-
-void CNNNavMap::UpdateMapCorners()
-{
-    m_MapCorner0[0] = m_MapOrigin[0];
-    m_MapCorner0[1] = m_MapOrigin[1];
-    m_MapCorner0[2] = m_MapOrigin[2];
-    m_MapCorner1[0] = m_MapOrigin[0];
-    m_MapCorner1[1] = m_MapOrigin[1];
-    m_MapCorner1[2] = m_MapOrigin[2];
-    m_MapCorner1[0] = (float)((double)m_MapSize.x +
-                                       (double)m_MapCorner1[0]);
-    m_MapCorner2[0] = m_MapOrigin[0];
-    m_MapCorner2[1] = m_MapOrigin[1];
-    m_MapCorner2[2] = m_MapOrigin[2];
-    {
-        // The Vector built from the three rounded sums, then copied in.
-        float const x = (float)((double)m_MapCorner2[0] +
-                                           (double)m_MapSize.x);
-        float const y = (float)((double)m_MapCorner2[1] +
-                                           (double)m_MapSize.y);
-        float const z = (float)((double)m_MapCorner2[2] +
-                                           (double)m_MapSize.z);
-        m_MapCorner2[0] = x;
-        m_MapCorner2[1] = y;
-        m_MapCorner2[2] = z;
-    }
-    m_MapCorner3[0] = m_MapOrigin[0];
-    m_MapCorner3[1] = m_MapOrigin[1];
-    m_MapCorner3[2] = m_MapOrigin[2];
-    m_MapCorner3[1] = (float)((double)m_MapSize.y +
-                                       (double)m_MapCorner3[1]);
 }
 
 void CNNNavMap::BuildPendingSystemView()
@@ -1348,19 +1098,9 @@ void CNNNavMap::BuildPendingSystemView()
         return;
 
     g_NavMapRequestedPosFlag = false;
-    double const scale = (double)m_SystemScale;
-    g_NavMapRequestedPos.x =
-        (float)((double)g_NavMapRequestedPos.x * scale);
-    g_NavMapRequestedPos.y =
-        (float)((double)g_NavMapRequestedPos.y * scale);
-    g_NavMapRequestedPos.z =
-        (float)(scale * (double)g_NavMapRequestedPos.z);
-    m_ClickU = (float)(
-        ((double)g_NavMapRequestedPos.x + (double)m_MapExtentX) /
-        ((double)m_MapExtentX + (double)m_MapExtentX));
-    m_ClickV = (float)(
-        ((double)g_NavMapRequestedPos.z + (double)m_MapExtentZ) /
-        ((double)m_MapExtentZ + (double)m_MapExtentZ));
+    g_NavMapRequestedPos *= m_SystemScale;
+    m_ClickU = (g_NavMapRequestedPos.x + m_MapExtentX) / (2.0f * m_MapExtentX);
+    m_ClickV = (g_NavMapRequestedPos.z + m_MapExtentZ) / (2.0f * m_MapExtentZ);
     ZoomToClick();
 }
 
@@ -1402,18 +1142,11 @@ void CNNNavMap::OpenPendingSystem()
 
 void CNNNavMap::UpdateBlink()
 {
-    double blink = GetClientFrameTimeCapped() + (double)m_BlinkTimer;
-    m_BlinkTimer = (float)blink;
-    if (blink > BLINK_SECONDS)
+    m_BlinkTimer += (float)GetClientFrameTimeCapped();
+    while (m_BlinkTimer > BLINK_SECONDS)
     {
-        bool newBlink = m_Blink;
-        do
-        {
-            blink -= BLINK_SECONDS;
-            newBlink = !newBlink;
-        } while (blink > BLINK_SECONDS);
-        m_BlinkTimer = (float)blink;
-        m_Blink = newBlink;
+        m_BlinkTimer -= BLINK_SECONDS;
+        m_Blink = !m_Blink;
     }
 }
 
@@ -1439,7 +1172,6 @@ void CNNNavMap::Update()
     RefreshTeleportButton();
 
     CloseDistantObjectTools();
-    UpdateMapCorners();
     if (m_SystemViewPending && m_DrawnOnce)
         BuildPendingSystemView();
     if (!m_Transition && m_PendingSystem != nullptr)
@@ -1497,11 +1229,8 @@ void CNNNavMap::UpdateHoverTip()
     }
 
     // The smallest named, visited zone under the cursor (map units back to system units).
-    float const invScale = (float)(1.0 / (double)m_SystemScale);
-    Vector pos;
-    pos.x = (float)((double)mapPos.x * (double)invScale);
-    pos.y = (float)((double)invScale * (double)mapPos.y);
-    pos.z = (float)((double)invScale * (double)mapPos.z);
+    float const invScale = 1.0f / m_SystemScale;
+    Vector const pos = mapPos * invScale;
     Universe::IZone const* const zone =
         NavMapZoneAt(m_CurrentSystem, &pos, true, false, m_DebugShowAll);
     if (zone != nullptr)
@@ -1533,23 +1262,17 @@ bool CNNNavMap::UpdateDrag()
     }
     if (!m_Dragging)
         return false;
-    double const moveX = (double)(mouseX - m_DragMouseX) * 2.0 /
-                         (double)m_ScreenRectSize.x;
-    double const moveY = (double)(m_DragMouseY - mouseY) * 2.0 /
-                         (double)m_ScreenRectSize.y;
-    float const panScale = (float)(
-        (double)m_MapSize.x /
-        ((double)m_ZoomScale + (double)m_ZoomScale));
-    float const panX = (float)(moveX * (double)panScale);
-    double const panY = moveY * (double)panScale;
-    m_PanOffset.x = (float)((double)panX +
-                                      (double)m_PanOffset.x);
-    m_PanOffset.y = (float)(panY + (double)m_PanOffset.y);
+    double const moveX = (mouseX - m_DragMouseX) * 2.0 / m_ScreenRectSize.x;
+    double const moveY = (m_DragMouseY - mouseY) * 2.0 / m_ScreenRectSize.y;
+    float const panScale = m_MapSize.x / (2.0f * m_ZoomScale);
+    float const panX = (float)(moveX * panScale);
+    m_PanOffset.x += panX;
+    m_PanOffset.y = (float)(moveY * panScale + m_PanOffset.y);
 
     // Each bound only when strictly passed;
     // the upper one is tested only when the lower one was not.
-    float const halfX = (float)((double)m_MapSize.x * (double)g_NavMapZoomedPanLimit);
-    float const halfY = (float)((double)m_MapSize.y * (double)g_NavMapZoomedPanLimit);
+    float const halfX = m_MapSize.x * g_NavMapZoomedPanLimit;
+    float const halfY = m_MapSize.y * g_NavMapZoomedPanLimit;
     if (-halfX > m_PanOffset.x)
         m_PanOffset.x = -halfX;
     else if (m_PanOffset.x > halfX)
@@ -1573,37 +1296,22 @@ void CNNNavMap::UpdateScreenRect()
     // offset, at z -1.25) through the Win3D camera, floored; then this map's own camera takes
     // the Win3D camera's near / far / half fov and ScreenRect as its viewport.
     CSpaceCamera* const sceneCamera = Win3DGetCamera();
-    Vector corner;
-    corner.x = (float)((double)g_NavMapScreenRectOffset[0] +
-                                   (double)m_MapCorner0[0]);
-    corner.y = (float)((double)g_NavMapScreenRectOffset[1] +
-                                   (double)m_MapCorner2[1]);
-    corner.z = -1.25f;
+    Vector const end = m_MapOrigin + m_MapSize;
+    Vector const topLeft = {g_NavMapScreenRectOffset[0] + m_MapOrigin.x,
+                            g_NavMapScreenRectOffset[1] + end.y, -1.25f};
     AsCamera(sceneCamera)->Project(&m_ScreenRectMin.x, &m_ScreenRectMin.y, &m_ScreenRectMin.z,
-                                   &corner);
-    m_ScreenRectMin.x = (float)floor((double)m_ScreenRectMin.x);
-    m_ScreenRectMin.y = (float)floor((double)m_ScreenRectMin.y);
-    corner.x = (float)((double)g_NavMapScreenRectOffset[0] +
-                                   (double)m_MapCorner2[0]);
-    corner.y = (float)((double)g_NavMapScreenRectOffset[1] +
-                                   (double)m_MapCorner0[1]);
-    Vector bottomRight;
-    AsCamera(sceneCamera)->Project(&bottomRight.x, &bottomRight.y, &bottomRight.z, &corner);
-    bottomRight.x = (float)floor((double)bottomRight.x);
-    bottomRight.y = (float)floor((double)bottomRight.y);
-    m_ScreenRectSize.x = (float)((double)bottomRight.x -
-                                           (double)m_ScreenRectMin.x);
-    m_ScreenRectSize.y = (float)((double)bottomRight.y -
-                                           (double)m_ScreenRectMin.y);
-    m_ScreenRectSize.z = (float)((double)bottomRight.z -
-                                           (double)m_ScreenRectMin.z);
-    int viewport[4];
-    viewport[0] = (int)m_ScreenRectMin.x;
-    viewport[1] = (int)m_ScreenRectMin.y;
-    viewport[2] = (int)((double)m_ScreenRectSize.x +
-                                   (double)m_ScreenRectMin.x);
-    viewport[3] = (int)((double)m_ScreenRectSize.y +
-                                   (double)m_ScreenRectMin.y);
+                                   &topLeft);
+    m_ScreenRectMin.x = floorf(m_ScreenRectMin.x);
+    m_ScreenRectMin.y = floorf(m_ScreenRectMin.y);
+    Vector const bottomRight = {g_NavMapScreenRectOffset[0] + end.x,
+                                g_NavMapScreenRectOffset[1] + m_MapOrigin.y, -1.25f};
+    Vector rectEnd;
+    AsCamera(sceneCamera)->Project(&rectEnd.x, &rectEnd.y, &rectEnd.z, &bottomRight);
+    rectEnd.x = floorf(rectEnd.x);
+    rectEnd.y = floorf(rectEnd.y);
+    m_ScreenRectSize = rectEnd - m_ScreenRectMin;
+    int const viewport[4] = {(int)m_ScreenRectMin.x, (int)m_ScreenRectMin.y, (int)rectEnd.x,
+                             (int)rectEnd.y};
     m_Camera.ZNear = sceneCamera->ZNear;
     m_Camera.ZFar = sceneCamera->ZFar;
     m_Camera.SetHalfFovX(sceneCamera->HalfFovXDeg);
@@ -1624,7 +1332,6 @@ bool CNNNavMap::UpdateMarkers()
             Vector pos;
             float heading = 0.0f;
             PlayerMapPosition(&pos, &heading);
-            // x87: any difference (or unordered) moves the marker.
             if (!(pos.x == m_PlayerItem->Position.x) || !(pos.y == m_PlayerItem->Position.y) ||
                 !(pos.z == m_PlayerItem->Position.z) || !(m_PlayerItem->Heading == heading))
             {
@@ -1698,52 +1405,33 @@ bool CNNNavMap::FinishTransition()
 bool CNNNavMap::UpdateTransition(float frameTime, bool* rebuild)
 {
     // A zoom sets *rebuild so Update places the markers again.
-    double const time = (double)frameTime + (double)m_TransitionTime;
-    m_TransitionTime = (float)time;
-    // x87: still running while less (or unordered).
-    if (time >= (double)m_TransitionDuration && !FinishTransition())
+    m_TransitionTime += frameTime;
+    if (m_TransitionTime >= m_TransitionDuration && !FinishTransition())
         return false;
 
-    // Ease = 1 - (cos(pi t / T) + 1) / 2.
-    float const ease = (float)(
-        1.0 - (cos((double)m_TransitionTime /
-                   (double)m_TransitionDuration * (double)PI_FLOAT) +
-               1.0) *
-                  0.5);
+    // From 0 to 1 along half a cosine wave.
+    float const ease = 0.5f - 0.5f * cosf(m_TransitionTime / m_TransitionDuration * PI_FLOAT);
     m_TransitionEase = ease;
     if (m_ViewSwitch)
     {
         // A view switch fades the texts (out, then -- on the way into
         // the target view -- back in); nothing moves.
         if (m_TransitionView == m_ViewMode)
-            m_TransitionEase = (float)(1.0 - (double)ease);
+            m_TransitionEase = 1.0f - ease;
         TintTexts(NavMapFadeAlpha(m_TransitionEase), true);
     }
     else
     {
         // A zoom pans / scales towards the target.
-        m_PanOffset.x = (float)((double)ease *
-                                          (double)m_TransitionDelta.x);
-        m_PanOffset.y = (float)((double)ease *
-                                          (double)m_TransitionDelta.y);
-        m_PanOffset.z = (float)((double)ease *
-                                          (double)m_TransitionDelta.z);
+        m_PanOffset = m_TransitionStart + m_TransitionDelta * ease;
+        m_PanOffset.z = m_TransitionStart.z;
+        m_ZoomScale = m_MapExtentX / (m_ZoomDistance + m_TransitionDelta.z * ease);
         *rebuild = true;
-        double const distance =
-            (double)m_ZoomDistance + (double)m_PanOffset.z;
-        m_PanOffset.z = 0.0f;
-        m_ZoomScale = (float)((double)m_MapExtentX / distance);
-        m_PanOffset.x = (float)((double)m_PanOffset.x +
-                                          (double)m_TransitionStart.x);
-        m_PanOffset.y = (float)((double)m_PanOffset.y +
-                                          (double)m_TransitionStart.y);
-        m_PanOffset.z = (float)((double)m_PanOffset.z +
-                                          (double)m_TransitionStart.z);
         if (m_TransitionView != NAV_MAP_VIEW_UNIVERSE)
         {
             if (m_ViewMode == NAV_MAP_VIEW_SYSTEM_ZOOMED)
             {
-                SetMapMeshTransform(m_ViewMode, (float)(1.0 - (double)ease));
+                SetMapMeshTransform(m_ViewMode, 1.0f - ease);
                 SetMapMeshTransform(m_TransitionView, ease);
             }
             else if (m_ViewMode == NAV_MAP_VIEW_SYSTEM)
@@ -1769,10 +1457,8 @@ void CNNNavMap::UpdateTimers()
     }
     if (m_NoBestPathTimer > 0.0f)
     {
-        double const left = (double)m_NoBestPathTimer - GetClientFrameTimeCapped();
-        m_NoBestPathTimer = (float)left;
-        // x87: hidden once less or equal (not while greater or unordered).
-        if (left <= 0.0)
+        m_NoBestPathTimer -= (float)GetClientFrameTimeCapped();
+        if (m_NoBestPathTimer <= 0.0f)
         {
             m_NoBestPathText->Hide();
             m_NoBestPathTimer = 0.0f;
@@ -1782,12 +1468,11 @@ void CNNNavMap::UpdateTimers()
     // In multiplayer the group's positions are asked for every g_NavMapGroupPollSeconds
     // (RequestGroupPositions with one zero dword).
     {
-        double const poll = GetClientFrameTimeCapped() + (double)m_GroupPollTimer;
+        double const poll = GetClientFrameTimeCapped() + m_GroupPollTimer;
         m_GroupPollTimer = (float)poll;
-        if (poll > (double)g_NavMapGroupPollSeconds)
+        if (poll > g_NavMapGroupPollSeconds)
         {
-            m_GroupPollTimer =
-                (float)(poll - (double)g_NavMapGroupPollSeconds);
+            m_GroupPollTimer = (float)(poll - g_NavMapGroupPollSeconds);
             if (!SinglePlayer())
             {
                 unsigned zero = 0;
