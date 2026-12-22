@@ -174,7 +174,7 @@ bool CNNRolloverControl::ProcessMessage(unsigned msg, unsigned /*param2*/, unsig
 // Retail: 0x004b5600
 void CNNRolloverControl::TickRollover(double deltaSeconds)
 {
-    if (GetClientMouseCursorDrawFlag() == 0)
+    if (!GetClientMouseCursorDrawFlag())
     {
         Flags &= ~WIN3D_VISIBLE;
         m_HoldSeconds = 0.0f;
@@ -236,7 +236,7 @@ void CNNRolloverControl::FeedHover(ToolTipHoverInfo const* info)
 {
     if (info->IDsAlt == 0)
         return;
-    if (GetClientMouseCursorDrawFlag() == 0)
+    if (!GetClientMouseCursorDrawFlag())
     {
         Flags &= ~WIN3D_VISIBLE;
         return;
@@ -299,7 +299,7 @@ void CNNRolloverControl::ShowHover(ToolTipHoverInfo const* info, float holdSecon
 {
     if (info->IDsAlt == 0)
         return;
-    if (GetClientMouseCursorDrawFlag() == 0)
+    if (!GetClientMouseCursorDrawFlag())
     {
         Flags &= ~WIN3D_VISIBLE;
         return;
@@ -341,7 +341,7 @@ void CNNRolloverControl::ShowHoverAt(ToolTipHoverInfo const* info, float holdSec
 {
     if (info->IDsAlt == 0)
         return;
-    if (GetClientMouseCursorDrawFlag() == 0)
+    if (!GetClientMouseCursorDrawFlag())
     {
         Flags &= ~WIN3D_VISIBLE;
         return;

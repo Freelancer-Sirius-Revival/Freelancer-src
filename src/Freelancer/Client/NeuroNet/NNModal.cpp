@@ -145,7 +145,7 @@ void NNMainButtonOnUnclaimedMouse(unsigned msg, unsigned wParam, unsigned lParam
     (void)wParam;
     (void)lParam;
 
-    if (GetClientMouseCursorDrawFlag() == 0)
+    if (!GetClientMouseCursorDrawFlag())
         return;
     if (g_NNScreenUp)
         return;
@@ -187,8 +187,8 @@ void NNMainButtonOnUnclaimedMouse(unsigned msg, unsigned wParam, unsigned lParam
 bool NNModalPauseGame()
 {
     SetClientServerTickPause(true);
-    bool const previous = GetClientMouseCursorDrawFlag() != 0;
-    SetClientMouseCursorDrawFlag(1);
+    bool const previous = GetClientMouseCursorDrawFlag();
+    SetClientMouseCursorDrawFlag(true);
     return previous;
 }
 

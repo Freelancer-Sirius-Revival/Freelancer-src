@@ -844,7 +844,7 @@ void CNNPreferences::HandleKeyMapClick(CWin3D* source)
     }
     else if (source == m_CancelButton)
     {
-        if (LoadUserKeyMapINI(userPath) < 1)
+        if (!LoadUserKeyMapINI(userPath))
             LoadUserKeyMapINI(defaultPath);
         ClearDirty();
         LoadKeyList(KEY_LIST_PATH);
@@ -886,9 +886,9 @@ void CNNPreferences::HandleOptionClick(CWin3D* source, std::vector<PrefOption> c
         {
             if (source == m_OptToggle[index])
             {
-                int value = 0;
-                m_OptToggle[index]->SetProperty(BUTTON_TOGGLE_PROP_GET_STATE, reinterpret_cast<uintptr_t>(&value), 0);
-                SetToggleOption(options[index].ID, value, index);
+                bool on = false;
+                m_OptToggle[index]->SetProperty(BUTTON_TOGGLE_PROP_GET_STATE, reinterpret_cast<uintptr_t>(&on), 0);
+                SetToggleOption(options[index].ID, on, index);
             }
             else if (m_CurPage == PREF_PAGE_INTERFACE && source == m_SmallButton[index])
             {
@@ -1931,11 +1931,8 @@ void CNNPreferences::TakeSnapshot()
         }
         else
         {
-            unsigned value = 0;
-            m_OptToggle[index]->SetProperty(BUTTON_TOGGLE_PROP_GET_STATE, reinterpret_cast<uintptr_t>(&value), 0);
-            bool on = true;
-            if ((double)(long long)value < TOGGLE_ON_THRESHOLD)
-                on = false;
+            bool on = false;
+            m_OptToggle[index]->SetProperty(BUTTON_TOGGLE_PROP_GET_STATE, reinterpret_cast<uintptr_t>(&on), 0);
             m_Snapshot[index] = (float)on;
         }
     }
@@ -1997,7 +1994,7 @@ void CNNPreferences::CancelChanges()
     {
         char const* const userPath = EnsureUserKeyMapPath();
         char const* const defaultPath = GetKeyMapINIRelPath();
-        if (LoadUserKeyMapINI(userPath) < 1)
+        if (!LoadUserKeyMapINI(userPath))
             LoadUserKeyMapINI(defaultPath);
         LoadKeyList(KEY_LIST_PATH);
         FillKeyRows((int)m_KeyScroll->SetProperty(SCROLL_PROP_GET_VALUE, 0, 0));
@@ -2424,9 +2421,8 @@ void CNNPreferences::UpdateDirty(int id, float value)
                 found = true;
             continue;
         }
-        unsigned state = 0;
-        m_OptToggle[index]->SetProperty(BUTTON_TOGGLE_PROP_GET_STATE, reinterpret_cast<uintptr_t>(&state), 0);
-        bool const on = (double)(long long)state > TOGGLE_ON_THRESHOLD;
+        bool on = false;
+        m_OptToggle[index]->SetProperty(BUTTON_TOGGLE_PROP_GET_STATE, reinterpret_cast<uintptr_t>(&on), 0);
         if ((float)on != m_Snapshot[index])
             found = true;
     }

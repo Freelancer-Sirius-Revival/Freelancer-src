@@ -140,8 +140,8 @@ void CNNExit::Update()
 // Retail: 0x00471b60
 void CNNExit::Draw()
 {
-    if (GetClientMouseCursorDrawFlag() == 0)
-        SetClientMouseCursorDrawFlag(1);
+    if (!GetClientMouseCursorDrawFlag())
+        SetClientMouseCursorDrawFlag(true);
     Win3DFlushBeforeOverlayDraw();
     CWinControl::Draw();
 }

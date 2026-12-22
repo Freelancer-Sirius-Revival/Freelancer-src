@@ -69,9 +69,6 @@ namespace
     // The ID of a server record that is dropped.
     constexpr unsigned int INVALID_SERVER_ID = 0xffffffff;
 
-    // ServerInfo::SessionValid once the session description is filled in.
-    constexpr int SERVER_SESSION_VALID = 2;
-
     // The size ReadRegHexString treats as a failed read.
     constexpr DWORD REG_READ_FAILED = 0xffffffff;
 
@@ -317,7 +314,7 @@ ServerInfo::ServerInfo()
     , Password(0)
     , AllowNewPlayers(true)
     , AllowPvp(true)
-    , SessionValid(0)
+    , SessionValid(false)
 {
 }
 
@@ -581,7 +578,7 @@ long __stdcall CLoginMgr::Read(Gun2::GUNQueueMessage* message)
 
         ServerInfo info;
         info.AddressValid = true;
-        info.SessionValid = SERVER_SESSION_VALID;
+        info.SessionValid = true;
 
         info.Name = entry->Name;
         info.Description = entry->Description;
@@ -647,7 +644,7 @@ void CLoginMgr::OnAddHost(_DPNMSG_ENUM_HOSTS_RESPONSE* response)
         info.PlayerCount = (int)(desc->dwCurrentPlayers - 1);
     }
     info.MaxPlayers = (int)(desc->dwMaxPlayers - 1);
-    info.SessionValid = SERVER_SESSION_VALID;
+    info.SessionValid = true;
     info.LastResponseTime = (int)timeGetTime();
     if (response->pvUserContext == nullptr)
     {
@@ -792,7 +789,7 @@ bool CLoginMgr::SetupSinglePlayer()
     m_CurrentServer.Ping = 0;
     m_CurrentServer.PlayerCount = 0;
     m_CurrentServer.MaxPlayers = 1;
-    m_CurrentServer.SessionValid = SERVER_SESSION_VALID;
+    m_CurrentServer.SessionValid = true;
     m_CurrentServer.Version = g_ClientGlobals.PackedVersion;
     m_CurrentServer.Name = L"";
     m_CurrentServer.Description = L"";
@@ -1044,7 +1041,7 @@ ServerInfo* CLoginMgr::FindServer(unsigned int id)
 // Retail: 0x005a9c30
 bool CLoginMgr::SetCurrentServer(ServerInfo const& server)
 {
-    if (!server.AddressValid || server.SessionValid == 0)
+    if (!server.AddressValid || !server.SessionValid)
         return false;
     m_CurrentServer = server;
     return true;

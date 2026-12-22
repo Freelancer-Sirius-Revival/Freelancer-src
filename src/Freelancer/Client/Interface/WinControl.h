@@ -90,8 +90,8 @@ enum WinStaticProperty
 enum WinButtonProperty
 {
     BUTTON_PROP_GET_COMMAND = 0x2e,     // *param2 = the button's command id
-    BUTTON_TOGGLE_PROP_GET_STATE = 0x2f,       // *param2 = the toggle state
-    BUTTON_TOGGLE_PROP_SET_STATE = 0x30,       // state = (param2 == 0) ? 1 : 0
+    BUTTON_TOGGLE_PROP_GET_STATE = 0x2f,       // *param2 = the toggle is in state 1 (a bool)
+    BUTTON_TOGGLE_PROP_SET_STATE = 0x30,       // param2 == 0 selects state 1, else state 0
     // param2, param3 = the sound names of the two states (null keeps).
     BUTTON_TOGGLE_PROP_SOUNDS = 0x31,
     BUTTON_PROP_NO_MESH_RENDER = 0x32,   // param2 != 0 sets, 0 clears BUTTON_NO_MESH_RENDER

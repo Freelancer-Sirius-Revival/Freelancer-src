@@ -130,7 +130,7 @@ void CExitDoorButton::Activate()
     m_Elapsed = 0.0f;
     // The fade runs at the speed of its current duration; 1.0 is a double.
     SetFadeTarget(FADE_LEVEL_COVERED, (float)(1.0 / (double)GetFadeDuration()));
-    SetClientMouseCursorDrawFlag(0);
+    SetClientMouseCursorDrawFlag(false);
     ApplyClientLocationAudio(GetLocation());
 }
 
@@ -149,7 +149,7 @@ void CExitDoorButton::Update(float delta)
         if (!(sum >= (double)GetFadeDuration()))
             return;
         m_State = EXIT_DOOR_STATE_FADED;
-        SetClientMouseCursorDrawFlag(1);
+        SetClientMouseCursorDrawFlag(true);
         SetFadeImmediate(FADE_LEVEL_COVERED);
         return;
     }
@@ -222,5 +222,5 @@ void CMissionVendorButton::Activate()
 {
     // The result is dropped.
     WinFactoryCreate("NN_MissionVendor", "NN_MissionVendor", nullptr, nullptr);
-    SetClientMouseCursorDrawFlag(1);
+    SetClientMouseCursorDrawFlag(true);
 }

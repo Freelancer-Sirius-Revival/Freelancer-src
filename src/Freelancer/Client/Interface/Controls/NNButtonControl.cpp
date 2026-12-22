@@ -935,12 +935,12 @@ namespace
 } // namespace
 
 CNNToggleButtonControl::CNNToggleButtonControl()
-    : m_ToggleState(0)
+    : m_SecondState(false)
     , m_UISoundSlotState0(0)
     , m_UISoundSlotState1(0)
 {
-    // m_ToggleMesh with CClientMeshHolder's defaults and two empty strings. m_ToggleState and
-    // the two UI sound slots start at 0 (Create / Init set them).
+    // m_ToggleMesh with CClientMeshHolder's defaults and two empty strings. The state and the
+    // two UI sound slots start at 0 (Create / Init set them).
 }
 
 // Retail: 0x0055d710
@@ -988,7 +988,7 @@ bool CNNToggleButtonControl::Create(CWin3D* newParent, void* data)
     }
 
     // State 0, both state sounds from "button_sound", and their UI slots.
-    m_ToggleState = 0;
+    m_SecondState = false;
     m_SoundState0 = m_SoundName;
     m_SoundState1 = m_SoundName;
     m_UISoundSlotState0 = FindUISoundSlot(m_SoundState0.c_str());
@@ -1021,7 +1021,7 @@ void CNNToggleButtonControl::Init(char const* newMeshPath, char const* newMesh2,
     }
 
     // As Create's tail.
-    m_ToggleState = 0;
+    m_SecondState = false;
     m_SoundState0 = m_SoundName;
     m_SoundState1 = m_SoundName;
     m_UISoundSlotState0 = FindUISoundSlot(m_SoundState0.c_str());
@@ -1088,7 +1088,7 @@ void CNNToggleButtonControl::Update()
     Win3DGetMouseRay(&mouseRay);
     if (HitTest(&mouseRay))
     {
-        if (m_ToggleState == 1)
+        if (m_SecondState)
         {
             if (m_ToolTip2IDs != 0)
                 FeedToggleToolTip(this, m_ToolTip2IDs);
@@ -1152,7 +1152,7 @@ void CNNToggleButtonControl::Draw()
     // In state 1 CNNButtonControl's Draw runs with m_ToggleMesh's instance standing in for the
     // main one (restored after); the instance drawn is kept for the glow pass below.
     InstanceIndex instance = 0;
-    if (m_ToggleState == 1)
+    if (m_SecondState)
     {
         instance = m_ToggleMesh.EngineInstance;
         const InstanceIndex saved = m_MeshHolder.EngineInstance;
@@ -1201,15 +1201,15 @@ void CNNToggleButtonControl::Draw()
 bool CNNToggleButtonControl::MouseEvent(Win3DMouseEvent const* event)
 {
     // The button sound and its UI slot of the current state, then CNNButtonControl's handler.
-    if (m_ToggleState == 0)
-    {
-        m_SoundName = m_SoundState0;
-        m_UISoundSlot = m_UISoundSlotState0;
-    }
-    else
+    if (m_SecondState)
     {
         m_SoundName = m_SoundState1;
         m_UISoundSlot = m_UISoundSlotState1;
+    }
+    else
+    {
+        m_SoundName = m_SoundState0;
+        m_UISoundSlot = m_UISoundSlotState0;
     }
     return CNNButtonControl::MouseEvent(event);
 }
@@ -1246,11 +1246,11 @@ intptr_t CNNToggleButtonControl::SetProperty(int msg, uintptr_t param2, uintptr_
         return CNNButtonControl::SetProperty(msg, param2, param3);
     }
     case BUTTON_TOGGLE_PROP_GET_STATE:
-        *reinterpret_cast<int*>(param2) = m_ToggleState;
+        *reinterpret_cast<bool*>(param2) = m_SecondState;
         return 0;
     case BUTTON_TOGGLE_PROP_SET_STATE:
         // A zero param2 selects state 1.
-        m_ToggleState = (param2 == 0) ? 1 : 0;
+        m_SecondState = param2 == 0;
         return 0;
     case BUTTON_TOGGLE_PROP_SOUNDS:
         // The two state sounds, each only when its pointer is non-null.
@@ -1275,7 +1275,7 @@ intptr_t CNNToggleButtonControl::SetProperty(int msg, uintptr_t param2, uintptr_
 void CNNToggleButtonControl::Activate()
 {
     CNNButtonControl::Activate();
-    m_ToggleState = (m_ToggleState == 0) ? 1 : 0;
-    TellParentWithValue(this, WIN_NOTIFY_TOGGLED, (uintptr_t)m_ToggleState);
+    m_SecondState = !m_SecondState;
+    TellParentWithValue(this, WIN_NOTIFY_TOGGLED, m_SecondState);
 }
 

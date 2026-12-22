@@ -181,22 +181,22 @@ void CServerFilterDialog::ReadControls()
     // FilterAllowNewPlayers is never edited by the dialog (nor shown by WriteControls).
     if (m_Target == nullptr)
         return;
-    int state = 0;
+    bool secondState = false;
     m_Rows[SERVER_FILTER_PING].Check->SetProperty(
-        BUTTON_TOGGLE_PROP_GET_STATE, reinterpret_cast<uintptr_t>(&state), 0);
-    m_Target->FilterPing = state == 0;
+        BUTTON_TOGGLE_PROP_GET_STATE, reinterpret_cast<uintptr_t>(&secondState), 0);
+    m_Target->FilterPing = !secondState;
     m_Rows[SERVER_FILTER_KNOWN].Check->SetProperty(
-        BUTTON_TOGGLE_PROP_GET_STATE, reinterpret_cast<uintptr_t>(&state), 0);
-    m_Target->FilterKnown = state == 0;
+        BUTTON_TOGGLE_PROP_GET_STATE, reinterpret_cast<uintptr_t>(&secondState), 0);
+    m_Target->FilterKnown = !secondState;
     m_Rows[SERVER_FILTER_VERSION].Check->SetProperty(
-        BUTTON_TOGGLE_PROP_GET_STATE, reinterpret_cast<uintptr_t>(&state), 0);
-    m_Target->FilterVersion = state == 0;
+        BUTTON_TOGGLE_PROP_GET_STATE, reinterpret_cast<uintptr_t>(&secondState), 0);
+    m_Target->FilterVersion = !secondState;
     m_Rows[SERVER_FILTER_PASSWORD].Check->SetProperty(
-        BUTTON_TOGGLE_PROP_GET_STATE, reinterpret_cast<uintptr_t>(&state), 0);
-    m_Target->FilterPassword = state == 0;
+        BUTTON_TOGGLE_PROP_GET_STATE, reinterpret_cast<uintptr_t>(&secondState), 0);
+    m_Target->FilterPassword = !secondState;
     m_Rows[SERVER_FILTER_LAN].Check->SetProperty(
-        BUTTON_TOGGLE_PROP_GET_STATE, reinterpret_cast<uintptr_t>(&state), 0);
-    m_Target->FilterLan = state == 0;
+        BUTTON_TOGGLE_PROP_GET_STATE, reinterpret_cast<uintptr_t>(&secondState), 0);
+    m_Target->FilterLan = !secondState;
 
     // The ping box's first 15 characters into the maximum; the minimum back to 0.
     wchar_t text[0x10];

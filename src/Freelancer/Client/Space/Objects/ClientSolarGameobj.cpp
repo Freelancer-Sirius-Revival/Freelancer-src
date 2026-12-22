@@ -240,7 +240,7 @@ unsigned* CClientSolarGameobj::SubmitDraw(unsigned* outLOD, CSpaceCamera* camera
 
     // The waypoint marker -- only while the software cursor is drawn and the HUD_Waypoint
     // exists and is active; its fade is fetched before the active test.
-    if (GetClientMouseCursorDrawFlag() == 0)
+    if (!GetClientMouseCursorDrawFlag())
     {
         *outLOD = lod;
         return outLOD;

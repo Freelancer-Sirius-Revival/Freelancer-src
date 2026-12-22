@@ -512,7 +512,7 @@ bool HUDIsMousePickBlocked()
     {
         return true;
     }
-    if (GetClientMouseCursorDrawFlag() == 0)
+    if (!GetClientMouseCursorDrawFlag())
     {
         return true;
     }
@@ -1981,7 +1981,7 @@ unsigned CHUDTargetBase::PickSubTarget(int x, int y, unsigned short* outSubID, i
 // Retail: 0x004e7d20
 bool CHUDTargetBase::HitTest(Vector const* ray)
 {
-    if (GetClientMouseCursorDrawFlag() == 0)
+    if (!GetClientMouseCursorDrawFlag())
     {
         return false;
     }
@@ -2027,7 +2027,7 @@ void CHUDTargetBase::Update()
 // Retail: 0x004e7890
 void CHUDTargetBase::Draw()
 {
-    if (GetClientMouseCursorDrawFlag() == 0)
+    if (!GetClientMouseCursorDrawFlag())
     {
         return;
     }

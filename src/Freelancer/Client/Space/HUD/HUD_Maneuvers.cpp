@@ -662,7 +662,7 @@ bool CHUD_Maneuvers::OnResult(RequestEventType requestType, int response, int ex
 // Retail: 0x004d8570
 void CHUD_Maneuvers::UpdateInactive()
 {
-    if (GetClientMouseCursorDrawFlag() != 0 && GetPlayerObjRW() != nullptr &&
+    if (GetClientMouseCursorDrawFlag() && GetPlayerObjRW() != nullptr &&
         !IsLetterboxVisible())
     {
         SetHiddenWithChildren(false);
@@ -691,7 +691,7 @@ void CHUD_Maneuvers::Update()
         SetPlayerThrottle(throttle);
     }
 
-    if (GetClientMouseCursorDrawFlag() != 0 && GetGameOption(GAME_OPT_INTERFACE_GROUP) != 0 &&
+    if (GetClientMouseCursorDrawFlag() && GetGameOption(GAME_OPT_INTERFACE_GROUP) != 0 &&
         GetGameOption(GAME_OPT_HUD) != 0 && GetPlayerObjRW() != nullptr && !IsLetterboxVisible())
     {
         UpdateButtons();

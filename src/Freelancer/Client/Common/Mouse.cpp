@@ -218,7 +218,7 @@ namespace
     int s_LastClickY = NO_LAST_CLICK;
     // The software-cursor draw latch (GetClientMouseCursorDrawFlag /
     // SetClientMouseCursorDrawFlag).
-    unsigned char s_MouseCursorDrawFlag = 1;
+    bool s_MouseCursorDrawFlag = true;
 
     // Blend mode of a cursor ("blend" in mouse.ini), named by the source and destination blend
     // factors the cursor draw selects.
@@ -901,7 +901,7 @@ namespace
     // The tail of MouseFrameUpdate: animate and draw the cursor in use.
     void MouseCursor::DrawCursor()
     {
-        if (s_MouseCursorDrawFlag == 0)
+        if (!s_MouseCursorDrawFlag)
             return;
         if (s_HideCursorOutsideWindow && !IsCursorInsideWindow())
             return;
@@ -1503,13 +1503,13 @@ void MouseUseTargetCursorVariant(TargetCursorVariant variant, ColorRGBA8 const& 
 }
 
 // Retail: 0x0041dd90
-unsigned char GetClientMouseCursorDrawFlag()
+bool GetClientMouseCursorDrawFlag()
 {
     return s_MouseCursorDrawFlag;
 }
 
 // Retail: 0x0041dda0
-void SetClientMouseCursorDrawFlag(unsigned char value)
+void SetClientMouseCursorDrawFlag(bool value)
 {
     s_MouseCursorDrawFlag = value;
 }

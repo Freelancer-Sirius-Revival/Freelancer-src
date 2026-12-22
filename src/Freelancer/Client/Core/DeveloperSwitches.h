@@ -12,13 +12,13 @@
 
 // nav_map_teleport -- the nav map shows its teleport button (CNNNavMap::RefreshTeleportButton),
 // which arms the teleport click the original has and never arms.
-extern unsigned char g_DevNavMapTeleport;
+extern bool g_DevNavMapTeleport;
 
 // nav_map_zone_outlines -- what the CNNNavMap constructor stores to m_DrawZoneOutlines, where
 // the original stores 0.
 extern bool g_DevNavMapZoneOutlines;
 
-// Reads [Developer] of iniPath: nav_map_teleport and nav_map_zone_outlines into the two bytes
+// Reads [Developer] of iniPath: nav_map_teleport and nav_map_zone_outlines into the two switches
 // above, run_when_inactive into g_Display.PresentWhenInactive, menu_layout_frames into
 // g_UIPageLayoutFrames, and every `option = <name>, <value>` into the value of the option table
 // rows of that name (g_Display.Options). WinMain calls it once, after

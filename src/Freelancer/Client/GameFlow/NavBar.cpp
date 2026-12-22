@@ -610,7 +610,7 @@ void CNavBar::Draw()
 {
     // CWinControl::Draw only while the cursor shows, no fade runs and the HUD does not block
     // picking.
-    if (GetClientMouseCursorDrawFlag() == 0)
+    if (!GetClientMouseCursorDrawFlag())
         return;
     if (m_FadingOut || m_FadingIn)
         return;
@@ -674,7 +674,7 @@ void CNavBar::Update()
 
 bool CNavBar::CanUseBar() const
 {
-    return GetClientMouseCursorDrawFlag() != 0 && !IsFading() && !g_NNScreenUp;
+    return GetClientMouseCursorDrawFlag() && !IsFading() && !g_NNScreenUp;
 }
 
 // Draw hides the whole bar. Keeping the controls visible avoids a flicker if a dealer
@@ -785,7 +785,7 @@ void CNavBar::UpdateRoomTransition()
             else if (m_FadingIn)
             {
                 m_FadingIn = false;
-                SetClientMouseCursorDrawFlag(1);
+                SetClientMouseCursorDrawFlag(true);
                 SelectRoomButton(Current);
             }
         }
@@ -1138,7 +1138,7 @@ void CNavBar::SelectRoomButton(NavBarButton* button)
         m_FadingOut = true;
         m_FadeTimer = 0.0f;
         CurrentRoomRuntime()->ClearCameraMoving();
-        SetClientMouseCursorDrawFlag(0);
+        SetClientMouseCursorDrawFlag(false);
         NotifyServiceWindows();
         return;
     }
@@ -1589,7 +1589,7 @@ void CNavBar::ActivateButton(NavBarButton* from, NavBarButton* to)
         if (room->IsCameraMoving() ||
             room->TrackCamera("Camera_Track_1", &CNavBar::ScriptDone, this, nullptr))
         {
-            SetClientMouseCursorDrawFlag(0);
+            SetClientMouseCursorDrawFlag(false);
             ToggleDealerTabs(true);
             m_ReturnToDesk = true;
             return;
@@ -1615,7 +1615,7 @@ void CNavBar::ActivateButton(NavBarButton* from, NavBarButton* to)
             OnButtonClicked(Current);
             return;
         }
-        SetClientMouseCursorDrawFlag(0);
+        SetClientMouseCursorDrawFlag(false);
         m_ReturnToDesk = true;
         if (to->Hotspot->Behavior != HOTSPOT_START_SHIP_DEALER)
             ToggleDealerTabs(true);
@@ -1646,7 +1646,7 @@ void CNavBar::ActivateButton(NavBarButton* from, NavBarButton* to)
             OnButtonClicked(Current);
             return;
         }
-        SetClientMouseCursorDrawFlag(0);
+        SetClientMouseCursorDrawFlag(false);
         ToggleDealerTabs(false);
         m_ReturnToDesk = false;
         return;
@@ -1735,7 +1735,7 @@ void CNavBar::StartScript(char const* name, bool fade, bool letterbox)
     sequence->SetCallbackContext(this);
     sequence->SetCallbackB(nullptr);
     sequence->Play();
-    SetClientMouseCursorDrawFlag(0);
+    SetClientMouseCursorDrawFlag(false);
 }
 
 // Both camera moves and transition scripts resume the selected action here.
@@ -1745,7 +1745,7 @@ void __cdecl CNavBar::ScriptDone(void* bar, void* /*param2*/, bool /*param3*/)
     // Only the first argument is read.
     CNavBar* const self = static_cast<CNavBar*>(bar);
     self->m_ScriptRunning = false;
-    SetClientMouseCursorDrawFlag(1);
+    SetClientMouseCursorDrawFlag(true);
     if (self->Current != nullptr)
         self->OnButtonClicked(self->Current);
 }
@@ -1791,7 +1791,7 @@ bool CNavBar::CharacterClicked(CCharacterObject* character, CharacterRole role)
 
     // The click held until the walk ends (Update), the room entered. A click while a room
     // transition still runs (the cursor hidden) is not held.
-    m_CharacterPending = GetClientMouseCursorDrawFlag() != 0;
+    m_CharacterPending = GetClientMouseCursorDrawFlag();
     m_PendingCharacter = character;
     if (found->Hotspot != nullptr && found->Hotspot->StateRead != 0)
     {

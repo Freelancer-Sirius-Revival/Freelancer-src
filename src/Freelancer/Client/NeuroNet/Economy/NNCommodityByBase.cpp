@@ -141,7 +141,7 @@ namespace
             return true;
         if (IsLetterboxVisible())
             return true;
-        if (GetClientMouseCursorDrawFlag() == 0)
+        if (!GetClientMouseCursorDrawFlag())
             return true;
         return false;
     }

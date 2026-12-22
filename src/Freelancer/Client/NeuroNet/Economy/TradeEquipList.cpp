@@ -314,7 +314,7 @@ void CTradeEquipListLine::SetHighlight(bool on)
         MergeBits(InfoFrame->GetButtonOptionBits(), pulseWhenHovered, BUTTON_PULSE_WHEN_HOVERED));
 }
 
-// Borrow the list entry and use its Cached byte to select both frames. Archetype zero means credits.
+// Borrow the list entry and use its trade mark to select both frames. Archetype zero means credits.
 // Retail: 0x004bef00
 void CTradeEquipListLine::SetItem(EquipDesc* newItem)
 {
@@ -350,17 +350,17 @@ void CTradeEquipListLine::SetItem(EquipDesc* newItem)
     swprintf(countText, _countof(countText), COUNT_FORMAT, newItem->Count);
     ItemCount->SetProperty(TEXT_PROP_SET_TEXT, PointerArg(countText), 0);
 
-    // The entry's Cached is the trade selection: its bit 0 becomes BUTTON_SELECTED of both
-    // frames' button bits; any non-zero value lifts the row to the selected row's layer, else a
-    // hovered item frame (BUTTON_HOVERED) to the hovered row's. The name text keeps its layer.
+    // A marked entry sets BUTTON_SELECTED of both frames' button bits and lifts the row to the
+    // selected row's layer, else a hovered item frame (BUTTON_HOVERED) to the hovered row's. The
+    // name text keeps its layer.
     Item = newItem;
-    unsigned char const selection = newItem->Cached;
-    unsigned char const selectedBit = (unsigned char)(selection * BUTTON_SELECTED);
+    bool const selected = HasTradeMark(newItem);
+    unsigned char const selectedBit = selected ? BUTTON_SELECTED : 0;
     IconFrame->SetButtonBits(MergeBits(IconFrame->GetButtonBits(), selectedBit, BUTTON_SELECTED));
     InfoFrame->SetButtonBits(MergeBits(InfoFrame->GetButtonBits(), selectedBit, BUTTON_SELECTED));
 
     unsigned layer;
-    if (selection != 0)
+    if (selected)
         layer = TRADE_SELECTED_ROW_DRAW_LAYER;
     else if ((IconFrame->GetButtonBits() & BUTTON_HOVERED) != 0)
         layer = TRADE_HOVERED_ROW_DRAW_LAYER;

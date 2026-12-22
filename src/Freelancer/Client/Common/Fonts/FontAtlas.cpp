@@ -403,7 +403,7 @@ bool CFontStringChild::Rasterize(bool skipSizeCheck)
         checkH = RoundUpPow2(checkH);
         if (checkW > s_AtlasMaxW || checkH > s_AtlasMaxH)
         {
-            return 0;
+            return false;
         }
     }
 

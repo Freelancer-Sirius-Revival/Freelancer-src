@@ -383,7 +383,7 @@ void CNNToolTipControl::UpdateFromHover(ToolTipHoverInfo const* info)
 {
     // info must not be null.
     m_FedThisFrame = true;
-    if (GetClientMouseCursorDrawFlag() == 0)
+    if (!GetClientMouseCursorDrawFlag())
     {
         m_SuppressSameHover = false;
         Flags &= ~WIN3D_VISIBLE;
@@ -443,7 +443,7 @@ void CNNToolTipControl::TickToolTip(double deltaSeconds)
     }
     m_FedThisFrame = false;
 
-    if (GetClientMouseCursorDrawFlag() == 0)
+    if (!GetClientMouseCursorDrawFlag())
     {
         m_SuppressSameHover = false;
         Flags &= ~WIN3D_VISIBLE;

@@ -1066,7 +1066,7 @@ void Win3DUpdateAll(double deltaSeconds)
 
     // Picking only while the software cursor is drawn.
     CWin3D* picked = nullptr;
-    if (GetClientMouseCursorDrawFlag() != 0)
+    if (GetClientMouseCursorDrawFlag())
     {
         if (s_CaptureHead == nullptr)
         {

@@ -99,7 +99,7 @@ namespace
 
     // The scripted music override (StarSysSetMusicOverride / StarSysClearMusicOverride).
     // StarSysEnter resets it on every system enter.
-    bool s_MusicOverrideNoFade = false;
+    bool s_MusicOverrideLoop = false;          // else the music plays once
     float s_MusicOverrideFade = 0.0f;
     unsigned s_MusicOverrideTrack = 0;
     unsigned s_MusicOverrideBattle = 0;
@@ -897,7 +897,7 @@ void StarSysEnter(unsigned systemID)
     s_MusicSystemDanger = 0;
     s_MusicOverrideSpace = 0;
     s_MusicSystemSpace = 0;
-    s_MusicOverrideNoFade = true;
+    s_MusicOverrideLoop = true;
     s_MusicOverrideFade = MUSIC_DEFAULT_FADE;
     s_MusicState = MUSIC_STATE_SPACE;
     s_MusicTrack = 0;
@@ -1134,7 +1134,7 @@ namespace
 
         if (s_MusicTrack != track)
         {
-            SetClientBackgroundMusic(track, s_MusicOverrideNoFade ? SOUND_KEY_LOOP : 0u,
+            SetClientBackgroundMusic(track, s_MusicOverrideLoop ? SOUND_KEY_LOOP : 0u,
                                      s_MusicOverrideFade);
             s_MusicTrack = track;
         }
@@ -1199,15 +1199,14 @@ void StarSysPreloadVoiceMessage(unsigned voiceID, unsigned msgID)
 // A nonzero override track takes priority over space, danger and battle music.
 // Retail: 0x00553340
 void StarSysSetMusicOverride(unsigned spaceMusic, unsigned dangerMusic, unsigned battleMusic,
-                             unsigned overrideMusic, float fade, bool noFadeFlag)
+                             unsigned overrideMusic, float fade, bool playOnce)
 {
-    // The flag stores the negation of noFadeFlag.
     s_MusicOverrideSpace = spaceMusic;
     s_MusicOverrideTrack = overrideMusic;
     s_MusicOverrideDanger = dangerMusic;
     s_MusicOverrideBattle = battleMusic;
     s_MusicOverrideFade = fade;
-    s_MusicOverrideNoFade = !noFadeFlag;
+    s_MusicOverrideLoop = !playOnce;
 }
 
 // Retail: 0x00553380
@@ -1218,7 +1217,7 @@ void StarSysClearMusicOverride()
     s_MusicOverrideDanger = 0;
     s_MusicOverrideSpace = 0;
     s_MusicOverrideFade = MUSIC_DEFAULT_FADE;
-    s_MusicOverrideNoFade = true;
+    s_MusicOverrideLoop = true;
 }
 
 // Flag battle music for damage between the player and an object hostile to the player.

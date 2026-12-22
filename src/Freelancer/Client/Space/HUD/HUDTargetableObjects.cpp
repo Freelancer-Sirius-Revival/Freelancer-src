@@ -1134,7 +1134,7 @@ void CHUDTargetableObjects::Render(CSpaceCamera* /*camera*/, float /*deltaSecond
     // With the interface group or the HUD option off, the cursor not drawn or no player, the
     // four alerts are hidden and nothing else happens.
     if (GetGameOption(GAME_OPT_INTERFACE_GROUP) == 0 || GetGameOption(GAME_OPT_HUD) == 0 ||
-        GetClientMouseCursorDrawFlag() == 0 || GetPlayerObjRW() == nullptr)
+        !GetClientMouseCursorDrawFlag() || GetPlayerObjRW() == nullptr)
     {
         HideAlerts();
         return;

@@ -260,8 +260,8 @@ void CNNPause::Update()
 {
     // The software cursor is forced on, then a pending close deletes the window.
     CWinControl::Update();
-    if (GetClientMouseCursorDrawFlag() == 0)
-        SetClientMouseCursorDrawFlag(1);
+    if (!GetClientMouseCursorDrawFlag())
+        SetClientMouseCursorDrawFlag(true);
     if (!m_ClosePending)
         return;
     CWin3D::DeleteTree(this);
@@ -408,7 +408,7 @@ void NNPauseOpen()
         return;
     if (IsClientLocationInTransition())
         return;
-    if (GetClientMouseCursorDrawFlag() != 0)
+    if (GetClientMouseCursorDrawFlag())
     {
         if (!IsPlayerDocked() && GetPlayerObjRW() == nullptr)
             return;

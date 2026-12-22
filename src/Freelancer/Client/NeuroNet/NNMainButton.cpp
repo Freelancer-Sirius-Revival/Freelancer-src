@@ -315,7 +315,7 @@ void CNNMainButton::Update()
         !IsClientServerTickPaused())
     {
         SetLetterboxTarget(0.0f, 3.0f);
-        SetClientMouseCursorDrawFlag(1);
+        SetClientMouseCursorDrawFlag(true);
         MouseSetCursor("Arrow", false);
         g_NNScreenUp = false;
         OnEvent(USER_STORY_STAR);
@@ -414,7 +414,7 @@ bool CNNMainButton::OnEvent(unsigned msgID)
     {
         // The mission log is refused only by the screen/cursor/pause gates, not by the docked /
         // no-ship half of HUDIsMousePickBlocked.
-        if (g_NNScreenUp || GetClientMouseCursorDrawFlag() == 0 || IsClientServerTickPaused() ||
+        if (g_NNScreenUp || !GetClientMouseCursorDrawFlag() || IsClientServerTickPaused() ||
             IsClientLocationInTransition())
         {
             return false;

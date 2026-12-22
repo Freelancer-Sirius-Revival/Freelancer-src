@@ -1649,7 +1649,7 @@ CRoomRuntime* CRoomRuntime::Create(RoomData* room)
     // The fade opened at the speed of its current duration.
     SetFadeTarget(FADE_LEVEL_CLEAR, (float)(1.0 / (double)GetFadeDuration()));
     SetLetterboxTarget(LETTERBOX_AMOUNT_NONE, LETTERBOX_SLIDE_SPEED);
-    SetClientMouseCursorDrawFlag(1);
+    SetClientMouseCursorDrawFlag(true);
     runtime->RegisterEvent(USER_CANCEL);
     MouseSetCursor("arrow", false);
     HoldGameflowTime();

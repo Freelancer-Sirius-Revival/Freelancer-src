@@ -149,7 +149,7 @@ public:
 private:
     // The state-1 mesh; torn down after the two strings declared behind it.
     CClientMeshHolder m_ToggleMesh;
-    int m_ToggleState;               // 0 / 1; Create / Init zero it
+    bool m_SecondState;              // in state 1; Create / Init clear it
     std::string m_SoundState0;       // button sound of state 0
     std::string m_SoundState1;       // button sound of state 1
     int m_UISoundSlotState0;

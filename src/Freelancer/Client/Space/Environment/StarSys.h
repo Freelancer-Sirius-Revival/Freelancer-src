@@ -118,9 +118,9 @@ bool StarSysHasVoiceMessage(unsigned voiceID, unsigned msgID);
 // PreloadVoiceLine). Also called by the NN voice queue.
 void StarSysPreloadVoiceMessage(unsigned voiceID, unsigned msgID);
 
-// Set the scripted music override with its fade and no-fade flag.
+// Set the scripted music override with its fade. With playOnce the music does not loop.
 void StarSysSetMusicOverride(unsigned spaceMusic, unsigned dangerMusic, unsigned battleMusic,
-                             unsigned overrideMusic, float fade, bool noFadeFlag);
+                             unsigned overrideMusic, float fade, bool playOnce);
 // Drop the music override.
 void StarSysClearMusicOverride();
 

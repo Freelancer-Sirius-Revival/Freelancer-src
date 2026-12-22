@@ -115,5 +115,5 @@ enum TargetCursorVariant : int
 void MouseUseTargetCursorVariant(TargetCursorVariant variant, ColorRGBA8 const& colour);
 
 // The software-cursor draw latch.
-unsigned char GetClientMouseCursorDrawFlag();
-void SetClientMouseCursorDrawFlag(unsigned char value);
+bool GetClientMouseCursorDrawFlag();
+void SetClientMouseCursorDrawFlag(bool value);

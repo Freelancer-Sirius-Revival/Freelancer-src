@@ -476,11 +476,11 @@ namespace
         {
             // A control holds the mouse in multiplayer: NN_MainButton opens it on its own later.
             g_NNMainButton->SetForceMissionLog(true);
-            SetClientMouseCursorDrawFlag(1);
+            SetClientMouseCursorDrawFlag(true);
             return;
         }
         SetLetterboxTarget(0.0f, 3.0f);
-        SetClientMouseCursorDrawFlag(1);
+        SetClientMouseCursorDrawFlag(true);
         MouseSetCursor("Arrow", false);
         // An open story star goes, and NN_MainButton drops its panel.
         if (g_NNStoryStar != nullptr)
@@ -822,7 +822,7 @@ void StoryStarTick()
         return;
     if (CNavBar::HasServiceWindow())
         return;
-    if (GetClientMouseCursorDrawFlag() == 0)
+    if (!GetClientMouseCursorDrawFlag())
         return;
     if (!canShow)
         return;

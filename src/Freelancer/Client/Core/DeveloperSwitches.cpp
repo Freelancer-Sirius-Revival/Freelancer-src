@@ -1,5 +1,5 @@
-// The client's reader of the [Developer] section of freelancer.ini, and the two nav map switch
-// bytes it fills. The keys are described in DeveloperSwitches.h.
+// The client's reader of the [Developer] section of freelancer.ini, and the two nav map
+// switches it fills. The keys are described in DeveloperSwitches.h.
 //
 // Decomp-only: no retail counterpart.
 
@@ -14,7 +14,7 @@
 
 #include <string.h>
 
-unsigned char g_DevNavMapTeleport = 0;
+bool g_DevNavMapTeleport = false;
 bool g_DevNavMapZoneOutlines = false;
 
 // Helpers local to this file.

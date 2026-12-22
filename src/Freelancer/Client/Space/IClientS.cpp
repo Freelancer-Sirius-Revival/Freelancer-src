@@ -2003,7 +2003,7 @@ void IClientImpl::SendServerFormationUpdate(unsigned int /*clientID*/, unsigned 
     playerObj->SetFormationOffset(offset);
 }
 
-// SET_MUSIC: the last two arguments swap order.
+// SET_MUSIC: the last two arguments swap order. flag: the music plays once.
 // Retail: 0x0053e3c0
 void IClientImpl::SendServerSetMusic(unsigned int /*clientID*/, unsigned int spaceMusic, unsigned int dangerMusic,
                                      unsigned int battleMusic, unsigned int overrideMusic, bool flag, float fade)

@@ -70,7 +70,7 @@ struct ServerInfo
     bool Password;                 // PageServerSelect asks for a password
     bool AllowNewPlayers;
     bool AllowPvp;
-    int SessionValid;              // 2 when the session description is filled in
+    bool SessionValid;             // set when the session description is filled in
 };
 
 // One account the player logged in with before, loaded from HKCU\...\MP\Logins\Login%d by
@@ -174,7 +174,7 @@ public:
     IGunConnection::ConnectStatus GetGunStatus();
     void DestroyGun();
     ServerInfo* FindServer(unsigned int id);
-    // False unless server.AddressValid is set and server.SessionValid is not zero; otherwise
+    // False unless server.AddressValid and server.SessionValid are set; otherwise
     // m_CurrentServer = server, true.
     bool SetCurrentServer(ServerInfo const& server);
     // With the internet list picked (g_InternetServerList) and no Gun yet: a CGunWrapper on

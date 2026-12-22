@@ -231,7 +231,7 @@ bool CNNMissionMessage::Create(CWin3D* newParent, void* data)
         }
         if (s_PopUpLocksControls)
             g_NNScreenUp = true;
-        SetClientMouseCursorDrawFlag(1);
+        SetClientMouseCursorDrawFlag(true);
         MouseSetCursor("Arrow", false);
     }
 
@@ -420,7 +420,7 @@ void CNNMissionMessage::Update()
 void CNNMissionMessage::Draw()
 {
     // Drawn only while the cursor is drawn.
-    if (GetClientMouseCursorDrawFlag() != 0)
+    if (GetClientMouseCursorDrawFlag())
         CWinControl::Draw();
 }
 

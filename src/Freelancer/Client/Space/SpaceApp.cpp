@@ -219,7 +219,7 @@ void CSpaceApp::BeginDocking(CEqObj* eqObj, IObjRW const* port, int portIndex)
     if (!IsLetterboxVisible())
     {
         SetLetterboxTarget(LETTERBOX_AMOUNT_FULL, LETTERBOX_SLIDE_SPEED);
-        SetClientMouseCursorDrawFlag(0);
+        SetClientMouseCursorDrawFlag(false);
     }
     eqObj->SetControlExclusion(CONTROL_EXCLUSION_CINEMATIC);
 }

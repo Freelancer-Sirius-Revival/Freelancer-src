@@ -125,7 +125,7 @@ void CNNNavMap::SetTeleportArmed(bool armed)
 
 void CNNNavMap::RefreshTeleportButton()
 {
-    bool show = g_DevNavMapTeleport != 0;
+    bool show = g_DevNavMapTeleport;
     if (m_ViewMode != NAV_MAP_VIEW_SYSTEM && m_ViewMode != NAV_MAP_VIEW_SYSTEM_ZOOMED)
         show = false;
     if (m_CurrentSystem == nullptr || m_CurrentSystem->GetID() != GetPlayerStarSystemID())
@@ -860,7 +860,7 @@ void CNNNavMap::ShowObjectTools()
     // system view only markers of scaled size >= 700; a route end only when it is waypoint 1)
     // and clear (a route end in a system view).
     bool select = false;
-    uintptr_t hideClear = 1;
+    bool hideClear = true;
     if (info || waypointEnd)
     {
         select = true;
@@ -873,7 +873,7 @@ void CNNNavMap::ShowObjectTools()
             if (item->Variant != 1)
                 select = false;
             if (m_ViewMode != NAV_MAP_VIEW_UNIVERSE)
-                hideClear = 0;
+                hideClear = false;
         }
         else if (m_ViewMode == NAV_MAP_VIEW_SYSTEM && item != nullptr)
         {
@@ -898,17 +898,17 @@ void CNNNavMap::ShowObjectTools()
     }
 
     // Set waypoint / best path, jump, select, then the sound.
-    uintptr_t hideSetWaypoint = 0;
-    uintptr_t hideBestPath = 0;
+    bool hideSetWaypoint = false;
+    bool hideBestPath = false;
     if (waypointsFull || waypointEnd || m_ViewMode == NAV_MAP_VIEW_UNIVERSE || waypointMarker ||
         bestPathLocked)
     {
-        hideSetWaypoint = 1;
-        hideBestPath = 1;
+        hideSetWaypoint = true;
+        hideBestPath = true;
     }
     else if (info)
     {
-        hideSetWaypoint = 1;
+        hideSetWaypoint = true;
     }
     m_SetWaypointButton->SetProperty(WIN_PROP_HIDE, hideSetWaypoint, 0);
     m_BestPathButton->SetProperty(WIN_PROP_HIDE, hideBestPath, 0);

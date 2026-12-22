@@ -304,9 +304,9 @@ namespace
             return;
         if (runtime->IsCameraMoving())
             return;
-        if (GetClientMouseCursorDrawFlag() != 0)
+        if (GetClientMouseCursorDrawFlag())
             return;
-        SetClientMouseCursorDrawFlag(1);
+        SetClientMouseCursorDrawFlag(true);
     }
 
     // A launch request takes precedence over a mission briefing for this frame.

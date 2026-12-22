@@ -27,6 +27,10 @@ constexpr unsigned TRADE_ROW_DRAW_LAYER = 0;
 constexpr unsigned TRADE_HOVERED_ROW_DRAW_LAYER = 1;
 constexpr unsigned TRADE_SELECTED_ROW_DRAW_LAYER = 2;
 
+// The trade selection mark of a list entry, kept in EquipDesc::Cached.
+inline bool HasTradeMark(EquipDesc const* item) { return item->Cached != 0; }
+inline void SetTradeMark(EquipDesc* item, bool marked) { item->Cached = marked; }
+
 // The "%s-%06d" widget-name buffer and the counter that makes each name unique. Shared by
 // CTradeEquipListLine::Init, the CTradeEquipList constructor ("ScrollBar") and CNNTrade::Create.
 extern char g_TradeWidgetName[0x400];

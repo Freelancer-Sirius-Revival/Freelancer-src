@@ -69,11 +69,12 @@ struct KeyMapGroup
     std::list<KeyCmd*> Commands;
 };
 
-// Load interface/KeyMap.ini. Returns the group count (>0 = ok).
-int LoadKeyMapINI(char const* relPath, bool fatal);
+// Load interface/KeyMap.ini. True when the file has a [KeyMap] section.
+bool LoadKeyMapINI(char const* relPath, bool fatal);
 
-// Load the UserKeyMap.ini override (clears existing bindings, re-applies).
-int LoadUserKeyMapINI(char const* fullPath);
+// Load the UserKeyMap.ini override (clears existing bindings, re-applies). True when
+// the file has a [KeyCmd] section.
+bool LoadUserKeyMapINI(char const* fullPath);
 
 // Write the live bindings to UserKeyMap.ini (options Controls OK/Apply).
 bool SaveUserKeyMapINI(char const* fullPath);

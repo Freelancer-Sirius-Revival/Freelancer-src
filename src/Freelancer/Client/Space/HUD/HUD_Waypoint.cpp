@@ -179,7 +179,7 @@ bool CHUD_Waypoint::Create(CWin3D* newParent, void* data)
 // Retail: 0x004f4c50
 void CHUD_Waypoint::Update()
 {
-    if (GetClientMouseCursorDrawFlag() != 0
+    if (GetClientMouseCursorDrawFlag()
         && GetGameOption(GAME_OPT_INTERFACE_GROUP) != 0
         && GetGameOption(GAME_OPT_HUD) != 0
         && GetPlayerObjRW() != nullptr)
@@ -195,7 +195,7 @@ void CHUD_Waypoint::Update()
 void CHUD_Waypoint::UpdateInactive()
 {
     // The same body as CHUD_CruiseProgress::UpdateInactive.
-    if (GetClientMouseCursorDrawFlag() != 0 && GetPlayerObjRW() != nullptr)
+    if (GetClientMouseCursorDrawFlag() && GetPlayerObjRW() != nullptr)
     {
         SetHiddenWithChildren(false);
     }

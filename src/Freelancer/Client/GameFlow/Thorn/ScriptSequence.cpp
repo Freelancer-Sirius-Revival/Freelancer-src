@@ -332,7 +332,7 @@ void GFScriptSequence::StartEntry(int index)
         if (m_Letterbox)
         {
             SetLetterboxTarget(LETTERBOX_AMOUNT_NONE, LETTERBOX_SLIDE_SPEED);
-            SetClientMouseCursorDrawFlag(1);
+            SetClientMouseCursorDrawFlag(true);
         }
         m_OfferShown = true;
         m_OfferAnswered = false;
@@ -353,7 +353,7 @@ void GFScriptSequence::StartEntry(int index)
     if (m_Letterbox)
     {
         SetLetterboxTarget(LETTERBOX_AMOUNT_NONE, LETTERBOX_SLIDE_SPEED);
-        SetClientMouseCursorDrawFlag(1);
+        SetClientMouseCursorDrawFlag(true);
     }
     m_InfoShown = true;
     m_InfoClosed = false;
@@ -410,7 +410,7 @@ void GFScriptSequence::Setup()
     {
         SetLetterboxTarget(LETTERBOX_AMOUNT_FULL, LETTERBOX_SLIDE_SPEED);
         LockHotspotInput();
-        SetClientMouseCursorDrawFlag(0);
+        SetClientMouseCursorDrawFlag(false);
     }
     m_Stopped = false;
 }
@@ -458,7 +458,7 @@ void GFScriptSequence::StopPlayback(bool param1)
     {
         SetLetterboxTarget(LETTERBOX_AMOUNT_NONE, LETTERBOX_SLIDE_SPEED);
         UnlockHotspotInput();
-        SetClientMouseCursorDrawFlag(1);
+        SetClientMouseCursorDrawFlag(true);
         m_Room->RequestCharacterScripts();
     }
 
@@ -513,7 +513,7 @@ void GFScriptSequence::CloseDialog(CNNOfferDialog*& dialog, bool& shown)
     if (m_Letterbox)
     {
         SetLetterboxTarget(LETTERBOX_AMOUNT_FULL, LETTERBOX_SLIDE_SPEED);
-        SetClientMouseCursorDrawFlag(0);
+        SetClientMouseCursorDrawFlag(false);
     }
     m_Entries[m_Current].Script->SkipToEnd();
     shown = false;

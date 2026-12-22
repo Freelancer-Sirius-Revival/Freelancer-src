@@ -351,7 +351,7 @@ void MenuNavState::EnterState(MenuState state)
         ShutdownServerConnection();
         // The chat window is hidden in multiplayer.
         ReleaseActivePage();
-        SetClientMouseCursorDrawFlag(1);
+        SetClientMouseCursorDrawFlag(true);
         // Decomp-only: ChatWindowAllowed in place of multiplayer only.
         if (ChatWindowAllowed())
             ChatShowMsgWin(false);
@@ -375,7 +375,7 @@ void MenuNavState::EnterState(MenuState state)
     {
         // As MENU_STATE_SERVER_SELECT, for the account page.
         ReleaseActivePage();
-        SetClientMouseCursorDrawFlag(1);
+        SetClientMouseCursorDrawFlag(true);
         // Decomp-only: ChatWindowAllowed in place of multiplayer only.
         if (ChatWindowAllowed())
             ChatShowMsgWin(false);
@@ -498,7 +498,7 @@ void MenuNavState::EnterMainMenu()
             CurrentState = MENU_STATE_QUIT;
     }
 
-    SetClientMouseCursorDrawFlag(1);
+    SetClientMouseCursorDrawFlag(true);
     if (ActivePage != nullptr)
     {
         ActivePage->Destroy();
@@ -1100,7 +1100,7 @@ namespace
             unsigned const baseID = Universe::GetBaseID(baseNickname);
 
             MouseSetCursor("Arrow", true);
-            SetClientMouseCursorDrawFlag(1);
+            SetClientMouseCursorDrawFlag(true);
             m_Nav.LoadingScreenSettled = false;
             m_Nav.ScriptTimeRemainder = 0.0f;
             SetClientAudioMode(CLIENT_AUDIO_MODE_RTC);

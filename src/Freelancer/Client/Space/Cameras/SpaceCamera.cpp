@@ -447,12 +447,12 @@ CGameCamera* CSpaceApp::SwitchCameraMode(const char* modeName, IObjRW* attachTar
         // The five piloting modes select the "Cross" cursor and turn the software-cursor draw
         // latch on. Reached even when "player" selected nothing.
         MouseSetCursor("Cross", true);
-        SetClientMouseCursorDrawFlag(1);
+        SetClientMouseCursorDrawFlag(true);
     }
     else
     {
         // The four cinematic modes only turn the latch off.
-        SetClientMouseCursorDrawFlag(0);
+        SetClientMouseCursorDrawFlag(false);
     }
 
     // "player" with a stored preference other than 0/1 installs nothing and returns null.

@@ -988,7 +988,7 @@ void CHUD_ContactList::Update()
 void CHUD_ContactList::UpdateInactive()
 {
     TargetPanelMode const mode = g_HUDTargetPanel->GetMode(false);
-    if ((mode == TARGET_PANEL_CONTACT_LIST || mode == TARGET_PANEL_FORMATION) && GetClientMouseCursorDrawFlag() != 0 &&
+    if ((mode == TARGET_PANEL_CONTACT_LIST || mode == TARGET_PANEL_FORMATION) && GetClientMouseCursorDrawFlag() &&
         GetPlayerObjRW() != nullptr && !IsLetterboxVisible())
     {
         SetHiddenWithChildren(false);
@@ -1918,7 +1918,7 @@ void CHUD_ContactList::AddWatchListContacts(unsigned excludeID)
 void CHUD_ContactList::Draw()
 {
     if (GetGameOption(GAME_OPT_INTERFACE_GROUP) == 0 || GetGameOption(GAME_OPT_HUD) == 0 ||
-        GetClientMouseCursorDrawFlag() == 0 || GetPlayerObjRW() == nullptr || IsLetterboxVisible())
+        !GetClientMouseCursorDrawFlag() || GetPlayerObjRW() == nullptr || IsLetterboxVisible())
     {
         return;
     }

@@ -287,7 +287,7 @@ namespace
             navMap->ShowAndActivate();
             g_MissionBriefingNavMapUp = false;
             MouseSetCursor("arrow", false);
-            SetClientMouseCursorDrawFlag(1);
+            SetClientMouseCursorDrawFlag(true);
             // The player's system's space music; no system, no music change.
             Universe::ISystem const* const system =
                 Universe::GetSystem(GetPlayerStarSystemID());
@@ -300,7 +300,7 @@ namespace
         if (!g_MissionBriefingContinue)
         {
             CLoadingScreen::Reset();
-            SetClientMouseCursorDrawFlag(1);
+            SetClientMouseCursorDrawFlag(true);
             return CLIENT_STATE_STAY;
         }
 

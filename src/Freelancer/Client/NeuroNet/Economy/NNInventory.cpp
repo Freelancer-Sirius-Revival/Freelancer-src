@@ -1854,11 +1854,11 @@ bool CNNInventory::ShowItemToolTip(CWinControl* control)
     if (control->GetToolTipIDs() == 0)
         return false;
 
-    int state = 0;
-    toggle->SetProperty(BUTTON_TOGGLE_PROP_GET_STATE, reinterpret_cast<uintptr_t>(&state), 0);
+    bool mounted = false;
+    toggle->SetProperty(BUTTON_TOGGLE_PROP_GET_STATE, reinterpret_cast<uintptr_t>(&mounted), 0);
     GetIDsStringWWithRawFallback((unsigned)control->GetToolTipIDs(), g_NNTextScratchB,
                                  g_NNTextScratchCapacity);
-    GetIDsStringWWithRawFallback(state != 0 ? IDS_MOUNTED : IDS_CARGO, g_NNTextScratchA,
+    GetIDsStringWWithRawFallback(mounted ? IDS_MOUNTED : IDS_CARGO, g_NNTextScratchA,
                                  g_NNTextScratchCapacity);
     wcscat(g_NNTextScratchB, g_NNTextScratchA);
 
@@ -2062,11 +2062,11 @@ intptr_t CNNInventory::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
                 continue;
 
             SelectRow(row);
-            int state = 0;
-            m_EquipToggle[row]->SetProperty(BUTTON_TOGGLE_PROP_GET_STATE, reinterpret_cast<uintptr_t>(&state), 0);
+            bool mounted = false;
+            m_EquipToggle[row]->SetProperty(BUTTON_TOGGLE_PROP_GET_STATE, reinterpret_cast<uintptr_t>(&mounted), 0);
             EquipDesc* const item = GetSelectedItem();
             if (item != nullptr)
-                ToggleEquip(item, state != 0);
+                ToggleEquip(item, mounted);
             break;
         }
 

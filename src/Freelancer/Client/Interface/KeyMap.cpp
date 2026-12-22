@@ -246,17 +246,16 @@ bool KeyCmd::BindingMatchesState(KeyBinding const* binding, HUDCmdRecord const* 
 }
 
 // Retail: 0x00576bb0
-int LoadKeyMapINI(char const* relPath, bool fatal)
+bool LoadKeyMapINI(char const* relPath, bool fatal)
 {
     // Appends every [KeyCmd] and [KeyMap] of the file to
-    // the two lists (nothing is cleared first) and returns the number of [KeyMap] sections
-    // seen; a failed open returns 0.
+    // the two lists (nothing is cleared first).
     char fullPath[MAX_PATH];
     GetFileSysPath(fullPath, relPath, nullptr);
 
     INIReader reader;
     if (!reader.Open(fullPath, fatal))
-        return 0;
+        return false;
 
     // A missing or wrong first header is reported and loading goes on.
     if (!reader.ReadHeader() || !reader.IsHeader("KeyMap=1.1"))
@@ -269,7 +268,7 @@ int LoadKeyMapINI(char const* relPath, bool fatal)
     static KeyCmd const defaultKeyCmd = {0u, 0u, 0u, KEY_CMD_STATE_KEY_DOWN,
                                           std::vector<KeyBinding>()};
 
-    int groupCount = 0;
+    bool groupRead = false;
     while (reader.ReadHeader())
     {
         if (reader.IsHeader("KeyCmd"))
@@ -281,7 +280,7 @@ int LoadKeyMapINI(char const* relPath, bool fatal)
         }
         else if (reader.IsHeader("KeyMap"))
         {
-            ++groupCount;
+            groupRead = true;
             s_KeyMapGroups.push_back(KeyMapGroup());
             KeyMapGroup& group = s_KeyMapGroups.back();
             while (reader.ReadValue())
@@ -300,12 +299,12 @@ int LoadKeyMapINI(char const* relPath, bool fatal)
         }
     }
 
-    return groupCount;
+    return groupRead;
 }
 
 // A valid version header clears all bindings, even those omitted from the user file.
 // Retail: 0x00576f40
-int LoadUserKeyMapINI(char const* path)
+bool LoadUserKeyMapINI(char const* path)
 {
     // The path goes through GetFileSysPath like the base map.
     char fullPath[MAX_PATH];
@@ -313,19 +312,19 @@ int LoadUserKeyMapINI(char const* path)
 
     INIReader reader;
     if (!reader.Open(fullPath, false))
-        return 0;
+        return false;
 
-    // Without a leading [KeyMap=1.1] nothing changes and 0 returns.
+    // Without a leading [KeyMap=1.1] nothing changes.
     if (!reader.ReadHeader() || !reader.IsHeader("KeyMap=1.1"))
-        return 0;
+        return false;
 
     for (std::list<KeyCmd>::iterator it = s_KeyCmds.begin(); it != s_KeyCmds.end(); ++it)
         it->Bindings.clear();
 
     // Per [KeyCmd] section, "nickname" selects the existing KeyCmd
     // (the first with that id, or none) and every later "key" is appended to it while one is
-    // selected. Nothing else in the section is read. Every [KeyCmd] section is counted.
-    int sectionCount = 0;
+    // selected. Nothing else in the section is read.
+    bool sectionRead = false;
     while (reader.ReadHeader())
     {
         if (!reader.IsHeader("KeyCmd"))
@@ -347,10 +346,10 @@ int LoadUserKeyMapINI(char const* path)
                     cmd->Bindings.push_back(binding);
             }
         }
-        ++sectionCount;
+        sectionRead = true;
     }
 
-    return sectionCount;
+    return sectionRead;
 }
 
 // Retail: 0x005772d0
@@ -547,8 +546,7 @@ namespace
         // successful load, so a failed load is retried on the next call.
         if (s_KeyMapLoaded)
             return;
-        int loaded = LoadKeyMapINI("interface/KeyMap.ini", true);
-        if (loaded == 0)
+        if (!LoadKeyMapINI("interface/KeyMap.ini", true))
             return;
         s_KeyMapLoaded = true;
         LoadUserKeyMapINI(EnsureUserKeyMapPath());

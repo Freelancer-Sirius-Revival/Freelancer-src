@@ -83,7 +83,7 @@ bool CHUD_CruiseProgress::Create(CWin3D* newParent, void* data)
 // Retail: 0x004d6100
 void CHUD_CruiseProgress::Update()
 {
-    if (GetClientMouseCursorDrawFlag() != 0 && GetPlayerObjRW() != nullptr)
+    if (GetClientMouseCursorDrawFlag() && GetPlayerObjRW() != nullptr)
     {
         SetHiddenWithChildren(false);
         Flags |= WIN3D_ACTIVE;
@@ -98,7 +98,7 @@ void CHUD_CruiseProgress::Update()
 // Retail: 0x004d6140
 void CHUD_CruiseProgress::UpdateInactive()
 {
-    if (GetClientMouseCursorDrawFlag() != 0 && GetPlayerObjRW() != nullptr)
+    if (GetClientMouseCursorDrawFlag() && GetPlayerObjRW() != nullptr)
     {
         SetHiddenWithChildren(false);
     }
@@ -123,7 +123,7 @@ void CHUD_CruiseProgress::Draw()
     {
         return;
     }
-    if (GetClientMouseCursorDrawFlag() == 0)
+    if (!GetClientMouseCursorDrawFlag())
     {
         return;
     }

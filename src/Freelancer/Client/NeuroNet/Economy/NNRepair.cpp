@@ -410,10 +410,10 @@ intptr_t CNNRepair::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
         {
             if (param2 != PointerArg(m_IconFrames[row]) && param2 != PointerArg(m_TextAreas[row]))
                 continue;
-            int state = 0;
-            m_CheckBoxes[row]->SetProperty(BUTTON_TOGGLE_PROP_GET_STATE, PointerArg(&state), 0);
-            m_CheckBoxes[row]->SetProperty(BUTTON_TOGGLE_PROP_SET_STATE, (uintptr_t)state, 0);
-            SetProperty(WIN_NOTIFY_TOGGLED, PointerArg(m_CheckBoxes[row]), (state != 0) ? 0u : 1u);
+            bool secondState = false;
+            m_CheckBoxes[row]->SetProperty(BUTTON_TOGGLE_PROP_GET_STATE, PointerArg(&secondState), 0);
+            m_CheckBoxes[row]->SetProperty(BUTTON_TOGGLE_PROP_SET_STATE, secondState, 0);
+            SetProperty(WIN_NOTIFY_TOGGLED, PointerArg(m_CheckBoxes[row]), !secondState);
             return 0;
         }
         if (param2 == PointerArg(m_OkButton))

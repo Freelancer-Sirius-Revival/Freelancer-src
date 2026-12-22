@@ -281,7 +281,7 @@ bool CHUD_DamageIndicator::Create(CWin3D* newParent, void* data)
 // Retail: 0x004d6af0
 void CHUD_DamageIndicator::Update()
 {
-    if (GetClientMouseCursorDrawFlag() != 0 && GetPlayerObjRW() != nullptr)
+    if (GetClientMouseCursorDrawFlag() && GetPlayerObjRW() != nullptr)
     {
         SetHiddenWithChildren(false);
         Flags |= WIN3D_ACTIVE;
@@ -302,7 +302,7 @@ void CHUD_DamageIndicator::Update()
 // Retail: 0x004d6be0
 void CHUD_DamageIndicator::UpdateInactive()
 {
-    if (GetClientMouseCursorDrawFlag() != 0 && GetPlayerObjRW() != nullptr)
+    if (GetClientMouseCursorDrawFlag() && GetPlayerObjRW() != nullptr)
     {
         SetHiddenWithChildren(false);
     }

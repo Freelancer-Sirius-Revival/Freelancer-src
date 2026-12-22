@@ -133,12 +133,6 @@ namespace
         bar->SetWireColour(0xff, 0, 0, 0xc0);
     }
 
-    // A list entry's Cached is the trade selection mark.
-    void SetTradeMark(EquipDesc* item, bool marked)
-    {
-        item->Cached = marked;
-    }
-
     // The scroll range and Refresh() after a list changed.
     void RefreshTradeListRange(CTradeEquipList* list)
     {

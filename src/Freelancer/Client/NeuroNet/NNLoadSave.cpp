@@ -421,8 +421,8 @@ bool CNNLoadSave::OnEvent(unsigned msgID)
 void CNNLoadSave::Draw()
 {
     // The software cursor is forced on.
-    if (GetClientMouseCursorDrawFlag() == 0)
-        SetClientMouseCursorDrawFlag(1);
+    if (!GetClientMouseCursorDrawFlag())
+        SetClientMouseCursorDrawFlag(true);
     Win3DFlushBeforeOverlayDraw();
     CWinControl::Draw();
     if (m_ListRefreshed)

@@ -735,14 +735,14 @@ namespace
         {
             if (!IsClientServerTickPaused())
             {
-                SetClientMouseCursorDrawFlag(0);
+                SetClientMouseCursorDrawFlag(false);
                 if (!IsLetterboxVisible())
                     SetLetterboxTarget(LETTERBOX_AMOUNT_FULL, LETTERBOX_SLIDE_SPEED);
             }
         }
         else
         {
-            SetClientMouseCursorDrawFlag(1);
+            SetClientMouseCursorDrawFlag(true);
             if (IsLetterboxVisible())
                 SetLetterboxTarget(LETTERBOX_AMOUNT_NONE, LETTERBOX_SLIDE_SPEED);
         }

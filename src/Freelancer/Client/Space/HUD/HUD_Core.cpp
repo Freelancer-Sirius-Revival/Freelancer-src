@@ -490,7 +490,7 @@ void CHUD_Core::Draw()
     {
         return;
     }
-    if (GetClientMouseCursorDrawFlag() == 0)
+    if (!GetClientMouseCursorDrawFlag())
     {
         return;
     }

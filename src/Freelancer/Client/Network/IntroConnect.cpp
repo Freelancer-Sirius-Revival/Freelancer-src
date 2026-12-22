@@ -26,7 +26,7 @@ namespace
     {
         if (!server->AddressValid)
             return false;
-        if (server->SessionValid == 0)
+        if (!server->SessionValid)
             return false;
         return true;
     }
