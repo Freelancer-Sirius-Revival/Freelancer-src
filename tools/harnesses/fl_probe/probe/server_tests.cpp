@@ -107,12 +107,12 @@ struct MtEquipDescVector {
 };
 
 // FireWeaponInfo and SetTargetInfo (src/include/Server/IServerTypes.h); the game's
-// std::vector<unsigned short> has the original's layout (an allocator word, then first, last
-// and end), of which IServerImpl::FireWeapon reads first and last.
+// std::vector<unsigned short> has the original's layout (one word, then first, last and end;
+// see MtVectorProxy), of which IServerImpl::FireWeapon reads first and last.
 struct MtFireWeaponInfo {
     unsigned int objectId;
     float targetPos[3];
-    unsigned int allocPad;
+    const MtVectorProxy* proxy;
     unsigned short* first;
     unsigned short* last;
     unsigned short* end;
@@ -653,6 +653,8 @@ void LaunchTestMissile(unsigned int playerId, unsigned int ship, unsigned int sy
     for (int axis = 0; axis < 3; ++axis) {
         fire.targetPos[axis] = static_cast<float>(shipPos[axis] + 10000.0 * nose[axis]);
     }
+    MtVectorProxy fireProxy = {&fire.proxy, nullptr};
+    fire.proxy = &fireProxy;
     fire.first = ids.data();
     fire.last = ids.data() + ids.size();
     fire.end = fire.last;
