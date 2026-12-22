@@ -320,7 +320,7 @@ namespace AlchemyImpl
     template <typename TraitsType>
     Genresult DACOM_API CKeyedRamp<TraitsType>::Reset()
     {
-        m_Keys.Free();
+        m_Keys.Clear();
         return GR_OK;
     }
 
@@ -334,8 +334,7 @@ namespace AlchemyImpl
     template <typename TraitsType>
     int CKeyedRamp<TraitsType>::InsertKey(float time, Value value)
     {
-        const int index = m_Keys.UpperBound(time);
-        m_Keys.InsertAt(index, time, value);
+        const int index = m_Keys.Insert(time, value);
         ResetEvalCache();
         return index;
     }
@@ -552,31 +551,6 @@ namespace AlchemyImpl
     // ---- CNestedRamp -----------------------------------------------------------------------
     // The Retail lines give the FxRampSingleRamp body.
 
-    // Retail: 0x06207490
-    template <typename TraitsType>
-    CNestedRamp<TraitsType>::CNestedRamp() : m_Mode(RAMP_MODE_EASE_IN_OUT), m_RefCount(1)
-    {
-    }
-
-    // Retail: 0x0620cf20
-    template <typename TraitsType>
-    CNestedRamp<TraitsType>::~CNestedRamp()
-    {
-        ReleaseChildren();
-    }
-
-    template <typename TraitsType>
-    void CNestedRamp<TraitsType>::ReleaseChildren()
-    {
-        const int last = m_Keys.LastIndex();
-        for (int index = 0; index <= last; ++index)
-        {
-            Child* child = m_Keys.At(index).Value;
-            if (child != nullptr)
-                child->Release();
-        }
-    }
-
     // Retail: 0x0620ad40
     template <typename TraitsType>
     Genresult DACOM_API CNestedRamp<TraitsType>::QueryInterface(const char* iid, void** out)
@@ -614,8 +588,7 @@ namespace AlchemyImpl
     template <typename TraitsType>
     Genresult DACOM_API CNestedRamp<TraitsType>::Reset()
     {
-        ReleaseChildren();
-        m_Keys.Free();
+        m_Keys.Clear();
         return GR_OK;
     }
 
@@ -649,21 +622,13 @@ namespace AlchemyImpl
     template <typename TraitsType>
     int DACOM_API CNestedRamp<TraitsType>::AddKey(float time, KeyValue* child)
     {
-        Child* typed = static_cast<Child*>(child);
-        const int index = m_Keys.UpperBound(time);
-        m_Keys.InsertAt(index, time, typed);
-        if (typed != nullptr)
-            typed->AddRef();
-        return index;
+        return m_Keys.Insert(time, ComReference<Child>(static_cast<Child*>(child)));
     }
 
     // Retail: 0x062076f0
     template <typename TraitsType>
     Genresult DACOM_API CNestedRamp<TraitsType>::RemoveKey(int index)
     {
-        Child* child = m_Keys.At(index).Value;
-        if (child != nullptr)
-            child->Release();
         m_Keys.EraseAt(index);
         return GR_OK;
     }
@@ -680,14 +645,12 @@ namespace AlchemyImpl
     template <typename TraitsType>
     Genresult DACOM_API CNestedRamp<TraitsType>::GetKeyValue(int index, KeyValue** out)
     {
-        Child* child = m_Keys.At(index).Value;
+        Child* const child = m_Keys.At(index).Value.Pointer;
         *out = child;
         child->AddRef();
         return GR_OK;
     }
 
-    // The child pointer is moved across the erase and the insert; its reference count does
-    // not change.
     // Retail: 0x062078c0
     template <typename TraitsType>
     Genresult DACOM_API CNestedRamp<TraitsType>::SetKeyTime(int index, float time, int* outNewIndex)
@@ -700,16 +663,7 @@ namespace AlchemyImpl
     template <typename TraitsType>
     Genresult DACOM_API CNestedRamp<TraitsType>::SetKeyValue(int index, KeyValue* child)
     {
-        Child* typed = static_cast<Child*>(child);
-        Child*& slot = m_Keys.At(index).Value;
-        if (slot == typed)
-            return GR_OK;
-
-        if (slot != nullptr)
-            slot->Release();
-        slot = typed;
-        if (typed != nullptr)
-            typed->AddRef();
+        m_Keys.At(index).Value = ComReference<Child>(static_cast<Child*>(child));
         return GR_OK;
     }
 
@@ -771,11 +725,11 @@ namespace AlchemyImpl
     {
         int index;
         const bool blend = FindSegment(this->m_Keys, outerTime, index);
-        const float floor = (float)this->m_Keys.At(index).Value->Eval(innerTime);
+        const float floor = (float)this->m_Keys.At(index).Value.Pointer->Eval(innerTime);
         if (!blend || this->m_Mode == RAMP_MODE_STEP)
             return floor;
 
-        const float next = (float)this->m_Keys.At(index + 1).Value->Eval(innerTime);
+        const float next = (float)this->m_Keys.At(index + 1).Value.Pointer->Eval(innerTime);
         const float weight = NestedWeight(this->m_Mode, SegmentShare(this->m_Keys, outerTime, index), floor, next);
         return floor * (1.0f - weight) + next * weight;
     }
@@ -790,12 +744,12 @@ namespace AlchemyImpl
     {
         int index;
         const bool blend = FindSegment(m_Keys, outerTime, index);
-        m_Keys.At(index).Value->EvalRGB(out, innerTime);
+        m_Keys.At(index).Value.Pointer->EvalRGB(out, innerTime);
         if (!blend || m_Mode == RAMP_MODE_STEP)
             return out;
 
         float next[3];
-        m_Keys.At(index + 1).Value->EvalRGB(next, innerTime);
+        m_Keys.At(index + 1).Value.Pointer->EvalRGB(next, innerTime);
         const float weight = NestedWeight(m_Mode, SegmentShare(m_Keys, outerTime, index),
                                           out[0] + out[1] + out[2], next[0] + next[1] + next[2]);
         for (int channel = 0; channel < 3; ++channel)
@@ -809,11 +763,11 @@ namespace AlchemyImpl
     {
         int index;
         const bool blend = FindSegment(m_Keys, outerTime, index);
-        const unsigned long floor = m_Keys.At(index).Value->EvalPacked(innerTime);
+        const unsigned long floor = m_Keys.At(index).Value.Pointer->EvalPacked(innerTime);
         if (!blend || m_Mode == RAMP_MODE_STEP)
             return floor;
 
-        const unsigned long next = m_Keys.At(index + 1).Value->EvalPacked(innerTime);
+        const unsigned long next = m_Keys.At(index + 1).Value.Pointer->EvalPacked(innerTime);
         const auto channelSum = [](unsigned long color) {
             return (float)(((color >> PACKED_RED_SHIFT) & PACKED_CHANNEL_MASK) +
                            ((color >> PACKED_GREEN_SHIFT) & PACKED_CHANNEL_MASK) + (color & PACKED_CHANNEL_MASK));

@@ -10,6 +10,8 @@
 
 #include "AlchemyInternal.h"
 
+#include <algorithm>
+#include <utility>
 #include <vector>
 
 namespace AlchemyImpl
@@ -31,8 +33,7 @@ namespace AlchemyImpl
         RAMP_MODE_EASE_IN_WHEN_RISING = 6,
     };
 
-    // The key container every ramp embeds: m_Data, m_LastIndex (count - 1, -1 when empty)
-    // and m_Capacity over {float Time; ValueType} keys. Value moves only; children are AddRef'd / Released by the owning ramp.
+    // The keys of a ramp, ordered by time.
     template <typename ValueType>
     class RampKeyVector
     {
@@ -43,164 +44,76 @@ namespace AlchemyImpl
             ValueType Value;
         };
 
-        RampKeyVector() : m_Data(nullptr), m_LastIndex(-1), m_Capacity(0)
-        {
-        }
-        RampKeyVector(const RampKeyVector&) = delete;
-        RampKeyVector& operator=(const RampKeyVector&) = delete;
-
-        ~RampKeyVector()
-        {
-            delete[] m_Data;
-        }
-
         int Count() const
         {
-            return m_LastIndex + 1;
+            return (int)m_Keys.size();
         }
 
+        // -1 without keys.
         int LastIndex() const
         {
-            return m_LastIndex;
+            return Count() - 1;
         }
 
         Key& At(int index)
         {
-            return m_Data[index];
+            return m_Keys[index];
         }
 
-        // Insertion point of every AddKey: the first key whose time is greater than time.
-        // Equal and unordered keep scanning, so a new key lands after keys of the same time.
-        int UpperBound(float time) const
+        // A new key lands after the keys of the same time. Returns its index.
+        int Insert(float time, ValueType value)
         {
             int index = 0;
-            while (index <= m_LastIndex && !(time < m_Data[index].Time))
+            while (index < Count() && !(time < m_Keys[index].Time))
                 ++index;
+            m_Keys.insert(m_Keys.begin() + index, {time, std::move(value)});
             return index;
         }
 
-        // Grow when full, shift up, store, bump m_LastIndex.
-        void InsertAt(int index, float time, ValueType value)
-        {
-            Grow();
-            int slot = m_LastIndex + 1;
-            while (slot > index)
-            {
-                m_Data[slot] = m_Data[slot - 1];
-                --slot;
-            }
-            m_Data[index].Time = time;
-            m_Data[index].Value = value;
-            ++m_LastIndex;
-        }
-
-        // RemoveKey's move of the tail, then m_LastIndex - 1.
         void EraseAt(int index)
         {
-            int slot = index;
-            while (slot < m_LastIndex)
-            {
-                m_Data[slot] = m_Data[slot + 1];
-                ++slot;
-            }
-            --m_LastIndex;
+            m_Keys.erase(m_Keys.begin() + index);
         }
 
-        // Reset's container half: resize to 0 (m_LastIndex = -1), then, when m_Capacity is
-        // non-zero, free m_Data and zero m_Data and m_Capacity.
-        void Free()
+        void Clear()
         {
-            m_LastIndex = -1;
-            if (m_Capacity != 0)
-            {
-                delete[] m_Data;
-                m_Data = nullptr;
-                m_Capacity = 0;
-            }
+            m_Keys.clear();
         }
 
-        // SetKeyTime's reorder, one algorithm in all five classes. Returns the key's new
-        // index.
-        //   Only newTime > oldTime (ordered) goes forward; equal and unordered leave the array
-        //   untouched. A neighbour test that is unordered moves the key. A moved key lands
-        //   after equal times going forward, before them going backward. The insert never
-        //   grows.
+        // Gives the key a new time and moves it to its place in the order; returns its new index. A key that
+        // moves passes the keys that have the new time.
         int Reposition(int index, float newTime)
         {
-            const float oldTime = m_Data[index].Time;
+            const auto key = m_Keys.begin() + index;
             int newIndex = index;
-            if (newTime > oldTime)
+            if (newTime > key->Time)
             {
-                if (index == m_LastIndex || newTime <= m_Data[index + 1].Time)
+                if (index < LastIndex() && m_Keys[index + 1].Time < newTime)
                 {
-                    m_Data[index].Time = newTime;
-                    return newIndex;
+                    while (newIndex < LastIndex() && m_Keys[newIndex + 1].Time <= newTime)
+                        ++newIndex;
                 }
-                int scan = index + 1;
-                while (scan <= m_LastIndex && !(newTime < m_Data[scan].Time))
+                std::rotate(key, key + 1, m_Keys.begin() + newIndex + 1);
+            }
+            else if (newTime < key->Time)
+            {
+                if (index > 0 && m_Keys[index - 1].Time > newTime)
                 {
-                    ++newIndex;
-                    ++scan;
+                    while (newIndex > 0 && m_Keys[newIndex - 1].Time >= newTime)
+                        --newIndex;
                 }
+                std::rotate(m_Keys.begin() + newIndex, key, key + 1);
             }
             else
             {
-                if (!(newTime < oldTime))
-                    return newIndex;
-                if (index == 0 || newTime >= m_Data[index - 1].Time)
-                {
-                    m_Data[index].Time = newTime;
-                    return newIndex;
-                }
-                int scan = index - 1;
-                while (scan >= 0 && !(newTime > m_Data[scan].Time))
-                {
-                    --newIndex;
-                    --scan;
-                }
+                return index;
             }
-            const ValueType moved = m_Data[index].Value;
-            EraseAt(index);
-            InsertAt(newIndex, newTime, moved);
+            m_Keys[newIndex].Time = newTime;
             return newIndex;
         }
 
     private:
-        // The part of the key count added when the buffer grows.
-        static constexpr float GROWTH_FRACTION = 0.1f;
-
-        // When count + 1 exceeds m_Capacity, the new capacity is
-        // count + max(1, count * GROWTH_FRACTION, truncated), and
-        // the old buffer (m_Capacity keys) is copied over and freed.
-        void Grow()
-        {
-            const int currentCount = m_LastIndex + 1;
-            if (currentCount + 1 <= m_Capacity)
-                return;
-            int step = (int)((double)currentCount * GROWTH_FRACTION);
-            if (step <= 1)
-                step = 1;
-            const int newCapacity = currentCount + step;
-            if (newCapacity == m_Capacity)
-                return;
-            Key* newData = new Key[newCapacity];
-            if (m_Data != nullptr)
-            {
-                int slot = 0;
-                while (slot < m_Capacity)
-                {
-                    newData[slot] = m_Data[slot];
-                    ++slot;
-                }
-                delete[] m_Data;
-            }
-            m_Data = newData;
-            m_Capacity = newCapacity;
-        }
-
-        Key* m_Data;
-        int m_LastIndex;
-        int m_Capacity;
+        std::vector<Key> m_Keys;
     };
 
     // What the single-value ramp and the colour ramp share: the keys, the mode with its
@@ -366,8 +279,7 @@ namespace AlchemyImpl
         unsigned long m_RefCount;
     };
 
-    // What the three ramps of ramps share. Each key is {float Time; child*} and holds a
-    // reference to its child. It starts with mode RAMP_MODE_EASE_IN_OUT, no keys and one
+    // What the three ramps of ramps share. The value of a key is another ramp, the child. It starts with mode RAMP_MODE_EASE_IN_OUT, no keys and one
     // reference.
     template <typename TraitsType>
     class CNestedRamp : public TraitsType::CInterface
@@ -399,17 +311,14 @@ namespace AlchemyImpl
         Genresult DACOM_API CreateKeyValue(IDAComponent** out) override;
 
     protected:
-        CNestedRamp();
-        virtual ~CNestedRamp();
+        CNestedRamp() = default;
+        virtual ~CNestedRamp() = default;
 
-        unsigned long m_Mode;
-        RampKeyVector<Child*> m_Keys;
+        unsigned long m_Mode = RAMP_MODE_EASE_IN_OUT;
+        RampKeyVector<ComReference<Child>> m_Keys;
 
     private:
-        // The callers free or discard the keys afterwards.
-        void ReleaseChildren();
-
-        unsigned long m_RefCount;
+        unsigned long m_RefCount = 1;
     };
 
     struct RampSingleRampTraits
