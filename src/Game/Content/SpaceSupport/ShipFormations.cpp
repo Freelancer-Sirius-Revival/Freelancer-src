@@ -1,4 +1,4 @@
-// The formation helpers of the dock queues and the spawners, declared in ShipFormations.h.
+// Formations of ships in space, ship relocation and the counts of ships near a point.
 //
 // Retail: Content.dll.
 
@@ -23,8 +23,7 @@
 #include <cstdlib>
 #include <cstring>
 
-// The whole vector is sorted by the signed slot with Vc6Sort (VC6's std::sort, which fixes
-// the order of ties).
+// Vc6Sort gives ships with the same slot the same order as Freelancer 1.1.
 // Retail: 0x06f66220
 void __cdecl CollectFormationMembers(std::vector<CContentShipBase*>* out, unsigned int formationID)
 {
@@ -58,7 +57,6 @@ void __cdecl CollectFormationMembers(std::vector<CContentShipBase*>* out, unsign
                   });
 }
 
-// The player walk sits inside the system loop, so the players are rescanned per system.
 // Retail: 0x06f67660
 CContentShipBase* __cdecl FindFormationLeader(unsigned int formationID)
 {
@@ -86,8 +84,7 @@ CContentShipBase* __cdecl FindFormationLeader(unsigned int formationID)
     return nullptr;
 }
 
-// The CSetPersonalityParams carries only the state graph. A follower without a leader gets
-// nothing.
+// A follower whose leader does not exist gets no orders.
 // Retail: 0x06f671a0
 void __cdecl ResetFormationState(CContentShipBase* ship)
 {
@@ -119,8 +116,7 @@ void __cdecl ResetFormationState(CContentShipBase* ship)
     pub::AI::UpdateFormationState(ship->SpaceObjID, leaderID, offset);
 }
 
-// A leader's members are looked up again in their own system; a dissolved member
-// gets slot 0, a single leaver slot -1.
+// When the leader leaves, the formation ends.
 // Retail: 0x06f67090
 void __cdecl RemoveFromFormation(CContentShipBase* ship)
 {
@@ -151,7 +147,6 @@ void __cdecl RemoveFromFormation(CContentShipBase* ship)
     ResetFormationState(ship);
 }
 
-// Keep the other player ships in ships as they leave the old formation.
 // Retail: 0x06f66dc0
 void __cdecl ReleaseFormationMembers(CContentShipBase* ship, std::list<CContentShipBase*>* ships)
 {
@@ -170,15 +165,13 @@ void __cdecl ReleaseFormationMembers(CContentShipBase* ship, std::list<CContentS
     }
 }
 
-// In pass 1 an NPC ship that meets a player slot is skipped without
-// advancing slot, so it gets no formation; in pass 2 slot is not advanced, so every player
-// shares one slot.
+// An NPC ship that comes to a player slot gets no slot, and neither do the NPC ships after it.
+// All the players share the first player slot.
 // Retail: 0x06f66ec0
 void __cdecl FormFormation(std::list<CContentShipBase*>* ships, Formation* formation,
                            bool releaseLeaderFollowers)
 {
-    // With no formation (a random encounter pack whose formation does not exist, or none
-    // picked) there are no slots; the ships stay as they are.
+    // A random encounter can have no formation; its ships stay as they are.
     if (ships->empty() || formation == nullptr)
         return;
 
@@ -224,7 +217,7 @@ void __cdecl FormFormation(std::list<CContentShipBase*>* ships, Formation* forma
     }
 }
 
-// After relocation, cancel docking for a ship leaving its system and update all queues.
+// System 0 means that the ship leaves its system.
 // Retail: 0x06f67740
 void __cdecl RelocateShip(unsigned int const* shipID, unsigned int const* systemID,
                           Vector const* position, Matrix const* orientation)
@@ -235,7 +228,6 @@ void __cdecl RelocateShip(unsigned int const* shipID, unsigned int const* system
     UpdateDockQueues();
 }
 
-// x87: unordered takes the random pick.
 // Retail: 0x06f682c0
 float __cdecl SetObjectAttitude(unsigned int objA, unsigned int objB, float lo, float hi)
 {
@@ -256,12 +248,10 @@ float __cdecl SetObjectAttitude(unsigned int objA, unsigned int objB, float lo, 
     return result;
 }
 
-// Two paths: single player or NPC-only uses freighter_basic and a player / non-player slot
-// match; multiplayer with a player uses multiplayer_freighter and moves the ship's whole
-// formation when it leads one.
-// The leader formation's element 0 is read without an empty test; in the
-// multiplayer path the members list is not refreshed per joiner, so several joiners can get
-// the same slot (a full formation -> FULL at that joiner).
+// Without a player, and in single player, the formation is freighter_basic, and a ship takes a
+// slot of its kind, for players or for NPCs. With a player in multiplayer it is
+// multiplayer_freighter, and a leader brings his whole formation. members does not change while
+// they join, so several of them get the same slot.
 // Retail: 0x06f66690
 FormationRtype __cdecl HandleFormationRequest(unsigned int const* shipID,
                                               unsigned int const* leaderID, CSystemInfo* system)
@@ -302,7 +292,7 @@ FormationRtype __cdecl HandleFormationRequest(unsigned int const* shipID,
 
         std::vector<CContentShipBase*> members;
         CollectFormationMembers(&members, leaderFormation);
-        CContentShipBase* const first = *members.data();     // no empty test
+        CContentShipBase* const first = *members.data();
         if (first->GetFormationSlot() != 0 && first->GetFormationID() != NO_FORMATION_ID)
             return FORMATION_RTYPE_REFUSED;
 
@@ -415,15 +405,12 @@ FormationRtype __cdecl HandleFormationRequest(unsigned int const* shipID,
     return FORMATION_RTYPE_OK;
 }
 
-// Every object of the system's space objects is taken as an NPC ship. The radius test keeps
-// the differences unrounded; the cone test rounds V, |V|^2, |F|^2, V.F and |V| to float (fast
-// reciprocal square root; cos 35 degrees in double). x87: unordered compares fail.
 // Retail: 0x06f67440
 int __cdecl CountNpcShipsNear(CSystemInfo* system, SpaceObjPlacement const* placement,
                               float const* radius, float const* coneRange,
                               unsigned int const* classID)
 {
-    // The half angle of the cone ahead of the placement: 35 degrees.
+    // Ahead of the placement.
     constexpr double CONE_HALF_ANGLE_RADIANS = 0.6108652334660292;
     float radiusSquare = (float)((double)(*radius) * *radius);
     int count = 0;
@@ -490,9 +477,8 @@ void __cdecl PlaceFormationBlocks(std::list<CContentNpcShipParams>* blocks, Form
         ++slot;
     }
 
-    // Only GetSlotTransform writes these locals, so a block whose slot it rejects (a player
-    // slot left at -1 by pass 1, or an index past the slots) gets the previous block's
-    // transform. Declared outside the loop for that carry-over; they start at zero.
+    // A ship without a slot in the formation, such as one for a player slot, gets the place of
+    // the ship before it.
     Vector slotPosition = {0.0f, 0.0f, 0.0f};
     Matrix slotOrientation;
     std::memset(&slotOrientation, 0, sizeof(slotOrientation));

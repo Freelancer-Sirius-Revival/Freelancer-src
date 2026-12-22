@@ -1,5 +1,5 @@
-// The NPC ship event list: SpaceSupport routes the NPC ship events into
-// it. The code is in NpcShipEventList.cpp.
+// The timers of the NPC ships: when a ship may talk again, and when it repeats a lead or tether
+// line.
 //
 // Retail: Content.dll.
 
@@ -14,13 +14,7 @@
 class CContentNpcShip;
 class CContentShipBase;
 
-// ---------------------------------------------------------------------------------------
-// NPC ship event list. One record per NPC ship with a pending timer / lead / tether report;
-// the timers are SpaceSupport's, so SpaceSupport hands its timer and comm messages to
-// HandleMessage.
-// ---------------------------------------------------------------------------------------
-
-// NpcShipEvent::Kind: what the timer reports.
+// What happens when the timer ends.
 enum NpcShipEventKind
 {
     NPC_SHIP_EVENT_UNMUTE_COMM = 0,
@@ -29,40 +23,38 @@ enum NpcShipEventKind
     NPC_SHIP_EVENT_TETHER = 3
 };
 
-// One record of the list.
+// Each ship has at most one record and one timer.
 struct NpcShipEvent
 {
-    CContentNpcShip* Ship;        // matched by space object id
-    unsigned int CommLineID;      // SetCommLine; matched by COMM_COMPLETE
-    unsigned int TimerID;         // 0 = no timer pending
-    unsigned int ObjectID;        // lead / tether object
+    CContentNpcShip* Ship;
+    unsigned int CommLineID;      // the line that has to end
+    unsigned int TimerID;         // 0 for no timer
+    unsigned int ObjectID;        // lead or tether object
     pub::AI::CContentCallback::LeadProgressType LeadProgress;
-    // Only NPC_SHIP_EVENT_FOLLOW uses this. Content never sets it.
+    // For NPC_SHIP_EVENT_FOLLOW, which is never set.
     pub::AI::CContentCallback::FollowStatusType FollowStatus;
     pub::AI::CContentCallback::TetherStatusType TetherStatus;
-    float Value;                  // lead value (NPC_SHIP_EVENT_FOLLOW: follow distance)
+    float Value;                  // of the lead event
     Vector Position;
-    // What the timer reports (NpcShipEventKind): NPC_SHIP_EVENT_UNMUTE_COMM clears the ship's
-    // m_CommMuted, the others call LeadObjectEvent, FollowEvent or TetherObjectEvent.
     NpcShipEventKind Kind;
 };
 
 class NpcShipEventList
 {
 public:
-    // SpaceSupport messages TIMER_EXPIRED, OBJECT_DESTROYED and COMM_COMPLETE.
+    // Takes TIMER_EXPIRED, OBJECT_DESTROYED and COMM_COMPLETE.
     void HandleMessage(pub::Controller::Message msgID, void const* parms);
     void SetCommLine(CContentNpcShip* ship, unsigned int commLineID);
     void ClearTimer(CContentNpcShip* ship);
-    // Stop the repeat of the ship's lead or tether line (its directive has ended).
+    // Ends the repeat of the lead or tether line.
     void EndRepeat(CContentShipBase const* ship);
-    // Mute the ship (SetCommMuted(true)) for delay seconds.
+    // The ship does not talk for delay seconds.
     void StartTimer(CContentNpcShip* ship, float delay);
-    // Report the lead event again in 30 s.
+    // Repeats the event in 30 s, in place of the ship's timer.
     void QueueLeadEvent(CContentNpcShip* ship, unsigned int objectID,
                         pub::AI::CContentCallback::LeadProgressType progress,
                         float value, Vector const* position);
-    // Report the tether event again in 30 s.
+    // Repeats the event in 30 s, in place of the ship's timer.
     void QueueTetherEvent(CContentNpcShip* ship, unsigned int objectID,
                           pub::AI::CContentCallback::TetherStatusType status,
                           Vector const* position);

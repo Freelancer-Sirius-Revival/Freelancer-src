@@ -1,5 +1,4 @@
-// The dock launch queue: ships queued to launch from a dock target (defined in DockQueues.cpp,
-// consumed by LaunchQueuedShips).
+// The dock launch queue: NPC ships that wait to launch from a dock target.
 //
 // Retail: Content.dll.
 
@@ -13,13 +12,12 @@ struct CContentNpcShipParams;
 
 extern std::map<unsigned int, std::list<CContentNpcShipParams>> g_DockLaunchQueues;
 
-// Called by CSystemInfo::CreateNpcShip: a copy of *params joins g_DockLaunchQueues[dockTarget],
-// then the launch pump runs. Returns whether that queue is still not empty.
+// Adds a copy of *params to the queue of dockTarget and launches from every queue. True when
+// ships still wait at dockTarget.
 bool __cdecl QueueDockLaunch(CContentNpcShipParams const* params, unsigned int dockTarget,
                              CContentNpcShip** outShip);
 
-// Also run by the SpaceSupport heartbeat: creates the NPC ships waiting in g_DockLaunchQueues
-// whose dock target lets them out -- jump gates / holes / airlocks jump them in, bases and
-// docking rings take a terminal first and launch them from it. Returns the last created ship
-// whose params' Longevity is not negative.
+// Creates the waiting ships whose dock target lets them out. At a jump object they jump in; at
+// a base or a docking ring they need a free terminal. Returns the last created ship whose
+// Longevity is not negative.
 CContentNpcShip* __cdecl LaunchQueuedShips();

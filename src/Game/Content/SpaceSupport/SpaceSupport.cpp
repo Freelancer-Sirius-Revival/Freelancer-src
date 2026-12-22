@@ -1,8 +1,5 @@
-// The SpaceSupport controller (the space-side message handler: NPC ship events, GCS, loot,
-// docking and gate access).
-//
-// CreateInstance("SpaceSupport") builds a CSpaceSupport. The shared declarations are in
-// SpaceSupport.h.
+// The SpaceSupport controller: it passes the events in space on to the NPC ships, the radio
+// chatter, the loot, the docking and the reputation.
 //
 // Retail: Content.dll.
 
@@ -33,7 +30,7 @@
 #include "Server/Pub.h"
 #include "Server/Controller.h"
 #include "Server/SpaceObjInfo.h"
-#include "Server/GameObjectEvents.h"  // the records of controller messages 0x0d, 0x13, 0x39
+#include "Server/GameObjectEvents.h"
 #include "Decomp/BitCast.h"
 #include "DACOM/DACOM.h"
 
@@ -47,25 +44,21 @@
 #include <new>
 #include <vector>
 
-// The SpaceSupport controller id. Declared in ContentInternal.h; the message router sets its
-// timers on it.
+// The message router sets its timers on this controller too.
 unsigned int g_SpaceSupportControllerID = 0;
 
-// See SpaceSupport.h.
 std::list<CContentNpcShip*> g_SpaceSupportGuidedShips;
 
 // Types and helpers local to this file.
 namespace
 {
-    // The heartbeat period; nothing changes it.
+    // Seconds.
     float s_SpaceSupportHeartbeat = 1.0f;
 
-    // The reputation group of the Nomads, MakeID("fc_n_grp").
+    // MakeID("fc_n_grp").
     unsigned int const NOMAD_GROUP_ID = 0x62e8;
-    // PrepareLoot gives no phantom loot to the ships of NOMAD_GROUP_ID.
     bool s_PhantomLootExcludesNomads = true;
-    // TestExclusionSpheres counts a point within a sphere as inside it (else every point is
-    // outside every sphere).
+    // While false, every point is outside every sphere.
     bool s_ExclusionSpheresActive = true;
 
     const DecompExtended::Key SPACE_SUPPORT_KEYS[] = {
@@ -82,13 +75,10 @@ namespace
 
     DecompExtended::Registration s_SpaceSupportKeysRegistration(SPACE_SUPPORT_KEYS);
 
-    // A module-wide unique id taken at static initialisation. Only read by the timer case:
-    // that timer cancels the player's music. g_ContentNextUniqueID is constant-initialised, so
-    // it is ready before this dynamic initialiser runs.
+    // The timer that stops the music of a player.
     unsigned int s_SpaceSupportMusicTimerID = g_ContentNextUniqueID++;
 
-    // Whether PrepareLoot has reported the missing default loot record of commodities
-    // ([0]) and of equipment ([1]).
+    // For commodities ([0]) and equipment ([1]).
     bool s_ReportedMissingDefaultLoot[2] = {false, false};
 
     struct CSpaceSupport : IDLL
@@ -97,7 +87,6 @@ namespace
         void HandleMessage(pub::Controller::Message messageID, void const* parms) override;
 
         void InitGcs();
-        // The long cases of HandleMessage.
         void OnFormationRequest(pub::Controller::ShipRequestMessage const* request);
         void OnHeartbeat(float const* elapsed);
         void OnSpaceEnter(pub::Controller::SpaceEnterMessage const* spaceEnter);
@@ -105,31 +94,26 @@ namespace
         void OnSystemExit(pub::Controller::SystemExitMessage const* systemExit);
         void OnSystemEnter(pub::Controller::SystemEnterMessage const* systemEnter);
         void OnTimerExpired(pub::Controller::TimerExpired const* timer);
-        // The loot of shipID in items -- duplicates merged, counts scaled by the worth of the
-        // players near the ship, a random health, and with addPhantomLoot the [PhantomLoot]
-        // of its rank.
+        // Merges duplicates in items, sets the counts from the worth of the players near the
+        // ship, and gives each item a random health. With addPhantomLoot, an NPC ship also
+        // drops the [PhantomLoot] of its rank.
         void PrepareLoot(CSystemInfo* system, unsigned int shipID, std::vector<EquipDesc>* items,
                          bool addPhantomLoot);
-        // Called for SPACE_ENTER in multiplayer: every solar of the system takes the
-        // launching player's feeling towards its affiliation as its attitude towards him
-        // when the two differ by more than 0.01.
+        // Sets the attitude of the solars of the system towards a player to his reputation with
+        // their factions. Multiplayer only.
         void SyncSolarAttitudes(pub::Controller::SpaceEnterMessage const* spaceEnter);
-        // Called by OnObjectDestroyed for a destroyed NPC ship; system is not read: a
-        // destroyed formation leader hands its formation, directives and guide to a new
-        // leader (true), or with no NPC wingman left frees the player wingmen (false). False
-        // for a wingman or no ship.
+        // Gives the formation, directives and guide of a destroyed leader to a new leader.
+        // Without an NPC wingman the players leave the formation. True when there is a new
+        // leader.
         bool PromoteFormationLeader(CSystemInfo* system, CContentNpcShip* ship);
-        // The new leader among ships -- NPC ships only, a LARGE_SHIPS member over any other,
-        // then the higher reputation rank (the first wins a tie); it is moved to the front of
-        // ships.
+        // An NPC ship: one of LARGE_SHIPS before any other, then the one with the highest rank.
+        // Moves it to the front of ships, which must have an NPC ship.
         CContentShipBase* PickFormationLeader(std::list<CContentShipBase*>* ships);
     };
 
-    // On entry, match each solar's attitude towards the player to the player's standing with its faction.
     // Retail: 0x06f68960
     void CSpaceSupport::SyncSolarAttitudes(pub::Controller::SpaceEnterMessage const* spaceEnter)
     {
-        // The largest difference of attitude and feeling that is left as it is.
         constexpr double ATTITUDE_TOLERANCE = 0.01;
 
         unsigned int shipID = 0;
@@ -137,7 +121,6 @@ namespace
         if (shipID == 0)
             return;
 
-        // Scan the whole system for solar objects, excluding waypoints.
         unsigned int const MAX_SOLAR_OBJECTS = 1000;
         unsigned int objects[MAX_SOLAR_OBJECTS];
         unsigned int count = 0;
@@ -160,22 +143,19 @@ namespace
             if (pub::Reputation::GetAffiliation(solarRep, affiliation) != 0)
                 continue;
 
-            // Both results ignored.
             float attitude = 0.0f;
             float feeling = 0.0f;
             pub::Reputation::GetAttitude(solarRep, playerRep, attitude);
             pub::Reputation::GetReputation(playerRep, affiliation, feeling);
 
-            // Ignore differences of ATTITUDE_TOLERANCE or less and unordered comparisons.
             if (std::fabs((double)attitude - (double)feeling) > ATTITUDE_TOLERANCE)
                 pub::Reputation::SetAttitude(solarRep, playerRep, feeling);
         }
     }
 
-    // The radius of the players whose worth scales a loot drop (PrepareLoot).
+    // Metres. The worth of the players within it sets the loot of a ship.
     float s_SpaceSupportLootRadius = 5000.0f;
 
-    // Move the highest-ranked NPC to the front, preferring large ships. The first ship wins a tie.
     // Retail: 0x06f5e550
     CContentShipBase* CSpaceSupport::PickFormationLeader(std::list<CContentShipBase*>* ships)
     {
@@ -224,14 +204,11 @@ namespace
             }
         }
 
-        // The leader moves to the front. ships must hold an NPC ship.
         ships->erase(bestIt);
         ships->push_front(best);
         return best;
     }
 
-    // Transfer the old leader's orders and guide to an NPC wingman. If only players remain,
-    // release them from the formation and cancel docking behind the old leader.
     // Retail: 0x06f5e680
     bool CSpaceSupport::PromoteFormationLeader(CSystemInfo* /*System*/, CContentNpcShip* ship)
     {
@@ -245,7 +222,6 @@ namespace
         std::list<CContentShipBase*> playerWingmen;
         CollectFormationMembers(&members, ship->GetFormationID());
 
-        // The wingmen, split by whether a player flies them.
         for (CContentShipBase* member : members)
         {
             if (member->GetFormationSlot() == 0 || member->GetFormationID() == NO_FORMATION_ID)
@@ -259,8 +235,6 @@ namespace
 
         if (npcWingmen.empty())
         {
-            // No NPC wingman: every player wingman (looked up again in its system) still in
-            // a formation stops docking behind the leader and leaves the formation.
             for (CContentShipBase* playerWingman : playerWingmen)
             {
                 CContentShipBase* wingman = static_cast<CContentShipBase*>(
@@ -273,7 +247,6 @@ namespace
             return false;
         }
 
-        // The player wingmen go after the NPC ones.
         for (CContentShipBase* playerWingman : playerWingmen)
             npcWingmen.push_back(playerWingman);
 
@@ -282,7 +255,6 @@ namespace
         newLeader->FollowDirectivesOf(ship);
         static_cast<CContentNpcShip*>(newLeader)->SetGuide(ship->GetGuide(), true, false);
 
-        // To controller 0.
         pub::Controller::FormationLeaderChangedMessage msg;
         msg.NewLeader = newLeader;
         msg.OldLeader = ship;
@@ -300,8 +272,6 @@ namespace
         InitGcs();
     }
 
-    // The GCS handlers, category intervals (6.0 computed as 3.0 + 3.0), the default interval
-    // (15.0f widened to double), the chances and the speaker / listener categories.
     // Retail: 0x06f5cda0
     void CSpaceSupport::InitGcs()
     {
@@ -341,16 +311,12 @@ namespace
     void CSpaceSupport::PrepareLoot(CSystemInfo* system, unsigned int shipID,
                                     std::vector<EquipDesc>* items, bool addPhantomLoot)
     {
-        // The health of a dropped item: at least LOOT_HEALTH_MIN, plus a random part of
-        // LOOT_HEALTH_RANGE.
         constexpr double LOOT_HEALTH_MIN = 0.5;
         constexpr float LOOT_HEALTH_RANGE = 0.3f;
 
-        // VC6's std::sort (Vc6Sort) with an unsigned ArchID compare.
         Vc6Sort::Sort(items->data(), items->data() + items->size(),
                       [](EquipDesc const& a, EquipDesc const& b) { return a.ArchID < b.ArchID; });
 
-        // Runs of one arch id fold into their first item.
         std::vector<EquipDesc>::iterator current = items->begin();
         while (current != items->end())
         {
@@ -363,20 +329,17 @@ namespace
             current = next;
         }
 
-        // A ship in a system with no record keeps its loot as it is.
         if (system == nullptr)
             return;
         CContentShipBase* ship = static_cast<CContentShipBase*>(system->FindShip(shipID));
         if (ship == nullptr)
             return;
 
-        // The players within s_SpaceSupportLootRadius of the ship.
         std::vector<CContentPlayerState*> players;
         Vector position;
         ship->GetPosition(&position);
         system->FindPlayersNear(&position, &s_SpaceSupportLootRadius, &players);
 
-        // Their worth summed in a float (rounded per player).
         float worth = 0.0f;
         for (CContentPlayerState* player : players)
             worth = (float)(player->GetWorth() + (double)worth);
@@ -387,9 +350,8 @@ namespace
 
             for (EquipDesc& item : *items)
             {
-                // The loot properties of the item's good, else the default commodity /
-                // equipment record. With neither, the item is not dropped.
-                // Each item starts at good 0, not a commodity.
+                // From the good of the item, else from the default for commodities or
+                // equipment. An item with neither is not dropped.
                 unsigned int const archID = item.ArchID;
                 unsigned int goodID = 0;
                 bool commodity = false;
@@ -416,11 +378,9 @@ namespace
 
                 int const count = item.Count;
                 int newCount = 0;
-                // Worth below drop_properties[1] (signed) -> 0.
                 if (props != nullptr && worthValue >= props->MinWorth)
                 {
-                    // The excess worth, per drop_properties[2], capped at the count, rounded;
-                    // a divisor 0 keeps the count; no excess gives 0.
+                    // No excess gives 0; a divisor of 0 keeps the count.
                     int const excess = worthValue - props->MinWorth;
                     int scaled = 0;
                     if (excess > 0)
@@ -435,15 +395,13 @@ namespace
                         }
                     }
 
-                    // + drop_properties[3], at most drop_properties[4], then at most the count.
                     int bounded = props->MaxCandidates;
                     if (props->BonusCount + scaled < props->MaxCandidates)
                         bounded = scaled + props->BonusCount;
                     if (bounded >= count)
                         bounded = count;
 
-                    // x = (float)(n * drop chance); floor(x) items, and one more when
-                    // rand()/32768 < the float fraction (unordered skips).
+                    // The fraction is the chance of one more item.
                     float const expected = (float)(
                         (double)bounded * (double)props->DropChance);
                     newCount = (int)floor((double)expected);
@@ -453,13 +411,10 @@ namespace
                         (double)fraction)
                         ++newCount;
 
-                    // At most drop_properties[5].
                     if (newCount >= props->MaxDrops)
                         newCount = props->MaxDrops;
                 }
 
-                // Health LOOT_HEALTH_MIN + rand()/32768 * LOOT_HEALTH_RANGE (the range widened
-                // to double).
                 float const status = (float)(
                     (double)rand() * (double)(1.0f / 32768.0f) *
                         (double)LOOT_HEALTH_RANGE +
@@ -469,8 +424,6 @@ namespace
             }
         }
 
-        // Phantom loot only when asked for, for an NPC ship (not a Nomad while
-        // s_PhantomLootExcludesNomads).
         if (!addPhantomLoot || !ship->IsNpcShip())
             return;
         if (s_PhantomLootExcludesNomads && ship->GetAffiliation() == NOMAD_GROUP_ID)
@@ -481,13 +434,11 @@ namespace
         CollectPhantomLoot(&rank, &phantoms);
         for (PhantomLoot const* loot : phantoms)
         {
-            // Ignore differences of 0.01 or less and unordered comparisons.
             float const chance = loot->PercentChance;
             if (!((double)rand() * (double)(1.0f / 32768.0f) <
                   (double)chance))
                 continue;
 
-            // Signed division.
             EquipDesc desc;
             desc.SetArchID(loot->Nickname.ID);
             int const range = loot->NumToDropMax - loot->NumToDropMin + 1;
@@ -497,20 +448,16 @@ namespace
         }
     }
 
-    // The search of g_DockingShips by ship id of several HandleMessage cases.
     std::list<DockQueueEntry>::iterator FindDockingShip(unsigned int shipID)
     {
         return FindDockQueueEntry(&g_DockingShips, shipID);
     }
 
-    // The launch queue erase of the SPACE_EXIT and SYSTEM_EXIT cases.
     void EraseAllDockLaunchQueues()
     {
         g_DockLaunchQueues.erase(g_DockLaunchQueues.begin(), g_DockLaunchQueues.end());
     }
 
-    // The terminal erase of the OBJECT_DESTROYED case: the first terminal state of this
-    // target.
     void EraseFirstTerminalOf(std::vector<DockTerminal>* terminals, unsigned int dockTargetID)
     {
         for (std::vector<DockTerminal>::iterator it = terminals->begin(); it != terminals->end();
@@ -524,12 +471,8 @@ namespace
         }
     }
 
-    // msg reads the payload of SYSTEM_LOADED and SYSTEM_UNLOADED, a single system id.
-    // Order: some ids first go to the GCS handlers and to the NPC ship event list; then the
-    // main switch; then a tail run for every id: SYSTEM_LOADED / SYSTEM_UNLOADED to the GCS
-    // handlers, ApplyDockTerminalStates unless JUMPGATE_ACT, and every non-null ship of
-    // g_SpaceSupportGuidedShips forwards (id, parms) to its guide before the null entries are
-    // erased.
+    // Some messages go to the radio chatter and the NPC ship timers before the switch. After
+    // it, every message goes to the guides of the guided ships.
     // Retail: 0x06f5d560
     void CSpaceSupport::HandleMessage(pub::Controller::Message messageID, void const* parms)
     {
@@ -567,7 +510,6 @@ namespace
         {
         case Message::COMM_COMPLETE:
         {
-            // A comm line ended.
             pub::Controller::CommCompleteMessage const* done =
                 static_cast<pub::Controller::CommCompleteMessage const*>(parms);
             CSystemInfo* system = FindSystemInfo(&done->SystemID);
@@ -580,7 +522,7 @@ namespace
         {
             ObjectDamagedMessage const* event = static_cast<ObjectDamagedMessage const*>(parms);
             OnDamageReputation(event);
-            CSystemInfo* system = FindSystemInfo(&event->SystemID);           // not null-tested
+            CSystemInfo* system = FindSystemInfo(&event->SystemID);
             CContentShipBase* ship =
                 static_cast<CContentShipBase*>(system->FindShip(event->ObjID));
             if (ship != nullptr)
@@ -618,14 +560,12 @@ namespace
             std::list<DockQueueEntry>::iterator it = FindDockingShip(request->ShipID);
             if (it != g_DockingShips.end())
                 FinishDocking(&it);
-            // Its DockHostResponse is not used here.
             HandleDockRequest(request);
             break;
         }
         case Message::EQUIP_DROP_LOOT:
         {
-            // Equipment about to drop as loot (Server copies Desc back and loots that). Not
-            // inflicted by a player's ship -> the count becomes 0.
+            // Server drops what Desc has after this. Only a player's hit makes equipment drop.
             EquipDropLootMessage* event =
                 static_cast<EquipDropLootMessage*>(const_cast<void*>(parms));
             if (FindContentPlayerStateByShip(&event->InflictorID) == nullptr)
@@ -633,7 +573,6 @@ namespace
                 event->Desc.SetCount(0);
                 break;
             }
-            // A one-element copy goes through PrepareLoot and is copied back.
             std::vector<EquipDesc> items;
             items.insert(items.begin(), 1, event->Desc);
             PrepareLoot(FindSystemInfo(&event->SystemID), event->ObjID, &items, false);
@@ -653,7 +592,7 @@ namespace
         {
             pub::Controller::ShipRequestMessage const* const request =
                 static_cast<pub::Controller::ShipRequestMessage const*>(parms);
-            CSystemInfo* system = FindSystemInfo(&request->SystemID);         // not null-tested
+            CSystemInfo* system = FindSystemInfo(&request->SystemID);
             CContentShipBase* ship = static_cast<CContentShipBase*>(system->FindShip(request->ShipID));
             if (ship != nullptr && ship->GetFormationID() != NO_FORMATION_ID)
             {
@@ -673,7 +612,6 @@ namespace
             break;
         case Message::SHIP_LEFT_SYSTEM:
         {
-            // An object of the system's list is destroyed.
             pub::Controller::ShipLeftSystemMessage const* left =
                 static_cast<pub::Controller::ShipLeftSystemMessage const*>(parms);
             CSystemInfo* system = FindSystemInfo(&left->SystemID);
@@ -684,7 +622,6 @@ namespace
         }
         case Message::DOCK_EVENT:
         {
-            // Landed: the ship's docking ends; otherwise its dock terminal is marked.
             pub::Controller::DockEventMessage const* const dock =
                 static_cast<pub::Controller::DockEventMessage const*>(parms);
             if (dock->Land)
@@ -721,9 +658,7 @@ namespace
         }
         case Message::FREE_TERMINAL_REQUEST:
         {
-            // The player's ship arch, its mission properties, a terminal for them (index -1 in
-            // multiplayer, 0 in single player; no position) -> ReportFreeTerminal on
-            // DOCK_HOST_RESPONSE_PROCEED.
+            // In single player only the first terminal is tried.
             pub::Controller::FreeTerminalRequestMessage const* request =
                 static_cast<pub::Controller::FreeTerminalRequestMessage const*>(parms);
             unsigned int shipArchID;
@@ -743,7 +678,8 @@ namespace
             break;
         case Message::SPACE_EXIT:
         {
-            // No system or an empty one drops every launch queue.
+            // Without a player in the system, all launch queues are emptied, also those of
+            // other systems.
             pub::Controller::SpaceExitMessage const* spaceExit =
                 static_cast<pub::Controller::SpaceExitMessage const*>(parms);
             if (!IsSetID(spaceExit->SystemID) ||
@@ -764,11 +700,9 @@ namespace
             OnSystemEnter(static_cast<pub::Controller::SystemEnterMessage const*>(parms));
             break;
         case Message::SYSTEM_LOADED:
-            // Not null-tested.
             FindSystemInfo(&msg[0])->LoadFull();
             break;
         case Message::SYSTEM_UNLOADED:
-            // Every applied terminal state is forgotten.
             FindSystemInfo(&msg[0])->UnloadFull();
             g_DockTerminalsApplied.clear();
             break;
@@ -777,8 +711,7 @@ namespace
             break;
         case Message::DAMAGE_REPUTATION:
         {
-            // Provoked, and a player's ship sharing its formation group with the other ship
-            // -> the ship leaves the formation.
+            // A player who attacks a ship of his own formation leaves the formation.
             pub::Controller::DamageReputationMessage const* const reputation =
                 static_cast<pub::Controller::DamageReputationMessage const*>(parms);
             CSystemInfo* system = FindSystemInfo(&reputation->SystemID);
@@ -795,14 +728,12 @@ namespace
             break;
         }
         case Message::NPC_SHIP_CREATED:
-            // Parms = &ship.
             ResetFormationState(*static_cast<CContentNpcShip* const*>(parms));
             break;
         default:
             break;
         }
 
-        // The tail, for every id.
         if (messageID == Message::SYSTEM_LOADED || messageID == Message::SYSTEM_UNLOADED)
             g_GcsHandlers.HandleMessage(messageID, parms);
         if (messageID != Message::JUMPGATE_ACT)
@@ -823,7 +754,6 @@ namespace
         }
     }
 
-    // Case FORMATION_REQUEST of HandleMessage: a ship asks to join a formation.
     void CSpaceSupport::OnFormationRequest(pub::Controller::ShipRequestMessage const* request)
     {
         CSystemInfo* system = FindSystemInfo(&request->SystemID);
@@ -831,8 +761,6 @@ namespace
             HandleFormationRequest(&request->ShipID, &request->TargetID, system);
         if (result == FORMATION_RTYPE_OK)
         {
-            // The ship (not null-tested) leaves its old formation state, is told OK, and
-            // follows a docking leader.
             CContentShipBase* ship = static_cast<CContentShipBase*>(system->FindShip(request->ShipID));
             ResetFormationState(ship);
             pub::SpaceObj::FormationResponse(request->ShipID, FORMATION_RTYPE_OK);
@@ -844,13 +772,10 @@ namespace
         }
     }
 
-    // Ship lifetimes and reputation use the fixed heartbeat interval. Hostile contacts and
-    // conversations use the elapsed time reported by the controller.
+    // Lifetimes and reputation use the fixed interval, contacts and conversations the elapsed
+    // time.
     void CSpaceSupport::OnHeartbeat(float const* elapsed)
     {
-        // Every system runs its NPC ship lives, then every system drops its flagged
-        // objects (both with the heartbeat period s_SpaceSupportHeartbeat, not the elapsed
-        // time).
         std::map<unsigned int, CSystemInfo>* systems = GetSystemInfos();
         for (auto& [systemID, system] : *systems)
         {
@@ -875,7 +800,7 @@ namespace
         g_GcsConversations.Update(deltaTime);
     }
 
-    // Hold the launch terminal until the player clears it and queue the launch conversation.
+    // The launch terminal stays occupied until the ship has left it.
     void CSpaceSupport::OnSpaceEnter(pub::Controller::SpaceEnterMessage const* spaceEnter)
     {
         if (!pub::SinglePlayer())
@@ -896,13 +821,12 @@ namespace
         g_DockingShips.push_back(entry);
         if ((targetType & (OBJ_STATION | OBJ_CAPITAL)) != 0)
         {
-            // The dock hail handler keeps quiet about the ship for 30 s.
+            // For all dock targets.
             void* const anyPhantom = nullptr;
             static_cast<CGcsDockHailHandler*>(GetGcsHandler(GCS_HANDLER_DOCK_HAIL))
                 ->SuppressHail(&entry.ShipID, &anyPhantom,
                                CGcsDockHailHandler::LAUNCH_HAIL_SUPPRESS_SECONDS);
         }
-        // The launch event (the player state lookup's result is dropped).
         CGcsLaunchEvent event;
         event.System = FindSystemInfo(&spaceEnter->SystemID);
         pub::SpaceObj::TerminalInfo info;
@@ -914,7 +838,8 @@ namespace
         g_GcsConversations.QueueConversation(&event);
     }
 
-    // Leaving an empty system clears launch queues in every system.
+    // Without a player in the system, all launch queues are emptied, also those of other
+    // systems.
     void CSpaceSupport::OnSystemExit(pub::Controller::SystemExitMessage const* systemExit)
     {
         if (!IsSetID(systemExit->SystemID) ||
@@ -923,12 +848,10 @@ namespace
         CSystemInfo* system = FindSystemInfo(&systemExit->SystemID);
         if (system == nullptr)
             return;
-        // Not null-tested.
         CContentPlayerState* player = FindContentPlayerState(systemExit->PlayerID);
         if (player->GetShipObject() != nullptr)
         {
-            // The docking entry of the ship is finished unless its system is the one the
-            // player goes to.
+            // The ship keeps its docking entry when it stays in the system.
             std::list<DockQueueEntry>::iterator it =
                 FindDockingShip(player->GetShipObject()->SpaceObjID);
             if (it != g_DockingShips.end() && it->SystemID != systemExit->ToSystemID)
@@ -937,7 +860,6 @@ namespace
         system->RemovePlayer(player);
     }
 
-    // Reset the arriving player's contacts and reserve the airlock until the ship clears it.
     void CSpaceSupport::OnSystemEnter(pub::Controller::SystemEnterMessage const* systemEnter)
     {
         CSystemInfo* system = FindSystemInfo(&systemEnter->SystemID);
@@ -951,8 +873,7 @@ namespace
                 player->GetShipObject()->ResetHostileState();
             }
         }
-        // Arriving through an airlock: the player's ship enters the docking
-        // list as launched.
+        // The airlock stays occupied until the ship has left it.
         if (systemEnter->ArrivalObjID == 0)
             return;
         unsigned int arrivalType;
@@ -968,7 +889,6 @@ namespace
         g_DockingShips.push_back(entry);
     }
 
-    // The music timer is private to SpaceSupport. Forward other timers to both handlers.
     void CSpaceSupport::OnTimerExpired(pub::Controller::TimerExpired const* timer)
     {
         if (timer->TimerID == s_SpaceSupportMusicTimerID)
@@ -980,13 +900,11 @@ namespace
         g_MessageRouter->OnTimerExpired(timer);
     }
 
-    // Resolve loot, reputation and formation succession while the ship is still registered.
-    // Then release docking and gate records for the destroyed object.
+    // Loot, reputation and the new leader need the ship, so its records are removed last.
     void CSpaceSupport::OnObjectDestroyed(ObjectDestroyedMessage* event)
     {
         unsigned int objectID = event->ObjID;
 
-        // Players whose maneuver target is the object clear it.
         std::map<unsigned int, std::unique_ptr<CContentPlayerState>>& players =
             GetContentPlayerStates();
         for (auto const& [playerID, player] : players)
@@ -1025,10 +943,9 @@ namespace
                 }
                 else
                 {
-                    // Only a kill a player earned drops loot.
+                    // A ship drops loot only when a player did the most damage.
                     event->DroppedEquip.clear();
                 }
-                // The kill's reputation hit.
                 ApplyKillReputation(ship, topPlayer != 0 ? &topPlayer : &event->KillerID);
                 if (npcShip != nullptr)
                     guideKept = PromoteFormationLeader(system, npcShip);
@@ -1037,12 +954,11 @@ namespace
                     killer->CountShipTypeKilled(ship->GetShipArchID());
             }
 
-            // An NPC ship's guide loses its ship unless kept.
+            // A guide that was not given to a new leader loses its ship.
             if (npcShip != nullptr && !guideKept && npcShip->GetGuide() != nullptr)
                 npcShip->GetGuide()->SetShip(nullptr);
         }
 
-        // A killed object owned by a player -> "music_death" for him.
         if (event->OwnerPlayer != 0 && event->Kind == DESTROY_FUSE)
         {
             pub::Audio::Tryptich track;
@@ -1071,10 +987,6 @@ namespace
     }
 } // namespace
 
-// Per sphere: the offset and its squared length stay in x87 precision (z*z + y*y + x*x;
-// double here); the length is the square times the fast inverse square root refined once,
-// from the square stored as float. Strictly below the radius is inside; equal, greater or
-// unordered is outside.
 // Retail: 0x06f616e0
 bool __cdecl TestExclusionSpheres(Vector const* position,
                                   std::vector<SpacePopExclusionSphere> const* spheres,
@@ -1108,7 +1020,7 @@ bool __cdecl TestExclusionSpheres(Vector const* position,
     return *insideFlag ? inside > 0 : outside > 0;
 }
 
-// Supply a direct flight even when the planner returns false. Preserve its return value.
+// Without a path legs gets one direct flight.
 // Retail: 0x06f5e910
 bool __cdecl BuildBestPathLegs(CSystemInfo* system, Vector const* from, Vector const* to,
                                std::list<NNPathLeg>* legs, float const* range)

@@ -1,5 +1,5 @@
-// The spawn formation placement and the guide targets of a spawned leader. The code is in
-// SpawnPlacement.cpp.
+// The placement of an encounter: where the ships of a new formation appear, and where the guide
+// of their leader sends them.
 //
 // Retail: Content.dll.
 
@@ -10,29 +10,21 @@
 #include <list>
 #include <vector>
 
-struct CContentNpcShipParams;      // ContentNpcShip.h
-struct SpawnPlan;                 // Guides.h
-struct SpawnRequest;              // SpacePop.h
-struct CSystemInfo;                // SystemInfo.h
-struct SystemZone;                // SystemZoneEnumerator.h
+struct CContentNpcShipParams;
+struct SpawnPlan;
+struct SpawnRequest;
+struct CSystemInfo;
+struct SystemZone;
 
-// Called by EncounterParameters::SpawnFormation: places the formation blocks for request.
-// The formation gives a copy of its arrival flags. An arrival adds cruising in (7)
-// and -- unless the leader is a patrol-path leader -- buzzing (8) instead of the trade lane
-// (1). While plan->Kind is SPAWN_PLAN_NONE a random set method is tried and cleared: 1 trade
-// lane, 2..6 dock launch (all five cleared), 7 cruise, 8 buzz. False when no method is left.
+// Places the ships and fills *plan. methods are the arrival methods of the formation; an
+// arriving player changes them. False when no method finds a place.
 bool __cdecl PlaceSpawnFormation(SpawnRequest const* request, CSystemInfo* system,
                                  SystemZone* zone, double const* zoneCreationDistance,
                                  ArrivalFlags methods, SpawnPlan* plan,
                                  unsigned int const* faction,
                                  std::list<CContentNpcShipParams>* blocks);
 
-// Called by EncounterParameters::SpawnFormation and others: the two trade targets of the
-// leader's guide description (a CGuideDesc, not null-tested; CGuideDesc::SetTargets) from the
-// plan: a dock launch starts at the launcher; a trade-lane arrival picks near the lane's far
-// end, then a second target near its entry end or at the far end of another lane within
-// 20000; a path formation picks along the zone path (writing plan->PathPoint); otherwise near
-// the leader or anywhere in the system (the dockable object types). A GUIDE_TYPE_WANDER leader
-// can reuse one target when the other is missing.
+// Gives the guide of the leader its two trade targets. The leader must have a guide description
+// (a CGuideDesc).
 void __cdecl SetLeaderGuideTargets(CSystemInfo* system, SpawnPlan* plan,
                                    CContentNpcShipParams* leader);

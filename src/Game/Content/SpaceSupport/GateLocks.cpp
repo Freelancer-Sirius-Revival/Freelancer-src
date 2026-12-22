@@ -1,5 +1,4 @@
-// The locked gates: locks per player and for NPC ships, with their save-game
-// load and save. Declared in GateLocks.h.
+// The locked gates of the players and of NPC traffic, with their part of the saved game.
 //
 // Retail: Content.dll.
 
@@ -26,14 +25,11 @@ namespace
         std::vector<unsigned int> PlayerIDs;
     };
 
-    // The player gate locks: one {gate, players} entry per gate, in insertion order.
     std::vector<GateLock> s_ContentGateLocks;
 
-    // The player id of a lock for every player.
     unsigned int const EVERY_PLAYER = 0;
 
-    // IsGateLockedForShip counts the locks for one player (else only the locks for every
-    // player).
+    // Else only the locks for every player count.
     bool s_PlayerGateLocks = true;
 
     const DecompExtended::Key GATE_KEYS[] = {
@@ -67,7 +63,7 @@ void RegisterContentGateLock(unsigned int playerID, unsigned int gateID)
     s_ContentGateLocks.push_back(gate);
 }
 
-// Append any missing gates, including those locked for every player.
+// Adds each gate only once.
 // Retail: 0x06f6d2b0
 void CollectContentGateLocks(unsigned int playerID, std::vector<unsigned int>& outGates)
 {
@@ -82,7 +78,6 @@ void CollectContentGateLocks(unsigned int playerID, std::vector<unsigned int>& o
     }
 }
 
-// Only the first lock of gateID counts.
 // Retail: 0x06f6ce90
 bool IsContentGateLocked(unsigned int const* playerID, unsigned int const* gateID)
 {
@@ -98,7 +93,7 @@ bool IsContentGateLocked(unsigned int const* playerID, unsigned int const* gateI
     return false;
 }
 
-// Gates locked for NPC traffic, unique ids in insertion order.
+// The gates that are locked for NPC traffic.
 // Variables local to this file.
 namespace
 {
@@ -147,8 +142,8 @@ namespace
         }
     }
 
-    // UnregisterContentGateLock's per-lock step: in single player a listed player 0 is
-    // erased too. Returns whether the lock has no players left.
+    // In single player the lock for every player goes too. True when the lock has no players
+    // left.
     bool DropPlayerFromLock(GateLock* lock, unsigned int playerID)
     {
         EraseFirstID(&lock->PlayerIDs, playerID);
@@ -158,11 +153,9 @@ namespace
     }
 } // namespace
 
-// Player zero clears a whole gate. For a specific player, gate zero selects every gate.
 // Retail: 0x06f6d5d0
 void UnregisterContentGateLock(unsigned int const* playerID, unsigned int const* gateID)
 {
-    // The gate id that selects every gate.
     constexpr unsigned int EVERY_GATE = 0;
 
     if (*playerID == EVERY_PLAYER)
@@ -204,7 +197,6 @@ void UnregisterContentGateLock(unsigned int const* playerID, unsigned int const*
     }
 }
 
-// The GetSystem result is ignored.
 // Retail: 0x06f6cf20
 bool IsGateLockedForShip(unsigned int shipID, unsigned int gateID)
 {
@@ -231,7 +223,7 @@ bool IsGateLockedForShip(unsigned int shipID, unsigned int gateID)
     return Contains(s_ContentNpcGateLocks, gateID);
 }
 
-// [locked_gates] of a save; locked_gate is registered for player 0, npc_locked_gate for NPCs.
+// The loaded locks are for every player.
 // Retail: 0x06f67cd0
 void LoadContentGateLocks(INIReader* reader)
 {
@@ -255,7 +247,7 @@ void LoadContentGateLocks(INIReader* reader)
     }
 }
 
-// Write NPC locks first, then only the locks shared by every player.
+// Locks of a single player are not saved.
 // Retail: 0x06f67bc0
 void SaveContentGateLocks(FILE* file)
 {

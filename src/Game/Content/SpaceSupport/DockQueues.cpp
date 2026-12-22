@@ -1,9 +1,7 @@
-// Implementation of the dock queues declared in DockQueues.h. The formation helpers are in
-// ShipFormations.cpp, the dock launch queue in DockLaunchQueue.cpp.
+// The dock queues: which ship gets which docking terminal.
 //
 // Retail: Content.dll.
 
-// The dock-type tests read ID_CAN_USE_BERTHS .. ID_CAN_USE_LARGE_MOORS.
 #include "Core/StaticIDs.h"
 
 #include "DockQueues.h"
@@ -17,7 +15,7 @@
 #include "GateLocks.h"
 #include "Guides/Guides.h"
 #include "Missions/MissionObjList.h"
-#include "Missions/MissionObject.h"       // MissionDirectiveList (the ref-owning list of BreakFormationAtDock)
+#include "Missions/MissionObject.h"
 #include "NPCs/ContentNpcShip.h"
 #include "Universe/SystemInfo.h"
 #include "Common/DecompExtended.h"
@@ -40,13 +38,12 @@ std::vector<DockTerminal> g_DockTerminals;
 std::vector<DockTerminal> g_DockTerminalsApplied;
 std::map<unsigned int, std::list<CContentNpcShipParams>> g_DockLaunchQueues;
 
-// The attitude at or below which a dock target refuses a ship.
 float g_DockHostileAttitude = -0.6f;
 
 // Types and helpers local to this file.
 namespace
 {
-    // Jump gates and jump holes take a ship whatever its attitude (airlocks always do).
+    // Else the ship's reputation counts. Airlocks never ask for it.
     bool s_JumpGatesIgnoreReputation = true;
     bool s_JumpHolesIgnoreReputation = true;
 
@@ -68,7 +65,6 @@ namespace
 
     DecompExtended::Registration s_DockingKeysRegistration(DOCKING_KEYS);
 
-    // Whether a terminal of this type takes a ship of these classes.
     bool DoesTerminalFitClasses(TerminalType terminalType, std::vector<unsigned int> const* classIDs)
     {
         switch (terminalType)
@@ -91,7 +87,6 @@ namespace
         }
     }
 
-    // Whether a ship in the docking list holds the terminal.
     bool IsDockTerminalInUse(unsigned int dockTargetID, int dockIndex)
     {
         for (DockQueueEntry const& entry : g_DockingShips)
@@ -102,18 +97,16 @@ namespace
         return false;
     }
 
-    // A timed-out docking entry that UpdateDockQueues handles after its list walk.
+    // A docking ship that has timed out.
     struct DockKick
     {
-        CContentShipBase* Ship;      // null: cancel the docking by id
-        unsigned int ShipID;         // only written (and read) for a null Ship
+        CContentShipBase* Ship;      // null when the ship is gone
+        unsigned int ShipID;         // set only for a null Ship
         unsigned int DockTargetID;
         int DockIndex;
         bool Redock;
     };
 
-    // Each component of the difference is stored as a float; the squares are summed in x87
-    // precision (double here).
     double DistanceSquared(Vector const& a, Vector const& b)
     {
         float x = a.x - b.x;
@@ -122,8 +115,7 @@ namespace
         return (double)z * z + (double)y * y + (double)x * x;
     }
 
-    // The approximate square root of IsShipAtDockPoint: the fast inverse square root (one
-    // Newton step) times square.
+    // A fast estimate from one Newton step.
     double ApproximateSqrt(float storedSquare, double square)
     {
         int const bits = 0x5f3759df - (BitCast<int>(storedSquare) >> 1);
@@ -133,7 +125,7 @@ namespace
     }
 } // namespace
 
-// A set flag is never cleared here.
+// An occupied terminal stays occupied: false changes only a terminal that is not occupied.
 // Retail: 0x06f6e530
 void __cdecl MarkDockTerminal(unsigned int dockTargetID, int dockIndex, bool occupied)
 {
@@ -246,8 +238,7 @@ void __cdecl SetDockEquipment(unsigned int shipID, bool on, bool formation, CSys
         pub::SpaceObj::ActivateEquipment(members[index]->SpaceObjID, &info);
 }
 
-// The system is looked up at the first matching entry of either list and
-// reused. With formation the ship is not null-tested.
+// passThrough is not used. With formation the ship must be in the system.
 // Retail: 0x06f6e810
 void __cdecl CancelShipDocking(unsigned int shipID, unsigned int passThrough, bool formation)
 {
@@ -298,9 +289,8 @@ void __cdecl CancelShipDocking(unsigned int shipID, unsigned int passThrough, bo
     }
 }
 
-// A docking entry times out after 90 s: a gone ship is cancelled
-// by id, a leader or formation-less ship cancels its directive and docks again, a follower
-// gets nothing. The kicks run after the list walk.
+// A docking entry times out after 90 s. The docking of a ship that is gone is cancelled; a
+// leader or a single ship cancels its directive and docks again; a wingman does nothing.
 // Retail: 0x06f6c250
 void __cdecl UpdateDockQueues()
 {
@@ -314,7 +304,6 @@ void __cdecl UpdateDockQueues()
         if (!entry.NoTimeout && !entry.FinishOnClear)
         {
             double now = GetContentGameTime();
-            // x87: unordered does not time out.
             if (GetContentTimeDistance(&now, &entry.Time) > DOCKING_TIMEOUT_SECONDS)
             {
                 CSystemInfo* system = FindSystemInfo(&entry.SystemID);
@@ -379,9 +368,8 @@ void __cdecl UpdateDockQueues()
     }
 }
 
-// The launch-queue lookup is map operator[] (it inserts an empty queue). A
-// granted gate / airlock / jump hole takes the followers along, any other target breaks the
-// formation up; DOCK_HOST_RESPONSE_BUSY keeps the waiting entry.
+// At a jump object the followers dock with their leader; at any other target the formation
+// breaks up. A ship whose terminal is busy keeps waiting.
 // Retail: 0x06f6e9d0
 void __cdecl FinishDocking(std::list<DockQueueEntry>::iterator* it)
 {
@@ -404,8 +392,7 @@ void __cdecl FinishDocking(std::list<DockQueueEntry>::iterator* it)
                                        &dockIndex, wait->NoTimeout);
             if (response == DOCK_HOST_RESPONSE_PROCEED)
             {
-                // The radio chatter of a granted dock. System is not null-tested before
-                // FindShip.
+                // The radio message of a granted dock.
                 CGcsDockGrantedEvent event;
                 event.System = FindSystemInfo(&wait->SystemID);
                 if (dockIndex != -1)
@@ -455,13 +442,11 @@ void __cdecl FinishDocking(std::list<DockQueueEntry>::iterator* it)
             ++wait;
             break;
         default:
-            // Unreachable: TryStartDocking returns only the responses above.
             break;
         }
     }
 }
 
-// FindSystemInfo is not null-tested.
 // Retail: 0x06f6d820
 DockHostResponse __cdecl TryStartDocking(unsigned int systemID, unsigned int const* shipID,
                             unsigned int const* dockTargetID, int* dockIndex, bool noTimeout)
@@ -491,9 +476,8 @@ DockHostResponse __cdecl TryStartDocking(unsigned int systemID, unsigned int con
     return response;
 }
 
-// x87: an unordered attitude refuses. The chosen terminal's TerminalInfo is fetched but
-// unused.
-// Remove locked-out players from the formation before checking terminal availability.
+// Before it chooses a terminal, it takes the players for whom the gate is locked out of the
+// formation. *dockIndex gets the chosen terminal, or -1 after a refusal.
 // Retail: 0x06f6c920
 DockHostResponse __cdecl CheckDockPermission(std::vector<unsigned int> const* classIDs, int const* shipRep,
                                 unsigned int const* shipID, Vector const* position,
@@ -519,7 +503,6 @@ DockHostResponse __cdecl CheckDockPermission(std::vector<unsigned int> const* cl
         return DOCK_HOST_RESPONSE_ACCESS_DENIED;
     }
 
-    // The types that take a ship whatever its attitude.
     unsigned int anyAttitudeTypes = OBJ_AIRLOCK_GATE;
     if (s_JumpGatesIgnoreReputation)
         anyAttitudeTypes |= OBJ_JUMP_GATE;
@@ -553,7 +536,6 @@ DockHostResponse __cdecl CheckDockPermission(std::vector<unsigned int> const* cl
 
     pub::SpaceObj::TerminalInfo info;
     pub::SpaceObj::GetTerminalInfo(*dockTargetID, *dockIndex, info);
-    // A target that moves or turns faster than this is busy.
     constexpr double MOVING_TARGET_SPEED = 0.01;
     Vector linear;
     Vector angular;
@@ -572,11 +554,8 @@ DockHostResponse __cdecl CheckDockPermission(std::vector<unsigned int> const* cl
     return DOCK_HOST_RESPONSE_PROCEED;
 }
 
-// With index -1 the terminals are walked until GetTerminalInfo fails (failing at
-// 0 -> DOCK_HOST_RESPONSE_NO_TERMINAL); none fitting -> DOCK_HOST_RESPONSE_NO_FITTING_TERMINAL,
-// none free -> DOCK_HOST_RESPONSE_BUSY. The nearest pick needs a strictly smaller squared
-// distance; without a Position a random candidate
-// (rand() * n / 32768, no rand() for one). Every refusal also stores -1.
+// An index of -1 stands for any terminal: the nearest free one, or a random one without a
+// position. *dockIndex is -1 after a refusal. Does not call rand for a single candidate.
 // Retail: 0x06f6c580
 DockHostResponse __cdecl ChooseDockTerminal(std::vector<unsigned int> const* classIDs,
                                unsigned int const* dockTargetID, Vector const* position,
@@ -636,8 +615,8 @@ DockHostResponse __cdecl ChooseDockTerminal(std::vector<unsigned int> const* cla
     {
         int bestIndex = -1;
         float bestDistanceSquared = FLT_MAX;
-        // One local is kept across the loop and overwritten with the difference; a failed
-        // GetHardpoint writes nothing and leaves the previous difference (zero at first) in it.
+        // Zero for a terminal without a hardpoint; after the first one, the offset of the
+        // terminal before it.
         Vector work = {0.0f, 0.0f, 0.0f};
         for (int candidate : candidates)
         {
@@ -646,7 +625,6 @@ DockHostResponse __cdecl ChooseDockTerminal(std::vector<unsigned int> const* cla
             work.x = work.x - position->x;
             work.y = work.y - position->y;
             work.z = work.z - position->z;
-            // x87 sum order (x*x + z*z) + y*y.
             double distanceSquared = (double)work.x * work.x +
                                      (double)work.z * work.z +
                                      (double)work.y * work.y;
@@ -671,20 +649,18 @@ DockHostResponse __cdecl ChooseDockTerminal(std::vector<unsigned int> const* cla
     return DOCK_HOST_RESPONSE_PROCEED;
 }
 
-// A TERM_RING terminal also accepts a ship on the segment from the hardpoint to 5000 behind
-// it. x87: every unordered compare is false.
+// At a TERM_RING terminal the ship can also be on the segment from the hardpoint to 5000 m
+// behind it.
 // Retail: 0x06f6bdd0
 bool __cdecl IsShipAtDockPoint(unsigned int systemID, unsigned int const* shipID,
                                unsigned int const* dockTargetID, int const* dockIndex)
 {
-    // The squared distances from the hardpoint at which a ship is at the dock point: 200 m for
-    // a berth or moor, 2500 m for a jump gate or hole, 500 m for an airlock.
+    // Squared metres: 200 m, 2500 m, 500 m.
     constexpr float BERTH_DOCK_DISTANCE_SQUARED = 40000.0f;
     constexpr float JUMP_DOCK_DISTANCE_SQUARED = 6250000.0f;
     constexpr float AIRLOCK_DOCK_DISTANCE_SQUARED = 250000.0f;
-    // A ring terminal: the length of the segment behind the hardpoint, the tolerance on the
-    // sum of the distances to its ends, the horizontal tolerance at the hardpoint, and the
-    // multiple of the target's radius within which a ship is at the terminal.
+    // The tolerance is for the sum of the distances to the ends of the segment. The factor is
+    // for the radius of the target.
     constexpr float RING_SEGMENT_LENGTH = 5000.0f;
     constexpr double RING_SEGMENT_TOLERANCE = 25.0;
     constexpr double RING_HORIZONTAL_TOLERANCE = 10.0;
@@ -712,7 +688,6 @@ bool __cdecl IsShipAtDockPoint(unsigned int systemID, unsigned int const* shipID
     case TERM_MOOR_MEDIUM:
     case TERM_MOOR_LARGE:
     {
-        // x87 sum order (z*z + y*y) + x*x.
         Vector const delta = SubtractVectors(shipPosition, hardpoint);
         return ((double)delta.z * delta.z + (double)delta.y * delta.y) +
                    (double)delta.x * delta.x < BERTH_DOCK_DISTANCE_SQUARED;
@@ -748,7 +723,6 @@ bool __cdecl IsShipAtDockPoint(unsigned int systemID, unsigned int const* shipID
     float radius = 0.0f;
     Vector center;
     pub::SpaceObj::GetRadius(*dockTargetID, radius, center);
-    // Unlike DistanceSquared, the three differences are not rounded to float here.
     double const deltaX = (double)shipPosition.x - hardpoint.x;
     double const deltaY = (double)shipPosition.y - hardpoint.y;
     double const deltaZ = (double)shipPosition.z - hardpoint.z;
@@ -757,7 +731,6 @@ bool __cdecl IsShipAtDockPoint(unsigned int systemID, unsigned int const* shipID
     return (double)radius * RING_RADIUS_FACTOR > distance;
 }
 
-// Server's GetType zeroes the type first, so a failure reads 0.
 // Retail: 0x06f6e420
 TerminalType __cdecl GetDockTypeForClasses(unsigned int const* dockTargetID,
                                   std::vector<unsigned int> const* classIDs)
@@ -779,8 +752,7 @@ TerminalType __cdecl GetDockTypeForClasses(unsigned int const* dockTargetID,
     return Contains(*classIDs, ID_CAN_USE_LARGE_MOORS) ? TERM_MOOR_LARGE : TERM_NONE;
 }
 
-// FindSystemInfo / FindShip are not null-tested. Element 0 (the sorted leader)
-// is skipped.
+// The first member is the leader.
 // Retail: 0x06f6dd80
 void __cdecl DockFormationFollowers(unsigned int const* systemID, unsigned int const* shipID,
                                     unsigned int const* dockTargetID, int const* dockIndex)
@@ -805,7 +777,7 @@ void __cdecl DockFormationFollowers(unsigned int const* systemID, unsigned int c
     }
 }
 
-// The ship is not null-tested.
+// The ship must be in the system.
 // Retail: 0x06f6df00
 bool __cdecl IsPlayerInShipFormation(CSystemInfo* system, unsigned int shipID)
 {
@@ -823,7 +795,7 @@ bool __cdecl IsPlayerInShipFormation(CSystemInfo* system, unsigned int shipID)
     return false;
 }
 
-// The leader is not null-tested, nor GetTerminalInfo's status.
+// The leader must exist.
 // Retail: 0x06f6ed10
 void __cdecl FollowLeaderIntoDock(CContentShipBase* ship)
 {
@@ -857,9 +829,8 @@ void __cdecl FollowLeaderIntoDock(CContentShipBase* ship)
     pub::SpaceObj::Dock(shipID, dockTargetID, dockIndex, DOCK_HOST_RESPONSE_PROCEED);
 }
 
-// On DOCK_HOST_RESPONSE_BUSY a player's ship, a ship with a player in its formation, or a
-// mission or random mission ship queues behind the players already waiting. Other ships
-// go to the end.
+// At a busy terminal, players, ships with a player in their formation and mission ships wait
+// behind the players who are already waiting. Other ships go to the end.
 // Retail: 0x06f6e110
 DockHostResponse HandleDockRequest(pub::Controller::DockRequestMessage const* request)
 {
@@ -957,10 +928,7 @@ DockHostResponse HandleDockRequest(pub::Controller::DockRequestMessage const* re
     return response;
 }
 
-// A guide is read from NPC leaders only, and only Dock directives are copied. The original
-// reads the leader's guide whatever the ship is (for a player's ship that is part of
-// m_CalmSince) and also copies InstantTradelane directives as dock ops, reading past the end of
-// the object.
+// Only an NPC leader has a guide to copy.
 // Retail: 0x06f6d920
 void __cdecl BreakFormationAtDock(unsigned int const* systemID, unsigned int const* shipID,
                                   bool redirectPlayers, bool releasePlayers)
@@ -988,8 +956,6 @@ void __cdecl BreakFormationAtDock(unsigned int const* systemID, unsigned int con
             npcMembers.push_back(static_cast<CContentShipBase*>(object));
             continue;
         }
-        // A member that is neither a ship of this system nor a player's ship is left in the
-        // formation.
         unsigned int memberID = members[index]->SpaceObjID;
         CContentPlayerState* const playerState = FindContentPlayerStateByShip(&memberID);
         if (playerState == nullptr)
@@ -1026,7 +992,7 @@ void __cdecl BreakFormationAtDock(unsigned int const* systemID, unsigned int con
     for (int index = 0; index < (int)playerMembers.size(); ++index)
     {
         CContentShipBase* player = playerMembers[index];
-        // The copy lives in a list that owns its references.
+        // Owns the references of the copies.
         MissionDirectiveList directives;
         directives.Items = leader->CopyDirectives();
         std::list<DockQueueEntry>::iterator entry =
@@ -1088,7 +1054,7 @@ void __cdecl DropPlayersLockedOutOfGate(unsigned int const* shipID, unsigned int
     }
 }
 
-// Server's GetDockingTarget zeroes the out value first, so a failed call reads 0.
+// The target must have a base with a record, or none.
 // Retail: 0x06f6cb20
 bool __cdecl IsGroupAtDockBase(unsigned int const* group, unsigned int const* objectID)
 {
@@ -1100,7 +1066,6 @@ bool __cdecl IsGroupAtDockBase(unsigned int const* group, unsigned int const* ob
     return base->FindFaction(*group) != nullptr;
 }
 
-// x87: an unordered attitude refuses.
 // Retail: 0x06f6cb90
 bool __cdecl CanUseDockTarget(std::vector<unsigned int> const* classIDs, int const* shipRep,
                               unsigned int const* group, unsigned int const* shipID,
@@ -1109,20 +1074,15 @@ bool __cdecl CanUseDockTarget(std::vector<unsigned int> const* classIDs, int con
     if (IsGateLockedForShip(*shipID, *dockTargetID))
         return false;
 
-    // The out-values start as argument pointers: a failed GetRep (it writes only on success)
-    // leaves the pointer value, and the next call reads it as the rep. GetAffiliation always
-    // writes its out-value (-1 on failure).
     float attitude = 1.0f;
     if (*shipRep != -1)
     {
-        // The target rep starts as the shipRep pointer.
         int targetRep = (int)reinterpret_cast<uintptr_t>(shipRep);
         pub::SpaceObj::GetRep(*dockTargetID, targetRep);
         pub::Reputation::GetAttitude(targetRep, *shipRep, attitude);
     }
     else if (*group != NO_AFFILIATION)
     {
-        // The target rep starts as the group pointer, the affiliation as the shipID pointer.
         int targetRep = (int)reinterpret_cast<uintptr_t>(group);
         pub::SpaceObj::GetRep(*dockTargetID, targetRep);
         unsigned int affiliation = (unsigned int)reinterpret_cast<uintptr_t>(shipID);
@@ -1155,8 +1115,7 @@ bool __cdecl CanUseDockTarget(std::vector<unsigned int> const* classIDs, int con
     }
 }
 
-// Apply changed terminal states first. Clear the pending list before notifying controllers
-// of each newly occupied terminal.
+// The list is emptied before the messages are sent.
 // Retail: 0x06f6bc20
 void __cdecl ApplyDockTerminalStates()
 {

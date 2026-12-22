@@ -1,4 +1,4 @@
-// Implementation of the trade lane request handlers declared in TradelaneRequests.h.
+// Requests of ships to use a trade lane.
 //
 // Retail: Content.dll.
 
@@ -13,12 +13,10 @@
 
 #include <cstdint>
 
-// Only trade lane rings can grant a request. Route restrictions apply to player ships only.
+// Only a player's ship can be refused for its route.
 // Retail: 0x06f6fcb0
 void HandleTradelaneRequest(pub::Controller::TradelaneRequestMessage const* request)
 {
-    // Starts with the request pointer. Server's GetType clears the output even on failure, so
-    // an unknown object fails the ring test.
     unsigned int ringType = (unsigned int)reinterpret_cast<std::uintptr_t>(request);
     pub::SpaceObj::GetType(request->RingID, ringType);
     DockHostResponse response = DOCK_HOST_RESPONSE_NO_TERMINAL;

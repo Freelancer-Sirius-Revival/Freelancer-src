@@ -1,7 +1,5 @@
-// The SpacePop controller's entry points that other Content files use: the flag and sphere
-// accessors, the exclusion spheres and the population request.
-//
-// SpacePopSetGcsClampEnabled is declared in ContentInternal.h (defined in Content.cpp).
+// The population flags, the exclusion spheres and the population request of the SpacePop
+// controller.
 //
 // Retail: Content.dll.
 
@@ -11,58 +9,51 @@
 
 #include <vector>
 
-class CContentPlayerShip;     // ContentPlayerState.h
-struct CContentNpcShipParams; // ContentNpcShip.h
-struct CSystemInfo;           // SystemInfo.h
-struct SystemZone;           // SystemZoneEnumerator.h
+class CContentPlayerShip;
+struct CContentNpcShipParams;
+struct CSystemInfo;
+struct SystemZone;
 
-// One exclusion sphere of SpacePop (SpacePopAddExclusionSphere adds,
-// SpacePopRemoveExclusionSphere removes).
+// No traffic appears in an exclusion sphere.
 struct SpacePopExclusionSphere
 {
     float x;
     float y;
     float z;
     float Radius;
-    // The system the sphere applies in; 0 = every system (the story missions' spheres and the
-    // spawner's own spheres; GA-054).
+    // EXCLUSION_SPHERE_ALL_SYSTEMS for the spheres of the story missions and of the spawner
+    // (GA-054).
     unsigned int SystemID;
 };
 
-// SpacePop's exclusion spheres.
 extern std::vector<SpacePopExclusionSphere> g_SpacePopExclusionSpheres;
 
-// The exclusion spheres that apply in systemID: those of that system and those of no system (0).
+// The spheres of the system and those of every system.
 std::vector<SpacePopExclusionSphere> SpacePopSpheresOfSystem(unsigned int systemID);
 
-// SpawnRequest::ZoneList, the zone list of CollectSpacePopZones a heartbeat request serves.
+// The zones of a population request.
 enum SpawnZoneList
 {
-    SPAWN_ZONES_AT_SHIP = 0,     // the zones at the ship (also every arrival)
-    SPAWN_ZONES_ADDITIVE = 1,   // the additive zones within 2000
-    SPAWN_ZONES_AHEAD = 2       // the zones ahead of the ship
+    SPAWN_ZONES_AT_SHIP = 0,     // also for every arrival
+    SPAWN_ZONES_ADDITIVE = 1,   // population_additive zones near the ship
+    SPAWN_ZONES_AHEAD = 2
 };
 
-// The population request SpacePop hands to the zone populations (Populate / PopulateUpTo)
-// and through them to the encounter spawner. Only SpacePop builds it.
+// What a zone needs to create ships around a player.
 struct SpawnRequest
 {
-    // Set for population on launch, on system entry and ahead of a trade lane exit
-    // (PopulateArrival), clear for the heartbeat population (PopulateZones). With it set the
-    // spawner takes every encounter, SuppressHails the created ships and, in single player,
-    // sets the first block's InitialLifeTime (SpawnFormation).
+    // The player arrives: he launches, enters the system or comes out of a trade lane. Then
+    // every encounter can appear, the ships do not hail, and in single player the first ship
+    // gets an InitialLifeTime.
     bool Arrival;
-    // Which zone list of CollectSpacePopZones the heartbeat request serves (SpawnZoneList,
-    // PopulateZones); SPAWN_ZONES_AT_SHIP for arrivals. Read by the trade-lane spawn placement
-    // (SpawnPlacement.cpp): SPAWN_ZONES_AT_SHIP searches the lanes near the ship when its zone
-    // is a trade lane and avoids the end rings, any other always takes a middle ring,
-    // SPAWN_ZONES_AHEAD drops the 3750 ring offset.
+    // SPAWN_ZONES_AT_SHIP for arrivals. The placement in a trade lane depends on it
+    // (PickLaneEntry in SpawnPlacement.cpp).
     SpawnZoneList ZoneList;
-    unsigned int ControllerID;              // g_SpacePopControllerID
-    CContentPlayerShip* PlayerShip;         // the ship the population is for
-    SpaceObjPlacement Placement;           // orientation and position
-    Vector Velocity;                        // the ship's linear velocity (0 = none)
-    // A copy of the exclusion spheres applicable to this system.
+    unsigned int ControllerID;
+    CContentPlayerShip* PlayerShip;         // the player that the ships are created for
+    SpaceObjPlacement Placement;
+    Vector Velocity;                        // of the player's ship; 0 for an arrival
+    // The spheres of this system.
     std::vector<SpacePopExclusionSphere> ExclusionSpheres;
 
     SpawnRequest(bool arrival, SpawnZoneList zoneList, unsigned int controllerID,
@@ -71,59 +62,50 @@ struct SpawnRequest
                   std::vector<SpacePopExclusionSphere> const* exclusionSpheres);
 };
 
-// SpacePop's controller ID, written by the CSpacePop constructor. Read by
-// SpacePopClampBlockAttitudes and CContentNpcShip::IsSpacePopShip (an NPC ship owned by
-// SpacePop has this controller id).
+// NPC ships with this controller id belong to SpacePop.
 extern unsigned int g_SpacePopControllerID;
 
-// The random-population attack clamp, read and written in place (saved as "att_clamp").
+// Keeps SpacePop ships and other ships from attacking each other. Saved as att_clamp.
 extern bool g_SpacePopAttackClamp;
 
-// The hostile clamp starts on. While it is off, the single-player encounter spawner
-// skips formations of factions hostile to the player (standing <= -0.6).
+// On at the start. While it is off, single player gets no ships of factions that are hostile to
+// the player.
 void __cdecl SpacePopSetHostileClamp(bool enabled);
 bool __cdecl SpacePopGetHostileClamp();
-// The system's rpop_solar_detection starts on and can change only in single player.
+// rpop_solar_detection of the system. On at the start; only single player can change it.
 void __cdecl SpacePopSetSolarDetection(bool enabled);
 bool __cdecl SpacePopGetSolarDetection();
 
-// The population flags and the exclusion spheres.
 void __cdecl SpacePopSetPopulationEnabled(bool enabled);
 bool __cdecl SpacePopGetPopulationEnabled();
 void __cdecl SpacePopSetEncounterEnabled(bool enabled);
 bool __cdecl SpacePopGetEncounterEnabled();
 void __cdecl SpacePopSetAttackClamp(bool enabled);
 bool __cdecl SpacePopPositionIsExcluded(unsigned int systemID, Vector const* position);
-// The systemID of an exclusion sphere that applies in every system.
+// The systemID of a sphere for every system.
 constexpr unsigned int EXCLUSION_SPHERE_ALL_SYSTEMS = 0;
-// systemID: the system the sphere applies in, or EXCLUSION_SPHERE_ALL_SYSTEMS.
 void __cdecl SpacePopAddExclusionSphere(unsigned int systemID, float x, float y, float z,
                                         float radius);
 void __cdecl SpacePopRemoveExclusionSphere(unsigned int systemID, float x, float y, float z,
                                            float radius);
 void __cdecl SpacePopClearExclusionSpheres();
 
-// Called by the encounter spawner once per created block: with g_SpacePopAttackClamp off
-// only when the player's flags have PLAYER_FLAG_MISSION_AREA: the ship's block and every NPC
-// ship / player ship of the system that belongs to the other side (SpacePop vs not) get their
-// mutual attitudes raised to at least -0.59.
+// Raises the attitudes between a new ship and the ships of the other side, SpacePop or not, to
+// just above hostile. When g_SpacePopAttackClamp is off, only for a player with
+// PLAYER_FLAG_MISSION_AREA.
 void __cdecl SpacePopClampBlockAttitudes(CContentPlayerShip* playerShip,
                                          CContentNpcShipParams const* params);
-// The populated zones around placement. outAtShip = the zones within 10 of the position that
-// have a patrol path plus the smallest one without (inserted at a random place); *outBlocked
-// = one of them has density 0 (then the other two lists stay empty). outNear = the
-// population_additive zones within near_zone_distance (default 2000 m). The outAhead list
-// contains the population_additive zones of the
-// 70x55 degree, 4000 deep view frustum whose surface is within 4000.
+// outAtShip: the zones at the position that have a patrol path, and the smallest zone without
+// one at a random place of the list. outNear and outAhead: the population_additive zones near
+// the position and in view. When a zone at the position has density 0, *outBlocked is true and
+// the other two lists are empty.
 void __cdecl CollectSpacePopZones(CSystemInfo* system, SpaceObjPlacement const* placement,
                                   std::vector<SystemZone*>* outAtShip,
                                   std::vector<SystemZone*>* outNear,
                                   std::vector<SystemZone*>* outAhead, bool* outBlocked);
 
-// SpacePop calls it with (true, false). position against the spheres (a point is inside a
-// sphere when its distance is strictly below the radius). No vector -> true.
-// all && inside: inside every sphere; all && !inside: outside every sphere; !all && inside:
-// inside at least one; !all && !inside: outside at least one.
+// True when the position is inside (or, without inside, outside) all of the spheres, or with
+// all false at least one of them. Always true without a list.
 bool __cdecl TestExclusionSpheres(Vector const* position,
                                   std::vector<SpacePopExclusionSphere> const* spheres,
                                   bool const* all, bool const* inside);

@@ -1,5 +1,4 @@
-// The dock launch queue (declared in DockLaunchQueue.h): ships queued to launch
-// from a dock target, and their launch.
+// The dock launch queue: NPC ships that wait to launch from a dock target.
 //
 // Retail: Content.dll.
 
@@ -33,18 +32,18 @@ namespace
         return type == TERM_MOOR_SMALL || type == TERM_MOOR_MEDIUM || type == TERM_MOOR_LARGE;
     }
 
-    // The ship id CheckDockPermission gets for a ship that does not exist yet.
+    // For a ship that does not exist yet.
     unsigned int const LAUNCH_NO_SHIP_ID = 0;
 
-    // The queue holds its own reference.
+    // The list holds a reference of its own.
     void AddLeadingDirective(CContentNpcShipParams* params, CObjListDirective* directive)
     {
         params->Directives.Items.push_front(directive);
         directive->AddRef();
     }
 
-    // Rings spawn ships 10 to 20 km above the hardpoint. At a terminal, turn the ship
-    // outward unless moored, then align HpMount with the terminal in world space.
+    // From a docking ring the ship starts 10 to 20 km above the hardpoint. At a terminal its
+    // HpMount is put on the hardpoint; unless it is moored, it faces outward.
     // Retail: 0x06f603d0
     void PlaceLaunchedShip(CContentNpcShipParams* params, unsigned int const* targetType,
                            unsigned int terminalType, Vector const* hardpointPosition,
@@ -110,7 +109,6 @@ namespace
         params->Position.z = back.z + hardpointPosition->z;
     }
 
-    // The whole-queue erase of LaunchQueuedShips: element by element from the front.
     void EraseLaunchQueue(std::list<CContentNpcShipParams>* queue)
     {
         while (!queue->empty())
@@ -118,8 +116,8 @@ namespace
     }
 } // namespace
 
-// Run all launch queues. The returned ship can come from another target.
-// Checking this queue afterwards recreates it if the launch emptied it.
+// Launches from every queue, so *outShip can come from another dock target. True when ships
+// still wait at dockTarget.
 // Retail: 0x06f60340
 bool __cdecl QueueDockLaunch(CContentNpcShipParams const* params, unsigned int dockTarget,
                              CContentNpcShip** outShip)
@@ -132,8 +130,9 @@ bool __cdecl QueueDockLaunch(CContentNpcShipParams const* params, unsigned int d
     return !g_DockLaunchQueues[dockTarget].empty();
 }
 
-// Jump arrivals bypass terminal checks. At a busy terminal only ships with negative
-// longevity wait for another pass. A missing terminal cancels the entire queue.
+// Ships that arrive at a jump object need no terminal. At a busy terminal a ship with a
+// negative longevity waits for the next pass; any other ship cancels its queue, as does a
+// missing terminal.
 // Retail: 0x06f607e0
 CContentNpcShip* __cdecl LaunchQueuedShips()
 {
@@ -211,7 +210,7 @@ CContentNpcShip* __cdecl LaunchQueuedShips()
                                                 &hardpointOrientation);
                 }
 
-                // Other responses, including ACCESS_DENIED, reuse the previous terminal data.
+                // Without permission the ship launches from the terminal of the ship before it.
                 PlaceLaunchedShip(&params, &targetType, info.Type, &hardpointPosition,
                                   &hardpointOrientation);
                 bool const padOrMooring = info.Type == TERM_PAD || IsMooringTerminal(info.Type);
@@ -252,7 +251,7 @@ CContentNpcShip* __cdecl LaunchQueuedShips()
 
                 if ((targetType & (OBJ_STATION | OBJ_CAPITAL)) != 0)
                 {
-                    // The dock hail handler keeps quiet about this ship for 30 s, for any phantom.
+                    // For all dock targets.
                     void* const anyPhantom = nullptr;
                     unsigned int shipID = ship->SpaceObjID;
                     static_cast<CGcsDockHailHandler*>(GetGcsHandler(GCS_HANDLER_DOCK_HAIL))
@@ -260,8 +259,7 @@ CContentNpcShip* __cdecl LaunchQueuedShips()
                                        CGcsDockHailHandler::LAUNCH_HAIL_SUPPRESS_SECONDS);
                 }
 
-                // The info goes into the same local as the permission path's, so a later
-                // block with DOCK_HOST_RESPONSE_ACCESS_DENIED sees it.
+                // info stays set for a later ship without permission.
                 CGcsLaunchEvent event;
                 event.System = params.System;
                 pub::SpaceObj::GetTerminalInfo(entry.DockTargetID, entry.DockIndex, info);
@@ -278,8 +276,8 @@ CContentNpcShip* __cdecl LaunchQueuedShips()
                 }
             }
 
-            // After a launch the walk advances once more. Skip the next ship this pass
-            // unless we just removed the last one, in which case restart at the front.
+            // The ship after the launched one waits for the next pass, unless the launched one
+            // was the last; then the queue starts again at the front.
             it = queue.erase(it);
             if (it == queue.end())
                 it = queue.begin();

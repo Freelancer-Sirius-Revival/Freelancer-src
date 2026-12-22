@@ -1,5 +1,4 @@
-// The formation helpers of the dock queues and the spawners: formation members and leaders,
-// forming and dissolving formations, ship relocation and the ship counts near a point.
+// Formations of ships in space, ship relocation and the counts of ships near a point.
 //
 // Retail: Content.dll.
 
@@ -19,59 +18,52 @@ class Vector;
 struct CContentNpcShipParams;
 struct CSystemInfo;
 
-// Appends to out every ship of formation formationID -- per system the space objects, then
-// every player ship -- and sorts all of out by the formation slot. NO_FORMATION_ID does
-// nothing.
+// Appends the ships of the formation in all systems and sorts the whole of *out by slot.
+// Appends nothing for NO_FORMATION_ID.
 void __cdecl CollectFormationMembers(std::vector<CContentShipBase*>* out, unsigned int formationID);
 
-// The leader (slot 0, or formation -1) of formation formationID; null when none.
+// The ship in slot 0, or null.
 CContentShipBase* __cdecl FindFormationLeader(unsigned int formationID);
 
-// Resubmit ship's state graph (escort behind its leader, else leader) and its
-// formation state.
+// Tells the AI of the ship whether it leads or follows, and where.
 void __cdecl ResetFormationState(CContentShipBase* ship);
 
-// Take ship out of its formation; a leader dissolves the whole formation.
+// The formation ends when its leader leaves.
 void __cdecl RemoveFromFormation(CContentShipBase* ship);
 
-// Defined in GameSupport.cpp: the next formation id from a running counter.
+// Defined in GameSupport.cpp.
 unsigned int __cdecl AllocateFormationID();
 
-// Every other member of ship's formation leaves it; the ships of the players
-// among them are appended to ships first.
+// Takes the other ships out of the formation of the ship. The players among them are appended
+// to *ships.
 void __cdecl ReleaseFormationMembers(CContentShipBase* ship, std::list<CContentShipBase*>* ships);
 
-// The ships of ships become a new formation laid out by formation -- NPC ships
-// take the non-player slots in list order, player ships the first player slot (every player
-// the same one).
+// Puts the ships into a new formation. The NPC ships take the slots before the first player
+// slot in the order of the list; all the players take the first player slot.
 void __cdecl FormFormation(std::list<CContentShipBase*>* ships, Formation* formation,
                            bool releaseLeaderFollowers);
 
-// Relocate first, cancel docking for system id zero, then update all dock queues.
+// System 0 cancels the docking of the ship.
 void __cdecl RelocateShip(unsigned int const* shipID, unsigned int const* systemID,
                           Vector const* position, Matrix const* orientation);
 
-// Used by the mission vibe setter: the attitude is lo (lo == hi) or
-// lo + rand() / 32768 * (hi - lo); -2.0f when either GetRep fails.
+// Sets a random attitude from lo to hi and returns it. NO_ATTITUDE when an object has no
+// reputation.
 float __cdecl SetObjectAttitude(unsigned int objA, unsigned int objB, float lo, float hi);
 
-// SpaceSupport msg 0x19: *shipID asks to join *leaderID's formation. OK = joined;
-// LEADER_NOT_FOUND no leader ship, NOT_FOUND no requesting ship, SELF already together,
-// REFUSED formation records missing / the formation's first member is a wingman / players not
-// grouped, DOCK_TARGET_LOCKED the formation docks at a gate locked for the player (or at a
-// docking ring or station), FULL no free slot.
+// *shipID asks to join the formation of *leaderID. REFUSED: the players are not in the same
+// group, a formation of the game is missing, or the leader's formation has no leader.
+// DOCK_TARGET_LOCKED: the leader docks where the player may not follow.
 FormationRtype __cdecl HandleFormationRequest(unsigned int const* shipID,
                                               unsigned int const* leaderID, CSystemInfo* system);
 
-// The blocks become one new formation laid out by formation around placement --
-// block i takes slot i unless that is a player slot (then it keeps its own values; i still
-// advances), then every block is placed at its slot.
+// Places the ships of a new formation around placement. A ship whose place is a player slot
+// gets no slot.
 void __cdecl PlaceFormationBlocks(std::list<CContentNpcShipParams>* blocks, Formation* formation,
                                   Transform const* placement);
 
-// The NPC ships of system (m_ExcludeFromShipCount clear) within *radius of the
-// placement, or -- when *coneRange > 0 -- within *coneRange and inside the 35 degree cone
-// around the placement's -z axis; with classID only ships of that class count.
+// The NPC ships within *radius of the placement, or, when *coneRange is above 0, those within
+// *coneRange and 35 degrees of its -z axis. classID is optional.
 int __cdecl CountNpcShipsNear(CSystemInfo* system, SpaceObjPlacement const* placement,
                               float const* radius, float const* coneRange,
                               unsigned int const* classID);

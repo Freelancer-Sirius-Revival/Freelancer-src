@@ -1,7 +1,5 @@
-// The NPC ship event list of SpaceSupport: the table of ships waiting for a comm line to end,
-// a lead or tether timer, which SpaceSupport's controller messages are routed through.
-//
-// NpcShipEventList is declared in NpcShipEventList.h; the ship class is in ContentNpcShip.cpp.
+// The timers of the NPC ships: when a ship may talk again, and when it repeats a lead or tether
+// line.
 //
 // Retail: Content.dll.
 
@@ -30,23 +28,18 @@
 #include <cstring>
 
 
-// ---------------------------------------------------------------------------------------
-// NPC ship event list
-// ---------------------------------------------------------------------------------------
-
 NpcShipEventList g_NpcShipEvents;
 
 // Constants local to this file.
 namespace
 {
-    // The interval at which a lead or tether line repeats while the status holds.
+    // A lead or tether line is repeated as long as the status holds.
     constexpr float EVENT_REPEAT_SECONDS = 30.0f;
 } // namespace
 
 // Helpers local to this file.
 namespace
 {
-    // First record whose ship has the same space object id.
     std::list<NpcShipEvent>::iterator FindShipEvent(std::list<NpcShipEvent>& events,
                                                      CContentShipBase const* ship)
     {
@@ -57,9 +50,8 @@ namespace
     }
 } // namespace
 
-// Each message acts on the first matching record only. The COMM_COMPLETE that the GCS manager
-// sends itself (CGcsConversationManager::Update) carries result 0, so for those messages the
-// result test always passes.
+// Only the first matching record gets the message. A COMM_COMPLETE of the conversation manager
+// always has the result SUCCESS.
 // Retail: 0x06f683e0
 void NpcShipEventList::HandleMessage(pub::Controller::Message msgID, void const* parms)
 {
@@ -101,12 +93,11 @@ void NpcShipEventList::HandleMessage(pub::Controller::Message msgID, void const*
         if (event.TimerID != timer->TimerID)
             continue;
         CContentNpcShip* ship = event.Ship;
-        // A lead or tether event function sends its line again and queues the next repeat,
-        // which gives the record a new timer id; while the status does not change the line
-        // comes back every 30 s. A function that queues nothing leaves the repeat ended.
+        // The event function sends the line again and starts the next timer. When it starts
+        // none, the repeat ends.
         event.TimerID = 0;
-        // In combat the AI reports no lead or tether change, so the status may no longer
-        // hold: the repeat ends.
+        // In combat the AI does not report changes, so the status may be out of date: the
+        // repeat ends.
         if (event.Kind != NPC_SHIP_EVENT_UNMUTE_COMM && ship->IsInCombat())
             return;
         switch (event.Kind)
@@ -134,7 +125,6 @@ void NpcShipEventList::HandleMessage(pub::Controller::Message msgID, void const*
     }
 }
 
-// The fields after TimerID of a new record start at zero.
 // Retail: 0x06f68570
 void NpcShipEventList::SetCommLine(CContentNpcShip* ship, unsigned int commLineID)
 {
@@ -151,7 +141,7 @@ void NpcShipEventList::SetCommLine(CContentNpcShip* ship, unsigned int commLineI
     m_Events.push_back(event);
 }
 
-// Forget the timer id so HandleMessage ignores the pending expiry.
+// The timer still runs, but its message has no effect.
 // Retail: 0x06f68600
 void NpcShipEventList::ClearTimer(CContentNpcShip* ship)
 {
@@ -160,7 +150,7 @@ void NpcShipEventList::ClearTimer(CContentNpcShip* ship)
         found->TimerID = 0;
 }
 
-// A pending un-mute stays.
+// A timer that lets the ship talk again keeps running.
 void NpcShipEventList::EndRepeat(CContentShipBase const* ship)
 {
     std::list<NpcShipEvent>::iterator found = FindShipEvent(m_Events, ship);
@@ -168,7 +158,7 @@ void NpcShipEventList::EndRepeat(CContentShipBase const* ship)
         found->TimerID = 0;
 }
 
-// Mute this ship for delay seconds and reset the last reported statuses for the whole list.
+// Resets the last reported status of every ship in the list.
 // Retail: 0x06f68630
 void NpcShipEventList::StartTimer(CContentNpcShip* ship, float delay)
 {
@@ -200,7 +190,6 @@ void NpcShipEventList::StartTimer(CContentNpcShip* ship, float delay)
     pub::SetTimer(g_SpaceSupportControllerID, timer, delay);
 }
 
-// Replace the ship's pending timer with a repeat of the lead report in 30 seconds.
 // Retail: 0x06f68710
 void NpcShipEventList::QueueLeadEvent(CContentNpcShip* ship, unsigned int objectID,
                                       pub::AI::CContentCallback::LeadProgressType progress,
@@ -238,7 +227,6 @@ void NpcShipEventList::QueueLeadEvent(CContentNpcShip* ship, unsigned int object
     m_LastLeadProgress = progress;
 }
 
-// Replace the ship's pending timer with a repeat of the tether report in 30 seconds.
 // Retail: 0x06f68840
 void NpcShipEventList::QueueTetherEvent(CContentNpcShip* ship, unsigned int objectID,
                                         pub::AI::CContentCallback::TetherStatusType status,
