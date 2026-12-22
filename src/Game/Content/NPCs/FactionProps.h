@@ -114,6 +114,7 @@ struct FactionNameList
     bool IsEmpty() const;
 
     int Count;
+    bool MissingReported;
     std::vector<FactionNameRange> Ranges;
 };
 
@@ -158,7 +159,7 @@ struct FactionNames
     // The number is 0 to 19. False, with a random pair, when all are in use.
     bool PickFormationDesig(int* outDesig, int* outNumber, bool reserve);
 
-    // The faction must have large_ship_names. False, with a random name, when all are in use.
+    // False, with a random name, when all are in use.
     bool PickLargeShipName(int* outName, bool reserve);
     bool HasLargeShipNames() const { return !m_LargeShipNames.IsEmpty(); }
 
@@ -178,6 +179,9 @@ struct FactionNames
     void SetNameID(int index, unsigned int value) { m_NameIDs[index] = value; }
 
 private:
+    // Draws from all names, used or not. key is the name of the list in [FactionProps].
+    int DrawName(FactionNameList& names, char const* key);
+
     unsigned int m_Group;                            // affiliation
     FactionNameList m_FemaleFirstNames;
     FactionNameList m_MaleFirstNames;

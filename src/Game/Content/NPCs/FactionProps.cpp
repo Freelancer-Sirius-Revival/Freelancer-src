@@ -41,6 +41,8 @@ namespace
     constexpr unsigned int PATROL_NAME_STRID = 0x4074;
     constexpr unsigned int RAIDERS_NAME_STRID = 0x4075;
     constexpr unsigned int CONVOY_NAME_STRID = 0x4076;
+    // The client writes nothing for this string.
+    constexpr int NO_NAME_STRING_ID = 2;
 
     std::vector<FactionNamePairUse>::iterator FindPairUse(std::vector<FactionNamePairUse>* uses,
                                                            int first, int second)
@@ -302,6 +304,7 @@ bool CFactionProps::PickGender(CostumeGender* out) const
 
 FactionNameList::FactionNameList()
     : Count(0)
+    , MissingReported(false)
 {
 }
 
@@ -431,10 +434,28 @@ unsigned int FactionNames::GetRankDesig(int const* level) const
     return m_RankDesig[2];
 }
 
+// NO_NAME_STRING_ID when the faction has no names of this kind.
+int FactionNames::DrawName(FactionNameList& names, char const* key)
+{
+    if (!names.IsEmpty())
+        return names.GetName((unsigned int)RandomIndex(names.Count));
+
+    if (!names.MissingReported)
+    {
+        FixedString<16> nickname = {};
+        ::Reputation::GetNickname(nickname, m_Group);
+        g_Fdump(FDUMP_ERROR,
+                "%s(%d) : *** ERROR: [FactionProps] %s has no %s; its ships fly without that name\n",
+                __FILE__, __LINE__, nickname.Data, key);
+        names.MissingReported = true;
+    }
+    return NO_NAME_STRING_ID;
+}
+
 // Retail: 0x06f51520
 bool FactionNames::PickPilotName(int* outFirst, int* outLast, CostumeGender gender, bool reserve)
 {
-    FactionNameList const* firstNames = (gender == GENDER_MALE) ? &m_MaleFirstNames : &m_FemaleFirstNames;
+    FactionNameList* firstNames = (gender == GENDER_MALE) ? &m_MaleFirstNames : &m_FemaleFirstNames;
     int const firstCount = firstNames->Count;
     int const lastCount = m_LastNames.Count;
     int first = 0;
@@ -517,11 +538,12 @@ bool FactionNames::PickPilotName(int* outFirst, int* outLast, CostumeGender gend
     else
     {
         if (outFirst != nullptr)
-            first = firstNames->GetName((unsigned int)RandomIndex(firstCount));
+            first = DrawName(*firstNames,
+                             (gender == GENDER_MALE) ? "firstname_male" : "firstname_female");
         else
             first = 1;
         if (outLast != nullptr)
-            last = m_LastNames.GetName((unsigned int)RandomIndex(lastCount));
+            last = DrawName(m_LastNames, "lastname");
         else
             first = 1;
         result = false;
@@ -575,7 +597,7 @@ bool FactionNames::PickFormationDesig(int* outDesig, int* outNumber, bool reserv
         return true;
     }
 
-    *outDesig = m_FormationDesigs.GetName((unsigned int)RandomIndex(count));
+    *outDesig = DrawName(m_FormationDesigs, "formation_desig");
     int const number = RandomIndex(NUMBERS_PER_DESIG);
     *outNumber = number;
     if (reserve)
@@ -605,7 +627,7 @@ bool FactionNames::PickLargeShipName(int* outName, bool reserve)
         return true;
     }
 
-    name = m_LargeShipNames.GetName((unsigned int)RandomIndex(count));
+    name = DrawName(m_LargeShipNames, "large_ship_names");
     if (reserve)
         AddNameUse(&m_LargeShipNameUses, name);
     *outName = name;
