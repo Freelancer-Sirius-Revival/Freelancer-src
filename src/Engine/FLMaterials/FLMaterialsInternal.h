@@ -7,6 +7,7 @@
 
 #pragma once
 
+#include "DACOM/AggregatedComponent.h"
 #include "DACOM/DACOM.h"
 #include "Render/IBatchedMaterial.h"
 #include "Render/IMaterial.h"
@@ -40,7 +41,8 @@ static const char* const NAME_FL_APPEARANCE = "FLAppearance";
 
 void FlmFdump(int flags, const char* file, int line, const char* kind, const char* message);
 
-Genresult FlmCreateAppearanceInstance(EngineComponentDesc* desc, void** instance);
+// Registers the FLAppearance component (FLAppearance.cpp).
+void FlmRegisterAppearance();
 
 // The visible geometry counters: CVisibleCounterMaterial::Submit adds to them,
 // CountVisibleGeometry resets and reads them.
@@ -83,23 +85,12 @@ struct FlmTextureRecord
 
 
 // The part every flmaterials material shares, laid out like Shading's material base. The
-// fifteen material classes derive from it and CFlmMaterialObject<> appends the aggregation tail.
+// fifteen material classes derive from it and CFlmMaterialObject<> makes each a component.
 class CMaterialImpl : public IMaterial
 {
 public:
-    // The nondelegating controller at the end of every material object.
-    class CInner final : public IDAComponent
-    {
-    public:
-        explicit CInner(CMaterialImpl* owner) : m_RefCount(1), m_Owner(owner) {}
-        Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
-        unsigned long DACOM_API AddRef() override;
-        unsigned long DACOM_API Release() override;
-
-    private:
-        unsigned long m_RefCount;
-        CMaterialImpl* m_Owner;
-    };
+    // IMaterial only.
+    IDAComponent* FindInterface(const char* iid);
 
     Genresult DACOM_API Initialize(IDAComponent* outer) override;
     Genresult DACOM_API LoadFromFileSystem(IFileSystem* fileSystem) override;
@@ -534,41 +525,17 @@ protected:
     IMaterialLibrary* m_MaterialLibrary; // borrowed from the outer container
 };
 
-// The complete material object: the material class, then the aggregation tail
-// {controlling outer, inner controller}.
+// The complete material object: the material class as a component that can be aggregated.
 template <class ImplType>
-class CFlmMaterialObject final : public ImplType
+class CFlmMaterialObject final : public CAggregatedComponent<CFlmMaterialObject<ImplType>, ImplType>
 {
 public:
-    CFlmMaterialObject() : m_ControllingOuter(&m_Inner), m_Inner(this) {}
-
-    Genresult DACOM_API QueryInterface(const char* iid, void** out) override
-    {
-        // The public face always delegates to its controlling outer.
-        return m_ControllingOuter->QueryInterface(iid, out);
-    }
-    unsigned long DACOM_API AddRef() override { return m_ControllingOuter->AddRef(); }
-    unsigned long DACOM_API Release() override { return m_ControllingOuter->Release(); }
     Genresult DACOM_API InnerQueryInterface(const char* iid, void** out) override
     {
-        return m_Inner.QueryInterface(iid, out);
+        return this->GetInnerUnknown()->QueryInterface(iid, out);
     }
-    unsigned long DACOM_API InnerAddRef() override { return m_Inner.AddRef(); }
-    unsigned long DACOM_API InnerRelease() override { return m_Inner.Release(); }
-
-    // Installs the controlling outer before InitializeFromDescriptor runs.
-    void ConfigureAggregation(AggregatedComponentDesc* desc)
-    {
-        m_ControllingOuter = desc->Outer;
-        if (m_ControllingOuter == nullptr)
-            m_ControllingOuter = &m_Inner;
-        else
-            *desc->InnerOut = &m_Inner;
-    }
-
-private:
-    IDAComponent* m_ControllingOuter;
-    CMaterialImpl::CInner m_Inner;
+    unsigned long DACOM_API InnerAddRef() override { return this->GetInnerUnknown()->AddRef(); }
+    unsigned long DACOM_API InnerRelease() override { return this->GetInnerUnknown()->Release(); }
 };
 
 // Helpers of the material sources (MaterialImpl.cpp, FLMaterialClasses.cpp, Wire2Material.cpp)

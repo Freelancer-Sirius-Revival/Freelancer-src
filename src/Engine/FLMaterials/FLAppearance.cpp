@@ -5,6 +5,8 @@
 // Retail: flmaterials.dll, FLMaterials\FLMaterials.cpp and shadows_inl.h.
 
 #include "FLMaterialsInternal.h"
+#include "DACOM/CountedComponent.h"
+#include "DACOM/DacomComponentFactory.h"
 #include "Render/FvfSize.h"
 #include "Render/Slots.h"
 #include "Render/ICamera.h"
@@ -84,11 +86,11 @@ namespace
     float s_ShadowQuadScale = 1.0f;
 
     // Camera wrapper borrows its inner camera and adjusts the projected scale.
-    class CCameraBlob : public IDAComponent
+    class CCameraBlob : public CCountedComponent<CCameraBlob, IDAComponent>
     {
     public:
         CCameraBlob()
-            : m_Inner(nullptr), m_BackdropClip(false), m_OwnTransform(false), m_RefCount(1)
+            : m_Inner(nullptr), m_BackdropClip(false), m_OwnTransform(false)
         {
             TransformSetIdentity(m_CameraTransform);
             TransformSetIdentity(m_ViewTransform);
@@ -96,34 +98,11 @@ namespace
             m_SidePlaneY = {0.0f, 1.0f, 0.0f};
         }
 
-        // Answers only the camera interface.
+        // ICamera only.
         // Retail: 0x066ff700
-        Genresult DACOM_API QueryInterface(const char* iid, void** out) override
+        IDAComponent* FindInterface(const char* iid)
         {
-            if (std::strcmp(iid, IID_ICamera) != 0)
-            {
-                *out = nullptr;
-                return GR_INTERFACE_UNSUPPORTED;
-            }
-            AddRef();
-            *out = static_cast<IDAComponent*>(this);
-            return GR_OK;
-        }
-
-        unsigned long DACOM_API AddRef() override
-        {
-            m_RefCount += 1;
-            return m_RefCount;
-        }
-
-        unsigned long DACOM_API Release() override
-        {
-            if (m_RefCount != 0)
-                m_RefCount -= 1;
-            const unsigned long next = m_RefCount;
-            if (next == 0)
-                delete this;
-            return next;
+            return std::strcmp(iid, IID_ICamera) == 0 ? this : nullptr;
         }
 
         // With m_OwnTransform set, the translation of m_CameraTransform; else the inner
@@ -319,7 +298,6 @@ namespace
         Transform m_ViewTransform;   // inverse of m_CameraTransform
         Vector m_SidePlaneX;         // unit normal of the left/right frustum planes
         Vector m_SidePlaneY;         // unit normal of the top/bottom frustum planes
-        unsigned long m_RefCount;
     };
 
     void CopyVec3(float* dest, const float* source)
@@ -372,96 +350,30 @@ namespace
         (static_cast<IMaterialLibrary*>(library))->SetGlobalRecord(MATERIAL_RECORD_HUD_ANIMATION, reserve);
     }
 
-    class CFLAppearanceBase : public IFLAppearance
+    // The appearance component. Of the engine component calls, only Initialize and DestroyInstance do something.
+    class CFLAppearance final : public CAggregatedComponent<CFLAppearance, IFLAppearance, IEngineComponent>
     {
     public:
-        class CEngineFace final : public IEngineComponent
-        {
-        public:
-            explicit CEngineFace(CFLAppearanceBase* owner) : m_Owner(owner) {}
+        CFLAppearance();
+        ~CFLAppearance() noexcept(false);
 
-            Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
-            unsigned long DACOM_API AddRef() override;
-            unsigned long DACOM_API Release() override;
-            int DACOM_API Initialize() override;
-            int DACOM_API CreateArchetype(ArchetypeIndex archetype,
-                                          IFileSystem* fileSystem) override
-            {
-                (void)archetype;
-                (void)fileSystem;
-                return GR_OK;
-            }
-            int DACOM_API DuplicateArchetype(ArchetypeIndex newArchetype,
-                                             ArchetypeIndex oldArchetype) override
-            {
-                (void)newArchetype;
-                (void)oldArchetype;
-                return GR_OK;
-            }
-            int DACOM_API DestroyArchetype(ArchetypeIndex archetype) override
-            {
-                (void)archetype;
-                return GR_OK;
-            }
-            int DACOM_API QueryArchetype(ArchetypeIndex archetype, const char* name,
-                                         void** out) override
-            {
-                (void)archetype;
-                (void)name;
-                (void)out;
-                return GR_GENERIC;
-            }
-            int DACOM_API CreateInstance(InstanceIndex instance, ArchetypeIndex archetype) override
-            {
-                (void)instance;
-                (void)archetype;
-                return GR_OK;
-            }
-            int DACOM_API DestroyInstance(InstanceIndex instance) override;
-            int DACOM_API UpdateInstance(InstanceIndex instance, float deltaSeconds) override
-            {
-                (void)instance;
-                (void)deltaSeconds;
-                return GR_OK;
-            }
-            int DACOM_API QueryInstance(InstanceIndex instance, const char* iid,
-                                        void** out) override
-            {
-                (void)instance;
-                (void)iid;
-                (void)out;
-                return GR_GENERIC;
-            }
-            int DACOM_API Notify(float deltaSeconds) override { (void)deltaSeconds; return GR_OK; }
+        // IFLAppearance, IEngineComponent and IAggregateComponent.
+        IDAComponent* FindInterface(const char* iid);
 
-        private:
-            CFLAppearanceBase* m_Owner; // the appearance that holds this face
-        };
+        // Borrows IEngine from the outer component and keeps the system container.
+        Genresult InitializeFromDescriptor(EngineComponentDesc* desc);
 
-        class CInner final : public IDAComponent
-        {
-        public:
-            Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
-            unsigned long DACOM_API AddRef() override;
-            unsigned long DACOM_API Release() override;
+        int DACOM_API Initialize() override;
+        int DACOM_API CreateArchetype(ArchetypeIndex, IFileSystem*) override { return GR_OK; }
+        int DACOM_API DuplicateArchetype(ArchetypeIndex, ArchetypeIndex) override { return GR_OK; }
+        int DACOM_API DestroyArchetype(ArchetypeIndex) override { return GR_OK; }
+        int DACOM_API QueryArchetype(ArchetypeIndex, const char*, void**) override { return GR_GENERIC; }
+        int DACOM_API CreateInstance(InstanceIndex, ArchetypeIndex) override { return GR_OK; }
+        int DACOM_API DestroyInstance(InstanceIndex instance) override;
+        int DACOM_API UpdateInstance(InstanceIndex, float) override { return GR_OK; }
+        int DACOM_API QueryInstance(InstanceIndex, const char*, void**) override { return GR_GENERIC; }
+        int DACOM_API Notify(float) override { return GR_OK; }
 
-            void Init(CFLAppearanceBase* owner)
-            {
-                m_RefCount = 1;
-                m_Owner = owner;
-            }
-
-        private:
-            unsigned long m_RefCount;
-            CFLAppearanceBase* m_Owner;
-        };
-
-        CFLAppearanceBase();
-        virtual ~CFLAppearanceBase() noexcept(false);
-
-        Genresult DACOM_API QueryInterface(const char* iid, void** out) override = 0;
-        unsigned long DACOM_API AddRef() override = 0;
-        unsigned long DACOM_API Release() override = 0;
         Genresult DACOM_API SetInstanceValue(int id, void* value) override;
         Genresult DACOM_API GetInstanceValue(int id, void** out) override;
         Genresult DACOM_API RemoveInstanceValue(int key) override;
@@ -477,16 +389,11 @@ namespace
         Genresult DACOM_API CountVisibleGeometry(void* camera, InstanceIndex instance,
                                                  void* outCount) override;
 
-        Genresult FinishCreate(EngineComponentDesc* desc, void** instance);
-        Genresult EngineInitialize();
-
-        IDAComponent* GetOuter() const { return m_Outer; }
         Genresult DrawShadowLike(bool fadeAlpha, bool scaleQuad,
                                  bool addExtent, bool useBounds, void* camera,
                                  void* shadowInstances, void* shadowCount, void* param8);
 
     private:
-        CEngineFace m_EngineFace;
         IEngine* m_Engine;
         IDAComponent* m_System;
         IRenderer2* m_Renderer;
@@ -494,120 +401,43 @@ namespace
         IVertexBufferManager* m_VertexBuffers;
         ITextureLibrary2* m_TextureLibrary;
         CCameraBlob* m_Camera;
-        IDAComponent* m_Outer;
-        CInner m_Inner;
     };
 
-    // The appearance object; QueryInterface, AddRef and Release go to the outer object.
-    class CFLAppearance final : public CFLAppearanceBase
-    {
-    public:
-        Genresult DACOM_API QueryInterface(const char* iid, void** out) override
-        {
-            return GetOuter()->QueryInterface(iid, out);
-        }
-        unsigned long DACOM_API AddRef() override { return GetOuter()->AddRef(); }
-        unsigned long DACOM_API Release() override { return GetOuter()->Release(); }
-    };
-
-    CFLAppearanceBase::CFLAppearanceBase()
-        : m_EngineFace(this),
-          m_Engine(nullptr),
+    CFLAppearance::CFLAppearance()
+        : m_Engine(nullptr),
           m_System(nullptr),
           m_Renderer(nullptr),
           m_Pipeline(nullptr),
           m_VertexBuffers(nullptr),
           m_TextureLibrary(nullptr),
-          m_Camera(nullptr),
-          m_Outer(nullptr)
+          m_Camera(nullptr)
     {
-        m_Inner.Init(this);
     }
 
-    CFLAppearanceBase::~CFLAppearanceBase() noexcept(false)
+    CFLAppearance::~CFLAppearance() noexcept(false)
     {
         ReleaseOverrides();
         delete m_Camera;
     }
 
-    Genresult DACOM_API CFLAppearanceBase::CEngineFace::QueryInterface(const char* iid, void** out)
-    {
-        return m_Owner->QueryInterface(iid, out);
-    }
-
-    unsigned long DACOM_API CFLAppearanceBase::CEngineFace::AddRef()
-    {
-        return m_Owner->AddRef();
-    }
-
-    unsigned long DACOM_API CFLAppearanceBase::CEngineFace::Release()
-    {
-        return m_Owner->Release();
-    }
-
-    int DACOM_API CFLAppearanceBase::CEngineFace::Initialize()
-    {
-        return m_Owner->EngineInitialize();
-    }
-
-    // Forwards to the appearance's RemoveInstanceValue.
     // Retail: 0x066fda20
-    int DACOM_API CFLAppearanceBase::CEngineFace::DestroyInstance(InstanceIndex instance)
+    int DACOM_API CFLAppearance::DestroyInstance(InstanceIndex instance)
     {
-        return m_Owner->RemoveInstanceValue((int)((unsigned long)instance));
+        return RemoveInstanceValue((int)((unsigned long)instance));
     }
 
-    // Answers IFLAppearance, the aggregate component and the engine component only.
     // Retail: 0x066ff810
-    Genresult DACOM_API CFLAppearanceBase::CInner::QueryInterface(const char* iid, void** out)
+    IDAComponent* CFLAppearance::FindInterface(const char* iid)
     {
-        IDAComponent* face;
         if (std::strcmp(iid, IID_IFLAppearance) == 0)
-            face = static_cast<IFLAppearance*>(m_Owner);
-        else if (std::strcmp(iid, IID_IAggregateComponent) == 0 ||
-                 std::strcmp(iid, IID_IEngineComponent) == 0)
-            face = static_cast<IEngineComponent*>(&m_Owner->m_EngineFace);
-        else
-        {
-            *out = nullptr;
-            return GR_INTERFACE_UNSUPPORTED;
-        }
-        face->AddRef();
-        *out = face;
-        return GR_OK;
+            return static_cast<IFLAppearance*>(this);
+        if (std::strcmp(iid, IID_IAggregateComponent) == 0 || std::strcmp(iid, IID_IEngineComponent) == 0)
+            return static_cast<IEngineComponent*>(this);
+        return nullptr;
     }
 
-    unsigned long DACOM_API CFLAppearanceBase::CInner::AddRef()
+    Genresult CFLAppearance::InitializeFromDescriptor(EngineComponentDesc* desc)
     {
-        m_RefCount += 1;
-        return m_RefCount;
-    }
-
-    // A count of zero is not decremented and still deletes the owner.
-    // Retail: 0x066ff8d0
-    unsigned long DACOM_API CFLAppearanceBase::CInner::Release()
-    {
-        if (m_RefCount != 0)
-            m_RefCount -= 1;
-        const unsigned long next = m_RefCount;
-        if (next == 0)
-            delete m_Owner;
-        return next;
-    }
-
-    // Publish the inner interface before querying the controlling outer for the engine.
-    Genresult CFLAppearanceBase::FinishCreate(EngineComponentDesc* desc, void** instance)
-    {
-        if (desc->Outer != nullptr)
-        {
-            m_Outer = desc->Outer;
-            *desc->InnerOut = static_cast<IDAComponent*>(&m_Inner);
-        }
-        else
-        {
-            m_Outer = &m_Inner;
-        }
-
         const Genresult engineQi =
             QueryInterface(IID_IEngine, (void**)(&m_Engine));
         if (engineQi < 0)
@@ -626,12 +456,11 @@ namespace
             return GR_GENERIC;
         }
 
-        *instance = this;
         return GR_OK;
     }
 
     // Borrow the rendering interfaces and create the overrides while the library is held.
-    Genresult CFLAppearanceBase::EngineInitialize()
+    int DACOM_API CFLAppearance::Initialize()
     {
         if (m_System == nullptr)
             return GR_GENERIC;
@@ -707,7 +536,7 @@ namespace
     }
 
     // Retail: 0x066fdf20
-    Genresult DACOM_API CFLAppearanceBase::SetInstanceValue(int id, void* value)
+    Genresult DACOM_API CFLAppearance::SetInstanceValue(int id, void* value)
     {
         if (id == INVALID_INSTANCE_INDEX)
             return GR_GENERIC;
@@ -715,12 +544,12 @@ namespace
         return GR_OK;
     }
 
-    Genresult DACOM_API CFLAppearanceBase::GetInstanceValue(int id, void** out)
+    Genresult DACOM_API CFLAppearance::GetInstanceValue(int id, void** out)
     {
         return FlmLookupInstanceValue(id, out) ? GR_OK : GR_GENERIC;
     }
 
-    Genresult DACOM_API CFLAppearanceBase::RemoveInstanceValue(int key)
+    Genresult DACOM_API CFLAppearance::RemoveInstanceValue(int key)
     {
         if (key == INVALID_INSTANCE_INDEX)
             return GR_GENERIC;
@@ -730,7 +559,7 @@ namespace
 
     // Sets the flag before reading either vector; neither pointer is tested for null.
     // Retail: 0x066fe1f0
-    Genresult DACOM_API CFLAppearanceBase::SetDirectionalLight(const float* direction, const float* color)
+    Genresult DACOM_API CFLAppearance::SetDirectionalLight(const float* direction, const float* color)
     {
         s_DirectionalLightEnabled = true;
         CopyVec3(s_DirectionalLightDir, direction);
@@ -738,14 +567,14 @@ namespace
         return GR_OK;
     }
 
-    Genresult DACOM_API CFLAppearanceBase::SetDirectionalLightEnabled(bool flag)
+    Genresult DACOM_API CFLAppearance::SetDirectionalLightEnabled(bool flag)
     {
         s_DirectionalLightEnabled = flag;
         return GR_OK;
     }
 
     // The caller borrows the override until ReleaseOverrides.
-    Genresult DACOM_API CFLAppearanceBase::GetOverrideMaterial(unsigned long index, void** out)
+    Genresult DACOM_API CFLAppearance::GetOverrideMaterial(unsigned long index, void** out)
     {
         *out = s_Overrides[index];
         if (*out != nullptr)
@@ -981,7 +810,7 @@ namespace
 
     // Shadow quads use depth bias with depth writes disabled. A device without bias support fails
     // this pass even for an empty instance list.
-    Genresult CFLAppearanceBase::DrawShadowLike(bool fadeAlpha, bool scaleQuad,
+    Genresult CFLAppearance::DrawShadowLike(bool fadeAlpha, bool scaleQuad,
                                                 bool addExtent, bool useBounds,
                                                 void* camera, void* shadowInstances,
                                                 void* shadowCount, void* param8)
@@ -1121,7 +950,7 @@ namespace
     }
 
     // Use the backdrop clip planes for this draw, then restore the camera projection.
-    Genresult DACOM_API CFLAppearanceBase::DrawBackdrop(void* camera, InstanceIndex extra)
+    Genresult DACOM_API CFLAppearance::DrawBackdrop(void* camera, InstanceIndex extra)
     {
         if (m_Renderer == nullptr)
             return GR_OK;
@@ -1139,7 +968,7 @@ namespace
     }
 
     // Keep the camera rotation and discard its translation so the stars stay at infinity.
-    Genresult DACOM_API CFLAppearanceBase::DrawStarsphere(void* camera, InstanceIndex extra)
+    Genresult DACOM_API CFLAppearance::DrawStarsphere(void* camera, InstanceIndex extra)
     {
         if (m_Renderer == nullptr)
             return GR_OK;
@@ -1162,7 +991,7 @@ namespace
     }
 
     // Update the shared quad scale with height and ignore the draw result.
-    Genresult DACOM_API CFLAppearanceBase::DrawFadingShadows(void* camera, void* instances,
+    Genresult DACOM_API CFLAppearance::DrawFadingShadows(void* camera, void* instances,
                                                              void* instanceCount, void* param4)
     {
         DrawShadowLike(s_FadingShadowFadeAlpha, s_FadingShadowScaleQuad, s_FadingShadowAddExtent,
@@ -1171,7 +1000,7 @@ namespace
     }
 
     // Keep the last quad scale and ignore the draw result.
-    Genresult DACOM_API CFLAppearanceBase::DrawFixedShadows(void* camera, void* instances,
+    Genresult DACOM_API CFLAppearance::DrawFixedShadows(void* camera, void* instances,
                                                             void* instanceCount, void* param4)
     {
         DrawShadowLike(s_FixedShadowFadeAlpha, s_FixedShadowScaleQuad, s_FixedShadowAddExtent,
@@ -1182,7 +1011,7 @@ namespace
     // The override counts submissions, indices and vertices in that order. A missing
     // override leaves the output untouched.
     // Retail: 0x066ff620
-    Genresult DACOM_API CFLAppearanceBase::CountVisibleGeometry(void* camera,
+    Genresult DACOM_API CFLAppearance::CountVisibleGeometry(void* camera,
                                                                 InstanceIndex instance,
                                                                 void* outCount)
     {
@@ -1211,22 +1040,8 @@ bool FlmLookupInstanceValue(int id, void** out)
     return true;
 }
 
-Genresult FlmCreateAppearanceInstance(EngineComponentDesc* desc, void** instance)
+void FlmRegisterAppearance()
 {
-    CFLAppearance* appearance = new (std::nothrow) CFLAppearance();
-    if (appearance == nullptr)
-    {
-        *instance = nullptr;
-        return GR_OUT_OF_MEMORY;
-    }
-    const Genresult result = appearance->FinishCreate(desc, instance);
-    if (result >= 0)
-        return result;
-
-    // Clears the published inner pointer before the object is deleted.
-    if (desc->InnerOut != nullptr)
-        *desc->InnerOut = nullptr;
-    delete appearance;
-    *instance = nullptr;
-    return result;
+    RegisterComponentFactory<CComponentFactoryOf<CFLAppearance, IFLAppearance, EngineComponentDesc>>(
+        NAME_FL_APPEARANCE, DACOM_REGISTER_PRIORITY_HIGHER);
 }

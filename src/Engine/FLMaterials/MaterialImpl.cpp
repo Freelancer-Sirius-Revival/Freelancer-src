@@ -513,36 +513,10 @@ void CMaterialImpl::ReleaseMaterialResources()
     std::free(m_InstanceName); // The owned name goes after the texture array.
 }
 
-// Answers only IMaterial.
 // Retail: 0x066f5830
-Genresult DACOM_API CMaterialImpl::CInner::QueryInterface(const char* iid, void** out)
+IDAComponent* CMaterialImpl::FindInterface(const char* iid)
 {
-    if (std::strcmp(iid, IID_IMaterial) == 0)
-    {
-        IMaterial* face = m_Owner;
-        face->AddRef(); // AddRef precedes publishing the output, and may call the outer.
-        *out = face;
-        return GR_OK;
-    }
-    *out = nullptr;
-    return GR_INTERFACE_UNSUPPORTED;
-}
-
-unsigned long DACOM_API CMaterialImpl::CInner::AddRef()
-{
-    return ++m_RefCount;
-}
-
-// A count of zero is not decremented.
-// Retail: 0x066f5190
-unsigned long DACOM_API CMaterialImpl::CInner::Release()
-{
-    if (m_RefCount != 0)
-        --m_RefCount;
-    const unsigned long remaining = m_RefCount;
-    if (remaining == 0)
-        delete m_Owner;
-    return remaining;
+    return std::strcmp(iid, IID_IMaterial) == 0 ? this : nullptr;
 }
 
 // Each interface is queried, then released at once; the outer container holds the objects.
