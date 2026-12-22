@@ -23,6 +23,8 @@ namespace
     float const NO_TRIGGER_TIME = -1.0f;
     // "at_t" without a second value.
     float const NO_RANDOM_RANGE = -1.0f;
+    // In seconds, for a "lifetime" that is missing or not above 0. The fuse burns in one update.
+    float const SHORTEST_LIFETIME = 0.001f;
     // 1 / 32768, for rand().
     float const RAND_SCALE = 3.0517578125e-05f;
 } // namespace
@@ -225,6 +227,17 @@ bool CFuse::ReadFuseValues(INIReader& reader)
         else if (reader.IsValue("death_fuse"))
             m_DeathFuse = reader.GetValueBool(0);
     }
+
+    // Without a lifetime above 0 the burn position is undefined or moves backwards.
+    if (!(m_LifetimeSec > 0.0f))
+    {
+        g_Fdump(FDUMP_ERROR,
+                "%s(%d) : *** ERROR: %s: [fuse] %s has the lifetime %g, which is not above 0; the "
+                "fuse burns at once\n",
+                __FILE__, __LINE__, reader.GetFileName(), m_Nickname.GetLogString(),
+                (double)m_LifetimeSec);
+        m_LifetimeSec = SHORTEST_LIFETIME;
+    }
     return true;
 }
 
@@ -298,6 +311,9 @@ void CFuse::Burn(float dt)
     for (std::list<FuseBurn>::iterator it = m_Burns.begin(); it != m_Burns.end(); ++it)
     {
         FuseBurn const& burn = *it;
+        // Lit at a time outside 0..1.
+        if (burn.Lower > burn.Upper)
+            continue;
         std::multimap<float, CFuseAction*>::iterator first = m_Actions.lower_bound(burn.Lower);
         std::multimap<float, CFuseAction*>::iterator last = m_Actions.upper_bound(burn.Upper);
         for (std::multimap<float, CFuseAction*>::iterator actionIt = first; actionIt != last;
@@ -322,6 +338,8 @@ bool CFuse::UnBurn(unsigned short subObjID, float atTIn)
 
         FuseBurn const burn = *it;
         m_Burns.erase(it);
+        if (burn.Lower > burn.Upper)
+            return true;
 
         std::multimap<float, CFuseAction*>::iterator first = m_Actions.lower_bound(burn.Lower);
         std::multimap<float, CFuseAction*>::iterator last = m_Actions.upper_bound(burn.Upper);

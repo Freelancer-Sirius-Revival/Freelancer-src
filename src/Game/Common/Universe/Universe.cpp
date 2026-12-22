@@ -140,15 +140,23 @@ namespace
         s_UniverseDirFs = (result == GR_OK) ? static_cast<IFileSystem*>(object) : nullptr;
     }
 
-    // Only the first seconds_per_day counts.
+    // Only the first valid seconds_per_day counts.
     void ReadTimeBlock(INIReader& reader)
     {
         while (reader.ReadValue())
         {
             if (reader.IsValue("seconds_per_day"))
             {
-                g_DaysPerSecond = 1.0 / reader.GetValueFloat(0);
-                break;
+                double const seconds = reader.GetValueFloat(0);
+                if (seconds > 0.0)
+                {
+                    g_DaysPerSecond = 1.0 / seconds;
+                    break;
+                }
+                g_Fdump(FDUMP_ERROR,
+                        "%s(%d) : *** ERROR: %s: [Time] seconds_per_day is %g, which is not above "
+                        "0; the line is left out\n",
+                        __FILE__, __LINE__, reader.GetFileName(), seconds);
             }
         }
     }
@@ -157,6 +165,7 @@ namespace
     // objects get the id of the system.
     void ReadSystemValues(INIReader& reader, CSystem& record, UniverseLoadCarry& carry)
     {
+        bool hasPos = false;
         while (reader.ReadValue())
         {
             if (reader.IsValue("nickname"))
@@ -195,6 +204,7 @@ namespace
             }
             else if (reader.IsValue("pos"))
             {
+                hasPos = true;
                 record.Pos.x = reader.GetValueFloat(0);
                 record.Pos.y = reader.GetValueFloat(1);
                 if (reader.IsValueEmpty(2))
@@ -204,8 +214,17 @@ namespace
             }
             else if (reader.IsValue("real_pos"))
             {
+                hasPos = true;
                 record.Pos = reader.GetVector();
             }
+        }
+
+        if (!hasPos)
+        {
+            g_Fdump(FDUMP_ERROR,
+                    "%s(%d) : *** ERROR: %s: [System] %s has no pos; it takes the position of the "
+                    "system before it\n",
+                    __FILE__, __LINE__, reader.GetFileName(), record.Nickname.Value);
         }
     }
 

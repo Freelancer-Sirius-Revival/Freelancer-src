@@ -340,7 +340,18 @@ namespace Archetype
 
         if (reader.IsValue("units_per_container"))
         {
-            UnitsPerContainer = reader.GetValueInt(0);
+            // The server divides a stack into containers of this size.
+            int const units = reader.GetValueInt(0);
+            if (units < 1)
+            {
+                g_Fdump(FDUMP_ERROR,
+                        "%s(%d) : *** ERROR: %s: [%s] %s has units_per_container = %d; the line is "
+                        "left out\n",
+                        __FILE__, __LINE__, reader.GetFileName(), reader.GetHeaderPtr(),
+                        Nickname.GetLogString(), units);
+                return true;
+            }
+            UnitsPerContainer = units;
             return true;
         }
 
