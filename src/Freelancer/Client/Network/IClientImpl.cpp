@@ -41,9 +41,6 @@
 #include <string>
 #include <string.h>
 
-// The original also counts pending trade requests and keeps a player id -> name map of the
-// player list; nothing reads either.
-
 // Variables local to this file.
 namespace
 {

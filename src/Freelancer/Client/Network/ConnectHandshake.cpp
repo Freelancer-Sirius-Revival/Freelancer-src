@@ -25,8 +25,6 @@
 // WaitForServerResponse.
 long g_ConnectResult = 0;
 
-// The original also keeps a flag that is true while WaitForServerResponse runs; nothing reads it.
-
 // Retail: 0x005a8760
 extern "C" __declspec(dllexport) void __cdecl HandleConnectError(long result)
 {

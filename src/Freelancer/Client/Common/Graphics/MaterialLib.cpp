@@ -482,8 +482,7 @@ namespace
     }
 } // namespace
 
-// Observer on. The original also raises a room pass flag here and drops it in RoomBatcherEnd;
-// nothing reads it, so it is left out.
+// Observer on.
 // Retail: 0x0041a670
 void RoomBatcherBegin()
 {

@@ -142,7 +142,6 @@ namespace
 
     int   s_ProjectionKind = PROJECTION_KIND_NONE;
     float s_ProjectionParams[PROJECTION_PARAM_COUNT] = {0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f};
-    // The set and skip counters of the projection cache are removed: nothing read them.
 
     // The perspective setter's own cache kind, sharing the ortho cache but only ever comparing /
     // storing the first four slots.

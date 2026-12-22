@@ -114,7 +114,6 @@ namespace
         int LiveCount;
         ScreenQuadBatchNode* Current;
         TextureFrame MatKey;
-        // A field set to -1 and never read is removed.
 
         // Live nodes moved to the free list, then every free node freed.
         void Destroy();

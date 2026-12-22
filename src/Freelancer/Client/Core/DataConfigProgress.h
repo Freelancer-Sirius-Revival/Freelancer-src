@@ -25,8 +25,6 @@ struct IntroPathString
 struct IntroConfigState
 {
     IntroPathString TGAPath;     // "TgaPath"
-    // The original also stores ScreenType, ScreenExit, ScreenReset and Screen1..4 here; nothing
-    // reads them.
     // After a successful parse "FRONT_freelancerlogo.tga" (bounded at 0x3f chars) is copied
     // here; the title screen loads it.
     IntroPathString Logo;

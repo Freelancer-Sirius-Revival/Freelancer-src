@@ -237,7 +237,6 @@ void GFScript::ApplySnapshot(ThornEntitySnap const* snap, CThornComponent* objec
     }
 }
 
-// The original also takes the entity index and never reads it.
 // Retail: 0x0044d630
 CThornScene* GFScript::SpawnScene(ThornEntitySnap const* snap)
 {

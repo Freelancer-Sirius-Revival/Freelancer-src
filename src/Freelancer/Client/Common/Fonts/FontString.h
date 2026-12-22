@@ -189,8 +189,6 @@ private:
     void AppendGlyph(unsigned char glyph);
     CFontStringChild* EnsureFaceGlyph();
 
-    // The original's glyph vector also holds an allocator byte that nothing reads; it is left
-    // out.
     unsigned char* m_GlyphFirst;  // vector<char> begin
     unsigned char* m_GlyphLast;   // end
     unsigned char* m_GlyphEnd;    // capacity end
@@ -252,8 +250,6 @@ private:
     wchar_t* m_Text;
     unsigned m_Capacity;
     int m_MaxLines;                // FONT_NO_LINE_LIMIT by default
-    // The original's child vector also holds an allocator byte that nothing reads; it is left
-    // out.
     FontStringChildSlot* m_ChildBegin;
     FontStringChildSlot* m_ChildEnd;
     FontStringChildSlot* m_ChildCap;

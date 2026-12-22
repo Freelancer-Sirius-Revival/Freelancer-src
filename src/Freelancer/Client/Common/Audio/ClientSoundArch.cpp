@@ -229,8 +229,6 @@ namespace
     // goes back to (SoundSourceAlloc / SoundSourceFree).
     struct CSoundSource : ISoundSource
     {
-        // The original kept the top three bits of the flag byte the uncleared allocation already
-        // held; nothing reads them.
         explicit CSoundSource(bool useSoundManager);
 
         // The ISoundSource interface, src/include/SoundManager/SoundManager.h.
@@ -2262,7 +2260,6 @@ namespace
     private:
         CClientEquippedObj* m_Ship;        // the ship (constructor argument)
         Vector m_ThrusterPosition;       // written by Tick
-        // The original also has a dword here that only the constructor zeroes; it is left out.
         bool m_Exterior;                 // true = exterior (3D), false = interior
         Archetype::ISound* m_InteriorArch; // g_InteriorSoundName, player ship only
         Archetype::ISound* m_ExteriorArch; // g_ExteriorSoundName

@@ -27,7 +27,7 @@
 namespace
 {
     // The gamelit enable list: head, tail, chained through CGameLight::m_ListNext /
-    // m_ListPrev. Its count is removed: nothing read it.
+    // m_ListPrev.
     CGameLight* s_GameLightHead = nullptr;
     CGameLight* s_GameLightTail = nullptr;
 

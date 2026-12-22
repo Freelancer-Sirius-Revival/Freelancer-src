@@ -334,7 +334,6 @@ private:
     void* m_CameraDoneB{};
     // The "Camera_Track_%d" step of TrackScriptCamera.
     int m_TrackCameraIndex;
-    // The original has an int here that ClearButtons and BuildButtons zero and nothing reads.
 
 public:
     // Draw one object: LightObject (lights, fog and ambient); the "shadow_glare" glare light

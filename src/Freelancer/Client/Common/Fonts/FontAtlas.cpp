@@ -42,7 +42,6 @@ unsigned s_AtlasMaxH = 0;
 unsigned s_AtlasMaterialKey = DACOM_CRC::GetCRC32("font");
 // Zero at static initialisation; the only writer after that is FontAtlasSetDrawColor.
 unsigned s_AtlasDrawColor = 0;
-// The original also kept a byte count of the atlas textures that nothing read.
 
 // The free pages, which CreateAtlasPage reuses and FontAtlasFreePages fills.
 std::vector<FontAtlasPage*> s_AtlasFreePages;
@@ -401,8 +400,7 @@ bool CFontStringChild::Rasterize(bool skipSizeCheck)
     unsigned checkW = (unsigned)rawW;
     unsigned checkH = (unsigned)rawH;
 
-    // With a zero argument both extents go to a power of two and must fit the scratch. The
-    // original also sets a flag on a miss that nothing reads; it is left out.
+    // With a zero argument both extents go to a power of two and must fit the scratch.
     if (!skipSizeCheck)
     {
         checkW = RoundUpPow2(checkW);

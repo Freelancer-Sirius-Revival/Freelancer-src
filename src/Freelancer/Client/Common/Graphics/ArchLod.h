@@ -23,7 +23,6 @@ namespace Archetype
     {
         float Ranges[MAX_LOD_RANGES + 1];  // LOD_RANGES_END in the slot after the last range
         unsigned ObjCRC;
-        // The applied flag is removed: nothing read it.
         int MinSpecLOD;
         FLODNode* Next;
     };

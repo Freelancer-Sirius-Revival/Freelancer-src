@@ -174,7 +174,6 @@ struct CThornComponent : ICompoundControl,
     char* GetName() const { return m_Name; }
 
 private:
-    // The original has the entity index here (-1, then written by the spawn); nothing reads it.
     unsigned long m_RefCount;
     Csys m_Frame;               // the owning script's frame (GFScript::m_Frame)
     GFScript* m_Owner;

@@ -69,7 +69,6 @@ private:
     CRoomObject* m_Object;               // the room object owning m_Instance, or null
     long m_Instance;                     // INVALID_INSTANCE_INDEX until SetInstance
     void* m_AnimScript;                  // IAnimation2 script, COMPOUND_NO_ANIM_SCRIPT = none
-    // The original has the Petal category of the entity here; nothing reads it.
     bool m_UseScene;                    // not written by the ctor (the spawn sets it)
     Csys m_Offset;                       // the instance frame relative to the entity
     Csys m_Local;                        // identity; the last frame the script set

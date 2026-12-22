@@ -66,7 +66,6 @@ struct EngineCharacterBodyDesc
 
 private:
     DeformPartTable m_Table;
-    // The original had an unused 0x60-byte block after the table.
     static const int PART_CAPACITY = 8;
     DeformPartDesc m_Entry[PART_CAPACITY];
     EngineCharacterPartPath m_Part[PART_CAPACITY];

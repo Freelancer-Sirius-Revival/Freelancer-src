@@ -53,16 +53,12 @@ struct ServerInfo
     int LastResponseTime;           // timeGetTime of the last enum reply
     int EnumAttempts;
     int ResponseCount;              // raised by every enum reply for a known server
-    // The original has a byte here that the constructor zeroes and the copies copy; nothing
-    // reads it.
     bool EnumInFlight;                // cleared on every copy into m_PendingDirectServers
     bool Lan;                // ServerFilter key
     int MissedPingCount;
     std::wstring Name;              // "MP Connect: Server %S"
     std::wstring Description;        // L"" in single player
     std::string ServerSig;
-    // The original has a std::string here that the constructor and the single-player setup set
-    // to ""; nothing reads it.
     int PlayerCount;                // 0 in single player; dwCurrentPlayers - 1
     int MaxPlayers;                 // 1 in single player; dwMaxPlayers - 1
     unsigned int Version;           // g_ClientGlobals.PackedVersion in single player
@@ -262,12 +258,10 @@ private:
     std::vector<ServerInfo> m_DirectServers;         // copied into m_PendingDirectServers on reset
     std::vector<ServerInfo> m_PendingDirectServers;
     std::vector<ServerInfo> m_RetryDirectServers;
-    // The original has a connect timeout here (90.0) that nothing reads.
     bool m_ConnectedFlag;                                // set by OnConnectResponse
     std::wstring m_LoginName;                         // L"SinglePlayer" at first
     std::wstring m_LoginPassword;
     bool m_CreateAccount;                            // LoginInfo::CreateFlag
-    // The original has a login timeout here (50000.0) that nothing reads.
     bool m_LoginResponse;                            // set by OnLoginResponse
     LoginStatus m_LoginStatus;                        // LOGIN_STATUS_UNANSWERED at construction
 public:
@@ -276,12 +270,10 @@ public:
     // failed saves when it is not zero.
     unsigned int SaveFailureCount;
 private:
-    // The original has a character info timeout here (3000.0) that nothing reads.
     bool m_CharacterInfoArrived;
     // A copy of every NewChar [Faction] record (NewCharDB.h), rebuilt by ReloadFactions.
     std::vector<NewCharFaction> m_Factions;
     wchar_t m_SelectCharacterName[24];                // [Login] char
-    // The original has a character select timeout here (3000.0) that nothing reads.
     bool m_CharacterSelectResponse;                               // CharacterSelect answered
     std::string m_ListServerHost;                     // "FLListServer2"
     unsigned int m_ListServerPort;

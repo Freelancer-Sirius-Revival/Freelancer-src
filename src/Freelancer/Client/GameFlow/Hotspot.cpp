@@ -13,8 +13,6 @@
 // Helpers local to this file.
 namespace
 {
-    // The original also sets a float to 0.6 at start-up here that nothing reads.
-
     // The global hotspot list. Its destruction frees the nodes, not the hotspots.
     std::list<CHotspot*> s_Hotspots;
 } // namespace

@@ -68,8 +68,8 @@ namespace
     // Credits.
     unsigned s_PlayerCredits = 0;
 
-    // The original also keeps the kill, mission-success and mission-failure counts the server
-    // sends; nothing reads them.
+    // The server also sends the kill, mission-success and mission-failure counts; the client
+    // does not keep them.
 
     // The character's voice (CharacterInfo::VoiceID); the ship spawn reads it into
     // CreateParms::VoiceID.

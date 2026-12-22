@@ -104,8 +104,6 @@ namespace
 
     DecompExtended::Registration s_NavBarKeysRegistration(NAV_BAR_KEYS);
 
-    // The original also holds three floats here (-0.6, -0.6, 0.6) that nothing reads.
-
     // The launch checks' voice messages, CreateID'd at load.
     unsigned const NAV_BAR_VOICE_NO_ENGINE = CreateID("must_have_mounted_engine_to_launch");
     unsigned const NAV_BAR_VOICE_NO_POWER =

@@ -83,8 +83,6 @@ public:
 
 private:
     CCharacterObject* m_Character;
-    // The original has a flag here that UpdateScreenRect sets while the sphere is not projected;
-    // nothing reads it.
 };
 
 // CCharacterObject::m_ScriptState.

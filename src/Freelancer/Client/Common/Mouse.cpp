@@ -179,7 +179,6 @@ namespace
         unsigned DoubleClickTime;
         unsigned LastPressTime[MOUSE_BUTTON_COUNT];
         float Remainder[3];            // sub-pixel carry per axis
-        // The original also kept a "moved this frame" flag that nothing read.
 
         // Remainder[2], AbsoluteBase, State and DoubleClickTime keep their zero initialisation.
         // Retail: 0x0041e740
@@ -203,7 +202,6 @@ namespace
     bool s_DeviceCreated = false;
     bool s_CursorsReady = false;
     bool s_InputActive = false;
-    // The original also counted the MouseDispatchEvents nesting, which nothing read.
 
     int s_CursorX = 0;
     int s_CursorY = 0;

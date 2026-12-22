@@ -904,8 +904,6 @@ namespace Archetype
     {
         if ((m_StateFlags & CLI_OBJ_FLAG_CACHE_BUILT) != 0)
         {
-            // The original also handles a non-null m_PendingLoad; nothing ever sets it, so that
-            // branch is left out.
             CliMaterialEntry** it = m_ResolvedEntries.Begin;
             while (it != m_ResolvedEntries.End)
             {
@@ -1162,8 +1160,7 @@ namespace Archetype
     }
 
     // The root members are assigned (the LOD list as a copy of the donor's); then
-    // BayDoorsOpenSnd..CamTurnLookAhead are copied, with m_RefCount kept. The
-    // original also copies the unused field before BayDoorsOpenSnd that this class leaves out.
+    // BayDoorsOpenSnd..CamTurnLookAhead are copied, with m_RefCount kept.
     // Retail: 0x00407990
     void CCliShipArchetype::Inherit(ICliObj* donor)
     {

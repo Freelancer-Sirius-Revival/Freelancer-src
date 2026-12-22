@@ -159,8 +159,6 @@ namespace Archetype
         void Redefine(ICliObj* donor) override;
         void Inherit(ICliObj* donor) override;
 
-        // The original has a dword before BayDoorsOpenSnd that its constructor leaves unset and
-        // only Inherit copies; nothing reads it.
         IDString BayDoorsOpenSnd;   // bay_doors_open_snd
         IDString BayDoorsCloseSnd;  // bay_doors_close_snd
         CacheString CockpitINI;      // shiparch cockpit = …

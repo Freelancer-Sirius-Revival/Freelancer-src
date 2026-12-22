@@ -83,7 +83,6 @@ namespace
         // EraseClientLocationBaseNews). Read by NN_News through GetClientLocationBaseNews.
         MirrorPropertyBucket<NewsBroadcastProperties> News;
         ClientMarket Market;     // filled by ClientMarketFill (BaseMarket.h)
-        // The original's NewsID (a randomly picked news key) is left out: nothing reads it.
         unsigned StartLocationID; // where the base drops the player
     };
 

@@ -134,8 +134,8 @@ private:
     bool m_RestoreCamera;           // the room camera restored at the stop
     bool m_DuckAmbient;             // the room ambience faded out while playing
     bool m_DuckMusic;               // the room music faded out while playing
-    // The original has a flag here that selects a fixed ducking rate (-20 dB at 2.5 dB per second);
-    // nothing sets it.
+    // Feature of the original that nothing switches on: a flag for a fixed ducking rate (-20 dB
+    // at 2.5 dB per second).
     // -> GFScript::m_SoundsUseFade; CGFScriptManager::Update refreshes the sounds only when set.
     bool m_SoundsUseFade;
     bool m_RestorePlayer;           // the player character's pose restored at the stop

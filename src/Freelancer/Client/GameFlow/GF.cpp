@@ -347,8 +347,6 @@ namespace
         SetClientAudioMode(CLIENT_AUDIO_MODE_RTC);
         TickClientSoundMixer(GetClientRoomCamera(), (float)dt);
 
-        // The original also answers CLIENT_STATE_QUIT on a flag that nothing sets; that test is
-        // left out.
         ClientState result = CLIENT_STATE_STAY;
         if (s_GameflowMissionBriefing)
             result = CLIENT_STATE_MISSION_BRIEFING;

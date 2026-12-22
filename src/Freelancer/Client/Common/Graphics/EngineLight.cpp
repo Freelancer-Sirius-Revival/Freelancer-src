@@ -92,7 +92,6 @@ namespace
     // CEngineLight::LinkIntoRegisteredList.
     CEngineLight* s_LightListHead = nullptr;
     CEngineLight* s_LightListTail = nullptr;
-    // The list's count is removed: nothing read it.
 
     // The 3D math engine of the soft-light path, acquired once.
     CI3DMathEngine* s_SoftLightMath = nullptr;
