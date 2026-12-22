@@ -189,6 +189,10 @@ private:
     bool m_Lit;                        // BakeLighting has baked the particle colours
     int m_UpdateCount;                  // Update calls while m_Lit is clear
 
+    // BuildExclusionRings()'s steps.
+    void ComputeNormals();
+    void BuildPieces();
+
 public:
     void SetZone(Universe::IZone* value) { m_Zone = value; }
     void SetMaxAlpha(float value) { m_MaxAlpha = value; }
@@ -335,13 +339,20 @@ private:
     void ClearDynamicAsteroids();
     // The [Field] section. lod is a local of LoadFieldINI.
     void ParseFieldSection(INIReader& reader, int& lod);
+    // Give a band the field's tinted colours and ambient increase.
+    void TintBand(AsteroidBand& band);
+    void LoadExclusionBandSection(INIReader& reader);
+    void LoadDynamicAsteroidsSection(INIReader& reader);
+    void RaiseBillboardCount();
     // The tail: the archetype mesh merge into m_Material, m_MeshVerts, m_MeshIndices and
     // m_MeshIndexCount, and the vertex source.
     void MergeCubeMesh(int lod, char const* fieldINIRel);
 
     // The near-field cube draw.
     void DrawNearField(CSpaceCamera* cam);
-    // Fragments of DrawNearField, each used there twice: the mesh upload and one cube's draw.
+    // Fragments of DrawNearField, each used there twice: the exclusion test, the mesh upload and one
+    // cube's draw.
+    bool IsCubeExcluded(Vector const& cubePos, float& outEmptyFreq) const;
     bool UploadMesh(VertexMemoryLock* desc, int line);
     void DrawCube(D3DMATERIAL8 const* material, bool* blendState, const VertexMemoryLock* desc);
 };
@@ -399,6 +410,14 @@ public:
     float InvDetailScale;
 
 private:
+    // m_SlotCount from the section's count and the detail, and that many empty slots.
+    void AllocateSlots();
+    // The archetype's material and mesh, copied.
+    void LoadMesh();
+    // Update()'s steps.
+    void UpdateSpawnAllowed(Vector const& centre, Exclusion::CAsteroidExclusionZoneMgr* exclusionMgr);
+    void PlaceInSlot(int index, Vector const& centre);
+    void StartEffect(CCliDynamicAsteroidGameobj* go);
 
 public:
     void SetZone(Universe::IZone* zone) { m_Zone = zone; }

@@ -425,6 +425,20 @@ void AsteroidBand::Update(Vector const* camPos)
         particles[index].UpdateFade(camPos, innerSq, nearSq, farSq, outerSq);
 }
 
+// Helpers local to this file.
+namespace
+{
+    // The colour of the side of the particle that faces the camera, and its fade: 0 when the band
+    // does not draw that side.
+    float const* DrawnSide(AsteroidBandParticle const& particle, AsteroidBandCull cullMode, float& outAlpha)
+    {
+        AsteroidBandCull const hiddenBy =
+            particle.Facing ? ASTEROID_BAND_CULL_FRONT : ASTEROID_BAND_CULL_BACK;
+        outAlpha = (cullMode == hiddenBy) ? 0.0f : particle.Fade;
+        return particle.Facing ? particle.ColorFront : particle.ColorBack;
+    }
+} // namespace
+
 // Win3D triangle-pair quads for one piece index.
 // Retail: 0x0054d4e0
 void AsteroidBand::DrawPiece(int pieceIndex)
@@ -502,34 +516,10 @@ void AsteroidBand::DrawPiece(int pieceIndex)
 
             if (draw)
             {
-                float alphaA = partA->Fade;
-                float alphaB = partB->Fade;
-                float* colorA = nullptr;
-                float* colorB = nullptr;
-                if (!flagA)
-                {
-                    if (cullMode == ASTEROID_BAND_CULL_BACK)
-                        alphaA = 0.0f;
-                    colorA = partA->ColorBack;
-                }
-                else
-                {
-                    if (cullMode == ASTEROID_BAND_CULL_FRONT)
-                        alphaA = 0.0f;
-                    colorA = partA->ColorFront;
-                }
-                if (!flagB)
-                {
-                    if (cullMode == ASTEROID_BAND_CULL_BACK)
-                        alphaB = 0.0f;
-                    colorB = partB->ColorBack;
-                }
-                else
-                {
-                    if (cullMode == ASTEROID_BAND_CULL_FRONT)
-                        alphaB = 0.0f;
-                    colorB = partB->ColorFront;
-                }
+                float alphaA = 0.0f;
+                float alphaB = 0.0f;
+                float const* const colorA = DrawnSide(*partA, cullMode, alphaA);
+                float const* const colorB = DrawnSide(*partB, cullMode, alphaB);
 
                 // Skipped only when both alphas are strictly below BAND_MIN_DRAW_ALPHA (NaN
                 // draws).
@@ -577,6 +567,148 @@ void AsteroidBand::DrawPiece(int pieceIndex)
         } while (remaining != 0);
     }
     Win3DEnd();
+}
+
+// Each particle's normal, across the band's surface, from its two neighbours.
+void AsteroidBand::ComputeNormals()
+{
+    // Each normal: up x (next - this) plus up x (this - previous), each normalised, then the
+    // sum normalised (no zero guards). The products with 0.0 are kept, so a NaN offset stays
+    // NaN.
+    for (int i = 1; i <= m_ParticleCount; ++i)
+    {
+        int const count = m_ParticleCount;
+        int prev = i - 2;
+        if (prev < 0)
+            prev += count;
+        int next = i;
+        if (next >= count)
+            next -= count;
+
+        AsteroidBandParticle* const cur = &this->m_Particles[i - 1];
+        Vector const* const nextPos = &this->m_Particles[next].Pos;
+        Vector const* const prevPos = &this->m_Particles[prev].Pos;
+
+        double const dxN = (double)nextPos->x - cur->Pos.x;
+        double const dyN = (double)nextPos->y - cur->Pos.y;
+        double const dzN = (double)nextPos->z - cur->Pos.z;
+        float const dxP = cur->Pos.x - prevPos->x;
+        float const dyP = cur->Pos.y - prevPos->y;
+        float const dzP = cur->Pos.z - prevPos->z;
+
+        double const zeroN = dyN * 0.0;
+        float const n1X = (float)(dzN - zeroN);
+        double const n1Y = dxN * 0.0 - dzN * 0.0;
+        float const n1Z = (float)((double)(float)zeroN - dxN);
+        float const inv1 = (float)(
+            1.0 / sqrt(((double)n1X * n1X + (double)n1Z * n1Z) +
+                       n1Y * n1Y));
+        float const n1XU = n1X * inv1;
+        double const n1YU = n1Y * inv1;
+        double const n1ZU = (double)n1Z * inv1;
+
+        double const zeroP = (double)dyP * 0.0;
+        double const n2X = (double)dzP - zeroP;
+        float const n2Y =
+            (float)((double)dxP * 0.0 - (double)dzP * 0.0);
+        float const n2Z = (float)(zeroP - dxP);
+        float const inv2 = (float)(
+            1.0 / sqrt((n2X * n2X + (double)n2Z * n2Z) +
+                       (double)n2Y * n2Y));
+        double const n2XU = n2X * inv2;
+        double const n2YU = (double)n2Y * inv2;
+        float const n2ZU = (float)((double)n2Z * inv2);
+
+        float const sx = (float)(n2XU + n1XU);
+        float const sy = (float)(n2YU + n1YU);
+        double const sz = (double)n2ZU + n1ZU;
+        double const invN =
+            1.0 / sqrt(((double)sx * sx + sz * sz) + (double)sy * sy);
+        cur->Normal.x = (float)(sx * invN);
+        cur->Normal.y = (float)(sy * invN);
+        cur->Normal.z = (float)(sz * invN);
+    }
+}
+
+// Split the ring into render_parts pieces of consecutive particles, each with its centre and
+// radius.
+void AsteroidBand::BuildPieces()
+{
+    // render_parts capped at half the particle count: an unrounded compare (NaN and equal
+    // keep it), truncated.
+    double const half = (double)m_ParticleCount * 0.5f;
+    if ((double)m_RenderParts > half)
+        m_RenderParts = AsteroidFtol(half);
+
+    m_Pieces = static_cast<AsteroidBandPiece*>(operator new(
+        (unsigned)m_RenderParts * sizeof(AsteroidBandPiece), std::nothrow));
+
+    // Even pieces: count / render_parts rounded to float once (no zero test), the running sum
+    // unrounded; each end is the sum + 0.0001f, truncated.
+    float const step =
+        (float)((double)m_ParticleCount / m_RenderParts);
+    double acc = 0.0;
+    int start = 0;
+    for (int i = 0; i < m_RenderParts; ++i)
+    {
+        acc += step;
+        m_Pieces[i].FirstParticle = start;
+        start = AsteroidFtol(acc + 0.0001f);
+        m_Pieces[i].EndParticle = start;
+    }
+
+    // Each piece's centre and radius.
+    for (int i = 0; i < m_RenderParts; ++i)
+    {
+        AsteroidBandPiece* const piece = &m_Pieces[i];
+        int first = piece->FirstParticle;
+        int end = piece->EndParticle;
+        int const diff = end - first;
+        int mid = first - AsteroidFtol((double)diff * -0.5f);
+        int const count = m_ParticleCount;
+        if (mid >= count)
+            mid -= count;
+
+        if (diff % 2 == 0)
+        {
+            // The two middle particles, summed then halved, each step rounded to float.
+            Vector const* const a = &this->m_Particles[mid].Pos;
+            int mid2 = mid + 1;
+            if (mid2 >= count)
+                mid2 -= count;
+            Vector const* const b = &this->m_Particles[mid2].Pos;
+            piece->Center.x = a->x + b->x;
+            piece->Center.y = a->y + b->y;
+            piece->Center.z = a->z + b->z;
+            piece->Center.x = piece->Center.x * 0.5f;
+            piece->Center.y = piece->Center.y * 0.5f;
+            piece->Center.z = piece->Center.z * 0.5f;
+        }
+        else
+        {
+            Vector const* const a = &this->m_Particles[mid].Pos;
+            piece->Center = *a;
+        }
+
+        if (first >= count)
+            first -= count;
+        if (end >= count)
+            end -= count;
+
+        // The distances to the two end particles, (z*z + y*y) + x*x, unrounded; the larger
+        // one is kept (the first on a tie or NaN).
+        Vector const* const p0 = &this->m_Particles[first].Pos;
+        Vector const* const p1 = &this->m_Particles[end].Pos;
+        double const d0X = (double)piece->Center.x - p0->x;
+        double const d0Y = (double)piece->Center.y - p0->y;
+        double const d0Z = (double)piece->Center.z - p0->z;
+        double const dist0 = sqrt((d0Z * d0Z + d0Y * d0Y) + d0X * d0X);
+        double const d1X = (double)piece->Center.x - p1->x;
+        double const d1Y = (double)piece->Center.y - p1->y;
+        double const d1Z = (double)piece->Center.z - p1->z;
+        double const dist1 = sqrt((d1Z * d1Z + d1Y * d1Y) + d1X * d1X);
+        piece->Radius = (float)(dist1 > dist0 ? dist1 : dist0);
+    }
 }
 
 // Builds the particle ring around the zone: the count from zone size * pi / (texture_aspect *
@@ -701,136 +833,6 @@ void AsteroidBand::BuildExclusionRings()
         part->HalfHeight = m_Height;
     }
 
-    // Each normal: up x (next - this) plus up x (this - previous), each normalised, then the
-    // sum normalised (no zero guards). The products with 0.0 are kept, so a NaN offset stays
-    // NaN.
-    for (int i = 1; i <= m_ParticleCount; ++i)
-    {
-        int const count = m_ParticleCount;
-        int prev = i - 2;
-        if (prev < 0)
-            prev += count;
-        int next = i;
-        if (next >= count)
-            next -= count;
-
-        AsteroidBandParticle* const cur = &this->m_Particles[i - 1];
-        Vector const* const nextPos = &this->m_Particles[next].Pos;
-        Vector const* const prevPos = &this->m_Particles[prev].Pos;
-
-        double const dxN = (double)nextPos->x - cur->Pos.x;
-        double const dyN = (double)nextPos->y - cur->Pos.y;
-        double const dzN = (double)nextPos->z - cur->Pos.z;
-        float const dxP = cur->Pos.x - prevPos->x;
-        float const dyP = cur->Pos.y - prevPos->y;
-        float const dzP = cur->Pos.z - prevPos->z;
-
-        double const zeroN = dyN * 0.0;
-        float const n1X = (float)(dzN - zeroN);
-        double const n1Y = dxN * 0.0 - dzN * 0.0;
-        float const n1Z = (float)((double)(float)zeroN - dxN);
-        float const inv1 = (float)(
-            1.0 / sqrt(((double)n1X * n1X + (double)n1Z * n1Z) +
-                       n1Y * n1Y));
-        float const n1XU = n1X * inv1;
-        double const n1YU = n1Y * inv1;
-        double const n1ZU = (double)n1Z * inv1;
-
-        double const zeroP = (double)dyP * 0.0;
-        double const n2X = (double)dzP - zeroP;
-        float const n2Y =
-            (float)((double)dxP * 0.0 - (double)dzP * 0.0);
-        float const n2Z = (float)(zeroP - dxP);
-        float const inv2 = (float)(
-            1.0 / sqrt((n2X * n2X + (double)n2Z * n2Z) +
-                       (double)n2Y * n2Y));
-        double const n2XU = n2X * inv2;
-        double const n2YU = (double)n2Y * inv2;
-        float const n2ZU = (float)((double)n2Z * inv2);
-
-        float const sx = (float)(n2XU + n1XU);
-        float const sy = (float)(n2YU + n1YU);
-        double const sz = (double)n2ZU + n1ZU;
-        double const invN =
-            1.0 / sqrt(((double)sx * sx + sz * sz) + (double)sy * sy);
-        cur->Normal.x = (float)(sx * invN);
-        cur->Normal.y = (float)(sy * invN);
-        cur->Normal.z = (float)(sz * invN);
-    }
-
-    // render_parts capped at half the particle count: an unrounded compare (NaN and equal
-    // keep it), truncated.
-    double const half = (double)m_ParticleCount * 0.5f;
-    if ((double)m_RenderParts > half)
-        m_RenderParts = AsteroidFtol(half);
-
-    m_Pieces = static_cast<AsteroidBandPiece*>(operator new(
-        (unsigned)m_RenderParts * sizeof(AsteroidBandPiece), std::nothrow));
-
-    // Even pieces: count / render_parts rounded to float once (no zero test), the running sum
-    // unrounded; each end is the sum + 0.0001f, truncated.
-    float const step =
-        (float)((double)m_ParticleCount / m_RenderParts);
-    double acc = 0.0;
-    int start = 0;
-    for (int i = 0; i < m_RenderParts; ++i)
-    {
-        acc += step;
-        m_Pieces[i].FirstParticle = start;
-        start = AsteroidFtol(acc + 0.0001f);
-        m_Pieces[i].EndParticle = start;
-    }
-
-    // Each piece's centre and radius.
-    for (int i = 0; i < m_RenderParts; ++i)
-    {
-        AsteroidBandPiece* const piece = &m_Pieces[i];
-        int first = piece->FirstParticle;
-        int end = piece->EndParticle;
-        int const diff = end - first;
-        int mid = first - AsteroidFtol((double)diff * -0.5f);
-        int const count = m_ParticleCount;
-        if (mid >= count)
-            mid -= count;
-
-        if (diff % 2 == 0)
-        {
-            // The two middle particles, summed then halved, each step rounded to float.
-            Vector const* const a = &this->m_Particles[mid].Pos;
-            int mid2 = mid + 1;
-            if (mid2 >= count)
-                mid2 -= count;
-            Vector const* const b = &this->m_Particles[mid2].Pos;
-            piece->Center.x = a->x + b->x;
-            piece->Center.y = a->y + b->y;
-            piece->Center.z = a->z + b->z;
-            piece->Center.x = piece->Center.x * 0.5f;
-            piece->Center.y = piece->Center.y * 0.5f;
-            piece->Center.z = piece->Center.z * 0.5f;
-        }
-        else
-        {
-            Vector const* const a = &this->m_Particles[mid].Pos;
-            piece->Center = *a;
-        }
-
-        if (first >= count)
-            first -= count;
-        if (end >= count)
-            end -= count;
-
-        // The distances to the two end particles, (z*z + y*y) + x*x, unrounded; the larger
-        // one is kept (the first on a tie or NaN).
-        Vector const* const p0 = &this->m_Particles[first].Pos;
-        Vector const* const p1 = &this->m_Particles[end].Pos;
-        double const d0X = (double)piece->Center.x - p0->x;
-        double const d0Y = (double)piece->Center.y - p0->y;
-        double const d0Z = (double)piece->Center.z - p0->z;
-        double const dist0 = sqrt((d0Z * d0Z + d0Y * d0Y) + d0X * d0X);
-        double const d1X = (double)piece->Center.x - p1->x;
-        double const d1Y = (double)piece->Center.y - p1->y;
-        double const d1Z = (double)piece->Center.z - p1->z;
-        double const dist1 = sqrt((d1Z * d1Z + d1Y * d1Y) + d1X * d1X);
-        piece->Radius = (float)(dist1 > dist0 ? dist1 : dist0);
-    }
+    ComputeNormals();
+    BuildPieces();
 }

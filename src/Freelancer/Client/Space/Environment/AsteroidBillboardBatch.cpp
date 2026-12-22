@@ -239,7 +239,7 @@ namespace
         ++batch.Count;
     }
 
-    // The batch begin of both Draw passes: flag bits 1 and 2 cleared, bit 0 set from bit 1,
+    // Set the batch up for triangles: flag bits 1 and 2 cleared, bit 0 set from bit 1,
     // the triangle-list primitive.
     void BatchBeginTriangles(AsteroidBillboardBatch& batch)
     {
@@ -248,6 +248,22 @@ namespace
         flags = (unsigned char)(flags ^ bit0);
         batch.Prim = D3DPT_TRIANGLELIST;
         batch.Flags = flags;
+    }
+
+    // Empty the batch and lock room for vertexTotal vertices; false when there is nothing to draw or
+    // the lock fails.
+    bool BatchBegin(AsteroidBillboardBatch& batch, int vertexTotal)
+    {
+        batch.Reset();
+        if (vertexTotal == 0)
+            return false;
+        BatchBeginTriangles(batch);
+        if (batch.VBMgr->LockVertexMemory(batch.Fvf, (unsigned int)vertexTotal, &batch.Lock) != 0)
+            return false;
+        batch.LockedCount = vertexTotal;
+        batch.BindCursors(static_cast<unsigned char*>(batch.Lock.Vertices),
+                          (unsigned)batch.Lock.Listing.Fvf);
+        return true;
     }
 
     // The batch draw of both Draw passes: unlock, then with vertices written the closing
@@ -750,101 +766,74 @@ void AsteroidBillboardBlock::Draw(CSpaceCamera* camera, Exclusion::CAsteroidExcl
     batch.SetInterfaces(DALib::g_Pipeline, DALib::g_VertexBuffer);
 
     int deferred = 0;
-    int const vertexTotal = m_RockCount * 3;
-    batch.Reset();
-    if (vertexTotal != 0)
+    if (BatchBegin(batch, m_RockCount * 3))
     {
-        BatchBeginTriangles(batch);
-        bool const locked = batch.VBMgr->LockVertexMemory(
-                                 batch.Fvf, (unsigned int)vertexTotal, &batch.Lock) == 0;
-        if (locked)
+        // Place, fade and draw the opaque rocks.
+        for (int rockIndex = 0; rockIndex < m_RockCount; ++rockIndex)
         {
-            batch.LockedCount = vertexTotal;
-            batch.BindCursors(static_cast<unsigned char*>(batch.Lock.Vertices),
-                              (unsigned)batch.Lock.Listing.Fvf);
+            AsteroidBillboardRock* const rock = &m_Rocks[rockIndex];
+            double distSq = 0.0;
 
-            // Place, fade and draw the opaque rocks.
-            int rockIndex = 0;
-            for (rockIndex = 0; rockIndex < m_RockCount; ++rockIndex)
+            if (!PlaceRock(rock, farCenter, scatterAll, radiusSq, excl, excludeType, distSq))
+                continue;
+
+            if (!rock->Visible)
+                continue;
+
+            if (!FadeRock(rock, camPos, forward, distSq, radiusSq, innerSq, invFadeSq))
+                continue;
+            // Translucent rocks wait for the blended pass.
+            if (rock->Alpha < 1.0f)
             {
-                AsteroidBillboardRock* const rock = &m_Rocks[rockIndex];
-                double distSq = 0.0;
-
-                if (!PlaceRock(rock, farCenter, scatterAll, radiusSq, excl, excludeType, distSq))
-                    continue;
-
-                if (!rock->Visible)
-                    continue;
-
-                if (!FadeRock(rock, camPos, forward, distSq, radiusSq, innerSq, invFadeSq))
-                    continue;
-                // Translucent rocks wait for the blended pass.
-                if (rock->Alpha < 1.0f)
-                {
-                    ++deferred;
-                    continue;
-                }
-
-                // The corner colour uses rock 0's FlipU and this rock's FlipV.
-                int const index =
-                    (int)m_Rocks[0].FlipU + (int)rock->FlipV * 2;
-                float const* const pick = PickCorner(index, corner0, corner1, corner2, corner3);
-                ColorRGB cornerColor = {pick[0], pick[1], pick[2]};
-                EmitRock(rock, &right, this->m_Up, &cornerColor, centerColor);
+                ++deferred;
+                continue;
             }
 
-            BatchFlush(batch);
+            // The corner colour uses rock 0's FlipU and this rock's FlipV.
+            int const index =
+                (int)m_Rocks[0].FlipU + (int)rock->FlipV * 2;
+            float const* const pick = PickCorner(index, corner0, corner1, corner2, corner3);
+            ColorRGB cornerColor = {pick[0], pick[1], pick[2]};
+            EmitRock(rock, &right, this->m_Up, &cornerColor, centerColor);
+        }
 
-            // The blended pass.
-            if (deferred > 0)
+        BatchFlush(batch);
+
+        // The blended pass.
+        if (deferred > 0)
+        {
+            pipe->SetRenderState(D3DRS_ZWRITEENABLE, 0);
+            pipe->SetRenderState(D3DRS_ALPHAREF, ASTEROID_ALPHA_REF_BLEND);
+            BillboardApplyRenderStates(pipe, RENDER_STATES_BLEND);
+            if (BatchBegin(batch, deferred * 3))
             {
-                pipe->SetRenderState(D3DRS_ZWRITEENABLE, 0);
-                pipe->SetRenderState(D3DRS_ALPHAREF, ASTEROID_ALPHA_REF_BLEND);
-                BillboardApplyRenderStates(pipe, RENDER_STATES_BLEND);
-                batch.Reset();
-                int const blendTotal = deferred * 3;
-                if (blendTotal != 0)
+                int drawn = 0;
+                for (int rockIndex = 0; rockIndex < m_RockCount; ++rockIndex)
                 {
-                    BatchBeginTriangles(batch);
-                    bool const blendLocked =
-                        batch.VBMgr->LockVertexMemory(batch.Fvf,
-                                                      (unsigned int)blendTotal,
-                                                      &batch.Lock) == 0;
-                    if (blendLocked)
+                    AsteroidBillboardRock* const rock = &m_Rocks[rockIndex];
+                    if (!rock->Visible)
+                        continue;
+                    if (!(rock->Alpha < 1.0f))
+                        continue;
+                    if (!(rock->Alpha > ROCK_MIN_ALPHA))
+                        continue;
+                    ++drawn;
+                    if (drawn > deferred)
                     {
-                        batch.LockedCount = blendTotal;
-                        batch.BindCursors(static_cast<unsigned char*>(batch.Lock.Vertices),
-                                          (unsigned)batch.Lock.Listing.Fvf);
-
-                        int drawn = 0;
-                        for (rockIndex = 0; rockIndex < m_RockCount; ++rockIndex)
-                        {
-                            AsteroidBillboardRock* const rock = &m_Rocks[rockIndex];
-                            if (!rock->Visible)
-                                continue;
-                            if (!(rock->Alpha < 1.0f))
-                                continue;
-                            if (!(rock->Alpha > ROCK_MIN_ALPHA))
-                                continue;
-                            ++drawn;
-                            if (drawn > deferred)
-                            {
-                                g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s",
-                                      __FILE__, __LINE__,
-                                      "asteroid billboard render count mistake");
-                                continue;
-                            }
-                            int const index = (int)m_Rocks[0].FlipU +
-                                              (int)rock->FlipV * 2;
-                            float const* const pick =
-                                PickCorner(index, corner0, corner1, corner2, corner3);
-                            ColorRGB cornerColor = {pick[0], pick[1], pick[2]};
-                            EmitRock(rock, &right, this->m_Up, &cornerColor, centerColor);
-                        }
-
-                        BatchFlush(batch);
+                        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s",
+                              __FILE__, __LINE__,
+                              "asteroid billboard render count mistake");
+                        continue;
                     }
+                    int const index = (int)m_Rocks[0].FlipU +
+                                      (int)rock->FlipV * 2;
+                    float const* const pick =
+                        PickCorner(index, corner0, corner1, corner2, corner3);
+                    ColorRGB cornerColor = {pick[0], pick[1], pick[2]};
+                    EmitRock(rock, &right, this->m_Up, &cornerColor, centerColor);
                 }
+
+                BatchFlush(batch);
             }
         }
     }
