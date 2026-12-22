@@ -12,111 +12,111 @@
 
 // Retail: 0x00409200
 CEditAccountDlg::CEditAccountDlg(CWnd* parent)
-	: CDialog(IDD, parent)
+    : CDialog(IDD, parent)
 {
 }
 
 // Retail: 0x00409390
 void CEditAccountDlg::DoDataExchange(CDataExchange* dx)
 {
-	DDX_Control(dx, CONTROL_BANNED, m_BannedCheck);
-	DDX_Control(dx, CONTROL_CHARACTER_LIST, m_CharacterList);
-	DDX_Control(dx, CONTROL_DELETE_CHARACTER, m_DeleteCharacterButton);
-	DDX_Control(dx, CONTROL_ACCOUNT_NAME, m_AccountNameEdit);
+    DDX_Control(dx, CONTROL_BANNED, m_BannedCheck);
+    DDX_Control(dx, CONTROL_CHARACTER_LIST, m_CharacterList);
+    DDX_Control(dx, CONTROL_DELETE_CHARACTER, m_DeleteCharacterButton);
+    DDX_Control(dx, CONTROL_ACCOUNT_NAME, m_AccountNameEdit);
 }
 
 BEGIN_MESSAGE_MAP(CEditAccountDlg, CDialog)
-	ON_LBN_SELCHANGE(CONTROL_CHARACTER_LIST, &CEditAccountDlg::OnSelChangeCharacterList)
-	ON_LBN_SELCANCEL(CONTROL_CHARACTER_LIST, &CEditAccountDlg::OnSelCancelCharacterList)
-	ON_BN_CLICKED(CONTROL_DELETE_CHARACTER, &CEditAccountDlg::OnDeleteCharacter)
-	ON_WM_MEASUREITEM()
-	ON_BN_CLICKED(CONTROL_KICK_ACCOUNT, &CEditAccountDlg::OnKickAccount)
+    ON_LBN_SELCHANGE(CONTROL_CHARACTER_LIST, &CEditAccountDlg::OnSelChangeCharacterList)
+    ON_LBN_SELCANCEL(CONTROL_CHARACTER_LIST, &CEditAccountDlg::OnSelCancelCharacterList)
+    ON_BN_CLICKED(CONTROL_DELETE_CHARACTER, &CEditAccountDlg::OnDeleteCharacter)
+    ON_WM_MEASUREITEM()
+    ON_BN_CLICKED(CONTROL_KICK_ACCOUNT, &CEditAccountDlg::OnKickAccount)
 END_MESSAGE_MAP()
 
 // Retail: 0x00409430
 BOOL CEditAccountDlg::OnInitDialog()
 {
-	CDialog::OnInitDialog();
-	LockServer();
-	SetRichEditText(m_AccountNameEdit.m_hWnd, m_Account->Name.c_str());
-	std::list<CaseInsensitiveWString>::const_iterator character = m_Account->Characters.begin();
-	while (character != m_Account->Characters.end())
-	{
-		m_CharacterList.AddItem(character->c_str(), 0);
-		++character;
-	}
-	::SendMessageA(m_BannedCheck.m_hWnd, BM_SETCHECK, !m_Account->NotBanned, 0);
-	UnlockServer();
-	return TRUE;
+    CDialog::OnInitDialog();
+    LockServer();
+    SetRichEditText(m_AccountNameEdit.m_hWnd, m_Account->Name.c_str());
+    std::list<CaseInsensitiveWString>::const_iterator character = m_Account->Characters.begin();
+    while (character != m_Account->Characters.end())
+    {
+        m_CharacterList.AddItem(character->c_str(), 0);
+        ++character;
+    }
+    ::SendMessageA(m_BannedCheck.m_hWnd, BM_SETCHECK, !m_Account->NotBanned, 0);
+    UnlockServer();
+    return TRUE;
 }
 
 // Retail: 0x00409410
 void CEditAccountDlg::OnSelChangeCharacterList()
 {
-	m_DeleteCharacterButton.EnableWindow(TRUE);
+    m_DeleteCharacterButton.EnableWindow(TRUE);
 }
 
 // Retail: 0x00409420
 void CEditAccountDlg::OnSelCancelCharacterList()
 {
-	m_DeleteCharacterButton.EnableWindow(FALSE);
+    m_DeleteCharacterButton.EnableWindow(FALSE);
 }
 
 // The character is deleted at once, even if the dialog is cancelled later.
 // Retail: 0x004094e0
 void CEditAccountDlg::OnDeleteCharacter()
 {
-	CAreYouSureDlg confirm(nullptr);
-	if (confirm.DoModal() != IDOK)
-	{
-		return;
-	}
-	const int selection = (int)::SendMessageA(m_CharacterList.m_hWnd, LB_GETCURSEL, 0, 0);
-	if (selection <= LB_ERR)
-	{
-		return;
-	}
+    CAreYouSureDlg confirm(nullptr);
+    if (confirm.DoModal() != IDOK)
+    {
+        return;
+    }
+    const int selection = (int)::SendMessageA(m_CharacterList.m_hWnd, LB_GETCURSEL, 0, 0);
+    if (selection <= LB_ERR)
+    {
+        return;
+    }
 
-	LockServer();
-	CaseInsensitiveWString characterName;
-	m_CharacterList.GetItemText(selection, characterName);
-	g_Players.DeleteCharacterFromName(characterName);
-	UnlockServer();
-	::SendMessageA(m_CharacterList.m_hWnd, LB_DELETESTRING, selection, 0);
-	m_DeleteCharacterButton.EnableWindow(FALSE);
+    LockServer();
+    CaseInsensitiveWString characterName;
+    m_CharacterList.GetItemText(selection, characterName);
+    g_Players.DeleteCharacterFromName(characterName);
+    UnlockServer();
+    ::SendMessageA(m_CharacterList.m_hWnd, LB_DELETESTRING, selection, 0);
+    m_DeleteCharacterButton.EnableWindow(FALSE);
 }
 
 // Retail: 0x00409610
 void CEditAccountDlg::OnMeasureItem(int idCtl, LPMEASUREITEMSTRUCT measureInfo)
 {
-	if (idCtl != CONTROL_CHARACTER_LIST)
-	{
-		CWnd::OnMeasureItem(idCtl, measureInfo);
-		return;
-	}
-	CDC measureDC;
-	measureDC.Attach(CreateCompatibleDC(nullptr));
-	CFont* oldFont = measureDC.SelectObject(&m_CharacterList.GetRegularFont());
-	TEXTMETRICA metrics;
-	GetTextMetricsA(measureDC.m_hDC, &metrics);
-	measureDC.SelectObject(oldFont);
-	measureInfo->itemHeight = metrics.tmHeight;
+    if (idCtl != CONTROL_CHARACTER_LIST)
+    {
+        CWnd::OnMeasureItem(idCtl, measureInfo);
+        return;
+    }
+    CDC measureDC;
+    measureDC.Attach(CreateCompatibleDC(nullptr));
+    CFont* oldFont = measureDC.SelectObject(&m_CharacterList.GetRegularFont());
+    TEXTMETRICA metrics;
+    GetTextMetricsA(measureDC.m_hDC, &metrics);
+    measureDC.SelectObject(oldFont);
+    measureInfo->itemHeight = metrics.tmHeight;
 }
 
 // NotBanned equal to the check state means that the two disagree.
 // Retail: 0x004096e0
 void CEditAccountDlg::OnOK()
 {
-	const bool banned = ::SendMessageA(m_BannedCheck.m_hWnd, BM_GETCHECK, 0, 0) != 0;
-	LockServer();
-	if (m_Account->NotBanned == banned)
-	{
-		g_Players.LockAccountAccess(m_Account->Name);
-		g_Players.BanAccount(m_Account->Name, banned);
-		g_Players.UnlockAccountAccess(m_Account->Name);
-	}
-	UnlockServer();
-	CDialog::OnOK();
+    const bool banned = ::SendMessageA(m_BannedCheck.m_hWnd, BM_GETCHECK, 0, 0) != 0;
+    LockServer();
+    if (m_Account->NotBanned == banned)
+    {
+        g_Players.LockAccountAccess(m_Account->Name);
+        g_Players.BanAccount(m_Account->Name, banned);
+        g_Players.UnlockAccountAccess(m_Account->Name);
+    }
+    UnlockServer();
+    CDialog::OnOK();
 }
 
 // "Kick Account From Server" applies the "Banned" box and closes the dialog. It does not log the
@@ -124,14 +124,14 @@ void CEditAccountDlg::OnOK()
 // Retail: 0x00409770
 void CEditAccountDlg::OnKickAccount()
 {
-	LockServer();
-	g_Players.LockAccountAccess(m_Account->Name);
-	const bool banned = ::SendMessageA(m_BannedCheck.m_hWnd, BM_GETCHECK, 0, 0) != 0;
-	if (m_Account->NotBanned == banned)
-	{
-		g_Players.BanAccount(m_Account->Name, banned);
-	}
-	g_Players.UnlockAccountAccess(m_Account->Name);
-	UnlockServer();
-	EndDialog(IDCANCEL);
+    LockServer();
+    g_Players.LockAccountAccess(m_Account->Name);
+    const bool banned = ::SendMessageA(m_BannedCheck.m_hWnd, BM_GETCHECK, 0, 0) != 0;
+    if (m_Account->NotBanned == banned)
+    {
+        g_Players.BanAccount(m_Account->Name, banned);
+    }
+    g_Players.UnlockAccountAccess(m_Account->Name);
+    UnlockServer();
+    EndDialog(IDCANCEL);
 }

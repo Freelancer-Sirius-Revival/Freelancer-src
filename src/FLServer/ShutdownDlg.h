@@ -9,26 +9,26 @@
 class CShutdownDlg : public CDialog
 {
 public:
-	enum { IDD = 0xa0 };
+    enum { IDD = 0xa0 };
 
-	enum WaitThread
-	{
-		WAIT_STARTUP_THREAD = 0,
-		WAIT_SHUTDOWN_THREAD = 1,
-	};
+    enum WaitThread
+    {
+        WAIT_STARTUP_THREAD = 0,
+        WAIT_SHUTDOWN_THREAD = 1,
+    };
 
-	explicit CShutdownDlg(CWnd* parent = nullptr);
+    explicit CShutdownDlg(CWnd* parent = nullptr);
 
-	void SetWaitThread(WaitThread thread) { m_WaitThread = thread; }
+    void SetWaitThread(WaitThread thread) { m_WaitThread = thread; }
 
 protected:
-	virtual void DoDataExchange(CDataExchange* dx);
-	virtual BOOL OnInitDialog();
+    virtual void DoDataExchange(CDataExchange* dx);
+    virtual BOOL OnInitDialog();
 
-	afx_msg void OnTCard(UINT action, DWORD actionData);
-	afx_msg void OnTimer(UINT_PTR idEvent);
+    afx_msg void OnTCard(UINT action, DWORD actionData);
+    afx_msg void OnTimer(UINT_PTR idEvent);
 
-	DECLARE_MESSAGE_MAP()
+    DECLARE_MESSAGE_MAP()
 
-	WaitThread m_WaitThread;
+    WaitThread m_WaitThread;
 };

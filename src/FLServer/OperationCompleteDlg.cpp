@@ -7,14 +7,14 @@
 
 // Retail: 0x00413d50
 COperationCompleteDlg::COperationCompleteDlg(CWnd* parent)
-	: CDialog(IDD, parent)
+    : CDialog(IDD, parent)
 {
 }
 
 // Retail: 0x00413da0
 void COperationCompleteDlg::DoDataExchange(CDataExchange* dx)
 {
-	CDialog::DoDataExchange(dx);
+    CDialog::DoDataExchange(dx);
 }
 
 BEGIN_MESSAGE_MAP(COperationCompleteDlg, CDialog)

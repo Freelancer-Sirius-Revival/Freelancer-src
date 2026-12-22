@@ -11,32 +11,32 @@ class CFLServerDoc;
 class CFLServerView : public CRichEditView
 {
 protected:
-	CFLServerView();
-	DECLARE_DYNCREATE(CFLServerView)
+    CFLServerView();
+    DECLARE_DYNCREATE(CFLServerView)
 
 public:
-	CFLServerDoc* GetDocument() { return (CFLServerDoc*)m_pDocument; }
+    CFLServerDoc* GetDocument() { return (CFLServerDoc*)m_pDocument; }
 
-	virtual void OnInitialUpdate();
-	virtual BOOL OnPreparePrinting(CPrintInfo* info);
+    virtual void OnInitialUpdate();
+    virtual BOOL OnPreparePrinting(CPrintInfo* info);
 
-	virtual ~CFLServerView();
+    virtual ~CFLServerView();
 
-	// Deletes the oldest ConsoleTrimLines lines.
-	bool TrimLines();
+    // Deletes the oldest ConsoleTrimLines lines.
+    bool TrimLines();
 
-	unsigned int GetLineCount() const { return m_LineCount; }
-	void CountLine() { ++m_LineCount; }
-	void SubtractLineCount(unsigned int lines) { m_LineCount -= lines; }
+    unsigned int GetLineCount() const { return m_LineCount; }
+    void CountLine() { ++m_LineCount; }
+    void SubtractLineCount(unsigned int lines) { m_LineCount -= lines; }
 
 private:
-	unsigned int m_LineCount;   // lines in the console
+    unsigned int m_LineCount;   // lines in the console
 
 protected:
-	afx_msg void OnDestroy();
-	afx_msg void OnKeyDown(UINT charValue, UINT repCnt, UINT flags);
+    afx_msg void OnDestroy();
+    afx_msg void OnKeyDown(UINT charValue, UINT repCnt, UINT flags);
 
-	DECLARE_MESSAGE_MAP()
+    DECLARE_MESSAGE_MAP()
 };
 
 // Any thread. Also DACOM's FDUMP while the view exists and RemoteClient's log function. Exported

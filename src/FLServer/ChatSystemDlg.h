@@ -10,42 +10,42 @@
 class CChatSystemDlg : public CDialog
 {
 public:
-	enum { IDD = 0x95 };
-	enum Control
-	{
-		CONTROL_INPUT = 1047,
-		CONTROL_LOG = 1048,
-		CONTROL_TITLE = 1049,
-		CONTROL_CLOSE = 1053,
-	};
+    enum { IDD = 0x95 };
+    enum Control
+    {
+        CONTROL_INPUT = 1047,
+        CONTROL_LOG = 1048,
+        CONTROL_TITLE = 1049,
+        CONTROL_CLOSE = 1053,
+    };
 
-	explicit CChatSystemDlg(CWnd* parent = nullptr);
-	virtual ~CChatSystemDlg();
+    explicit CChatSystemDlg(CWnd* parent = nullptr);
+    virtual ~CChatSystemDlg();
 
-	// Null when the system has no open window.
-	static CChatSystemDlg* FindBySystem(unsigned int systemID);
+    // Null when the system has no open window.
+    static CChatSystemDlg* FindBySystem(unsigned int systemID);
 
-	void SetSystemID(unsigned int value) { m_SystemID = value; }
+    void SetSystemID(unsigned int value) { m_SystemID = value; }
 
 private:
-	unsigned int m_SystemID;
+    unsigned int m_SystemID;
 
 protected:
-	virtual void DoDataExchange(CDataExchange* dx);
-	virtual BOOL OnInitDialog();
-	virtual void OnOK();
-	virtual void OnCancel();
+    virtual void DoDataExchange(CDataExchange* dx);
+    virtual BOOL OnInitDialog();
+    virtual void OnOK();
+    virtual void OnCancel();
 
-	afx_msg void OnMsgFilterInput(NMHDR* header, LRESULT* result);
-	afx_msg void OnCloseButton();
+    afx_msg void OnMsgFilterInput(NMHDR* header, LRESULT* result);
+    afx_msg void OnCloseButton();
 
-	// Server.dll's g_SystemChatHook: adds a system's chat to the window of that system, if open.
-	static void __cdecl OnSystemChat(wchar_t* text, int systemID);
+    // Server.dll's g_SystemChatHook: adds a system's chat to the window of that system, if open.
+    static void __cdecl OnSystemChat(wchar_t* text, int systemID);
 
-	DECLARE_MESSAGE_MAP()
+    DECLARE_MESSAGE_MAP()
 
 private:
-	CRichEditCtrl m_InputEdit;
-	CRichEditCtrl m_LogEdit;
-	CRichEditCtrl m_TitleEdit;
+    CRichEditCtrl m_InputEdit;
+    CRichEditCtrl m_LogEdit;
+    CRichEditCtrl m_TitleEdit;
 };

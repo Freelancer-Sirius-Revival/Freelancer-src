@@ -13,22 +13,22 @@
 class CChoosePlayerDlg : public CDialog
 {
 public:
-	enum { IDD = 0x97 };
+    enum { IDD = 0x97 };
 
-	explicit CChoosePlayerDlg(CWnd* parent = nullptr);
+    explicit CChoosePlayerDlg(CWnd* parent = nullptr);
 
 protected:
-	virtual void DoDataExchange(CDataExchange* dx);
-	virtual BOOL OnInitDialog();
-	virtual void OnOK();
-	virtual void OnCancel();
+    virtual void DoDataExchange(CDataExchange* dx);
+    virtual BOOL OnInitDialog();
+    virtual void OnOK();
+    virtual void OnCancel();
 
-	afx_msg void OnDblClkPlayerList();
-	afx_msg void OnMeasureItem(int idCtl, LPMEASUREITEMSTRUCT measureInfo);
+    afx_msg void OnDblClkPlayerList();
+    afx_msg void OnMeasureItem(int idCtl, LPMEASUREITEMSTRUCT measureInfo);
 
-	DECLARE_MESSAGE_MAP()
+    DECLARE_MESSAGE_MAP()
 
-	CFLListBox m_PlayerList;
+    CFLListBox m_PlayerList;
 };
 
 extern CChoosePlayerDlg g_ChoosePlayerDlg;

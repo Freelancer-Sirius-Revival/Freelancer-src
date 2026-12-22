@@ -9,10 +9,10 @@ class CFLServerView;
 
 class CFLServerCntrItem : public CRichEditCntrItem
 {
-	DECLARE_SERIAL(CFLServerCntrItem)
+    DECLARE_SERIAL(CFLServerCntrItem)
 
 public:
-	CFLServerCntrItem(REOBJECT* richEditObject = NULL, CFLServerDoc* container = NULL);
+    CFLServerCntrItem(REOBJECT* richEditObject = NULL, CFLServerDoc* container = NULL);
 
-	virtual ~CFLServerCntrItem();
+    virtual ~CFLServerCntrItem();
 };

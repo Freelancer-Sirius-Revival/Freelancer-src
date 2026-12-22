@@ -9,24 +9,24 @@
 // Owns one node.
 struct ChatRdlNodeHolder
 {
-	explicit ChatRdlNodeHolder(CRDLNode* node)
-		: Node(node)
-	{
-	}
+    explicit ChatRdlNodeHolder(CRDLNode* node)
+        : Node(node)
+    {
+    }
 
-	~ChatRdlNodeHolder()
-	{
-		if (Node != nullptr)
-		{
-			delete Node;
-			Node = nullptr;
-		}
-	}
+    ~ChatRdlNodeHolder()
+    {
+        if (Node != nullptr)
+        {
+            delete Node;
+            Node = nullptr;
+        }
+    }
 
-	ChatRdlNodeHolder(const ChatRdlNodeHolder&) = delete;
-	ChatRdlNodeHolder& operator=(const ChatRdlNodeHolder&) = delete;
+    ChatRdlNodeHolder(const ChatRdlNodeHolder&) = delete;
+    ChatRdlNodeHolder& operator=(const ChatRdlNodeHolder&) = delete;
 
-	CRDLNode* Node;
+    CRDLNode* Node;
 };
 
 // Appends a clone of value's node to rdl.

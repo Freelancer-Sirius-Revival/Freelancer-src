@@ -9,21 +9,21 @@ class CAccount;
 class CSetPasswordDlg : public CDialog
 {
 public:
-	enum { IDD = 0x8f };
-	enum Control
-	{
-		CONTROL_PASSWORD = 1038,
-	};
+    enum { IDD = 0x8f };
+    enum Control
+    {
+        CONTROL_PASSWORD = 1038,
+    };
 
-	explicit CSetPasswordDlg(CAccount* account, CWnd* parent = nullptr);
+    explicit CSetPasswordDlg(CAccount* account, CWnd* parent = nullptr);
 
 private:
-	CRichEditCtrl m_PasswordEdit;
-	CAccount* m_Account;
+    CRichEditCtrl m_PasswordEdit;
+    CAccount* m_Account;
 
 protected:
-	virtual void DoDataExchange(CDataExchange* dx);
-	virtual void OnOK();
+    virtual void DoDataExchange(CDataExchange* dx);
+    virtual void OnOK();
 
-	DECLARE_MESSAGE_MAP()
+    DECLARE_MESSAGE_MAP()
 };

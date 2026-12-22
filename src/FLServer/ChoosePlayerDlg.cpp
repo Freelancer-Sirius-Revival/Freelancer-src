@@ -13,103 +13,103 @@
 // Constants local to this file.
 namespace
 {
-	const int PLAYER_LIST_ID = 1057;
+    const int PLAYER_LIST_ID = 1057;
 } // namespace
 
 CChoosePlayerDlg g_ChoosePlayerDlg;
 
 // Retail: 0x00403850
 CChoosePlayerDlg::CChoosePlayerDlg(CWnd* parent)
-	: CDialog(IDD, parent)
+    : CDialog(IDD, parent)
 {
 }
 
 // Retail: 0x004038d0
 void CChoosePlayerDlg::DoDataExchange(CDataExchange* dx)
 {
-	DDX_Control(dx, PLAYER_LIST_ID, m_PlayerList);
+    DDX_Control(dx, PLAYER_LIST_ID, m_PlayerList);
 }
 
 BEGIN_MESSAGE_MAP(CChoosePlayerDlg, CDialog)
-	ON_LBN_DBLCLK(PLAYER_LIST_ID, &CChoosePlayerDlg::OnDblClkPlayerList)
-	ON_WM_MEASUREITEM()
+    ON_LBN_DBLCLK(PLAYER_LIST_ID, &CChoosePlayerDlg::OnDblClkPlayerList)
+    ON_WM_MEASUREITEM()
 END_MESSAGE_MAP()
 
 // Retail: 0x00403930
 void CChoosePlayerDlg::OnDblClkPlayerList()
 {
-	OnOK();
+    OnOK();
 }
 
 // Retail: 0x00403940
 BOOL CChoosePlayerDlg::OnInitDialog()
 {
-	CDialog::OnInitDialog();
-	LockServer();
-	for (unsigned int sessionID = 1; sessionID <= g_Players.GetMaxPlayerCount(); ++sessionID)
-	{
-		const wchar_t* name = g_Players.GetActiveCharacterName(sessionID);
-		if (name != nullptr)
-		{
-			m_PlayerList.AddItem(name, 0);
-		}
-	}
-	UnlockServer();
-	return TRUE;
+    CDialog::OnInitDialog();
+    LockServer();
+    for (unsigned int sessionID = 1; sessionID <= g_Players.GetMaxPlayerCount(); ++sessionID)
+    {
+        const wchar_t* name = g_Players.GetActiveCharacterName(sessionID);
+        if (name != nullptr)
+        {
+            m_PlayerList.AddItem(name, 0);
+        }
+    }
+    UnlockServer();
+    return TRUE;
 }
 
 // The dialog is modeless: Cancel destroys the window.
 // Retail: 0x00403990
 void CChoosePlayerDlg::OnCancel()
 {
-	DestroyWindow();
+    DestroyWindow();
 }
 
 // Opens the chat window of the selected character's account, or brings it to the front.
 // Retail: 0x004039a0
 void CChoosePlayerDlg::OnOK()
 {
-	const int selection = (int)::SendMessage(m_PlayerList.m_hWnd, LB_GETCURSEL, 0, 0);
-	if (selection > LB_ERR)
-	{
-		CaseInsensitiveWString characterName;
-		m_PlayerList.GetItemText(selection, characterName);
-		LockServer();
-		CAccount* account = g_Players.FindAccountFromCharacterName(characterName);
-		if (account != nullptr)
-		{
-			CChatAccountDlg* chat = CChatAccountDlg::FindByName(account->Name);
-			if (chat == nullptr)
-			{
-				chat = new CChatAccountDlg(nullptr);
-				chat->AssignAccountName(account->Name);
-				chat->Create(CChatAccountDlg::IDD, nullptr);
-				chat->ShowWindow(SW_SHOW);
-			}
-			else
-			{
-				chat->ShowWindow(SW_SHOW);
-				::BringWindowToTop(chat->m_hWnd);
-			}
-		}
-		UnlockServer();
-	}
-	DestroyWindow();
+    const int selection = (int)::SendMessage(m_PlayerList.m_hWnd, LB_GETCURSEL, 0, 0);
+    if (selection > LB_ERR)
+    {
+        CaseInsensitiveWString characterName;
+        m_PlayerList.GetItemText(selection, characterName);
+        LockServer();
+        CAccount* account = g_Players.FindAccountFromCharacterName(characterName);
+        if (account != nullptr)
+        {
+            CChatAccountDlg* chat = CChatAccountDlg::FindByName(account->Name);
+            if (chat == nullptr)
+            {
+                chat = new CChatAccountDlg(nullptr);
+                chat->AssignAccountName(account->Name);
+                chat->Create(CChatAccountDlg::IDD, nullptr);
+                chat->ShowWindow(SW_SHOW);
+            }
+            else
+            {
+                chat->ShowWindow(SW_SHOW);
+                ::BringWindowToTop(chat->m_hWnd);
+            }
+        }
+        UnlockServer();
+    }
+    DestroyWindow();
 }
 
 // Retail: 0x00403b00
 void CChoosePlayerDlg::OnMeasureItem(int idCtl, LPMEASUREITEMSTRUCT measureInfo)
 {
-	if (idCtl != PLAYER_LIST_ID)
-	{
-		CDialog::OnMeasureItem(idCtl, measureInfo);
-		return;
-	}
-	CDC measureDC;
-	measureDC.Attach(CreateCompatibleDC(nullptr));
-	CFont* oldFont = measureDC.SelectObject(&m_PlayerList.GetRegularFont());
-	TEXTMETRICA metrics;
-	measureDC.GetTextMetrics(&metrics);
-	measureDC.SelectObject(oldFont);
-	measureInfo->itemHeight = metrics.tmHeight;
+    if (idCtl != PLAYER_LIST_ID)
+    {
+        CDialog::OnMeasureItem(idCtl, measureInfo);
+        return;
+    }
+    CDC measureDC;
+    measureDC.Attach(CreateCompatibleDC(nullptr));
+    CFont* oldFont = measureDC.SelectObject(&m_PlayerList.GetRegularFont());
+    TEXTMETRICA metrics;
+    measureDC.GetTextMetrics(&metrics);
+    measureDC.SelectObject(oldFont);
+    measureInfo->itemHeight = metrics.tmHeight;
 }

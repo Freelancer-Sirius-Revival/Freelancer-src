@@ -7,12 +7,12 @@
 class CErrorDlg : public CDialog
 {
 public:
-	enum { IDD = 145 };
+    enum { IDD = 145 };
 
-	CErrorDlg(CWnd* parent = NULL);
+    CErrorDlg(CWnd* parent = NULL);
 
 protected:
-	virtual void DoDataExchange(CDataExchange* dx);
+    virtual void DoDataExchange(CDataExchange* dx);
 
-	DECLARE_MESSAGE_MAP()
+    DECLARE_MESSAGE_MAP()
 };

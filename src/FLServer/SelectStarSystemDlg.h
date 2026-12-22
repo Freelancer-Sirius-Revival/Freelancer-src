@@ -13,22 +13,22 @@
 class CSelectStarSystemDlg : public CDialog
 {
 public:
-	enum { IDD = 0x96 };
+    enum { IDD = 0x96 };
 
-	explicit CSelectStarSystemDlg(CWnd* parent = nullptr);
+    explicit CSelectStarSystemDlg(CWnd* parent = nullptr);
 
 protected:
-	virtual void DoDataExchange(CDataExchange* dx);
-	virtual BOOL OnInitDialog();
-	virtual void OnOK();
-	virtual void OnCancel();
+    virtual void DoDataExchange(CDataExchange* dx);
+    virtual BOOL OnInitDialog();
+    virtual void OnOK();
+    virtual void OnCancel();
 
-	afx_msg void OnDblClkSystemList();
-	afx_msg void OnMeasureItem(int idCtl, LPMEASUREITEMSTRUCT measureInfo);
+    afx_msg void OnDblClkSystemList();
+    afx_msg void OnMeasureItem(int idCtl, LPMEASUREITEMSTRUCT measureInfo);
 
-	DECLARE_MESSAGE_MAP()
+    DECLARE_MESSAGE_MAP()
 
-	CFLListBox m_SystemList;   // item data = system id
+    CFLListBox m_SystemList;   // item data = system id
 };
 
 extern CSelectStarSystemDlg g_SelectStarSystemDlg;

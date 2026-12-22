@@ -10,5 +10,5 @@
 class CFLServerCommandLineInfo : public CCommandLineInfo
 {
 public:
-	virtual void ParseParam(const TCHAR* param, BOOL flag, BOOL last);
+    virtual void ParseParam(const TCHAR* param, BOOL flag, BOOL last);
 };

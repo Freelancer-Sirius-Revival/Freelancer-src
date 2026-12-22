@@ -8,14 +8,14 @@
 
 // Retail: 0x00401290
 CErrorDlg::CErrorDlg(CWnd* parent)
-	: CDialog(CErrorDlg::IDD, parent)
+    : CDialog(CErrorDlg::IDD, parent)
 {
 }
 
 // Retail: 0x00401330
 void CErrorDlg::DoDataExchange(CDataExchange* dx)
 {
-	CDialog::DoDataExchange(dx);
+    CDialog::DoDataExchange(dx);
 }
 
 BEGIN_MESSAGE_MAP(CErrorDlg, CDialog)

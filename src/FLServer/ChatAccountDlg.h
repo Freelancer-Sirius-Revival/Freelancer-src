@@ -13,43 +13,43 @@
 class CChatAccountDlg : public CDialog
 {
 public:
-	enum { IDD = 0x94 };
-	enum Control
-	{
-		CONTROL_INPUT = 1047,
-		CONTROL_LOG = 1048,
-		CONTROL_TITLE = 1049,
-		CONTROL_CLOSE = 1053,
-	};
+    enum { IDD = 0x94 };
+    enum Control
+    {
+        CONTROL_INPUT = 1047,
+        CONTROL_LOG = 1048,
+        CONTROL_TITLE = 1049,
+        CONTROL_CLOSE = 1053,
+    };
 
-	explicit CChatAccountDlg(CWnd* parent = nullptr);
-	virtual ~CChatAccountDlg();
+    explicit CChatAccountDlg(CWnd* parent = nullptr);
+    virtual ~CChatAccountDlg();
 
-	// Null when the account has no open window.
-	static CChatAccountDlg* FindByName(CaseInsensitiveWString& name);
+    // Null when the account has no open window.
+    static CChatAccountDlg* FindByName(CaseInsensitiveWString& name);
 
-	void AssignAccountName(CaseInsensitiveWString const& name) { m_AccountName.assign(name, 0, CaseInsensitiveWString::npos); }
+    void AssignAccountName(CaseInsensitiveWString const& name) { m_AccountName.assign(name, 0, CaseInsensitiveWString::npos); }
 
 private:
-	CaseInsensitiveWString m_AccountName;
+    CaseInsensitiveWString m_AccountName;
 
 protected:
-	virtual void DoDataExchange(CDataExchange* dx);
-	virtual BOOL OnInitDialog();
-	virtual void OnOK();
-	virtual void OnCancel();
+    virtual void DoDataExchange(CDataExchange* dx);
+    virtual BOOL OnInitDialog();
+    virtual void OnOK();
+    virtual void OnCancel();
 
-	afx_msg void OnMsgFilterInput(NMHDR* header, LRESULT* result);
-	afx_msg void OnCloseButton();
+    afx_msg void OnMsgFilterInput(NMHDR* header, LRESULT* result);
+    afx_msg void OnCloseButton();
 
-	// Server.dll's g_PrivateChatHook: adds a player's private chat to the window of that account,
-	// if open.
-	static void __cdecl OnPrivateChat(wchar_t* text, int clientID);
+    // Server.dll's g_PrivateChatHook: adds a player's private chat to the window of that account,
+    // if open.
+    static void __cdecl OnPrivateChat(wchar_t* text, int clientID);
 
-	DECLARE_MESSAGE_MAP()
+    DECLARE_MESSAGE_MAP()
 
 private:
-	CRichEditCtrl m_InputEdit;
-	CRichEditCtrl m_LogEdit;
-	CRichEditCtrl m_TitleEdit;
+    CRichEditCtrl m_InputEdit;
+    CRichEditCtrl m_LogEdit;
+    CRichEditCtrl m_TitleEdit;
 };

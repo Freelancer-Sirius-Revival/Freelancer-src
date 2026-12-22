@@ -7,12 +7,12 @@
 class COperationCompleteDlg : public CDialog
 {
 public:
-	enum { IDD = 0x90 };
+    enum { IDD = 0x90 };
 
-	explicit COperationCompleteDlg(CWnd* parent = nullptr);
+    explicit COperationCompleteDlg(CWnd* parent = nullptr);
 
 protected:
-	virtual void DoDataExchange(CDataExchange* dx);
+    virtual void DoDataExchange(CDataExchange* dx);
 
-	DECLARE_MESSAGE_MAP()
+    DECLARE_MESSAGE_MAP()
 };

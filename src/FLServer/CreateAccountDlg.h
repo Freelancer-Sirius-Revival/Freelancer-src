@@ -8,22 +8,22 @@
 class CCreateAccountDlg : public CDialog
 {
 public:
-	enum { IDD = 0x8a };
-	enum Control
-	{
-		CONTROL_NAME = 1037,
-		CONTROL_PASSWORD = 1038,
-	};
+    enum { IDD = 0x8a };
+    enum Control
+    {
+        CONTROL_NAME = 1037,
+        CONTROL_PASSWORD = 1038,
+    };
 
-	explicit CCreateAccountDlg(CWnd* parent = nullptr);
+    explicit CCreateAccountDlg(CWnd* parent = nullptr);
 
 private:
-	CRichEditCtrl m_NameEdit;
-	CRichEditCtrl m_PasswordEdit;
+    CRichEditCtrl m_NameEdit;
+    CRichEditCtrl m_PasswordEdit;
 
 protected:
-	virtual void DoDataExchange(CDataExchange* dx);
-	virtual void OnOK();
+    virtual void DoDataExchange(CDataExchange* dx);
+    virtual void OnOK();
 
-	DECLARE_MESSAGE_MAP()
+    DECLARE_MESSAGE_MAP()
 };

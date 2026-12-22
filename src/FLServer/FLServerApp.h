@@ -20,84 +20,84 @@ class CFLSummaryForm;
 class CFLServerApp : public CWinApp
 {
 public:
-	CFLServerApp();
-	virtual ~CFLServerApp();
+    CFLServerApp();
+    virtual ~CFLServerApp();
 
-	virtual BOOL InitInstance();
-	virtual BOOL OnIdle(LONG count);
-	virtual int ExitInstance();
+    virtual BOOL InitInstance();
+    virtual BOOL OnIdle(LONG count);
+    virtual int ExitInstance();
 
-	// Stops the server and gun threads, shuts Server.dll down on another thread and shows the
-	// shutdown dialog until that is done.
-	bool BeginShutdown();
-	// True when no shutdown thread runs any more.
-	bool PollShutdownThread();
-	// True when no startup thread runs any more. The call that finds it finished returns the
-	// result of OnServerStartupFinished.
-	bool PollStartupThread();
-	bool IsShuttingDown() const { return m_ShuttingDown; }
-	// Waits in the shutdown dialog.
-	void WaitForStartupThread();
-	bool IsStartupPending() const { return m_StartupPending; }
+    // Stops the server and gun threads, shuts Server.dll down on another thread and shows the
+    // shutdown dialog until that is done.
+    bool BeginShutdown();
+    // True when no shutdown thread runs any more.
+    bool PollShutdownThread();
+    // True when no startup thread runs any more. The call that finds it finished returns the
+    // result of OnServerStartupFinished.
+    bool PollStartupThread();
+    bool IsShuttingDown() const { return m_ShuttingDown; }
+    // Waits in the shutdown dialog.
+    void WaitForStartupThread();
+    bool IsStartupPending() const { return m_StartupPending; }
 
-	CView* GetMainView() const { return m_MainView; }
-	CFLSummaryForm* GetSummaryForm() const { return m_SummaryForm; }
+    CView* GetMainView() const { return m_MainView; }
+    CFLSummaryForm* GetSummaryForm() const { return m_SummaryForm; }
 
-	// The title made by ServerControl::SetTitle.
-	LPCTSTR GetServerTitle() const;
+    // The title made by ServerControl::SetTitle.
+    LPCTSTR GetServerTitle() const;
 
-	CGunWrapper* GetGunWrapper() const { return m_GunWrapper; }
-	void SetGunWrapper(CGunWrapper* value) { m_GunWrapper = value; }
-	ServerControl const& GetServerControl() const { return m_ServerControl; }
-	ServerControl& GetServerControl() { return m_ServerControl; }
-	CDocument* GetMainDocument() const { return m_MainDocument; }
+    CGunWrapper* GetGunWrapper() const { return m_GunWrapper; }
+    void SetGunWrapper(CGunWrapper* value) { m_GunWrapper = value; }
+    ServerControl const& GetServerControl() const { return m_ServerControl; }
+    ServerControl& GetServerControl() { return m_ServerControl; }
+    CDocument* GetMainDocument() const { return m_MainDocument; }
 
-	// Changes between the console view and the summary form and returns the old view.
-	CView* SwitchView();
+    // Changes between the console view and the summary form and returns the old view.
+    CView* SwitchView();
 
 protected:
-	bool OnServerStartupFinished(bool started);
-	// Reads [Freelancer], [ListServer], [Server] and [Resources]. True when a "Data path" was
-	// given to DALib::OpenData.
-	bool ReadFreelancerINI(const char* path);
+    bool OnServerStartupFinished(bool started);
+    // Reads [Freelancer], [ListServer], [Server] and [Resources]. True when a "Data path" was
+    // given to DALib::OpenData.
+    bool ReadFreelancerINI(const char* path);
 public:
-	// Runs on the gun thread.
-	bool UpdateGunReport();
+    // Runs on the gun thread.
+    bool UpdateGunReport();
 
 protected:
-	afx_msg void OnAppAbout();
-	afx_msg void OnDebugDebug();
-	afx_msg void OnDebugAIDebugger();
-	afx_msg void OnUpdateDisabled(CCmdUI* cmdUI);
-	afx_msg void OnUpdateNeedsServer(CCmdUI* cmdUI);
-	afx_msg void OnEditAccounts();
-	afx_msg void OnChatPlayer();
-	afx_msg void OnChatStarSystem();
-	afx_msg void OnChatUniverse();
-	afx_msg void OnServerNews();
-	afx_msg void OnDebugCrashMe();
-	afx_msg void OnUpdateViewConsole(CCmdUI* cmdUI);
-	afx_msg void OnUpdateViewStatusSummary(CCmdUI* cmdUI);
-	afx_msg void OnSwitchView();
+    afx_msg void OnAppAbout();
+    afx_msg void OnDebugDebug();
+    afx_msg void OnDebugAIDebugger();
+    afx_msg void OnUpdateDisabled(CCmdUI* cmdUI);
+    afx_msg void OnUpdateNeedsServer(CCmdUI* cmdUI);
+    afx_msg void OnEditAccounts();
+    afx_msg void OnChatPlayer();
+    afx_msg void OnChatStarSystem();
+    afx_msg void OnChatUniverse();
+    afx_msg void OnServerNews();
+    afx_msg void OnDebugCrashMe();
+    afx_msg void OnUpdateViewConsole(CCmdUI* cmdUI);
+    afx_msg void OnUpdateViewStatusSummary(CCmdUI* cmdUI);
+    afx_msg void OnSwitchView();
 
-	DECLARE_MESSAGE_MAP()
+    DECLARE_MESSAGE_MAP()
 
 private:
-	void WaitForServerThread();
+    void WaitForServerThread();
 
-	CGunWrapper* m_GunWrapper = nullptr;      // connection to the list server
-	ServerControl m_ServerControl;
+    CGunWrapper* m_GunWrapper = nullptr;      // connection to the list server
+    ServerControl m_ServerControl;
 
-	RECT m_ConsoleFrameRect = {};             // frame rect of the console while the summary is shown
-	CView* m_MainView = nullptr;
-	CFLSummaryForm* m_SummaryForm = nullptr;
-	CDocument* m_MainDocument = nullptr;
-	HMODULE m_RichEditModule = nullptr;       // RICHED20.DLL
-	CWinThread* m_StartupThread = nullptr;    // runs IServerImpl::Startup
-	CWinThread* m_ShutdownThread = nullptr;   // runs IServerImpl::Shutdown
-	bool m_StartupPending = false;
-	bool m_ShuttingDown = false;
-	CShutdownDlg m_ShutdownDlg;
+    RECT m_ConsoleFrameRect = {};             // frame rect of the console while the summary is shown
+    CView* m_MainView = nullptr;
+    CFLSummaryForm* m_SummaryForm = nullptr;
+    CDocument* m_MainDocument = nullptr;
+    HMODULE m_RichEditModule = nullptr;       // RICHED20.DLL
+    CWinThread* m_StartupThread = nullptr;    // runs IServerImpl::Startup
+    CWinThread* m_ShutdownThread = nullptr;   // runs IServerImpl::Shutdown
+    bool m_StartupPending = false;
+    bool m_ShuttingDown = false;
+    CShutdownDlg m_ShutdownDlg;
 };
 
 extern CFLServerApp g_TheApp;

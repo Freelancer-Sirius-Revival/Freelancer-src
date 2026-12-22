@@ -18,35 +18,35 @@
 // Retail: 0x00417700
 void GetSystemName(unsigned int systemID, wchar_t* buf, int bufChars)
 {
-	LockServer();
-	const Universe::ISystem* system = Universe::GetSystem(systemID);
-	if (SysDB::g_SysMap.find(systemID) != SysDB::g_SysMap.end())
-	{
-		LoadIDsString((unsigned int)system->GetStridName(), buf, bufChars);
-	}
-	else
-	{
-		wcscpy(buf, L"???");
-	}
-	UnlockServer();
+    LockServer();
+    const Universe::ISystem* system = Universe::GetSystem(systemID);
+    if (SysDB::g_SysMap.find(systemID) != SysDB::g_SysMap.end())
+    {
+        LoadIDsString((unsigned int)system->GetStridName(), buf, bufChars);
+    }
+    else
+    {
+        wcscpy(buf, L"???");
+    }
+    UnlockServer();
 }
 
 // Retail: 0x004177d0
 void FillStarSystemList(unsigned int minPlayers, IFLListBox* list)
 {
-	LockServer();
-	Universe::ISystem* system = Universe::GetFirstSystem();
-	while (system != nullptr)
-	{
-		const unsigned int systemID = system->GetID();
-		if (SysDB::g_SysMap.find(systemID) != SysDB::g_SysMap.end()
-			&& g_Players.CountPlayersInSystem((int)systemID) >= minPlayers)
-		{
-			wchar_t name[0x400];
-			GetSystemName(systemID, name, _countof(name));
-			list->AddItem(name, systemID);
-		}
-		system = Universe::GetNextSystem();
-	}
-	UnlockServer();
+    LockServer();
+    Universe::ISystem* system = Universe::GetFirstSystem();
+    while (system != nullptr)
+    {
+        const unsigned int systemID = system->GetID();
+        if (SysDB::g_SysMap.find(systemID) != SysDB::g_SysMap.end()
+            && g_Players.CountPlayersInSystem((int)systemID) >= minPlayers)
+        {
+            wchar_t name[0x400];
+            GetSystemName(systemID, name, _countof(name));
+            list->AddItem(name, systemID);
+        }
+        system = Universe::GetNextSystem();
+    }
+    UnlockServer();
 }

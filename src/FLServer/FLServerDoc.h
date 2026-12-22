@@ -11,38 +11,38 @@
 class CFLServerDoc : public CRichEditDoc
 {
 protected:
-	CFLServerDoc();
-	DECLARE_DYNCREATE(CFLServerDoc)
+    CFLServerDoc();
+    DECLARE_DYNCREATE(CFLServerDoc)
 
 public:
-	enum { LOAD_HISTORY_SIZE = 64 };
+    enum { LOAD_HISTORY_SIZE = 64 };
 
-	// Last frame time in milliseconds.
-	int GetLoad();
-	// Mean of the last LOAD_HISTORY_SIZE frame times.
-	int GetAverageLoad();
-	// SetLoad and SetStats return false without waiting when another thread holds the mutex.
-	bool SetLoad(int load);
-	bool SetStats(const ServerStats* stats);
-	// Waits for the mutex.
-	void GetStats(ServerStats* stats);
+    // Last frame time in milliseconds.
+    int GetLoad();
+    // Mean of the last LOAD_HISTORY_SIZE frame times.
+    int GetAverageLoad();
+    // SetLoad and SetStats return false without waiting when another thread holds the mutex.
+    bool SetLoad(int load);
+    bool SetStats(const ServerStats* stats);
+    // Waits for the mutex.
+    void GetStats(ServerStats* stats);
 
-	virtual CRichEditCntrItem* CreateClientItem(REOBJECT* richEditObject) const;
-	virtual void Serialize(CArchive& ar);
-	virtual void SetTitle(LPCTSTR title);
-	virtual BOOL SaveModified();
-	virtual COleClientItem* GetPrimarySelectedItem(CView* view);
+    virtual CRichEditCntrItem* CreateClientItem(REOBJECT* richEditObject) const;
+    virtual void Serialize(CArchive& ar);
+    virtual void SetTitle(LPCTSTR title);
+    virtual BOOL SaveModified();
+    virtual COleClientItem* GetPrimarySelectedItem(CView* view);
 
-	virtual ~CFLServerDoc();
+    virtual ~CFLServerDoc();
 
 protected:
-	DECLARE_MESSAGE_MAP()
+    DECLARE_MESSAGE_MAP()
 
-	HANDLE m_Mutex;
-	int m_Load;
-	bool m_AverageDirty;
-	int m_LoadHistory[LOAD_HISTORY_SIZE];
-	int m_LoadHistoryIndex;
-	int m_AverageLoad;
-	ServerStats m_Stats;
+    HANDLE m_Mutex;
+    int m_Load;
+    bool m_AverageDirty;
+    int m_LoadHistory[LOAD_HISTORY_SIZE];
+    int m_LoadHistoryIndex;
+    int m_AverageLoad;
+    ServerStats m_Stats;
 };

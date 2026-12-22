@@ -8,34 +8,34 @@
 class CUniverseChatDlg : public CDialog
 {
 public:
-	enum { IDD = 0x92 };
-	enum Control
-	{
-		CONTROL_INPUT = 1047,
-		CONTROL_LOG = 1048,
-		CONTROL_CLOSE = 1053,
-	};
+    enum { IDD = 0x92 };
+    enum Control
+    {
+        CONTROL_INPUT = 1047,
+        CONTROL_LOG = 1048,
+        CONTROL_CLOSE = 1053,
+    };
 
-	explicit CUniverseChatDlg(CWnd* parent = nullptr);
+    explicit CUniverseChatDlg(CWnd* parent = nullptr);
 
 protected:
-	virtual void DoDataExchange(CDataExchange* dx);
-	virtual BOOL OnInitDialog();
-	virtual void OnOK();
-	virtual void OnCancel();
+    virtual void DoDataExchange(CDataExchange* dx);
+    virtual BOOL OnInitDialog();
+    virtual void OnOK();
+    virtual void OnCancel();
 
-	afx_msg void OnMsgFilterInput(NMHDR* header, LRESULT* result);
-	afx_msg void OnCloseButton();
-	afx_msg void OnClose();
-	afx_msg void OnDestroy();
+    afx_msg void OnMsgFilterInput(NMHDR* header, LRESULT* result);
+    afx_msg void OnCloseButton();
+    afx_msg void OnClose();
+    afx_msg void OnDestroy();
 
-	// Server.dll's g_UniverseChatHook.
-	static void __cdecl OnUniverseChat(wchar_t* text, int playerID);
+    // Server.dll's g_UniverseChatHook.
+    static void __cdecl OnUniverseChat(wchar_t* text, int playerID);
 
-	DECLARE_MESSAGE_MAP()
+    DECLARE_MESSAGE_MAP()
 
-	CRichEditCtrl m_InputEdit;
-	CRichEditCtrl m_LogEdit;
+    CRichEditCtrl m_InputEdit;
+    CRichEditCtrl m_LogEdit;
 };
 
 extern CUniverseChatDlg g_UniverseChatDlg;

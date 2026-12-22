@@ -34,96 +34,96 @@ namespace
 // Retail: 0x0040aee0
 bool LoadStringChecked(CString& out, UINT id)
 {
-	const bool loaded = out.LoadString(id) != 0;
-	if (!loaded)
-	{
-		out = "<Invalid resource id>";
-	}
-	return loaded;
+    const bool loaded = out.LoadString(id) != 0;
+    if (!loaded)
+    {
+        out = "<Invalid resource id>";
+    }
+    return loaded;
 }
 
 // Retail: 0x00401440
 ServerControl::ServerControl()
-	: ServerPassword()
-	, MaxConsoleLines(MAX_CONSOLE_LINES)
-	, ConsoleTrimLines(200)
-	, ListServerHost()
-	, ServerName()
-	, ServerDescription()
-	, LogFile(nullptr)
-	, LogCategories()
-	, LogLevel(LOG_LEVEL_TRACE1)
-	, LogOpen(false)
-	, UnmaskFpuExceptions(false)
-	, AutoAcceptConfig(false)
+    : ServerPassword()
+    , MaxConsoleLines(MAX_CONSOLE_LINES)
+    , ConsoleTrimLines(200)
+    , ListServerHost()
+    , ServerName()
+    , ServerDescription()
+    , LogFile(nullptr)
+    , LogCategories()
+    , LogLevel(LOG_LEVEL_TRACE1)
+    , LogOpen(false)
+    , UnmaskFpuExceptions(false)
+    , AutoAcceptConfig(false)
 {
-	memset(INIFileName, 0, sizeof(INIFileName));
-	memset(INIPath, 0, sizeof(INIPath));
-	memset(&StartupParams, 0, sizeof(StartupParams));
-	StartupParams.AllowPvp = false;
-	StartupParams.Port = DEFAULT_GAME_SERVER_PORT;
-	StartupParams.AllowNewPlayers = true;
-	memset(INIDir, 0, sizeof(INIDir));
-	memset(INIDrive, 0, sizeof(INIDrive));
+    memset(INIFileName, 0, sizeof(INIFileName));
+    memset(INIPath, 0, sizeof(INIPath));
+    memset(&StartupParams, 0, sizeof(StartupParams));
+    StartupParams.AllowPvp = false;
+    StartupParams.Port = DEFAULT_GAME_SERVER_PORT;
+    StartupParams.AllowNewPlayers = true;
+    memset(INIDir, 0, sizeof(INIDir));
+    memset(INIDrive, 0, sizeof(INIDrive));
 
-	strcpy(INIFileName, "freelancer.ini");
-	strcpy(INIPath, "freelancer.ini");
+    strcpy(INIFileName, "freelancer.ini");
+    strcpy(INIPath, "freelancer.ini");
 
-	memset(Title, 0, sizeof(Title));
+    memset(Title, 0, sizeof(Title));
 
-	ListServerHost.assign("localhost");
-	ListServerPort = DEFAULT_LIST_SERVER_PORT;
-	ServerName.assign(EMPTY_WIDE);
-	ServerDescription.assign(EMPTY_WIDE);
+    ListServerHost.assign("localhost");
+    ListServerPort = DEFAULT_LIST_SERVER_PORT;
+    ServerName.assign(EMPTY_WIDE);
+    ServerDescription.assign(EMPTY_WIDE);
 
-	memset(BandwidthLogPath, 0, sizeof(BandwidthLogPath));
-	memset(LocalServerINIPath, 0, sizeof(LocalServerINIPath));
+    memset(BandwidthLogPath, 0, sizeof(BandwidthLogPath));
+    memset(LocalServerINIPath, 0, sizeof(LocalServerINIPath));
 
-	LogCategories.push_back(LOG_CATEGORY_GENERAL);
+    LogCategories.push_back(LOG_CATEGORY_GENERAL);
 
-	memset(&AppGUID, 0, sizeof(AppGUID));
+    memset(&AppGUID, 0, sizeof(AppGUID));
 }
 
 // Retail: 0x00401730
 ServerControl::~ServerControl()
 {
-	if (!LogOpen)
-		return;
+    if (!LogOpen)
+        return;
 
-	delete LogFile;
-	LogFile = nullptr;
-	LogOpen = false;
+    delete LogFile;
+    LogFile = nullptr;
+    LogOpen = false;
 }
 
 // Retail: 0x004018b0
 bool ServerControl::SetAppGUID(const GUID* guid)
 {
-	AppGUID = *guid;
-	return true;
+    AppGUID = *guid;
+    return true;
 }
 
 // Both files are beside the executable. Only the main path goes into StartupParams.
 // Retail: 0x004018e0
 bool ServerControl::SetINIPath(const char* path)
 {
-	if (*path == '\0')
-	{
-		strcpy(INIPath, INIFileName);
-		strcpy(LocalServerINIPath, s_LocalServerPrefix);
-		strcat(LocalServerINIPath, INIFileName);
-	}
-	else
-	{
-		_splitpath(path, INIDrive, INIDir, nullptr, nullptr);
-		_makepath(INIPath, INIDrive, INIDir, INIFileName, nullptr);
+    if (*path == '\0')
+    {
+        strcpy(INIPath, INIFileName);
+        strcpy(LocalServerINIPath, s_LocalServerPrefix);
+        strcat(LocalServerINIPath, INIFileName);
+    }
+    else
+    {
+        _splitpath(path, INIDrive, INIDir, nullptr, nullptr);
+        _makepath(INIPath, INIDrive, INIDir, INIFileName, nullptr);
 
-		char localName[MAX_PATH];
-		strcpy(localName, s_LocalServerPrefix);
-		strcat(localName, INIFileName);
-		_makepath(LocalServerINIPath, INIDrive, INIDir, localName, nullptr);
-	}
-	strcpy(StartupParams.INIPath, INIPath);
-	return true;
+        char localName[MAX_PATH];
+        strcpy(localName, s_LocalServerPrefix);
+        strcat(localName, INIFileName);
+        _makepath(LocalServerINIPath, INIDrive, INIDir, localName, nullptr);
+    }
+    strcpy(StartupParams.INIPath, INIPath);
+    return true;
 }
 
 // A path of 0x104 characters passes the length test; its terminator then clears
@@ -131,222 +131,222 @@ bool ServerControl::SetINIPath(const char* path)
 // Retail: 0x00401a20
 bool ServerControl::SetClientModulePath(const char* modulePath)
 {
-	if (*modulePath == '\0')
-	{
-		return false;
-	}
-	const size_t length = strlen(modulePath);
-	if (length > sizeof(StartupParams.ModulePath))
-	{
-		return false;
-	}
-	memcpy((char*)&StartupParams, modulePath, length + 1);
-	return true;
+    if (*modulePath == '\0')
+    {
+        return false;
+    }
+    const size_t length = strlen(modulePath);
+    if (length > sizeof(StartupParams.ModulePath))
+    {
+        return false;
+    }
+    memcpy((char*)&StartupParams, modulePath, length + 1);
+    return true;
 }
 
 // Retail: 0x00401a70
 bool ServerControl::SetMaxPlayers(unsigned int maxPlayers)
 {
-	if (maxPlayers == 0)
-	{
-		return false;
-	}
-	StartupParams.MaxPlayers = maxPlayers;
-	return true;
+    if (maxPlayers == 0)
+    {
+        return false;
+    }
+    StartupParams.MaxPlayers = maxPlayers;
+    return true;
 }
 
 // LogOpen is true even when the file could not be opened.
 // Retail: 0x00401a90
 bool ServerControl::OpenLog(const char* fileName)
 {
-	if (LogOpen)
-	{
-		delete LogFile;
-		LogFile = nullptr;
-		LogOpen = false;
-	}
-	LogOpen = false;
-	LogFile = new std::ofstream(fileName, std::ios::out);
-	if (LogFile != nullptr)
-	{
-		LogOpen = true;
-	}
-	return LogOpen;
+    if (LogOpen)
+    {
+        delete LogFile;
+        LogFile = nullptr;
+        LogOpen = false;
+    }
+    LogOpen = false;
+    LogFile = new std::ofstream(fileName, std::ios::out);
+    if (LogFile != nullptr)
+    {
+        LogOpen = true;
+    }
+    return LogOpen;
 }
 
 // Retail: 0x00401c70
 bool ServerControl::CloseLog()
 {
-	if (!LogOpen)
-	{
-		return false;
-	}
-	delete LogFile;
-	LogFile = nullptr;
-	LogOpen = false;
-	return true;
+    if (!LogOpen)
+    {
+        return false;
+    }
+    delete LogFile;
+    LogFile = nullptr;
+    LogOpen = false;
+    return true;
 }
 
 // False without a stream; a failed write is not reported.
 // Retail: 0x00401cb0
 bool ServerControl::WriteLog(const char* data, int count)
 {
-	if (!LogOpen || LogFile == nullptr)
-	{
-		return false;
-	}
-	LogFile->write(data, count);
-	LogFile->flush();
-	return true;
+    if (!LogOpen || LogFile == nullptr)
+    {
+        return false;
+    }
+    LogFile->write(data, count);
+    LogFile->flush();
+    return true;
 }
 
 // Retail: 0x00401d40
 bool ServerControl::AddLogCategory(int category)
 {
-	LogCategories.push_back(category);
-	return true;
+    LogCategories.push_back(category);
+    return true;
 }
 
 // Retail: 0x00401f00
 bool ServerControl::SetLogLevel(ServerLogLevel level)
 {
-	if (level > LOG_LEVEL_FATAL && level < LOG_LEVEL_END)
-	{
-		LogLevel = level;
-		return true;
-	}
-	return false;
+    if (level > LOG_LEVEL_FATAL && level < LOG_LEVEL_END)
+    {
+        LogLevel = level;
+        return true;
+    }
+    return false;
 }
 
 // Retail: 0x00401f20
 bool ServerControl::SetMaxConsoleLines(unsigned int value)
 {
-	if (value != 0 && value <= MAX_CONSOLE_LINES)
-	{
-		MaxConsoleLines = value;
-		return true;
-	}
-	return false;
+    if (value != 0 && value <= MAX_CONSOLE_LINES)
+    {
+        MaxConsoleLines = value;
+        return true;
+    }
+    return false;
 }
 
 // Retail: 0x00401f40
 bool ServerControl::SetConsoleTrimLines(unsigned int value)
 {
-	if (value != 0 && value <= MaxConsoleLines - 1)
-	{
-		ConsoleTrimLines = value;
-		return true;
-	}
-	return false;
+    if (value != 0 && value <= MaxConsoleLines - 1)
+    {
+        ConsoleTrimLines = value;
+        return true;
+    }
+    return false;
 }
 
 // Retail: 0x00401f70
 bool ServerControl::IsValidUpdateRate(float rate)
 {
-	if ((double)rate > MAX_UPDATE_RATE)
-	{
-		return false;
-	}
-	if ((double)rate < MIN_UPDATE_RATE)
-	{
-		return false;
-	}
-	return true;
+    if ((double)rate > MAX_UPDATE_RATE)
+    {
+        return false;
+    }
+    if ((double)rate < MIN_UPDATE_RATE)
+    {
+        return false;
+    }
+    return true;
 }
 
 // Retail: 0x00401fc0
 bool ServerControl::SetTitle(const char* prefix)
 {
-	if (prefix == nullptr || *prefix == '\0')
-	{
-		return false;
-	}
+    if (prefix == nullptr || *prefix == '\0')
+    {
+        return false;
+    }
 
-	CString format;
-	LoadStringChecked(format, IDS_SERVER_VERSION_FORMAT);
+    CString format;
+    LoadStringChecked(format, IDS_SERVER_VERSION_FORMAT);
 
-	char buffer[0x100];
-	const unsigned int high = g_ServerVersion >> 16;
-	sprintf(buffer, (const char*)format, prefix, (high >> 8) & 0xff, high & 0xff, g_ServerVersion & 0xffff);
-	if (strlen(buffer) < sizeof(buffer))
-	{
-		strcpy(Title, buffer);
-	}
-	else
-	{
-		_mbsnbcpy((unsigned char*)Title, (const unsigned char*)buffer, sizeof(Title) - 1);
-	}
-	return true;
+    char buffer[0x100];
+    const unsigned int high = g_ServerVersion >> 16;
+    sprintf(buffer, (const char*)format, prefix, (high >> 8) & 0xff, high & 0xff, g_ServerVersion & 0xffff);
+    if (strlen(buffer) < sizeof(buffer))
+    {
+        strcpy(Title, buffer);
+    }
+    else
+    {
+        _mbsnbcpy((unsigned char*)Title, (const unsigned char*)buffer, sizeof(Title) - 1);
+    }
+    return true;
 }
 
 // Retail: 0x004020e0
 bool ServerControl::SetListServerHost(const char* hostName)
 {
-	ListServerHost.assign(hostName);
-	return true;
+    ListServerHost.assign(hostName);
+    return true;
 }
 
 // Retail: 0x004021a0
 bool ServerControl::SetListServerPort(int port)
 {
-	ListServerPort = port;
-	return true;
+    ListServerPort = port;
+    return true;
 }
 
 // Retail: 0x004021b0
 bool ServerControl::SetServerName(const wchar_t* name)
 {
-	ServerName.assign(name);
-	return true;
+    ServerName.assign(name);
+    return true;
 }
 
 // Retail: 0x00402270
 bool ServerControl::SetServerDescription(const wchar_t* text)
 {
-	ServerDescription.assign(text);
-	return true;
+    ServerDescription.assign(text);
+    return true;
 }
 
 // Retail: 0x00402330
 bool ServerControl::SetServerPort(unsigned int port)
 {
-	StartupParams.Port = port;
-	return true;
+    StartupParams.Port = port;
+    return true;
 }
 
 // Retail: 0x00402340
 void ServerControl::SetBandwidthLogPath(const char* path)
 {
-	strncpy(BandwidthLogPath, path, MAX_PATH);
-	BandwidthLogPath[MAX_PATH - 1] = '\0';
+    strncpy(BandwidthLogPath, path, MAX_PATH);
+    BandwidthLogPath[MAX_PATH - 1] = '\0';
 }
 
 // Retail: 0x00402370
 void ServerControl::SetAllowNewPlayers(bool value)
 {
-	StartupParams.AllowNewPlayers = value;
+    StartupParams.AllowNewPlayers = value;
 }
 
 // Retail: 0x00402380
 bool ServerControl::GetAllowNewPlayers() const
 {
-	return StartupParams.AllowNewPlayers;
+    return StartupParams.AllowNewPlayers;
 }
 
 // Retail: 0x00402390
 void ServerControl::SetAllowPvp(bool value)
 {
-	StartupParams.AllowPvp = value;
+    StartupParams.AllowPvp = value;
 }
 
 // Retail: 0x004023a0
 bool ServerControl::GetAllowPvp() const
 {
-	return StartupParams.AllowPvp;
+    return StartupParams.AllowPvp;
 }
 
 // Retail: 0x004023b0
 void ServerControl::SetAutoAcceptConfig(bool value)
 {
-	AutoAcceptConfig = value;
+    AutoAcceptConfig = value;
 }
