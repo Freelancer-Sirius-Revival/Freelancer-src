@@ -154,6 +154,8 @@ protected:
     virtual void CopyArchProperties(CDestroyGroupAction const& other);
 
 private:
+    void PickLivingGroup();
+
     CacheString m_GroupName; // "group_name"
     DamageEntry::SubObjFate m_Fate; // "fate": "debris" -> SEPARATED, "disappear" -> DISAPPEAR
 };
@@ -273,6 +275,8 @@ protected:
     virtual void CopyArchProperties(CTumbleAction const& other);
 
 private:
+    void TumbleShip();
+
     float m_AngDragScale;      // "ang_drag_scale" (1.0f by default)
     // "turn_throttle_x/y/z": value 0 goes to m_TurnThrottleLow, value 1 to m_TurnThrottleHigh.
     Vector m_TurnThrottleLow;  // (0, 0, 0 by default)

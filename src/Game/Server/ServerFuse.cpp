@@ -385,6 +385,38 @@ void CDestroyGroupAction::CopyArchProperties(CDestroyGroupAction const& other)
     m_GroupName = other.m_GroupName;
     m_Fate = other.m_Fate;
 }
+void CDestroyGroupAction::PickLivingGroup()
+{
+    // Ceqobj() is not null-tested.
+    ArchGroupManager& groups = GetOwner()->Ceqobj()->GetArchGroups();
+    int const living = groups.NumLiving();
+    if (living <= 0)
+    {
+        m_GroupName.Clear();
+        return;
+    }
+
+    int const target = (rand() * living) / (RAND_MAX + 1);
+    int counter = 0;
+    ArchGrpTraverser walk;
+    ArchGroup* group = groups.Traverse(walk);
+    while (group != nullptr)
+    {
+        // The counter is bumped BEFORE the compare, so the first living group is
+        // number 1 and a target of 0 never matches: the name then stays "random".
+        if (!group->IsDead())
+        {
+            ++counter;
+            if (counter == target)
+            {
+                m_GroupName = group->Name();
+                break;
+            }
+        }
+        group = groups.Traverse(walk);
+    }
+}
+
 // A successful random choice replaces the group name for subsequent triggers.
 // Retail: 0x06cfe490
 void CDestroyGroupAction::Trigger(unsigned sourceID, unsigned short subObjID)
@@ -393,37 +425,7 @@ void CDestroyGroupAction::Trigger(unsigned sourceID, unsigned short subObjID)
     {
         // "random" picks a living group and overwrites the name for good.
         if (_stricmp(m_GroupName.Value, g_RandomGroupName) == 0)
-        {
-            // Ceqobj() is not null-tested.
-            ArchGroupManager& groups = GetOwner()->Ceqobj()->GetArchGroups();
-            int const living = groups.NumLiving();
-            if (living > 0)
-            {
-                int const target = (rand() * living) / (RAND_MAX + 1);
-                int counter = 0;
-                ArchGrpTraverser walk;
-                ArchGroup* group = groups.Traverse(walk);
-                while (group != nullptr)
-                {
-                    // The counter is bumped BEFORE the compare, so the first living group is
-                    // number 1 and a target of 0 never matches: the name then stays "random".
-                    if (!group->IsDead())
-                    {
-                        ++counter;
-                        if (counter == target)
-                        {
-                            m_GroupName = group->Name();
-                            break;
-                        }
-                    }
-                    group = groups.Traverse(walk);
-                }
-            }
-            else
-            {
-                m_GroupName.Clear();
-            }
-        }
+            PickLivingGroup();
 
         // An empty name skips the damage.
         if (m_GroupName.Value[0] != '\0')
@@ -884,66 +886,69 @@ void CTumbleAction::CopyArchProperties(CTumbleAction const& other)
     m_EngineKill = other.m_EngineKill;
 }
 
+void CTumbleAction::TumbleShip()
+{
+    // Players never tumble (the CSimple narrowing is not null-tested).
+    if (GetOwner()->Csimple()->GetOwnerPlayer() != 0)
+        return;
+
+    // Ships only.
+    CObject* object = GetOwner()->Cobj();
+    if (object == nullptr || !IsObjectClass(object, CObject::CLASS_SHIP))
+        return;
+
+    // A ship driven by a behaviour manager is left alone.
+    CEqObj* equippedObject = GetOwner()->Ceqobj();
+    if (equippedObject->GetBehaviorInterface() != nullptr)
+        return;
+
+    CShip* ship = static_cast<CShip*>(GetOwner()->Cobj());
+    ship->SetAngularDragFactor(m_AngDragScale);
+
+    // Three random turn throttles, in x, y, z order.
+    Vector axis;
+    axis.x = RandomBetween(rand(), m_TurnThrottleLow.x, m_TurnThrottleHigh.x);
+    axis.y = RandomBetween(rand(), m_TurnThrottleLow.y, m_TurnThrottleHigh.y);
+    axis.z = RandomBetween(rand(), m_TurnThrottleLow.z, m_TurnThrottleHigh.z);
+
+    // Rotated into the ship's frame.
+    Transform const& ownerXform = GetOwner()->GetTransform();
+    Vector rotated;
+    Server_MathEngine()->Rotate(rotated, ownerXform, axis);
+
+    static_cast<IObjAffect*>(GetOwner())->SetAxisThrottle(rotated);
+
+    float const throttle = RandomBetween(rand(), m_ThrottleLow, m_ThrottleHigh);
+    static_cast<IObjAffect*>(GetOwner())->SetThrottle(throttle);
+
+    // Deactivate the first engine if present.
+    if (m_EngineKill)
+    {
+        CEquip* const engine = equippedObject->GetEquipManager().FindFirst(EQUIP_TYPE_ENGINE);
+        if (engine == nullptr)
+        {
+            g_Fdump(FDUMP_ERROR,
+                  "%s(%d) : *** ERROR: Ship 0x%08x (archetype 0x%08x) has no engine "
+                  "for the engine_kill of its tumble fuse action; no engine is "
+                  "deactivated\n",
+                  __FILE__, __LINE__, GetOwner()->GetID(),
+                  equippedObject->GetArchetype()->GetID());
+        }
+        else
+        {
+            unsigned short const engineID = engine->GetID();
+            static_cast<IObjAffect*>(GetOwner())->ToggleItem(&engineID, false, 0);
+        }
+    }
+}
+
 // Only ships without a player or behaviour manager tumble. The engine is switched off
 // after setting the random throttles when engine_kill is enabled.
 // Retail: 0x06cff6c0
 void CTumbleAction::Trigger(unsigned sourceID, unsigned short subObjID)
 {
     if (!IsTriggered())
-    {
-        // Players never tumble (the CSimple narrowing is not null-tested).
-        if (GetOwner()->Csimple()->GetOwnerPlayer() == 0)
-        {
-            // Ships only.
-            CObject* object = GetOwner()->Cobj();
-            if (object != nullptr && IsObjectClass(object, CObject::CLASS_SHIP))
-            {
-                // A ship driven by a behaviour manager is left alone.
-                CEqObj* equippedObject = GetOwner()->Ceqobj();
-                if (equippedObject->GetBehaviorInterface() == nullptr)
-                {
-                    CShip* ship = static_cast<CShip*>(GetOwner()->Cobj());
-                    ship->SetAngularDragFactor(m_AngDragScale);
-
-                    // Three random turn throttles, in x, y, z order.
-                    Vector axis;
-                    axis.x = RandomBetween(rand(), m_TurnThrottleLow.x, m_TurnThrottleHigh.x);
-                    axis.y = RandomBetween(rand(), m_TurnThrottleLow.y, m_TurnThrottleHigh.y);
-                    axis.z = RandomBetween(rand(), m_TurnThrottleLow.z, m_TurnThrottleHigh.z);
-
-                    // Rotated into the ship's frame.
-                    Transform const& ownerXform = GetOwner()->GetTransform();
-                    Vector rotated;
-                    Server_MathEngine()->Rotate(rotated, ownerXform, axis);
-
-                    static_cast<IObjAffect*>(GetOwner())->SetAxisThrottle(rotated);
-
-                    float const throttle = RandomBetween(rand(), m_ThrottleLow, m_ThrottleHigh);
-                    static_cast<IObjAffect*>(GetOwner())->SetThrottle(throttle);
-
-                    // Deactivate the first engine if present.
-                    if (m_EngineKill)
-                    {
-                        CEquip* const engine = equippedObject->GetEquipManager().FindFirst(EQUIP_TYPE_ENGINE);
-                        if (engine == nullptr)
-                        {
-                            g_Fdump(FDUMP_ERROR,
-                                  "%s(%d) : *** ERROR: Ship 0x%08x (archetype 0x%08x) has no engine "
-                                  "for the engine_kill of its tumble fuse action; no engine is "
-                                  "deactivated\n",
-                                  __FILE__, __LINE__, GetOwner()->GetID(),
-                                  equippedObject->GetArchetype()->GetID());
-                        }
-                        else
-                        {
-                            unsigned short const engineID = engine->GetID();
-                            static_cast<IObjAffect*>(GetOwner())->ToggleItem(&engineID, false, 0);
-                        }
-                    }
-                }
-            }
-        }
-    }
+        TumbleShip();
     CFuseAction::Trigger(sourceID, subObjID);
 }
 
