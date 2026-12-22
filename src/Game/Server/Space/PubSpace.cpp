@@ -46,6 +46,7 @@ namespace
     unsigned int const MAX_SCAN_OBJECTS = 1024;
     constexpr float UNLIMITED_SCAN_RADIUS = -1.0f;
     constexpr int POSITION_ATTEMPTS_PER_RADIUS = 10;
+    constexpr float MIN_SEARCH_RADIUS = 1.0f;
     constexpr int SPACE_SCRIPTS_DISABLED = -4;
     constexpr int INSTANT_DOCK_RESULT = -2; // also when the docking succeeds
 
@@ -946,8 +947,8 @@ SERVER_API int __cdecl RequestSpaceScript(const unsigned int& objIDRef, const Ve
 }
 
 // Tries random places at the distance startRadius, and doubles the distance after 10 attempts.
-// selectionType limits the directions. startRadius must be greater than 0: the search does not
-// end when a place at distance 0 is occupied.
+// selectionType limits the directions. When the place at distance 0 is occupied, the next distance
+// is the clearance, but at least MIN_SEARCH_RADIUS.
 // Retail: 0x06cf9bd0
 SERVER_API int __cdecl GetEmptyPos(const unsigned int& systemIDRef, const Transform& baseTransform,
                                    const float& startRadius, const float& clearance,
@@ -1064,7 +1065,10 @@ SERVER_API int __cdecl GetEmptyPos(const unsigned int& systemIDRef, const Transf
             if (attempts >= POSITION_ATTEMPTS_PER_RADIUS)
                 break;
         }
-        radius = (float)((double)radius + (double)radius);
+        if (radius > 0.0f)
+            radius = (float)((double)radius + (double)radius);
+        else
+            radius = (clearance > MIN_SEARCH_RADIUS) ? clearance : MIN_SEARCH_RADIUS;
     } while (!empty);
     return result;
 }
