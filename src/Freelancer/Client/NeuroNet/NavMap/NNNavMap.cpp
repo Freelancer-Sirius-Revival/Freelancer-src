@@ -434,7 +434,6 @@ namespace
         CNNTextControl* const text = map->CreateTextControl(
             name, "NewsMission", &position, nullptr, 0.285f, 0.03f, 1.4f, NO_TEXT, FONT_ALIGN_START,
             NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
-        text->SetProperty(TEXT_PROP_UNKNOWN_22, 0, 5);
         text->GetFontString()->EnableMultiLine();
         return text;
     }

@@ -806,9 +806,6 @@ intptr_t CNNTextControl::SetProperty(int msg, uintptr_t param2, uintptr_t param3
         return (intptr_t)wcslen(m_FontString->GetText());
     case TEXT_PROP_GET_LINE_COUNT:
         return m_LineCount;
-    case TEXT_PROP_UNKNOWN_22:
-        // The original keeps param3 and param2 in two ints that nothing reads.
-        return 0;
     case TEXT_PROP_TRIM:
         TrimFromBits(&m_TrimLeft, param2);
         TrimFromBits(&m_TrimRight, param3);

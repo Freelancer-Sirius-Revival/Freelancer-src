@@ -39,7 +39,6 @@ enum WinControlProperty
     WIN_PROP_TOOL_TIP = 3,         // m_ToolTipIDs = param2
     WIN_PROP_OFFSET = 6,          // Offset = *param2, the instance re-placed
     WIN_PROP_ORIENTATION = 8,     // the instance's rotation from param2 (9 floats)
-    WIN_PROP_FLAG2D2 = 9,         // param2 != 0: the original keeps it in a byte nothing reads
     WIN_PROP_GET_INSTANCE = 10,    // returns the mesh instance
 };
 
@@ -52,8 +51,6 @@ enum WinTextProperty
     TEXT_PROP_GET_TEXT = 0x1f,      // returns the text pointer
     TEXT_PROP_GET_LENGTH = 0x20,    // returns wcslen of the text (0 without one)
     TEXT_PROP_GET_LINE_COUNT = 0x21,
-    // param2, param3: the original keeps them in two members nothing reads.
-    TEXT_PROP_UNKNOWN_22 = 0x22,
     TEXT_PROP_TRIM = 0x23,         // param2, param3 = the left and right trim, as float bits
     TEXT_PROP_CLICKABLE = 0x24,    // param2 != 0
     TEXT_PROP_TYPEWRITER = 0x50,   // param2 == 1: on, param3 milliseconds per character; else off
@@ -104,12 +101,6 @@ enum WinCargoBarProperty
     BAR_PROP_SEGMENTS = 0x41,          // param2 = tail segment, param3 = head segment
 };
 
-// CShipViewControl's own id.
-enum WinShipViewProperty
-{
-    SHIP_VIEW_PROP_MODE = 0x4c,         // param2 = the filter's preview mode
-};
-
 // The scroll bar property ids (CScrollControl and CUIScroll, the only handlers).
 enum WinScrollProperty
 {
@@ -136,13 +127,12 @@ enum WinRenderFlagsArg
 // Property ids CNNTextControl, CNNButtonControl and CWireStaticControl handle alike.
 enum WinSharedProperty
 {
-    // param2 != 0 shows the control in its lit (selected) state: CNNStaticControl's lit flag,
-    // CNNButtonControl m_ButtonBits 0x40, CWireStaticControl WIRE_LIT, CNNTextControl
-    // m_Highlighted.
+    // param2 != 0 shows the control in its lit (selected) state: CNNButtonControl m_ButtonBits
+    // 0x40, CWireStaticControl WIRE_LIT, CNNTextControl m_Highlighted.
     WIN_PROP_LIT = 0x0c,
     // Two flags per word, low word first: param2 = (no_mesh_render, no_wire_render), param3 =
     // (no_z_enable, no_coloring). CNNStaticControl takes all four; CCargoBarControl draws its
-    // border unless param2's high word is set. CShipViewControl ignores these flags.
+    // border unless param2's high word is set.
     WIN_PROP_RENDER_FLAGS = 0x19,
     // param2 -> the colour dword; param3 == 1 turns the colour override on.
     WIN_PROP_COLOUR = 0x33,
@@ -655,8 +645,6 @@ protected:
     char m_HardpointName[0x100];
     bool m_Captured;
     bool m_NoZEnable;
-    // A byte the constructor zeroed and WIN_PROP_FLAG2D2 and several subclasses set is left
-    // out here; nothing reads it.
     bool m_IdentityHitOrientation;
     // Not written by the ctor and never read by CWinControl itself: the HUD panels
     // park a child's rest Offset here (CHUDTarget, CHUD_ContactList) and hand it to

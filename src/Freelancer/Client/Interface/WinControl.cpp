@@ -589,8 +589,6 @@ intptr_t CWinControl::SetProperty(int msg, uintptr_t param2, uintptr_t /*param3*
             DALib::g_Engine->UpdateInstance(m_MeshHolder.EngineInstance, 0, 0.0f);
         }
         return 1;
-    case WIN_PROP_FLAG2D2:
-        return 1;
     case WIN_PROP_GET_INSTANCE:
         return (intptr_t)m_MeshHolder.EngineInstance;
     default:

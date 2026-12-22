@@ -62,8 +62,6 @@ private:
     bool m_NoMeshRender;
     bool m_NoWireRender;
     bool m_NoColoring;
-    // The original has a byte here that the constructor zeroes and WIN_PROP_LIT sets to param2 !=
-    // 0; nothing reads it.
     bool m_UseColours;    // draw in m_MeshColour / m_WireColour (STATIC_PROP_COLOURS)
     bool m_EnableRotation;
     // The original has a byte here that the constructor sets to 1 and Init and the INI key

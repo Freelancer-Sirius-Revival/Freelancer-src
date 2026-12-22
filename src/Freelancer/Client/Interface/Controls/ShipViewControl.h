@@ -85,7 +85,6 @@ public:
     bool Create(CWin3D* newParent, void* data) override;
     void Update() override;
     void Draw() override;
-    intptr_t SetProperty(int msg, uintptr_t param2, uintptr_t param3) override;
     // With [ShipPreview] zoom_speed the wheel moves the camera towards or away from the ship;
     // otherwise the base class's answer.
     bool MouseWheelEvent(int value) override;

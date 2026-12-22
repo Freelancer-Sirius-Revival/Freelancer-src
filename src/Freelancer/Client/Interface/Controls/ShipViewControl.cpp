@@ -1350,14 +1350,6 @@ void CShipViewControl::ComputeScreenRect(Vector const* position, bool setCamera)
     m_Camera.ZFar = PREVIEW_Z_FAR;
 }
 
-// Retail: 0x005864c0
-intptr_t CShipViewControl::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
-{
-    if (msg == WIN_PROP_RENDER_FLAGS || msg == SHIP_VIEW_PROP_MODE)
-        return 0;
-    return CWinControl::SetProperty(msg, param2, param3);
-}
-
 // Retail: 0x00586510
 bool CShipViewControl::HasHPType(int hpType) const
 {

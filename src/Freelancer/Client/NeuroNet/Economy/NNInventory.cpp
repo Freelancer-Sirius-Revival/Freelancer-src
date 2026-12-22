@@ -590,27 +590,6 @@ void CNNInventory::SetMode(NNItemFilter newMode, bool propagate)
         Dealer->SetMode(m_Mode, true);
         Dealer->ClearSelection();
     }
-
-    // Switches on newMode rather than m_Mode.
-    if (m_Ship.ShipView == nullptr)
-        return;
-    switch (newMode)
-    {
-    case NN_FILTER_WEAPONS:
-        m_Ship.ShipView->SetProperty(SHIP_VIEW_PROP_MODE, 0, 0);
-        break;
-    case NN_FILTER_EQUIPMENT:
-        m_Ship.ShipView->SetProperty(SHIP_VIEW_PROP_MODE, 1, 0);
-        break;
-    case NN_FILTER_AMMO:
-    case NN_FILTER_CARGO_BAY:
-    case NN_FILTER_COMMODITY:
-    case NN_FILTER_NONE:
-        m_Ship.ShipView->SetProperty(SHIP_VIEW_PROP_MODE, 2, 0);
-        break;
-    default:
-        break;
-    }
 }
 
 // Types and helpers local to this file.

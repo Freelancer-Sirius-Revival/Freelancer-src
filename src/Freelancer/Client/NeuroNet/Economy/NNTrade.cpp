@@ -596,7 +596,6 @@ bool CNNTrade::Create(CWin3D* newParent, void* data)
         g_TradeWidgetName, "SubHeader", &playerTitleAt, "hp_player_infocard_itemname", 0.255f,
         0.01f, 1.5f, NO_TEXT, FONT_ALIGN_START, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
     m_PlayerCardTitle->Hide();
-    m_PlayerCardTitle->SetProperty(TEXT_PROP_UNKNOWN_22, 0, 1);
 
     FormatTradeWidgetName("PICInfo");
     m_PlayerCardInfo = static_cast<CRichTextWin*>(
@@ -636,7 +635,6 @@ bool CNNTrade::Create(CWin3D* newParent, void* data)
         g_TradeWidgetName, "SubHeader", &targetTitleAt, "hp_target_infocard_itemname", 0.255f,
         0.01f, 1.5f, NO_TEXT, FONT_ALIGN_START, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
     m_TargetCardTitle->Hide();
-    m_TargetCardTitle->SetProperty(TEXT_PROP_UNKNOWN_22, 0, 1);
 
     FormatTradeWidgetName("TICInfo");
     m_TargetCardInfo = static_cast<CRichTextWin*>(

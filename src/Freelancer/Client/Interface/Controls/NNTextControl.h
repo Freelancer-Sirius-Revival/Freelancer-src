@@ -137,10 +137,6 @@ protected:
     FontString* m_FontString;        // allocated and constructed by the ctor
 
 private:
-    // The original has an int here that the constructor sets to -1 and TEXT_PROP_UNKNOWN_22 to
-    // a; nothing reads it.
-    // The original has an int here that the constructor sets to -1 and TEXT_PROP_UNKNOWN_22 to
-    // b; nothing reads it.
     int m_LineCount;                  // ctor 0; Draw stores the line count; TEXT_PROP_GET_LINE_COUNT
     int m_TextToolTipIDs;             // Init's 9th argument, INI "tooltip"; HitTest feeds it
     ColorRGBA8 m_TextColour;          // ctor the palette cyan with the top byte forced 0xff

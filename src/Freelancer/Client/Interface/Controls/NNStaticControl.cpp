@@ -597,9 +597,6 @@ intptr_t CNNStaticControl::SetProperty(int msg, uintptr_t param2, uintptr_t para
 {
     switch (msg)
     {
-    case WIN_PROP_LIT:
-        // The original keeps param2 != 0 in a byte that nothing reads.
-        return 0;
     case STATIC_PROP_SET_ROLL:
         // Roll: the instance turned back and forth on columns 0/1; the new angle is also the
         // start roll.
