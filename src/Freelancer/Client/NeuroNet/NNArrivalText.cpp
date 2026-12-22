@@ -183,6 +183,23 @@ namespace
         return buffer;
     }
 
+    // Whether text holds only %s and %%, and at most the two %s for the system and the house.
+    bool IsCaptionFormat(std::wstring const& text)
+    {
+        int values = 0;
+        for (size_t index = 0; index < text.size(); ++index)
+        {
+            if (text[index] != L'%')
+                continue;
+            ++index;
+            if (index < text.size() && text[index] == L'%')
+                continue;
+            if (index >= text.size() || text[index] != L's' || ++values > 2)
+                return false;
+        }
+        return true;
+    }
+
     // item is a nickname or a range.
     void AddTerritorySystems(char const* item, TerritoryCaption const& caption)
     {
@@ -259,6 +276,14 @@ namespace
                 else if (reader.IsValue("format"))
                 {
                     current.Format = WideText(WholeValue(reader), codePage);
+                    if (!IsCaptionFormat(current.Format))
+                    {
+                        g_Fdump(FDUMP_ERROR,
+                                "%s(%d) : *** ERROR: %s: format = %s can hold only %%%%, one %%s for "
+                                "the system and one %%s for the house; the caption is left out\n",
+                                __FILE__, __LINE__, reader.GetFileName(), WholeValue(reader).c_str());
+                        current.Format.clear();
+                    }
                 }
                 else if (houses && reader.IsValue("house_id"))
                 {
@@ -305,17 +330,11 @@ namespace
         wchar_t* const systemName = g_NNTextScratchA;
         GetIDsStringWWithRawFallback(nameIDs, systemName, g_NNTextScratchCapacity / 2);
         TerritoryCaption const& caption = found->second;
+        wchar_t house[0x80] = L"";
         if (caption.HouseIDs != 0)
-        {
-            wchar_t house[0x80];
             GetIDsStringWWithRawFallback(caption.HouseIDs, house,
                                          (int)(sizeof(house) / sizeof(house[0])));
-            _swprintf(out, caption.Format.c_str(), systemName, house);
-        }
-        else
-        {
-            _swprintf(out, caption.Format.c_str(), systemName);
-        }
+        _swprintf(out, caption.Format.c_str(), systemName, house);
         if (s_TerritoryCaps)
             CharUpperW(out);
         return true;
