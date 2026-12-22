@@ -871,7 +871,7 @@ void MissileTick() {
 // the size, and the count `solar_fireweapon` (first five logged).
 // projectile_count = true (and solar_spawn, every role): the Init entry of Common.dll's CBeam
 // vtable (CProjectile::Init, which CBeam does not override) is replaced; each beam is counted
-// under its owner id (CProjectile::CreateParms::OwnerID). The owner CreateID(solar_spawn_nickname)
+// under its owner id (CProjectile::GetOwner, after Init). The owner CreateID(solar_spawn_nickname)
 // counts as `solar_projectile` (first five logged). `projectile_summary` at the quit lists the
 // owners with their counts.
 
@@ -894,6 +894,8 @@ using FnGetStateGraph = int(__cdecl*)(const char* name, int graphType);
 using FnThiscallNoArgs = void(__fastcall*)(void* self, void* edx);
 
 using FnProjectileInit = void(__fastcall*)(void* self, void* edx, const void* parms);
+
+using FnProjectileOwner = const unsigned int*(__fastcall*)(const void* self, void* edx);
 
 // pub::SpaceObj::SolarInfo (src/include/Server/SpaceObjInfo.h).
 struct MtSolarInfo {
@@ -926,9 +928,6 @@ constexpr size_t kPersonalityParamsDirectiveCallback = 0x14;
 
 constexpr size_t kPersonalityParamsSetPersonality = 0x18;
 
-// CProjectile::CreateParms::OwnerID: after the 0x5C bytes of CSimple::CreateParms.
-constexpr size_t kProjectileParmsOwner = 0x5C;
-
 enum class SolarSpawnState { WaitSpace, WaitSlow, Spawned, Done };
 
 struct SolarSpawnTest {
@@ -950,6 +949,7 @@ SolarSpawnTest g_SolarSpawn;
 struct ProjectileCounts {
     bool hookTried = false;
     FnProjectileInit realInit = nullptr;
+    FnProjectileOwner getOwner = nullptr;
     unsigned int solarId = 0;  // CreateID(solar_spawn_nickname)
     std::map<unsigned int, int> perOwner;
     volatile LONG solarFireWeapon = 0;
@@ -972,8 +972,8 @@ unsigned int SolarSpawnObjectId() {
 }
 
 void __fastcall HookProjectileInit(void* self, void* edx, const void* parms) {
-    const unsigned int owner = *reinterpret_cast<const unsigned int*>(
-        static_cast<const unsigned char*>(parms) + kProjectileParmsOwner);
+    g_Projectiles.realInit(self, edx, parms);
+    const unsigned int owner = *g_Projectiles.getOwner(self, nullptr);
     EnterCriticalSection(&g_Lock);
     const int count = ++g_Projectiles.perOwner[owner];
     LeaveCriticalSection(&g_Lock);
@@ -988,7 +988,6 @@ void __fastcall HookProjectileInit(void* self, void* edx, const void* parms) {
                          std::to_string(count) + ",\"frame\":" + std::to_string(g_TotalFrames));
         }
     }
-    g_Projectiles.realInit(self, edx, parms);
 }
 
 void ReadShipHealth(unsigned int ship, float& hull, float& shield) {
@@ -1208,8 +1207,10 @@ void InstallProjectileCount() {
     g_Projectiles.hookTried = true;
     void* const init = reinterpret_cast<void*>(GetProcAddress(common, "?Init@CProjectile@@UAEXABUCreateParms@1@@Z"));
     void** const vtable = reinterpret_cast<void**>(GetProcAddress(common, "??_7CBeam@@6B@"));
+    g_Projectiles.getOwner =
+        reinterpret_cast<FnProjectileOwner>(GetProcAddress(common, "?GetOwner@CProjectile@@QBEABIXZ"));
     int slot = -1;
-    for (int i = 0; init != nullptr && vtable != nullptr && i < 64; ++i) {
+    for (int i = 0; init != nullptr && vtable != nullptr && g_Projectiles.getOwner != nullptr && i < 64; ++i) {
         if (vtable[i] == init) {
             slot = i;
             break;
