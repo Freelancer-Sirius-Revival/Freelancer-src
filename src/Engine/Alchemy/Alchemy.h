@@ -97,12 +97,12 @@ namespace AlchemyImpl
 
         Genresult DACOM_API SetUseMaterialBatcher(bool value) override
         {
-            g_Defaults.UseMaterialBatcher = value ? 1 : 0;
+            g_Defaults.UseMaterialBatcher = value;
             return GR_OK;
         }
         bool DACOM_API GetUseMaterialBatcher() override
         {
-            return g_Defaults.UseMaterialBatcher != 0;
+            return g_Defaults.UseMaterialBatcher;
         }
         Genresult DACOM_API EnqueueAppearance(void* listIndexRaw, IDAComponent* appearanceRaw) override;
         void* DACOM_API GetVertexBufferHandle() override

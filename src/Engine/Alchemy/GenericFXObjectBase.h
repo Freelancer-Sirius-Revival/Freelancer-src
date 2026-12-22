@@ -142,11 +142,11 @@ namespace AlchemyImpl
         // (m_IsAppearanceNode, m_IsFieldNode, m_IsEmitterNode) select it.
         int DACOM_API GetSortKey() override
         {
-            if (m_IsAppearanceNode != 0)
+            if (m_IsAppearanceNode)
                 return SORT_KEY_APPEARANCE;
-            if (m_IsFieldNode != 0)
+            if (m_IsFieldNode)
                 return SORT_KEY_FIELD;
-            if (m_IsEmitterNode != 0)
+            if (m_IsEmitterNode)
                 return SORT_KEY_EMITTER;
             return SORT_KEY_FX_NODE;
         }
@@ -463,9 +463,9 @@ namespace AlchemyImpl
         // The family tags, zero at construction; one of them is set (see
         // IGenericFx::GetIsAppearance). The appearance and field tags are set in this
         // class's constructor from m_PrimaryIID; CFXEmitterBase sets m_IsEmitterNode.
-        unsigned char m_IsAppearanceNode;
-        unsigned char m_IsEmitterNode;
-        unsigned char m_IsFieldNode;
+        bool m_IsAppearanceNode;
+        bool m_IsEmitterNode;
+        bool m_IsFieldNode;
         // How many emitters feed this appearance (AddEmitterRef / ReleaseEmitterRef). Zero
         // at construction like the rest of the appearance members.
         long m_EmitterRefCount;

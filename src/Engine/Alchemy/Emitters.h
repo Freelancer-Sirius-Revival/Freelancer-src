@@ -159,7 +159,7 @@ namespace AlchemyImpl
         float m_LastEmitTime;        // age at which emission was last settled
         float m_Pressure;            // Emitter_Pressure, this frame
         float m_InitLifeSpan;        // Emitter_InitLifeSpan, this frame
-        unsigned char m_ResetEmitHistory; // set by the constructor / AssociateAppearance
+        bool m_ResetEmitHistory; // set by the constructor / AssociateAppearance
         Transform m_EmitterXform;    // this node in the appearance's frame
         float m_EmitFraction;        // fractional particle carry-over
     };

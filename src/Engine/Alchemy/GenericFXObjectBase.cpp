@@ -82,7 +82,7 @@ namespace AlchemyImpl
           m_AssociatedFields(nullptr), m_FieldCount(0), m_FieldCapacity(0),
           m_AttachParent(nullptr), m_FirstChild(nullptr), m_PrevSibling(nullptr),
           m_NextSibling(nullptr), m_LiveInstanceCount(0),
-          m_LODInput(1.0f), m_IsAppearanceNode(0), m_IsEmitterNode(0), m_IsFieldNode(0),
+          m_LODInput(1.0f), m_IsAppearanceNode(false), m_IsEmitterNode(false), m_IsFieldNode(false),
           // The appearance members.
           m_EmitterRefCount(0),
           m_InstanceListHead(nullptr), m_InstanceListTail(nullptr),
@@ -95,9 +95,9 @@ namespace AlchemyImpl
         // The appearance and field tags follow the primary interface; CFXEmitterBase sets
         // m_IsEmitterNode.
         if (Iids::EqualNoNullTest(m_PrimaryIID, IID_IFxAppearance))
-            m_IsAppearanceNode = 1;
+            m_IsAppearanceNode = true;
         if (Iids::EqualNoNullTest(m_PrimaryIID, IID_IFxField))
-            m_IsFieldNode = 1;
+            m_IsFieldNode = true;
     }
 
     // Return particles before releasing the texture, field references and shared property set.

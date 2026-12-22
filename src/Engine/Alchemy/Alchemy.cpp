@@ -599,7 +599,7 @@ namespace AlchemyImpl
         }
         // With the batcher on, zero the four batch lists before the render-state saves.
         // EndDraw's flush does not clear them.
-        if (g_Defaults.UseMaterialBatcher != 0)
+        if (g_Defaults.UseMaterialBatcher)
             ClearBatchLists();
         g_RenderPipeline->GetRenderState(D3DRS_CULLMODE, &m_SavedRsCullMode);
         g_RenderPipeline->GetRenderState(D3DRS_LIGHTING, &m_SavedRsLighting);
@@ -621,7 +621,7 @@ namespace AlchemyImpl
             FdumpAlchemyError(__FILE__, __LINE__, MSG_END_WITHOUT_BEGIN);
             return GR_GENERIC;
         }
-        const unsigned char useMaterialBatcher = g_Defaults.UseMaterialBatcher;
+        const bool useMaterialBatcher = g_Defaults.UseMaterialBatcher;
         g_InDraw = false;
         if (useMaterialBatcher != 0)
             FlushAppearanceBatches();

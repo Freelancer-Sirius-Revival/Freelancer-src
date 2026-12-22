@@ -96,9 +96,9 @@ namespace
     // index to the pool.
     struct Rp9LightRecord
     {
-        unsigned char Enabled;     // LightEnable state last committed to the device
-        unsigned char WantEnabled; // state asked for by SetLightEnable
-        unsigned char DataDirty;   // Data must be resent with SetLight at the next flush
+        bool Enabled;     // LightEnable state last committed to the device
+        bool WantEnabled; // state asked for by SetLightEnable
+        bool DataDirty;   // Data must be resent with SetLight at the next flush
         long Generation;            // manager generation the record was queued in
         int D3DIndex;               // D3D light index from the pool, or NO_LIGHT_INDEX
         const D3DLIGHT8* Data;      // light data (AddLight passes the handle itself)
@@ -175,9 +175,9 @@ namespace
             return;
         if (record->Enabled == record->WantEnabled)
         {
-            if (record->WantEnabled == 0)
+            if (!record->WantEnabled)
                 return;
-            if (record->DataDirty == 0)
+            if (!record->DataDirty)
                 return;
         }
         const size_t count = s_DirtyLights.size();
@@ -198,9 +198,9 @@ void Rp9LightManager::Initialize()
 int Rp9LightManager::FindOrCreate(unsigned long handle, const D3DLIGHT8* data)
 {
     Rp9LightRecord record;
-    record.Enabled = 0;
-    record.WantEnabled = 0;
-    record.DataDirty = 0;
+    record.Enabled = false;
+    record.WantEnabled = false;
+    record.DataDirty = false;
     record.Generation = LIGHT_NEVER_QUEUED;
     record.D3DIndex = NO_LIGHT_INDEX;
     record.Data = data;
@@ -210,7 +210,7 @@ int Rp9LightManager::FindOrCreate(unsigned long handle, const D3DLIGHT8* data)
     {
         result.first->second.D3DIndex = LightIndexAlloc();
         if (data != nullptr)
-            result.first->second.DataDirty = 1;
+            result.first->second.DataDirty = true;
     }
     return result.first->second.D3DIndex;
 }
@@ -237,13 +237,13 @@ bool Rp9LightManager::Remove(unsigned long handle)
     return true;
 }
 
-unsigned char Rp9LightManager::GetEnable(unsigned long handle)
+bool Rp9LightManager::GetEnable(unsigned long handle)
 {
     Rp9LightRecord* record = LightFind(handle);
     if (record == nullptr)
     {
         Rp9Fdump(FDUMP_NOTICE, __LINE__, "NOTICE", "light not found", __FILE__);
-        return 0;
+        return false;
     }
     return record->WantEnabled;
 }
@@ -256,7 +256,7 @@ bool Rp9LightManager::Update(unsigned long handle)
         Rp9Fdump(FDUMP_NOTICE, __LINE__, "NOTICE", "light not found", __FILE__);
         return false;
     }
-    record->DataDirty = 1;
+    record->DataDirty = true;
     LightQueueDirty(this, record);
     return true;
 }
@@ -272,7 +272,7 @@ bool Rp9LightManager::SetEnable(unsigned long handle, int enable)
         FindOrCreate(handle, nullptr);
         record = LightFind(handle);
     }
-    record->WantEnabled = enable != 0 ? 1 : 0;
+    record->WantEnabled = enable != 0;
     LightQueueDirty(this, record);
     return true;
 }
@@ -288,8 +288,8 @@ void Rp9LightManager::Reset()
     {
         Rp9LightRecord* record = &it->second;
         if (record->Data != nullptr)
-            record->DataDirty = 1;
-        if (record->WantEnabled != 0)
+            record->DataDirty = true;
+        if (record->WantEnabled)
         {
             record->Enabled = 0;
             LightQueueDirty(this, record);
@@ -309,15 +309,15 @@ HRESULT Rp9LightManager::Flush(IDirect3DDevice9* device)
             continue;
         const unsigned char wasEnabled = record->Enabled;
         HRESULT hr = D3D_OK;
-        if (record->DataDirty != 0 && record->WantEnabled != 0)
+        if (record->DataDirty && record->WantEnabled)
         {
-            record->DataDirty = 0;
+            record->DataDirty = false;
             hr = device->SetLight((DWORD)record->D3DIndex, record->Data);
         }
         if (record->WantEnabled != record->Enabled && hr >= 0)
         {
             hr = device->LightEnable((DWORD)record->D3DIndex,
-                                     (BOOL)record->WantEnabled);
+                                     record->WantEnabled ? TRUE : FALSE);
             if (hr >= 0)
                 record->Enabled = record->WantEnabled;
         }
@@ -425,12 +425,12 @@ void Rp9RenderStateCache::Flush(IDirect3DDevice9* device)
 // Submitting the transform clears the apply marker. A failed submission can be retried.
 void Rp9TransformCache::Commit(IDirect3DDevice9* device, D3DTRANSFORMSTATETYPE type)
 {
-    if (m_Committed != 0)
+    if (m_Committed)
         return;
-    m_ApplyMarker = 0;
-    m_Committed = 1;
+    m_ApplyMarker = false;
+    m_Committed = true;
     const HRESULT hr = device->SetTransform(type, &m_Matrix);
-    m_Committed = hr >= 0 ? 1 : 0;
+    m_Committed = hr >= 0;
 }
 
 // Failed device reads return zero and leave the entry invalid for a later retry.
@@ -497,7 +497,7 @@ void Rp9TransformCache::StoreAffine(const Transform* xform)
     m_Matrix._24 = 0.0f;
     m_Matrix._34 = 0.0f;
     m_Matrix._44 = 1.0f;
-    m_Committed = 0;
+    m_Committed = false;
 }
 
 void Rp9TransformCache::LoadAffine(Transform* out) const
@@ -532,7 +532,7 @@ void Rp9TransformCache::StoreTransposed(const float* m16)
     m_Matrix._24 = m16[13];
     m_Matrix._34 = m16[14];
     m_Matrix._44 = m16[15];
-    m_Committed = 0;
+    m_Committed = false;
 }
 
 void Rp9TransformCache::LoadTransposed(float* out16) const

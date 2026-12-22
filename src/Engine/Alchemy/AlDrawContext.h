@@ -51,7 +51,7 @@ namespace AlchemyImpl
         unsigned short VertCount;
     private:
         unsigned short m_IndexCount;
-        unsigned char m_InBegin;
+        bool m_InBegin;
         // The original has a count of the primitives written here; nothing reads it.
     public:
         AlchemyVertex* LockedVerts;

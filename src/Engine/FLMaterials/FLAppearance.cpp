@@ -42,20 +42,20 @@ namespace
     // reads them.
     float s_DirectionalLightDir[3] = {0.0f, -1.0f, 0.0f};
     float s_DirectionalLightColor[3] = {1.0f, 1.0f, 1.0f};
-    unsigned char s_DirectionalLightEnabled = 0;
+    bool s_DirectionalLightEnabled = false;
 
     // The values of SetInstanceValue, keyed by instance id.
     std::map<int, void*> s_InstanceValues;
 
     // Options of DrawFadingShadows and DrawFixedShadows; nothing changes them.
-    unsigned char s_FadingShadowFadeAlpha = 1;
-    unsigned char s_FadingShadowScaleQuad = 1;
-    unsigned char s_FadingShadowAddExtent = 0;
-    unsigned char s_FadingShadowUseBounds = 1;
-    unsigned char s_FixedShadowFadeAlpha = 0;
-    unsigned char s_FixedShadowScaleQuad = 0;
-    unsigned char s_FixedShadowAddExtent = 1;
-    unsigned char s_FixedShadowUseBounds = 0;
+    bool s_FadingShadowFadeAlpha = true;
+    bool s_FadingShadowScaleQuad = true;
+    bool s_FadingShadowAddExtent = false;
+    bool s_FadingShadowUseBounds = true;
+    bool s_FixedShadowFadeAlpha = false;
+    bool s_FixedShadowScaleQuad = false;
+    bool s_FixedShadowAddExtent = true;
+    bool s_FixedShadowUseBounds = false;
 
     const unsigned long SHADOW_DRAW_RS[] = {
         D3DRS_LIGHTING, FALSE, D3DRS_SPECULARENABLE, FALSE, D3DRS_ALPHABLENDENABLE, TRUE,
@@ -100,7 +100,7 @@ namespace
     {
     public:
         CCameraBlob()
-            : m_Inner(nullptr), m_BackdropClip(0), m_OwnTransform(0), m_RefCount(1)
+            : m_Inner(nullptr), m_BackdropClip(false), m_OwnTransform(false), m_RefCount(1)
         {
             TransformSetIdentity(m_CameraTransform);
             TransformSetIdentity(m_ViewTransform);
@@ -143,7 +143,7 @@ namespace
         // Retail: 0x066fdc60
         virtual const Vector* DACOM_API GetPosition()
         {
-            if (m_OwnTransform != 0)
+            if (m_OwnTransform)
                 return &m_CameraTransform.translation;
             return m_Inner->GetPosition();
         }
@@ -153,7 +153,7 @@ namespace
         // Retail: 0x066fdc80
         virtual const Matrix* DACOM_API GetOrientation()
         {
-            if (m_OwnTransform != 0)
+            if (m_OwnTransform)
                 return &m_CameraTransform.rotation;
             return m_Inner->GetOrientation();
         }
@@ -171,7 +171,7 @@ namespace
         // Retail: 0x066fdcf0
         virtual float DACOM_API GetZNear()
         {
-            if (m_BackdropClip != 0)
+            if (m_BackdropClip)
                 return CAMERA_NEAR_CONST;
             return m_Inner->GetZNear();
         }
@@ -180,7 +180,7 @@ namespace
         // Retail: 0x066fdd10
         virtual float DACOM_API GetZFar()
         {
-            if (m_BackdropClip != 0)
+            if (m_BackdropClip)
                 return CAMERA_FAR_CONST;
             return m_Inner->GetZFar();
         }
@@ -193,7 +193,7 @@ namespace
         virtual double DACOM_API GetXScaleOverNear()
         {
             const float first = (float)(m_Inner->GetXScaleOverNear());
-            if (m_BackdropClip == 0)
+            if (!m_BackdropClip)
                 return first;
             return (double)(m_Inner->GetZNear()) * first;
         }
@@ -203,7 +203,7 @@ namespace
         virtual double DACOM_API GetYScaleOverNear()
         {
             const float first = (float)(m_Inner->GetYScaleOverNear());
-            if (m_BackdropClip == 0)
+            if (!m_BackdropClip)
                 return first;
             return (double)(m_Inner->GetZNear()) * first;
         }
@@ -225,7 +225,7 @@ namespace
         // Retail: 0x066fddf0
         virtual int DACOM_API ClassifySphere(const Vector* center, float radius)
         {
-            if (m_BackdropClip == 0)
+            if (!m_BackdropClip)
                 return m_Inner->ClassifySphere(center, radius);
 
             const float zNear = GetZNear();
@@ -265,12 +265,12 @@ namespace
         // Retail: 0x066fdca0
         virtual const Transform* DACOM_API GetViewTransform()
         {
-            if (m_OwnTransform != 0)
+            if (m_OwnTransform)
                 return &m_ViewTransform;
             return m_Inner->GetViewTransform();
         }
 
-        void BindArg(void* camera, unsigned char backdropClip, unsigned char ownTransform)
+        void BindArg(void* camera, bool backdropClip, bool ownTransform)
         {
             m_Inner = static_cast<ICamera*>(camera);
             m_BackdropClip = backdropClip;
@@ -280,12 +280,12 @@ namespace
         void ClearArg()
         {
             m_Inner = nullptr;
-            m_OwnTransform = 0;
+            m_OwnTransform = false;
         }
 
-        void SetBackdropClip(unsigned char value) { m_BackdropClip = value; }
-        unsigned char BackdropClip() const { return m_BackdropClip; }
-        unsigned char OwnTransform() const { return m_OwnTransform; }
+        void SetBackdropClip(bool value) { m_BackdropClip = value; }
+        bool BackdropClip() const { return m_BackdropClip; }
+        bool OwnTransform() const { return m_OwnTransform; }
         Transform* ViewTransform() { return &m_ViewTransform; }
         Vector* SidePlaneX() { return &m_SidePlaneX; }
         Vector* SidePlaneY() { return &m_SidePlaneY; }
@@ -327,9 +327,9 @@ namespace
     private:
         ICamera* m_Inner;
         // Backdrop draw: fixed near 1 / far 200000, scales times ZNear, own frustum test.
-        unsigned char m_BackdropClip;
+        bool m_BackdropClip;
         // Starsphere draw: position / orientation / view come from the transforms below.
-        unsigned char m_OwnTransform;
+        bool m_OwnTransform;
         Transform m_CameraTransform;
         Transform m_ViewTransform;   // inverse of m_CameraTransform
         Vector m_SidePlaneX;         // unit normal of the left/right frustum planes
@@ -496,8 +496,8 @@ namespace
         Genresult EngineInitialize();
 
         IDAComponent* GetOuter() const { return m_Outer; }
-        Genresult DrawShadowLike(unsigned char fadeAlpha, unsigned char scaleQuad,
-                                 unsigned char addExtent, unsigned char useBounds, void* camera,
+        Genresult DrawShadowLike(bool fadeAlpha, bool scaleQuad,
+                                 bool addExtent, bool useBounds, void* camera,
                                  void* shadowInstances, void* shadowCount, void* param8);
 
     private:
@@ -747,7 +747,7 @@ namespace
     // Retail: 0x066fe1f0
     Genresult DACOM_API CFLAppearanceBase::SetDirectionalLight(const float* direction, const float* color)
     {
-        s_DirectionalLightEnabled = 1;
+        s_DirectionalLightEnabled = true;
         CopyVec3(s_DirectionalLightDir, direction);
         CopyVec3(s_DirectionalLightColor, color);
         return GR_OK;
@@ -979,8 +979,8 @@ namespace
 
     // Shadow quads use depth bias with depth writes disabled. A device without bias support fails
     // this pass even for an empty instance list.
-    Genresult CFLAppearanceBase::DrawShadowLike(unsigned char fadeAlpha, unsigned char scaleQuad,
-                                                unsigned char addExtent, unsigned char useBounds,
+    Genresult CFLAppearanceBase::DrawShadowLike(bool fadeAlpha, bool scaleQuad,
+                                                bool addExtent, bool useBounds,
                                                 void* camera, void* shadowInstances,
                                                 void* shadowCount, void* param8)
     {

@@ -269,7 +269,7 @@ namespace AlchemyImpl
         if (GetFirstInstanceParticle() == nullptr)
             return GR_OK;
 
-        if (g_Defaults.UseMaterialBatcher != 0)
+        if (g_Defaults.UseMaterialBatcher)
         {
             EnqueueAppearanceToList(BATCH_LIST_BEAM, this);
             return GR_OK;

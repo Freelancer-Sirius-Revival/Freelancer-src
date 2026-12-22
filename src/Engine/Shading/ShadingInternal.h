@@ -81,11 +81,11 @@ inline unsigned long PixelFormatAlphaBits(int formatIndex)
     return PixelFormatGetDesc(formatIndex)->Alpha.Bits;
 }
 
-inline unsigned char PixelFormatHasAlpha(int formatIndex)
+inline bool PixelFormatHasAlpha(int formatIndex)
 {
     if (formatIndex < 0 || formatIndex > TEXTURE_FORMAT_DXT5)
-        return (unsigned char)PixelFormatGetDesc(0)->HasAlpha;
-    return (unsigned char)PixelFormatGetDesc(formatIndex)->HasAlpha;
+        return PixelFormatGetDesc(0)->HasAlpha != 0;
+    return PixelFormatGetDesc(formatIndex)->HasAlpha != 0;
 }
 
 inline void PipeSetTss(IRenderPipeline* pipeline, unsigned long stage, unsigned long type,
@@ -175,7 +175,7 @@ struct TexBlock
     unsigned long Flags;
     unsigned long AddressU;
     unsigned long AddressV;
-    unsigned char SkipResolve;
+    bool SkipResolve;
 
     // Run for every element by the vector delete of a material's block array.
     ~TexBlock()

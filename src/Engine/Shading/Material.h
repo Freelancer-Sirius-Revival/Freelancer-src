@@ -84,8 +84,8 @@ protected:
     TexBlock* m_TexBlocks;
     unsigned long m_TexCount;
     D3DMATERIAL8 m_Material;       // Diffuse.a is the opacity
-    unsigned char m_AlphaBlend;   // "Oc"
-    unsigned char m_AlphaTest;
+    bool m_AlphaBlend;   // "Oc"
+    bool m_AlphaTest;
 
     CMaterial();
 
@@ -256,7 +256,7 @@ private:
     float m_FadeOff;                  // ATMOSPHERE_FADE_OFF, default 1.0
     float m_Alpha;                    // ATMOSPHERE_ALPHA, default 0.75
     float m_Scale;                    // ATMOSPHERE_SCALE, default about 1.025
-    unsigned char m_AtmosphereReady;
+    bool m_AtmosphereReady;
 
 protected:
     CAtmosphereMaterial();

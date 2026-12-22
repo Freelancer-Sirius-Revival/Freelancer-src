@@ -209,14 +209,14 @@ namespace AlchemyImpl
           m_LastEmitTime(0.0f),
           m_Pressure(0.0f),
           m_InitLifeSpan(0.0f),
-          m_ResetEmitHistory(1),
+          m_ResetEmitHistory(true),
           m_EmitFraction(0.0f)
     {
         m_PrevNodePos = {0.0f, 0.0f, 0.0f};
         // Identity rotation, zero translation.
         FillIdentity3X3(&m_EmitterXform.rotation);
         m_EmitterXform.translation = {0.0f, 0.0f, 0.0f};
-        m_IsEmitterNode = 1;
+        m_IsEmitterNode = true;
     }
 
     // Retail: 0x06245ad0
@@ -291,7 +291,7 @@ namespace AlchemyImpl
             if (appearance != nullptr)
                 appearance->AddRef();
         }
-        m_ResetEmitHistory = 1;
+        m_ResetEmitHistory = true;
         if (m_AssociatedAppearance != nullptr)
             AsFXNode(m_AssociatedAppearance)->AddEmitterRef();
         return GR_OK;
@@ -343,9 +343,9 @@ namespace AlchemyImpl
 
         // First frame after construction / re-association: InitialParticles is
         // added (unsigned) and the previous position reset to the current translation.
-        if (m_ResetEmitHistory != 0)
+        if (m_ResetEmitHistory)
         {
-            m_ResetEmitHistory = 0;
+            m_ResetEmitHistory = false;
             emitCount =
                 (long)((unsigned long)emitCount + set->InitialParticles);
             m_PrevNodePos = m_NodeWorldXform.translation;

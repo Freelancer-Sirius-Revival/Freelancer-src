@@ -396,7 +396,7 @@ namespace AlchemyImpl
             return false;
         }
 
-        m_InBegin = 1;
+        m_InBegin = true;
         g_DrawVBHandle = g_InitializedAlchemy->GetVertexBufferHandle();
         m_Prim = primitive;
         m_IndexCount = 0;
@@ -418,7 +418,7 @@ namespace AlchemyImpl
     // Retail: 0x06241070
     unsigned long AlDrawContext::End()
     {
-        if (m_InBegin == 0)
+        if (!m_InBegin)
         {
             FdumpDrawContextError(__FILE__, __LINE__, MSG_END_BEFORE_BEGIN);
             return 0;
@@ -435,7 +435,7 @@ namespace AlchemyImpl
             FdumpDrawContextError(__FILE__, __LINE__, MSG_MORE_INDICES);
             m_IndexCount = 0;
         }
-        m_InBegin = 0;
+        m_InBegin = false;
         return m_IndexCount;
     }
 
@@ -445,7 +445,7 @@ namespace AlchemyImpl
     // Retail: 0x06241180
     Genresult AlDrawContext::Draw()
     {
-        if (m_InBegin != 0)
+        if (m_InBegin)
         {
             FdumpDrawContextError(__FILE__, __LINE__, MSG_END_BEFORE_DRAW);
             return GR_GENERIC;

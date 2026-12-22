@@ -1048,8 +1048,8 @@ CMaterial::CMaterial()
       m_TexCount(0),
       // Diffuse and ambient white and opaque; specular, emissive and power zero.
       m_Material{{1.0f, 1.0f, 1.0f, 1.0f}, {1.0f, 1.0f, 1.0f, 1.0f}, {}, {}, 0.0f},
-      m_AlphaBlend(0),
-      m_AlphaTest(0)
+      m_AlphaBlend(false),
+      m_AlphaTest(false)
 {
 }
 
@@ -1065,7 +1065,7 @@ CSinglePassMaterial::~CSinglePassMaterial() noexcept(false)
 
 CDcDtEtMaterial::CDcDtEtMaterial() : m_SecondaryTextureEnabled(true) {}
 
-CAtmosphereMaterial::CAtmosphereMaterial() : m_FadeOff(1.0f), m_Alpha(0.75f), m_AtmosphereReady(0)
+CAtmosphereMaterial::CAtmosphereMaterial() : m_FadeOff(1.0f), m_Alpha(0.75f), m_AtmosphereReady(false)
 {
     m_Scale = 1.025f;
 }
@@ -1174,7 +1174,7 @@ Genresult CMaterial::InitializeOwnedSchema()
                 m_TexBlocks[index].Flags = WRAP_MODE_COORD_SET_0;
                 m_TexBlocks[index].AddressU = 0;
                 m_TexBlocks[index].AddressV = 0;
-                m_TexBlocks[index].SkipResolve = 0;
+                m_TexBlocks[index].SkipResolve = false;
             }
         }
     }
@@ -1691,8 +1691,8 @@ Genresult DACOM_API CDetailMapMaterial::ApplyVerify(void* /*context*/, float /*e
 Genresult DACOM_API CAtmosphereMaterial::ApplyVerify(void* /*context*/, float /*extra*/)
 {
     Setup();
-    const unsigned char savedReady = m_AtmosphereReady;
-    m_AtmosphereReady = 1;
+    const bool savedReady = m_AtmosphereReady;
+    m_AtmosphereReady = true;
     Bind(nullptr);
     m_AtmosphereReady = savedReady;
     const Genresult result = m_Pipeline->VerifyState();
@@ -1727,11 +1727,11 @@ Genresult DACOM_API CAtmosphereMaterial::ResolveTextures(float /*delta*/)
         TexBlock& entry = m_TexBlocks[index];
         if (entry.TextureID == NO_TEXTURE_PLAYBACK)
             entry.Frame.Handle = nullptr;
-        else if (entry.SkipResolve == 0)
+        else if (!entry.SkipResolve)
             m_TexLib->GetFrame(entry.TextureID, TEXTURE_FRAME_CURRENT, &entry.Frame);
     }
     // The readiness comes from global record 1's value, not its active flag.
-    m_AtmosphereReady = GetMaterialGlobalRecordValue(MATERIAL_RECORD_ATMOSPHERE) >= 1 ? 1 : 0;
+    m_AtmosphereReady = GetMaterialGlobalRecordValue(MATERIAL_RECORD_ATMOSPHERE) >= 1;
     return GR_OK;
 }
 
@@ -1747,7 +1747,7 @@ Genresult DACOM_API CMaterial::ResolveTextures(float /*delta*/)
             entry->Frame.Handle = nullptr;
             continue;
         }
-        if (entry->SkipResolve != 0)
+        if (entry->SkipResolve)
             continue;
         m_TexLib->GetFrame(entry->TextureID, TEXTURE_FRAME_CURRENT, &entry->Frame);
     }
@@ -1771,7 +1771,7 @@ Genresult DACOM_API CSinglePassMaterial::Bind(MaterialSubmitContext* context)
     BindDetailTexture(m_Pipeline, m_TexBlocks[0], 0);
     ApplyDetailTable(m_Pipeline, SINGLE_PASS_TSS_DIFFUSE, true, 0);
     ApplyDetailTable(m_Pipeline, SINGLE_PASS_TSS_DISABLE, true, 1);
-    ApplyDetailTable(m_Pipeline, m_AlphaBlend != 0 ? SINGLE_PASS_RS_BLEND :
+    ApplyDetailTable(m_Pipeline, m_AlphaBlend ? SINGLE_PASS_RS_BLEND :
                      SINGLE_PASS_RS_OPAQUE, false, 0);
     if (m_MatAnim == nullptr)
         return GR_OK;
@@ -1826,7 +1826,7 @@ Genresult DACOM_API CNebulaMaterial::Bind(MaterialSubmitContext* context)
 // Retail: 0x06eb2b40
 Genresult DACOM_API CAtmosphereMaterial::Bind(MaterialSubmitContext* /*context*/)
 {
-    if (m_AtmosphereReady == 0)
+    if (!m_AtmosphereReady)
         return GR_OK;
     m_Pipeline->SetMaterial(&m_Material);
     TexBlock* block = &m_TexBlocks[0];
@@ -2120,7 +2120,7 @@ Genresult CMaterial::SubmitBackFacePass(MaterialSubmitContext* submitContext, un
 Genresult CAtmosphereMaterial::SubmitAtmosphereLock(MaterialSubmitContext* context, unsigned long primType, unsigned long start,
                                           unsigned long count, unsigned long ibStart, unsigned long indexSpan)
 {
-    if (m_AtmosphereReady == 0)
+    if (!m_AtmosphereReady)
         return GR_OK;
     MaterialSubmitContext* submitContext = context;
     const RpVertexSrcDesc* source = submitContext->SourceVertices;
@@ -2303,7 +2303,7 @@ Genresult DACOM_API CSinglePassMaterial::Submit(MaterialSubmitContext* context, 
                                                 unsigned long count, unsigned long ibStart, unsigned long indexSpan,
                                                 unsigned long flags)
 {
-    const bool setAlphaTest = m_AlphaTest != 0 && (flags & MATERIAL_SUBMIT_NO_ALPHA_TEST) == 0;
+    const bool setAlphaTest = m_AlphaTest && (flags & MATERIAL_SUBMIT_NO_ALPHA_TEST) == 0;
     int savedAlphaRef;
     int savedAlphaFunc;
     int savedAlphaTest;
@@ -2782,7 +2782,7 @@ Genresult __thiscall CMaterial::InitializeFromDescriptor(void* /*desc*/)
 // Retail: 0x06eb2b10
 Genresult __thiscall CAtmosphereMaterial::InitializeFromDescriptor(void* /*desc*/)
 {
-    m_AtmosphereReady = 1;
+    m_AtmosphereReady = true;
     return GR_OK;
 }
 
@@ -2803,7 +2803,7 @@ Genresult __thiscall CMaterial::Setup()
         const int previousID = block->TextureID;
         block->Frame.Handle = nullptr;
         block->TextureID = NO_TEXTURE_PLAYBACK;
-        block->SkipResolve = 1;
+        block->SkipResolve = true;
         bool suppressNotice = true;
         if (block->Name != nullptr)
         {
@@ -2814,9 +2814,9 @@ Genresult __thiscall CMaterial::Setup()
             {
                 int frameCount;
                 library->GetFrameCount(record, &frameCount);
-                block->SkipResolve = frameCount == 1 ? 1 : 0;
+                block->SkipResolve = frameCount == 1;
                 if (library->CreatePlaybackGroup(record, &block->TextureID) >= 0 &&
-                    block->SkipResolve != 0)
+                    block->SkipResolve)
                 {
                     library->GetFrame(block->TextureID, 0, &block->Frame);
                 }
@@ -2835,9 +2835,9 @@ Genresult __thiscall CMaterial::Setup()
                   __FILE__, __LINE__, m_InstanceName, m_TexBlocks[index].Name);
     }
     // Only an ordered Opacity < 1 blends; NaN does not.
-    m_AlphaBlend = m_Material.Diffuse.a < 1.0f ? 1 : 0;
-    m_AlphaTest = 0;
-    if (m_AlphaBlend != 0)
+    m_AlphaBlend = m_Material.Diffuse.a < 1.0f;
+    m_AlphaTest = false;
+    if (m_AlphaBlend)
         return GR_OK;
     int formatIndex = 0; // the first entry of the format table
     RpTextureHandle* const handle = m_TexBlocks[0].Frame.Handle;
@@ -2845,10 +2845,10 @@ Genresult __thiscall CMaterial::Setup()
         return GR_OK;
     if (m_Pipeline->GetTextureFormat(handle, &formatIndex) < 0)
         return GR_OK;
-    m_AlphaTest = PixelFormatAlphaBits(formatIndex) == 1 ? 1 : 0;
+    m_AlphaTest = PixelFormatAlphaBits(formatIndex) == 1;
     const bool hasAlpha = (formatIndex >= TEXTURE_FORMAT_DXT1 && formatIndex <= TEXTURE_FORMAT_DXT5) ||
-                           PixelFormatHasAlpha(formatIndex) != 0;
-    m_AlphaBlend = hasAlpha && m_AlphaTest == 0 ? 1 : 0;
+                           PixelFormatHasAlpha(formatIndex);
+    m_AlphaBlend = hasAlpha && !m_AlphaTest;
     return GR_OK;
 }
 
@@ -3366,8 +3366,8 @@ MaterialParamTarget __thiscall CSinglePassMaterial::GetParameterAddress(unsigned
 void CMaterial::ApplyOcFlag()
 {
     const bool opacityBlend = (m_Material.Diffuse.a < 1.0f);
-    m_AlphaBlend = opacityBlend ? 1 : 0;
-    m_AlphaTest = 0;
+    m_AlphaBlend = opacityBlend;
+    m_AlphaTest = false;
     if (opacityBlend)
         return;
     RpTextureHandle* const handle = m_TexBlocks[0].Frame.Handle;
@@ -3378,12 +3378,9 @@ void CMaterial::ApplyOcFlag()
     const Genresult result = m_Pipeline->GetTextureFormat(handle, &formatIndex);
     if (result < 0)
         return;
-    m_AlphaTest = (PixelFormatAlphaBits(formatIndex) == 1) ? 1 : 0;
+    m_AlphaTest = PixelFormatAlphaBits(formatIndex) == 1;
     const bool dxtRange =
         (formatIndex >= TEXTURE_FORMAT_DXT1 && formatIndex <= TEXTURE_FORMAT_DXT5);
-    const bool hasAlpha = dxtRange || (PixelFormatHasAlpha(formatIndex) != 0);
-    if (hasAlpha && m_AlphaTest == 0)
-        m_AlphaBlend = 1;
-    else
-        m_AlphaBlend = 0;
+    const bool hasAlpha = dxtRange || PixelFormatHasAlpha(formatIndex);
+    m_AlphaBlend = hasAlpha && !m_AlphaTest;
 }

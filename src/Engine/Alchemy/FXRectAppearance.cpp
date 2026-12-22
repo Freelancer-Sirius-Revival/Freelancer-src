@@ -155,7 +155,7 @@ namespace AlchemyImpl
         if (m_InstanceListHead == nullptr)
             return GR_OK;
 
-        if (g_Defaults.UseMaterialBatcher != 0)
+        if (g_Defaults.UseMaterialBatcher)
         {
             EnqueueAppearanceToList(BATCH_LIST_RECT, this);
             return GR_OK;

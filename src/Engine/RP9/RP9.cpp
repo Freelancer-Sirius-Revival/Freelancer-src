@@ -3183,7 +3183,7 @@ Genresult DACOM_API CDirectX9::SetModelview(const Transform* m12)
         m_Transforms.World.StoreAffine(m12);
     }
 
-    if (m_Transforms.View.GetApplyMarker() != 0)
+    if (m_Transforms.View.GetApplyMarker())
         return GR_OK;
 
     const Transform identity12 = {Matrix(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f),
@@ -3323,7 +3323,7 @@ Genresult DACOM_API CDirectX9::SetLookat(float eyeX, float eyeY, float eyeZ, flo
         MulZFlip12(&flipped, xform12);
         m_Transforms.World.StoreAffine(&flipped);
         // Only while the view's apply marker is clear: VIEW = identity, unflipped.
-        if (m_Transforms.View.GetApplyMarker() == 0)
+        if (!m_Transforms.View.GetApplyMarker())
         {
             const Transform identity12 = {Matrix(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f),
                                           {0.0f, 0.0f, 0.0f}};
@@ -3467,7 +3467,7 @@ Genresult DACOM_API CDirectX9::GetLightEnable(void* handle, int* outEnable)
     if (ready != GR_OK)
         return ready;
     *outEnable = m_LightManager.GetEnable(
-                                (unsigned long)(uintptr_t)handle);
+                                (unsigned long)(uintptr_t)handle) ? 1 : 0;
     return GR_OK;
 }
 

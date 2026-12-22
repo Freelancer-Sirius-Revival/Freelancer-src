@@ -24,7 +24,7 @@ namespace AlchemyImpl
         unsigned long OrientedPoolSize;
         unsigned long DustPoolSize;
         unsigned long BeamPoolSize;
-        unsigned char UseMaterialBatcher;
+        bool UseMaterialBatcher;
     };
 
     // An item pool: the items, one {Next, Prev} link per item, and the used and free chains

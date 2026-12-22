@@ -188,14 +188,14 @@ struct Rp9TransformCache
     void LoadTransposed(float* matrix) const;
 
     void SetMatrix(const D3DMATRIX& value) { m_Matrix = value; }
-    void ClearCommitted() { m_Committed = 0; }
-    unsigned char GetApplyMarker() const { return m_ApplyMarker; }
-    void MarkApplied() { m_ApplyMarker = 1; }
+    void ClearCommitted() { m_Committed = false; }
+    bool GetApplyMarker() const { return m_ApplyMarker; }
+    void MarkApplied() { m_ApplyMarker = true; }
 
 private:
     D3DMATRIX m_Matrix;
-    unsigned char m_Committed;
-    unsigned char m_ApplyMarker; // combined apply sets this; device submission clears it
+    bool m_Committed;
+    bool m_ApplyMarker; // combined apply sets this; device submission clears it
 };
 
 struct Rp9DeviceStateCaches
@@ -235,7 +235,7 @@ struct Rp9LightManager
     void Initialize();
     int FindOrCreate(unsigned long handle, const D3DLIGHT8* data);
     bool Remove(unsigned long handle);
-    unsigned char GetEnable(unsigned long handle);
+    bool GetEnable(unsigned long handle);
     bool Update(unsigned long handle);
     bool SetEnable(unsigned long handle, int enable);
     void Reset();
