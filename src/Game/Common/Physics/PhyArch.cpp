@@ -136,8 +136,6 @@ void PhyArch::Part::Clear()
     HardpointIDs.clear();
 }
 
-// Add parts as their chunks arrive. A duplicate replaces the old part, and an error leaves
-// any parts already read in the map.
 // Helpers local to this file.
 namespace
 {
@@ -161,6 +159,8 @@ namespace
     }
 } // namespace
 
+// Add parts as their chunks arrive. A duplicate replaces the old part, and an error leaves
+// any parts already read in the map.
 // Retail: 0x0627fc80
 bool __cdecl PhyArch::LoadSurfaces(char const* surPath, std::map<unsigned int, Part>& parts)
 {

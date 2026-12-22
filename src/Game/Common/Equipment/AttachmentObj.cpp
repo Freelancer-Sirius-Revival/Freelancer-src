@@ -71,12 +71,6 @@ namespace
         return range;
     }
 
-    // Connects childInst's childHP to
-    // parentInst's parentHP. When both hardpoints are revolute (JOINT_TYPE_REV) it builds a revolute
-    // joint (narrower of the two limit ranges, orientation = parent * child, axis = child axis in
-    // that frame) through IEngine::CreateJoint; otherwise IHardpoint::ConnectHardpoints. Returns
-    // the child's IEngine::GetInstanceRelative block, or null when either archetype or
-    // hardpoint lookup fails. Both archetype handles are released, also when they are -1.
     void CreateRevoluteAttachmentJoint(long parentInst, long childInst,
                                        HardpointInfo parentData, HardpointInfo childData)
     {
@@ -130,6 +124,12 @@ namespace
         DALib::g_Engine->CreateJoint(parentInst, childInst, &joint);
     }
 
+    // Connects childInst's childHP to
+    // parentInst's parentHP. When both hardpoints are revolute (JOINT_TYPE_REV) it builds a revolute
+    // joint (narrower of the two limit ranges, orientation = parent * child, axis = child axis in
+    // that frame) through IEngine::CreateJoint; otherwise IHardpoint::ConnectHardpoints. Returns
+    // the child's IEngine::GetInstanceRelative block, or null when either archetype or
+    // hardpoint lookup fails. Both archetype handles are released, also when they are -1.
     // Retail: 0x062940c0
     EngineJointBlock* ConnectAttachedHardpoints(long parentInst, char const* parentHP, long childInst,
                                                  char const* childHP)

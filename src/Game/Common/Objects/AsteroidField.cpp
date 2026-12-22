@@ -76,7 +76,11 @@ namespace
     };
 
     DecompExtended::Registration s_AsteroidFieldKeysRegistration(ASTEROID_FIELD_KEYS);
+} // namespace
 
+// Helpers local to this file.
+namespace
+{
     // Logs a key of [Exclusion Zones] that has no zone to apply to: no exclusion line came
     // before it in the section, or the zone of that line does not exist.
     void LogExclusionKeyWithoutZone(INIReader& reader)

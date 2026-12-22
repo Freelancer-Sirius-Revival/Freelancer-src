@@ -41,7 +41,7 @@ namespace
 // Helpers local to this file.
 namespace
 {
-    // The four direction arms of CBreakAwayIdea::Update rotate each row of m_BreakFrame in
+    // The four direction arms of CBreakAwayIdea::DrawBreakFrame rotate each row of m_BreakFrame in
     // one component pair by +/-2*pi/3. Both outputs use the old values of both operands,
     // hence the locals. Cosine, sine and the products stay in double, as x87 keeps them;
     // only the two stores per row round to float.

@@ -62,30 +62,6 @@ CBaseFollowerBehavior::~CBaseFollowerBehavior()
 {
 }
 
-// The per-tick body of the whole CBaseFollowerBehavior subtree; no subclass overrides it.
-// IBehaviorManager::UpdateBehaviorTick stores the tick delta in m_DeltaTime first.
-//
-// In order:
-//   1. Abort without an owner; return busy while m_LeaderLeftSystem is set.
-//   2. Re-point m_LeadWatcher at the leader the formation-leader state currently names.
-//   3. Skip the whole validation block unless the own ship's interface reports IsPlayer().
-//   4. Validate the watched leader: it must exist; in multiplayer, if both the owner and the
-//      leader are player ships they must share a non-zero group id; its type bits must have
-//      something in OBJ_SHIP_MASK and nothing in OBJ_CAPITAL; its GetBehaviorID() must not be
-//      BEHAVIOR_FOLLOW or BEHAVIOR_LAUNCH; and walking its follow/formation leader chain must
-//      not come back round to the owner. Every failure aborts.
-//   5. If the leader has a pending dock target, commit the match-throttle and face ideas and
-//      return running.
-//   6. Run the Goto delegate while m_PlayerCatchUp is set and the leader is distant and slow,
-//      and the Dock delegate while m_DockDelegateActive is set; either may end the tick with its
-//      own result.
-//   7. Otherwise read the current directive order, and either hand it to the Dock delegate as
-//      a pub::AI::CDirectiveDockOp, or, when already inside the dock candidate's physical
-//      radius, commit it through the owner's GoTradelane.
-//   8. With nothing pending at all, choose between the subclass's UpdateFollowerSteering() and
-//      the formation-exit manoeuvre UpdateFormationExit on the follower directive gate, the
-//      formation exit time and the personality's ForceAttackFormation.
-//
 bool CBaseFollowerBehavior::ValidatePlayerLeader(IObjRW* owner)
 {
     IObjRW* node = WatchedObject(m_LeadWatcher);
@@ -257,6 +233,30 @@ bool CBaseFollowerBehavior::UpdateTradeLaneOrder(IObjRW* owner, FollowerDirectiv
     return true;
 }
 
+// The per-tick body of the whole CBaseFollowerBehavior subtree; no subclass overrides it.
+// IBehaviorManager::UpdateBehaviorTick stores the tick delta in m_DeltaTime first.
+//
+// In order:
+//   1. Abort without an owner; return busy while m_LeaderLeftSystem is set.
+//   2. Re-point m_LeadWatcher at the leader the formation-leader state currently names.
+//   3. Skip the whole validation block unless the own ship's interface reports IsPlayer().
+//   4. Validate the watched leader: it must exist; in multiplayer, if both the owner and the
+//      leader are player ships they must share a non-zero group id; its type bits must have
+//      something in OBJ_SHIP_MASK and nothing in OBJ_CAPITAL; its GetBehaviorID() must not be
+//      BEHAVIOR_FOLLOW or BEHAVIOR_LAUNCH; and walking its follow/formation leader chain must
+//      not come back round to the owner. Every failure aborts.
+//   5. If the leader has a pending dock target, commit the match-throttle and face ideas and
+//      return running.
+//   6. Run the Goto delegate while m_PlayerCatchUp is set and the leader is distant and slow,
+//      and the Dock delegate while m_DockDelegateActive is set; either may end the tick with its
+//      own result.
+//   7. Otherwise read the current directive order, and either hand it to the Dock delegate as
+//      a pub::AI::CDirectiveDockOp, or, when already inside the dock candidate's physical
+//      radius, commit it through the owner's GoTradelane.
+//   8. With nothing pending at all, choose between the subclass's UpdateFollowerSteering() and
+//      the formation-exit manoeuvre UpdateFormationExit on the follower directive gate, the
+//      formation exit time and the personality's ForceAttackFormation.
+//
 // Retail: 0x062cb700
 int CBaseFollowerBehavior::OnUpdate()
 {

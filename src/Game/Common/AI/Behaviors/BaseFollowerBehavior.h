@@ -63,7 +63,6 @@ private:
     bool UpdateTradeLaneOrder(IObjRW* owner, FollowerDirectiveOrder const& order, int& outResult);
 
 protected:
-
     // The ship being followed. OnUpdate re-points it every tick from the formation-leader state;
     // CFormationBehavior also sets it in OnEvaluateReadiness and UpdateFollowerSteering,
     // CFollowBehavior in OnApplyDirective from the directive op.
