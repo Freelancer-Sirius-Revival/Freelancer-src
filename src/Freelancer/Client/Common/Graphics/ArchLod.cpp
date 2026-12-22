@@ -68,9 +68,8 @@ namespace Archetype
 
         DecompExtended::Registration s_ArchLODKeysRegistration(ARCH_LOD_KEYS);
 
-        // The range scale is a double constant.
         static float const ARCH_LOD_FAR_CUTOFF = 15000.0f;
-        static double const ARCH_LOD_RANGE_SCALE = 0.700208;
+        static float const ARCH_LOD_RANGE_SCALE = 0.700208f;
 
         // Fewer LODranges than this reset the node's MinSpecLOD.
         const unsigned MIN_RANGES_FOR_MIN_SPEC_LOD = 3;
@@ -84,13 +83,13 @@ namespace Archetype
             return node;
         }
 
-        // Give the levels below the cap the ranges (0, 0) and return their count. An ordered
-        // negative next range warns and stops there.
+        // Give the levels below the cap the ranges (0, 0) and return their count. A negative
+        // next range warns and stops there.
         int DisableTopLevels(ArchetypeIndex meshHandle, float const* ranges, int cap)
         {
             for (int index = 0; index < cap; ++index)
             {
-                if ((double)ranges[index + 1] < 0.0)
+                if (ranges[index + 1] < 0.0f)
                 {
                     g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s",
                           __FILE__, __LINE__,
@@ -142,49 +141,40 @@ namespace Archetype
                 return 1;
             float const* const raw = match->Ranges;
 
-            // The first "previous" range is stored as a float; the cap is clamped (signed) to
-            // the level count.
-            float priorScaled = (float)((double)raw[0] *
-                                                   (double)ctx->DistanceScale *
-                                                   ARCH_LOD_RANGE_SCALE);
+            // The cap is clamped (signed) to the level count.
+            float priorScaled = raw[0] * ctx->DistanceScale * ARCH_LOD_RANGE_SCALE;
             int cap = ctx->MinSpecCap;
             if (cap > lodCount)
                 cap = lodCount;
 
-            // Both compares are false when unordered (x87). A mesh with more than eight levels (a
-            // modded model) is tested on the last range slot, Ranges[8].
+            // A mesh with more than eight levels (a modded model) is tested on the last range
+            // slot, Ranges[8].
             int const farSlot = lodCount < MAX_LOD_RANGES ? lodCount : MAX_LOD_RANGES;
-            bool farClamp = false;
-            if ((double)raw[farSlot] < (double)ARCH_LOD_FAR_CUTOFF &&
-                (double)s_ArchLODScale * (double)raw[farSlot] >
-                    (double)ARCH_LOD_FAR_CUTOFF)
-                farClamp = true;
+            bool const farClamp = raw[farSlot] < ARCH_LOD_FAR_CUTOFF &&
+                                  raw[farSlot] * s_ArchLODScale > ARCH_LOD_FAR_CUTOFF;
 
             int const applied = DisableTopLevels(meshHandle, raw, cap);
 
             if (applied >= lodCount)
                 return 1;
 
-            // Unordered is not greater; the maximum is copied as a dword.
-            if ((double)raw[applied] > (double)ctx->MaxDistance)
+            if (raw[applied] > ctx->MaxDistance)
                 ctx->MaxDistance = raw[applied];
 
-            // Every remaining level I takes the NEXT range, R = range[I + 1]; a negative or
-            // unordered one ends the walk. With the far clamp, R becomes I + 15000 (kept in
-            // double, as on the x87 stack). The current range is the next "previous".
+            // Every remaining level I takes the NEXT range, R = range[I + 1]; a negative one ends
+            // the walk. With the far clamp, R becomes I + 15000. The current range is the next
+            // "previous".
             int index = applied;
             do
             {
-                double range = (double)raw[index + 1];
-                if (!(range >= 0.0))
+                float range = raw[index + 1];
+                if (range < 0.0f)
                     return 1;
-                if (farClamp &&
-                    range * (double)ctx->DistanceScale >
-                        (double)ARCH_LOD_FAR_CUTOFF)
-                    range = (double)index + (double)ARCH_LOD_FAR_CUTOFF;
-                float const currentScaled = (float)(ARCH_LOD_RANGE_SCALE * range);
-                if (range > (double)ctx->MaxDistance)
-                    ctx->MaxDistance = (float)range;
+                if (farClamp && range * ctx->DistanceScale > ARCH_LOD_FAR_CUTOFF)
+                    range = index + ARCH_LOD_FAR_CUTOFF;
+                float const currentScaled = range * ARCH_LOD_RANGE_SCALE;
+                if (range > ctx->MaxDistance)
+                    ctx->MaxDistance = range;
                 DALib::g_Renderer->SetArchetypeLODRange(meshHandle, index, priorScaled, currentScaled);
                 DALib::g_Renderer->SetArchetypeRootLODSelection(meshHandle, reinterpret_cast<void*>(-1),
                                         (unsigned long)ctx->SolarOrShip);
@@ -204,8 +194,8 @@ namespace Archetype
             float const result = NO_LOD_PICK;
 
             // A blend source that is neither null nor the list itself, with a list: every node
-            // takes the source's ranges up to the first negative or unordered one, at most
-            // eight, copied as dwords, then LOD_RANGES_END in the slot after the last copied one.
+            // takes the source's ranges up to the first negative one, at most eight, then
+            // LOD_RANGES_END in the slot after the last copied one.
             if (blendSource != nullptr && lodHead != nullptr && blendSource != lodHead->Ranges)
             {
                 LODNode* node = lodHead;
@@ -214,7 +204,7 @@ namespace Archetype
                     int i = 0;
                     while (i < MAX_LOD_RANGES)
                     {
-                        if (!((double)blendSource[i] >= 0.0))
+                        if (blendSource[i] < 0.0f)
                             break;
                         node->Ranges[i] = blendSource[i];
                         i += 1;

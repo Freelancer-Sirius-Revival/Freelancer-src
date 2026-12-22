@@ -11,6 +11,8 @@
 #include "Space/Cameras/SpaceCamera.h"
 #include "OpenGL.h"
 
+#include <algorithm>
+
 // Helpers local to this file.
 namespace
 {
@@ -39,13 +41,10 @@ namespace
     ColorRGB s_FadeColour = {0.0f, 0.0f, 0.0f};
     const ColorRGB FADE_DEFAULT_COLOUR = {0.0f, 0.0f, 0.0f};
 
-    // The per-tick clamp is compared as the double 0.1 and stored as the float 0.1f.
-    const double MAX_FADE_STEP_COMPARE = 0.1;
+    // The longest step of one tick.
     const float MAX_FADE_STEP_SECONDS = 0.1f;
 
-    // IsFadeOpaque's threshold is the double 0.999; DrawFade's blend test compares against
-    // the float 0.999f.
-    const double FADE_OPAQUE_COMPARE = 0.999;
+    // The level from which IsFadeOpaque answers true and DrawFade draws without blending.
     const float FADE_OPAQUE_THRESHOLD = 0.999f;
 
     void ResetColourToDefault()
@@ -66,8 +65,7 @@ namespace
 // Retail: 0x00412010
 bool IsFadeOpaque()
 {
-    // Unordered answers false.
-    return (double)s_FadeLevel >= FADE_OPAQUE_COMPARE;
+    return s_FadeLevel >= FADE_OPAQUE_THRESHOLD;
 }
 
 // Retail: 0x00412030
@@ -164,7 +162,7 @@ void FadeInColoured(const float* colour3, float duration, bool startOpaque)
     s_FadeTarget = FADE_LEVEL_CLEAR;
     s_FadeAnimating = true;
     s_FadeSkipStep = true;
-    s_FadeSpeed = static_cast<float>(1.0 / (double)s_FadeDuration);
+    s_FadeSpeed = 1.0f / s_FadeDuration;
 }
 
 // Start from a clear screen with a default duration of one second.
@@ -182,7 +180,7 @@ void FadeOutColoured(const float* colour3, float duration)
     s_FadeTarget = FADE_LEVEL_COVERED;
     s_FadeAnimating = true;
     s_FadeSkipStep = true;
-    s_FadeSpeed = static_cast<float>(1.0 / (double)s_FadeDuration);
+    s_FadeSpeed = 1.0f / s_FadeDuration;
 }
 
 // Retail: 0x00412360
@@ -195,7 +193,7 @@ void UpdateFade(float deltaSeconds)
         s_FadeSkipStep = false;
         deltaSeconds = 0.0f;
     }
-    else if ((double)deltaSeconds > MAX_FADE_STEP_COMPARE)
+    else if (deltaSeconds > MAX_FADE_STEP_SECONDS)
     {
         deltaSeconds = MAX_FADE_STEP_SECONDS;
     }
@@ -203,40 +201,21 @@ void UpdateFade(float deltaSeconds)
     if (!s_FadeAnimating)
         return;
 
-    // Unordered compares take the falling branch.
+    // At the target the animation ends.
     if (s_FadeLevel < s_FadeTarget)
-    {
-        // One rounding at the store (x87).
-        s_FadeLevel = (float)((double)s_FadeSpeed * deltaSeconds + (double)s_FadeLevel);
-        if (!(s_FadeLevel >= s_FadeTarget))
-            return;
-        s_FadeLevel = s_FadeTarget;
+        s_FadeLevel = std::min<float>(s_FadeLevel + s_FadeSpeed * deltaSeconds, s_FadeTarget);
+    else
+        s_FadeLevel = std::max<float>(s_FadeLevel - s_FadeSpeed * deltaSeconds, s_FadeTarget);
+    if (s_FadeLevel == s_FadeTarget)
         s_FadeAnimating = false;
-        return;
-    }
-
-    // Equal or unordered stops the animation with the level left as it is.
-    if (!(s_FadeLevel > s_FadeTarget))
-    {
-        s_FadeAnimating = false;
-        return;
-    }
-
-    // One rounding at the store (x87).
-    s_FadeLevel = (float)((double)s_FadeLevel - (double)s_FadeSpeed * deltaSeconds);
-    if (!(s_FadeLevel <= s_FadeTarget))
-        return;
-    s_FadeLevel = s_FadeTarget;
-    s_FadeAnimating = false;
 }
 
 // Cover the camera viewport or the whole surface. Leave blending and culling as drawn.
 // Retail: 0x00412430
 void DrawFade(ICamera* cam)
 {
-    // A NaN level draws nothing.
     const float level = s_FadeLevel;
-    if (!(level > FADE_LEVEL_CLEAR))
+    if (level <= FADE_LEVEL_CLEAR)
         return;
 
     Win3DSetOrtho2D();

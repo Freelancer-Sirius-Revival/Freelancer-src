@@ -214,7 +214,7 @@ unsigned PartCacheEntry::BuildFromMesh(IMeshRead* mesh, Transform const* xform, 
         {
             float angle;
             std::memcpy(&angle, angles.Element(angleIndices.Data[pair]), sizeof(angle));
-            if ((double)angle <= WIRE_EDGE_MIN_ANGLE)
+            if (angle <= WIRE_EDGE_MIN_ANGLE)
                 break;
 
             acceptedIndices += 2;

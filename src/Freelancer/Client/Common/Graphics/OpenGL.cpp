@@ -24,9 +24,9 @@
 #include "Shading/Shading.h"
 #include "Render/Slots.h"      // Render::PipelineState
 #include "X86Math/X86Math.h"
-#include "Math/VectorX87.h"
 
-#include <math.h>
+#include <algorithm>
+#include <cmath>
 #include <string.h>
 
 // Types and helpers local to this file.
@@ -217,15 +217,8 @@ namespace
 
     int ScaleClampToByte(float component)
     {
-        // x87: the product stays double, ftol truncates, and the clamp comes afterwards, so it
-        // catches what the conversion produced, not what it was given.
-        const double scaled = (double)component * (double)COLOUR_BYTE_SCALE;
-        int value = (int)scaled;
-        if (value < 0)
-            value = 0;
-        else if (value > 0xff)
-            value = 0xff;
-        return value;
+        // The clamp comes after the conversion to int.
+        return std::clamp((int)(component * COLOUR_BYTE_SCALE), 0, 0xff);
     }
 
     // Draw the collected WIN3D_QUADS as triangles: each quad becomes (0,1,2) and (0,2,3); the run
@@ -327,11 +320,11 @@ void Win3DVertex3f(float x, float y, float z)
     if (s_IndexCount >= MAX_INDICES || s_VertexCount >= MAX_VERTICES)
     {
         // The vertex is dropped; a function-static rate limiter warns at most once per second
-        // of client time. Only a strictly greater gap warns (unordered skips).
+        // of client time.
         static float lastWarnTime = 0.0f;
         static float warnInterval = 1.0f;
         const double now = GetClientElapsedTime();
-        if (now - (double)lastWarnTime > (double)warnInterval)
+        if (now - lastWarnTime > warnInterval)
         {
             lastWarnTime = (float)now;
             g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: GL: %s\n",
@@ -989,11 +982,9 @@ void Win3DEnd()
 }
 
 // Constants local to this file.
+// Constants local to this file.
 namespace
 {
-    // The size of the two 256-entry tables, indexed 1..cols.
-    const int MAX_SPHERE_COLS = 256;
-
     // Win3DDrawWireSphere's point buffer: cols * rows points of three floats.
     const int WIRE_SPHERE_MAX_POINTS = 0x400;
 } // namespace
@@ -1001,44 +992,21 @@ namespace
 // Retail: 0x00422fe0
 void Win3DBuildSpherePoints(float* outPoints, float radius, int cols, int rows)
 {
-    float cosTable[MAX_SPHERE_COLS + 1];
-    float sinTable[MAX_SPHERE_COLS + 1];
-
-    // pi as a float and 2 pi widened from float, each step rounded to float.
-    const float phiStep = static_cast<float>((double)PI_FLOAT / (double)(rows - 1));
-    const float thetaStep = static_cast<float>((double)TWO_PI_FLOAT / (double)cols);
-
-    // x87: theta stays double for the whole loop; cos / sin of the unrounded angle are rounded
-    // to float.
-    double theta = 0.0;
-    for (int index = 1; index <= cols; ++index)
-    {
-        cosTable[index] = (float)cos(theta);
-        sinTable[index] = (float)sin(theta);
-        theta += (double)thetaStep;
-    }
-
-    // Phi the same way, one ring per row; Y and sin(phi) * Radius are rounded once per ring.
-    if (rows <= 0)
-        return;
-
-    double phi = 0.0;
+    // One ring of cols points per row, from the pole at +y to the pole at -y.
     float* out = outPoints;
-    int rowsLeft = rows;
-    do
+    for (int row = 0; row < rows; ++row)
     {
-        const float y = static_cast<float>(cos(phi) * (double)radius);
-        const float sinPhiRadius = static_cast<float>(sin(phi) * (double)radius);
-        for (int index = 1; index <= cols; ++index)
+        float const phi = row * PI_FLOAT / (rows - 1);
+        float const ringRadius = std::sin(phi) * radius;
+        for (int col = 0; col < cols; ++col)
         {
-            out[1] = y;
-            out[0] = static_cast<float>((double)sinPhiRadius * (double)cosTable[index]);
-            out[2] = static_cast<float>((double)sinPhiRadius * (double)sinTable[index]);
+            float const theta = col * TWO_PI_FLOAT / cols;
+            out[0] = std::cos(theta) * ringRadius;
+            out[1] = std::cos(phi) * radius;
+            out[2] = std::sin(theta) * ringRadius;
             out += 3;
         }
-        --rowsLeft;
-        phi += (double)phiStep;
-    } while (rowsLeft != 0);
+    }
 }
 
 // Retail: 0x004230c0
@@ -1121,7 +1089,7 @@ namespace
     float s_FuzzyArcQuadScale = 1.2f;
 
     // The shortest radius, at the start or the end, Win3DDrawFuzzyArc draws.
-    const double FUZZY_ARC_MIN_RADIUS = 0.001;
+    const float FUZZY_ARC_MIN_RADIUS = 0.001f;
 
     const DecompExtended::Key FUZZY_LINE_KEYS[] = {
         DecompExtended::Float("Tractor", "beam_quad_scale", &s_FuzzyLineQuadScale, 1.25f,
@@ -1140,60 +1108,38 @@ namespace
 
     DecompExtended::Registration s_FuzzyLineKeysRegistration(FUZZY_LINE_KEYS);
 
-    // The drawers' inline length, `(y*y + z*z) + x*x` (or z first -- the same sum), unrounded.
-    double FuzzyInlineLength(Vector const* v)
+    void FuzzyVertex(Vector const& position)
     {
-        return sqrt((double)v->y * v->y + (double)v->z * v->z +
-                    (double)v->x * v->x);
+        Win3DVertex3f(position.x, position.y, position.z);
     }
 
-    // The cross product both drawers build inline: Out = D x E, each component rounded to float.
-    void FuzzyCross(Vector* out, Vector const* d, Vector const* e)
+    // v turned about the unit vector axis by angle.
+    Vector FuzzyRotate(Vector const& v, Vector const& axis, float angle)
     {
-        out->x = (float)((double)e->z * d->y -
-                                    (double)e->y * d->z);
-        out->y = (float)((double)d->z * e->x -
-                                    (double)e->z * d->x);
-        out->z = (float)((double)e->y * d->x -
-                                    (double)d->y * e->x);
+        Vector const imaginary = axis * std::sin(angle * 0.5f);
+        Quaternion const rotation = {std::cos(angle * 0.5f), imaginary.x, imaginary.y, imaginary.z};
+        return RotateVector(QuaternionToMatrix(rotation), v);
     }
 
-    // Common's RandomVector(radius) added to p.
-    void FuzzyJitter(Vector* out, Vector const* p, float radius)
+    // The quad of the segment from start to end, turned about it towards the eye: along the
+    // segment it reaches lengthScale half segments from the middle, across it halfWidth.
+    void FuzzyEmitQuad(RpTextureHandle* handle, Vector const& start, Vector const& end, Vector const& eye,
+                       float lengthScale, float halfWidth)
     {
-        Vector const offset = RandomVector(radius);
-        Win3DVec3Add(out, p, &offset);
-    }
-
-    // Scale v in place by wanted / |v|, each product rounded to float.
-    void FuzzyRescale(Vector* v, float wanted)
-    {
-        double const scale = (double)wanted / LengthX87(*v);
-        v->x = (float)(v->x * scale);
-        v->y = (float)(v->y * scale);
-        v->z = (float)(v->z * scale);
-    }
-
-    // One camera-facing quad: (0,0) Mid + Along, (1,0) Mid + Side, (1,1) Mid - Along,
-    // (0,1) Mid - Side.
-    void FuzzyEmitQuad(RpTextureHandle* handle, Vector const* mid, Vector const* along,
-                       Vector const* side)
-    {
-        Vector corner;
+        Vector const segment = end - start;
+        Vector const mid = start + segment * 0.5f;
+        Vector const along = segment * (-0.5f * lengthScale);
+        Vector const side = Normalize(Cross(segment, eye - start)) * halfWidth;
         Win3DBindTexture(handle);
         Win3DBegin(WIN3D_QUADS);
         Win3DTexCoord2f(0.0f, 0.0f);
-        Win3DVec3Add(&corner, mid, along);
-        Win3DVertex3f(corner.x, corner.y, corner.z);
+        FuzzyVertex(mid + along);
         Win3DTexCoord2f(1.0f, 0.0f);
-        Win3DVec3Add(&corner, mid, side);
-        Win3DVertex3f(corner.x, corner.y, corner.z);
+        FuzzyVertex(mid + side);
         Win3DTexCoord2f(1.0f, 1.0f);
-        Win3DVec3Sub(&corner, mid, along);
-        Win3DVertex3f(corner.x, corner.y, corner.z);
+        FuzzyVertex(mid - along);
         Win3DTexCoord2f(0.0f, 1.0f);
-        Win3DVec3Sub(&corner, mid, side);
-        Win3DVertex3f(corner.x, corner.y, corner.z);
+        FuzzyVertex(mid - side);
         Win3DEnd();
     }
 } // namespace
@@ -1208,16 +1154,9 @@ void Win3DDrawFuzzyLine(Win3DFuzzyLine const* line)
         return;
     }
 
-    // The length is kept as a float, but divided unrounded for the segment count.
-    Vector dir;
-    Win3DVec3Sub(&dir, &line->End, &line->Start);
-    double const lengthExt = FuzzyInlineLength(&dir);
-    float const length = (float)lengthExt;
-    int const count = (int)(floor(lengthExt / line->Width) + 1.0);
-
-    float const step = (float)((double)length / count);
-    Vector unit = {dir.x, dir.y, dir.z};
-    FuzzyRescale(&unit, step);
+    float const length = Length(line->End - line->Start);
+    int const count = (int)std::floor(length / line->Width) + 1;
+    Vector const step = (line->End - line->Start) * (1.0f / count);
 
     // The colour, on both paths.
     Win3DColor3f(line->Color.r, line->Color.g, line->Color.b);
@@ -1225,85 +1164,34 @@ void Win3DDrawFuzzyLine(Win3DFuzzyLine const* line)
     float const jitter = line->JitterScale * line->Width;
     if (line->Texture == nullptr)
     {
-        // Start, the Count - 1 jittered interior points and End as one line strip. x87: the x
-        // product stays double into its sum; y and z are rounded to float first.
+        // Start, the count - 1 jittered interior points and End as one line strip.
         Win3DDisable(WIN3D_TEXTURE2D);
         Win3DDisable(WIN3D_BLEND);
         Win3DBegin(WIN3D_LINE_STRIP);
-        Win3DVertex3f(line->Start.x, line->Start.y, line->Start.z);
+        FuzzyVertex(line->Start);
         for (int index = 1; index < count; ++index)
-        {
-            double const scale = (double)index;
-            float const stepY = (float)(unit.y * scale);
-            float const stepZ = (float)(unit.z * scale);
-            Vector const onLine = {
-                (float)(unit.x * scale + line->Start.x),
-                stepY + line->Start.y,
-                stepZ + line->Start.z};
-            Vector point;
-            FuzzyJitter(&point, &onLine, jitter);
-            Win3DVertex3f(point.x, point.y, point.z);
-        }
-        Win3DVertex3f(line->End.x, line->End.y, line->End.z);
+            FuzzyVertex(line->Start + step * (float)index + RandomVector(jitter));
+        FuzzyVertex(line->End);
         Win3DEnd();
         return;
     }
 
     // Frame 0 of the texture, additive blend.
-    Vector cur = {line->Start.x, line->Start.y, line->Start.z};
     TextureFrame frame;
     DALib::g_TextureLib->GetTextureFrame(line->Texture, 0, &frame);
     Win3DEnable(WIN3D_BLEND);
     Win3DSetBlendFunc(WIN3D_BLEND_ONE, WIN3D_BLEND_ONE);
 
+    Vector cur = line->Start;
     for (int index = 1; index <= count; ++index)
     {
-        // The last point is End itself, the others Start + Unit * i jittered.
-        Vector next;
-        if (index == count)
-        {
-            next = line->End;
-        }
-        else
-        {
-            Vector offset;
-            Vector onLine;
-            ScaleVec3(&offset.x, &unit.x, (float)index);
-            Win3DVec3Add(&onLine, &line->Start, &offset);
-            FuzzyJitter(&next, &onLine, jitter);
-        }
+        // The last point is End itself, the others are jittered.
+        Vector next = line->End;
+        if (index < count)
+            next = line->Start + step * (float)index + RandomVector(jitter);
 
-        // The side direction (Next - Cur) x (Eye - Cur).
-        Vector toEye;
-        Vector segment;
-        Vector side;
-        Win3DVec3Sub(&toEye, &line->EyePos, &cur);
-        Win3DVec3Sub(&segment, &next, &cur);
-        FuzzyCross(&side, &segment, &toEye);
-
-        // The midpoint, and the side rescaled to half of |Mid - Cur| (0.5 as a double).
-        Vector half;
-        Vector halfScaled;
-        Vector mid;
-        Vector fromCur;
-        Win3DVec3Sub(&half, &next, &cur);
-        ScaleVec3(&halfScaled.x, &half.x, 0.5f);
-        Win3DVec3Add(&mid, &cur, &halfScaled);
-        Win3DVec3Sub(&fromCur, &mid, &cur);
-        FuzzyRescale(&side, (float)(FuzzyInlineLength(&fromCur) * 0.5));
-
-        // along = (cur - mid) * 1.25, side * 1.25 * SideScale.
-        Vector back;
-        Win3DVec3Sub(&back, &cur, &mid);
-        Vector const along = {back.x * s_FuzzyLineQuadScale, back.y * s_FuzzyLineQuadScale,
-                              back.z * s_FuzzyLineQuadScale};
-        float const sideWide[3] = {side.x * s_FuzzyLineQuadScale, side.y * s_FuzzyLineQuadScale,
-                                   side.z * s_FuzzyLineQuadScale};
-        Vector const sideQuad = {sideWide[0] * line->SideScale, sideWide[1] * line->SideScale,
-                                 sideWide[2] * line->SideScale};
-
-        FuzzyEmitQuad(frame.Handle, &mid, &along, &sideQuad);
-
+        float const halfWidth = Length(next - cur) * 0.25f * s_FuzzyLineQuadScale * line->SideScale;
+        FuzzyEmitQuad(frame.Handle, cur, next, line->EyePos, s_FuzzyLineQuadScale, halfWidth);
         cur = next;
     }
 }
@@ -1312,54 +1200,26 @@ void Win3DDrawFuzzyLine(Win3DFuzzyLine const* line)
 // Retail: 0x004231f0
 void Win3DDrawFuzzyArc(Win3DFuzzyLine const* line)
 {
-    Vector fromCentre;
-    Vector toEnd;
-    Win3DVec3Sub(&fromCentre, &line->Start, &line->Control);
-    Win3DVec3Sub(&toEnd, &line->End, &line->Control);
+    Vector const fromCentre = line->Start - line->Control;
+    Vector toEnd = line->End - line->Control;
 
-    // Either radius below the minimum (compared with the unrounded root) draws nothing.
-    double const radiusExt = FuzzyInlineLength(&fromCentre);
-    float const radius = (float)radiusExt;
-    if (radiusExt < FUZZY_ARC_MIN_RADIUS)
+    // Either radius below the minimum draws nothing.
+    float const radius = Length(fromCentre);
+    float const endRadius = Length(toEnd);
+    if (radius < FUZZY_ARC_MIN_RADIUS || endRadius < FUZZY_ARC_MIN_RADIUS)
         return;
-    if (FuzzyInlineLength(&toEnd) < FUZZY_ARC_MIN_RADIUS)
-        return;
+    toEnd *= radius / endRadius;
 
-    // toEnd rescaled to the start radius.
-    float const jitter = line->JitterScale * line->Width;
-    FuzzyRescale(&toEnd, radius);
-
-    // The swept angle. The cosine is compared unrounded with -1.0f and then, rounded, with 1.0f;
-    // NaN passes both.
+    // The swept angle, and the angle one chord of Width subtends.
     float const radiusSq = radius * radius;
-    double const cosineExt = ((double)toEnd.z * fromCentre.z +
-                              (double)toEnd.y * fromCentre.y +
-                              (double)toEnd.x * fromCentre.x) /
-                             radiusSq;
-    float cosine = (float)cosineExt;
-    if (cosineExt < -1.0)
-        cosine = -1.0f;
-    else if (cosine > 1.0f)
-        cosine = 1.0f;
-    float const angle = (float)acos((double)cosine);
+    float const angle = std::acos(std::clamp(Dot(toEnd, fromCentre) / radiusSq, -1.0f, 1.0f));
+    float const chordCosine = 1.0f - line->Width * line->Width / (2.0f * radiusSq);
+    float const chordAngle = std::acos(std::clamp(chordCosine, -1.0f, 1.0f));
 
-    // The angle one chord of Width subtends, acos(1 - W^2 / (2 R^2)), clamped on the float.
-    double const width = line->Width;
-    float chordCosine = (float)(
-        1.0 - width * width / ((double)radiusSq + radiusSq));
-    if (chordCosine < -1.0f)
-        chordCosine = -1.0f;
-    else if (chordCosine > 1.0f)
-        chordCosine = 1.0f;
-
-    int const count = (int)(
-        floor((double)angle / acos((double)chordCosine)) + 1.0);
-    float const step = (float)((double)angle / count);
-
-    Vector axis;
-    FuzzyCross(&axis, &fromCentre, &toEnd);
-
-    Vector const source = {fromCentre.x, fromCentre.y, fromCentre.z};
+    int const count = (int)std::floor(angle / chordAngle) + 1;
+    float const step = angle / count;
+    float const jitter = line->JitterScale * line->Width;
+    Vector const axis = Normalize(Cross(fromCentre, toEnd));
 
     if (line->Texture == nullptr)
     {
@@ -1369,101 +1229,30 @@ void Win3DDrawFuzzyArc(Win3DFuzzyLine const* line)
         Win3DDisable(WIN3D_BLEND);
         Win3DColor3f(line->Color.r, line->Color.g, line->Color.b);
         Win3DBegin(WIN3D_LINE_STRIP);
-        Win3DVertex3f(line->Start.x, line->Start.y, line->Start.z);
+        FuzzyVertex(line->Start);
         for (int index = 1; index < count; ++index)
-        {
-            // x87: the half angle stays double; the axis length is the inline
-            // (x*x + z*z) + y*y root.
-            double const halfAngle = (double)index * step * 0.5f;
-            double const axisLength = sqrt((double)axis.x * axis.x +
-                                           (double)axis.z * axis.z +
-                                           (double)axis.y * axis.y);
-            Quaternion rotation;
-            rotation.w = (float)cos(halfAngle);
-            Vector vec;
-            ScaleVec3(&vec.x, &axis.x, (float)(sin(halfAngle) / axisLength));
-            rotation.x = vec.x;
-            rotation.y = vec.y;
-            rotation.z = vec.z;
-
-            Matrix const mat = QuaternionToMatrix(rotation);
-            Vector const rotated = RotateVector(mat, source);
-
-            Vector const onArc = {rotated.x + line->Control.x, rotated.y + line->Control.y,
-                                  rotated.z + line->Control.z};
-            Vector point;
-            FuzzyJitter(&point, &onArc, jitter);
-            Win3DVertex3f(point.x, point.y, point.z);
-        }
-        Win3DVertex3f(toEnd.x + line->Control.x, toEnd.y + line->Control.y,
-                      toEnd.z + line->Control.z);
+            FuzzyVertex(line->Control + FuzzyRotate(fromCentre, axis, index * step) + RandomVector(jitter));
+        FuzzyVertex(line->Control + toEnd);
         Win3DEnd();
         return;
     }
 
     // Frame 0 of the texture, additive blend. No colour is set on this path.
-    Vector cur = {line->Start.x, line->Start.y, line->Start.z};
     TextureFrame frame;
     DALib::g_TextureLib->GetTextureFrame(line->Texture, 0, &frame);
     Win3DEnable(WIN3D_BLEND);
     Win3DSetBlendFunc(WIN3D_BLEND_ONE, WIN3D_BLEND_ONE);
 
+    Vector cur = line->Start;
     for (int index = 1; index <= count; ++index)
     {
-        Vector next;
-        if (index == count)
-        {
-            Win3DVec3Add(&next, &line->Control, &toEnd);
-        }
-        else
-        {
-            // x87: the sine is of the unrounded half angle, the cosine of the rounded float.
-            double const halfAngleExt = (double)index * step * 0.5f;
-            float const halfAngle = (float)halfAngleExt;
-            float const sine = (float)sin(halfAngleExt);
-            Quaternion rotation;
-            rotation.w = (float)cos((double)halfAngle);
-            Vector vec;
-            ScaleVec3(&vec.x, &axis.x, (float)(sine / LengthX87(axis)));
-            rotation.x = vec.x;
-            rotation.y = vec.y;
-            rotation.z = vec.z;
+        Vector next = line->Control + toEnd;
+        if (index < count)
+            next = line->Control + FuzzyRotate(fromCentre, axis, index * step) + RandomVector(jitter);
 
-            Matrix const mat = QuaternionToMatrix(rotation);
-            Vector rotated = RotateVector(mat, source);
-            Vector onArc;
-            Win3DVec3Add(&onArc, &line->Control, &rotated);
-            FuzzyJitter(&next, &onArc, jitter);
-        }
-
-        Vector toEye;
-        Vector segment;
-        Vector side;
-        Win3DVec3Sub(&toEye, &line->EyePos, &cur);
-        Win3DVec3Sub(&segment, &next, &cur);
-        FuzzyCross(&side, &segment, &toEye);
-
-        // The side rescaled to |Mid - Cur| (no halving here, unlike the straight drawer).
-        Vector half;
-        Vector halfScaled;
-        Vector mid;
-        Vector fromCur;
-        Win3DVec3Sub(&half, &next, &cur);
-        ScaleVec3(&halfScaled.x, &half.x, 0.5f);
-        Win3DVec3Add(&mid, &halfScaled, &cur);
-        Win3DVec3Sub(&fromCur, &mid, &cur);
-        FuzzyRescale(&side, (float)FuzzyInlineLength(&fromCur));
-
-        // along = (cur - mid) * 1.2, side * 1.2 (no SideScale).
-        Vector back;
-        Win3DVec3Sub(&back, &cur, &mid);
-        Vector const along = {back.x * s_FuzzyArcQuadScale, back.y * s_FuzzyArcQuadScale,
-                              back.z * s_FuzzyArcQuadScale};
-        Vector const sideQuad = {side.x * s_FuzzyArcQuadScale, side.y * s_FuzzyArcQuadScale,
-                                 side.z * s_FuzzyArcQuadScale};
-
-        FuzzyEmitQuad(frame.Handle, &mid, &along, &sideQuad);
-
+        // Twice as wide for its length as a quad of the straight line (no SideScale).
+        float const halfWidth = Length(next - cur) * 0.5f * s_FuzzyArcQuadScale;
+        FuzzyEmitQuad(frame.Handle, cur, next, line->EyePos, s_FuzzyArcQuadScale, halfWidth);
         cur = next;
     }
 }
@@ -1471,9 +1260,6 @@ void Win3DDrawFuzzyArc(Win3DFuzzyLine const* line)
 // Retail: 0x00564f90
 void ClearWin3DBuffersToColor(unsigned char const* rgba)
 {
-    // Each byte times the double 1/255, rounded to float.
-    double const scale = 1.0 / 255.0;
-    Win3DSetPipelineClearColor((float)(rgba[0] * scale), (float)(rgba[1] * scale),
-                               (float)(rgba[2] * scale), (float)(rgba[3] * scale));
+    Win3DSetPipelineClearColor(rgba[0] / 255.0f, rgba[1] / 255.0f, rgba[2] / 255.0f, rgba[3] / 255.0f);
     ClearWin3DBuffers(WIN3D_CLEAR_COLOUR | WIN3D_CLEAR_DEPTH);
 }

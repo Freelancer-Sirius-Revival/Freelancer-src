@@ -1783,7 +1783,7 @@ namespace
         edge->z = (float)(edge->z * inv);
         Vector dir = *edge;
         float const reach = zone->GetRadiusAlong(dir) * FILL_SHEET_REACH_SCALE;
-        double const scale = reach / Vec3Length(edge);
+        double const scale = reach / Length(*edge);
         edge->x = (float)(edge->x * scale);
         edge->y = (float)(edge->y * scale);
         edge->z = (float)(edge->z * scale);

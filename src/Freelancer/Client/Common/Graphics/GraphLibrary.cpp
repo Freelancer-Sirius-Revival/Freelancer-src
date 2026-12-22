@@ -13,8 +13,9 @@
 
 #include <windows.h>
 
+#include <algorithm>
+#include <cmath>
 #include <list>
-#include <math.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -22,7 +23,7 @@
 namespace
 {
     // How far below Max a clamped parameter stops.
-    double const GRAPH_CLAMP_MARGIN = 0.001;
+    float const GRAPH_CLAMP_MARGIN = 0.001f;
 
     // The most keys GraphLibraryLoad reads for one graph.
     const unsigned GRAPH_MAX_POINTS = 0x400;
@@ -33,8 +34,7 @@ namespace
 
     std::list<CGraphData> s_GraphLibrary;
 
-    // The bracketing-key search shared by Evaluate and EvaluateColor. A NaN x searches, and
-    // moves lo up.
+    // The bracketing-key search shared by Evaluate and EvaluateColor.
     void FindBracketingKeys(GraphPoint const* keys, unsigned count, double x, int& outLo,
                             int& outHi)
     {
@@ -53,7 +53,7 @@ namespace
             do
             {
                 int const mid = (hi + lo) / 2;
-                if (!(x < keys[mid].x))
+                if (x >= keys[mid].x)
                     lo = mid;
                 else
                     hi = mid;
@@ -62,8 +62,8 @@ namespace
 
         if (!s_GraphInterpolate)
         {
-            // Not farther from hi (or unordered) snaps both to hi.
-            if (!((keys[hi].x - x) > (x - keys[lo].x)))
+            // Not farther from hi snaps both to hi.
+            if (keys[hi].x - x <= x - keys[lo].x)
                 lo = hi;
             else
                 hi = lo;
@@ -138,26 +138,17 @@ namespace
 double GraphRange::Wrap(float t) const
 {
     if (Clamp != GRAPH_RANGE_WRAP)
-    {
-        if (!(Min < t))
-            t = Min;
-        // Max - 0.001 stays on the FPU stack; unordered returns the limit.
-        double const limit = (double)Max - GRAPH_CLAMP_MARGIN;
-        if ((double)t < limit)
-            return t;
-        return limit;
-    }
+        return std::min<float>(std::max<float>(t, Min), Max - GRAPH_CLAMP_MARGIN);
 
     float const span = Max - Min;
     double const frac = ((double)t - Min) / span;
-    return fabs(frac - floor(frac)) * span;
+    return (frac - std::floor(frac)) * span;
 }
 
 // Retail: 0x004194e0
 double GraphRange::Normalize(float t) const
 {
-    return ((double)t - Min) /
-           ((double)Max - Min);
+    return (t - Min) / (Max - Min);
 }
 
 // Retail: 0x00419d20
@@ -214,7 +205,7 @@ void CGraphData::SetData(GraphDesc const* desc)
     if (m_Keys.empty())
         return;
 
-    // The X extent of the keys; unordered takes x.
+    // The X extent of the keys.
     m_Range.Max = m_Keys[0].x;
     m_Range.Min = m_Keys[0].x;
     for (GraphPoint const& key : m_Keys)
@@ -234,12 +225,9 @@ double CGraphData::Evaluate(float t, GraphRange const* caller)
     double x;
     if (caller != nullptr)
     {
-        // GraphRange::Wrap with the result stored as a float, then mapped from the caller's
-        // range onto this curve's X extent.
+        // From the caller's range onto this curve's X extent.
         float const wrapped = (float)caller->Wrap(t);
-        x = caller->Normalize(wrapped) *
-                ((double)m_Range.Max - m_Range.Min) +
-            m_Range.Min;
+        x = caller->Normalize(wrapped) * (m_Range.Max - m_Range.Min) + m_Range.Min;
     }
     else
     {
@@ -252,14 +240,10 @@ double CGraphData::Evaluate(float t, GraphRange const* caller)
     GraphPoint const& loKey = m_Keys[lo];
     GraphPoint const& hiKey = m_Keys[hi];
 
-    double const span = (double)hiKey.x - loKey.x;
-    double weight;
-    // A non-positive (or unordered) span weights the low key 1.
-    if (span > 0.0)
-        weight = (hiKey.x - x) / span;
-    else
-        weight = 1.0;
-    return (1.0 - weight) * hiKey.Value + loKey.Value * weight;
+    // Without a span the low key has the weight 1.
+    float const span = hiKey.x - loKey.x;
+    double const weight = span > 0.0f ? (hiKey.x - x) / span : 1.0;
+    return (1.0 - weight) * hiKey.Value + weight * loKey.Value;
 }
 
 // Colour curves run backwards between keys because the low key gains weight as x increases.
@@ -274,9 +258,7 @@ unsigned CGraphData::EvaluateColor(float t, GraphRange const* caller)
     if (caller != nullptr)
     {
         float const wrapped = (float)caller->Wrap(t);
-        x = caller->Normalize(wrapped) *
-                ((double)m_Range.Max - m_Range.Min) +
-            m_Range.Min;
+        x = caller->Normalize(wrapped) * (m_Range.Max - m_Range.Min) + m_Range.Min;
     }
     else
     {
@@ -289,9 +271,9 @@ unsigned CGraphData::EvaluateColor(float t, GraphRange const* caller)
     GraphPoint const& loKey = m_Keys[lo];
     GraphPoint const& hiKey = m_Keys[hi];
 
-    double const span = (double)hiKey.x - loKey.x;
+    float const span = hiKey.x - loKey.x;
     double weight;
-    if (span > 0.0)
+    if (span > 0.0f)
     {
         // The weight here is measured from the LOW key, the opposite of Evaluate's, while the
         // blend below still puts (1 - weight) on the high key. Colour curves therefore run

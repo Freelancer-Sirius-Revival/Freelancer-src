@@ -557,16 +557,14 @@ void EffectArch::Merge(EffectArch const* incoming)
     {
         g_Fdump(FDUMP_WARNING,
               "%s(%d) : *** WARNING: %.2f: 'lgt_effect.range_scale' changed to %.2f.",
-              __FILE__, __LINE__, (double)LgtRangeScale,
-              (double)incoming->LgtRangeScale);
+              __FILE__, __LINE__, LgtRangeScale, incoming->LgtRangeScale);
         LgtRangeScale = incoming->LgtRangeScale;
     }
     if (incoming->LgtTimeScale != LgtTimeScale)
     {
         g_Fdump(FDUMP_WARNING,
               "%s(%d) : *** WARNING: %.2f: 'lgt_effect.time_scale' changed to %.2f.",
-              __FILE__, __LINE__, (double)LgtTimeScale,
-              (double)incoming->LgtTimeScale);
+              __FILE__, __LINE__, LgtTimeScale, incoming->LgtTimeScale);
         LgtTimeScale = incoming->LgtTimeScale;
     }
 
@@ -585,8 +583,7 @@ void EffectArch::Merge(EffectArch const* incoming)
     if (incoming->LgtRadius != LgtRadius)
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %2.f: 'lgt_radius' changed to %2.f.",
-              __FILE__, __LINE__, (double)LgtRadius,
-              (double)incoming->LgtRadius);
+              __FILE__, __LINE__, LgtRadius, incoming->LgtRadius);
         LgtRadius = incoming->LgtRadius;
     }
 

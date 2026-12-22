@@ -362,17 +362,14 @@ void GameLightAnimSlot::TickAnim(float dt, CGameLight* light)
 
     int const count = KeyCount;
     Light::AnimFrame const* const last = &animKeys[count - 1];
-    // The sum stays unrounded on the x87 stack for the compares.
-    double const newElapsed = (double)dt + this->Elapsed;
-    this->Elapsed = (float)newElapsed;
+    this->Elapsed += dt;
 
-    // Before the last key (or unordered) scans forward.
-    if (!(newElapsed >= last->Time))
+    // Before the last key: the last key strictly before Elapsed becomes the current one.
+    if (this->Elapsed < last->Time)
     {
         for (int index = CurrentIndex; index < count; ++index)
         {
-            // Only a key strictly before Elapsed moves the index.
-            if (newElapsed > animKeys[index].Time)
+            if (this->Elapsed > animKeys[index].Time)
                 CurrentIndex = index;
         }
     }
@@ -386,24 +383,18 @@ void GameLightAnimSlot::TickAnim(float dt, CGameLight* light)
     {
         Light::AnimFrame const& from = animKeys[current];
         Light::AnimFrame const& to = animKeys[current + 1];
-        // Round the interpolated value to float before use.
-        float const blend = (float)((newElapsed - from.Time) /
-                                               ((double)to.Time - from.Time));
+        float const blend = (this->Elapsed - from.Time) / (to.Time - from.Time);
 
-        // Per channel in double, truncated, low byte kept.
         unsigned char rgb[3];
         for (int channel = 0; channel < 3; ++channel)
         {
-            int const delta =
-                (int)to.Color[channel] - (int)from.Color[channel];
-            rgb[channel] = (unsigned char)(
-                (int)(delta * (double)blend + from.Color[channel]));
+            int const delta = to.Color[channel] - from.Color[channel];
+            rgb[channel] = (unsigned char)(int)(from.Color[channel] + delta * blend);
         }
         light->SetColorBytes(rgb);
 
-        double const intensity =
-            ((double)to.Intensity - from.Intensity) * blend + from.Intensity;
-        light->SetRadius((float)(intensity * RangeScale));
+        float const intensity = from.Intensity + (to.Intensity - from.Intensity) * blend;
+        light->SetRadius(intensity * RangeScale);
         return;
     }
 
@@ -425,15 +416,10 @@ void CGameLight::Tick(float dt)
         return;
     if (m_EngineIndex == NO_ENGINE_INSTANCE)
     {
-        // x87 precision: the z product is rounded to a float before its add; x and y are
-        // rounded once, after theirs.
-        double const xv = (double)dt * (double)m_VelocityX;
-        double const yv = (double)dt * (double)m_VelocityY;
-        float const zv = (float)((double)dt * (double)m_VelocityZ);
-        Vector pos;
-        pos.x = (float)(xv + (double)GetPosition().x);
-        pos.y = (float)(yv + (double)GetPosition().y);
-        pos.z = (float)((double)zv + (double)GetPosition().z);
+        Vector pos = GetPosition();
+        pos.x += m_VelocityX * dt;
+        pos.y += m_VelocityY * dt;
+        pos.z += m_VelocityZ * dt;
         this->SetPosition(&pos);
     }
     else

@@ -56,13 +56,13 @@ namespace
     const unsigned MIN_FLARE_COLOR_SUM = 1;
 
     // The fraction of its depth a flare is pulled towards the camera.
-    const double FLARE_DEPTH_BIAS = 0.001;
+    const float FLARE_DEPTH_BIAS = 0.001f;
 
     // The smallest icon angle, in radians, drawn rotated.
-    const double ICON_MIN_ROTATION = 1.0e-5;
+    const float ICON_MIN_ROTATION = 1.0e-5f;
 
     // The offset an axis-aligned icon edge gets, in pixels.
-    const double ICON_PIXEL_OFFSET = 0.5;
+    const float ICON_PIXEL_OFFSET = 0.5f;
 
     // One SCREEN_QUAD_FVF vertex, as ScreenQuadBatch::Flush writes it.
     struct ScreenQuadGPUVert
@@ -315,33 +315,24 @@ ScreenQuadRenderStateSaver::~ScreenQuadRenderStateSaver()
 int ScreenQuadClip1D(float* edge0, float* edge1, float* attr0, float* attr1, float lo, float hi,
                      float span)
 {
-    // span is divided by as given, without a guard. NaN edges pass both rejection tests.
-    if (*edge1 < lo)
-        return SCREEN_QUAD_CLIP_REJECTED;
-    if ((double)(*edge0) >= (double)hi)
+    // span is divided by as given, without a guard.
+    if (*edge1 < lo || *edge0 >= hi)
         return SCREEN_QUAD_CLIP_REJECTED;
     int result = SCREEN_QUAD_CLIP_UNCHANGED;
-    // The delta stays on the FPU.
-    double const deltaLo = (double)lo - (double)(*edge0);
-    if (deltaLo > 0.0)
+    if (*edge0 < lo)
     {
         result = SCREEN_QUAD_CLIP_CLIPPED;
-        *edge0 = (float)(deltaLo + (double)(*edge0));
-        *attr0 = (float)(
-            ((double)(*attr1) - (double)(*attr0)) *
-                (deltaLo / (double)span) +
-            (double)(*attr0));
+        *attr0 += (*attr1 - *attr0) * (lo - *edge0) / span;
+        *edge0 = lo;
     }
-    double const deltaHi = (double)hi - (double)(*edge1);
-    if (!(deltaHi < 0.0))
-        return result;
-    // Uses the attr0 written above.
-    *edge1 = (float)(deltaHi + (double)(*edge1));
-    *attr1 = (float)(
-        ((double)(*attr1) - (double)(*attr0)) *
-            (deltaHi / (double)span) +
-        (double)(*attr1));
-    return SCREEN_QUAD_CLIP_CLIPPED;
+    if (*edge1 > hi)
+    {
+        // Uses the attr0 written above.
+        result = SCREEN_QUAD_CLIP_CLIPPED;
+        *attr1 += (*attr1 - *attr0) * (hi - *edge1) / span;
+        *edge1 = hi;
+    }
+    return result;
 }
 
 // Retail: 0x00402d30
@@ -369,29 +360,26 @@ void ScreenQuadResetDrawBatchCache()
 namespace
 {
     // One of ScreenQuadEnqueueFlare's two quads (bulb, glow): nothing unless the horizontal radius is
-    // above 1 (unordered skips) and the three colour bytes sum (unsigned) above 1. The colour
-    // is 0xFFrrggbb from the components' low bytes.
+    // above 1 and the three colour bytes sum (unsigned) above 1. The colour is 0xFFrrggbb from the
+    // components' low bytes.
     void EnqueueFlareQuad(ScreenQuadBatchContainer* c, int const* rect, float const* color,
                           float radiusX, float radiusY, float screenX, float screenY,
                           float depthA, float invDepth)
     {
-        if (!(radiusX > MIN_PIXEL_RADIUS))
+        if (radiusX <= MIN_PIXEL_RADIUS)
             return;
-        unsigned int const r = (unsigned int)(
-            (int)((double)color[0] * (double)COLOUR_BYTE_SCALE));
-        unsigned int const g = (unsigned int)(
-            (int)((double)color[1] * (double)COLOUR_BYTE_SCALE));
-        unsigned int const b = (unsigned int)(
-            (int)((double)color[2] * (double)COLOUR_BYTE_SCALE));
+        unsigned int const r = (unsigned int)(int)(color[0] * COLOUR_BYTE_SCALE);
+        unsigned int const g = (unsigned int)(int)(color[1] * COLOUR_BYTE_SCALE);
+        unsigned int const b = (unsigned int)(int)(color[2] * COLOUR_BYTE_SCALE);
         if (b + g + r <= MIN_FLARE_COLOR_SUM)
             return;
         unsigned int const packed =
             OPAQUE_ALPHA | ((r & 0xff) << 16) | ((g & 0xff) << 8) | (b & 0xff);
 
-        float x0 = (float)((double)screenX - radiusX);
-        float x1 = (float)((double)screenX + radiusX);
-        float y0 = (float)((double)screenY - radiusY);
-        float y1 = (float)((double)screenY + radiusY);
+        float x0 = screenX - radiusX;
+        float x1 = screenX + radiusX;
+        float y0 = screenY - radiusY;
+        float y1 = screenY + radiusY;
         float u0 = BatchU0(c);
         float v0 = BatchV0(c);
         float u1 = BatchU1(c);
@@ -418,21 +406,14 @@ namespace
         c->Current->Records.push_back(rec);
     }
 
-    // Whether every corner lies in [left, right) x [top, bottom) of the viewport; unordered values
-    // pass.
+    // Whether every corner lies in [left, right) x [top, bottom) of the viewport.
     bool CornersInsideViewport(float const (&cornerX)[4], float const (&cornerY)[4],
                                int const* rect)
     {
-        float const left = (float)rect[0];
         for (int index = 0; index < 4; ++index)
         {
-            if (cornerX[index] < left)
-                return false;
-            if ((double)rect[2] <= (double)cornerX[index])
-                return false;
-            if ((double)rect[1] > (double)cornerY[index])
-                return false;
-            if ((double)rect[3] <= (double)cornerY[index])
+            if (cornerX[index] < rect[0] || cornerX[index] >= rect[2] ||
+                cornerY[index] < rect[1] || cornerY[index] >= rect[3])
                 return false;
         }
         return true;
@@ -493,50 +474,27 @@ bool ScreenQuadEnqueueFlare(ICamera* cam, Vector const* position, ColorRGB const
     Transform const* const view = cam->GetViewTransform();
     Vector const camSpace = TransformPoint(*view, *position);
 
-    // Depth z - z * FLARE_DEPTH_BIAS, stored as a float; only in front of the near plane
-    // (unordered continues).
-    float const depth = (float)((double)camSpace.z -
-                                           (double)camSpace.z * FLARE_DEPTH_BIAS);
-    if ((double)depth - (double)cam->GetZNear() >= 0.0)
+    // The flare is drawn a little in front of its position.
+    float const depth = camSpace.z * (1.0f - FLARE_DEPTH_BIAS);
+    if (depth >= cam->GetZNear())
         return false;
 
-    // Each screen scale goes through a float temporary.
-    float const invDepth = (float)(-1.0 / (double)depth);
-    float const xScaleOverNear = (float)cam->GetXScaleOverNear();
-    float const scaleX =
-        (float)((double)cam->GetZNear() * xScaleOverNear);
-    float const yScaleOverNear = (float)cam->GetYScaleOverNear();
-    float const scaleY =
-        (float)((double)cam->GetZNear() * yScaleOverNear);
-
-    // Horizontal radii keep their sign, vertical ones are made positive.
-    double const perDepthX = (double)scaleX * (double)invDepth;
-    double const perDepthY = (double)scaleY * (double)invDepth;
-    double const bulbRadiusXOnFpu = (double)bulbSize * perDepthX;
-    float const bulbRadiusX = (float)bulbRadiusXOnFpu;
-    float const bulbRadiusY =
-        (float)std::fabs((double)bulbSize * perDepthY);
-    float const glowRadiusX = (float)(perDepthX * (double)glowSize);
-    float const glowRadiusY =
-        (float)std::fabs(perDepthY * (double)glowSize);
-
-    // Culled when both horizontal radii are below MIN_PIXEL_RADIUS (unordered continues). The
-    // bulb one is compared unrounded.
-    if (bulbRadiusXOnFpu < MIN_PIXEL_RADIUS && (double)glowRadiusX < MIN_PIXEL_RADIUS)
+    // The size in pixels of one unit at this depth. Horizontal radii keep their sign, vertical
+    // ones are made positive.
+    float const invDepth = -1.0f / depth;
+    float const pixelsPerUnitX = (float)cam->GetXScaleOverNear() * cam->GetZNear() * invDepth;
+    float const pixelsPerUnitY = (float)cam->GetYScaleOverNear() * cam->GetZNear() * invDepth;
+    float const bulbRadiusX = bulbSize * pixelsPerUnitX;
+    float const bulbRadiusY = std::fabs(bulbSize * pixelsPerUnitY);
+    float const glowRadiusX = glowSize * pixelsPerUnitX;
+    float const glowRadiusY = std::fabs(glowSize * pixelsPerUnitY);
+    if (bulbRadiusX < MIN_PIXEL_RADIUS && glowRadiusX < MIN_PIXEL_RADIUS)
         return false;
 
     int const* const rect = cam->GetViewport();
-    double const halfSpanX = (double)(rect[2] - rect[0]) * (double)0.5f;
-    float const screenX = (float)(
-        (halfSpanX + (double)camSpace.x * scaleX * invDepth) +
-        (double)rect[0]);
-    double const halfSpanY = (double)(rect[3] - rect[1]) * (double)0.5f;
-    float const screenY = (float)(
-        (halfSpanY + (double)camSpace.y * scaleY * invDepth) +
-        (double)rect[1]);
-
-    float const depthA = (float)(
-        1.0 - (double)cam->GetZNear() * (double)invDepth);
+    float const screenX = (rect[0] + rect[2]) * 0.5f + camSpace.x * pixelsPerUnitX;
+    float const screenY = (rect[1] + rect[3]) * 0.5f + camSpace.y * pixelsPerUnitY;
+    float const depthA = 1.0f - cam->GetZNear() * invDepth;
 
     // EnsureBatchContainer, once for both quads.
     ScreenQuadBatchContainer* const c = EnsureBatchContainer();
@@ -581,14 +539,12 @@ void ScreenQuadEnqueueIcon(ICamera* cam, Vector const* position, unsigned long a
     float const u1 = BatchU1(c);
     float const v1 = BatchV1(c);
 
-    // |angle| above ICON_MIN_ROTATION rotates; NaN does not.
-    if (!(std::fabs((double)angle) > ICON_MIN_ROTATION))
+    if (std::fabs(angle) <= ICON_MIN_ROTATION)
     {
-        // Each edge + ICON_PIXEL_OFFSET.
-        float x0 = static_cast<float>((double)screenX - halfW + ICON_PIXEL_OFFSET);
-        float x1 = static_cast<float>((double)screenX + halfW + ICON_PIXEL_OFFSET);
-        float y0 = static_cast<float>((double)screenY - halfH + ICON_PIXEL_OFFSET);
-        float y1 = static_cast<float>((double)screenY + halfH + ICON_PIXEL_OFFSET);
+        float x0 = screenX - halfW + ICON_PIXEL_OFFSET;
+        float x1 = screenX + halfW + ICON_PIXEL_OFFSET;
+        float y0 = screenY - halfH + ICON_PIXEL_OFFSET;
+        float y1 = screenY + halfH + ICON_PIXEL_OFFSET;
         float clipU0 = u0;
         float clipV0 = v0;
         float clipU1 = u1;
@@ -601,7 +557,7 @@ void ScreenQuadEnqueueIcon(ICamera* cam, Vector const* position, unsigned long a
                              (float)rect[3], halfH + halfH) == SCREEN_QUAD_CLIP_REJECTED)
             return;
 
-        float const depthA = static_cast<float>(1.0 - (double)cam->GetZNear() * (double)invDepth);
+        float const depthA = 1.0f - cam->GetZNear() * invDepth;
         ScreenQuadRecord rec;
         rec.x0 = x0;
         rec.y0 = y0;
@@ -618,29 +574,19 @@ void ScreenQuadEnqueueIcon(ICamera* cam, Vector const* position, unsigned long a
         return;
     }
 
-    double const cosValue = std::cos((double)angle);
-    double const sinValue = std::sin((double)angle);
-    float const cosHalfW = static_cast<float>(cosValue * halfW);
-    float const sinHalfW = static_cast<float>((double)halfW * sinValue);
-    float const cosHalfH = static_cast<float>(cosValue * halfH);
-    float const sinHalfH = static_cast<float>(sinValue * halfH);
-    float const depthA = static_cast<float>(1.0 - (double)cam->GetZNear() * (double)invDepth);
+    // The two half axes of the turned icon, (cosHalfW, sinHalfW) and (-sinHalfH, cosHalfH).
+    float const cosine = std::cos(angle);
+    float const sine = std::sin(angle);
+    float const cosHalfW = cosine * halfW;
+    float const sinHalfW = sine * halfW;
+    float const cosHalfH = cosine * halfH;
+    float const sinHalfH = sine * halfH;
+    float const depthA = 1.0f - cam->GetZNear() * invDepth;
 
-    // The corners.
-    double const x = (double)screenX;
-    double const y = (double)screenY;
-    double const xMinusCos = x - cosHalfW;
-    double const yMinusSin = y - sinHalfW;
-    float cornerX[4];
-    float cornerY[4];
-    cornerX[0] = static_cast<float>(xMinusCos - sinHalfH);
-    cornerY[0] = static_cast<float>(((double)sinHalfW + y) - cosHalfH);
-    cornerX[1] = static_cast<float>(xMinusCos + sinHalfH);
-    cornerY[1] = static_cast<float>(((double)cosHalfH + sinHalfW) + y);
-    cornerX[2] = static_cast<float>(((double)sinHalfH + cosHalfW) + x);
-    cornerY[2] = static_cast<float>((double)cosHalfH + yMinusSin);
-    cornerX[3] = static_cast<float>(((double)cosHalfW + x) - sinHalfH);
-    cornerY[3] = static_cast<float>(yMinusSin - cosHalfH);
+    float const cornerX[4] = {screenX - cosHalfW - sinHalfH, screenX - cosHalfW + sinHalfH,
+                              screenX + cosHalfW + sinHalfH, screenX + cosHalfW - sinHalfH};
+    float const cornerY[4] = {screenY + sinHalfW - cosHalfH, screenY + sinHalfW + cosHalfH,
+                              screenY - sinHalfW + cosHalfH, screenY - sinHalfW - cosHalfH};
 
     if (!CornersInsideViewport(cornerX, cornerY, rect))
         return;
@@ -756,12 +702,12 @@ void __cdecl ScreenQuadDrawBigImageTile(RpTextureHandle* textureHandle, unsigned
     BitCopy(u1, frame.U1);
     BitCopy(v1, frame.V1);
 
-    // Clipped to the surface; the spans are stored as floats.
-    float const spanX = (float)((double)x1 - (double)x0);
+    // Clipped to the surface.
+    float const spanX = x1 - x0;
     float const hiX = (float)(int)(g_RenderSurfaceWidth - 1);
     if (ScreenQuadClip1D(&x0, &x1, &u0, &u1, 0.0f, hiX, spanX) != SCREEN_QUAD_CLIP_REJECTED)
     {
-        float const spanY = (float)((double)y1 - (double)y0);
+        float const spanY = y1 - y0;
         float const hiY = (float)(int)(g_RenderSurfaceHeight - 1);
         if (ScreenQuadClip1D(&y0, &y1, &v0, &v1, 0.0f, hiY, spanY) != SCREEN_QUAD_CLIP_REJECTED)
         {
@@ -801,38 +747,21 @@ bool ScreenQuadProjectObjectExtent(ICamera* cam, Vector const* position, float s
     Transform const* const view = cam->GetViewTransform();
     Vector const camSpace = TransformPoint(*view, *position);
 
-    // Only in front of the near plane (unordered continues).
-    if ((double)camSpace.z - (double)cam->GetZNear() >= 0.0)
+    if (camSpace.z >= cam->GetZNear())
         return false;
 
-    // Each value stored as a float.
-    float const invDepth = (float)(-1.0 / (double)camSpace.z);
+    // The size in pixels of one unit at this depth.
+    float const invDepth = -1.0f / camSpace.z;
+    float const pixelsPerUnitX = (float)cam->GetXScaleOverNear() * cam->GetZNear() * invDepth;
+    float const pixelsPerUnitY = (float)cam->GetYScaleOverNear() * cam->GetZNear() * invDepth;
     *outInvDepth = invDepth;
-    float const xScaleOverNear = (float)cam->GetXScaleOverNear();
-    float const scaleX = (float)((double)cam->GetZNear() * xScaleOverNear);
-    float const yScaleOverNear = (float)cam->GetYScaleOverNear();
-    float const scaleY = (float)((double)cam->GetZNear() * yScaleOverNear);
-
-    // Culled when the horizontal extent (unrounded) is below MIN_PIXEL_RADIUS.
-    double const halfW = (double)scaleX * (double)invDepth *
-                         (double)size * (double)0.5f;
-    *outHalfW = (float)halfW;
-    *outHalfH = (float)std::fabs((double)scaleY *
-                                             (double)invDepth *
-                                             (double)size *
-                                             (double)0.5f);
-    if (halfW < MIN_PIXEL_RADIUS)
+    *outHalfW = pixelsPerUnitX * size * 0.5f;
+    *outHalfH = std::fabs(pixelsPerUnitY * size * 0.5f);
+    if (*outHalfW < MIN_PIXEL_RADIUS)
         return false;
 
-    // The operand order differs between x and y.
     int const* const rect = cam->GetViewport();
-    double const halfSpanY = (double)(rect[3] - rect[1]) * (double)0.5f;
-    double const halfSpanX = (double)(rect[2] - rect[0]) * (double)0.5f;
-    *outScreenX = (float)(
-        (halfSpanX + (double)camSpace.x * scaleX * invDepth) +
-        (double)rect[0]);
-    *outScreenY = (float)(
-        ((double)camSpace.y * scaleY * invDepth + (double)rect[1]) +
-        halfSpanY);
+    *outScreenX = (rect[0] + rect[2]) * 0.5f + camSpace.x * pixelsPerUnitX;
+    *outScreenY = (rect[1] + rect[3]) * 0.5f + camSpace.y * pixelsPerUnitY;
     return true;
 }

@@ -99,7 +99,7 @@ namespace
 
     // SetRadius's quadratic attenuation is this over the radius squared, so the light keeps
     // 1 / 17 of its strength at the radius.
-    const double RADIUS_QUADRATIC_ATTENUATION = 16.0;
+    const float RADIUS_QUADRATIC_ATTENUATION = 16.0f;
 
     // ApplyNearby's distance before ComputeDirection writes it.
     const float DISTANCE_UNKNOWN = -1.0f;
@@ -107,8 +107,7 @@ namespace
     // The smallest sum of the three colour channels that leaves a light lit: one 8-bit step.
     const float MIN_LIT_COLOR_SUM = 1.0f / 255.0f;
 
-    // The scale from a colour byte to [0, 1], as a double and as a float.
-    const double COLOUR_BYTE_TO_UNIT = 1.0 / 255.0;
+    // The scale from a colour byte to [0, 1].
     const float COLOUR_BYTE_TO_UNIT_FLOAT = 1.0f / 255.0f;
 } // namespace
 
@@ -398,12 +397,10 @@ void CEngineLight::SetRangeRaw(float range)
 // Retail: 0x00411300
 void CEngineLight::SetRadius(float radius)
 {
-    // r*r stays on the x87 stack (double here), one float store at the end.
     m_D3d.Range = radius;
     m_D3d.Attenuation[0] = 1.f;
     m_D3d.Attenuation[1] = 0.f;
-    double const radiusSq = (double)radius * (double)radius;
-    m_D3d.Attenuation[2] = (float)(RADIUS_QUADRATIC_ATTENUATION / radiusSq);
+    m_D3d.Attenuation[2] = RADIUS_QUADRATIC_ATTENUATION / (radius * radius);
     PushLightUpdate();
 }
 
@@ -443,23 +440,6 @@ void CEngineLight::SetConeAngle(float degreesFullAngle)
     m_D3d.Falloff = 1.f;
     m_D3d.Phi = degreesFullAngle * DEGREES_TO_RADIANS_FLOAT;
     m_D3d.Theta = m_D3d.Phi * 0.5f;
-}
-
-// Retail: 0x00410190
-double Vec3Length(Vector const* v)
-{
-    // The result stays on the x87 stack (returned as double).
-    return sqrt(((double)v->x * v->x + (double)v->y * v->y) +
-                (double)v->z * v->z);
-}
-
-// Retail: 0x00411350
-void Vec3Negate(Vector* out, Vector const* in)
-{
-    // All loads happen before the stores.
-    out->x = -in->x;
-    out->y = -in->y;
-    out->z = -in->z;
 }
 
 // Retail: 0x00411d60
@@ -530,14 +510,6 @@ EngineLightType EngineLightParseType(char const* text)
     g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: invalid [LightSource] type = '%s'", __FILE__, __LINE__,
           text);
     return LIGHT_NONE;
-}
-
-// Retail: 0x00411f70
-void MatrixSetColumn2(Matrix* matrix9, Vector const* vec3)
-{
-    matrix9->e[0][2] = vec3->x;
-    matrix9->e[1][2] = vec3->y;
-    matrix9->e[2][2] = vec3->z;
 }
 
 // Retail: 0x00411f00
@@ -687,23 +659,16 @@ bool CEngineLight::ReadValue(char const* name, char const* value)
         dir.z = (float)ValueNum(value, 2);
         dir.y = (float)ValueNum(value, 1);
         dir.x = (float)ValueNum(value, 0);
-        // Vec3Length's length, unrounded; no zero test.
-        double const length = sqrt((double)dir.x * dir.x +
-                                   (double)dir.y * dir.y +
-                                   (double)dir.z * dir.z);
-        double const invLength = 1.0 / length;
-        dir.x = (float)(dir.x * invLength);
-        dir.y = (float)(dir.y * invLength);
-        dir.z = (float)(dir.z * invLength);
+        dir = Normalize(dir);
         if (m_Type != LIGHT_POINT)
         {
             m_D3d.Direction.x = dir.x;
             m_D3d.Direction.y = dir.y;
             m_D3d.Direction.z = -dir.z;
         }
-        Vector negated;
-        Vec3Negate(&negated, &dir);
-        MatrixSetColumn2(&m_Orient, &negated);
+        m_Orient.e[0][2] = -dir.x;
+        m_Orient.e[1][2] = -dir.y;
+        m_Orient.e[2][2] = -dir.z;
         PushLightUpdate();
         return true;
     }
@@ -755,13 +720,10 @@ bool CEngineLight::AffectsPoint(float const* point3, float extraRadius) const
     if (m_Type == LIGHT_DIRECTIONAL && (m_Flags & LIGHT_FLAG_HAS_CURVE) == 0)
         return true;
 
-    // Kept on the x87 stack (double here); true only when strictly greater (ordered).
-    double const dx = (double)point3[0] - m_Position.x;
-    double const dy = (double)point3[1] - m_Position.y;
-    double const dz = (double)point3[2] - m_Position.z;
-    double const reach = (double)m_D3d.Range + extraRadius;
-    double const distSq = (dx * dx + dz * dz) + dy * dy;
-    return reach * reach > distSq;
+    Vector const toPoint = {point3[0] - m_Position.x, point3[1] - m_Position.y,
+                            point3[2] - m_Position.z};
+    float const reach = m_D3d.Range + extraRadius;
+    return Dot(toPoint, toPoint) < reach * reach;
 }
 
 // Apply the repeating colour curve before the distance attenuation.
@@ -782,10 +744,9 @@ bool CEngineLight::GetEffectiveColor(float dist, float* outColor3)
         period.Max = m_ColorCurvePeriod;
         float const now = (float)GetClientElapsedTime();
         unsigned const packed = m_ColorCurve->EvaluateColor(now, &period);
-        // Double-precision products, one float store each.
-        outColor3[0] = (float)(((packed >> 0x10) & 0xff) * COLOUR_BYTE_TO_UNIT * outColor3[0]);
-        outColor3[1] = (float)(((packed >> 8) & 0xff) * COLOUR_BYTE_TO_UNIT * outColor3[1]);
-        outColor3[2] = (float)((packed & 0xff) * COLOUR_BYTE_TO_UNIT * outColor3[2]);
+        outColor3[0] *= ((packed >> 0x10) & 0xff) * COLOUR_BYTE_TO_UNIT_FLOAT;
+        outColor3[1] *= ((packed >> 8) & 0xff) * COLOUR_BYTE_TO_UNIT_FLOAT;
+        outColor3[2] *= (packed & 0xff) * COLOUR_BYTE_TO_UNIT_FLOAT;
         modified = true;
     }
 
@@ -796,14 +757,11 @@ bool CEngineLight::GetEffectiveColor(float dist, float* outColor3)
     reach.Clamp = GRAPH_RANGE_CLAMP;
     reach.Min = 0.0f;
     reach.Max = m_D3d.Range;
-    // The unrounded result multiplies each channel.
-    double const scale = m_ZoneCurve->Evaluate(dist, &reach);
-    outColor3[0] = (float)(scale * outColor3[0]);
-    outColor3[1] = (float)(scale * outColor3[1]);
-    outColor3[2] = (float)(scale * outColor3[2]);
-    modified = true;
-
-    return modified;
+    float const scale = (float)m_ZoneCurve->Evaluate(dist, &reach);
+    outColor3[0] *= scale;
+    outColor3[1] *= scale;
+    outColor3[2] *= scale;
+    return true;
 }
 
 // Point lights and curved spot or directional lights aim at the sample point when supplied.
@@ -817,20 +775,13 @@ Vector* CEngineLight::ComputeDirection(Vector* outDir3, float const* point, floa
 
     if (point != nullptr && (towardPoint || outDist != nullptr))
     {
-        // x87 precision: dx and dz stay on the stack, dy is rounded to a float.
-        double const dx = (double)point[0] - m_Position.x;
-        float const dy = point[1] - m_Position.y;
-        double const dz = (double)point[2] - m_Position.z;
-        double const len = sqrt((dz * dz + dx * dx) + (double)dy * dy);
+        Vector const toPoint = {point[0] - m_Position.x, point[1] - m_Position.y,
+                                point[2] - m_Position.z};
         if (outDist != nullptr)
-            *outDist = (float)len;
+            *outDist = Length(toPoint);
         if (towardPoint)
         {
-            // No zero test.
-            double const inv = 1.0 / len;
-            outDir3->x = (float)(dx * inv);
-            outDir3->y = (float)((double)dy * inv);
-            outDir3->z = (float)(dz * inv);
+            *outDir3 = Normalize(toPoint);
             return outDir3;
         }
     }
@@ -863,23 +814,18 @@ bool CEngineLight::Sample(float const* point, float* outDir3, float* outAmbient3
     if (m_Type != LIGHT_AMBIENT)
         return true;
 
-    // The unrounded curve result is kept on the x87 stack.
-    double scale = 1.0;
+    float scale = 1.0f;
     if (m_AmbientCurve != nullptr)
     {
         GraphRange reach;
         reach.Clamp = GRAPH_RANGE_CLAMP;
         reach.Min = 0.0f;
         reach.Max = m_D3d.Range;
-        scale = m_AmbientCurve->Evaluate(dist, &reach);
+        scale = (float)m_AmbientCurve->Evaluate(dist, &reach);
     }
-    // Each product rounded to a float before the add.
-    float const addR = static_cast<float>(scale * outColor3[0]);
-    float const addG = static_cast<float>(scale * outColor3[1]);
-    float const addB = static_cast<float>(scale * outColor3[2]);
-    outAmbient3[0] = addR + outAmbient3[0];
-    outAmbient3[1] = addG + outAmbient3[1];
-    outAmbient3[2] = addB + outAmbient3[2];
+    outAmbient3[0] += outColor3[0] * scale;
+    outAmbient3[1] += outColor3[1] * scale;
+    outAmbient3[2] += outColor3[2] * scale;
     return true;
 }
 
@@ -936,11 +882,9 @@ bool CEngineLight::ApplyNearby(ICamera* camera, float const* pos3, ColorRGB* out
                 m_D3d.Direction.x = dir.x;
                 m_D3d.Direction.y = dir.y;
                 m_D3d.Direction.z = -dir.z;
-                Vector neg;
-                Vec3Negate(&neg, &dir);
-                m_Orient.e[0][2] = neg.x;
-                m_Orient.e[1][2] = neg.y;
-                m_Orient.e[2][2] = neg.z;
+                m_Orient.e[0][2] = -dir.x;
+                m_Orient.e[1][2] = -dir.y;
+                m_Orient.e[2][2] = -dir.z;
                 PushUpdate();
             }
 
@@ -969,16 +913,12 @@ bool CEngineLight::ApplyNearby(ICamera* camera, float const* pos3, ColorRGB* out
                     reach.Max = m_D3d.Range;
                     scale = (float)m_AmbientCurve->Evaluate(dist, &reach);
                 }
-                ColorRGB scaled;
-                ScaleVec3(&scaled.r, color, scale);
-                outAmbient->r += scaled.r;
-                outAmbient->g += scaled.g;
-                outAmbient->b += scaled.b;
+                outAmbient->r += color[0] * scale;
+                outAmbient->g += color[1] * scale;
+                outAmbient->b += color[2] * scale;
             }
 
-            // Only an ordered "less" is unlit; unordered is lit.
-            double const sum = ((double)color[2] + color[1]) + color[0];
-            lit = !(sum < (double)MIN_LIT_COLOR_SUM);
+            lit = color[0] + color[1] + color[2] >= MIN_LIT_COLOR_SUM;
         }
 
         // s_PipelineLightState as it is (no query here) -- non-zero goes soft.
@@ -1098,9 +1038,9 @@ void EngineLightApplyList(CEngineLight* const* lights, unsigned count, ICamera* 
         lights[index]->ApplyNearby(camera, pos3, &ambient);
 
     // Each float * 255.0 (times [Lighting] room_ambient_scale) in double, truncated and clamped.
-    int const r = ClampColorByte((int)((double)ambient.r * s_AmbientByteScale));
-    int const g = ClampColorByte((int)((double)ambient.g * s_AmbientByteScale));
-    int const b = ClampColorByte((int)((double)ambient.b * s_AmbientByteScale));
+    int const r = ClampColorByte((int)(ambient.r * s_AmbientByteScale));
+    int const g = ClampColorByte((int)(ambient.g * s_AmbientByteScale));
+    int const b = ClampColorByte((int)(ambient.b * s_AmbientByteScale));
     unsigned const out = OPAQUE_ALPHA | ((unsigned)r << 16) | ((unsigned)g << 8) | (unsigned)b;
     DALib::g_Pipeline->SetRenderState(D3DRS_AMBIENT, (int)out);
 }

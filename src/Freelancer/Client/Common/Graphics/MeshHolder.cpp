@@ -268,12 +268,11 @@ void CMeshHolder::Update()
 // Retail: 0x004a1af0
 void CClientMeshHolder::SetColor(ColorRGBA8 const& colour)
 {
-    // The float 1/255, widened to double. m_InstanceColor.Ambient.a is not written.
-    double const INV255 = (double)0.003921568859368563f;
-    m_InstanceColor.Ambient.r = (float)((double)colour.r * INV255);
-    m_InstanceColor.Ambient.g = (float)((double)colour.g * INV255);
-    m_InstanceColor.Ambient.b = (float)((double)colour.b * INV255);
-    m_InstanceColor.DiffuseAlpha = (float)((double)colour.a * INV255);
+    // m_InstanceColor.Ambient.a is not written.
+    m_InstanceColor.Ambient.r = colour.r / 255.0f;
+    m_InstanceColor.Ambient.g = colour.g / 255.0f;
+    m_InstanceColor.Ambient.b = colour.b / 255.0f;
+    m_InstanceColor.DiffuseAlpha = colour.a / 255.0f;
 }
 
 // Reuse an existing archetype if possible. Only a fresh load can enter the model cache here.
