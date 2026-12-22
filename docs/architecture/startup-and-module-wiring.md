@@ -208,7 +208,7 @@ sequenceDiagram
   Sys-->>Dalib: answered by the child that has it
   %% anchor Dalib -> DALib::Startup
   %% anchor Mgr -> CFCOManager::CreateInstance
-  %% anchor Rp9 -> CRp9Factory
+  %% anchor Rp9 -> CDirectX9
   %% anchor Sys -> CSystemContainer::LoadSystemComponents
 ```
 

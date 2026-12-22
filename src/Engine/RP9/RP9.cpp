@@ -16,6 +16,7 @@
 #include "Render/Slots.h"
 #include "X86Math/X86Math.h"
 #include "Decomp/BitCast.h"
+#include "DACOM/DacomComponentFactory.h"
 #include "DACOM/ProfileValue.h"
 #define ENGINE_SETTINGS_EXPORTS
 #include "Decomp/EngineSettings.h"
@@ -23,7 +24,6 @@
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
-#include <cstdlib>
 #include <cstring>
 #include <ddraw.h>
 #include <map>
@@ -546,8 +546,6 @@ namespace
     // R8G8B8; A2R10G10B10 is D3D9-only). The mode indices are therefore RP9's own and may
     // differ from RP8's for the same mode; they are only valid within RP9.
     const D3DFORMAT RP9_MODE_FORMATS[2] = {D3DFMT_R5G6B5, D3DFMT_X8R8G8B8};
-
-    CRp9Factory* s_Factory = nullptr;
 } // namespace
 
 void Rp9Fdump(int flags, int line, const char* kind, const char* message,
@@ -614,117 +612,6 @@ void FdumpIBCreate(HRESULT hr, unsigned int bytes)
     Rp9Fdump(FDUMP_WARNING, __LINE__, "WARNING", text, __FILE__);
 }
 
-CRp9Inner::CRp9Inner() : m_RefCount(1), m_Owner(nullptr) {}
-
-Genresult DACOM_API CRp9Inner::QueryInterface(const char* iid, void** out)
-{
-    if (m_Owner == nullptr)
-        return GR_INTERFACE_UNSUPPORTED;
-    return m_Owner->QueryLocal(iid, out);
-}
-
-unsigned long DACOM_API CRp9Inner::AddRef()
-{
-    ++m_RefCount;
-    return m_RefCount;
-}
-
-// The last inner reference destroys the pipeline and frees the factory allocation.
-unsigned long DACOM_API CRp9Inner::Release()
-{
-    if (m_RefCount > 0)
-        --m_RefCount;
-    if (m_RefCount != 0)
-        return m_RefCount;
-
-    // The nondelegating controller remains referenced during owner teardown.
-    ++m_RefCount;
-    CDirectX9* object = m_Owner;
-    if (object != nullptr)
-    {
-        object->~CDirectX9();
-        free(object); // paired with the factory's calloc
-    }
-    return 0;
-}
-
-// Registers as "DirectX9"; the original registers "DirectX8".
-CRp9Factory::CRp9Factory() : m_RefCount(1), m_Name(RP9_COMPONENT_NAME) {}
-
-Genresult DACOM_API CRp9Factory::QueryInterface(const char* iid, void** out)
-{
-    if (out == nullptr)
-        return GR_GENERIC;
-    *out = nullptr;
-    if (!Iids::Equal(iid, IID_IComponentFactory))
-        return GR_INTERFACE_UNSUPPORTED;
-    *out = static_cast<IComponentFactory*>(this);
-    AddRef();
-    return GR_OK;
-}
-
-unsigned long DACOM_API CRp9Factory::AddRef()
-{
-    ++m_RefCount;
-    return m_RefCount;
-}
-
-unsigned long DACOM_API CRp9Factory::Release()
-{
-    if (m_RefCount > 0)
-        --m_RefCount;
-    unsigned long left = m_RefCount;
-    if (left == 0)
-    {
-        delete this;
-        if (s_Factory == this)
-            s_Factory = nullptr;
-    }
-    return left;
-}
-
-// Construct the pipeline in zeroed storage and connect the aggregate before reading its section.
-Genresult DACOM_API CRp9Factory::CreateInstance(ComponentDesc* desc, void** instance)
-{
-    Genresult result = GR_OK;
-    CDirectX9* object = nullptr;
-    if (desc->Size != sizeof(AggregatedComponentDesc) ||
-        std::strcmp(desc->InterfaceName, m_Name) != 0)
-    {
-        result = GR_INTERFACE_UNSUPPORTED;
-    }
-    else
-    {
-        AggregatedComponentDesc* ext = static_cast<AggregatedComponentDesc*>(desc);
-        void* memory = calloc(sizeof(CDirectX9), 1);
-        if (memory != nullptr)
-        {
-            object = new (memory) CDirectX9();
-            object->InitAggregate(ext->Outer, ext->InnerOut);
-        }
-        if (object == nullptr)
-        {
-            result = GR_OUT_OF_MEMORY;
-        }
-        else
-        {
-            result = object->ApplySectionName(ext);
-            if (result != GR_OK)
-            {
-                if (ext->InnerOut != nullptr)
-                    *ext->InnerOut = nullptr;
-                object->~CDirectX9();
-                free(object);
-                object = nullptr;
-            }
-        }
-    }
-    *instance = static_cast<IRenderPipeline*>(object);
-    return result;
-}
-
-// Runs on calloc'd memory: everything not named below stays zero. The containers (the
-// adapter vector, the property maps) are constructed by their own constructors.
 // Retail: 0x06d01143
 CDirectX9::CDirectX9()
     : m_CreateFlags(0), m_SwapFlags(0), m_D3D(nullptr), m_Device(nullptr),
@@ -732,30 +619,15 @@ CDirectX9::CDirectX9()
       m_FormatCatalogBegin(nullptr), m_FormatCatalogEnd(nullptr), m_FormatCatalogCap(nullptr),
       m_AdapterIndex(NO_ADAPTER), m_DeviceType(D3DDEVTYPE_HAL), m_DisplayPfIndex(0), m_BbPfIndex(0), m_Hwnd(nullptr),
       m_WindowX(0), m_WindowY(0), m_WindowW(0), m_WindowH(0), m_WindowOverride(nullptr),
-      m_DepthRangeValid(0), m_ViewportRectValid(0), m_DeviceBaseVertex(0), m_Outer(nullptr)
+      m_DepthRangeValid(0), m_ViewportRectValid(0), m_DeviceBaseVertex(0)
 {
-    memset(m_SectionName, 0, sizeof(m_SectionName));
-    memset(&m_StreamCache, 0, sizeof(m_StreamCache));
     // The stream cache starts as {0, 0, 0, NO_BASE_VERTEX, 0}.
     m_StreamCache.BaseVertex = NO_BASE_VERTEX;
-    memset(&m_ScratchIB, 0, sizeof(m_ScratchIB));
     m_ScratchIB.Flags = D3DUSAGE_DYNAMIC | D3DUSAGE_WRITEONLY;
     m_DisplayPfIndex = PfIndex(0);
     m_BbPfIndex = PfIndex(0);
-    memset(m_MgsdbPath, 0, sizeof(m_MgsdbPath));
-    m_Mode = RenderMode();
-    // The pipeline-state slots of ids 0..0xD start as {0, 0, 0}.
-    memset(m_PipelineStates, 0, sizeof(m_PipelineStates));
-    memset(m_Ability, 0, sizeof(m_Ability));
-    memset(&m_RenderStates, 0, sizeof(m_RenderStates));
-    memset(&m_DeviceStates, 0, sizeof(m_DeviceStates));
     m_LightManager.Initialize();
-    memset(&m_Transforms, 0, sizeof(m_Transforms));
-    memset(&m_ViewportCache, 0, sizeof(m_ViewportCache));
-    memset(&m_VBList, 0, sizeof(m_VBList));
-    memset(&m_IBList, 0, sizeof(m_IBList));
     m_RenderStates.Initialize();
-    m_Inner.SetOwner(this);
 }
 
 CDirectX9::~CDirectX9()
@@ -775,58 +647,30 @@ CDirectX9::~CDirectX9()
     m_FormatCatalogCap = nullptr;
 }
 
-Genresult CDirectX9::QueryLocal(const char* iid, void** out)
+IDAComponent* CDirectX9::FindInterface(const char* iid)
 {
-    if (out == nullptr)
-        return GR_GENERIC;
-    *out = nullptr;
-    IDAComponent* face = nullptr;
     if (Iids::Equal(iid, IID_IRenderPipeline8B))
-        face = static_cast<IRenderPipeline*>(this);
-    else if (Iids::Equal(iid, IID_IVertexBufferManager))
-        face = static_cast<IVertexBufferManager*>(this);
-    else if (Iids::Equal(iid, IID_IRPDraw))
-        face = static_cast<IRPDraw*>(this);
-    else if (Iids::Equal(iid, IID_IRPIndexBuffer))
-        face = static_cast<IRPIndexBuffer*>(this);
-    else if (Iids::Equal(iid, IID_IRPVertexBuffer))
-        face = static_cast<IRPVertexBuffer*>(this);
-    else if (Iids::Equal(iid, IID_IGammaControl))
-        face = static_cast<IGammaControl*>(this);
-    else if (Iids::Equal(iid, IID_IRPTexture))
-        face = static_cast<IRPTexture*>(this);
-    else if (Iids::Equal(iid, IID_IAggregateComponent))
-        face = static_cast<IAggregateComponent*>(this);
-    if (face == nullptr)
-        return GR_INTERFACE_UNSUPPORTED;
-    face->AddRef();
-    *out = face;
-    return GR_OK;
+        return static_cast<IRenderPipeline*>(this);
+    if (Iids::Equal(iid, IID_IVertexBufferManager))
+        return static_cast<IVertexBufferManager*>(this);
+    if (Iids::Equal(iid, IID_IRPDraw))
+        return static_cast<IRPDraw*>(this);
+    if (Iids::Equal(iid, IID_IRPIndexBuffer))
+        return static_cast<IRPIndexBuffer*>(this);
+    if (Iids::Equal(iid, IID_IRPVertexBuffer))
+        return static_cast<IRPVertexBuffer*>(this);
+    if (Iids::Equal(iid, IID_IGammaControl))
+        return static_cast<IGammaControl*>(this);
+    if (Iids::Equal(iid, IID_IRPTexture))
+        return static_cast<IRPTexture*>(this);
+    if (Iids::Equal(iid, IID_IAggregateComponent))
+        return static_cast<IAggregateComponent*>(this);
+    return nullptr;
 }
 
-Genresult DACOM_API CDirectX9::QueryInterface(const char* iid, void** out)
-{
-    if (m_Outer != nullptr && m_Outer != &m_Inner)
-        return m_Outer->QueryInterface(iid, out);
-    return QueryLocal(iid, out);
-}
-
-unsigned long DACOM_API CDirectX9::AddRef()
-{
-    if (m_Outer != nullptr && m_Outer != &m_Inner)
-        return m_Outer->AddRef();
-    return m_Inner.AddRef();
-}
-
-unsigned long DACOM_API CDirectX9::Release()
-{
-    return m_Outer->Release();
-}
-
-// CreateInstance's last step: a non-empty desc->Value is strcpy'd into m_SectionName
-// (unbounded), else "RenderPipeline".
+// A non-empty desc->Value is strcpy'd into m_SectionName (unbounded), else "RenderPipeline".
 // Retail: 0x06d01a06
-Genresult CDirectX9::ApplySectionName(const AggregatedComponentDesc* desc)
+Genresult CDirectX9::InitializeFromDescriptor(const AggregatedComponentDesc* desc)
 {
     if (desc->Value != nullptr && desc->Value[0] != '\0')
         strcpy(m_SectionName, desc->Value);
@@ -3760,13 +3604,7 @@ BOOL APIENTRY DllMain(HMODULE module, DWORD reason, LPVOID /*Reserved*/)
     if (reason != DLL_PROCESS_ATTACH)
         return TRUE;
     DisableThreadLibraryCalls(module);
-    ICOManager* dacom = DACOM_Acquire();
-    if (dacom == nullptr)
-        return TRUE;
-    s_Factory = new (std::nothrow) CRp9Factory();
-    if (s_Factory == nullptr)
-        return TRUE;
-    dacom->RegisterComponent(s_Factory, RP9_COMPONENT_NAME, DACOM_REGISTER_PRIORITY_LOWER);
-    s_Factory->Release();
+    RegisterComponentFactory<CComponentFactoryOf<CDirectX9, IRenderPipeline>>(RP9_COMPONENT_NAME,
+                                                                              DACOM_REGISTER_PRIORITY_LOWER);
     return TRUE;
 }

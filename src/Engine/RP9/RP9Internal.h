@@ -1,5 +1,5 @@
 // Declarations of the render pipeline: CDirectX9, the Direct3D 9 translation of the original
-// Direct3D 8 renderer, with its factory, state caches, buffers and adapter records.
+// Direct3D 8 renderer, with its state caches, buffers and adapter records.
 //
 // Same DACOM interfaces, IIDs and [RenderPipeline] section as rp8.dll; it registers as
 // "DirectX9" (RP9_COMPONENT_NAME). Data that leaves the pipeline keeps its D3D8 shape (the adapter record,
@@ -10,6 +10,7 @@
 #pragma once
 
 #include "SDK/D3D8Min.h"
+#include "DACOM/AggregatedComponent.h"
 #include "DACOM/DACOM.h"
 #include "LuaProfile/LuaProfile.h"
 #include "Render/FvfSize.h"
@@ -286,53 +287,19 @@ private:
     int m_DepthBiasZBits;
 };
 
-class CRp9Inner final : public IDAComponent
-{
-public:
-    CRp9Inner();
-
-    Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
-    unsigned long DACOM_API AddRef() override;
-    unsigned long DACOM_API Release() override;
-
-    void SetOwner(CDirectX9* value) { m_Owner = value; }
-
-private:
-    unsigned long m_RefCount;
-    CDirectX9* m_Owner;
-};
-
-class CRp9Factory final : public IComponentFactory
-{
-public:
-    CRp9Factory();
-
-    Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
-    unsigned long DACOM_API AddRef() override;
-    unsigned long DACOM_API Release() override;
-    Genresult DACOM_API CreateInstance(ComponentDesc* desc, void** instance) override;
-
-private:
-    unsigned long m_RefCount;
-    const char* m_Name;
-};
-
-class CDirectX9 final : public IRenderPipeline,
-                        public IVertexBufferManager,
-                        public IRPDraw,
-                        public IRPIndexBuffer,
-                        public IRPVertexBuffer,
-                        public IGammaControl,
-                        public IRPTexture,
-                        public IAggregateComponent
+class CDirectX9 final
+    : public CAggregatedComponent<CDirectX9, IRenderPipeline, IVertexBufferManager, IRPDraw, IRPIndexBuffer,
+                                  IRPVertexBuffer, IGammaControl, IRPTexture, IAggregateComponent>
 {
 public:
     CDirectX9();
     ~CDirectX9();
 
-    Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
-    unsigned long DACOM_API AddRef() override;
-    unsigned long DACOM_API Release() override;
+    // The eight interfaces of the class.
+    IDAComponent* FindInterface(const char* iid);
+
+    // Takes the section name from the descriptor's Value.
+    Genresult InitializeFromDescriptor(const AggregatedComponentDesc* desc);
 
     Genresult DACOM_API Startup(const char* sectionName) override;
     Genresult DACOM_API ShutdownPipeline() override;
@@ -477,9 +444,7 @@ public:
 
     Genresult DACOM_API Initialize() override;
 
-    Genresult QueryLocal(const char* iid, void** out);
     void FlushDrawState(IDirect3DDevice9* device);
-    Genresult ApplySectionName(const AggregatedComponentDesc* desc);
     // Startup and CreateBuffers call it with the device caps, in D3D8 shape. The flag part runs only after the MGSDB database loaded; the ability-map overrides run on
     // every path.
     void ApplyDeviceCaps(const Rp9Caps8* caps);
@@ -545,31 +510,19 @@ public:
     void ApplyFormatClassLine(char* line);
     void PopulateFormatCatalog();
 
-    // The aggregate wiring: without an outer the inner unknown is the outer; with one, the
-    // outer receives the inner unknown.
-    void InitAggregate(IDAComponent* outer, IDAComponent** innerOut)
-    {
-        m_Inner.SetOwner(this);
-        m_Outer = outer;
-        if (m_Outer == nullptr)
-            m_Outer = &m_Inner;
-        else
-            *innerOut = &m_Inner;
-    }
-
 private:
     // The section name of the AggregatedComponentDesc (or "RenderPipeline") is strcpy'd here;
     // Startup(nullptr) reads this.
-    char m_SectionName[RP9_PROFILE_TEXT_SIZE];
+    char m_SectionName[RP9_PROFILE_TEXT_SIZE] = {};
     unsigned long m_CreateFlags;
     // Rp9SwapFlag bits.
     unsigned long m_SwapFlags;
     IDirect3D9* m_D3D;
     IDirect3DDevice9* m_Device;
     IDirect3DSurface9* m_LockBufferSurf;
-    Rp9StreamCache m_StreamCache;
+    Rp9StreamCache m_StreamCache = {};
     // The inline scratch index-buffer node; the IRPIndexBuffer handle SCRATCH_IB names it.
-    Rp9IB m_ScratchIB;
+    Rp9IB m_ScratchIB = {};
     unsigned long m_VidMem;
     // The VBMgr / CreateVB(RP_BUFFER_DYNAMIC) pool: map<FVF, vertex-buffer node>.
     std::map<unsigned long, Rp9VB> m_VBPool;
@@ -585,11 +538,11 @@ private:
     std::vector<Rp9Adapter> m_Adapters;
     unsigned long m_AdapterIndex;
     unsigned long m_DeviceType;
-    char m_MgsdbPath[RP9_PROFILE_TEXT_SIZE];
+    char m_MgsdbPath[RP9_PROFILE_TEXT_SIZE] = {};
     unsigned long m_DisplayPfIndex; // display pfenum, the adapter format of format checks
     unsigned long m_BbPfIndex;
     // Saved for recovery. ColorBpp reflects the selected format and SwapFlip keeps the request.
-    RenderMode m_Mode;
+    RenderMode m_Mode = {};
     HWND m_Hwnd;
     int m_WindowX;
     int m_WindowY;
@@ -601,25 +554,23 @@ private:
     Rp9PropertyMap m_AbilityMap;
     Rp9PropertyMap m_RenderStateMap;
     Rp9PropertyMap m_StageStateMaps[Rp9DeviceStateCaches::STAGE_COUNT];
-    Rp9PipelineStateSlot m_PipelineStates[RP9_PIPELINE_STATE_COUNT];
-    unsigned long m_Ability[RP9_ABILITY_COUNT];
-    Rp9RenderStateCache m_RenderStates;
-    Rp9DeviceStateCaches m_DeviceStates;
-    Rp9LightManager m_LightManager;
-    Rp9PipelineTransforms m_Transforms;
-    D3DVIEWPORT9 m_ViewportCache;
+    Rp9PipelineStateSlot m_PipelineStates[RP9_PIPELINE_STATE_COUNT] = {};
+    unsigned long m_Ability[RP9_ABILITY_COUNT] = {};
+    Rp9RenderStateCache m_RenderStates = {};
+    Rp9DeviceStateCaches m_DeviceStates = {};
+    Rp9LightManager m_LightManager = {};
+    Rp9PipelineTransforms m_Transforms = {};
+    D3DVIEWPORT9 m_ViewportCache = {};
     unsigned char m_DepthRangeValid;
     unsigned char m_ViewportRectValid;
-    Rp9VBList m_VBList;
-    Rp9IBList m_IBList;
+    Rp9VBList m_VBList = {};
+    Rp9IBList m_IBList = {};
     // D3D9 only. D3D8 keeps the BaseVertexIndex of SetIndices as device state; D3D9 takes it as
     // an argument of every DrawIndexedPrimitive. This is the value the last successful flush of
     // the index stream gave the D3D8 device (0 after create/reset, as D3D8's default).
     INT m_DeviceBaseVertex;
     // The gamma ramp of a windowed device, drawn before each present (WindowGamma.h).
     CRp9WindowGamma m_WindowGamma;
-    IDAComponent* m_Outer;
-    CRp9Inner m_Inner;
 };
 
 // Helpers of the RP9 sources (RP9.cpp, StateCache.cpp, Texture.cpp, VertexConvert.cpp,

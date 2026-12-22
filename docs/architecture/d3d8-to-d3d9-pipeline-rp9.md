@@ -40,7 +40,7 @@ Differences from the original:
 
 ## Direct3D 8 interfaces on Direct3D 9
 
-[[CRp9Factory]] registers the component `DirectX9` with DACOM. `bin/DACOM.INI` and `bin/dacomsrv.ini` both load `RP9.dll` and list `DirectX9` in `[System]`. [[DALib::Startup]] obtains the interfaces through [[CDirectX9::QueryLocal]]. The server answers the queries of Shading and RendComp during startup without creating a graphics device.
+`RP9.dll` registers the component `DirectX9`, [[CDirectX9]], with DACOM. `bin/DACOM.INI` and `bin/dacomsrv.ini` both load `RP9.dll` and list `DirectX9` in `[System]`. [[DALib::Startup]] obtains the interfaces through [[CDirectX9::FindInterface]]. The server answers the queries of Shading and RendComp during startup without creating a graphics device.
 
 The interfaces are declared in [[src/include/SDK/D3D8Min.h]] and [[src/include/Render/IRenderPipeline.h]]. The original identifier `1.11_IRenderPipeline8B` selects [[IRenderPipeline]].
 
