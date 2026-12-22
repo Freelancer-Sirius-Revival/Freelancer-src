@@ -67,10 +67,8 @@ void ClientMarketFill(ClientMarket* market, float priceVariance, BaseData const*
     if (list->empty())
         return;
 
-    // Both bounds of the scale are rounded to float.
-    float const low = (float)(1.0 - (double)priceVariance);
-    float const range = (float)(
-        ((double)priceVariance + 1.0) - (double)low);
+    float const low = (float)(1.0 - priceVariance);
+    float const range = (float)((priceVariance + 1.0) - low);
 
     for (CGoodInfo const* const good : *list)
     {
@@ -100,11 +98,8 @@ void ClientMarketFill(ClientMarket* market, float priceVariance, BaseData const*
         if (entry.Info.MinInventory != 0 && entry.Info.MaxInventory > 0)
             entry.Stock = s_StockFromMarketFile ? entry.Info.MaxInventory : s_DefaultStock;
 
-        // The sum is kept in double until the final store.
         int const roll = rand();
-        entry.PriceScale = (float)((double)roll * (1.0 / (RAND_MAX + 1.0)) *
-                                                  (double)range +
-                                              (double)low);
+        entry.PriceScale = (float)(roll * (1.0 / (RAND_MAX + 1.0)) * range + low);
 
         (*market)[key] = entry;
     }
@@ -141,11 +136,10 @@ float ClientMarketGetPrice(ClientMarket const* market, unsigned goodID)
 
     // Truncate to whole credits before applying the price limits.
     ClientMarketGood const& entry = it->second;
-    int const truncated =
-        (int)((double)entry.Info.Price * (double)entry.PriceScale);
+    int const truncated = (int)((double)entry.Info.Price * entry.PriceScale);
     float price = (float)truncated;
 
-    if ((double)truncated > (double)s_MaxGoodPrice)
+    if ((double)truncated > s_MaxGoodPrice)
         price = s_MaxGoodPrice;
     // Below 0 becomes 1.0.
     if (price < 0.0f)

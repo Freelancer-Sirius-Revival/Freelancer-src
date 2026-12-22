@@ -62,7 +62,7 @@ namespace
     // m_TargetObjectID before SetTarget: no object has this id.
     constexpr unsigned NO_TARGET_OBJECT_ID = 0xffffffff;
     // The seconds between two changes of the quantity caret.
-    constexpr double CARET_BLINK_SECONDS = 0.5;
+    constexpr float CARET_BLINK_SECONDS = 0.5f;
     // Cargo volumes up to this count as an empty hold on the cargo bars.
     constexpr double EMPTY_HOLD_VOLUME = 1e-5;
     // The rows of each of the three lists.
@@ -142,10 +142,8 @@ namespace
     // Retail: 0x004bff30
     void BlinkQuantityCaret(CNNTextControl* text)
     {
-        // The sum is compared before it is rounded to the float.
-        double const timer = GetClientFrameTimeCapped() + (double)s_NNTradeCaretTimer;
-        s_NNTradeCaretTimer = (float)timer;
-        if (timer > CARET_BLINK_SECONDS)
+        s_NNTradeCaretTimer += (float)GetClientFrameTimeCapped();
+        if (s_NNTradeCaretTimer > CARET_BLINK_SECONDS)
         {
             s_NNTradeCaretShown = !s_NNTradeCaretShown;
             s_NNTradeCaretTimer = 0.0f;
@@ -198,13 +196,10 @@ namespace
         Win3DDisable(WIN3D_BLEND);
     }
 
-    // Kept at full precision and rounded to a float at the vertex.
-    float CargoFillX(CWinControl const* bar, double ratio)
+    // The x of the used share ratio (0..1) of bar.
+    float CargoFillX(CWinControl const* bar, float ratio)
     {
-        double x = (double)bar->HalfExtents.x * ratio;
-        x = x + x;
-        x = x - (double)bar->HalfExtents.x;
-        return (float)x;
+        return bar->HalfExtents.x * (2.0f * ratio - 1.0f);
     }
 
     // The mouse enters or leaves button of a row: the row's frames follow the button's
@@ -719,7 +714,7 @@ void CNNTrade::Draw()
         }
         m_PlayerCargoFull->SetUseColours(true);
         // The quad and the mesh are both the (hidden) full bar's.
-        DrawCargoFill(m_PlayerCargoFull, CargoFillX(m_PlayerCargoFull, ratio));
+        DrawCargoFill(m_PlayerCargoFull, CargoFillX(m_PlayerCargoFull, (float)ratio));
     }
 
     // The other player's bar.
@@ -738,7 +733,7 @@ void CNNTrade::Draw()
         ratio = 0.0;
     }
     m_TargetCargoFull->SetUseColours(true);
-    DrawCargoFill(m_TargetCargoFull, CargoFillX(m_TargetCargoFull, ratio));
+    DrawCargoFill(m_TargetCargoFull, CargoFillX(m_TargetCargoFull, (float)ratio));
 }
 
 // Only key releases change the quantity, but even an unhandled key can set m_QuantityTyped.

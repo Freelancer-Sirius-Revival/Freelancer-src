@@ -318,8 +318,8 @@ protected:
 
 private:
     // The steps of the longer methods.
-    void CreateItemRow(int row, float const base[3], float priceX);
-    void CreateJettisonControls(float const base[3]);
+    void CreateItemRow(int row, Vector const& base, float priceX);
+    void CreateJettisonControls(Vector const& base);
     struct ItemListState;
     void ResyncWithPlayerLoadout(NNTradeMode dealerTradeMode);
     int ItemSalePrice(ItemListState const& rows, EquipDesc const& item, CGoodInfo const* good,

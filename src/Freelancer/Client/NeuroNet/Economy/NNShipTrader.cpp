@@ -135,9 +135,8 @@ namespace
             unsigned const addonGood = Arch2Good(addon.ArchID);
             if (!IsSetID(addonGood))
                 continue;
-            int const unit = (int)(
-                (double)ClientMarketGetPrice(market, addonGood) *
-                (double)addon.Health);
+            int const unit =
+                (int)((double)ClientMarketGetPrice(market, addonGood) * addon.Health);
             price += addon.Count * unit;
         }
         return price;
@@ -206,7 +205,7 @@ void CNNShipTrader::CreateShipRow(int row, ClientMarket const* market, unsigned 
         sprintf(name, "ShipTraderShipMesh%d", row);
         Vector const position = {
             0.277f,
-            (float)(0.13f - (double)row * 0.068f),
+            0.13f - (float)row * 0.068f,
             -1.288f};
         Vector const half = {0.036f, 0.041f, 0.0f};
         Vector const zero = {0.0f, 0.0f, 0.0f};
@@ -217,9 +216,8 @@ void CNNShipTrader::CreateShipRow(int row, ClientMarket const* market, unsigned 
         m_ShipMeshes[row]->Flags &= ~WIN3D_PICKABLE;
     }
 
-    // The row offset is stored as a float first.
-    float const rowStep = (float)((double)row * 0.068f);
-    float const frameY = (float)(-0.2f - (double)rowStep);
+    float const rowStep = (float)row * 0.068f;
+    float const frameY = -0.2f - rowStep;
     {
         sprintf(name, "ShipTraderShipNameIconFrame%d", row);
         Vector const position = {0.916f, frameY, 0.0f};
@@ -240,8 +238,7 @@ void CNNShipTrader::CreateShipRow(int row, ClientMarket const* market, unsigned 
 
     {
         sprintf(name, "ShipTraderShipName%d", row);
-        Vector const position = {
-            0.97f, (float)(-0.167f - (double)rowStep), 0.0f};
+        Vector const position = {0.97f, -0.167f - rowStep, 0.0f};
         m_ShipNames[row] = CreateTextControl(name, "ItemName", &position, nullptr, 0.264f,
                                              0.03f, 1.6f, (unsigned)nameIDs, FONT_ALIGN_START,
                                              NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
@@ -249,7 +246,7 @@ void CNNShipTrader::CreateShipRow(int row, ClientMarket const* market, unsigned 
     }
 
     // The class; its y is kept for the price.
-    float const classY = (float)(-0.195f - (double)rowStep);
+    float const classY = -0.195f - rowStep;
     {
         sprintf(name, "ShipTraderShipClass%d", row);
         Vector const position = {0.97f, classY, 0.0f};
@@ -571,7 +568,7 @@ void CNNShipTrader::RefreshRows()
         // With rank checks enabled, a low rank skips the reputation test even in
         // multiplayer when the rank alone does not lock the row.
         if (g_DealerRankRequirement && level >= 0 && level < 999 &&
-            (double)level < (double)minLevel)
+            level < minLevel)
         {
             if (DealerRankRequirementApplies())
                 m_RowStatus[row] = SHIP_ROW_RANK_TOO_LOW;

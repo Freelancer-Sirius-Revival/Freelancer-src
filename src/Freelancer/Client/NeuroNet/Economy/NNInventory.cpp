@@ -224,7 +224,7 @@ NNItemFilter NNItemFilterMode(unsigned archID)
     {
         ClientMarket* const market = GetClientLocationBaseMarket(baseID);
         if (market != nullptr &&
-            (double)ClientMarketGetPrice(market, Arch2Good(archID)) == 0.0)
+            ClientMarketGetPrice(market, Arch2Good(archID)) == 0.0f)
             return NN_FILTER_NONE;
     }
 
@@ -437,7 +437,7 @@ void CNNInventory::Update()
     if (!(m_JettisonCooldown > 0.0f))
         return;
 
-    double const remaining = (double)m_JettisonCooldown - GetClientFrameTimeCapped();
+    double const remaining = m_JettisonCooldown - GetClientFrameTimeCapped();
     m_JettisonCooldown = (float)remaining;
     if (remaining < 0.0)
         m_JettisonCooldown = 0.0f;
@@ -723,7 +723,7 @@ void CNNInventory::TransferEquipmentFromDealer()
             continue;
         }
         float const price = ClientMarketGetPrice(market, goodID);
-        record.Price = (double)price == 0.0 ? UNPRICED_TRANSFER_PRICE : price;
+        record.Price = price == 0.0f ? UNPRICED_TRANSFER_PRICE : price;
     }
 
     SortByPriceDescending(records);
@@ -847,11 +847,11 @@ namespace
         float const holdSize = GetPlayerShipHoldSize();
         float const used = GetPlayerEquipDescList().GetCargoSpaceOccupied();
         double const free =
-            (double)holdSize - (double)used - (double)(unsigned)gunsInHold * (double)gunVolume;
+            (double)holdSize - used - (double)(unsigned)gunsInHold * gunVolume;
         int take = ammoCount;
-        if ((double)ammoVolume != 0.0)
+        if (ammoVolume != 0.0f)
         {
-            take = (int)(free / (double)ammoVolume);
+            take = (int)(free / ammoVolume);
             if (take > ammoCount)
                 take = ammoCount;
         }
@@ -943,23 +943,20 @@ void CNNInventory::SellSelected(int count)
         entry->Stock += count;
 
         // A used item (not a commodity, not combinable, in m_SavedLoadout) sells at the used
-        // price, all at x87 precision.
+        // price.
         int cash = 0;
         if (NNItemFilterMode(item->ArchID) != NN_FILTER_COMMODITY && !ArchIsCombinable(item->ArchID) &&
             m_SavedLoadout.FindEquipmentItem(item->ID) != nullptr)
         {
             double const unit =
                 (double)ClientMarketGetPrice(market, entry->Info.GoodID) *
-                    (double)Resale::g_UsedEquipmentFraction +
+                    Resale::g_UsedEquipmentFraction +
                 USED_PRICE_ROUNDING;
-            cash = (int)((double)item->Health *
-                                    (double)count * unit);
+            cash = (int)((double)item->Health * count * unit);
         }
         else
         {
-            cash = (int)(
-                (double)ClientMarketGetPrice(market, entry->Info.GoodID) *
-                (double)count);
+            cash = (int)((double)ClientMarketGetPrice(market, entry->Info.GoodID) * count);
         }
         ReqPlayerGainCash(cash);
 
@@ -1021,15 +1018,12 @@ int CNNInventory::GetMarketPackagePrice(unsigned goodID)
     // one's.
     CNNInventory* const owner = m_DealerMode ? static_cast<CNNDealer*>(this)->Inventory : this;
 
-    // <= and unordered skip the hold cap.
-    if ((double)gunVolume > 0.0 && (double)ammoVolume > 0.0)
+    if (gunVolume > 0.0f && ammoVolume > 0.0f)
     {
         float capacity = 0.0f;
         float used = 0.0f;
         owner->m_Ship.GetCargoCapacityAndUsed(&capacity, &used);
-        int fit = (int)(((double)capacity - (double)used -
-                                    (double)gunVolume) /
-                                   (double)ammoVolume);
+        int fit = (int)(((double)capacity - used - gunVolume) / ammoVolume);
         if (fit < 0)
             fit = 0;
         if (count > fit)
@@ -1049,20 +1043,16 @@ int CNNInventory::GetMarketPackagePrice(unsigned goodID)
 
 // One of the five item rows at base: row counts from 0, the control names from 1. priceX is
 // the price column's x.
-void CNNInventory::CreateItemRow(int row, float const base[3], float priceX)
+void CNNInventory::CreateItemRow(int row, Vector const& base, float priceX)
 {
     char name[0x100];
     int const number = row + 1;
 
-    // The product is exact in double; x87 subtracts the double 0.131 from it before the
-    // float stores.
     sprintf(name, "ItemButton%d", number);
-    double const rowOffset = (double)row * (double)(-0.068f);
-    float const rowY = (float)rowOffset;
-    float const buttonY = (float)(rowOffset - 0.131);
+    float const rowY = (float)row * -0.068f;
+    float const buttonY = rowY - 0.131f;
     {
-        Vector const buttonPosition = {base[0] + 0.067f, base[1] + buttonY,
-                                       base[2] + 0.0f};
+        Vector const buttonPosition = base + Vector{0.067f, buttonY, 0.0f};
         Vector const buttonHalfExtents = {0.035f, 0.0335f, 0.0f};
         CreateWireButtonControl(WIRE_FLAGS_NONE, name, "ui_item_select", &buttonPosition,
                                 &buttonHalfExtents, NO_TOOL_TIP, NO_COMMAND, WIRE_EDGE_DEFAULT);
@@ -1070,8 +1060,7 @@ void CNNInventory::CreateItemRow(int row, float const base[3], float priceX)
 
     sprintf(name, "ItemView0%d", number);
     {
-        Vector const viewPosition = {base[0] + 0.248f, base[1] + buttonY,
-                                     base[2] + 0.0f};
+        Vector const viewPosition = base + Vector{0.248f, buttonY, 0.0f};
         Vector const viewHalfExtents = {0.138f, 0.034f, 0.0f};
         CreateWireButtonControl(WIRE_FLAGS_NONE, name, "ui_item_select", &viewPosition,
                                 &viewHalfExtents, NO_TOOL_TIP, NO_COMMAND, WIRE_EDGE_DEFAULT);
@@ -1079,13 +1068,8 @@ void CNNInventory::CreateItemRow(int row, float const base[3], float priceX)
 
     // A static mesh placeholder.
     sprintf(name, "ItemMesh%d", number);
-    double const meshOffset = (double)rowY - (double)0.131f;
-    float const meshRowY = (float)meshOffset;
     {
-        Vector const meshPosition = {base[0] + 0.066999994f,                
-                                     (float)((double)base[1] +
-                                                          meshOffset),
-                                     base[2]};
+        Vector const meshPosition = base + Vector{0.066999994f, buttonY, 0.0f};
         Vector const meshHalfExtents = {0.036f, 0.041f, 0.0f};
         Vector const meshStartYpr = {0.0f, 0.0f, 0.0f};
         CreateStaticControl(
@@ -1097,23 +1081,16 @@ void CNNInventory::CreateItemRow(int row, float const base[3], float priceX)
 
     sprintf(name, "ItemName0%d", number);
     {
-        Vector const namePosition = {
-            base[0] + 0.256f,                
-            (float)((double)rowY - (double)0.118f +
-                               (double)base[1]),                
-            base[2]};
+        Vector const namePosition = base + Vector{0.256f, rowY - 0.118f, 0.0f};
         CreateTextControl(name, "ItemName", &namePosition, nullptr, 0.27f, 0.04f, 1.5f, NO_TEXT,
                           FONT_ALIGN_START, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
     }
 
     // The row y computed here is reused for the "good deal" marker.
     sprintf(name, "ItemQuantity0%d", number);
-    double const quantityOffset = (double)rowY - (double)0.148f;
-    float const quantityRowY = (float)quantityOffset;
+    float const quantityY = rowY - 0.148f;
     {
-        Vector const quantityPosition = {
-            base[0] + 0.171f,                
-            (float)(quantityOffset + (double)base[1]), base[2]};
+        Vector const quantityPosition = base + Vector{0.171f, quantityY, 0.0f};
         CreateTextControl(name, "ItemName", &quantityPosition, nullptr, 0.1f, 0.04f, 1.5f,
                           NO_TEXT, FONT_ALIGN_START, IDS_TIP_QUANTITY, TEXT_ANCHOR_CENTER);
     }
@@ -1121,11 +1098,7 @@ void CNNInventory::CreateItemRow(int row, float const base[3], float priceX)
     // Mount / unmount toggle.
     sprintf(name, "EquipToggle%d", number);
     {
-        Vector const togglePosition = {
-            base[0] + 0.047000002f,                
-            (float)((double)rowY - (double)0.11f +
-                               (double)base[1]),                
-            base[2] + 0.001f};
+        Vector const togglePosition = base + Vector{0.047000002f, rowY - 0.11f, 0.001f};
         Vector const toggleHalfExtents = {0.012f, 0.012f, 0.0f};
         CreateToggleButtonControl(
             BUTTON_FLAGS_NONE, name, "Interface\\neuronet\\inventory\\unmount.3db",
@@ -1136,11 +1109,7 @@ void CNNInventory::CreateItemRow(int row, float const base[3], float priceX)
     // A horizontal cargo bar with an empty mesh path and the same colour for both states.
     sprintf(name, "ItemDamage%d", number);
     {
-        Vector const damagePosition = {
-            base[0] + 0.066999994f,                
-            (float)((double)rowY - (double)0.158f +
-                               (double)base[1]),                
-            base[2] + 0.001f};
+        Vector const damagePosition = base + Vector{0.066999994f, rowY - 0.158f, 0.001f};
         Vector const damageHalfExtents = {0.03f, 0.003f, 0.0f};
         CreateCargoBarControl(name, "", &damagePosition, nullptr, &damageHalfExtents,
                               WIN_HORIZONTAL, IDS_TIP_ITEM_HEALTH, g_NNPaletteGreen,
@@ -1149,11 +1118,7 @@ void CNNInventory::CreateItemRow(int row, float const base[3], float priceX)
 
     sprintf(name, "ItemPrice0%d", number);
     {
-        Vector const pricePosition = {
-            priceX + base[0],
-            (float)((double)rowY - (double)0.152f +
-                               (double)base[1]),                
-            base[2]};
+        Vector const pricePosition = base + Vector{priceX, rowY - 0.152f, 0.0f};
         CreateTextControl(name, "ItemName", &pricePosition, nullptr, 0.12f, 0.04f, 1.5f,
                           IDS_UNIT_SELL_PRICE, FONT_ALIGN_END, IDS_UNIT_SELL_PRICE,
                           TEXT_ANCHOR_CENTER);
@@ -1162,8 +1127,7 @@ void CNNInventory::CreateItemRow(int row, float const base[3], float priceX)
     if (Dealer != nullptr && Dealer->TradeMode == TRADE_MODE_COMMODITY)
     {
         sprintf(name, "ItemGoodDeal0%d", number);
-        Vector const dealPosition = {base[0] + 0.365f, quantityRowY + base[1],                
-                                     base[2] + 0.001f};
+        Vector const dealPosition = base + Vector{0.365f, quantityY, 0.001f};
         Vector const dealHalfExtents = {0.012f, 0.012f, 0.0f};
         Vector const dealStartYpr = {0.0f, 0.0f, 0.0f};
         CreateStaticControl(STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_CLEAR_RENDER, name,
@@ -1173,8 +1137,7 @@ void CNNInventory::CreateItemRow(int row, float const base[3], float priceX)
 
     sprintf(name, "CargoMissionText%d", number);
     {
-        Vector const missionPosition = {base[0] + 0.183f,                
-                                        meshRowY + base[1], base[2]};
+        Vector const missionPosition = base + Vector{0.183f, buttonY, 0.0f};
         m_CargoMissionText[row] = CreateTextControl(name, "ItemName", &missionPosition, nullptr,
                                                     0.17f, 0.04f, 1.5f, NO_TEXT, FONT_ALIGN_END,
                                                     NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
@@ -1182,11 +1145,11 @@ void CNNInventory::CreateItemRow(int row, float const base[3], float priceX)
 }
 
 // The jettison button and the jettison quantity panel (m_QuantityControl), hidden.
-void CNNInventory::CreateJettisonControls(float const base[3])
+void CNNInventory::CreateJettisonControls(Vector const& base)
 {
     // The result is not kept here.
     {
-        Vector const jettisonPosition = {base[0] + 0.42f, base[1] - 0.076f, base[2]};
+        Vector const jettisonPosition = base + Vector{0.42f, -0.076f, 0.0f};
         Vector const jettisonHalfExtents = {0.014f, 0.014f, 0.0f};
         CreateButtonControl(BUTTON_FLAG_ACTION, "JettisonButton",
                             "Interface\\NeuroNet\\Inventory\\INV_dump.3db", nullptr,
@@ -1196,13 +1159,13 @@ void CNNInventory::CreateJettisonControls(float const base[3])
 
     // The jettison quantity panel, m_QuantityControl.
     {
-        Vector const titlePosition = {base[0] + 0.62f, base[1] - 0.121f, base[2]};
+        Vector const titlePosition = base + Vector{0.62f, -0.121f, 0.0f};
         m_QuantityControl[JETTISON_TITLE] = CreateTextControl(
             "Inv_Jettison_Title", "SubHeader", &titlePosition, nullptr, 0.26f, 0.016f, 1.4f,
             IDS_JETTISON_HOW_MANY, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
     }
     {
-        Vector const sliderPosition = {base[0] + 0.494f, base[1] - 0.182f, base[2]};
+        Vector const sliderPosition = base + Vector{0.494f, -0.182f, 0.0f};
         CUIScroll* const slider = CreateUIScroll("JettisonQuantitySlider", &sliderPosition, 0.253f,
                                                  0.019f, 0, 5, 1, WIN_HORIZONTAL);
         m_QuantityControl[JETTISON_SLIDER] = slider;
@@ -1210,14 +1173,14 @@ void CNNInventory::CreateJettisonControls(float const base[3])
         slider->SetPageField(1.0f);
     }
     {
-        Vector const textPosition = {base[0] + 0.706f, base[1] - 0.258f, base[2]};
+        Vector const textPosition = base + Vector{0.706f, -0.258f, 0.0f};
         m_QuantityControl[JETTISON_LABEL] = CreateTextControl(
             "JettisonQuantityText", "Normal", &textPosition,
             nullptr, 0.384f, 0.06f, 1.6f, IDS_QUANTITY,
             FONT_ALIGN_START, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
     }
     {
-        Vector const editPosition = {base[0] + 0.864f, base[1] - 0.258f, base[2]};
+        Vector const editPosition = base + Vector{0.864f, -0.258f, 0.0f};
         m_QuantityControl[JETTISON_EDIT] = CreateEditControl(
             "JettisonQuantityEdit", "Normal", &editPosition,
             nullptr, 0.384f, 0.06f, 1.6f, NO_TEXT,
@@ -1227,22 +1190,22 @@ void CNNInventory::CreateJettisonControls(float const base[3])
     }
     Vector const jettisonButtonHalfExtents = {0.104f, 0.026f, 0.0f};
     {
-        Vector const cancelPosition = {base[0] + 0.621f, base[1] - 0.319f, base[2]};
+        Vector const cancelPosition = base + Vector{0.621f, -0.319f, 0.0f};
         m_QuantityControl[JETTISON_CANCEL_BUTTON] = CreateWireButtonControl(
             WIRE_FLAGS_NONE, "JettisonCancelButton", "ui_item_select", &cancelPosition,
             &jettisonButtonHalfExtents, IDS_TIP_DONT_JETTISON_THIS_ITEM, NO_COMMAND,
             WIRE_EDGE_DEFAULT);
-        Vector const cancelTextPosition = {base[0] + 0.52f, base[1] - 0.297f, base[2]};
+        Vector const cancelTextPosition = base + Vector{0.52f, -0.297f, 0.0f};
         m_QuantityControl[JETTISON_CANCEL_TEXT] = CreateTextControl(
             "JettisonCancelText", "ButtonText", &cancelTextPosition, nullptr, 0.201f, 0.06f, 1.6f,
             IDS_DIALOG_CANCEL, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
     }
     {
-        Vector const acceptPosition = {base[0] + 0.621f, base[1] - 0.391f, base[2]};
+        Vector const acceptPosition = base + Vector{0.621f, -0.391f, 0.0f};
         m_QuantityControl[JETTISON_ACCEPT_BUTTON] = CreateWireButtonControl(
             WIRE_FLAGS_NONE, "JettisonAcceptButton", "ui_item_select", &acceptPosition,
             &jettisonButtonHalfExtents, IDS_TIP_JETTISON_THIS_ITEM, NO_COMMAND, WIRE_EDGE_DEFAULT);
-        Vector const acceptTextPosition = {base[0] + 0.52f, base[1] - 0.369f, base[2]};
+        Vector const acceptTextPosition = base + Vector{0.52f, -0.369f, 0.0f};
         m_QuantityControl[JETTISON_ACCEPT_TEXT] = CreateTextControl(
             "JettisonAcceptText", "ButtonText", &acceptTextPosition, nullptr, 0.201f, 0.06f, 1.6f,
             IDS_JETTISON, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
@@ -1255,11 +1218,11 @@ void CNNInventory::CreateJettisonControls(float const base[3])
 // Retail: 0x00478100
 void CNNInventory::CreateControls()
 {
-    // Positions are float[3] in window space. Some intermediates are carried in double.
+    // Positions are in window space.
     bool showFilters = true;
     bool showCommodity = true;
-    float base[3] = {0.0f, 0.0f, 0.0f};         // the item list's origin
-    float filterBase[3] = {0.0f, 0.0f, 0.0f};   // the filter row's origin
+    Vector base = {0.0f, 0.0f, 0.0f};         // the item list's origin
+    Vector filterBase = {0.0f, 0.0f, 0.0f};   // the filter row's origin
     bool ownWindow = false;      // the player's own inventory
     float priceColumn = 0.025f;
 
@@ -1291,12 +1254,8 @@ void CNNInventory::CreateControls()
             "ui_select_item", nullptr, &closePosition, nullptr, &closeHalfExtents, IDS_TIP_CLOSE,
             NO_TOOL_TIP, NO_COMMAND);
         WinControlHalfExtentsFromMesh(&HalfExtents, &m_MeshHolder);
-        base[0] = -0.43f;
-        base[1] = 0.258f;
-        base[2] = 0.0f;
-        filterBase[0] = -0.43f;
-        filterBase[1] = 0.244f;
-        filterBase[2] = 0.0f;
+        base = {-0.43f, 0.258f, 0.0f};
+        filterBase = {-0.43f, 0.244f, 0.0f};
         ownWindow = true;
     }
 
@@ -1316,17 +1275,13 @@ void CNNInventory::CreateControls()
     }
     else
     {
-        float const delta[3] = {0.219f, -0.039f, 0.0f};
-        Vector const titlePosition = {base[0] + delta[0], base[1] + delta[1],
-                                      base[2] + delta[2]};
+        Vector const titlePosition = base + Vector{0.219f, -0.039f, 0.0f};
         CreateTextControl("PlayerTitle", "PageHeader", &titlePosition, nullptr, 0.394f, 0.03f,
                           1.65f, IDS_INVENTORY, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
     }
 
     {
-        float const delta[3] = {0.219f, -0.072f, 0.0f};
-        Vector const cashPosition = {base[0] + delta[0], base[1] + delta[1],
-                                     base[2] + delta[2]};
+        Vector const cashPosition = base + Vector{0.219f, -0.072f, 0.0f};
         CreateTextControl("PlayerCash", "SubHeader", &cashPosition, nullptr, 0.394f, 0.03f, 1.4f,
                           NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
     }
@@ -1344,32 +1299,31 @@ void CNNInventory::CreateControls()
     }
 
     {
-        Vector const scrollPosition = {base[0] + 0.3989f, base[1] - 0.099f,                       
-                                       base[2]};
+        Vector const scrollPosition = base + Vector{0.3989f, -0.099f, 0.0f};
         CreateUIScroll("Inventory_Scroll", &scrollPosition, 0.019f, 0.335f, 0, 5, 5, WIN_VERTICAL);
     }
 
     Vector const filterHalfExtents = {0.017f, 0.017f, 0.0f};
     if (showFilters)
     {
-        float const filterY = filterBase[1] - 0.463f;
-        Vector const weaponsPosition = {filterBase[0] + 0.226f, filterY, filterBase[2]};
+        float const filterY = -0.463f;
+        Vector const weaponsPosition = filterBase + Vector{0.226f, filterY, 0.0f};
         CreateButtonControl(BUTTON_FLAG_ACTION, "Filter_Weapons",
                             "Interface\\NeuroNet\\Inventory\\weaponsicon.3db", nullptr,
                             "ui_filter_select", nullptr, &weaponsPosition, nullptr,
                             &filterHalfExtents, IDS_TIP_WEAPONS, NO_TOOL_TIP, NO_COMMAND);
-        Vector const ammoPosition = {filterBase[0] + 0.26f, filterY, filterBase[2]};
+        Vector const ammoPosition = filterBase + Vector{0.26f, filterY, 0.0f};
         CreateButtonControl(BUTTON_FLAG_ACTION, "Filter_Ammo",
                             "Interface\\NeuroNet\\Inventory\\ammo.3db", nullptr, "ui_filter_select",
                             nullptr, &ammoPosition, nullptr, &filterHalfExtents, IDS_TIP_AMMUNITION,
                             NO_TOOL_TIP, NO_COMMAND);
-        Vector const equipmentPosition = {filterBase[0] + 0.294f, filterY, filterBase[2]};
+        Vector const equipmentPosition = filterBase + Vector{0.294f, filterY, 0.0f};
         CreateButtonControl(BUTTON_FLAG_ACTION, "Filter_Equipment",
                             "Interface\\NeuroNet\\Inventory\\equipmenticon.3db", nullptr,
                             "ui_filter_select", nullptr, &equipmentPosition, nullptr,
                             &filterHalfExtents, IDS_TIP_EXTERNAL_EQUIPMENT, NO_TOOL_TIP,
                             NO_COMMAND);
-        Vector const cargoBayPosition = {filterBase[0] + 0.33f, filterY, filterBase[2]};
+        Vector const cargoBayPosition = filterBase + Vector{0.33f, filterY, 0.0f};
         CreateButtonControl(
             BUTTON_FLAG_ACTION, "Filter_CargoBay", "Interface\\NeuroNet\\Inventory\\cargobay.3db",
             nullptr, "ui_filter_select", nullptr, &cargoBayPosition, nullptr, &filterHalfExtents,
@@ -1378,8 +1332,7 @@ void CNNInventory::CreateControls()
 
     if (showCommodity)
     {
-        Vector const commodityPosition = {filterBase[0] + 0.364f, filterBase[1] - 0.463f,
-                                          filterBase[2]};
+        Vector const commodityPosition = filterBase + Vector{0.364f, -0.463f, 0.0f};
         CreateButtonControl(BUTTON_FLAG_ACTION, "Filter_Commodity",
                             "Interface\\NeuroNet\\Inventory\\commodities.3db", nullptr,
                             "ui_filter_select", nullptr, &commodityPosition, nullptr,
@@ -1388,12 +1341,12 @@ void CNNInventory::CreateControls()
 
     if (ownWindow)
     {
-        Vector const routePosition = {base[0] + 0.641f, base[1] - 0.455f, base[2]};
+        Vector const routePosition = base + Vector{0.641f, -0.455f, 0.0f};
         Vector const routeHalfExtents = {0.146f, 0.026f, 0.0f};
         m_TradeRouteButton = CreateWireButtonControl(
             WIRE_FLAGS_NONE, "TradeRouteButton", "ui_item_select", &routePosition,
             &routeHalfExtents, IDS_TIP_DISPLAY_KNOWN_TRADE_ROUTES, NO_COMMAND, WIRE_EDGE_DEFAULT);
-        Vector const routeTextPosition = {base[0] + 0.54f, base[1] - 0.433f, base[2]};
+        Vector const routeTextPosition = base + Vector{0.54f, -0.433f, 0.0f};
         m_TradeRouteText = CreateTextControl("TradeRouteText", "ButtonText", &routeTextPosition,
                                              nullptr, 0.201f, 0.06f, 1.6f, IDS_TRADE_ROUTES,
                                              FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
@@ -1401,8 +1354,7 @@ void CNNInventory::CreateControls()
 
     if (GetPlayerShipArchetypeID() != 0)
     {
-        Vector const barPosition = {filterBase[0] + 0.0984f, filterBase[1] - 0.453f,
-                                    filterBase[2]};
+        Vector const barPosition = filterBase + Vector{0.0984f, -0.453f, 0.0f};
         Vector const fullHalfExtents = {0.06f, 0.014f, 0.0f};
         Vector const zeroVector = {0.0f, 0.0f, 0.0f};
         m_FullCargoBar = CreateStaticControl(
@@ -1420,8 +1372,7 @@ void CNNInventory::CreateControls()
             "Interface\\NeuroNet\\Inventory\\cargoselected.3db", &barPosition, nullptr, &zeroVector,
             &zeroVector);
         m_SelectedCargoBar->Hide();
-        Vector const labelPosition = {filterBase[0] + 0.166f, filterBase[1] - 0.489f,
-                                      filterBase[2]};
+        Vector const labelPosition = filterBase + Vector{0.166f, -0.489f, 0.0f};
         m_CargoLabel = CreateTextControl("CargoLabel", "Normal", &labelPosition, nullptr, 0.26f,
                                          0.06f, 1.5f, IDS_CARGO_SPACE, FONT_ALIGN_START,
                                          NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
@@ -1429,7 +1380,7 @@ void CNNInventory::CreateControls()
 
     // The ship view, created hidden.
     {
-        Vector const viewPosition = {base[0] + 0.25f, base[1] - 0.245f, base[2]};
+        Vector const viewPosition = base + Vector{0.25f, -0.245f, 0.0f};
         Vector const rotSpeed = {0.0f, 0.0f, 0.0f};
         Vector const ypr = {0.0f, 0.0f, 0.0f};
         Vector const viewSize = {0.13f, -0.147f, 0.0f};
@@ -1522,7 +1473,7 @@ int CNNInventory::UpdateCargoVolumeChange()
     if (offer == nullptr)
         return 0;
 
-    int const volume = (int)((double)Dealer->Quantity * (double)offer->Volume);
+    int const volume = (int)((double)Dealer->Quantity * offer->Volume);
     bool const hardpointFilter = m_Mode == NN_FILTER_WEAPONS || m_Mode == NN_FILTER_EQUIPMENT;
     if (m_SelectedIndex == NO_ROW)
         return m_PendingMountHardpoint.Value[0] == '\0' && !hardpointFilter ? volume : 0;
@@ -1545,38 +1496,32 @@ void CNNInventory::DrawCargoBar()
 
     int const offerVolume = UpdateCargoVolumeChange();
 
-    // The free fraction stays on the x87 stack for the next block, hence double.
     float capacity = 0.0f;
     float used = 0.0f;
     m_Ship.GetCargoCapacityAndUsed(&capacity, &used);
     float fill = 0.0f;
     float offered = 0.0f;
-    double free = 0.0;
-    if (capacity > 0.0f) // skipped at <= 0 or unordered
+    float free = 0.0f;
+    if (capacity > 0.0f)
     {
-        float const inverse = 1.0f / capacity;
-        free = ((double)capacity - (double)used) *
-               (double)inverse;
-        fill = (float)((double)m_HoveredCargoVolume * (double)inverse);
-        offered = (float)((double)offerVolume *
-                                     (double)inverse);
+        free = (capacity - used) / capacity;
+        fill = (float)m_HoveredCargoVolume / capacity;
+        offered = (float)offerVolume / capacity;
     }
 
     CWinControl* bar = m_FullCargoBar;
     float const halfX = bar->HalfExtents.x;
     float const halfY = bar->HalfExtents.y;
     float const width = halfX + halfX;
-    float right = (float)((double)halfX -
-                                     (double)width * free);
+    float right = halfX - width * free;
     float split = 0.0f;
 
     bool drawFirst = true;
     if (m_HoveredCargoVolume > 0)
     {
-        if (fill < MIN_HOVERED_CARGO_FILL) // unordered keeps fill
+        if (fill < MIN_HOVERED_CARGO_FILL)
             fill = MIN_HOVERED_CARGO_FILL;
-        split = (float)((double)right -
-                                   (double)width * (double)fill);
+        split = right - width * fill;
     }
     else if (offerVolume <= 0)
     {
@@ -1585,8 +1530,7 @@ void CNNInventory::DrawCargoBar()
     else
     {
         split = right;
-        right = (float)((double)width * (double)offered +
-                                   (double)right);
+        right += width * offered;
     }
 
     IRenderPipeline* const pipe = DALib::g_Pipeline;
@@ -2270,10 +2214,8 @@ void CNNInventory::ToggleEquip(EquipDesc* item, bool state)
         float used = 0.0f;
         m_Ship.GetCargoCapacityAndUsed(&capacity, &used);
         // Truncated to 64-bit integers on both sides, compared unsigned.
-        unsigned const need =
-            (unsigned)(long long)((double)count * volume);
-        unsigned const free = (unsigned)(
-            (long long)((double)capacity - used));
+        unsigned const need = (unsigned)(long long)((double)count * volume);
+        unsigned const free = (unsigned)(long long)((double)capacity - used);
         if (need > free)
         {
             NNVoiceEnqueue(g_NNVoiceInsufficientCargoSpaceID, false);
@@ -3219,13 +3161,13 @@ namespace
     {
         if (shipTrade)
         {
-            int const unit = (int)((double)marketPrice * (double)Resale::g_UsedEquipmentFraction +
+            int const unit = (int)((double)marketPrice * Resale::g_UsedEquipmentFraction +
                                    USED_PRICE_ROUNDING);
-            return (int)((double)health * (double)unit);
+            return (int)((double)health * unit);
         }
         double const unit =
-            (double)marketPrice * (double)Resale::g_UsedEquipmentFraction + USED_PRICE_ROUNDING;
-        return (int)((double)health * unit);
+            (double)marketPrice * Resale::g_UsedEquipmentFraction + USED_PRICE_ROUNDING;
+        return (int)(health * unit);
     }
 } // namespace
 
@@ -3336,7 +3278,7 @@ int CNNInventory::ItemSalePrice(ItemListState const& rows, EquipDesc const& item
     if (filter == NN_FILTER_COMMODITY)
         return (int)price;
 
-    int const adjusted = (int)((double)price * (double)item.Health);
+    int const adjusted = (int)((double)price * item.Health);
     if (good->Combinable)
         return adjusted;
     if (type == TRANSACTION_BUY_AND_SELL && m_SavedLoadout.FindEquipmentItem(item.ID) != nullptr)
@@ -3380,7 +3322,7 @@ void CNNInventory::AddHardpointRows(ItemListState& rows)
             archID = item->ArchID;
             showToggle = true;
             equipped = true;
-            health = (int)((double)item->Health * 100.0);
+            health = (int)(item->Health * 100.0);
             good = GoodList::FindByArchetype(archID);
 
             if ((rowMode == m_Mode || rows.AllFilters) && rows.Count == m_HoverIndex && rows.Hovered == nullptr)
@@ -3413,7 +3355,7 @@ void CNNInventory::AddLoadoutRows(ItemListState& rows)
         CGoodInfo const* const good = GoodList::FindByArchetype(item.ArchID);
         NNItemFilter filter = NNItemFilterMode(item.ArchID);
         int const price = ItemSalePrice(rows, item, good, filter);
-        int const health = (int)((double)item.Health * 100.0);
+        int const health = (int)(item.Health * 100.0);
         bool showToggle = false;
         bool equipped = false;
         if (good != nullptr && filter != NN_FILTER_AMMO && filter != NN_FILTER_COMMODITY)

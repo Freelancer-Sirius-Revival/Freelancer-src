@@ -124,7 +124,7 @@ namespace
         item.Kind = kind;
         item.NameIDs = nameIDs;
         item.Cost = cost;
-        item.HealthPercent = (int)((double)health * 100.0);
+        item.HealthPercent = (int)(health * 100.0);
         item.Selected = true;
         return item;
     }
@@ -443,9 +443,7 @@ void CNNRepair::AddHullItem(Archetype::CShipArchetype const* ship, float health,
             if (good != nullptr)
                 hullValue = good->Price;
         }
-        hullCost = (int)((1.0 - (double)health) *
-                                    (double)hullValue *
-                                    (double)repairScale);
+        hullCost = (int)((1.0 - health) * hullValue * repairScale);
     }
 
     // A damaged hull is listed with at least 1 (a negative cost is dropped); an undamaged one
@@ -476,9 +474,7 @@ void CNNRepair::AddCollisionGroupItems(Archetype::CShipArchetype const* ship, fl
             if (group == nullptr)
                 continue;
             nameIDs = (int)HUDCollisionGroupTypeIDs(group->Type);
-            cost = (int)((1.0 - (double)desc.Health) *
-                                    (double)group->HitPts *
-                                    (double)repairScale);
+            cost = (int)((1.0 - desc.Health) * group->HitPts * repairScale);
         }
         if (cost == 0)
             cost = 1;
@@ -507,11 +503,10 @@ void CNNRepair::AddEquipmentItems()
         // widened as unsigned values; the cost is stored as float.
         unsigned const goodID = Arch2Good(desc.ArchID);
         int const marketPrice = (int)ClientMarketGetPrice(market, goodID);
-        int const unitRepairCost = (int)(
-            (double)(uint32_t)marketPrice * (double)s_EquipmentRepairFraction);
-        float const stackRepairCost = (float)(
-            (double)(uint32_t)unitRepairCost *
-            (1.0 - (double)desc.Health) * (double)desc.Count);
+        int const unitRepairCost =
+            (int)((double)(uint32_t)marketPrice * s_EquipmentRepairFraction);
+        float const stackRepairCost =
+            (float)((uint32_t)unitRepairCost * (1.0 - desc.Health) * desc.Count);
 
         // Only list damaged equipment. Unnamed items are optional.
         Archetype::CEquipmentArchetype const* const arch = Archetype::GetEquipment(desc.ArchID);

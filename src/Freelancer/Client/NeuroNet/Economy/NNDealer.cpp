@@ -277,12 +277,9 @@ void CNNDealer::CreateItemRow(int row, float priceX)
     char name[0x100];
     int const number = row + 1;
 
-    // "ItemButton%d". The product is exact in double; x87 subtracts the
-    // double 0.131 from it before the float stores.
     sprintf(name, "ItemButton%d", number);
-    double const rowOffset = (double)row * (double)(-0.068f);
-    float const rowY = (float)rowOffset;
-    float const buttonY = (float)(rowOffset - 0.131);
+    float const rowY = (float)row * -0.068f;
+    float const buttonY = rowY - 0.131f;
     {
         Vector const buttonPosition = {0.903f, buttonY, 0.0f};
         Vector const buttonHalfExtents = {0.035f, 0.0335f, 0.0f};
@@ -301,10 +298,7 @@ void CNNDealer::CreateItemRow(int row, float priceX)
     // "ItemMesh%d" -- a static mesh placeholder.
     sprintf(name, "ItemMesh%d", number);
     {
-        Vector const meshPosition = {
-            0.903f,
-            (float)((double)rowY - (double)0.131f),                 
-            0.0f};
+        Vector const meshPosition = {0.903f, buttonY, 0.0f};
         Vector const meshHalfExtents = {0.036f, 0.041f, 0.0f};
         Vector const meshStartYpr = {0.0f, 0.0f, 0.0f};
         CreateStaticControl(
@@ -316,18 +310,14 @@ void CNNDealer::CreateItemRow(int row, float priceX)
 
     sprintf(name, "ItemName0%d", number);
     {
-        Vector const namePosition = {
-            1.092f,
-            (float)((double)rowY - (double)0.118f),                 
-            0.0f};
+        Vector const namePosition = {1.092f, rowY - 0.118f, 0.0f};
         CreateTextControl(name, "ItemName", &namePosition, nullptr, 0.27f, 0.04f, 1.5f, NO_TEXT,
                           FONT_ALIGN_START, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
     }
 
     // "ItemQuantity0%d". Its y is kept for the "good deal" marker.
     sprintf(name, "ItemQuantity0%d", number);
-    float const quantityY =
-        (float)((double)rowY - (double)0.148f);
+    float const quantityY = rowY - 0.148f;
     {
         Vector const quantityPosition = {1.01f, quantityY, 0.0f};
         CreateTextControl(name, "ItemName", &quantityPosition, nullptr, 0.1f, 0.04f, 1.5f,
@@ -336,10 +326,7 @@ void CNNDealer::CreateItemRow(int row, float priceX)
 
     sprintf(name, "ItemPrice0%d", number);
     {
-        Vector const pricePosition = {
-            priceX,
-            (float)((double)rowY - (double)0.152f),                 
-            0.0f};
+        Vector const pricePosition = {priceX, rowY - 0.152f, 0.0f};
         CreateTextControl(name, "ItemName", &pricePosition, nullptr, 0.12f, 0.04f, 1.5f,
                           IDS_UNIT_SELL_PRICE, FONT_ALIGN_END, IDS_UNIT_SELL_PRICE,
                           TEXT_ANCHOR_CENTER);
@@ -455,10 +442,8 @@ void CNNDealer::CreateTransferPanel(float priceColumn, Vector const& zeroVector)
 // Retail: 0x00480d10
 void CNNDealer::CreateControls()
 {
-    // Every position is absolute (the dealer half of the screen); where x87 keeps
-    // an intermediate at extended precision across two operations, the decomp carries it in
-    // double. The results of the row controls are not kept: CNNInventory's BindControls finds
-    // them by name.
+    // Every position is absolute (the dealer half of the screen). The results of the row
+    // controls are not kept: CNNInventory's BindControls finds them by name.
     float priceColumn = 0.025f;
     if (TradeMode == TRADE_MODE_COMMODITY)
         priceColumn = 0.0f;
@@ -798,7 +783,7 @@ int CNNDealer::CapToPartnerShip(int maxCount, BuyLimitReason* outReason)
                 float capacity = 0.0f;
                 float used = 0.0f;
                 Inventory->GetShip().GetCargoCapacityAndUsed(&capacity, &used);
-                int const fit = (int)(((double)capacity - (double)used) / (double)volume); // ftol
+                int const fit = (int)(((double)capacity - used) / volume);
                 if (maxCount >= fit)
                     maxCount = fit;
                 if (maxCount == 0)
@@ -969,9 +954,9 @@ BuyLimitReason CNNDealer::FindMarketRefusal(unsigned goodID, int maxCount, float
     // tested.
     BuyLimitReason refusal = BUY_REASON_NONE;
     if (DealerRankRequirementApplies() && rank >= 0 && rank < 999 &&
-        (double)rank < (double)*outRankRequired)
+        rank < *outRankRequired)
         refusal = BUY_REASON_RANK_TOO_LOW;
-    else if ((double)m_BaseFeeling < (double)*outFeelingRequired)
+    else if (m_BaseFeeling < *outFeelingRequired)
         refusal = BUY_REASON_FEELING_TOO_LOW;
 
     // The partner is not null-tested. A missing hardpoint replaces the refusals above; a free one
@@ -1550,7 +1535,7 @@ NNItemFilter CNNDealer::MarketGoodFilter(unsigned archID) const
     if (baseID == 0)
         return NN_FILTER_COMMODITY;
     ClientMarket* const market = GetClientLocationBaseMarket(baseID);
-    if (market != nullptr && (double)ClientMarketGetPrice(market, Arch2Good(archID)) == 0.0)
+    if (market != nullptr && ClientMarketGetPrice(market, Arch2Good(archID)) == 0.0f)
         return NN_FILTER_NONE;
     return NN_FILTER_COMMODITY;
 }
@@ -1662,13 +1647,13 @@ bool CNNDealer::CanBuyGood(unsigned goodID)
     float const rankRequired = ClientMarketGetMinLevel(market, goodID);
     int const rank = GetPlayerRankLevel();
     float const feelingRequired = ClientMarketGetMinRep(market, goodID);
-    if ((double)feelingRequired > (double)m_BaseFeeling)
+    if (feelingRequired > m_BaseFeeling)
         return false;
 
     // A rank in 0..998 below the requirement (x87: only "less"), where the rank requirement
     // applies (tested last) -- false.
     if (rank >= 0 && rank < 999 &&
-        (double)rank < (double)rankRequired && DealerRankRequirementApplies())
+        rank < rankRequired && DealerRankRequirementApplies())
         return false;
 
     // The partner's weapons / equipment filters: no hardpoint for the good at all -- false. A
@@ -1815,7 +1800,7 @@ namespace
             return a.ClassValue > b.ClassValue;
         if (a.Special != b.Special)
             return a.Special;
-        return (double)a.Price > (double)b.Price;
+        return a.Price > b.Price;
     }
 } // namespace
 
@@ -1949,17 +1934,16 @@ int CNNDealer::GetMaxBuyCount(unsigned goodID, BuyLimitReason* outReason)
     // answer and the volume is not 0.0 (x87: only "equal" takes the stock branch); otherwise the
     // stock. ftol either way.
     unsigned const archID = Good2Arch(entry->Info.GoodID);
-    double holdValue = (double)entry->Stock;
+    double holdValue = entry->Stock;
     if (archID != 0)
     {
         Archetype::CEquipmentArchetype const* const equip = Archetype::GetEquipment(archID);
-        if (equip != nullptr && (double)equip->Volume != 0.0)
+        if (equip != nullptr && equip->Volume != 0.0f)
         {
             float const holdSize = GetPlayerShipHoldSize();
             float const used =
                 GetPlayerEquipDescList().GetCargoSpaceOccupied();
-            holdValue = ((double)holdSize - (double)used) /
-                        (double)equip->Volume;
+            holdValue = ((double)holdSize - used) / equip->Volume;
         }
     }
     int const holdCap = (int)holdValue; // ftol

@@ -161,8 +161,7 @@ bool InventoryShipModel::HasRoomFor(EquipDesc const& desc, int count) const
             volume = arch->Volume;
     }
     int const units = count < 1 ? 1 : count;
-    unsigned const need =
-        (unsigned)(int)((double)units * volume);
+    unsigned const need = (unsigned)(int)((double)units * volume);
     float capacity = 0.0f;
     double used = 0.0;
     if (ShipArchID != 0)
@@ -499,10 +498,9 @@ int NNLoadoutResaleValue(EquipDescList const* list, InventoryShipModel const* ow
             // Used goods: the used-equipment resale fraction of the market price, rounded,
             // times the count and the health.
             int const unit = (int)((double)ClientMarketGetPrice(market, good->ID) *
-                                       (double)Resale::g_UsedEquipmentFraction +
+                                       Resale::g_UsedEquipmentFraction +
                                    USED_PRICE_ROUNDING);
-            total += (int)((double)item.Count *
-                                      (double)item.Health * (double)unit);
+            total += (int)((double)item.Count * item.Health * unit);
         }
         else
         {
@@ -533,21 +531,21 @@ int NNShipResaleValue(unsigned shipArchID, bool applyCondition)
         return price;
 
     // Hull scale and the mean collision-group health, 1.0 without any group.
-    double const hullScale = (double)GetPlayerHealthScale();
+    double const hullScale = GetPlayerHealthScale();
     std::list<CollisionGroupDesc> const& groups = GetPlayerCollisionGroupList();
     double mean = 0.0;
     int count = 0;
     for (CollisionGroupDesc const& group : groups)
     {
-        mean += (double)group.Health;
+        mean += group.Health;
         ++count;
     }
     if (count > 0)
-        mean /= (double)count;
+        mean /= count;
     else
         mean = 1.0;
 
     // Two truncations.
-    int const conditioned = (int)((double)price * mean * hullScale);
-    return (int)((double)conditioned * (double)Resale::g_ShipFraction);
+    int const conditioned = (int)(price * mean * hullScale);
+    return (int)((double)conditioned * Resale::g_ShipFraction);
 }

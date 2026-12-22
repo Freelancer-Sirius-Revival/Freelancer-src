@@ -485,9 +485,7 @@ bool CNNCommodityByBase::Create(CWin3D* /*newParent*/, void* data)
     float const lineStep = 0.03f;
     for (int line = 0; line < VISIBLE_ROWS; ++line)
     {
-        float const y = (float)((double)lineTop -
-                                           (double)line *
-                                               (double)lineStep);
+        float const y = lineTop - (float)line * lineStep;
         char name[0xf0];
         CommodityByBaseRowControls& controls = m_Rows[line];
 

@@ -105,7 +105,7 @@ namespace
 
     void EmitFloat2Newline(wchar_t* dest, float value)
     {
-        _snwprintf(dest, VALUE_BUFFER_LENGTH - 1, L"%0.2f\n", (double)value);
+        _snwprintf(dest, VALUE_BUFFER_LENGTH - 1, L"%0.2f\n", value);
         dest[VALUE_BUFFER_LENGTH - 1] = L'\0';
     }
 
@@ -494,7 +494,7 @@ namespace
             if (line.Decimals == 0)
                 _snwprintf(valueBuf, VALUE_BUFFER_LENGTH - 1, L"%d%ls\n", FtolTrunc(line.Value), unit);
             else
-                _snwprintf(valueBuf, VALUE_BUFFER_LENGTH - 1, L"%0.2f%ls\n", (double)line.Value, unit);
+                _snwprintf(valueBuf, VALUE_BUFFER_LENGTH - 1, L"%0.2f%ls\n", line.Value, unit);
             valueBuf[VALUE_BUFFER_LENGTH - 1] = L'\0';
         }
         wcscat(DEALER_STAT_LINE, valueBuf);

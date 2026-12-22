@@ -337,8 +337,7 @@ void CTradeEquipListLine::SetItem(EquipDesc* newItem)
             IconMesh->SetMesh(mesh.Value, material.Value);
         ItemName->SetTextIDs(idsName);
         // Truncated to an int percentage.
-        HealthBar->SetUsed((float)(
-            (int)((double)newItem->Health * 100.0)));
+        HealthBar->SetUsed((float)(int)(newItem->Health * 100.0));
     }
 
     wchar_t countText[58];
