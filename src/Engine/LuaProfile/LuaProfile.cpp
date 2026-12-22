@@ -3,7 +3,7 @@
 //
 // CFLuaObject implements ILua, IProfileParser and IAggregateComponent. Nothing creates
 // "ILua" on the game path (INI loading goes through dacom's built-in parser). The ABI is
-// src/include/LuaProfile/LuaProfile.h; the VM is in lua32/. See docs/re/luaprofile.md.
+// src/include/LuaProfile/LuaProfile.h; the VM is in lua32/.
 //
 // Retail: luaprofile.dll, Src\LuaProfile\LuaProfile.cpp.
 

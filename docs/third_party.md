@@ -102,7 +102,7 @@ Both versions pass the same two option strings to qhull.
 
 ### Purpose
 
-Thorn runs the `.thn` scene scripts (menu intros, rooms, cutscenes) as Lua 3.2 chunks, and its native scene reads the globals the chunk produces. The shipped scripts are Lua bytecode. See [re/thorn.md](re/thorn.md) and [re/thorn_thn_format.md](re/thorn_thn_format.md). `luaprofile.dll` provides the DACOM component `"ILua"`, which no original module creates and which the original does not load; see [re/luaprofile.md](re/luaprofile.md).
+Thorn runs the `.thn` scene scripts (menu intros, rooms, cutscenes) as Lua 3.2 chunks, and its native scene reads the globals the chunk produces. The shipped scripts are Lua bytecode. See [re/thorn.md](re/thorn.md) and [re/thorn_thn_format.md](re/thorn_thn_format.md). `luaprofile.dll` provides the DACOM component `"ILua"`, which no original module creates and which the original does not load.
 
 ### Original
 

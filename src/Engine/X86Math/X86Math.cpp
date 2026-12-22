@@ -2,7 +2,8 @@
 // reciprocal square root.
 //
 // The results reach physics: do not change the order of the products and sums, nor the places where
-// a value is rounded to float.
+// a value is rounded to float. After a change, compare the results bit by bit at 24 and 53 bit x87
+// precision.
 //
 // Retail: x86math.dll.
 

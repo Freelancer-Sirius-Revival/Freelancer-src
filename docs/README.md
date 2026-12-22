@@ -32,12 +32,12 @@ These pages, the guides and the source code can be read online in the Code Explo
 
 | Area | Pages |
 |---|---|
-| Engine core | [DACOM components and INI parsing](re/dacom.md), [DALib](re/dalib.md), [file access](re/readfile.md), [3D maths](re/x86math.md), [SystemContainer](re/system.md), [EngBase](re/engbase.md), [zlib](re/zlib.md) |
-| Startup and resources | [Client startup](re/winmain.md), [resource DLLs](re/resources.md), [movie playback](re/movie.md), [IME text entry](re/imeui.md), [Lua profiles](re/luaprofile.md) |
+| Engine core | [DACOM components and INI parsing](re/dacom.md), [DALib](re/dalib.md), [file access](re/readfile.md), [SystemContainer](re/system.md), [EngBase](re/engbase.md), [zlib](re/zlib.md) |
+| Startup and resources | [Resource DLLs](re/resources.md) |
 | Rendering | [Rendering pipeline](re/render.md), [textures and materials](re/shading.md), [particle effects](re/alchemy.md), [character models](re/deformable2.md), [Direct3D 9 translation](re/rp9.md) |
 | Audio and scenes | [SoundManager and SoundStreamer](re/audio.md), [Thorn scripts](re/thorn.md), [`.thn` file format](re/thorn_thn_format.md) |
 | Game data and logic | [Common.dll](re/common.md), [archetypes](re/common_archetype.md), [physics](re/common_physys.md), [Content.dll](re/content.md), [story mission triggers](re/content_mission_script.md) |
-| Client | [Client states and rendering](re/freelancer.md), [client archetype companions](re/freelancer_cliobj.md), [equipment effects](re/equip_fx_factory.md), [dealer stats](re/dealer_equip_stats.md), [options](re/options_screen.md) |
+| Client | [Client states and rendering](re/freelancer.md), [options](re/options_screen.md) |
 | Server and network | [Server modules](re/server.md), [single-player RPC](re/rpclocal.md), [packet compatibility](re/packet_format_quirks.md), [list server library](re/gundll.md), [list server protocol](re/list_server_protocol.md) |
 
 ## INI reference pages (`ini/`)

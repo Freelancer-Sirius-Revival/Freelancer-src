@@ -1,5 +1,5 @@
 // The equipment effect wrapper base (CClientEquip) and the entry points the other effect files
-// use to reach the per-type wrappers. See docs/re/equip_fx_factory.md.
+// use to reach the per-type wrappers.
 //
 // Retail: freelancer.exe, Client\Space\EquippedObj.cpp (factory) and FlashLight.cpp (light arm).
 

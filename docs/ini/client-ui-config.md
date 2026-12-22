@@ -309,8 +309,6 @@ Later runs load these saved values directly. *Defaults* restores cockpit and tra
 
 [freelancer.ini](freelancer-ini.md) describes the keys, those that the client reads included. The client opens the file in the current directory; no command-line switch changes the path ([Config.cpp](../../src/Freelancer/Client/Core/Config.cpp)). If `CLoginMgr::LoadConfig` cannot read it, all defaults stay without a message.
 
-`DisplaySettings::LoadStartupConfig` also reads the command-line switches `+X` and `-X`, which switch the floating-point exception trap on and off.
-
 ---
 
 ## 5. Fonts

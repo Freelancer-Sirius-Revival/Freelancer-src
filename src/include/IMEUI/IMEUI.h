@@ -1,6 +1,7 @@
 // imeui.dll: the input boxes with support for input method editors (IME), which East Asian
 // languages need, and the focus manager that draws the IME windows. The game derives its own box
-// and focus from IMEInputBox and IMEFocus.
+// and focus from IMEInputBox and IMEFocus. Not tested with an installed Chinese, Japanese or Korean
+// input method.
 //
 // Retail: imeui.dll, class IMEFocus.
 

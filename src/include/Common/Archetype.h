@@ -255,8 +255,7 @@ namespace Archetype
         virtual bool Enumerate(CRootArchetype* record) = 0;
     };
 
-    // The client's part of an archetype, implemented in freelancer.exe. See
-    // docs/re/freelancer_cliobj.md.
+    // The client's part of an archetype, implemented in freelancer.exe (Common/CliArch.h).
     struct ICliObj
     {
         virtual void AddRef() = 0;

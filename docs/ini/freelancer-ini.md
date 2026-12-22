@@ -216,6 +216,23 @@ log = $Text, 'c'
 
 The repository copy uses `path = .` in both DLL sections. The original points to `..\dlls\bin`. The decomp also sets `hostname` to a community list server and adds a first `[Error]` channel that records all messages in `freelancer_messages.log`. It omits `[;Display]`, `fonts_dir`, `concave`, `stars` and the commented milestone snapshots.
 
+## Command line of freelancer.exe
+
+A switch is `+` or `-` and a letter in either case. A value follows the letter without a space.
+
+| Switch | Effect |
+|---|---|
+| `-W`, `+W`, `+F` | Framed window. |
+| `-F` | Exclusive full screen. Without `W` or `F`, `[Display] mode` of [decomp_extended.ini](decomp_extended.md) decides. |
+| `-M<width>`, `+M<width>` | Resolution 320×240, 512×384, 800×600 or 1024×768, chosen by the width. Any other width gives 640×480. |
+| `+B` | Full screen: frames are copied to the screen instead of flipped. Window: frames are shown without vertical sync. `-B` is the default. |
+| `-S<host>:<port>`, `+S<host>:<port>` | Adds a server that the multiplayer server list queries directly, like `[ServerList] direct_servers` of `decomp_extended.ini`. |
+| `-P<port>`, `+P<port>` | Local UDP port of the connection to a server. |
+| `-G`, `+G` | Single player: the player's ship takes no damage. |
+| `+X` | An invalid floating-point operation, a division by zero or an overflow ends the game with a crash report. `-X` is the default. |
+
+`FLServer.exe` has [its own switches](server.md).
+
 ## See also
 
 * [parsers.md](parsers.md) for the reader grammar and path resolution.

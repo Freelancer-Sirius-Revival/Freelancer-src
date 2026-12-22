@@ -245,7 +245,7 @@ to: SetMultiPlayer\(true\)
 caption: Server module selection at connection time
 :::
 
-Inside the game process, `Server.dll` loads the client module and calls [[DataConfig::Startup]], which only increments its reference count because the game has already loaded the data. The server then loads `[Freelancer] initial_world`, the controllers in `[Initial SP DLLs]`, bases and players. [re/winmain.md](../re/winmain.md) lists the full sequence.
+Inside the game process, `Server.dll` loads the client module and calls [[DataConfig::Startup]], which only increments its reference count because the game has already loaded the data. The server then loads `[Freelancer] initial_world`, the controllers in `[Initial SP DLLs]`, bases and players.
 
 ## Dedicated server startup
 

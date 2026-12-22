@@ -2,8 +2,7 @@
 // tractor, trade lane ring, ...) and the factory that builds them for a game object.
 //
 // CClientGameobj::CreateEquipFX switches on the equipment type, ClearEquipFX and RebuildEquipFX
-// maintain the per-object list. The wrappers derive from CClientEquip (ClientEquipFX.h). See
-// docs/re/equip_fx_factory.md.
+// maintain the per-object list. The wrappers derive from CClientEquip (ClientEquipFX.h).
 //
 // Retail: freelancer.exe, Client\Space\EquippedObj.cpp, CliThruster.cpp, FlashLight.cpp.
 
