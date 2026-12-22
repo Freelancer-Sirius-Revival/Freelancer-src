@@ -239,6 +239,9 @@ bool CNonPhysAttachment::Connect(CAttachedEquip* equip)
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: CAttachedEquip: Failed to connect %s on %s to %s (Ignorable)",
               __FILE__, __LINE__, arch->HPChild.Value, arch->DAArchetype.Value,
               equip->GetParentHPName().Value);
+        // Without a joint the instance is no part of the owner.
+        DALib::g_Engine->DestroyInstance(m_EngineInstanceID);
+        m_EngineInstanceID = INVALID_INSTANCE_INDEX;
         return false;
     }
 

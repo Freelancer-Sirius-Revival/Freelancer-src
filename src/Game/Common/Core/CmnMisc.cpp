@@ -1121,6 +1121,14 @@ void __cdecl ComputeExplosiveImpulses(long engineHandle, Vector& outLinear, Vect
     const InstanceIndex instance = engineHandle;
     const InstanceIndex parent = DALib::g_Engine->GetInstanceParent(instance);
     EngineJointBlock const* const relative = DALib::g_Engine->GetInstanceRelative(instance);
+    // A part without a parent gets no push.
+    if (relative == nullptr)
+    {
+        outLinear = {0.0f, 0.0f, 0.0f};
+        outAngular1 = {0.0f, 0.0f, 0.0f};
+        outAngular2 = *DALib::g_Engine->GetInstancePosition(instance);
+        return;
+    }
     int const type = (int)relative->Type;
     if (type > JOINT_TYPE_FIX && type <= JOINT_TYPE_SPHERE)
     {

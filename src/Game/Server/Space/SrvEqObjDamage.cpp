@@ -675,8 +675,10 @@ void CSrvEqObj::DestroyEquip(CEquip* equip, DamageEntry::SubObjFate fate, Damage
                 }
                 else
                 {
+                    // Equipment that could not be connected has no place on the ship. Its loot
+                    // appears like that of internal equipment.
                     CAttachedEquip const* const attached = CAttachedEquip::Cast(equip);
-                    if (attached != nullptr)
+                    if (attached != nullptr && attached->IsConnected())
                     {
                         FLootRecord record;
                         record.MarkForPlayer = 0;
