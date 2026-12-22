@@ -35,8 +35,6 @@ class CServerFuse : public CFuse  // retail: ServerFuse
 public:
     // No [destroy_root] section yet.
     CServerFuse(IDString const& nickname = IDString{CreateID("")}, float lifetime = FUSE_NO_LIFETIME);
-    // Clones every action and copies m_HasDestroyRoot.
-    CServerFuse(CServerFuse const& other);
     // CFuse's destructor only.
     ~CServerFuse() override;
 

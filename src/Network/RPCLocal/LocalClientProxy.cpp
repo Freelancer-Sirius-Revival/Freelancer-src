@@ -29,24 +29,6 @@
 // Every sender creates its packet, fills the payload and hands the packet to PushToClient. Opcodes
 // and arities are listed in docs/re/rpclocal.md.
 
-// IClient's special members are declared out of line (rpclocal exports its constructor and
-// assignment operator), so every module that derives from IClient defines
-// its own; this is rpclocal's.
-IClient::IClient()
-{
-}
-
-IClient::IClient(const IClient& other)
-{
-    (void)other;
-}
-
-IClient& IClient::operator=(const IClient& other)
-{
-    (void)other;
-    return *this;
-}
-
 // Variables local to this file.
 namespace
 {

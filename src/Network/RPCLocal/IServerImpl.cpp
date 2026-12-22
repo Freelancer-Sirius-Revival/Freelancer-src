@@ -820,18 +820,12 @@ bool IServerImpl::HandleDamageObject(CDAPDamageSpaceObj* packet, IClient* client
     return RPCHandleDamageObject(packet, client, clientID);
 }
 
-// Special members and the exported singleton.
+// The constructor and the exported singleton.
 //
-// The copy constructor and copy assignment copy the packet factory pointer without an
-// AddRef, as the defaulted members do.
 // Retail: 0x06d81110
 IServerImpl::IServerImpl() : m_PacketFactory(nullptr)
 {
 }
-// Retail: 0x06d81130
-IServerImpl::IServerImpl(const IServerImpl& other) = default;
-// Retail: 0x06d81160
-IServerImpl& IServerImpl::operator=(const IServerImpl& other) = default;
 
 // Export ordinal 113, built by a static initializer with the default constructor's stores
 // inlined.

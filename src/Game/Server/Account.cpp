@@ -49,37 +49,9 @@ CAccount::CAccount()
 {
 }
 
-// Member-wise copy in declaration order.
-// Retail: 0x06ce1620
-CAccount::CAccount(const CAccount& other)
-    : Name(other.Name)
-    , DirectoryPath(other.DirectoryPath)
-    , Characters(other.Characters)
-    , Locked(other.Locked)
-    , NotBanned(other.NotBanned)
-    , Admin(other.Admin)
-    , ClientID(other.ClientID)
-{
-}
-
 // Retail: 0x06d56860
 CAccount::~CAccount()
 {
-}
-
-// No whole-object `this != &other` test: each member's own
-// assignment handles aliasing, then the scalars are copied unconditionally.
-// Retail: 0x06ce1740
-CAccount& CAccount::operator=(const CAccount& other)
-{
-    Name = other.Name;
-    DirectoryPath = other.DirectoryPath;
-    Characters = other.Characters;
-    Locked = other.Locked;
-    NotBanned = other.NotBanned;
-    Admin = other.Admin;
-    ClientID = other.ClientID;
-    return *this;
 }
 
 // Reads the name from the XOR-coded "name" file (constant key), then the "banned" and

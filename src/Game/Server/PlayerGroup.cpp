@@ -53,28 +53,6 @@ CPlayerGroup::CPlayerGroup()
     s_GroupIDToGroupPtrMap[m_GroupID] = this;
 }
 
-// The copy constructor and operator= are exported and never called inside Server.dll.
-// The copy is not registered in s_GroupIDToGroupPtrMap.
-// Retail: 0x06ce1100
-CPlayerGroup::CPlayerGroup(const CPlayerGroup& other)
-{
-    m_GroupID = other.m_GroupID;
-    m_Members = other.m_Members;
-    m_Invites = other.m_Invites;
-}
-
-// Retail: 0x06ce1280
-CPlayerGroup& CPlayerGroup::operator=(const CPlayerGroup& other)
-{
-    if (this != &other)
-    {
-        m_GroupID = other.m_GroupID;
-        m_Members = other.m_Members;
-        m_Invites = other.m_Invites;
-    }
-    return *this;
-}
-
 // Retail: 0x06d5b440
 CPlayerGroup::~CPlayerGroup()
 {

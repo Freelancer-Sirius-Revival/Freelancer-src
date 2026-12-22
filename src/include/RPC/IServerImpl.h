@@ -30,11 +30,7 @@ class CPacketFactory;
 // through the packet factory, and HandlePacket dispatches the client-bound packets.
 struct RPCLOCAL_API IServerImpl : public IServer, public IChatServer
 {
-    // The copy members are user-declared so the compiler does not also generate and export
-    // move members.
     IServerImpl();
-    IServerImpl(const IServerImpl& other);
-    IServerImpl& operator=(const IServerImpl& other);
 
     // --- IServer, slot order (IServer.h) ---
     void FireWeapon(unsigned int playerID, const FireWeaponInfo& info) override;

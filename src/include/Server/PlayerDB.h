@@ -58,9 +58,7 @@ class SERVER_API CAccount
 {
 public:
     CAccount();
-    CAccount(const CAccount& other);
     virtual ~CAccount();
-    CAccount& operator=(const CAccount& other);
 
     void DeleteCharacterFromID(CaseInsensitiveString& charID);
     // Request a disconnect if this account has a client.

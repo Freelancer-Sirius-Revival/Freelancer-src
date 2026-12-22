@@ -44,18 +44,10 @@ void __cdecl SpacePopSetGcsClampEnabled(bool enabled)
     ContentSetGcsClampEnabled(enabled);
 }
 
-IDLL::IDLL()
-{
-}
-
-IDLL::IDLL(IDLL const& /*Other*/)
-{
-}
-
-IDLL& IDLL::operator=(IDLL const& /*Other*/)
-{
-    return *this;
-}
+// Content.def exports these three.
+IDLL::IDLL() = default;
+IDLL::IDLL(IDLL const& other) = default;
+IDLL& IDLL::operator=(IDLL const& other) = default;
 
 IDLL::~IDLL()
 {

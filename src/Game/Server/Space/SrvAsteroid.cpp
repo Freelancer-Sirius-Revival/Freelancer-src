@@ -63,10 +63,10 @@ void SrvAsteroid_LoadSystem(unsigned int systemID, const char* path)
         ++it->second.m_RefCount;
         return;
     }
-    it = s_SrvAsteroidSystems.insert(std::make_pair(systemID, SrvAsteroidSystem())).first;
-    ++it->second.m_RefCount;
-    it->second.m_SystemID = systemID;
-    it->second.Load(path);
+    SrvAsteroidSystem& system = s_SrvAsteroidSystems[systemID];
+    ++system.m_RefCount;
+    system.m_SystemID = systemID;
+    system.Load(path);
 }
 
 // Drops one reference; the last one erases the entry.
@@ -158,9 +158,7 @@ void SrvAsteroid_MapSystem(unsigned int systemID)
     if (cmn == nullptr)
         return;
     cmn->AddRef();
-    SrvAsteroidSystemMap::iterator it =
-        s_SrvAsteroidSystems.insert(std::make_pair(systemID, SrvAsteroidSystem())).first;
-    SrvAsteroidSystem& system = it->second;
+    SrvAsteroidSystem& system = s_SrvAsteroidSystems[systemID];
     ++system.m_RefCount;
     system.SetCmnSystem(cmn);
     system.MapAsteroidFields();
@@ -175,16 +173,6 @@ SrvAsteroidSystem::SrvAsteroidSystem()
 {
 }
 
-// Member-wise; m_CmnSystem without an AddRef, the entry pointers shallow.
-// Retail: 0x06ce30d0
-SrvAsteroidSystem::SrvAsteroidSystem(const SrvAsteroidSystem& other)
-    : m_CmnSystem(other.m_CmnSystem)
-    , m_Fields(other.m_Fields)
-    , m_SystemID(other.m_SystemID)
-    , m_RefCount(other.m_RefCount)
-{
-}
-
 // Retail: 0x06d03740
 SrvAsteroidSystem::~SrvAsteroidSystem()
 {
@@ -192,17 +180,6 @@ SrvAsteroidSystem::~SrvAsteroidSystem()
         m_CmnSystem->Release();
     for (std::list<SrvAsteroidField*>::iterator it = m_Fields.begin(); it != m_Fields.end(); ++it)
         delete *it;
-}
-
-// m_CmnSystem copied without AddRef.
-// Retail: 0x06ce3170
-SrvAsteroidSystem& SrvAsteroidSystem::operator=(const SrvAsteroidSystem& other)
-{
-    m_CmnSystem = other.m_CmnSystem;
-    m_Fields = other.m_Fields;
-    m_SystemID = other.m_SystemID;
-    m_RefCount = other.m_RefCount;
-    return *this;
 }
 
 // Helpers local to this file.

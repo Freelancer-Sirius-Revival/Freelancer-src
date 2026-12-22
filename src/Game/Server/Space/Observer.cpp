@@ -62,18 +62,6 @@ CObserver::CObserver(unsigned int playerID)
     m_Position = {0.0f, 0.0f, 0.0f};
 }
 
-// The record pointers are copied: the RECORD is shared, not duplicated.
-// Retail: 0x06d0f6d0
-CObserver::CObserver(CObserver const& source)
-    : m_Tracked(source.m_Tracked)
-    , m_PendingDamageIDs(source.m_PendingDamageIDs)
-{
-    m_ShipGone = source.m_ShipGone;
-    m_ElapsedTime = source.m_ElapsedTime;
-    m_PlayerID = source.m_PlayerID;
-    m_Position = source.m_Position;
-}
-
 // Retail: 0x06cf52d0
 CObserver::~CObserver()
 {

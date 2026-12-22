@@ -455,9 +455,9 @@ namespace SrvAsteroid
     {
     public:
         SrvAsteroidSystem();
-        SrvAsteroidSystem(const SrvAsteroidSystem& other);
+        SrvAsteroidSystem(const SrvAsteroidSystem&) = delete;
         ~SrvAsteroidSystem();
-        SrvAsteroidSystem& operator=(const SrvAsteroidSystem& other);
+        SrvAsteroidSystem& operator=(const SrvAsteroidSystem&) = delete;
 
         // Create a field for each [Asteroids] section with a file and a known zone.
         void Load(const char* path);  // retail: load
@@ -525,9 +525,9 @@ class SERVER_API CPlayerGroup
 {
 public:
     CPlayerGroup();
-    CPlayerGroup(const CPlayerGroup& other);
+    CPlayerGroup(const CPlayerGroup&) = delete;
     virtual ~CPlayerGroup();
-    CPlayerGroup& operator=(const CPlayerGroup& other);
+    CPlayerGroup& operator=(const CPlayerGroup&) = delete;
     static CPlayerGroup* __cdecl FromGroupID(unsigned int groupID);
     // Notify the existing members and the joiner before inserting the new ID.
     bool AddMember(unsigned int playerID);

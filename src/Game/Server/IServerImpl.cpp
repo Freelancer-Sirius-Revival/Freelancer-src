@@ -45,12 +45,6 @@
 
 #pragma comment(lib, "winmm.lib")
 
-// IClient's default constructor, copy constructor and operator=, which rpclocal and
-// Server.dll both export. The class is abstract and has no data, so all three are trivial.
-IClient::IClient() {}
-IClient::IClient(const IClient& other) { (void)other; }
-IClient& IClient::operator=(const IClient& other) { (void)other; return *this; }
-
 // Accessed by SendGroupID/SendSystemID in PlayerDB.cpp.
 IClient* g_ClientInterface = nullptr;
 // The IChatClient half of rpclocal's Client object; CPlayerGroup's group/chat senders

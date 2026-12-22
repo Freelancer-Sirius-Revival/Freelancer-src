@@ -112,15 +112,9 @@ struct ServerRepairObjectInfo;
 
 // Export macros for rpclocal.dll (src/include/RPC/IServerImpl.h uses both).
 //
-// RPC_ICLIENT_API -- IClient is exported, never imported. rpclocal.dll,
-// Server.dll and freelancer.exe each export their own ctor, copy ctor, operator= and vftable,
-// and no module imports any of them.
-// So the macro is dllexport in those modules (and RemoteClient) and plain everywhere else
-// (Common.dll reaches this header through StarSystem.h / BaseDB.h). Never
-// dllimport: each module defines its own copies of the special members
-// (src/Network/RPCLocal/LocalClientProxy.cpp, src/Game/Server/IServerImpl.cpp,
-// src/Freelancer/Client/Core/ClientExports.cpp). The vftable is exported from the TU whose
-// constructor stamps it.
+// RPC_ICLIENT_API -- dllexport in rpclocal.dll, Server.dll, freelancer.exe and RemoteClient.dll, plain everywhere else
+// (Common.dll reaches this header through StarSystem.h / BaseDB.h). Never dllimport: no module imports a member of
+// IClient.
 //
 // RPCLOCAL_API -- rpclocal's own exports (IServerImpl, g_Client, g_Server, Get*Interface).
 // IServerImpl.h declares the proxy used by rpclocal and RemoteServer. RemoteClient
@@ -145,12 +139,6 @@ constexpr unsigned int LOCAL_CLIENT_ID = 1;
 class RPC_ICLIENT_API IClient
 {
 public:
-    // Exported. User-declared (so no move members are generated and exported) and
-    // defined once per module that links IClient (see RPC_ICLIENT_API); all trivial.
-    IClient();
-    IClient(const IClient& other);
-    IClient& operator=(const IClient& other);
-
     // ---- the channel 1 mirror of the first nine IServer methods (the same *Info records)
 
     // FLPACKET_COMMON_FIREWEAPON (channel 1, opcode 0x02)

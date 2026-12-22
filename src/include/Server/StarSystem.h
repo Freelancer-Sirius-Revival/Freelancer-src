@@ -156,11 +156,8 @@ public:
     // the only value that comes in is the session id.
     explicit CObserver(unsigned int playerID);
 
-    // Used by the player list's push_back and by
-    // CStarSystem's copy constructor. The tracked records are shared with the
-    // source, not duplicated (the list holds pointers); the pending-damage set is
-    // copied.
-    CObserver(CObserver const& source);
+    // The copy shares the tracked records with the source. Only a view without records is copied.
+    CObserver(CObserver const& source) = default;
 
     // Destroys every tracked record (each one's CRemotePhysicsSimulation first); the
     // list and the pending-damage set free their own nodes.
@@ -397,9 +394,8 @@ class CStarSystem : public IObjDB // retail: StarSystem
 {
 public:
     CStarSystem();
-    // Builds the map's value_type pair; the map's node constructor inlines the same body.
-    CStarSystem(CStarSystem const& other);
-    // Runs inlined in the map pair's destructor.
+    // Builds the map's value_type pair. The partition pointer is shared, and the object lists of the copy are empty.
+    CStarSystem(CStarSystem const& other) = default;
     ~CStarSystem();
     CStarSystem& operator=(CStarSystem const&) = delete;
 

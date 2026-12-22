@@ -59,12 +59,6 @@ CServerFuse::CServerFuse(IDString const& nickname, float lifetime)
 {
 }
 
-CServerFuse::CServerFuse(CServerFuse const& other)
-    : CFuse(other)
-    , m_HasDestroyRoot(other.m_HasDestroyRoot)
-{
-}
-
 // Retail: 0x06cec7c0
 CServerFuse::~CServerFuse()
 {

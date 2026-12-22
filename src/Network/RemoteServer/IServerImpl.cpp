@@ -37,8 +37,6 @@ void SendToServer(IServerImpl* self, const ArgType&... args)
 // packet registries.
 // Retail: 0x06bd11b0
 IServerImpl::IServerImpl() : m_PacketFactory(nullptr) {}
-IServerImpl::IServerImpl(const IServerImpl& other) { m_PacketFactory = other.m_PacketFactory; }
-IServerImpl& IServerImpl::operator=(const IServerImpl& other) { m_PacketFactory = other.m_PacketFactory; return *this; }
 
 // The packet owns its copy of all hardpoint IDs.
 // Retail: 0x06bd8140

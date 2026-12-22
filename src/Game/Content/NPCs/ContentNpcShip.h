@@ -72,8 +72,7 @@ struct CContentNpcShipParams : public CContentShipParams
     int Level = 0;                                       // NpcShipArch::Level; ShipInfo::ReputationRank
 
     CContentNpcShipParams();
-    // Copy: the CContentShipParams block, then every member.
-    CContentNpcShipParams(CContentNpcShipParams const& other);
+    CContentNpcShipParams(CContentNpcShipParams const& other) = default;
     CContentNpcShipParams& operator=(CContentNpcShipParams const&) = delete;
     ~CContentNpcShipParams();
 };

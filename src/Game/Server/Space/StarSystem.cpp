@@ -1174,30 +1174,6 @@ void Server_StepSystems(float dt)
     steppedSystems.clear();
 }
 
-// The map node's constructor inlines the same body. Both player views and dock entries are
-// copied; the partition pointer is shared; the ten CObjectLists come out empty with
-// m_UseHeap = 0 (nothing of other's is copied).
-// Retail: 0x06d10520
-CStarSystem::CStarSystem(CStarSystem const& other)
-    : IObjDB(),
-      m_SystemInfo(other.m_SystemInfo),
-      m_Players(other.m_Players),
-      m_DockQueue(other.m_DockQueue),
-      m_Spatial(other.m_Spatial),
-      m_Ships(other.m_Ships),
-      m_Loot(other.m_Loot),
-      m_Solars(other.m_Solars),
-      m_GuidedMunitions(other.m_GuidedMunitions),
-      m_Beams(other.m_Beams),
-      m_Mines(other.m_Mines),
-      m_CounterMeasures(other.m_CounterMeasures),
-      m_MedAsteroids(other.m_MedAsteroids),
-      m_DockingSolars(other.m_DockingSolars),
-      m_Deferred(other.m_Deferred),
-      Loaded(other.Loaded)
-{
-}
-
 // ===========================================================================
 // Server.dll data exports
 // ===========================================================================

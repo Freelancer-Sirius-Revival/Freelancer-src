@@ -1,5 +1,5 @@
 // The exported client facades of freelancer.exe: the IClientImpl object `Client` and its two
-// getters, plus the IClient special members.
+// getters.
 //
 // The IClient slot bodies live in Network/IClientImpl.cpp and IClientS.cpp (see
 // IClientImpl.h); Server, rpclocal and remoteserver reach them through these exports.
@@ -12,15 +12,6 @@
 // dllexport under FREELANCER_EXPORTS). Every other member resolves to DALib.lib's import
 // thunks.
 #include "DALib/MD5Hash.h"
-
-// IClient special members — same trivial bodies Server/rpclocal define for their
-// own link of this abstract base (exe does not import Server's copies).
-IClient::IClient() {}
-IClient::IClient(const IClient&) {}
-IClient& IClient::operator=(const IClient&)
-{
-    return *this;
-}
 
 // The client object, exported under the data name `Client`; remoteserver.dll imports it. Its
 // static initializer is IClientImpl's constructor (IClientImpl.cpp).

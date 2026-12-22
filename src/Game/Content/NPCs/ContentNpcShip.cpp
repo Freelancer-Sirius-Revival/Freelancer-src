@@ -51,30 +51,6 @@ CContentNpcShipParams::CContentNpcShipParams()
     MatrixSetIdentity(Orientation);
 }
 
-// Members copied in declaration order.
-CContentNpcShipParams::CContentNpcShipParams(CContentNpcShipParams const& other)
-    : CContentShipParams(other)
-    , ExcludeFromShipCount(other.ExcludeFromShipCount)
-    , Loadout(other.Loadout)
-    , Cargo(other.Cargo)
-    , Orientation(other.Orientation)
-    , Position(other.Position)
-    , StateGraph(other.StateGraph)
-    , CommCostume(other.CommCostume)
-    , Voice(other.Voice)
-    , GuideDesc(other.GuideDesc)
-    , Pilot(other.Pilot)
-    , Longevity(other.Longevity)
-    , InitialLifeTime(other.InitialLifeTime)
-    , DockIndex(other.DockIndex)
-    , GuideTargetID(other.GuideTargetID)
-    , LabelIDs(other.LabelIDs)
-    , PilotPersonality(other.PilotPersonality)
-    , CreationType(other.CreationType)
-    , Level(other.Level)
-{
-}
-
 // The member destructors run in reverse declaration order: LabelIDs, Pilot, GuideDesc,
 // Cargo, then the base.
 // Retail: 0x06ef4bb0

@@ -23,10 +23,6 @@ CClientImpl::CClientImpl()
     : m_PacketFactory(nullptr), m_Host(nullptr), m_ClientProxies{}, m_NumClients(0) {}
 CClientImpl::~CClientImpl() {}
 
-IClient::IClient() {}
-IClient::IClient(const IClient& other) {}
-IClient& IClient::operator=(const IClient& other) { return *this; }
-
 void CClientImpl::SendCommonFireWeapon(unsigned int clientID, const FireWeaponInfo& info)
 {
     SendPacket<CFireWeaponPacket>(clientID, info);

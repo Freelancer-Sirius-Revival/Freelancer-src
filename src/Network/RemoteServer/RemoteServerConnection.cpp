@@ -328,9 +328,3 @@ extern "C" __declspec(dllexport) void* __cdecl GetChatServerInterface()
 {
     return static_cast<IChatServer*>(&g_Server);
 }
-
-// Each network DLL defines the trivial IClient special members.
-IClient::IClient() {}
-IClient::IClient(const IClient& other) {}
-IClient& IClient::operator=(const IClient& other) { return *this; }
-
