@@ -51,7 +51,7 @@ For text and binary (BINI) formats, comments, `@include` and path resolution, se
 - Defaults apply when a key is absent. An explicit zero or empty value can have a different effect.
 - Comma-separated arguments appear in the order the reading function parses them. Repeatable keys take one entry per line.
 - *Not validated* means the parser accepts a value without checking it. The game may still reject it later.
-- Source links point to the code that reads a key or uses its value.
+- Each section names the function that reads it, with a link to its source file.
 
 ## Updating the reference
 

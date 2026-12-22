@@ -4,126 +4,140 @@
 
 **File locations**
 
-- The client always reads `Freelancer.ini` from the working directory. Single player shares this path with the in-process server.
+- The client always reads `Freelancer.ini` from the working directory and gives the path to the in-process server of single player.
 - The dedicated server reads `freelancer.ini` and `SrvLocal-freelancer.ini` beside `FLServer.exe` using the same reader.
 - Edit `bin\freelancer.ini` in this repository. Debug and ASan builds copy it to their output folders.
 
-[`INIReader`](parsers.md) reads this text file, ignores case in names, recognises `;` comments and processes repeated keys in file order.
+See [INI parsing](parsers.md) for the text format.
 
 ## Section readers
 
 | Section | Read by | Notes |
 |---|---|---|
-| `[Freelancer]` | client `DisplaySettings::LoadStartupConfig`, client `CLoginMgr::LoadConfig`, server `CFLServerApp::ReadFreelancerINI`, `Server_ReadWorldIni` | one key each, see below |
+| `[Freelancer]` | client `DisplaySettings::LoadStartupConfig` ([Config.cpp](../../src/Freelancer/Client/Core/Config.cpp)) and `CLoginMgr::LoadConfig` ([LoginMgr.cpp](../../src/Freelancer/Client/Network/LoginMgr.cpp)), FLServer `CFLServerApp::ReadFreelancerINI` ([FLServerApp.cpp](../../src/FLServer/FLServerApp.cpp)), server `Server_ReadWorldIni` ([IServerImpl.cpp](../../src/Game/Server/IServerImpl.cpp)) | see the column "Read by" below |
 | `[Startup]` | client `DisplaySettings::LoadStartupConfig` | intro movies |
-| `[ListServer]` | client `CLoginMgr::LoadConfig`, server `ReadFreelancerINI` | list-server (GUN) address |
+| `[ListServer]` | client `CLoginMgr::LoadConfig`, FLServer `ReadFreelancerINI` | list server address |
 | `[Login]` | client `CLoginMgr::LoadConfig` | optional auto-login values |
-| `[Server]` | server `ReadFreelancerINI` | read and discarded |
-| `[Initial SP DLLs]` / `[Initial MP DLLs]` | server `Server_LoadInitialDlls` | controllers to start |
-| `[Resources]` | client `LoadClientINIData`, server `ReadFreelancerINI` | resource DLLs |
-| `[Data]` | `DataConfig::Startup` (both sides), client `LoadClientINIData` and `DisplaySettings::LoadStartupConfig` | all other INI files |
-| `[Error]` | client `ErrorHandler::Activate` | log channels |
-| `[Developer]` | client `ClientAllowsMultipleInstances` and `LoadDeveloperSwitches`, Content `ContentMissionsCannotFail`, FLServer `ReadServerTrafficPanesSwitch` | decomp-only switches, see [developer_switches.md](../developer_switches.md) |
+| `[Server]` | none | no key has an effect |
+| `[Initial SP DLLs]` / `[Initial MP DLLs]` | server `Server_LoadInitialDlls` ([Dlls.cpp](../../src/Game/Server/Dlls.cpp)) | controllers to start |
+| `[Resources]` | client `LoadClientINIData` ([DataConfigProgress.cpp](../../src/Freelancer/Client/Core/DataConfigProgress.cpp)), FLServer `ReadFreelancerINI` | resource DLLs |
+| `[Data]` | client and server `DataConfig::Startup` ([DataConfig.cpp](../../src/Game/Common/Core/DataConfig.cpp)), client `LoadClientINIData` and `DisplaySettings::LoadStartupConfig` | all other INI files |
+| `[Error]` | client `ErrorHandler::Activate` ([ErrorHandler.cpp](../../src/Game/Common/Core/ErrorHandler.cpp)) | log channels |
+| `[Developer]` | client `ClientAllowsMultipleInstances` ([Main.cpp](../../src/Freelancer/Client/Core/Main.cpp)) and `LoadDeveloperSwitches` ([DeveloperSwitches.cpp](../../src/Freelancer/Client/Core/DeveloperSwitches.cpp)), Content `ContentMissionsCannotFail` ([Developer.cpp](../../src/Game/Content/Core/Developer.cpp)), FLServer `ReadServerTrafficPanesSwitch` ([MainFrame.cpp](../../src/FLServer/MainFrame.cpp)) | decomp-only switches, see [developer_switches.md](../developer_switches.md) |
+
+The client reads the file at least three times: `DisplaySettings::LoadStartupConfig`, `CLoginMgr::LoadConfig`, then `LoadClientINIData` during engine initialisation. `FLServer.exe` reads its keys from `freelancer.ini` first and then from `SrvLocal-freelancer.ini`, so the second file overrides the first.
 
 Sections not listed here (for example the commented-out `[;Display]` block of the original file) are not read from `freelancer.ini`. The client reads display options from `PerfOptions.ini` (see [client-ui-config.md](client-ui-config.md)).
 
 ## `[Freelancer]`
 
-| Key | Type | Default | Meaning / allowed values | Source |
+| Key | Read by | Type | Default | Meaning / allowed values |
 |---|---|---|---|---|
-| `data path` | path (directory) | client `..\Data`; server: none (the server only sets up the data file system if the key exists) | Root folder of the game data. The whole parameter string is used, up to 259 characters on the client. The key is `Data path` in the server code, and names are case-insensitive. A relative value is interpreted by the OS against the process working directory. | [Config.cpp](../../src/Freelancer/Client/Core/Config.cpp), [FLServerApp.cpp](../../src/FLServer/FLServerApp.cpp) |
-| `local_server` | string | `Server.dll` | DLL that implements the in-process (single-player) server; the file in `bin\` uses `rpclocal.dll`. Truncated to 31 characters. Multiplayer always loads `remoteserver.dll` regardless of this key. | [LoginMgr.cpp](../../src/Freelancer/Client/Network/LoginMgr.cpp), [ServerConnect.cpp](../../src/Freelancer/Client/Network/ServerConnect.cpp) |
-| `initial_world` | path (relative to Data path) | empty | World description file (normally `InitialWorld.ini`, see [saves-and-initial-world.md](saves-and-initial-world.md)). **First occurrence wins**; the reader stops scanning once found. Used at server startup (multiplayer) and when a restart file is created. | [IServerImpl.cpp](../../src/Game/Server/IServerImpl.cpp) |
-| `AppGUID` | string `{GUID}` | none | Application GUID of a DirectPlay connection, parsed with `ParseGUID`. Applied only if the key is present. The dedicated server names it in its connection to the list server; the client applies it to its game connection only and connects to the list server with the built-in `{A690F026-26F0-4E57-ACA0-ECF868E48D21}`, the value of the stock file. | [LoginMgr.cpp](../../src/Freelancer/Client/Network/LoginMgr.cpp), [FLServerApp.cpp](../../src/FLServer/FLServerApp.cpp) |
+| `data path` | client, FLServer | path (directory) | client `..\Data`; FLServer none | Root folder of the game data, up to 259 characters on the client. A relative path starts at the working directory of the process. Without the key FLServer sets up no data file system. |
+| `local_server` | client | string (up to 31 characters) | `Server.dll` | DLL that implements the in-process (single-player) server; the file in `bin\` uses `rpclocal.dll`. A wrong name fails when the module is loaded. Multiplayer always loads `remoteserver.dll`. |
+| `initial_world` | server | path (relative to Data path, up to 259 characters) | empty | World description file (normally `InitialWorld.ini`, see [saves-and-initial-world.md](saves-and-initial-world.md)). **The first occurrence wins.** Used at server startup in multiplayer and when the server creates the restart file. |
+| `AppGUID` | client, FLServer | `{GUID}` | client none; FLServer all zero | Application GUID of a DirectPlay connection, parsed with `ParseGUID`. FLServer names it in its connection to the list server, so it must match the GUID of the session that the list server hosts (stock `{A690F026-26F0-4E57-ACA0-ECF868E48D21}`). The client applies it, if present, to its game connection only and connects to the list server with the stock GUID. |
 
 ## `[Developer]`
 
 Decomp-only section. How to enable the keys, which process reads each key and when, and the log lines: [developer switches](../developer_switches.md).
 
-| Key | Type | Default | Meaning / allowed values | Source |
-|---|---|---|---|---|
-| `allow_multiple_instances` | bool (`true`/`false`/`1`/`0`) | `false` | Client only. `true` lets several clients run on one machine. With the key absent or false a second client exits with code 1. Read time and the original single-instance mutex: [developer switches](../developer_switches.md#keys). See also [deviations.md](../deviations.md). | [Main.cpp](../../src/Freelancer/Client/Core/Main.cpp) |
-| `nav_map_teleport` | bool | `false` | Client. The nav map shows a TELEPORT button that arms one click on the system map; the click moves the ship (in multiplayer through the server, for administrator accounts only). | [DeveloperSwitches.cpp](../../src/Freelancer/Client/Core/DeveloperSwitches.cpp) |
-| `nav_map_zone_outlines` | bool | `false` | Client. Red outlines of all zones on the system map. | same |
-| `run_when_inactive` | bool | `false` | Client. A windowed single-player game keeps running while its window is inactive. | same |
-| `menu_layout_frames` | bool | `false` | Client. Red frames round the elements of the `PAGE_*` menu screens. | same |
-| `option` | `<name>, <int>` (repeated) | none | Client. Sets the value of an entry of the developer option table. | same |
-| `missions_cannot_fail` | bool | `false` | Content.dll (the server side of the process). Ignores requests to mark story missions as failed. | [Developer.cpp](../../src/Game/Content/Core/Developer.cpp) |
-| `server_traffic_panes` | bool | `false` | FLServer.exe only. Five traffic panes in the status bar of the server window (traffic, connects, throughput, packets out, packets in). | [MainFrame.cpp](../../src/FLServer/MainFrame.cpp) |
+| Key | Type | Default | Meaning / allowed values |
+|---|---|---|---|
+| `allow_multiple_instances` | bool (`true`/`false`/`1`/`0`) | `false` | Client only. `true` lets several clients run on one machine. With the key absent or false a second client exits with code 1. Read time and the original single-instance mutex: [developer switches](../developer_switches.md#keys). See also [deviations.md](../deviations.md). |
+| `nav_map_teleport` | bool | `false` | Client. The nav map shows a TELEPORT button that arms one click on the system map; the click moves the ship (in multiplayer through the server, for administrator accounts only). |
+| `nav_map_zone_outlines` | bool | `false` | Client. Red outlines of all zones on the system map. |
+| `run_when_inactive` | bool | `false` | Client. A windowed single-player game keeps running while its window is inactive. |
+| `menu_layout_frames` | bool | `false` | Client. Red frames round the elements of the `PAGE_*` menu screens. |
+| `option` | `<name>, <int>` (repeated) | none | Client. Sets the value of an entry of the developer option table. |
+| `missions_cannot_fail` | bool | `false` | Content.dll (the server side of the process). Ignores requests to mark story missions as failed. |
+| `server_traffic_panes` | bool | `false` | FLServer.exe only. Five traffic panes in the status bar of the server window (traffic, connects, throughput, packets out, packets in). |
 
 ## `[Startup]`
 
-| Key | Type | Default | Meaning / allowed values | Source |
-|---|---|---|---|---|
-| `movie_file` | path (repeated) | none | Intro movies, played in order at engine start when `[Startup] play_movies` of [decomp_extended.ini](decomp_extended.md) is on (default off). Only the **first three** occurrences are kept (counted over the whole file); the rest are ignored. The path is joined as `<data path>\<value>`. | [Config.cpp](../../src/Freelancer/Client/Core/Config.cpp), [EngineInit.cpp](../../src/Freelancer/Client/Core/EngineInit.cpp) |
+| Key | Type | Default | Meaning / allowed values |
+|---|---|---|---|
+| `movie_file` | path (repeated) | none | Intro movies, played in order at engine start when `[Startup] play_movies` of [decomp_extended.ini](decomp_extended.md) is on (default off). Only the **first three** occurrences in the file count. The path is joined as `<data path>\<value>`. |
 
 ## `[ListServer]`
 
-| Key | Type | Default | Meaning / allowed values | Source |
-|---|---|---|---|---|
-| `hostname` | string | client `FLListServer2`; server `localhost` | Host name or IP of the list server ("GUN") that multiplayer servers report to and clients query. Not validated. Both programs read the key and pass it to the list server library `gundll.dll`, which makes the connection over DirectPlay 8 (see [gundll.md](../re/gundll.md)). The library does not authenticate the list server, so a replacement list server needs only this key changed, for original and rebuilt programs alike. | [LoginMgr.cpp](../../src/Freelancer/Client/Network/LoginMgr.cpp), [ServerControl.cpp](../../src/FLServer/ServerControl.cpp) |
-| `port` | int | client `28810` (0x708a); server `39304` (0x9988) | List-server port (UDP, DirectPlay 8). Read as a float and truncated to an integer; not range-checked; the library uses its low 16 bits. | same |
+| Key | Type | Default | Meaning / allowed values |
+|---|---|---|---|
+| `hostname` | string | client `FLListServer2`; server `localhost` | Host name or IP of the list server ("GUN") that multiplayer servers report to and clients query. Both programs pass it to the list server library [`gundll.dll`](../re/gundll.md), which does not authenticate the list server, so a replacement list server on the same port needs only this key changed. |
+| `port` | int | client `28810` (0x708a); server `39304` (0x9988) | List-server port (UDP, DirectPlay 8). The fraction is dropped. Not range-checked; the library uses the low 16 bits. |
 
 ## `[Login]`
 
 Optional; absent from the shipped files.
 
-| Key | Type | Default | Meaning / allowed values | Source |
-|---|---|---|---|---|
-| `name` | wide string | `SinglePlayer` | Account name for the login manager. | [LoginMgr.cpp](../../src/Freelancer/Client/Network/LoginMgr.cpp) |
-| `pwd` | wide string | empty | Account password, stored as plain text in the file. | same |
-| `char` | wide string | empty | Character name to select. | same |
+| Key | Type | Default | Meaning / allowed values |
+|---|---|---|---|
+| `name` | wide string | `SinglePlayer` | Account name for the login manager. |
+| `pwd` | wide string | empty | Account password, stored as plain text in the file. |
+| `char` | wide string | empty | Character name to select. |
 
 ## `[Server]`
 
-| Key | Type | Default | Meaning / allowed values | Source |
-|---|---|---|---|---|
-| `death_penalty` | int | n/a | No code reads this key. The shipped comment describes it as a percentage of cargo lost on death in multiplayer, but no code reads the value. | [FLServerApp.cpp](../../src/FLServer/FLServerApp.cpp) |
-| `name`, `description` | string | n/a | Commented out in the file in `bin\`; not read from this file. | n/a |
+| Key | Type | Default | Meaning / allowed values |
+|---|---|---|---|
+| `death_penalty` | int | n/a | No effect, in the original too. The comment in the file describes it as a percentage of cargo lost on death in multiplayer. |
+| `name`, `description` | string | n/a | Commented out in the file in `bin\` and not read. Set them in the startup dialog of `FLServer.exe`. |
 
 ## `[Initial SP DLLs]` and `[Initial MP DLLs]`
 
 The server reads the section that matches the current mode (single-player or multiplayer); the other is skipped. Each `DLL` line creates one *controller*: a plug-in object that receives server messages. All the shipped entries point into `Content.dll`.
 
-| Key | Type | Default | Meaning / allowed values | Source |
-|---|---|---|---|---|
-| `path` | path (directory) | empty | Directory prepended to relative DLL names (`.` in the file in `bin\`). Kept for the rest of the session. | [Dlls.cpp](../../src/Game/Server/Dlls.cpp) |
-| `DLL` | `[dll file, instance name, priority]` (repeated) | none | One controller per line: the DLL to load, the name passed to its `CreateInstance`, and its priority. `Content.dll` recognises 23 instance names; the shipped `StoryLauncher`, `GameSupport`, `SpaceSupport`, `BaseSupport`, `SpacePop` and `BasePop` are among them, while `AISandbox` and `TestAutomation` are not, so those two lines create nothing (the half-created controller is removed and no error is raised). | same |
-| priority (third parameter of `DLL`) | enum | previous line's value, initially `HIGHEST` | `HIGHEST`=0, `ABOVE_NORMAL`=1, `NORMAL`=2, `BELOW_NORMAL`=3, `LOWEST`=4, compared case-insensitively. An unknown or empty word keeps the priority of the **previous** `DLL` line. Controllers are kept sorted by this number, lowest first. | same |
+| Key | Type | Default | Meaning / allowed values |
+|---|---|---|---|
+| `path` | path (directory) | empty | Directory prepended to relative DLL names (`.` in the file in `bin\`). Kept for the rest of the session. |
+| `DLL` | `[dll file, instance name, priority]` (repeated) | none | One controller per line: the DLL to load, the name passed to its `CreateInstance`, and its priority. `Content.dll` recognises 23 instance names; the shipped `StoryLauncher`, `GameSupport`, `SpaceSupport`, `BaseSupport`, `SpacePop` and `BasePop` are among them, while `AISandbox` and `TestAutomation` are not, so those two lines create nothing (the half-created controller is removed and no error is raised). |
+| priority (third value of `DLL`) | enum | the previous line's, at first `HIGHEST` | `HIGHEST`=0, `ABOVE_NORMAL`=1, `NORMAL`=2, `BELOW_NORMAL`=3, `LOWEST`=4, compared case-insensitively. An unknown or empty word keeps the priority of the **previous** `DLL` line. Controllers are kept sorted by this number, lowest first. |
 
 ## `[Resources]`
 
-| Key | Type | Default | Meaning / allowed values | Source |
-|---|---|---|---|---|
-| `DLL` | string (repeated) | none | Resource DLL loaded with `LoadLibrary` (string tables, infocards). The order defines the resource-module index the game uses to look up string IDs, so reordering the lines changes which DLL a string ID resolves to. On the client a failed load logs an error but still reserves its index; the server registers the returned handle directly. | [DataConfigProgress.cpp](../../src/Freelancer/Client/Core/DataConfigProgress.cpp), [FLServerApp.cpp](../../src/FLServer/FLServerApp.cpp) |
+| Key | Type | Default | Meaning / allowed values |
+|---|---|---|---|
+| `DLL` | string (repeated) | none | Resource DLL loaded with `LoadLibrary` (string tables, infocards). The order defines the resource-module index the game uses to look up string IDs, so reordering the lines changes which DLL a string ID resolves to. A DLL that does not load keeps its index; the client logs an error. |
 
 ## `[Error]`
 
-At startup the client reads these channels once to route messages from `g_Fdump`. See [log destinations and filters](world-data.md#13-error-log-routing-freelancerini).
+At startup the client reads the channels to which `g_Fdump` writes its messages. FLServer does not read the section.
 
-| Key | Type | Default | Meaning / allowed values | Source |
-|---|---|---|---|---|
-| `log` | `[where, kind, severity]` (repeated) | none | One output channel per line. **where**: `$Window` (message box), `$Text` (debugger output), or a file name (the file is created/truncated for each run). **kind**: number or char literal such as `'c'`, default `-1` = all kinds. **severity**: default `100`; messages whose severity number is greater than this limit are dropped (lower number = more severe; the shipped comment lists 0 fatal, 1 error, 2 warning, 3 notice, 4+ trace). Kind and severity are parsed as numbers, so `65540`, `'I'` and `0x10004` are all accepted. | [ErrorHandler.cpp](../../src/Game/Common/Core/ErrorHandler.cpp), [Main.cpp](../../src/Freelancer/Client/Core/Main.cpp) |
+| Key | Type | Default | Meaning / allowed values |
+|---|---|---|---|
+| `log` | `[where, kind, severity]` (repeated) | none | One output channel per line. |
 
-The client also opens `FLSpew.txt` in the per-user local data folder (kind -1, severity 7). The [client log settings](decomp_extended.md#log) in `decomp_extended.ini` set whether the client writes this file, its name, timestamps and repeat collapsing.
+* **where**: `$Text` for debugger output, `$Window` for a message box (both case-insensitive), or the name of a log file. The file is emptied at each start; if it cannot be opened the channel is dropped. At most 127 characters.
+* **kind**: only messages of this kind, a number or a character such as `'c'`. The default -1 takes all kinds. The kinds in the comment of the file in `bin\` (`R` render, `n` network, `w` warning, `i` instance creation, `r` reputation, `a` archetypes, `c` controllers, `m` missions, `s` second thread, `f` file I/O, `e` explosion/fuse, `d` damage, `A` reload console) are those of the calls that write the messages; the reader does not check them.
+* **severity**: messages with a higher number are dropped; default 100. 0 fatal, 1 error, 2 warning, 3 notice, 4 and above trace.
 
-Each channel keeps only the **first 127 characters** of its `where` string. The one-letter kinds in the shipped comment (`R` render, `n` network, `w` warning, `i` instance creation, `r` reputation, `a` archetypes, `c` controllers, `m` missions, `s` second thread, `f` file I/O, `e` explosion/fuse, `d` damage, `A` reload console) come from that comment and from the call sites that raise them; the reader does not check them.
+In this example the message box shows only errors, the file receives all messages.
+
+```ini
+[Error]
+log = messages.log, -1
+log = $Window, -1, 1
+```
+
+The client also writes `FLSpew.txt` in the user's local data folder (all kinds, severity 7). The [`[Log]` keys](decomp_extended.md#log) of `decomp_extended.ini` set whether it writes this file, its name, timestamps and the collapsing of repeated messages. They do not change the channels of `[Error]`.
 
 ## `[Data]`
 
 **List files in load order.** The client and server must load archetype tables in the same order to assign matching IDs. Place `solar` before `universe`, and list `effects = fx\effect_types.ini` and `beam_effects.ini` before other effect files.
 
-Each key specifies a path relative to the data folder except `bases`, which marks when to load base files. The two passes below ignore case in key names and silently skip unknown keys.
+Each key specifies a path relative to the data folder except `bases`, which marks when to load base files. Unknown keys are skipped without a message. A repeated key loads another file.
 
-1. `DataConfig::Startup` ([DataConfig.cpp](../../src/Game/Common/Core/DataConfig.cpp)) runs on **both** client and server. It reads the keys marked *both* below. It is reference-counted: a second call only increments the counter and does not re-read the file. After the loop it also loads the text file `AI\state_graph.db` from the Data folder as a table of behaviour weights. On the client a progress callback receives every value first and can abort the load.
+1. `DataConfig::Startup` ([DataConfig.cpp](../../src/Game/Common/Core/DataConfig.cpp)) runs on **both** client and server. It reads the keys marked *both* below. See [world data](world-data.md#1-data-dispatcher-dataconfig).
 2. The client then runs `LoadClientINIData` ([DataConfigProgress.cpp](../../src/Freelancer/Client/Core/DataConfigProgress.cpp)) for the keys marked *client*. `gate_tunnels` and `jump_effect` are read earlier by `DisplaySettings::LoadStartupConfig` and loaded by their own modules later.
+
+A file of `equipment`, `solar`, `ships`, `asteroids`, `explosions` or `loadouts` without new definitions logs a warning.
 
 | Key | Count in `bin\freelancer.ini` | Side | Contents | Loader | Documented in |
 |---|---|---|---|---|---|
 | `solar` | 1 | both | Solar-object archetypes (planets, stations, gates, ...) | `Archetype::LoadSolar` | [archetypes-ships-solars-asteroids.md](archetypes-ships-solars-asteroids.md) |
 | `universe` | 1 | both | `universe.ini`: the list of star systems and bases and the files that describe them | `Universe::Startup` | [world-data.md](world-data.md) |
 | `constants` | 1 | both | Global gameplay constants | `ReadConstants` | [goods-loadouts-constants.md](goods-loadouts-constants.md) |
-| `equipment` | 7 | both | Equipment archetypes (lights, engines, weapons, shields, tractors and so on); every file may contain any equipment section kind. A file that yields no new definitions logs a warning. | `Archetype::LoadEquipment` | [archetypes-and-equipment.md](archetypes-and-equipment.md) |
+| `equipment` | 7 | both | Equipment archetypes (lights, engines, weapons, shields, tractors and so on); every file may contain any equipment section kind. | `Archetype::LoadEquipment` | [archetypes-and-equipment.md](archetypes-and-equipment.md) |
 | `ships` | 2 | both | Ship archetypes (`shiparch.ini`, `rtc_shiparch.ini`) | `Archetype::LoadShips` | [archetypes-ships-solars-asteroids.md](archetypes-ships-solars-asteroids.md) |
 | `asteroids` | 1 | both | Asteroid archetypes (`solar\asteroidarch.ini`) | `Archetype::LoadAsteroids` | [archetypes-ships-solars-asteroids.md](archetypes-ships-solars-asteroids.md) |
 | `explosions` | 1 | both | Explosion and debris archetypes (`fx\explosions.ini`) | `Archetype::LoadSimples` | [archetypes-and-equipment.md](archetypes-and-equipment.md) |
@@ -135,7 +149,7 @@ Each key specifies a path relative to the data folder except `bases`, which mark
 | `markets` | 3 | both | What each base sells (misc, ships, commodities) | `BaseDataListLoadMarketData` | [world-data.md](world-data.md) |
 | `PetalDB` | 1 | both | Petal (interface) database | `PetalDBLoad` | [world-data.md](world-data.md) |
 | `Groups` | 1 | both | Faction groups and their reputation matrix: points at `InitialWorld.ini` (the same file as `initial_world`) | `Reputation::Startup` | [saves-and-initial-world.md](saves-and-initial-world.md) |
-| `fuses` | 16 | both | Fuse definitions (scripted effect sequences); queued here, parsed later by the server and client fuse databases | `FuseDB::AddFuseINIFile` | [world-data.md](world-data.md) |
+| `fuses` | 16 | both | Fuse definitions (scripted effect sequences); queued here, parsed later by the server and client fuse databases | `FuseDB::AddFuseINIFile` | [client-world-fx-effects.md](client-world-fx-effects.md#5-fuses-data-fuses) |
 | `WeaponModDB` | 1 | both | Weapon-modifier table | `WeaponModDBLoad` | [world-data.md](world-data.md) |
 | `NewCharDB` | 1 | both | New-character table: factions, packages and pilots offered at character creation | `NewChar::CDatabase::Load` | [world-data.md](world-data.md) |
 | `RtcSlider` | 1 (spelled `rtcslider`) | both | Slider table for real-time-cutscene scripts | `RtcSlider::Load` | [world-data.md](world-data.md) |
@@ -206,6 +220,5 @@ The repository copy uses `path = .` in both DLL sections. The original points to
 
 * [parsers.md](parsers.md) for the reader grammar and path resolution.
 * [server.md](server.md) for the server's view of this file, including `SrvLocal-freelancer.ini` and the startup sequence.
-* [client-ui-config.md](client-ui-config.md) for the client's own keys of the same file.
-* [world-data.md](world-data.md) for the `[Data]` dispatcher and the `[Error]` routing as implemented in Common.
+* [client-ui-config.md](client-ui-config.md) for the client's own configuration files.
 * [engine-dacom.md](engine-dacom.md) for `DACOM.INI`, which is a different file with a different parser.

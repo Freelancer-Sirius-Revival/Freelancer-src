@@ -362,7 +362,7 @@ Data that controls a launch:
 
 | Data | Effect on the launch |
 |---|---|
-| `[Object] dock_with` in the system file | the objects a base launches from ([dock_with](../ini/archetypes-ships-solars-asteroids.md#system-file-object-sections-through-the-solar-archetypes-csolarreadobj)) |
+| `[Object] dock_with` in the system file | the objects a base launches from ([dock_with](../ini/world-data.md#25-object)) |
 | `docking_sphere` in `solararch.ini` | the port order, terminal type and launch hardpoint ([docking_sphere](../ini/archetypes-ships-solars-asteroids.md#keys-shared-by-ship-and-solar-ceqobjarchetyperead)) |
 | `HpDockPoint<letter>01`, `HpDockPoint<letter>02` in the model | the path of a berth or mooring exit |
 | `HPLaunchCam<letter>`, `HPDockCam<letter>` in the model | the launch camera |

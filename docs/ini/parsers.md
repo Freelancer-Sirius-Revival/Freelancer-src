@@ -83,7 +83,7 @@ Getters number comma-separated fields from zero and trim leading and trailing bl
 | `GetVector(first)` | `GetValueFloat` of `first`, `first + 1` and `first + 2`; `first` is 0 when omitted | same |
 | `GetLinePtr()` | `"key = params"` | `"key = joined params"` |
 
-* Copy [`GetValueString(i)`](../../src/Game/Common/INI/INIReader.cpp#L1003) before reading another field. Text fields and formatted BINI numbers use shared buffers. BINI strings point into the string table. The overload without an index returns the whole value from the reader's own buffer.
+* Copy [`GetValueString(i)`](../../src/Game/Common/INI/INIReader.cpp) before reading another field. Text fields and formatted BINI numbers use shared buffers. BINI strings point into the string table. The overload without an index returns the whole value from the reader's own buffer.
 * `GetValueInt` uses an `atoi` that **wraps modulo 2^32** like the 2003 MSVCRT, so hashed IDs written as large decimals (for example `2926089285`) round-trip into an `unsigned int`. It does not understand hex (`0x10` reads as 0) and ignores a fractional part (`1.5` reads as 1).
 * BINI stores each parameter with its type (integer, float or string), so none of the text-number rules below apply to BINI data.
 
@@ -140,16 +140,26 @@ If loading fails, startup stops with "ERROR: creating DACOM with INI file". Afte
 | `GetFullFilename(rel)` | Always prepends the Data directory before expanding to a full path. Use relative paths for shape and texture-panel files. |
 | `OpenContentDataINI(rel, reader)` | Content module helper: root of the Data file system + `rel`, then `INIReader::Open(path, false)`. Used by the mission and AI loaders (38 call sites in `src/Game/Content`). |
 | Universe-relative files | `Universe::Startup` creates a second file system rooted at the directory of `universe.ini`; system files named by `[System] file` are joined to that root (`Systems\<Sys>\<Sys>.ini`). Other references (base files, room files, asteroid fields ...) are written relative to the Data root. See [systems-and-bases.md](systems-and-bases.md) and [data-driven-files.md](data-driven-files.md). |
-| User data | [`GetUserDataPath`](../../src/Game/Common/Core/CmnMisc.cpp#L1008) places saves and preferences under `<Documents>\My Games\Freelancer` by default. [`[Paths] folders_beside_game`](decomp_extended.md#paths) moves the root to the folder above `EXE`. `GetUserLocalDataPath` still uses local application data for logs. |
+| User data | [`GetUserDataPath`](../../src/Game/Common/Core/CmnMisc.cpp) places saves and preferences under `<Documents>\My Games\Freelancer` by default. [`[Paths] folders_beside_game`](decomp_extended.md#paths) moves the root to the folder above `EXE`. `GetUserLocalDataPath` still uses local application data for logs. |
 | Beside the executable | Some files are read from the directory of the running executable rather than from Data: the new-character templates (`NewCharacter.fl`, `MPNewCharacter.fl`, `NewPlayer.fl`) and `flconfigdatabase.txt`. |
 
 Relevant sources: [CmnMisc.cpp](../../src/Game/Common/Core/CmnMisc.cpp), [DataPath.cpp](../../src/Game/Content/Core/DataPath.cpp), [DALib.cpp](../../src/Engine/DALib/DALib.cpp), [Config.cpp](../../src/Freelancer/Client/Core/Config.cpp), [ServerControl.cpp](../../src/FLServer/ServerControl.cpp).
 
 ## Conventions used in the other pages
 
-* `id` can mean a numeric ID or a nickname hashed with `CreateID`. Nicknames are case-insensitive, and the hash uses at most 255 bytes.
-* Paths are relative to the Data directory unless stated otherwise.
-* Lists such as `[float, float, float]` give the fields in order, starting at index 0.
-* A repeated key supplies several entries. Where only one entry counts, the table states whether the first or last wins.
+The readers accept text and BINI files, ignore the case of section and key names, and skip unknown sections and keys, unless a page states otherwise. Paths are relative to the [Data directory](#file-path-resolution).
 
-See [page conventions](README.md#page-conventions) for defaults, validation and source links.
+| Type | Getter | Value |
+|---|---|---|
+| `int` | `GetValueInt` | Decimal number without a fraction. Values above 2^31 wrap, and `0x10` reads as 0. |
+| `float` | `GetValueFloat` | Number in any form of [`ParseNumber`](#number-parsing-text). |
+| `bool` | `GetValueBool` | [`true`, `1`, `false` or `0`](#boolean-parsing-text); any other text logs an error and is false. |
+| `str` | `GetValueString()` | The whole value, commas included. |
+| `str[i]` | `GetValueString(i)` | One comma-separated field. |
+| `id` | `CreateID` of the text | Hash of a nickname. Nicknames are case-insensitive, and the hash uses at most 255 bytes. |
+
+* `float x3` and `[float, float, float]` are comma-separated fields in this order, counted from index 0.
+* The default applies when the key is absent.
+* If a key with one value is repeated, the last one counts. "Repeatable" keys add one entry per line.
+
+See [page conventions](README.md#page-conventions) for defaults and validation.

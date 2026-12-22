@@ -6,33 +6,30 @@ The tables follow `src/Game/Content/` and list accepted values where the code ch
 
 ## File locations and loading order
 
-* [`OpenContentDataINI`](../../src/Game/Content/Core/DataPath.cpp#L16) resolves mission paths relative to [`data path` in `freelancer.ini`](freelancer-ini.md#freelancer). Several callers silently skip missing files.
 * Story missions have hard-coded paths ([StoryMissions.cpp](../../src/Game/Content/Missions/StoryMissions.cpp)):
 
   | Mission controller | Path (relative to Data) |
   |---|---|
-  | `Mission_01a` | `Missions\M01a\m01a.ini` ([L84](../../src/Game/Content/Missions/StoryMissions.cpp#L84)) |
-  | `Mission_01b` | `Missions\M01b\m01b.ini` ([L182](../../src/Game/Content/Missions/StoryMissions.cpp#L182)) |
-  | `Mission_02` ... `Mission_13` | `Missions\M02\m02.ini` ... `Missions\M13\m13.ini` ([L285-L320](../../src/Game/Content/Missions/StoryMissions.cpp#L285-L320)) |
-  | `GenericMission` | taken from the save game: the second value of `Mission = GenericMission, <path>` in `[StoryInfo]` ([Story.cpp:415](../../src/Game/Content/Missions/Story.cpp#L415)); the path is passed through unchanged and is not validated |
+  | `Mission_01a` | `Missions\M01a\m01a.ini` |
+  | `Mission_01b` | `Missions\M01b\m01b.ini` |
+  | `Mission_02` ... `Mission_13` | `Missions\M02\m02.ini` ... `Missions\M13\m13.ini` |
+  | `GenericMission` | taken from the save game: the second value of `Mission = GenericMission, <path>` in `[StoryInfo]` ([Story.cpp](../../src/Game/Content/Missions/Story.cpp)); the path is passed through unchanged and is not validated |
 
 * RTC scripts (`Act_AddRTC` targets, `missions\m01a\M001a_s006x_Li01_02_nrml.ini`, `missions\m01a\rtc_success.ini`) are a different file type, see [missions-support.md](missions-support.md#rtc-scripts-characterencounter-files).
-* [INIReader](parsers.md) accepts text or BINI, ignores case in section and key names and reads repeated keys in file order.
 
 See [Loading a custom mission from a save](../architecture/mission-scripting.md#loading-a-custom-mission-from-a-save) for a working `GenericMission` example and [Campaign order in Content.dll](../architecture/mission-scripting.md#campaign-order-in-contentdll) for the code that defines the chapters.
 
 ## Conventions used in the tables
 
 * **Index** `0`, `1`, ... is the position of the comma-separated value on the line. `empty(i)` means `IsValueEmpty(i)` (value absent or blank).
-* In text files, `int` drops any fractional part (`12.7` becomes `12`), `float` uses [`ParseNumber`](parsers.md#number-parsing-text), `bool` accepts `true`, `1`, `false` or `0`, and `str` reads text.
+* See [common types](parsers.md#conventions-used-in-the-other-pages) for `int`, `float`, `bool`, `str` and `id`. `nick` is the same hash as `id`, made with `pub::GetNicknameID`, typically for objects defined elsewhere.
 * A **label** names an object or group in this mission. At runtime, `GetLabelObjectID` and `GetLabelShipID` check `Player`, `[MsnShip]` and `[MsnFormation]` ship nicknames, `[MsnSolar]` nicknames, `[MsnLoot]` nicknames, then extra `label =` entries. Give several records the same label to apply group actions and conditions to every member.
 
 * **`TString<N>`** silently truncates names at `N-1` characters (`TString<0x30>` = 47 chars, `TString<0x20>` = 31, `TString<0x40>` = 63, `TString<0x80>` = 127).
-* `id` is a case-insensitive `CreateID` hash. `nick` uses `pub::GetNicknameID` for the same hash, typically for objects defined elsewhere.
 
 ## Load order inside a mission file
 
-`CMissionScript::LoadMission` ([MissionScript.cpp:877](../../src/Game/Content/Missions/MissionScript.cpp#L877)) first calls the base `CMissionObject::LoadMission` ([MissionObjectLoad.cpp:586](../../src/Game/Content/Missions/MissionObjectLoad.cpp#L586)), which processes the first-pass sections in file order. The script loader then rewinds to read `[Trigger]`, `[NPC]` and `[Dialog]` (to register costumes). Both passes silently skip unknown headers.
+`CMissionScript::LoadMission` ([MissionScript.cpp](../../src/Game/Content/Missions/MissionScript.cpp)) first calls the base `CMissionObject::LoadMission` ([MissionObjectLoad.cpp](../../src/Game/Content/Missions/MissionObjectLoad.cpp)), which processes the first-pass sections in file order. The script loader then rewinds to read `[Trigger]`, `[NPC]` and `[Dialog]` (to register costumes). Both passes silently skip unknown headers.
 
 | Header | Pass | Meaning | Section |
 |---|---|---|---|
@@ -52,157 +49,157 @@ Sections of the **save game** that these classes also read/write (`[MissionState
 
 ## `[Mission]`
 
-Read by `LoadMissionHeaderValues` ([MissionObjectLoad.cpp:233](../../src/Game/Content/Missions/MissionObjectLoad.cpp#L233)). May appear several times; each occurrence updates the same mission object.
+Read by `LoadMissionHeaderValues` ([MissionObjectLoad.cpp](../../src/Game/Content/Missions/MissionObjectLoad.cpp)). May appear several times; each occurrence updates the same mission object.
 
-| Key / entry | Values (positional) | Type | Default | Meaning / allowed values | Source |
-|---|---|---|---|---|---|
-| `mission_title` | 0: string-table id | int | none (text unset) | Builds the mission title `FmtStr` (`begin_mad_lib(id)`); not validated. | [MissionObjectLoad.cpp:237](../../src/Game/Content/Missions/MissionObjectLoad.cpp#L237) |
-| `mission_offer` | 0: string-table id | int | none | Builds the mission offer text. | [MissionObjectLoad.cpp:242](../../src/Game/Content/Missions/MissionObjectLoad.cpp#L242) |
-| `reward` | 0: money | int | 0 | Cash reward stored in the mission; split over the group when the mission succeeds. | [MissionObjectLoad.cpp:247](../../src/Game/Content/Missions/MissionObjectLoad.cpp#L247) |
-| `npc_ship_file` | 0: path relative to Data | str | none | Opens that file with `OpenContentDataINI` and loads `[NPCShipArch]` records into the mission-local NPC ship table (same format as `missions\npcships.ini`, see [ai-and-encounters.md](ai-and-encounters.md)). The open result is not tested. | [MissionObjectLoad.cpp:251](../../src/Game/Content/Missions/MissionObjectLoad.cpp#L251) |
+| Key / entry | Values (positional) | Type | Default | Meaning / allowed values |
+|---|---|---|---|---|
+| `mission_title` | 0: string-table id | int | none (text unset) | Builds the mission title `FmtStr` (`begin_mad_lib(id)`); not validated. |
+| `mission_offer` | 0: string-table id | int | none | Builds the mission offer text. |
+| `reward` | 0: money | int | 0 | Cash reward stored in the mission; split over the group when the mission succeeds. |
+| `npc_ship_file` | 0: path relative to Data | str | none | Opens that file with `OpenContentDataINI` and loads `[NPCShipArch]` records into the mission-local NPC ship table (same format as `missions\npcships.ini`, see [ai-and-encounters.md](ai-and-encounters.md)). The open result is not tested. |
 
 ## `[NPC]`
 
-Mission character record (name, appearance, voice, ship archetype). Read by `LoadMsnNpc` ([NpcArchetypes.cpp:367](../../src/Game/Content/NPCs/NpcArchetypes.cpp#L367)) from pass 2; a record is stored under the id of its `nickname` (unique insert: a repeated nickname keeps the first record). The same keys without `space_costume`/`npc_ship_arch` are used by `missions\specific_npc.ini` (see [missions-support.md](missions-support.md#specific_npcini)).
+Mission character record (name, appearance, voice, ship archetype). Read by `LoadMsnNpc` ([NpcArchetypes.cpp](../../src/Game/Content/NPCs/NpcArchetypes.cpp)) from pass 2; a record is stored under the id of its `nickname` (unique insert: a repeated nickname keeps the first record). The same keys without `space_costume`/`npc_ship_arch` are used by `missions\specific_npc.ini` (see [missions-support.md](missions-support.md#specific_npcini)).
 
-| Key / entry | Values (positional) | Type | Default | Meaning / allowed values | Source |
-|---|---|---|---|---|---|
-| `nickname` | 0: name | id | 0 (caller ignores `LoadMsnNpc`'s return value and inserts under id 0) | Key of the record; also the name `[MsnShip] npc =` refers to. | [NpcArchetypes.cpp:377](../../src/Game/Content/NPCs/NpcArchetypes.cpp#L377) |
-| `space_costume` | 0: head part, 1: body part, 2...: accessories | str | zeros | Costume shown in space comms. Names are resolved by `pub::GF::GetBodyPart` (head with type 1, body with type 0) and `pub::GF::GetAccessory`; up to 8 accessories (`COSTUME_ACCESSORY_CAPACITY`) are stored. | [NpcArchetypes.cpp:383](../../src/Game/Content/NPCs/NpcArchetypes.cpp#L383) |
-| `voice` | 0: voice nickname | str | 0 | `pub::GetVoiceID`; names longer than 79 characters are truncated. | [NpcArchetypes.cpp:398](../../src/Game/Content/NPCs/NpcArchetypes.cpp#L398) |
-| `npc_ship_arch` | 0: `[NPCShipArch]` nickname | id | cleared | Ship/pilot template from `npcships.ini` (or the mission's `npc_ship_file`). | [NpcArchetypes.cpp:412](../../src/Game/Content/NPCs/NpcArchetypes.cpp#L412) |
-| `affiliation` | 0: faction nickname | str | `0xFFFFFFFF` | `pub::Reputation::GetReputationGroup`. | [NpcArchetypes.cpp:416](../../src/Game/Content/NPCs/NpcArchetypes.cpp#L416) |
-| `individual_name` | 0: string-table id | int | 0 | Display name id of the character. | [NpcArchetypes.cpp:420](../../src/Game/Content/NPCs/NpcArchetypes.cpp#L420) |
+| Key / entry | Values (positional) | Type | Default | Meaning / allowed values |
+|---|---|---|---|---|
+| `nickname` | 0: name | id | 0 (caller ignores `LoadMsnNpc`'s return value and inserts under id 0) | Key of the record; also the name `[MsnShip] npc =` refers to. |
+| `space_costume` | 0: head part, 1: body part, 2...: accessories | str | zeros | Costume shown in space comms. Names are resolved by `pub::GF::GetBodyPart` (head with type 1, body with type 0) and `pub::GF::GetAccessory`; up to 8 accessories (`COSTUME_ACCESSORY_CAPACITY`) are stored. |
+| `voice` | 0: voice nickname | str | 0 | `pub::GetVoiceID`; names longer than 79 characters are truncated. |
+| `npc_ship_arch` | 0: `[NPCShipArch]` nickname | id | cleared | Ship/pilot template from `npcships.ini` (or the mission's `npc_ship_file`). |
+| `affiliation` | 0: faction nickname | str | `0xFFFFFFFF` | `pub::Reputation::GetReputationGroup`. |
+| `individual_name` | 0: string-table id | int | 0 | Display name id of the character. |
 
 ## `[MsnLoot]`
 
-One loot crate definition. Each header adds a record; keys are applied to the newest record by `LoadMissionLootValues` ([MissionObjectLoad.cpp:58](../../src/Game/Content/Missions/MissionObjectLoad.cpp#L58)). Spawned by `Act_SpawnLoot`.
+One loot crate definition. Each header adds a record; keys are applied to the newest record by `LoadMissionLootValues` ([MissionObjectLoad.cpp](../../src/Game/Content/Missions/MissionObjectLoad.cpp)). Spawned by `Act_SpawnLoot`.
 
-| Key / entry | Values (positional) | Type | Default | Meaning / allowed values | Source |
-|---|---|---|---|---|---|
-| `nickname` | 0: name | str (47 chars) | empty | Record name; its `CreateID` is also added to the record's label list. | [L62](../../src/Game/Content/Missions/MissionObjectLoad.cpp#L62) |
-| `archetype` | 0: equipment nickname | str | 0 | `pub::GetEquipmentID`. | [L67](../../src/Game/Content/Missions/MissionObjectLoad.cpp#L67) |
-| `string_id` | 0: id | int | 0 | Name string id of the crate. | [L73](../../src/Game/Content/Missions/MissionObjectLoad.cpp#L73) |
-| `position` | 0,1,2: x,y,z | float | 0,0,0 | World position. | [L77](../../src/Game/Content/Missions/MissionObjectLoad.cpp#L77) |
-| `rel_pos_obj` | 0: label | str (47) | empty | Position is relative to this object; setting the key also sets the relative-position flag (even for an empty value). | [L83](../../src/Game/Content/Missions/MissionObjectLoad.cpp#L83) |
-| `rel_pos_offset` | 0,1,2: x,y,z | float | 0,0,0 | Offset from `rel_pos_obj`. | [L88](../../src/Game/Content/Missions/MissionObjectLoad.cpp#L88) |
-| `orientation` | 0..3: W,X,Y,Z quaternion | float | identity | Normalised before use (a zero quaternion is not guarded). | [L94](../../src/Game/Content/Missions/MissionObjectLoad.cpp#L94) |
-| `velocity` | 0,1,2 | float | 0 | Initial linear velocity. | [L100](../../src/Game/Content/Missions/MissionObjectLoad.cpp#L100) |
-| `angular_velocity` | 0,1,2 | float | 0 | Initial angular velocity. | [L106](../../src/Game/Content/Missions/MissionObjectLoad.cpp#L106) |
-| `equip_amount` | 0: count | int | 0 | Units in the crate. | [L112](../../src/Game/Content/Missions/MissionObjectLoad.cpp#L112) |
-| `health` | 0: scale | float | 0 | Hit-point scale. | [L116](../../src/Game/Content/Missions/MissionObjectLoad.cpp#L116) |
-| `label` | 0: label | id | none | Adds a label (may repeat). | [L120](../../src/Game/Content/Missions/MissionObjectLoad.cpp#L120) |
-| `can_jettison` | 0 | bool | record flag "cannot jettison" = 0 (that is, can be jettisoned) | `false` marks the crate as not jettisonable. | [L124](../../src/Game/Content/Missions/MissionObjectLoad.cpp#L124) |
+| Key / entry | Values (positional) | Type | Default | Meaning / allowed values |
+|---|---|---|---|---|
+| `nickname` | 0: name | str (47 chars) | empty | Record name; its `CreateID` is also added to the record's label list. |
+| `archetype` | 0: equipment nickname | str | 0 | `pub::GetEquipmentID`. |
+| `string_id` | 0: id | int | 0 | Name string id of the crate. |
+| `position` | 0,1,2: x,y,z | float | 0,0,0 | World position. |
+| `rel_pos_obj` | 0: label | str (47) | empty | Position is relative to this object; setting the key also sets the relative-position flag (even for an empty value). |
+| `rel_pos_offset` | 0,1,2: x,y,z | float | 0,0,0 | Offset from `rel_pos_obj`. |
+| `orientation` | 0..3: W,X,Y,Z quaternion | float | identity | Normalised before use (a zero quaternion is not guarded). |
+| `velocity` | 0,1,2 | float | 0 | Initial linear velocity. |
+| `angular_velocity` | 0,1,2 | float | 0 | Initial angular velocity. |
+| `equip_amount` | 0: count | int | 0 | Units in the crate. |
+| `health` | 0: scale | float | 0 | Hit-point scale. |
+| `label` | 0: label | id | none | Adds a label (may repeat). |
+| `can_jettison` | 0 | bool | record flag "cannot jettison" = 0 (that is, can be jettisoned) | `false` marks the crate as not jettisonable. |
 
-The loot record constructor also sets "can AI tractor" = 1 and "mission loot" = 0 ([MissionObjectLoad.cpp:420](../../src/Game/Content/Missions/MissionObjectLoad.cpp#L420)); neither is readable from the INI.
+The loot record constructor also sets "can AI tractor" = 1 and "mission loot" = 0; neither is readable from the INI.
 
 ## `[MsnSolar]`
 
-A solar object the mission places in space. Parsed by `LoadMissionSolarValues` ([MissionObjectLoad.cpp:153](../../src/Game/Content/Missions/MissionObjectLoad.cpp#L153)); spawned by `Act_SpawnSolar` or at mission start.
+A solar object the mission places in space. Parsed by `LoadMissionSolarValues` ([MissionObjectLoad.cpp](../../src/Game/Content/Missions/MissionObjectLoad.cpp)); spawned by `Act_SpawnSolar` or at mission start.
 
-| Key / entry | Values (positional) | Type | Default | Meaning / allowed values | Source |
-|---|---|---|---|---|---|
-| `nickname` | 0: name | str (47) | empty | Name; its hash is also added as a label. | [L157](../../src/Game/Content/Missions/MissionObjectLoad.cpp#L157) |
-| `position` | 0,1,2 | float | 0,0,0 | Position. | [L162](../../src/Game/Content/Missions/MissionObjectLoad.cpp#L162) |
-| `orientation` | 0..3: W,X,Y,Z | float | identity | Quaternion, normalised. | [L170](../../src/Game/Content/Missions/MissionObjectLoad.cpp#L170) |
-| `faction` | 0: faction nickname | str | `0xFFFFFFFF` | `pub::Reputation::GetReputationGroup`. | [L174](../../src/Game/Content/Missions/MissionObjectLoad.cpp#L174) |
-| `string_id` | 0: id | int | none | Display name string id. | [L178](../../src/Game/Content/Missions/MissionObjectLoad.cpp#L178) |
-| `pilot` | 0: pilot personality nickname | id | not set | Looked up in the pilot personality table (`pilots_*.ini`); the "has pilot" flag is set only when the lookup succeeds. | [L183](../../src/Game/Content/Missions/MissionObjectLoad.cpp#L183) |
-| `archetype` | 0: solar archetype nickname | nick | 0 | `pub::GetNicknameID`. | [L190](../../src/Game/Content/Missions/MissionObjectLoad.cpp#L190) |
-| `loadout` | 0: loadout nickname | str | 0 | `pub::GetLoadoutID`. | [L194](../../src/Game/Content/Missions/MissionObjectLoad.cpp#L194) |
-| `system` | 0: system nickname | str | 0 | `pub::GetSystemID`. | [L198](../../src/Game/Content/Missions/MissionObjectLoad.cpp#L198) |
-| `base` | 0: base nickname | str | 0 | `pub::GetBaseID`. | [L202](../../src/Game/Content/Missions/MissionObjectLoad.cpp#L202) |
-| `voice` | 0: voice nickname | str | 0 | `pub::GetVoiceID`. | [L206](../../src/Game/Content/Missions/MissionObjectLoad.cpp#L206) |
-| `radius` | 0 | float | 150.0 | Clearance radius at spawn: when it is positive and `pub::SpaceObj::IsPosEmpty` reports the position occupied within this radius, the solar spawns at the position `pub::SpaceObj::GetEmptyPos` returns. | [L210](../../src/Game/Content/Missions/MissionObjectLoad.cpp#L210) |
-| `label` | 0: label | id | none | Extra label (may repeat). | [L214](../../src/Game/Content/Missions/MissionObjectLoad.cpp#L214) |
-| `costume` | 0: head, 1: body, 2...: accessories | str | zeros | Same grammar as `[NPC] space_costume`. | [L218](../../src/Game/Content/Missions/MissionObjectLoad.cpp#L218) |
-| `visit` | 0 | str | 0 | Only the exact word `unknowable` (case-insensitive) has an effect: it sets the solar's visit flag to `0x80`. Anything else is ignored. | [L222](../../src/Game/Content/Missions/MissionObjectLoad.cpp#L222) |
+| Key / entry | Values (positional) | Type | Default | Meaning / allowed values |
+|---|---|---|---|---|
+| `nickname` | 0: name | str (47) | empty | Name; its hash is also added as a label. |
+| `position` | 0,1,2 | float | 0,0,0 | Position. |
+| `orientation` | 0..3: W,X,Y,Z | float | identity | Quaternion, normalised. |
+| `faction` | 0: faction nickname | str | `0xFFFFFFFF` | `pub::Reputation::GetReputationGroup`. |
+| `string_id` | 0: id | int | none | Display name string id. |
+| `pilot` | 0: pilot personality nickname | id | not set | Looked up in the pilot personality table (`pilots_*.ini`); the "has pilot" flag is set only when the lookup succeeds. |
+| `archetype` | 0: solar archetype nickname | nick | 0 | `pub::GetNicknameID`. |
+| `loadout` | 0: loadout nickname | str | 0 | `pub::GetLoadoutID`. |
+| `system` | 0: system nickname | str | 0 | `pub::GetSystemID`. |
+| `base` | 0: base nickname | str | 0 | `pub::GetBaseID`. |
+| `voice` | 0: voice nickname | str | 0 | `pub::GetVoiceID`. |
+| `radius` | 0 | float | 150.0 | Clearance radius at spawn: when it is positive and `pub::SpaceObj::IsPosEmpty` reports the position occupied within this radius, the solar spawns at the position `pub::SpaceObj::GetEmptyPos` returns. |
+| `label` | 0: label | id | none | Extra label (may repeat). |
+| `costume` | 0: head, 1: body, 2...: accessories | str | zeros | Same grammar as `[NPC] space_costume`. |
+| `visit` | 0 | str | 0 | Only the exact word `unknowable` (case-insensitive) has an effect: it sets the solar's visit flag to `0x80`. Anything else is ignored. |
 
 ## `[MsnShip]` / `[MsnFormation]`
 
-Both headers use the same parser (`LoadMissionShipValues`, [MissionObjectLoad.cpp:269](../../src/Game/Content/Missions/MissionObjectLoad.cpp#L269)). Each section creates a group with a template ship in its last slot. Ship settings apply to that template.
+Both headers use the same parser (`LoadMissionShipValues`, [MissionObjectLoad.cpp](../../src/Game/Content/Missions/MissionObjectLoad.cpp)). Each section creates a group with a template ship in its last slot. Ship settings apply to that template.
 
 **Put all ship settings before `formation =` or `ship =`.** Either key removes the template and turns the group into a formation or a set of references to existing ships. Both the original and the decomp write through a null pointer if a ship setting follows.
 
-| Key / entry | Values (positional) | Type | Default | Meaning / allowed values | Source |
-|---|---|---|---|---|---|
-| `nickname` | 0: name | str (47) | empty | Name of the group and of the template ship; its hash is added to the ship's labels. | [L276](../../src/Game/Content/Missions/MissionObjectLoad.cpp#L276) |
-| `npc` | 0: `[NPC]` nickname | id | cleared | Character record of the pilot. | [L283](../../src/Game/Content/Missions/MissionObjectLoad.cpp#L283) |
-| `random_name` | 0 | bool | false | Randomise the pilot name. | [L287](../../src/Game/Content/Missions/MissionObjectLoad.cpp#L287) |
-| `label` | 0: label | id | none | Adds a label (may repeat). | [L291](../../src/Game/Content/Missions/MissionObjectLoad.cpp#L291) |
-| `init_objectives` | 0: `[ObjList]` nickname | id | none | Initial directive list. Ignored if `init_metabehavior` was already set on this ship. | [L295](../../src/Game/Content/Missions/MissionObjectLoad.cpp#L295) |
-| `init_metabehavior` | 0: `[MetaBehavior]` nickname | id | none | Initial guide. Ignored if `init_objectives` was already set. | [L301](../../src/Game/Content/Missions/MissionObjectLoad.cpp#L301) |
-| `jumper` | 0 | bool | false | Ship arrives through a jump gate (also copied to the "original jump flag"). | [L307](../../src/Game/Content/Missions/MissionObjectLoad.cpp#L307) |
-| `cargo` | 0: good nickname, 1: count | str, float | none | `pub::GetGoodID`; an unknown good skips the whole line. Count is `ftol(float)`. May repeat (appends). | [L313](../../src/Game/Content/Missions/MissionObjectLoad.cpp#L313) |
-| `hit_points` | 0 | int | -1 (use archetype) | Sets both the start and the respawn hit points. | [L325](../../src/Game/Content/Missions/MissionObjectLoad.cpp#L325) |
-| `radius` | 0 | float | 7.0 | Clearance radius at spawn, as `[MsnSolar] radius`. | [L331](../../src/Game/Content/Missions/MissionObjectLoad.cpp#L331) |
-| `system` | 0: system nickname | str | not set | Only stored if the system exists in the content system table. | [L335](../../src/Game/Content/Missions/MissionObjectLoad.cpp#L335) |
-| `position` | 0,1,2 | float | 0,0,0 | Spawn position of the group. | [L346](../../src/Game/Content/Missions/MissionObjectLoad.cpp#L346) |
-| `rel_pos` | 0: heading (degrees), 1: label, 2: range | float, str (47), float | heading 0, range 2500.0 | Spawn relative to another object; sets the relative-position flag. The heading is multiplied by pi/180. Value 2 only overrides the range when not empty. | [L354](../../src/Game/Content/Missions/MissionObjectLoad.cpp#L354) |
-| `orientation` | 0..3: W,X,Y,Z | float | identity | Sets the "has orientation" flag. | [L363](../../src/Game/Content/Missions/MissionObjectLoad.cpp#L363) |
-| `arrival_obj` | 0: label, 1: id | str (47), int | empty / -1 | Arrive through this object; also clears the radius of every ship slot already present. Value 1 only when not empty. | [L371](../../src/Game/Content/Missions/MissionObjectLoad.cpp#L371) |
-| `formation` | 0: formation nickname | id | `CreateID("transport_liberty")` | Formation from `formations.ini` (see [ai-and-encounters.md](ai-and-encounters.md)). Removes the template ship slot. | [L381](../../src/Game/Content/Missions/MissionObjectLoad.cpp#L381) |
-| `ship` | 0: nickname of an earlier `[MsnShip]` group | str (47) | none | Pulls the first ship of the named earlier group into this group and **deletes that earlier group**. A name that matches no group is ignored. Removes the template slot. | [L390](../../src/Game/Content/Missions/MissionObjectLoad.cpp#L390) |
+| Key / entry | Values (positional) | Type | Default | Meaning / allowed values |
+|---|---|---|---|---|
+| `nickname` | 0: name | str (47) | empty | Name of the group and of the template ship; its hash is added to the ship's labels. |
+| `npc` | 0: `[NPC]` nickname | id | cleared | Character record of the pilot. |
+| `random_name` | 0 | bool | false | Randomise the pilot name. |
+| `label` | 0: label | id | none | Adds a label (may repeat). |
+| `init_objectives` | 0: `[ObjList]` nickname | id | none | Initial directive list. Ignored if `init_metabehavior` was already set on this ship. |
+| `init_metabehavior` | 0: `[MetaBehavior]` nickname | id | none | Initial guide. Ignored if `init_objectives` was already set. |
+| `jumper` | 0 | bool | false | Ship arrives through a jump gate (also copied to the "original jump flag"). |
+| `cargo` | 0: good nickname, 1: count | str, float | none | `pub::GetGoodID`; an unknown good skips the whole line. Count is `ftol(float)`. May repeat (appends). |
+| `hit_points` | 0 | int | -1 (use archetype) | Sets both the start and the respawn hit points. |
+| `radius` | 0 | float | 7.0 | Clearance radius at spawn, as `[MsnSolar] radius`. |
+| `system` | 0: system nickname | str | not set | Only stored if the system exists in the content system table. |
+| `position` | 0,1,2 | float | 0,0,0 | Spawn position of the group. |
+| `rel_pos` | 0: heading (degrees), 1: label, 2: range | float, str (47), float | heading 0, range 2500.0 | Spawn relative to another object; sets the relative-position flag. The heading is multiplied by pi/180. Value 2 only overrides the range when not empty. |
+| `orientation` | 0..3: W,X,Y,Z | float | identity | Sets the "has orientation" flag. |
+| `arrival_obj` | 0: label, 1: id | str (47), int | empty / -1 | Arrive through this object; also clears the radius of every ship slot already present. Value 1 only when not empty. |
+| `formation` | 0: formation nickname | id | `CreateID("transport_liberty")` | Formation from `formations.ini` (see [ai-and-encounters.md](ai-and-encounters.md)). Removes the template ship slot. |
+| `ship` | 0: nickname of an earlier `[MsnShip]` group | str (47) | none | Pulls the first ship of the named earlier group into this group and **deletes that earlier group**. A name that matches no group is ignored. Removes the template slot. |
 
 ## `[MsnRandEnc]`
 
-A random trade lane/space attack encounter owned by the mission. Keys read by `CMissionObject::LoadMission` ([MissionObjectLoad.cpp:610](../../src/Game/Content/Missions/MissionObjectLoad.cpp#L610)).
+A random trade lane/space attack encounter owned by the mission. Keys read by `CMissionObject::LoadMission` ([MissionObjectLoad.cpp](../../src/Game/Content/Missions/MissionObjectLoad.cpp)).
 
-| Key / entry | Values (positional) | Type | Default | Meaning / allowed values | Source |
-|---|---|---|---|---|---|
-| `nickname` | 0: name | str (31), id | empty | Name used by `Act_EnableEnc` / `Act_DisableEnc` and by the save game. | [L616](../../src/Game/Content/Missions/MissionObjectLoad.cpp#L616) |
-| `encounter_type` | 0: type | str | none | `TL_Attack` (case-insensitive; creates the `TLParams`/`TLPzr` objects) or `SP_Attack` (`SPParams`/`SPPzr`). Any other value keeps the previous objects (which are null on a fresh record, so the section then has no usable encounter). **Put `nickname` before `encounter_type`.** The populator reads every subsequent key as an [encounter parameter](ai-and-encounters.md). | [L621](../../src/Game/Content/Missions/MissionObjectLoad.cpp#L621) |
+| Key / entry | Values (positional) | Type | Default | Meaning / allowed values |
+|---|---|---|---|---|
+| `nickname` | 0: name | str (31), id | empty | Name used by `Act_EnableEnc` / `Act_DisableEnc` and by the save game. |
+| `encounter_type` | 0: type | str | none | `TL_Attack` (case-insensitive; creates the `TLParams`/`TLPzr` objects) or `SP_Attack` (`SPParams`/`SPPzr`). Any other value keeps the previous objects (which are null on a fresh record, so the section then has no usable encounter). **Put `nickname` before `encounter_type`.** The populator reads every subsequent key as an [encounter parameter](ai-and-encounters.md). |
 
 ## `[NNObjective]`
 
-One entry of the "navigation network" objective list shown in the mission journal. Read by `LoadNNObjective` ([MissionObjective.cpp:547](../../src/Game/Content/Missions/MissionObjective.cpp#L547)); the same function loads these sections from the save game. A section without a valid `type` line is dropped.
+One entry of the "navigation network" objective list shown in the mission journal. Read by `LoadNNObjective` ([MissionObjective.cpp](../../src/Game/Content/Missions/MissionObjective.cpp)); the same function loads these sections from the save game. A section without a valid `type` line is dropped.
 
-| Key / entry | Values (positional) | Type | Default | Meaning / allowed values | Source |
-|---|---|---|---|---|---|
-| `nickname` | 0: name or number | id | cleared | If value 0 parses (MSVCRT `atoi`) to a non-zero number it is used directly as the objective id (this is how saved games reload); otherwise `CreateID(name)`. Referenced by `Act_SetNNObj`, `Act_SetNNState`, `Act_SetNNHidden`. | [L559](../../src/Game/Content/Missions/MissionObjective.cpp#L559) |
-| `type` | 0: type; 1...: type-specific | see below | none | Creates the objective and parses the remaining values. Value 0 is either a number (first char digit or `-`; `0` skips the line) or a word: `navmarker` = 2, `base` = 1, `ids` = 3, `rep_inst` = 4 (case-insensitive). Anything else skips the line. Types 5–8 exist only as numbers (written by save games; 7 and 8 parse nothing). A number outside 1–8 is **not validated**: no objective is created and the following `Parse` call goes through a null object. | [L567](../../src/Game/Content/Missions/MissionObjective.cpp#L567) |
-| `state` | 0 | int or word | 0 (see note) | A number is the state/type code that is sent to the client; the words `ACTIVE` or `HIDDEN` set the state code to 10 and the hidden flag to false / true. Other words give 10 with the hidden flag unchanged. If `state` is missing the code stays 0 (the original leaves it uninitialised). | [L592](../../src/Game/Content/Missions/MissionObjective.cpp#L592) |
-| `hidden` | 0 | bool | false | Hidden flag of the objective. | [L609](../../src/Game/Content/Missions/MissionObjective.cpp#L609) |
+| Key / entry | Values (positional) | Type | Default | Meaning / allowed values |
+|---|---|---|---|---|
+| `nickname` | 0: name or number | id | cleared | If value 0 parses (MSVCRT `atoi`) to a non-zero number it is used directly as the objective id (this is how saved games reload); otherwise `CreateID(name)`. Referenced by `Act_SetNNObj`, `Act_SetNNState`, `Act_SetNNHidden`. |
+| `type` | 0: type; 1...: type-specific | see below | none | Creates the objective and parses the remaining values. Value 0 is either a number (first char digit or `-`; `0` skips the line) or a word: `navmarker` = 2, `base` = 1, `ids` = 3, `rep_inst` = 4 (case-insensitive). Anything else skips the line. Types 5–8 exist only as numbers (written by save games; 7 and 8 parse nothing). A number outside 1–8 is **not validated**: no objective is created and the following `Parse` call goes through a null object. |
+| `state` | 0 | int or word | 0 (see note) | A number is the state/type code that is sent to the client; the words `ACTIVE` or `HIDDEN` set the state code to 10 and the hidden flag to false / true. Other words give 10 with the hidden flag unchanged. If `state` is missing the code stays 0 (the original leaves it uninitialised). |
+| `hidden` | 0 | bool | false | Hidden flag of the objective. |
 
 Type-specific values (value 0 is the type itself):
 
-| `type` | Name | Values | Source |
-|---|---|---|---|
-| 1 | `base` | 1: base nickname or number (number if it starts with a digit or `-`; else `pub::GetBaseID`), 2: string-table id | [L213](../../src/Game/Content/Missions/MissionObjective.cpp#L213) |
-| 2 | `navmarker` | 1: system nickname or number, 2: string id, 3: int (stored; role not identified in source), 4,5,6: x,y,z (float) | [L260](../../src/Game/Content/Missions/MissionObjective.cpp#L260) |
-| 3 | `ids` | 1: string id | [L305](../../src/Game/Content/Missions/MissionObjective.cpp#L305) |
-| 4 | `rep_inst` | 1: system, 2: string id, 3: int, 4,5,6: x,y,z, 7: label (47 chars) | [L346](../../src/Game/Content/Missions/MissionObjective.cpp#L346) |
-| 5, 6 | (unnamed) | 1: string id, 2: system id (number), 3: rep instance (int), 4,5: ints (marker data), 6,7,8: z,y,x (float). | [L155](../../src/Game/Content/Missions/MissionObjective.cpp#L155) |
-| 7, 8 | (unnamed) | no values are parsed | [L444](../../src/Game/Content/Missions/MissionObjective.cpp#L444) |
+| `type` | Name | Values |
+|---|---|---|
+| 1 | `base` | 1: base nickname or number (number if it starts with a digit or `-`; else `pub::GetBaseID`), 2: string-table id |
+| 2 | `navmarker` | 1: system nickname or number, 2: string id, 3: int (stored; role not identified in source), 4,5,6: x,y,z (float) |
+| 3 | `ids` | 1: string id |
+| 4 | `rep_inst` | 1: system, 2: string id, 3: int, 4,5,6: x,y,z, 7: label (47 chars) |
+| 5, 6 | (unnamed) | 1: string id, 2: system id (number), 3: rep instance (int), 4,5: ints (marker data), 6,7,8: z,y,x (float). |
+| 7, 8 | (unnamed) | no values are parsed |
 
 Positions in types 2 and 4 are `x = value 4`, `y = value 5`, `z = value 6`.
 
 ## `[Dialog]`
 
-Scripted comm conversation, started by `Act_StartDialog`. Read by `MissionDialog::Load` ([MissionDialogs.cpp:22](../../src/Game/Content/Missions/MissionDialogs.cpp#L22)). The **first** value line of the section is read unconditionally and must be `nickname`; otherwise the whole section is skipped ([MissionObjectLoad.cpp:684](../../src/Game/Content/Missions/MissionObjectLoad.cpp#L684)). A repeated dialog nickname keeps the first dialog.
+Scripted comm conversation, started by `Act_StartDialog`. Read by `MissionDialog::Load` ([MissionDialogs.cpp](../../src/Game/Content/Missions/MissionDialogs.cpp)). The **first** value line of the section is read unconditionally and must be `nickname`; otherwise the whole section is skipped ([MissionObjectLoad.cpp](../../src/Game/Content/Missions/MissionObjectLoad.cpp)). A repeated dialog nickname keeps the first dialog.
 
-| Key / entry | Values (positional) | Type | Default | Meaning / allowed values | Source |
-|---|---|---|---|---|---|
-| `nickname` | 0: name | id | n/a | Dialog id (`CreateID`), referenced by `Act_StartDialog`. Must be the first line. | [MissionObjectLoad.cpp:689](../../src/Game/Content/Missions/MissionObjectLoad.cpp#L689) |
-| `system` | 0: system nickname | str | none | System in which the dialog may run. If the player is in another system `Act_StartDialog` fails; without `system` the dialog does nothing. | [MissionDialogs.cpp:54](../../src/Game/Content/Missions/MissionDialogs.cpp#L54) |
-| `line` | 0: speaker label, 1: target label, 2: comm text nickname | str, str, nick | n/a | One line of dialogue. Use `Player`, a mission name or a label for each participant. `Act_StartDialog` fails unless both speaker and target resolve to ships or solar objects in the specified system. | [MissionDialogs.cpp:27](../../src/Game/Content/Missions/MissionDialogs.cpp#L27) |
+| Key / entry | Values (positional) | Type | Default | Meaning / allowed values |
+|---|---|---|---|---|
+| `nickname` | 0: name | id | n/a | Dialog id (`CreateID`), referenced by `Act_StartDialog`. Must be the first line. |
+| `system` | 0: system nickname | str | none | System in which the dialog may run. If the player is in another system `Act_StartDialog` fails; without `system` the dialog does nothing. |
+| `line` | 0: speaker label, 1: target label, 2: comm text nickname | str, str, nick | n/a | One line of dialogue. Use `Player`, a mission name or a label for each participant. `Act_StartDialog` fails unless both speaker and target resolve to ships or solar objects in the specified system. |
 
 `MissionDialog::Load` groups the lines by speaker and stores with each line the comm ID of the previous line in file order (0 for the first line). `MissionDialog::Start` queues every line on its speaker and plays the last line with a previous ID of 0 that it finds while scanning the speakers in `strcmp` order of their names, after 0.5 seconds (1 second for a player target).
 
-Pass 2 ([MissionScript.cpp:877](../../src/Game/Content/Missions/MissionScript.cpp#L877)) additionally scans every `line` whose value 1 is `Player` (case-insensitive) and registers the costume of the speaker (value 0) with the mission so it can be shown in the player's comm window.
+Pass 2 ([MissionScript.cpp](../../src/Game/Content/Missions/MissionScript.cpp)) additionally scans every `line` whose value 1 is `Player` (case-insensitive) and registers the costume of the speaker (value 0) with the mission so it can be shown in the player's comm window.
 
 ## `[MetaBehavior]`
 
-A named list of guide behaviours. `[MsnShip] init_metabehavior` and `Act_GiveMB` assign the first guide of the list to an NPC. Read by `LoadMetaBehavior` ([Guides.cpp:191](../../src/Game/Content/Guides/Guides.cpp#L191)).
+A named list of guide behaviours. `[MsnShip] init_metabehavior` and `Act_GiveMB` assign the first guide of the list to an NPC. Read by `LoadMetaBehavior` ([Guides.cpp](../../src/Game/Content/Guides/Guides.cpp)).
 
-| Key / entry | Values (positional) | Type | Default | Meaning / allowed values | Source |
-|---|---|---|---|---|---|
-| `nickname` | 0: name | id | `CreateID("")` | ID of the list; a duplicate id keeps the first list. | [Guides.cpp:196](../../src/Game/Content/Guides/Guides.cpp#L196) |
-| `system` | - | - | - | Recognised and ignored. | [Guides.cpp:201](../../src/Game/Content/Guides/Guides.cpp#L201) |
-| `MB_GotoGuide` | see below | | | Creates a goto guide (type 5). Any other key name is ignored. The key name is tested with `stricmp`. | [Guides.cpp:206](../../src/Game/Content/Guides/Guides.cpp#L206) |
-| `MB_DockGuide` | see below | | | Creates a dock guide (type 6). | [Guides.cpp:211](../../src/Game/Content/Guides/Guides.cpp#L211) |
+| Key / entry | Values (positional) | Type | Default | Meaning / allowed values |
+|---|---|---|---|---|
+| `nickname` | 0: name | id | `CreateID("")` | ID of the list; a duplicate id keeps the first list. |
+| `system` | - | - | - | Recognised and ignored. |
+| `MB_GotoGuide` | see below | | | Creates a goto guide (type 5). Any other key name is ignored. The key name is tested with `stricmp`. |
+| `MB_DockGuide` | see below | | | Creates a dock guide (type 6). |
 
-`MB_GotoGuide` ([Guides.cpp:149](../../src/Game/Content/Guides/Guides.cpp#L149)):
+`MB_GotoGuide`:
 
 | Index | Type | Default | Meaning |
 |---|---|---|---|
@@ -213,7 +210,7 @@ A named list of guide behaviours. `[MsnShip] init_metabehavior` and `Act_GiveMB`
 | 8 | bool | true (internal flag = 1) | Only read when not empty. Role of the flag not identified in the source. |
 | 9 | str | priority 0 | Optional. `NORMAL` -> priority 1, `ALWAYS_EXECUTE` -> priority 0, anything else leaves priority 0. |
 
-`MB_DockGuide` ([Guides.cpp:175](../../src/Game/Content/Guides/Guides.cpp#L175)):
+`MB_DockGuide`:
 
 | Index | Type | Meaning |
 |---|---|---|
@@ -226,19 +223,19 @@ The whole source line is kept by the guide (`GetLinePtr`) so that the save game 
 
 ## `[Trigger]`
 
-Use a separate `[Trigger]` section for each trigger and put `nickname` first. The parsers are `CMissionScript::LoadTriggerSection` ([MissionScript.cpp:319](../../src/Game/Content/Missions/MissionScript.cpp#L319)) and `Trigger::Load` ([MissionScript.cpp:260](../../src/Game/Content/Missions/MissionScript.cpp#L260)). `Trigger::Load` ignores additional `nickname` lines. Keys before the first `nickname` have no effect, even `State`, which the loader reads and discards. If another section already defines that nickname, the loader skips the whole section.
+Use a separate `[Trigger]` section for each trigger and put `nickname` first. The parsers are `CMissionScript::LoadTriggerSection` ([MissionScript.cpp](../../src/Game/Content/Missions/MissionScript.cpp)) and `Trigger::Load`. `Trigger::Load` ignores additional `nickname` lines. Keys before the first `nickname` have no effect, even `State`, which the loader reads and discards. If another section already defines that nickname, the loader skips the whole section.
 
-| Key / entry | Values (positional) | Type | Default | Meaning / allowed values | Source |
-|---|---|---|---|---|---|
-| `nickname` | 0: name | id | n/a | Trigger id used by `Act_ActTrig`, `Act_DeactTrig`, `Cnd_WatchTrigger`, `Act_Save`. | [MissionScript.cpp:324](../../src/Game/Content/Missions/MissionScript.cpp#L324) |
-| `InitState` | 0 | str | `INACTIVE` | `ACTIVE`, `INACTIVE` or `COMPLETE` (case-insensitive); any other word leaves the state `INACTIVE`. Triggers that are `ACTIVE` at load are activated by the mission-start message. | [MissionScript.cpp:295](../../src/Game/Content/Missions/MissionScript.cpp#L295) |
-| `repeatable` | 0 | bool | false | `true` re-arms the trigger after it fires; `false` has no effect. | [MissionScript.cpp:306](../../src/Game/Content/Missions/MissionScript.cpp#L306) |
-| `system` | - | - | - | Recognised and ignored. | [MissionScript.cpp:313](../../src/Game/Content/Missions/MissionScript.cpp#L313) |
-| `State` (in the section, before `nickname`) | 0 | str | - | Evaluated with `MissionStateFromName` and the result discarded. | [MissionScript.cpp:361](../../src/Game/Content/Missions/MissionScript.cpp#L361) |
-| `Cnd_*` | per condition | | | **Use exactly one condition.** It determines which events wake the trigger. A second `Cnd_*` replaces the first and leaks the previous object. With no condition, the loader logs an error and skips the trigger. | [conditions](missions-conditions.md) |
-| `Act_*` | per action | | | **Actions executed when the condition holds**, in file order. Any number; each line adds one action. | [actions](missions-actions.md) |
+| Key / entry | Values (positional) | Type | Default | Meaning / allowed values |
+|---|---|---|---|---|
+| `nickname` | 0: name | id | n/a | Trigger id used by `Act_ActTrig`, `Act_DeactTrig`, `Cnd_WatchTrigger`, `Act_Save`. |
+| `InitState` | 0 | str | `INACTIVE` | `ACTIVE`, `INACTIVE` or `COMPLETE` (case-insensitive); any other word leaves the state `INACTIVE`. Triggers that are `ACTIVE` at load are activated by the mission-start message. |
+| `repeatable` | 0 | bool | false | `true` re-arms the trigger after it fires; `false` has no effect. |
+| `system` | - | - | - | Recognised and ignored. |
+| `State` (in the section, before `nickname`) | 0 | str | - | Evaluated with `MissionStateFromName` and the result discarded. |
+| `Cnd_*` | per condition | | | **Use exactly one condition.** It determines which events wake the trigger. A second `Cnd_*` replaces the first and leaks the previous object. With no condition, the loader logs an error and skips the trigger. |
+| `Act_*` | per action | | | **Actions executed when the condition holds**, in file order. Any number; each line adds one action. |
 
-The loader uses `stricmp` and takes the first match in the condition and action tables ([MissionScript.cpp:110](../../src/Game/Content/Missions/MissionScript.cpp#L110) and [MissionScript.cpp:168](../../src/Game/Content/Missions/MissionScript.cpp#L168)). The loader silently skips unknown keys. Each condition or action reads arguments by position in `Parse`, ignoring extras and treating missing values as empty strings or zero.
+The loader uses `stricmp` and takes the first match in the condition and action tables. The loader silently skips unknown keys. Each condition or action reads arguments by position in `Parse`, ignoring extras and treating missing values as empty strings or zero.
 
 `CMissionScript::ActivateTrigger` and `CMissionScript::DispatchTriggerEvent` process a trigger in this order:
 
