@@ -7,7 +7,6 @@
 
 #include "GenericFXObjectBase.h"
 #include "AlDrawContext.h"
-#include "Decomp/BitCast.h"
 
 #include "Shared.h"
 
@@ -21,34 +20,23 @@ namespace AlchemyImpl
     namespace
     {
         // TestParticleSpawn refuses a particle that would live shorter than this (seconds).
-        constexpr double MIN_SPAWN_DURATION = 0.01;
+        constexpr float MIN_SPAWN_DURATION = 0.01f;
     } // namespace
 
     // Types and helpers local to this file.
     namespace
     {
-        CI3DMathEngine* NodeTransformMath()
-        {
-            return Shared3DMath();
-        }
-
-#pragma optimize("", off)
-#pragma float_control(except, on, push)
-        // Divide before the copies, store its float result last.
         // Retail: 0x06234ab0
-        __declspec(noinline) void InitializeListParticle(PooledParticle& particle,
-            CGenericFXObjectBase* owner, const ParticleSpawn* spawn, const float& age, const float& duration)
+        void InitializeListParticle(PooledParticle& particle, CGenericFXObjectBase* owner,
+                                    const ParticleSpawn* spawn, float age, float duration)
         {
-            const double reciprocal = 1.0 / (double)duration;
             particle.Pos = spawn->Pos;
             particle.Vel = spawn->Vel;
             particle.Age = age;
             particle.Appearance = owner;
             particle.Duration = duration;
-            particle.InvDuration = (float)reciprocal;
+            particle.InvDuration = 1.0f / duration;
         }
-#pragma float_control(pop)
-#pragma optimize("", on)
 
         // AssociateField's by-value COM argument: one reference for the call, released on
         // every exit, an exception included.
@@ -201,7 +189,7 @@ namespace AlchemyImpl
         {
             m_PropertySet->AssignNodeClassName(desc->InterfaceName);
         }
-        BitCopy(m_Duration, m_PropertySet->GetLifeSpan()); // a bit copy
+        m_Duration = m_PropertySet->GetLifeSpan();
         return GR_OK;
     }
 
@@ -312,7 +300,7 @@ namespace AlchemyImpl
             IAnimatedTransform* const anim = FindNodeAnimatedTransform();
             anim->Evaluate(m_AppearanceOuterTime, m_Age, &m_NodeLocalXform);
             Transform composed;
-            NodeTransformMath()->MulTransform(composed, *parent,
+            Shared3DMath()->MulTransform(composed, *parent,
                                               m_NodeLocalXform);
             m_NodeWorldXform = composed;
             return GR_OK;
@@ -321,7 +309,7 @@ namespace AlchemyImpl
         if (skipAnim)
         {
             Transform composed;
-            NodeTransformMath()->MulTransform(composed, *parent,
+            Shared3DMath()->MulTransform(composed, *parent,
                                               m_NodeLocalXform);
             m_NodeWorldXform = composed;
             return GR_OK;
@@ -331,10 +319,10 @@ namespace AlchemyImpl
         IAnimatedTransform* const anim = FindNodeAnimatedTransform();
         anim->Evaluate(m_AppearanceOuterTime, m_Age, &local);
         Transform composed;
-        NodeTransformMath()->MulTransform(composed, *parent,
+        Shared3DMath()->MulTransform(composed, *parent,
                                           m_NodeLocalXform);
         m_NodeWorldXform = composed;
-        NodeTransformMath()->MulTransform(composed, m_NodeWorldXform,
+        Shared3DMath()->MulTransform(composed, m_NodeWorldXform,
                                           local);
         m_NodeWorldXform = composed;
         return GR_OK;
@@ -348,10 +336,10 @@ namespace AlchemyImpl
         AsFXNode(other)->GetNodeTransform(FX_TRANSFORM_WORLD, &otherWorld);
         Transform inverse;
         float w;
-        NodeTransformMath()->GeneralInverse(inverse, w,
+        Shared3DMath()->GeneralInverse(inverse, w,
                                             *otherWorld);
         Transform rel;
-        NodeTransformMath()->MulTransform(rel,
+        Shared3DMath()->MulTransform(rel,
                                           inverse,
                                           m_NodeWorldXform);
         *out = rel;
@@ -364,7 +352,7 @@ namespace AlchemyImpl
     void CGenericFXObjectBase::InitNodeFromArchetype(CGenericFXObjectBase* archetype)
     {
         // Copies the float's bits without an x87 load/store.
-        BitCopy(m_Duration, archetype->m_PropertySet->GetLifeSpan());
+        m_Duration = archetype->m_PropertySet->GetLifeSpan();
         if (m_PropertySet != nullptr)
         {
             m_PropertySet->Release();
@@ -519,13 +507,13 @@ namespace AlchemyImpl
     }
 
     // The emitter calls it before SpawnParticle and spawns only when it is not negative.
-    // duration < MIN_SPAWN_DURATION returns GR_GENERIC; unordered continues. One spawn/age copy lives
+    // duration < MIN_SPAWN_DURATION returns GR_GENERIC. One spawn/age copy lives
     // across the whole field walk; the fields are borrowed from the array, no
     // QueryInterface. ApplyFieldToVel takes the position and the age.
     // Retail: 0x062445c0
     Genresult DACOM_API CGenericFXObjectBase::TestParticleSpawn(const ParticleSpawn* spawn, float age, float duration)
     {
-        if ((double)duration < MIN_SPAWN_DURATION)
+        if (duration < MIN_SPAWN_DURATION)
             return GR_GENERIC;
 
         ParticleSpawn spawnCopy = *spawn;

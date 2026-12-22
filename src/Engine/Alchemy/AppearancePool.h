@@ -158,9 +158,9 @@ namespace AlchemyImpl
     PooledParticle* ParticleFromUsedLink(AppearancePool* pool, PoolLink* link);
     PooledParticle* EmitOneParticle(AppearancePool* pool, CGenericFXObjectBase* appearance, const ParticleSpawn* spawn,
                                     float age, float duration);
-    double AlchemyRand01(); // the x87 product, unrounded
+    double AlchemyRand01();
     // Walks owner's own particle list (m_InstanceListHead / m_InstanceListTail).
-    void IntegratePool(CGenericFXObjectBase* owner, AppearancePool* pool, const float& dt);
+    void IntegratePool(CGenericFXObjectBase* owner, AppearancePool* pool, float dt);
 
     void ReleaseAppearancePoolItem(AppearancePool* pool, PooledParticle* item);
     void AllocateAppearancePool(AppearancePool* pool, unsigned long count, unsigned long stride);

@@ -10,6 +10,7 @@
 #include "Decomp/BitCast.h"
 
 #include <algorithm>
+#include <cfloat>
 #include <cstdio>
 #include <cstdlib>
 #include <new>
@@ -727,8 +728,7 @@ namespace AlchemyImpl
         desc.Size = sizeof(desc);
         desc.InterfaceName = FX_NODE_FACTORY;
         DACOM_Acquire()->CreateInstance(&desc, reinterpret_cast<void**>(&m_InitNode));
-        // FLT_MAX.
-        AsFXNode(m_InitNode)->SetNodeDuration(BitCast<float>(0x7F7FFFFFu));
+        AsFXNode(m_InitNode)->SetNodeDuration(FLT_MAX);
         if (g_RootNode == nullptr)
         {
             g_RootNode = m_InitNode;

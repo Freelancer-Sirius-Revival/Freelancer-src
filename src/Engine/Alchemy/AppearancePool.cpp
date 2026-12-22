@@ -8,7 +8,6 @@
 #include "Shared.h"
 #include "AlDrawContext.h"
 #include "AppearancePool.h"
-#include "Decomp/BitCast.h"
 #include "Render/ICamera.h"
 #include "DACOM/ProfileValue.h"
 
@@ -237,8 +236,6 @@ namespace AlchemyImpl
     //   Bit   = ((S >> 14) & 1) ^ (S & 1);  C += 1
     //   S     = Bit + Mixed * 2
     //   return ((S & 0xff) ^ ((S >> 8) & 0xff)) * ALCHEMY_RAND_SCALE (1/255), in [0, 1].
-    // The product is left unrounded on the x87 stack, so it is returned as double; an
-    // 8-bit integer times a 24-bit mantissa is exact in double.
     // Retail: 0x0623f1f0
     double AlchemyRand01()
     {
@@ -250,25 +247,19 @@ namespace AlchemyImpl
         const unsigned long next = bit + mixed * 2;
         g_AlchemyRandState = next;
         const unsigned long byte = (next & 0xFF) ^ ((next >> 8) & 0xFF);
-        return (double)(long)byte *
-               (double)ALCHEMY_RAND_SCALE;
+        return (double)byte * ALCHEMY_RAND_SCALE;
     }
 
-    // Over owner's own particle list: age = dt + age; not greater than the duration (or
-    // unordered) integrates pos += vel * dt, greater erases: unlink, decrement the owning
-    // appearance's live count (only when the particle has an appearance), free the slot.
-    // No dt, pool or count guards. Only the billboard and beam pools come here; the
-    // particle appearance has its own. The Retail line names the basic appearance's copy.
+    // Ages the particles of owner's list. A particle older than its duration goes back to the
+    // pool, any other moves by dt. The particle appearance has its own version. The Retail line
+    // names the basic appearance's copy.
     // Retail: 0x062188c0
-#pragma optimize("", off)
-#pragma float_control(except, on, push)
-    __declspec(noinline) void IntegratePool(CGenericFXObjectBase* owner, AppearancePool* pool,
-                                           const float& dt)
+    void IntegratePool(CGenericFXObjectBase* owner, AppearancePool* pool, float dt)
     {
         PooledParticle* particle = owner->m_InstanceListHead;
         while (particle != nullptr)
         {
-            particle->Age = (float)((double)dt + particle->Age);
+            particle->Age += dt;
             if (particle->Age > particle->Duration)
             {
                 PooledParticle* const next = particle->Next;
@@ -282,19 +273,11 @@ namespace AlchemyImpl
             }
             else
             {
-                // Only the z product is rounded to float before the three additions.
-                const double deltaX = (double)dt * particle->Vel.x;
-                const double deltaY = (double)dt * particle->Vel.y;
-                const float deltaZ = (float)((double)dt * particle->Vel.z);
-                particle->Pos.x = (float)(deltaX + particle->Pos.x);
-                particle->Pos.y = (float)(deltaY + particle->Pos.y);
-                particle->Pos.z = (float)((double)deltaZ + particle->Pos.z);
+                particle->Pos += particle->Vel * dt;
                 particle = particle->Next;
             }
         }
     }
-#pragma float_control(pop)
-#pragma optimize("", on)
 
     // Move the first free link to the used chain. The caller fills in the particle.
     // Retail: 0x0623ec90

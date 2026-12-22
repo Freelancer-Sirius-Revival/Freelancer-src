@@ -269,13 +269,12 @@ namespace AlchemyImpl
         return GR_ALE_CREATE_FAIL;
     }
 
-    // A bit copy, no x87 load.
     // Retail: 0x0623faf0
     Genresult DACOM_API CFXNodePropertySet::GetPropFloat(unsigned long hash, float* out)
     {
         if (hash != NODE_LIFE_SPAN_HASH)
             return GR_ALE_CREATE_FAIL;
-        BitCopy(*out, m_LifeSpan);
+        *out = m_LifeSpan;
         return GR_OK;
     }
 

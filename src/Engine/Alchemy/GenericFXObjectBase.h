@@ -85,7 +85,7 @@ namespace AlchemyImpl
     {
         // IntegratePool and ApplyFieldsToPool (AppearancePool.cpp) walk the instance
         // list and IntegratePool drops m_LiveInstanceCount on expiry.
-        friend void IntegratePool(CGenericFXObjectBase* owner, AppearancePool* pool, const float& dt);
+        friend void IntegratePool(CGenericFXObjectBase* owner, AppearancePool* pool, float dt);
         friend void ApplyFieldsToPool(CGenericFXObjectBase* owner, bool liveItemsOnly);
 
     public:
