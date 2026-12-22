@@ -90,8 +90,7 @@ namespace
     // Stored by SetGameflowLocationBase; the MissionBriefing state's update reads it.
     unsigned s_GameflowLocationBase = 0;
 
-    // The shared first half of TrackHotspotMouseMove and TrackHotspotMouseButton, and
-    // RefreshHoveredHotspot's body: finds the hotspot under point and moves the hover to it --
+    // Finds the hotspot under point and moves the hover to it --
     // the old one gets Hovered cleared and a leave, the new one Hovered set and an enter, both with
     // point.
     void MoveHotspotHover(int const* point)
@@ -111,49 +110,6 @@ namespace
             hit->Hovered = true;
             s_HoveredHotspot->SendEvent(HOTSPOT_EVENT_ENTER, point);
         }
-    }
-
-    // A packed mouse lParam into {low word, high word}, both zero-extended.
-    // Retail: 0x00558d80
-    void UnpackCursorPoint(int* out, unsigned long packed)
-    {
-        out[0] = (int)LOWORD(packed);
-        out[1] = (int)HIWORD(packed);
-    }
-
-    // The tracking for a mouse move. Locked -> false. Otherwise record
-    // point, move the hover, and answer whether something is hovered.
-    // Retail: 0x00558e00
-    bool TrackHotspotMouseMove(int const* point)
-    {
-        if (s_HotspotInputLock)
-            return false;
-        s_HotspotTracking = true;
-        s_HotspotLastCursor[0] = point[0];
-        s_HotspotLastCursor[1] = point[1];
-        MoveHotspotHover(point);
-        return s_HoveredHotspot != nullptr;
-    }
-
-    // The tracking for a mouse button message. As TrackHotspotMouseMove, then the hovered
-    // hotspot (if any) gets HOTSPOT_EVENT_CLICK for WM_LBUTTONDOWN and HOTSPOT_EVENT_NONE (which
-    // SendEvent ignores) for anything else; true when there was a hovered hotspot.
-    // Retail: 0x00558ed0
-    bool TrackHotspotMouseButton(unsigned message, int const* point)
-    {
-        if (s_HotspotInputLock)
-            return false;
-        s_HotspotTracking = true;
-        s_HotspotLastCursor[0] = point[0];
-        s_HotspotLastCursor[1] = point[1];
-        MoveHotspotHover(point);
-        HotspotEvent event = HOTSPOT_EVENT_NONE;
-        if (message == WM_LBUTTONDOWN)
-            event = HOTSPOT_EVENT_CLICK;
-        if (s_HoveredHotspot == nullptr)
-            return false;
-        s_HoveredHotspot->SendEvent(event, point);
-        return true;
     }
 
     // Once a frame from TickGameflow: while tracking and not locked, re-test the last cursor
@@ -361,19 +317,9 @@ namespace
     // The GF state object: the client state while docked at a base.
     struct CGF : public IEnvironment  // retail: GF
     {
-        bool OnKeyMessage(unsigned param1, unsigned message, unsigned wParam,
-                          unsigned lParam) override;
-        bool Slot01(unsigned param1, unsigned param2, unsigned param3) override;
-        bool OnMouseMove(unsigned param1, unsigned wParam, unsigned long packed) override;
-        bool OnMouseButton(unsigned param1, unsigned message, unsigned wParam,
-                           unsigned long packed) override;
-        bool OnMouseWheel(unsigned param1, unsigned wParam, unsigned packed) override;
-        void Slot05() override;
-        void Slot06(unsigned param1) override;
         EnvironmentType GetEnvironmentType() override;
         void PreInit() override;
         void Shutdown() override;
-        void OnEntryAnnounced() override;
         void Resize(int width, int height) override;
         bool Init(int param) override;
         void Destroy() override;
@@ -385,79 +331,6 @@ namespace
         bool m_BaseEntered = false;
         bool m_FromIntro = false;
     };
-
-    // A key message. With the "CTID" window up it is consumed at once. Otherwise the two
-    // GetKeyState calls run, their results dropped, and the answer is true.
-    // Retail: 0x00437150
-    bool CGF::OnKeyMessage(unsigned param1, unsigned message, unsigned wParam, unsigned lParam)
-    {
-        (void)param1;
-        (void)message;
-        (void)wParam;
-        (void)lParam;
-        if (Win3DFindByName("CTID") != nullptr)
-            return true;
-        GetKeyState(VK_SHIFT);
-        GetKeyState(VK_CONTROL);
-        return true;
-    }
-
-    // Always false.
-    // Retail: 0x004371e0
-    bool CGF::Slot01(unsigned param1, unsigned param2, unsigned param3)
-    {
-        (void)param1;
-        (void)param2;
-        (void)param3;
-        return false;
-    }
-
-    // A mouse move: true whatever TrackHotspotMouseMove said.
-    // Retail: 0x00437200
-    bool CGF::OnMouseMove(unsigned param1, unsigned wParam, unsigned long packed)
-    {
-        (void)param1;
-        (void)wParam;
-        int point[2] = {0, 0};
-        UnpackCursorPoint(point, packed);
-        TrackHotspotMouseMove(point);
-        return true;
-    }
-
-    // A mouse button: TrackHotspotMouseButton is the answer.
-    // Retail: 0x00437230
-    bool CGF::OnMouseButton(unsigned param1, unsigned message, unsigned wParam,
-                            unsigned long packed)
-    {
-        (void)param1;
-        (void)wParam;
-        int point[2] = {0, 0};
-        UnpackCursorPoint(point, packed);
-        return TrackHotspotMouseButton(message, point);
-    }
-
-    // Always true; the MissionBriefing state has the same body.
-    // Retail: 0x0043d160
-    bool CGF::OnMouseWheel(unsigned param1, unsigned wParam, unsigned packed)
-    {
-        (void)param1;
-        (void)wParam;
-        (void)packed;
-        return true;
-    }
-
-    // Stop hotspot tracking and send a leave event to the current target.
-    // Retail: 0x00437260
-    void CGF::Slot05()
-    {
-        ReleaseHoveredHotspot();
-    }
-
-    // Retail: 0x0053e4a0
-    void CGF::Slot06(unsigned param1)
-    {
-        (void)param1;
-    }
 
     // The environment type the client and the sound frame read (CIntroFocus answers
     // ENVIRONMENT_INTRO).
@@ -479,12 +352,6 @@ namespace
     void CGF::Shutdown()
     {
         ShutdownGameflow();
-    }
-
-    // Empty. The state machine calls it for CLIENT_STATE_DOCKED.
-    // Retail: 0x00401e90
-    void CGF::OnEntryAnnounced()
-    {
     }
 
     // ResetGameflowRoomLetterbox, which takes neither size.

@@ -7,9 +7,8 @@
 // The state object is a CGF (GF.cpp), an IEnvironment with three flags: "first frame pending"
 // (Init sets it, the first Update clears it), "base entered" and the Init argument. The main
 // loop's state machine (ClientState.cpp) enters it for CLIENT_STATE_BASE and for
-// CLIENT_STATE_LOAD_GAME on a base, calls OnEntryAnnounced for CLIENT_STATE_DOCKED, and
-// Destroy and Update like every state; InitializeEngine calls PreInit and the atexit teardown
-// Shutdown.
+// CLIENT_STATE_LOAD_GAME on a base, and calls Destroy and Update like every state;
+// InitializeEngine calls PreInit and the atexit teardown Shutdown.
 //
 // Its methods call into the Support file: entering and leaving a base, the base frame and its
 // tick, and the mouse tracking over room hotspots (Hotspot.h).

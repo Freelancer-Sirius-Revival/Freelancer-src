@@ -213,7 +213,7 @@ ClientState ConsumePendingClientState(ClientState stateID)
     return stateID;
 }
 
-// Docking and launching announce the next environment while the current one stays active.
+// Docking and launching keep the current environment.
 // Retail: 0x005b2a30
 IEnvironment* EnterClientState(ClientState stateID, IEnvironment* previousState)
 {
@@ -234,14 +234,6 @@ IEnvironment* EnterClientState(ClientState stateID, IEnvironment* previousState)
     case CLIENT_STATE_BASE:
         result = EnterBaseState(previousState);
         break;
-    case CLIENT_STATE_DOCKED:
-        // The previous state is returned as is; CGF's OnEntryAnnounced is an empty body.
-        GetGameflowState()->OnEntryAnnounced();
-        break;
-    case CLIENT_STATE_LAUNCHING:
-        // The previous state is returned as is; CSpaceApp's OnEntryAnnounced is empty too.
-        GetSpaceState()->OnEntryAnnounced();
-        break;
     case CLIENT_STATE_MENU:
         result = EnterMenuState(previousState);
         break;
@@ -252,7 +244,7 @@ IEnvironment* EnterClientState(ClientState stateID, IEnvironment* previousState)
         result = EnterMissionBriefingState(previousState);
         break;
     default:
-        // Any other id returns the previous state.
+        // CLIENT_STATE_DOCKED, CLIENT_STATE_LAUNCHING and any other id return the previous state.
         break;
     }
     RefreshLoadingProgress();

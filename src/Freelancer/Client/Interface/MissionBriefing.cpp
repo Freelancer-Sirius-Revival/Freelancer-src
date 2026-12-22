@@ -9,7 +9,6 @@
 #include "NeuroNet/Missions/BestPath.h"
 #include "Core/Player.h"
 #include "Core/ClientState.h"
-#include "NeuroNet/Chat/ChatInit.h"
 #include "Core/RenderMgr.h"
 #include "GameFlow/GF.h"
 #include "Common/Mouse.h"
@@ -37,19 +36,9 @@ namespace
     // The mission briefing client state; GetMissionBriefingState returns the singleton.
     struct CMissionBriefing : public IEnvironment  // retail: MissionBriefing
     {
-        bool OnKeyMessage(unsigned param1, unsigned message, unsigned wParam,
-                          unsigned lParam) override;
-        bool Slot01(unsigned param1, unsigned param2, unsigned param3) override;
-        bool OnMouseMove(unsigned param1, unsigned wParam, unsigned long packed) override;
-        bool OnMouseButton(unsigned param1, unsigned message, unsigned wParam,
-                           unsigned long packed) override;
-        bool OnMouseWheel(unsigned param1, unsigned wParam, unsigned packed) override;
-        void Slot05() override;
-        void Slot06(unsigned param1) override;
         EnvironmentType GetEnvironmentType() override;
         void PreInit() override;
         void Shutdown() override;
-        void OnEntryAnnounced() override;
         void Resize(int width, int height) override;
         bool Init(int param) override;
         void Destroy() override;
@@ -89,75 +78,6 @@ namespace
         m_ParentWindow->HideAndDeactivate();
         SetPlayerBaseID(0);
         NNSystemShutdown();
-    }
-
-    // Unless the chat input "CTID" is up, GetKeyState(VK_SHIFT) and GetKeyState(VK_CONTROL)
-    // with their results dropped; true either way.
-    // Retail: 0x0043d130
-    bool CMissionBriefing::OnKeyMessage(unsigned param1, unsigned message, unsigned wParam,
-                                        unsigned lParam)
-    {
-        (void)param1;
-        (void)message;
-        (void)wParam;
-        (void)lParam;
-        if (!ChatIsInputOpen())
-        {
-            GetKeyState(VK_SHIFT);
-            GetKeyState(VK_CONTROL);
-        }
-        return true;
-    }
-
-    // Retail: 0x0043d160
-    bool CMissionBriefing::Slot01(unsigned param1, unsigned param2, unsigned param3)
-    {
-        (void)param1;
-        (void)param2;
-        (void)param3;
-        return true;
-    }
-
-    bool CMissionBriefing::OnMouseMove(unsigned param1, unsigned wParam, unsigned long packed)
-    {
-        (void)param1;
-        (void)wParam;
-        (void)packed;
-        return true;
-    }
-
-    bool CMissionBriefing::OnMouseWheel(unsigned param1, unsigned wParam, unsigned packed)
-    {
-        (void)param1;
-        (void)wParam;
-        (void)packed;
-        return true;
-    }
-
-    // Retail: 0x0043d150
-    bool CMissionBriefing::OnMouseButton(unsigned param1, unsigned message, unsigned wParam,
-                                         unsigned long packed)
-    {
-        (void)param1;
-        (void)message;
-        (void)wParam;
-        (void)packed;
-        return true;
-    }
-
-    // Retail: 0x00401e90
-    void CMissionBriefing::Slot05()
-    {
-    }
-
-    void CMissionBriefing::OnEntryAnnounced()
-    {
-    }
-
-    // Retail: 0x0053e4a0
-    void CMissionBriefing::Slot06(unsigned param1)
-    {
-        (void)param1;
     }
 
     // CGF answers ENVIRONMENT_GAMEFLOW, CIntroFocus ENVIRONMENT_INTRO.

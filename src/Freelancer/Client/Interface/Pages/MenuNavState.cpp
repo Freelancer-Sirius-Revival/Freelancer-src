@@ -955,65 +955,6 @@ namespace
         MenuNavState m_Nav;
 
     public:
-        // Retail: 0x0043d8f0
-        bool OnKeyMessage(unsigned param1, unsigned message, unsigned wParam,
-                          unsigned lParam) override
-        {
-            (void)param1;
-            (void)message;
-            (void)wParam;
-            (void)lParam;
-            return false;
-        }
-
-        // Retail: 0x004b50e0
-        bool Slot01(unsigned param1, unsigned param2, unsigned param3) override
-        {
-            (void)param1;
-            (void)param2;
-            (void)param3;
-            return false;
-        }
-
-        // Retail: 0x004b50e0
-        bool OnMouseMove(unsigned param1, unsigned wParam, unsigned long packed) override
-        {
-            (void)param1;
-            (void)wParam;
-            (void)packed;
-            return false;
-        }
-
-        // Retail: 0x0043d8f0
-        bool OnMouseButton(unsigned param1, unsigned message, unsigned wParam,
-                           unsigned long packed) override
-        {
-            (void)param1;
-            (void)message;
-            (void)wParam;
-            (void)packed;
-            return false;
-        }
-
-        // Retail: 0x004b50e0
-        bool OnMouseWheel(unsigned param1, unsigned wParam, unsigned packed) override
-        {
-            (void)param1;
-            (void)wParam;
-            (void)packed;
-            return false;
-        }
-
-        // Retail: 0x00401e90
-        void Slot05() override
-        {
-        }
-
-        // Retail: 0x0053e4a0
-        void Slot06(unsigned param1) override
-        {
-            (void)param1;
-        }
 
         // The environment type the client state code tests for.
         // Retail: 0x00517320
@@ -1029,11 +970,6 @@ namespace
 
         // Retail: 0x00401e90
         void Shutdown() override
-        {
-        }
-
-        // Retail: 0x00401e90
-        void OnEntryAnnounced() override
         {
         }
 
