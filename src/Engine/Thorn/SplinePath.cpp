@@ -3,13 +3,14 @@
 // IPersistString facets.
 //
 // One class, CSplinePath, serves both component names; m_Orientation selects the variant.
-// ThornCreateSplinePath is the entry point the factories in Thorn.cpp call; the arithmetic is in
-// ThornMath.h, the quaternion and look-at helpers in SplineQuaternion.cpp. See
-// docs/re/thorn.md. The comment below describes the evaluators.
+// The arithmetic is in ThornMath.h, the quaternion and look-at helpers in SplineQuaternion.cpp.
+// See docs/re/thorn.md. The comment below describes the evaluators.
 //
 // Retail: Thorn.dll, Src\THORN\SplinePath.cpp, CV_CRSplinePath and CV_CROrientationSplinePath.
 
 #include "ThornInternal.h"
+#include "DACOM/AggregatedComponent.h"
+#include "DACOM/DacomComponentFactory.h"
 #include "ThornMath.h"
 #include "X86Math/X86Math.h"
 
@@ -31,6 +32,9 @@
 // Constants local to this file.
 namespace
 {
+    const char* const NAME_SPLINE_PATH = "CV_CRSplinePath";
+    const char* const NAME_ORIENTATION_SPLINE_PATH = "CV_CROrientationSplinePath";
+
     // The closed path uses one extra slot for the closing point.
     constexpr int OPEN_EXTRA_SLOTS = 3;
     constexpr int CLOSED_EXTRA_SLOTS = 2;
@@ -135,64 +139,34 @@ namespace
         }
     }
 
-    // A spline path, position or orientation variant (m_Orientation), with three real bases:
-    // ICRSpline, IMotionPath and IPersistString.
-    class CSplinePath final : public ICRSpline, public IMotionPath, public IPersistString
+    // A spline path, position or orientation variant (m_Orientation).
+    class CSplinePath final
+        : public CAggregatedComponent<CSplinePath, ICRSpline, IMotionPath, IPersistString>
     {
     public:
-        CSplinePath(bool orientation)
-            : m_Outer(nullptr),
-              m_Inner(this),
-              m_LiveCount(0), m_LastLive(0), m_TotalLength(0.0f), m_Orientation(orientation),
+        CSplinePath()
+            : m_LiveCount(0), m_LastLive(0), m_TotalLength(0.0f), m_Orientation(false),
               m_OrientationReady(false), m_Closed(false), m_InnerAllocated(false)
         {
         }
 
-        // Aggregation step: the controlling unknown is the caller's outer when aggregated, else
-        // the embedded inner unknown. Returns the inner unknown, which the factory writes to the
-        // descriptor's InnerOut.
-        IDAComponent* Aggregate(IDAComponent* outer)
+        // The component name selects the variant.
+        Genresult InitializeFromDescriptor(const AggregatedComponentDesc* desc)
         {
-            m_Outer = (outer != nullptr) ? outer : static_cast<IDAComponent*>(&m_Inner);
-            return &m_Inner;
-        }
-
-        // QueryInterface, AddRef and Release of all facets forward to the controlling unknown.
-        Genresult DACOM_API QueryInterface(const char* iid, void** out) override
-        {
-            return m_Outer->QueryInterface(iid, out);
-        }
-
-        unsigned long DACOM_API AddRef() override { return m_Outer->AddRef(); }
-
-        unsigned long DACOM_API Release() override { return m_Outer->Release(); }
-
-        // The inner unknown's NON-delegating QueryInterface over the IID table. Case-sensitive
-        // (strcmp, not ThornNameEqual). A hit AddRefs through
-        // the facet's own delegating AddRef, so an aggregating outer sees it.
-        Genresult NonDelegatingQueryInterface(const char* iid, void** out)
-        {
-            void* selectedInterface;
-            if (std::strcmp(iid, IID_ICRSpline) == 0)
-                selectedInterface = static_cast<ICRSpline*>(this);
-            else if (std::strcmp(iid, IID_IMotionPath) == 0)
-                selectedInterface = static_cast<IMotionPath*>(this);
-            else if (std::strcmp(iid, IID_IPersistString) == 0)
-                selectedInterface = static_cast<IPersistString*>(this);
-            else
-            {
-                *out = nullptr;
-                return GR_INTERFACE_UNSUPPORTED;
-            }
-
-            // The selected facet is retained across the delegating AddRef.
-            AddRef();
-            *out = selectedInterface;
+            m_Orientation = std::strcmp(desc->InterfaceName, NAME_ORIENTATION_SPLINE_PATH) == 0;
             return GR_OK;
         }
 
-        // Called by the inner unknown's Release when the count reaches zero.
-        void DestroyFromInner() { delete this; }
+        IDAComponent* FindInterface(const char* iid)
+        {
+            if (std::strcmp(iid, IID_ICRSpline) == 0)
+                return static_cast<ICRSpline*>(this);
+            if (std::strcmp(iid, IID_IMotionPath) == 0)
+                return static_cast<IMotionPath*>(this);
+            if (std::strcmp(iid, IID_IPersistString) == 0)
+                return static_cast<IPersistString*>(this);
+            return nullptr;
+        }
 
         // Rejects a missing inner spline or an index at or beyond m_LastLive, then forwards to
         // SetPointInternal.
@@ -899,10 +873,6 @@ namespace
             return true;
         }
 
-        // The controlling unknown and the embedded inner unknown, which holds the reference
-        // count.
-        IDAComponent* m_Outer;
-        CDacomInnerUnknown<CSplinePath> m_Inner;
         // The point count, the first live index and the sample row count are not stored: they
         // are the size of m_Core's vectors, FIRST_LIVE and m_LastLive.
         SplineCore m_Core;
@@ -966,27 +936,11 @@ namespace
         fraction = (float)(((double)*t - interval[0]) / ((double)interval[1] - interval[0]));
         sampleIndex = index;
     }
-
-    // Retail: 0x06f37400
-    IDAComponent* CreateSplineObject(bool orientation, IDAComponent* outer,
-                                     IDAComponent** outInnerUnknown)
-    {
-        if (outInnerUnknown != nullptr)
-            *outInnerUnknown = nullptr;
-
-        CSplinePath* object = new (std::nothrow) CSplinePath(orientation);
-        if (object == nullptr)
-            return nullptr;
-        IDAComponent* inner = object->Aggregate(outer);
-        if (outInnerUnknown != nullptr)
-            *outInnerUnknown = inner;
-        return static_cast<ICRSpline*>(object);
-    }
 } // namespace
 
-IDAComponent* ThornCreateSplinePath(const char* factoryName, bool orientation, IDAComponent* outer,
-                                    IDAComponent** outInnerUnknown)
+void RegisterSplinePaths()
 {
-    (void)factoryName;
-    return CreateSplineObject(orientation, outer, outInnerUnknown);
+    using FactoryType = CComponentFactoryOf<CSplinePath, ICRSpline>;
+    RegisterComponentFactory<FactoryType>(NAME_SPLINE_PATH, DACOM_REGISTER_PRIORITY_LOWER);
+    RegisterComponentFactory<FactoryType>(NAME_ORIENTATION_SPLINE_PATH, DACOM_REGISTER_PRIORITY_LOWER);
 }

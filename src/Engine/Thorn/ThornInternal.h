@@ -1,50 +1,24 @@
-// Declarations shared by the Thorn sources: the component creation descriptors, the aggregation
-// helper and the spline and curve factory entry points.
+// Declarations shared by the Thorn sources: the registration of the components, the quaternion helpers of the
+// spline paths, and the Lua state.
 //
-// CDacomInnerUnknown (DACOM/DacomInnerUnknown.h) is the non-delegating inner unknown that the
-// spline path and the script engine embed. The public contracts are in src/include/Thorn/Thorn.h.
-// docs/re/thorn.md has the architecture.
+// The public contracts are in src/include/Thorn/Thorn.h. docs/re/thorn.md has the architecture.
 //
 // Retail: Thorn.dll.
 
 #pragma once
 
 #include "DACOM/DACOM.h"
-#include "DACOM/DacomInnerUnknown.h"
 #include "Thorn/Thorn.h"
 #include "X86Math/X86Math.h"
 
 static const char* const NAME_SCRIPT_ENGINE = "IScriptEngine";
 
-static const unsigned long AGG_DESC_SIZE_THORN = 0x14;
-
-// The COM aggregation shared by the spline path object and the script engine object, set up by
-// their factories:
-//   * every public facet's QueryInterface/AddRef/Release is a pure forward to
-//     the controlling unknown;
-//   * the controlling unknown is the descriptor's Outer when the caller aggregates,
-//     otherwise the object's own embedded inner unknown (reference count 1, owner);
-//   * the inner unknown is the NON-delegating implementation: its QueryInterface walks
-//     the IID table and AddRefs the facet through the facet's own (delegating) AddRef;
-//     its Release is a saturating decrement that, on reaching zero, parks the count at 1
-//     and destroys the owner.
-// CDacomInnerUnknown<Owner> is that embedded inner unknown, a member rather than a base class,
-// after the data; the owner supplies NonDelegatingQueryInterface and DestroyFromInner. The
-// owners' facets are real bases.
-
 void ThornFdump(const char* message);
-bool ThornNameEqual(const char* left, const char* right);
 
-IDAComponent* ThornCreateParamCurve(const char* factoryName, bool deadSecondLinear);
-// Constructs the script engine object and runs the aggregation step (ScriptEngine.cpp); null
-// when allocation fails.
-// *outInnerUnknown receives the embedded inner unknown, as for ThornCreateSplinePath.
-IDAComponent* ThornCreateScriptEngine(IDAComponent* outer, IDAComponent** outInnerUnknown);
-// Constructs a spline path object and runs the aggregation step: the new object's
-// controlling unknown becomes outer (or its own inner unknown when outer is
-// null); *outInnerUnknown receives the embedded non-delegating inner unknown.
-IDAComponent* ThornCreateSplinePath(const char* factoryName, bool orientation, IDAComponent* outer,
-                                    IDAComponent** outInnerUnknown);
+// Each registers the components of its source file with DACOM.
+Genresult RegisterScriptEngine(); // ScriptEngine.cpp
+void RegisterParamCurves();       // ParamCurve.cpp
+void RegisterSplinePaths();       // SplinePath.cpp
 
 // The quaternion core of the spline paths (SplinePath.cpp): the slerp of quaternion
 // interpolation. The orientation evaluator built on it is in SplineQuaternion.cpp.

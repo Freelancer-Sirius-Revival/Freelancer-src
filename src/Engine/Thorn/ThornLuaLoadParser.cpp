@@ -215,7 +215,7 @@ namespace
 
         char message[8192];
         AggregatedComponentDesc desc;
-        desc.Size = AGG_DESC_SIZE_THORN;
+        desc.Size = sizeof(desc);
         desc.InterfaceName = lua_getstring(clsidObj);
         desc.Outer = nullptr;
         desc.InnerOut = nullptr;
@@ -437,7 +437,7 @@ namespace
         const char* factoryName = explicitType ? lua_getstring(typeObject) : "CV_CRSplinePath";
         descriptor->MotionPath.PathType = factoryName;
         AggregatedComponentDesc creation;
-        creation.Size = AGG_DESC_SIZE_THORN;
+        creation.Size = sizeof(creation);
         creation.InterfaceName = factoryName;
         creation.Outer = nullptr;
         creation.InnerOut = nullptr;

@@ -2,12 +2,14 @@
 // three evaluator kinds (Catmull-Rom, linear and Hermite).
 //
 // One implementation serves every registered curve name (CatmullRomPCurve, LinearPCurve,
-// SmoothPCurve, StepPCurve, ...); ThornCreateParamCurve, called by the factories in Thorn.cpp,
-// picks the evaluator. The architecture is described in docs/re/thorn.md.
+// SmoothPCurve, StepPCurve, ...); CURVE_SPECS gives each its evaluator. The architecture
+// is described in docs/re/thorn.md.
 //
 // Retail: Thorn.dll, Src\THORN\ParamCurve.cpp, IParamCurve.
 
 #include "ThornInternal.h"
+#include "DACOM/CountedComponent.h"
+#include "DACOM/DacomComponentFactory.h"
 #include "ThornMath.h"
 #include "Decomp/BitCast.h"
 
@@ -17,13 +19,6 @@
 #include <map>
 #include <new>
 #include <vector>
-
-// Constants local to this file.
-namespace
-{
-    constexpr int LINEAR_SPEC_INDEX = 2;
-    constexpr int HERMITE_LINEAR_SPEC_INDEX = 6;
-} // namespace
 
 // Types and helpers local to this file.
 namespace
@@ -51,7 +46,7 @@ namespace
     }
 
     // How a Hermite curve sets the tangents of its keys (the names of the curve classes in
-    // SpecFor); a free-form curve keeps the tangents of its keys.
+    // CURVE_SPECS); a free-form curve keeps the tangents of its keys.
     enum HermiteType
     {
         HERMITE_NONE = -1, // not a Hermite curve
@@ -194,81 +189,39 @@ namespace
         }
     }
 
-    // The duplicate LinearPCurve factory uses Hermite knots with linear slopes.
-    const CurveSpec* SpecFor(const char* factoryName, bool deadSecondLinear)
-    {
-        static const CurveSpec specs[] = {
-            {"CatmullRomPCurve", "CatmullRom", EVAL_CATMULL_ROM, HERMITE_NONE, false},
-            {"ThornParamCurve", "CatmullRom(non-negative)", EVAL_CATMULL_ROM, HERMITE_NONE, true},
-            {"LinearPCurve", "Linear", EVAL_LERP, HERMITE_NONE, false},
-            {"ThornLPCurve", "Linear(non-negative)", EVAL_LERP, HERMITE_NONE, true},
-            {"SmoothPCurve", "Smooth", EVAL_HERMITE, HERMITE_SMOOTH, false},
-            {"StepPCurve", "Step", EVAL_HERMITE, HERMITE_STEP, false},
-            {"LinearPCurve", "Linear", EVAL_HERMITE, HERMITE_LINEAR, false},
-            {"RampUpPCurve", "Ramp Up", EVAL_HERMITE, HERMITE_RAMP_UP, false},
-            {"RampDownPCurve", "Ramp Down", EVAL_HERMITE, HERMITE_RAMP_DOWN, false},
-            {"BumpOutPCurve", "Bump Out", EVAL_HERMITE, HERMITE_BUMP_OUT, false},
-            {"BumpInPCurve", "Bump In", EVAL_HERMITE, HERMITE_BUMP_IN, false},
-            {"FreeFormPCurve", "Free Form", EVAL_HERMITE, HERMITE_FREE_FORM, false},
-        };
+    // The curves in registration order. The second LinearPCurve uses Hermite knots with linear slopes; DACOM asks
+    // the factory that registered last, so a script gets this one.
+    const CurveSpec CURVE_SPECS[] = {
+        {"CatmullRomPCurve", "CatmullRom", EVAL_CATMULL_ROM, HERMITE_NONE, false},
+        {"ThornParamCurve", "CatmullRom(non-negative)", EVAL_CATMULL_ROM, HERMITE_NONE, true},
+        {"LinearPCurve", "Linear", EVAL_LERP, HERMITE_NONE, false},
+        {"ThornLPCurve", "Linear(non-negative)", EVAL_LERP, HERMITE_NONE, true},
+        {"SmoothPCurve", "Smooth", EVAL_HERMITE, HERMITE_SMOOTH, false},
+        {"StepPCurve", "Step", EVAL_HERMITE, HERMITE_STEP, false},
+        {"LinearPCurve", "Linear", EVAL_HERMITE, HERMITE_LINEAR, false},
+        {"RampUpPCurve", "Ramp Up", EVAL_HERMITE, HERMITE_RAMP_UP, false},
+        {"RampDownPCurve", "Ramp Down", EVAL_HERMITE, HERMITE_RAMP_DOWN, false},
+        {"BumpOutPCurve", "Bump Out", EVAL_HERMITE, HERMITE_BUMP_OUT, false},
+        {"BumpInPCurve", "Bump In", EVAL_HERMITE, HERMITE_BUMP_IN, false},
+        {"FreeFormPCurve", "Free Form", EVAL_HERMITE, HERMITE_FREE_FORM, false},
+    };
 
-        if (factoryName == nullptr)
-            return nullptr;
-
-        if (ThornNameEqual(factoryName, "LinearPCurve"))
-            return deadSecondLinear ? &specs[HERMITE_LINEAR_SPEC_INDEX] : &specs[LINEAR_SPEC_INDEX];
-
-        const int count = (int)(sizeof(specs) / sizeof(specs[0]));
-        for (int index = 0; index < count; ++index)
-        {
-            if (ThornNameEqual(factoryName, specs[index].FactoryName))
-                return &specs[index];
-        }
-        return nullptr;
-    }
-
-    class CParamCurve final : public IParamCurve
+    class CParamCurve final : public CCountedComponent<CParamCurve, IParamCurve>
     {
     public:
         // A new curve has the two endpoint keys: ID 0 at time 0 with value 0, and ID 1 at time 1
         // with value 1.
         CParamCurve(const CurveSpec* spec)
-            : m_RefCount(1), m_Spec(spec), m_NextID(2)
+            : m_Spec(spec), m_NextID(2)
         {
             m_Keys[0] = {0.0f, 0.0f, 0.0f, 0.0f, 0};
             m_Keys[1] = {1.0f, 1.0f, 0.0f, 0.0f, 1};
             Rebuild();
         }
 
-        // One QueryInterface for every curve type, walking a one-entry IID table.
-        Genresult DACOM_API QueryInterface(const char* iid, void** out) override
+        IDAComponent* FindInterface(const char* iid)
         {
-            // The table compares bytes exactly, including case.
-            if (std::strcmp(iid, IID_IParamCurve) != 0)
-            {
-                *out = nullptr;
-                return GR_INTERFACE_UNSUPPORTED;
-            }
-            AddRef();
-            *out = static_cast<IParamCurve*>(this);
-            return GR_OK;
-        }
-
-        unsigned long DACOM_API AddRef() override { return ++m_RefCount; }
-
-        // Release is the same in every curve class: at zero the curve is deleted.
-        unsigned long DACOM_API Release() override
-        {
-            // Only a positive count is decremented; zero still tears down.
-            if (m_RefCount != 0)
-                --m_RefCount;
-            if (m_RefCount == 0)
-            {
-                m_RefCount = 1;
-                delete this;
-                return 0;
-            }
-            return m_RefCount;
+            return std::strcmp(iid, IID_IParamCurve) == 0 ? this : nullptr;
         }
 
         float DACOM_API Evaluate(float t) override
@@ -554,7 +507,6 @@ namespace
             return ThornMath::CatmullRomValue(p0, p1, p2, p3, u);
         }
 
-        unsigned long m_RefCount;
         const CurveSpec* m_Spec;
         std::map<int, ParamKey> m_Keys;        // By ID.
         std::vector<ParamKey> m_SortedKeys;    // Copies of the keys in time order.
@@ -562,19 +514,37 @@ namespace
         int m_NextID;
     };
 
-    IDAComponent* CreateParamCurveObject(const char* factoryName, bool deadSecondLinear)
+    // Creates curves of one spec. Curves do not aggregate: Outer and InnerOut of the descriptor are not read.
+    class CParamCurveFactory final : public CDacomComponentFactory
     {
-        const CurveSpec* spec = SpecFor(factoryName, deadSecondLinear);
-        if (spec == nullptr)
-            return nullptr;
-        CParamCurve* object = new (std::nothrow) CParamCurve(spec);
-        if (object == nullptr)
-            return nullptr;
-        return static_cast<IParamCurve*>(object);
-    }
+    public:
+        explicit CParamCurveFactory(const CurveSpec* spec) : CDacomComponentFactory(spec->FactoryName), m_Spec(spec) {}
+
+        Genresult DACOM_API CreateInstance(ComponentDesc* desc, void** instance) override
+        {
+            *instance = nullptr;
+            if (!Accepts<AggregatedComponentDesc>(desc))
+                return GR_INTERFACE_UNSUPPORTED;
+            CParamCurve* const curve = new (std::nothrow) CParamCurve(m_Spec);
+            if (curve == nullptr)
+                return GR_OUT_OF_MEMORY;
+            *instance = static_cast<IParamCurve*>(curve);
+            return GR_OK;
+        }
+
+    private:
+        const CurveSpec* m_Spec;
+    };
 } // namespace
 
-IDAComponent* ThornCreateParamCurve(const char* factoryName, bool deadSecondLinear)
+void RegisterParamCurves()
 {
-    return CreateParamCurveObject(factoryName, deadSecondLinear);
+    for (const CurveSpec& spec : CURVE_SPECS)
+    {
+        CParamCurveFactory* const factory = new (std::nothrow) CParamCurveFactory(&spec);
+        if (factory == nullptr)
+            continue;
+        DACOM_Acquire()->RegisterComponent(factory, spec.FactoryName, DACOM_REGISTER_PRIORITY_LOWER);
+        factory->Release();
+    }
 }

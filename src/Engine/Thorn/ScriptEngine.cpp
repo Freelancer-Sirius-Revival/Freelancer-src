@@ -1,11 +1,12 @@
-// The IScriptEngine object of Thorn (with its IGeoTransformControl and IScriptControl facets),
-// the default save parser it uses when none is set, and ThornCreateScriptEngine, which the
-// script engine factory in Thorn.cpp calls. Declarations are in ThornInternal.h and the
+// The IScriptEngine object of Thorn (with its IGeoTransformControl and IScriptControl facets)
+// and the default save parser it uses when none is set. Declarations are in ThornInternal.h and the
 // architecture in docs/re/thorn.md.
 //
 // Retail: Thorn.dll, Src\THORN\Thorn.cpp.
 
 #include "ThornInternal.h"
+#include "DACOM/AggregatedComponent.h"
+#include "DACOM/DacomComponentFactory.h"
 #include "ReadFile/ReadFile.h"
 #include "ThornScene.h"
 #include "Decomp/BitCast.h"
@@ -72,15 +73,13 @@ namespace
 
     // The script engine object: a Thorn scene behind three real bases, IScriptEngine,
     // IGeoTransformControl and IScriptControl.
-    class CScriptEngine final : public IScriptEngine, public IGeoTransformControl,
-                                public IScriptControl
+    class CScriptEngine final
+        : public CAggregatedComponent<CScriptEngine, IScriptEngine, IGeoTransformControl, IScriptControl>
     {
     public:
         // Retail: 0x06f37b50
         CScriptEngine()
-            : m_Outer(nullptr),
-              m_Inner(this),
-              m_ComContext(nullptr), m_ContextTailRelease(m_ComContext), m_LoadParser(nullptr), m_SaveParser(nullptr)
+            : m_ComContext(nullptr), m_ContextTailRelease(m_ComContext), m_LoadParser(nullptr), m_SaveParser(nullptr)
         {
             TransformSetIdentity(m_SceneCsys);
         }
@@ -102,48 +101,16 @@ namespace
             // m_Scene's destructor clears the scene after both context releases.
         }
 
-        // COM aggregation: the public facets' QueryInterface, AddRef and Release forward to the
-        // controlling unknown, either the aggregating outer or the object's own inner unknown.
-        IDAComponent* Aggregate(IDAComponent* outer)
+        IDAComponent* FindInterface(const char* iid)
         {
-            m_Outer = (outer != nullptr) ? outer : static_cast<IDAComponent*>(&m_Inner);
-            return &m_Inner;
-        }
-
-        Genresult DACOM_API QueryInterface(const char* iid, void** out) override
-        {
-            return m_Outer->QueryInterface(iid, out);
-        }
-
-        unsigned long DACOM_API AddRef() override { return m_Outer->AddRef(); }
-
-        unsigned long DACOM_API Release() override { return m_Outer->Release(); }
-
-        // The inner unknown's QueryInterface: the IID table walk is a plain case-sensitive
-        // strcmp, unlike the module's other dispatchers. A hit AddRefs through
-        // the facet's own (delegating) AddRef.
-        Genresult NonDelegatingQueryInterface(const char* iid, void** out)
-        {
-            void* interfaceObject;
             if (std::strcmp(iid, IID_IScriptEngine) == 0)
-                interfaceObject = static_cast<IScriptEngine*>(this);
-            else if (std::strcmp(iid, IID_IGeoTransformControl) == 0)
-                interfaceObject = static_cast<IGeoTransformControl*>(this);
-            else if (std::strcmp(iid, IID_IScriptControl) == 0)
-                interfaceObject = static_cast<IScriptControl*>(this);
-            else
-            {
-                *out = nullptr;
-                return GR_INTERFACE_UNSUPPORTED;
-            }
-
-            AddRef();
-            *out = interfaceObject;
-            return GR_OK;
+                return static_cast<IScriptEngine*>(this);
+            if (std::strcmp(iid, IID_IGeoTransformControl) == 0)
+                return static_cast<IGeoTransformControl*>(this);
+            if (std::strcmp(iid, IID_IScriptControl) == 0)
+                return static_cast<IScriptControl*>(this);
+            return nullptr;
         }
-
-        // Called by the inner unknown's Release when the count reaches zero.
-        void DestroyFromInner() { delete this; }
 
         // Clear the previous scene first. A successful Load marks the new scene loaded
         // even if the parser's Build fails.
@@ -485,10 +452,6 @@ namespace
         const Transform* SceneCsys() const { return &m_SceneCsys; }
 
     private:
-        // The controlling unknown and the embedded inner unknown, which holds the reference
-        // count.
-        IDAComponent* m_Outer;
-        CDacomInnerUnknown<CScriptEngine> m_Inner;
         // The last path handed to LoadFromPath or SaveToPath; only SaveToPath reads it back,
         // for its file system descriptor.
         std::string m_ScriptPath;
@@ -502,12 +465,8 @@ namespace
     };
 } // namespace
 
-// Retail: 0x06f3f4c0
-IDAComponent* ThornCreateScriptEngine(IDAComponent* outer, IDAComponent** outInnerUnknown)
+Genresult RegisterScriptEngine()
 {
-    CScriptEngine* engine = new (std::nothrow) CScriptEngine();
-    if (engine == nullptr)
-        return nullptr;
-    *outInnerUnknown = engine->Aggregate(outer);
-    return static_cast<IScriptEngine*>(engine);
+    return RegisterComponentFactory<CComponentFactoryOf<CScriptEngine, IScriptEngine>>(
+        NAME_SCRIPT_ENGINE, DACOM_REGISTER_PRIORITY_LOWER);
 }

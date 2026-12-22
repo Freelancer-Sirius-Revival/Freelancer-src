@@ -55,6 +55,8 @@
     <ClInclude Include="ThornEvent.h" />
     <ClInclude Include="ThornSceneInternal.h" />
     <ClInclude Include="ThornMath.h" />
+    <ClInclude Include="..\..\include\DACOM\AggregatedComponent.h" />
+    <ClInclude Include="..\..\include\DACOM\CountedComponent.h" />
     <ClInclude Include="..\..\include\DACOM\DACOM.h" />
     <ClInclude Include="..\..\include\DACOM\DacomComponentFactory.h" />
     <ClInclude Include="..\..\include\DACOM\DacomInnerUnknown.h" />
