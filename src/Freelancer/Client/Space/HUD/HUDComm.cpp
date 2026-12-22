@@ -12,7 +12,6 @@
 #include "Space/Objects/ClientObjDB.h"
 #include "Common/Graphics/EngineCharacter.h"
 #include "Common/Graphics/EngineLight.h"
-#include "Common/ClientMath.h"
 #include "Common/Fonts/FontString.h"
 #include "Core/GameOptions.h"
 #include "Core/FrameTimer.h"
@@ -54,6 +53,10 @@
 #include "Shading/Shading.h"
 #include "Decomp/BitCast.h"
 
+#include "Math/VectorX87.h"
+#include "X86Math/X86Math.h"
+
+#include <algorithm>
 #include <math.h>
 #include <stdint.h>
 #include <stdlib.h>
@@ -129,10 +132,10 @@ namespace
     float const PORTRAIT_HALF = 3.0f;      // +/-
     unsigned char const STATIC_BRIGHTNESS = 0xff;
     float const PAN_PITCH_LIMIT = 0.1745329350233078f;
-    double const PAN_MIN_DISTANCE = 0.1;
-    double const PAN_RANGE_SCALE = 0.005555555555555556;
-    double const PAN_FLOOR_SCALE = 0.01;
-    double const PAN_SCALE = 100.0;
+    float const PAN_MIN_DISTANCE = 0.1f;
+    float const PAN_RANGE_SCALE = 1.0f / 180.0f;
+    float const PAN_FLOOR_SCALE = 0.01f;
+    float const PAN_SCALE = 100.0f;
 
     // The player's IObjRW id against an id (a message's Sender or Receiver). Not
     // PlayerSpawn.h's IsPlayerShipID: a different test, hence a different name.
@@ -671,12 +674,11 @@ bool CommVoice::PlayLine(CommLine* line)
 {
     // The play key: the attenuation, everything else 0.
     SoundPlayKey playKey = {};
-    playKey.AttenuationDB = (float)((double)m_Attenuation + m_DuckDB);
+    playKey.AttenuationDB = m_Attenuation + m_DuckDB;
     if (PlayVoiceMsgArch(line->Msg, &playKey, &line->Source))
     {
         SetClientSoundSourceType(line->Source, SOUND_SOURCE_VOICE);
-        line->Source->SetAttenuation(
-            (float)((double)m_Attenuation + m_DuckDB));
+        line->Source->SetAttenuation(m_Attenuation + m_DuckDB);
         return true;
     }
     m_Timer = LINE_RETRY_SECONDS;
@@ -687,36 +689,15 @@ bool CommVoice::PlayLine(CommLine* line)
 // Retail: 0x004cc060
 float CommVoice::Pan(float x, float y, float z)
 {
-    double const planarLength = sqrt((double)x * x + (double)y * y);
-    float const distance = (float)planarLength;
-    // On unless the pitch term is strictly larger.
-    if (fabs((double)z * PAN_PITCH_LIMIT) > planarLength)
+    float const planarLength = sqrtf(x * x + y * y);
+    if (fabsf(z) * PAN_PITCH_LIMIT > planarLength || planarLength <= PAN_MIN_DISTANCE)
     {
         return 0.0f;
     }
-    // On when above 0.1 (or NaN).
-    if ((double)distance <= PAN_MIN_DISTANCE)
-    {
-        return 0.0f;
-    }
-    double const inverse = 1.0 / (double)distance;
-    float const normalX = (float)((double)x * inverse);
-    double normalY = (double)y * inverse;
-    if (normalY < 0.0)
-    {
-        normalY = -normalY;
-    }
-    double const angle = atan2(-(double)normalX, normalY) *
-                         ((double)GetClientDialoguePanRange() * PAN_RANGE_SCALE);
+    float const angle = atan2f(-x, fabsf(y)) * (GetClientDialoguePanRange() * PAN_RANGE_SCALE);
     float const factor = GetClientDialoguePanFactor();
-    float const negSin = (float)(-sin(angle));
-    double cosine = cos(angle);
-    float const floor = (float)((double)factor * PAN_FLOOR_SCALE);
-    if (cosine < (double)floor)
-    {
-        cosine = floor;
-    }
-    return (float)((double)factor * negSin * PAN_SCALE / cosine);
+    float const cosine = std::max<float>(cosf(angle), factor * PAN_FLOOR_SCALE);
+    return factor * -sinf(angle) * PAN_SCALE / cosine;
 }
 
 // ============================================================================================
@@ -799,73 +780,29 @@ bool CommWindow::ReadINI(INIReader& reader)
 // Retail: 0x004ccde0
 void CommWindow::Layout(ICamera* cam)
 {
-    float grow = (float)((double)OpenFraction * CORNER_OPEN_RATE);
-    if (grow < 0.0f)
-    {
-        grow = 0.0f;
-    }
-    else if (grow > 1.0f)
-    {
-        grow = 1.0f;
-    }
-    float size = OpenFraction;
-    if (size < 0.0f)
-    {
-        size = 0.0f;
-    }
-    else if (size > 1.0f)
-    {
-        size = 1.0f;
-    }
+    float const grow = std::clamp(OpenFraction * CORNER_OPEN_RATE, 0.0f, 1.0f);
+    float const size = std::clamp(OpenFraction, 0.0f, 1.0f);
 
     // P = btnPos + (winPos - btnPos) * Grow.
-    Vector delta;
-    delta.x = WinPos.x - BtnPos.x;
-    delta.y = WinPos.y - BtnPos.y;
-    delta.z = WinPos.z - BtnPos.z;
-    Vector scaled;
-    scaled.x = (float)((double)delta.x * grow);
-    scaled.y = (float)((double)delta.y * grow);
-    scaled.z = (float)((double)delta.z * grow);
-    Vector centre;
-    centre.x = BtnPos.x + scaled.x;
-    centre.y = BtnPos.y + scaled.y;
-    centre.z = BtnPos.z + scaled.z;
-    float const halfW = (float)((double)size * WinSizeX * HALF);
-    float const halfH = (float)((double)size * WinSizeY * HALF);
+    Vector const centre = BtnPos + (WinPos - BtnPos) * grow;
+    float const halfW = size * WinSizeX * HALF;
+    float const halfH = size * WinSizeY * HALF;
 
     // Corner 0: identity, upper left.
     Win3DIdentityRotation3X3(&CornerXform[0].rotation);
-    CornerXform[0].translation.x = centre.x + -halfW;
-    CornerXform[0].translation.y = centre.y + halfH;
-    CornerXform[0].translation.z = centre.z + 0.0f;
-
-    Vector angles;
-    Matrix rotation;
+    CornerXform[0].translation = centre + Vector{-halfW, halfH, 0.0f};
 
     // Corner 1: turned 180 about Y, upper right.
-    angles = {0.0f, 180.0f, 0.0f};
-    rotation = EulerMatrix(angles);
-    CornerXform[1].rotation = rotation;
-    CornerXform[1].translation.x = (float)((double)centre.x + halfW);
-    CornerXform[1].translation.y = (float)((double)centre.y + halfH);
-    CornerXform[1].translation.z = centre.z;
+    CornerXform[1].rotation = EulerMatrix({0.0f, 180.0f, 0.0f});
+    CornerXform[1].translation = centre + Vector{halfW, halfH, 0.0f};
 
     // Corner 2: turned 180 about X, lower left.
-    angles = {180.0f, 0.0f, 0.0f};
-    rotation = EulerMatrix(angles);
-    CornerXform[2].rotation = rotation;
-    CornerXform[2].translation.x = static_cast<float>(static_cast<double>(-halfW) + centre.x);
-    CornerXform[2].translation.y = static_cast<float>(static_cast<double>(-halfH) + centre.y);
-    CornerXform[2].translation.z = centre.z;
+    CornerXform[2].rotation = EulerMatrix({180.0f, 0.0f, 0.0f});
+    CornerXform[2].translation = centre + Vector{-halfW, -halfH, 0.0f};
 
     // Corner 3: turned 180 about X and Y, lower right.
-    angles = {180.0f, 180.0f, 0.0f};
-    rotation = EulerMatrix(angles);
-    CornerXform[3].rotation = rotation;
-    CornerXform[3].translation.x = (float)((double)centre.x + halfW);
-    CornerXform[3].translation.y = static_cast<float>(static_cast<double>(-halfH) + centre.y);
-    CornerXform[3].translation.z = centre.z;
+    CornerXform[3].rotation = EulerMatrix({180.0f, 180.0f, 0.0f});
+    CornerXform[3].translation = centre + Vector{halfW, -halfH, 0.0f};
 
     // Corners 0 and 3 projected, truncated.
     Vector projected0;
@@ -980,7 +917,7 @@ void CommChannel::Appearance(CObject* speakerObject, CObject*,
     m_Window.Open = true;
 
     // The head only above detail level 0 (NaN included goes without).
-    if ((double)GetPerfOptionSlot(PERF_SLOT_DYNAMIC_COMM_HEAD) > 0.0)
+    if (GetPerfOptionSlot(PERF_SLOT_DYNAMIC_COMM_HEAD) > 0.0f)
     {
         CreatePortrait(speakerCostume, profile);
     }
@@ -1075,14 +1012,12 @@ void CommChannel::CreatePortrait(Costume const& costume, CVoiceProfile* profile)
 
     // Settle the pose.
     float remaining = APPEARANCE_WARM_UP;
-    double remainingExact = 0.0;
     do
     {
-        float const step = remaining < ADVANCE_STEP ? remaining : ADVANCE_STEP;
+        float const step = std::min<float>(remaining, ADVANCE_STEP);
         m_Body->Advance(step);
-        remainingExact = (double)remaining - step;
-        remaining = (float)remainingExact;
-    } while (remainingExact > 0.0);
+        remaining -= step;
+    } while (remaining > 0.0f);
 
     m_Body->StopAnimations();
 
@@ -1175,29 +1110,15 @@ bool CommChannel::TickVoice(float dt)
             if (speakerSimple != nullptr && listener != nullptr)
             {
                 // The speaker in the listener's frame.
-                Vector const speakerPos = speakerSimple->GetPosition();
-                Transform const view = listener->GetTransform();
-                float const deltaX = speakerPos.x - view.translation.x;
-                float const deltaY = speakerPos.y - view.translation.y;
-                float const deltaZ = speakerPos.z - view.translation.z;
-                // Each axis is the dot product with a rotation column, summed z, y, x.
-                float const x = (float)((double)deltaZ * view.rotation.e[2][0] +
-                                                   (double)deltaY * view.rotation.e[1][0] +
-                                                   (double)deltaX * view.rotation.e[0][0]);
-                float const y = (float)(-((double)deltaZ * view.rotation.e[2][1] +
-                                                     (double)deltaY * view.rotation.e[1][1] +
-                                                     (double)deltaX * view.rotation.e[0][1]));
-                float const z = (float)((double)deltaZ * view.rotation.e[2][2] +
-                                                   (double)deltaY * view.rotation.e[1][2] +
-                                                   (double)deltaX * view.rotation.e[0][2]);
-                panValue = Pan(x, y, z);
+                Vector const local =
+                    InverseTransformPoint(listener->GetTransform(), speakerSimple->GetPosition());
+                panValue = Pan(local.x, local.y, local.z);
             }
         }
         if (current->Source != nullptr)
         {
             current->Source->SetPan(panValue);
-            current->Source->SetAttenuation(
-                (float)((double)GetDuckDB() + GetAttenuation()));
+            current->Source->SetAttenuation(GetDuckDB() + GetAttenuation());
         }
         if (current->Source != nullptr && current->Source->IsFinished() != 0)
         {
@@ -1213,7 +1134,7 @@ bool CommChannel::TickVoice(float dt)
         }
         else if (m_Timer > 0.0f)
         {
-            m_Timer = (float)((double)m_Timer - dt);
+            m_Timer -= dt;
             if (m_Timer < 0.0f)
             {
                 StopVoice();
@@ -1230,7 +1151,7 @@ bool CommChannel::TickVoice(float dt)
     {
         if (m_Linger > 0.0f)
         {
-            m_Linger = (float)((double)m_Linger - dt);
+            m_Linger -= dt;
         }
         busy = m_Linger > 0.0f;
     }
@@ -1302,14 +1223,12 @@ void CommChannel::WindowTick(float dt, CGameCamera* cam)
     if (m_Body != nullptr && dt > 0.0f)
     {
         float remaining = dt;
-        double remainingExact = 0.0;
         do
         {
-            float const step = remaining < ADVANCE_STEP ? remaining : ADVANCE_STEP;
+            float const step = std::min<float>(remaining, ADVANCE_STEP);
             m_Body->Advance(step);
-            remainingExact = (double)remaining - step;
-            remaining = (float)remainingExact;
-        } while (remainingExact > 0.0);
+            remaining -= step;
+        } while (remaining > 0.0f);
     }
     if (IsSpeakerWatched() && SimpleOfWatchable(GetSpeaker().Target()) == nullptr && m_Window.Open &&
         !m_Window.CloseRequest)
@@ -1469,8 +1388,8 @@ void CommDrawStatic(int const* rect)
         return;
     }
     int const random = rand();
-    float const u = (float)((double)(random & STATIC_U_MASK) * s_StaticUvStep);
-    float const v = (float)((double)((random >> STATIC_V_SHIFT) & STATIC_V_MASK) * s_StaticUvStep);
+    float const u = (random & STATIC_U_MASK) * s_StaticUvStep;
+    float const v = ((random >> STATIC_V_SHIFT) & STATIC_V_MASK) * s_StaticUvStep;
     Win3DBegin(WIN3D_QUADS);
     Win3DTexCoord2f(u, v);
     Win3DVertex3f((float)rect[0], (float)rect[1], 0.0f);
@@ -1620,7 +1539,7 @@ void CHUD_Receiver::UpdateInactive()
 void CHUD_Receiver::Update()
 {
     if (m_PlayerChannel.m_Window.Open &&
-        (!((double)GetPerfOptionSlot(PERF_SLOT_DYNAMIC_COMM_HEAD) > 0.0) || m_PlayerChannel.m_NoPortrait))
+        (!(GetPerfOptionSlot(PERF_SLOT_DYNAMIC_COMM_HEAD) > 0.0f) || m_PlayerChannel.m_NoPortrait))
     {
         m_LowEndCommButton->ShowAndActivate();
     }
@@ -1681,7 +1600,7 @@ void CHUD_Receiver::Draw()
     if (m_PlayerChannel.m_Window.Open)
     {
         m_PlayerChannel.DrawFrame();
-        if ((double)GetPerfOptionSlot(PERF_SLOT_DYNAMIC_COMM_HEAD) > 0.0)
+        if (GetPerfOptionSlot(PERF_SLOT_DYNAMIC_COMM_HEAD) > 0.0f)
         {
             ICamera* const win3DCam = AsCamera(Win3DGetCamera());
             if (m_PlayerChannel.m_Body != nullptr && m_PlayerChannel.m_Body->GetDeformable() != nullptr)
@@ -1872,15 +1791,8 @@ void CHUD_Receiver::Dispatch(CommSlot* slot, CommMessage* msg)
 // chatter is out of earshot.
 bool CHUD_Receiver::SetDistanceAttenuation(CommMessage* msg, CObject* sender, IObjRW* listener)
 {
-    Vector const senderPos = sender->GetPosition();
-    Vector const listenerPos = listener->GetPosition();
-    float const deltaX = senderPos.x - listenerPos.x;
-    float const deltaY = senderPos.y - listenerPos.y;
-    float const deltaZ = senderPos.z - listenerPos.z;
-    double const length = sqrt((double)deltaX * deltaX +
-                               (double)deltaY * deltaY +
-                               (double)deltaZ * deltaZ);
-    float const distance = (float)(length - sender->GetRadius());
+    float const distance =
+        (float)(LengthX87(sender->GetPosition() - listener->GetPosition()) - sender->GetRadius());
     if (IsPlayerObjRwID(msg->Receiver))
     {
         // At or beyond FAR_DIST (NaN included).
@@ -1903,7 +1815,7 @@ bool CHUD_Receiver::SetDistanceAttenuation(CommMessage* msg, CObject* sender, IO
         startAtten = g_WallaStartAtten;
         maxAtten = g_WallaMaxDistAtten;
     }
-    if ((double)distance <= 0.0)
+    if (distance <= 0.0f)
     {
         msg->Attenuation = startAtten;
         return true;
@@ -1912,10 +1824,7 @@ bool CHUD_Receiver::SetDistanceAttenuation(CommMessage* msg, CObject* sender, IO
     {
         return false;
     }
-    msg->Attenuation = (float)(
-        ((double)maxAtten - startAtten) *
-            ((double)distance / maxDist) +
-        startAtten);
+    msg->Attenuation = startAtten + (maxAtten - startAtten) * (distance / maxDist);
     return true;
 }
 

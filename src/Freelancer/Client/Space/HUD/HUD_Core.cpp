@@ -54,6 +54,7 @@
 #include "X86Math/X86Math.h"
 #include "Resources/StringIDs.h"
 
+#include <algorithm>
 #include <math.h>
 #include <cstdio>
 #include <cstring>
@@ -112,17 +113,8 @@ void HUDSampleShieldHitPoints(CEqObj* object, float* outMax, float* outCur, bool
             // The floor is truncated to an integer and stored back as a float. The product of
             // two floats is exact in a double.
             float const cap = shield->GetMaxHitPoints();
-            int const floorInt = (int)((double)shield->GetOfflineThreshold() *
-                                                  (double)cap);
-            float const floor = (float)floorInt;
-
-            // A difference that is >= 0 or unordered is kept; anything below 0 becomes 0.
-            double spare = (double)cap - (double)floor;
-            if (spare < 0.0)
-            {
-                spare = 0.0;
-            }
-            *outMax = (float)(spare + (double)(*outMax));
+            float const floor = (float)(int)((double)shield->GetOfflineThreshold() * cap);
+            *outMax += std::max<float>(cap - floor, 0.0f);
 
             if (shield->IsActive() && outAnyActive != nullptr)
             {
@@ -131,13 +123,7 @@ void HUDSampleShieldHitPoints(CEqObj* object, float* outMax, float* outCur, bool
 
             if (shield->IsFunctioning())
             {
-                double left = (double)shield->GetHitPoints() -
-                              (double)floor;
-                if (left < 0.0)
-                {
-                    left = 0.0;
-                }
-                *outCur = (float)(left + (double)(*outCur));
+                *outCur += std::max<float>(shield->GetHitPoints() - floor, 0.0f);
             }
         }
         item = object->GetEquipManager().Traverse(walk);
@@ -207,7 +193,6 @@ namespace
     DecompExtended::Registration s_GaugeKeysRegistration(GAUGE_KEYS);
 
     // DrawBars() constants.
-    double const HALF = 0.5;
     double const DESIGN_LINE_TO_SCREEN = 0.0013020833333333333;
 
     // The screen-quad list key DrawBars() flushes; nothing changes it. -1 is ScreenQuadFlush()'s
@@ -230,8 +215,7 @@ namespace
         {
             return 0.0f;
         }
-        double const quotient = (double)shieldCur / (double)shieldMax;
-        return quotient > 1.0 ? 1.0f : (float)quotient;
+        return std::min<float>(shieldCur / shieldMax, 1.0f);
     }
 
     // The speed to display: along the ship's forward axis (orientation column 2), capped at
@@ -246,14 +230,10 @@ namespace
         }
         else
         {
-            float const axisX = ship->GetOrientation().e[0][2];
-            float const axisY = ship->GetOrientation().e[1][2];
-            float const axisZ = ship->GetOrientation().e[2][2];
+            Vector const axis = GetMatrixColumn(ship->GetOrientation(), 2);
             Vector const velocity = ship->GetVelocity();
-            double dot = (double)axisZ * (double)velocity.z +
-                         (double)axisY * (double)velocity.y;
-            dot += (double)axisX * (double)velocity.x;
-            speed = (float)(-dot);
+            speed = (float)-((double)axis.z * velocity.z + (double)axis.y * velocity.y +
+                             (double)axis.x * velocity.x);
             if (ship->IsCruiseActive() && speed > s_CruiseSpeedTextCap)
             {
                 return (int)s_CruiseSpeedTextCap;
@@ -264,7 +244,7 @@ namespace
         {
             return 1;
         }
-        if ((double)speed < -MIN_ROUNDED_REVERSE_SPEED && speed > -1.0f)
+        if (speed < -MIN_ROUNDED_REVERSE_SPEED && speed > -1.0f)
         {
             return -1;
         }
@@ -396,50 +376,30 @@ void CHUD_Core::DrawBars(float designY, unsigned long color, float ratio)
     int const surfaceWidth = (int)g_RenderSurfaceWidth;
     int const surfaceHeight = (int)g_RenderSurfaceHeight;
 
-    float const halfThickness =
-        (float)((double)surfaceHeight * s_ChipHalfHeight);
+    float const thickness = (float)(surfaceHeight * s_ChipHalfHeight * 2.0);
     // Decomp-only Hor+: the bars keep their 4:3 size (height-scaled) and stay centred on the
     // full surface below (the original takes the segment width from the surface width itself).
     int const segmentWidth = (int)(WidescreenEquivalentSurfaceWidth() * s_ChipStep);
-    int const spanInt = segmentWidth << 4;  // GAUGE_CHIP_COUNT steps
-    double const segmentWidthD = (double)segmentWidth;
-    float const firstChip = (float)(segmentWidthD * s_ChipFill);
-    float const span = (float)spanInt;
-    float const halfSpan = (float)((double)spanInt * HALF);
+    float const chipWidth = (float)(segmentWidth * s_ChipFill);
+    float const span = (float)(segmentWidth * GAUGE_CHIP_COUNT);
 
     // SCREEN_QUAD_DEFAULT_FRAME is the constant {no texture, UV 0,0,1,1} descriptor.
     ScreenQuadSetMaterialKey(DACOM_CRC::GetCRC32("core_bars"));
     ScreenQuadBeginBatchFrame(&SCREEN_QUAD_DEFAULT_FRAME, SCREEN_QUAD_BLEND_OPAQUE, false);
 
-    float left = (float)(
-        ((double)(surfaceWidth / 2) - (double)halfSpan) +
-        segmentWidthD * HALF);
-    float const y0 = (float)((double)designY * DESIGN_LINE_TO_SCREEN *
-                                        (double)surfaceHeight);
-    float right = (float)((double)left + (double)firstChip);
-    float const y1 = (float)((double)halfThickness * 2.0 +
-                                        (double)y0);
-    float const fillEnd = (float)(
-        (double)span * (double)ratio + (double)left);
-
-    if (right > fillEnd)
-    {
-        right = fillEnd;
-    }
+    float left = surfaceWidth / 2 - span * 0.5f + segmentWidth * 0.5f;
+    float const y0 = (float)(designY * DESIGN_LINE_TO_SCREEN * surfaceHeight);
+    float const y1 = y0 + thickness;
+    float const fillEnd = left + span * ratio;
 
     // One record per chip, with no test of its extents: {old left, y0, right, y1, 1.0f, 1.0f,
     // 0, 0, 1, 1, the colour}.
-    float const step = (float)segmentWidth;
-    int chip = 0;
-    do
+    for (int chip = 0; chip < GAUGE_CHIP_COUNT; ++chip)
     {
-        float const chipLeft = left;
-        double const nextLeft = (double)step + (double)left;
-        left = (float)nextLeft;
         ScreenQuadRecord record;
-        record.x0 = chipLeft;
+        record.x0 = left;
         record.y0 = y0;
-        record.x1 = right;
+        record.x1 = std::min<float>(left + chipWidth, fillEnd);
         record.y1 = y1;
         record.z = 1.0f;
         record.rhw = 1.0f;
@@ -449,19 +409,13 @@ void CHUD_Core::DrawBars(float designY, unsigned long color, float ratio)
         record.v1 = SCREEN_QUAD_DEFAULT_FRAME.V1;
         record.ColorBits = color;
         ScreenQuadAppendRecord(record);
-        // Only a strictly greater (ordered) next left edge ends the row.
-        if (nextLeft > (double)fillEnd)
+        // Only a strictly greater next left edge ends the row.
+        left += segmentWidth;
+        if (left > fillEnd)
         {
             break;
         }
-        double const nextRight = (double)step + (double)right;
-        right = (float)nextRight;
-        if (nextRight > (double)fillEnd)
-        {
-            right = fillEnd;
-        }
-        ++chip;
-    } while (chip < GAUGE_CHIP_COUNT);
+    }
 
     // ZFUNC saved, forced to D3DCMP_ALWAYS around the flush and put back, whatever
     // GetRenderState() returned. The saved value starts at 0 for a failed call.
@@ -525,8 +479,7 @@ void CHUD_Core::Draw()
     float powerRatio = 0.0f;
     if (!(ship->GetMaxPower() <= 0.0f))
     {
-        powerRatio = (float)((double)ship->GetPower() /
-                                        (double)ship->GetMaxPower());
+        powerRatio = ship->GetPower() / ship->GetMaxPower();
     }
     DrawBars(POWER_GAUGE_DESIGN_Y, s_PowerBarColour, powerRatio);
 
@@ -573,7 +526,7 @@ void CHUD_Core::Draw()
     double thrustRatio = 0.0;
     if (!(ship->GetMaxThrustPower() <= 0.0f))
     {
-        thrustRatio = (double)ship->GetThrustPower() / (double)ship->GetMaxThrustPower();
+        thrustRatio = (double)ship->GetThrustPower() / ship->GetMaxThrustPower();
     }
     int const thrust = (int)(thrustRatio * 100.0);
     if (m_LastThrust != thrust)

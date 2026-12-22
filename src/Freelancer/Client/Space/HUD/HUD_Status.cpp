@@ -382,7 +382,7 @@ bool CHUD_Status::Create(CWin3D* newParent, void* data)
         m_WeaponNumberText[index]->SetClickable(true);
 
         sprintf(controlName, "WeaponText%d", index);
-        float const rowY = (float)(-0.199 - (double)step);
+        float const rowY = -0.199f - step;
         Vector const textPos = {0.288f, rowY, 0.0f};
         m_WeaponText[index] = CreateTextControl(controlName, "HudSmall", &textPos, nullptr, 0.165f,
                                                 0.016999999f, 1.0f, NO_TEXT, FONT_ALIGN_START,
@@ -1250,13 +1250,13 @@ void CHUD_Status::RefreshCountsAndRows()
         return;
     }
     // The sum is tested unrounded and stored before the test; NaN skips.
-    double const sum = GetClientFrameTimeCapped() + (double)m_RefreshTimer;
+    double const sum = GetClientFrameTimeCapped() + m_RefreshTimer;
     m_RefreshTimer = (float)sum;
-    if (!(sum > (double)s_RefreshSeconds))
+    if (!(sum > s_RefreshSeconds))
     {
         return;
     }
-    m_RefreshTimer = (float)(sum - (double)s_RefreshSeconds);
+    m_RefreshTimer = (float)(sum - s_RefreshSeconds);
     if (CButtonMover::IsActive() || CButtonScaler::IsActive())
     {
         return;
@@ -1468,11 +1468,11 @@ bool CHUD_Status::IsLootInReach()
         // in double. >= s_TractorAllRangeSquared (1e6) and NaN skip.
         Vector const& playerPos = player->GetPosition();
         Vector const& lootPos = static_cast<IObjRW*>(loot)->GetPosition();
-        double const dx = (double)lootPos.x - (double)playerPos.x;
-        double const dy = (double)lootPos.y - (double)playerPos.y;
-        double const dz = (double)lootPos.z - (double)playerPos.z;
+        double const dx = (double)lootPos.x - playerPos.x;
+        double const dy = (double)lootPos.y - playerPos.y;
+        double const dz = (double)lootPos.z - playerPos.z;
         double const distanceSquared = dx * dx + dz * dz + dy * dy;
-        if (distanceSquared < (double)s_TractorAllRangeSquared)
+        if (distanceSquared < s_TractorAllRangeSquared)
         {
             // The CLoot behind it and the ship's room for its contents. A non-loot object gives a
             // null container, which faults at ContentsArch.
@@ -1828,13 +1828,11 @@ void CHUD_Status::TractorInAllLoot()
     {
         Vector const& playerPos = player->GetPosition();
         Vector const& itemPos = static_cast<IObjRW*>(item)->GetPosition();
-        float const offsetZ = itemPos.z - playerPos.z;
-        float const offsetY = itemPos.y - playerPos.y;
-        float const offsetX = itemPos.x - playerPos.x;
-        double distanceSquared = (double)offsetY * (double)offsetY +
-                                 (double)offsetZ * (double)offsetZ;
-        distanceSquared += (double)offsetX * (double)offsetX;
-        if (distanceSquared < (double)s_TractorAllRangeSquared)
+        Vector const offset = itemPos - playerPos;
+        double const distanceSquared = (double)offset.y * offset.y +
+                                       (double)offset.z * offset.z +
+                                       (double)offset.x * offset.x;
+        if (distanceSquared < s_TractorAllRangeSquared)
         {
             loot.insert(loot.end(), static_cast<IObjRW*>(item));
         }

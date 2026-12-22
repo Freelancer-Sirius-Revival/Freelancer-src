@@ -41,6 +41,7 @@
 #include "Interface/UIPage/UIScroll.h"
 #include "Interface/Win3D.h"
 #include "Common/Graphics/OpenGL.h"
+#include "Math/VectorX87.h"
 #include "X86Math/X86Math.h"
 
 #include "Common/Archetype.h"
@@ -374,9 +375,7 @@ namespace
         // of a 4:3 surface of this height (the original uses the surface width).
         float const limit = (float)(
             WidescreenEquivalentSurfaceWidth() * LABEL_WIDTH_SCALE * LABEL_WIDTH_FACTOR);
-        // The width is read as unsigned; the loop leaves once it is not above the limit or the
-        // compare is unordered.
-        while ((double)(unsigned)size[0] > limit)
+        while ((float)(unsigned)size[0] > limit)
         {
             int const last = (int)wcslen(name) - 1;
             if (last <= 0)
@@ -415,7 +414,7 @@ namespace
         distance = (float)(int)distance;
         Vector center;
         float const radius = gameobj->Cobject()->GetPhysicalRadiusR(center);
-        return (float)((double)distance - radius);
+        return distance - radius;
     }
 
     // The distance from the player to best-path point index: 0 past the end of the path, without
@@ -456,7 +455,7 @@ namespace
         distance = (float)(int)distance;
         Vector center;
         float const radius = resolved->Cobject()->GetPhysicalRadiusR(center);
-        return (float)((double)distance - radius);
+        return distance - radius;
     }
 
     // The object's physical sphere is more than rangeLimit from pos (the distance to its surface,
@@ -465,12 +464,7 @@ namespace
     {
         Vector center;
         float const radius = gameobj->Cobject()->GetPhysicalRadiusR(center);
-        float const dx = (float)((double)center.x - pos.x);
-        float const dy = (float)((double)center.y - pos.y);
-        float const dz = (float)((double)center.z - pos.z);
-        double const gap = fabs(sqrt((double)dx * dx + (double)dy * dy +
-                                     (double)dz * dz) - radius);
-        return gap > rangeLimit;
+        return fabs(LengthX87(center - pos) - radius) > rangeLimit;
     }
 
     // The row kind of an NPC ship in the ship list.
@@ -845,21 +839,15 @@ bool CHUD_ContactList::Create(CWin3D* newParent, void* data)
     {
         char controlName[0x100];
         _snprintf(controlName, sizeof(controlName), "ContactListRangeText%d", index);
-        // The row's top stays unrounded for the range text and is rounded to float for the
-        // name text.
-        double const rowTop = (double)ROW_TOP -
-                              (double)index * (double)ROW_STEP;
-        float const rowTopF = (float)rowTop;
-        Vector const rangePos = {-0.126f, (float)(rowTop + RANGE_ROW_OFFSET), 0.0f};
+        float const rowTop = ROW_TOP - index * ROW_STEP;
+        Vector const rangePos = {-0.126f, rowTop + RANGE_ROW_OFFSET, 0.0f};
         m_RangeTexts[index] = CreateTextControl(controlName, "HudSmall", &rangePos, nullptr, 0.043f,
                                                 0.015f, 0.9f, NO_TEXT, FONT_ALIGN_CENTER,
                                                 NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
         m_RangeTexts[index]->SetClickable(true);
 
         _snprintf(controlName, sizeof(controlName), "ContactListNameText%d", index);
-        Vector const namePos = {-0.107f,
-                                (float)((double)rowTopF + NAME_ROW_OFFSET),
-                                0.0f};
+        Vector const namePos = {-0.107f, rowTop + NAME_ROW_OFFSET, 0.0f};
         m_NameTexts[index] = CreateTextControl(controlName, "HudSmall", &namePos, nullptr,
                                                LABEL_SCALE, ROW_STEP, 0.9f, NO_TEXT,
                                                FONT_ALIGN_START, NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
@@ -873,11 +861,7 @@ bool CHUD_ContactList::Create(CWin3D* newParent, void* data)
     {
         char controlName[0x100];
         _snprintf(controlName, sizeof(controlName), "ContactListIcon%d", index);
-        Vector const iconPos = {
-            -0.17f,
-            (float)((double)ICON_ROW_TOP -
-                               (double)index * (double)ROW_STEP),
-            0.0f};
+        Vector const iconPos = {-0.17f, ICON_ROW_TOP - index * ROW_STEP, 0.0f};
         m_Icons[index] = CreateButtonControl(BUTTON_FLAG_ACTION, controlName,
                                              "Interface\\hud\\HUD_contactwaypoint.3db", nullptr,
                                              "ui_select_item", nullptr, &iconPos, nullptr,
@@ -1330,7 +1314,7 @@ void CHUD_ContactList::RebuildContacts()
         rangeLimit = range;
         limited = true;
     }
-    float const rangeSq = (float)((double)range * range);
+    float const rangeSq = range * range;
 
     TargetPanelMode const panelMode = g_HUDTargetPanel->GetMode(false);
     if (panelMode == TARGET_PANEL_FORMATION)
@@ -1487,15 +1471,13 @@ void CHUD_ContactList::AddShipContacts(IObjRW* player, Vector const& playerPos, 
         }
         // Within scanner range (float differences, y, z, x squared), or else another
         // player's ship at any range.
-        float const dx = (float)((double)ship->GetPosition().x - playerPos.x);
-        float const dy = (float)((double)ship->GetPosition().y - playerPos.y);
-        float const dz = (float)((double)ship->GetPosition().z - playerPos.z);
+        Vector const offset = ship->GetPosition() - playerPos;
         IObjRW* const gameobjRw = gameobj;
         bool inRange = false;
         if (gameobjRw != player)
         {
-            double const distSq = (double)dy * dy + (double)dz * dz +
-                                  (double)dx * dx;
+            double const distSq = (double)offset.y * offset.y + (double)offset.z * offset.z +
+                                  (double)offset.x * offset.x;
             inRange = distSq < rangeSq;
         }
         if (!inRange && (!ship->IsPlayer() || gameobjRw == player))
@@ -1572,13 +1554,7 @@ void CHUD_ContactList::AddLootContacts(Vector const& playerPos, bool limited, fl
         }
         else
         {
-            Vector const& pos = gameobj->GetPosition();
-            float const dx = (float)((double)pos.x - playerPos.x);
-            float const dy = (float)((double)pos.y - playerPos.y);
-            float const dz = (float)((double)pos.z - playerPos.z);
-            double const distSq = (double)dx * dx + (double)dy * dy +
-                                  (double)dz * dz;
-            if (distSq > NEAR_RANGE_SQ)
+            if (LengthSquaredX87(gameobj->GetPosition() - playerPos) > NEAR_RANGE_SQ)
             {
                 continue;
             }
@@ -1638,11 +1614,7 @@ void CHUD_ContactList::AddLargeSolars(Vector const& playerPos, bool limited, flo
         {
             continue;
         }
-        float const dx = (float)((double)eqObj->GetPosition().x - playerPos.x);
-        float const dy = (float)((double)eqObj->GetPosition().y - playerPos.y);
-        float const dz = (float)((double)eqObj->GetPosition().z - playerPos.z);
-        double const distSq = (double)dx * dx + (double)dy * dy +
-                              (double)dz * dz;
+        double const distSq = LengthSquaredX87(eqObj->GetPosition() - playerPos);
         AddSolarByType(solar, gameobj, distSq, m_FilterMode == CONTACT_FILTER_SOLARS || m_FilterMode == CONTACT_FILTER_ALL);
     }
 }
@@ -2162,7 +2134,7 @@ bool CHUD_ContactList::LayOutRow(int row, HUDContactEntry& entry, IObjRW* player
             nameText->SetFont(m_PlayerNameFont);
         }
         nameText->RestoreHomeOffset();
-        nameText->Offset.y = (float)((double)nameText->Offset.y - g_PlayerNameDrop);
+        nameText->Offset.y = (float)(nameText->Offset.y - g_PlayerNameDrop);
     }
     else
     {

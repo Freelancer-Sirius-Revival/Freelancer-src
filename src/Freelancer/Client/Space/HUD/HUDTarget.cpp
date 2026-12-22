@@ -169,10 +169,10 @@ namespace
     float const FLASH_EXPONENT = 7.0f;
 
     // The two wide brackets of the sub-target flash: their size and colour factors.
-    constexpr double FLASH_OUTER_BRACKET_SCALE = 1.4;
-    constexpr double FLASH_OUTER_BRACKET_DIM = 0.25;
-    constexpr double FLASH_MIDDLE_BRACKET_SCALE = 1.2;
-    constexpr double FLASH_MIDDLE_BRACKET_DIM = 0.5;
+    constexpr float FLASH_OUTER_BRACKET_SCALE = 1.4f;
+    constexpr float FLASH_OUTER_BRACKET_DIM = 0.25f;
+    constexpr float FLASH_MIDDLE_BRACKET_SCALE = 1.2f;
+    constexpr float FLASH_MIDDLE_BRACKET_DIM = 0.5f;
 
     // The milliseconds per character of the name labels' typewriter (SetTypewriter's
     // third argument).
@@ -264,19 +264,17 @@ namespace
     // The factory that builds the panel for the "Target" section.
     CHudfactory<CHUDTarget> s_HUDTargetFactory("Target");
 
-    // One colour byte at 80 %, clamped to 0..0xff.
+    // One colour byte at 80 %.
     unsigned char DimChromeByte80(unsigned char byte)
     {
-        int clamped = (int)((double)byte * (double)0.8f);
-        if (clamped < 0)
-        {
-            clamped = 0;
-        }
-        else if (clamped > 0xff)
-        {
-            clamped = 0xff;
-        }
-        return (unsigned char)clamped;
+        return (unsigned char)(byte * 0.8f);
+    }
+
+    // The red, green and blue bytes of a colour, dimmed, as the current colour.
+    void SetDimmedColor(unsigned char const* colour, float factor)
+    {
+        Win3DColor3Ub((unsigned char)(colour[0] * factor), (unsigned char)(colour[1] * factor),
+                      (unsigned char)(colour[2] * factor));
     }
 
     // Whether the player's ship is in a group of at least two live members. Without a formation
@@ -468,52 +466,20 @@ void HUDSubTargetFlash::Draw(CSpaceCamera* camera, float* screenPos) const
     Win3DEnable(WIN3D_BLEND);  // GL_BLEND
     Win3DSetBlendFunc(WIN3D_BLEND_ONE, D3DBLEND_INVSRCCOLOR);
 
-    // The point rounded in place: v + 0.5 in double, truncated to int, back to float.
-    screenPos[0] = (float)(int)((double)screenPos[0] + 0.5);
-    screenPos[1] = (float)(int)((double)screenPos[1] + 0.5);
+    screenPos[0] = (float)(int)(screenPos[0] + 0.5);
+    screenPos[1] = (float)(int)(screenPos[1] + 0.5);
 
-    // size = 2 ^ ((7 / m_Duration) * m_Timer) * m_BaseSize, the power and product in double.
-    float const size = (float)(
-        pow(2.0, (double)((FLASH_EXPONENT / m_Duration) * m_Timer)) *
-        (double)m_BaseSize);
+    // size = 2 ^ ((7 / m_Duration) * m_Timer) * m_BaseSize.
+    float const size = powf(2.0f, FLASH_EXPONENT / m_Duration * m_Timer) * m_BaseSize;
 
     // The two wide brackets only while flashing.
     if (m_Timer > 0.0f)
     {
-        // m_Color * 0.25 per byte, clamped. Only the three colour bytes are used.
-        unsigned char dim[3];
-        for (int index = 0; index < 3; ++index)
-        {
-            int value = (int)((double)m_Color[index] * FLASH_OUTER_BRACKET_DIM);
-            if (value < 0)
-            {
-                value = 0;
-            }
-            else if (value > 0xff)
-            {
-                value = 0xff;
-            }
-            dim[index] = (unsigned char)value;
-        }
-        Win3DColor3Ub(dim[0], dim[1], dim[2]);
-        DrawBracket(screenPos, (float)((double)size * FLASH_OUTER_BRACKET_SCALE));
+        SetDimmedColor(m_Color, FLASH_OUTER_BRACKET_DIM);
+        DrawBracket(screenPos, size * FLASH_OUTER_BRACKET_SCALE);
 
-        // m_Color * 0.5.
-        for (int index = 0; index < 3; ++index)
-        {
-            int value = (int)((double)m_Color[index] * FLASH_MIDDLE_BRACKET_DIM);
-            if (value < 0)
-            {
-                value = 0;
-            }
-            else if (value > 0xff)
-            {
-                value = 0xff;
-            }
-            dim[index] = (unsigned char)value;
-        }
-        Win3DColor3Ub(dim[0], dim[1], dim[2]);
-        DrawBracket(screenPos, (float)((double)size * FLASH_MIDDLE_BRACKET_SCALE));
+        SetDimmedColor(m_Color, FLASH_MIDDLE_BRACKET_DIM);
+        DrawBracket(screenPos, size * FLASH_MIDDLE_BRACKET_SCALE);
     }
 
     // The full colour (three bytes, alpha 0xff).
@@ -966,7 +932,7 @@ void CHUDTarget::UpdateLabels()
         label->RestoreHomeOffset();
         if (playerShip)
         {
-            label->Offset.y = (float)((double)label->Offset.y - g_PlayerNameDrop);
+            label->Offset.y = (float)(label->Offset.y - g_PlayerNameDrop);
         }
         label->SetOwnOffset(label->Offset);
     }
@@ -1945,8 +1911,7 @@ void CHUDTarget::OpenScanner()
 // Retail: 0x004e22b0
 void CHUDTarget::UpdateButtons(bool full)
 {
-    m_LabelRefreshTimer = (float)(GetClientFrameTimeCapped() +
-                                           (double)m_LabelRefreshTimer);
+    m_LabelRefreshTimer = (float)(GetClientFrameTimeCapped() + m_LabelRefreshTimer);
     if (!(m_LabelRefreshTimer > LABEL_REFRESH_SECONDS))
     {
         return;
@@ -2322,7 +2287,7 @@ void CHUDTarget::DrawScanSweep()
         m_SweepTrailCount = 0;
     }
 
-    m_SweepTime = (float)(GetClientFrameTimeCapped() + (double)m_SweepTime);
+    m_SweepTime = (float)(GetClientFrameTimeCapped() + m_SweepTime);
     // The loop runs while m_SweepTime >= 0.3, so a NaN time ends it. The original's
     // !(m_SweepTime < 0.3) never ends for a NaN time.
     while (m_SweepTime >= SWEEP_STEP)

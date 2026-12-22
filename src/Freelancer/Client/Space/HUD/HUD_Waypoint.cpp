@@ -98,18 +98,18 @@ namespace
     // sqrt(dz*dz + dy*dy + dx*dx).
     double Distance(Vector const& a, Vector const& b)
     {
-        double const dx = (double)a.x - (double)b.x;
-        double const dy = (double)a.y - (double)b.y;
-        double const dz = (double)a.z - (double)b.z;
+        double const dx = (double)a.x - b.x;
+        double const dy = (double)a.y - b.y;
+        double const dz = (double)a.z - b.z;
         return sqrt(dz * dz + dy * dy + dx * dx);
     }
 
     // SetWaypoint's summation order: sqrt(dx*dx + dy*dy + dz*dz).
     double DistanceXFirst(Vector const& a, Vector const& b)
     {
-        double const dx = (double)a.x - (double)b.x;
-        double const dy = (double)a.y - (double)b.y;
-        double const dz = (double)a.z - (double)b.z;
+        double const dx = (double)a.x - b.x;
+        double const dy = (double)a.y - b.y;
+        double const dz = (double)a.z - b.z;
         return sqrt(dx * dx + dy * dy + dz * dz);
     }
 
@@ -254,7 +254,7 @@ bool CHUD_Waypoint::UpdateActiveWaypoint(IObjRW* player)
     }
     else if (dist < SCALE_FULL_DISTANCE)
     {
-        m_Scale = (float)((double)SCALE_PER_METER * dist);
+        m_Scale = (float)(SCALE_PER_METER * dist);
     }
 
     if (!m_Reached && dist < s_ReachedDistance)
@@ -290,10 +290,9 @@ bool CHUD_Waypoint::IsWaypointListed()
         if (GetPlayerStarSystemID() != recordSystem)
             continue;
         // Float differences, then dy^2 + dz^2 + dx^2 strictly below 16.
-        float const dx = recordPos.x - waypointPos.x;
-        float const dy = recordPos.y - waypointPos.y;
-        float const dz = recordPos.z - waypointPos.z;
-        double const sq = (double)dy * dy + (double)dz * dz + (double)dx * dx;
+        Vector const offset = recordPos - waypointPos;
+        double const sq = (double)offset.y * offset.y + (double)offset.z * offset.z +
+                          (double)offset.x * offset.x;
         if (sq < BEST_PATH_MATCH_SQ)
             return true;
     }
@@ -327,15 +326,7 @@ void CHUD_Waypoint::SpinWaypoint(float deltaSeconds)
 {
     if (WatchedObject(m_Waypoint) == nullptr)
         return;
-    // The sum stays unrounded for the radians; the cosine takes the unrounded angle, the sine
-    // the angle rounded to float.
-    double const sum = (double)deltaSeconds * SPIN_DEG_PER_SECOND + (double)m_SpinAngle;
-    m_SpinAngle = (float)sum;
-    double const radians = sum * (double)DEGREES_TO_RADIANS_FLOAT;
-    float const radiansF = (float)radians;
-    float const cosValue = (float)cos(radians);
-    float const sinValue = (float)sin((double)radiansF);
-    Matrix rotation(cosValue, 0.0f, sinValue, 0.0f, 1.0f, 0.0f, -sinValue, 0.0f, cosValue);
+    m_SpinAngle += deltaSeconds * SPIN_DEG_PER_SECOND;
 
     // Into the CObject's orientation when it is a CSimple.
     IObjRW* const obj = WatchedObject(m_Waypoint);
@@ -346,7 +337,7 @@ void CHUD_Waypoint::SpinWaypoint(float deltaSeconds)
         return;
     if (!IsObjectClass(object, CObject::CLASS_SIMPLE))
         return;
-    object->SetOrientation(rotation);
+    object->SetOrientation(RotationY(m_SpinAngle * DEGREES_TO_RADIANS_FLOAT));
 }
 
 // Reuse a matching waypoint or replace it with a client solar. A newly placed marker
@@ -361,11 +352,10 @@ void CHUD_Waypoint::SetWaypoint(Vector const* pos, bool newUser, int newIndex, i
         newID == m_ID)
     {
         Vector const waypointPos = current->GetPosition();
-        double const dx = (double)waypointPos.x - (double)pos->x;
+        double const dx = (double)waypointPos.x - pos->x;
         float const dy = waypointPos.y - pos->y;
         float const dz = waypointPos.z - pos->z;
-        if (fabs(dx) < SAME_SPOT_AXIS && fabs((double)dy) < SAME_SPOT_AXIS &&
-            fabs((double)dz) < SAME_SPOT_AXIS)
+        if (fabs(dx) < SAME_SPOT_AXIS && fabs(dy) < SAME_SPOT_AXIS && fabs(dz) < SAME_SPOT_AXIS)
         {
             m_Active = true;
             SpaceSendSetTarget(WatchedObject(m_Waypoint)->GetID(), SUBOBJ_ID_NONE);
@@ -475,16 +465,10 @@ bool CHUD_Waypoint::IsWaypointAt(Vector const* pos)
     if (WatchedObject(m_Waypoint) == nullptr || !m_Active)
         return false;
     Vector const waypointPos = WatchedObject(m_Waypoint)->GetPosition();
-    double const dx = (double)waypointPos.x - (double)pos->x;
+    double const dx = (double)waypointPos.x - pos->x;
     float const dy = waypointPos.y - pos->y;
     float const dz = waypointPos.z - pos->z;
-    if (!(fabs(dx) < SAME_SPOT_AXIS))
-        return false;
-    if (!(fabs((double)dy) < SAME_SPOT_AXIS))
-        return false;
-    if (!(fabs((double)dz) < SAME_SPOT_AXIS))
-        return false;
-    return true;
+    return fabs(dx) < SAME_SPOT_AXIS && fabs(dy) < SAME_SPOT_AXIS && fabs(dz) < SAME_SPOT_AXIS;
 }
 
 // Retail: 0x004f4ca0

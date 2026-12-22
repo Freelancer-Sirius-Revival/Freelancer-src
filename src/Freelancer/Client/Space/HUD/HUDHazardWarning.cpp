@@ -107,7 +107,7 @@ void HUDHazardWarning::Update(float deltaSeconds)
 
     // The zone sample runs every HAZARD_SAMPLE_SECONDS. The rounded sum is stored, the
     // unrounded one compared; only an ordered >= goes on.
-    double const elapsed = (double)deltaSeconds + (double)Timer;
+    double const elapsed = (double)deltaSeconds + Timer;
     Timer = (float)elapsed;
     if (!(elapsed >= HAZARD_SAMPLE_SECONDS))
         return;

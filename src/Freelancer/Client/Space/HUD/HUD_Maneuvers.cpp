@@ -44,6 +44,7 @@
 #include "EngBase/EngBase.h"
 #include "Resources/StringIDs.h"
 
+#include <algorithm>
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
@@ -270,8 +271,7 @@ namespace
             factor = 1.0f;
         else if ((type & (OBJ_MOON | OBJ_PLANET | OBJ_SUN | OBJ_BLACKHOLE)) != 0)
             factor = PLANET_ARRIVAL_RADII;
-        double const range = (double)factor * (double)radius;
-        return range < MIN_TARGET_ARRIVAL_RANGE ? MIN_TARGET_ARRIVAL_RANGE : (float)range;
+        return std::max<float>(factor * radius, MIN_TARGET_ARRIVAL_RANGE);
     }
 } // namespace
 
@@ -465,13 +465,10 @@ bool CHUD_Maneuvers::OnEvent(unsigned msgID)
     switch (msgID)
     {
     case USER_MANEUVER_TRAIL_CLOSER:
-        // Trail closer; the unrounded difference is compared.
+        // Trail closer.
         if (current == BEHAVIOR_TRAIL)
         {
-            double const closer = (double)m_TrailDistance - TRAIL_DISTANCE_STEP;
-            m_TrailDistance = (float)closer;
-            if (closer < MIN_TRAIL_DISTANCE)
-                m_TrailDistance = MIN_TRAIL_DISTANCE;
+            m_TrailDistance = std::max<float>(m_TrailDistance - TRAIL_DISTANCE_STEP, MIN_TRAIL_DISTANCE);
             SetPlayerBehaviorDirectionGated(0.0f, 0.0f, m_TrailDistance);
         }
         return true;
@@ -480,10 +477,7 @@ bool CHUD_Maneuvers::OnEvent(unsigned msgID)
         // Trail farther; clamped only when above MAX_TRAIL_DISTANCE.
         if (current == BEHAVIOR_TRAIL)
         {
-            double const farther = TRAIL_DISTANCE_STEP + (double)m_TrailDistance;
-            m_TrailDistance = (float)farther;
-            if (farther > MAX_TRAIL_DISTANCE)
-                m_TrailDistance = MAX_TRAIL_DISTANCE;
+            m_TrailDistance = std::min<float>(m_TrailDistance + TRAIL_DISTANCE_STEP, MAX_TRAIL_DISTANCE);
             SetPlayerBehaviorDirectionGated(0.0f, 0.0f, m_TrailDistance);
         }
         return true;
@@ -545,25 +539,15 @@ bool CHUD_Maneuvers::OnEvent(unsigned msgID)
 
     case USER_WHEEL:
     {
-        // The mouse wheel steps the throttle by 0.2; the unrounded value is clamped.
+        // The mouse wheel steps the throttle by 0.2.
         int const wheel = GetClientMouseWheel();
         if (wheel < 0)
         {
-            double const lower = (double)GetLastPlayerThrottle() -
-                                 (double)THROTTLE_WHEEL_STEP;
-            float throttle = (float)lower;
-            if (lower < 0.0)
-                throttle = 0.0f;
-            SetPlayerThrottle(throttle);
+            SetPlayerThrottle(std::max<float>(GetLastPlayerThrottle() - THROTTLE_WHEEL_STEP, 0.0f));
         }
         else if (wheel > 0)
         {
-            double const higher = (double)GetLastPlayerThrottle() +
-                                  (double)THROTTLE_WHEEL_STEP;
-            float throttle = (float)higher;
-            if (higher > 1.0)
-                throttle = 1.0f;
-            SetPlayerThrottle(throttle);
+            SetPlayerThrottle(std::min<float>(GetLastPlayerThrottle() + THROTTLE_WHEEL_STEP, 1.0f));
         }
         return true;
     }
@@ -675,15 +659,9 @@ void CHUD_Maneuvers::Update()
     // Skipped only when the rate compares equal to 0 (NaN goes on).
     if (!(m_ThrottleRate == 0.0f))
     {
-        float const last = GetLastPlayerThrottle();
-        double const sum =
-            GetClientFrameTimeCapped() * (double)m_ThrottleRate + (double)last;
-        float throttle = (float)sum;
-        if (sum > 1.0)
-            throttle = 1.0f;
-        if ((double)throttle < 0.0)
-            throttle = 0.0f;
-        SetPlayerThrottle(throttle);
+        float const throttle =
+            (float)(GetClientFrameTimeCapped() * m_ThrottleRate + GetLastPlayerThrottle());
+        SetPlayerThrottle(std::clamp(throttle, 0.0f, 1.0f));
     }
 
     if (GetClientMouseCursorDrawFlag() && GetGameOption(GAME_OPT_INTERFACE_GROUP) != 0 &&
@@ -704,7 +682,7 @@ void CHUD_Maneuvers::Draw()
         return;
 
     // Without the auto-hide option (Applied <= 0.999, or NaN) the bar is drawn as it is.
-    if (!((double)FindPerfOption("autohide_maneuver_bar")->Applied > 0.999))
+    if (!(FindPerfOption("autohide_maneuver_bar")->Applied > 0.999))
     {
         CWinControl::Draw();
         return;
@@ -833,8 +811,7 @@ void CHUD_Maneuvers::UpdateButtons()
     // The visible buttons laid out left to right, 0.04 apart, centred (an even count starts
     // half a step to the right).
     float const start = (shown & 1) != 0 ? 0.0f : MANEUVER_BUTTON_SPACING / 2.0f;
-    float x = (float)((double)start -
-                                 (double)(shown / 2) * (double)MANEUVER_BUTTON_SPACING);
+    float x = start - (shown / 2) * MANEUVER_BUTTON_SPACING;
     for (int i = 0; i < maneuverCount; ++i)
     {
         // m_Buttons[] is walked as far as the vector's size (the constructor keeps at most
@@ -1185,7 +1162,7 @@ bool CHUD_Maneuvers::IsTargetTradeLaneDisrupted()
     HUDSampleShieldHitPoints(const_cast<CEqObj*>(static_cast<CEqObj const*>(object)), &maxShield,
                              &curShield, nullptr);
     // True when the shield is at or below zero (or NaN).
-    return !((double)curShield > 0.0);
+    return !(curShield > 0.0f);
 }
 
 // Variables local to this file.

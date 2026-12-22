@@ -161,9 +161,7 @@ void CHUD_CruiseProgress::Draw()
         return;
     }
     float const elapsed = engine->GetCruiseChargeTimeElapsed();
-    // x87-precision divide, stored as a float.
-    float const ratio =
-        (float)((double)elapsed / (double)chargeTime);
+    float const ratio = elapsed / chargeTime;
 
     CNNTextControl* const text = m_CruiseProgressText;
     wchar_t line[60];
@@ -174,7 +172,7 @@ void CHUD_CruiseProgress::Draw()
         m_Charging = false;
         text->SetCachedDraw(false, false);
         text->SetColourOverride(g_NNPaletteRed, true);
-        int const seconds = (int)ceil(-(double)elapsed);
+        int const seconds = (int)ceilf(-elapsed);
         // No trailing '%': the current CRT rejects an unterminated conversion through the
         // invalid-parameter handler. The original's L"%s - %d%" printed nothing for it.
         swprintf(line, sizeof(line) / sizeof(line[0]), L"%s - %d", m_CountdownCaption, seconds);
@@ -192,7 +190,7 @@ void CHUD_CruiseProgress::Draw()
     m_Charging = true;
     text->SetColourOverride(g_NNPaletteCyan, true);
     // Rounded to the nearest percent: x100, +0.5, truncated.
-    int const percent = (int)((double)ratio * 100.0 + 0.5);
+    int const percent = (int)(ratio * 100.0 + 0.5);
     swprintf(line, sizeof(line) / sizeof(line[0]), L"%s - %d%%", m_ChargingCaption, percent);
     text->SetText(line);
     text->Draw();

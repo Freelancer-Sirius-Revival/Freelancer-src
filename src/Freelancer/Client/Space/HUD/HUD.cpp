@@ -45,9 +45,9 @@ namespace
     double const STEER_RANGE_PIXELS_PER_WIDTH = 0.0012499999720603228;
     // CHUD_Steer::Render()'s arrow row: interface units between the centre and an arrow per
     // steering range of distance, the arrows' depth, and the size of an arrow at the centre.
-    double const ARROW_OFFSET_PER_RANGE = 0.26499998569488525;
+    float const ARROW_OFFSET_PER_RANGE = 0.265f;
     float const ARROW_DEPTH = -1.0f;
-    double const ARROW_BASE_SIZE = 0.10000000149011612;
+    float const ARROW_BASE_SIZE = 0.1f;
 
     CHUDItemFactory* s_HUDFactoryHead = nullptr;
     CHUDItemFactory* s_HUDFactoryTail = nullptr;
@@ -191,57 +191,25 @@ namespace
 // Retail: 0x004c8b10
 void HUDVec3ScaleByInverse(Vector* out, Vector const* in, float length)
 {
-    // Z uses the unrounded reciprocal, Y and X the reciprocal rounded to float.
-    double const invExact = 1.0 / (double)length;
-    float const inv = (float)invExact;
-    float const z = static_cast<float>(invExact * in->z);
-    float const y = static_cast<float>((double)inv * in->y);
-    float const x = static_cast<float>((double)inv * in->x);
-    *out = {x, y, z};
+    *out = *in * (1.0f / length);
 }
 
 // Retail: 0x004c8b40
 void HUDMatrixRotationY(Matrix* m, float angle)
 {
-    double const c = cos((double)angle);
-    double const s = sin((double)angle);
-    m->e[0][1] = 0.0f;
-    m->e[1][0] = 0.0f;
-    m->e[1][1] = 1.0f;
-    m->e[1][2] = 0.0f;
-    m->e[2][1] = 0.0f;
-    m->e[0][0] = (float)c;
-    m->e[0][2] = (float)s;
-    m->e[2][0] = static_cast<float>(-s);
-    m->e[2][2] = (float)c;
+    *m = RotationY(angle);
 }
 
 // Retail: 0x004c8b80
 void HUDMatrixRotateRows12(Matrix* m, float angle)
 {
-    double const c = cos((double)angle);
-    double const s = sin((double)angle);
-    for (int col = 0; col < 3; ++col)
-    {
-        double const a = m->e[1][col];
-        double const b = m->e[2][col];
-        m->e[1][col] = static_cast<float>(a * c - s * b);
-        m->e[2][col] = static_cast<float>(a * s + c * b);
-    }
+    *m = MultiplyMatrices(RotationX(angle), *m);
 }
 
 // Retail: 0x004c8bc0
 void HUDMatrixRotateRows01(Matrix* m, float angle)
 {
-    double const c = cos((double)angle);
-    double const s = sin((double)angle);
-    for (int col = 0; col < 3; ++col)
-    {
-        double const a = m->e[0][col];
-        double const b = m->e[1][col];
-        m->e[0][col] = static_cast<float>(a * c - s * b);
-        m->e[1][col] = static_cast<float>(c * b + a * s);
-    }
+    *m = MultiplyMatrices(RotationZ(angle), *m);
 }
 
 // ============================================================================================
@@ -532,29 +500,7 @@ void LoadHUDElementsFromINI()
 // Retail: 0x0053eb10
 float HUDVectorAngle(float x, float y)
 {
-    float const absX = fabsf(x);
-    float const absY = fabsf(y);
-    if (x == 0.0f && y == 0.0f)
-        return 0.0f;
-
-    double const halfPi = HALF_PI_FLOAT;
-    double const pi = PI_FLOAT;
-    double const minusPi = -PI_FLOAT;
-
-    if (absX > absY)
-    {
-        double const a = atan((double)y / absX);
-        if (x > 0.0f)
-            return (float)(a - halfPi);
-        return (float)(halfPi - a);
-    }
-
-    double const a = atan(-((double)x / absY));
-    if (!(y < 0.0f))
-        return (float)a;
-    if (a > 0.0)
-        return (float)(pi - a);
-    return (float)(minusPi - a);
+    return atan2f(-x, y);
 }
 
 // ============================================================================================
@@ -609,88 +555,49 @@ void CHUD_Steer::Render(CSpaceCamera*, float)
     int const surfaceW = (int)g_RenderSurfaceWidth;
     int const surfaceH = (int)g_RenderSurfaceHeight;
 
-    // The cursor's offset from the surface centre, divided by -(range * width * 0.00125), and
-    // radius / range as the dead zone.
+    // The cursor's offset from the surface centre, the range in pixels, and radius / range as the
+    // dead zone.
     float const cursorYf = (float)HUDSteerCursorY(cursorY);
     float const halfW = (float)(surfaceW / 2);
     float const halfH = (float)(surfaceH / 2);
     // Decomp-only Hor+: the steering circle is interface, scaled by height like the rest of it
     // (the original uses the surface width).
     float const rangePixels = (float)(
-        (double)m_Range * WidescreenEquivalentSurfaceWidth() * STEER_RANGE_PIXELS_PER_WIDTH);
+        m_Range * WidescreenEquivalentSurfaceWidth() * STEER_RANGE_PIXELS_PER_WIDTH);
     int const cursorYi = (int)cursorYf;
-    float const cursor[3] = {(float)cursorX, (float)cursorYi, 0.0f};
-    Vector const offset = {cursor[0] - halfW, cursor[1] - halfH, 0.0f};
-    Vector dir;
-    HUDVec3ScaleByInverse(&dir, &offset, -rangePixels);
-    float const deadZone = (float)((double)m_Radius / m_Range);
+    Vector const offset = {cursorX - halfW, cursorYi - halfH, 0.0f};
+    float const deadZone = m_Radius / m_Range;
 
     // The length clamped to s_MaxArrowLength (unless the clamp is off), and zero inside the
     // dead zone.
-    double const lengthExact = sqrt((double)dir.x * dir.x +
-                                    (double)dir.y * dir.y +
-                                    (double)dir.z * dir.z);
-    float length = (float)lengthExact;
-    if (s_ClampArrowLength && lengthExact > (double)s_MaxArrowLength)
+    float length = Length(offset * (1.0f / rangePixels));
+    if (s_ClampArrowLength && length > s_MaxArrowLength)
         length = s_MaxArrowLength;
-    // An unordered compare keeps the length.
     if (length <= deadZone)
         length = 0.0f;
 
     // The arrow's roll.
-    float const dx = (float)(cursorX - surfaceW / 2);
-    float const dy = (float)(surfaceH / 2 - cursorYi);
-    float const angle = -HUDVectorAngle(dx, dy);
+    float const angle = HUDVectorAngle(offset.x, -offset.y);
 
     Win3DBeginDraw();
 
     // The HUD chrome colour into the holder's user floats.
-    double const inv255 = 0.003921568859368563;
-    m_MeshHolder.GetInstanceColor().Ambient.r = (float)(g_HUDChromeColorRGBA.r * inv255);
-    m_MeshHolder.GetInstanceColor().Ambient.g = (float)(g_HUDChromeColorRGBA.g * inv255);
-    m_MeshHolder.GetInstanceColor().Ambient.b = (float)(g_HUDChromeColorRGBA.b * inv255);
-    m_MeshHolder.GetInstanceColor().DiffuseAlpha = (float)(g_HUDChromeColorRGBA.a * inv255);
+    m_MeshHolder.SetColor(g_HUDChromeColorRGBA);
 
-    // The roll is multiplied by -0.99999994f instead of negated.
-    Matrix rotation;
-    MatrixSetIdentity(rotation);
-    HUDMatrixRotateRows01(&rotation,
-                          (float)((double)angle * -0.9999999403953552));
+    Matrix const rotation = RotationZ(angle);
 
     // One arrow segment every s_ArrowSpacing while below the length: placed at
     // rotation * (0, t * 0.265, 0) with z = -1, scaled by t * s_ArrowSizePerLength + 0.1.
-    float const step = s_ArrowSpacing;
-    float t = step;
-    if (step < length)
+    for (float t = s_ArrowSpacing; t < length; t += s_ArrowSpacing)
     {
-        do
-        {
-            Vector local;
-            local.x = 0.0f;
-            local.y = (float)((double)t * ARROW_OFFSET_PER_RANGE);
-            local.z = 0.0f;
-            Vector const placed = RotateVector(rotation, local);
+        Transform xform;
+        xform.rotation = ScaleMatrix(rotation, t * s_ArrowSizePerLength + ARROW_BASE_SIZE);
+        xform.translation = RotateVector(rotation, {0.0f, t * ARROW_OFFSET_PER_RANGE, ARROW_DEPTH});
 
-            Transform xform;
-            xform.rotation = rotation;
-            xform.translation.x = placed.x;
-            xform.translation.y = placed.y;
-            xform.translation.z = ARROW_DEPTH;
-            float const scale = (float)((double)t * (double)s_ArrowSizePerLength +
-                                                   ARROW_BASE_SIZE);
-            xform.rotation = ScaleMatrix(xform.rotation, scale);
-
-            DALib::g_Engine->SetInstanceMatrix(m_MeshHolder.EngineInstance, &xform);
-            DALib::g_Engine->UpdateInstance(m_MeshHolder.EngineInstance, 0, 0.0f);
-            DALib::g_Renderer->RenderInstance(Win3DGetCamera(), m_MeshHolder.EngineInstance, 1.0f, 0, nullptr,
-                                   nullptr);
-
-            // The unrounded sum is compared against the length.
-            double const sum = (double)t + step;
-            t = (float)sum;
-            if (!(sum < length))
-                break;
-        } while (true);
+        DALib::g_Engine->SetInstanceMatrix(m_MeshHolder.EngineInstance, &xform);
+        DALib::g_Engine->UpdateInstance(m_MeshHolder.EngineInstance, 0, 0.0f);
+        DALib::g_Renderer->RenderInstance(Win3DGetCamera(), m_MeshHolder.EngineInstance, 1.0f, 0, nullptr,
+                               nullptr);
     }
 
     Win3DEndDraw();

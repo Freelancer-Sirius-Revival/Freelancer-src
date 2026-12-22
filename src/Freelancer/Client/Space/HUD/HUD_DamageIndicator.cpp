@@ -25,6 +25,7 @@
 #include "RendComp/RendComp.h"
 #include "X86Math/X86Math.h"
 
+#include <algorithm>
 #include <math.h>
 #include <string.h>
 
@@ -57,40 +58,20 @@ namespace
 
     float const FLASH_AHEAD = 0.35f;    // FlashTowards()' straight-ahead bonus
     float const FLASH_MAX = 1.0f;
-    double const QUADRANT_TURN = PI_FLOAT / 8.0f;
-    double const INV255 = 0.00392156862745098;
-    double const BYTE_SCALE = 255.0;
+    float const QUADRANT_TURN = PI_FLOAT / 8.0f;
 
-    // Clamp to 0..255.
-    // Retail: 0x004104c0
-    int ClampByte(int value)
-    {
-        if (value < 0)
-        {
-            return 0;
-        }
-        if (value > 0xff)
-        {
-            return 0xff;
-        }
-        return value;
-    }
-
-    // The unrounded sum is compared; below 1.0 it is kept, anything else (NaN included)
-    // stores 1.0.
     void AddFlash(float& flash, float amount)
     {
-        double const sum = (double)amount + (double)flash;
-        flash = sum < (double)FLASH_MAX ? (float)sum : FLASH_MAX;
+        flash = std::min<float>(flash + amount, FLASH_MAX);
     }
 
     // The fade step of Update() / UpdateInactive(): above zero it loses the frame time,
-    // otherwise (NaN included) it is set to 0.
+    // otherwise it is set to 0.
     void FadeFlash(float& flash, double frameTime)
     {
         if (flash > 0.0f)
         {
-            flash = (float)((double)flash - frameTime);
+            flash = (float)(flash - frameTime);
         }
         else
         {
@@ -98,35 +79,15 @@ namespace
         }
     }
 
-    // The rotation of QUADRANT_TURN about Z both FlashFromPosition and FlashTowards build on
-    // the stack.
-    Matrix QuadrantMatrix()
-    {
-        float const cosValue = (float)cos(QUADRANT_TURN);
-        float const sinValue = (float)sin(QUADRANT_TURN);
-        Matrix m;
-        m.e[0][0] = cosValue;
-        m.e[0][1] = -sinValue;
-        m.e[0][2] = 0.0f;
-        m.e[1][0] = sinValue;
-        m.e[1][1] = cosValue;
-        m.e[1][2] = 0.0f;
-        m.e[2][0] = 0.0f;
-        m.e[2][1] = 0.0f;
-        m.e[2][2] = 1.0f;
-        return m;
-    }
-
     // Draw's alpha for one arrow: Flash / s_FlashSeconds (0.7) when above zero, capped at
-    // s_MaxAlpha (0.8). False when the arrow is not drawn (zero, negative or NaN).
+    // s_MaxAlpha (0.8). False when the arrow is not drawn (zero or negative).
     bool FlashAlpha(float flash, float* outAlpha)
     {
-        double const ratio = (double)flash / (double)s_FlashSeconds;
-        if (!(ratio > 0.0))
+        if (!(flash > 0.0f))
         {
             return false;
         }
-        *outAlpha = ratio < (double)s_MaxAlpha ? (float)ratio : s_MaxAlpha;
+        *outAlpha = std::min<float>(flash / s_FlashSeconds, s_MaxAlpha);
         return true;
     }
 
@@ -139,46 +100,12 @@ namespace
                                nullptr);
     }
 
-    // The colour the first two arrows build: g_NNPaletteRed's red, green, blue and the alpha.
-    // Green and blue are rounded to float before the x255; red's /255*255 round trip stays in
-    // double (it lands one below for 24 byte values).
-    void VerticalArrowColour(float alpha, ColorRGBA8* outColour)
+    // g_NNPaletteRed's red, green and blue with the alpha.
+    ColorRGBA8 ArrowColour(float alpha)
     {
-        ColorRGBA8 const& palette = g_NNPaletteRed;
-        float const greenF = (float)((double)palette.g * INV255);
-        float const blueF = (float)((double)palette.b * INV255);
-        outColour->r = (unsigned char)(
-            ClampByte((int)((double)palette.r * INV255 * BYTE_SCALE)));
-        outColour->g = (unsigned char)(
-            ClampByte((int)((double)greenF * BYTE_SCALE)));
-        outColour->b = (unsigned char)(
-            ClampByte((int)((double)blueF * BYTE_SCALE)));
-        outColour->a = (unsigned char)(
-            ClampByte((int)((double)alpha * BYTE_SCALE)));
-    }
-
-    // Each float x255, truncated, clamped to 0..255, into bytes 0..3.
-    // Retail: 0x004d6a40
-    void ColourFromFloats(ColorRGBA8* outColour, float r, float g, float b, float a)
-    {
-        outColour->r = (unsigned char)(
-            ClampByte((int)((double)r * BYTE_SCALE)));
-        outColour->g = (unsigned char)(
-            ClampByte((int)((double)g * BYTE_SCALE)));
-        outColour->b = (unsigned char)(
-            ClampByte((int)((double)b * BYTE_SCALE)));
-        outColour->a = (unsigned char)(
-            ClampByte((int)((double)a * BYTE_SCALE)));
-    }
-
-    // The colour the last two arrows build through ColourFromFloats(): the same red, green,
-    // blue, each rounded to a float first.
-    void HorizontalArrowColour(float alpha, ColorRGBA8* outColour)
-    {
-        ColorRGBA8 const& palette = g_NNPaletteRed;
-        ColourFromFloats(outColour, (float)((double)palette.r * INV255),
-                         (float)((double)palette.g * INV255),
-                         (float)((double)palette.b * INV255), alpha);
+        ColorRGBA8 colour = g_NNPaletteRed;
+        colour.a = (unsigned char)(alpha * 255.0f);
+        return colour;
     }
 } // namespace
 
@@ -202,21 +129,8 @@ HUDDamageIndicatorPart::HUDDamageIndicatorPart(char const* path, float degrees)
               __FILE__, __LINE__, path);
     }
 
-    // The sine takes the angle rounded to float; the cosine takes the unrounded product.
-    double const angle = (double)degrees * (double)DEGREES_TO_RADIANS_FLOAT;
-    float const angleF = (float)angle;
-    float const cosValue = (float)cos(angle);
-    float const sinValue = (float)sin((double)angleF);
     Transform xform;
-    xform.rotation.e[0][0] = cosValue;
-    xform.rotation.e[0][1] = -sinValue;
-    xform.rotation.e[0][2] = 0.0f;
-    xform.rotation.e[1][0] = sinValue;
-    xform.rotation.e[1][1] = cosValue;
-    xform.rotation.e[1][2] = 0.0f;
-    xform.rotation.e[2][0] = 0.0f;
-    xform.rotation.e[2][1] = 0.0f;
-    xform.rotation.e[2][2] = 1.0f;
+    xform.rotation = RotationZ(degrees * DEGREES_TO_RADIANS_FLOAT);
     xform.translation = {0.0f, 0.0f, -1.0f};
     // The instance is used as it is, -1 included.
     DALib::g_Engine->SetInstanceMatrix(Holder.EngineInstance, &xform);
@@ -306,7 +220,6 @@ void CHUD_DamageIndicator::UpdateInactive()
     CWin3D::UpdateInactive();
 }
 
-// The vertical and horizontal arrows round the first colour component differently.
 // Retail: 0x004d65f0
 void CHUD_DamageIndicator::Draw()
 {
@@ -323,28 +236,15 @@ void CHUD_DamageIndicator::Draw()
         return;
     }
 
-    ColorRGBA8 colour;
-    float alpha = 0.0f;
-    if (FlashAlpha(m_PartDeg0.Flash, &alpha))
+    for (HUDDamageIndicatorPart* const part :
+         {&m_PartDeg0, &m_PartDeg180, &m_PartDegMinus90, &m_PartDeg90})
     {
-        VerticalArrowColour(alpha, &colour);
-        DrawPart(m_PartDeg0, colour);
+        float alpha = 0.0f;
+        if (FlashAlpha(part->Flash, &alpha))
+        {
+            DrawPart(*part, ArrowColour(alpha));
+        }
     }
-    if (FlashAlpha(m_PartDeg180.Flash, &alpha))
-    {
-        VerticalArrowColour(alpha, &colour);
-        DrawPart(m_PartDeg180, colour);
-    }
-    if (FlashAlpha(m_PartDegMinus90.Flash, &alpha))
-    {
-        HorizontalArrowColour(alpha, &colour);
-        DrawPart(m_PartDegMinus90, colour);
-    }
-    if (!FlashAlpha(m_PartDeg90.Flash, &alpha))
-        return;
-
-    HorizontalArrowColour(alpha, &colour);
-    DrawPart(m_PartDeg90, colour);
 }
 
 // Choose a single quadrant relative to the ship origin, regardless of depth.
@@ -358,8 +258,7 @@ void CHUD_DamageIndicator::FlashFromPosition(Vector const* worldPos)
     }
     Transform const& shipXform = player->GetTransform();
     Vector const source = InverseTransformPoint(shipXform, *worldPos);
-    Matrix const turn = QuadrantMatrix();
-    Vector const turned = InverseRotateVector(turn, source);
+    Vector const turned = InverseRotateVector(RotationZ(QUADRANT_TURN), source);
 
     // y, then x: <= 0 and NaN go the "no" way.
     if (turned.y > 0.0f)
@@ -390,14 +289,8 @@ void CHUD_DamageIndicator::FlashFromPosition(Vector const* worldPos)
 // Retail: 0x004d6cd0
 void CHUD_DamageIndicator::FlashAlongRay(Vector const* origin, Vector const* direction)
 {
-    // Each direction component x -1000.0f, plus origin's. The z product is rounded to a float
-    // local before its add; x and y stay unrounded.
     float const BACKTRACK = -1000.0f;
-    float const zScaled = (float)((double)direction->z * BACKTRACK);
-    Vector point;
-    point.x = (float)((double)direction->x * BACKTRACK + origin->x);
-    point.y = (float)((double)direction->y * BACKTRACK + origin->y);
-    point.z = (float)((double)zScaled + origin->z);
+    Vector const point = *origin + *direction * BACKTRACK;
     FlashTowards(&point);
 }
 
@@ -425,16 +318,9 @@ void CHUD_DamageIndicator::FlashTowards(Vector const* point)
     // The ship's rotation at its physical centre, pushed back by (0, 0, -Radius).
     Transform frame;
     frame.rotation = shipXform.rotation;
-    frame.translation = center;
-    Vector back;
-    back = {0.0f, 0.0f, -radius};
-    Vector const rotated = RotateVector(frame.rotation, back);
-    frame.translation.x = rotated.x + frame.translation.x;
-    frame.translation.y = rotated.y + frame.translation.y;
-    frame.translation.z = rotated.z + frame.translation.z;
+    frame.translation = center + RotateVector(shipXform.rotation, {0.0f, 0.0f, -radius});
 
     Vector const local = InverseTransformPoint(frame, *point);
-    Vector const source = local;
 
     // A hit from straight ahead -- |z| above |x| and above |y| (NaN fails both) and z not below
     // zero -- adds 0.35 to all four arrows; z below zero leaves without touching anything.
@@ -454,8 +340,7 @@ void CHUD_DamageIndicator::FlashTowards(Vector const* point)
     }
 
     // The same quadrant pick as FlashFromPosition().
-    Matrix const turn = QuadrantMatrix();
-    Vector const turned = InverseRotateVector(turn, source);
+    Vector const turned = InverseRotateVector(RotationZ(QUADRANT_TURN), local);
     if (turned.y > 0.0f)
     {
         if (turned.x > 0.0f)

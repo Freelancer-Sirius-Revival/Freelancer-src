@@ -18,6 +18,7 @@
 #include "Interface/Win3D.h"
 #include "Common/Graphics/OpenGL.h"
 #include "Interface/Win3DRenderables.h"
+#include "Math/VectorX87.h"
 #include "X86Math/X86Math.h"
 
 #include <math.h>
@@ -123,10 +124,9 @@ namespace
         s_BaseViewPos = cam->ViewXform.translation;
         s_BaseScreenCenterX = cam->ScreenCenterX;
 
-        double const s = (double)shiftPx / (double)cam->XScale;
-        cam->ShearView(s);
+        cam->ShearView((double)shiftPx / cam->XScale);
         // Project and Unproject go through the world transform and the screen centre.
-        cam->ScreenCenterX = (float)((double)cam->ScreenCenterX + shiftPx);
+        cam->ScreenCenterX += shiftPx;
     }
 
     // The world-space immediate batch and the montage buttons are flushed at the end of the
@@ -156,11 +156,10 @@ float WidescreenHUDShiftPixelsFor(CWin3D const* object)
     if (share == 0.0f)
         return 0.0f;
     // Half of the width the 4:3 interface leaves free, in whole pixels.
-    double const spare = ((double)g_RenderSurfaceWidth -
-                          WidescreenEquivalentSurfaceWidth()) * 0.5;
+    double const spare = (g_RenderSurfaceWidth - WidescreenEquivalentSurfaceWidth()) * 0.5;
     if (!(spare >= 1.0))
         return 0.0f;
-    return (float)floor((double)share * floor(spare) + 0.5);
+    return (float)floor(share * floor(spare) + 0.5);
 }
 
 float WidescreenHUDCurrentShift()
@@ -175,15 +174,13 @@ bool WidescreenHUDShearModelview(Transform const* in, Transform* out)
     if (s_HUDShift == 0.0f)
         return false;
     CSpaceCamera const* const cam = Win3DGetCamera();
-    double const s = (double)s_HUDShift / (double)cam->XScale;
+    float const s = s_HUDShift / cam->XScale;
     *out = *in;
     for (int column = 0; column < 3; ++column)
     {
-        out->rotation.e[0][column] = (float)((double)in->rotation.e[0][column] -
-                                                        s * (double)in->rotation.e[2][column]);
+        out->rotation.e[0][column] -= s * in->rotation.e[2][column];
     }
-    out->translation.x = (float)((double)in->translation.x -
-                                            s * (double)in->translation.z);
+    out->translation.x -= s * in->translation.z;
     return true;
 }
 
@@ -197,15 +194,9 @@ void WidescreenHUDCursorRay(Vector* outRay)
     CSpaceCamera* const cam = Win3DGetCamera();
     Vector local;
     cam->ScreenToNearPlane(local, (float)cursorX, (float)cursorY);
-    Matrix orientation = cam->WorldXform.rotation;
-    Vector const world = RotateVector(orientation, local);
-    double const length = sqrt((double)world.x * world.x +
-                               (double)world.y * world.y +
-                               (double)world.z * world.z);
-    double const inverse = length > 0.0 ? 1.0 / length : 0.0;
-    outRay->x = (float)(world.x * inverse);
-    outRay->y = (float)(world.y * inverse);
-    outRay->z = (float)(world.z * inverse);
+    *outRay = RotateVector(cam->WorldXform.rotation, local);
+    if (LengthSquaredX87(*outRay) > 0.0)
+        NormalizeX87(*outRay);
 }
 
 // Flush pending draws under the old camera. Input-only scopes skip the renderer.

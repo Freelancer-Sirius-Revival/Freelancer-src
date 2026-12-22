@@ -169,9 +169,9 @@ void CWinButton::Update()
 
     // Wrap into (-360, 360); NaN is left alone.
     if (m_SpinAngle >= 360.0f)
-        m_SpinAngle = (float)((double)m_SpinAngle - 360.0);
+        m_SpinAngle -= 360.0f;
     else if (m_SpinAngle <= -360.0f)
-        m_SpinAngle = (float)((double)m_SpinAngle + 360.0);
+        m_SpinAngle += 360.0f;
 
     // The rest orientation times RotateMatrix((0, angle, 0)), with the rest translation, into
     // the live transform and the instance.
