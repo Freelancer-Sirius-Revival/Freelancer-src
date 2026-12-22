@@ -220,10 +220,7 @@ private:
 
     IDirectSound* m_DirectSound;
     HWND m_Window;
-    // The original has StreamerInitDesc::Extra here and a dword that Initialize zeroes; nothing
-    // reads them.
     float m_Gain;
-    // The original has a byte here for its own CoInitialize, which it never sets.
     CRITICAL_SECTION m_Lock;
     // The original has a vector allocator dword before each of the two lists.
     StreamingSound** m_ActiveBegin;
@@ -232,7 +229,6 @@ private:
     StreamingSound** m_PendingBegin;
     StreamingSound** m_PendingEnd;
     StreamingSound** m_PendingCap;
-    // The original has two dwords here that the constructor zeroes.
     HANDLE m_WorkerThread;
     unsigned long m_ThreadFlags;    // StreamerThreadFlag bits
     HANDLE m_WakeEvent;

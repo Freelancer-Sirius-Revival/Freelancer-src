@@ -355,7 +355,6 @@ namespace
         unsigned int m_Size;
         char* m_Cursor;
         int m_Current;
-        // The original keeps the last token of Next here; nothing reads it.
     };
 
     // The parsed sections, sorted by name, and the section that new keys go to.

@@ -93,7 +93,6 @@ protected:
     unsigned long m_TextureRowCount;
     D3DMATERIAL8 m_Material;
     bool m_Translucent;           // GetRenderFlags: 0xA : 8
-    // The original also stored the one-bit alpha test here. Only UpdateTranslucency uses it.
 
     // Setup and opacity changes return the result of this alpha test.
     Genresult UpdateTranslucency();

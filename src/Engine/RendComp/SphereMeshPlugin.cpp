@@ -555,12 +555,10 @@ private:
     float m_LODDistanceScale;
     // m_LevelMin: removed, the level does not depend on the distance.
     int m_LevelMax;                 // 9, the tessellation level (Set/GetMaxTessellationLevel)
-    // The original has a dword here that Init zeroes; nothing reads it.
     int m_CachedLevel;              // -1, level of the current tessellation (UpdateLevel)
     // References to the archetype's materials: face f draws with m_Materials[f % size], the
     // atmosphere with m_Materials[ATMOSPHERE_MATERIAL_SLOT].
     std::vector<IMaterial*> m_Materials;
-    // The original has a second list here that only the constructor and destructor touch.
     SphereGeometry m_Geometry;      // the face patch every face draws
     RpVertexSrcDesc m_Desc;        // the patch streams (UpdateLevel); zeroed by the constructor
 

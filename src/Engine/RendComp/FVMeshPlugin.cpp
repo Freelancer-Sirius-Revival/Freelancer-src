@@ -29,7 +29,6 @@ public:
 
 private:
     CFVMeshPart* m_Bound;          // set by BindMeshInstance
-    // The original has a dword here that its allocation zeroes; nothing reads it.
 
 public:
 

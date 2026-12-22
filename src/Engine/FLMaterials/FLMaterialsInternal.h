@@ -213,7 +213,6 @@ protected:
                            unsigned long ibStart, unsigned long indexSpan, unsigned long flags);
 
     bool m_Backdrop;                       // true for "BackdropMaterial", false for "StarsphereMaterial"
-    // The original stores the same predicate a second time here; nothing reads it, so it is left out.
 };
 
 // "CloakMaterial".
@@ -283,8 +282,6 @@ public:
 protected:
     CEngineGlowMaterial();
 
-    // The original has two dwords here, one zeroed by InitializeFromDescriptor; nothing reads
-    // them, so they are left out.
 };
 
 // "EnvMapMaterial".
@@ -328,8 +325,6 @@ public:
 protected:
     CExclusionZoneMaterial();
 
-    // The original has a dword here that InitializeFromDescriptor zeroes and nothing reads; it is
-    // left out.
 };
 
 // "GlassMaterial" / "HighGlassMaterial" / "GFGlassMaterial".
@@ -389,17 +384,12 @@ public:
 protected:
     CNomadMaterial();
 
-    // The original has the seconds accumulated for the bendy variant here; nothing reads them, so
-    // they are left out.
     // Seconds accumulated by ResolveTextures; drives the second texture's phase in Submit.
     float m_NomadElapsed;
-    // The original has the "not NomadMaterialNoBendy" byte here, which only selected the
-    // accumulation above; it is left out.
     // The second texture is used (set by InitializeFromDescriptor and ApplyVerify, read by Bind
     // and Submit).
     bool m_SecondTexture;
     D3DCOLORVALUE m_NomadDiffuseColor; // property 0, "Diffuse Color" (r, g, b)
-    // The original has a dword here that nothing reads or writes; it is left out.
     unsigned long m_StageCounter;
 };
 

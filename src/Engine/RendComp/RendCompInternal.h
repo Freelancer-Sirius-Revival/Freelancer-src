@@ -137,7 +137,6 @@ struct VmeshData
     VmeshData* Prev;
     VmeshGroup* Group;
     int RefCount;
-    // The original tracked the leaf size in KiB here for the empty LogEvent calls.
     VmeshDataHeader* Header;   // the whole VMeshData leaf, owned
 
     // Defined in VmeshData.cpp.
@@ -160,7 +159,6 @@ private:
     unsigned long m_VertexTotal;  // sum of member Header->Vertices
     unsigned long m_IndexTotal;   // sum of member Header->Indices
     unsigned long m_Fvf;          // 0 until the first member is added
-    // The original has two dwords here that construction zeroes; nothing reads them.
     void* m_VertexBuffer;
     void* m_IndexBuffer;
     VmeshData* m_First;

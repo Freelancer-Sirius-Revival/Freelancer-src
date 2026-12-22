@@ -69,7 +69,6 @@ struct Rp9Adapter
     Rp9Identifier8 Identifier;        // D3DADAPTER_IDENTIFIER8 shape
     D3DDISPLAYMODE DisplayMode;        // GetAdapterDisplayMode (same layout in D3D8/9)
     Rp9Caps8 Caps;                    // D3DCAPS8 shape
-    // The original has a dword here that nothing writes.
     unsigned long CanRenderWindowed;   // Caps.Caps2 & D3DCAPS2_CANRENDERWINDOWED
     Rp9AdapterMode* Modes;            // ModeCount records
     unsigned long ModeCount;           // display-mode count (RP9 mode list)

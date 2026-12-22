@@ -52,8 +52,6 @@ public:
 private:
     lua_State* m_LuaState;
     SectionHandle* m_SectionList;
-    // The original has a Lua reference here that the constructor sets to -1 and nothing else
-    // sets.
     IDAComponent* m_Controlling;
     CDacomInnerUnknown<CFLuaObject> m_Inner;
 

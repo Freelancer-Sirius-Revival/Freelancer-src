@@ -229,7 +229,6 @@ protected:
 private:
     IDirectPlay8Client* m_Client = nullptr;
     bool m_Connected = false;
-    // The original has a dword here that the constructor sets.
 
     CDPMsgList m_IncomingMsgs;                 // fed by HandleClientMsg (IO thread)
     CDPMsgList m_WorkingMsgs;                  // DispatchMsgs's own working copy
@@ -391,7 +390,6 @@ public:
 
 private:
     HMODULE m_Module;                         // LoadLibraryA(dllPath)
-    // The original has a byte here that the constructor and destructor zero.
     IGunConnection* m_Connection;
     IGunHost* m_Host;
     IGunBrowser* m_Browser;

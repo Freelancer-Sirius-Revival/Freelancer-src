@@ -168,7 +168,6 @@ struct CPosQuatTypedChannel : CTypedChannel
 private:
     Matrix m_Orientation;
     Vector m_Delta;
-    // The original also stored a velocity estimate that nothing reads.
     Vector m_AppliedPos;
     Quaternion m_AppliedQuat;
 

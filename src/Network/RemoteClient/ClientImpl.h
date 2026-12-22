@@ -28,8 +28,6 @@ private:
     class CDPServer* m_Host;
     class CDPClientProxy* m_ClientProxies[MAX_REMOTE_CLIENTS];
     int m_NumClients;
-    // The original has a dword here that nothing reads or writes.
-    // The original has a started flag here that Startup sets and Shutdown clears; nothing reads it.
 
     // Sends a PacketType filled by its Set function.
     template<typename PacketType, typename... ArgType>

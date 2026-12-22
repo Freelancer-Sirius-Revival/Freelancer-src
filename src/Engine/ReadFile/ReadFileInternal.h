@@ -97,7 +97,6 @@ struct UTFArchiveMap
     HANDLE Mapping;
     void* View;
     unsigned long Size;
-    // The original also keeps a read position here; it is 0 whenever it is read.
 };
 
 unsigned long ReadUTFDword(const unsigned char* base, unsigned long offset);

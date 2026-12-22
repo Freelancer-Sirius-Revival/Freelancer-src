@@ -155,7 +155,7 @@ namespace
 } // namespace
 
 // The shared descriptor is copied when TriMeshCompactInto returns -1 (every shared vertex is
-// used and nothing was written). The original keeps the fresh, empty descriptor there.
+// used and nothing was written).
 // Retail: 0x06c27aa0
 void TriMeshGroup::PrivatizeVertices()
 {

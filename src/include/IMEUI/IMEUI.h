@@ -269,11 +269,9 @@ private:
     // The constructor's unwind guard tears down the half-built box list.
     friend struct IMEListConstructionGuard;
 
-    // The original has the allocator byte of its std::list here, written and never read.
     IMEBoxNode* m_ListHead;
     int m_NumBoxes;
     IMEInputBox* m_ActiveInputBox;
-    // The original has a byte here that is cleared and copied but never read.
     bool m_RevertLevel3Drawing;
     bool m_UIInitOk;
     bool m_IMEAvailable;

@@ -180,7 +180,6 @@ public:
 private:
     CHookFacet m_HookFacet;
     CAnimFacet m_AnimFacet;
-    // The original kept a second archetype pointer here, always equal to m_MeshLive.
     CTriMeshArch* m_MeshLive;
     RpVertexStream* m_UVTrack;     // TriMeshStreamCopy copy of the UV0 stream
     float m_Clock;                  // UV0_anim clock

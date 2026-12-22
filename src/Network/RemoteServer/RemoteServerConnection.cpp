@@ -107,10 +107,6 @@ struct CRemoteServerImpl final : IServerImpl
 
 private:
     CRemoteServerConnection* m_Connection = nullptr;
-    // The original has a CRITICAL_SECTION here that Startup initialises and Shutdown deletes;
-    // nothing enters it, in this module or in freelancer.exe.
-    // The original has a connected flag here that OnDisconnect and DisConnect clear; nothing
-    // reads it.
 };
 
 extern "C" __declspec(dllexport) CRemoteServerImpl g_Server;

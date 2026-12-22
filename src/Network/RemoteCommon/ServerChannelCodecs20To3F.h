@@ -181,7 +181,6 @@ public:
     void SetName(const char* source, unsigned int length);
     unsigned int ObjectID;   // object id
     unsigned int NameSize;     // strlen + 1
-    // The original has the request's position and camera mode here; neither is on the wire.
     char* Name;                // owned
 };
 

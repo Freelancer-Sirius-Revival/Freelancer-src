@@ -228,8 +228,6 @@ private:
     std::string m_TargetPart;
     // The primary's position and rotation, read at Start and on each tick.
     Vector m_CapturePos;
-    // The original also keeps the primary's orientation matrix from Start and three flags; the
-    // constructor sets them and nothing reads them.
     Quaternion m_CaptureQuat;
     // The axis rotation applied so far.
     float m_AxisRotApplied;
@@ -321,8 +319,6 @@ private:
     std::string m_TargetPart;
     // Written by the primary hardpoint callback; kept between IK ticks.
     Transform m_EffectorXform;
-    // The original also keeps an IK id and a point-at vector; the constructor zeroes them and
-    // nothing reads them.
 };
 
 // START_SUB_SCENE: starts and stops the script of a sub-scene entity. Its curve is never
@@ -409,8 +405,6 @@ protected:
 
 private:
     ThornFogEventDesc m_Desc;
-    // The original also keeps a fog-on word and the fog colour, start, end and density in a second
-    // form; the constructor zeroes them and nothing reads them.
     ThornFog8 m_Capture;
 };
 

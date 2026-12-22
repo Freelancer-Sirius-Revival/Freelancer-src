@@ -5,8 +5,7 @@
 
 #pragma once
 
-// A mode listed by GetDisplayModeEnum. The original has a second format after these fields;
-// nothing reads it.
+// A mode listed by GetDisplayModeEnum.
 struct PipelineDisplayMode
 {
     unsigned int Index;

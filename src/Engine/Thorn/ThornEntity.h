@@ -134,8 +134,6 @@ protected:
     // IScriptEngine::GetEntityPosition / GetEntityOrientation, and so the serializer, read these.
     Vector m_LoadPos;
     Matrix m_LoadOrient;
-    // The original also keeps a bind state, a bound flag and the bound control type, which
-    // Attach and Detach write; nothing reads them.
     IGeoTransformControl* m_GeoControl;
     IUserEventControl* m_UserEventControl;
     // Bound by the compound, camera, sound and scene kinds.
@@ -248,8 +246,6 @@ private:
 
     ILightControl* m_LightControl;
     ID3DLightControl* m_D3DLightControl;
-    // The original also keeps a light mask, the light fields in normalised form, two light
-    // runtime words and an initialised flag; the setup writes them and nothing reads them.
     ThornLightProps m_LightEntityDescriptor;
 };
 
@@ -279,7 +275,6 @@ private:
     void ReleaseControls();
 
     ISoundControl* m_SoundControl;
-    // The original also keeps an audio mask; nothing reads it.
     ThornAudio8 m_Audio;
 };
 
@@ -363,8 +358,6 @@ private:
     // The path object retained at construction, separate from m_Snap.MotionPath.MotionPath; the
     // destructor releases both before m_PathType and m_MotionPath.
     IPersistString* m_MotionPathBoundObject;
-    // The original also keeps a second pointer to the path type and a path data text; nothing
-    // reads them.
     std::unique_ptr<char[]> m_PathType;
     std::size_t m_PathTypeCapacity;
 };

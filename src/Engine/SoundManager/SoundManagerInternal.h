@@ -333,8 +333,6 @@ private:
     float m_SavedEaxVol;           // cached EAX volume for restore
     float m_SavedEaxDecay;         // cached EAX decay for restore
     float m_SavedEaxDamp;          // cached EAX damping for restore
-    // The original has the DS3DALG GUID of 3D_SW_Algorithm here, which nothing reads; it is left
-    // out.
     unsigned long m_Flags;
     unsigned long m_CapsFlags;
     unsigned long m_FreeHw3DBuffers; // DSCAPS::dwFreeHw3DAllBuffers
@@ -344,8 +342,6 @@ private:
     int m_CoordScale;
     Vector m_Front;
     Vector m_Up;
-    // The original has a third Vector here that only its constructor writes (zeros); nothing
-    // reads it.
     Vector m_Position;
     Vector m_Velocity;
     float m_DistanceFactor;
@@ -356,12 +352,8 @@ private:
     ArchMapEntry* m_ArchEntries;
     unsigned long m_ArchCount;
     unsigned long m_ArchCap;
-    // The original has an "archetype array is empty" byte and an unused map size here, which
-    // nothing reads; they are left out.
-    // The original has the attached list's std::list allocator slot here; it is left out.
     AttachedNode* m_AttachedSentinel;
     unsigned long m_AttachedCount;
-    // The original has the instance list's std::list allocator slot here; it is left out.
     SoundInstanceNode* m_InstanceSentinel;
     unsigned long m_InstanceEmbeddedCount; // the play count is s_InstanceCount
     unsigned long m_NextArchID;
