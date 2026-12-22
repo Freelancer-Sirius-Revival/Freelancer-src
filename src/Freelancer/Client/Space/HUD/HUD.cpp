@@ -161,6 +161,9 @@ namespace
         return nullptr;
     }
 
+    // Used in space without a test. Their constructors read no keys.
+    char const* const REQUIRED_SECTIONS[] = {"Waypoint", "Status", "Target", "Targetable_Objects"};
+
     void AppendHUDItem(CHUDItem* item)
     {
         if (s_HUDItemTail != nullptr)
@@ -172,6 +175,26 @@ namespace
             s_HUDItemHead = item;
         }
         s_HUDItemTail = item;
+    }
+
+    // Makes the element of a required section that hud.ini does not have.
+    void CreateMissingHUDItem(INIReader& reader, char const* section)
+    {
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: no section [%s] in the hud file '%s'; added\n",
+              __FILE__, __LINE__, section, s_HUDINIPath);
+        for (CHUDItemFactory* factory = s_HUDFactoryHead; factory != nullptr;
+             factory = factory->GetNext())
+        {
+            if (_stricmp(factory->GetSectionName().Data, section) != 0)
+                continue;
+            CHUDItem* const item = factory->Create(reader);
+            if (item != nullptr)
+            {
+                item->Init();
+                AppendHUDItem(item);
+            }
+            return;
+        }
     }
 } // namespace
 
@@ -427,9 +450,11 @@ HUDStaticBlend GetHUDStaticBlend()
 }
 
 // The elements are drawn in the order of the file. An element whose Init fails is left out.
+// Required elements that the file leaves out come last.
 // Retail: 0x004c73d0
 void LoadHUDElementsFromINI()
 {
+    bool sectionFound[_countof(REQUIRED_SECTIONS)] = {};
     INIReader reader;
     if (!reader.Open(s_HUDINIPath, false))
     {
@@ -456,12 +481,23 @@ void LoadHUDElementsFromINI()
             if (item->Init())
             {
                 AppendHUDItem(item);
+                for (unsigned index = 0; index < _countof(REQUIRED_SECTIONS); ++index)
+                {
+                    if (reader.IsHeader(REQUIRED_SECTIONS[index]))
+                        sectionFound[index] = true;
+                }
             }
             else
             {
                 delete item;
             }
         } while (reader.ReadHeader());
+    }
+
+    for (unsigned index = 0; index < _countof(REQUIRED_SECTIONS); ++index)
+    {
+        if (!sectionFound[index])
+            CreateMissingHUDItem(reader, REQUIRED_SECTIONS[index]);
     }
 
     ResetMouseFlightState();

@@ -210,7 +210,7 @@ Read by `ReadHUDSection` in [HUD.cpp](../../src/Freelancer/Client/Space/HUD/HUD.
 | `[Steer]` | steering arrow | `radius`, `range` (4.6) |
 | `[ContactList]`, `[CruiseProgress]`, `[DamageIndicator]`, `[Core]`, `[Status]`, `[Target]`, `[Targetable_Objects]`, `[Waypoint]` | the corresponding HUD elements | **no keys are read**; the section only has to exist for the element to be created |
 
-A section name that no element accepts logs `HUD - unknown INI entry` and is skipped. If several sections of the same name exist, one element is created for each. An element whose `Init` fails is discarded.
+A section name that no element accepts logs `HUD - unknown INI entry` and is skipped. If several sections of the same name exist, one element is created for each. An element whose `Init` fails is discarded. `[Waypoint]`, `[Status]`, `[Target]` and `[Targetable_Objects]` are created even when the file leaves them out; an error in the log names the section.
 
 ### 4.3 `[Button]`
 
