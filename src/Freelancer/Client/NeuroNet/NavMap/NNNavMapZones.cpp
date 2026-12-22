@@ -68,10 +68,8 @@ namespace
 
     // The points of a zone's ring in the zone shading and the outlines, NAV_MAP_STEP16 apart.
     constexpr int ZONE_RING_POINTS = 16;
-    // The points of a box's top face or a cylinder's side, and the indices of its two
-    // triangles.
+    // The points of a box's top face or a cylinder's side.
     constexpr int QUAD_POINTS = 4;
-    constexpr int QUAD_INDICES = 6;
     // A shaded cylinder's points: the side, the top ring and its centre, the bottom ring and its
     // centre.
     constexpr int CYLINDER_TOP_RING = QUAD_POINTS;
