@@ -262,13 +262,22 @@ bool LoadCostumeKey(INIReader& reader, CostumeTarget const& holder, char const* 
 void LoadEquipKey(INIReader& reader, PlayerData::SavedCharacter& record,
                   EquipDescList& list, bool cargo)
 {
-    list.Add(EquipDesc());
-    EquipDesc& item = list.Back();
+    EquipDesc item;
     if (cargo)
         Loadout::ReadCargoLine(reader, item);
     else
         Loadout::ReadEquipLine(reader, item);
+    if (Archetype::GetEquipment(item.ArchID) == nullptr)
+    {
+        g_Fdump(FDUMP_ERROR,
+                "%s(%d) : *** ERROR: %s: [Player] %s = %s names no equipment; the item is left "
+                "out\n",
+                __FILE__, __LINE__, reader.GetFileName(), reader.GetNamePtr(),
+                reader.GetValueString(0));
+        return;
+    }
     item.SetID(record.EquipIDGenerator.CreateEquipID());
+    list.Add(item);
 }
 
 // For `collision_group` and `base_collision_group`.
