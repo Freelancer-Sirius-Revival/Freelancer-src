@@ -118,14 +118,27 @@ namespace
                                               : Personality::TOUGHNESS_EQUAL;
     }
 
+    // One "<direction>, <weight>" line: the weight of the named direction. Other names are ignored.
+    void ReadDirectionWeight(INIReader* reader, float& right, float& left, float& up, float& down)
+    {
+        float const weight = reader->GetValueFloat(1);
+        char const* const name = reader->GetValueString(0);
+        if (_stricmp(name, "RIGHT") == 0)
+            right = weight;
+        else if (_stricmp(name, "LEFT") == 0)
+            left = weight;
+        else if (_stricmp(name, "UP") == 0)
+            up = weight;
+        else if (_stricmp(name, "DOWN") == 0)
+            down = weight;
+    }
+
     // [EvadeDodgeBlock] values.
     // Retail: 0x06f3a2d0
     void LoadEvadeDodgeBlock(INIReader* reader, Personality::EvadeDodgeUseStruct* out, IDString* outNickname)
     {
         char name[256];
-        if (!reader->ReadValue())
-            return;
-        do
+        while (reader->ReadValue())
         {
             if (reader->IsValue("nickname"))
                 outNickname->ID = CreateID(reader->GetValueString());
@@ -160,16 +173,10 @@ namespace
                 out->EvadeDodgeCorkscrewTurnThrottle = reader->GetValueFloat(0);
             else if (reader->IsValue("evade_dodge_direction_weight"))
             {
-                std::strcpy(name, reader->GetValueString(0));
-                float weight = reader->GetValueFloat(1);
-                if (_stricmp(name, "RIGHT") == 0)
-                    out->EvadeDodgeDirectionWeightRight = weight;
-                else if (_stricmp(name, "LEFT") == 0)
-                    out->EvadeDodgeDirectionWeightLeft = weight;
-                else if (_stricmp(name, "UP") == 0)
-                    out->EvadeDodgeDirectionWeightUp = weight;
-                else if (_stricmp(name, "DOWN") == 0)
-                    out->EvadeDodgeDirectionWeightDown = weight;
+                ReadDirectionWeight(reader, out->EvadeDodgeDirectionWeightRight,
+                                    out->EvadeDodgeDirectionWeightLeft,
+                                    out->EvadeDodgeDirectionWeightUp,
+                                    out->EvadeDodgeDirectionWeightDown);
             }
             else if (reader->IsValue("evade_dodge_style_weight"))
             {
@@ -184,7 +191,7 @@ namespace
                 else if (_stricmp(name, "CORKSCREW") == 0)
                     out->EvadeDodgeStyleWeightCorkscrew = weight;
             }
-        } while (reader->ReadValue());
+        }
     }
 
     // [EvadeBreakBlock] values.
@@ -192,9 +199,7 @@ namespace
     void LoadEvadeBreakBlock(INIReader* reader, Personality::EvadeBreakUseStruct* out, IDString* outNickname)
     {
         char name[256];
-        if (!reader->ReadValue())
-            return;
-        do
+        while (reader->ReadValue())
         {
             if (reader->IsValue("nickname"))
                 outNickname->ID = CreateID(reader->GetValueString());
@@ -208,16 +213,10 @@ namespace
                 out->EvadeBreakAfterburnerDelayVariancePercent = reader->GetValueFloat(0);
             else if (reader->IsValue("evade_break_direction_weight"))
             {
-                std::strcpy(name, reader->GetValueString(0));
-                float weight = reader->GetValueFloat(1);
-                if (_stricmp(name, "RIGHT") == 0)
-                    out->EvadeBreakDirectionWeightRight = weight;
-                else if (_stricmp(name, "LEFT") == 0)
-                    out->EvadeBreakDirectionWeightLeft = weight;
-                else if (_stricmp(name, "UP") == 0)
-                    out->EvadeBreakDirectionWeightUp = weight;
-                else if (_stricmp(name, "DOWN") == 0)
-                    out->EvadeBreakDirectionWeightDown = weight;
+                ReadDirectionWeight(reader, out->EvadeBreakDirectionWeightRight,
+                                    out->EvadeBreakDirectionWeightLeft,
+                                    out->EvadeBreakDirectionWeightUp,
+                                    out->EvadeBreakDirectionWeightDown);
             }
             else if (reader->IsValue("evade_break_roll_throttle"))
                 out->EvadeBreakRollThrottle = reader->GetValueFloat(0);
@@ -238,7 +237,7 @@ namespace
                 out->EvadeBreakAttemptReverseTime = reader->GetValueFloat(0);
             else if (reader->IsValue("evade_break_reverse_distance"))
                 out->EvadeBreakReverseDistance = reader->GetValueFloat(0);
-        } while (reader->ReadValue());
+        }
     }
 
     // [BuzzHeadTowardBlock] values.
@@ -247,9 +246,7 @@ namespace
                                  IDString* outNickname)
     {
         char name[256];
-        if (!reader->ReadValue())
-            return;
-        do
+        while (reader->ReadValue())
         {
             if (reader->IsValue("nickname"))
                 outNickname->ID = CreateID(reader->GetValueString());
@@ -286,16 +283,10 @@ namespace
                 out->BuzzSlideIntervalTimeVariancePercent = reader->GetValueFloat(0);
             else if (reader->IsValue("buzz_dodge_direction_weight"))
             {
-                std::strcpy(name, reader->GetValueString(0));
-                float weight = reader->GetValueFloat(1);
-                if (_stricmp(name, "RIGHT") == 0)
-                    out->BuzzDodgeDirectionWeightRight = weight;
-                else if (_stricmp(name, "LEFT") == 0)
-                    out->BuzzDodgeDirectionWeightLeft = weight;
-                else if (_stricmp(name, "UP") == 0)
-                    out->BuzzDodgeDirectionWeightUp = weight;
-                else if (_stricmp(name, "DOWN") == 0)
-                    out->BuzzDodgeDirectionWeightDown = weight;
+                ReadDirectionWeight(reader, out->BuzzDodgeDirectionWeightRight,
+                                    out->BuzzDodgeDirectionWeightLeft,
+                                    out->BuzzDodgeDirectionWeightUp,
+                                    out->BuzzDodgeDirectionWeightDown);
             }
             else if (reader->IsValue("buzz_dodge_turn_throttle"))
                 out->BuzzDodgeTurnThrottle = reader->GetValueFloat(0);
@@ -312,7 +303,7 @@ namespace
                 out->BuzzDodgeIntervalTime = reader->GetValueFloat(0);
             else if (reader->IsValue("buzz_dodge_interval_time_variance_percent"))
                 out->BuzzDodgeIntervalTimeVariancePercent = reader->GetValueFloat(0);
-        } while (reader->ReadValue());
+        }
     }
 
     // [BuzzPassByBlock] keeps buzz_break_direction_cone_angle in the supplied units.
@@ -320,9 +311,7 @@ namespace
     void LoadBuzzPassByBlock(INIReader* reader, Personality::BuzzPassByUseStruct* out, IDString* outNickname)
     {
         char name[256];
-        if (!reader->ReadValue())
-            return;
-        do
+        while (reader->ReadValue())
         {
             if (reader->IsValue("nickname"))
                 outNickname->ID = CreateID(reader->GetValueString());
@@ -343,16 +332,10 @@ namespace
                 out->BuzzPassByTime = reader->GetValueFloat(0);
             else if (reader->IsValue("buzz_break_direction_weight"))
             {
-                std::strcpy(name, reader->GetValueString(0));
-                float weight = reader->GetValueFloat(1);
-                if (_stricmp(name, "RIGHT") == 0)
-                    out->BuzzBreakDirectionWeightRight = weight;
-                else if (_stricmp(name, "LEFT") == 0)
-                    out->BuzzBreakDirectionWeightLeft = weight;
-                else if (_stricmp(name, "UP") == 0)
-                    out->BuzzBreakDirectionWeightUp = weight;
-                else if (_stricmp(name, "DOWN") == 0)
-                    out->BuzzBreakDirectionWeightDown = weight;
+                ReadDirectionWeight(reader, out->BuzzBreakDirectionWeightRight,
+                                    out->BuzzBreakDirectionWeightLeft,
+                                    out->BuzzBreakDirectionWeightUp,
+                                    out->BuzzBreakDirectionWeightDown);
             }
             else if (reader->IsValue("buzz_break_direction_cone_angle"))
                 out->BuzzBreakDirectionConeAngle = reader->GetValueFloat(0);
@@ -362,16 +345,14 @@ namespace
                 out->BuzzPassByRollThrottle = reader->GetValueFloat(0);
             else if (reader->IsValue("buzz_drop_bomb_on_pass_by"))
                 out->BuzzDropBombOnPassBy = ParseTrueFalse(reader->GetValueString());
-        } while (reader->ReadValue());
+        }
     }
 
     // [TrailBlock] values.
     // Retail: 0x06f3b030
     void LoadTrailBlock(INIReader* reader, Personality::TrailUseStruct* out, IDString* outNickname)
     {
-        if (!reader->ReadValue())
-            return;
-        do
+        while (reader->ReadValue())
         {
             if (reader->IsValue("nickname"))
                 outNickname->ID = CreateID(reader->GetValueString());
@@ -389,16 +370,14 @@ namespace
                 out->TrailMaxTurnThrottle = reader->GetValueFloat(0);
             else if (reader->IsValue("trail_distance"))
                 out->TrailDistance = reader->GetValueFloat(0);
-        } while (reader->ReadValue());
+        }
     }
 
     // [StrafeBlock] values.
     // Retail: 0x06f3b190
     void LoadStrafeBlock(INIReader* reader, Personality::StrafeUseStruct* out, IDString* outNickname)
     {
-        if (!reader->ReadValue())
-            return;
-        do
+        while (reader->ReadValue())
         {
             if (reader->IsValue("nickname"))
                 outNickname->ID = CreateID(reader->GetValueString());
@@ -408,16 +387,14 @@ namespace
                 out->StrafeAttackThrottle = reader->GetValueFloat(0);
             else if (reader->IsValue("strafe_turn_throttle"))
                 out->StrafeTurnThrottle = reader->GetValueFloat(0);
-        } while (reader->ReadValue());
+        }
     }
 
     // [EngineKillBlock] values.
     // Retail: 0x06f3b240
     void LoadEngineKillBlock(INIReader* reader, Personality::EngineKillUseStruct* out, IDString* outNickname)
     {
-        if (!reader->ReadValue())
-            return;
-        do
+        while (reader->ReadValue())
         {
             if (reader->IsValue("nickname"))
                 outNickname->ID = CreateID(reader->GetValueString());
@@ -434,16 +411,14 @@ namespace
                 out->EngineKillAfterburnerTime = reader->GetValueFloat(0);
             else if (reader->IsValue("engine_kill_max_target_distance"))
                 out->EngineKillMaxTargetDistance = reader->GetValueFloat(0);
-        } while (reader->ReadValue());
+        }
     }
 
     // [RepairBlock] values.
     // Retail: 0x06f3b370
     void LoadRepairBlock(INIReader* reader, Personality::RepairUseStruct* out, IDString* outNickname)
     {
-        if (!reader->ReadValue())
-            return;
-        do
+        while (reader->ReadValue())
         {
             if (reader->IsValue("nickname"))
                 outNickname->ID = CreateID(reader->GetValueString());
@@ -459,16 +434,14 @@ namespace
                 out->UseHullRepairPostDelay = reader->GetValueFloat(0);
             else if (reader->IsValue("use_hull_repair_at_damage_percent"))
                 out->UseHullRepairAtDamagePercent = reader->GetValueFloat(0);
-        } while (reader->ReadValue());
+        }
     }
 
     // [GunBlock] values.
     // Retail: 0x06f3b470
     void LoadGunBlock(INIReader* reader, Personality::GunUseStruct* out, IDString* outNickname)
     {
-        if (!reader->ReadValue())
-            return;
-        do
+        while (reader->ReadValue())
         {
             if (reader->IsValue("nickname"))
                 outNickname->ID = CreateID(reader->GetValueString());
@@ -515,16 +488,14 @@ namespace
                     out->GunFireStyle = Personality::GunUseStruct::FIRE_STYLE_SINGLE;
                 }
             }
-        } while (reader->ReadValue());
+        }
     }
 
     // [MineBlock] values.
     // Retail: 0x06f3b6c0
     void LoadMineBlock(INIReader* reader, Personality::MineUseStruct* out, IDString* outNickname)
     {
-        if (!reader->ReadValue())
-            return;
-        do
+        while (reader->ReadValue())
         {
             if (reader->IsValue("nickname"))
                 outNickname->ID = CreateID(reader->GetValueString());
@@ -534,16 +505,14 @@ namespace
                 out->MineLaunchConeAngle = reader->GetValueFloat(0) * DEGREES_TO_RADIANS_FLOAT;
             else if (reader->IsValue("mine_launch_range"))
                 out->MineLaunchRange = reader->GetValueFloat(0);
-        } while (reader->ReadValue());
+        }
     }
 
     // [MissileBlock] values.
     // Retail: 0x06f3b770
     void LoadMissileBlock(INIReader* reader, Personality::MissileUseStruct* out, IDString* outNickname)
     {
-        if (!reader->ReadValue())
-            return;
-        do
+        while (reader->ReadValue())
         {
             if (reader->IsValue("nickname"))
                 outNickname->ID = CreateID(reader->GetValueString());
@@ -565,7 +534,7 @@ namespace
                 out->AntiCruiseMissilePreFireDelay = reader->GetValueFloat(0);
             else if (reader->IsValue("anti_cruise_missile_interval_time"))
                 out->AntiCruiseMissileIntervalTime = reader->GetValueFloat(0);
-        } while (reader->ReadValue());
+        }
     }
 
     // [DamageReactionBlock] values.
@@ -573,9 +542,7 @@ namespace
     void LoadDamageReactionBlock(INIReader* reader, Personality::DamageReactionStruct* out,
                                  IDString* outNickname)
     {
-        if (!reader->ReadValue())
-            return;
-        do
+        while (reader->ReadValue())
         {
             if (reader->IsValue("nickname"))
                 outNickname->ID = CreateID(reader->GetValueString());
@@ -609,7 +576,7 @@ namespace
                 out->FireMissilesDamageTriggerPercent = reader->GetValueFloat(0);
             else if (reader->IsValue("fire_missiles_damage_trigger_time"))
                 out->FireMissilesDamageTriggerTime = reader->GetValueFloat(0);
-        } while (reader->ReadValue());
+        }
     }
 
     // [MissileReactionBlock] values.
@@ -617,9 +584,7 @@ namespace
     void LoadMissileReactionBlock(INIReader* reader, Personality::MissileReactionStruct* out,
                                   IDString* outNickname)
     {
-        if (!reader->ReadValue())
-            return;
-        do
+        while (reader->ReadValue())
         {
             if (reader->IsValue("nickname"))
                 outNickname->ID = CreateID(reader->GetValueString());
@@ -631,16 +596,14 @@ namespace
                 out->EvadeSlideMissileReactionTime = reader->GetValueFloat(0);
             else if (reader->IsValue("evade_afterburn_missile_reaction_time"))
                 out->EvadeAfterburnMissileReactionTime = reader->GetValueFloat(0);
-        } while (reader->ReadValue());
+        }
     }
 
     // [FormationBlock] values.
     // Retail: 0x06f3bbd0
     void LoadFormationBlock(INIReader* reader, Personality::FormationUseStruct* out, IDString* outNickname)
     {
-        if (!reader->ReadValue())
-            return;
-        do
+        while (reader->ReadValue())
         {
             if (reader->IsValue("nickname"))
                 outNickname->ID = CreateID(reader->GetValueString());
@@ -706,7 +669,7 @@ namespace
                 out->FormationExitMaxTime = reader->GetValueFloat(0);
             else if (reader->IsValue("leader_makes_me_tougher"))
                 out->LeaderMakesMeTougher = ParseTrueFalse(reader->GetValueString());
-        } while (reader->ReadValue());
+        }
     }
 
     // One attack_preference line "<class>, <range>, <weapon types>"
@@ -789,9 +752,7 @@ namespace
     void LoadJobBlock(INIReader* reader, Personality::JobStruct* out, IDString* outNickname)
     {
         int preferenceIndex = 0;
-        if (!reader->ReadValue())
-            return;
-        do
+        while (reader->ReadValue())
         {
             if (reader->IsValue("nickname"))
                 outNickname->ID = CreateID(reader->GetValueString());
@@ -889,7 +850,7 @@ namespace
             }
             else if (reader->IsValue("allow_player_targeting"))
                 out->AllowPlayerTargeting = ParseTrueFalse(reader->GetValueString());
-        } while (reader->ReadValue());
+        }
     }
 
     // Resolve inherit as it appears. Only earlier pilots can supply block references,

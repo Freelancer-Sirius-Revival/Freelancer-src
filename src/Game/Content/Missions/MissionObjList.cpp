@@ -122,6 +122,61 @@ namespace
         if (_stricmp(kind, "goto_cruise") == 0)
             *cruise = 1;
     }
+
+    // The tether settings that end the values of a goto directive, from value first on: the
+    // object name, the near and far range, then the optional cruise ratio and failure text.
+    // Without a name nothing is changed.
+    void ParseGotoTether(INIReader* reader, unsigned int first, FixedString<0x30>* objectName,
+                         pub::AI::CDirectiveGotoOp* op, int* failTextID)
+    {
+        if (reader->IsValueEmpty(first))
+            return;
+        *objectName = reader->GetValueString(first);
+        op->TetherNearRange = (float)reader->GetValueInt(first + 1);
+        op->TetherFarRange = (float)reader->GetValueInt(first + 2);
+        if (!reader->IsValueEmpty(first + 3))
+            op->TetherCruiseRatio = reader->GetValueFloat(first + 3);
+        if (!reader->IsValueEmpty(first + 4))
+            *failTextID = reader->GetValueInt(first + 4);
+    }
+
+    // Values 0 to 4 of both guide directives: the follower, its offset and the goto kind.
+    void ParseGuideFollower(INIReader* reader, FixedString<0x30>* targetName,
+                            pub::AI::CDirectiveGuideOp* op)
+    {
+        *targetName = reader->GetValueString(0);
+        op->FollowParams.FollowOffsetX = (float)reader->GetValueInt(1);
+        op->FollowParams.FollowOffsetY = (float)reader->GetValueInt(2);
+        op->FollowParams.FollowOffsetZ = (float)reader->GetValueInt(3);
+        ParseGotoKind(reader->GetValueString(4), &op->GotoParams.GotoNoCruise,
+                      &op->GotoParams.GotoCruise);
+    }
+
+    // The values after the destination of both guide directives, from value first on. Those
+    // from first + 5 on are optional.
+    void ParseGuideSettings(INIReader* reader, unsigned int first, pub::AI::CDirectiveGuideOp* op,
+                            int* failTextID)
+    {
+        op->GotoParams.ArrivalRange = (float)reader->GetValueInt(first);
+        op->GotoParams.FlyThrough = reader->GetValueBool(first + 1) ? 1 : 0;
+        op->GotoParams.MaxSpeed = (float)reader->GetValueInt(first + 2);
+        op->GotoParams.TetherNearRange = (float)reader->GetValueInt(first + 3);
+        op->GotoParams.TetherFarRange = (float)reader->GetValueInt(first + 4);
+        if (!reader->IsValueEmpty(first + 5))
+            op->StartFollowing = reader->GetValueBool(first + 5) ? 1 : 0;
+        if (!reader->IsValueEmpty(first + 6))
+            op->Field_0xac = reader->GetValueInt(first + 6);
+        if (!reader->IsValueEmpty(first + 7))
+            op->SampleInterval = reader->GetValueFloat(first + 7);
+        if (!reader->IsValueEmpty(first + 8))
+            op->ProgressHighThreshold = reader->GetValueFloat(first + 8);
+        if (!reader->IsValueEmpty(first + 9))
+            op->ProgressLowThreshold = reader->GetValueFloat(first + 9);
+        if (!reader->IsValueEmpty(first + 10))
+            op->CourseAngleThreshold = reader->GetValueFloat(first + 10);
+        if (!reader->IsValueEmpty(first + 11))
+            *failTextID = reader->GetValueInt(first + 11);
+    }
 } // namespace
 
 // ---------------------------------------------------------------------------------------
@@ -393,15 +448,7 @@ void CObjListGotoShip::Parse(INIReader* reader)
     Op.FlyThrough = _stricmp(reader->GetValueString(3), "true") == 0 ? 1 : 0;
     if (!reader->IsValueEmpty(4))
         Op.MaxSpeed = (float)reader->GetValueInt(4);
-    if (reader->IsValueEmpty(5))
-        return;
-    m_ObjectName = reader->GetValueString(5);
-    Op.TetherNearRange = (float)reader->GetValueInt(6);
-    Op.TetherFarRange = (float)reader->GetValueInt(7);
-    if (!reader->IsValueEmpty(8))
-        Op.TetherCruiseRatio = (float)reader->GetValueFloat(8);
-    if (!reader->IsValueEmpty(9))
-        m_FailTextID = reader->GetValueInt(9);
+    ParseGotoTether(reader, 5, &m_ObjectName, &Op, &m_FailTextID);
 }
 
 // Retail: 0x06f5e540
@@ -448,15 +495,7 @@ void CObjListGotoSpline::Parse(INIReader* reader)
     m_Op.FlyThrough = reader->GetValueBool(14) ? 1 : 0;
     if (!reader->IsValueEmpty(15))
         m_Op.MaxSpeed = (float)reader->GetValueInt(15);
-    if (reader->IsValueEmpty(16))
-        return;
-    m_ObjectName = reader->GetValueString(16);
-    m_Op.TetherNearRange = (float)reader->GetValueInt(17);
-    m_Op.TetherFarRange = (float)reader->GetValueInt(18);
-    if (!reader->IsValueEmpty(19))
-        m_Op.TetherCruiseRatio = (float)reader->GetValueFloat(19);
-    if (!reader->IsValueEmpty(20))
-        m_FailTextID = reader->GetValueInt(20);
+    ParseGotoTether(reader, 16, &m_ObjectName, &m_Op, &m_FailTextID);
 }
 
 // Retail: 0x06f25080
@@ -490,15 +529,7 @@ void CObjListGotoVec::Parse(INIReader* reader)
     Op.FlyThrough = reader->GetValueBool(5) ? 1 : 0;
     if (!reader->IsValueEmpty(6))
         Op.MaxSpeed = (float)reader->GetValueInt(6);
-    if (reader->IsValueEmpty(7))
-        return;
-    m_ObjectName = reader->GetValueString(7);
-    Op.TetherNearRange = (float)reader->GetValueInt(8);
-    Op.TetherFarRange = (float)reader->GetValueInt(9);
-    if (!reader->IsValueEmpty(10))
-        Op.TetherCruiseRatio = (float)reader->GetValueFloat(10);
-    if (!reader->IsValueEmpty(11))
-        m_FailTextID = reader->GetValueInt(11);
+    ParseGotoTether(reader, 7, &m_ObjectName, &Op, &m_FailTextID);
 }
 
 // Retail: 0x06ee99a0
@@ -661,34 +692,12 @@ bool CObjListGuide::Execute(CContentShipBase* ship)
 void CObjListGuide::Parse(INIReader* reader)
 {
     m_FailTextID = DEFAULT_FAIL_TEXT_ID;
-    m_TargetName = reader->GetValueString(0);
-    m_Op.FollowParams.FollowOffsetX = (float)reader->GetValueInt(1);
-    m_Op.FollowParams.FollowOffsetY = (float)reader->GetValueInt(2);
-    m_Op.FollowParams.FollowOffsetZ = (float)reader->GetValueInt(3);
+    ParseGuideFollower(reader, &m_TargetName, &m_Op);
     m_Op.GotoParams.GotoKind = GOTO_KIND_POINT;
-    ParseGotoKind(reader->GetValueString(4), &m_Op.GotoParams.GotoNoCruise, &m_Op.GotoParams.GotoCruise);
     m_Op.GotoParams.Destination = {(float)reader->GetValueInt(5),
                                  (float)reader->GetValueInt(6),
                                  (float)reader->GetValueInt(7)};
-    m_Op.GotoParams.ArrivalRange = (float)reader->GetValueInt(8);
-    m_Op.GotoParams.FlyThrough = reader->GetValueBool(9) ? 1 : 0;
-    m_Op.GotoParams.MaxSpeed = (float)reader->GetValueInt(10);
-    m_Op.GotoParams.TetherNearRange = (float)reader->GetValueInt(11);
-    m_Op.GotoParams.TetherFarRange = (float)reader->GetValueInt(12);
-    if (!reader->IsValueEmpty(13))
-        m_Op.StartFollowing = reader->GetValueBool(13) ? 1 : 0;
-    if (!reader->IsValueEmpty(14))
-        m_Op.Field_0xac = reader->GetValueInt(14);
-    if (!reader->IsValueEmpty(15))
-        m_Op.SampleInterval = reader->GetValueFloat(15);
-    if (!reader->IsValueEmpty(16))
-        m_Op.ProgressHighThreshold = reader->GetValueFloat(16);
-    if (!reader->IsValueEmpty(17))
-        m_Op.ProgressLowThreshold = reader->GetValueFloat(17);
-    if (!reader->IsValueEmpty(18))
-        m_Op.CourseAngleThreshold = reader->GetValueFloat(18);
-    if (!reader->IsValueEmpty(19))
-        m_FailTextID = reader->GetValueInt(19);
+    ParseGuideSettings(reader, 8, &m_Op, &m_FailTextID);
 }
 
 // Both guide directives report GotoVec even though the factory distinguishes them.
@@ -758,32 +767,10 @@ bool CObjListGuideShip::Execute(CContentShipBase* ship)
 void CObjListGuideShip::Parse(INIReader* reader)
 {
     m_FailTextID = DEFAULT_FAIL_TEXT_ID;
-    m_TargetName = reader->GetValueString(0);
-    m_Op.FollowParams.FollowOffsetX = (float)reader->GetValueInt(1);
-    m_Op.FollowParams.FollowOffsetY = (float)reader->GetValueInt(2);
-    m_Op.FollowParams.FollowOffsetZ = (float)reader->GetValueInt(3);
+    ParseGuideFollower(reader, &m_TargetName, &m_Op);
     m_Op.GotoParams.GotoKind = GOTO_KIND_OBJECT;
-    ParseGotoKind(reader->GetValueString(4), &m_Op.GotoParams.GotoNoCruise, &m_Op.GotoParams.GotoCruise);
     m_ObjectName = reader->GetValueString(5);
-    m_Op.GotoParams.ArrivalRange = (float)reader->GetValueInt(6);
-    m_Op.GotoParams.FlyThrough = reader->GetValueBool(7) ? 1 : 0;
-    m_Op.GotoParams.MaxSpeed = (float)reader->GetValueInt(8);
-    m_Op.GotoParams.TetherNearRange = (float)reader->GetValueInt(9);
-    m_Op.GotoParams.TetherFarRange = (float)reader->GetValueInt(10);
-    if (!reader->IsValueEmpty(11))
-        m_Op.StartFollowing = reader->GetValueBool(11) ? 1 : 0;
-    if (!reader->IsValueEmpty(12))
-        m_Op.Field_0xac = reader->GetValueInt(12);
-    if (!reader->IsValueEmpty(13))
-        m_Op.SampleInterval = reader->GetValueFloat(13);
-    if (!reader->IsValueEmpty(14))
-        m_Op.ProgressHighThreshold = reader->GetValueFloat(14);
-    if (!reader->IsValueEmpty(15))
-        m_Op.ProgressLowThreshold = reader->GetValueFloat(15);
-    if (!reader->IsValueEmpty(16))
-        m_Op.CourseAngleThreshold = reader->GetValueFloat(16);
-    if (!reader->IsValueEmpty(17))
-        m_FailTextID = reader->GetValueInt(17);
+    ParseGuideSettings(reader, 6, &m_Op, &m_FailTextID);
 }
 
 // GuideShip also reports GotoVec, even with an object destination.
