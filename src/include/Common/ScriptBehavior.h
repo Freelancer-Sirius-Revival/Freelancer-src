@@ -22,7 +22,7 @@ constexpr int BEHAVIOR_SCRIPT_SLOTS = 32;
 
 // The values of DialogType (CharacterBehaviorDescription / ScriptBehavior); the client picks the
 // cursor `talk_<name>` of the same name (CCharacterObject::UpdateCursor).
-enum CharacterDialogType
+enum CharacterDialogType : int
 {
     DIALOG_BLOWOFF = 0,
     DIALOG_BRIBE = 1,
@@ -33,8 +33,8 @@ enum CharacterDialogType
 };
 
 // The value paired with each script of a behavior (ScriptKinds): Content's bar and generic
-// scripts give it, and the client's GFScriptSequence plays the entry by it (Entry::m_Kind).
-enum ScriptEntryKind
+// scripts give it, and the client's GFScriptSequence plays the entry by it (GFScriptEntry::Kind).
+enum ScriptEntryKind : int
 {
     SCRIPT_ENTRY_PLAIN = 0,       // played, then the next entry
     SCRIPT_ENTRY_OFFER = 1,       // the decision: opens the offer dialog

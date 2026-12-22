@@ -47,7 +47,7 @@ CEEngine::CEEngine(CShip* ownerObj, unsigned short equipID, Archetype::CEngineAr
     m_LastWakeThrottle = 0.0f;
     m_CruiseRampElapsed = 0.0f;
     m_CruiseChargeTimeElapsed = 0.0f;
-    m_CruiseActive = 0;
+    m_CruiseActive = false;
 
     // One ExhaustNozzleInfo per resolving "HpEngine0<N>" hardpoint, N = 1..numExhaustNozzles.
     // The scratch handle is reset once, before the loop.
@@ -262,8 +262,8 @@ bool CEEngine::Update(float dt, unsigned flags)
 // Retail: 0x06296250
 bool CEEngine::EngageCruise(bool engage, bool instant)
 {
-    if (!s_CruiseEnabled || !IsActive() || (bool)(m_CruiseActive) == engage)
-        return m_CruiseActive != 0;
+    if (!s_CruiseEnabled || !IsActive() || m_CruiseActive == engage)
+        return m_CruiseActive;
     m_CruiseActive = engage;
 
     Archetype::CEngineArchetype const* const engineArch = static_cast<Archetype::CEngineArchetype const*>(m_Arch);
@@ -276,7 +276,7 @@ bool CEEngine::EngageCruise(bool engage, bool instant)
             CruiseState code = CRUISE_STATE_CHARGED;
             Notify(INotify::ENGINE_CRUISE_STATE_CHANGED, &code);
             Wakeup();
-            return m_CruiseActive != 0;
+            return m_CruiseActive;
         }
         // drag stays in double precision; only the quotient is rounded, at the store.
         float const thrust = engineArch->ThrustMultiplier;
@@ -291,7 +291,7 @@ bool CEEngine::EngageCruise(bool engage, bool instant)
             Notify(INotify::ENGINE_CRUISE_STATE_CHANGED, &code);
         }
         Wakeup();
-        return m_CruiseActive != 0;
+        return m_CruiseActive;
     }
 
     // The throttle is also set to 1 when cruise disengages.
@@ -311,7 +311,7 @@ bool CEEngine::EngageCruise(bool engage, bool instant)
     Notify(INotify::ENGINE_CRUISE_STATE_CHANGED, &code);
     m_CruiseRampElapsed = 0.0f;
     Wakeup();
-    return m_CruiseActive != 0;
+    return m_CruiseActive;
 }
 
 // Notify once for each nozzle removed from the destroyed group.
@@ -392,7 +392,7 @@ float CEEngine::GetCruisePowerDraw() const
 // Retail: 0x06295a10
 bool CEEngine::IsCruiseEngaged() const
 {
-    return m_CruiseActive != 0;
+    return m_CruiseActive;
 }
 
 // Retail: 0x062961d0

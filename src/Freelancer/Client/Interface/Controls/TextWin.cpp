@@ -170,7 +170,7 @@ void TextWinProjectPoint(Vector const* world, float* outX, float* outY)
     float x = 0.0f;
     float y = 0.0f;
     float z = 0.0f;
-    if (AsCamera(Win3DGetCamera())->Project(&x, &y, &z, world) == 0)
+    if (!AsCamera(Win3DGetCamera())->Project(&x, &y, &z, world))
     {
         x = 0.0f;
         y = 0.0f;

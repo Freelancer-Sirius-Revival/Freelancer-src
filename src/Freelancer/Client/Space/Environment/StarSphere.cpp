@@ -1809,8 +1809,7 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
 
         // Project takes the untransformed position, not m_ViewPos.
         SunEffectBody* const body = m_SunBody;
-        if ((unsigned char)camera->Project(&this->m_ScreenX, &this->m_ScreenY,
-                                                       &m_ScreenDepth, &localPos) == 0)
+        if (!camera->Project(&this->m_ScreenX, &this->m_ScreenY, &m_ScreenDepth, &localPos))
         {
             // Off screen. Only an ordered m_CoronaOcclusion < 1 goes on; then every corona slot
             // goes through ApproachAlpha(1.0, m_Dt / glow fade in, m_Dt / glow fade out, 1.0),

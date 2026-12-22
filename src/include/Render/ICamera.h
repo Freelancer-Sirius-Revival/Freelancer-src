@@ -47,9 +47,10 @@ struct ICamera : IDAComponent
     // value the caller sees is wider than a float: double here.
     virtual double DACOM_API GetXScaleOverNear() = 0;
     virtual double DACOM_API GetYScaleOverNear() = 0;
-    // Projects the world point to screen x, y and depth.
-    virtual int DACOM_API Project(float* outX, float* outY, float* outZ,
-                                  const Vector* world) = 0;
+    // Projects the world point to screen x, y and depth; false, with nothing written, for a point
+    // nearer than the near plane.
+    virtual bool DACOM_API Project(float* outX, float* outY, float* outZ,
+                                   const Vector* world) = 0;
     // The world direction through the screen point.
     virtual void DACOM_API Unproject(Vector* outWorld3, float screenX, float screenY) = 0;
     // Sphere against the frustum; answers a SphereClass.
@@ -58,12 +59,12 @@ struct ICamera : IDAComponent
     virtual const Transform* DACOM_API GetViewTransform() = 0;
     // Project into one vector: calls Project and returns its result, which the HUD target code
     // tests.
-    virtual int DACOM_API ProjectVec(Vector* out3, const Vector* world) = 0;
+    virtual bool DACOM_API ProjectVec(Vector* out3, const Vector* world) = 0;
     // The camera velocity.
     virtual void GetVelocity(Vector* out3) = 0;
-    // CSpaceCamera sets "fovx", "fovy", "znear" or "zfar". The room camera has SetPosition(Vector*)
-    // in this place.
-    virtual int SetProperty(char const* key, char const* value) = 0;
+    // CSpaceCamera sets "fovx", "fovy", "znear" or "zfar" and returns false for another key. The
+    // room camera has SetPosition(Vector*) in this place.
+    virtual bool SetProperty(char const* key, char const* value) = 0;
 
     // A copy of the camera's placement: GetOrientation, then GetPosition.
     Transform GetTransform()

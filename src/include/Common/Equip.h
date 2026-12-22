@@ -174,7 +174,7 @@ struct INotify
         NOT_ENOUGH_POWER            = 0xf,
         // CEShield::RemGen: the dominant generator archetype changed; param = nullptr.
         SHIELD_GENERATOR_SET_CHANGED = 0x10,
-        // CEShield::ActivateInternal sends &m_Online (1 online, 0 offline).
+        // CEShield::ActivateInternal param = &m_Online, a bool.
         SHIELD_ONLINE_STATE_CHANGED  = 0x11,
         // CEShield::SetHitPoints: the relative health dropped to or below m_OfflineThreshold
         // while functioning; param = nullptr.

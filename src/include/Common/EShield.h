@@ -149,7 +149,7 @@ public:
     Archetype::CShieldGeneratorArchetype* GetDominantGenArch() const { return m_DominantGenArch; }
 
 private:
-    unsigned char m_Online;
+    bool m_Online;
     float m_CurrentHitPoints;         // returned by GetHitPoints()
     double m_OfflineEndTime;          // compared against Timing::GetGlobalTime()
     // The original has a copy of the constructor's missionFlag here; nothing reads it.

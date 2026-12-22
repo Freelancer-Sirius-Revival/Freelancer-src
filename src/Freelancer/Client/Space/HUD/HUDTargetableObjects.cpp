@@ -719,7 +719,7 @@ bool CHUDTargetableObjects::ProjectContact(Vector const* world, float radius, Ve
     float const negViewZ = -viewLocal.z;
     float const zNear = camera->GetZNear();
     bool onScreen = false;
-    if (zNear <= negViewZ && camera->ProjectVec(outScreen, world) != 0)
+    if (zNear <= negViewZ && camera->ProjectVec(outScreen, world))
     {
         // Any clamp into the surface means "off screen". z is zeroed either way.
         int const maxX = (int)g_RenderSurfaceWidth - 1;
@@ -2047,7 +2047,7 @@ void CHUDTargetableObjects::DrawWaypointArrow(HUDContactRecord const* record)
     float screenX = 0.0f;
     float screenY = 0.0f;
     float screenZ = 0.0f;
-    if ((AsCamera(Win3DGetCamera())->Project(&screenX, &screenY, &screenZ, &arrowPos) & 0xff) == 0)
+    if (!AsCamera(Win3DGetCamera())->Project(&screenX, &screenY, &screenZ, &arrowPos))
         return;
     int cursorX = 0;
     int cursorY = 0;

@@ -385,7 +385,7 @@ public:
     BaseWatcher const& GetOwnerWatcher() const { return m_OwnerWatcher; }
     pub::AI::CContentCallback* GetContentCbPtr() const { return m_ContentCbPtr; }
     unsigned GetContentCbCreationType() const { return m_ContentCbCreationType; }
-    unsigned char GetAllowUserSteering() const { return m_AllowUserSteering; }
+    bool GetAllowUserSteering() const { return m_AllowUserSteering; }
     DockingPortStatus GetDockingPortStatus() const { return m_DockingPortStatus; }
     CBehavior* const* GetBehaviorDispatchTable() const { return m_BehaviorDispatchTable; }
 
@@ -464,7 +464,7 @@ private:
     NotificationNode* m_NotificationQueueHead;
     int m_NotificationCount;
     float m_TurnSensitivity;
-    unsigned char m_AllowUserSteering;
+    bool m_AllowUserSteering;
     unsigned char m_DockingPortFlag;
     DockingPortStatus m_DockingPortStatus;
     // Nonzero skips UpdateBehaviorTick. The constructor zeroes it; OnEvent's EVENT_OBJECT_DYING

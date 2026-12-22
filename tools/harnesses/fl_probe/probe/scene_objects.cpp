@@ -348,7 +348,7 @@ float g_CameraRestoreXform[12] = {};
 float g_CameraRestoreHalfFov = 0.0f;  // the camera's half angle while a camera step's fov is set
 
 // The camera's SetProperty (ICamera vtable slot 19) with "fovx" and the full angle.
-using FnCameraSetProperty = int(__fastcall*)(void* self, void* edx, const char* key, const char* value);
+using FnCameraSetProperty = bool(__fastcall*)(void* self, void* edx, const char* key, const char* value);
 
 void SetCameraHalfFovGuarded(void* camera, float halfFovDeg) {
     char value[32];

@@ -209,7 +209,7 @@ namespace
         }
 
         // Retail: 0x066fddc0
-        virtual int DACOM_API Project(float* outX, float* outY, float* outZ, const Vector* world)
+        virtual bool DACOM_API Project(float* outX, float* outY, float* outZ, const Vector* world)
         {
             return m_Inner->Project(outX, outY, outZ, world);
         }

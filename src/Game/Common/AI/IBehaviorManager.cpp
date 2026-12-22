@@ -108,7 +108,7 @@ IBehaviorManager::IBehaviorManager(IObjRW* owner)
     // The notification queue: the self-linked sentinel node and a zero count.
     InitNotificationQueue();
 
-    m_AllowUserSteering = 1;
+    m_AllowUserSteering = true;
     m_DockingPortFlag = 0;
     m_DockingPortStatus = DOCKING_PORT_STATUS_NONE;
     m_TickSuppressedFlag = 0;
@@ -1218,7 +1218,7 @@ void IBehaviorManager::UpdatePlayerControlState(int behaviorStatus)
         SetCurrentBehavior((int)m_DefaultBehaviorIndex, true, nullptr);
 
     // Defaults, overwritten below.
-    m_AllowUserSteering = 1;
+    m_AllowUserSteering = true;
     m_DockingPortFlag = 0;
     m_DockingPortStatus = DOCKING_PORT_STATUS_NONE;
 
@@ -1227,7 +1227,7 @@ void IBehaviorManager::UpdatePlayerControlState(int behaviorStatus)
         return;
 
     CBehavior* const active = m_BehaviorDispatchTable[m_CurrentBehaviorIndex];
-    m_AllowUserSteering = active->AllowUserSteering() ? 1 : 0;
+    m_AllowUserSteering = active->AllowUserSteering();
     if (behaviorStatus == BEHAVIOR_UPDATE_BUSY || m_LockManeuversByte != 0)
         m_DockingPortFlag = 1;
 

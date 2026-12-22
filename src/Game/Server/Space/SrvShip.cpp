@@ -718,7 +718,7 @@ int CSrvShip::ToggleCruise(bool engage, bool instant, int sourceClient)
         // test.
         if (engine == nullptr)
             return OBJ_RESULT_REFUSED;
-        if (engine->GetCruiseActive() != (unsigned char)engage)
+        if (engine->IsCruiseEngaged() != engage)
         {
             changed = true;
             if (engage && sourceClient == 0)
@@ -756,11 +756,11 @@ int CSrvShip::ToggleThrusters(bool activate, int sourceClient)
         // test.
         if (engine == nullptr)
             return OBJ_RESULT_REFUSED;
-        unsigned char const cruiseActive = static_cast<CEEngine*>(engine)->GetCruiseActive();
+        bool const cruiseActive = static_cast<CEEngine*>(engine)->IsCruiseEngaged();
         bool const engineActive = engine->IsActive();
         if (sourceClient == 0 && activate)
         {
-            if (cruiseActive != 0)
+            if (cruiseActive)
                 return OBJ_RESULT_REFUSED;
             if (!engineActive)
             {

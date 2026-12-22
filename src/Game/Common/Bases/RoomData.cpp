@@ -225,7 +225,7 @@ void RoomData::ReadSetScript(char const* relPath)
                 continue;
             }
             // A prop of the room category is the room's main prop as well.
-            int const category = PetalInterfaceDatabase::GetCategory(categoryName);
+            PetalCategory const category = PetalInterfaceDatabase::GetCategory(categoryName);
             if (category == PETAL_CATEGORY_ROOM)
                 roomMain = true;
             char const* loadout = ThornGetUserString(engine, index, "loadout");
@@ -1110,7 +1110,7 @@ void RoomData::AddSetScriptLight(unsigned long id, Csys const& frame,
 
 // Copy the strings the prop needs after ReadSetScript releases the script engine.
 // Retail: 0x062759b0
-void RoomData::AddSetScriptProp(char const* templateObject, char const* name, int category,
+void RoomData::AddSetScriptProp(char const* templateObject, char const* name, PetalCategory category,
                                    Csys const& frame, bool litAmbient, bool litDynamic, bool fog,
                                    bool roomMain, unsigned char lightGroup, signed char layer,
                                    unsigned long renderType, char const* loadout,

@@ -84,7 +84,7 @@ namespace
         float screenY = 0.0f;
         float screenZ = 0.0f;
         Vector point = arrowPos;
-        if ((AsCamera(Win3DGetCamera())->Project(&screenX, &screenY, &screenZ, &point) & 0xff) == 0)
+        if (!AsCamera(Win3DGetCamera())->Project(&screenX, &screenY, &screenZ, &point))
             return false;
         int cursorX = 0;
         int cursorY = 0;

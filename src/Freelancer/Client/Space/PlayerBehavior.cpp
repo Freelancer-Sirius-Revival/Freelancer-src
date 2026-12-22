@@ -361,7 +361,7 @@ void UpdateMouseFlightDirection()
     bool suppressMouseFlight = false;
     if (shipBehavior != nullptr)
     {
-        suppressMouseFlight = (shipBehavior->GetAllowUserSteering() == 0);
+        suppressMouseFlight = !shipBehavior->GetAllowUserSteering();
     }
 
     // The cinematic letterbox, or riding a tradelane, forces the reset path below regardless of

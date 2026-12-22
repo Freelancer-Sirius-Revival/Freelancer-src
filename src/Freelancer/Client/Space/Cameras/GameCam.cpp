@@ -1146,14 +1146,14 @@ void CameraOrientFromForwardAndUp(Matrix* out, Matrix const* m, const Vector* up
 }
 
 // Forwards to the base setter and, when it accepted a "fovx" or "fovy", re-caches the resulting
-// half-angle into m_BaseHalfFovXDeg. Returns 0 without doing anything else when the base
+// half-angle into m_BaseHalfFovXDeg. Returns false without doing anything else when the base
 // refused the key.
 // Retail: 0x0051b3f0
-int CGameCamera::SetProperty(char const* key, char const* value)
+bool CGameCamera::SetProperty(char const* key, char const* value)
 {
     // The base (called directly) decides whether the key is known.
-    if (CSpaceCamera::SetProperty(key, value) == 0)
-        return 0;
+    if (!CSpaceCamera::SetProperty(key, value))
+        return false;
 
     // Only the two fov keys re-cache the resting angle, read back through the virtual
     // GetHalfFovXDeg() (which no concrete class overrides).
@@ -1162,7 +1162,7 @@ int CGameCamera::SetProperty(char const* key, char const* value)
         m_BaseHalfFovXDeg = AsCamera(this)->GetHalfFovXDeg();
     }
 
-    return 1;
+    return true;
 }
 
 char const* CGameCamera::GetName()

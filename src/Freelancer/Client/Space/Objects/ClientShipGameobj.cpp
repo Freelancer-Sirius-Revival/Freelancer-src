@@ -1593,7 +1593,7 @@ int CClientShipGameobj::ToggleCruise(bool engage, bool instant, int sourceClient
         return OBJ_RESULT_NOT_FOUND;
 
     // Engaging from this client first stops the thrusters.
-    if ((engine->GetCruiseActive() != 0) != engage)
+    if (engine->IsCruiseEngaged() != engage)
     {
         changed = true;
         if (engage && local)
@@ -1628,7 +1628,7 @@ int CClientShipGameobj::ToggleThrusters(bool activate, int sourceClient)
         ObjectCast<CEqObj>(m_Object, CObject::CLASS_SHIP)->GetEquipManager().FindFirst(EQUIP_TYPE_ENGINE);
     if (engine == nullptr)
         return OBJ_RESULT_REFUSED;
-    bool const cruise = static_cast<CEEngine*>(engine)->GetCruiseActive() != 0;
+    bool const cruise = static_cast<CEEngine*>(engine)->IsCruiseEngaged();
     bool const engineActive = engine->IsActive();
     if (local)
     {

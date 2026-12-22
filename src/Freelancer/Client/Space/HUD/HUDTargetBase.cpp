@@ -591,7 +591,7 @@ int* HUDProjectScreenRect(int* outRect4, Vector const* a, Vector const* b)
 
     int left = 0;
     int top = 0;
-    if (camera->Project(&x, &y, &z, a) != 0)
+    if (camera->Project(&x, &y, &z, a))
     {
         left = (int)x;
         top = (int)y;
@@ -599,7 +599,7 @@ int* HUDProjectScreenRect(int* outRect4, Vector const* a, Vector const* b)
 
     int right = 0;
     int bottom = 0;
-    if (camera->Project(&x, &y, &z, b) != 0)
+    if (camera->Project(&x, &y, &z, b))
     {
         right = (int)x;
         bottom = (int)y;

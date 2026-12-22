@@ -966,9 +966,9 @@ namespace
             break;
         case SHIELD_ONLINE_STATE_CHANGED:
         {
-            // *(bool*)param and a rebuilt sound -> played at the shield's world position.
-            unsigned char const* const flag = static_cast<unsigned char const*>(param);
-            if (*flag != 0 && m_RebuiltSound != nullptr)
+            // Online and a rebuilt sound -> played at the shield's world position.
+            bool const online = *static_cast<bool const*>(param);
+            if (online && m_RebuiltSound != nullptr)
             {
                 CliShieldPlayAt(m_RebuiltSound, CliShieldWorldFrame(m_Equip)->translation);
             }

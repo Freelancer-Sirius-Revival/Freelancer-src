@@ -517,7 +517,7 @@ void RoomLightInfo::Destroy()
 RoomPropInfo::RoomPropInfo()
     : TemplateName(nullptr)
     , Name(nullptr)
-    , Category(-1)
+    , Category(PETAL_CATEGORY_NONE)
     , LitAmbient(true)
     , LitDynamic(true)
     , Fog(true)
@@ -564,7 +564,7 @@ void RoomPropInfo::Clear()
     // The strings are dropped, not freed (Destroy() frees them).
     TemplateName = nullptr;
     Name = nullptr;
-    Category = -1;
+    Category = PETAL_CATEGORY_NONE;
     Frame.SetIdentity();
     LitAmbient = true;
     LitDynamic = true;

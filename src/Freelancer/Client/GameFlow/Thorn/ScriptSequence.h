@@ -29,7 +29,7 @@ struct GFScriptEntry
     IScriptEngine* Engine;
     char* ScriptFile;        // malloc'd
     Csys Frame;
-    int Kind;                // a ScriptEntryKind (GFScriptSequence::NextEntryIndex)
+    ScriptEntryKind Kind;    // read by GFScriptSequence::NextEntryIndex
 };
 
 struct GFScriptSequence
@@ -42,10 +42,10 @@ struct GFScriptSequence
     // m_Name = malloc copy of name.
     void SetName(char const* name);
     // Append a script: file, kind, frame; the engine loaded from the file when none is given.
-    void AddScript(char const* file, int kind, Csys const* frame, IScriptEngine* scriptEngine);
+    void AddScript(char const* file, ScriptEntryKind kind, Csys const* frame, IScriptEngine* scriptEngine);
     // m_OfferType, m_OfferID, m_OfferKind and the two text blocks.
-    void SetDialog(int offerType, int offerID, pub::Controller::MissionOfferKind offerKind, FmtStr const& dialogName,
-                   FmtStr const& dialogDescription);
+    void SetDialog(CharacterDialogType offerType, int offerID, pub::Controller::MissionOfferKind offerKind,
+                   FmtStr const& dialogName, FmtStr const& dialogDescription);
     // Play: the setup (Setup), the first script, active.
     void Play();
     // Start entry index.
@@ -121,7 +121,7 @@ private:
     bool OfferHasOnlyAcceptBranch() const;
     void ShowOfferDialog(bool singleButton);
     void CloseDialog(CNNOfferDialog*& dialog, bool& shown);
-    int FindNextBranchEntry(int branch) const;
+    int FindNextBranchEntry(ScriptEntryKind branch) const;
     // Repeat the current entry while waiting for a choice or the server's reply.
     int NextEntryIndex() const;
 
@@ -177,10 +177,10 @@ private:
     int m_Count;
     int m_Current;                   // -1 = none
     bool m_Active;
-    // SetDialog's first argument, the behavior's CharacterDialogType: picks the CNNOfferDialog
+    // SetDialog's first argument, from the behavior: picks the CNNOfferDialog
     // type and text (ShowOfferDialog); a mission is the multiplayer group offer (OnOfferAnswer /
     // NextEntryIndex).
-    int m_OfferType;
+    CharacterDialogType m_OfferType;
     int m_OfferID;                   // IServer::MissionResponse offer id (OnOfferAnswer)
     pub::Controller::MissionOfferKind m_OfferKind;
     FmtStr m_DialogName;            // the offer text of a bribe, a mission, an info offer

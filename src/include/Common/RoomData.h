@@ -9,6 +9,7 @@
 #pragma once
 
 #include "Common/FLIDMaker.h"
+#include "Common/PetalInterfaceDatabase.h"
 #include "Render/D3DLight8.h"
 
 #include "Exports.h"
@@ -249,12 +250,12 @@ struct COMMON_API RoomPropInfo
     // CRoomRuntime::LoadProps uses them to create each enabled CObjectProp.
     char const* TemplateName;       // the entity's TemplateName (the archetype / PetalDB nickname)
     char const* Name;           // the entity's Name
-    int Category;               // PetalInterfaceDatabase::GetCategory("category")
+    PetalCategory Category;     // PetalInterfaceDatabase::GetCategory("category")
     Csys Frame;                 // the entity's position and orientation
     bool LitAmbient;           // LIT_AMBIENT
     bool LitDynamic;           // LIT_DYNAMIC
     bool Fog;                  // no "nofog" user property
-    bool RoomMain;             // "hardpoint" user property, or category 0
+    bool RoomMain;             // "hardpoint" user property, or PETAL_CATEGORY_ROOM
     unsigned char LightGroup;   // the entity's light group
     unsigned char Layer;        // the entity's sort group
     unsigned RenderType;        // ThornGetRenderType of the entity
@@ -443,7 +444,7 @@ private:
                               ThornLightProperties const* props, unsigned char type);
     // The parameters in RoomPropInfo field order.
     // retail: add_set_script_Prop
-    void AddSetScriptProp(char const* templateObject, char const* name, int category,
+    void AddSetScriptProp(char const* templateObject, char const* name, PetalCategory category,
                              Csys const& frame, bool litAmbient, bool litDynamic, bool fog,
                              bool roomMain, unsigned char lightGroup, signed char layer,
                              unsigned long renderType, char const* loadout,

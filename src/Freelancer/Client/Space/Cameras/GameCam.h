@@ -47,7 +47,7 @@ struct CGameCamera : CSpaceCamera
 {
     ~CGameCamera() = default;
     void GetVelocity(Vector* out3) override;
-    int SetProperty(char const* key, char const* value) override;
+    bool SetProperty(char const* key, char const* value) override;
     virtual void ScaleEnvironmentEffects();
     virtual char const* GetName();
     virtual void Attach(IObjRW* object);

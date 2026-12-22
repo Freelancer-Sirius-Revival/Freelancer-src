@@ -743,14 +743,14 @@ double DACOM_API CSpaceCamera::GetYScaleOverNear()
 
 // Reject points closer than the near plane without writing any output coordinates.
 // Retail: 0x0040ff50
-int DACOM_API CSpaceCamera::Project(float* outX, float* outY, float* outZ, const Vector* world)
+bool DACOM_API CSpaceCamera::Project(float* outX, float* outY, float* outZ, const Vector* world)
 {
     Vector local;
     MathEngineCached(s_CameraMathEngine)->InverseTransform(local, WorldXform, *world);
 
     // Only -ZNear >= z (ordered) projects; a point exactly on the near plane does.
     if (!(-ZNear >= local.z))
-        return 0;
+        return false;
 
     // invZ stays unrounded; each coordinate is rounded once.
     const double invZ = -1.0 / (double)local.z;
@@ -759,7 +759,7 @@ int DACOM_API CSpaceCamera::Project(float* outX, float* outY, float* outZ, const
     *outY = (float)((double)local.y * YScale * invZ +
                                ScreenCenterY);
     *outZ = -local.z;
-    return 1;
+    return true;
 }
 
 // Return the world-space direction scaled to reach the near plane.
@@ -853,7 +853,7 @@ const Transform* DACOM_API CSpaceCamera::GetViewTransform()
 }
 
 // Retail: 0x0040f4f0
-int DACOM_API CSpaceCamera::ProjectVec(Vector* outXYZ, const Vector* world)
+bool DACOM_API CSpaceCamera::ProjectVec(Vector* outXYZ, const Vector* world)
 {
     // Project() through the virtual call.
     return Project(&outXYZ->x, &outXYZ->y, &outXYZ->z, world);
@@ -865,10 +865,10 @@ void CSpaceCamera::GetVelocity(Vector* out)
     *out = {0.0f, 0.0f, 0.0f};
 }
 
-// The base SetProperty ("fovx" / "fovy" / "znear" / "zfar"; nonzero when the key was one of
+// The base SetProperty ("fovx" / "fovy" / "znear" / "zfar"; true when the key was one of
 // them). CGameCamera::SetProperty calls this body directly, not through the virtual call.
 // Retail: 0x0040f5f0
-int CSpaceCamera::SetProperty(char const* key, char const* value)
+bool CSpaceCamera::SetProperty(char const* key, char const* value)
 {
     if (_stricmp(key, "fovx") == 0)
     {
@@ -887,7 +887,7 @@ int CSpaceCamera::SetProperty(char const* key, char const* value)
         RebuildPlaneY(tanYStored);
         // ViewDirty is NOT raised here: changing the projection does not invalidate the cached
         // VIEW matrix.
-        return 1;
+        return true;
     }
 
     if (_stricmp(key, "fovy") == 0)
@@ -905,22 +905,22 @@ int CSpaceCamera::SetProperty(char const* key, char const* value)
         HalfFovXDeg = TangentToDegrees(tanX / SpaceCameraHorPlusScale(this));
         RebuildPlaneX(tanXStored);
         RebuildPlaneY(tanYStored);
-        return 1;
+        return true;
     }
 
     // No rebuild: neither near nor far takes part in the plane maths.
     if (_stricmp(key, "znear") == 0)
     {
         ZNear = (float)atof(value);
-        return 1;
+        return true;
     }
     if (_stricmp(key, "zfar") == 0)
     {
         ZFar = (float)atof(value);
-        return 1;
+        return true;
     }
 
-    return 0;
+    return false;
 }
 
 // Retail: 0x004bdd40

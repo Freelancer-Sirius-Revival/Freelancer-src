@@ -492,7 +492,7 @@ void CRoomRuntime::LoadProps()
         PropData data;
         data.TemplateObject = record->TemplateName;
         data.Name = record->Name;
-        data.Type = (PetalCategory)record->Category;
+        data.Type = record->Category;
         data.Pos = record->Frame.Pos;
         data.Orient = record->Frame.Orient;
         data.Loadout = record->Loadout;
@@ -1034,7 +1034,7 @@ namespace
     // count is re-read from the room after every sequence, hence the reference.
     void PlayRoomSceneList(CRoomRuntime* runtime, char* const* paths,
                            bool const* soundsUseFade, int const& count, bool findable,
-                           int kind, bool loop)
+                           ScriptEntryKind kind, bool loop)
     {
         for (int index = 0; index < count; ++index)
         {

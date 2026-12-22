@@ -45,7 +45,7 @@ namespace
     }
 
     // DACOM stricmp.
-    int ObjectTableCategory(char const* valueName)
+    PetalCategory ObjectTableCategory(char const* valueName)
     {
         if (CallDacomStricmp(valueName, "room") == 0)
             return PETAL_CATEGORY_ROOM;
@@ -77,7 +77,7 @@ void PetalInterfaceDatabase::Destroy()
 
 // Display names are case-sensitive. ObjectTableCategory handles the shorter INI keys.
 // Retail: 0x0631c750
-int __cdecl PetalInterfaceDatabase::GetCategory(char const* name)
+PetalCategory __cdecl PetalInterfaceDatabase::GetCategory(char const* name)
 {
     if (name == nullptr || name[0] == '\0')
         return PETAL_CATEGORY_NONE;
@@ -105,8 +105,8 @@ int __cdecl PetalInterfaceDatabase::GetCategory(char const* name)
 // the temporary flag. The first record under a nickname stays. Category is used as an index
 // with no range test.
 // Retail: 0x0631c870
-void PetalInterfaceDatabase::AddRecord(int category, char const* nickname, char const* mesh,
-                                        char** extraNames, int extraCount)
+void PetalInterfaceDatabase::AddRecord(PetalCategory category, char const* nickname, char const* mesh,
+                                       char** extraNames, int extraCount)
 {
     PetalRecord record;
     record.NicknameID = CreateID(nickname);
@@ -122,7 +122,7 @@ void PetalInterfaceDatabase::AddRecord(int category, char const* nickname, char 
 // No range test of Category.
 // Retail: 0x0631cb40
 PetalInterfaceDatabase::PetalRecord const* PetalInterfaceDatabase::FindRecord(
-    int category, unsigned long nicknameID) const
+    PetalCategory category, unsigned long nicknameID) const
 {
     std::map<unsigned, PetalRecord>::const_iterator it =
         m_Categories[category].find(nicknameID);
@@ -153,7 +153,7 @@ void PetalInterfaceDatabase::LoadFromINI(char const* relPath)
         while (reader.ReadValue())
         {
             char const* valueName = reader.GetNamePtr();
-            int category = ObjectTableCategory(valueName);
+            PetalCategory const category = ObjectTableCategory(valueName);
             if (category == PETAL_CATEGORY_NONE)
             {
                 g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Invalid category '%s' in petal database file %s\n",

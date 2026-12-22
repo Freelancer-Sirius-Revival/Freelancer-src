@@ -549,7 +549,7 @@ void CSpaceApp::LoadCamerasINI()
         {
             const char* const name = reader.GetNamePtr();
             const char* const value = reader.GetValueString();
-            if (AsCamera(camera)->SetProperty(name, value) == 0)
+            if (!AsCamera(camera)->SetProperty(name, value))
             {
                 g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: [%s] unknown property '%s = %s'",
                       __FILE__, __LINE__,

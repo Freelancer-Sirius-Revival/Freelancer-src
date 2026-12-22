@@ -20,7 +20,7 @@
 // Equipment/Equipment Cart/Prop.
 // ---------------------------------------------------------------------------
 
-enum PetalCategory
+enum PetalCategory : int
 {
     PETAL_CATEGORY_ROOM = 0,
     PETAL_CATEGORY_SPACESHIP = 1,
@@ -48,7 +48,7 @@ public:
     void LoadFromINI(char const* relPath);  // retail: load_from_ini
     void Destroy();  // retail: destroy
 
-    static int __cdecl GetCategory(char const* name);  // retail: get_category
+    static PetalCategory __cdecl GetCategory(char const* name);  // retail: get_category
     // A petal record, nested in the database. NicknameID is the map key copied in; AddRecord
     // only feeds the nickname to CreateID and drops the text. Mesh is the record's own copy
     // of the ini value; readers take c_str(). Extras are StringAlloc(name, true).
@@ -60,13 +60,13 @@ public:
     };
 
     // retail: find_record
-    PetalRecord const* FindRecord(int category, unsigned long nicknameID) const;
+    PetalRecord const* FindRecord(PetalCategory category, unsigned long nicknameID) const;
 
 private:
     // The fourth parameter is char**, not a pointer-to-const array.
     // retail: add_record
-    void AddRecord(int category, char const* nickname, char const* mesh, char** extraNames,
-                    int extraCount);
+    void AddRecord(PetalCategory category, char const* nickname, char const* mesh,
+                   char** extraNames, int extraCount);
 
     std::map<unsigned, PetalRecord> m_Categories[PETAL_CATEGORY_COUNT];
 };

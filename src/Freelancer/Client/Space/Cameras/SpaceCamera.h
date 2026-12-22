@@ -40,13 +40,13 @@ struct CSpaceCamera : ICamera
     float DACOM_API GetAspect() override;
     double DACOM_API GetXScaleOverNear() override;
     double DACOM_API GetYScaleOverNear() override;
-    int DACOM_API Project(float* outX, float* outY, float* outZ, const Vector* worldPoint) override;
+    bool DACOM_API Project(float* outX, float* outY, float* outZ, const Vector* worldPoint) override;
     void DACOM_API Unproject(Vector* outWorld3, float screenX, float screenY) override;
     int DACOM_API ClassifySphere(const Vector* center, float radius) override;
     const Transform* DACOM_API GetViewTransform() override;
-    int DACOM_API ProjectVec(Vector* out3, const Vector* worldPoint) override;
+    bool DACOM_API ProjectVec(Vector* out3, const Vector* worldPoint) override;
     void GetVelocity(Vector* out3) override;
-    int SetProperty(char const* key, char const* value) override;
+    bool SetProperty(char const* key, char const* value) override;
 
     void MarkViewDirty() { ViewDirty = true; }
     // Row 0 of the cached view minus Shear times row 2, and the view position's x likewise:

@@ -985,7 +985,7 @@ void CCharacterObject::OnHotspotEnter(unsigned long /*cookie*/, int const* /*poi
             }
             else
             {
-                unsigned const kind = behavior->DialogType;
+                CharacterDialogType const kind = (CharacterDialogType)behavior->DialogType;
                 if (kind == DIALOG_BLOWOFF)
                     cursor = "talk_blowoff";
                 else if (kind == DIALOG_BRIBE)
@@ -1295,11 +1295,10 @@ void StartCharacterBehaviorScript(CCharacterObject* character, CRoomRuntime* roo
         char const* const file = behavior->ScriptFiles[index];
         if (file == nullptr || file[0] == '\0')
             continue;
-        sequence->AddScript(file, (int)behavior->ScriptKinds[index], &frame,
-                            nullptr);
+        sequence->AddScript(file, (ScriptEntryKind)behavior->ScriptKinds[index], &frame, nullptr);
     }
 
-    sequence->SetDialog((int)behavior->DialogType, (int)behavior->OfferID,
+    sequence->SetDialog((CharacterDialogType)behavior->DialogType, (int)behavior->OfferID,
                         (pub::Controller::MissionOfferKind)behavior->OfferKind, behavior->NameFmtStr,
                         behavior->DescFmtStr);
 

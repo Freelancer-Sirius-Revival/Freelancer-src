@@ -173,7 +173,7 @@ CEShield::CEShield(CEqObj* ownerObj, unsigned short equipID, Archetype::CShieldA
                    bool missionFlag)
     : CAttachedEquip(EQUIP_TYPE_SHIELD, ownerObj, equipID, archObj, missionFlag)
 {
-    m_Online = 0;
+    m_Online = false;
     m_CurrentHitPoints = 0.0f;
     m_OfflineEndTime = 0.0;
     m_Gens = new std::vector<CEShieldGenerator*>();
@@ -246,7 +246,7 @@ bool CEShield::GetEquipDesc(EquipDesc& desc) const
 bool CEShield::IsFunctioning() const
 {
     // CEquip::IsFunctioning plus m_Online.
-    return IsActive() && !IsDisabled() && !IsDestroyed() && m_Online != 0;
+    return IsActive() && !IsDisabled() && !IsDestroyed() && m_Online;
 }
 
 // Reactivation requires the delay to expire, health above the threshold and no intruders.
@@ -267,21 +267,21 @@ bool CEShield::CanActivate() const
 // Retail: 0x0629cad0
 bool CEShield::ActivateInternal(bool on)
 {
-    if (m_Online == (unsigned char)on)
-        return m_Online != 0;
+    if (m_Online == on)
+        return m_Online;
 
     if (GetAttachment() != nullptr)
     {
         GetAttachment()->EnableCollisions(on);
         if (m_IntruderChecker != nullptr)
             PhySys::SetCollisionStatePhantom(m_IntruderChecker->GetPhantom(), !on);
-        m_Online = on ? 1 : 0;
+        m_Online = on;
         Notify(INotify::SHIELD_ONLINE_STATE_CHANGED, &m_Online);
-        return m_Online != 0;
+        return m_Online;
     }
     g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", __FILE__, __LINE__,
           "Tried to change change activation state on non-connected shield.");
-    return m_Online != 0;
+    return m_Online;
 }
 
 // An active shield can remain offline while it rebuilds. The return value reports activation.
@@ -295,7 +295,7 @@ bool CEShield::Activate(bool on)
             ActivateInternal(true);
         return true;
     }
-    if (m_Online != 0)
+    if (m_Online)
         ActivateInternal(false);
     return false;
 }
@@ -352,13 +352,13 @@ bool CEShield::Connect(char const* hpName)
     // No attachment or owner test.
     CObject* physicsOwner = GetAttachment()->GetPhysicsOwner();
     physicsOwner->FlagPartAsShield(physicsOwner->InstToPart(GetAttachment()->GetRootIndex()));
-    GetAttachment()->EnableCollisions(m_Online != 0);
+    GetAttachment()->EnableCollisions(m_Online);
 
     if (m_IntruderChecker != nullptr)
     {
         // As in AttachIntruderChecker.
         m_IntruderChecker->Attach(this);
-        PhySys::SetCollisionStatePhantom(m_IntruderChecker->GetPhantom(), m_Online == 0);
+        PhySys::SetCollisionStatePhantom(m_IntruderChecker->GetPhantom(), !m_Online);
     }
 
     // Publish the shield's physical sphere as the root instance's local-space extent. The
@@ -389,7 +389,7 @@ void CEShield::AttachIntruderChecker()
     if (m_IntruderChecker != nullptr)
     {
         m_IntruderChecker->Attach(this);
-        PhySys::SetCollisionStatePhantom(m_IntruderChecker->GetPhantom(), m_Online == 0);
+        PhySys::SetCollisionStatePhantom(m_IntruderChecker->GetPhantom(), !m_Online);
     }
 }
 

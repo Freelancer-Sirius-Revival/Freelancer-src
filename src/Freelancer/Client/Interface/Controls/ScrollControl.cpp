@@ -163,13 +163,11 @@ namespace
         xform.translation.z += offset.z;
     }
 
-    // Through the Win3D camera; only the low byte of the result is tested.
+    // Through the Win3D camera.
     bool ProjectToScreen(Vector const& world, Vector* outScreen)
     {
         ICamera* const camera = AsCamera(Win3DGetCamera());
-        return (unsigned char)(
-                   camera->Project(&outScreen->x, &outScreen->y, &outScreen->z,
-                                   &world)) != 0;
+        return camera->Project(&outScreen->x, &outScreen->y, &outScreen->z, &world);
     }
 
     bool RayHits(Vector const& halfExtents, Transform const& xform, Vector const* ray)

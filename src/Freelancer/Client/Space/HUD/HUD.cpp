@@ -134,7 +134,7 @@ namespace
             return true;
 
         IBehaviorManager* const behavior = ship->GetBehaviorInterface();
-        bool const steeringAllowed = behavior == nullptr || behavior->GetAllowUserSteering() != 0;
+        bool const steeringAllowed = behavior == nullptr || behavior->GetAllowUserSteering();
         if (static_cast<CShip*>(ship)->IsUsingTradelane() || IsLetterboxVisible())
             return false;
         return steeringAllowed;

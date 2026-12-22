@@ -906,7 +906,7 @@ void CHUDTarget::DrawViewObject()
         where = WatchedObject(m_ViewObject)->GetPosition();
     }
     Vector screen;
-    if (AsCamera(&m_ViewCamera)->ProjectVec(&screen, &where) == 0)
+    if (!AsCamera(&m_ViewCamera)->ProjectVec(&screen, &where))
     {
         return;
     }
@@ -2316,7 +2316,7 @@ void CHUDTarget::NextHardpointScreenPos(Vector* outScreen)
 
     ICamera* const camera = AsCamera(&m_ViewCamera);
     Vector const worldPoint = {world.x, world.y, world.z};
-    if (camera->ProjectVec(outScreen, &worldPoint) == 0)
+    if (!camera->ProjectVec(outScreen, &worldPoint))
     {
         // Off screen: the camera's screen centre.
         outScreen->x = m_ViewCamera.ScreenCenterX;

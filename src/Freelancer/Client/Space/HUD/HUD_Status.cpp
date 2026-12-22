@@ -1163,7 +1163,7 @@ void CHUD_Status::UpdateDockingCaption()
         return;
     }
 
-    if (behavior->GetAllowUserSteering() == 0 && !ship->IsUsingTradelane() &&
+    if (!behavior->GetAllowUserSteering() && !ship->IsUsingTradelane() &&
         behavior->GetDockingPortStatus() != 0)
     {
         m_SpecialModeText->SetProperty(TEXT_PROP_SET_IDS, IDS_DOCKING, 0);
@@ -1467,7 +1467,7 @@ bool CHUD_Status::IsLootInReach()
     {
         return false;
     }
-    if (behavior->GetAllowUserSteering() == 0)
+    if (!behavior->GetAllowUserSteering())
     {
         return false;
     }

@@ -149,8 +149,6 @@ protected:
 
 public:
     std::vector<ExhaustNozzleInfo> const& NozzleInfos() const { return m_Nozzles; }
-    // The raw cruise flag; IsCruiseEngaged tests it for nonzero.
-    unsigned char GetCruiseActive() const { return m_CruiseActive; }
 
 private:
     // One entry per exhaust nozzle hardpoint found at construction. The entries of a destroyed
@@ -171,6 +169,6 @@ private:
     // -g_CruiseDisruptTime; it then counts up to 0 while cruise is off, or on through the charge
     // while cruise is engaged.
     float m_CruiseChargeTimeElapsed;
-    // Nonzero while cruise is engaged, also while it charges.
-    unsigned char m_CruiseActive;
+    // Set while cruise is engaged, also while it charges.
+    bool m_CruiseActive;
 };

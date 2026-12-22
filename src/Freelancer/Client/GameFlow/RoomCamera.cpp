@@ -281,7 +281,7 @@ double DACOM_API CRoomCamera::GetYScaleOverNear()
 
 // Write pixel coordinates and positive depth only for points on or beyond the near plane.
 // Retail: 0x005568b0
-int DACOM_API CRoomCamera::Project(float* outX, float* outY, float* outZ, const Vector* world)
+bool DACOM_API CRoomCamera::Project(float* outX, float* outY, float* outZ, const Vector* world)
 {
     // The world point in camera space.
     CI3DMathEngine* math = LightsCameraMath();
@@ -290,7 +290,7 @@ int DACOM_API CRoomCamera::Project(float* outX, float* outY, float* outZ, const 
 
     // Fails when -near < z or the compare is unordered.
     if (!(-m_ZNear >= local.z))
-        return 0;
+        return false;
 
     const double k = -1.0 / (double)local.z;
     *outX = (float)(((double)local.x * m_XScale * k + m_Viewport[VIEWPORT_LEFT]) +
@@ -298,7 +298,7 @@ int DACOM_API CRoomCamera::Project(float* outX, float* outY, float* outZ, const 
     *outY = (float)(((double)local.y * m_YScale * k + m_Viewport[VIEWPORT_TOP]) +
                                m_HalfHeight);
     *outZ = -local.z;
-    return 1;
+    return true;
 }
 
 // Return a world-space offset from the eye to the near plane at the given pixel.
@@ -408,10 +408,10 @@ const Transform* DACOM_API CRoomCamera::GetViewTransform()
     return &m_View;
 }
 
-int DACOM_API CRoomCamera::ProjectVec(Vector* /*Out3*/, const Vector* /*World*/)
+bool DACOM_API CRoomCamera::ProjectVec(Vector* /*Out3*/, const Vector* /*World*/)
 {
-    // A stub. The int return only follows the shared header; nothing calls this override.
-    return 0;
+    // A stub the room camera does not use.
+    return false;
 }
 
 void CRoomCamera::GetVelocity(Vector* /*Out3*/)
@@ -419,10 +419,10 @@ void CRoomCamera::GetVelocity(Vector* /*Out3*/)
     // A stub the room camera does not use.
 }
 
-int CRoomCamera::SetProperty(char const* /*Key*/, char const* /*Value*/)
+bool CRoomCamera::SetProperty(char const* /*Key*/, char const* /*Value*/)
 {
     // A stub the room camera does not use.
-    return 0;
+    return false;
 }
 
 void DACOM_API CRoomCamera::Slot20()

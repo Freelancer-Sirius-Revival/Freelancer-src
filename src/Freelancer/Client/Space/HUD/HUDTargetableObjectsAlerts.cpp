@@ -146,7 +146,7 @@ void CHUDTargetableObjects::CollectLeadMarkers()
         // ordered, or above the last pixel) is skipped.
         IObjRW* const objRW = gameobj;
         Vector screen = {0.0f, 0.0f, 0.0f};
-        if ((camera->ProjectVec(&screen, &objRW->GetPosition()) & 0xff) == 0)
+        if (!camera->ProjectVec(&screen, &objRW->GetPosition()))
             continue;
         bool clamped = false;
         if (screen.x < 0.0f)

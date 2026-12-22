@@ -470,7 +470,7 @@ void CClientSolarGameobj::Notify(Event code, void* param)
         CSimple const* const simple = ObjectCast<CSimple>(obj, CObject::CLASS_SOLAR);
         if ((simple->GetType() & OBJ_TRADELANE_RING) != 0)
             TradeLaneActive =
-                TradeLaneSolarLaneSwitch(this, *static_cast<unsigned char const*>(param));
+                TradeLaneSolarLaneSwitch(this, *static_cast<bool const*>(param));
     }
     CClientEquippedObj::Notify(code, param);
 }

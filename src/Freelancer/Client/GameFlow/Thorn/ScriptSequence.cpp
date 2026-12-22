@@ -191,7 +191,7 @@ GFScriptSequence::GFScriptSequence()
       m_Count(0),
       m_Current(NO_CURRENT_ENTRY),
       m_Active(false),
-      m_OfferType(0),
+      m_OfferType(DIALOG_BLOWOFF),
       m_OfferID(0),
       m_OfferKind(pub::Controller::MISSION_OFFER_CONTROLLER),
       m_OfferShown(false),
@@ -254,7 +254,7 @@ void GFScriptSequence::SetName(char const* name)
 // The old file string is not freed. The Gameflow arrival caption's delay takes the script's
 // duration. There is no check against m_Capacity: a 33rd script writes past the 32 entries.
 // Retail: 0x00454eb0
-void GFScriptSequence::AddScript(char const* file, int kind, Csys const* frame,
+void GFScriptSequence::AddScript(char const* file, ScriptEntryKind kind, Csys const* frame,
                                   IScriptEngine* scriptEngine)
 {
     GFScriptEntry& entry = m_Entries[m_Count];
@@ -274,9 +274,9 @@ void GFScriptSequence::AddScript(char const* file, int kind, Csys const* frame,
 }
 
 // Retail: 0x00454f30
-void GFScriptSequence::SetDialog(int offerType, int offerID, pub::Controller::MissionOfferKind offerKind,
-                                 FmtStr const& dialogName,
-                                  FmtStr const& dialogDescription)
+void GFScriptSequence::SetDialog(CharacterDialogType offerType, int offerID,
+                                 pub::Controller::MissionOfferKind offerKind,
+                                 FmtStr const& dialogName, FmtStr const& dialogDescription)
 {
     m_OfferType = offerType;
     m_OfferID = offerID;
@@ -295,8 +295,8 @@ void GFScriptSequence::Play()
     m_Active = true;
 }
 
-// The fade is forced on when a location to move to is set and this is the last entry. Kind 1
-// opens the offer dialog (ShowOfferDialog), kind 4 the info box.
+// The fade is forced on when a location to move to is set and this is the last entry. An
+// offer entry opens the offer dialog (ShowOfferDialog), an info entry the info box.
 // Retail: 0x00454fb0
 void GFScriptSequence::StartEntry(int index)
 {
@@ -564,7 +564,7 @@ bool GFScriptSequence::OfferHasOnlyAcceptBranch() const
     bool hasAccept = false;
     for (int index = m_Current + 1; index < m_Count; ++index)
     {
-        int const kind = m_Entries[index].Kind;
+        ScriptEntryKind const kind = m_Entries[index].Kind;
         if (kind == SCRIPT_ENTRY_DECLINE)
             return false;
         if (kind == SCRIPT_ENTRY_ACCEPT || kind == SCRIPT_ENTRY_INFO)
@@ -730,11 +730,11 @@ CCharacterObject* GFScriptSequence::FindCharacter(char const* charName) const
 
 // Skip scripts for the other outcomes. A plain entry rejoins the common sequence.
 // Retail: 0x00455f50
-int GFScriptSequence::FindNextBranchEntry(int branch) const
+int GFScriptSequence::FindNextBranchEntry(ScriptEntryKind branch) const
 {
     for (int index = m_Current + 1; index < m_Count; ++index)
     {
-        int const kind = m_Entries[index].Kind;
+        ScriptEntryKind const kind = m_Entries[index].Kind;
         if (kind == SCRIPT_ENTRY_PLAIN || kind == branch)
             return index;
         if (branch == SCRIPT_ENTRY_ACCEPT && kind == SCRIPT_ENTRY_INFO)
@@ -746,7 +746,7 @@ int GFScriptSequence::FindNextBranchEntry(int branch) const
 // Retail: 0x00455fc0
 int GFScriptSequence::NextEntryIndex() const
 {
-    int const kind = m_Entries[m_Current].Kind;
+    ScriptEntryKind const kind = m_Entries[m_Current].Kind;
     switch (kind)
     {
     case SCRIPT_ENTRY_PLAIN:
@@ -808,7 +808,7 @@ bool GFScriptSequence::Update(int ms)
             break;
         }
 
-        int const kind = m_Entries[m_Current].Kind;
+        ScriptEntryKind const kind = m_Entries[m_Current].Kind;
         if (kind == SCRIPT_ENTRY_OFFER || kind == SCRIPT_ENTRY_INFO)
             m_Skip = false;
         StartEntry(m_Current);

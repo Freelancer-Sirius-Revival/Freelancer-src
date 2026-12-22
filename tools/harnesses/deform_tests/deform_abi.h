@@ -646,13 +646,13 @@ namespace abi
         virtual float __stdcall GetAspect() ABI_UNEXPECTED("ICamera::GetAspect")
         virtual double __stdcall GetXScaleOverNear() ABI_UNEXPECTED("ICamera::GetXScaleOverNear")
         virtual double __stdcall GetYScaleOverNear() ABI_UNEXPECTED("ICamera::GetYScaleOverNear")
-        virtual int __stdcall Project(float*, float*, float*, const Vector*) ABI_UNEXPECTED("ICamera::Project")
+        virtual bool __stdcall Project(float*, float*, float*, const Vector*) ABI_UNEXPECTED("ICamera::Project")
         virtual void __stdcall Unproject(Vector*, float, float) ABI_UNEXPECTED_VOID("ICamera::Unproject")
         virtual int __stdcall ClassifySphere(const Vector*, float) ABI_UNEXPECTED("ICamera::ClassifySphere")
         virtual const Transform* __stdcall GetViewTransform() ABI_UNEXPECTED("ICamera::GetViewTransform")
-        virtual int __stdcall ProjectVec(Vector*, const Vector*) ABI_UNEXPECTED("ICamera::ProjectVec")
+        virtual bool __stdcall ProjectVec(Vector*, const Vector*) ABI_UNEXPECTED("ICamera::ProjectVec")
         virtual void GetVelocity(Vector*) ABI_UNEXPECTED_VOID("ICamera::GetVelocity")
-        virtual int SetProperty(char const*, char const*) ABI_UNEXPECTED("ICamera::SetProperty")
+        virtual bool SetProperty(char const*, char const*) ABI_UNEXPECTED("ICamera::SetProperty")
     };
 
     struct IRenderer2 : IDAComponent
