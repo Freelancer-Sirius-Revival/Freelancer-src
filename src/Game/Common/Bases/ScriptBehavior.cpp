@@ -11,9 +11,41 @@
 #include "Common/ScriptBehavior.h"
 #include "Common/CmnMisc.h"
 
-// ============================================================================
-// ScriptBehavior
-// ============================================================================
+// Helpers local to this file.
+namespace
+{
+    // The fields that a behavior and its description have in common. The strings are copied.
+    template <typename Source>
+    void CopySettings(ScriptBehavior& to, Source const& from)
+    {
+        to.ApplySpatial = from.ApplySpatial;
+        to.Autoplay = from.Autoplay;
+        to.GenericScript = from.GenericScript;
+        to.RelocateLocationID = from.RelocateLocationID;
+        to.StartRoomLocationID = from.StartRoomLocationID;
+        to.BindSingleCharacter = from.BindSingleCharacter;
+
+        to.IDArrayCount = from.IDArrayCount;
+        for (int i = 0; i < to.IDArrayCount; ++i)
+        {
+            to.IDArray[i] = from.IDArray[i];
+            MallocStrcpy(&to.StringArray[i], from.StringArray[i]);
+        }
+
+        to.ScriptCount = from.ScriptCount;
+        for (int i = 0; i < to.ScriptCount; ++i)
+        {
+            MallocStrcpy(&to.ScriptFiles[i], from.ScriptFiles[i]);
+            to.ScriptKinds[i] = from.ScriptKinds[i];
+        }
+
+        to.DialogType = from.DialogType;
+        to.OfferID = from.OfferID;
+        to.OfferKind = from.OfferKind;
+        to.NameFmtStr = from.NameFmtStr;
+        to.DescFmtStr = from.DescFmtStr;
+    }
+}
 
 // The string slots (StringArray[i] / ScriptFiles[i]) own MallocStrcpy / MarshalBuffer::GetString
 // heap copies that MallocStrfree releases. Only the first IDArrayCount entries of StringArray
@@ -51,32 +83,7 @@ ScriptBehavior& ScriptBehavior::operator=(ScriptBehavior const& other)
     Destroy();
     BehaviorID = other.BehaviorID;
     LocationID = other.LocationID;
-    ApplySpatial = other.ApplySpatial;
-    Autoplay = other.Autoplay;
-    GenericScript = other.GenericScript;
-    RelocateLocationID = other.RelocateLocationID;
-    StartRoomLocationID = other.StartRoomLocationID;
-    BindSingleCharacter = other.BindSingleCharacter;
-
-    IDArrayCount = other.IDArrayCount;
-    for (int i = 0; i < IDArrayCount; ++i)
-    {
-        IDArray[i] = other.IDArray[i];
-        MallocStrcpy(&StringArray[i], other.StringArray[i]);
-    }
-
-    ScriptCount = other.ScriptCount;
-    for (int i = 0; i < ScriptCount; ++i)
-    {
-        MallocStrcpy(&ScriptFiles[i], other.ScriptFiles[i]);
-        ScriptKinds[i] = other.ScriptKinds[i];
-    }
-
-    DialogType = other.DialogType;
-    OfferID = other.OfferID;
-    OfferKind = other.OfferKind;
-    NameFmtStr = other.NameFmtStr;
-    DescFmtStr = other.DescFmtStr;
+    CopySettings(*this, other);
     RTCID = other.RTCID;
     return *this;
 }
@@ -145,32 +152,7 @@ void ScriptBehavior::Init(CharacterBehaviorDescription const& desc)
     Destroy();
     BehaviorID = -1;
     LocationID = (unsigned)desc.LocationID;
-    ApplySpatial = desc.ApplySpatial;
-    Autoplay = desc.Autoplay;
-    GenericScript = desc.GenericScript;
-    RelocateLocationID = desc.RelocateLocationID;
-    StartRoomLocationID = desc.StartRoomLocationID;
-    BindSingleCharacter = desc.BindSingleCharacter;
-
-    IDArrayCount = desc.IDArrayCount;
-    for (int i = 0; i < IDArrayCount; ++i)
-    {
-        IDArray[i] = desc.IDArray[i];
-        MallocStrcpy(&StringArray[i], desc.StringArray[i]);
-    }
-
-    ScriptCount = desc.ScriptCount;
-    for (int i = 0; i < ScriptCount; ++i)
-    {
-        MallocStrcpy(&ScriptFiles[i], desc.ScriptFiles[i]);
-        ScriptKinds[i] = desc.ScriptKinds[i];
-    }
-
-    DialogType = desc.DialogType;
-    OfferID = desc.OfferID;
-    OfferKind = desc.OfferKind;
-    NameFmtStr = desc.NameFmtStr;
-    DescFmtStr = desc.DescFmtStr;
+    CopySettings(*this, desc);
     RTCID = desc.RtcID;
 }
 
