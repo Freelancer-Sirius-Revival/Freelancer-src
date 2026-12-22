@@ -1,5 +1,4 @@
-// The byte sizes of the parts of a Direct3D flexible vertex format (FVF) and the vertex stride
-// they add up to.
+// The sizes in bytes of the parts of a Direct3D vertex format (FVF).
 //
 // Retail: one copy per module.
 
@@ -7,14 +6,13 @@
 
 #include <d3d9types.h>
 
-// The two-bit texture coordinate sizes start at bit 16. Shift counts wrap at 32.
+// Each texture set has two bits, starting at bit 16.
 constexpr unsigned long TEXCOORD_SIZE_FIRST_BIT = 16;
 constexpr unsigned long TEXCOORD_SIZE_BITS = 2;
 constexpr unsigned long TEXCOORD_SIZE_MASK = 0x3;
 constexpr int FVF_SHIFT_COUNT_MASK = 0x1F;
 
-// Seven floats for XYZB4 (and XYZB5), four for XYZRHW, three for XYZ, else 0. The XYZB1..XYZB3
-// position types are not told apart.
+// D3DFVF_XYZB1 to XYZB3 count as XYZ, XYZB5 as XYZB4.
 inline unsigned long FvfPositionSize(unsigned long fvf)
 {
     if ((fvf & D3DFVF_XYZB4) == D3DFVF_XYZB4)
@@ -31,7 +29,6 @@ inline unsigned long FvfNormalSize(unsigned long fvf)
     return (fvf & D3DFVF_NORMAL) != 0 ? 3 * sizeof(float) : 0;
 }
 
-// Diffuse and specular, one D3DCOLOR each.
 inline unsigned long FvfColorSize(unsigned long fvf)
 {
     unsigned long size = 0;
@@ -42,8 +39,6 @@ inline unsigned long FvfColorSize(unsigned long fvf)
     return size;
 }
 
-// The texture-coordinate sets (count in bits 8..11), each of the size its two-bit code at bit
-// 16 + 2 * set gives: two, three, four or one float.
 inline unsigned long FvfTexSize(unsigned long fvf)
 {
     unsigned long size = 0;
@@ -62,7 +57,7 @@ inline unsigned long FvfTexSize(unsigned long fvf)
         case D3DFVF_TEXTUREFORMAT4:
             size += 4 * sizeof(float);
             break;
-        default: // D3DFVF_TEXTUREFORMAT1
+        default:
             size += sizeof(float);
             break;
         }

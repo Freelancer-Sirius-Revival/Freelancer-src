@@ -1,5 +1,4 @@
-// D3DLight8, the Direct3D 8 light record (D3DLIGHT8) as the engine lights, Thorn's light
-// entities and the room lights hold it.
+// The Direct3D 8 light record for code that does not include the Direct3D headers.
 //
 // Exists only in this project.
 
@@ -9,20 +8,20 @@
 
 #include <cstddef>
 
-// D3DLIGHT8: 0x68 bytes.
+// Same layout as D3DLIGHT8.
 struct D3DLight8
 {
-    int Type;               // +0x00 1 point, 2 spot, 3 directional
-    float Diffuse[4];       // +0x04
-    float Specular[4];      // +0x14
-    float Ambient[4];       // +0x24
-    Vector Position;        // +0x34
-    Vector Direction;       // +0x40
-    float Range;            // +0x4C
-    float Falloff;          // +0x50
-    float Attenuation[3];   // +0x54 constant, linear and quadratic factor
-    float Theta;            // +0x60
-    float Phi;              // +0x64
+    int Type;               // 1 point, 2 spot, 3 directional
+    float Diffuse[4];
+    float Specular[4];
+    float Ambient[4];
+    Vector Position;
+    Vector Direction;
+    float Range;
+    float Falloff;
+    float Attenuation[3];   // constant, linear, quadratic
+    float Theta;
+    float Phi;
 };
 
 static_assert(sizeof(D3DLight8) == 0x68, "D3DLIGHT8 is 0x68 bytes");

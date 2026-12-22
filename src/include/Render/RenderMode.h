@@ -1,34 +1,31 @@
-// RenderMode, the display mode the render pipeline's SelectMode / CreateBuffers take and
-// CreateBuffers / GetModeBlob hand back (RP8's mode record).
+// The display mode for SelectMode and CreateBuffers.
 //
 // Exists only in this project.
 
 #pragma once
 
-// A mode listed by GetDisplayModeEnum.
 struct PipelineDisplayMode
 {
     unsigned int Index;
     int Width;
     int Height;
     int RefreshRate;
-    int Format;  // TextureFormatIndex
+    int Format;
 };
 
 struct RenderMode
 {
-    int ModeIndex;    // an adapter mode index; < 0 lets CreateBuffers select one
-    int RefreshRate;  // the client passes 60; the pipeline does not read it
+    int ModeIndex;    // a negative index lets CreateBuffers search
+    int RefreshRate;  // not used
     int Width;
     int Height;
-    int ColorBpp;     // colour bits per pixel, -1 = the display's
-    int DepthBpp;     // depth bits, -1 = any
-    int StencilBpp;   // stencil bits
-    int Interval;     // present interval, 0 = immediate
-    int BufferCount;  // front and back buffers
-    // True: full screen flips through BufferCount - 1 back buffers, windowed presents
-    // with a vsync copy when Interval is set; CreateBuffers writes back true for a flip or copy
-    // swap effect.
+    int ColorBpp;     // -1 for that of the display
+    int DepthBpp;     // -1 for as many as ColorBpp
+    int StencilBpp;
+    int Interval;     // 0 presents at once
+    int BufferCount;  // with the front buffer
+    // True: full screen flips the buffers, a window waits for the vertical blank when Interval is
+    // not 0.
     bool SwapFlip;
     unsigned char Fullscreen;
 };

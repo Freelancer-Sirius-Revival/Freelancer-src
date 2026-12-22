@@ -1,17 +1,13 @@
-// Image, surface, texture and HRESULT helpers for the Direct3D 9 pipeline: surface loading and
-// conversion, image info, texture and cube texture creation from file data, surface saving, and
-// HRESULT names.
-//
-// Replaces the D3DX and DxErr calls, so RP9 needs no D3DX9.
+// Loads, converts and saves images and textures and names HRESULT codes. It replaces D3DX.
 
 #pragma once
 
 #include "SDK/D3D8Min.h"
 
-// Unknown codes share a buffer overwritten by the next unknown code.
+// The name of an unknown code is valid until the next unknown code.
 const char* Rp9HrToString(HRESULT hr);
 
-// srcPitch counts bytes. srcRect is required and a null dstRect covers the entire surface.
+// srcPitch is in bytes. dstRect can be null for the whole surface; srcRect cannot.
 HRESULT Rp9LoadSurfaceFromMemory(IDirect3DSurface9* dstSurface,
                                  const PALETTEENTRY* dstPalette,
                                  const RECT* dstRect,
@@ -44,13 +40,13 @@ HRESULT Rp9LoadSurfaceFromFileInMemory(IDirect3DSurface9* dstSurface,
                                        D3DCOLOR colorKey,
                                        _D3DXIMAGE_INFO* srcInfo);
 
-// The caller owns the returned texture reference, even for a partial DDS mip chain.
+// The caller releases the texture. It is returned also when the file has too few mip levels.
 HRESULT Rp9CreateTextureFromFileInMemory(IDirect3DDevice9* device,
                                          LPCVOID srcData,
                                          UINT srcDataSize,
                                          IDirect3DTexture9** outTexture);
 
-// Accepts square DDS cube maps. The caller releases the returned reference.
+// Only square DDS cube maps. The caller releases the texture.
 HRESULT Rp9CreateCubeTextureFromFileInMemory(IDirect3DDevice9* device,
                                              LPCVOID srcData,
                                              UINT srcDataSize,

@@ -1,12 +1,5 @@
-// Private copies of the two Direct3D 8 structures that leave the pipeline as data: the adapter
-// identifier (D3DADAPTER_IDENTIFIER8) and the device caps (D3DCAPS8).
-//
-// IRenderPipeline::GetDeviceInfo hands out the adapter record with these two in their D3D8 shape,
-// and the hardware-quirk database reads its "Caps" keys at D3DCAPS8 offsets.
-// d3d8types.h cannot be included next to d3d9types.h, so the layouts are re-declared from the
-// DirectX 8.1 SDK and pinned with static_asserts. They are filled from the D3D9 structures.
-//
-// The Direct3D 9 build needs D3D8-shaped records that d3d8types.h cannot supply.
+// D3DADAPTER_IDENTIFIER8 and D3DCAPS8 of the DirectX 8.1 SDK. d3d8types.h cannot be included next
+// to d3d9types.h, and the callers of GetDeviceInfo and the hardware database need these layouts.
 
 #pragma once
 
@@ -16,7 +9,6 @@
 
 #pragma pack(push, 4)
 
-// D3DADAPTER_IDENTIFIER8 (MAX_DEVICE_IDENTIFIER_STRING = 512 in both SDKs).
 struct Rp9Identifier8
 {
     char Driver[512];
@@ -30,7 +22,6 @@ struct Rp9Identifier8
     DWORD WHQLLevel;
 };
 
-// D3DCAPS8. Member names are the SDK's, so code written against D3DCAPS8 reads unchanged.
 struct Rp9Caps8
 {
     D3DDEVTYPE DeviceType;
@@ -118,9 +109,7 @@ static_assert(offsetof(Rp9Caps8, MaxPrimitiveCount) == 0xB4, "Caps8 MaxPrimitive
 static_assert(offsetof(Rp9Caps8, PixelShaderVersion) == 0xCC, "Caps8 PixelShaderVersion");
 static_assert(offsetof(Rp9Caps8, MaxPixelShaderValue) == 0xD0, "Caps8 MaxPixelShaderValue");
 
-// D3DCAPS9 starts with the D3DCAPS8 member list unchanged (PixelShader1xMaxValue is the renamed
-// MaxPixelShaderValue); Rp9Caps8FromCaps9 copies that prefix and then rewrites the bits whose
-// meaning moved (see RP9.cpp).
+// Rp9Caps8FromCaps9 copies the start of D3DCAPS9, which has the same members.
 static_assert(offsetof(D3DCAPS9, RasterCaps) == 0x24, "D3DCAPS9 prefix RasterCaps");
 static_assert(offsetof(D3DCAPS9, MaxTextureBlendStages) == 0x94, "D3DCAPS9 prefix stages");
 static_assert(offsetof(D3DCAPS9, PixelShader1xMaxValue) == 0xD0, "D3DCAPS9 prefix end");

@@ -1,5 +1,4 @@
-// Slot numbers of the renderer and batched-material interfaces, and
-// thin call wrappers over IRenderPipeline.
+// Functions that call the render pipeline with the caller's types.
 //
 // Retail: rp8.dll.
 
@@ -10,12 +9,9 @@
 
 static const int RENDERER_GET_EXTENTS = 4;
 
-// IBatchedMaterial::Teardown. The shadow material's Teardown calls it on the queried
-// IBatchedMaterial; the backdrop and cloak materials call Bind.
 static const int BATCHED_SLOT7 = 7;
 static const int BATCHED_SLOT8 = 8;
 
-// Ordinary virtual calls on IRenderPipeline.
 inline Genresult PipelineQueryDeviceAbility(IRenderPipeline* pipeline, unsigned long index,
                                             unsigned long* out)
 {
@@ -47,7 +43,6 @@ inline Genresult PipelineSetRenderState(IRenderPipeline* pipeline, D3DRENDERSTAT
     return pipeline->SetRenderState(state, (int)value);
 }
 
-// GetRenderState takes an int*, so the value goes through a local int.
 inline Genresult PipelineGetRenderState(IRenderPipeline* pipeline, D3DRENDERSTATETYPE state,
                                          unsigned long* out)
 {
@@ -57,7 +52,6 @@ inline Genresult PipelineGetRenderState(IRenderPipeline* pipeline, D3DRENDERSTAT
     return result;
 }
 
-// pipeline must not be null.
 inline Genresult PipelineSetTextureStageState(IRenderPipeline* pipeline, unsigned long stage,
                                                unsigned long type, unsigned long value)
 {
@@ -81,7 +75,6 @@ inline Genresult PipelineSetTextureStageTexture(IRenderPipeline* pipeline, unsig
     return pipeline->SetTextureStageTexture((int)stage, handle);
 }
 
-// The second argument is the 4x4 UV matrix.
 inline Genresult PipelineSetTextureStageTransform(IRenderPipeline* pipeline, unsigned long stage,
                                                    const float* matrix16)
 {
@@ -93,9 +86,7 @@ inline Genresult PipelineVerifyState(IRenderPipeline* pipeline)
     return pipeline->VerifyState();
 }
 
-// Render-state and texture-stage-state tables: the first dword is the first state or type,
-// then pairs of value and next state or type; a next of 0 ends the table. The tables are
-// constants.
+// A table is a list of state and value; the state 0 ends it.
 inline void PipelineApplyRsTable(IRenderPipeline* pipeline, const unsigned long* table)
 {
     unsigned long state = table[0];

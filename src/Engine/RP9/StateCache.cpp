@@ -1,6 +1,4 @@
-// The render pipeline's state caches: the light manager with its light records, index pool
-// and dirty list, the render-state cache, the transform cache, the device-state caches and
-// the stream cache. The classes are declared in RP9Internal.h.
+// The caches of the render pipeline: lights, render states, transforms, texture stages and streams.
 //
 // Retail: rp8.dll, Src\RenderPipeline\StateCache.cpp.
 
@@ -18,22 +16,16 @@
 // Constants local to this file.
 namespace
 {
-    // The D3D light indices the pool holds at start, and the indices it grows by when all are
-    // handed out.
     constexpr unsigned int LIGHT_INDEX_POOL_INITIAL_SIZE = 0x40;
     constexpr unsigned int LIGHT_INDEX_POOL_GROWTH = 0x10;
-    // Rp9LightRecord::D3DIndex of a record without a D3D light index.
     constexpr int NO_LIGHT_INDEX = -1;
-    // Rp9LightRecord::Generation of a record that was never queued.
     constexpr long LIGHT_NEVER_QUEUED = -1;
-    // Rp9RenderStateEntry::Generation of a state that was never queued.
     constexpr unsigned long RENDER_STATE_NEVER_QUEUED = 0xFFFFFFFF;
 } // namespace
 
 // Types and helpers local to this file.
 namespace
 {
-    // IDirect3DDevice8::GetTextureStageState with a D3D8 type number.
     HRESULT Rp9GetStageState(IDirect3DDevice9* device, DWORD stage, unsigned long d3D8Type,
                              DWORD* out)
     {
@@ -43,9 +35,6 @@ namespace
         return device->GetTextureStageState(stage, (D3DTEXTURESTAGESTATETYPE)(d3D8Type), out);
     }
 
-    // IDirect3DDevice8::SetRenderState with a D3D8 state number. States D3D9 kept are sent as
-    // they are (same numbers, same value encodings, D3DORDER_* = D3DDEGREE_*); the six D3D9
-    // dropped are translated here.
     HRESULT Rp9SendRenderState(IDirect3DDevice9* device, unsigned int d3D8State, unsigned long value,
                                int depthBiasZBits)
     {
@@ -53,36 +42,24 @@ namespace
         {
         case D3D8_RS_LINE_PATTERN:
         case D3D8_RS_Z_VISIBLE:
-            // RP9-GAP: no D3D9 counterpart (D3D9 removed line patterns; ZVISIBLE was already
-            // unsupported by D3D8 drivers). The value lives in the cache only and counts as set.
+            // RP9-GAP: Direct3D 9 has no line patterns and no ZVISIBLE. Only the cache keeps the
+            // value.
             return D3D_OK;
         case D3D8_RS_EDGE_ANTIALIAS:
-            // D3D9 renamed D3DRS_EDGEANTIALIAS to D3DRS_ANTIALIASEDLINEENABLE (both: antialias
-            // lines, BOOL).
             return device->SetRenderState(D3DRS_ANTIALIASEDLINEENABLE, value);
         case D3D8_RS_Z_BIAS:
         {
-            // RP9-GAP (the one approximation): D3D8 ZBIAS is an integer 0..16 whose unit is
-            // driver-defined; D3D9 DEPTHBIAS is a float added to the [0,1] depth. One ZBIAS
-            // step is taken as one step of the depth buffer, 2^-ZBits (16-bit Z: 1/65536,
-            // 24-bit Z: 1/16777216), negated because a larger ZBIAS pulls geometry towards the
-            // viewer while a positive DEPTHBIAS pushes it away. ZBits is the auto depth format's
-            // depth width (m_Mode.DepthBpp, set by CreateBuffers).
+            // RP9-GAP: one step of ZBIAS is taken as one step of the depth buffer. A driver could
+            // choose its own step in Direct3D 8. A larger ZBIAS moves towards the viewer, a larger
+            // DEPTHBIAS away.
             const float bias = (float)(-(double)(LONG)value * ldexp(1.0, -depthBiasZBits));
             return device->SetRenderState(D3DRS_DEPTHBIAS, BitCast<DWORD>(bias));
         }
         case D3D8_RS_SOFTWARE_VERTEX_PROCESSING:
-            // D3D9 moved the switch out of the render states. Like D3D8 it is only meaningful
-            // on a D3DCREATE_MIXED_VERTEXPROCESSING device, which RP9 creates exactly when RP8
-            // does (MIXED_VERTEXPROCESSING in the INI).
-            // RP9-GAP: on a non-mixed device the D3D9 runtime may return a different HRESULT
-            // than D3D8's SetRenderState did; a failure only leaves the cache's device copy
-            // unchanged, as in RP8.
+            // Works only on a device with mixed vertex processing.
             return device->SetSoftwareVertexProcessing(value != 0 ? TRUE : FALSE);
         case D3D8_RS_PATCH_SEGMENTS:
         {
-            // D3D9 replaced D3DRS_PATCHSEGMENTS (float segments per N-patch edge) with
-            // SetNPatchMode(float).
             return device->SetNPatchMode(BitCast<float>(value));
         }
         default:
@@ -90,36 +67,27 @@ namespace
         }
     }
 
-    // ---- light state ----
-    //
-    // One record per light handle. Its destructor (also run by the map's erase) returns the D3D
-    // index to the pool.
+    // The destructor gives the light index back to the pool.
     struct Rp9LightRecord
     {
-        bool Enabled;     // LightEnable state last committed to the device
-        bool WantEnabled; // state asked for by SetLightEnable
-        bool DataDirty;   // Data must be resent with SetLight at the next flush
-        long Generation;            // manager generation the record was queued in
-        int D3DIndex;               // D3D light index from the pool, or NO_LIGHT_INDEX
-        const D3DLIGHT8* Data;      // light data (AddLight passes the handle itself)
+        bool Enabled;     // on the device
+        bool WantEnabled;
+        bool DataDirty;   // Data must be sent again
+        long Generation;            // the flush for which the record was last queued
+        int D3DIndex;               // light number on the device, or NO_LIGHT_INDEX
+        const D3DLIGHT8* Data;      // borrowed
         ~Rp9LightRecord();
     };
 
-    // The three globals in static-initializer order, so they are destroyed in reverse: the map
-    // first (its records hand their indices back to the still-live pool), then the dirty list,
-    // then the pool.
-    // The free-index pool.
+    // The order matters: the records are destroyed first, because they give their indices back to
+    // the pool.
     std::vector<int> s_LightIndexPool(LIGHT_INDEX_POOL_INITIAL_SIZE, 0);
-    // Pool entries handed out, and the next never-used D3D index.
+    // s_LightIndexUsed counts the indices in use; s_LightIndexNext was never used.
     unsigned int s_LightIndexUsed = 0;
     unsigned int s_LightIndexNext = 0;
-    // Records queued for the next flush.
     std::vector<Rp9LightRecord*> s_DirtyLights;
-    // map<handle, record> (keys compared unsigned).
     std::map<unsigned long, Rp9LightRecord> s_LightRecords;
 
-    // Take an index from the pool, growing it by LIGHT_INDEX_POOL_GROWTH (with a warning) when
-    // full.
     // Retail: 0x06d2c553
     int LightIndexAlloc()
     {
@@ -157,7 +125,6 @@ namespace
             LightIndexFree(D3DIndex);
     }
 
-    // The record of a handle, or null.
     Rp9LightRecord* LightFind(unsigned long handle)
     {
         std::map<unsigned long, Rp9LightRecord>::iterator it = s_LightRecords.find(handle);
@@ -166,8 +133,7 @@ namespace
         return &it->second;
     }
 
-    // Queue a record for the next flush once per generation, and only when
-    // its enable state changes or it is on with data to resend.
+    // Queues a light once per flush, when it is switched or when it is on and its data changed.
     // Retail: 0x06d2be34
     void LightQueueDirty(Rp9LightManager* manager, Rp9LightRecord* record)
     {
@@ -194,7 +160,7 @@ void Rp9LightManager::Initialize()
     s_DirtyLights.reserve(LIGHT_INDEX_POOL_INITIAL_SIZE);
 }
 
-// Only a new record borrows the caller's light data. Reusing a handle keeps its existing data.
+// data is borrowed, and only by a new record.
 int Rp9LightManager::FindOrCreate(unsigned long handle, const D3DLIGHT8* data)
 {
     Rp9LightRecord record;
@@ -215,7 +181,6 @@ int Rp9LightManager::FindOrCreate(unsigned long handle, const D3DLIGHT8* data)
     return result.first->second.D3DIndex;
 }
 
-// Leave a hole in the queue so the remaining lights flush in order.
 bool Rp9LightManager::Remove(unsigned long handle)
 {
     std::map<unsigned long, Rp9LightRecord>::iterator it = s_LightRecords.find(handle);
@@ -261,7 +226,7 @@ bool Rp9LightManager::Update(unsigned long handle)
     return true;
 }
 
-// Enabling an unknown light reserves an index even before the caller supplies light data.
+// An unknown light is created without data.
 bool Rp9LightManager::SetEnable(unsigned long handle, int enable)
 {
     Rp9LightRecord* record = LightFind(handle);
@@ -277,7 +242,7 @@ bool Rp9LightManager::SetEnable(unsigned long handle, int enable)
     return true;
 }
 
-// Keep the requested lights across a device reset and mark their stored data for resubmission.
+// For a new device: all lights are sent again.
 void Rp9LightManager::Reset()
 {
     s_DirtyLights.clear();
@@ -297,7 +262,7 @@ void Rp9LightManager::Reset()
     }
 }
 
-// Send changed data before enabling each light. The first failure discards the rest of the queue.
+// The first failure drops the rest of the queue.
 HRESULT Rp9LightManager::Flush(IDirect3DDevice9* device)
 {
     HRESULT result = D3D_OK;
@@ -337,7 +302,6 @@ HRESULT Rp9LightManager::Flush(IDirect3DDevice9* device)
     return result;
 }
 
-// Requested states are deferred until Flush; failed device writes leave Cached unchanged.
 void Rp9RenderStateCache::Initialize()
 {
     for (unsigned int index = 0; index < STATE_COUNT; ++index)
@@ -357,14 +321,11 @@ void Rp9RenderStateCache::ResetGeneration()
     ++m_Generation;
 }
 
-// Returns the requested value even when a later device write fails.
 unsigned long Rp9RenderStateCache::GetPending(unsigned int stateID) const
 {
     return m_Entries[stateID].Pending;
 }
 
-// stateID is a D3D8 number; the device receives its D3D9 translation (Rp9SendRenderState), the
-// cache keeps the D3D8 value.
 HRESULT Rp9RenderStateCache::Apply(IDirect3DDevice9* device, unsigned int stateID,
                                     unsigned long value)
 {
@@ -383,7 +344,7 @@ namespace
     bool s_RsQueueOverflowReported = false;
 } // namespace
 
-// Disabled states ignore requests; the result indicates membership in this generation.
+// False when the state was already queued for this flush or is disabled.
 bool Rp9RenderStateCache::MarkDirty(unsigned int stateID, unsigned long value)
 {
     Rp9RenderStateEntry& entry = m_Entries[stateID];
@@ -409,7 +370,7 @@ bool Rp9RenderStateCache::MarkDirty(unsigned int stateID, unsigned long value)
     return entry.Generation == m_Generation;
 }
 
-// Apply the last value of each state in first-request order. A failed write does not stop the rest.
+// The states are sent in the order of their first request. A failure does not stop the rest.
 void Rp9RenderStateCache::Flush(IDirect3DDevice9* device)
 {
     for (unsigned long index = 0; index < m_DirtyCount; ++index)
@@ -422,7 +383,7 @@ void Rp9RenderStateCache::Flush(IDirect3DDevice9* device)
     ResetGeneration();
 }
 
-// Submitting the transform clears the apply marker. A failed submission can be retried.
+// A failed matrix is sent again with the next call.
 void Rp9TransformCache::Commit(IDirect3DDevice9* device, D3DTRANSFORMSTATETYPE type)
 {
     if (m_Committed)
@@ -433,7 +394,7 @@ void Rp9TransformCache::Commit(IDirect3DDevice9* device, D3DTRANSFORMSTATETYPE t
     m_Committed = hr >= 0;
 }
 
-// Failed device reads return zero and leave the entry invalid for a later retry.
+// Returns zero when the device cannot be read.
 unsigned long Rp9DeviceStateCaches::ReadTextureStageState(IDirect3DDevice9* device,
                                                          unsigned long stage,
                                                          unsigned long type)
@@ -478,7 +439,7 @@ void Rp9StreamCache::SelectIndices(Rp9IB* buffer, unsigned int baseVertex)
     }
 }
 
-// Transpose the rotation and put translation in the last row for Direct3D.
+// Direct3D matrices are transposed.
 void Rp9TransformCache::StoreAffine(const Transform* xform)
 {
     m_Matrix._11 = xform->rotation.e[0][0];

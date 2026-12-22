@@ -1,5 +1,4 @@
-// CDirectX9's vertex and index buffers: the pooled dynamic vertex buffers and the IB and
-// VB slots (create, destroy, resize, copy, lock, select).
+// The vertex and index buffers of the render pipeline and the pool of dynamic vertex buffers.
 //
 // Retail: rp8.dll, Src\RenderPipeline\DX8\rp_dx8.cpp, dx8_index_buffer.h and
 // dx8_vertex_buffer.h.
@@ -15,9 +14,8 @@
 // Constants local to this file.
 namespace
 {
-    // Usage flags of the pooled vertex buffers.
     static const unsigned long VB_POOL_USAGE = D3DUSAGE_DYNAMIC | D3DUSAGE_WRITEONLY;
-    // A pooled vertex buffer holds a multiple of this many vertices.
+    // The size of a pooled buffer is a multiple of this.
     constexpr unsigned int VB_POOL_GROWTH_VERTICES = 0x400;
 } // namespace
 
@@ -35,8 +33,7 @@ void Rp9VB::ReleaseGPU()
     GPU = nullptr;
 }
 
-// The pool entry for fvf; a fresh node with VB_POOL_USAGE and everything else zero when there
-// is none.
+// The new entry has no buffer yet.
 Rp9VB* CDirectX9::FindOrInsertPoolVB(unsigned int fvf)
 {
     Rp9VB fresh = {};
@@ -46,7 +43,6 @@ Rp9VB* CDirectX9::FindOrInsertPoolVB(unsigned int fvf)
     return &inserted.first->second;
 }
 
-// Grow the pooled buffer in blocks of VB_POOL_GROWTH_VERTICES.
 void CDirectX9::GrowPoolVB(Rp9VB* wrapper, unsigned int fvf, unsigned int count)
 {
     if (wrapper->GPU != nullptr && wrapper->Count >= count)
@@ -70,7 +66,6 @@ void CDirectX9::GrowPoolVB(Rp9VB* wrapper, unsigned int fvf, unsigned int count)
         SelectVB(nullptr);
 }
 
-// Every pooled node goes through ReleaseGPU before the pool is emptied.
 void CDirectX9::ReleasePoolVbs()
 {
     std::map<unsigned long, Rp9VB>& pool = m_VBPool;
@@ -79,7 +74,8 @@ void CDirectX9::ReleasePoolVbs()
     pool.clear();
 }
 
-// Ring-buffer offsets count 16-bit indices; outBits is required.
+// Counts are in indices. A dynamic buffer is filled from start to end and then discarded; start is
+// ignored for it.
 HRESULT Rp9IB::LockRange(unsigned int start, unsigned int count, void** outBits,
                            unsigned int* outStart, bool sysLock)
 {
@@ -114,7 +110,6 @@ HRESULT Rp9IB::LockRange(unsigned int start, unsigned int count, void** outBits,
     return hr;
 }
 
-// SCRATCH_IB stands for the inline scratch node m_ScratchIB.
 Rp9IB* CDirectX9::ResolveIBHandle(void* handle)
 {
     if (handle == SCRATCH_IB)
@@ -122,7 +117,7 @@ Rp9IB* CDirectX9::ResolveIBHandle(void* handle)
     return static_cast<Rp9IB*>(handle);
 }
 
-// Even on allocation failure, the caller receives the node added to the index buffer list.
+// *out receives the buffer also when the device could not create it.
 // Retail: 0x06d12d4e
 Genresult DACOM_API CDirectX9::CreateIB(unsigned int count, void** out,
                                         unsigned int flags)
@@ -139,7 +134,6 @@ Genresult DACOM_API CDirectX9::CreateIB(unsigned int count, void** out,
         usage |= D3DUSAGE_DYNAMIC;
     if ((flags & RP_BUFFER_SOFTWARE_PROCESSING) != 0)
         usage |= D3DUSAGE_SOFTWAREPROCESSING;
-    // Cursor is not written here; ResizeIB below zeroes it before anyone reads it.
     Rp9IB* wrapper = new Rp9IB;
     wrapper->Flags = usage | D3DUSAGE_WRITEONLY;
     wrapper->GPU = nullptr;
@@ -147,7 +141,6 @@ Genresult DACOM_API CDirectX9::CreateIB(unsigned int count, void** out,
     wrapper->Next = nullptr;
     wrapper->Prev = nullptr;
     wrapper->Capacity = 0;
-    // Append to the IB list.
     Rp9IBList* list = &m_IBList;
     Rp9IB* oldLast = list->Last;
     list->Last = wrapper;
@@ -165,7 +158,6 @@ Genresult DACOM_API CDirectX9::CreateIB(unsigned int count, void** out,
     return hr;
 }
 
-// handle points at the caller's handle variable.
 // Retail: 0x06d13002
 Genresult DACOM_API CDirectX9::DestroyIB(void** handle)
 {
@@ -176,14 +168,12 @@ Genresult DACOM_API CDirectX9::DestroyIB(void** handle)
                  "destroy_index_buffer() called outside of device lifetime", __FILE__);
         return GR_GENERIC;
     }
-    // *handle is cleared before the null test.
     if (*handle == SCRATCH_IB)
         return GR_GENERIC;
     Rp9IB* wrapper = static_cast<Rp9IB*>(*handle);
     *handle = nullptr;
     if (wrapper == nullptr)
         return GR_GENERIC;
-    // A selected IB is deselected first.
     if (wrapper == m_StreamCache.IndexBuffer)
         SelectIB(nullptr, 0, 0, 0);
     Rp9IBList* list = &m_IBList;
@@ -226,12 +216,11 @@ Genresult DACOM_API CDirectX9::ResizeIB(void* handle, unsigned int count)
     return (Genresult)hr;
 }
 
-// The offset counts indices. A dynamic buffer returns the ring position it used.
+// The offset is in indices. For a dynamic buffer it returns the place that was used.
 // Retail: 0x06d13847
 Genresult DACOM_API CDirectX9::CopyIndices(void* handle, unsigned int* outOffset, const unsigned short* srcData,
                                            unsigned int count)
 {
-    // SCRATCH_IB resolves to the inline scratch IB.
     IDirect3DDevice9* device = m_Device;
     if (device == nullptr)
     {
@@ -244,7 +233,6 @@ Genresult DACOM_API CDirectX9::CopyIndices(void* handle, unsigned int* outOffset
     unsigned int* inOutStart = outOffset;
     void* lockedBits = nullptr;
     unsigned int start = 0;
-    // SWAP_FLAG_USE_SYSLOCK in m_SwapFlags lets the lock take the system lock.
     const HRESULT hr = wrapper->LockRange(*inOutStart, count, &lockedBits, &start,
                                    (m_SwapFlags & SWAP_FLAG_USE_SYSLOCK) != 0);
     if (hr >= 0)
@@ -264,15 +252,12 @@ Genresult DACOM_API CDirectX9::CopyIndices(void* handle, unsigned int* outOffset
 Genresult DACOM_API CDirectX9::LockIB(void* handle, unsigned int* offset, void** out,
                                       unsigned int count)
 {
-    // SCRATCH_IB resolves to the inline scratch IB.
     IDirect3DDevice9* device = m_Device;
     if (device == nullptr)
     {
         Rp9Fdump(FDUMP_WARNING, __LINE__, "WARNING", "lock_ib() called outside of device lifetime", __FILE__);
         return GR_GENERIC;
     }
-    // A null node returns E_FAIL with no dump. Any lock failure, including a missing GPU buffer
-    // and count > Capacity, dumps "ib_lock".
     Rp9IB* wrapper = ResolveIBHandle(handle);
     if (wrapper == nullptr)
         return (Genresult)E_FAIL;
@@ -303,13 +288,12 @@ Genresult DACOM_API CDirectX9::UnlockIB(void* handle)
     return (Genresult)hr;
 }
 
-// Queue the binding for the next draw. Clearing the selection returns E_FAIL.
+// The buffer is bound at the next draw call. Removing the selection returns E_FAIL.
 // Retail: 0x06d13bce
 Genresult DACOM_API CDirectX9::SelectIB(void* handle, unsigned int baseVertexIndex,
                                         unsigned int /*param3*/, unsigned int /*param4*/)
 {
     const unsigned long ready = m_DeviceReady;
-    // The device pointer is not read at all.
     if ((ready & DEVICE_READY_BUFFERS) == 0)
     {
         Rp9Fdump(FDUMP_WARNING, __LINE__, "WARNING",
@@ -368,7 +352,7 @@ Genresult DACOM_API CDirectX9::IsIBValid(void* handle)
     return GR_OK;
 }
 
-// Dynamic requests share one buffer per vertex format and select it immediately.
+// A dynamic buffer is the shared one of its format; it is selected at once.
 Genresult DACOM_API CDirectX9::CreateVB(unsigned int fvf, unsigned int count, void** out,
                                         unsigned int flags)
 {
@@ -378,8 +362,6 @@ Genresult DACOM_API CDirectX9::CreateVB(unsigned int fvf, unsigned int count, vo
         Rp9Fdump(FDUMP_WARNING, __LINE__, "WARNING", "create_vb() called outside of device lifetime", __FILE__);
         return GR_GENERIC;
     }
-    // RP_BUFFER_DYNAMIC: the pooled buffer for fvf, grown when needed (which deselects it when
-    // it was selected) and then selected on stream 0.
     if ((flags & RP_BUFFER_DYNAMIC) != 0)
     {
         Rp9VB* wrapper = FindOrInsertPoolVB(fvf);
@@ -388,7 +370,6 @@ Genresult DACOM_API CDirectX9::CreateVB(unsigned int fvf, unsigned int count, vo
         *out = wrapper;
         return GR_OK;
     }
-    // LockStartVertex is left unset here; ResizeVB zeroes it before use.
     unsigned long usage = 0;
     if ((flags & RP_BUFFER_SOFTWARE_PROCESSING) != 0)
         usage |= D3DUSAGE_SOFTWAREPROCESSING;
@@ -401,7 +382,6 @@ Genresult DACOM_API CDirectX9::CreateVB(unsigned int fvf, unsigned int count, vo
     wrapper->Next = nullptr;
     wrapper->Prev = nullptr;
     wrapper->GPU = nullptr;
-    // Append to the VB list.
     Rp9VBList* list = &m_VBList;
     Rp9VB* oldLast = list->Last;
     list->Last = wrapper;
@@ -412,15 +392,13 @@ Genresult DACOM_API CDirectX9::CreateVB(unsigned int fvf, unsigned int count, vo
     wrapper->Next = nullptr;
     wrapper->Prev = oldLast;
     list->Count += 1;
-    // ResizeVB always returns GR_OK, so there is no failure text here.
     const Genresult hr = ResizeVB(wrapper, fvf, count);
     if ((HRESULT)hr >= 0)
         *out = wrapper;
     return hr;
 }
 
-// The argument points at the caller's handle variable: it is read and cleared before the buffer
-// is torn down.
+// A dynamic buffer belongs to the pool and is not destroyed. The caller's handle is set to null.
 // Retail: 0x06d11db3
 Genresult DACOM_API CDirectX9::DestroyVB(void** handle)
 {
@@ -430,17 +408,14 @@ Genresult DACOM_API CDirectX9::DestroyVB(void** handle)
         Rp9Fdump(FDUMP_WARNING, __LINE__, "WARNING", "destroy_vb() called outside of device lifetime", __FILE__);
         return GR_GENERIC;
     }
-    // SHARED_VB returns GR_OK with the handle untouched.
     if (*handle == SHARED_VB)
         return GR_OK;
     Rp9VB* wrapper = static_cast<Rp9VB*>(*handle);
     *handle = nullptr;
     if (wrapper == nullptr)
         return GR_OK;
-    // A pool buffer (D3DUSAGE_DYNAMIC, created with RP_BUFFER_DYNAMIC) is not destroyed here.
     if ((wrapper->Flags & D3DUSAGE_DYNAMIC) != 0)
         return GR_OK;
-    // A selected VB is deselected first.
     if (wrapper == m_StreamCache.VertexBuffer)
         SelectVB(nullptr);
     Rp9VBList* list = &m_VBList;
@@ -458,12 +433,11 @@ Genresult DACOM_API CDirectX9::DestroyVB(void** handle)
     return GR_OK;
 }
 
-// Discard the old contents. Device allocation failures are logged and still return GR_OK.
+// The contents are lost. Returns GR_OK also when the device could not create the buffer.
 // Retail: 0x06d11f78
 Genresult DACOM_API CDirectX9::ResizeVB(void* handle, unsigned int fvf, unsigned int count)
 {
     IDirect3DDevice9* device = m_Device;
-    // The text is spelled "ressize_vb".
     if (device == nullptr)
     {
         Rp9Fdump(FDUMP_WARNING, __LINE__, "WARNING", "ressize_vb() called outside of device lifetime", __FILE__);
@@ -483,13 +457,12 @@ Genresult DACOM_API CDirectX9::ResizeVB(void* handle, unsigned int fvf, unsigned
         fvf, D3DPOOL_DEFAULT, &wrapper->GPU, nullptr);
     if (hr < 0)
         FdumpHr("create_vb: %s", hr, __LINE__, __FILE__);
-    // The hr is not returned: always 0.
     if (wrapper == m_StreamCache.VertexBuffer)
         SelectVB(nullptr);
     return GR_OK;
 }
 
-// An existing lock stays with the caller. Otherwise the copy takes and releases its own lock.
+// A buffer that the caller has locked stays locked.
 Genresult DACOM_API CDirectX9::CopyVertices(void* handle, unsigned int* outOffset, const RpVertexSrcDesc* src, unsigned int startVertex, unsigned int count)
 {
     Rp9VB* wrapper = static_cast<Rp9VB*>(handle);
@@ -504,8 +477,6 @@ Genresult DACOM_API CDirectX9::CopyVertices(void* handle, unsigned int* outOffse
     if (wrapper == nullptr)
         return (Genresult)hr;
 
-    // SHARED_VB stands for the pooled buffer of the source descriptor's FVF (src is read
-    // unguarded), grown when needed and selected on stream 0.
     if (wrapper == SHARED_VB)
     {
         const unsigned int fvf = src->SrcFvf;
@@ -514,8 +485,6 @@ Genresult DACOM_API CDirectX9::CopyVertices(void* handle, unsigned int* outOffse
         m_StreamCache.SelectVertexStream(wrapper, 0);
     }
 
-    // A node that is already locked (Locked holds its data pointer) is written in place at
-    // stride * offset with hr 0; otherwise LockVB locks count vertices and updates the offset.
     unsigned int offset = outOffset != nullptr ? *outOffset : 0;
     unsigned char* bits = nullptr;
     const unsigned int stride = FvfStride(wrapper->Fvf);
@@ -532,8 +501,7 @@ Genresult DACOM_API CDirectX9::CopyVertices(void* handle, unsigned int* outOffse
     if (hr < 0)
         return (Genresult)hr;
 
-    // CopyVertexData adds startVertex back; a node locked here is unlocked again, Unlock's hr
-    // being the result.
+    // CopyVertexData adds startVertex again.
     bits -= stride * startVertex;
     CopyVertexData(bits, wrapper->Fvf, src, startVertex, count);
     if (!wasLocked)
@@ -546,7 +514,7 @@ Genresult DACOM_API CDirectX9::CopyVertices(void* handle, unsigned int* outOffse
     return (Genresult)hr;
 }
 
-// The input offset counts bytes. On success it holds a vertex index instead.
+// offset is in bytes on input and in vertices on output.
 // Retail: 0x06d126bb
 Genresult DACOM_API CDirectX9::LockVB(void* handle, unsigned int* offset, void** out,
                                       unsigned int count)
@@ -557,7 +525,6 @@ Genresult DACOM_API CDirectX9::LockVB(void* handle, unsigned int* offset, void**
         Rp9Fdump(FDUMP_WARNING, __LINE__, "WARNING", "lock_vb() called outside of device lifetime", __FILE__);
         return GR_GENERIC;
     }
-    // A null or -1 node returns E_FAIL with no text.
     HRESULT hr = E_FAIL;
     Rp9VB* wrapper = static_cast<Rp9VB*>(handle);
     if (wrapper == nullptr || wrapper == SHARED_VB)
@@ -583,8 +550,6 @@ Genresult DACOM_API CDirectX9::LockVB(void* handle, unsigned int* offset, void**
         const unsigned int capacityBytes = stride * wrapper->Count;
         const unsigned int requestBytes = count * stride;
         unsigned long lockFlags = sysLock ? 0ul : D3DLOCK_NOSYSLOCK;
-        // D3DUSAGE_DYNAMIC: a ring that restarts at 0 with DISCARD when full, else appends
-        // with NOOVERWRITE.
         if ((wrapper->Flags & D3DUSAGE_DYNAMIC) != 0)
         {
             if (wrapper->Used + requestBytes > capacityBytes)
@@ -600,7 +565,6 @@ Genresult DACOM_API CDirectX9::LockVB(void* handle, unsigned int* offset, void**
                 startBytes = wrapper->Used;
             }
         }
-        // The data pointer lands in Locked, which doubles as the "locked" marker everywhere else.
         hr = wrapper->GPU->Lock(startBytes, requestBytes,
                                 &wrapper->Locked, lockFlags);
         if (hr >= 0)
@@ -612,7 +576,6 @@ Genresult DACOM_API CDirectX9::LockVB(void* handle, unsigned int* offset, void**
             wrapper->Used = startBytes + requestBytes;
         }
     }
-    // Also reached by the two early failures.
     if (hr < 0)
         FdumpHr("vb_lock: %s", hr, __LINE__, __FILE__);
     return (Genresult)hr;
@@ -634,12 +597,11 @@ Genresult DACOM_API CDirectX9::UnlockVB(void* handle)
     return (Genresult)(wrapper->GPU->Unlock());
 }
 
-// Clearing the vertex stream also clears the cached index buffer and returns E_FAIL.
+// Removing the selection also removes the index buffer and returns E_FAIL.
 // Retail: 0x06d12b9d
 Genresult DACOM_API CDirectX9::SelectVB(void* handle)
 {
     const unsigned long ready = m_DeviceReady;
-    // The device pointer is not read at all.
     if ((ready & DEVICE_READY_BUFFERS) == 0)
     {
         Rp9Fdump(FDUMP_WARNING, __LINE__, "WARNING",
@@ -658,8 +620,7 @@ Genresult DACOM_API CDirectX9::SelectVB(void* handle)
         return (Genresult)E_FAIL;
     }
 
-    // SHARED_VB means the node already selected. The device is not called here; the next draw
-    // binds the stream.
+    // SHARED_VB stands for the buffer that is already selected.
     Rp9VB* wrapper = nullptr;
     if (handle == SHARED_VB)
         wrapper = cache.VertexBuffer;

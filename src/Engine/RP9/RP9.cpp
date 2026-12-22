@@ -1,11 +1,6 @@
-// The render pipeline implementation: the Direct3D 9 translation of the original Direct3D 8
-// renderer. Factory and registration, device creation and reset, adapters, caps and formats,
-// modes and frame buffers, transforms, lights, render states, drawing, gamma and DllMain. The
-// state caches are in StateCache.cpp, the texture slots in Texture.cpp, the vertex conversions
-// in VertexConvert.cpp and the vertex and index buffers in Buffers.cpp.
-//
-// Where Direct3D 9 cannot reproduce the original exactly the code says "RP9-GAP:";
-// docs/re/rp9.md lists them with the D3D8 -> D3D9 translation table.
+// The render pipeline on Direct3D 9. The original used Direct3D 8, and its interface keeps the
+// Direct3D 8 numbers and records. This file has the device, the display modes, the transforms, the
+// draw calls and gamma. "RP9-GAP:" marks what Direct3D 9 cannot reproduce; docs/re/rp9.md lists it.
 //
 // Retail: rp8.dll, Src\RenderPipeline\DX8\rp_dx8.cpp, dx8_index_buffer.h, dx8_shader_inl.h and
 // Src\RenderPipeline\RPUL\Pixel.cpp.
@@ -40,40 +35,35 @@
 // Constants local to this file.
 namespace
 {
-    // The kind (WARNING, NOTICE or ERROR) fills the third %s.
     const char FDUMP_FMT[] = "%s(%d) : %s:General:%s";
 
-    // The bits of the float 1.0f, the default of the render and pipeline states that hold a
-    // float.
+    // The bits of the float 1.0f.
     constexpr unsigned long FLOAT_ONE_BITS = 0x3F800000;
 
-    // CDirectX9::m_AdapterIndex before Startup selected an adapter.
+    // No adapter selected; the value before Startup.
     constexpr unsigned long NO_ADAPTER = 0xFFFFFFFF;
 
-    // The pfenum ids: those with a descriptor (Render/PixelFormat.h), and all ids
-    // g_PixelFormatD3D maps to a D3DFORMAT.
+    // The pixel format ids with a descriptor (Render/PixelFormat.h), and all ids with a D3DFORMAT.
     constexpr unsigned int LAST_DESCRIBED_PIXEL_FORMAT = TEXTURE_FORMAT_DXT5;
     constexpr unsigned int PIXEL_FORMAT_ID_COUNT =
         sizeof(g_PixelFormatD3D) / sizeof(g_PixelFormatD3D[0]);
 
-    // The widths from which the MGSDB flag Disable1600x1200 rejects display modes.
+    // The database flag Disable1600x1200 rejects display modes of this width or more.
     constexpr unsigned long MGSDB_BAD_MODE_WIDTH = 1600;
-    // The largest texture width and height with the MGSDB flag LimitTextureSize.
+    // The largest texture width and height with the database flag LimitTextureSize.
     constexpr unsigned long MGSDB_LIMITED_TEXTURE_SIZE = 0x100;
     // The largest texture width and height of a device whose caps report none.
     constexpr unsigned long DEFAULT_MAX_TEXTURE_SIZE = 0x100;
 
-    // The index count of the scratch index buffer CreateBuffers creates.
     constexpr unsigned int SCRATCH_IB_INDEX_COUNT = 0x4000;
 
-    // The lines of [TextureFormatClasses] are read in pieces of this size.
+    // A longer line of [TextureFormatClasses] is cut.
     constexpr unsigned int FORMAT_CLASS_LINE_SIZE = 0x400;
 
-    // The entries of a gamma ramp channel (D3DGAMMARAMP).
+    // Entries per channel.
     constexpr unsigned int GAMMA_RAMP_SIZE = sizeof(D3DGAMMARAMP::red) / sizeof(WORD);
 
-    // Video memory totals are rounded up to a multiple of 8 MB up to 16 MB, of 32 MB up to
-    // 64 MB, and of 64 MB above; the largest total is the largest multiple of 64 MB below 4 GB.
+    // Video memory is rounded up to a multiple of 8 MB (up to 16 MB), 32 MB (up to 64 MB) or 64 MB.
     constexpr unsigned long MEGABYTE = 0x100000;
     constexpr unsigned long VIDMEM_SMALL_GRAIN = 8 * MEGABYTE;
     constexpr unsigned long VIDMEM_SMALL_LIMIT = 16 * MEGABYTE;
@@ -86,9 +76,7 @@ namespace
 // Types and helpers local to this file.
 namespace
 {
-    // D3DTEXTURESTAGESTATETYPE values that Direct3D 9 moved to sampler states (d3d8types.h
-    // lines 446..458). The values they carry (D3DTEXTUREADDRESS, D3DTEXTUREFILTERTYPE, D3DCOLOR,
-    // float bits, DWORD) keep their encoding in D3D9.
+    // Texture stage states that are sampler states in Direct3D 9. Their values are the same.
     const unsigned long D3D8_TSS_ADDRESS_U = 13;      // D3DTSS_ADDRESSU
     const unsigned long D3D8_TSS_ADDRESS_V = 14;      // D3DTSS_ADDRESSV
     const unsigned long D3D8_TSS_BORDER_COLOR = 15;   // D3DTSS_BORDERCOLOR
@@ -100,7 +88,6 @@ namespace
     const unsigned long D3D8_TSS_MAX_ANISOTROPY = 21; // D3DTSS_MAXANISOTROPY
     const unsigned long D3D8_TSS_ADDRESS_W = 25;      // D3DTSS_ADDRESSW
 
-    // One property-map row: id, name, default value and enabled flag (the value starts at 0).
     struct Rp9PropertyInit
     {
         int ID;
@@ -109,7 +96,6 @@ namespace
         bool Enabled;
     };
 
-    // The pipeline-state properties (m_PropertyMap).
     const Rp9PropertyInit PIPELINE_PROPERTIES[] = {
         {Render::PIPELINE_STATE_TEXTURE, "TEXTURE", 0x1, 1},
         {Render::PIPELINE_STATE_LIGHTING, "LIGHTING", 0x1, 1},
@@ -127,7 +113,7 @@ namespace
         {Render::PIPELINE_STATE_BROKEN_FLIP, "BROKEN_FLIP", 0x0, 1},
     };
 
-    // The ability overrides (m_AbilityMap): disabled until Startup finds the key in the INI.
+    // Not enabled until Startup finds the key in the INI.
     const Rp9PropertyInit ABILITY_PROPERTIES[] = {
         {Render::DEVICE_ABILITY_GEOMETRY, "DEVICE_GEOMETRY", 0x0, 0},
         {Render::DEVICE_ABILITY_TEXTURE_SQUARE_ONLY, "TEXTURE_SQUARE_ONLY", 0x0, 0},
@@ -146,7 +132,7 @@ namespace
         {Render::DEVICE_ABILITY_BAD4444, "DEVICE_BAD_4444", 0x0, 0},
     };
 
-    // The default render states (m_RenderStateMap), by D3D8 D3DRENDERSTATETYPE id.
+    // The ids are those of Direct3D 8.
     const Rp9PropertyInit RENDER_STATE_PROPERTIES[] = {
         {D3DRS_ZENABLE, "ZENABLE", D3DZB_TRUE, 1},
         {D3DRS_FILLMODE, "FILLMODE", D3DFILL_SOLID, 1},
@@ -228,8 +214,6 @@ namespace
         {D3DRS_NORMALDEGREE, "NORMALORDER", D3DDEGREE_LINEAR, 1},
     };
 
-    // FillStageStateMap: the first stage gets COLOROP MODULATE / ALPHAOP SELECTARG1, the other
-    // stages DISABLE / DISABLE; the rest is shared.
     const Rp9PropertyInit STAGE_OPS_FIRST_STAGE[] = {
         {D3DTSS_COLOROP, "COLOROP", D3DTOP_MODULATE, 1},
         {D3DTSS_ALPHAOP, "ALPHAOP", D3DTOP_SELECTARG1, 1},
@@ -266,7 +250,6 @@ namespace
         {D3DTSS_RESULTARG, "RESULTARG", D3DTA_CURRENT, 1},
     };
 
-    // Clears the map when asked, then inserts one property per row.
     void FillPropertyMap(Rp9PropertyMap* map, const Rp9PropertyInit* rows, unsigned int count,
                          bool clear)
     {
@@ -313,7 +296,7 @@ namespace
         {D3DFMT_D24X8, 0x18, 0}, {D3DFMT_D24X4S4, 0x18, 4},
     };
 
-    // The z bits of a depth format from Z_TABLE, 0 when absent.
+    // 0 when the format is not in the table.
     // Retail: 0x06d15b0d
     int DepthFormatZBits(D3DFORMAT format)
     {
@@ -324,7 +307,7 @@ namespace
         }
         return 0;
     }
-    // The stencil bits of a depth format from Z_TABLE, 0 when absent.
+    // 0 when the format is not in the table.
     // Retail: 0x06d15b45
     int DepthFormatStencilBits(D3DFORMAT format)
     {
@@ -336,54 +319,44 @@ namespace
         return 0;
     }
 
-    // Bits (not bytes) per pixel of a pfenum id, from the Render/PixelFormat.h descriptors; used
-    // by CheckTextureFormat's capability gate. Ids above LAST_DESCRIBED_PIXEL_FORMAT clamp to id
-    // 0 (bpp 0); the compare is unsigned, so a negative id does too.
+    // 0 for an id without a descriptor.
     unsigned int PixelFormatBitsPerPixel(unsigned int pfID)
     {
         return (unsigned int)PixelFormatGetDesc(pfID <= LAST_DESCRIBED_PIXEL_FORMAT ? (int)pfID : 0)->Bpp;
     }
 
-    // D3D8 caps bits with no D3D9 define (dx8/include/d3d8caps.h).
+    // Caps bits that the Direct3D 9 headers do not define.
     const DWORD D3D8_CAPS2_CAN_RENDER_WINDOWED = 0x00080000;   // D3DCAPS2_CANRENDERWINDOWED
     const DWORD D3D8_RASTER_CAPS_ANTIALIAS_EDGES = 0x00001000; // D3DPRASTERCAPS_ANTIALIASEDGES
     const DWORD D3D8_RASTER_CAPS_Z_BIAS = 0x00004000;          // D3DPRASTERCAPS_ZBIAS
-    // Every D3DPRASTERCAPS_* / D3DCAPS2_* bit d3d8caps.h defines (lines 108..116, 197..212).
+    // All bits that Direct3D 8 defines.
     const DWORD D3D8_RASTER_CAPS_MASK = 0x00F7F199;
     const DWORD D3D8_CAPS2_MASK = 0x321A0002;
 
-    // D3D8 swap effect D3DSWAPEFFECT_COPY_VSYNC (d3d8types.h line 1345); D3D9 has no value 4
-    // (it is D3DSWAPEFFECT_OVERLAY there).
+    // Direct3D 9 uses the value 4 for D3DSWAPEFFECT_OVERLAY.
     const DWORD D3D8_SWAP_EFFECT_COPY_VSYNC = 4;
 
-    // Texture stage defaults that replace STAGE_STATE_PROPERTIES' (Rp9SetTextureStageDefault),
-    // by D3D8 stage state number.
+    // Set by Rp9SetTextureStageDefault; they replace the values of STAGE_STATE_PROPERTIES. The key
+    // is the Direct3D 8 state number.
     std::map<unsigned long, unsigned long> s_StageDefaultOverrides;
-    // The pipeline that applied the texture stage defaults to its device last.
+    // The pipeline whose device last received the stage defaults.
     CDirectX9* s_StageDefaultsOwner = nullptr;
-    // A failed SetStreamSource in the vertex shader flush is logged
-    // (Rp9SetLogStreamSourceErrors).
     bool s_LogStreamSourceErrors = true;
-    // The adapter Startup selects (Rp9SetAdapterIndex).
+    // Set by Rp9SetAdapterIndex.
     unsigned long s_AdapterIndex = 0;
-    // The monitor of the adapter Startup selected (Rp9GetAdapterMonitor).
     HMONITOR s_AdapterMonitor = nullptr;
-    // The active light limit of the device Startup selected (Rp9GetMaxActiveLights).
     unsigned long s_MaxActiveLights = 0;
-    // The samples per pixel CreateBuffers asks for (Rp9SetMultiSampleCount); below 2 none.
+    // Samples per pixel; below 2 there is no multisampling.
     unsigned long s_MultiSampleCount = 0;
-    // CreateBuffers presents on the vertical blank where the display mode asks for it
-    // (Rp9SetVSync); false presents at once.
+    // False presents at once, also when the display mode asks for an interval.
     bool s_VSync = true;
 
-    // The texture filtering the device of the last ApplyDefaultTextureStages offers.
     bool s_DeviceFilterCapsKnown = false;
     unsigned long s_DeviceTextureFilterCaps = 0;
     unsigned long s_DeviceMaxAnisotropy = 1;
 
-    // An overriding texture stage default as the device can take it: an anisotropic filter the
-    // device lacks becomes linear, a linear mip filter without trilinear support point, and a
-    // degree of anisotropy above the device's maximum that maximum.
+    // An anisotropic filter that the device lacks becomes linear, a linear mip filter becomes
+    // point, and too high an anisotropy becomes the device's maximum.
     unsigned long SupportedStageDefault(unsigned long d3d8Type, unsigned long value)
     {
         if (!s_DeviceFilterCapsKnown)
@@ -414,8 +387,6 @@ namespace
         }
     }
 
-    // The default of a texture stage state: the override when one is set, as the device can
-    // take it.
     unsigned long StageStateDefault(const Rp9Property& state)
     {
         const std::map<unsigned long, unsigned long>::const_iterator found =
@@ -426,7 +397,7 @@ namespace
     }
 } // namespace
 
-// Keep the requested default for future devices and apply the supported value to all current stages.
+// Applies to the current device and to later ones.
 void __cdecl Rp9SetTextureStageDefault(unsigned long d3d8Type, unsigned long value)
 {
     s_StageDefaultOverrides[d3d8Type] = value;
@@ -498,22 +469,13 @@ HRESULT Rp9SetStageState(IDirect3DDevice9* device, DWORD stage, unsigned long d3
 // Helpers local to this file.
 namespace
 {
-    // D3DCAPS9 -> the D3D8-shaped caps the pipeline and the MGSDB scanner read. The D3DCAPS8
-    // member list is a prefix of D3DCAPS9 (Rp9D3d8Types.h asserts it) and is copied as is; two
-    // dwords are rewritten because bits moved:
-    //  - RasterCaps: D3DPRASTERCAPS_ZBIAS (ability 9 DEPTH_BIAS) <- D3DPRASTERCAPS_DEPTHBIAS,
-    //    D3DPRASTERCAPS_ANTIALIASEDGES (ability 14) <- D3DLINECAPS_ANTIALIAS (the line
-    //    antialiasing EDGEANTIALIAS maps to); D3D9-only bits are cleared.
-    //  - Caps2: D3DCAPS2_CANRENDERWINDOWED is set (D3D9 dropped the cap because every D3D9
-    //    driver renders windowed); D3D9-only bits are cleared.
-    // RP9-GAP: the other caps dwords pass through with whatever D3D9-only bits the driver
-    // reports. The pipeline reads none of those bits, and flconfigdatabase.txt tests no caps key,
-    // so no ability or MGSDB flag depends on them.
+    // The Direct3D 8 caps record is the start of the Direct3D 9 one. Bits that moved are
+    // translated: depth bias, line antialiasing and "can render windowed", which Direct3D 9 always
+    // can. RP9-GAP: the other words can contain bits that only Direct3D 9 defines. Nothing reads
+    // them.
     void Rp9Caps8FromCaps9(const D3DCAPS9& caps9, Rp9Caps8* out)
     {
         memcpy(out, &caps9, sizeof(*out));
-        // The two moved bits are re-derived, never taken from the D3D9 dword (0x1000 / 0x4000
-        // are undefined there).
         DWORD raster = caps9.RasterCaps & D3D8_RASTER_CAPS_MASK &
                        ~(D3D8_RASTER_CAPS_Z_BIAS | D3D8_RASTER_CAPS_ANTIALIAS_EDGES);
         if ((caps9.RasterCaps & D3DPRASTERCAPS_DEPTHBIAS) != 0)
@@ -524,7 +486,6 @@ namespace
         out->Caps2 = (caps9.Caps2 & D3D8_CAPS2_MASK) | D3D8_CAPS2_CAN_RENDER_WINDOWED;
     }
 
-    // D3DADAPTER_IDENTIFIER9 -> D3DADAPTER_IDENTIFIER8 (D3D9 inserted DeviceName[32]).
     void Rp9Identifier8FromIdentifier9(const D3DADAPTER_IDENTIFIER9& ident9, Rp9Identifier8* out)
     {
         memcpy(out->Driver, ident9.Driver, sizeof(out->Driver));
@@ -538,13 +499,8 @@ namespace
         out->WHQLLevel = ident9.WHQLLevel;
     }
 
-    // Display formats whose modes RP9 lists, in this order, as one index space.
-    // RP9-GAP: IDirect3D8::GetAdapterModeCount/EnumAdapterModes walk every display mode in one
-    // list ordered by the D3D8 runtime; D3D9 enumerates per format. R5G6B5 stands for the
-    // 16-bit modes (D3D9 treats 565 and 555 as one and reports the driver's real format) and
-    // X8R8G8B8 for the 32-bit ones -- the display formats D3D8 drivers expose (D3D9 cannot show
-    // R8G8B8; A2R10G10B10 is D3D9-only). The mode indices are therefore RP9's own and may
-    // differ from RP8's for the same mode; they are only valid within RP9.
+    // RP9-GAP: Direct3D 9 lists the display modes per format, so the mode indices differ from
+    // those of Direct3D 8. The 16-bit modes come first.
     const D3DFORMAT RP9_MODE_FORMATS[2] = {D3DFMT_R5G6B5, D3DFMT_X8R8G8B8};
 } // namespace
 
@@ -557,8 +513,7 @@ void Rp9Fdump(int flags, int line, const char* kind, const char* message,
 // Helpers local to this file.
 namespace
 {
-    // The value of the first record of the database's live set whose name has the DACOM CRC
-    // crc, or null.
+    // The value of the first record with this name CRC, or null.
     // Retail: 0x06d01000
     const char* MgsdbFindFlag(MgsdbDatabase* db, unsigned long crc)
     {
@@ -571,15 +526,13 @@ namespace
         return nullptr;
     }
 
-    // The per-flag test of the MGSDB flag pass.
     bool MgsdbHasFlag(MgsdbDatabase* db, const char* name)
     {
         return MgsdbFindFlag(db, DACOM_CRC::GetCRC32(name)) != nullptr;
     }
 
-    // The HRESULT's symbolic name from Rp9HrToString (Image.cpp), truncated into a static
-    // 0x80-byte buffer.
-    // RP9-GAP: Rp9HrToString prints unknown codes in hex where D3DX 8.1 had its own wording.
+    // Uses a static buffer.
+    // RP9-GAP: the text of unknown codes differs from Direct3D 8.
     char s_HrText[0x80];
     // Retail: 0x06d2b964
     const char* HrToText(HRESULT hr)
@@ -635,12 +588,8 @@ CDirectX9::~CDirectX9()
     if (s_StageDefaultsOwner == this)
         s_StageDefaultsOwner = nullptr;
     ShutdownPipeline();
-    // The destructor frees the pool nodes that DestroyGPUResources and VBMgrReleaseAll only
-    // strip of their buffers.
     ReleasePoolVbs();
-    // The adapter vector and the property maps are released by their own destructors after
-    // this body.
-    ClearFormatCatalog(); // frees each node's Values array
+    ClearFormatCatalog();
     delete[] m_FormatCatalogBegin;
     m_FormatCatalogBegin = nullptr;
     m_FormatCatalogEnd = nullptr;
@@ -680,7 +629,6 @@ Genresult CDirectX9::InitializeFromDescriptor(const AggregatedComponentDesc* des
     return GR_OK;
 }
 
-// Tests m_AdapterIndex against NO_ADAPTER.
 Genresult CDirectX9::NeedStartup(const char* message, const char* file, int line)
 {
     if (m_AdapterIndex != NO_ADAPTER)
@@ -689,7 +637,6 @@ Genresult CDirectX9::NeedStartup(const char* message, const char* file, int line
     return GR_GENERIC;
 }
 
-// Tests DEVICE_READY_BUFFERS in m_DeviceReady only; m_Device is not looked at.
 Genresult CDirectX9::NeedBuffers(const char* message, const char* file, int line)
 {
     if ((m_DeviceReady & DEVICE_READY_BUFFERS) != 0)
@@ -698,7 +645,6 @@ Genresult CDirectX9::NeedBuffers(const char* message, const char* file, int line
     return GR_GENERIC;
 }
 
-// Tests m_Device only; DEVICE_READY_BUFFERS is not looked at.
 Genresult CDirectX9::NeedDeviceLifetime(const char* message, const char* file, int line)
 {
     if (m_Device != nullptr)
@@ -707,9 +653,7 @@ Genresult CDirectX9::NeedDeviceLifetime(const char* message, const char* file, i
     return GR_GENERIC;
 }
 
-// IDirect3D8::GetAdapterIdentifier(adapter, 2 = D3DENUM_NO_WHQL_LEVEL, ..): D3D9 inverted the
-// flag, so 0 (no D3DENUM_WHQL_LEVEL) asks for the same "no WHQL check". The result is converted
-// to the D3D8 record. The HRESULT is ignored.
+// 0 means no WHQL check, as D3DENUM_NO_WHQL_LEVEL did in Direct3D 8.
 void CDirectX9::ReadAdapterIdentifier8(UINT adapter, Rp9Identifier8* out)
 {
     D3DADAPTER_IDENTIFIER9 ident9;
@@ -718,7 +662,7 @@ void CDirectX9::ReadAdapterIdentifier8(UINT adapter, Rp9Identifier8* out)
     Rp9Identifier8FromIdentifier9(ident9, out);
 }
 
-// RP9 only: IDirect3D8::GetAdapterModeCount(adapter) over the formats of RP9_MODE_FORMATS.
+// Counts the modes of all RP9_MODE_FORMATS.
 UINT CDirectX9::AdapterModeCount(UINT adapter)
 {
     UINT count = 0;
@@ -728,8 +672,7 @@ UINT CDirectX9::AdapterModeCount(UINT adapter)
     return count;
 }
 
-// RP9 only: IDirect3D8::EnumAdapterModes(adapter, index, out) over the same index space. An
-// index past the end fails with D3DERR_INVALIDCALL, as D3D8 does.
+// The index runs over the modes of all RP9_MODE_FORMATS.
 HRESULT CDirectX9::EnumAdapterMode(UINT adapter, UINT index, D3DDISPLAYMODE* out)
 {
     UINT remaining = index;
@@ -744,7 +687,6 @@ HRESULT CDirectX9::EnumAdapterMode(UINT adapter, UINT index, D3DDISPLAYMODE* out
     return D3DERR_INVALIDCALL;
 }
 
-// Allocate one mode array per adapter. ShutdownPipeline releases the arrays.
 void CDirectX9::EnumAdapters()
 {
     const UINT count = m_D3D->GetAdapterCount();
@@ -772,7 +714,7 @@ void CDirectX9::EnumAdapters()
     }
 }
 
-// The video memory from DirectDraw 7.
+// In bytes, asked from DirectDraw 7.
 // Retail: 0x06d2b6e0
 unsigned long CDirectX9::QueryVidMem()
 {
@@ -781,7 +723,6 @@ unsigned long CDirectX9::QueryVidMem()
     static const GUID IID_DIRECT3D7 = {
         0xf5049e77, 0x4861, 0x11d2, {0xa4, 0x07, 0x00, 0xa0, 0xc9, 0x06, 0x29, 0xa8}};
     IDirectDraw7* draw = nullptr;
-    // Only the retained Direct3D7 interface's IUnknown::Release contract is needed.
     IUnknown* direct3D7 = nullptr;
     HRESULT hr = DirectDrawCreateEx(nullptr, (void**)&draw, IID_DIRECT_DRAW7, nullptr);
     if (SUCCEEDED(hr))
@@ -815,8 +756,6 @@ unsigned long CDirectX9::QueryVidMem()
         else if (best <= VIDMEM_LARGEST)
             best = (best + VIDMEM_LARGE_GRAIN - 1) & ~(VIDMEM_LARGE_GRAIN - 1);
         else
-            // A total above VIDMEM_LARGEST gets VIDMEM_LARGEST. The original's rounding wraps it
-            // to 0.
             best = VIDMEM_LARGEST;
     }
     if (direct3D7 != nullptr)
@@ -829,7 +768,6 @@ unsigned long CDirectX9::QueryVidMem()
 // Helpers local to this file.
 namespace
 {
-    // Enters the render state with the value 0 into the map of default states.
     void ForceRenderStateOff(Rp9PropertyMap& states, int id, const char* name, unsigned long defaultValue)
     {
         Rp9Property& state = states[id];
@@ -841,7 +779,6 @@ namespace
     }
 } // namespace
 
-// Sets a pipeline state that has a default and removes the default.
 void CDirectX9::ForcePipelineState(int id, unsigned long value)
 {
     Rp9PipelineStateSlot& slot = m_PipelineStates[id];
@@ -853,8 +790,6 @@ void CDirectX9::ForcePipelineState(int id, unsigned long value)
     slot.HasDefault = 0;
 }
 
-// ApplyDeviceCaps' MGSDB part, after the database's Load succeeded: one DACOM-CRC lookup per
-// quirk flag, each with its own NOTICE.
 void CDirectX9::ApplyMgsdbFlags(MgsdbDatabase* db)
 {
     const char* deviceName = db->GetDeviceName();
@@ -954,8 +889,7 @@ void CDirectX9::ApplyMgsdbFlags(MgsdbDatabase* db)
     }
 }
 
-// ApplyDeviceCaps' closing loop (also reached when the MGSDB part is skipped): every enabled
-// node of m_AbilityMap overrides m_Ability[ID] with its Value.
+// Abilities that the INI gives replace those of the device.
 void CDirectX9::ApplyAbilityOverrides()
 {
     Rp9PropertyMap& map = m_AbilityMap;
@@ -966,15 +900,13 @@ void CDirectX9::ApplyAbilityOverrides()
     }
 }
 
-// The 0x14 abilities from the caps, the texture-stage count into pipeline-state id 6, the MGSDB
-// database and the INI ability overrides. caps is the D3D8-shaped copy of the D3D9 caps
-// (Rp9Caps8FromCaps9), so every bit test below uses the D3D8 bit values.
+// Order: device caps, hardware database, INI.
 // Retail: 0x06d020ab
 void CDirectX9::ApplyDeviceCaps(const Rp9Caps8* caps)
 {
     memset(m_Ability, 0, sizeof(m_Ability));
     m_Ability[Render::DEVICE_ABILITY_VIDEO_MEMORY] = m_VidMem;
-    // The gamma caps' bit values, tested in RasterCaps (see Render/Slots.h).
+    // The two gamma abilities are tested in RasterCaps, not in Caps2 (see Render/Slots.h).
     m_Ability[Render::DEVICE_ABILITY_FULLSCREEN_GAMMA] = (caps->RasterCaps & D3DPRASTERCAPS_ANISOTROPY) != 0;
     m_Ability[Render::DEVICE_ABILITY_CALIBRATE_GAMMA] = (caps->RasterCaps & D3DPRASTERCAPS_WFOG) != 0;
     m_Ability[Render::DEVICE_ABILITY_GEOMETRY] = ((caps->DevCaps & D3DDEVCAPS_HWTRANSFORMANDLIGHT) != 0 &&
@@ -1003,11 +935,9 @@ void CDirectX9::ApplyDeviceCaps(const Rp9Caps8* caps)
     m_Ability[Render::DEVICE_ABILITY_TEXTURE_MAX_HEIGHT] =
         caps->MaxTextureHeight != 0 ? caps->MaxTextureHeight : DEFAULT_MAX_TEXTURE_SIZE;
 
-    // The usable stage count, at most the last stage of the stage caches.
     unsigned long stages = caps->MaxTextureBlendStages;
     if (stages >= Rp9DeviceStateCaches::STAGE_COUNT)
         stages = Rp9DeviceStateCaches::STAGE_COUNT - 1;
-    // Pipeline-state id 6: written only when its HasDefault is set.
     Rp9PipelineStateSlot& stageSlot = m_PipelineStates[Render::PIPELINE_STATE_BROKEN_MULTITEXTURE];
     if (stageSlot.HasDefault != 0)
     {
@@ -1031,8 +961,8 @@ void CDirectX9::ApplyDeviceCaps(const Rp9Caps8* caps)
     ApplyAbilityOverrides();
 }
 
-// Keep both bit counts within the request. Prefer more stencil bits, then more depth bits.
-// Return the chosen counts through wantedZ and wantedS.
+// Takes the format with the most stencil bits, then the most depth bits, that has no more than the
+// wanted ones. wantedZ and wantedS receive its bits.
 // Retail: 0x06d159ff
 D3DFORMAT CDirectX9::PickDepthFormat(D3DFORMAT adapterFormat, D3DFORMAT backBufferFormat,
                                      int* wantedZ, int* wantedS)
@@ -1069,7 +999,6 @@ D3DFORMAT CDirectX9::PickDepthFormat(D3DFORMAT adapterFormat, D3DFORMAT backBuff
     return best->Format;
 }
 
-// Keep format-specific capability gates before asking the device.
 bool CDirectX9::CheckTextureFormat(unsigned int format, unsigned long usage, D3DRESOURCETYPE rType)
 {
     if (m_Device == nullptr)
@@ -1080,24 +1009,18 @@ bool CDirectX9::CheckTextureFormat(unsigned int format, unsigned long usage, D3D
     }
     if (format == TEXTURE_FORMAT_UNKNOWN)
         return false;
-    // TEXTURE_ALLOW_8BIT (default disabled) blocks D3DFMT_P8.
     if (m_PipelineStates[Render::PIPELINE_STATE_TEXTURE_ALLOW8_BIT].Value == 0 && format == TEXTURE_FORMAT_P8)
         return false;
-    // Unconditional check, not gated by any capability flag.
+    // Formats below 16 bits are allowed only as P8 or as a compressed format.
     if (format != TEXTURE_FORMAT_P8 && PixelFormatBitsPerPixel(format) < 16 &&
         FormatClassKeyFromPfID(format) == 0)
         return false;
-    // TEXTURE_ALLOW_32BIT (default enabled)
-    // blocks any format whose bpp is >= 32 once hardware is flagged "Bad8888".
     if (m_PipelineStates[Render::PIPELINE_STATE_TEXTURE_ALLOW32_BIT].Value == 0 &&
         PixelFormatBitsPerPixel(format) > 31)
         return false;
-    // TEXTURE_ALLOW_DXT (default enabled) blocks the compressed formats DXT1..DXT5 once hardware
-    // is flagged "FL_BAD_DXTN".
     if (m_PipelineStates[Render::PIPELINE_STATE_TEXTURE_ALLOW_DXT].Value == 0 &&
         (int)format >= TEXTURE_FORMAT_DXT1 && (int)format <= TEXTURE_FORMAT_DXT5)
         return false;
-    // CheckDeviceFormat against the adapter format (m_DisplayPfIndex); true only for D3D_OK.
     const unsigned int adapterFormat = PfToD3d(m_DisplayPfIndex);
     const unsigned int checkFormat = PfToD3d(format);
     const HRESULT hr = m_D3D->CheckDeviceFormat(m_AdapterIndex, (D3DDEVTYPE)(m_DeviceType),
@@ -1106,7 +1029,6 @@ bool CDirectX9::CheckTextureFormat(unsigned int format, unsigned long usage, D3D
     return hr == D3D_OK;
 }
 
-// Linear scan for the node whose Key matches.
 // Retail: 0x06d04693
 FormatClassNode* CDirectX9::FindFormatClass(unsigned int key)
 {
@@ -1118,7 +1040,6 @@ FormatClassNode* CDirectX9::FindFormatClass(unsigned int key)
     return nullptr;
 }
 
-// Growing the catalogue moves the nodes. Their candidate arrays stay in place.
 FormatClassNode* CDirectX9::FindOrInsertFormatClass(unsigned int key)
 {
     FormatClassNode* existing = FindFormatClass(key);
@@ -1146,9 +1067,6 @@ FormatClassNode* CDirectX9::FindOrInsertFormatClass(unsigned int key)
     return m_FormatCatalogBegin + count;
 }
 
-// Resets one node's candidate list (frees Values, Count=0), used by
-// PopulateFormatCatalog's ini-override path when a "TextureFormatClasses" line replaces an
-// existing class's candidates instead of appending to them.
 // Retail: 0x06d16530
 void CDirectX9::ClearFormatClassCandidates(FormatClassNode* node)
 {
@@ -1185,7 +1103,6 @@ unsigned int CDirectX9::ResolvePixelFormatByComponents(unsigned int bpp, unsigne
                                                        unsigned int gBits, unsigned int bBits,
                                                        unsigned int alphaBits)
 {
-    // The descriptors of the uncompressed formats; the blue width is compared against the red one.
     for (int id = TEXTURE_FORMAT_P8; id <= TEXTURE_FORMAT_X8R8G8B8; ++id)
     {
         const PixelFormatDesc* const d = PixelFormatGetDesc(id);
@@ -1196,7 +1113,7 @@ unsigned int CDirectX9::ResolvePixelFormatByComponents(unsigned int bpp, unsigne
     return 0;
 }
 
-// Ordinary colour formats have no class key. Higher IDs map to D3D codes or already hold a key.
+// 0 for an uncompressed format.
 unsigned int CDirectX9::FormatClassKeyFromPfID(unsigned int pfID)
 {
     const int signedValue = (int)pfID;
@@ -1221,12 +1138,12 @@ void CDirectX9::AddDefaultFormatClasses()
     const unsigned int KEY_DXT5 = D3DFMT_DXT5;
 
     FormatClassNode* node = FindOrInsertFormatClass(KEY_DAOP);
-    AppendFormatCandidate(node, ResolvePixelFormatByComponents(8, 0, 0, 0, 0));     // P8
-    AppendFormatCandidate(node, ResolvePixelFormatByComponents(0x10, 5, 6, 5, 0));  // R5G6B5
-    AppendFormatCandidate(node, ResolvePixelFormatByComponents(0x10, 5, 5, 5, 0));  // X1R5G5B5
-    AppendFormatCandidate(node, ResolvePixelFormatByComponents(0x10, 5, 5, 5, 1));  // A1R5G5B5
-    AppendFormatCandidate(node, ResolvePixelFormatByComponents(0x18, 8, 8, 8, 0));  // R8G8B8
-    AppendFormatCandidate(node, ResolvePixelFormatByComponents(0x20, 8, 8, 8, 8));  // A8R8G8B8
+    AppendFormatCandidate(node, ResolvePixelFormatByComponents(8, 0, 0, 0, 0));
+    AppendFormatCandidate(node, ResolvePixelFormatByComponents(0x10, 5, 6, 5, 0));
+    AppendFormatCandidate(node, ResolvePixelFormatByComponents(0x10, 5, 5, 5, 0));
+    AppendFormatCandidate(node, ResolvePixelFormatByComponents(0x10, 5, 5, 5, 1));
+    AppendFormatCandidate(node, ResolvePixelFormatByComponents(0x18, 8, 8, 8, 0));
+    AppendFormatCandidate(node, ResolvePixelFormatByComponents(0x20, 8, 8, 8, 8));
 
     node = FindOrInsertFormatClass(KEY_DAOT);
     AppendFormatCandidate(node, ResolvePixelFormatByComponents(0x10, 5, 6, 5, 0));
@@ -1271,8 +1188,8 @@ void CDirectX9::AddDefaultFormatClasses()
     AppendFormatCandidate(node, ResolvePixelFormatByComponents(0x10, 4, 4, 4, 4));
 }
 
-// Replaces the candidates of the format class a [TextureFormatClasses] line names, or clears the
-// catalog for "clear".
+// Line format: KEY = bpp:r:g:b:a, bpp:r:g:b:a, ... The formats replace those of the class. A line
+// that starts with "cle" removes all classes. The text after a semicolon is ignored.
 void CDirectX9::ApplyFormatClassLine(char* line)
 {
     char* semicolon = strchr(line, ';');
@@ -1287,8 +1204,6 @@ void CDirectX9::ApplyFormatClassLine(char* line)
         ClearFormatCatalog();
         return;
     }
-    // The key is the four bytes at the token, little-endian, whatever
-    // they are (bytes past a short token are stale buffer content).
     unsigned int key = 0;
     memcpy(&key, tokenStart, sizeof(key));
     FormatClassNode* overrideNode = FindOrInsertFormatClass(key);
@@ -1298,7 +1213,7 @@ void CDirectX9::ApplyFormatClassLine(char* line)
         ClearFormatClassCandidates(overrideNode);
     while (*cursor != '\0' && *cursor != '=')
         ++cursor;
-    // Stepped past unconditionally, also when the scan stopped at the terminator.
+    // Also steps past the terminator when there is no '='; the caller's buffer has room for it.
     ++cursor;
     while (*cursor != '\0')
     {
@@ -1326,7 +1241,6 @@ void CDirectX9::ApplyFormatClassLine(char* line)
     }
 }
 
-// Populate format candidates in profile order; retain the documented malformed-line behavior.
 void CDirectX9::PopulateFormatCatalog()
 {
     ClearFormatCatalog();
@@ -1339,8 +1253,8 @@ void CDirectX9::PopulateFormatCatalog()
         void* section = parser->OpenSection("TextureFormatClasses", IProfileParser::OPEN_SECTION_FLAGS);
         if (section != nullptr)
         {
-            // The extra zeroed byte keeps ApplyFormatClassLine's unconditional step past the '='
-            // search inside the array for a line of FORMAT_CLASS_LINE_SIZE - 1 characters without '='.
+            // One more byte, because ApplyFormatClassLine reads one past the end of a line without
+            // '='.
             char line[FORMAT_CLASS_LINE_SIZE + 1];
             line[FORMAT_CLASS_LINE_SIZE] = '\0';
             int lineIndex = 0;
@@ -1359,7 +1273,6 @@ void CDirectX9::PopulateFormatCatalog()
     }
 }
 
-// Flush deferred states, stream bindings, projection/view/world transforms, then lights.
 void CDirectX9::FlushDrawState(IDirect3DDevice9* device)
 {
     m_RenderStates.Flush(device);
@@ -1372,8 +1285,7 @@ void CDirectX9::FlushDrawState(IDirect3DDevice9* device)
         IDirect3DIndexBuffer9* ibGPU = nullptr;
         if (ib != nullptr)
             ibGPU = ib->GPU;
-        // D3D8 SetIndices(ibGPU, BaseVertex): D3D9 binds only the buffer; the base vertex the
-        // D3D8 device would now hold goes to every later DrawIndexedPrimitive.
+        // Direct3D 9 takes the base vertex with the draw call instead.
         const HRESULT indicesHr = device->SetIndices(ibGPU);
         if (indicesHr >= 0)
             m_DeviceBaseVertex = (INT)cache.BaseVertex;
@@ -1404,8 +1316,6 @@ void CDirectX9::FlushDrawState(IDirect3DDevice9* device)
         bool shaderOk = true;
         if (shader != 0)
         {
-            // D3D8 SetVertexShader(FVF) -> D3D9 SetFVF(FVF); no vertex shader object is ever
-            // bound (the device default after create/reset is none), so the FVF is in effect.
             const HRESULT shaderHr = device->SetFVF(shader);
             if (shaderHr < 0)
             {
@@ -1415,7 +1325,6 @@ void CDirectX9::FlushDrawState(IDirect3DDevice9* device)
         }
         if (shaderOk)
         {
-            // D3D9 adds the byte offset into the buffer: 0, the D3D8 behaviour.
             const HRESULT streamHr =
                 device->SetStreamSource(0, vbGPU, 0, FvfStride(shader));
             if (streamHr < 0 && s_LogStreamSourceErrors)
@@ -1441,11 +1350,10 @@ void ReleaseIBGPU(Rp9IB* wrapper)
     wrapper->GPU = nullptr;
 }
 
-// D3DPRIMITIVETYPE values are the same in D3D8 and D3D9.
 // Retail: 0x06d010cf
 unsigned int CDirectX9::PrimCountFromVerts(unsigned long prim, unsigned int count)
 {
-    // The /2 and /3 are signed divisions, so a negative count stays <= 0.
+    // Signed, so that a negative count gives no primitives.
     switch (prim)
     {
     case D3DPT_POINTLIST:
@@ -1465,10 +1373,8 @@ unsigned int CDirectX9::PrimCountFromVerts(unsigned long prim, unsigned int coun
     }
 }
 
-// Ids 0..0xD are m_PipelineStates; id 0xE lands on the three ability words that follow the
-// slots, m_Ability[0..2].
-// RP9-GAP: the original's SetPipelineState takes any id and GetPipelineState any id up to 0xE,
-// so any other id makes RP8 touch unrelated object memory; RP9 reports "no slot".
+// The id 0xE gives the first three words of m_Ability.
+// RP9-GAP: other ids have no slot. In RP8 they reached unrelated memory.
 bool CDirectX9::PipelineStateWords(int id, unsigned long** outValue,
                                    unsigned long** outHasDefault, unsigned long** outOverridden)
 {
@@ -1490,11 +1396,10 @@ bool CDirectX9::PipelineStateWords(int id, unsigned long** outValue,
 
 int CDirectX9::PipelineStateValue(int id)
 {
-    // id must be below RP9_PIPELINE_STATE_COUNT.
     return (int)(m_PipelineStates[id].Value);
 }
 
-// The stage at this index terminates the active stages and must be disabled.
+// The index of the first stage that must be disabled.
 unsigned long CDirectX9::StageCount()
 {
     return m_PipelineStates[Render::PIPELINE_STATE_BROKEN_MULTITEXTURE].Value;
@@ -1503,8 +1408,6 @@ unsigned long CDirectX9::StageCount()
 // Helpers local to this file.
 namespace
 {
-    // Also the normalise SetLookat does three times. The squared length and sqrt stay in double
-    // (x87); the reciprocal and each component are stored as float. No zero-length check.
     // Retail: 0x06d15d10
     void Rp9NormalizeInPlace(Vector& vec)
     {
@@ -1520,7 +1423,6 @@ namespace
 
 void CDirectX9::MulZFlip12(Transform* out, const Transform* in)
 {
-    // The engine product uses a temporary, so out may alias in.
     Transform zFlip;
     zFlip.rotation.e[0][0] = 1.0f;
     zFlip.rotation.e[0][1] = 0.0f;
@@ -1535,7 +1437,6 @@ void CDirectX9::MulZFlip12(Transform* out, const Transform* in)
     *out = MultiplyTransforms(zFlip, *in);
 }
 
-// Apply View, World and Projection in order; keep each flip selector independent.
 void CDirectX9::ApplyIdentityTransforms()
 {
     const Transform identity12 = {Matrix(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f),
@@ -1570,10 +1471,8 @@ void CDirectX9::ApplyIdentityTransforms()
     }
 }
 
-// Send the rectangle before the depth range. Both cache flags remain clear.
 void CDirectX9::ApplyDeviceViewport()
 {
-    // Successful initialization leaves both cache validity bytes clear.
     m_DepthRangeValid = 0;
     m_ViewportRectValid = 0;
     m_ViewportCache.X = 0;
@@ -1595,7 +1494,6 @@ void CDirectX9::ApplyDeviceViewport()
 
 void CDirectX9::ApplyDefaultRenderStates()
 {
-    // Apply defaults immediately, bypassing the later per-state enable gate.
     m_RenderStates.ResetGeneration();
     Rp9PropertyMap& states = m_RenderStateMap;
     for (Rp9PropertyMap::iterator it = states.begin(); it != states.end(); ++it)
@@ -1606,7 +1504,6 @@ void CDirectX9::ApplyDefaultRenderStates()
     }
 }
 
-// Apply the per-stage defaults, including the final disabled stage.
 void CDirectX9::ApplyDefaultTextureStages()
 {
     D3DCAPS9 caps9;
@@ -1654,7 +1551,6 @@ void CDirectX9::ApplyDefaultTextureStages()
     s_StageDefaultsOwner = this;
 }
 
-// The tail of CreateBuffers.
 void CDirectX9::ApplyPostDeviceHelpers()
 {
     ApplyDefaultRenderStates();
@@ -1662,16 +1558,13 @@ void CDirectX9::ApplyPostDeviceHelpers()
     ApplyIdentityTransforms();
     PopulateFormatCatalog();
     ApplyDeviceViewport();
-    // The StateCache light records are re-queued for the new device (data resent, requested-on
-    // lights re-enabled at the next draw).
+    // The light data is sent again to the new device.
     m_LightManager.Reset();
-    // The stream cache goes back to {0, 0, 0, -1, 0}.
     m_StreamCache.Reset();
-    // D3D9 only: a created or reset D3D8 device holds SetIndices(NULL, 0).
     m_DeviceBaseVertex = 0;
 }
 
-// Remove the handle from all stage bindings before releasing or updating its texture.
+// Needed before the texture is released or updated.
 void CDirectX9::UnbindTextureHandle(RpTextureHandle* handle)
 {
     for (unsigned int stage = 0; stage < Rp9DeviceStateCaches::STAGE_COUNT; ++stage)
@@ -1696,7 +1589,6 @@ void CDirectX9::UnbindTextureHandle(RpTextureHandle* handle)
     }
 }
 
-// D3DFORMAT codes are the same in D3D8 and D3D9.
 unsigned int CDirectX9::PfIndex(unsigned int format)
 {
     return (unsigned int)PixelFormatFromD3D(format);
@@ -1705,12 +1597,9 @@ unsigned int CDirectX9::PfIndex(unsigned int format)
 // Retail: 0x06d5cbb0
 unsigned int CDirectX9::PfToD3d(unsigned int format)
 {
-    // A signed negative pf is >= PIXEL_FORMAT_ID_COUNT as unsigned, so one unsigned compare
-    // covers both range tests.
     if (format < PIXEL_FORMAT_ID_COUNT)
         return (unsigned int)PixelFormatGetD3DFormats()[format];
     {
-        // RPUL\Pixel.cpp line 82.
         char text[0x2000];
         _snprintf(text, sizeof(text), "pf_to_d3d: unknown pfenum passed (%x)", format);
         text[sizeof(text) - 1] = '\0';
@@ -1719,7 +1608,6 @@ unsigned int CDirectX9::PfToD3d(unsigned int format)
     return (unsigned int)PixelFormatGetD3DFormats()[0];
 }
 
-// Returns GR_OK on every path.
 // Retail: 0x06d01c68
 Genresult DACOM_API CDirectX9::Initialize()
 {
@@ -1729,22 +1617,20 @@ Genresult DACOM_API CDirectX9::Initialize()
                     sizeof(ABILITY_PROPERTIES) / sizeof(ABILITY_PROPERTIES[0]), true);
     FillPropertyMap(&m_RenderStateMap, RENDER_STATE_PROPERTIES,
                     sizeof(RENDER_STATE_PROPERTIES) / sizeof(RENDER_STATE_PROPERTIES[0]), true);
-    // Stage 0 is filled as the first stage and then rebuilt with the other stages, so every
-    // stage ends up COLOROP / ALPHAOP DISABLE.
+    // The second call also covers stage 0, so every stage starts disabled.
     FillStageStateMap(&m_StageStateMaps[0], true);
     for (unsigned int stage = 0; stage < Rp9DeviceStateCaches::STAGE_COUNT; ++stage)
         FillStageStateMap(&m_StageStateMaps[stage], false);
     return GR_OK;
 }
 
-// No device is created here (CreateBuffers does).
+// Reads the INI section. CreateBuffers creates the device.
 // Retail: 0x06d05da0
 Genresult DACOM_API CDirectX9::Startup(const char* sectionName)
 {
     m_D3D = Direct3DCreate9(D3D_SDK_VERSION);
     if (m_D3D == nullptr)
     {
-        // RP8's text, kept so logs read the same.
         Rp9Fdump(FDUMP_WARNING, __LINE__, "WARNING", "DX8RP: startup: couldnt create directx8 device", __FILE__);
         return GR_GENERIC;
     }
@@ -1755,24 +1641,19 @@ Genresult DACOM_API CDirectX9::Startup(const char* sectionName)
 
     EnumAdapters();
 
-    // The adapter [Graphics] adapter of decomp_extended.ini names, adapter 0 when there is none
-    // of that number.
+    // [Graphics] adapter of decomp_extended.ini; an adapter that does not exist becomes 0.
     m_AdapterIndex = s_AdapterIndex < m_Adapters.size() ? s_AdapterIndex : 0;
     s_AdapterMonitor = m_D3D->GetAdapterMonitor(m_AdapterIndex);
     m_DeviceType = D3DDEVTYPE_HAL;
     m_CreateFlags = 0;
-    // Each key defaults to 0. The D3DCREATE_* bits are the same
-    // in D3D9 (FPU_PRESERVE 2, MULTITHREADED 4, PUREDEVICE 0x10, SOFTWARE/HARDWARE/MIXED
-    // _VERTEXPROCESSING 0x20/0x40/0x80). Without FPU_PRESERVE Direct3D 9 CreateDevice drops the
-    // thread's x87 precision to 24 bits exactly as Direct3D 8 does (Directory.Build.props).
+    // Without FPU_PRESERVE, CreateDevice sets the thread's x87 precision to 24 bits.
     if (ReadProfileUnsigned(sectionName, "FPU_PRESERVE", 0) != 0)
         m_CreateFlags |= D3DCREATE_FPU_PRESERVE;
     if (ReadProfileUnsigned(sectionName, "MULTITHREADED", 0) != 0)
         m_CreateFlags |= D3DCREATE_MULTITHREADED;
     if (ReadProfileUnsigned(sectionName, "PUREDEVICE", 0) != 0)
         m_CreateFlags |= D3DCREATE_PUREDEVICE;
-    // Hardware vertex processing is the choice when neither other key is set, so
-    // HARDWARE_VERTEXPROCESSING needs no read.
+    // HARDWARE_VERTEXPROCESSING is the default, so the key is not read.
     if (ReadProfileUnsigned(sectionName, "SOFTWARE_VERTEXPROCESSING", 0) != 0)
         m_CreateFlags |= D3DCREATE_SOFTWARE_VERTEXPROCESSING;
     else if (ReadProfileUnsigned(sectionName, "MIXED_VERTEXPROCESSING", 0) != 0)
@@ -1780,8 +1661,7 @@ Genresult DACOM_API CDirectX9::Startup(const char* sectionName)
     else
         m_CreateFlags |= D3DCREATE_HARDWARE_VERTEXPROCESSING;
 
-    // SWAP_FLAG_LOCKABLE_BACKBUFFER (dacom.ini's commented-out "LOCAKABLE_BACKBUFFER" is a typo
-    // that is never read), SWAP_FLAG_USE_SYSLOCK, SWAP_FLAG_HANDLE_SWAP_LOSS (default 1).
+    // The key in the stock dacom.ini is misspelled ("LOCAKABLE_BACKBUFFER") and has no effect.
     m_SwapFlags = 0;
     if (ReadProfileUnsigned(sectionName, "LOCKABLE_BACKBUFFER", 0) != 0)
         m_SwapFlags |= SWAP_FLAG_LOCKABLE_BACKBUFFER;
@@ -1790,8 +1670,6 @@ Genresult DACOM_API CDirectX9::Startup(const char* sectionName)
     if (ReadProfileUnsigned(sectionName, "HANDLE_SWAPLOSS", 1) != 0)
         m_SwapFlags |= SWAP_FLAG_HANDLE_SWAP_LOSS;
 
-    // Every enabled pipeline-state property is read into its node and stored as
-    // {Value, 1, 1} in its m_PipelineStates slot.
     Rp9PropertyMap& properties = m_PropertyMap;
     for (Rp9PropertyMap::iterator it = properties.begin(); it != properties.end(); ++it)
     {
@@ -1799,15 +1677,12 @@ Genresult DACOM_API CDirectX9::Startup(const char* sectionName)
         if (!property.Enabled)
             continue;
         property.Value = ReadProfileUnsigned(sectionName, property.Name, property.DefaultValue);
-        // Property ids are the table's 0..0xD.
         Rp9PipelineStateSlot& slot = m_PipelineStates[property.ID];
         slot.HasDefault = 1;
         slot.Overridden = 1;
         slot.Value = property.Value;
     }
 
-    // An ability key present in the section enables its node and
-    // is read into it; ApplyDeviceCaps applies it.
     Rp9PropertyMap& abilities = m_AbilityMap;
     for (Rp9PropertyMap::iterator it = abilities.begin(); it != abilities.end(); ++it)
     {
@@ -1819,7 +1694,6 @@ Genresult DACOM_API CDirectX9::Startup(const char* sectionName)
         }
     }
 
-    // Every enabled render-state node is read from the INI (CreateBuffers applies it).
     Rp9PropertyMap& renderStates = m_RenderStateMap;
     for (Rp9PropertyMap::iterator it = renderStates.begin(); it != renderStates.end(); ++it)
     {
@@ -1829,8 +1703,7 @@ Genresult DACOM_API CDirectX9::Startup(const char* sectionName)
     }
 
     m_VidMem = QueryVidMem();
-    // GetDeviceCaps(m_AdapterIndex, m_DeviceType), then ApplyDeviceCaps. When the call fails,
-    // ApplyDeviceCaps gets zeroed caps.
+    // When the call fails, the caps are zero.
     D3DCAPS9 caps9;
     memset(&caps9, 0, sizeof(caps9));
     m_D3D->GetDeviceCaps(m_AdapterIndex, (D3DDEVTYPE)(m_DeviceType), &caps9);
@@ -1844,7 +1717,6 @@ Genresult DACOM_API CDirectX9::Startup(const char* sectionName)
 // Retail: 0x06d07aa8
 Genresult DACOM_API CDirectX9::ShutdownPipeline()
 {
-    // m_AdapterIndex is left as it is.
     DestroyGPUResources();
     std::vector<Rp9Adapter>& adapters = m_Adapters;
     for (std::vector<Rp9Adapter>::iterator it = adapters.begin(); it != adapters.end(); ++it)
@@ -1867,15 +1739,13 @@ Genresult DACOM_API CDirectX9::ShutdownPipeline()
     return GR_OK;
 }
 
-// No startup check. Unless the slot already holds this value (Overridden set and Value
-// equal), and only while HasDefault is set: Overridden = 1, Value = value. Always GR_OK.
+// Has an effect only on a state that has a default.
 // Retail: 0x06d081c2
 Genresult DACOM_API CDirectX9::SetPipelineState(int id, int value)
 {
     unsigned long* slotValue = nullptr;
     unsigned long* slotHasDefault = nullptr;
     unsigned long* slotOverridden = nullptr;
-    // RP9-GAP: ids outside 0..0xE write nothing (RP8 writes wherever the id points).
     if (!PipelineStateWords(id, &slotValue, &slotHasDefault, &slotOverridden))
         return GR_OK;
     const bool changed = !(*slotOverridden != 0 && (int)(*slotValue) == value);
@@ -1890,9 +1760,7 @@ Genresult DACOM_API CDirectX9::SetPipelineState(int id, int value)
 // Retail: 0x06d0823e
 Genresult DACOM_API CDirectX9::GetPipelineState(int id, int* out)
 {
-    // Only 0 <= id <= RP9_PIPELINE_STATE_COUNT (signed) reads the slot; any other id leaves
-    // *out alone. Returns
-    // GR_OK either way.
+    // An unknown id leaves *out unchanged and is no error.
     const Genresult ready =
         NeedStartup("get_pipeline_state() called outside of startup/shutdown", __FILE__, __LINE__);
     if (ready != GR_OK)
@@ -1908,7 +1776,7 @@ Genresult DACOM_API CDirectX9::GetPipelineState(int id, int* out)
     return GR_OK;
 }
 
-// The D3D8-shaped copy borrows the adapter's Modes array until ShutdownPipeline.
+// The mode array in the result belongs to the pipeline and is freed by ShutdownPipeline.
 // Retail: 0x06d082d1
 Genresult DACOM_API CDirectX9::GetDeviceInfo(Rp9Adapter* adapterOut)
 {
@@ -1933,8 +1801,6 @@ Genresult DACOM_API CDirectX9::QueryDeviceAbility(unsigned int index, unsigned l
         return ready;
     if (index > RP9_ABILITY_COUNT || out == nullptr)
         return GR_INVALID_PARMS;
-    // The ability array is 0x14 words. Index 0x14 reads the Cached value of render-state
-    // entry 0.
     if (index < RP9_ABILITY_COUNT)
         *out = m_Ability[index];
     else
@@ -1945,7 +1811,6 @@ Genresult DACOM_API CDirectX9::QueryDeviceAbility(unsigned int index, unsigned l
 // Retail: 0x06d08461
 Genresult DACOM_API CDirectX9::GetDisplayModeCount(unsigned int* out)
 {
-    // The count of the RP9 mode list (AdapterModeCount).
     const Genresult ready =
         NeedStartup("get_display_mode() called outside of startup/shutdown", __FILE__, __LINE__);
     if (ready != GR_OK)
@@ -1954,7 +1819,7 @@ Genresult DACOM_API CDirectX9::GetDisplayModeCount(unsigned int* out)
     return GR_OK;
 }
 
-// Write the mode record before rejecting a width disabled by the hardware database.
+// The record is written also when the mode is rejected.
 Genresult DACOM_API CDirectX9::GetDisplayModeEnum(unsigned int index, PipelineDisplayMode* out)
 {
     const Genresult ready =
@@ -1979,7 +1844,7 @@ Genresult DACOM_API CDirectX9::GetDisplayModeEnum(unsigned int index, PipelineDi
     return GR_OK;
 }
 
-// Take the first allowed match for dimensions and colour depth regardless of refresh rate.
+// Takes the first match; the refresh rate is not compared.
 Genresult DACOM_API CDirectX9::SelectMode(const RenderMode* mode, unsigned int* outIndex)
 {
     const Genresult ready = NeedStartup("select_mode() called outside of startup/shutdown", __FILE__, __LINE__);
@@ -1991,7 +1856,6 @@ Genresult DACOM_API CDirectX9::SelectMode(const RenderMode* mode, unsigned int* 
     UINT index = 0;
     for (; index < count; ++index)
     {
-        // The enumeration result is ignored. The local starts zeroed.
         D3DDISPLAYMODE display;
         memset(&display, 0, sizeof(display));
         EnumAdapterMode(m_AdapterIndex, index, &display);
@@ -2011,8 +1875,8 @@ Genresult DACOM_API CDirectX9::SelectMode(const RenderMode* mode, unsigned int* 
     return GR_OK;
 }
 
-// The display's format when bits is -1 or the display's own bits, else the first of pfenum 0..8
-// with those bits that the adapter offers as a render target. D3DFMT_UNKNOWN when there is none.
+// The display's format for -1 or its own bit count, otherwise the first render target format with
+// these bits. D3DFMT_UNKNOWN when there is none.
 D3DFORMAT CDirectX9::PickBackBufferFormat(D3DFORMAT displayFormat, int bits)
 {
     if (bits == -1 || bits == (int)(PixelFormatBitsPerPixel(PfIndex((unsigned int)displayFormat))))
@@ -2029,12 +1893,9 @@ D3DFORMAT CDirectX9::PickBackBufferFormat(D3DFORMAT displayFormat, int bits)
     return D3DFMT_UNKNOWN;
 }
 
-// Windowed, BackBufferCount, SwapEffect and PresentationInterval for the requested mode.
 void CDirectX9::SetSwapParameters(const RenderMode* desc, D3DPRESENT_PARAMETERS* present)
 {
-    // SwapEffect and PresentInterval are computed in D3D8 values; the D3D9 present parameters
-    // are derived from them at the end. Without vertical sync the interval is 0, which presents at
-    // once in a window and in full screen.
+    // The values are first those of Direct3D 8 and are translated at the end.
     const int interval = s_VSync ? desc->Interval : 0;
     const unsigned long bltNotFlip = m_PipelineStates[Render::PIPELINE_STATE_BROKEN_FLIP].Value;
     BOOL windowed = TRUE;
@@ -2081,14 +1942,8 @@ void CDirectX9::SetSwapParameters(const RenderMode* desc, D3DPRESENT_PARAMETERS*
             break;
         }
     }
-    // D3D9 translation:
-    //  - D3DSWAPEFFECT_COPY_VSYNC does not exist: it becomes COPY presented on the vertical
-    //    blank (PresentationInterval ONE in a window; in full screen the interval computed above,
-    //    which is never IMMEDIATE on this path).
-    //  - A windowed D3D8 COPY presents at once (D3D8 windowed swap chains do not wait for the
-    //    vertical blank and FullScreen_PresentationInterval must be DEFAULT); D3D9's windowed
-    //    DEFAULT interval waits, so IMMEDIATE keeps D3D8's behaviour.
-    //  - Full screen: FullScreen_PresentationInterval is D3D9's PresentationInterval, same bits.
+    // Direct3D 9 has no COPY_VSYNC; it becomes COPY with an interval. A COPY in a window presents
+    // at once, as in Direct3D 8; the default interval would wait for the vertical blank.
     D3DSWAPEFFECT swapEffect9 = (D3DSWAPEFFECT)(swapEffect);
     UINT presentInterval9 = presentInterval;
     if (windowed != FALSE)
@@ -2109,8 +1964,7 @@ void CDirectX9::SetSwapParameters(const RenderMode* desc, D3DPRESENT_PARAMETERS*
     present->PresentationInterval = presentInterval9;
 }
 
-// The highest sample count up to s_MultiSampleCount that the adapter offers for the back buffer
-// and the depth format. A lockable back buffer takes none.
+// The highest count that the adapter offers, at most s_MultiSampleCount.
 D3DMULTISAMPLE_TYPE CDirectX9::PickMultiSampleType(D3DFORMAT backBuffer, D3DFORMAT depth, BOOL windowed)
 {
     if (s_MultiSampleCount < D3DMULTISAMPLE_2_SAMPLES ||
@@ -2138,12 +1992,10 @@ D3DMULTISAMPLE_TYPE CDirectX9::PickMultiSampleType(D3DFORMAT backBuffer, D3DFORM
     return D3DMULTISAMPLE_NONE;
 }
 
-// Creates the device and applies its caps.
 HRESULT CDirectX9::OpenDevice(HWND hwnd, D3DPRESENT_PARAMETERS* present)
 {
     HRESULT hr = D3D_OK;
-    // A failed CreateDevice with a HARDWARE/MIXED bit (0xc0) set is retried with
-    // SOFTWARE_VERTEXPROCESSING (0x20).
+    // When the device cannot be created, try again with software vertex processing.
     HWND focus = GetAncestor(hwnd, GA_ROOT);
     for (;;)
     {
@@ -2160,7 +2012,6 @@ HRESULT CDirectX9::OpenDevice(HWND hwnd, D3DPRESENT_PARAMETERS* present)
         FdumpHr("create_device: %s", hr, __LINE__, __FILE__);
         return hr;
     }
-    // ApplyDeviceCaps (abilities + MGSDB flags), on the D3D8-shaped caps.
     D3DCAPS9 caps9;
     memset(&caps9, 0, sizeof(caps9));
     hr = m_Device->GetDeviceCaps(&caps9);
@@ -2192,8 +2043,7 @@ HRESULT CDirectX9::CreateScratchIndexBuffer()
     return hr;
 }
 
-// Release the previous default-pool resources before choosing the mode. Create or reset the
-// device and save the resulting mode for recovery.
+// Creates or resets the device. Fails while the device is lost.
 // Retail: 0x06d08811
 Genresult DACOM_API CDirectX9::CreateBuffers(HWND hwnd, const RenderMode* mode, RenderMode* outMode)
 {
@@ -2202,7 +2052,6 @@ Genresult DACOM_API CDirectX9::CreateBuffers(HWND hwnd, const RenderMode* mode, 
     if (ready != GR_OK)
         return ready;
     const RenderMode* desc = mode;
-    // A live device whose TestCooperativeLevel is D3DERR_DEVICELOST -> -1.
     if (m_Device != nullptr &&
         m_Device->TestCooperativeLevel() == D3DERR_DEVICELOST)
         return GR_GENERIC;
@@ -2216,10 +2065,7 @@ Genresult DACOM_API CDirectX9::CreateBuffers(HWND hwnd, const RenderMode* mode, 
         FdumpHr("create_buffers_select_mode: %s", hr, __LINE__, __FILE__);
         return (Genresult)(hr);
     }
-    // Full screen picks an adapter mode: ModeIndex < 0 -> SelectMode with a copy of the
-    // descriptor (ColorBpp -1 -> the display format's bits), then EnumAdapterMode of the found
-    // index, whose format becomes the back buffer's; ModeIndex >= 0 -> EnumAdapterMode of that
-    // index only.
+    // A negative ModeIndex means: search for a mode with the wanted size and colour depth.
     if (desc->Fullscreen != 0)
     {
         modeIndex = desc->ModeIndex;
@@ -2260,8 +2106,7 @@ Genresult DACOM_API CDirectX9::CreateBuffers(HWND hwnd, const RenderMode* mode, 
         backBuffer = PickBackBufferFormat(display.Format, desc->ColorBpp);
     if (backBuffer == D3DFMT_UNKNOWN)
         return GR_GENERIC;
-    // Depth bits wanted = DepthBpp (-1 -> the back buffer's colour bits), stencil =
-    // StencilBpp as given; PickDepthFormat picks the depth format; none -> -1.
+    // -1 means as many depth bits as colour bits.
     int wantedZ = desc->DepthBpp;
     if (wantedZ == -1)
         wantedZ = (int)(PixelFormatBitsPerPixel(PfIndex((unsigned int)backBuffer)));
@@ -2283,7 +2128,6 @@ Genresult DACOM_API CDirectX9::CreateBuffers(HWND hwnd, const RenderMode* mode, 
     present.hDeviceWindow = hwnd;
     present.EnableAutoDepthStencil = TRUE;
     present.AutoDepthStencilFormat = depth;
-    // D3DPRESENTFLAG_LOCKABLE_BACKBUFFER is 1 in both versions.
     present.Flags =
         (m_SwapFlags & SWAP_FLAG_LOCKABLE_BACKBUFFER) != 0 ? D3DPRESENTFLAG_LOCKABLE_BACKBUFFER : 0;
     present.FullScreen_RefreshRateInHz = 0;
@@ -2319,42 +2163,36 @@ Genresult DACOM_API CDirectX9::CreateBuffers(HWND hwnd, const RenderMode* mode, 
     m_Mode.StencilBpp = DepthFormatStencilBits(present.AutoDepthStencilFormat);
     m_Mode.Interval = desc->Interval;
     m_Mode.BufferCount = (int)(present.BackBufferCount + 1);
-    // The requested value: the client passes this mode back for the next mode change and for
-    // the device recovery, which then pick the same swap effect and presentation interval.
+    // The requested value, because the client passes this mode back for the next mode change and
+    // SwapBuffers uses it to recover the device.
     m_Mode.SwapFlip = desc->SwapFlip;
     m_Mode.Fullscreen = present.Windowed == 0 ? 1 : 0;
-    // D3D9 only: the depth width the D3DRS_ZBIAS conversion scales by; set before the default
-    // render states (ZBIAS among them) are applied below.
+    // Must be set before the default render states, which include the depth bias.
     m_RenderStates.SetDepthBiasZBits(m_Mode.DepthBpp);
-    // outMode (if given) gets the mode.
     if (outMode != nullptr)
         *outMode = m_Mode;
     ApplyPostDeviceHelpers();
     return (Genresult)(hr);
 }
 
-// The device and the IDirect3D9 stay alive; only the D3DPOOL_DEFAULT resources go.
+// Releases what a device reset needs released. The device stays.
 // Retail: 0x06d09982
 Genresult DACOM_API CDirectX9::DestroyGPUResources()
 {
     m_StreamCache.Reset();
-    // Every node of the VB list loses its buffer.
     Rp9VB* vb = m_VBList.First;
     while (vb != nullptr)
     {
         vb->ReleaseGPU();
         vb = vb->Next;
     }
-    // Same for the IB list.
     Rp9IB* ib = m_IBList.First;
     while (ib != nullptr)
     {
         ReleaseIBGPU(ib);
         ib = ib->Next;
     }
-    // The VB pool.
     VBMgrReleaseAll();
-    // The inline scratch IB node.
     ReleaseIBGPU(&m_ScratchIB);
     m_WindowGamma.ReleaseResetObjects();
     m_WindowOverride = nullptr;
@@ -2362,7 +2200,6 @@ Genresult DACOM_API CDirectX9::DestroyGPUResources()
     return GR_OK;
 }
 
-// Clear one rectangle when supplied. The depth state holds the float bit pattern.
 Genresult DACOM_API CDirectX9::ClearBuffers(unsigned long flags, const void* rects)
 {
     const Genresult ready = NeedBuffers(
@@ -2392,7 +2229,6 @@ Genresult DACOM_API CDirectX9::ClearBuffers(unsigned long flags, const void* rec
     return (Genresult)(hr);
 }
 
-// Apply windowed gamma before presenting. Device loss can trigger recovery with the saved mode.
 // Retail: 0x06d09d28
 Genresult DACOM_API CDirectX9::SwapBuffers()
 {
@@ -2419,13 +2255,10 @@ Genresult DACOM_API CDirectX9::SwapBuffers()
         dest = &destRect;
         presentHwnd = m_WindowOverride;
     }
-    // A window has no device gamma ramp: the picture goes through the ramp here.
+    // A window has no device gamma ramp, so the picture is changed here.
     if (m_Mode.Fullscreen == 0)
         m_WindowGamma.Apply(m_Device);
     HRESULT hr = m_Device->Present(src, dest, presentHwnd, nullptr);
-    // D3DERR_DEVICELOST with HANDLE_SWAPLOSS -> TestCooperativeLevel; when that also answers
-    // D3DERR_DEVICELOST -> CreateBuffers with the saved mode blob. Returns hr of whichever call
-    // ran last.
     if (hr == D3DERR_DEVICELOST && (m_SwapFlags & SWAP_FLAG_HANDLE_SWAP_LOSS) != 0)
     {
         hr = m_Device->TestCooperativeLevel();
@@ -2459,28 +2292,24 @@ Genresult DACOM_API CDirectX9::EndScene()
     return (Genresult)(hr);
 }
 
-// count measures indices. The most recent successful index binding supplies the base vertex.
+// count is the number of indices.
 // Retail: 0x06d111e1
 Genresult DACOM_API CDirectX9::DrawIndexedPrimitive(unsigned long prim, unsigned int minIndex,
                                                     unsigned int numVertices,
                                                     unsigned int startIndex, unsigned int count)
 {
     IDirect3DDevice9* device = m_Device;
-    // Only the ready bit is tested; the device pointer is not looked at.
     if ((m_DeviceReady & DEVICE_READY_BUFFERS) == 0)
     {
         Rp9Fdump(FDUMP_WARNING, __LINE__, "WARNING",
                  "draw_indexed_primitive() called outside of create_buffers/destroy_buffers", __FILE__);
         return GR_GENERIC;
     }
-    // A signed primCount <= 0 returns E_FAIL.
     HRESULT hr = E_FAIL;
     const unsigned int primCount = PrimCountFromVerts(prim, count);
     if ((int)primCount <= 0)
         return (Genresult)(hr);
     FlushDrawState(device);
-    // D3D9 takes the base vertex index here; it is the one the D3D8 device holds
-    // (m_DeviceBaseVertex, see FlushDrawState).
     hr = device->DrawIndexedPrimitive((D3DPRIMITIVETYPE)(prim), m_DeviceBaseVertex, minIndex,
                                       numVertices, startIndex, primCount);
     if (hr < 0)
@@ -2491,7 +2320,6 @@ Genresult DACOM_API CDirectX9::DrawIndexedPrimitive(unsigned long prim, unsigned
 // Retail: 0x06d098f3
 Genresult DACOM_API CDirectX9::GetModeBlob(unsigned long* outAdapter, RenderMode* outMode)
 {
-    // On success returns m_AdapterIndex.
     const Genresult ready =
         NeedStartup("create_buffers() called outside of startup/shutdown", __FILE__, __LINE__);
     if (ready != GR_OK)
@@ -2501,7 +2329,7 @@ Genresult DACOM_API CDirectX9::GetModeBlob(unsigned long* outAdapter, RenderMode
     return (Genresult)(m_AdapterIndex);
 }
 
-// The returned pixels belong to a read-only system-memory copy held until UnlockBuffer.
+// Copies the back buffer into a read-only surface, which stays locked until UnlockBuffer.
 // Retail: 0x06d09f96
 Genresult DACOM_API CDirectX9::LockBuffer(RpLockedSurface* out)
 {
@@ -2509,7 +2337,6 @@ Genresult DACOM_API CDirectX9::LockBuffer(RpLockedSurface* out)
         "lock_buffer() called outside of create_buffers/destroy_buffers", __FILE__, __LINE__);
     if (ready != GR_OK)
         return ready;
-    // LOCKABLE_BACKBUFFER.
     if ((m_SwapFlags & SWAP_FLAG_LOCKABLE_BACKBUFFER) == 0)
     {
         Rp9Fdump(FDUMP_WARNING, __LINE__, "WARNING",
@@ -2524,7 +2351,6 @@ Genresult DACOM_API CDirectX9::LockBuffer(RpLockedSurface* out)
     }
 
     IDirect3DSurface9* back = nullptr;
-    // D3D9 adds the swap-chain index (0, the implicit chain).
     HRESULT hr = m_Device->GetBackBuffer(0, 0, D3DBACKBUFFER_TYPE_MONO, &back);
     if (hr < 0)
     {
@@ -2537,9 +2363,7 @@ Genresult DACOM_API CDirectX9::LockBuffer(RpLockedSurface* out)
         return (Genresult)(hr);
     }
 
-    // No override -> a NULL rect pointer; override -> area = (0, 0, min(m_WindowW, m_Mode.Width),
-    // min(m_WindowH, m_Mode.Height)) with unsigned compares. Width/height are taken from area
-    // either way.
+    // With a window override only the top left part of the back buffer is copied.
     RECT area = {};
     const RECT* srcRects = nullptr;
     unsigned int rectCount = 0;
@@ -2561,14 +2385,11 @@ Genresult DACOM_API CDirectX9::LockBuffer(RpLockedSurface* out)
     height = area.bottom - area.top;
 
     const unsigned int d3DFormat = PfToD3d(m_BbPfIndex);
-    // Release a surface still in m_LockBufferSurf (already excluded above).
     if (m_LockBufferSurf != nullptr)
     {
         m_LockBufferSurf->Release();
         m_LockBufferSurf = nullptr;
     }
-    // D3D8 CreateImageSurface: image surfaces are lockable system-memory surfaces, D3D9's
-    // CreateOffscreenPlainSurface in D3DPOOL_SYSTEMMEM.
     hr = m_Device->CreateOffscreenPlainSurface((UINT)width, (UINT)height,
                                               (D3DFORMAT)(d3DFormat), D3DPOOL_SYSTEMMEM,
                                               &m_LockBufferSurf, nullptr);
@@ -2583,11 +2404,7 @@ Genresult DACOM_API CDirectX9::LockBuffer(RpLockedSurface* out)
         return (Genresult)(hr);
     }
 
-    // D3D8 CopyRects(back, rect, rect != 0, surface, NULL); D3D9 has no CopyRects. Without a
-    // rect the copy is the whole back buffer into a surface of its size and format:
-    // GetRenderTargetData. With the window-override rect the copy is the top-left width x height
-    // corner, 1:1 and unconverted: Rp9LoadSurfaceFromSurface with D3DX_FILTER_NONE (the back
-    // buffer is lockable -- LockBuffer requires LOCKABLE_BACKBUFFER above -- so it can be read).
+    // GetRenderTargetData can copy only the whole back buffer.
     if (rectCount == 0)
         hr = m_Device->GetRenderTargetData(back, m_LockBufferSurf);
     else
@@ -2598,7 +2415,6 @@ Genresult DACOM_API CDirectX9::LockBuffer(RpLockedSurface* out)
 
     if (hr >= 0)
     {
-        // USE_SYSLOCK ? 0 : D3DLOCK_NOSYSLOCK, plus D3DLOCK_READONLY.
         unsigned long lockFlags = (m_SwapFlags & SWAP_FLAG_USE_SYSLOCK) != 0 ? 0ul : D3DLOCK_NOSYSLOCK;
         lockFlags |= D3DLOCK_READONLY;
         D3DLOCKED_RECT locked;
@@ -2672,7 +2488,7 @@ Genresult DACOM_API CDirectX9::SetViewportRect(int x, int y, int w, int h)
     return (Genresult)(hr);
 }
 
-// A device read refreshes both the rectangle and depth range. Failure returns a zero rectangle.
+// Reads the viewport from the device; all values are zero when that fails.
 Genresult DACOM_API CDirectX9::GetViewportRect(int* outX, int* outY, int* outW, int* outH)
 {
     if (m_Device == nullptr)
@@ -2777,12 +2593,10 @@ Genresult DACOM_API CDirectX9::GetWindow(HWND* outHwnd, int* outLeft, int* outRi
     return GR_OK;
 }
 
-// The matrix accessors below never commit: a setter only writes the store and clears its
-// committed flag; FlushDrawState sends it at draw time. None of them tests the matrix pointer.
+// The matrix setters only store the matrix. FlushDrawState sends it.
 // Retail: 0x06d0b09d
 Genresult DACOM_API CDirectX9::SetWorld(const Transform* m12)
 {
-    // No flip.
     const Genresult ready =
         NeedDeviceLifetime("set_world() called outside of device lifetime", __FILE__, __LINE__);
     if (ready != GR_OK)
@@ -2794,7 +2608,6 @@ Genresult DACOM_API CDirectX9::SetWorld(const Transform* m12)
 // Retail: 0x06d0b3dd
 Genresult DACOM_API CDirectX9::GetWorld(Transform* out12)
 {
-    // No flip.
     const Genresult ready =
         NeedDeviceLifetime("get_world() called outside of device lifetime", __FILE__, __LINE__);
     if (ready != GR_OK)
@@ -2806,7 +2619,6 @@ Genresult DACOM_API CDirectX9::GetWorld(Transform* out12)
 // Retail: 0x06d0b607
 Genresult DACOM_API CDirectX9::SetView(const Transform* m12)
 {
-    // ZFlip * m12 into the view store, not committed.
     const Genresult ready =
         NeedDeviceLifetime("set_view() called outside of device lifetime", __FILE__, __LINE__);
     if (ready != GR_OK)
@@ -2820,7 +2632,7 @@ Genresult DACOM_API CDirectX9::SetView(const Transform* m12)
 // Retail: 0x06d0b939
 Genresult DACOM_API CDirectX9::GetView(Transform* out12)
 {
-    // ZFlip * stored, which undoes SetView. The message says get_modelview.
+    // A second flip undoes the one of SetView.
     const Genresult ready =
         NeedDeviceLifetime("get_modelview() called outside of device lifetime", __FILE__, __LINE__);
     if (ready != GR_OK)
@@ -2831,13 +2643,10 @@ Genresult DACOM_API CDirectX9::GetView(Transform* out12)
     return GR_OK;
 }
 
-// Store the combined transform as world. View-space lighting determines which matrix flips Z.
+// With view-space lights the world matrix gets the Z flip, otherwise the view matrix.
 // Retail: 0x06d0bb58
 Genresult DACOM_API CDirectX9::SetModelview(const Transform* m12)
 {
-    // viewspaceLightsOff = VIEWSPACE_LIGHTS == 0. WORLD: !viewspaceLightsOff -> ZFlip * m12,
-    // else m12; not committed. VIEW, only while its apply marker is clear: an identity
-    // transform, flipped when viewspaceLightsOff, then the marker is set.
     const Genresult ready =
         NeedDeviceLifetime("set_modelview() called outside of device lifetime", __FILE__, __LINE__);
     if (ready != GR_OK)
@@ -2876,7 +2685,7 @@ Genresult DACOM_API CDirectX9::SetModelview(const Transform* m12)
 
 Genresult DACOM_API CDirectX9::GetModelview(Transform* out12)
 {
-    // Undo the stored flips before multiplying View by World.
+    // Both stored flips are undone before the product.
     const Genresult ready =
         NeedDeviceLifetime("get_modelview() called outside of device lifetime", __FILE__, __LINE__);
     if (ready != GR_OK)
@@ -2902,7 +2711,6 @@ Genresult DACOM_API CDirectX9::GetModelview(Transform* out12)
 // Retail: 0x06d0c29e
 Genresult DACOM_API CDirectX9::SetProjection(const float* m16)
 {
-    // Transposed into the projection store, not committed.
     const Genresult ready =
         NeedDeviceLifetime("set_projection() called outside of device lifetime", __FILE__, __LINE__);
     if (ready != GR_OK)
@@ -2922,8 +2730,9 @@ Genresult DACOM_API CDirectX9::GetProjection(float* out16)
     return GR_OK;
 }
 
-// With view-space lights the camera transform goes into the world matrix. Otherwise it goes
-// into the view matrix.
+// With view-space lights the camera goes into the world matrix, otherwise into the view matrix.
+// When the eye is at the target, or up is parallel to the view direction, the matrix has no valid
+// numbers.
 // Retail: 0x06d0c57c
 Genresult DACOM_API CDirectX9::SetLookat(float eyeX, float eyeY, float eyeZ, float atX, float atY,
                                          float atZ, float upX, float upY, float upZ)
@@ -2935,18 +2744,14 @@ Genresult DACOM_API CDirectX9::SetLookat(float eyeX, float eyeY, float eyeZ, flo
 
     Vector eye = {eyeX, eyeY, eyeZ};
 
-    // fwd = at - eye, then normalised (no zero check).
     Vector fwd = {atX - eyeX, atY - eyeY, atZ - eyeZ};
     Rp9NormalizeInPlace(fwd);
 
-    // Z = -fwd.
     Vector axisZ;
     axisZ.x = -fwd.x;
     axisZ.y = -fwd.y;
     axisZ.z = -fwd.z;
 
-    // X = up x Z: each component a*b - c*d in double (x87), stored as float; then normalised.
-    // No fallback axis.
     Vector axisX;
     axisX.x = (float)((double)upY * axisZ.z -
                                  (double)upZ * axisZ.y);
@@ -2956,7 +2761,6 @@ Genresult DACOM_API CDirectX9::SetLookat(float eyeX, float eyeY, float eyeZ, flo
                                  (double)upY * axisZ.x);
     Rp9NormalizeInPlace(axisX);
 
-    // Y = Z x X, then normalised as well.
     Vector axisY;
     axisY.x = (float)((double)axisZ.y * axisX.z -
                                  (double)axisZ.z * axisX.y);
@@ -2966,7 +2770,6 @@ Genresult DACOM_API CDirectX9::SetLookat(float eyeX, float eyeY, float eyeZ, flo
                                  (double)axisZ.y * axisX.x);
     Rp9NormalizeInPlace(axisY);
 
-    // Rotation rows X, Y, Z; the translation is the rotated eye, negated.
     Transform xform;
     xform.rotation.e[0][0] = axisX.x;
     xform.rotation.e[0][1] = axisX.y;
@@ -2983,15 +2786,11 @@ Genresult DACOM_API CDirectX9::SetLookat(float eyeX, float eyeY, float eyeZ, flo
     xform.translation.z = -rotated.z;
     const Transform* xform12 = &xform;
 
-    // Every store only writes the matrix and leaves it uncommitted; FlushDrawState sends it at
-    // draw time. A flipped store multiplies ZFlip in first.
     Transform flipped;
     if (PipelineStateValue(Render::PIPELINE_STATE_VIEWSPACE_LIGHTS) != 0)
     {
-        // WORLD = ZFlip * xform.
         MulZFlip12(&flipped, xform12);
         m_Transforms.World.StoreAffine(&flipped);
-        // Only while the view's apply marker is clear: VIEW = identity, unflipped.
         if (!m_Transforms.View.GetApplyMarker())
         {
             const Transform identity12 = {Matrix(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f),
@@ -3002,7 +2801,6 @@ Genresult DACOM_API CDirectX9::SetLookat(float eyeX, float eyeY, float eyeZ, flo
     }
     else
     {
-        // VIEW = ZFlip * xform.
         MulZFlip12(&flipped, xform12);
         m_Transforms.View.StoreAffine(&flipped);
     }
@@ -3016,7 +2814,6 @@ Genresult DACOM_API CDirectX9::SetOrtho(float left, float right, float bottom, f
         "set_ortho() called outside of device lifetime", __FILE__, __LINE__);
     if (ready != GR_OK)
         return ready;
-    // Keep differences as double until the individual float stores.
     D3DMATRIX matrix = {};
     const double width = (double)right - (double)left;
     const double height = (double)top - (double)bottom;
@@ -3033,7 +2830,7 @@ Genresult DACOM_API CDirectX9::SetOrtho(float left, float right, float bottom, f
     return GR_OK;
 }
 
-// The tangent takes the full supplied angle in degrees. Reversed depth ranges are accepted.
+// The full vertical angle in degrees. far can be less than near.
 Genresult DACOM_API CDirectX9::SetPerspective(float fovDeg, float aspect, float nearPlane,
                                               float farPlane)
 {
@@ -3041,19 +2838,15 @@ Genresult DACOM_API CDirectX9::SetPerspective(float fovDeg, float aspect, float 
         "set_perspective() called outside of device lifetime", __FILE__, __LINE__);
     if (ready != GR_OK)
         return ready;
-    // Invalid near/far values fail; aspect/FOV and descending far ranges are accepted.
     if (nearPlane < 0.0f || nearPlane == 0.0f)
         return GR_GENERIC;
     if (farPlane < 0.0f || farPlane == 0.0f)
         return GR_GENERIC;
     if (farPlane == nearPlane)
         return GR_GENERIC;
-    // cot = float(1.0 / _CItan(DEGREES_TO_RADIANS_DOUBLE * fov)) with the product unrounded on
-    // the x87 stack; inv = float(1.0f / (far - near)).
     const float cot = (float)(1.0 / tan(DEGREES_TO_RADIANS_DOUBLE * (double)fovDeg));
     const float invDepth =
         (float)(1.0 / ((double)farPlane - (double)nearPlane));
-    // Into the projection store, not committed.
     D3DMATRIX matrix = {};
     matrix._11 = (float)((double)cot / (double)aspect);
     matrix._22 = cot;
@@ -3066,11 +2859,10 @@ Genresult DACOM_API CDirectX9::SetPerspective(float fovDeg, float aspect, float 
     return GR_OK;
 }
 
-// D3DLIGHT9 has the D3DLIGHT8 layout.
+// Sent to the device at once.
 // Retail: 0x06d0ce57
 Genresult DACOM_API CDirectX9::SetLight(void* handle, const D3DLIGHT8* light)
 {
-    // The record's index (created without data when new), then SetLight at once.
     const Genresult ready = NeedDeviceLifetime(
         "set_light() called outside of device lifetime", __FILE__, __LINE__);
     if (ready != GR_OK)
@@ -3088,8 +2880,7 @@ Genresult DACOM_API CDirectX9::SetLight(void* handle, const D3DLIGHT8* light)
 // Retail: 0x06d0cf9c
 Genresult DACOM_API CDirectX9::DestroyLight(void* handle)
 {
-    // Disable the record, flush (the LightEnable(FALSE) reaches the device now), then remove
-    // the record.
+    // The flush sends the disable before the record is gone.
     const Genresult ready = NeedDeviceLifetime(
         "destroy_light() called outside of device lifetime", __FILE__, __LINE__);
     if (ready != GR_OK)
@@ -3104,7 +2895,6 @@ Genresult DACOM_API CDirectX9::DestroyLight(void* handle)
 // Retail: 0x06d0d044
 Genresult DACOM_API CDirectX9::GetLight(void* handle, D3DLIGHT8* outLight)
 {
-    // The handle is passed through unchanged as the D3D light index.
     const Genresult ready = NeedDeviceLifetime(
         "get_light() called outside of device lifetime", __FILE__, __LINE__);
     if (ready != GR_OK)
@@ -3117,7 +2907,6 @@ Genresult DACOM_API CDirectX9::GetLight(void* handle, D3DLIGHT8* outLight)
 // Retail: 0x06d0d0d7
 Genresult DACOM_API CDirectX9::SetLightEnable(void* handle, int enable)
 {
-    // The request is only recorded; the draw-time flush commits it.
     const Genresult ready = NeedDeviceLifetime(
         "set_light_enable() called outside of device lifetime", __FILE__, __LINE__);
     if (ready != GR_OK)
@@ -3130,7 +2919,6 @@ Genresult DACOM_API CDirectX9::SetLightEnable(void* handle, int enable)
 // Retail: 0x06d0d157
 Genresult DACOM_API CDirectX9::GetLightEnable(void* handle, int* outEnable)
 {
-    // The requested state, zero-extended.
     const Genresult ready = NeedDeviceLifetime(
         "get_light_enable() called outside of device lifetime", __FILE__, __LINE__);
     if (ready != GR_OK)
@@ -3140,7 +2928,6 @@ Genresult DACOM_API CDirectX9::GetLightEnable(void* handle, int* outEnable)
     return GR_OK;
 }
 
-// D3DMATERIAL9 has the D3DMATERIAL8 layout.
 Genresult DACOM_API CDirectX9::SetMaterial(const D3DMATERIAL8* material)
 {
     const Genresult ready = NeedBuffers(
@@ -3177,22 +2964,20 @@ Genresult DACOM_API CDirectX9::ResetRenderStatesToDefaults()
     return GR_OK;
 }
 
-// state is a D3D8 D3DRENDERSTATETYPE number (the public interface's language); the cache stays
-// in D3D8 numbering and the flush translates.
+// The state has its Direct3D 8 number. It is sent with the next draw call.
 Genresult DACOM_API CDirectX9::SetRenderState(D3DRENDERSTATETYPE state, int value)
 {
     const Genresult ready = NeedBuffers(
         "set_render_state() called outside of create_buffers/destroy_buffers", __FILE__, __LINE__);
     if (ready != GR_OK)
         return ready;
-    // Requests are deferred; device errors occur at the next draw-state flush.
     const bool dirtyThisGeneration = m_RenderStates.MarkDirty(state, (unsigned long)value);
     if (dirtyThisGeneration && (unsigned int)state == D3D8_RS_SOFTWARE_VERTEX_PROCESSING)
         m_StreamCache.Reset();
     return GR_OK;
 }
 
-// Read the requested value, including any change still waiting for the next draw.
+// The requested value, also when it is not sent yet.
 Genresult DACOM_API CDirectX9::GetRenderState(D3DRENDERSTATETYPE state, int* out)
 {
     const Genresult ready = NeedBuffers(
@@ -3203,8 +2988,7 @@ Genresult DACOM_API CDirectX9::GetRenderState(D3DRENDERSTATETYPE state, int* out
     return GR_OK;
 }
 
-// Flush a test vertex format and check the final disabled stage. Stage failures return before
-// the stream cache reset.
+// Checks that the device can draw with the current states.
 Genresult DACOM_API CDirectX9::VerifyState()
 {
     if ((m_DeviceReady & DEVICE_READY_BUFFERS) == 0)
@@ -3276,7 +3060,6 @@ Genresult DACOM_API CDirectX9::DrawIndexedPrimitiveUp(unsigned long prim, unsign
                                                      const void* indices, unsigned int indexCount,
                                                      unsigned long param7)
 {
-    // The seventh argument is never read, but it belongs to the interface.
     (void)param7;
     const Genresult ready = NeedBuffers(
         "draw_indexed_primitive() called outside of create_buffers/destroy_buffers", __FILE__, __LINE__);
@@ -3319,7 +3102,7 @@ Genresult DACOM_API CDirectX9::DrawPrimitiveVB(unsigned long prim, void* vb, uns
     return (Genresult)result;
 }
 
-// Copy the caller's 16-bit indices into the scratch ring and draw from the returned offset.
+// baseVertex is relative to the start of the vertex buffer.
 Genresult DACOM_API CDirectX9::DrawIndexedPrimitiveVB(unsigned long prim, void* vb,
                                                      unsigned int baseVertex, unsigned int numVerts,
                                                      const void* indices, unsigned int indexCount,
@@ -3335,8 +3118,6 @@ Genresult DACOM_API CDirectX9::DrawIndexedPrimitiveVB(unsigned long prim, void* 
     if ((int)primCount <= 0)
         return (Genresult)result;
 
-    // LockRange on the scratch IB node (start 0); the Unlock result is ignored and the start
-    // index is the lock start.
     Rp9IB* scratch = &m_ScratchIB;
     void* lockedBits = nullptr;
     unsigned int lockOffset = 0;
@@ -3358,7 +3139,6 @@ Genresult DACOM_API CDirectX9::DrawIndexedPrimitiveVB(unsigned long prim, void* 
     m_StreamCache.SelectVertexStream(static_cast<Rp9VB*>(vb), 0);
     m_StreamCache.SelectIndices(&m_ScratchIB, baseVertex);
     FlushDrawState(m_Device);
-    // D3D9: the base vertex index set by the flush above travels with the draw call.
     result = m_Device->DrawIndexedPrimitive((D3DPRIMITIVETYPE)(prim), m_DeviceBaseVertex, 0,
                                            numVerts, lockOffset, primCount);
     if (result < 0)
@@ -3369,8 +3149,8 @@ Genresult DACOM_API CDirectX9::DrawIndexedPrimitiveVB(unsigned long prim, void* 
 // Retail: 0x06d0ccb2
 Genresult DACOM_API CDirectX9::AddLight(void* handle)
 {
-    // The handle is the caller's D3DLIGHT8 and doubles as the record's data, so a new record is
-    // sent with SetLight at the next flush.
+    // The handle is the caller's D3DLIGHT8. The record keeps the pointer, so the light must live
+    // until RemoveLight.
     const Genresult ready = NeedDeviceLifetime(
         "add_light() called outside of device lifetime", __FILE__, __LINE__);
     if (ready != GR_OK)
@@ -3383,7 +3163,6 @@ Genresult DACOM_API CDirectX9::AddLight(void* handle)
 // Retail: 0x06d0cd32
 Genresult DACOM_API CDirectX9::RemoveLight(void* handle)
 {
-    // SetLightEnable(handle, 0), the light flush, then the record is removed.
     const Genresult ready = NeedDeviceLifetime(
         "remove_light() called outside of device lifetime", __FILE__, __LINE__);
     if (ready != GR_OK)
@@ -3397,7 +3176,6 @@ Genresult DACOM_API CDirectX9::RemoveLight(void* handle)
 // Retail: 0x06d0cddb
 Genresult DACOM_API CDirectX9::UpdateLight(void* handle)
 {
-    // The record's data is resent at the next flush.
     const Genresult ready = NeedDeviceLifetime(
         "update_light() called outside of device lifetime", __FILE__, __LINE__);
     if (ready != GR_OK)
@@ -3413,7 +3191,6 @@ Genresult DACOM_API CDirectX9::SetWorldN(int worldIndex, const Transform* m12)
         "set_world_n() called outside of device lifetime", __FILE__, __LINE__);
     if (ready != GR_OK)
         return ready;
-    // Unpacked into a static matrix and sent at once.
     static D3DMATRIX scratch;
     scratch._11 = m12->rotation.e[0][0];
     scratch._21 = m12->rotation.e[0][1];
@@ -3440,7 +3217,6 @@ Genresult DACOM_API CDirectX9::SetWorldN(int worldIndex, const Transform* m12)
 Genresult DACOM_API CDirectX9::VBMgrReleaseAll()
 {
     m_StreamCache.Reset();
-    // Every pool node's VB is released; the nodes themselves stay.
     std::map<unsigned long, Rp9VB>& pool = m_VBPool;
     for (std::map<unsigned long, Rp9VB>::iterator it = pool.begin(); it != pool.end(); ++it)
         it->second.ReleaseGPU();
@@ -3448,7 +3224,6 @@ Genresult DACOM_API CDirectX9::VBMgrReleaseAll()
     return GR_OK;
 }
 
-// Select the shared buffer for this format. BaseVertex locates the lock in that buffer.
 Genresult DACOM_API CDirectX9::LockVertexMemory(unsigned int fvf, unsigned int count, VertexMemoryLock* out)
 {
     Rp9VB* wrapper = FindOrInsertPoolVB(fvf);
@@ -3499,11 +3274,9 @@ Genresult DACOM_API CDirectX9::GetGammaEnable()
     return GR_OK;
 }
 
-// Only selected channels are filled before the whole ramp is passed to Direct3D.
 Genresult DACOM_API CDirectX9::SetGammaFunction(unsigned int channelMask, float gamma,
                                                 float brightness, float contrast, float bias)
 {
-    // Gamma calculations retain double intermediates and float storage boundaries.
     if ((m_DeviceReady & DEVICE_READY_BUFFERS) == 0)
     {
         Rp9Fdump(FDUMP_WARNING, __LINE__, "WARNING",
@@ -3537,7 +3310,6 @@ Genresult DACOM_API CDirectX9::SetGammaFunction(unsigned int channelMask, float 
     m_WindowGamma.SetRamp(ramp, channelMask);
     const DWORD flags =
         (m_DeviceReady & DEVICE_READY_GAMMA_ENABLE) != 0 ? D3DSGR_CALIBRATE : D3DSGR_NO_CALIBRATION;
-    // D3D9 names the swap chain (0, the implicit one); D3DSGR_CALIBRATE is 1 in both.
     m_Device->SetGammaRamp(0, flags, &ramp);
     return GR_OK;
 }
@@ -3545,7 +3317,6 @@ Genresult DACOM_API CDirectX9::SetGammaFunction(unsigned int channelMask, float 
 // Retail: 0x06d1560c
 Genresult DACOM_API CDirectX9::SetGammaRamp(unsigned int channelMask, const unsigned short* rampData)
 {
-    // Every selected channel gets the same source ramp.
     if (m_AdapterIndex == NO_ADAPTER)
     {
         Rp9Fdump(FDUMP_WARNING, __LINE__, "WARNING",
@@ -3570,7 +3341,6 @@ Genresult DACOM_API CDirectX9::SetGammaRamp(unsigned int channelMask, const unsi
     return GR_OK;
 }
 
-// Read one channel from the device, independently of the windowed gamma copy.
 // Retail: 0x06d15757
 Genresult DACOM_API CDirectX9::GetGammaRamp(unsigned int channel, unsigned short* outRamp)
 {
@@ -3598,7 +3368,6 @@ Genresult DACOM_API CDirectX9::GetGammaRamp(unsigned int channel, unsigned short
     return GR_OK;
 }
 
-// Registers the DirectX9 factory.
 BOOL APIENTRY DllMain(HMODULE module, DWORD reason, LPVOID /*Reserved*/)
 {
     if (reason != DLL_PROCESS_ATTACH)

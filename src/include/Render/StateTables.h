@@ -1,10 +1,6 @@
-// The render-state and texture-stage-state tables of the materials in Shading and flmaterials.
-// PipelineApplyRsTable and PipelineApplyTssTable (Render/RenderPipeline.h) apply them: pairs of
-// state and value, a state of 0 ends the table.
-//
-// The names say what a table does. RS_LIT and RS_UNLIT: Direct3D lighting on or off, both
-// without specular highlights. TSS: how a stage combines its texture with the vertex colour
-// (DIFFUSE) or with the result of the stage before it (CURRENT), for colour and alpha.
+// State tables of the materials, for PipelineApplyRsTable and PipelineApplyTssTable. RS_LIT and
+// RS_UNLIT: with or without Direct3D lighting. TSS: how a stage combines its texture with the
+// vertex colour (DIFFUSE) or with the stage before it (CURRENT).
 
 #pragma once
 

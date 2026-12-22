@@ -1,6 +1,4 @@
-// The hardware-quirk database scanner and matching passes: reads the configuration database
-// text, evaluates its "if" conditions against the adapter, driver, OS and memory, and collects
-// the matching property sets. Declared in Mgsdb.h.
+// The parser of the hardware database. See Mgsdb.h.
 //
 // Retail: rp8.dll, the MGSDB code.
 
@@ -20,45 +18,36 @@
 // Constants local to this file.
 namespace
 {
-    // ReadHexDigit's answer for a character that is no hex digit.
     constexpr int NO_HEX_DIGIT = -1;
-    // The answer of ReadNumber, ReadGUIDWord and ReadGUIDWordSwapped on a syntax error.
+    // The result of the number and GUID readers for a syntax error.
     constexpr unsigned long BAD_NUMBER = 0xFFFFFFFF;
-    // ReadNumber's limit for a 0x number.
     constexpr unsigned long MAX_HEX_DIGITS = 8;
-    // ReadVendorDevice's vendor and device before a line matches the adapter.
     constexpr unsigned long NO_MATCHING_ID = 0xFFFFFFFF;
 
-    // The bytes after the file text in the scanner buffer; the first holds the CR sentinel.
+    // Free bytes after the text; the first holds a carriage return.
     constexpr DWORD BUFFER_SLACK = 0x10;
-    // The characters of the line SetError quotes; a longer line gets "..." after them.
+    // SetError quotes this many characters of the line.
     constexpr int ERROR_SNIPPET_CHARS = 0x24;
-    // The size of the quoted-string buffer and of ReadFlag's name and value buffers.
     constexpr int TEXT_SIZE = 0x100;
-    // The characters ReadFlag accepts in a name or a value: two fewer than the buffer.
     constexpr int FLAG_TEXT_LIMIT = TEXT_SIZE - 2;
-    // The "if" nesting ReadBlock accepts, below this depth.
     constexpr int MAX_IF_DEPTH = 0x10;
 } // namespace
 
 // Types and helpers local to this file.
 namespace
 {
-    // The buffer ReadQuoted copies a quoted string into.
     char s_MgsdbQuoted[TEXT_SIZE];
 
-    // The "true" result of EvaluateIf; null is "false", anything else is a message.
+    // The result "true" of EvaluateIf. Null means false, any other pointer is an error message.
     const char* const MGSDB_TRUE = (const char*)1;
 
-    // The characters that may follow a keyword.
     // Retail: 0x06d23c7f
     bool MgsdbIsSeparator(char c)
     {
         return c == '>' || c == '<' || c == '!' || c == '=' || c == ' ' || c == '\r' || c == '\t';
     }
 
-    // EvaluateIf's caps keys: offsets of Rp9Caps8 members in the D3DCAPS8 copy m_Caps.
-    // "MaxTextureHeight" has no key.
+    // The caps keys of "if". There is no key for MaxTextureHeight.
     struct MgsdbCapsKey
     {
         const char* Name;
@@ -149,7 +138,6 @@ bool MgsdbRecordSet::Find(const char* name, char* out, size_t outSize) const
     return false;
 }
 
-// Copy the settings in order. Later values replace earlier ones under the same name.
 // Retail: 0x06d27cd7
 void MgsdbReplay(MgsdbRecordSet* target, const MgsdbRecordSet* source)
 {
@@ -165,8 +153,6 @@ MgsdbDatabase* MgsdbDatabase::Create()
     return new (std::nothrow) MgsdbDatabase();
 }
 
-// The scanner fields, the three counters and the two copied structs start zeroed. Load writes
-// all of them before anything reads them.
 // Retail: 0x06d25e9a
 MgsdbDatabase::MgsdbDatabase()
     : m_Buffer(nullptr), m_Cursor(nullptr), m_End(nullptr), m_LineStart(nullptr), m_Line(0),
@@ -176,8 +162,7 @@ MgsdbDatabase::MgsdbDatabase()
     memset(&m_Caps, 0, sizeof(m_Caps));
 }
 
-// The live record set, then every propertyset's record set; the detail map only
-// aliases sets owned elsewhere. The strings and maps release themselves.
+// The sets of the detail map belong to the property sets.
 // Retail: 0x06d26172
 MgsdbDatabase::~MgsdbDatabase()
 {
@@ -234,7 +219,6 @@ const char* MgsdbDatabase::GetError() const
     return m_Error.c_str();
 }
 
-// The scanner buffer ends with one CR sentinel; remaining slack is uninitialized.
 // Retail: 0x06d25808
 bool MgsdbDatabase::Load(const char* path, const Rp9Identifier8* ident,
                           const Rp9Caps8* caps, unsigned long ram, unsigned long videoRam,
@@ -304,7 +288,7 @@ bool MgsdbDatabase::Load(const char* path, const Rp9Identifier8* ident,
 
 // ---- scanner ----
 
-// A carriage return ends the line. Consume a following line feed if present.
+// Also skips the line feed after the carriage return.
 // Retail: 0x06d22ed0
 void MgsdbDatabase::SkipLine()
 {
@@ -327,14 +311,12 @@ void MgsdbDatabase::SkipWhite()
         ++m_Cursor;
 }
 
-// Only the first error is kept: "<message> on line <n> - '<first ERROR_SNIPPET_CHARS chars of
-// the line>'".
+// Only the first error is kept.
 // Retail: 0x06d22f85
 void MgsdbDatabase::SetError(const char* message)
 {
     if (m_ErrorFlag)
         return;
-    // The quoted characters, "..." and the null.
     char snippet[ERROR_SNIPPET_CHARS + 4];
     const char* source = m_LineStart;
     char* dest = snippet;
@@ -375,8 +357,7 @@ int MgsdbDatabase::ReadHexDigit()
     return NO_HEX_DIGIT;
 }
 
-// Read decimal or a lowercase 0x prefix and up to MAX_HEX_DIGITS hex digits. Errors return
-// BAD_NUMBER.
+// Decimal, or hexadecimal with 0x. BAD_NUMBER for a syntax error.
 // Retail: 0x06d234a6
 unsigned long MgsdbDatabase::ReadNumber()
 {
@@ -411,7 +392,6 @@ unsigned long MgsdbDatabase::ReadNumber()
         SetError("Number expected");
         return BAD_NUMBER;
     }
-    // The cursor is on a decimal digit, which ReadHexDigit reads.
     unsigned long value = (unsigned long)ReadHexDigit();
     while (*m_Cursor > '/' && *m_Cursor < ':')
         value = value * 10 + (unsigned long)ReadHexDigit();
@@ -419,7 +399,7 @@ unsigned long MgsdbDatabase::ReadNumber()
     return value;
 }
 
-// No end-of-line stop: up to TEXT_SIZE - 1 characters until the closing quote.
+// The string can run over the end of a line.
 // Retail: 0x06d23639
 const char* MgsdbDatabase::ReadQuoted()
 {
@@ -446,8 +426,8 @@ const char* MgsdbDatabase::ReadQuoted()
     return nullptr;
 }
 
-// "name" or "name = value": the name and an unquoted value are lowercased, a quoted value is
-// kept with both quotes (the cursor stays on the closing one). Returns an error message or null.
+// Line format: name, or name = value. Both become lower case, but a value in quotes keeps its case
+// and its quotes. Returns an error message or null.
 // Retail: 0x06d236f4
 const char* MgsdbDatabase::ReadFlag(MgsdbRecordSet* target)
 {
@@ -543,8 +523,8 @@ bool MgsdbDatabase::Match(const char* keyword) const
     return _strnicmp(m_Cursor, keyword, length) == 0 && MgsdbIsSeparator(m_Cursor[length]);
 }
 
-// The key of an "if": the machine value it names in *current, and in *kind what the value
-// side is read as (a number, an OS name, a GUID or a driver version). False for an unknown key.
+// *current receives the machine's value and *kind the MgsdbIfKind of the value to read. False for
+// an unknown key.
 bool MgsdbDatabase::ReadIfKey(unsigned long* current, int* kind)
 {
     if (Match("cpuspeed"))
@@ -599,7 +579,7 @@ bool MgsdbDatabase::ReadIfKey(unsigned long* current, int* kind)
             }
             else if (Match("os"))
             {
-                // The database knows no later Windows than XP.
+                // The database knows no later version.
                 *current = MGSDB_OS_WIN_XP;
                 *kind = MGSDB_KIND_OS;
                 m_Cursor += strlen("os");
@@ -613,8 +593,6 @@ bool MgsdbDatabase::ReadIfKey(unsigned long* current, int* kind)
     return true;
 }
 
-// Operator codes: == = -> 0, != <> -> 1, > -> 2, < -> 3, >= => -> 4, <= =< -> 5, & -> 6. False for
-// an unknown one.
 bool MgsdbDatabase::ReadIfOperator(unsigned long* op)
 {
     if (m_Cursor[0] == '=' && m_Cursor[1] == '=')
@@ -677,7 +655,6 @@ bool MgsdbDatabase::ReadIfOperator(unsigned long* op)
     return true;
 }
 
-// "guid <op> {GUID}" against the device identifier; only == and != are allowed.
 const char* MgsdbDatabase::CompareGuid(unsigned long op)
 {
     if (op >= MGSDB_OP_GT)
@@ -725,11 +702,8 @@ const char* MgsdbDatabase::CompareGuid(unsigned long op)
     return equal ? nullptr : MGSDB_TRUE;
 }
 
-// "driver <op> A.B.C.D" against the driver version.
 const char* MgsdbDatabase::CompareDriverVersion(unsigned long op)
 {
-    // A.B.C.D against DriverVersion: HighPart = A<<16 + B (signed), LowPart = C<<16 + D.
-    // A bad B or D is not detected.
     const unsigned long a = ReadNumber();
     if (a == BAD_NUMBER || *m_Cursor++ != '.')
         return "Invalid driver number";
@@ -763,7 +737,6 @@ const char* MgsdbDatabase::CompareDriverVersion(unsigned long op)
     }
 }
 
-// "<number key> <op> <number>" or "os <op> <os name>" against the key's value.
 const char* MgsdbDatabase::CompareIfValue(unsigned long current, int kind, unsigned long op)
 {
     unsigned long rhs = 0;
@@ -831,7 +804,7 @@ const char* MgsdbDatabase::CompareIfValue(unsigned long current, int kind, unsig
     }
 }
 
-// "<key> <op> <value>": MGSDB_TRUE / null for true / false, otherwise the error message.
+// Line format: key operator value. Returns MGSDB_TRUE, null for false, or an error message.
 // Retail: 0x06d23e0a
 const char* MgsdbDatabase::EvaluateIf()
 {
@@ -856,8 +829,7 @@ const char* MgsdbDatabase::EvaluateIf()
 
 // ---- passes ----
 
-// Pass 1: "propertyset = "name"" definitions, each body read into its own record set, until
-// "vendor" or "applytoall".
+// Reads the definitions propertyset = "name" at the start of the file.
 // Retail: 0x06d266f2
 bool MgsdbDatabase::ReadPropertySets()
 {
@@ -884,7 +856,7 @@ bool MgsdbDatabase::ReadPropertySets()
                 delete set;
                 return false;
             }
-            // A repeated definition replaces the set. Earlier uses retain their copied records.
+            // A repeated definition replaces the set.
             MgsdbRecordSet*& slot = m_PropertySets[name];
             delete slot;
             slot = set;
@@ -899,8 +871,7 @@ bool MgsdbDatabase::ReadPropertySets()
     }
 }
 
-// Pass 2: every "applytoall" block into the live set until "vendor". The line the block
-// stopped on is skipped as well.
+// Reads the "applytoall" blocks before the first vendor.
 // Retail: 0x06d26627
 bool MgsdbDatabase::ReadLeadingApplyToAll()
 {
@@ -921,9 +892,8 @@ bool MgsdbDatabase::ReadLeadingApplyToAll()
     return true;
 }
 
-// Pass 3: the first "vendor = <id> "name"" (or "vendor = unknown") whose id is the adapter's,
-// its vendor-wide lines, then the first "<id> = "name"" (or "unknown = ...") device line whose
-// id is the adapter's and that device's block, all into the live set.
+// Reads the first vendor with the adapter's ID, or "vendor = unknown", and in it the first device
+// with the adapter's ID, or "unknown".
 // Retail: 0x06d26b14
 bool MgsdbDatabase::ReadVendorDevice()
 {
@@ -939,7 +909,6 @@ bool MgsdbDatabase::ReadVendorDevice()
                 ++m_Cursor;
                 if (Match("unknown"))
                 {
-                    // The cursor stays on "unknown".
                     vendor = m_Ident.VendorId;
                     break;
                 }
@@ -1022,7 +991,7 @@ bool MgsdbDatabase::ReadVendorDevice()
     return ReadBlock(m_Records);
 }
 
-// Pass 4: every remaining "applytoall" block into the live set.
+// Reads the "applytoall" blocks after the devices.
 // Retail: 0x06d26699
 bool MgsdbDatabase::ReadTrailingApplyToAll()
 {
@@ -1039,8 +1008,7 @@ bool MgsdbDatabase::ReadTrailingApplyToAll()
     return true;
 }
 
-// Reads a MaxOverallGraphicDetail line and replays the records of that detail into the live set when
-// the live set's detail is higher. False after an error.
+// Adds the settings of this detail level when the current level is higher. False after an error.
 bool MgsdbDatabase::ReadDetailLimit()
 {
     m_Cursor += strlen("MaxOverallGraphicDetail");
@@ -1078,8 +1046,7 @@ bool MgsdbDatabase::ReadDetailLimit()
     return true;
 }
 
-// Reads a propertyset line of a block and replays the set it names into target. False after an
-// error.
+// Adds the settings of a property set. False after an error.
 bool MgsdbDatabase::ReadPropertySetUse(MgsdbRecordSet* target)
 {
     m_Cursor += strlen("propertyset");
@@ -1104,8 +1071,7 @@ bool MgsdbDatabase::ReadPropertySetUse(MgsdbRecordSet* target)
     return true;
 }
 
-// A false outer condition suppresses nested flags and property sets. MaxOverallGraphicDetail
-// still applies to the live set even inside a skipped block.
+// Inside a false "if" everything is skipped except MaxOverallGraphicDetail.
 // Retail: 0x06d27198
 bool MgsdbDatabase::ReadBlock(MgsdbRecordSet* target)
 {

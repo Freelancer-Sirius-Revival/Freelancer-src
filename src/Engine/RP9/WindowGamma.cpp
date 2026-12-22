@@ -1,6 +1,4 @@
-// The window gamma pass (WindowGamma.h).
-//
-// Exists only in this project.
+// Gamma in a window. See WindowGamma.h.
 
 #include "WindowGamma.h"
 #include "DACOM/DACOM.h"
@@ -13,14 +11,14 @@
 // Constants local to this file.
 namespace
 {
-    // The bytes of a ramp entry, in D3DFMT_A8R8G8B8 memory order.
+    // In the memory order of D3DFMT_A8R8G8B8.
     constexpr int RAMP_BLUE = 0;
     constexpr int RAMP_GREEN = 1;
     constexpr int RAMP_RED = 2;
     constexpr int RAMP_ALPHA = 3;
     constexpr unsigned char OPAQUE_ALPHA = 0xFF;
 
-    // The samplers of WindowGamma.hlsl: s_Picture and s_Ramp.
+    // The sampler numbers of WindowGamma.hlsl.
     constexpr DWORD PICTURE_SAMPLER = 0;
     constexpr DWORD RAMP_SAMPLER = 1;
     constexpr DWORD SAMPLER_COUNT = 2;
@@ -69,7 +67,7 @@ CRp9WindowGamma::CRp9WindowGamma()
     }
 }
 
-// Store the high byte of each selected channel in BGRA order. Keep the others from the last ramp.
+// The ramp texture has 8 bits per channel. Channels that are not selected keep their ramp.
 void CRp9WindowGamma::SetRamp(const D3DGAMMARAMP& ramp, unsigned int channelMask)
 {
     bool identity = true;
@@ -89,7 +87,6 @@ void CRp9WindowGamma::SetRamp(const D3DGAMMARAMP& ramp, unsigned int channelMask
     m_RampChanged = true;
 }
 
-// Sample a copy of the back buffer to avoid reading the current render target while drawing.
 void CRp9WindowGamma::Apply(IDirect3DDevice9* device)
 {
     if (m_Identity || m_Failed || device == nullptr)
@@ -118,7 +115,7 @@ void CRp9WindowGamma::Apply(IDirect3DDevice9* device)
     copySurface->Release();
     if (copied < 0)
     {
-        // A lost device copies nothing for now; any other failure turns the pass off.
+        // A lost device is no reason to turn the gamma off.
         if (copied != D3DERR_DEVICELOST)
             Disable("no copy of the picture", copied);
         backBuffer->Release();
@@ -128,8 +125,7 @@ void CRp9WindowGamma::Apply(IDirect3DDevice9* device)
     if (m_RampChanged)
         UploadRamp();
 
-    // The pass leaves the device as it found it: the state block puts the states back, the
-    // render target is set back by hand.
+    // The device keeps its states and its render target.
     IDirect3DSurface9* renderTarget = nullptr;
     device->GetRenderTarget(0, &renderTarget);
     m_SavedState->Capture();
@@ -162,9 +158,8 @@ void CRp9WindowGamma::ReleaseDeviceObjects()
     m_Failed = false;
 }
 
-// The shader, the ramp texture and the state block; false (and the pass off for this device)
-// when one of them cannot be created. A pure device ([RenderPipeline] PUREDEVICE) gets no pass:
-// its state blocks cannot be relied on to give the states back.
+// False when an object cannot be created; the gamma is then off. A pure device cannot restore its
+// states, so it gets no gamma.
 bool CRp9WindowGamma::CreateDeviceObjects(IDirect3DDevice9* device)
 {
     if (m_Shader == nullptr)
@@ -208,8 +203,6 @@ bool CRp9WindowGamma::CreateDeviceObjects(IDirect3DDevice9* device)
     return true;
 }
 
-// A render target texture of the back buffer's size and format that StretchRect copies the
-// picture into.
 bool CRp9WindowGamma::CreatePictureCopy(IDirect3DDevice9* device, const D3DSURFACE_DESC& backBuffer)
 {
     if (m_PictureCopy != nullptr)
@@ -225,7 +218,7 @@ bool CRp9WindowGamma::CreatePictureCopy(IDirect3DDevice9* device, const D3DSURFA
                                  nullptr) >= 0;
 }
 
-// A failed lock leaves the upload pending for the next frame.
+// Tried again with the next frame when the lock fails.
 void CRp9WindowGamma::UploadRamp()
 {
     D3DLOCKED_RECT locked;
@@ -236,7 +229,6 @@ void CRp9WindowGamma::UploadRamp()
     m_RampChanged = false;
 }
 
-// One quad over the whole back buffer: the copy through the shader, nothing blended, no depth.
 void CRp9WindowGamma::DrawPicture(IDirect3DDevice9* device, const D3DSURFACE_DESC& backBuffer)
 {
     device->SetVertexShader(nullptr);
@@ -267,7 +259,7 @@ void CRp9WindowGamma::DrawPicture(IDirect3DDevice9* device, const D3DSURFACE_DES
                                D3DCOLORWRITEENABLE_BLUE | D3DCOLORWRITEENABLE_ALPHA);
     device->SetRenderState(D3DRS_SRGBWRITEENABLE, FALSE);
 
-    // Pixel centres sit half a pixel inside the corners in Direct3D 9.
+    // In Direct3D 9 the pixel centres are half a pixel off the corners.
     const float right = (float)backBuffer.Width - 0.5f;
     const float bottom = (float)backBuffer.Height - 0.5f;
     const PictureVertex quad[4] = {
@@ -279,7 +271,6 @@ void CRp9WindowGamma::DrawPicture(IDirect3DDevice9* device, const D3DSURFACE_DES
     device->DrawPrimitiveUP(D3DPT_TRIANGLESTRIP, 2, quad, sizeof(PictureVertex));
 }
 
-// Keep the pass off across resets until ReleaseDeviceObjects clears the failure.
 void CRp9WindowGamma::Disable(const char* what, HRESULT hr)
 {
     m_Failed = true;

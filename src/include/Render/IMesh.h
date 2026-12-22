@@ -1,4 +1,4 @@
-// Face groups shared by TriMesh and VMesh, the TriMesh editor and VMesh wireframes.
+// Access to the face groups of a mesh.
 //
 // Retail: RendComp.dll.
 
@@ -6,13 +6,11 @@
 
 #include "DACOM/DACOM.h"
 
-// Mesh interfaces shared by RendComp and materials.
-
 struct IMaterial;
 
-// A data or index view selects one channel. Open, lock, add and remove take masks.
-// The first five channels are vertex streams. Edge indices address the position stream.
-// Edge angles have one float per pair. Extra channels have caller-defined element sizes.
+// OpenFaceGroupChannels, LockFaceGroupChannels, AddFaceGroupChannels and RemoveFaceGroupChannels
+// take a mask, the other functions one channel. The first five channels are vertex data. Edge
+// indices refer to the positions; edge angles are one float for each edge.
 enum MeshChannel
 {
     MESH_CHANNEL_POSITION = 0x1,
@@ -34,8 +32,7 @@ enum MeshIndexSelector : int
     MESH_INDICES_EDGE = 2
 };
 
-// A borrowed stream. Stride and ElementSize are in bytes. A read close leaves the
-// stream valid until the mesh is changed or destroyed.
+// Sizes in bytes. Data belongs to the mesh and is valid until the mesh changes.
 struct MeshStreamView
 {
     const unsigned char* Data;
@@ -52,22 +49,21 @@ struct MeshStreamView
     const unsigned char* Element(unsigned long index) const { return Data + index * Stride; }
 };
 
-// Lock the channel before reading its indices. Temporary index views expire at
-// UnlockFaceGroupChannels or CloseFaceGroup.
+// Valid only while the channel is locked.
 struct MeshIndexView
 {
     const unsigned short* Data;
     unsigned long Count;
 };
 
-// A handle and its instances share the selected group and its channel locks.
+// All instances of a handle share the open face group and its locks.
 struct IMeshRead : IDAComponent
 {
     virtual int DACOM_API GetFaceGroupCount(int* out) = 0;
     virtual int DACOM_API OpenFaceGroup(int index) = 0;
     virtual int DACOM_API CloseFaceGroup() = 0;
     virtual int DACOM_API GetFaceGroupPrimitiveType(unsigned int* out) = 0;
-    // The caller receives a reference when the selected group has a material.
+    // The caller releases the material. It is null when the group has none.
     virtual int DACOM_API GetFaceGroupMaterial(IMaterial** out) = 0;
     virtual int DACOM_API OpenFaceGroupChannels(unsigned long flags) = 0;
     virtual int DACOM_API CloseFaceGroupChannels() = 0;
@@ -78,8 +74,7 @@ struct IMeshRead : IDAComponent
     virtual int DACOM_API GetFaceGroupIndexCount(MeshIndexSelector selector, unsigned long* out) = 0;
 };
 
-// Query IID_IMeshEdit on a TriMesh handle or instance. Use OpenFaceGroupForEdit
-// to change geometry. CloseFaceGroup writes back locked indices and compacts streams.
+// Use OpenFaceGroupForEdit to change a group; CloseFaceGroup writes the changes back.
 struct IMeshEdit : IMeshRead
 {
     virtual int DACOM_API OpenFaceGroupForEdit(int index) = 0;

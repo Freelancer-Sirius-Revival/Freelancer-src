@@ -23,19 +23,12 @@
 #include <map>
 #include <vector>
 
-// QueryDeviceAbility accepts 0..0x14. Indices 0..0x13 live here; 0x14 reads render-state entry
-// 0 (see CDirectX9::QueryDeviceAbility).
 static const unsigned int RP9_ABILITY_COUNT = 20;
-// Pipeline-state ids 0..0xD (Render::PipelineState). Id 6,
-// BROKEN_MULTITEXTURE in the property map, carries the usable texture-stage count once the caps
-// are known.
+// The slot BROKEN_MULTITEXTURE holds the usable number of texture stages.
 static const unsigned int RP9_PIPELINE_STATE_COUNT = 14;
-// RP8's default INI section, shared.
 static const char* const RP9_DEFAULT_SECTION = RP8_DEFAULT_SECTION;
-// The size of the section names and the MGSDB path Startup reads from the INI.
 static const unsigned int RP9_PROFILE_TEXT_SIZE = 0x80;
 
-// Profile property metadata and the value read at startup.
 struct Rp9Property
 {
     const char* Name;
@@ -47,7 +40,6 @@ struct Rp9Property
 
 typedef std::map<int, Rp9Property> Rp9PropertyMap;
 
-// One pipeline-state slot {value, has-default, set-by-ini}.
 struct Rp9PipelineStateSlot
 {
     unsigned long Value;
@@ -55,27 +47,23 @@ struct Rp9PipelineStateSlot
     unsigned long Overridden;
 };
 
-// One display-mode record of an adapter. RP9 sets only the two pixel-format ids, both to the id
-// of D3DFMT_UNKNOWN.
 struct Rp9AdapterMode
 {
-    // The original has four dwords before the ids and one after them; RP9 never set them.
     unsigned long PfIndices[2];
 };
 
-// One adapter record, copied out whole by GetDeviceInfo. Identifier and Caps keep the D3D8
-// shape and are filled from the D3D9 structures.
+// The record of GetDeviceInfo.
 struct Rp9Adapter
 {
-    Rp9Identifier8 Identifier;        // D3DADAPTER_IDENTIFIER8 shape
-    D3DDISPLAYMODE DisplayMode;        // GetAdapterDisplayMode (same layout in D3D8/9)
-    Rp9Caps8 Caps;                    // D3DCAPS8 shape
-    unsigned long CanRenderWindowed;   // Caps.Caps2 & D3DCAPS2_CANRENDERWINDOWED
-    Rp9AdapterMode* Modes;            // ModeCount records
-    unsigned long ModeCount;           // display-mode count (RP9 mode list)
+    Rp9Identifier8 Identifier;
+    D3DDISPLAYMODE DisplayMode;
+    Rp9Caps8 Caps;
+    unsigned long CanRenderWindowed;
+    Rp9AdapterMode* Modes;
+    unsigned long ModeCount;
 };
 
-// A vertex-buffer node: CreateVB's list buffers and the values of the VB pool map.
+// A created vertex buffer or one of the pool.
 struct Rp9VB
 {
     void ReleaseGPU();
@@ -87,7 +75,7 @@ struct Rp9VB
     void* Locked;          // mapped address, null while unlocked
     Rp9VB* Next;
     Rp9VB* Prev;
-    unsigned long LockStartVertex; // the last lock's start, in vertices
+    unsigned long LockStartVertex; // in vertices
     IDirect3DVertexBuffer9* GPU;
 };
 
@@ -105,12 +93,11 @@ struct Rp9IB
     unsigned long Capacity;  // number of 16-bit indices
 };
 
-// The buffer handle -1 names a buffer of the renderer instead of a created one: the scratch
-// index buffer, and for vertex buffers the pooled buffer of the format or the selected one.
+// Handles that stand for buffers of the pipeline: the scratch index buffer, and the pooled vertex
+// buffer of a format or the selected vertex buffer.
 Rp9IB* const SCRATCH_IB = reinterpret_cast<Rp9IB*>((INT_PTR)-1);
 Rp9VB* const SHARED_VB = reinterpret_cast<Rp9VB*>((INT_PTR)-1);
 
-// The intrusive lists of CreateVB / CreateIB nodes.
 struct Rp9VBList
 {
     Rp9VB* First;
@@ -125,7 +112,6 @@ struct Rp9IBList
     unsigned long Count;
 };
 
-// CDirectX9::m_SwapFlags: the [RenderPipeline] INI switches read by Startup.
 enum Rp9SwapFlag
 {
     SWAP_FLAG_LOCKABLE_BACKBUFFER = 0x1, // LOCKABLE_BACKBUFFER
@@ -133,11 +119,10 @@ enum Rp9SwapFlag
     SWAP_FLAG_HANDLE_SWAP_LOSS = 0x4      // HANDLE_SWAPLOSS
 };
 
-// CDirectX9::m_DeviceReady.
 enum Rp9DeviceReadyFlag
 {
-    DEVICE_READY_BUFFERS = 0x1,     // between create_buffers and destroy_buffers
-    DEVICE_READY_GAMMA_ENABLE = 0x2  // IGammaControl enable
+    DEVICE_READY_BUFFERS = 0x1,
+    DEVICE_READY_GAMMA_ENABLE = 0x2
 };
 
 enum Rp9StreamDirtyFlag : unsigned char
@@ -151,8 +136,7 @@ struct Rp9StreamDirtyFlags
     unsigned char Dirty;
 };
 
-// Rp9StreamCache::BaseVertex while no index buffer selection was made, so that the next one
-// counts as a change.
+// Before the first index buffer selection.
 static const unsigned int NO_BASE_VERTEX = 0xFFFFFFFF;
 
 struct Rp9StreamCache
@@ -165,7 +149,7 @@ struct Rp9StreamCache
     Rp9VB* VertexBuffer;
     Rp9IB* IndexBuffer;
     unsigned int BaseVertex;
-    Rp9StreamDirtyFlags Flags; // selection sets bits of Dirty; reset clears it
+    Rp9StreamDirtyFlags Flags;
 };
 
 struct Rp9TextureStageState
@@ -196,7 +180,7 @@ struct Rp9TransformCache
 private:
     D3DMATRIX m_Matrix;
     bool m_Committed;
-    bool m_ApplyMarker; // combined apply sets this; device submission clears it
+    bool m_ApplyMarker; // set by SetModelview and SetLookat, cleared when the matrix is sent
 };
 
 struct Rp9DeviceStateCaches
@@ -204,8 +188,7 @@ struct Rp9DeviceStateCaches
     static const unsigned int STAGE_COUNT = 8;
     static const unsigned int STATE_COUNT = 29;
 
-    // Type is a D3D8 D3DTSS_* number (the cache is indexed in D3D8 numbering); sampler states
-    // are read back with GetSamplerState.
+    // type is a D3D8 number, also for a state that Direct3D 9 keeps in the sampler.
     unsigned long ReadTextureStageState(IDirect3DDevice9* device, unsigned long stage,
                                         unsigned long type);
 
@@ -221,7 +204,7 @@ struct Rp9PipelineTransforms
     Rp9TransformCache Projection;
 };
 
-// A format class owns an ordered array of candidate format IDs.
+// A texture format class and its formats, best first.
 struct FormatClassNode
 {
     unsigned int Key;
@@ -229,8 +212,7 @@ struct FormatClassNode
     unsigned int* Values;
 };
 
-// The StateCache.cpp light manager. The light records themselves live in
-// StateCache globals (StateCache.cpp).
+// The light records are global variables in StateCache.cpp.
 struct Rp9LightManager
 {
     void Initialize();
@@ -245,8 +227,8 @@ struct Rp9LightManager
     long GetGeneration() const { return m_Generation; }
 
 private:
-    long m_EnabledCount; // lights whose LightEnable state on the device is on
-    long m_Generation;   // flush counter
+    long m_EnabledCount; // on the device
+    long m_Generation;   // counts the flushes
 };
 
 class CDirectX9;
@@ -260,7 +242,7 @@ struct Rp9RenderStateEntry
     bool Enabled;
 };
 
-// Indexed by D3D8 D3DRENDERSTATETYPE; Apply translates a state to its D3D9 call.
+// Indexed by the Direct3D 8 state number.
 struct Rp9RenderStateCache
 {
     static const unsigned int STATE_COUNT = 256;
@@ -273,7 +255,6 @@ struct Rp9RenderStateCache
     void Flush(IDirect3DDevice9* device);
 
     Rp9RenderStateEntry const* GetEntries() const { return m_Entries; }
-    // Clears the entry's enabled word.
     void DisableEntry(unsigned int stateID) { m_Entries[stateID].Enabled = false; }
     void SetDepthBiasZBits(int value) { m_DepthBiasZBits = value; }
 
@@ -282,8 +263,7 @@ private:
     unsigned long m_DirtyStates[STATE_COUNT];
     unsigned long m_DirtyCount;
     unsigned long m_Generation;
-    // D3D9 only: depth bits of the auto depth-stencil surface, for the D3DRS_ZBIAS ->
-    // D3DRS_DEPTHBIAS conversion (set by create_buffers before the defaults are applied).
+    // Depth bits of the depth buffer; the conversion of ZBIAS needs them.
     int m_DepthBiasZBits;
 };
 
@@ -455,32 +435,28 @@ public:
     D3DFORMAT PickDepthFormat(D3DFORMAT adapterFormat, D3DFORMAT backBufferFormat, int* wantedZ,
                               int* wantedS);
     bool CheckTextureFormat(unsigned int format, unsigned long usage, D3DRESOURCETYPE rType);
-    // The parts of CreateBuffers.
     D3DFORMAT PickBackBufferFormat(D3DFORMAT displayFormat, int bits);
     void SetSwapParameters(const RenderMode* desc, D3DPRESENT_PARAMETERS* present);
     D3DMULTISAMPLE_TYPE PickMultiSampleType(D3DFORMAT backBuffer, D3DFORMAT depth, BOOL windowed);
     HRESULT OpenDevice(HWND hwnd, D3DPRESENT_PARAMETERS* present);
     HRESULT CreateScratchIndexBuffer();
-    // The client area of the output window relative to the adapter's monitor.
+    // In the coordinates of the adapter's monitor.
     void GetOutputClientRect(RECT* outRect);
     unsigned int PrimCountFromVerts(unsigned long prim, unsigned int count);
     void EnumAdapters();
-    // Shared lifetime checks retain the diagnostic and source line of each caller.
+    // Return GR_OK when the pipeline is in the needed state, otherwise log the message.
     Genresult NeedStartup(const char* message, const char* file, int line);
     Genresult NeedBuffers(const char* message, const char* file, int line);
     Genresult NeedDeviceLifetime(const char* message, const char* file, int line);
-    // The three words of pipeline-state id; id 0xE addresses m_Ability[0..2]. False for any
-    // other id (RP9-GAP, see RP9.cpp).
+    // False for an id without a slot.
     bool PipelineStateWords(int id, unsigned long** outValue, unsigned long** outHasDefault,
                             unsigned long** outOverridden);
-    // SCRATCH_IB resolves to the inline scratch index buffer.
     Rp9IB* ResolveIBHandle(void* handle);
-    // D3D9 helpers: the adapter identifier in D3D8 shape, and the adapter's display modes as
-    // one list (D3D9 enumerates per format; see AdapterModeCount in RP9.cpp).
+    // Direct3D 8 functions that Direct3D 9 does not have in this form.
     void ReadAdapterIdentifier8(UINT adapter, Rp9Identifier8* out);
     UINT AdapterModeCount(UINT adapter);
     HRESULT EnumAdapterMode(UINT adapter, UINT index, D3DDISPLAYMODE* out);
-    // MultiplyTransforms(diag(1,1,-1), in12).
+    // Negates the z row.
     void MulZFlip12(Transform* out12, const Transform* in12);
     void ApplyIdentityTransforms();
     void ApplyDeviceViewport();
@@ -496,7 +472,6 @@ public:
     unsigned long StageCount();
     int PipelineStateValue(int id);
 
-    // Pixel-format-class catalog.
     FormatClassNode* FindFormatClass(unsigned int key);
     FormatClassNode* FindOrInsertFormatClass(unsigned int key);
     void ClearFormatCatalog();
@@ -515,7 +490,6 @@ private:
     // Startup(nullptr) reads this.
     char m_SectionName[RP9_PROFILE_TEXT_SIZE] = {};
     unsigned long m_CreateFlags;
-    // Rp9SwapFlag bits.
     unsigned long m_SwapFlags;
     IDirect3D9* m_D3D;
     IDirect3DDevice9* m_Device;
@@ -524,13 +498,10 @@ private:
     // The inline scratch index-buffer node; the IRPIndexBuffer handle SCRATCH_IB names it.
     Rp9IB m_ScratchIB = {};
     unsigned long m_VidMem;
-    // The VBMgr / CreateVB(RP_BUFFER_DYNAMIC) pool: map<FVF, vertex-buffer node>.
+    // The shared dynamic vertex buffers by FVF.
     std::map<unsigned long, Rp9VB> m_VBPool;
-    // Bytes held by the pool's vertex buffers (stride * count per entry).
     unsigned long m_VBPoolBytes;
-    // DEVICE_READY_BUFFERS: the CreateBuffers .. DestroyGPUResources window.
-    // DEVICE_READY_GAMMA_ENABLE: IGammaControl enable (SetGammaEnable writes it, SetGammaFunction /
-    // SetGammaRamp pass it as D3DSGR_CALIBRATE).
+    // Rp9DeviceReadyFlag bits.
     unsigned long m_DeviceReady;
     FormatClassNode* m_FormatCatalogBegin;
     FormatClassNode* m_FormatCatalogEnd;
@@ -549,7 +520,6 @@ private:
     int m_WindowW;
     int m_WindowH;
     HWND m_WindowOverride;
-    // Startup properties, ability overrides and default device states.
     Rp9PropertyMap m_PropertyMap;
     Rp9PropertyMap m_AbilityMap;
     Rp9PropertyMap m_RenderStateMap;
@@ -569,20 +539,13 @@ private:
     // an argument of every DrawIndexedPrimitive. This is the value the last successful flush of
     // the index stream gave the D3D8 device (0 after create/reset, as D3D8's default).
     INT m_DeviceBaseVertex;
-    // The gamma ramp of a windowed device, drawn before each present (WindowGamma.h).
+    // Draws the picture of a window through the gamma ramp (WindowGamma.h).
     CRp9WindowGamma m_WindowGamma;
 };
 
-// Helpers of the RP9 sources (RP9.cpp, StateCache.cpp, Texture.cpp, VertexConvert.cpp,
-// Buffers.cpp) that more than one of them uses.
+// The caches keep the Direct3D 8 numbers; only what is sent to the device is translated.
 
-// ---- Direct3D 8 numbering kept by the caches (dx8/include/d3d8types.h) ----
-//
-// The render-state and texture-stage caches stay indexed in D3D8 numbers, so every Get*
-// answers exactly what RP8 answers. Only the values sent to the device are translated.
-// d3d8types.h cannot be included here, hence the named literals.
-
-// D3DRENDERSTATETYPE values that Direct3D 9 dropped (d3d8types.h lines 324..388).
+// States that Direct3D 9 does not have. d3d8types.h cannot be included here.
 const unsigned int D3D8_RS_LINE_PATTERN = 10;               // D3DRS_LINEPATTERN
 const unsigned int D3D8_RS_Z_VISIBLE = 30;                  // D3DRS_ZVISIBLE
 const unsigned int D3D8_RS_EDGE_ANTIALIAS = 40;             // D3DRS_EDGEANTIALIAS
@@ -590,25 +553,19 @@ const unsigned int D3D8_RS_Z_BIAS = 47;                     // D3DRS_ZBIAS
 const unsigned int D3D8_RS_SOFTWARE_VERTEX_PROCESSING = 153; // D3DRS_SOFTWAREVERTEXPROCESSING
 const unsigned int D3D8_RS_PATCH_SEGMENTS = 164;            // D3DRS_PATCHSEGMENTS
 
-// D3D8 TSS number -> D3D9 sampler state; false when the state stays a texture-stage state.
+// False when the state is a texture stage state in Direct3D 9 too.
 bool Rp9SamplerStateFromTss(unsigned long d3D8Type, D3DSAMPLERSTATETYPE* out);
 
-// IDirect3DDevice8::SetTextureStageState with a D3D8 type number.
-// RP9-GAP: D3D8's D3DTEXF_FLATCUBIC (4) / D3DTEXF_GAUSSIANCUBIC (5) filter values are passed
-// through unchanged; D3D9 has no such filters (4/5 are not D3DTEXF values there).
+// RP9-GAP: the filters FLATCUBIC (4) and GAUSSIANCUBIC (5) are passed on, but Direct3D 9 has none.
 HRESULT Rp9SetStageState(IDirect3DDevice9* device, DWORD stage, unsigned long d3D8Type,
                          DWORD value);
 
-// Calls FDUMP unconditionally.
 void Rp9Fdump(int flags, int line, const char* kind, const char* message,
               const char* file);
 
-// Every failed D3D call: format ("<name>: %s") filled with the HRESULT's name into a
-// 0x2000-byte buffer, then FDUMP(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", <file>, <line>,
-// buffer).
+// format has one %s, which receives the name of hr.
 void FdumpHr(const char* format, HRESULT hr, int line, const char* file);
 
 void FdumpIBCreate(HRESULT hr, unsigned int bytes);
 
-// The release block of index buffers, shared by DestroyGPUResources, DestroyIB and ResizeIB.
 void ReleaseIBGPU(Rp9IB* wrapper);

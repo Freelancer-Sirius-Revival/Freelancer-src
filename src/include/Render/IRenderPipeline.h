@@ -1,9 +1,5 @@
-// IRenderPipeline and the interfaces under it (IRPDraw, IRPIndexBuffer, IRPVertexBuffer,
-// IRPTexture, ...): the Direct3D renderer interface of the game, in its D3D8-numbered form.
-//
-// Implemented by rp8.dll; RP9.dll is the Direct3D 9 mirror (same IIDs, same default section) that
-// translates the D3D8 values to Direct3D 9 calls (docs/re/rp9.md).
-//
+// The interfaces of the renderer. Their numbers are those of Direct3D 8; RP9 translates them for
+// Direct3D 9 (docs/re/rp9.md).
 // Retail: rp8.dll, IRenderPipeline.
 
 #pragma once
@@ -15,18 +11,15 @@
 
 #include <cstddef>
 
-// IRPTexture parameter types: the FileSystem interface is declared in ReadFile.h, the image
-// info record is the DirectX 8.1 SDK's D3DXIMAGE_INFO (d3dx8tex.h).
 struct IFileSystem;
 struct _D3DXIMAGE_INFO;
-// GetDeviceInfo's adapter record, declared by the implementation (RP9Internal.h).
+// Declared in RP9Internal.h.
 struct Rp9Adapter;
 
-// A texture or cube map owned by the pipeline. Null unbinds a stage.
+// A texture or cube map of the pipeline.
 struct RpTextureHandle;
 
-// The result of IRenderPipeline::LockBuffer and LockTexture: the locked surface's size, its row
-// pitch in bytes, its pixels and its pixel-format id (PixelFormat.h).
+// Pitch is in bytes, Format is a TextureFormatIndex.
 struct RpLockedSurface
 {
     unsigned int Width;
@@ -37,30 +30,25 @@ struct RpLockedSurface
 };
 
 
-// RP8-only names. IIDs are the IID_ constants of IIDs.h; IAggregateComponent is in DACOM.h.
-
 static const char RP8_DEFAULT_SECTION[] = "RenderPipeline";
-// RP9.dll: the Direct3D 9 mirror of RP8 (same IIDs, same default section). See docs/re/rp9.md.
 static const char RP9_COMPONENT_NAME[] = "DirectX9";
 
 
-// Its IID string is "1.11_IRenderPipeline8B" (IID_IRenderPipeline8B); "8B" is the IID's
-// version suffix, not part of the type name. DALib exports the pipeline as DALib::g_Pipeline.
 struct IRenderPipeline : IDAComponent
 {
     virtual Genresult DACOM_API Startup(const char* sectionName) = 0;
     virtual Genresult DACOM_API ShutdownPipeline() = 0;
     virtual Genresult DACOM_API SetPipelineState(int id, int value) = 0;
     virtual Genresult DACOM_API GetPipelineState(int id, int* out) = 0;
-    // The returned adapter record borrows the mode array until ShutdownPipeline.
+    // The mode array in the record is valid until ShutdownPipeline.
     virtual Genresult DACOM_API GetDeviceInfo(Rp9Adapter* adapterOut) = 0;
     virtual Genresult DACOM_API QueryDeviceAbility(unsigned int index, unsigned long* out) = 0;
     virtual Genresult DACOM_API GetDisplayModeCount(unsigned int* out) = 0;
     virtual Genresult DACOM_API GetDisplayModeEnum(unsigned int index, PipelineDisplayMode* out) = 0;
-    // Pick the first allowed match for dimensions and colour depth, ignoring refresh rate.
+    // Ignores the refresh rate.
     virtual Genresult DACOM_API SelectMode(const RenderMode* mode, unsigned int* outIndex) = 0;
     virtual Genresult DACOM_API CreateBuffers(HWND hwnd, const RenderMode* mode, RenderMode* outMode) = 0;
-    // Return the adapter index on success as well as writing it to outAdapter.
+    // Returns the adapter number too.
     virtual Genresult DACOM_API GetModeBlob(unsigned long* outAdapter, RenderMode* outMode) = 0;
     virtual Genresult DACOM_API DestroyGPUResources() = 0;
     virtual Genresult DACOM_API ClearBuffers(unsigned long flags, const void* rects) = 0;
@@ -72,14 +60,14 @@ struct IRenderPipeline : IDAComponent
     virtual Genresult DACOM_API SetDepthRange(float minZ, float maxZ) = 0;
     virtual Genresult DACOM_API GetDepthRange(float* outMinZ, float* outMaxZ) = 0;
     virtual Genresult DACOM_API SetWindow(HWND hwnd, int x, int y, int w, int h) = 0;
-    // The first two coordinates are the left and right edges, followed by width and height.
+    // outLeft and outRight are the edges, outW and outH the size.
     virtual Genresult DACOM_API GetWindow(HWND* outHwnd, int* outLeft, int* outRight, int* outW,
                                           int* outH) = 0;
     virtual Genresult DACOM_API SetWorld(const Transform* m12) = 0;
     virtual Genresult DACOM_API GetWorld(Transform* out12) = 0;
     virtual Genresult DACOM_API SetView(const Transform* m12) = 0;
     virtual Genresult DACOM_API GetView(Transform* out12) = 0;
-    // Set the combined transform as world. The view-space lighting setting determines which matrix flips Z.
+    // With view-space lights the world matrix gets the Z flip, otherwise the view matrix.
     virtual Genresult DACOM_API SetModelview(const Transform* m12) = 0;
     virtual Genresult DACOM_API GetModelview(Transform* out12) = 0;
     virtual Genresult DACOM_API SetProjection(const float* m16) = 0;
@@ -88,7 +76,7 @@ struct IRenderPipeline : IDAComponent
                                           float atZ, float upX, float upY, float upZ) = 0;
     virtual Genresult DACOM_API SetOrtho(float left, float right, float bottom, float top,
                                          float nearPlane, float farPlane) = 0;
-    // The tangent uses the full supplied angle in degrees.
+    // fovDeg is the full vertical angle.
     virtual Genresult DACOM_API SetPerspective(float fovDeg, float aspect, float nearPlane,
                                              float farPlane) = 0;
     virtual Genresult DACOM_API SetLight(void* handle, const D3DLIGHT8* light) = 0;
@@ -103,20 +91,19 @@ struct IRenderPipeline : IDAComponent
                                               RpTextureHandle** outHandle) = 0;
     virtual Genresult DACOM_API DestroyTexture(RpTextureHandle* handle) = 0;
     virtual Genresult DACOM_API IsTexture(RpTextureHandle* handle) = 0;
-    // For cubes, level selects a mip for dimensions and a face at mip zero for the lock.
+    // level selects a mip level, or the face of a cube texture.
     virtual Genresult DACOM_API LockTexture(RpTextureHandle* handle, int level, RpLockedSurface* out) = 0;
     virtual Genresult DACOM_API UnlockTexture(RpTextureHandle* handle, int level) = 0;
     virtual Genresult DACOM_API GetTextureFormat(RpTextureHandle* handle, int* outFormat) = 0;
-    // Writes the width, the height and the level count (6 for a cube texture).
+    // A cube texture reports 6 levels.
     virtual Genresult DACOM_API GetTextureDim(RpTextureHandle* handle, unsigned int* outW, unsigned int* outH,
                                               int* outLevels) = 0;
-    // Pitch counts source bytes per row. Even a level skipped by the LOD setting unbinds the texture.
+    // pitch is in bytes. A level that the setting TEXTURE_LOD leaves out is ignored.
     virtual Genresult DACOM_API SetTextureLevelData(RpTextureHandle* handle, int level, int srcW, int srcH,
                                                     unsigned int pitch, unsigned int* srcFormat,
                                                     const void* pixels, void* param8,
                                                     void* palette) = 0;
-    // The surface copy (D3DXLoadSurfaceFromSurface with D3DX_FILTER_POINT) runs with null rects.
-    // The first pair is the destination.
+    // A level of another size is scaled without smoothing.
     virtual Genresult DACOM_API BlitTexture(RpTextureHandle* dstHandle, int dstLevel, RpTextureHandle* srcHandle, int srcLevel) = 0;
     virtual Genresult DACOM_API BeginScene() = 0;
     virtual Genresult DACOM_API EndScene() = 0;
@@ -129,11 +116,11 @@ struct IRenderPipeline : IDAComponent
     virtual Genresult DACOM_API GetTextureStageTransform(int stage, float* outMatrix16) = 0;
     virtual Genresult DACOM_API SetTextureStageTexture(int stage, RpTextureHandle* handle) = 0;
     virtual Genresult DACOM_API GetTextureStageTexture(int stage, RpTextureHandle** outHandle) = 0;
-    // Test the current stage settings with a trial vertex format.
+    // Checks that the device can draw with the current states.
     virtual Genresult DACOM_API VerifyState() = 0;
     virtual Genresult DACOM_API DrawPrimitive(unsigned long prim, unsigned int fvf, const void* verts,
                                               unsigned int count, void* param5) = 0;
-    // The last argument is never read (as DrawIndexedPrimitiveVB's); freelancer.exe passes it.
+    // param7 is not used.
     virtual Genresult DACOM_API DrawIndexedPrimitiveUp(unsigned long prim, unsigned int fvf,
                                                        const void* verts, unsigned int vertCount,
                                                        const void* indices,
@@ -141,7 +128,7 @@ struct IRenderPipeline : IDAComponent
                                                        unsigned long param7) = 0;
     virtual Genresult DACOM_API DrawPrimitiveVB(unsigned long prim, void* vb, unsigned int startVertex,
                                                 unsigned int count, void* param5) = 0;
-    // The last argument is never read.
+    // param7 is not used.
     virtual Genresult DACOM_API DrawIndexedPrimitiveVB(unsigned long prim, void* vb,
                                                        unsigned int baseVertex, unsigned int numVerts,
                                                        const void* indices,
@@ -149,45 +136,38 @@ struct IRenderPipeline : IDAComponent
                                                        unsigned long param7) = 0;
     virtual Genresult DACOM_API AddLight(void* handle) = 0;
     virtual Genresult DACOM_API RemoveLight(void* handle) = 0;
-    // handle is the light handle: it keys the same light tree that AddLight / RemoveLight /
-    // SetLightEnable / DestroyLight insert into and erase from by the raw handle value.
     virtual Genresult DACOM_API UpdateLight(void* handle) = 0;
     virtual Genresult DACOM_API SetWorldN(int worldIndex, const Transform* m12) = 0;
 };
 
-// The source-vertex descriptor IVertexBufferManager::CopyVertexData takes as its third
-// argument: a flags word, five streams and the source FVF with its vertex count. The client
-// builders (the asteroid field and the part cache, both with Flags 2 and Count in each stream)
-// write every dword of it; RP8's converters read Flags, SrcFvf and each stream's Base / Stride
-// / IndexArray (the generic fallbacks also a texcoord stream's ByteSize), never a stream's
-// Count or the trailing SrcCount.
+// Vertices in separate streams, for CopyVertexData.
 struct RpVertexStream
 {
     const unsigned char* Base;
-    unsigned int ByteSize;           // bytes of the element (0xc position, 4 colour, ...)
-    unsigned int Stride;             // bytes between two vertices of this stream
-    const unsigned long* IndexArray; // one DWORD per vertex when Flags & 4 (indexed)
-    unsigned int Count;              // vertices in the stream
+    unsigned int ByteSize;           // of one element
+    unsigned int Stride;             // bytes from one vertex to the next
+    const unsigned long* IndexArray; // one index for each vertex, only with RP_VERTEX_SRC_INDEXED
+    unsigned int Count;
 };
 
 enum RpVertexSrcFlags
 {
-    RP_VERTEX_SRC_INTERLEAVED = 2, // RpVertexSrcDesc::Flags: interleaved source
-    RP_VERTEX_SRC_INDEXED = 4      // RpVertexSrcDesc::Flags: indexed (family B)
+    RP_VERTEX_SRC_INTERLEAVED = 2,
+    RP_VERTEX_SRC_INDEXED = 4
 };
 
 struct RpVertexSrcDesc
 {
-    unsigned int Flags;              // RpVertexSrcFlags
+    unsigned int Flags;
     RpVertexStream Position;
     RpVertexStream Normal;
     RpVertexStream Diffuse;
-    RpVertexStream Tex[2];          // texcoord sets 0 and 1
+    RpVertexStream Tex[2];
     unsigned int SrcFvf;
     unsigned int SrcCount;
 };
 
-// Borrowed vertex-buffer handle and draw offset.
+// A vertex buffer handle with the place of the vertices.
 struct VBListing
 {
     void* VertexBuffer;
@@ -195,7 +175,7 @@ struct VBListing
     unsigned long BaseVertex;
 };
 
-// RP8 writes the listing and locked memory; materials borrow the listing prefix.
+// Vertices is the locked memory.
 struct VertexMemoryLock
 {
     VBListing Listing;
@@ -205,7 +185,7 @@ struct VertexMemoryLock
 struct IVertexBufferManager : IDAComponent
 {
     virtual Genresult DACOM_API VBMgrReleaseAll() = 0;
-    // Lock a range of the shared buffer for this FVF. Listing.BaseVertex locates the range.
+    // The buffer is shared by all users of the FVF. Listing.BaseVertex is the first locked vertex.
     virtual Genresult DACOM_API LockVertexMemory(unsigned int fvf, unsigned int count, VertexMemoryLock* out) = 0;
     virtual Genresult DACOM_API UnlockVertexMemory(VertexMemoryLock* out) = 0;
     virtual Genresult DACOM_API CopyVertexData(void* dest, unsigned int fvf,
@@ -215,42 +195,37 @@ struct IVertexBufferManager : IDAComponent
 
 struct IRPDraw : IDAComponent
 {
-    // Count measures indices. SelectIB supplies the base vertex.
+    // count is the number of indices. SelectIB gives the base vertex.
     virtual Genresult DACOM_API DrawIndexedPrimitive(unsigned long prim, unsigned int minIndex,
                                                      unsigned int numVertices,
                                                      unsigned int startIndex,
                                                      unsigned int count) = 0;
 };
 
-// Flags of IRPVertexBuffer::CreateVB / IRPIndexBuffer::CreateIB.
 enum RpBufferCreateFlags
 {
-    RP_BUFFER_DYNAMIC = 1,            // D3DUSAGE_DYNAMIC (CreateVB: the per-FVF pooled buffer)
-    RP_BUFFER_SOFTWARE_PROCESSING = 2  // D3DUSAGE_SOFTWAREPROCESSING
+    RP_BUFFER_DYNAMIC = 1,            // a ring buffer; CreateVB shares it by FVF
+    RP_BUFFER_SOFTWARE_PROCESSING = 2
 };
 
 struct IRPIndexBuffer : IDAComponent
 {
-    // The body reads only the first two arguments; flags mirrors CreateVB's and is ignored on
-    // the index path.
+    // flags: RpBufferCreateFlags.
     virtual Genresult DACOM_API CreateIB(unsigned int count, void** out,
                                          unsigned int flags) = 0;
-    // The argument is a pointer to the caller's handle: the body compares *handle against -1
-    // and writes 0 back through it.
+    // Sets the caller's handle to null.
     virtual Genresult DACOM_API DestroyIB(void** handle) = 0;
     virtual Genresult DACOM_API ResizeIB(void* handle, unsigned int count) = 0;
-    // The returned offset counts indices in the buffer.
+    // *outOffset is in indices.
     virtual Genresult DACOM_API CopyIndices(void* handle, unsigned int* outOffset, const unsigned short* srcData, unsigned int count) = 0;
-    // A handle of -1 selects the pipeline's own scratch index buffer, created in
-    // CreateBuffers.
+    // The handle -1 is the scratch index buffer of the pipeline.
     virtual Genresult DACOM_API LockIB(void* handle, unsigned int* offset, void** out,
                                        unsigned int count) = 0;
     virtual Genresult DACOM_API UnlockIB(void* handle) = 0;
-    // Selects the index buffer and caches baseVertexIndex: D3D8 SetIndices(pIndexData,
-    // BaseVertexIndex). Arguments 3 and 4 are never read; Deformable2 passes zeros for them.
+    // param3 and param4 are not used.
     virtual Genresult DACOM_API SelectIB(void* handle, unsigned int baseVertexIndex,
                                          unsigned int param3, unsigned int param4) = 0;
-    // outCapacity receives the buffer's capacity; returns GR_OK, or 0x80004005 when it cannot.
+    // In indices.
     virtual Genresult DACOM_API GetIBCapacity(void* handle, unsigned int* outCapacity) = 0;
     virtual Genresult DACOM_API IsIBValid(void* handle) = 0;
 };
@@ -259,10 +234,10 @@ struct IRPVertexBuffer : IDAComponent
 {
     virtual Genresult DACOM_API CreateVB(unsigned int fvf, unsigned int count, void** out,
                                          unsigned int flags) = 0;
-    // As DestroyIB: a pointer to the caller's handle, zeroed.
+    // Sets the caller's handle to null.
     virtual Genresult DACOM_API DestroyVB(void** handle) = 0;
     virtual Genresult DACOM_API ResizeVB(void* handle, unsigned int fvf, unsigned int count) = 0;
-    // Reuse an existing lock or take a temporary lock for the copy.
+    // A buffer that the caller has locked stays locked.
     virtual Genresult DACOM_API CopyVertices(void* handle, unsigned int* outOffset, const RpVertexSrcDesc* srcData, unsigned int startVertex, unsigned int count) = 0;
     virtual Genresult DACOM_API LockVB(void* handle, unsigned int* offset, void** out,
                                        unsigned int count) = 0;
@@ -272,8 +247,6 @@ struct IRPVertexBuffer : IDAComponent
     virtual Genresult DACOM_API IsVBValid(void* handle) = 0;
 };
 
-// rp8.dll has two IGammaControl implementations with the same methods.
-// IGammaControl channel selector.
 enum RpGammaChannel
 {
     RP_GAMMA_RED = 1,
@@ -283,48 +256,34 @@ enum RpGammaChannel
 
 struct IGammaControl : IDAComponent
 {
-    // A channel bitmask (bit0 red, bit1 green, bit2 blue) and four floats driving
-    // value = clamp(brightness + pow(contrast*x + bias, 1/gamma), 0, 1) for x = i/255,
-    // i in [0,256).
+    // Fills the selected channels with clamp(brightness + pow(contrast * x + bias, 1 / gamma), 0,
+    // 1), where x runs from 0 to 1.
     virtual Genresult DACOM_API SetGammaFunction(unsigned int channelMask, float gamma,
                                                  float brightness, float contrast,
                                                  float bias) = 0;
-    // channelMask selects exactly one channel (1/2/4); rampData points at that channel's 256
-    // WORD source values.
+    // rampData has 256 entries, which all selected channels receive.
     virtual Genresult DACOM_API SetGammaRamp(unsigned int channelMask,
                                              const unsigned short* rampData) = 0;
-    // channel selects exactly one channel (1/2/4); outRamp receives that channel's 256 WORD
-    // values.
+    // channel is one RpGammaChannel. outRamp receives 256 entries.
     virtual Genresult DACOM_API GetGammaRamp(unsigned int channel, unsigned short* outRamp) = 0;
-    // One byte argument (only bit0 is read).
+    // Only bit 0 counts.
     virtual Genresult DACOM_API SetGammaEnable(unsigned char enable) = 0;
-    // No arguments: the state is the return code (GR_OK enabled, GR_GENERIC not enabled,
-    // 0xFFFFFFFD unsupported).
+    // GR_OK when enabled, GR_GENERIC when not, GR_INTERFACE_UNSUPPORTED without the ability.
     virtual Genresult DACOM_API GetGammaEnable() = 0;
 };
 
 struct IRPTexture : IDAComponent
 {
-    // A non-null parentFileSystem gives the FDUMP warning "IFilesystem parent not yet
-    // supported" and GR_INVALID_PARMS; a null fileName gives "filename not specified" and
-    // GR_INVALID_PARMS. fileName is a char path. freelancer.exe calls it as (0, path).
+    // parentFileSystem must be null. Saves the format that the file extension names.
     virtual Genresult DACOM_API PrintScreen(void* parentFileSystem, const char* fileName) = 0;
-    // Opens fileName through fileSystem, maps it and decodes the view with
-    // D3DXCreateTextureFromFileInMemory; *outHandle receives the texture handle.
     virtual Genresult DACOM_API LoadTexture(IFileSystem* fileSystem, const char* fileName,
                                             RpTextureHandle** outHandle) = 0;
-    // level is the mip level of a 2D handle or the cube face of a cube handle; srcSize/srcData
-    // are an encoded image in memory, loaded into that subsurface with
-    // D3DXLoadSurfaceFromFileInMemory.
+    // srcData is an image file in memory. level selects a mip level, or the face of a cube texture.
     virtual Genresult DACOM_API LoadSurfaceData(RpTextureHandle* handle, int level, unsigned int srcSize,
                                                 const void* srcData) = 0;
-    // D3DXGetImageInfoFromFileInMemory(srcData, srcSize, info). Shading's DDS mip loader calls
-    // it and then compares info.ImageFileFormat with D3DXIFF_DDS.
     virtual Genresult DACOM_API GetImageInfo(_D3DXIMAGE_INFO* info, unsigned int srcSize,
                                              const void* srcData) = 0;
-    // LoadTexture for a cube map (DEVICE_ABILITY_TEXTURE_CUBEMAPS,
-    // D3DXCreateCubeTextureFromFileInMemory). Shading calls it as
-    // (fileSystem, "CUBE", outHandle).
+    // Fails when the device has no cube textures.
     virtual Genresult DACOM_API LoadCubemap(IFileSystem* fileSystem, const char* fileName,
                                             RpTextureHandle** outHandle) = 0;
 };

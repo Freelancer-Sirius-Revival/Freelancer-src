@@ -1,18 +1,15 @@
-// The render pipeline's QueryDeviceAbility indices and pipeline state ids, as named constants.
-//
-// Indices without a known name stay DEVICE_ABILITY_SLOTn.
+// The abilities and settings of the render pipeline.
 
 #pragma once
 
 namespace Render
 {
-    // QueryDeviceAbility indices. 0-3, 19 and 20 have no name string.
+    // The index of IRenderPipeline::QueryDeviceAbility.
     enum DeviceAbility
     {
         DEVICE_ABILITY_SLOT0 = 0,
-        // The gamma calls require 1, SetGammaEnable / GetGammaEnable 1 and 2. They hold the bits
-        // of D3DCAPS2_FULLSCREENGAMMA and D3DCAPS2_CANCALIBRATEGAMMA, but RP9 tests them in
-        // RasterCaps (where they are D3DPRASTERCAPS_ANISOTROPY and D3DPRASTERCAPS_WFOG).
+        // RP9 tests the bits of the two gamma caps in RasterCaps, where they mean anisotropy and
+        // w-fog.
         DEVICE_ABILITY_FULLSCREEN_GAMMA = 1,
         DEVICE_ABILITY_CALIBRATE_GAMMA = 2,
         DEVICE_ABILITY_VIDEO_MEMORY = 3,
@@ -31,12 +28,11 @@ namespace Render
         DEVICE_ABILITY_TEXTURE_TRILINEAR = 16,
         DEVICE_ABILITY_BAD_MODE = 17,
         DEVICE_ABILITY_BAD4444 = 18,
-        DEVICE_ABILITY_NO_PARALLELISM = 19, // set by the MGSDB flag NoParallelism
+        DEVICE_ABILITY_NO_PARALLELISM = 19, // set by the hardware database
         DEVICE_ABILITY_SLOT20 = 20,
     };
 
-    // IRenderPipeline::SetPipelineState / GetPipelineState ids, named after the INI keys of the
-    // property map (the keys are read from the [RenderPipeline] section).
+    // The keys of [RenderPipeline] with these names.
     enum PipelineState
     {
         PIPELINE_STATE_TEXTURE = 0x0,
@@ -54,7 +50,4 @@ namespace Render
         PIPELINE_STATE_BROKEN_MOD2X = 0xC,
         PIPELINE_STATE_BROKEN_FLIP = 0xD,
     };
-
-    // IVertexBufferManager, IRPVertexBuffer, IRPIndexBuffer, IRPTexture and IGammaControl
-    // are declared as interfaces in Render/IRenderPipeline.h; no slot enums here.
 }

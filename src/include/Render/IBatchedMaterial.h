@@ -1,8 +1,5 @@
-// IBatchedMaterial ("1.11_IBatchedMaterial"): the batched face a material can be asked for.
-//
-// FLMaterials queries MaterialSubmitContext::ReplacedMaterial for this interface. On success
-// the replacement delegates binding, drawing and teardown to the batched material.
-//
+// A material that draws in batches. An override material asks the replaced material for this
+// interface and, when it has it, leaves binding and drawing to it.
 // Retail: flmaterials.dll, IBatchedMaterial.
 
 #pragma once
@@ -13,7 +10,6 @@ struct MaterialSubmitContext;
 
 struct IBatchedMaterial : IDAComponent
 {
-    // Creates the wrapped inner IMaterial.
     virtual Genresult DACOM_API CreateInnerMaterial(char const* name) = 0;
     virtual Genresult DACOM_API SetBatchBin(unsigned long bin) = 0;
     virtual Genresult DACOM_API GetBatchBin(unsigned long* out) = 0;

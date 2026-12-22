@@ -1,9 +1,5 @@
-// Implementation of the image helpers: native DDS and TGA decoders, the Windows Imaging
-// Component for BMP, PNG, JPG and other formats, pixel format conversion between D3D formats,
-// texture creation with the stored mip levels, and the HRESULT name table. Declared in
-// Image.h.
-//
-// Replaces the D3DX and DxErr calls, so RP9 needs no D3DX9.
+// Reads DDS and TGA files, and BMP, PNG, JPG and others with the Windows Imaging Component,
+// converts pixel formats, creates textures and names HRESULT codes. It replaces D3DX.
 
 #include "Image.h"
 
@@ -23,9 +19,6 @@
 // Types and helpers local to this file.
 namespace
 {
-    // =========================================================================
-    // DDS file format structures & constants
-    // =========================================================================
     const uint32_t DDS_MAGIC = 0x20534444; // "DDS "
     const uint32_t DDPF_ALPHA_PIXELS = 0x00000001;
     const uint32_t RP9_DDPF_ALPHA       = 0x00000002;
@@ -42,7 +35,6 @@ namespace
     const uint32_t DDS_CAPS2_CUBEMAP_NEG_Z      = 0x00008000;
     const uint32_t DDS_CAPS2_VOLUME           = 0x00200000;
 
-    // DDS_HEADER.Flags (DDSD_*) and Caps (DDSCAPS_TEXTURE).
     const uint32_t RP9_DDSD_CAPS        = 0x00000001;
     const uint32_t RP9_DDSD_HEIGHT      = 0x00000002;
     const uint32_t RP9_DDSD_WIDTH       = 0x00000004;
@@ -50,7 +42,7 @@ namespace
     const uint32_t DDSD_PIXEL_FORMAT = 0x00001000;
     const uint32_t DDS_CAPS_TEXTURE  = 0x00001000;
 
-    // TGA header: the byte offsets of its fields (little-endian words) and its size.
+    // The byte offsets of the header fields.
     const int TGA_ID_LENGTH = 0;
     const int TGA_COLOR_MAP_TYPE = 1;
     const int TGA_IMAGE_TYPE = 2;
@@ -61,9 +53,7 @@ namespace
     const int TGA_PIXEL_DEPTH = 16;
     const int TGA_DESCRIPTOR = 17;
     const int TGA_HEADER_SIZE = 18;
-    // The colour map type of a file with a colour map.
     const int TGA_HAS_COLOR_MAP = 1;
-    // The image types and the image descriptor bits.
     const int TGA_COLOR_MAPPED    = 1;
     const int TGA_TRUE_COLOR      = 2;
     const int TGA_GRAYSCALE      = 3;
@@ -72,35 +62,31 @@ namespace
     const int TGA_RLE_GRAYSCALE   = 11;
     const uint32_t TGA_DESC_TOP_ORIGIN = 0x20;
     const uint32_t TGA_DESC_ALPHA_BITS_8 = 0x08;
-    // The first byte of an RLE packet: the repeat flag and the pixel count minus one.
+    // The first byte of an RLE packet has the repeat flag and the pixel count minus one.
     const uint32_t TGA_RLE_REPEAT = 0x80;
     const uint32_t TGA_RLE_COUNT_MASK = 0x7F;
-    // The alpha bit of a 16-bit pixel.
     const uint32_t TGA_ALPHA_BIT_16 = 0x8000;
 
-    // BMP: the file type ("BM"), the bytes of a 24-bit pixel and the row alignment.
     const WORD BMP_FILE_TYPE = 0x4D42;
     const UINT BMP_PIXEL_BYTES = 3;
     const UINT BMP_ROW_ALIGNMENT = 4;
 
-    // DXT: blocks of 4 by 4 texels; a DXT1 block holds the colour block alone, the other
-    // formats put an alpha block of the same size in front of it.
+    // A DXT1 block has only colours; in the other formats an alpha block of the same size comes
+    // first.
     const UINT DXT_BLOCK_SIZE = 4;
     const UINT DXT_BLOCK_TEXELS = DXT_BLOCK_SIZE * DXT_BLOCK_SIZE;
     const UINT DXT_HALF_BLOCK_BYTES = 8;
     const UINT DXT1_BLOCK_BYTES = DXT_HALF_BLOCK_BYTES;
     const UINT DXT_BLOCK_BYTES = 2 * DXT_HALF_BLOCK_BYTES;
 
-    // The canonical 0xAARRGGBB pixel: its alpha and colour bits.
     const uint32_t ARGB_ALPHA_MASK = 0xFF000000;
     const uint32_t ARGB_COLOR_MASK = 0x00FFFFFF;
 
-    // Luminance weights of red, green and blue (ITU-R BT.601) in 256ths.
+    // ITU-R BT.601, in 256ths.
     const uint32_t LUMA_RED_WEIGHT = 77;
     const uint32_t LUMA_GREEN_WEIGHT = 150;
     const uint32_t LUMA_BLUE_WEIGHT = 29;
 
-    // The faces of a cube texture (D3DCUBEMAP_FACES).
     const int CUBE_FACE_COUNT = 6;
 
     struct DDSPixelFormat
@@ -178,7 +164,7 @@ namespace
         }
     }
 
-    // DXT pitch counts bytes per row of blocks, including partial blocks.
+    // For DXT, the bytes of a row of blocks.
     UINT ComputeSurfacePitch(D3DFORMAT fmt, UINT width)
     {
         if (IsDxtFormat(fmt))
@@ -209,7 +195,7 @@ namespace
             case MAKEFOURCC('D', 'X', 'T', '3'): return D3DFMT_DXT3;
             case MAKEFOURCC('D', 'X', 'T', '4'): return D3DFMT_DXT4;
             case MAKEFOURCC('D', 'X', 'T', '5'): return D3DFMT_DXT5;
-            // Legacy DDS files store the D3DFORMAT value itself in the fourCC field.
+            // Old DDS files store the D3DFORMAT number here.
             case D3DFMT_A16B16G16R16:  return D3DFMT_A16B16G16R16;
             case D3DFMT_R16F: return D3DFMT_R16F;
             case D3DFMT_G16R16F: return D3DFMT_G16R16F;
@@ -256,9 +242,7 @@ namespace
         return D3DFMT_UNKNOWN;
     }
 
-    // =========================================================================
-    // Pixel unpack/pack helpers (canonical intermediate = 0xAARRGGBB)
-    // =========================================================================
+    // All conversions go through 0xAARRGGBB.
     inline uint8_t Expand5(uint32_t v) { return (uint8_t)((v << 3) | (v >> 2)); }
     inline uint8_t Expand6(uint32_t v) { return (uint8_t)((v << 2) | (v >> 4)); }
     inline uint8_t Expand4(uint32_t v) { return (uint8_t)((v << 4) | v); }
@@ -450,10 +434,7 @@ namespace
         }
     }
 
-    // =========================================================================
-    // Software DXT1 / DXT3 / DXT5 decompressor (for DXT -> uncompressed fallback)
-    // =========================================================================
-    // Only DXT1 uses the endpoint order to select a transparent fourth colour.
+    // dxt1Alpha: the order of the two colours can make the fourth one transparent.
     void DecodeDxtColorBlock(const uint8_t* block, bool dxt1Alpha, uint32_t outColors[DXT_BLOCK_TEXELS])
     {
         uint16_t c0, c1;
@@ -580,9 +561,6 @@ namespace
         }
     }
 
-    // =========================================================================
-    // Resampling (nearest or bilinear)
-    // =========================================================================
     void ResampleARGB(const uint32_t* src, UINT srcW, UINT srcH,
                       std::vector<uint32_t>& dst, UINT dstW, UINT dstH, DWORD filter)
     {
@@ -612,7 +590,6 @@ namespace
             return;
         }
 
-        // Bilinear filter
         for (UINT y = 0; y < dstH; ++y)
         {
             const float fy = ((float)y + 0.5f) * ((float)srcH / (float)dstH) - 0.5f;
@@ -652,10 +629,7 @@ namespace
         }
     }
 
-    // =========================================================================
-    // TGA decoder (uncompressed & RLE, 8/16/24/32-bit, top/bottom origin)
-    // =========================================================================
-    // The returned colour map points into the input buffer. The pixel offset includes the ID and map.
+    // outColorMap points into data.
     bool ParseTGAHeader(const uint8_t* data, UINT size, UINT& outW, UINT& outH,
                         D3DFORMAT& outFmt, uint8_t& outImgType, uint8_t& outBpp,
                         uint8_t& outDescriptor, UINT& outPixelOffset,
@@ -739,8 +713,7 @@ namespace
         return PackARGB(255, p[0], p[0], p[0]);
     }
 
-    // Expand packets in file order before flipping bottom-origin rows. Short RLE data leaves
-    // undecoded pixels transparent.
+    // Pixels that are missing in short RLE data stay transparent.
     bool DecodeTGAToARGB(const uint8_t* data, UINT size, UINT& outW, UINT& outH,
                          std::vector<uint32_t>& outARGB)
     {
@@ -809,9 +782,6 @@ namespace
         return true;
     }
 
-    // =========================================================================
-    // WIC helper (BMP / PNG / JPG / GIF / TIFF decoding & PNG/JPG encoding)
-    // =========================================================================
     struct WicInit
     {
         bool NeedUninit = false;
@@ -842,7 +812,6 @@ namespace
         return D3DXIFF_BMP;
     }
 
-    // Report the first frame in the format DecodeWicToARGB produces.
     bool DecodeWicImageInfo(const void* srcData, UINT srcSize, _D3DXIMAGE_INFO* info)
     {
         WicInit wic;
@@ -1002,7 +971,7 @@ namespace
         return hr;
     }
 
-    // Drop alpha and pad each bottom-up row to a multiple of four bytes.
+    // Without alpha; rows are stored bottom up.
     HRESULT SaveBmpFile(LPCSTR fileName, const uint32_t* bgra, UINT width, UINT height)
     {
         FILE* fp = std::fopen(fileName, "wb");
@@ -1138,7 +1107,7 @@ const char* Rp9HrToString(HRESULT hr)
     }
 }
 
-// DXT destinations accept only a direct copy. Other conversions use ARGB before resampling.
+// A DXT surface takes only data of its own format and size.
 HRESULT Rp9LoadSurfaceFromMemory(IDirect3DSurface9* dstSurface,
                                  const PALETTEENTRY* /*DstPalette*/,
                                  const RECT* dstRect,
@@ -1177,7 +1146,6 @@ HRESULT Rp9LoadSurfaceFromMemory(IDirect3DSurface9* dstSurface,
     const uint8_t* srcBase = (const uint8_t*)srcMemory;
     uint8_t* dstBase = (uint8_t*)locked.pBits;
 
-    // Fast path: identical format and identical dimensions, no color key
     if (srcFormat == dstDesc.Format && srcW == dstW && srcH == dstH && colorKey == 0)
     {
         if (IsDxtFormat(srcFormat))
@@ -1206,7 +1174,6 @@ HRESULT Rp9LoadSurfaceFromMemory(IDirect3DSurface9* dstSurface,
         return D3D_OK;
     }
 
-    // Cannot encode uncompressed source into a compressed DXT destination on CPU.
     if (IsDxtFormat(dstDesc.Format))
     {
         dstSurface->UnlockRect();
@@ -1220,7 +1187,6 @@ HRESULT Rp9LoadSurfaceFromMemory(IDirect3DSurface9* dstSurface,
         return D3DERR_INVALIDCALL;
     }
 
-    // Decode source rect to canonical ARGB8888
     std::vector<uint32_t> srcARGB;
     if (IsDxtFormat(srcFormat))
     {
@@ -1298,7 +1264,6 @@ HRESULT Rp9LoadSurfaceFromSurface(IDirect3DSurface9* dstSurface,
     if (FAILED(hr))
         return hr;
 
-    // srcLock.pBits already points to the top left of effSrc.
     RECT localSrc = { 0, 0, effSrc.right - effSrc.left, effSrc.bottom - effSrc.top };
     hr = Rp9LoadSurfaceFromMemory(dstSurface, dstPalette, dstRect,
                                   srcLock.pBits, srcDesc.Format, (UINT)srcLock.Pitch,
@@ -1334,11 +1299,10 @@ HRESULT Rp9GetImageInfoFromMemory(LPCVOID srcData, UINT srcDataSize, _D3DXIMAGE_
         return D3D_OK;
     }
 
-    // Try WIC first (handles BMP, PNG, JPG, GIF, TIFF cleanly by magic header)
     if (DecodeWicImageInfo(srcData, srcDataSize, info))
         return D3D_OK;
 
-    // Fallback: TGA (has no leading magic bytes)
+    // TGA files have no signature, so TGA comes last.
     UINT w = 0, h = 0, pixOff = 0, cmEntries = 0;
     D3DFORMAT fmt = D3DFMT_UNKNOWN;
     uint8_t imgType = 0, bpp = 0, desc = 0, cmBpp = 0;
@@ -1358,7 +1322,6 @@ HRESULT Rp9GetImageInfoFromMemory(LPCVOID srcData, UINT srcDataSize, _D3DXIMAGE_
 
 }
 
-// Read the top DDS level directly. WIC and TGA images pass through an ARGB buffer.
 HRESULT Rp9LoadSurfaceFromFileInMemory(IDirect3DSurface9* dstSurface,
                                        const PALETTEENTRY* dstPalette,
                                        const RECT* dstRect,
@@ -1425,8 +1388,7 @@ HRESULT Rp9LoadSurfaceFromFileInMemory(IDirect3DSurface9* dstSurface,
                                     filter, colorKey);
 }
 
-// DDS textures keep the source format when supported. A short mip chain stops the upload at the
-// first incomplete level and still returns the texture.
+// Returns the texture also when the file ends before the last mip level.
 HRESULT Rp9CreateTextureFromFileInMemory(IDirect3DDevice9* device,
                                          LPCVOID srcData,
                                          UINT srcDataSize,
@@ -1490,7 +1452,6 @@ HRESULT Rp9CreateTextureFromFileInMemory(IDirect3DDevice9* device,
         return D3D_OK;
     }
 
-    // Non-DDS (WIC BMP/PNG/JPG or TGA)
     UINT w = 0, h = 0;
     std::vector<uint32_t> argb;
     if (!DecodeWicToARGB(srcData, srcDataSize, w, h, argb) &&
@@ -1522,8 +1483,7 @@ HRESULT Rp9CreateTextureFromFileInMemory(IDirect3DDevice9* device,
     return D3D_OK;
 }
 
-// Each present DDS face stores its mip chain together. Advance past levels the device omitted
-// so the next face starts at the right byte.
+// The file has all levels of a face together, so levels that the texture does not have are skipped.
 HRESULT Rp9CreateCubeTextureFromFileInMemory(IDirect3DDevice9* device,
                                              LPCVOID srcData,
                                              UINT srcDataSize,
@@ -1608,7 +1568,6 @@ HRESULT Rp9CreateCubeTextureFromFileInMemory(IDirect3DDevice9* device,
     return D3D_OK;
 }
 
-// Clip to the source bounds and release the surface lock before writing the file.
 HRESULT Rp9SaveSurfaceToFileA(LPCSTR destFile,
                               D3DXIMAGE_FILEFORMAT destFormat,
                               IDirect3DSurface9* srcSurface,

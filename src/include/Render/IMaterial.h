@@ -1,5 +1,4 @@
-// IMaterial and its companions: the material interface, the submit flags and the submit context
-// that the material batcher and the render components use.
+// The material interface, the submit flags and context, and the parameter types.
 //
 // Retail: flmaterials.dll, IMaterial.
 
@@ -17,21 +16,17 @@ struct MaterialSubmitContext;
 struct ShadingPropertyRecord;
 struct ShadingPropertyValue;
 
-// Flags argument of IMaterial::Submit and IMaterialBatcher2::Submit.
 enum MaterialSubmitFlag
 {
-    MATERIAL_SUBMIT_KEEP_VERTICES = 0x4,   // SourceVertices outlives the call: the batcher queues the pointer, not a copy
-    MATERIAL_SUBMIT_KEEP_INDICES = 0x8,    // Indices outlives the call: the batcher queues the pointer, not a copy
-    MATERIAL_SUBMIT_SORT_DEPTH = 0x20,     // SortDepth supplies the depth instead of averaging vertex positions
-    MATERIAL_SUBMIT_COMPUTE_DEPTH = 0x40,  // CBatchedMaterial derives SortDepth from the world translation, then sets 0x20
-    MATERIAL_SUBMIT_USE_BUFFERS = 0x100,   // VertexListing / IndexScratch are valid: draw through the bound buffers (IRPDraw + IndexScratch->Bias)
-    MATERIAL_SUBMIT_NO_ALPHA_TEST = 0x400,  // SinglePass skips its alpha-test scope
+    MATERIAL_SUBMIT_KEEP_VERTICES = 0x4,   // the batcher keeps SourceVertices without a copy
+    MATERIAL_SUBMIT_KEEP_INDICES = 0x8,    // the batcher keeps Indices without a copy
+    MATERIAL_SUBMIT_SORT_DEPTH = 0x20,     // SortDepth is set; without it: average of the vertices
+    MATERIAL_SUBMIT_COMPUTE_DEPTH = 0x40,  // depth from the world position
+    MATERIAL_SUBMIT_USE_BUFFERS = 0x100,   // draw from VertexListing and IndexScratch
+    MATERIAL_SUBMIT_NO_ALPHA_TEST = 0x400,  // SinglePass leaves the alpha test as it is
 };
 
-// The storage of one material parameter in its material, as IMaterial::GetParameterAddress gives
-// it: a word, a float, a colour, an owned text or a held component, or none. The float types of
-// MaterialParamType map to a float (MATERIAL_PARAM_FLOAT) or a colour (the vectors; VECTOR3 is
-// r, g, b).
+// Where a material stores one parameter: a number, a float, a colour, an owned text or a component.
 class MaterialParamTarget
 {
 public:
@@ -42,17 +37,16 @@ public:
     MaterialParamTarget(char** text) : m_Kind(KIND_TEXT), m_Address(text) {}
     MaterialParamTarget(IDAComponent** component) : m_Kind(KIND_COMPONENT), m_Address(component) {}
 
-    // No storage: the material has no such parameter, or the parameter has no storage of its own.
+    // True for a parameter that the material does not store.
     bool IsEmpty() const { return m_Address == nullptr; }
 
-    // The storage, or null when it is of another kind.
+    // Null when the storage is of another kind.
     unsigned long* Integer() const { return Get<unsigned long>(KIND_INTEGER); }
     char** Text() const { return Get<char*>(KIND_TEXT); }
     IDAComponent** Component() const { return Get<IDAComponent*>(KIND_COMPONENT); }
 
-    // Copies count floats (MaterialParamFloatCount of the value's type) into the storage: a float
-    // takes the first, a colour takes r, g and b and, with four, a. The floats are copied as bits,
-    // so that a value read from a material file keeps them.
+    // A float takes the first value, a colour three or four. The values are copied as bits,
+    // because the material file can hold any bits.
     void StoreFloats(const float* values, unsigned long count) const
     {
         if (float* value = Get<float>(KIND_FLOAT))
@@ -74,7 +68,6 @@ public:
         }
     }
 
-    // Copies count floats out of the storage, in the order StoreFloats takes them.
     void LoadFloats(float* values, unsigned long count) const
     {
         if (const float* value = Get<float>(KIND_FLOAT))
@@ -117,15 +110,14 @@ private:
     void* m_Address = nullptr;
 };
 
-// Shared material contract. Keep the declared calling conventions and slot order.
 struct IMaterial : IDAComponent
 {
     virtual Genresult DACOM_API Initialize(IDAComponent* outer) = 0;
     virtual Genresult DACOM_API LoadFromFileSystem(IFileSystem* fileSystem) = 0;
     virtual Genresult DACOM_API SaveProperties(IFileSystem* fileSystem) = 0;
-    // Bind for a pipeline check, then tear down. Only the verification result is returned.
+    // Binds the material and asks the device whether it can draw it.
     virtual Genresult DACOM_API ApplyVerify(void* context, float extra) = 0;
-    // Refresh texture handles; animated materials also advance by delta.
+    // Animated materials also advance by delta.
     virtual Genresult DACOM_API ResolveTextures(float delta) = 0;
     virtual Genresult DACOM_API Bind(MaterialSubmitContext* context) = 0;
     virtual Genresult DACOM_API Teardown(MaterialSubmitContext* context) = 0;
@@ -139,10 +131,8 @@ struct IMaterial : IDAComponent
     virtual Genresult DACOM_API GetPassCount(int* out) = 0;
     virtual Genresult DACOM_API GetRenderFlags(unsigned long* out) = 0;
     virtual Genresult DACOM_API GetParameterCount(unsigned long* outCount) = 0;
-    // Copy the descriptor and its default value and limits into the caller's record.
     virtual Genresult DACOM_API GetParameterDescriptor(unsigned long index,
                                                        ShadingPropertyRecord* outDesc) = 0;
-    // Copy the live property into the caller's typed value.
     virtual Genresult DACOM_API GetParameterValue(unsigned long index,
                                                   ShadingPropertyValue* outValue) = 0;
     virtual Genresult DACOM_API SetParameterValue(unsigned long index,
@@ -158,37 +148,34 @@ struct IMaterial : IDAComponent
     virtual Genresult __thiscall StoreParameterValue(unsigned long index,
                                                      const ShadingPropertyRecord* entry,
                                                      const ShadingPropertyValue* value) = 0;
-    // Return the count. If supplied, outBase receives the material's shared table.
+    // Returns the number of entries. The table belongs to the class of the material.
     virtual unsigned long __thiscall GetParameterTable(const ShadingPropertyRecord** outBase) = 0;
-    // The storage of the indexed property in this material; empty when it has none. The return
-    // type is not the original's (a plain address); every implementation is in the decomp.
+    // Empty when the material does not store the parameter.
     virtual MaterialParamTarget __thiscall GetParameterAddress(unsigned long index) = 0;
     virtual Genresult DACOM_API InnerQueryInterface(const char* iid, void** out) = 0;
     virtual unsigned long DACOM_API InnerAddRef() = 0;
     virtual unsigned long DACOM_API InnerRelease() = 0;
 };
-// Tag of a typed material parameter cell: ShadingPropertyValue::Type and the matching cells of
-// every material's parameter descriptor table.
+// The type of a material parameter.
 enum MaterialParamType
 {
-    MATERIAL_PARAM_NONE = 0,        // an empty cell; a schema whose first cell has it is not built yet
-    MATERIAL_PARAM_INTEGER = 1,     // raw dword read from the property file as is
-    MATERIAL_PARAM_FLOAT = 2,       // one float (range-checked against Minimum / Maximum)
-    MATERIAL_PARAM_VECTOR3 = 3,     // three floats, 12 bytes in the property file
-    MATERIAL_PARAM_VECTOR4 = 4,     // four floats, 16 bytes in the property file
-    MATERIAL_PARAM_STRING = 5,      // ProcessHeap copy of a string
-    MATERIAL_PARAM_COMPONENT = 6,   // AddRef'd IDAComponent
-    MATERIAL_PARAM_TEXTURE_NAME = 7, // string like 5; one texture block per entry ("Dt_name")
-    MATERIAL_PARAM_WRAP_MODE = 8,    // texture wrap mode, bits 4..7 of the "Dt_flags" word
-    MATERIAL_PARAM_ADDRESS_MODE = 9, // texture U or V address mode, a 2-bit field of "Dt_flags"
-    MATERIAL_PARAM_UNKNOWN_10 = 10,  // copied like the other single-dword tags; no table declares it
+    MATERIAL_PARAM_NONE = 0,        // also the state of a table that is not built yet
+    MATERIAL_PARAM_INTEGER = 1,
+    MATERIAL_PARAM_FLOAT = 2,       // limited by Minimum and Maximum
+    MATERIAL_PARAM_VECTOR3 = 3,
+    MATERIAL_PARAM_VECTOR4 = 4,
+    MATERIAL_PARAM_STRING = 5,      // owned copy on the process heap
+    MATERIAL_PARAM_COMPONENT = 6,   // holds a reference
+    MATERIAL_PARAM_TEXTURE_NAME = 7, // one texture for each entry ("Dt_name")
+    MATERIAL_PARAM_WRAP_MODE = 8,    // bits 4 to 7 of "Dt_flags"
+    MATERIAL_PARAM_ADDRESS_MODE = 9, // two bits of "Dt_flags"
+    MATERIAL_PARAM_UNKNOWN_10 = 10,  // not used by any material
 };
 
-// Wrap mode 4 selects coordinate set 0, mode 5 selects set 1, and so on.
+// Wrap mode 4 selects the texture coordinate set 0, 5 the set 1, and so on.
 constexpr unsigned long TEXTURE_WRAP_FIRST_COORD_SET = 4;
 
-// The number of floats a value of the type holds: 1 for MATERIAL_PARAM_FLOAT, 3 or 4 for the
-// vectors, 0 for the other types.
+// 0 for a type that is not made of floats.
 inline unsigned long MaterialParamFloatCount(unsigned long type)
 {
     switch (type)
@@ -200,50 +187,45 @@ inline unsigned long MaterialParamFloatCount(unsigned long type)
     }
 }
 
-// Flags dword of a material parameter descriptor (ShadingPropertyRecord::Flags).
 enum MaterialParamFlag
 {
-    MATERIAL_PARAM_FLAG_NOT_SAVED = 0x1,      // skipped by LoadProperties / SaveProperties
-    MATERIAL_PARAM_FLAG_REPORT_LOAD_FAILURE = 0x4, // flmaterials' loader reports the entry when it fails to load
-    MATERIAL_PARAM_FLAG_ADDRESS_U = 0x20000,  // address-mode entry that reads the U field
-    MATERIAL_PARAM_FLAG_ADDRESS_V = 0x40000,  // address-mode entry that reads the V field
+    MATERIAL_PARAM_FLAG_NOT_SAVED = 0x1,      // not in the material file
+    MATERIAL_PARAM_FLAG_REPORT_LOAD_FAILURE = 0x4, // a load failure is logged
+    MATERIAL_PARAM_FLAG_ADDRESS_U = 0x20000,
+    MATERIAL_PARAM_FLAG_ADDRESS_V = 0x40000,
 };
 
-// Bits of IMaterial::GetRenderFlags that are established. The other bits of the value are set by
-// the individual materials and read by the render bucket sort in RendComp.
+// The known bits of IMaterial::GetRenderFlags.
 enum MaterialRenderFlag
 {
-    MATERIAL_RENDER_TRANSLUCENT = 0x2, // alpha-blended; the batcher puts it in bin 1
-    MATERIAL_RENDER_BATCHED = 0x10,    // added by CBatchedMaterial around the inner material's flags
-    MATERIAL_RENDER_REBIND = 0x20,     // bind for each draw even if the material hasn't changed
+    MATERIAL_RENDER_TRANSLUCENT = 0x2, // drawn in bin 1 of the batcher
+    MATERIAL_RENDER_BATCHED = 0x10,
+    MATERIAL_RENDER_REBIND = 0x20,     // bind for each draw, also when the material is the same
 };
 
-// The engine instance user data the HUDIcon and ExclusionZone materials draw with, set by the
-// client (CMeshHolder's user floats, the nebula exclusion shells): the ambient colour (the
-// ExclusionZone material reads r, g and b), then the diffuse alpha.
+// The instance data of the materials HUDIcon and ExclusionZone; the client sets it.
 struct MaterialInstanceColor
 {
     D3DCOLORVALUE Ambient;
     float DiffuseAlpha;
 };
 
-// Borrowed index-buffer handle and draw offset.
 struct IBScratch
 {
-    void* IndexBuffer;          // IRPIndexBuffer handle
-    unsigned long Bias;         // RendComp: VMeshData+0x1C + VMeshRef.IndexStart;
+    void* IndexBuffer;
+    unsigned long Bias;
 };
 
-// Borrowed context for Bind, Teardown and Submit.
+// Everything in it is borrowed.
 struct MaterialSubmitContext
 {
     InstanceIndex Inst;
     const Transform* World;
     const Transform* View;
     const RpVertexSrcDesc* SourceVertices;
-    unsigned short* Indices;    // deformable2 0
+    unsigned short* Indices;
     VBListing* VertexListing;
     IBScratch* IndexScratch;
-    IMaterial* ReplacedMaterial; // Original facegroup material while an override draws.
-    void* MaterialContext; // Material-specific context; meaning remains unknown.
+    IMaterial* ReplacedMaterial; // the original material while an override draws
+    void* MaterialContext; // the meaning depends on the material
 };

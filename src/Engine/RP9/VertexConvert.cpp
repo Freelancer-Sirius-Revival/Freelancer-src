@@ -1,5 +1,5 @@
-// The vertex converters of CDirectX9::CopyVertexData: the FVF jump tables, the generic
-// sequential and indexed converters and the hard-coded paths, and CopyVertexData itself.
+// CDirectX9::CopyVertexData and its vertex converters. The fast converters are for the vertex
+// formats that the game uses most; the generic ones take any format.
 //
 // Retail: rp8.dll, Src\RenderPipeline\DX8\dx8_vertex_buffer.h.
 
@@ -11,15 +11,12 @@
 // Constants local to this file.
 namespace
 {
-    // The bytes of the vertex parts the fixed-layout converters copy; they are also the source
-    // strides of those converters.
     constexpr unsigned int POSITION_BYTES = 3 * sizeof(float);  // D3DFVF_XYZ
     constexpr unsigned int NORMAL_BYTES = 3 * sizeof(float);    // D3DFVF_NORMAL
     constexpr unsigned int DIFFUSE_BYTES = sizeof(D3DCOLOR);    // D3DFVF_DIFFUSE
     constexpr unsigned int TEXCOORD_BYTES = 2 * sizeof(float);  // one two-float texture set
 
-    // The texture set counts below this one have their own entries in the jump tables; the
-    // others use JUMP_TABLE_FALLBACK.
+    // The jump tables have entries for fewer texture sets than this.
     constexpr unsigned int JUMP_TABLE_TEX_SET_LIMIT = 3;
     constexpr unsigned int JUMP_TABLE_FALLBACK = 0x40;
     constexpr unsigned int JUMP_TABLE_SIZE = JUMP_TABLE_FALLBACK + 1;
@@ -28,8 +25,7 @@ namespace
 // Types and helpers local to this file.
 namespace
 {
-    // The destination vertex layouts of the fixed-layout converters, in FVF order. A converter
-    // writes only the parts it has a source for; the other bytes keep their content.
+    // The vertex formats of the fast converters. A part without a source keeps its bytes.
     struct VertexPosNorm  // FVF_POS_NORM
     {
         float Position[3];
@@ -68,8 +64,6 @@ namespace
         float Tex1[2];
     };
 
-    // Conversion callbacks read the canonical source-stream descriptor.
-
     typedef void (*RpVertexConvFn)(unsigned char* dst, unsigned int dstFvf, const RpVertexSrcDesc* src,
                                    unsigned int startVertex, unsigned int count);
 
@@ -84,8 +78,7 @@ namespace
         }
     }
 
-    // The source's texture coordinate sets the generic converters copy: the FVF's count, at
-    // most the descriptor's streams. A destination set without a source set keeps its bytes.
+    // At most the number of texture streams in RpVertexSrcDesc.
     unsigned int SourceTexSetCount(unsigned int srcFvf)
     {
         unsigned int const streams = sizeof(RpVertexSrcDesc::Tex) / sizeof(RpVertexStream);
@@ -93,13 +86,11 @@ namespace
         return count < streams ? count : streams;
     }
 
-    // The empty no-op jump-table target.
     // Retail: 0x06d1f5fd
     void ConvNoOp(unsigned char*, unsigned int, const RpVertexSrcDesc*, unsigned int, unsigned int)
     {
     }
 
-    // Copy sequential position/normal/UV channels using their fixed source strides.
     void ConvSeqPosNormTex1_S20(unsigned char* dst, unsigned int, const RpVertexSrcDesc* src,
                                 unsigned int startVertex, unsigned int count)
     {
@@ -119,13 +110,12 @@ namespace
         }
     }
 
-    // Indexed converters retain fixed per-channel source strides.
+    // The indexed converters have an index array for each vertex part.
 
     // Retail: 0x06d1f602
     void ConvIndexedPosNorm_S18(unsigned char* dst, unsigned int, const RpVertexSrcDesc* src,
                                  unsigned int startVertex, unsigned int count)
     {
-        // VertexPosNorm, written whole.
         const unsigned long* posIdx = src->Position.IndexArray + startVertex;
         const unsigned long* normIdx = src->Normal.IndexArray + startVertex;
         unsigned char* out = dst + startVertex * sizeof(VertexPosNorm);
@@ -142,7 +132,6 @@ namespace
     void ConvIndexedPosNorm_S28(unsigned char* dst, unsigned int, const RpVertexSrcDesc* src,
                                  unsigned int startVertex, unsigned int count)
     {
-        // VertexPosNormTex2: position and normal written, the texture sets left untouched.
         const unsigned long* posIdx = src->Position.IndexArray + startVertex;
         const unsigned long* normIdx = src->Normal.IndexArray + startVertex;
         unsigned char* out = dst + startVertex * sizeof(VertexPosNormTex2);
@@ -159,7 +148,6 @@ namespace
     void ConvIndexedPosNorm_S2C(unsigned char* dst, unsigned int, const RpVertexSrcDesc* src,
                                  unsigned int startVertex, unsigned int count)
     {
-        // VertexPosNormDiffTex2: position and normal written, the rest left untouched.
         const unsigned long* posIdx = src->Position.IndexArray + startVertex;
         const unsigned long* normIdx = src->Normal.IndexArray + startVertex;
         unsigned char* out = dst + startVertex * sizeof(VertexPosNormDiffTex2);
@@ -176,7 +164,6 @@ namespace
     void ConvIndexedPosNorm_S20(unsigned char* dst, unsigned int, const RpVertexSrcDesc* src,
                                  unsigned int startVertex, unsigned int count)
     {
-        // VertexPosNormTex1: position and normal written, the texture set left untouched.
         const unsigned long* posIdx = src->Position.IndexArray + startVertex;
         const unsigned long* normIdx = src->Normal.IndexArray + startVertex;
         unsigned char* out = dst + startVertex * sizeof(VertexPosNormTex1);
@@ -193,7 +180,6 @@ namespace
     void ConvIndexedPosNormTex1_S28(unsigned char* dst, unsigned int, const RpVertexSrcDesc* src,
                                     unsigned int startVertex, unsigned int count)
     {
-        // VertexPosNormTex2: position, normal and the first texture set written.
         const unsigned long* posIdx = src->Position.IndexArray + startVertex;
         const unsigned long* normIdx = src->Normal.IndexArray + startVertex;
         const unsigned long* texIdx = src->Tex[0].IndexArray + startVertex;
@@ -214,8 +200,6 @@ namespace
     void ConvIndexedPosNormTex1_S2C(unsigned char* dst, unsigned int, const RpVertexSrcDesc* src,
                                     unsigned int startVertex, unsigned int count)
     {
-        // VertexPosNormDiffTex2: position, normal and the first texture set written; the
-        // diffuse colour and the second texture set left untouched.
         const unsigned long* posIdx = src->Position.IndexArray + startVertex;
         const unsigned long* normIdx = src->Normal.IndexArray + startVertex;
         const unsigned long* texIdx = src->Tex[0].IndexArray + startVertex;
@@ -236,7 +220,6 @@ namespace
     void ConvIndexedPosNormDiffTex1S2C(unsigned char* dst, unsigned int, const RpVertexSrcDesc* src,
                                         unsigned int startVertex, unsigned int count)
     {
-        // VertexPosNormDiffTex2: everything but the second texture set written.
         const unsigned long* posIdx = src->Position.IndexArray + startVertex;
         const unsigned long* normIdx = src->Normal.IndexArray + startVertex;
         const unsigned long* diffIdx = src->Diffuse.IndexArray + startVertex;
@@ -260,7 +243,6 @@ namespace
     void ConvIndexedPosNormTex2S2C(unsigned char* dst, unsigned int, const RpVertexSrcDesc* src,
                                     unsigned int startVertex, unsigned int count)
     {
-        // VertexPosNormDiffTex2: everything but the diffuse colour written.
         const unsigned long* posIdx = src->Position.IndexArray + startVertex;
         const unsigned long* normIdx = src->Normal.IndexArray + startVertex;
         const unsigned long* tex0Idx = src->Tex[0].IndexArray + startVertex;
@@ -284,7 +266,6 @@ namespace
     void ConvIndexedPosNormTex1_S20(unsigned char* dst, unsigned int, const RpVertexSrcDesc* src,
                                     unsigned int startVertex, unsigned int count)
     {
-        // VertexPosNormTex1, written whole.
         const unsigned long* posIdx = src->Position.IndexArray + startVertex;
         const unsigned long* normIdx = src->Normal.IndexArray + startVertex;
         const unsigned long* texIdx = src->Tex[0].IndexArray + startVertex;
@@ -305,7 +286,6 @@ namespace
     void ConvIndexedPosNormDiffTex1S24(unsigned char* dst, unsigned int, const RpVertexSrcDesc* src,
                                         unsigned int startVertex, unsigned int count)
     {
-        // VertexPosNormDiffTex1, written whole.
         const unsigned long* posIdx = src->Position.IndexArray + startVertex;
         const unsigned long* normIdx = src->Normal.IndexArray + startVertex;
         const unsigned long* diffIdx = src->Diffuse.IndexArray + startVertex;
@@ -329,7 +309,6 @@ namespace
     void ConvIndexedPosNormTex2S28(unsigned char* dst, unsigned int, const RpVertexSrcDesc* src,
                                     unsigned int startVertex, unsigned int count)
     {
-        // VertexPosNormTex2, written whole.
         const unsigned long* posIdx = src->Position.IndexArray + startVertex;
         const unsigned long* normIdx = src->Normal.IndexArray + startVertex;
         const unsigned long* tex0Idx = src->Tex[0].IndexArray + startVertex;
@@ -349,15 +328,12 @@ namespace
         }
     }
 
-    // ---- Fixed-shape sequential (family-A) converters: source streams are already in
-    // vertex order (no per-channel index arrays); the source strides are the part sizes,
-    // advanced directly by startVertex / vertex.
+    // The sequential converters read all parts in vertex order.
 
     // Retail: 0x06d21be9
     void ConvSeqPosNormTex2S2C(unsigned char* dst, unsigned int, const RpVertexSrcDesc* src,
                                 unsigned int startVertex, unsigned int count)
     {
-        // VertexPosNormDiffTex2: everything but the diffuse colour written.
         const unsigned char* posPtr = src->Position.Base + startVertex * POSITION_BYTES;
         const unsigned char* normPtr = src->Normal.Base + startVertex * NORMAL_BYTES;
         const unsigned char* tex0Ptr = src->Tex[0].Base + startVertex * TEXCOORD_BYTES;
@@ -378,8 +354,6 @@ namespace
     void ConvSeqPosNormTex1_S2C(unsigned char* dst, unsigned int, const RpVertexSrcDesc* src,
                                 unsigned int startVertex, unsigned int count)
     {
-        // VertexPosNormDiffTex2: position, normal and the first texture set written; the
-        // diffuse colour and the second texture set left untouched.
         const unsigned char* posPtr = src->Position.Base + startVertex * POSITION_BYTES;
         const unsigned char* normPtr = src->Normal.Base + startVertex * NORMAL_BYTES;
         const unsigned char* texPtr = src->Tex[0].Base + startVertex * TEXCOORD_BYTES;
@@ -398,8 +372,6 @@ namespace
     void ConvSeqPosNormTex1_S28(unsigned char* dst, unsigned int, const RpVertexSrcDesc* src,
                                 unsigned int startVertex, unsigned int count)
     {
-        // VertexPosNormTex2: position, normal and the first texture set written; the second
-        // texture set left untouched.
         const unsigned char* posPtr = src->Position.Base + startVertex * POSITION_BYTES;
         const unsigned char* normPtr = src->Normal.Base + startVertex * NORMAL_BYTES;
         const unsigned char* texPtr = src->Tex[0].Base + startVertex * TEXCOORD_BYTES;
@@ -414,15 +386,11 @@ namespace
         }
     }
 
-    // Both generic paths read at most the descriptor's two texture streams, whatever the FVF
-    // count (SourceTexSetCount).
-
-    // Each channel has its own indices. Copy the source byte count and advance by the destination size.
+    // A part that is missing in the source keeps its bytes.
     // Retail: 0x06d21450
     void ConvIndexedGeneric(unsigned char* dst, unsigned int dstFvf, const RpVertexSrcDesc* src,
                             unsigned int startVertex, unsigned int count)
     {
-        // Family-B (indexed) generic FVF conversion fallback.
         const unsigned int srcFvf = src->SrcFvf;
 
         const unsigned int posStride = src->Position.Stride;
@@ -498,12 +466,11 @@ namespace
         }
     }
 
-    // Advance each source by its own stride. Missing channels leave the destination bytes intact.
+    // A part that is missing in the source keeps its bytes.
     // Retail: 0x06d2230f
     void ConvSeqGeneric(unsigned char* dst, unsigned int dstFvf, const RpVertexSrcDesc* src,
                         unsigned int startVertex, unsigned int count)
     {
-        // Family-A (sequential) generic FVF conversion fallback.
         const unsigned int srcFvf = src->SrcFvf;
 
         const unsigned int posStride = src->Position.Stride;
@@ -578,8 +545,6 @@ namespace
         }
     }
 
-    // The two jump tables. JUMP_TABLE_FALLBACK in each is the "3+ texcoords, non-direct"
-    // fallback slot.
     const RpVertexConvFn FAMILY_A_SEQ_JUMP_TABLE[JUMP_TABLE_SIZE] = {
         ConvSeqGeneric, ConvNoOp, ConvSeqGeneric, ConvNoOp,
         ConvSeqGeneric, ConvNoOp, ConvSeqGeneric, ConvNoOp,
@@ -620,12 +585,10 @@ namespace
         ConvIndexedGeneric,
     };
 
-    // The two-coordinate layout shares the last block of entries with three coordinates.
     unsigned int Rp9FvfJumpIndex(unsigned int fvf)
     {
-        // The index formula is the same for both jump tables. Index bits: 0 D3DFVF_XYZRHW,
-        // 1 D3DFVF_NORMAL, 2-3 D3DFVF_DIFFUSE and D3DFVF_SPECULAR, 4-5 the low two bits of the
-        // texture set count, with 2 moved to 3.
+        // Bit 0 is XYZRHW, bit 1 the normal, bits 2 and 3 the colours, bits 4 and 5 the texture
+        // sets, where two sets count as three.
         unsigned int texBucket = (fvf >> D3DFVF_TEXCOUNT_SHIFT) & 3;
         unsigned int high = texBucket << 4;
         if (texBucket == 2)
@@ -642,15 +605,12 @@ namespace
         return JUMP_TABLE_FALLBACK;
     }
 
-    // The layouts the hard-coded converters below are specialised for (Pos = XYZ, Norm = NORMAL,
-    // Diff = DIFFUSE; the TexN suffix is the texture-coordinate count).
     const unsigned int FVF_POS_NORM = D3DFVF_XYZ | D3DFVF_NORMAL;
     const unsigned int FVF_POS_NORM_TEX1 = D3DFVF_XYZ | D3DFVF_NORMAL | D3DFVF_TEX1;
     const unsigned int FVF_POS_NORM_DIFF_TEX1 = D3DFVF_XYZ | D3DFVF_NORMAL | D3DFVF_DIFFUSE | D3DFVF_TEX1;
     const unsigned int FVF_POS_NORM_TEX2 = D3DFVF_XYZ | D3DFVF_NORMAL | D3DFVF_TEX2;
     const unsigned int FVF_POS_NORM_DIFF_TEX2 = D3DFVF_XYZ | D3DFVF_NORMAL | D3DFVF_DIFFUSE | D3DFVF_TEX2;
 
-    // The RP_VERTEX_SRC_INDEXED case of the dispatch, as a truth table.
     void DispatchFamilyBHardcoded(unsigned char* dst, unsigned int dstFvf, const RpVertexSrcDesc* src,
                                   unsigned int startVertex, unsigned int count, unsigned int srcFvf)
     {
@@ -676,7 +636,6 @@ namespace
         ConvIndexedGeneric(dst, dstFvf, src, startVertex, count);
     }
 
-    // The case-0 chain of the dispatch, flattened the same way.
     void DispatchFamilyASeqHardcoded(unsigned char* dst, unsigned int dstFvf, const RpVertexSrcDesc* src,
                                      unsigned int startVertex, unsigned int count, unsigned int srcFvf)
     {
@@ -694,7 +653,8 @@ namespace
     }
 } // namespace
 
-// startVertex offsets both source and destination. Unsupported combinations still return GR_OK.
+// startVertex counts in the source and in the destination. An unsupported combination copies
+// nothing and still returns GR_OK.
 // Retail: 0x06d114c5
 Genresult DACOM_API CDirectX9::CopyVertexData(void* destination, unsigned int dstFvf,
                                            const RpVertexSrcDesc* src,
@@ -702,10 +662,7 @@ Genresult DACOM_API CDirectX9::CopyVertexData(void* destination, unsigned int ds
 {
     unsigned char* dst = static_cast<unsigned char*>(destination);
 
-    // No test of destination, src or count (a zero count reaches the converters, which copy
-    // nothing).
     const unsigned int srcFvf = src->SrcFvf;
-    // Bit 0 of the selector: the source has the destination's FVF.
     const unsigned int SELECT_SAME_FVF = 1;
     const unsigned int selector = (unsigned int)(srcFvf == dstFvf) | (src->Flags & (RP_VERTEX_SRC_INTERLEAVED | RP_VERTEX_SRC_INDEXED));
 
@@ -722,7 +679,6 @@ Genresult DACOM_API CDirectX9::CopyVertexData(void* destination, unsigned int ds
         break;
     case RP_VERTEX_SRC_INTERLEAVED | SELECT_SAME_FVF:
     {
-        // Direct/interleaved source, matching layout: byte-for-byte copy.
         const unsigned int stride = FvfStride(dstFvf);
         const unsigned char* srcBuf = src->Position.Base + startVertex * src->Position.Stride;
         std::memcpy(dst + startVertex * stride, srcBuf, (size_t)stride * count);
@@ -739,7 +695,6 @@ Genresult DACOM_API CDirectX9::CopyVertexData(void* destination, unsigned int ds
         ConvIndexedGeneric(dst, dstFvf, src, startVertex, count);
         break;
     default:
-        // Indexed and interleaved with another FVF: nothing is copied.
         break;
     }
     return GR_OK;
