@@ -37,6 +37,10 @@ public:
     void SetHorizontalAlign(FontAlign value) { m_HorizontalAlign = value; }
 
 protected:
+    // The box behind a text of m_Width by m_Height pixels whose corner is at the screen point:
+    // filled with m_BackgroundColor, outlined in the HUD chrome colour.
+    void DrawTextBackground(float screenX, float screenY) const;
+
     FontString m_Text;
     float m_TextScale;
     float m_Width;                    // the text box, in world units at this depth

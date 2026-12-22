@@ -263,37 +263,7 @@ void CNNToolTipControl::Draw()
 
     ProjectedPoint const screen = ProjectUIPoint(&Placement.translation);
     if (m_DrawBackground)
-    {
-        float const padW = m_Width + 3.0f;
-        float const padH = m_Height + 2.0f;
-        float const x0 = (float)std::floor((double)screen.x);
-        float const y0 = (float)std::floor((double)screen.y);
-        float const x1 = x0 + padW;
-        float const y1 = y0 + padH;
-
-        Win3DPushProjection();
-        Win3DSetOrtho2D();
-
-        Win3DColor4Ubv(m_BackgroundColor);
-        Win3DDisable(WIN3D_TEXTURE2D);
-        Win3DBegin(WIN3D_QUADS);
-        Win3DVertex3f(x0, y0, 0.0f);
-        Win3DVertex3f(x1, y0, 0.0f);
-        Win3DVertex3f(x1, y1, 0.0f);
-        Win3DVertex3f(x0, y1, 0.0f);
-        Win3DEnd();
-
-        // The outline in the HUD chrome colour.
-        Win3DColor4Ubv(g_HUDChromeColorRGBA);
-        Win3DBegin(WIN3D_LINE_LOOP);
-        Win3DVertex3f(x0, y0, 0.0f);
-        Win3DVertex3f(x1, y0, 0.0f);
-        Win3DVertex3f(x1, y1, 0.0f);
-        Win3DVertex3f(x0, y1, 0.0f);
-        Win3DEnd();
-
-        Win3DPopProjection();
-    }
+        DrawTextBackground(screen.x, screen.y);
 
     FontAtlasSetDrawColor((unsigned)PackRGBA(m_ColorIdle));
 

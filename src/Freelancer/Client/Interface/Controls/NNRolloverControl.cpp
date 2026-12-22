@@ -292,50 +292,14 @@ void CNNRolloverControl::FeedHover(ToolTipHoverInfo const* info)
     KnowledgeMapReveal((unsigned)record.IDsAlt);
 }
 
-// Show the supplied description directly. Repeating a held key leaves its remaining time
-// unchanged.
 // Retail: 0x004b5fd0
 void CNNRolloverControl::ShowHover(ToolTipHoverInfo const* info, float holdSeconds)
 {
-    if (info->IDsAlt == 0)
-        return;
-    if (!GetClientMouseCursorDrawFlag())
-    {
-        Flags &= ~WIN3D_VISIBLE;
-        return;
-    }
-    if (!IsRolloverEnabled())
-        return;
-    Flags |= WIN3D_ACTIVE;
-    // The same record while it is still held only turns visible again.
-    if (m_Entry.IDs == info->IDs && m_HoldSeconds > 0.0f)
-    {
-        Flags |= WIN3D_VISIBLE;
-        return;
-    }
-
-    m_Anchor.x = IsClientIntroEnvironment() ? m_AnchorXIntro : m_AnchorXSpace;
-    m_Anchor.y = ROLLOVER_ANCHOR_Y;
-    m_Anchor.z = ROLLOVER_ANCHOR_Z;
-    m_HoldSeconds = holdSeconds;
-    Flags |= WIN3D_VISIBLE;
-    m_Entry.IDs = info->IDs;
-    m_Entry.IDsAlt = info->IDsAlt;
-    if (info->IDsAlt != 0)
-    {
-        GetIDsStringWWithRawFallback((unsigned)info->IDsAlt, g_NNTextScratchB,
-                                     g_NNTextScratchCapacity);
-        SetText(g_NNTextScratchB);
-    }
-    else
-    {
-        SetText(info->Caption.Text);
-    }
-    SetPosition(&m_Anchor);
-    KnowledgeMapReveal((unsigned)info->IDsAlt);
+    ShowHoverAt(info, holdSeconds, IsClientIntroEnvironment() ? m_AnchorXIntro : m_AnchorXSpace);
 }
 
-// Use an explicit horizontal anchor unless the same key is still held.
+// Show the supplied description directly. Repeating a held key leaves its remaining time and
+// its place unchanged.
 // Retail: 0x004b6130
 void CNNRolloverControl::ShowHoverAt(ToolTipHoverInfo const* info, float holdSeconds, float anchorX)
 {
@@ -360,16 +324,9 @@ void CNNRolloverControl::ShowHoverAt(ToolTipHoverInfo const* info, float holdSec
     Flags |= WIN3D_VISIBLE;
     m_Entry.IDs = info->IDs;
     m_Entry.IDsAlt = info->IDsAlt;
-    if (info->IDsAlt != 0)
-    {
-        GetIDsStringWWithRawFallback((unsigned)info->IDsAlt, g_NNTextScratchB,
-                                     g_NNTextScratchCapacity);
-        SetText(g_NNTextScratchB);
-    }
-    else
-    {
-        SetText(info->Caption.Text);
-    }
+    GetIDsStringWWithRawFallback((unsigned)info->IDsAlt, g_NNTextScratchB,
+                                 g_NNTextScratchCapacity);
+    SetText(g_NNTextScratchB);
     SetPosition(&m_Anchor);
     KnowledgeMapReveal((unsigned)info->IDsAlt);
 }
@@ -403,33 +360,7 @@ void CNNRolloverControl::Draw()
     TextWinProjectPoint(&Placement.translation, &screenX, &screenY);
 
     if (m_DrawBackground)
-    {
-        // Projected bounds use a floored origin, extent + {3, 2}, in the 2D projection.
-        float const x0 = (float)floor((double)screenX);
-        float const y0 = (float)floor((double)screenY);
-        float const padW = m_Width + 3.0f;
-        float const padH = m_Height + 2.0f;
-        Win3DPushProjection();
-        Win3DSetOrtho2D();
-        Win3DColor4Ubv(m_BackgroundColor);
-        Win3DDisable(WIN3D_TEXTURE2D);
-        float const x1 = x0 + padW;
-        float const y1 = y0 + padH;
-        Win3DBegin(WIN3D_QUADS);
-        Win3DVertex3f(x0, y0, 0.0f);
-        Win3DVertex3f(x1, y0, 0.0f);
-        Win3DVertex3f(x1, y1, 0.0f);
-        Win3DVertex3f(x0, y1, 0.0f);
-        Win3DEnd();
-        Win3DColor4Ubv(g_HUDChromeColorRGBA);
-        Win3DBegin(WIN3D_LINE_LOOP);
-        Win3DVertex3f(x0, y0, 0.0f);
-        Win3DVertex3f(x1, y0, 0.0f);
-        Win3DVertex3f(x1, y1, 0.0f);
-        Win3DVertex3f(x0, y1, 0.0f);
-        Win3DEnd();
-        Win3DPopProjection();
-    }
+        DrawTextBackground(screenX, screenY);
 
     FontAtlasSetDrawColor((unsigned)PackRGBA(m_ColorIdle));
 
