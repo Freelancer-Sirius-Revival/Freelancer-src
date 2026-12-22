@@ -26,14 +26,9 @@ namespace
 
     void WriteColumn(Matrix* m9, int col, const Vector* v)
     {
-        // Raw word reads and stores, interleaved. Floating loads would quiet signalling NaNs in
-        // the Debug build.
-        for (int index = 0; index != 3; ++index)
-        {
-            unsigned int word;
-            std::memcpy(&word, &v->x + index, sizeof(word));
-            std::memcpy(&m9->e[index][col], &word, sizeof(word));
-        }
+        m9->e[0][col] = v->x;
+        m9->e[1][col] = v->y;
+        m9->e[2][col] = v->z;
     }
 
     // Column getter with plain assignments (docs/deviations.md, "Float copies through the x87
