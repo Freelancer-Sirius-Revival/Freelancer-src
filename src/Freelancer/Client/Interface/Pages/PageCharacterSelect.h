@@ -31,12 +31,11 @@ struct CharacterCreateSelection
 };
 extern CharacterCreateSelection g_CharacterCreateSelection;
 
-// Where the page goes after it has moved out. The names BACK and MAIN_MENU are swapped here and in
-// CharacterSelectCommand: MAIN_MENU goes to MENU_STATE_MULTIPLAYER.
+// Where the page goes after it has moved out.
 enum CharacterSelectLeave
 {
-    CHAR_SELECT_LEAVE_BACK = -2,       // disconnects, goes to the main menu
-    CHAR_SELECT_LEAVE_MAIN_MENU = -1,
+    CHAR_SELECT_LEAVE_MAIN_MENU = -2,  // disconnects, goes to the main menu
+    CHAR_SELECT_LEAVE_BACK = -1,       // disconnects, goes back to the server list
     CHAR_SELECT_LEAVE_NONE = 0,
     CHAR_SELECT_LEAVE_LOAD = 1,        // loads the selected character
     CHAR_SELECT_LEAVE_NEW = 2          // to the page for a new character
@@ -45,8 +44,8 @@ enum CharacterSelectLeave
 // param2 of WIN_MSG_COMMAND.
 enum CharacterSelectCommand
 {
-    CHAR_SELECT_CMD_MAIN_MENU = 0x3e9,   // button "Back"
-    CHAR_SELECT_CMD_BACK = 0x3ea,       // button "MainMenu"
+    CHAR_SELECT_CMD_BACK = 0x3e9,       // button "Back"
+    CHAR_SELECT_CMD_MAIN_MENU = 0x3ea,  // button "MainMenu"
     CHAR_SELECT_CMD_NEW = 0x3001,
     CHAR_SELECT_CMD_DELETE = 0x3002,    // asks for confirmation first
     CHAR_SELECT_CMD_LOAD = 0x3003,

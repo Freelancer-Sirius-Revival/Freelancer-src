@@ -365,7 +365,7 @@ bool CPageCharacterSelect::Create(CWin3D* newParent, void* /*Payload*/)
 
     m_SlideT = SLIDE_IN_START;
     m_Leaving = false;
-    m_LeaveDirection = CHAR_SELECT_LEAVE_MAIN_MENU;
+    m_LeaveDirection = CHAR_SELECT_LEAVE_BACK;
 
     m_LoadCharacter->SetSkipUpload(true);
     m_NewCharacter->SetSkipUpload(true);
@@ -609,11 +609,11 @@ bool CPageCharacterSelect::ProcessMessage(unsigned msg, unsigned param2, unsigne
         CharacterSelectLeave direction = CHAR_SELECT_LEAVE_NONE;
         switch (param2)
         {
-        case CHAR_SELECT_CMD_MAIN_MENU:
-            direction = CHAR_SELECT_LEAVE_MAIN_MENU;
-            break;
         case CHAR_SELECT_CMD_BACK:
             direction = CHAR_SELECT_LEAVE_BACK;
+            break;
+        case CHAR_SELECT_CMD_MAIN_MENU:
+            direction = CHAR_SELECT_LEAVE_MAIN_MENU;
             break;
         case CHAR_SELECT_CMD_NEW:
             direction = CHAR_SELECT_LEAVE_NEW;
@@ -981,7 +981,7 @@ void CPageCharacterSelect::FinishLeave()
         SelectFirstFaction();
         m_Result = MENU_STATE_CHARACTER_CREATE;
     }
-    else if (m_LeaveDirection == CHAR_SELECT_LEAVE_BACK)
+    else if (m_LeaveDirection == CHAR_SELECT_LEAVE_MAIN_MENU)
     {
         ShutdownServerConnection();
         m_Result = MENU_STATE_MAIN_MENU;
