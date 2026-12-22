@@ -218,6 +218,43 @@ namespace
         return (float)x;
     }
 
+    // The mouse enters or leaves button of a row: the row's frames follow the button's
+    // BUTTON_LIT_WHILE_PRESSED bit, get BUTTON_HOVERED set or cleared and the row is lifted: to the
+    // selected row's layer when selected (BUTTON_SELECTED), else the hovered row's while hovered.
+    void HighlightRow(CTradeEquipListLine* line, CNNButtonControl* button, bool hovered)
+    {
+        unsigned char const litWhilePressed =
+            (unsigned char)(button->GetButtonBits() & BUTTON_LIT_WHILE_PRESSED);
+        unsigned char flags = line->IconFrame->GetButtonBits();
+        line->IconFrame->SetButtonBits(
+            (unsigned char)(((flags ^ litWhilePressed) & BUTTON_LIT_WHILE_PRESSED) ^ flags));
+        flags = line->InfoFrame->GetButtonBits();
+        line->InfoFrame->SetButtonBits(
+            (unsigned char)(((flags ^ litWhilePressed) & BUTTON_LIT_WHILE_PRESSED) ^ flags));
+        unsigned layer;
+        if (hovered)
+        {
+            line->IconFrame->SetButtonBits((unsigned char)(line->IconFrame->GetButtonBits() | BUTTON_HOVERED));
+            line->InfoFrame->SetButtonBits((unsigned char)(line->InfoFrame->GetButtonBits() | BUTTON_HOVERED));
+            layer = TRADE_HOVERED_ROW_DRAW_LAYER;
+        }
+        else
+        {
+            line->IconFrame->SetButtonBits((unsigned char)(line->IconFrame->GetButtonBits() & ~BUTTON_HOVERED));
+            line->InfoFrame->SetButtonBits((unsigned char)(line->InfoFrame->GetButtonBits() & ~BUTTON_HOVERED));
+            layer = TRADE_ROW_DRAW_LAYER;
+        }
+        if ((line->IconFrame->GetButtonBits() & BUTTON_SELECTED) != 0)
+            layer = TRADE_SELECTED_ROW_DRAW_LAYER;
+        line->IconFrame->DrawLayer = layer;
+        line->IconMesh->DrawLayer = layer;
+        line->InfoFrame->DrawLayer = layer;
+        line->HealthBar->DrawLayer = layer;
+        line->ItemCount->DrawLayer = layer;
+        if (line->InfoCard != nullptr)
+            line->InfoCard->DrawLayer = layer;
+    }
+
     // The other player's object, or null.
     CClientGameobj* FindTradeObject(unsigned objectID)
     {
@@ -809,82 +846,30 @@ void CNNTrade::SetQuantity(int newQuantity)
     m_Quantity = newQuantity;
 }
 
-// The quantity panel replaces the local offer. A changed remote offer can force it closed.
-// Retail: 0x004c1ae0
-void CNNTrade::SetMode(NNTradePanel newMode)
+void CNNTrade::HideOfferList()
 {
-    NNTradePanel previous = m_Mode;
-    if (newMode == TRADE_PANEL_QUANTITY_RECHECK)
-    {
-        previous = TRADE_PANEL_QUANTITY_RECHECK;
-        newMode = TRADE_PANEL_QUANTITY;
-    }
-    m_Mode = newMode;
-
-    if (newMode == TRADE_PANEL_LISTS_ONLY)
-    {
-        // Everything but the lists hidden.
-        m_TitleFrame->Hide();
-        m_TitleArrow->Hide();
-        m_TitleText->Hide();
-        m_QuantityLine->Hide();
-        m_QuantityTitle->Hide();
-        m_QuantityFrame->Hide();
-        m_QuantityAccept->Hide();
-        m_QuantityReject->Hide();
-        m_QuantityText->Hide();
-        m_QuantityBar->Hide();
-        for (size_t index = 0; index < m_CenterList->Lines.size(); ++index)
-            m_CenterList->Lines[index]->Hide();
-        m_CenterList->ScrollBar->Hide();
-        m_AcceptTradeFrame->Hide();
-        m_AcceptTradeText->Hide();
-        return;
-    }
-
-    if (newMode == TRADE_PANEL_OFFERS)
-    {
-        // The arrow, the title, the offer list and "accept trade".
-        m_TitleFrame->Hide();
-        m_TitleArrow->Show();
-        m_TitleText->Show();
-        m_QuantityLine->Hide();
-        m_QuantityTitle->Hide();
-        m_QuantityFrame->Hide();
-        m_QuantityAccept->Hide();
-        m_QuantityReject->Hide();
-        m_QuantityText->Hide();
-        m_QuantityBar->Hide();
-        for (size_t index = 0; index < m_CenterList->Lines.size(); ++index)
-            m_CenterList->Lines[index]->Show();
-        m_CenterList->ScrollBar->Show();
-        m_CenterList->Refresh();
-        m_AcceptTradeFrame->Show();
-        m_AcceptTradeText->Show();
-        return;
-    }
-
-    if (newMode != TRADE_PANEL_QUANTITY)
-        return;
-
-    // The quantity panel replaces the offer list.
     for (size_t index = 0; index < m_CenterList->Lines.size(); ++index)
         m_CenterList->Lines[index]->Hide();
     m_CenterList->ScrollBar->Hide();
     m_AcceptTradeFrame->Hide();
     m_AcceptTradeText->Hide();
-    m_TitleFrame->Hide();
-    m_TitleArrow->Show();
-    m_TitleText->Show();
-    m_QuantityLine->SetItem(m_SelectedItem);
-    m_QuantityLine->Show();
-    m_QuantityTitle->Show();
-    m_QuantityFrame->Show();
-    m_QuantityAccept->Show();
-    m_QuantityReject->Show();
-    m_QuantityText->Show();
-    m_QuantityBar->Show();
+}
 
+void CNNTrade::HideQuantityPanel()
+{
+    m_QuantityLine->Hide();
+    m_QuantityTitle->Hide();
+    m_QuantityFrame->Hide();
+    m_QuantityAccept->Hide();
+    m_QuantityReject->Hide();
+    m_QuantityText->Hide();
+    m_QuantityBar->Hide();
+}
+
+// The most units of the selected item the quantity panel takes: what the other ship has room for
+// of the player's item, all of an item that is offered already.
+int CNNTrade::FindQuantityLimit()
+{
     // The other hold's free space is UNKNOWN_HOLD_FREE_SPACE when the other ship's hold size is
     // unknown.
     EquipDesc unit = *m_SelectedItem;
@@ -901,7 +886,6 @@ void CNNTrade::SetMode(NNTradePanel newMode)
     // ships are looked up again, and the most is 0 when one of them is missing: the player's
     // ship is null while docked, SetTarget can find no ship, and either object can be deleted
     // while the window is open.
-    int held = 0;
     int most;
     if (unit.ArchID == g_ShieldBatteryArchID)
     {
@@ -921,6 +905,7 @@ void CNNTrade::SetMode(NNTradePanel newMode)
         else if (m_PlayerShip->GetAmmoCapacityRemaining(unit.ArchID) > -1)
         {
             // Ammo: the other ship's room less what is already offered.
+            int held = 0;
             if (fromPlayer)
             {
                 EquipDesc const* const offered = m_CenterList->Items.FindMatchingCargo(unit.ArchID, 1, 1.0f);
@@ -932,7 +917,6 @@ void CNNTrade::SetMode(NNTradePanel newMode)
                 most = m_TargetShip->GetAmmoCapacityRemaining(unit.ArchID) - held;
             else
                 most = 0;
-            held = 0;
         }
         else if (unitVolume != 0.0)
         {
@@ -943,13 +927,87 @@ void CNNTrade::SetMode(NNTradePanel newMode)
             most = m_SelectedItem->Count;
         }
     }
-    if (most < held)
+    if (most < 0)
         most = 0;
     if (!fromPlayer)
         most = m_SelectedItem->Count;
+    return most;
+}
+
+// Drop the selected item and show the offers again. unmark is the entry that loses the selection
+// mark, null when the item's entry is gone.
+void CNNTrade::CloseQuantityPanel(EquipDesc* unmark)
+{
+    CTradeEquipList* const owner = m_SelectedLine->Owner;
+    if (unmark != nullptr)
+        SetTradeMark(unmark, false);
+    m_SelectedLine = nullptr;
+    m_SelectedItem = nullptr;
+    owner->Refresh();
+    SetMode(TRADE_PANEL_OFFERS);
+}
+
+// The quantity panel replaces the local offer. A changed remote offer can force it closed.
+// Retail: 0x004c1ae0
+void CNNTrade::SetMode(NNTradePanel newMode)
+{
+    NNTradePanel previous = m_Mode;
+    if (newMode == TRADE_PANEL_QUANTITY_RECHECK)
+    {
+        previous = TRADE_PANEL_QUANTITY_RECHECK;
+        newMode = TRADE_PANEL_QUANTITY;
+    }
+    m_Mode = newMode;
+
+    if (newMode == TRADE_PANEL_LISTS_ONLY)
+    {
+        // Everything but the lists hidden.
+        m_TitleFrame->Hide();
+        m_TitleArrow->Hide();
+        m_TitleText->Hide();
+        HideQuantityPanel();
+        HideOfferList();
+        return;
+    }
+
+    if (newMode == TRADE_PANEL_OFFERS)
+    {
+        // The arrow, the title, the offer list and "accept trade".
+        m_TitleFrame->Hide();
+        m_TitleArrow->Show();
+        m_TitleText->Show();
+        HideQuantityPanel();
+        for (size_t index = 0; index < m_CenterList->Lines.size(); ++index)
+            m_CenterList->Lines[index]->Show();
+        m_CenterList->ScrollBar->Show();
+        m_CenterList->Refresh();
+        m_AcceptTradeFrame->Show();
+        m_AcceptTradeText->Show();
+        return;
+    }
+
+    if (newMode != TRADE_PANEL_QUANTITY)
+        return;
+
+    // The quantity panel replaces the offer list.
+    HideOfferList();
+    m_TitleFrame->Hide();
+    m_TitleArrow->Show();
+    m_TitleText->Show();
+    m_QuantityLine->SetItem(m_SelectedItem);
+    m_QuantityLine->Show();
+    m_QuantityTitle->Show();
+    m_QuantityFrame->Show();
+    m_QuantityAccept->Show();
+    m_QuantityReject->Show();
+    m_QuantityText->Show();
+    m_QuantityBar->Show();
+
+    int const most = FindQuantityLimit();
 
     // A single unit of the player's has no bar.
-    m_QuantityBar->MinRange = held;
+    bool const fromPlayer = m_SelectedLine->Owner == m_PlayerList;
+    m_QuantityBar->MinRange = 0;
     m_QuantityBar->MaxRange = (m_SelectedItem->Count < most) ? m_SelectedItem->Count : most;
     if (fromPlayer && m_SelectedItem->Count == 1)
         m_QuantityBar->Hide();
@@ -969,25 +1027,37 @@ void CNNTrade::SetMode(NNTradePanel newMode)
     // Start at the most; the title says which way it goes.
     m_QuantityBar->SetProperty(SCROLL_PROP_SET_VALUE, (uintptr_t)most, 0);
     SetQuantity(most);
-    unsigned const title =
-        m_SelectedLine->Owner == m_PlayerList ? IDS_ADD_TO_OFFER : IDS_ADJUST_OFFER;
+    unsigned const title = fromPlayer ? IDS_ADD_TO_OFFER : IDS_ADJUST_OFFER;
     m_QuantityTitle->SetProperty(TEXT_PROP_SET_IDS, title, 0);
 
     // Nothing fits: the voice line and back to browsing.
     if (most >= 1)
         return;
     NNVoiceEnqueue(INSUFFICIENT_CARGO_SPACE_VOICE_ID, false);
-    CTradeEquipList* const owner = m_SelectedLine->Owner;
-    SetTradeMark(m_SelectedItem, false);
-    m_SelectedLine = nullptr;
-    m_SelectedItem = nullptr;
-    owner->Refresh();
-    SetMode(TRADE_PANEL_OFFERS);
+    CloseQuantityPanel(m_SelectedItem);
 }
 
 // ---------------------------------------------------------------------------------------------
 // The other player's side (IClient calls)
 // ---------------------------------------------------------------------------------------------
+
+// Both holds as they will be after the trade.
+void CNNTrade::UpdateCargoUsed()
+{
+    CShip* const ship = HUDShipOfObjRw(FindTradeObject(m_TargetObjectID));
+    if (ship != nullptr)
+    {
+        double const targetOffer = m_TargetList->CargoVolume;
+        double const playerOffer = m_CenterList->CargoVolume;
+        m_TargetCargoUsed = (m_TargetHoldSize - ship->GetCargoHoldRemaining()) - targetOffer +
+                          playerOffer;
+    }
+
+    double const playerOffer = m_CenterList->CargoVolume;
+    double const targetOffer = m_TargetList->CargoVolume;
+    m_PlayerCargoUsed = GetPlayerEquipDescList().GetCargoSpaceOccupied() - playerOffer +
+                      targetOffer;
+}
 
 // Merge the incoming offer, recompute both cargo bars and recheck any open quantity panel.
 // Retail: 0x004c2220
@@ -1012,20 +1082,7 @@ void CNNTrade::AddTargetItem(EquipDesc const* item)
         m_TargetList->CargoVolume = m_TargetList->Items.GetCargoSpaceOccupied();
         RefreshTradeListRange(m_TargetList);
 
-        // The other hold as it will be after the trade.
-        CShip* const ship = HUDShipOfObjRw(FindTradeObject(m_TargetObjectID));
-        if (ship != nullptr)
-        {
-            double const targetOffer = m_TargetList->CargoVolume;
-            double const playerOffer = m_CenterList->CargoVolume;
-            m_TargetCargoUsed = (m_TargetHoldSize - ship->GetCargoHoldRemaining()) - targetOffer +
-                              playerOffer;
-        }
-
-        double const playerOffer = m_CenterList->CargoVolume;
-        double const targetOffer = m_TargetList->CargoVolume;
-        m_PlayerCargoUsed = GetPlayerEquipDescList().GetCargoSpaceOccupied() - playerOffer +
-                          targetOffer;
+        UpdateCargoUsed();
     }
 
     // An open quantity panel re-checks its limits.
@@ -1047,19 +1104,7 @@ void CNNTrade::RemoveTargetItem(EquipDesc const* item)
         RefreshTradeListRange(m_TargetList);
         EquipDesc* const kept = (after != nullptr) ? before : nullptr;
 
-        // The two holds (see AddTargetItem).
-        CShip* const ship = HUDShipOfObjRw(FindTradeObject(m_TargetObjectID));
-        if (ship != nullptr)
-        {
-            double const targetOffer = m_TargetList->CargoVolume;
-            double const playerOffer = m_CenterList->CargoVolume;
-            m_TargetCargoUsed = (m_TargetHoldSize - ship->GetCargoHoldRemaining()) - targetOffer +
-                              playerOffer;
-        }
-        double const playerOffer = m_CenterList->CargoVolume;
-        double const targetOffer = m_TargetList->CargoVolume;
-        m_PlayerCargoUsed = GetPlayerEquipDescList().GetCargoSpaceOccupied() - playerOffer +
-                          targetOffer;
+        UpdateCargoUsed();
 
         // The entry shown on the other player's card changed: close the card and drop the
         // selection. (A removed entry leaves kept null, which matches a list with nothing
@@ -1239,6 +1284,161 @@ void CNNTrade::ShowInfoCard(CTradeEquipList* list, bool show)
 // Messages
 // ---------------------------------------------------------------------------------------------
 
+// Move credits between the offer and the player's list; the bar's value is what stays offered, or
+// what the player adds. Returns the selected entry, null when its list has no credits left.
+EquipDesc* CNNTrade::MoveCredits()
+{
+    EquipDesc* const item = m_SelectedItem;
+    unsigned const session = GetPlayerConnectionID();
+    int const value = m_QuantityBar->GetValue();
+
+    if (m_SelectedLine->Owner == m_CenterList)
+    {
+        if (value >= item->Count)
+            return item;
+        int const back = item->Count - value;
+        int const left = m_CenterList->SetMoney(m_CenterList->CreditsTemplate.Count - back);
+        m_PlayerList->SetMoney(m_PlayerList->CreditsTemplate.Count + back);
+        g_Server->SetTradeMoney(session, (unsigned long)m_CenterList->CreditsTemplate.Count);
+        return left == 0 ? nullptr : item;
+    }
+
+    if (value == 0)
+        return item;
+    g_Server->SetTradeMoney(session, (unsigned long)(m_CenterList->CreditsTemplate.Count + value));
+    m_CenterList->SetMoney(m_CenterList->CreditsTemplate.Count + value);
+    int const left = m_PlayerList->SetMoney(m_PlayerList->CreditsTemplate.Count - value);
+    return left == 0 ? nullptr : item;
+}
+
+// Reduce the selected offered item to the bar's value; the rest goes back to the player's list.
+// Returns the first entry with its id left in the offer, null for none: the removal can free the
+// selected entry when another one has the same id.
+EquipDesc* CNNTrade::TakeBackItem()
+{
+    EquipDesc* const item = m_SelectedItem;
+    unsigned const session = GetPlayerConnectionID();
+    int const value = m_QuantityBar->GetValue();
+    if (value >= item->Count)
+        return item;
+
+    EquipDesc moved = *item;
+    int const back = moved.Count - value;
+    if (moved.ArchID == g_ShieldBatteryArchID)
+        m_BatteriesOffered = value;
+    else if (moved.ArchID == g_NanobotArchID)
+        m_NanobotsOffered = value;
+
+    moved.SetCount(back);
+    g_Server->DelTradeEquip(session, moved);
+
+    EquipDescList& offer = m_CenterList->Items;
+    offer.RemoveEquipmentItem(moved.ID, moved.Count);
+    m_CenterList->CargoVolume = offer.GetCargoSpaceOccupied();
+    EquipDesc* const after = offer.FindEquipmentItem(moved.ID);
+    RefreshTradeListRange(m_CenterList);
+
+    EquipDesc copy(moved);
+    SetTradeMark(&copy, false);
+    m_PlayerList->Items.AddEquipmentItem(copy, ArchIsCombinable(copy.ArchID));
+    m_PlayerList->CargoVolume = m_PlayerList->Items.GetCargoSpaceOccupied();
+    RefreshTradeListRange(m_PlayerList);
+
+    UpdateCargoUsed();
+    return after;
+}
+
+// Add the bar's value of the selected item of the player to the offer. Returns the entry left in
+// the player's list as TakeBackItem does.
+EquipDesc* CNNTrade::OfferItem()
+{
+    EquipDesc* const item = m_SelectedItem;
+    unsigned const session = GetPlayerConnectionID();
+    int const value = m_QuantityBar->GetValue();
+    if (value == 0)
+        return item;
+
+    EquipDesc moved = *item;
+    moved.SetCount(value);
+    g_Server->AddTradeEquip(session, moved);
+    if (moved.ArchID == g_ShieldBatteryArchID)
+        m_BatteriesOffered += value;
+    else if (moved.ArchID == g_NanobotArchID)
+        m_NanobotsOffered += value;
+
+    EquipDesc copy(moved);
+    SetTradeMark(&copy, false);
+    m_CenterList->Items.AddEquipmentItem(copy, ArchIsCombinable(copy.ArchID));
+    m_CenterList->CargoVolume = m_CenterList->Items.GetCargoSpaceOccupied();
+    RefreshTradeListRange(m_CenterList);
+
+    EquipDescList& cargo = m_PlayerList->Items;
+    cargo.RemoveEquipmentItem(moved.ID, moved.Count);
+    m_PlayerList->CargoVolume = cargo.GetCargoSpaceOccupied();
+    EquipDesc* const after = cargo.FindEquipmentItem(moved.ID);
+    RefreshTradeListRange(m_PlayerList);
+
+    UpdateCargoUsed();
+    return after;
+}
+
+// The quantity panel's accept: move the chosen quantity and close the panel.
+void CNNTrade::AcceptQuantity()
+{
+    EquipDesc* unmark;
+    if (m_SelectedItem->ArchID == CREDITS_ARCH_ID)
+        unmark = MoveCredits();
+    else if (m_SelectedLine->Owner == m_CenterList)
+        unmark = TakeBackItem();
+    else
+        unmark = OfferItem();
+    CloseQuantityPanel(unmark);
+}
+
+// A click on control, a button of the used row line: the quantity panel or the info card opens.
+void CNNTrade::ClickRow(CTradeEquipListLine* line, CWinControl const* control)
+{
+    CTradeEquipList* const list = line->Owner;
+    if (control != line->InfoCard)
+    {
+        if (list == nullptr)
+            return;
+        if (!list->SelectMode)
+        {
+            if (list == m_TargetList)
+                return;
+
+            // Open the quantity panel on the row's item.
+            if (line->Item == m_SelectedItem)
+                return;
+            if (m_SelectedItem != nullptr)
+                SetTradeMark(m_SelectedItem, false);
+            m_SelectedLine = line;
+            m_SelectedItem = line->Item;
+            SetTradeMark(m_SelectedItem, true);
+            list->Refresh();
+            SetMode(TRADE_PANEL_QUANTITY);
+            return;
+        }
+    }
+
+    // The "?" button, or any button of a list in select mode: the row's item goes onto the
+    // list's info card.
+    if (list->SelectedItem != nullptr)
+    {
+        SetTradeMark(list->SelectedItem, false);
+        list->SelectedItem = nullptr;
+    }
+    EquipDesc* const item = line->Item;
+    if (item != nullptr)
+    {
+        list->SelectedItem = item;
+        SetTradeMark(item, true);
+    }
+    ShowInfoCard(list, true);
+    list->Refresh();
+}
+
 // The close button requests cancellation. WIN_MSG_HIDE restores the HUD and destroys the window.
 // Retail: 0x004c2d50
 intptr_t CNNTrade::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
@@ -1247,45 +1447,11 @@ intptr_t CNNTrade::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
 
     if (msg == WIN_NOTIFY_HIGHLIGHT || msg == WIN_NOTIFY_UNHIGHLIGHT)
     {
-        // Mouse over / out: a row's frames follow the hovered button's BUTTON_LIT_WHILE_PRESSED
-        // bit, get BUTTON_HOVERED set or cleared and the row is lifted: to the selected row's layer
-        // when selected (BUTTON_SELECTED), else the hovered row's while hovered. Only
-        // ButtonControls send these; the rows' buttons carry the row as owner data.
+        // Mouse over / out. Only ButtonControls send these; the rows' buttons carry the row as
+        // owner data.
         CTradeEquipListLine* const line = static_cast<CTradeEquipListLine*>(control->GetOwnerData());
-        if (line == nullptr)
-            return 0;
-        if (control == line->InfoCard)
-            return 0;
-        unsigned char const litWhilePressed =
-            (unsigned char)(static_cast<CNNButtonControl*>(control)->GetButtonBits() & BUTTON_LIT_WHILE_PRESSED);
-        unsigned char flags = line->IconFrame->GetButtonBits();
-        line->IconFrame->SetButtonBits(
-            (unsigned char)(((flags ^ litWhilePressed) & BUTTON_LIT_WHILE_PRESSED) ^ flags));
-        flags = line->InfoFrame->GetButtonBits();
-        line->InfoFrame->SetButtonBits(
-            (unsigned char)(((flags ^ litWhilePressed) & BUTTON_LIT_WHILE_PRESSED) ^ flags));
-        unsigned layer;
-        if (msg == WIN_NOTIFY_HIGHLIGHT)
-        {
-            line->IconFrame->SetButtonBits((unsigned char)(line->IconFrame->GetButtonBits() | BUTTON_HOVERED));
-            line->InfoFrame->SetButtonBits((unsigned char)(line->InfoFrame->GetButtonBits() | BUTTON_HOVERED));
-            layer = TRADE_HOVERED_ROW_DRAW_LAYER;
-        }
-        else
-        {
-            line->IconFrame->SetButtonBits((unsigned char)(line->IconFrame->GetButtonBits() & ~BUTTON_HOVERED));
-            line->InfoFrame->SetButtonBits((unsigned char)(line->InfoFrame->GetButtonBits() & ~BUTTON_HOVERED));
-            layer = TRADE_ROW_DRAW_LAYER;
-        }
-        if ((line->IconFrame->GetButtonBits() & BUTTON_SELECTED) != 0)
-            layer = TRADE_SELECTED_ROW_DRAW_LAYER;
-        line->IconFrame->DrawLayer = layer;
-        line->IconMesh->DrawLayer = layer;
-        line->InfoFrame->DrawLayer = layer;
-        line->HealthBar->DrawLayer = layer;
-        line->ItemCount->DrawLayer = layer;
-        if (line->InfoCard != nullptr)
-            line->InfoCard->DrawLayer = layer;
+        if (line != nullptr && control != line->InfoCard)
+            HighlightRow(line, static_cast<CNNButtonControl*>(control), msg == WIN_NOTIFY_HIGHLIGHT);
         return 0;
     }
 
@@ -1356,201 +1522,26 @@ intptr_t CNNTrade::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
 
     if (control == m_QuantityAccept)
     {
-        // Move the chosen quantity. From the offer (m_CenterList) the value is what stays
-        // offered; from the player's cargo (m_PlayerList) it is what is added to the offer.
-        EquipDesc* unmark = m_SelectedItem; // cleared when its entry is gone
-        EquipDesc* const item = m_SelectedItem;
-        unsigned const session = GetPlayerConnectionID();
-
-        if (item->ArchID == CREDITS_ARCH_ID)
-        {
-            // Credits.
-            if (m_SelectedLine->Owner == m_CenterList)
-            {
-                int const value = m_QuantityBar->GetValue();
-                if (value < item->Count)
-                {
-                    int const back = item->Count - value;
-                    if (m_CenterList->SetMoney(m_CenterList->CreditsTemplate.Count - back) == 0)
-                        unmark = nullptr;
-                    m_PlayerList->SetMoney(m_PlayerList->CreditsTemplate.Count + back);
-                    g_Server->SetTradeMoney(
-                        session, (unsigned long)m_CenterList->CreditsTemplate.Count);
-                }
-            }
-            else if (m_QuantityBar->GetValue() != 0)
-            {
-                g_Server->SetTradeMoney(session, (unsigned long)(
-                                                     m_CenterList->CreditsTemplate.Count +
-                                                     m_QuantityBar->GetValue()));
-                m_CenterList->SetMoney(m_CenterList->CreditsTemplate.Count + m_QuantityBar->GetValue());
-                if (m_PlayerList->SetMoney(m_PlayerList->CreditsTemplate.Count - m_QuantityBar->GetValue()) == 0)
-                    unmark = nullptr;
-            }
-        }
-        else if (m_SelectedLine->Owner == m_CenterList)
-        {
-            // Back from the offer to the player.
-            int const value = m_QuantityBar->GetValue();
-            if (value < item->Count)
-            {
-                EquipDesc moved = *item;
-                int const back = moved.Count - value;
-                if (moved.ArchID == g_ShieldBatteryArchID)
-                    m_BatteriesOffered = value;
-                else if (moved.ArchID == g_NanobotArchID)
-                    m_NanobotsOffered = value;
-                if (back > 0)
-                {
-                    moved.SetCount(back);
-                    g_Server->DelTradeEquip(session, moved);
-
-                    EquipDescList& offer = m_CenterList->Items;
-                    offer.RemoveEquipmentItem(moved.ID, moved.Count);
-                    m_CenterList->CargoVolume = offer.GetCargoSpaceOccupied();
-                    EquipDesc* const after = offer.FindEquipmentItem(moved.ID);
-                    RefreshTradeListRange(m_CenterList);
-                    // The mark is cleared on the first entry with the id that is left after the
-                    // remove, since the remove can free the entry found before it when a second
-                    // entry has the same id.
-                    unmark = after;
-
-                    EquipDesc copy(moved);
-                    SetTradeMark(&copy, false);
-                    m_PlayerList->Items.AddEquipmentItem(copy, ArchIsCombinable(copy.ArchID));
-                    m_PlayerList->CargoVolume = m_PlayerList->Items.GetCargoSpaceOccupied();
-                    RefreshTradeListRange(m_PlayerList);
-
-                    CShip* const ship = HUDShipOfObjRw(FindTradeObject(m_TargetObjectID));
-                    if (ship != nullptr)
-                    {
-                        double const targetOffer = m_TargetList->CargoVolume;
-                        double const playerOffer = m_CenterList->CargoVolume;
-                        m_TargetCargoUsed = (m_TargetHoldSize - ship->GetCargoHoldRemaining()) -
-                                          targetOffer + playerOffer;
-                    }
-                    double const playerOffer = m_CenterList->CargoVolume;
-                    double const targetOffer = m_TargetList->CargoVolume;
-                    m_PlayerCargoUsed = GetPlayerEquipDescList().GetCargoSpaceOccupied() -
-                                      playerOffer + targetOffer;
-                }
-            }
-        }
-        else
-        {
-            // From the player's cargo into the offer.
-            if (m_QuantityBar->GetValue() != 0)
-            {
-                EquipDesc moved = *item;
-                moved.SetCount(m_QuantityBar->GetValue());
-                g_Server->AddTradeEquip(session, moved);
-                if (moved.ArchID == g_ShieldBatteryArchID)
-                    m_BatteriesOffered += m_QuantityBar->GetValue();
-                else if (moved.ArchID == g_NanobotArchID)
-                    m_NanobotsOffered += m_QuantityBar->GetValue();
-
-                EquipDesc copy(moved);
-                SetTradeMark(&copy, false);
-                m_CenterList->Items.AddEquipmentItem(copy, ArchIsCombinable(copy.ArchID));
-                m_CenterList->CargoVolume = m_CenterList->Items.GetCargoSpaceOccupied();
-                RefreshTradeListRange(m_CenterList);
-
-                EquipDescList& cargo = m_PlayerList->Items;
-                cargo.RemoveEquipmentItem(moved.ID, moved.Count);
-                m_PlayerList->CargoVolume = cargo.GetCargoSpaceOccupied();
-                EquipDesc* const after = cargo.FindEquipmentItem(moved.ID);
-                RefreshTradeListRange(m_PlayerList);
-                // As above: the entry left after the remove.
-                unmark = after;
-
-                CShip* const ship = HUDShipOfObjRw(FindTradeObject(m_TargetObjectID));
-                if (ship != nullptr)
-                {
-                    double const targetOffer = m_TargetList->CargoVolume;
-                    double const playerOffer = m_CenterList->CargoVolume;
-                    m_TargetCargoUsed = (m_TargetHoldSize - ship->GetCargoHoldRemaining()) -
-                                      targetOffer + playerOffer;
-                }
-                double const playerOffer = m_CenterList->CargoVolume;
-                double const targetOffer = m_TargetList->CargoVolume;
-                m_PlayerCargoUsed = GetPlayerEquipDescList().GetCargoSpaceOccupied() -
-                                  playerOffer + targetOffer;
-            }
-        }
-
-        // The panel closes.
-        CTradeEquipList* const owner = m_SelectedLine->Owner;
-        if (unmark != nullptr)
-            SetTradeMark(unmark, false);
-        m_SelectedLine = nullptr;
-        m_SelectedItem = nullptr;
-        owner->Refresh();
-        SetMode(TRADE_PANEL_OFFERS);
+        AcceptQuantity();
         return 0;
     }
 
     if (control == m_QuantityReject)
     {
-        CTradeEquipList* const owner = m_SelectedLine->Owner;
-        SetTradeMark(m_SelectedItem, false);
-        m_SelectedLine = nullptr;
-        m_SelectedItem = nullptr;
-        owner->Refresh();
-        SetMode(TRADE_PANEL_OFFERS);
+        CloseQuantityPanel(m_SelectedItem);
         return 0;
     }
 
     if (control == m_AcceptTradeFrame)
     {
-        // The player accepts: green text, IServer::AcceptTrade.
-        m_PlayerAcceptedText->SetProperty(TEXT_PROP_SET_IDS, IDS_TRADE_ACCEPTED, 0);
-        m_PlayerAcceptedText->SetTextColour(TradeColour(0, 0xff, 0, 0xc0));
+        SetPlayerAccepted(true);
         g_Server->AcceptTrade(GetPlayerConnectionID(), true);
         return 0;
     }
 
     // A row's button.
     CTradeEquipListLine* const line = static_cast<CTradeEquipListLine*>(control->GetOwnerData());
-    if (line == nullptr || !line->IsInUse())
-        return 0;
-    CTradeEquipList* const list = line->Owner;
-    if (control != line->InfoCard)
-    {
-        if (list == nullptr)
-            return 0;
-        if (!list->SelectMode)
-        {
-            if (list == m_TargetList)
-                return 0;
-
-            // Open the quantity panel on the row's item.
-            if (line->Item == m_SelectedItem)
-                return 0;
-            if (m_SelectedItem != nullptr)
-                SetTradeMark(m_SelectedItem, false);
-            m_SelectedLine = line;
-            m_SelectedItem = line->Item;
-            SetTradeMark(m_SelectedItem, true);
-            list->Refresh();
-            SetMode(TRADE_PANEL_QUANTITY);
-            return 0;
-        }
-    }
-
-    // The "?" button, or any button of a list in select mode: the row's item goes onto the
-    // list's info card.
-    if (list->SelectedItem != nullptr)
-    {
-        SetTradeMark(list->SelectedItem, false);
-        list->SelectedItem = nullptr;
-    }
-    EquipDesc* const item = line->Item;
-    if (item != nullptr)
-    {
-        list->SelectedItem = item;
-        SetTradeMark(item, true);
-    }
-    ShowInfoCard(list, true);
-    list->Refresh();
+    if (line != nullptr && line->IsInUse())
+        ClickRow(line, control);
     return 0;
 }

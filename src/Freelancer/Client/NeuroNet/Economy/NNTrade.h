@@ -153,6 +153,18 @@ private:
     CShip* m_TargetShip;                 // set by SetTarget; SetMode looks it up again
 
 private:
+    // The steps of SetMode, AddTargetItem and SetProperty.
+    void HideOfferList();
+    void HideQuantityPanel();
+    int FindQuantityLimit();
+    void CloseQuantityPanel(EquipDesc* unmark);
+    void UpdateCargoUsed();
+    EquipDesc* MoveCredits();
+    EquipDesc* TakeBackItem();
+    EquipDesc* OfferItem();
+    void AcceptQuantity();
+    void ClickRow(CTradeEquipListLine* line, CWinControl const* control);
+
     CNNTrade(CNNTrade const&) = delete;
     CNNTrade& operator=(CNNTrade const&) = delete;
 };
