@@ -145,7 +145,7 @@ to: return false;
 caption: An NPC killed with a death conversation gets the death_comm fuse.
 :::
 
-`death_comm` in `FX/fuse.ini` is a death fuse. During the conversation the ship tumbles at full throttle (`[tumble]`), loses three random items of mounted equipment and two random collision groups as debris at random times, and `[destroy_root]` at `at_t = 1` destroys it. When the conversation has no length, for example because no comm is allowed, the ship is destroyed at once.
+`death_comm` in `FX/fuse.ini` is a death fuse. Its `[tumble]` acts only on a ship without an AI. During the conversation the ship loses three random items of mounted equipment and two random collision groups as debris at random times, and `[destroy_root]` at `at_t = 1` destroys it. When the conversation has no length, for example because no comm is allowed, the ship is destroyed at once.
 
 ### Destroy and its order
 
