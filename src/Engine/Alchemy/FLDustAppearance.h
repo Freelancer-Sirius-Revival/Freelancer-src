@@ -16,30 +16,25 @@ namespace AlchemyImpl
     public:
         CFLDustAppearance(const char* primaryIID, const char* factoryName);
 
+        Genresult DACOM_API SpawnParticle(const ParticleSpawn* spawn, float age, float duration) override;
         Genresult DACOM_API UpdateNode(float dt) override;
         Genresult DACOM_API GetBoundingSphere(BoundingSphere* outSphere) override;
-        Genresult DACOM_API SpawnParticle(const ParticleSpawn* spawn, float age, float duration) override;
-        // Draws every particle at once, in view space (no batcher branch).
         Genresult DACOM_API DrawOrEnqueue() override;
 
-        Genresult DACOM_API GetQueuedVertCount(unsigned long* out) override;
-
-        Genresult DACOM_API GetQueuedIndexCount(unsigned long* out) override;
-
-        Genresult DACOM_API CloneNode(IDAComponent** out) override;
-
     protected:
-        void CreatePropertySet() override;
+        CFXBillboardAppearance* NewNode() const override;
+        void FillGeometry() override;
 
     private:
         float ComputeFade(float cameraStep) const;
-        void StoreStreak(const PooledDustParticle* particle, const Vector& viewPos, float fade,
+        void StoreStreak(const PooledDustParticle* particle, const Vector& viewPos,
                          const TextureFrame& frame);
 
         Transform m_ViewXform;    // the view transform of the last draw (starts as identity)
         float m_LastDt;           // the last update's dt (starts at 0.05)
         Vector m_LastCameraPos;   // the camera position of the last draw
         float m_LastCameraStep;   // its view-space step length
+        float m_Fade;             // ComputeFade of the draw in progress
     };
 
 } // namespace AlchemyImpl

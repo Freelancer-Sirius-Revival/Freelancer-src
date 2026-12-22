@@ -501,8 +501,6 @@ namespace AlchemyImpl
         // On the four batched appearances (basic, rect, perp, beam). FlushAppearanceBatches
         // calls them on the head of each list: begin with the list's summed vertex and index
         // counts, then FillBatchedGeometry on every member, then end-and-draw.
-        // BeginBatchedDraw is AlDrawContext::Begin(4, verts, indices) folded to 0 / -1 in
-        // all four bodies. EndBatchedDraw differs per kind.
         virtual Genresult DACOM_API BeginBatchedDraw(unsigned long verts,
                                                      unsigned long indices) = 0;
         virtual Genresult DACOM_API EndBatchedDraw() = 0;

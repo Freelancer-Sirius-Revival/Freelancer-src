@@ -30,59 +30,23 @@ namespace AlchemyImpl
     // Retail: 0x0620f4e0
     CFLDustAppearance::CFLDustAppearance(const char* primaryIID, const char* factoryName)
         : CFXBillboardAppearance(primaryIID, factoryName, &DUST_CLASS),
-          m_LastDt(0.05f), m_LastCameraStep(0.0f)
+          m_LastDt(0.05f), m_LastCameraStep(0.0f), m_Fade(0.0f)
     {
         FillIdentity3X3(&m_ViewXform.rotation);
         m_ViewXform.translation = {0.0f, 0.0f, 0.0f};
         m_LastCameraPos = {0.0f, 0.0f, 0.0f};
     }
 
-    // The set comes from perp's builder.
-    // Retail: 0x0620f6b0
-    void CFLDustAppearance::CreatePropertySet()
+    CFXBillboardAppearance* CFLDustAppearance::NewNode() const
     {
-        AdoptBillboardSet(&BuildPerpDescriptorRamps);
+        return new (std::nothrow) CFLDustAppearance(m_PrimaryIID, m_FactoryName);
     }
 
-    // Four vertices per particle of the node's own live-instance count.
-    // Retail: 0x062125e0
-    Genresult DACOM_API CFLDustAppearance::GetQueuedVertCount(unsigned long* out)
-    {
-        *out = m_LiveInstanceCount * QUAD_VERTEX_COUNT;
-        return GR_OK;
-    }
-
-    // The same count contributes six indices per dust particle.
-    // Retail: 0x06212600
-    Genresult DACOM_API CFLDustAppearance::GetQueuedIndexCount(unsigned long* out)
-    {
-        *out = m_LiveInstanceCount * QUAD_INDEX_COUNT;
-        return GR_OK;
-    }
-
-    // The clone shares the prototype's billboard descriptor.
-    // Retail: 0x0620f600
-    Genresult DACOM_API CFLDustAppearance::CloneNode(IDAComponent** out)
-    {
-        CFLDustAppearance* const node = new (std::nothrow) CFLDustAppearance(m_PrimaryIID, m_FactoryName);
-        // The allocation fails when memory is exhausted.
-        if (node == nullptr)
-            return GR_OUT_OF_MEMORY;
-        node->InitAppearanceFromArchetype(this);
-        node->m_Descriptor = m_Descriptor;
-        *out = node;
-        return GR_OK;
-    }
-
-    // The basic update with dt also stored in m_LastDt.
     // Retail: 0x0620fb70
     Genresult DACOM_API CFLDustAppearance::UpdateNode(float dt)
     {
         m_LastDt = dt;
-        UpdateSpriteTexture(dt, &CAppearanceRampDescriptor::AxisOverrideRamp);
-        ApplyFieldsToPool(this, false);
-        IntegratePool(this, &g_PoolDust, dt);
-        return GR_OK;
+        return CFXBillboardAppearance::UpdateNode(dt);
     }
 
     // Without Appearance_LODCurve: the draw does not scale with it either.
@@ -147,7 +111,7 @@ namespace AlchemyImpl
     // One streak through viewPos, along the particle's way since the last draw as the camera
     // sees it.
     void CFLDustAppearance::StoreStreak(const PooledDustParticle* particle, const Vector& viewPos,
-                                        float fade, const TextureFrame& frame)
+                                        const TextureFrame& frame)
     {
         const float STREAK_SCALE = 0.035f;
         const float STREAK_MAX = 100.0f;
@@ -156,7 +120,7 @@ namespace AlchemyImpl
         const float MIN_ALPHA = 0.01f;
 
         const float lifeShare = LifeShare(*particle);
-        const float alpha = (float)(EvalRamp(m_Descriptor->AlphaRamp, lifeShare) * fade);
+        const float alpha = (float)(EvalRamp(m_Descriptor->AlphaRamp, lifeShare) * m_Fade);
         if (alpha <= MIN_ALPHA)
             return;
 
@@ -175,62 +139,41 @@ namespace AlchemyImpl
                    QuadTextureOrder::V_CHANGES_FIRST);
     }
 
-    // Draw and fill in one; the camera-space view transform is kept in m_ViewXform. Streaks run
-    // from the particle's previous camera position (LastViewPos, updated for every particle, drawn
-    // or not). The tail stores m_LastCameraPos and m_LastCameraStep even when nothing was drawn.
+    // Keeps the view transform and the camera's position and step of this draw for the next one,
+    // also when nothing was drawn. Also counts a draw of a node without particles.
     // Retail: 0x0620fcb0
     Genresult DACOM_API CFLDustAppearance::DrawOrEnqueue()
     {
         ++g_DrawCounters[DRAW_COUNTER_DUST];
-        PooledParticle* particle = m_InstanceListHead;
-        if (particle == nullptr)
+        if (m_InstanceListHead == nullptr)
             return GR_OK;
 
         const Transform* const cameraView = g_DrawCookie->GetViewTransform();
         m_ViewXform = MultiplyTransforms(*cameraView, m_NodeWorldXform);
 
-        unsigned long vertCount = 0;
-        unsigned long indexCount = 0;
-        GetQueuedVertCount(&vertCount);
-        GetQueuedIndexCount(&indexCount);
-
         const Vector cameraPos = *g_DrawCookie->GetPosition();
         Vector const step = RotateVector(cameraView->rotation, cameraPos - m_LastCameraPos);
         const float stepLength = Length(step);
-        const float fade = ComputeFade(stepLength);
-
-        if (g_DustDrawContext.Begin(D3DPT_TRIANGLELIST, vertCount, indexCount))
-        {
-            TextureFrame frame;
-            LoadSpriteFrame(&frame);
-            for (; particle != nullptr; particle = particle->Next)
-            {
-                Vector* lastView = &static_cast<PooledDustParticle*>(particle)->LastViewPos;
-                Vector const viewPos = TransformPoint(m_ViewXform, particle->Pos);
-
-                if (viewPos.z <= MAX_VIEW_Z && lastView->z <= MAX_VIEW_Z)
-                    StoreStreak(static_cast<PooledDustParticle*>(particle), viewPos, fade, frame);
-
-                *lastView = viewPos;
-            }
-
-            if (g_DustDrawContext.End() != 0)
-            {
-                ++g_DrawCounters[DRAW_COUNTER_BATCHES];
-                g_RenderPipeline->SetRenderState(D3DRS_SRCBLEND, (int)m_Descriptor->BlendInfo[0]);
-                g_RenderPipeline->SetRenderState(D3DRS_DESTBLEND, (int)m_Descriptor->BlendInfo[1]);
-                g_RenderPipeline->SetTextureStageTexture(0, m_Texture.GetFrame().Handle);
-                Transform identity;
-                FillIdentity3X3(&identity.rotation);
-                identity.translation = {0.0f, 0.0f, 0.0f};
-                g_RenderPipeline->SetModelview(&identity);
-                g_DustDrawContext.Draw();
-            }
-        }
-
+        m_Fade = ComputeFade(stepLength);
         m_LastCameraPos = cameraPos;
         m_LastCameraStep = stepLength;
-        return GR_OK;
+        return CFXBillboardAppearance::DrawOrEnqueue();
+    }
+
+    // Streaks run from the particle's position in the last draw (LastViewPos, updated for every
+    // particle, drawn or not).
+    void CFLDustAppearance::FillGeometry()
+    {
+        TextureFrame frame;
+        LoadSpriteFrame(&frame);
+        for (PooledParticle* item = m_InstanceListHead; item != nullptr; item = item->Next)
+        {
+            PooledDustParticle* const particle = static_cast<PooledDustParticle*>(item);
+            Vector const viewPos = TransformPoint(m_ViewXform, particle->Pos);
+            if (viewPos.z <= MAX_VIEW_Z && particle->LastViewPos.z <= MAX_VIEW_Z)
+                StoreStreak(particle, viewPos, frame);
+            particle->LastViewPos = viewPos;
+        }
     }
 
 } // namespace AlchemyImpl

@@ -1,5 +1,4 @@
-// CFXOrientedAppearance: the quad in the node's local frame per particle, its update, spawn,
-// bounds and draw.
+// CFXOrientedAppearance: the quad in the node's local frame per particle and its bounds.
 // Declared in FXOrientedAppearance.h.
 //
 // Retail: alchemy.dll.
@@ -8,8 +7,6 @@
 #include "AlDrawContext.h"
 
 #include "Shared.h"
-#include "Render/ICamera.h"
-#include "X86Math/X86Math.h"
 
 #include <algorithm>
 #include <cmath>
@@ -22,51 +19,9 @@ namespace AlchemyImpl
     {
     }
 
-    // Retail: 0x0622bcc0
-    void CFXOrientedAppearance::CreatePropertySet()
+    CFXBillboardAppearance* CFXOrientedAppearance::NewNode() const
     {
-        AdoptBillboardSet(&BuildOrientedDescriptorRamps);
-    }
-
-    // Four vertices per node-local particle.
-    // Retail: 0x0622e950
-    Genresult DACOM_API CFXOrientedAppearance::GetQueuedVertCount(unsigned long* out)
-    {
-        *out = m_LiveInstanceCount * QUAD_VERTEX_COUNT;
-        return GR_OK;
-    }
-
-    // Six indices per node-local particle.
-    // Retail: 0x0622e970
-    Genresult DACOM_API CFXOrientedAppearance::GetQueuedIndexCount(unsigned long* out)
-    {
-        *out = m_LiveInstanceCount * QUAD_INDEX_COUNT;
-        return GR_OK;
-    }
-
-    // The clone shares the prototype's billboard descriptor.
-    // Retail: 0x0622bbc0
-    Genresult DACOM_API CFXOrientedAppearance::CloneNode(IDAComponent** out)
-    {
-        CFXOrientedAppearance* const node = new (std::nothrow) CFXOrientedAppearance(m_PrimaryIID, m_FactoryName);
-        // The allocation fails when memory is exhausted.
-        if (node == nullptr)
-            return GR_OUT_OF_MEMORY;
-        node->InitAppearanceFromArchetype(this);
-        // The prototype cache is reloaded after initialization callbacks.
-        node->m_Descriptor = m_Descriptor;
-        *out = node;
-        return GR_OK;
-    }
-
-    // Update the texture frame, then apply fields before advancing the particles.
-    // Retail: 0x0622c3d0
-    Genresult DACOM_API CFXOrientedAppearance::UpdateNode(float dt)
-    {
-        UpdateSpriteTexture(dt, &CAppearanceRampDescriptor::CommonTexFrameRamp);
-        ApplyFieldsToPool(this, false);
-        IntegratePool(this, &g_PoolOriented, dt);
-        return GR_OK;
+        return new (std::nothrow) CFXOrientedAppearance(m_PrimaryIID, m_FactoryName);
     }
 
     // A particle's radius is the longer side of its quad.
@@ -81,33 +36,19 @@ namespace AlchemyImpl
         });
     }
 
-    // See CGenericFXObjectBase::SpawnListParticle.
-    // Retail: 0x0622bd80
-    Genresult DACOM_API CFXOrientedAppearance::SpawnParticle(const ParticleSpawn* spawn, float age, float duration)
-    {
-        SpawnListParticle(&g_PoolOriented, spawn, age, duration);
-        return GR_OK;
-    }
-
-    // The draw and fill in one, with no batcher branch; g_DrawCounters[DRAW_COUNTER_ORIENTED]
-    // is bumped before the empty test. Particles with alpha == 0 or a size < 1e-11 are skipped.
-    // LocalTransform gives each particle's position offset and axes.
-    // Camera fade (APP_FLAG_ORIENTED_VIEWING_ANGLE_FADE): F = 1 - |N . D| with
-    // N = x axis x y axis and D the unit vector to the camera (FadeByViewingAngle).
+    // Also counts a draw of a node without particles.
     // Retail: 0x0622c500
     Genresult DACOM_API CFXOrientedAppearance::DrawOrEnqueue()
     {
-        const float TINY_SCALE = 1e-11f;
         ++g_DrawCounters[DRAW_COUNTER_ORIENTED];
-        if (m_InstanceListHead == nullptr)
-            return GR_OK;
+        return CFXBillboardAppearance::DrawOrEnqueue();
+    }
+
+    // LocalTransform gives each particle's position offset and axes.
+    void CFXOrientedAppearance::FillGeometry()
+    {
+        const float TINY_SCALE = 1e-11f;
         const bool frameLookup = UsesParticleFrames();
-        unsigned long vertCount = 0;
-        unsigned long indexCount = 0;
-        GetQueuedVertCount(&vertCount);
-        GetQueuedIndexCount(&indexCount);
-        if (!g_OrientedDrawContext.Begin(D3DPT_TRIANGLELIST, vertCount, indexCount))
-            return GR_OK;
         const bool cameraFade = (m_Descriptor->Flags & APP_FLAG_ORIENTED_VIEWING_ANGLE_FADE) != 0;
         const Vector camera = GetCameraInNodeSpace();
         const float scale = GetLODScale();
@@ -150,17 +91,6 @@ namespace AlchemyImpl
                                       position - right - up};
             SubmitQuad(g_OrientedDrawContext, corners, diffuse, frame, QuadTextureOrder::U_CHANGES_FIRST);
         }
-        if (g_OrientedDrawContext.End() == 0)
-            return GR_OK;
-        ++g_DrawCounters[DRAW_COUNTER_BATCHES];
-        g_RenderPipeline->SetRenderState(D3DRS_SRCBLEND, (int)m_Descriptor->BlendInfo[0]);
-        g_RenderPipeline->SetRenderState(D3DRS_DESTBLEND, (int)m_Descriptor->BlendInfo[1]);
-        RpTextureHandle* const frameTexture = m_Texture.GetFrame().Handle;
-        g_RenderPipeline->SetTextureStageTexture(0, frameTexture);
-        Transform viewWorld = MultiplyTransforms(*g_DrawCookie->GetViewTransform(), m_NodeWorldXform);
-        g_RenderPipeline->SetModelview(&viewWorld);
-        g_OrientedDrawContext.Draw();
-        return GR_OK;
     }
 
 } // namespace AlchemyImpl

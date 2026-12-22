@@ -1,5 +1,4 @@
-// CFXBasicAppearance: the camera-facing quad or triangle per particle, its update, spawn,
-// bounds, draw and batch slots.
+// CFXBasicAppearance: the camera-facing quad or triangle per particle and its bounds.
 // Declared in FXBasicAppearance.h.
 //
 // Retail: alchemy.dll.
@@ -53,52 +52,9 @@ namespace AlchemyImpl
     {
     }
 
-    // Retail: 0x06215e80
-    void CFXBasicAppearance::CreatePropertySet()
+    CFXBillboardAppearance* CFXBasicAppearance::NewNode() const
     {
-        AdoptBillboardSet(&BuildBasicDescriptorRamps);
-    }
-
-    // Four vertices per particle of the node's own live-instance count.
-    // Retail: 0x06219520
-    Genresult DACOM_API CFXBasicAppearance::GetQueuedVertCount(unsigned long* out)
-    {
-        *out = m_LiveInstanceCount * QUAD_VERTEX_COUNT;
-        return GR_OK;
-    }
-
-    // Six indices per particle.
-    // Retail: 0x06219540
-    Genresult DACOM_API CFXBasicAppearance::GetQueuedIndexCount(unsigned long* out)
-    {
-        *out = m_LiveInstanceCount * QUAD_INDEX_COUNT;
-        return GR_OK;
-    }
-
-    // The basic constructor and InitAppearanceFromArchetype, then the set cache
-    // (m_Descriptor here).
-    // Retail: 0x06215d80
-    Genresult DACOM_API CFXBasicAppearance::CloneNode(IDAComponent** out)
-    {
-        CFXBasicAppearance* const node = new (std::nothrow) CFXBasicAppearance(m_PrimaryIID, m_FactoryName);
-        // The allocation fails when memory is exhausted.
-        if (node == nullptr)
-            return GR_OUT_OF_MEMORY;
-        node->InitAppearanceFromArchetype(this);
-        // The prototype cache is reloaded after initialization callbacks.
-        node->m_Descriptor = m_Descriptor;
-        *out = node;
-        return GR_OK;
-    }
-
-    // Apply the fields before integrating the particles for this frame.
-    // Retail: 0x06216420
-    Genresult DACOM_API CFXBasicAppearance::UpdateNode(float dt)
-    {
-        UpdateSpriteTexture(dt, &CAppearanceRampDescriptor::FrameRamp);
-        ApplyFieldsToPool(this, false);
-        IntegratePool(this, &g_PoolBasic, dt);
-        return GR_OK;
+        return new (std::nothrow) CFXBasicAppearance(m_PrimaryIID, m_FactoryName);
     }
 
     // Retail: 0x06216090
@@ -110,94 +66,13 @@ namespace AlchemyImpl
         });
     }
 
-    // SpawnListParticle unchanged.
-    // Retail: 0x06215f40
-    Genresult DACOM_API CFXBasicAppearance::SpawnParticle(const ParticleSpawn* spawn, float age, float duration)
-    {
-        SpawnListParticle(&g_PoolBasic, spawn, age, duration);
-        return GR_OK;
-    }
-
-    // Always returns GR_OK. With the batcher on the node is queued on batch list 0 instead
-    // of drawn. Counts come from GetQueuedVertCount / GetQueuedIndexCount, and
-    // APP_FLAG_QUAD_TEXTURE selects FillQuadGeometry over FillTriangleGeometry. The fills
-    // produce camera-space vertices, so the modelview is identity.
-    // Retail: 0x06217640
-    Genresult DACOM_API CFXBasicAppearance::DrawOrEnqueue()
-    {
-        if (m_InstanceListHead == nullptr)
-            return GR_OK;
-
-        if (g_Defaults.UseMaterialBatcher)
-        {
-            EnqueueAppearanceToList(BATCH_LIST_BASIC, this);
-            return GR_OK;
-        }
-
-        unsigned long vertCount = 0;
-        unsigned long indexCount = 0;
-        GetQueuedVertCount(&vertCount);
-        GetQueuedIndexCount(&indexCount);
-        if (!g_BasicDrawContext.Begin(D3DPT_TRIANGLELIST, vertCount, indexCount))
-            return GR_OK;
-
-        ++g_DrawCounters[DRAW_COUNTER_BASIC];
-        if ((m_Descriptor->Flags & APP_FLAG_QUAD_TEXTURE) != 0)
-            FillQuadGeometry();
-        else
-            FillTriangleGeometry();
-
-        // The rest is the same sequence as EndBatchedDraw.
-        EndBatchedDraw();
-        return GR_OK;
-    }
-
-    // Retail: 0x06217940
-    Genresult DACOM_API CFXBasicAppearance::BeginBatchedDraw(unsigned long verts,
-                                                           unsigned long indices)
-    {
-        return g_BasicDrawContext.Begin(D3DPT_TRIANGLELIST, verts, indices) ? GR_OK : GR_GENERIC;
-    }
-
-    // Blend from the set's BlendInfo, texture from m_Texture's frame block, identity
-    // modelview, draw.
-    // Retail: 0x062193b0
-    Genresult DACOM_API CFXBasicAppearance::EndBatchedDraw()
-    {
-        if (g_BasicDrawContext.End() == 0)
-            return GR_OK;
-        ++g_DrawCounters[DRAW_COUNTER_BATCHES];
-
-        g_RenderPipeline->SetRenderState(D3DRS_SRCBLEND, (int)m_Descriptor->BlendInfo[0]);
-        g_RenderPipeline->SetRenderState(D3DRS_DESTBLEND, (int)m_Descriptor->BlendInfo[1]);
-
-        // The texture of m_Texture's current frame.
-        RpTextureHandle* const frameTexture = m_Texture.GetFrame().Handle;
-        g_RenderPipeline->SetTextureStageTexture(0, frameTexture);
-
-        const Transform identityXform = {
-            Matrix(1.0f, 0.0f, 0.0f,
-                   0.0f, 1.0f, 0.0f,
-                   0.0f, 0.0f, 1.0f),
-            {0.0f, 0.0f, 0.0f},
-        };
-        g_RenderPipeline->SetModelview(&identityXform);
-
-        g_BasicDrawContext.Draw();
-        return GR_OK;
-    }
-
-    // Counts the draw, then the same APP_FLAG_QUAD_TEXTURE dispatch as the immediate draw.
-    // The batch flush calls it between BeginBatchedDraw and EndBatchedDraw.
-    // Retail: 0x06217a60
-    Genresult DACOM_API CFXBasicAppearance::FillBatchedGeometry()
+    void CFXBasicAppearance::FillGeometry()
     {
         ++g_DrawCounters[DRAW_COUNTER_BASIC];
         if ((m_Descriptor->Flags & APP_FLAG_QUAD_TEXTURE) != 0)
             FillQuadGeometry();
         else
             FillTriangleGeometry();
-        return GR_OK;
     }
 
     // One quad per particle in front of the camera. With APP_FLAG_MOTION_BLUR the quad lies along

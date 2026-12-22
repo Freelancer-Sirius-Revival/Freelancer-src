@@ -1,5 +1,4 @@
-// CFXRectAppearance: the node-local rectangle per particle, its update, spawn, bounds, draw
-// and batch slots.
+// CFXRectAppearance: the node-local rectangle per particle and its bounds.
 // Declared in FXRectAppearance.h.
 //
 // Retail: alchemy.dll.
@@ -8,8 +7,6 @@
 #include "AlDrawContext.h"
 
 #include "Shared.h"
-#include "Render/ICamera.h"
-#include "X86Math/X86Math.h"
 
 #include <algorithm>
 #include <cmath>
@@ -22,50 +19,9 @@ namespace AlchemyImpl
     {
     }
 
-    // Retail: 0x06238150
-    void CFXRectAppearance::CreatePropertySet()
+    CFXBillboardAppearance* CFXRectAppearance::NewNode() const
     {
-        AdoptBillboardSet(&BuildRectDescriptorRamps);
-    }
-
-    // As basic's, four vertices per particle.
-    // Retail: 0x0623b2f0
-    Genresult DACOM_API CFXRectAppearance::GetQueuedVertCount(unsigned long* out)
-    {
-        *out = m_LiveInstanceCount * QUAD_VERTEX_COUNT;
-        return GR_OK;
-    }
-
-    // Six indices per particle.
-    // Retail: 0x0623b310
-    Genresult DACOM_API CFXRectAppearance::GetQueuedIndexCount(unsigned long* out)
-    {
-        *out = m_LiveInstanceCount * QUAD_INDEX_COUNT;
-        return GR_OK;
-    }
-
-    // The clone shares the prototype's billboard descriptor.
-    // Retail: 0x06238050
-    Genresult DACOM_API CFXRectAppearance::CloneNode(IDAComponent** out)
-    {
-        CFXRectAppearance* const node = new (std::nothrow) CFXRectAppearance(m_PrimaryIID, m_FactoryName);
-        // The allocation fails when memory is exhausted.
-        if (node == nullptr)
-            return GR_OUT_OF_MEMORY;
-        node->InitAppearanceFromArchetype(this);
-        node->m_Descriptor = m_Descriptor;
-        *out = node;
-        return GR_OK;
-    }
-
-    // Update the texture frame, then apply fields before advancing the particles.
-    // Retail: 0x06238780
-    Genresult DACOM_API CFXRectAppearance::UpdateNode(float dt)
-    {
-        UpdateSpriteTexture(dt, &CAppearanceRampDescriptor::CommonTexFrameRamp);
-        ApplyFieldsToPool(this, false);
-        IntegratePool(this, &g_PoolRect, dt);
-        return GR_OK;
+        return new (std::nothrow) CFXRectAppearance(m_PrimaryIID, m_FactoryName);
     }
 
     // A particle's radius is the longer side of its rectangle.
@@ -78,73 +34,6 @@ namespace AlchemyImpl
             const double width = EvalRamp(m_Descriptor->AxisOverrideRamp, lifeShare);
             return std::max<double>(length, width) * EvalRamp(m_Descriptor->PrimarySizeRamp, lifeShare) * scale;
         });
-    }
-
-    // See CGenericFXObjectBase::SpawnListParticle.
-    // Retail: 0x0623a2e0
-    Genresult DACOM_API CFXRectAppearance::SpawnParticle(const ParticleSpawn* spawn, float age, float duration)
-    {
-        SpawnListParticle(&g_PoolRect, spawn, age, duration);
-        return GR_OK;
-    }
-
-    // The same shape as the basic and perp draws; with the batcher on the node goes on
-    // batch list 1. Returns GR_OK on every path.
-    // Retail: 0x062388b0
-    Genresult DACOM_API CFXRectAppearance::DrawOrEnqueue()
-    {
-        if (m_InstanceListHead == nullptr)
-            return GR_OK;
-
-        if (g_Defaults.UseMaterialBatcher)
-        {
-            EnqueueAppearanceToList(BATCH_LIST_RECT, this);
-            return GR_OK;
-        }
-
-        unsigned long vertCount = 0;
-        unsigned long indexCount = 0;
-        GetQueuedVertCount(&vertCount);
-        GetQueuedIndexCount(&indexCount);
-        if (!g_RectDrawContext.Begin(D3DPT_TRIANGLELIST, vertCount, indexCount))
-            return GR_OK;
-
-        FillGeometry();
-        EndBatchedDraw();
-        return GR_OK;
-    }
-
-    // Retail: 0x0623b140
-    Genresult DACOM_API CFXRectAppearance::BeginBatchedDraw(unsigned long verts,
-                                                          unsigned long indices)
-    {
-        return g_RectDrawContext.Begin(D3DPT_TRIANGLELIST, verts, indices) ? GR_OK : GR_GENERIC;
-    }
-
-    // The vertices are node-local, so apply the camera and node transforms before drawing.
-    // Retail: 0x0623b1a0
-    Genresult DACOM_API CFXRectAppearance::EndBatchedDraw()
-    {
-        if (g_RectDrawContext.End() == 0)
-            return GR_OK;
-        ++g_DrawCounters[DRAW_COUNTER_BATCHES];
-
-        g_RenderPipeline->SetRenderState(D3DRS_SRCBLEND, (int)m_Descriptor->BlendInfo[0]);
-        g_RenderPipeline->SetRenderState(D3DRS_DESTBLEND, (int)m_Descriptor->BlendInfo[1]);
-        g_RenderPipeline->SetTextureStageTexture(0, m_Texture.GetFrame().Handle);
-
-        Transform viewWorld = MultiplyTransforms(*g_DrawCookie->GetViewTransform(), m_NodeWorldXform);
-        g_RenderPipeline->SetModelview(&viewWorld);
-
-        g_RectDrawContext.Draw();
-        return GR_OK;
-    }
-
-    // Retail: 0x0623b2a0
-    Genresult DACOM_API CFXRectAppearance::FillBatchedGeometry()
-    {
-        FillGeometry();
-        return GR_OK;
     }
 
     // Align each rectangle with its velocity. Motion blur adds length proportional to speed.

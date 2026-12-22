@@ -88,7 +88,8 @@ namespace AlchemyImpl
         BATCH_LIST_BASIC = 0,
         BATCH_LIST_RECT = 1,
         BATCH_LIST_PERP = 2,
-        BATCH_LIST_BEAM = 3
+        BATCH_LIST_BEAM = 3,
+        BATCH_LIST_NONE = 0xFFFFFFFF
     };
     extern const unsigned long BATCH_LIST_COUNT;
     extern const char MSG_END_BEFORE_BEGIN[];

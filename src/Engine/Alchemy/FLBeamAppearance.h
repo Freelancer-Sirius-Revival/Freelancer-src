@@ -17,26 +17,17 @@ namespace AlchemyImpl
         CFLBeamAppearance(const char* primaryIID, const char* factoryName);
 
         Genresult DACOM_API SpawnParticle(const ParticleSpawn* spawn, float age, float duration) override;
-
-        // The per-node update, run every frame by the IAlchemy UpdateNodes walk:
-        // m_Age += dt.
-        Genresult DACOM_API UpdateNode(float dt) override;
         Genresult DACOM_API GetBoundingSphere(BoundingSphere* outSphere) override;
-
-        // Draw now, or queue on batch list 3 when the material batcher is on.
-        Genresult DACOM_API DrawOrEnqueue() override;
-        Genresult DACOM_API BeginBatchedDraw(unsigned long verts, unsigned long indices) override;
-        Genresult DACOM_API EndBatchedDraw() override;
-        Genresult DACOM_API FillBatchedGeometry() override;
         // BEAM_RING_VERTEX_COUNT / BEAM_RING_INDEX_COUNT per particle, one more ring when
         // APP_FLAG_BEAM_DUPE_FIRST_PARTICLE is set.
         Genresult DACOM_API GetQueuedVertCount(unsigned long* out) override;
         Genresult DACOM_API GetQueuedIndexCount(unsigned long* out) override;
 
-        Genresult DACOM_API CloneNode(IDAComponent** out) override;
-
     protected:
-        void CreatePropertySet() override;
+        CFXBillboardAppearance* NewNode() const override;
+        void FillGeometry() override;
+        // Also the fill mode, which is restored at the end of this function.
+        void ApplyDrawState() override;
 
     private:
         // The vertices of a ring: two per rail.
@@ -53,10 +44,6 @@ namespace AlchemyImpl
             Vector PrevPos = {};
         };
 
-        // Blend, texture, fill mode (scoped) and the node's view transform.
-        void ApplyDrawState();
-        // The ribbon over the particle list (newest first).
-        void FillRibbon();
         bool FindFieldTip(const Vector& headPos, Vector& outTip) const;
         // Half width, colour and V of particle p's ring.
         void EvalRingParams(const PooledParticle* p, long ringIndex, float& outHalfWidth,

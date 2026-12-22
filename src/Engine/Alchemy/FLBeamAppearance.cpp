@@ -1,5 +1,4 @@
-// CFLBeamAppearance: the ribbon through the particle list, its update, spawn, bounds, draw
-// state and batch slots.
+// CFLBeamAppearance: the ribbon through the particle list, its spawn, bounds and draw state.
 // Declared in FLBeamAppearance.h.
 //
 // Retail: alchemy.dll.
@@ -55,24 +54,9 @@ namespace AlchemyImpl
     {
     }
 
-    // Retail: 0x06205000
-    void CFLBeamAppearance::CreatePropertySet()
+    CFXBillboardAppearance* CFLBeamAppearance::NewNode() const
     {
-        AdoptBillboardSet(&BuildBeamDescriptorRamps);
-    }
-
-    // The clone shares the prototype's billboard descriptor.
-    // Retail: 0x06204ef0
-    Genresult DACOM_API CFLBeamAppearance::CloneNode(IDAComponent** out)
-    {
-        CFLBeamAppearance* const node = new (std::nothrow) CFLBeamAppearance(m_PrimaryIID, m_FactoryName);
-        // The allocation fails when memory is exhausted.
-        if (node == nullptr)
-            return GR_OUT_OF_MEMORY;
-        node->InitAppearanceFromArchetype(this);
-        node->m_Descriptor = m_Descriptor;
-        *out = node;
-        return GR_OK;
+        return new (std::nothrow) CFLBeamAppearance(m_PrimaryIID, m_FactoryName);
     }
 
     // A full pool evicts its oldest item; the new item is then prepended (unlike the
@@ -105,24 +89,6 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // The beam's per-node update, reached from IAlchemy's update walk like every other
-    // node's: the basic update without a frame step, then fields and integration. dt is
-    // not clamped here.
-    // Retail: 0x0620de30
-    Genresult DACOM_API CFLBeamAppearance::UpdateNode(float dt)
-    {
-        m_Age += dt;
-        if (m_EmitterRefCount == 0 && m_InstanceListHead == nullptr)
-            m_NodeFlags |= NODE_FLAG_LIFETIME_OVER;
-        const NameKey key = {TEX_NAME_UNKNOWN, m_Descriptor->TextureCRC};
-        m_Texture.SetTexture(&key);
-        if (m_Texture.GetHandle() == FXTextureWrapper::NO_HANDLE)
-            m_Texture.Resolve();
-        ApplyFieldsToPool(this, false);
-        IntegratePool(this, &g_PoolBeam, dt);
-        return GR_OK;
-    }
-
     // The sphere around one ring has half the ring's width as radius.
     // Retail: 0x062050c0
     Genresult DACOM_API CFLBeamAppearance::GetBoundingSphere(BoundingSphere* outSphere)
@@ -132,62 +98,6 @@ namespace AlchemyImpl
             return EvalRamp(m_Descriptor->TexFrameRamp, lifeShare) *
                    EvalRamp(m_Descriptor->PrimarySizeRamp, lifeShare) * scale * 0.5;
         });
-    }
-
-    // The basic draw's shape on batch list 3 and the beam draw context; the tail is the
-    // same sequence as EndBatchedDraw.
-    // Retail: 0x06205620
-    Genresult DACOM_API CFLBeamAppearance::DrawOrEnqueue()
-    {
-        if (GetFirstInstanceParticle() == nullptr)
-            return GR_OK;
-
-        if (g_Defaults.UseMaterialBatcher)
-        {
-            EnqueueAppearanceToList(BATCH_LIST_BEAM, this);
-            return GR_OK;
-        }
-
-        unsigned long vertCount = 0;
-        unsigned long indexCount = 0;
-        GetQueuedVertCount(&vertCount);
-        GetQueuedIndexCount(&indexCount);
-        if (!g_BeamDrawContext.Begin(D3DPT_TRIANGLELIST, vertCount, indexCount))
-            return GR_OK;
-
-        FillRibbon();
-
-        if (g_BeamDrawContext.End() == 0)
-            return GR_OK;
-        ++g_DrawCounters[DRAW_COUNTER_BATCHES];
-        ApplyDrawState();
-        g_BeamDrawContext.Draw();
-        return GR_OK;
-    }
-
-    // Retail: 0x062069c0
-    Genresult DACOM_API CFLBeamAppearance::BeginBatchedDraw(unsigned long verts,
-                                                           unsigned long indices)
-    {
-        return g_BeamDrawContext.Begin(D3DPT_TRIANGLELIST, verts, indices) ? GR_OK : GR_GENERIC;
-    }
-
-    // Retail: 0x062069e0
-    Genresult DACOM_API CFLBeamAppearance::EndBatchedDraw()
-    {
-        if (g_BeamDrawContext.End() == 0)
-            return GR_OK;
-        ++g_DrawCounters[DRAW_COUNTER_BATCHES];
-        ApplyDrawState();
-        g_BeamDrawContext.Draw();
-        return GR_OK;
-    }
-
-    // Retail: 0x06206a20
-    Genresult DACOM_API CFLBeamAppearance::FillBatchedGeometry()
-    {
-        FillRibbon();
-        return GR_OK;
     }
 
     // One ring per particle plus one for the cap (APP_FLAG_BEAM_DUPE_FIRST_PARTICLE).
@@ -288,7 +198,7 @@ namespace AlchemyImpl
     // Both rails are always built. The UVs are m_Texture's frame, read without the
     // APP_FLAG_FLIP_TEX_U / V flips.
     // Retail: 0x06205720
-    void CFLBeamAppearance::FillRibbon()
+    void CFLBeamAppearance::FillGeometry()
     {
         ++g_DrawCounters[DRAW_COUNTER_BEAM];
 

@@ -1,5 +1,4 @@
-// CFXPerpAppearance: the quad perpendicular to each particle's velocity, its update, spawn,
-// bounds, draw and batch slots.
+// CFXPerpAppearance: the quad perpendicular to each particle's velocity, its spawn and bounds.
 // Declared in FXPerpAppearance.h.
 //
 // Retail: alchemy.dll.
@@ -8,8 +7,6 @@
 #include "AlDrawContext.h"
 
 #include "Shared.h"
-#include "Render/ICamera.h"
-#include "X86Math/X86Math.h"
 
 #include <cmath>
 #include <new>
@@ -60,50 +57,9 @@ namespace AlchemyImpl
     {
     }
 
-    // Retail: 0x06232b00
-    void CFXPerpAppearance::CreatePropertySet()
+    CFXBillboardAppearance* CFXPerpAppearance::NewNode() const
     {
-        AdoptBillboardSet(&BuildPerpDescriptorRamps);
-    }
-
-    // As basic's, four vertices per particle.
-    // Retail: 0x06235b90
-    Genresult DACOM_API CFXPerpAppearance::GetQueuedVertCount(unsigned long* out)
-    {
-        *out = m_LiveInstanceCount * QUAD_VERTEX_COUNT;
-        return GR_OK;
-    }
-
-    // Six indices per particle.
-    // Retail: 0x06235bb0
-    Genresult DACOM_API CFXPerpAppearance::GetQueuedIndexCount(unsigned long* out)
-    {
-        *out = m_LiveInstanceCount * QUAD_INDEX_COUNT;
-        return GR_OK;
-    }
-
-    // The clone shares the prototype's billboard descriptor.
-    // Retail: 0x06232a00
-    Genresult DACOM_API CFXPerpAppearance::CloneNode(IDAComponent** out)
-    {
-        CFXPerpAppearance* const node = new (std::nothrow) CFXPerpAppearance(m_PrimaryIID, m_FactoryName);
-        // The allocation fails when memory is exhausted.
-        if (node == nullptr)
-            return GR_OUT_OF_MEMORY;
-        node->InitAppearanceFromArchetype(this);
-        node->m_Descriptor = m_Descriptor;
-        *out = node;
-        return GR_OK;
-    }
-
-    // Update the texture frame, then apply fields before advancing the particles.
-    // Retail: 0x06233040
-    Genresult DACOM_API CFXPerpAppearance::UpdateNode(float dt)
-    {
-        UpdateSpriteTexture(dt, &CAppearanceRampDescriptor::AxisOverrideRamp);
-        ApplyFieldsToPool(this, false);
-        IntegratePool(this, &g_PoolPerp, dt);
-        return GR_OK;
+        return new (std::nothrow) CFXPerpAppearance(m_PrimaryIID, m_FactoryName);
     }
 
     // Retail: 0x06232cc0
@@ -130,70 +86,6 @@ namespace AlchemyImpl
                             offset.z * offset.z <= PERP_AXIS_PARALLEL_EPSILON;
         static_cast<PooledPerpParticle*>(m_InstanceListTail)->Axis =
             alongX ? Vector{0.0f, 0.0f, 1.0f} : Vector{1.0f, 0.0f, 0.0f};
-        return GR_OK;
-    }
-
-    // The basic draw's shape, with batch list 2, g_PerpDrawContext and FillGeometry.
-    // Returns GR_OK on every path.
-    // Retail: 0x06233170
-    Genresult DACOM_API CFXPerpAppearance::DrawOrEnqueue()
-    {
-        if (m_InstanceListHead == nullptr)
-            return GR_OK;
-
-        if (g_Defaults.UseMaterialBatcher)
-        {
-            EnqueueAppearanceToList(BATCH_LIST_PERP, this);
-            return GR_OK;
-        }
-
-        unsigned long vertCount = 0;
-        unsigned long indexCount = 0;
-        GetQueuedVertCount(&vertCount);
-        GetQueuedIndexCount(&indexCount);
-        if (!g_PerpDrawContext.Begin(D3DPT_TRIANGLELIST, vertCount, indexCount))
-            return GR_OK;
-
-        FillGeometry();
-
-        // The rest is the same sequence as EndBatchedDraw.
-        EndBatchedDraw();
-        return GR_OK;
-    }
-
-    // Retail: 0x06235a40
-    Genresult DACOM_API CFXPerpAppearance::BeginBatchedDraw(unsigned long verts,
-                                                          unsigned long indices)
-    {
-        return g_PerpDrawContext.Begin(D3DPT_TRIANGLELIST, verts, indices) ? GR_OK : GR_GENERIC;
-    }
-
-    // The fill wrote node-local vertices, so the modelview is camera * node. The immediate
-    // draw runs the same sequence.
-    // Retail: 0x06235a60
-    Genresult DACOM_API CFXPerpAppearance::EndBatchedDraw()
-    {
-        if (g_PerpDrawContext.End() == 0)
-            return GR_OK;
-        ++g_DrawCounters[DRAW_COUNTER_BATCHES];
-
-        g_RenderPipeline->SetRenderState(D3DRS_SRCBLEND, (int)m_Descriptor->BlendInfo[0]);
-        g_RenderPipeline->SetRenderState(D3DRS_DESTBLEND, (int)m_Descriptor->BlendInfo[1]);
-
-        RpTextureHandle* const frameTexture = m_Texture.GetFrame().Handle;
-        g_RenderPipeline->SetTextureStageTexture(0, frameTexture);
-
-        Transform viewWorld = MultiplyTransforms(*g_DrawCookie->GetViewTransform(), m_NodeWorldXform);
-        g_RenderPipeline->SetModelview(&viewWorld);
-
-        g_PerpDrawContext.Draw();
-        return GR_OK;
-    }
-
-    // Retail: 0x06235b40
-    Genresult DACOM_API CFXPerpAppearance::FillBatchedGeometry()
-    {
-        FillGeometry();
         return GR_OK;
     }
 
