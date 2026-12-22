@@ -414,8 +414,8 @@ CShipViewControl::CShipViewControl()
 // Retail: 0x00583c30
 CShipViewControl::~CShipViewControl()
 {
-    for (size_t index = 0; index < m_MountHolders.size(); ++index)
-        DeleteMountHolder(m_MountHolders[index]);
+    for (CClientMeshHolder* const holder : m_MountHolders)
+        DeleteMountHolder(holder);
     m_MountHolders.clear();
 
     for (int index = 0; index < m_LightCount; ++index)
@@ -859,8 +859,8 @@ void CShipViewControl::LoadEquipment(EquipDescList const* list)
     m_Visuals->AttachAll(&m_Equipment);
 
     // One mountpoint marker per hardpoint.
-    for (size_t holderIndex = 0; holderIndex < m_MountHolders.size(); ++holderIndex)
-        DeleteMountHolder(m_MountHolders[holderIndex]);
+    for (CClientMeshHolder* const holder : m_MountHolders)
+        DeleteMountHolder(holder);
     m_MountHolders.clear();
     int const count = m_Visuals->GetCount();
     if (m_MountHolders.capacity() < (size_t)(count < 0 ? 0 : count))
@@ -1340,9 +1340,9 @@ void CShipViewControl::ComputeScreenRect(Vector const* position, bool setCamera)
 // Retail: 0x00586510
 bool CShipViewControl::HasHPType(int hpType) const
 {
-    for (size_t index = 0; index < m_HPTypes.size(); ++index)
+    for (int const type : m_HPTypes)
     {
-        if (m_HPTypes[index] == hpType)
+        if (type == hpType)
             return true;
     }
     return false;
@@ -1371,9 +1371,9 @@ void CShipViewControl::CollectHPTypes(char const* hpName)
 // Retail: 0x00586800
 bool CShipViewControl::HasHPTypeGroup(ShipViewHPGroup group) const
 {
-    for (size_t index = 0; index < m_HPTypes.size(); ++index)
+    for (int const type : m_HPTypes)
     {
-        if (HPTypeGroup(m_HPTypes[index]) == group)
+        if (HPTypeGroup(type) == group)
             return true;
     }
     return false;
@@ -1412,9 +1412,9 @@ int CShipViewControl::FindCaptionRow() const
     for (int row = 0; row < HP_CAPTION_COUNT; ++row)
     {
         int const rowType = SHIP_VIEW_HP_TYPE_CAPTIONS[row].HPType;
-        for (size_t typeIndex = 0; typeIndex < m_HPTypes.size(); ++typeIndex)
+        for (int const type : m_HPTypes)
         {
-            if (rowType == m_HPTypes[typeIndex] && rowType > bestType)
+            if (rowType == type && rowType > bestType)
             {
                 bestType = rowType;
                 bestRow = row;

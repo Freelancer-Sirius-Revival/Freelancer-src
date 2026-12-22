@@ -393,15 +393,15 @@ void CUITable::Draw()
     Win3DVertex3f(0.0f, -m_Height, 0.0f);
     Win3DEnd();
     Win3DBegin(WIN3D_LINES);
-    for (unsigned i = 0; i < m_RowEdges.size(); ++i)
+    for (float const edge : m_RowEdges)
     {
-        Win3DVertex3f(0.0f, m_RowEdges[i], 0.0f);
-        Win3DVertex3f(m_Width, m_RowEdges[i], 0.0f);
+        Win3DVertex3f(0.0f, edge, 0.0f);
+        Win3DVertex3f(m_Width, edge, 0.0f);
     }
-    for (unsigned i = 0; i < m_ColumnEdges.size(); ++i)
+    for (float const edge : m_ColumnEdges)
     {
-        Win3DVertex3f(m_ColumnEdges[i], 0.0f, 0.0f);
-        Win3DVertex3f(m_ColumnEdges[i], -m_Height, 0.0f);
+        Win3DVertex3f(edge, 0.0f, 0.0f);
+        Win3DVertex3f(edge, -m_Height, 0.0f);
     }
     Win3DEnd();
 }

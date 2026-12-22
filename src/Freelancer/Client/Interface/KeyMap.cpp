@@ -90,10 +90,10 @@ namespace
     // The first KeyCmd in list order with this id.
     KeyCmd* FindKeyCmdByNicknameID(unsigned nicknameID)
     {
-        for (std::list<KeyCmd>::iterator it = s_KeyCmds.begin(); it != s_KeyCmds.end(); ++it)
+        for (KeyCmd& cmd : s_KeyCmds)
         {
-            if (it->NicknameID == nicknameID)
-                return &*it;
+            if (cmd.NicknameID == nicknameID)
+                return &cmd;
         }
         return nullptr;
     }
@@ -318,8 +318,8 @@ bool LoadUserKeyMapINI(char const* path)
     if (!reader.ReadHeader() || !reader.IsHeader("KeyMap=1.1"))
         return false;
 
-    for (std::list<KeyCmd>::iterator it = s_KeyCmds.begin(); it != s_KeyCmds.end(); ++it)
-        it->Bindings.clear();
+    for (KeyCmd& cmd : s_KeyCmds)
+        cmd.Bindings.clear();
 
     // Per [KeyCmd] section, "nickname" selects the existing KeyCmd
     // (the first with that id, or none) and every later "key" is appended to it while one is
@@ -364,24 +364,21 @@ bool SaveUserKeyMapINI(char const* fullPath)
     fprintf(file, "; Freelancer - User Key Commands\n");
     fprintf(file, "\n[KeyMap=1.1]\n");
 
-    for (std::list<KeyCmd>::iterator it = s_KeyCmds.begin(); it != s_KeyCmds.end(); ++it)
+    for (KeyCmd& cmd : s_KeyCmds)
     {
-        KeyCmd* const cmd = &*it;
-        if (cmd->Bindings.empty())
+        if (cmd.Bindings.empty())
             continue;
-        if (cmd->NicknameID == 0)
+        if (cmd.NicknameID == 0)
             continue;
 
-        char const* nick = (cmd->NicknameID < KEY_CMD_NICKNAME_COUNT)
-                               ? KEY_CMD_NICKNAMES[cmd->NicknameID]
+        char const* nick = (cmd.NicknameID < KEY_CMD_NICKNAME_COUNT)
+                               ? KEY_CMD_NICKNAMES[cmd.NicknameID]
                                : "USER_NONE";
         fprintf(file, "\n[KeyCmd]\n");
         fprintf(file, "nickname = %s\n", nick);
 
-        unsigned bindIndex = 0;
-        for (; bindIndex < cmd->Bindings.size(); ++bindIndex)
+        for (KeyBinding const& binding : cmd.Bindings)
         {
-            KeyBinding const& binding = cmd->Bindings[bindIndex];
             fprintf(file, "key = %d", binding.VirtualKey);
             if (binding.Modifiers == KEY_MOD_SHIFT)
                 fprintf(file, ",SHIFT\n");
@@ -437,16 +434,15 @@ KeyCmd* FindKeyCmdByNickname(char const* nickname)
 bool KeyMapFindCommandBinding(unsigned nicknameID, KeyBindingLookup* out, unsigned bindingIndex)
 {
     // Every command with this id writes out->NicknameID.
-    for (std::list<KeyCmd>::iterator it = s_KeyCmds.begin(); it != s_KeyCmds.end(); ++it)
+    for (KeyCmd& cmd : s_KeyCmds)
     {
-        KeyCmd* const cmd = &*it;
-        if (cmd->NicknameID != nicknameID)
+        if (cmd.NicknameID != nicknameID)
             continue;
         out->NicknameID = nicknameID;
-        if (bindingIndex < cmd->Bindings.size())
+        if (bindingIndex < cmd.Bindings.size())
         {
-            out->VirtualKey = cmd->Bindings[bindingIndex].VirtualKey;
-            out->Modifiers = cmd->Bindings[bindingIndex].Modifiers;
+            out->VirtualKey = cmd.Bindings[bindingIndex].VirtualKey;
+            out->Modifiers = cmd.Bindings[bindingIndex].Modifiers;
             return true;
         }
     }
@@ -528,11 +524,10 @@ bool UpdateKeyCmdBinding(unsigned nicknameID, int newVirtualKey, unsigned newMod
 KeyMapGroup* FindKeyMapGroup(char const* groupNickname)
 {
     // An unset nickname reads as "".
-    for (std::list<KeyMapGroup>::iterator it = s_KeyMapGroups.begin(); it != s_KeyMapGroups.end();
-         ++it)
+    for (KeyMapGroup& group : s_KeyMapGroups)
     {
-        if (_stricmp(it->Nickname.c_str(), groupNickname) == 0)
-            return &*it;
+        if (_stricmp(group.Nickname.c_str(), groupNickname) == 0)
+            return &group;
     }
     return nullptr;
 }
@@ -790,10 +785,9 @@ bool RegisterAcceleratorGroup(char const* groupNickname)
         return false;
     }
 
-    for (std::list<KeyMapGroup*>::iterator it = s_ActiveGroups.begin();
-         it != s_ActiveGroups.end(); ++it)
+    for (KeyMapGroup* const active : s_ActiveGroups)
     {
-        if (*it == group)
+        if (active == group)
             return true;
     }
     // The newest group sits at the front and every walker goes front to back, so the most
@@ -979,14 +973,10 @@ bool KeyMapFindActiveBinding(unsigned nicknameID, KeyBindingLookup* out)
 {
     // A command with the id writes out->NicknameID even when it has no binding. Nothing is
     // null-tested.
-    for (std::list<KeyMapGroup*>::iterator groupIt = s_ActiveGroups.begin();
-         groupIt != s_ActiveGroups.end(); ++groupIt)
+    for (KeyMapGroup* const group : s_ActiveGroups)
     {
-        KeyMapGroup* const group = *groupIt;
-        for (std::list<KeyCmd*>::iterator cmdIt = group->Commands.begin();
-             cmdIt != group->Commands.end(); ++cmdIt)
+        for (KeyCmd* const cmd : group->Commands)
         {
-            KeyCmd* const cmd = *cmdIt;
             if (cmd->NicknameID != nicknameID)
                 continue;
             out->NicknameID = nicknameID;
@@ -1011,11 +1001,8 @@ bool KeyMapIsCommandHeld(unsigned nicknameID)
     if (cmd == nullptr)
         return false;
 
-    unsigned index = 0;
-    for (; index < cmd->Bindings.size(); ++index)
+    for (KeyBinding const& binding : cmd->Bindings)
     {
-        KeyBinding const& binding = cmd->Bindings[index];
-
         // Re-read for every binding.
         unsigned const modifiers = KeyMapGetModifierState();
         if ((modifiers & binding.Modifiers) != binding.Modifiers)

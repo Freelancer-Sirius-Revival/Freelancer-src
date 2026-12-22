@@ -206,9 +206,8 @@ bool HUDDispatchCommand(unsigned msgID, HUDDispatchMode mode)
     // buffer; handlers past the 32nd of an id are left out.
     CEventHandler* collected[32];
     int count = 0;
-    for (size_t index = 0; index < registry.size(); ++index)
+    for (HUDCmdRegEntry const& entry : registry)
     {
-        HUDCmdRegEntry const& entry = registry[index];
         if (entry.MsgID != msgID)
             continue;
         if (mode == HUD_DISPATCH_KEY && s_HUDCmdMode1Filter != nullptr &&

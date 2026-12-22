@@ -591,9 +591,8 @@ void CUIScroll::Update()
     Vector ray;
     Win3DGetMouseRay(&ray);
     Vector const local = RayToLocal(&ray);
-    for (size_t index = 0; index < m_HitRects.size(); ++index)
+    for (ScrollHitRect* const rect : m_HitRects)
     {
-        ScrollHitRect* const rect = m_HitRects[index];
         rect->Hot = ScrollRectContains(*rect, local.x, local.y);
     }
     if (m_Dragging)

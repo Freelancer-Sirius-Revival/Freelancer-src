@@ -330,10 +330,9 @@ void CPageCharacterCreate::ShowSelection(bool withCostume)
     m_BaseCostume->SetCostume(pilot->Body.c_str());
 
     EngineCharacterBody& body = m_BaseCostume->Body;
-    for (std::vector<std::string>::const_iterator it = pilot->BodyAnims.begin();
-         it != pilot->BodyAnims.end(); ++it)
+    for (std::string const& animation : pilot->BodyAnims)
     {
-        body.PlayAnimation(it->c_str(), 0, 0.0f, 1.0f, 2);
+        body.PlayAnimation(animation.c_str(), 0, 0.0f, 1.0f, 2);
     }
 
     // BODY_SETTLE_SECONDS of animation in steps of at most MAX_ANIMATION_STEP_SECONDS (that
@@ -352,10 +351,9 @@ void CPageCharacterCreate::ShowSelection(bool withCostume)
 
     body.StopAnimations();
 
-    for (std::vector<std::string>::const_iterator it = pilot->BodyAnims.begin();
-         it != pilot->BodyAnims.end(); ++it)
+    for (std::string const& animation : pilot->BodyAnims)
     {
-        body.PlayAnimation(it->c_str(), 0, 0.0f, 1.0f, 2);
+        body.PlayAnimation(animation.c_str(), 0, 0.0f, 1.0f, 2);
     }
 }
 

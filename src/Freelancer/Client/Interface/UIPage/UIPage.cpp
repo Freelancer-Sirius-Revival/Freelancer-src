@@ -92,10 +92,9 @@ namespace UIPage
     // Retail: 0x00591510
     CPage::~CPage()
     {
-        for (std::map<std::string, CWin3D*>::iterator it = m_Widgets.begin();
-             it != m_Widgets.end(); ++it)
+        for (auto& [name, widget] : m_Widgets)
         {
-            delete it->second;
+            delete widget;
         }
         m_Widgets.clear();
     }

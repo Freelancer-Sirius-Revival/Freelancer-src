@@ -287,10 +287,9 @@ void UIPageDesc::PublishEntries()
         static_cast<UIWidgetEntry**>(TrackedNew((count + 1) * sizeof(UIWidgetEntry*)));
     m_Data.Entries = array;
     unsigned index = 0;
-    for (std::list<UIWidgetEntry*>::iterator it = m_EntryList.begin(); it != m_EntryList.end();
-         ++it)
+    for (UIWidgetEntry* const entry : m_EntryList)
     {
-        array[index] = *it;
+        array[index] = entry;
         ++index;
     }
     array[index] = nullptr;

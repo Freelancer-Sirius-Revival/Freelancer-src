@@ -588,9 +588,9 @@ void CUIFastTable::SetTipMode(UITableTipMode mode)
 
     // Every record a copy of the reset prototype, keyed this + 1 + index.
     int key = (int)reinterpret_cast<intptr_t>(this) + 1;
-    for (std::vector<UIFastTableTip>::iterator it = m_Tips.begin(); it != m_Tips.end(); ++it)
+    for (UIFastTableTip& tip : m_Tips)
     {
-        it->Info.IDs = key;
+        tip.Info.IDs = key;
         ++key;
     }
 }
