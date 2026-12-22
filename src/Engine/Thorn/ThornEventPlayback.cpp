@@ -751,7 +751,8 @@ bool CThornIKEvent::Start(ThornScene& scene, int timeMs)
     if (primary == nullptr)
         return false;
     CThornEntity** secondaryEntry = scene.FindEntityEntry(m_SecondaryIndex);
-    if (secondaryEntry == nullptr || primary->GetIkControl() == nullptr)
+    if (secondaryEntry == nullptr || primary->GetIkControl() == nullptr ||
+        m_Desc.EndEffector == nullptr)
         return false;
     Vector pos;
     Matrix orient;

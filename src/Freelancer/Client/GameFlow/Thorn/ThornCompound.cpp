@@ -181,49 +181,34 @@ Genresult DACOM_API CThornCompound::DisconnectHardpoints(ThornConnectEventDesc c
 Genresult DACOM_API CThornCompound::GetHardpointXform(int targetType, char const* name,
                                                       Transform* out)
 {
-    if (targetType != THORN_TARGET_ROOT)
+    if (targetType == THORN_TARGET_HARDPOINT)
     {
-        if (targetType == THORN_TARGET_PART)
-        {
-            if (_stricmp(name, "root") != 0 && _stricmp(name, "") != 0)
-            {
-                if (name == nullptr || name[0] != '\0')
-                {
-                    g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", __FILE__, __LINE__,
-                          "Thorn requested a sub_part for which the implementation is not written");
-                    return GR_OK;
-                }
-                g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", __FILE__, __LINE__,
-                      "Petal bug:  Script wants target_type = PART with target_name = <null>\n");
-                return GR_OK;
-            }
-        }
-        else if (targetType == THORN_TARGET_HARDPOINT)
-        {
-            int const index = m_Hardpoints.FindName(name);
-            if (index == NO_HARDPOINT)
-                return GR_GENERIC;
-            long const hpInstance = m_Hardpoints.GetInstance(index);
-            HardpointInfo const info = m_Hardpoints.GetInfo(index);
-            Vector const instPos = *DALib::g_Engine->GetInstancePosition(hpInstance);
-            Matrix const instOrient = *DALib::g_Engine->GetInstanceOrientation(hpInstance);
+        int const index = m_Hardpoints.FindName(name);
+        if (index == NO_HARDPOINT)
+            return GR_GENERIC;
+        long const hpInstance = m_Hardpoints.GetInstance(index);
+        HardpointInfo const info = m_Hardpoints.GetInfo(index);
+        Vector const instPos = *DALib::g_Engine->GetInstancePosition(hpInstance);
+        Matrix const instOrient = *DALib::g_Engine->GetInstanceOrientation(hpInstance);
 
-            Vector const rotated = RotateVector(instOrient, info.Position);
-            Vector world;
-            world.x = rotated.x + instPos.x;
-            world.y = rotated.y + instPos.y;
-            world.z = rotated.z + instPos.z;
-            Matrix const product = MultiplyMatrices(instOrient, info.Orient);
-            out->translation = world;
-            out->rotation = product;
-            return GR_OK;
-        }
-        else
-        {
-            g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", __FILE__, __LINE__,
-                  "Thorn requested a sub_part for which the implementation is not written");
-            return GR_OK;
-        }
+        Vector const rotated = RotateVector(instOrient, info.Position);
+        Vector world;
+        world.x = rotated.x + instPos.x;
+        world.y = rotated.y + instPos.y;
+        world.z = rotated.z + instPos.z;
+        Matrix const product = MultiplyMatrices(instOrient, info.Orient);
+        out->translation = world;
+        out->rotation = product;
+        return GR_OK;
+    }
+
+    bool const isRootPart = targetType == THORN_TARGET_PART &&
+                            (name[0] == '\0' || _stricmp(name, "root") == 0);
+    if (targetType != THORN_TARGET_ROOT && !isRootPart)
+    {
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", __FILE__, __LINE__,
+              "Thorn requested a sub_part for which the implementation is not written");
+        return GR_OK;
     }
 
     if (m_Instance == INVALID_INSTANCE_INDEX)
