@@ -18,6 +18,7 @@
 
 #include "Interface/Controls/ButtonMover.h"
 #include "Common/Graphics/MeshHolder.h"
+#include "Common/Fuse.h" // std::vector<unsigned short>, which Common.dll exports
 #include "Common/Universe.h"
 #include "Interface/EventHandler.h"
 #include "Space/Cameras/SpaceCamera.h"
@@ -157,9 +158,7 @@ struct NavMapBaseEntry
     int SystemIndex;
 };
 
-// One jump link of the universe view (AddJumpLink). Held by pointer in CNNNavMap::m_JumpLinks;
-// BuildJumpLinks empties the list without freeing them (only view switches and the destructor
-// free what is left).
+// One jump link of the universe view (AddJumpLink).
 struct NavMapJumpLink
 {
     NavMapItem* From;
@@ -525,7 +524,7 @@ private:
     CWinControl* m_SelectObjectButton;      // "NavMapSelectObjectButton"
     CWinControl* m_ShipButton;              // "NavMapShipButton"
     CWinControl* m_CloseButton;             // "NavMapCloseButton"
-    std::list<NavMapJumpLink*> m_JumpLinks;
+    std::vector<NavMapJumpLink> m_JumpLinks;
     // Set by the teleport button ([Developer] nav_map_teleport) and shown by
     // "NavMapDebugText" ("TELEPORT TO?"). While set, the next left release on the map in a
     // system view teleports the player ship to the cursor (TeleportPlayerTo); that release, a
@@ -665,17 +664,9 @@ private:
                                             // GetPlayerWaypointCount
     CSpaceCamera m_Camera;
     // BuildTradeLanes' trade lane mesh (FVF 0x142 {pos, diffuse, uv}) and the view it was
-    // built for; DrawTradeLanes draws it through g_NavMapBufferHandles[2]. The ctor allocates
-    // both for TRADE_LANE_INITIAL_SEGMENTS (the indices twice over); BuildTradeLanes reallocates
-    // them for a system with more.
-    static constexpr int TRADE_LANE_VERTICES_PER_SEGMENT = 8;
-    static constexpr int TRADE_LANE_INDICES_PER_SEGMENT = 12;
-    static constexpr int TRADE_LANE_INITIAL_SEGMENTS = 128;
-    NavMapTexVertex* m_TradeLaneVertices;
-    unsigned short* m_TradeLaneIndices;
-    int m_TradeLaneCapacity;                // the segments both buffers hold
-    int m_TradeLaneVertexCount;             // ctor 0
-    int m_TradeLaneIndexCount;              // ctor 0
+    // built for; DrawTradeLanes draws it through g_NavMapBufferHandles[2].
+    std::vector<NavMapTexVertex> m_TradeLaneVertices;
+    std::vector<unsigned short> m_TradeLaneIndices;
     unsigned m_TradeLaneVBOffset;           // CopyVertices' out offset (DrawTradeLanes)
     Vector m_TradeLaneCachePan;             // ctor zero; m_PanOffset when built
     float m_TradeLaneCacheZoom;             // ctor -1.0f; m_ZoomScale when built
@@ -687,16 +678,14 @@ private:
     static constexpr int TERRAIN_VERTEX_CAPACITY = 0x600;
     static constexpr int TERRAIN_INDEX_CAPACITY = 0x1200;
     static constexpr int TERRAIN_PATCHES = 16;
-    NavMapTexVertex* m_TerrainVertices;     // TERRAIN_VERTEX_CAPACITY vertices
-    unsigned short* m_TerrainIndices;       // TERRAIN_INDEX_CAPACITY indices
-    int m_TerrainVertexCount;               // ctor 0
+    std::vector<NavMapTexVertex> m_TerrainVertices; // at most TERRAIN_VERTEX_CAPACITY
+    std::vector<unsigned short> m_TerrainIndices; // at most TERRAIN_INDEX_CAPACITY
     int m_TerrainMinIndex[TERRAIN_PATCHES];  // a patch's first vertex
     int m_TerrainNumVertices[TERRAIN_PATCHES]; // its vertex count
     int m_TerrainStartIndex[TERRAIN_PATCHES]; // its first index
     int m_TerrainPatchIndexCount[TERRAIN_PATCHES]; // its index count
     TerrainShape m_TerrainPatchShape[TERRAIN_PATCHES]; // its m_TerrainShapes index
     int m_TerrainPatchCount;
-    int m_TerrainIndexCount;                // ctor 0
     // The interval at which BuildTerrainPatches and BuildZoneShading count their zones again
     // while the view stays; a timer set to it counts at the next build.
     static constexpr float ZONE_RECHECK_SECONDS = 1.0f;
@@ -710,11 +699,8 @@ private:
     // BuildZoneShading's zone shading (FVF 0x42 {pos, diffuse}) and the view / filter it was
     // built for; DrawZoneShading draws it through g_NavMapBufferHandles[1].
     static constexpr int SHADE_VERTEX_CAPACITY = 6000;
-    static constexpr int SHADE_INDEX_CAPACITY = 3 * SHADE_VERTEX_CAPACITY;
-    NavMapColorVertex* m_ShadeVertices;     // SHADE_VERTEX_CAPACITY vertices
-    unsigned short* m_ShadeIndices;         // SHADE_INDEX_CAPACITY indices
-    int m_ShadeVertexCount;                 // ctor 0
-    int m_ShadeIndexCount;                  // ctor 0
+    std::vector<NavMapColorVertex> m_ShadeVertices; // fewer than SHADE_VERTEX_CAPACITY
+    std::vector<unsigned short> m_ShadeIndices;
     float m_ShadeCachePan[3];               // ctor zero
     float m_ShadeCacheZoom;                 // ctor -1.0f
     unsigned m_ShadeCacheSystem;            // ctor 0

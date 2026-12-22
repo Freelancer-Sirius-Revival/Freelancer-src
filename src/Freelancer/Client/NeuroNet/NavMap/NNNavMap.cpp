@@ -573,28 +573,9 @@ CNNNavMap::CNNNavMap()
                                         reinterpret_cast<unsigned char*>(&zero), sizeof(zero));
     }
 
-    m_TradeLaneVertices = static_cast<NavMapTexVertex*>(operator new(
-        TRADE_LANE_INITIAL_SEGMENTS * TRADE_LANE_VERTICES_PER_SEGMENT * sizeof(NavMapTexVertex)));
-    m_TradeLaneIndices = static_cast<unsigned short*>(operator new(
-        2 * TRADE_LANE_INITIAL_SEGMENTS * TRADE_LANE_INDICES_PER_SEGMENT * sizeof(unsigned short)));
-    m_TradeLaneCapacity = TRADE_LANE_INITIAL_SEGMENTS;
-    m_TradeLaneVertexCount = 0;
-    m_TradeLaneIndexCount = 0;
-    m_TerrainVertices = static_cast<NavMapTexVertex*>(
-        operator new(TERRAIN_VERTEX_CAPACITY * sizeof(NavMapTexVertex)));
-    m_TerrainIndices = static_cast<unsigned short*>(
-        operator new(TERRAIN_INDEX_CAPACITY * sizeof(unsigned short)));
-    m_TerrainVertexCount = 0;
-    m_TerrainIndexCount = 0;
     m_TerrainZoneCount = 0;
     m_ShadeZoneCount = 0;
     m_TerrainRecheckTimer = ZONE_RECHECK_SECONDS;
-    m_ShadeVertices = static_cast<NavMapColorVertex*>(
-        operator new(SHADE_VERTEX_CAPACITY * sizeof(NavMapColorVertex)));
-    m_ShadeIndices = static_cast<unsigned short*>(
-        operator new(SHADE_INDEX_CAPACITY * sizeof(unsigned short)));
-    m_ShadeVertexCount = 0;
-    m_ShadeIndexCount = 0;
     m_ShadeRecheckTimer = ZONE_RECHECK_SECONDS;
 
     // The pipeline interfaces, once per process.
@@ -621,17 +602,10 @@ CNNNavMap::CNNNavMap()
     m_BaseListByBase = true;
 }
 
-// Free the remaining links and items and release the shared drawing interfaces.
+// Free the remaining items and release the shared drawing interfaces.
 // Retail: 0x0048e650
 CNNNavMap::~CNNNavMap()
 {
-    operator delete(m_TerrainVertices);
-    operator delete(m_TerrainIndices);
-    operator delete(m_ShadeVertices);
-    operator delete(m_ShadeIndices);
-    operator delete(m_TradeLaneVertices);
-    operator delete(m_TradeLaneIndices);
-
     if (m_ZoomedMapMesh.EngineInstance != INVALID_INSTANCE_INDEX)
         m_ZoomedMapMesh.ReleaseWithAnim();
     if (m_ZoomedViewMapMesh.EngineInstance != INVALID_INSTANCE_INDEX)
@@ -646,14 +620,6 @@ CNNNavMap::~CNNNavMap()
     // The digit holders are released unconditionally.
     for (int index = 0; index < DIGIT_MESHES; ++index)
         m_DigitMeshes[index].ReleaseWithAnim();
-
-    // Free links still attached to this view before deleting their endpoints.
-    while (!m_JumpLinks.empty())
-    {
-        NavMapJumpLink* const link = m_JumpLinks.front();
-        operator delete(link);
-        m_JumpLinks.pop_front();
-    }
 
     while (!m_Items.empty())
     {

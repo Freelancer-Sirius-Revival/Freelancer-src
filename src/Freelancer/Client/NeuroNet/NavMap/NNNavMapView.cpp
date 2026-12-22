@@ -266,13 +266,7 @@ void CNNNavMap::EnterSystemView()
     m_ViewMode = NAV_MAP_VIEW_SYSTEM;
     m_CachedBaseID = NO_CACHED_BASE;
 
-    // The jump links, their records freed.
-    while (!m_JumpLinks.empty())
-    {
-        NavMapJumpLink* const link = m_JumpLinks.front();
-        operator delete(link);
-        m_JumpLinks.pop_front();
-    }
+    m_JumpLinks.clear();
 
     // Every item, deleted when not null.
     while (!m_Items.empty())
@@ -359,13 +353,8 @@ void CNNNavMap::EnterUniverseView()
     else if (g_NavMapFilterMode == NAV_MAP_FILTER_INFO_CARD)
         SetFilterMode(m_FilterModeBeforeInfoCard);
 
-    // The jump links (records freed) and the items.
-    while (!m_JumpLinks.empty())
-    {
-        NavMapJumpLink* const link = m_JumpLinks.front();
-        operator delete(link);
-        m_JumpLinks.pop_front();
-    }
+    // The jump links and the items.
+    m_JumpLinks.clear();
     while (!m_Items.empty())
     {
         NavMapItem* const item = m_Items.front();

@@ -97,13 +97,7 @@ void CNNNavMap::BuildJumpLinks()
     if (m_ViewMode != NAV_MAP_VIEW_UNIVERSE)
         return;
 
-    // The old links, their records freed.
-    while (!m_JumpLinks.empty())
-    {
-        NavMapJumpLink* const link = m_JumpLinks.front();
-        operator delete(link);
-        m_JumpLinks.pop_front();
-    }
+    m_JumpLinks.clear();
 
     for (std::list<NavMapItem*>::iterator it = m_Items.begin(); it != m_Items.end(); ++it)
     {
@@ -155,26 +149,20 @@ bool CNNNavMap::IsSystemOnBestPath(Universe::ISystem const* system)
 void CNNNavMap::AddJumpLink(NavMapItem* from, NavMapItem* to)
 {
     // A link in either direction is there already: nothing to add.
-    for (std::list<NavMapJumpLink*>::iterator it = m_JumpLinks.begin(); it != m_JumpLinks.end();
-         ++it)
+    for (NavMapJumpLink const& existing : m_JumpLinks)
     {
-        NavMapJumpLink* const existing = *it;
-        if ((existing->From == from && existing->To == to) ||
-            (existing->From == to && existing->To == from))
+        if ((existing.From == from && existing.To == to) ||
+            (existing.From == to && existing.To == from))
         {
             return;
         }
     }
 
-    NavMapJumpLink* const link = static_cast<NavMapJumpLink*>(operator new(sizeof(NavMapJumpLink)));
-    link->From = from;
-    link->To = to;
-    link->Kind = NAV_MAP_LINK_PLAIN;
-
+    NavMapJumpLink link = {from, to, NAV_MAP_LINK_PLAIN};
     if (IsSystemOnBestPath(from->System) && IsSystemOnBestPath(to->System))
-        link->Kind = NAV_MAP_LINK_BEST_PATH;
+        link.Kind = NAV_MAP_LINK_BEST_PATH;
     else if (IsSystemOnPlayerRoute(from->System) && IsSystemOnPlayerRoute(to->System))
-        link->Kind = NAV_MAP_LINK_WAYPOINT;
+        link.Kind = NAV_MAP_LINK_WAYPOINT;
 
     m_JumpLinks.push_back(link);
 }

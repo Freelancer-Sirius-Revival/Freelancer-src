@@ -150,33 +150,22 @@ namespace
             pipeline->SetTextureStageState(stage, pair->State, pair->Value);
     }
 
-    // Writes the two triangles of the quad whose points start at base. Returns the end of the
-    // indices written.
-    unsigned short* WriteQuad(unsigned short* index16, int base)
+    // Append the two triangles of the quad whose points start at base.
+    void AppendQuad(std::vector<unsigned short>& indices, int base)
     {
-        *index16++ = (unsigned short)base;
-        *index16++ = (unsigned short)(base + 1);
-        *index16++ = (unsigned short)(base + 2);
-        *index16++ = (unsigned short)base;
-        *index16++ = (unsigned short)(base + 2);
-        *index16++ = (unsigned short)(base + 3);
-        return index16;
+        for (int const point : {0, 1, 2, 0, 2, 3})
+            indices.push_back((unsigned short)(base + point));
     }
 
-    // Writes a triangle round the point centre for each of the ringPoints points from ring on.
-    // Returns the end of the indices written.
-    unsigned short* WriteFan(unsigned short* index16, int ring, int ringPoints, int centre)
+    // Append a triangle round the point centre for each of the ringPoints points from ring on.
+    void AppendFan(std::vector<unsigned short>& indices, int ring, int ringPoints, int centre)
     {
-        for (int fan = 0; fan < ringPoints - 1; ++fan)
+        for (int fan = 0; fan < ringPoints; ++fan)
         {
-            *index16++ = (unsigned short)(ring + fan);
-            *index16++ = (unsigned short)(ring + fan + 1);
-            *index16++ = (unsigned short)centre;
+            indices.push_back((unsigned short)(ring + fan));
+            indices.push_back((unsigned short)(ring + (fan + 1) % ringPoints));
+            indices.push_back((unsigned short)centre);
         }
-        *index16++ = (unsigned short)(ring + ringPoints - 1);
-        *index16++ = (unsigned short)ring;
-        *index16++ = (unsigned short)centre;
-        return index16;
     }
 
     // The lighting (D3DRS_LIGHTING, 0x89) saver the three pipeline drawers hold on the stack:
@@ -644,7 +633,8 @@ void CNNNavMap::DrawZoneShading()
     if (mode != NAV_MAP_FILTER_POLITICAL && mode != NAV_MAP_FILTER_PATROL && mode != NAV_MAP_FILTER_MISSION && mode != NAV_MAP_FILTER_MINEABLE)
         return;
     bool const rebuilt = BuildZoneShading();
-    if (m_ShadeVertexCount == 0)
+    int const vertexCount = (int)m_ShadeVertices.size();
+    if (vertexCount == 0)
         return;
 
     // The modelview at the zone depth, the line state.
@@ -656,22 +646,22 @@ void CNNNavMap::DrawZoneShading()
     NavMapLightingOff lightingOff;
 
     // The vertices into their buffer.
-    RpVertexSrcDesc desc = MakeColorDesc(m_ShadeVertices, m_ShadeVertexCount);
-    if (!NavMapUploadVertices(rebuilt, &g_NavMapBufferHandles[NAV_MAP_BUFFER_SHADE], NAV_MAP_COLOR_FVF, m_ShadeVertexCount, &desc,
+    RpVertexSrcDesc desc = MakeColorDesc(m_ShadeVertices.data(), vertexCount);
+    if (!NavMapUploadVertices(rebuilt, &g_NavMapBufferHandles[NAV_MAP_BUFFER_SHADE], NAV_MAP_COLOR_FVF, vertexCount, &desc,
                               &m_ShadeVBOffset))
         return;
 
     // The indices, then the triangle list.
     unsigned indexOffset = 0;
     if (g_NavMapIndexBuffer->CopyIndices(reinterpret_cast<void*>(SCRATCH_INDEX_BUFFER),
-                                         &indexOffset, m_ShadeIndices,
-                                         (unsigned)m_ShadeIndexCount) != 0)
+                                         &indexOffset, m_ShadeIndices.data(),
+                                         (unsigned)m_ShadeIndices.size()) != 0)
         return;
     if (g_NavMapIndexBuffer->SelectIB(reinterpret_cast<void*>(SCRATCH_INDEX_BUFFER),
                                       m_ShadeVBOffset, 0, 0) != 0)
         return;
-    g_NavMapDraw->DrawIndexedPrimitive(D3DPT_TRIANGLELIST, 0, (unsigned)m_ShadeVertexCount, indexOffset,
-                                       (unsigned)m_ShadeIndexCount);
+    g_NavMapDraw->DrawIndexedPrimitive(D3DPT_TRIANGLELIST, 0, (unsigned)vertexCount, indexOffset,
+                                       (unsigned)m_ShadeIndices.size());
 
     // The off state table, twice.
     ApplyRenderStates(NAV_MAP_RS_OFF);
@@ -713,25 +703,23 @@ bool CNNNavMap::IsZoneShadingCurrent()
 
 void CNNNavMap::AppendShadeTriangles(int pointCount, unsigned shape)
 {
-    int const base = m_ShadeVertexCount;
-    unsigned short* index16 = m_ShadeIndices + m_ShadeIndexCount;
+    int const base = (int)m_ShadeVertices.size();
     if (pointCount == QUAD_POINTS)
     {
-        index16 = WriteQuad(index16, base);
+        AppendQuad(m_ShadeIndices, base);
     }
     else if (shape == Universe::ZONE_SHAPE_CYLINDER)
     {
-        index16 = WriteQuad(index16, base);
-        index16 = WriteFan(index16, base + CYLINDER_TOP_RING, ZONE_RING_POINTS,
-                           base + CYLINDER_TOP_CENTRE);
-        index16 = WriteFan(index16, base + CYLINDER_BOTTOM_RING, ZONE_RING_POINTS,
-                           base + CYLINDER_BOTTOM_CENTRE);
+        AppendQuad(m_ShadeIndices, base);
+        AppendFan(m_ShadeIndices, base + CYLINDER_TOP_RING, ZONE_RING_POINTS,
+                  base + CYLINDER_TOP_CENTRE);
+        AppendFan(m_ShadeIndices, base + CYLINDER_BOTTOM_RING, ZONE_RING_POINTS,
+                  base + CYLINDER_BOTTOM_CENTRE);
     }
     else
     {
-        index16 = WriteFan(index16, base, pointCount - 1, base + pointCount - 1);
+        AppendFan(m_ShadeIndices, base, pointCount - 1, base + pointCount - 1);
     }
-    m_ShadeIndexCount = (int)(index16 - m_ShadeIndices);
 }
 
 // Cache the projected shapes by view and filter, checking the qualifying zone count once a second.
@@ -752,9 +740,8 @@ bool CNNNavMap::BuildZoneShading()
     m_ShadeCacheSystem = m_CurrentSystem->GetID();
     m_ShadeCacheZoneFilter = g_NavMapZoneFilter;
     m_ShadeCacheFilterMode = g_NavMapFilterMode;
-    NavMapColorVertex* vertex = m_ShadeVertices;
-    m_ShadeVertexCount = 0;
-    m_ShadeIndexCount = 0;
+    m_ShadeVertices.clear();
+    m_ShadeIndices.clear();
     NavMapFrame const frame = MakeZoneFrame(this);
     int const playerVibe = GetPlayerRepVibe();
 
@@ -848,19 +835,11 @@ bool CNNNavMap::BuildZoneShading()
                                    ((unsigned long)colour.r << 16) |
                                    ((unsigned long)colour.g << 8) |
                                    (unsigned long)colour.b;
-        if (m_ShadeVertexCount + pointCount >= SHADE_VERTEX_CAPACITY)
+        if ((int)m_ShadeVertices.size() + pointCount >= SHADE_VERTEX_CAPACITY)
             return true;
-        for (int index = 0; index < pointCount; ++index)
-        {
-            vertex->x = points[index].x;
-            vertex->y = points[index].y;
-            vertex->z = points[index].z;
-            vertex->Diffuse = argb;
-            ++vertex;
-        }
-
         AppendShadeTriangles(pointCount, shape);
-        m_ShadeVertexCount += pointCount;
+        for (int index = 0; index < pointCount; ++index)
+            m_ShadeVertices.push_back({points[index].x, points[index].y, points[index].z, argb});
     }
     return true;
 }
@@ -874,7 +853,8 @@ bool CNNNavMap::BuildZoneShading()
 void CNNNavMap::DrawTerrainPatches()
 {
     bool const rebuilt = BuildTerrainPatches();
-    if (m_TerrainVertexCount == 0)
+    int const vertexCount = (int)m_TerrainVertices.size();
+    if (vertexCount == 0)
         return;
 
     // The modelview at the zone depth; depth test and culling off,
@@ -888,16 +868,16 @@ void CNNNavMap::DrawTerrainPatches()
     NavMapLightingOff lightingOff;
 
     // The vertices into their buffer.
-    RpVertexSrcDesc desc = MakeTexDesc(m_TerrainVertices, m_TerrainVertexCount);
-    if (!NavMapUploadVertices(rebuilt, &g_NavMapBufferHandles[NAV_MAP_BUFFER_TERRAIN], NAV_MAP_TEXTURE_FVF, m_TerrainVertexCount, &desc,
+    RpVertexSrcDesc desc = MakeTexDesc(m_TerrainVertices.data(), vertexCount);
+    if (!NavMapUploadVertices(rebuilt, &g_NavMapBufferHandles[NAV_MAP_BUFFER_TERRAIN], NAV_MAP_TEXTURE_FVF, vertexCount, &desc,
                               &m_TerrainVBOffset))
         return;
 
     // The indices.
     unsigned indexOffset = 0;
     if (g_NavMapIndexBuffer->CopyIndices(reinterpret_cast<void*>(SCRATCH_INDEX_BUFFER),
-                                         &indexOffset, m_TerrainIndices,
-                                         (unsigned)m_TerrainIndexCount) != 0)
+                                         &indexOffset, m_TerrainIndices.data(),
+                                         (unsigned)m_TerrainIndices.size()) != 0)
         return;
     if (g_NavMapIndexBuffer->SelectIB(reinterpret_cast<void*>(SCRATCH_INDEX_BUFFER),
                                       m_TerrainVBOffset, 0, 0) != 0)
@@ -968,11 +948,10 @@ bool CNNNavMap::BuildTerrainPatches()
     m_TerrainCacheZoom = m_ZoomScale;
     m_TerrainCacheSystem = m_CurrentSystem->GetID();
     NavMapFrame const frame = MakeZoneFrame(this);
-    m_TerrainVertexCount = 0;
-    m_TerrainIndexCount = 0;
+    m_TerrainVertices.clear();
+    m_TerrainIndices.clear();
     m_TerrainPatchCount = 0;
     TerrainShape previousShape = TERRAIN_SHAPE_NONE;
-    NavMapTexVertex* vertex = m_TerrainVertices;
 
     for (int zoneIndex = 0; zoneIndex < zoneCount; ++zoneIndex)
     {
@@ -1017,10 +996,11 @@ bool CNNNavMap::BuildTerrainPatches()
         if (m_TerrainShapes[shape] == nullptr)
             continue;
 
-        // Zones past the room of the vertex and index buffers or of the patch arrays are not
-        // drawn (the original writes past them).
-        if (m_TerrainVertexCount + TERRAIN_ZONE_VERTICES > TERRAIN_VERTEX_CAPACITY ||
-            m_TerrainIndexCount + TERRAIN_ZONE_INDICES > TERRAIN_INDEX_CAPACITY ||
+        // Zones past the vertex, index or patch limit are not drawn.
+        int const base = (int)m_TerrainVertices.size();
+        int const startIndex = (int)m_TerrainIndices.size();
+        if (base + TERRAIN_ZONE_VERTICES > TERRAIN_VERTEX_CAPACITY ||
+            startIndex + TERRAIN_ZONE_INDICES > TERRAIN_INDEX_CAPACITY ||
             (shape != previousShape && m_TerrainPatchCount == TERRAIN_PATCHES))
             break;
 
@@ -1038,10 +1018,10 @@ bool CNNNavMap::BuildTerrainPatches()
         if (shape != previousShape)
         {
             int const patch = m_TerrainPatchCount;
-            m_TerrainMinIndex[patch] = m_TerrainVertexCount;
+            m_TerrainMinIndex[patch] = base;
             m_TerrainPatchShape[patch] = shape;
             m_TerrainNumVertices[patch] = 0;
-            m_TerrainStartIndex[patch] = m_TerrainIndexCount;
+            m_TerrainStartIndex[patch] = startIndex;
             m_TerrainPatchIndexCount[patch] = 0;
             previousShape = shape;
             m_TerrainPatchCount = patch + 1;
@@ -1106,36 +1086,28 @@ bool CNNNavMap::BuildTerrainPatches()
 
         // The vertices -- the texture spans 1 / (zoom * 0.09) map
         // units round the centre.
-        int const base = m_TerrainVertexCount;
-        m_TerrainVertexCount = base + TERRAIN_ZONE_VERTICES;
         m_TerrainNumVertices[m_TerrainPatchCount - 1] += TERRAIN_ZONE_VERTICES;
         double const uvScale = NAV_MAP_ONE / ((double)m_ZoomScale *
                                              (double)NAV_MAP_TERRAIN_UV_SCALE);
         for (int index = 0; index < TERRAIN_RING_POINTS; ++index)
         {
-            vertex->x = points[index].x;
-            vertex->y = points[index].y;
-            vertex->z = points[index].z;
-            vertex->Diffuse = argb;
-            vertex->u = static_cast<float>(((double)points[index].x -
+            NavMapTexVertex vertex;
+            vertex.x = points[index].x;
+            vertex.y = points[index].y;
+            vertex.z = points[index].z;
+            vertex.Diffuse = argb;
+            vertex.u = static_cast<float>(((double)points[index].x -
                                             (double)points[TERRAIN_CENTRE].x) * uvScale + NAV_MAP_HALF_D);
-            vertex->v = static_cast<float>(((double)points[index].y -
+            vertex.v = static_cast<float>(((double)points[index].y -
                                             (double)points[TERRAIN_CENTRE].y) * uvScale + NAV_MAP_HALF_D);
-            ++vertex;
+            m_TerrainVertices.push_back(vertex);
         }
-        vertex->x = points[TERRAIN_CENTRE].x;
-        vertex->y = points[TERRAIN_CENTRE].y;
-        vertex->z = points[TERRAIN_CENTRE].z;
-        vertex->Diffuse = argb;
-        vertex->u = 0.5f;
-        vertex->v = 0.5f;
-        ++vertex;
+        Vector const& centre = points[TERRAIN_CENTRE];
+        m_TerrainVertices.push_back({centre.x, centre.y, centre.z, argb, 0.5f, 0.5f});
 
         // A triangle per ring point round the centre.
         m_TerrainPatchIndexCount[m_TerrainPatchCount - 1] += TERRAIN_ZONE_INDICES;
-        WriteFan(m_TerrainIndices + m_TerrainIndexCount, base, TERRAIN_RING_POINTS,
-                 base + TERRAIN_CENTRE);
-        m_TerrainIndexCount += TERRAIN_ZONE_INDICES;
+        AppendFan(m_TerrainIndices, base, TERRAIN_RING_POINTS, base + TERRAIN_CENTRE);
     }
     return true;
 }
@@ -1164,7 +1136,8 @@ void CNNNavMap::DrawTradeLanes()
     }
 
     bool const rebuilt = BuildTradeLanes();
-    if (m_TradeLaneVertexCount == 0)
+    int const vertexCount = (int)m_TradeLaneVertices.size();
+    if (vertexCount == 0)
         return;
 
     // The modelview at the zone depth, the line state.
@@ -1179,22 +1152,22 @@ void CNNNavMap::DrawTradeLanes()
     NavMapLightingOff lightingOff;
 
     // The vertices into their buffer.
-    RpVertexSrcDesc desc = MakeTexDesc(m_TradeLaneVertices, m_TradeLaneVertexCount);
-    if (!NavMapUploadVertices(rebuilt, &g_NavMapBufferHandles[NAV_MAP_BUFFER_TRADE_LANE], NAV_MAP_TEXTURE_FVF, m_TradeLaneVertexCount,
+    RpVertexSrcDesc desc = MakeTexDesc(m_TradeLaneVertices.data(), vertexCount);
+    if (!NavMapUploadVertices(rebuilt, &g_NavMapBufferHandles[NAV_MAP_BUFFER_TRADE_LANE], NAV_MAP_TEXTURE_FVF, vertexCount,
                               &desc, &m_TradeLaneVBOffset))
         return;
 
     // The indices, the triangle list.
     unsigned indexOffset = 0;
     if (g_NavMapIndexBuffer->CopyIndices(reinterpret_cast<void*>(SCRATCH_INDEX_BUFFER),
-                                         &indexOffset, m_TradeLaneIndices,
-                                         (unsigned)m_TradeLaneIndexCount) != 0)
+                                         &indexOffset, m_TradeLaneIndices.data(),
+                                         (unsigned)m_TradeLaneIndices.size()) != 0)
         return;
     if (g_NavMapIndexBuffer->SelectIB(reinterpret_cast<void*>(SCRATCH_INDEX_BUFFER),
                                       m_TradeLaneVBOffset, 0, 0) != 0)
         return;
-    g_NavMapDraw->DrawIndexedPrimitive(D3DPT_TRIANGLELIST, 0, (unsigned)m_TradeLaneVertexCount, indexOffset,
-                                       (unsigned)m_TradeLaneIndexCount);
+    g_NavMapDraw->DrawIndexedPrimitive(D3DPT_TRIANGLELIST, 0, (unsigned)vertexCount, indexOffset,
+                                       (unsigned)m_TradeLaneIndices.size());
 
     // The texture off, the off state table.
     pipeline->SetTextureStageTexture(0, nullptr);
@@ -1220,8 +1193,8 @@ bool CNNNavMap::BuildTradeLanes()
     m_TradeLaneCacheZoom = m_ZoomScale;
     m_TradeLaneCacheSystem = m_CurrentSystem->GetID();
     m_TradeLaneCacheSegments = segmentCount;
-    m_TradeLaneVertexCount = 0;
-    m_TradeLaneIndexCount = 0;
+    m_TradeLaneVertices.clear();
+    m_TradeLaneIndices.clear();
 
     // The frame and the band's half width from the zoom.
     NavMapFrame const frame = MakeZoneFrame(this);
@@ -1230,25 +1203,6 @@ bool CNNNavMap::BuildTradeLanes()
                                                    (double)NAV_MAP_LANE_WIDTH_PER_ZOOM *
                                                    (double)NAV_MAP_LANE_WIDTH_SCALE +
                                                (double)NAV_MAP_LANE_WIDTH_BASE);
-    if (segmentCount <= 0)
-        return true;
-
-    // Both buffers grown to the segment count.
-    if (segmentCount > m_TradeLaneCapacity)
-    {
-        operator delete(m_TradeLaneVertices);
-        operator delete(m_TradeLaneIndices);
-        m_TradeLaneVertices =
-            static_cast<NavMapTexVertex*>(operator new(
-                segmentCount * TRADE_LANE_VERTICES_PER_SEGMENT * sizeof(NavMapTexVertex)));
-        m_TradeLaneIndices =
-            static_cast<unsigned short*>(operator new(
-                segmentCount * TRADE_LANE_INDICES_PER_SEGMENT * sizeof(unsigned short)));
-        m_TradeLaneCapacity = segmentCount;
-    }
-
-    NavMapTexVertex* vertex = m_TradeLaneVertices;
-    unsigned short* const index16 = m_TradeLaneIndices;
     for (int segment = 0; segment < segmentCount; ++segment)
     {
         // Both ends to the map frame.
@@ -1261,13 +1215,9 @@ bool CNNNavMap::BuildTradeLanes()
         ProjectToFrame(this, frame, to);
 
         // Four triangles form a quad on each side of the line.
-        int const base = m_TradeLaneVertexCount;
-        int at = m_TradeLaneIndexCount;
-        m_TradeLaneIndexCount += TRADE_LANE_INDICES_PER_SEGMENT;
-        int const offsets[TRADE_LANE_INDICES_PER_SEGMENT] = {0, 1, 2, 2, 3, 1, 4, 5, 6, 6, 7, 5};
-        for (int corner = 0; corner < TRADE_LANE_INDICES_PER_SEGMENT; ++corner)
-            index16[at++] = (unsigned short)(base + offsets[corner]);
-        m_TradeLaneVertexCount = base + TRADE_LANE_VERTICES_PER_SEGMENT;
+        int const base = (int)m_TradeLaneVertices.size();
+        for (int const point : {0, 1, 2, 2, 3, 1, 4, 5, 6, 6, 7, 5})
+            m_TradeLaneIndices.push_back((unsigned short)(base + point));
 
         // The side offset from atan2(dx, dy) + a quarter turn -- sin
         // times the half width unrounded; cos rounded, times the half width, used unrounded on
@@ -1290,7 +1240,7 @@ bool CNNNavMap::BuildTradeLanes()
 
         // The eight vertices -- on the line opaque at u 0.5, at the
         // edges transparent at u 1; v 0 at From, 1 at To.
-        NavMapTexVertex const band[TRADE_LANE_VERTICES_PER_SEGMENT] = {
+        NavMapTexVertex const band[] = {
             {from.x, from.y, from.z, OPAQUE_WHITE, 0.5f, 0.0f},
             {nearPlusX, nearPlusY, from.z, WHITE_RGB, 1.0f, 0.0f},
             {to.x, to.y, to.z, OPAQUE_WHITE, 0.5f, 1.0f},
@@ -1299,11 +1249,7 @@ bool CNNNavMap::BuildTradeLanes()
             {nearMinusX, nearMinusY, from.z, WHITE_RGB, 1.0f, 0.0f},
             {to.x, to.y, to.z, OPAQUE_WHITE, 0.5f, 1.0f},
             {farMinusX, farMinusY, to.z, WHITE_RGB, 1.0f, 1.0f}};
-        for (int corner = 0; corner < TRADE_LANE_VERTICES_PER_SEGMENT; ++corner)
-        {
-            *vertex = band[corner];
-            ++vertex;
-        }
+        m_TradeLaneVertices.insert(m_TradeLaneVertices.end(), std::begin(band), std::end(band));
     }
     return true;
 }

@@ -707,20 +707,19 @@ void CNNNavMap::DrawJumpLinks()
     BeginMapLines(this, 0.0f);
     Win3DBegin(WIN3D_TRIANGLES);
 
-    for (std::list<NavMapJumpLink*>::iterator it = m_JumpLinks.begin(); it != m_JumpLinks.end(); ++it)
+    for (NavMapJumpLink const& link : m_JumpLinks)
     {
-        NavMapJumpLink* const link = *it;
         // Both ends' instance positions, From copied
         // before To is read.
-        Vector from = *link->From->Mesh.GetPosition();
-        Vector to = *link->To->Mesh.GetPosition();
-        if (link->Kind == NAV_MAP_LINK_PLAIN)
+        Vector from = *link.From->Mesh.GetPosition();
+        Vector to = *link.To->Mesh.GetPosition();
+        if (link.Kind == NAV_MAP_LINK_PLAIN)
         {
             // A plain link, s_JumpLinkColour fading to s_JumpLinkEdgeColour.
             NavMapDrawBand(&from.x, &to.x, s_JumpLinkColour, s_JumpLinkEdgeColour,
                            g_NavMapJumpLinkWidth);
         }
-        else if (link->Kind == NAV_MAP_LINK_BEST_PATH || link->Kind == NAV_MAP_LINK_WAYPOINT)
+        else if (link.Kind == NAV_MAP_LINK_BEST_PATH || link.Kind == NAV_MAP_LINK_WAYPOINT)
         {
             // A route link in the palette colour g_NNPaletteViolet, its
             // alpha byte cleared for the edges.
