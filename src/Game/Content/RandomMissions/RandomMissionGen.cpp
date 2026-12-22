@@ -424,6 +424,13 @@ void CRandomMissionGenerator::Link()
         }
     }
 
+    if (m_Nodes.empty())
+    {
+        g_Fdump(FDUMP_ERROR,
+                "%s(%d) : *** ERROR: VignetteParams.ini has no nodes; there are no random missions\n",
+                __FILE__, __LINE__);
+        return;
+    }
     m_RootNodeID = m_Nodes.begin()->first;
     for (;;)
     {
@@ -1578,7 +1585,7 @@ namespace
 
     // From easy to hard; pilot_choices of KillableSolars.ini says how many of them a solar
     // uses.
-    char const* const RM_SOLAR_PILOT_NAMES[4] = {
+    char const* const RM_SOLAR_PILOT_NAMES[RM_SOLAR_PILOT_COUNT] = {
         "pilot_rm_solar_easiest",
         "pilot_rm_solar_easy",
         "pilot_rm_solar_hard",
@@ -1627,7 +1634,7 @@ void __cdecl PickRmShipFormationSize(RmShipSize* out, float difficulty, unsigned
     for (NpcShipArch* arch : archs)
     {
         int const level = arch->Level;
-        if (level != 0)
+        if (level > 0 && level <= MAX_NPC_LEVEL)
             levels[level] = true;
     }
 
@@ -2704,11 +2711,24 @@ void CRmAssassinateFilter::SpawnSolars(
 bool CRandomMissionGenerator::BuildOffer(RmOfferQuery const* query, CRmOffer** outOffer,
                                          CRmTreePath* outPath)
 {
-    RegisterRmDestSystem(query->DestSys);
     if (*outOffer != nullptr)
     {
         (*outOffer)->Release();
         *outOffer = nullptr;
+    }
+
+    // A saved mission can name a system, a zone or a base that a mod has removed.
+    CSystemInfo* const system = FindSystemInfo(&query->DestSys);
+    if (system != nullptr)
+        RegisterRmDestSystem(query->DestSys);
+    if (system == nullptr || system->FindZone(query->ObjectiveZone) == nullptr ||
+        FindContentBaseInfo(&query->OfferBase) == nullptr)
+    {
+        g_Fdump(FDUMP_ERROR,
+                "%s(%d) : *** ERROR: A random mission names the system 0x%08x, the zone 0x%08x "
+                "and the base 0x%08x, and one of them does not exist; the mission is left out\n",
+                __FILE__, __LINE__, query->DestSys, query->ObjectiveZone, query->OfferBase);
+        return false;
     }
 
     if (query->OfferGroup == -1)
