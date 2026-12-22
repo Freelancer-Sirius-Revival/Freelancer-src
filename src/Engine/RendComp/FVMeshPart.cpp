@@ -34,9 +34,28 @@ namespace
         if (!s_Reported.insert(ref->CRC).second)
             return;
         g_Fdump(FDUMP_ERROR,
-                "%s(%d) : *** ERROR: A VMesh part names mesh data 0x%08lx, which is not loaded; "
-                "the part has no geometry\n",
+                "%s(%d) : *** ERROR: A VMesh part names mesh data 0x%08lx, which is not "
+                "loaded or does not fit; the part has no geometry\n",
                 __FILE__, __LINE__, ref->CRC);
+    }
+
+    bool IsRefInMeshData(const VmeshRef* ref, const VmeshDataHeader* header)
+    {
+        return ref->FacegroupStart + ref->FacegroupCount <= header->FaceGroups &&
+               ref->VertexStart + ref->VertexCount <= header->Vertices &&
+               ref->IndexStart + ref->IndexCount <= header->Indices;
+    }
+
+    // Logged once for each mesh.
+    void ReportRefOutsideMeshData(const VmeshData* data)
+    {
+        static std::set<unsigned long> s_Reported;
+        if (!s_Reported.insert(data->CRC).second)
+            return;
+        g_Fdump(FDUMP_WARNING,
+                "%s(%d) : WARNING:General:A VMeshRef does not fit the mesh data '%s'; the part has "
+                "no geometry. Two files can have different mesh data with this name.\n",
+                __FILE__, __LINE__, data->Name);
     }
 } // namespace
 
@@ -238,9 +257,15 @@ int CFVMeshPart::HookUp()
         NameKey key;
         key.Name = nullptr;
         key.CRC = m_Ref->CRC;
-        m_Data = VMeshDataFind(&key);
-        if (m_Data == nullptr)
+        VmeshData* const data = VMeshDataFind(&key);
+        if (data == nullptr)
             return -1;
+        if (!IsRefInMeshData(m_Ref, data->Header))
+        {
+            ReportRefOutsideMeshData(data);
+            return -1;
+        }
+        m_Data = data;
         m_Data->AddRef();
         VMeshBuildVertexDesc(m_Data->Header, m_Ref->VertexStart, m_Ref->VertexCount, &m_VertexDesc);
     }
