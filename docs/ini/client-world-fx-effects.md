@@ -34,7 +34,7 @@ The loaders silently skip files they cannot open. See [notation](client-world-fx
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
 | `nickname` | id (`str`) | 0 | Registry key. |
-| `effect_type` | str (whole value), exact match | `EFT_NONE` (index 0) | One of the built-in type names in the table below, compared with a **case-sensitive** `strcmp`. An unknown name logs the error "unknown effect type" (plus an `INIReader` link message) and the effect is stored with the invalid index 47. When the type's `run_time` is negative, bit 0 of the effect's flags is set (cleared otherwise). |
+| `effect_type` | str (whole value), exact match | `EFT_NONE` (index 0) | One of the built-in type names in the table below, compared with a **case-sensitive** `strcmp`. A line with an unknown name is left out with an error line. When the type's `run_time` is negative, bit 0 of the effect's flags is set (cleared otherwise). |
 | `vis_effect` | str (whole value) | none | Nickname of an already loaded `[VisEffect]`. A miss logs "[Effect] %s couldn't find [VisEffect] %s." |
 | `vis_generic` | str (whole value) | none | Second `[VisEffect]`, the "generic" variant: it replaces `vis_effect` when the generic-effects performance level is above the type's `priority` but not above its `generic_priority` ([ParticleEffect.cpp](../../src/Freelancer/Client/Space/Effects/ParticleEffect.cpp)). Same lookup and message as `vis_effect`. |
 | `vis_beam` | str (whole value) | none | Nickname of an already loaded `[BeamSpear]`/`[BeamBolt]`. A miss logs "[Effect] %s couldn't find [VisBeam] %s." |
@@ -255,7 +255,7 @@ Read by `CFuse::ReadFuseValues` and `CFuseAction::ReadFuseActionValue` in [Fuse.
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
 | `name` (`[fuse]`) | id | 0 | Nickname of the fuse. |
-| `lifetime` (`[fuse]`) | float | -1 | Duration in seconds. The burn position moves from 0 to 1 in this time. Not validated: set a value above 0. |
+| `lifetime` (`[fuse]`) | float | -1 | Duration in seconds. The burn position moves from 0 to 1 in this time. A missing lifetime or a value of 0 or less logs an error, and the fuse burns at once. |
 | `death_fuse` (`[fuse]`) | bool | false | While the fuse burns, hits from the world (collision, gun, missile, mine, explosion, zone damage) destroy neither the object nor its collision groups. Damage of fuses still does. |
 | `at_t` (every action) | float, optional second float | -1 | Burn position, 0 to 1, at which the action triggers. With a second value the position is random between the two, drawn when the fuse is lit. An action without `at_t` does not trigger. |
 

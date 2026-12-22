@@ -314,7 +314,7 @@ pos = 60, 0, -40
 
 A zone selects a spawn with [`encounter = id, level, chance`](systems-and-bases.md#34-zone-sections-systemzoneenumeratorcpp-and-zonepopulationcpp). In the system file, the second line of [`[EncounterParameters]`](systems-and-bases.md#31-encounterparameters) gives the path relative to the data folder. `EncounterParameters::Load` in [EncounterParameters.cpp](../../src/Game/Content/Encounters/EncounterParameters.cpp) parses the file once per entry.
 
-Include at least one `[EncounterFormation]` section. Without one, the original and the decomp index an empty array, which is undefined behaviour.
+Include at least one `[EncounterFormation]` section. Without one, the loader logs an error and the encounter spawns nothing. The original reads outside an empty array.
 
 ### 3.1 `[EncounterFormation]`
 
@@ -346,7 +346,7 @@ Read by `EncounterParameters::ParseCreation`.
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
-| `permutation` | string, int weight, [int reroll interval] | see below | Repeatable. Value 0 is a list of formation indices (0-based position of the `[EncounterFormation]` section in the file) separated by blanks or `+`; a `*` after an index marks that formation as starred (created whenever the zone refreshes). Example `0 + 1* + 2`. Value 1 is the selection weight, read as an **int**. Value 2 (optional int) sets the encounter's reroll interval; the last one given wins. Any character other than blank, `+`, digit or `*` starts a new number (not validated). |
+| `permutation` | string, int weight, [int reroll interval] | see below | Repeatable. Value 0 is a list of formation indices (0-based position of the `[EncounterFormation]` section in the file) separated by blanks or `+`; a `*` after an index marks that formation as starred (created whenever the zone refreshes). Example `0 + 1* + 2`. Value 1 is the selection weight, read as an **int**. Value 2 (optional int) sets the encounter's reroll interval; the last one given wins. Any character other than blank, `+`, digit or `*` starts a new number. An index without a formation is left out with an error line. |
 
 If the file has no `permutation` key, one permutation containing every formation (indices 0..n-1, none starred) with weight 1 is created.
 
@@ -434,7 +434,7 @@ Read by `CFactionProps::LoadFactionGoods`.
 
 | Key | Type | Meaning |
 |---|---|---|
-| `faction` | string | Reputation group nickname. Selects the faction whose list is extended. A faction without a `[FactionProps]` entry makes the following `MarketGood` lines fault (no null check, as in the original). |
+| `faction` | string | Reputation group nickname. Selects the faction whose list is extended. `MarketGood` lines after a faction without a `[FactionProps]` entry are left out with an error line. |
 | `MarketGood` | string | Repeatable; good nickname (`GetGoodID`) appended to the faction's list. `faction` must precede it in the same section. |
 
 ### 5.3 `missions\empathy.ini` - `[RepChangeEffects]`

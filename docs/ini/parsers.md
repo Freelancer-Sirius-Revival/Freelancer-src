@@ -106,7 +106,7 @@ The standalone function `ValueNum(text, index)` in the same file is different: i
 ### Known hazards
 
 * The original's shared buffers are fixed-size (0x100 bytes for the BINI join and line buffers, 0x400 for text names), and the original overruns them on very long values. The decomp enlarges some buffers and adds bounds checks, but very long values can still be truncated.
-* Call `IsValue`, `GetNamePtr` and `GetNumParameters` only after `ReadValue` returns true. Without a current BINI record these calls dereference a null pointer in the original and the decomp. Typed getters return a neutral value instead.
+* Call `IsValue`, `GetNamePtr` and `GetNumParameters` only after `ReadValue` returns true. Without a current BINI record they return false, an empty name and 0, and the typed getters return a neutral value. In a text file they can still return the key read before.
 
 ## DACOM `IProfileParser`
 
@@ -119,7 +119,7 @@ The DACOM component manager loads its INI database once at startup. Engine DLLs 
 | Lines | `key = value`. Keys and values are phrases: the words are re-joined with single spaces, so tabs and repeated blanks collapse. If several words precede the `=`, the key is "first word + space + remaining words". A line without `=` is stored as a bare key with no value (this is how the `[Libraries]` DLL names and the `[System]` component names are stored). `=` and `[` inside a value are kept as text. |
 | Lookup | `OpenSection(name, 3)` returns a handle (only flag value 3 is answered). `GetString(handle, key, buf, n)` returns the **first** key in that section that compares equal case-insensitively and gives its length (0 when missing or empty). `ReadLine(handle, i, buf, n)` returns the i-th line (0-based) as `key = value` or the bare key, so repeated keys and bare lines are only reachable this way. |
 | `@include <file>` | Parsed inline. A relative path is resolved against the directory of the file that contains the directive; an include that cannot be opened is silently ignored. |
-| Errors | Malformed input does not produce messages. A line that begins with `=` or `]`, or an over-long phrase, hits a `__debugbreak()` as in the original. A `key = value` line before the first `[section]` dereferences a null section and crashes, as in the original. |
+| Errors | A stray `=` or `]`, an over-long word and a `key = value` line before the first `[section]` are skipped with a warning. A value or section name that does not end where it should ends the parse of that file with a warning. |
 | Value types | The parser only stores text. Each module converts values itself. Typical copies of the helper accept `true`/`yes` and `false`/`no`, treat text containing `x` as hexadecimal, and otherwise use `atoi`; see [engine-dacom.md](engine-dacom.md) for what each module accepts. |
 
 Loading order of the configuration file (`DALib::Startup(hwnd, iniPath)`, see [DALib.cpp](../../src/Engine/DALib/DALib.cpp)):

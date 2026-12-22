@@ -72,7 +72,7 @@ Read by `CFCOManager::LoadConfiguration` ([DACOM.cpp](../../src/Engine/DACOM/DAC
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `DllPath` | path | none (empty: `SearchPath` uses its default order: exe directory, system directories, `PATH`) | Directory searched for the DLLs named in `[Libraries]`. An absolute value (first character `\` or `/`, or second character `:`) is used as is. Any other value is relative to the **directory of the executable**: leading `.\` (or `./`) segments are skipped and each leading `..\` (or `../`) climbs one directory, then the remainder is appended (`.\` gives the exe directory itself). A relative value that starts with `.` but is not one of those forms (for example `.x` or a lone `.`) never advances and **hangs** (as in the original). |
+| `DllPath` | path | none (empty: `SearchPath` uses its default order: exe directory, system directories, `PATH`) | Directory searched for the DLLs named in `[Libraries]`. An absolute value (first character `\` or `/`, or second character `:`) is used as is. Any other value is relative to the **directory of the executable**: leading `.\` (or `./`) segments are skipped and each leading `..\` (or `../`) climbs one directory, then the remainder is appended (`.\` gives the exe directory itself). A lone `.` gives the exe directory. Any other value that starts with `.`, such as `.x`, is a folder name. |
 | `IgnoreDACOMEnv` | bool | false | When enabled, the `DACOM` environment variable does not replace `DllPath`. A value whose first four characters are `true` (case-insensitive, so `trueish` also counts) ignores the variable. A value that does not start with `false` and whose `atoi` is non-zero (for example `1`) also ignores it. Everything else, including `yes` and an empty value, leaves the variable active. |
 
 The [`DACOM` environment variable](../../src/Engine/DACOM/DACOM.cpp) replaces `DllPath` unless `IgnoreDACOMEnv` is enabled.
@@ -212,7 +212,7 @@ Read in `CSoundManager::StartupDevice` ([SoundManager.cpp](../../src/Engine/Soun
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `deviceID` | GUID text | `{00000000-0000-0000-0000-000000000000}` | DirectSound device GUID in braces (at most 39 characters). The all-zero GUID selects the default device. A malformed text is not validated. |
+| `deviceID` | GUID text | `{00000000-0000-0000-0000-000000000000}` | DirectSound device GUID in braces (at most 39 characters). The all-zero GUID selects the default device. A text that ends too early logs a warning and selects the default device. The digits are not checked. |
 | `3D_SW_Algorithm` | enum | `LIGHT` | `FULL`, `LIGHT`, `BASIC`, `USER`, `NONE` (case-insensitive). `FULL`, `LIGHT` and `BASIC` select the DirectSound 3D algorithms HRTF-full, HRTF-light and no-virtualisation; `USER` selects the null algorithm GUID; `NONE` also uses the null GUID and changes the DirectSound3D creation flags (clears 0x10, sets 0x40). Any other text clears the algorithm bits and selects none. |
 | `useNoHW` | bool | 0 | Non-zero forces both hardware buffer kinds off (clears `use2DHW` and `use3DHW` before they are read, so they then default to 0). |
 | `rightHandedCoordinates` | bool | 1 | Right-handed coordinate system; when set the manager also uses a coordinate scale of -1. |

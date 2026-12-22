@@ -106,7 +106,7 @@ Read from the same three voice files **and** from `missions\voice_properties.ini
 
 | Key / entry | Values (positional) | Type | Default | Meaning / allowed values |
 |---|---|---|---|---|
-| `voice` | 0: voice nickname | str | none | **Put `voice` first.** Later keys need the record it selects. Without `voice`, both the original and the decomp dereference a null pointer. |
+| `voice` | 0: voice nickname | str | none | **Put `voice` first.** Later keys need the record it selects. Keys before `voice` are left out with an error line. |
 | `gender` | 0 | str | no flag | `male` (case-insensitive) sets flag 0x1; `female` (**case-sensitive**) sets 0x2; other words do nothing. |
 | `supports_roles` | 0...: role words | str | none | Case-sensitive words, each ORs flags: `combat_lev_1` 0x4000, `combat_lev_2` 0x4, `combat_lev_3` 0xc004, `scan` 0x8, `hail_hailee` 0x10, `hail_dock` 0x20, `dockrequest_dock` 0x40, `dockrequest_docker` 0x80, `behavior` 0x100, `misc_chatter` 0x200, `fidget` 0x400, `combat_dock` 0x800, `random_mission_ship` 0x1000, `mission_commission` 0x2000. Other words are ignored. |
 | `permutation_count` | 0: message nickname<br>1: count | nick<br>int | none | How many variants (permutations) of that message exist for the voice; a repeated nickname keeps the first count. |

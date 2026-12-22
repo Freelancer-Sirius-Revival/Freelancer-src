@@ -9,7 +9,7 @@ Put `Act_*` lines inside a [mission trigger](missions.md#trigger). [`ACT_FACTORY
 ## Conventions
 
 * Types and "label"/"nick" are explained in [missions.md](missions.md#conventions-used-in-the-tables) and [missions-conditions.md](missions-conditions.md#conventions). An **optional** value means the code tests `IsValueEmpty(i)` and keeps the constructor default when it is empty.
-* "Quaternion W,X,Y,Z" values are normalised and converted to a matrix at load time; an all-zero quaternion is not guarded.
+* "Quaternion W,X,Y,Z" values are normalised and converted to a matrix at load time; `0, 0, 0, 0` logs an error and gives the identity.
 * Words listed for a value are the only ones the code compares (`stricmp`, case-insensitive unless noted); an unknown word silently keeps the default.
 * An action without values (`Act_GiveNNObjs`, `Act_PobjIdle`, `Act_RevertCam`) is written with the single placeholder value `no_params` in the stock missions; its `Parse` reads no value, so the text is not interpreted.
 * Examples show argument values from the original campaign, without the key. Where scripts use alternate spellings, the table lists them with their frequency.

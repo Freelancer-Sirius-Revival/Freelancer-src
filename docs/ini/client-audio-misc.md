@@ -299,7 +299,7 @@ In each `[IGraph]` section, put `nickname` first and `type` second. **Only `poin
 |---|---|---|---|
 | `nickname` | string (<=127 chars) | none | Curve name (case-insensitive; a duplicate name is an error and the curve is not created). |
 | `type` | string | none | Element type: `FLOAT`, `COLOR` or `INTEGER` (case-insensitive). Anything else shows an error box and the section is skipped. |
-| `point` | **repeated**; `x, value` | none | One key of the curve. `x` is a number (the position along the curve, normally increasing; not validated). `value` is a number for `FLOAT`; for `INTEGER` and `COLOR` it is truncated to a 32-bit integer. At most 1024 points per curve are held; more overflow the loader's buffer (not checked). |
+| `point` | **repeated**; `x, value` | none | One key of the curve. `x` is a number (the position along the curve, normally increasing; not validated). `value` is a number for `FLOAT`; for `INTEGER` and `COLOR` it is truncated to a 32-bit integer. A curve holds at most 1024 points; further points are ignored. |
 
 ---
 
@@ -343,7 +343,7 @@ Read by `CTexturePanels::ParseExteriorSection`.
 | `thickness_edge` | number | `0.1` | Stored; no code reads it. |
 | `inner_edge` | number | `0.1` | Stored; no code reads it. |
 | `outer_edge` | number | `0.1` | Stored; no code reads it. |
-| `num_segments` | number -> int | `32` | Number of segments around the ring (the mesh has `2 * num_segments` vertices). Not validated (`0` divides by zero when the angle step is computed). |
+| `num_segments` | number -> int | `32` | Number of segments around the ring (the mesh has `2 * num_segments` vertices). With `0` or less the ring is not drawn. |
 | `transition_dist` | number | `150` | Width of the fade band above and below the ring zone, outside its outer radius and inside its inner radius, over which a point's immersion falls from 1 to 0; the camera's immersion sets the visibility of the ring's cloud layers. |
 
 ### 10.3 `[Clouds]` (repeated)

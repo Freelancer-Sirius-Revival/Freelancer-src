@@ -62,7 +62,7 @@ Named groups of solar objects (stations, defensive turrets, ...) placed around a
 |---|---|---|---|---|
 | `nickname` | 0 | id | 0 | Formation id; a duplicate keeps the first formation. |
 | `type` | 0 | str | - | The original recognised `big_solar_formation`, `battle_background_formation`, `defensive_outpost_formation` and `loot_group_formation`. The loader reads the string. Formation selection ignores it. |
-| `pos` | 0: `mandatory` or `optional`<br>1: solar type<br>2,3,4: x,y,z<br>5..8: quaternion W,X,Y,Z (optional) | str<br>str<br>float | - | One solar slot (repeatable, in order). Solar type is one of `big_solar` (0), `defensive_solar` (1), `killable_neutral` (2), `background_solar` (3). **An unknown word in value 0 or 1 silently reuses the value of the previous `pos` line** (the first line in the file starts with 0 / 0). The quaternion is normalised; without it the slot has identity orientation. |
+| `pos` | 0: `mandatory` or `optional`<br>1: solar type<br>2,3,4: x,y,z<br>5..8: quaternion W,X,Y,Z (optional) | str<br>str<br>float | - | One solar slot (repeatable, in order). Solar type is one of `big_solar` (0), `defensive_solar` (1), `killable_neutral` (2), `background_solar` (3). **An unknown word in value 0 or 1 silently reuses the value of the previous `pos` line** (the first line in the file starts with 0 / 0). The quaternion is normalised; without it the slot has identity orientation. `0, 0, 0, 0` logs an error and gives the identity. |
 
 ## `KillableSolars.ini`
 
@@ -207,7 +207,7 @@ In single player, the [job board](../../src/Game/Content/RandomMissions/RandomMi
 
 | Key / entry | Values (positional) | Type | Default | Meaning / allowed values |
 |---|---|---|---|---|
-| `rank_diff` (in `[RankDiffDB]`) | 0: story stage name<br>1: difficulty | str<br>float | stage of the previous line | Use a [story stage name](missions-support.md#story-stage-names). An unknown name reuses the previous line's stage, so the first name must be valid. The game limits the difficulty to 0 through `[RandomMission] max_difficulty` (default 100) and sorts entries by stage. |
+| `rank_diff` (in `[RankDiffDB]`) | 0: story stage name<br>1: difficulty | str<br>float | none | Use a [story stage name](missions-support.md#story-stage-names). A line with an unknown name is left out with an error line. The game limits the difficulty to 0 through `[RandomMission] max_difficulty` (default 100) and sorts entries by stage. |
 
 A missing stage uses the nearest lower entry. Stages below the first entry use that entry. The game scales the stage difficulty down and up by a factor of `1.3689^3` before applying the vendor's limits.
 

@@ -102,7 +102,7 @@ Each `[LightSource]` section creates one game light, reads its keys with `CEngin
 | `range` | number | 0 | `Range` in metres of the Direct3D light: a point or cone light does not light vertices farther away than this. |
 | `color` | number x3 | `1, 1, 1` | RGB in 0..255; clamped to 0..255 per channel and stored in whole 1/255 steps. |
 | `attenuation` | number x3 | `0, 1, 0` | The Direct3D `Attenuation0`, `Attenuation1` and `Attenuation2` of the light: at distance d the light is scaled by 1 / (a0 + a1*d + a2*d^2). |
-| `direction` | number x3 | none | Direction vector, normalised on read (a zero vector divides by zero, not guarded). Ignored for the Direct3D copy of `POINT` lights. |
+| `direction` | number x3 | none | Direction vector, normalised on read. `0, 0, 0` is left out with an error line. Ignored for the Direct3D copy of `POINT` lights. |
 | `ambient_curve` | str (whole value) | none | Name of a graph (from `igraph.ini`, `[Data] igraph`) stored as the light's ambient curve. An unknown name shows a message box "Error: unknown graph name". |
 | `atten_curve` | graph name (`str[0]`), optional type (`str[1]`) | none | `atten_curve = <graph>[, <type>]`. The optional second parameter is a light type (same words as `type`) applied first. The graph becomes the distance falloff curve (evaluated over `0..range`); on an `AMBIENT` light it is stored as the ambient curve instead. Unknown graph: message box. |
 | `color_curve` | graph name (`str[0]`), number (`[1]`) | none | `color_curve = <graph>, <period seconds>`: the graph's colour multiplies the light colour over time; the time wraps at the period. Unknown graph: message box. |
@@ -199,7 +199,7 @@ Used for both `star_glow` and `star_center`. Colours are plain floats (0..1), no
 | `glow_fade_out_seconds` | float | 0.25 | Seconds a corona sample takes to fall from full alpha to 0 when it becomes occluded. |
 | `interior_tween` | float | 0.5 | Blend factor between the inner and outer colour for the interior slots; also the inner/outer radius fraction of the interior ring. Not validated. |
 | `interior_ray_tween` | float | 1.0 | Scale applied to the on-screen offsets of the outer corona points (used from detail level 3). Not validated. |
-| `max_LOD` | float, converted to unsigned | 5 | Highest corona detail level; the active level is also lowered by the `SunEffect` performance setting. Not validated (negative values are undefined). |
+| `max_LOD` | float, converted to unsigned | 5 | Highest corona detail level; the active level is also lowered by the `SunEffect` performance setting. A negative value counts as 0. |
 
 ### 2.4 `[lens_flare]`
 

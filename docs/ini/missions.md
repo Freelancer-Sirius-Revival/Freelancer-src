@@ -83,7 +83,7 @@ One loot crate definition. Each header adds a record; keys are applied to the ne
 | `position` | 0,1,2: x,y,z | float | 0,0,0 | World position. |
 | `rel_pos_obj` | 0: label | str (47) | empty | Position is relative to this object; setting the key also sets the relative-position flag (even for an empty value). |
 | `rel_pos_offset` | 0,1,2: x,y,z | float | 0,0,0 | Offset from `rel_pos_obj`. |
-| `orientation` | 0..3: W,X,Y,Z quaternion | float | identity | Normalised before use (a zero quaternion is not guarded). |
+| `orientation` | 0..3: W,X,Y,Z quaternion | float | identity | Normalised before use. `0, 0, 0, 0` logs an error and gives the identity. |
 | `velocity` | 0,1,2 | float | 0 | Initial linear velocity. |
 | `angular_velocity` | 0,1,2 | float | 0 | Initial angular velocity. |
 | `equip_amount` | 0: count | int | 0 | Units in the crate. |
@@ -119,7 +119,7 @@ A solar object the mission places in space. Parsed by `LoadMissionSolarValues` (
 
 Both headers use the same parser (`LoadMissionShipValues`, [MissionObjectLoad.cpp](../../src/Game/Content/Missions/MissionObjectLoad.cpp)). Each section creates a group with a template ship in its last slot. Ship settings apply to that template.
 
-**Put all ship settings before `formation =` or `ship =`.** Either key removes the template and turns the group into a formation or a set of references to existing ships. Both the original and the decomp write through a null pointer if a ship setting follows.
+**Put all ship settings before `formation =` or `ship =`.** Either key removes the template and turns the group into a formation or a set of references to existing ships. A ship setting after either key is left out with an error line.
 
 | Key / entry | Values (positional) | Type | Default | Meaning / allowed values |
 |---|---|---|---|---|
@@ -148,7 +148,7 @@ A random trade lane/space attack encounter owned by the mission. Keys read by `C
 | Key / entry | Values (positional) | Type | Default | Meaning / allowed values |
 |---|---|---|---|---|
 | `nickname` | 0: name | str (31), id | empty | Name used by `Act_EnableEnc` / `Act_DisableEnc` and by the save game. |
-| `encounter_type` | 0: type | str | none | `TL_Attack` (case-insensitive; creates the `TLParams`/`TLPzr` objects) or `SP_Attack` (`SPParams`/`SPPzr`). Any other value keeps the previous objects (which are null on a fresh record, so the section then has no usable encounter). **Put `nickname` before `encounter_type`.** The populator reads every subsequent key as an [encounter parameter](ai-and-encounters.md). |
+| `encounter_type` | 0: type | str | none | `TL_Attack` (case-insensitive; creates the `TLParams`/`TLPzr` objects) or `SP_Attack` (`SPParams`/`SPPzr`). Any other value keeps the previous objects. A section without a valid `encounter_type` is left out with an error line. **Put `nickname` before `encounter_type`.** The populator reads every subsequent key as an [encounter parameter](ai-and-encounters.md). |
 
 ## `[NNObjective]`
 
@@ -157,7 +157,7 @@ One entry of the "navigation network" objective list shown in the mission journa
 | Key / entry | Values (positional) | Type | Default | Meaning / allowed values |
 |---|---|---|---|---|
 | `nickname` | 0: name or number | id | cleared | If value 0 parses (MSVCRT `atoi`) to a non-zero number it is used directly as the objective id (this is how saved games reload); otherwise `CreateID(name)`. Referenced by `Act_SetNNObj`, `Act_SetNNState`, `Act_SetNNHidden`. |
-| `type` | 0: type; 1...: type-specific | see below | none | Creates the objective and parses the remaining values. Value 0 is either a number (first char digit or `-`; `0` skips the line) or a word: `navmarker` = 2, `base` = 1, `ids` = 3, `rep_inst` = 4 (case-insensitive). Anything else skips the line. Types 5–8 exist only as numbers (written by save games; 7 and 8 parse nothing). A number outside 1–8 is **not validated**: no objective is created and the following `Parse` call goes through a null object. |
+| `type` | 0: type; 1...: type-specific | see below | none | Creates the objective and parses the remaining values. Value 0 is either a number (first char digit or `-`; `0` skips the line) or a word: `navmarker` = 2, `base` = 1, `ids` = 3, `rep_inst` = 4 (case-insensitive). Anything else skips the line. Types 5–8 exist only as numbers (written by save games; 7 and 8 parse nothing). A number outside 1–8 skips the line. |
 | `state` | 0 | int or word | 0 (see note) | A number is the state/type code that is sent to the client; the words `ACTIVE` or `HIDDEN` set the state code to 10 and the hidden flag to false / true. Other words give 10 with the hidden flag unchanged. If `state` is missing the code stays 0 (the original leaves it uninitialised). |
 | `hidden` | 0 | bool | false | Hidden flag of the objective. |
 

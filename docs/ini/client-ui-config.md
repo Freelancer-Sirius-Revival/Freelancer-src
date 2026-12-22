@@ -364,7 +364,7 @@ Fixed name `mouse.ini`, relative to Data. The same file is loaded twice: as a sh
 | `hotspot` | number, number | `0, 0` | Offset of the click point in pixels. |
 | `blend` | number -> int | `1` | Blend mode: `0` = alpha blending off; `1 ... 5` choose one of five source/destination blend-factor pairs; any other value uses the default pair. |
 | `color` | number ×4 | `255,255,255,255` | R, G, B, A, each clamped to `0 ... 255`; an alpha of `0` is replaced by `255`. |
-| `anim` | string, number, number | none | `anim = <format>, <frames>, <fps>`: animated cursor. The format is a `printf`-style shape-name template taking the frame number; the shape is replaced each frame. The frame index is `int(time * fps) % frames`; an `fps` of `0` freezes it on frame 0. Not validated (a frame count of `0` with a non-zero fps divides by zero). |
+| `anim` | string, number, number | none | `anim = <format>, <frames>, <fps>`: animated cursor. The format is a `printf`-style shape-name template taking the frame number; the shape is replaced each frame. The frame index is `int(time * fps) % frames`; an `fps` of `0` freezes it on frame 0. A frame count below 1 logs an error and counts as 1. |
 | `angle` | number | `0` | Rotation of the cursor image about the hotspot, in radians. A non-zero `spin` replaces it every frame. |
 | `spin` | number | `0` | Rotation speed in radians per second; when non-zero the angle becomes `time * spin`. |
 | `scale` | number | `1.0` | Size multiplier of the cursor image and of the `hotspot` offset. The drawn size in pixels is the shape size × `scale` × screen width / 800. On a screen wider than 4:3 the decomp uses the width of a 4:3 screen of the same height. Not validated. |

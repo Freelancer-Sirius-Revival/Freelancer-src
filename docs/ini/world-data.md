@@ -26,7 +26,7 @@ The loader reads `[Time]`, `[System]` and `[Base]` and silently skips all other 
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `seconds_per_day` | float | 60 (built-in days-per-second is 1/60) | `[0]`; the stored days-per-second value is `1.0 / seconds_per_day`. Not validated (0 divides by zero). Only the first occurrence in the block is used (the loop stops after it). |
+| `seconds_per_day` | float | 60 (built-in days-per-second is 1/60) | `[0]`; the stored days-per-second value is `1.0 / seconds_per_day`. A value of 0 or less is left out with an error line. Only the first valid line of the block is used. |
 
 ### 2.2 `[System]` (one block per star system)
 
@@ -42,12 +42,12 @@ Read by `ReadSystemValues`; `CWatchable::ReadCommINIData` in [Watchable.cpp](../
 | `strid_name` | int | 0 | `[0]`; string-resource id of the display name. Not validated. |
 | `ids_info` | int | 0 | `[0]`; infocard resource id. |
 | `visit` | int | 0 | `[0]` cast to an 8-bit value (visit flags). |
-| `NavMapScale` | float | 0 | `[0]`; navigation-map scale. |
+| `NavMapScale` | float | 1 | `[0]`; navigation-map scale. |
 | `links` | none | n/a | Recognised and ignored (the value is not read). |
 | `pos` | float x,y[,z] | previous block's position | `[0]`,`[1]` required, `[2]` optional (0.0 when empty). Map position of the system. |
 | `real_pos` | float x,y,z | see `pos` | `[0..2]`; writes the same position field as `pos`, so whichever of the two appears last in the block wins. |
 
-Specify `pos` or `real_pos` in every `[System]`. If both are missing, the decomp uses the previous system's position. The original leaves the field uninitialised.
+Specify `pos` or `real_pos` in every `[System]`. If both are missing, the loader logs an error and uses the previous system's position.
 
 ### 2.3 `[Base]` (universe base list)
 
@@ -176,7 +176,7 @@ Read by `BaseData::ReadFromINI` in [BaseData.cpp](../../src/Game/Common/Bases/Ba
 | `nickname` | string | none | Whole value. Room id = `CreateID("<BASEID in hex>_<nickname>")`. |
 | `file` | path | none | Room file (section 5), relative to the data path. |
 
-A room block missing `nickname` or `file` logs an error and leaves an uninitialised `RoomData` in the base's room list (as in the original); any other key logs "Invalid ini data". Room files themselves are read lazily by `RoomData::Load` the first time the room is entered.
+A room block missing `nickname` or `file` is left out with an error line; any other key logs "Invalid ini data". Room files themselves are read lazily by `RoomData::Load` the first time the room is entered.
 
 Example (synthetic):
 
@@ -318,7 +318,7 @@ Each block appends a flashlight group (`Mode` 1 for `FlashlightSet`, 2 for `Flas
 | `color` | float r,g,b | 0 | `[0..2]` used as given. |
 | `icolor` | float r,g,b | 0 | `[0..2]`, each divided by 255; same destination as `color`, last one wins. |
 | `scale`, `gap`, `blink`, `endpause` | float | 0 | `[0]`. |
-| `hardpoint` | string | none | Repeatable; appends a hardpoint name. `hardpoint` and `setpoint` share one counter and a 64-slot array that is not bounds-checked. |
+| `hardpoint` | string | none | Repeatable; appends a hardpoint name. `hardpoint` and `setpoint` share 64 slots; further lines are left out with an error line. |
 | `setpoint` | string | none | Repeatable; appends a setpoint name (shares the counter with `hardpoint`). |
 | `numlights` | int | 0 | `[0]` truncated, at most 64. A single light is at the start of the line. Accepted in `[FlashlightLine]` only. |
 

@@ -94,7 +94,7 @@ Added by the base class of all 25 equipment kinds ([ArchetypeEquipment.cpp](../.
 |---|---|---|---|
 | `inherit` | nickname (`str`) | - | See "inherit" above. |
 | `use_count` | bool | true | Read and stored; no code uses it. |
-| `units_per_container` | int | 1 | Most units in one loot crate: `CSrvEqObj::BuildLoot` splits a dropped stack into crates of at most this many units, and `CSrvLoot::SplitStack` splits the stack of a destroyed cargo pod the same way. |
+| `units_per_container` | int | 1 | Most units in one loot crate: `CSrvEqObj::BuildLoot` splits a dropped stack into crates of at most this many units, and `CSrvLoot::SplitStack` splits the stack of a destroyed cargo pod the same way. A value below 1 is left out with an error line. |
 | `volume` | float | 0.0 | Hold space one unit occupies: `EquipDesc::GetCargoSpaceOccupied` returns count times `volume` for items in the cargo bay, and the server compares the sum with the ship's `hold_size`. |
 | `tractored_explosion` | id | 0 | `[Explosion]` the client plays at a loot crate of this archetype when a tractor beam pulls it in. Empty removes the crate without an explosion (`CClientLootGameobj::Destroy`). |
 | `lootable` | bool | true | When false, `CEquip::IsLootable` returns false, so the server drops no loot for the item when its ship is destroyed or the part is shot off (the part separates instead), and the client disables the jettison button for it. |
