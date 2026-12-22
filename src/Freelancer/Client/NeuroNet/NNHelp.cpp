@@ -619,9 +619,13 @@ void NNHelpAppendBaseGoods(RenderDisplayList* card, unsigned baseID, bool commod
     if (!commoditiesFlag && !equipment && !ships)
         return;
 
+    // A base without a file in universe.ini has no data.
+    BaseData* const base = BaseDataListGet()->GetBaseData(baseID);
+    if (base == nullptr)
+        return;
+
     AppendStyle(*card, TEXT_STYLE_BODY);
 
-    BaseData* const base = BaseDataListGet()->GetBaseData(baseID);
     ClientMarket market;
     ClientMarketFill(&market, base->PriceVariance, base);
 
