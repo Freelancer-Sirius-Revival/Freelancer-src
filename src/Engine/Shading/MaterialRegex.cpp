@@ -262,104 +262,71 @@ namespace
             return IsRegexQuantifier(*m_Parse) ? NULL_NODE : result;
         }
 
-        // The dialect includes class-only escapes.
-        // Retail: 0x06ecff60
-        int CompileAtom(unsigned int& flags)
+        // Unknown escapes emit nothing.
+        void EmitClassEscape(char escape)
         {
-            flags = 0;
-            const char character = *m_Parse++;
-            switch (character)
+            switch (escape)
             {
-            case '^': return EmitNode(REGEX_BOL);
-            case '$': return EmitNode(REGEX_EOL);
-            case '.': flags = REGEX_HAS_WIDTH | REGEX_SIMPLE; return EmitNode(REGEX_ANY);
-            case '(':
-            {
-                unsigned int groupFlags;
-                const int group = CompileExpression(true, groupFlags);
-                if (group != NULL_NODE)
-                    flags |= groupFlags & (REGEX_HAS_WIDTH | REGEX_STARTS_OPTIONAL);
-                return group;
-            }
-            case '[':
-            {
-                const bool negated = *m_Parse == '^';
-                const int result = EmitNode(negated ? REGEX_ANY_BUT : REGEX_ANY_OF);
-                if (negated)
-                    ++m_Parse;
-                if (*m_Parse == ']' || *m_Parse == '-')
-                    EmitByte((unsigned char)*m_Parse++);
-                while (*m_Parse != '\0' && *m_Parse != ']')
-                {
-                    const char classCharacter = *m_Parse++;
-                    if (classCharacter == '-')
-                    {
-                        if (*m_Parse == ']' || *m_Parse == '\0')
-                            EmitByte('-');
-                        else
-                        {
-                            unsigned int first = (unsigned char)m_Parse[-2] + 1u;
-                            const unsigned int last = (unsigned char)*m_Parse;
-                            if (first > last + 1)
-                                return NULL_NODE;
-                            for (; first <= last; ++first)
-                                EmitByte((unsigned char)first);
-                            ++m_Parse;
-                        }
-                    }
-                    else if (classCharacter == '\\')
-                    {
-                        const char escape = *m_Parse++;
-                        switch (escape)
-                        {
-                        case '-': EmitByte('-'); break;
-                        case '\\': EmitByte('\\'); break;
-                        case 'n': EmitByte('\n'); break;
-                        case 'r': EmitByte('\r'); break;
-                        case 't': EmitByte('\t'); break;
-                        case 's':
-                            EmitByte(' '); EmitByte('\t'); EmitByte('\n'); EmitByte('\r');
-                            break;
-                        case 'd':
-                            for (unsigned char digit = '0'; digit <= '9'; ++digit)
-                                EmitByte(digit);
-                            break;
-                        default: break; // Unknown escapes are consumed without emitting.
-                        }
-                    }
-                    else
-                        EmitByte((unsigned char)classCharacter);
-                }
-                EmitByte(0);
-                if (*m_Parse != ']')
-                    return NULL_NODE;
-                ++m_Parse;
-                flags = REGEX_HAS_WIDTH | REGEX_SIMPLE;
-                return result;
-            }
-            case '\0': case '\n': case ')': case '*': case '+': case '?': case '|':
-                return NULL_NODE;
-            case '\\':
-                if (*m_Parse == '\0')
-                {
-                    ++m_Parse;
-                    return NULL_NODE;
-                }
-                if (*m_Parse == '<')
-                {
-                    ++m_Parse;
-                    return EmitNode(REGEX_WORD_START);
-                }
-                if (*m_Parse == '>')
-                {
-                    ++m_Parse;
-                    return EmitNode(REGEX_WORD_END);
-                }
-                ++m_Parse;
+            case '-': EmitByte('-'); break;
+            case '\\': EmitByte('\\'); break;
+            case 'n': EmitByte('\n'); break;
+            case 'r': EmitByte('\r'); break;
+            case 't': EmitByte('\t'); break;
+            case 's':
+                EmitByte(' '); EmitByte('\t'); EmitByte('\n'); EmitByte('\r');
+                break;
+            case 'd':
+                for (unsigned char digit = '0'; digit <= '9'; ++digit)
+                    EmitByte(digit);
                 break;
             default: break;
             }
-            --m_Parse;
+        }
+
+        // A character class after its opening bracket.
+        int CompileClass(unsigned int& flags)
+        {
+            const bool negated = *m_Parse == '^';
+            const int result = EmitNode(negated ? REGEX_ANY_BUT : REGEX_ANY_OF);
+            if (negated)
+                ++m_Parse;
+            if (*m_Parse == ']' || *m_Parse == '-')
+                EmitByte((unsigned char)*m_Parse++);
+            while (*m_Parse != '\0' && *m_Parse != ']')
+            {
+                const char classCharacter = *m_Parse++;
+                if (classCharacter == '-')
+                {
+                    if (*m_Parse == ']' || *m_Parse == '\0')
+                        EmitByte('-');
+                    else
+                    {
+                        unsigned int first = (unsigned char)m_Parse[-2] + 1u;
+                        const unsigned int last = (unsigned char)*m_Parse;
+                        if (first > last + 1)
+                            return NULL_NODE;
+                        for (; first <= last; ++first)
+                            EmitByte((unsigned char)first);
+                        ++m_Parse;
+                    }
+                }
+                else if (classCharacter == '\\')
+                    EmitClassEscape(*m_Parse++);
+                else
+                    EmitByte((unsigned char)classCharacter);
+            }
+            EmitByte(0);
+            if (*m_Parse != ']')
+                return NULL_NODE;
+            ++m_Parse;
+            flags = REGEX_HAS_WIDTH | REGEX_SIMPLE;
+            return result;
+        }
+
+        // The longest literal string. A quantifier applies to its last character only, which is then
+        // left for the next atom.
+        int CompileLiteral(unsigned int& flags)
+        {
             const int result = EmitNode(REGEX_EXACTLY);
             const char* previous = nullptr;
             for (;;)
@@ -399,6 +366,52 @@ namespace
             EmitByte(0);
             flags = previous == nullptr ? (REGEX_HAS_WIDTH | REGEX_SIMPLE) : REGEX_HAS_WIDTH;
             return result;
+        }
+
+        // The dialect includes class-only escapes.
+        // Retail: 0x06ecff60
+        int CompileAtom(unsigned int& flags)
+        {
+            flags = 0;
+            const char character = *m_Parse++;
+            switch (character)
+            {
+            case '^': return EmitNode(REGEX_BOL);
+            case '$': return EmitNode(REGEX_EOL);
+            case '.': flags = REGEX_HAS_WIDTH | REGEX_SIMPLE; return EmitNode(REGEX_ANY);
+            case '(':
+            {
+                unsigned int groupFlags;
+                const int group = CompileExpression(true, groupFlags);
+                if (group != NULL_NODE)
+                    flags |= groupFlags & (REGEX_HAS_WIDTH | REGEX_STARTS_OPTIONAL);
+                return group;
+            }
+            case '[': return CompileClass(flags);
+            case '\0': case '\n': case ')': case '*': case '+': case '?': case '|':
+                return NULL_NODE;
+            case '\\':
+                if (*m_Parse == '\0')
+                {
+                    ++m_Parse;
+                    return NULL_NODE;
+                }
+                if (*m_Parse == '<')
+                {
+                    ++m_Parse;
+                    return EmitNode(REGEX_WORD_START);
+                }
+                if (*m_Parse == '>')
+                {
+                    ++m_Parse;
+                    return EmitNode(REGEX_WORD_END);
+                }
+                ++m_Parse;
+                break;
+            default: break;
+            }
+            --m_Parse;
+            return CompileLiteral(flags);
         }
     };
 
@@ -562,6 +575,37 @@ namespace
     };
 } // namespace
 
+// Only a program without alternatives has hints: its start character or anchor, and for one that
+// starts with an optional piece the longest literal.
+void MaterialRegex::FindSearchHints(bool startsOptional)
+{
+    const unsigned char* program = m_Program.data();
+    if (program[NextRegexNode(program, PROGRAM_START)] != REGEX_END)
+        return;
+
+    int node = PROGRAM_START + NODE_SIZE;
+    if (program[node] == REGEX_EXACTLY)
+        m_StartCharacter = program[node + NODE_SIZE];
+    else if (program[node] == REGEX_BOL)
+        m_Anchored = true;
+    if (!startsOptional)
+        return;
+
+    while (node != NULL_NODE)
+    {
+        if (program[node] == REGEX_EXACTLY)
+        {
+            const int length = (int)std::strlen((const char*)(program + node + NODE_SIZE));
+            if (length >= m_MustLength)
+            {
+                m_MustOffset = node + NODE_SIZE;
+                m_MustLength = length;
+            }
+        }
+        node = NextRegexNode(program, node);
+    }
+}
+
 // Count pass, bounded allocation, emit pass, then search hints.
 // Retail: 0x06ecfae0
 std::unique_ptr<MaterialRegex> MaterialRegex::Compile(const char* pattern)
@@ -588,31 +632,7 @@ std::unique_ptr<MaterialRegex> MaterialRegex::Compile(const char* pattern)
     emit.EmitByte(REGEX_MAGIC);
     if (emit.CompileExpression(false, flags) == NULL_NODE)
         return nullptr;
-    const unsigned char* program = result->m_Program.data();
-    if (program[NextRegexNode(program, PROGRAM_START)] == REGEX_END)
-    {
-        int node = PROGRAM_START + NODE_SIZE;
-        if (program[node] == REGEX_EXACTLY)
-            result->m_StartCharacter = program[node + NODE_SIZE];
-        else if (program[node] == REGEX_BOL)
-            result->m_Anchored = true;
-        if ((flags & REGEX_STARTS_OPTIONAL) != 0)
-        {
-            while (node != NULL_NODE)
-            {
-                if (program[node] == REGEX_EXACTLY)
-                {
-                    const int length = (int)std::strlen((const char*)(program + node + NODE_SIZE));
-                    if (length >= result->m_MustLength)
-                    {
-                        result->m_MustOffset = node + NODE_SIZE;
-                        result->m_MustLength = length;
-                    }
-                }
-                node = NextRegexNode(program, node);
-            }
-        }
-    }
+    result->FindSearchHints((flags & REGEX_STARTS_OPTIONAL) != 0);
     return result;
 }
 

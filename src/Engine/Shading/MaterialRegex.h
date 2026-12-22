@@ -50,6 +50,8 @@ public:
     static bool Search(const MaterialRegex* expression, const char* text);
 
 private:
+    void FindSearchHints(bool startsOptional);
+
     std::vector<unsigned char> m_Program;
     unsigned char m_StartCharacter = 0;
     bool m_Anchored = false;

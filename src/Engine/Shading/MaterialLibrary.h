@@ -100,6 +100,9 @@ private:
     friend class CFLibraryAggregate;
     friend class CMaterialLibraryController;
 
+    MaterialLibraryRecord* LoadMaterial(IFileSystem* fileSystem, const char* name, const char* type);
+    void ParseMapLine(char* line);
+
     CFLibraryAggregate m_Aggregate;
     unsigned long m_RefCount;
     IDAComponent* m_Outer;

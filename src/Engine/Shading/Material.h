@@ -258,6 +258,8 @@ private:
     float m_Scale;                    // ATMOSPHERE_SCALE, default about 1.025
     bool m_AtmosphereReady;
 
+    void SetShellTransform(const MaterialSubmitContext* context);
+
 protected:
     CAtmosphereMaterial();
     Genresult SubmitAtmosphereLock(MaterialSubmitContext* context, unsigned long primType, unsigned long start,

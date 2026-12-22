@@ -1275,54 +1275,107 @@ namespace
               __FILE__,
               line, message);
     }
+
+    // Maps the files MIP0 to MIP9 of the texture. outCount is the number of valid ones. False when
+    // there is no such file or too many.
+    bool MapTGALevels(IFileSystem* fileSystem, const char* name, TextureTGAMap* maps, int& outCount)
+    {
+        WIN32_FIND_DATAA findData;
+        const int findHandle = fileSystem->FindFirst("MIP*",
+                                                 &findData);
+        if (findHandle == NO_FILE_HANDLE || (findData.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) != 0)
+            return false;
+        int count = 0;
+        int largestIndex = 0;
+        do
+        {
+            if (findData.cFileName[4] != '\0')
+            {
+                TextureTGAWarning(__LINE__, "load_tga_mips: %s: too many mips; switch file to dxtn", name);
+                // The search ends and the mips mapped so far are closed, so no later texture reads
+                // them.
+                fileSystem->FindClose(findHandle);
+                CloseMappedTGARecords(maps);
+                return false;
+            }
+            const int index = (signed char)findData.cFileName[3] - '0';
+            // Mip files are MIP0 to MIP9, one record each.
+            if (index < 0 || index >= TGA_MIP_RECORD_COUNT)
+            {
+                TextureTGAWarning(__LINE__, "load_tga_mips: %s: %s is no mip name from MIP0 to MIP9; "
+                                  "the file is left out", name, findData.cFileName);
+                continue;
+            }
+            if (index >= largestIndex)
+                largestIndex = index;
+            TextureTGAMap& map = maps[index];
+            map.Open(fileSystem, findData.cFileName, findHandle);
+            if (map.File == NO_FILE_HANDLE || map.Mapping == NO_FILE_HANDLE || map.View == nullptr)
+                TextureTGAWarning(__LINE__, "load_tga_mips: %s: mip %d invalid", name, index);
+            else
+                ++count;
+        } while (fileSystem->FindNext(findHandle, &findData) != 0);
+        fileSystem->FindClose(findHandle);
+        if (largestIndex + 1 != count)
+            TextureTGAWarning(__LINE__,
+                "load_tga_mips: %s: detected missing mips; expected %d mips; largest found %d",
+                name, count, largestIndex);
+        outCount = count;
+        return true;
+    }
 } // namespace
+
+// Uploads the mapped mip file to the texture level. A missing or unsupported file leaves the level
+// as it is.
+void CTextureLibrary::UploadTGALevel(RpTextureHandle* handle, int level, unsigned long mip, const char* name)
+{
+    const TextureTGAMap& map = TGAMappedResources()[mip];
+    const unsigned char* blob = map.View;
+    if (blob == nullptr)
+        return;
+    const unsigned long size = map.Size;
+    if (size < TGA_HEADER_SIZE)
+    {
+        TextureTGAWarning(__LINE__, "load_tga_mips: %s: mip %lu holds %lu bytes, fewer than a "
+                          "TGA header; the mip is left out", name, mip, size);
+        return;
+    }
+    if (!IsTGAHeaderSupported(blob))
+    {
+        TextureTGAWarning(__LINE__, "load_tga_mips: %s: mip invalid!", name);
+        return;
+    }
+    if (!TGAImageFitsFile(blob, size))
+    {
+        TextureTGAWarning(__LINE__, "load_tga_mips: %s: mip %lu holds %lu bytes, fewer than "
+                          "its header describes (run-length TGA files are not supported); "
+                          "the mip is left out", name, mip, size);
+        return;
+    }
+    unsigned long uploadFormat = 0;
+    unsigned char palette[TGA_PALETTE_ENTRIES * (0xff >> 3)]; // Byte-sized palette depth: at most 31 bytes/entry.
+    unsigned char* pixels = nullptr;
+    DecodeTGATexture(blob, &uploadFormat, palette, &pixels);
+    const int width = (short)ReadU16(blob, TGA_WIDTH);
+    const int height = (short)ReadU16(blob, TGA_HEIGHT);
+    const unsigned long pitch = ((PixelFormatGetDesc(uploadFormat)->Bpp + 7) >> 3) * width;
+    unsigned int format = uploadFormat;
+    const Genresult result = m_Pipeline->SetTextureLevelData(handle, level, width, height, pitch,
+        &format, pixels, nullptr, uploadFormat == TEXTURE_FORMAT_P8 ? palette : nullptr);
+    delete[] pixels;
+    if (result < 0)
+        TextureTGAWarning(__LINE__, "load_tga_mips: %s: dx couldnt load mip %d !", name, mip);
+}
 
 // Enumerates the MIP files by wildcard and uploads in the source format; the levels are
 // not read in sequence from MIP0.
 // Retail: 0x06ebf670
 Genresult CTextureLibrary::LoadTGATexture(IFileSystem* fileSystem, const char* name, RpTextureHandle** outHandle)
 {
-    WIN32_FIND_DATAA findData;
-    const int findHandle = fileSystem->FindFirst("MIP*",
-                                             &findData);
-    if (findHandle == NO_FILE_HANDLE || (findData.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) != 0)
-        return GR_NOT_FOUND;
     TextureTGAMap* maps = TGAMappedResources();
-    int count = 0;
-    int largestIndex = 0;
-    do
-    {
-        if (findData.cFileName[4] != '\0')
-        {
-            TextureTGAWarning(__LINE__, "load_tga_mips: %s: too many mips; switch file to dxtn", name);
-            // The search ends and the mips mapped so far are closed, so no later texture reads
-            // them.
-            fileSystem->FindClose(findHandle);
-            CloseMappedTGARecords(maps);
-            return GR_NOT_FOUND;
-        }
-        const int index = (signed char)findData.cFileName[3] - '0';
-        // Mip files are MIP0 to MIP9, one record each.
-        if (index < 0 || index >= TGA_MIP_RECORD_COUNT)
-        {
-            TextureTGAWarning(__LINE__, "load_tga_mips: %s: %s is no mip name from MIP0 to MIP9; "
-                              "the file is left out", name, findData.cFileName);
-            continue;
-        }
-        if (index >= largestIndex)
-            largestIndex = index;
-        TextureTGAMap& map = maps[index];
-        map.Open(fileSystem, findData.cFileName, findHandle);
-        if (map.File == NO_FILE_HANDLE || map.Mapping == NO_FILE_HANDLE || map.View == nullptr)
-            TextureTGAWarning(__LINE__, "load_tga_mips: %s: mip %d invalid", name, index);
-        else
-            ++count;
-    } while (fileSystem->FindNext(findHandle, &findData) != 0);
-    fileSystem->FindClose(findHandle);
-    if (largestIndex + 1 != count)
-        TextureTGAWarning(__LINE__,
-            "load_tga_mips: %s: detected missing mips; expected %d mips; largest found %d",
-            name, count, largestIndex);
+    int count;
+    if (!MapTGALevels(fileSystem, name, maps, count))
+        return GR_NOT_FOUND;
 
     RpTextureHandle* handle = nullptr;
     unsigned long sourceFormat = 0;
@@ -1360,43 +1413,7 @@ Genresult CTextureLibrary::LoadTGATexture(IFileSystem* fileSystem, const char* n
             TextureTGAWarning(__LINE__, "load_tga_mips: %s: failed to create texture!", name);
     }
     for (int level = 0; level < levels; ++level, ++skip)
-    {
-        const unsigned char* blob = maps[skip].View;
-        if (blob == nullptr)
-            continue;
-        const unsigned long size = maps[skip].Size;
-        if (size < TGA_HEADER_SIZE)
-        {
-            TextureTGAWarning(__LINE__, "load_tga_mips: %s: mip %lu holds %lu bytes, fewer than a "
-                              "TGA header; the mip is left out", name, skip, size);
-            continue;
-        }
-        if (!IsTGAHeaderSupported(blob))
-        {
-            TextureTGAWarning(__LINE__, "load_tga_mips: %s: mip invalid!", name);
-            continue;
-        }
-        if (!TGAImageFitsFile(blob, size))
-        {
-            TextureTGAWarning(__LINE__, "load_tga_mips: %s: mip %lu holds %lu bytes, fewer than "
-                              "its header describes (run-length TGA files are not supported); "
-                              "the mip is left out", name, skip, size);
-            continue;
-        }
-        unsigned long uploadFormat = 0;
-        unsigned char palette[TGA_PALETTE_ENTRIES * (0xff >> 3)]; // Byte-sized palette depth: at most 31 bytes/entry.
-        unsigned char* pixels = nullptr;
-        DecodeTGATexture(blob, &uploadFormat, palette, &pixels);
-        const int width = (short)ReadU16(blob, TGA_WIDTH);
-        const int height = (short)ReadU16(blob, TGA_HEIGHT);
-        const unsigned long pitch = ((PixelFormatGetDesc(uploadFormat)->Bpp + 7) >> 3) * width;
-        unsigned int format = uploadFormat;
-        const Genresult result = m_Pipeline->SetTextureLevelData(handle, level, width, height, pitch,
-            &format, pixels, nullptr, uploadFormat == TEXTURE_FORMAT_P8 ? palette : nullptr);
-        delete[] pixels;
-        if (result < 0)
-            TextureTGAWarning(__LINE__, "load_tga_mips: %s: dx couldnt load mip %d !", name, skip);
-    }
+        UploadTGALevel(handle, level, skip, name);
     CloseMappedTGARecords(maps);
     *outHandle = handle;
     return handle != nullptr ? GR_OK : GR_GENERIC;

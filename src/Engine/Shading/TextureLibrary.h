@@ -186,6 +186,7 @@ public:
                                       unsigned long* outWidth, unsigned long* outHeight);
     Genresult LoadDDSTexture(IFileSystem* fileSystem, const char* name, RpTextureHandle** outHandle);
     Genresult LoadTGATexture(IFileSystem* fileSystem, const char* name, RpTextureHandle** outHandle);
+    void UploadTGALevel(RpTextureHandle* handle, int level, unsigned long mip, const char* name);
     Genresult ProbeTextureCubemap(IFileSystem* fileSystem, RpTextureHandle** outHandle);
     Genresult LoadTextureRecord(IFileSystem* rootFileSystem, FileSystemDesc* desc,
                                 TextureEntry** out, bool retain);

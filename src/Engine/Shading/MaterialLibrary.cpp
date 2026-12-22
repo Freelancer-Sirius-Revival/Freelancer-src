@@ -246,6 +246,63 @@ Genresult DACOM_API CMaterialLibrary::AllocateGroup(unsigned long* outID)
     return GR_OK;
 }
 
+// Constants and helpers local to this file.
+namespace
+{
+    constexpr unsigned long MATERIAL_TYPE_NAME_SIZE = 0x104;
+
+    // Reads the Type leaf of the open material node. False when it is missing or not read completely.
+    bool ReadMaterialType(IFileSystem* files, char (&type)[MATERIAL_TYPE_NAME_SIZE])
+    {
+        FileSystemDesc desc;
+        desc.Init("Type", "FileSystem");
+        const int typeHandle = files->OpenByDesc(&desc);
+        if (typeHandle == NO_FILE_HANDLE)
+            return false;
+
+        unsigned long size = files->GetSize((unsigned long)typeHandle, 0);
+        if (size >= sizeof(type) - 1)
+            size = sizeof(type) - 1;
+        unsigned long bytesRead;
+        const int readResult = files->Read((unsigned long)typeHandle, type, size, &bytesRead, 0);
+        const bool typeRead = readResult != 0 && bytesRead == size;
+        if (typeRead)
+            type[bytesRead] = '\0';
+        files->CloseFile((unsigned long)typeHandle);
+        return typeRead;
+    }
+
+    // Gives the group that is being loaded its own references to the material.
+    void AddLoadedMember(MaterialLibraryRecord* slot, unsigned long crc, std::vector<unsigned long>& members)
+    {
+        ++slot->RefCount;
+        slot->Material->AddRef();
+        members.push_back(crc);
+    }
+} // namespace
+
+// Creates the material and loads it from the open material node. A material that fails to load is
+// removed again. Null when there is none.
+MaterialLibraryRecord* CMaterialLibrary::LoadMaterial(IFileSystem* fileSystem, const char* name, const char* type)
+{
+    MaterialLibraryRecord* slot = CreateAfterMap(name, type, true, nullptr);
+    if (slot == nullptr)
+        return nullptr;
+    if (slot->Material->LoadFromFileSystem(fileSystem) >= 0)
+    {
+        slot->Material->SetName(name);
+        return slot;
+    }
+    char message[0x2000];
+    std::snprintf(message, sizeof(message),
+        "Unable to load material '%s' as type '%s'\n", name, type);
+    g_Fdump(FDUMP_NOTICE, "%s(%d) : NOTICE:General:%s",
+          __FILE__, __LINE__, message);
+    NameKey record = {name, DACOM_CRC::GetCRC32(name)};
+    RemoveMaterial(0, &record);
+    return nullptr;
+}
+
 // Enumerate the child nodes regardless of the stored count. Only a requested group retains members.
 Genresult DACOM_API CMaterialLibrary::LoadFromFileSystem(IFileSystem* fileSystem, void* groupIDOut)
 {
@@ -291,61 +348,18 @@ Genresult DACOM_API CMaterialLibrary::LoadFromFileSystem(IFileSystem* fileSystem
             if (slot != nullptr)
             {
                 if (outGroupID != nullptr)
-                {
-                    ++slot->RefCount;
-                    slot->Material->AddRef();
-                    loadedMembers.push_back(crc);
-                }
+                    AddLoadedMember(slot, crc, loadedMembers);
                 continue;
             }
             if (files->OpenNode(childName) == 0)
                 continue;
 
-            desc.Path = "Type";
-            const int typeHandle = files->OpenByDesc(&desc);
-            char type[0x104];
-            bool typeRead = false;
-            if (typeHandle != NO_FILE_HANDLE)
+            char type[MATERIAL_TYPE_NAME_SIZE];
+            if (ReadMaterialType(files, type))
             {
-                unsigned long size = files->GetSize((unsigned long)typeHandle, 0);
-                if (size >= sizeof(type) - 1)
-                    size = sizeof(type) - 1;
-                unsigned long bytesRead;
-                const int readResult =
-                    files->Read((unsigned long)typeHandle, type, size, &bytesRead, 0);
-                if (readResult != 0 && bytesRead == size)
-                {
-                    type[bytesRead] = '\0';
-                    typeRead = true;
-                }
-                files->CloseFile((unsigned long)typeHandle);
-            }
-            if (typeRead)
-            {
-                slot = CreateAfterMap(childName, type, true, nullptr);
-                if (slot != nullptr)
-                {
-                    if (slot->Material->LoadFromFileSystem(fileSystem) >= 0)
-                    {
-                        slot->Material->SetName(childName);
-                        if (outGroupID != nullptr)
-                        {
-                            ++slot->RefCount;
-                            slot->Material->AddRef();
-                            loadedMembers.push_back(crc);
-                        }
-                    }
-                    else
-                    {
-                        char message[0x2000];
-                        std::snprintf(message, sizeof(message),
-                            "Unable to load material '%s' as type '%s'\n", childName, type);
-                        g_Fdump(FDUMP_NOTICE, "%s(%d) : NOTICE:General:%s",
-                              __FILE__, __LINE__, message);
-                        NameKey record = {childName, crc};
-                        RemoveMaterial(0, &record);
-                    }
-                }
+                slot = LoadMaterial(fileSystem, childName, type);
+                if (slot != nullptr && outGroupID != nullptr)
+                    AddLoadedMember(slot, crc, loadedMembers);
             }
             files->OpenNode("..");
         }
@@ -902,7 +916,51 @@ MaterialLibraryRecord* DACOM_API CMaterialLibrary::CreateAfterMap(const char* na
     return record;
 }
 
-// The last equals sign starts the replacement type. A separate first one ends the optional selector.
+// Adds the rule of one line. The last equals sign starts the replacement type; a separate first one
+// ends the optional selector.
+void CMaterialLibrary::ParseMapLine(char* line)
+{
+    char* lastEq = std::strrchr(line, '=');
+    if (lastEq == nullptr)
+        return;
+
+    char* firstEq = std::strchr(line, '=');
+    int mode = MAP_RULE_TYPE;
+    char* pattern = line;
+    if (firstEq != nullptr && firstEq != lastEq)
+    {
+        char* selector = line;
+        while (*selector == ' ' || *selector == '\t')
+            ++selector;
+        char* selectorEnd = firstEq;
+        while (*selectorEnd != '\0' &&
+               (*selectorEnd == '=' || *selectorEnd == ';' ||
+                *selectorEnd == ' ' || *selectorEnd == '\t'))
+            --selectorEnd;
+        selectorEnd[1] = '\0';
+        mode = _stricmp(selector, "name") != 0 ? MAP_RULE_TYPE : MAP_RULE_NAME;
+        pattern = firstEq + 1;
+    }
+    while (*pattern == ' ' || *pattern == '\t')
+        ++pattern;
+    char* patternEnd = lastEq;
+    while (*patternEnd != '\0' &&
+           (*patternEnd == '=' || *patternEnd == ';' ||
+            *patternEnd == ' ' || *patternEnd == '\t'))
+        --patternEnd;
+    patternEnd[1] = '\0';
+    char* type = lastEq + 1;
+    while (*type == ' ' || *type == '\t')
+        ++type;
+    char* typeEnd = type + std::strlen(type) - 1;
+    while (*typeEnd != '\0' &&
+           (*typeEnd == ';' || *typeEnd == ' ' || *typeEnd == '\t'))
+        --typeEnd;
+    typeEnd[1] = '\0';
+    AddMapRule(mode, pattern, type);
+}
+
+// Adds the rules of the profile section MaterialMap.
 // Retail: 0x06ecbfe0
 Genresult CMaterialLibrary::ParseMaterialMap()
 {
@@ -919,44 +977,7 @@ Genresult CMaterialLibrary::ParseMaterialMap()
             int lineIndex = 0;
             while (parser->ReadLine(section, lineIndex, line, sizeof(line)) != 0)
             {
-                char* lastEq = std::strrchr(line, '=');
-                if (lastEq != nullptr)
-                {
-                    char* firstEq = std::strchr(line, '=');
-                    int mode = MAP_RULE_TYPE;
-                    char* pattern = line;
-                    if (firstEq != nullptr && firstEq != lastEq)
-                    {
-                        char* selector = line;
-                        while (*selector == ' ' || *selector == '\t')
-                            ++selector;
-                        char* selectorEnd = firstEq;
-                        while (*selectorEnd != '\0' &&
-                               (*selectorEnd == '=' || *selectorEnd == ';' ||
-                                *selectorEnd == ' ' || *selectorEnd == '\t'))
-                            --selectorEnd;
-                        selectorEnd[1] = '\0';
-                        mode = _stricmp(selector, "name") != 0 ? MAP_RULE_TYPE : MAP_RULE_NAME;
-                        pattern = firstEq + 1;
-                    }
-                    while (*pattern == ' ' || *pattern == '\t')
-                        ++pattern;
-                    char* patternEnd = lastEq;
-                    while (*patternEnd != '\0' &&
-                           (*patternEnd == '=' || *patternEnd == ';' ||
-                            *patternEnd == ' ' || *patternEnd == '\t'))
-                        --patternEnd;
-                    patternEnd[1] = '\0';
-                    char* type = lastEq + 1;
-                    while (*type == ' ' || *type == '\t')
-                        ++type;
-                    char* typeEnd = type + std::strlen(type) - 1;
-                    while (*typeEnd != '\0' &&
-                           (*typeEnd == ';' || *typeEnd == ' ' || *typeEnd == '\t'))
-                        --typeEnd;
-                    typeEnd[1] = '\0';
-                    AddMapRule(mode, pattern, type);
-                }
+                ParseMapLine(line);
                 ++lineIndex;
             }
             parser->CloseSection(section);

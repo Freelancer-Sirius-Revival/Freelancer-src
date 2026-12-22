@@ -2116,6 +2116,31 @@ Genresult CMaterial::SubmitBackFacePass(MaterialSubmitContext* submitContext, un
     return result;
 }
 
+// Sets the world matrix scaled to the shell, or its product with the view for view-space lights.
+void CAtmosphereMaterial::SetShellTransform(const MaterialSubmitContext* context)
+{
+    Transform scaleTransform;
+    std::memset(&scaleTransform, 0, sizeof(scaleTransform));
+    scaleTransform.rotation.e[0][0] = m_Scale;
+    scaleTransform.rotation.e[1][1] = m_Scale;
+    scaleTransform.rotation.e[2][2] = m_Scale;
+    Transform temporary;
+    const Transform& world = *context->World;
+    const Transform& view = *context->View;
+    MathEngineCached(s_MathEngine)->MulTransform(temporary, world, scaleTransform);
+    const Transform scaledWorld = temporary;
+    int viewSpaceLights = 1;
+    m_Pipeline->GetPipelineState(Render::PIPELINE_STATE_VIEWSPACE_LIGHTS, &viewSpaceLights);
+    if (viewSpaceLights != 0)
+    {
+        MathEngineCached(s_MathEngine)->MulTransform(temporary, view, scaledWorld);
+        const Transform modelview = temporary;
+        m_Pipeline->SetModelview(&modelview);
+    }
+    else
+        m_Pipeline->SetWorld(&scaledWorld);
+}
+
 // Scale the shell and generate fade UVs from the camera direction for non-indexed sources.
 Genresult CAtmosphereMaterial::SubmitAtmosphereLock(MaterialSubmitContext* context, unsigned long primType, unsigned long start,
                                           unsigned long count, unsigned long ibStart, unsigned long indexSpan)
@@ -2139,26 +2164,7 @@ Genresult CAtmosphereMaterial::SubmitAtmosphereLock(MaterialSubmitContext* conte
                                     FvfPositionSize(lock.Listing.Fvf);
     uintptr_t destUV = (uintptr_t)lock.Vertices + texOffset;
 
-    Transform scaleTransform;
-    std::memset(&scaleTransform, 0, sizeof(scaleTransform));
-    scaleTransform.rotation.e[0][0] = m_Scale;
-    scaleTransform.rotation.e[1][1] = m_Scale;
-    scaleTransform.rotation.e[2][2] = m_Scale;
-    Transform temporary;
-    const Transform& world = *submitContext->World;
-    const Transform& view = *submitContext->View;
-    MathEngineCached(s_MathEngine)->MulTransform(temporary, world, scaleTransform);
-    const Transform scaledWorld = temporary;
-    int viewSpaceLights = 1;
-    m_Pipeline->GetPipelineState(Render::PIPELINE_STATE_VIEWSPACE_LIGHTS, &viewSpaceLights);
-    if (viewSpaceLights != 0)
-    {
-        MathEngineCached(s_MathEngine)->MulTransform(temporary, view, scaledWorld);
-        const Transform modelview = temporary;
-        m_Pipeline->SetModelview(&modelview);
-    }
-    else
-        m_Pipeline->SetWorld(&scaledWorld);
+    SetShellTransform(submitContext);
 
     Vector center = {};
     float radius = 1.0f;
@@ -2166,7 +2172,8 @@ Genresult CAtmosphereMaterial::SubmitAtmosphereLock(MaterialSubmitContext* conte
         (static_cast<IEngine*>(submitContext->MaterialContext))->GetInstanceExtent(
             submitContext->Inst, INSTANCE_EXTENT_SUBTREE, &radius, &center);
     const float radiusOverScale = (float)((double)radius / m_Scale);
-    MathEngineCached(s_MathEngine)->MulTransform(temporary, view, world);
+    Transform temporary;
+    MathEngineCached(s_MathEngine)->MulTransform(temporary, *submitContext->View, *submitContext->World);
     const Transform viewWorld = temporary;
     const Vector origin = {};
     Vector camera;
