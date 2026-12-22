@@ -238,7 +238,7 @@ void __cdecl SetDockEquipment(unsigned int shipID, bool on, bool formation, CSys
         pub::SpaceObj::ActivateEquipment(members[index]->SpaceObjID, &info);
 }
 
-// passThrough is not used. With formation the ship must be in the system.
+// passThrough is not used. With formation the docking of the whole formation is cancelled.
 // Retail: 0x06f6e810
 void __cdecl CancelShipDocking(unsigned int shipID, unsigned int passThrough, bool formation)
 {
@@ -278,7 +278,10 @@ void __cdecl CancelShipDocking(unsigned int shipID, unsigned int passThrough, bo
     if (system == nullptr || !formation)
         return;
 
+    // The system is that of the docking entry, which the ship may have left.
     CContentShipBase* ship = static_cast<CContentShipBase*>(system->FindShip(shipID));
+    if (ship == nullptr)
+        return;
     std::vector<CContentShipBase*> members;
     CollectFormationMembers(&members, ship->GetFormationID());
     for (int index = 0; index < (int)members.size(); ++index)
