@@ -102,6 +102,34 @@ namespace
     constexpr DWORD MIN_SHDOCVW_MAJOR_VERSION = 5;
 
     CTypeSelect s_TypeSelect;
+
+    // The major version of shdocvw.dll, 0 when its DllGetVersion reports a failure. False when
+    // the DLL or its DllGetVersion is missing, or DllGetVersion returns E_FAIL.
+    bool ReadShDocVwMajorVersion(DWORD& outMajor)
+    {
+        outMajor = 0;
+        HMODULE const shDocVw = LoadLibraryA("shdocvw.dll");
+        if (shDocVw == nullptr)
+            return false;
+
+        HRESULT result = E_FAIL;
+        DllGetVersionFn const getVersion =
+            reinterpret_cast<DllGetVersionFn>(GetProcAddress(shDocVw, "DllGetVersion"));
+        if (getVersion != nullptr)
+        {
+            DllVersionInfo info;
+            info.Size = sizeof(DllVersionInfo);
+            info.Major = 0;
+            info.Minor = 0;
+            info.Build = 0;
+            info.PlatformID = 0;
+            result = getVersion(&info);
+            if (result >= 0)
+                outMajor = info.Major;
+        }
+        FreeLibrary(shDocVw);
+        return result != E_FAIL;
+    }
 } // namespace
 
 // Button index's slide position for the current m_AnimTime, used by both the slide-in and the
@@ -224,6 +252,25 @@ bool CTypeSelect::ProbeMultiplayerAvailable()
     return g_LoginMgr.GetClient() != nullptr;
 }
 
+void CTypeSelect::LoadNetworkAliveProbe()
+{
+    m_IsNetworkAlive = nullptr;
+    DWORD major;
+    if (!ReadShDocVwMajorVersion(major) || major < MIN_SHDOCVW_MAJOR_VERSION)
+        return;
+    m_SensApi = LoadLibraryA("sensapi.dll");
+    if (m_SensApi == nullptr)
+        return;
+    m_IsNetworkAlive =
+        reinterpret_cast<IsNetworkAliveFn>(GetProcAddress(m_SensApi, "IsNetworkAlive"));
+    if (m_IsNetworkAlive != nullptr)
+        return;
+    if (!FreeLibrary(m_SensApi))
+        ErrorHandler::LogLastError(__FILE__, __LINE__, SEVERITY_LEVEL_WARNING,
+                                     s_IntroLastErrorFormat, GetLastError());
+    m_SensApi = nullptr;
+}
+
 // Register the column and start polling for multiplayer availability once per second.
 // Retail: 0x005668f0
 bool CTypeSelect::Create(CWin3D* newParent, void* /*Data*/)
@@ -234,82 +281,7 @@ bool CTypeSelect::Create(CWin3D* newParent, void* /*Data*/)
     Flags = (unsigned char)((Flags & ~WIN3D_UNREGISTERED) | WIN3D_ACTIVE | WIN3D_VISIBLE);
 
     if (m_SensApi == nullptr)
-    {
-        // DllGetVersion of shdocvw.dll.
-        DWORD major;
-        DWORD minor;
-        bool haveVersion = false;
-        if (!IsBadWritePtr(&major, sizeof(major)) && !IsBadWritePtr(&minor, sizeof(minor)))
-        {
-            major = 0;
-            minor = 0;
-            HMODULE const shDocVw = LoadLibraryA("shdocvw.dll");
-            if (shDocVw != nullptr)
-            {
-                HRESULT result;
-                DllGetVersionFn const getVersion = reinterpret_cast<DllGetVersionFn>(
-                    GetProcAddress(shDocVw, "DllGetVersion"));
-                if (getVersion != nullptr)
-                {
-                    DllVersionInfo info;
-                    info.Size = sizeof(DllVersionInfo);
-                    info.Major = 0;
-                    info.Minor = 0;
-                    info.Build = 0;
-                    info.PlatformID = 0;
-                    result = getVersion(&info);
-                    if (result >= 0)
-                    {
-                        major = info.Major;
-                        minor = info.Minor;
-                    }
-                }
-                else
-                {
-                    result = E_FAIL;
-                }
-                FreeLibrary(shDocVw);
-                // Only E_FAIL itself skips the version test.
-                haveVersion = result != E_FAIL;
-            }
-        }
-        else
-        {
-            // The locals are always writable, so this branch is never taken.
-            major = 0;
-            haveVersion = true;
-        }
-        (void)minor;
-
-        // MIN_SHDOCVW_MAJOR_VERSION or later -> sensapi.dll!IsNetworkAlive.
-        if (haveVersion && major >= MIN_SHDOCVW_MAJOR_VERSION)
-        {
-            m_SensApi = LoadLibraryA("sensapi.dll");
-            if (m_SensApi != nullptr)
-            {
-                m_IsNetworkAlive = reinterpret_cast<IsNetworkAliveFn>(
-                    GetProcAddress(m_SensApi, "IsNetworkAlive"));
-                if (m_IsNetworkAlive == nullptr)
-                {
-                    if (!FreeLibrary(m_SensApi))
-                        ErrorHandler::LogLastError(__FILE__, __LINE__, SEVERITY_LEVEL_WARNING,
-                                                     s_IntroLastErrorFormat, GetLastError());
-                    m_IsNetworkAlive = nullptr;
-                    m_SensApi = nullptr;
-                }
-            }
-            else
-            {
-                m_IsNetworkAlive = nullptr;
-                m_SensApi = nullptr;
-            }
-        }
-        else
-        {
-            m_IsNetworkAlive = nullptr;
-            m_SensApi = nullptr;
-        }
-    }
+        LoadNetworkAliveProbe();
 
     m_Buttons[MULTIPLAYER_BUTTON].SetEnabled(ProbeMultiplayerAvailable());
     m_PollIntervalMs = 1000;

@@ -705,7 +705,6 @@ void MenuNavState::ReturnFromGame()
 // Retail: 0x00573eb0
 ClientState MenuNavState::Update(float deltaSeconds)
 {
-    ClientState transitionCode = CLIENT_STATE_STAY;
     bool didEnter = false;
 
     // Leave the old state, enter the new one, until it settles.
@@ -731,7 +730,41 @@ ClientState MenuNavState::Update(float deltaSeconds)
         RefreshLoadingProgress();
     }
 
-    // The per-state poll.
+    ClientState const transitionCode = PollState();
+
+    // No camera: the mixer keeps its listener. dt is the uncapped argument.
+    SetClientAudioMode(CLIENT_AUDIO_MODE_RTC);
+    TickClientSoundMixer(nullptr, deltaSeconds);
+
+    if (didEnter)
+        return transitionCode;
+    if (!GetIntroConfigState()->DrawScripts)
+        return transitionCode;
+
+    UpdateIntroScene(deltaSeconds);
+
+    if (BeginClientRenderFrame())
+        DrawIntroFrame();
+
+    // Once: the loading screen gets its progress bar, drops the startup picture and stops
+    // clearing.
+    if (LoadingScreenSettled)
+        return transitionCode;
+
+    LoadingScreenCreateProgressBar();
+    // The startup picture is still held only at the first menu after start-up.
+    if (CLoadingScreen::HasImage())
+        MouseCursorToSystemCursor();
+    CLoadingScreen::ReleaseImage();
+    CLoadingScreen::SetClear(false);
+    LoadingScreenSettled = true;
+
+    return transitionCode;
+}
+
+// A page's result becomes the current state; the next Update enters it.
+ClientState MenuNavState::PollState()
+{
     switch (CurrentState)
     {
     case MENU_STATE_MAIN_MENU:
@@ -818,8 +851,7 @@ ClientState MenuNavState::Update(float deltaSeconds)
     }
     case MENU_STATE_QUIT:
         // The single-player start failed -- CLIENT_STATE_QUIT.
-        transitionCode = CLIENT_STATE_QUIT;
-        break;
+        return CLIENT_STATE_QUIT;
     case MENU_STATE_CHARACTER_CREATE:
     {
         // The result is not cleared.
@@ -850,24 +882,16 @@ ClientState MenuNavState::Update(float deltaSeconds)
     case MENU_STATE_IN_GAME:
         // Into the game -- CLIENT_STATE_BASE when the player has a base, else
         // CLIENT_STATE_SPACE.
-        transitionCode =
-            (GetPlayerBaseID() & FLIDMaker::ID_VALUE_MASK) != 0 ? CLIENT_STATE_BASE : CLIENT_STATE_SPACE;
-        break;
+        return (GetPlayerBaseID() & FLIDMaker::ID_VALUE_MASK) != 0 ? CLIENT_STATE_BASE
+                                                                   : CLIENT_STATE_SPACE;
     default:
         break;
     }
+    return CLIENT_STATE_STAY;
+}
 
-    // No camera: the mixer keeps its listener. dt is the uncapped argument.
-    SetClientAudioMode(CLIENT_AUDIO_MODE_RTC);
-    TickClientSoundMixer(nullptr, deltaSeconds);
-
-    if (didEnter)
-    {
-        return transitionCode;
-    }
-    if (!GetIntroConfigState()->DrawScripts)
-        return transitionCode;
-
+void MenuNavState::UpdateIntroScene(float deltaSeconds)
+{
     // Capped at MAX_SCENE_FRAME_SECONDS; a NaN passes the cap unchanged.
     double dt = (double)deltaSeconds;
     if (dt > MAX_SCENE_FRAME_SECONDS)
@@ -897,42 +921,27 @@ ClientState MenuNavState::Update(float deltaSeconds)
     CRoomCamera::UpdateLetterbox(static_cast<CRoomCamera*>(GetClientRoomCamera()), dtFloat);
     UpdateFade(dtFloat);
     TickMaterialAnimationPlayback(deltaSeconds);
+}
 
-    if (BeginClientRenderFrame())
-    {
-        CLoadingScreen::Reset();
-        Win3DSetViewport(nullptr, __FILE__, __LINE__);
-        Win3DSetPipelineClearColor(0.0f, 0.0f, 0.0f, 1.0f);
-        ClearWin3DBuffers(WIN3D_CLEAR_COLOUR | WIN3D_CLEAR_DEPTH);
-        DrawClientLocation();
-        // Decomp-only widescreen: the logo sits in the top left of its 4:3 picture and goes
-        // with the main menu column to the left edge (WidescreenHUDShiftScope.cpp).
-        ImageSetWidescreenAlign(-1);
-        LogoImage.Draw();
-        ImageSetWidescreenAlign(0);
-        ClearWin3DBuffers(WIN3D_CLEAR_DEPTH);
-        Win3DDrawAll();
-        if (!IsClientServerTickPaused())
-            DrawFade(GetClientRoomCamera());
-        Sleep(0);
-        EndClientRenderScene();
-        PresentClientRenderFrame();
-    }
-
-    // Once: the loading screen gets its progress bar, drops the startup picture and stops
-    // clearing.
-    if (LoadingScreenSettled)
-        return transitionCode;
-
-    LoadingScreenCreateProgressBar();
-    // The startup picture is still held only at the first menu after start-up.
-    if (CLoadingScreen::HasImage())
-        MouseCursorToSystemCursor();
-    CLoadingScreen::ReleaseImage();
-    CLoadingScreen::SetClear(false);
-    LoadingScreenSettled = true;
-
-    return transitionCode;
+void MenuNavState::DrawIntroFrame()
+{
+    CLoadingScreen::Reset();
+    Win3DSetViewport(nullptr, __FILE__, __LINE__);
+    Win3DSetPipelineClearColor(0.0f, 0.0f, 0.0f, 1.0f);
+    ClearWin3DBuffers(WIN3D_CLEAR_COLOUR | WIN3D_CLEAR_DEPTH);
+    DrawClientLocation();
+    // Decomp-only widescreen: the logo sits in the top left of its 4:3 picture and goes
+    // with the main menu column to the left edge (WidescreenHUDShiftScope.cpp).
+    ImageSetWidescreenAlign(-1);
+    LogoImage.Draw();
+    ImageSetWidescreenAlign(0);
+    ClearWin3DBuffers(WIN3D_CLEAR_DEPTH);
+    Win3DDrawAll();
+    if (!IsClientServerTickPaused())
+        DrawFade(GetClientRoomCamera());
+    Sleep(0);
+    EndClientRenderScene();
+    PresentClientRenderFrame();
 }
 
 // Types and helpers local to this file.

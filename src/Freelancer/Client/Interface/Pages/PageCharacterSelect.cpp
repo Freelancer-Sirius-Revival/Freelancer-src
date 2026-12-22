@@ -204,6 +204,20 @@ namespace
             button->SetInteractive(false);
         }
     }
+
+    // The character create page starts with faction record 0, its id and the first key of each
+    // set, with no empty test.
+    void SelectFirstFaction()
+    {
+        memset(&g_CharacterCreateSelection, 0, sizeof(g_CharacterCreateSelection));
+        g_CharacterCreateSelection.FactionIndex = 0;
+        NewCharFaction const& faction =
+            g_LoginMgr.GetFactions()[(size_t)g_CharacterCreateSelection.FactionIndex];
+        g_CharacterCreateSelection.Info.FactionID = faction.NicknameID;
+        g_CharacterCreateSelection.Info.BaseID = *faction.Bases.begin();
+        g_CharacterCreateSelection.Info.PackageID = *faction.Packages.begin();
+        g_CharacterCreateSelection.Info.PilotID = *faction.Pilots.begin();
+    }
 } // namespace
 
 // ---------------------------------------------------------------------------------------------
@@ -384,29 +398,7 @@ bool CPageCharacterSelect::Create(CWin3D* newParent, void* /*Payload*/)
     m_MotdVersion = 0;
     RefreshMotd();
 
-    // The saved edges from HKCU\...\CharacterTable (KEY_READ).
-    bool loaded = false;
-    {
-        RegKeyStack keys;
-        if (keys.Open(g_FreelancerRegKey, KEY_READ) != nullptr &&
-            keys.Open(CHARACTER_TABLE_KEY, KEY_READ) != nullptr)
-        {
-            if (m_Edges.LoadFromRegistry(&keys))
-                loaded = true;
-            keys.PopClose();
-        }
-        keys.PopClose();
-    }
-    // Nothing saved: the table's own edges with the default column edges written over the first
-    // five (no size check).
-    if (!loaded)
-    {
-        m_CharacterTable->GetEdges(&m_Edges);
-        float* const cols = m_Edges.Cols.data();
-        for (int index = 0; index < CHARACTER_COLUMN_COUNT; ++index)
-            cols[index] = DEFAULT_COLUMN_EDGES[index];
-    }
-    m_CharacterTable->SetEdges(&m_Edges);
+    RestoreTableEdges();
 
     m_Title->ClearContent();
     AppendStyle(m_Title, TEXT_STYLE_SCREEN_TITLE);
@@ -416,61 +408,9 @@ bool CPageCharacterSelect::Create(CWin3D* newParent, void* /*Payload*/)
 
     // With five column edges the header row gets its captions and stops hovering.
     if (m_CharacterTable->GetColEdges().size() == CHARACTER_COLUMN_COUNT)
-    {
-        for (unsigned column = 0; column < CHARACTER_COLUMN_COUNT; ++column)
-            SetCell(0, column, &m_ColumnHeaders[column], false, false);
-        m_CharacterTable->GetRow(0)->Hoverable = false;
-    }
+        FillHeaderRow();
 
-    // The server's details, from a copy of the current server that lives to the end of the
-    // block.
-    {
-        ServerInfo const server = g_LoginMgr.GetCurrentServer();
-        m_ServerDetails->ClearContent();
-        AppendJustify(m_ServerDetails, TEXT_JUSTIFY_CENTER);
-        AppendStyle(m_ServerDetails, TEXT_STYLE_LIST);
-        AppendRef(m_ServerDetails, m_ServerNameText);
-        AppendParagraph(m_ServerDetails);
-        AppendJustify(m_ServerDetails, TEXT_JUSTIFY_LEFT);
-        AppendStyle(m_ServerDetails, TEXT_STYLE_PAGE_BODY);
-        {
-            CTextNode const name(server.Name.c_str(), -1);
-            m_ServerDetails->AppendNode(name);
-        }
-        AppendParagraph(m_ServerDetails);
-        AppendJustify(m_ServerDetails, TEXT_JUSTIFY_CENTER);
-        AppendStyle(m_ServerDetails, TEXT_STYLE_LIST);
-        AppendRef(m_ServerDetails, m_DetailsHeader);
-        AppendParagraph(m_ServerDetails);
-        AppendJustify(m_ServerDetails, TEXT_JUSTIFY_LEFT);
-        AppendStyle(m_ServerDetails, TEXT_STYLE_PAGE_BODY);
-        RenderDisplayList description;
-        AppendTextAsRdl(server.Description.c_str(), (unsigned)server.Description.size(),
-                        description, false);
-        m_ServerDetails->AppendContent(description);
-        AppendParagraph(m_ServerDetails);
-
-        // The restrictions. The style comes before the left justification.
-        if (!server.AllowNewPlayers || server.Password)
-        {
-            AppendJustify(m_ServerDetails, TEXT_JUSTIFY_CENTER);
-            AppendStyle(m_ServerDetails, TEXT_STYLE_LIST);
-            AppendRef(m_ServerDetails, m_DetailsRestricted);
-            AppendParagraph(m_ServerDetails);
-            AppendStyle(m_ServerDetails, TEXT_STYLE_PAGE_BODY);
-            AppendJustify(m_ServerDetails, TEXT_JUSTIFY_LEFT);
-            if (!server.AllowNewPlayers)
-            {
-                AppendRef(m_ServerDetails, m_DetailsNoNewPlayers);
-                AppendParagraph(m_ServerDetails);
-            }
-            if (server.Password)
-            {
-                AppendRef(m_ServerDetails, m_DetailsPassword);
-                AppendParagraph(m_ServerDetails);
-            }
-        }
-    }
+    ShowServerDetails();
 
     g_LoginMgr.ReloadFactions();
     if (g_LoginMgr.RequestCharacterInfo() == SERVER_WAIT_ANSWERED)
@@ -500,6 +440,89 @@ bool CPageCharacterSelect::Create(CWin3D* newParent, void* /*Payload*/)
     m_MotdBoxHome = m_MotdBox->Placement.translation;
     m_DetailsBoxHome = m_ServerDetailsBox->Placement.translation;
     return true;
+}
+
+void CPageCharacterSelect::RestoreTableEdges()
+{
+    // The saved edges from HKCU\...\CharacterTable (KEY_READ).
+    bool loaded = false;
+    {
+        RegKeyStack keys;
+        if (keys.Open(g_FreelancerRegKey, KEY_READ) != nullptr &&
+            keys.Open(CHARACTER_TABLE_KEY, KEY_READ) != nullptr)
+        {
+            if (m_Edges.LoadFromRegistry(&keys))
+                loaded = true;
+            keys.PopClose();
+        }
+        keys.PopClose();
+    }
+    // Nothing saved: the table's own edges with the default column edges written over the first
+    // five (no size check).
+    if (!loaded)
+    {
+        m_CharacterTable->GetEdges(&m_Edges);
+        float* const cols = m_Edges.Cols.data();
+        for (int index = 0; index < CHARACTER_COLUMN_COUNT; ++index)
+            cols[index] = DEFAULT_COLUMN_EDGES[index];
+    }
+    m_CharacterTable->SetEdges(&m_Edges);
+}
+
+void CPageCharacterSelect::FillHeaderRow()
+{
+    for (unsigned column = 0; column < CHARACTER_COLUMN_COUNT; ++column)
+        SetCell(0, column, &m_ColumnHeaders[column], false, false);
+    m_CharacterTable->GetRow(0)->Hoverable = false;
+}
+
+void CPageCharacterSelect::ShowServerDetails()
+{
+    ServerInfo const server = g_LoginMgr.GetCurrentServer();
+    m_ServerDetails->ClearContent();
+    AppendJustify(m_ServerDetails, TEXT_JUSTIFY_CENTER);
+    AppendStyle(m_ServerDetails, TEXT_STYLE_LIST);
+    AppendRef(m_ServerDetails, m_ServerNameText);
+    AppendParagraph(m_ServerDetails);
+    AppendJustify(m_ServerDetails, TEXT_JUSTIFY_LEFT);
+    AppendStyle(m_ServerDetails, TEXT_STYLE_PAGE_BODY);
+    {
+        CTextNode const name(server.Name.c_str(), -1);
+        m_ServerDetails->AppendNode(name);
+    }
+    AppendParagraph(m_ServerDetails);
+    AppendJustify(m_ServerDetails, TEXT_JUSTIFY_CENTER);
+    AppendStyle(m_ServerDetails, TEXT_STYLE_LIST);
+    AppendRef(m_ServerDetails, m_DetailsHeader);
+    AppendParagraph(m_ServerDetails);
+    AppendJustify(m_ServerDetails, TEXT_JUSTIFY_LEFT);
+    AppendStyle(m_ServerDetails, TEXT_STYLE_PAGE_BODY);
+    RenderDisplayList description;
+    AppendTextAsRdl(server.Description.c_str(), (unsigned)server.Description.size(),
+                    description, false);
+    m_ServerDetails->AppendContent(description);
+    AppendParagraph(m_ServerDetails);
+
+    // The restrictions. The style comes before the left justification.
+    if (!server.AllowNewPlayers || server.Password)
+    {
+        AppendJustify(m_ServerDetails, TEXT_JUSTIFY_CENTER);
+        AppendStyle(m_ServerDetails, TEXT_STYLE_LIST);
+        AppendRef(m_ServerDetails, m_DetailsRestricted);
+        AppendParagraph(m_ServerDetails);
+        AppendStyle(m_ServerDetails, TEXT_STYLE_PAGE_BODY);
+        AppendJustify(m_ServerDetails, TEXT_JUSTIFY_LEFT);
+        if (!server.AllowNewPlayers)
+        {
+            AppendRef(m_ServerDetails, m_DetailsNoNewPlayers);
+            AppendParagraph(m_ServerDetails);
+        }
+        if (server.Password)
+        {
+            AppendRef(m_ServerDetails, m_DetailsPassword);
+            AppendParagraph(m_ServerDetails);
+        }
+    }
 }
 
 // Style the header separately and append the arrow only to the active sort column.
@@ -704,80 +727,17 @@ bool CPageCharacterSelect::ProcessMessage(unsigned msg, unsigned param2, unsigne
             return false;
         }
 
-        // The leave sequence of the four cases: BeginLeave's body with DisableToolTips for the
-        // tips, then the direction.
-        m_Leaving = true;
-        m_SlideT = 0.0;
-        m_LoadCharacter->SetInteractive(false);
-        m_NewCharacter->SetInteractive(false);
-        m_DeleteCharacter->SetInteractive(false);
-        m_Back->SetInteractive(false);
-        m_MainMenu->SetInteractive(false);
-        m_LoadCharacter->SetSkipUpload(true);
-        m_NewCharacter->SetSkipUpload(true);
-        m_DeleteCharacter->SetSkipUpload(true);
-        m_Back->SetSkipUpload(true);
-        m_MainMenu->SetSkipUpload(true);
-        m_ServerDetails->HideAndDeactivate();
-        m_Motd->HideAndDeactivate();
-        m_Title->HideAndDeactivate();
-        m_CharacterTable->HideAndDeactivate();
-        m_CharacterScroll->HideAndDeactivate();
-        PlayUISoundSlot(UI_SOUND_MOTION_SWISH);
-        DisableToolTips();
+        BeginLeave();
         m_LeaveDirection = direction;
         return true;
     }
 
     if (msg == WIN_MSG_SELECTION_CHANGED)
     {
-        // A click on the table: the selection moves to the clicked row's character; the new and
-        // the old row are redrawn.
+        // A click on the table.
         if ((uintptr_t)param2 != reinterpret_cast<uintptr_t>(m_CharacterTable))
             return false;
-        CharacterID const oldSelection = m_SelectedCharacter;
-        m_SelectedCharacter = g_NoCharacterID;
-        unsigned clickedRow = 0;
-        if (m_CharacterTable->GetSelectedRow(&clickedRow))
-        {
-            UIFastTableRow* const rowRecord = m_CharacterTable->GetRow(clickedRow);
-            if (rowRecord->Payload.Object != nullptr)
-            {
-                m_SelectedCharacter =
-                    static_cast<CCharacterRowData const*>(rowRecord->Payload.Object)->ID;
-
-                CharacterSet::CharacterInfo* newCharacter = nullptr;
-                CharacterSet::CharacterInfo* oldCharacter = nullptr;
-                int const count = (int)g_LoginMgr.Characters.Count();
-                for (int index = 0; index < count; ++index)
-                {
-                    if (newCharacter != nullptr && oldCharacter != nullptr)
-                        break;
-                    CharacterSet::CharacterInfo* const character = g_LoginMgr.CharacterAt(index);
-                    if (character->ID == m_SelectedCharacter)
-                        newCharacter = character;
-                    if (character->ID == oldSelection)
-                        oldCharacter = character;
-                }
-                if (newCharacter != nullptr)
-                    FillRow(clickedRow, newCharacter);
-                // The old one's row: the first row from 1 whose payload carries its id.
-                if (oldCharacter != nullptr)
-                {
-                    for (unsigned row = 1; row < m_CharacterTable->GetRowEdges().size(); ++row)
-                    {
-                        UIFastTableRow* const other = m_CharacterTable->GetRow(row);
-                        if (other->Payload.Object != nullptr &&
-                            static_cast<CCharacterRowData const*>(other->Payload.Object)->ID ==
-                                oldSelection)
-                        {
-                            FillRow(row, oldCharacter);
-                            break;
-                        }
-                    }
-                }
-            }
-        }
+        SelectClickedRow();
         UpdateButtons();
         return true;
     }
@@ -792,33 +752,7 @@ bool CPageCharacterSelect::ProcessMessage(unsigned msg, unsigned param2, unsigne
         }
         if (param2 != 1)
             return true;
-        unsigned selectedRow = param2;
-        m_CharacterTable->GetSelectedRow(&selectedRow); // result not tested
-        CharacterID const victim =
-            static_cast<CCharacterRowData const*>(m_CharacterTable->GetRow(selectedRow)->Payload.Object)
-                ->ID;
-        ServerWaitResult const destroyed = g_LoginMgr.DestroyCharacter(victim);
-        if (destroyed == SERVER_WAIT_ANSWERED)
-        {
-            m_CharacterTable->ClearSelection();
-            m_SelectedCharacter = g_NoCharacterID;
-        }
-        else if (destroyed == SERVER_WAIT_CANCELLED)
-        {
-            m_Result = MENU_STATE_SERVER_SELECT;
-        }
-        else
-        {
-            CNNError::RunModal(IDS_ERR_CHARACTER_NOT_DESTROYED, false, nullptr);
-            g_LoginMgr.ReloadFactions();
-            ServerWaitResult const relisted = g_LoginMgr.RequestCharacterInfo();
-            if (relisted != SERVER_WAIT_ANSWERED)
-            {
-                if (relisted != SERVER_WAIT_CANCELLED)
-                    CNNError::RunModal(IDS_ERR_CHARACTER_LIST_FAILED, false, nullptr);
-                m_Result = MENU_STATE_SERVER_SELECT;
-            }
-        }
+        DeleteSelectedCharacter();
         RebuildTable();
         UpdateButtons();
         return true;
@@ -837,9 +771,7 @@ bool CPageCharacterSelect::ProcessMessage(unsigned msg, unsigned param2, unsigne
             m_Ascending[column] = !m_Ascending[column];
         else
             m_SortColumn = column;
-        for (unsigned header = 0; header < CHARACTER_COLUMN_COUNT; ++header)
-            SetCell(0, header, &m_ColumnHeaders[header], false, false);
-        m_CharacterTable->GetRow(0)->Hoverable = false;
+        FillHeaderRow();
         RebuildTable();
         return true;
     }
@@ -860,6 +792,84 @@ bool CPageCharacterSelect::ProcessMessage(unsigned msg, unsigned param2, unsigne
         return true;
     }
     return false;
+}
+
+// The new and the old row are redrawn.
+void CPageCharacterSelect::SelectClickedRow()
+{
+    CharacterID const oldSelection = m_SelectedCharacter;
+    m_SelectedCharacter = g_NoCharacterID;
+    unsigned clickedRow = 0;
+    if (!m_CharacterTable->GetSelectedRow(&clickedRow))
+        return;
+    UIFastTableRow* const rowRecord = m_CharacterTable->GetRow(clickedRow);
+    if (rowRecord->Payload.Object == nullptr)
+        return;
+    m_SelectedCharacter = static_cast<CCharacterRowData const*>(rowRecord->Payload.Object)->ID;
+
+    CharacterSet::CharacterInfo* newCharacter = nullptr;
+    CharacterSet::CharacterInfo* oldCharacter = nullptr;
+    int const count = (int)g_LoginMgr.Characters.Count();
+    for (int index = 0; index < count; ++index)
+    {
+        if (newCharacter != nullptr && oldCharacter != nullptr)
+            break;
+        CharacterSet::CharacterInfo* const character = g_LoginMgr.CharacterAt(index);
+        if (character->ID == m_SelectedCharacter)
+            newCharacter = character;
+        if (character->ID == oldSelection)
+            oldCharacter = character;
+    }
+    if (newCharacter != nullptr)
+        FillRow(clickedRow, newCharacter);
+    if (oldCharacter == nullptr)
+        return;
+
+    // The old one's row: the first row from 1 whose payload carries its id.
+    for (unsigned row = 1; row < m_CharacterTable->GetRowEdges().size(); ++row)
+    {
+        UIFastTableRow* const other = m_CharacterTable->GetRow(row);
+        if (other->Payload.Object != nullptr &&
+            static_cast<CCharacterRowData const*>(other->Payload.Object)->ID == oldSelection)
+        {
+            FillRow(row, oldCharacter);
+            return;
+        }
+    }
+}
+
+// After a failed delete the roster is requested again; the page is left for the server list when
+// that fails too.
+void CPageCharacterSelect::DeleteSelectedCharacter()
+{
+    // Row 1 when no row is selected.
+    unsigned selectedRow = 1;
+    m_CharacterTable->GetSelectedRow(&selectedRow);
+    CharacterID const victim =
+        static_cast<CCharacterRowData const*>(m_CharacterTable->GetRow(selectedRow)->Payload.Object)
+            ->ID;
+    ServerWaitResult const destroyed = g_LoginMgr.DestroyCharacter(victim);
+    if (destroyed == SERVER_WAIT_ANSWERED)
+    {
+        m_CharacterTable->ClearSelection();
+        m_SelectedCharacter = g_NoCharacterID;
+    }
+    else if (destroyed == SERVER_WAIT_CANCELLED)
+    {
+        m_Result = MENU_STATE_SERVER_SELECT;
+    }
+    else
+    {
+        CNNError::RunModal(IDS_ERR_CHARACTER_NOT_DESTROYED, false, nullptr);
+        g_LoginMgr.ReloadFactions();
+        ServerWaitResult const relisted = g_LoginMgr.RequestCharacterInfo();
+        if (relisted != SERVER_WAIT_ANSWERED)
+        {
+            if (relisted != SERVER_WAIT_CANCELLED)
+                CNNError::RunModal(IDS_ERR_CHARACTER_LIST_FAILED, false, nullptr);
+            m_Result = MENU_STATE_SERVER_SELECT;
+        }
+    }
 }
 
 // Retail: 0x0056a150
@@ -926,152 +936,11 @@ void CPageCharacterSelect::Update()
     bool const belowOne = m_SlideT < SLIDE_IN_END;
     if (belowOne && !m_Leaving)
     {
-        double dt = GetClientFrameTimeCapped();
-        if (dt > SLIDE_IN_MAX_FRAME_SECONDS)
-            dt = SLIDE_IN_MAX_FRAME_SECONDS;
-        m_SlideT = dt * SLIDE_IN_SPEED + m_SlideT;
-
-        if (m_SlideT < 0.0)
-        {
-            Vector const along = {(float)m_SlideT, 0.0f, 0.0f};
-            float const against[3] = {(float)(-m_SlideT), 0.0f, 0.0f};
-            Vector const up = {0.0f, (float)m_SlideT, 0.0f};
-            m_LoadCharacter->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&along), 0);
-            m_NewCharacter->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&along), 0);
-            m_DeleteCharacter->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&along), 0);
-            m_Back->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&along), 0);
-            m_MainMenu->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&along), 0);
-            Vector scaled;
-            Vector position;
-            ScaleVec3(&scaled.x, against, BOX_SLIDE_FACTOR);
-            Win3DVec3Add(&position, &m_CharacterBoxHome, &scaled);
-            m_CharacterBox->SetPosition(&position);
-            Win3DVec3Add(&position, &m_MotdBoxHome, &up);
-            m_MotdBox->SetPosition(&position);
-            ScaleVec3(&scaled.x, &along.x, BOX_SLIDE_FACTOR);
-            Win3DVec3Add(&position, &m_DetailsBoxHome, &scaled);
-            m_ServerDetailsBox->SetPosition(&position);
-        }
-        else if (m_SlideT > 0.0)
-        {
-            // Arrived (strictly past 0): everything in place, shown and live; m_SlideT parked at
-            // SLIDE_SETTLED.
-            Vector const zeroOffset = {0.0f, 0.0f, 0.0f};
-            m_LoadCharacter->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&zeroOffset), 0);
-            m_NewCharacter->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&zeroOffset), 0);
-            m_DeleteCharacter->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&zeroOffset), 0);
-            m_Back->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&zeroOffset), 0);
-            m_MainMenu->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&zeroOffset), 0);
-            m_CharacterBox->SetPosition(&m_CharacterBoxHome);
-            m_MotdBox->SetPosition(&m_MotdBoxHome);
-            m_ServerDetailsBox->SetPosition(&m_DetailsBoxHome);
-            m_LoadCharacter->SetSkipUpload(false);
-            m_NewCharacter->SetSkipUpload(false);
-            m_DeleteCharacter->SetSkipUpload(false);
-            m_Back->SetSkipUpload(false);
-            m_MainMenu->SetSkipUpload(false);
-            m_ServerDetails->ShowAndActivate();
-            m_Motd->ShowAndActivate();
-            m_Title->ShowAndActivate();
-            m_CharacterTable->ShowAndActivate();
-            int const count = (int)g_LoginMgr.Characters.Count();
-            if (count > (int)m_CharacterTable->GetRowEdges().size() - 1)
-                m_CharacterScroll->ShowAndActivate();
-            else
-                m_CharacterScroll->HideAndDeactivate();
-            m_LoadCharacter->SetToolTipEnabled(true);
-            m_LoadCharacter->GetToolTipHoverInfo()->IDsAlt = IDS_TIP_LOAD_SELECTED_CHARACTER;
-            m_NewCharacter->SetToolTipEnabled(true);
-            m_NewCharacter->GetToolTipHoverInfo()->IDsAlt = IDS_TIP_CREATE_NEW_CHARACTER;
-            m_DeleteCharacter->SetToolTipEnabled(true);
-            m_DeleteCharacter->GetToolTipHoverInfo()->IDsAlt = IDS_TIP_DELETE_SELECTED_CHARACTER;
-            m_Back->SetToolTipEnabled(true);
-            m_Back->GetToolTipHoverInfo()->IDsAlt = IDS_TIP_SELECT_ANOTHER_SERVER;
-            m_MainMenu->SetToolTipEnabled(true);
-            m_MainMenu->GetToolTipHoverInfo()->IDsAlt = IDS_TIP_BACK_TO_MAIN_MENU;
-            m_ServerDetails->SetToolTipEnabled(true);
-            m_ServerDetails->GetToolTipHoverInfo()->IDsAlt = IDS_TIP_SERVER_DESCRIPTION;
-            m_Motd->SetToolTipEnabled(true);
-            m_Motd->GetToolTipHoverInfo()->IDsAlt = IDS_TIP_SERVER_NEWS;
-            m_SlideT = SLIDE_SETTLED;
-        }
-
-        if (m_SlideT > SLIDE_IN_SWISH_FROM && m_SlideT < SLIDE_IN_SWISH_TO)
-            PlayUISoundSlot(UI_SOUND_MOTION_SWISH);
+        SlideIn();
     }
     else if (m_Leaving)
     {
-        // Leaving skips the extra half-second cap used on entry.
-        m_SlideT = m_SlideT - GetClientFrameTimeCapped() * SLIDE_OUT_SPEED;
-        // At or below SLIDE_OUT_HIDDEN, or unordered, the leave ends.
-        if (m_SlideT > SLIDE_OUT_HIDDEN)
-        {
-            Vector const along = {(float)m_SlideT, 0.0f, 0.0f};
-            float const negated = (float)(-m_SlideT);
-            m_LoadCharacter->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&along), 0);
-            m_NewCharacter->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&along), 0);
-            m_DeleteCharacter->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&along), 0);
-            m_Back->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&along), 0);
-            m_MainMenu->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&along), 0);
-            // The same three positions as the slide-in, but built with float sums.
-            float const out[3] = {negated * BOX_SLIDE_FACTOR, 0.0f, 0.0f};
-            Vector position = {out[0] + m_CharacterBoxHome.x, out[1] + m_CharacterBoxHome.y,
-                               out[2] + m_CharacterBoxHome.z};
-            m_CharacterBox->SetPosition(&position);
-            position.x = m_MotdBoxHome.x;
-            position.y = along.x + m_MotdBoxHome.y;
-            position.z = m_MotdBoxHome.z;
-            m_MotdBox->SetPosition(&position);
-            float const right[3] = {along.x * BOX_SLIDE_FACTOR, along.y * BOX_SLIDE_FACTOR,
-                                    along.z * BOX_SLIDE_FACTOR};
-            position.x = right[0] + m_DetailsBoxHome.x;
-            position.y = right[1] + m_DetailsBoxHome.y;
-            position.z = right[2] + m_DetailsBoxHome.z;
-            m_ServerDetailsBox->SetPosition(&position);
-        }
-        else
-        {
-            m_LoadCharacter->HideAndDeactivate();
-            m_NewCharacter->HideAndDeactivate();
-            m_DeleteCharacter->HideAndDeactivate();
-            m_Back->HideAndDeactivate();
-            m_MainMenu->HideAndDeactivate();
-            m_ServerDetails->HideAndDeactivate();
-            m_Motd->HideAndDeactivate();
-            m_Title->HideAndDeactivate();
-            m_CharacterBox->HideAndDeactivate();
-            m_MotdBox->HideAndDeactivate();
-            m_ServerDetailsBox->HideAndDeactivate();
-            m_Leaving = false;
-            if (m_LeaveDirection == CHAR_SELECT_LEAVE_LOAD)
-            {
-                m_LoadRequested = true;
-            }
-            else if (m_LeaveDirection == CHAR_SELECT_LEAVE_NEW)
-            {
-                // The character-create pick: faction record 0, its id and the first key of each
-                // set, with no empty test.
-                memset(&g_CharacterCreateSelection, 0, sizeof(g_CharacterCreateSelection));
-                g_CharacterCreateSelection.FactionIndex = 0;
-                NewCharFaction const& faction =
-                    g_LoginMgr.GetFactions()[(size_t)g_CharacterCreateSelection.FactionIndex];
-                g_CharacterCreateSelection.Info.FactionID = faction.NicknameID;
-                g_CharacterCreateSelection.Info.BaseID = *faction.Bases.begin();
-                g_CharacterCreateSelection.Info.PackageID = *faction.Packages.begin();
-                g_CharacterCreateSelection.Info.PilotID = *faction.Pilots.begin();
-                m_Result = MENU_STATE_CHARACTER_CREATE;
-            }
-            else if (m_LeaveDirection == CHAR_SELECT_LEAVE_BACK)
-            {
-                ShutdownServerConnection();
-                m_Result = MENU_STATE_MAIN_MENU;
-            }
-            else
-            {
-                ShutdownServerConnection();
-                m_Result = MENU_STATE_MULTIPLAYER;
-            }
-        }
+        SlideOut();
     }
 
     // Once CIntroFocus has left the intro base, the selected row's character becomes the chosen
@@ -1096,6 +965,150 @@ void CPageCharacterSelect::Update()
     if (m_SelectedCharacter != m_CurrentCharacter)
         ChatResetForConnect();
     m_CurrentCharacter = m_SelectedCharacter;
+}
+
+// The controls follow m_SlideT up to 0. Past it the page is shown and live.
+void CPageCharacterSelect::SlideIn()
+{
+    double dt = GetClientFrameTimeCapped();
+    if (dt > SLIDE_IN_MAX_FRAME_SECONDS)
+        dt = SLIDE_IN_MAX_FRAME_SECONDS;
+    m_SlideT = dt * SLIDE_IN_SPEED + m_SlideT;
+
+    if (m_SlideT < 0.0)
+    {
+        Vector const along = {(float)m_SlideT, 0.0f, 0.0f};
+        float const against[3] = {(float)(-m_SlideT), 0.0f, 0.0f};
+        Vector const up = {0.0f, (float)m_SlideT, 0.0f};
+        SetButtonOffset(along);
+        Vector scaled;
+        Vector position;
+        ScaleVec3(&scaled.x, against, BOX_SLIDE_FACTOR);
+        Win3DVec3Add(&position, &m_CharacterBoxHome, &scaled);
+        m_CharacterBox->SetPosition(&position);
+        Win3DVec3Add(&position, &m_MotdBoxHome, &up);
+        m_MotdBox->SetPosition(&position);
+        ScaleVec3(&scaled.x, &along.x, BOX_SLIDE_FACTOR);
+        Win3DVec3Add(&position, &m_DetailsBoxHome, &scaled);
+        m_ServerDetailsBox->SetPosition(&position);
+    }
+    else if (m_SlideT > 0.0)
+    {
+        // Arrived (strictly past 0): everything in place, shown and live; m_SlideT parked at
+        // SLIDE_SETTLED.
+        Vector const zeroOffset = {0.0f, 0.0f, 0.0f};
+        SetButtonOffset(zeroOffset);
+        m_CharacterBox->SetPosition(&m_CharacterBoxHome);
+        m_MotdBox->SetPosition(&m_MotdBoxHome);
+        m_ServerDetailsBox->SetPosition(&m_DetailsBoxHome);
+        m_LoadCharacter->SetSkipUpload(false);
+        m_NewCharacter->SetSkipUpload(false);
+        m_DeleteCharacter->SetSkipUpload(false);
+        m_Back->SetSkipUpload(false);
+        m_MainMenu->SetSkipUpload(false);
+        m_ServerDetails->ShowAndActivate();
+        m_Motd->ShowAndActivate();
+        m_Title->ShowAndActivate();
+        m_CharacterTable->ShowAndActivate();
+        int const count = (int)g_LoginMgr.Characters.Count();
+        if (count > (int)m_CharacterTable->GetRowEdges().size() - 1)
+            m_CharacterScroll->ShowAndActivate();
+        else
+            m_CharacterScroll->HideAndDeactivate();
+        m_LoadCharacter->SetToolTipEnabled(true);
+        m_LoadCharacter->GetToolTipHoverInfo()->IDsAlt = IDS_TIP_LOAD_SELECTED_CHARACTER;
+        m_NewCharacter->SetToolTipEnabled(true);
+        m_NewCharacter->GetToolTipHoverInfo()->IDsAlt = IDS_TIP_CREATE_NEW_CHARACTER;
+        m_DeleteCharacter->SetToolTipEnabled(true);
+        m_DeleteCharacter->GetToolTipHoverInfo()->IDsAlt = IDS_TIP_DELETE_SELECTED_CHARACTER;
+        m_Back->SetToolTipEnabled(true);
+        m_Back->GetToolTipHoverInfo()->IDsAlt = IDS_TIP_SELECT_ANOTHER_SERVER;
+        m_MainMenu->SetToolTipEnabled(true);
+        m_MainMenu->GetToolTipHoverInfo()->IDsAlt = IDS_TIP_BACK_TO_MAIN_MENU;
+        m_ServerDetails->SetToolTipEnabled(true);
+        m_ServerDetails->GetToolTipHoverInfo()->IDsAlt = IDS_TIP_SERVER_DESCRIPTION;
+        m_Motd->SetToolTipEnabled(true);
+        m_Motd->GetToolTipHoverInfo()->IDsAlt = IDS_TIP_SERVER_NEWS;
+        m_SlideT = SLIDE_SETTLED;
+    }
+
+    if (m_SlideT > SLIDE_IN_SWISH_FROM && m_SlideT < SLIDE_IN_SWISH_TO)
+        PlayUISoundSlot(UI_SOUND_MOTION_SWISH);
+}
+
+// Leaving skips the extra half-second cap used on entry.
+void CPageCharacterSelect::SlideOut()
+{
+    m_SlideT = m_SlideT - GetClientFrameTimeCapped() * SLIDE_OUT_SPEED;
+    // At or below SLIDE_OUT_HIDDEN, or unordered, the leave ends.
+    if (!(m_SlideT > SLIDE_OUT_HIDDEN))
+    {
+        FinishLeave();
+        return;
+    }
+
+    Vector const along = {(float)m_SlideT, 0.0f, 0.0f};
+    float const negated = (float)(-m_SlideT);
+    SetButtonOffset(along);
+    // The same three positions as the slide-in, but built with float sums.
+    float const out[3] = {negated * BOX_SLIDE_FACTOR, 0.0f, 0.0f};
+    Vector position = {out[0] + m_CharacterBoxHome.x, out[1] + m_CharacterBoxHome.y,
+                       out[2] + m_CharacterBoxHome.z};
+    m_CharacterBox->SetPosition(&position);
+    position.x = m_MotdBoxHome.x;
+    position.y = along.x + m_MotdBoxHome.y;
+    position.z = m_MotdBoxHome.z;
+    m_MotdBox->SetPosition(&position);
+    float const right[3] = {along.x * BOX_SLIDE_FACTOR, along.y * BOX_SLIDE_FACTOR,
+                            along.z * BOX_SLIDE_FACTOR};
+    position.x = right[0] + m_DetailsBoxHome.x;
+    position.y = right[1] + m_DetailsBoxHome.y;
+    position.z = right[2] + m_DetailsBoxHome.z;
+    m_ServerDetailsBox->SetPosition(&position);
+}
+
+void CPageCharacterSelect::FinishLeave()
+{
+    m_LoadCharacter->HideAndDeactivate();
+    m_NewCharacter->HideAndDeactivate();
+    m_DeleteCharacter->HideAndDeactivate();
+    m_Back->HideAndDeactivate();
+    m_MainMenu->HideAndDeactivate();
+    m_ServerDetails->HideAndDeactivate();
+    m_Motd->HideAndDeactivate();
+    m_Title->HideAndDeactivate();
+    m_CharacterBox->HideAndDeactivate();
+    m_MotdBox->HideAndDeactivate();
+    m_ServerDetailsBox->HideAndDeactivate();
+    m_Leaving = false;
+    if (m_LeaveDirection == CHAR_SELECT_LEAVE_LOAD)
+    {
+        m_LoadRequested = true;
+    }
+    else if (m_LeaveDirection == CHAR_SELECT_LEAVE_NEW)
+    {
+        SelectFirstFaction();
+        m_Result = MENU_STATE_CHARACTER_CREATE;
+    }
+    else if (m_LeaveDirection == CHAR_SELECT_LEAVE_BACK)
+    {
+        ShutdownServerConnection();
+        m_Result = MENU_STATE_MAIN_MENU;
+    }
+    else
+    {
+        ShutdownServerConnection();
+        m_Result = MENU_STATE_MULTIPLAYER;
+    }
+}
+
+void CPageCharacterSelect::SetButtonOffset(Vector const& offset)
+{
+    m_LoadCharacter->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&offset), 0);
+    m_NewCharacter->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&offset), 0);
+    m_DeleteCharacter->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&offset), 0);
+    m_Back->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&offset), 0);
+    m_MainMenu->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&offset), 0);
 }
 
 // Retail: 0x0056abb0

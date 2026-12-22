@@ -88,6 +88,8 @@ private:
 
     // The "is the network there" probe of Create and Update.
     bool ProbeMultiplayerAvailable();
+    // m_SensApi and m_IsNetworkAlive from sensapi.dll, both null when the system lacks them.
+    void LoadNetworkAliveProbe();
     // Button index and its mesh at their slide position for the current m_AnimTime.
     void PlaceColumnButton(unsigned index);
 };

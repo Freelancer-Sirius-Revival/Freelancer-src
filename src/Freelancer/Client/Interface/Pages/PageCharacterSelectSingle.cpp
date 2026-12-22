@@ -209,7 +209,7 @@ void CPageCharacterSelectSingle::Destroy()
     m_ScreenTitle = nullptr;
 }
 
-// Build parallel description and timestamp lists, omitting the restart save.
+// Request the saves and prepare the page hidden. Update shows it once the slide ends.
 // Retail: 0x0056b330
 bool CPageCharacterSelectSingle::Create(CWin3D* newParent, void* /*Payload*/)
 {
@@ -253,48 +253,7 @@ bool CPageCharacterSelectSingle::Create(CWin3D* newParent, void* /*Payload*/)
 
     // Only SERVER_WAIT_ANSWERED fills the lists.
     if (g_LoginMgr.RequestCharacterInfo() == SERVER_WAIT_ANSWERED)
-    {
-        m_CharSelDesc->ItemCount = 0;
-        m_CharSelTime->ItemCount = 0;
-        m_CharScroll->SetPage((float)VISIBLE_SAVE_ROWS);
-        m_CharScroll->SetStep(1.0f);
-        m_CharScroll->ShowAndActivate();
-
-        // One row per record that is not the restart save.
-        int added = 0;
-        unsigned const count = g_LoginMgr.Characters.Count();
-        m_Entries.clear();
-        m_Entries.reserve(count);
-        for (unsigned index = 0; index < count; ++index)
-        {
-            CharacterSet::CharacterInfo* const info =
-                g_LoginMgr.CharacterAt((int)index);
-            if (info == nullptr || info->IsRestart)
-                continue;
-            CharSelectSingleEntry entry;
-            entry.Info = info;
-            wchar_t const* const entryText = NNLoadSaveEntryText(info);
-            entry.Name.assign(entryText, wcslen(entryText));
-            _FILETIME const stamp = {info->TimestampLow, info->TimestampHigh};
-            wchar_t const* const timeText = FiletimeToWstring(stamp);
-            entry.Time.assign(timeText, wcslen(timeText));
-            m_Entries.push_back(entry);
-            CharSelectSingleEntry const& last = m_Entries.back();
-            m_CharSelDesc->AddItem(last.Name.c_str(), InfoToItemData(last.Info));
-            m_CharSelTime->AddItem(last.Time.c_str(), InfoToItemData(last.Info));
-            ++added;
-        }
-
-        FitSaveListColumns(*m_CharSelDesc, *m_CharSelTime, m_CharSelTime->Placement.translation.z);
-        m_CharScroll->SetRange(0.0f, (float)added);
-        m_CharScroll->SetPage((float)VISIBLE_SAVE_ROWS);
-        m_CharScroll->SetStep(1.0f);
-        m_CharScroll->SetValue(0.0f);
-        UpdateScrollVisibility();
-
-        m_CharSelDesc->FirstVisible = (int)m_CharScroll->GetValue();
-        m_CharSelTime->FirstVisible = (int)m_CharScroll->GetValue();
-    }
+        RefillLists();
 
     m_CharacterShip->ClearContent();
     m_LoadCharacter->ShowAndActivate();
@@ -308,21 +267,7 @@ bool CPageCharacterSelectSingle::Create(CWin3D* newParent, void* /*Payload*/)
 
     ShowDetails(nullptr);
 
-    m_CharacterMoney->HideAndDeactivate();
-    m_CharacterRank->HideAndDeactivate();
-    m_CharacterLocation->HideAndDeactivate();
-    m_CharacterShip->HideAndDeactivate();
-    m_LoadCharacter->HideAndDeactivate();
-    m_DeleteCharacter->HideAndDeactivate();
-    m_MainMenu->HideAndDeactivate();
-    m_CharScroll->HideAndDeactivate();
-    m_CharSelDesc->HideAndDeactivate();
-    m_CharSelTime->HideAndDeactivate();
-    m_MoneyLabel->HideAndDeactivate();
-    m_RankLabel->HideAndDeactivate();
-    m_LocationLabel->HideAndDeactivate();
-    m_ShipLabel->HideAndDeactivate();
-    m_ScreenTitle->HideAndDeactivate();
+    HideControls();
 
     // No trailing-paragraph cut here.
     LoadIDs(m_MoneyLabelText, IDS_CREDITS_COLON);
@@ -447,8 +392,7 @@ void CPageCharacterSelectSingle::ShowDetails(CharacterSet::CharacterInfo const* 
     m_DeleteCharacter->SetInteractive(true);
 }
 
-// Switch from interactive buttons to their static images for the exit slide.
-void CPageCharacterSelectSingle::BeginLeave(CharacterSelectSingleLeave direction)
+void CPageCharacterSelectSingle::HideControls()
 {
     m_CharacterMoney->HideAndDeactivate();
     m_CharacterRank->HideAndDeactivate();
@@ -465,6 +409,25 @@ void CPageCharacterSelectSingle::BeginLeave(CharacterSelectSingleLeave direction
     m_LocationLabel->HideAndDeactivate();
     m_ShipLabel->HideAndDeactivate();
     m_ScreenTitle->HideAndDeactivate();
+}
+
+void CPageCharacterSelectSingle::SetControlsActive(bool active)
+{
+    m_CharScroll->AssignFlag(WIN3D_ACTIVE, active);
+    m_CharSelDesc->AssignFlag(WIN3D_ACTIVE, active);
+    m_CharSelTime->AssignFlag(WIN3D_ACTIVE, active);
+    m_MainMenu->AssignFlag(WIN3D_ACTIVE, active);
+    m_LoadCharacter->AssignFlag(WIN3D_ACTIVE, active);
+    m_DeleteCharacter->AssignFlag(WIN3D_ACTIVE, active);
+    m_MainMenu->SetInteractive(active);
+    m_LoadCharacter->SetInteractive(active);
+    m_DeleteCharacter->SetInteractive(active);
+}
+
+// Switch from interactive buttons to their static images for the exit slide.
+void CPageCharacterSelectSingle::BeginLeave(CharacterSelectSingleLeave direction)
+{
+    HideControls();
     m_ButtonImages[0]->ShowAndActivate();
     m_ButtonImages[1]->ShowAndActivate();
     m_ButtonImages[2]->ShowAndActivate();
@@ -506,74 +469,17 @@ bool CPageCharacterSelectSingle::ProcessMessage(unsigned msg, unsigned param2, u
             {
                 // The confirm box said yes: everything live again.
                 m_DeletePending = false;
-                m_CharScroll->Flags |= WIN3D_ACTIVE;
-                m_CharSelDesc->Flags |= WIN3D_ACTIVE;
-                m_CharSelTime->Flags |= WIN3D_ACTIVE;
-                m_MainMenu->Flags |= WIN3D_ACTIVE;
-                m_LoadCharacter->Flags |= WIN3D_ACTIVE;
-                m_DeleteCharacter->Flags |= WIN3D_ACTIVE;
-                m_MainMenu->SetInteractive(true);
-                m_LoadCharacter->SetInteractive(true);
-                m_DeleteCharacter->SetInteractive(true);
+                SetControlsActive(true);
                 if (m_CharSelDesc->SelectedIndex == -1)
                     return true;
-
-                // The id is copied before the rows that point into the roster are dropped.
-                CharacterSet::CharacterInfo const* const victim =
-                    ItemDataToInfo(m_CharSelDesc->GetItemData(m_CharSelDesc->SelectedIndex));
-                CharacterID const victimID = victim->ID;
-                m_Entries.clear();
-                m_CharSelDesc->ItemCount = 0;
-                m_CharSelTime->ItemCount = 0;
-                m_CharScroll->SetRange(0.0f, 0.0f);
-
-                ServerWaitResult const destroyed = g_LoginMgr.DestroyCharacter(victimID);
-                if (destroyed == SERVER_WAIT_ANSWERED)
-                {
-                    if (m_CharSelDesc->ItemCount > -1)
-                        m_CharSelDesc->SelectedIndex = -1;
-                    if (m_CharSelTime->ItemCount > -1)
-                        m_CharSelTime->SelectedIndex = -1;
-                    float minimum = 0.0f;
-                    float maximum = 0.0f;
-                    m_CharScroll->GetRange(&minimum, &maximum);
-                    m_CharScroll->SetRange(minimum, (float)(maximum - 1.0f));
-                    ShowDetails(nullptr);
-                    RefillLists();
-                    return true;
-                }
-                if (destroyed != SERVER_WAIT_CANCELLED)
-                {
-                    // The delete failed.
-                    CNNError::RunModal(IDS_ERR_CHARACTER_NOT_DESTROYED, false, nullptr);
-                    m_SlideT = SLIDE_IN_START;
-                    g_LoginMgr.ReloadFactions();
-                    ServerWaitResult const relisted = g_LoginMgr.RequestCharacterInfo();
-                    if (relisted == SERVER_WAIT_ANSWERED)
-                    {
-                        RefillLists();
-                        return true;
-                    }
-                    if (relisted != SERVER_WAIT_CANCELLED)
-                        CNNError::RunModal(IDS_ERR_CHARACTER_LIST_FAILED, false, nullptr);
-                }
-                m_Result = MENU_STATE_SERVER_SELECT;
-                RefillLists();
+                DeleteSelectedCharacter();
                 return true;
             }
 
             // First press: the confirm box over the page; everything inactive until it answers
             // (WIN_MSG_CONFIRM_ANSWER).
             m_DeletePending = true;
-            m_CharScroll->Flags &= ~WIN3D_ACTIVE;
-            m_CharSelDesc->Flags &= ~WIN3D_ACTIVE;
-            m_CharSelTime->Flags &= ~WIN3D_ACTIVE;
-            m_MainMenu->Flags &= ~WIN3D_ACTIVE;
-            m_LoadCharacter->Flags &= ~WIN3D_ACTIVE;
-            m_DeleteCharacter->Flags &= ~WIN3D_ACTIVE;
-            m_MainMenu->SetInteractive(false);
-            m_LoadCharacter->SetInteractive(false);
-            m_DeleteCharacter->SetInteractive(false);
+            SetControlsActive(false);
             if (m_CharSelDesc->SelectedIndex == -1)
                 return true;
             CharacterSet::CharacterInfo const* const selected =
@@ -589,15 +495,7 @@ bool CPageCharacterSelectSingle::ProcessMessage(unsigned msg, unsigned param2, u
             return false;
 
         m_DeletePending = false;
-        m_CharScroll->Flags |= WIN3D_ACTIVE;
-        m_CharSelDesc->Flags |= WIN3D_ACTIVE;
-        m_CharSelTime->Flags |= WIN3D_ACTIVE;
-        m_MainMenu->Flags |= WIN3D_ACTIVE;
-        m_LoadCharacter->Flags |= WIN3D_ACTIVE;
-        m_DeleteCharacter->Flags |= WIN3D_ACTIVE;
-        m_MainMenu->SetInteractive(true);
-        m_LoadCharacter->SetInteractive(true);
-        m_DeleteCharacter->SetInteractive(true);
+        SetControlsActive(true);
         return false;
     }
 
@@ -651,11 +549,57 @@ bool CPageCharacterSelectSingle::ProcessMessage(unsigned msg, unsigned param2, u
     return false;
 }
 
-// Rebuild both lists after a deletion attempt and scroll back to the first row.
+// After a failed delete the roster is requested again; the page is left when that fails too.
+void CPageCharacterSelectSingle::DeleteSelectedCharacter()
+{
+    // The id is copied before the rows that point into the roster are dropped.
+    CharacterSet::CharacterInfo const* const victim =
+        ItemDataToInfo(m_CharSelDesc->GetItemData(m_CharSelDesc->SelectedIndex));
+    CharacterID const victimID = victim->ID;
+    m_Entries.clear();
+    m_CharSelDesc->ItemCount = 0;
+    m_CharSelTime->ItemCount = 0;
+    m_CharScroll->SetRange(0.0f, 0.0f);
+
+    ServerWaitResult const destroyed = g_LoginMgr.DestroyCharacter(victimID);
+    if (destroyed == SERVER_WAIT_ANSWERED)
+    {
+        if (m_CharSelDesc->ItemCount > -1)
+            m_CharSelDesc->SelectedIndex = -1;
+        if (m_CharSelTime->ItemCount > -1)
+            m_CharSelTime->SelectedIndex = -1;
+        float minimum = 0.0f;
+        float maximum = 0.0f;
+        m_CharScroll->GetRange(&minimum, &maximum);
+        m_CharScroll->SetRange(minimum, (float)(maximum - 1.0f));
+        ShowDetails(nullptr);
+        RefillLists();
+        return;
+    }
+    if (destroyed != SERVER_WAIT_CANCELLED)
+    {
+        // The delete failed.
+        CNNError::RunModal(IDS_ERR_CHARACTER_NOT_DESTROYED, false, nullptr);
+        m_SlideT = SLIDE_IN_START;
+        g_LoginMgr.ReloadFactions();
+        ServerWaitResult const relisted = g_LoginMgr.RequestCharacterInfo();
+        if (relisted == SERVER_WAIT_ANSWERED)
+        {
+            RefillLists();
+            return;
+        }
+        if (relisted != SERVER_WAIT_CANCELLED)
+            CNNError::RunModal(IDS_ERR_CHARACTER_LIST_FAILED, false, nullptr);
+    }
+    m_Result = MENU_STATE_SERVER_SELECT;
+    RefillLists();
+}
+
+// Build parallel description and timestamp lists, omitting the restart save, and scroll back to
+// the first row.
 // Retail: 0x0056cb40
 void CPageCharacterSelectSingle::RefillLists()
 {
-    // The same fill as Create's.
     m_CharSelDesc->ItemCount = 0;
     m_CharSelTime->ItemCount = 0;
     m_CharScroll->SetPage((float)VISIBLE_SAVE_ROWS);
@@ -729,7 +673,6 @@ void CPageCharacterSelectSingle::Update()
         // At or below 0.0, or unordered, the boxes follow m_SlideT; above, everything arrives.
         if (m_SlideT > 0.0)
         {
-            // The scroll bar test is UpdateScrollVisibility's.
             Vector const home = {0.0f, 0.0f, 0.0f};
             m_BigBox->SetPosition(&home);
             m_SmallBox->SetPosition(&home);
@@ -740,10 +683,7 @@ void CPageCharacterSelectSingle::Update()
             m_LoadCharacter->ShowAndActivate();
             m_DeleteCharacter->ShowAndActivate();
             m_MainMenu->ShowAndActivate();
-            if (m_CharSelDesc->ItemCount - VISIBLE_SAVE_ROWS >= 1)
-                m_CharScroll->ShowAndActivate();
-            else
-                m_CharScroll->HideAndDeactivate();
+            UpdateScrollVisibility();
             m_CharSelDesc->ShowAndActivate();
             m_CharSelTime->ShowAndActivate();
             m_MoneyLabel->ShowAndActivate();
@@ -758,10 +698,7 @@ void CPageCharacterSelectSingle::Update()
         }
         else
         {
-            Vector const bigPosition = {(float)(m_SlideT * BIG_BOX_SLIDE_FACTOR), 0.0f, 0.0f};
-            m_BigBox->SetPosition(&bigPosition);
-            Vector const smallPosition = {0.0f, (float)m_SlideT, 0.0f};
-            m_SmallBox->SetPosition(&smallPosition);
+            PlaceBoxes();
         }
 
         if (m_SlideT > SLIDE_IN_SWISH_FROM && m_SlideT < SLIDE_IN_SWISH_TO)
@@ -791,10 +728,7 @@ void CPageCharacterSelectSingle::Update()
         }
         else
         {
-            Vector const bigPosition = {(float)(m_SlideT * BIG_BOX_SLIDE_FACTOR), 0.0f, 0.0f};
-            m_BigBox->SetPosition(&bigPosition);
-            Vector const smallPosition = {0.0f, (float)m_SlideT, 0.0f};
-            m_SmallBox->SetPosition(&smallPosition);
+            PlaceBoxes();
         }
     }
 
@@ -815,6 +749,14 @@ void CPageCharacterSelectSingle::Update()
     m_CharacterChosen = true;
     m_SelectedCharacter = chosen->ID;
     m_Result = MENU_STATE_ENTER_GAME;
+}
+
+void CPageCharacterSelectSingle::PlaceBoxes()
+{
+    Vector const bigPosition = {(float)(m_SlideT * BIG_BOX_SLIDE_FACTOR), 0.0f, 0.0f};
+    m_BigBox->SetPosition(&bigPosition);
+    Vector const smallPosition = {0.0f, (float)m_SlideT, 0.0f};
+    m_SmallBox->SetPosition(&smallPosition);
 }
 
 // Retail: 0x0056d310

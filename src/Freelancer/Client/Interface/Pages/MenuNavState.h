@@ -105,6 +105,16 @@ private:
     void EnterGame();                  // MENU_STATE_ENTER_GAME
     void EnterSingleCharacterSelect(); // MENU_STATE_SINGLE_CHARACTER_SELECT
     void ReturnFromGame();             // MENU_STATE_RETURN_FROM_GAME
+
+    // Update's steps.
+    // Takes the current state's result. Returns the client-state code (CLIENT_STATE_STAY = stay
+    // in the menu).
+    ClientState PollState();
+    // The scripts, the camera, the room objects and the fade of the intro base.
+    void UpdateIntroScene(float deltaSeconds);
+    // The intro base, the logo and the windows, drawn and presented in the frame
+    // BeginClientRenderFrame opened.
+    void DrawIntroFrame();
 };
 
 // The intro mode request and latch, and whether the server page is active.

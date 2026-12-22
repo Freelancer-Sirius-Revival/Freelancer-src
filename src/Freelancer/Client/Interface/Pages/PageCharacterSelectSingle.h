@@ -133,6 +133,15 @@ private:
     void ShowDetails(CharacterSet::CharacterInfo const* info);
     // The roster (all but the restart save) into m_Entries and both lists.
     void RefillLists();
+    // The server deletes the selected save's character; the lists are filled again.
+    void DeleteSelectedCharacter();
+    // Every control hidden but the five statics.
+    void HideControls();
+    // The scroll bar, both lists and the three buttons take input, or not while the delete
+    // confirm box is open.
+    void SetControlsActive(bool active);
+    // m_BigBox and m_SmallBox at their offsets for the current m_SlideT.
+    void PlaceBoxes();
     // The leave sequence of ProcessMessage.
     void BeginLeave(CharacterSelectSingleLeave direction);
     // Below BUTTON_IMAGE_COUNT the button images, BIG_BOX_SLOT the big box, any other the small

@@ -157,14 +157,24 @@ private:
     // The table's edges into the registry key
     // HKCU\Software\Microsoft\Microsoft Games\Freelancer\1.0\CharacterTable; true when saved.
     bool SaveEdges();
+    // The edges SaveEdges saved, or the table's own rows with the default columns.
+    void RestoreTableEdges();
     // Content into the cell (row, column) behind a style (the header
     // row: the sort column's, with its sort arrow after the content) and a justification.
     void SetCell(unsigned row, unsigned column, RenderDisplayList const* content, bool enabled,
                  bool selected);
+    // The column captions into row 0, which does not hover.
+    void FillHeaderRow();
+    // m_ServerDetails shows the current server's name, description and restrictions.
+    void ShowServerDetails();
     // The sorted roster into the visible rows, the rest emptied.
     void RebuildTable();
     // One character into the five cells of row and the row payload.
     void FillRow(unsigned row, CharacterSet::CharacterInfo const* character);
+    // m_SelectedCharacter becomes the character of the row selected in the table, or none.
+    void SelectClickedRow();
+    // The server deletes the character of the selected row.
+    void DeleteSelectedCharacter();
     // The tool tips of the five buttons, m_ServerDetails and m_Motd off.
     void DisableToolTips();
     // Every cell of row emptied, its payload released.
@@ -175,6 +185,13 @@ private:
     void RefreshMotd();
     // The leave sequence; the caller sets the direction.
     void BeginLeave();
+    // One frame of the slide in, and of the slide out.
+    void SlideIn();
+    void SlideOut();
+    // The end of the slide out: everything hidden, then the step m_LeaveDirection asks for.
+    void FinishLeave();
+    // The five buttons drawn at offset from their places.
+    void SetButtonOffset(Vector const& offset);
 
     CPageCharacterSelect(CPageCharacterSelect const&) = delete;
     CPageCharacterSelect& operator=(CPageCharacterSelect const&) = delete;

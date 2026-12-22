@@ -292,6 +292,35 @@ namespace
         CompareNameDesc,    CompareAddressDesc, CompareKnownDesc,  ComparePingDesc,
         ComparePlayersDesc, CompareVersionDesc, CompareLanDesc, CompareLockDesc};
 
+    void AppendStyle(CUIRichTextWin* win, unsigned short style)
+    {
+        CStyleNode const node(style);
+        win->AppendNode(node);
+    }
+
+    void AppendJustify(CUIRichTextWin* win, TextJustify justify)
+    {
+        CJustifyNode const node(justify);
+        win->AppendNode(node);
+    }
+
+    void AppendRef(CUIRichTextWin* win, RenderDisplayList& rdl)
+    {
+        CRDLRefNode const node(rdl);
+        win->AppendNode(node);
+    }
+
+    void AppendImage(CUIRichTextWin* win, CTextRenderContext::CTextImage* image)
+    {
+        CImageNode const node(image);
+        win->AppendNode(node);
+    }
+
+    void AppendParagraph(CUIRichTextWin* win)
+    {
+        CParagraphNode const node;
+        win->AppendNode(node);
+    }
 } // namespace
 
 // ---------------------------------------------------------------------------------------------
@@ -454,26 +483,7 @@ bool CPageServerSelect::Create(CWin3D* newParent, void* /*Payload*/)
     m_SubTitle = static_cast<CUIRichTextWin*>(FindWidget("SubTitle"));
     m_Legend = static_cast<CUIRichTextWin*>(FindWidget("Legend"));
 
-    // The "Version" TextControl: the [MainMenu] version_format_ids format with the version word's high
-    // then low byte as its text (TEXT_PROP_SET_TEXT); hidden.
-    m_Version = WinFactoryCreate("Version", "TextControl", this, nullptr);
-    if (m_Version != nullptr)
-    {
-        CNNTextControl* const versionText = static_cast<CNNTextControl*>(m_Version);
-        IFont* const normalFont = FindMenuFontImp("Normal");
-        float const height =
-            (float)(unsigned)normalFont->GetLineHeight() * 0.002f;
-        Vector const position = {0.319999993f, -0.349999994f, -1.0f};
-        versionText->Init("Normal", &position, nullptr, 0.25f, height, 1.0f,
-                          NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
-        wchar_t format[0x100];
-        GetIDsStringWWithRawFallback((unsigned)g_VersionFormatIds, format, _countof(format));
-        unsigned const versionWord = HIWORD((unsigned)g_ClientGlobals.PackedVersion);
-        wchar_t text[0x100];
-        swprintf(text, _countof(text), format, HIBYTE(versionWord), LOBYTE(versionWord));
-        versionText->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(text), 0);
-        m_Version->HideAndDeactivate();
-    }
+    CreateVersionText();
 
     RegisterEvent(USER_CANCEL);
 
@@ -560,6 +570,85 @@ bool CPageServerSelect::Create(CWin3D* newParent, void* /*Payload*/)
     m_ServerScroll->HideAndDeactivate();
     m_ServerDetails->SetAutoScrollbar(true);
 
+    RestoreTableEdges();
+
+    // With eight column edges the header row gets its captions and stops hovering.
+    if (m_ServerTable->GetColEdges().size() == SERVER_COLUMN_COUNT)
+        FillHeaderRow();
+
+    m_Title->ClearContent();
+    AppendJustify(m_Title, TEXT_JUSTIFY_CENTER);
+    AppendRef(m_Title, m_TitleText);
+    m_SubTitle->ClearContent();
+    AppendJustify(m_SubTitle, TEXT_JUSTIFY_LEFT);
+    AppendRef(m_SubTitle, m_SubTitleText);
+    AppendParagraph(m_SubTitle);
+    m_SubTitle->AppendContent(g_InternetServerList ? m_SubTitleInternet : m_SubTitleLan);
+    m_Refresh->SetInteractive(true);
+
+    EmptyRowsFrom(1);
+    RefreshDetailsText();
+
+    m_ListServerStatus->SetAlignMode(RICH_ALIGN_MIDDLE);
+    RefreshListStatus();
+
+    m_Legend->ClearContent();
+    AppendStyle(m_Legend, TEXT_STYLE_PAGE_BODY);
+    AppendJustify(m_Legend, TEXT_JUSTIFY_CENTER);
+    AppendImage(m_Legend, m_BlueLock);
+    AppendRef(m_Legend, m_LegendLockText);
+    {
+        CTextNode const space(L" ", -1);
+        m_Legend->AppendNode(space);
+    }
+    AppendImage(m_Legend, m_BlueSkull);
+    AppendRef(m_Legend, m_LegendSkullText);
+
+    m_SlideT = SLIDE_IN_START;
+    m_Leaving = false;
+    m_LeaveDirection = SERVER_SELECT_LEAVE_NONE;
+    m_ServerTable->HideAndDeactivate();
+    m_ServerScroll->HideAndDeactivate();
+    m_Legend->HideAndDeactivate();
+    m_ServerDetails->HideAndDeactivate();
+    m_Title->HideAndDeactivate();
+    m_SubTitle->HideAndDeactivate();
+    m_ListServerStatus->HideAndDeactivate();
+    m_Connect->SetSkipUpload(true);
+    m_MainMenu->SetSkipUpload(true);
+    m_SetFilter->SetSkipUpload(true);
+    m_Refresh->SetSkipUpload(true);
+    m_InfoBoxHome = m_ServerInfoBox->Placement.translation;
+    m_SelectBoxHome = m_ServerSelectBox->Placement.translation;
+    return true;
+}
+
+// The text is the [MainMenu] version_format_ids format with the high, then the low byte of the
+// version word.
+void CPageServerSelect::CreateVersionText()
+{
+    m_Version = WinFactoryCreate("Version", "TextControl", this, nullptr);
+    if (m_Version == nullptr)
+        return;
+
+    CNNTextControl* const versionText = static_cast<CNNTextControl*>(m_Version);
+    IFont* const normalFont = FindMenuFontImp("Normal");
+    float const height =
+        (float)(unsigned)normalFont->GetLineHeight() * 0.002f;
+    Vector const position = {0.319999993f, -0.349999994f, -1.0f};
+    versionText->Init("Normal", &position, nullptr, 0.25f, height, 1.0f,
+                      NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
+    wchar_t format[0x100];
+    GetIDsStringWWithRawFallback((unsigned)g_VersionFormatIds, format, _countof(format));
+    unsigned const versionWord = HIWORD((unsigned)g_ClientGlobals.PackedVersion);
+    wchar_t text[0x100];
+    swprintf(text, _countof(text), format, HIBYTE(versionWord), LOBYTE(versionWord));
+    versionText->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(text), 0);
+    m_Version->HideAndDeactivate();
+}
+
+void CPageServerSelect::RestoreTableEdges()
+{
     // The saved edges from HKCU\...\ServerTable (KEY_READ).
     bool loaded = false;
     {
@@ -583,104 +672,13 @@ bool CPageServerSelect::Create(CWin3D* newParent, void* /*Payload*/)
             cols[index] = DEFAULT_COLUMN_EDGES[index];
     }
     m_ServerTable->SetEdges(&m_Edges);
+}
 
-    // With eight column edges the header row gets its captions and stops hovering.
-    if (m_ServerTable->GetColEdges().size() == SERVER_COLUMN_COUNT)
-    {
-        for (unsigned column = 0; column < SERVER_COLUMN_COUNT; ++column)
-            SetCell(0, column, &m_ColumnHeaders[column], false, false);
-        m_ServerTable->GetRow(0)->Hoverable = false;
-    }
-
-    m_Title->ClearContent();
-    {
-        CJustifyNode const justify(TEXT_JUSTIFY_CENTER);
-        m_Title->AppendNode(justify);
-    }
-    {
-        CRDLRefNode const ref(m_TitleText);
-        m_Title->AppendNode(ref);
-    }
-    m_SubTitle->ClearContent();
-    {
-        CJustifyNode const justify(TEXT_JUSTIFY_LEFT);
-        m_SubTitle->AppendNode(justify);
-    }
-    {
-        CRDLRefNode const ref(m_SubTitleText);
-        m_SubTitle->AppendNode(ref);
-    }
-    {
-        CParagraphNode const paragraph;
-        m_SubTitle->AppendNode(paragraph);
-    }
-    m_SubTitle->AppendContent(g_InternetServerList ? m_SubTitleInternet : m_SubTitleLan);
-    m_Refresh->SetInteractive(true);
-
-    int const rowCount = (int)m_ServerTable->GetRowEdges().size();
-    for (int row = 1; row < rowCount; ++row)
-    {
-        for (unsigned column = 0; column < m_ServerTable->GetColEdges().size(); ++column)
-            m_ServerTable->ClearCell((unsigned)row, column);
-        UIFastTableRow* const rowRecord = m_ServerTable->GetRow((unsigned)row);
-        if (rowRecord != nullptr)
-            rowRecord->Payload.Assign(nullptr);
-        m_ServerTable->GetRow((unsigned)row)->Selectable = false;
-        m_ServerTable->GetRow((unsigned)row)->Hoverable = false;
-    }
-
-    RefreshDetailsText();
-
-    m_ListServerStatus->SetAlignMode(RICH_ALIGN_MIDDLE);
-    RefreshListStatus();
-
-    m_Legend->ClearContent();
-    {
-        CStyleNode const style(TEXT_STYLE_PAGE_BODY);
-        m_Legend->AppendNode(style);
-    }
-    {
-        CJustifyNode const justify(TEXT_JUSTIFY_CENTER);
-        m_Legend->AppendNode(justify);
-    }
-    {
-        CImageNode const image(m_BlueLock);
-        m_Legend->AppendNode(image);
-    }
-    {
-        CRDLRefNode const ref(m_LegendLockText);
-        m_Legend->AppendNode(ref);
-    }
-    {
-        CTextNode const space(L" ", -1);
-        m_Legend->AppendNode(space);
-    }
-    {
-        CImageNode const image(m_BlueSkull);
-        m_Legend->AppendNode(image);
-    }
-    {
-        CRDLRefNode const ref(m_LegendSkullText);
-        m_Legend->AppendNode(ref);
-    }
-
-    m_SlideT = SLIDE_IN_START;
-    m_Leaving = false;
-    m_LeaveDirection = SERVER_SELECT_LEAVE_NONE;
-    m_ServerTable->HideAndDeactivate();
-    m_ServerScroll->HideAndDeactivate();
-    m_Legend->HideAndDeactivate();
-    m_ServerDetails->HideAndDeactivate();
-    m_Title->HideAndDeactivate();
-    m_SubTitle->HideAndDeactivate();
-    m_ListServerStatus->HideAndDeactivate();
-    m_Connect->SetSkipUpload(true);
-    m_MainMenu->SetSkipUpload(true);
-    m_SetFilter->SetSkipUpload(true);
-    m_Refresh->SetSkipUpload(true);
-    m_InfoBoxHome = m_ServerInfoBox->Placement.translation;
-    m_SelectBoxHome = m_ServerSelectBox->Placement.translation;
-    return true;
+void CPageServerSelect::FillHeaderRow()
+{
+    for (unsigned column = 0; column < SERVER_COLUMN_COUNT; ++column)
+        SetCell(0, column, &m_ColumnHeaders[column], false, false);
+    m_ServerTable->GetRow(0)->Hoverable = false;
 }
 
 // The selection style takes precedence over the disabled style for a version mismatch.
@@ -738,16 +736,9 @@ void CPageServerSelect::SetCell(unsigned row, unsigned column, RenderDisplayList
 void CPageServerSelect::RefreshDetailsText()
 {
     m_ServerDetails->ClearContent();
-    {
-        CStyleNode const style(TEXT_STYLE_LIST);
-        m_ServerDetails->AppendNode(style);
-    }
-    {
-        CRDLRefNode const ref(m_DetailsHeader);
-        m_ServerDetails->AppendNode(ref);
-    }
-    CParagraphNode const paragraph;
-    m_ServerDetails->AppendNode(paragraph);
+    AppendStyle(m_ServerDetails, TEXT_STYLE_LIST);
+    AppendRef(m_ServerDetails, m_DetailsHeader);
+    AppendParagraph(m_ServerDetails);
 }
 
 // The connecting message shows even when the connection has failed.
@@ -756,24 +747,18 @@ void CPageServerSelect::RefreshListStatus()
 {
     m_Refresh->SetInteractive(true);
     m_ListServerStatus->ClearContent();
-    {
-        CJustifyNode const justify(TEXT_JUSTIFY_RIGHT);
-        m_ListServerStatus->AppendNode(justify);
-    }
+    AppendJustify(m_ListServerStatus, TEXT_JUSTIFY_RIGHT);
     if (m_ListStatus == IGunConnection::STATUS_CONNECTING || m_ListStatus == IGunConnection::STATUS_FAILED)
     {
-        CRDLRefNode const ref(m_StatusConnecting);
-        m_ListServerStatus->AppendNode(ref);
+        AppendRef(m_ListServerStatus, m_StatusConnecting);
     }
     else if (m_ListStatus == IGunConnection::STATUS_CONNECTED)
     {
-        CRDLRefNode const ref(m_StatusConnected);
-        m_ListServerStatus->AppendNode(ref);
+        AppendRef(m_ListServerStatus, m_StatusConnected);
     }
     else
     {
-        CRDLRefNode const ref(m_StatusDisconnected);
-        m_ListServerStatus->AppendNode(ref);
+        AppendRef(m_ListServerStatus, m_StatusDisconnected);
     }
 }
 
@@ -814,16 +799,7 @@ void CPageServerSelect::RebuildTable()
     }
 
     // The rows left over are emptied.
-    for (; row < rowCount; ++row)
-    {
-        for (unsigned column = 0; column < m_ServerTable->GetColEdges().size(); ++column)
-            m_ServerTable->ClearCell((unsigned)row, column);
-        UIFastTableRow* const rowRecord = m_ServerTable->GetRow((unsigned)row);
-        if (rowRecord != nullptr && rowRecord->Payload.Object != nullptr)
-            rowRecord->Payload.Reset();
-        m_ServerTable->GetRow((unsigned)row)->Selectable = false;
-        m_ServerTable->GetRow((unsigned)row)->Hoverable = false;
-    }
+    EmptyRowsFrom(row);
 }
 
 // Each row holds a copy of its server so its details remain available until the next fill.
@@ -965,13 +941,7 @@ bool CPageServerSelect::ProcessMessage(unsigned msg, unsigned param2, unsigned p
             // "Refresh": only before the first list request.
             if (g_LoginMgr.GetServerListPage() != 0)
                 return false;
-            int const rowCount = (int)m_ServerTable->GetRowEdges().size();
-            for (int row = 1; row < rowCount; ++row)
-            {
-                ClearRow((unsigned)row);
-                m_ServerTable->GetRow((unsigned)row)->Selectable = false;
-                m_ServerTable->GetRow((unsigned)row)->Hoverable = false;
-            }
+            EmptyRowsFrom(1);
             RefreshDetailsText();
             m_ServerDetails->SetScrollOrigin(0, 0);
             g_LoginMgr.ResetServerLists();
@@ -982,13 +952,7 @@ bool CPageServerSelect::ProcessMessage(unsigned msg, unsigned param2, unsigned p
             return false;
 
         // "Connect".
-        ServerInfo const* const server = GetSelectedServer();
-        if (server == nullptr)
-            return true;
-        if (!ConnectToServer(server))
-            return true;
-        BeginLeave();
-        m_LeaveDirection = SERVER_SELECT_LEAVE_CONNECT;
+        ConnectToSelectedServer();
         return true;
     }
 
@@ -1004,42 +968,17 @@ bool CPageServerSelect::ProcessMessage(unsigned msg, unsigned param2, unsigned p
             m_Ascending[m_SortColumn] = !m_Ascending[m_SortColumn];
         else
             m_SortColumn = column;
-        for (unsigned index = 0; index < SERVER_COLUMN_COUNT; ++index)
-            SetCell(0, index, &m_ColumnHeaders[index], false, false);
-        m_ServerTable->GetRow(0)->Hoverable = false;
+        FillHeaderRow();
         RebuildTable();
         return true;
     }
 
     if (msg == WIN_MSG_SELECTION_CHANGED)
     {
-        // A row selected: its details (the vertical scroll reset for another server), the new
-        // and the previous row redrawn.
+        // A row selected.
         if (param2 != tableID)
             return false;
-        RefreshDetailsText();
-        unsigned const previousID = m_SelectedServerID;
-        m_SelectedServerID = NO_SELECTED_SERVER;
-        unsigned selectedRow = 0;
-        if (!m_ServerTable->GetSelectedRow(&selectedRow))
-            return true;
-        CServerRowData* const data =
-            static_cast<CServerRowData*>(m_ServerTable->GetRow(selectedRow)->Payload.Object);
-        if (data == nullptr)
-            return true;
-        ShowServerDetails(&data->Info, data->Info.ID != previousID);
-        m_SelectedServerID = data->Info.ID;
-        FillRow(selectedRow, &data->Info);
-        for (unsigned row = 1; row < m_ServerTable->GetRowEdges().size(); ++row)
-        {
-            CServerRowData* const other =
-                static_cast<CServerRowData*>(m_ServerTable->GetRow(row)->Payload.Object);
-            if (other != nullptr && other->Info.ID == previousID)
-            {
-                FillRow(row, &other->Info);
-                return true;
-            }
-        }
+        ShowSelectedRow();
         return true;
     }
 
@@ -1048,13 +987,7 @@ bool CPageServerSelect::ProcessMessage(unsigned msg, unsigned param2, unsigned p
         // A double click on the table: connect and leave.
         if (param2 != tableID)
             return false;
-        ServerInfo const* const server = GetSelectedServer();
-        if (server == nullptr)
-            return true;
-        if (!ConnectToServer(server))
-            return true;
-        BeginLeave();
-        m_LeaveDirection = SERVER_SELECT_LEAVE_CONNECT;
+        ConnectToSelectedServer();
         return true;
     }
 
@@ -1073,6 +1006,46 @@ bool CPageServerSelect::ProcessMessage(unsigned msg, unsigned param2, unsigned p
         return true;
     }
     return false;
+}
+
+// The vertical scroll of the details is reset for another server. The new and the previous row
+// are redrawn.
+void CPageServerSelect::ShowSelectedRow()
+{
+    RefreshDetailsText();
+    unsigned const previousID = m_SelectedServerID;
+    m_SelectedServerID = NO_SELECTED_SERVER;
+    unsigned selectedRow = 0;
+    if (!m_ServerTable->GetSelectedRow(&selectedRow))
+        return;
+    CServerRowData* const data =
+        static_cast<CServerRowData*>(m_ServerTable->GetRow(selectedRow)->Payload.Object);
+    if (data == nullptr)
+        return;
+    ShowServerDetails(&data->Info, data->Info.ID != previousID);
+    m_SelectedServerID = data->Info.ID;
+    FillRow(selectedRow, &data->Info);
+    for (unsigned row = 1; row < m_ServerTable->GetRowEdges().size(); ++row)
+    {
+        CServerRowData* const other =
+            static_cast<CServerRowData*>(m_ServerTable->GetRow(row)->Payload.Object);
+        if (other != nullptr && other->Info.ID == previousID)
+        {
+            FillRow(row, &other->Info);
+            return;
+        }
+    }
+}
+
+void CPageServerSelect::ConnectToSelectedServer()
+{
+    ServerInfo const* const server = GetSelectedServer();
+    if (server == nullptr)
+        return;
+    if (!ConnectToServer(server))
+        return;
+    BeginLeave();
+    m_LeaveDirection = SERVER_SELECT_LEAVE_CONNECT;
 }
 
 // Use the row copy when selected. Only an absent selection falls back to the remembered ID.
@@ -1104,6 +1077,17 @@ void CPageServerSelect::ClearRow(unsigned row)
         rowRecord->Payload.Reset();
 }
 
+void CPageServerSelect::EmptyRowsFrom(int firstRow)
+{
+    int const rowCount = (int)m_ServerTable->GetRowEdges().size();
+    for (int row = firstRow; row < rowCount; ++row)
+    {
+        ClearRow((unsigned)row);
+        m_ServerTable->GetRow((unsigned)row)->Selectable = false;
+        m_ServerTable->GetRow((unsigned)row)->Hoverable = false;
+    }
+}
+
 // Reset vertical scrolling only when switching to another server.
 // Retail: 0x00571bd0
 void CPageServerSelect::ShowServerDetails(ServerInfo const* server, bool newServer)
@@ -1118,68 +1102,33 @@ void CPageServerSelect::ShowServerDetails(ServerInfo const* server, bool newServ
         m_ServerDetails->SetScrollOrigin(scrollX, 0);
     }
 
-    {
-        CStyleNode const style(TEXT_STYLE_LIST);
-        m_ServerDetails->AppendNode(style);
-    }
-    {
-        CRDLRefNode const ref(m_DetailsHeader);
-        m_ServerDetails->AppendNode(ref);
-    }
-    {
-        CParagraphNode const paragraph;
-        m_ServerDetails->AppendNode(paragraph);
-    }
-    {
-        CStyleNode const style(TEXT_STYLE_PAGE_BODY);
-        m_ServerDetails->AppendNode(style);
-    }
+    AppendStyle(m_ServerDetails, TEXT_STYLE_LIST);
+    AppendRef(m_ServerDetails, m_DetailsHeader);
+    AppendParagraph(m_ServerDetails);
+    AppendStyle(m_ServerDetails, TEXT_STYLE_PAGE_BODY);
     RenderDisplayList description;
     AppendTextAsRdl(server->Description.c_str(), (unsigned)server->Description.size(),
                     description, false);
     m_ServerDetails->AppendContent(description);
-    {
-        CParagraphNode const paragraph;
-        m_ServerDetails->AppendNode(paragraph);
-    }
+    AppendParagraph(m_ServerDetails);
 
     // The restrictions.
     if (server->AllowNewPlayers && !server->Password)
         return;
-    {
-        CStyleNode const style(TEXT_STYLE_LIST);
-        m_ServerDetails->AppendNode(style);
-    }
-    {
-        CRDLRefNode const ref(m_DetailsRestricted);
-        m_ServerDetails->AppendNode(ref);
-    }
-    {
-        CParagraphNode const paragraph;
-        m_ServerDetails->AppendNode(paragraph);
-    }
-    {
-        CStyleNode const style(TEXT_STYLE_PAGE_BODY);
-        m_ServerDetails->AppendNode(style);
-    }
+    AppendStyle(m_ServerDetails, TEXT_STYLE_LIST);
+    AppendRef(m_ServerDetails, m_DetailsRestricted);
+    AppendParagraph(m_ServerDetails);
+    AppendStyle(m_ServerDetails, TEXT_STYLE_PAGE_BODY);
     if (!server->AllowNewPlayers)
     {
-        {
-            CRDLRefNode const ref(m_DetailsNoNewPlayers);
-            m_ServerDetails->AppendNode(ref);
-        }
-        CParagraphNode const paragraph;
-        m_ServerDetails->AppendNode(paragraph);
+        AppendRef(m_ServerDetails, m_DetailsNoNewPlayers);
+        AppendParagraph(m_ServerDetails);
     }
     if (!server->Password)
         return;
 
-    {
-        CRDLRefNode const ref(m_DetailsPassword);
-        m_ServerDetails->AppendNode(ref);
-    }
-    CParagraphNode const paragraph;
-    m_ServerDetails->AppendNode(paragraph);
+    AppendRef(m_ServerDetails, m_DetailsPassword);
+    AppendParagraph(m_ServerDetails);
 }
 
 // Retail: 0x00571f50
@@ -1268,130 +1217,135 @@ void CPageServerSelect::Update()
     // the list pumped, the status line kept current, Connect live only with a server.
     if ((!(m_SlideT <= SLIDE_IN_END) || m_Leaving) && (!m_Leaving || m_LeaveDirection == SERVER_SELECT_LEAVE_NONE))
     {
-        if (g_LoginMgr.PumpServerList())
-            RebuildTable();
-        IGunConnection::ConnectStatus const status = g_LoginMgr.GetGunStatus();
-        if (status != m_ListStatus)
-        {
-            m_ListStatus = status;
-            RefreshListStatus();
-        }
-        unsigned selectedRow = 0;
-        ServerInfo const* const selectedServer = GetSelectedServer();
-        bool const otherVersion =
-            selectedServer != nullptr &&
-            selectedServer->Version != (unsigned)g_ClientGlobals.PackedVersion;
-        if ((!m_ServerTable->GetSelectedRow(&selectedRow) && m_SelectedServerID == NO_SELECTED_SERVER) ||
-            otherVersion)
-        {
-            m_Connect->Flags &= ~WIN3D_ACTIVE;
-            m_Connect->SetInteractive(false);
-        }
-        else
-        {
-            m_Connect->Flags |= WIN3D_ACTIVE;
-            m_Connect->SetInteractive(true);
-        }
+        UpdateServerList();
     }
 
     // The slide in, unless past SLIDE_IN_END (or unordered) or leaving.
     if (m_SlideT <= SLIDE_IN_END && !m_Leaving)
     {
-        double dt = GetClientFrameTimeCapped();
-        if (dt > SLIDE_IN_MAX_FRAME_SECONDS)
-            dt = SLIDE_IN_MAX_FRAME_SECONDS;
-        m_SlideT = dt * SLIDE_SPEED + m_SlideT;
-
-        // In place once past 0; an unordered m_SlideT also arrives.
-        if (m_SlideT <= 0.0)
-        {
-            Vector right = {(float)m_SlideT, 0.0f, 0.0f};
-            Vector left = {(float)(-m_SlideT), 0.0f, 0.0f};
-            m_MainMenu->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&right), 0);
-            m_SetFilter->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&right), 0);
-            m_Connect->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&left), 0);
-            m_Refresh->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&left), 0);
-            Vector boxPosition;
-            Win3DVec3Add(&boxPosition, &m_InfoBoxHome, &left);
-            m_ServerInfoBox->SetPosition(&boxPosition);
-            Win3DVec3Add(&boxPosition, &m_SelectBoxHome, &right);
-            m_ServerSelectBox->SetPosition(&boxPosition);
-        }
-        else
-        {
-            // Everything in place, shown and live; m_SlideT parked at SLIDE_SETTLED.
-            Vector zeroOffset = {0.0f, 0.0f, 0.0f};
-            m_MainMenu->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&zeroOffset), 0);
-            m_SetFilter->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&zeroOffset), 0);
-            m_Connect->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&zeroOffset), 0);
-            m_Refresh->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&zeroOffset), 0);
-            m_ServerInfoBox->SetPosition(&m_InfoBoxHome);
-            m_ServerSelectBox->SetPosition(&m_SelectBoxHome);
-            m_ServerTable->ShowAndActivate();
-            m_Legend->ShowAndActivate();
-            m_ServerDetails->ShowAndActivate();
-            m_Title->ShowAndActivate();
-            m_SubTitle->ShowAndActivate();
-            m_ListServerStatus->ShowAndActivate();
-            m_Version->ShowAndActivate();
-            m_Connect->SetSkipUpload(false);
-            m_MainMenu->SetSkipUpload(false);
-            m_SetFilter->SetSkipUpload(false);
-            m_Refresh->SetSkipUpload(false);
-            m_ServerTable->SetToolTipEnabled(true);
-            m_Connect->SetToolTipEnabled(true);
-            m_MainMenu->SetToolTipEnabled(true);
-            m_SetFilter->SetToolTipEnabled(true);
-            m_ServerDetails->SetToolTipEnabled(true);
-            m_Legend->SetToolTipEnabled(false);
-            m_Refresh->SetToolTipEnabled(true);
-            m_ListServerStatus->SetToolTipEnabled(true);
-            m_SlideT = SLIDE_SETTLED;
-        }
-
-        if (m_SlideT > SLIDE_IN_SWISH_FROM && m_SlideT < SLIDE_IN_SWISH_TO)
-            PlayUISoundSlot(UI_SOUND_MOTION_SWISH);
+        SlideIn();
     }
 
-    // Leaving skips the extra half-second cap used on entry.
     if (m_Leaving && m_LeaveDirection != SERVER_SELECT_LEAVE_NONE)
     {
-        m_SlideT = m_SlideT - GetClientFrameTimeCapped() * SLIDE_SPEED;
-        Vector right = {(float)m_SlideT, 0.0f, 0.0f};
-        Vector left = {(float)(-m_SlideT), 0.0f, 0.0f};
-        m_MainMenu->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&right), 0);
-        m_SetFilter->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&right), 0);
-        m_Connect->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&left), 0);
-        m_Refresh->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&left), 0);
-        Vector boxPosition;
-        Win3DVec3Add(&boxPosition, &m_InfoBoxHome, &left);
-        m_ServerInfoBox->SetPosition(&boxPosition);
-        Win3DVec3Add(&boxPosition, &m_SelectBoxHome, &right);
-        m_ServerSelectBox->SetPosition(&boxPosition);
-
-        if (m_SlideT <= SLIDE_OUT_HIDDEN)
-        {
-            m_MainMenu->HideAndDeactivate();
-            m_SetFilter->HideAndDeactivate();
-            m_Connect->HideAndDeactivate();
-            m_Refresh->HideAndDeactivate();
-            m_ServerInfoBox->HideAndDeactivate();
-            m_ServerSelectBox->HideAndDeactivate();
-            m_Version->HideAndDeactivate();
-            if (m_LeaveDirection == SERVER_SELECT_LEAVE_CONNECT)
-            {
-                Result = MENU_STATE_LOGIN;
-                LoadingScreenStart();
-            }
-            else if (m_LeaveDirection == SERVER_SELECT_LEAVE_BACK)
-            {
-                Result = MENU_STATE_MAIN_MENU;
-            }
-            m_Leaving = false;
-        }
+        SlideOut();
     }
 
     CWin3D::Update();
+}
+
+// Connect is live only with a server of the client's version.
+void CPageServerSelect::UpdateServerList()
+{
+    if (g_LoginMgr.PumpServerList())
+        RebuildTable();
+    IGunConnection::ConnectStatus const status = g_LoginMgr.GetGunStatus();
+    if (status != m_ListStatus)
+    {
+        m_ListStatus = status;
+        RefreshListStatus();
+    }
+    unsigned selectedRow = 0;
+    ServerInfo const* const selectedServer = GetSelectedServer();
+    bool const otherVersion =
+        selectedServer != nullptr &&
+        selectedServer->Version != (unsigned)g_ClientGlobals.PackedVersion;
+    if ((!m_ServerTable->GetSelectedRow(&selectedRow) && m_SelectedServerID == NO_SELECTED_SERVER) ||
+        otherVersion)
+    {
+        m_Connect->Flags &= ~WIN3D_ACTIVE;
+        m_Connect->SetInteractive(false);
+    }
+    else
+    {
+        m_Connect->Flags |= WIN3D_ACTIVE;
+        m_Connect->SetInteractive(true);
+    }
+}
+
+// The controls follow m_SlideT up to 0. Past it the page is shown and live.
+void CPageServerSelect::SlideIn()
+{
+    double dt = GetClientFrameTimeCapped();
+    if (dt > SLIDE_IN_MAX_FRAME_SECONDS)
+        dt = SLIDE_IN_MAX_FRAME_SECONDS;
+    m_SlideT = dt * SLIDE_SPEED + m_SlideT;
+
+    // In place once past 0; an unordered m_SlideT also arrives.
+    if (m_SlideT <= 0.0)
+    {
+        PlaceSlidingControls();
+    }
+    else
+    {
+        // Everything in place, shown and live; m_SlideT parked at SLIDE_SETTLED.
+        Vector zeroOffset = {0.0f, 0.0f, 0.0f};
+        m_MainMenu->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&zeroOffset), 0);
+        m_SetFilter->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&zeroOffset), 0);
+        m_Connect->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&zeroOffset), 0);
+        m_Refresh->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&zeroOffset), 0);
+        m_ServerInfoBox->SetPosition(&m_InfoBoxHome);
+        m_ServerSelectBox->SetPosition(&m_SelectBoxHome);
+        m_ServerTable->ShowAndActivate();
+        m_Legend->ShowAndActivate();
+        m_ServerDetails->ShowAndActivate();
+        m_Title->ShowAndActivate();
+        m_SubTitle->ShowAndActivate();
+        m_ListServerStatus->ShowAndActivate();
+        m_Version->ShowAndActivate();
+        m_Connect->SetSkipUpload(false);
+        m_MainMenu->SetSkipUpload(false);
+        m_SetFilter->SetSkipUpload(false);
+        m_Refresh->SetSkipUpload(false);
+        SetToolTipsEnabled(true);
+        m_SlideT = SLIDE_SETTLED;
+    }
+
+    if (m_SlideT > SLIDE_IN_SWISH_FROM && m_SlideT < SLIDE_IN_SWISH_TO)
+        PlayUISoundSlot(UI_SOUND_MOTION_SWISH);
+}
+
+// Leaving skips the extra half-second cap used on entry.
+void CPageServerSelect::SlideOut()
+{
+    m_SlideT = m_SlideT - GetClientFrameTimeCapped() * SLIDE_SPEED;
+    PlaceSlidingControls();
+
+    if (!(m_SlideT <= SLIDE_OUT_HIDDEN))
+        return;
+
+    m_MainMenu->HideAndDeactivate();
+    m_SetFilter->HideAndDeactivate();
+    m_Connect->HideAndDeactivate();
+    m_Refresh->HideAndDeactivate();
+    m_ServerInfoBox->HideAndDeactivate();
+    m_ServerSelectBox->HideAndDeactivate();
+    m_Version->HideAndDeactivate();
+    if (m_LeaveDirection == SERVER_SELECT_LEAVE_CONNECT)
+    {
+        Result = MENU_STATE_LOGIN;
+        LoadingScreenStart();
+    }
+    else if (m_LeaveDirection == SERVER_SELECT_LEAVE_BACK)
+    {
+        Result = MENU_STATE_MAIN_MENU;
+    }
+    m_Leaving = false;
+}
+
+void CPageServerSelect::PlaceSlidingControls()
+{
+    Vector right = {(float)m_SlideT, 0.0f, 0.0f};
+    Vector left = {(float)(-m_SlideT), 0.0f, 0.0f};
+    m_MainMenu->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&right), 0);
+    m_SetFilter->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&right), 0);
+    m_Connect->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&left), 0);
+    m_Refresh->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&left), 0);
+    Vector boxPosition;
+    Win3DVec3Add(&boxPosition, &m_InfoBoxHome, &left);
+    m_ServerInfoBox->SetPosition(&boxPosition);
+    Win3DVec3Add(&boxPosition, &m_SelectBoxHome, &right);
+    m_ServerSelectBox->SetPosition(&boxPosition);
 }
 
 // Retail: 0x00572330

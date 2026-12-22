@@ -162,10 +162,16 @@ private:
     // The table's edges into the registry key
     // HKCU\Software\Microsoft\Microsoft Games\Freelancer\1.0\ServerTable; true when saved.
     bool SaveEdges();
+    // m_Version made, hidden, with the client's version as its text.
+    void CreateVersionText();
+    // The edges SaveEdges saved, or the table's own rows with the default columns.
+    void RestoreTableEdges();
     // Content into the cell (row, column) behind a style (the header
     // row: the sort column's, with its sort arrow after the content) and a justification.
     void SetCell(unsigned row, unsigned column, RenderDisplayList const* content,
                  bool versionMatch, bool selected);
+    // The column captions into row 0, which does not hover.
+    void FillHeaderRow();
     // m_ServerDetails shows only the details caption.
     void RefreshDetailsText();
     // m_ListServerStatus shows the text for m_ListStatus.
@@ -176,6 +182,11 @@ private:
     void FillRow(unsigned row, ServerInfo const* server);
     // Every cell of row emptied, its payload released.
     void ClearRow(unsigned row);
+    // Every row from firstRow on cleared, neither selectable nor hovering.
+    void EmptyRowsFrom(int firstRow);
+    // m_ServerDetails shows the server of the row selected in the table, and m_SelectedServerID
+    // takes its id.
+    void ShowSelectedRow();
     // m_ServerDetails shows the server's description and restrictions;
     // newServer resets the vertical scroll.
     void ShowServerDetails(ServerInfo const* server, bool newServer);
@@ -189,6 +200,15 @@ private:
     // The server the Connect command and a double click act on: the selected row's payload,
     // else the remembered id through CLoginMgr::FindServer; null when there is neither.
     ServerInfo const* GetSelectedServer();
+    // Connects to GetSelectedServer's server and starts the leave when that succeeds.
+    void ConnectToSelectedServer();
+    // Update's steps: the list pumped, with the status line and Connect kept current; one frame
+    // of the slide in; one frame of the slide out, which sets Result at its end.
+    void UpdateServerList();
+    void SlideIn();
+    void SlideOut();
+    // The buttons and the two boxes at their offsets for the current m_SlideT.
+    void PlaceSlidingControls();
 
     CPageServerSelect(CPageServerSelect const&) = delete;
     CPageServerSelect& operator=(CPageServerSelect const&) = delete;
