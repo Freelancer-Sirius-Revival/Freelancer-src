@@ -142,15 +142,17 @@ namespace
     }
 } // namespace
 
-class CRenderManager : public IEngineComponent, public IRenderer2
+class CRenderManager final : public CAggregatedComponent<CRenderManager, IEngineComponent, IRenderer2>
 {
 public:
     CRenderManager();
     ~CRenderManager();
 
-    Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
-    unsigned long DACOM_API AddRef() override;
-    unsigned long DACOM_API Release() override;
+    // IRenderer2, IRenderer, IEngineComponent and IAggregateComponent.
+    IDAComponent* FindInterface(const char* iid);
+
+    // Keeps a reference to the descriptor's system container, which must be set.
+    Genresult InitializeFromDescriptor(const EngineComponentDesc* desc);
 
     int DACOM_API Initialize() override;
     int DACOM_API CreateArchetype(ArchetypeIndex archetype, IFileSystem* fileSystem) override;
@@ -193,42 +195,9 @@ public:
     int DACOM_API GetInstanceRootLODSelection(InstanceIndex id, void* param2,
                                               unsigned long* out) override;
 
-    // Non-delegating inner IDAComponent. The engine keeps this one in its component list; the
-    // outer interfaces above forward QI/AddRef/Release to m_Outer.
-    struct CInner : public IDAComponent
-    {
-    private:
-        unsigned long m_RefCount;
-        CRenderManager* m_Owner;
-
-    public:
-        void Init(CRenderManager* owner)
-        {
-            m_RefCount = 1;
-            m_Owner = owner;
-        }
-
-        Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
-        unsigned long DACOM_API AddRef() override;
-        unsigned long DACOM_API Release() override;
-    };
-
-    // The aggregate wiring: with an outer, the outer receives the inner unknown; without one
-    // the inner unknown is the outer.
-    void AttachOuter(IDAComponent* outer, IDAComponent** innerOut)
-    {
-        m_Outer = outer;
-        if (m_Outer != nullptr)
-            *innerOut = static_cast<IDAComponent*>(&m_Inner);
-        else
-            m_Outer = &m_Inner;
-    }
-
 private:
     ArchetypeMap m_Archetypes;
-    IDAComponent* m_Parent;     // SetParentFromDesc, from the creation descriptor's SystemContainer
-    IDAComponent* m_Outer;      // the creation descriptor's Outer, or &m_Inner when not aggregated
-    CInner m_Inner;
+    IDAComponent* m_Parent;     // from the creation descriptor's SystemContainer
     bool m_PluginsLoaded;
     std::vector<IRenderComponent*> m_Plugins; // in [RenderManager] order
 
@@ -244,7 +213,6 @@ public:
     int WalkPlugins(int id, IFileSystem* file);
     int LoadPlugins();
     void UnloadPlugins();
-    int SetParentFromDesc(EngineComponentDesc* desc);
 };
 
 // Drop both arrays, then CurrentLOD = 0 and LODCount = count; a non-zero count gets count
@@ -304,10 +272,8 @@ FLODEntry* FLODSet::Pick(float distance)
 // Retail: 0x06c32090
 CRenderManager::CRenderManager()
     : m_Parent(nullptr)
-    , m_Outer(nullptr)
     , m_PluginsLoaded(false)
 {
-    m_Inner.Init(this);
     g_Services.Engine = nullptr;
 }
 
@@ -333,83 +299,14 @@ CRenderManager::~CRenderManager()
     UnloadPlugins();
 }
 
-// Outer IEngineComponent / IRenderer2 IUnknown: both faces forward to the controlling outer.
-// Retail: 0x06c34db0
-Genresult DACOM_API CRenderManager::QueryInterface(const char* iid, void** out)
-{
-    return m_Outer->QueryInterface(iid, out);
-}
-
-// Retail: 0x06c34dc0
-unsigned long DACOM_API CRenderManager::AddRef()
-{
-    return m_Outer->AddRef();
-}
-
-// Retail: 0x06c34dd0
-unsigned long DACOM_API CRenderManager::Release()
-{
-    return m_Outer->Release();
-}
-
-// The renderer and engine facets share the controlling outer.
-struct RenderManagerIIDEntry
-{
-    const char* InterfaceID;
-    int Renderer; // 1 = the IRenderer2 base, 0 = the IEngineComponent base
-};
-
-// Constants local to this file.
-namespace
-{
-    const RenderManagerIIDEntry RENDER_MANAGER_IID_MAP[] = {
-        {IID_IRenderer2, 1},
-        {IID_IRenderer, 1},
-        {IID_IEngineComponent, 0},
-        {IID_IAggregateComponent, 0},
-        {nullptr, 0},
-    };
-} // namespace
-
 // Retail: 0x06c34cb0
-Genresult DACOM_API CRenderManager::CInner::QueryInterface(const char* iid, void** out)
+IDAComponent* CRenderManager::FindInterface(const char* iid)
 {
-    for (int index = 0; RENDER_MANAGER_IID_MAP[index].InterfaceID != nullptr; ++index)
-    {
-        if (std::strcmp(RENDER_MANAGER_IID_MAP[index].InterfaceID, iid) != 0)
-            continue;
-        IDAComponent* found;
-        if (RENDER_MANAGER_IID_MAP[index].Renderer != 0)
-            found = static_cast<IRenderer2*>(m_Owner);
-        else
-            found = static_cast<IEngineComponent*>(m_Owner);
-        found->AddRef();
-        *out = found;
-        return GR_OK;
-    }
-    *out = nullptr;
-    return GR_INTERFACE_UNSUPPORTED;
-}
-
-// Retail: 0x06c306b0
-unsigned long DACOM_API CRenderManager::CInner::AddRef()
-{
-    m_RefCount += 1;
-    return m_RefCount;
-}
-
-// Decrement if non-zero; on zero pin the count at 1 for the teardown, destroy the owner and
-// return 0.
-// Retail: 0x06c34d70
-unsigned long DACOM_API CRenderManager::CInner::Release()
-{
-    if (m_RefCount > 0)
-        m_RefCount -= 1;
-    if (m_RefCount != 0)
-        return m_RefCount;
-    m_RefCount = 1;
-    delete m_Owner;
-    return 0;
+    if (std::strcmp(iid, IID_IRenderer2) == 0 || std::strcmp(iid, IID_IRenderer) == 0)
+        return static_cast<IRenderer2*>(this);
+    if (std::strcmp(iid, IID_IEngineComponent) == 0 || std::strcmp(iid, IID_IAggregateComponent) == 0)
+        return static_cast<IEngineComponent*>(this);
+    return nullptr;
 }
 
 // Release every plugin, first to last, then empty the list.
@@ -1105,45 +1002,18 @@ int DACOM_API CRenderManager::GetInstanceRootLODSelection(InstanceIndex id, void
     return GetArchetypeRootLODSelection(arch, param2, out);
 }
 
-// The descriptor's SystemContainer, AddRef'd; none -> -2.
 // Retail: 0x06c32350
-int CRenderManager::SetParentFromDesc(EngineComponentDesc* desc)
+Genresult CRenderManager::InitializeFromDescriptor(const EngineComponentDesc* desc)
 {
-    if (desc == nullptr || desc->SystemContainer == nullptr)
+    if (desc->SystemContainer == nullptr)
         return GR_INVALID_PARMS;
     m_Parent = desc->SystemContainer;
     m_Parent->AddRef();
     return GR_OK;
 }
 
-// Attach the aggregate first. A missing system container also invalidates the returned inner pointer.
-// Retail: 0x06c34b90
-Genresult DACOM_API CRenderManagerFactory::CreateInstance(ComponentDesc* desc, void** out)
+void RegisterRenderManager()
 {
-    if (desc->Size != sizeof(EngineComponentDesc) || std::strcmp(desc->InterfaceName, Name) != 0)
-    {
-        *out = nullptr;
-        return GR_INTERFACE_UNSUPPORTED;
-    }
-    EngineComponentDesc* extended = static_cast<EngineComponentDesc*>(desc);
-
-    CRenderManager* object = new (std::nothrow) CRenderManager();
-    if (object == nullptr)
-    {
-        *out = nullptr;
-        return GR_OUT_OF_MEMORY;
-    }
-    object->AttachOuter(extended->Outer, extended->InnerOut);
-
-    const int result = object->SetParentFromDesc(extended);
-    if (result != GR_OK)
-    {
-        if (extended->InnerOut != nullptr)
-            *extended->InnerOut = nullptr;
-        delete object;
-        *out = nullptr;
-        return result;
-    }
-    *out = static_cast<IEngineComponent*>(object);
-    return GR_OK;
+    RegisterComponentFactory<CComponentFactoryOf<CRenderManager, IEngineComponent, EngineComponentDesc>>(
+        NAME_RENDER_MANAGER, DACOM_REGISTER_PRIORITY_HIGHER);
 }

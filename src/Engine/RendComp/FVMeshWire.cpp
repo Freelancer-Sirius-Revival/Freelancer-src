@@ -13,54 +13,19 @@
 #include <utility>
 
 // The per-archetype wrapper: the VWireData blob and a reference count.
-class CVmeshWireInstance : public IVMeshWire
+class CVmeshWireInstance final : public CCountedComponent<CVmeshWireInstance, IVMeshWire>
 {
-public:
-    void Init(VwireDataHeader* blob)
-    {
-        m_RefCount = 1;
-        m_Blob = blob;
-    }
-
 private:
     VwireDataHeader* m_Blob;     // the whole VWireData leaf, owned
-    unsigned long m_RefCount;
 
 public:
-    // Table {"1.11_IVMeshWire", 0}; hit -> AddRef, *out = this, 0; miss -> 0, -3.
+    explicit CVmeshWireInstance(VwireDataHeader* blob) : m_Blob(blob) {}
+    ~CVmeshWireInstance() { delete[] reinterpret_cast<unsigned char*>(m_Blob); }
+
     // Retail: 0x06c304f0
-    Genresult DACOM_API QueryInterface(const char* iid, void** out) override
+    IDAComponent* FindInterface(const char* iid)
     {
-        if (std::strcmp(IID_IVMeshWire, iid) != 0)
-        {
-            *out = nullptr;
-            return GR_INTERFACE_UNSUPPORTED;
-        }
-        AddRef();
-        *out = static_cast<IVMeshWire*>(this);
-        return GR_OK;
-    }
-
-    // Retail: 0x06c305a0
-    unsigned long DACOM_API AddRef() override
-    {
-        m_RefCount += 1;
-        return m_RefCount;
-    }
-
-    // Decrement when above 0; at 0 pin the count at 1, free the blob and the object (there is
-    // no destructor body), return 0.
-    // Retail: 0x06c305b0
-    unsigned long DACOM_API Release() override
-    {
-        if (m_RefCount > 0)
-            m_RefCount -= 1;
-        if (m_RefCount != 0)
-            return m_RefCount;
-        m_RefCount = 1;
-        delete[] reinterpret_cast<unsigned char*>(m_Blob);
-        delete this;
-        return 0;
+        return std::strcmp(iid, IID_IVMeshWire) == 0 ? this : nullptr;
     }
 
     // Retail: 0x06c2f7d0
@@ -111,49 +76,25 @@ public:
     }
 };
 
-// The VMeshWire engine component: a map from archetype to its wire wrapper, aggregatable
-// through a non-delegating unknown.
-class CFVMeshWire : public IEngineComponent
+// The VMeshWire engine component: a map from archetype to its wire wrapper.
+class CFVMeshWire final : public CAggregatedComponent<CFVMeshWire, IEngineComponent>
 {
-public:
-    // The non-delegating unknown.
-    struct CInner : public IDAComponent
-    {
-    private:
-        unsigned long m_RefCount;
-        CFVMeshWire* m_Owner;
-
-    public:
-        void Init(CFVMeshWire* owner)
-        {
-            m_RefCount = 1;
-            m_Owner = owner;
-        }
-
-        Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
-        unsigned long DACOM_API AddRef() override;
-        unsigned long DACOM_API Release() override;
-    };
-
-    // The aggregate wiring: without an outer the inner unknown is the outer; with one, the
-    // outer receives the inner unknown.
-    void InitAggregate(IDAComponent* outer, IDAComponent** innerOut)
-    {
-        m_Inner.Init(this);
-        m_Outer = outer;
-        if (m_Outer == nullptr)
-            m_Outer = &m_Inner;
-        else
-            *innerOut = &m_Inner;
-    }
-
 private:
     // Stored instances retain their own references.
     std::map<int, CVmeshWireInstance*> m_Archetypes;
-    IDAComponent* m_Outer;        // the creation descriptor's Outer, or &m_Inner when not aggregated
-    CInner m_Inner;
 
 public:
+    ~CFVMeshWire() { ClearArchetypes(); }
+
+    // IEngineComponent, also as IAggregateComponent.
+    // Retail: 0x06c305f0
+    IDAComponent* FindInterface(const char* iid)
+    {
+        if (std::strcmp(iid, IID_IEngineComponent) == 0 || std::strcmp(iid, IID_IAggregateComponent) == 0)
+            return this;
+        return nullptr;
+    }
+
     // Releases every value, then drops the nodes.
     void ClearArchetypes()
     {
@@ -176,22 +117,6 @@ public:
         if (it->second != nullptr)
             it->second->Release();
         m_Archetypes.erase(it);
-    }
-
-    // Forward to the controlling unknown.
-    Genresult DACOM_API QueryInterface(const char* iid, void** out) override
-    {
-        return m_Outer->QueryInterface(iid, out);
-    }
-
-    unsigned long DACOM_API AddRef() override
-    {
-        return m_Outer->AddRef();
-    }
-
-    unsigned long DACOM_API Release() override
-    {
-        return m_Outer->Release();
     }
 
     // Retail: 0x06c2f5e0
@@ -234,49 +159,6 @@ public:
     }
 };
 
-// Table {"1.11_IEngineComponent", 0}, {"1.11_IAggregateComponent", 0}; a hit
-// AddRefs through the IEngineComponent face (so the outer) and hands out the component; a miss writes 0
-// and returns -3.
-// Retail: 0x06c305f0
-Genresult DACOM_API CFVMeshWire::CInner::QueryInterface(const char* iid, void** out)
-{
-    if (std::strcmp(IID_IEngineComponent, iid) != 0 &&
-        std::strcmp(IID_IAggregateComponent, iid) != 0)
-    {
-        *out = nullptr;
-        return GR_INTERFACE_UNSUPPORTED;
-    }
-    IEngineComponent* face = m_Owner;
-    face->AddRef();
-    *out = face;
-    return GR_OK;
-}
-
-// Retail: 0x06c306b0
-unsigned long DACOM_API CFVMeshWire::CInner::AddRef()
-{
-    m_RefCount += 1;
-    return m_RefCount;
-}
-
-// Decrement when above 0; at 0 pin the count at 1, clear the archetype map
-// (releasing every wrapper), free the owner, return 0.
-// Retail: 0x06c306c0
-unsigned long DACOM_API CFVMeshWire::CInner::Release()
-{
-    if (m_RefCount > 0)
-        m_RefCount -= 1;
-    if (m_RefCount != 0)
-        return m_RefCount;
-    m_RefCount = 1;
-    if (m_Owner != nullptr)
-    {
-        m_Owner->ClearArchetypes();
-        delete m_Owner;
-    }
-    return 0;
-}
-
 // The wrapper owns the entire VWireData leaf. A failed read, or a leaf shorter than its header
 // and the indices it counts, leaves the VMeshWire node open.
 int DACOM_API CFVMeshWire::CreateArchetype(ArchetypeIndex archetype, IFileSystem* fileSystem)
@@ -316,8 +198,7 @@ int DACOM_API CFVMeshWire::CreateArchetype(ArchetypeIndex archetype, IFileSystem
         return 0;
     }
 
-    CVmeshWireInstance* wire = new CVmeshWireInstance();
-    wire->Init(reinterpret_cast<VwireDataHeader*>(blob));
+    CVmeshWireInstance* wire = new CVmeshWireInstance(reinterpret_cast<VwireDataHeader*>(blob));
     if (result >= 0)
     {
         const int key = (int)((intptr_t)archetype);
@@ -396,25 +277,9 @@ int DACOM_API CFVMeshWire::QueryInstance(InstanceIndex instance, const char* iid
     return QueryArchetype(archetype, iid, out);
 }
 
-// Only a 0x18 creation descriptor whose name matches the factory's; otherwise *out = 0, -3.
-// Allocation failure -> *out = 0, -4. m_Outer = the descriptor's Outer; when set the inner goes
-// to *InnerOut, otherwise the object is its own outer.
-// Retail: 0x06c2f4e0
-Genresult DACOM_API CVMeshWireFactory::CreateInstance(ComponentDesc* desc, void** out)
+// Retail: 0x06c2f490
+void RegisterVMeshWire()
 {
-    if (desc->Size != sizeof(EngineComponentDesc) || std::strcmp(desc->InterfaceName, Name) != 0)
-    {
-        *out = nullptr;
-        return GR_INTERFACE_UNSUPPORTED;
-    }
-    EngineComponentDesc* extended = static_cast<EngineComponentDesc*>(desc);
-    CFVMeshWire* object = new (std::nothrow) CFVMeshWire();
-    if (object == nullptr)
-    {
-        *out = nullptr;
-        return GR_OUT_OF_MEMORY;
-    }
-    object->InitAggregate(extended->Outer, extended->InnerOut);
-    *out = static_cast<IEngineComponent*>(object);
-    return GR_OK;
+    RegisterComponentFactory<CComponentFactoryOf<CFVMeshWire, IEngineComponent, EngineComponentDesc>>(
+        NAME_VMESH_WIRE, DACOM_REGISTER_PRIORITY_HIGHER);
 }

@@ -43,50 +43,23 @@ inline bool QueryGeometryCanWrite(int queryMode, unsigned long flags, void* out)
 }
 
 // The reference count, the interface query and the answers every mesh plugin gives alike.
-class CRenderPluginBase : public IRenderComponent
+class CRenderPluginBase : public CCountedComponent<CRenderPluginBase, IRenderComponent>
 {
-private:
-    unsigned long m_RefCount;
-
 public:
-    CRenderPluginBase()
-        : m_RefCount(1)
-    {
-    }
-
     virtual ~CRenderPluginBase()
     {
     }
 
-    // Only IRenderComponent; a miss -> *out = 0, GR_INTERFACE_UNSUPPORTED.
-    Genresult DACOM_API QueryInterface(const char* iid, void** out) override
+    // IRenderComponent only.
+    IDAComponent* FindInterface(const char* iid)
     {
-        if (std::strcmp(iid, IID_IRenderComponent) != 0)
-        {
-            *out = nullptr;
-            return GR_INTERFACE_UNSUPPORTED;
-        }
-        AddRef();
-        *out = static_cast<IRenderComponent*>(this);
-        return GR_OK;
+        return std::strcmp(iid, IID_IRenderComponent) == 0 ? this : nullptr;
     }
 
-    unsigned long DACOM_API AddRef() override
+    // Parent and Engine of the descriptor must be set; TriMesh also reads its settings.
+    Genresult InitializeFromDescriptor(const RenderPluginDesc* desc)
     {
-        m_RefCount += 1;
-        return m_RefCount;
-    }
-
-    // Decrement when above 0; at 0 pin the count at 1 and delete the object.
-    unsigned long DACOM_API Release() override
-    {
-        if (m_RefCount > 0)
-            m_RefCount -= 1;
-        if (m_RefCount != 0)
-            return m_RefCount;
-        m_RefCount = 1;
-        delete this;
-        return 0;
+        return desc->Parent != nullptr && desc->Engine != nullptr ? GR_OK : GR_INVALID_PARMS;
     }
 
     // The handle is not cloned.

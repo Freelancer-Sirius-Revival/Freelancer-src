@@ -1091,32 +1091,9 @@ public:
     }
 };
 
-// Only a 0x10 creation descriptor whose name matches the factory's (else *out = 0, -3); then
-// the plugin is created and the descriptor's Parent and Engine must be set, else -2.
-// Retail: 0x06c2a3d0
-Genresult DACOM_API CSphereMeshFactory::CreateInstance(ComponentDesc* desc, void** out)
+// Retail: 0x06c2a000
+void RegisterSphereMesh()
 {
-    if (desc->Size != sizeof(RenderPluginDesc) || std::strcmp(desc->InterfaceName, Name) != 0)
-    {
-        *out = nullptr;
-        return GR_INTERFACE_UNSUPPORTED;
-    }
-    RenderPluginDesc* extended = static_cast<RenderPluginDesc*>(desc);
-    CSphereMeshPlugin* plugin = new (std::nothrow) CSphereMeshPlugin();
-    if (plugin == nullptr)
-    {
-        *out = nullptr;
-        return GR_OUT_OF_MEMORY;
-    }
-    Genresult result = GR_OK;
-    if (extended->Parent == nullptr || extended->Engine == nullptr)
-        result = GR_INVALID_PARMS;
-    if (result != GR_OK)
-    {
-        delete plugin;
-        *out = nullptr;
-        return result;
-    }
-    *out = static_cast<IRenderComponent*>(plugin);
-    return result;
+    RegisterComponentFactory<CComponentFactoryOf<CSphereMeshPlugin, IRenderComponent, RenderPluginDesc>>(
+        NAME_SPHERE_MESH, DACOM_REGISTER_PRIORITY_HIGHER);
 }

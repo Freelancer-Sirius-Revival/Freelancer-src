@@ -230,60 +230,12 @@ int VmeshGroup::EnsureIB(unsigned long baseVertex)
 // The handle Load returns: a list of VmeshData, each entry holding a reference.
 typedef std::list<VmeshData*> VmeshDataList;
 
-class CFVMeshLibrary : public IAggregateComponent, public IVMeshLibrary
+class CFVMeshLibrary final
+    : public CAggregatedComponent<CFVMeshLibrary, IAggregateComponent, IVMeshLibrary>
 {
 public:
-    // The non-delegating unknown.
-    struct CInner : public IDAComponent
-    {
-    private:
-        unsigned long m_RefCount;
-        CFVMeshLibrary* m_Owner;
-
-    public:
-        void Init(CFVMeshLibrary* owner)
-        {
-            m_RefCount = 1;
-            m_Owner = owner;
-        }
-
-        Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
-        unsigned long DACOM_API AddRef() override;
-        unsigned long DACOM_API Release() override;
-    };
-
-    // The aggregate wiring: without an outer the inner unknown is the outer; with one, the
-    // outer receives the inner unknown.
-    void InitAggregate(IDAComponent* outer, IDAComponent** innerOut)
-    {
-        m_Inner.Init(this);
-        m_Outer = outer;
-        if (m_Outer == nullptr)
-            m_Outer = &m_Inner;
-        else
-            *innerOut = &m_Inner;
-    }
-
-private:
-    IDAComponent* m_Outer;        // AggregatedComponentDesc::Outer, or &m_Inner when not aggregated
-    CInner m_Inner;
-
-public:
-    // Both faces send everything to the controlling unknown.
-    Genresult DACOM_API QueryInterface(const char* iid, void** out) override
-    {
-        return m_Outer->QueryInterface(iid, out);
-    }
-
-    unsigned long DACOM_API AddRef() override
-    {
-        return m_Outer->AddRef();
-    }
-
-    unsigned long DACOM_API Release() override
-    {
-        return m_Outer->Release();
-    }
+    // IVMeshLibrary and IAggregateComponent.
+    IDAComponent* FindInterface(const char* iid);
 
     // Retail: 0x06c2f5e0
     Genresult DACOM_API Initialize() override
@@ -295,45 +247,14 @@ public:
     void DACOM_API Unload(void* handle) override;
 };
 
-// Table {"1.11_IVMeshLibrary", 4}, {"1.11_IAggregateComponent", 0}; a hit hands
-// out owner + offset AddRef'd through that face; a miss writes 0 and returns -3.
 // Retail: 0x06c2f340
-Genresult DACOM_API CFVMeshLibrary::CInner::QueryInterface(const char* iid, void** out)
+IDAComponent* CFVMeshLibrary::FindInterface(const char* iid)
 {
-    IDAComponent* face = nullptr;
-    if (std::strcmp(IID_IVMeshLibrary, iid) == 0)
-        face = static_cast<IVMeshLibrary*>(m_Owner);
-    else if (std::strcmp(IID_IAggregateComponent, iid) == 0)
-        face = static_cast<IAggregateComponent*>(m_Owner);
-    if (face == nullptr)
-    {
-        *out = nullptr;
-        return GR_INTERFACE_UNSUPPORTED;
-    }
-    face->AddRef();
-    *out = face;
-    return GR_OK;
-}
-
-// Retail: 0x06c306b0
-unsigned long DACOM_API CFVMeshLibrary::CInner::AddRef()
-{
-    m_RefCount += 1;
-    return m_RefCount;
-}
-
-// Decrement when above 0; at 0 pin the count at 1 and free the owner (the
-// object has no destructor), return 0.
-// Retail: 0x06c2f400
-unsigned long DACOM_API CFVMeshLibrary::CInner::Release()
-{
-    if (m_RefCount > 0)
-        m_RefCount -= 1;
-    if (m_RefCount != 0)
-        return m_RefCount;
-    m_RefCount = 1;
-    delete m_Owner;
-    return 0;
+    if (std::strcmp(iid, IID_IVMeshLibrary) == 0)
+        return static_cast<IVMeshLibrary*>(this);
+    if (std::strcmp(iid, IID_IAggregateComponent) == 0)
+        return static_cast<IAggregateComponent*>(this);
+    return nullptr;
 }
 
 // Group successive meshes by vertex format. The returned list holds one reference per mesh
@@ -412,22 +333,9 @@ void DACOM_API CFVMeshLibrary::Unload(void* handle)
     delete list;
 }
 
-// Retail: 0x06c2ed50
-Genresult DACOM_API CVMeshLibraryFactory::CreateInstance(ComponentDesc* desc, void** out)
+// Retail: 0x06c2ecf0
+void RegisterVMeshLibrary()
 {
-    if (desc->Size != sizeof(AggregatedComponentDesc) || std::strcmp(desc->InterfaceName, Name) != 0)
-    {
-        *out = nullptr;
-        return GR_INTERFACE_UNSUPPORTED;
-    }
-    AggregatedComponentDesc* extended = static_cast<AggregatedComponentDesc*>(desc);
-    CFVMeshLibrary* object = new (std::nothrow) CFVMeshLibrary();
-    if (object == nullptr)
-    {
-        *out = nullptr;
-        return GR_OUT_OF_MEMORY;
-    }
-    object->InitAggregate(extended->Outer, extended->InnerOut);
-    *out = static_cast<IAggregateComponent*>(object);
-    return GR_OK;
+    RegisterComponentFactory<CComponentFactoryOf<CFVMeshLibrary, IAggregateComponent>>(
+        NAME_VMESH_LIBRARY, DACOM_REGISTER_PRIORITY_HIGHER);
 }

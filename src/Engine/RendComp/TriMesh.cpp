@@ -488,10 +488,11 @@ public:
 
     // [TriMesh] Tristrips, on by default.
     // Retail: 0x06c211a0
-    Genresult Initialize(const RenderPluginDesc* desc)
+    Genresult InitializeFromDescriptor(const RenderPluginDesc* desc)
     {
-        if (desc->Parent == nullptr || desc->Engine == nullptr)
-            return GR_INVALID_PARMS;
+        const Genresult result = CRenderPluginBase::InitializeFromDescriptor(desc);
+        if (result != GR_OK)
+            return result;
         m_Tristrips = (int)ReadProfileUnsigned(NAME_TRI_MESH, "Tristrips", 1);
         return GR_OK;
     }
@@ -636,30 +637,9 @@ public:
     }
 };
 
-// Only a 0x10 creation descriptor whose name matches the factory's (else *out = 0, -3); then
-// the plugin is created and Initialize runs; a failure destroys the plugin.
-// Retail: 0x06c22210
-Genresult DACOM_API CTriMeshFactory::CreateInstance(ComponentDesc* desc, void** out)
+// Retail: 0x06c21a90
+void RegisterTriMesh()
 {
-    if (desc->Size != sizeof(RenderPluginDesc) || std::strcmp(desc->InterfaceName, Name) != 0)
-    {
-        *out = nullptr;
-        return GR_INTERFACE_UNSUPPORTED;
-    }
-    RenderPluginDesc* extended = static_cast<RenderPluginDesc*>(desc);
-    CTriMeshPlugin* plugin = new (std::nothrow) CTriMeshPlugin();
-    if (plugin == nullptr)
-    {
-        *out = nullptr;
-        return GR_OUT_OF_MEMORY;
-    }
-    const Genresult result = plugin->Initialize(extended);
-    if (result != GR_OK)
-    {
-        delete plugin;
-        *out = nullptr;
-        return result;
-    }
-    *out = static_cast<IRenderComponent*>(plugin);
-    return result;
+    RegisterComponentFactory<CComponentFactoryOf<CTriMeshPlugin, IRenderComponent, RenderPluginDesc>>(
+        NAME_TRI_MESH, DACOM_REGISTER_PRIORITY_HIGHER);
 }

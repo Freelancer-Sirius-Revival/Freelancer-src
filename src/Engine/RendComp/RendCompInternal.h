@@ -9,6 +9,8 @@
 #pragma once
 
 #include "RendComp/RendComp.h"
+#include "DACOM/AggregatedComponent.h"
+#include "DACOM/CountedComponent.h"
 #include "DACOM/DacomComponentFactory.h"
 #include "Render/Slots.h"
 #include "EngBase/EngBase.h"
@@ -41,50 +43,14 @@ inline bool IsValidHandle(const void* handle)
 // (RendCompSetSingleLodDistance).
 extern float g_SingleLodDistance;
 
-// The six RendComp factories. All share CDacomComponentFactory's QueryInterface, AddRef and
-// Release; each has its own CreateInstance.
-
-// Registered inline in DllMain. CreateInstance in RenderManager.cpp.
-struct CRenderManagerFactory final : CDacomComponentFactory
-{
-    using CDacomComponentFactory::CDacomComponentFactory;
-    Genresult DACOM_API CreateInstance(ComponentDesc* desc, void** out) override;
-};
-
-// Registered by RegisterTriMesh. CreateInstance in TriMesh.cpp.
-struct CTriMeshFactory final : CDacomComponentFactory
-{
-    using CDacomComponentFactory::CDacomComponentFactory;
-    Genresult DACOM_API CreateInstance(ComponentDesc* desc, void** out) override;
-};
-
-// Registered by RegisterSphereMesh. CreateInstance in SphereMeshPlugin.cpp.
-struct CSphereMeshFactory final : CDacomComponentFactory
-{
-    using CDacomComponentFactory::CDacomComponentFactory;
-    Genresult DACOM_API CreateInstance(ComponentDesc* desc, void** out) override;
-};
-
-// Registered by RegisterVMesh. CreateInstance in FVMeshPlugin.cpp.
-struct CVMeshPluginFactory final : CDacomComponentFactory
-{
-    using CDacomComponentFactory::CDacomComponentFactory;
-    Genresult DACOM_API CreateInstance(ComponentDesc* desc, void** out) override;
-};
-
-// Registered by RegisterVMeshLibrary. CreateInstance in FVMeshLibrary.cpp.
-struct CVMeshLibraryFactory final : CDacomComponentFactory
-{
-    using CDacomComponentFactory::CDacomComponentFactory;
-    Genresult DACOM_API CreateInstance(ComponentDesc* desc, void** out) override;
-};
-
-// Registered by RegisterVMeshWire. CreateInstance in FVMeshWire.cpp.
-struct CVMeshWireFactory final : CDacomComponentFactory
-{
-    using CDacomComponentFactory::CDacomComponentFactory;
-    Genresult DACOM_API CreateInstance(ComponentDesc* desc, void** out) override;
-};
+// Each registers one component; called by DllMain in this order. RegisterVMesh also registers the VMesh library
+// and the VMesh wire component.
+void RegisterRenderManager();  // RenderManager.cpp
+void RegisterTriMesh();        // TriMesh.cpp
+void RegisterSphereMesh();     // SphereMeshPlugin.cpp
+void RegisterVMesh();          // FVMeshPlugin.cpp
+void RegisterVMeshLibrary();   // FVMeshLibrary.cpp
+void RegisterVMeshWire();      // FVMeshWire.cpp
 
 // The 0x10 descriptor RenderManager's plugin loader (LoadPlugins) hands DACOM CreateInstance
 // for every [RenderManager] name. The VMesh factory requires exactly this size, and Parent and

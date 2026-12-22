@@ -1,6 +1,5 @@
-// DllMain and the registration of the renderer module's six component factories, the factory
-// slots they share, the services record, and small helpers for file system access, matrix
-// math and the pipeline submit that the mesh plugins use.
+// DllMain, the services record, and small helpers for file system access, matrix math and the pipeline submit that
+// the mesh plugins use.
 //
 // Retail: RendComp.dll.
 
@@ -80,75 +79,6 @@ Matrix* TransposeXform3X3(const Transform* src, Matrix* dest)
     return dest;
 }
 
-// Helpers local to this file.
-namespace
-{
-    template <typename FactoryType>
-    // Assume DACOM is available and release the factory immediately after registration.
-    void RegisterFactoryUnchecked(const char* name, const char* iid)
-    {
-        FactoryType* factory = new (std::nothrow) FactoryType(name != nullptr ? name : iid);
-        if (factory == nullptr)
-            return;
-        ICOManager* manager = DACOM_Acquire();
-        manager->RegisterComponent(factory, name,
-                                   DACOM_REGISTER_PRIORITY_HIGHER);
-        factory->Release();
-    }
-
-    template <typename FactoryType>
-    // Leave the factory reference with the caller even when DACOM is unavailable.
-    FactoryType* RegisterFactoryChecked(const char* name, const char* iid)
-    {
-        FactoryType* factory = new FactoryType(name != nullptr ? name : iid);
-        ICOManager* manager = DACOM_Acquire();
-        if (manager != nullptr)
-            manager->RegisterComponent(factory, name,
-                                       DACOM_REGISTER_PRIORITY_HIGHER);
-        return factory;
-    }
-
-    // Retail: 0x06c2ecf0
-    void RegisterVMeshLibrary()
-    {
-        RegisterFactoryUnchecked<CVMeshLibraryFactory>(NAME_VMESH_LIBRARY, IID_IVMeshLibrary);
-    }
-
-    // Retail: 0x06c2f490
-    void RegisterVMeshWire()
-    {
-        RegisterFactoryUnchecked<CVMeshWireFactory>(NAME_VMESH_WIRE, nullptr);
-    }
-
-    // Retail: 0x06c21a90
-    void RegisterTriMesh()
-    {
-        CTriMeshFactory* factory =
-            RegisterFactoryChecked<CTriMeshFactory>(NAME_TRI_MESH, IID_IRenderComponent);
-        factory->Release();
-    }
-
-    // Retail: 0x06c2a000
-    void RegisterSphereMesh()
-    {
-        CSphereMeshFactory* factory =
-            RegisterFactoryChecked<CSphereMeshFactory>(NAME_SPHERE_MESH, IID_IRenderComponent);
-        factory->Release();
-    }
-
-    // Registers VMesh, then VMeshLibrary and VMeshWire, and only then releases
-    // its own factory.
-    // Retail: 0x06c2dae0
-    void RegisterVMesh()
-    {
-        CVMeshPluginFactory* factory =
-            RegisterFactoryChecked<CVMeshPluginFactory>(NAME_VMESH, IID_IRenderComponent);
-        RegisterVMeshLibrary();
-        RegisterVMeshWire();
-        factory->Release();
-    }
-} // namespace
-
 // Retail: 0x06c34080
 BOOL APIENTRY DllMain(HMODULE module, DWORD reason, LPVOID /*Reserved*/)
 {
@@ -156,7 +86,7 @@ BOOL APIENTRY DllMain(HMODULE module, DWORD reason, LPVOID /*Reserved*/)
         return TRUE;
 
     DisableThreadLibraryCalls(module);
-    RegisterFactoryUnchecked<CRenderManagerFactory>(NAME_RENDER_MANAGER, IID_IRenderer2);
+    RegisterRenderManager();
     RegisterTriMesh();
     RegisterSphereMesh();
     RegisterVMesh();

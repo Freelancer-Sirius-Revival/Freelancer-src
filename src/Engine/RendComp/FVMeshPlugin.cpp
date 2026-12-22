@@ -171,33 +171,11 @@ public:
     }
 };
 
-// Only a 0x10 creation descriptor whose name matches the factory's (else *out = 0, -3);
-// allocation failure -> *out = 0, -4. The descriptor's Parent and Engine must then be set,
-// otherwise the object is freed, *out = 0, -2.
-// Retail: 0x06c2db50
-Genresult DACOM_API CVMeshPluginFactory::CreateInstance(ComponentDesc* desc, void** out)
+// Retail: 0x06c2dae0
+void RegisterVMesh()
 {
-    if (desc->Size != sizeof(RenderPluginDesc) || std::strcmp(desc->InterfaceName, Name) != 0)
-    {
-        *out = nullptr;
-        return GR_INTERFACE_UNSUPPORTED;
-    }
-    RenderPluginDesc* extended = static_cast<RenderPluginDesc*>(desc);
-    CFVMeshPlugin* plugin = new (std::nothrow) CFVMeshPlugin();
-    if (plugin == nullptr)
-    {
-        *out = nullptr;
-        return GR_OUT_OF_MEMORY;
-    }
-    Genresult result = GR_OK;
-    if (extended->Parent == nullptr || extended->Engine == nullptr)
-        result = GR_INVALID_PARMS;
-    if (result != GR_OK)
-    {
-        delete plugin;
-        *out = nullptr;
-        return result;
-    }
-    *out = plugin;
-    return result;
+    RegisterComponentFactory<CComponentFactoryOf<CFVMeshPlugin, IRenderComponent, RenderPluginDesc>>(
+        NAME_VMESH, DACOM_REGISTER_PRIORITY_HIGHER);
+    RegisterVMeshLibrary();
+    RegisterVMeshWire();
 }
