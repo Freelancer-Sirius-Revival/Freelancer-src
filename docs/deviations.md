@@ -206,7 +206,7 @@ As in the original, the game is silent while another window has focus. `[Sound] 
 
 ## Optional fixes
 
-These keys in `[Fixes]` correct bugs whose correction changes gameplay or artwork. `ammo_per_barrel` is on by default, as in HD Edition. The others are off.
+These keys in `[Fixes]` correct bugs whose correction changes gameplay or artwork. `ammo_per_barrel` is on by default, as in HD Edition. The others are off. `npc_loot_scan_skips_unwanted`, `npc_attack_candidate_check` and `turret_aim_wraparound` have not been tested in a running game.
 
 | Key | Original | With the fix |
 |---|---|---|
