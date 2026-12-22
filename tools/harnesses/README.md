@@ -64,13 +64,13 @@ Each scenario lists its tiers in `[probe] tier`. `pass <name> [<name> ...]` runs
 | `smoke` | quick + `crash_goods`, `regress_trade`, `s302_gotovec`, `decompext_bad_lines`, `mp_session` | changes that touch several areas, before asking for `full` |
 | `crash` | quick + `crash_*` with a tier (`crash_data_li01` has the Li01 data errors whose single files have no tier) | guards and data loading |
 | `missions` | quick + `regress_*`, `s302_*`, `pop_sphere_system`, `rm_vignette_zones`, `rm_job_board` | mission scripts and Content |
-| `settings` | quick + `decompext_*`, `space_light_count_4`, `options_timing`, `plugin_*`, `console_*` | the `decomp_extended.ini` loader, plugins, console, Options screen |
+| `settings` | quick + `decompext_*`, `space_light_count_4`, `options_timing`, `plugin_*`, `console_*` | the `decomp_extended.ini` loader |
 | `mp` | quick + `mp_*` and `decompext_mp*` with the tier | server and network code |
 | `full` | every scenario of the areas and of `engine`, and `space_light_count` | before a merge commit of a wave; after changes to packet handling, physics, save files or startup order |
 | `engine` | `client_channels`, `client_joint_dump`, `client_lane_entry`, `client_audio_focus` | after changes to playback, joint blocks, lane entry effects or background audio |
 | `compat` | `compat_original_server` | on request and before a release; never part of the other passes |
 | `guide` | `scene_*`, `space_flight_video`, `space_frame_dissect`, `menu_rp9_wireframe`, `space_save_pilot` | the pictures and clips of the guides |
-| `measure` | `mp_position_updates`, `mp_connection_lifecycle`, `intro_movies` | on request: scenes whose result is read by hand, and changes to `movie.dll` |
+| `measure` | `mp_position_updates`, `mp_connection_lifecycle`, `intro_movies` | on request: scenes whose value is a measurement by hand (`update_pacing.py`, `docs/architecture/server-connection-lifecycle.md`), whose checks run in `mp_lane_ride` and `mp_session`; `intro_movies` after changes to `movie.dll` |
 
 Times of one run of `pass full`, without the waits for locks. `smoke` has the time of `crash_goods` added; `compat` is from other runs.
 
@@ -171,7 +171,7 @@ Two runs of the same build differ through the frame times and the random seed. `
 - The probe answers message boxes (`message_box`): Yes, Ignore, Cancel for Retry/Cancel, else OK. After a fatal error the game exits with code 1.
 - A game prompt that no step answers ends the run after 5 s (`prompt_open`). A Windows dialog of the client or server that stays open for 3 s ends it too.
 - At `quit` and at `max_seconds` the game window gets `WM_CLOSE`. A process that still runs after `quit_grace` seconds is ended by the probe (`quit_forced`).
-- `fault_log = true` logs an exception as `fault` (module and offset) and one `fault_frame` per function with its source line. `heap_check` finds heap damage only at the next check, so the damaging code ran after the last frame that passed.
+- `fault_log = true` logs an exception as `fault` (module and offset) and one `fault_frame` per function with its source line. `heap_check` logs the frame of the first failed check and the last frame that passed; damage inside a block can stay unnoticed.
 
 ### Network guard
 
