@@ -1,6 +1,5 @@
-// Declarations of the equipped game object (CClientEquippedObj: the equipment-effect and fuse
-// lists, the gun sub-targets, the fire and equipment messages).
-// The base classes are in GameObj.h.
+// The game object of things with equipment: effects of the equipment, fuses, gun targets, weapons
+// and tractor.
 //
 // Retail: freelancer.exe, Client\Space\EquippedObj.cpp.
 
@@ -13,12 +12,11 @@
 #include <list>
 #include <map>
 
-class CClientFuse;     // Space/Effects/ClientFuse.h
-struct CCliLauncherFX;  // Space/Effects/CliLauncher.h
-struct SetTargetInfo;  // Server/IServerTypes.h
+class CClientFuse;
+struct CCliLauncherFX;
+struct SetTargetInfo;
 
-// The value of CClientEquippedObj::m_SubTargets: the target object id and its sub-object. A
-// new entry is {0, SUBOBJ_ID_NONE}.
+// What a gun aims at. TargetID 0 is no target.
 struct EquipSubTarget
 {
     EquipSubTarget() : TargetID(0), TargetSubObj(SUBOBJ_ID_NONE) {}
@@ -27,25 +25,18 @@ struct EquipSubTarget
     unsigned short TargetSubObj;
 };
 
-// The game object of an equipped object (a CEqObj): equipment effects, fuses, gun sub-targets
-// and the IObjAffect weapon and equipment calls.
 class CClientEquippedObj : public CClientSimpleGameobj, public INotify
 {
 public:
     explicit CClientEquippedObj(ClientGameobjKind kind);
     ~CClientEquippedObj() override;
 
-    // INotify.
     void Notify(Event code, void* param) override;
 
-    // Shared by CClientEquippedObj, CClientShipGameobj and CClientSolarGameobj: a call to
-    // IsDeathFuseBurning.
     bool IsDying() const override;
-    // Shared by the same three classes: Common's ScanCargo, then -- for the player's ship --
-    // IServer::SPScanCargo(this id, the scanned object's id, the player's connection).
+    // A scan by the player also goes to the server.
     int ScanCargo(IObjRW* scanned, EquipDescVector& outCargo) const override;
 
-    // Pure.
     void Create(Archetype::CRootArchetype* arch) override = 0;
     void PostCreateInit() override;
     void Update(float dt) override;
@@ -58,37 +49,29 @@ public:
                                CClientGameobj* other, void const* otherSubObjID) override;
     void OnMunitionHit(ClientCollisionRecord const* contact, void const* subObjID,
                        CClientGameobj* munition) override;
-    // m_SubTargets[subObj] = {targetID, targetSubObj}.
     void SetSubTarget(unsigned short subObj, unsigned targetID, unsigned short targetSubObj) override;
 
-    // Re-aim the gun at subObj on the target m_SubTargets holds for it (inserting the
-    // {0, SUBOBJ_ID_NONE} default when there is none), through IObjAffect::SetGunTarget when the
-    // gun's -- or, for SUBOBJ_ID_NONE, this object's -- target differs.
+    // Aims the gun subObj (SUBOBJ_ID_NONE: the object itself) at the target stored in
+    // m_SubTargets.
     void ApplySubTarget(unsigned short subObj);
     void Explode(Vector const* pos) override;
 
-    // Ignite the fuse fuseID on this object -- the first burning fuse of that name on the
-    // Fuses list gets IgniteAt(sourceID, subObjID, atT); otherwise a copy of the ClientFuseDB
-    // prototype is appended, bound to this object, randomised, given lifetime unless it is -1,
-    // and ignited. False only when the fuse is not in the database (FDUMP). Defined in
-    // ClientEquipFX.cpp.
+    // Lights a fuse at subObjID. When the same fuse burns already, it gets one more ignition,
+    // otherwise a copy of the archetype is added. lifetime -1 keeps the lifetime of the
+    // archetype. False for an unknown fuse.
     virtual bool LightFuse(unsigned sourceID, IDString const* fuseID, unsigned short subObjID,
                          float atT, float lifetime);
-    // The first fuse named fuseID on the Fuses list gets UnBurn(subObjID, atT); true when one
-    // did.
+    // False when no such fuse burns.
     virtual bool UnLightFuse(IDString const* fuseID, unsigned short subObjID, float atT);
-    // True when a death fuse on the Fuses list is not yet spent (IsSpent).
+    // True while a fuse burns that kills the object at its end.
     virtual bool IsDeathFuseBurning();
-    // The equipment message: USER_USE_ITEM fires, USER_ACTIVATE_ITEM activates.
     virtual bool HandleEquipMsg(SpaceCommand const* command);
 
-    // A part that came off becomes a debris game object (its [Debris] record by debrisType,
-    // the default with a warning when there is none), the part's effects move to it, and a
-    // named explosion (null = none) starts on it at this game object's position.
+    // Turns a part that came off into debris. Its effects move to the debris, and the explosion
+    // (null for none) starts on it.
     void SpawnPartDebris(CObject* partObject, IDString const* debrisType,
                          IDString const* explosion);
 
-    // IObjAffect overrides.
     int FireWeapons(unsigned short const* equipIDs, unsigned count, Vector const* targetPos,
                 int sourceClient) override;
     int TractorAll(unsigned short const* equipID, std::vector<IObjRW*> const& targets,
@@ -102,35 +85,26 @@ public:
 private:
     CCliLauncherFX* FindLauncherFX(unsigned short equipID);
 
-    // ---- data -------------------------------------------------------------------------
 public:
-    // The equipment-effect wrappers. ClearEquipFX deletes them.
     std::list<CClientEquip*> EquipFX;
-    // The burning fuses.
     std::list<CClientFuse> Fuses;
 private:
-    // The target each gun hardpoint was last told to track, written by SetSubTarget and
-    // applied by ApplySubTarget.
+    // The target of each gun as the server sent it last.
     std::map<unsigned short, EquipSubTarget> m_SubTargets;
     bool m_CloakOverrideActive;
 
 public:
-    // USER_NEXT_ITEM / USER_PREV_ITEM select the entry after or before the active launcher
-    // and request exclusive activation.
+    // USER_NEXT_ITEM and USER_PREV_ITEM become USER_ACTIVATE_ITEM with the next or previous
+    // launcher.
     void ShipPreprocessEquipUpdate(SpaceCommand* command);
 
-    // Lead-aim, then FireWeapons.
+    // Fires all weapons straight ahead, as far as the lead point of the target.
     void ShipLeadAimFire();
 
-    // The ship's equipment message: gate, copy, ShipPreprocessEquipUpdate,
-    // CClientEquippedObj::HandleEquipMsg. USER_SET_TARGET -> SetTarget and every gun's
-    // SetGunTarget; USER_FIRE_FORWARD -> ShipLeadAimFire.
+    // Handles the equipment commands, USER_SET_TARGET and USER_FIRE_FORWARD.
     bool ShipHandleEquipUpdate(SpaceCommand const* command);
 
 protected:
-    // The set-target helpers SetGunTarget and CClientShipGameobj::SetTarget share: host's
-    // IObjInspect GetID, target's id (0 for none), and IServer::SetTarget for the player's
-    // connection.
     static unsigned HostObjectID(CClientEquippedObj* host);
     static unsigned TargetObjectID(IObjRW* target);
     static void InvokeServerSetTarget(SetTargetInfo const& info);

@@ -1,5 +1,4 @@
-// Declarations of the projectile game objects (projectile, munition, beam, mine,
-// countermeasure, guided) and the loot game object.
+// The game objects of shots, mines, countermeasures, missiles and loot.
 //
 // Retail: freelancer.exe, Client\Space\Munition.cpp and Loot.cpp.
 
@@ -8,225 +7,152 @@
 #include "GameObj.h"
 #include "Space/Effects/EffectBase.h"
 
-// ===========================================================================
-// The projectile branch: CClientProjectileGameobj : CClientSimpleGameobj,
-// CClientMunitionGameobj : CClientProjectileGameobj, CClientBeamGameobj : CClientMunitionGameobj.
-// The mine and the countermeasure derive from the projectile, the guided missile from the
-// munition. The three add no data and share the projectile's destructor body. Their IObjAffect
-// is the simple game object's unchanged, except the guided missile's SetTarget.
-// ===========================================================================
-
-// A game object whose object is a projectile; it runs the const_effect of the projectile's
-// archetype.
+// Shows the const_effect of its archetype.
 class CClientProjectileGameobj : public CClientSimpleGameobj
 {
 public:
-    // CClientSimpleGameobj's constructor, m_ConstEffectDelay = -1.0f, the companion zeroed.
     explicit CClientProjectileGameobj(ClientGameobjKind kind);
     ~CClientProjectileGameobj() override;
 
     void Create(Archetype::CRootArchetype* arch) override = 0;
-    // CClientGameobj::PostCreateInit, then the munition companion's const_effect -- started now
-    // when its delay is 0, else the delay is armed.
+    // Starts the const_effect, or its delay.
     void PostCreateInit() override;
-    // Unless done, CClientGameobj's update, then the armed delay counts down and, on reaching
-    // 0, starts the const_effect.
+    // Starts the const_effect at the end of its delay.
     void Update(float dt) override;
-    // Empty.
     void OnSurfaceCollisionHit(ClientCollisionRecord const* contact, void const* subObjID,
                                CClientGameobj* other, void const* otherSubObjID) override;
-    // Clear the matching companion without unlinking its node, then call CClientGameobj::Explode.
     void Explode(Vector const* pos) override;
-    // *out = identity rotation, zero translation.
+    // Where the const_effect is attached, in the space of the object.
     virtual void GetConstEffectTransform(Transform* out);
 
 protected:
-    // The mine's, countermeasure's and guided missile's UpdateNebula: the nebula lookup, once
-    // m_NebulaUpdateTimer is exactly zero.
+    // Looks the nebula up once.
     void ProjectileLazyNebula();
 
 public:
     EffectCompanion const& GetOneShotCompanion() const { return m_OneShotCompanion; }
 
 private:
-    // The const_effect start shared by PostCreateInit and Update: the effect under the
-    // companion's const_effect id, into m_OneShotCompanion. An empty id starts nothing.
+    // An empty id starts nothing.
     void StartConstEffect(IDString const* effect, long engineIndex, Transform const& xform);
 
-    float m_ConstEffectDelay;     // below 0 = not armed
-    EffectCompanion m_OneShotCompanion;  // {EffectArch, ISoundSource*, particle, light}
+    float m_ConstEffectDelay;     // Seconds. Below 0 no effect is waiting.
+    EffectCompanion m_OneShotCompanion;  // The const_effect.
 };
 
-// A projectile that reports its hits to the server.
 class CClientMunitionGameobj : public CClientProjectileGameobj
 {
 public:
-    // CClientProjectileGameobj's constructor with the kind.
     explicit CClientMunitionGameobj(ClientGameobjKind kind);
-    // The projectile's destructor body; nothing of its own.
     ~CClientMunitionGameobj() override;
 
-    // other->OnMunitionHit(contact, otherSubObjID, this), then
-    // this->ReportCollisionToServer(contact, subObjID, other, otherSubObjID).
     void OnCollision(ClientCollisionRecord const* contact, void const* subObjID,
                      CClientGameobj* other, void const* otherSubObjID) override;
 };
 
-struct CBeamEffect; // BeamEffect.h
+struct CBeamEffect;
 
-// A beam shot (a gun's bolt) with its beam effect.
 class CClientBeamGameobj : public CClientMunitionGameobj
 {
 public:
-    // CClientMunitionGameobj's constructor with ClientGameobjKind::BEAM, the companion and
-    // m_BeamAlloc zeroed.
     CClientBeamGameobj();
     ~CClientBeamGameobj() override;
 
-    // CreateOfClass(CLASS_BEAM, arch), then the CBeam's Open(arch).
     void Create(Archetype::CRootArchetype* arch) override;
-    // Returns false.
     bool Find(unsigned const& id) override;
-    // The projectile's update, the object's Update(dt, UPDATE_DEFAULT), then
-    // MarkForRemoval(true) once the object's lifetime goes below 0 (unless IsExploding).
+    // The beam is removed at the end of its lifetime.
     void Update(float dt) override;
-    // Unless IsExploding -- the pair (other->OnMunitionHit, this->ReportCollisionToServer), the
-    // CBeam's velocity zeroed, the beam effect flagged hit (SetHitFlags(true, other == player))
-    // and released, the companion cleared, then an explosion at the contact point.
+    // Stops the beam and explodes at the contact point.
     void OnCollision(ClientCollisionRecord const* contact, void const* subObjID,
                      CClientGameobj* other, void const* otherSubObjID) override;
-    // Empty.
     void OnMunitionHit(ClientCollisionRecord const* contact, void const* subObjID,
                        CClientGameobj* munition) override;
-    // The munition-collision report to the server, IServer::SPMunitionCollision -- in
-    // multiplayer only for the player's own shots.
+    // In multiplayer only for the player's own shots.
     void ReportCollisionToServer(ClientCollisionRecord const* contact, void const* subObjID,
                                  CClientGameobj* other, void const* otherSubObjID) override;
     unsigned GetTypeBits() const override;
 
 private:
-    EffectCompanion m_Companion; // the effect list gets a copy
-    CBeamEffect* m_BeamAlloc;   // ActivateEffects's beam effect
+    EffectCompanion m_Companion;
+    CBeamEffect* m_BeamAlloc;   // Holds a reference. Null when the munition has no beam effect.
 
 public:
-    // The beam's activate: beam effect + light into m_Companion, insert it into the effect
-    // list, then CClientProjectileGameobj::PostCreateInit called directly.
+    // lookDir is the direction of the beam in world space, used only with useLookDir.
     void ActivateEffects(Vector const* lookDir, bool useLookDir);
 };
 
-// A mine.
 class CClientMineGameobj : public CClientProjectileGameobj
 {
 public:
-    // CClientProjectileGameobj's constructor with ClientGameobjKind::MINE.
     CClientMineGameobj();
-    // The projectile's destructor body.
     ~CClientMineGameobj() override;
 
-    // A destroyed mine (GAMEOBJ_FLAG_EXPLODING) reports a zero velocity, any other asks
-    // IObjInspectImpl::GetVelocity.
+    // A mine that explodes stands still.
     Vector GetVelocity() const override;
 
-    // CreateOfClass(CLASS_MINE, arch), then Open(arch) on the narrowed object.
     void Create(Archetype::CRootArchetype* arch) override;
-    // CObject::Find(id, CLASS_MINE), m_Object != 0.
     bool Find(unsigned const& id) override;
-    // The projectile's update, then the CMine's update -- UPDATE_DEFAULT when the object's
-    // owner is this connection, UPDATE_DUMB in multiplayer.
+    // The mines of this client get the full update. In multiplayer the others follow the server.
     void Update(float dt) override;
-    // Only a CBeam munition reaches CClientGameobj's munition-hit effect.
     void OnMunitionHit(ClientCollisionRecord const* contact, void const* subObjID,
                        CClientGameobj* munition) override;
-    // While m_NebulaUpdateTimer is exactly 0, the nebula at the position into m_CurrentNebula /
-    // its fog factor into m_NebulaFogFactor, and m_NebulaUpdateTimer = 1.0f.
     void UpdateNebula(float dt) override;
 };
 
-// A countermeasure.
 class CClientCounterMeasureGameobj : public CClientProjectileGameobj
 {
 public:
-    // CClientProjectileGameobj's constructor with ClientGameobjKind::COUNTER_MEASURE.
     CClientCounterMeasureGameobj();
-    // The projectile's destructor body.
     ~CClientCounterMeasureGameobj() override;
 
-    // CreateOfClass(CLASS_COUNTER_MEASURE, arch), Open on the narrowed object.
     void Create(Archetype::CRootArchetype* arch) override;
-    // CObject::Find(id, CLASS_COUNTER_MEASURE), m_Object != 0.
     bool Find(unsigned const& id) override;
-    // As the mine's with CLASS_COUNTER_MEASURE.
     void Update(float dt) override;
-    // Empty.
     void OnMunitionHit(ClientCollisionRecord const* contact, void const* subObjID,
                        CClientGameobj* munition) override;
-    // The mine's.
     void UpdateNebula(float dt) override;
 };
 
-// The guided missile.
 class CClientGuidedGameobj : public CClientMunitionGameobj
 {
 public:
-    // CClientMunitionGameobj's constructor with ClientGameobjKind::GUIDED.
     CClientGuidedGameobj();
-    // The projectile's destructor body.
     ~CClientGuidedGameobj() override;
 
-    // CreateOfClass(CLASS_GUIDED, arch), Open on the narrowed object.
     void Create(Archetype::CRootArchetype* arch) override;
-    // CObject::Find(id, CLASS_GUIDED), m_Object != 0.
     bool Find(unsigned const& id) override;
-    // As the mine's with CLASS_GUIDED.
     void Update(float dt) override;
-    // The mine's (CBeam munitions only).
     void OnMunitionHit(ClientCollisionRecord const* contact, void const* subObjID,
                        CClientGameobj* munition) override;
-    // The munition-collision report to the server (IServer::SPMunitionCollision) -- in
-    // multiplayer only when other belongs to this connection.
+    // In multiplayer only for objects of this client.
     void ReportCollisionToServer(ClientCollisionRecord const* contact, void const* subObjID,
                                  CClientGameobj* other, void const* otherSubObjID) override;
-    // The const_effect particle of m_OneShotCompanion is let go of this game object (no owner,
-    // part -1 and the game object's frame), then CClientProjectileGameobj::Explode.
+    // The trail stays in space.
     void Explode(Vector const* pos) override;
-    // The mine's.
     void UpdateNebula(float dt) override;
     unsigned GetTypeBits() const override;
-    // The const_effect / trail frame -- the munition companion's HP_trail_parent hardpoint,
-    // else the mesh's bounds on the renderer.
+    // The hardpoint HP_trail_parent, or the end of the mesh.
     void GetConstEffectTransform(Transform* out) override;
 
-    // Re-target a seeking missile, and tell the server (IServer::SetTarget) when the request
-    // came from this connection.
+    // Not supported without a seeker. Only a change by this client goes to the server.
     int SetTarget(IObjRW* target, unsigned short subTarget, int sourceClient) override;
 };
 
-// A loot crate.
 class CClientLootGameobj : public CClientSimpleGameobj
 {
 public:
-    // CClientSimpleGameobj's constructor with ClientGameobjKind::LOOT,
-    // m_TractoredExplosionArch = 0.
     CClientLootGameobj();
     ~CClientLootGameobj() override;
 
-    // CreateOfClass(CLASS_LOOT, arch), Open on the narrowed object.
     void Create(Archetype::CRootArchetype* arch) override;
-    // CObject::Find(id, CLASS_LOOT), m_Object != 0.
     bool Find(unsigned const& id) override;
-    // CClientGameobj::PostCreateInit, the crate's tractored_explosion into
-    // m_TractoredExplosionArch, then the nebula lookup into m_CurrentNebula /
-    // m_NebulaFogFactor.
     void PostCreateInit() override;
-    // CClientGameobj's update, then the CLoot's update.
     void Update(float dt) override;
-    // Multiplayer only -- the root entry sets the hit points, any other entry the contents'
-    // hit points (a unit lost when they ran out).
+    // Only in multiplayer. The root entry damages the crate, the others its contents.
     void ApplyDamageList(DamageList const& damage) override;
-    // DESTROY_TRACTORED (tractored in) explodes with the tractored_explosion; anything else
-    // goes to CClientSimpleGameobj::Destroy.
+    // DESTROY_TRACTORED plays the tractored_explosion.
     void Destroy(DestroyType destroyType) override;
 
 private:
-    Archetype::Explosion* m_TractoredExplosionArch; // PostCreateInit resolves; the destructor releases
+    Archetype::Explosion* m_TractoredExplosionArch;
 };

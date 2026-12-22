@@ -1,6 +1,5 @@
-// Declarations of the client game object base (CClientGameobj and CClientSimpleGameobj), its
-// effect list, the explosion archetype references and the watch list. The derived classes are
-// in Objects/EquippedObj.h, ClientSolarGameobj.h, ClientShipGameobj.h and Munition.h.
+// The base classes of the game objects in the client: every ship, solar, shot, crate and piece of
+// debris in space has one.
 //
 // Retail: freelancer.exe, Client\space\Gameobj.cpp.
 
@@ -26,23 +25,20 @@
 #include <map>
 #include <vector>
 
-enum AttitudeClass : int;  // Environment/StarSys.h
-enum EffectType : int;     // Effects/EffectTypes.h
-struct SpaceCommand;       // Space/Cameras/SpaceCamera.h
-struct EffectArch;         // VisEffectArch.h
+enum AttitudeClass : int;
+enum EffectType : int;
+struct SpaceCommand;
+struct EffectArch;
 struct CParticleEffect;
-struct JumpGateEffect;     // Effects/JumpEffect.h
-struct JumpShipEffect;     // Effects/JumpEffect.h
-struct TradeLaneRingRuntime; // Effects/TradeLaneRingRuntime.h
-struct CStarSphere;         // StarSphere.h
-struct CNebulaEffect;       // NebulaEffect.h
-struct CSpaceCamera;        // Cameras/SpaceCamera.h
+struct JumpGateEffect;
+struct JumpShipEffect;
+struct TradeLaneRingRuntime;
+struct CStarSphere;
+struct CNebulaEffect;
+struct CSpaceCamera;
 struct ISoundSource;
-struct CliDynamicAsteroid;  // Environment/CliAsteroid.h
+struct CliDynamicAsteroid;
 namespace Archetype { struct ISound; }
-
-// The asteroid game objects are in CliAsteroidMed.h and CliDynamicAsteroidGameobj.h, the debris
-// in Debris.h.
 
 enum class ClientGameobjKind : int
 {
@@ -54,78 +50,68 @@ enum class ClientGameobjKind : int
     MINE = 5,
     COUNTER_MEASURE = 6,
     LOOT = 7,
-    MED_ASTEROID = 8, // CliAsteroidMed.h
-    DYNAMIC_ASTEROID = 9, // CliDynamicAsteroidGameobj.h
+    MED_ASTEROID = 8,
+    DYNAMIC_ASTEROID = 9,
     DEBRIS = 10,
 };
 
-// CClientShipGameobj::m_JumpState, set by SetJumpState. The ship's Update moves it from
-// JUMP_STATE_JUMP_OUT to JUMP_STATE_ARRIVED as the jump effect's clock passes JumpOutTime,
-// JumpOutTunnelTime, JumpInTunnelTime (with m_JumpInReady) and JumpInTime, and from
-// JUMP_STATE_ARRIVED to JUMP_STATE_NONE once the clock passes 1.0.
+// The steps of a jump. CClientShipGameobj::Update goes from one to the next as the times of the
+// jump effect pass; the arrival also waits for the server.
 enum JumpState : int
 {
     JUMP_STATE_NONE = 0,
-    JUMP_STATE_JUMP_OUT = 1,        // BeginJumpOut: the effect's StartJumpOut
-    JUMP_STATE_JUMP_OUT_TUNNEL = 2,  // the effect enters the tunnel; other ships are removed
-    JUMP_STATE_JUMP_IN_TUNNEL = 3,   // the destination system becomes the pending one
-    JUMP_STATE_JUMP_IN = 4,         // BeginJumpIn: placed at the exit frame
-    JUMP_STATE_ARRIVED = 5,        // the arrival caption
+    JUMP_STATE_JUMP_OUT = 1,
+    JUMP_STATE_JUMP_OUT_TUNNEL = 2,  // Other ships are removed.
+    JUMP_STATE_JUMP_IN_TUNNEL = 3,   // The space client changes the system.
+    JUMP_STATE_JUMP_IN = 4,         // The ship is placed at the exit.
+    JUMP_STATE_ARRIVED = 5,        // Shows the name of the system.
 };
 
-// CClientGameobj::m_Flags bits.
 enum GameobjFlag : unsigned char
 {
-    GAMEOBJ_FLAG_DEAD = 0x1,             // IsDead; set by MarkForRemoval
-    GAMEOBJ_FLAG_EXPLODING = 0x4,        // IsExploding; set by Destroy(DESTROY_FUSE)
-    GAMEOBJ_FLAG_HUD_LABEL_VALID = 0x8,  // m_HUDLabel holds the cached contact label
+    GAMEOBJ_FLAG_DEAD = 0x1,             // Removed and deleted at the end of the frame.
+    GAMEOBJ_FLAG_EXPLODING = 0x4,        // Set by DESTROY_FUSE.
+    GAMEOBJ_FLAG_HUD_LABEL_VALID = 0x8,
 };
 
-// The high word of the LOD dword that PickLOD and SubmitDraw answer; the low word is the
-// camera's SphereClass. Compared as a signed short, so LOD_GROUP_NONE counts as below
-// LOD_GROUP_NEAR.
+// High word of the LOD value of PickLOD and SubmitDraw. The low word is the SphereClass of the
+// camera. Read it as signed: LOD_GROUP_NONE lies below LOD_GROUP_NEAR.
 enum LodDistanceGroup : unsigned short
 {
-    LOD_GROUP_NEAR = 0,       // within the archetype's distance_render
+    LOD_GROUP_NEAR = 0,       // within distance_render of the archetype
     LOD_GROUP_FAR = 1,        // beyond distance_render
-    LOD_GROUP_CULLED = 2,     // beyond the archetype's LOD pick distance; not drawn
-    LOD_GROUP_NONE = 0xffff,  // no distance group: not classified, or the renderer's answer
+    LOD_GROUP_CULLED = 2,     // beyond the LOD distance of the archetype, not drawn
+    LOD_GROUP_NONE = 0xffff,  // not classified, or an answer of the renderer
 };
 
-// The LOD dword from a sphere class (0 for none) and a distance group.
 constexpr unsigned MakeLodWord(unsigned sphereClass, LodDistanceGroup group)
 {
     return sphereClass | ((unsigned)group << 16);
 }
 
-// The effects of a game object, in the order they were added. The bodies are in
-// Effects/EffectCompanion.cpp.
+// The effects of a game object. Each entry holds references of its own.
 class GameobjEffectList
 {
 public:
     GameobjEffectList() = default;
-    // Stops and releases every effect.
     ~GameobjEffectList();
     GameobjEffectList(GameobjEffectList const&) = delete;
     GameobjEffectList& operator=(GameobjEffectList const&) = delete;
 
-    // Append a copy of companion with its own references.
+    // Copies companion and takes references.
     void Insert(EffectCompanion const& companion);
-    // The entry with companion's effect, sound and light: its references dropped, companion
-    // stopped and cleared; true when found. The empty entry stays until the next Sweep.
+    // Stops the effect and clears companion. False when it is not in the list. The empty entry
+    // stays until the next Sweep.
     bool Remove(EffectCompanion* companion);
-    // Stop and release every companion (or, unless effectType is EFT_NONE, only those whose arch
-    // has that EFT_* type), then erase every entry.
+    // Stops all effects, or only those of one type.
     void Clear(EffectType effectType);
-    // Every entry whose engine instance is partIndex or a descendant leaves the list: with
-    // newOwner, a still-alive one is moved to the end of newOwner's list; the rest are stopped
-    // and released.
+    // For a part that comes off: its live effects move to newOwner, the others stop. With null
+    // all stop.
     void DetachPart(long partIndex, CClientGameobj* newOwner);
-    // Dead companions leave the list, live particles are re-armed.
+    // Removes the effects that have ended.
     void Sweep();
 
 private:
-    // A companion that holds references of its own.
     struct Entry
     {
         EffectCompanion Companion;
@@ -139,18 +125,16 @@ private:
     std::list<Entry> m_Entries;
 };
 
-// One entry of CClientGameobj's hit-sound voice pool: the destructor stops and releases the
-// Source of every entry.
+// A voice for hit sounds.
 struct GameobjSound
 {
-    unsigned SourceID;    // the id PlayHitSound keys the voice by
+    unsigned SourceID;    // The object that caused the sound.
     ISoundSource* Source;
 };
 
 struct CClientEquip;
 
-// The record ClientObjDB_ProcessCollisions builds for OnCollision's first argument (the vectors
-// negated for side A).
+// For the second object of a collision the vectors point the other way.
 struct ClientCollisionRecord
 {
     Vector Point;
@@ -161,119 +145,78 @@ struct ClientCollisionRecord
 class CClientGameobj : public IObjInspectImpl
 {
 public:
-    // kind goes into m_ManagerKind and its low byte into the two allocator bytes (the effect
-    // list's and m_SoundAllocatorByte).
     explicit CClientGameobj(ClientGameobjKind kind);
     ~CClientGameobj() override;
 
-    // Shared by every client game object: the object narrowed to a CSimple ((class & 3) == 3)
-    // gives its id; no object or another class gives 0. Common's IObjInspectImpl::GetID has no
-    // such test.
     unsigned int const GetID() const override;
 
-    // Bit 2 of m_Flags (set by Destroy(DESTROY_FUSE)).
     virtual bool IsExploding() const;
-    // Bit 0 of m_Flags. ClientObjDB_Reap removes and deletes every game object that answers
-    // true.
+    // A dead object is removed and deleted by ClientObjDB_Reap.
     virtual bool IsDead() const;
-    // Bit 0 of m_Flags = value; then, when there is an object,
-    // CObject::EnableCollisionsR(false), whatever value was.
+    // Also switches off the collisions, whatever value is.
     virtual void MarkForRemoval(bool value);
-    // CreateOfClass(CLASS_OBJECT, arch). CClientSimpleGameobj, CClientEquippedObj and the
-    // projectile classes make it pure again.
     virtual void Create(Archetype::CRootArchetype* arch);
-    // Pure here: attach to the CObject with this id (the ship and solar classes:
-    // CObject::Find(id, class), Connect).
+    // Attaches to an object that exists. False when there is none.
     virtual bool Find(unsigned const& id) = 0;
-    // Resolve the archetype's explosion into m_ExplosionArch (and take references on what it
-    // spawns), FDUMP a warning when the archetype names one that does not exist, then join the
-    // watch list when the object type has a bit of OBJ_LOOT, OBJ_SHIP_MASK or
-    // OBJ_SOLAR_NO_WAYPOINT_MASK and m_WatchListed is set.
     virtual void PostCreateInit();
-    // m_Actions.Update(dt), then UpdateNebula(dt).
     virtual void Update(float dt);
-    // The object's physical radius about center.
     virtual float GetPhysicalRadiusAndCenter(Vector& center);
-    // The LOD pick; returns outLOD. A non-zero low word in *cachedLOD is copied straight to
-    // *outLOD, otherwise the pick runs.
+    // A cached LOD with a sphere class is returned unchanged.
     virtual unsigned* PickLOD(unsigned* outLOD, CSpaceCamera* camera, unsigned const* cachedLOD);
-    // Empty (CClientEquippedObj overrides).
     virtual void PreSubmitDraw();
-    // Per-object lighting. Defined in SceneObjDraw.cpp.
+    // Sets the lights for this object. Defined in SceneObjDraw.cpp.
     virtual void UpdateDrawLighting(CSpaceCamera* camera);
-    // Draw submit: PreSubmitDraw, PickLOD, the LOD gate (a failed gate writes the LOD to
-    // *outLOD and returns), the effect-list sweep, UpdateDrawLighting, the player flags,
-    // GetIndex, the envmap arm, then the renderer's RenderInstance(camera, instance, 1.0f,
-    // flags, xform, extra). A non-null xform ors 0x120 into the flags; extra is the appearance
-    // override material's out-param when it was null. The scene draw pass calls it.
+    // Picks the LOD, updates light and effects, and draws the object. With xform the object is
+    // drawn at that place. extra is the material of the appearance, null for the normal one.
+    // *outLOD gets the result.
     virtual unsigned* SubmitDraw(unsigned* outLOD, CSpaceCamera* camera, unsigned cachedLOD, Transform const* xform,
                               void* extra);
-    // *outFogFactor = m_NebulaFogFactor; returns m_CurrentNebula.
     virtual CNebulaEffect* GetNebula(float* outFogFactor);
-    // m_CurrentNebula = m_NebulaFogFactor = 0, m_NebulaUpdateTimer = 10.0f.
+    // The next update looks the nebula up again.
     virtual void ResetNebula();
-    // The collision pair: other->OnSurfaceCollisionHit(contact, otherSubObjID, this,
-    // subObjID), then this->ReportCollisionToServer(contact, subObjID, other, otherSubObjID).
-    // subObjID is this object's sub-object id, otherSubObjID the other object's.
+    // subObjID is the part of this object, otherSubObjID the part of other.
     virtual void OnCollision(ClientCollisionRecord const* contact, void const* subObjID,
                              CClientGameobj* other, void const* otherSubObjID);
-    // Empty. CClientSimpleGameobj applies the root entry.
     virtual void ApplyDamageList(DamageList const& damage);
-    // DESTROY_VANISH -> MarkForRemoval(true); DESTROY_FUSE -> m_Flags |= 4 and
-    // Explode(nullptr); anything else FDUMPs "Invalid DestroyType!".
+    // DESTROY_VANISH removes the object, DESTROY_FUSE lets it explode.
     virtual void Destroy(DestroyType destroyType);
-    // Surface-hit effect (the archetype's distance record for the collision damage, then
-    // SpawnSurfaceHitEffect). contact holds the hit point and the surface normal; subObjID and
-    // otherSubObjID are not read.
+    // Plays the effect and the sound of a collision.
     virtual void OnSurfaceCollisionHit(ClientCollisionRecord const* contact, void const* subObjID,
                                        CClientGameobj* other, void const* otherSubObjID);
-    // Munition-hit effect (the distance record for the munition's hull damage, then a random
-    // live effect of the munition through SpawnSplashHitEffect). The munition game object is the
-    // third argument (the munition's OnCollision passes `this` last).
+    // Plays the effects of a shot that hits this object.
     virtual void OnMunitionHit(ClientCollisionRecord const* contact, void const* subObjID,
                                CClientGameobj* munition);
-    // Empty. The arguments are CClientEquippedObj's: a gun hardpoint's sub-object id, the
-    // target object id and its sub-object.
     virtual void SetSubTarget(unsigned short subObj, unsigned targetID, unsigned short targetSubObj);
-    // Send IServer::SPObjCollision. Multiplayer filters reports by target ownership.
+    // In multiplayer only the client that owns other reports the collision.
     virtual void ReportCollisionToServer(ClientCollisionRecord const* contact, void const* subObjID,
                                          CClientGameobj* other, void const* otherSubObjID);
-    // Explode at pos (null = GetPosition()) through CAction_Explode and m_Actions.Add, or
-    // MarkForRemoval(true) when there is no explosion.
+    // Null for the position of the object. Without an explosion the object is removed at once.
     virtual void Explode(Vector const* pos);
-    // The hit sound. sourceID keys the per-source voice pool (m_Sounds); soundArch is an
-    // EffectArch's SndEffect (its linked archetype tested first).
+    // pos is in world space. One source and sound share a voice.
     virtual void PlayHitSound(unsigned sourceID, Archetype::ISound* soundArch, Vector const* pos);
-    // Empty.
     virtual void UpdateNebula(float dt);
 
-    // ---- non-virtual members --------------------------------------------------------
-    // Cache the first attitude result for one more call and later results for eight more.
+    // The attitude to the player. It is refreshed only every few calls.
     AttitudeClass GetCachedAttitude();
-    // The radar records one attempt per ship, even when the affiliation lookup fails.
+    // The radar tries once per ship, also when no faction is found.
     bool HasCheckedFaction() const { return m_FactionChecked; }
     void SetFactionChecked(bool value) { m_FactionChecked = value; }
     FontString* GetHUDLabel() { return &m_HUDLabel; }
-    // A cached contact label is usable only at the width it was built for.
+    // A label is only valid for the render width it was made for.
     bool HasValidHUDLabel() const;
     void SetHUDLabelValid(bool value);
 
-    // The surface-hit particle -- a new CParticleEffect for effectArch->VisEffect in one of the
-    // three m_HitEffects slots, attached at pos / normal in object space -- then
-    // PlayHitSound(sourceID, effectArch->SndEffect, pos). Skipped entirely for the player's
-    // ship while GAME_OPT_SURFACE_HIT_EFFECTS is off. companionOut is never read:
-    // OnSurfaceCollisionHit and OnMunitionHit pass 0, the shield wrapper's hit functions pass
-    // the address of a zeroed local effect companion, which therefore stays empty.
+    // pos and normal are in world space. Nothing for the player's ship when the option
+    // GAME_OPT_SURFACE_HIT_EFFECTS is off. companionOut is not used.
     void SpawnSurfaceHitEffect(unsigned sourceID, EffectArch* effectArch, Vector const* pos,
                                Vector const* normal, EffectCompanion* companionOut);
-    // The splash-hit one-shot: effectArch through CliCreateEffectOneShot at pos with the
-    // direction mirrored off normal. Skipped for the player's ship while
-    // GAME_OPT_SPLASH_HIT_EFFECTS is off, and when the effect type fails EffectTypeWithinPerf.
+    // The effect flies off as if reflected at normal. Nothing for the player's ship when the
+    // option GAME_OPT_SPLASH_HIT_EFFECTS is off, or when the effect type is above the performance
+    // option.
     void SpawnSplashHitEffect(EffectArch* effectArch, Vector const* pos, Vector const* normal,
                               Vector const* velocity, EffectCompanion* companionOut);
 
     CObject* GetObject() const { return m_Object; }
-    // The object as a CEqObj; null when there is no object or it is not an EqObj.
     CEqObj* GetEqObject() const;
 
     CClientGameobj* GetListNext() const { return m_ListNext; }
@@ -285,22 +228,15 @@ public:
     unsigned char GetFlags() const { return m_Flags; }
     bool GetWatchListed() const { return m_WatchListed != 0; }
     void SetWatchListed(bool value) { m_WatchListed = value ? 1 : 0; }
-    // Appends Action to the object's action list.
     void AddAction(IAction* action) { m_Actions.Add(action); }
-    // RemoveEffect clears the matching companion but leaves its empty entry for the sweep.
-    // ClearEffects takes an effect type, or EFT_NONE for all effects.
+    // RemoveEffect leaves an empty entry until the next sweep. EFT_NONE clears all effects.
     void InsertEffect(EffectCompanion const* companion) { m_EffectList.Insert(*companion); }
     bool RemoveEffect(EffectCompanion* companion) { return m_EffectList.Remove(companion); }
     void ClearEffects(EffectType effectType) { m_EffectList.Clear(effectType); }
     void SweepEffects() { m_EffectList.Sweep(); }
 
-    // The object narrowed to a CSimple ((class & 3) == 3, else null), then
-    // CSimple::SetOwnerPlayer(playerID).
     void SetOwnerPlayer(unsigned playerID);
 
-    // IObjAffect: CClientGameobj's own entries. Every one is an error stub with the same return
-    // values as CSrvGameObject's. CClientSimpleGameobj keeps these entries. Equipped objects
-    // and ships override the operations they support.
     int SetThrottle(float throttle) override;
     int SetAxisThrottle(Vector const& axisThrottle) override;
     int SetNudgeVec(Vector const& nudgeVec) override;
@@ -337,115 +273,88 @@ public:
     int LaunchComplete(unsigned baseObjID) override;
     int JumpInComplete(unsigned systemID) override;
 
-    // ---- data ----------------------------------------------------------------------
 protected:
-    CClientGameobj* m_ListNext;          // ObjDB bucket link
+    CClientGameobj* m_ListNext;
     CClientGameobj* m_ListPrev;
-    ClientGameobjKind m_ManagerKind;     // ObjDB bucket
-    ActionDB m_Actions;                  // Update runs it, Explode adds to it
+    ClientGameobjKind m_ManagerKind;
+    ActionDB m_Actions;
     GameobjEffectList m_EffectList;
-    // constructor 0; ResetNebula sets 10.0f; the ship constructor rand()/32768
     float m_NebulaUpdateTimer;
-    CNebulaEffect* m_CurrentNebula;      // the nebula at the position
-    float m_NebulaFogFactor;             // its fog factor; both feed the object lighting
-    // PostCreateInit resolves it; the destructor releases it
+    CNebulaEffect* m_CurrentNebula;
+    float m_NebulaFogFactor;             // Fog of that nebula, for the light on the object.
+    // Holds references, see ExplosionArchAddRef.
     Archetype::Explosion* m_ExplosionArch;
-    // GameobjFlag bits
     unsigned char m_Flags;
     FontString m_HUDLabel;
-    int m_HUDLabelSurfaceWidth;          // render width when the label was cached
-    std::vector<GameobjSound> m_Sounds;  // the voices of PlayHitSound
-    CParticleEffect* m_HitEffects[3];    // SpawnSurfaceHitEffect fills them
-    AttitudeClass m_CachedAttitude;      // GetCachedAttitude
-    int m_AttitudeCountdown;             // constructor -1
+    int m_HUDLabelSurfaceWidth;          // Render width when the label was made.
+    std::vector<GameobjSound> m_Sounds;
+    CParticleEffect* m_HitEffects[3];
+    AttitudeClass m_CachedAttitude;
+    int m_AttitudeCountdown;             // Calls until the next refresh. Below 0 before the first one.
     bool m_FactionChecked;
 
-    // The first field of each derived class: CClientSimpleGameobj's watch-list flag, the medium
-    // asteroid's instant-kill flag, the dynamic asteroid's owner and the debris death method.
-    // PostCreateInit tests the object type before reading it, which excludes the asteroids and
-    // the debris, so `this` is a CClientSimpleGameobj there.
     union
     {
-        // CClientSimpleGameobj and its derived classes: the object is on the client watch
-        // list. The medium asteroid keeps its instant-kill flag in this byte; the debris stores the low byte of its death
-        // method here (CClientDebrisGameobj::Init).
+        // On the watch list of the HUD. Asteroids and debris use this byte for other values, so
+        // test the type of the object first.
         unsigned char m_WatchListed;
-        // DynamicAsteroid: the manager that owns the object (GetOwner / SetOwner).
         CliDynamicAsteroid* m_DynamicAsteroidOwner;
     };
 
 public:
-    // Called on a CClientEquippedObj: the equipment equipID of the host's CEqObj (narrowed by
-    // 0x103, EquipManager::FindByID), then the first wrapper on the
-    // host's EquipFX list whose Equip is it; null when none is.
+    // Only for a CClientEquippedObj. Null when the equipment has no effect.
     CClientEquip* FindEquipFX(unsigned short equipID);
 
-    // Destroy every wrapper in the host's EquipFX list and free the list nodes.
+    // Only for a CClientEquippedObj.
     void ClearEquipFX();
 
-    // Find equip by id, dispatch on its EquipType (14 arms), insert the wrapper into the
-    // host's EquipFX list.
+    // Only for a CClientEquippedObj.
     void CreateEquipFX(unsigned short equipID);
 
-    // Clear, a wrapper per equipment, the fuse threshold walks (through the host's
-    // CClientEquippedObj::LightFuse) and the explosion arch.
+    // Only for a CClientEquippedObj. Makes the effects of all equipment again and lights the
+    // fuses that the damage calls for.
     void RebuildEquipFX();
 
-    // Called on the solar game object: a lane ring runs its activation, then, out of single
-    // player, CSolar::Activate.
+    // Only for a solar. A trade lane ring also shows its activation.
     void TradeLaneSolarActivate(bool activate, unsigned shipID);
 
-    // CObject::Alloc(objectClass) into m_Object, arch->CreateInstance, DALib::g_Engine
-    // UpdateInstance(the instance, 0, 0). The object is not opened here.
+    // Makes the object and its engine instance. The caller opens the object.
     void CreateOfClass(CObject::Class objectClass, Archetype::CRootArchetype* arch);
 };
 
-// Debris and explosion effects accept any CObject subclass.
 inline CObject* GetEffectObject(CClientGameobj const* gameobj)
 {
     return gameobj != nullptr ? ObjectCast<CObject>(gameobj->GetObject(), CObject::CLASS_OBJECT) : nullptr;
 }
 
-// The game object of a CSimple. Adds no data; its constructor zeroes m_WatchListed.
 class CClientSimpleGameobj : public CClientGameobj
 {
 public:
     explicit CClientSimpleGameobj(ClientGameobjKind kind);
     ~CClientSimpleGameobj() override;
 
-    // Pure again here.
     void Create(Archetype::CRootArchetype* arch) override = 0;
-    // Multiplayer only: the root entry's hit points go to CSimple::SetHitPts.
+    // Only in multiplayer. Only the hit points of the object itself.
     void ApplyDamageList(DamageList const& damage) override;
-    // CSimple::SetHitPts(0), then CClientGameobj::Destroy.
     void Destroy(DestroyType destroyType) override;
 
-    // The CSimple's m_TypeBits.
     virtual unsigned GetTypeBits() const;
 
-    // Join or leave the watch list.
-    // The first argument is not read.
+    // Joins or leaves the watch list of the HUD.
     void SetWatchListed(int connectionID, bool watch);
 };
 
-// Before the docking camera takes the view, close the HUD's rear view (command 0x39 when it is
-// open) and turret view (command 0xbf when it is open).
+// The docking camera needs the front view.
 void CloseRearAndTurretViewsForDocking();
 
-// Take a reference on everything an explosion archetype will spawn: each effect's EffectArch
-// and each innards debris simple (load). Null is a no-op.
+// Holds the effects and loads the debris of an explosion. Each call needs an
+// ExplosionArchRelease.
 void ExplosionArchAddRef(Archetype::Explosion const* expl);
-// The matching release: EffectArch::Release and CRootArchetype::Release.
 void ExplosionArchRelease(Archetype::Explosion const* expl);
 
-// The game object watch list, a std::list<BaseWatcher> built and torn down with the program's
-// statics. A game object goes in when m_WatchListed is set (SetWatchListed, PostCreateInit);
-// the HUD walks the list and drops dead entries through GameobjWatchListRemove(nullptr).
-//
+// Game objects that the HUD can show as contacts. A second add of the same object does nothing.
 // Append a watcher on obj unless one already watches it.
 void GameobjWatchListAdd(IObjRW* obj);
-// Erase the first entry watching obj (a null obj matches an entry whose object has gone), if
-// any.
+// With null the first entry goes whose object no longer exists.
 void GameobjWatchListRemove(IObjRW* obj);
-// Read access for the HUD walk: the list itself, in insertion order.
 std::list<BaseWatcher> const& GameobjWatchList();

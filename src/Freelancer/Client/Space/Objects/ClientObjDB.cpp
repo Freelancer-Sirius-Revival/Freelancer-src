@@ -1,7 +1,4 @@
-// The client object database: the ten per-kind buckets of live game objects, registration,
-// per-frame update, reaping, and lookups by object, archetype and kind.
-//
-// The interface is declared in ClientObjDB.h.
+// The live objects of the client in space, one list per kind.
 //
 // Retail: freelancer.exe, the client IObjDB (set up by StarSys.cpp).
 
@@ -44,23 +41,10 @@
 #include <windows.h>
 #include "Decomp/BitCast.h"
 
-// ============================================================================
-// The client IObjDB.
-//
-// Type buckets (ClientObjDB_GetKindHead):
-//   kind 1 ships   mask walk OBJ_SHIP_MASK
-//   kind 2 solars  mask walk OBJ_SOLAR_NO_WAYPOINT_MASK
-//   kind 3..10     the other ClientGameobjKind values
-// GetBucket: a Common ISpatialPartition, freed by ClientObjDB_FreeSpatial and (re)built with
-// NewSpatial("BSP") by ClientObjDB_RebuildSpatial around every system INI load.
-// GetZoneDB: the current Universe::ISystem* (EnterStarSystem).
-// ============================================================================
-
 // Types and helpers local to this file.
 namespace
 {
-    // The kinds that have a bucket in the object database, SHIP through DEBRIS; NONE's bucket
-    // exists but nothing links into it.
+    // The NONE list stays empty.
     constexpr ClientGameobjKind FIRST_LISTED_KIND = ClientGameobjKind::SHIP;
     constexpr ClientGameobjKind LAST_LISTED_KIND = ClientGameobjKind::DEBRIS;
     constexpr int KIND_BUCKET_COUNT = (int)LAST_LISTED_KIND + 1;
@@ -86,9 +70,6 @@ namespace
 
     struct CFIObjDB : public IObjDB
     {
-        // The ten object kinds each have a bucket. The extra NONE bucket stays empty because nothing
-        // links into it, but ClientObjDB_ClearExcept, ClientObjDB_UpdateAll and
-        // ClientObjDB_Reap all walk it, so it is kept.
         GameobjList Lists[KIND_BUCKET_COUNT];
         ISpatialPartition* Spatial;
 
@@ -98,7 +79,6 @@ namespace
         ISpatialPartition* __thiscall GetBucket(unsigned typeMask) override;
     };
 
-    // Append at the tail. A null game object is a no-op.
     // Retail: 0x00542350
     void GameobjList::LinkGameobj(CClientGameobj* go)
     {
@@ -120,7 +100,6 @@ namespace
         ++m_Count;
     }
 
-    // A null game object skips the unlink but still decrements the count.
     // Retail: 0x00542390
     void GameobjList::UnlinkGameobj(CClientGameobj* go)
     {
@@ -152,8 +131,6 @@ namespace
         --m_Count;
     }
 
-    // A null cursor starts at First, otherwise the cursor's ListNext. No null
-    // tests.
     // Retail: 0x00542330
     CClientGameobj* GameobjList::AdvanceCursor(CClientGameobj** cursorInOut)
     {
@@ -166,10 +143,8 @@ namespace
         return *cursorInOut;
     }
 
-    // One arm of GetNext. A walk already parked in another list yields nothing for this arm.
-    // Otherwise the saved cursor advances until a game object whose CSimple has a m_TypeBits
-    // bit in mask. The list's end clears the iterator and yields nothing. The cursor's node is a
-    // CClientGameobj, its list a GameobjList.
+    // The next object of list whose type has a bit of mask. Null while the cursor is in another
+    // list. At the end of the list the cursor is reset.
     // Retail: 0x005420a0
     CClientGameobj* WalkListArm(ObjDBCursor* iter, GameobjList* list, unsigned mask)
     {
@@ -196,12 +171,10 @@ namespace
         }
     }
 
-    // Resume the matching bucket first, then continue in mask search order.
+    // Goes on in the list of the cursor.
     // Retail: 0x00541d60
     IObjRW* __thiscall CFIObjDB::GetNext(ObjDBCursor* iter)
     {
-        // The mask is re-read before every arm, and an arm runs only while nothing has been
-        // found.
         CClientGameobj* hit = nullptr;
 
         if ((iter->Mask & OBJ_SHIP_MASK) != 0)
@@ -229,49 +202,40 @@ namespace
     // Retail: 0x00542130
     IObjRW* __thiscall CFIObjDB::FindByID(unsigned const* objectID)
     {
-        // ClientObjDB_FindObject over every bucket. The id is dereferenced unconditionally.
         return ClientObjDB_FindObject(*objectID, ANY_GAMEOBJ_KIND);
     }
 
     // Retail: 0x005422c0
     Universe::ISystem* __thiscall CFIObjDB::GetZoneDB()
     {
-        // The current system (owned by StarSys.cpp).
         return const_cast<Universe::ISystem*>(StarSysGetSystem());
     }
 
     // Retail: 0x005422d0
     ISpatialPartition* __thiscall CFIObjDB::GetBucket(unsigned typeMask)
     {
-        // The partition is only created by ClientObjDB_RebuildSpatial at the end of a system
-        // load.
+        // Null while a system loads and in a system without solars.
         if ((typeMask & OBJ_SOLAR_NO_WAYPOINT_MASK) == 0)
             return nullptr;
         return Spatial;
     }
 
-    // The radius of ClientObjDB_UpdateAll's update sphere around the listener camera.
     constexpr float SPATIAL_UPDATE_RADIUS = 10000.0f;
 
-    // Large solars. A solar game object goes in when its radius is above g_LargeSolarRadius
-    // (200) and its type is not OBJ_TRADELANE_RING. ClientObjDB_UpdateAll updates them every frame no matter where the
-    // camera is, and skips them in its sphere query; ClientObjDB_Unregister erases them.
+    // Solars with a radius above g_LargeSolarRadius, except trade lane rings. They are updated at
+    // any distance from the camera.
     std::vector<CClientGameobj*> s_LargeSolars;
 
-    // The block ClientObjDB_RegisterGameobj allocates for a remote-physics game object;
-    // ClientObjDB_Unregister frees it.
     struct RemotePhysBlock
     {
-        // ClientObjDB_UpdateRemotePhysics adds dt to it as a double every multiplayer frame and
-        // sends it as SPObjUpdateInfo::Timestamp.
+        // Seconds, sent as the timestamp of the update.
         double ElapsedTime;
-        CShip* Ship;                           // ClientObjDB_Unregister matches blocks on it
+        CShip* Ship;
         CRemotePhysicsSimulation Simulation;
 
-        // The pacing of the ship's position updates (PaceShipUpdate): the time since the
-        // last update was sent, an update due but held back by the shortest interval, whether
-        // engine kill was on at the last look, the turn after which an update is due (degrees,
-        // worked out on the first frame) and the orientation last sent.
+        // For PaceShipUpdate: the time since the last update, an update that waits for the
+        // shortest interval, engine kill in the last frame, the turn in degrees after which an
+        // update is due (computed in the first frame), and the orientation in the last update.
         float SinceLastSend;
         bool SendPending;
         bool EngineKillOn;
@@ -280,20 +244,17 @@ namespace
         Quaternion LastSentOrientation;
     };
 
-    // ClientObjDB_Unregister erases the first node whose block's Ship matches.
     std::list<RemotePhysBlock*> s_RemotePhysBlocks;
 
-    // The intervals of PaceShipUpdate in seconds: the shortest between two updates (in a trade
-    // lane and elsewhere), the longest, and the time after an update before a turn counts.
+    // Seconds between two updates of the ship's position: the shortest interval (elsewhere and in
+    // a trade lane), the longest, and the time before a turn counts.
     constexpr float MIN_UPDATE_INTERVAL = 0.04f;
     constexpr float MIN_UPDATE_INTERVAL_IN_LANE = 0.75f;
     constexpr float MAX_UPDATE_INTERVAL = 2.0f;
     constexpr float TURN_CHECK_DELAY = 0.25f;
-    // The largest turn (degrees) after which PaceShipUpdate sends an update.
+    // Degrees.
     constexpr float MAX_TURN_THRESHOLD = 30.0f;
 
-    // The CObject a game object wraps, narrowed the way ClientObjDB_RegisterGameobj /
-    // ClientObjDB_Unregister do it. Both dereference the game object unconditionally.
     CSimple* NarrowSimple(CClientGameobj* go)
     {
         CObject* const obj = go->GetObject();
@@ -310,11 +271,8 @@ namespace
         return static_cast<CShip*>(obj);
     }
 
-    // Every list starts empty and the partition null; the value-initialized static object
-    // starts in exactly that state.
     CFIObjDB s_ClientObjDB = {};
 
-    // The list ClientObjDB_RegisterGameobj / ClientObjDB_Unregister switch m_ManagerKind into.
     GameobjList* KindList(ClientGameobjKind kind)
     {
         if (kind < FIRST_LISTED_KIND || kind > LAST_LISTED_KIND)
@@ -322,7 +280,6 @@ namespace
         return &s_ClientObjDB.Lists[(int)kind];
     }
 
-    // The next link is read after the update.
     // Retail: 0x005424b0
     void GameobjList::Update(float dt)
     {
@@ -334,9 +291,8 @@ namespace
         }
     }
 
-    // Unlink (and, with deleteFlag, delete) every game object that is not in keep (a null keep
-    // keeps nothing). Unlike Reap it does not go through ClientObjDB_Unregister: the
-    // remote-physics blocks and the large-solar vector are not cleared here.
+    // Removes the objects that are not in keep. With null all go. The caller also clears the
+    // remote physics and the large solars.
     // Retail: 0x00542410
     void GameobjList::ClearExcept(std::list<CClientGameobj*> const* keep, bool deleteFlag)
     {
@@ -355,7 +311,6 @@ namespace
         }
     }
 
-    // The next link is read first.
     // Retail: 0x005424e0
     void GameobjList::Reap()
     {
@@ -375,7 +330,6 @@ namespace
 
 float g_LargeSolarRadius = 200.0f;
 
-// The key of this file.
 namespace
 {
     const DecompExtended::Key CLIENT_OBJ_DB_KEYS[] = {
@@ -394,7 +348,7 @@ IObjDB* GetClientObjDB()
     return &s_ClientObjDB;
 }
 
-// Index the object by kind and optionally start tracking its multiplayer position updates.
+// With remotePhysics the client sends the position of the ship to the server.
 // Retail: 0x00540c30
 void ClientObjDB_RegisterGameobj(CClientGameobj* go, bool remotePhysics)
 {
@@ -413,9 +367,8 @@ void ClientObjDB_RegisterGameobj(CClientGameobj* go, bool remotePhysics)
 
         s_ClientObjDB.Lists[(int)ClientGameobjKind::SOLAR].LinkGameobj(go);
 
-        // Nothing is created here: during a system load the partition was freed by
-        // ClientObjDB_FreeSpatial and ClientObjDB_RebuildSpatial bulk-adds every solar
-        // afterwards. simple is not null-tested.
+        // During the load of a system there is no partition. ClientObjDB_RebuildSpatial adds the
+        // solars afterwards.
         if (s_ClientObjDB.Spatial != nullptr && (simple->GetType() & OBJ_SOLAR_NO_WAYPOINT_MASK) != 0)
         {
             SpatialEntry entry;
@@ -438,7 +391,6 @@ void ClientObjDB_RegisterGameobj(CClientGameobj* go, bool remotePhysics)
     RemotePhysBlock* const block = new RemotePhysBlock;
     block->ElapsedTime = 0.0;
     block->Ship = NarrowShip(go);
-    // The first frame sends an update.
     block->SinceLastSend = MAX_UPDATE_INTERVAL;
     block->SendPending = true;
     block->EngineKillOn = false;
@@ -448,11 +400,10 @@ void ClientObjDB_RegisterGameobj(CClientGameobj* go, bool remotePhysics)
     s_RemotePhysBlocks.push_back(block);
 }
 
-// Release the associated tracking state. The caller still owns the object.
+// The caller still owns the object.
 // Retail: 0x00541040
 void ClientObjDB_Unregister(CClientGameobj* go)
 {
-    // A non-ship (null CShip) matches a block whose Ship is null.
     CShip* const ship = NarrowShip(go);
     std::list<RemotePhysBlock*>::iterator it = s_RemotePhysBlocks.begin();
     for (; it != s_RemotePhysBlocks.end(); ++it)
@@ -474,8 +425,8 @@ void ClientObjDB_Unregister(CClientGameobj* go)
         if (large != s_LargeSolars.end())
             s_LargeSolars.erase(large);
 
-        // The partition is missing in a system without solars at load (a solar created later
-        // is not added to it) and between ClientObjDB_FreeSpatial and the next rebuild.
+        // There is no partition in a system without solars at load, and between
+        // ClientObjDB_FreeSpatial and the rebuild.
         Uint type = 0;
         if (go->GetType(type) == 0 && (type & OBJ_SOLAR_NO_WAYPOINT_MASK) != 0 &&
             s_ClientObjDB.Spatial != nullptr)
@@ -492,7 +443,7 @@ void ClientObjDB_Unregister(CClientGameobj* go)
 
 namespace
 {
-    // Large solars update at any distance, but both passes require the partition.
+    // The partition holds the solars near the camera.
     void UpdateClientSolars(float dt)
     {
         ISpatialPartition* const spatial = s_ClientObjDB.Spatial;
@@ -512,7 +463,7 @@ namespace
         for (unsigned index = 0; index < result.Count; ++index)
         {
             IObjRW* const item = static_cast<IObjRW*>(result.Items[index]);
-            // Trade lane rings stay in the local pass regardless of radius.
+            // The large solars have their own loop below.
             if (item->Cobject()->GetRadius() > g_LargeSolarRadius)
             {
                 Uint type = 0;
@@ -525,13 +476,13 @@ namespace
                 go->Update(dt);
         }
 
-        // An update can change the list. Recheck its size on each pass.
+        // An update can change the list, so its size is read in each step.
         for (size_t index = 0; index < s_LargeSolars.size(); ++index)
             s_LargeSolars[index]->Update(dt);
     }
 } // namespace
 
-// Solar updates run between the projectile and debris lists.
+// The order of the lists is fixed; the solars come between the countermeasures and the debris.
 // Retail: 0x00541380
 void ClientObjDB_UpdateAll(float dt)
 {
@@ -550,11 +501,9 @@ void ClientObjDB_UpdateAll(float dt)
     s_ClientObjDB.Lists[(int)ClientGameobjKind::DYNAMIC_ASTEROID].Update(dt);
 }
 
-// Unregister each dead object before deleting it.
 // Retail: 0x00541510
 void ClientObjDB_Reap()
 {
-    // Every list, in this order.
     s_ClientObjDB.Lists[(int)ClientGameobjKind::SHIP].Reap();
     s_ClientObjDB.Lists[(int)ClientGameobjKind::BEAM].Reap();
     s_ClientObjDB.Lists[(int)ClientGameobjKind::GUIDED].Reap();
@@ -571,7 +520,7 @@ void ClientObjDB_Reap()
 // Retail: 0x005419a0
 CClientGameobj* ClientObjDB_FindByCObject(CObject const* obj)
 {
-    // ObjectClass picks the bucket. Any other class is no game object.
+    // Another class is not an object of the game.
     ClientGameobjKind kind = ClientGameobjKind::NONE;
     switch ((int)obj->ObjectClass)
     {
@@ -600,7 +549,6 @@ CClientGameobj* ClientObjDB_FindByCObject(CObject const* obj)
 // Retail: 0x00540fc0
 CClientGameobj* ClientObjDB_GetKindHead(ClientGameobjKind const* kind)
 {
-    // Each kind returns one bucket's head.
     if (*kind < FIRST_LISTED_KIND || *kind > LAST_LISTED_KIND)
         return nullptr;
     return s_ClientObjDB.Lists[(int)*kind].GetFirst();
@@ -627,7 +575,6 @@ CClientGameobj* ClientObjDB_LargeSolarNext(size_t* it)
 // Retail: 0x00540a40
 bool ClientObjDB_IsLargeSolar(CClientGameobj const* go)
 {
-    // A null entry ends the walk with false.
     for (CClientGameobj const* const entry : s_LargeSolars)
     {
         if (entry == nullptr)
@@ -653,8 +600,7 @@ void ClientObjDB_MoveBeams(float dt)
 // Helpers local to this file.
 namespace
 {
-    // One side of a PhySys collision -> the game object of the part's root
-    // (ClientObjDB_FindByCObject) and the sub-object it was hit on.
+    // The object and the part that was hit. A shield that works takes the hit.
     // Retail: 0x0052fe60
     void ResolveCollisionSide(CObject* part, unsigned partID, CClientGameobj** outGo,
                               unsigned short* outSubObjID)
@@ -665,15 +611,13 @@ namespace
         *outGo = go;
         if (go == nullptr)
             return;
-        // A non-CEqObj was hit on its root.
         CObject* const obj = go->GetObject();
         if (obj == nullptr || !IsObjectClass(obj, CObject::CLASS_EQ_OBJ))
         {
             *outSubObjID = SUBOBJ_ID_ROOT;
             return;
         }
-        // CObject::PartToInst inlined on the part. No entry, or an entry of -1, falls back to
-        // the part's own engine instance.
+        // Without an entry for the part the instance of the object counts.
         long inst = part->GetIndex();
         if (part->SurfaceManager != nullptr)
         {
@@ -693,7 +637,6 @@ namespace
         *outSubObjID = subObjID;
         if (SubObjectID::IsShieldEquipID(subObjID))
             return;
-        // A functioning shield takes the hit.
         CEShield* const shield = CEShield::Cast(eq->GetEquipManager().FindFirst(EQUIP_TYPE_SHIELD));
         if (shield == nullptr)
             return;
@@ -704,16 +647,15 @@ namespace
 
     void const* SubObjArg(unsigned short subObjID)
     {
-        // OnCollision takes the sub-object ids as dwords.
         return reinterpret_cast<void const*>((uintptr_t)subObjID);
     }
 } // namespace
 
-// Generate beam contacts first, then deliver each resolved collision to both objects.
+// Both objects of a collision hear of it.
 // Retail: 0x0052fc20
 void ClientObjDB_ProcessCollisions()
 {
-    // A beam whose life is below 0 or NaN is skipped.
+    // A beam at the end of its life is skipped.
     ClientGameobjKind kind = ClientGameobjKind::BEAM;
     for (CClientGameobj* go = ClientObjDB_GetKindHead(&kind); go != nullptr; go = go->GetListNext())
     {
@@ -743,7 +685,7 @@ void ClientObjDB_ProcessCollisions()
         if (goB == nullptr)
             continue;
 
-        // Side A's record has both vectors negated.
+        // Seen from object A.
         ClientCollisionRecord rec;
         rec.Point = event->Point;
         rec.SurfaceNormal.x = -event->SurfaceNormal.x;
@@ -763,7 +705,7 @@ void ClientObjDB_ProcessCollisions()
 // Variables and helpers local to this file.
 namespace
 {
-    // Whether the ship's engine is off (engine kill). A ship without an engine counts as on.
+    // False without an engine.
     bool IsEngineKillOn(CShip* ship)
     {
         CEquip* const equip = const_cast<CEquip*>(ship->GetEquipManager().FindFirst(EQUIP_TYPE_ENGINE));
@@ -773,9 +715,8 @@ namespace
         return !engine->IsActive();
     }
 
-    // The turn after which PaceShipUpdate sends an update: smaller for a ship that turns slowly
-    // for its size, at most MAX_TURN_THRESHOLD; MAX_TURN_THRESHOLD for an archetype without
-    // angular drag, steering torque or radius.
+    // In degrees. Smaller for a ship that turns slowly for its size. An archetype without angular
+    // drag, steering torque or radius gives MAX_TURN_THRESHOLD.
     float ShipTurnThreshold(CShip* ship)
     {
         Archetype::CShipArchetype const* const arch = ship->Shiparch();
@@ -789,7 +730,7 @@ namespace
         return threshold < MAX_TURN_THRESHOLD ? threshold : MAX_TURN_THRESHOLD;
     }
 
-    // The angle in degrees between two orientations.
+    // In degrees.
     float TurnAngle(Quaternion const& from, Quaternion const& to)
     {
         float dot = from.w * to.w + from.x * to.x + from.y * to.y + from.z * to.z;
@@ -799,12 +740,10 @@ namespace
         return acosf(dot) * 2.0f * RADIANS_TO_DEGREES_FLOAT;
     }
 
-    // Whether this frame sends the ship's position update: the client paces the updates of
-    // its ship itself, where the original sends one whenever the sync test asks. An update
-    // is due when the sync test asks for one, when engine kill was switched, when the last one
-    // is MAX_UPDATE_INTERVAL old, or when the ship has turned by its turn threshold since then
-    // (looked at from TURN_CHECK_DELAY on). Within the shortest interval a due update waits and
-    // is sent as soon as the interval has passed.
+    // Whether an update of the ship's position is sent in this frame. One is due when the sync
+    // test asks for it, after a switch of engine kill, after MAX_UPDATE_INTERVAL, or after a
+    // turn. Within the shortest interval it waits. Freelancer 1.1 sends one whenever the sync
+    // test asks.
     bool PaceShipUpdate(RemotePhysBlock* block, Quaternion const& orientation, float dt,
                         bool syncDue)
     {
@@ -837,7 +776,7 @@ namespace
     }
 } // namespace
 
-// Advance multiplayer prediction every frame and send position updates at paced intervals.
+// Only in multiplayer.
 // Retail: 0x00541580
 void ClientObjDB_UpdateRemotePhysics(float dt)
 {
@@ -846,21 +785,18 @@ void ClientObjDB_UpdateRemotePhysics(float dt)
 
     for (RemotePhysBlock* const block : s_RemotePhysBlocks)
     {
-        // The sum is formed in double.
         block->ElapsedTime = (double)dt + block->ElapsedTime;
         CShip* const ship = block->Ship;
         block->Simulation.Doit((double)dt);
 
         Quaternion const orientation = MatrixToQuaternion(ship->GetOrientation());
 
-        // The position is passed twice.
         bool const syncDue = block->Simulation.CheckForSync(ship->GetPosition(),
                                                             ship->GetPosition(), orientation);
         if (!PaceShipUpdate(block, orientation, dt, syncDue))
             continue;
 
-        // The throttle is the ship's, 0 under engine kill; the server passes it on to the other
-        // players.
+        // The server passes the throttle on to the other players. It is 0 with engine kill.
         float const throttle = IsEngineKillOn(ship) ? 0.0f : ship->GetThrottle();
         SPObjUpdateInfo info;
         info.ObjectID = ship->GetID();
@@ -872,7 +808,6 @@ void ClientObjDB_UpdateRemotePhysics(float dt)
         GetLocalServerInterface()->SPObjUpdate(info,
                                                GetPlayerConnectionID());
 
-        // The Timestamp is re-read from the info.
         block->Simulation.RemoteUpdate(ship->GetPosition(), orientation, info.Timestamp);
 
         block->SinceLastSend = 0.0f;
@@ -884,7 +819,6 @@ void ClientObjDB_UpdateRemotePhysics(float dt)
 // Helpers local to this file.
 namespace
 {
-    // The loop ClientObjDB_FindObject repeats once per bucket.
     CClientGameobj* FindObjectInKind(ClientGameobjKind kind, unsigned objectID)
     {
         CClientGameobj* go = ClientObjDB_GetKindHead(&kind);
@@ -896,8 +830,7 @@ namespace
         return nullptr;
     }
 
-    // The loop ClientObjDB_FindEqObjByVibeID runs over buckets 1 and 2. The narrowed pointer
-    // is not null-tested; buckets 1 and 2 only ever hold ships and solars, both CEqObj.
+    // Ships and solars are CEqObj.
     CClientGameobj* FindEqObjInKind(ClientGameobjKind kind, unsigned vibeID)
     {
         CClientGameobj* go = ClientObjDB_GetKindHead(&kind);
@@ -932,7 +865,8 @@ CClientGameobj* ClientObjDB_FindObject(unsigned objectID, ClientGameobjKind kind
     return nullptr;
 }
 
-// Only an unrestricted search compares vibes. A specific bucket compares object IDs.
+// ANY_GAMEOBJ_KIND searches ships and solars for the vibe. With another kind vibeID is an object
+// id.
 // Retail: 0x00541890
 CClientGameobj* ClientObjDB_FindEqObjByVibeID(unsigned vibeID, ClientGameobjKind kind)
 {
@@ -947,13 +881,11 @@ CClientGameobj* ClientObjDB_FindEqObjByVibeID(unsigned vibeID, ClientGameobjKind
     return FindEqObjInKind(ClientGameobjKind::SOLAR, vibeID);
 }
 
-// Unload a system, preserving the listed game objects and their remote physics blocks.
+// Called when the client leaves a system. The objects in keep stay, together with their remote
+// physics.
 // Retail: 0x00541210
 void ClientObjDB_ClearExcept(std::list<CClientGameobj*> const* keep)
 {
-    // The star-system unload. A remote-physics block survives only when its Ship is some
-    // keep-list value's CShip (a null value, or a non-ship, keeps a block whose Ship is null).
-    // A null keep erases every block.
     std::list<RemotePhysBlock*>::iterator it = s_RemotePhysBlocks.begin();
     while (it != s_RemotePhysBlocks.end())
     {
@@ -981,8 +913,6 @@ void ClientObjDB_ClearExcept(std::list<CClientGameobj*> const* keep)
         }
     }
 
-    // GameobjList::ClearExcept on every list in this order; the large-solar vector is emptied
-    // between.
     s_ClientObjDB.Lists[(int)ClientGameobjKind::SHIP].ClearExcept(keep, true);
     s_ClientObjDB.Lists[(int)ClientGameobjKind::BEAM].ClearExcept(keep, true);
     s_ClientObjDB.Lists[(int)ClientGameobjKind::GUIDED].ClearExcept(keep, true);
@@ -1009,14 +939,13 @@ void ClientObjDB_FreeSpatial()
     }
 }
 
-// Bulk-load the system's solar partition after the INI pass, excluding waypoints.
+// Called at the end of the load of a system.
 // Retail: 0x00540eb0
 void ClientObjDB_RebuildSpatial()
 {
     if (s_ClientObjDB.Spatial != nullptr)
         s_ClientObjDB.Spatial->Clear();
 
-    // The count compares unsigned.
     unsigned const solarCount = (unsigned)s_ClientObjDB.Lists[(int)ClientGameobjKind::SOLAR].GetCount();
     if (solarCount == 0)
         return;
@@ -1047,15 +976,7 @@ void ClientObjDB_RebuildSpatial()
     s_ClientObjDB.Spatial->AddArray(entries.data(), (unsigned)entries.size());
 }
 
-// ===========================================================================
-// COwnerList<pub::SpaceObj::CargoDesc> -- template defined in src/include/Server/Pub.h.
-// FreeLancer.exe exports its own copy of all six members (the same code as Common.dll's and
-// Server.dll's): the constructor, the copy constructor, the destructor, operator=, the vftable
-// and free. This explicit instantiation definition, with SHARED_INLINE_API = dllexport under
-// FREELANCER_EXPORTS, emits and exports them here.
-// ===========================================================================
-// Member-level export cannot emit ??_7, so the vftable is exported by name. The explicit
-// instantiation of the constructors above references the vftable, so this TU always defines
-// the symbol.
+// Exports this instance of COwnerList with its virtual function table. The table needs an export
+// by name.
 OWNERLIST_CARGODESC_EXPORTS
 #pragma comment(linker, "/EXPORT:??_7?$COwnerList@UCargoDesc@SpaceObj@pub@@@@6B@,DATA")

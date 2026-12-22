@@ -1,4 +1,4 @@
-// Private to the game object source files: the narrowing, create and server helpers they all use.
+// Helpers for the source files of the game objects.
 //
 // Retail: freelancer.exe, Client\space\Gameobj.cpp.
 
@@ -9,11 +9,9 @@
 #include "Common/Object.h"
 #include "Server/Pub.h"
 #include "Server/IServer.h"
-// GetLocalServerInterface, the server interface every multiplayer path talks to.
 #include "Network/ServerConnect.h"
 
-// Connect a ship or solar to an existing object. A failed lookup returns false.
+// False when there is no such object.
 bool FindAndConnect(CClientEquippedObj* self, CObject::Class objectClass, unsigned const& id);
 
-// The create tail the solar and ship Create share. Defined in GameObj.cpp.
 void CreateOpenConnect(CClientEquippedObj* self, CObject::Class objectClass, Archetype::CRootArchetype* arch);

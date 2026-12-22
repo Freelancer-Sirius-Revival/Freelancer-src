@@ -1,6 +1,4 @@
-// The client Debris game object (a flying wreck piece) and the [Debris] archetype table.
-//
-// The class is declared in Debris.h.
+// The debris game object (a flying piece of a wreck) and the [Debris] archetypes.
 //
 // Retail: freelancer.exe, Client\space\Debris.cpp.
 
@@ -29,20 +27,12 @@
 // Helpers local to this file.
 namespace
 {
-    // 1/32768, the rand() scale.
     constexpr float RAND_SCALE = 3.0517578125e-05f;
 
-    // The [Debris] table, keyed by the nickname id (built and torn down with the program's
-    // statics).
     std::map<unsigned, DebrisArch> s_DebrisArchDB;
 
-    // The record GetDefaultDebrisArch hands out when a name is unknown.
     DebrisArch s_DefaultDebrisArch;
 } // namespace
-
-// ===========================================================================
-// The [Debris] table
-// ===========================================================================
 
 DebrisArch::DebrisArch()
 {
@@ -55,7 +45,7 @@ DebrisArch::DebrisArch()
     AngularDrag = {0.0f, 0.0f, 0.0f};
 }
 
-// Keep the first record for each nickname, despite the duplicate warning.
+// A second section with the same nickname is dropped. The warning says the opposite.
 // Retail: 0x00530a20
 bool ReadDebrisArch(INIReader* reader, bool quiet)
 {
@@ -75,7 +65,6 @@ bool ReadDebrisArch(INIReader* reader, bool quiet)
         }
         else if (reader->IsValue("lifetime"))
         {
-            // The second value is read again for the store.
             arch.LifetimeMin = reader->GetValueFloat(0);
             if (reader->IsValueEmpty(1))
                 arch.LifetimeMax = arch.LifetimeMin;
@@ -90,7 +79,6 @@ bool ReadDebrisArch(INIReader* reader, bool quiet)
         }
         else if (reader->IsValue("death_method"))
         {
-            // Any other value leaves the method as it was.
             char const* const method = reader->GetValueString();
             if (method != nullptr)
             {
@@ -110,8 +98,6 @@ bool ReadDebrisArch(INIReader* reader, bool quiet)
         }
     }
 
-    // An existing nickname keeps its first record (the insert does not replace), despite
-    // what the warning text says.
     if (nickname.IsEmpty())
         return false;
     std::pair<std::map<unsigned, DebrisArch>::iterator, bool> const inserted =
@@ -127,7 +113,6 @@ bool ReadDebrisArch(INIReader* reader, bool quiet)
     return false;
 }
 
-// Return the number of new nicknames added to the shared table.
 // Retail: 0x00530d20
 int LoadDebrisArchFile(char const* path, bool quiet)
 {
@@ -170,14 +155,9 @@ DebrisArch* GetDefaultDebrisArch()
     return &s_DefaultDebrisArch;
 }
 
-// ===========================================================================
-// CClientDebrisGameobj
-// ===========================================================================
-
 CClientDebrisGameobj::CClientDebrisGameobj()
     : CClientGameobj(ClientGameobjKind::DEBRIS)
 {
-    // The death method and the two lifetimes are left for Init.
     m_Explosion = nullptr;
     m_Remaining = 0.0f;
     m_NeverCulled = true;
@@ -186,7 +166,6 @@ CClientDebrisGameobj::CClientDebrisGameobj()
 // Retail: 0x00530160
 CClientDebrisGameobj::~CClientDebrisGameobj()
 {
-    // Then CClientGameobj's destructor.
     if (m_Explosion != nullptr)
         ExplosionArchRelease(m_Explosion);
 }
@@ -201,7 +180,6 @@ int CClientDebrisGameobj::GetType(Uint& outType) const
 // Retail: 0x005304b0
 void CClientDebrisGameobj::Create(Archetype::CRootArchetype* arch)
 {
-    // No narrowing.
     CreateOfClass(CObject::CLASS_OBJECT, arch);
     m_Object->Open(arch);
 }
@@ -212,7 +190,7 @@ bool CClientDebrisGameobj::Find(unsigned const&)
     return false;
 }
 
-// Once culled, vanishing debris can expire before its random lifetime runs out.
+// Vanishing debris that was out of view once can go after the minimum lifetime.
 // Retail: 0x005304d0
 void CClientDebrisGameobj::Update(float dt)
 {
@@ -223,7 +201,6 @@ void CClientDebrisGameobj::Update(float dt)
         return;
     m_Remaining = m_Remaining - dt;
 
-    // The time is measured from the maximum lifetime, even for a shorter random lifetime.
     DebrisDeathMethod const method = m_DeathMethod;
     if (method == DEBRIS_VANISHING && !m_NeverCulled)
     {
@@ -231,7 +208,6 @@ void CClientDebrisGameobj::Update(float dt)
             m_Remaining = 0.0f;
     }
 
-    // Only an ordered comparison ends the countdown.
     if (!(m_Remaining <= 0.0f))
         return;
 
@@ -244,15 +220,13 @@ void CClientDebrisGameobj::Update(float dt)
         MarkForRemoval(true);
 }
 
-// Remember the first cull even if the piece comes back into view.
+// The flag stays cleared when the debris comes back into view.
 // Retail: 0x005300f0
 unsigned* CClientDebrisGameobj::PickLOD(unsigned* outLOD, CSpaceCamera* camera,
                                         unsigned const* cachedLOD)
 {
-    // CClientGameobj's pick into a local, its return value ignored.
     unsigned lod = 0;
     CClientGameobj::PickLOD(&lod, camera, cachedLOD);
-    // Unsigned low word, signed high word.
     unsigned short const lowWord = (unsigned short)(lod & 0xffff);
     short const highWord = (short)(unsigned short)(lod >> 16);
     if (lowWord < (unsigned)SPHERE_STRADDLING || highWord >= LOD_GROUP_CULLED)
@@ -269,21 +243,18 @@ void CClientDebrisGameobj::Explode(Vector const* pos)
         CClientGameobj::Explode(pos);
         return;
     }
-    // Unlike CClientGameobj::Explode the effect list is not cleared.
     Vector const* const where = (pos != nullptr) ? pos : &GetPosition();
     Vector const copy = *where;
     m_Actions.Add(CAction_Explode::Create(m_Explosion, this, &copy));
 }
 
-// Choose a lifetime, align the trail to the velocity and apply the archetype's drag.
+// Picks the lifetime, starts the trail and applies the drag.
 // Retail: 0x005301d0
 void CClientDebrisGameobj::Init(DebrisArch const* arch)
 {
-    // CClientGameobj::PostCreateInit, called directly. It reads m_WatchListed only after
-    // GetType, and OBJ_DEBRIS has none of the bits it tests.
     CClientGameobj::PostCreateInit();
 
-    // The death method's low byte goes into the m_WatchListed byte too.
+    // The contact lists of the HUD read this flag.
     m_DeathMethod = arch->DeathMethod;
     m_WatchListed = (unsigned char)(m_DeathMethod & 0xff);
     m_LifetimeMin = arch->LifetimeMin;
@@ -304,8 +275,7 @@ void CClientDebrisGameobj::Init(DebrisArch const* arch)
     float const maximum = m_LifetimeMax;
     m_Remaining = (float)rand() * RAND_SCALE * (maximum - minimum) + minimum;
 
-    // The trail -- a one-shot on this game object, pointing along the velocity at the centre
-    // of mass (GetPosition() without a body), expressed in the object's frame.
+    // The trail starts at the centre of mass and points along the velocity.
     if (!arch->Trail.IsEmpty())
     {
         Vector where;
@@ -319,7 +289,7 @@ void CClientDebrisGameobj::Init(DebrisArch const* arch)
         world.rotation = look;
         world.translation = where;
 
-        // The inverse of the object's frame: rotation transposed, translation -(M^T * P).
+        // The effect is placed in the frame of the object.
         Transform const& objectFrame = GetTransform();
         Matrix const& rotation = objectFrame.rotation;
         Vector objectPos = objectFrame.translation;
@@ -340,7 +310,6 @@ void CClientDebrisGameobj::Init(DebrisArch const* arch)
         CliCreateEffectOneShot(FindEffectArch(&arch->Trail.ID), this, index, &local, nullptr);
     }
 
-    // Drag divided by the mass and by the moment of inertia.
     if (m_Object->BodyPtr != nullptr)
     {
         float const linear = arch->LinearDrag / m_Object->GetMass();
@@ -352,13 +321,11 @@ void CClientDebrisGameobj::Init(DebrisArch const* arch)
         PhySys::SetDamping(m_Object, linear, angular);
     }
 
-    // The nebula at GetPosition() into m_CurrentNebula, its fog factor into m_NebulaFogFactor.
     CNebulaEffect* const nebula =
         StarSysFindNebula(&GetPosition(), &m_NebulaFogFactor, nullptr);
     m_CurrentNebula = nebula;
 }
 
-// Wrap an existing wreck piece and register it with the client object database.
 // Retail: 0x00530620
 CClientDebrisGameobj* CreateDebrisGameobjForObject(CObject* object, DebrisArch const* arch)
 {
@@ -369,7 +336,7 @@ CClientDebrisGameobj* CreateDebrisGameobjForObject(CObject* object, DebrisArch c
     return debris;
 }
 
-// Build a new physics body in the current system before initialising the debris.
+// For debris that has no object yet. The object gets its own physics body.
 // Retail: 0x005306e0
 CClientDebrisGameobj* CreateDebrisGameobjFromArch(Archetype::CRootArchetype* arch,
                                                   DebrisArch const* debrisArch,
@@ -384,7 +351,6 @@ CClientDebrisGameobj* CreateDebrisGameobjFromArch(Archetype::CRootArchetype* arc
     CObject* const simple = GetEffectObject(debris);
     simple->SetPosition(*pos);
 
-    // The current system is read last.
     PhySys::CreateParms parms;
     parms.SystemID = StarSysGetActiveSystemID();
     PhySys::BuildIVPReal(simple, parms);
