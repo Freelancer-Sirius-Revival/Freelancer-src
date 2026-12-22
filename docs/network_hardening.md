@@ -31,7 +31,7 @@ affected object, item or action. The session ends only in the cases listed under
 | Nested texts in a formatted text (`FmtStr`) | 16 levels; the game uses one | The packet is refused or the text is empty; see [Common.dll](#commondll). |
 | Texts and scripts of a script behavior (GFSCRIPTBEHAVIOR) | 32 each | The first 32 are used. |
 | Hardpoint name | 255 characters | The packet is refused. |
-| All hardpoint names received since the program started | 1.5 MB, each different name counted once | New names become empty; see below. |
+| All hardpoint names of the game data and of received packets | 1.5 MB until the program ends, each different name counted once | New names become empty; see below. |
 | Weapon group text (SET_WEAPON_GROUP) | Lines `wg = <number>, <hardpoint>` of at most 494 characters without control characters, then one empty line | The server keeps the old groups. The client leaves out a name whose line is too long. |
 | Script file name of a space script (REQUESTSPACESCRIPT) | 259 characters | The packet is refused. |
 | Mission log entry (SET_MISSION_LOG) | 4,095 characters as formatted text | The server ignores the whole log. |
