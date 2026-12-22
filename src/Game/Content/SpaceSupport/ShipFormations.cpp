@@ -461,12 +461,12 @@ int __cdecl CountNpcShipsNear(CSystemInfo* system, SpaceObjPlacement const* plac
 }
 
 // Retail: 0x06f66c80
-void __cdecl PlaceFormationBlocks(std::list<CContentNpcShipParams>* blocks, Formation* formation,
+void __cdecl PlaceFormationBlocks(std::list<ContentNpcShipParams>* blocks, Formation* formation,
                                   Transform const* placement)
 {
     unsigned int formationID = AllocateFormationID();
     int slot = 0;
-    for (CContentNpcShipParams& block : *blocks)
+    for (ContentNpcShipParams& block : *blocks)
     {
         if (!formation->IsPlayerSlot(slot))
         {
@@ -482,7 +482,7 @@ void __cdecl PlaceFormationBlocks(std::list<CContentNpcShipParams>* blocks, Form
     Vector slotPosition = {0.0f, 0.0f, 0.0f};
     Matrix slotOrientation;
     std::memset(&slotOrientation, 0, sizeof(slotOrientation));
-    for (CContentNpcShipParams& block : *blocks)
+    for (ContentNpcShipParams& block : *blocks)
     {
         formation->GetSlotTransform(block.FormationSlot, &slotPosition, &slotOrientation);
 

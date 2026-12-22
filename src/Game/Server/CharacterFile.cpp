@@ -341,7 +341,7 @@ bool PlayerData::LoadSaveRecord(char const* path, PlayerData::SavedCharacter& re
     (void)*this;
 
     bool sawPlayer = false;
-    CSaveFileBuffer buffer;
+    SaveFileBuffer buffer;
     INIReader reader;
 
     buffer.File = fopen(path, "rt");
@@ -1470,7 +1470,7 @@ bool PlayerData::LoadSelectedCharacter(PlayerData::SavedCharacter const& record,
     _makepath(path, nullptr, accountDir, record.FileName, nullptr);
 
     // Reads the file again for the controllers. When it cannot be read, the reader is empty.
-    CSaveFileBuffer buffer;
+    SaveFileBuffer buffer;
     INIReader reader;
     buffer.File = fopen(path, "rt");
     if (buffer.File != nullptr)
@@ -1589,7 +1589,7 @@ bool PlayerData::CreateNewCharacter(CreateCharacterInfo const& info)
             _makepath(templatePath, drive, dir,
                       SinglePlayer() ? "NewCharacter.fl" : "MPNewCharacter.fl", nullptr);
 
-            CSaveFileBuffer templateObject;
+            SaveFileBuffer templateObject;
             INIReader reader;
 
             bool opened = false;

@@ -416,13 +416,13 @@ struct CRandomMissionGenerator;
 
 // A base class, so g_RandomMissionGenerator is set before the members of the generator are
 // built and cleared after they are destroyed.
-struct CRmGeneratorRegistration
+struct RmGeneratorRegistration
 {
-    explicit CRmGeneratorRegistration(CRandomMissionGenerator* generator);
-    ~CRmGeneratorRegistration();
+    explicit RmGeneratorRegistration(CRandomMissionGenerator* generator);
+    ~RmGeneratorRegistration();
 };
 
-struct CRandomMissionGenerator : private CRmGeneratorRegistration
+struct CRandomMissionGenerator : private RmGeneratorRegistration
 {
 private:
     bool m_Loaded;

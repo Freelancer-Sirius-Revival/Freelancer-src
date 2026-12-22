@@ -106,16 +106,16 @@ namespace
 
     DecompExtended::Registration s_ConnectionKeysRegistration(CONNECTION_KEYS);
 
-    CConnectionSettings MakeConnectionSettings()
+    ConnectionSettings MakeConnectionSettings()
     {
-        CConnectionSettings settings;
-        settings.m_LoginSeconds = s_LoginSeconds;
-        settings.m_MaxPendingPerAddress = s_MaxPendingPerAddress;
-        settings.m_MaxConnectionsPerAddress = s_MaxConnectionsPerAddress;
-        settings.m_MaxPending = s_MaxPending;
-        settings.m_BlockAfterTimeouts = s_BlockAfterTimeouts;
-        settings.m_BlockSeconds = s_BlockSeconds;
-        settings.m_SignedSession = s_SignedSession;
+        ConnectionSettings settings;
+        settings.LoginSeconds = s_LoginSeconds;
+        settings.MaxPendingPerAddress = s_MaxPendingPerAddress;
+        settings.MaxConnectionsPerAddress = s_MaxConnectionsPerAddress;
+        settings.MaxPending = s_MaxPending;
+        settings.BlockAfterTimeouts = s_BlockAfterTimeouts;
+        settings.BlockSeconds = s_BlockSeconds;
+        settings.SignedSession = s_SignedSession;
         return settings;
     }
 

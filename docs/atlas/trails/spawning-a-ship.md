@@ -11,7 +11,7 @@ Server.dll creates the NPC ship in its star system. When the ship enters a playe
 Content.dll selects an encounter for the zone. [[EncounterParameters::Spawn]] checks ship archetypes and density limits, prepares parameters for each ship in the formation and requests either a space spawn or a dock launch.
 
 :::excerpt EncounterParameters::Spawn
-from: std::list<CContentNpcShipParams> blocks;
+from: std::list<ContentNpcShipParams> blocks;
 to: system->CreateNpcShips\(&blocks, 0, &ships\);
 :::
 

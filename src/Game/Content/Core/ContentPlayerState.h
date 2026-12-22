@@ -106,7 +106,7 @@ public:
 };
 
 // Directives stays empty for a player.
-struct CContentPlayerShipParams : public CContentShipParams
+struct ContentPlayerShipParams : public ContentShipParams
 {
     unsigned int ShipID = 0;
 };
@@ -118,7 +118,7 @@ class CContentPlayerShip : public CContentShipBase
 {
 public:
     // Starts the "PLAYER" state graph for the ship.
-    explicit CContentPlayerShip(CContentPlayerShipParams const* params);
+    explicit CContentPlayerShip(ContentPlayerShipParams const* params);
     ~CContentPlayerShip() override;
 
     // The player leaves the system through targetID.

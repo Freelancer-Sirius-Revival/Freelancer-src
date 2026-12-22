@@ -120,13 +120,13 @@ GcsEventType CGcsFidgetEvent::GetType() const
     return GCS_EVENT_FIDGET;
 }
 
-CGcsConversationManagerInstance::CGcsConversationManagerInstance()
+GcsConversationManagerInstance::GcsConversationManagerInstance()
 {
     g_GcsConversationManager = static_cast<CGcsConversationManager*>(this);
 }
 
 // Retail: 0x06eec4d0
-CGcsConversationManagerInstance::~CGcsConversationManagerInstance()
+GcsConversationManagerInstance::~GcsConversationManagerInstance()
 {
     g_GcsConversationManager = nullptr;
 }

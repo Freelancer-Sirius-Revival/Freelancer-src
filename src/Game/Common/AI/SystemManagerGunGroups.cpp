@@ -451,7 +451,7 @@ void SystemManagerGunGroupManager::ScanAutoTurretTargets(float dt)
 
     if ((selfRecord->GetFlags() & OBJ_SHIP_MASK) != 0)
         return;
-    sys->Targeting.SetAttackState(anyHostile ? CTargetManager::ATTACK_STATE_ENGAGED : CTargetManager::ATTACK_STATE_COMBAT_OVER);
+    sys->Targeting.SetAttackState(anyHostile ? TargetManager::ATTACK_STATE_ENGAGED : TargetManager::ATTACK_STATE_COMBAT_OVER);
 }
 
 // Helpers local to this file.

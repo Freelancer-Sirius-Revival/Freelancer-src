@@ -294,20 +294,20 @@ namespace
 
 CRandomMissionGenerator* g_RandomMissionGenerator = nullptr;
 
-CRmGeneratorRegistration::CRmGeneratorRegistration(CRandomMissionGenerator* generator)
+RmGeneratorRegistration::RmGeneratorRegistration(CRandomMissionGenerator* generator)
 {
     g_RandomMissionGenerator = generator;
 }
 
 // Retail: 0x06f9fc10
-CRmGeneratorRegistration::~CRmGeneratorRegistration()
+RmGeneratorRegistration::~RmGeneratorRegistration()
 {
     g_RandomMissionGenerator = nullptr;
 }
 
 // Retail: 0x06f9d550
 CRandomMissionGenerator::CRandomMissionGenerator()
-    : CRmGeneratorRegistration(this)
+    : RmGeneratorRegistration(this)
     , m_Loaded(false)
     , m_Linked(false)
     , m_RootNodeID(0xffffffff)

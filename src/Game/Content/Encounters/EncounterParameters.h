@@ -14,7 +14,7 @@
 #include <vector>
 
 class INIReader;
-struct CContentNpcShipParams;
+struct ContentNpcShipParams;
 struct DensityRestriction;
 struct CGuideDesc;
 struct NpcShipArch;
@@ -183,15 +183,15 @@ public:
     // is no place for it.
     void SpawnFormation(SpawnRequest const* request, SpawnPlan* plan,
                         EncounterFormation* formation,
-                        std::list<CContentNpcShipParams>* blocks);
+                        std::list<ContentNpcShipParams>* blocks);
     // Appends the parameters of each ship. The number of ships of a line is drawn between its
     // MinCount and MaxCount.
     void BuildFormationBlocks(EncounterFormation const* formation,
-                              std::list<CContentNpcShipParams>* blocks, SystemZone* zone,
+                              std::list<ContentNpcShipParams>* blocks, SystemZone* zone,
                               unsigned int controllerID);
 };
 // All ships get a name and a reputation of the formation's faction.
-void __cdecl NameFormationBlocks(std::list<CContentNpcShipParams>* blocks,
+void __cdecl NameFormationBlocks(std::list<ContentNpcShipParams>* blocks,
                                  EncounterFormation const* formation);
 
 // An encounter line of a zone.

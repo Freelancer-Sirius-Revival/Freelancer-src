@@ -742,13 +742,13 @@ namespace
     // The escorts of a trader carry the same goods as their leader. GenerateCargo has already
     // filled the leader, so the loop starts at the second ship: with a second CargoDesc the
     // server would create two pods for a hardpoint and later use one that is deleted.
-    void GenerateFormationCargo(std::list<CContentNpcShipParams>* blocks)
+    void GenerateFormationCargo(std::list<ContentNpcShipParams>* blocks)
     {
         std::vector<CargoPick> cargo;
         GenerateCargo(&blocks->front(), &cargo);
         if (cargo.empty())
             return;
-        std::list<CContentNpcShipParams>::iterator block = blocks->begin();
+        std::list<ContentNpcShipParams>::iterator block = blocks->begin();
         for (++block; block != blocks->end(); ++block)
         {
             if (!Contains(block->ClassIDs, CreateID("class_freighter")) &&
@@ -768,7 +768,7 @@ namespace
 int EncounterParameters::CreateFormationShips(SpawnRequest const* request,
                                               EncounterFormation* formation)
 {
-    std::list<CContentNpcShipParams> blocks;
+    std::list<ContentNpcShipParams> blocks;
     std::list<CContentNpcShip*> ships;
     SpawnPlan plan;
     SpawnFormation(request, &plan, formation, &blocks);
@@ -941,7 +941,7 @@ bool EncounterParameters::CheckDensityRestrictions(SpaceObjPlacement const* plac
 // Retail: 0x06ef4eb0
 void EncounterParameters::SpawnFormation(SpawnRequest const* request, SpawnPlan* plan,
                                           EncounterFormation* formation,
-                                          std::list<CContentNpcShipParams>* blocks)
+                                          std::list<ContentNpcShipParams>* blocks)
 {
     CSystemInfo* system = FindSystemInfo(&m_SystemID);
     SystemZone* zone = system->FindZone(m_ZoneID);
@@ -985,7 +985,7 @@ void EncounterParameters::SpawnFormation(SpawnRequest const* request, SpawnPlan*
 
     NameFormationBlocks(blocks, formation);
     SetLeaderGuideTargets(system, plan, &blocks->front());
-    CContentNpcShipParams& leader = blocks->front();
+    ContentNpcShipParams& leader = blocks->front();
     // BuildFormationBlocks gives the leader a CGuideDesc.
     CGuideDesc* desc = static_cast<CGuideDesc*>(leader.GuideDesc.Pointer);
     if (desc != nullptr)
@@ -1030,21 +1030,21 @@ void EncounterParameters::SpawnFormation(SpawnRequest const* request, SpawnPlan*
         PlaceFormationBlocks(blocks, layout, &placement);
     }
 
-    for (CContentNpcShipParams& block : *blocks)
+    for (ContentNpcShipParams& block : *blocks)
         SpacePopClampBlockAttitudes(request->PlayerShip, &block);
 }
 
 // Only the first ship of the first line has a guide.
 // Retail: 0x06ef4780
 void EncounterParameters::BuildFormationBlocks(EncounterFormation const* formation,
-                                               std::list<CContentNpcShipParams>* blocks,
+                                               std::list<ContentNpcShipParams>* blocks,
                                                SystemZone* zone, unsigned int controllerID)
 {
     int lineIndex = 0;
     for (std::vector<EncounterShip>::const_iterator line = formation->Ships.begin();
          line != formation->Ships.end(); ++line, ++lineIndex)
     {
-        CContentNpcShipParams params;
+        ContentNpcShipParams params;
         params.ControllerID = controllerID;
         CGuideDesc* desc = new CGuideDesc();
         params.GuideDesc = desc;
@@ -1085,12 +1085,12 @@ void EncounterParameters::BuildFormationBlocks(EncounterFormation const* formati
 
 // The escorts get the designation of their leader.
 // Retail: 0x06ef4cf0
-void __cdecl NameFormationBlocks(std::list<CContentNpcShipParams>* blocks,
+void __cdecl NameFormationBlocks(std::list<ContentNpcShipParams>* blocks,
                                  EncounterFormation const* formation)
 {
     NpcNameRequest request(blocks->front().GuideDesc->Type, (int)blocks->size(),
                             0, 0, 0);
-    for (std::list<CContentNpcShipParams>::iterator block = blocks->begin(); block != blocks->end(); ++block)
+    for (std::list<ContentNpcShipParams>::iterator block = blocks->begin(); block != blocks->end(); ++block)
     {
         request.RankLevel = block->Level;
         request.ShipArchID = block->ShipArchID;

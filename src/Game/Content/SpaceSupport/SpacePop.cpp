@@ -572,7 +572,7 @@ namespace
 // Without the attack clamp it does this only for a player in a mission area.
 // Retail: 0x06f5a5d0
 void __cdecl SpacePopClampBlockAttitudes(CContentPlayerShip* playerShip,
-                                         CContentNpcShipParams const* params)
+                                         ContentNpcShipParams const* params)
 {
     if (!g_SpacePopAttackClamp)
     {

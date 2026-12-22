@@ -16,7 +16,7 @@ symbols:
   - CBuzzBehavior::RecomputeApproach
   - GetPilotPersonality
   - IBehaviorManager::DrawWeightedBehavior
-  - CTargetManager::UpdateAttackTargetOverride
+  - TargetManager::UpdateAttackTargetOverride
   - ResetFormationState
 ---
 
@@ -160,7 +160,7 @@ recipe: tools/harnesses/fl_probe/scenarios/scene_pilot_graphs.ini
 
 | Priority | Effect |
 | --- | --- |
-| `ALWAYS_EXECUTE` (0) | The 3-second check polls the current behaviour only for `DONE`. The ship re-evaluates only from `Idle` or when the behaviour reports `FINISHED` or `ABORTED`, and the damage and missile interrupts do not apply. [[CTargetManager::UpdateAttackTargetOverride]] selects no new target while the order is not `Delay` or `Idle`. |
+| `ALWAYS_EXECUTE` (0) | The 3-second check polls the current behaviour only for `DONE`. The ship re-evaluates only from `Idle` or when the behaviour reports `FINISHED` or `ABORTED`, and the damage and missile interrupts do not apply. [[TargetManager::UpdateAttackTargetOverride]] selects no new target while the order is not `Delay` or `Idle`. |
 | `NORMAL` (1) | Regular re-evaluation. In the `FIGHTER` leader `Goto` row, `Buzz` has 0.20 and the order replaces the `Goto` weight 0.05 with 0.001. |
 
 With `NORMAL`, if only `Buzz` and `Goto` are ready, [[IBehaviorManager::DrawWeightedBehavior]] selects `Buzz` with a probability of `0.20 / (0.20 + 0.001)`, about 99.5%. `Goto` reports `RUNNING`, so the choice happens at the next 3-second check and the ship can keep its route for up to 3 seconds after it selects the player as its target.
@@ -209,7 +209,7 @@ Ships that receive the same list form no formation. In `DATA/MISSIONS/M01A/m01a.
 
 [[ResetFormationState]] gives each follower the `ESCORT` table of its graph and the leader the `LEADER` table. In the `FIGHTER` escort `Goto` row, only `Flee` and `Loot` have nonzero weights (0.05 each), so a fighter escort in `Goto` does not start `Buzz`, while the same ship as a leader can (0.20).
 
-A follower takes its target from the leader. When the leader runs an `ALWAYS_EXECUTE` order, [[CTargetManager::UpdateAttackTargetOverride]] clears the follower's target, so the whole formation stays on the leader's route. With `wait_for_leader_target = true` in the pilot's `[JobBlock]`, a follower selects no target until the leader has one.
+A follower takes its target from the leader. When the leader runs an `ALWAYS_EXECUTE` order, [[TargetManager::UpdateAttackTargetOverride]] clears the follower's target, so the whole formation stays on the leader's route. With `wait_for_leader_target = true` in the pilot's `[JobBlock]`, a follower selects no target until the leader has one.
 
 ## Pilot personality blocks of the Buzz manoeuvre
 

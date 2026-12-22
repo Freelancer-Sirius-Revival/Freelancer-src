@@ -48,13 +48,13 @@ void Server_FLS1Transform(char* data, int length)
 }
 
 // Retail: 0x06d4eac0
-CSaveGame::CSaveGame()
+SaveFile::SaveFile()
     : File(nullptr), Contents()
 {
 }
 
 // Retail: 0x06d4eae0
-void CSaveGame::CloseFile()
+void SaveFile::CloseFile()
 {
     if (File != nullptr)
     {
@@ -65,7 +65,7 @@ void CSaveGame::CloseFile()
 
 // In text mode fewer bytes are read than the file has, because CRLF becomes LF.
 // Retail: 0x06d48960
-void CSaveGame::ReadTail(long offset)
+void SaveFile::ReadTail(long offset)
 {
     fseek(File, 0, SEEK_END);
     long const size = ftell(File) - offset;
@@ -76,14 +76,14 @@ void CSaveGame::ReadTail(long offset)
 }
 
 // Retail: 0x06d48b60
-void CSaveGame::Encode()
+void SaveFile::Encode()
 {
     int const length = (int)Contents.size();
     Server_FLS1Transform(&Contents[0], length);
 }
 
 CSaveGameWriter::CSaveGameWriter()
-    : CSaveGame(), ISave(), m_Path()
+    : SaveFile(), ISave(), m_Path()
 {
 }
 

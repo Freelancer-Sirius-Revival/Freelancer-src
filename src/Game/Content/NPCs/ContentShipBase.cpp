@@ -15,7 +15,7 @@
 #include "Server/Pub.h"
 
 // Retail: 0x06f571a0
-CContentShipBase::CContentShipBase(CContentShipParams const* params)
+CContentShipBase::CContentShipBase(ContentShipParams const* params)
     : CContentSpaceObj(params)
     , m_ClassIDs(params->ClassIDs)
     , m_ShipArchID(params->ShipArchID)

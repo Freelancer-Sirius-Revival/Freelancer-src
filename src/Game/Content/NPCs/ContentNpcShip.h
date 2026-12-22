@@ -37,7 +37,7 @@ enum NpcCreationKind : unsigned int
     NPC_CREATION_ENCOUNTER = 2        // by an encounter
 };
 
-struct CContentNpcShipParams : public CContentShipParams
+struct ContentNpcShipParams : public ContentShipParams
 {
     bool ExcludeFromShipCount = false;
     unsigned int Loadout = 0;
@@ -62,26 +62,26 @@ struct CContentNpcShipParams : public CContentShipParams
     NpcCreationKind CreationType = NPC_CREATION_ENCOUNTER;
     int Level = 0;
 
-    CContentNpcShipParams();
-    CContentNpcShipParams(CContentNpcShipParams const& other) = default;
-    CContentNpcShipParams& operator=(CContentNpcShipParams const&) = delete;
-    ~CContentNpcShipParams();
+    ContentNpcShipParams();
+    ContentNpcShipParams(ContentNpcShipParams const& other) = default;
+    ContentNpcShipParams& operator=(ContentNpcShipParams const&) = delete;
+    ~ContentNpcShipParams();
 };
 
 // arch can be null. pilot replaces the pilot of the archetype, job its JobBlock; both can be
 // null.
-void __cdecl ApplyNpcShipArch(CContentNpcShipParams* params, NpcShipArch const* arch,
+void __cdecl ApplyNpcShipArch(ContentNpcShipParams* params, NpcShipArch const* arch,
                               IDString* pilot, IDString const* job);
 // False for an unknown archetype.
-bool __cdecl ApplyNpcShipArchByID(CContentNpcShipParams* params, unsigned int const* archID,
+bool __cdecl ApplyNpcShipArchByID(ContentNpcShipParams* params, unsigned int const* archID,
                                   IDString* pilot, IDString const* job);
 // Sets a costume and a voice of the faction. False for an unknown faction.
-bool __cdecl ApplyNpcShipFaction(unsigned int factionID, CostumeGender gender, CContentNpcShipParams* params);
+bool __cdecl ApplyNpcShipFaction(unsigned int factionID, CostumeGender gender, ContentNpcShipParams* params);
 
 class CContentNpcShip : public CContentShipBase, public pub::AI::CContentCallback
 {
 public:
-    explicit CContentNpcShip(CContentNpcShipParams const* params);
+    explicit CContentNpcShip(ContentNpcShipParams const* params);
     ~CContentNpcShip() override;
 
     bool IsNpcShip() override;

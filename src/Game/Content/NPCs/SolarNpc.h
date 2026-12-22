@@ -13,7 +13,7 @@
 class INIReader;
 
 // From an [Object] section.
-struct CSolarNpcDesc : public CCommReferrable, public CContentSpaceObjParams
+struct CSolarNpcDesc : public CCommReferrable, public ContentSpaceObjParams
 {
     int StateGraph = -1;                     // behavior
     pub::AI::Personality PilotPersonality;        // pilot

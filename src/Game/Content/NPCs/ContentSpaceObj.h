@@ -15,7 +15,7 @@ struct CContentPlayerStateBase;
 struct CContentBase;
 struct CSystemInfo;
 
-struct CContentSpaceObjParams
+struct ContentSpaceObjParams
 {
     CContentPlayerStateBase* ReputationHandle = nullptr;
     CContentBase* Base = nullptr;
@@ -24,11 +24,11 @@ struct CContentSpaceObjParams
     // -1 for the hit points of the archetype.
     int HitPoints = -1;
 
-    CContentSpaceObjParams();
+    ContentSpaceObjParams();
     // Releases ReputationHandle.
-    ~CContentSpaceObjParams();
-    CContentSpaceObjParams(CContentSpaceObjParams const& other);
-    CContentSpaceObjParams& operator=(CContentSpaceObjParams const&) = delete;
+    ~ContentSpaceObjParams();
+    ContentSpaceObjParams(ContentSpaceObjParams const& other);
+    ContentSpaceObjParams& operator=(ContentSpaceObjParams const&) = delete;
 };
 
 // How much a player has provoked an object. The slots belong to the ship of the player.
@@ -63,7 +63,7 @@ struct SpaceObjPlacement
 class CContentSpaceObj
 {
 public:
-    explicit CContentSpaceObj(CContentSpaceObjParams const* params);
+    explicit CContentSpaceObj(ContentSpaceObjParams const* params);
     virtual ~CContentSpaceObj();
 
     // Sends the first line that waits for key.

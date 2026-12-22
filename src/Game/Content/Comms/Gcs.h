@@ -403,14 +403,14 @@ struct GcsDelayedMessage
 
 // Sets g_GcsConversationManager before the members of the manager exist and clears it after
 // they are gone.
-class CGcsConversationManagerInstance
+class GcsConversationManagerInstance
 {
 public:
-    CGcsConversationManagerInstance();
-    ~CGcsConversationManagerInstance();
+    GcsConversationManagerInstance();
+    ~GcsConversationManagerInstance();
 };
 
-class CGcsConversationManager : public CGcsConversationManagerInstance
+class CGcsConversationManager : public GcsConversationManagerInstance
 {
 public:
     CGcsConversationManager();

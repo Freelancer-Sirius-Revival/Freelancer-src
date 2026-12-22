@@ -24,7 +24,7 @@
 class INIReader;
 class CContentNpcShip;
 class CContentPlayerShip;
-struct CContentNpcShipParams;
+struct ContentNpcShipParams;
 struct SpawnRequest;
 struct CSystemInfo;
 struct SystemZone;
@@ -153,11 +153,11 @@ public:
     bool IsNearPlayerTradeLaneSegment(Vector const* point, float const* radius);
     // With a dock target the ship waits in the launch queue. *outShip can then be null or
     // another ship, and the result is not 0 while ships wait. outShip is optional.
-    int CreateNpcShip(CContentNpcShipParams const* params, unsigned int dockTarget,
+    int CreateNpcShip(ContentNpcShipParams const* params, unsigned int dockTarget,
                       CContentNpcShip** outShip);
     // Stops at the first SpacePop ship with a result other than 0 and returns that result.
     // outShips is optional.
-    int CreateNpcShips(std::list<CContentNpcShipParams> const* paramsList,
+    int CreateNpcShips(std::list<ContentNpcShipParams> const* paramsList,
                        unsigned int dockTarget, std::list<CContentNpcShip*>* outShips);
     // The ship arrives through the jump object gateID.
     void AddJumpingInSpaceObj(CContentSpaceObj* object, unsigned int gateID);

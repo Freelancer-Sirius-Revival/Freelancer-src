@@ -10,7 +10,7 @@
 #include <vector>
 
 class CContentPlayerShip;
-struct CContentNpcShipParams;
+struct ContentNpcShipParams;
 struct CSystemInfo;
 struct SystemZone;
 
@@ -94,7 +94,7 @@ void __cdecl SpacePopClearExclusionSpheres();
 // just above hostile. When g_SpacePopAttackClamp is off, only for a player with
 // PLAYER_FLAG_MISSION_AREA.
 void __cdecl SpacePopClampBlockAttitudes(CContentPlayerShip* playerShip,
-                                         CContentNpcShipParams const* params);
+                                         ContentNpcShipParams const* params);
 // outAtShip: the zones at the position that have a patrol path, and the smallest zone without
 // one at a random place of the list. outNear and outAhead: the population_additive zones near
 // the position and in view. When a zone at the position has density 0, *outBlocked is true and

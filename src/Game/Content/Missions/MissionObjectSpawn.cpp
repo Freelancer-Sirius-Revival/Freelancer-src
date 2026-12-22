@@ -30,7 +30,7 @@ namespace
 {
     // A random name uses the first gender the voice has; without one the faction chooses.
     void SetMissionNpcName(CMissionShip const& ship, MsnNpc const& npc, NpcNameParams& name,
-                           CContentNpcShipParams& params)
+                           ContentNpcShipParams& params)
     {
         if (ship.RandomName)
         {
@@ -59,7 +59,7 @@ namespace
 
     // A costume without a head is replaced by one of the faction. The voice is replaced
     // separately.
-    void SetMissionNpcAppearance(MsnNpc const& npc, CostumeGender gender, CContentNpcShipParams& params)
+    void SetMissionNpcAppearance(MsnNpc const& npc, CostumeGender gender, ContentNpcShipParams& params)
     {
         params.Voice = npc.Voice;
         params.CommCostume.CopyFrom(&npc.Appearance);
@@ -137,7 +137,7 @@ void CMissionObject::ResolveShipPlacement(MissionShipGroup const& group, float r
 }
 
 // init_metabehavior replaces init_objectives.
-void CMissionObject::SetInitialShipOrders(CMissionShip const& ship, CContentNpcShipParams& params)
+void CMissionObject::SetInitialShipOrders(CMissionShip const& ship, ContentNpcShipParams& params)
 {
     std::map<unsigned int, MissionDirectiveList>::iterator objectives = ObjLists.find(ship.InitObjectives.ID);
     if (objectives != ObjLists.end())
@@ -165,11 +165,11 @@ void CMissionObject::SpawnMissionShipGroup(MissionShipGroup* group)
     Transform formationOrigin;
     formationOrigin.rotation = group->Orientation;
     formationOrigin.translation = group->Position;
-    std::list<CContentNpcShipParams> blocks;
+    std::list<ContentNpcShipParams> blocks;
     for (CMissionShip const& ship : group->Ships)
     {
-        blocks.push_back(CContentNpcShipParams());
-        CContentNpcShipParams& params = blocks.back();
+        blocks.push_back(ContentNpcShipParams());
+        ContentNpcShipParams& params = blocks.back();
         NpcNameParams name;
 
         std::map<unsigned int, MsnNpc>::iterator npcIt = MissionNpcs.find(ship.NpcID.ID);

@@ -49,7 +49,7 @@ namespace
     }
 } // namespace
 
-CRp9WindowGamma::CRp9WindowGamma()
+Rp9WindowGamma::Rp9WindowGamma()
     : m_Identity(true)
     , m_RampChanged(false)
     , m_Failed(false)
@@ -68,7 +68,7 @@ CRp9WindowGamma::CRp9WindowGamma()
 }
 
 // The ramp texture has 8 bits per channel. Channels that are not selected keep their ramp.
-void CRp9WindowGamma::SetRamp(const D3DGAMMARAMP& ramp, unsigned int channelMask)
+void Rp9WindowGamma::SetRamp(const D3DGAMMARAMP& ramp, unsigned int channelMask)
 {
     bool identity = true;
     for (int index = 0; index < RAMP_SIZE; ++index)
@@ -87,7 +87,7 @@ void CRp9WindowGamma::SetRamp(const D3DGAMMARAMP& ramp, unsigned int channelMask
     m_RampChanged = true;
 }
 
-void CRp9WindowGamma::Apply(IDirect3DDevice9* device)
+void Rp9WindowGamma::Apply(IDirect3DDevice9* device)
 {
     if (m_Identity || m_Failed || device == nullptr)
         return;
@@ -144,13 +144,13 @@ void CRp9WindowGamma::Apply(IDirect3DDevice9* device)
     backBuffer->Release();
 }
 
-void CRp9WindowGamma::ReleaseResetObjects()
+void Rp9WindowGamma::ReleaseResetObjects()
 {
     ReleaseObject(m_PictureCopy);
     ReleaseObject(m_SavedState);
 }
 
-void CRp9WindowGamma::ReleaseDeviceObjects()
+void Rp9WindowGamma::ReleaseDeviceObjects()
 {
     ReleaseResetObjects();
     ReleaseObject(m_Shader);
@@ -160,7 +160,7 @@ void CRp9WindowGamma::ReleaseDeviceObjects()
 
 // False when an object cannot be created; the gamma is then off. A pure device cannot restore its
 // states, so it gets no gamma.
-bool CRp9WindowGamma::CreateDeviceObjects(IDirect3DDevice9* device)
+bool Rp9WindowGamma::CreateDeviceObjects(IDirect3DDevice9* device)
 {
     if (m_Shader == nullptr)
     {
@@ -203,7 +203,7 @@ bool CRp9WindowGamma::CreateDeviceObjects(IDirect3DDevice9* device)
     return true;
 }
 
-bool CRp9WindowGamma::CreatePictureCopy(IDirect3DDevice9* device, const D3DSURFACE_DESC& backBuffer)
+bool Rp9WindowGamma::CreatePictureCopy(IDirect3DDevice9* device, const D3DSURFACE_DESC& backBuffer)
 {
     if (m_PictureCopy != nullptr)
     {
@@ -219,7 +219,7 @@ bool CRp9WindowGamma::CreatePictureCopy(IDirect3DDevice9* device, const D3DSURFA
 }
 
 // Tried again with the next frame when the lock fails.
-void CRp9WindowGamma::UploadRamp()
+void Rp9WindowGamma::UploadRamp()
 {
     D3DLOCKED_RECT locked;
     if (m_RampTexture->LockRect(0, &locked, nullptr, 0) < 0)
@@ -229,7 +229,7 @@ void CRp9WindowGamma::UploadRamp()
     m_RampChanged = false;
 }
 
-void CRp9WindowGamma::DrawPicture(IDirect3DDevice9* device, const D3DSURFACE_DESC& backBuffer)
+void Rp9WindowGamma::DrawPicture(IDirect3DDevice9* device, const D3DSURFACE_DESC& backBuffer)
 {
     device->SetVertexShader(nullptr);
     device->SetPixelShader(m_Shader);
@@ -271,7 +271,7 @@ void CRp9WindowGamma::DrawPicture(IDirect3DDevice9* device, const D3DSURFACE_DES
     device->DrawPrimitiveUP(D3DPT_TRIANGLESTRIP, 2, quad, sizeof(PictureVertex));
 }
 
-void CRp9WindowGamma::Disable(const char* what, HRESULT hr)
+void Rp9WindowGamma::Disable(const char* what, HRESULT hr)
 {
     m_Failed = true;
     ReleaseResetObjects();

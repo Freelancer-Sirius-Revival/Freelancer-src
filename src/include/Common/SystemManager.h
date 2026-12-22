@@ -7,7 +7,7 @@
 
 #include "Exports.h"
 #include "PubAI.h"
-// IObjInspectImpl.h includes this header right after CTargetManager, so CTargetManager is complete
+// IObjInspectImpl.h includes this header right after TargetManager, so TargetManager is complete
 // in any order of the includes.
 #include "IObjInspectImpl.h"
 #include "Common/IBehaviorManager.h"
@@ -583,7 +583,7 @@ public:
     SystemManagerTimerTable Timers;
     SystemManagerGunGroupManager GunGroups;
     FormationLeaderState FormationLeaders;
-    CTargetManager Targeting;
+    TargetManager Targeting;
     SystemManager* TractorOwner;
     BaseWatcher TractorTargetWatcher;
     unsigned short TractorEquipID;

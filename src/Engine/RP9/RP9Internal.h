@@ -540,7 +540,7 @@ private:
     // the index stream gave the D3D8 device (0 after create/reset, as D3D8's default).
     INT m_DeviceBaseVertex;
     // Draws the picture of a window through the gamma ramp (WindowGamma.h).
-    CRp9WindowGamma m_WindowGamma;
+    Rp9WindowGamma m_WindowGamma;
 };
 
 // The caches keep the Direct3D 8 numbers; only what is sent to the device is translated.

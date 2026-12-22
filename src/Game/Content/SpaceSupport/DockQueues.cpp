@@ -36,7 +36,7 @@ std::list<DockQueueEntry> g_DockWaitingShips;
 std::list<DockQueueEntry> g_DockingShips;
 std::vector<DockTerminal> g_DockTerminals;
 std::vector<DockTerminal> g_DockTerminalsApplied;
-std::map<unsigned int, std::list<CContentNpcShipParams>> g_DockLaunchQueues;
+std::map<unsigned int, std::list<ContentNpcShipParams>> g_DockLaunchQueues;
 
 float g_DockHostileAttitude = -0.6f;
 

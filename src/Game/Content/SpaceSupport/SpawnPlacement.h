@@ -10,7 +10,7 @@
 #include <list>
 #include <vector>
 
-struct CContentNpcShipParams;
+struct ContentNpcShipParams;
 struct SpawnPlan;
 struct SpawnRequest;
 struct CSystemInfo;
@@ -22,9 +22,9 @@ bool __cdecl PlaceSpawnFormation(SpawnRequest const* request, CSystemInfo* syste
                                  SystemZone* zone, double const* zoneCreationDistance,
                                  ArrivalFlags methods, SpawnPlan* plan,
                                  unsigned int const* faction,
-                                 std::list<CContentNpcShipParams>* blocks);
+                                 std::list<ContentNpcShipParams>* blocks);
 
 // Gives the guide of the leader its two trade targets. The leader must have a guide description
 // (a CGuideDesc).
 void __cdecl SetLeaderGuideTargets(CSystemInfo* system, SpawnPlan* plan,
-                                   CContentNpcShipParams* leader);
+                                   ContentNpcShipParams* leader);

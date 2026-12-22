@@ -203,7 +203,7 @@ void CLootBehavior::OnDisengage()
 int CLootBehavior::OnEvaluateReadiness(float elapsedTime)
 {
     (void)elapsedTime;
-    if (m_HasTractor && m_SysMgr->Targeting.GetAttackState() == CTargetManager::ATTACK_STATE_COMBAT_OVER)
+    if (m_HasTractor && m_SysMgr->Targeting.GetAttackState() == TargetManager::ATTACK_STATE_COMBAT_OVER)
     {
         if (WatchedObject(m_TargetWatcher) == nullptr)
             (void)AcquireLootTarget();

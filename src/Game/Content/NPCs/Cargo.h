@@ -11,7 +11,7 @@
 #include <vector>
 
 struct BaseCommodity;
-struct CContentNpcShipParams;
+struct ContentNpcShipParams;
 struct EncounterShip;
 struct NpcShipArch;
 struct CSystemInfo;
@@ -47,7 +47,7 @@ CargoPick const* __cdecl PickWeightedCargo(std::vector<CargoPick> const* picks);
 
 // For ships with a CGuideDesc: draws the good the ship trades between its two bases, writes it to
 // the guide and fills the hold of the ship with it.
-void __cdecl GenerateCargo(CContentNpcShipParams* params, std::vector<CargoPick>* out);
+void __cdecl GenerateCargo(ContentNpcShipParams* params, std::vector<CargoPick>* out);
 
 enum FeelingMask : unsigned int
 {

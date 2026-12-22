@@ -64,7 +64,7 @@ namespace
 // The zones within ZONE_PROBE_RADIUS. outLevels gets two levels from 0 to 3, and 1 for a nebula.
 // Returns 0 in a zone with damage.
 // Retail: 0x062ed670
-int CTargetManager::QueryZonePropertyLevels(IObjInspect const* probeSrc, int* outLevels)
+int TargetManager::QueryZonePropertyLevels(IObjInspect const* probeSrc, int* outLevels)
 {
     Vector const& pos = probeSrc->GetPosition();
 
@@ -96,7 +96,7 @@ int CTargetManager::QueryZonePropertyLevels(IObjInspect const* probeSrc, int* ou
 
 // Tells the content about the change. m_AnchorPosition is where the fight began.
 // Retail: 0x062ee280
-void CTargetManager::SetAttackState(int newState)
+void TargetManager::SetAttackState(int newState)
 {
     if (m_AttackState == newState)
     {
@@ -213,7 +213,7 @@ namespace
 } // namespace
 
 // Retail: 0x062ee5e0
-void CTargetManager::SetPlayerEnemyClamp(int minClamp, int maxClamp)
+void TargetManager::SetPlayerEnemyClamp(int minClamp, int maxClamp)
 {
     // Applies to all ships.
     s_TargetManagerEnemyClampMin = minClamp;
@@ -221,7 +221,7 @@ void CTargetManager::SetPlayerEnemyClamp(int minClamp, int maxClamp)
 }
 
 // Retail: 0x062eec10
-bool CTargetManager::SubmitForcedTarget(unsigned int targetID)
+bool TargetManager::SubmitForcedTarget(unsigned int targetID)
 {
     int const count = m_NumForcedTargets;
     if (count >= MAX_FORCED_TARGETS)
@@ -237,7 +237,7 @@ bool CTargetManager::SubmitForcedTarget(unsigned int targetID)
 }
 
 // Retail: 0x062eec50
-bool CTargetManager::RemoveForcedTarget(unsigned int targetID)
+bool TargetManager::RemoveForcedTarget(unsigned int targetID)
 {
     int const count = m_NumForcedTargets;
     int index = 0;
@@ -255,7 +255,7 @@ bool CTargetManager::RemoveForcedTarget(unsigned int targetID)
 }
 
 // Retail: 0x062ed620
-bool CTargetManager::Attach(SystemManager* newOwner)
+bool TargetManager::Attach(SystemManager* newOwner)
 {
     if (newOwner == nullptr)
         return false;
@@ -278,7 +278,7 @@ bool CTargetManager::Attach(SystemManager* newOwner)
 
 // Ends the wait after a fight that has drifted too far.
 // Retail: 0x062ed740
-void CTargetManager::UpdateCommitTimer(float dt)
+void TargetManager::UpdateCommitTimer(float dt)
 {
     if (!m_Committed)
         return;
@@ -295,7 +295,7 @@ void CTargetManager::UpdateCommitTimer(float dt)
 }
 
 // Retail: 0x062ed5a0
-IObjRW* CTargetManager::GetTarget() const
+IObjRW* TargetManager::GetTarget() const
 {
     IObjRW* target = nullptr;
     IObjRW* const obj = m_Owner->OwnerObject();
@@ -304,7 +304,7 @@ IObjRW* CTargetManager::GetTarget() const
 }
 
 // Retail: 0x062ed5e0
-unsigned short CTargetManager::GetSubTarget() const
+unsigned short TargetManager::GetSubTarget() const
 {
     unsigned short subTarget = SUBOBJ_ID_NONE;
     IObjRW* const obj = m_Owner->OwnerObject();
@@ -314,7 +314,7 @@ unsigned short CTargetManager::GetSubTarget() const
 
 // The part of the hostile objects in the whole toughness. The ship itself counts as friendly.
 // Retail: 0x062ee390
-double CTargetManager::GetHostilePowerRatio()
+double TargetManager::GetHostilePowerRatio()
 {
     float hostile = 0.0f;
 
@@ -362,7 +362,7 @@ double CTargetManager::GetHostilePowerRatio()
 }
 
 // Retail: 0x062eeb70
-pub::AI::ScanResponse CTargetManager::GetScanResponse()
+pub::AI::ScanResponse TargetManager::GetScanResponse()
 {
     GetAITargetList(m_Owner)->ResetAITargetList();
 
@@ -405,7 +405,7 @@ namespace
 
 // The range is not tested here.
 // Retail: 0x062ee530
-bool CTargetManager::MatchesAttackOrder(AITarget* candidate)
+bool TargetManager::MatchesAttackOrder(AITarget* candidate)
 {
     // The list must end with ATTACK_CLASS_END.
     pub::AI::Personality::JobStruct::AttackPreference const* const records =
@@ -469,7 +469,7 @@ namespace
 // first, then stickyTarget, then a random match. Players with more enemies than the maximum only
 // count if there is nobody else.
 // Retail: 0x062ee600
-AITarget* CTargetManager::SelectAttackCandidate(
+AITarget* TargetManager::SelectAttackCandidate(
     AITarget** candidates, int candidateCount, IObjRW const* stickyTarget, int* outWeaponFlags)
 {
     int const ENEMY_CLAMP_MIN = s_TargetManagerEnemyClampMin;
@@ -574,7 +574,7 @@ namespace
 
 // Looks for a new target, or takes the one of the leader.
 // Retail: 0x062ed780
-void CTargetManager::UpdateAttackTargetOverride()
+void TargetManager::UpdateAttackTargetOverride()
 {
     SystemManager* const sys = m_Owner;
     IBehaviorManager* behaviorMgr = sys->Owner;
@@ -653,7 +653,7 @@ void CTargetManager::UpdateAttackTargetOverride()
 }
 
 // Ends the fight if the ship is too far away from the place where it began.
-bool CTargetManager::EndCombatOnDrift(Vector const& selfPos)
+bool TargetManager::EndCombatOnDrift(Vector const& selfPos)
 {
     if (m_AttackState != ATTACK_STATE_ENGAGED)
         return false;
@@ -677,7 +677,7 @@ bool CTargetManager::EndCombatOnDrift(Vector const& selfPos)
     return true;
 }
 
-bool CTargetManager::IsInTargetableZoneTier(IObjInspect const* object)
+bool TargetManager::IsInTargetableZoneTier(IObjInspect const* object)
 {
     int ambientFlags[3] = { 0, 0, 0 };
     if (QueryZonePropertyLevels(object, ambientFlags) == 0)
@@ -687,7 +687,7 @@ bool CTargetManager::IsInTargetableZoneTier(IObjInspect const* object)
 
 // Returns the highest attitude that still counts as hostile. It is lower if a completely hostile
 // object is near.
-float CTargetManager::CountHostileNeighbours(std::vector<AITarget>& targets, Vector const& selfPos)
+float TargetManager::CountHostileNeighbours(std::vector<AITarget>& targets, Vector const& selfPos)
 {
     float hostileThreshold = HOSTILE_ATTITUDE;
     double const proximityLimit = TargetingRangeLimit(m_Owner->PersonalityData.JobParams.RangeThreshold);
@@ -724,7 +724,7 @@ float CTargetManager::CountHostileNeighbours(std::vector<AITarget>& targets, Vec
     return hostileThreshold;
 }
 
-bool CTargetManager::IsAggressionAboveThreshold()
+bool TargetManager::IsAggressionAboveThreshold()
 {
     float const aggressionThreshold = pub::AI::Personality::GetToughnessRatio(
         m_Owner->PersonalityData.JobParams.SceneToughnessThreshold);
@@ -735,8 +735,8 @@ bool CTargetManager::IsAggressionAboveThreshold()
 }
 
 // Returns at most ATTACK_CANDIDATE_CAPACITY candidates.
-int CTargetManager::GatherAttackCandidates(std::vector<AITarget>& targets, CandidateScan const& scan,
-                                           AITarget** slots)
+int TargetManager::GatherAttackCandidates(std::vector<AITarget>& targets, CandidateScan const& scan,
+                                          AITarget** slots)
 {
     // While the ship has to return to its user zone, targets outside of the zone count, too.
     Vector probeDirScratch = { 0.0f, 0.0f, 0.0f };
@@ -774,7 +774,7 @@ int CTargetManager::GatherAttackCandidates(std::vector<AITarget>& targets, Candi
     return matchCount;
 }
 
-bool CTargetManager::IsAttackCandidate(AITarget* cand, CandidateScan const& scan, bool skipContainmentTest)
+bool TargetManager::IsAttackCandidate(AITarget* cand, CandidateScan const& scan, bool skipContainmentTest)
 {
     pub::AI::Personality::JobStruct const& job = m_Owner->PersonalityData.JobParams;
 
@@ -844,8 +844,8 @@ bool CTargetManager::IsAttackCandidate(AITarget* cand, CandidateScan const& scan
 
 // With ForceAttackFormation the followers get the target too, or a follower takes the one of its
 // leader.
-void CTargetManager::EngageTarget(IObjInspect* selectedIface, int weaponFlags, bool followLeader,
-                                  IObjRW* leaderTarget)
+void TargetManager::EngageTarget(IObjInspect* selectedIface, int weaponFlags, bool followLeader,
+                                 IObjRW* leaderTarget)
 {
     m_AttackWeaponFlags = weaponFlags;
 
@@ -865,7 +865,7 @@ void CTargetManager::EngageTarget(IObjInspect* selectedIface, int weaponFlags, b
     ShareTargetWithFollowers(selectedIface);
 }
 
-void CTargetManager::FollowLeaderTarget(IObjRW* leaderTarget)
+void TargetManager::FollowLeaderTarget(IObjRW* leaderTarget)
 {
     IObjRW* ownerTarget = nullptr;
     m_Owner->OwnerObject()->GetTarget(ownerTarget);
@@ -877,7 +877,7 @@ void CTargetManager::FollowLeaderTarget(IObjRW* leaderTarget)
 }
 
 // Players among the followers keep their target.
-void CTargetManager::ShareTargetWithFollowers(IObjInspect* selectedIface)
+void TargetManager::ShareTargetWithFollowers(IObjInspect* selectedIface)
 {
     CShip* ownerShip = (CShip*)
         m_Owner->OwnerObject()->Cobject();
@@ -903,7 +903,7 @@ void CTargetManager::ShareTargetWithFollowers(IObjInspect* selectedIface)
 // False if the ship already has this target. If only the pointer differs, the result is true
 // without a change.
 // Retail: 0x062ee940
-bool CTargetManager::RetargetOwner(IObjRW* target, unsigned short subTarget)
+bool TargetManager::RetargetOwner(IObjRW* target, unsigned short subTarget)
 {
     IObjRW* current = nullptr;
     IObjRW* const ship = m_Owner->OwnerObject();

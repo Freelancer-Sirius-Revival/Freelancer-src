@@ -10,7 +10,7 @@ symbols:
   - CDPServer::HandleDPServerMsg
   - CDPServer::DispatchMsgs
   - CDPClientProxy
-  - CConnectionTable
+  - ConnectionTable
   - CRemoteClientProxy::OnConnect
   - CRemoteClientProxy::OnReceive
   - CRemoteClientProxy::OnDisconnect
@@ -32,7 +32,7 @@ This guide documents one multiplayer connection on `FLServer.exe`, from the Dire
 
 | Part | Code | Decomp difference |
 |---|---|---|
-| DirectPlay host, connect indication, player creation and removal | [[CDPServer::HandleDPServerMsg]], [[CDPServer::DispatchMsgs]], [[CDPClientProxy]] in `DALib.dll` | Limits on connections that have not logged in ([[CConnectionTable]], `[Connections]`) |
+| DirectPlay host, connect indication, player creation and removal | [[CDPServer::HandleDPServerMsg]], [[CDPServer::DispatchMsgs]], [[CDPClientProxy]] in `DALib.dll` | Limits on connections that have not logged in ([[ConnectionTable]], `[Connections]`) |
 | Client ID, packet decoding, disconnect | [[CRemoteClientProxy::OnConnect]], [[CRemoteClientProxy::OnReceive]], [[CClientImpl::DisconnectClient]] in `RemoteClient.dll` | Only `LOGIN` before an accepted login. [GA-202](../retail_bugs_fixed.md#ga-202): one report per disconnect, client ID free after the proxy is deleted |
 | Login, character list and selection | [[Server::IServerImpl::Login]], [[PlayerDB::Login]], [[PlayerData::LoginAccount]], [[Server::IServerImpl::CharacterSelect]] in `Server.dll` | [GA-203](../retail_bugs_fixed.md#ga-203): a bounded number of attempts to create `accounts.cfg` |
 | Logout and save | [[Server::IServerImpl::DisConnect]], [[PlayerDB::Logout]], [[PlayerData::AutoSave]] | [GA-212](../retail_bugs_fixed.md#ga-212): the save replaces the old file in one step |
@@ -47,7 +47,7 @@ Four modules keep state for one connection. The client ID that `RemoteClient.dll
 | Module | State | Created | Freed |
 |---|---|---|---|
 | DirectPlay (`dpnet.dll`) | The player and its DirectPlay player ID | when the connect completes | when the player is destroyed |
-| `DALib.dll` | A [[CDPClientProxy]]: DirectPlay player ID, send queue, link saturation. An entry in [[CConnectionTable]]: address, connect and creation time, logged-in flag | at the connect indication ([[CDPServer::HandleDPServerMsg]]) | when [[CDPServer::DispatchMsgs]] processes the destroyed player or the aborted connect |
+| `DALib.dll` | A [[CDPClientProxy]]: DirectPlay player ID, send queue, link saturation. An entry in [[ConnectionTable]]: address, connect and creation time, logged-in flag | at the connect indication ([[CDPServer::HandleDPServerMsg]]) | when [[CDPServer::DispatchMsgs]] processes the destroyed player or the aborted connect |
 | `RemoteClient.dll` | The proxy's client ID, `m_LoginAccepted`, `m_Refused`, `m_DisconnectReported`. Slot `clientID - 1` of the 128 proxy pointers in [[CClientImpl]] and the client count | when the player is created ([[CRemoteClientProxy::OnConnect]]) | in the proxy's destructor |
 | `Server.dll` | The [[PlayerData]] slot `g_Players[clientID]`, occupied while its `ClientID` is not 0 ([[PlayerDB::IsValid]]). The account's [[CAccount]] records the client ID of the logged-in connection. | at the login ([[PlayerData::LoginAccount]]) | at the logout ([[PlayerData::Teardown]]) |
 

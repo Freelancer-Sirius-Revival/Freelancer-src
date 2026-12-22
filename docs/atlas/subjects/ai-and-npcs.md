@@ -13,7 +13,7 @@ guides: [npc-ai, mission-scripting]
 - [[CGotoBehavior]]: flies to a point or object. Other behaviours can delegate navigation to it.
 - [[CDockBehavior]]: docking and trade lane entry.
 - [[SystemManager]]: shared targeting, gun groups, thrust and formation state.
-- [[CTargetManager]]: picks the attack target from the candidates.
+- [[TargetManager]]: picks the attack target from the candidates.
 - [[PathfindManager]]: tracks the route and obstacles for one ship.
 - [[pub::StateGraph::LoadFromFile]]: reads transition weights from `state_graph.db`.
 

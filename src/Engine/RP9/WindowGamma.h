@@ -6,10 +6,10 @@
 
 #include "SDK/D3D8Min.h"
 
-class CRp9WindowGamma
+class Rp9WindowGamma
 {
 public:
-    CRp9WindowGamma();
+    Rp9WindowGamma();
 
     // A ramp that changes nothing turns the pass off.
     void SetRamp(const D3DGAMMARAMP& ramp, unsigned int channelMask);

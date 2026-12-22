@@ -111,7 +111,7 @@ bool SystemManagerGunGroupManager::FireAutoTurrets()
     if (m_Enabled == 0)
         return false;
     SystemManager* const sys = m_Owner;
-    if (sys->Targeting.GetAttackState() != CTargetManager::ATTACK_STATE_ENGAGED)
+    if (sys->Targeting.GetAttackState() != TargetManager::ATTACK_STATE_ENGAGED)
         return false;
 
     // A player's turrets have no spread.

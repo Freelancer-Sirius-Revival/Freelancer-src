@@ -717,10 +717,10 @@ bool CSystemInfo::IsNearPlayerTradeLaneSegment(Vector const* point, float const*
 
 // At a dock the ship waits in the launch queue.
 // Retail: 0x06f732e0
-int CSystemInfo::CreateNpcShip(CContentNpcShipParams const* params, unsigned int dockTarget,
+int CSystemInfo::CreateNpcShip(ContentNpcShipParams const* params, unsigned int dockTarget,
                                CContentNpcShip** outShip)
 {
-    CContentNpcShipParams copy(*params);
+    ContentNpcShipParams copy(*params);
     copy.System = this;
 
     if (IsSetID(dockTarget))
@@ -740,11 +740,11 @@ int CSystemInfo::CreateNpcShip(CContentNpcShipParams const* params, unsigned int
 }
 
 // Retail: 0x06f73810
-int CSystemInfo::CreateNpcShips(std::list<CContentNpcShipParams> const* paramsList,
+int CSystemInfo::CreateNpcShips(std::list<ContentNpcShipParams> const* paramsList,
                                 unsigned int dockTarget, std::list<CContentNpcShip*>* outShips)
 {
     CContentNpcShip* ship = nullptr;
-    for (CContentNpcShipParams const& params : *paramsList)
+    for (ContentNpcShipParams const& params : *paramsList)
     {
         int const result = CreateNpcShip(&params, dockTarget, &ship);
         // Only SpacePop gives up after a failed ship.

@@ -33,7 +33,7 @@ namespace
 } // namespace
 
 // Retail: 0x06f33500
-CContentNpcShipParams::CContentNpcShipParams()
+ContentNpcShipParams::ContentNpcShipParams()
 {
     Pilot.Clear();
     Position = {0.0f, 0.0f, 0.0f};
@@ -46,10 +46,10 @@ CContentNpcShipParams::CContentNpcShipParams()
 }
 
 // Retail: 0x06ef4bb0
-CContentNpcShipParams::~CContentNpcShipParams() = default;
+ContentNpcShipParams::~ContentNpcShipParams() = default;
 
 // Retail: 0x06f348f0
-void __cdecl ApplyNpcShipArch(CContentNpcShipParams* params, NpcShipArch const* arch,
+void __cdecl ApplyNpcShipArch(ContentNpcShipParams* params, NpcShipArch const* arch,
                               IDString* pilot, IDString const* job)
 {
     if (arch == nullptr)
@@ -94,7 +94,7 @@ void __cdecl ApplyNpcShipArch(CContentNpcShipParams* params, NpcShipArch const* 
 }
 
 // Retail: 0x06f34a40
-bool __cdecl ApplyNpcShipArchByID(CContentNpcShipParams* params, unsigned int const* archID,
+bool __cdecl ApplyNpcShipArchByID(ContentNpcShipParams* params, unsigned int const* archID,
                                   IDString* pilot, IDString const* job)
 {
     NpcShipArch* arch = FindNpcShipArch(archID, &g_NpcShipArchs);
@@ -103,7 +103,7 @@ bool __cdecl ApplyNpcShipArchByID(CContentNpcShipParams* params, unsigned int co
 }
 
 // Retail: 0x06f34a80
-bool __cdecl ApplyNpcShipFaction(unsigned int factionID, CostumeGender gender, CContentNpcShipParams* params)
+bool __cdecl ApplyNpcShipFaction(unsigned int factionID, CostumeGender gender, ContentNpcShipParams* params)
 {
     CFactionProps* factionProps = GetFactionProps(&factionID);
     if (factionProps == nullptr)
@@ -116,7 +116,7 @@ bool __cdecl ApplyNpcShipFaction(unsigned int factionID, CostumeGender gender, C
 
 // The server ship must exist before the AI gets its callbacks. Directives come before the guide.
 // Retail: 0x06f336a0
-CContentNpcShip::CContentNpcShip(CContentNpcShipParams const* params)
+CContentNpcShip::CContentNpcShip(ContentNpcShipParams const* params)
     : CContentShipBase(params)
     , m_CreationKind(params->CreationType)
     , Longevity(params->Longevity)

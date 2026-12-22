@@ -215,12 +215,12 @@ bool CRandEncParams::SpawnFormation(Transform const* placement, int count,
         formation.Count = count;
     }
 
-    std::list<CContentNpcShipParams> blocks;
+    std::list<ContentNpcShipParams> blocks;
     ShipsSpawned += formation.Count;
     bool const noDockTarget = !IsSetID(formationDockTarget);
     for (int index = 0; index < formation.Count; ++index)
     {
-        CContentNpcShipParams params;
+        ContentNpcShipParams params;
         NpcNameParams unusedName;
         if (names == nullptr)
         {
@@ -615,7 +615,7 @@ namespace
 
     // The guide of the leader is a patrol along the path. wanderZone must stay valid as long as
     // the guide.
-    void GivePatrolGuide(CContentNpcShipParams* leader, SpawnPlan const* plan,
+    void GivePatrolGuide(ContentNpcShipParams* leader, SpawnPlan const* plan,
                          unsigned int* wanderZone)
     {
         CGuideDesc* const desc = new CGuideDesc(GUIDE_TYPE_PATROL_PATH, nullptr);
@@ -808,10 +808,10 @@ bool CRandEncTLParams::SpawnLaneFormation(Transform const* placement, int count,
     }
     formation.Count = count;
 
-    std::list<CContentNpcShipParams> blocks;
+    std::list<ContentNpcShipParams> blocks;
     for (int index = 0; index < formation.Count; ++index)
     {
-        CContentNpcShipParams params;
+        ContentNpcShipParams params;
         NpcNameParams unusedName;
 
         if (names == nullptr)
@@ -890,7 +890,7 @@ bool CRandEncTLParams::SpawnLaneFormation(Transform const* placement, int count,
 
     SpawnPlan plan;
     PlanLanePatrol(&segments, path, &plan);
-    CContentNpcShipParams& leader = blocks.front();
+    ContentNpcShipParams& leader = blocks.front();
     GivePatrolGuide(&leader, &plan, &TargetZone->ZoneID);
 
     SetLeaderGuideTargets(System, &static_cast<CGuideDesc*>(leader.GuideDesc.Pointer)->Plan,

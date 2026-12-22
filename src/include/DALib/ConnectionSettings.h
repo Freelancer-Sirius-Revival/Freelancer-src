@@ -9,24 +9,24 @@
 
 #pragma once
 
-class CConnectionSettings
+class ConnectionSettings
 {
 public:
     // Seconds a pending connection has from the server's answer to its connect (DirectPlay has
     // created the player) to an accepted login; it is closed after that.
-    int m_LoginSeconds = 0;
+    int LoginSeconds = 0;
     // Pending connections of one address; a further connect from the address is refused.
-    int m_MaxPendingPerAddress = 0;
+    int MaxPendingPerAddress = 0;
     // Connections of one address, pending or logged in; a further connect is refused.
-    int m_MaxConnectionsPerAddress = 0;
+    int MaxConnectionsPerAddress = 0;
     // Pending connections of all addresses. A connect at the limit is accepted, and the oldest
     // pending connection of the address with the most pending connections is closed.
-    int m_MaxPending = 0;
-    // Connections of one address closed by m_LoginSeconds within 60 seconds that block the
+    int MaxPending = 0;
+    // Connections of one address closed by LoginSeconds within 60 seconds that block the
     // address.
-    int m_BlockAfterTimeouts = 0;
+    int BlockAfterTimeouts = 0;
     // Seconds the connects of a blocked address are refused.
-    int m_BlockSeconds = 0;
+    int BlockSeconds = 0;
     // DirectPlay's fast-signed session (DPNSESSION_FAST_SIGNED).
-    bool m_SignedSession = false;
+    bool SignedSession = false;
 };

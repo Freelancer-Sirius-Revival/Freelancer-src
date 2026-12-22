@@ -431,7 +431,7 @@ CargoPick const* __cdecl PickWeightedCargo(std::vector<CargoPick> const* picks)
 // Only the good for the outbound trip fills the hold; the guide keeps the one for the way back.
 // When the markets of the two bases give nothing, any good of the faction is taken.
 // Retail: 0x06f36050
-void __cdecl GenerateCargo(CContentNpcShipParams* params, std::vector<CargoPick>* out)
+void __cdecl GenerateCargo(ContentNpcShipParams* params, std::vector<CargoPick>* out)
 {
     out->clear();
     CGuideDesc* const desc = static_cast<CGuideDesc*>(params->GuideDesc.Pointer);

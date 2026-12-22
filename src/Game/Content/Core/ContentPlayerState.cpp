@@ -109,7 +109,7 @@ CContentPlayerState::CContentPlayerState(unsigned int playerID)
 }
 
 // Retail: 0x06f471d0
-CContentPlayerShip::CContentPlayerShip(CContentPlayerShipParams const* params)
+CContentPlayerShip::CContentPlayerShip(ContentPlayerShipParams const* params)
     : CContentShipBase(params)
 {
     SpaceObjID = params->ShipID;

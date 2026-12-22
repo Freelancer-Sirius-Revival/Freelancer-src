@@ -1002,7 +1002,7 @@ void IBehaviorManager::ReapplyCommandedDirection()
 // Reports only a change.
 void IBehaviorManager::ReportScanState()
 {
-    bool scanState = (m_Sys->Targeting.GetAttackState() == CTargetManager::ATTACK_STATE_COMBAT_OVER) && (m_CurrentBehaviorIndex == BEHAVIOR_GOTO)
+    bool scanState = (m_Sys->Targeting.GetAttackState() == TargetManager::ATTACK_STATE_COMBAT_OVER) && (m_CurrentBehaviorIndex == BEHAVIOR_GOTO)
                          && (m_DirectiveStorage.Kind == DIRECTIVE_INFO_CANCEL || m_DirectiveStorage.Priority == pub::AI::DIR_PRI_LOW);
     if (scanState != (m_ScanState != 0))
     {
@@ -1269,7 +1269,7 @@ bool IBehaviorManager::NotifyFollowEvent(Uint objectID1, Uint objectID2,
                                          pub::AI::CContentCallback::FollowStatusType status,
                                          float distance)
 {
-    if (m_Sys->Targeting.GetAttackState() == CTargetManager::ATTACK_STATE_ENGAGED || m_CurrentBehaviorIndex != BEHAVIOR_FOLLOW)
+    if (m_Sys->Targeting.GetAttackState() == TargetManager::ATTACK_STATE_ENGAGED || m_CurrentBehaviorIndex != BEHAVIOR_FOLLOW)
         return false;
     if (m_ContentCbPtr != nullptr)
     {
@@ -1284,7 +1284,7 @@ bool IBehaviorManager::NotifyTetherEvent(Uint objectID1, Uint objectID2,
                                          pub::AI::CContentCallback::TetherStatusType status,
                                          Vector const& position)
 {
-    if (m_Sys->Targeting.GetAttackState() == CTargetManager::ATTACK_STATE_ENGAGED)
+    if (m_Sys->Targeting.GetAttackState() == TargetManager::ATTACK_STATE_ENGAGED)
         return false;
     if (m_CurrentBehaviorIndex != BEHAVIOR_GOTO && m_CurrentBehaviorIndex != BEHAVIOR_DOCK)
         return false;
@@ -1300,7 +1300,7 @@ bool IBehaviorManager::NotifyTetherEvent(Uint objectID1, Uint objectID2,
 bool IBehaviorManager::NotifyGuideEvent(unsigned selfID, unsigned watchedID, int eventCode,
                                         float clearance, Vector const* point)
 {
-    if (m_Sys->Targeting.GetAttackState() == CTargetManager::ATTACK_STATE_ENGAGED || m_CurrentBehaviorIndex != BEHAVIOR_GUIDE)
+    if (m_Sys->Targeting.GetAttackState() == TargetManager::ATTACK_STATE_ENGAGED || m_CurrentBehaviorIndex != BEHAVIOR_GUIDE)
         return false;
 
     if (m_ContentCbPtr != nullptr)

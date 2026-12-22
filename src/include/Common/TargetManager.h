@@ -1,4 +1,4 @@
-// CTargetManager chooses what an AI ship attacks.
+// TargetManager chooses what an AI ship attacks.
 //
 // Retail: Common.dll, class TargetManager.
 
@@ -15,7 +15,7 @@ class SystemManager;
 struct AITarget;
 class PathfindManager;
 
-class CTargetManager  // retail: TargetManager
+class TargetManager
 {
 public:
     // False without a ship.

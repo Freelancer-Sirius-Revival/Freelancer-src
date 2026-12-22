@@ -1,4 +1,4 @@
-// CSaveGameWriter writes a save file, CSaveFileBuffer reads one. A save is plain text or an FLS1
+// CSaveGameWriter writes a save file, SaveFileBuffer reads one. A save is plain text or an FLS1
 // file.
 //
 // Retail: Server.dll, classes SaveGame and SaveGame_Writer.
@@ -12,9 +12,9 @@
 #include "Server/ISave.h"
 
 // A file and its contents. The destructor does not close the file.
-struct CSaveGame // retail: SaveGame
+struct SaveFile // retail: SaveGame
 {
-    CSaveGame();
+    SaveFile();
 
     void CloseFile();
 
@@ -28,7 +28,7 @@ struct CSaveGame // retail: SaveGame
     std::string Contents;
 };
 
-struct CSaveGameWriter : public CSaveGame, public ISave // retail: SaveGame_Writer
+struct CSaveGameWriter : public SaveFile, public ISave // retail: SaveGame_Writer
 {
 public:
     CSaveGameWriter();
@@ -65,9 +65,9 @@ constexpr int SAVE_MAGIC_SIZE = 4;
 extern char const SERVER_FLS1_MAGIC[SAVE_MAGIC_SIZE + 1];
 
 // Closes the file.
-struct CSaveFileBuffer : public CSaveGame
+struct SaveFileBuffer : public SaveFile
 {
-    ~CSaveFileBuffer()
+    ~SaveFileBuffer()
     {
         CloseFile();
     }

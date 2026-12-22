@@ -1,4 +1,4 @@
-// The limits on connections that have not logged in yet: CConnectionTable, CLogBudget and
+// The limits on connections that have not logged in yet: ConnectionTable, LogBudget and
 // ConnectionAddressKey (ConnectionTable.h).
 //
 // Decomp-only: no retail counterpart.
@@ -204,12 +204,12 @@ std::string ConnectionAddressKey(const std::string& address)
     return key;
 }
 
-void CConnectionTable::SetSettings(const CConnectionSettings& settings)
+void ConnectionTable::SetSettings(const ConnectionSettings& settings)
 {
     m_Settings = settings;
 }
 
-void CConnectionTable::Clear()
+void ConnectionTable::Clear()
 {
     m_Connections.clear();
     m_Addresses.clear();
@@ -218,8 +218,8 @@ void CConnectionTable::Clear()
 
 // A limit of one address refuses the new connection; the limit of all addresses closes an older
 // one.
-CConnectionTable::Verdict CConnectionTable::Connect(void* connection, const std::string& address,
-                                                    unsigned long now)
+ConnectionTable::Verdict ConnectionTable::Connect(void* connection, const std::string& address,
+                                                  unsigned long now)
 {
     const AddressMap::iterator record = m_Addresses.find(address);
     if (record != m_Addresses.end() && CheckBlock(record, now))
@@ -230,54 +230,54 @@ CConnectionTable::Verdict CConnectionTable::Connect(void* connection, const std:
     int allPending = 0;
     for (ConnectionMap::const_iterator it = m_Connections.begin(); it != m_Connections.end(); ++it)
     {
-        const CConnection& other = it->second;
+        const ConnectionRecord& other = it->second;
         if (other.IsPending())
             ++allPending;
-        if (other.m_Address != address)
+        if (other.Address != address)
             continue;
         ++addressConnections;
         if (other.IsPending())
             ++addressPending;
     }
 
-    if (m_Settings.m_MaxPendingPerAddress > 0 && addressPending >= m_Settings.m_MaxPendingPerAddress)
+    if (m_Settings.MaxPendingPerAddress > 0 && addressPending >= m_Settings.MaxPendingPerAddress)
         return REFUSE_PENDING_PER_ADDRESS;
-    if (m_Settings.m_MaxConnectionsPerAddress > 0 && addressConnections >= m_Settings.m_MaxConnectionsPerAddress)
+    if (m_Settings.MaxConnectionsPerAddress > 0 && addressConnections >= m_Settings.MaxConnectionsPerAddress)
         return REFUSE_CONNECTIONS_PER_ADDRESS;
-    if (m_Settings.m_MaxPending > 0 && allPending >= m_Settings.m_MaxPending)
+    if (m_Settings.MaxPending > 0 && allPending >= m_Settings.MaxPending)
         MakeRoom(now);
 
-    CConnection& added = m_Connections[connection];
-    added = CConnection();
-    added.m_Address = address;
-    added.m_ConnectTime = now;
+    ConnectionRecord& added = m_Connections[connection];
+    added = ConnectionRecord();
+    added.Address = address;
+    added.ConnectTime = now;
     return ACCEPT;
 }
 
 // Closes the oldest pending connection of the address with the most pending ones. Only connections
 // with a player can be closed, so only addresses that have one count. With equal numbers the oldest
 // connection goes.
-void CConnectionTable::MakeRoom(unsigned long now)
+void ConnectionTable::MakeRoom(unsigned long now)
 {
     std::map<std::string, int> pendingByAddress;
     for (ConnectionMap::const_iterator it = m_Connections.begin(); it != m_Connections.end(); ++it)
     {
         if (it->second.IsPending())
-            ++pendingByAddress[it->second.m_Address];
+            ++pendingByAddress[it->second.Address];
     }
 
     ConnectionMap::iterator victim = m_Connections.end();
     int victimPending = 0;
     for (ConnectionMap::iterator it = m_Connections.begin(); it != m_Connections.end(); ++it)
     {
-        const CConnection& candidate = it->second;
-        if (!candidate.IsPending() || !candidate.m_Created)
+        const ConnectionRecord& candidate = it->second;
+        if (!candidate.IsPending() || !candidate.Created)
             continue;
-        const int pending = pendingByAddress[candidate.m_Address];
+        const int pending = pendingByAddress[candidate.Address];
         const bool first = victim == m_Connections.end();
         if (first || pending > victimPending ||
             (pending == victimPending &&
-             Elapsed(now, candidate.m_ConnectTime) > Elapsed(now, victim->second.m_ConnectTime)))
+             Elapsed(now, candidate.ConnectTime) > Elapsed(now, victim->second.ConnectTime)))
         {
             victim = it;
             victimPending = pending;
@@ -286,34 +286,34 @@ void CConnectionTable::MakeRoom(unsigned long now)
     if (victim == m_Connections.end())
         return;
 
-    victim->second.m_Closing = true;
-    CEvent event = {EVENT_CLOSE_PENDING_LIMIT, victim->first, victim->second.m_Address, 0};
+    victim->second.Closing = true;
+    Event event = {EVENT_CLOSE_PENDING_LIMIT, victim->first, victim->second.Address, 0};
     m_Events.push_back(event);
 }
 
-void CConnectionTable::Created(void* connection, unsigned long now)
+void ConnectionTable::Created(void* connection, unsigned long now)
 {
     const ConnectionMap::iterator found = m_Connections.find(connection);
     if (found == m_Connections.end())
         return;
-    found->second.m_Created = true;
-    found->second.m_CreateTime = now;
+    found->second.Created = true;
+    found->second.CreateTime = now;
 }
 
-void CConnectionTable::LoggedIn(void* connection)
+void ConnectionTable::LoggedIn(void* connection)
 {
     const ConnectionMap::iterator found = m_Connections.find(connection);
     if (found == m_Connections.end())
         return;
-    found->second.m_LoggedIn = true;
+    found->second.LoggedIn = true;
 }
 
-void CConnectionTable::Closed(void* connection)
+void ConnectionTable::Closed(void* connection)
 {
     m_Connections.erase(connection);
-    for (std::vector<CEvent>::iterator it = m_Events.begin(); it != m_Events.end();)
+    for (std::vector<Event>::iterator it = m_Events.begin(); it != m_Events.end();)
     {
-        if (it->m_Connection == connection)
+        if (it->Connection == connection)
             it = m_Events.erase(it);
         else
             ++it;
@@ -321,22 +321,22 @@ void CConnectionTable::Closed(void* connection)
 }
 
 // The login time runs from the creation of the player.
-void CConnectionTable::Tick(unsigned long now)
+void ConnectionTable::Tick(unsigned long now)
 {
-    if (m_Settings.m_LoginSeconds > 0)
+    if (m_Settings.LoginSeconds > 0)
     {
-        const unsigned long loginTime = Milliseconds(m_Settings.m_LoginSeconds);
+        const unsigned long loginTime = Milliseconds(m_Settings.LoginSeconds);
         for (ConnectionMap::iterator it = m_Connections.begin(); it != m_Connections.end(); ++it)
         {
-            CConnection& connection = it->second;
-            if (!connection.IsPending() || !connection.m_Created)
+            ConnectionRecord& connection = it->second;
+            if (!connection.IsPending() || !connection.Created)
                 continue;
-            if (Elapsed(now, connection.m_CreateTime) < loginTime)
+            if (Elapsed(now, connection.CreateTime) < loginTime)
                 continue;
-            connection.m_Closing = true;
-            CEvent event = {EVENT_CLOSE_LOGIN_TIME, it->first, connection.m_Address, 0};
+            connection.Closing = true;
+            Event event = {EVENT_CLOSE_LOGIN_TIME, it->first, connection.Address, 0};
             m_Events.push_back(event);
-            CountTimeout(connection.m_Address, now);
+            CountTimeout(connection.Address, now);
         }
     }
 
@@ -344,57 +344,57 @@ void CConnectionTable::Tick(unsigned long now)
     {
         CheckBlock(it, now);
         ForgetOldTimeouts(it->second, now);
-        if (!it->second.m_Blocked && it->second.m_Timeouts.empty())
+        if (!it->second.Blocked && it->second.Timeouts.empty())
             it = m_Addresses.erase(it);
         else
             ++it;
     }
 }
 
-void CConnectionTable::TakeEvents(std::vector<CEvent>& events)
+void ConnectionTable::TakeEvents(std::vector<Event>& events)
 {
     events.insert(events.end(), m_Events.begin(), m_Events.end());
     m_Events.clear();
 }
 
 // Blocks the address when too many of its connections timed out within the last minute.
-void CConnectionTable::CountTimeout(const std::string& address, unsigned long now)
+void ConnectionTable::CountTimeout(const std::string& address, unsigned long now)
 {
-    if (m_Settings.m_BlockAfterTimeouts <= 0)
+    if (m_Settings.BlockAfterTimeouts <= 0)
         return;
-    CAddress& record = m_Addresses[address];
-    if (record.m_Blocked)
+    AddressRecord& record = m_Addresses[address];
+    if (record.Blocked)
         return;
 
     ForgetOldTimeouts(record, now);
-    record.m_Timeouts.push_back(now);
-    if ((int)record.m_Timeouts.size() < m_Settings.m_BlockAfterTimeouts)
+    record.Timeouts.push_back(now);
+    if ((int)record.Timeouts.size() < m_Settings.BlockAfterTimeouts)
         return;
 
-    CEvent event = {EVENT_BLOCKED, nullptr, address, (int)record.m_Timeouts.size()};
+    Event event = {EVENT_BLOCKED, nullptr, address, (int)record.Timeouts.size()};
     m_Events.push_back(event);
-    record.m_Blocked = true;
-    record.m_BlockStart = now;
-    record.m_Timeouts.clear();
+    record.Blocked = true;
+    record.BlockStart = now;
+    record.Timeouts.clear();
 }
 
-bool CConnectionTable::CheckBlock(AddressMap::iterator address, unsigned long now)
+bool ConnectionTable::CheckBlock(AddressMap::iterator address, unsigned long now)
 {
-    CAddress& record = address->second;
-    if (!record.m_Blocked)
+    AddressRecord& record = address->second;
+    if (!record.Blocked)
         return false;
-    if (Elapsed(now, record.m_BlockStart) < Milliseconds(m_Settings.m_BlockSeconds))
+    if (Elapsed(now, record.BlockStart) < Milliseconds(m_Settings.BlockSeconds))
         return true;
 
-    record.m_Blocked = false;
-    CEvent event = {EVENT_UNBLOCKED, nullptr, address->first, 0};
+    record.Blocked = false;
+    Event event = {EVENT_UNBLOCKED, nullptr, address->first, 0};
     m_Events.push_back(event);
     return false;
 }
 
-void CConnectionTable::ForgetOldTimeouts(CAddress& address, unsigned long now) const
+void ConnectionTable::ForgetOldTimeouts(AddressRecord& address, unsigned long now) const
 {
-    std::vector<unsigned long>& timeouts = address.m_Timeouts;
+    std::vector<unsigned long>& timeouts = address.Timeouts;
     for (std::vector<unsigned long>::iterator it = timeouts.begin(); it != timeouts.end();)
     {
         if (Elapsed(now, *it) >= TIMEOUT_WINDOW)
@@ -404,7 +404,7 @@ void CConnectionTable::ForgetOldTimeouts(CAddress& address, unsigned long now) c
     }
 }
 
-bool CLogBudget::Take(unsigned long now)
+bool LogBudget::Take(unsigned long now)
 {
     Advance(now);
     if (m_Lines < LINES_PER_SECOND)
@@ -416,7 +416,7 @@ bool CLogBudget::Take(unsigned long now)
     return false;
 }
 
-unsigned long CLogBudget::TakeRefused(unsigned long now)
+unsigned long LogBudget::TakeRefused(unsigned long now)
 {
     Advance(now);
     const unsigned long refused = m_RefusedEnded;
@@ -424,12 +424,12 @@ unsigned long CLogBudget::TakeRefused(unsigned long now)
     return refused;
 }
 
-void CLogBudget::Clear()
+void LogBudget::Clear()
 {
-    *this = CLogBudget();
+    *this = LogBudget();
 }
 
-void CLogBudget::Advance(unsigned long now)
+void LogBudget::Advance(unsigned long now)
 {
     if (!m_Started)
     {

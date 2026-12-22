@@ -10,12 +10,12 @@
 #include "Server/SpaceObjInfo.h"
 
 // Retail: 0x06eb7260
-CContentSpaceObjParams::CContentSpaceObjParams()
+ContentSpaceObjParams::ContentSpaceObjParams()
 {
     Nickname.Clear();
 }
 
-CContentSpaceObjParams::~CContentSpaceObjParams()
+ContentSpaceObjParams::~ContentSpaceObjParams()
 {
     if (ReputationHandle != nullptr)
     {
@@ -24,7 +24,7 @@ CContentSpaceObjParams::~CContentSpaceObjParams()
     }
 }
 
-CContentSpaceObjParams::CContentSpaceObjParams(CContentSpaceObjParams const& other)
+ContentSpaceObjParams::ContentSpaceObjParams(ContentSpaceObjParams const& other)
     : ReputationHandle(other.ReputationHandle)
     , Base(other.Base)
     , Nickname(other.Nickname)
@@ -36,7 +36,7 @@ CContentSpaceObjParams::CContentSpaceObjParams(CContentSpaceObjParams const& oth
 }
 
 // Retail: 0x06eb7190
-CContentSpaceObj::CContentSpaceObj(CContentSpaceObjParams const* params)
+CContentSpaceObj::CContentSpaceObj(ContentSpaceObjParams const* params)
     : SpaceObjID(0)
     , ReputationHandle(params->ReputationHandle)
     , Base(params->Base)

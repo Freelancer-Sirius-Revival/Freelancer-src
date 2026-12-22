@@ -455,7 +455,7 @@ private:
     typedef std::multimap<unsigned int, CContentNpcShip*> FormationNpcs;
 
     void ResolveShipPlacement(MissionShipGroup const& group, float radius, Transform& placement);
-    void SetInitialShipOrders(CMissionShip const& ship, CContentNpcShipParams& params);
+    void SetInitialShipOrders(CMissionShip const& ship, ContentNpcShipParams& params);
 
     void SaveShipPlacement(MissionShipGroup& group, CContentNpcShip* npc, CSystemInfo* npcSystem,
                            CSystemInfo* playerSystem, bool jumper);

@@ -36,7 +36,7 @@ namespace
     unsigned int const LAUNCH_NO_SHIP_ID = 0;
 
     // The list holds a reference of its own.
-    void AddLeadingDirective(CContentNpcShipParams* params, CObjListDirective* directive)
+    void AddLeadingDirective(ContentNpcShipParams* params, CObjListDirective* directive)
     {
         params->Directives.Items.push_front(directive);
         directive->AddRef();
@@ -45,7 +45,7 @@ namespace
     // From a docking ring the ship starts 10 to 20 km above the hardpoint. At a terminal its
     // HpMount is put on the hardpoint; unless it is moored, it faces outward.
     // Retail: 0x06f603d0
-    void PlaceLaunchedShip(CContentNpcShipParams* params, unsigned int const* targetType,
+    void PlaceLaunchedShip(ContentNpcShipParams* params, unsigned int const* targetType,
                            unsigned int terminalType, Vector const* hardpointPosition,
                            Matrix const* hardpointOrientation)
     {
@@ -109,7 +109,7 @@ namespace
         params->Position.z = back.z + hardpointPosition->z;
     }
 
-    void EraseLaunchQueue(std::list<CContentNpcShipParams>* queue)
+    void EraseLaunchQueue(std::list<ContentNpcShipParams>* queue)
     {
         while (!queue->empty())
             queue->erase(queue->begin());
@@ -119,7 +119,7 @@ namespace
 // Launches from every queue, so *outShip can come from another dock target. True when ships
 // still wait at dockTarget.
 // Retail: 0x06f60340
-bool __cdecl QueueDockLaunch(CContentNpcShipParams const* params, unsigned int dockTarget,
+bool __cdecl QueueDockLaunch(ContentNpcShipParams const* params, unsigned int dockTarget,
                              CContentNpcShip** outShip)
 {
     g_DockLaunchQueues[dockTarget].push_back(*params);
@@ -146,14 +146,14 @@ CContentNpcShip* __cdecl LaunchQueuedShips()
     Matrix hardpointOrientation;
     std::memset(&hardpointOrientation, 0, sizeof(hardpointOrientation));
 
-    std::map<unsigned int, std::list<CContentNpcShipParams>>::iterator queueIt =
+    std::map<unsigned int, std::list<ContentNpcShipParams>>::iterator queueIt =
         g_DockLaunchQueues.begin();
     while (queueIt != g_DockLaunchQueues.end())
     {
         unsigned int const* dockTargetID = &queueIt->first;
-        std::list<CContentNpcShipParams>& queue = queueIt->second;
+        std::list<ContentNpcShipParams>& queue = queueIt->second;
 
-        std::list<CContentNpcShipParams>::iterator it = queue.begin();
+        std::list<ContentNpcShipParams>::iterator it = queue.begin();
         while (it != queue.end())
         {
             if (pub::SpaceObj::GetType(*dockTargetID, targetType) != 0)
@@ -162,7 +162,7 @@ CContentNpcShip* __cdecl LaunchQueuedShips()
                 break;
             }
 
-            CContentNpcShipParams& params = *it;
+            ContentNpcShipParams& params = *it;
             dockIndex = params.DockIndex;
 
             bool const jumpArrival = (targetType & JUMP_TARGETS) != 0;

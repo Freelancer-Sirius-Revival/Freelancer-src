@@ -25,11 +25,11 @@ namespace
     constexpr DecompHost NO_PLUGIN_HOST = (DecompHost)0;
     DecompHost s_Host = NO_PLUGIN_HOST;
 
-    // Behind the ChatDeliverFilter.
+    // Behind the CChatDeliverFilter.
     IChatClient* s_ChatClient = nullptr;
 
     // Runs the CHAT_DELIVER hooks before each message.
-    class ChatDeliverFilter : public IChatClient
+    class CChatDeliverFilter : public IChatClient
     {
     public:
         void SendCommonChatMsg(ChatID targetID, ChatID senderID, unsigned long size,
@@ -50,7 +50,7 @@ namespace
         }
     };
 
-    ChatDeliverFilter s_ChatDeliverFilter;
+    CChatDeliverFilter s_ChatDeliverFilter;
 
     bool HasHook(DecompServerHook hookID, DecompHookStep step)
     {

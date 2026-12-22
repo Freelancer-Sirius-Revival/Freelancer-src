@@ -15,7 +15,7 @@ class Transform;
 class Matrix;
 struct Formation;
 class Vector;
-struct CContentNpcShipParams;
+struct ContentNpcShipParams;
 struct CSystemInfo;
 
 // Appends the ships of the formation in all systems and sorts the whole of *out by slot.
@@ -59,7 +59,7 @@ FormationRtype __cdecl HandleFormationRequest(unsigned int const* shipID,
 
 // Places the ships of a new formation around placement. A ship whose place is a player slot
 // gets no slot.
-void __cdecl PlaceFormationBlocks(std::list<CContentNpcShipParams>* blocks, Formation* formation,
+void __cdecl PlaceFormationBlocks(std::list<ContentNpcShipParams>* blocks, Formation* formation,
                                   Transform const* placement);
 
 // The NPC ships within *radius of the placement, or, when *coneRange is above 0, those within

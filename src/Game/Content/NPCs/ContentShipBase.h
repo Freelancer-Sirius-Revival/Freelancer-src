@@ -20,7 +20,7 @@ unsigned int const NO_FORMATION_ID = 0xffffffff;
 // No place in a formation.
 unsigned int const NO_FORMATION_SLOT = 0xffffffff;
 
-struct CContentShipParams : public CContentSpaceObjParams
+struct ContentShipParams : public ContentSpaceObjParams
 {
     Formation* FormationArch = nullptr;
     unsigned int FormationSlot = NO_FORMATION_SLOT;
@@ -32,16 +32,16 @@ struct CContentShipParams : public CContentSpaceObjParams
     int Priority = 0;
     unsigned int ShipArchID = 0;
 
-    CContentShipParams() = default;
-    CContentShipParams(CContentShipParams const& other) = default;
-    CContentShipParams& operator=(CContentShipParams const&) = delete;
-    ~CContentShipParams() = default;
+    ContentShipParams() = default;
+    ContentShipParams(ContentShipParams const& other) = default;
+    ContentShipParams& operator=(ContentShipParams const&) = delete;
+    ~ContentShipParams() = default;
 };
 
 class CContentShipBase : public CContentSpaceObj, public pub::AI::CDirectiveCallback
 {
 public:
-    explicit CContentShipBase(CContentShipParams const* params);
+    explicit CContentShipBase(ContentShipParams const* params);
     ~CContentShipBase() override;
 
     // True only for a CContentNpcShip.

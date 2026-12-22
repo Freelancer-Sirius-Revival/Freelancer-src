@@ -294,7 +294,7 @@ public:
     void DispatchMsgs();
 
     // Decomp-only. Call it before BeginHosting: the session is signed or not from its start.
-    void SetConnectionSettings(const CConnectionSettings& settings);
+    void SetConnectionSettings(const ConnectionSettings& settings);
     // Decomp-only. The login of proxy's connection was accepted; its login time ends.
     void NoteLoginAccepted(CDPClientProxy* proxy);
 

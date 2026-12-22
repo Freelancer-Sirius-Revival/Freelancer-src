@@ -284,7 +284,7 @@ namespace
 
     void CGameSupport::OnPlayerLaunch(unsigned int const* playerID)
     {
-        CContentPlayerShipParams params;
+        ContentPlayerShipParams params;
         params.ShipID = 0;
         pub::Player::GetShip(*playerID, params.ShipID);
         unsigned int shipArch;

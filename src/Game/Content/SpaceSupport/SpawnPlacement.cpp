@@ -228,7 +228,7 @@ namespace
     }
 
     // The list holds a reference of its own.
-    void AddLeaderDirective(CContentNpcShipParams* leader, CObjListDirective* directive)
+    void AddLeaderDirective(ContentNpcShipParams* leader, CObjListDirective* directive)
     {
         leader->Directives.Items.push_front(directive);
         directive->AddRef();
@@ -882,9 +882,9 @@ namespace
         return out;
     }
 
-    void SetBlocksOrientation(std::list<CContentNpcShipParams>* blocks, Matrix const& orientation)
+    void SetBlocksOrientation(std::list<ContentNpcShipParams>* blocks, Matrix const& orientation)
     {
-        for (CContentNpcShipParams& block : *blocks)
+        for (ContentNpcShipParams& block : *blocks)
         {
             block.Orientation = orientation;
         }
@@ -892,7 +892,7 @@ namespace
 
     // Retail: 0x06f65d20
     bool PlaceOnTradeLane(SpawnRequest const* request, CSystemInfo* system, SystemZone* zone,
-                          SpawnPlan* plan, std::list<CContentNpcShipParams>* blocks)
+                          SpawnPlan* plan, std::list<ContentNpcShipParams>* blocks)
     {
         float const offset =
             request->ZoneList == SPAWN_ZONES_AHEAD ? 0.0f : s_TradeLaneArrivalOffset;
@@ -914,7 +914,7 @@ namespace
         plan->RingID = ringID;
         plan->NextRingID = nextRingID;
         plan->Kind = SPAWN_PLAN_TRADELANE;
-        CContentNpcShipParams& leader = blocks->front();
+        ContentNpcShipParams& leader = blocks->front();
         leader.Position = position;
         leader.Orientation = orientation;
 
@@ -934,7 +934,7 @@ namespace
     // Retail: 0x06f65900
     bool PlaceAtDock(SpawnRequest const* request, CSystemInfo* system,
                      ArrivalFlags const* methods, SpawnPlan* plan,
-                     unsigned int faction, std::list<CContentNpcShipParams>* blocks)
+                     unsigned int faction, std::list<ContentNpcShipParams>* blocks)
     {
         constexpr float MOORING_DOCK_SEARCH_RANGE = 4000.0f;
         constexpr int DOCK_TARGET_PICKS = 3;
@@ -947,7 +947,7 @@ namespace
                             (method[ARRIVAL_OBJECT_CAPITAL] ? OBJ_CAPITAL : 0u) |
                             (method[ARRIVAL_OBJECT_JUMP_GATE] ? OBJ_JUMP_GATE : 0u) |
                             (method[ARRIVAL_OBJECT_DOCKING_RING] ? OBJ_DOCKING_RING : 0u);
-        CContentNpcShipParams const& block = blocks->front();
+        ContentNpcShipParams const& block = blocks->front();
         if (request->Arrival)
             mask &= ~(OBJ_DOCKING_RING | OBJ_JUMP_GATE | OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE);
 
@@ -1039,7 +1039,7 @@ namespace
     // Retail: 0x06f64800
     bool PlaceCruising(SpawnRequest const* request, CSystemInfo* system, SystemZone* zone,
                        double const* zoneCreationDistance, SpawnPlan* plan,
-                       std::list<CContentNpcShipParams>* blocks)
+                       std::list<ContentNpcShipParams>* blocks)
     {
         // Metres, for an arriving player.
         constexpr float ARRIVAL_PATROL_PATH_EXCLUSION = 200.0f;
@@ -1194,7 +1194,7 @@ namespace
     // Retail: 0x06f64fc0
     bool PlaceBuzzing(SpawnRequest const* request, CSystemInfo* system, SystemZone* zone,
                       double const* zoneCreationDistance, SpawnPlan* plan,
-                      std::list<CContentNpcShipParams>* blocks)
+                      std::list<ContentNpcShipParams>* blocks)
     {
         Vector const velocity = request->Velocity;
         std::vector<SpacePopExclusionSphere> spheres;
@@ -1258,7 +1258,7 @@ namespace
         plan->Position = spawnPosition;
         plan->Kind = SPAWN_PLAN_BUZZ;
         plan->Destination = destination;
-        CContentNpcShipParams& leader = blocks->front();
+        ContentNpcShipParams& leader = blocks->front();
         leader.Position = spawnPosition;
 
         Vector const forward = UnitDirection(SubtractVectors(spawnPosition, destination));
@@ -1286,7 +1286,7 @@ bool __cdecl PlaceSpawnFormation(SpawnRequest const* request, CSystemInfo* syste
                                  SystemZone* zone, double const* zoneCreationDistance,
                                  ArrivalFlags methods, SpawnPlan* plan,
                                  unsigned int const* faction,
-                                 std::list<CContentNpcShipParams>* blocks)
+                                 std::list<ContentNpcShipParams>* blocks)
 {
     if (request->Arrival)
     {
@@ -1351,7 +1351,7 @@ bool __cdecl PlaceSpawnFormation(SpawnRequest const* request, CSystemInfo* syste
 // Helpers local to this file.
 namespace
 {
-    unsigned int PickLeaderDockTarget(CSystemInfo* system, CContentNpcShipParams* leader,
+    unsigned int PickLeaderDockTarget(CSystemInfo* system, ContentNpcShipParams* leader,
                                       unsigned int const* excludeID, Vector const* position,
                                       float range)
     {
@@ -1380,7 +1380,7 @@ namespace
 // one on a patrol path stays on the path. plan->PathPoint gets the point of the first target.
 // Retail: 0x06f63cc0
 void __cdecl SetLeaderGuideTargets(CSystemInfo* system, SpawnPlan* plan,
-                                   CContentNpcShipParams* leader)
+                                   ContentNpcShipParams* leader)
 {
     constexpr float SECOND_TARGET_MIN_DISTANCE_SQ = 5000.0f;
 

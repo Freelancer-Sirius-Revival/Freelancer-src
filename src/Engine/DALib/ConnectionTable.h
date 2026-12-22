@@ -1,4 +1,4 @@
-// The limits on connections that have not logged in yet (CConnectionSettings): which connections
+// The limits on connections that have not logged in yet (ConnectionSettings): which connections
 // are pending, from which address and since when, and which addresses are blocked. The table
 // answers whether a connect is accepted and names the connections to close. A connection is named
 // by a handle that is unique while it is open. Every time is in milliseconds of one 32-bit clock
@@ -18,7 +18,7 @@
 // address, and text that does not read as an IP address, count whole.
 std::string ConnectionAddressKey(const std::string& address);
 
-class CConnectionTable
+class ConnectionTable
 {
 public:
     enum Verdict
@@ -31,27 +31,27 @@ public:
 
     enum EventKind
     {
-        // Close m_Connection: it did not log in within the login time.
+        // Close Connection: it did not log in within the login time.
         EVENT_CLOSE_LOGIN_TIME,
-        // Close m_Connection: it makes room at the limit of pending connections.
+        // Close Connection: it makes room at the limit of pending connections.
         EVENT_CLOSE_PENDING_LIMIT,
-        // m_Address is blocked after m_Count connections that ran out of login time.
+        // Address is blocked after Count connections that ran out of login time.
         EVENT_BLOCKED,
-        // The block of m_Address has ended.
+        // The block of Address has ended.
         EVENT_UNBLOCKED,
     };
 
-    class CEvent
+    class Event
     {
     public:
-        EventKind m_Kind;
+        EventKind Kind;
         // The connection to close; null for EVENT_BLOCKED and EVENT_UNBLOCKED.
-        void* m_Connection;
-        std::string m_Address;
-        int m_Count;
+        void* Connection;
+        std::string Address;
+        int Count;
     };
 
-    void SetSettings(const CConnectionSettings& settings);
+    void SetSettings(const ConnectionSettings& settings);
     // Forgets every connection, address and event.
     void Clear();
 
@@ -66,53 +66,53 @@ public:
     // Queues an event for each connection over its login time and ends the blocks that are over.
     void Tick(unsigned long now);
     // Appends the events since the last call to events.
-    void TakeEvents(std::vector<CEvent>& events);
+    void TakeEvents(std::vector<Event>& events);
 
 private:
-    class CConnection
+    class ConnectionRecord
     {
     public:
-        std::string m_Address;
-        unsigned long m_ConnectTime = 0;
-        unsigned long m_CreateTime = 0;
-        bool m_Created = false;
-        bool m_LoggedIn = false;
+        std::string Address;
+        unsigned long ConnectTime = 0;
+        unsigned long CreateTime = 0;
+        bool Created = false;
+        bool LoggedIn = false;
         // A close event names it; Closed follows.
-        bool m_Closing = false;
+        bool Closing = false;
 
         bool IsPending() const
         {
-            return !m_LoggedIn && !m_Closing;
+            return !LoggedIn && !Closing;
         }
     };
 
     // An address with connections closed by the login time in the last 60 seconds, or a block.
-    class CAddress
+    class AddressRecord
     {
     public:
-        std::vector<unsigned long> m_Timeouts;
-        bool m_Blocked = false;
-        unsigned long m_BlockStart = 0;
+        std::vector<unsigned long> Timeouts;
+        bool Blocked = false;
+        unsigned long BlockStart = 0;
     };
 
-    typedef std::map<void*, CConnection> ConnectionMap;
-    typedef std::map<std::string, CAddress> AddressMap;
+    typedef std::map<void*, ConnectionRecord> ConnectionMap;
+    typedef std::map<std::string, AddressRecord> AddressMap;
 
     void MakeRoom(unsigned long now);
     void CountTimeout(const std::string& address, unsigned long now);
     // Ends the block of the address when it is over; true while it is still blocked.
     bool CheckBlock(AddressMap::iterator address, unsigned long now);
-    void ForgetOldTimeouts(CAddress& address, unsigned long now) const;
+    void ForgetOldTimeouts(AddressRecord& address, unsigned long now) const;
 
-    CConnectionSettings m_Settings;
+    ConnectionSettings m_Settings;
     ConnectionMap m_Connections;
     AddressMap m_Addresses;
-    std::vector<CEvent> m_Events;
+    std::vector<Event> m_Events;
 };
 
 // At most LINES_PER_SECOND log lines in each second; the lines over the budget are counted and
 // reported once their second has ended.
-class CLogBudget
+class LogBudget
 {
 public:
     static const unsigned int LINES_PER_SECOND = 20;

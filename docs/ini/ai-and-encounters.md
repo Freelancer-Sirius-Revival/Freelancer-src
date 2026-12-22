@@ -257,12 +257,12 @@ Where a toughness word sets a threshold, `EASIEST` to `HARDEST` select 0.15, 0.3
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
 | `loot_preference` | string | none (0) | Substring tests on the whole text: contains `LT_ALL` -> 7; else contains `LT_NONE` -> 0; else the OR of `LT_COMMODITIES` (1), `LT_EQUIPMENT` (2), `LT_POTIONS` (4). |
-| `loot_flee_threshold` | toughness word | EQUAL (2) | When a patrol scans the NPC's contraband and the hostile share is at or above the threshold, the NPC jettisons the cargo. Below it, the scan turns hostile (`CTargetManager::GetScanResponse`). |
+| `loot_flee_threshold` | toughness word | EQUAL (2) | When a patrol scans the NPC's contraband and the hostile share is at or above the threshold, the NPC jettisons the cargo. Below it, the scan turns hostile (`TargetManager::GetScanResponse`). |
 | `flee_scene_threat_style` | toughness word | HARD (3) | The ship flees while the hostile share is above the threshold (`CFleeBehavior::OnEvaluateReadiness`). |
 | `flee_when_hull_damaged_percent` | float | 0 | Fraction 0..1: the ship flees when (hull + shield) / (maximum hull + maximum shield) is below this value. |
 | `flee_when_leader_flees_style` | trueFalse | true | When true, the ship flees while its formation or follow leader flees. |
 | `flee_no_weapons_style` | trueFalse | true | When true, the ship flees when it has no gun, missile or torpedo launcher that is neither destroyed nor disabled. |
-| `scene_toughness_threshold` | toughness word | EQUAL (2) | While the hostile share is above the threshold, the ship picks no target (`CTargetManager::IsAggressionAboveThreshold`). |
+| `scene_toughness_threshold` | toughness word | EQUAL (2) | While the hostile share is above the threshold, the ship picks no target (`TargetManager::IsAggressionAboveThreshold`). |
 | `target_toughness_preference` | toughness word | EQUAL (2) | Not used. |
 | `wait_for_leader_target` | trueFalse | false | When true, a follower picks no target while its leader has none. |
 | `maximum_leader_target_distance` | float | 5000 | Metres: a follower skips targets farther than this from its leader. |

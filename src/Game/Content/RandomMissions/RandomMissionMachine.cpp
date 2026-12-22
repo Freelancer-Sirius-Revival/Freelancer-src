@@ -1608,7 +1608,7 @@ namespace
 bool CRmRuntimeMachine::SpawnShipGroup(RmShipGroup* group, bool notFirst)
 {
     bool spawnedFlag = false;
-    std::list<CContentNpcShipParams> blocks;
+    std::list<ContentNpcShipParams> blocks;
     std::vector<CRmShipRecord> records;
     group->Spawned = true;
     if (!group->Ships.empty())
@@ -1633,9 +1633,9 @@ bool CRmRuntimeMachine::SpawnShipGroup(RmShipGroup* group, bool notFirst)
     for (std::vector<CRmShipSpawn>::iterator ship = group->Ships.begin();
          ship != group->Ships.end(); ++ship)
     {
-        blocks.push_back(CContentNpcShipParams());
+        blocks.push_back(ContentNpcShipParams());
         records.push_back(CRmShipRecord());
-        CContentNpcShipParams* block = &blocks.back();
+        ContentNpcShipParams* block = &blocks.back();
         CRmShipRecord* record = &records.back();
 
         // The ship's own name, a random name, or the name of the [NPC].

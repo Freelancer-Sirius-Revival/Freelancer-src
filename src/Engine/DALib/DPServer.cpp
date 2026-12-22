@@ -5,7 +5,7 @@
 // handles them on the server's thread. Each client has a CDPClientProxy.
 //
 // Added by the decomp: the limits on connections that have not logged in yet
-// (CConnectionSettings, CConnectionTable).
+// (ConnectionSettings, ConnectionTable).
 //
 // Retail: DALib.dll, class CDPServer.
 
@@ -68,15 +68,15 @@ namespace
         return text.empty() ? "(unknown)" : ConnectionAddressKey(text);
     }
 
-    const char* RefusalName(CConnectionTable::Verdict verdict)
+    const char* RefusalName(ConnectionTable::Verdict verdict)
     {
         switch (verdict)
         {
-        case CConnectionTable::REFUSE_BLOCKED:
+        case ConnectionTable::REFUSE_BLOCKED:
             return "blocked";
-        case CConnectionTable::REFUSE_PENDING_PER_ADDRESS:
+        case ConnectionTable::REFUSE_PENDING_PER_ADDRESS:
             return "max_pending_per_address";
-        case CConnectionTable::REFUSE_CONNECTIONS_PER_ADDRESS:
+        case ConnectionTable::REFUSE_CONNECTIONS_PER_ADDRESS:
             return "max_connections_per_address";
         default:
             return "accepted";
@@ -86,13 +86,13 @@ namespace
     // The limits on connections that have not logged in yet, and their log lines. DirectPlay calls
     // Admit on its own threads. The clock is read inside the lock, so the table sees the times in
     // order. The log lines wait until DispatchMsgs writes them outside the lock.
-    class CConnectionGate
+    class ConnectionGate
     {
     public:
-        CConnectionGate() { InitializeCriticalSection(&m_Lock); }
-        ~CConnectionGate() { DeleteCriticalSection(&m_Lock); }
+        ConnectionGate() { InitializeCriticalSection(&m_Lock); }
+        ~ConnectionGate() { DeleteCriticalSection(&m_Lock); }
 
-        void SetSettings(const CConnectionSettings& settings)
+        void SetSettings(const ConnectionSettings& settings)
         {
             EnterCriticalSection(&m_Lock);
             m_Settings = settings;
@@ -101,9 +101,9 @@ namespace
             _snprintf_s(line, _TRUNCATE,
                         "Connections: login_seconds %d, max_pending_per_address %d, max_connections_per_address %d, "
                         "max_pending %d, block_after_timeouts %d, block_seconds %d, signed_session %s",
-                        settings.m_LoginSeconds, settings.m_MaxPendingPerAddress, settings.m_MaxConnectionsPerAddress,
-                        settings.m_MaxPending, settings.m_BlockAfterTimeouts, settings.m_BlockSeconds,
-                        settings.m_SignedSession ? "true" : "false");
+                        settings.LoginSeconds, settings.MaxPendingPerAddress, settings.MaxConnectionsPerAddress,
+                        settings.MaxPending, settings.BlockAfterTimeouts, settings.BlockSeconds,
+                        settings.SignedSession ? "true" : "false");
             m_Lines.push_back(line);
             LeaveCriticalSection(&m_Lock);
         }
@@ -121,11 +121,11 @@ namespace
         {
             EnterCriticalSection(&m_Lock);
             const unsigned long now = timeGetTime();
-            const CConnectionTable::Verdict verdict = m_Table.Connect(proxy, address, now);
-            if (verdict != CConnectionTable::ACCEPT)
+            const ConnectionTable::Verdict verdict = m_Table.Connect(proxy, address, now);
+            if (verdict != ConnectionTable::ACCEPT)
                 AddLine(now, "connect from %s refused: %s", address.c_str(), RefusalName(verdict));
             LeaveCriticalSection(&m_Lock);
-            return verdict == CConnectionTable::ACCEPT;
+            return verdict == ConnectionTable::ACCEPT;
         }
 
         void Created(CDPClientProxy* proxy)
@@ -156,26 +156,26 @@ namespace
             EnterCriticalSection(&m_Lock);
             const unsigned long now = timeGetTime();
             m_Table.Tick(now);
-            std::vector<CConnectionTable::CEvent> events;
+            std::vector<ConnectionTable::Event> events;
             m_Table.TakeEvents(events);
-            for (const CConnectionTable::CEvent& event : events)
+            for (const ConnectionTable::Event& event : events)
             {
-                const char* const address = event.m_Address.c_str();
-                switch (event.m_Kind)
+                const char* const address = event.Address.c_str();
+                switch (event.Kind)
                 {
-                case CConnectionTable::EVENT_CLOSE_LOGIN_TIME:
-                    closes.push_back(static_cast<CDPClientProxy*>(event.m_Connection));
-                    AddLine(now, "connection from %s closed: no login within %d s", address, m_Settings.m_LoginSeconds);
+                case ConnectionTable::EVENT_CLOSE_LOGIN_TIME:
+                    closes.push_back(static_cast<CDPClientProxy*>(event.Connection));
+                    AddLine(now, "connection from %s closed: no login within %d s", address, m_Settings.LoginSeconds);
                     break;
-                case CConnectionTable::EVENT_CLOSE_PENDING_LIMIT:
-                    closes.push_back(static_cast<CDPClientProxy*>(event.m_Connection));
+                case ConnectionTable::EVENT_CLOSE_PENDING_LIMIT:
+                    closes.push_back(static_cast<CDPClientProxy*>(event.Connection));
                     AddLine(now, "connection from %s closed: pending limit, oldest of the address with the most", address);
                     break;
-                case CConnectionTable::EVENT_BLOCKED:
+                case ConnectionTable::EVENT_BLOCKED:
                     AddLine(now, "address %s blocked for %d s after %d connections without login", address,
-                            m_Settings.m_BlockSeconds, event.m_Count);
+                            m_Settings.BlockSeconds, event.Count);
                     break;
-                case CConnectionTable::EVENT_UNBLOCKED:
+                case ConnectionTable::EVENT_UNBLOCKED:
                     AddLine(now, "address %s unblocked", address);
                     break;
                 }
@@ -186,7 +186,7 @@ namespace
             {
                 char line[0x80];
                 _snprintf_s(line, _TRUNCATE, "Connections: %lu more lines over the log budget of %u a second", refused,
-                            CLogBudget::LINES_PER_SECOND);
+                            LogBudget::LINES_PER_SECOND);
                 m_Lines.push_back(line);
             }
             lines.insert(lines.end(), m_Lines.begin(), m_Lines.end());
@@ -210,9 +210,9 @@ namespace
         }
 
         CRITICAL_SECTION m_Lock;
-        CConnectionSettings m_Settings;
-        CConnectionTable m_Table;
-        CLogBudget m_Budget;
+        ConnectionSettings m_Settings;
+        ConnectionTable m_Table;
+        LogBudget m_Budget;
         std::vector<std::string> m_Lines;
     } s_ConnectionGate;
 } // namespace
@@ -315,10 +315,10 @@ void CDPServer::SetPassword(const wchar_t* newPassword)
     UpdateDescription();
 }
 
-void CDPServer::SetConnectionSettings(const CConnectionSettings& settings)
+void CDPServer::SetConnectionSettings(const ConnectionSettings& settings)
 {
     s_ConnectionGate.SetSettings(settings);
-    if (settings.m_SignedSession)
+    if (settings.SignedSession)
         m_AppDesc.dwFlags |= DPNSESSION_FAST_SIGNED;
     else
         m_AppDesc.dwFlags &= ~DPNSESSION_FAST_SIGNED;

@@ -1166,7 +1166,7 @@ bool PlayerDB::DeleteCharacterFromName(CaseInsensitiveWString& charName)
 // Retail: 0x06d52fe0
 void PlayerDB::ReadCharacterName(const char* filePath, CaseInsensitiveWString& outName)
 {
-    CSaveFileBuffer buffer;
+    SaveFileBuffer buffer;
     INIReader reader;
 
     bool loaded = false;
@@ -1334,7 +1334,7 @@ bool PlayerDB::CreateRestartFile(const char* accountDir)
     _splitpath(templatePath, drive, dir, nullptr, nullptr);
     _makepath(templatePath, drive, dir, "NewPlayer.fl", nullptr);
 
-    CSaveFileBuffer templateObject;
+    SaveFileBuffer templateObject;
     templateObject.File = fopen(templatePath, "rt");
     if (templateObject.File != nullptr)
     {
