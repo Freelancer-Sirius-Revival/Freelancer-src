@@ -1,5 +1,6 @@
 // "EyeMaterial": the material of an eye, whose texture follows the eye bone. Materials with a name
 // that matches "^eye*" get this class.
+//
 // Retail: Deformable2.dll, EyeMaterial (shared material base in imaterialimpl.h).
 
 #pragma once

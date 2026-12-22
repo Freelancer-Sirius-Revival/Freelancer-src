@@ -1,4 +1,5 @@
 // Math helpers of the deformable characters.
+//
 // Retail: Deformable2.dll.
 
 #pragma once

@@ -1,4 +1,5 @@
 // The texture library.
+//
 // Retail: Shading.dll, Src\Shading\TextureLibrary\TextureLibrary.cpp.
 
 #pragma once

@@ -1,4 +1,5 @@
 // Declarations that the sources of the shading library share.
+//
 // Retail: Shading.dll.
 
 #pragma once

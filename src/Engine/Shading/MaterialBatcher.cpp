@@ -1,5 +1,6 @@
 // The material batcher. A submit with a material of [BatchedMaterials] goes into one of two bins,
 // which are sorted and drawn at the flush.
+//
 // Retail: Shading.dll, Src\Shading\Materials\MaterialBatcher.cpp.
 
 #include "MaterialBatcher.h"

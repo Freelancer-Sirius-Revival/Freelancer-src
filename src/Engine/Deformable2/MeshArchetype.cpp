@@ -1,4 +1,5 @@
 // The mesh of a .dfm file: loading, skinning and drawing.
+//
 // Retail: Deformable2.dll, Src\Deformable2\DeformablePartArchetype.cpp and DeformablePart.cpp.
 
 #include "Deformable2Internal.h"

@@ -1,5 +1,6 @@
 // The appearance of a drawn compound: values for the materials of its instances, one directional
 // light, the override materials and the drawing itself.
+//
 // Retail: flmaterials.dll, IFLAppearance.
 
 #pragma once

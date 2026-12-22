@@ -1,4 +1,5 @@
 // Math helpers of the deformable characters.
+//
 // Retail: Deformable2.dll, Src\Deformable2\DeformableObject.cpp and DeformablePart.cpp.
 
 #include "DeformMath.h"

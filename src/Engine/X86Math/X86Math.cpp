@@ -1,5 +1,6 @@
 // The functions of x86math.dll: matrix, transform, quaternion and vector operations and a fast
 // reciprocal square root.
+//
 // The results reach physics: do not change the order of the products and sums, nor the places where
 // a value is rounded to float.
 //

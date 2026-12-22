@@ -1,4 +1,5 @@
 // The material animations of the nodes "MaterialAnim".
+//
 // Retail: Shading.dll, MaterialAnimation.
 
 #include "MaterialAnimation.h"

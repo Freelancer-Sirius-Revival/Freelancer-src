@@ -1,5 +1,6 @@
 // CIkEvent: turns a chain of joints to a target, with damped least squares. A single joint is
 // computed directly.
+//
 // Retail: Deformable2.dll, Src\Deformable2\deformIK.cpp and Mat.h.
 
 #include "Deformable2Internal.h"

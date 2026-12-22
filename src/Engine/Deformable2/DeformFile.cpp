@@ -1,4 +1,5 @@
 // Reads the nodes of a UTF file.
+//
 // Retail: Deformable2.dll, Src\Deformable2\DeformablePartArchetype.cpp and EyeMaterial.
 
 #include "DeformFile.h"

@@ -1,5 +1,6 @@
 // The declarations that the sources of the deformable characters share. CDeformable is the
 // component of the engine, CDeformInstance a character.
+//
 // Retail: Deformable2.dll.
 
 #pragma once

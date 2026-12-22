@@ -177,7 +177,7 @@ void MoviePlayer::AttachVideoWindow()
     m_VideoWindow->put_Owner((OAHWND)m_Window);
 }
 
-// Pauses the graph and handles the thread's messages until it is paused. False when that fails,
+// Pauses the graph and handles the thread's messages until it is paused. False when it cannot,
 // when WM_QUIT arrives (the message is lost), or when a key stopped the movie.
 bool MoviePlayer::WaitUntilPaused()
 {

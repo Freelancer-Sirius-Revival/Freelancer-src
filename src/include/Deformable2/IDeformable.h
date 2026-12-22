@@ -1,4 +1,5 @@
 // IDeformable: characters whose skin follows a skeleton. See docs/re/deformable2.md.
+//
 // Retail: Deformable2.dll.
 
 #pragma once

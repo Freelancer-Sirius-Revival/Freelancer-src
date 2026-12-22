@@ -15,6 +15,7 @@
 
 // A Matrix is 3x3 in row order and acts on a column vector. A Transform is a Matrix and a
 // translation, a Quaternion is (w, x, y, z).
+//
 // The functions must not be inlined into the callers: results reach physics, and the place where a
 // value is rounded to float changes them.
 

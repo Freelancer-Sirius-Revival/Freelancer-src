@@ -1,4 +1,5 @@
 // The records and helper functions that the sources of the renderer share.
+//
 // Retail: RendComp.dll.
 
 #pragma once

@@ -1,5 +1,6 @@
 // CDPClient (Net.h), the game's DirectPlay 8 client: connects to a server, searches hosts, sends
 // messages and measures ping and link quality.
+//
 // DirectPlay calls HandleClientMsg on its own threads, which queues the messages; the game calls
 // DispatchMsgs to handle them and to send the ping.
 //

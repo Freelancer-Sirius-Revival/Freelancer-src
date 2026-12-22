@@ -1,4 +1,5 @@
 // The interfaces of the renderer and the file records of its meshes. See docs/re/render.md.
+//
 // Retail: RendComp.dll.
 
 #pragma once

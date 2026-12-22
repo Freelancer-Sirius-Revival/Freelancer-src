@@ -1,9 +1,12 @@
 // CDPServer (Net.h), the DirectPlay 8 server of the game server: hosts a session on a port,
 // accepts players, sends to them and reports connection statistics.
+//
 // DirectPlay calls HandleDPServerMsg on its own threads, which queues the messages; DispatchMsgs
 // handles them on the server's thread. Each client has a CDPClientProxy.
+//
 // Added by the decomp: the limits on connections that have not logged in yet
 // (CConnectionSettings, CConnectionTable).
+//
 // Retail: DALib.dll, class CDPServer.
 
 #include "DALib/Net.h"

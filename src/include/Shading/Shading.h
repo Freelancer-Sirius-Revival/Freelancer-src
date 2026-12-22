@@ -1,5 +1,6 @@
 // The interfaces of the texture, material and material animation libraries and of the material
 // batcher. See also Render/Material.h.
+//
 // Retail: Shading.dll.
 
 #pragma once

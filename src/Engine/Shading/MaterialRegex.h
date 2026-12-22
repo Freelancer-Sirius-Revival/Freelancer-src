@@ -1,5 +1,6 @@
 // Regular expressions for the patterns of [MaterialMap] and [BatchedMaterials], in the dialect of
 // Henry Spencer's regexp.
+//
 // Retail: Shading.dll, the regular expression code.
 
 #pragma once

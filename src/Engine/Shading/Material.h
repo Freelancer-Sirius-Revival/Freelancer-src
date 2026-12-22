@@ -1,4 +1,5 @@
 // The material classes. The names in quotes are those that a material file uses.
+//
 // Retail: Shading.dll, Src\Shading\Materials and include\IMaterialImpl.h.
 
 #pragma once

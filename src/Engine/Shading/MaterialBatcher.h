@@ -1,4 +1,5 @@
 // The material batcher. It contains the material library.
+//
 // Retail: Shading.dll, Src\Shading\Materials\MaterialBatcher.cpp.
 
 #pragma once

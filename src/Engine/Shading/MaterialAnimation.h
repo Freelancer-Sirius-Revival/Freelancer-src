@@ -1,4 +1,5 @@
 // The material animations. A file's animation is shared by the instances that play it.
+//
 // Retail: Shading.dll, MaterialAnimation.
 
 #pragma once

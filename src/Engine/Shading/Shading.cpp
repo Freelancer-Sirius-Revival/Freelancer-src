@@ -1,4 +1,5 @@
 // DllMain and the registration of the shading components.
+//
 // Retail: Shading.dll.
 
 #include "Material.h"

@@ -1,5 +1,6 @@
 // The material library: creates the materials of a file, with the rules of [MaterialMap], and finds
 // them by the CRC of their name.
+//
 // Retail: Shading.dll, Src\Shading\Materials\MaterialLibrary.cpp.
 
 #include "MaterialLibrary.h"

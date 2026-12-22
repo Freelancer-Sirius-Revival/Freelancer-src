@@ -1,5 +1,6 @@
 // A material that draws in batches. An override material asks the replaced material for this
 // interface and, when it has it, leaves binding and drawing to it.
+//
 // Retail: flmaterials.dll, IBatchedMaterial.
 
 #pragma once

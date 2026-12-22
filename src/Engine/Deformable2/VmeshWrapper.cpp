@@ -1,4 +1,5 @@
 // A rigid mesh as part of a character.
+//
 // Retail: Deformable2.dll.
 
 #include "Deformable2Internal.h"

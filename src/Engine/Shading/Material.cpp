@@ -1,4 +1,5 @@
 // The material classes: their parameters, and the drawing with the fixed function pipeline.
+//
 // Retail: Shading.dll, Src\Shading\Materials\AtmosphereMaterial.cpp.
 
 #include "Material.h"

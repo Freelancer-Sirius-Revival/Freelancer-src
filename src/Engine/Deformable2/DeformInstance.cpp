@@ -1,4 +1,5 @@
 // CDeformInstance: a character with its parts, animations and aims.
+//
 // Retail: Deformable2.dll, Src\Deformable2\DeformableObject.cpp.
 
 #include "Deformable2Internal.h"

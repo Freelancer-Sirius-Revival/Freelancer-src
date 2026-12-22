@@ -1,4 +1,5 @@
 // Compiles and searches regular expressions.
+//
 // Retail: Shading.dll, the regular expression code.
 
 #include "MaterialRegex.h"

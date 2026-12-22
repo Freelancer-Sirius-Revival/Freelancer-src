@@ -1,4 +1,5 @@
 // A part of a character: its LODs, its buffers and the drawing.
+//
 // Retail: Deformable2.dll, Src\Deformable2\DeformablePart.cpp.
 
 #include "Deformable2Internal.h"

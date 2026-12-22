@@ -1,5 +1,6 @@
 // The texture library. It reads DDS and TGA files with their mip levels, cube maps and animated
 // textures.
+//
 // Retail: Shading.dll, Src\Shading\TextureLibrary\TextureLibrary.cpp and DX8TexLoader_inl.h.
 
 #include "TextureLibrary.h"

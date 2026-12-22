@@ -1,5 +1,6 @@
 // The hardware database (flconfigdatabase.txt): it sets workarounds for the adapter, its driver,
 // the Windows version and the memory of this machine.
+//
 // Retail: rp8.dll, the MGSDB code.
 
 #pragma once
