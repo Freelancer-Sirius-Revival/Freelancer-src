@@ -615,21 +615,21 @@ namespace
     // terrain.
     CNNNavMap::TerrainShape TerrainShapeOf(unsigned long properties)
     {
-        if ((properties & 0x40) != 0)
+        if ((properties & Universe::ZONE_PROP_ROCK) != 0)
             return CNNNavMap::TERRAIN_SHAPE_ASTEROIDS;
-        if ((properties & 0x80) != 0)
+        if ((properties & Universe::ZONE_PROP_DEBRIS) != 0)
             return CNNNavMap::TERRAIN_SHAPE_DEBRIS;
-        if ((properties & 0x100) != 0)
+        if ((properties & Universe::ZONE_PROP_ICE) != 0)
             return CNNNavMap::TERRAIN_SHAPE_ICE;
-        if ((properties & 0x200) != 0)
+        if ((properties & Universe::ZONE_PROP_LAVA) != 0)
             return CNNNavMap::TERRAIN_SHAPE_LAVA;
-        if ((properties & 0x400) != 0)
+        if ((properties & Universe::ZONE_PROP_NOMAD_ASTEROIDS) != 0)
             return CNNNavMap::TERRAIN_SHAPE_NOMAD_ASTEROIDS;
-        if ((properties & 0x800) != 0)
+        if ((properties & Universe::ZONE_PROP_CRYSTAL) != 0)
             return CNNNavMap::TERRAIN_SHAPE_ICE_SECOND;
-        if ((properties & 0x1000) != 0)
+        if ((properties & Universe::ZONE_PROP_MINES) != 0)
             return CNNNavMap::TERRAIN_SHAPE_MINES;
-        if ((properties & 0x2000) != 0)
+        if ((properties & Universe::ZONE_PROP_BADLANDS) != 0)
             return CNNNavMap::TERRAIN_SHAPE_BADLANDS;
         if ((properties & Universe::ZONE_PROP_NEBULA) != 0)
             return CNNNavMap::TERRAIN_SHAPE_DUST_CLOUD;

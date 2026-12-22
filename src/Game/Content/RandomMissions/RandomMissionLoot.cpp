@@ -14,6 +14,7 @@
 #include "Core/RandomIndex.h"
 #include "Common/FLIDMaker.h"
 #include "Common/INIReader.h"
+#include "Common/Universe.h"
 #include "Server/Pub.h"
 #include "Resources/StringIDs.h"
 
@@ -326,15 +327,15 @@ void __cdecl LoadKillableSolars(INIReader* reader)
                 {
                     char const* value = reader->GetValueString(index);
                     if (_stricmp(value, "rock") == 0)
-                        entry.ZoneTypeMask |= RM_ZONE_ROCK;
+                        entry.ZoneTypeMask |= Universe::ZONE_PROP_ROCK;
                     else if (_stricmp(value, "debris") == 0)
-                        entry.ZoneTypeMask |= RM_ZONE_DEBRIS;
+                        entry.ZoneTypeMask |= Universe::ZONE_PROP_DEBRIS;
                     else if (_stricmp(value, "ice") == 0)
-                        entry.ZoneTypeMask |= RM_ZONE_ICE;
+                        entry.ZoneTypeMask |= Universe::ZONE_PROP_ICE;
                     else if (_stricmp(value, "lava") == 0)
-                        entry.ZoneTypeMask |= RM_ZONE_LAVA;
+                        entry.ZoneTypeMask |= Universe::ZONE_PROP_LAVA;
                     else if (_stricmp(value, "crystal") == 0)
-                        entry.ZoneTypeMask |= RM_ZONE_CRYSTAL;
+                        entry.ZoneTypeMask |= Universe::ZONE_PROP_CRYSTAL;
                 }
             }
             else if (reader->IsValue("pilot_choices"))

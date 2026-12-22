@@ -54,11 +54,6 @@ namespace
 
     unsigned const VOICE_INCREASED_DRAG = CreateID("increased_drag_detected");
 
-    // Object-zone bits of the zone property flags (Universe::ZoneProperty) that the hazard
-    // announcements react to.
-    constexpr unsigned ZONE_PROP_MINES = 0x1000;
-    constexpr unsigned ZONE_PROP_VOLATILE_GASES = 0x4000;
-
     HUDHazardWarning s_HUDHazardWarning = {0, 0, HAZARD_SAMPLE_SECONDS};
 
     bool s_HUDRadiationZoneWarning = false;
@@ -188,13 +183,13 @@ void HUDHazardWarning::AnnounceZoneHazards(CShip const* ship, unsigned newFlags)
             QueueHazardVoiceLine(VOICE_RADIATION_DAMAGE);
         }
     }
-    else if ((newFlags & ZONE_PROP_MINES) != 0 && (ZoneFlags & ZONE_PROP_MINES) == 0)
+    else if ((newFlags & Universe::ZONE_PROP_MINES) != 0 && (ZoneFlags & Universe::ZONE_PROP_MINES) == 0)
     {
         QueueHazardVoiceLine(VOICE_DANGER);
         QueueHazardVoiceLine(VOICE_MINES_DETECTED);
     }
-    else if ((newFlags & ZONE_PROP_VOLATILE_GASES) != 0 &&
-             (ZoneFlags & ZONE_PROP_VOLATILE_GASES) == 0)
+    else if ((newFlags & Universe::ZONE_PROP_VOLATILE_GASES) != 0 &&
+             (ZoneFlags & Universe::ZONE_PROP_VOLATILE_GASES) == 0)
     {
         QueueHazardVoiceLine(VOICE_DANGER);
         QueueHazardVoiceLine(VOICE_VOLATILE_GASES);

@@ -680,6 +680,7 @@ enum StringID : unsigned int
     IDS_MISSION_TYPE_TRACTOR_LOOT = 0x32ff,                 // "Tractor Loot"
     IDS_OBJECTIVE_DOCK_JUMPGATE = 0x3318,                   // "Dock with the marked jumpgate to reach the %S0 system."
     IDS_SECTOR_PREFIX = 0x331b,                             // "Sector "
+    IDS_OBJECTIVE_UNNUMBERED = 0x331c,                      // "": the stock file has no text for it
     IDS_AWAITING_MISSION_OBJECTIVE = 0x549c,                // "Awaiting Mission Objective"
     IDS_UNKNOWN_NO_FURTHER_DATA_AVAILABLE = 0xd6ef,         // "Unknown. No further data available."
 

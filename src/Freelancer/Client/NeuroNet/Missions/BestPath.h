@@ -30,8 +30,8 @@ struct BestPathWaypoint
 {
     FmtStr Marker;
     // From the server, a MissionObjectiveState. The low nibble is the record kind the nav map's
-    // objective list reads (OBJECTIVE_STATE_NO_NUMBER, OBJECTIVE_STATE_NUMBERED (ids 0x4df),
-    // anything else ids 0x331c);
+    // objective list reads (OBJECTIVE_STATE_NO_NUMBER, OBJECTIVE_STATE_NUMBERED
+    // (IDS_OBJECTIVE_N), anything else IDS_OBJECTIVE_UNNUMBERED);
     // BestPathFirstIncompleteWaypoint looks for the first one not NN_OBJECTIVE_COMPLETE. The
     // OBJECTIVE_REQUEST_* bits are one-shot requests BestPathObjectivesChanged serves and clears.
     unsigned ObjectiveState;

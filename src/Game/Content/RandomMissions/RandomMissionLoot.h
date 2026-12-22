@@ -46,18 +46,6 @@ RmBonusLootEntry const* __cdecl PickRmBonusLoot(unsigned int faction, float diff
 // ---------------------------------------------------------------------------------------
 // Killable solars: g_RmKillableSolars maps a nickname id to its entry.
 // ---------------------------------------------------------------------------------------
-// RmKillableSolar::ZoneTypeMask bits, one per "only_allowed_in_zone_type" keyword; the
-// generator's pickers pass pub::System::GetNestedProperties' flags as the mask they must fit
-// in.
-enum RmZoneTypeBits : unsigned int
-{
-    RM_ZONE_ROCK = 0x40,
-    RM_ZONE_DEBRIS = 0x80,
-    RM_ZONE_ICE = 0x100,
-    RM_ZONE_LAVA = 0x200,
-    RM_ZONE_CRYSTAL = 0x800,
-};
-
 // The solar types of RM_SOLAR_TYPES (the names of the "solar" keys): RmSolarSpawn /
 // CRmSolarRecord / RmKillableSolar SolarType.
 enum RmSolarType
@@ -82,7 +70,9 @@ struct RmKillableSolar
     float HitpointsMax;
     float DifficultyMin;
     float DifficultyMax;
-    unsigned int ZoneTypeMask;      // RmZoneTypeBits
+    // Universe::ZoneProperty bits, one per "only_allowed_in_zone_type" keyword; the generator's
+    // pickers pass pub::System::GetNestedProperties' flags as the mask they must fit in.
+    unsigned int ZoneTypeMask;
     int PilotChoices;               // default 1
 };
 

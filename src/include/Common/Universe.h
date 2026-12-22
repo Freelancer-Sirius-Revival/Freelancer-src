@@ -230,9 +230,19 @@ namespace Universe
     // Bits of the zone's property flags (IZone::m_PropertyFlags, IZone::GetProperties). The ini
     // reader sets Damage / Drag / Interference / Music / Spacedust from the keys of that name;
     // the mask names are the zone keywords of the mission condition Cnd_InZone (OBJECT_ZONE,
-    // EXCLUSION_ZONE, NEBULA_ZONE, DUST_ZONE).
+    // EXCLUSION_ZONE, NEBULA_ZONE, DUST_ZONE). ZONE_PROP_OBJECT_ZONE is the kinds of field from
+    // rock to volatile gases; the nav map picks the terrain texture by them.
     enum ZoneProperty : unsigned
     {
+        ZONE_PROP_ROCK = 0x40,
+        ZONE_PROP_DEBRIS = 0x80,
+        ZONE_PROP_ICE = 0x100,
+        ZONE_PROP_LAVA = 0x200,
+        ZONE_PROP_NOMAD_ASTEROIDS = 0x400,
+        ZONE_PROP_CRYSTAL = 0x800,
+        ZONE_PROP_MINES = 0x1000,
+        ZONE_PROP_BADLANDS = 0x2000,
+        ZONE_PROP_VOLATILE_GASES = 0x4000,
         ZONE_PROP_OBJECT_ZONE = 0x7fc0,
         ZONE_PROP_NEBULA = 0x8000,
         ZONE_PROP_EXCLUSION_ZONE = 0x30000,
