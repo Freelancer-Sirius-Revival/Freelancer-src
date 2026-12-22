@@ -18,80 +18,6 @@ namespace AlchemyImpl
     // Helpers local to this file.
     namespace
     {
-        // The compare raises INVALID for quiet NaNs and still treats unordered as
-        // unequal. Plain != compiles to a quiet compare, so keep ordered relational
-        // comparisons. Release /O2 reverses constant/field operands and x87 condition flags
-        // without this scope.
-#pragma optimize("", off)
-#pragma float_control(except, on, push)
-        __declspec(noinline) bool IsMeshParticleExpired(const PooledParticle& particle)
-        {
-            return particle.Age > particle.Duration;
-        }
-
-        // All three velocity products are rounded before the position additions.
-        __declspec(noinline) void MeshParticleStep(const PooledParticle& particle, float dt, float* out)
-        {
-            const double z = (double)dt * particle.Vel.z;
-            const double y = (double)dt * particle.Vel.y;
-            const double x = (double)dt * particle.Vel.x;
-            out[0] = (float)x;
-            out[1] = (float)y;
-            out[2] = (float)z;
-        }
-
-        // GetBoundingSphere merges zero-radius mesh points; each x87 float store is kept.
-        __declspec(noinline) void MergeMeshBoundsPoint(BoundingSphere* sphere, const Vector& center)
-        {
-            const double differenceZ = (double)center.z - sphere->Center.z;
-            const double differenceY = (double)center.y - sphere->Center.y;
-            const double differenceX = (double)center.x - sphere->Center.x;
-            float difference[3];
-            difference[0] = (float)differenceX;
-            difference[1] = (float)differenceY;
-            difference[2] = (float)differenceZ;
-            const double squareY = (double)difference[1] * difference[1];
-            const double squareZ = (double)difference[2] * difference[2];
-            const double sumYz = squareY + squareZ;
-            const double squareX = (double)difference[0] * difference[0];
-            const float lengthSquared = (float)(sumYz + squareX);
-            const double inverseLength = AppearanceInverseLength(lengthSquared);
-            const double distance = inverseLength * lengthSquared;
-            const float roundedDistance = (float)distance;
-            // Each test below takes its branch only for an ordered result.
-            if (distance + sphere->Radius < 0.0)
-            {
-                sphere->Center = center;
-                sphere->Radius = 0.0f;
-                return;
-            }
-            if ((double)roundedDistance + 0.0 < sphere->Radius)
-                return;
-            const float newRadius = (float)(
-                ((0.0 + (double)sphere->Radius) + roundedDistance) * 0.5);
-            if (!((double)roundedDistance <= BOUNDS_MERGE_MIN_DISTANCE))
-            {
-                const double inverseDistance = 1.0 / roundedDistance;
-                difference[0] = (float)(inverseDistance * difference[0]);
-                difference[1] = (float)(inverseDistance * difference[1]);
-                difference[2] = (float)(inverseDistance * difference[2]);
-                const float step = (float)((double)newRadius - sphere->Radius);
-                const double stepZ = (double)step * difference[2];
-                const double stepY = (double)step * difference[1];
-                const double stepX = (double)step * difference[0];
-                float offset[3];
-                offset[0] = (float)stepX;
-                offset[1] = (float)stepY;
-                offset[2] = (float)stepZ;
-                sphere->Center.x = (float)((double)offset[0] + sphere->Center.x);
-                sphere->Center.y = (float)((double)offset[1] + sphere->Center.y);
-                sphere->Center.z = (float)((double)offset[2] + sphere->Center.z);
-            }
-            sphere->Radius = newRadius;
-        }
-#pragma float_control(pop)
-#pragma optimize("", on)
-
         // The mesh set's property hashes.
         const unsigned long MESH_USE_PARTICLE_TRANSFORM_HASH = 0x001FC112;
         const unsigned long MESH_ID_HASH = 0x0B7EE41C;
@@ -153,33 +79,15 @@ namespace AlchemyImpl
     // Retail: 0x06225000
     Genresult DACOM_API CFXMeshAppearance::GetBoundingSphere(BoundingSphere* outSphere)
     {
-        unsigned long count = 0;
-        PooledParticle* particle = m_InstanceListHead;
-        while (particle != nullptr)
-        {
-            if (count == 0)
-            {
-                // The radius is written before the Z word is read.
-                outSphere->Center.x = particle->Pos.x;
-                outSphere->Center.y = particle->Pos.y;
-                outSphere->Radius = 0.0f;
-                outSphere->Center.z = particle->Pos.z;
-            }
-            else
-            {
-                MergeMeshBoundsPoint(outSphere, particle->Pos);
-            }
-            particle = particle->Next;
-            ++count;
-        }
-        // An empty list supplied no centre to transform.
-        if (count == 0)
+        const PooledParticle* particle = m_InstanceListHead;
+        if (particle == nullptr)
             return GR_GENERIC;
-        if (g_G3DMath == nullptr)
-            g_G3DMath = Create3DMathEngine();
-        Vector worldCenter;
-        g_G3DMath->TransformXform(worldCenter, m_NodeWorldXform, outSphere->Center);
-        outSphere->Center = worldCenter;
+
+        BoundingSphere sphere = {particle->Pos, 0.0f};
+        for (particle = particle->Next; particle != nullptr; particle = particle->Next)
+            MergeBoundingSphere(sphere, BoundingSphere{particle->Pos, 0.0f});
+        outSphere->Radius = sphere.Radius;
+        Shared3DMath()->TransformXform(outSphere->Center, m_NodeWorldXform, sphere.Center);
         return GR_OK;
     }
 
@@ -381,7 +289,7 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // Dead fields are erased from the array. Live particles (Age <= Duration or unordered)
+    // Dead fields are erased from the array. Live particles (Age <= Duration)
     // move and tick their IFxMesh (Update, dt); dead ones are unlinked and released.
     // Retail: 0x06225470
     Genresult DACOM_API CFXMeshAppearance::UpdateNode(float dt)
@@ -415,13 +323,9 @@ namespace AlchemyImpl
         while (particle != nullptr)
         {
             particle->Age += dt;
-            if (!IsMeshParticleExpired(*particle))
+            if (particle->Age <= particle->Duration)
             {
-                float step[3];
-                MeshParticleStep(*particle, dt, step);
-                particle->Pos.x += step[0];
-                particle->Pos.y += step[1];
-                particle->Pos.z += step[2];
+                particle->Pos += particle->Vel * dt;
                 IFxMesh* const particleMesh = static_cast<PooledMeshParticle*>(particle)->Mesh;
                 particleMesh->Update(reinterpret_cast<void*>((std::uintptr_t)dtBits));
                 particle = particle->Next;
