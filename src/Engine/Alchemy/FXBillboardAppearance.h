@@ -27,9 +27,6 @@
 // with CGenericFXObjectBase::ComposeNodeTransform. Dust and beam have their own spawns.
 namespace AlchemyImpl
 {
-    __declspec(noinline) double ForwardAppearanceSingleEval(
-        INestedSingleRamp* ramp, const float& outerTime, const float& innerTime);
-
     // One case of a billboard set's GetPropSingleRampRamp or GetPropAnimatedSingleRamp: the
     // hash and the set field it hands out, AddRef'd.
     struct BillboardRampSlot

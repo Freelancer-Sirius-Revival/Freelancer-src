@@ -28,9 +28,6 @@ namespace AlchemyImpl
         constexpr unsigned long PACKED_CHANNEL_MASK = 0xFF;
         constexpr int PACKED_COLOR_CHANNELS = 3;
 
-        // 1/255 rounded up, so that packing an unpacked channel gives the same byte.
-        constexpr float PACKED_CHANNEL_SCALE = 0.003921568859368563f;
-
         // The smallest key span ComputeSlopes divides by.
         constexpr float MIN_KEY_SPAN = 0.0001f;
 
@@ -41,7 +38,6 @@ namespace AlchemyImpl
     // Helpers local to this file.
     namespace
     {
-
         // A nested ramp's segment search ends on the last key only when the outer time or a
         // key time is not a number. The first such evaluation is reported; the ramp then
         // answers the last key's value.
@@ -322,9 +318,9 @@ namespace AlchemyImpl
 
     static void RampUnpackRGB(unsigned long packed, float* out)
     {
-        out[0] = (float)((packed >> PACKED_RED_SHIFT) & PACKED_CHANNEL_MASK) * PACKED_CHANNEL_SCALE;
-        out[1] = (float)((packed >> PACKED_GREEN_SHIFT) & PACKED_CHANNEL_MASK) * PACKED_CHANNEL_SCALE;
-        out[2] = (float)(packed & PACKED_CHANNEL_MASK) * PACKED_CHANNEL_SCALE;
+        out[0] = (float)((packed >> PACKED_RED_SHIFT) & PACKED_CHANNEL_MASK) / 255.0f;
+        out[1] = (float)((packed >> PACKED_GREEN_SHIFT) & PACKED_CHANNEL_MASK) / 255.0f;
+        out[2] = (float)(packed & PACKED_CHANNEL_MASK) / 255.0f;
     }
 
     // ---- CRampSingle ---------------------------------------------------------------------

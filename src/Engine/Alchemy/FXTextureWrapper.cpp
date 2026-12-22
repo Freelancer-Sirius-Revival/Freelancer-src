@@ -88,6 +88,15 @@ namespace AlchemyImpl
         TexInfoLibrary()->GetFrame(m_Handle, TEXTURE_FRAME_CURRENT, &m_Frame);
     }
 
+    // Retail: 0x06244ef0
+    void FXTextureWrapper::Advance(float dt)
+    {
+        if (m_Handle == NO_HANDLE)
+            return;
+        TexInfoLibrary()->AdvanceTime(m_Handle, dt);
+        TexInfoLibrary()->GetFrame(m_Handle, TEXTURE_FRAME_CURRENT, &m_Frame);
+    }
+
     // A missing playback handle leaves the caller's frame unchanged.
     // Retail: 0x06244f30
     void FXTextureWrapper::LookupFrame(int frameIndex, TextureFrame* out)

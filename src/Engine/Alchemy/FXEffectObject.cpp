@@ -279,6 +279,24 @@ namespace AlchemyImpl
         return WalkNodesEnumerate(callback, context);
     }
 
+    // Retail: 0x0621f7f0
+    Genresult DACOM_API CFXEffectObject::SetAge(float age)
+    {
+        return WalkNodes(&IGenericFx::SetNodeAge, age);
+    }
+
+    // Retail: 0x0621f820
+    Genresult DACOM_API CFXEffectObject::SetOuterTime(float outerTime)
+    {
+        return WalkNodes(&IGenericFx::SetNodeOuterTime, outerTime);
+    }
+
+    // Retail: 0x0621f850
+    Genresult DACOM_API CFXEffectObject::SetLODInput(float lodInput)
+    {
+        return WalkNodes(&IGenericFx::SetNodeLODInput, lodInput);
+    }
+
     // Retail: 0x0621f880
     Genresult DACOM_API CFXEffectObject::GetBoundingSphere(BoundingSphere* outSphere)
     {
@@ -315,6 +333,14 @@ namespace AlchemyImpl
         m_Archetype = archetype;
         if (m_Archetype != nullptr)
             m_Archetype->AddRef();
+    }
+
+    // Dead nodes get the value too, and the results of the calls are ignored.
+    Genresult CFXEffectObject::WalkNodes(Genresult (DACOM_API IGenericFx::*method)(float), float value)
+    {
+        for (unsigned long index = 0; index < m_NodeCount; ++index)
+            (AsFX(m_Nodes[index].Node)->*method)(value);
+        return GR_OK;
     }
 
     Genresult CFXEffectObject::WalkNodesAlchemy(

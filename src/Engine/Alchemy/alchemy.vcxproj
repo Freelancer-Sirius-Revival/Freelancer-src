@@ -84,13 +84,6 @@
     <ClCompile Include="FXRuntime.cpp" />
     <ClCompile Include="FXEffectArchetype.cpp" />
     <ClCompile Include="FXEffectObject.cpp" />
-    <ClCompile Include="FloatForward.cpp">
-      <BasicRuntimeChecks>Default</BasicRuntimeChecks>
-      <Optimization>MaxSpeed</Optimization>
-      <DebugInformationFormat>ProgramDatabase</DebugInformationFormat>
-      <SupportJustMyCode>false</SupportJustMyCode>
-      <EnableEnhancedInstructionSet>StreamingSIMDExtensions2</EnableEnhancedInstructionSet>
-    </ClCompile>
     <ClCompile Include="FXEffectLibrary.cpp" />
     <ClCompile Include="GenericFXObjectBase.cpp" />
     <ClCompile Include="NodePropertySet.cpp" />

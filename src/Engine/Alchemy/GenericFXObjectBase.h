@@ -50,7 +50,7 @@ namespace AlchemyImpl
         void ReleaseHandle();
         void SetTexture(const NameKey* key);
         void Resolve();
-        void Advance(const float& dt);
+        void Advance(float dt);
         void LookupFrame(int frameIndex, TextureFrame* out);
 
     public:
