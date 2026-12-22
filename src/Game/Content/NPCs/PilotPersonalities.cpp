@@ -6,6 +6,7 @@
 
 #include "Core/StaticIDs.h"
 #include "Common/INIReader.h"
+#include "DACOM/DACOM.h"
 
 #include <cstdlib>
 #include <cstring>
@@ -86,6 +87,19 @@ namespace
     };
 
     typedef Personality::JobStruct::AttackPreference AttackPreference;
+
+    // The last record is kept for the end mark.
+    int const MAX_ATTACK_PREFERENCES =
+        (int)(sizeof(JobStruct::AttackPreferences) / sizeof(AttackPreference)) - 1;
+
+    void ReportFullAttackList(INIReader const* reader, char const* key)
+    {
+        g_Fdump(FDUMP_ERROR,
+                "%s(%d) : *** ERROR: %s:%d: %s: a [JobBlock] can have %d targets; the others are "
+                "left out\n",
+                __FILE__, __LINE__, reader->GetFileName(), reader->GetLineNum(), key,
+                MAX_ATTACK_PREFERENCES);
+    }
 
     // Everything but FALSE is true.
     // Retail: 0x06f3c970
@@ -639,10 +653,9 @@ namespace
     // Retail: 0x06f3c9b0
     void LoadAttackPreference(Personality::JobStruct* job, INIReader* reader, int index)
     {
-        // The last record is kept for the end mark. More lines are ignored.
-        int const MAX_PREFERENCES =
-            (int)(sizeof(job->AttackPreferences) / sizeof(AttackPreference)) - 1;
-        if (index == MAX_PREFERENCES)
+        if (index == MAX_ATTACK_PREFERENCES)
+            ReportFullAttackList(reader, "attack_preference");
+        if (index >= MAX_ATTACK_PREFERENCES)
             return;
 
         reader->GetNumParameters();
@@ -727,9 +740,10 @@ namespace
                 char* token = std::strtok(const_cast<char*>(reader->GetValueString()), delimiters);
                 while (token != nullptr)
                 {
-                    if (_stricmp(token, "ANYTHING") == 0)
+                    // ANYTHING also stands in the table and gets two records. In the last free
+                    // record only the one of the table is written, which has a range and weapons.
+                    if (_stricmp(token, "ANYTHING") == 0 && count + 1 < MAX_ATTACK_PREFERENCES)
                         records[count++].ShipClass = JobStruct::ATTACK_CLASS_ANYTHING;
-                    // ANYTHING also stands in the table and gets two records.
                     for (int classIndex = 0; classIndex < SHIP_CLASS_NAME_COUNT; ++classIndex)
                     {
                         if (_stricmp(token, SHIP_CLASS_NAMES[classIndex].Name) != 0)
@@ -741,6 +755,11 @@ namespace
                         ++count;
                     }
                     token = std::strtok(nullptr, delimiters);
+                    if (token != nullptr && count == MAX_ATTACK_PREFERENCES)
+                    {
+                        ReportFullAttackList(reader, "attack_order");
+                        break;
+                    }
                 }
                 records[count].ShipClass = JobStruct::ATTACK_CLASS_END;
             }
