@@ -379,11 +379,12 @@ Declared in [PlayerData.cpp](../../src/Game/Server/PlayerData.cpp), [ResaleFract
 
 ## `[Effects]`
 
-Declared in [CliLauncher.cpp](../../src/Freelancer/Client/Space/Effects/CliLauncher.cpp), [EffectTypes.cpp](../../src/Freelancer/Client/Space/Effects/EffectTypes.cpp), [ParticleEffect.cpp](../../src/Freelancer/Client/Space/Effects/ParticleEffect.cpp).
+Declared in [CliLauncher.cpp](../../src/Freelancer/Client/Space/Effects/CliLauncher.cpp), [ClientFuse.cpp](../../src/Freelancer/Client/Space/Effects/ClientFuse.cpp), [EffectTypes.cpp](../../src/Freelancer/Client/Space/Effects/EffectTypes.cpp), [ParticleEffect.cpp](../../src/Freelancer/Client/Space/Effects/ParticleEffect.cpp).
 
 | Key | Type | Default | Unit | Range | Read by | Description |
 |---|---|---|---|---|---|---|
 | `gun_light_every_camera` | bool | false | - | true, false | client | The muzzle light of a gun's light_anim on the player's own ship shows in every camera, together with the gun's flash particle. Off: the light only from the cockpit camera, in place of the particle. |
+| `fuse_impulse_scale` | float | 0.1 | factor | at least 0 | client | Factor on the force of the [impulse] blasts in the fuse files, which push debris away from exploding large ships and stations. 0: no blasts, as in the original. 1: the full force of the files, which throws light parts out of view at once. |
 | `distance_scale` | float | 15 | factor | at least 0 | client | Factor on both pbubble distances of every effect type (effects.ini). Above 1 shots, engine trails, explosions and other effects are drawn from farther away. Multiplayer advantage: effects seen from farther away. |
 | `max_time_after_stop` | float | 1 | s | at least 0.01 | client | Maximum time that existing particles remain after emission stops. If the effect expires sooner, the client removes it at the original time. |
 

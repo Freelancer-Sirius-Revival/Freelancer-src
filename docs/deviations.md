@@ -88,7 +88,7 @@ The default settings are those of [Freelancer: HD Edition](hd_edition.md), excep
 | Server list | Asks the list server and the local network. | Also asks `127.0.0.1:2302`, a server on the same computer. `[ServerList] direct_servers =` (empty) |
 | Formation with a group member of a hostile faction | Refused. | Allowed. `[Group] formation_with_hostile_members = false` |
 
-**Viewing distance and model detail**
+**Viewing distance, model detail and debris**
 
 | Feature | Original | Decomp, and key for the original behaviour |
 |---|---|---|
@@ -97,6 +97,7 @@ The default settings are those of [Freelancer: HD Edition](hd_edition.md), excep
 | Distances at which ships, equipment and stations change to simpler models | As in the game data. | 15 times as far. `[Graphics] lod_range_scale = 1` |
 | Distances at which particles and beams disappear | As in the game data. | 15 times as far. `[Effects] distance_scale = 1` |
 | Distances at which characters in bases and cutscenes change to simpler models | As in the game data. | 15 times as far. `[Graphics] character_detail_scale = 1` |
+| Debris near an exploding large ship or station | Stays in place, because the blasts of the game data do nothing ([CB-272](retail_bugs_fixed.md#cb-272)). | Is pushed away, with a tenth of the force in the game data. `[Effects] fuse_impulse_scale = 0` |
 
 A small solar is drawn within the smaller of draw range and search range. The search range does not apply to ships, projectiles, loot and debris.
 

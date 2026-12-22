@@ -141,6 +141,7 @@
 {"Economy", "ship_resale_fraction"},
 {"Economy", "used_equipment_resale_fraction"},
 {"Effects", "gun_light_every_camera"},
+{"Effects", "fuse_impulse_scale"},
 {"Effects", "distance_scale"},
 {"Effects", "max_time_after_stop"},
 {"Equipment", "armor_is_attached"},

@@ -11,6 +11,7 @@
 #include "Common/PhySys.h"
 #include "ParticleEffect.h"
 #include "Common/Graphics/VisEffectArch.h"
+#include "Common/DecompExtended.h"
 #include "Common/INIReader.h"
 #include "DALib/DALib.h"
 #include "EngBase/EngBase.h"
@@ -30,6 +31,20 @@ namespace
 
     // The hardpoint name for the root of the object.
     char* s_FuseRootHardpoint = StringAlloc("ROOT", false);
+
+    float s_FuseImpulseScale = 0.1f;
+
+    const DecompExtended::Key FUSE_KEYS[] = {
+        DecompExtended::Float("Effects", "fuse_impulse_scale", &s_FuseImpulseScale, 0.1f,
+                              DecompExtended::SIDE_CLIENT, "factor",
+                              "Factor on the force of the [impulse] blasts in the fuse files, which "
+                              "push debris away from exploding large ships and stations. 0: no "
+                              "blasts, as in the original. 1: the full force of the files, which "
+                              "throws light parts out of view at once.")
+            .AtLeast(0.0),
+    };
+
+    DecompExtended::Registration s_FuseKeysRegistration(FUSE_KEYS);
 } // namespace
 
 CClientFuse::CClientFuse(IDString const& nickname, float lifetime)
@@ -559,20 +574,21 @@ bool CClientImpulseAction::Read(INIReader& reader)
 // The force falls to 0 at the radius.
 void CClientImpulseAction::PushAway(CObject* obj, Vector const& pos) const
 {
+    float const force = m_Force * s_FuseImpulseScale;
     Vector impulse = obj->GetPosition() - pos;
     float const distance = (float)LengthX87(impulse);
 
-    if (!(m_Force > 0.0f && distance < m_Radius))
+    if (!(force > 0.0f && distance < m_Radius))
         return;
 
     // The object is exactly at the point.
     if (distance < IMPULSE_MINIMUM)
     {
-        impulse = {0.0f, m_Force, 0.0f};
+        impulse = {0.0f, force, 0.0f};
     }
     else
     {
-        double const scale = (1.0 - (double)distance / m_Radius) * m_Force / distance;
+        double const scale = (1.0 - (double)distance / m_Radius) * force / distance;
         impulse.x = (float)(impulse.x * scale);
         impulse.y = (float)(impulse.y * scale);
         impulse.z = (float)(impulse.z * scale);

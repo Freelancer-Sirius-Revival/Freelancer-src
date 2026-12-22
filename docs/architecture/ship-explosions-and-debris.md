@@ -187,7 +187,7 @@ Each side runs only its own actions and skips the other sections.
 | `[dump_cargo]` | Ejects the cargo as loot | - |
 | `[tumble]`, `[make_invincible]` | Random turn and throttle input, invulnerability on or off | - |
 | `[ignite_fuse]` | Lights another fuse, which sends its own `BURNFUSE` | Loads the other fuse |
-| `[impulse]` | A blast through [[CStarSystem::Explode]] with `radius`, `force` and `damage` | Pushes client debris within `radius` |
+| `[impulse]` | A blast through [[CStarSystem::Explode]] with `radius`, `force` and `damage` | Pushes client debris within `radius`, with `force` times `[Effects] fuse_impulse_scale` (0.1) |
 | `[start_effect]`, `[start_cam_particles]` | - | Starts an effect at a hardpoint or at the camera |
 | `[start_explosion]` | - | Starts an `[Explosion]` with `process = none` at a hardpoint ([[CStartExplosionAction::Trigger]]) |
 

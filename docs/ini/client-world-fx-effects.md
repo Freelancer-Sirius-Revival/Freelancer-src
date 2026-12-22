@@ -296,7 +296,7 @@ Read by client and server. Pushes nearby objects away from a point of the host a
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
 | `hardpoint` | cstr | empty | Hardpoint of the host that is the centre. If it is not found nothing happens. |
-| `force` | float | 0 | Strength. On the client it falls off linearly to 0 at `radius`. |
+| `force` | float | 0 | Strength. The client multiplies it by [`fuse_impulse_scale`](decomp_extended.md#effects) (0.1), and it falls off linearly to 0 at `radius`. |
 | `radius` | float | 0 | Distance in metres from the centre within which objects are reached. |
 | `damage` | float | 0 | Server only: hull damage. |
 | `pos_offset` | float x3 | `0, 0, 0` | Offset from the hardpoint, turned by the transposed orientation of the hardpoint. |
