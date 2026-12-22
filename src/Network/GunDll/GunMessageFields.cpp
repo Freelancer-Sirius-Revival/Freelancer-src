@@ -181,7 +181,7 @@ HRESULT __stdcall GunCopyBlob(GunBlob** copy, const GunBlob* blob)
 }
 
 // Retail: 0x1002e220
-HRESULT __stdcall GunFreeBlob(BOOL fromDocument, GunBlob* blob)
+HRESULT __stdcall GunFreeBlob(bool fromDocument, GunBlob* blob)
 {
     (void)fromDocument;
     GunFree(blob);
@@ -362,7 +362,7 @@ Failed:
 }
 
 // Retail: 0x1002dcb0
-HRESULT __stdcall GunFreeRowList(BOOL fromDocument, GunRow** rows, unsigned long count)
+HRESULT __stdcall GunFreeRowList(bool fromDocument, GunRow** rows, unsigned long count)
 {
     (void)fromDocument;
     if (rows == nullptr)
@@ -397,7 +397,7 @@ HRESULT __stdcall GunCopyRowList(GunRow*** copy, GunRow* const* rows, unsigned l
         result = GunCopyRow(rows[index], &created);
         if (result < 0)
         {
-            GunFreeRowList(TRUE, array, count);
+            GunFreeRowList(true, array, count);
             return result;
         }
         array[index] = created;
@@ -562,7 +562,7 @@ HRESULT __stdcall GunCopyNumList(int** copy, const int* numbers, unsigned long c
 }
 
 // Retail: 0x1002b6d0
-HRESULT __stdcall GunFreeNumList(BOOL fromDocument, int* numbers, unsigned long count)
+HRESULT __stdcall GunFreeNumList(bool fromDocument, int* numbers, unsigned long count)
 {
     (void)fromDocument;
     (void)count;
@@ -856,7 +856,7 @@ Failed:
 }
 
 // Retail: 0x1002d770
-HRESULT __stdcall GunFreeHostData(BOOL fromDocument, GunHostData* hostData)
+HRESULT __stdcall GunFreeHostData(bool fromDocument, GunHostData* hostData)
 {
     (void)fromDocument;
     if (hostData != nullptr)

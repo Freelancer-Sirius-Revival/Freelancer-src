@@ -154,7 +154,7 @@ private:
     int m_LineStart;
     int m_ErrorLine;
     int m_ErrorColumn;
-    int m_Token;                    // the token the grammar looks at
+    XMLToken m_Token;               // the token the grammar looks at
     CXmlSaxHandler* m_Handler;
     wchar_t* m_TokenStart;
     int m_TokenLength;
@@ -169,34 +169,34 @@ private:
     // Steps back one character.
     void Unget();
 
-    int ScanPunct();              // XML_STATE_TAG, punctuation
-    int ScanAfterOpen();
-    int ScanAfterSlash();
-    int ScanValue();
-    int ScanCloseQuote();
-    int ScanSpace(XMLLexState nextState); // both whitespace states
-    int ScanName();
-    int ScanContent();
-    int ScanText();
-    int ScanTag();
+    XMLToken ScanPunct();              // XML_STATE_TAG, punctuation
+    XMLToken ScanAfterOpen();
+    XMLToken ScanAfterSlash();
+    XMLToken ScanValue();
+    XMLToken ScanCloseQuote();
+    XMLToken ScanSpace(XMLLexState nextState); // both whitespace states
+    XMLToken ScanName();
+    XMLToken ScanContent();
+    XMLToken ScanText();
+    XMLToken ScanTag();
     // The next token.
-    int NextToken();
+    XMLToken NextToken();
 
     HRESULT Document();
-    HRESULT Element(int tokenIn);
-    HRESULT ElementHead(int tokenIn);
-    HRESULT ElementTail(int tokenIn);
-    HRESULT Content(int tokenIn);
-    HRESULT TextContent(int tokenIn);
-    HRESULT Children(int tokenIn);
-    HRESULT ChildElement(int tokenIn);
-    HRESULT AttrList(int tokenIn);
-    HRESULT AttrNext(int tokenIn);
-    HRESULT AttrName(int tokenIn);
-    HRESULT AttrEquals(int tokenIn);
-    HRESULT AttrValue(int tokenIn);
-    HRESULT EndTag(int tokenIn);
-    HRESULT EndTagClose(int tokenIn);
+    HRESULT Element(XMLToken tokenIn);
+    HRESULT ElementHead(XMLToken tokenIn);
+    HRESULT ElementTail(XMLToken tokenIn);
+    HRESULT Content(XMLToken tokenIn);
+    HRESULT TextContent(XMLToken tokenIn);
+    HRESULT Children(XMLToken tokenIn);
+    HRESULT ChildElement(XMLToken tokenIn);
+    HRESULT AttrList(XMLToken tokenIn);
+    HRESULT AttrNext(XMLToken tokenIn);
+    HRESULT AttrName(XMLToken tokenIn);
+    HRESULT AttrEquals(XMLToken tokenIn);
+    HRESULT AttrValue(XMLToken tokenIn);
+    HRESULT EndTag(XMLToken tokenIn);
+    HRESULT EndTagClose(XMLToken tokenIn);
 };
 
 // Fills the character classes of the lexer (XMLCharClass).
@@ -421,7 +421,7 @@ XMLLexer::XMLLexer()
     m_ErrorLine = 0;
     m_ErrorColumn = 0;
     m_Cursor = nullptr;
-    m_Token = 0;
+    m_Token = XML_TOKEN_SPACE;
     m_TokenStart = nullptr;
     m_Base = nullptr;
     m_TokenLength = 0;
@@ -451,7 +451,7 @@ HRESULT XMLLexer::Parse(wchar_t* text, int lengthIn)
     m_State = XML_STATE_CONTENT;
     m_Line = 1;
     m_LineStart = 0;
-    m_Token = 0;
+    m_Token = XML_TOKEN_SPACE;
     m_Count = 0;
     m_Base = text;
     m_Cursor = text;
@@ -493,7 +493,7 @@ void XMLLexer::Unget()
 }
 
 // Retail: 0x1002e3e0
-int XMLLexer::ScanPunct()
+XMLToken XMLLexer::ScanPunct()
 {
     switch (*m_Cursor)
     {
@@ -514,7 +514,7 @@ int XMLLexer::ScanPunct()
 }
 
 // Retail: 0x1002e450
-int XMLLexer::ScanAfterOpen()
+XMLToken XMLLexer::ScanAfterOpen()
 {
     m_State = XML_STATE_TAG;
     if (*m_Cursor == L'/')
@@ -524,7 +524,7 @@ int XMLLexer::ScanAfterOpen()
 }
 
 // Retail: 0x1002e490
-int XMLLexer::ScanAfterSlash()
+XMLToken XMLLexer::ScanAfterSlash()
 {
     m_State = XML_STATE_CONTENT;
     if (*m_Cursor == L'>')
@@ -538,7 +538,7 @@ int XMLLexer::ScanAfterSlash()
 
 // Leaves the closing quote for the next token, even when the value is empty.
 // Retail: 0x1002e4e0
-int XMLLexer::ScanValue()
+XMLToken XMLLexer::ScanValue()
 {
     const wchar_t character = *m_Cursor;
     if (character == L'"')
@@ -555,14 +555,14 @@ int XMLLexer::ScanValue()
 }
 
 // Retail: 0x1002e560
-int XMLLexer::ScanCloseQuote()
+XMLToken XMLLexer::ScanCloseQuote()
 {
     m_State = XML_STATE_TAG;
     return *m_Cursor == L'"' ? XML_TOKEN_QUOTE : XML_TOKEN_ERROR;
 }
 
 // Retail: 0x1002e580
-int XMLLexer::ScanSpace(XMLLexState nextState)
+XMLToken XMLLexer::ScanSpace(XMLLexState nextState)
 {
     const wchar_t character = *m_Cursor;
     if (character <= XML_LAST_ASCII && s_XMLCharClass[character] == XML_CLASS_SPACE)
@@ -574,7 +574,7 @@ int XMLLexer::ScanSpace(XMLLexState nextState)
 }
 
 // Retail: 0x1002e5e0
-int XMLLexer::ScanName()
+XMLToken XMLLexer::ScanName()
 {
     const wchar_t character = *m_Cursor;
     if (character > XML_LAST_ASCII)
@@ -589,7 +589,7 @@ int XMLLexer::ScanName()
 }
 
 // Retail: 0x1002e650
-int XMLLexer::ScanContent()
+XMLToken XMLLexer::ScanContent()
 {
     const wchar_t character = *m_Cursor;
     if (character <= XML_LAST_ASCII)
@@ -612,7 +612,7 @@ int XMLLexer::ScanContent()
 
 // Consumes '<' here so the handler can overwrite it with the text terminator.
 // Retail: 0x1002e6a0
-int XMLLexer::ScanText()
+XMLToken XMLLexer::ScanText()
 {
     if (*m_Cursor == L'<')
     {
@@ -624,7 +624,7 @@ int XMLLexer::ScanText()
 }
 
 // Retail: 0x1002e6d0
-int XMLLexer::ScanTag()
+XMLToken XMLLexer::ScanTag()
 {
     const wchar_t character = *m_Cursor;
     if (character > XML_LAST_ASCII)
@@ -654,7 +654,7 @@ int XMLLexer::ScanTag()
 // Running out of text sets the cursor to the end sentinel, a NUL outside the
 // buffer; a step back from there returns to the last character, which is then read again.
 // Retail: 0x1002e750
-int XMLLexer::NextToken()
+XMLToken XMLLexer::NextToken()
 {
     while (m_Cursor != &s_XMLEndOfText)
     {
@@ -673,7 +673,7 @@ int XMLLexer::NextToken()
             ++m_Line;
             m_LineStart = m_Index - 1;
         }
-        int result;
+        XMLToken result;
         switch (m_State)
         {
         case XML_STATE_CONTENT_SPACE:
@@ -736,7 +736,7 @@ HRESULT XMLLexer::Document()
 }
 
 // Retail: 0x1002e940
-HRESULT XMLLexer::Element(int tokenIn)
+HRESULT XMLLexer::Element(XMLToken tokenIn)
 {
     if (tokenIn != XML_TOKEN_OPEN)
         return Fail(GUN_E_XML_SYNTAX);
@@ -748,7 +748,7 @@ HRESULT XMLLexer::Element(int tokenIn)
 
 // Saves the element name before the next token can overwrite it.
 // Retail: 0x1002e980
-HRESULT XMLLexer::ElementHead(int tokenIn)
+HRESULT XMLLexer::ElementHead(XMLToken tokenIn)
 {
     if (tokenIn != XML_TOKEN_OPEN)
         return Fail(GUN_E_XML_SYNTAX);
@@ -764,7 +764,7 @@ HRESULT XMLLexer::ElementHead(int tokenIn)
 
 // The token after '>' or "/>" is read before the handler sees the element.
 // Retail: 0x1002e9f0
-HRESULT XMLLexer::ElementTail(int tokenIn)
+HRESULT XMLLexer::ElementTail(XMLToken tokenIn)
 {
     if (tokenIn == XML_TOKEN_CLOSE)
     {
@@ -792,7 +792,7 @@ HRESULT XMLLexer::ElementTail(int tokenIn)
 
 // Skips leading whitespace before text, a child element or the closing tag.
 // Retail: 0x1002eae0
-HRESULT XMLLexer::Content(int tokenIn)
+HRESULT XMLLexer::Content(XMLToken tokenIn)
 {
     switch (tokenIn)
     {
@@ -812,7 +812,7 @@ HRESULT XMLLexer::Content(int tokenIn)
 
 // The handler's result for text is not used.
 // Retail: 0x1002eb50
-HRESULT XMLLexer::TextContent(int tokenIn)
+HRESULT XMLLexer::TextContent(XMLToken tokenIn)
 {
     if (tokenIn == XML_TOKEN_OPEN)
     {
@@ -831,7 +831,7 @@ HRESULT XMLLexer::TextContent(int tokenIn)
 }
 
 // Retail: 0x1002ebc0
-HRESULT XMLLexer::Children(int tokenIn)
+HRESULT XMLLexer::Children(XMLToken tokenIn)
 {
     if (tokenIn == XML_TOKEN_SPACE)
     {
@@ -847,7 +847,7 @@ HRESULT XMLLexer::Children(int tokenIn)
 // for the next sibling, which calls this function again: two calls deeper per sibling, so some
 // 40,000 siblings from a server exhaust a 1 MB stack.
 // Retail: 0x1002ec10
-HRESULT XMLLexer::ChildElement(int tokenIn)
+HRESULT XMLLexer::ChildElement(XMLToken tokenIn)
 {
     for (;;)
     {
@@ -873,7 +873,7 @@ HRESULT XMLLexer::ChildElement(int tokenIn)
 
 // Whitespace must separate successive attributes. Trailing whitespace is optional.
 // Retail: 0x1002ec50
-HRESULT XMLLexer::AttrList(int tokenIn)
+HRESULT XMLLexer::AttrList(XMLToken tokenIn)
 {
     if (tokenIn == XML_TOKEN_SPACE)
     {
@@ -886,7 +886,7 @@ HRESULT XMLLexer::AttrList(int tokenIn)
 }
 
 // Retail: 0x1002ec90
-HRESULT XMLLexer::AttrNext(int tokenIn)
+HRESULT XMLLexer::AttrNext(XMLToken tokenIn)
 {
     if (tokenIn == XML_TOKEN_CLOSE || tokenIn == XML_TOKEN_EMPTY_CLOSE)
         return S_OK;
@@ -900,7 +900,7 @@ HRESULT XMLLexer::AttrNext(int tokenIn)
 
 // Name and value take one entry each; 2 * XML_MAX_ATTRIBUTES entries.
 // Retail: 0x1002ece0
-HRESULT XMLLexer::AttrName(int tokenIn)
+HRESULT XMLLexer::AttrName(XMLToken tokenIn)
 {
     if (tokenIn != XML_TOKEN_NAME)
         return Fail(GUN_E_XML_SYNTAX);
@@ -916,7 +916,7 @@ HRESULT XMLLexer::AttrName(int tokenIn)
 }
 
 // Retail: 0x1002ed60
-HRESULT XMLLexer::AttrEquals(int tokenIn)
+HRESULT XMLLexer::AttrEquals(XMLToken tokenIn)
 {
     if (tokenIn == XML_TOKEN_SPACE)
     {
@@ -930,7 +930,7 @@ HRESULT XMLLexer::AttrEquals(int tokenIn)
 }
 
 // Retail: 0x1002eda0
-HRESULT XMLLexer::AttrValue(int tokenIn)
+HRESULT XMLLexer::AttrValue(XMLToken tokenIn)
 {
     if (tokenIn == XML_TOKEN_SPACE)
     {
@@ -959,7 +959,7 @@ HRESULT XMLLexer::AttrValue(int tokenIn)
 // "</" not followed by a name is recorded as an error but returns S_OK without closing the
 // element; the open element then fails Finish.
 // Retail: 0x1002ee70
-HRESULT XMLLexer::EndTag(int tokenIn)
+HRESULT XMLLexer::EndTag(XMLToken tokenIn)
 {
     if (tokenIn != XML_TOKEN_END_OPEN)
         return Fail(GUN_E_XML_SYNTAX);
@@ -969,7 +969,7 @@ HRESULT XMLLexer::EndTag(int tokenIn)
         Fail(GUN_E_XML_SYNTAX);
         return S_OK;
     }
-    const int after = NextToken();
+    const XMLToken after = NextToken();
     m_Token = after;
     // The name is taken after the next token: when that token is '"' or "/>" its start has
     // replaced the name's while the length is still the name's, and the handler writes its NUL
@@ -986,7 +986,7 @@ HRESULT XMLLexer::EndTag(int tokenIn)
 }
 
 // Retail: 0x1002eee0
-HRESULT XMLLexer::EndTagClose(int tokenIn)
+HRESULT XMLLexer::EndTagClose(XMLToken tokenIn)
 {
     if (tokenIn == XML_TOKEN_SPACE)
     {

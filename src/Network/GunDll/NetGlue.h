@@ -131,11 +131,11 @@ struct GunComInit
     // (E_OUTOFMEMORY when it cannot be created).
     HRESULT Start();
 
-    bool IsAllocatorReady() const { return m_AllocatorReady != 0; }
+    bool IsAllocatorReady() const { return m_AllocatorReady; }
 
 private:
-    unsigned char m_AllocatorReady;
-    unsigned char m_ComInitialized;
+    bool m_AllocatorReady;
+    bool m_ComInitialized;
     // The original's third byte is removed: it was only cleared.
 };
 

@@ -33,7 +33,7 @@ HRESULT __stdcall GunReadBlob(CXmlDocument* document, FXMLNode* node, const char
 // A copy of blob (null for null).
 HRESULT __stdcall GunCopyBlob(GunBlob** copy, const GunBlob* blob);
 // Frees blob. fromDocument is not read.
-HRESULT __stdcall GunFreeBlob(BOOL fromDocument, GunBlob* blob);
+HRESULT __stdcall GunFreeBlob(bool fromDocument, GunBlob* blob);
 
 // ---------------------------------------------------------------------------------------------
 // Rows: one block {count, column pointers, 'ZONE', block size, texts}
@@ -82,7 +82,7 @@ HRESULT __stdcall GunReadRow(CXmlDocument* document, FXMLNode* node, GunRow** ro
 HRESULT __stdcall GunReadRowList(CXmlDocument* document, FXMLNode* parent, const char* childName,
                                  GunRow*** rows, unsigned long* count);
 // Frees the rows and the array. fromDocument is not read.
-HRESULT __stdcall GunFreeRowList(BOOL fromDocument, GunRow** rows, unsigned long count);
+HRESULT __stdcall GunFreeRowList(bool fromDocument, GunRow** rows, unsigned long count);
 // Copies of count rows in a new array (null for count 0).
 HRESULT __stdcall GunCopyRowList(GunRow*** copy, GunRow* const* rows, unsigned long count);
 // <childName A="..." A="..." .../>, every column escaped; nothing for a null row.
@@ -106,7 +106,7 @@ HRESULT __stdcall GunReadNumList(CXmlDocument* document, FXMLNode* parent, const
 // *copy is then not written.
 HRESULT __stdcall GunCopyNumList(int** copy, const int* numbers, unsigned long count);
 // Frees numbers. The first and third arguments are not read.
-HRESULT __stdcall GunFreeNumList(BOOL fromDocument, int* numbers, unsigned long count);
+HRESULT __stdcall GunFreeNumList(bool fromDocument, int* numbers, unsigned long count);
 
 // ---------------------------------------------------------------------------------------------
 // Host data
@@ -155,4 +155,4 @@ HRESULT __stdcall GunCopyHostData(GunHostData** copy, const GunHostData* hostDat
 // A deep copy of an item list (null for null).
 HRESULT __stdcall GunCopyHostItemTable(GunItemList** copy, GunItemList* items);
 // Frees hostData (null allowed). fromDocument is not read.
-HRESULT __stdcall GunFreeHostData(BOOL fromDocument, GunHostData* hostData);
+HRESULT __stdcall GunFreeHostData(bool fromDocument, GunHostData* hostData);

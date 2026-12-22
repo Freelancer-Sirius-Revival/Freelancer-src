@@ -28,8 +28,8 @@ const wchar_t GUN_PROTOCOL_VERSION[] = L"3.3";
 // Retail: 0x10008070
 GunComInit::GunComInit()
 {
-    m_AllocatorReady = 0;
-    m_ComInitialized = 0;
+    m_AllocatorReady = false;
+    m_ComInitialized = false;
 }
 
 // Retail: 0x10008080
@@ -45,10 +45,10 @@ GunComInit::~GunComInit()
 HRESULT GunComInit::Start()
 {
     if (CoInitializeEx(nullptr, COINIT_MULTITHREADED) >= 0)
-        m_ComInitialized = 1;
+        m_ComInitialized = true;
     if (GunCreateGlobalAllocator() == nullptr)
         return E_OUTOFMEMORY;
-    m_AllocatorReady = 1;
+    m_AllocatorReady = true;
     return S_OK;
 }
 
@@ -94,7 +94,7 @@ HRESULT __stdcall CGunConnection::CreateInstance(IUnknown** object)
 CGunConnection::CGunConnection()
 {
     m_RefCount = 1;
-    m_Initialized = 0;
+    m_Initialized = false;
     m_Allocator = nullptr;
     m_EventQueue = nullptr;
     m_Reader = nullptr;
@@ -109,8 +109,8 @@ CGunConnection::CGunConnection()
     m_CryptContext = nullptr;
     m_SessionKey = nullptr;
     InitializeCriticalSection(&m_Lock);
-    m_HostDataDirty = 0;
-    m_FlushPosted = 0;
+    m_HostDataDirty = false;
+    m_FlushPosted = false;
     m_ConnectionAttributes = nullptr;
     m_SessionItems = nullptr;
     m_LastSentItems = nullptr;
@@ -246,7 +246,7 @@ long __stdcall CGunConnection::Initialize(GUID* appGUIDIn, const wchar_t* gameVe
         wchar_t* const keyNameCopy = versionCopy != nullptr ? GunStrDupW(keyNameIn) : nullptr;
         if (keyNameCopy != nullptr)
         {
-            m_Initialized = 1;
+            m_Initialized = true;
             m_AppGUID = *appGUIDIn;
             m_GameVersion = versionCopy;
             m_KeyName = keyNameCopy;
@@ -419,7 +419,7 @@ HRESULT __stdcall CGunConnection::OnMessage(Gun2::GUNQueueMessage* item)
 // Retail: 0x10007450
 HRESULT __stdcall CGunConnection::OnHostDataFlush()
 {
-    m_FlushPosted = 0;
+    m_FlushPosted = false;
     if (m_HostDataDirty)
         SendHostData();
     return S_OK;

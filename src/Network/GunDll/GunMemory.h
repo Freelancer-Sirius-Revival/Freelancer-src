@@ -58,7 +58,7 @@ class GunPool
 public:
     // elementSize at least 4, rounded up to 4; elementsPerBlock at least 1, then
     // raised to fill whole pages. No block is allocated yet.
-    GunPool(unsigned long elementSize, unsigned long elementsPerBlock, BOOL useGuards);
+    GunPool(unsigned long elementSize, unsigned long elementsPerBlock, bool useGuards);
     // Frees every block. Enters the lock and deletes it without leaving it.
     ~GunPool();
 
@@ -69,9 +69,9 @@ public:
     void* Alloc();
     // Returns element to the pool. With guards, an element whose tags are wrong is ignored.
     void Free(void* element);
-    // Adds one block to the free list; called with the lock held. FALSE when the block cannot be
+    // Adds one block to the free list; called with the lock held. false when the block cannot be
     // allocated.
-    BOOL AddBlock();
+    bool AddBlock();
 
 private:
     unsigned long m_BlockSize;          // bytes per block: elements, link word, slack
@@ -79,7 +79,7 @@ private:
     unsigned long m_Stride;             // bytes per element, guards included
     // The original's count of allocated elements is removed: it was only written.
     unsigned long m_EndTagOffset;       // offset of 'PEND' from the data; 0 without guards
-    BOOL m_UseGuards;
+    bool m_UseGuards;
     void* m_Blocks;                     // list of blocks, linked through their first word
     void* m_FreeList;                   // free elements, linked through their first word
     void* volatile m_Cached;            // one freed element kept outside the lock
@@ -119,7 +119,7 @@ void GunSharedPool<elementSize>::Acquire(unsigned long elementsPerBlock)
     }
     while (s_Ready)
         Sleep(0);
-    GunPool* const newPool = new (std::nothrow) GunPool(elementSize, elementsPerBlock, FALSE);
+    GunPool* const newPool = new (std::nothrow) GunPool(elementSize, elementsPerBlock, false);
     if (newPool != nullptr)
     {
         if (newPool->Grow() >= 0)

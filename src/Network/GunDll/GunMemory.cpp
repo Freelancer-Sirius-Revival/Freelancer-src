@@ -159,7 +159,7 @@ HRESULT GunCreateBlob(GunBlob** blob, unsigned long length, const void* data)
 // A block holds a link word, the elements and 12 bytes of slack: as many elements as
 // fit into the smallest number of whole pages that holds m_ElementsPerBlock of them.
 // Retail: 0x1000c2e0
-GunPool::GunPool(unsigned long elementSize, unsigned long elementsPerBlockIn, BOOL useGuardsIn)
+GunPool::GunPool(unsigned long elementSize, unsigned long elementsPerBlockIn, bool useGuardsIn)
 {
     if (elementSize < POOL_LINK_SIZE)
         elementSize = POOL_LINK_SIZE;
@@ -170,7 +170,7 @@ GunPool::GunPool(unsigned long elementSize, unsigned long elementsPerBlockIn, BO
     m_Cached = nullptr;
     m_FreeList = nullptr;
     m_UseGuards = useGuardsIn;
-    if (useGuardsIn == FALSE)
+    if (!useGuardsIn)
     {
         m_Stride = alignedSize;
         m_EndTagOffset = 0;
@@ -236,7 +236,7 @@ void* GunPool::Alloc()
         m_FreeList = *reinterpret_cast<void**>(element);
         LeaveCriticalSection(&m_Lock);
     }
-    if (m_UseGuards == FALSE)
+    if (!m_UseGuards)
         return element;
 
     unsigned long* const endTag =
@@ -256,7 +256,7 @@ void* GunPool::Alloc()
 void GunPool::Free(void* elementIn)
 {
     unsigned long* const element = static_cast<unsigned long*>(elementIn);
-    if (m_UseGuards != FALSE)
+    if (m_UseGuards)
     {
         if (element[-1] != GUN_POOL_TAG_USED)
             return;
@@ -278,15 +278,15 @@ void GunPool::Free(void* elementIn)
 // The block's first word links it into m_Blocks, the elements follow and are pushed onto the
 // free list in address order (so the last one is taken first).
 // Retail: 0x1000c590
-BOOL GunPool::AddBlock()
+bool GunPool::AddBlock()
 {
     unsigned char* const block = static_cast<unsigned char*>(GunHeapAlloc(m_BlockSize));
     if (block == nullptr)
-        return FALSE;
+        return false;
     *reinterpret_cast<void**>(block) = m_Blocks;
     m_Blocks = block;
     unsigned char* element = block + POOL_LINK_SIZE;
-    if (m_UseGuards == FALSE)
+    if (!m_UseGuards)
     {
         for (unsigned long index = 0; index < m_ElementsPerBlock; ++index)
         {
@@ -306,5 +306,5 @@ BOOL GunPool::AddBlock()
             element += m_Stride;
         }
     }
-    return TRUE;
+    return true;
 }

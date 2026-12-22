@@ -220,6 +220,6 @@ private:
     void* m_Glue;
     GunRecordContext m_RecordContext;       // {GUN_RECORD_CONTEXT_CLIENT, this}
     unsigned long m_LocalPlayerID;
-    unsigned char m_ClockPending;           // between the two halves of a measurement
+    bool m_ClockPending;                    // between the two halves of a measurement
     double m_ClockStart;                     // the clock at the first half
 };

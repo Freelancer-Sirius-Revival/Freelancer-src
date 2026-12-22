@@ -106,7 +106,7 @@ CGunDP8Client::CGunDP8Client(CGunAllocator* newAllocator, CGunNetCallbacks* newC
     m_RoundTrip = 0;
     m_ClockOffset = 0.0;
     m_LocalPlayerID = 0;
-    m_ClockPending = 0;
+    m_ClockPending = false;
     m_ClockStart = 0.0;
     m_RecordContext.Kind = GUN_RECORD_CONTEXT_CLIENT;
     m_RecordContext.Client = this;
@@ -572,12 +572,12 @@ void CGunDP8Client::OnClockRecord(const GunClockRecord* record)
     if (record->Phase == GUN_CLOCK_FIRST_HALF)
     {
         m_ClockStart = GunClockNow();
-        m_ClockPending = 1;
+        m_ClockPending = true;
     }
     else if (record->Phase == GUN_CLOCK_SECOND_HALF)
     {
         const double now = GunClockNow();
-        m_ClockPending = 0;
+        m_ClockPending = false;
         m_ClockOffset = m_ClockOffset - (now - m_ClockStart);
     }
     const unsigned char* const head = reinterpret_cast<const unsigned char*>(record);

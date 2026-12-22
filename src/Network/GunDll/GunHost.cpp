@@ -363,7 +363,7 @@ HRESULT __stdcall CGunConnection::SendHostData()
                     delete m_LastSentItems;
                     m_LastSentItems = snapshot;
                     snapshot = nullptr;
-                    m_HostDataDirty = 0;
+                    m_HostDataDirty = false;
                 }
             }
         }
@@ -428,8 +428,8 @@ HRESULT __stdcall CGunConnection::ScheduleHostDataFlush()
         return S_OK;
 
     const Gun2::GUNQueueMessage item = GunQueueItem(0, GUN_QUEUE_ITEM_HOST_DATA_FLUSH, 0, 0, nullptr);
-    m_HostDataDirty = 1;
-    m_FlushPosted = 1;
+    m_HostDataDirty = true;
+    m_FlushPosted = true;
     m_EventQueue->Post(&item);
     return S_OK;
 }

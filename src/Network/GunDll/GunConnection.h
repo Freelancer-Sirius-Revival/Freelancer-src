@@ -133,7 +133,7 @@ public:
 
 private:
     volatile long m_RefCount;                      // 1 after construction
-    unsigned char m_Initialized;                  // set by Initialize
+    bool m_Initialized;                            // set by Initialize
     CGunAllocator* m_Allocator;                    // the event queue's allocator
     CGunEventQueue* m_EventQueue;
     Gun2::IGUNQueueRead* m_Reader;                 // during DispatchQueue
@@ -150,8 +150,8 @@ private:
     CryptContext* m_CryptContext;                 // created by the first ConnectRes
     CryptKey* m_SessionKey;                       // the RC4 key of the last key exchange
     CRITICAL_SECTION m_Lock;
-    unsigned char m_HostDataDirty;
-    unsigned char m_FlushPosted;
+    bool m_HostDataDirty;
+    bool m_FlushPosted;
     GunAttributeTable* m_ConnectionAttributes;    // GameV and Locale (CreateSession)
     GunItemList* m_SessionItems;                  // the host session; null without one
     // The copy of the session last sent; freed by Disconnect.
