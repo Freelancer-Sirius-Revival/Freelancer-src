@@ -572,6 +572,50 @@ bool CTargetManager::MatchesAttackOrder(AITarget* candidate)
     return false;
 }
 
+// Helpers local to this file.
+namespace
+{
+    int FilterPlayerEnemyClamp(AITarget** candidatesOut, int& matchCount, int clampMin, int clampMax)
+    {
+        for (int i = 0; i < matchCount; ++i)
+        {
+            IObjInspect const* const candIface = candidatesOut[i]->Iface;
+            if (!candIface->IsPlayer())
+                continue;
+
+            // Cobject() is declared as returning CObject const*; this site needs the CShip it
+            // is, checked by the class test below.
+            CShip* ship = (CShip*)candIface->Cobject();
+            if (ship == nullptr || !IsObjectClass(ship, CObject::CLASS_SHIP))
+                continue;
+
+            int const enemyCount = ship->GetTargetedEnemyCount();
+            if (!s_PlayerEnemyClamp)
+                continue;
+
+            if (enemyCount > clampMax && matchCount >= 2)
+            {
+                std::memmove(&candidatesOut[i], &candidatesOut[i + 1],
+                             (size_t)(matchCount - (i + 1)) * sizeof(AITarget*));
+                --matchCount;
+                // The original steps i forward after the shift, so the candidate moved into
+                // slot i escapes the clamp test, and the minimum test below sees the
+                // dropped player's count. [Fixes] npc_attack_candidate_check examines the
+                // moved candidate instead.
+                if (s_FixNpcAttackCandidateCheck)
+                {
+                    --i;
+                    continue;
+                }
+            }
+
+            if (enemyCount < clampMin)
+                return i;
+        }
+        return NO_CANDIDATE_INDEX;
+    }
+} // namespace
+
 // Candidate/target arbitration. Walks the AttackPreferences tiers (class id, range, weapon
 // flags), keeps the first non-empty tier's matches within range, then prefers players whose
 // targeted-enemy count is below the clamp minimum (dropping over-clamp players when others
@@ -592,9 +636,7 @@ AITarget* CTargetManager::SelectAttackCandidate(
 
     int tierCount = 0;
     while (prefs[tierCount].ShipClass != pub::AI::Personality::JobStruct::ATTACK_CLASS_END)
-    {
         ++tierCount;
-    }
 
     AITarget* candidatesOut[ATTACK_CANDIDATE_CAPACITY] = {};
     int matchCount = 0;
@@ -610,20 +652,12 @@ AITarget* CTargetManager::SelectAttackCandidate(
             AITarget* const cand = candidates[i];
 
             unsigned typeFlags = classMask & cand->GetFlags();
-
             if (cand->Iface->IsPlayer() != 0 && s_PlayerMatchesAsFighterFreighter)
-            {
                 typeFlags = classMask & (OBJ_FIGHTER | OBJ_FREIGHTER);
-            }
-
             if (typeFlags == 0)
-            {
                 continue;
-            }
 
-            Vector const ownerPos =
-                m_Owner->OwnerObject()->GetPosition();
-
+            Vector const ownerPos = m_Owner->OwnerObject()->GetPosition();
             cand->RefreshPos();
 
             // Unrounded throughout, with CmnAiSteer::InlineFastLength.
@@ -635,8 +669,7 @@ AITarget* CTargetManager::SelectAttackCandidate(
             if (dist <= (double)pref.Range)
             {
                 // Stored with no bound; candidateCount must not exceed ATTACK_CANDIDATE_CAPACITY.
-                // Only one tier's
-                // matches survive.
+                // Only one tier's matches survive.
                 candidatesOut[matchCount] = cand;
                 ++matchCount;
                 // The record's weapon-type mask is what is reported.
@@ -645,86 +678,32 @@ AITarget* CTargetManager::SelectAttackCandidate(
         }
 
         if (matchCount > 0)
-        {
             break;
-        }
     }
 
-    int bestIndex = NO_CANDIDATE_INDEX;
-    if (matchCount > 0)
+    if (matchCount <= 0)
+        return nullptr;
+
+    int const bestIndex = FilterPlayerEnemyClamp(candidatesOut, matchCount, ENEMY_CLAMP_MIN, ENEMY_CLAMP_MAX);
+    if (matchCount <= 0)
+        return nullptr;
+
+    // rand() runs before the bestIndex test, so a clamp-selected pick still advances
+    // the CRT generator.
+    // The draw is in [0, RAND_MAX] and at most ATTACK_CANDIDATE_CAPACITY candidates remain.
+    int const scaledIndex = rand() * matchCount / (RAND_MAX + 1);
+    if (bestIndex != NO_CANDIDATE_INDEX)
+        return candidatesOut[bestIndex];
+
+    if (stickyTarget != nullptr)
     {
         for (int i = 0; i < matchCount; ++i)
         {
-            IObjInspect const* const candIface = candidatesOut[i]->Iface;
-            if (!candIface->IsPlayer())
-            {
-                continue;
-            }
-
-            // Cobject() is declared as returning CObject const*; this site needs the CShip it
-            // is, checked by the class test below.
-            CShip* ship = (CShip*)candIface->Cobject();
-            if (ship == nullptr || !IsObjectClass(ship, CObject::CLASS_SHIP))
-            {
-                continue;
-            }
-
-            int const enemyCount = ship->GetTargetedEnemyCount();
-            if (!s_PlayerEnemyClamp)
-            {
-                continue;
-            }
-
-            if (enemyCount > ENEMY_CLAMP_MAX)
-            {
-                if (matchCount >= 2)
-                {
-                    std::memmove(&candidatesOut[i], &candidatesOut[i + 1],
-                                 (size_t)(matchCount - (i + 1)) * sizeof(AITarget*));
-                    --matchCount;
-                    // The original steps i forward after the shift, so the candidate moved into
-                    // slot i escapes the clamp test, and the minimum test below sees the
-                    // dropped player's count. [Fixes] npc_attack_candidate_check examines the
-                    // moved candidate instead.
-                    if (s_FixNpcAttackCandidateCheck)
-                    {
-                        --i;
-                        continue;
-                    }
-                }
-            }
-
-            if (enemyCount < ENEMY_CLAMP_MIN)
-            {
-                bestIndex = i;
-                break;
-            }
-        }
-
-        if (matchCount > 0)
-        {
-            // rand() runs before the bestIndex test, so a clamp-selected pick still advances
-            // the CRT generator.
-            // The draw is in [0, RAND_MAX] and at most ATTACK_CANDIDATE_CAPACITY candidates
-            // remain.
-            int const scaledIndex = rand() * matchCount / (RAND_MAX + 1);
-            if (bestIndex != NO_CANDIDATE_INDEX)
-            {
-                return candidatesOut[bestIndex];
-            }
-            if (stickyTarget != nullptr)
-            {
-                for (int i = 0; i < matchCount; ++i)
-                {
-                    if (candidatesOut[i]->Iface == stickyTarget)
-                        return candidatesOut[i];
-                }
-            }
-            return candidatesOut[scaledIndex];
+            if (candidatesOut[i]->Iface == stickyTarget)
+                return candidatesOut[i];
         }
     }
-
-    return nullptr;
+    return candidatesOut[scaledIndex];
 }
 
 // Helpers local to this file.

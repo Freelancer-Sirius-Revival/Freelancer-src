@@ -77,6 +77,8 @@ private:
     void Disengage();
     void HandleDockEvent(BehaviorManagerEvent const* event);
     void EnterState(DockState newState);
+    void ComputeDirectionalIntercept();
+    int UpdateDockPointState();
     bool IsOnEntrySide();
     bool CheckCanProceed();
     void BuildFinalApproachSpline();

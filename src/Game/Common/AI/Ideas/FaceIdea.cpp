@@ -155,174 +155,23 @@ void CFaceIdea::SetTurnThrottle(float value)
     m_TurnThrottle = value;
 }
 
-// Turn toward the target frame or an overriding avoidance point. Axis commands skip
-// avoidance, the turn limit and the final facing test.
-// Retail: 0x062d68b0
-int CFaceIdea::Update(float /*deltaTime*/)
+void CFaceIdea::BuildAimFrame(Matrix& outFrame, Vector const& dir, bool gate)
 {
-    if (m_Object == nullptr)
-        return IDEA_RESULT_NO_TARGET;
+    Matrix const* const reference = IfaceOrientation(m_Handle);
+    if (gate)
+    {
+        Vector const up = m_Context->GetShipUpDirection();
+        SteeringFrameFromRelativeDir(outFrame, *reference, dir, up);
+    }
+    else
+    {
+        BuildOrientationBasis(outFrame, *reference, dir, nullptr);
+    }
+}
 
+void CFaceIdea::ApplyTurnThrottleLimit(Vector& steerVector, Matrix const& throttleFrame)
+{
     SystemManager* const sys = m_Handle;
-    IBehaviorManager* const manager = m_Context;
-    PathfindManager* const pathfind = manager->GetPathfind();
-
-    // Each step refreshes and reads the cached position itself.
-    // Only a kind above FACE_TARGET_AXIS would reach the shared tail with this frame unset;
-    // no setter stores one.
-    Matrix workingFrame;
-    Vector steerVector{ 0.0f, 0.0f, 0.0f };
-
-    switch (m_TargetKind)
-    {
-    case FACE_TARGET_NONE:
-        return IDEA_RESULT_NO_TARGET;
-
-    case FACE_TARGET_OBJECT:
-    {
-        if (WatchedObject(m_Watcher) == nullptr)
-            return IDEA_RESULT_FAILED;
-
-        // The frame toward the watched object: with the steering gate open it is built around
-        // the ship's up direction, else without an up hint.
-        bool const gate = sys->Thrust.CheckSteeringGate();
-        sys->SelfTarget.RefreshPos();
-
-        Vector targetPos{};
-        GetIfacePositionOrZero(&targetPos, WatchedObject(m_Watcher));
-        Vector const relDir = Sub(targetPos, CachedIfacePosition(sys));
-
-        Matrix const* const reference = IfaceOrientation(sys);
-        if (gate)
-        {
-            Vector const up = manager->GetShipUpDirection();
-            SteeringFrameFromRelativeDir(workingFrame, *reference, relDir, up);
-        }
-        else
-        {
-            BuildOrientationBasis(workingFrame, *reference, relDir, nullptr);
-        }
-        break;
-    }
-
-    case FACE_TARGET_POINT:
-    {
-        // Both paths aim at m_Position; the steering gate picks the frame builder.
-        bool const gate = sys->Thrust.CheckSteeringGate();
-
-        sys->SelfTarget.RefreshPos();
-        Vector const relDir = Sub(m_Position, CachedIfacePosition(sys));
-
-        Matrix const* const reference = IfaceOrientation(sys);
-        if (gate)
-        {
-            Vector const up = manager->GetShipUpDirection();
-            SteeringFrameFromRelativeDir(workingFrame, *reference, relDir, up);
-        }
-        else
-        {
-            BuildOrientationBasis(workingFrame, *reference, relDir, nullptr);
-        }
-        break;
-    }
-
-    case FACE_TARGET_DIRECTION:
-    {
-        // m_Direction is used as it is, without the cached position the object and point
-        // targets subtract; the gate picks the builder as in the fallback.
-        bool const gate = sys->Thrust.CheckSteeringGate();
-        Matrix const* const reference = IfaceOrientation(sys);
-        if (gate)
-        {
-            Vector const up = manager->GetShipUpDirection();
-            SteeringFrameFromRelativeDir(workingFrame, *reference, m_Direction, up);
-        }
-        else
-        {
-            BuildOrientationBasis(workingFrame, *reference, m_Direction, nullptr);
-        }
-        break;
-    }
-
-    case FACE_TARGET_BASIS:
-        // The basis is the target frame as it is.
-        workingFrame = m_Basis;
-        break;
-
-    default:
-        // A kind above FACE_TARGET_AXIS goes straight to the shared tail.
-        break;
-
-    case FACE_TARGET_AXIS:
-    {
-        // Steers along m_Axis and returns without the shared tail. A ship other than the
-        // player's, or the player's with camera-level status and the steering gate open,
-        // steers in the banked frame. Otherwise m_Axis is turned from
-        // the ship's frame into world space.
-        workingFrame = *IfaceOrientation(sys);
-
-        bool banked = !sys->SelfTarget.Iface->IsPlayer();
-        if (!banked)
-            banked = manager->GetCameraLevelStatus() && sys->Thrust.CheckSteeringGate();
-        if (banked)
-        {
-            steerVector = m_Axis;
-            Vector const up = manager->GetShipUpDirection();
-            ComputeBankedSteeringFrame(&sys->SelfTarget, up, workingFrame,
-                                       steerVector, BANK_VECTOR_LOCAL);
-        }
-        else
-        {
-            steerVector = TransformVectorByMatrix(*IfaceOrientation(sys), m_Axis);
-        }
-
-        sys->Thrust.SetAxisThrottle(steerVector);
-        return IDEA_RESULT_RUNNING;
-    }
-    }
-
-    // ---- Shared tail for the object, point, direction and basis targets.
-    // When the avoidance record has its AVOID_RECORD_POINT bit (a bit test; CDodgeIdea compares
-    // the whole kind), the frame is rebuilt toward the avoidance target point.
-    Matrix& throttleFrame = workingFrame;
-    if (((unsigned char)pathfind->GetAvoidRecordKind() & AVOID_RECORD_POINT) != 0)
-    {
-        bool const gate = sys->Thrust.CheckSteeringGate();
-        sys->SelfTarget.RefreshPos();
-
-        Vector const recomputeDir = Sub(pathfind->GetAvoidTargetPoint(), CachedIfacePosition(sys));
-
-        Matrix const* const recomputeReference = IfaceOrientation(sys);
-        if (gate)
-        {
-            Vector const up = manager->GetShipUpDirection();
-            SteeringFrameFromRelativeDir(throttleFrame, *recomputeReference, recomputeDir, up);
-        }
-        else
-        {
-            BuildOrientationBasis(throttleFrame, *recomputeReference, recomputeDir, nullptr);
-        }
-    }
-
-    // The player's ship re-levels its up direction.
-    if (sys->SelfTarget.Iface->IsPlayer())
-        manager->RelevelShipUpDirection(true);
-
-    // The axis throttle toward the frame; m_RemainingAngle receives the angle still to turn.
-    steerVector = TurnHelper::GetAngularThrottle(*IfaceOrientation(sys), throttleFrame, &m_RemainingAngle);
-
-    // Banked steering: always for other ships, for the player's ship only with
-    // camera-level status and the steering gate open. IsPlayer() is asked twice.
-    bool refreshBankedFrame = sys->SelfTarget.Iface->IsPlayer() && manager->GetCameraLevelStatus() &&
-                               sys->Thrust.CheckSteeringGate();
-    if (!refreshBankedFrame)
-        refreshBankedFrame = !sys->SelfTarget.Iface->IsPlayer();
-    if (refreshBankedFrame)
-    {
-        Vector const up = manager->GetShipUpDirection();
-        ComputeBankedSteeringFrame(&sys->SelfTarget, up, throttleFrame,
-                                   steerVector, BANK_VECTOR_WORLD);
-    }
 
     // Use the lead angle only when the watched target moves faster than LEAD_MIN_TARGET_SPEED.
     IObjInspect const* const boundObject = m_Object;
@@ -383,6 +232,137 @@ int CFaceIdea::Update(float /*deltaTime*/)
         steerVector.y = (float)((double)unitY * magnitudeCap);
         steerVector.z = (float)((double)unitZ * magnitudeCap);
     }
+}
+
+// Turn toward the target frame or an overriding avoidance point. Axis commands skip
+// avoidance, the turn limit and the final facing test.
+// Retail: 0x062d68b0
+int CFaceIdea::Update(float /*deltaTime*/)
+{
+    if (m_Object == nullptr)
+        return IDEA_RESULT_NO_TARGET;
+
+    SystemManager* const sys = m_Handle;
+    IBehaviorManager* const manager = m_Context;
+    PathfindManager* const pathfind = manager->GetPathfind();
+
+    // Each step refreshes and reads the cached position itself.
+    // Only a kind above FACE_TARGET_AXIS would reach the shared tail with this frame unset;
+    // no setter stores one.
+    Matrix workingFrame;
+    Vector steerVector{ 0.0f, 0.0f, 0.0f };
+
+    switch (m_TargetKind)
+    {
+    case FACE_TARGET_NONE:
+        return IDEA_RESULT_NO_TARGET;
+
+    case FACE_TARGET_OBJECT:
+    {
+        if (WatchedObject(m_Watcher) == nullptr)
+            return IDEA_RESULT_FAILED;
+
+        // The frame toward the watched object: with the steering gate open it is built around
+        // the ship's up direction, else without an up hint.
+        bool const gate = sys->Thrust.CheckSteeringGate();
+        sys->SelfTarget.RefreshPos();
+
+        Vector targetPos{};
+        GetIfacePositionOrZero(&targetPos, WatchedObject(m_Watcher));
+        Vector const relDir = Sub(targetPos, CachedIfacePosition(sys));
+        BuildAimFrame(workingFrame, relDir, gate);
+        break;
+    }
+
+    case FACE_TARGET_POINT:
+    {
+        // Both paths aim at m_Position; the steering gate picks the frame builder.
+        bool const gate = sys->Thrust.CheckSteeringGate();
+        sys->SelfTarget.RefreshPos();
+        Vector const relDir = Sub(m_Position, CachedIfacePosition(sys));
+        BuildAimFrame(workingFrame, relDir, gate);
+        break;
+    }
+
+    case FACE_TARGET_DIRECTION:
+    {
+        // m_Direction is used as it is, without the cached position the object and point
+        // targets subtract; the gate picks the builder as in the fallback.
+        bool const gate = sys->Thrust.CheckSteeringGate();
+        BuildAimFrame(workingFrame, m_Direction, gate);
+        break;
+    }
+
+    case FACE_TARGET_BASIS:
+        // The basis is the target frame as it is.
+        workingFrame = m_Basis;
+        break;
+
+    default:
+        // A kind above FACE_TARGET_AXIS goes straight to the shared tail.
+        break;
+
+    case FACE_TARGET_AXIS:
+    {
+        // Steers along m_Axis and returns without the shared tail. A ship other than the
+        // player's, or the player's with camera-level status and the steering gate open,
+        // steers in the banked frame. Otherwise m_Axis is turned from
+        // the ship's frame into world space.
+        workingFrame = *IfaceOrientation(sys);
+
+        bool banked = !sys->SelfTarget.Iface->IsPlayer();
+        if (!banked)
+            banked = manager->GetCameraLevelStatus() && sys->Thrust.CheckSteeringGate();
+        if (banked)
+        {
+            steerVector = m_Axis;
+            Vector const up = manager->GetShipUpDirection();
+            ComputeBankedSteeringFrame(&sys->SelfTarget, up, workingFrame,
+                                       steerVector, BANK_VECTOR_LOCAL);
+        }
+        else
+        {
+            steerVector = TransformVectorByMatrix(*IfaceOrientation(sys), m_Axis);
+        }
+
+        sys->Thrust.SetAxisThrottle(steerVector);
+        return IDEA_RESULT_RUNNING;
+    }
+    }
+
+    // ---- Shared tail for the object, point, direction and basis targets.
+    // When the avoidance record has its AVOID_RECORD_POINT bit (a bit test; CDodgeIdea compares
+    // the whole kind), the frame is rebuilt toward the avoidance target point.
+    Matrix& throttleFrame = workingFrame;
+    if (((unsigned char)pathfind->GetAvoidRecordKind() & AVOID_RECORD_POINT) != 0)
+    {
+        bool const gate = sys->Thrust.CheckSteeringGate();
+        sys->SelfTarget.RefreshPos();
+        Vector const recomputeDir = Sub(pathfind->GetAvoidTargetPoint(), CachedIfacePosition(sys));
+        BuildAimFrame(throttleFrame, recomputeDir, gate);
+    }
+
+    // The player's ship re-levels its up direction.
+    if (sys->SelfTarget.Iface->IsPlayer())
+        manager->RelevelShipUpDirection(true);
+
+    // The axis throttle toward the frame; m_RemainingAngle receives the angle still to turn.
+    steerVector = TurnHelper::GetAngularThrottle(*IfaceOrientation(sys), throttleFrame, &m_RemainingAngle);
+
+    // Banked steering: always for other ships, for the player's ship only with
+    // camera-level status and the steering gate open. IsPlayer() is asked twice.
+    bool refreshBankedFrame = sys->SelfTarget.Iface->IsPlayer() && manager->GetCameraLevelStatus() &&
+                               sys->Thrust.CheckSteeringGate();
+    if (!refreshBankedFrame)
+        refreshBankedFrame = !sys->SelfTarget.Iface->IsPlayer();
+    if (refreshBankedFrame)
+    {
+        Vector const up = manager->GetShipUpDirection();
+        ComputeBankedSteeringFrame(&sys->SelfTarget, up, throttleFrame,
+                                   steerVector, BANK_VECTOR_WORLD);
+    }
+
+    ApplyTurnThrottleLimit(steerVector, throttleFrame);
 
     if (m_UpValid != 0)
         steerVector = Add(steerVector, TransformVectorByMatrix(*IfaceOrientation(sys), m_UpVector));

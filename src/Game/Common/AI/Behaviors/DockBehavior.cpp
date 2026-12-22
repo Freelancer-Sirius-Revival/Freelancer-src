@@ -686,6 +686,79 @@ void CDockBehavior::HandleDockEvent(BehaviorManagerEvent const* event)
     EnterState(DOCK_STATE_DONE);
 }
 
+void CDockBehavior::ComputeDirectionalIntercept()
+{
+    SystemManager* const sys = m_SysMgr;
+    sys->SelfTarget.RefreshPos();
+
+    Vector delta;
+    delta.x = (float)((double)sys->SelfTarget.CachedPos.x - m_DestPoint.x);
+    delta.y = (float)((double)sys->SelfTarget.CachedPos.y - m_DestPoint.y);
+    delta.z = (float)((double)sys->SelfTarget.CachedPos.z - m_DestPoint.z);
+
+    // Aim around the nearer side of the ring before turning toward its entrance.
+    IObjRW* const watched = WatchedObject(m_TargetWatcher);
+    Matrix const& rot0 = watched->GetTransform().rotation;
+    float const col0X = rot0.e[0][0];
+    float const col0Y = rot0.e[1][0];
+    float const col0Z = rot0.e[2][0];
+    double const size = Behavior_GetObjectExtent(watched);
+
+    double const oneThird = 1.0f / 3.0f;
+    Vector offset;
+    offset.x = (float)(((double)col0X * size * 2.0) * oneThird);
+    float const scaledY = (float)((double)col0Y * size);
+    offset.y = (float)(((double)scaledY * 2.0) * oneThird);
+    float const scaledZ = (float)((double)col0Z * size);
+    float const doubledZ = (float)((double)scaledZ * 2.0);
+    offset.z = (float)((double)doubledZ * oneThird);
+
+    double const facing = (double)offset.y * delta.y
+                        + (double)offset.x * delta.x
+                        + (double)offset.z * delta.z;
+    if (facing <= 0.0)
+    {
+        offset.x = -offset.x;
+        offset.y = -offset.y;
+        offset.z = -offset.z;
+    }
+
+    // Spread ships vertically along the ring's local Y axis.
+    float const spreadHalf = DOCK_INTERCEPT_SPREAD;
+    float const spreadLow = -spreadHalf;
+    double const randUnit = (double)rand() / (RAND_MAX + 1.0);
+    float const spread = (float)(
+        ((double)spreadHalf - spreadLow) * randUnit + spreadLow);
+
+    Matrix const& rot1 = watched->GetTransform().rotation;
+    float const col1X = rot1.e[0][1];
+    float const col1Y = rot1.e[1][1];
+    float const col1Z = rot1.e[2][1];
+    float const spreadX = (float)((double)col1X * spread);
+    float const jitterX = (float)((double)spreadX + offset.x);
+    float const jitterY = (float)((double)col1Y * spread + offset.y);
+    double const jitterZ = (double)col1Z * spread + offset.z;
+
+    double const back = DOCK_INTERCEPT_RADIUS - DOCK_INTERCEPT_DISTANCE;
+    double const backX = back * m_ApproachDirection.x;
+    float const backY = (float)(back * m_ApproachDirection.y);
+    float const backZ = (float)(back * m_ApproachDirection.z);
+    double const baseX = backX + m_DestPoint.x;
+    double const baseY = (double)backY + m_DestPoint.y;
+    float const baseZ = (float)((double)backZ + m_DestPoint.z);
+    m_InterceptPoint.x = (float)(baseX + jitterX);
+    m_InterceptPoint.y = (float)(baseY + jitterY);
+    m_InterceptPoint.z = (float)((double)baseZ + jitterZ);
+
+    // m_StandOffRadius from the watched object's size: times 0.5f for OBJ_TRADELANE_RING,
+    // times 1/3 for OBJ_JUMP_GATE only, otherwise unchanged.
+    unsigned int const typeBits = m_TargetType;
+    if ((typeBits & OBJ_TRADELANE_RING) != 0)
+        m_StandOffRadius = (float)((double)Behavior_GetObjectExtent(watched) * 0.5);
+    else if ((typeBits & OBJ_JUMP_GATE) != 0)
+        m_StandOffRadius = (float)((double)Behavior_GetObjectExtent(watched) * oneThird);
+}
+
 // Moving out of Goto releases its target before the close-range pilot takes over.
 // Retail: 0x062c3d10
 void CDockBehavior::EnterState(DockState newState)
@@ -749,79 +822,7 @@ void CDockBehavior::EnterState(DockState newState)
         SetAvoidanceAllowed(1, AVOIDANCE_OBSTACLE_NUDGE | AVOIDANCE_POINT);
 
         if ((m_TargetType & (OBJ_JUMP_GATE | OBJ_TRADELANE_RING)) != 0)
-        {
-            SystemManager* const sys = m_SysMgr;
-            sys->SelfTarget.RefreshPos();
-
-            Vector delta;
-            delta.x = (float)((double)sys->SelfTarget.CachedPos.x - m_DestPoint.x);
-            delta.y = (float)((double)sys->SelfTarget.CachedPos.y - m_DestPoint.y);
-            delta.z = (float)((double)sys->SelfTarget.CachedPos.z - m_DestPoint.z);
-
-            // Aim around the nearer side of the ring before turning toward its entrance.
-            IObjRW* const watched = WatchedObject(m_TargetWatcher);
-            Matrix const& rot0 = watched->GetTransform().rotation;
-            float const col0X = rot0.e[0][0];
-            float const col0Y = rot0.e[1][0];
-            float const col0Z = rot0.e[2][0];
-            double const size = Behavior_GetObjectExtent(watched);
-
-            double const oneThird = 1.0f / 3.0f;
-            Vector offset;
-            offset.x = (float)(((double)col0X * size * 2.0) * oneThird);
-            float const scaledY = (float)((double)col0Y * size);
-            offset.y = (float)(((double)scaledY * 2.0) * oneThird);
-            float const scaledZ = (float)((double)col0Z * size);
-            float const doubledZ = (float)((double)scaledZ * 2.0);
-            offset.z = (float)((double)doubledZ * oneThird);
-
-            double const facing = (double)offset.y * delta.y
-                                + (double)offset.x * delta.x
-                                + (double)offset.z * delta.z;
-            if (facing <= 0.0)
-            {
-                offset.x = -offset.x;
-                offset.y = -offset.y;
-                offset.z = -offset.z;
-            }
-
-            // Spread ships vertically along the ring's local Y axis.
-            float const spreadHalf = DOCK_INTERCEPT_SPREAD;
-            float const spreadLow = -spreadHalf;
-            double const randUnit = (double)rand() / (RAND_MAX + 1.0);
-            float const spread = (float)(
-                ((double)spreadHalf - spreadLow) * randUnit + spreadLow);
-
-            Matrix const& rot1 = watched->GetTransform().rotation;
-            float const col1X = rot1.e[0][1];
-            float const col1Y = rot1.e[1][1];
-            float const col1Z = rot1.e[2][1];
-            float const spreadX = (float)((double)col1X * spread);
-            float const jitterX = (float)((double)spreadX + offset.x);
-            float const jitterY = (float)((double)col1Y * spread + offset.y);
-            double const jitterZ = (double)col1Z * spread + offset.z;
-
-            double const back = DOCK_INTERCEPT_RADIUS - DOCK_INTERCEPT_DISTANCE;
-            double const backX = back * m_ApproachDirection.x;
-            float const backY = (float)(back * m_ApproachDirection.y);
-            float const backZ = (float)(back * m_ApproachDirection.z);
-            double const baseX = backX + m_DestPoint.x;
-            double const baseY = (double)backY + m_DestPoint.y;
-            float const baseZ = (float)((double)backZ + m_DestPoint.z);
-            m_InterceptPoint.x = (float)(baseX + jitterX);
-            m_InterceptPoint.y = (float)(baseY + jitterY);
-            m_InterceptPoint.z = (float)((double)baseZ + jitterZ);
-
-            // m_StandOffRadius from the watched object's size: times 0.5f for OBJ_TRADELANE_RING,
-            // times 1/3 for OBJ_JUMP_GATE only, otherwise unchanged.
-            unsigned int const typeBits = m_TargetType;
-            if ((typeBits & OBJ_TRADELANE_RING) != 0)
-                m_StandOffRadius = (float)(
-                    (double)Behavior_GetObjectExtent(watched) * 0.5);
-            else if ((typeBits & OBJ_JUMP_GATE) != 0)
-                m_StandOffRadius = (float)(
-                    (double)Behavior_GetObjectExtent(watched) * oneThird);
-        }
+            ComputeDirectionalIntercept();
 
         // Reached from both branches.
         m_Move.SetMode(MOVE_MODE_ENGINE);
@@ -1181,61 +1182,7 @@ int CDockBehavior::UpdateApproachTail()
         break;
     }
     case DOCK_STATE_DOCK_POINT:
-    {
-        // The result is set to BEHAVIOR_UPDATE_BUSY first; exits that do not set it again
-        // return that.
-        m_UpdateResult = BEHAVIOR_UPDATE_BUSY;
-        (void)m_Face.Update(m_DeltaTime);
-        int moveResult = m_Move.Update(m_DeltaTime);
-
-        if ((m_TargetType & OBJ_TRADELANE_RING) != 0)
-        {
-            if (moveResult != IDEA_RESULT_DONE)
-            {
-                // m_DockPoint - m_ApproachDirection * DOCK_LANE_ENTRY_OFFSET. x and y stay on the x87 stack until
-                // the add; z's product is rounded first.
-                Vector entryThreshold;
-                entryThreshold.x = (float)((double)m_ApproachDirection.x * -DOCK_LANE_ENTRY_OFFSET + m_DockPoint.x);
-                entryThreshold.y = (float)((double)m_ApproachDirection.y * -DOCK_LANE_ENTRY_OFFSET + m_DockPoint.y);
-                float const backZ = (float)((double)m_ApproachDirection.z * -DOCK_LANE_ENTRY_OFFSET);
-                entryThreshold.z = (float)((double)backZ + m_DockPoint.z);
-                if (!IsPointOutsideHeadingCone(entryThreshold, m_OwnerContext, 0.0f))
-                    break;
-            }
-
-            m_Move.Commit();
-            m_Face.Commit();
-            (void)ObjAffectOf(m_OwnerContext)->SetTarget(nullptr, SUBOBJ_ID_NONE, NO_SOURCE_CLIENT);
-
-            // A non-zero GoTradelane result enters DOCK_STATE_FAILED.
-            IObjRW* entranceRing = WatchedObject(m_TargetWatcher);
-            if (ObjAffectOf(m_OwnerContext)->GoTradelane(entranceRing, m_LaneNextRing, false, 0.0f) != 0)
-            {
-                EnterState(DOCK_STATE_FAILED);
-                return m_UpdateResult;
-            }
-            m_BehaviorMgr->QueueNotification(
-                m_OwnerContext, FORMATION_NOTIFY_UPDATE_FORMATION, 0.0f);
-            m_Move.SetStopStyle(MOVE_STOP_FLY_THROUGH);
-            EnterState(DOCK_STATE_IN_TRADELANE);
-            m_InTradeLane = true;
-            m_RequestActive = true;
-            return m_UpdateResult;
-        }
-
-        if (moveResult != IDEA_RESULT_DONE)
-            break;
-        if (m_TerminalType != TERM_MOOR_SMALL && m_TerminalType != TERM_MOOR_MEDIUM && m_TerminalType != TERM_MOOR_LARGE)
-        {
-            EnterState(DOCK_STATE_WAIT_FOR_DOCK);
-            return m_UpdateResult;
-        }
-        m_Move.Commit();
-        m_Face.Commit();
-        (void)ObjAffectOf(m_OwnerContext)->SetTarget(nullptr, SUBOBJ_ID_NONE, NO_SOURCE_CLIENT);
-        EnterState(DOCK_STATE_DONE);
-        return m_UpdateResult;
-    }
+        return UpdateDockPointState();
     case DOCK_STATE_WAIT_FOR_DOCK:
     {
         m_DockWaitSeconds += m_DeltaTime;
@@ -1259,6 +1206,63 @@ int CDockBehavior::UpdateApproachTail()
         break;
     }
 
+    return m_UpdateResult;
+}
+
+int CDockBehavior::UpdateDockPointState()
+{
+    // The result is set to BEHAVIOR_UPDATE_BUSY first; exits that do not set it again
+    // return that.
+    m_UpdateResult = BEHAVIOR_UPDATE_BUSY;
+    (void)m_Face.Update(m_DeltaTime);
+    int const moveResult = m_Move.Update(m_DeltaTime);
+
+    if ((m_TargetType & OBJ_TRADELANE_RING) != 0)
+    {
+        if (moveResult != IDEA_RESULT_DONE)
+        {
+            // m_DockPoint - m_ApproachDirection * DOCK_LANE_ENTRY_OFFSET. x and y stay on the x87 stack until
+            // the add; z's product is rounded first.
+            Vector entryThreshold;
+            entryThreshold.x = (float)((double)m_ApproachDirection.x * -DOCK_LANE_ENTRY_OFFSET + m_DockPoint.x);
+            entryThreshold.y = (float)((double)m_ApproachDirection.y * -DOCK_LANE_ENTRY_OFFSET + m_DockPoint.y);
+            float const backZ = (float)((double)m_ApproachDirection.z * -DOCK_LANE_ENTRY_OFFSET);
+            entryThreshold.z = (float)((double)backZ + m_DockPoint.z);
+            if (!IsPointOutsideHeadingCone(entryThreshold, m_OwnerContext, 0.0f))
+                return m_UpdateResult;
+        }
+
+        m_Move.Commit();
+        m_Face.Commit();
+        (void)ObjAffectOf(m_OwnerContext)->SetTarget(nullptr, SUBOBJ_ID_NONE, NO_SOURCE_CLIENT);
+
+        // A non-zero GoTradelane result enters DOCK_STATE_FAILED.
+        IObjRW* entranceRing = WatchedObject(m_TargetWatcher);
+        if (ObjAffectOf(m_OwnerContext)->GoTradelane(entranceRing, m_LaneNextRing, false, 0.0f) != 0)
+        {
+            EnterState(DOCK_STATE_FAILED);
+            return m_UpdateResult;
+        }
+        m_BehaviorMgr->QueueNotification(
+            m_OwnerContext, FORMATION_NOTIFY_UPDATE_FORMATION, 0.0f);
+        m_Move.SetStopStyle(MOVE_STOP_FLY_THROUGH);
+        EnterState(DOCK_STATE_IN_TRADELANE);
+        m_InTradeLane = true;
+        m_RequestActive = true;
+        return m_UpdateResult;
+    }
+
+    if (moveResult != IDEA_RESULT_DONE)
+        return m_UpdateResult;
+    if (m_TerminalType != TERM_MOOR_SMALL && m_TerminalType != TERM_MOOR_MEDIUM && m_TerminalType != TERM_MOOR_LARGE)
+    {
+        EnterState(DOCK_STATE_WAIT_FOR_DOCK);
+        return m_UpdateResult;
+    }
+    m_Move.Commit();
+    m_Face.Commit();
+    (void)ObjAffectOf(m_OwnerContext)->SetTarget(nullptr, SUBOBJ_ID_NONE, NO_SOURCE_CLIENT);
+    EnterState(DOCK_STATE_DONE);
     return m_UpdateResult;
 }
 

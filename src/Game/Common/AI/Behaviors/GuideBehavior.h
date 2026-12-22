@@ -113,6 +113,10 @@ private:
     // is asked for its id first, then the escorted object, then the manager is called; the
     // order matters because both are virtual calls on live game objects.
     void FireGuideEvent(IObjRW* watched, AITarget* self, int eventCode, float clearance);
+    bool RefreshGuideDestination();
+    bool SampleEscortProgress(IObjRW* escort, Vector const& escortPos, float dist);
+    void EvaluateFollowEvents(IObjRW* escort, AITarget* self, float clearance, bool insideRadial);
+    void EvaluateGotoEvents(IObjRW* escort, AITarget* self, float clearance, bool insideRadial, bool leaderIsSelf);
 
     BaseWatcher m_EscortWatcher;       // Zeroed by ctor; cleared by dtor. The escorted object.
     // Ctor 0. OnApplyDirective copies CDirectiveGuideOp::GuideRange; OnEvaluateReadiness

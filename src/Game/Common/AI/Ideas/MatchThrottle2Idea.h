@@ -57,6 +57,9 @@ public:
     void SetMaxBearing(float angle) { m_MaxBearing = angle; }
 
 private:
+    Vector ComputeAimVector(IObjRW* watched, float distance);
+    void UpdateNudgeMatch(IObjRW* watched);
+
     BaseWatcher m_Watcher;          // the ship being matched
     // Update: the watched centre; SetWatchAndPosition: the point to aim at.
     Vector m_Position;

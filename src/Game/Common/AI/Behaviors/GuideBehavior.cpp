@@ -214,6 +214,137 @@ void CGuideBehavior::FireGuideEvent(IObjRW* watched, AITarget* self, int eventCo
     m_BehaviorMgr->NotifyGuideEvent(selfID, watchedID, eventCode, clearance, &m_GuideDestination);
 }
 
+bool CGuideBehavior::RefreshGuideDestination()
+{
+    int const gotoMode = m_GotoOp.GotoKind;
+    if (gotoMode == GOTO_KIND_OBJECT)
+    {
+        IObjRW* const destinationObject = WatchedObject(m_DestinationWatcher);
+        if (destinationObject == nullptr)
+        {
+            m_StateFlags = (unsigned char)(m_StateFlags & ~BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED);
+            m_BehaviorMgr->SetDirectiveResult(BEHAVIOR_GUIDE, pub::AI::DIRECTIVE_RESULT_TARGET_LOST);
+            m_UpdateResult = BEHAVIOR_UPDATE_FINISHED;
+            return false;
+        }
+        Vector destinationPos;
+        GetIfacePositionOrZero(&destinationPos, destinationObject);
+        m_GuideDestination = destinationPos;
+    }
+    else if (gotoMode == GOTO_KIND_POINT)
+    {
+        m_GuideDestination = m_GotoOp.Destination;
+    }
+    // Any other mode keeps last tick's destination.
+    return true;
+}
+
+bool CGuideBehavior::SampleEscortProgress(IObjRW* escort, Vector const& escortPos, float dist)
+{
+    if (!(m_SampleElapsed > m_SampleInterval))
+    {
+        m_SampleElapsed = m_SampleElapsed + m_DeltaTime;
+        return false;
+    }
+
+    m_ProgressDelta = m_LastSampleDistance - dist;
+    m_SampleElapsed = 0.0f;
+
+    // From the escorted ship's own position to the guide point.
+    Vector delta;
+    delta.x = m_GuideDestination.x - escortPos.x;
+    delta.y = m_GuideDestination.y - escortPos.y;
+    delta.z = m_GuideDestination.z - escortPos.z;
+
+    Matrix const& rotation = escort->GetTransform().rotation;
+    Vector negForward;
+    negForward.x = -rotation.e[0][2];
+    negForward.y = -rotation.e[1][2];
+    negForward.z = -rotation.e[2][2];
+
+    // VecNormalize3 takes (src, out).
+    Vector normDelta;
+    VecNormalize3(&delta, &normDelta);
+    m_ApproachAngleRad = X87AcosF(ClampedDot3(negForward, normDelta));
+
+    m_LastSampleDistance = dist;
+    return true;
+}
+
+void CGuideBehavior::EvaluateFollowEvents(IObjRW* escort, AITarget* self, float clearance, bool insideRadial)
+{
+    if (m_ProgressDelta < m_ProgressLowThreshold)
+    {
+        if (!insideRadial)
+            FireGuideEvent(escort, self, pub::AI::CContentCallback::LEAD_FOLLOW_NEG, clearance);
+        m_EscortFollowing = false; // whether or not the event fired
+    }
+    else if (m_ProgressDelta > m_ProgressHighThreshold)
+    {
+        if (m_ApproachAngleRad > m_CourseAngleThreshold)
+        {
+            if (!insideRadial)
+                FireGuideEvent(escort, self, pub::AI::CContentCallback::LEAD_FOLLOW_POS_APP_OFF, clearance);
+            m_EscortFollowing = false;
+        }
+        else
+        {
+            // The one arm that neither checks insideRadial nor clears m_EscortFollowing.
+            FireGuideEvent(escort, self, pub::AI::CContentCallback::LEAD_FOLLOW_POS, clearance);
+        }
+    }
+    else if (clearance < m_EscortMinClearance)
+    {
+        if (!insideRadial)
+            FireGuideEvent(escort, self, pub::AI::CContentCallback::LEAD_FOLLOW_FLAT, clearance);
+        m_EscortFollowing = false;
+    }
+}
+
+void CGuideBehavior::EvaluateGotoEvents(IObjRW* escort, AITarget* self, float clearance, bool insideRadial, bool leaderIsSelf)
+{
+    if (leaderIsSelf)
+    {
+        FireGuideEvent(escort, self, pub::AI::CContentCallback::LEAD_SELF, clearance);
+        return;
+    }
+
+    if (m_ProgressDelta < m_ProgressLowThreshold && !insideRadial)
+    {
+        FireGuideEvent(escort, self, pub::AI::CContentCallback::LEAD_GOTO_NEG, clearance);
+        return;
+    }
+
+    // Both compares are evaluated up front and the clearance one is read twice:
+    // once as "less" and once as "not greater or equal", which also holds on
+    // unordered.
+    bool const madeProgress = (m_ProgressDelta > m_ProgressHighThreshold);
+    bool const withinEscortRange = (clearance < m_EscortMaxClearance);
+    bool const withinRangeOrUnordered = !(clearance >= m_EscortMaxClearance);
+
+    if (madeProgress)
+    {
+        if (withinEscortRange)
+        {
+            // Unordered skips the event.
+            if (m_ApproachAngleRad <= m_CourseAngleThreshold)
+            {
+                FireGuideEvent(escort, self, pub::AI::CContentCallback::LEAD_GOTO_POS, clearance);
+                m_EscortFollowing = true;
+            }
+        }
+        else if (insideRadial)
+        {
+            FireGuideEvent(escort, self, pub::AI::CContentCallback::LEAD_SELF, clearance);
+        }
+    }
+    else if (!withinRangeOrUnordered && !insideRadial)
+    {
+        FireGuideEvent(escort, self, pub::AI::CContentCallback::LEAD_GOTO_FLAT, clearance);
+        m_EscortFollowing = true;
+    }
+}
+
 // Sample progress at intervals, but check for arrival on every tick.
 // Retail: 0x062cf5f0
 int CGuideBehavior::Update()
@@ -236,27 +367,8 @@ int CGuideBehavior::Update()
 
     AITarget* const self = &m_SysMgr->SelfTarget;
 
-    // ---- refresh the guide destination point ----
-    int const gotoMode = m_GotoOp.GotoKind;
-    if (gotoMode == GOTO_KIND_OBJECT)
-    {
-        IObjRW* const destinationObject = WatchedObject(m_DestinationWatcher);
-        if (destinationObject == nullptr)
-        {
-            m_StateFlags = (unsigned char)(m_StateFlags & ~BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED);
-            m_BehaviorMgr->SetDirectiveResult(BEHAVIOR_GUIDE, pub::AI::DIRECTIVE_RESULT_TARGET_LOST);
-            m_UpdateResult = BEHAVIOR_UPDATE_FINISHED;
-            return BEHAVIOR_UPDATE_FINISHED;
-        }
-        Vector destinationPos;
-        GetIfacePositionOrZero(&destinationPos, destinationObject);
-        m_GuideDestination = destinationPos;
-    }
-    else if (gotoMode == GOTO_KIND_POINT)
-    {
-        m_GuideDestination = m_GotoOp.Destination;
-    }
-    // Any other mode keeps last tick's destination.
+    if (!RefreshGuideDestination())
+        return BEHAVIOR_UPDATE_FINISHED;
 
     m_ArrivalRadius = m_GotoOp.ArrivalRange;
 
@@ -288,78 +400,16 @@ int CGuideBehavior::Update()
     }
 
     // ---- ... or listed among my own formation followers ----
-    if (m_SysMgr->FormationLeaders.IsIDAmongOwnerFormationFollowers(
-            escort->GetID()))
-    {
+    if (m_SysMgr->FormationLeaders.IsIDAmongOwnerFormationFollowers(escort->GetID()))
         m_EscortFollowing = false;
-    }
 
-    // ---- sample the escort's progress, at most once per m_SampleInterval ----
-    bool sampled = false;
-    if (m_SampleElapsed > m_SampleInterval)
-    {
-        m_ProgressDelta = m_LastSampleDistance - dist;
-        m_SampleElapsed = 0.0f;
-
-        // From the escorted ship's own position to the guide point.
-        Vector delta;
-        delta.x = m_GuideDestination.x - escortPos.x;
-        delta.y = m_GuideDestination.y - escortPos.y;
-        delta.z = m_GuideDestination.z - escortPos.z;
-
-        Matrix const& rotation = escort->GetTransform().rotation;
-        Vector negForward;
-        negForward.x = -rotation.e[0][2];
-        negForward.y = -rotation.e[1][2];
-        negForward.z = -rotation.e[2][2];
-
-        // VecNormalize3 takes (src, out).
-        Vector normDelta;
-        VecNormalize3(&delta, &normDelta);
-        m_ApproachAngleRad = X87AcosF(ClampedDot3(negForward, normDelta));
-
-        m_LastSampleDistance = dist;
-        sampled = true;
-    }
-    else
-    {
-        m_SampleElapsed = m_SampleElapsed + m_DeltaTime;
-    }
-
+    bool const sampled = SampleEscortProgress(escort, escortPos, dist);
     bool skipRadialTermination = false;
 
     if (m_EscortFollowing)
     {
-        // ---- event table for the Follow delegate ----
         if (sampled)
-        {
-            if (m_ProgressDelta < m_ProgressLowThreshold)
-            {
-                if (!insideRadial)
-                    FireGuideEvent(escort, self, pub::AI::CContentCallback::LEAD_FOLLOW_NEG, clearance);
-                m_EscortFollowing = false; // whether or not the event fired
-            }
-            else if (m_ProgressDelta > m_ProgressHighThreshold)
-            {
-                if (m_ApproachAngleRad > m_CourseAngleThreshold)
-                {
-                    if (!insideRadial)
-                        FireGuideEvent(escort, self, pub::AI::CContentCallback::LEAD_FOLLOW_POS_APP_OFF, clearance);
-                    m_EscortFollowing = false;
-                }
-                else
-                {
-                    // The one arm that neither checks insideRadial nor clears m_EscortFollowing.
-                    FireGuideEvent(escort, self, pub::AI::CContentCallback::LEAD_FOLLOW_POS, clearance);
-                }
-            }
-            else if (clearance < m_EscortMinClearance)
-            {
-                if (!insideRadial)
-                    FireGuideEvent(escort, self, pub::AI::CContentCallback::LEAD_FOLLOW_FLAT, clearance);
-                m_EscortFollowing = false;
-            }
-        }
+            EvaluateFollowEvents(escort, self, clearance, insideRadial);
 
         // ---- hand the flying to the right sibling ----
         if (m_EscortFollowing)
@@ -379,49 +429,8 @@ int CGuideBehavior::Update()
     }
     else
     {
-        // ---- event table for the Goto delegate ----
         if (sampled)
-        {
-            if (leaderIsSelf)
-            {
-                FireGuideEvent(escort, self, pub::AI::CContentCallback::LEAD_SELF, clearance);
-            }
-            else if (m_ProgressDelta < m_ProgressLowThreshold && !insideRadial)
-            {
-                FireGuideEvent(escort, self, pub::AI::CContentCallback::LEAD_GOTO_NEG, clearance);
-            }
-            else
-            {
-                // Both compares are evaluated up front and the clearance one is read twice:
-                // once as "less" and once as "not greater or equal", which also holds on
-                // unordered.
-                bool const madeProgress = (m_ProgressDelta > m_ProgressHighThreshold);
-                bool const withinEscortRange = (clearance < m_EscortMaxClearance);
-                bool const withinRangeOrUnordered = !(clearance >= m_EscortMaxClearance);
-
-                if (madeProgress)
-                {
-                    if (withinEscortRange)
-                    {
-                        // Unordered skips the event.
-                        if (m_ApproachAngleRad <= m_CourseAngleThreshold)
-                        {
-                            FireGuideEvent(escort, self, pub::AI::CContentCallback::LEAD_GOTO_POS, clearance);
-                            m_EscortFollowing = true;
-                        }
-                    }
-                    else if (insideRadial)
-                    {
-                        FireGuideEvent(escort, self, pub::AI::CContentCallback::LEAD_SELF, clearance);
-                    }
-                }
-                else if (!withinRangeOrUnordered && !insideRadial)
-                {
-                    FireGuideEvent(escort, self, pub::AI::CContentCallback::LEAD_GOTO_FLAT, clearance);
-                    m_EscortFollowing = true;
-                }
-            }
-        }
+            EvaluateGotoEvents(escort, self, clearance, insideRadial, leaderIsSelf);
 
         // ---- hand the flying to the right sibling ----
         if (m_EscortFollowing)

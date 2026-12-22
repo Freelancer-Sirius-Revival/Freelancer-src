@@ -57,6 +57,13 @@ protected:
     // FormationExitMode; any other value does nothing.
     void UpdateFormationExit(float delta);
 
+private:
+    bool ValidatePlayerLeader(IObjRW* owner);
+    bool UpdatePlayerCatchUp(IObjRW* watched, int& outResult);
+    bool UpdateTradeLaneOrder(IObjRW* owner, FollowerDirectiveOrder const& order, int& outResult);
+
+protected:
+
     // The ship being followed. OnUpdate re-points it every tick from the formation-leader state;
     // CFormationBehavior also sets it in OnEvaluateReadiness and UpdateFollowerSteering,
     // CFollowBehavior in OnApplyDirective from the directive op.

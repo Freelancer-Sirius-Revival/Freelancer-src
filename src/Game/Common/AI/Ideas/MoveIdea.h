@@ -9,6 +9,8 @@
 
 #include <cstddef>
 
+class PathfindManager;
+
 // CMoveIdea::m_Mode, chosen by SetMode. It picks the thrust equipment SetThrottleScale projects
 // with (THRUST_EQUIP_ENGINE / THRUST_EQUIP_TRADELANE / THRUST_EQUIP_CRUISE) and what Update
 // drives: the cruise throttle, the nudge direction, or the engine throttle.
@@ -100,6 +102,10 @@ public:
     void ClearWatcher() { m_Watcher.Set(nullptr); }
 
 private:
+    int UpdateCruiseMode(Vector const& goal, bool withinBrakingRange, float deltaTime);
+    int UpdateTradelaneMode(Vector const& goal, Vector const& lead, bool withinBrakingRange);
+    int UpdateEngineMode(Vector const& goal, PathfindManager const* pathfind, bool withinBrakingRange, float deltaTime);
+
     BaseWatcher m_Watcher;          // MOVE_TARGET_OBJECT
     Vector m_Position;              // MOVE_TARGET_POINT
     Vector m_Direction;             // MOVE_TARGET_DIRECTION, kept normalised by its setters

@@ -88,6 +88,10 @@ public:
     IObjRW* GetWatchedTarget() const;
 
 private:
+    BehaviorReadiness EvaluateAutonomousReadiness();
+    bool UpdateNpcEngineKillState(int& outResult);
+    bool ConfigureFaceTarget();
+
     // Zeroed by ctor; written by OnApplyDirective() from the op's Mode.
     FaceKind m_TargetKind;
     BaseWatcher m_TargetWatcher;        // Zeroed by ctor; the dtor clears it.

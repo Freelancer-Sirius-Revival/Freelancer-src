@@ -83,6 +83,8 @@ public:
     void ClearWatcher() { m_Watcher.Set(nullptr); }
 
 private:
+    void BuildAimFrame(Matrix& outFrame, Vector const& dir, bool gate);
+    void ApplyTurnThrottleLimit(Vector& steerVector, Matrix const& throttleFrame);
 
     BaseWatcher m_Watcher;             // FACE_TARGET_OBJECT
     Vector m_Position;                 // FACE_TARGET_POINT

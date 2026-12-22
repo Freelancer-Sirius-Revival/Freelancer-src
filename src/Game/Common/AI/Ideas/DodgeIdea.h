@@ -9,6 +9,8 @@
 
 #include <cstddef>
 
+class PathfindManager;
+
 // CDodgeIdea::m_DodgeStyle, named after the EvadeDodgeStyleWeight* personality keys
 // CEvadeBehavior::PickDodgeStyle draws it from.
 enum DodgeStyle
@@ -61,6 +63,13 @@ public:
     void SetPickerWatchObject(IObjRW const* object) { m_Picker.SetWatchObject(object); }
 
 private:
+    void DrawNextManeuver(SystemManager* sys, PathfindManager* pathfind);
+    void DrawWaggleFrame(SystemManager* sys);
+    void DrawRandomWaggleFrame(SystemManager* sys);
+    float ComputeDodgeThrottle(SystemManager* sys);
+    void ApplyBankedStyleSteering(SystemManager* sys, IBehaviorManager* manager, Matrix& frame, bool scaleTurnThrottle);
+    void ApplySlideSteering(SystemManager* sys, IBehaviorManager* manager, PathfindManager* pathfind, float deltaTime);
+
     // The direction draw and the watched object; AlongWatchedHeading starts clear.
     DirectionPicker m_Picker;
     // The members from here on are named after the personality keys CEvadeBehavior

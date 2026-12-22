@@ -86,6 +86,177 @@ CBaseFollowerBehavior::~CBaseFollowerBehavior()
 //      the formation-exit manoeuvre UpdateFormationExit on the follower directive gate, the
 //      formation exit time and the personality's ForceAttackFormation.
 //
+bool CBaseFollowerBehavior::ValidatePlayerLeader(IObjRW* owner)
+{
+    IObjRW* node = WatchedObject(m_LeadWatcher);
+    if (node == nullptr)
+        return false;
+
+    // Multiplayer only: when both ends are player ships, their group ids must both be
+    // non-zero and equal.
+    if (!SinglePlayer())
+    {
+        CShip const* const ownerShip = ObjectCast<CShip>(owner->Cobject(), CObject::CLASS_SHIP);
+        CShip const* const leaderShip = ObjectCast<CShip>(node->Cobject(), CObject::CLASS_SHIP);
+        if (ownerShip != nullptr && leaderShip != nullptr &&
+            ownerShip->IsPlayer() && leaderShip->IsPlayer())
+        {
+            unsigned int const ownerGroup = ownerShip->GroupID;
+            unsigned int const leaderGroup = leaderShip->GroupID;
+            if (ownerGroup == 0 || leaderGroup == 0 || ownerGroup != leaderGroup)
+                return false;
+        }
+    }
+
+    // GetType returns 0 on success.
+    unsigned int typeBits = 0;
+    if (node->GetType(typeBits) != 0)
+        return false;
+    if ((typeBits & OBJ_SHIP_MASK) == 0 || (typeBits & OBJ_CAPITAL) != 0)
+        return false;
+
+    int const behaviorID = node->GetBehaviorID();
+    if (behaviorID == BEHAVIOR_FOLLOW || behaviorID == BEHAVIOR_LAUNCH)
+        return false;
+
+    // Walk the leader chain: follow-leader first, formation-leader only when that left
+    // the out-param null. The out-param is zeroed once, before the loop, so a getter
+    // that declines to write leaves the previous leader in place.
+    IObjRW* leader = nullptr;
+    for (;;)
+    {
+        node->GetFollowLeader(leader);
+        if (leader == nullptr)
+            node->GetFormationLeader(leader);
+        if (leader == node)
+            break;
+        if (leader != nullptr)
+        {
+            // The owner's GetID is called first, then the leader's.
+            unsigned int const ownerID = owner->GetID();
+            if (leader->GetID() == ownerID)
+                return false;
+        }
+        node = leader;
+        if (node == nullptr)
+            break;
+    }
+
+    return true;
+}
+
+bool CBaseFollowerBehavior::UpdatePlayerCatchUp(IObjRW* watched, int& outResult)
+{
+    SystemManager* const sys = m_SysMgr;
+
+    // Every path that does not return clears the latch.
+    if (!IsWithinInterceptRangeOfIface(&sys->SelfTarget, watched, PLAYER_CATCH_UP_MIN_DISTANCE))
+    {
+        // Speed squared against PLAYER_CATCH_UP_MAX_LEADER_SPEED squared. Greater-or-equal
+        // and unordered clear the latch, so the Goto delegate runs only while the leader is
+        // strictly slower. The sum stays on the x87 stack, hence double.
+        Vector const vel = watched->GetVelocity();
+        double const speedSq = ((double)vel.x * vel.x
+                                + (double)vel.y * vel.y)
+                               + (double)vel.z * vel.z;
+        if (speedSq < PLAYER_CATCH_UP_MAX_LEADER_SPEED * PLAYER_CATCH_UP_MAX_LEADER_SPEED)
+        {
+            if (!m_GotoDelegateActive)
+            {
+                pub::AI::CDirectiveGotoOp op;
+                op.GotoKind = GOTO_KIND_OBJECT;
+                op.TargetID = (int32_t)watched->GetID();
+                op.ArrivalRange = PLAYER_CATCH_UP_ARRIVAL_RANGE;
+                m_GotoDelegate->OnApplyDirective(&op);
+                m_GotoDelegate->OnEngage();
+                m_GotoDelegateActive = true;
+            }
+            // Same hand-down as IBehaviorManager: the delta time, then OnUpdate.
+            m_GotoDelegate->SetDeltaTime(m_DeltaTime);
+            int const childResult = m_GotoDelegate->OnUpdate();
+            if (childResult == BEHAVIOR_UPDATE_RUNNING || childResult == BEHAVIOR_UPDATE_BUSY)
+            {
+                m_UpdateResult = childResult;
+                outResult = childResult;
+                return true;
+            }
+        }
+    }
+    m_PlayerCatchUp = false;
+    return false;
+}
+
+bool CBaseFollowerBehavior::UpdateTradeLaneOrder(IObjRW* owner, FollowerDirectiveOrder const& order, int& outResult)
+{
+    SystemManager* const sys = m_SysMgr;
+
+    if (m_InTradeLane)
+    {
+        if (order.OrderPending != 0 || !m_LeftTradeLane)
+        {
+            m_UpdateResult = BEHAVIOR_UPDATE_BUSY;
+            outResult = BEHAVIOR_UPDATE_BUSY;
+            return true;
+        }
+        m_LeftTradeLane = false;
+        m_InTradeLane = false;
+        return false;
+    }
+
+    if (order.OrderPending == 0)
+        return false;
+
+    // Instant entry skips the approach. For ordinary docking, only a
+    // follower inside the entrance ring's radius can join immediately.
+    IObjInspect const* const entranceRing = sys->Timers.FindVerifiedObject(&order.EntranceRingID);
+    float ringRadius = 0.0f;
+    Vector ringCenter = { 0.0f, 0.0f, 0.0f };
+    entranceRing->GetPhysicalRadius(ringRadius, ringCenter);
+
+    bool joinNow = (order.MidLane == 1);
+    if (!joinNow)
+    {
+        // Refresh the cached physical centre unless this frame already did.
+        sys->SelfTarget.RefreshPos();
+        double const dx = (double)sys->SelfTarget.CachedPos.x - ringCenter.x;
+        double const dy = (double)sys->SelfTarget.CachedPos.y - ringCenter.y;
+        double const dz = (double)sys->SelfTarget.CachedPos.z - ringCenter.z;
+        double const distance = std::sqrt((dz * dz + dx * dx) + dy * dy);
+        joinNow = (distance < ringRadius);
+    }
+
+    if (joinNow)
+    {
+        IObjRW* const nextRing = sys->Timers.FindVerifiedObject(&order.NextRingID);
+        IObjAffect* const affect = owner;
+        int const committed = affect->GoTradelane(entranceRing, nextRing, order.MidLane != 0, order.SpawnOffset);
+        if (committed != 0)
+        {
+            m_UpdateResult = BEHAVIOR_UPDATE_RUNNING;
+            outResult = BEHAVIOR_UPDATE_RUNNING;
+            return true;
+        }
+        m_InTradeLane = true;
+        m_UpdateResult = BEHAVIOR_UPDATE_BUSY;
+        outResult = BEHAVIOR_UPDATE_BUSY;
+        return true;
+    }
+
+    {
+        pub::AI::CDirectiveDockOp op;
+        op.DockObjectID = order.EntranceRingID;
+        op.NextRingID = order.NextRingID;
+        m_DockDelegate->OnApplyDirective(&op);
+        Vector const offset = GetRotatedOffset();
+        static_cast<CDockBehavior*>(m_DockDelegate)->SetDestPointOffset(offset);
+        m_DockDelegate->OnEngage();
+    }
+    m_DockDelegateActive = true;
+    m_UpdateResult = BEHAVIOR_UPDATE_RUNNING;
+    outResult = BEHAVIOR_UPDATE_RUNNING;
+    return true;
+}
+
 // Retail: 0x062cb700
 int CBaseFollowerBehavior::OnUpdate()
 {
@@ -109,78 +280,10 @@ int CBaseFollowerBehavior::OnUpdate()
     // a change.
     m_LeadWatcher.Set(rec->GetCurrentLeader());
 
-    if (sys->SelfTarget.Iface->IsPlayer())
+    if (sys->SelfTarget.Iface->IsPlayer() && !ValidatePlayerLeader(owner))
     {
-        IObjRW* node = WatchedObject(m_LeadWatcher);
-        if (node == nullptr)
-        {
-            m_UpdateResult = BEHAVIOR_UPDATE_ABORTED;
-            return BEHAVIOR_UPDATE_ABORTED;
-        }
-
-        // Multiplayer only: when both ends are player ships, their group ids must both be
-        // non-zero and equal.
-        if (!SinglePlayer())
-        {
-            CShip const* const ownerShip = ObjectCast<CShip>(owner->Cobject(), CObject::CLASS_SHIP);
-            CShip const* const leaderShip = ObjectCast<CShip>(node->Cobject(), CObject::CLASS_SHIP);
-            if (ownerShip != nullptr && leaderShip != nullptr &&
-                ownerShip->IsPlayer() && leaderShip->IsPlayer())
-            {
-                unsigned int const ownerGroup = ownerShip->GroupID;
-                unsigned int const leaderGroup = leaderShip->GroupID;
-                if (ownerGroup == 0 || leaderGroup == 0 || ownerGroup != leaderGroup)
-                {
-                    m_UpdateResult = BEHAVIOR_UPDATE_ABORTED;
-                    return BEHAVIOR_UPDATE_ABORTED;
-                }
-            }
-        }
-
-        // GetType returns 0 on success.
-        unsigned int typeBits = 0;
-        if (node->GetType(typeBits) != 0)
-        {
-            m_UpdateResult = BEHAVIOR_UPDATE_ABORTED;
-            return BEHAVIOR_UPDATE_ABORTED;
-        }
-        if ((typeBits & OBJ_SHIP_MASK) == 0 || (typeBits & OBJ_CAPITAL) != 0)
-        {
-            m_UpdateResult = BEHAVIOR_UPDATE_ABORTED;
-            return BEHAVIOR_UPDATE_ABORTED;
-        }
-        int const behaviorID = node->GetBehaviorID();
-        if (behaviorID == BEHAVIOR_FOLLOW || behaviorID == BEHAVIOR_LAUNCH)
-        {
-            m_UpdateResult = BEHAVIOR_UPDATE_ABORTED;
-            return BEHAVIOR_UPDATE_ABORTED;
-        }
-
-        // Walk the leader chain: follow-leader first, formation-leader only when that left
-        // the out-param null. The out-param is zeroed once, before the loop, so a getter
-        // that declines to write leaves the previous leader in place.
-        IObjRW* leader = nullptr;
-        for (;;)
-        {
-            node->GetFollowLeader(leader);
-            if (leader == nullptr)
-                node->GetFormationLeader(leader);
-            if (leader == node)
-                break;
-            if (leader != nullptr)
-            {
-                // The owner's GetID is called first, then the leader's.
-                unsigned int const ownerID = owner->GetID();
-                if (leader->GetID() == ownerID)
-                {
-                    m_UpdateResult = BEHAVIOR_UPDATE_ABORTED;
-                    return BEHAVIOR_UPDATE_ABORTED;
-                }
-            }
-            node = leader;
-            if (node == nullptr)
-                break;
-        }
+        m_UpdateResult = BEHAVIOR_UPDATE_ABORTED;
+        return BEHAVIOR_UPDATE_ABORTED;
     }
 
     // TryGetLeaderDockTargetID reports a pending leader dock target and copies its id out;
@@ -203,41 +306,11 @@ int CBaseFollowerBehavior::OnUpdate()
         return BEHAVIOR_UPDATE_FINISHED;
     }
 
+    int delegateResult = BEHAVIOR_UPDATE_RUNNING;
     if (m_PlayerCatchUp)
     {
-        // Every path that does not return clears the latch.
-        if (!IsWithinInterceptRangeOfIface(&sys->SelfTarget, watched, PLAYER_CATCH_UP_MIN_DISTANCE))
-        {
-            // Speed squared against PLAYER_CATCH_UP_MAX_LEADER_SPEED squared. Greater-or-equal
-            // and unordered clear the latch, so the Goto delegate runs only while the leader is
-            // strictly slower. The sum stays on the x87 stack, hence double.
-            Vector const vel = watched->GetVelocity();
-            double const speedSq = ((double)vel.x * vel.x
-                                    + (double)vel.y * vel.y)
-                                   + (double)vel.z * vel.z;
-            if (speedSq < PLAYER_CATCH_UP_MAX_LEADER_SPEED * PLAYER_CATCH_UP_MAX_LEADER_SPEED)
-            {
-                if (!m_GotoDelegateActive)
-                {
-                    pub::AI::CDirectiveGotoOp op;
-                    op.GotoKind = GOTO_KIND_OBJECT;
-                    op.TargetID = (int32_t)watched->GetID();
-                    op.ArrivalRange = PLAYER_CATCH_UP_ARRIVAL_RANGE;
-                    m_GotoDelegate->OnApplyDirective(&op);
-                    m_GotoDelegate->OnEngage();
-                    m_GotoDelegateActive = true;
-                }
-                // Same hand-down as IBehaviorManager: the delta time, then OnUpdate.
-                m_GotoDelegate->SetDeltaTime(m_DeltaTime);
-                int const childResult = m_GotoDelegate->OnUpdate();
-                if (childResult == BEHAVIOR_UPDATE_RUNNING || childResult == BEHAVIOR_UPDATE_BUSY)
-                {
-                    m_UpdateResult = childResult;
-                    return childResult;
-                }
-            }
-        }
-        m_PlayerCatchUp = false;
+        if (UpdatePlayerCatchUp(watched, delegateResult))
+            return delegateResult;
     }
     else if (m_GotoDelegateActive)
     {
@@ -261,66 +334,8 @@ int CBaseFollowerBehavior::OnUpdate()
     // GetDirectiveOrder writes every field.
     FollowerDirectiveOrder order;
     rec->GetDirectiveOrder(&order);
-
-    if (m_InTradeLane)
-    {
-        if (order.OrderPending != 0 || !m_LeftTradeLane)
-        {
-            m_UpdateResult = BEHAVIOR_UPDATE_BUSY;
-            return BEHAVIOR_UPDATE_BUSY;
-        }
-        m_LeftTradeLane = false;
-        m_InTradeLane = false;
-    }
-    else if (order.OrderPending != 0)
-    {
-        // Instant entry skips the approach. For ordinary docking, only a
-        // follower inside the entrance ring's radius can join immediately.
-        IObjInspect const* const entranceRing = sys->Timers.FindVerifiedObject(&order.EntranceRingID);
-        float ringRadius = 0.0f;
-        Vector ringCenter = { 0.0f, 0.0f, 0.0f };
-        entranceRing->GetPhysicalRadius(ringRadius, ringCenter);
-
-        bool joinNow = (order.MidLane == 1);
-        if (!joinNow)
-        {
-            // Refresh the cached physical centre unless this frame already did.
-            sys->SelfTarget.RefreshPos();
-            double const dx = (double)sys->SelfTarget.CachedPos.x - ringCenter.x;
-            double const dy = (double)sys->SelfTarget.CachedPos.y - ringCenter.y;
-            double const dz = (double)sys->SelfTarget.CachedPos.z - ringCenter.z;
-            double const distance = std::sqrt((dz * dz + dx * dx) + dy * dy);
-            joinNow = (distance < ringRadius);
-        }
-
-        if (joinNow)
-        {
-            IObjRW* const nextRing = sys->Timers.FindVerifiedObject(&order.NextRingID);
-            IObjAffect* const affect = owner;
-            int const committed = affect->GoTradelane(entranceRing, nextRing, order.MidLane != 0, order.SpawnOffset);
-            if (committed != 0)
-            {
-                m_UpdateResult = BEHAVIOR_UPDATE_RUNNING;
-                return BEHAVIOR_UPDATE_RUNNING;
-            }
-            m_InTradeLane = true;
-            m_UpdateResult = BEHAVIOR_UPDATE_BUSY;
-            return BEHAVIOR_UPDATE_BUSY;
-        }
-
-        {
-            pub::AI::CDirectiveDockOp op;
-            op.DockObjectID = order.EntranceRingID;
-            op.NextRingID = order.NextRingID;
-            m_DockDelegate->OnApplyDirective(&op);
-            Vector const offset = GetRotatedOffset();
-            static_cast<CDockBehavior*>(m_DockDelegate)->SetDestPointOffset(offset);
-            m_DockDelegate->OnEngage();
-        }
-        m_DockDelegateActive = true;
-        m_UpdateResult = BEHAVIOR_UPDATE_RUNNING;
-        return BEHAVIOR_UPDATE_RUNNING;
-    }
+    if (UpdateTradeLaneOrder(owner, order, delegateResult))
+        return delegateResult;
 
     {
         unsigned int pendingExitGateID = 0;

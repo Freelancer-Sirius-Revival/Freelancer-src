@@ -219,6 +219,95 @@ void CMatchThrottle2Idea::SetWatchAndDistance(IObjRW const* object, float distan
     MirrorWatchedPosition(m_Context, m_Watcher);
 }
 
+Vector CMatchThrottle2Idea::ComputeAimVector(IObjRW* watched, float distance)
+{
+    AITarget* const nav = &m_Handle->SelfTarget;
+
+    // The aim vector, relative to the own centre.
+    Vector aim;
+    if (m_Distance > 0.0f)
+    {
+        Vector watchedCenter;
+        GetIfacePositionOrZero(&watchedCenter, watched);
+
+        // Inside STANDOFF_HOLD_FRACTION of the standoff the aim is zero.
+        if ((double)m_Distance * STANDOFF_HOLD_FRACTION > distance)
+        {
+            aim = Vector{ 0.0f, 0.0f, 0.0f };
+        }
+        else
+        {
+            // standoff = max(radius, atmosphere) of the watched object + the own cached
+            // radius + m_Distance.
+            nav->RefreshPos();
+            float const ownRadius = nav->CachedRadius;
+            float const standoff = (float)(
+                ((double)Behavior_GetObjectExtent(watched) + ownRadius) + m_Distance);
+            // Unit vector from the watched centre to the own centre.
+            nav->RefreshPos();
+            Vector away;
+            away.z = nav->CachedPos.z - watchedCenter.z;
+            away.y = nav->CachedPos.y - watchedCenter.y;
+            away.x = nav->CachedPos.x - watchedCenter.x;
+            Vector awayDir;
+            VecNormalize3(&away, &awayDir);
+            // (standoff * dir) rounded, then + the watched centre.
+            aim.x = standoff * awayDir.x;
+            aim.y = standoff * awayDir.y;
+            aim.z = standoff * awayDir.z;
+            aim.x = aim.x + watchedCenter.x;
+            aim.y = aim.y + watchedCenter.y;
+            aim.z = aim.z + watchedCenter.z;
+            nav->RefreshPos();
+            aim.x = aim.x - nav->CachedPos.x;
+            aim.y = aim.y - nav->CachedPos.y;
+            aim.z = aim.z - nav->CachedPos.z;
+        }
+        m_Position = watchedCenter;
+        return aim;
+    }
+
+    // The fixed point relative to the own centre.
+    nav->RefreshPos();
+    aim.x = m_Position.x - nav->CachedPos.x;
+    aim.y = m_Position.y - nav->CachedPos.y;
+    aim.z = m_Position.z - nav->CachedPos.z;
+    return aim;
+}
+
+void CMatchThrottle2Idea::UpdateNudgeMatch(IObjRW* watched)
+{
+    // No nudge matching while the avoidance record has its AVOID_RECORD_NUDGE bit or
+    // m_MatchNudge is clear.
+    if ((m_Context->GetPathfind()->GetAvoidRecordKind() & AVOID_RECORD_NUDGE) != 0 || !m_MatchNudge)
+        return;
+
+    // The watched ship's nudge vector; its length is compared unrounded.
+    Vector nudge{ 0.0f, 0.0f, 0.0f };
+    watched->GetNudgeVec(nudge);
+    double const nudgeLenD = std::sqrt(((double)nudge.z * nudge.z + (double)nudge.y * nudge.y) +
+                                       (double)nudge.x * nudge.x);
+    float const nudgeLen = (float)nudgeLenD;
+    if (!(nudgeLenD > MIN_NUDGE_LENGTH))
+    {
+        Vector const zero{ 0.0f, 0.0f, 0.0f };
+        m_Handle->Thrust.SetNudgeDirection(zero);
+        return;
+    }
+
+    // The watched speed for that nudge, the own throttle for that speed, along the unit
+    // nudge, into IObjAffect::SetNudgeVec.
+    float const nudgeSpeed = watched->GetSpeed(nudgeLen, THRUST_EQUIP_TRADELANE);
+    float const nudgeThrottle = m_Object->GetProjectedThrottle(nudgeSpeed, THRUST_EQUIP_TRADELANE);
+    Vector nudgeDir;
+    VecNormalize3(&nudge, &nudgeDir);
+    Vector out;
+    out.x = nudgeThrottle * nudgeDir.x;
+    out.y = nudgeThrottle * nudgeDir.y;
+    out.z = nudgeThrottle * nudgeDir.z;
+    static_cast<IObjAffect*>(m_Object)->SetNudgeVec(out);
+}
+
 // Match the watched ship's speed, then correct for the distance to the desired position
 // along its heading. A distant follower can switch to cruise to catch up.
 // Retail: 0x062d5ce0
@@ -274,56 +363,7 @@ int CMatchThrottle2Idea::Update(float deltaTime)
     ThrustEquipType const matchType = (watchedCruise && !watchedLane) ? THRUST_EQUIP_CRUISE : THRUST_EQUIP_ENGINE;
     float const matchThrottle = Behavior_GetProjectedThrottle(owner, watchedSpeed, matchType);
 
-    // The aim vector, relative to the own centre.
-    Vector aim;
-    if (m_Distance > 0.0f)
-    {
-        Vector watchedCenter;
-        GetIfacePositionOrZero(&watchedCenter, watched);
-
-        // Inside STANDOFF_HOLD_FRACTION of the standoff the aim is zero.
-        if ((double)m_Distance * STANDOFF_HOLD_FRACTION > distance)
-        {
-            aim = Vector{ 0.0f, 0.0f, 0.0f };
-        }
-        else
-        {
-            // standoff = max(radius, atmosphere) of the watched object + the own cached
-            // radius + m_Distance.
-            nav->RefreshPos();
-            float const ownRadius = nav->CachedRadius;
-            float const standoff = (float)(
-                ((double)Behavior_GetObjectExtent(watched) + ownRadius) + m_Distance);
-            // Unit vector from the watched centre to the own centre.
-            nav->RefreshPos();
-            Vector away;
-            away.z = nav->CachedPos.z - watchedCenter.z;
-            away.y = nav->CachedPos.y - watchedCenter.y;
-            away.x = nav->CachedPos.x - watchedCenter.x;
-            Vector awayDir;
-            VecNormalize3(&away, &awayDir);
-            // (standoff * dir) rounded, then + the watched centre.
-            aim.x = standoff * awayDir.x;
-            aim.y = standoff * awayDir.y;
-            aim.z = standoff * awayDir.z;
-            aim.x = aim.x + watchedCenter.x;
-            aim.y = aim.y + watchedCenter.y;
-            aim.z = aim.z + watchedCenter.z;
-            nav->RefreshPos();
-            aim.x = aim.x - nav->CachedPos.x;
-            aim.y = aim.y - nav->CachedPos.y;
-            aim.z = aim.z - nav->CachedPos.z;
-        }
-        m_Position = watchedCenter;
-    }
-    else
-    {
-        // The fixed point relative to the own centre.
-        nav->RefreshPos();
-        aim.x = m_Position.x - nav->CachedPos.x;
-        aim.y = m_Position.y - nav->CachedPos.y;
-        aim.z = m_Position.z - nav->CachedPos.z;
-    }
+    Vector const aim = ComputeAimVector(watched, distance);
 
     // Both forward vectors: the watched one by GetNegatedIfaceDirection, the own one as minus
     // column 2.
@@ -433,34 +473,6 @@ int CMatchThrottle2Idea::Update(float deltaTime)
         sys->Thrust.SetThrottle(throttle, mode);
     }
 
-    // No nudge matching while the avoidance record has its AVOID_RECORD_NUDGE bit or
-    // m_MatchNudge is clear.
-    if ((m_Context->GetPathfind()->GetAvoidRecordKind() & AVOID_RECORD_NUDGE) != 0 || !m_MatchNudge)
-        return IDEA_RESULT_RUNNING;
-
-    // The watched ship's nudge vector; its length is compared unrounded.
-    Vector nudge{ 0.0f, 0.0f, 0.0f };
-    watched->GetNudgeVec(nudge);
-    double const nudgeLenD = std::sqrt(((double)nudge.z * nudge.z + (double)nudge.y * nudge.y) +
-                                       (double)nudge.x * nudge.x);
-    float const nudgeLen = (float)nudgeLenD;
-    if (!(nudgeLenD > MIN_NUDGE_LENGTH))
-    {
-        Vector const zero{ 0.0f, 0.0f, 0.0f };
-        sys->Thrust.SetNudgeDirection(zero);
-        return IDEA_RESULT_RUNNING;
-    }
-
-    // The watched speed for that nudge, the own throttle for that speed, along the unit
-    // nudge, into IObjAffect::SetNudgeVec.
-    float const nudgeSpeed = watched->GetSpeed(nudgeLen, THRUST_EQUIP_TRADELANE);
-    float const nudgeThrottle = owner->GetProjectedThrottle(nudgeSpeed, THRUST_EQUIP_TRADELANE);
-    Vector nudgeDir;
-    VecNormalize3(&nudge, &nudgeDir);
-    Vector out;
-    out.x = nudgeThrottle * nudgeDir.x;
-    out.y = nudgeThrottle * nudgeDir.y;
-    out.z = nudgeThrottle * nudgeDir.z;
-    static_cast<IObjAffect*>(owner)->SetNudgeVec(out);
+    UpdateNudgeMatch(watched);
     return IDEA_RESULT_RUNNING;
 }

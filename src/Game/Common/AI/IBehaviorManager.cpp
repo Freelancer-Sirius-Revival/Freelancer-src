@@ -651,11 +651,80 @@ void IBehaviorManager::UpdateCurrentBehaviorCruise(bool on)
     ObjAffectOf(OwnerObject())->PlayShipVoice(SHIP_VOICE_CRUISE_BLOCKED, 0);
 }
 
+// Helpers local to this file.
+namespace
+{
+    Vector ComputeLevelCameraSteering(IObjInspect const* ship, ThrustManager& thrust,
+                                      Vector const& clamped, bool isZero,
+                                      unsigned char& levelCameraFlag, Vector& shipUpDirection,
+                                      Vector const& cameraUp)
+    {
+        Matrix const shipRotation = ship->GetTransform().rotation;
+
+        Matrix frame;
+        frame.e[0][0] = 1.0f;
+        frame.e[1][1] = 1.0f;
+        frame.e[2][2] = 1.0f;
+
+        Matrix const shipRotation2 = ship->GetTransform().rotation;
+        if (isZero)
+        {
+            // The dot with world up stays unrounded; skips unless the threshold is
+            // strictly greater.
+            Vector const worldUp{ 0.0f, 1.0f, 0.0f };
+            Vector const column2 = MatrixColumn2(shipRotation2);
+            double const dotUp = ((double)column2.z * worldUp.z +
+                                  (double)column2.y * worldUp.y) +
+                                 (double)column2.x * worldUp.x;
+            if (LEVEL_CAMERA_THRESHOLD > std::fabs(dotUp))
+            {
+                // The same re-level RelevelShipUpDirection does. frame's first three
+                // floats are overwritten with (0, 1, 0) too.
+                levelCameraFlag = 0;
+                if (thrust.CheckSteeringGate())
+                {
+                    frame.e[0][0] = 0.0f;
+                    frame.e[0][1] = 1.0f;
+                    frame.e[0][2] = 0.0f;
+                    shipUpDirection = Vector{ 0.0f, 1.0f, 0.0f };
+                }
+                levelCameraFlag = 1;
+            }
+        }
+        else
+        {
+            // With the stick deflected, the up hint is the camera's up.
+            shipUpDirection = cameraUp;
+        }
+
+        // Threshold = (float)(0.1f + 0.707f).
+        Vector const forward{ -shipRotation.e[0][2], -shipRotation.e[1][2], -shipRotation.e[2][2] };
+        Vector const upHint = shipUpDirection;
+        float const frameThreshold = (float)((double)STEERING_FRAME_MARGIN + LEVEL_CAMERA_THRESHOLD);
+        if (!BuildPerpendicularFrame(forward, &frame, frameThreshold, &upHint))
+            return Vector{ 0.0f, 0.0f, 0.0f };
+
+        // shipRotation^T applied to frame's columns 0 and 1.
+        CI3DMathEngine* const math = Acquire3DMathEngine();
+        Vector const column0{ frame.e[0][0], frame.e[1][0], frame.e[2][0] };
+        Vector local0;
+        math->TransposeTransform(local0, shipRotation, column0);
+        Vector const column1{ frame.e[0][1], frame.e[1][1], frame.e[2][1] };
+        Vector local1;
+        math->TransposeTransform(local1, shipRotation, column1);
+
+        Vector steer;
+        steer.x = (float)((double)local0.x * clamped.x - (double)local1.x * clamped.y);
+        steer.y = (float)((double)local1.y * clamped.y - (double)local0.y * clamped.x);
+        steer.z = clamped.z;
+        return steer;
+    }
+} // namespace
+
 // Level-camera mode rotates the steering input into ship space. Keep the original clamped input for the next tick.
 // Retail: 0x062d3690
 void IBehaviorManager::UpdateCurrentBehaviorDirection(Vector const& dir)
 {
-
     // x and y clamped to [-1, 1] against the doubles -1.0 and 1.0, NaN kept. z is not
     // clamped.
     Vector clamped = dir;
@@ -680,73 +749,9 @@ void IBehaviorManager::UpdateCurrentBehaviorDirection(Vector const& dir)
         }
         else
         {
-            // The owner ship.
-            IObjInspect const* const ship = OwnerObject();
-            Matrix const shipRotation = ship->GetTransform().rotation;
-
-            Matrix frame;
-            frame.e[0][0] = 1.0f;
-            frame.e[1][1] = 1.0f;
-            frame.e[2][2] = 1.0f;
-
-            if (m_LevelCameraFlag != 0)
-            {
-                Matrix const shipRotation2 = ship->GetTransform().rotation;
-                if (isZero)
-                {
-                    // The dot with world up stays unrounded; skips unless the threshold is
-                    // strictly greater.
-                    Vector const worldUp{ 0.0f, 1.0f, 0.0f };
-                    Vector const column2 = MatrixColumn2(shipRotation2);
-                    double const dotUp = ((double)column2.z * worldUp.z +
-                                          (double)column2.y * worldUp.y) +
-                                         (double)column2.x * worldUp.x;
-                    if (LEVEL_CAMERA_THRESHOLD > std::fabs(dotUp))
-                    {
-                        // The same re-level RelevelShipUpDirection does. frame's first three
-                        // floats are overwritten with (0, 1, 0) too.
-                        m_LevelCameraFlag = 0;
-                        if (m_Sys->Thrust.CheckSteeringGate())
-                        {
-                            frame.e[0][0] = 0.0f;
-                            frame.e[0][1] = 1.0f;
-                            frame.e[0][2] = 0.0f;
-                            m_ShipUpDirection = Vector{ 0.0f, 1.0f, 0.0f };
-                        }
-                        m_LevelCameraFlag = 1;
-                    }
-                }
-            }
-            // With the stick deflected, the up hint is the camera's up.
-            if (!isZero)
-                m_ShipUpDirection = m_CameraUp;
-
-            // Threshold = (float)(0.1f + 0.707f).
-            Vector const forward{ -shipRotation.e[0][2], -shipRotation.e[1][2], -shipRotation.e[2][2] };
-            Vector const upHint = m_ShipUpDirection;
-            float const frameThreshold = (float)((double)STEERING_FRAME_MARGIN + LEVEL_CAMERA_THRESHOLD);
-            Vector steer;
-            if (BuildPerpendicularFrame(forward, &frame, frameThreshold, &upHint))
-            {
-                // shipRotation^T applied to frame's columns 0 and 1.
-                CI3DMathEngine* const math = Acquire3DMathEngine();
-                Vector const column0{ frame.e[0][0], frame.e[1][0], frame.e[2][0] };
-                Vector local0;
-                math->TransposeTransform(local0, shipRotation, column0);
-                Vector const column1{ frame.e[0][1], frame.e[1][1], frame.e[2][1] };
-                Vector local1;
-                math->TransposeTransform(local1, shipRotation, column1);
-
-                steer.x = (float)((double)local0.x * clamped.x -
-                                             (double)local1.x * clamped.y);
-                steer.y = (float)((double)local1.y * clamped.y -
-                                             (double)local0.y * clamped.x);
-                steer.z = clamped.z;
-            }
-            else
-            {
-                steer = Vector{ 0.0f, 0.0f, 0.0f };
-            }
+            Vector const steer = ComputeLevelCameraSteering(
+                OwnerObject(), m_Sys->Thrust, clamped, isZero,
+                m_LevelCameraFlag, m_ShipUpDirection, m_CameraUp);
             behaviorObj->SetDirection(steer);
         }
     }

@@ -281,6 +281,108 @@ void CTrailBehavior::PostUpdate()
         m_MatchThrottle.SyncCruise(m_DeltaTime);
 }
 
+bool CTrailBehavior::UpdateNpcLagManoeuvre(IObjRW* leader, int& outResult)
+{
+    SystemManager* const sys = m_SysMgr;
+    AITarget* const nav = NavOf(sys);
+    nav->RefreshPos();
+
+    // Unit vector from the own centre to the leader's centre.
+    Vector leaderCenter;
+    GetIfacePositionOrZero(&leaderCenter, leader);
+    Vector toLeader;
+    toLeader.x = leaderCenter.x - nav->CachedPos.x;
+    toLeader.y = leaderCenter.y - nav->CachedPos.y;
+    toLeader.z = leaderCenter.z - nav->CachedPos.z;
+    Vector toLeaderDir;
+    VecNormalize3(&toLeader, &toLeaderDir);
+
+    // The own forward (column 2 negated) and the facing cosine.
+    Transform const& ownXf = sys->SelfTarget.Iface->GetTransform();
+    Vector ownFwd;
+    ownFwd.x = -ownXf.rotation.e[0][2];
+    ownFwd.y = -ownXf.rotation.e[1][2];
+    ownFwd.z = -ownXf.rotation.e[2][2];
+    float const facingCos = (float)ClampedDot3(toLeaderDir, ownFwd);
+
+    // The "face the axis" pause.
+    if (m_AxisArmed && !m_Lagging && (double)m_AxisPause + m_AxisTime > m_AxisTimer)
+    {
+        if (m_AxisTimer > m_AxisTime)
+        {
+            m_AxisTimer = static_cast<float>((double)m_AxisTimer + m_DeltaTime);
+            m_AxisArmed = false;
+            Vector axis;
+            axis.x = 0.0f;
+            axis.y = 0.0f;
+            axis.z = m_BreakRollThrottle;
+            m_Face.SetAxis(axis);
+            m_Face.Update(m_DeltaTime);
+            m_UpdateResult = BEHAVIOR_UPDATE_RUNNING;
+            outResult = BEHAVIOR_UPDATE_RUNNING;
+            return true;
+        }
+        m_AxisTimer = static_cast<float>((double)m_DeltaTime + m_AxisTimer);
+    }
+    else
+    {
+        m_AxisTimer = 0.0f;
+    }
+
+    // Lagging behind (facing away): turn to the axis for m_LagTime.
+    if (m_Lagging && facingCos < m_FacingCos && m_LagTimer < m_LagTime)
+    {
+        m_LagTimer = static_cast<float>((double)m_DeltaTime + m_LagTimer);
+        Vector axis;
+        axis.x = 0.0f;
+        axis.y = 0.0f;
+        axis.z = m_BreakRollThrottle;
+        m_Face.SetAxis(axis);
+        if (m_BreakAfterburner)
+            m_Afterburner.Update(m_DeltaTime);
+        m_Face.Update(m_DeltaTime);
+        m_Move.SetMode(MOVE_MODE_ENGINE);
+        m_Move.SetThrottle(1.0f);
+        m_Move.SetDirectionFrom(&sys->SelfTarget.Iface->GetTransform().rotation);
+        m_Move.SetMaxThrustBearing(PI_FLOAT);
+        m_Move.Update(m_DeltaTime);
+        m_UpdateResult = BEHAVIOR_UPDATE_BUSY;
+        outResult = BEHAVIOR_UPDATE_BUSY;
+        return true;
+    }
+
+    m_Afterburner.Commit();
+    m_LagTimer = 0.0f;
+    if (facingCos > m_FacingCos)
+    {
+        m_Lagging = true;
+        m_AxisArmed = true;
+    }
+    else
+    {
+        m_Lagging = false;
+    }
+
+    // Once the leader has stayed in sight m_SightTime seconds, tell the content callback
+    // (CContentCallback::ShipInSightsEvent).
+    if (m_Lagging)
+    {
+        bool const wasBelow = m_SightTimer < m_SightTime;
+        m_SightTimer = static_cast<float>((double)m_DeltaTime + m_SightTimer);
+        if (m_SightTimer > m_SightTime && wasBelow)
+        {
+            pub::AI::CContentCallback* const callback = sys->Owner->GetContentCbPtr();
+            if (callback != nullptr)
+                callback->ShipInSightsEvent(leader->GetID());
+        }
+    }
+    else
+    {
+        m_SightTimer = 0.0f;
+    }
+    return false;
+}
+
 // Only NPCs trailing a target without a live directive run the break manoeuvre.
 // Retail: 0x062caa60
 int CTrailBehavior::OnUpdate()
@@ -339,100 +441,9 @@ int CTrailBehavior::OnUpdate()
 
     if (trailTarget && !OwnShipIsPlayer(sys))
     {
-        AITarget* const nav = NavOf(sys);
-        nav->RefreshPos();
-
-        // Unit vector from the own centre to the leader's centre.
-        Vector leaderCenter;
-        GetIfacePositionOrZero(&leaderCenter, leader);
-        Vector toLeader;
-        toLeader.x = leaderCenter.x - nav->CachedPos.x;
-        toLeader.y = leaderCenter.y - nav->CachedPos.y;
-        toLeader.z = leaderCenter.z - nav->CachedPos.z;
-        Vector toLeaderDir;
-        VecNormalize3(&toLeader, &toLeaderDir);
-
-        // The own forward (column 2 negated) and the facing cosine.
-        Transform const& ownXf = sys->SelfTarget.Iface->GetTransform();
-        Vector ownFwd;
-        ownFwd.x = -ownXf.rotation.e[0][2];
-        ownFwd.y = -ownXf.rotation.e[1][2];
-        ownFwd.z = -ownXf.rotation.e[2][2];
-        float const facingCos = (float)ClampedDot3(toLeaderDir, ownFwd);
-
-        // The "face the axis" pause.
-        if (m_AxisArmed && !m_Lagging && (double)m_AxisPause + m_AxisTime > m_AxisTimer)
-        {
-            if (m_AxisTimer > m_AxisTime)
-            {
-                m_AxisTimer = static_cast<float>((double)m_AxisTimer + m_DeltaTime);
-                m_AxisArmed = false;
-                Vector axis;
-                axis.x = 0.0f;
-                axis.y = 0.0f;
-                axis.z = m_BreakRollThrottle;
-                m_Face.SetAxis(axis);
-                m_Face.Update(m_DeltaTime);
-                m_UpdateResult = BEHAVIOR_UPDATE_RUNNING;
-                return BEHAVIOR_UPDATE_RUNNING;
-            }
-            m_AxisTimer = static_cast<float>((double)m_DeltaTime + m_AxisTimer);
-        }
-        else
-        {
-            m_AxisTimer = 0.0f;
-        }
-
-        // Lagging behind (facing away): turn to the axis for m_LagTime.
-        if (m_Lagging && facingCos < m_FacingCos && m_LagTimer < m_LagTime)
-        {
-            m_LagTimer = static_cast<float>((double)m_DeltaTime + m_LagTimer);
-            Vector axis;
-            axis.x = 0.0f;
-            axis.y = 0.0f;
-            axis.z = m_BreakRollThrottle;
-            m_Face.SetAxis(axis);
-            if (m_BreakAfterburner)
-                m_Afterburner.Update(m_DeltaTime);
-            m_Face.Update(m_DeltaTime);
-            m_Move.SetMode(MOVE_MODE_ENGINE);
-            m_Move.SetThrottle(1.0f);
-            m_Move.SetDirectionFrom(&sys->SelfTarget.Iface->GetTransform().rotation);
-            m_Move.SetMaxThrustBearing(PI_FLOAT);
-            m_Move.Update(m_DeltaTime);
-            m_UpdateResult = BEHAVIOR_UPDATE_BUSY;
-            return BEHAVIOR_UPDATE_BUSY;
-        }
-
-        m_Afterburner.Commit();
-        m_LagTimer = 0.0f;
-        if (facingCos > m_FacingCos)
-        {
-            m_Lagging = true;
-            m_AxisArmed = true;
-        }
-        else
-        {
-            m_Lagging = false;
-        }
-
-        // Once the leader has stayed in sight m_SightTime seconds, tell the content callback
-        // (CContentCallback::ShipInSightsEvent).
-        if (m_Lagging)
-        {
-            bool const wasBelow = m_SightTimer < m_SightTime;
-            m_SightTimer = static_cast<float>((double)m_DeltaTime + m_SightTimer);
-            if (m_SightTimer > m_SightTime && wasBelow)
-            {
-                pub::AI::CContentCallback* const callback = sys->Owner->GetContentCbPtr();
-                if (callback != nullptr)
-                    callback->ShipInSightsEvent(leader->GetID());
-            }
-        }
-        else
-        {
-            m_SightTimer = 0.0f;
-        }
+        int lagResult = BEHAVIOR_UPDATE_RUNNING;
+        if (UpdateNpcLagManoeuvre(leader, lagResult))
+            return lagResult;
     }
 
     // The trail point, m_TrailOffset behind the leader along its own axis.

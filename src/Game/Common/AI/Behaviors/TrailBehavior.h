@@ -50,6 +50,8 @@ public:
     void SetCruise(bool on) override;
 
 private:
+    bool UpdateNpcLagManoeuvre(IObjRW* leader, int& outResult);
+
     // The original's unused members are noted below.
     // ---- CTrailBehavior's own fields ----
     CMatchThrottle2Idea m_MatchThrottle;

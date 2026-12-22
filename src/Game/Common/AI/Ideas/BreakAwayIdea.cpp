@@ -106,225 +106,191 @@ CBreakAwayIdea::CBreakAwayIdea()
     m_Picker.AlongWatchedHeading = true;   // CDodgeIdea's picker starts with it clear
 }
 
-// Zone avoidance takes the whole tick. Otherwise draw the sideways frame on schedule
-// even when the current break style ignores it.
-// Retail: 0x062d8a50
-int CBreakAwayIdea::Update(float deltaTime)
+void CBreakAwayIdea::ApplyZoneAvoidance(IBehaviorManager* manager, Vector const& probeDir)
 {
-    if (m_Object == nullptr)
+    Matrix frame;
+    BuildOrientationBasis(frame, m_Handle->SelfTarget.Iface->GetTransform().rotation,
+                          probeDir, nullptr);
+
+    float const SPREAD_ANGLE = PI_FLOAT / 16.0f;
+    Matrix spread;
+    BuildRandomSpreadFrame(spread, frame, SPREAD_ANGLE, 0.0f);
+
+    float turnAngle = 0.0f;
+    Vector axisThrottle = TurnHelper::GetAngularThrottle(
+        m_Handle->SelfTarget.Iface->GetTransform().rotation, spread, &turnAngle);
+
+    Vector command{ 0.0f, 0.0f, 0.0f };
+    if (turnAngle > SPREAD_ANGLE)
     {
-        return IDEA_RESULT_NO_TARGET;
+        Vector const up = manager->GetShipUpDirection();
+        ComputeBankedSteeringFrame(&m_Handle->SelfTarget, up, spread, axisThrottle, BANK_VECTOR_WORLD);
+        command = axisThrottle;
+    }
+    // Otherwise the axis throttle is zero, not the unbanked throttle.
+
+    m_Handle->Thrust.SetAxisThrottle(command);
+    m_Handle->Thrust.SetThrottle(1.0f, THROTTLE_MODE_ENGINE);
+}
+
+void CBreakAwayIdea::DrawBreakFrame()
+{
+    // m_BreakFrame = a basis facing away from the ship's heading, with world up as the
+    // hint. The ship's transform is read twice.
+    Vector const worldUp{ 0.0f, 1.0f, 0.0f };
+    Vector backward;
+    Vector const col2 = MatrixColumn2(m_Handle->SelfTarget.Iface->GetTransform().rotation);
+    Vec3Assign(&backward, -col2.x, -col2.y, -col2.z);
+    Matrix basis;
+    BuildOrientationBasis(basis, m_Handle->SelfTarget.Iface->GetTransform().rotation,
+                          backward, &worldUp);
+    m_BreakFrame = basis;
+
+    double const BREAK_ANGLE = TWO_PI_DOUBLE / 3.0;
+    switch (GenericWeightedPick(m_Picker))
+    {
+    case DODGE_DIR_LEFT:
+        RotateFrameRowsXZ(m_BreakFrame, BREAK_ANGLE);
+        break;
+    case DODGE_DIR_RIGHT:
+        RotateFrameRowsXZ(m_BreakFrame, -BREAK_ANGLE);
+        break;
+    case DODGE_DIR_UP:
+        RotateFrameRowsYZ(m_BreakFrame, BREAK_ANGLE);
+        break;
+    case DODGE_DIR_DOWN:
+        RotateFrameRowsYZ(m_BreakFrame, -BREAK_ANGLE);
+        break;
+    default:
+        break;
     }
 
-    // m_Handle and the ship's interface are read again at every use and never tested.
-    IBehaviorManager* const manager = m_Context;
+    m_IntervalElapsed = 0.0f;
+}
 
-    // Zone probe: a zero return means "avoid, go this way instead" and takes over the whole
-    // tick.
-    Vector probeDir;
-    if (manager->GetPathfind()->GetUserZoneApproachDirection(&probeDir) == 0)
+int CBreakAwayIdea::UpdateReverseBreak(float deltaTime)
+{
+    // NaN counts as not less.
+    if (!(m_AttemptReverseElapsed < m_AttemptReverseTime))
     {
-        Matrix frame;
-        BuildOrientationBasis(frame, m_Handle->SelfTarget.Iface->GetTransform().rotation,
-                              probeDir, nullptr);
-
-        float const SPREAD_ANGLE = PI_FLOAT / 16.0f;
-        Matrix spread;
-        BuildRandomSpreadFrame(spread, frame, SPREAD_ANGLE, 0.0f);
-
-        float turnAngle = 0.0f;
-        Vector axisThrottle = TurnHelper::GetAngularThrottle(
-            m_Handle->SelfTarget.Iface->GetTransform().rotation, spread, &turnAngle);
-
-        Vector command{ 0.0f, 0.0f, 0.0f };
-        if (turnAngle > SPREAD_ANGLE)
-        {
-            Vector const up = manager->GetShipUpDirection();
-            ComputeBankedSteeringFrame(&m_Handle->SelfTarget, up, spread, axisThrottle, BANK_VECTOR_WORLD);
-            command = axisThrottle;
-        }
-        // Otherwise the axis throttle is zero, not the unbanked throttle.
-
-        m_Handle->Thrust.SetAxisThrottle(command);
-        m_Handle->Thrust.SetThrottle(1.0f, THROTTLE_MODE_ENGINE);
-        return IDEA_RESULT_RUNNING;
-    }
-
-    // Direction draw: the unrounded sum is compared, a new direction is drawn on >= (NaN
-    // skips). m_IntervalElapsed starts at DRAW_AT_ONCE_ELAPSED, so the first tick always
-    // draws; Commit re-arms that.
-    double const rerollClock = (double)deltaTime + m_IntervalElapsed;
-    m_IntervalElapsed = (float)rerollClock;
-    if (rerollClock >= m_IntervalTime)
-    {
-        // m_BreakFrame = a basis facing away from the ship's heading, with world up as the
-        // hint. The ship's transform is read twice.
-        Vector const worldUp{ 0.0f, 1.0f, 0.0f };
-        Vector backward;
-        Vector const col2 = MatrixColumn2(m_Handle->SelfTarget.Iface->GetTransform().rotation);
-        Vec3Assign(&backward, -col2.x, -col2.y, -col2.z);
-        Matrix basis;
-        BuildOrientationBasis(basis, m_Handle->SelfTarget.Iface->GetTransform().rotation,
-                              backward, &worldUp);
-        m_BreakFrame = basis;
-
-        double const BREAK_ANGLE = TWO_PI_DOUBLE / 3.0;
-        switch (GenericWeightedPick(m_Picker))
-        {
-        case DODGE_DIR_LEFT:
-            RotateFrameRowsXZ(m_BreakFrame, BREAK_ANGLE);
-            break;
-        case DODGE_DIR_RIGHT:
-            RotateFrameRowsXZ(m_BreakFrame, -BREAK_ANGLE);
-            break;
-        case DODGE_DIR_UP:
-            RotateFrameRowsYZ(m_BreakFrame, BREAK_ANGLE);
-            break;
-        case DODGE_DIR_DOWN:
-            RotateFrameRowsYZ(m_BreakFrame, -BREAK_ANGLE);
-            break;
-        default:
-            break;
-        }
-
-        m_IntervalElapsed = 0.0f;
-    }
-
-    // Three styles; any other returns IDEA_RESULT_RUNNING.
-    if (m_BreakStyle == BREAK_STYLE_REVERSE)
-    {
-        // NaN counts as not less.
-        if (!(m_AttemptReverseElapsed < m_AttemptReverseTime))
-        {
-            m_AttemptReverseElapsed = 0.0f;
-            m_ReverseHoldElapsed = 0.0f;
-            m_Reversing = false;
-            return IDEA_RESULT_RUNNING;
-        }
-
-        int const reverseStatus = EvaluateBreakAwayClearance();
-
-        if (reverseStatus == REVERSE_IN_PROGRESS)
-        {
-            // Unrounded sum compared; not greater (or NaN) keeps waiting.
-            double const waited = (double)deltaTime + m_ReverseHoldElapsed;
-            m_ReverseHoldElapsed = (float)waited;
-            if (!(waited > m_ReverseHoldTime))
-            {
-                return IDEA_RESULT_RUNNING;
-            }
-            m_ReverseHoldElapsed = 0.0f;
-            return IDEA_RESULT_DONE;
-        }
-        if (reverseStatus == REVERSE_CLEAR)
-        {
-            m_AttemptReverseElapsed = 0.0f;
-            m_ReverseHoldElapsed = 0.0f;
-            return IDEA_RESULT_DONE;
-        }
-        if (reverseStatus != REVERSE_NOT_READY)
-        {
-            return IDEA_RESULT_RUNNING;
-        }
-
+        m_AttemptReverseElapsed = 0.0f;
+        m_ReverseHoldElapsed = 0.0f;
         m_Reversing = false;
-        m_AttemptReverseElapsed += deltaTime;
         return IDEA_RESULT_RUNNING;
     }
 
-    if (m_BreakStyle == BREAK_STYLE_SIDEWAYS)
-    {
-        m_Handle->Thrust.SetThrottle(m_Throttle, THROTTLE_MODE_ENGINE);
+    int const reverseStatus = EvaluateBreakAwayClearance();
 
-        // The default aim is the reversed heading of m_Object, not of the ship's interface.
-        Vector aim{ 0.0f, 0.0f, 0.0f };
+    if (reverseStatus == REVERSE_IN_PROGRESS)
+    {
+        // Unrounded sum compared; not greater (or NaN) keeps waiting.
+        double const waited = (double)deltaTime + m_ReverseHoldElapsed;
+        m_ReverseHoldElapsed = (float)waited;
+        if (!(waited > m_ReverseHoldTime))
+            return IDEA_RESULT_RUNNING;
+        m_ReverseHoldElapsed = 0.0f;
+        return IDEA_RESULT_DONE;
+    }
+    if (reverseStatus == REVERSE_CLEAR)
+    {
+        m_AttemptReverseElapsed = 0.0f;
+        m_ReverseHoldElapsed = 0.0f;
+        return IDEA_RESULT_DONE;
+    }
+    if (reverseStatus != REVERSE_NOT_READY)
+        return IDEA_RESULT_RUNNING;
+
+    m_Reversing = false;
+    m_AttemptReverseElapsed += deltaTime;
+    return IDEA_RESULT_RUNNING;
+}
+
+int CBreakAwayIdea::UpdateSidewaysBreak(IBehaviorManager* manager, float deltaTime)
+{
+    m_Handle->Thrust.SetThrottle(m_Throttle, THROTTLE_MODE_ENGINE);
+
+    // The default aim is the reversed heading of m_Object, not of the ship's interface.
+    Vector aim{ 0.0f, 0.0f, 0.0f };
+    {
+        Vector const col2 = MatrixColumn2(ObjInspectOf(m_Object)->GetTransform().rotation);
+        aim.x = -col2.x;
+        aim.y = -col2.y;
+        aim.z = -col2.z;
+    }
+
+    // m_Picker.AlongWatchedHeading picks the sign: set (as the constructor leaves it)
+    // negates the watched heading, clear (after SetWatchObject) keeps it.
+    IObjRW* const watched = WatchedObject(m_Picker.Watcher);
+    if (watched != nullptr)
+    {
+        Vector const col2 = MatrixColumn2(ObjInspectOf(watched)->GetTransform().rotation);
+        if (m_Picker.AlongWatchedHeading)
         {
-            Vector const col2 = MatrixColumn2(ObjInspectOf(m_Object)->GetTransform().rotation);
             aim.x = -col2.x;
             aim.y = -col2.y;
             aim.z = -col2.z;
         }
-
-        // m_Picker.AlongWatchedHeading picks the sign: set (as the constructor leaves it)
-        // negates the watched heading, clear (after SetWatchObject) keeps it.
-        IObjRW* const watched = WatchedObject(m_Picker.Watcher);
-        if (watched != nullptr)
+        else
         {
-            Vector const col2 = MatrixColumn2(ObjInspectOf(watched)->GetTransform().rotation);
-            if (m_Picker.AlongWatchedHeading)
-            {
-                aim.x = -col2.x;
-                aim.y = -col2.y;
-                aim.z = -col2.z;
-            }
-            else
-            {
-                aim = col2;
-            }
+            aim = col2;
         }
-
-        // Dot product summed x, z, y in double; compared against 0, NaN counts as not
-        // greater.
-        Vector ownerBack;
-        {
-            Vector const col2 = MatrixColumn2(m_Handle->SelfTarget.Iface->GetTransform().rotation);
-            Vec3Assign(&ownerBack, -col2.x, -col2.y, -col2.z);
-        }
-        double const facing = ((double)ownerBack.x * aim.x + (double)ownerBack.z * aim.z)
-                              + (double)ownerBack.y * aim.y;
-
-        if (facing > 0.0)
-        {
-            // No angle out here, unlike the avoid path.
-            Vector command = TurnHelper::GetAngularThrottle(
-                m_Handle->SelfTarget.Iface->GetTransform().rotation, m_BreakFrame, nullptr);
-
-            command.x *= m_TurnThrottle;
-            command.y *= m_TurnThrottle;
-            command.z *= m_TurnThrottle;
-
-            Vector limited{ 0.0f, 0.0f, 0.0f };
-            LimitAxisThrottleForTurn(limited, ObjInspectOf(m_Object), command, &m_BreakFrame,
-                                     0.0f, SIDEWAYS_REFERENCE_ANGLE, true);
-            command = limited;
-
-            Vector const up = manager->GetShipUpDirection();
-            ComputeBankedSteeringFrame(&m_Handle->SelfTarget, up, m_BreakFrame, command,
-                                       BANK_VECTOR_LOCAL);
-
-            m_Handle->Thrust.SetAxisThrottle(command);
-            return IDEA_RESULT_RUNNING;
-        }
-
-        // No steering: drive forward at m_RollThrottle along the ship's frame.
-        Vector drive = TransformVectorByMatrix(
-            m_Handle->SelfTarget.Iface->GetTransform().rotation,
-            Vector{ 0.0f, 0.0f, m_RollThrottle });
-        m_Handle->Thrust.SetAxisThrottle(drive);
-
-        // Unrounded sum compared; less or NaN skips.
-        double const elapsed = (double)deltaTime + m_AfterburnerElapsed;
-        m_AfterburnerElapsed = (float)elapsed;
-        if (elapsed >= m_AfterburnerDelay)
-        {
-            m_Handle->Thrust.SetThrustersActive(true);
-        }
-
-        // Unlike the BREAK_STYLE_OUTRUN arm, this one does not test the watched object for
-        // null before the range test.
-        IObjRW* const rangeTarget = WatchedObject(m_Picker.Watcher);
-        if (IsWithinInterceptRangeOfIface(&m_Handle->SelfTarget, rangeTarget, m_BreakAwayRange))
-        {
-            return IDEA_RESULT_RUNNING;
-        }
-        return IDEA_RESULT_DONE;
     }
 
-    if (m_BreakStyle != BREAK_STYLE_OUTRUN)
+    // Dot product summed x, z, y in double; compared against 0, NaN counts as not
+    // greater.
+    Vector ownerBack;
     {
+        Vector const col2 = MatrixColumn2(m_Handle->SelfTarget.Iface->GetTransform().rotation);
+        Vec3Assign(&ownerBack, -col2.x, -col2.y, -col2.z);
+    }
+    double const facing = ((double)ownerBack.x * aim.x + (double)ownerBack.z * aim.z)
+                          + (double)ownerBack.y * aim.y;
+
+    if (facing > 0.0)
+    {
+        // No angle out here, unlike the avoid path.
+        Vector command = TurnHelper::GetAngularThrottle(
+            m_Handle->SelfTarget.Iface->GetTransform().rotation, m_BreakFrame, nullptr);
+
+        command.x *= m_TurnThrottle;
+        command.y *= m_TurnThrottle;
+        command.z *= m_TurnThrottle;
+
+        Vector limited{ 0.0f, 0.0f, 0.0f };
+        LimitAxisThrottleForTurn(limited, ObjInspectOf(m_Object), command, &m_BreakFrame,
+                                 0.0f, SIDEWAYS_REFERENCE_ANGLE, true);
+        command = limited;
+
+        Vector const up = manager->GetShipUpDirection();
+        ComputeBankedSteeringFrame(&m_Handle->SelfTarget, up, m_BreakFrame, command,
+                                   BANK_VECTOR_LOCAL);
+
+        m_Handle->Thrust.SetAxisThrottle(command);
         return IDEA_RESULT_RUNNING;
     }
 
+    // No steering: drive forward at m_RollThrottle along the ship's frame.
+    Vector drive = TransformVectorByMatrix(
+        m_Handle->SelfTarget.Iface->GetTransform().rotation,
+        Vector{ 0.0f, 0.0f, m_RollThrottle });
+    m_Handle->Thrust.SetAxisThrottle(drive);
+
+    // Unrounded sum compared; less or NaN skips.
+    double const elapsed = (double)deltaTime + m_AfterburnerElapsed;
+    m_AfterburnerElapsed = (float)elapsed;
+    if (elapsed >= m_AfterburnerDelay)
+        m_Handle->Thrust.SetThrustersActive(true);
+
+    // Unlike the BREAK_STYLE_OUTRUN arm, this one does not test the watched object for
+    // null before the range test.
+    IObjRW* const rangeTarget = WatchedObject(m_Picker.Watcher);
+    if (IsWithinInterceptRangeOfIface(&m_Handle->SelfTarget, rangeTarget, m_BreakAwayRange))
+        return IDEA_RESULT_RUNNING;
+    return IDEA_RESULT_DONE;
+}
+
+int CBreakAwayIdea::UpdateOutrunBreak(float deltaTime)
+{
     // BREAK_STYLE_OUTRUN: the same forward drive as the end of the sideways arm, plus the
     // null test of the watched object that arm lacks.
     Vector drive = TransformVectorByMatrix(
@@ -338,20 +304,52 @@ int CBreakAwayIdea::Update(float deltaTime)
     double const elapsed = (double)deltaTime + m_AfterburnerElapsed;
     m_AfterburnerElapsed = (float)elapsed;
     if (elapsed >= m_AfterburnerDelay)
-    {
         m_Handle->Thrust.SetThrustersActive(true);
-    }
 
     IObjRW* const rangeTarget = WatchedObject(m_Picker.Watcher);
     if (rangeTarget == nullptr)
-    {
         return IDEA_RESULT_RUNNING;
-    }
     if (IsWithinInterceptRangeOfIface(&m_Handle->SelfTarget, rangeTarget, m_BreakAwayRange))
+        return IDEA_RESULT_RUNNING;
+    return IDEA_RESULT_DONE;
+}
+
+// Zone avoidance takes the whole tick. Otherwise draw the sideways frame on schedule
+// even when the current break style ignores it.
+// Retail: 0x062d8a50
+int CBreakAwayIdea::Update(float deltaTime)
+{
+    if (m_Object == nullptr)
+        return IDEA_RESULT_NO_TARGET;
+
+    // m_Handle and the ship's interface are read again at every use and never tested.
+    IBehaviorManager* const manager = m_Context;
+
+    // Zone probe: a zero return means "avoid, go this way instead" and takes over the whole
+    // tick.
+    Vector probeDir;
+    if (manager->GetPathfind()->GetUserZoneApproachDirection(&probeDir) == 0)
     {
+        ApplyZoneAvoidance(manager, probeDir);
         return IDEA_RESULT_RUNNING;
     }
-    return IDEA_RESULT_DONE;
+
+    // Direction draw: the unrounded sum is compared, a new direction is drawn on >= (NaN
+    // skips). m_IntervalElapsed starts at DRAW_AT_ONCE_ELAPSED, so the first tick always
+    // draws; Commit re-arms that.
+    double const rerollClock = (double)deltaTime + m_IntervalElapsed;
+    m_IntervalElapsed = (float)rerollClock;
+    if (rerollClock >= m_IntervalTime)
+        DrawBreakFrame();
+
+    // Three styles; any other returns IDEA_RESULT_RUNNING.
+    if (m_BreakStyle == BREAK_STYLE_REVERSE)
+        return UpdateReverseBreak(deltaTime);
+    if (m_BreakStyle == BREAK_STYLE_SIDEWAYS)
+        return UpdateSidewaysBreak(manager, deltaTime);
+    if (m_BreakStyle == BREAK_STYLE_OUTRUN)
+        return UpdateOutrunBreak(deltaTime);
+    return IDEA_RESULT_RUNNING;
 }
 
 // Once reverse thrust starts, skip the initial range and heading checks until clear.

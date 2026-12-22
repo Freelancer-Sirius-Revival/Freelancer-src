@@ -59,6 +59,12 @@ public:
     void SetPickerWatchObject(IObjRW const* object) { m_Picker.SetWatchObject(object); }
 
 private:
+    void ApplyZoneAvoidance(IBehaviorManager* manager, Vector const& probeDir);
+    void DrawBreakFrame();
+    int UpdateReverseBreak(float deltaTime);
+    int UpdateSidewaysBreak(IBehaviorManager* manager, float deltaTime);
+    int UpdateOutrunBreak(float deltaTime);
+
     enum ReverseStatus
     {
         REVERSE_IN_PROGRESS = 0,

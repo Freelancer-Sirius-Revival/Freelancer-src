@@ -228,69 +228,67 @@ int CMoveIdea::Update(float deltaTime)
 
     // Each mode arm asks for the velocity itself.
     if (effectiveMode == MOVE_MODE_CRUISE)
+        return UpdateCruiseMode(goal, withinBrakingRange, deltaTime);
+    if (effectiveMode == MOVE_MODE_TRADELANE)
+        return UpdateTradelaneMode(goal, lead, withinBrakingRange);
+    if (effectiveMode == MOVE_MODE_ENGINE)
+        return UpdateEngineMode(goal, pathfind, withinBrakingRange, deltaTime);
+    return IDEA_RESULT_RUNNING;
+}
+
+int CMoveIdea::UpdateCruiseMode(Vector const& goal, bool withinBrakingRange, float deltaTime)
+{
+    if (withinBrakingRange)
     {
-        if (withinBrakingRange)
-        {
-            Vector const velocity = m_Handle->SelfTarget.Iface->GetVelocity();
-            // Compared in double; NaN skips.
-            if (VelocityMagnitude(velocity) > MOVING_SPEED)
-            {
-                m_Handle->Thrust.EngageCruise(false);
-
-                if (m_StopStyle == MOVE_STOP_THROTTLE_CUT)
-                {
-                    m_Handle->Thrust.SetThrottle(0.0f, THROTTLE_MODE_CRUISE);
-                }
-                else if (m_StopStyle == MOVE_STOP_IDEA)
-                {
-                    m_EmbeddedStop.Update(deltaTime);
-                }
-                return IDEA_RESULT_RUNNING;
-            }
-        }
-
-        // NaN counts as outside the bearing.
-        double const bearing = BearingAngleToPoint(m_Object, goal);
-        if (bearing < m_MaxThrustBearing)
-        {
-            m_Handle->Thrust.SetThrottle(m_Throttle, THROTTLE_MODE_CRUISE);
-        }
-        else
+        Vector const velocity = m_Handle->SelfTarget.Iface->GetVelocity();
+        // Compared in double; NaN skips.
+        if (VelocityMagnitude(velocity) > MOVING_SPEED)
         {
             m_Handle->Thrust.EngageCruise(false);
+
+            if (m_StopStyle == MOVE_STOP_THROTTLE_CUT)
+                m_Handle->Thrust.SetThrottle(0.0f, THROTTLE_MODE_CRUISE);
+            else if (m_StopStyle == MOVE_STOP_IDEA)
+                m_EmbeddedStop.Update(deltaTime);
+            return IDEA_RESULT_RUNNING;
         }
-        return IDEA_RESULT_RUNNING;
     }
 
-    if (effectiveMode == MOVE_MODE_TRADELANE)
+    // NaN counts as outside the bearing.
+    double const bearing = BearingAngleToPoint(m_Object, goal);
+    if (bearing < m_MaxThrustBearing)
+        m_Handle->Thrust.SetThrottle(m_Throttle, THROTTLE_MODE_CRUISE);
+    else
+        m_Handle->Thrust.EngageCruise(false);
+    return IDEA_RESULT_RUNNING;
+}
+
+int CMoveIdea::UpdateTradelaneMode(Vector const& goal, Vector const& lead, bool withinBrakingRange)
+{
+    if (withinBrakingRange)
     {
-        if (withinBrakingRange)
+        Vector const velocity = m_Handle->SelfTarget.Iface->GetVelocity();
+        if (VelocityMagnitude(velocity) > MOVING_SPEED)
         {
-            Vector const velocity = m_Handle->SelfTarget.Iface->GetVelocity();
-            if (VelocityMagnitude(velocity) > MOVING_SPEED)
-            {
-                Vector const zeroVector{ 0.0f, 0.0f, 0.0f };
-                m_Handle->Thrust.SetNudgeDirection(zeroVector);
-                return IDEA_RESULT_RUNNING;
-            }
+            Vector const zeroVector{ 0.0f, 0.0f, 0.0f };
+            m_Handle->Thrust.SetNudgeDirection(zeroVector);
+            return IDEA_RESULT_RUNNING;
         }
-
-        // Nudge along (goal - lead), normalised and scaled; each step rounds.
-        Vector const diff{ goal.x - lead.x, goal.y - lead.y, goal.z - lead.z };
-        Vector dir;
-        VecNormalize3(&diff, &dir);
-        Vector const scaledDir{ dir.x * m_Throttle,
-                                dir.y * m_Throttle,
-                                dir.z * m_Throttle };
-        m_Handle->Thrust.SetNudgeDirection(scaledDir);
-        return IDEA_RESULT_RUNNING;
     }
 
-    if (effectiveMode != MOVE_MODE_ENGINE)
-    {
-        return IDEA_RESULT_RUNNING;
-    }
+    // Nudge along (goal - lead), normalised and scaled; each step rounds.
+    Vector const diff{ goal.x - lead.x, goal.y - lead.y, goal.z - lead.z };
+    Vector dir;
+    VecNormalize3(&diff, &dir);
+    Vector const scaledDir{ dir.x * m_Throttle,
+                            dir.y * m_Throttle,
+                            dir.z * m_Throttle };
+    m_Handle->Thrust.SetNudgeDirection(scaledDir);
+    return IDEA_RESULT_RUNNING;
+}
 
+int CMoveIdea::UpdateEngineMode(Vector const& goal, PathfindManager const* pathfind, bool withinBrakingRange, float deltaTime)
+{
     if (withinBrakingRange)
     {
         Vector const velocity = m_Handle->SelfTarget.Iface->GetVelocity();
@@ -327,9 +325,7 @@ int CMoveIdea::Update(float deltaTime)
     {
         float const avoidScale = pathfind->GetAvoidPointScale();
         if (avoidScale < engineThrottle)
-        {
             engineThrottle = avoidScale;
-        }
     }
     else
     {
@@ -338,9 +334,7 @@ int CMoveIdea::Update(float deltaTime)
             m_Object, goal,
             m_MaxAngularSpeedXY, m_MaxSpeed);
         if (cost < (double)engineThrottle)
-        {
             engineThrottle = (float)cost;
-        }
     }
 
     // Only the engine path reports a refused throttle command.
