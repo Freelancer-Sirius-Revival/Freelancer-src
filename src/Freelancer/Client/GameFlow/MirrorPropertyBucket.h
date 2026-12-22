@@ -1,5 +1,5 @@
 // A LocationController property cache for a base or room holds a CMetaList<T> of heap-owned T
-// plus a completion byte, filled by the MirrorDatabase listener.
+// plus a completion flag, filled by the MirrorDatabase listener.
 //
 // Retail: freelancer.exe, Client\Gf\MirrorDatabase.h.
 

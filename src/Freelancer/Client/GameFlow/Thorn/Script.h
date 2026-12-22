@@ -243,9 +243,9 @@ struct IScriptEngine;
 // otherwise. A null script does nothing.
 void GFScriptCharacterAnimations(IScriptEngine* script, bool acquire);
 
-// Out-bytes cleared, then among the SOUND entities a template
-// "BackgroundAmbient" sets *OutAmbient and "BackgroundMusic" sets *OutMusic (stricmp; either
-// out may be null).
+// Both flags cleared, then among the SOUND entities a template
+// "BackgroundAmbient" sets *outAmbient and "BackgroundMusic" sets *outMusic (stricmp; either
+// pointer may be null).
 void GFScriptFindBackgroundAudio(IScriptEngine* script, bool* outAmbient,
                                  bool* outMusic);
 

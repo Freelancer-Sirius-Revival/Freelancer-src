@@ -91,7 +91,7 @@ namespace
     };
 
     // The room's MirrorDatabase state: three buckets the server fills through the IClient
-    // handlers, each with its completion byte.
+    // handlers, each with its completion flag.
     struct FLocationRoomState
     {
         MirrorPropertyBucket<CharacterProperties> Characters;

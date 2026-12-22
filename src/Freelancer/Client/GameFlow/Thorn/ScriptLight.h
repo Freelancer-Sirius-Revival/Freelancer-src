@@ -19,7 +19,7 @@
 
 struct GFLightWrapper;
 
-// The script light registry: 64 engine-light wrappers and their enable bytes, filled by the
+// The script light registry: 64 engine-light wrappers and their enable flags, filled by the
 // CThornLight constructor, emptied by its Stop and enumerated by the room's per-frame light
 // list (through GFLightRegistryCount / GFLightRegistryGet).
 
@@ -33,11 +33,11 @@ GFLightWrapper* GFLightRegistryGet(int index);
 // when all 64 are taken.
 int GFLightRegistryAdd(GFLightWrapper* wrapper, bool on);
 
-// The enable byte of slot index, written by CThornLight::SetOn and read by CThornLight::GetOn.
+// The enable flag of slot index, written by CThornLight::SetOn and read by CThornLight::GetOn.
 void GFLightRegistrySetEnabled(int index, bool on);
 bool GFLightRegistryIsEnabled(int index);
 
-// Clear the slot and its enable byte.
+// Clear the slot and its enable flag.
 void GFLightRegistryRemove(int index);
 
 struct CEngineLight;

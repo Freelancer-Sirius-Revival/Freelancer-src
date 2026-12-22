@@ -311,7 +311,7 @@ namespace
 
     // A launch request takes precedence over a mission briefing for this frame.
     // Retail: 0x00558c10
-    int UpdateGameflowBaseFrame()
+    ClientState UpdateGameflowBaseFrame()
     {
         // Zeroed while the frame counter has not passed s_GameflowHoldUntilFrame (unsigned).
         double dt = GetClientFrameTimeCapped();
@@ -351,7 +351,7 @@ namespace
 
         // The original also answers CLIENT_STATE_QUIT on a flag that nothing sets; that test is
         // left out.
-        int result = CLIENT_STATE_STAY;
+        ClientState result = CLIENT_STATE_STAY;
         if (s_GameflowMissionBriefing)
             result = CLIENT_STATE_MISSION_BRIEFING;
         if (s_GameflowLaunchPending)
@@ -503,8 +503,6 @@ namespace
     // Retail: 0x004372a0
     bool CGF::Init(int param)
     {
-        // Only the argument's low byte is read (the state machine passes an int whose low byte
-        // it set).
         m_FirstFramePending = true;
         m_BaseEntered = false;
         m_FromIntro = param != 0;
