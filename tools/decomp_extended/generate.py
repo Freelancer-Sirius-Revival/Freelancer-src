@@ -129,8 +129,11 @@ def _header_text(include_name, source_path):
     return None, None
 
 
-def _lookup_named_number(name, text, path):
-    const_pat = r"\b(?:constexpr|const)\s+[\w:\s]+?\b" + re.escape(name) + r"\s*=\s*([^;]+);"
+def _lookup_named_number(name, text, path, visited=None):
+    """The value of a constant, enumerator or macro of the text or of a header it includes, with the
+    text and the path of the file that defines it."""
+    visited = visited if visited is not None else set()
+    const_pat = r"\b(?:constexpr|const)\s+[\w:\s]*?\b" + re.escape(name) + r"\s*=\s*([^;]+);"
     enum_pat = r"(?:^|[,{])\s*" + re.escape(name) + r"\s*=\s*([^,}\n;]+)"
     define_pat = r"^\s*#\s*define\s+" + re.escape(name) + r"\s+([^\n]+)"
     for pat in (const_pat, enum_pat, define_pat):
@@ -139,12 +142,12 @@ def _lookup_named_number(name, text, path):
             return match.group(1).strip(), text, path
     for inc in re.findall(r'^\s*#\s*include\s+"([^"]+)"', text, re.M):
         htext, hpath = _header_text(inc, path)
-        if not htext:
+        if not htext or hpath in visited:
             continue
-        for pat in (const_pat, enum_pat, define_pat):
-            match = re.search(pat, htext, re.M)
-            if match:
-                return match.group(1).strip(), htext, hpath
+        visited.add(hpath)
+        found = _lookup_named_number(name, htext, hpath, visited)
+        if found:
+            return found
     return None
 
 
@@ -156,11 +159,14 @@ def number_value(argument, text, path):
         return -LIMITS[argument[1:].strip()]
     if argument in ("true", "false"):
         return 1.0 if argument == "true" else 0.0
-    if argument.startswith("(") and argument.endswith(")"):
-        return number_value(argument[1:-1], text, path)
     cast = re.fullmatch(r"\((?:double|float|int|unsigned int)\)\s*(.+)", argument)
     if cast:
         return number_value(cast.group(1), text, path)
+    if argument.startswith("(") and argument.endswith(")"):
+        return number_value(argument[1:-1], text, path)
+    quotient = re.fullmatch(r"(\w+)\s*/\s*(\d+)", argument)
+    if quotient:
+        return float(int(number_value(quotient.group(1), text, path)) // int(quotient.group(2)))
     hexadecimal = re.fullmatch(r"[-+]?0[xX][0-9a-fA-F]+[uUlL]*", argument)
     if hexadecimal:
         return float(int(argument.rstrip("uUlL"), 16))
@@ -293,6 +299,8 @@ def read_arguments(key, arguments, text, path):
                                      string_value(arguments[4]).split(",") if value.strip())
         key.capacity = array_size(key.variable, text, path)
         key.counted = arguments[3].strip() not in ("nullptr", "NULL", "0")
+        if key.capacity is None and not key.counted:
+            key.capacity = len(key.default_text.split(","))  # a list of fixed length has a full default
         side, unit, description = arguments[5], arguments[6], arguments[7]
     elif key.type == "bool":
         side, unit, description = arguments[4], None, arguments[5]
