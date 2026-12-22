@@ -17,6 +17,7 @@
 #include "Common/INIReader.h"
 #include "DALib/DALib.h"
 #include "EngBase/EngBase.h"
+#include "Math/VectorX87.h"
 #include "X86Math/X86Math.h"
 
 #include <algorithm>
@@ -35,25 +36,6 @@ namespace
     // CStartEffectAction's "ROOT" hardpoint name, StringAlloc'd (not temporary) by a
     // static initializer.
     char* s_FuseRootHardpoint = StringAlloc("ROOT", false);
-
-    // One pass of the row rotation CStartEffectAction::Read runs for "ori_offset". The angle is
-    // in double; its cosine is rounded to float, its sine stays double. For each column:
-    // A = cos*A - sin*B, B = sin*A + cos*B (both from the old A and B).
-    void RotateRowPair(float* rowA, float* rowB, float degrees)
-    {
-        double const angle = (double)degrees * (double)DEGREES_TO_RADIANS_FLOAT;
-        float const cosValue = (float)std::cos(angle);
-        double const sinValue = std::sin(angle);
-        for (int column = 0; column < 3; ++column)
-        {
-            float const a = rowA[column];
-            float const b = rowB[column];
-            rowA[column] = (float)((double)cosValue * (double)a -
-                                              sinValue * (double)b);
-            rowB[column] = (float)(sinValue * (double)a +
-                                              (double)cosValue * (double)b);
-        }
-    }
 } // namespace
 
 // ---------------------------------------------------------------------------
@@ -421,28 +403,15 @@ bool CStartEffectAction::Read(INIReader& reader)
         {
             if (!m_Hardpoints.empty())
             {
-                // Value 2 builds a rotation about Y; value 0 then rotates rows 1/2, value 1
-                // rows 0/1. The Y angle's cosine comes from the unrounded product, its sine from
-                // the product rounded to float.
-                float const rotRows12 = reader.GetValueFloat(0);
-                float const rotRows01 = reader.GetValueFloat(1);
-                double const angleY =
-                    (double)reader.GetValueFloat(2) * (double)DEGREES_TO_RADIANS_FLOAT;
-                float const angleYStored = (float)angleY;
-                Matrix& m = m_Hardpoints.back().Orientation;
-                double const cosY = std::cos(angleY);
-                m.e[0][1] = 0.0f;
-                m.e[1][1] = 1.0f;
-                m.e[1][2] = 0.0f;
-                m.e[2][1] = 0.0f;
-                m.e[1][0] = 0.0f;
-                double const sinY = std::sin((double)angleYStored);
-                m.e[0][0] = (float)cosY;
-                m.e[0][2] = (float)sinY;
-                m.e[2][0] = (float)(-sinY);
-                m.e[2][2] = (float)cosY;
-                RotateRowPair(m.e[1], m.e[2], rotRows12);
-                RotateRowPair(m.e[0], m.e[1], rotRows01);
+                // The angles in degrees, turned about y by value 2, then x by value 0, then z by
+                // value 1.
+                Matrix const x =
+                    RotationX((float)reader.GetValueFloat(0) * DEGREES_TO_RADIANS_FLOAT);
+                Matrix const z =
+                    RotationZ((float)reader.GetValueFloat(1) * DEGREES_TO_RADIANS_FLOAT);
+                Matrix const y =
+                    RotationY((float)reader.GetValueFloat(2) * DEGREES_TO_RADIANS_FLOAT);
+                m_Hardpoints.back().Orientation = MultiplyMatrices(z, MultiplyMatrices(x, y));
             }
         }
     }
@@ -641,34 +610,24 @@ bool CClientImpulseAction::Read(INIReader& reader)
 // Push the object away from the point by the force, falling to 0 at the radius.
 void CClientImpulseAction::PushAway(CObject* obj, Vector const& pos) const
 {
-    // The offset from the impulse point in floats; its length summed in double, rounded to
-    // float.
-    float const dz = obj->GetPosition().z - pos.z;
-    float const dy = obj->GetPosition().y - pos.y;
-    float const dx = obj->GetPosition().x - pos.x;
-    Vector impulse = {dx, dy, dz};
-    float const distance = (float)(
-        std::sqrt((double)dx * (double)dx +
-                  (double)dy * (double)dy +
-                  (double)dz * (double)dz));
+    Vector impulse = obj->GetPosition() - pos;
+    float const distance = (float)LengthX87(impulse);
 
     if (!(m_Force > 0.0f && distance < m_Radius))
         return;
 
     // A distance below 1e-4 pushes straight up by the force.
-    if ((double)distance < IMPULSE_MINIMUM)
+    if (distance < IMPULSE_MINIMUM)
     {
         impulse = {0.0f, m_Force, 0.0f};
     }
     else
     {
         // (1 - d / radius) * force / d, kept double.
-        double const scale =
-            (1.0 - (double)distance / (double)m_Radius) *
-            (double)m_Force / (double)distance;
-        impulse.x = (float)((double)dx * scale);
-        impulse.y = (float)((double)dy * scale);
-        impulse.z = (float)((double)dz * scale);
+        double const scale = (1.0 - (double)distance / m_Radius) * m_Force / distance;
+        impulse.x = (float)(impulse.x * scale);
+        impulse.y = (float)(impulse.y * scale);
+        impulse.z = (float)(impulse.z * scale);
     }
     // Only an object with a physics body.
     if (obj->BodyPtr != nullptr)
@@ -695,7 +654,7 @@ void CClientImpulseAction::PushNearbyDebris() const
     pos.z = turned.z + info.Position.z;
 
     // Radius and force must both be strictly above 1e-4 (NaN fails).
-    if (!((double)m_Radius > IMPULSE_MINIMUM && (double)m_Force > IMPULSE_MINIMUM))
+    if (!(m_Radius > IMPULSE_MINIMUM && m_Force > IMPULSE_MINIMUM))
         return;
 
     ClientGameobjKind kind = ClientGameobjKind::DEBRIS;

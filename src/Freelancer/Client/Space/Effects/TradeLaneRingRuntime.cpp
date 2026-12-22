@@ -8,7 +8,6 @@
 
 #include "TradeLaneRingRuntime.h"
 #include "Common/Solar.h"
-#include "Decomp/BitCast.h"
 
 #include "CliLauncher.h"
 #include "ClientEquipFX.h"
@@ -42,14 +41,14 @@ namespace
 {
     // Riders move via BeamObject. Effect timing assumes a fixed speed even
     // during acceleration or when [TradeLane] travel_speed differs.
-    constexpr double TRADE_LANE_EFFECT_SPEED = 2500.0;
+    constexpr float TRADE_LANE_EFFECT_SPEED = 2500.0f;
     constexpr float TRADE_LANE_IDLE_ETA = 100.0f;
     // Only a ship faster than this has an arrival time other than TRADE_LANE_IDLE_ETA.
-    constexpr double TRADE_LANE_MIN_ETA_SPEED = 1.0;
+    constexpr float TRADE_LANE_MIN_ETA_SPEED = 1.0f;
     // UpdateShips starts the nearest approach beyond every ship it compares.
     constexpr float TRADE_LANE_NO_APPROACH_DIST = 1.0e7f;
     // A shipless ring record lives on while its glow is above this.
-    constexpr double TRADE_LANE_GLOW_ALIVE = 0.001;
+    constexpr float TRADE_LANE_GLOW_ALIVE = 0.001f;
 
     // Effects already played for this ship. Entering and leaving also suppress a splash.
     enum TradeLaneOneShotFlag
@@ -135,22 +134,6 @@ namespace
         CLI_EFFECT_FACTORY_CAMERA_PARTICLES.CreateWorldEffectFromID(id, &xform, &velocity,
                                                                     nullptr);
     }
-
-    // |v| through the fast inverse square root (FAST_INV_SQRT_SEED): (1.5 - y*y*s*0.5) * y * s
-    // with s = v.v. s stays unrounded (only its float copy feeds the bit trick) and so does the
-    // result, a double: the distance rounds it to float, the speed keeps the full precision.
-    // Retail: 0x00513fb0
-    double TlVecLength(Vector const* v)
-    {
-        double const sqr = (double)v->x * v->x + (double)v->y * v->y +
-                           (double)v->z * v->z;
-        float const sqrFloat = (float)sqr;
-        int bits = BitCast<int>(sqrFloat);
-        int const guess = FAST_INV_SQRT_SEED - (bits >> 1);
-        float y = BitCast<float>(guess);
-        double const estimate = y;
-        return (1.5 - estimate * estimate * sqr * 0.5) * estimate * sqr;
-    }
 } // namespace
 
 // Sort the activation distances and keep only a positive fade rate. FindOrCreate passes zero.
@@ -175,93 +158,21 @@ void TradeLaneRingRuntime::SetGlowRange(float rate, float a, float b)
 // Retail: 0x004fcc40
 float TradeLaneRingRuntime::UpdateGlow(float dt, Vector const* ringPosition, Vector const* shipPosition)
 {
-    if (shipPosition == nullptr)
+    float target = 0.0f;
+    if (shipPosition != nullptr)
     {
-        if (GlowScale >= 0.0f)
-        {
-            if (GlowScale > 0.0f)
-            {
-                float const next = GlowScale - dt * GlowRate;
-                GlowScale = next;
-                if (next < 0.0f)
-                    GlowScale = 0.0f;
-            }
-        }
-        else
-        {
-            float const next = dt * GlowRate + GlowScale;
-            GlowScale = next;
-            if (next > 0.0f)
-                GlowScale = 0.0f;
-        }
-        return GlowScale;
+        float const distance = Length(*ringPosition - *shipPosition);
+        if (distance <= GlowMin)
+            target = 1.0f;
+        else if (distance < GlowMax)
+            target = 1.0f - (distance - GlowMin) / (GlowMax - GlowMin);
     }
-    float const dx = ringPosition->x - shipPosition->x;
-    float const dy = ringPosition->y - shipPosition->y;
-    float const dz = ringPosition->z - shipPosition->z;
-    float const distSqr = dx * dx + dy * dy + dz * dz;
-    // The squared radii and the ramp target keep the full precision, so they are doubles.
-    double const maxR = GlowMax;
-    if ((double)distSqr < maxR * maxR)
-    {
-        double const minR = GlowMin;
-        if ((double)distSqr > minR * minR)
-        {
-            double const dist = std::sqrt((double)distSqr);
-            double const target = 1.0 - (dist - minR) / (maxR - minR);
-            if (target <= GlowScale)
-            {
-                if (target < GlowScale)
-                {
-                    float const next = GlowScale - dt * GlowRate;
-                    GlowScale = next;
-                    if (next < target)
-                        GlowScale = (float)target;
-                }
-            }
-            else
-            {
-                float const next = dt * GlowRate + GlowScale;
-                GlowScale = next;
-                if (target < next)
-                    GlowScale = (float)target;
-            }
-        }
-        else if (GlowScale >= 1.0f)
-        {
-            if (GlowScale > 1.0f)
-            {
-                float const next = GlowScale - dt * GlowRate;
-                GlowScale = next;
-                if (next < 1.0f)
-                    GlowScale = 1.0f;
-            }
-        }
-        else
-        {
-            float const next = dt * GlowRate + GlowScale;
-            GlowScale = next;
-            if (next > 1.0f)
-                GlowScale = 1.0f;
-        }
-    }
-    else if (GlowScale >= 0.0f)
-    {
-        if (GlowScale > 0.0f)
-        {
-            float const next = GlowScale - dt * GlowRate;
-            GlowScale = next;
-            if (next < 0.0f)
-                GlowScale = 0.0f;
-        }
-    }
+
+    float const step = dt * GlowRate;
+    if (GlowScale < target)
+        GlowScale = std::min<float>(GlowScale + step, target);
     else
-    {
-        float const next = dt * GlowRate + GlowScale;
-        GlowScale = next;
-        if (next > 0.0f)
-            GlowScale = 0.0f;
-    }
+        GlowScale = std::max<float>(GlowScale - step, target);
     return GlowScale;
 }
 
@@ -590,22 +501,13 @@ CClientGameobj* TradeLaneRingRuntime::UpdateShips()
 
         Vector const& ringPos = GetRingGameobj()->GetPosition();
         Vector const& shipPos = ship->GetPosition();
-        Vector delta;
-        delta.x = shipPos.x - ringPos.x;
-        delta.y = shipPos.y - ringPos.y;
-        delta.z = shipPos.z - ringPos.z;
-        float const dist = (float)TlVecLength(&delta);
+        float const dist = Length(shipPos - ringPos);
 
         bool const riding = (ship->GetTradeLaneShipFlags() & TRADE_LANE_FLAG_RIDING) != 0;
-        double speed = TRADE_LANE_EFFECT_SPEED;
-        if (!riding)
-        {
-            Vector const velocity = ship->GetVelocity();
-            speed = TlVecLength(&velocity);
-        }
+        float const speed = riding ? TRADE_LANE_EFFECT_SPEED : Length(ship->GetVelocity());
         float secondsToRing = TRADE_LANE_IDLE_ETA;
         if (speed > TRADE_LANE_MIN_ETA_SPEED)
-            secondsToRing = (float)(dist / speed);
+            secondsToRing = dist / speed;
 
         // Distance over speed includes sideways motion. A nearby player can meet the
         // time threshold during alignment, before TradeLaneStartCommand starts travel.
@@ -678,7 +580,7 @@ bool TradeLaneRingRuntime::UpdateRingGlow(CClientGameobj* nearestApproach, float
     }
 
     float const glow = UpdateGlow(dt, &probe.translation, probeShip);
-    if (ShipIDs.empty() && !((double)glow > TRADE_LANE_GLOW_ALIVE))
+    if (ShipIDs.empty() && !(glow > TRADE_LANE_GLOW_ALIVE))
         return false;
     NotifyGlowScale(glow);
     return true;

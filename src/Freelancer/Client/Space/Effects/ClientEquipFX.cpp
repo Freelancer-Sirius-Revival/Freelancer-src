@@ -9,7 +9,6 @@
 
 #include "ClientEquipFX.h"
 #include "Common/EShield.h"
-#include "Decomp/BitCast.h"
 
 #include "CliLauncher.h"
 #include "Common/Loot.h"
@@ -50,6 +49,7 @@
 #include "Common/Graphics/ShapeDB.h"
 #include "Common/Graphics/VisEffectArch.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdarg>
 #include <cstddef>
@@ -175,11 +175,9 @@ namespace
     // ---- CCliEquipLight (Client\space\FlashLight.cpp) ------------------------------------
 
     constexpr float RAND_UNIT = 3.0517578125e-05f;
-    constexpr double BLINK_JITTER_SCALE = 0.20000004768371582;
-    constexpr double BLINK_JITTER_BASE = 0.8999999761581421;
+    constexpr float BLINK_JITTER_SCALE = 0.2f;
+    constexpr float BLINK_JITTER_BASE = 0.9f;
     constexpr float FULL_CONE_DEGREES = 180.0f;
-    constexpr float FAST_INV_SQRT_HALF = 0.5f;
-    constexpr float FAST_INV_SQRT_THREE_HALVES = 1.5f;
     constexpr float BLINK_PEAK = 2.0f;
 
     // The glow factor of a light equipment's flare outside its flare cone's fade.
@@ -213,11 +211,10 @@ namespace
         return hostID != 0 && hostID == GetPlayerCharacterID();
     }
 
-    // Init's colour byte: floor(c * 255.0 + 0.5) in double, truncated, low byte kept.
+    // Init's colour byte, rounded to the nearest.
     unsigned char LightColorByte(float component)
     {
-        double const scaled = (double)component * 255.0 + 0.5;
-        return (unsigned char)(long)floor(scaled);
+        return (unsigned char)(int)(component * 255.0f + 0.5f);
     }
 
     // The CEffectBase destructor follows.
@@ -253,25 +250,18 @@ namespace
         Archetype::CCliEQLightArchetype const* const view =
             static_cast<Archetype::CCliEQLightArchetype const*>(m_Companion);
 
-        // The period (rand / 32768 * 0.2 + 0.9) * avg_delay is tested unrounded and kept as a
-        // float for the rest.
-        double const periodExt =
-            ((double)rand() * RAND_UNIT * BLINK_JITTER_SCALE + BLINK_JITTER_BASE) *
-            view->AvgDelay;
-        float const period = (float)periodExt;
-        // Only a period above zero (not NaN) blinks.
-        if (periodExt > 0.0)
+        // The period is avg_delay, 10% shorter to 10% longer.
+        float const period =
+            ((float)rand() * RAND_UNIT * BLINK_JITTER_SCALE + BLINK_JITTER_BASE) * view->AvgDelay;
+        // Only a period above zero blinks.
+        if (period > 0.0f)
         {
-            // The quotient stays unrounded for the duty below.
-            double const rateExt = 1.0 / (double)period;
-            m_BlinkRate = (float)rateExt;
-            // blink_duration at or below the period (or NaN) is used as is, above it the period.
-            float const lit = (view->BlinkDuration > period) ? period : view->BlinkDuration;
-            m_BlinkDuty = (float)(rateExt * (double)lit);
+            m_BlinkRate = 1.0f / period;
+            m_BlinkDuty = std::min<float>(view->BlinkDuration, period) / period;
         }
 
         m_BlinkBrightness = 1.0f;
-        m_BlinkPhase = (float)((double)rand() * RAND_UNIT);
+        m_BlinkPhase = (float)rand() * RAND_UNIT;
 
         // The ShapeDB lookup FDUMPs a miss. Without the shape DrawFlare draws no flare.
         TexShape* const shine = g_EffectShapeDB.Find("shine");
@@ -349,72 +339,25 @@ namespace
         // Only FlareConeCos[0] strictly above FlareConeCos[1] fades.
         if (view->FlareConeCos[0] > view->FlareConeCos[1])
         {
-            const Vector* const camPos = AsCamera(cam)->GetPosition();
-            Vector dir;
-            dir.x = world.translation.x - camPos->x;
-            dir.y = world.translation.y - camPos->y;
-            dir.z = world.translation.z - camPos->z;
+            Vector const direction = Normalize(world.translation - *AsCamera(cam)->GetPosition());
+            float const cosAngle = Dot(direction, GetMatrixColumn(world.rotation, 2));
 
-            // The fast inverse square root on the float length^2, one Newton step in double.
-            float const lengthSq = (float)(
-                (double)dir.z * dir.z + (double)dir.y * dir.y +
-                (double)dir.x * dir.x);
-            int bits = BitCast<int>(lengthSq);
-            bits = FAST_INV_SQRT_SEED - (bits >> 1);
-            float guess = BitCast<float>(bits);
-            double const invLength =
-                (FAST_INV_SQRT_THREE_HALVES - (double)guess * guess * lengthSq *
-                                               FAST_INV_SQRT_HALF) *
-                guess;
-            dir.x = (float)(dir.x * invLength);
-            dir.y = (float)(dir.y * invLength);
-            dir.z = (float)(dir.z * invLength);
-
-            // The dot with the forward column, (z + y) + x, rounded to float.
-            float const dot = (float)(
-                (double)dir.z * world.rotation.e[2][2] +
-                (double)dir.y * world.rotation.e[1][2] +
-                (double)dir.x * world.rotation.e[0][2]);
-
-            // Below the outer cosine no flare, between the two a linear fade, otherwise (NaN
-            // too) full.
-            if (dot < view->FlareConeCos[1])
+            // Below the outer cosine no flare, between the two a linear fade, otherwise full.
+            if (cosAngle < view->FlareConeCos[1])
             {
                 fade = 0.0f;
             }
-            else if (dot < view->FlareConeCos[0])
+            else if (cosAngle < view->FlareConeCos[0])
             {
-                fade = (float)(
-                    ((double)dot - view->FlareConeCos[1]) /
-                    ((double)view->FlareConeCos[0] - view->FlareConeCos[1]));
+                fade = (cosAngle - view->FlareConeCos[1]) /
+                       (view->FlareConeCos[0] - view->FlareConeCos[1]);
             }
         }
 
-        float const brightness = m_BlinkBrightness;
-        ColorRGB glow;
-        glow.r = brightness * view->GlowColor.r;
-        glow.g = brightness * view->GlowColor.g;
-        glow.b = brightness * view->GlowColor.b;
-
-        // The bulb colour, min_color + brightness * (color - min_color); x and y go through a
-        // float temporary, z stays unrounded.
-        ColorRGB span;
-        span.r = view->Color.r - view->MinColor.r;
-        span.g = view->Color.g - view->MinColor.g;
-        span.b = view->Color.b - view->MinColor.b;
-        float const scaledX = brightness * span.r;
-        float const scaledY = brightness * span.g;
-        ColorRGB bulb;
-        bulb.r = scaledX + view->MinColor.r;
-        bulb.g = scaledY + view->MinColor.g;
-        bulb.b = (float)((double)brightness * span.b + view->MinColor.b);
-
-        glow.r = glow.r * fade;
-        glow.g = glow.g * fade;
-        glow.b = glow.b * fade;
-
-        Vector const position = {world.translation.x, world.translation.y, world.translation.z};
-        ScreenQuadEnqueueFlare(AsCamera(cam), &position, &bulb, &glow, view->BulbSize,
+        ColorRGB const glow = view->GlowColor * (m_BlinkBrightness * fade);
+        ColorRGB const bulb = view->MinColor * (1.0f - m_BlinkBrightness) +
+                              view->Color * m_BlinkBrightness;
+        ScreenQuadEnqueueFlare(AsCamera(cam), &world.translation, &bulb, &glow, view->BulbSize,
                                view->GlowSize);
         return true;
     }
@@ -464,12 +407,8 @@ namespace
         if (self->m_BlinkRate == 0.0f)
             return true;
 
-        // The unrounded new phase at or above 1.0 (NaN keeps it) wraps to x - floor(x).
-        double const phase =
-            (double)dt * self->m_BlinkRate + (double)self->m_BlinkPhase;
-        self->m_BlinkPhase = (float)phase;
-        if (phase >= 1.0)
-            self->m_BlinkPhase = (float)(phase - floor(phase));
+        self->m_BlinkPhase += dt * self->m_BlinkRate;
+        self->m_BlinkPhase -= floorf(self->m_BlinkPhase);
 
         // Past the duty the light is dark.
         if (self->m_BlinkPhase > self->m_BlinkDuty)
@@ -479,10 +418,8 @@ namespace
         }
 
         // The triangle 2/duty * phase, folded above 1.0 as 2 - x.
-        double wave = (double)BLINK_PEAK / self->m_BlinkDuty * self->m_BlinkPhase;
-        if (wave > 1.0)
-            wave = BLINK_PEAK - wave;
-        self->m_BlinkBrightness = (float)wave;
+        float const wave = BLINK_PEAK / self->m_BlinkDuty * self->m_BlinkPhase;
+        self->m_BlinkBrightness = wave > 1.0f ? BLINK_PEAK - wave : wave;
         return true;
     }
 
@@ -949,10 +886,7 @@ namespace
         // The relative speed (the host's velocity read first).
         Vector const hostVelocity = m_Host->GetVelocity();
         Vector const otherVelocity = other->GetVelocity();
-        float const dz = otherVelocity.z - hostVelocity.z;
-        float const dy = otherVelocity.y - hostVelocity.y;
-        float const dx = otherVelocity.x - hostVelocity.x;
-        float const speed = sqrtf(dx * dx + dy * dy + dz * dz);
+        float const speed = Length(otherVelocity - hostVelocity);
         float const damage = other->GetMass() * g_CollisionDamageFactor * speed;
         EffectArch* const hitArch = Archetype::CliShieldGeneratorPickHitEffect(comp, damage);
         EffectCompanion companion = {nullptr, nullptr, nullptr, nullptr};
@@ -1162,35 +1096,12 @@ namespace
         {
             if (!nozzleInfo.GetHardpointOffsetNS(hpXform))
                 continue;
-            // World = instance frame of the nozzle's part * hardpoint.
+            // The hardpoint in the world on the nozzle's part, then in the host's frame.
             Transform const* const instance = DALib::g_Engine->GetInstanceTransform(
                 nozzleInfo.ParentInstance);
-            Transform const world = MultiplyTransforms(*instance, hpXform);
-
-            // The inverse of the host's transform: rotation transposed, position -(M^T * P).
-            Transform const& hostFrame = m_Host->GetTransform();
-            Matrix const& hostRotation = hostFrame.rotation;
-            Vector hostPos = hostFrame.translation;
-            Vector const rotated = InverseRotateVector(hostRotation, hostPos);
-            Transform inverse;
-            for (int row = 0; row < 3; ++row)
-            {
-                for (int col = 0; col < 3; ++col)
-                    inverse.rotation.e[row][col] = hostRotation.e[col][row];
-            }
-            inverse.translation.x = -rotated.x;
-            inverse.translation.y = -rotated.y;
-            inverse.translation.z = -rotated.z;
-
-            // local = inverse * world; its position is added into *outPos.
-            Transform const localCopy = MultiplyTransforms(inverse, world);
-            outPos->x = (float)((double)localCopy.translation.x +
-                                           (double)outPos->x);
+            Vector const worldPos = TransformPoint(*instance, hpXform.translation);
+            *outPos += InverseTransformPoint(m_Host->GetTransform(), worldPos);
             ++count;
-            outPos->y = (float)((double)localCopy.translation.y +
-                                           (double)outPos->y);
-            outPos->z = (float)((double)localCopy.translation.z +
-                                           (double)outPos->z);
         }
 
         // With nozzles but none resolved the result is 0 with *outPos untouched (zero), as for an
@@ -1198,10 +1109,7 @@ namespace
         // NaN on to the sound emitters.
         if (count == 0)
             return 0;
-        double const inv = 1.0 / (double)count;
-        outPos->x = (float)(inv * (double)outPos->x);
-        outPos->y = (float)(inv * (double)outPos->y);
-        outPos->z = (float)(inv * (double)outPos->z);
+        *outPos /= (float)count;
         return count;
     }
 
@@ -2011,40 +1919,18 @@ namespace
             return true;
 
         // The companion is read with no test. No disruption: speed up, capped at
-        // spin_max; otherwise slow down, floored at 0 (NaN skips either clamp). The compare
-        // is on the unrounded value.
+        // spin_max; otherwise slow down, floored at 0.
         Archetype::CCliTradeLaneArchetype const* const comp =
             static_cast<Archetype::CCliTradeLaneArchetype const*>(m_Equip->EquipArch()->Companion);
-        float const spinAccel = comp->SpinAccel;
-        float const spinMax = comp->SpinMax;
-        double const step = (double)spinAccel * (double)dt;
+        float const step = comp->SpinAccel * dt;
         if (m_DisruptionCount == 0)
-        {
-            double const speed = (double)m_SpinSpeed + step;
-            m_SpinSpeed = (float)speed;
-            if (speed > (double)spinMax)
-                m_SpinSpeed = spinMax;
-        }
+            m_SpinSpeed = std::min<float>(m_SpinSpeed + step, comp->SpinMax);
         else
-        {
-            double const speed = (double)m_SpinSpeed - step;
-            m_SpinSpeed = (float)speed;
-            if (speed < 0.0)
-                m_SpinSpeed = 0.0f;
-        }
+            m_SpinSpeed = std::max<float>(m_SpinSpeed - step, 0.0f);
 
-        // Wrapped by repeated subtraction on the unrounded value, stored once at the end.
-        double angle = (double)dt * (double)m_SpinSpeed +
-                       (double)m_SpinAngle;
-        m_SpinAngle = (float)angle;
-        if (angle > (double)TRADE_LANE_FULL_TURN)
-        {
-            do
-            {
-                angle = angle - (double)TRADE_LANE_FULL_TURN;
-            } while (angle > (double)TRADE_LANE_FULL_TURN);
-            m_SpinAngle = (float)angle;
-        }
+        m_SpinAngle += dt * m_SpinSpeed;
+        while (m_SpinAngle > TRADE_LANE_FULL_TURN)
+            m_SpinAngle -= TRADE_LANE_FULL_TURN;
 
         // Each bound joint channel is registered for this frame.
         if (m_TlrLeft.ChildIndex != INVALID_INSTANCE_INDEX)
@@ -2344,7 +2230,7 @@ namespace
     }
 
     float const ENGINE_FX_FULL = 1.0f;
-    double const ENGINE_RUMBLE_MIN_SPEED = 0.001;
+    float const ENGINE_RUMBLE_MIN_SPEED = 0.001f;
 
     // The exhaust intensity for a throttle. In cruise with charge time elapsed and an archetype
     // cruise_charge_time > 0 it blends toward 1:
@@ -2352,21 +2238,19 @@ namespace
     // charge time 0 gives the throttle itself; otherwise throttle * MAX_ENGINE_FX_THROTTLE.
     float ExhaustIntensity(CEEngine const* engine, float throttle)
     {
-        double const maxFX = (double)EngineEquipConsts::g_MaxEngineFXThrottle;
+        float const maxFX = EngineEquipConsts::g_MaxEngineFXThrottle;
         if (!engine->IsCruiseEngaged())
-            return (float)((double)throttle * maxFX);
+            return throttle * maxFX;
 
         float const elapsed = engine->GetCruiseChargeTimeElapsed();
         if (!(elapsed > 0.0f))
-            return (float)((double)throttle * maxFX);
+            return throttle * maxFX;
 
         float const charge = engine->EngineArch()->CruiseChargeTime;
         if (!(charge > 0.0f))
             return throttle;
 
-        double const blend = (double)throttle * maxFX +
-                             ((double)elapsed / (double)charge) * ((double)ENGINE_FX_FULL - maxFX);
-        return (float)blend;
+        return throttle * maxFX + elapsed / charge * (ENGINE_FX_FULL - maxFX);
     }
 
     // Use the new throttle for sound and blend in cruise charge for both exhaust effects.
@@ -2387,34 +2271,20 @@ namespace
 
         // The target throttle: 0 while the engine is off, 1 in cruise, else the ship's
         // throttle (read with no test of the ship).
-        double target = 0.0;
+        float target = 0.0f;
         if (m_Equip->IsActive())
-        {
-            if (engine->IsCruiseEngaged())
-                target = (double)ENGINE_FX_FULL;
-            else
-                target = (double)ship->GetThrottle();
-        }
+            target = engine->IsCruiseEngaged() ? ENGINE_FX_FULL : ship->GetThrottle();
 
-        // Step m_FXThrottle toward the target by at most dt * MAX_DELTA_FX_THROTTLE. The
-        // difference and the step are stored as floats; the compare uses the unrounded step.
-        // Otherwise the sign of the difference (NaN subtracts) picks m_FXThrottle +/- step.
-        float const diff =
-            (float)((target - (double)m_FXThrottle) * (double)dt);
-        double const stepX87 = (double)dt *
-                               (double)EngineEquipConsts::g_MaxDeltaFXThrottle;
-        float const step = (float)stepX87;
-        float newThrottle = 0.0f;
-        if (stepX87 > (double)std::fabs(diff))
-            newThrottle = (float)target;
-        else if (diff > 0.0f)
-            newThrottle = (float)((double)step + (double)m_FXThrottle);
-        else
-            newThrottle = (float)((double)m_FXThrottle - (double)step);
+        // Step m_FXThrottle toward the target by at most dt * MAX_DELTA_FX_THROTTLE.
+        float const diff = (target - m_FXThrottle) * dt;
+        float const step = dt * EngineEquipConsts::g_MaxDeltaFXThrottle;
+        float newThrottle = target;
+        if (step <= std::fabs(diff))
+            newThrottle = diff > 0.0f ? m_FXThrottle + step : m_FXThrottle - step;
 
-        // Unchanged counts the steady time up by dt; any change (or NaN) resets it.
+        // Unchanged counts the steady time up by dt; any change resets it.
         if (newThrottle == m_FXThrottle)
-            m_ThrottleSteadyTime = (float)((double)dt + (double)m_ThrottleSteadyTime);
+            m_ThrottleSteadyTime += dt;
         else
             m_ThrottleSteadyTime = 0.0f;
 
@@ -2438,16 +2308,11 @@ namespace
     // Start or stop the rumble by the host's speed, which also sets its pitch and attenuation.
     void CCliEngineEquipFX::UpdateRumble(ISoundSource* rumble)
     {
-        // The rumble plays only above 0.001 (unrounded; NaN stops it) and off a
-        // tradelane.
+        // The rumble plays only above ENGINE_RUMBLE_MIN_SPEED and off a tradelane.
         bool usingTradelane = false;
         m_Host->IsUsingTradelane(&usingTradelane);
-        Vector const velocity = m_Host->GetVelocity();
-        double const speedX87 = std::sqrt((double)velocity.x * velocity.x +
-                                          (double)velocity.y * velocity.y +
-                                          (double)velocity.z * velocity.z);
-        float const speed = (float)speedX87;
-        if (speedX87 > ENGINE_RUMBLE_MIN_SPEED && !usingTradelane)
+        float const speed = Length(m_Host->GetVelocity());
+        if (speed > ENGINE_RUMBLE_MIN_SPEED && !usingTradelane)
         {
             // An idle rumble restarts on its stashed archetype.
             if (rumble->IsActive() == 0)
@@ -2455,8 +2320,7 @@ namespace
 
             // Speed relative to full engine or thruster speed; with the [AUDIO] option at 2, capped at 1
             // (NaN takes 1).
-            float ratio = (float)((double)speed /
-                                             (double)m_RumbleReferenceSpeed);
+            float ratio = speed / m_RumbleReferenceSpeed;
             if (GetGameOption(GAME_OPT_AUDIO_GROUP) == 2 && !(ratio < ENGINE_FX_FULL))
                 ratio = ENGINE_FX_FULL;
 
@@ -2464,13 +2328,10 @@ namespace
             Archetype::CCliEngineArchetype const* const ranges = static_cast<Archetype::CCliEngineArchetype const*>(
                 (m_Equip != nullptr) ? m_Equip->EquipArch()->Companion : nullptr);
             int const pitchSpan = ranges->GetRumblePitchRange()[1] - ranges->GetRumblePitchRange()[0];
-            rumble->SetPitch((float)(
-                (double)pitchSpan * (double)ratio +
-                (double)ranges->GetRumblePitchRange()[0]));
+            rumble->SetPitch((float)pitchSpan * ratio + (float)ranges->GetRumblePitchRange()[0]);
             int const attenSpan = ranges->GetRumbleAttenRange()[1] - ranges->GetRumbleAttenRange()[0];
-            rumble->SetAttenuation((float)(
-                (double)attenSpan * (double)ratio +
-                (double)ranges->GetRumbleAttenRange()[0]));
+            rumble->SetAttenuation((float)attenSpan * ratio +
+                                   (float)ranges->GetRumbleAttenRange()[0]);
         }
         else if (rumble->IsActive() != 0)
         {
@@ -2490,33 +2351,24 @@ namespace
                 (m_Equip != nullptr) ? m_Equip->EquipArch()->Companion : nullptr);
             int const pitchSpan =
                 ranges->GetCharacterPitchRange()[1] - ranges->GetCharacterPitchRange()[0];
-            loop->SetPitch((float)(
-                (double)pitchSpan * (double)throttle +
-                (double)ranges->GetCharacterPitchRange()[0]));
+            loop->SetPitch((float)pitchSpan * throttle +
+                           (float)ranges->GetCharacterPitchRange()[0]);
         }
 
-        // The attenuation offset. Before THROTTLE_STEADY_TIME (NaN counts as steady) it
+        // The attenuation offset. Before THROTTLE_STEADY_TIME it
         // climbs by dt * DELTA_THROTTLE_ATTEN_MOD_CHANGING, capped at 0; once steady it moves
         // by dt * DELTA_THROTTLE_ATTEN_MOD_STEADY, floored at -THROTTLE_ATTEN_MOD_RANGE.
-        double mod = 0.0;
         if (m_ThrottleSteadyTime < EngineEquipConsts::g_ThrottleSteadyTime)
         {
-            mod = (double)dt *
-                      (double)EngineEquipConsts::g_DeltaThrottleAttenModChanging +
-                  (double)m_AttenMod;
-            if (0.0 < mod)
-                mod = 0.0;
+            m_AttenMod += dt * EngineEquipConsts::g_DeltaThrottleAttenModChanging;
+            m_AttenMod = std::min<float>(m_AttenMod, 0.0f);
         }
         else
         {
-            mod = (double)dt *
-                      (double)EngineEquipConsts::g_DeltaThrottleAttenModSteady +
-                  (double)m_AttenMod;
-            double const floorValue = -(double)EngineEquipConsts::g_ThrottleAttenModRange;
-            if (floorValue > mod)
-                mod = floorValue;
+            m_AttenMod += dt * EngineEquipConsts::g_DeltaThrottleAttenModSteady;
+            m_AttenMod =
+                std::max<float>(m_AttenMod, -EngineEquipConsts::g_ThrottleAttenModRange);
         }
-        m_AttenMod = (float)mod;
         loop->SetAttenuation(m_AttenMod);
     }
 
@@ -2543,22 +2395,18 @@ namespace
         }
 
         // In cruise, a playing cruise loop counts m_CruiseTime up by dt; past CRUISE_STEADY_TIME
-        // (NaN keeps 0) its attenuation is
+        // its attenuation is
         // (m_CruiseTime - CRUISE_STEADY_TIME) * DELTA_CRUISE_ATTEN_MOD_STEADY, floored at
         // -CRUISE_ATTEN_MOD_RANGE; before that 0.
         if (cruiseLoop != nullptr && cruiseLoop->IsActive() != 0)
         {
-            double const time = (double)dt + (double)m_CruiseTime;
-            m_CruiseTime = (float)time;
+            m_CruiseTime += dt;
             float atten = 0.0f;
-            if (time > (double)EngineEquipConsts::g_CruiseSteadyTime)
+            if (m_CruiseTime > EngineEquipConsts::g_CruiseSteadyTime)
             {
-                atten = (float)(
-                    (time - (double)EngineEquipConsts::g_CruiseSteadyTime) *
-                    (double)EngineEquipConsts::g_DeltaCruiseAttenModSteady);
-                double const floorValue = -(double)EngineEquipConsts::g_CruiseAttenModRange;
-                if (floorValue > (double)atten)
-                    atten = (float)floorValue;
+                atten = std::max<float>((m_CruiseTime - EngineEquipConsts::g_CruiseSteadyTime) *
+                                            EngineEquipConsts::g_DeltaCruiseAttenModSteady,
+                                        -EngineEquipConsts::g_CruiseAttenModRange);
             }
             cruiseLoop->SetAttenuation(atten);
             return;

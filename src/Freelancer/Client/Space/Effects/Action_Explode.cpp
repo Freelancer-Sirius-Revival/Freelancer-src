@@ -39,7 +39,7 @@ namespace
     // Below this centre distance a piece flies off in a random direction.
     constexpr double PIECE_MIN_DISTANCE = 0.0001;
     // The scatter radius as a share of debris_impulse.
-    constexpr double PIECE_SCATTER_SHARE = 0.25;
+    constexpr float PIECE_SCATTER_SHARE = 0.25f;
     // The radius of the random spin added to a shatter piece and to an innards debris.
     constexpr float PIECE_SPIN = 2.0f;
     constexpr float INNARDS_SPIN = 5.0f;
@@ -232,10 +232,7 @@ void CAction_Explode::ApplyImpulse(CClientGameobj* target)
 
     // The direction away from the blast, normalised; a centre exactly on the blast point takes
     // RandomOnUnitSphere.
-    Vector direction;
-    direction.x = center.x - m_Pos.x;
-    direction.y = center.y - m_Pos.y;
-    direction.z = center.z - m_Pos.z;
+    Vector direction = center - m_Pos;
     float const lengthSq =
         direction.z * direction.z + direction.y * direction.y + direction.x * direction.x;
     if (lengthSq == 0.0f)
@@ -244,19 +241,12 @@ void CAction_Explode::ApplyImpulse(CClientGameobj* target)
     }
     else
     {
-        float const invLength = 1.0f / std::sqrt(lengthSq);
-        direction.x = direction.x * invLength;
-        direction.y = direction.y * invLength;
-        direction.z = direction.z * invLength;
+        direction *= 1.0f / std::sqrt(lengthSq);
     }
 
     // Applied at the blast point when the object has a physics body.
-    float const impulse = m_Arch->Impulse;
-    direction.x = direction.x * impulse;
-    direction.y = direction.y * impulse;
-    direction.z = direction.z * impulse;
     if (simple->BodyPtr != nullptr)
-        PhySys::AddImpulseAtPoint(simple, direction, m_Pos);
+        PhySys::AddImpulseAtPoint(simple, direction * m_Arch->Impulse, m_Pos);
 }
 
 // Retail: 0x00536800
@@ -304,9 +294,8 @@ void CAction_Explode::Shatter()
                 ++out;
             } while (ch != '\0');
             Vector sphereCenter;
-            float const sphereRadius = (float)(
-                (double)piece->GetPhysicalRadiusR(sphereCenter) *
-                PIECE_SPHERE_SCALE);
+            float const sphereRadius =
+                (float)(piece->GetPhysicalRadiusR(sphereCenter) * PIECE_SPHERE_SCALE);
             PhySys::BuildIVPSphere(piece, sphereRadius, parms);
         }
 
@@ -317,15 +306,12 @@ void CAction_Explode::Shatter()
         Vector const gameobjCenter = m_Gameobj->GetCenterOfMass();
         Vector const gameobjVelocity = m_Gameobj->GetVelocity();
         Vector const pieceCenter = PhySys::GetCenterOfMass(piece);
-        Vector direction;
-        direction.x = pieceCenter.x - gameobjCenter.x;
-        direction.y = pieceCenter.y - gameobjCenter.y;
-        direction.z = pieceCenter.z - gameobjCenter.z;
+        Vector direction = pieceCenter - gameobjCenter;
 
         // Strictly closer than 0.0001: a random direction.
-        double const dy = (double)direction.y;
-        double const dz = (double)direction.z;
-        double const dx = (double)direction.x;
+        double const dy = direction.y;
+        double const dz = direction.z;
+        double const dx = direction.x;
         double const distance = std::sqrt(dy * dy + dz * dz + dx * dx);
         if (distance < PIECE_MIN_DISTANCE)
             direction = RandomOnUnitSphere();
@@ -334,15 +320,8 @@ void CAction_Explode::Shatter()
         float const debrisImpulse = m_Arch->DebrisImpulse;
         float const length = std::sqrt(
             direction.y * direction.y + direction.z * direction.z + direction.x * direction.x);
-        float const scale = debrisImpulse / length;
-        direction.x = direction.x * scale;
-        direction.y = direction.y * scale;
-        direction.z = direction.z * scale;
-        Vector const scatter = RandomInsideSphere(
-            (float)((double)debrisImpulse * PIECE_SCATTER_SHARE));
-        direction.x = direction.x + scatter.x;
-        direction.y = direction.y + scatter.y;
-        direction.z = direction.z + scatter.z;
+        direction *= debrisImpulse / length;
+        direction += RandomInsideSphere(debrisImpulse * PIECE_SCATTER_SHARE);
 
         PhySys::AddToVelocity(piece, gameobjVelocity);
         if (piece->BodyPtr != nullptr)
@@ -458,10 +437,7 @@ void CAction_Explode::SpawnInnardsDebris()
         // Drawn uniformly, rounded towards zero.
         int const pick = (rand() * objectCount) / (RAND_MAX + 1);
         Vector const offset = RandomInsideSphere(spawnRadius);
-        Vector spawnPos;
-        spawnPos.x = offset.x + m_Pos.x;
-        spawnPos.y = offset.y + m_Pos.y;
-        spawnPos.z = offset.z + m_Pos.z;
+        Vector spawnPos = offset + m_Pos;
         IDString objectName;
         objectName.ID = objects[pick];
         Archetype::CRootArchetype* const objectArch =
@@ -485,13 +461,8 @@ void CAction_Explode::SpawnInnardsDebris()
                 (float)rand() * RAND_SCALE * speed2 /
                 std::sqrt(velocity.y * velocity.y + velocity.z * velocity.z +
                           velocity.x * velocity.x);
-            velocity.x = velocity.x * scale;
-            velocity.y = velocity.y * scale;
-            velocity.z = velocity.z * scale;
-            Vector const gameobjVelocity = m_Gameobj->GetVelocity();
-            velocity.x = velocity.x + gameobjVelocity.x;
-            velocity.y = velocity.y + gameobjVelocity.y;
-            velocity.z = velocity.z + gameobjVelocity.z;
+            velocity *= scale;
+            velocity += m_Gameobj->GetVelocity();
             PhySys::AddToVelocity(debrisObject, velocity);
             PhySys::AddToAngularVelocityOS(debrisObject, RandomInsideSphere(INNARDS_SPIN));
         }
@@ -503,14 +474,13 @@ void CAction_Explode::SpawnInnardsDebris()
 DebrisArch* PickExplosionDebrisArch(std::vector<Archetype::ExplosionDebrisType> const* types)
 {
     float const roll = (float)rand() * RAND_SCALE;
-    // The running sum stays on the x87 stack; double is the closest the decomp has.
     double sum = 0.0;
     int const count = (int)types->size();
     int index = 0;
     for (index = 0; index < count; ++index)
     {
-        sum = sum + (double)(*types)[index].Count;
-        if ((double)roll < sum)
+        sum += (*types)[index].Count;
+        if (roll < sum)
             break;
     }
     // Past the end: the default record.

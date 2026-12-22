@@ -57,7 +57,7 @@ namespace
     // The smallest sphere radius of a cruise exhaust.
     constexpr float CRUISE_MIN_RADIUS = 10.0f;
     // The level of detail a hidden cruise exhaust loses per second.
-    constexpr double CRUISE_LOD_FADE_RATE = 0.5;
+    constexpr float CRUISE_LOD_FADE_RATE = 0.5f;
 } // namespace
 
 // Retail: 0x005033e0
@@ -336,16 +336,10 @@ bool CParticleEffect::HiddenWithWatchedObject(ICamera* camera) const
 
         Transform world;
         GetWorldTransform(&world);
-        const Vector* const camPos = camera->GetPosition();
 
-        // Each difference is rounded to a float, the sum is unrounded; only strictly
-        // beyond the field radius hides the effect.
-        float const dx = world.translation.x - camPos->x;
-        float const dy = world.translation.y - camPos->y;
-        float const dz = world.translation.z - camPos->z;
-        double const distSq = ((double)dz * dz + (double)dy * dy) +
-                              (double)dx * dx;
-        if (distSq > (double)GetSpaceFieldRadiusSq())
+        // Beyond the field radius the effect is hidden.
+        Vector const toEffect = world.translation - *camera->GetPosition();
+        if (Dot(toEffect, toEffect) > GetSpaceFieldRadiusSq())
             return true;
     }
     return false;
@@ -381,15 +375,14 @@ bool CParticleEffect::UpdateVisibility(float dt, CSpaceCamera* cam)
     if (!(camIface->GetZNear() < farEdge))
         return (m_ParticleFlags & PARTICLE_FLAG_VISIBLE) != 0;
 
-    // The pbubble threshold, unrounded, must be strictly greater than the near distance.
+    // The pbubble threshold must be greater than the near distance.
     EffectTypeInfo const* const typeInfo =
         EffectTypeInfoByIndex((int)EffectTypeID);
-    double const nearDistance = (double)negZ - radius;
+    float const nearDistance = negZ - radius;
     float const pbubbleNear = typeInfo->PbubbleNear * g_EffectDistanceScale;
     float const pbubbleFar = typeInfo->PbubbleFar * g_EffectDistanceScale;
-    double const threshold =
-        ((double)pbubbleFar - pbubbleNear) * (1.0 - (double)GetPerfGenericEffectPerf()) +
-        pbubbleNear;
+    float const threshold =
+        (pbubbleFar - pbubbleNear) * (1.0f - GetPerfGenericEffectPerf()) + pbubbleNear;
     if (!(threshold > nearDistance))
         return (m_ParticleFlags & PARTICLE_FLAG_VISIBLE) != 0;
 
@@ -405,17 +398,9 @@ bool CParticleEffect::UpdateVisibility(float dt, CSpaceCamera* cam)
     }
 
     // The two side planes against the radius; inside only when the distance is below or equal.
-    double const distX = std::fabs((double)viewPos.x) * cam->PlaneX.x +
-                         (double)viewPos.z * cam->PlaneX.z;
-    bool inside = false;
-    if (distX <= radius)
-    {
-        double const distY = std::fabs((double)viewPos.y) * cam->PlaneY.y +
-                             (double)viewPos.z * cam->PlaneY.z;
-        if (distY <= radius)
-            inside = true;
-    }
-    if (inside)
+    float const distX = fabsf(viewPos.x) * cam->PlaneX.x + viewPos.z * cam->PlaneX.z;
+    float const distY = fabsf(viewPos.y) * cam->PlaneY.y + viewPos.z * cam->PlaneY.z;
+    if (distX <= radius && distY <= radius)
         m_ParticleFlags |= PARTICLE_FLAG_VISIBLE;
     else
         m_ParticleFlags &= ~PARTICLE_FLAG_VISIBLE;
@@ -439,13 +424,11 @@ bool CParticleEffect::TickDraw(float dt, CSpaceCamera* cam)
     if ((flags & PARTICLE_FLAG_STARTED) != 0)
     {
         finished = false;
-        // A run time above zero counts down by Dt; the unrounded result at or below zero
-        // finishes the effect.
+        // A run time above zero counts down by Dt; at or below zero it finishes the effect.
         if (m_RunTime > 0.0f)
         {
-            double const left = (double)m_RunTime - dt;
-            m_RunTime = (float)left;
-            if (left <= 0.0)
+            m_RunTime -= dt;
+            if (m_RunTime <= 0.0f)
                 finished = true;
         }
         // Only appearances need to be gone for the effect to stop drawing.
@@ -513,16 +496,10 @@ void CParticleEffect::SetLOD(float lod)
 // Retail: 0x004f91c0
 float CParticleEffectCruise::GetWorldPos(Vector* out)
 {
-    // The unrounded product strictly below CRUISE_MIN_RADIUS becomes CRUISE_MIN_RADIUS.
-    double const product = (double)m_CruiseScale * m_Radius;
-    float radius = (float)product;
-    if (product < CRUISE_MIN_RADIUS)
-        radius = CRUISE_MIN_RADIUS;
-
     Transform world;
     GetWorldTransform(&world);
     *out = world.translation;
-    return radius;
+    return std::max<float>(m_CruiseScale * m_Radius, CRUISE_MIN_RADIUS);
 }
 
 // Retail: 0x004f92f0
@@ -549,10 +526,7 @@ bool CParticleEffectCruise::UpdateVisibility(float dt, CSpaceCamera* cam)
     if (!((m_ParticleFlags & PARTICLE_FLAG_VISIBLE) == 0 && savedLOD > 0.0f))
         return (m_ParticleFlags & PARTICLE_FLAG_VISIBLE) != 0;
 
-    double faded = (double)savedLOD - (double)dt * CRUISE_LOD_FADE_RATE;
-    if (faded < 0.0)
-        faded = 0.0;
-    m_LOD = (float)faded;
+    m_LOD = std::max<float>(savedLOD - dt * CRUISE_LOD_FADE_RATE, 0.0f);
     m_ParticleFlags = (unsigned char)(m_ParticleFlags | PARTICLE_FLAG_VISIBLE);
     return (m_ParticleFlags & PARTICLE_FLAG_VISIBLE) != 0;
 }
@@ -593,12 +567,7 @@ bool CCameraParticles::Start(EffectArch* arch)
     this->m_Camera = camera;
     if (camera != nullptr)
     {
-        const Vector* const camPos =
-            AsCamera(camera)->GetPosition();
-        float const dx = camPos->x - world.translation.x;
-        float const dy = camPos->y - world.translation.y;
-        float const dz = camPos->z - world.translation.z;
-        float const distance = std::sqrt(dz * dz + dx * dx + dy * dy);
+        float const distance = Length(*AsCamera(camera)->GetPosition() - world.translation);
         float const factor = (distance - CAMERA_PARTICLES_NEAR_DISTANCE) /
                              (CAMERA_PARTICLES_FAR_DISTANCE - CAMERA_PARTICLES_NEAR_DISTANCE);
 
