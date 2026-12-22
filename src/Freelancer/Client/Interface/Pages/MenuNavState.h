@@ -30,7 +30,6 @@ enum MenuState : int
     MENU_STATE_MULTIPLAYER = 4,
     MENU_STATE_SERVER_SELECT = 5,          // CPageServerSelect
     MENU_STATE_ACCOUNT_SELECT = 6,         // CPageAccountSelect
-    MENU_STATE_UNKNOWN_7 = 7,             // EnterState does nothing
     // CPageCharacterCreate's way out -> MENU_STATE_CHARACTER_SELECT.
     MENU_STATE_BACK_TO_CHARACTER_SELECT = 8,
     MENU_STATE_CHARACTER_SELECT = 9,       // CPageCharacterSelect
@@ -39,8 +38,6 @@ enum MenuState : int
     MENU_STATE_ENTER_GAME = 12,            // select the picked character -> MENU_STATE_IN_GAME
     MENU_STATE_QUIT = 13,                 // the single-player start failed: CLIENT_STATE_QUIT
     MENU_STATE_CHARACTER_CREATE = 14,      // CPageCharacterCreate
-    // -> MENU_STATE_CHARACTER_SELECT, as MENU_STATE_BACK_TO_CHARACTER_SELECT.
-    MENU_STATE_UNKNOWN_15 = 15,
     MENU_STATE_NEW_GAME = 16,              // the Restart.fl character -> MENU_STATE_ENTER_GAME
     MENU_STATE_FLASHER = 17,              // runs Flasher.exe
     MENU_STATE_SINGLE_CHARACTER_SELECT = 18, // CPageCharacterSelectSingle
@@ -56,7 +53,6 @@ enum MenuState : int
 enum IntroMode : int
 {
     INTRO_MODE_NONE = 0,                  // the main menu, with the intro base
-    INTRO_MODE_UNKNOWN_1 = 1,             // starts like INTRO_MODE_NONE; nothing sets it
     INTRO_MODE_CHARACTER_SELECT = 2,      // back from the game to the character list
     INTRO_MODE_SERVER_SELECT = 3,         // the server link is gone: CPageServerSelect
     INTRO_MODE_RELOAD_CHARACTER = 4,      // the same character back into the game, no intro base

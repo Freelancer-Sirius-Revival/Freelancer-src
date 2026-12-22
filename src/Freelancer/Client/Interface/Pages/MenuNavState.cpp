@@ -390,13 +390,11 @@ void MenuNavState::EnterState(MenuState state)
         break;
     }
 
-    case MENU_STATE_UNKNOWN_7:
     case MENU_STATE_EXIT:
     case MENU_STATE_QUIT:
         break;
 
     case MENU_STATE_BACK_TO_CHARACTER_SELECT:
-    case MENU_STATE_UNKNOWN_15:
         CurrentState = MENU_STATE_CHARACTER_SELECT;
         break;
 
@@ -1005,10 +1003,9 @@ namespace
             }
             else
             {
-                // INTRO_MODE_NONE and INTRO_MODE_UNKNOWN_1 start at the column; any other latch
-                // keeps CurrentState. Both start the single-player session; failure ->
-                // MENU_STATE_QUIT.
-                if (latch == INTRO_MODE_NONE || latch == INTRO_MODE_UNKNOWN_1)
+                // INTRO_MODE_NONE starts at the column; any other latch keeps CurrentState. Both
+                // start the single-player session; failure -> MENU_STATE_QUIT.
+                if (latch == INTRO_MODE_NONE)
                     m_Nav.CurrentState = MENU_STATE_MAIN_MENU;
                 if (!m_Nav.StartSinglePlayer())
                     m_Nav.CurrentState = MENU_STATE_QUIT;
