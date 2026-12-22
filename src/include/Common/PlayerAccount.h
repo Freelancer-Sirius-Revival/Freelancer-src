@@ -24,6 +24,8 @@ public:
     virtual ~CPlayerAccount();
 
     CPlayerAccount();
+    CPlayerAccount(const CPlayerAccount&) = delete;
+    CPlayerAccount& operator=(const CPlayerAccount&) = delete;
 
     void GenerateAccount(const char* name);
     bool LoadAccount();
