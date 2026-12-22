@@ -138,7 +138,8 @@ namespace
     constexpr float WAYPOINT_BARS_OFFSET_X = 0.003f;
     constexpr float WAYPOINT_BARS_OFFSET_Y = 0.04f;
 
-    constexpr float TRADELANE_CAPTION_SECONDS = 10.0f;
+    // A trade lane ring's cached caption expires after this many seconds.
+    constexpr float TRADELANE_CAPTION_SECONDS = 5.0f;
 
     constexpr int NAME_CACHE_NONE = -1;
 
@@ -2132,16 +2133,12 @@ void CHUDTargetableObjects::DrawTargetCaption(HUDContactRecord const* record, CS
         }
     }
 
-    // The timer runs twice as fast.
+    // The caption of a trade lane ring is built again after TRADELANE_CAPTION_SECONDS.
     if (tradeLaneRing)
     {
-        for (int pass = 0; pass < 2; ++pass)
-        {
-            double const timer = GetClientFrameTimeCapped() + m_NameCacheTimer;
-            m_NameCacheTimer = (float)timer;
-            if (timer > TRADELANE_CAPTION_SECONDS)
-                m_NameCacheSimpleID = 0;
-        }
+        m_NameCacheTimer += (float)GetClientFrameTimeCapped();
+        if (m_NameCacheTimer > TRADELANE_CAPTION_SECONDS)
+            m_NameCacheSimpleID = 0;
     }
 
     float captionY = p.y + reticleHeight * (0.05f + 0.5f) * scale;
