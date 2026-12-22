@@ -1,10 +1,6 @@
-// FormationLeaderState: the owning ship's formation and follow-leader state, kept in
-// SystemManager::FormationLeaders.
+// What a ship knows about its leader, and how fast a leader can fly so that its followers keep up.
 //
-// It tracks the current leader, the leader's dock target and exit gate, and the gates on
-// follower directives, and folds the followers into the speed envelope the Goto behavior and
-// SplineMoveIdea hold to. Every function here is called with the record as its receiver. The
-// record is declared in SystemManager.h.
+// Declared in SystemManager.h.
 //
 // Retail: Common.dll, class FormationLeaderState.
 
@@ -22,34 +18,26 @@
 // Constants local to this file.
 namespace
 {
-    // The default of the [Formation] key leader_min_speed_fraction.
     constexpr double DEFAULT_LEADER_MIN_SPEED_FRACTION = 0.5;
-    // ComputeFormationFollowerEnvelope: a follower's lag behind its station (the projection) is
-    // divided by these for the blend, in cruise and out of it.
+    // In metres behind the place in the formation.
     constexpr float CRUISE_PROJECTION_DIVISOR = 1000.0f;
     constexpr float PROJECTION_DIVISOR = 300.0f;
-    // The start of the running maximum of the projection.
     constexpr float FOLLOWER_EXTENT_START = -10000.0f;
-    // With the largest lag at or below this, every follower is well ahead of its station.
+    // In metres. Up to this distance the leader does not wait.
     constexpr float MIN_FOLLOWER_LAG = -20.0f;
-    // Below this lag the blend is squared, and the formation is tight enough for cruise.
+    // In metres. Below this distance the leader waits less and can start its cruise engine.
     constexpr float TIGHT_FOLLOWER_LAG = 20.0f;
-    // A squared blend below this is zero.
     constexpr float MIN_BLEND = 0.01f;
-    // Beyond the wide angle the turn rate is this part of the slowest follower's.
+    // The part of the turn rate of the slowest follower.
     constexpr double WIDE_ANGLE_TURN_SCALE = 0.2;
-    // Above this cosine between the leader's and every follower's heading the formation is
-    // aligned.
+    // The cosine between the directions of the leader and of a follower.
     constexpr double FORMATION_ALIGNED_COSINE = 0.995;
 } // namespace
 
 // Variables local to this file.
 namespace
 {
-    // Whether a formation leader slows down and holds cruise for its escorts
-    // (ComputeFormationFollowerEnvelope).
     bool s_LeaderWaitsForEscorts = true;
-    // The part of the slowest escort's speed and turn rate a waiting leader keeps at least.
     double s_LeaderMinSpeedFraction = DEFAULT_LEADER_MIN_SPEED_FRACTION;
 
     const DecompExtended::Key FORMATION_LEADER_KEYS[] = {
@@ -69,8 +57,7 @@ namespace
     DecompExtended::Registration s_FormationLeaderKeysRegistration(FORMATION_LEADER_KEYS);
 } // namespace
 
-// Null while m_LeaderSuppressed is set. Otherwise the follow leader, or the formation leader
-// when m_FollowLeaderWatcher watches nothing live (an empty slot stays null).
+// The follow leader comes before the formation leader. Null after SuppressCurrentLeader.
 // Retail: 0x062ecaf0
 IObjRW* FormationLeaderState::GetCurrentLeader() const
 {
@@ -88,14 +75,11 @@ void FormationLeaderState::SuppressCurrentLeader()
     m_LeaderSuppressed = 1;
 }
 
-// The member destructors of m_FollowLeaderWatcher, then m_FormationLeaderWatcher.
 // Retail: 0x062d27d0
 FormationLeaderState::~FormationLeaderState()
 {
 }
 
-// The two BaseWatcher members start empty through their constructors. m_Owner and
-// m_FollowerScratch are not written.
 // Retail: 0x062ebbc0
 FormationLeaderState::FormationLeaderState()
 {
@@ -122,16 +106,15 @@ FormationLeaderState::FormationLeaderState()
     m_ReleaseRequested = 0;
 }
 
-// Damage and missile threats can release this follower or tell the whole formation to break apart.
+// After damage or with a missile on the way the ship leaves the formation, or the whole formation
+// breaks apart.
 // Retail: 0x062ebcb0
 void FormationLeaderState::Update(float dt)
 {
-    // sys->FormationLeaders below is this same record, reached through the owner.
     SystemManager* const sys = m_Owner;
     pub::AI::Personality::FormationUseStruct const& formation = sys->PersonalityData.FormationParams;
 
-    // While an order is pending, a leader that is no longer using a trade lane clears it. An
-    // empty watcher skips the call.
+    // The order ends when the leader has left the trade lane.
     if (m_OrderPending != 0 && m_LeaderSuppressed == 0)
     {
         CWatchable const* watched = m_FollowLeaderWatcher.Target();
@@ -151,12 +134,9 @@ void FormationLeaderState::Update(float dt)
         }
     }
 
-    // Read once for the next three blocks.
     unsigned char const active = m_ForceAttackFormation;
     if (active != 0)
     {
-        // The unrounded sum is compared with the unrounded limit; only strictly greater
-        // zeroes it.
         double const sum = (double)dt + (double)m_ForceAttackCycleTimer;
         m_ForceAttackCycleTimer = (float)sum;
         double const limit = (double)formation.ForceAttackFormationUnactiveTime
@@ -190,8 +170,6 @@ void FormationLeaderState::Update(float dt)
 
     if (sys->Timers.GetTimers()[SystemManagerTimerTable::TIMER_BREAK_APART_FORMATION_DAMAGE].Active == 0)
     {
-        // Missile reaction, against the personality of the timer table's owner; unordered
-        // fails. A failed test clears m_BreakApartNotified.
         bool breakApart = false;
         if (impactTime > 0.0f)
         {
@@ -206,8 +184,6 @@ void FormationLeaderState::Update(float dt)
         }
         else if (m_BreakApartNotified == 0)
         {
-            // The duration comes from sys's own personality, not through the timer table's
-            // owner as above. GetFormationLeader on sys's owner object.
             m_BreakApartNotified = 1;
             float const duration = formation.BreakApartFormationMissileReactionTime;
             IObjRW* leader = nullptr;
@@ -215,9 +191,7 @@ void FormationLeaderState::Update(float dt)
             (void)own->GetFormationLeader(leader);
             if (leader != nullptr)
             {
-                // Receiver is Sys->Owner, the IBehaviorManager.
                 sys->Owner->QueueNotification(leader, FORMATION_NOTIFY_CLEAR_ATTACK, 0.0f);
-                // Only strictly greater makes the second call.
                 if (duration > 0.0f)
                     sys->Owner->QueueNotification(leader, FORMATION_NOTIFY_SET_ATTACK, duration);
             }
@@ -225,8 +199,6 @@ void FormationLeaderState::Update(float dt)
     }
     else if (m_BreakApartNotified == 0)
     {
-        // The duration is BreakFormationDamageTriggerTime; same leader query and the same gate
-        // on the second call.
         m_BreakApartNotified = 1;
         float const duration = formation.BreakFormationDamageTriggerTime;
         IObjRW* leader = nullptr;
@@ -246,18 +218,7 @@ void FormationLeaderState::Update(float dt)
         m_BreakFormationTimer = 0.0f;
 }
 
-// ============================================================================
-// ComputeFormationFollowerEnvelope. See Common/SystemManager.h for the call shape and the
-// out-struct fields.
-//
-// x87 compares are written as plain `<` / `>`: false on NaN.
-//
-// WIDE_ANGLE_TURN_SCALE and FORMATION_ALIGNED_COSINE are doubles: the float operand is widened
-// and compared or multiplied in double, and 0.2 and 0.995 are not representable in float.
-// ============================================================================
-
-// Limit the formation leader's speed and turn rate so escorts can keep up.
-// With no followers, return false without setting out->AngularSpeed.
+// Without followers the result is false, and out->AngularSpeed has no value.
 // Retail: 0x062ebf50
 bool FormationLeaderState::ComputeFormationFollowerEnvelope(FormationFollowerEnvelope* out)
 {
@@ -265,40 +226,31 @@ bool FormationLeaderState::ComputeFormationFollowerEnvelope(FormationFollowerEnv
     if (sys->OwnerObject() == nullptr)
         return false;
 
-    // The one-argument IsCruiseActive overload, not the (bool&, bool&) one.
     bool cruise = false;
     sys->OwnerObject()->IsCruiseActive(cruise);
 
-    // FLT_MAX sentinel for the per-follower minimum.
     float minFollowerAngularSpeed = FLT_MAX;
 
     ThrustEquipType const thrustType = cruise ? THRUST_EQUIP_CRUISE : THRUST_EQUIP_ENGINE;
     float minFollowerSpeed =
         Behavior_GetSpeed(sys->OwnerObject(), 1.0f, thrustType);
 
-    // The four out fields are written before the follower-count early-out, so a
-    // `false` return still leaves this partial result for the caller.
     out->Speed = minFollowerSpeed;
     out->Throttle = 1.0f;
     out->CruiseAllowed = 1;
 
-    // The original calls CShip::GetFormationFollowers even when the owner is not a CShip and
-    // faults on the null ship; here a non-ship owner has no followers.
     CObject const* const obj = sys->OwnerObject()->Cobject();
     CShip* const ship = ObjectCast<CShip>(const_cast<CObject*>(obj), CObject::CLASS_SHIP);
 
-    // The record's own scratch array of AI_FORMATION_FOLLOWER_CAPACITY entries.
     IObjRW** const followers = m_FollowerScratch;
     unsigned const count =
         ship != nullptr ? (unsigned)ship->GetFormationFollowers(followers, AI_FORMATION_FOLLOWER_CAPACITY) : 0;
 
-    // Only an exactly-zero count is rejected, hence unsigned.
     if (count == 0)
         return false;
 
     sys->SelfTarget.RefreshPos();
 
-    // GetTransform is called once and read through the pointer for the whole loop.
     IObjInspect const* const ext = sys->SelfTarget.Iface;
     Transform const* const ownerTransform = &ext->GetTransform();
 
@@ -314,24 +266,20 @@ bool FormationLeaderState::ComputeFormationFollowerEnvelope(FormationFollowerEnv
         if (follower == nullptr)
             continue;
 
-        // Running minimum seeded from the owner's own speed.
         float const followerSpeed = follower->GetSpeed(1.0f, thrustType);
         if (followerSpeed < minFollowerSpeed)
             minFollowerSpeed = followerSpeed;
 
-        // Called directly rather than through Behavior_GetAngularSpeedXY (no null case in the
-        // loop).
         float const followerAngularSpeed = follower->GetAngularSpeedXY(1.0f, 0.0f);
         if (followerAngularSpeed < minFollowerAngularSpeed)
             minFollowerAngularSpeed = followerAngularSpeed;
 
-        // The follower's own station, in the leader's local frame.
+        // In the space of the leader.
         Vector formationOffset = { 0.0f, 0.0f, 0.0f };
         follower->GetFormationOffset(formationOffset);
 
         sys->SelfTarget.RefreshPos();
 
-        // Only the rotation is applied to the offset.
         Vector const rotatedOffset = RotateVector(ownerTransform->rotation, formationOffset);
 
         Vector const desiredPos = { rotatedOffset.x + sys->SelfTarget.CachedPos.x,
@@ -344,8 +292,6 @@ bool FormationLeaderState::ComputeFormationFollowerEnvelope(FormationFollowerEnv
                                desiredPos.y - followerPos.y,
                                desiredPos.z - followerPos.z };
 
-        // A second, fresh GetTransform() call (the hoisted pointer is not reused here);
-        // the owner's forward axis.
         Matrix const& r = ext->GetTransform().rotation;
         Vector const ownerForward = { -r.e[0][2], -r.e[1][2], -r.e[2][2] };
 
@@ -358,12 +304,10 @@ bool FormationLeaderState::ComputeFormationFollowerEnvelope(FormationFollowerEnv
                                           (double)delta.x * delta.x);
         double const projection = cosine * distance;
 
-        // Running maximum of the signed longitudinal offset (positive == the follower is
-        // behind its station).
+        // Positive if the follower is behind its place.
         if (projection > (double)maxProjection)
             maxProjection = (float)projection;
 
-        // Running minimum of how well the formation is aligned (compared unrounded).
         Vector followerFacing;
         GetNegatedIfaceDirection(&followerFacing, follower);
         double const alignCos = ClampedDot3(ownerFacing, followerFacing);
@@ -371,17 +315,12 @@ bool FormationLeaderState::ComputeFormationFollowerEnvelope(FormationFollowerEnv
             minAlignCos = (float)alignCos;
     }
 
-    // Uses the cruise flag sampled at the top, not re-queried.
     float const projectionDivisor = cruise ? CRUISE_PROJECTION_DIVISOR : PROJECTION_DIVISOR;
 
-    // <= MIN_FOLLOWER_LAG (or unordered): every follower is already well ahead of its station
-    // and there is nothing for the leader to wait for.
+    // Otherwise all followers are ahead of their places.
     if (maxProjection > MIN_FOLLOWER_LAG)
     {
-        // The blend stays on the x87 stack throughout.
         double blend = (double)maxProjection / projectionDivisor;
-        // Squared only below TIGHT_FOLLOWER_LAG; at or above it the linear ratio is used as-is.
-        // A leader that does not wait squares it always.
         if (maxProjection < TIGHT_FOLLOWER_LAG || !s_LeaderWaitsForEscorts)
         {
             blend = blend * blend;
@@ -389,9 +328,6 @@ bool FormationLeaderState::ComputeFormationFollowerEnvelope(FormationFollowerEnv
                 blend = 0.0;
         }
 
-        // Speed - Blend*Speed, rounded, then floored at s_LeaderMinSpeedFraction of the speed,
-        // or the full speed for a leader that does not wait (rounded target against the
-        // unrounded floor).
         float targetSpeed = (float)((double)minFollowerSpeed -
                                                blend * minFollowerSpeed);
         double const speedFloor = s_LeaderWaitsForEscorts
@@ -404,25 +340,22 @@ bool FormationLeaderState::ComputeFormationFollowerEnvelope(FormationFollowerEnv
         out->Throttle =
             Behavior_GetProjectedThrottle(sys->OwnerObject(), targetSpeed, thrustType);
 
-        // The first compare uses the unrounded angle, the second the rounded copy.
         double const angleExact = X87Acos((double)minAlignCos);
         float const angle = (float)angleExact;
 
-        // The constructor seeds them with 0.1f and 0.2f radians.
+        // In radians.
         float const narrowAngle = m_FormationNarrowAngle;
         float const wideAngle = m_FormationWideAngle;
 
         float angularTarget;
         if (angleExact < (double)narrowAngle)
         {
-            // The FLT_MAX sentinel: the clamp below turns it into "no angular limit".
+            // The slowest follower limits this below.
             angularTarget = FLT_MAX;
         }
         else if (angle < wideAngle)
         {
-            // Floored at s_LeaderMinSpeedFraction (half) of the minimum angular speed. With
-            // the constructor's 0.1/0.2 seeds the ramp peaks at exactly that half, so the whole
-            // band collapses to the floor; other seeds or fractions make the ramp live.
+            // With the default angles and fraction the result is always angularFloor.
             angularTarget = (float)(
                 ((double)wideAngle - angle) *
                 ((double)minFollowerAngularSpeed / wideAngle));
@@ -435,22 +368,17 @@ bool FormationLeaderState::ComputeFormationFollowerEnvelope(FormationFollowerEnv
             angularTarget = (float)((double)minFollowerAngularSpeed * WIDE_ANGLE_TURN_SCALE);
         }
 
-        // Clamp down to the slowest follower's turn rate.
         if (angularTarget > minFollowerAngularSpeed)
             angularTarget = minFollowerAngularSpeed;
         out->AngularSpeed = angularTarget;
     }
     else
     {
-        // Nothing to hold back for: the owner's own full speed and turn rate.
         out->Speed = Behavior_GetSpeed(sys->OwnerObject(), 1.0f, thrustType);
         out->Throttle = 1.0f;
-        // Both arguments 1.0f, unlike the in-loop (1.0f, 0.0f).
         out->AngularSpeed = Behavior_GetAngularSpeedXY(sys->OwnerObject(), 1.0f, 1.0f);
     }
 
-    // While cruising, or for a leader that does not wait, the flag keeps the 1 stored above.
-    // Otherwise it means "the formation is tight"; NaN in either test writes 0.
     if (!cruise && s_LeaderWaitsForEscorts)
         out->CruiseAllowed =
             (maxProjection < TIGHT_FOLLOWER_LAG && (double)minAlignCos > FORMATION_ALIGNED_COSINE) ? 1 : 0;
@@ -458,13 +386,6 @@ bool FormationLeaderState::ComputeFormationFollowerEnvelope(FormationFollowerEnv
     return true;
 }
 
-// ----------------------------------------------------------------------------
-// The two leader watchers. m_FormationLeaderWatcher watches the formation leader,
-// m_FollowLeaderWatcher the follow leader; the per-leader state bytes are dropped whenever
-// the watched leader changes identity.
-// ----------------------------------------------------------------------------
-
-// Clears the per-leader state bytes.
 void FormationLeaderState::ClearLeaderStateBytes()
 {
     m_OrderPending = 0;
@@ -482,12 +403,10 @@ void FormationLeaderState::SetFormationLeader(IObjRW* target)
 {
     if (target != nullptr)
     {
-        // Our own ship's id first, then target's.
         unsigned int const selfID = m_Owner->SelfTarget.Iface->GetID();
         if (target->GetID() == selfID)
             return;
 
-        // target's id first, then the watched leader's.
         if (IsWatcherLive(m_FormationLeaderWatcher))
         {
             unsigned int const targetID = target->GetID();
@@ -495,7 +414,6 @@ void FormationLeaderState::SetFormationLeader(IObjRW* target)
                 m_LeaderSuppressed = 0;
         }
 
-        // The watched leader's id first, then target's.
         bool sameLeader = false;
         if (IsWatcherLive(m_FormationLeaderWatcher))
         {
@@ -517,13 +435,12 @@ void FormationLeaderState::SetFormationLeader(IObjRW* target)
     m_FormationLeaderWatcher.Set(target);
 }
 
-// Following oneself clears the follow target. Forward the resulting target to the ship.
+// A ship that is told to follow itself stops following.
 // Retail: 0x062ec970
 void FormationLeaderState::SetFollowLeader(IObjRW* target)
 {
     if (target != nullptr)
     {
-        // target is our own ship: stop following.
         unsigned int const selfID = m_Owner->SelfTarget.Iface->GetID();
         if (target->GetID() == selfID)
         {
@@ -531,7 +448,6 @@ void FormationLeaderState::SetFollowLeader(IObjRW* target)
         }
         else
         {
-            // The watched leader's id first, then target's (both tests).
             if (IsWatcherLive(m_FollowLeaderWatcher))
             {
                 unsigned int const watchedID = WatchedObject(m_FollowLeaderWatcher)->GetID();
@@ -561,13 +477,12 @@ void FormationLeaderState::SetFollowLeader(IObjRW* target)
         m_FollowLeaderWatcher.Set(nullptr);
     }
 
-    // Hands the follow leader on to the owning ship's IObjAffect::SetFollowLeader.
     IObjRW* const followLeader = WatchedObject(m_FollowLeaderWatcher);
     IObjRW* const ownerObj = m_Owner->OwnerObject();
     static_cast<IObjAffect*>(ownerObj)->SetFollowLeader(followLeader);
 }
 
-// Refresh the formation leader and announce an unexpected loss unless a release or jump explains it.
+// Reports the loss of the leader, unless the ship has asked to leave or the leader has jumped.
 // Retail: 0x062ec6b0
 void FormationLeaderState::SyncFormationLeader()
 {
@@ -580,7 +495,6 @@ void FormationLeaderState::SyncFormationLeader()
 
         if (formationLeader != nullptr)
         {
-            // Our own ship's id first, then the leader's.
             unsigned int const selfID = m_Owner->SelfTarget.Iface->GetID();
             bool const leaderIsSelf = formationLeader->GetID() == selfID;
 
@@ -589,8 +503,6 @@ void FormationLeaderState::SyncFormationLeader()
                 SetFormationLeader(formationLeader);
                 m_LeaderHasForcedOrder = 0;
 
-                // The CEqObj cast is null when the class mask misses; GetBehaviorInterface is
-                // called on it regardless.
                 CObject const* const leaderObj = formationLeader->Cobject();
                 CEqObj* const leaderEq = ObjectCast<CEqObj>(const_cast<CObject*>(leaderObj), CObject::CLASS_EQ_OBJ);
 
@@ -608,7 +520,6 @@ void FormationLeaderState::SyncFormationLeader()
                 return;
             }
 
-            // IsDying is asked again (a second call on the dying path).
             if (formationLeader->IsDying())
             {
                 IObjRW* const ship = m_Owner->OwnerObject();
@@ -631,11 +542,6 @@ void FormationLeaderState::SyncFormationLeader()
     m_ReleaseRequested = 0;
 }
 
-// ----------------------------------------------------------------------------
-// FormationLeaderState accessors.
-// ----------------------------------------------------------------------------
-
-// The flag is stored as given, not derived from the value.
 // Retail: 0x062ec590
 void FormationLeaderState::SetLeaderDockTargetID(unsigned int value, unsigned char flag)
 {
@@ -686,7 +592,6 @@ void FormationLeaderState::SetLeaderExitGateID(unsigned int value)
     m_LeaderExitGateIDValid = 1;
 }
 
-// The getter half of SetLeaderExitGateID.
 // Retail: 0x062ec680
 bool FormationLeaderState::TryGetLeaderExitGateID(unsigned int* out) const
 {
@@ -695,7 +600,6 @@ bool FormationLeaderState::TryGetLeaderExitGateID(unsigned int* out) const
     return m_LeaderExitGateIDValid != 0;
 }
 
-// Only NPCs get a timed exit maneuver while breaking formation.
 // Retail: 0x062ecc00
 bool FormationLeaderState::IsWithinFormationExitTime() const
 {
@@ -704,12 +608,11 @@ bool FormationLeaderState::IsWithinFormationExitTime() const
         return false;
     if (m_BreakingFormation == 0)
         return false;
-    // Strictly less (unordered is false).
     return m_BreakFormationTimer < sys->PersonalityData.FormationParams.FormationExitMaxTime;
 }
 
-// Forced attack formation takes precedence during its active phase, except when the leader
-// is in the Face behavior. A ship already breaking formation gets time to finish its exit.
+// True in the active phase of a forced attack formation, unless the leader is in the Face behavior,
+// and while a ship that leaves the formation still has time for that.
 // Retail: 0x062ecb20
 bool FormationLeaderState::FollowerDirectiveGateA() const
 {
@@ -718,10 +621,8 @@ bool FormationLeaderState::FollowerDirectiveGateA() const
         return false;
     if (sys->PersonalityData.JobParams.ForceAttackFormation == 0)
         return false;
-    // The same gate byte GetCurrentLeader reads.
     if (m_LeaderSuppressed != 0)
         return false;
-    // The formation leader watcher's object.
     IObjRW* const watched = WatchedObject(m_FormationLeaderWatcher);
     if (watched == nullptr)
         return false;
@@ -729,29 +630,23 @@ bool FormationLeaderState::FollowerDirectiveGateA() const
     if (m_BreakingFormation == 0 && m_ForceAttackFormation != 0)
     {
         IBehaviorManager* const mgr = GetBehaviorManager(watched);
-        // The leader's current behavior.
         if (mgr != nullptr && mgr->GetCurrentBehaviorIndex() == BEHAVIOR_FACE)
             return false;
-        // Strictly greater or unordered is false.
         return m_ForceAttackCycleTimer <= sys->PersonalityData.FormationParams.ForceAttackFormationActiveTime;
     }
 
-    // Sys->Owner (the IBehaviorManager).
     if (sys->Owner->GetCurrentBehaviorIndex() != BEHAVIOR_FORMATION)
         return false;
     if (sys->SelfTarget.Iface->IsPlayer())
         return false;
     if (m_BreakingFormation == 0)
         return false;
-    // Same test as IsWithinFormationExitTime.
     return m_BreakFormationTimer < sys->PersonalityData.FormationParams.FormationExitMaxTime;
 }
 
 // Helpers local to this file.
 namespace
 {
-    // The formation leader of the ship the record belongs to: GetFormationLeader on
-    // SystemManager::Watcher's object into a zeroed local.
     IObjRW* FormationLeaderOfRecordOwner(SystemManager* sys)
     {
         IObjRW* const self = sys->OwnerObject();
@@ -768,7 +663,6 @@ void FormationLeaderState::NotifyLeaderBreakApart(float delay)
     if (leader == nullptr)
         return;
     m_Owner->Owner->QueueNotification(leader, FORMATION_NOTIFY_CLEAR_ATTACK, 0.0f);
-    // The second notification needs delay > 0 (unordered skips).
     if (delay > 0.0f)
         m_Owner->Owner->QueueNotification(leader, FORMATION_NOTIFY_SET_ATTACK, delay);
 }
@@ -788,7 +682,6 @@ void FormationLeaderState::SetForceAttackFormation(unsigned char value)
     m_ForceAttackFormation = value;
 }
 
-// The follow leader as an IObjRW, or null while m_LeaderSuppressed is set.
 // Retail: 0x062ecad0
 IObjRW* FormationLeaderState::GetFollowLeader() const
 {
@@ -797,8 +690,7 @@ IObjRW* FormationLeaderState::GetFollowLeader() const
     return WatchedObject(m_FollowLeaderWatcher);
 }
 
-// Asks the record owner's ship to cancel its formation request (REQUEST_EVENT_FORMATION,
-// own id, -1). With no watched ship nothing is asked and the result is 0.
+// Asks for the end of the formation.
 // Retail: 0x062ecd30
 int FormationLeaderState::RequestRelease()
 {
@@ -811,7 +703,6 @@ int FormationLeaderState::RequestRelease()
     return ObjAffectOf(self)->RequestCancel(REQUEST_EVENT_FORMATION, &id, -1);
 }
 
-// The formation leader, or null while m_LeaderSuppressed is set.
 // Retail: 0x062ecab0
 IObjRW* FormationLeaderState::GetFormationLeader() const
 {
@@ -820,11 +711,6 @@ IObjRW* FormationLeaderState::GetFormationLeader() const
     return WatchedObject(m_FormationLeaderWatcher);
 }
 
-// GetFormationFollowers fills m_FollowerScratch (at most AI_FORMATION_FOLLOWER_CAPACITY
-// entries).
-//
-// The count guard rejects only an exactly-zero count and the loop compares unsigned, so the
-// count is unsigned.
 // Retail: 0x062ec520
 bool FormationLeaderState::IsIDAmongOwnerFormationFollowers(unsigned wantedID)
 {

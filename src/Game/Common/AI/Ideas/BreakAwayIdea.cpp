@@ -1,8 +1,6 @@
-// CBreakAwayIdea: the break-away manoeuvre; the ship breaks off its line by outrunning, sliding
-// sideways or reversing, in a direction drawn from weighted choices.
+// A ship breaks away from another one: straight on, to the side or backwards.
 //
-// The class is declared in BreakAwayIdea.h. m_BreakStyle selects the manoeuvre and the
-// DirectionPicker picks the direction; CEvadeBehavior and CBuzzBehavior embed it.
+// Declared in BreakAwayIdea.h.
 //
 // Retail: Common.dll, class BreakAwayIdea.
 
@@ -24,16 +22,13 @@
 // Constants local to this file.
 namespace
 {
-    // m_IntervalElapsed after the constructor and Commit: beyond any interval, so that the
-    // next tick draws a direction.
+    // In seconds. Longer than any interval, so that the next tick chooses a direction.
     constexpr float DRAW_AT_ONCE_ELAPSED = 100000.0f;
 
-    // The reference angle of the turn limit in BREAK_STYLE_SIDEWAYS.
+    // In radians.
     constexpr float SIDEWAYS_REFERENCE_ANGLE = 1.0f;
 
-    // EvaluateBreakAwayClearance's heading cones: the watched object is almost exactly dead
-    // astern (a half-angle of about 179.2 degrees), and astern (about 135 degrees; not quite
-    // -sqrt(2)/2).
+    // About 179.2 and 135 degrees from the forward direction.
     constexpr float NEARLY_ASTERN_COSINE = -0.9999f;
     constexpr float ASTERN_COSINE = -0.707f;
 } // namespace
@@ -41,12 +36,6 @@ namespace
 // Helpers local to this file.
 namespace
 {
-    // The four direction arms of CBreakAwayIdea::DrawBreakFrame rotate each row of m_BreakFrame in
-    // one component pair by +/-2*pi/3. Both outputs use the old values of both operands,
-    // hence the locals. Cosine, sine and the products stay in double, as x87 keeps them;
-    // only the two stores per row round to float.
-
-    // DODGE_DIR_LEFT / DODGE_DIR_RIGHT: x' = x*cos - sin*z, z' = cos*z + x*sin.
     void RotateFrameRowsXZ(Matrix& m, double angle)
     {
         double const cos = X87Cos(angle);
@@ -60,7 +49,6 @@ namespace
         }
     }
 
-    // DODGE_DIR_UP / DODGE_DIR_DOWN: y' = y*cos + sin*z, z' = cos*z - y*sin.
     void RotateFrameRowsYZ(Matrix& m, double angle)
     {
         double const cos = X87Cos(angle);
@@ -75,10 +63,6 @@ namespace
     }
 } // namespace
 
-// ----------------------------------------------------------------------------
-// CBreakAwayIdea
-// ----------------------------------------------------------------------------
-
 // Retail: 0x062d8970
 CBreakAwayIdea::CBreakAwayIdea()
     : CBaseIdea()
@@ -92,7 +76,6 @@ CBreakAwayIdea::CBreakAwayIdea()
     , m_ReverseDistance(100.0f)
     , m_ReverseHoldTime(6.0f)
     , m_Reversing(false)
-    // Update's first direction draw fills it before any read.
     , m_BreakFrame(0.0f, 0.0f, 0.0f,
               0.0f, 0.0f, 0.0f,
               0.0f, 0.0f, 0.0f)
@@ -103,7 +86,7 @@ CBreakAwayIdea::CBreakAwayIdea()
     , m_TurnThrottle(1.0f)
     , m_RollThrottle(1.0f)
 {
-    m_Picker.AlongWatchedHeading = true;   // CDodgeIdea's picker starts with it clear
+    m_Picker.AlongWatchedHeading = true;
 }
 
 void CBreakAwayIdea::ApplyZoneAvoidance(IBehaviorManager* manager, Vector const& probeDir)
@@ -127,7 +110,6 @@ void CBreakAwayIdea::ApplyZoneAvoidance(IBehaviorManager* manager, Vector const&
         ComputeBankedSteeringFrame(&m_Handle->SelfTarget, up, spread, axisThrottle, BANK_VECTOR_WORLD);
         command = axisThrottle;
     }
-    // Otherwise the axis throttle is zero, not the unbanked throttle.
 
     m_Handle->Thrust.SetAxisThrottle(command);
     m_Handle->Thrust.SetThrottle(1.0f, THROTTLE_MODE_ENGINE);
@@ -135,8 +117,6 @@ void CBreakAwayIdea::ApplyZoneAvoidance(IBehaviorManager* manager, Vector const&
 
 void CBreakAwayIdea::DrawBreakFrame()
 {
-    // m_BreakFrame = a basis facing away from the ship's heading, with world up as the
-    // hint. The ship's transform is read twice.
     Vector const worldUp{ 0.0f, 1.0f, 0.0f };
     Vector backward;
     Vector const col2 = MatrixColumn2(m_Handle->SelfTarget.Iface->GetTransform().rotation);
@@ -170,7 +150,6 @@ void CBreakAwayIdea::DrawBreakFrame()
 
 int CBreakAwayIdea::UpdateReverseBreak(float deltaTime)
 {
-    // NaN counts as not less.
     if (!(m_AttemptReverseElapsed < m_AttemptReverseTime))
     {
         m_AttemptReverseElapsed = 0.0f;
@@ -183,7 +162,6 @@ int CBreakAwayIdea::UpdateReverseBreak(float deltaTime)
 
     if (reverseStatus == REVERSE_IN_PROGRESS)
     {
-        // Unrounded sum compared; not greater (or NaN) keeps waiting.
         double const waited = (double)deltaTime + m_ReverseHoldElapsed;
         m_ReverseHoldElapsed = (float)waited;
         if (!(waited > m_ReverseHoldTime))
@@ -209,7 +187,6 @@ int CBreakAwayIdea::UpdateSidewaysBreak(IBehaviorManager* manager, float deltaTi
 {
     m_Handle->Thrust.SetThrottle(m_Throttle, THROTTLE_MODE_ENGINE);
 
-    // The default aim is the reversed heading of m_Object, not of the ship's interface.
     Vector aim{ 0.0f, 0.0f, 0.0f };
     {
         Vector const col2 = MatrixColumn2(ObjInspectOf(m_Object)->GetTransform().rotation);
@@ -218,8 +195,6 @@ int CBreakAwayIdea::UpdateSidewaysBreak(IBehaviorManager* manager, float deltaTi
         aim.z = -col2.z;
     }
 
-    // m_Picker.AlongWatchedHeading picks the sign: set (as the constructor leaves it)
-    // negates the watched heading, clear (after SetWatchObject) keeps it.
     IObjRW* const watched = WatchedObject(m_Picker.Watcher);
     if (watched != nullptr)
     {
@@ -236,8 +211,6 @@ int CBreakAwayIdea::UpdateSidewaysBreak(IBehaviorManager* manager, float deltaTi
         }
     }
 
-    // Dot product summed x, z, y in double; compared against 0, NaN counts as not
-    // greater.
     Vector ownerBack;
     {
         Vector const col2 = MatrixColumn2(m_Handle->SelfTarget.Iface->GetTransform().rotation);
@@ -248,7 +221,6 @@ int CBreakAwayIdea::UpdateSidewaysBreak(IBehaviorManager* manager, float deltaTi
 
     if (facing > 0.0)
     {
-        // No angle out here, unlike the avoid path.
         Vector command = TurnHelper::GetAngularThrottle(
             m_Handle->SelfTarget.Iface->GetTransform().rotation, m_BreakFrame, nullptr);
 
@@ -269,18 +241,14 @@ int CBreakAwayIdea::UpdateSidewaysBreak(IBehaviorManager* manager, float deltaTi
         return IDEA_RESULT_RUNNING;
     }
 
-    // No steering: drive forward at m_RollThrottle along the ship's frame.
     Vector drive = RotateVector(m_Handle->SelfTarget.Iface->GetTransform().rotation, Vector{ 0.0f, 0.0f, m_RollThrottle });
     m_Handle->Thrust.SetAxisThrottle(drive);
 
-    // Unrounded sum compared; less or NaN skips.
     double const elapsed = (double)deltaTime + m_AfterburnerElapsed;
     m_AfterburnerElapsed = (float)elapsed;
     if (elapsed >= m_AfterburnerDelay)
         m_Handle->Thrust.SetThrustersActive(true);
 
-    // Unlike the BREAK_STYLE_OUTRUN arm, this one does not test the watched object for
-    // null before the range test.
     IObjRW* const rangeTarget = WatchedObject(m_Picker.Watcher);
     if (IsWithinInterceptRangeOfIface(&m_Handle->SelfTarget, rangeTarget, m_BreakAwayRange))
         return IDEA_RESULT_RUNNING;
@@ -289,14 +257,11 @@ int CBreakAwayIdea::UpdateSidewaysBreak(IBehaviorManager* manager, float deltaTi
 
 int CBreakAwayIdea::UpdateOutrunBreak(float deltaTime)
 {
-    // BREAK_STYLE_OUTRUN: the same forward drive as the end of the sideways arm, plus the
-    // null test of the watched object that arm lacks.
     Vector drive = RotateVector(m_Handle->SelfTarget.Iface->GetTransform().rotation, Vector{ 0.0f, 0.0f, m_RollThrottle });
 
     m_Handle->Thrust.SetAxisThrottle(drive);
     m_Handle->Thrust.SetThrottle(m_Throttle, THROTTLE_MODE_ENGINE);
 
-    // Unrounded sum compared; less or NaN skips.
     double const elapsed = (double)deltaTime + m_AfterburnerElapsed;
     m_AfterburnerElapsed = (float)elapsed;
     if (elapsed >= m_AfterburnerDelay)
@@ -310,19 +275,15 @@ int CBreakAwayIdea::UpdateOutrunBreak(float deltaTime)
     return IDEA_RESULT_DONE;
 }
 
-// Zone avoidance takes the whole tick. Otherwise draw the sideways frame on schedule
-// even when the current break style ignores it.
+// A zone to avoid comes before the maneuver.
 // Retail: 0x062d8a50
 int CBreakAwayIdea::Update(float deltaTime)
 {
     if (m_Object == nullptr)
         return IDEA_RESULT_NO_TARGET;
 
-    // m_Handle and the ship's interface are read again at every use and never tested.
     IBehaviorManager* const manager = m_Context;
 
-    // Zone probe: a zero return means "avoid, go this way instead" and takes over the whole
-    // tick.
     Vector probeDir;
     if (manager->GetPathfind()->GetUserZoneApproachDirection(&probeDir) == 0)
     {
@@ -330,15 +291,11 @@ int CBreakAwayIdea::Update(float deltaTime)
         return IDEA_RESULT_RUNNING;
     }
 
-    // Direction draw: the unrounded sum is compared, a new direction is drawn on >= (NaN
-    // skips). m_IntervalElapsed starts at DRAW_AT_ONCE_ELAPSED, so the first tick always
-    // draws; Commit re-arms that.
     double const rerollClock = (double)deltaTime + m_IntervalElapsed;
     m_IntervalElapsed = (float)rerollClock;
     if (rerollClock >= m_IntervalTime)
         DrawBreakFrame();
 
-    // Three styles; any other returns IDEA_RESULT_RUNNING.
     if (m_BreakStyle == BREAK_STYLE_REVERSE)
         return UpdateReverseBreak(deltaTime);
     if (m_BreakStyle == BREAK_STYLE_SIDEWAYS)
@@ -348,7 +305,6 @@ int CBreakAwayIdea::Update(float deltaTime)
     return IDEA_RESULT_RUNNING;
 }
 
-// Once reverse thrust starts, skip the initial range and heading checks until clear.
 // Retail: 0x062d9220
 int CBreakAwayIdea::EvaluateBreakAwayClearance()
 {
@@ -358,7 +314,6 @@ int CBreakAwayIdea::EvaluateBreakAwayClearance()
         return REVERSE_NOT_READY;
     }
 
-    // Only tested while m_Reversing is clear.
     bool nearlyAstern = false;
     if (!m_Reversing)
     {
@@ -370,16 +325,13 @@ int CBreakAwayIdea::EvaluateBreakAwayClearance()
         m_Handle->Thrust.SetNudgeDirection(nudge);
     }
 
-    // Always runs, m_Reversing or not.
     Vector zeroVector{ 0.0f, 0.0f, 0.0f };
     m_Handle->Thrust.SetAxisThrottle(zeroVector);
 
-    // The double result stays unrounded until the compare below.
     double const clearance = GetInterceptClearanceOfIface(&m_Handle->SelfTarget, watched);
 
     if (!m_Reversing)
     {
-        // NaN counts as not less.
         if (!(clearance < m_ReverseDistance))
             return REVERSE_NOT_READY;
 
@@ -389,19 +341,17 @@ int CBreakAwayIdea::EvaluateBreakAwayClearance()
         if (!astern || nearlyAstern)
             return REVERSE_NOT_READY;
     }
-    // Once m_Reversing is set, the clearance is computed and not used.
 
     m_Reversing = true;
     m_Handle->Thrust.SetThrottle(-1.0f, THROTTLE_MODE_ENGINE);
 
-    // The watched object is read again rather than reused.
     IObjRW* const target = WatchedObject(m_Picker.Watcher);
     if (target == nullptr)
     {
         return REVERSE_IN_PROGRESS;
     }
 
-    // A cosine threshold of 0: the ship is past the target's beam.
+    // The ship is behind the other one now.
     if (!IsAlignedAndOutsideHeadingCone(&m_Handle->SelfTarget, target, 0.0f))
     {
         return REVERSE_IN_PROGRESS;
@@ -411,7 +361,6 @@ int CBreakAwayIdea::EvaluateBreakAwayClearance()
     return REVERSE_CLEAR;
 }
 
-// BaseWatcher::Set skips the store when the object is already watched.
 // Retail: 0x062d9450
 void CBreakAwayIdea::SetWatchObject(IObjRW const* object)
 {
@@ -419,7 +368,6 @@ void CBreakAwayIdea::SetWatchObject(IObjRW const* object)
     m_Picker.AlongWatchedHeading = false;
 }
 
-// Restart the direction and afterburner timers. Leave the player's thrusters alone.
 // Retail: 0x062d93e0
 void CBreakAwayIdea::Commit()
 {
@@ -429,7 +377,7 @@ void CBreakAwayIdea::Commit()
     Vector zeroVector{ 0.0f, 0.0f, 0.0f };
     m_Handle->Thrust.SetAxisThrottle(zeroVector);
 
-    // Not on the player's own ship. Neither m_Handle nor the ship's interface is tested.
+    // A player keeps his afterburner.
     if (!m_Handle->SelfTarget.Iface->IsPlayer())
     {
         m_Handle->Thrust.SetThrustersActive(false);

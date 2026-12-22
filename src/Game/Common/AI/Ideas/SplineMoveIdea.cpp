@@ -1,8 +1,6 @@
-// CSplineMoveIdea: flies the ship along a Catmull-Rom spline, with an embedded CMoveIdea and
-// CFaceIdea doing the steering.
+// A ship flies along a spline.
 //
-// The class is declared in SplineMoveIdea.h; CGotoBehavior and CDockBehavior embed one for trade
-// lanes and other spline approaches.
+// Declared in SplineMoveIdea.h.
 //
 // Retail: Common.dll, class SplineMoveIdea.
 
@@ -26,27 +24,20 @@ using namespace CmnAiSteer;
 // Constants local to this file.
 namespace
 {
-    // Below this speed the ship looks ahead along its heading instead of its velocity.
+    // In m/s. A slower ship looks along its forward direction.
     constexpr double STOPPED_SPEED = 1.0;
 
-    // The look-ahead samples the spline one ship radius plus this beyond the projected point,
-    // in wide mode and otherwise.
+    // In metres.
     constexpr float WIDE_LOOKAHEAD_MARGIN = 200.0f;
     constexpr float LOOKAHEAD_MARGIN = 50.0f;
 
-    // A look-ahead delta shorter than this keeps the full coasting distance.
     constexpr float MIN_LOOKAHEAD_DELTA = 0.9999f;
 
-    // The least part of the coasting distance the throttle is computed for.
     constexpr float MIN_COAST_SCALE = 0.1f;
 
-    // The end probe lies this much farther back from P2 than the arrival range.
+    // In metres.
     constexpr float END_PROBE_MARGIN = 1.0f;
 } // namespace
-
-// ----------------------------------------------------------------------------
-// CSplineMoveIdea
-// ----------------------------------------------------------------------------
 
 // Retail: 0x062d9bf0
 CSplineMoveIdea::CSplineMoveIdea()
@@ -66,7 +57,6 @@ CSplineMoveIdea::CSplineMoveIdea()
 {
 }
 
-// All three pointers go to both embedded ideas.
 // Retail: 0x062d9c80
 bool CSplineMoveIdea::SetContext(IObjRW* object, SystemManager* handle, IBehaviorManager* context)
 {
@@ -90,7 +80,6 @@ bool CSplineMoveIdea::SetContext(IObjRW* object, SystemManager* handle, IBehavio
     return true;
 }
 
-// Release both steering ideas and restart the next spline search at the segment start.
 // Retail: 0x062da310
 void CSplineMoveIdea::Commit()
 {
@@ -111,7 +100,6 @@ void CSplineMoveIdea::SetBankBlendCap(float value)
     m_BankBlendCap = value;
 }
 
-// No choice by mode: the thrust type is always THRUST_EQUIP_ENGINE.
 // Retail: 0x062da4e0
 void CSplineMoveIdea::SetThrottleScale(float value)
 {
@@ -127,12 +115,10 @@ void CSplineMoveIdea::SetStopStyle(int value)
 // Retail: 0x062da410
 void CSplineMoveIdea::SetWideMode(unsigned char value)
 {
-    m_WideMode = value; // the byte stored as given
+    m_WideMode = value;
     m_Move.SetMode(value != 0 ? MOVE_MODE_CRUISE : MOVE_MODE_ENGINE);
 }
 
-// Fly through the segment until Update reinstates the requested stop style. The ship's
-// coasting distance at full engine speed determines how far ahead to look.
 // Retail: 0x062da380
 void CSplineMoveIdea::SetSpline(ICRSplineSegment* newSpline)
 {
@@ -142,17 +128,14 @@ void CSplineMoveIdea::SetSpline(ICRSplineSegment* newSpline)
     m_Move.SetStopStyle(MOVE_STOP_FLY_THROUGH);
     m_Move.SetKillEngineOffBearing(0);
 
-    // The speed at full engine throttle.
     m_MaxSpeed = Behavior_GetSpeed(m_Object, 1.0f, THRUST_EQUIP_ENGINE);
 
-    // Takes the rounded result above.
     m_CoastDistance = Behavior_GetCoastDistance(m_Object, m_MaxSpeed);
 
     m_SplineLength = m_Spline->GetSplineLength();
 }
 
-// Drive toward P2 while steering toward a point farther along the spline. Once the
-// look-ahead reaches the end, face along the chord from P2 to P3.
+// The ship flies to P2 and points further along the spline.
 // Retail: 0x062d9d00
 int CSplineMoveIdea::Update(float deltaTime)
 {
@@ -161,8 +144,6 @@ int CSplineMoveIdea::Update(float deltaTime)
     if (m_Object == nullptr)
         return IDEA_RESULT_NO_TARGET;
 
-    // The formation leaders' envelope, zeroed first. Its Throttle is read twice: here and
-    // as the first cap at the end.
     FormationFollowerEnvelope envelope;
     envelope.Speed = 0.0f;
     envelope.Throttle = 0.0f;
@@ -173,13 +154,11 @@ int CSplineMoveIdea::Update(float deltaTime)
     AITarget* const self = &m_Handle->SelfTarget;
 
     self->RefreshPos();
-    // The centre is copied once; both GetTFromPoint and the look-ahead use the copy.
     Vector const shipPos = self->CachedPos;
 
     float const shipT = m_Spline->GetTFromPoint(shipPos, m_PersistedT, m_StepNumerator / m_SplineLength);
     m_PersistedT = shipT;
 
-    // Unrounded |v| against STOPPED_SPEED; not less (and NaN) normalises the velocity.
     Vector const velocity = m_Object->GetVelocity();
     double const speed = std::sqrt(((double)velocity.y * velocity.y + (double)velocity.z * velocity.z) +
                                    (double)velocity.x * velocity.x);
@@ -190,14 +169,13 @@ int CSplineMoveIdea::Update(float deltaTime)
     }
     else
     {
-        // Nearly stopped: use the heading, -(column 2).
         Vector const column2 = MatrixColumn2(self->Iface->GetTransform().rotation);
         travelDir.x = -column2.x;
         travelDir.y = -column2.y;
         travelDir.z = -column2.z;
     }
 
-    // Project from the ship's position. Round the coasting offset before adding it.
+    // The rounding of the offset before the sum reaches the physics.
     Vector const coastOffset{ travelDir.x * m_CoastDistance, travelDir.y * m_CoastDistance,
                               travelDir.z * m_CoastDistance };
     Vector const lookaheadPoint{ shipPos.x + coastOffset.x, shipPos.y + coastOffset.y,
@@ -208,7 +186,6 @@ int CSplineMoveIdea::Update(float deltaTime)
     bool const wide = m_WideMode;
     double throttle = 1.0f;
 
-    // Sample one ship radius plus the look-ahead bonus beyond the projected point.
     self->RefreshPos();
     float const lookaheadRadiusBonus = wide ? WIDE_LOOKAHEAD_MARGIN : LOOKAHEAD_MARGIN;
     float const farT = (float)(((double)self->CachedRadius + lookaheadRadiusBonus) /
@@ -218,20 +195,18 @@ int CSplineMoveIdea::Update(float deltaTime)
     if (!wide)
     {
         Vector const delta = Sub(farPoint, lookaheadPoint);
-        // Unrounded |delta| against MIN_LOOKAHEAD_DELTA; not less (and NaN) takes the dot arm.
         double const deltaLen = std::sqrt(((double)delta.y * delta.y + (double)delta.z * delta.z) +
                                           (double)delta.x * delta.x);
         double coastScale = 1.0f;
         if (!(deltaLen < MIN_LOOKAHEAD_DELTA))
         {
-            // Unrounded dot, floored at MIN_COAST_SCALE (NaN kept).
+            // Slower before a curve.
             Vector normDelta;
             VecNormalize3(&delta, &normDelta);
             double const dot = ClampedDot3(normDelta, travelDir);
             coastScale = (dot < MIN_COAST_SCALE) ? (double)MIN_COAST_SCALE : dot;
         }
 
-        // The speed that coasts the scaled distance, then the engine throttle for it.
         IObjInspect const* const inspect = m_Object;
         float const coastSpeed = Behavior_GetInitialSpeedToCoastDistance(
             inspect, (float)(coastScale * m_CoastDistance));
@@ -239,11 +214,9 @@ int CSplineMoveIdea::Update(float deltaTime)
     }
     else
     {
-        // CMoveIdea::SetMode(MOVE_MODE_CRUISE) written out.
         m_Move.EnterCruiseMode();
     }
 
-    // The formation cap replaces a NaN throttle. The second cap leaves a NaN alone.
     if (!(throttle < envelope.Throttle))
         throttle = envelope.Throttle;
     if (throttle > m_BankBlendCap)
@@ -259,7 +232,7 @@ int CSplineMoveIdea::Update(float deltaTime)
 
     int const moveResult = m_Move.Update(deltaTime);
 
-    // At or beyond the segment end (also for NaN), face along the outgoing chord.
+    // After the end the ship points from P2 to P3.
     if (!((double)lookaheadT < 1.0))
     {
         Vector const chord{ m_Spline->P3.x - m_Spline->P2.x, m_Spline->P3.y - m_Spline->P2.y, m_Spline->P3.z - m_Spline->P2.z };
@@ -271,12 +244,10 @@ int CSplineMoveIdea::Update(float deltaTime)
     }
     (void)m_Face.Update(deltaTime);
 
-    // Test the point behind P2 on arrival or once the ship is past the end of the segment.
     if (moveResult != IDEA_RESULT_DONE && !((double)shipT > 1.0))
         return IDEA_RESULT_RUNNING;
 
-    // probePos = P2 + normalize(P3 - P2) * s, s = -m_ExtrapolateBase - END_PROBE_MARGIN
-    // unrounded; the x and y products round before their adds, z's does not.
+    // A point just before P2. The rounding of x and y before the sum reaches the physics.
     Vector const chord{ m_Spline->P3.x - m_Spline->P2.x, m_Spline->P3.y - m_Spline->P2.y, m_Spline->P3.z - m_Spline->P2.z };
     Vector chordDir;
     VecNormalize3(&chord, &chordDir);

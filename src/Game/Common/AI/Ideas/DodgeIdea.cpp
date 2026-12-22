@@ -1,8 +1,6 @@
-// CDodgeIdea: a dodging manoeuvre that jinks the ship in a weighted random direction at random
-// intervals and distances.
+// A ship dodges in a new direction after each interval.
 //
-// The class is declared in DodgeIdea.h. Its DirectionPicker chooses the direction;
-// CEvadeBehavior and CBuzzBehavior embed it.
+// Declared in DodgeIdea.h.
 //
 // Retail: Common.dll, class DodgeIdea.
 
@@ -27,32 +25,23 @@ using namespace CmnAiSteer;
 // Constants local to this file.
 namespace
 {
-    // The spread of a dodge away from the user zone's approach direction.
+    // In radians.
     constexpr float AVOIDANCE_SPREAD_ANGLE = PI_FLOAT / 16.0f;
 
-    // The player's DODGE_STYLE_WAGGLE_RANDOM frame is built around the preferred forward
-    // unless the forward is within this cosine of the world up.
     constexpr float PERPENDICULAR_FRAME_DOT_LIMIT = 0.999f;
 
-    // A new slide direction closer than this cosine to the last one is reversed.
+    // Two slides after each other go in different directions.
     constexpr float SLIDE_REPEAT_COSINE = 0.7f;
 
-    // The band around the desired clearance in which the ship matches the watched object's
-    // speed, and the least speed it follows at.
+    // In metres and m/s.
     constexpr double DODGE_CLEARANCE_TOLERANCE = 5.0;
     constexpr float MIN_CHASE_SPEED = 50.0f;
 
-    // The reference angle of the turn limit in the waggle and slide styles.
+    // In radians.
     constexpr float DODGE_REFERENCE_ANGLE = PI_FLOAT / 8.0f;
 
-    // A slide direction within this cosine of the ship's forward axis slides to the right
-    // instead.
     constexpr float SLIDE_PARALLEL_COSINE = 0.9999f;
 } // namespace
-
-// ----------------------------------------------------------------------------
-// CDodgeIdea
-// ----------------------------------------------------------------------------
 
 // Retail: 0x062d77d0
 CDodgeIdea::CDodgeIdea()
@@ -83,7 +72,6 @@ CDodgeIdea::CDodgeIdea()
     , m_DamageAfterburner(false)
     , m_ChaseSpeedScale(1.0f)
 {
-    // The picker starts as CBreakAwayIdea's does, but with AlongWatchedHeading clear.
     m_Picker.AlongWatchedHeading = false;
 }
 
@@ -94,7 +82,6 @@ void CDodgeIdea::SetPreferredForward(Vector const& value)
     m_HasPreferredForward = true;
 }
 
-// Clear the steering controls and force a fresh draw on the next tick.
 // Retail: 0x062d8830
 void CDodgeIdea::Commit()
 {
@@ -112,11 +99,7 @@ void CDodgeIdea::Commit()
 // Helpers local to this file.
 namespace
 {
-    // The in-place row rotations DODGE_STYLE_WAGGLE composes. Cosine and sine come in as
-    // double, as x87 keeps them, except that the negated-angle arms pass a cosine rounded to
-    // float. The old x or y is kept in double, z is read from the matrix again, and each result
-    // rounds to float:
-    //   X' = X*C - S*Z,  Z' = C*Z + X*S
+    // c and s are the cosine and the sine of the angle.
     void RotateFrameXZ(Matrix& m, double c, double s)
     {
         for (int row = 0; row < 3; ++row)
@@ -127,7 +110,6 @@ namespace
         }
     }
 
-    //   Y' = S*Z + Y*C,  Z' = C*Z - Y*S
     void RotateFrameYZ(Matrix& m, double c, double s)
     {
         for (int row = 0; row < 3; ++row)
@@ -141,7 +123,6 @@ namespace
 
 void CDodgeIdea::DrawWaggleFrame(SystemManager* sys)
 {
-    // Two draws, each rounded once.
     float const coneAngle = (float)(
         (1.0 - ((double)rand() * m_ConeAngleVariancePercent) * (1.0 / 32768.0)) * m_ConeAngle);
     double const axisDraw = (double)rand() * (1.0 / 32768.0);
@@ -162,13 +143,13 @@ void CDodgeIdea::DrawWaggleFrame(SystemManager* sys)
 
     switch (GenericWeightedPick(m_Picker))
     {
-    case DODGE_DIR_LEFT:   // XZ by coneAngle, then YZ by axisAngle
+    case DODGE_DIR_LEFT:
         RotateFrameXZ(m_WorkingFrame, X87Cos((double)coneAngle),
                       X87Sin((double)coneAngle));
         RotateFrameYZ(m_WorkingFrame, X87Cos((double)axisAngle),
                       X87Sin((double)axisAngle));
         break;
-    case DODGE_DIR_RIGHT:   // XZ by -coneAngle, cosine rounded to float
+    case DODGE_DIR_RIGHT:
     {
         double const neg = -(double)coneAngle;
         float const cosNeg = X87CosF(neg);
@@ -177,13 +158,13 @@ void CDodgeIdea::DrawWaggleFrame(SystemManager* sys)
                       X87Sin((double)axisAngle));
         break;
     }
-    case DODGE_DIR_UP:   // YZ by coneAngle, then XZ by axisAngle
+    case DODGE_DIR_UP:
         RotateFrameYZ(m_WorkingFrame, X87Cos((double)coneAngle),
                       X87Sin((double)coneAngle));
         RotateFrameXZ(m_WorkingFrame, X87Cos((double)axisAngle),
                       X87Sin((double)axisAngle));
         break;
-    case DODGE_DIR_DOWN:   // YZ by -coneAngle, cosine rounded to float
+    case DODGE_DIR_DOWN:
     {
         double const neg = -(double)coneAngle;
         float const cosNeg = X87CosF(neg);
@@ -209,9 +190,6 @@ void CDodgeIdea::DrawRandomWaggleFrame(SystemManager* sys)
     }
     else
     {
-        // A watched object replaces minus column 2 with its negated heading
-        // (GetNegatedIfaceDirection), copied with AlongWatchedHeading set, negated
-        // with it clear.
         Matrix const& current = *IfaceOrientation(sys);
         Vector forward{ -current.e[0][2], -current.e[1][2], -current.e[2][2] };
         IObjRW* const watched = WatchedObject(m_Picker.Watcher);
@@ -233,8 +211,6 @@ void CDodgeIdea::DrawRandomWaggleFrame(SystemManager* sys)
         return;
     }
 
-    // Player ship: spread the perpendicular frame with bank 0 when both tests
-    // pass, else the ship's orientation read again with m_RollAngle.
     Matrix perpendicular;
     if (sys->Thrust.CheckSteeringGate() &&
         BuildPerpendicularFrame(m_PreferredForward, &perpendicular,
@@ -248,7 +224,6 @@ void CDodgeIdea::DrawRandomWaggleFrame(SystemManager* sys)
 
 void CDodgeIdea::DrawNextManeuver(SystemManager* sys, PathfindManager* pathfind)
 {
-    // A draw in [0, 1); the interval rounds once.
     double const intervalDraw = (double)rand() * (1.0 / 32768.0);
     m_IntervalTimeLeft = (float)((double)m_IntervalTime -
                                  ((double)m_IntervalTimeVariancePercent * m_IntervalTime) * intervalDraw);
@@ -258,8 +233,6 @@ void CDodgeIdea::DrawNextManeuver(SystemManager* sys, PathfindManager* pathfind)
     Vector probeDirection{};
     if (pathfind->GetUserZoneApproachDirection(&probeDirection) == 0)
     {
-        // Avoidance: spread a basis down the probe direction by AVOIDANCE_SPREAD_ANGLE,
-        // then skip the style switch.
         Matrix basis;
         BuildOrientationBasis(basis, *IfaceOrientation(sys), probeDirection, nullptr);
         BuildRandomSpreadFrame(m_WorkingFrame, basis, AVOIDANCE_SPREAD_ANGLE, 0.0f);
@@ -280,8 +253,6 @@ void CDodgeIdea::DrawNextManeuver(SystemManager* sys, PathfindManager* pathfind)
 
     case DODGE_STYLE_SLIDE:
     {
-        // Dot summed z, y, x in double against SLIDE_REPEAT_COSINE; less, equal or NaN
-        // keeps the draw, more takes its opposite.
         Vector const draw = RandomVector(1.0f);
         double const dot = ((double)draw.z * m_SlideDirection.z +
                             (double)draw.y * m_SlideDirection.y) +
@@ -305,8 +276,6 @@ void CDodgeIdea::DrawNextManeuver(SystemManager* sys, PathfindManager* pathfind)
 
 float CDodgeIdea::ComputeDodgeThrottle(SystemManager* sys)
 {
-    // With a watched object and a non-player ship, the clearance blend may replace
-    // the throttle.
     float throttleCommand = m_Throttle;
     IObjRW* const target = WatchedObject(m_Picker.Watcher);
     if (target != nullptr && !sys->SelfTarget.Iface->IsPlayer())
@@ -317,8 +286,6 @@ float CDodgeIdea::ComputeDodgeThrottle(SystemManager* sys)
             IObjInspect const* const selfIface = ObjInspectOf(m_Object);
             float targetSpeed = Behavior_GetSpeed(ObjInspectOf(target), 1.0f, THRUST_EQUIP_ENGINE);
 
-            // Match the target within DODGE_CLEARANCE_TOLERANCE of the desired clearance.
-            // Farther away, scale its speed. Closer in, use the ship's own speed.
             double const desiredClearance = (double)m_DodgeDistanceScale * m_DodgeDistance;
             if (desiredClearance + DODGE_CLEARANCE_TOLERANCE < (double)clearance)
                 targetSpeed = (float)((double)targetSpeed * m_ChaseSpeedScale);
@@ -332,7 +299,6 @@ float CDodgeIdea::ComputeDodgeThrottle(SystemManager* sys)
         }
     }
 
-    // Switch the thrusters off once when the afterburner damage timer expires.
     if (sys->Timers.IsAfterburnerDamageTimerActive())
     {
         m_DamageAfterburner = true;
@@ -380,15 +346,12 @@ void CDodgeIdea::ApplySlideSteering(SystemManager* sys, IBehaviorManager* manage
     if (pathfind->GetAvoidRecordKind() != AVOID_RECORD_NONE)
         return;
 
-    // Dot summed z, y, x in double; compared against SLIDE_PARALLEL_COSINE, NaN takes the
-    // else arm.
     Matrix const& current = *IfaceOrientation(sys);
     double const dot = ((double)current.e[2][2] * m_SlideDirection.z +
                         (double)current.e[1][2] * m_SlideDirection.y) +
                        (double)current.e[0][2] * m_SlideDirection.x;
     if (std::fabs(dot) < (double)SLIDE_PARALLEL_COSINE)
     {
-        // Cross product formed in double, each component rounded once.
         Matrix const& second = *IfaceOrientation(sys);
         double const cx = second.e[0][2];
         double const cy = second.e[1][2];
@@ -415,12 +378,9 @@ void CDodgeIdea::ApplySlideSteering(SystemManager* sys, IBehaviorManager* manage
     Matrix frame;
     SteeringFrameFromRelativeDir(frame, *IfaceOrientation(sys), negForward, upHint);
 
-    // No m_TurnThrottle scaling on this path.
     ApplyBankedStyleSteering(sys, manager, frame, false);
 }
 
-// Draw the next manoeuvre only when the interval expires. Apply steering, throttle
-// and damage reactions every tick, including ticks between draws.
 // Retail: 0x062d7950
 int CDodgeIdea::Update(float deltaTime)
 {
@@ -430,7 +390,6 @@ int CDodgeIdea::Update(float deltaTime)
     SystemManager* const sys = m_Handle;
     IBehaviorManager* const manager = m_Context;
 
-    // A new dodge is drawn only when the unrounded difference is <= 0 (NaN skips).
     double const timerLeft = (double)m_IntervalTimeLeft - (double)deltaTime;
     PathfindManager* const pathfind = manager->GetPathfind();
     m_IntervalTimeLeft = (float)timerLeft;

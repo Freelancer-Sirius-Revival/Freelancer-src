@@ -1,5 +1,4 @@
-// CBreakAwayIdea: the break-away manoeuvre (outrun, sideways or reverse, the BreakStyle values)
-// in a direction drawn by its DirectionPicker (Idea.h).
+// A ship breaks away from another one: straight on, to the side or backwards.
 //
 // Retail: Common.dll, class BreakAwayIdea.
 
@@ -9,41 +8,33 @@
 
 #include <cstddef>
 
-// CBreakAwayIdea::m_BreakStyle, named after the EvadeBreakStyleWeight* personality keys
-// CEvadeBehavior::OnEngage draws it from (see m_BreakStyle below).
+// The EvadeBreakStyleWeight keys of the personality have the same names.
 enum BreakStyle
 {
-    BREAK_STYLE_OUTRUN = 0,     // drives forward until out of range
+    BREAK_STYLE_OUTRUN = 0,     // straight on, until the other ship is far away
     BREAK_STYLE_SIDEWAYS = 1,
-    BREAK_STYLE_REVERSE = 2,    // runs the m_AttemptReverseTime / m_ReverseDistance checks
+    BREAK_STYLE_REVERSE = 2,    // backwards, until the other ship is ahead of this one
 };
 
-// Breaks the ship away from the watched object. CEvadeBehavior, CBuzzBehavior and
-// CBaseFollowerBehavior use one.
 class CBreakAwayIdea : public CBaseIdea  // retail: BreakAwayIdea
 {
 public:
     CBreakAwayIdea();
 
-    // Steers one tick of the manoeuvre m_BreakStyle selects. Returns IDEA_RESULT_NO_TARGET
-    // without an object, IDEA_RESULT_DONE once the break-away is over, else
-    // IDEA_RESULT_RUNNING.
+    // IDEA_RESULT_DONE at the end of the maneuver.
     int Update(float deltaTime) override;
 
-    // Returns a ReverseStatus for BREAK_STYLE_REVERSE.
+    // A ReverseStatus.
     int EvaluateBreakAwayClearance();
 
-    // Watches the object, or nothing for null, and clears AlongWatchedHeading, unlike the
-    // watch setters of CFaceIdea and CMoveIdea. CBuzzBehavior calls it.
+    // object can be null. Clears AlongWatchedHeading.
     void SetWatchObject(IObjRW const* object);
 
     short GetKind() const override { return 0x52; }
 
-    // Re-arms the direction draw, clears the afterburner time and the axis throttle, and
-    // switches the thrusters off unless the ship is the player's.
+    // The afterburner of a player stays as it is.
     void Commit() override;
 
-    // The setters below take the behavior's personality keys of the same name.
     void SetBreakStyle(int value) { m_BreakStyle = value; }
     void SetThrottle(float value) { m_Throttle = value; }
     void SetAttemptReverseTime(float value) { m_AttemptReverseTime = value; }
@@ -53,7 +44,6 @@ public:
     void SetTurnThrottle(float value) { m_TurnThrottle = value; }
     void SetRollThrottle(float value) { m_RollThrottle = value; }
 
-    // The picker's watcher, weights and watched object.
     void ClearWatcher() { m_Picker.Watcher.Set(nullptr); }
     void SetPickerWeights(float left, float right, float up, float down) { m_Picker.SetWeights(left, right, up, down); }
     void SetPickerWatchObject(IObjRW const* object) { m_Picker.SetWatchObject(object); }
@@ -69,51 +59,33 @@ private:
     {
         REVERSE_IN_PROGRESS = 0,
         REVERSE_CLEAR = 1,
-        REVERSE_NOT_READY = 2,    // no watched object or not yet in position
+        REVERSE_NOT_READY = 2,    // the other ship is not behind this one, or too far away
     };
 
-    // The direction draw and the watched object; AlongWatchedHeading starts set.
     DirectionPicker m_Picker;
-    // The members from here on are named after the personality keys the behaviors copy in:
-    // CEvadeBehavior ([EvadeBreakBlock]), CBuzzBehavior ([BuzzPassByBlock]) and
-    // CBaseFollowerBehavior (formationExitRollOutrunThrottle).
-    //
-    // A BreakStyle; BREAK_STYLE_OUTRUN at first. CEvadeBehavior draws it from the
-    // EvadeBreakStyleWeight* keys, CBuzzBehavior sets BREAK_STYLE_SIDEWAYS, and
-    // CBaseFollowerBehavior's formationExitRollOutrunThrottle path BREAK_STYLE_OUTRUN.
+    // A BreakStyle.
     int m_BreakStyle;
-    // The break-away ends once the watched object is out of this range; 350 at first. No
-    // behavior sets it.
+    // In metres. The maneuver ends at this distance.
     float m_BreakAwayRange;
-    // The engine throttle Update sets; 1 at first. CEvadeBehavior passes the ship's own
-    // throttle.
     float m_Throttle;
-    // BREAK_STYLE_REVERSE: the time spent trying to reverse, compared against
-    // m_AttemptReverseTime.
+    // In seconds.
     float m_AttemptReverseElapsed;
-    float m_AttemptReverseTime;          // 4 at first
-    // BREAK_STYLE_REVERSE: the time spent holding while still reversing, up to
-    // m_ReverseHoldTime.
+    float m_AttemptReverseTime;          // in seconds
+    // In seconds.
     float m_ReverseHoldElapsed;
-    // The clearance below which EvaluateBreakAwayClearance starts the reverse; 100 at first.
+    // In metres. The ship only starts to fly backwards within this distance.
     float m_ReverseDistance;
-    float m_ReverseHoldTime;             // the cap on m_ReverseHoldElapsed; 6 at first
-    // Set once the reverse (throttle -1) has begun, which skips the start tests; cleared once
-    // the ship is past the watched object's beam.
+    float m_ReverseHoldTime;             // in seconds
     bool m_Reversing;
-    // The frame BREAK_STYLE_SIDEWAYS steers toward: a basis facing away from the ship's
-    // heading, rotated by the drawn direction each interval.
+    // The orientation for BREAK_STYLE_SIDEWAYS.
     Matrix m_BreakFrame;
-    // The time since the last direction draw; Update draws again once it reaches
-    // m_IntervalTime. 100000 at first, and Commit restores that, so the first tick draws.
+    // In seconds since the last choice of a direction.
     float m_IntervalElapsed;
-    float m_IntervalTime;                // 100000 at first
-    // The time before the thrusters switch on. CEvadeBehavior passes
-    // evadeBreakAfterburnerDelay less a random share of ...AfterburnerDelayVariancePercent.
+    float m_IntervalTime;                // in seconds
+    // In seconds.
     float m_AfterburnerDelay;
-    // The time summed toward m_AfterburnerDelay; Commit zeroes it.
+    // In seconds.
     float m_AfterburnerElapsed;
-    float m_TurnThrottle;                // scales the steering command; 1 at first
-    // The z of the forward axis throttle {0, 0, m_RollThrottle}; 1 at first.
+    float m_TurnThrottle;
     float m_RollThrottle;
 };

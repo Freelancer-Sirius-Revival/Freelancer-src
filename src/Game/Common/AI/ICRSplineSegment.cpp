@@ -1,8 +1,6 @@
-// ICRSplineSegment: Catmull-Rom spline evaluation, arc length and parameter search for one
-// spline segment.
+// One segment of a Catmull-Rom spline.
 //
-// The segment layout is described in ICRSplineSegment.h; SplineMoveIdea flies along these
-// segments.
+// Declared in ICRSplineSegment.h. The rounding reaches the movement of the ships.
 //
 // Retail: Common.dll, class ICRSplineSegment.
 
@@ -12,24 +10,15 @@
 #include <cfloat>
 #include <cmath>
 
-// Every Vector helper result (scale, negate, add, subtract, three-float constructor) is stored
-// as float; the chord components, sums of squares and the final sum of CalculateSplineVector
-// are double.
-
 // Constants local to this file.
 namespace
 {
-    // CalculateSplineTangent samples the spline this far before and after t.
     constexpr double TANGENT_SAMPLE_OFFSET = 0.001;
 } // namespace
 
 // Helpers local to this file.
 namespace
 {
-    // One component of CalculateSplineVector, in this term order:
-    //   0.5 * (2*P1 + ((-P0 + P2)*t + ((2P0 - 5P1 + 4P2 - P3)*t2 + (3P1 + -P0 - 3P2 + P3)*t3)))
-    // The two inner sums are added before the 2*P1 term; the last add and the * 0.5 run in
-    // double.
     float SplineComponent(float p0, float p1, float p2, float p3, float t, float t2, float t3)
     {
         float const twoP1 = p1 * 2.0f;
@@ -44,7 +33,6 @@ namespace
 // Retail: 0x063327f0
 Vector ICRSplineSegment::CalculateSplineVector(float t)
 {
-    // t*t is rounded to float; t^3 multiplies the unrounded t*t by t in double.
     float const t2 = t * t;
     float const t3 = (float)((double)t * t * t);
 
@@ -55,16 +43,13 @@ Vector ICRSplineSegment::CalculateSplineVector(float t)
     return result;
 }
 
-// Normalize the chord around t, sampling beyond the segment when t is near an endpoint.
+// A unit vector. Near the ends it uses points outside of the segment.
 // Retail: 0x06332bb0
 Vector ICRSplineSegment::CalculateSplineTangent(float t)
 {
-    // The shifted t is rounded to float.
     Vector const a = CalculateSplineVector((float)((double)t - TANGENT_SAMPLE_OFFSET));
     Vector const b = CalculateSplineVector((float)((double)t + TANGENT_SAMPLE_OFFSET));
 
-    // The differences stay in double, except that the z difference is also rounded to float,
-    // and that float is the second factor of z*z and the source of result.z.
     double const dx = (double)b.x - a.x;
     double const dy = (double)b.y - a.y;
     double const dz = (double)b.z - a.z;
@@ -78,11 +63,11 @@ Vector ICRSplineSegment::CalculateSplineTangent(float t)
     return result;
 }
 
-// Weight every chord by the parameter step and start the first chord at P0.
+// Not the real length: each part is multiplied by the step, and the first part starts at P0 instead
+// of P1.
 // Retail: 0x06332c60
 void ICRSplineSegment::CalculateArclength()
 {
-    // The first chord is measured from the raw P0, not from spline(0) == P1.
     float prevX = P0.x, prevY = P0.y, prevZ = P0.z;
     float const step = (float)(1.0 / (double)SampleCount);
     ArcLength = 0.0f;
@@ -99,17 +84,15 @@ void ICRSplineSegment::CalculateArclength()
     }
 }
 
-// Integer division samples only the endpoints. This sum starts at P1 and omits the step factor.
+// Not the real length: the integer division gives 0 for all parts but the last, so this is the
+// distance from P1 to P2.
 // Retail: 0x06332d30
 float ICRSplineSegment::GetSplineLength()
 {
-    // The first chord is measured from P1 here, unlike CalculateArclength.
     float prevX = P1.x, prevY = P1.y, prevZ = P1.z;
     float total = 0.0f;
     for (unsigned i = 1; i <= SampleCount; ++i)
     {
-        // The parameter is an unsigned integer division, so t is 0 for every step but the
-        // last, which is 1.
         Vector const v = CalculateSplineVector((float)(i / SampleCount));
         double const dx = (double)v.x - prevX;
         double const dy = (double)v.y - prevY;
@@ -122,16 +105,11 @@ float ICRSplineSegment::GetSplineLength()
     return total;
 }
 
-// Keep stepping until the squared distance first increases. There is no endpoint test.
+// Moves t forward while the distance to point does not grow.
 // Retail: 0x06332df0
 float ICRSplineSegment::GetTFromPoint(Vector const& point, float startT, float stepT)
 {
-    // A forward line search: step t while the squared distance to point does not get worse,
-    // and return the last accepted t.
-    // The first distance sums dx^2 + dz^2 + dy^2 and is stored as float; the loop sums
-    // dz^2 + dy^2 + dx^2 and compares the unstored value, stopping when greater. A step that is
-    // not a finite positive number (a spline of length 0 gives +inf), a NaN distance and a t
-    // that no longer grows end the search, so it cannot run forever.
+    // A spline without length gives an infinite stepT. The search also ends when t no longer grows.
     if (!(stepT > 0.0f && stepT <= FLT_MAX))
         return startT;
     Vector const start = CalculateSplineVector(startT);

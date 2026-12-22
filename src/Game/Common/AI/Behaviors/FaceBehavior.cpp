@@ -1,7 +1,7 @@
-// The Face behavior: turns the ship to point at an object, a point or an orientation, including
-// the engine-kill manoeuvre tuned by the personality's EngineKillParams.
+// Turns the ship to an object, a point or an orientation. An NPC also uses it to turn to a hostile
+// ship with the engine off.
 //
-// The class is declared in FaceBehavior.h; FaceKind (DirectiveOps.h) selects the target kind.
+// Declared in FaceBehavior.h.
 //
 // Retail: Common.dll, Common\Ai\BehaviorClasses.cpp, class FaceBehavior.
 
@@ -20,11 +20,11 @@
 // Constants local to this file.
 namespace
 {
-    // The engine-kill manoeuvre is offered only while the ship is faster than this.
+    // In m/s. A slower NPC does not turn with the engine off.
     constexpr double ENGINE_KILL_MIN_SPEED = 50.0;
 
-    // A point is faced in the perpendicular frame unless the direction to it is within this
-    // cosine (2.56 degrees) of the world up.
+    // The cosine of 2.56 degrees. Nearer to the up axis of the world the point has no usable up
+    // vector.
     constexpr float PERPENDICULAR_FRAME_DOT_LIMIT = 0.999f;
 } // namespace
 
@@ -53,7 +53,6 @@ CFaceBehavior::CFaceBehavior()
 // Retail: 0x062c8a30
 CFaceBehavior::~CFaceBehavior()
 {
-    // Order: m_Face, m_Move, m_TargetWatcher.
     m_Face.ClearWatcher();
     m_Move.ClearWatcher();
     m_TargetWatcher.Set(nullptr);
@@ -65,7 +64,6 @@ bool CFaceBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, SystemM
     if (!BindContext(owner, manager, sys))
         return false;
 
-    // Unlike CDockBehavior, m_Move is not bound here.
     m_Face.SetContext(owner, sys, manager);
 
     m_Afterburner.SetContext(owner, sys, manager);
@@ -101,7 +99,6 @@ void CFaceBehavior::OnDisengage()
 
     m_Face.Commit();
 
-    // CAfterburnerIdea::Commit: afterburner off.
     m_Afterburner.Commit();
 
     CBehavior::OnDisengage();
@@ -113,7 +110,6 @@ BehaviorReadiness CFaceBehavior::EvaluateAutonomousReadiness()
     if (sys->FormationLeaders.FollowerDirectiveGateA())
         return BEHAVIOR_READINESS_NOT_READY;
 
-    // A cached pathfind obstacle skips the scan.
     PathfindManager* const pathfind = m_BehaviorMgr->GetPathfind();
     if (pathfind->GetCachedObstacleID() != 0 && pathfind->HasCachedObstacle())
         return BEHAVIOR_READINESS_NOT_READY;
@@ -125,13 +121,11 @@ BehaviorReadiness CFaceBehavior::EvaluateAutonomousReadiness()
     if (watched == nullptr)
         return BEHAVIOR_READINESS_NOT_READY;
 
-    // Fighters and freighters only.
     Uint type;
     watched->GetType(type);
     if ((type & (OBJ_FIGHTER | OBJ_FREIGHTER)) == 0)
         return BEHAVIOR_READINESS_NOT_READY;
 
-    // Own speed squared on the x87 stack, strictly above ENGINE_KILL_MIN_SPEED squared.
     Vector const v = sys->SelfTarget.Iface->GetVelocity();
     double const speedSq = ((double)v.z * v.z + (double)v.y * v.y) + (double)v.x * v.x;
     if (!(speedSq > ENGINE_KILL_MIN_SPEED * ENGINE_KILL_MIN_SPEED))
@@ -141,7 +135,6 @@ BehaviorReadiness CFaceBehavior::EvaluateAutonomousReadiness()
         ? BEHAVIOR_READINESS_SELECT : BEHAVIOR_READINESS_WEIGHTED;
 }
 
-// A live directive target bypasses the obstacle, ship type and speed checks.
 // Retail: 0x062c8c10
 int CFaceBehavior::OnEvaluateReadiness(float elapsedTime)
 {
@@ -158,7 +151,7 @@ int CFaceBehavior::OnEvaluateReadiness(float elapsedTime)
     return result;
 }
 
-// The player's Face and Trail manoeuvres share the same availability switch.
+// The Face and Trail maneuvers of the player are switched together.
 // Retail: 0x062c8d80
 EvaluateResult CFaceBehavior::Evaluate(unsigned int context)
 {
@@ -166,7 +159,7 @@ EvaluateResult CFaceBehavior::Evaluate(unsigned int context)
     if (!g_PlayerTrailAvailable)
         return EVAL_UNAVAILABLE;
 
-    // The owner's own target goes to the ship's TargetManager.
+    // The target of the player becomes the target of the AI.
     IObjRW* target = nullptr;
     m_OwnerContext->GetTarget(target);
     m_SysMgr->Targeting.RetargetOwner(target, SUBOBJ_ID_NONE);
@@ -182,23 +175,18 @@ bool CFaceBehavior::UpdateNpcEngineKillState(int& outResult)
     double const WIDE_BEARING_GATE = HALF_PI_FLOAT;
     double const FACE_LOCK_GATE    = PI_FLOAT / 16.0f;
 
-    // Four gates; any failure goes to the re-validation block below.
     IObjRW* const watchedTarget = GetWatchedTarget();
 
     bool stillTurning = false;
     if (m_TargetWatcher.Target() != nullptr && watchedTarget != nullptr)
     {
-        // Continue only when non-zero.
         if (engineKill.EngineKillUseAfterburner != 0.0f)
         {
-            // Strictly less (unordered fails).
             if (m_AfterburnerElapsed < engineKill.EngineKillAfterburnerTime)
             {
-                // The argument order is the opposite of the second BearingAngleToIface
-                // call below: Self is the owner, Target the watched target.
-                double const bearing = BearingAngleToIface(m_OwnerContext, watchedTarget); // kept unrounded
+                double const bearing = BearingAngleToIface(m_OwnerContext, watchedTarget);
 
-                // Strictly greater: the ship has not finished rotating yet.
+                // While the target is behind it, the ship first flies on with the afterburner.
                 stillTurning = (bearing > WIDE_BEARING_GATE);
             }
         }
@@ -206,12 +194,9 @@ bool CFaceBehavior::UpdateNpcEngineKillState(int& outResult)
 
     if (stillTurning)
     {
-        // Keep coasting and steering; returns 0 without reaching the switch.
         m_AfterburnerElapsed += m_DeltaTime;
-        // CAfterburnerIdea::Update holds the afterburner on.
         m_Afterburner.Update(m_DeltaTime);
 
-        // Face a zero axis.
         Vector zeroAxis;
         Vec3Assign(&zeroAxis, 0.0f, 0.0f, 0.0f);
         m_Face.SetAxis(zeroAxis);
@@ -222,12 +207,10 @@ bool CFaceBehavior::UpdateNpcEngineKillState(int& outResult)
         return true;
     }
 
-    // Re-validate the watch. CAfterburnerIdea::Commit turns the afterburner off.
     m_Afterburner.Commit();
 
     if (m_LockedOn)
     {
-        // Strictly less keeps the accumulator running.
         if (m_EngineKillStateElapsed < engineKill.EngineKillFaceTime)
         {
             outResult = BEHAVIOR_UPDATE_BUSY;
@@ -235,7 +218,6 @@ bool CFaceBehavior::UpdateNpcEngineKillState(int& outResult)
         }
         else
         {
-            // Give up on this watch entirely.
             m_EngineKillStateElapsed = 0.0f;
             if (m_TargetWatcher.Target() != nullptr)
                 m_TargetWatcher.Set(nullptr);
@@ -247,17 +229,13 @@ bool CFaceBehavior::UpdateNpcEngineKillState(int& outResult)
     if (m_TargetWatcher.Target() == nullptr || GetWatchedTarget() == nullptr)
         return false;
 
-    // The watcher is read again here, after the Commit() above.
     IObjRW* const currentTarget = GetWatchedTarget();
     m_TargetKind = FACE_KIND_OBJECT;
 
-    // Operands are reversed relative to the first call: Self is the watched target.
-    double const angle = BearingAngleToIface(currentTarget, m_OwnerContext); // kept unrounded
+    double const angle = BearingAngleToIface(currentTarget, m_OwnerContext);
 
-    // An angle within pi/16 is "locked on".
     if (angle > FACE_LOCK_GATE)
     {
-        // Anything but strictly-less (unordered included) ends the attempt.
         if (!(m_EngineKillStateElapsed < engineKill.EngineKillSearchTime))
         {
             outResult = BEHAVIOR_UPDATE_ABORTED;
@@ -270,16 +248,12 @@ bool CFaceBehavior::UpdateNpcEngineKillState(int& outResult)
         return false;
     }
 
-    // Locked on.
     m_LockedOn = true;
     m_EngineKillStateElapsed = 0.0f;
     outResult = BEHAVIOR_UPDATE_RUNNING;
 
-    // SelfTarget is the ship's own AITarget record. The compare uses the
-    // unrounded return, hence double.
     double const clearance = GetInterceptClearanceOfIface(&sys->SelfTarget, GetWatchedTarget());
 
-    // Strictly greater (unordered skips).
     if (clearance > engineKill.EngineKillMaxTargetDistance)
         outResult = BEHAVIOR_UPDATE_FINISHED;
     return false;
@@ -289,24 +263,20 @@ bool CFaceBehavior::ConfigureFaceTarget()
 {
     SystemManager* const sys = m_SysMgr;
 
-    // Any other m_TargetKind goes to the shared tail.
     switch (m_TargetKind)
     {
     case FACE_KIND_OBJECT:
     {
         if (m_FaceAxisSet)
         {
-            // Face the axis m_FaceAxisX/Y/Z.
             Vector axis;
             Vec3Assign(&axis, m_FaceAxisX, m_FaceAxisY, m_FaceAxisZ);
             m_Face.SetAxis(axis);
         }
         else
         {
-            // Watch the object.
             m_Face.SetWatchObject(GetWatchedTarget());
 
-            // The only arm that returns early, skipping the shared tail.
             if (GetWatchedTarget() == nullptr)
                 return false;
         }
@@ -319,14 +289,12 @@ bool CFaceBehavior::ConfigureFaceTarget()
             Vector const col2 = MatrixColumn2(sys->SelfTarget.Iface->GetTransform().rotation);
             Vector negCol2 = -col2;
 
-            // |FaceAxis|^2, kept on the x87 stack, hence double.
             Vector axis;
             Vec3Assign(&axis, m_FaceAxisX, m_FaceAxisY, m_FaceAxisZ);
             double const magnitudeSquared = ((double)axis.x * axis.x
                                              + (double)axis.y * axis.y)
                                           + (double)axis.z * axis.z;
 
-            // Strictly > 0 uses the explicit axis (tag 5).
             if (magnitudeSquared > 0.0)
                 m_Face.SetAxis(axis);
             else
@@ -351,7 +319,6 @@ bool CFaceBehavior::ConfigureFaceTarget()
 
             if (!frameBuilt)
             {
-                // The cache check and the difference are recomputed here.
                 sys->SelfTarget.RefreshPos();
 
                 Vector diff;
@@ -360,7 +327,6 @@ bool CFaceBehavior::ConfigureFaceTarget()
                            m_TargetPosition.y - sys->SelfTarget.CachedPos.y,
                            m_TargetPosition.z - sys->SelfTarget.CachedPos.z);
 
-                // The returned frame is copied into m_Orientation.
                 Matrix frame;
                 BuildOrientationBasis(frame,
                                       sys->SelfTarget.Iface->GetTransform().rotation,
@@ -368,7 +334,6 @@ bool CFaceBehavior::ConfigureFaceTarget()
                 m_Orientation = frame;
             }
 
-            // Face along the basis.
             m_Face.SetBasis(m_Orientation);
         }
         break;
@@ -384,23 +349,17 @@ bool CFaceBehavior::ConfigureFaceTarget()
         break;
     }
     default:
-        // Any other m_TargetKind, FACE_KIND_NONE included.
         break;
     }
 
     return true;
 }
 
-// ----------------------------------------------------------------------------
-// The engine-kill manoeuvre: cut the engines, coast, and rotate to face a target, tuned by the
-// personality's EngineKillUseStruct.
-//
-// The pi/2 and pi/16 gates are the float constants widened to double, so they lie slightly
-// above the doubles nearest pi/2 and pi/16.
+// An NPC turns to its target with the engine off. The EngineKillUseStruct of the personality limits
+// each part in time.
 // Retail: 0x062c8de0
 int CFaceBehavior::Update()
 {
-    // Abort request, consumed here.
     if (m_ThrottleRequested)
     {
         m_ThrottleRequested = false;
@@ -410,10 +369,8 @@ int CFaceBehavior::Update()
 
     SystemManager* const sys = m_SysMgr;
 
-    // The pending result starts as BEHAVIOR_UPDATE_ABORTED.
     int result = BEHAVIOR_UPDATE_ABORTED;
 
-    // A player-flown ship skips the re-validation block and goes straight to the switch.
     if (!sys->SelfTarget.Iface->IsPlayer())
     {
         if (UpdateNpcEngineKillState(result))
@@ -426,12 +383,10 @@ int CFaceBehavior::Update()
         return BEHAVIOR_UPDATE_ABORTED;
     }
 
-    // Shared tail.
     sys->Thrust.SetEngineActive(!m_KillEngine);
 
     m_Face.Update(m_DeltaTime);
 
-    // IsPlayer() a second time; a player-flown ship always returns BEHAVIOR_UPDATE_RUNNING.
     if (sys->SelfTarget.Iface->IsPlayer())
         result = BEHAVIOR_UPDATE_RUNNING;
 
@@ -439,7 +394,6 @@ int CFaceBehavior::Update()
     return result;
 }
 
-// Every failure path clears BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED and returns false.
 // Retail: 0x062c8b30
 bool CFaceBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
 {
@@ -458,7 +412,6 @@ bool CFaceBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
     {
     case FACE_KIND_OBJECT:
     {
-        // The watch must be live.
         IObjRW* const target = m_SysMgr->Timers.FindVerifiedObject(&op->TargetID);
         m_TargetWatcher.Set(target);
         if (GetWatchedTarget() == nullptr)
@@ -491,12 +444,10 @@ bool CFaceBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
     }
 }
 
-// A point accepts a zero steering axis. An object needs a nonzero offset.
 // Retail: 0x062c93c0
 void CFaceBehavior::SetDirection(Vector const& offset)
 {
-    // FACE_KIND_POINT always sets; FACE_KIND_OBJECT sets only for a non-zero offset; any other
-    // kind clears.
+    // A point accepts a zero offset, an object does not.
     if (m_TargetKind != FACE_KIND_POINT)
     {
         float const magnitudeSquared = offset.x * offset.x + offset.y * offset.y + offset.z * offset.z;
@@ -512,8 +463,6 @@ void CFaceBehavior::SetDirection(Vector const& offset)
     m_FaceAxisY = -offset.x;
     m_FaceAxisZ = offset.z;
 
-    // Rescale only for a strictly positive factor; the reciprocal stays on the x87 stack,
-    // unrounded, for both products.
     float const turnSensitivity = m_BehaviorMgr->GetTurnSensitivityFactor();
     if (turnSensitivity > 0.0f)
     {
@@ -522,7 +471,6 @@ void CFaceBehavior::SetDirection(Vector const& offset)
         m_FaceAxisY = (float)(rescale * m_FaceAxisY);
     }
 
-    // Clamp to [-1, 1]. Unordered takes -1.0f.
     if (!(m_FaceAxisX > -1.0f))
         m_FaceAxisX = -1.0f;
     else if (!(m_FaceAxisX < 1.0f))
@@ -534,7 +482,7 @@ void CFaceBehavior::SetDirection(Vector const& offset)
         m_FaceAxisY = 1.0f;
 }
 
-// Any throttle request aborts the manoeuvre on the next Update.
+// Any throttle ends the maneuver.
 // Retail: 0x062c9530
 void CFaceBehavior::SetThrottle(float throttle)
 {
@@ -542,7 +490,6 @@ void CFaceBehavior::SetThrottle(float throttle)
     m_ThrottleRequested = true;
 }
 
-// Drop the watch when the watched object is the one leaving.
 // Retail: 0x062c89c0
 void CFaceBehavior::OnObjectLeftSystem(unsigned int leftID)
 {

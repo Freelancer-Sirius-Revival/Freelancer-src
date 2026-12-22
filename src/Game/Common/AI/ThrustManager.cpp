@@ -1,7 +1,6 @@
-// ThrustManager, the AI's control of a ship's engines: throttle, axis
-// throttle, cruise, engine and thruster switches, nudge and strafe.
+// The engines of an AI ship: throttle, cruise, strafe and nudges to the side.
 //
-// The class is declared in SystemManager.h.
+// Declared in SystemManager.h.
 //
 // Retail: Common.dll, class ThrustManager.
 
@@ -26,18 +25,15 @@
 #include <cstdlib>
 #include <cstdint>
 #include <new>
-#include "AISteerInternal.h"  // the free AI geometry functions
+#include "AISteerInternal.h"
 
 // Constants local to this file.
 namespace
 {
-    // The squared per-axis change below which SetAxisThrottle and the nudge commit leave the
-    // ship alone; the float just above 1e-6.
+    // The square of a change on one axis. A smaller change is not passed on.
     constexpr float THRUST_CHANGE_EPSILON = 1.00000011e-06f;
-    // The default of the [AI] key max_cruise_throttle.
     constexpr float DEFAULT_MAX_CRUISE_THROTTLE = 1.2f;
-    // BlendNudgeDirection: a stronger request is added as request * scale * dt * |request|;
-    // the current nudge is kept only above this cosine with the request.
+    // For BlendNudgeDirection. The threshold is a cosine.
     constexpr float NUDGE_BLEND_SCALE = 1.5f;
     constexpr float NUDGE_ALIGNMENT_THRESHOLD = 0.99f;
 } // namespace
@@ -45,7 +41,6 @@ namespace
 // Variables local to this file.
 namespace
 {
-    // The highest cruise throttle SetThrottle passes on.
     float s_MaxCruiseThrottle = DEFAULT_MAX_CRUISE_THROTTLE;
 
     const DecompExtended::Key THRUST_KEYS[] = {
@@ -60,7 +55,6 @@ namespace
     DecompExtended::Registration s_ThrustKeysRegistration(THRUST_KEYS);
 } // namespace
 
-// The ThrustManager part of SystemManager's setup.
 void ThrustManager::Init(SystemManager* owner)
 {
     Owner = owner;
@@ -72,8 +66,6 @@ void ThrustManager::Init(SystemManager* owner)
     AutoLevel = 1;
     AutoAvoidance = 1;
 
-    // A player ship gets no auto-avoidance and starts with auto-level as [Player] auto_level
-    // says.
     IObjRW* const target =
         owner->OwnerObject();
     if (target != nullptr && target->IsPlayer())
@@ -83,7 +75,6 @@ void ThrustManager::Init(SystemManager* owner)
     }
 }
 
-// A disengage always runs the body, an engage only while CruiseUnobstructed.
 // Retail: 0x062e90a0
 void ThrustManager::EngageCruise(bool engage)
 {
@@ -95,7 +86,7 @@ void ThrustManager::EngageCruise(bool engage)
     SetEngineActive(true);
 
     bool cruiseActive = false;
-    bool tradeLaneActive = false;  // never read
+    bool tradeLaneActive = false;
     (void)Owner->OwnerObject()->IsCruiseActive(cruiseActive, tradeLaneActive);
 
     unsigned char const activeByte = cruiseActive ? 1 : 0;
@@ -113,8 +104,6 @@ void ThrustManager::SetAutoLevel(unsigned char value)
     AutoLevel = value;
 }
 
-// Called from UpdateCurrentBehaviorAutoAvoidance; writes AutoAvoidance and returns the
-// argument.
 // Retail: 0x06263bd0
 bool ThrustManager::SetAutoAvoidance(bool on)
 {
@@ -122,7 +111,6 @@ bool ThrustManager::SetAutoAvoidance(bool on)
     return on;
 }
 
-// Camera leveling, docking and formation flight can override the player's auto-level switch.
 // Retail: 0x062e92e0
 bool ThrustManager::CheckSteeringGate()
 {
@@ -139,18 +127,12 @@ bool ThrustManager::CheckSteeringGate()
     return AutoLevel != 0;
 }
 
-// ============================================================================
-// The throttle / nudge / engine / thruster setters. Each re-resolves the owner ship before
-// every interface call.
-// ============================================================================
-
 // Retail: 0x062e91d0
 void ThrustManager::SetEngineActive(bool active)
 {
     if (Owner->OwnerObject() == nullptr)
         return;
 
-    // A non-player whose cached byte already equals active returns.
     bool const player = Owner->SelfTarget.Iface->IsPlayer();
     if (!player && EngineActive == (unsigned char)active)
         return;
@@ -164,8 +146,6 @@ void ThrustManager::SetEngineActive(bool active)
         Owner->OwnerObject()->GetEquipmentStatus(status, id);
         unsigned char const statusByte = status.Flags;
 
-        // Gate on the status byte just written (not the active argument): not
-        // destroyed and the active bit differs from the request.
         if ((statusByte & EQUIP_STATUS_FLAG_DESTROYED) == 0 &&
             ((statusByte & EQUIP_STATUS_FLAG_ACTIVE) != 0) != active)
         {
@@ -185,7 +165,6 @@ void ThrustManager::SetAxisThrottle(Vector const& wanted)
     if (Owner->OwnerObject()->GetAxisThrottle(AxisThrottle) != 0)
         return;
 
-    // The squares stay unrounded; greater or unordered counts as moved.
     double const deltaX = (double)wanted.x - AxisThrottle.x;
     double const deltaY = (double)wanted.y - AxisThrottle.y;
     double const deltaZ = (double)wanted.z - AxisThrottle.z;
@@ -232,7 +211,7 @@ void ThrustManager::SetThrustersActive(bool active)
     ObjAffectOf(Owner->OwnerObject())->ToggleThrusters(active, NO_SOURCE_CLIENT);
 }
 
-// An obstructed cruise request falls back to engine throttle and drops cruise.
+// Without CruiseUnobstructed a cruise throttle becomes an engine throttle.
 // Retail: 0x062e89a0
 bool ThrustManager::SetThrottle(float throttle, int mode)
 {
@@ -254,7 +233,6 @@ bool ThrustManager::SetThrottle(float throttle, int mode)
         bool tradeLane = false;
         (void)Owner->OwnerObject()->IsCruiseActive(cruise, tradeLane);
 
-        // Cruising outside a trade lane: the SetThrottle commit moves to the tail.
         bool const deferCommitToTail = (cruise && !tradeLane);
         if (!deferCommitToTail)
             ObjAffectOf(Owner->OwnerObject())->SetThrottle(clamped);
@@ -279,7 +257,6 @@ bool ThrustManager::SetThrottle(float throttle, int mode)
         return true;
     }
 
-    // THROTTLE_MODE_ENGINE: clamped to [-1, 1].
     if (clamped < -1.0f) clamped = -1.0f;
     else if (clamped > 1.0f) clamped = 1.0f;
 
@@ -301,13 +278,12 @@ bool ThrustManager::SetThrottle(float throttle, int mode)
     return true;
 }
 
-// Limit the world-space request to unit length before converting it to ship space.
+// A longer worldDir is cut to length 1.
 // Retail: 0x062e8ce0
 void ThrustManager::SetNudgeDirection(Vector const& worldDir)
 {
     SetEngineActive(true);
 
-    // Normalised only when longer than 1 (unordered is kept).
     Vector local = worldDir;
     if ((double)local.y * local.y + (double)local.z * local.z + (double)local.x * local.x > 1.0)
     {
@@ -315,16 +291,13 @@ void ThrustManager::SetNudgeDirection(Vector const& worldDir)
         local = *VecNormalize3(&local, &normalized);
     }
 
-    // local into ship space -- the nudge vector to apply.
     Transform const* const frame = Behavior_GetTransform(Owner->OwnerObject());
     Vector const nudge = InverseRotateVector(frame->rotation, local);
 
-    // A failed query returns without committing.
     Vector current;
     if (Owner->OwnerObject()->GetNudgeVec(current) != 0)
         return;
 
-    // Commit when any squared axis difference exceeds THRUST_CHANGE_EPSILON; unordered commits.
     double const deltaX = (double)nudge.x - current.x;
     double const deltaY = (double)nudge.y - current.y;
     double const deltaZ = (double)nudge.z - current.z;
@@ -335,7 +308,6 @@ void ThrustManager::SetNudgeDirection(Vector const& worldDir)
     }
 }
 
-
 // Blend a stronger request with the current nudge only when their directions nearly agree.
 // Retail: 0x062e8e60
 void ThrustManager::BlendNudgeDirection(Vector const& worldDir, float deltaTime)
@@ -345,15 +317,12 @@ void ThrustManager::BlendNudgeDirection(Vector const& worldDir, float deltaTime)
     Vector nudgeLocal;
     Owner->OwnerObject()->GetNudgeVec(nudgeLocal);
 
-    // The nudge into world space by the own ship's transform.
     Vector nudgeWorld;
     {
         Matrix const& orientation = Owner->SelfTarget.Iface->GetTransform().rotation;
         nudgeWorld = RotateVector(orientation, nudgeLocal);
     }
 
-    // A current nudge not aligned with the wanted direction (dot < NUDGE_ALIGNMENT_THRESHOLD)
-    // is dropped.
     {
         Vector normWorking;
         Vector normNudge;
@@ -363,7 +332,6 @@ void ThrustManager::BlendNudgeDirection(Vector const& worldDir, float deltaTime)
             nudgeWorld = Vector{ 0.0f, 0.0f, 0.0f };
     }
 
-    // Both lengths stay unrounded; blend only when |working| > |nudgeWorld|.
     double const lenWorking = std::sqrt(((double)working.y * working.y +
                                          (double)working.x * working.x) +
                                         (double)working.z * working.z);
@@ -372,7 +340,6 @@ void ThrustManager::BlendNudgeDirection(Vector const& worldDir, float deltaTime)
                                       (double)nudgeWorld.x * nudgeWorld.x);
     if (lenWorking > lenNudge)
     {
-        // The float roundings differ per axis.
         double const k = NUDGE_BLEND_SCALE;
         float const xScaled = (float)((k * working.x) * deltaTime);
         float const xTerm = (float)(xScaled * lenWorking);

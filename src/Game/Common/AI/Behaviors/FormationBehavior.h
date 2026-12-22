@@ -1,5 +1,4 @@
-// CFormationBehavior: the AI behavior (type 10, "Formation") that places the ship in its slot
-// of the leader's formation. Derives from CBaseFollowerBehavior.
+// A ship keeps its place in the formation of its leader.
 //
 // Retail: Common.dll, Common\Ai\BehaviorClasses.cpp, class FormationBehavior.
 
@@ -17,31 +16,22 @@ public:
 
     void OnEngage() override;
     void OnDisengage() override;
-    // The argument is unread.
     int OnEvaluateReadiness(float elapsedTime) override;
-    // The argument is unread. EVAL_AVAILABLE when the owner's target is a valid formation
-    // candidate, else EVAL_UNAVAILABLE.
+    // Whether the target of the ship can be its leader.
     EvaluateResult Evaluate(unsigned int context) override;
-    // Sets BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED and returns true.
     bool OnApplyDirective(pub::AI::CBaseOp const* directiveOp) override;
     void SetDirection(Vector const& dir) override;
 
-    // Places the ship in the leader's formation slot.
     void UpdateFollowerSteering() override;
-    // The owner's formation offset rotated into the leader's frame.
+    // In the space of the world.
     Vector GetRotatedOffset() override;
 
 private:
-    // ---- CFormationBehavior's own fields ----
-    // The standoff UpdateFollowerSteering adds to the own physical radius:
-    // m_CruiseStandoffDistance when cruising outside a trade lane, m_StandoffDistance
-    // otherwise. Ctor 200.0f / 500.0f.
+    // In metres. How far the ship looks ahead of its place, without and with the cruise engine.
     float m_StandoffDistance;
     float m_CruiseStandoffDistance;
-    // SetDirection writes true (non-zero direction) or false; OnEngage clears it; UpdateFollowerSteering
-    // steers along m_FaceAxis while it is set. Ctor false.
+    // Steer by m_FaceAxis.
     bool m_DirectionSet;
-    // SetDirection's (-y*k, -x*k, -z), the first two clamped to [-1, 1]; UpdateFollowerSteering
-    // hands it to CFaceIdea::SetAxis.
+    // x and y are from -1 to 1.
     Vector m_FaceAxis;
 };

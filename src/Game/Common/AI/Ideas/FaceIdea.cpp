@@ -1,7 +1,6 @@
-// CFaceIdea: turns the ship to face an object, a point, a direction, a basis or an axis, by
-// driving the steering from the bearing error.
+// Turns the ship to an object, a point, a direction or an orientation.
 //
-// The target setters choose what to face; Update builds the target frame and steers toward it.
+// Declared in FaceIdea.h.
 //
 // Retail: Common.dll, class FaceIdea.
 
@@ -25,16 +24,12 @@ using namespace CmnAiSteer;
 // Constants local to this file.
 namespace
 {
-    // Update leads a watched target that moves faster than this.
+    // In m/s. The ship aims ahead of a faster target.
     constexpr double LEAD_MIN_TARGET_SPEED = 1.0;
 
-    // The reference angle of the turn limit while Update leads a moving target.
+    // In radians.
     constexpr float LEAD_REFERENCE_ANGLE = 0.35f;
 } // namespace
-
-// ----------------------------------------------------------------------------
-// CFaceIdea
-// ----------------------------------------------------------------------------
 
 // Retail: 0x062d6750
 CFaceIdea::CFaceIdea()
@@ -54,8 +49,6 @@ CFaceIdea::CFaceIdea()
 {
 }
 
-// Binds as CBaseIdea::SetContext does, then derives m_AngularDistanceTravelled from the ship's
-// turn rate.
 // Retail: 0x062d6820
 bool CFaceIdea::SetContext(IObjRW* object, SystemManager* handle, IBehaviorManager* context)
 {
@@ -72,7 +65,6 @@ bool CFaceIdea::SetContext(IObjRW* object, SystemManager* handle, IBehaviorManag
     return true;
 }
 
-// Zeroes the axis throttle.
 // Retail: 0x062d74e0
 void CFaceIdea::Commit()
 {
@@ -101,7 +93,6 @@ void CFaceIdea::SetPosition(Vector const& point)
     m_Position = point;
 }
 
-// The direction is stored as given; CMoveIdea::SetDirection normalises it.
 // Retail: 0x062d7590
 void CFaceIdea::SetDirection(Vector const& dir)
 {
@@ -129,13 +120,12 @@ void CFaceIdea::SetThrottleScale(float value)
     m_TurnThrottle = Behavior_GetProjectedAxisThrottleXY(m_Object, value);
 }
 
-// Queue one extra steering vector for the next non-axis turn. Zero cancels it.
 // Retail: 0x062d7640
 void CFaceIdea::SetUpVector(Vector const& up)
 {
     if (up.x == 0.0f && up.y == 0.0f && up.z == 0.0f)
     {
-        m_UpValid = 0;   // nothing else is written
+        m_UpValid = 0;
         return;
     }
 
@@ -173,15 +163,13 @@ void CFaceIdea::ApplyTurnThrottleLimit(Vector& steerVector, Matrix const& thrott
 {
     SystemManager* const sys = m_Handle;
 
-    // Use the lead angle only when the watched target moves faster than LEAD_MIN_TARGET_SPEED.
     IObjInspect const* const boundObject = m_Object;
     IObjRW* const leadTarget = WatchedObject(m_Watcher);
 
     Vector limitedSteer{ 0.0f, 0.0f, 0.0f };
     if (leadTarget != nullptr && GetIfaceSpeed(leadTarget) > LEAD_MIN_TARGET_SPEED)
     {
-        // The second delta leads the target by one second of its velocity; the
-        // angle between the two deltas is how far the aim point has to swing.
+        // The angle between the target now and in one second.
         sys->SelfTarget.RefreshPos();
         Vector targetPos{};
         GetIfacePositionOrZero(&targetPos, leadTarget);
@@ -191,8 +179,7 @@ void CFaceIdea::ApplyTurnThrottleLimit(Vector& steerVector, Matrix const& thrott
         Vector updatedPos{};
         GetIfacePositionOrZero(&updatedPos, leadTarget);
         Vector const targetVelocity = leadTarget->GetVelocity();
-        // x and y round (pos + vel) to float before subtracting the cached centre;
-        // z subtracts from the unrounded sum.
+        // The rounding of x and y before the subtraction reaches the physics.
         Vector const center = CachedIfacePosition(sys);
         float const leadX = updatedPos.x + targetVelocity.x;
         float const leadY = updatedPos.y + targetVelocity.y;
@@ -217,8 +204,7 @@ void CFaceIdea::ApplyTurnThrottleLimit(Vector& steerVector, Matrix const& thrott
     }
     steerVector = limitedSteer;
 
-    // Cap the vector's length at m_TurnThrottle, comparing squared lengths in double. x keeps
-    // x * inv in double before the cap; y and z round it to float first.
+    // The rounding of y and z before the last product reaches the physics.
     double const steerSq = ((double)steerVector.z * steerVector.z +
                             (double)steerVector.y * steerVector.y) +
                            (double)steerVector.x * steerVector.x;
@@ -234,8 +220,7 @@ void CFaceIdea::ApplyTurnThrottleLimit(Vector& steerVector, Matrix const& thrott
     }
 }
 
-// Turn toward the target frame or an overriding avoidance point. Axis commands skip
-// avoidance, the turn limit and the final facing test.
+// A point from the PathfindManager comes before the target, but not for FACE_TARGET_AXIS.
 // Retail: 0x062d68b0
 int CFaceIdea::Update(float /*deltaTime*/)
 {
@@ -246,9 +231,6 @@ int CFaceIdea::Update(float /*deltaTime*/)
     IBehaviorManager* const manager = m_Context;
     PathfindManager* const pathfind = manager->GetPathfind();
 
-    // Each step refreshes and reads the cached position itself.
-    // Only a kind above FACE_TARGET_AXIS would reach the shared tail with this frame unset;
-    // no setter stores one.
     Matrix workingFrame;
     Vector steerVector{ 0.0f, 0.0f, 0.0f };
 
@@ -262,8 +244,6 @@ int CFaceIdea::Update(float /*deltaTime*/)
         if (WatchedObject(m_Watcher) == nullptr)
             return IDEA_RESULT_FAILED;
 
-        // The frame toward the watched object: with the steering gate open it is built around
-        // the ship's up direction, else without an up hint.
         bool const gate = sys->Thrust.CheckSteeringGate();
         sys->SelfTarget.RefreshPos();
 
@@ -276,7 +256,6 @@ int CFaceIdea::Update(float /*deltaTime*/)
 
     case FACE_TARGET_POINT:
     {
-        // Both paths aim at m_Position; the steering gate picks the frame builder.
         bool const gate = sys->Thrust.CheckSteeringGate();
         sys->SelfTarget.RefreshPos();
         Vector const relDir = Sub(m_Position, CachedIfacePosition(sys));
@@ -286,28 +265,21 @@ int CFaceIdea::Update(float /*deltaTime*/)
 
     case FACE_TARGET_DIRECTION:
     {
-        // m_Direction is used as it is, without the cached position the object and point
-        // targets subtract; the gate picks the builder as in the fallback.
         bool const gate = sys->Thrust.CheckSteeringGate();
         BuildAimFrame(workingFrame, m_Direction, gate);
         break;
     }
 
     case FACE_TARGET_BASIS:
-        // The basis is the target frame as it is.
         workingFrame = m_Basis;
         break;
 
     default:
-        // A kind above FACE_TARGET_AXIS goes straight to the shared tail.
         break;
 
     case FACE_TARGET_AXIS:
     {
-        // Steers along m_Axis and returns without the shared tail. A ship other than the
-        // player's, or the player's with camera-level status and the steering gate open,
-        // steers in the banked frame. Otherwise m_Axis is turned from
-        // the ship's frame into world space.
+        // Turns by m_Axis alone, without a target.
         workingFrame = *IfaceOrientation(sys);
 
         bool banked = !sys->SelfTarget.Iface->IsPlayer();
@@ -330,9 +302,6 @@ int CFaceIdea::Update(float /*deltaTime*/)
     }
     }
 
-    // ---- Shared tail for the object, point, direction and basis targets.
-    // When the avoidance record has its AVOID_RECORD_POINT bit (a bit test; CDodgeIdea compares
-    // the whole kind), the frame is rebuilt toward the avoidance target point.
     Matrix& throttleFrame = workingFrame;
     if (((unsigned char)pathfind->GetAvoidRecordKind() & AVOID_RECORD_POINT) != 0)
     {
@@ -342,15 +311,12 @@ int CFaceIdea::Update(float /*deltaTime*/)
         BuildAimFrame(throttleFrame, recomputeDir, gate);
     }
 
-    // The player's ship re-levels its up direction.
     if (sys->SelfTarget.Iface->IsPlayer())
         manager->RelevelShipUpDirection(true);
 
-    // The axis throttle toward the frame; m_RemainingAngle receives the angle still to turn.
     steerVector = TurnHelper::GetAngularThrottle(*IfaceOrientation(sys), throttleFrame, &m_RemainingAngle);
 
-    // Banked steering: always for other ships, for the player's ship only with
-    // camera-level status and the steering gate open. IsPlayer() is asked twice.
+    // An NPC always banks in a turn, a player only with a level camera.
     bool refreshBankedFrame = sys->SelfTarget.Iface->IsPlayer() && manager->GetCameraLevelStatus() &&
                                sys->Thrust.CheckSteeringGate();
     if (!refreshBankedFrame)
@@ -370,6 +336,5 @@ int CFaceIdea::Update(float /*deltaTime*/)
     m_UpValid = 0;
     sys->Thrust.SetAxisThrottle(steerVector);
 
-    // Done once the remaining angle is below the tolerance; not below, or NaN, keeps running.
     return (m_RemainingAngle < m_FacingTolerance) ? IDEA_RESULT_DONE : IDEA_RESULT_RUNNING;
 }

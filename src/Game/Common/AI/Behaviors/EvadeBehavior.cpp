@@ -1,8 +1,6 @@
-// The Evade behavior: each tick picks a dodge, a break-away or a missile dodge from the
-// personality's evade settings and runs it with the matching idea.
+// The ship evades an attacker or a missile: it dodges or breaks away.
 //
-// The class is declared in EvadeBehavior.h. It owns m_Dodge, m_BreakAway, m_DodgeMissile,
-// m_Face and m_Afterburner; m_EvadeMode records which maneuver is active.
+// Declared in EvadeBehavior.h.
 //
 // Retail: Common.dll, Common\Ai\BehaviorClasses.cpp, class EvadeBehavior.
 
@@ -24,37 +22,34 @@
 // Constants local to this file.
 namespace
 {
-    // The rand() scale every pick below uses: rand() times this is a draw in [0, 1).
     constexpr float RAND_SCALE = 1.0f / 32768.0f;
 
-    // The cone angle whose negated cosine is m_DodgeConeCos for DODGE_STYLE_SLIDE.
+    // In radians.
     constexpr float SLIDE_DODGE_CONE_ANGLE = PI_FLOAT / 3.0f;
 
-    // A threat slower than this is not evaded.
+    // In m/s. A slower object is no threat.
     constexpr float EVADE_MIN_THREAT_SPEED = 1.0f;
 
-    // m_DodgeMore: the cone angles are multiplied by this, and an interval longer than the
-    // limit below is halved, a shorter one doubled.
+    // For m_DodgeMore. A longer interval than the limit is halved, a shorter one doubled. The limit
+    // is in seconds.
     constexpr float DODGE_MORE_CONE_SCALE = 3.0f;
     constexpr double DODGE_MORE_INTERVAL_LIMIT = 1.0;
 
-    // The afterburner runs while the threat is within this range during the dodge.
+    // In metres.
     constexpr float DODGE_AFTERBURNER_RANGE = 50.0f;
 
-    // EVADE_MODE_BREAK_REVERSE ends once the threat is within this cosine of the ship's nose.
+    // The cosine between the forward direction and the direction to the threat.
     constexpr float BREAK_REVERSE_THREAT_COSINE = 0.7f;
 } // namespace
 
 // Helpers local to this file.
 namespace
 {
-    // Whether the watcher holds a live object.
     bool IsWatching(BaseWatcher const& watcher)
     {
         return WatchedObject(watcher) != nullptr;
     }
 
-    // Whether the watched object's position lies outside the owner's heading cone.
     bool WatchedOutsideCone(BaseWatcher const& watcher, IObjRW* owner, float cos)
     {
         IObjRW* const watched = WatchedObject(watcher);
@@ -74,17 +69,16 @@ CEvadeBehavior::CEvadeBehavior()
     , m_Face()
     , m_Afterburner()
     , m_EvadedWatcher()
-    , m_DodgeTime(0.0f)         // SetContext sets it
+    , m_DodgeTime(0.0f)
     , m_BreakTime(3.0f)
-    , m_Elapsed(0.0f)           // SetContext sets it
+    , m_Elapsed(0.0f)
     , m_BreakDamageTriggered(false)
     , m_DodgeMore(false)
     , m_DodgeConeCos(0.0f)
-    , m_EvadeConeCos(0.707f)         // exactly 0.707f, slightly below cos 45 degrees
+    , m_EvadeConeCos(0.707f)         // about 45 degrees
 {
 }
 
-// The members' own watcher destructors run in reverse member order, then ~CBehavior.
 // Retail: 0x062c7900
 CEvadeBehavior::~CEvadeBehavior()
 {
@@ -97,7 +91,6 @@ bool CEvadeBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, System
     if (!ok)
         return ok;
 
-    // Every idea gets (owner, m_SysMgr, manager); the results are unread.
     m_Dodge.SetContext(m_OwnerContext, m_SysMgr, manager);
     m_Dodge.SetConeAngle(HALF_PI_FLOAT);
     m_Dodge.SetDodgeDistance(50.0f);
@@ -112,11 +105,6 @@ bool CEvadeBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, System
     return ok;
 }
 
-// ----------------------------------------------------------------------------
-// The weight sum is rounded to a float local; r = rand() * sum / 32768 stays
-// on the x87 stack. Each test is strict less-than (unordered falls through to
-// DODGE_STYLE_CORKSCREW).
-// ----------------------------------------------------------------------------
 // Retail: 0x062c8690
 int CEvadeBehavior::PickDodgeStyle()
 {
@@ -139,7 +127,6 @@ int CEvadeBehavior::PickDodgeStyle()
     return DODGE_STYLE_CORKSCREW;
 }
 
-// Draw both manoeuvre styles on engagement, before deciding which one to fly.
 // Retail: 0x062c8260
 void CEvadeBehavior::OnEngage()
 {
@@ -153,7 +140,6 @@ void CEvadeBehavior::OnEngage()
 
     if (m_SysMgr->SelfTarget.Iface->IsPlayer())
     {
-        // The owner's GetThrottle result is unread; its out-param (preset 1.0f) is used.
         float throttle = 1.0f;
         m_OwnerContext->GetThrottle(throttle);
         m_Dodge.SetThrottle(throttle);
@@ -164,7 +150,6 @@ void CEvadeBehavior::OnEngage()
     pub::AI::Personality::EvadeDodgeUseStruct const& d = pers.EvadeDodgeParams;
     pub::AI::Personality::EvadeBreakUseStruct const& b = pers.EvadeBreakParams;
 
-    // The dodge idea's settings, copied from the personality's EvadeDodge block.
     m_Dodge.SetConeAngle(d.EvadeDodgeConeAngle);
     m_Dodge.SetConeAngleVariancePercent(d.EvadeDodgeConeAngleVariancePercent);
     m_Dodge.SetWaggleAxisConeAngle(d.EvadeDodgeWaggleAxisConeAngle);
@@ -188,13 +173,9 @@ void CEvadeBehavior::OnEngage()
     m_Dodge.SetDodgeStyle(style);
     if (style == DODGE_STYLE_SLIDE)
     {
-        // The cosine in double, negated, rounded to float.
         m_DodgeConeCos = -X87CosF(SLIDE_DODGE_CONE_ANGLE);
     }
 
-    // The break-away style: same weighted pick, strict less-than: r < Reverse gives
-    // BREAK_STYLE_REVERSE, r < Outrun + Reverse BREAK_STYLE_OUTRUN, otherwise
-    // BREAK_STYLE_SIDEWAYS.
     int breakStyle;
     {
         float const sum = (float)(((double)b.EvadeBreakStyleWeightOutrun +
@@ -217,8 +198,7 @@ void CEvadeBehavior::OnEngage()
     m_BreakAway.SetPickerWeights(b.EvadeBreakDirectionWeightLeft, b.EvadeBreakDirectionWeightRight,
                                 b.EvadeBreakDirectionWeightUp, b.EvadeBreakDirectionWeightDown);
 
-    // Delay * variance rounded to a float local; the afterburner delay is
-    // Delay - rand() * local / 32768.
+    // Up to the variance earlier.
     {
         float const spread = (float)((double)b.EvadeBreakAfterburnerDelay *
                                                 b.EvadeBreakAfterburnerDelayVariancePercent);
@@ -229,7 +209,6 @@ void CEvadeBehavior::OnEngage()
     if (!m_SysMgr->SelfTarget.Iface->IsPlayer())
         return;
 
-    // The negated third rotation column is the dodge's preferred forward direction.
     Transform const& xf = m_SysMgr->SelfTarget.Iface->GetTransform();
     Vector forward;
     forward.x = -xf.rotation.e[0][2];
@@ -249,7 +228,7 @@ void CEvadeBehavior::OnDisengage()
     CBehavior::OnDisengage();
 }
 
-// An incoming missile takes priority over formation restrictions and the hostile scan.
+// A missile comes first, even in a formation.
 // Retail: 0x062c7ab0
 int CEvadeBehavior::OnEvaluateReadiness(float elapsedTime)
 {
@@ -282,11 +261,9 @@ int CEvadeBehavior::OnEvaluateReadiness(float elapsedTime)
         WatchedObject(m_EvadedWatcher)->GetTarget(victim);
         if (victim != nullptr)
         {
-            // Strictly greater.
             if (GetIfaceSpeed(WatchedObject(m_EvadedWatcher)) > EVADE_MIN_THREAT_SPEED &&
                 WatchedOutsideCone(m_EvadedWatcher, m_OwnerContext, m_EvadeConeCos))
             {
-                // Is the watched object's target this very ship?
                 unsigned int const selfID = sys->SelfTarget.Iface->GetID();
                 if (victim->GetID() == selfID)
                 {
@@ -294,7 +271,7 @@ int CEvadeBehavior::OnEvaluateReadiness(float elapsedTime)
                 }
             }
 
-            // ... or one of this ship's formation followers.
+            // Or it attacks a follower.
             int const FOLLOWER_CAPACITY = 16;
             IObjRW* followers[FOLLOWER_CAPACITY];
             int const count = m_OwnerContext->GetFormationFollowers(followers, FOLLOWER_CAPACITY);
@@ -303,7 +280,6 @@ int CEvadeBehavior::OnEvaluateReadiness(float elapsedTime)
                 IObjRW* const follower = followers[index];
                 if (follower == nullptr)
                     continue;
-                // The cone test is against the follower's heading.
                 if (!IsPointOutsideHeadingCone(WatchedObject(m_EvadedWatcher)->GetPosition(), follower, m_EvadeConeCos))
                     continue;
                 if (victim->GetID() == follower->GetID())
@@ -317,7 +293,7 @@ int CEvadeBehavior::OnEvaluateReadiness(float elapsedTime)
     return m_Disabled ? BEHAVIOR_READINESS_DISABLED : result;
 }
 
-// Break damage can skip the dodge phase. The extra dodge flag stays set until disengagement.
+// m_DodgeMore stays on until OnDisengage.
 // Retail: 0x062c7d00
 void CEvadeBehavior::PostUpdate()
 {
@@ -331,17 +307,13 @@ void CEvadeBehavior::PostUpdate()
         m_DodgeMore = m_SysMgr->Timers.IsEvadeDodgeMoreDamageTimerActive();
 }
 
-// ----------------------------------------------------------------------------
-// m_EvadeMode picks the maneuver; any other value returns BEHAVIOR_UPDATE_FINISHED.
-// ----------------------------------------------------------------------------
 // Retail: 0x062c7d60
 int CEvadeBehavior::OnUpdate()
 {
     SystemManager* const sys = m_SysMgr;
     pub::AI::Personality const& pers = sys->PersonalityData;
 
-    // A non-player ship evades only something it is watching, and only while that object
-    // lies outside its own heading cone.
+    // An NPC only evades an object that is not ahead of it.
     if (!m_SysMgr->SelfTarget.Iface->IsPlayer())
     {
         if (!IsWatching(m_EvadedWatcher) || !WatchedOutsideCone(m_EvadedWatcher, m_OwnerContext, m_EvadeConeCos))
@@ -360,14 +332,12 @@ int CEvadeBehavior::OnUpdate()
     {
         m_EvadeMode = EVADE_MODE_BREAK_REVERSE;
     }
-    // Strictly less (unordered fails).
     else if (m_Elapsed < m_DodgeTime)
     {
         m_EvadeMode = EVADE_MODE_DODGE;
     }
     else
     {
-        // Strictly greater, the sum unrounded.
         if (!((double)m_BreakTime + m_DodgeTime > m_Elapsed))
         {
             m_UpdateResult = BEHAVIOR_UPDATE_FINISHED;
@@ -403,7 +373,7 @@ int CEvadeBehavior::OnUpdate()
     {
         if (IsWatching(m_EvadedWatcher) && !WatchedOutsideCone(m_EvadedWatcher, m_OwnerContext, m_DodgeConeCos))
         {
-            // The threat is back inside the narrower cone: stop steering.
+            // The threat is ahead of the ship again.
             Vector zero1 = {0.0f, 0.0f, 0.0f};
             sys->Thrust.SetAxisThrottle(zero1);
             Vector zero2 = {0.0f, 0.0f, 0.0f};
@@ -416,14 +386,10 @@ int CEvadeBehavior::OnUpdate()
         if (m_DodgeMore)
         {
             pub::AI::Personality::EvadeDodgeUseStruct const& d = pers.EvadeDodgeParams;
-            // Angle * DODGE_MORE_CONE_SCALE clamped to pi/2; the compare uses the unrounded
-            // product.
             double const angle = (double)d.EvadeDodgeConeAngle * DODGE_MORE_CONE_SCALE;
             m_Dodge.SetConeAngle((angle > HALF_PI_FLOAT) ? HALF_PI_FLOAT : (float)angle);
-            // Same clamp for the waggle axis cone angle.
             double const turn = (double)d.EvadeDodgeWaggleAxisConeAngle * DODGE_MORE_CONE_SCALE;
             m_Dodge.SetWaggleAxisConeAngle((turn > HALF_PI_FLOAT) ? HALF_PI_FLOAT : (float)turn);
-            // Greater than the limit halves it, otherwise (unordered included) doubles it.
             double interval = d.EvadeDodgeIntervalTime;
             if (interval > DODGE_MORE_INTERVAL_LIMIT)
                 interval = interval * 0.5f;
@@ -478,8 +444,6 @@ int CEvadeBehavior::OnUpdate()
 
     case EVADE_MODE_MISSILE:
     {
-        // The missile the timer table tracks; the dodge mode comes from
-        // the Personality::MissileReaction range it falls inside.
         IObjRW* const missile = sys->Timers.GetBestCandidate();
         DodgeMissileMode mode;
         if (sys->Timers.IsMissileWithinEvadeBreakTime())
@@ -506,7 +470,7 @@ int CEvadeBehavior::OnUpdate()
     }
 }
 
-// Without a directive, evade the closest hostile in the pilot's activation range.
+// Without directiveOp the nearest hostile ship is the threat.
 // Retail: 0x062c8630
 bool CEvadeBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
 {
@@ -537,9 +501,6 @@ void CEvadeBehavior::OnObjectLeftSystem(unsigned int leftID)
     m_EvadedWatcher.Set(nullptr);
 }
 
-// ----------------------------------------------------------------------------
-// The watched object, or null.
-// ----------------------------------------------------------------------------
 // Retail: 0x062c78c0
 IObjRW const* CEvadeBehavior::GetTarget()
 {

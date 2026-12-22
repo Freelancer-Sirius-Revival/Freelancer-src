@@ -1,9 +1,6 @@
-// CTargetManager, the AI's target arbiter: it selects the attack target from the candidates,
-// handles forced targets and attack orders, and answers scan queries.
+// How an AI ship chooses its target.
 //
-// It is embedded in SystemManager as SystemManager::Targeting. Only SubmitForcedTarget,
-// RemoveForcedTarget and SetPlayerEnemyClamp are exported. The class is declared in
-// Common/TargetManager.h.
+// Declared in TargetManager.h.
 //
 // Retail: Common.dll, class TargetManager.
 
@@ -26,33 +23,20 @@
 // Constants local to this file.
 namespace
 {
-    // The defaults of the [NPC] keys player_enemy_clamp_min and player_enemy_clamp_max.
     constexpr int DEFAULT_PLAYER_ENEMY_CLAMP_MIN = 2;
     constexpr int DEFAULT_PLAYER_ENEMY_CLAMP_MAX = 2;
-    // After combat drift, a new target waits this many seconds.
+    // In seconds. After a fight that has drifted too far the ship waits this long for a new target.
     constexpr double DRIFT_COMMIT_TIME = 10.0;
-    // An attitude at or below HOSTILE_ATTITUDE is hostile, at MAX_HOSTILE_ATTITUDE maximally
-    // so; a reverse attitude at or above FRIENDLY_ATTITUDE is friendly.
     constexpr float MAX_HOSTILE_ATTITUDE = -1.0f;
     constexpr float FRIENDLY_ATTITUDE = 0.6f;
-    // GetHostilePowerRatio answers 0 unless the total toughness exceeds this.
     constexpr double MIN_TOTAL_TOUGHNESS = 0.01;
-    // SelectAttackCandidate's index while no player is picked by the clamp.
     constexpr int NO_CANDIDATE_INDEX = -1;
 } // namespace
-
-// ============================================================================
-// UpdateAttackTargetOverride and its helpers
-// ============================================================================
-//
-// The receiver is SystemManager::Targeting. m_Owner is the SystemManager, whose Owner is the
-// owning IBehaviorManager (the source of GetCurrentDirective and the content callback).
 
 // Helpers local to this file.
 namespace
 {
-    // Severity vector -> the first tier of ({0,0,0}, {1,0,0}, {2,1,1}) that dominates it
-    // component-wise, or 3. What the tiers stand for is not known.
+    // The first tier that is at least as high in all three values, or 3.
     // Retail: 0x062ee240
     int ClassifyZoneLevelTier(int const* severity)
     {
@@ -77,10 +61,8 @@ namespace
     }
 } // namespace
 
-// Zone properties of a ZONE_PROBE_RADIUS sphere around probeSrc (the same query PathfindManager::Update
-// makes). Universe::ZONE_PROP_DAMAGE fails (returns 0, outLevels untouched); otherwise
-// outLevels = {level from bits 0x1/0x2/0x4, level from 0x8/0x10/0x20,
-// Universe::ZONE_PROP_NEBULA} and 1.
+// The zones within ZONE_PROBE_RADIUS. outLevels gets two levels from 0 to 3, and 1 for a nebula.
+// Returns 0 in a zone with damage.
 // Retail: 0x062ed670
 int CTargetManager::QueryZonePropertyLevels(IObjInspect const* probeSrc, int* outLevels)
 {
@@ -112,10 +94,7 @@ int CTargetManager::QueryZonePropertyLevels(IObjInspect const* probeSrc, int* ou
     return 1;
 }
 
-// No-op when m_AttackState already equals newState; otherwise stores it and, when the owning
-// IBehaviorManager has a content callback, reports the matching CombatStateNotification;
-// other states only store. ATTACK_STATE_ENGAGED also refreshes m_AnchorPosition, callback or
-// not.
+// Tells the content about the change. m_AnchorPosition is where the fight began.
 // Retail: 0x062ee280
 void CTargetManager::SetAttackState(int newState)
 {
@@ -142,7 +121,6 @@ void CTargetManager::SetAttackState(int newState)
                 targetID = target->GetID();
             }
 
-            // The owner is re-resolved here.
             unsigned int const ownerID = sys->OwnerObject()->GetID();
             listener->CombatStateNotification(pub::AI::CContentCallback::CSN_ENGAGE, ownerID, targetID);
         }
@@ -170,33 +148,21 @@ void CTargetManager::SetAttackState(int newState)
     }
 }
 
-// CTargetManager's two enemy-count clamp bounds, the target scan range and the candidate
-// switches, with their [NPC] keys of decomp_extended.ini. SetPlayerEnemyClamp also writes the
-// clamp bounds; SelectAttackCandidate reads them.
-// Variables local to this file.
 namespace
 {
-    // The default of the [NPC] target_scan_range key below.
     constexpr float TARGET_SCAN_RANGE = 5000.0f;
 
     int s_TargetManagerEnemyClampMin = DEFAULT_PLAYER_ENEMY_CLAMP_MIN;
     int s_TargetManagerEnemyClampMax = DEFAULT_PLAYER_ENEMY_CLAMP_MAX;
-    // Whether SelectAttackCandidate applies the two clamp bounds to a player candidate.
     bool s_PlayerEnemyClamp = true;
-    // Whether a player candidate matches an attack preference tier as FIGHTER | FREIGHTER
-    // whatever ship he flies.
     bool s_PlayerMatchesAsFighterFreighter = true;
-    // SelectAttackCandidate examines the candidate that slides into the slot of a dropped
-    // player ([Fixes] npc_attack_candidate_check); off, it steps past it.
     bool s_FixNpcAttackCandidateCheck = false;
 
-    // The radius of UpdateAttackTargetOverride's neighbour scans, and its two-thirds and
-    // one-third parts that JobParams.RangeThreshold selects.
+    // In metres, then two thirds and one third of it.
     float s_TargetScanRange = TARGET_SCAN_RANGE;
     double s_TargetScanRangeTwoThirds = (double)TARGET_SCAN_RANGE * 0.66666666666666663;
     double s_TargetScanRangeOneThird = (double)TARGET_SCAN_RANGE * 0.33333333333333331;
 
-    // Derives the two parts of the scan range again after decomp_extended.ini has set a key.
     void UpdateTargetScanRangeParts()
     {
         s_TargetScanRangeTwoThirds = (double)s_TargetScanRange * 0.66666666666666663;
@@ -250,7 +216,7 @@ namespace
 // Retail: 0x062ee5e0
 void CTargetManager::SetPlayerEnemyClamp(int minClamp, int maxClamp)
 {
-    // `this` is not touched.
+    // Applies to all ships.
     s_TargetManagerEnemyClampMin = minClamp;
     s_TargetManagerEnemyClampMax = maxClamp;
 }
@@ -274,7 +240,6 @@ bool CTargetManager::SubmitForcedTarget(unsigned int targetID)
 // Retail: 0x062eec50
 bool CTargetManager::RemoveForcedTarget(unsigned int targetID)
 {
-    // The shift loop re-reads the count each pass.
     int const count = m_NumForcedTargets;
     int index = 0;
     for (; index < count; ++index)
@@ -293,7 +258,6 @@ bool CTargetManager::RemoveForcedTarget(unsigned int targetID)
 // Retail: 0x062ed620
 bool CTargetManager::Attach(SystemManager* newOwner)
 {
-    // The ObjRwFromWatchable test cannot fail for a non-null target.
     if (newOwner == nullptr)
         return false;
     CWatchable const* const watched = newOwner->Watcher.Target();
@@ -313,12 +277,10 @@ bool CTargetManager::Attach(SystemManager* newOwner)
     return true;
 }
 
-// After combat drift, wait DRIFT_COMMIT_TIME seconds before allowing a new target.
+// Ends the wait after a fight that has drifted too far.
 // Retail: 0x062ed740
 void CTargetManager::UpdateCommitTimer(float dt)
 {
-    // The stored sum is rounded, the compare reads the unrounded one; the commit lapses only on
-    // strictly greater.
     if (!m_Committed)
         return;
     double const sum = (double)dt + m_CommitTimer;
@@ -345,14 +307,13 @@ IObjRW* CTargetManager::GetTarget() const
 // Retail: 0x062ed5e0
 unsigned short CTargetManager::GetSubTarget() const
 {
-    // Resolved as in GetTarget.
     unsigned short subTarget = SUBOBJ_ID_NONE;
     IObjRW* const obj = m_Owner->OwnerObject();
     obj->GetSubtarget(subTarget);
     return subTarget;
 }
 
-// Return the hostile share of total toughness, including the owner on the friendly side.
+// The part of the hostile objects in the whole toughness. The ship itself counts as friendly.
 // Retail: 0x062ee390
 double CTargetManager::GetHostilePowerRatio()
 {
@@ -369,9 +330,6 @@ double CTargetManager::GetHostilePowerRatio()
         if ((target.GetFlags() & (OBJ_SHIP_MASK | OBJ_MISSION_SATELLITE | OBJ_STATION | OBJ_SATELLITE)) == 0)
             continue;
 
-        // Three GetCachedAttitudes calls: reverse attitude, then attitude, <= HOSTILE_ATTITUDE
-        // (ordered) add to the hostile sum; otherwise a reverse attitude >= FRIENDLY_ATTITUDE
-        // (ordered) adds to our own.
         float attitude = 0.0f;
         float reverse = 0.0f;
         target.GetCachedAttitudes(&attitude, &reverse);
@@ -399,25 +357,21 @@ double CTargetManager::GetHostilePowerRatio()
 
     float const total = own + hostile;
 
-    // Unordered returns 0. The quotient is returned unrounded.
     if ((double)total > MIN_TOTAL_TOUGHNESS)
         return (double)hostile / total;
     return 0.0;
 }
 
-// Refresh the scan and compare hostile strength with the loot flee threshold.
 // Retail: 0x062eeb70
 pub::AI::ScanResponse CTargetManager::GetScanResponse()
 {
-    // Drop the cached AI target list.
     GetAITargetList(m_Owner)->ResetAITargetList();
 
-    double const ratio = GetHostilePowerRatio(); // unrounded, compared below
+    double const ratio = GetHostilePowerRatio();
 
     float const threshold = pub::AI::Personality::GetToughnessRatio(
         m_Owner->PersonalityData.JobParams.LootFleeThreshold);
 
-    // An unordered ratio also gives the friendly response.
     if (!(ratio >= (double)threshold))
         return pub::AI::SCAN_RESP_FRIENDLY;
     return pub::AI::SCAN_RESP_NONE;
@@ -432,9 +386,7 @@ namespace
                                    pub::AI::Personality::JobStruct::ATTACK_WEAPON_UNGUIDED |
                                    pub::AI::Personality::JobStruct::ATTACK_WEAPON_TORPEDO;
 
-    // The job attack-order class-mask table, indexed by an attack-order record's class id
-    // (ATTACK_CLASS_FIGHTER .. ATTACK_CLASS_ANYTHING). Read by MatchesAttackOrder and
-    // SelectAttackCandidate.
+    // Indexed by AttackPreference::ShipClass.
     unsigned const ATTACK_ORDER_CLASS_MASKS[pub::AI::Personality::JobStruct::ATTACK_CLASS_END] = {
         OBJ_FIGHTER, OBJ_FREIGHTER, OBJ_TRANSPORT, OBJ_GUNBOAT, OBJ_CRUISER, OBJ_CAPITAL,
         OBJ_TRADELANE_RING, OBJ_JUMP_GATE, OBJ_WEAPONS_PLATFORM, OBJ_DESTROYABLE_DEPOT,
@@ -443,9 +395,7 @@ namespace
         0xffffffff,
     };
 
-    // A class id outside 0..ATTACK_CLASS_ANYTHING answers mask 0, which matches no candidate.
-    // The loaders only write 0..11 and the terminator 12, but a personality set through
-    // SetPersonality / CSetPersonalityParams can carry any value.
+    // A personality can have any other value from outside. It matches nothing.
     unsigned AttackOrderClassMask(int32_t shipClass)
     {
         if (shipClass < 0 || shipClass > pub::AI::Personality::JobStruct::ATTACK_CLASS_ANYTHING)
@@ -454,12 +404,11 @@ namespace
     }
 } // namespace
 
-// Turret selection checks only ship class here. It applies its own range test later.
+// The range is not tested here.
 // Retail: 0x062ee530
 bool CTargetManager::MatchesAttackOrder(AITarget* candidate)
 {
-    // Counts the AttackPreferences records up to ATTACK_CLASS_END with no bound, and indexes
-    // the mask table through AttackOrderClassMask.
+    // The list must end with ATTACK_CLASS_END.
     pub::AI::Personality::JobStruct::AttackPreference const* const records =
         m_Owner->PersonalityData.JobParams.AttackPreferences;
     int count = 0;
@@ -488,8 +437,6 @@ namespace
             if (!candIface->IsPlayer())
                 continue;
 
-            // Cobject() is declared as returning CObject const*; this site needs the CShip it
-            // is, checked by the class test below.
             CShip* ship = (CShip*)candIface->Cobject();
             if (ship == nullptr || !IsObjectClass(ship, CObject::CLASS_SHIP))
                 continue;
@@ -503,10 +450,8 @@ namespace
                 std::memmove(&candidatesOut[i], &candidatesOut[i + 1],
                              (size_t)(matchCount - (i + 1)) * sizeof(AITarget*));
                 --matchCount;
-                // The original steps i forward after the shift, so the candidate moved into
-                // slot i escapes the clamp test, and the minimum test below sees the
-                // dropped player's count. [Fixes] npc_attack_candidate_check examines the
-                // moved candidate instead.
+                // Freelancer 1.1 does not test the candidate that moves up into this place. [Fixes]
+                // npc_attack_candidate_check does.
                 if (s_FixNpcAttackCandidateCheck)
                 {
                     --i;
@@ -521,21 +466,18 @@ namespace
     }
 } // namespace
 
-// Candidate/target arbitration. Walks the AttackPreferences tiers (class id, range, weapon
-// flags), keeps the first non-empty tier's matches within range, then prefers players whose
-// targeted-enemy count is below the clamp minimum (dropping over-clamp players when others
-// remain), before falling back to a random pick with a sticky-target tie-break.
+// The first preference with a match decides. A player with fewer enemies than the minimum comes
+// first, then stickyTarget, then a random match. Players with more enemies than the maximum only
+// count if there is nobody else.
 // Retail: 0x062ee600
 AITarget* CTargetManager::SelectAttackCandidate(
     AITarget** candidates, int candidateCount, IObjRW const* stickyTarget, int* outWeaponFlags)
 {
-    // Read at every call.
     int const ENEMY_CLAMP_MIN = s_TargetManagerEnemyClampMin;
     int const ENEMY_CLAMP_MAX = s_TargetManagerEnemyClampMax;
 
     *outWeaponFlags = ALL_ATTACK_WEAPONS;
 
-    // The personality's JobParams.AttackPreferences, ended by ATTACK_CLASS_END.
     pub::AI::Personality::JobStruct::AttackPreference const* const prefs =
         m_Owner->PersonalityData.JobParams.AttackPreferences;
 
@@ -565,7 +507,6 @@ AITarget* CTargetManager::SelectAttackCandidate(
             Vector const ownerPos = m_Owner->OwnerObject()->GetPosition();
             cand->RefreshPos();
 
-            // Unrounded throughout, with CmnAiSteer::InlineFastLength.
             double const dx = (double)cand->CachedPos.x - ownerPos.x;
             double const dy = (double)cand->CachedPos.y - ownerPos.y;
             double const dz = (double)cand->CachedPos.z - ownerPos.z;
@@ -573,11 +514,9 @@ AITarget* CTargetManager::SelectAttackCandidate(
 
             if (dist <= (double)pref.Range)
             {
-                // Stored with no bound; candidateCount must not exceed ATTACK_CANDIDATE_CAPACITY.
-                // Only one tier's matches survive.
+                // candidateCount is at most ATTACK_CANDIDATE_CAPACITY.
                 candidatesOut[matchCount] = cand;
                 ++matchCount;
-                // The record's weapon-type mask is what is reported.
                 *outWeaponFlags = (int)pref.WeaponFlags;
             }
         }
@@ -593,9 +532,7 @@ AITarget* CTargetManager::SelectAttackCandidate(
     if (matchCount <= 0)
         return nullptr;
 
-    // rand() runs before the bestIndex test, so a clamp-selected pick still advances
-    // the CRT generator.
-    // The draw is in [0, RAND_MAX] and at most ATTACK_CANDIDATE_CAPACITY candidates remain.
+    // Always drawn, so that the sequence of random numbers stays the same.
     int const scaledIndex = rand() * matchCount / (RAND_MAX + 1);
     if (bestIndex != NO_CANDIDATE_INDEX)
         return candidatesOut[bestIndex];
@@ -614,8 +551,6 @@ AITarget* CTargetManager::SelectAttackCandidate(
 // Helpers local to this file.
 namespace
 {
-    // When the owner has a target, clears it through the owner's IObjAffect sub-object:
-    // SetTarget(nullptr, SUBOBJ_ID_NONE, NO_SOURCE_CLIENT).
     void ClearOwnerTarget(SystemManager* sys)
     {
         IObjRW* ownerTarget = nullptr;
@@ -628,8 +563,6 @@ namespace
         static_cast<IObjAffect*>(owner)->SetTarget(nullptr, SUBOBJ_ID_NONE, NO_SOURCE_CLIENT);
     }
 
-    // JobParams.RangeThreshold picks a part of s_TargetScanRange: two thirds, one third, else
-    // all of it.
     double TargetingRangeLimit(int rangeThreshold)
     {
         if (rangeThreshold == pub::AI::RANGE_THRESHOLD_TWO_THIRDS)
@@ -640,19 +573,17 @@ namespace
     }
 } // namespace
 
-// Update the ship's target after checking formation orders, distance from its anchor
-// and the strength of nearby opponents. Both scans use the same list of neighbours.
+// Looks for a new target, or takes the one of the leader.
 // Retail: 0x062ed780
 void CTargetManager::UpdateAttackTargetOverride()
 {
     SystemManager* const sys = m_Owner;
     IBehaviorManager* behaviorMgr = sys->Owner;
-    // Loaded at entry; the receiver of the two user-zone probes.
     PathfindManager* const probe = behaviorMgr->GetPathfind();
     IObjRW* const ownerAtEntry = sys->OwnerObject();
     pub::AI::Personality::JobStruct const& job = sys->PersonalityData.JobParams;
 
-    // Followers use the leader's order and target instead of checking their own orders.
+    // A follower does not test its own orders.
     IObjRW* const currentLeader = sys->FormationLeaders.GetCurrentLeader();
     bool const followLeader = currentLeader != nullptr && currentLeader != ownerAtEntry;
     IObjRW* leaderTarget = nullptr;
@@ -705,7 +636,6 @@ void CTargetManager::UpdateAttackTargetOverride()
 
     if (matchCount > 0)
     {
-        // The current target is the sticky candidate. The owner is re-read here.
         IObjRW* stickyTarget = nullptr;
         m_Owner->OwnerObject()->GetTarget(stickyTarget);
 
@@ -717,29 +647,24 @@ void CTargetManager::UpdateAttackTargetOverride()
             EngageTarget(selected->Iface, weaponFlags, followLeader, leaderTarget);
             return;
         }
-        // A null pick falls through to the tail below.
     }
 
     ClearOwnerTarget(m_Owner);
     SetAttackState(ATTACK_STATE_COMBAT_OVER);
 }
 
-// While engaged: when the owner has drifted at least JobParams.CombatDriftDistance from the
-// anchor, reports the drift to the content callback, sets m_Committed and ends combat. Returns
-// whether it did.
+// Ends the fight if the ship is too far away from the place where it began.
 bool CTargetManager::EndCombatOnDrift(Vector const& selfPos)
 {
     if (m_AttackState != ATTACK_STATE_ENGAGED)
         return false;
 
-    // The differences are rounded to float; the length runs on the unrounded sum.
     float const dx = m_AnchorPosition.x - selfPos.x;
     float const dy = m_AnchorPosition.y - selfPos.y;
     float const dz = m_AnchorPosition.z - selfPos.z;
     double const dist = CmnAiSteer::InlineFastLength(
         ((double)dx * dx + (double)dz * dz) + (double)dy * dy);
 
-    // Below or unordered skips.
     if (!(dist >= (double)m_Owner->PersonalityData.JobParams.CombatDriftDistance))
         return false;
 
@@ -753,20 +678,16 @@ bool CTargetManager::EndCombatOnDrift(Vector const& selfPos)
     return true;
 }
 
-// The object's zone property levels decode and their tier is at most
-// JobParams.FieldTargetingMode.
 bool CTargetManager::IsInTargetableZoneTier(IObjInspect const* object)
 {
-    // AmbientScriptInfo::clear (exported) is a 3-dword zero-fill of this local buffer; its
-    // class is not modelled.
     int ambientFlags[3] = { 0, 0, 0 };
     if (QueryZonePropertyLevels(object, ambientFlags) == 0)
         return false;
     return ClassifyZoneLevelTier(ambientFlags) <= m_Owner->PersonalityData.JobParams.FieldTargetingMode;
 }
 
-// Walks the owner's AI target list: every hostile entry bumps the counters, and anything
-// maximally hostile and close tightens the hostility threshold the candidate scan uses.
+// Returns the highest attitude that still counts as hostile. It is lower if a completely hostile
+// object is near.
 float CTargetManager::CountHostileNeighbours(std::vector<AITarget>& targets, Vector const& selfPos)
 {
     float hostileThreshold = HOSTILE_ATTITUDE;
@@ -783,7 +704,6 @@ float CTargetManager::CountHostileNeighbours(std::vector<AITarget>& targets, Vec
             continue;
         }
 
-        // Only maximally hostile entries reach the proximity test.
         if (!(attitude <= MAX_HOSTILE_ATTITUDE))
         {
             continue;
@@ -791,15 +711,12 @@ float CTargetManager::CountHostileNeighbours(std::vector<AITarget>& targets, Vec
 
         Vector const& elemPos = target.Iface->GetTransform().translation;
 
-        // selfPos is the owner position taken at the start of the tick. The differences are
-        // rounded to float; the length runs unrounded.
         float const ndx = elemPos.x - selfPos.x;
         float const ndy = elemPos.y - selfPos.y;
         float const ndz = elemPos.z - selfPos.z;
         double const nDist = CmnAiSteer::InlineFastLength(
             ((double)ndx * ndx + (double)ndz * ndz) + (double)ndy * ndy);
 
-        // Only strictly below passes.
         if (nDist < proximityLimit)
         {
             hostileThreshold = MAX_HOSTILE_ATTITUDE;
@@ -808,26 +725,21 @@ float CTargetManager::CountHostileNeighbours(std::vector<AITarget>& targets, Vec
     return hostileThreshold;
 }
 
-// Stores the hostile power ratio in m_AggressionRatio; true when it is nonzero and above the
-// threshold JobParams.SceneToughnessThreshold selects.
 bool CTargetManager::IsAggressionAboveThreshold()
 {
     float const aggressionThreshold = pub::AI::Personality::GetToughnessRatio(
         m_Owner->PersonalityData.JobParams.SceneToughnessThreshold);
 
-    // The stored copy is rounded; both compares read the unrounded ratio.
     double const aggressionRatio = GetHostilePowerRatio();
     m_AggressionRatio = (float)aggressionRatio;
     return aggressionRatio != 0.0 && (double)aggressionThreshold < aggressionRatio;
 }
 
-// The candidate scan: forced targets are admitted at once, every entry that passes
-// IsAttackCandidate is added. ATTACK_CANDIDATE_CAPACITY slots; a candidate beyond them is
-// dropped.
+// Returns at most ATTACK_CANDIDATE_CAPACITY candidates.
 int CTargetManager::GatherAttackCandidates(std::vector<AITarget>& targets, CandidateScan const& scan,
                                            AITarget** slots)
 {
-    // One up-front probe query whose direction is discarded; only "did it answer" is kept.
+    // While the ship has to return to its user zone, targets outside of the zone count, too.
     Vector probeDirScratch = { 0.0f, 0.0f, 0.0f };
     bool const skipContainmentTest =
         (scan.Probe->GetUserZoneApproachDirection(&probeDirScratch) == 0);
@@ -835,9 +747,7 @@ int CTargetManager::GatherAttackCandidates(std::vector<AITarget>& targets, Candi
     int matchCount = 0;
     for (AITarget& candidate : targets)
     {
-        // Forced targets are admitted immediately -- and the whole filter chain still runs on
-        // them, so one that also passes is inserted twice. No early break, count re-read each
-        // pass.
+        // A forced target that also passes the tests is in the list twice.
         for (int pinned = 0; pinned < m_NumForcedTargets; ++pinned)
         {
             if (candidate.Iface->GetID() != m_ForcedTargets[pinned])
@@ -865,17 +775,13 @@ int CTargetManager::GatherAttackCandidates(std::vector<AITarget>& targets, Candi
     return matchCount;
 }
 
-// The filter chain of the candidate scan: alive, player targeting allowed, hostile enough, close
-// to the owner, close to the leader, zone tier, and inside the user zone.
 bool CTargetManager::IsAttackCandidate(AITarget* cand, CandidateScan const& scan, bool skipContainmentTest)
 {
     pub::AI::Personality::JobStruct const& job = m_Owner->PersonalityData.JobParams;
 
-    // Anything whose flags meet OBJ_SOLAR_NO_WAYPOINT_MASK must also be alive. Only health
-    // exactly equal to 0.0 rejects: NaN passes.
     if ((cand->GetFlags() & OBJ_SOLAR_NO_WAYPOINT_MASK) != 0)
     {
-        float health = 1.0f; // the out value is seeded with 1.0f
+        float health = 1.0f;
         cand->Iface->GetStatus(health);
         if ((double)health == 0.0)
         {
@@ -888,7 +794,6 @@ bool CTargetManager::IsAttackCandidate(AITarget* cand, CandidateScan const& scan
         return false;
     }
 
-    // The first scan's gate, against its possibly tightened threshold.
     float candAttitude = 0.0f;
     float candReverseAttitude = 0.0f;
     cand->GetCachedAttitudes(&candAttitude, &candReverseAttitude);
@@ -897,8 +802,6 @@ bool CTargetManager::IsAttackCandidate(AITarget* cand, CandidateScan const& scan
         return false;
     }
 
-    // Proximity to the owner against the same part of s_TargetScanRange, all unrounded with
-    // CmnAiSteer::InlineFastLength; only strictly closer passes.
     Vector const& candPos = cand->Iface->GetTransform().translation;
     double const cdx = (double)candPos.x - scan.SelfPos.x;
     double const cdy = (double)candPos.y - scan.SelfPos.y;
@@ -909,8 +812,6 @@ bool CTargetManager::IsAttackCandidate(AITarget* cand, CandidateScan const& scan
         return false;
     }
 
-    // With a leader override, the candidate must also be within
-    // JobParams.MaximumLeaderTargetDistance of the leader; strictly greater rejects.
     if (scan.Leader != nullptr)
     {
         Vector const& candPos2 = cand->Iface->GetTransform().translation;
@@ -925,13 +826,11 @@ bool CTargetManager::IsAttackCandidate(AITarget* cand, CandidateScan const& scan
         }
     }
 
-    // The zone-tier gate, per candidate this time.
     if (scan.UseZoneTier && !IsInTargetableZoneTier(cand->Iface))
     {
         return false;
     }
 
-    // The volume-containment test, skipped when the up-front probe query returned 0.
     if (skipContainmentTest)
     {
         return true;
@@ -944,10 +843,8 @@ bool CTargetManager::IsAttackCandidate(AITarget* cand, CandidateScan const& scan
     return scan.Probe->UserZoneContainsPoint(&cand->CachedPos);
 }
 
-// Engages the selected target: m_AttackWeaponFlags, the owner retargeted
-// unless already on it, ENGAGED. With JobParams.ForceAttackFormation the target
-// is handed on: on the leader-override path the owner follows the leader's target instead,
-// otherwise every follower gets it.
+// With ForceAttackFormation the followers get the target too, or a follower takes the one of its
+// leader.
 void CTargetManager::EngageTarget(IObjInspect* selectedIface, int weaponFlags, bool followLeader,
                                   IObjRW* leaderTarget)
 {
@@ -969,8 +866,6 @@ void CTargetManager::EngageTarget(IObjInspect* selectedIface, int weaponFlags, b
     ShareTargetWithFollowers(selectedIface);
 }
 
-// The owner is re-pointed at the leader's target unless already on it. The owner's target is
-// read once here and once more inside RetargetOwner.
 void CTargetManager::FollowLeaderTarget(IObjRW* leaderTarget)
 {
     IObjRW* ownerTarget = nullptr;
@@ -982,7 +877,7 @@ void CTargetManager::FollowLeaderTarget(IObjRW* leaderTarget)
     (void)RetargetOwner(leaderTarget, SUBOBJ_ID_NONE);
 }
 
-// Pushes the target onto every non-player formation follower of the owner's ship.
+// Players among the followers keep their target.
 void CTargetManager::ShareTargetWithFollowers(IObjInspect* selectedIface)
 {
     CShip* ownerShip = (CShip*)
@@ -992,11 +887,8 @@ void CTargetManager::ShareTargetWithFollowers(IObjInspect* selectedIface)
         ownerShip = nullptr;
     }
     IObjRW* followers[AI_FORMATION_FOLLOWER_CAPACITY] = { nullptr };
-    // The original calls GetFormationFollowers even on a null ship and faults in the callee;
-    // here a non-ship owner has no followers.
     unsigned const followerCount =
         ownerShip != nullptr ? (unsigned)ownerShip->GetFormationFollowers(followers, AI_FORMATION_FOLLOWER_CAPACITY) : 0;
-    // Unsigned count and index.
     for (unsigned f = 0; f < followerCount; ++f)
     {
         IObjRW* const follower = followers[f];
@@ -1009,9 +901,8 @@ void CTargetManager::ShareTargetWithFollowers(IObjInspect* selectedIface)
     }
 }
 
-// ---------------------------------------------------------------------------
-// Matching pointers return false. A different pointer with the same ID succeeds without a retarget.
-// ---------------------------------------------------------------------------
+// False if the ship already has this target. If only the pointer differs, the result is true
+// without a change.
 // Retail: 0x062ee940
 bool CTargetManager::RetargetOwner(IObjRW* target, unsigned short subTarget)
 {
@@ -1025,7 +916,6 @@ bool CTargetManager::RetargetOwner(IObjRW* target, unsigned short subTarget)
         current->GetID() == target->GetID())
         return true;
 
-    // The ship is re-resolved, then its IObjAffect sub-object.
     IObjRW* const again = m_Owner->OwnerObject();
     static_cast<IObjAffect*>(again)->SetTarget(target, subTarget, NO_SOURCE_CLIENT);
     return true;

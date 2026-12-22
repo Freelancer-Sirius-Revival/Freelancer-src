@@ -1,7 +1,6 @@
-// The Formation behavior (type 10): places the ship in its slot of the leader's formation.
+// A ship keeps its place in the formation of its leader.
 //
-// The class is declared in FormationBehavior.h. This file has the
-// constructor, the slot overrides, UpdateFollowerSteering and GetRotatedOffset.
+// Declared in FormationBehavior.h.
 //
 // Retail: Common.dll, Common\Ai\BehaviorClasses.cpp, class FormationBehavior.
 
@@ -26,14 +25,11 @@ float g_BehaviorHostileAttitude = -0.6f;
 // Variables local to this file.
 namespace
 {
-    // Evaluate's candidate range, squared.
     float s_FormationJoinRangeSq = 5000.0f * 5000.0f;
-    // The look-ahead added to the own radius outside cruise or in a trade lane, and while
-    // cruising outside a trade lane.
+    // In metres. The second value is for the cruise engine outside of a trade lane.
     float s_FormationLookAhead = 200.0f;
     float s_FormationCruiseLookAhead = 500.0f;
-    // Evaluate accepts a player of the player's own group as leader whatever his attitude
-    // ([Group] formation_with_hostile_members).
+    // A member of the player's group can lead even if he is hostile.
     bool s_FormationWithHostileGroupMembers = true;
 
     const DecompExtended::Key FORMATION_KEYS[] = {
@@ -77,7 +73,7 @@ CFormationBehavior::CFormationBehavior()
     , m_DirectionSet(false)
     , m_FaceAxis{ 0.0f, 0.0f, 0.0f }
 {
-    m_LeftTradeLane = false;                           // again, after the base constructor
+    m_LeftTradeLane = false;
     m_InTradeLane = false;
 }
 
@@ -104,7 +100,7 @@ void CFormationBehavior::OnDisengage()
     (void)ObjAffectOf(m_OwnerContext)->RequestCancel(REQUEST_EVENT_FORMATION, &id, -1);
 }
 
-// A follow order takes precedence over the formation leader.
+// A leader from a Follow directive comes first.
 // Retail: 0x062cc030
 int CFormationBehavior::OnEvaluateReadiness(float elapsedTime)
 {
@@ -125,7 +121,7 @@ int CFormationBehavior::OnEvaluateReadiness(float elapsedTime)
     return m_Disabled ? BEHAVIOR_READINESS_DISABLED : result;
 }
 
-// Check whether the current target can lead this ship without forming a cycle.
+// Whether the target of the ship can be its leader.
 // Retail: 0x062cc0d0
 EvaluateResult CFormationBehavior::Evaluate(unsigned int context)
 {
@@ -134,7 +130,6 @@ EvaluateResult CFormationBehavior::Evaluate(unsigned int context)
     IObjRW* target = nullptr;
     (void)owner->GetTarget(target);
 
-    // The owner's ship and its group id, or (0, 0).
     CShip const* const ownShip = ObjectCast<CShip>(owner->Cobject(), CObject::CLASS_SHIP);
     unsigned int const ownGroup = (ownShip != nullptr) ? ownShip->GroupID : 0;
 
@@ -145,7 +140,7 @@ EvaluateResult CFormationBehavior::Evaluate(unsigned int context)
     if (inLane)
         return EVAL_UNAVAILABLE;
 
-    // Multiplayer, both player ships: their group ids must match.
+    // In multiplayer two players must be in the same group.
     if (!SinglePlayer())
     {
         CShip const* const ownerShip = ObjectCast<CShip>(owner->Cobject(), CObject::CLASS_SHIP);
@@ -168,8 +163,7 @@ EvaluateResult CFormationBehavior::Evaluate(unsigned int context)
     if (behaviorID == BEHAVIOR_FOLLOW || behaviorID == BEHAVIOR_LAUNCH)
         return EVAL_UNAVAILABLE;
 
-    // The leader chain must not come back to the owner. The out-param is zeroed once,
-    // before the loop, as in OnUpdate.
+    // The leader must not follow this ship.
     {
         IObjRW* node = target;
         IObjRW* leader = nullptr;
@@ -182,7 +176,7 @@ EvaluateResult CFormationBehavior::Evaluate(unsigned int context)
                 break;
             if (leader != nullptr)
             {
-                unsigned int const ownerID = owner->GetID();       // owner's id is fetched first
+                unsigned int const ownerID = owner->GetID();
                 if (leader->GetID() == ownerID)
                     return EVAL_UNAVAILABLE;
             }
@@ -195,7 +189,6 @@ EvaluateResult CFormationBehavior::Evaluate(unsigned int context)
     if ((GetObjectTypeOrZero(target) & OBJ_SHIP_MASK) == 0)
         return EVAL_UNAVAILABLE;
 
-    // Against the owner's ship captured at the top.
     CShip const* const targetShip = ObjectCast<CShip>(target->Cobject(), CObject::CLASS_SHIP);
     if (ownShip != nullptr && targetShip != nullptr && targetShip->IsPlayer())
     {
@@ -205,10 +198,8 @@ EvaluateResult CFormationBehavior::Evaluate(unsigned int context)
             return EVAL_UNAVAILABLE;
     }
 
-    // Own cached position.
     SystemManager* const sys = m_SysMgr;
     sys->SelfTarget.RefreshPos();
-    // Within s_FormationJoinRangeSq, summed in double in (x, z, y) order; unordered leaves.
     Vector const& targetPos = target->GetPosition();
     double const dx = (double)targetPos.x - sys->SelfTarget.CachedPos.x;
     double const dy = (double)targetPos.y - sys->SelfTarget.CachedPos.y;
@@ -221,7 +212,6 @@ EvaluateResult CFormationBehavior::Evaluate(unsigned int context)
     (void)target->GetAttitudeTowards(attitude, owner);
     if (attitude > g_BehaviorHostileAttitude)
         return EVAL_AVAILABLE;
-    // Both are players here only when they share a group (tested above).
     if (s_FormationWithHostileGroupMembers && ownShip != nullptr && ownShip->IsPlayer() &&
         targetShip != nullptr && targetShip->IsPlayer())
         return EVAL_AVAILABLE;
@@ -239,7 +229,6 @@ bool CFormationBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
 // Retail: 0x062cc990
 void CFormationBehavior::SetDirection(Vector const& dir)
 {
-    // Unordered |Dir|^2 counts as not set.
     double const lenSq = ((double)dir.x * dir.x + (double)dir.y * dir.y)
                          + (double)dir.z * dir.z;
     if (!(lenSq > 0.0))
@@ -251,7 +240,6 @@ void CFormationBehavior::SetDirection(Vector const& dir)
     m_FaceAxis.x = -dir.y;
     m_FaceAxis.z = 0.0f;
     m_FaceAxis.y = -dir.x;
-    // The reciprocal stays on the x87 stack; each product is rounded once.
     double const factor = m_BehaviorMgr->GetTurnSensitivityFactor();
     if (factor > 0.0)
     {
@@ -259,18 +247,15 @@ void CFormationBehavior::SetDirection(Vector const& dir)
         m_FaceAxis.x = (float)(inverse * m_FaceAxis.x);
         m_FaceAxis.y = (float)(inverse * m_FaceAxis.y);
     }
-    // Clamp to [-1, 1] (NaN becomes -1).
     m_FaceAxis.x = !(m_FaceAxis.x > -1.0f) ? -1.0f : (!(m_FaceAxis.x < 1.0f) ? 1.0f : m_FaceAxis.x);
     m_FaceAxis.y = !(m_FaceAxis.y > -1.0f) ? -1.0f : (!(m_FaceAxis.y < 1.0f) ? 1.0f : m_FaceAxis.y);
     m_FaceAxis.z = -dir.z;
 }
 
-// Match throttle at the formation slot, but aim beyond it when the two ships face the same way.
+// The ship keeps the speed for its place, and looks at a point ahead of it.
 // Retail: 0x062cc470
 void CFormationBehavior::UpdateFollowerSteering()
 {
-    // Re-point m_LeadWatcher at the directive record's formation leader.
-    // CFollowBehavior::UpdateFollowerSteering has no such step.
     {
         IObjRW* const directed = m_SysMgr->FormationLeaders.GetFormationLeader();
         m_LeadWatcher.Set(directed);
@@ -280,7 +265,6 @@ void CFormationBehavior::UpdateFollowerSteering()
     if (leader == nullptr)
         return;
 
-    // Only the 3x3 rotation of the leader's transform is kept.
     Matrix const leaderBasis = Behavior_GetTransform(leader)->rotation;
 
     Vector leaderPos;
@@ -288,37 +272,32 @@ void CFormationBehavior::UpdateFollowerSteering()
 
     (void)m_OwnerContext->GetFormationOffset(m_FollowOffset);
 
-    // The leader's own formation offset; the watcher is read again for it.
     Vector leaderFormationOffset{ 0.0f, 0.0f, 0.0f };
     (void)WatchedObject(m_LeadWatcher)->GetFormationOffset(leaderFormationOffset);
 
-    // anchor = leaderPos - Rot(leaderBasis, leaderFormationOffset).
+    // The place of the leader in the formation is not always its origin.
     Vector leaderOffsetWorld{ 0.0f, 0.0f, 0.0f };
     leaderOffsetWorld = RotateVector(leaderBasis, leaderFormationOffset);
     Vector const anchor{ leaderPos.x - leaderOffsetWorld.x,
                          leaderPos.y - leaderOffsetWorld.y,
                          leaderPos.z - leaderOffsetWorld.z };
 
-    // slotPoint = anchor + Rot(leaderBasis, m_FollowOffset).
     Vector ownOffsetWorld{ 0.0f, 0.0f, 0.0f };
     ownOffsetWorld = RotateVector(leaderBasis, m_FollowOffset);
     Vector const slotPoint{ ownOffsetWorld.x + anchor.x,
                             ownOffsetWorld.y + anchor.y,
                             ownOffsetWorld.z + anchor.z };
 
-    // Minus the leader's forward column.
     Vector leaderBackward{ 0.0f, 0.0f, 0.0f };
     GetNegatedIfaceDirection(&leaderBackward, leader);
 
-    // The standoff picked here is added to the ship's own physical radius further down.
     bool cruise = false;
     bool tradeLane = false;
     (void)m_OwnerContext->IsCruiseActive(cruise, tradeLane);
     float const standoff = (cruise && !tradeLane) ? m_CruiseStandoffDistance
                                                     : m_StandoffDistance;
 
-    // Own backward column dotted with the leader's, summed (z, y, x) in double; <= 0 and
-    // unordered skip the clearance.
+    // Only when both ships point in about the same direction.
     double clearance = 0.0f;
     {
         Matrix const& ownBasis = m_SysMgr->SelfTarget.Iface->GetTransform().rotation;
@@ -330,14 +309,13 @@ void CFormationBehavior::UpdateFollowerSteering()
         {
             m_SysMgr->SelfTarget.RefreshPos();
 
-            // Radius + Standoff stays unrounded; kept when >= 0 or unordered.
             double const reach = (double)m_SysMgr->SelfTarget.CachedRadius + standoff;
             if (!(reach < 0.0))
                 clearance = reach;
         }
     }
 
-    // Pull the formation slot back along the leader's local Z by the unrounded clearance.
+    // Forward is negative z.
     Vector const adjustedOffset{ m_FollowOffset.x,
                                  m_FollowOffset.y,
                                  (float)((double)m_FollowOffset.z - clearance) };
@@ -365,10 +343,7 @@ void CFormationBehavior::UpdateFollowerSteering()
     (void)m_MatchThrottle.Update(m_DeltaTime);
 }
 
-// ----------------------------------------------------------------------------
-// CBaseFollowerBehavior::OnUpdate passes the result on.
-// Like CFollowBehavior::GetRotatedOffset, but the offset transformed is a fresh local filled
-// by GetFormationOffset, not the m_FollowOffset member.
+// Asks for the offset itself, m_FollowOffset can be old.
 // Retail: 0x062cc8f0
 Vector CFormationBehavior::GetRotatedOffset()
 {
@@ -377,7 +352,6 @@ Vector CFormationBehavior::GetRotatedOffset()
 
     IObjRW* const leader = WatchedObject(m_LeadWatcher);
 
-    // The 3x3 rotation only.
     Matrix const leaderBasis = Behavior_GetTransform(leader)->rotation;
 
     return RotateVector(leaderBasis, formationOffsetLocal);

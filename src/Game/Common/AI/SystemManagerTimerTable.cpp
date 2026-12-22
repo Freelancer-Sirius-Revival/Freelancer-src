@@ -1,9 +1,6 @@
-// SystemManagerTimerTable: the AI's target list and threat timer table,
-// with the sustained-threshold timers, the candidate scan, the missile-reaction tests and
-// FindClosestObstacleToAvoid.
+// What threatens an AI ship: damage, missiles, objects in its way and hostile ships behind it.
 //
-// The class is declared in SystemManager.h; the hostile candidate list it builds is in
-// AITargetList.cpp.
+// Declared in SystemManager.h. The target list is in AITargetList.cpp.
 //
 // Retail: Common.dll.
 
@@ -34,33 +31,28 @@
 // Constants local to this file.
 namespace
 {
-    // m_MinMissileImpactTime while no missile closes on the owner.
+    // No missile is coming.
     constexpr float NO_MISSILE_IMPACT_TIME = FLT_MAX;
-    // How long the evade-break, evade-dodge-more and brake-reverse damage timers hold; the
-    // personality gives no trigger time for them.
+    // In seconds, for the three reactions that have no time in the personality.
     constexpr float FIXED_DAMAGE_TRIGGER_TIME = 1.0f;
-    // FindClosestObstacleToAvoid: below this speed nothing is dodged.
+    // In m/s. A slower ship does not avoid anything.
     constexpr double MIN_AVOID_SPEED = 5.0;
-    // Half the owner's full-throttle trade-lane speed must exceed MIN_TRADELANE_READINESS.
+    // A ship that reaches 2 m/s or less in a trade lane does not avoid anything.
     constexpr double TRADELANE_READINESS_SCALE = 0.5;
     constexpr double MIN_TRADELANE_READINESS = 1.0;
-    // The look-ahead time adds this many seconds to the time spent accelerating.
+    // In seconds.
     constexpr double LOOK_AHEAD_EXTRA_TIME = 6.0;
-    // The owner's archetype box is inflated by this factor.
+    // Makes the box of the ship larger.
     constexpr float OWNER_BOX_INFLATION = 1.5f;
-    // The start of the nearest-obstacle search.
     constexpr float BEST_OBSTACLE_DISTANCE_START = 1.0e12f;
-    // Objects with a larger radius (planets, stations) are not dodged.
+    // In metres. Larger objects, such as planets and stations, are not avoided here.
     constexpr float MAX_DODGED_RADIUS = 1000.0f;
-    // A wingman of the same formation is tested over this much shorter look-ahead time.
+    // In seconds. Ships of the same formation fly close to each other.
     constexpr float FORMATION_MATE_LOOK_AHEAD_TIME = 0.3f;
-    // HasHostileInMineCone: the contact moves faster than 10 (squared below), on a heading
-    // above this cosine with the owner's, with an attitude at or below HOSTILE_ATTITUDE.
+    // In (m/s) squared, and the cosine between the directions of the two ships.
     constexpr double MINE_TARGET_MIN_SPEED_SQUARED = 100.0;
     constexpr float MINE_TARGET_PARALLEL_COSINE = 0.95f;
 } // namespace
-
-// The Active bytes of the first six SustainedThresholdTimer slots.
 
 // Retail: 0x062e8810
 bool SystemManagerTimerTable::IsEvadeBreakDamageTimerActive() const
@@ -108,7 +100,7 @@ IObjRW* SystemManagerTimerTable::FindObjectDockingAtBase(IObjInspect const* base
         return nullptr;
 
     unsigned baseID = 0;
-    baseIface->GetBase(baseID); // the result is ignored
+    baseIface->GetBase(baseID);
 
     ObjDBCursor iterState(OBJ_DOCKING_RING);
 
@@ -117,7 +109,7 @@ IObjRW* SystemManagerTimerTable::FindObjectDockingAtBase(IObjInspect const* base
     IObjRW* candidate = objDB->GetNext(&iterState);
     while (candidate != nullptr)
     {
-        unsigned dockTarget = 0; // zeroed before every call
+        unsigned dockTarget = 0;
         candidate->GetDockTarget(dockTarget);
         if (dockTarget == baseID)
             return candidate;
@@ -150,7 +142,6 @@ IObjRW* SystemManagerTimerTable::FindVerifiedObject(unsigned const* id) const
 // Retail: 0x062e74e0
 bool SystemManagerTimerTable::GetOwnScanList(ScanList const*& outList, unsigned filterMask)
 {
-    // The watched own ship is the only gate.
     CWatchable const* const listHandle = m_Owner->Watcher.Target();
     if (listHandle == nullptr)
         return false;
@@ -170,7 +161,6 @@ bool SystemManagerTimerTable::GetOwnScanList(ScanList const*& outList, unsigned 
     return result == 0;
 }
 
-// Only a positive impact time at or below the threshold triggers a reaction.
 // Retail: 0x062e8910
 bool SystemManagerTimerTable::IsMissileWithinEvadeBreakTime() const
 {
@@ -223,15 +213,12 @@ void SystemManagerTimerTable::Construct()
     m_MinMissileImpactTime = NO_MISSILE_IMPACT_TIME;
 }
 
-// source is the {owner id, missile id} block Server's StarSystem::CreateGuided sends. The data
-// is not an object: the missile is looked up by id.
 // Retail: 0x062e8720
 void SystemManagerTimerTable::AppendTimerListEntry(void* source)
 {
     if (source == nullptr)
         return;
 
-    // The m_ObjectDB set by SystemManager::SetObjectDB.
     BehaviorMissileLaunchedEvent const* const launch = static_cast<BehaviorMissileLaunchedEvent const*>(source);
     IObjRW* const candidate = m_ObjectDB->FindByID(&launch->MissileID);
 
@@ -240,7 +227,7 @@ void SystemManagerTimerTable::AppendTimerListEntry(void* source)
         missile.Set(candidate);
 }
 
-// Collisions and zone damage do not trigger damage reactions.
+// Only weapons count, not collisions and zones.
 // Retail: 0x062e86d0
 void SystemManagerTimerTable::AccumulateTimerLevel(void* eventData)
 {
@@ -254,7 +241,6 @@ void SystemManagerTimerTable::AccumulateTimerLevel(void* eventData)
         m_DamageLevel += damage->Damage;
 }
 
-// One best > 0 test covers the three compares. Each compare is true on less or equal.
 // Retail: 0x062e8870
 bool SystemManagerTimerTable::HasMissileReactionTarget() const
 {
@@ -267,7 +253,6 @@ bool SystemManagerTimerTable::HasMissileReactionTarget() const
            best <= reaction.EvadeAfterburnMissileReactionTime;
 }
 
-// m_MaxCombinedHealth is the maximum shield plus the maximum hit points.
 // Retail: 0x062e6c60
 bool SystemManagerTimerTable::Arm(SystemManager* owner)
 {
@@ -279,9 +264,7 @@ bool SystemManagerTimerTable::Arm(SystemManager* owner)
 
     this->m_Owner = owner;
 
-    // The watcher is re-read here.
     IObjRW* const object = owner->OwnerObject();
-    // The scanner equipment id the AI target list rebuild is gated on.
     if (object->FindEquipment(&m_ScannerEquipID, 1, EQUIP_TYPE_SCANNER) != 0)
         return false;
 
@@ -300,11 +283,7 @@ bool SystemManagerTimerTable::Arm(SystemManager* owner)
     return true;
 }
 
-// ============================================================================
-// Rebuilds the timer thresholds from the personality. Each slot gets
-// TriggerThreshold = <percent> * m_MaxCombinedHealth and Duration = <time>
-// (FIXED_DAMAGE_TRIGGER_TIME for slots 0-2).
-// ============================================================================
+// A threshold is a part of m_MaxCombinedHealth.
 // Retail: 0x062e72d0
 bool SystemManagerTimerTable::RefreshTimerThresholdsFromPersonality()
 {
@@ -356,22 +335,13 @@ bool SystemManagerTimerTable::RefreshTimerThresholdsFromPersonality()
     return true;
 }
 
-// ============================================================================
-// The missile-reaction candidate scan.
-// The nearest closing candidate within EvadeMissileDistance wins; the tail then
-// computes a time-to-impact estimate:
-//     BestDistance / (|CandidateVel| - |OwnerVel| * dot(norm OwnerVel, norm CandidateVel))
-// kept unrounded, and commits it to m_MinMissileImpactTime only when strictly less than
-// the previous value and strictly greater than zero (unordered fails both).
-// SystemManagerTimerTable::HasMissileReactionTarget compares that against three
-// MissileReaction time thresholds.
-// ============================================================================
+// Finds the nearest missile that comes closer and is within EvadeMissileDistance.
+// m_MinMissileImpactTime keeps the shortest time as long as there is one.
 // Retail: 0x062e6d40
 void SystemManagerTimerTable::UpdateCandidateScan(float /*deltaTime*/)
 {
     m_BestCandidateWatcher.Set(nullptr);
 
-    // Missiles that no longer exist leave the list.
     m_LaunchedMissiles.remove_if([](BaseWatcher const& missile) { return !IsLiveWatchable(missile.Target()); });
 
     bool found = false;
@@ -386,7 +356,6 @@ void SystemManagerTimerTable::UpdateCandidateScan(float /*deltaTime*/)
 
         SystemManager* const owner = this->m_Owner;
 
-        // Lazily cached centre/radius.
         owner->SelfTarget.RefreshPos();
 
         Vector const& candidatePos = candidate->GetPosition();
@@ -396,7 +365,6 @@ void SystemManagerTimerTable::UpdateCandidateScan(float /*deltaTime*/)
             owner->SelfTarget.CachedPos.y - candidatePos.y,
             owner->SelfTarget.CachedPos.z - candidatePos.z);
 
-        // Keep only candidates closing on the owner (strictly positive, unrounded dot).
         Vector const candidateVelocity = candidate->GetVelocity();
         double const along = ((double)delta.z * candidateVelocity.z +
                               (double)delta.y * candidateVelocity.y) +
@@ -404,7 +372,6 @@ void SystemManagerTimerTable::UpdateCandidateScan(float /*deltaTime*/)
 
         if (along > 0.0)
         {
-            // Unrounded for both strict compares.
             double const distance = std::sqrt(
                 ((double)delta.z * delta.z + (double)delta.y * delta.y) +
                 (double)delta.x * delta.x);
@@ -427,7 +394,6 @@ void SystemManagerTimerTable::UpdateCandidateScan(float /*deltaTime*/)
         return;
     }
 
-    // ---- the x87 tail (see the header comment) ----
     Vector const ownerVelocity = this->m_Owner->SelfTarget.Iface->GetVelocity();
 
     Vector ownerDirection;
@@ -436,7 +402,6 @@ void SystemManagerTimerTable::UpdateCandidateScan(float /*deltaTime*/)
     (void)VecNormalize3(&bestCandidateVelocity, &candidateDirection);
     float const dot = ClampedDot3(ownerDirection, candidateDirection);
 
-    // Everything below stays on the x87 stack until the final store.
     double const candidateSpeed = std::sqrt(
         ((double)bestCandidateVelocity.y * bestCandidateVelocity.y +
          (double)bestCandidateVelocity.z * bestCandidateVelocity.z) +
@@ -453,20 +418,15 @@ void SystemManagerTimerTable::UpdateCandidateScan(float /*deltaTime*/)
         m_MinMissileImpactTime = (float)estimate;
 }
 
-// ============================================================================
-// All reactions test the same damage level before it decays.
-// ============================================================================
+// All reactions see the damage before it falls.
 // Retail: 0x062e7010
 void SystemManagerTimerTable::Update(float deltaTime)
 {
     UpdateCandidateScan(deltaTime);
 
-    // Every timer slot steps against the current level.
     for (int slot = 0; slot < TIMER_CHANNEL_COUNT; ++slot)
         (void)m_Timers[slot].Update(deltaTime, m_DamageLevel);
 
-    // Decay only while the old m_DamageLevel is positive. The unrounded difference is tested, so
-    // only a strictly negative result clamps to 0.
     if (!(m_DamageLevel > 0.0f))
         return;
 
@@ -479,32 +439,21 @@ void SystemManagerTimerTable::Update(float deltaTime)
 
 using namespace CmnAiSteer;
 
-// ============================================================================
-// FindClosestObstacleToAvoid, the "pick the obstacle worth dodging" scan, and
-// HasHostileInMineCone.
-// ============================================================================
-
-
 // Helpers local to this file.
 namespace
 {
-    // Scales a radius before a collision test.
     float const AI_OBSTACLE_RADIUS_SCALE = 1.0f;
 
-    // GetScanlist's type mask and the per-candidate type re-test.
     unsigned const AVOID_SCAN_TYPE_MASK =
         OBJ_SATELLITE | OBJ_MISSION_SATELLITE | OBJ_SHIP_MASK | OBJ_ASTEROID;
 
-    // The owner's own AITarget. Duplicates AITargetList.cpp's
-    // OwnerElementOf(), which has internal linkage there.
     AITarget* AITargetOwnerElementOf(SystemManager* sys)
     {
         return &sys->SelfTarget;
     }
 } // namespace
 
-// Sweep boxes for asteroids and formation mates, spheres for other contacts. Return the
-// nearest predicted collision by current distance, regardless of impact time.
+// The nearest object that the ship would hit on its way.
 // Retail: 0x062e7a30
 IObjInspect* SystemManagerTimerTable::FindClosestObstacleToAvoid(unsigned excludeID,
                                                                  unsigned typeMask)
@@ -512,37 +461,26 @@ IObjInspect* SystemManagerTimerTable::FindClosestObstacleToAvoid(unsigned exclud
     SystemManager* const sys = m_Owner;
     AITarget* const ownerElem = AITargetOwnerElementOf(sys);
 
-    // ---- too slow to need to dodge anything ----
     Vector const ownerVelocity = ownerElem->Iface->GetVelocity();
-    // The rounded Speed is used later, but the test compares the unrounded length
-    // (unordered continues).
     double const speedExact = LengthX87(ownerVelocity);
     float const speed = (float)speedExact;
     if (speedExact < MIN_AVOID_SPEED)
         return nullptr;
 
-    // ---- the owner's frame and swept radius ----
     Transform const& ownerXform = ownerElem->Iface->GetTransform();
     ownerElem->RefreshPos();
     float const ownerRadiusScaled = ownerElem->CachedRadius * AI_OBSTACLE_RADIUS_SCALE;
 
-    // GetNegatedIfaceDirection returns the negated column 2 of the rotation -- this module's "forward",
-    // so the dot test below reads as "is the candidate ahead".
     Vector heading{ 0.0f, 0.0f, 0.0f };
     GetNegatedIfaceDirection(&heading, sys->OwnerObject());
 
-    // ---- engine-readiness gate ----
-    // The scale is a double, so the product is evaluated in double; a NaN readiness goes on.
     double const readiness =
         (double)(Behavior_GetSpeed(sys->OwnerObject(), 1.0f,
                                    THRUST_EQUIP_TRADELANE)) * TRADELANE_READINESS_SCALE;
     if (readiness <= MIN_TRADELANE_READINESS)
         return nullptr;
 
-    // ---- the look-ahead horizon ----
-    // `acceleration distance / speed + LOOK_AHEAD_EXTRA_TIME` is a time; reach is how far the
-    // ship travels in it. lookAheadTime is the rounded value, but reachSq is built from the unrounded time and
-    // rounded once.
+    // In seconds. reach is the distance that the ship flies in this time.
     double const lookAheadTimeExact =
         (double)(Behavior_GetAccelerationDistance(sys->OwnerObject(), 0.0f,
                                                               THRUST_EQUIP_TRADELANE)) / speed
@@ -551,10 +489,7 @@ IObjInspect* SystemManagerTimerTable::FindClosestObstacleToAvoid(unsigned exclud
     double const reach = lookAheadTimeExact * speed;
     float const reachSq = (float)(reach * reach);
 
-    // ---- the owner's own archetype box, inflated ----
-    // Interleaved {MinX, MaxX, MinY, MaxY, MinZ, MaxZ}, the Aabb layout
-    // TransformedBoxesIntersect takes. When GetArchetypeExtents fails, the six values stay zero
-    // and are still used.
+    // Stays zero without extents, and is used all the same.
     float ownerBox[AABB_MAX_Z + 1] = { 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f };
     {
         Vector ownerMin{ 0.0f, 0.0f, 0.0f };
@@ -570,11 +505,9 @@ IObjInspect* SystemManagerTimerTable::FindClosestObstacleToAvoid(unsigned exclud
         }
     }
 
-    // ---- who the owner is flying formation with ----
     IObjRW* ownerFormationLeader = nullptr;
     sys->OwnerObject()->GetFormationLeader(ownerFormationLeader);
 
-    // ---- the scanner, and its scan list ----
     IObjRW* const scanner = sys->OwnerObject();
     if (scanner == nullptr)
         return nullptr;
@@ -585,19 +518,14 @@ IObjInspect* SystemManagerTimerTable::FindClosestObstacleToAvoid(unsigned exclud
     scanner->GetEquipmentStatus(status, m_ScannerEquipID);
     if ((status.Flags & EQUIP_STATUS_FLAG_DESTROYED) == 0)
     {
-        // A destroyed scanner leaves List null: "no obstacle".
         sys->OwnerObject()->GetScanlist(list, AVOID_SCAN_TYPE_MASK, m_KeepCache != 0);
     }
     if (list == nullptr)
         return nullptr;
 
-    // ---- one pass over the scanner's contacts ----
-    // Count is compared unsigned and re-read every iteration.
     IObjInspect* result = nullptr;
     float bestDistance = BEST_OBSTACLE_DISTANCE_START;
 
-    // One scratch record, re-Init()ed per candidate and zeroed once, as
-    // SystemManagerTimerTable::BuildAITargetList does.
     AITarget candidate{};
 
     for (unsigned index = 0; index < (unsigned)list->GetCount(); ++index)
@@ -607,17 +535,14 @@ IObjInspect* SystemManagerTimerTable::FindClosestObstacleToAvoid(unsigned exclud
         if (candidateObj == nullptr)
             continue;
 
-        // The owner is the attitude reference, the contact becomes candidate.Iface.
         candidate.Init(sys->OwnerObject(), candidateObj);
 
-        // The caller's own type filter.
         if ((candidate.GetFlags() & typeMask) == 0)
             continue;
 
         candidate.RefreshPos();
 
-        // Is it ahead? Kept when in the forward half-space (reject on a strict dot < 0). The
-        // sum stays unrounded, in this operand order.
+        // Behind the ship.
         Vector const toCandidate = Sub(candidate.CachedPos, ownerXform.translation);
         double const aheadDot =
             ((double)heading.x * toCandidate.x + (double)heading.z * toCandidate.z) +
@@ -625,8 +550,7 @@ IObjInspect* SystemManagerTimerTable::FindClosestObstacleToAvoid(unsigned exclud
         if (aheadDot < 0.0)
             continue;
 
-        // Inside the look-ahead? Reject on a strict toCandidateLenSq > reachSq (unrounded vs
-        // float).
+        // Too far away.
         double const toCandidateLenSq =
             ((double)toCandidate.x * toCandidate.x + (double)toCandidate.z * toCandidate.z) +
             (double)toCandidate.y * toCandidate.y;
@@ -636,7 +560,6 @@ IObjInspect* SystemManagerTimerTable::FindClosestObstacleToAvoid(unsigned exclud
         if (candidate.Iface->GetID() == excludeID)
             continue;
 
-        // Never dodge yourself. The owner is asked first, then the candidate.
         {
             unsigned const ownerID = ownerElem->Iface->GetID();
             unsigned const candidateID = candidate.Iface->GetID();
@@ -644,64 +567,52 @@ IObjInspect* SystemManagerTimerTable::FindClosestObstacleToAvoid(unsigned exclud
                 continue;
         }
 
-        // The scan-list mask re-applied; the scanner can return contacts outside it.
         if ((candidate.GetFlags() & AVOID_SCAN_TYPE_MASK) == 0)
             continue;
 
-        // Too big to dodge (planets, stations): reject on a strict radius > MAX_DODGED_RADIUS.
         candidate.RefreshPos();
         if (candidate.CachedRadius > MAX_DODGED_RADIUS)
             continue;
 
-        // ---- pick the geometry arm and the horizon ----
         float effectiveTime = lookAheadTime;
-        // Asteroids take the box test.
         bool useBoxTest = (candidate.GetFlags() & OBJ_ASTEROID) != 0;
 
         IObjRW* candidateLeader = nullptr;
         candidate.Iface->GetFormationLeader(candidateLeader);
         if (candidateLeader != nullptr && ownerFormationLeader != nullptr)
         {
-            // The candidate's leader is asked first.
             unsigned const candidateLeaderID = candidateLeader->GetID();
             unsigned const ownerLeaderID = ownerFormationLeader->GetID();
             if (candidateLeaderID == ownerLeaderID)
             {
-                // A wingman in the same formation gets the tight box test over
-                // a much shorter horizon -- you are supposed to fly close to it.
+                // Ships of one formation have to fly close to each other.
                 useBoxTest = true;
                 effectiveTime = FORMATION_MATE_LOOK_AHEAD_TIME;
             }
         }
 
-        // ---- both bodies' travel over the horizon ----
         candidate.RefreshPos();
         Vector const candidatePos = candidate.CachedPos;
         Vector const candidateVelocity = candidate.Iface->GetVelocity();
         float const ownerTravel = effectiveTime * speed;
-        // The unrounded length times effectiveTime, rounded once.
         float const candidateTravel =
             (float)(LengthX87(candidateVelocity) * effectiveTime);
 
         bool wouldCollide = false;
         if (useBoxTest)
         {
-            // ---- oriented-box sweep ----
             Vector candidateMin{ 0.0f, 0.0f, 0.0f };
             Vector candidateMax{ 0.0f, 0.0f, 0.0f };
-            // Unlike the owner's extents, a failing query here rejects the candidate.
             if (candidate.Iface->GetArchetypeExtents(candidateMin, candidateMax) != 0)
                 continue;
 
-            // The box swept along its own local -Z. OWNER_BOX_INFLATION applies only to the
-            // owner, not to the candidate.
+            // The boxes are as long as the ways of the two objects.
             float const candidateBox[AABB_MAX_Z + 1] = {
                 candidateMin.x, candidateMax.x,
                 candidateMin.y, candidateMax.y,
                 candidateMin.z - candidateTravel, candidateMax.z
             };
 
-            // The owner's swept Z minimum changes per candidate; it is saved and restored.
             float const savedOwnerMinZ = ownerBox[AABB_MIN_Z];
             ownerBox[AABB_MIN_Z] = savedOwnerMinZ - ownerTravel;
 
@@ -713,26 +624,21 @@ IObjInspect* SystemManagerTimerTable::FindClosestObstacleToAvoid(unsigned exclud
         }
         else
         {
-            // ---- swept-sphere time of impact ----
             float const candidateRadiusScaled =
                 GetAITargetEffectiveRadius(&candidate) * AI_OBSTACLE_RADIUS_SCALE;
 
-            // The candidate's forward (negated column 2), as for the owner.
             Transform const& candidateXform = candidate.Iface->GetTransform();
             Vector const candidateForward{ -candidateXform.rotation.e[0][2],
                                            -candidateXform.rotation.e[1][2],
                                            -candidateXform.rotation.e[2][2] };
 
-            // Where each body ends up after effectiveTime on its current heading. candidateEnd
-            // rounds twice (the scaled forward is built first); ownerEnd keeps each product
-            // unrounded and rounds the sum once.
+            // Where both are after effectiveTime.
             Vector const candidateEnd = Add(candidatePos, Scale(candidateForward, candidateTravel));
             Vector const ownerEnd{
                 (float)((double)heading.x * ownerTravel + ownerXform.translation.x),
                 (float)((double)heading.y * ownerTravel + ownerXform.translation.y),
                 (float)((double)heading.z * ownerTravel + ownerXform.translation.z) };
 
-            // impactTime is never read; only the boolean is used.
             float impactTime = 0.0f;
             wouldCollide = SweptSphereCollisionTime(ownerRadiusScaled,
                                                      ownerXform.translation, ownerEnd,
@@ -744,9 +650,6 @@ IObjInspect* SystemManagerTimerTable::FindClosestObstacleToAvoid(unsigned exclud
         if (!wouldCollide)
             continue;
 
-        // ---- nearest wins ----
-        // The fast length CmnAiSteer::InlineFastLength. The new best must be
-        // strictly nearer; ties and NaN keep the earlier candidate.
         double const dx = (double)candidatePos.x - ownerXform.translation.x;
         double const dy = (double)candidatePos.y - ownerXform.translation.y;
         double const dz = (double)candidatePos.z - ownerXform.translation.z;
@@ -762,7 +665,7 @@ IObjInspect* SystemManagerTimerTable::FindClosestObstacleToAvoid(unsigned exclud
     return result;
 }
 
-// Look behind the ship for a hostile on a nearly parallel course within mine range.
+// Whether a hostile ship follows this one. maxAngle is in radians, maxRange in metres.
 // Retail: 0x062e8400
 bool SystemManagerTimerTable::HasHostileInMineCone(float maxAngle, float maxRange)
 {
@@ -776,14 +679,12 @@ bool SystemManagerTimerTable::HasHostileInMineCone(float maxAngle, float maxRang
         AITarget* const own = &m_Owner->SelfTarget;
         own->RefreshPos();
 
-        // The vector points from the contact to us. A positive dot puts it behind us.
+        // From the other ship to this one.
         Vector d;
         d.x = own->CachedPos.x - target.CachedPos.x;
         d.y = own->CachedPos.y - target.CachedPos.y;
         d.z = own->CachedPos.z - target.CachedPos.z;
 
-        // The rounded dot is kept for the cosine below; the unrounded one must be
-        // strictly positive.
         Matrix const& ownRotA = own->Iface->GetTransform().rotation;
         Vector const ownFwdA{ -ownRotA.e[0][2], -ownRotA.e[1][2], -ownRotA.e[2][2] };
         double const dot = ((double)ownFwdA.z * d.z + (double)ownFwdA.y * d.y) + (double)ownFwdA.x * d.x;
@@ -801,7 +702,6 @@ bool SystemManagerTimerTable::HasHostileInMineCone(float maxAngle, float maxRang
         if (!(speedSq > MINE_TARGET_MIN_SPEED_SQUARED))
             continue;
 
-        // Headings nearly parallel: dot strictly above MINE_TARGET_PARALLEL_COSINE.
         Matrix const& ownRotB = own->Iface->GetTransform().rotation;
         Vector const ownFwdB{ -ownRotB.e[0][2], -ownRotB.e[1][2], -ownRotB.e[2][2] };
         Matrix const& tgtRot = target.Iface->GetTransform().rotation;
@@ -811,14 +711,12 @@ bool SystemManagerTimerTable::HasHostileInMineCone(float maxAngle, float maxRang
         if (!(heading > (double)MINE_TARGET_PARALLEL_COSINE))
             continue;
 
-        // Only a hostile attitude (<= HOSTILE_ATTITUDE) goes on.
         float attitude;
         float reverseAttitude;
         target.GetCachedAttitudes(&attitude, &reverseAttitude);
         if (!(attitude <= HOSTILE_ATTITUDE))
             continue;
 
-        // cos = dotF / |d| capped at 1.0f and rounded; inside maxAngle returns true.
         double const ratio = (double)dotF / std::sqrt(distSq);
         float const cosine = (1.0 < ratio) ? 1.0f : (float)ratio;
         if (X87Acos((double)cosine) <= (double)maxAngle)

@@ -1,5 +1,4 @@
-// CDodgeMissileIdea: the idea that dodges one incoming missile, with the DodgeMissileMode values
-// CEvadeBehavior selects.
+// A ship dodges a missile.
 //
 // Retail: Common.dll, class DodgeMissileIdea.
 
@@ -9,43 +8,33 @@
 
 #include <cstddef>
 
-// CDodgeMissileIdea::m_Mode. CEvadeBehavior::OnUpdate sets it from the personality's
-// MissileReaction EvadeBreak / EvadeSlide / EvadeAfterburn reaction time the incoming missile
-// is inside (SystemManagerTimerTable::IsMissileWithinEvade*Time).
+// The MissileReaction times of the personality decide which one is used.
 enum DodgeMissileMode
 {
-    DODGE_MISSILE_AFTERBURN = 0,   // zero steering command, thrusters on
-    DODGE_MISSILE_BREAK = 1,       // fly the perpendicular escape frame
-    DODGE_MISSILE_SLIDE = 2,       // nudge sideways
+    DODGE_MISSILE_AFTERBURN = 0,   // straight on with the afterburner
+    DODGE_MISSILE_BREAK = 1,       // turns at a right angle to the missile
+    DODGE_MISSILE_SLIDE = 2,       // slides to the side, not for a missile from the side
 };
 
-// Dodges the watched missile. The dodge direction is normalize(dirToMissile x axis), the axis
-// being the ship's up or forward column depending on how head-on the missile comes.
-// CEvadeBehavior embeds one.
 class CDodgeMissileIdea : public CBaseIdea  // retail: DodgeMissileIdea
 {
 public:
     CDodgeMissileIdea();
 
-    // Returns IDEA_RESULT_NO_TARGET without an object, IDEA_RESULT_DONE when no missile is
-    // watched, else IDEA_RESULT_RUNNING.
+    // IDEA_RESULT_DONE without a missile.
     int Update(float deltaTime) override;
 
     short GetKind() const override { return 0x56; }
 
-    // Zeroes the nudge and the axis throttle and switches the thrusters off.
     void Commit() override;
 
-    // Watches the missile, or nothing for null. CEvadeBehavior calls it.
+    // object can be null.
     void SetWatchObject(IObjRW const* object);
 
     void SetMode(DodgeMissileMode value) { m_Mode = value; }
 
 private:
-    // The missile to dodge; a plain BaseWatcher, not a DirectionPicker.
     BaseWatcher m_MissileWatcher;
 
-    // A DodgeMissileMode; any other value makes Update return at once. Starts at
-    // DODGE_MISSILE_AFTERBURN.
     DodgeMissileMode m_Mode;
 };

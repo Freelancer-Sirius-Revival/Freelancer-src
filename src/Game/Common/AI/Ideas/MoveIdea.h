@@ -1,5 +1,4 @@
-// CMoveIdea: the idea that flies the ship to a point, along a direction or toward a watched
-// object and stops it there, with the MoveMode, MoveTargetKind and MoveStopStyle values it uses.
+// Flies the ship to an object, to a point or in a direction.
 //
 // Retail: Common.dll, class MoveIdea.
 
@@ -11,9 +10,7 @@
 
 class PathfindManager;
 
-// CMoveIdea::m_Mode, chosen by SetMode. It picks the thrust equipment SetThrottleScale projects
-// with (THRUST_EQUIP_ENGINE / THRUST_EQUIP_TRADELANE / THRUST_EQUIP_CRUISE) and what Update
-// drives: the cruise throttle, the nudge direction, or the engine throttle.
+// What moves the ship: the engine, the nudge without the engine, or the cruise engine.
 enum MoveMode
 {
     MOVE_MODE_ENGINE = 0,
@@ -21,59 +18,50 @@ enum MoveMode
     MOVE_MODE_CRUISE = 2,
 };
 
-// What CMoveIdea flies to; the target setters store it in m_TargetKind.
 enum MoveTargetKind
 {
     MOVE_TARGET_NONE = 0,
-    MOVE_TARGET_OBJECT = 1,      // SetWatchObject
-    MOVE_TARGET_POINT = 2,       // SetPosition
-    MOVE_TARGET_DIRECTION = 3,   // SetDirection / SetDirectionFrom
+    MOVE_TARGET_OBJECT = 1,
+    MOVE_TARGET_POINT = 2,
+    MOVE_TARGET_DIRECTION = 3,
 };
 
-// How CMoveIdea slows down near the target (SetStopStyle, m_StopStyle).
+// What the ship does near its target.
 enum MoveStopStyle
 {
-    MOVE_STOP_THROTTLE_CUT = 0,   // throttle to zero; braking distance from Behavior_GetCoastDistance
-    MOVE_STOP_IDEA = 1,          // runs m_EmbeddedStop; braking distance from Behavior_GetDistanceTravelled
-    MOVE_STOP_FLY_THROUGH = 2,    // no braking distance, nothing stopped
+    MOVE_STOP_THROTTLE_CUT = 0,
+    MOVE_STOP_IDEA = 1,          // uses m_EmbeddedStop
+    MOVE_STOP_FLY_THROUGH = 2,    // does not slow down
 };
 
-// Flies the ship to its target and slows it down there. Most behaviors embed one.
 class CMoveIdea : public CBaseIdea  // retail: MoveIdea
 {
 public:
     CMoveIdea();
 
-    // Binds as CBaseIdea does, binds m_EmbeddedStop, and takes the ship's top speed and turn
-    // rate.
     bool SetContext(IObjRW* object, SystemManager* handle, IBehaviorManager* context) override;
 
-    // Flies one tick toward the target. Returns IDEA_RESULT_DONE on arrival, after Commit;
-    // IDEA_RESULT_FAILED when ThrustManager refuses the engine throttle; IDEA_RESULT_NO_TARGET
-    // without an object; else IDEA_RESULT_RUNNING.
+    // IDEA_RESULT_DONE on arrival, IDEA_RESULT_FAILED when the throttle did not change.
     int Update(float deltaTime) override;
 
     short GetKind() const override { return 6; }
 
-    // Zeroes the nudge; zeroes both throttles outside trade-lane mode for the throttle-cut and
-    // stop-idea styles; clears the PathfindManager's excluded id and cached target position.
+    // The throttle stays as it is in trade lane mode and with MOVE_STOP_FLY_THROUGH.
     void Commit() override;
 
-    // Flies to the point and gives it to the PathfindManager as its cached target position.
     void SetPosition(Vector const& pos);
 
-    // Flies along the direction, normalised in place; a zero vector is not guarded against.
+    // dir must not be 0.
     void SetDirection(Vector const& dir);
 
-    // Flies along the forward axis of the basis (minus its column 2), normalised.
+    // Forward in the orientation.
     void SetDirectionFrom(Matrix const* src);
 
-    // Flies to the object and gives the PathfindManager its id as the excluded object and its
-    // position as the cached target position. Null leaves no target and zeroes both.
+    // object can be null.
     void SetWatchObject(IObjRW const* object);
 
-    // Changes the mode. Leaving cruise zeroes the cruise throttle, leaving trade-lane mode the
-    // nudge, and leaving engine mode for trade-lane mode the engine throttle.
+    // Clears the throttle or nudge of the old mode, but not the engine throttle on the change to
+    // cruise.
     void SetMode(int newMode);
 
     void SetMaxThrustBearing(float value);
@@ -82,21 +70,18 @@ public:
 
     void SetThrottle(float value);
 
-    // m_Throttle becomes the ship's projected throttle for value, with the thrust equipment of
-    // m_Mode. Any other mode passes value's bits as the equipment type.
+    // value is a speed in m/s for the current mode.
     void SetThrottleScale(float value);
 
-    // A MoveStopStyle; callers pass MOVE_STOP_THROTTLE_CUT or MOVE_STOP_FLY_THROUGH.
+    // A MoveStopStyle.
     void SetStopStyle(int value);
 
     void SetKillEngineOffBearing(unsigned char value);
 
     void SetOffset(Vector const& value) { m_Offset = value; }
 
-    // As SetPosition.
     void MoveToPoint(Vector const& pos);
 
-    // Same as SetMode(MOVE_MODE_CRUISE).
     void EnterCruiseMode();
 
     void ClearWatcher() { m_Watcher.Set(nullptr); }
@@ -106,32 +91,23 @@ private:
     int UpdateTradelaneMode(Vector const& goal, Vector const& lead, bool withinBrakingRange);
     int UpdateEngineMode(Vector const& goal, PathfindManager const* pathfind, bool withinBrakingRange, float deltaTime);
 
-    BaseWatcher m_Watcher;          // MOVE_TARGET_OBJECT
-    Vector m_Position;              // MOVE_TARGET_POINT
-    Vector m_Direction;             // MOVE_TARGET_DIRECTION, kept normalised by its setters
+    BaseWatcher m_Watcher;          // for MOVE_TARGET_OBJECT
+    Vector m_Position;              // for MOVE_TARGET_POINT
+    Vector m_Direction;             // for MOVE_TARGET_DIRECTION, length 1
     int m_Mode;                     // a MoveMode
-    // Update thrusts toward the goal only while the bearing to it is below this angle; pi at
-    // first. Otherwise it drops cruise, or cuts the engine throttle and switches the engine as
-    // m_KillEngineOffBearing says.
+    // In radians. The ship only accelerates when the goal is within this angle.
     float m_MaxThrustBearing;
-    // Update arrives (Commit, IDEA_RESULT_DONE) within this distance, and adds it to the
-    // braking distance; 200 at first.
+    // In metres.
     float m_ArrivalRange;
-    // The throttle Update drives: the cap of the engine throttle, the cruise throttle, the
-    // scale of the nudge. 1 at first; SetThrottleScale sets it from the ship's projected
-    // throttle.
     float m_Throttle;
-    // A MoveStopStyle: how Update slows down once the braking distance reaches the target
-    // while the ship still moves. MOVE_STOP_FLY_THROUGH also keeps cruise near the target.
+    // A MoveStopStyle.
     int m_StopStyle;
     MoveTargetKind m_TargetKind;
-    // An offset in the ship's frame; Update turns it into world space and adds it to the
-    // ship's cached position.
+    // In the space of the ship, from its centre. This point flies to the target.
     Vector m_Offset;
-    // When the bearing is not below m_MaxThrustBearing, Update switches the engine off while
-    // this is set and on while it is clear; true at first.
+    // Switches the engine off when the goal is outside of m_MaxThrustBearing.
     bool m_KillEngineOffBearing;
-    float m_MaxSpeed;               // the ship's top engine speed, set by SetContext
-    float m_MaxAngularSpeedXY;      // the ship's turn rate, set by SetContext
-    CStopIdea m_EmbeddedStop;       // run for MOVE_STOP_IDEA
+    float m_MaxSpeed;               // in m/s
+    float m_MaxAngularSpeedXY;
+    CStopIdea m_EmbeddedStop;
 };

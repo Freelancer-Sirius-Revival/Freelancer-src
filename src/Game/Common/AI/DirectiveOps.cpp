@@ -1,8 +1,4 @@
-// CBaseOp and the CDirective*Op classes of the pub::AI interface: constructors and
-// Validate(), and the CSetFlagParams, CSetPersonalityParams and CSetZoneBehaviorParams
-// records.
-//
-// The declarations are in DirectiveOps.h.
+// Default values and tests of the orders to the AI. The orders are declared in DirectiveOps.h.
 //
 // Retail: Common.dll, class pub::AI::BaseOp and its subclasses.
 
@@ -18,15 +14,13 @@
 // Constants local to this file.
 namespace
 {
-    // The default of the [Goto] default_tether_near_range key below.
     constexpr float DEFAULT_GOTO_TETHER_NEAR_RANGE = 200.0f;
 } // namespace
 
 // Variables local to this file.
 namespace
 {
-    // The near range a goto directive's tether starts with ([Goto] default_tether_near_range
-    // of decomp_extended.ini).
+    // In metres.
     float s_GotoTetherNearRange = DEFAULT_GOTO_TETHER_NEAR_RANGE;
 
     const DecompExtended::Key GOTO_OP_KEYS[] = {
@@ -44,20 +38,12 @@ namespace
 
 namespace pub { namespace AI {
 
-// ============================================================================
-// CBaseOp
-// ============================================================================
-
 // Retail: 0x062a8740
 CBaseOp::CBaseOp(OpType type)
     : OperationType(type)
     , Priority(DIR_PRI_NONE)
 {
 }
-
-// ============================================================================
-// Directive operations
-// ============================================================================
 
 CDirectiveGotoOp::CDirectiveGotoOp()
     : CBaseOp(OP_TYPE_DIRECTIVE_GOTO_OP)
@@ -79,11 +65,10 @@ CDirectiveGotoOp::CDirectiveGotoOp()
 {
 }
 
-// Check for conflicting destinations and cruise settings. The behavior checks GotoKind later.
+// False for two destinations or two opposite cruise settings. The behavior tests GotoKind later.
 // Retail: 0x062daea0
 bool CDirectiveGotoOp::Validate()
 {
-    // Plain "!= 0.0f" comparisons (NaN compares unequal to everything, including itself).
     if (TargetID != 0 &&
         (Destination.x != 0.0f || Destination.y != 0.0f || Destination.z != 0.0f))
         return false;
@@ -334,7 +319,6 @@ bool CDirectiveIdleOp::Validate()
     return true;
 }
 
-// Embeds a default-constructed CDirectiveGotoOp and a default-constructed CDirectiveFollowOp.
 // Retail: 0x062db2a0
 CDirectiveGuideOp::CDirectiveGuideOp()
     : CBaseOp(OP_TYPE_DIRECTIVE_GUIDE_OP)
@@ -353,11 +337,6 @@ bool CDirectiveGuideOp::Validate()
 {
     return GotoParams.Validate() && FollowParams.Validate();
 }
-
-// ============================================================================
-// Parameter structs
-// ============================================================================
-// The parameter records derive from CBaseOp too.
 
 // Retail: 0x062dadf0
 CSetFlagParams::CSetFlagParams()
@@ -403,11 +382,10 @@ CSetZoneBehaviorParams::CSetZoneBehaviorParams()
 {
 }
 
-// Clearing a zone bypasses the radius and center checks for all shapes.
+// Only INVERT_CLEAR_USER_ZONE is valid without a radius and a centre.
 // Retail: 0x062dad90
 bool CSetZoneBehaviorParams::Validate()
 {
-    // A NaN radius passes; a NaN target sum fails.
     if (ZoneInvertMode == INVERT_CLEAR_USER_ZONE)
         return true;
 
@@ -420,15 +398,5 @@ bool CSetZoneBehaviorParams::Validate()
     }
     return true;
 }
-
-// ============================================================================
-// CContentCallback -- the ten virtuals are inline in PubAI.h.
-// ============================================================================
-
-// ============================================================================
-// CDirectiveCallback
-// ============================================================================
-
-// An abstract interface; nothing to define here.
 
 }} // namespace pub::AI

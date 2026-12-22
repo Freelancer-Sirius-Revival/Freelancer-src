@@ -1,17 +1,10 @@
-// The behavior type registry: the twenty-one behavior descriptors (id 0 "NULL" to id 20 "Delay"),
-// BehaviorTypes::GetBehaviorID and GetBehaviorName, and the factory CreateBehavior.
-//
-// The descriptors register themselves by dynamic initialisation, so keep
-// this file's globals together and in this order.
+// The list of the AI behaviors with their names.
 //
 // Retail: Common.dll, class BehaviorTypes.
 
 #include "Common/IObjInspectImpl.h"
 #include "Behavior.h"
 
-// The twenty-one concrete behavior classes the id 0..20 registry entries construct.
-// BehaviorTypes' CreateBehavior() has to see every one of them, so this is the one
-// translation unit that includes the whole family.
 #include "AI/Behaviors/BuzzBehavior.h"
 #include "AI/Behaviors/CruiseBehavior.h"
 #include "AI/Behaviors/DelayBehavior.h"
@@ -38,28 +31,12 @@
 #include <cstring>
 #include <new>
 
-// ============================================================================
-// BehaviorTypes
-// ============================================================================
-
-// ----------------------------------------------------------------------------
-// Behavior type registry.
-//
-// One static descriptor per behavior type registers itself at start-up: it stores its id and
-// its name (at most 31 characters) and the name's length, then sets registry[id] to itself and
-// increments the count.
-//
-// A descriptor answers GetTypeID(), CreateBehavior() and GetName(); only CreateBehavior()
-// differs between the types. Each factory is `new (std::nothrow) T()`. Each type is a
-// CBehaviorTypeDescImpl<T>, which adds no data and no new virtual function.
 class CBehaviorTypeDesc;
 
 // Variables local to this file.
 namespace
 {
-    // The number of registered descriptors, and registry[id] = &descriptor, a fixed 21-entry
-    // array. Static zero-initialisation clears both ahead of every dynamic initialiser in this
-    // translation unit.
+    // The descriptors below enter themselves here when the program starts.
     int s_BehaviorCount;
     CBehaviorTypeDesc* s_BehaviorRegistry[BEHAVIOR_REGISTRY_SIZE];
 } // namespace
@@ -79,10 +56,8 @@ public:
         s_BehaviorRegistry[m_TypeID] = this;
         ++s_BehaviorCount;
     }
-    // No virtual destructor: the descriptors are statics and are never deleted.
 
     virtual int GetTypeID() const { return m_TypeID; }
-    // Implemented by CBehaviorTypeDescImpl<T>, the only instances that register.
     virtual CBehavior* CreateBehavior() = 0;
     virtual char const* GetName() const { return m_Name; }
 
@@ -93,9 +68,7 @@ private:
     char m_Name[32];
 };
 
-// One C++ type per behavior type; it adds no data to CBehaviorTypeDesc.
-//
-// `new (std::nothrow)`: allocation failure returns null, and every factory body tests for it.
+// Null without memory.
 template <class BehaviorClassType>
 class CBehaviorTypeDescImpl : public CBehaviorTypeDesc
 {
@@ -114,7 +87,6 @@ public:
 // Variables local to this file.
 namespace
 {
-    // In id order.
     CBehaviorTypeDescImpl<CNullBehavior>             s_DescNull(BEHAVIOR_NULL, "NULL");
     CBehaviorTypeDescImpl<CBuzzBehavior>             s_DescBuzz(BEHAVIOR_BUZZ, "Buzz");
     CBehaviorTypeDescImpl<CGotoBehavior>             s_DescGoto(BEHAVIOR_GOTO, "Goto");
@@ -138,14 +110,9 @@ namespace
     CBehaviorTypeDescImpl<CDelayBehavior>            s_DescDelay(BEHAVIOR_DELAY, "Delay");
 } // namespace
 
-// The game passes GetBehaviorName and CreateBehavior ids 0..20 (IBehaviorManager's
-// CreateBehavior loop) or BEHAVIOR_NONE (handled by GetBehaviorName); both are exported, and
-// an id outside the registry from another module gets no descriptor.
-
 // Retail: 0x062d1680
 int __cdecl BehaviorTypes::GetBehaviorID(char const* name)
 {
-    // The count is re-read every pass; the entry's name goes first to the compare.
     for (int i = 0; i < s_BehaviorCount; ++i)
     {
         if (CallDacomStricmp(s_BehaviorRegistry[i]->GetName(), name) == 0)
@@ -159,7 +126,6 @@ char const* __cdecl BehaviorTypes::GetBehaviorName(int id)
 {
     if (id == BEHAVIOR_NONE)
         return "BEHAVIOR_ID_NONE";
-    // An id outside the registry names no behavior.
     if (id < 0 || id >= BEHAVIOR_REGISTRY_SIZE)
         return nullptr;
     CBehaviorTypeDesc* desc = s_BehaviorRegistry[id];
@@ -171,7 +137,6 @@ char const* __cdecl BehaviorTypes::GetBehaviorName(int id)
 // Retail: 0x062d1630
 CBehavior* __cdecl CreateBehavior(int typeID)
 {
-    // An id outside the registry creates no behavior.
     if (typeID < 0 || typeID >= BEHAVIOR_REGISTRY_SIZE)
         return nullptr;
     CBehaviorTypeDesc* desc = s_BehaviorRegistry[typeID];

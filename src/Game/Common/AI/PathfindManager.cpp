@@ -1,9 +1,6 @@
-// PathfindManager, the per-ship AI path and obstacle state that IBehaviorManager owns, with the
-// user-zone submit and query calls.
+// Where an AI ship steers to stay in its user zone and to avoid obstacles.
 //
-// Also the user-zone probe pair and the two oriented-box helpers that the probe and the zone
-// shapes (Zone.cpp) share. The class is declared in PathfindManager.h and the
-// obstacle half is in ObstacleAvoidance.cpp.
+// Declared in PathfindManager.h. See also ObstacleAvoidance.cpp.
 //
 // Retail: Common.dll, class PathfindManager.
 
@@ -28,30 +25,21 @@
 // Constants local to this file.
 namespace
 {
-    // The periods of Update's two clocks: the record rebuild and the ObstacleAvoidance tick
-    // (fast while it is active or has a contact).
+    // In seconds.
     constexpr float AVOID_RECORD_PERIOD = 0.1f;
     constexpr float AVOIDANCE_TICK_PERIOD_IDLE = 0.5f;
     constexpr float AVOIDANCE_TICK_PERIOD_ACTIVE = 0.1f;
-    // m_NudgeObstacleTypeMask's default: every object type.
     constexpr int ALL_OBSTACLE_TYPES = -1;
-    // IObjInspect::GetSpeed's answer for an object that is not a ship.
+    // GetSpeed returns this for an object that is not a ship.
     constexpr float NOT_A_SHIP_SPEED = -1.0f;
-    // GetDistanceTravelled coasts for COAST_TIME (its upper limit) from this reference speed.
+    // In m/s.
     constexpr float COAST_REFERENCE_SPEED = 300.0f;
-    // SelectAvoidancePoint's points lie this far along the exit direction or reaction heading.
+    // In metres.
     constexpr float AVOID_POINT_REACH = 100.0f;
-    // In a close encounter, a reaction heading below this cosine with the owner's forward axis
-    // zeroes the scale.
+    // Below this cosine between the heading and the forward direction the scale is 0.
     constexpr float CLOSE_ENCOUNTER_FACING_COSINE = 0.93f;
-    // A reaction point whose squared distance from the world origin is at most this is no point.
     constexpr double MIN_POINT_LENGTH_SQUARED = 1.0;
 } // namespace
-
-
-// ============================================================================
-// PathfindManager (PathfindManager.h)
-// ============================================================================
 
 // Retail: 0x062db7a0
 void PathfindManager::ObstacleReaction::ResetState()
@@ -66,8 +54,6 @@ void PathfindManager::ObstacleReaction::ResetState()
 
 // Retail: 0x062db3b0
 PathfindManager::PathfindManager(IBehaviorManager* newOwner)
-    // Members are built in declaration order: m_Zone, m_DeflectionSlots, m_AvoidObstacleWatcher
-    // (empty), m_Avoidance.
 {
     m_UserZoneActive = false;
     for (int index = 0; index < 8; ++index)
@@ -106,8 +92,8 @@ PathfindManager::PathfindManager(IBehaviorManager* newOwner)
     CachedTargetPosition.y = 0.0f;
     CachedTargetPosition.x = 0.0f;
 
-    // Three rand() draws in this order. The first is unused and keeps the random sequence; the
-    // other two are phase offsets, rand() * (1/32768) * period.
+    // Nothing uses the first number, but it changes the ones that follow. The other two spread the
+    // work of the ships over time.
     std::rand();
     m_AvoidanceTickPeriod = AVOIDANCE_TICK_PERIOD_IDLE;
     m_AvoidanceTickTimer = (float)std::rand() * RAND_UNIT_SCALE * m_AvoidanceTickPeriod;
@@ -118,7 +104,6 @@ PathfindManager::PathfindManager(IBehaviorManager* newOwner)
     m_BlendTimer = 0.0f;
     m_BlendEnabled = false;
 
-    // Only an exact NOT_A_SHIP_SPEED zeroes the distance; unordered goes on.
     float const speed = m_Owner->OwnerObject()->GetSpeed(1.0f, IObject::THRUST_EQUIP_ENGINE);
     if (speed == NOT_A_SHIP_SPEED)
     {
@@ -142,8 +127,6 @@ void PathfindManager::SetObjectDB(IObjDB* objectDB)
         return;
     }
 
-    // The zone database is the system's Universe::ISystem (the same chain
-    // SystemManagerGunGroupManager::IsLineOfFireBlocked walks).
     m_Avoidance.PhysSystemID = objectDB->GetZoneDB()->GetID();
 }
 
@@ -156,7 +139,6 @@ void PathfindManager::ClearUserZone()
 // Retail: 0x062db800
 void PathfindManager::SubmitUserZone(UserZone const& newZone)
 {
-    // The zone is copied whole.
     m_UserZoneActive = true;
     m_Zone = newZone;
 }
@@ -164,7 +146,6 @@ void PathfindManager::SubmitUserZone(UserZone const& newZone)
 // Retail: 0x062c5ac0
 bool PathfindManager::GetUserZone(UserZone& outZone)
 {
-    // outZone is untouched when no zone is set.
     if (m_UserZoneActive)
     {
         outZone = m_Zone;
@@ -173,7 +154,7 @@ bool PathfindManager::GetUserZone(UserZone& outZone)
     return false;
 }
 
-// Disabling either form of avoidance clears the current record, even when only one bit is set.
+// Switching off one of the two also ends the current avoidance.
 // Retail: 0x062dd3d0
 void PathfindManager::SetAvoidanceAllowed(int value, unsigned int mask)
 {
@@ -192,7 +173,6 @@ void PathfindManager::SetAvoidanceAllowed(int value, unsigned int mask)
         m_Owner->GetSys()->Thrust.SetNudgeDirection(zero);
     }
 
-    // The avoidance record is reset field by field.
     m_AvoidRecordKind = AVOID_RECORD_NONE;
     m_AvoidObstacleWatcher.Set(nullptr);
     m_AvoidNudgeDirection = {0.0f, 0.0f, 0.0f};
@@ -201,11 +181,9 @@ void PathfindManager::SetAvoidanceAllowed(int value, unsigned int mask)
     m_AvoidRecordSource = AVOID_SOURCE_NONE;
 }
 
-// The steering record and contact scan each run on a separate timer.
 // Retail: 0x062dd760
 void PathfindManager::Update(float dt)
 {
-    // Clock sums stay in double for the compare; the stored timers are floats.
     if ((m_OwnerType & OBJ_SHIP_MASK) == 0)
     {
         return;
@@ -213,7 +191,6 @@ void PathfindManager::Update(float dt)
 
     int const behaviorIndex = m_Owner->GetCurrentBehaviorIndex();
 
-    // Idle, Launch, FreeFlight and no behavior drop the obstacle state.
     if (behaviorIndex == BEHAVIOR_IDLE || behaviorIndex == BEHAVIOR_LAUNCH || behaviorIndex == BEHAVIOR_FREE_FLIGHT || behaviorIndex == BEHAVIOR_NONE)
     {
         m_Avoidance.ResetContact();
@@ -221,7 +198,6 @@ void PathfindManager::Update(float dt)
         return;
     }
 
-    // m_AvoidRecordKind as it was before the refresh.
     int const previousRecord = m_AvoidRecordKind;
     double const recordClock = (double)dt + m_AvoidRecordTimer;
     float const recordClockStored = (float)recordClock;
@@ -233,8 +209,7 @@ void PathfindManager::Update(float dt)
         RefreshAvoidance();
     }
 
-    // A live nudge record is blended into the ThrustManager when m_BlendAvoidNudge allows; one
-    // that has just ended hands it a zero vector.
+    // At the end of a nudge the ThrustManager gets a zero vector.
     if ((m_AvoidRecordKind & AVOID_RECORD_NUDGE) != 0)
     {
         if (m_BlendAvoidNudge)
@@ -255,9 +230,7 @@ void PathfindManager::Update(float dt)
 
     UpdateHeadingBlend(dt);
 
-    // The avoidance runs on its own clock and is handed its period as its Dt; the period
-    // becomes AVOIDANCE_TICK_PERIOD_ACTIVE while it is active or has a contact,
-    // AVOIDANCE_TICK_PERIOD_IDLE otherwise.
+    // Runs more often while there is an obstacle.
     double const avoidClock = (double)dt + m_AvoidanceTickTimer;
     float const avoidClockStored = (float)avoidClock;
     m_AvoidanceTickTimer = avoidClockStored;
@@ -277,7 +250,7 @@ void PathfindManager::Update(float dt)
     }
 }
 
-// A point to steer towards takes priority over a lateral nudge.
+// A point to steer for comes before a nudge to the side.
 // Retail: 0x062dd580
 void PathfindManager::RefreshAvoidance()
 {
@@ -294,13 +267,11 @@ void PathfindManager::RefreshAvoidance()
     AvoidSource kind;
     if (SelectAvoidancePoint(&m_AvoidTargetPoint, &m_AvoidPointScale, &kind) == AVOID_POINT_FOUND)
     {
-        // A point record.
         m_AvoidRecordKind = AVOID_RECORD_POINT;
         m_AvoidRecordSource = kind;
         return;
     }
 
-    // Only fighters, freighters and transports look for an obstacle to nudge around.
     if ((m_OwnerType & (OBJ_FIGHTER | OBJ_FREIGHTER | OBJ_TRANSPORT)) == 0)
     {
         return;
@@ -312,7 +283,6 @@ void PathfindManager::RefreshAvoidance()
         return;
     }
 
-    // Watch the obstacle.
     m_AvoidObstacleWatcher.Set(obstacle != nullptr ? static_cast<CWatchable const*>(obstacle) : nullptr);
     m_AvoidRecordSource = AVOID_SOURCE_NUDGE;
 
@@ -325,7 +295,6 @@ void PathfindManager::RefreshAvoidance()
         WatchedObject(m_AvoidObstacleWatcher)->GetType(obstacleType);
     }
 
-    // Without blending the direction goes straight to the ThrustManager.
     SystemManager* const sys = m_Owner->GetSys();
     bool const blend = (!cruise || (obstacleType & OBJ_SHIP_MASK) != 0);
     m_BlendAvoidNudge = blend;
@@ -337,7 +306,7 @@ void PathfindManager::RefreshAvoidance()
     m_AvoidRecordKind = AVOID_RECORD_NUDGE;
 }
 
-// Try the user zone, the current reaction heading and finally the last contact, in that order.
+// First the way back into the user zone, then the current reaction, then the last contact.
 // Retail: 0x062dda10
 PathfindManager::AvoidPointResult PathfindManager::SelectAvoidancePoint(Vector* outPoint,
                                                                        float* outScale,
@@ -348,12 +317,10 @@ PathfindManager::AvoidPointResult PathfindManager::SelectAvoidancePoint(Vector* 
         return AVOID_POINT_NONE;
     }
 
-    // The user-zone exit direction first.
     IObjRW* const ship = m_Owner->OwnerObject();
     Vector exitDirection;
     if (GetUserZoneApproachDirection(&exitDirection) == 0)
     {
-        // *outScale is untouched.
         *outKind = AVOID_SOURCE_USER_ZONE;
         Transform const& xform = ship->GetTransform();
         Vector const reach{ exitDirection.x * AVOID_POINT_REACH, exitDirection.y * AVOID_POINT_REACH,
@@ -365,7 +332,6 @@ PathfindManager::AvoidPointResult PathfindManager::SelectAvoidancePoint(Vector* 
 
     if (m_Reaction.State != REACTION_IDLE)
     {
-        // x and y are summed unrounded, z is rounded first.
         IObjRW* const self = m_Owner->OwnerObject();
         Transform const& xform = self->GetTransform();
         double const reachX = (double)m_Reaction.Heading.x * AVOID_POINT_REACH;
@@ -377,8 +343,6 @@ PathfindManager::AvoidPointResult PathfindManager::SelectAvoidancePoint(Vector* 
 
         *outScale = (float)EstimateTurnCircleApproachCost(self, *outPoint, 0.0f, 0.0f);
 
-        // In a close encounter, a heading off the owner's forward by more than
-        // CLOSE_ENCOUNTER_FACING_COSINE zeroes the scale.
         if (m_Reaction.CloseEncounter)
         {
             float const forwardX = -xform.rotation.e[0][2];
@@ -391,7 +355,7 @@ PathfindManager::AvoidPointResult PathfindManager::SelectAvoidancePoint(Vector* 
             }
         }
 
-        // A point within 1 of the world origin answers AVOID_POINT_NONE (unordered too).
+        // A point near the origin of the system counts as none.
         *outKind = AVOID_SOURCE_REACTION;
         double const lengthSq = (double)outPoint->x * outPoint->x
                                 + (double)outPoint->y * outPoint->y
@@ -403,7 +367,6 @@ PathfindManager::AvoidPointResult PathfindManager::SelectAvoidancePoint(Vector* 
         return AVOID_POINT_FOUND;
     }
 
-    // The avoidance point, unless its contact is the excluded m_AvoidExcludeID.
     Vector point;
     unsigned objectID;
     if (m_Avoidance.GetAvoidPoint(&point, &objectID) && objectID != (unsigned)m_AvoidExcludeID)
@@ -417,7 +380,8 @@ PathfindManager::AvoidPointResult PathfindManager::SelectAvoidancePoint(Vector* 
     return AVOID_POINT_NONE;
 }
 
-// Prefer a predicted collision from the scanner. Fall back to the last raycast contact.
+// First an obstacle from the scanner, then the last hit of a ray. Returns 0 if there is one,
+// otherwise 2.
 // Retail: 0x062de050
 int PathfindManager::SelectObstacleDirection(Vector* outDirection, IObjRW** outObstacle, unsigned excludeID)
 {
@@ -426,7 +390,6 @@ int PathfindManager::SelectObstacleDirection(Vector* outDirection, IObjRW** outO
         return 2;
     }
 
-    // The closest obstacle first (type mask m_NudgeObstacleTypeMask).
     SystemManager* const sys = m_Owner->GetSys();
     outDirection->z = 0.0f;
     outDirection->y = 0.0f;
@@ -435,14 +398,12 @@ int PathfindManager::SelectObstacleDirection(Vector* outDirection, IObjRW** outO
         sys->Timers.FindClosestObstacleToAvoid(excludeID, (unsigned)m_NudgeObstacleTypeMask);
     if (obstacle != nullptr)
     {
-        // The shape-biased direction around it.
         Vector direction;
         *outDirection = *ComputeShapeBiasedAvoidDirection(&direction, &sys->SelfTarget, obstacle);
         *outObstacle = static_cast<IObjRW*>(obstacle);
         return 0;
     }
 
-    // Otherwise the avoidance direction and its contact, looked up by id.
     unsigned objectID = 0;
     if (!m_Avoidance.GetAvoidDirection(outDirection, &objectID))
         return 2;
@@ -451,17 +412,8 @@ int PathfindManager::SelectObstacleDirection(Vector* outDirection, IObjRW** outO
     return 0;
 }
 
-// ============================================================================
-// The user-zone probes and the oriented-box helpers they share with the zone shapes in
-// Zone.cpp. The box is m_Zone.Box, a ZoneFrame in matrix-first order (rotation, centre, half
-// extents), not VectorOps.h's OrientedBox, which puts the centre first. Vector subtraction and
-// assignment are written out inline.
-// ============================================================================
-
-// Each axis with |src| - half extent >= 0 (equality included) is clamped to the face and
-// latches "outside". A point strictly inside still has its nearest face axis (largest
-// overshoot; ties resolve as in the chain below) snapped onto the surface, but returns false.
-// So the result means "the input was outside", while dst always lies on the surface.
+// Whether src is outside of the box. dst is always on the surface, for a point inside on the
+// nearest side.
 // Retail: 0x062dba00
 bool ZoneFrame::ClampPointToBoxSurface(Vector const* src, Vector* dst) const
 {
@@ -505,8 +457,8 @@ bool ZoneFrame::ClampPointToBoxSurface(Vector const* src, Vector* dst) const
     return wasOutside;
 }
 
-// Box zones test probePoint. Both sphere modes test the owner's position instead.
-// A missing target fails before inversion. A disabled zone admits every point.
+// A box tests probePoint, a sphere the position of the ship. Without a zone every point is inside.
+// If the target object is missing, the result is false even with Invert.
 // Retail: 0x062db830
 bool PathfindManager::UserZoneContainsPoint(Vector const* probePoint)
 {
@@ -518,7 +470,6 @@ bool PathfindManager::UserZoneContainsPoint(Vector const* probePoint)
 
     bool inside = false;
 
-    // Set by mode 0 and mode 2; consumed by the shared sphere test.
     Vector sphereTarget;
     bool haveSphereTarget = false;
 
@@ -542,7 +493,6 @@ bool PathfindManager::UserZoneContainsPoint(Vector const* probePoint)
         Vector clamped;
         bool const wasOutside = box->ClampPointToBoxSurface(&local, &clamped);
 
-        // The differences are rounded to float; the sum of squares stays unrounded.
         float const dx = local.x - clamped.x;
         float const dy = local.y - clamped.y;
         float const dz = local.z - clamped.z;
@@ -568,7 +518,6 @@ bool PathfindManager::UserZoneContainsPoint(Vector const* probePoint)
 
     if (haveSphereTarget)
     {
-        // Strict R^2 > DistSq, both unrounded; equality and unordered count as outside.
         double const dx = (double)ownerPos.x - sphereTarget.x;
         double const dy = (double)ownerPos.y - sphereTarget.y;
         double const dz = (double)ownerPos.z - sphereTarget.z;
@@ -581,9 +530,8 @@ bool PathfindManager::UserZoneContainsPoint(Vector const* probePoint)
     return inside;
 }
 
-// Return 0 and a direction towards the zone, or away from an inverted sphere.
-// Box distances clamp to zero inside, so an inverted box never supplies a direction.
-// Return 2 without writing outDir when no correction applies.
+// outDir leads into the zone, or out of an inverted sphere. Returns 2 if the ship is where it has
+// to be. An inverted box never gives a direction.
 // Retail: 0x062ddcd0
 int PathfindManager::GetUserZoneApproachDirection(Vector* outDir)
 {
@@ -595,7 +543,6 @@ int PathfindManager::GetUserZoneApproachDirection(Vector* outDir)
 
     int const mode = m_Zone.Mode;
 
-    // The gate value stays in double until the final compare.
     double boundaryDistance = 0.0f;
     Vector dir = {0.0f, 0.0f, 0.0f};
 
@@ -616,14 +563,13 @@ int PathfindManager::GetUserZoneApproachDirection(Vector* outDir)
     {
         Vector const* const target = &m_Zone.TargetPoint;
 
-        // The gate is left unrounded.
         float const bx = ownerPos.x - target->x;
         float const by = ownerPos.y - target->y;
         float const bz = ownerPos.z - target->z;
         float const radius = m_Zone.Radius;
         boundaryDistance = std::sqrt(((double)by * by + (double)bz * bz) + (double)bx * bx) - radius;
 
-        // An owner exactly at the centre has no direction: no correction.
+        // There is no direction at the exact centre.
         dir.x = target->x - ownerPos.x;
         dir.y = target->y - ownerPos.y;
         dir.z = target->z - ownerPos.z;
@@ -650,7 +596,6 @@ int PathfindManager::GetUserZoneApproachDirection(Vector* outDir)
         Vector clamped;
         bool const wasOutside = box->ClampPointToBoxSurface(&local, &clamped);
 
-        // Negated when the point was inside.
         float const dx = local.x - clamped.x;
         float const dy = local.y - clamped.y;
         float const dz = local.z - clamped.z;
@@ -658,10 +603,8 @@ int PathfindManager::GetUserZoneApproachDirection(Vector* outDir)
         if (!wasOutside)
             signedSq = -signedSq;
 
-        // A NaN gate is rejected below either way. The sqrt is rounded to float.
         boundaryDistance = (signedSq > 0.0f) ? (float)std::sqrt(signedSq) : 0.0f;
 
-        // No zero-length guard.
         dir.x = boxCenter->x - ownerPos.x;
         dir.y = boxCenter->y - ownerPos.y;
         dir.z = boxCenter->z - ownerPos.z;
@@ -686,4 +629,3 @@ int PathfindManager::GetUserZoneApproachDirection(Vector* outDir)
     outDir->z = -dir.z;
     return 0;
 }
-

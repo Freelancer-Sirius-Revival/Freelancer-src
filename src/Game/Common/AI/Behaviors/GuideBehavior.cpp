@@ -1,8 +1,6 @@
-// The Guide behavior: an NPC leads the player along a course, flying to each point and waiting
-// for the escort to keep up, and reports guide events to the manager's notification callback.
+// An NPC guides another ship, usually the player, to a destination.
 //
-// The class is declared in GuideBehavior.h. It drives the manager's Goto and Follow
-// behaviors from the CDirectiveGotoOp and CDirectiveFollowOp it embeds.
+// Declared in GuideBehavior.h.
 //
 // Retail: Common.dll, Common\Ai\BehaviorClasses.cpp, class GuideBehavior.
 
@@ -22,8 +20,7 @@
 // Constants local to this file.
 namespace
 {
-    // With a follow offset, the escort's minimum clearance is the offset's length plus this
-    // margin (the margin CFollowBehavior adds to the offset before it aims ahead).
+    // In metres, added to the length of a follow offset.
     constexpr double ESCORT_OFFSET_MARGIN = 100.0;
 } // namespace
 
@@ -54,7 +51,6 @@ CGuideBehavior::CGuideBehavior()
 {
 }
 
-// m_DestinationWatcher is cleared before m_EscortWatcher; ~CBehavior chains after.
 // Retail: 0x062cf360
 CGuideBehavior::~CGuideBehavior()
 {
@@ -68,7 +64,6 @@ bool CGuideBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, System
     return BindContext(owner, manager, sys);
 }
 
-// Engage both delegates and record the escort's initial distance to the destination.
 // Retail: 0x062cf3f0
 void CGuideBehavior::OnEngage()
 {
@@ -78,14 +73,12 @@ void CGuideBehavior::OnEngage()
     (void)m_GotoDelegate->OnApplyDirective(&m_GotoOp);
     m_GotoDelegate->OnEngage();
     (void)m_FollowDelegate->OnApplyDirective(&m_FollowOp);
-    // The follow behavior keeps its throttle on commit and flies through.
     CBaseFollowerBehavior* const follow = static_cast<CBaseFollowerBehavior*>(m_FollowDelegate);
     follow->KeepThrottleAndFlyThrough();
     m_FollowDelegate->OnEngage();
     m_GuideDestination = m_GotoOp.Destination;
     m_ArrivalRadius = m_GotoOp.ArrivalRange;
     m_SampleElapsed = 0.0f;
-    // Summed (x, z, y) and square-rooted in double, rounded once.
     Vector pos{ 0.0f, 0.0f, 0.0f };
     GetIfacePositionOrZero(&pos, WatchedObject(m_EscortWatcher));
     double const dx = (double)pos.x - m_GuideDestination.x;
@@ -113,7 +106,6 @@ void CGuideBehavior::OnDisengage()
     CBehavior::OnDisengage();
 }
 
-// The argument is unread.
 // Retail: 0x062cf530
 int CGuideBehavior::OnEvaluateReadiness(float elapsedTime)
 {
@@ -132,8 +124,7 @@ int CGuideBehavior::OnEvaluateReadiness(float elapsedTime)
     return m_Disabled ? BEHAVIOR_READINESS_DISABLED : BEHAVIOR_READINESS_NOT_READY;
 }
 
-// The argument is a pub::AI::CDirectiveGuideOp. The escort is the goto's
-// tether object; its follow fields are read straight off the op.
+// The other ship is the tether object of the goto.
 // Retail: 0x062cfc70
 bool CGuideBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
 {
@@ -143,7 +134,6 @@ bool CGuideBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
     m_GotoOp = op->GotoParams;
     m_FollowOp = op->FollowParams;
     bool result = true;
-    // m_DestinationWatcher = the object the copied m_GotoOp's TargetID names.
     unsigned const targetID = (unsigned)m_GotoOp.TargetID;
     IObjRW* const gotoTarget = m_SysMgr->Timers.FindVerifiedObject(&targetID);
     m_DestinationWatcher.Set(gotoTarget);
@@ -158,8 +148,6 @@ bool CGuideBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
         if (WatchedObject(m_EscortWatcher) != nullptr)
         {
             m_EscortMaxClearance = op->GotoParams.TetherNearRange;
-            // A positive |follow offset| gives len + ESCORT_OFFSET_MARGIN, rounded once;
-            // otherwise the follow distance.
             pub::AI::CDirectiveFollowOp const& follow = op->FollowParams;
             double const len = std::sqrt(((double)follow.FollowOffsetX * follow.FollowOffsetX
                                           + (double)follow.FollowOffsetY * follow.FollowOffsetY)
@@ -200,16 +188,10 @@ IObjRW const* CGuideBehavior::GetTarget()
     return WatchedObject(m_EscortWatcher);
 }
 
-// ===========================================================================
-// Update() and its notification path IBehaviorManager::NotifyGuideEvent. The per-step
-// reasoning is in GuideBehavior.h.
-// ===========================================================================
-
-// Shared body of Update()'s eight guide-event sites; only the event code differs.
 void CGuideBehavior::FireGuideEvent(IObjRW* watched, AITarget* self, int eventCode,
                                    float clearance)
 {
-    unsigned const selfID = self->Iface->GetID();   // fetched first
+    unsigned const selfID = self->Iface->GetID();
     unsigned const watchedID = watched->GetID();
     m_BehaviorMgr->NotifyGuideEvent(selfID, watchedID, eventCode, clearance, &m_GuideDestination);
 }
@@ -235,7 +217,6 @@ bool CGuideBehavior::RefreshGuideDestination()
     {
         m_GuideDestination = m_GotoOp.Destination;
     }
-    // Any other mode keeps last tick's destination.
     return true;
 }
 
@@ -250,7 +231,6 @@ bool CGuideBehavior::SampleEscortProgress(IObjRW* escort, Vector const& escortPo
     m_ProgressDelta = m_LastSampleDistance - dist;
     m_SampleElapsed = 0.0f;
 
-    // From the escorted ship's own position to the guide point.
     Vector delta;
     delta.x = m_GuideDestination.x - escortPos.x;
     delta.y = m_GuideDestination.y - escortPos.y;
@@ -262,7 +242,6 @@ bool CGuideBehavior::SampleEscortProgress(IObjRW* escort, Vector const& escortPo
     negForward.y = -rotation.e[1][2];
     negForward.z = -rotation.e[2][2];
 
-    // VecNormalize3 takes (src, out).
     Vector normDelta;
     VecNormalize3(&delta, &normDelta);
     m_ApproachAngleRad = X87AcosF(ClampedDot3(negForward, normDelta));
@@ -277,7 +256,7 @@ void CGuideBehavior::EvaluateFollowEvents(IObjRW* escort, AITarget* self, float 
     {
         if (!insideRadial)
             FireGuideEvent(escort, self, pub::AI::CContentCallback::LEAD_FOLLOW_NEG, clearance);
-        m_EscortFollowing = false; // whether or not the event fired
+        m_EscortFollowing = false;
     }
     else if (m_ProgressDelta > m_ProgressHighThreshold)
     {
@@ -289,7 +268,6 @@ void CGuideBehavior::EvaluateFollowEvents(IObjRW* escort, AITarget* self, float 
         }
         else
         {
-            // The one arm that neither checks insideRadial nor clears m_EscortFollowing.
             FireGuideEvent(escort, self, pub::AI::CContentCallback::LEAD_FOLLOW_POS, clearance);
         }
     }
@@ -315,9 +293,6 @@ void CGuideBehavior::EvaluateGotoEvents(IObjRW* escort, AITarget* self, float cl
         return;
     }
 
-    // Both compares are evaluated up front and the clearance one is read twice:
-    // once as "less" and once as "not greater or equal", which also holds on
-    // unordered.
     bool const madeProgress = (m_ProgressDelta > m_ProgressHighThreshold);
     bool const withinEscortRange = (clearance < m_EscortMaxClearance);
     bool const withinRangeOrUnordered = !(clearance >= m_EscortMaxClearance);
@@ -326,7 +301,6 @@ void CGuideBehavior::EvaluateGotoEvents(IObjRW* escort, AITarget* self, float cl
     {
         if (withinEscortRange)
         {
-            // Unordered skips the event.
             if (m_ApproachAngleRad <= m_CourseAngleThreshold)
             {
                 FireGuideEvent(escort, self, pub::AI::CContentCallback::LEAD_GOTO_POS, clearance);
@@ -345,15 +319,12 @@ void CGuideBehavior::EvaluateGotoEvents(IObjRW* escort, AITarget* self, float cl
     }
 }
 
-// Sample progress at intervals, but check for arrival on every tick.
 // Retail: 0x062cf5f0
 int CGuideBehavior::Update()
 {
-    // ---- entry guards ----
     IObjRW* const escort = WatchedObject(m_EscortWatcher);
     if (escort == nullptr)
     {
-        // Only this exit clears the flag bit.
         m_StateFlags = (unsigned char)(m_StateFlags & ~BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED);
         m_UpdateResult = BEHAVIOR_UPDATE_ABORTED;
         return BEHAVIOR_UPDATE_ABORTED;
@@ -363,7 +334,6 @@ int CGuideBehavior::Update()
         m_UpdateResult = BEHAVIOR_UPDATE_ABORTED;
         return BEHAVIOR_UPDATE_ABORTED;
     }
-    // m_EscortWatcher is read again and both tests repeat here; nothing in between can change it.
 
     AITarget* const self = &m_SysMgr->SelfTarget;
 
@@ -372,18 +342,16 @@ int CGuideBehavior::Update()
 
     m_ArrivalRadius = m_GotoOp.ArrivalRange;
 
-    // ---- this tick's three steering measurements, each rounded to float ----
     Vector escortPos;
     GetIfacePositionOrZero(&escortPos, escort);
     float const clearance = (float)GetInterceptClearanceOfIface(self, escort);
     float const radialClearance = (float)GetSignedRadialClearanceToPoint(self, m_GuideDestination);
     float const dist = (float)Distance3(&escortPos, &m_GuideDestination);
 
-    // Both flags gate the event table further down.
     bool const insideRadial = (dist < radialClearance);
     bool leaderIsSelf = false;
 
-    // ---- is the escorted object formed up on me? ----
+    // A ship in the formation of the guide needs no guide.
     if (escort->GetBehaviorID() == BEHAVIOR_FORMATION)
     {
         IObjRW* leader = nullptr;
@@ -399,7 +367,6 @@ int CGuideBehavior::Update()
         }
     }
 
-    // ---- ... or listed among my own formation followers ----
     if (m_SysMgr->FormationLeaders.IsIDAmongOwnerFormationFollowers(escort->GetID()))
         m_EscortFollowing = false;
 
@@ -411,17 +378,13 @@ int CGuideBehavior::Update()
         if (sampled)
             EvaluateFollowEvents(escort, self, clearance, insideRadial);
 
-        // ---- hand the flying to the right sibling ----
         if (m_EscortFollowing)
         {
-            // Still following. The OnUpdate result is discarded here (the mirror branch below
-            // tests it against BEHAVIOR_UPDATE_FINISHED).
             m_FollowDelegate->SetDeltaTime(m_DeltaTime);
             m_FollowDelegate->OnUpdate();
         }
         else
         {
-            // Transition to leading.
             m_FollowDelegate->OnDisengage();
             m_GotoDelegate->OnApplyDirective(&m_GotoOp);
             m_GotoDelegate->OnEngage();
@@ -432,27 +395,20 @@ int CGuideBehavior::Update()
         if (sampled)
             EvaluateGotoEvents(escort, self, clearance, insideRadial, leaderIsSelf);
 
-        // ---- hand the flying to the right sibling ----
         if (m_EscortFollowing)
         {
-            // Transition to following.
             m_GotoDelegate->OnDisengage();
             m_FollowDelegate->OnApplyDirective(&m_FollowOp);
             m_FollowDelegate->OnEngage();
         }
         else
         {
-            // Still leading: tick m_GotoDelegate. BEHAVIOR_UPDATE_FINISHED skips the radial
-            // termination test.
             m_GotoDelegate->SetDeltaTime(m_DeltaTime);
             if (m_GotoDelegate->OnUpdate() == BEHAVIOR_UPDATE_FINISHED)
                 skipRadialTermination = true;
         }
     }
 
-    // ---- is the directive still running? ----
-    // Both tests compare the unrounded return and keep going on greater OR unordered, hence
-    // `!(a <= b)`.
     if (!skipRadialTermination)
     {
         if (!(GetSignedRadialClearanceToPoint(self, m_GuideDestination) <= m_ArrivalRadius))

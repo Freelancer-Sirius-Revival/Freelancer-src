@@ -1,7 +1,6 @@
-// The Loot behavior: picks the nearest collectable loot and flies to it to collect it.
+// An NPC collects the nearest loot with its tractor beam.
 //
-// The class is declared in LootBehavior.h. It skips nearly empty containers already
-// claimed by another ship's Loot behavior.
+// Declared in LootBehavior.h.
 //
 // Retail: Common.dll, Common\Ai\BehaviorClasses.cpp, class LootBehavior.
 
@@ -23,22 +22,20 @@
 // Constants local to this file.
 namespace
 {
-    // The pilot loots only while more than this fraction of the hold is free.
+    // Of the hold.
     constexpr double MIN_FREE_HOLD_FRACTION = 0.2;
 
-    // The collection distance is this fraction of the tractor's range.
+    // Of the range of the tractor beam.
     constexpr double TRACTOR_REACH_FRACTION = 0.75;
 } // namespace
 
 // Helpers local to this file.
 namespace
 {
-    // True when the free fraction of the hold exceeds MIN_FREE_HOLD_FRACTION.
     bool OwnHoldHasRoom(SystemManager* sys)
     {
         CShip const* const ship = ObjectCast<CShip>(sys->OwnerObject()->Cobject(), CObject::CLASS_SHIP);
-        // The owner is no ship when a mission script gives a solar a behavior manager; it has
-        // no hold.
+        // A mission script can give a solar a behavior manager. It has no hold.
         if (ship == nullptr)
             return false;
         Archetype::CShipArchetype const* const arch = static_cast<Archetype::CShipArchetype const*>(ship->GetArchetype());
@@ -48,8 +45,7 @@ namespace
         return fraction > MIN_FREE_HOLD_FRACTION;
     }
 
-    // The fast inverse-square-root distance: (dz*dz + dx*dx) + dy*dy stays in double; only its
-    // float rounding seeds the estimate.
+    // An estimate, less than 0.2% too low.
     double FastDistance(Vector const& a, Vector const& b)
     {
         double const dx = (double)a.x - b.x;
@@ -63,8 +59,6 @@ namespace
         return ((1.5f - (((double)seed * seed) * distSq) * 0.5f) * seed) * distSq;
     }
 
-    // Points the tractor at target through the owner ship's IObjAffect::TractorSingle, using
-    // the system manager's tractor record (TractorOwner, TractorTargetWatcher, TractorEquipID).
     // Retail: 0x062ecd90
     bool TractorActivate(SystemManager* sys, IObjRW* target)
     {
@@ -82,7 +76,6 @@ namespace
         return result == 0;
     }
 
-    // Releases the tractor through IObjAffect::ToggleItem.
     // Retail: 0x062ece40
     bool TractorRelease(SystemManager* sys)
     {
@@ -96,8 +89,7 @@ namespace
         return static_cast<IObjAffect*>(owner)->ToggleItem(id, false, NO_SOURCE_CLIENT) == 0;
     }
 
-    // AcquireLootTarget skips a crate its pilot does not want and goes on with the scan
-    // ([Fixes] npc_loot_scan_skips_unwanted); off, such a crate ends the scan.
+    // [Fixes] npc_loot_scan_skips_unwanted.
     bool s_FixNpcLootScanSkipsUnwanted = false;
 
     const DecompExtended::Key LOOT_KEYS[] = {
@@ -112,9 +104,7 @@ namespace
 
     DecompExtended::Registration s_LootKeysRegistration(LOOT_KEYS);
 
-    // Whether the pilot wants and can take the crate: it can be tractored, its kind is one the
-    // loot preference names, a commodity is on the scan_for_cargo list when the personality has
-    // one, and it holds something.
+    // The loot preference and the scan_for_cargo list of the personality decide.
     bool IsWantedLoot(IObjRW* candidate, CLoot const* loot,
                       pub::AI::Personality::JobStruct const& job)
     {
@@ -124,8 +114,6 @@ namespace
         int const kind = (int)loot->ContentsArch()->GetClassType();
         if (kind == Archetype::A_CLASS_COMMODITY)
         {
-            // Commodities need LOOT_PREF_COMMODITIES and, when the personality lists goods
-            // (ScanForCargoCount, ScanForCargo), the candidate's good among them.
             if ((job.LootPreferenceMask & pub::AI::Personality::JobStruct::LOOT_PREF_COMMODITIES) == 0)
                 return false;
             int const listCount = job.ScanForCargoCount;
@@ -165,7 +153,6 @@ CLootBehavior::~CLootBehavior()
 {
 }
 
-// Use three quarters of the first tractor's range as the collection distance.
 // Retail: 0x062ce550
 bool CLootBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* sys)
 {
@@ -176,32 +163,26 @@ bool CLootBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, SystemM
         m_Face.SetContext(m_OwnerContext, m_SysMgr, manager);
     }
 
-    // The rest runs whether or not the binder accepted the context.
     m_TargetWatcher.Set(nullptr);
     m_HasTractor = false;
     m_TractorReach = 0.0f;
 
-    // The equipment id starts as SUBOBJ_ID_NONE.
     EquipmentVal tractor;
     tractor.Value = 0.0f;
     tractor.EquipID = SUBOBJ_ID_NONE;
     IObjRW* const ship = m_SysMgr->OwnerObject();
-    if (ship->FindEquipment(&tractor.EquipID, 1, EQUIP_TYPE_TRACTOR) == 0)  // tractor class
+    if (ship->FindEquipment(&tractor.EquipID, 1, EQUIP_TYPE_TRACTOR) == 0)
     {
         m_HasTractor = true;
         if (m_SysMgr->OwnerObject()->GetEquipmentVal(tractor, tractor.EquipID,
                                                   EQUIP_VAL_RANGE, 0.0f) == 0)
         {
-            // Computed in double, rounded once.
             m_TractorReach = (float)((double)tractor.Value * TRACTOR_REACH_FRACTION);
         }
     }
     return ok;
 }
 
-// ----------------------------------------------------------------------------
-// Only runs CBehavior::OnEngage.
-// ----------------------------------------------------------------------------
 // Retail: 0x062cd5d0
 void CLootBehavior::OnEngage()
 {
@@ -218,12 +199,11 @@ void CLootBehavior::OnDisengage()
     CBehavior::OnDisengage();
 }
 
-// Search only after combat ends and only if the current loot target is gone.
+// Only after a fight.
 // Retail: 0x062ce6b0
 int CLootBehavior::OnEvaluateReadiness(float elapsedTime)
 {
     (void)elapsedTime;
-    // Only with a tractor and the target manager in ATTACK_STATE_COMBAT_OVER.
     if (m_HasTractor && m_SysMgr->Targeting.GetAttackState() == CTargetManager::ATTACK_STATE_COMBAT_OVER)
     {
         if (WatchedObject(m_TargetWatcher) == nullptr)
@@ -236,30 +216,26 @@ int CLootBehavior::OnEvaluateReadiness(float elapsedTime)
     return m_Disabled ? BEHAVIOR_READINESS_DISABLED : BEHAVIOR_READINESS_NOT_READY;
 }
 
-// ----------------------------------------------------------------------------
-// False when another ship is currently looting this same loot.
-// ----------------------------------------------------------------------------
 // Retail: 0x062ce740
 bool CLootBehavior::IsLootUnclaimed(IObjRW* loot)
 {
-    // An object that is not loot faults. More than one unit is never contested.
+    // loot must be a CLoot. Several NPCs can fly to loot with more than one unit.
     CLoot const* const lootObj = ObjectCast<CLoot>(loot->Cobject(), CObject::CLASS_LOOT);
     if (lootObj->GetUnits() > 1)
         return true;
 
-    // Every ship-class object in the owner's scan list.
     ScanList const* list = nullptr;
     (void)m_SysMgr->Timers.GetOwnScanList(list, OBJ_SHIP_MASK);
     if (list == nullptr)
         return false;
 
-    for (int index = 0; (unsigned)index < (unsigned)list->GetCount(); ++index)   // unsigned compare
+    for (int index = 0; (unsigned)index < (unsigned)list->GetCount(); ++index)
     {
         IObjRW* const other = WatchedObject(list->GetEntries()[index]);
         if (other == m_SysMgr->OwnerObject())
             continue;
         unsigned otherType = 0;
-        other->GetType(otherType);                                 // result unread
+        other->GetType(otherType);
         if ((otherType & OBJ_SHIP_MASK) == 0)
             continue;
         CShip const* const otherShip = ObjectCast<CShip>(other->Cobject(), CObject::CLASS_SHIP);
@@ -269,9 +245,8 @@ bool CLootBehavior::IsLootUnclaimed(IObjRW* loot)
             const_cast<CShip*>(otherShip)->GetBehaviorInterface();
         if (manager == nullptr)
             continue;
-        if (manager->GetCurrentBehaviorIndex() != BEHAVIOR_LOOT)                  // currently looting
+        if (manager->GetCurrentBehaviorIndex() != BEHAVIOR_LOOT)
             continue;
-        // Its CLootBehavior (the dispatch table's BEHAVIOR_LOOT entry) chases this loot.
         CLootBehavior const* const otherLoot =
             static_cast<CLootBehavior const*>(manager->GetBehaviorDispatchTable()[BEHAVIOR_LOOT]);
         if (WatchedObject(otherLoot->m_TargetWatcher) == loot)
@@ -280,9 +255,6 @@ bool CLootBehavior::IsLootUnclaimed(IObjRW* loot)
     return true;
 }
 
-// ----------------------------------------------------------------------------
-// Pick the nearest unclaimed loot the personality wants.
-// ----------------------------------------------------------------------------
 // Retail: 0x062ce870
 bool CLootBehavior::AcquireLootTarget()
 {
@@ -298,7 +270,7 @@ bool CLootBehavior::AcquireLootTarget()
     IObjRW* best = nullptr;
     float bestDistance = FLT_MAX;
     ScanList const* list = nullptr;
-    (void)sys->Timers.GetOwnScanList(list, OBJ_LOOT);   // loot class
+    (void)sys->Timers.GetOwnScanList(list, OBJ_LOOT);
     if (list == nullptr)
         return false;
 
@@ -311,9 +283,7 @@ bool CLootBehavior::AcquireLootTarget()
         if ((candidateType & OBJ_LOOT) == 0)
             continue;
 
-        // A crate the pilot does not want ends the whole scan in the original, so every crate
-        // after it is ignored; with [Fixes] npc_loot_scan_skips_unwanted only that crate is
-        // skipped, as non-loot and claimed crates are.
+        // Freelancer 1.1 ends the search at the first loot that the pilot does not want.
         CLoot const* const loot = ObjectCast<CLoot>(candidate->Cobject(), CObject::CLASS_LOOT);
         if (!IsWantedLoot(candidate, loot, job))
         {
@@ -324,7 +294,6 @@ bool CLootBehavior::AcquireLootTarget()
         if (!IsLootUnclaimed(candidate))
             continue;
 
-        // The nearest wins; a tie keeps the earlier one.
         Vector const& lootPos = candidate->GetTransform().translation;
         double const distance = FastDistance(lootPos, ownPos);
         if (distance < bestDistance)
@@ -334,12 +303,10 @@ bool CLootBehavior::AcquireLootTarget()
         }
     }
 
-    // Nothing found drops the old target.
     m_TargetWatcher.Set(best);
     return best != nullptr;
 }
 
-// Approach the crate, then wait for the ship to face it before activating the tractor.
 // Retail: 0x062ceb50
 int CLootBehavior::OnUpdate()
 {
@@ -363,9 +330,7 @@ int CLootBehavior::OnUpdate()
         return BEHAVIOR_UPDATE_FINISHED;
     }
 
-    // (x & OBJ_FIGHTER) | OBJ_FREIGHTER is never zero, so the block below (a distance gate on
-    // m_TractorReach, then m_Move.Commit and TractorActivate, or the release exit) is
-    // unreachable.
+    // This condition is never true.
     if ((((sys->SelfTarget.GetFlags() & OBJ_FIGHTER) | OBJ_FREIGHTER)) == 0)
     {
         IObjRW* const ship = sys->OwnerObject();
@@ -384,7 +349,7 @@ int CLootBehavior::OnUpdate()
         return BEHAVIOR_UPDATE_FINISHED;
     }
 
-    // Fly within tractor reach, then face the loot and tractor it in.
+    // Flies into range, turns to the loot, then uses the tractor beam.
     m_Move.SetWatchObject(loot);
     m_Move.SetArrivalRange(m_TractorReach);
     if (m_Move.Update(m_DeltaTime) == IDEA_RESULT_DONE)
@@ -392,7 +357,7 @@ int CLootBehavior::OnUpdate()
         m_Move.Commit();
         m_Face.SetWatchObject(loot);
         if (m_Face.Update(m_DeltaTime) == IDEA_RESULT_DONE && TractorActivate(sys, loot))
-            return BEHAVIOR_UPDATE_FINISHED;                                               // m_UpdateResult not written
+            return BEHAVIOR_UPDATE_FINISHED;
     }
     else
     {

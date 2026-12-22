@@ -1,6 +1,4 @@
-// CLargeShipBehavior: the AI "move" behavior for large ships.
-//
-// Holds a CMoveIdea and a CFaceIdea.
+// A cruiser flies to its target, or keeps near the hostile ships and away from other large ships.
 //
 // Retail: Common.dll, Common\Ai\BehaviorClasses.cpp, class LargeShipBehavior.
 
@@ -43,12 +41,9 @@ private:
     CMoveIdea m_Move;
     CFaceIdea m_Face;
 
-    // Starts at zero; Update() subtracts m_DeltaTime, and once negative the avoidance scan runs
-    // and resets it to 5 seconds.
+    // In seconds until the next search for a goal.
     float m_AvoidanceScanCooldown;
-    // Starts at zero; decremented and clamped to 0; the immediate-threat branch and a
-    // successful avoidance steer set it to 30 seconds.
+    // In seconds. The goal does not change before the end.
     float m_ThreatCooldown;
-    // The avoidance steering goal the scan computes (see Update); read by no other method.
     Vector m_AvoidanceGoalPos;
 };

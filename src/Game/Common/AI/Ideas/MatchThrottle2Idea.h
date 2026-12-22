@@ -1,5 +1,4 @@
-// CMatchThrottle2Idea: the idea that matches a watched ship's throttle (and optionally its cruise
-// and nudge) to hold station on it.
+// A ship follows another one with the same speed.
 //
 // Retail: Common.dll, class MatchThrottle2Idea.
 
@@ -9,43 +8,29 @@
 
 #include <cstddef>
 
-// Matches the watched ship's throttle (and optionally its cruise and nudge). Update measures
-// the distance and closing speed to the watched object, turns them through the ship's thrust
-// model (projected throttle, speed, time to accelerate, distance travelled) into a throttle
-// and drives the ThrustManager with it. CTrailBehavior, CFollowBehavior and CFormationBehavior
-// embed one. Its members are not CMoveIdea's, although GetKind returns the same number.
 class CMatchThrottle2Idea : public CBaseIdea  // retail: MatchThrottle2Idea
 {
 public:
     CMatchThrottle2Idea();
 
-    // Fails for a null object or handle; otherwise stores the three and sets
-    // m_CruiseSpeed and m_EngineSpeed from the ship's thrust model.
     bool SetContext(IObjRW* object, SystemManager* handle, IBehaviorManager* context) override;
 
-    // Sets throttle, thrusters and nudge for one tick. Returns IDEA_RESULT_NO_TARGET when
-    // nothing is watched or no object is bound, else IDEA_RESULT_RUNNING.
     int Update(float deltaTime) override;
 
-    // Engages or drops cruise to follow the watched ship. The argument is not read.
+    // Switches the cruise engine on with the other ship.
     void SyncCruise(float deltaTime) override;
 
     short GetKind() const override { return 6; }
 
-    // Zeroes the nudge; zeroes the engine throttle and drops cruise unless
-    // m_KeepThrottleOnCommit is set; switches the thrusters off; clears the PathfindManager's
-    // cached target position.
+    // With m_KeepThrottleOnCommit the throttle and the cruise engine stay as they are.
     void Commit() override;
 
-    // Watches the object, aims at the point with m_Distance 0, and copies the watched
-    // object's position into PathfindManager::CachedTargetPosition.
+    // Flies to point, at the speed of object. object must not be null.
     void SetWatchAndPosition(IObjRW const* object, Vector const& point);
 
-    // Watches the object, zeroes m_Position, stores the distance in m_Distance, and copies the
-    // position as SetWatchAndPosition does.
+    // Keeps distance metres away from object. object must not be null.
     void SetWatchAndDistance(IObjRW const* object, float distance);
 
-    // The flag setters store the byte as given, not normalised to 0 or 1.
     void SetMatchCruise(unsigned char value) { m_MatchCruise = value; }
     void SetKeepThrottleOnCommit(unsigned char value) { m_KeepThrottleOnCommit = value; }
     void SetMatchNudge(unsigned char value) { m_MatchNudge = value; }
@@ -53,45 +38,36 @@ public:
 
     void SetCatchUpRange(float range) { m_CatchUpRange = range; }
 
-    // CTrailBehavior::SetContext passes pi.
+    // In radians.
     void SetMaxBearing(float angle) { m_MaxBearing = angle; }
 
 private:
     Vector ComputeAimVector(IObjRW* watched, float distance);
     void UpdateNudgeMatch(IObjRW* watched);
 
-    BaseWatcher m_Watcher;          // the ship being matched
-    // Update: the watched centre; SetWatchAndPosition: the point to aim at.
+    BaseWatcher m_Watcher;          // the ship to follow
     Vector m_Position;
-    // The standoff distance from the watched ship; 0 aims at m_Position instead.
+    // In metres. 0 uses m_Position.
     float m_Distance;
-    // Update: m_CruiseSpeed or m_EngineSpeed, or the distance covered while slowing down.
     float m_ReferenceSpeed;
-    float m_ThrottleBias;           // Update's correction to the matched throttle
-    // Beyond this bearing (and 200 units out) Update skips catch-up and the thrusters; pi/4 at
-    // first.
+    float m_ThrottleBias;           // added to the throttle that has the speed of the other ship
+    // In radians. A ship that looks further away from the point does not catch up.
     float m_MaxBearing;
-    // Set: follow the watched ship's cruise (SyncCruise, and Update asks whether it cruises).
-    // Set at first.
+    // Use the cruise engine when the other ship does.
     bool m_MatchCruise;
-    // Set: Commit leaves the throttle and cruise alone.
     bool m_KeepThrottleOnCommit;
-    // Set: copy the watched ship's nudge vector.
+    // Slide with the other ship.
     bool m_MatchNudge;
-    // Set: the afterburner is allowed; clear: the thrusters are switched off unless the
-    // afterburner-damage timer runs.
     bool m_AllowAfterburner;
-    // Set: catch up (throttle 1.2, cruise) beyond m_CatchUpRange. Set at first.
     bool m_AllowCatchUp;
-    // Set by Update while catching up this tick; SyncCruise keeps cruise while it is set.
     bool m_CatchingUp;
-    float m_ClosingFloor;           // -200 at first
-    float m_ClosingBias;            // -0.5 at first
-    // Set by SetContext: Behavior_GetTimeToAccelerate up to the ship's top cruise speed, plus
-    // 300. Update divides the closing distance by it.
+    float m_ClosingFloor;           // in metres, below 0. For a point further behind the ship
+    float m_ClosingBias;
+    // The time to reach the full cruise speed in seconds, plus 300. The distance to the point is
+    // divided by it.
     float m_CruiseSpeed;
     // The same for the engine, plus 50.
     float m_EngineSpeed;
-    float m_ClosingWindow;          // 5 at first
-    float m_CatchUpRange;           // 500 at first
+    float m_ClosingWindow;          // in metres, closer to the point the throttle is not changed
+    float m_CatchUpRange;           // in metres
 };

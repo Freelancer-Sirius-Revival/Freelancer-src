@@ -1,4 +1,4 @@
-// InstantTradeLane puts an NPC on a lane segment without a docking approach.
+// An NPC enters a trade lane between two rings, without docking.
 // Retail: Common.dll, Common\Ai\BehaviorClasses.cpp, class InstantTradeLaneBehavior.
 
 #pragma once
@@ -48,10 +48,10 @@ private:
 
     int m_LaneState;
     IObjInspect const* m_EntranceRing;
-    IObjInspect const* m_SecondRing;  // inferred from the ship's approach when omitted
+    IObjInspect const* m_SecondRing;  // can be null
     Vector m_LaneStart;
     Vector m_LaneDirection;
     bool m_InTradeLane;
-    bool m_LaneRequestActive;  // a refusal must cancel an outstanding request
-    float m_SpawnOffset;  // directive value forwarded to formation followers
+    bool m_LaneRequestActive;
+    float m_SpawnOffset;  // for the followers
 };

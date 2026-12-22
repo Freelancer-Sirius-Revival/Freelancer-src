@@ -1,8 +1,4 @@
-// CFreeFlightBehavior: the AI behavior for unescorted free-roam flight, a CGotoBehavior with a
-// few overrides.
-//
-// Unique among the behaviors in being a two-level chain, CFreeFlightBehavior : CGotoBehavior :
-// CBehavior.
+// The player steers the ship. This is a goto without a real destination.
 //
 // Retail: Common.dll, Common\Ai\BehaviorClasses.cpp, class FreeFlightBehavior.
 
@@ -16,7 +12,6 @@
 class CFreeFlightBehavior : public CGotoBehavior  // retail: FreeFlightBehavior
 {
 public:
-    // The argument is the behavior type id (19, "FreeFlight"), forwarded to CGotoBehavior.
     CFreeFlightBehavior();
     ~CFreeFlightBehavior() override;
 

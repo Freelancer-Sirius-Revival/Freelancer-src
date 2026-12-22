@@ -1,30 +1,26 @@
-// The Buzz behavior: an NPC pilot makes head-toward and pass-by runs at a target, drawing the
-// style of each run from the personality's weights.
+// An NPC attacks in runs: it flies away from the target, turns towards it and passes it. The
+// weights of the personality choose the style of each part.
 //
-// The class is declared in BuzzBehavior.h. It owns a Move, Face, Afterburner, Dodge and
-// m_BreakAway idea and steps through m_BuzzState (head away, head toward, pass by).
+// Declared in BuzzBehavior.h.
 //
 // Retail: Common.dll, Common\Ai\BehaviorClasses.cpp, class BuzzBehavior.
 
 #include "BuzzBehavior.h"
 #include "Common/CmnMisc.h"
-// Update()'s three intercept probes.
 #include "Common/AISteer.h"
 #include "Common/Csys.h"
 #include "Common/IObjInspectImpl.h"
 #include "Common/DecompExtended.h"
 
 #include <cstdlib>
-#include "AI/AISteerInternal.h"  // the free AI geometry functions
+#include "AI/AISteerInternal.h"
 
 // Constants local to this file.
 namespace
 {
-    // rand() times this is a draw in [0, 1).
     constexpr double RAND_SCALE = 1.0 / 32768.0;
 
-    // The head-toward styles fly their own manoeuvre while the target lies within these angles
-    // of the nose: the straight-to corkscrew, the slide and the waggle.
+    // In radians, from the forward direction to the target.
     constexpr float HEAD_TOWARD_CORKSCREW_ANGLE = PI_FLOAT / 8.0f;
     constexpr float HEAD_TOWARD_SLIDE_ANGLE = PI_FLOAT / 16.0f;
     constexpr float HEAD_TOWARD_WAGGLE_ANGLE = HALF_PI_FLOAT;
@@ -33,7 +29,6 @@ namespace
 // Helpers local to this file.
 namespace
 {
-    // The ship types of a target the buzz runs are made at ([NPC] buzz_target_types).
     unsigned int s_BuzzTargetTypes = OBJ_FIGHTER | OBJ_FREIGHTER;
 
     const DecompExtended::EnumName SHIP_TYPE_NAMES[] = {
@@ -53,7 +48,6 @@ namespace
     DecompExtended::Registration s_BuzzKeysRegistration(BUZZ_KEYS);
 } // namespace
 
-// The five ideas are constructed in declaration order.
 // Retail: 0x062c5af0
 CBuzzBehavior::CBuzzBehavior()
     : CBehavior()
@@ -80,14 +74,11 @@ CBuzzBehavior::CBuzzBehavior()
     , m_HeadTowardEngineThrottle(1.0f)
     , m_HeadTowardTurnThrottle(1.0f)
 {
-    // SetContext()/RecomputeApproach() re-zero most of the state fields at runtime.
 }
 
 // Retail: 0x062c5c40
 CBuzzBehavior::~CBuzzBehavior()
 {
-    // The ideas' watchers are cleared in this order: m_BreakAway, m_Dodge, m_Face, m_Move.
-    // m_Afterburner has no watcher.
     m_BreakAway.ClearWatcher();
     m_Dodge.ClearWatcher();
     m_Face.ClearWatcher();
@@ -104,7 +95,7 @@ bool CBuzzBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, SystemM
 
     m_Move.SetStopStyle(MOVE_STOP_FLY_THROUGH);
 
-    m_Move.SetMaxThrustBearing(PI_FLOAT);  // the MoveIdea's own constructor default
+    m_Move.SetMaxThrustBearing(PI_FLOAT);
 
     m_Move.SetMode(MOVE_MODE_ENGINE);
 
@@ -112,7 +103,6 @@ bool CBuzzBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, SystemM
 
     m_Face.SetContext(m_OwnerContext, m_SysMgr, manager);
 
-    // CAfterburnerIdea, CDodgeIdea and CBreakAwayIdea use CBaseIdea's SetContext.
     m_Afterburner.SetContext(m_OwnerContext, m_SysMgr, manager);
 
     m_Dodge.SetContext(m_OwnerContext, m_SysMgr, manager);
@@ -121,8 +111,6 @@ bool CBuzzBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, SystemM
     return true;
 }
 
-// Run as OnEngage. Restarts the state machine at BUZZ_STATE_HEAD_AWAY and re-draws the
-// head-toward and pass-by styles from the personality.
 // Retail: 0x062c5dd0
 void CBuzzBehavior::RecomputeApproach()
 {
@@ -132,7 +120,7 @@ void CBuzzBehavior::RecomputeApproach()
 
     m_FastPathRange = 300.0f;
     m_FastPathElapsed = 0.0f;
-    RandomVector(1.0f);   // Result unused; the call draws from the random sequence.
+    RandomVector(1.0f);   // keeps the sequence of random numbers
 
     m_FastPathMaxDuration = 5.0f;
     m_AlignedElapsed = 0.0f;
@@ -143,10 +131,6 @@ void CBuzzBehavior::RecomputeApproach()
     pub::AI::Personality::BuzzHeadTowardUseStruct const& head = m_SysMgr->PersonalityData.BuzzHeadParams;
     pub::AI::Personality::BuzzPassByUseStruct const& pass = m_SysMgr->PersonalityData.BuzzPassParams;
 
-    // Weighted pick of m_HeadTowardStyle. The weight sum is rounded to a float local; the
-    // pick R = rand() * Sum * RAND_SCALE stays on the x87 stack. Both tests are strict
-    // less-than (unordered fails): R < Slide -> BUZZ_HEAD_SLIDE, R < Waggle + Slide ->
-    // BUZZ_HEAD_WAGGLE, else BUZZ_HEAD_STRAIGHT_TO.
     {
         float const sum = (float)((double)head.BuzzHeadTowardStyleWeightSlide +
                                   head.BuzzHeadTowardStyleWeightWaggle +
@@ -160,7 +144,6 @@ void CBuzzBehavior::RecomputeApproach()
             m_HeadTowardStyle = BUZZ_HEAD_STRAIGHT_TO;
     }
 
-    // Same shape for m_PassByStyle over StraightBy / EngineKill / BreakAway.
     {
         float const sum = (float)((double)pass.BuzzPassByStyleWeightStraightBy +
                                   pass.BuzzPassByStyleWeightEngineKill +
@@ -174,7 +157,7 @@ void CBuzzBehavior::RecomputeApproach()
             m_PassByStyle = BUZZ_PASS_BREAK_AWAY;
     }
 
-    // Variance factor (2R - 1) * pct + 1 computed on the x87 stack, one float store.
+    // Within the variance.
     m_MinDistanceToHeadToward = head.BuzzMinDistanceToHeadToward;
     {
         double const randValue = (double)std::rand() * RAND_SCALE;
@@ -188,23 +171,17 @@ void CBuzzBehavior::RecomputeApproach()
     m_HeadTowardEngineThrottle = head.BuzzHeadTowardEngineThrottle;
     m_HeadTowardTurnThrottle = head.BuzzHeadTowardTurnThrottle;
 
-    // The dodge and break-away tunables are copied as plain values, never through the x87
-    // stack.
     m_Dodge.SetThrottle(head.BuzzHeadTowardEngineThrottle);
     m_Dodge.SetConeAngle(head.BuzzDodgeConeAngle);
     m_Dodge.SetConeAngleVariancePercent(head.BuzzDodgeConeAngleVariancePercent);
     m_Dodge.SetWaggleAxisConeAngle(head.BuzzDodgeWaggleAxisConeAngle);
     m_Dodge.SetRollAngle(head.BuzzDodgeRollAngle);
     m_Dodge.SetTurnThrottle(head.BuzzDodgeTurnThrottle);
-    // The DodgeIdea's DirectionPicker weights.
     m_Dodge.SetPickerWeights(head.BuzzDodgeDirectionWeightLeft, head.BuzzDodgeDirectionWeightRight,
                              head.BuzzDodgeDirectionWeightUp, head.BuzzDodgeDirectionWeightDown);
-    // Writes m_CorkscrewThrottle.z.
     m_Dodge.SetCorkscrewRollThrottle(head.BuzzHeadTowardRollThrottle);
-    // The only byte-sized copy in the chain.
     m_Dodge.SetRollFlipDirection(head.BuzzHeadTowardRollFlipDirection);
     m_Dodge.SetSlideThrottle(head.BuzzSlideThrottle);
-    // The same on m_BreakAway's picker.
     m_BreakAway.SetPickerWeights(pass.BuzzBreakDirectionWeightLeft, pass.BuzzBreakDirectionWeightRight,
                                  pass.BuzzBreakDirectionWeightUp, pass.BuzzBreakDirectionWeightDown);
 
@@ -214,7 +191,6 @@ void CBuzzBehavior::RecomputeApproach()
 // Retail: 0x062c60a0
 void CBuzzBehavior::Disengage()
 {
-    // The FaceIdea first, then the others in declaration order.
     m_Face.Commit();
     m_Move.Commit();
     m_Afterburner.Commit();
@@ -224,11 +200,10 @@ void CBuzzBehavior::Disengage()
     CBehavior::OnDisengage();
 }
 
-// A timed-out head-away run skips one readiness check while its timer resets.
+// After its time has run out, the behavior is not ready once.
 // Retail: 0x062c60f0
 int CBuzzBehavior::EvaluateReadiness()
 {
-    // Less-than and unordered skip the reset, so it runs only on a true >=.
     BehaviorReadiness mode = BEHAVIOR_READINESS_NOT_READY;
     if (m_HeadAwayElapsed >= m_MaxTimeToHeadAway)
     {
@@ -251,14 +226,11 @@ int CBuzzBehavior::EvaluateReadiness()
     return mode;
 }
 
-// Points the FaceIdea and the MoveIdea at the current target and ticks both; the MoveIdea flies
-// along the own heading.
 // Retail: 0x062c6170
 void CBuzzBehavior::AcquireLockEffects()
 {
     SystemManager* const sys = m_SysMgr;
 
-    // The target is used unchecked.
     IObjRW* const target = sys->Targeting.GetTarget();
 
     m_Face.PublishTargetID(target->GetID());
@@ -266,7 +238,6 @@ void CBuzzBehavior::AcquireLockEffects()
     m_Face.SetWatchObject(target);
     UpdateFaceIdea();
 
-    // Aligned outside the heading cone: afterburner and full throttle.
     float throttle;
     if (IsAlignedAndOutsideHeadingCone(&sys->SelfTarget, target, 0.0f))
     {
@@ -280,14 +251,11 @@ void CBuzzBehavior::AcquireLockEffects()
     }
     m_Move.SetThrottle(throttle);
 
-    // GetID is called again, not reused.
     m_Move.PublishTargetID(target->GetID());
 
     MoveAlongHeading();
 }
 
-// Sets the DodgeIdea's style (DODGE_STYLE_WAGGLE, DODGE_STYLE_SLIDE or DODGE_STYLE_CORKSCREW)
-// and its interval pair.
 void CBuzzBehavior::ConfigureDodge(int style, float interval, float intervalVariance)
 {
     m_Dodge.SetDodgeStyle(style);
@@ -295,15 +263,12 @@ void CBuzzBehavior::ConfigureDodge(int style, float interval, float intervalVari
     m_Dodge.SetIntervalTimeVariancePercent(intervalVariance);
 }
 
-// Hands the manoeuvre to the DodgeIdea with the style and interval pair, then ticks it.
 void CBuzzBehavior::UpdateDodge(int style, float interval, float intervalVariance)
 {
     ConfigureDodge(style, interval, intervalVariance);
     m_Dodge.Update(m_DeltaTime);
 }
 
-// Flies the MoveIdea along the own heading (the negated z column of the own orientation) and
-// ticks it.
 void CBuzzBehavior::MoveAlongHeading()
 {
     Matrix const& basis = GetOwnerBasis(m_SysMgr);
@@ -316,7 +281,6 @@ void CBuzzBehavior::MoveAlongHeading()
     m_Move.Update(m_DeltaTime);
 }
 
-// Ticks the FaceIdea; while the roll-damage timer runs, the world z axis is its up vector.
 void CBuzzBehavior::UpdateFaceIdea()
 {
     if (IsRollDamageTimerActive(m_SysMgr))
@@ -328,8 +292,6 @@ void CBuzzBehavior::UpdateFaceIdea()
     m_Face.Update(m_DeltaTime);
 }
 
-// Notifies the formation leader: a break-apart with breakTime as its delay when breakApart is
-// set, then a regroup when regroup is set.
 void CBuzzBehavior::NotifyFormationLeader(bool breakApart, float breakTime, bool regroup)
 {
     FormationLeaderState& leader = m_SysMgr->FormationLeaders;
@@ -339,17 +301,12 @@ void CBuzzBehavior::NotifyFormationLeader(bool breakApart, float breakTime, bool
         leader.NotifyLeaderRegroup();
 }
 
-// FlyFastPath, FlyStages and their steps below are parts of Update.
-
-// Runs one tick of the buzz against the current target and keeps the result in m_UpdateResult.
-// Outside the pass-by stage, a target aligned ahead within m_FastPathRange takes the fast path;
-// otherwise the stages run. The evade-break damage timer ends the tick when active.
+// The evade break damage timer ends the maneuver.
 // Retail: 0x062c62a0
 int CBuzzBehavior::Update()
 {
     IObjRW* const handle = m_SysMgr->Targeting.GetTarget();
 
-    // A target record on the stack. Init writes its interface pointers before either is tested.
     AITarget target;
     target.Init(m_OwnerContext, handle);
 
@@ -361,7 +318,7 @@ int CBuzzBehavior::Update()
 
     AITarget* const self = &m_SysMgr->SelfTarget;
 
-    // Test our position relative to the target. The fast path starts behind it.
+    // The fast path is for a ship behind its target.
     int result;
     if (m_BuzzState != BUZZ_STATE_PASS_BY && IsTargetCoAlignedAndBehind(self, &target, 0.0f) &&
         GetInterceptClearance(self, &target) < m_FastPathRange)
@@ -376,15 +333,13 @@ int CBuzzBehavior::Update()
     return result;
 }
 
-// The fast path: faces along the target's basis, fires the afterburner once aligned for longer
-// than m_AfterburnerDelay and flies along the basis at full throttle. Returns BUSY once
-// m_FastPathElapsed passes m_FastPathMaxDuration, otherwise resets it and returns RUNNING.
+// Flies in the direction of the target, with the afterburner once the ship is aligned.
 int CBuzzBehavior::FlyFastPath(AITarget& target)
 {
     Matrix const& basis = FetchHandleBasis(target.Iface);
     m_Face.SetBasis(basis);
 
-    // pi/8, wider than the FaceIdea's default of pi/32.
+    // In radians.
     m_Face.SetFacingTolerance(PI_FLOAT / 8.0f);
 
     m_Face.SetTurnThrottle(1.0f);
@@ -392,7 +347,6 @@ int CBuzzBehavior::FlyFastPath(AITarget& target)
     int const faceTick = m_Face.Update(m_DeltaTime);
     if (faceTick == IDEA_RESULT_DONE)
     {
-        // Strictly greater.
         if (m_AlignedElapsed > m_AfterburnerDelay)
         {
             m_Afterburner.Update(m_DeltaTime);
@@ -408,7 +362,6 @@ int CBuzzBehavior::FlyFastPath(AITarget& target)
     m_Move.SetThrottle(1.0f);
     m_Move.Update(m_DeltaTime);
 
-    // The unrounded sum is compared; less-equal and unordered reset the timer.
     double const elapsed = (double)m_FastPathElapsed + (double)m_DeltaTime;
     m_FastPathElapsed = (float)elapsed;
     if (elapsed > (double)m_FastPathMaxDuration)
@@ -418,11 +371,9 @@ int CBuzzBehavior::FlyFastPath(AITarget& target)
     return BEHAVIOR_UPDATE_RUNNING;
 }
 
-// The stages. Each runs when m_BuzzState names it after the stage before, so a stage that hands
-// over runs the next one in the same tick. A hand-over itself leaves RUNNING.
+// A stage that ends lets the next one run in the same update.
 int CBuzzBehavior::FlyStages(AITarget* self, AITarget& target, IObjRW* handle)
 {
-    // Init cleared the record's valid flag, so this refreshes it.
     target.RefreshPos();
 
     int result = BEHAVIOR_UPDATE_RUNNING;
@@ -435,9 +386,8 @@ int CBuzzBehavior::FlyStages(AITarget* self, AITarget& target, IObjRW* handle)
     return result;
 }
 
-// Head-away stage. While the target is within m_MinDistanceToHeadToward, flies the style's
-// away manoeuvre and runs the head-away timer: FINISHED once it reaches m_MaxTimeToHeadAway,
-// otherwise RUNNING. Farther away the buzz turns to head toward the target (RUNNING).
+// Flies away until the target is m_MinDistanceToHeadToward away. After m_MaxTimeToHeadAway the
+// behavior ends.
 int CBuzzBehavior::HeadAway(AITarget* self, AITarget& target)
 {
     if (!IsWithinInterceptRange(self, &target, m_MinDistanceToHeadToward))
@@ -448,7 +398,6 @@ int CBuzzBehavior::HeadAway(AITarget* self, AITarget& target)
 
     RunHeadAwayStyle(self, target);
 
-    // The unrounded sum is compared.
     double const elapsed = (double)m_DeltaTime + (double)m_HeadAwayElapsed;
     m_HeadAwayElapsed = (float)elapsed;
     if (!(elapsed < (double)m_MaxTimeToHeadAway))
@@ -456,9 +405,6 @@ int CBuzzBehavior::HeadAway(AITarget* self, AITarget& target)
     return BEHAVIOR_UPDATE_RUNNING;
 }
 
-// The away manoeuvre of the head-toward style, each with the afterburner on. Straight-to rolls
-// in a corkscrew when the personality gives a roll throttle, otherwise turns away from the
-// target; slide and waggle hand the manoeuvre to the DodgeIdea.
 void CBuzzBehavior::RunHeadAwayStyle(AITarget* self, AITarget& target)
 {
     pub::AI::Personality::BuzzHeadTowardUseStruct const& head = m_SysMgr->PersonalityData.BuzzHeadParams;
@@ -467,7 +413,6 @@ void CBuzzBehavior::RunHeadAwayStyle(AITarget* self, AITarget& target)
     case BUZZ_HEAD_STRAIGHT_TO:
         m_Afterburner.Update(m_DeltaTime);
 
-        // Not-equal holds for unordered too.
         if (head.BuzzHeadTowardRollThrottle != 0.0f)
         {
             UpdateDodge(DODGE_STYLE_CORKSCREW, head.BuzzDodgeIntervalTime,
@@ -493,7 +438,6 @@ void CBuzzBehavior::RunHeadAwayStyle(AITarget* self, AITarget& target)
     }
 }
 
-// Flies along the own heading at full throttle and turns the nose away from the target.
 void CBuzzBehavior::TurnAwayFromTarget(AITarget* self, AITarget& target)
 {
     m_Move.SetThrottle(1.0f);
@@ -510,8 +454,6 @@ void CBuzzBehavior::TurnAwayFromTarget(AITarget* self, AITarget& target)
     UpdateFaceIdea();
 }
 
-// Leaves the head-away stage: commits the afterburner, face and move ideas in that order, enters
-// the head-toward stage and notifies the formation leader as the personality asks.
 void CBuzzBehavior::StartHeadToward()
 {
     m_Afterburner.Commit();
@@ -525,9 +467,7 @@ void CBuzzBehavior::StartHeadToward()
                           formation.RegroupFormationOnBuzzHeadToward != 0);
 }
 
-// Head-toward stage. Within m_DistanceToPassBy the buzz starts the pass-by (RUNNING). Otherwise,
-// within m_MinDistanceToHeadToward it flies the style's head-toward manoeuvre, farther away it
-// locks on at full throttle; both return BUSY.
+// Flies to the target, and passes by within m_DistanceToPassBy.
 int CBuzzBehavior::HeadToward(AITarget* self, AITarget& target)
 {
     if (IsWithinInterceptRange(self, &target, m_DistanceToPassBy))
@@ -543,9 +483,6 @@ int CBuzzBehavior::HeadToward(AITarget* self, AITarget& target)
     return BEHAVIOR_UPDATE_BUSY;
 }
 
-// Leaves the head-toward stage: commits the face and move ideas, ticks the afterburner while (its)
-// damage timer runs (otherwise commits it), enters the pass-by stage, notifies the formation
-// leader and drops all mines as the personality asks.
 void CBuzzBehavior::StartPassBy()
 {
     m_Face.Commit();
@@ -571,10 +508,8 @@ void CBuzzBehavior::StartPassBy()
     }
 }
 
-// The head-toward manoeuvre of the style. While the target lies within the style's angle,
-// straight-to rolls in a corkscrew when the
-// personality gives a roll throttle, slide slides and waggle waggles toward the target;
-// otherwise AcquireLockEffects locks on.
+// The style only counts while the ship points close enough to the target. Otherwise it turns to the
+// target first.
 void CBuzzBehavior::RunHeadTowardStyle(AITarget* self, AITarget& target)
 {
     pub::AI::Personality::BuzzHeadTowardUseStruct const& head = m_SysMgr->PersonalityData.BuzzHeadParams;
@@ -618,8 +553,7 @@ void CBuzzBehavior::RunHeadTowardStyle(AITarget* self, AITarget& target)
     }
 }
 
-// Refreshes both target records and tests the angle AngleToTarget measures from the own
-// orientation to the target, strictly below maxAngle.
+// maxAngle is in radians.
 bool CBuzzBehavior::IsTargetWithinAngle(AITarget* self, AITarget& target, float maxAngle)
 {
     target.RefreshPos();
@@ -627,14 +561,11 @@ bool CBuzzBehavior::IsTargetWithinAngle(AITarget* self, AITarget& target, float 
     return AngleToTarget(m_SysMgr, target.CachedPos) < maxAngle;
 }
 
-// The DodgeIdea waggles with the dodge interval pair, its preferred forward pointing from the
-// own ship to the target.
 void CBuzzBehavior::WaggleTowardTarget(AITarget* self, AITarget& target)
 {
     pub::AI::Personality::BuzzHeadTowardUseStruct const& head = m_SysMgr->PersonalityData.BuzzHeadParams;
     ConfigureDodge(DODGE_STYLE_WAGGLE, head.BuzzDodgeIntervalTime, head.BuzzDodgeIntervalTimeVariancePercent);
 
-    // IsTargetWithinAngle has refreshed both records.
     Vector guide;
     guide.x = target.CachedPos.x - self->CachedPos.x;
     guide.y = target.CachedPos.y - self->CachedPos.y;
@@ -644,8 +575,7 @@ void CBuzzBehavior::WaggleTowardTarget(AITarget* self, AITarget& target)
     m_Dodge.Update(m_DeltaTime);
 }
 
-// The target is beyond m_MinDistanceToHeadToward: AcquireLockEffects at full engine and turn
-// throttle, after which both return to the personality's values.
+// Far away the ship flies and turns with full throttle.
 void CBuzzBehavior::AcquireLockAtFullThrottle()
 {
     m_HeadTowardEngineThrottle = 1.0f;
@@ -657,11 +587,9 @@ void CBuzzBehavior::AcquireLockAtFullThrottle()
     m_HeadTowardTurnThrottle = head.BuzzHeadTowardTurnThrottle;
 }
 
-// Pass-by stage. Runs the pass-by timer: below m_PassByTime the style's pass-by manoeuvre flies
-// (BUSY); then the buzz restarts at head away (FINISHED).
+// After m_PassByTime the maneuver starts again.
 int CBuzzBehavior::PassBy(AITarget& target, IObjRW* handle)
 {
-    // The unrounded sum is compared, strictly less.
     double const elapsed = (double)m_PassByElapsed + (double)m_DeltaTime;
     m_PassByElapsed = (float)elapsed;
     if (elapsed < (double)m_PassByTime)
@@ -676,8 +604,6 @@ int CBuzzBehavior::PassBy(AITarget& target, IObjRW* handle)
     return BEHAVIOR_UPDATE_FINISHED;
 }
 
-// The pass-by manoeuvre of the style: break away from the target, fly straight by rolling at
-// m_PassByRollThrottle, or kill the engine and keep facing the target.
 void CBuzzBehavior::RunPassByStyle(AITarget& target, IObjRW* handle)
 {
     switch (m_PassByStyle)
@@ -691,7 +617,7 @@ void CBuzzBehavior::RunPassByStyle(AITarget& target, IObjRW* handle)
     case BUZZ_PASS_STRAIGHT_BY:
     {
         m_Face.PublishTargetID(0);
-        // The roll throttle goes in z.
+        // z is the roll.
         Vector axis;
         axis.x = 0.0f;
         axis.y = 0.0f;
@@ -715,19 +641,16 @@ void CBuzzBehavior::RunPassByStyle(AITarget& target, IObjRW* handle)
     }
 }
 
-// The orientation from the target record's GetTransform().
 Matrix const& CBuzzBehavior::FetchHandleBasis(IObjInspect const* handle)
 {
     return handle->GetTransform().rotation;
 }
 
-// The own ship's orientation.
 Matrix const& CBuzzBehavior::GetOwnerBasis(SystemManager* sysMgr)
 {
     return sysMgr->SelfTarget.Iface->GetTransform().rotation;
 }
 
-// The three timer probes (the timer table's getters).
 bool CBuzzBehavior::IsEvadeBreakDamageTimerActive(SystemManager* sysMgr)
 {
     return sysMgr->Timers.IsEvadeBreakDamageTimerActive();
@@ -743,8 +666,6 @@ bool CBuzzBehavior::IsAfterburnerDamageTimerActive(SystemManager* sysMgr)
     return sysMgr->Timers.IsAfterburnerDamageTimerActive();
 }
 
-// AngleToBasisZColumn3 (VectorOps.h). The lead point is the own SelfTarget.CachedPos itself,
-// not a copy.
 double CBuzzBehavior::AngleToTarget(SystemManager* sysMgr, Vector const& candidatePos)
 {
     Matrix const* const basis = &GetOwnerBasis(sysMgr);

@@ -1,8 +1,4 @@
-// CEvadeBehavior: the AI behavior (type 5, "Evade") that evades incoming fire with dodge,
-// break-away and missile-dodge maneuvers.
-//
-// It owns a CDodgeIdea, a CBreakAwayIdea, a CDodgeMissileIdea, a CFaceIdea and a
-// CAfterburnerIdea.
+// A ship evades an attacker or a missile: it dodges or breaks away.
 //
 // Retail: Common.dll, Common\Ai\BehaviorClasses.cpp, class EvadeBehavior.
 
@@ -20,14 +16,13 @@
 
 struct IObjRW;
 
-// CEvadeBehavior::m_EvadeMode, the maneuver OnUpdate picks each tick.
 enum EvadeMode
 {
-    EVADE_MODE_NONE = 0,           // none yet; the constructor and OnEngage set it
-    EVADE_MODE_DODGE = 1,          // the CDodgeIdea (formation notified for EvadeDodge)
-    EVADE_MODE_BREAK = 2,          // the CBreakAwayIdea with the drawn break style (EvadeBreak)
-    EVADE_MODE_BREAK_REVERSE = 3,   // the CBreakAwayIdea forced to BREAK_STYLE_REVERSE
-    EVADE_MODE_MISSILE = 4,        // the CDodgeMissileIdea against an incoming missile
+    EVADE_MODE_NONE = 0,
+    EVADE_MODE_DODGE = 1,          // m_Dodge
+    EVADE_MODE_BREAK = 2,          // m_BreakAway
+    EVADE_MODE_BREAK_REVERSE = 3,   // m_BreakAway with BREAK_STYLE_REVERSE
+    EVADE_MODE_MISSILE = 4,        // m_DodgeMissile
 };
 
 class CEvadeBehavior : public CBehavior  // retail: EvadeBehavior
@@ -39,62 +34,45 @@ public:
     CEvadeBehavior(CEvadeBehavior const&) = delete;
     CEvadeBehavior& operator=(CEvadeBehavior const&) = delete;
 
-    // Binds the context; on success binds each idea in member order, seeds m_Dodge with a
-    // pi/2 cone angle, a 50.0f dodge distance and a 6.0f interval right after its own
-    // SetContext, then sets m_DodgeTime to 10.0f and m_Elapsed to 0. Returns the binder's result.
     bool SetContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* sys) override;
 
-    // Re-arms the evade from the personality's EvadeDodge /
-    // EvadeBreak blocks (see the .cpp).
+    // Chooses the styles at random by the weights of the personality.
     void OnEngage() override;
 
-    // m_DodgeMore = 0, Commit on m_Dodge, m_BreakAway, m_DodgeMissile and m_Afterburner
-    // (not m_Face), then CBehavior::OnDisengage.
     void OnDisengage() override;
 
-    // The argument is unread.
     int OnEvaluateReadiness(float elapsedTime) override;
 
-    // The result is also stored in m_UpdateResult.
     int OnUpdate() override;
 
     void PostUpdate() override;
 
-    // Watches the op's threat or, with no op, the closest hostile; sets
-    // BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED and returns true.
+    // Without directiveOp the nearest hostile ship is the threat.
     bool OnApplyDirective(pub::AI::CBaseOp const* directiveOp) override;
 
-    // Drop the watched object when its id is leftID.
     void OnObjectLeftSystem(unsigned int leftID) override;
 
-    // The watched object or null.
     IObjRW const* GetTarget() override;
 
-    // A rand()-weighted pick of the dodge style over the personality's EvadeDodge style
-    // weights.
+    // A DodgeStyle, at random by the weights of the personality.
     int PickDodgeStyle();
 
 private:
-    // ---- CEvadeBehavior's own fields ----
-    int m_EvadeMode;                  // An EvadeMode; the constructor and OnEngage zero it.
+    int m_EvadeMode;                  // an EvadeMode
     CDodgeIdea m_Dodge;
     CBreakAwayIdea m_BreakAway;
     CDodgeMissileIdea m_DodgeMissile;
     CFaceIdea m_Face;
     CAfterburnerIdea m_Afterburner;
-    BaseWatcher m_EvadedWatcher;      // The object being evaded.
-    float m_DodgeTime;          // SetContext 10.0f; OnEngage: EvadeDodgeTime.
-    float m_BreakTime;          // Ctor 3.0f; OnEngage: EvadeBreakTime.
-    // OnUpdate accumulates m_DeltaTime; SetContext/OnEngage zero it; OnEvaluateReadiness and
-    // PostUpdate set it to m_DodgeTime.
+    BaseWatcher m_EvadedWatcher;      // the threat
+    float m_DodgeTime;          // in seconds
+    float m_BreakTime;          // in seconds, after m_DodgeTime
+    // In seconds.
     float m_Elapsed;
-    // EvadeBreakDamageTrigger active: m_Elapsed jumps to m_DodgeTime (skip the
-    // dodge).
+    // The ship breaks away without a dodge.
     bool m_BreakDamageTriggered;
-    // EvadeDodgeMoreDamageTrigger triples the cone and adjusts the dodge interval.
+    // Larger angles and another interval, after damage. Stays on until OnDisengage.
     bool m_DodgeMore;
-    // Not built: a switch that skips the dodge mode, and one that finishes the behavior instead
-    // of the break mode.
-    float m_DodgeConeCos;            // Ctor 0; OnEngage -cos(pi/3) for DODGE_STYLE_SLIDE.
-    float m_EvadeConeCos;            // Ctor 0.707f.
+    float m_DodgeConeCos;            // cosine of the largest angle to the threat
+    float m_EvadeConeCos;            // cosine of the largest angle to the threat
 };

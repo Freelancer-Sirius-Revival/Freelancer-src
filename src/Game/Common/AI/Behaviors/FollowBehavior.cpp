@@ -1,8 +1,6 @@
-// The Follow behavior: the ship follows a leader at a set distance, engaging or releasing
-// intercept steering as the leader goes in and out of range.
+// A ship follows another one at a distance or at a fixed offset.
 //
-// The class is declared in FollowBehavior.h; it adds the follow distance and ranges to
-// BaseFollowerBehavior and supplies UpdateFollowerSteering and OnApplyDirective.
+// Declared in FollowBehavior.h.
 //
 // Retail: Common.dll, Common\Ai\BehaviorClasses.cpp, class FollowBehavior.
 
@@ -19,12 +17,10 @@
 // Constants local to this file.
 namespace
 {
-    // With an offset, the ship faces the follow point until it is within the offset's length
-    // plus this margin of the leader; inside it, it aims ahead of the point.
+    // In metres. Within the length of the offset and this margin the ship looks ahead of the point.
     constexpr double OFFSET_FACE_MARGIN = 100.0;
 
-    // A leader slower than this counts as stopped: the throttle match is committed and the
-    // look-ahead weight is 1.
+    // In m/s. A slower leader has stopped.
     constexpr double LEADER_STOPPED_SPEED = 1.0;
 } // namespace
 
@@ -52,7 +48,6 @@ void CFollowBehavior::OnEngage()
     if (lead == nullptr)
         return;
     (void)ObjAffectOf(lead)->AddFollowFollower(m_OwnerContext);
-    // The watcher is read again here.
     m_SysMgr->FormationLeaders.SetFollowLeader(
         WatchedObject(m_LeadWatcher));
 }
@@ -68,7 +63,7 @@ void CFollowBehavior::OnDisengage()
     m_SysMgr->FormationLeaders.SetFollowLeader(nullptr);
 }
 
-// Beyond the engage range, select Follow outright instead of weighting it.
+// Far away from the leader no other behavior can take over.
 // Retail: 0x062ccb70
 int CFollowBehavior::OnEvaluateReadiness(float elapsedTime)
 {
@@ -83,7 +78,6 @@ int CFollowBehavior::OnEvaluateReadiness(float elapsedTime)
     return m_Disabled ? BEHAVIOR_READINESS_DISABLED : BEHAVIOR_READINESS_SELECT;
 }
 
-// The argument is unread.
 // Retail: 0x062ccc10
 EvaluateResult CFollowBehavior::Evaluate(unsigned int context)
 {
@@ -96,7 +90,6 @@ EvaluateResult CFollowBehavior::Evaluate(unsigned int context)
     (void)m_OwnerContext->IsUsingTradelane(&inLane);
     if (inLane)
         return EVAL_UNAVAILABLE;
-    // Any ship-class bit.
     if ((GetObjectTypeOrZero(target) & OBJ_SHIP_MASK) != 0)
         return EVAL_AVAILABLE;
     return EVAL_UNAVAILABLE;
@@ -109,7 +102,6 @@ bool CFollowBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
     {
         pub::AI::CDirectiveFollowOp const* const op = static_cast<pub::AI::CDirectiveFollowOp const*>(directiveOp);
 
-        // The object whose id the op's TargetID holds, only if that object reports the same id.
         IObjRW* const candidate = m_SysMgr->Timers.FindVerifiedObject(&op->TargetID);
         m_LeadWatcher.Set(candidate);
 
@@ -118,7 +110,6 @@ bool CFollowBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
             m_FollowOffset.x = op->FollowOffsetX;
             m_FollowOffset.y = op->FollowOffsetY;
             m_FollowOffset.z = op->FollowOffsetZ;
-            // x87: summed and square-rooted in double, rounded to float once.
             m_OffsetDistance = (float)std::sqrt(
                 ((double)m_FollowOffset.x * m_FollowOffset.x
                  + (double)m_FollowOffset.y * m_FollowOffset.y)
@@ -134,8 +125,8 @@ bool CFollowBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
             return true;
         }
 
-        // Only an op whose leader is not found sets m_EngageRange; an accepted op leaves it
-        // as it was.
+        // Only for a leader that does not exist. A directive that is accepted leaves m_EngageRange
+        // as it is.
         m_EngageRange = op->EngageRange;
     }
 
@@ -143,15 +134,9 @@ bool CFollowBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
     return false;
 }
 
-// ============================================================================
-// The two virtuals CBaseFollowerBehavior adds to CBehavior.
-// ============================================================================
-
-// Toggles m_LeaderInRange when the leader crosses the follow range and reports the transition
-// to the manager. m_LeadWatcher is read again for every use.
+// Reports when the leader comes into range or leaves it.
 void CFollowBehavior::UpdateInterceptEngageState()
 {
-    // The range sum is rounded to float once.
     bool const inRange = IsWithinInterceptRangeOfIface(
         &m_SysMgr->SelfTarget, WatchedObject(m_LeadWatcher),
         m_FollowRangeBias + m_FollowDistance);
@@ -163,7 +148,6 @@ void CFollowBehavior::UpdateInterceptEngageState()
         m_LeaderInRange = true;
         IObjRW* const leader = WatchedObject(m_LeadWatcher);
         unsigned const ownID = m_SysMgr->SelfTarget.Iface->GetID();
-        // The range is computed before the leader's GetID() runs.
         float const range = m_FollowRangeBias + m_FollowDistance;
         unsigned const leaderID = leader->GetID();
         (void)m_BehaviorMgr->NotifyFollowEvent(ownID, leaderID,
@@ -177,20 +161,17 @@ void CFollowBehavior::UpdateInterceptEngageState()
     IObjRW* const leader = WatchedObject(m_LeadWatcher);
     unsigned const ownID = m_SysMgr->SelfTarget.Iface->GetID();
     unsigned const leaderID = leader->GetID();
-    // Disengage passes the raw m_FollowDistance, not the biased range.
     (void)m_BehaviorMgr->NotifyFollowEvent(ownID, leaderID,
                                             pub::AI::CContentCallback::FOLLOW_LEAVE_RANGE,
                                             m_FollowDistance);
 }
 
-// Match the leader at a distance or aim ahead of a fixed or generated follow point.
 // Retail: 0x062ccd30
 void CFollowBehavior::UpdateFollowerSteering()
 {
     if (WatchedObject(m_LeadWatcher) == nullptr)
         return;
 
-    // Only the 3x3 of the leader's transform is copied (nine dwords).
     Matrix leaderBasis = Behavior_GetTransform(WatchedObject(m_LeadWatcher))->rotation;
     float const followDistance = m_FollowDistance;
 
@@ -200,9 +181,7 @@ void CFollowBehavior::UpdateFollowerSteering()
     Transform followTransform;
     TransformSetIdentity(followTransform);
 
-    // Per component: the offset counts as present unless every square
-    // compares <= 0, so unordered counts as present. The squares stay double on the x87 stack;
-    // a float square of a tiny component would underflow to 0.
+    // A very small offset also counts, its square in double does not become 0.
     double const offX = m_FollowOffset.x;
     double const offY = m_FollowOffset.y;
     double const offZ = m_FollowOffset.z;
@@ -210,7 +189,6 @@ void CFollowBehavior::UpdateFollowerSteering()
 
     Vector targetPoint;
 
-    // Only with a zero offset does the leader get to generate one.
     bool const generated =
         !hasOffset &&
         WatchedObject(m_LeadWatcher)->GenerateFollowOffset(m_OwnerContext, followTransform);
@@ -228,10 +206,8 @@ void CFollowBehavior::UpdateFollowerSteering()
         targetPoint.z = rotated.z + leaderPos.z;
     }
 
-    // Cleared only by the weight clamp below.
     bool updateMatchThrottle = true;
 
-    // The engage toggle runs before both blocks.
     UpdateInterceptEngageState();
 
     if (!generated && !hasOffset)
@@ -243,7 +219,6 @@ void CFollowBehavior::UpdateFollowerSteering()
     {
         m_MatchThrottle.SetWatchAndPosition(WatchedObject(m_LeadWatcher), targetPoint);
 
-        // The bound stays unrounded on the x87 stack.
         double const clearance = GetInterceptClearanceOfIface(
             &m_SysMgr->SelfTarget, WatchedObject(m_LeadWatcher));
         if (!(clearance < (double)m_OffsetDistance + OFFSET_FACE_MARGIN))
@@ -252,7 +227,6 @@ void CFollowBehavior::UpdateFollowerSteering()
         }
         else
         {
-            // The unrounded magnitude is compared with LEADER_STOPPED_SPEED.
             double const leaderSpeed = GetIfaceSpeed(WatchedObject(m_LeadWatcher));
             float weight = (float)leaderSpeed;
             if (leaderSpeed < LEADER_STOPPED_SPEED)
@@ -264,7 +238,6 @@ void CFollowBehavior::UpdateFollowerSteering()
                 m_MatchThrottle.SetKeepThrottleOnCommit(m_KeepThrottleOnCommit);
             }
 
-            // The third column of leaderBasis.
             Vector const forward{ leaderBasis.e[0][2], leaderBasis.e[1][2], leaderBasis.e[2][2] };
 
             m_SysMgr->SelfTarget.RefreshPos();
@@ -275,7 +248,6 @@ void CFollowBehavior::UpdateFollowerSteering()
             Vector projected;
             Vector const* const projectedOut = VecCosineProject3(&projected, &delta, &forward);
 
-            // Length in double, rounded to float once.
             double const PX = projectedOut->x;
             double const PY = projectedOut->y;
             double const PZ = projectedOut->z;
@@ -283,7 +255,7 @@ void CFollowBehavior::UpdateFollowerSteering()
             if (projectedDistance < 0.0f)
                 projectedDistance = 0.0f;
 
-            // Only x and y round to float before adding the target point.
+            // The rounding of x and y before the sum reaches the physics.
             double const lookAhead =
                 ((double)weight * m_LeadClearanceScale + m_SysMgr->SelfTarget.CachedRadius) + projectedDistance;
             float const productX = (float)(-(double)forward.x * lookAhead);
@@ -299,7 +271,6 @@ void CFollowBehavior::UpdateFollowerSteering()
     if (updateMatchThrottle)
         (void)m_MatchThrottle.Update(m_DeltaTime);
 
-    // The clearance is computed again and discarded.
     (void)GetInterceptClearanceOfIface(&m_SysMgr->SelfTarget,
                                        WatchedObject(m_LeadWatcher));
     (void)m_Face.Update(m_DeltaTime);

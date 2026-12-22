@@ -1,6 +1,6 @@
-// The AI state graph records (IStateGraph) and the pub::StateGraph lookups over state_graph.db.
+// The state graphs of the AI, from state_graph.db.
 //
-// Implemented in AI/PubStateGraph.cpp. See docs/re/common.md (StateGraph).
+// See docs/re/common.md (StateGraph).
 //
 // Retail: Common.dll, pub::StateGraph.
 
@@ -8,17 +8,14 @@
 
 #include "Exports.h"
 
-// ---------------------------------------------------------------------------
-// One state graph record: ID, Type, Name and the weight table between the behaviors.
-// ---------------------------------------------------------------------------
+// How likely the AI changes from one behavior (row) to another (column).
 enum
 {
     STATE_GRAPH_BEHAVIORS = 0x15,
     STATE_GRAPH_NAME_CHARS = 0x40
 };
 
-// The id of no state graph: the lookups' answer when nothing matches, the ID of a record the
-// file has not filled, and CSetPersonalityParams::StateGraphID when no graph is given.
+// No state graph, also the result of a search that finds nothing.
 constexpr int NO_STATE_GRAPH_ID = -1;
 
 struct IStateGraph
@@ -39,7 +36,6 @@ namespace pub
             ESCORT = 1
         };
 
-        // Not exported.
         void __cdecl LoadFromFile(char const* path);
         void __cdecl Free();
         COMMON_API void __cdecl RefreshStateGraph();  // retail: refresh_state_graph

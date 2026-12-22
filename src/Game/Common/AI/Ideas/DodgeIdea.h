@@ -1,5 +1,4 @@
-// CDodgeIdea: the idea that jinks the ship in a weighted random direction at random intervals,
-// with the DodgeStyle values Update switches on. Its DirectionPicker is declared in Idea.h.
+// A ship dodges in a new direction after each interval.
 //
 // Retail: Common.dll, class DodgeIdea.
 
@@ -11,8 +10,7 @@
 
 class PathfindManager;
 
-// CDodgeIdea::m_DodgeStyle, named after the EvadeDodgeStyleWeight* personality keys
-// CEvadeBehavior::PickDodgeStyle draws it from.
+// The EvadeDodgeStyleWeight keys of the personality have the same names.
 enum DodgeStyle
 {
     DODGE_STYLE_WAGGLE = 0,
@@ -21,27 +19,20 @@ enum DodgeStyle
     DODGE_STYLE_CORKSCREW = 3,
 };
 
-// Jinks the ship: at random intervals it draws a new direction and steers or slides along it in
-// the way m_DodgeStyle says. CEvadeBehavior and CBuzzBehavior embed one.
 class CDodgeIdea : public CBaseIdea  // retail: DodgeIdea
 {
 public:
     CDodgeIdea();
 
-    // Counts the interval down, draws a new dodge when it runs out, and steers for one tick.
-    // Always IDEA_RESULT_RUNNING once an object is bound.
     int Update(float deltaTime) override;
 
     short GetKind() const override { return 0x12; }
 
-    // Clears the interval, the nudge, the axis throttle, the thrusters and the distance scale.
     void Commit() override;
 
-    // The forward direction the waggle styles build their frame around, instead of the ship's
-    // own. CEvadeBehavior and CBuzzBehavior set it.
+    // For the waggle styles, instead of the forward direction of the ship.
     void SetPreferredForward(Vector const& value);
 
-    // The setters below take the behavior's personality keys of the same name.
     void SetIntervalTime(float value) { m_IntervalTime = value; }
     void SetIntervalTimeVariancePercent(float value) { m_IntervalTimeVariancePercent = value; }
     void SetConeAngle(float value) { m_ConeAngle = value; }
@@ -57,7 +48,6 @@ public:
     void SetCorkscrewRollThrottle(float value) { m_CorkscrewThrottle.z = value; }
     void SetRollFlipDirection(unsigned char value) { m_RollFlipDirection = value; }
 
-    // The picker's watcher, weights and watched object.
     void ClearWatcher() { m_Picker.Watcher.Set(nullptr); }
     void SetPickerWeights(float left, float right, float up, float down) { m_Picker.SetWeights(left, right, up, down); }
     void SetPickerWatchObject(IObjRW const* object) { m_Picker.SetWatchObject(object); }
@@ -70,53 +60,41 @@ private:
     void ApplyBankedStyleSteering(SystemManager* sys, IBehaviorManager* manager, Matrix& frame, bool scaleTurnThrottle);
     void ApplySlideSteering(SystemManager* sys, IBehaviorManager* manager, PathfindManager* pathfind, float deltaTime);
 
-    // The direction draw and the watched object; AlongWatchedHeading starts clear.
     DirectionPicker m_Picker;
-    // The members from here on are named after the personality keys CEvadeBehavior
-    // ([EvadeDodgeBlock]) and CBuzzBehavior ([BuzzHeadTowardBlock]) copy in.
-    float m_IntervalTime;                // seconds between dodges; 5 at first
-    // Each interval is m_IntervalTime shortened by up to this fraction, drawn at random.
+    float m_IntervalTime;                // in seconds
+    // From 0 to 1. The interval is shorter by up to this part.
     float m_IntervalTimeVariancePercent;
-    // The spread angle of the waggle styles; pi/3 at first.
+    // In radians.
     float m_ConeAngle;
-    // Each cone angle is m_ConeAngle shortened by up to this fraction, drawn at random.
+    // From 0 to 1. The angle is smaller by up to this part.
     float m_ConeAngleVariancePercent;
-    // DODGE_STYLE_WAGGLE: the second rotation is drawn between minus and plus this angle.
+    // In radians.
     float m_WaggleAxisConeAngle;
-    float m_RollAngle;                   // DODGE_STYLE_WAGGLE_RANDOM: the bank of the spread
-    // The distance to the watched object Update aims to keep while following it, times
-    // m_DodgeDistanceScale; 150 at first. CEvadeBehavior's SetContext sets 50.
+    float m_RollAngle;                   // in radians
+    // In metres. The ship keeps this distance, times m_DodgeDistanceScale, to the ship that it
+    // follows.
     float m_DodgeDistance;
-    // 1 plus a random part of m_DodgeDistanceVariance, drawn each interval; Commit zeroes it.
     float m_DodgeDistanceScale;
-    float m_DodgeDistanceVariance;       // 0.2 at first
-    Vector m_PreferredForward;           // set by SetPreferredForward
-    bool m_HasPreferredForward;  // set by SetPreferredForward
-    // The frame the waggle styles steer toward, rebuilt each interval.
+    float m_DodgeDistanceVariance;
+    Vector m_PreferredForward;
+    bool m_HasPreferredForward;
+    // The orientation for the waggle styles.
     Matrix m_WorkingFrame;
-    // The time left until the next dodge; Commit zeroes it.
+    // In seconds.
     float m_IntervalTimeLeft;
-    float m_TurnThrottle;                // scales the axis throttle of the waggle styles; 1 at first
-    // The engine throttle Update sets. CEvadeBehavior passes the ship's own throttle,
-    // CBuzzBehavior its buzzHeadTowardEngineThrottle key.
+    float m_TurnThrottle;
     float m_Throttle;
-    // A DodgeStyle; DODGE_STYLE_WAGGLE_RANDOM at first. CEvadeBehavior::PickDodgeStyle draws
-    // it from the EvadeDodgeStyleWeight* keys. CBuzzBehavior sets DODGE_STYLE_SLIDE with the
-    // BuzzSlide* keys, DODGE_STYLE_WAGGLE, or DODGE_STYLE_CORKSCREW when
-    // buzzHeadTowardRollThrottle is not 0.
+    // A DodgeStyle.
     int m_DodgeStyle;
-    // DODGE_STYLE_SLIDE draws this vector each interval and nudges perpendicular to it.
+    // The ship slides at a right angle to this direction.
     Vector m_SlideDirection;
-    float m_SlideThrottle;               // DODGE_STYLE_SLIDE: scales the nudge; 1 at first
-    // DODGE_STYLE_CORKSCREW: the axis throttle in the ship's frame; {0.1, 0, 1} at first.
-    // .x is the corkscrew turn throttle, .z the roll throttle.
+    float m_SlideThrottle;
+    // In the space of the ship: x turns, z rolls.
     Vector m_CorkscrewThrottle;
-    // Set: each interval of DODGE_STYLE_CORKSCREW reverses the roll (m_CorkscrewThrottle.z).
+    // The roll direction changes with each interval.
     bool m_RollFlipDirection;
-    // Set while the afterburner-damage timer forces the thrusters on; once it runs out, Update
-    // switches them off and clears this.
+    // The afterburner is on because of damage.
     bool m_DamageAfterburner;
-    // Following the watched object from too far away, Update scales its speed by this; 1 at
-    // first.
+    // A ship that is too far behind flies at this many times the speed of the other one.
     float m_ChaseSpeedScale;
 };

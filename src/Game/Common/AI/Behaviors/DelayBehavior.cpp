@@ -1,6 +1,6 @@
-// The Delay behavior: waits a set time, then reports that the directive is finished.
+// Waits for some time, then reports that the directive is done.
 //
-// The class is declared in DelayBehavior.h.
+// Declared in DelayBehavior.h.
 //
 // Retail: Common.dll, Common\Ai\BehaviorClasses.cpp, class DelayBehavior.
 
@@ -10,8 +10,7 @@
 // Constants local to this file.
 namespace
 {
-    // The elapsed time once the delay has completed: far below zero, so that it does not
-    // complete again.
+    // So low that the delay does not end a second time.
     constexpr float COMPLETED_DELAY_ELAPSED = -1e8f;
 } // namespace
 
@@ -24,7 +23,6 @@ CDelayBehavior::CDelayBehavior()
 {
 }
 
-// No cleanup of its own.
 // Retail: 0x062c7090
 CDelayBehavior::~CDelayBehavior()
 {
@@ -63,7 +61,6 @@ int CDelayBehavior::SetModeFromFlags()
     return mode;
 }
 
-// After reporting completion, push the timer far below zero and continue idling.
 // Retail: 0x062d0ae0
 int CDelayBehavior::Update()
 {
@@ -73,16 +70,14 @@ int CDelayBehavior::Update()
         return m_UpdateResult;
     }
 
-    m_Idle.Update(m_DeltaTime);   // result discarded
+    m_Idle.Update(m_DeltaTime);
 
-    // The unrounded x87 sum is compared; strictly greater.
     double const sum = (double)m_DelayElapsed + m_DeltaTime;
     m_DelayElapsed = (float)sum;
     if (sum > m_DelayDuration)
     {
         m_DelayElapsed = COMPLETED_DELAY_ELAPSED;
 
-        // BEHAVIOR_DELAY is this behavior's own index in the m_BehaviorDispatchTable.
         m_BehaviorMgr->SetDirectiveResult(BEHAVIOR_DELAY, pub::AI::DIRECTIVE_RESULT_COMPLETED);
     }
 
@@ -90,7 +85,7 @@ int CDelayBehavior::Update()
     return m_UpdateResult;
 }
 
-// Applying the order also sets the elapsed time. Engaging it starts the clock at zero.
+// OnEngage sets m_DelayElapsed to 0 afterwards.
 // Retail: 0x062d0b40
 bool CDelayBehavior::ApplyDirective(pub::AI::CDirectiveDelayOp const* op)
 {
@@ -98,9 +93,7 @@ bool CDelayBehavior::ApplyDirective(pub::AI::CDirectiveDelayOp const* op)
 
     m_DelayDuration = value;
     m_StateFlags = (unsigned char)(m_StateFlags | BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED);
-    m_DelayElapsed = value; // the same value goes to both fields
+    m_DelayElapsed = value;
 
     return true;
 }
-
-

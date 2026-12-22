@@ -1,8 +1,6 @@
-// The Launch behavior: the fly-out an NPC ship performs when it launches from an object, with
-// its shields down and a time limit.
+// An NPC launches from a base or a ship, with its shield off and with a time limit.
 //
-// The class is declared in LaunchBehavior.h. The behavior has no name, so no directive
-// can ask for it; StartLaunchSequence sets it up and Update steps through m_LaunchState.
+// Declared in LaunchBehavior.h.
 //
 // Retail: Common.dll, Common\Ai\BehaviorClasses.cpp, class LaunchBehavior.
 
@@ -16,18 +14,17 @@
 #include "Common/Csys.h"
 #include "X86Math/X86Math.h"
 #include "Math/X87Trig.h"
-#include "Common/INIReader.h"    // VecNormalize3
+#include "Common/INIReader.h"
 #include "Common/AISteer.h"
 #include "Common/IObjDB.h"
 #include "Common/Universe.h"
-#include "AI/AISteerInternal.h"  // the free AI geometry functions
+#include "AI/AISteerInternal.h"
 #include "Common/DecompExtended.h"
 
 // Helpers local to this file.
 namespace
 {
-    // Rotates the (x, z) pair of each row of a 3x3 basis by angle, in place, using the original
-    // x for z'. Products and sums stay unrounded; each result is stored as float.
+    // angle is in radians.
     // Retail: 0x062ce320
     void RotateBasisRowsXZ(Matrix& basis, double angle)
     {
@@ -42,8 +39,6 @@ namespace
         }
     }
 
-    // The throttle scale of the bay exit on a launch path that is not straight, and the
-    // engine throttle a berth launch sets as it leaves the fly-out point.
     float s_LaunchExitBayThrottleScale = 15.0f;
     float s_LaunchBerthExitThrottle = 0.5f;
 
@@ -66,21 +61,18 @@ namespace
 // Constants local to this file.
 namespace
 {
-    // The launch timeout of a player-flown ship and of an NPC, in seconds.
+    // In seconds.
     constexpr float PLAYER_LAUNCH_TIMEOUT = 15.0f;
     constexpr float NPC_LAUNCH_TIMEOUT = 60.0f;
 
-    // m_DockPortIndex of a refused launch; NO_DOCK_PORT means that no port is assigned yet
-    // (plan again).
     constexpr int LAUNCH_REFUSED_PORT = -2;
 
-    // m_Move's arrival range on a straight launch, at the bay exit point and at the fly-out
-    // point.
+    // In metres.
     constexpr float STRAIGHT_LAUNCH_ARRIVAL_RANGE = 25.0f;
     constexpr float BAY_EXIT_ARRIVAL_RANGE = 5.0f;
     constexpr float FLY_OUT_ARRIVAL_RANGE = 15.0f;
 
-    // The facing tolerance of the turn-around after a pad or mooring launch.
+    // In radians.
     constexpr float TURN_AROUND_FACING_TOLERANCE = PI_FLOAT / 8.0f;
 } // namespace
 
@@ -111,7 +103,6 @@ CLaunchBehavior::CLaunchBehavior()
 {
 }
 
-// Clears m_TargetWatcher, then Face's watcher, then Move's; ~CBehavior chains after.
 // Retail: 0x062cd700
 CLaunchBehavior::~CLaunchBehavior()
 {
@@ -126,7 +117,6 @@ bool CLaunchBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, Syste
     if (!BindContext(owner, manager, sys))
         return false;
 
-    // Both ideas get the raw incoming manager as the manager argument.
     m_Move.SetContext(m_OwnerContext, m_SysMgr, manager);
 
     m_Move.SetMode(MOVE_MODE_ENGINE);
@@ -138,13 +128,12 @@ bool CLaunchBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, Syste
     return true;
 }
 
-// Lower shields and disable avoidance for the launch, including the initial wait in the bay.
+// The shield is off until the ship has left.
 // Retail: 0x062cd830
 void CLaunchBehavior::Engage()
 {
     CBehavior::OnEngage();
 
-    // The current system's id through the manager's object database.
     m_SystemID = FetchSystemID();
 
     m_SysMgr->GunGroups.SetShieldActive(0);
@@ -157,7 +146,6 @@ void CLaunchBehavior::Engage()
     SetAvoidanceAllowed(0, AVOIDANCE_OBSTACLE_NUDGE | AVOIDANCE_POINT);
 }
 
-// Move commits before Face here.
 // Retail: 0x062cd8b0
 void CLaunchBehavior::Disengage()
 {
@@ -191,7 +179,6 @@ int CLaunchBehavior::SetModeFromFlags()
 // Retail: 0x062cdf30
 bool CLaunchBehavior::ApplyDirective(pub::AI::CDirectiveLaunchOp const* op)
 {
-    // Looks up the op's LaunchObjectID; the watcher is re-pointed only when the object differs.
     IObjRW* const found = FindLaunchObject(m_SysMgr, op);
     CWatchable const* const foundWatchable = found;
 
@@ -211,9 +198,6 @@ bool CLaunchBehavior::ApplyDirective(pub::AI::CDirectiveLaunchOp const* op)
     return false;
 }
 
-// Steps through m_LaunchState (see LaunchState); the LAUNCH_STATE_EXIT_BAY approach is
-// skipped when m_StraightLaunch is set. An unknown state returns BEHAVIOR_UPDATE_BUSY with the
-// state unchanged.
 // Retail: 0x062cd950
 int CLaunchBehavior::Update()
 {
@@ -228,14 +212,13 @@ int CLaunchBehavior::Update()
         return BEHAVIOR_UPDATE_ABORTED;
     }
 
-    // A system change since Engage() finishes the behavior.
+    // A ship that has changed the system has launched.
     if (m_SystemID != FetchSystemID())
     {
         m_UpdateResult = BEHAVIOR_UPDATE_FINISHED;
         return BEHAVIOR_UPDATE_FINISHED;
     }
 
-    // Launch timeout. Strictly greater aborts.
     if (m_TotalLaunchElapsed > m_LaunchTimeout)
     {
         m_UpdateResult = BEHAVIOR_UPDATE_ABORTED;
@@ -247,7 +230,6 @@ int CLaunchBehavior::Update()
     {
     case LAUNCH_STATE_DWELL:
     {
-        // Strictly greater advances.
         if (m_LaunchDwellElapsed > m_LaunchDwellDuration)
             m_LaunchState = LAUNCH_STATE_PLAN_APPROACH;
         m_LaunchDwellElapsed += m_DeltaTime;
@@ -257,8 +239,6 @@ int CLaunchBehavior::Update()
     case LAUNCH_STATE_PLAN_APPROACH:
     {
         ComputeLaunchApproachTransform();
-        // Reached whether or not the helper finds the "hpmount" hardpoint; falls straight
-        // into LAUNCH_STATE_AWAIT_PORT.
         m_LaunchState = LAUNCH_STATE_AWAIT_PORT;
         [[fallthrough]];
     }
@@ -323,23 +303,19 @@ int CLaunchBehavior::Update()
         m_Move.SetStopStyle(MOVE_STOP_FLY_THROUGH);
         int tickResult = m_Move.Update(m_DeltaTime);
 
-        // delta1 is stored to float.
         float const delta1X = m_DockPoint2.x - m_DockPoint1.x;
         float const delta1Y = m_DockPoint2.y - m_DockPoint1.y;
         float const delta1Z = m_DockPoint2.z - m_DockPoint1.z;
 
-        // The self-target position cache refresh.
         SystemManager* const sys = m_SysMgr;
         sys->SelfTarget.RefreshPos();
 
-        // delta2 is computed unconditionally and stays unrounded; a completed move then
-        // skips the dot test.
+        // The ship has passed the point.
         double const delta2X = (double)sys->SelfTarget.CachedPos.x - m_DockPoint2.x;
         double const delta2Y = (double)sys->SelfTarget.CachedPos.y - m_DockPoint2.y;
         double const delta2Z = (double)sys->SelfTarget.CachedPos.z - m_DockPoint2.z;
         if (tickResult != IDEA_RESULT_DONE)
         {
-            // Continue only on a strictly positive dot.
             double const dot = (delta1Z * delta2Z + delta1Y * delta2Y) + delta1X * delta2X;
             if (!(dot > 0.0))
             {
@@ -356,8 +332,6 @@ int CLaunchBehavior::Update()
 
         if (m_FlipHeadingOnExit)
         {
-            // The float pi widened to double: it overshoots true pi, so sin() is
-            // -8.742278e-08, not 0.
             RotateBasisRowsXZ(m_LaunchBasis, (double)PI_FLOAT);
 
             m_LaunchState = LAUNCH_STATE_TURN_AROUND;
@@ -389,38 +363,28 @@ int CLaunchBehavior::Update()
     }
 }
 
-// ----------------------------------------------------------------------------
-// Helpers.
-// ----------------------------------------------------------------------------
-// The current system's id through m_ObjectDB's zone database.
 unsigned CLaunchBehavior::FetchSystemID() const
 {
     Universe::ISystem const* const system = m_ObjectDB->GetZoneDB();
     return system->GetID();
 }
 
-// SystemManagerTimerTable::FindVerifiedObject on the op's LaunchObjectID.
 IObjRW* CLaunchBehavior::FindLaunchObject(SystemManager* sysMgr, pub::AI::CDirectiveLaunchOp const* op)
 {
     return sysMgr->Timers.FindVerifiedObject(&op->LaunchObjectID);
 }
 
-// SetContext()'s m_LaunchTimeout selector: IsPlayer() on the self target.
 bool CLaunchBehavior::IsSelfPlayer()
 {
     SystemManager const* const sys = m_SysMgr;
     return sys->SelfTarget.Iface->IsPlayer();
 }
 
-// ----------------------------------------------------------------------------
-// The work of LAUNCH_STATE_PLAN_APPROACH. A failed GetHardpoint("hpmount") on m_OwnerContext
-// skips the tail; on success the tail computes m_LaunchOffset and stores it as m_Move's
-// offset.
+// A ship without the hardpoint hpmount launches with its centre.
 void CLaunchBehavior::ComputeLaunchApproachTransform()
 {
     IObjRW* const launchTarget = WatchedObject(m_TargetWatcher);
 
-    // Left uninitialised; GetDockHardpoints fills them.
     Transform dock;
     Transform middle;
     Transform outer;
@@ -437,11 +401,10 @@ void CLaunchBehavior::ComputeLaunchApproachTransform()
     Vector hardpointPos;
     Matrix hardpointOrient;
     if (m_OwnerContext->GetHardpoint("hpmount", &hardpointPos, &hardpointOrient) != 0)
-        return;  // non-zero skips the tail
+        return;
 
     SystemManager* const sys = m_SysMgr;
 
-    // The same self-target cache refresh LAUNCH_STATE_FLY_OUT uses.
     sys->SelfTarget.RefreshPos();
 
     m_LaunchOffset.x = hardpointPos.x - sys->SelfTarget.CachedPos.x;
@@ -450,22 +413,12 @@ void CLaunchBehavior::ComputeLaunchApproachTransform()
 
     Transform const& ownerXform = sys->SelfTarget.Iface->GetTransform();
 
-    // The world-space hardpoint offset rotated into the owner's local frame.
     m_LaunchOffset = InverseRotateVector(ownerXform.rotation, m_LaunchOffset);
 
     m_Move.SetOffset(m_LaunchOffset);
 }
 
-// Called only from LAUNCH_STATE_AWAIT_PORT, which ignores the result. Re-reads the
-// terminal's dock hardpoints (same mapping as ComputeLaunchApproachTransform), decides
-// whether the approach is already straight enough to skip the alignment stage, then
-// special-cases the terminal type.
-//   dir1 = normalize(middle - dock), dir2 = normalize(outer - middle)
-//   dot1 = dir1 . dir2, dot2 = m_DockPoint1Basis.z . dir1 (both stored to float)
-//   dir3 = normalize(m_DockMountBasis.z + m_DockPoint1Basis.z + m_LaunchBasis.z)
-//   dot3 = dir1 . dir3 (left unrounded)
-// m_StraightLaunch needs all three strictly above 0.999 / 0.99 / 0.9999 (as doubles);
-// unordered clears it.
+// A straight way out needs no stop at the middle point.
 // Retail: 0x062cdfa0
 bool CLaunchBehavior::StartLaunchSequence()
 {
@@ -474,7 +427,6 @@ bool CLaunchBehavior::StartLaunchSequence()
         return false;
     IObjRW const* const launchTarget = ObjRwFromWatchable(watched);
 
-    // All four out-buffers are left uninitialised; GetDockHardpoints fills them.
     TerminalType type;
     Transform dock;
     Transform middle;
@@ -538,7 +490,6 @@ bool CLaunchBehavior::StartLaunchSequence()
     else
         m_StraightLaunch = false;
 
-    // Any other terminal type just returns.
     switch ((int)type)
     {
     case TERM_BERTH:

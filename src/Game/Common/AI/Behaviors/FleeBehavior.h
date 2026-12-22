@@ -1,6 +1,4 @@
-// CFleeBehavior: the AI behavior that breaks off an engagement and runs.
-//
-// Holds a CDirectiveGotoOp and a CDirectiveDockOp to restore its delegates' directives.
+// A ship breaks off its fight and flees.
 //
 // Retail: Common.dll, Common\Ai\BehaviorClasses.cpp, class FleeBehavior.
 
@@ -15,61 +13,39 @@
 class CFleeBehavior : public CBehavior  // retail: FleeBehavior
 {
 public:
-    // The argument is the behavior type id (4, "Flee").
     CFleeBehavior();
     ~CFleeBehavior() override;
 
-    // Only binds the context.
     bool SetContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* sys) override;
 
-    // Re-reads the three delegates out
-    // of the manager's dispatch table; if a flee is running (m_FleeActive), re-arms whichever
-    // delegate it drives through that delegate's OnEngage.
     void OnEngage() override;
 
-    // Same delegate refresh; with m_FollowFleeingTarget set, m_FormationDelegate's OnDisengage;
-    // otherwise the mode-selected delegate's OnDisengage and, if the manager's current
-    // directive is the delegate's own kind and m_HasSavedDirective says Perform took a copy of
-    // it, the copied op is handed back through the delegate's OnApplyDirective.
+    // Gives the Goto or Dock behavior its saved directive back.
     void OnDisengage() override;
 
-    // The argument is unread.
-    // The flee evaluation: hull+shield ratio against the personality's flee threshold,
-    // the target manager's hostile power ratio against a per-level table, and the "flee
-    // when no ready weapon" switch. Returns BEHAVIOR_READINESS_SELECT (flee) or
-    // BEHAVIOR_READINESS_NOT_READY, or BEHAVIOR_READINESS_DISABLED when m_Disabled is set.
+    // Flees when hull and shield are low, the hostile ships are too strong, no weapon is left, or
+    // the leader flees. The personality has the limits.
     int OnEvaluateReadiness(float elapsedTime) override;
 
     int Perform();
     int OnUpdate() override { return Perform(); }
 
-    // Same delegate refresh, then passes the event to the active delegate's OnEvent.
     void OnEvent(BehaviorManagerEvent const* event) override;
 
 private:
-    // The delegate refresh OnEngage, OnDisengage, OnEvaluateReadiness and OnEvent begin with:
-    // m_GotoDelegate is the manager's dispatch table entry 2 (Goto), m_DockDelegate entry 7
-    // (Dock), m_FormationDelegate entry 10 (Formation).
     void RefreshDelegates();
 
-    // "A flee is running": Perform latches it on the first tick and clears it when the
-    // delegate finishes; OnEvaluateReadiness sets it when the leader's own manager is fleeing.
     bool m_FleeActive;
-    // The FleeReason handed to the content callback: ctor FLEE_REASON_OTHER;
-    // OnEvaluateReadiness writes FLEE_REASON_LEADER_FLEEING, FLEE_REASON_DAMAGED,
-    // FLEE_REASON_TOUGH or FLEE_REASON_NO_WEAPONS.
+    // A FleeReason.
     int m_FleeReason;
-    // The FleeDestinationType Perform got back: FLEE_DEST_OBJECT and FLEE_DEST_POINT drive the
-    // goto delegate, FLEE_DEST_DOCK the dock delegate.
+    // A FleeDestinationType. For FLEE_DEST_DOCK the Dock behavior flies, else the Goto behavior.
     int m_FleeDestType;
-    // OnEvaluateReadiness sets it when the leader is itself fleeing; then m_FormationDelegate
-    // is the delegate.
+    // The leader flees, and the Formation behavior flies.
     bool m_FollowFleeingTarget;
-    CBehavior* m_GotoDelegate;         // The manager's dispatch table entry 2, a CGotoBehavior.
-    CBehavior* m_DockDelegate;         // The manager's dispatch table entry 7, a CDockBehavior.
-    CBehavior* m_FormationDelegate;         // Dispatch table entry 10, a CFormationBehavior.
-    // Perform sets it when the current directive is the delegate's own kind and it copied that
-    // directive's op.
+    CBehavior* m_GotoDelegate;
+    CBehavior* m_DockDelegate;
+    CBehavior* m_FormationDelegate;
+    // m_GotoOp or m_DockOp has the directive from before the flight.
     bool m_HasSavedDirective;
 
     pub::AI::CDirectiveGotoOp m_GotoOp;

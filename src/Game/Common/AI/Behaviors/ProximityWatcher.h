@@ -1,5 +1,4 @@
-// ProximityWatcher, the proximity watcher CGotoBehavior and CDockBehavior embed, and
-// ProxWatcherZone, the zone flags it computes. Implemented in ProximityWatcher.cpp.
+// How far a tethered object is from the ship. A goto or docking ship slows down for it.
 //
 // Retail: Common.dll.
 
@@ -14,20 +13,18 @@ struct IObjRW;
 class IBehaviorManager;
 class Vector;
 
-// A BaseWatcher followed by two distances, a speed ratio and two flag words. The near/far
-// thresholds are multiplied by CruiseSpeedRatio exactly while the watched object reports
-// IObjInspect::IsCruiseActive.
+// The distances are in metres. They are multiplied by CruiseSpeedRatio while the object cruises.
 struct ProximityWatcher
 {
     BaseWatcher TargetWatcher;
-    float NearDistance;     // near threshold.
-    float FarDistance;      // far threshold.
-    float CruiseSpeedRatio; // cruise multiplier.
-    unsigned ZoneFlags;     // ProxWatcherZone bits, recomputed by RecomputeZoneFlags
-    unsigned PrevZoneFlags;  // previous-tick snapshot of ZoneFlags
+    float NearDistance;
+    float FarDistance;
+    float CruiseSpeedRatio;
+    unsigned ZoneFlags;     // ProxWatcherZone bits
+    unsigned PrevZoneFlags;  // from the last tick
 
-    // Default construction builds only the watcher (CDockBehavior sets the distances itself).
-    // AllZero is CGotoBehavior's: it zeroes every field (see CGotoBehavior's constructor).
+    // The default constructor leaves the numbers without a value. CGotoBehavior reads the zones
+    // before they are computed, so it uses AllZero.
     struct AllZero
     {
     };
@@ -38,38 +35,26 @@ struct ProximityWatcher
     {
     }
 
-    // Re-arms the watcher: NearDistance = nearValue, FarDistance = farValue, watch target
-    // (deduplicated), clear ZoneFlags/PrevZoneFlags; then, when something is watched,
-    // CruiseSpeedRatio = cruiseRatio if it is > 0.0, else the own ship's GetSpeed(1.0f,
-    // cruise) / the target's GetSpeed(1.0f, engine), clamped up to 1.0f. sysMgr names the own
-    // ship.
+    // A cruiseRatio of 0 stands for the cruise speed of the ship divided by the engine speed of
+    // target. The ratio is at least 1.
     void Init(SystemManager* sysMgr, IObjRW* target, float nearValue, float farValue, float cruiseRatio);
 
-    // Recomputes ZoneFlags for this tick. Of sysMgr only SelfTarget is used, the AI steering
-    // element AISteerInternal.h's GetSignedRadialClearanceToPoint /
-    // GetInterceptClearanceOfIface operate on. refPoint is the world point the zones are
-    // measured against (CGotoBehavior passes its m_ActiveTargetPos).
+    // refPoint is the destination of the ship.
     void RecomputeZoneFlags(SystemManager* sysMgr, Vector const& refPoint);
 
-    // Returns a speed cap: the lesser of the zone-derived speed and the owner's own
-    // IObjInspect::GetSpeed(throttle or 1.0f, selector). ownerContext is the behavior's
-    // m_OwnerContext, sysMgr its m_SysMgr. Returns 0.0f when nothing is watched. The result
-    // stays unrounded (CDockBehavior::UpdateApproachSpeedLimits compares it directly), hence double.
+    // In m/s, at most the speed of the owner. The further away the object is, the slower the ship.
+    // 0 without an object.
     double ComputeSpeedCap(IObjRW* ownerContext, SystemManager* sysMgr, int selector, float throttle);
 
-    // Compares this tick's ZoneFlags against the PrevZoneFlags snapshot and, on one of three
-    // recognised transitions, raises TETHER_ENTER_NEAR, TETHER_ENTER_FAR or TETHER_EXIT_FAR
-    // through IBehaviorManager::NotifyTetherEvent. Does nothing otherwise.
+    // Reports a TetherStatusType when the object comes into a zone or leaves the far zone.
     void NotifyZoneChange(SystemManager* sysMgr, IBehaviorManager* behaviorMgr, Vector const& refPoint);
 
 private:
 };
 
-// The proximity watcher's zone flags (ProximityWatcher::ZoneFlags; PrevZoneFlags holds last
-// tick's copy), set by ProximityWatcher::RecomputeZoneFlags.
 enum ProxWatcherZone
 {
-    PROX_ZONE_OVERLAP = 0x1,   // the intercept clearance of the reference point exceeds its distance to the watched object
-    PROX_ZONE_NEAR = 0x2,      // intercept clearance within the near limit (minus the 50.0f hysteresis band)
-    PROX_ZONE_FAR = 0x4,       // intercept clearance within the far limit; entry / exit raise TETHER_ENTER_FAR / TETHER_EXIT_FAR
+    PROX_ZONE_OVERLAP = 0x1,   // the object is closer to the destination than the ship
+    PROX_ZONE_NEAR = 0x2,      // within NearDistance
+    PROX_ZONE_FAR = 0x4,       // within FarDistance
 };

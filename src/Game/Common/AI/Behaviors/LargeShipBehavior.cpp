@@ -1,9 +1,6 @@
-// The Large Ship (move) behavior: movement for capital ships. It picks a goal point from the AI
-// target list (hostile contacts and nearby large ships) and flies there, clear of the other
-// targets' avoidance spheres.
+// A cruiser flies to its target, or keeps near the hostile ships and away from other large ships.
 //
-// The class is declared in LargeShipBehavior.h; Update does the scan and commits the
-// Move and Face ideas.
+// Declared in LargeShipBehavior.h.
 //
 // Retail: Common.dll, Common\Ai\BehaviorClasses.cpp, class LargeShipBehavior.
 
@@ -27,7 +24,6 @@ CLargeShipBehavior::CLargeShipBehavior()
 {
 }
 
-// Face's watcher is cleared before Move's; ~CBehavior chains after.
 // Retail: 0x062cfec0
 CLargeShipBehavior::~CLargeShipBehavior()
 {
@@ -35,8 +31,6 @@ CLargeShipBehavior::~CLargeShipBehavior()
     m_Move.ClearWatcher();
 }
 
-// The ideas are bound whether or not BindContext succeeds (with whatever m_OwnerContext and
-// m_SysMgr hold); the result is only returned.
 // Retail: 0x062cff40
 bool CLargeShipBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* sys)
 {
@@ -54,13 +48,11 @@ void CLargeShipBehavior::OnEngage()
 {
     CBehavior::OnEngage();
 
-    // pi, restoring CMoveIdea's constructor default.
     m_Move.SetMaxThrustBearing(PI_FLOAT);
 
     SetAvoidanceAllowed(0, AVOIDANCE_OBSTACLE_NUDGE | AVOIDANCE_POINT);
 }
 
-// Face commits before Move.
 // Retail: 0x062d09e0
 void CLargeShipBehavior::OnDisengage()
 {
@@ -73,10 +65,9 @@ void CLargeShipBehavior::OnDisengage()
 // Retail: 0x062cfff0
 int CLargeShipBehavior::OnEvaluateReadiness(float elapsedTime)
 {
-    (void)elapsedTime;   // argument unread
+    (void)elapsedTime;
     BehaviorReadiness mode = BEHAVIOR_READINESS_NOT_READY;
 
-    // The mask is tested on the out-parameter; GetType's return value is discarded.
     unsigned objectType = 0;
     m_OwnerContext->GetType(objectType);
     if ((objectType & OBJ_CRUISER) != 0)
@@ -102,7 +93,6 @@ namespace
     double const CROWD_OFFSET = 500.0;
     double const MAX_HEIGHT_CHANGE = 50.0;
     double const MIN_GOAL_DISTANCE = 100.0;
-    // SteerTo's throttle, and its arrival ranges at an avoidance goal and at a large target.
     float const STEER_THROTTLE = 0.6f;
     float const AVOIDANCE_GOAL_ARRIVAL_RANGE = 250.0f;
     float const LARGE_TARGET_ARRIVAL_RANGE = 500.0f;
@@ -136,7 +126,7 @@ namespace
     }
 } // namespace
 
-// Aim away from groups of two or more nearby large ships.
+// The goal is the centre of the hostile ships, moved away from a group of other large ships.
 void CLargeShipBehavior::ChooseAvoidanceGoal(SystemManager* sys, std::vector<AITarget>& list,
                                              Vector const& selfPos, Vector const& hostileCentre)
 {
@@ -150,7 +140,7 @@ void CLargeShipBehavior::ChooseAvoidanceGoal(SystemManager* sys, std::vector<AIT
         if (candidateID == selfID)
             continue;
 
-        // This scan requires an exact object type. The obstacle scan below accepts a mask.
+        // Only these exact types, CheckAvoidancePath tests a mask.
         if (candidate.GetFlags() != OBJ_CRUISER &&
             candidate.GetFlags() != OBJ_TRANSPORT &&
             candidate.GetFlags() != OBJ_CAPITAL)
@@ -165,7 +155,7 @@ void CLargeShipBehavior::ChooseAvoidanceGoal(SystemManager* sys, std::vector<AIT
         if (!(CmnAiSteer::InlineFastLength(distSq) < NEARBY_SHIP_RANGE))
             continue;
 
-        ++nearbyCount;  // counted before the refresh
+        ++nearbyCount;
         candidate.RefreshPos();
         nearbyCentre.x += candidate.CachedPos.x;
         nearbyCentre.y += candidate.CachedPos.y;
@@ -181,7 +171,7 @@ void CLargeShipBehavior::ChooseAvoidanceGoal(SystemManager* sys, std::vector<AIT
                    (float)(nearbyCentre.y * invNearby - selfPos.y),
                    (float)(nearbyCentre.z * invNearby - selfPos.z));
 
-        // Y and Z are rounded to float before the offset is applied.
+        // The rounding of y and z reaches the physics.
         double const invLen = 1.0 / std::sqrt(((double)toNearbyCentre.x * toNearbyCentre.x
                                                + (double)toNearbyCentre.z * toNearbyCentre.z)
                                               + (double)toNearbyCentre.y * toNearbyCentre.y);
@@ -202,7 +192,7 @@ void CLargeShipBehavior::ChooseAvoidanceGoal(SystemManager* sys, std::vector<AIT
         m_AvoidanceGoalPos = hostileCentre;
     }
 
-    // Stay near the ship's current altitude.
+    // Stays near the height of the ship.
     double const ceiling = (double)selfPos.y + MAX_HEIGHT_CHANGE;
     if (ceiling < m_AvoidanceGoalPos.y)
     {
@@ -215,7 +205,7 @@ void CLargeShipBehavior::ChooseAvoidanceGoal(SystemManager* sys, std::vector<AIT
     }
 }
 
-// Shorten the path at the nearest obstacle. Starting inside any clearance sphere blocks the move.
+// Ends the way at the first obstacle. False if the ship is already too close to one.
 bool CLargeShipBehavior::CheckAvoidancePath(SystemManager* sys, std::vector<AITarget>& list, Vector const& selfPos)
 {
     bool blocked = false;
@@ -235,7 +225,6 @@ bool CLargeShipBehavior::CheckAvoidancePath(SystemManager* sys, std::vector<AITa
         if ((candidate.GetFlags() & OBJ_SOLAR_NO_WAYPOINT_MASK) == 0 && candidate.GetFlags() != OBJ_CAPITAL)
             continue;
 
-        // The ray is normalised again for each obstacle, each component rounded.
         double const rayInv = 1.0 / std::sqrt(((double)rayDir.x * rayDir.x
                                                + (double)rayDir.y * rayDir.y)
                                               + (double)rayDir.z * rayDir.z);
@@ -262,7 +251,7 @@ bool CLargeShipBehavior::CheckAvoidancePath(SystemManager* sys, std::vector<AITa
             bestHit = hit;
     }
 
-    // Only the Z product rounds to float before adding the ship's position.
+    // The rounding of z reaches the physics.
     if (bestHit != 0.0f)
     {
         m_AvoidanceGoalPos.x = (float)((double)rayDir.x * bestHit + selfPos.x);
@@ -283,7 +272,7 @@ void CLargeShipBehavior::SteerTo(Vector const& goal, float arrivalRange)
     m_ThreatCooldown = THREAT_HOLD_SECONDS;
 }
 
-// Even during the hold period, scanning refreshes the contacts' cached attitudes.
+// Building the list also updates the attitudes of the contacts.
 void CLargeShipBehavior::ScanForAvoidance(bool canChangeGoal)
 {
     SystemManager* const sys = m_SysMgr;
@@ -315,8 +304,6 @@ void CLargeShipBehavior::ScanForAvoidance(bool canChangeGoal)
     m_Face.Commit();
 }
 
-// A station, cruiser or capital ship is approached directly. Other targets use periodic
-// avoidance scans, with the current move and facing updated every tick.
 // Retail: 0x062d0050
 int CLargeShipBehavior::Update()
 {

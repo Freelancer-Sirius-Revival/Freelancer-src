@@ -1,9 +1,6 @@
-// pub::StateGraph: loads the AI state graphs from AI\state_graph.db and looks them up by name
-// or id.
+// Loads the state graphs of the AI from AI\state_graph.db.
 //
-// A state graph is a table of weights between the behaviors, tagged as an escort or a leader
-// graph. The IStateGraph record is declared in Common/PubStateGraph.h; DataConfig::Startup
-// loads the file.
+// Declared in PubStateGraph.h.
 //
 // Retail: Common.dll, Common\Ai\pubStateGraph.cpp.
 
@@ -28,7 +25,6 @@ namespace
     int s_StateGraphCount = 0;
     IStateGraph* s_StateGraphs = nullptr;
 
-    // At module teardown the array is released and the pointer cleared; the count is left.
     struct StateGraphStorageTeardown
     {
         ~StateGraphStorageTeardown()
@@ -46,7 +42,6 @@ namespace
 // Retail: 0x062df7a0
 void __cdecl pub::StateGraph::Free()
 {
-    // The count is left as it was.
     if (s_StateGraphs != nullptr)
     {
         ::operator delete(s_StateGraphs);
@@ -54,7 +49,7 @@ void __cdecl pub::StateGraph::Free()
     }
 }
 
-// The file must supply one row and column per registered behavior, in behavior ID order.
+// The file has one row and one column for each behavior, in the order of their numbers.
 // Retail: 0x062df5d0
 void __cdecl pub::StateGraph::LoadFromFile(char const* path)
 {
@@ -78,10 +73,7 @@ void __cdecl pub::StateGraph::LoadFromFile(char const* path)
         return;
     }
 
-    // The size is a 32-bit product. The previous array is not freed here (RefreshStateGraph
-    // frees it first; DataConfig::Startup does not). Allocation failure answers null, as VC6
-    // operator new does. Only Weights and ID are initialised; Type and Name are left as
-    // allocated.
+    // An array from an earlier call is not freed here.
     s_StateGraphCount = graphCount;
     unsigned const bytes = (unsigned)graphCount * (unsigned)sizeof(IStateGraph);
     s_StateGraphs = static_cast<IStateGraph*>(::operator new(bytes, std::nothrow));
@@ -96,8 +88,6 @@ void __cdecl pub::StateGraph::LoadFromFile(char const* path)
     }
     else if (graphCount > 0)
     {
-        // Reading stops and the count drops to zero, so the lookups find nothing. The original
-        // goes on and writes through the null array.
         s_StateGraphCount = 0;
         fclose(file);
         return;
@@ -108,8 +98,7 @@ void __cdecl pub::StateGraph::LoadFromFile(char const* path)
     {
         IStateGraph& graph = s_StateGraphs[graphIndex];
 
-        // Both tokens are read with a bound and the name is truncated to the field. The
-        // original's unbounded "%s" overruns on a longer token.
+        // A longer name is cut off.
         char nameBuf[0x100];
         char typeBuf[0x100];
         nameBuf[0] = '\0';
@@ -147,7 +136,6 @@ void __cdecl pub::StateGraph::RefreshStateGraph()
 // Retail: 0x062df450
 int __cdecl pub::StateGraph::GetStateGraph(char const* name, Type graphType)
 {
-    // The first match answers its id.
     int index = 0;
     for (; index < s_StateGraphCount; ++index)
     {
@@ -163,9 +151,7 @@ int __cdecl pub::StateGraph::GetStateGraph(char const* name, Type graphType)
 // Retail: 0x062df4c0
 int __cdecl pub::StateGraph::GetStateGraph(int graphID, Type graphType)
 {
-    // As above with the name of record graphID. An id outside [0, count) answers
-    // NO_STATE_GRAPH_ID before the record is touched (pub::AI::GetStateGraphID gives -1 for a
-    // missing state graph).
+    // Finds the graph with the name of graphID and the type graphType.
     if (graphID < 0 || graphID >= s_StateGraphCount)
         return NO_STATE_GRAPH_ID;
 

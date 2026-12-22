@@ -1,6 +1,4 @@
-// CDelayBehavior: the AI behavior that waits a number of seconds and then notifies its owner.
-//
-// The shape of CIdleBehavior (a CIdleIdea) plus two floats.
+// The ship waits for some seconds, then the directive is done.
 //
 // Retail: Common.dll, Common\Ai\BehaviorClasses.cpp, class DelayBehavior.
 
@@ -15,35 +13,22 @@
 class CDelayBehavior : public CBehavior  // retail: DelayBehavior
 {
 public:
-    // The argument is the behavior type id (BEHAVIOR_DELAY), passed by the factory.
     CDelayBehavior();
     ~CDelayBehavior() override;
 
-    // CBehavior::BindContext; on success m_Idle.SetContext(m_OwnerContext, m_SysMgr, manager),
-    // then zeroes m_DelayDuration and m_DelayElapsed.
     bool SetContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* sys);
 
-    // Run as OnEngage: CBehavior::OnEngage, then m_DelayElapsed = 0.
     void ResetTickState();
 
-    // Run as OnDisengage: CBehavior::OnDisengage (CIdleIdea::Commit does nothing).
     void Disengage();
 
-    // Run as OnEvaluateReadiness: BEHAVIOR_READINESS_DISABLED when m_Disabled is set, else
-    // BEHAVIOR_READINESS_WEIGHTED.
     int SetModeFromFlags();
 
-    // Aborts without an owner. Otherwise ticks m_Idle and adds m_DeltaTime to m_DelayElapsed;
-    // once that exceeds m_DelayDuration, m_DelayElapsed is set to -1e8 and the manager gets
-    // DIRECTIVE_RESULT_COMPLETED for BEHAVIOR_DELAY. Returns BEHAVIOR_UPDATE_RUNNING.
+    // Reports the end of the delay once.
     int Update();
 
-    // IBehaviorManager::UpdateBehaviorTick calls OnUpdate.
     int OnUpdate() override { return Update(); }
 
-    // Sets both m_DelayDuration and m_DelayElapsed to op->DelaySeconds (not
-    // m_DelayElapsed = 0 as SetContext/ResetTickState do), sets
-    // BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED, returns true.
     bool ApplyDirective(pub::AI::CDirectiveDelayOp const* op);
 
     void OnEngage() override { ResetTickState(); }
@@ -56,10 +41,8 @@ public:
 
 private:
     CIdleIdea m_Idle;
-    // Zeroed by SetContext(); set to op->DelaySeconds by ApplyDirective(); compared against
-    // m_DelayElapsed in Update().
+    // In seconds.
     float m_DelayDuration;
-    // Zeroed by SetContext()/ResetTickState(); set to op->DelaySeconds by ApplyDirective();
-    // accumulated by Update() and set to -1e8 once it exceeds m_DelayDuration.
+    // In seconds. Far below 0 after the end of the delay.
     float m_DelayElapsed;
 };

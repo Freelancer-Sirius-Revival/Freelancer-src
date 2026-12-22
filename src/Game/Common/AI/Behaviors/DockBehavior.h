@@ -1,4 +1,4 @@
-// The dock pilot flies the approach and handles clearance replies from the host.
+// How a ship docks with a base, another ship, a gate or a trade lane.
 // Retail: Common.dll, Common\Ai\BehaviorClasses.cpp, class DockBehavior.
 
 #pragma once
@@ -17,21 +17,21 @@
 
 #include <cstddef>
 
-// Stations assign a port before approach. Gates and lane rings first steer
-// the ship onto the entry side, then request clearance.
+// A base assigns a port before the approach. At a gate or ring the ship must first be on the entry
+// side.
 enum DockState
 {
     DOCK_STATE_IDLE = 0,
-    DOCK_STATE_GOTO = 1,          // long-range navigation under the Goto behavior
+    DOCK_STATE_GOTO = 1,          // the Goto behavior flies
     DOCK_STATE_APPROACH = 2,
     DOCK_STATE_REQUEST = 3,
-    DOCK_STATE_AWAIT_REPLY = 4,   // OnResult resumes the approach
+    DOCK_STATE_AWAIT_REPLY = 4,   // OnResult gets the answer
     DOCK_STATE_OUTER_POINT = 6,
     DOCK_STATE_MIDDLE_POINT = 7,
-    DOCK_STATE_SPLINE = 8,        // curved alignment for a gate or trade lane
+    DOCK_STATE_SPLINE = 8,        // into a gate or a trade lane
     DOCK_STATE_DOCK_POINT = 9,
     DOCK_STATE_IN_TRADELANE = 10,
-    DOCK_STATE_WAIT_FOR_DOCK = 11,  // retry if the host never confirms arrival
+    DOCK_STATE_WAIT_FOR_DOCK = 11,  // starts again if the host does not confirm the arrival
     DOCK_STATE_DONE = 12,
     DOCK_STATE_FAILED = 13,
 };
@@ -58,7 +58,7 @@ public:
     void SlideStrafeBurst(StrafeDir dir) override;
     void OnEvent(BehaviorManagerEvent const* event) override { HandleDockEvent(event); }
 
-    // True keeps this callback registered for another reply when the port is busy.
+    // True keeps the callback, for a second answer when the port is busy.
     bool OnResult(RequestEventType requestType, int response, int dockPortIndex) override;
 
     bool CopyDockOp(pub::AI::CDirectiveDockOp* out) const;
@@ -92,26 +92,26 @@ private:
     CFaceIdea m_Face;
     CSplineMoveIdea m_SplineMove;
     CAfterburnerIdea m_Afterburner;
-    CBehavior* m_GotoPilot;  // borrowed from the manager until we leave DOCK_STATE_GOTO
+    CBehavior* m_GotoPilot;  // belongs to the manager, null after DOCK_STATE_GOTO
     pub::AI::CDirectiveDockOp m_DockOp;
 
     DockState m_DockState;
-    BaseWatcher m_TargetWatcher;  // watches the actual dock, even if a planet was selected
+    BaseWatcher m_TargetWatcher;  // the dock itself, even if the target is a planet
     unsigned m_TargetType;
-    bool m_HasAssignedPort;  // directive supplied a port, bypassing the request
+    bool m_HasAssignedPort;  // the port is in the directive, no request is necessary
     float m_DockWaitSeconds;
-    bool m_StraightApproach;  // aligned hardpoints allow skipping the middle one
+    bool m_StraightApproach;  // without the middle point
     ICRSplineSegment m_Spline;
 
     IObjInspect const* m_LaneNextRing;
     Vector m_ApproachDirection;
     bool m_InTradeLane;
-    bool m_TradeLaneExited;  // suppress an exit request after a normal departure
-    bool m_RequestActive;  // stays set after clearance until cancellation or disengagement
+    bool m_TradeLaneExited;  // the ship has left the lane, no exit request is necessary
+    bool m_RequestActive;  // until the request is cancelled or the behavior ends
     bool m_LaneDisruptedNotified;
 
-    // Approach order is outer, middle, dock. A gate or lane uses the middle
-    // point for alignment and can generate a separate outer intercept.
+    // The ship flies to the outer, the middle and the dock point, in this order. At a gate or ring
+    // the outer point can be calculated from the way of the ship.
     Vector m_InterceptPoint;
     Matrix m_InterceptOrient;
     Vector m_DestPoint;
@@ -119,10 +119,10 @@ private:
     Vector m_DockPoint;
     float m_DockPointRadius;
     Matrix m_DockOrient;
-    Vector m_HPMountOffset;  // ship-local offset from the centre to HpMount
+    Vector m_HPMountOffset;  // from the centre to HpMount, in the space of the ship
     int m_DockPortIndex;
     TerminalType m_TerminalType;
-    Vector m_DestPointOffset;  // formation offset on the final spline
+    Vector m_DestPointOffset;  // the place in the formation, for the last part of the way
     ProximityWatcher m_ProxWatcher;
     float m_MaxApproachSpeed;
 };

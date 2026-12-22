@@ -1,11 +1,4 @@
-// Declarations of the shared AI steering of Common.dll: ObstacleAvoidance and its helpers and
-// TurnHelper. ICRSplineSegment has its own header (ICRSplineSegment.h); the ray / box / capsule
-// tests, the intercept, clearance and heading-cone predicates on an AITarget and the
-// steering-frame builders are private to Common (AI/AISteerInternal.h).
-//
-// The idea classes (CBaseIdea and its subclasses) are in src/Game/Common/AI/Ideas/; SystemManager,
-// ThrustManager, AITarget and the timer table are in SystemManager.h. The definitions are
-// spread over src/Game/Common/AI/ (the list is in the comment below the includes).
+// The steering of AI ships: ObstacleAvoidance with its helpers, and TurnHelper.
 //
 // Retail: Common.dll.
 
@@ -19,139 +12,79 @@
 
 #include <cstddef>
 
-// ============================================================================
-// Definitions (src/Game/Common/AI/): ObstacleAvoidance.cpp (ObstacleAvoidance and its free
-// helpers), ICRSplineSegment.cpp (ICRSplineSegment), AIIntercept.cpp (intercept / clearance /
-// heading cones / GetIfacePositionOrZero), AIFireControl.cpp (SustainedThresholdTimer, weapon
-// fire control, the CM-dropper watcher), AIRaycast.cpp (ray / box / capsule tests,
-// bearings), AISteer.cpp (steering frames, TurnHelper), AITargetList.cpp
-// (AITarget), SystemManagerFormationLeader.cpp (FormationLeaderState), the idea
-// Update bodies in FaceIdea.cpp / DodgeIdea.cpp / SplineMoveIdea.cpp,
-// and Idea.cpp (GenericWeightedPick). Shared file-local helpers:
-// AISteerInternal.h.
-// ============================================================================
-
-// ----------------------------------------------------------------------------
-// ObstacleAvoidance -- per-ship forward-raycast obstacle steering.
-//
-// PathfindManager embeds it (PathfindManager.h). Its constructor runs inside
-// PathfindManager's, which also calls AttachOwner with the owning IBehaviorManager.
-// ----------------------------------------------------------------------------
+// Finds obstacles ahead of a ship with rays. Part of PathfindManager.
 struct ObstacleAvoidance
 {
-    // Zeroes each Slot's Timer, then CursorIndex = 0 and ResetContact. Nothing else is
-    // written; Owner, NoseDistance, Breadth and ElapsedTime come from AttachOwner and
-    // PathfindManager's constructor zeroes PhysSystemID afterwards.
+    // Owner, NoseDistance, Breadth and ElapsedTime have no value before AttachOwner.
     ObstacleAvoidance();
 
-    // Owner = newOwner, ElapsedTime = 0; then the owner's
-    // GetArchetypeExtents(min, max) sets NoseDistance = -min.z and
-    // Breadth = max(|max.x - min.x|, |max.y - min.y|).
+    // Reads the size of the owner.
     void AttachOwner(IBehaviorManager* newOwner);
 
-    // Active, HasContact, ContactObjectID, ContactTimeEstimate, ContactTimer = 0, in that
-    // order.
     void ResetContact();
 
-    // A recent probe hit. PathfindManager also uses this layout for obstacle capsules,
-    // with radius, segment start and segment vector in place of timer, point and direction.
+    // A hit of a ray. PathfindManager keeps obstacle capsules in it: radius, start and vector of
+    // the segment.
     struct Slot
     {
-        float Timer;        // cooldown; > 0 while "reserved"
-        Vector Point;        // candidate deflection point (world space)
-        Vector Direction;     // candidate deflection direction (unit-ish)
+        float Timer;        // in seconds, above 0 while the slot is in use
+        Vector Point;
+        Vector Direction;
     };
 
-    // Update reads the owner's m_OwnerWatcher and m_Pathfind (the PathfindManager this
-    // object is embedded in).
     IBehaviorManager* Owner;
-    unsigned PhysSystemID;             // PhySys system id (FindRayCollisions)
-    // Both written only by AttachOwner from the owner's archetype extents. Update moves the
-    // ray start from the ship's position NoseDistance units along -Z (the nose), sizes the
-    // look-ahead from NoseDistance * 50 and the probe spiral radius from Breadth.
-    float NoseDistance;                  // -min.z
-    float Breadth;                       // max(|max.x - min.x|, |max.y - min.y|)
-    float ElapsedTime;                   // running dt accumulator (drives the probe spiral angle)
+    unsigned PhysSystemID;
+    // The distance from the centre to the nose, and the larger of width and height.
+    float NoseDistance;
+    float Breadth;
+    float ElapsedTime;                   // turns the spiral of the rays
 
     static int const SLOT_COUNT = 25;
     Slot Slots[SLOT_COUNT];
 
-    int CursorIndex;                         // round-robin slot cursor for replacement
-    unsigned char Active;                     // true while actively steering around a contact
+    int CursorIndex;                         // the next slot to replace
+    unsigned char Active;                     // while the ship avoids a contact
 
-    // Point of the PhySys::RayHit that triggered avoidance (the hit's Object is not kept).
     Vector ContactPoint;
-    unsigned ContactObjectID;                     // id of the hit object
+    unsigned ContactObjectID;
     Vector AvoidDirection;
     Vector AvoidPoint;
     unsigned char HasContact;
     float ContactTimer;
-    float ContactTimeEstimate;  // seconds to the contact at current speed, zero at speed <= 1
+    float ContactTimeEstimate;  // seconds until the contact, 0 at a speed of up to 1
 
-    // Per-frame tick: ages the 25 slot timers; with a
-    // physics system bound and the ship moving, casts a ray from the nose along a slowly
-    // spiralling probe ahead of the ship. A close enough blocking hit sends three random
-    // rays into a cone around -Z, every blocked one recording its hit point / normal into
-    // a slot, and the active slots are averaged into the escape direction.
+    // Casts a ray ahead of the ship. After a hit that is close enough, three random rays look for
+    // more obstacles, and the escape direction leads away from all of them.
     void Update(float dt);
 
-    // 1.0f unless Active with a watched owner; then by ContactTimeEstimate: > 5.0 -> 0.8f,
-    // < 1.0 -> 0.4f, otherwise ((rate - 1.0) * 0.25)^2 * 0.4f + 0.4f.
+    // A factor for the turning: 1 without a contact, 0.4 if it is close, up to 0.8 if it is more
+    // than 5 seconds away.
     float GetContactTimeScale() const;
 
-    // While Active: *outDirection = AvoidDirection,
-    // *outObjectID = ContactObjectID, true; otherwise false with both untouched.
+    // False without a contact. The results then stay as they are.
     bool GetAvoidDirection(Vector* outDirection, unsigned* outObjectID) const;
 
-    // GetAvoidDirection's twin over AvoidPoint.
     bool GetAvoidPoint(Vector* outPoint, unsigned* outObjectID) const;
 };
 
-// For every active (Timer > 0) slot, accumulates
-// `2 * normalize(ship.translation - slot.Point) + slot.Direction`, then averages; false when
-// no slot is active. The average is normalised unless its squared length is <= 1e-5, and
-// true is returned either way. ship is the owner's transform.
+// The mean direction away from all slots in use. False if there are none.
 bool ObstacleAvoidanceAverageActiveDirection(ObstacleAvoidance::Slot const* slots,
                                               Transform const& ship,
                                               Vector& outDirection);
 
-// Rotates `from` toward `to` by a fixed, caller-supplied angle (not the angle between them)
-// around the shortest-arc axis cross(from, to). Returns `to` unchanged when the two are within
-// ~2.56 degrees (dot > 0.999), avoiding a degenerate axis. The rotation goes through a
-// quaternion and its matrix.
+// Turns from towards to by the full angle, even past to. Returns to if both are almost parallel.
 Vector RotateTowardBySlerp(Vector const& from, Vector const& to, float angle);
 
-// The candidate describes the obstacle capsule. Cast from its midpoint towards the ship,
-// then turn that ray towards the destination to find a deflection point. Return 0 when
-// outPoint is usable, otherwise the corresponding PathfindManager::ObstaclePhase.
+// Looks for a point beside the obstacle. candidate is a capsule. The result is a
+// PathfindManager::ObstaclePhase, 0 if outPoint can be used.
 int NudgeObstaclePathPoint(ObstacleAvoidance::Slot const& candidate, Vector const& point,
                                        Transform const& ship, Vector* outPoint, bool checkHeading);
 
-// Fills a deflection slot (Timer = capsule radius, Point = segment start, Direction = segment
-// vector) for an obstacle candidate: from GetPhysicalRadius / GetAtmosphereRange when
-// GetArchetypeExtents reports a sphere, otherwise a capsule along the longest extent of the
-// archetype box, transformed to world space. Always returns true.
+// The capsule of an obstacle: a ball, or the longest side of its box. Always true.
 bool ResolveObstacleCandidateSlot(IObjRW* candidate, ObstacleAvoidance::Slot& outSlot);
 
-// ----------------------------------------------------------------------------
-// TurnHelper::GetAngularThrottle. TurnHelper is a namespace, not a class, and
-// GetAngularThrottle is its only export.
-//
-// Pipeline:
-//   1. transposedA = Transpose(a)
-//   2. relativeMat = MultiplyMatrices(b, transposedA)
-//   3. quat(w,x,y,z) = MatrixToQuaternion(relativeMat)
-//   4. angle2 = 2*acos(clamp(w,-1,1))                    (candidate *outAngle)
-//   5. axis = (asin(x),asin(y),asin(z)), normalized when |axis|^2 > 1e-5f
-//   6. localAxis = InverseRotateVector(a, axis)          (world->local)
-//   7. dominant-plane scale: if max(|localAxis.x|,|localAxis.y|) > 0.001,
-//      scale both by 1/max (double reciprocal, no square root); z snapped to
-//      +1 (z > 0) or -1 when |z| > 0.1, otherwise kept
-//   8. worldThrottle = RotateVector(a, scaled)           (local->world)
-//   9. if angle2 > +pi:      worldThrottle = -worldThrottle; angle2 = 2*pi - angle2
-//      else if angle2 < -pi: worldThrottle = -worldThrottle; angle2 = angle2 + 2*pi
-//  10. if outAngle != null: *outAngle = angle2 (after step 9)
-//  return worldThrottle
+// The throttle per axis that turns a ship from a to b, in world space. The largest of x and y is 1.
+// outAngle gets the angle between a and b in radians and can be null.
 namespace TurnHelper
 {
     // retail: get_angular_throttle

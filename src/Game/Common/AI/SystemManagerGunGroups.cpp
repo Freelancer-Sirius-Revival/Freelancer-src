@@ -1,9 +1,6 @@
-// SystemManagerGunGroupManager: the AI's gun groups on a ship, covering
-// construction, slot timing, hardpoint resolution, the auto-turret target scan and the
-// per-tick timers.
+// The weapons of an AI ship: their hardpoints and timers, and the targets of its turrets.
 //
-// The fire passes are in AIFireControl.cpp; the class is declared in
-// SystemManager.h.
+// Declared in SystemManager.h. AIFireControl.cpp decides when they fire.
 //
 // Retail: Common.dll.
 
@@ -24,22 +21,18 @@
 // Constants local to this file.
 namespace
 {
-    // An auto turret's fire interval is AutoTurretIntervalTime scaled by a random factor in
-    // [0.75, 1.25).
+    // An auto turret fires after 0.75 to 1.25 times AutoTurretIntervalTime.
     constexpr double AUTO_TURRET_INTERVAL_MIN_SCALE = 0.75;
     constexpr double AUTO_TURRET_INTERVAL_SCALE_SPREAD = 0.5;
-    // A torpedo's or mine dropper's fire interval is MissileLaunchIntervalTime scaled by a
-    // random factor in [0.8, 1.2).
+    // Torpedoes and mines follow after 0.8 to 1.2 times MissileLaunchIntervalTime.
     constexpr float LAUNCH_INTERVAL_MIN_SCALE = 0.8f;
     constexpr float LAUNCH_INTERVAL_SCALE_SPREAD = 1.2f - 0.8f;
-    // PopulateSlots: a munition kind that maps to no slot kind.
     constexpr int NO_SLOT_KIND = -1;
-    // Auto turrets look for targets within this multiple of the gun range.
+    // Turrets look for targets a little beyond the range of the guns.
     constexpr double AUTO_TURRET_RANGE_SCALE = 1.2;
-    // The angle (radians) a target may lie beyond an auto turret's joint limits.
+    // In radians. A target can be this far outside of the limits of a joint.
     constexpr float AUTO_TURRET_JOINT_MARGIN = 0.3f;
-    // A line-of-fire record is refreshed after this many seconds and dropped after
-    // LINE_OF_FIRE_MAX_AGE.
+    // In seconds.
     constexpr double LINE_OF_FIRE_REFRESH_AGE = 1.0;
     constexpr float LINE_OF_FIRE_MAX_AGE = 10.0f;
 } // namespace
@@ -47,7 +40,6 @@ namespace
 // Helpers local to this file.
 namespace
 {
-    // The constructor's per-slot loop.
     void InitGunGroupArray(GunGroupSlot* slots)
     {
         for (int i = 0; i < GUN_GROUP_CAPACITY; ++i)
@@ -67,8 +59,6 @@ namespace
 // Retail: 0x062e9330
 void SystemManagerGunGroupManager::Construct()
 {
-    // Every member starts at zero: m_TargetWatcher through its constructor, the members the
-    // steps below do not write here.
     m_AimOffset = {0.0f, 0.0f, 0.0f};
     m_ScanTimer = 0.0f;
     for (int i = 0; i < GUN_GROUP_CAPACITY; ++i)
@@ -86,7 +76,6 @@ void SystemManagerGunGroupManager::Construct()
     InitGunGroupArray(m_Guns);
     InitGunGroupArray(m_MineDroppers);
 
-    // Every m_LineOfFireCache record starts unused and due for a refresh.
     for (int i = 0; i < LINE_OF_FIRE_CACHE_CAPACITY; ++i)
     {
         LauncherFireCacheSlot& slot = m_LineOfFireCache[i];
@@ -133,14 +122,12 @@ void SystemManagerGunGroupManager::Construct()
 // Helpers local to this file.
 namespace
 {
-    // rand() * 2^-15 (a float constant), kept unrounded by every user below.
     double RandUnit()
     {
         return (double)rand() * (double)RAND_UNIT_SCALE;
     }
 
-    // The jitter term RandomizeSlotTiming repeats five times: neg = -half is stored as a
-    // float, the rest stays unrounded until the final store.
+    // A random value from scale * (1 - half) to scale * (1 + half).
     float JitterAround(float half, float scale)
     {
         float const neg = -half;
@@ -149,7 +136,7 @@ namespace
     }
 } // namespace
 
-// Stagger the first shot over one firing interval, including slots with fixed timing.
+// The first shot comes at a random time within the interval.
 // Retail: 0x062e9500
 void SystemManagerGunGroupManager::RandomizeSlotTiming(GunGroupSlot* slot)
 {
@@ -196,13 +183,12 @@ void SystemManagerGunGroupManager::RandomizeSlotTiming(GunGroupSlot* slot)
     if (applyJitter)
         slot->FireInterval = fireInterval;
 
-    // Phase = S * Unit - S, in [-S, 0).
     float const neg = -slot->FireInterval;
     double const unit = RandUnit();
     slot->Phase = (float)(-(double)neg * unit + neg);
 }
 
-// Classify the hardpoints and activate inactive equipment on NPCs.
+// Also switches the weapons of an NPC on.
 // Retail: 0x062e9770
 int SystemManagerGunGroupManager::PopulateSlots(unsigned short const* sourceIDs, int maxCount,
                                                 GunGroupSlot* slots, bool mineDroppers)
@@ -230,8 +216,6 @@ int SystemManagerGunGroupManager::PopulateSlots(unsigned short const* sourceIDs,
     if (count == 0)
         return 0;
 
-    // One EquipStatus built once and reused by every GetEquipmentStatus call below; the
-    // callee only rewrites its flag bits.
     EquipStatus status{};
 
     unsigned short const* sourceCursor = sourceIDs;
@@ -255,7 +239,7 @@ int SystemManagerGunGroupManager::PopulateSlots(unsigned short const* sourceIDs,
                 case MUNITION_KIND_SEEKER: newKind = GunGroupSlot::KIND_SEEKER; break;
                 case MUNITION_KIND_TORPEDO: newKind = GunGroupSlot::KIND_TORPEDO; break;
                 case MUNITION_KIND_CRUISE_DISRUPTOR: newKind = GunGroupSlot::KIND_CRUISE_DISRUPTOR; break;
-                default: break; // any other kind leaves the field untouched
+                default: break;
                 }
                 if (newKind != NO_SLOT_KIND)
                     slot->MunitionKind = newKind;
@@ -276,7 +260,6 @@ int SystemManagerGunGroupManager::PopulateSlots(unsigned short const* sourceIDs,
                 slot->SeekerMunition = val.Flag;
         }
 
-        // A non-player ship whose Status bit 0 is clear toggles the item on.
         if (m_Owner->OwnerObject()->GetEquipmentStatus(status, slot->HardpointID) == 0 &&
             !m_Owner->OwnerObject()->IsPlayer() &&
             (status.Flags & EQUIP_STATUS_FLAG_ACTIVE) == 0)
@@ -291,8 +274,7 @@ int SystemManagerGunGroupManager::PopulateSlots(unsigned short const* sourceIDs,
     return count;
 }
 
-// A failed FindEquipment leaves that count at 0. False only without an own
-// ship.
+// False without a ship.
 // Retail: 0x062e9990
 bool SystemManagerGunGroupManager::ResolveHardpoints()
 {
@@ -318,7 +300,7 @@ bool SystemManagerGunGroupManager::ResolveHardpoints()
     return true;
 }
 
-// True even when FindEquipment fails.
+// True even without a shield.
 // Retail: 0x062e9a60
 bool SystemManagerGunGroupManager::SetShieldActive(int mode)
 {
@@ -335,7 +317,6 @@ bool SystemManagerGunGroupManager::SetShieldActive(int mode)
     return true;
 }
 
-// m_GunCount is compared unsigned and re-read after every call.
 // Retail: 0x062e9ae0
 bool SystemManagerGunGroupManager::Retarget(IObjRW* newTarget)
 {
@@ -349,7 +330,6 @@ bool SystemManagerGunGroupManager::Retarget(IObjRW* newTarget)
 
     m_Owner->OwnerObject()->SetTarget(CurrentTarget(), SUBOBJ_ID_NONE, NO_SOURCE_CLIENT);
 
-    // A player ship stops here.
     if (m_Owner->OwnerObject()->IsPlayer())
         return true;
 
@@ -358,7 +338,6 @@ bool SystemManagerGunGroupManager::Retarget(IObjRW* newTarget)
     return true;
 }
 
-// m_GunCount is compared unsigned and re-read after every call.
 // Retail: 0x062e9c00
 void SystemManagerGunGroupManager::ClearGunTargets()
 {
@@ -366,30 +345,25 @@ void SystemManagerGunGroupManager::ClearGunTargets()
         m_Owner->OwnerObject()->SetGunTarget(&m_Guns[index].HardpointID, nullptr, SUBOBJ_ID_NONE, NO_SOURCE_CLIENT);
 }
 
-// Each turret selects the closest hostile it can point at. For non-ship owners, even
-// hostiles outside firing range count towards the combat state.
+// Each turret gets the nearest hostile object that it can point at. If the owner is a solar, a
+// hostile object out of range also counts as combat.
 // Retail: 0x062e9c50
 void SystemManagerGunGroupManager::ScanAutoTurretTargets(float dt)
 {
-    // The stored timer is rounded, but the compare uses the unrounded sum; the scan runs only
-    // when it strictly exceeds the period.
     double const sumD = (double)dt + (double)m_ScanTimer;
     float const newTimer = (float)sumD;
     m_ScanTimer = newTimer;
     if (!(sumD > (double)m_ScanPeriod))
         return;
 
-    // fmod of the stored (rounded) sum.
     m_ScanTimer = (float)std::fmod((double)newTimer, (double)m_ScanPeriod);
 
-    // Rounded to float once.
     double const range = (double)m_GunRange * AUTO_TURRET_RANGE_SCALE;
     float const rangeSq = (float)(range * range);
 
     SystemManager* const sys = m_Owner;
     IObjInspect const* const ownIface = sys->SelfTarget.Iface;
 
-    // When our ship is the player, remember its own target and subtarget.
     unsigned short playerSubTarget = SUBOBJ_ID_NONE;
     IObjRW* playerTarget = nullptr;
     if (ownIface->IsPlayer())
@@ -399,20 +373,16 @@ void SystemManagerGunGroupManager::ScanAutoTurretTargets(float dt)
         playerTarget = queried;
         if (queried != nullptr)
         {
-            // The out value starts as the low word of the target pointer, which is what stays
-            // if GetSubtarget writes nothing.
             unsigned short queriedSub = (unsigned short)(std::uintptr_t)queried;
             ownIface->GetSubtarget(queriedSub);
             playerSubTarget = queriedSub;
         }
     }
 
-    // The self record's lazily cached type flags.
     AITarget* const selfRecord = &sys->SelfTarget;
     bool const selfMayEngage = (selfRecord->GetFlags() & (OBJ_DOCKING_RING | OBJ_TRADELANE_RING)) == 0;
     bool anyHostile = false;
 
-    // Unsigned index, m_GunCount re-read on every pass.
     for (unsigned slotIndex = 0; slotIndex < (unsigned)m_GunCount; ++slotIndex)
     {
         GunGroupSlot& slot = m_Guns[slotIndex];
@@ -426,7 +396,6 @@ void SystemManagerGunGroupManager::ScanAutoTurretTargets(float dt)
         std::vector<AITarget>& list = GetAITargetList(sys)->BuildAITargetList();
         for (AITarget& target : list)
         {
-            // The candidate must match the job attack order.
             if (!sys->Targeting.MatchesAttackOrder(&target))
                 continue;
 
@@ -436,7 +405,6 @@ void SystemManagerGunGroupManager::ScanAutoTurretTargets(float dt)
             if (launcher == nullptr)
                 continue;
 
-            // Squared distance from barrel 0, rounded to float once.
             Vector const barrelPos = launcher->GetBarrelPosWS(0);
             Vector const& elemPos = target.Iface->GetPosition();
             double const dx = (double)elemPos.x - (double)barrelPos.x;
@@ -444,8 +412,7 @@ void SystemManagerGunGroupManager::ScanAutoTurretTargets(float dt)
             double const dz = (double)elemPos.z - (double)barrelPos.z;
             float const distSq = (float)((dz * dz + dy * dy) + dx * dx);
 
-            // A ship-class candidate whose behavior manager was created with
-            // CContentCallback::CREATION_MISSION is skipped unless selfMayEngage.
+            // Docking rings and trade lane rings do not fire at ships of missions.
             CObject const* const elemCObj = target.Iface->Cobject();
             if (elemCObj != nullptr && IsObjectClass(elemCObj, CObject::CLASS_SHIP))
             {
@@ -454,14 +421,12 @@ void SystemManagerGunGroupManager::ScanAutoTurretTargets(float dt)
                     continue;
             }
 
-            // Only an ordered attitude <= HOSTILE_ATTITUDE counts as hostile.
             float attitude = 0.0f;
             float reverse = 0.0f;
             target.GetCachedAttitudes(&attitude, &reverse);
             if (!(attitude <= HOSTILE_ATTITUDE))
                 continue;
 
-            // Any hostile counts, in range or not; unordered stays in range.
             anyHostile = true;
             if (distSq > rangeSq)
                 continue;
@@ -470,7 +435,6 @@ void SystemManagerGunGroupManager::ScanAutoTurretTargets(float dt)
             m_Owner->OwnerObject()->CanPointAt(canPoint, slot.HardpointID, target.Iface->GetPosition(),
                                             AUTO_TURRET_JOINT_MARGIN);
 
-            // Strictly nearer, ordered.
             if (canPoint && distSq < bestDistSq)
             {
                 bestDistSq = distSq;
@@ -478,7 +442,6 @@ void SystemManagerGunGroupManager::ScanAutoTurretTargets(float dt)
             }
         }
 
-        // The player's own subtarget carries over only when the pick is the player's target.
         unsigned short const subTarget = (static_cast<void*>(bestIface) == static_cast<void*>(playerTarget))
             ? playerSubTarget
             : SUBOBJ_ID_NONE;
@@ -486,8 +449,6 @@ void SystemManagerGunGroupManager::ScanAutoTurretTargets(float dt)
         m_Owner->OwnerObject()->SetGunTarget(&slot.HardpointID, static_cast<IObjRW*>(bestIface), subTarget, NO_SOURCE_CLIENT);
     }
 
-    // ATTACK_STATE_ENGAGED when any hostile was seen this scan, ATTACK_STATE_COMBAT_OVER
-    // otherwise.
     if ((selfRecord->GetFlags() & OBJ_SHIP_MASK) != 0)
         return;
     sys->Targeting.SetAttackState(anyHostile ? CTargetManager::ATTACK_STATE_ENGAGED : CTargetManager::ATTACK_STATE_COMBAT_OVER);
@@ -496,8 +457,6 @@ void SystemManagerGunGroupManager::ScanAutoTurretTargets(float dt)
 // Helpers local to this file.
 namespace
 {
-    // UpdateTimers' per-slot phase step, shared by the gun and mine-dropper loops, which are
-    // identical apart from the array and the count.
     void StepGunGroupPhase(GunGroupSlot& slot, float dt)
     {
         float const phase = slot.Phase;
@@ -516,13 +475,12 @@ namespace
         }
         else
         {
-            // The flag is set on the tick the phase wraps past a period boundary.
+            // A shot is due when phase enters a new period.
             double const a = std::fmod((double)dt + (double)phase, (double)period);
             double const b = std::fmod((double)phase, (double)period);
             slot.FireTick = (b > a) ? 1 : 0;
         }
 
-        // The unrounded sum is compared; past burstTime the phase restarts at -noBurstTime.
         double const newPhase = (double)dt + (double)phase;
         slot.Phase = (float)newPhase;
         if (newPhase > (double)slot.BurstTime)
@@ -530,13 +488,11 @@ namespace
     }
 } // namespace
 
-// Age cached line-of-fire checks and advance each slot independently of target selection.
 // Retail: 0x062ea220
 void SystemManagerGunGroupManager::UpdateTimers(float dt)
 {
     m_AimRefreshTimer = m_AimRefreshTimer - dt;
 
-    // The sixteen line-of-fire cache records (the layout IsLineOfFireBlocked uses).
     for (int slotIndex = 0; slotIndex < LINE_OF_FIRE_CACHE_CAPACITY; ++slotIndex)
     {
         LauncherFireCacheSlot& slot = m_LineOfFireCache[slotIndex];
@@ -548,7 +504,6 @@ void SystemManagerGunGroupManager::UpdateTimers(float dt)
 
         if (slot.NeedsRefresh == 0)
         {
-            // Below LINE_OF_FIRE_REFRESH_AGE (or unordered) keeps counting.
             double const refreshAge = (double)dt + (double)slot.RefreshTimer;
             slot.RefreshTimer = (float)refreshAge;
             if (refreshAge >= LINE_OF_FIRE_REFRESH_AGE)
@@ -558,7 +513,6 @@ void SystemManagerGunGroupManager::UpdateTimers(float dt)
             }
         }
 
-        // A record older than LINE_OF_FIRE_MAX_AGE is evicted.
         if (!(age > LINE_OF_FIRE_MAX_AGE))
             continue;
 
@@ -571,7 +525,6 @@ void SystemManagerGunGroupManager::UpdateTimers(float dt)
         slot.Blocked = 0;
     }
 
-    // How long the target has been in cruise.
     if (IsWatcherLive(m_TargetWatcher))
     {
         bool cruise = false;
@@ -586,7 +539,6 @@ void SystemManagerGunGroupManager::UpdateTimers(float dt)
         m_CruiseHeldTime = 0.0f;
     }
 
-    // The counts are re-read every iteration.
     for (int index = 0; index < m_GunCount; ++index)
         StepGunGroupPhase(m_Guns[index], dt);
 

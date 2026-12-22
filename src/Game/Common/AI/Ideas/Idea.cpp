@@ -1,9 +1,6 @@
-// The shared part of the idea family: CBaseIdea, the small ideas (CStopIdea, CAfterburnerIdea,
-// CIdleIdea), DirectionPicker, which CDodgeIdea and CBreakAwayIdea embed, and the weighted
-// direction pick.
+// The base of the ideas, the small ideas and the choice of a direction.
 //
-// Ideas are the low-level steps that behaviors embed (move, face, dodge and so on). The other
-// ideas each have their own *Idea.cpp.
+// Declared in Idea.h.
 //
 // Retail: Common.dll, class BaseIdea and its subclasses.
 
@@ -22,10 +19,6 @@
 #include <cstring>
 #include "AI/AISteerInternal.h"
 
-// ----------------------------------------------------------------------------
-// CBaseIdea
-// ----------------------------------------------------------------------------
-
 CBaseIdea::CBaseIdea()
     : m_Object(nullptr)
     , m_Handle(nullptr)
@@ -33,9 +26,6 @@ CBaseIdea::CBaseIdea()
 {
 }
 
-// Binds the idea to its object, system manager and behavior manager; fails when the object or
-// the system manager is null. CStopIdea, CMoveIdea, CFaceIdea, CMatchThrottle2Idea and
-// CSplineMoveIdea override it.
 // Retail: 0x062d7920
 bool CBaseIdea::SetContext(IObjRW* object, SystemManager* handle, IBehaviorManager* context)
 {
@@ -50,24 +40,17 @@ bool CBaseIdea::SetContext(IObjRW* object, SystemManager* handle, IBehaviorManag
     return true;
 }
 
-// Gives the PathfindManager the id of the object its avoidance leaves out. Nothing is tested
-// for null.
 // Retail: 0x062d4e50
 void CBaseIdea::PublishTargetID(unsigned int id)
 {
     m_Context->GetPathfind()->SetAvoidExcludeID((int)id);
 }
 
-// ----------------------------------------------------------------------------
-// CStopIdea
-// ----------------------------------------------------------------------------
-
 CStopIdea::CStopIdea()
     : CBaseIdea()
 {
 }
 
-// Succeeds without storing anything.
 // Retail: 0x062d76a0
 bool CStopIdea::SetContext(IObjRW* /*object*/, SystemManager* /*handle*/,
                            IBehaviorManager* /*context*/)
@@ -75,16 +58,11 @@ bool CStopIdea::SetContext(IObjRW* /*object*/, SystemManager* /*handle*/,
     return true;
 }
 
-// Does nothing and reports that it is still running.
 // Retail: 0x0632b010
 int CStopIdea::Update(float /*deltaTime*/)
 {
     return IDEA_RESULT_RUNNING;
 }
-
-// ----------------------------------------------------------------------------
-// CAfterburnerIdea
-// ----------------------------------------------------------------------------
 
 // Retail: 0x062da500
 CAfterburnerIdea::CAfterburnerIdea()
@@ -92,8 +70,6 @@ CAfterburnerIdea::CAfterburnerIdea()
 {
 }
 
-// Afterburner on and the engine throttle at full while an object is bound. m_Handle is not
-// tested.
 // Retail: 0x062da520
 int CAfterburnerIdea::Update(float /*deltaTime*/)
 {
@@ -108,16 +84,11 @@ int CAfterburnerIdea::Update(float /*deltaTime*/)
     return IDEA_RESULT_RUNNING;
 }
 
-// Switches the afterburner off.
 // Retail: 0x062da570
 void CAfterburnerIdea::Commit()
 {
     m_Handle->Thrust.SetThrustersActive(false);
 }
-
-// ----------------------------------------------------------------------------
-// CIdleIdea
-// ----------------------------------------------------------------------------
 
 // Retail: 0x062d9b10
 CIdleIdea::CIdleIdea()
@@ -125,8 +96,6 @@ CIdleIdea::CIdleIdea()
 {
 }
 
-// Brings the ship to rest: both throttles, the axis throttle and the nudge at zero, no strafe,
-// afterburner off.
 // Retail: 0x062d9b30
 int CIdleIdea::Update(float /*deltaTime*/)
 {
@@ -144,10 +113,6 @@ int CIdleIdea::Update(float /*deltaTime*/)
     return IDEA_RESULT_RUNNING;
 }
 
-// ----------------------------------------------------------------------------
-// DirectionPicker
-// ----------------------------------------------------------------------------
-
 DirectionPicker::DirectionPicker()
     : LastDirection(0)
     , WeightLeft(1.0f)
@@ -155,11 +120,10 @@ DirectionPicker::DirectionPicker()
     , WeightUp(1.0f)
     , WeightDown(1.0f)
     , Watcher()
-    , AlongWatchedHeading(false)       // each derived constructor sets its own value
+    , AlongWatchedHeading(false)
 {
 }
 
-// Watches the object (or nothing, for null) and sets AlongWatchedHeading in both cases.
 // Retail: 0x062d88e0
 void DirectionPicker::SetWatchObject(IObjRW const* object)
 {
@@ -176,8 +140,7 @@ void DirectionPicker::SetWeights(float left, float right, float up, float down)
     WeightDown = down;
 }
 
-// Exclude the last direction from the draw. With no weight left, the draw falls through
-// to DODGE_DIR_DOWN even if it was the last direction.
+// The last direction does not come again, unless it was DODGE_DIR_DOWN and all other weights are 0.
 // Retail: 0x062d76d0
 int GenericWeightedPick(DirectionPicker& picker)
 {
@@ -187,12 +150,8 @@ int GenericWeightedPick(DirectionPicker& picker)
     float const up = (lastDirection == DODGE_DIR_UP) ? 0.0f : picker.WeightUp;
     float const down = (lastDirection == DODGE_DIR_DOWN) ? 0.0f : picker.WeightDown;
 
-    // rand() / 32768 times the sum of the weights, summed from the last weight to the first.
-    // The draw stays in double.
     double const draw = ((double)rand() * ((((double)down + up) + right) + left)) * (1.0 / 32768.0);
 
-    // The running sums are formed in double for each test. A NaN draw fails every test and
-    // picks DODGE_DIR_DOWN.
     int direction;
     if (draw < left)
         direction = DODGE_DIR_LEFT;

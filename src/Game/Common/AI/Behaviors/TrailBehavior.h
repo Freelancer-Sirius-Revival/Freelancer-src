@@ -1,6 +1,4 @@
-// CTrailBehavior: the AI behavior (BEHAVIOR_TRAIL) that trails a target ship.
-//
-// Built from a CMatchThrottle2Idea, a CFaceIdea, a CMoveIdea and a CAfterburnerIdea.
+// A ship stays behind its target.
 //
 // Retail: Common.dll, Common\Ai\BehaviorClasses.cpp, class TrailBehavior.
 
@@ -23,58 +21,48 @@ class CTrailBehavior : public CBehavior  // retail: TrailBehavior
 {
 public:
     CTrailBehavior();
-    // The members' own destructors release m_DirectiveTarget's, m_Move's, m_Face's and
-    // m_MatchThrottle's watchers in reverse order, then ~CBehavior runs.
     ~CTrailBehavior() override;
 
     CTrailBehavior(CTrailBehavior const&) = delete;
     CTrailBehavior& operator=(CTrailBehavior const&) = delete;
 
     bool SetContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* sys) override;
-    // Re-arm from the personality's TrailUseStruct.
     void OnEngage() override;
-    // Release everything, then CBehavior::OnDisengage.
     void OnDisengage() override;
-    // The argument is unused.
     int OnEvaluateReadiness(float elapsedTime) override;
-    // The argument is unused. Retargets the owner's target for the player trail.
+    // Also makes the target of the ship the target of the AI.
     EvaluateResult Evaluate(unsigned int context) override;
-    // The result is stored in m_UpdateResult.
     int OnUpdate() override;
-    // m_MatchThrottle.SyncCruise(m_DeltaTime) while it drives.
     void PostUpdate() override;
-    // Take the CDirectiveTrailOp's target and distance.
     bool OnApplyDirective(pub::AI::CBaseOp const* directiveOp) override;
     void SetDirection(Vector const& dir) override;
-    // CMatchThrottle2Idea::SetMatchCruise on m_MatchThrottle.
     void SetCruise(bool on) override;
 
 private:
     bool UpdateNpcLagManoeuvre(IObjRW* leader, int& outResult);
 
-    // ---- CTrailBehavior's own fields ----
     CMatchThrottle2Idea m_MatchThrottle;
     CFaceIdea m_Face;
     CMoveIdea m_Move;
     CAfterburnerIdea m_Afterburner;
-    BaseWatcher m_DirectiveTarget;    // OnApplyDirective's CDirectiveTrailOp target
-    unsigned m_LeaderID;           // id of the ship last trailed (OnEngage / OnUpdate)
-    bool m_HasDirectiveTarget; // OnApplyDirective sets, SetContext / OnDisengage clear
-    float m_TrailOffset;           // 0 at first; OnUpdate: leader extent + m_TrailDistance
-    // 50 at first; set from the op's TrailDistance, SetDirection's z and TrailParams.TrailDistance.
+    BaseWatcher m_DirectiveTarget;
+    unsigned m_LeaderID;
+    bool m_HasDirectiveTarget;
+    float m_TrailOffset;           // in metres, from the centre of the leader
+    // In metres, from the surface of the leader.
     float m_TrailDistance;
-    bool m_Lagging;      // OnEngage clears
-    float m_FacingCos;             // cos(pi/6) at first; OnEngage: cos(TrailParams.TrailLockConeAngle)
-    float m_LagTimer;              // OnEngage clears
-    float m_AxisTimer;             // OnEngage clears
-    float m_LagTime;               // 2.5 at first; TrailParams.TrailBreakTime
-    float m_AxisPause;             // 5.0; never reloaded
-    float m_AxisTime;              // 3.0 at first; TrailParams.TrailMinNoLockTime
-    float m_BreakRollThrottle;                 // 0 at first; TrailParams.TrailBreakRollThrottle
-    bool m_BreakAfterburner;  // false at first; TrailParams.TrailBreakAfterburner
-    bool m_AxisArmed;    // false at first
-    float m_SightTimer;            // OnEngage clears
-    float m_SightTime;             // 4.0
-    bool m_MatchThrottleDriving; // OnUpdate: m_MatchThrottle is driving
-    float m_CatchUpRange;          // 1500 at first; handed to m_MatchThrottle
+    bool m_Lagging;      // the target is in the cone of m_FacingCos
+    float m_FacingCos;             // cosine of TrailLockConeAngle
+    float m_LagTimer;              // in seconds
+    float m_AxisTimer;             // in seconds
+    float m_LagTime;               // in seconds, TrailBreakTime
+    float m_AxisPause;             // in seconds
+    float m_AxisTime;              // in seconds, TrailMinNoLockTime
+    float m_BreakRollThrottle;
+    bool m_BreakAfterburner;
+    bool m_AxisArmed;    // the target was in the cone since the last roll
+    float m_SightTimer;            // in seconds
+    float m_SightTime;             // in seconds, until ShipInSightsEvent
+    bool m_MatchThrottleDriving;
+    float m_CatchUpRange;          // in metres
 };

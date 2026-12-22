@@ -1,9 +1,6 @@
-// The Flee behavior: breaks off combat and runs, either to a destination or to a dock, and
-// answers whether the ship should flee at all.
+// A ship flees: it flies to a place or an object, docks, or follows its fleeing leader.
 //
-// The class is declared in FleeBehavior.h. OnEvaluateReadiness decides from the ship's
-// health and shield and from the formation leader's state; the flight itself is delegated to
-// the Goto, Dock and Formation behaviors of the same manager.
+// Declared in FleeBehavior.h.
 //
 // Retail: Common.dll, Common\Ai\BehaviorClasses.cpp, class FleeBehavior.
 
@@ -19,15 +16,13 @@ using pub::AI::CContentCallback;
 // Helpers local to this file.
 namespace
 {
-// How far along X the fallback flee point lies from the ship.
+// In metres.
 float const FLEE_DESTINATION_OFFSET_X = 10000.0f;
 
-// The arrival radius of a flee destination: the callback's default, and the fallback point's.
+// In metres.
 constexpr float FLEE_ARRIVAL_RADIUS = 500.0f;
 } // namespace
 
-// OnEngage, OnDisengage, OnEvaluateReadiness and OnEvent load the delegates before anything
-// reads them.
 // Retail: 0x062c7020
 CFleeBehavior::CFleeBehavior()
     : CBehavior()
@@ -55,7 +50,6 @@ bool CFleeBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, SystemM
     return BindContext(owner, manager, sys);
 }
 
-// The three delegate loads OnEngage, OnDisengage, OnEvaluateReadiness and OnEvent begin with.
 void CFleeBehavior::RefreshDelegates()
 {
     m_GotoDelegate = m_BehaviorMgr->GetBehaviorDispatchTable()[BEHAVIOR_GOTO];
@@ -63,7 +57,7 @@ void CFleeBehavior::RefreshDelegates()
     m_FormationDelegate = m_BehaviorMgr->GetBehaviorDispatchTable()[BEHAVIOR_FORMATION];
 }
 
-// Follow a fleeing leader first. Otherwise the last matching test determines the flee reason.
+// The later test decides the reason.
 // Retail: 0x062c70b0
 int CFleeBehavior::OnEvaluateReadiness(float elapsedTime)
 {
@@ -71,7 +65,6 @@ int CFleeBehavior::OnEvaluateReadiness(float elapsedTime)
     SystemManager* const sys = m_SysMgr;
     pub::AI::Personality::JobStruct const& job = sys->PersonalityData.JobParams;
 
-    // BEHAVIOR_READINESS_NOT_READY is the "do not flee" answer.
     m_FollowFleeingTarget = false;
     BehaviorReadiness result = BEHAVIOR_READINESS_NOT_READY;
     if (job.FleeWhenLeaderFleesStyle != 0)
@@ -79,7 +72,6 @@ int CFleeBehavior::OnEvaluateReadiness(float elapsedTime)
         IObjRW* const watched = sys->FormationLeaders.GetCurrentLeader();
         if (watched != nullptr)
         {
-            // The leader's own manager runs BEHAVIOR_FLEE: the leader is fleeing.
             IBehaviorManager* const targetMgr = GetBehaviorManager(watched);
             if (targetMgr->GetCurrentBehaviorIndex() == BEHAVIOR_FLEE)
             {
@@ -90,8 +82,6 @@ int CFleeBehavior::OnEvaluateReadiness(float elapsedTime)
         }
     }
 
-    // A flee already running answers BEHAVIOR_READINESS_SELECT, or BEHAVIOR_READINESS_DISABLED
-    // with m_Disabled set.
     if (m_FleeActive)
     {
         if (m_Disabled)
@@ -103,7 +93,6 @@ int CFleeBehavior::OnEvaluateReadiness(float elapsedTime)
 
     RefreshDelegates();
 
-    // The own ship's shield; the call goes through the owner object even when it is null.
     float shieldCur = 0.0f;
     float shieldMax = 0.0f;
     bool shieldActive = false;
@@ -116,7 +105,6 @@ int CFleeBehavior::OnEvaluateReadiness(float elapsedTime)
     float maxHull = 0.0f;
     (void)sys->SelfTarget.Iface->GetStatus(hull, maxHull);
 
-    // Strictly below FleeWhenHullDamagedPercent; unordered does not flee.
     bool flee = false;
     {
         double const ratio = ((double)hull + (double)shieldCur) /
@@ -128,7 +116,6 @@ int CFleeBehavior::OnEvaluateReadiness(float elapsedTime)
         }
     }
 
-    // The target manager's aggression ratio strictly above the per-level threshold.
     if ((double)sys->Targeting.GetAggressionRatio() >
         (double)pub::AI::Personality::GetToughnessRatio(job.FleeSceneThreatStyle))
     {
@@ -136,7 +123,6 @@ int CFleeBehavior::OnEvaluateReadiness(float elapsedTime)
         m_FleeReason = CContentCallback::FLEE_REASON_TOUGH;
     }
 
-    // With FleeNoWeaponsStyle, no ready weapon forces the flee.
     if (job.FleeNoWeaponsStyle != 0 && !sys->GunGroups.HasReadyWeaponSlot())
     {
         m_FleeReason = CContentCallback::FLEE_REASON_NO_WEAPONS;
@@ -154,10 +140,7 @@ int CFleeBehavior::OnEvaluateReadiness(float elapsedTime)
     return result;
 }
 
-// ============================================================================
-// m_SysMgr, SelfTarget.Iface and the delegates must not be null.
-// ============================================================================
-// When borrowing the active directive's behavior, save its order for OnDisengage.
+// The order of the current directive is saved, OnDisengage gives it back.
 // Retail: 0x062c72c0
 int CFleeBehavior::Perform()
 {
@@ -177,7 +160,7 @@ int CFleeBehavior::Perform()
                 ownerID, (CContentCallback::FleeReason)m_FleeReason,
                 type, destination, destinationID, radius))
         {
-            // Fallback: FLEE_DEST_POINT, the cached position pushed 10000 along X only.
+            // Without an answer the ship flies along the x axis.
             type = CContentCallback::FLEE_DEST_POINT;
             sys->SelfTarget.RefreshPos();
             destination.x = sys->SelfTarget.CachedPos.x + FLEE_DESTINATION_OFFSET_X;
@@ -189,7 +172,6 @@ int CFleeBehavior::Perform()
         m_FleeDestType = (int)type;
         if (m_FleeDestType == CContentCallback::FLEE_DEST_DOCK)
         {
-            // Save the dock delegate's current op when it is the active directive.
             pub::AI::CDirectiveDockOp op;
             op.DockObjectID = destinationID;
             m_HasSavedDirective = false;
@@ -251,7 +233,6 @@ int CFleeBehavior::Perform()
         return BEHAVIOR_UPDATE_RUNNING;
     }
 
-    // FLEE_DEST_OBJECT and FLEE_DEST_POINT drive m_GotoDelegate, FLEE_DEST_DOCK m_DockDelegate.
     if (m_FleeDestType == CContentCallback::FLEE_DEST_OBJECT || m_FleeDestType == CContentCallback::FLEE_DEST_DOCK || m_FleeDestType == CContentCallback::FLEE_DEST_POINT)
     {
         CBehavior* const delegate = (m_FleeDestType == CContentCallback::FLEE_DEST_DOCK) ? m_DockDelegate : m_GotoDelegate;
@@ -263,7 +244,6 @@ int CFleeBehavior::Perform()
             return BEHAVIOR_UPDATE_RUNNING;
         }
     }
-    // Any other flee destination type finishes the flee at once.
 
     m_FleeActive = false;
     m_BehaviorMgr->SetDirectiveResult(BEHAVIOR_FLEE, pub::AI::DIRECTIVE_RESULT_COMPLETED);
@@ -294,9 +274,6 @@ void CFleeBehavior::OnEngage()
     }
 }
 
-// ============================================================================
-// Restores the delegate's saved op when it is still the active directive.
-// ============================================================================
 // Retail: 0x062c7610
 void CFleeBehavior::OnDisengage()
 {

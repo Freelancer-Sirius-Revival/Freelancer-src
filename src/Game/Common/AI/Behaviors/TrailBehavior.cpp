@@ -1,7 +1,6 @@
-// The Trail behavior: the ship tails a target at a set distance, matching its throttle.
+// A ship stays behind its target.
 //
-// The class is declared in TrailBehavior.h. It owns a CMatchThrottle2Idea, a CFaceIdea, a
-// CMoveIdea and a CAfterburnerIdea; OnApplyDirective takes a CDirectiveTrailOp.
+// Declared in TrailBehavior.h.
 //
 // Retail: Common.dll, Common\Ai\BehaviorClasses.cpp, class TrailBehavior.
 
@@ -19,22 +18,21 @@
 #include <cstring>
 
 #include "Math/X87Trig.h"
-#include "AI/AISteerInternal.h"  // the free AI geometry functions
+#include "AI/AISteerInternal.h"
 
 // Constants local to this file.
 namespace
 {
-    // The lock cone angle m_FacingCos is built from until OnEngage reads the personality's.
+    // In radians.
     constexpr float DEFAULT_LOCK_CONE_ANGLE = PI_FLOAT / 6.0f;
 
-    // A target slower than this is not trailed by an AI pilot.
+    // In m/s. An NPC does not trail a slower target.
     constexpr float MIN_TRAIL_TARGET_SPEED = 20.0f;
 } // namespace
 
 // Helpers local to this file.
 namespace
 {
-    // The owner's own AITarget record (SelfTarget).
     AITarget* NavOf(SystemManager* sys)
     {
         return &sys->SelfTarget;
@@ -64,7 +62,7 @@ CTrailBehavior::CTrailBehavior()
     , m_TrailOffset(0.0f)
     , m_TrailDistance(50.0f)
     , m_Lagging(false)
-    , m_FacingCos(X87CosF(DEFAULT_LOCK_CONE_ANGLE))   // x87 cosine, then stored to float
+    , m_FacingCos(X87CosF(DEFAULT_LOCK_CONE_ANGLE))
     , m_LagTimer(0.0f)
     , m_AxisTimer(0.0f)
     , m_LagTime(2.5f)
@@ -80,7 +78,6 @@ CTrailBehavior::CTrailBehavior()
 {
 }
 
-// The four watcher releases are the members' own destructors; ~CBehavior runs after.
 // Retail: 0x062ca4c0
 CTrailBehavior::~CTrailBehavior()
 {
@@ -93,7 +90,6 @@ bool CTrailBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, System
     if (!ok)
         return ok;
 
-    // Every idea gets (m_OwnerContext, m_SysMgr, manager). Results unread.
     m_HasDirectiveTarget = false;
     m_Face.SetContext(m_OwnerContext, m_SysMgr, manager);
     m_MatchThrottle.SetContext(m_OwnerContext, m_SysMgr, manager);
@@ -107,14 +103,13 @@ bool CTrailBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, System
     return ok;
 }
 
-// Prefer the current target on engagement. OnUpdate gives a live directive priority instead.
+// The current target comes first, in OnUpdate the target of the directive.
 // Retail: 0x062ca640
 void CTrailBehavior::OnEngage()
 {
     CBehavior::OnEngage();
     SetAvoidanceAllowed(1, AVOIDANCE_OBSTACLE_NUDGE | AVOIDANCE_POINT);
 
-    // The owner's target, else the directive target.
     IObjRW* leader = m_SysMgr->Targeting.GetTarget();
     if (leader == nullptr)
         leader = WatchedObject(m_DirectiveTarget);
@@ -125,7 +120,6 @@ void CTrailBehavior::OnEngage()
 
     if (OwnShipIsPlayer(m_SysMgr))
     {
-        // The owner's own cruise state into m_MatchThrottle's match-cruise flag.
         bool cruise = false;
         m_OwnerContext->IsCruiseActive(cruise);
         m_MatchThrottle.SetMatchCruise(cruise);
@@ -145,7 +139,6 @@ void CTrailBehavior::OnEngage()
         m_LeaderID = 0;
     }
 
-    // The personality's TrailUseStruct.
     pub::AI::Personality::TrailUseStruct const& p = TrailParamsOf(m_SysMgr);
     m_FacingCos = X87CosF((double)p.TrailLockConeAngle);
     m_LagTime = p.TrailBreakTime;
@@ -170,7 +163,6 @@ void CTrailBehavior::OnDisengage()
     CBehavior::OnDisengage();
 }
 
-// A directive can qualify a slow target. Faster targets still face type and bearing checks.
 // Retail: 0x062ca820
 int CTrailBehavior::OnEvaluateReadiness(float elapsedTime)
 {
@@ -183,11 +175,8 @@ int CTrailBehavior::OnEvaluateReadiness(float elapsedTime)
         IObjRW* const leader = sys->Targeting.GetTarget();
         if (leader != nullptr)
         {
-            // The speed of a fresh GetTarget(); less than MIN_TRAIL_TARGET_SPEED or unordered
-            // leaves.
             if (GetIfaceSpeed(sys->Targeting.GetTarget()) >= MIN_TRAIL_TARGET_SPEED)
             {
-                // An OBJ_CRUISER / OBJ_TRANSPORT / OBJ_CAPITAL leader gives up at once.
                 unsigned leaderType = 0;
                 leader->GetType(leaderType);
                 if ((leaderType & (OBJ_CRUISER | OBJ_TRANSPORT | OBJ_CAPITAL)) != 0)
@@ -196,7 +185,7 @@ int CTrailBehavior::OnEvaluateReadiness(float elapsedTime)
                 }
                 if ((NavOf(sys)->GetFlags() & OBJ_SHIP_MASK) != 0)
                     result = BEHAVIOR_READINESS_WEIGHTED;
-                // The bearing against pi/2; >= or unordered falls through.
+                // Not while the target points at this ship.
                 if (BearingAngleToIface(leader, m_OwnerContext) < HALF_PI_FLOAT)
                 {
                     return m_Disabled ? BEHAVIOR_READINESS_DISABLED : BEHAVIOR_READINESS_NOT_READY;
@@ -210,7 +199,6 @@ int CTrailBehavior::OnEvaluateReadiness(float elapsedTime)
     return m_Disabled ? BEHAVIOR_READINESS_DISABLED : result;
 }
 
-// Retarget only after checking both the ship type and its current manoeuvre.
 // Retail: 0x062ca940
 EvaluateResult CTrailBehavior::Evaluate(unsigned int context)
 {
@@ -229,19 +217,16 @@ EvaluateResult CTrailBehavior::Evaluate(unsigned int context)
     if (inLane)
         return EVAL_UNAVAILABLE;
 
-    // GetType must succeed and name a ship-class type other than OBJ_CAPITAL.
     unsigned targetType = 0;
     if (target->GetType(targetType) != 0)
         return EVAL_UNAVAILABLE;
     if ((targetType & OBJ_SHIP_MASK) == 0 || (targetType & OBJ_CAPITAL) != 0)
         return EVAL_UNAVAILABLE;
 
-    // A target running BEHAVIOR_GUIDE, BEHAVIOR_FOLLOW or BEHAVIOR_LAUNCH cannot be trailed.
     int const targetBehavior = target->GetBehaviorID();
     if (targetBehavior == BEHAVIOR_GUIDE || targetBehavior == BEHAVIOR_FOLLOW || targetBehavior == BEHAVIOR_LAUNCH)
         return EVAL_UNAVAILABLE;
 
-    // GetObjectTypeOrZero re-reads the type the null-safe way.
     unsigned const typeAgain = GetObjectTypeOrZero(target);
     if ((typeAgain & OBJ_SHIP_MASK) == 0 || (typeAgain & (OBJ_DOCKING_RING | OBJ_JUMP_GATE | OBJ_TRADELANE_RING | OBJ_STATION | OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE | OBJ_CAPITAL | OBJ_MINING)) != 0)
         return EVAL_UNAVAILABLE;
@@ -263,7 +248,6 @@ bool CTrailBehavior::UpdateNpcLagManoeuvre(IObjRW* leader, int& outResult)
     AITarget* const nav = NavOf(sys);
     nav->RefreshPos();
 
-    // Unit vector from the own centre to the leader's centre.
     Vector leaderCenter;
     GetIfacePositionOrZero(&leaderCenter, leader);
     Vector toLeader;
@@ -273,7 +257,6 @@ bool CTrailBehavior::UpdateNpcLagManoeuvre(IObjRW* leader, int& outResult)
     Vector toLeaderDir;
     VecNormalize3(&toLeader, &toLeaderDir);
 
-    // The own forward (column 2 negated) and the facing cosine.
     Transform const& ownXf = sys->SelfTarget.Iface->GetTransform();
     Vector ownFwd;
     ownFwd.x = -ownXf.rotation.e[0][2];
@@ -281,7 +264,7 @@ bool CTrailBehavior::UpdateNpcLagManoeuvre(IObjRW* leader, int& outResult)
     ownFwd.z = -ownXf.rotation.e[2][2];
     float const facingCos = (float)ClampedDot3(toLeaderDir, ownFwd);
 
-    // The "face the axis" pause.
+    // Without the target in its cone the ship rolls after m_AxisTime seconds.
     if (m_AxisArmed && !m_Lagging && (double)m_AxisPause + m_AxisTime > m_AxisTimer)
     {
         if (m_AxisTimer > m_AxisTime)
@@ -305,7 +288,7 @@ bool CTrailBehavior::UpdateNpcLagManoeuvre(IObjRW* leader, int& outResult)
         m_AxisTimer = 0.0f;
     }
 
-    // Lagging behind (facing away): turn to the axis for m_LagTime.
+    // The target has left the cone. The ship rolls and flies on for up to m_LagTime seconds.
     if (m_Lagging && facingCos < m_FacingCos && m_LagTimer < m_LagTime)
     {
         m_LagTimer = static_cast<float>((double)m_DeltaTime + m_LagTimer);
@@ -339,8 +322,6 @@ bool CTrailBehavior::UpdateNpcLagManoeuvre(IObjRW* leader, int& outResult)
         m_Lagging = false;
     }
 
-    // Once the leader has stayed in sight m_SightTime seconds, tell the content callback
-    // (CContentCallback::ShipInSightsEvent).
     if (m_Lagging)
     {
         bool const wasBelow = m_SightTimer < m_SightTime;
@@ -359,7 +340,7 @@ bool CTrailBehavior::UpdateNpcLagManoeuvre(IObjRW* leader, int& outResult)
     return false;
 }
 
-// Only NPCs trailing a target without a live directive run the break manoeuvre.
+// An NPC without a directive also rolls when it loses its target.
 // Retail: 0x062caa60
 int CTrailBehavior::OnUpdate()
 {
@@ -376,7 +357,6 @@ int CTrailBehavior::OnUpdate()
         return BEHAVIOR_UPDATE_FINISHED;
     }
 
-    // Set when the leader comes from the TargetManager rather than the directive.
     bool trailTarget = false;
     IObjRW* leader = nullptr;
     if (m_HasDirectiveTarget && WatchedObject(m_DirectiveTarget) != nullptr)
@@ -391,8 +371,6 @@ int CTrailBehavior::OnUpdate()
             return BEHAVIOR_UPDATE_FINISHED;
         }
         leader = sys->Targeting.GetTarget();
-        // An AI owner gives up on a target slower than MIN_TRAIL_TARGET_SPEED (unordered
-        // stays).
         if (!OwnShipIsPlayer(sys) && leader != nullptr &&
             GetIfaceSpeed(sys->Targeting.GetTarget()) < MIN_TRAIL_TARGET_SPEED)
         {
@@ -407,7 +385,6 @@ int CTrailBehavior::OnUpdate()
         return BEHAVIOR_UPDATE_FINISHED;
     }
 
-    // Every idea watches the leader's id; a new leader re-engages (OnEngage).
     m_MatchThrottle.PublishTargetID(leader->GetID());
     m_Face.PublishTargetID(leader->GetID());
     m_Move.PublishTargetID(leader->GetID());
@@ -422,13 +399,13 @@ int CTrailBehavior::OnUpdate()
             return lagResult;
     }
 
-    // The trail point, m_TrailOffset behind the leader along its own axis.
+    // The point is behind the leader. Forward is negative z.
     if (!OwnShipIsPlayer(sys))
         m_TrailDistance = TrailParamsOf(sys).TrailDistance;
     m_TrailOffset = static_cast<float>(
         (double)Behavior_GetObjectExtent(leader) + m_TrailDistance);
 
-    Matrix const leaderRotation = leader->GetTransform().rotation; // the 3x3 only
+    Matrix const leaderRotation = leader->GetTransform().rotation;
     Vector leaderCenter;
     GetIfacePositionOrZero(&leaderCenter, leader);
 
@@ -442,8 +419,6 @@ int CTrailBehavior::OnUpdate()
     trailPoint.y = offset.y + leaderCenter.y;
     trailPoint.z = offset.z + leaderCenter.z;
 
-    // m_MatchThrottle drives when the leader flies the same way and the own ship lies outside
-    // its forward cone (IsAlignedAndOutsideHeadingCone with cos 0).
     m_MatchThrottleDriving = IsAlignedAndOutsideHeadingCone(NavOf(sys), leader, 0.0f);
     CBaseIdea* driver;
     if (m_MatchThrottleDriving)
@@ -462,12 +437,10 @@ int CTrailBehavior::OnUpdate()
     }
     driver->Update(m_DeltaTime);
 
-    // GetInterceptClearanceOfIface for its side effects, unless a player owner has the
-    // camera-level status cleared.
     if (!OwnShipIsPlayer(sys) || m_BehaviorMgr->GetCameraLevelStatus())
         (void)GetInterceptClearanceOfIface(NavOf(sys), leader);
 
-    // Face the leader, upright when the timer table asks for it.
+    // After damage the ship stays upright.
     m_Face.SetWatchObject(leader);
     if (sys->Timers.IsRollDamageTimerActive())
     {
@@ -499,7 +472,7 @@ bool CTrailBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
     return false;
 }
 
-// The first two axes are ignored; a positive third one sets the following distance.
+// Only z counts, it is the distance in metres.
 // Retail: 0x062cb170
 void CTrailBehavior::SetDirection(Vector const& dir)
 {
@@ -507,9 +480,6 @@ void CTrailBehavior::SetDirection(Vector const& dir)
         m_TrailDistance = dir.z;
 }
 
-// ----------------------------------------------------------------------------
-// Forwards to CMatchThrottle2Idea::SetMatchCruise.
-// ----------------------------------------------------------------------------
 // Retail: 0x062cb2a0
 void CTrailBehavior::SetCruise(bool on)
 {

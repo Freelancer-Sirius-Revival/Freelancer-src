@@ -1,7 +1,4 @@
-// CStrafeBehavior: the AI behavior (BEHAVIOR_STRAFE) that makes strafing runs at a target or
-// runs away to the side.
-//
-// StrafeMode lists its modes.
+// A ship attacks a large and slow target in runs, and flies away to the side after each one.
 //
 // Retail: Common.dll, Common\Ai\BehaviorClasses.cpp, class StrafeBehavior.
 
@@ -15,74 +12,51 @@
 
 #include <cstddef>
 
-struct IObjInspect;          // IObjInspectImpl.h -- SelectStrafePoint's second argument
+struct IObjInspect;
 
-// CStrafeBehavior::m_StrafeMode and the mode argument of SelectStrafePoint.
 enum StrafeMode
 {
-    STRAFE_MODE_ATTACK = 0,    // run at the target (scale m_AttackThrottle / m_TurnThrottle); re-picks at m_TriggerRange
-    STRAFE_MODE_RUN_AWAY = 1,   // fly to the point m_StrafeDistance off to the side
-    STRAFE_MODE_START = 2,     // ctor / SetContext / OnEngage value: Update picks the first attack point
+    STRAFE_MODE_ATTACK = 0,    // flies to the target
+    STRAFE_MODE_RUN_AWAY = 1,   // flies to a point m_StrafeDistance away
+    STRAFE_MODE_START = 2,     // before the first point
 };
 
 class CStrafeBehavior : public CBehavior  // retail: StrafeBehavior
 {
 public:
-    // m_StrafeMode starts at STRAFE_MODE_START.
     CStrafeBehavior();
-    // The ideas' member destructors release their watchers; ~CBehavior runs after.
     ~CStrafeBehavior() override;
 
     CStrafeBehavior(CStrafeBehavior const&) = delete;
     CStrafeBehavior& operator=(CStrafeBehavior const&) = delete;
 
-    // BindContext; on success binds m_Face, m_Move and m_Afterburner (in that order) to
-    // (owner, sys, manager), then m_StrafeMode = STRAFE_MODE_START. Returns BindContext's
-    // result.
     bool SetContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* sys) override;
 
-    // CBehavior::OnEngage, avoidance on, the trigger range (m_TriggerRange), the ship's
-    // forward extent (m_ForwardExtent), the strafe direction (-column 2), and the
-    // personality's StrafeParams into m_StrafeDistance / m_AttackThrottle / m_TurnThrottle;
-    // m_StrafeMode = STRAFE_MODE_START.
     void OnEngage() override;
 
-    // m_Move.PublishTargetID(0), the three ideas' Commit (m_Move, m_Face, m_Afterburner),
-    // then CBehavior::OnDisengage.
     void OnDisengage() override;
 
-    // The argument is unused. BEHAVIOR_READINESS_WEIGHTED when
-    // FormationLeaders.FollowerDirectiveGateA() is false, the target is no OBJ_FIGHTER /
-    // OBJ_FREIGHTER / OBJ_GUNBOAT, this ship is one, and the target's speed squared is
-    // <= 400; else BEHAVIOR_READINESS_NOT_READY; BEHAVIOR_READINESS_DISABLED when m_Disabled
-    // is set.
+    // Only fighters, freighters and gunboats attack this way, and not each other.
     int OnEvaluateReadiness(float elapsedTime) override;
 
     int OnUpdate() override;
 
-    // With an op whose TargetID resolves through m_SysMgr's timer table: sets
-    // BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED and returns true; otherwise clears it and returns false.
+    // False if the target does not exist.
     bool OnApplyDirective(pub::AI::CBaseOp const* directiveOp) override;
 
-    // STRAFE_MODE_ATTACK aims at target (or its subtarget), STRAFE_MODE_RUN_AWAY picks a point
-    // m_StrafeDistance off to the side; both arms hand the point to m_Move and m_Face, and
-    // every path ends with m_StrafeMode = mode.
     void SelectStrafePoint(StrafeMode mode, IObjInspect const* target);
 
 private:
-    // ---- CStrafeBehavior's own fields ----
-    // OnEngage: engine speed * (1 + the 0.1-step loop counter); OnUpdate's STRAFE_MODE_ATTACK
-    // re-picks the strafe point once the obstacle/target distance drops below it.
+    // In metres. At this distance the ship flies away.
     float m_TriggerRange;
-    float m_StrafeDistance;      // OnEngage: StrafeParams.StrafeRunAwayDistance.
-    Vector m_StrafeDir;          // OnEngage: -column 2 of the ship's rotation.
-    float m_ForwardExtent;       // OnEngage: the owner's archetype Min.z.
-    StrafeMode m_StrafeMode;     // The constructor, SetContext and OnEngage set START.
+    float m_StrafeDistance;      // in metres
+    Vector m_StrafeDir;
+    float m_ForwardExtent;       // the front end of the ship, in metres
+    StrafeMode m_StrafeMode;
     Vector m_StrafePoint;
-    // OnEngage: StrafeParams.StrafeAttackThrottle (m_Move's throttle when the bearing to the
-    // target is below pi/8).
+    // While the ship points at the target.
     float m_AttackThrottle;
-    float m_TurnThrottle;            // OnEngage: StrafeParams.StrafeTurnThrottle.
+    float m_TurnThrottle;            // until the ship points at the target
     CMoveIdea m_Move;
     CFaceIdea m_Face;
     CAfterburnerIdea m_Afterburner;

@@ -1,5 +1,5 @@
-// CBaseFollowerBehavior: the shared base of CFormationBehavior and CFollowBehavior, which keeps
-// the ship in station on a watched leader with five ideas.
+// The base of CFormationBehavior and CFollowBehavior, which keep the ship at its place behind a
+// leader.
 //
 // Retail: Common.dll, Common\Ai\BehaviorClasses.cpp, class BaseFollowerBehavior.
 
@@ -15,9 +15,6 @@
 
 #include <cstddef>
 
-// The shared base of CFormationBehavior and CFollowBehavior. Its OnUpdate is the per-tick body of
-// the whole subtree; the subclasses supply the steering and the leader-relative offset through
-// the pure virtuals, all of which both of them override.
 class CBaseFollowerBehavior : public CBehavior  // retail: BaseFollowerBehavior
 {
 public:
@@ -30,31 +27,24 @@ public:
     bool SetContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* sys) override;
     void OnEngage() override;
     void OnDisengage() override;
-    // Pure in this class, also where CBehavior has a body; both subclasses override them.
     int OnEvaluateReadiness(float elapsedTime) override = 0;
     EvaluateResult Evaluate(unsigned int context) override = 0;
-    // The per-tick body of the whole subtree; no subclass overrides it.
+    // No derived class overrides it.
     int OnUpdate() override;
     void PostUpdate() override;
     bool OnApplyDirective(pub::AI::CBaseOp const* directiveOp) override = 0;
-    // Does nothing.
     void SetAfterburner(bool on) override { (void)on; }
     void SlideStrafeBurst(StrafeDir dir) override;
     bool AllowHeadTracking() override { return false; }
-    // The argument is the id of the object that left the system.
     void OnObjectLeftSystem(unsigned int leftID) override;
-    // The argument is the manager's BehaviorManagerEvent.
     void OnEvent(BehaviorManagerEvent const* event) override;
-    // Added by this class and pure here.
     virtual void UpdateFollowerSteering() = 0;
     virtual Vector GetRotatedOffset() = 0;
 
-    // Keep the throttle on commit (here and in m_MatchThrottle), then m_Move's fly-through stop.
     void KeepThrottleAndFlyThrough();
 
 protected:
-    // OnUpdate's formation-exit manoeuvre, run with m_DeltaTime. Switches on the personality's
-    // FormationExitMode; any other value does nothing.
+    // delta is in seconds.
     void UpdateFormationExit(float delta);
 
 private:
@@ -63,33 +53,26 @@ private:
     bool UpdateTradeLaneOrder(IObjRW* owner, FollowerDirectiveOrder const& order, int& outResult);
 
 protected:
-    // The ship being followed. OnUpdate re-points it every tick from the formation-leader state;
-    // CFormationBehavior also sets it in OnEvaluateReadiness and UpdateFollowerSteering,
-    // CFollowBehavior in OnApplyDirective from the directive op.
+    // The ship to follow.
     BaseWatcher m_LeadWatcher;
     CMatchThrottle2Idea m_MatchThrottle;
     CFaceIdea m_Face;
     CMoveIdea m_Move;
     CBreakAwayIdea m_BreakAway;
     CAfterburnerIdea m_Afterburner;
-    // OnEngage captures the manager's Dock and Goto behaviors.
-    // OnUpdate drives them as child behaviors the way the
-    // manager does: it hands down its m_DeltaTime and calls their OnEngage, OnDisengage,
-    // OnUpdate and OnApplyDirective.
+    // Behaviors of the manager. This one drives them itself.
     CBehavior* m_DockDelegate;
     CBehavior* m_GotoDelegate;
-    bool m_LeftTradeLane;      // OnEvent sets it when the owner left a trade lane
-    bool m_InTradeLane;        // GoTradelane accepted the leader's lane order (returned 0)
-    bool m_DockDelegateActive; // m_DockDelegate is running
-    // OnEngage sets it for a player owner; OnUpdate's one catch-up goto to a distant, slow
-    // leader runs while it is set and clears it.
+    bool m_LeftTradeLane;      // the ship has left the trade lane
+    bool m_InTradeLane;        // the ship is in the trade lane of the leader
+    bool m_DockDelegateActive;
+    // Only for a player, until the first flight to the leader is over.
     bool m_PlayerCatchUp;
-    bool m_GotoDelegateActive; // m_GotoDelegate is running
-    // The leader left through a gate (its exit gate id consumed); OnUpdate then returns busy.
+    bool m_GotoDelegateActive;
+    // The leader has left through a gate.
     bool m_LeaderLeftSystem;
-    // Restored into m_MatchThrottle's m_KeepThrottleOnCommit after CFollowBehavior's forced Commit.
+    // m_MatchThrottle gets this value back after CFollowBehavior has changed it.
     bool m_KeepThrottleOnCommit;
-    // CFormationBehavior: the owner's GetFormationOffset (OnEngage, UpdateFollowerSteering);
-    // CFollowBehavior: the follow offset its OnApplyDirective copies from the directive op.
+    // The place relative to the leader, in the space of the leader.
     Vector m_FollowOffset;
 };

@@ -1,9 +1,5 @@
-// CBehavior: the base class of the AI behavior family of Common.dll, with the state flags and the
-// update results the behaviors share and the IObjInspect helpers they call.
-//
-// One Behavior is the active state of a ship's AI (idle, goto, dock, follow, ...); the
-// IBehaviorManager (Common/IBehaviorManager.h) switches between them. Each subclass has its own
-// header in Behaviors/.
+// The base class of the AI behaviors. One behavior at a time controls a ship, and IBehaviorManager
+// switches between them.
 //
 // Retail: Common.dll, class Behavior.
 
@@ -19,224 +15,146 @@
 struct IObjDB;
 class SystemManager;
 
-// The behavior family: CBaseFollowerBehavior is the base of CFormationBehavior (approach,
-// rejoin and break-off maneuvering relative to the leader) and CFollowBehavior.
-// CIdleBehavior derives from CBehavior directly; it binds its context the same way
-// (BindContext) but has no follower base.
+// These functions return 0 for a null obj.
 
-// ============================================================================
-// Null-guarded IObjInspect queries.
-// Unless noted otherwise, each returns 0.0f for a null obj.
-// ============================================================================
-
-// Returns obj->GetProjectedThrottle(value, type), or 0.0f for a null obj.
 float Behavior_GetProjectedThrottle(IObjInspect const* obj, float value, ThrustEquipType type);
 
 class CBehavior;
 
-// Same shape as Behavior_GetProjectedThrottle, for IObjInspect::GetSpeed.
 float Behavior_GetSpeed(IObjInspect const* obj, float value, ThrustEquipType type);
 
-// Null obj -> 0.0f; maxSpeed < 0 or == 0 -> 0.0f (only greater and NaN go on);
-// dt below 0.001 (compared in double) -> dt = 0; then returns
-// obj->GetAngularDistanceTravelled(from, to, dt, maxSpeed).
+// 0 if maxSpeed is not above 0.
 float Behavior_GetAngularDistanceTravelled(IObjInspect const* obj, float from, float to, float dt,
                                            float maxSpeed);
 
-// iface must not be null. Returns the larger of iface->GetPhysicalRadius
-// (preset to 1.0f) and GetAtmosphereRange (preset to 0.0f); the radius on a tie or an
-// unordered compare.
+// The larger one of the physical radius and the range of the atmosphere. iface must not be null.
 float Behavior_GetObjectExtent(IObjInspect const* iface);
 
-// IObjInspect::GetTimeToAccelerate; the parameters are named after CShip's implementation.
-// fromSpeed and toSpeed are clamped to >= 0.0 (NaN is kept); if fromSpeed and throttle are
-// both exactly 0.0, returns 0.0f without the call. Otherwise fromSpeed below 0.001 snaps to
-// 0.0 before the call.
+// A speed below 0 counts as 0.
 float Behavior_GetTimeToAccelerate(IObjInspect const* obj, float throttle, float fromSpeed, float toSpeed,
                                    ThrustEquipType type);
 
-// IObjInspect::GetDistanceTravelled (parameters named after CShip's implementation). One gate
-// only: time < 0.0 returns 0.0f without the call (no clamp-and-continue; NaN continues).
-// Otherwise fromSpeed below 0.001 snaps to 0.0 before the call. CMatchThrottle2Idea chains it
-// after Behavior_GetTimeToAccelerate, passing that result as time.
+// 0 if time is below 0.
 float Behavior_GetDistanceTravelled(IObjInspect const* obj, float throttle, float fromSpeed, float time,
                                     ThrustEquipType type);
 
-// Distance at full throttle from fromSpeed to one unit below the full-throttle speed.
+// The distance until the ship is 1 m/s below its top speed.
 float Behavior_GetAccelerationDistance(IObjInspect const* obj, float fromSpeed, int thrustType);
 
-// Null-guards obj, returns 0.0f if speed < 0.001f; otherwise
-// GetDistanceTravelled(0.0f, speed, COAST_TIME, engine): the distance the ship coasts from speed.
+// The distance until the ship stops without throttle.
 float Behavior_GetCoastDistance(IObjInspect const* obj, float speed);
 
-// Null-guards obj, returns 0.0f if value is exactly 0.0f, else
-// obj->GetInitialSpeedToCoastDistance(value, true).
 float Behavior_GetInitialSpeedToCoastDistance(IObjInspect const* obj, float value);
 
-// Null obj -> 0.0f, else obj->GetAngularSpeedXY(speed, maxSpeed).
 float Behavior_GetAngularSpeedXY(IObjInspect const* obj, float speed, float maxSpeed);
 
-// Null obj -> 0.0f, else obj->GetAngularSpeedZ(speed).
 float Behavior_GetAngularSpeedZ(IObjInspect const* obj, float speed);
 
-// Null obj -> 0.0f, else obj->GetProjectedAxisThrottleXY(value).
 float Behavior_GetProjectedAxisThrottleXY(IObjInspect const* obj, float value);
 
-// Returns node->GetTransform().
+// node must not be null.
 Transform const* Behavior_GetTransform(IObjInspect const* node);
 
-// The attitude at or below which CFormationBehavior::Evaluate and CLargeShipBehavior::Update
-// count a ship as hostile ([NPC] hostile_attitude of decomp_extended.ini). Defined in
-// FormationBehavior.cpp.
+// An attitude up to this is hostile. [NPC] hostile_attitude in decomp_extended.ini.
 extern float g_BehaviorHostileAttitude;
 
 struct SystemManagerTimerTable;
 
-// ============================================================================
-// CBehavior::m_StateFlags bits.
+// Bits of CBehavior::m_StateFlags.
 enum BehaviorStateFlags
 {
-    // Set by CBehavior::ReleaseDirectiveTarget and by the behaviors' own disengage paths
-    // (set this flag, OnDisengage(), clear BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED); cleared by
-    // OnEngage. A behavior that sees it on its next OnUpdate finishes with
-    // BEHAVIOR_UPDATE_FINISHED.
+    // The behavior ends at its next OnUpdate.
     BEHAVIOR_FLAG_DISENGAGE_REQUESTED = 0x1,
-    // Set by the OnApplyDirective overrides that accept a directive; cleared by CancelNotify
-    // and when a behavior finishes.
+    // The behavior carries out a directive.
     BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED = 0x2,
 };
 
-// CBehavior::m_UpdateResult, the value OnUpdate stores and returns and GetStatus reports.
-// IBehaviorManager::UpdateBehaviorTick reads it as the active behavior's status:
-// BEHAVIOR_UPDATE_BUSY forbids a re-evaluation of the current behavior,
-// BEHAVIOR_UPDATE_FINISHED and BEHAVIOR_UPDATE_ABORTED force one (and on the player's own
-// ship drop back to m_DefaultBehaviorIndex), anything else leaves its verdict alone.
+// The result of CBehavior::OnUpdate.
 enum BehaviorUpdateResult
 {
-    BEHAVIOR_UPDATE_BUSY = 0,      // mid-maneuver: no re-evaluation
-    BEHAVIOR_UPDATE_RUNNING = 1,   // the ctor / OnEngage value; the normal running result
-    BEHAVIOR_UPDATE_FINISHED = 2,  // directive completed (arrived, disengaged, ...)
-    BEHAVIOR_UPDATE_ABORTED = 3,   // cannot run: no owner, target gone, timeout
+    BEHAVIOR_UPDATE_BUSY = 0,      // the manager must not choose another behavior now
+    BEHAVIOR_UPDATE_RUNNING = 1,
+    BEHAVIOR_UPDATE_FINISHED = 2,  // the manager chooses again, a player gets the default behavior
+    BEHAVIOR_UPDATE_ABORTED = 3,   // the same, owner or target are gone or the time is over
 };
 
-// The answer of CBehavior::OnEvaluateReadiness that
-// IBehaviorManager::UpdateBehaviorTick turns into the behavior's weight when it re-evaluates.
+// The result of CBehavior::OnEvaluateReadiness, from which the manager gets the weight of the
+// behavior.
 enum BehaviorReadiness
 {
-    BEHAVIOR_READINESS_SELECT = 0,     // weight 1.0: chosen over every weighted candidate
-    BEHAVIOR_READINESS_WEIGHTED = 1,   // keeps its state-graph transition weight; the OnEngage value
-    BEHAVIOR_READINESS_NOT_READY = 2,  // weight 0; the ctor value
-    BEHAVIOR_READINESS_DISABLED = 3,   // weight 0; every OnEvaluateReadiness answers it while m_Disabled is set
-    BEHAVIOR_READINESS_DONE = 4,       // weight 0; from the current behavior it ends the behavior
+    BEHAVIOR_READINESS_SELECT = 0,     // chosen before all others
+    BEHAVIOR_READINESS_WEIGHTED = 1,   // the weight in the state graph
+    BEHAVIOR_READINESS_NOT_READY = 2,  // weight 0
+    BEHAVIOR_READINESS_DISABLED = 3,   // weight 0
+    BEHAVIOR_READINESS_DONE = 4,       // weight 0, and the current behavior ends
 };
 
-// The mask argument of CBehavior::SetAvoidanceAllowed / PathfindManager::SetAvoidanceAllowed:
-// which of the pathfinder's two latches the value is stored in.
+// Which flags of PathfindManager SetAvoidanceAllowed changes.
 enum AvoidanceMask
 {
-    AVOIDANCE_OBSTACLE_NUDGE = 0x1,   // PathfindManager::m_ObstacleNudgeAllowed
-    AVOIDANCE_POINT = 0x2,           // PathfindManager::m_AvoidPointAllowed
+    AVOIDANCE_OBSTACLE_NUDGE = 0x1,
+    AVOIDANCE_POINT = 0x2,
 };
 
-// ============================================================================
-// CBehavior -- root of the family.
-// ============================================================================
-// The interface IBehaviorManager fans its per-tick ship commands out over: each manager method
-// forwards to the current behavior with its own arguments. The class is abstract (SetContext,
-// OnEvaluateReadiness and OnUpdate are pure); every derived constructor calls CBehavior()
-// first.
 class CBehavior  // retail: Behavior
 {
 public:
     virtual ~CBehavior() {}
-    // Binds the behavior to the owner, the manager and its SystemManager. Every override starts
-    // with BindContext and returns its result, except CNullBehavior's, which returns true.
+    // False without owner or sys.
     virtual bool SetContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* sys) = 0;
-    // Sets m_ObjectDB. No subclass overrides it.
     virtual void SetObjectDB(IObjDB* objectDB);
-    // Sets m_UpdateResult to BEHAVIOR_UPDATE_RUNNING, clears BEHAVIOR_FLAG_DISENGAGE_REQUESTED
-    // and zeroes m_DeltaTime. Derived overrides call it first.
+    // An override calls this one first.
     virtual void OnEngage();
-    // Clears the m_AvoidExcludeID of the manager's PathfindManager, if there is one, and
-    // m_Disabled. Derived overrides call it last.
+    // An override calls this one last.
     virtual void OnDisengage();
-    // The argument is a float accumulator of the manager.
     virtual int OnEvaluateReadiness(float elapsedTime) = 0;
-    // IBehaviorManager::ExternalPlayerEvaluate forwards here. The base returns EVAL_UNAVAILABLE.
     virtual EvaluateResult Evaluate(unsigned int context) { (void)context; return EVAL_UNAVAILABLE; }
-    // Every concrete subclass overrides it.
     virtual int OnUpdate() = 0;
-    // Empty in the base.
     virtual void PostUpdate() {}
-    // Returns m_UpdateResult.
     virtual int GetStatus();
-    // The base ignores the op and returns true. IBehaviorManager::SetCurrentBehavior skips the
-    // call for a null op and uses the result; CBaseFollowerBehavior::OnUpdate passes a
-    // pub::AI::CDirectiveGotoOp or CDirectiveDockOp, and CFollowBehavior's override reads a
-    // CDirectiveFollowOp. Each subclass reads the op as its own type derived from CBaseOp.
+    // The type behind directiveOp depends on the behavior. False if the behavior refuses it.
     virtual bool OnApplyDirective(pub::AI::CBaseOp const* directiveOp) { (void)directiveOp; return true; }
     virtual bool AllowUserSteering() { return false; }
     virtual void SetDirection(Vector const& dir) { (void)dir; }
     virtual void SetThrottle(float throttle) { (void)throttle; }
     virtual void SetCruise(bool on) { (void)on; }
     virtual void EngageEngine(bool on) { (void)on; }
-    // Driven by IBehaviorManager::UpdateCurrentBehaviorAfterburner. See Behavior.cpp.
     virtual void SetAfterburner(bool on);
-    // Forwards to the ThrustManager of m_SysMgr. The player's strafe burst reaches it through
-    // IBehaviorManager::UpdateCurrentBehaviorSlideStrafeBurst.
     virtual void SlideStrafeBurst(StrafeDir dir);
     virtual void BrakeReverse(bool on) { (void)on; }
-    // The base returns true. The manager returns false on its own when it has no current
-    // behavior.
     virtual bool AllowHeadTracking() { return true; }
-    // The manager forwards its CancelRequestType here. The base returns true.
     virtual bool CancelBehavior(CancelRequestType request) { (void)request; return true; }
-    // Empty in the base: the id of the object leaving the system (IBehaviorManager::OnEvent's
-    // loop over every entry) and the manager's event, handed on unchanged.
     virtual void OnObjectLeftSystem(unsigned int leftID) { (void)leftID; }
     virtual void OnEvent(BehaviorManagerEvent const* event) { (void)event; }
-    // Clears BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED, which the OnApplyDirective overrides set. No
-    // subclass overrides it.
+    // The behavior no longer carries out a directive.
     virtual void CancelNotify();
     virtual IObjRW const* GetTarget() { return nullptr; }
-    // Returns null in the base, like GetTarget.
     virtual IObjRW* GetDockTarget() { return nullptr; }
 
-    // Every derived constructor calls it first.
     CBehavior();
 
     CBehavior(CBehavior const&) = delete;
     CBehavior& operator=(CBehavior const&) = delete;
 
-    // Called by the SetContext overrides: owner and sys are required, else false; then
-    // m_OwnerContext = owner, m_SysMgr = sys, m_BehaviorMgr = manager, true.
     bool BindContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* sys);
 
-    // Forwards both arguments to the manager's PathfindManager::SetAvoidanceAllowed: value
-    // (low byte) goes to the pathfinder's two obstacle-avoidance latches selected by mask
-    // (AVOIDANCE_OBSTACLE_NUDGE m_ObstacleNudgeAllowed, AVOIDANCE_POINT m_AvoidPointAllowed).
-    // CFreeFlightBehavior passes the thrust manager's AutoAvoidance, CGotoBehavior
-    // `DisableAvoidance == 0`.
+    // mask is an AvoidanceMask.
     void SetAvoidanceAllowed(int value, int mask);
 
     void SetDeltaTime(float value) { m_DeltaTime = value; }
 
 private:
 protected:
-    int m_UpdateResult;               // OnUpdate's result; GetStatus returns it
-    IObjRW* m_OwnerContext;           // the owner (BindContext's first argument)
-    IObjDB* m_ObjectDB;               // set by SetObjectDB
-    // The per-tick delta. IBehaviorManager::UpdateBehaviorTick stores a float accumulator of
-    // its own here right before OnUpdate; OnEngage zeroes it.
+    int m_UpdateResult;
+    IObjRW* m_OwnerContext;           // the ship
+    IObjDB* m_ObjectDB;
+    // In seconds since the last update.
     float m_DeltaTime;
-    IBehaviorManager* m_BehaviorMgr;  // the owning manager (BindContext)
-    SystemManager* m_SysMgr;          // the owner's SystemManager (BindContext)
-    // BehaviorStateFlags bits: BEHAVIOR_FLAG_DISENGAGE_REQUESTED is cleared by OnEngage and set
-    // by ReleaseDirectiveTarget; BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED is set by the OnApplyDirective
-    // overrides that accept a directive and cleared by CancelNotify.
+    IBehaviorManager* m_BehaviorMgr;
+    SystemManager* m_SysMgr;
+    // BehaviorStateFlags.
     unsigned char m_StateFlags;
-    // Only ever zeroed (constructor, OnDisengage); every OnEvaluateReadiness answers
-    // BEHAVIOR_READINESS_DISABLED while it is set.
+    // Never set. OnEvaluateReadiness would answer BEHAVIOR_READINESS_DISABLED.
     bool m_Disabled;
 
 public:

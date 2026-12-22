@@ -1,7 +1,4 @@
-// CFollowBehavior: the AI behavior (type 17, "Follow") that follows a leader.
-//
-// Derives from CBaseFollowerBehavior (BaseFollowerBehavior.h), which holds the leader watcher,
-// the ideas and the flags it shares with CFormationBehavior.
+// A ship follows another one at a distance or at a fixed offset.
 //
 // Retail: Common.dll, Common\Ai\BehaviorClasses.cpp, class FollowBehavior.
 
@@ -20,30 +17,24 @@ public:
 
     void OnEngage() override;
     void OnDisengage() override;
-    // The argument is unread.
     int OnEvaluateReadiness(float elapsedTime) override;
-    // The argument is unread.
     EvaluateResult Evaluate(unsigned int context) override;
-    // Take a pub::AI::CDirectiveFollowOp.
+    // Takes a CDirectiveFollowOp.
     bool OnApplyDirective(pub::AI::CBaseOp const* directiveOp) override;
-    // The per-tick follow work.
     void UpdateFollowerSteering() override;
-    // m_FollowOffset rotated by the leader's orientation, by value.
+    // In the space of the world.
     Vector GetRotatedOffset() override;
 
 private:
-    // m_LeaderInRange follows IsWithinInterceptRangeOfIface and each transition goes to
-    // IBehaviorManager::NotifyFollowEvent.
+    // Reports when the leader comes into range or leaves it.
     void UpdateInterceptEngageState();
 
 private:
-    // ---- CFollowBehavior's own fields ----
-    float m_FollowDistance;        // Ctor 150.0f; OnApplyDirective copies the op's FollowDistance.
-    bool m_LeaderInRange;   // Ctor true; UpdateFollowerSteering toggles it on range transitions.
-    float m_OffsetDistance;          // OnApplyDirective: |m_FollowOffset|.
-    float m_LeadClearanceScale;             // Ctor 2.0f; UpdateFollowerSteering's weight factor.
-    // Ctor 400.0f; OnEvaluateReadiness's range; OnApplyDirective's failure path copies the op's
-    // EngageRange.
+    float m_FollowDistance;        // in metres
+    bool m_LeaderInRange;
+    float m_OffsetDistance;          // the length of m_FollowOffset, in metres
+    float m_LeadClearanceScale;             // look ahead, in seconds of the leader's speed
+    // In metres.
     float m_EngageRange;
-    float m_FollowRangeBias;             // Ctor 100.0f; UpdateFollowerSteering's range bias.
+    float m_FollowRangeBias;             // in metres, added to m_FollowDistance for the range
 };

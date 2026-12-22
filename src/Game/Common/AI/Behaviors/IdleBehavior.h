@@ -1,6 +1,4 @@
-// CIdleBehavior: the AI behavior that idles or loiters.
-//
-// A direct child of CBehavior, not of CBaseFollowerBehavior; it embeds a CIdleIdea.
+// The ship does nothing.
 //
 // Retail: Common.dll, Common\Ai\BehaviorClasses.cpp, class IdleBehavior.
 
@@ -18,29 +16,20 @@ public:
     CIdleBehavior();
     ~CIdleBehavior() override;
 
-    // BindContext; on success also binds m_Idle to the owner, m_SysMgr and the manager.
     bool SetContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* sys);
 
-    // Only runs CBehavior::OnEngage.
     void ResetTickState();
 
-    // CBehavior::OnDisengage (CIdleIdea::Commit does nothing).
     void Disengage();
 
-    // BEHAVIOR_READINESS_DISABLED when m_Disabled is set, else BEHAVIOR_READINESS_WEIGHTED.
     int SetModeFromFlags();
 
-    // Without an owner context, BEHAVIOR_UPDATE_ABORTED; otherwise runs
-    // m_Idle.Update(m_DeltaTime) (result discarded) and returns BEHAVIOR_UPDATE_RUNNING.
     int Update();
 
-    // Called by IBehaviorManager::UpdateBehaviorTick.
     int OnUpdate() override { return Update(); }
 
-    // Sets BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED and returns true.
     bool RequestFlag();
 
-    // The readiness and directive arguments are unused.
     void OnDisengage() override { Disengage(); }
     int OnEvaluateReadiness(float) override { return SetModeFromFlags(); }
     bool OnApplyDirective(pub::AI::CBaseOp const*) override { return RequestFlag(); }

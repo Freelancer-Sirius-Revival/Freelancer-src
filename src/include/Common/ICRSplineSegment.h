@@ -1,4 +1,4 @@
-// ICRSplineSegment, the Catmull-Rom spline segment of the AI path code.
+// ICRSplineSegment, a part of a Catmull-Rom spline.
 //
 // Retail: Common.dll, class ICRSplineSegment.
 
@@ -7,46 +7,32 @@
 #include "Common/Exports.h"
 #include "Math/Math3D.h"
 
-// ----------------------------------------------------------------------------
-// ICRSplineSegment -- a 4-point uniform Catmull-Rom spline segment: P1..P2 is the
-// interpolated curve, P0/P3 are the neighboring control points that only shape the
-// incoming/outgoing tangent.
-//
-// Its methods touch only its own fields.
+// The curve goes from P1 to P2. P0 and P3 only give the direction at the ends.
 struct COMMON_API ICRSplineSegment
 {
-    Vector P0;             // neighbor control point before the segment
-    Vector P1;              // segment start -- CalculateSplineVector(0) == P1
-    Vector P2;              // segment end   -- CalculateSplineVector(1) == P2
-    Vector P3;              // neighbor control point after the segment
-    float ArcLength;        // running accumulated length; written by CalculateArclength()
-    unsigned SampleCount;    // numerical-integration sample count; the constructor sets 20
+    Vector P0;
+    Vector P1;              // t = 0
+    Vector P2;              // t = 1
+    Vector P3;
+    float ArcLength;        // set by CalculateArclength
+    unsigned SampleCount;    // how many lines replace the curve when its length is measured
 
-    // Only SampleCount is set; P0..P3 and ArcLength stay uninitialised, so
-    // callers must fill in P0..P3 before evaluating the curve.
+    // The points have no value.
     ICRSplineSegment() : SampleCount(20) {}
 
-    // Uniform Catmull-Rom basis at t (0 == P1, 1 == P2):
-    //   0.5 * ( 2*P1 + t*(P2-P0) + t^2*(2*P0-5*P1+4*P2-P3) + t^3*(-P0+3*P1-3*P2+P3) )
     Vector CalculateSplineVector(float t);  // retail: calculate_spline_vector
 
-    // Central-difference tangent: normalize(CalculateSplineVector(t+eps) -
-    // CalculateSplineVector(t-eps)), eps == 0.001 (a double).
+    // A unit vector.
     Vector CalculateSplineTangent(float t);  // retail: calculate_spline_tangent
 
-    // Sums SampleCount chord lengths (t = i/SampleCount, i in [1, SampleCount]) into
-    // ArcLength. The first chord starts from the raw control point P0,
-    // not from CalculateSplineVector(0) == P1 (compare GetSplineLength).
+    // Starts at P0 and not at P1, unlike GetSplineLength.
     void CalculateArclength();  // retail: calculate_arclength
 
-    // Same integration as CalculateArclength, but the running chord starts
-    // from P1 and the sum is returned rather than stored.
+    // From P1 to P2.
     float GetSplineLength();  // retail: get_spline_length
 
-    // A coarse one-directional line search, not a closest-point solve:
-    // from t = startT step by stepT while the squared distance to point does not get
-    // worse, and return the last accepted t. It can loop indefinitely if the distance never
-    // stops decreasing.
+    // Goes from startT in steps of stepT as long as the distance to point does not grow. Does not
+    // return if the distance never grows.
     // retail: get_t_from_point
     float GetTFromPoint(Vector const& point, float startT, float stepT);
 };

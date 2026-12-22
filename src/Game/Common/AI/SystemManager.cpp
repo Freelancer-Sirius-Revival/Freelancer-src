@@ -1,10 +1,6 @@
-// SystemManager, the per-ship AI system block behind IBehaviorManager::m_Sys: construction,
-// SystemManager::Init, the per-tick SystemManager::Update, and the helpers and personality hook
-// the AI parts use.
+// The parts that make up the AI of one ship, apart from its behaviors.
 //
-// The timer table and gun groups it holds are in SystemManagerTimerTable.cpp and
-// SystemManagerGunGroups.cpp, RepairManager and ThrustManager in RepairManager.cpp and
-// ThrustManager.cpp. The class is declared in SystemManager.h.
+// Declared in SystemManager.h.
 //
 // Retail: Common.dll, class SystemManager.
 
@@ -27,9 +23,6 @@
 #include <cstdint>
 #include <new>
 
-// ============================================================================
-// SystemManager
-// ============================================================================
 // Retail: 0x062e6260
 SystemManager::SystemManager()
     : Owner(nullptr)
@@ -42,32 +35,18 @@ SystemManager::SystemManager()
     , Repair()
     , PersonalityData()
 {
-    // Owner gets its real value from SystemManager::Init.
-    //
-    // The ThrustManager (ThrustManager::Init fills it), TractorOwner, the
-    // RepairManager's m_Owner/m_CheckTimer and SelfTarget's cached slices start at zero.
     std::memset(&Thrust, 0, sizeof(Thrust));
 
     Timers.Construct();
     GunGroups.Construct();
-    // FormationLeaders and Targeting are built as member
-    // initializers.
-
 
     std::memset(&SelfTarget, 0, sizeof(SelfTarget));
 }
 
-// Thrust, GunGroups' arrays, Targeting, the RepairManager and Personality have no destructor
-// work.
-//
-// The sub-objects with destructor work are RAII members, so they unwind in reverse
-// declaration order: TractorTargetWatcher, FormationLeaders (m_FollowLeaderWatcher then
-// m_FormationLeaderWatcher), GunGroups' target watcher, Timers, Watcher.
 SystemManager::~SystemManager()
 {
 }
 
-// Drops either leader watcher that watches targetID.
 // Retail: 0x062e6990
 void SystemManager::ClearFormationLeaderWatcherIfTarget(int targetID)
 {
@@ -89,7 +68,6 @@ void SystemManager::ClearFormationLeaderWatcherIfTarget(int targetID)
     }
 }
 
-// Connecting a live ship invalidates its cached scan targets.
 // Retail: 0x062e68e0
 void SystemManager::SetObjectDB(IObjDB* objectDB)
 {
@@ -100,14 +78,9 @@ void SystemManager::SetObjectDB(IObjDB* objectDB)
     if (!IsWatcherLive(ownerObject->Watcher) || objectDB == nullptr)
         return;
 
-    // Empty the cached AI target list so the next SystemManagerTimerTable::BuildAITargetList
-    // rebuilds it.
     Timers.ResetAITargetList();
 }
 
-// ============================================================================
-// SystemManager's "personality changed" hook.
-// ============================================================================
 // Retail: 0x062e6950
 void SystemManager::NotifyPersonalityChanged()
 {
@@ -117,29 +90,22 @@ void SystemManager::NotifyPersonalityChanged()
 
     (void)Repair.RefreshFromPersonality();
 
-    // JobParams.ForceAttackFormation copied into FormationLeaders; SystemManager::Update
-    // makes the same copy.
     SystemManager* const stateOwner = FormationLeaders.GetOwner();
     if (stateOwner != nullptr)
         FormationLeaders.SetForceAttackFormation(stateOwner->PersonalityData.JobParams.ForceAttackFormation);
 }
 
-// ============================================================================
-// SystemManager initialisation and per-tick update.
-// ============================================================================
-// SystemManager::Init's gun-group initialiser block.
 void SystemManagerGunGroupManager::Init(SystemManager* owner)
 {
     m_Owner = owner;
     m_GunCount = 0;
     (void)ResolveHardpoints();
-    for (int index = 0; index < m_GunCount; ++index)        // count re-read each pass
+    for (int index = 0; index < m_GunCount; ++index)
         RandomizeSlotTiming(&m_Guns[index]);
     m_ScanPeriod = AUTO_TURRET_SCAN_PERIOD;
     m_ScanTimer = (float)rand() * RAND_UNIT_SCALE * AUTO_TURRET_SCAN_PERIOD;
 }
 
-// Every "if live" below re-reads the watcher.
 // Retail: 0x062e6490
 bool SystemManager::Init(IObjRW* object, IBehaviorManager* manager)
 {
@@ -151,8 +117,6 @@ bool SystemManager::Init(IObjRW* object, IBehaviorManager* manager)
 
     if (IsWatcherLive(Watcher))
     {
-        // Timers.Owner was just set by SystemManagerTimerTable::Arm, which succeeds on this
-        // branch.
         IObjRW* const own = OwnerObject();
         IObjRW* const timersOwnerObject = Timers.GetOwner()->OwnerObject();
         SelfTarget.Init(timersOwnerObject, own);
@@ -184,17 +148,15 @@ bool SystemManager::Init(IObjRW* object, IBehaviorManager* manager)
         (void)OwnerObject()->EnumerateCargo(&Repair);
     }
 
-    // The countermeasure droppers.
     (void)GunGroups.BindCmDroppers(this);
 
     return true;
 }
 
-// Refresh the per-tick caches and ship systems, then restore local settings if the leader is gone.
 // Retail: 0x062e66c0
 void SystemManager::Update(float dt)
 {
-    // Clear the per-tick cache latches while the watcher is live.
+    // The values of the last update are no longer valid.
     if (IsWatcherLive(Watcher))
     {
         IObjRW* const own = OwnerObject();
@@ -208,10 +170,8 @@ void SystemManager::Update(float dt)
     GunGroups.UpdateTimers(dt);
     GunGroups.UpdateCmDroppers(dt);
 
-    // The cruise gate EngageCruise reads.
     Thrust.CruiseUnobstructed = Thrust.Owner->Owner->GetPathfind()->IsCruiseUnobstructed() ? 1 : 0;
 
-    // In cruise with the gate closed: disengage.
     bool cruise = false;
     (void)Thrust.Owner->OwnerObject()->IsCruiseActive(cruise);
     if (cruise && !Thrust.IsCruiseUnobstructed())
@@ -223,10 +183,7 @@ void SystemManager::Update(float dt)
 
     FormationLeaders.Update(dt);
 
-    // The personality-refresh latch. LeaderParamsBorrowed is set by
-    // CRepairManager::RefreshFromPersonality / SystemManagerGunGroupManager::RefreshFromPersonality
-    // when they copied
-    // another ship's parameters; it is consumed here once that borrowing no longer applies.
+    // The ship returns to its own settings when the leader that they came from is gone.
     if (LeaderParamsBorrowed == 0)
         return;
     if (SelfTarget.Iface->IsPlayer())
@@ -235,7 +192,6 @@ void SystemManager::Update(float dt)
         return;
     if (!FormationLeaders.IsLeaderSuppressed())
     {
-        // A live formation leader keeps the borrowed parameters.
         if (IsWatcherLive(FormationLeaders.GetFormationLeaderWatcher()))
             return;
     }
@@ -246,7 +202,6 @@ void SystemManager::Update(float dt)
     (void)Timers.RefreshTimerThresholdsFromPersonality();
     (void)this->Repair.RefreshFromPersonality();
 
-    // The same copy SystemManager::NotifyPersonalityChanged makes.
     SystemManager* const stateOwner = FormationLeaders.GetOwner();
     if (stateOwner != nullptr)
         FormationLeaders.SetForceAttackFormation(stateOwner->PersonalityData.JobParams.ForceAttackFormation);

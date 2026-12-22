@@ -1,7 +1,6 @@
-// CLaunchBehavior: the AI launch (catapult) behavior, never issued as a named directive.
+// An NPC launches from a base or a ship.
 //
-// Holds a CMoveIdea and a CFaceIdea. The behavior descriptor table row for launches has an
-// empty name, so no named directive can ask for it.
+// No directive name asks for this behavior.
 //
 // Retail: Common.dll, Common\Ai\BehaviorClasses.cpp, class LaunchBehavior.
 
@@ -15,16 +14,15 @@
 
 #include <cstddef>
 
-// CLaunchBehavior::m_LaunchState, the state Update steps through.
 enum LaunchState
 {
-    LAUNCH_STATE_NONE = 0,           // the ctor value, until Engage
-    LAUNCH_STATE_DWELL = 1,          // waits m_LaunchDwellDuration in the bay
-    LAUNCH_STATE_PLAN_APPROACH = 2,   // ComputeLaunchApproachTransform (the dock hardpoints)
-    LAUNCH_STATE_AWAIT_PORT = 3,      // m_DockPortIndex >= 0 starts the launch sequence, -1 retries, -2 gives up
-    LAUNCH_STATE_EXIT_BAY = 4,        // flies out through m_DockPoint1
-    LAUNCH_STATE_FLY_OUT = 5,         // flies to m_DockPoint2; leaves, or turns around when m_FlipHeadingOnExit
-    LAUNCH_STATE_TURN_AROUND = 6,     // faces m_LaunchBasis, then leaves
+    LAUNCH_STATE_NONE = 0,           // before Engage
+    LAUNCH_STATE_DWELL = 1,          // waits in the bay for m_LaunchDwellDuration
+    LAUNCH_STATE_PLAN_APPROACH = 2,   // gets the dock hardpoints
+    LAUNCH_STATE_AWAIT_PORT = 3,      // waits for m_DockPortIndex
+    LAUNCH_STATE_EXIT_BAY = 4,        // flies to m_DockPoint1
+    LAUNCH_STATE_FLY_OUT = 5,         // flies to m_DockPoint2
+    LAUNCH_STATE_TURN_AROUND = 6,     // turns to m_LaunchBasis
 };
 
 class CLaunchBehavior : public CBehavior  // retail: LaunchBehavior
@@ -33,41 +31,23 @@ public:
     CLaunchBehavior();
     ~CLaunchBehavior() override;
 
-    // BindContext; false returns false. Otherwise binds m_Move (and sets its mode to
-    // MOVE_MODE_ENGINE) and m_Face to the owner, m_SysMgr and the manager, and sets
-    // m_LaunchTimeout to 15 seconds for a player ship, 60 for an NPC.
     bool SetContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* sys);
 
-    // CBehavior::OnEngage; records m_SystemID, drops the shield, m_LaunchState =
-    // LAUNCH_STATE_DWELL, clears m_StraightLaunch and both elapsed times, avoidance off.
+    // Switches the shield off.
     void Engage();
 
-    // m_Move.Commit(), m_Face.Commit(), CBehavior::OnDisengage, shield back on, avoidance on,
-    // BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED cleared and BEHAVIOR_FLAG_DISENGAGE_REQUESTED set, then
-    // SetDirectiveResult(BEHAVIOR_LAUNCH, DIRECTIVE_RESULT_COMPLETED) on m_BehaviorMgr.
+    // Switches the shield on and reports the directive as completed.
     void Disengage();
 
-    // BEHAVIOR_READINESS_SELECT while BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED is set and the last
-    // update neither finished nor aborted, BEHAVIOR_READINESS_DISABLED when m_Disabled is set,
-    // else BEHAVIOR_READINESS_NOT_READY.
     int SetModeFromFlags();
 
-    // Looks up the op's LaunchObjectID through m_SysMgr's timer table and re-points
-    // m_TargetWatcher when the object differs; copies the op's DockPortIndex. With a launch
-    // target, sets BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED and BEHAVIOR_UPDATE_RUNNING and returns
-    // true; otherwise clears the flag and returns false.
+    // False if the base or ship does not exist.
     bool ApplyDirective(pub::AI::CDirectiveLaunchOp const* op);
 
-    // Guards (a system change finishes, m_TotalLaunchElapsed > m_LaunchTimeout aborts), time
-    // accumulation and the m_LaunchState dispatch, whose work is in the helpers below.
-    // LAUNCH_STATE_FLY_OUT rotates m_LaunchBasis by pi in the (x, z) plane behind a
-    // dot-vs-zero gate. See the .cpp.
     int Update();
 
-    // Called by IBehaviorManager::UpdateBehaviorTick.
     int OnUpdate() override { return Update(); }
 
-    // The readiness argument is unused.
     void OnEngage() override { Engage(); }
     void OnDisengage() override { Disengage(); }
     int OnEvaluateReadiness(float) override { return SetModeFromFlags(); }
@@ -75,59 +55,43 @@ public:
     { return ApplyDirective(static_cast<pub::AI::CDirectiveLaunchOp const*>(directiveOp)); }
 
 private:
-    // The current system's id: m_ObjectDB->GetZoneDB()->GetID().
     unsigned FetchSystemID() const;
-    static IObjRW* FindLaunchObject(SystemManager* sysMgr, pub::AI::CDirectiveLaunchOp const* op); // ApplyDirective()'s own lookup
+    static IObjRW* FindLaunchObject(SystemManager* sysMgr, pub::AI::CDirectiveLaunchOp const* op);
 
-    // ---- Update() helpers. ----
-
-    // IsPlayer() on the self target.
     bool IsSelfPlayer();
 
-    // LAUNCH_STATE_PLAN_APPROACH: reads the launch target's dock hardpoints (GetDockHardpoints)
-    // into m_DockMount/m_DockMountBasis (dock), m_DockPoint1/m_DockPoint1Basis (middle) and
-    // m_DockPoint2/m_LaunchBasis (outer). When m_OwnerContext->GetHardpoint("hpmount", ...)
-    // succeeds, m_LaunchOffset is the hardpoint offset rotated into the owner's frame
-    // and becomes m_Move's offset.
+    // Gets the dock hardpoints and the offset of hpmount.
     void ComputeLaunchApproachTransform();
-    // LAUNCH_STATE_AWAIT_PORT: re-reads the dock hardpoints, sets m_StraightLaunch from three
-    // alignment dot products and special-cases the terminal type (m_HalfThrottleOnExit,
-    // m_FlipHeadingOnExit, pi rotation of the three bases). Returns false only when the
-    // watcher target is gone.
+    // False if the base or ship is gone.
     bool StartLaunchSequence();
 
     CMoveIdea m_Move;
     CFaceIdea m_Face;
 
     LaunchState m_LaunchState;
-    // The launch target. Cleared by the destructor.
+    // The base or ship to launch from.
     BaseWatcher m_TargetWatcher;
-    // Engage(): the current system's id; Update() finishes when it changes.
+    // The system where the launch began.
     unsigned m_SystemID;
-    // Copied from the CDirectiveLaunchOp's DockPortIndex.
+    // -1 while no port is assigned, -2 after a refusal.
     int m_DockPortIndex;
-    bool m_StraightLaunch;      // Cleared by Engage().
-    // 3.5 seconds; LAUNCH_STATE_DWELL ends once m_LaunchDwellElapsed exceeds it.
+    bool m_StraightLaunch;      // without a stop at m_DockPoint1
+    // In seconds.
     float m_LaunchDwellDuration;
-    // The dwell time so far. Cleared by Engage().
+    // In seconds.
     float m_LaunchDwellElapsed;
-    // The whole launch's elapsed time; Update() aborts once it exceeds m_LaunchTimeout.
+    // In seconds.
     float m_TotalLaunchElapsed;
-    // 15 or 60 seconds, set by every successful SetContext(); zero until then.
+    // In seconds.
     float m_LaunchTimeout;
-    // ------------------------------------------------------------------
-    // The approach workspace, filled by ComputeLaunchApproachTransform() and
-    // StartLaunchSequence().
-    // ------------------------------------------------------------------
-    Vector m_LaunchOffset;             // The mount's offset in the owner's frame.
-    Vector m_DockPoint2;             // Outer hardpoint.
-    // Outer hardpoint's basis; LAUNCH_STATE_FLY_OUT rotates it by pi in the (x, z) plane.
+    Vector m_LaunchOffset;             // from the centre to hpmount, in the space of the ship
+    Vector m_DockPoint2;             // the outer hardpoint
     Matrix m_LaunchBasis;
-    Vector m_DockPoint1;             // Middle hardpoint.
-    Matrix m_DockPoint1Basis;    // Middle hardpoint's basis.
-    Vector m_DockMount;             // Dock hardpoint.
-    Matrix m_DockMountBasis;    // Dock hardpoint's basis.
-    // 15 at first; LAUNCH_STATE_EXIT_BAY passes it to m_Move.SetThrottleScale().
+    Vector m_DockPoint1;             // the middle hardpoint
+    Matrix m_DockPoint1Basis;
+    Vector m_DockMount;             // the dock hardpoint
+    Matrix m_DockMountBasis;
+    // On the way to m_DockPoint1.
     float m_LaunchThrottleScale;
     bool m_HalfThrottleOnExit;
     bool m_FlipHeadingOnExit;

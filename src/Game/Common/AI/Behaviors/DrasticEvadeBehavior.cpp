@@ -1,8 +1,6 @@
-// The DrasticEvade behavior: a timed emergency manoeuvre, either a nudge along a fixed offset or
-// full reverse thrust.
+// The ship evades for some seconds: a nudge to the side, or full speed backwards.
 //
-// The class is declared in DrasticEvadeBehavior.h; the mode comes from the
-// CDirectiveDrasticEvadeOp.
+// Declared in DrasticEvadeBehavior.h.
 //
 // Retail: Common.dll, Common\Ai\BehaviorClasses.cpp, class DrasticEvadeBehavior.
 
@@ -23,7 +21,6 @@ CDrasticEvadeBehavior::~CDrasticEvadeBehavior()
 {
 }
 
-// CBehavior::BindContext only.
 // Retail: 0x062cf3e0
 bool CDrasticEvadeBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* sys)
 {
@@ -56,13 +53,11 @@ int CDrasticEvadeBehavior::OnEvaluateReadiness(float elapsedTime)
     return result;
 }
 
-// The expiry tick clears the nudge or reverse throttle before finishing.
 // Retail: 0x062c8800
 int CDrasticEvadeBehavior::OnUpdate()
 {
     if (m_EvadeMode == DRASTIC_EVADE_NUDGE)
     {
-        // Strict timer < duration on the unrounded x87 sum.
         double const timer = (double)m_DeltaTime + (double)m_Elapsed;
         m_Elapsed = (float)timer;
         IObjAffect* const affect = m_OwnerContext;
@@ -81,7 +76,6 @@ int CDrasticEvadeBehavior::OnUpdate()
 
     if (m_EvadeMode == DRASTIC_EVADE_REVERSE)
     {
-        // Same accumulate/compare; full reverse throttle while running, 0 when expired.
         double const timer = (double)m_DeltaTime + (double)m_Elapsed;
         m_Elapsed = (float)timer;
         ThrustManager* const thrust = &m_SysMgr->Thrust;

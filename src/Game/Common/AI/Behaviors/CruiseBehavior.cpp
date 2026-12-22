@@ -1,7 +1,6 @@
-// The Cruise behavior: engages the ship's cruise engine on engage and shuts it down on disengage.
+// A ship flies with its cruise engine.
 //
-// The class is declared in CruiseBehavior.h; it has no state of its own and calls
-// ThrustManager::EngageCruise.
+// Declared in CruiseBehavior.h.
 //
 // Retail: Common.dll, Common\Ai\BehaviorClasses.cpp, class CruiseBehavior.
 
@@ -14,13 +13,11 @@ CCruiseBehavior::CCruiseBehavior()
 {
 }
 
-// No cleanup of its own.
 // Retail: 0x062c7090
 CCruiseBehavior::~CCruiseBehavior()
 {
 }
 
-// CBehavior::BindContext only.
 // Retail: 0x062cf3e0
 bool CCruiseBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* sys)
 {
@@ -54,4 +51,3 @@ int CCruiseBehavior::Update()
     m_UpdateResult = (m_OwnerContext != nullptr) ? BEHAVIOR_UPDATE_RUNNING : BEHAVIOR_UPDATE_ABORTED;
     return m_UpdateResult;
 }
-

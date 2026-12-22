@@ -1,8 +1,4 @@
-// IBehaviorManager, the AI behavior control interface of a ship, with its notification queue
-// nodes, event records and score records, and the BehaviorTypes lookups and type ids.
-//
-// Implemented in AI/IBehaviorManager.cpp and AI/BehaviorTypes.cpp. SystemManager
-// (SystemManager.h) is its AI core.
+// IBehaviorManager, the AI of a ship: its behaviors, directives and events.
 //
 // Retail: Common.dll, class IBehaviorManager.
 
@@ -21,40 +17,26 @@ class PathfindManager;
 class CBehavior;
 COMMON_API CBehavior* __cdecl CreateBehavior(int typeID);  // retail: CREATE_BEHAVIOR
 
-// ============================================================================
-// IBehaviorManager — AI behavior control interface
-// ============================================================================
-
 class IBehaviorManager;
 class CBehavior;
 
 COMMON_API IBehaviorManager* __cdecl GetBehaviorManager(IObjRW* obj);
 
-// ----------------------------------------------------------------------------
-// QueuedNotification — an entry of IBehaviorManager's notification / delayed-callback queue.
-//
-// Only a duration > 0.0f queues an entry; a duration <= 0 acts at once. An entry therefore starts
-// with a positive Timer; UpdateNotificationQueue counts it down by dt every tick, and when it
-// runs out the op Mode names is entered again with duration 0, which is the immediate path.
-// ----------------------------------------------------------------------------
+// An action that waits for its timer. An action without a delay runs at once and is not queued.
 
-// Which delayed op a QueuedNotification re-enters when its timer runs out; each op tags
-// the entries it queues with its own value.
 enum NotificationMode : unsigned
 {
-    NOTIFICATION_MODE_QUEUE = 0,   // QueueNotification: fan the code out to the target's followers
-    NOTIFICATION_MODE_INSERT = 1,  // InsertNotification: act on the target's own manager
+    NOTIFICATION_MODE_QUEUE = 0,   // send to the followers of the target
+    NOTIFICATION_MODE_INSERT = 1,  // only for the target
 };
 
-// The formation notification code QueueNotification and InsertNotification carry from a
-// formation leader's ship (or its behaviors) to the followers' managers, and what
-// InsertNotification's immediate path does with it.
+// What a leader tells its followers.
 enum FormationNotification : unsigned
 {
-    FORMATION_NOTIFY_UPDATE_FORMATION = 0,  // a follower in Formation updates it, then as CLEAR_ATTACK
-    FORMATION_NOTIFY_CLEAR_ATTACK = 1,      // FormationLeaderState::m_ForceAttackFormation = 0
-    FORMATION_NOTIFY_SET_ATTACK = 2,        // FormationLeaderState::m_ForceAttackFormation = 1
-    FORMATION_NOTIFY_RELAY_CLEAR = 3,       // CLEAR_ATTACK queued again to the receiver's own followers
+    FORMATION_NOTIFY_UPDATE_FORMATION = 0,  // a follower updates its formation, then as CLEAR_ATTACK
+    FORMATION_NOTIFY_CLEAR_ATTACK = 1,      // ends the forced attack formation
+    FORMATION_NOTIFY_SET_ATTACK = 2,        // starts the forced attack formation
+    FORMATION_NOTIFY_RELAY_CLEAR = 3,       // CLEAR_ATTACK for the receiver's own followers
 };
 
 struct QueuedNotification
@@ -62,136 +44,109 @@ struct QueuedNotification
     NotificationMode Mode;
     BaseWatcher QueueTarget;
     BaseWatcher InsertTarget;
-    FormationNotification Notification; // forwarded unchanged to the op Mode names
-    float Timer;                  // countdown; <= 0.0f fires Mode's op and retires the entry
+    FormationNotification Notification;
+    float Timer;                  // in seconds
 };
 
-// All registered behavior types, from BEHAVIOR_NULL through BEHAVIOR_DELAY.
 int const BEHAVIOR_REGISTRY_SIZE = STATE_GRAPH_BEHAVIORS;
 
-// One entry of IBehaviorManager's behavior-scoring table m_BehaviorScores (21 entries), which
-// UpdateBehaviorTick's re-evaluation fills. Weight is the candidate's transition weight for this
-// tick (see ScoreCandidateBehaviors), BehaviorIndex the m_BehaviorDispatchTable index that
-// produced it.
+// A candidate for the next behavior.
 struct BehaviorScore
 {
     float Weight;
     int BehaviorIndex;
 };
 
-// The argument of IBehaviorManager::OnEvent: EventType selects the case and Data points to the
-// case's payload. OnEvent hands the whole block unchanged to the current behavior's OnEvent.
+// An event for the AI. Data belongs to EventType.
 struct BehaviorManagerEvent
 {
-    // The values of Type, from IBehaviorManager::OnEvent's cases and the producers' payloads.
     enum Type
     {
-        EVENT_DAMAGE_TAKEN = 0,       // BehaviorDamageEvent: the server's Apply*Entry handlers
-        EVENT_MUNITION_HIT = 1,       // MunitionImpact, EqObj::MunitionHit; OnEvent ignores it
-        EVENT_SET_MANEUVER = 2,       // XSetManeuver: completes a directive whose target is its Flag
-        EVENT_OBJECT_LEFT_SYSTEM = 3,  // BehaviorLeftSystemEvent: StarSystem::remove_object
+        EVENT_DAMAGE_TAKEN = 0,       // BehaviorDamageEvent
+        EVENT_MUNITION_HIT = 1,       // MunitionImpact, ignored
+        EVENT_SET_MANEUVER = 2,       // XSetManeuver
+        EVENT_OBJECT_LEFT_SYSTEM = 3,  // BehaviorLeftSystemEvent
         EVENT_TRADELANE = 4,         // BehaviorTradelaneEvent
-        EVENT_DOCK_REQUEST = 5,       // BehaviorDockRequestEvent: pub::SpaceObj::Dock
-        EVENT_MISSILE_LAUNCHED = 6,   // BehaviorMissileLaunchedEvent: appended to the system manager's timer list
-        EVENT_OBJECT_DYING = 7,       // {object id}, sent when its death fuse is lit: the owner itself resets to its default behavior, a formation leader is suppressed
+        EVENT_DOCK_REQUEST = 5,       // BehaviorDockRequestEvent
+        EVENT_MISSILE_LAUNCHED = 6,   // BehaviorMissileLaunchedEvent
+        EVENT_OBJECT_DYING = 7,       // the object id; a dead leader is ignored from then on
     };
     int EventType;
-    void* Data;        // per-case payload
+    void* Data;
 };
 
-// Followers receive their leader's lane entry, exit request and departure.
+// What the leader of a formation does in a trade lane.
 struct BehaviorTradelaneEvent
 {
     unsigned char EnteringLane;
-    unsigned char ExitRequested;  // leave with the leader before the next ring
-    unsigned char MidLane;        // join immediately instead of docking
-    float SpawnOffset;  // metres from the first ring for a formation spawned in transit
-    // Always 0 (the Server sites, CShip::RequestExitTradelane, the client's two builders); no
-    // reader.
+    unsigned char ExitRequested;  // leave the lane with the leader
+    unsigned char MidLane;        // join between two rings, without docking
+    float SpawnOffset;  // in metres from the first ring
+    // Always 0.
     unsigned int Field_0x08;
     unsigned int ShipID;
     unsigned int EntranceID;
-    unsigned int ExitID;  // on entry, the adjacent ring that sets the direction
+    unsigned int ExitID;  // the ring after EntranceID, which gives the direction
 };
 
-// The EVENT_DAMAGE_TAKEN payload of IBehaviorManager::OnEvent ("this object took damage");
-// SystemManagerTimerTable::AccumulateTimerLevel reads ObjID, Cause and Damage. Built by
-// Server.dll's EqObj::ApplyRootEntry, ApplyEquipEntry, ApplyGroupEntry and ApplyPowerEntry as
-// nine dwords copied from the damage controller event record.
+// The object has taken damage.
 struct BehaviorDamageEvent
 {
     unsigned int SystemID;
-    unsigned int InflictorID;         // from the DamageList
-    unsigned int ObjID;               // the damaged object's GetID()
+    unsigned int InflictorID;
+    unsigned int ObjID;               // the damaged object
     EquipType DamagedEquipType;
     Archetype::CollisionGroup::GroupType CollisionGroupType;
-    int Cause;                        // from the DamageList
-    float Damage;                     // hit points before - after
+    int Cause;                        // a DamageCause
+    float Damage;                     // in hit points
     float RelativeDamage;
     float RelativeHealth;
 };
 
-// The EVENT_OBJECT_LEFT_SYSTEM payload of IBehaviorManager::OnEvent ("a ship left the
-// system"). OnEvent compares ShipID with the own and the leader's id, tests GateType against
-// OBJ_JUMP_GATE | OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE and passes GateID to SetLeaderExitGateID;
-// CDockBehavior's OnEvent reads ShipID. Built by Server.dll's StarSystem (dock id, the dock's
-// type, ship id), CSrvGameObject (0, 0, ship id) and by Freelancer.exe for the player's jump
-// (gate id, the gate's type, ship id).
+// A ship has left the system, or was removed.
 struct BehaviorLeftSystemEvent
 {
-    unsigned int GateID;    // the dock / gate the ship left through, 0 if none
-    unsigned int GateType;  // its GetType() object-type bits
-    unsigned int ShipID;    // the ship that left
+    unsigned int GateID;    // 0 for none
+    unsigned int GateType;  // the OBJ_ type
+    unsigned int ShipID;
 };
 
-// The EVENT_DOCK_REQUEST payload of IBehaviorManager::OnEvent. OnEvent compares ShipID with the
-// current leader's id, tests TargetType against OBJ_DOCKING_RING | OBJ_STATION and passes
-// TargetID and HasPort to SetLeaderDockTargetID. Built by Server.dll's pub::SpaceObj::Dock.
+// A ship has asked to dock.
 struct BehaviorDockRequestEvent
 {
-    unsigned int TargetID;    // the dock target
-    unsigned int TargetType;  // the target's GetType() object-type bits
-    unsigned int ShipID;      // the docking ship
-    unsigned char HasPort;   // a dock port was named (dock_port != -1)
+    unsigned int TargetID;
+    unsigned int TargetType;  // the OBJ_ type
+    unsigned int ShipID;
+    unsigned char HasPort;   // whether the request names a dock
 };
 
-// The EVENT_MISSILE_LAUNCHED payload of IBehaviorManager::OnEvent (a guided missile was fired
-// at this ship), handed to SystemManagerTimerTable::AppendTimerListEntry, which looks the
-// missile up by MissileID. Built by Server.dll's StarSystem::CreateGuided.
+// A guided missile was fired at this ship.
 struct BehaviorMissileLaunchedEvent
 {
-    unsigned int OwnerID;    // the ship that fired it
+    unsigned int OwnerID;    // the ship that has fired
     unsigned int MissileID;
 };
 
-// The bits of IBehaviorManager::m_CombatAIFlags.
 enum CombatAIFlags
 {
-    // Run the NPC targeting and fire-control tick; set by the ctor, cleared for the player and
-    // for solars.
+    // Off for players and solars.
     COMBAT_AI_FLAG_TARGETING = 0x1,
 };
 
-// What UpdateBehaviorTick found the player's running Dock or Formation behavior heading for;
-// GetDockingPort reports a port only for DOCKING_PORT_STATUS_DOCK.
+// What the ship of the player docks with.
 enum DockingPortStatus
 {
     DOCKING_PORT_STATUS_NONE = 0,
-    DOCKING_PORT_STATUS_DOCK = 1,       // a dock target that is not a tradelane ring
-    DOCKING_PORT_STATUS_TRADELANE = 2,  // a tradelane ring
+    DOCKING_PORT_STATUS_DOCK = 1,       // not a trade lane ring
+    DOCKING_PORT_STATUS_TRADELANE = 2,
 };
 
-// Only the 41 methods marked COMMON_API are exported (no constructor, destructor or
-// operator=), so the class itself carries no export macro.
 class IBehaviorManager
 {
 public:
-    // Not exported. The constructor takes the owning object (CEqObj::CreateBehaviorInterface
-    // passes it); there is no default constructor.
     explicit IBehaviorManager(IObjRW* owner);
     ~IBehaviorManager();
 
-    // Exported methods (41 exports)
     COMMON_API bool AllowHeadTracking();  // retail: allow_head_tracking
     COMMON_API bool CancelBehavior(CancelRequestType request);  // retail: cancel_behavior
     COMMON_API bool EnableAllManeuvers();  // retail: enable_all_maneuvers
@@ -208,7 +163,6 @@ public:
     // retail: get_personality
     COMMON_API void GetPersonality(pub::AI::Personality& outPersonality);
     COMMON_API pub::AI::ScanResponse GetScanResponse();  // retail: get_scan_response
-    // Returns a const Vector by value.
     COMMON_API const Vector GetShipUpDirection();  // retail: get_ship_up_direction
     COMMON_API IStateGraph const* GetStateGraph();  // retail: get_state_graph
     COMMON_API SystemManager* GetSys();  // retail: get_sys
@@ -216,7 +170,6 @@ public:
     COMMON_API bool LockManeuvers(bool lock);  // retail: lock_maneuvers
     COMMON_API void RefreshStateGraph();  // retail: refresh_state_graph
     COMMON_API void ResetCurrentBehaviorDirection();  // retail: reset_current_behavior_direction
-    // Nested in the class.
     enum IBehaviorCameraMode
     {
         CAMERA_MODE_NORMAL = 0,
@@ -231,9 +184,7 @@ public:
     // retail: set_directive_callback
     COMMON_API void SetDirectiveCallback(pub::AI::CDirectiveCallback* callback);
 
-    // Unlike SetDirectiveCallback, which stops at the first match, this clears every matching
-    // slot of m_DirectiveCallbacks. CLaunchAction's destructor calls it to unregister itself
-    // before it is freed, so no slot can later dispatch into freed memory.
+    // Removes callback from all slots. An object calls this before it is deleted.
     void ClearDirectiveCallback(pub::AI::CDirectiveCallback* callback);
     // retail: set_directive_priority
     COMMON_API pub::AI::OpRtype SetDirectivePriority(pub::AI::DirectivePriority priority);
@@ -242,11 +193,9 @@ public:
     COMMON_API void SetShipUpDirection(Vector const& dir);  // retail: set_ship_up_direction
     COMMON_API void SetStateGraph(int graphID, bool force);  // retail: set_state_graph
     COMMON_API void SetTurnSensitivity(float sensitivity);  // retail: set_turn_sensitivity
-    // Not exported: the value SetTurnSensitivity stores, 1.0 - clamp(sensitivity, 0, 0.9),
-    // not the raw sensitivity.
+    // 1 - sensitivity, with sensitivity limited to 0 to 0.9.
     float GetTurnSensitivityFactor() const;
-    // Not exported: the owner object, the object m_OwnerWatcher watches, or null when nothing
-    // is watched. It is re-read before every use, so nothing is cached.
+    // Null if the owner is gone. Do not keep the pointer.
     IObjRW* OwnerObject() const { return ObjRwFromWatchable(m_OwnerWatcher.Target()); }
     COMMON_API void SetUserTurningInputState(bool state);  // retail: set_user_turning_input_state
     COMMON_API void SubmitCameraUp(Vector const& up);  // retail: submit_camera_up
@@ -269,105 +218,66 @@ public:
     COMMON_API void UpdateCurrentBehaviorThrottle(float throttle);
     COMMON_API void UpdateLevelCamera(bool enable);  // retail: update_level_camera
 
-    // Notification / delayed-callback queue (not exported). QueueNotification and
-    // InsertNotification are the two delayed ops an entry's Mode selects.
+    // duration is the delay in seconds.
     void UpdateNotificationQueue(float dt);
     void QueueNotification(IObjRW* target, FormationNotification notification, float duration);
     void InsertNotification(IObjRW* target, FormationNotification notification, float duration);
 
-    // Not exported: the per-tick method -- transition dispatch, docking-target probe, 21-entry
-    // re-evaluation and weighted pick, and the m_DirectiveCallbacks[] fan-out.
     void UpdateBehaviorTick(float dt);
 
-    // The behavior-transition primitive. Deactivates the outgoing m_BehaviorDispatchTable entry
-    // (OnDisengage), activates the incoming one (OnEngage) and, when directiveArg is non-null,
-    // first offers it to the incoming behavior through OnApplyDirective, whose result becomes
-    // this method's return value. Returns false without transitioning when the owner is the
-    // player and the requested behavior is either masked out by m_ManeuverMask or blocked by
-    // m_LockManeuversByte; returns true immediately when the requested index is already current
-    // and force is clear.
+    // directiveArg is given to the new behavior, and the result is whether it accepts. force
+    // restarts the current behavior. False if a player may not use the behavior.
     bool SetCurrentBehavior(int newIndex, bool force, pub::AI::CBaseOp const* directiveArg);
 
-    // The m_DirectiveCallbacks fan-out that reports a finished directive.
     void NotifyDirectiveCallbacks();
 
-    // Called from 15 sites across the behaviors: the behavior reports which behavior index
-    // finished (completedBehavior) and the result (directiveResult) that
-    // NotifyDirectiveCallbacks later hands to every CDirectiveCallback.
+    // A behavior reports that it has ended. The callbacks hear of it in the next update.
     void SetDirectiveResult(int completedBehavior, pub::AI::DirectiveResult directiveResult);
 
-    // Not exported. While m_LevelCameraFlag is set and apply is true: when the owner's forward
-    // axis (column 2 of GetTransform) has |y| < 0.707f, m_LevelCameraFlag is dropped for the
-    // ThrustManager's CheckSteeringGate query and, when that passes, m_ShipUpDirection =
-    // (0, 1, 0); m_LevelCameraFlag is then set again.
+    // With a level camera, makes up the y axis again if the ship is not too steep.
     void RelevelShipUpDirection(bool apply);
 
-    // With a content callback: forwards to its
-    // RequestFleeDestination with all six arguments. Without one: IsPlayer on the own iface
-    // for effect, then false.
+    // False without a content callback.
     bool RequestFleeDestination(Uint objectID, pub::AI::CContentCallback::FleeReason reason,
                                 pub::AI::CContentCallback::FleeDestinationType& outType,
                                 Vector& outPosition, Uint& outParam, float& outRadius);
 
-    // Only while the attack state is not ATTACK_STATE_ENGAGED and Follow is current: with a
-    // content callback, its FollowEvent with all four arguments and true; without one, IsPlayer
-    // on the own iface for effect. False otherwise.
+    // Only for a following ship out of combat. False if nothing was reported.
     bool NotifyFollowEvent(Uint objectID1, Uint objectID2,
                            pub::AI::CContentCallback::FollowStatusType status, float distance);
 
-    // NotifyFollowEvent's twin for Goto and Dock, through TetherObjectEvent.
+    // The same for Goto and Dock.
     bool NotifyTetherEvent(Uint objectID1, Uint objectID2,
                            pub::AI::CContentCallback::TetherStatusType status, Vector const& position);
 
-    // The lead-event sibling of NotifyFollowEvent: only while the attack state is not
-    // ATTACK_STATE_ENGAGED and Guide is current; with a content callback, its LeadObjectEvent
-    // with the five arguments and true; without one, IsPlayer on the own iface for effect and
-    // false.
+    // The same for Guide.
     bool NotifyGuideEvent(unsigned selfID, unsigned watchedID, int eventCode, float clearance,
                           Vector const* point);
 
-    // Passes the owner's database to every behavior, the system manager and the pathfinder.
-    // CEqObj disconnects by passing null.
+    // Null disconnects.
     void ConnectObjectDB(IObjDB* objectDB);
 
-    // The class's only virtual (no virtual destructor), so the vptr comes first. Not exported:
-    // Server.dll calls it through the vptr.
-    // event->EventType selects one of eight cases; event->Data is the per-case payload (the
-    // Behavior*Event records above). Types above 7, and any event while m_CurrentBehaviorIndex
-    // == BEHAVIOR_NONE, are ignored.
     virtual void OnEvent(BehaviorManagerEvent const* event);
 
 private:
-    // The steps of UpdateBehaviorTick, in the order the tick runs them.
-    // The attack-override timer, fire control on the current target and the in-sights report.
+    // The steps of UpdateBehaviorTick, in this order.
     void UpdateTargeting(float dt);
-    // Reports the target to the content callback once it is in sights.
     void ReportTargetInSights(IObjRW* target);
-    // Re-dispatches a nonzero m_LastCommandedDirection to the current behavior.
     void ReapplyCommandedDirection();
-    // Stores and reports a change of the scan state to the content callback.
     void ReportScanState();
-    // Advances m_ReevaluateTimer, m_BehaviorDeltaTime and m_ElapsedTime by dt; returns whether
-    // the reevaluation timer wrapped.
+    // Whether it is time to choose a behavior again.
     bool AdvanceBehaviorTimers(float dt);
-    // Cancels the directive, switches to the default behavior and reports the pending result to
-    // the directive callbacks.
+    // Also switches to the default behavior.
     void CompleteDirective();
-    // The player's ship: abandons a finished behavior and sets the user-steering and docking
-    // port state from the running behavior.
+    // Only for the ship of the player.
     void UpdatePlayerControlState(int behaviorStatus);
-    // The docking target of the formation leader, or null.
+    // Null for none.
     IObjRW* FindLeaderDockTarget();
-    // True when the target is within 1000 units of the owner.
     bool IsWithinDockProbeRange(IObjRW* target);
-    // Scores the candidates and switches to the chosen behavior.
     void ReevaluateBehavior();
-    // Fills m_BehaviorScores and returns the number of eligible candidates.
+    // Fills m_BehaviorScores and returns their number.
     int ScoreCandidateBehaviors(int& preferredBehavior);
-    // The weighted random pick over the first scoreCount scores.
     int DrawWeightedBehavior(int scoreCount);
-    // Hands the accumulated delta time to the current behavior when due, then its end-of-tick
-    // call.
     void TickCurrentBehavior(bool reevaluate);
 
 public:
@@ -384,102 +294,65 @@ public:
 private:
     IStateGraph* m_StateGraph;
     SystemManager* m_Sys;
-    // The owned PathfindManager: the constructor allocates it, the destructor deletes it,
-    // UpdateBehaviorTick ticks it, and Server.dll's pub::AI::SubmitState calls its user-zone
-    // exports through this member.
+    // Owned.
     PathfindManager* m_Pathfind;
-    // The behavior-scoring scratch table of the re-evaluation, rewritten each pass;
-    // ScoreCandidateBehaviors returns the count.
     BehaviorScore m_BehaviorScores[BEHAVIOR_REGISTRY_SIZE];
     unsigned m_ManeuverMask;
     unsigned char m_LockManeuversByte;
     int m_CurrentBehaviorIndex;
-    IDirectiveInfo m_DirectiveStorage;    // an IDirectiveInfo copy
-    // Timer trio of UpdateBehaviorTick's dispatch: m_ReevaluateTimer accumulates dt and wraps
-    // through fmod once it reaches 3.0f (>=, unlike m_AttackOverrideTimer's strict >), and is
-    // reset to 0 whenever Idle is current. m_BehaviorDeltaTime and m_ElapsedTime accumulate dt;
-    // the dispatch tail also reads and resets m_BehaviorDeltaTime.
+    IDirectiveInfo m_DirectiveStorage;
+    // In seconds. Every 3 seconds the behavior is chosen again.
     float m_ReevaluateTimer;
     float m_BehaviorDeltaTime;
     unsigned char m_BehaviorDirty;
     float m_ElapsedTime;
-    // Timer pair gating UpdateBehaviorTick's periodic UpdateAttackTargetOverride: the timer
-    // accumulates dt; once past m_AttackOverridePeriod it is wrapped through fmod and the
-    // targeting's UpdateAttackTargetOverride runs. Only the constructor writes
-    // m_AttackOverridePeriod (1.0f).
+    // In seconds.
     float m_AttackOverrideTimer;
     float m_AttackOverridePeriod;
-    // The id of the last target reported through m_ContentCbPtr->ShipInSightsEvent.
-    // ReportTargetInSights compares the current target's GetID() against it, stores and
-    // reports on change, and zeroes it whenever the in-sights test fails. The constructor
-    // zeroes it.
+    // 0 for none.
     unsigned int m_InSightsTargetID;
-    // The object database the owner is connected to. The constructor zeroes it; only
-    // ConnectObjectDB writes it, which CEqObj's Connect / Disconnect / CreateBehaviorInterface
-    // call with the owner's object database (or 0 on disconnect).
     IObjDB* m_ObjectDB;
-    // Watches the owning object. The constructor binds it; its destructor unlinks this manager
-    // from the owner's chain.
     BaseWatcher m_OwnerWatcher;
-    // Recomputed every tick by ReportScanState as attack state ATTACK_STATE_COMBAT_OVER, Goto
-    // current, and no directive or a DIR_PRI_LOW one; only when that differs from the stored
-    // byte is it stored and reported through m_ContentCbPtr->ScanStateChange.
+    // Whether the ship can scan others: it flies somewhere, is out of combat and has no important
+    // directive.
     unsigned char m_ScanState;
     unsigned char m_LevelCameraFlag;
     static int const DIRECTIVE_CALLBACK_CAPACITY = 5;
     pub::AI::CDirectiveCallback* m_DirectiveCallbacks[DIRECTIVE_CALLBACK_CAPACITY];
     pub::AI::CContentCallback* m_ContentCbPtr;
     unsigned m_ContentCbCreationType;
-    // The directive result NotifyDirectiveCallbacks hands to every registered
-    // m_DirectiveCallbacks[] entry (m_PendingCompletedBehavior is the callback's first
-    // parameter). Written by SetDirectiveResult, by the constructor, by OnEvent and by
-    // UpdateBehaviorTick.
-    // m_PendingCompletedBehavior holds the finished behavior index, the current directive's
-    // BehaviorID, or BEHAVIOR_NONE (the reset the tick leaves).
+    // BEHAVIOR_NONE if nothing has to be reported.
     pub::AI::DirectiveResult m_PendingDirectiveResult;
     int m_PendingCompletedBehavior;
     unsigned m_DefaultBehaviorIndex;
-    // Last direction vector passed to UpdateCurrentBehaviorDirection (or zeroed by
-    // ResetCurrentBehaviorDirection).
     Vector m_LastCommandedDirection;
     Vector m_ShipUpDirection;
     Vector m_CameraUp;
     unsigned char m_UserTurningInputState;
     IBehaviorCameraMode m_CameraLevelStatus;
-    // The notifications waiting for their timer, in the order they were queued. A list, so that
-    // an entry can queue or remove others while it runs.
+    // A list, because an action can add or remove others while it runs.
     std::list<QueuedNotification> m_NotificationQueue;
     float m_TurnSensitivity;
     bool m_AllowUserSteering;
     unsigned char m_DockingPortFlag;
     DockingPortStatus m_DockingPortStatus;
-    // Nonzero skips UpdateBehaviorTick. The constructor zeroes it; OnEvent's EVENT_OBJECT_DYING
-    // sets 1 when the event names the ship itself.
+    // The ship is dying, so its AI is off.
     unsigned char m_TickSuppressedFlag;
-    // The behavior dispatch table, indexed by m_CurrentBehaviorIndex: one entry per
-    // BehaviorTypeID, matching the state graph's 21x21 transition matrix. The constructor
-    // fills all 21.
+    // One for each BehaviorTypeID, owned.
     CBehavior* m_BehaviorDispatchTable[BEHAVIOR_REGISTRY_SIZE];
-    unsigned char m_CombatAIFlags;        // CombatAIFlags bits
+    unsigned char m_CombatAIFlags;
 };
 
-// ============================================================================
-// BehaviorTypes — static lookup table for behavior IDs/names
-// ============================================================================
-
-// Free functions in a namespace.
 namespace BehaviorTypes
 {
     COMMON_API int __cdecl GetBehaviorID(char const* name);  // retail: get_behavior_id
     COMMON_API char const* __cdecl GetBehaviorName(int id);  // retail: get_behavior_name
 }
 
-// The behavior type ids BehaviorTypes::GetBehaviorID / GetBehaviorName, IObjInspect's
-// GetBehaviorID and pub::AI::GetBehaviorID deal in: the order of the behavior registry (the
-// TBehaviorTypeDesc statics of BehaviorTypes.cpp).
+// The numbers are also the rows and columns of a state graph.
 enum BehaviorTypeID
 {
-    BEHAVIOR_NONE = -1,  // "BEHAVIOR_ID_NONE": no current behavior, or an unknown name
+    BEHAVIOR_NONE = -1,  // "BEHAVIOR_ID_NONE", no behavior or an unknown name
     BEHAVIOR_NULL = 0,
     BEHAVIOR_BUZZ = 1,
     BEHAVIOR_GOTO = 2,

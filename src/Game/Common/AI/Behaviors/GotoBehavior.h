@@ -1,7 +1,4 @@
-// CGotoBehavior: the AI behavior that flies to a point, and the base of CFreeFlightBehavior.
-//
-// Holds a CMoveIdea, a CFaceIdea, a CSplineMoveIdea, a ProximityWatcher and a
-// CDirectiveGotoOp.
+// A ship flies to a point, to an object or along a spline.
 //
 // Retail: Common.dll, Common\Ai\BehaviorClasses.cpp, class GotoBehavior.
 
@@ -21,7 +18,6 @@
 class CGotoBehavior : public CBehavior  // retail: GotoBehavior
 {
 public:
-    // The argument is the behavior type id (2, "Goto").
     CGotoBehavior();
     ~CGotoBehavior() override;
 
@@ -33,78 +29,54 @@ protected:
     CFaceIdea m_Face;
     CSplineMoveIdea m_SplineMove;
 
-    // The steering triple SetDirection writes: -dir.y and -dir.x scaled by 1/turn sensitivity
-    // and clamped to [-1, 1], then -dir.z. Zeroed by ctor.
+    // The input of the player around the axes of the ship, x and y from -1 to 1.
     Vector m_SteerAxis;
-    // A throttle. SetThrottle stores its argument here and SetCruise / OnEngage copy
-    // m_MaxThrottle into it. Zeroed by ctor.
+    // From 0 to 1.
     float m_UserThrottle;
-    // SetCruise() state (CFreeFlightBehavior::OnEngage: the owner's IsCruiseActive); the player
-    // cruises only while set.
     bool m_UserCruise;
-    // Ctor true. EngageEngine() state; a player goto with it clear switches the engine off.
     bool m_UserEngineOn;
-    // SetDirection() set path: Update faces m_SteerAxis and moves along the own heading.
+    // The player steers by m_SteerAxis.
     bool m_SteerAxisSet;
-    // BrakeReverse() state (CFreeFlightBehavior::OnEngage: owner throttle < 0); a player goto
-    // then reverses.
+    // The ship of a player flies backwards.
     bool m_BrakeReverse;
-    // GOTO_KIND_NONE from the ctor; OnApplyDirective mirrors m_GotoOp.GotoKind into it.
+    // A GotoKind.
     int m_GotoKind;
-    // Lead point. OnApplyDirective's spline case copies m_Spline.P2 here; Update mirrors other
-    // points into it.
+    // The zones of m_ProxWatcher are measured to this point.
     Vector m_ActiveTargetPos;
-    // The goto destination point. OnApplyDirective's GOTO_KIND_POINT case copies
-    // m_GotoOp.Destination here; CFreeFlightBehavior::OnEngage sets all three to 1e6f.
-    // The ctor zeroes them.
+    // For GOTO_KIND_POINT.
     Vector m_Destination;
-    BaseWatcher m_DestinationWatcher;      // Zeroed by ctor; the destructor unwatches it.
-    ICRSplineSegment m_Spline;    // The curve GOTO_KIND_SPLINE flies.
-    float m_ArrivalRange;             // Ctor 200.0f.
-    float m_MaxThrottle;                // Ctor 1.0f.
-    // Update: (clearance > s_GotoCruiseMinClearance), taken once per goto; the cruise wish
-    // when not forced.
+    BaseWatcher m_DestinationWatcher;      // for GOTO_KIND_OBJECT
+    ICRSplineSegment m_Spline;    // for GOTO_KIND_SPLINE
+    float m_ArrivalRange;             // in metres
+    float m_MaxThrottle;                // from 0 to 1, for the MaxSpeed of the directive
     bool m_FarEnoughToCruise;
-    // Ctor/OnEngage true: Update takes the cruise-range test once, then clears it.
+    // The distance is not tested yet.
     bool m_CruiseRangePending;
-    bool m_FlyThrough;          // Zeroed by ctor. OnApplyDirective: m_GotoOp.FlyThrough.
-    // m_Move runs in cruise mode; Update switches the CMoveIdea mode when the cruise wish
-    // differs.
+    bool m_FlyThrough;          // does not stop at the destination
     bool m_Cruising;
-    bool m_GotoCruise;     // Zeroed by ctor; m_GotoOp.GotoCruise, forces cruise on.
-    bool m_GotoNoCruise;   // Zeroed by ctor; m_GotoOp.GotoNoCruise, forces cruise off.
-    // Ctor/OnEngage true; CDockBehavior clears it on its pilot. While clear the face counts as
-    // done.
+    bool m_GotoCruise;     // always with the cruise engine
+    bool m_GotoNoCruise;   // never with the cruise engine
+    // A player's ship must also point at the destination.
     bool m_WaitForFace;
 
-    // The same proximity watcher CDockBehavior embeds. Its zone flags gate arrival
-    // (PROX_ZONE_NEAR).
+    // The tether object. The goto does not end before it is near.
     ProximityWatcher m_ProxWatcher;
     pub::AI::CDirectiveGotoOp m_GotoOp;
 
 public:
-    // ------------------------------------------------------------------
-    // Methods
-    // ------------------------------------------------------------------
 
-    // Returns the update result (BEHAVIOR_UPDATE_RUNNING, _FINISHED or _ABORTED), also stored
-    // in m_UpdateResult. See GotoBehavior.cpp.
     int Update();
 
-    // IBehaviorManager::UpdateBehaviorTick calls this each tick.
     int OnUpdate() override { return Update(); }
 
-    // ---- Overrides (bodies in GotoBehavior.cpp).
     bool SetContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* sys) override;
     void OnEngage() override;
     void OnDisengage() override;
     int OnEvaluateReadiness(float elapsedTime) override;
     EvaluateResult Evaluate(unsigned int context) override;
-    // Applies a pub::AI::CDirectiveGotoOp (copied into m_GotoOp) and dispatches on its
-    // GotoKind.
+    // Takes a CDirectiveGotoOp.
     bool OnApplyDirective(pub::AI::CBaseOp const* directiveOp) override;
-    // Not virtual: copies m_GotoOp to *out and returns whether
-    // BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED is set. Only CFleeBehavior::Perform calls it.
+    // False if there is no directive.
     bool CopyGotoOp(pub::AI::CDirectiveGotoOp* out) const;
     bool AllowUserSteering() override { return true; }
     void SetDirection(Vector const& dir) override;
@@ -115,7 +87,7 @@ public:
     IObjRW const* GetTarget() override;
 
 private:
-    // ---- The steps of Update (GotoBehavior.cpp).
+    // The parts of Update.
     int RunTick();
     float ChooseThrottle(AITarget* self) const;
     int EndGoto(int result);

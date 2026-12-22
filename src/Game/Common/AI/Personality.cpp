@@ -1,7 +1,4 @@
-// The Personality use structs of the pub::AI interface with their default values.
-//
-// These are the records that scripts and the server hand to the AI. The declarations are in
-// Personality.h.
+// Default values of the settings in Personality.h.
 //
 // Retail: Common.dll, class pub::AI::Personality.
 
@@ -14,16 +11,11 @@
 // Constants local to this file.
 namespace
 {
-    // The default attack range (JobStruct's first attack preference and
-    // GetRangeThresholdValue's full range).
+    // In metres.
     constexpr float DEFAULT_ATTACK_RANGE = 5000.0f;
 } // namespace
 
 namespace pub { namespace AI {
-
-// ============================================================================
-// Personality nested structs
-// ============================================================================
 
 // Retail: 0x062da5b0
 Personality::EvadeDodgeUseStruct::EvadeDodgeUseStruct()
@@ -268,8 +260,6 @@ Personality::FormationUseStruct::FormationUseStruct()
 {
 }
 
-// The rest of AttackPreferences, WaitForLeaderTarget and ScanForCargo
-// start at zero.
 // Retail: 0x062da980
 Personality::JobStruct::JobStruct()
     : RangeThreshold(0)
@@ -299,11 +289,7 @@ Personality::JobStruct::JobStruct()
     AttackPreferences[1].ShipClass = ATTACK_CLASS_END;
 }
 
-// ============================================================================
-// Personality
-// ============================================================================
-
-// The "not set" seed the JobStruct constructor stores into JobStruct::ScanChance.
+// Stands for "not set".
 float const Personality::SCAN_CHANCE_DEFAULT = -1.0f;
 
 // Retail: 0x062daa30
@@ -341,12 +327,10 @@ float Personality::GetToughnessRatio(int toughness)
     }
 }
 
-// Range selectors 1 and 2 give two thirds and one third of the default range.
+// In metres.
 // Retail: 0x062a87e0
 float Personality::GetRangeThresholdValue()
 {
-    // DEFAULT_ATTACK_RANGE times the double 2/3 or 1/3, rounded to float on return. Nothing
-    // calls this function.
     double const base = DEFAULT_ATTACK_RANGE;
     if (JobParams.RangeThreshold == RANGE_THRESHOLD_TWO_THIRDS)
         return (float)(base * 0.66666666666666663);

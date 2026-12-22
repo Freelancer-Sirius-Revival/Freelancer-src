@@ -1,8 +1,6 @@
-// The FreeFlight behavior: a GotoBehavior with no real destination, flown along a steering axis
-// and throttle that are set from outside.
+// The player steers the ship.
 //
-// The class is declared in FreeFlightBehavior.h; only the constructor and a few slots
-// differ from GotoBehavior. Obstacle avoidance follows ThrustManager's auto-avoidance flag.
+// Declared in FreeFlightBehavior.h.
 //
 // Retail: Common.dll, Common\Ai\BehaviorClasses.cpp, class FreeFlightBehavior.
 
@@ -12,8 +10,7 @@
 // Constants local to this file.
 namespace
 {
-    // Each coordinate of the destination OnEngage sets, far enough that the goto never
-    // arrives.
+    // In metres. So far away that the goto never ends.
     constexpr float UNREACHABLE_COORDINATE = 1000000.0f;
 } // namespace
 
@@ -23,13 +20,11 @@ CFreeFlightBehavior::CFreeFlightBehavior()
 {
 }
 
-// Only the ~CGotoBehavior chain.
 // Retail: 0x062c6df0
 CFreeFlightBehavior::~CFreeFlightBehavior()
 {
 }
 
-// Use a distant destination to keep Goto running under the player's steering input.
 // Retail: 0x062c6ee0
 void CFreeFlightBehavior::OnEngage()
 {
@@ -40,7 +35,6 @@ void CFreeFlightBehavior::OnEngage()
     m_ArrivalRange = 0.0f;
     m_Move.SetArrivalRange(0.0f);
     m_Move.SetStopStyle(MOVE_STOP_FLY_THROUGH);
-    // Avoidance follows ThrustManager::AutoAvoidance.
     SystemManager* const sys = m_SysMgr;
     SetAvoidanceAllowed(sys->Thrust.AutoAvoidance, AVOIDANCE_OBSTACLE_NUDGE | AVOIDANCE_POINT);
     m_GotoKind = GOTO_KIND_POINT;
@@ -48,7 +42,6 @@ void CFreeFlightBehavior::OnEngage()
     m_SteerAxis = {0.0f, 0.0f, 0.0f};
     m_OwnerContext->GetThrottle(m_UserThrottle);
     m_OwnerContext->IsCruiseActive(m_UserCruise);
-    // Unordered keeps the throttle.
     if (m_UserThrottle < 0.0f)
     {
         m_UserThrottle = 1.0f;
@@ -61,7 +54,7 @@ void CFreeFlightBehavior::OnEngage()
     m_Destination = {UNREACHABLE_COORDINATE, UNREACHABLE_COORDINATE, UNREACHABLE_COORDINATE};
 }
 
-// Calls CBehavior::OnDisengage, bypassing CGotoBehavior::OnDisengage.
+// Skips CGotoBehavior::OnDisengage.
 // Retail: 0x062c6fc0
 void CFreeFlightBehavior::OnDisengage()
 {
@@ -75,7 +68,6 @@ EvaluateResult CFreeFlightBehavior::Evaluate(unsigned int context)
     return EVAL_AVAILABLE;
 }
 
-// The argument is unread; the op is not copied.
 // Retail: 0x062c6fd0
 bool CFreeFlightBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
 {

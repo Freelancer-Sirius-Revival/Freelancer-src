@@ -1,5 +1,4 @@
-// Intercept and clearance queries for the AI: intercept range and clearance, heading cones,
-// cached ranges and the shape-biased avoid direction.
+// Distances and directions between an AI ship and other objects.
 //
 // Retail: Common.dll.
 
@@ -16,21 +15,17 @@ using namespace CmnAiSteer;
 // Constants local to this file.
 namespace
 {
-    // A direction shorter than this is not normalised: it becomes zero.
+    // A shorter direction becomes zero.
     constexpr float MIN_DIRECTION_LENGTH = 0.01f;
-    // The corners of a box, in 3-bit order (X high, Z low).
     constexpr int BOX_CORNER_COUNT = 8;
-    // ComputeShapeBiasedAvoidDirection: an obstacle centre closer than this in local space
-    // answers the local +X axis.
+    // At a shorter distance the direction is the x axis of the ship.
     constexpr double AVOID_MIN_LOCAL_DISTANCE = 1e-5;
-    // An obstacle is flat (or tall) when its horizontal half-extent is more than this many
-    // times its height (or the reverse).
+    // An obstacle is flat or tall if one side is this many times longer than the other.
     constexpr double OBSTACLE_SHAPE_RATIO = 2.0;
-    // The factor on the local axis a flat or tall obstacle damps before renormalising.
+    // How much the direction along the long side counts.
     constexpr float OBSTACLE_AXIS_DAMPING = 0.3f;
-    // EstimateTurnCircleApproachCost: only a point beyond the minimum distance and inside
-    // max(radius * APPROACH_RANGE_RADII, APPROACH_MIN_RANGE) costs anything, and only for a
-    // turn radius above the minimum.
+    // For EstimateTurnCircleApproachCost. Only a point between the minimum and max(radius *
+    // APPROACH_RANGE_RADII, APPROACH_MIN_RANGE) can have a result below 1.
     constexpr float APPROACH_MIN_DISTANCE = 0.01f;
     constexpr float APPROACH_RANGE_RADII = 5.0f;
     constexpr double APPROACH_MIN_RANGE = 100.0;
@@ -39,10 +34,7 @@ namespace
 
 namespace
 {
-    // Shared body of IsWithinInterceptRange / GetInterceptClearance when both objects'
-    // cached flags have OBJ_FIGHTER | OBJ_FREIGHTER:
-    // distance between cached positions minus the sum of the cached radii, clamped to
-    // >= 0, returned unrounded. Each RefreshPos is the record's guard, re-checks included.
+    // The distance between the two spheres, at least 0.
     double ComputeCachedRadialClearance(AITarget* elem, AITarget* target)
     {
         target->RefreshPos();
@@ -57,11 +49,9 @@ namespace
         double const dy = (double)elemPos.y - targetPos.y;
         double const dz = (double)elemPos.z - targetPos.z;
         double const distSq = (dz * dz + dy * dy) + dx * dx;
-        // 0x5f3759df fast length; the distance is the only rounding.
         float const dist = (float)InlineFastLength(distSq);
 
         elem->RefreshPos();
-        // Unrounded; NaN is kept.
         double const clearance = dist - ((double)elem->CachedRadius + targetRadius);
         if (clearance < 0.0)
             return 0.0;
@@ -69,14 +59,14 @@ namespace
     }
 } // namespace
 
-// Cast from the ship's surface to the target box. On a miss use the target's physical centre.
+// From the sphere of the ship to the box of the target, 0 inside of it. If the ray misses, the
+// distance to the centre of the target.
 // Retail: 0x062e4660
 double EstimateLeadInterceptDistance(AITarget* elem, IObjInspect const* targetIface)
 {
     AITarget* const self = elem;
     IObjInspect const* const target = targetIface;
 
-    // Bounding-box corner cache, guarded by CornersValid (set before the calls).
     if (self->CornersValid == 0)
     {
         self->CornersValid = 1;
@@ -91,7 +81,6 @@ double EstimateLeadInterceptDistance(AITarget* elem, IObjInspect const* targetIf
 
     Vector dir{ targetPos.x - elemPos.x, targetPos.y - elemPos.y, targetPos.z - elemPos.z };
 
-    // Normalise in place with the unrounded reciprocal.
     double const invLen = 1.0f / std::sqrt(((double)dir.z * dir.z +
                                             (double)dir.y * dir.y) +
                                            (double)dir.x * dir.x);
@@ -101,13 +90,10 @@ double EstimateLeadInterceptDistance(AITarget* elem, IObjInspect const* targetIf
 
     self->RefreshPos();
 
-    // The ray starts on Elem's bounding sphere, facing the target.
     float const radius = self->CachedRadius;
     Vector const offset{ dir.x * radius, dir.y * radius, dir.z * radius };
     Vector const rayOrigin{ elemPos.x + offset.x, elemPos.y + offset.y, elemPos.z + offset.z };
 
-    // De-interleaved into the {MinX, MaxX, MinY, MaxY, MinZ, MaxZ} layout
-    // RayTransformedBoxNearestHit takes.
     Vector boxMin;
     Vector boxMax;
     target->GetArchetypeExtents(boxMin, boxMax);
@@ -117,7 +103,6 @@ double EstimateLeadInterceptDistance(AITarget* elem, IObjInspect const* targetIf
     Vector hitPoint;
     if (!RayTransformedBoxNearestHit(rayOrigin, dir, target->GetTransform(), aabb, &hitPoint, &startsInside))
     {
-        // Miss: fast length of (centre - elemPos). The radius is fetched and never read.
         float unusedRadius;
         Vector centre;
         target->GetPhysicalRadius(unusedRadius, centre);
@@ -127,8 +112,6 @@ double EstimateLeadInterceptDistance(AITarget* elem, IObjInspect const* targetIf
         return InlineFastLength((dz * dz + dy * dy) + dx * dx);
     }
 
-    // Hit: 0.0f when the ray origin is already inside the box, else the
-    // fast length of (hitPoint - rayOrigin).
     double const dx = (double)hitPoint.x - rayOrigin.x;
     double const dy = (double)hitPoint.y - rayOrigin.y;
     double const dz = (double)hitPoint.z - rayOrigin.z;
@@ -138,23 +121,21 @@ double EstimateLeadInterceptDistance(AITarget* elem, IObjInspect const* targetIf
     return InlineFastLength(hitDistSq);
 }
 
-// Use radial clearance for fighter and freighter pairs, otherwise test the target box.
+// Between fighters and freighters the distance of the spheres counts, otherwise the box of the
+// target.
 // Retail: 0x062e4350
 bool IsWithinInterceptRange(AITarget* elem, AITarget* target, float threshold)
 {
-    // The target's flags are read only when elem's have OBJ_FIGHTER | OBJ_FREIGHTER.
     bool useRadii = false;
     if ((elem->GetFlags() & (OBJ_FIGHTER | OBJ_FREIGHTER)) != 0)
         useRadii = (target->GetFlags() & (OBJ_FIGHTER | OBJ_FREIGHTER)) != 0;
 
-    // Unrounded clearance; less or equal is in range, unordered is not.
     double const clearance = useRadii
         ? ComputeCachedRadialClearance(elem, target)
         : EstimateLeadInterceptDistance(elem, target->Iface);
     return clearance <= threshold;
 }
 
-// IsWithinInterceptRange minus the final threshold compare.
 // Retail: 0x062e4d00
 double GetInterceptClearance(AITarget* elem, AITarget* target)
 {
@@ -167,12 +148,8 @@ double GetInterceptClearance(AITarget* elem, AITarget* target)
         : EstimateLeadInterceptDistance(elem, target->Iface);
 }
 
-// The overload of
-// IsWithinInterceptRange for callers holding only the target's interface: the
-// target's flags, position and radius are fetched fresh every call (no cache byte),
-// and the direct path is also taken when the target's flags have any of
-// OBJ_MOON | OBJ_PLANET | OBJ_SUN | OBJ_WAYPOINT set, regardless of elem's own
-// OBJ_FIGHTER | OBJ_FREIGHTER bits.
+// Reads the target anew each time. For planets, suns and waypoints the distance of the spheres
+// counts, too.
 // Retail: 0x062e4500
 bool IsWithinInterceptRangeOfIface(AITarget* elem, IObjInspect const* targetIface, float threshold)
 {
@@ -184,11 +161,9 @@ bool IsWithinInterceptRangeOfIface(AITarget* elem, IObjInspect const* targetIfac
     bool const useRadii = (ownerIsFighterOrFreighter && (targetFlags & (OBJ_FIGHTER | OBJ_FREIGHTER)) != 0) ||
                           (targetFlags & (OBJ_MOON | OBJ_PLANET | OBJ_SUN | OBJ_WAYPOINT)) != 0;
 
-    // Unrounded from here to the final compare.
     double clearance;
     if (useRadii)
     {
-        // The zeroes only matter if the callee writes nothing.
         float targetRadius = 0.0f;
         Vector targetPos{};
         targetIface->GetPhysicalRadius(targetRadius, targetPos);
@@ -202,10 +177,8 @@ bool IsWithinInterceptRangeOfIface(AITarget* elem, IObjInspect const* targetIfac
         double const distSq = (dz * dz + dy * dy) + dx * dx;
         float const dist = (float)InlineFastLength(distSq);
 
-        // Elem's guard is re-checked here.
         elem->RefreshPos();
 
-        // NaN is kept.
         clearance = dist - ((double)elem->CachedRadius + targetRadius);
         if (clearance < 0.0)
             clearance = 0.0;
@@ -215,13 +188,9 @@ bool IsWithinInterceptRangeOfIface(AITarget* elem, IObjInspect const* targetIfac
         clearance = EstimateLeadInterceptDistance(elem, targetIface);
     }
 
-    // Less or equal is in range, unordered is not.
     return clearance <= threshold;
 }
 
-// IsWithinInterceptRangeOfIface
-// minus the final compare: the direct path returns the clearance clamped at zero,
-// the fallback returns EstimateLeadInterceptDistance unclamped.
 // Retail: 0x062e4bb0
 double GetInterceptClearanceOfIface(AITarget* elem, IObjInspect const* targetIface)
 {
@@ -234,7 +203,6 @@ double GetInterceptClearanceOfIface(AITarget* elem, IObjInspect const* targetIfa
 
     if (!useRadii)
     {
-        // Not clamped.
         return EstimateLeadInterceptDistance(elem, targetIface);
     }
 
@@ -251,18 +219,14 @@ double GetInterceptClearanceOfIface(AITarget* elem, IObjInspect const* targetIfa
     double const distSq = (dz * dz + dy * dy) + dx * dx;
     float const dist = (float)InlineFastLength(distSq);
 
-    // Elem's guard is re-checked here.
     elem->RefreshPos();
 
-    // Unrounded; NaN is returned as is.
     double const clearance = dist - ((double)elem->CachedRadius + targetRadius);
     if (clearance < 0.0)
         return 0.0;
     return clearance;
 }
 
-// See AISteerInternal.h for the predicate's
-// meaning.
 // Retail: 0x062e53e0
 bool IsPointOutsideHeadingCone(Vector const& point, IObjInspect const* iface,
                                           float cosThreshold)
@@ -273,20 +237,16 @@ bool IsPointOutsideHeadingCone(Vector const& point, IObjInspect const* iface,
         float radius = 0.0f;
         if (iface->GetPhysicalRadius(radius, centre) != 0)
         {
-            // A non-zero return uses the origin as the centre, as for a null Iface. Only a
-            // zero return uses the filled centre.
+            // An unknown radius gives the origin as the centre.
             centre = Vector{ 0.0f, 0.0f, 0.0f };
         }
     }
 
-    // From the iface's centre to Point.
     Vector dir{ point.x - centre.x, point.y - centre.y, point.z - centre.z };
 
-    // Unrounded length against MIN_DIRECTION_LENGTH; not-greater zeroes the direction.
     double const length = std::sqrt(((double)dir.z * dir.z + (double)dir.y * dir.y) + (double)dir.x * dir.x);
     if (length > MIN_DIRECTION_LENGTH)
     {
-        // Unrounded reciprocal; only the products round.
         double const inv = 1.0 / length;
         dir.x = (float)(dir.x * inv);
         dir.y = (float)(dir.y * inv);
@@ -304,16 +264,12 @@ bool IsPointOutsideHeadingCone(Vector const& point, IObjInspect const* iface,
         Vec3Assign(&heading, -col2.x, -col2.y, -col2.z);
     }
 
-    // Unrounded dot clamped into [-1, 1].
     double const dot = ClampCos11(DotZyx(dir, heading));
 
-    // Only strictly less returns true.
     return dot < cosThreshold;
 }
 
-// The two-object sibling of IsPointOutsideHeadingCone: same
-// clamp and final compare, but the point is elem's cached centre, the cone belongs
-// to targetIface, and the two headings must also agree (dot > 0).
+// Whether both look in the same half of space and elem is outside the cone of the target.
 // Retail: 0x062e5190
 bool IsAlignedAndOutsideHeadingCone(AITarget* elem, IObjInspect const* targetIface, float cosThreshold)
 {
@@ -332,11 +288,9 @@ bool IsAlignedAndOutsideHeadingCone(AITarget* elem, IObjInspect const* targetIfa
         ownerHeading = -col2;
     }
 
-    // Rounded once to float.
     float const headingAlignment = (float)DotZyx(targetHeading, ownerHeading);
 
-    // Same quirk as IsPointOutsideHeadingCone: only a zero return uses the filled
-    // centre; a non-zero return keeps the origin.
+    // An unknown radius gives the origin as the centre.
     Vector targetCentre{ 0.0f, 0.0f, 0.0f };
     if (target != nullptr)
     {
@@ -351,12 +305,9 @@ bool IsAlignedAndOutsideHeadingCone(AITarget* elem, IObjInspect const* targetIfa
     elem->RefreshPos();
     Vector const& elemCentre = elem->CachedPos;
 
-    // From the target to Elem.
     Vector dir{ elemCentre.x - targetCentre.x,
                 elemCentre.y - targetCentre.y,
                 elemCentre.z - targetCentre.z };
-    // The unrounded length is compared against MIN_DIRECTION_LENGTH; the divide uses a rounded
-    // copy.
     double const distance = std::sqrt(((double)dir.z * dir.z + (double)dir.y * dir.y) + (double)dir.x * dir.x);
     if (distance > MIN_DIRECTION_LENGTH)
     {
@@ -367,7 +318,6 @@ bool IsAlignedAndOutsideHeadingCone(AITarget* elem, IObjInspect const* targetIfa
         Vec3Assign(&dir, 0.0f, 0.0f, 0.0f);
     }
 
-    // targetIface's heading is built a second time rather than reused.
     Vector heading{ 0.0f, 0.0f, 0.0f };
     if (target != nullptr)
     {
@@ -381,7 +331,6 @@ bool IsAlignedAndOutsideHeadingCone(AITarget* elem, IObjInspect const* targetIfa
 
     double const dot = ClampCos11(DotZyx(dir, heading));
 
-    // Both compares fail on unordered.
     if (!(headingAlignment > 0.0f))
     {
         return false;
@@ -389,33 +338,29 @@ bool IsAlignedAndOutsideHeadingCone(AITarget* elem, IObjInspect const* targetIfa
     return dot < cosThreshold;
 }
 
-// A negative result places the point inside the physical radius.
+// Negative inside the sphere.
 // Retail: 0x062e4ea0
 double GetSignedRadialClearanceToPoint(AITarget* elem, Vector const& point)
 {
     elem->RefreshPos();
-    // Sum order (dx*dx + dz*dz) + dy*dy; only the distance is rounded.
     Vector const& elemPos = elem->CachedPos;
     double const dx = (double)elemPos.x - point.x;
     double const dy = (double)elemPos.y - point.y;
     double const dz = (double)elemPos.z - point.z;
     float const dist = (float)std::sqrt((dx * dx + dz * dz) + dy * dy);
 
-    // The guard is re-checked here.
     elem->RefreshPos();
     return (double)dist - elem->CachedRadius;
 }
 
-// The reference faces along its negative Z axis. A negative dot puts the target behind it.
+// Whether target looks in the same half of space as reference and is outside the cone ahead of it.
 // Retail: 0x062e4f60
 bool IsTargetCoAlignedAndBehind(AITarget* target, AITarget* reference, float cosThreshold)
 {
-    // Dot of the two forward axes, rounded once.
     Vector const referenceZ = MatrixColumn2(reference->Iface->GetTransform().rotation);
     Vector const targetZ = MatrixColumn2(target->Iface->GetTransform().rotation);
     float const headingDot = (float)DotZyx(referenceZ, targetZ);
 
-    // Reference first, then Target.
     reference->RefreshPos();
     target->RefreshPos();
 
@@ -424,8 +369,6 @@ bool IsTargetCoAlignedAndBehind(AITarget* target, AITarget* reference, float cos
     direction.y = target->CachedPos.y - reference->CachedPos.y;
     direction.z = target->CachedPos.z - reference->CachedPos.z;
 
-    // A real sqrt here, not the fast-length idiom; compared unrounded against
-    // MIN_DIRECTION_LENGTH, not-greater zeroes. Only the normalised components round.
     double const length = std::sqrt(((double)direction.z * direction.z +
                                      (double)direction.y * direction.y) +
                                     (double)direction.x * direction.x);
@@ -441,13 +384,10 @@ bool IsTargetCoAlignedAndBehind(AITarget* target, AITarget* reference, float cos
         direction = {0.0f, 0.0f, 0.0f};
     }
 
-    // The reference's forward axis is fetched again; the cosine stays unrounded through the
-    // clamp and compare.
     Vector const referenceZAgain = MatrixColumn2(reference->Iface->GetTransform().rotation);
     Vector const refHeading{ -referenceZAgain.x, -referenceZAgain.y, -referenceZAgain.z };
     double const cosine = ClampCos11(DotZyx(direction, refHeading));
 
-    // Strictly greater than 0.0f.
     if (!(headingDot > 0.0f))
     {
         return false;
@@ -455,8 +395,7 @@ bool IsTargetCoAlignedAndBehind(AITarget* target, AITarget* reference, float cos
     return cosine < cosThreshold;
 }
 
-// Minus column 2 (the forward axis) of the iface's transform; zero on
-// null.
+// The forward direction.
 // Retail: 0x062e6150
 void GetNegatedIfaceDirection(Vector* outDir, IObjInspect const* iface)
 {
@@ -471,7 +410,6 @@ void GetNegatedIfaceDirection(Vector* outDir, IObjInspect const* iface)
     *outDir = Vector{ 0.0f, 0.0f, 0.0f };
 }
 
-// The speed of the iface, returned unrounded.
 // Retail: 0x062e61a0
 double GetIfaceSpeed(IObjInspect const* iface)
 {
@@ -485,8 +423,6 @@ double GetIfaceSpeed(IObjInspect const* iface)
     return std::sqrt((x * x + y * y) + z * z);
 }
 
-// One pass per corner of [minimum, maximum] in 3-bit order (X high, Z low), each corner
-// transformed by xform.
 // Retail: 0x062e4910
 void TransformBoundingBoxCorners(Transform const& xform, Vector const& minimum,
                                             Vector const& maximum, Vector* outCorners)
@@ -501,12 +437,11 @@ void TransformBoundingBoxCorners(Transform const& xform, Vector const& minimum,
     }
 }
 
-// A dodge direction around target, biased by the obstacle's shape and returned in
-// world space.
+// The direction away from target, across the way of the ship. For a flat or tall obstacle it leads
+// over the short side. In world space.
 // Retail: 0x062e55b0
 Vector* ComputeShapeBiasedAvoidDirection(Vector* out, AITarget* elem, IObjInspect* target)
 {
-    // Zeroed before the null test.
     Vector direction{ 0.0f, 0.0f, 0.0f };
 
     if (target == nullptr)
@@ -515,16 +450,12 @@ Vector* ComputeShapeBiasedAvoidDirection(Vector* out, AITarget* elem, IObjInspec
         return out;
     }
 
-    // The radius is written and never read; its slot is not pre-zeroed.
     float radius;
     Vector targetCentre;
     target->GetPhysicalRadius(radius, targetCentre);
 
-    // The target centre in elem's local space.
     Vector const localPos = InverseTransformPoint(elem->Iface->GetTransform(), targetCentre);
 
-    // Fast length of the unrounded squared length against AVOID_MIN_LOCAL_DISTANCE; only
-    // "less" answers (1, 0, 0).
     float const workX = localPos.x;
     float workY = localPos.y;
     float workZ = localPos.z;
@@ -539,7 +470,6 @@ Vector* ComputeShapeBiasedAvoidDirection(Vector* out, AITarget* elem, IObjInspec
         return out;
     }
 
-    // In double: flat = H / V > OBSTACLE_SHAPE_RATIO, tall = V / H > OBSTACLE_SHAPE_RATIO.
     Vector extentsMin;
     Vector extentsMax;
     target->GetArchetypeExtents(extentsMin, extentsMax);
@@ -549,7 +479,6 @@ Vector* ComputeShapeBiasedAvoidDirection(Vector* out, AITarget* elem, IObjInspec
     bool const flatObstacle = (horizontalHalf / verticalExtent) > OBSTACLE_SHAPE_RATIO;
     bool const tallObstacle = (verticalExtent / horizontalHalf) > OBSTACLE_SHAPE_RATIO;
 
-    // Flat: damp x by OBSTACLE_AXIS_DAMPING and renormalise; axial stays unrounded, y and z use float(inv).
     double axial;
     if (flatObstacle)
     {
@@ -566,7 +495,6 @@ Vector* ComputeShapeBiasedAvoidDirection(Vector* out, AITarget* elem, IObjInspec
         axial = workX;
     }
 
-    // Tall: damp y by OBSTACLE_AXIS_DAMPING and renormalise; z is not written.
     if (tallObstacle)
     {
         double const scaled = (double)workY * OBSTACLE_AXIS_DAMPING;
@@ -575,8 +503,6 @@ Vector* ComputeShapeBiasedAvoidDirection(Vector* out, AITarget* elem, IObjInspec
         workY = (float)(inv * scaled);
     }
 
-    // The local dodge direction: unit (-axial, -workY, 0); x uses the unrounded inv2, y
-    // and z float(inv2) (z = inv2F * 0.0f).
     double const negAxial = -axial;
     double const negY = -(double)workY;
     double const inv2 = 1.0 / std::sqrt(negY * negY + negAxial * negAxial);
@@ -585,24 +511,21 @@ Vector* ComputeShapeBiasedAvoidDirection(Vector* out, AITarget* elem, IObjInspec
     direction.y = (float)(negY * inv2F);
     direction.z = (float)((double)inv2F * 0.0f);
 
-    // Back to world space (Rotate).
     *out = RotateVector(elem->Iface->GetTransform().rotation, direction);
     return out;
 }
 
-// The result is returned unrounded.
+// 0 to 1. Below 1 only for a near point inside a circle in which the ship turns.
 // Retail: 0x062e5c00
 double EstimateTurnCircleApproachCost(IObjInspect* iface, Vector const& point,
                                       float angularSpeed, float linearSpeed)
 {
-    // 1.0f is the early-exit result.
     float const defaultResult = 1.0f;
 
     float radius = 0.0f;
     Vector center;
     iface->GetPhysicalRadius(radius, center);
 
-    // The transform with its translation replaced by the centre.
     Transform frame = iface->GetTransform();
     frame.translation = center;
     Vector toPoint;
@@ -610,14 +533,11 @@ double EstimateTurnCircleApproachCost(IObjInspect* iface, Vector const& point,
     toPoint.y = point.y - frame.translation.y;
     toPoint.z = point.z - frame.translation.z;
 
-    // A rounded copy of lenSq is kept; the fast length uses the unrounded sum.
     double const lenSq = ((double)toPoint.z * toPoint.z + (double)toPoint.y * toPoint.y) +
                          (double)toPoint.x * toPoint.x;
     float const lenSqF = (float)lenSq;
     double const dist = InlineFastLength(lenSq);
 
-    // maxRange = max(radius * APPROACH_RANGE_RADII, APPROACH_MIN_RANGE) unrounded; dist must
-    // lie strictly inside (APPROACH_MIN_DISTANCE, maxRange), else 1.0f.
     double maxRange = (double)radius * APPROACH_RANGE_RADII;
     if (!(maxRange > APPROACH_MIN_RANGE))
         maxRange = APPROACH_MIN_RANGE;
@@ -626,31 +546,28 @@ double EstimateTurnCircleApproachCost(IObjInspect* iface, Vector const& point,
     if (!(dist < maxRange))
         return defaultResult;
 
-    // Normalise by 1 / sqrt(rounded lenSq), kept unrounded.
     double const inv = 1.0 / std::sqrt((double)lenSqF);
     toPoint.x = (float)(toPoint.x * inv);
     toPoint.y = (float)(toPoint.y * inv);
     toPoint.z = (float)(toPoint.z * inv);
 
-    // A zero speed argument is refilled from the iface (GetAngularSpeedXY / GetSpeed).
+    // A speed of 0 takes the largest one of the ship.
     if (angularSpeed == 0.0f)
         angularSpeed = iface->GetAngularSpeedXY(0.0f, 1.0f);
     if (linearSpeed == 0.0f)
         linearSpeed = iface->GetSpeed(1.0f, THRUST_EQUIP_ENGINE);
 
-    // The unrounded quotient must exceed APPROACH_MIN_TURN_RADIUS.
     double const turnRadiusD = (double)linearSpeed / angularSpeed;
     float const turnRadius = (float)turnRadiusD;
     if (!(turnRadiusD > (double)APPROACH_MIN_TURN_RADIUS))
         return defaultResult;
 
-    // The two turn-circle centres, +/-TurnRadius along the local x axis.
+    // The centres of the turn circles to both sides.
     Vector const offsetRight{ turnRadius, 0.0f, 0.0f };
     Vector const rightCentre = TransformPoint(frame, offsetRight);
     Vector const offsetLeft{ -turnRadius, 0.0f, 0.0f };
     Vector const leftCentre = TransformPoint(frame, offsetLeft);
 
-    // The right distance is rounded to float; the left one stays unrounded.
     Vector toRight;
     toRight.x = point.x - rightCentre.x;
     toRight.y = point.y - rightCentre.y;
@@ -667,15 +584,12 @@ double EstimateTurnCircleApproachCost(IObjInspect* iface, Vector const& point,
         ((double)toLeft.z * toLeft.z + (double)toLeft.y * toLeft.y) +
         (double)toLeft.x * toLeft.x);
 
-    // Unordered keeps the left distance. Inside a turn circle (strictly less than the
-    // rounded turnRadius) the approach costs extra; otherwise 1.0f.
     double const minCentreDist = ((double)distRight < distLeft) ? distRight : distLeft;
     if (!(minCentreDist < (double)turnRadius))
         return defaultResult;
 
     float const scaled = (float)(minCentreDist * angularSpeed);
 
-    // Facing is clamped at 0 only when strictly negative.
     Vector forward;
     forward.x = -frame.rotation.e[0][2];
     forward.y = -frame.rotation.e[1][2];
@@ -686,7 +600,6 @@ double EstimateTurnCircleApproachCost(IObjInspect* iface, Vector const& point,
     if (facingD < 0.0)
         facing = 0.0f;
 
-    // pow(facing, 2.0), unrounded.
     return std::pow((double)facing, 2.0) * scaled / linearSpeed;
 }
 
@@ -697,19 +610,17 @@ unsigned GetObjectTypeOrZero(IObjInspect const* iface)
         return 0;
 
     unsigned type = 0;
-    if (iface->GetType(type) != 0) // nonzero == failure
+    if (iface->GetType(type) != 0) // an error
         return 0;
     return type;
 }
 
-// A failed physical radius query or a missing object gives the origin.
 // Retail: 0x062e60e0
 void GetIfacePositionOrZero(Vector* outPos, IObjInspect const* iface)
 {
     if (iface != nullptr)
     {
-        // Writes the object's physical centre (GetPhysicalRadius), not its position;
-        // the radius is discarded. A non-zero status returns zero.
+        // The centre of the sphere, which can differ from the position.
         float unusedRadius = 0.0f;
         int const status = iface->GetPhysicalRadius(unusedRadius, *outPos);
         if (status == 0)

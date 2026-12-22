@@ -1,7 +1,7 @@
-// CBehavior, the base class of the AI behaviors, and the Behavior_* helpers that ask the owner's
-// thrust model about speed, throttle, turning and coasting.
+// The base class of the AI behaviors, and functions that ask a ship how fast it flies, turns and
+// stops.
 //
-// The class is declared in Behavior.h.
+// Declared in Behavior.h.
 //
 // Retail: Common.dll, class Behavior.
 
@@ -22,17 +22,16 @@
 // Constants local to this file.
 namespace
 {
-    // A speed below this counts as zero before it is passed on.
+    // In m/s. A lower speed counts as 0.
     constexpr double MIN_NONZERO_SPEED = 0.001;
-    // A time step below this counts as zero.
+    // In seconds. A shorter time counts as 0.
     constexpr double MIN_DELTA_TIME = 0.001;
-    // Behavior_GetCoastDistance answers 0 below this speed.
+    // In m/s.
     constexpr float MIN_COAST_SPEED = 0.001f;
-    // Behavior_GetAccelerationDistance accelerates to this far below the full-throttle speed.
+    // In m/s below the top speed.
     constexpr double ACCELERATION_SPEED_MARGIN = 1.0;
 } // namespace
 
-// IObjInspect::GetProjectedThrottle, or 0.0f for a null object. See Behavior.h.
 // Retail: 0x062e5b70
 float Behavior_GetProjectedThrottle(IObjInspect const* obj, float value, ThrustEquipType type)
 {
@@ -48,7 +47,6 @@ void CBehavior::ReleaseDirectiveTarget()
     m_StateFlags = (unsigned char)((m_StateFlags & ~BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED) | BEHAVIOR_FLAG_DISENGAGE_REQUESTED);
 }
 
-// Same shape as Behavior_GetProjectedThrottle, for GetSpeed.
 // Retail: 0x062e5af0
 float Behavior_GetSpeed(IObjInspect const* obj, float value, ThrustEquipType type)
 {
@@ -64,7 +62,6 @@ float Behavior_GetAngularDistanceTravelled(IObjInspect const* obj, float from, f
 {
     if (obj == nullptr)
         return 0.0f;
-    // Written as `< || ==` so NaN goes on to the call.
     if (maxSpeed < 0.0f || maxSpeed == 0.0f)
         return 0.0f;
     if ((double)dt < MIN_DELTA_TIME)
@@ -72,7 +69,6 @@ float Behavior_GetAngularDistanceTravelled(IObjInspect const* obj, float from, f
     return obj->GetAngularDistanceTravelled(from, to, dt, maxSpeed);
 }
 
-// iface must not be null.
 // Retail: 0x062e6010
 float Behavior_GetObjectExtent(IObjInspect const* iface)
 {
@@ -86,7 +82,6 @@ float Behavior_GetObjectExtent(IObjInspect const* iface)
     return (atmosphereRange > radius) ? atmosphereRange : radius;
 }
 
-// See Behavior.h.
 // Retail: 0x062e5850
 float Behavior_GetTimeToAccelerate(IObjInspect const* obj, float throttle, float fromSpeed, float toSpeed,
                                    ThrustEquipType type)
@@ -94,24 +89,20 @@ float Behavior_GetTimeToAccelerate(IObjInspect const* obj, float throttle, float
     if (obj == nullptr)
         return 0.0f;
 
-    // Only a strict less-than clamps (NaN is kept).
     if (fromSpeed < 0.0f)
         fromSpeed = 0.0f;
     if (toSpeed < 0.0f)
         toSpeed = 0.0f;
 
-    // No call when both are exactly 0.0f.
     if (fromSpeed == 0.0f && throttle == 0.0f)
         return 0.0f;
 
-    // Compared in double.
     if ((double)fromSpeed < MIN_NONZERO_SPEED)
         fromSpeed = 0.0f;
 
     return obj->GetTimeToAccelerate(throttle, fromSpeed, toSpeed, type);
 }
 
-// See Behavior.h.
 // Retail: 0x062e58f0
 float Behavior_GetDistanceTravelled(IObjInspect const* obj, float throttle, float fromSpeed, float time,
                                     ThrustEquipType type)
@@ -119,19 +110,15 @@ float Behavior_GetDistanceTravelled(IObjInspect const* obj, float throttle, floa
     if (obj == nullptr)
         return 0.0f;
 
-    // No call when time is strictly negative (NaN continues).
     if (time < 0.0f)
         return 0.0f;
 
-    // Compared in double.
     if ((double)fromSpeed < MIN_NONZERO_SPEED)
         fromSpeed = 0.0f;
 
     return obj->GetDistanceTravelled(throttle, fromSpeed, time, type);
 }
 
-// Behavior_GetSpeed, Behavior_GetTimeToAccelerate and Behavior_GetDistanceTravelled combined
-// for known arguments.
 // Retail: 0x062e59b0
 float Behavior_GetAccelerationDistance(IObjInspect const* obj, float fromSpeed, int thrustType)
 {
@@ -149,7 +136,6 @@ float Behavior_GetAccelerationDistance(IObjInspect const* obj, float fromSpeed, 
     if ((double)fromSpeed < MIN_NONZERO_SPEED)
         fromSpeed = 0.0f;
 
-    // Behavior_GetTimeToAccelerate's clamps on its arguments.
     float initialSpeed = fromSpeed;
     float targetSpeed = (float)targetSpeedExact;
     if (initialSpeed < 0.0f)
@@ -163,7 +149,6 @@ float Behavior_GetAccelerationDistance(IObjInspect const* obj, float fromSpeed, 
     return obj->GetDistanceTravelled(1.0f, fromSpeed, accelerationTime, type);
 }
 
-// See Behavior.h.
 // Retail: 0x062e5ab0
 float Behavior_GetCoastDistance(IObjInspect const* obj, float speed)
 {
@@ -172,11 +157,9 @@ float Behavior_GetCoastDistance(IObjInspect const* obj, float speed)
     if (speed < MIN_COAST_SPEED)
         return 0.0f;
 
-    // Throttle 0, engine thrust.
     return Behavior_GetDistanceTravelled(obj, 0.0f, speed, COAST_TIME, THRUST_EQUIP_ENGINE);
 }
 
-// See Behavior.h.
 // Retail: 0x062e5bc0
 float Behavior_GetInitialSpeedToCoastDistance(IObjInspect const* obj, float value)
 {
@@ -188,7 +171,6 @@ float Behavior_GetInitialSpeedToCoastDistance(IObjInspect const* obj, float valu
     return obj->GetInitialSpeedToCoastDistance(value, true);
 }
 
-// See Behavior.h.
 // Retail: 0x062e5b20
 float Behavior_GetAngularSpeedXY(IObjInspect const* obj, float speed, float maxSpeed)
 {
@@ -197,7 +179,6 @@ float Behavior_GetAngularSpeedXY(IObjInspect const* obj, float speed, float maxS
     return obj->GetAngularSpeedXY(speed, maxSpeed);
 }
 
-// IObjInspect::GetAngularSpeedZ, or 0.0f for a null object.
 // Retail: 0x062e5b50
 float Behavior_GetAngularSpeedZ(IObjInspect const* obj, float speed)
 {
@@ -206,7 +187,6 @@ float Behavior_GetAngularSpeedZ(IObjInspect const* obj, float speed)
     return obj->GetAngularSpeedZ(speed);
 }
 
-// IObjInspect::GetProjectedAxisThrottleXY, or 0.0f for a null object.
 // Retail: 0x062e5ba0
 float Behavior_GetProjectedAxisThrottleXY(IObjInspect const* obj, float value)
 {
@@ -215,18 +195,11 @@ float Behavior_GetProjectedAxisThrottleXY(IObjInspect const* obj, float value)
     return obj->GetProjectedAxisThrottleXY(value);
 }
 
-// The node's transform. GetTransform and the orientation getter share one body,
-// so the pointer this hands back is equally the object's orientation Matrix
-// (IObjInspectImpl.h).
 // Retail: 0x062e61f0
 Transform const* Behavior_GetTransform(IObjInspect const* node)
 {
     return &node->GetTransform();
 }
-
-// ============================================================================
-// CBehavior -- the base class's own members.
-// ============================================================================
 
 // Retail: 0x062d2020
 CBehavior::CBehavior()
@@ -247,7 +220,6 @@ void CBehavior::SetObjectDB(IObjDB* objectDB)
     m_ObjectDB = objectDB;
 }
 
-// Shared by all 21 behaviors; no subclass overrides it.
 // Retail: 0x062c2f50
 void CBehavior::CancelNotify()
 {
@@ -262,7 +234,6 @@ void CBehavior::OnEngage()
     m_DeltaTime = 0.0f;
 }
 
-// m_BehaviorMgr must not be null.
 // Retail: 0x062d20f0
 void CBehavior::OnDisengage()
 {
@@ -289,22 +260,13 @@ int CBehavior::GetStatus()
     return m_UpdateResult;
 }
 
-// Forwards to PathfindManager::SetAvoidanceAllowed.
 // Retail: 0x062d21d0
 void CBehavior::SetAvoidanceAllowed(int value, int mask)
 {
     m_BehaviorMgr->GetPathfind()->SetAvoidanceAllowed(value, (unsigned int)mask);
 }
 
-// ----------------------------------------------------------------------------
-// Asks the object m_SysMgr->Watcher watches whether cruise is active; does nothing while
-// cruising outside a trade lane. Otherwise switches the ThrustManager's thrusters on or off
-// and, when on, sets throttle 1.0f with THROTTLE_MODE_CRUISE in a trade lane and
-// THROTTLE_MODE_ENGINE otherwise.
-//
-// m_SysMgr must not be null. A null watched object is called through.
-//
-// The thrusters are the afterburner.
+// Does nothing in cruise, except in a trade lane.
 // Retail: 0x062d2110
 void CBehavior::SetAfterburner(bool on)
 {
@@ -329,8 +291,6 @@ void CBehavior::SetAfterburner(bool on)
     thrust->SetThrottle(1.0f, tradeLane ? THROTTLE_MODE_CRUISE : THROTTLE_MODE_ENGINE);
 }
 
-// ----------------------------------------------------------------------------
-// Forwards to the ThrustManager of m_SysMgr.
 // Retail: 0x062d21b0
 void CBehavior::SlideStrafeBurst(StrafeDir dir)
 {

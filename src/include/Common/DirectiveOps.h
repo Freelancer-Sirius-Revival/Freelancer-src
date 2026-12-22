@@ -1,8 +1,4 @@
-// pub::AI::CBaseOp and the directive operations derived from it (goto, follow, face, strafe,
-// trail, ram, tractor, formation, evade, dock, launch, delay, guide, ...), with the parameter
-// structs CSetFlagParams, CSetPersonalityParams and CSetZoneBehaviorParams.
-//
-// Implemented in AI/DirectiveOps.cpp.
+// The directives of pub::AI: what a mission or another module can tell an AI ship to do.
 //
 // Retail: Common.dll, class pub::AI::BaseOp and its subclasses.
 
@@ -13,12 +9,6 @@
 
 namespace pub { namespace AI {
 
-// ============================================================================
-// CBaseOp — base class for directive operations
-// ============================================================================
-
-// Validate() is pure and there is no virtual destructor. The assignment is protected: only the
-// assignments of the ops that are copied whole (goto, follow, dock) use it.
 class COMMON_API CBaseOp  // retail: BaseOp
 {
 public:
@@ -26,46 +16,28 @@ public:
 
     virtual bool Validate() = 0;
 
-    OpType  OperationType;               // operation type
-    // Starts at 0. The directive's priority (DirectivePriority values): Server.dll
-    // pub::AI::SubmitDirective copies it into word 1 of the IDirectiveInfo it hands to
-    // IBehaviorManager::SetCurrentDirective -- the word SetDirectivePriority rewrites --
-    // and Content's [ObjList] directives default a 0 to the ship's own priority.
-    // A raw dword because every producer stores plain numbers.
+    OpType  OperationType;
+    // A DirectivePriority. For 0 the directives of an [ObjList] take the priority of the ship.
     uint32_t Priority;
 
 protected:
 };
 
-// ============================================================================
-// Directive operations
-// ============================================================================
+// The comments give the default values.
 //
-// The field comments give each field's default value. Fields whose meaning is not known are
-// named after their offset (FieldXX).
-//
-// "Tether" fields: an optional object the ship keeps company with. Its id is watched by the
-// behaviour's proximity watcher (ProximityWatcher::Init), which caps the speed by the near /
-// far ranges and reports zone changes through CContentCallback::TetherObjectEvent (Content's
-// Cnd_TetherBroke). A zero cruise ratio lets the behavior derive it from
-// the two ships' speeds.
-//
-// Each op has a default constructor, a copy constructor and the virtual Validate(). The
-// CDirective* ops are classes, the three CSet*Params structs. The goto, follow and dock ops,
-// which behaviours keep and copy whole, have a defaulted operator=; the others delete it.
+// Tether: the ship stays with another object. The near and far range limit its speed, and a change
+// of the range is reported to CContentCallback::TetherObjectEvent. A cruise ratio of 0 is computed
+// from the speeds of both ships.
 
-// CDirectiveGotoOp::MaxSpeed of no speed limit: the ship flies at full throttle.
+// For CDirectiveGotoOp::MaxSpeed: full throttle.
 constexpr float NO_MAX_SPEED = -1.0f;
 
-// The DockPortIndex of the dock and launch ops when no dock port is given.
 constexpr int NO_DOCK_PORT = -1;
 
-// CSetPersonalityParams leaves each callback unchanged at this value. Null clears it.
+// For CSetPersonalityParams: the callback stays. Null removes it.
 constexpr int KEEP_CALLBACK = -1;
 
-// CSetFlagParams::FlagID: the flag the op sets. Server.dll's SubmitState sets
-// PathfindManager's obstacle avoidance or the gun groups' fire control; SET_FLAG_NONE, the
-// constructor's value, fails Validate.
+// For CSetFlagParams.
 enum SetFlagID
 {
     SET_FLAG_OBSTACLE_AVOIDANCE = 0,
@@ -76,38 +48,28 @@ enum SetFlagID
 class COMMON_API CDirectiveGotoOp : public CBaseOp  // retail: DirectiveGotoOp
 {
 public:
-    // GOTO_KIND_OBJECT = fly to TargetID, GOTO_KIND_POINT = to Destination,
-    // GOTO_KIND_SPLINE = along the spline (Content's GotoShip / GotoVec / GotoSpline);
-    // CGotoBehavior::OnApplyDirective fails any other value.
-    int32_t GotoKind;              // GOTO_KIND_NONE
-    Vector  Destination;           // 0,0,0 (Validate counts a NaN component as set)
-    int32_t TargetID;              // 0     object to fly to (Validate: no Destination with it)
-    // The spline's four control points, in memory order P1, P2, P0, P3; CGotoBehavior builds
-    // its ICRSplineSegment from them.
-    Vector  SplineP1;              // 0,0,0
-    Vector  SplineP2;              // 0,0,0
-    Vector  SplineP0;              // 0,0,0
-    Vector  SplineP3;              // 0,0,0
-    float   ArrivalRange;          // 500.0  (Validate: must be >= 0)
-    // Speed limit; above 1e-5 CGotoBehavior turns it into its m_MaxThrottle through
-    // GetProjectedThrottle, otherwise full throttle.
+    int32_t GotoKind;              // a GotoKind, default none
+    Vector  Destination;           // for GOTO_KIND_POINT
+    int32_t TargetID;              // for GOTO_KIND_OBJECT, only without Destination
+    // For GOTO_KIND_SPLINE. The start is P1 and the end P2; note the order in memory.
+    Vector  SplineP1;
+    Vector  SplineP2;
+    Vector  SplineP0;
+    Vector  SplineP3;
+    float   ArrivalRange;          // 500, at least 0
     float   MaxSpeed;              // NO_MAX_SPEED
-    // Set = no stop at the destination (the move and spline-move Ideas get the
-    // "no slow-down" m_StopStyle); Content's patrols and guides set it, the player's HUD goto
-    // clears it.
-    uint8_t FlyThrough;           // 0
-    // Default 1. CGotoBehavior::OnApplyDirective copies it into the behavior and on into its
-    // CMoveIdea; nothing reads either copy.
+    // The ship does not stop at the destination.
+    uint8_t FlyThrough;
+    // 1. Without effect.
     uint8_t Field_0x59;
-    uint8_t GotoCruise;           // 0     "goto_cruise": force cruise on
-    uint8_t GotoNoCruise;         // 0     "goto_no_cruise": force cruise off (Validate: not both)
-    uint32_t TetherObjectID;       // 0
-    float   TetherNearRange;       // 200.0
-    float   TetherFarRange;        // 500.0  (Validate: must be >= TetherNearRange)
-    float   TetherCruiseRatio;     // 0.0    the cruise speed ratio near the tether
-    // Set = the pathfinder's obstacle avoidance is switched off for this goto
-    // (CBehavior::SetAvoidanceAllowed(DisableAvoidance == 0, both AvoidanceMask bits)).
-    uint8_t DisableAvoidance;     // 0
+    uint8_t GotoCruise;           // "goto_cruise"
+    uint8_t GotoNoCruise;         // "goto_no_cruise", not together with GotoCruise
+    uint32_t TetherObjectID;
+    float   TetherNearRange;       // 200
+    float   TetherFarRange;        // 500, at least TetherNearRange
+    float   TetherCruiseRatio;     // 0
+    // The ship does not avoid obstacles.
+    uint8_t DisableAvoidance;
 
     CDirectiveGotoOp();
 
@@ -117,32 +79,27 @@ public:
 class COMMON_API CDirectiveFollowOp : public CBaseOp  // retail: DirectiveFollowOp
 {
 public:
-    Uint   TargetID;               // 0      object to follow (Validate: != 0)
+    Uint   TargetID;               // not 0
     float  FollowDistance;
-    // The offset from the leader CFollowBehavior hands to SetFollowOffset (Content's Follow /
-    // Guide "offset" values, Server's m_FollowOffset).
+    // In the space of the leader.
     float  FollowOffsetX;
     float  FollowOffsetY;
     float  FollowOffsetZ;
-    float  EngageRange;            // 400.0  CFollowBehavior's readiness range
+    float  EngageRange;            // 400
 
     CDirectiveFollowOp();
 
     bool Validate() override;  // retail: validate
 };
 
-// CFaceBehavior's directive handler reads Mode as a FaceKind: FACE_KIND_OBJECT watches
-// TargetID, FACE_KIND_POINT faces FacePoint, FACE_KIND_ORIENTATION takes Orientation,
-// FACE_KIND_AHEAD has no target; any other mode fails. Content's [ObjList] "Face" parser
-// writes OBJECT -> FACE_KIND_OBJECT / POINT -> FACE_KIND_POINT.
 class COMMON_API CDirectiveFaceOp : public CBaseOp  // retail: DirectiveFaceOp
 {
 public:
-    int32_t  Mode;                 // 0  (Validate: != 0)
-    Uint     TargetID;             // 0  FACE_KIND_OBJECT object (Validate: != 0 in that mode)
-    Vector   FacePoint;            // 0,0,0  FACE_KIND_POINT point
-    Matrix   Orientation;          // FACE_KIND_ORIENTATION; starts zeroed
-    uint8_t  KillEngine;          // 1  CFaceBehavior: SetEngineActive(KillEngine == 0) on engage
+    int32_t  Mode;                 // a FaceKind, not 0
+    Uint     TargetID;             // for FACE_KIND_OBJECT
+    Vector   FacePoint;            // for FACE_KIND_POINT
+    Matrix   Orientation;          // for FACE_KIND_ORIENTATION
+    uint8_t  KillEngine;          // 1
 
     CDirectiveFaceOp();
     CDirectiveFaceOp& operator=(CDirectiveFaceOp const& other) = delete;
@@ -153,7 +110,7 @@ public:
 class COMMON_API CDirectiveStrafeOp : public CBaseOp  // retail: DirectiveStrafeOp
 {
 public:
-    Uint   TargetID;               // 0      object to strafe past (Validate: != 0)
+    Uint   TargetID;               // not 0
 
     CDirectiveStrafeOp();
     CDirectiveStrafeOp& operator=(CDirectiveStrafeOp const& other) = delete;
@@ -164,10 +121,9 @@ public:
 class COMMON_API CDirectiveTrailOp : public CBaseOp  // retail: DirectiveTrailOp
 {
 public:
-    Uint   TargetID;               // 0      object to trail (Validate: != 0)
+    Uint   TargetID;               // not 0
     float  TrailDistance;
-    // 0.0: written by the ctor and the client's HUD trail request (0); copied by the copy
-    // ctor. CTrailBehavior::OnApplyDirective reads only TargetID and TrailDistance.
+    // Without effect.
     float  Field_0x14;
     float  Field_0x18;
 
@@ -180,7 +136,7 @@ public:
 class COMMON_API CDirectiveRamOp : public CBaseOp  // retail: DirectiveRamOp
 {
 public:
-    Uint   TargetID;               // 0      object to ram
+    Uint   TargetID;
 
     CDirectiveRamOp();
     CDirectiveRamOp& operator=(CDirectiveRamOp const& other) = delete;
@@ -191,9 +147,8 @@ public:
 class COMMON_API CDirectiveTractorBeamOp : public CBaseOp  // retail: DirectiveTractorBeamOp
 {
 public:
-    Uint    TargetID;              // 0      object to tractor (Validate: != 0)
-    // 1. Content's CObjListTractorBeam::SetTarget writes its bool argument (PatrolGuides passes
-    // false); CLootBehavior::OnApplyDirective copies it into a member nothing reads.
+    Uint    TargetID;              // not 0
+    // Without effect.
     uint8_t Field_0x10;
 
     CDirectiveTractorBeamOp();
@@ -205,7 +160,6 @@ public:
 class COMMON_API CDirectiveFormationOp : public CBaseOp  // retail: DirectiveFormationOp
 {
 public:
-    // No fields beyond CBaseOp.
 
     CDirectiveFormationOp();
     CDirectiveFormationOp& operator=(CDirectiveFormationOp const& other) = delete;
@@ -216,7 +170,7 @@ public:
 class COMMON_API CDirectiveEvadeOp : public CBaseOp  // retail: DirectiveEvadeOp
 {
 public:
-    Uint   ThreatID;               // 0      threat to evade
+    Uint   ThreatID;
 
     CDirectiveEvadeOp();
     CDirectiveEvadeOp& operator=(CDirectiveEvadeOp const& other) = delete;
@@ -227,13 +181,9 @@ public:
 class COMMON_API CDirectiveDrasticEvadeOp : public CBaseOp  // retail: DirectiveDrasticEvadeOp
 {
 public:
-    // CDrasticEvadeBehavior's DrasticEvadeMode (DrasticEvadeBehavior.h): DRASTIC_EVADE_NUDGE (0)
-    // nudges sideways along Nudge.x / Nudge.y for Duration seconds, DRASTIC_EVADE_REVERSE (1)
-    // runs full reverse throttle for Duration, other values end at once. Validate() always
-    // returns true.
+    // A DrasticEvadeMode. Any other value ends the directive at once.
     Uint     Mode;
-    // Copied whole into the behavior only in mode 0; its z is not used there. Never sent to a
-    // client (SETDIRECTIVE carries no drastic-evade op); only the ctors write it.
+    // Only for DRASTIC_EVADE_NUDGE, which uses x and y.
     Vector   Nudge;
     float    Duration;
 
@@ -246,18 +196,16 @@ public:
 class COMMON_API CDirectiveDockOp : public CBaseOp  // retail: DirectiveDockOp
 {
 public:
-    Uint     DockObjectID;         // 0      object to dock with
-    // With a trade-lane ring as DockObjectID, the ring the ship continues to (Content's
-    // Dock second value, "NONE" = 0); CDockBehavior keeps it as m_LaneNextRing.
-    Uint     NextRingID;           // 0
-    // DockPortIndex is given (every writer sets both; Validate: not with NO_DOCK_PORT);
-    // CDockBehavior otherwise picks its own port.
-    uint8_t  HasDockPortIndex;    // 0
+    Uint     DockObjectID;
+    // The ring that follows a trade lane ring, 0 for none.
+    Uint     NextRingID;
+    // Without it the ship chooses a dock itself.
+    uint8_t  HasDockPortIndex;
     int32_t  DockPortIndex;        // NO_DOCK_PORT
-    int32_t  TetherObjectID;       // 0
-    float    TetherNearRange;      // 200.0
-    float    TetherFarRange;       // 500.0  (Validate: must be >= TetherNearRange)
-    float    TetherCruiseRatio;    // 0.0    > 0: the cruise speed ratio near the tether
+    int32_t  TetherObjectID;
+    float    TetherNearRange;      // 200
+    float    TetherFarRange;       // 500, at least TetherNearRange
+    float    TetherCruiseRatio;    // 0
 
     CDirectiveDockOp();
 
@@ -267,10 +215,9 @@ public:
 class COMMON_API CDirectiveLaunchOp : public CBaseOp  // retail: DirectiveLaunchOp
 {
 public:
-    Uint    LaunchObjectID;        // 0      object to launch from (Validate: != 0)
-    int32_t DockPortIndex;         // NO_DOCK_PORT (Validate: !=); CLaunchBehavior's dock port index
-    // TERM_NONE .. TERM_JUMP from Content's Launch keywords NONE / BERTH / PAD / MOOR_SMALL /
-    // MOOR_MEDIUM / MOOR_LARGE / RING / JUMP_GATE (Validate: != TERM_NONE).
+    Uint    LaunchObjectID;        // not 0
+    int32_t DockPortIndex;         // NO_DOCK_PORT, must be set
+    // Not TERM_NONE.
     ::TerminalType TerminalType;
 
     CDirectiveLaunchOp();
@@ -284,8 +231,8 @@ class COMMON_API CDirectiveInstantTradelaneOp : public CBaseOp
 {
 public:
     Uint TradeLaneID;
-    Uint NextRingID;    // adjacent ring for the first leg, zero to infer it
-    float SpawnOffset;  // metres along the lane from TradeLaneID
+    Uint NextRingID;    // the ring after TradeLaneID, 0 if unknown
+    float SpawnOffset;  // in metres from TradeLaneID
 
     CDirectiveInstantTradelaneOp();
     CDirectiveInstantTradelaneOp& operator=(CDirectiveInstantTradelaneOp const& other) = delete;
@@ -296,7 +243,7 @@ public:
 class COMMON_API CDirectiveDelayOp : public CBaseOp  // retail: DirectiveDelayOp
 {
 public:
-    float  DelaySeconds;           // 0.0    (Validate: != 0.0)
+    float  DelaySeconds;           // not 0
 
     CDirectiveDelayOp();
     CDirectiveDelayOp& operator=(CDirectiveDelayOp const& other) = delete;
@@ -307,7 +254,6 @@ public:
 class COMMON_API CDirectiveCancelOp : public CBaseOp  // retail: DirectiveCancelOp
 {
 public:
-    // No fields beyond CBaseOp.
 
     CDirectiveCancelOp();
     CDirectiveCancelOp& operator=(CDirectiveCancelOp const& other) = delete;
@@ -318,8 +264,8 @@ public:
 class COMMON_API CDirectiveWaitForShip : public CBaseOp  // retail: DirectiveWaitForShip
 {
 public:
-    Uint     ShipID;               // 0      ship to wait for
-    // Starts at zero; only the copy ctor writes it, and nothing reads it.
+    Uint     ShipID;
+    // Without effect.
     uint32_t Field_0x10;
 
     CDirectiveWaitForShip();
@@ -332,7 +278,7 @@ public:
 class COMMON_API CDirectiveWaitForPlayerManeuverOp : public CBaseOp
 {
 public:
-    // Passed to BehaviorTypes::GetBehaviorID() in Validate(). Starts null.
+    // A name for BehaviorTypes::GetBehaviorID.
     char const* BehaviorName;
 
     CDirectiveWaitForPlayerManeuverOp();
@@ -344,7 +290,6 @@ public:
 class COMMON_API CDirectiveIdleOp : public CBaseOp  // retail: DirectiveIdleOp
 {
 public:
-    // No fields beyond CBaseOp.
 
     CDirectiveIdleOp();
     CDirectiveIdleOp& operator=(CDirectiveIdleOp const& other) = delete;
@@ -352,21 +297,18 @@ public:
     bool Validate() override;  // retail: validate
 };
 
-// Embeds a CDirectiveGotoOp and a CDirectiveFollowOp by value; Validate() requires both
-// embedded ops to pass.
 class COMMON_API CDirectiveGuideOp : public CBaseOp  // retail: DirectiveGuideOp
 {
 public:
     CDirectiveGotoOp   GotoParams;
     CDirectiveFollowOp FollowParams;
-    // CGuideBehavior::OnApplyDirective copies each of these into its own member of the same
-    // name. GotoParams.TetherObjectID is the escorted ship.
-    uint8_t StartFollowing;       // 1     the escort starts out following (Content's SetGuide)
-    float   SampleInterval;        // 10.0  seconds between progress samples
-    float   CourseAngleThreshold;  // pi/8  escort heading error for "on course"
-    float   ProgressHighThreshold; // 10.0  distance closed per sample that counts as catching up
-    float   ProgressLowThreshold;  // -10.0 below this the escort counts as falling behind
-    float   GuideRange;            // 400.0 OnEvaluateReadiness's range to the escort
+    // GotoParams.TetherObjectID is the ship to guide.
+    uint8_t StartFollowing;       // 1, the other ship follows from the start
+    float   SampleInterval;        // 10 seconds
+    float   CourseAngleThreshold;  // pi / 8, the largest error of its heading
+    float   ProgressHighThreshold; // 10 metres closer per sample: it catches up
+    float   ProgressLowThreshold;  // -10 metres: it falls behind
+    float   GuideRange;            // 400
 
     CDirectiveGuideOp();
     CDirectiveGuideOp& operator=(CDirectiveGuideOp const& other) = delete;
@@ -374,15 +316,10 @@ public:
     bool Validate() override;  // retail: validate
 };
 
-// ============================================================================
-// Parameter structs for IBehaviorManager methods
-// ============================================================================
-// These derive from CBaseOp.
-
 struct COMMON_API CSetFlagParams : public CBaseOp  // retail: SetFlagParams
 {
-    int32_t  FlagID;               // SetFlagID; SET_FLAG_NONE (Validate: !=)
-    uint8_t  Enabled;               // 0
+    int32_t  FlagID;               // a SetFlagID, not SET_FLAG_NONE
+    uint8_t  Enabled;
 
     CSetFlagParams();
     CSetFlagParams& operator=(CSetFlagParams const& other) = delete;
@@ -390,17 +327,13 @@ struct COMMON_API CSetFlagParams : public CBaseOp  // retail: SetFlagParams
     bool Validate() override;  // retail: validate
 };
 
-// Embeds a Personality by value. The one consumer, Server.dll pub::AI::SubmitState, passes
-// StateGraphID to IBehaviorManager::SetStateGraph(id, false), DirectiveCallbackObject /
-// ContentCallbackObject to SetDirectiveCallback / SetContentCallback unless KEEP_CALLBACK, and Value to
-// SetPersonality when the SetPersonality byte is set. Content fills the callbacks with its NPC
-// objects' callback subobjects or 0.
+// The new behavior of a ship.
 struct COMMON_API CSetPersonalityParams : public CBaseOp  // retail: SetPersonalityParams
 {
-    int32_t            StateGraphID;             // NO_STATE_GRAPH_ID (Validate: !=)
+    int32_t            StateGraphID;             // not NO_STATE_GRAPH_ID
     CContentCallback*   ContentCallbackObject;    // KEEP_CALLBACK
     CDirectiveCallback* DirectiveCallbackObject;  // KEEP_CALLBACK
-    uint8_t            SetPersonality;          // 0
+    uint8_t            SetPersonality;          // whether Value counts
     Personality Value;
 
     CSetPersonalityParams();
@@ -409,35 +342,30 @@ struct COMMON_API CSetPersonalityParams : public CBaseOp  // retail: SetPersonal
     bool Validate() override;  // retail: validate
 };
 
-// Field names follow PathfindManager::UserZone (PathfindManager.h), which Server.dll
-// pub::AI::SubmitState builds from these fields; Content's mission [ObjList]
-// "StayInRange" parser fills them.
+// The zone that a ship stays in, "StayInRange" of an [ObjList]. See PathfindManager::UserZone.
 struct COMMON_API CSetZoneBehaviorParams : public CBaseOp  // retail: SetZoneBehaviorParams
 {
-    // The values of ZoneInvertMode.
     enum InvertMode
     {
         INVERT_NORMAL = 0,
         INVERT_INVERTED = 1,
         INVERT_CLEAR_USER_ZONE = 2,
     };
-    // The values of Mode (also PathfindManager::UserZone::Mode).
     enum ZoneMode
     {
-        ZONE_SPHERE = 0,   // sphere at TargetPoint / Radius
-        ZONE_BOX = 1,      // oriented box BoxMin..BoxMax
-        ZONE_OBJECT = 2,   // sphere around the live position of the object TargetID names
+        ZONE_SPHERE = 0,   // TargetPoint and Radius
+        ZONE_BOX = 1,      // from BoxMin to BoxMax
+        ZONE_OBJECT = 2,   // Radius around the object TargetID
     };
-    // A ZoneMode. Starts at ZONE_SPHERE.
+    // A ZoneMode.
     int32_t Mode;
-    // An InvertMode; starts at INVERT_CLEAR_USER_ZONE, for which Validate skips its checks.
+    // An InvertMode, default INVERT_CLEAR_USER_ZONE. That one needs no other values.
     int32_t ZoneInvertMode;
-    Vector  TargetPoint;           // 0,0,0  sphere centre
-    Uint    TargetID;              // 0      object of ZONE_OBJECT
-    // Box corners of ZONE_BOX. They start at zero.
+    Vector  TargetPoint;
+    Uint    TargetID;
     Vector  BoxMin;
     Vector  BoxMax;
-    float   Radius;                // 0.0    (Validate: != 0.0)
+    float   Radius;                // not 0
 
     CSetZoneBehaviorParams();
     CSetZoneBehaviorParams& operator=(CSetZoneBehaviorParams const& other) = delete;
@@ -447,14 +375,12 @@ struct COMMON_API CSetZoneBehaviorParams : public CBaseOp  // retail: SetZoneBeh
 
 }} // namespace pub::AI
 
-// CFaceBehavior::m_TargetKind, written by OnApplyDirective from CDirectiveFaceOp::Mode
-// (Content's [ObjList] Face keywords give FACE_KIND_OBJECT and FACE_KIND_POINT) and switched on
-// by Update.
+// What CDirectiveFaceOp faces.
 enum FaceKind
 {
-    FACE_KIND_NONE = 0,          // the ctor value; Update only runs the shared tail
-    FACE_KIND_OBJECT = 1,        // face the object m_TargetWatcher watches
-    FACE_KIND_POINT = 2,         // face m_TargetPosition
-    FACE_KIND_ORIENTATION = 3,   // face along orientation
-    FACE_KIND_AHEAD = 4,         // keep facing the ship's own forward axis
+    FACE_KIND_NONE = 0,
+    FACE_KIND_OBJECT = 1,
+    FACE_KIND_POINT = 2,
+    FACE_KIND_ORIENTATION = 3,
+    FACE_KIND_AHEAD = 4,         // straight ahead
 };

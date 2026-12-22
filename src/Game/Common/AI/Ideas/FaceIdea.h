@@ -1,5 +1,4 @@
-// CFaceIdea: the idea that turns the ship to face an object, a point, a direction, a basis or an
-// axis, with the FaceTargetKind values its target setters store.
+// Turns the ship to an object, a point, a direction or an orientation.
 //
 // Retail: Common.dll, class FaceIdea.
 
@@ -9,57 +8,47 @@
 
 #include <cstddef>
 
-// What CFaceIdea faces. The target setters store it in m_TargetKind and Update switches on it.
 enum FaceTargetKind
 {
     FACE_TARGET_NONE = 0,
-    FACE_TARGET_OBJECT = 1,      // SetWatchObject
-    FACE_TARGET_POINT = 2,       // SetPosition
-    FACE_TARGET_DIRECTION = 3,   // SetDirection
-    FACE_TARGET_BASIS = 4,       // SetBasis
-    FACE_TARGET_AXIS = 5,        // SetAxis
+    FACE_TARGET_OBJECT = 1,
+    FACE_TARGET_POINT = 2,
+    FACE_TARGET_DIRECTION = 3,
+    FACE_TARGET_BASIS = 4,
+    FACE_TARGET_AXIS = 5,        // the input around the axes of the ship
 };
 
-// Turns the ship toward its target. CGotoBehavior, CBuzzBehavior and CSplineMoveIdea embed one.
 class CFaceIdea : public CBaseIdea  // retail: FaceIdea
 {
 public:
     CFaceIdea();
 
-    // Binds the idea as CBaseIdea does, then sets m_AngularDistanceTravelled from the ship's
-    // turn rate and clears m_UpValid.
     bool SetContext(IObjRW* object, SystemManager* handle, IBehaviorManager* context) override;
 
-    // Turns toward the target for one tick. Returns IDEA_RESULT_DONE once m_RemainingAngle is
-    // below m_FacingTolerance, IDEA_RESULT_FAILED when the watched object is gone,
-    // IDEA_RESULT_NO_TARGET without an object or a target, else IDEA_RESULT_RUNNING.
+    // IDEA_RESULT_DONE when the ship points at the target, IDEA_RESULT_FAILED when the object is
+    // gone.
     int Update(float deltaTime) override;
 
     short GetKind() const override { return 0x10; }
 
-    // Zeroes the axis throttle.
     void Commit() override;
 
-    // Each target setter stores its target and the matching FaceTargetKind.
-
-    // Watches the object (FACE_TARGET_OBJECT), or nothing (FACE_TARGET_NONE) for null. Unlike
-    // CMoveIdea's setter it does not tell the PathfindManager.
+    // object can be null.
     void SetWatchObject(IObjRW const* object);
 
     void SetPosition(Vector const& point);
 
-    // Stores the direction as given; CMoveIdea::SetDirection normalises it.
+    // The length of dir does not matter.
     void SetDirection(Vector const& dir);
 
     void SetBasis(Matrix const& basis);
 
     void SetAxis(Vector const& axis);
 
-    // m_TurnThrottle becomes the ship's projected axis throttle for value.
+    // value is an angular speed.
     void SetThrottleScale(float value);
 
-    // An extra steering vector, in the ship's frame, that the next Update adds once. A zero
-    // vector only clears m_UpValid.
+    // Added once to the input around the axes of the ship. Zero takes it back.
     void SetUpVector(Vector const& up);
 
     void SetFacingTolerance(float value);
@@ -68,7 +57,6 @@ public:
 
     float GetRemainingAngle() const { return m_RemainingAngle; }
 
-    // As SetDirection and SetPosition, but the target is stored before its kind.
     void AimAlongDirection(Vector const& dir)
     {
         m_Direction = dir;
@@ -86,27 +74,21 @@ private:
     void BuildAimFrame(Matrix& outFrame, Vector const& dir, bool gate);
     void ApplyTurnThrottleLimit(Vector& steerVector, Matrix const& throttleFrame);
 
-    BaseWatcher m_Watcher;             // FACE_TARGET_OBJECT
-    Vector m_Position;                 // FACE_TARGET_POINT
-    Vector m_Direction;                // FACE_TARGET_DIRECTION
-    Matrix m_Basis;                    // FACE_TARGET_BASIS: the frame is used as it is
-    Vector m_Axis;                     // FACE_TARGET_AXIS
-    // Not built: aiming with an explicit up direction, and an up hint for a point target.
-    //
-    // Update reports the facing reached once m_RemainingAngle is below this angle; pi/32 at
-    // first.
+    BaseWatcher m_Watcher;             // for FACE_TARGET_OBJECT
+    Vector m_Position;                 // for FACE_TARGET_POINT
+    Vector m_Direction;                // for FACE_TARGET_DIRECTION
+    Matrix m_Basis;                    // for FACE_TARGET_BASIS
+    Vector m_Axis;                     // for FACE_TARGET_AXIS
+    // In radians.
     float m_FacingTolerance;
-    // The longest axis-throttle vector Update hands to ThrustManager::SetAxisThrottle; 1 at
-    // first. SetTurnThrottle sets it, SetThrottleScale from the ship's projected axis throttle.
+    // The longest input around the axes of the ship.
     float m_TurnThrottle;
-    // The reference angle Update passes to LimitAxisThrottleForTurn when no moving target leads
-    // the aim; 0.61 at first, then set by SetContext from the ship's turn rate.
+    // In radians. Limits the turn when the target does not move.
     float m_AngularDistanceTravelled;
     FaceTargetKind m_TargetKind;
-    // The angle still between the ship's orientation and the target frame, written by Update
-    // through TurnHelper::GetAngularThrottle; pi at first.
+    // In radians.
     float m_RemainingAngle;
-    // Set by SetUpVector for a non-zero vector; Update adds m_UpVector once and clears it.
+    // m_UpVector is not used yet.
     unsigned char m_UpValid;
-    Vector m_UpVector;                 // written by SetUpVector
+    Vector m_UpVector;
 };

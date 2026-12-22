@@ -1,11 +1,7 @@
-// The base of the AI idea classes, CBaseIdea, the small ideas CStopIdea, CAfterburnerIdea and
-// CIdleIdea, and DirectionPicker, the weighted direction draw of CDodgeIdea and
-// CBreakAwayIdea. CMoveIdea, CMatchThrottle2Idea, CFaceIdea, CSplineMoveIdea, CDodgeIdea,
-// CBreakAwayIdea and CDodgeMissileIdea have their own headers beside this one.
+// An idea is a small step of a behavior: fly to a point, turn, dodge and so on. The base class and
+// the small ideas are here, the others have their own headers.
 //
-// Every behavior (Behavior.h) embeds ideas as its low-level steps: CMoveIdea flies toward a
-// point, CFaceIdea turns the ship, and so on. A behavior binds each idea with SetContext and
-// calls its Update while the idea is in use.
+// A behavior binds its ideas with SetContext and calls Update while it uses them.
 //
 // Retail: Common.dll, class BaseIdea and its subclasses.
 
@@ -22,63 +18,54 @@ class SystemManager;
 struct IObjRW;
 class IBehaviorManager;
 
-// What an idea's Update reports to the behavior that ticks it.
 enum IdeaResult
 {
-    IDEA_RESULT_RUNNING = 0,    // still moving or turning
-    IDEA_RESULT_DONE = 1,       // the target point, direction or facing is reached
-    IDEA_RESULT_FAILED = 2,     // the watched target is gone, or the throttle gate refused
-    IDEA_RESULT_NO_TARGET = 3,  // no object bound, or no target set
+    IDEA_RESULT_RUNNING = 0,    // not at the target yet
+    IDEA_RESULT_DONE = 1,       // at the target
+    IDEA_RESULT_FAILED = 2,     // the target is gone, or the throttle did not change
+    IDEA_RESULT_NO_TARGET = 3,  // without a ship or a target
 };
 
-// The base of every idea. SetContext binds it to the ship's object, its SystemManager and the
-// behavior manager; Update steers for one tick; Commit ends the manoeuvre. Ideas are always
-// members of a behavior and never deleted through this class, so it has no virtual destructor.
+// A behavior holds its ideas by value. They are never deleted through this class.
 class CBaseIdea  // retail: BaseIdea
 {
 public:
     CBaseIdea();
 
-    // Binds the idea; false when object or handle is null.
+    // False if object or handle is null.
     virtual bool SetContext(IObjRW* object, SystemManager* handle, IBehaviorManager* context);
 
-    // Steers for one tick and returns an IdeaResult.
+    // An IdeaResult.
     virtual int Update(float deltaTime) = 0;
 
-    // Does nothing here. CMatchThrottle2Idea overrides it to follow the watched ship's cruise;
-    // the follow behaviors call it with their tick time.
+    // Follows the cruise engine of the watched ship.
     virtual void SyncCruise(float deltaTime) { (void)deltaTime; }
 
-    // A number that identifies the idea class.
+    // Some classes have the same number.
     virtual short GetKind() const = 0;
 
-    // Ends the manoeuvre, usually by zeroing what Update set on the ThrustManager.
+    // Ends the maneuver and clears what Update has set.
     virtual void Commit() = 0;
 
-    // Gives the PathfindManager the id of the object its avoidance leaves out. Nothing is
-    // tested for null.
+    // The obstacle avoidance ignores this object.
     void PublishTargetID(unsigned int id);
 
     IBehaviorManager* GetContext() const { return m_Context; }
 
 protected:
-    IObjRW* m_Object;            // the ship's object, set by SetContext
-    // The ship's SystemManager, set by SetContext; it must not be null.
+    IObjRW* m_Object;            // the ship
     SystemManager* m_Handle;
-    // Set by SetContext; null until then.
     IBehaviorManager* m_Context;
 };
 
-// The idea that does nothing; CMoveIdea runs one for MOVE_STOP_IDEA.
+// Does nothing.
 class CStopIdea : public CBaseIdea  // retail: StopIdea
 {
 public:
     CStopIdea();
 
-    // Succeeds without storing anything.
     bool SetContext(IObjRW* object, SystemManager* handle, IBehaviorManager* context) override;
 
-    // Returns IDEA_RESULT_RUNNING.
     int Update(float deltaTime) override;
 
     short GetKind() const override { return 2; }
@@ -86,28 +73,25 @@ public:
     void Commit() override {}
 };
 
-// Holds the afterburner on and the engine throttle at full.
+// Full throttle with the afterburner.
 class CAfterburnerIdea : public CBaseIdea  // retail: AfterburnerIdea
 {
 public:
     CAfterburnerIdea();
 
-    // Afterburner on and engine throttle at full while an object is bound.
     int Update(float deltaTime) override;
 
     short GetKind() const override { return 2; }
 
-    // Switches the afterburner off.
     void Commit() override;
 };
 
-// Holds the ship at rest. CIdleBehavior and CDelayBehavior embed one.
+// The ship does not move.
 class CIdleIdea : public CBaseIdea  // retail: IdleIdea
 {
 public:
     CIdleIdea();
 
-    // Both throttles, the axis throttle and the nudge at zero, no strafe, afterburner off.
     int Update(float deltaTime) override;
 
     short GetKind() const override { return 0x12; }
@@ -115,8 +99,7 @@ public:
     void Commit() override {}
 };
 
-// The direction GenericWeightedPick draws, kept in DirectionPicker::LastDirection, in the order
-// of SetWeights(left, right, up, down). 0 before the first draw.
+// 0 before the first choice.
 enum DodgeDirection
 {
     DODGE_DIR_LEFT = 1,
@@ -125,28 +108,23 @@ enum DodgeDirection
     DODGE_DIR_DOWN = 4,
 };
 
-// The weighted direction draw of CDodgeIdea and CBreakAwayIdea: four weights, the direction
-// drawn last, and the object the manoeuvre reacts to.
+// Chooses a direction at random.
 struct DirectionPicker
 {
     DirectionPicker();
 
-    // Watches the object, or nothing for null, and sets AlongWatchedHeading.
+    // object can be null. Sets AlongWatchedHeading.
     void SetWatchObject(IObjRW const* object);
 
-    // The four weights, from the behavior's ...DirectionWeightLeft, Right, Up and Down
-    // personality keys.
     void SetWeights(float left, float right, float up, float down);
 
-    // GenericWeightedPick gives the last DodgeDirection zero weight. 0 before the first draw.
+    // A DodgeDirection.
     int LastDirection;
-    // The odds of left, right, up and down; all 1 until SetWeights.
     float WeightLeft;
     float WeightRight;
     float WeightUp;
     float WeightDown;
-    BaseWatcher Watcher;        // the object the manoeuvre reacts to
-    // Set: aim along the watched object's forward (CDodgeIdea: also match its speed); clear:
-    // the opposite way.
+    BaseWatcher Watcher;        // the ship to dodge or to break away from
+    // Use the forward direction of the watched ship, otherwise the opposite one.
     bool AlongWatchedHeading;
 };

@@ -1,7 +1,4 @@
-// PathfindManager: the AI path-finding and obstacle-avoidance manager of Common.dll, with its user
-// zones and avoidance records.
-//
-// Its m_Avoidance member is the ObstacleAvoidance (AISteer.h).
+// PathfindManager: how an AI ship avoids obstacles and stays in its zone.
 //
 // Retail: Common.dll, class PathfindManager.
 
@@ -15,107 +12,78 @@
 
 #include <cstddef>
 
-// PathfindManager::UserZone::Mode, which UserZoneContainsPoint tests, takes the values of
-// pub::AI::CSetZoneBehaviorParams::ZoneMode.
-
-// PathfindManager::m_AvoidRecordKind, the kind of avoidance record RefreshAvoidance built. Bit 0
-// marks a nudge record and bit 1 a point record (callers test the bits as well as comparing).
+// How the ship avoids something. Bit 0: a nudge, bit 1: a point.
 enum AvoidRecordKind
 {
     AVOID_RECORD_NONE = 0,
-    AVOID_RECORD_NUDGE = 1,   // m_AvoidNudgeDirection, handed to the ThrustManager
-    AVOID_RECORD_POINT = 2,   // m_AvoidTargetPoint / m_AvoidPointScale, steered at by DodgeIdea and FaceIdea
+    AVOID_RECORD_NUDGE = 1,   // m_AvoidNudgeDirection
+    AVOID_RECORD_POINT = 2,   // m_AvoidTargetPoint and m_AvoidPointScale
 };
 
-// Where PathfindManager's avoidance record came from (m_AvoidRecordSource): SelectAvoidancePoint's
-// kind for a point record, or a nudge.
+// Why the ship avoids something.
 enum AvoidSource
 {
     AVOID_SOURCE_NONE = 0,
-    AVOID_SOURCE_AVOIDANCE = 1,   // the ObstacleAvoidance contact's avoid point
-    AVOID_SOURCE_USER_ZONE = 2,   // 100 units along the user-zone exit direction
-    AVOID_SOURCE_REACTION = 3,    // 100 units along the obstacle reaction's heading
-    AVOID_SOURCE_NUDGE = 4,       // a nudge around the obstacle SelectObstacleDirection found
+    AVOID_SOURCE_AVOIDANCE = 1,   // a contact of ObstacleAvoidance
+    AVOID_SOURCE_USER_ZONE = 2,   // the ship leaves its zone
+    AVOID_SOURCE_REACTION = 3,    // an obstacle on the way
+    AVOID_SOURCE_NUDGE = 4,       // a close obstacle
 };
 
-// ============================================================================
-// PathfindManager -- the per-ship AI path and obstacle state that IBehaviorManager owns
-// (m_Pathfind). Server.dll's pub::AI::SubmitState calls the exported ClearUserZone /
-// SubmitUserZone on it.
-//
-// The class has no vtable. The implicit destructor releases the two BaseWatcher members in
-// reverse declaration order.
-//
-// Only ClearUserZone, GetUserZone and SubmitUserZone are exported (no constructor, no
-// operator=), so the class carries no export macro.
-//
-// Members named after their offset have a known type but an unknown meaning. Definitions:
-// PathfindManager.cpp and ObstacleAvoidance.cpp.
-// ============================================================================
+// The way of an AI ship and the obstacles on it. Owned by IBehaviorManager.
 class PathfindManager
 {
 public:
-    // ObstacleReaction::State.
     enum ReactionState
     {
-        REACTION_DEFLECT = 0,  // ClassifyObstaclePhase committed a deflection point
-        REACTION_ESCAPE = 1,   // ClassifyObstaclePhase committed a heading away from the obstacle
-        REACTION_BLEND = 2,    // UpdateHeadingBlend turns the heading towards the target
-        REACTION_IDLE = 3,     // no reaction
+        REACTION_DEFLECT = 0,  // to a point beside the obstacle
+        REACTION_ESCAPE = 1,   // away from the obstacle
+        REACTION_BLEND = 2,    // back to the target
+        REACTION_IDLE = 3,
     };
 
-    // SelectAvoidancePoint's result.
     enum AvoidPointResult
     {
         AVOID_POINT_FOUND = 0,
         AVOID_POINT_NONE = 2,
     };
 
-    // ClassifyObstaclePhase's result. 1 to 3 are NudgeObstaclePathPoint's results (AISteer.h).
+    // 1 to 3 are also results of NudgeObstaclePathPoint.
     enum ObstaclePhase
     {
-        OBSTACLE_PHASE_COMMITTED = 0,    // a reaction was committed
-        OBSTACLE_PHASE_TOO_CLOSE = 1,    // too close to the obstacle or aligned with it
-        OBSTACLE_PHASE_NO_REROUTE = 2,   // the path keeps enough distance already
-        OBSTACLE_PHASE_PATH_CLEAR = 3,   // the path does not pass the obstacle
-        OBSTACLE_PHASE_NO_OBSTACLE = 4,  // nothing reacts
+        OBSTACLE_PHASE_COMMITTED = 0,    // the ship reacts
+        OBSTACLE_PHASE_TOO_CLOSE = 1,    // too close, or the obstacle is straight ahead
+        OBSTACLE_PHASE_NO_REROUTE = 2,   // the way keeps enough distance
+        OBSTACLE_PHASE_PATH_CLEAR = 3,   // the obstacle is not on the way
+        OBSTACLE_PHASE_NO_OBSTACLE = 4,
     };
 
-    // The user zone Server.dll's pub::AI::SubmitState builds from CSetZoneBehaviorParams (see
-    // Pub.cpp) and UserZoneContainsPoint tests. Nested in PathfindManager.
-    //   Mode       0 = sphere at TargetPoint / Radius, 1 = oriented box, 2 = live target,
-    //              anything else = no test;
-    //   Invert     the probe's answer is flipped when non-zero (tested as a whole dword);
-    //   TargetKey  an object id; mode 2 looks it up in the owner's object database.
+    // The zone that the ship stays in, from CSetZoneBehaviorParams.
     struct UserZone
     {
-        // Not exported: every module compiles its own copy. Sets the box's rotation to
-        // identity and its centre to zero; no other field is initialised.
+        // Only Box has a value.
         UserZone()
         {
             MatrixSetIdentity(Box.xform.rotation);
             Box.xform.translation = {0.0f, 0.0f, 0.0f};
         }
 
-        int Mode;                // 0 sphere / 1 box / 2 live target
-        int Invert;              // non-zero flips the probe result
-        Vector TargetPoint;      // mode 0 centre (mode 2 caches the live position here)
-        float Radius;            // sphere radius (modes 0 and 2)
-        // mode 1 box: orientation, centre and half extents (dim)
+        int Mode;                // a CSetZoneBehaviorParams::ZoneMode, no zone for other values
+        int Invert;              // not 0: the ship stays outside
+        Vector TargetPoint;      // the centre; for an object its last position
+        float Radius;
+        // Half of the size in dim.
         ZoneFrame Box;
-        unsigned int TargetKey;  // mode 2 object id, looked up with IObjDB::FindByID
+        unsigned int TargetKey;  // for ZONE_OBJECT
     };
 
-    // Not exported.
     explicit PathfindManager(IBehaviorManager* newOwner);
 
     COMMON_API void ClearUserZone();  // retail: clear_user_zone
     COMMON_API void SubmitUserZone(UserZone const& zone);  // retail: submit_user_zone
     COMMON_API bool GetUserZone(UserZone& outZone);  // retail: get_user_zone
 
-    // True while the obstacle avoidance has no contact and no obstacle reaction is running.
-    // SystemManager's tick stores it in ThrustManager::CruiseUnobstructed, the gate
-    // EngageCruise checks.
+    // Cruise is only possible while this is true.
     bool IsCruiseUnobstructed() const
     {
         bool obstructed = (m_Avoidance.HasContact == 1);
@@ -124,58 +92,37 @@ public:
         return !obstructed;
     }
 
-    // Not exported. Reached only through CBehavior::SetAvoidanceAllowed, which forwards to its
-    // manager's PathfindManager. Only the low byte of value is read. Mask bit 1 latches it into
-    // m_AvoidPointAllowed, bit 0 into m_ObstacleNudgeAllowed; a zero value then resets the
-    // avoidance record (after handing the ThrustManager a zero nudge when bit 0 was given and
-    // m_AvoidRecordKind has AVOID_RECORD_NUDGE set).
+    // mask bit 0: nudges, bit 1: points. 0 also ends a running reaction.
     void SetAvoidanceAllowed(int value, unsigned int mask);
 
-    // Not exported. The per-tick update, with the tick's dt. Only for ship owner types: a reset
-    // of the obstacle state while Idle, Launch, FreeFlight or no behavior runs, the 0.1 s RefreshAvoidance and the nudge hand-off to the
-    // ThrustManager, then (with m_ObstacleAvoidanceEnabled and m_AvoidPointAllowed set)
-    // UpdateHeadingBlend and the ObstacleAvoidance tick on its own period.
+    // Only for ships. dt is in seconds.
     void Update(float dt);
 
-    // Not exported. Rebuilds the avoidance record: a point from SelectAvoidancePoint
-    // (AVOID_RECORD_POINT), else for fighters, freighters and transports a nudge direction from
-    // SelectObstacleDirection (AVOID_RECORD_NUDGE, the obstacle watched in
-    // m_AvoidObstacleWatcher), else nothing (AVOID_RECORD_NONE).
+    // A point to steer at has priority over a nudge. Only fighters, freighters and transports use
+    // nudges.
     void RefreshAvoidance();
 
-    // Not exported. AVOID_POINT_FOUND with *outPoint / *outScale / *outKind filled
-    // (AVOID_SOURCE_USER_ZONE, AVOID_SOURCE_REACTION or AVOID_SOURCE_AVOIDANCE), AVOID_POINT_NONE
-    // when nothing applies (*outKind then AVOID_SOURCE_NONE on the avoidance path).
+    // outPoint and outScale have a value only for AVOID_POINT_FOUND.
     AvoidPointResult SelectAvoidancePoint(Vector* outPoint, float* outScale, AvoidSource* outKind);
 
-    // Not exported. 0 with a nudge direction and the obstacle it avoids, 2 otherwise.
+    // 0 if there is an obstacle, else 2.
     int SelectObstacleDirection(Vector* outDirection, IObjRW** outObstacle, unsigned excludeID);
 
-    // Not exported. Is probePoint inside the user zone? A zone that is not active
-    // (m_UserZoneActive clear) admits everything; Invert flips the answer.
+    // True without a zone.
     bool UserZoneContainsPoint(Vector const* probePoint);
 
-    // Not exported. 0 with the unit direction from the owner towards the user zone (away from
-    // it when Invert is set) in *outDir, 2 when the zone is inactive or does not apply.
+    // 0 if there is a zone, else 2. outDir leads into the zone, or out of it if Invert is set.
     int GetUserZoneApproachDirection(Vector* outDir);
 
-    // Select the obstacle nearest the target among those enclosing the ship. Commit an
-    // escape or deflection heading when the current path needs a correction.
+    // Of the obstacles around the ship the one nearest to the target counts.
     ObstaclePhase ClassifyObstaclePhase();
 
-    // OBSTACLE_PHASE_COMMITTED latches m_Reaction.Heading into m_BlendStart and restarts the
-    // 4 s m_BlendTimer; OBSTACLE_PHASE_TOO_CLOSE, an expired timer or a clear m_BlendEnabled
-    // reset m_Reaction (REACTION_IDLE, Heading 0); otherwise m_Reaction.Heading turns from
-    // m_BlendStart towards m_TargetPosition by the elapsed fraction of the blend (snapping when
-    // within acos(0.999)), REACTION_BLEND. Definition: ObstacleAvoidance.cpp.
+    // Turns the heading back to the target within 4 seconds.
     void UpdateHeadingBlend(float dt);
 
-    // The obstacle reaction ClassifyObstaclePhase commits and UpdateHeadingBlend turns. The
-    // PathfindManager constructor runs ResetState on it. Field names follow AISteer.h's
-    // heading-blend table.
     struct ObstacleReaction
     {
-        // Clear the reaction without touching the previous obstacle capsule.
+        // m_DeflectionSlots stays.
         void ResetState();
 
         ReactionState State;
@@ -192,64 +139,53 @@ private:
                             Vector const& ship, bool lookahead, Vector& destination);
     void CommitDeflection(Transform const& ship, Vector const& point);
 
-    bool m_UserZoneActive;                      // SubmitUserZone sets, ClearUserZone clears
+    bool m_UserZoneActive;
     UserZone m_Zone;
-    // An object id the avoidance ignores (SelectAvoidancePoint skips an avoidance contact with
-    // this id; RefreshAvoidance passes it to SelectObstacleDirection). Written by
-    // CBaseIdea::PublishTargetID, cleared by CBehavior::OnDisengage. ctor: 0.
+    // The target of the ship, which it does not avoid. 0 for none.
     int m_AvoidExcludeID;
-    unsigned int m_NextDeflectionSlot;           // round-robin cursor into m_DeflectionSlots
-    unsigned int m_RecentObstacleIDs[8];         // ctor: all 0
-    // The element constructor is empty, so nothing in the array is initialised.
+    unsigned int m_NextDeflectionSlot;
+    unsigned int m_RecentObstacleIDs[8];
+    // The slots have no value at first.
     ObstacleAvoidance::Slot m_DeflectionSlots[8];
     ObstacleReaction m_Reaction;
-    float m_BlendTimer;                          // ctor: 0
-    Vector m_BlendStart;                         // ctor: (0, 1, 0)
-    bool m_BlendEnabled;                        // ctor: 0
-    Vector m_TargetPosition;                     // never written by the ctor
+    float m_BlendTimer;                          // in seconds
+    Vector m_BlendStart;
+    bool m_BlendEnabled;
+    Vector m_TargetPosition;                     // without a value at first
     IBehaviorManager* m_Owner;
-    unsigned int m_OwnerType;                    // the owner object's GetType
-    // Two phase-offset clocks of Update (each ctor-seeded to rand() / 32768 * its period): the
-    // ObstacleAvoidance tick (0.5 s, 0.1 s while it is active or has a contact) and the
-    // RefreshAvoidance rebuild of the avoidance record (0.1 s).
+    unsigned int m_OwnerType;                    // an OBJ_ type
+    // In seconds. The timers start at a random value, so that not all ships compute in the same
+    // frame.
     float m_AvoidanceTickTimer;
-    float m_AvoidanceTickPeriod;                 // 0.5f / 0.1f
-    // GetDistanceTravelled(throttle 0, from 300, 1000, engine), 0 when GetSpeed answered -1.
-    // ClassifyObstaclePhase pads its capsules by half of it.
+    float m_AvoidanceTickPeriod;                 // 0.5, or 0.1 while the ship avoids something
+    // How far the ship coasts from a speed of 300. 0 if this is not known.
     float m_CoastDistanceFrom300;
 public:
-    Vector CachedTargetPosition;               // ctor: 0; ClassifyObstaclePhase reads it
+    Vector CachedTargetPosition;
 private:
     float m_AvoidRecordTimer;
-    float m_AvoidRecordPeriod;                   // 0.1f
-    // The avoidance record RefreshAvoidance rebuilds and the Ideas read.
-    // Kind: 0 none, 1 a nudge direction (m_AvoidNudgeDirection, handed to the ThrustManager),
-    // 2 a point to steer at (m_AvoidTargetPoint / m_AvoidPointScale; DodgeIdea and FaceIdea).
-    int m_AvoidRecordKind;                       // ctor: 0
-    BaseWatcher m_AvoidObstacleWatcher;          // the obstacle the nudge steers around
-    Vector m_AvoidNudgeDirection;                // ctor: 0 (stored z, y, x)
-    Vector m_AvoidTargetPoint;                   // ctor: 0 (stored z, y, x)
-    float m_AvoidPointScale;                    // ctor: 1.0f
-    AvoidSource m_AvoidRecordSource;             // ctor: NONE
-    // Nudge blended in by Update (else set once directly); ctor: 0.
+    float m_AvoidRecordPeriod;
+    int m_AvoidRecordKind;                       // an AvoidRecordKind
+    BaseWatcher m_AvoidObstacleWatcher;
+    Vector m_AvoidNudgeDirection;
+    Vector m_AvoidTargetPoint;
+    float m_AvoidPointScale;
+    AvoidSource m_AvoidRecordSource;
+    // Whether the nudge starts slowly.
     bool m_BlendAvoidNudge;
-    // pub::AI::SubmitState's CSetFlagParams flag 0 stores a raw byte here. Clear, it stops the
-    // avoidance point, the obstacle nudge, the heading blend and the ObstacleAvoidance tick.
-    // ctor: 1.
+    // Off: the ship avoids nothing.
     unsigned char m_ObstacleAvoidanceEnabled;
-    // SystemManagerTimerTable::FindClosestObstacleToAvoid's type mask; ctor: -1.
+    // OBJ_ types.
     int m_NudgeObstacleTypeMask;
-    // SetAvoidanceAllowed's two latches (raw bytes, ctor: 1): mask bit 0 gates
-    // SelectObstacleDirection, bit 1 SelectAvoidancePoint and Update's heading blend / avoidance tick.
+    // See SetAvoidanceAllowed.
     unsigned char m_ObstacleNudgeAllowed;
     unsigned char m_AvoidPointAllowed;
-    unsigned int m_CachedObstacleID;            // ctor: 0
-    bool m_HasCachedObstacle;                   // ctor: 0
+    unsigned int m_CachedObstacleID;
+    bool m_HasCachedObstacle;
     ObstacleAvoidance m_Avoidance;
 
 public:
     void SetAvoidExcludeID(int value) { m_AvoidExcludeID = value; }
-    // Stores x, y, z one component at a time.
     void SetCachedTargetPosition(float x, float y, float z)
     {
         CachedTargetPosition.x = x;

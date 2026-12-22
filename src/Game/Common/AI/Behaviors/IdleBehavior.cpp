@@ -1,6 +1,6 @@
-// The Idle behavior: holds the ship idle; each tick only runs a CIdleIdea.
+// The ship does nothing.
 //
-// The class is declared in IdleBehavior.h.
+// Declared in IdleBehavior.h.
 //
 // Retail: Common.dll, Common\Ai\BehaviorClasses.cpp, class IdleBehavior.
 
@@ -13,12 +13,10 @@ CIdleBehavior::CIdleBehavior()
 {
 }
 
-// Only chains to ~CBehavior; there is no own cleanup.
 CIdleBehavior::~CIdleBehavior()
 {
 }
 
-// The idea is bound only when BindContext succeeds.
 // Retail: 0x062cd590
 bool CIdleBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* sys)
 {
@@ -28,7 +26,6 @@ bool CIdleBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, SystemM
     return ok;
 }
 
-// Only runs CBehavior::OnEngage.
 // Retail: 0x062cd5d0
 void CIdleBehavior::ResetTickState()
 {
@@ -57,18 +54,15 @@ int CIdleBehavior::Update()
         return m_UpdateResult;
     }
 
-    // Result discarded.
     m_Idle.Update(m_DeltaTime);
 
     m_UpdateResult = BEHAVIOR_UPDATE_RUNNING;
     return m_UpdateResult;
 }
 
-// Accepts every directive.
 // Retail: 0x062cd630
 bool CIdleBehavior::RequestFlag()
 {
     m_StateFlags = (unsigned char)(m_StateFlags | BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED);
     return true;
 }
-
