@@ -51,6 +51,7 @@
   <ItemGroup>
     <ClInclude Include="LuaProfileInternal.h" />
     <ClInclude Include="..\..\include\LuaProfile\LuaProfile.h" />
+    <ClInclude Include="..\..\include\DACOM\AggregatedComponent.h" />
     <ClInclude Include="..\..\include\DACOM\DACOM.h" />
     <ClInclude Include="..\..\include\DACOM\DacomComponentFactory.h" />
     <ClInclude Include="..\..\include\DACOM\DacomInnerUnknown.h" />

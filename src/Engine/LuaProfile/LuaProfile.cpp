@@ -1,20 +1,18 @@
 // The ILua component: a private Lua 3.2 VM exposed as a profile parser, so INI-like profile
 // sections can come from Lua tables, plus a call of a Lua global by name.
 //
-// CFLuaObject implements ILua, IProfileParser and IAggregateComponent; CFLuaFactory creates it
-// from an aggregation descriptor and CDacomInnerUnknown is the inner unknown. Nothing creates
+// CFLuaObject implements ILua, IProfileParser and IAggregateComponent. Nothing creates
 // "ILua" on the game path (INI loading goes through dacom's built-in parser). The ABI is
 // src/include/LuaProfile/LuaProfile.h; the VM is in lua32/. See docs/re/luaprofile.md.
 //
 // Retail: luaprofile.dll, Src\LuaProfile\LuaProfile.cpp.
 
 #include "LuaProfileInternal.h"
+#include "DACOM/AggregatedComponent.h"
 #include "DACOM/DacomComponentFactory.h"
-#include "DACOM/DacomInnerUnknown.h"
 
 #include <new>
 #include <stddef.h>
-#include <stdlib.h>
 #include <string.h>
 
 extern "C"
@@ -22,15 +20,14 @@ extern "C"
 #include "lua32/include/lua.h"
 }
 
-class CFLuaObject final : public ILua, public IProfileParser, public IAggregateComponent
+class CFLuaObject final : public CAggregatedComponent<CFLuaObject, ILua, IProfileParser, IAggregateComponent>
 {
 public:
     CFLuaObject();
     ~CFLuaObject();
 
-    Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
-    unsigned long DACOM_API AddRef() override;
-    unsigned long DACOM_API Release() override;
+    // ILua, IProfileParser and IAggregateComponent, under their names without a version.
+    IDAComponent* FindInterface(const char* iid);
 
     Genresult DACOM_API InvokeGlobal(const char* name, FLuaTaggedValue* outValue,
                                      int argc, FLuaTaggedValue* const* argv) override;
@@ -45,30 +42,12 @@ public:
 
     Genresult DACOM_API Initialize() override;
 
-    void BindOuter(AggregatedComponentDesc* desc);
     void OpenLuaVm();
     void CloseLuaVm();
 
 private:
     lua_State* m_LuaState;
     SectionHandle* m_SectionList;
-    IDAComponent* m_Controlling;
-    CDacomInnerUnknown<CFLuaObject> m_Inner;
-
-public:
-    // The inner unknown's QueryInterface and its destruction of the object at a count of 0.
-    Genresult NonDelegatingQueryInterface(const char* iid, void** out);
-    void DestroyFromInner();
-};
-
-// The factory of the "ILua" component; QueryInterface, AddRef and Release are
-// CDacomComponentFactory's.
-class CFLuaFactory final : public CDacomComponentFactory
-{
-public:
-    CFLuaFactory();
-
-    Genresult DACOM_API CreateInstance(ComponentDesc* desc, void** instance) override;
 };
 
 // Variables local to this file.
@@ -108,20 +87,6 @@ static void LuaErrorMessage(void)
 // Helpers local to this file.
 namespace
 {
-    // Exact string compare.
-    bool ExactMatch(const char* left, const char* right)
-    {
-        unsigned int index = 0;
-        for (;;)
-        {
-            if (left[index] != right[index])
-                return false;
-            if (left[index] == '\0')
-                return true;
-            ++index;
-        }
-    }
-
     // String length; text must not be null.
     int StringLength(const char* text)
     {
@@ -209,41 +174,20 @@ namespace
     }
 } // namespace
 
-// Resolve the interface locally. The returned interface takes its reference through m_Controlling.
-Genresult CFLuaObject::NonDelegatingQueryInterface(const char* iid, void** out)
+IDAComponent* CFLuaObject::FindInterface(const char* iid)
 {
-    IDAComponent* facet = nullptr;
-    if (ExactMatch(INNER_ILUA, iid))
-        facet = static_cast<ILua*>(this);
-    else if (ExactMatch(INNER_PROFILE_PARSER, iid))
-        facet = static_cast<IProfileParser*>(this);
-    else if (ExactMatch(INNER_AGGREGATE, iid))
-        facet = static_cast<IAggregateComponent*>(this);
-    else
-    {
-        *out = nullptr;
-        return GR_INTERFACE_UNSUPPORTED;
-    }
-
-    facet->AddRef();
-    *out = facet;
-    return GR_OK;
-}
-
-// Called by the inner Release at a count of 0: the back-pointer is read but not cleared; the
-// object dies with it. Pairs with the zero-filled allocation and placement construction.
-// Retail: 0x06801b00
-void CFLuaObject::DestroyFromInner()
-{
-    this->~CFLuaObject();
-    free(this);
+    if (strcmp(iid, INNER_ILUA) == 0)
+        return static_cast<ILua*>(this);
+    if (strcmp(iid, INNER_PROFILE_PARSER) == 0)
+        return static_cast<IProfileParser*>(this);
+    if (strcmp(iid, INNER_AGGREGATE) == 0)
+        return static_cast<IAggregateComponent*>(this);
+    return nullptr;
 }
 
 CFLuaObject::CFLuaObject()
     : m_LuaState(nullptr)
     , m_SectionList(nullptr)
-    , m_Controlling(&m_Inner)
-    , m_Inner(this)
 {
     OpenLuaVm();
 }
@@ -286,40 +230,6 @@ void CFLuaObject::CloseLuaVm()
     lua_close();
     if (previous != ours)
         lua_setstate(previous);
-}
-
-// In an aggregate the outer object controls public references. InnerOut must be valid then.
-// Retail: 0x06801950
-void CFLuaObject::BindOuter(AggregatedComponentDesc* desc)
-{
-    if (desc->Outer == nullptr)
-    {
-        m_Controlling = &m_Inner;
-    }
-    else
-    {
-        m_Controlling = desc->Outer;
-        *desc->InnerOut = &m_Inner;
-    }
-}
-
-// QueryInterface, AddRef and Release forward to m_Controlling.
-// Retail: 0x06801b40
-Genresult DACOM_API CFLuaObject::QueryInterface(const char* iid, void** out)
-{
-    return m_Controlling->QueryInterface(iid, out);
-}
-
-// Retail: 0x06801b50
-unsigned long DACOM_API CFLuaObject::AddRef()
-{
-    return m_Controlling->AddRef();
-}
-
-// Retail: 0x06801b60
-unsigned long DACOM_API CFLuaObject::Release()
-{
-    return m_Controlling->Release();
 }
 
 // A failed lookup leaves this VM current. Once the call starts, its status is ignored.
@@ -592,32 +502,6 @@ Genresult DACOM_API CFLuaObject::Initialize()
     return GR_OK;
 }
 
-CFLuaFactory::CFLuaFactory() : CDacomComponentFactory(COMPONENT_NAME) {}
-
-// Return ILua directly. The inner interface also exposes the profile parser.
-Genresult DACOM_API CFLuaFactory::CreateInstance(ComponentDesc* desc, void** instance)
-{
-    if (desc->Size != AGG_DESC_SIZE || !ExactMatch(desc->InterfaceName, Name))
-    {
-        *instance = nullptr;
-        return GR_INTERFACE_UNSUPPORTED;
-    }
-    AggregatedComponentDesc* luaDesc = static_cast<AggregatedComponentDesc*>(desc);
-
-    // Zero-filled storage.
-    void* memory = calloc(sizeof(CFLuaObject), 1);
-    if (memory == nullptr)
-    {
-        *instance = nullptr;
-        return GR_OUT_OF_MEMORY;
-    }
-
-    CFLuaObject* object = new (memory) CFLuaObject();
-    object->BindOuter(luaDesc);
-    *instance = static_cast<ILua*>(object);
-    return GR_OK;
-}
-
 // Retail: 0x06801870
 BOOL WINAPI DllMain(HINSTANCE module, DWORD reason, LPVOID /*Reserved*/)
 {
@@ -626,11 +510,6 @@ BOOL WINAPI DllMain(HINSTANCE module, DWORD reason, LPVOID /*Reserved*/)
 
     DisableThreadLibraryCalls(module);
 
-    CFLuaFactory* factory = new (std::nothrow) CFLuaFactory();
-
-    ICOManager* dacom = DACOM_Acquire();
-    dacom->RegisterComponent(factory, COMPONENT_NAME,
-                             DACOM_REGISTER_PRIORITY_LOWER);
-    factory->Release();
+    RegisterComponentFactory<CComponentFactoryOf<CFLuaObject, ILua>>(COMPONENT_NAME, DACOM_REGISTER_PRIORITY_LOWER);
     return TRUE;
 }

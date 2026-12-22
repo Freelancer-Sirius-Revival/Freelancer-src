@@ -9,17 +9,11 @@
 
 #include "LuaProfile/LuaProfile.h"
 
-static const unsigned long AGG_DESC_SIZE = sizeof(AggregatedComponentDesc);
-
 static const char COMPONENT_NAME[] = "ILua";
-static const unsigned int IID_COMPONENT_FACTORY_BYTES = 23;
 
 static const char INNER_ILUA[] = "ILua";
 static const char INNER_PROFILE_PARSER[] = "IProfileParser";
 static const char INNER_AGGREGATE[] = "IAggregateComponent";
-
-static_assert(sizeof(IID_IComponentFactory) == IID_COMPONENT_FACTORY_BYTES, "cmpsb ECX=0x17");
-static_assert(sizeof(COMPONENT_NAME) == 5, "ILua + NUL");
 
 // No Lua reference; lua_ref gives this value for nil.
 static const int NO_LUA_REF = -1;
