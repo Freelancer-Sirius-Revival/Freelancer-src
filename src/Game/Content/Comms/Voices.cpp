@@ -1,11 +1,11 @@
-// Loaders and lookups of the voice-line duration table and of the voice properties declared
-// in Voices.h.
+// Loaders and lookups of the voice line durations and the voice properties declared in
+// Voices.h.
 //
 // Retail: Content.dll.
 
 #include "Voices.h"
 
-#include "Gcs.h"            // VoiceRole (VOICE_ROLE_*)
+#include "Gcs.h"
 #include "Common/INIReader.h"
 #include "Decomp/Vc6Sort.h"
 #include "Server/Pub.h"
@@ -20,8 +20,6 @@ std::vector<VoiceLine> g_VoiceLines;
 // Helpers local to this file.
 namespace
 {
-    // The order of the duration table, for its sort and its search: VoiceID first, then
-    // MsgID, both unsigned.
     bool VoiceLineLess(VoiceLine const& left, VoiceLine const& right)
     {
         if (left.VoiceID < right.VoiceID)
@@ -32,11 +30,10 @@ namespace
     }
 } // namespace
 
-// Each [Sound] uses the most recent voice in this file. Return the size across all files.
+// Each [Sound] belongs to the [Voice] before it. Returns the size of the whole table.
 // Retail: 0x06f67840
 int __cdecl LoadVoiceLines(INIReader* reader)
 {
-    // Zeroed once per call and kept across sections.
     unsigned int voiceID = 0;
 
     while (reader->ReadHeader())
@@ -61,7 +58,7 @@ int __cdecl LoadVoiceLines(INIReader* reader)
                     duration = reader->GetValueFloat(0);
             }
 
-            // Only a duration equal to -1.0 skips the line; unordered inserts.
+            // A line of duration -1.0 is left out.
             if (!(duration == -1.0))
             {
                 VoiceLine line;
@@ -73,12 +70,11 @@ int __cdecl LoadVoiceLines(INIReader* reader)
         }
     }
 
-    // The VC6 std::sort, which fixes the order of equal keys.
+    // This sort decides which of two equal keys is found.
     Vc6Sort::Sort(g_VoiceLines.data(), g_VoiceLines.data() + g_VoiceLines.size(), VoiceLineLess);
     return (int)g_VoiceLines.size();
 }
 
-// Return the first matching duration in the sorted table, or -1.0f if absent.
 // Retail: 0x06f67780
 float __cdecl FindVoiceLineDuration(unsigned int const* voiceID, unsigned int const* msgID)
 {
@@ -93,16 +89,9 @@ float __cdecl FindVoiceLineDuration(unsigned int const* voiceID, unsigned int co
     return -1.0f;
 }
 
-// ---------------------------------------------------------------------------------------
-// Voice properties (g_VoiceProperties is defined in RandomMissionGen.cpp)
-// ---------------------------------------------------------------------------------------
-
-// [mVoiceProp] sections; LoadContentGameTables calls it for audio\voices_space_male.ini,
-// voices_space_female.ini, voices_recognizable.ini and missions\voice_properties.ini.
 // Retail: 0x06fa6760
 void __cdecl LoadVoiceProperties(INIReader* reader)
 {
-    // One GetVoiceID out-slot for all sections.
     unsigned int voiceID = 0;
 
     while (reader->ReadHeader())
@@ -110,8 +99,8 @@ void __cdecl LoadVoiceProperties(INIReader* reader)
         if (!reader->IsHeader("mVoiceProp"))
             continue;
 
-        // The record being filled -- an existing element, or a heap record that is copied in
-        // at the end of the section and freed.
+        // The existing record of the voice, or a new one that is added at the end of the
+        // section.
         VoiceProperties* record = nullptr;
         std::unique_ptr<VoiceProperties> fresh;
         bool existing = false;
@@ -155,7 +144,7 @@ void __cdecl LoadVoiceProperties(INIReader* reader)
             }
             else if (reader->IsValue("supports_roles"))
             {
-                // Compared case-sensitively.
+                // Case-sensitive.
                 for (unsigned int index = 0; !reader->IsValueEmpty(index); ++index)
                 {
                     char const* role = reader->GetValueString(index);
@@ -191,15 +180,13 @@ void __cdecl LoadVoiceProperties(INIReader* reader)
             }
             else if (reader->IsValue("permutation_count"))
             {
-                // Unique insert: an existing key is kept.
+                // The first value of a name is kept.
                 unsigned int key = pub::GetNicknameID(reader->GetValueString(0));
                 int count = reader->GetValueInt(1);
                 record->PermutationCounts.insert(std::make_pair(key, count));
             }
         }
 
-        // The record is dereferenced unconditionally (a section without a "voice" key has
-        // none).
         if (!existing)
             g_VoiceProperties.insert(g_VoiceProperties.end(), *record);
     }

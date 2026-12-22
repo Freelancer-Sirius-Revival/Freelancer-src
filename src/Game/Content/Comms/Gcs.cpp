@@ -1,11 +1,11 @@
-// Implementation of the GCS events, conversation manager, handler set and admission tables
-// declared in Gcs.h. The voice line names and the line classes are in GcsLines.cpp, the
+// The radio chatter of NPCs declared in Gcs.h: the events, the conversation manager, the
+// handlers and the rules when a comm may be spoken. The lines are in GcsLines.cpp, the
 // conversations in GcsConversations.cpp.
 //
 // Retail: Content.dll.
 
 #include "Gcs.h"
-#include "GcsInternal.h"     // the conversation classes QueueConversation builds
+#include "GcsInternal.h"
 
 #include "Bases/BaseDB.h"
 #include "NPCs/ContentShipBase.h"
@@ -34,38 +34,34 @@
 // Helpers local to this file.
 namespace
 {
-    // Recent comms per category, newest first.
+    // The last comms of each category, newest first.
     std::map<GcsEventType, std::list<GcsRecentComm>> s_GcsRecentComms;
-    // Minimum interval per category.
     std::map<GcsEventType, float> s_GcsCategoryIntervals;
-    // Chance per category.
     std::map<GcsEventType, float> s_GcsCategoryChances;
-    // Categories open to listeners that are not SpacePop ships.
+    // The categories open to listeners that are not SpacePop ships.
     std::map<GcsEventType, bool> s_GcsListenerCategories;
-    // The same for speakers.
+    // The categories open to speakers that are not SpacePop ships.
     std::map<GcsEventType, bool> s_GcsSpeakerCategories;
 
-    // The timer id of the recent-hail timers.
     unsigned int const GCS_DOCK_HAIL_TIMER_ID = g_ContentNextUniqueID++;
 
-    // Seconds a ship hailed by a station phantom stays in the recent-hail list.
+    // A ship that a station hailed is not hailed again for this many seconds.
     constexpr float DOCK_HAIL_REPEAT_SECONDS = 30.0f;
-    // The radius of the hail phantom around a station or capital ship.
+    // The hail range of a station or capital ship.
     constexpr float DOCK_HAIL_RANGE = 2500.0f;
 
-    // A comm of the same category within this squared distance (10 km) counts as recent.
+    // Two comms of a category within this squared distance (10 km) share the category's
+    // interval.
     constexpr double RECENT_COMM_RANGE_SQUARED = 100000000.0;
-    // The comms RecordGcsComm keeps per category.
     constexpr std::size_t MAX_RECENT_COMMS_PER_CATEGORY = 10;
 
-    // The handlers by type (GetGcsHandler); the map frees its nodes only, the handlers belong
-    // to g_GcsHandlers.
+    // g_GcsHandlers owns the handlers.
     std::map<GcsHandlerType, CGcsHandler*> s_GcsHandlerMap;
 
-    // The interval of a category without its own; SetGcsDefaultInterval sets it.
+    // The interval in seconds of a category without its own.
     double s_GcsDefaultInterval = 12.0;
 
-    // IsGcsCommAllowed lets GCS conversations through (else it refuses every one).
+    // False turns the radio traffic of NPCs off.
     bool s_NpcChatter = true;
 
     const DecompExtended::Key GCS_KEYS[] = {
@@ -81,10 +77,6 @@ namespace
 CGcsConversationManager g_GcsConversations;
 CGcsConversationManager* g_GcsConversationManager = nullptr;
 CGcsHandlerSet g_GcsHandlers;
-
-// =======================================================================================
-// Events
-// =======================================================================================
 
 // Retail: 0x06ee9e10
 GcsEventType CGcsDockHailEvent::GetType() const
@@ -128,10 +120,6 @@ GcsEventType CGcsFidgetEvent::GetType() const
     return GCS_EVENT_FIDGET;
 }
 
-// =======================================================================================
-// Conversation manager
-// =======================================================================================
-
 CGcsConversationManagerInstance::CGcsConversationManagerInstance()
 {
     g_GcsConversationManager = static_cast<CGcsConversationManager*>(this);
@@ -146,7 +134,6 @@ CGcsConversationManagerInstance::~CGcsConversationManagerInstance()
 // Retail: 0x06ee8a70
 CGcsConversationManager::CGcsConversationManager()
 {
-    // Base first, then the members (in-class initialisers).
 }
 
 // Retail: 0x06ee8af0
@@ -159,11 +146,9 @@ CGcsConversationManager::~CGcsConversationManager()
             delete *it;
         it = m_Conversations.erase(it);
     }
-    // Then m_DelayedMessages, m_Conversations and the base (clears g_GcsConversationManager),
-    // in that order.
 }
 
-// Copy the line identifiers now. Update sends COMM_COMPLETE after delay seconds.
+// Update reports the line as finished after *delay seconds.
 // Retail: 0x06ee91b0
 void CGcsConversationManager::QueueMessage(unsigned int const* systemID, unsigned int const* speaker,
                                            unsigned int const* listener,
@@ -179,7 +164,7 @@ void CGcsConversationManager::QueueMessage(unsigned int const* systemID, unsigne
     m_DelayedMessages.insert(m_DelayedMessages.end(), 1, entry);
 }
 
-// Start and own a copy of a valid random mission conversation. The caller keeps the original.
+// Starts a copy of a valid random mission conversation. The caller keeps the original.
 // Retail: 0x06ee9140
 bool CGcsConversationManager::Add(CRmConversationBase* conversation)
 {
@@ -196,7 +181,6 @@ bool CGcsConversationManager::Add(CRmConversationBase* conversation)
     return true;
 }
 
-// Only the first conversation that recognises this completion advances.
 // Retail: 0x06ee8bd0
 void CGcsConversationManager::OnMessage(pub::Controller::CommCompleteMessage const* done)
 {
@@ -217,7 +201,7 @@ void CGcsConversationManager::OnMessage(pub::Controller::CommCompleteMessage con
     }
 }
 
-// In multiplayer, remove all due messages before dispatch. A reply can queue another line.
+// The messages are removed before they are sent, because an answer can queue another line.
 // Retail: 0x06ee8c50
 void CGcsConversationManager::Update(float deltaTime)
 {
@@ -228,7 +212,6 @@ void CGcsConversationManager::Update(float deltaTime)
     std::vector<GcsDelayedMessage>::iterator it = m_DelayedMessages.begin();
     while (it != m_DelayedMessages.end())
     {
-        // The unrounded double sum is compared, not the stored float.
         double const sum = (double)deltaTime + (double)it->Elapsed;
         it->Elapsed = (float)sum;
         if (sum < (double)it->Delay)
@@ -251,12 +234,11 @@ void CGcsConversationManager::Update(float deltaTime)
                                       &completion);
 }
 
-// Start a valid conversation before adding it to the active list. A kill returns the
-// first line's duration for the death fuse. Other successful requests return 1.
+// Returns the seconds of the first line for a kill, which delays the explosion of the ship; 1
+// for any other conversation and 0 when none starts.
 // Retail: 0x06ee8d70
 float CGcsConversationManager::QueueConversation(CGcsEvent const* event)
 {
-    // The result is 0.0f whenever no conversation is queued.
     if (!m_Enabled)
         return 0.0f;
 
@@ -268,7 +250,7 @@ float CGcsConversationManager::QueueConversation(CGcsEvent const* event)
     case GCS_EVENT_DOCK_GRANTED:
     case GCS_EVENT_LAUNCH:
     {
-        // Type 2 records both objects, types 1 and 3 the speaker only.
+        // The dock hail and launch events record only the speaker.
         CGcsObjectEvent const* objectEvent = static_cast<CGcsObjectEvent const*>(event);
         if (!IsGcsCommAllowed(type, objectEvent->System, objectEvent->Speaker,
                               objectEvent->Listener))
@@ -292,7 +274,6 @@ float CGcsConversationManager::QueueConversation(CGcsEvent const* event)
         break;
     }
     case GCS_EVENT_PLAYER_HAIL:
-        // No admission test.
         conversation = new CGcsPlayerHailConversation(
             static_cast<CGcsPlayerObjectEvent const*>(event));
         break;
@@ -307,7 +288,7 @@ float CGcsConversationManager::QueueConversation(CGcsEvent const* event)
     case GCS_EVENT_FLEE:
     case GCS_EVENT_FRIENDLY_FIRE:
     case GCS_EVENT_LEADER_CHANGED:
-        // No admission test here (CGcsCombatHandler tests and records before queueing).
+        // CGcsCombatHandler has already asked IsGcsCommAllowed.
         conversation =
             new CGcsCombatConversation(static_cast<CGcsCombatEvent const*>(event));
         break;
@@ -325,7 +306,6 @@ float CGcsConversationManager::QueueConversation(CGcsEvent const* event)
         conversation = new CGcsFidgetConversation(static_cast<CGcsFidgetEvent const*>(event));
         break;
     default:
-        // Type 4 and anything outside 1..0x19.
         return 0.0f;
     }
 
@@ -338,21 +318,15 @@ float CGcsConversationManager::QueueConversation(CGcsEvent const* event)
     m_Conversations.push_back(conversation);
     if (type == GCS_EVENT_KILLED)
     {
-        // The first line's GetDuration is the result instead of 1.0.
         return m_Conversations.back()->GetLines().front()->GetDuration();
     }
     return 1.0f;
 }
 
-// =======================================================================================
-// Handlers
-// =======================================================================================
-
-// Create each handler once. The handler set owns the objects in this lookup table.
+// Creates each handler once; the handler set owns it.
 // Retail: 0x06ee93f0
 CGcsHandler* __cdecl GetGcsHandler(GcsHandlerType type)
 {
-    // Find, else create and insert.
     switch (type)
     {
     case GCS_HANDLER_DOCK_HAIL:
@@ -390,7 +364,6 @@ CGcsHandlerSet::~CGcsHandlerSet()
     }
 }
 
-// Handle a player's hail directly and forward other messages to the registered handlers.
 // Retail: 0x06ee9900
 void CGcsHandlerSet::HandleMessage(pub::Controller::Message messageID, void const* parms)
 {
@@ -408,8 +381,7 @@ void CGcsHandlerSet::HandleMessage(pub::Controller::Message messageID, void cons
     CGcsPlayerObjectEvent event;
     event.System = FindSystemInfo(&hail->SystemID);
     event.Player = FindContentPlayerStateByShip(&hail->ShipID);
-    // The system id comes from the client, so a hail for a system without a record is
-    // dropped.
+    // The system id comes from the client and can be unknown.
     if (event.System == nullptr)
         return;
     event.Object = event.System->FindSpaceObj(hail->TargetID);
@@ -420,18 +392,13 @@ void CGcsHandlerSet::HandleMessage(pub::Controller::Message messageID, void cons
 // Retail: 0x06ee9740
 void CGcsHandlerSet::AddHandler(GcsHandlerType type)
 {
-    // The handlers are shared by every SpaceSupport instance of the process. A handler that is
-    // in the set already stays there once, so that each message (and each dock hail timer)
-    // reaches it once.
+    // The handlers are shared by all SpaceSupport controllers of the process, so each is added
+    // once.
     CGcsHandler* const handler = GetGcsHandler(type);
     if (std::find(m_Handlers.begin(), m_Handlers.end(), handler) != m_Handlers.end())
         return;
     m_Handlers.insert(m_Handlers.end(), 1, handler);
 }
-
-// ---------------------------------------------------------------------------------------
-// Dock hail handler
-// ---------------------------------------------------------------------------------------
 
 // Retail: 0x06ee9aa0
 CGcsDockHailHandler::~CGcsDockHailHandler()
@@ -446,8 +413,8 @@ GcsHandlerType CGcsDockHailHandler::GetType() const
     return GCS_HANDLER_DOCK_HAIL;
 }
 
-// Suppress this ship at one phantom, or at every phantom when *phantom is null.
-// Each timer removes the oldest entry, even if it was set for another ship.
+// A null *phantom stands for every phantom. Each timer removes the oldest entry, which can
+// belong to another ship.
 // Retail: 0x06ee9b70
 void CGcsDockHailHandler::SuppressHail(unsigned int const* ship, void* const* phantom,
                                        int delay)
@@ -459,7 +426,6 @@ void CGcsDockHailHandler::SuppressHail(unsigned int const* ship, void* const* ph
     pub::SetTimer(g_SpaceSupportControllerID, timer, (float)delay);
 }
 
-// Record a phantom entry before checking whether the ship is eligible for a hail.
 // Retail: 0x06ee9c10
 void CGcsDockHailHandler::HandleMessage(pub::Controller::Message messageID, void const* parms)
 {
@@ -468,8 +434,6 @@ void CGcsDockHailHandler::HandleMessage(pub::Controller::Message messageID, void
     {
     case Message::TIMER_EXPIRED:
     {
-        // Our timer drops the oldest recent hail (not the entry its UserData points to); a timer
-        // that finds no recent hail drops nothing.
         pub::Controller::TimerExpired const* timer =
             static_cast<pub::Controller::TimerExpired const*>(parms);
         if (timer->TimerID == GCS_DOCK_HAIL_TIMER_ID && !m_RecentHails.empty())
@@ -488,7 +452,6 @@ void CGcsDockHailHandler::HandleMessage(pub::Controller::Message messageID, void
         return;
     }
 
-    // A ship touched a phantom.
     pub::Controller::PhantomMessage const* touch =
         static_cast<pub::Controller::PhantomMessage const*>(parms);
     std::map<unsigned int, std::map<void*, unsigned int>>::iterator systemIt =
@@ -496,7 +459,6 @@ void CGcsDockHailHandler::HandleMessage(pub::Controller::Message messageID, void
     if (systemIt == m_Phantoms.end())
         return;
 
-    // A recent hail of this ship by this phantom (or by any) wins.
     for (auto const& [phantom, objectID] : m_RecentHails)
     {
         if ((phantom == touch->Phantom || phantom == nullptr) && objectID == touch->ObjectID)
@@ -513,7 +475,8 @@ void CGcsDockHailHandler::HandleMessage(pub::Controller::Message messageID, void
     timer.UserData = (unsigned int)reinterpret_cast<std::uintptr_t>(&m_RecentHails.back());
     pub::SetTimer(g_SpaceSupportControllerID, timer, DOCK_HAIL_REPEAT_SECONDS);
 
-    // Only SpacePop ships flying alone or leading a formation receive a hail.
+    // Only SpacePop ships that fly alone or lead a formation are hailed. The entry above is
+    // made for every ship.
     CGcsDockHailEvent event;
     event.System = FindSystemInfo(&touch->SystemID);
     if (event.System == nullptr)
@@ -531,7 +494,7 @@ void CGcsDockHailHandler::HandleMessage(pub::Controller::Message messageID, void
     g_GcsConversations.QueueConversation(&event);
 }
 
-// Create a 2500 m hail phantom for each station or capital ship with base voice data.
+// The solar needs a docking base with a voice.
 // Retail: 0x06ee9e20
 void CGcsDockHailHandler::OnSystemLoaded(unsigned int const* systemID)
 {
@@ -544,7 +507,6 @@ void CGcsDockHailHandler::OnSystemLoaded(unsigned int const* systemID)
 
     for (unsigned int index = 0; index < count; ++index)
     {
-        // The docking target's base record must have voice data (HasVoiceInfo).
         unsigned int type = 0;
         pub::SpaceObj::GetType(objects[index], type);
         if ((type & (OBJ_STATION | OBJ_CAPITAL)) == 0 || (type & OBJ_PLANET) != 0)
@@ -562,18 +524,16 @@ void CGcsDockHailHandler::OnSystemLoaded(unsigned int const* systemID)
         pub::Phantom::Create(*systemID, DOCK_HAIL_RANGE, position, OBJ_SHIP_MASK, phantom);
         pub::Phantom::SetActive(phantom, true);
 
-        // An existing key gets the new object.
         m_Phantoms[*systemID].insert(std::make_pair(phantom, 0u)).first->second = objects[index];
     }
 }
 
-// Destroy one system's phantoms but keep its map entry. System id zero clears every system.
+// System id 0 stands for every system.
 // Retail: 0x06eea080
 void CGcsDockHailHandler::OnSystemUnloaded(unsigned int const* systemID)
 {
     if (*systemID != 0)
     {
-        // The system's (empty) entry stays.
         std::map<unsigned int, std::map<void*, unsigned int>>::iterator systemIt =
             m_Phantoms.find(*systemID);
         if (systemIt == m_Phantoms.end())
@@ -587,7 +547,6 @@ void CGcsDockHailHandler::OnSystemUnloaded(unsigned int const* systemID)
         return;
     }
 
-    // Every system.
     std::map<unsigned int, std::map<void*, unsigned int>>::iterator systemIt = m_Phantoms.begin();
     while (systemIt != m_Phantoms.end())
     {
@@ -601,14 +560,10 @@ void CGcsDockHailHandler::OnSystemUnloaded(unsigned int const* systemID)
     }
 }
 
-// ---------------------------------------------------------------------------------------
-// Handlers 1 and 2
-// ---------------------------------------------------------------------------------------
-
 // Helpers local to this file.
 namespace
 {
-    // Kill events record the comm AFTER playback, unlike other combat events.
+    // The comm of a kill is recorded after it has been queued, unlike other combat comms.
     void QueueKillReport(CSystemInfo* system, unsigned int allowA, unsigned int allowB,
                          unsigned int eventA, unsigned int eventB, float* outDuration)
     {
@@ -625,7 +580,6 @@ namespace
         RecordGcsComm(GCS_EVENT_KILLED, system, allowA, allowB);
     }
 
-    // Each combat state queues its own event type; any other state does nothing.
     void QueueCombatStateReport(pub::Controller::CombatStateMessage const* msg)
     {
         CSystemInfo* const system = FindSystemInfo(&msg->SystemID);
@@ -646,7 +600,7 @@ namespace
         }
         case pub::AI::CContentCallback::CSN_NO_ENGAGE:
         {
-            // Only a ship (a failed GetType gives 0).
+            // Stations and other solars do not report this.
             if (!IsGcsCommAllowed(GCS_EVENT_NO_ENGAGE, system, msg->ObjectID, msg->TargetID))
                 return;
             unsigned int type = 0;
@@ -683,19 +637,15 @@ namespace
     }
 } // namespace
 
-// Check the category before queuing combat chatter. Kill events record the comm after
-// queuing it, whereas the other events record it before playback.
 // Retail: 0x06eea160
 void CGcsCombatHandler::HandleMessage(pub::Controller::Message messageID, void const* parms)
 {
     using pub::Controller::Message;
-    // Every other message id does nothing.
     switch (messageID)
     {
     case Message::DEATH_FUSE_LIT:
     {
-        // A ship died: the victim's side speaks (type 7, A = 0); the conversation's length
-        // goes back to the sender as the fuse lifetime.
+        // A ship is dying: its side speaks, and the explosion waits for the first line.
         DeathFuseLitMessage* const fuse =
             static_cast<DeathFuseLitMessage*>(const_cast<void*>(parms));
         CSystemInfo* const system = FindSystemInfo(&fuse->SystemID);
@@ -706,7 +656,6 @@ void CGcsCombatHandler::HandleMessage(pub::Controller::Message messageID, void c
     }
     case Message::OBJECT_DAMAGED:
     {
-        // Only an amount above 0 (ordered).
         ObjectDamagedMessage const* const damaged =
             static_cast<ObjectDamagedMessage const*>(parms);
         float const amount = damaged->Damage;
@@ -721,7 +670,7 @@ void CGcsCombatHandler::HandleMessage(pub::Controller::Message messageID, void c
             return;
         if (!IsGcsCommAllowed(GCS_EVENT_DAMAGED, system, damaged->InflictorID, damaged->ObjID))
             return;
-        // Relative health (0 on a failure) below 1.0; unordered fails.
+        // Only a ship with hull damage.
         float health = 0.0f;
         pub::SpaceObj::GetRelativeHealth(damaged->ObjID, health);
         if (!(health < 1.0f))
@@ -738,8 +687,8 @@ void CGcsCombatHandler::HandleMessage(pub::Controller::Message messageID, void c
     }
     case Message::OBJECT_DESTROYED:
     {
-        // Only a kill (DESTROY_FUSE): the killer brags (type 7, B = 0) -- unless it is a
-        // player whose group feelings towards the NPC victim's faction are at least -0.2.
+        // The killer brags, except a player whose victim belongs to a faction that is not
+        // hostile to him.
         constexpr float PLAYER_BRAG_MAX_FEELINGS = -0.2f;
         ObjectDestroyedMessage const* const destroyed =
             static_cast<ObjectDestroyedMessage const*>(parms);
@@ -791,7 +740,6 @@ void CGcsCombatHandler::HandleMessage(pub::Controller::Message messageID, void c
     case Message::NPC_TURNED_HOSTILE:
     case Message::SHIP_IN_SIGHTS:
     {
-        // A ship turned hostile (help) or a ship in sights (sent by ShipInSightsEvent).
         pub::Controller::ObjectPairMessage const* const msg =
             static_cast<pub::Controller::ObjectPairMessage const*>(parms);
         GcsEventType const type =
@@ -810,7 +758,6 @@ void CGcsCombatHandler::HandleMessage(pub::Controller::Message messageID, void c
     }
     case Message::FLEE_REQUEST:
     {
-        // Flight, sent by RequestFleeDestination.
         pub::Controller::FleeRequestMessage const* const msg =
             static_cast<pub::Controller::FleeRequestMessage const*>(parms);
         CSystemInfo* const system = FindSystemInfo(&msg->SystemID);
@@ -828,7 +775,7 @@ void CGcsCombatHandler::HandleMessage(pub::Controller::Message messageID, void c
     }
     case Message::DAMAGE_REPUTATION:
     {
-        // Friendly fire; a provoked hit does nothing.
+        // Friendly fire without a provocation.
         pub::Controller::DamageReputationMessage const* const msg =
             static_cast<pub::Controller::DamageReputationMessage const*>(parms);
         if (msg->Provoked)
@@ -882,8 +829,6 @@ float g_GcsFidgetRangeSquared = 6250000.0f;
 // Helpers local to this file.
 namespace
 {
-    // The squared length the fidget handler sums on the x87 stack: z*z + y*y + x*x of a
-    // float difference, in double and in that order.
     double FidgetLengthSquared(Vector const& difference)
     {
         return (double)difference.z * difference.z +
@@ -891,15 +836,12 @@ namespace
                (double)difference.x * difference.x;
     }
 
-    // rand() * 2^-15 in double, compared below the float chance.
     bool IsRandBelow(float chance)
     {
         double const roll = (double)rand() * (1.0 / 32768.0);
         return roll < (double)chance;
     }
 
-    // True when any member of formationID is in combat. The member vector is freed before
-    // returning.
     bool IsFormationInCombat(unsigned int formationID)
     {
         std::vector<CContentShipBase*> members;
@@ -912,7 +854,7 @@ namespace
         return false;
     }
 
-    // Record every player whose ship is within g_GcsFidgetRangeSquared of speakerPosition.
+    // Adds every player whose ship is within the fidget range of the speaker.
     void MarkPlayersNearSpeaker(
         std::map<unsigned int, std::unique_ptr<CContentPlayerState>>& players,
         Vector const& speakerPosition, std::vector<CContentPlayerState*>* handled)
@@ -926,7 +868,6 @@ namespace
                 continue;
             Vector otherPosition;
             other->GetShipObject()->GetPosition(&otherPosition);
-            // Here the difference is taken per component, each rounded to float.
             Vector difference;
             difference.x = otherPosition.x - speakerPosition.x;
             difference.y = otherPosition.y - speakerPosition.y;
@@ -937,25 +878,22 @@ namespace
         }
     }
 
-    // Chance per heartbeat that a player gets a fidget conversation (1/120).
+    // The chance per heartbeat that a player hears a fidget conversation.
     constexpr float FIDGET_CHANCE = 0.0083333338f;
-    // Chance that a fidget is a rumour (1/30).
+    // The chance that it is a rumor.
     constexpr float FIDGET_RUMOR_CHANCE = 0.033333335f;
-    // Chance that a fidget that is no rumour is the formation status query.
+    // The chance of a formation status query when it is no rumor.
     constexpr float FIDGET_FORMATION_STATUS_CHANCE = 0.2f;
 } // namespace
 
-// Choose an idle SpacePop speaker near a player. Count all players within range of that
-// speaker as handled for this heartbeat, even if playback fails.
+// Players near the speaker hear the same comm and get no other one in this heartbeat.
 // Retail: 0x06eea890
 void CGcsFidgetHandler::HandleMessage(pub::Controller::Message messageID, void const* parms)
 {
-    // Parms is never read.
     (void)parms;
     if (messageID != pub::Controller::Message::HEARTBEAT)
         return;
 
-    // The players handled this tick.
     std::vector<CContentPlayerState*> handled;
     std::map<unsigned int, std::unique_ptr<CContentPlayerState>>& players =
         GetContentPlayerStates();
@@ -972,13 +910,11 @@ void CGcsFidgetHandler::HandleMessage(pub::Controller::Message messageID, void c
         if (!IsGcsCommAllowed(GCS_EVENT_FIDGET, playerShip->GetSystem(), 0, playerShip->SpaceObjID))
             continue;
 
-        // A local copy of the system's space objects.
         CSystemInfo* const system = playerShip->GetSystem();
         std::list<CContentSpaceObj*> objects;
         objects = system->GetSpaceObjs();
 
-        // Consider SpacePop ships that lead a formation or fly alone and are
-        // not busy.
+        // SpacePop ships that lead a formation or fly alone and are not in combat.
         std::vector<CContentShipBase*> candidates;
         candidates.reserve(objects.size());
         for (CContentSpaceObj* object : objects)
@@ -996,7 +932,6 @@ void CGcsFidgetHandler::HandleMessage(pub::Controller::Message messageID, void c
         Vector playerPosition;
         playerShip->GetPosition(&playerPosition);
         CContentShipBase* speaker = nullptr;
-        // Random candidates until one speaks or none is left.
         while (!candidates.empty())
         {
             int const count = (int)candidates.size();
@@ -1004,17 +939,14 @@ void CGcsFidgetHandler::HandleMessage(pub::Controller::Message messageID, void c
             std::vector<CContentShipBase*>::iterator pick = candidates.begin() + index;
             Vector pickPosition;
             (*pick)->GetPosition(&pickPosition);
-            // Within 2500 m of the player, with no member of its formation in combat.
             if (FidgetLengthSquared(SubtractVectors(playerPosition, pickPosition)) <
                     (double)g_GcsFidgetRangeSquared &&
                 !IsFormationInCombat((*pick)->GetFormationID()))
             {
-                // It speaks; every player whose ship is within 2500 m of it counts as handled.
                 speaker = *pick;
                 MarkPlayersNearSpeaker(players, pickPosition, &handled);
                 break;
             }
-            // Too far or busy: the pick is erased.
             candidates.erase(pick);
         }
 
@@ -1022,8 +954,6 @@ void CGcsFidgetHandler::HandleMessage(pub::Controller::Message messageID, void c
             continue;
 
         RecordGcsComm(GCS_EVENT_FIDGET, playerShip->GetSystem(), speaker->SpaceObjID, playerShip->SpaceObjID);
-        // GCS_FIDGET_RUMOR, else GCS_FIDGET_FORMATION_STATUS on a second roll, else
-        // GCS_FIDGET_SIMPLE. The result is dropped.
         CGcsFidgetEvent event;
         event.System = system;
         event.Ship = speaker;
@@ -1048,10 +978,6 @@ GcsHandlerType CGcsFidgetHandler::GetType() const
     return GCS_HANDLER_FIDGET;
 }
 
-// =======================================================================================
-// Admission
-// =======================================================================================
-
 // Retail: 0x06eeba30
 void __cdecl SetGcsDefaultInterval(double interval)
 {
@@ -1061,7 +987,6 @@ void __cdecl SetGcsDefaultInterval(double interval)
 // Retail: 0x06eeba50
 void __cdecl SetGcsCategoryInterval(GcsEventType category, float interval)
 {
-    // An existing key is kept.
     s_GcsCategoryIntervals.insert(std::make_pair(category, interval));
 }
 
@@ -1083,18 +1008,16 @@ void __cdecl EnableGcsListenerCategory(GcsEventType category)
     s_GcsListenerCategories.insert(std::make_pair(category, true));
 }
 
-// Check the category's interval against the newest comm within 10 km. Only positions
-// are compared, so a comm in another system can also suppress this one.
+// Only positions are compared, so a comm in another system can also suppress this one.
 // Retail: 0x06eebd10
 bool __cdecl IsGcsCommAllowed(GcsEventType category, CSystemInfo* system, unsigned int speaker,
                               unsigned int listener)
 {
-    // [Comm] npc_chatter false or gcs_clamp on refuses everything.
     if (!s_NpcChatter || ContentIsGcsClampEnabled())
         return false;
 
-    // A speaker / listener that is not a SpacePop ship needs its category opened by
-    // EnableGcsSpeakerCategory / EnableGcsListenerCategory.
+    // A SpacePop ship may always speak and listen; other ships only in the categories opened
+    // for them.
     CContentSpaceObj* object = system->FindSpaceObj(speaker);
     if (object != nullptr && !static_cast<CContentNpcShip*>(object)->IsSpacePopShip() &&
         s_GcsSpeakerCategories.find(category) == s_GcsSpeakerCategories.end())
@@ -1108,8 +1031,8 @@ bool __cdecl IsGcsCommAllowed(GcsEventType category, CSystemInfo* system, unsign
         return false;
     }
 
-    // Categories 1..4 need the speaker as a ship or a solar: a solar NPC must not be in
-    // combat, a ship must not be an NPC ship; a player listener is then always allowed.
+    // Dock comms need a ship or solar as speaker: a solar that is not in combat, or a ship that
+    // is no NPC. A player who listens then always hears them.
     if (category > GCS_EVENT_NONE && category <= GCS_EVENT_UNUSED_4)
     {
         CContentSpaceObj* const speakerObject = system->FindShipOrSolar(speaker);
@@ -1132,7 +1055,6 @@ bool __cdecl IsGcsCommAllowed(GcsEventType category, CSystemInfo* system, unsign
     if (pub::SpaceObj::GetLocation(speaker != 0 ? speaker : listener, position, orientation) != 0)
         return false;
 
-    // The newest remembered comm of the category within 10 km.
     std::list<GcsRecentComm>& recent = s_GcsRecentComms[category];
     std::list<GcsRecentComm>::iterator nearbyComm = recent.begin();
     for (; nearbyComm != recent.end(); ++nearbyComm)
@@ -1150,7 +1072,6 @@ bool __cdecl IsGcsCommAllowed(GcsEventType category, CSystemInfo* system, unsign
     float chance = 1.0f;
     if (nearbyComm != recent.end())
     {
-        // Too soon after it (interval strictly above the time since) refuses.
         double const recentTime = (double)nearbyComm->Time;
         std::map<GcsEventType, float>::iterator interval = s_GcsCategoryIntervals.find(category);
         float const minInterval = interval != s_GcsCategoryIntervals.end()
@@ -1162,7 +1083,7 @@ bool __cdecl IsGcsCommAllowed(GcsEventType category, CSystemInfo* system, unsign
     }
     else
     {
-        // An interval of exactly -1 turns the category off.
+        // An interval of -1 turns the category off.
         std::map<GcsEventType, float>::iterator interval = s_GcsCategoryIntervals.find(category);
         double const minInterval = interval != s_GcsCategoryIntervals.end()
                                        ? (double)interval->second
@@ -1171,7 +1092,6 @@ bool __cdecl IsGcsCommAllowed(GcsEventType category, CSystemInfo* system, unsign
             return false;
     }
 
-    // rand() * 2^-15 below the category's chance (default 1.0).
     std::map<GcsEventType, float>::iterator chanceIt = s_GcsCategoryChances.find(category);
     if (chanceIt != s_GcsCategoryChances.end())
         chance = chanceIt->second;
@@ -1179,13 +1099,11 @@ bool __cdecl IsGcsCommAllowed(GcsEventType category, CSystemInfo* system, unsign
     return roll < (double)chance;
 }
 
-// Remember the ten latest comms per category. A missing speaker uses the listener's position.
+// Without a speaker the listener's position counts.
 // Retail: 0x06eeb920
 void __cdecl RecordGcsComm(GcsEventType category, CSystemInfo* system, unsigned int speaker,
                            unsigned int listener)
 {
-    // The position starts at -0.1 and keeps it when GetLocation fails (the result is not
-    // tested).
     GcsRecentComm comm;
     comm.System = system;
     comm.Time = (float)GetContentGameTime();
@@ -1195,7 +1113,6 @@ void __cdecl RecordGcsComm(GcsEventType category, CSystemInfo* system, unsigned 
     Matrix orientation;
     pub::SpaceObj::GetLocation(speaker != 0 ? speaker : listener, comm.Position, orientation);
 
-    // Newest at the front.
     std::list<GcsRecentComm>& recent = s_GcsRecentComms[category];
     if (recent.size() == MAX_RECENT_COMMS_PER_CATEGORY)
         recent.pop_back();

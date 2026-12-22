@@ -1,7 +1,5 @@
-// The GCS line classes the conversations speak and the conversation classes QueueConversation
-// builds; their bases CGcsLine and CGcsConversation are in Gcs.h.
-//
-// Private to Gcs.cpp, GcsLines.cpp and GcsConversations.cpp.
+// The line classes and the conversation classes of GCS; their bases are in Gcs.h. Only the
+// files of this folder use them.
 //
 // Retail: Content.dll.
 
@@ -13,18 +11,14 @@
 
 class CContentGuide;
 
-// A formation leader whose space object id is a multiple of this gives orders in the combat
-// conversation; the wingmen of such a leader stay silent.
+// A formation leader whose space object id is a multiple of this gives orders in combat; its
+// wingmen say nothing on their own.
 constexpr unsigned int GCS_ORDERING_LEADER_ID_DIVISOR = 5;
 
-// The guide of an NPC ship, for the lines and conversations that test its guide type first.
-// In GcsLines.cpp.
+// Null for a ship without a guide. The ship owns it.
 CContentGuide* GetShipGuide(CContentSpaceObj* ship);
 
-// The dock hails a launching ship (speaker: the dock, listener: the ship); needs
-// VOICE_ROLE_DOCKREQUEST_DOCK. Texts: the listener's faction prefix + "_short", its formation
-// designation, number, "gcs_misc_dash", number-, "gcs_misc_thisis+", the dock's own prefix-,
-// the clearance for terminalType and "gcs_misc_wellwish".
+// The dock clears a launching ship (the listener) and wishes it well.
 class CGcsLineLaunchClearance : public CGcsLine
 {
 public:
@@ -32,19 +26,16 @@ public:
                             unsigned int listener, TerminalType terminalType);
 };
 
-// "gcs_misc_ack"; needs VOICE_ROLE_MISC_CHATTER.
+// "Acknowledged."
 class CGcsLineAck : public CGcsLine
 {
 public:
     CGcsLineAck(CSystemInfo* system, unsigned int speaker, unsigned int listener);
 };
 
-// The dock conversation's lines (CGcsDockConversation). VOICE_ROLE_DOCKREQUEST_DOCKER for
-// the ship's lines, VOICE_ROLE_DOCKREQUEST_DOCK for the dock's.
+// The lines of CGcsDockConversation.
 
-// The ship (speaker) asks the dock (listener) to dock: "gcs_misc_thisis+", its faction prefix + "_short", designation,
-// number, dash, number, "gcs_misc_to", the dock's place-, "gcs_dockrequest_request+" and
-// the approach for dockType ("-").
+// The ship asks the dock (the listener) for a berth.
 class CGcsLineDockRequest : public CGcsLine
 {
 public:
@@ -52,16 +43,14 @@ public:
                         TerminalType dockType);
 };
 
-// The dock refuses a hostile ship ("gcs_dockrequest_responsehostile"),
-// DOCK_HOST_RESPONSE_DENIED_HOSTILE.
+// The dock refuses a hostile ship.
 class CGcsLineDockHostile : public CGcsLine
 {
 public:
     CGcsLineDockHostile(CSystemInfo* system, unsigned int speaker, unsigned int listener);
 };
 
-// The dock grants the request (DOCK_HOST_RESPONSE_PROCEED); three shapes: landing
-// (TERM_RING), a terminal index up to 20 and one above 20 (the first two digits spoken).
+// The dock grants the request and names the terminal; a landing ring has no number.
 class CGcsLineDockGranted : public CGcsLine
 {
 public:
@@ -69,14 +58,14 @@ public:
                         TerminalType dockType, int dockIndex);
 };
 
-// "Stand by", DOCK_HOST_RESPONSE_BUSY.
+// The dock tells the ship to wait.
 class CGcsLineDockStandby : public CGcsLine
 {
 public:
     CGcsLineDockStandby(CSystemInfo* system, unsigned int speaker, unsigned int listener);
 };
 
-// "Denied, no fit", DOCK_HOST_RESPONSE_NO_FITTING_TERMINAL.
+// The dock has no terminal for a ship of this size.
 class CGcsLineDockDenied : public CGcsLine
 {
 public:
@@ -84,7 +73,7 @@ public:
                        TerminalType dockType);
 };
 
-// The dock calls a ship that waited in the queue ("gcs_dockrequest_nowcleared").
+// The dock calls a ship that has waited in the queue.
 class CGcsLineDockNowCleared : public CGcsLine
 {
 public:
@@ -92,8 +81,7 @@ public:
                            unsigned int listener, TerminalType dockType);
 };
 
-// A formation leader at a jump gate / hole: "jumpgateopen", "goingto", the target system's
-// prefix.
+// The leader at a jump gate or hole: it is open, and where it leads.
 class CGcsLineJumpGateOpen : public CGcsLine
 {
 public:
@@ -101,7 +89,7 @@ public:
                          unsigned int targetSystem);
 };
 
-// "jumpgatedelayed", the target system.
+// The leader at a jump gate: it is delayed, and where it leads.
 class CGcsLineJumpGateDelayed : public CGcsLine
 {
 public:
@@ -109,7 +97,7 @@ public:
                             unsigned int listener, unsigned int targetSystem);
 };
 
-// "jumpgateopenafterdelay".
+// The leader at a jump gate: it is open after the delay.
 class CGcsLineJumpGateOpenAfterDelay : public CGcsLine
 {
 public:
@@ -117,7 +105,7 @@ public:
                                    unsigned int listener);
 };
 
-// A formation leader at a trade lane ring.
+// The leader at a trade lane ring.
 class CGcsLineTradeLaneStart : public CGcsLine
 {
 public:
@@ -125,18 +113,16 @@ public:
                            unsigned int listener);
 };
 
-// A formation leader at its dock: "this our stop", "thanks for the help".
+// The leader at the dock thanks its escort.
 class CGcsLineThisOurStop : public CGcsLine
 {
 public:
     CGcsLineThisOurStop(CSystemInfo* system, unsigned int speaker, unsigned int listener);
 };
 
-// The dock hail conversation's lines (CGcsDockHailConversation). The station
-// (VOICE_ROLE_HAIL_DOCK) hails the ship; the ship answers with VOICE_ROLE_HAIL_HAILEE.
+// The lines of CGcsDockHailConversation.
 
-// The hail. An attitude (the station's reputation towards the ship) at or below -0.6 refuses ("gcs_dhail_nopermission"); otherwise
-// one of two identification requests (rand).
+// The station asks the ship to identify itself, or refuses a hostile ship.
 class CGcsLineDockHail : public CGcsLine
 {
 public:
@@ -144,7 +130,7 @@ public:
                      float attitude);
 };
 
-// The station acknowledges the ship's data and asks where it is headed.
+// The station has the ship's data and asks where it is going.
 class CGcsLineDockHailReceived : public CGcsLine
 {
 public:
@@ -152,7 +138,7 @@ public:
                              unsigned int listener);
 };
 
-// The ship identifies itself and submits its data.
+// The ship identifies itself.
 class CGcsLineHaileeDataSubmit : public CGcsLine
 {
 public:
@@ -160,22 +146,21 @@ public:
                              unsigned int listener);
 };
 
-// The refused ship's angry answer.
+// The answer of a refused ship.
 class CGcsLineHaileeAngry : public CGcsLine
 {
 public:
     CGcsLineHaileeAngry(CSystemInfo* system, unsigned int speaker, unsigned int listener);
 };
 
-// "gcs_misc_goingto" (_p with formation wingmen, else _s) and the place of the guide's
-// second target.
+// Names the place the ship's guide leads to.
 class CGcsLineGoingTo : public CGcsLine
 {
 public:
     CGcsLineGoingTo(CSystemInfo* system, unsigned int speaker, unsigned int listener);
 };
 
-// "gcs_patrol_idhome" (_p / _s) and the place of the guide's first target.
+// Names the place the patrol comes from.
 class CGcsLinePatrolIDHome : public CGcsLine
 {
 public:
@@ -183,9 +168,7 @@ public:
                          unsigned int listener);
 };
 
-// The patrol's progress read from the patrol path guide (CPatrolGuide::GetPathPointsToGo):
-// 0 -> "gcs_patrol_finished" (_p / _s); n -> "gcs_patrol_(i|we)have(only)+", the number n,
-// "gcs_patrol_morewp(s)togo-".
+// How many points of its path the patrol still has to visit.
 class CGcsLinePatrolStatus : public CGcsLine
 {
 public:
@@ -193,26 +176,23 @@ public:
                          unsigned int listener);
 };
 
-// A trader tells what it carries (the trade
-// guide's trade good, "gcs_misc_to") or wants to get (its return good, "gcs_misc_from") and
-// the place of the guide's second target.
+// What the trader brings to its destination, or what it wants to buy there.
 class CGcsLineTradeStatus : public CGcsLine
 {
 public:
     CGcsLineTradeStatus(CSystemInfo* system, unsigned int speaker, unsigned int listener);
 };
 
-// "gcs_trade_idhome" (_p / _s) and the place of the guide's first target.
+// Names the place the trader comes from.
 class CGcsLineTradeIDHome : public CGcsLine
 {
 public:
     CGcsLineTradeIDHome(CSystemInfo* system, unsigned int speaker, unsigned int listener);
 };
 
-// The player hail conversation's lines (CGcsPlayerHailConversation): the hailed NPC
-// (VOICE_ROLE_HAIL_HAILEE) answers the player's ship.
+// The lines of CGcsPlayerHailConversation: an NPC answers a player.
 
-// "gcs_phail_blowoff" -- the same player hailed again within 15 s.
+// The player hails again too soon.
 class CGcsLinePlayerHailBlowOff : public CGcsLine
 {
 public:
@@ -220,7 +200,7 @@ public:
                               unsigned int listener);
 };
 
-// "gcs_phail_combatblowoff" -- the hailed ship is busy (CContentShipBase::IsInCombat).
+// The hailed ship is in combat.
 class CGcsLinePlayerHailCombatBlowOff : public CGcsLine
 {
 public:
@@ -228,8 +208,7 @@ public:
                                     unsigned int listener);
 };
 
-// The hailed ship names itself:
-// "gcs_misc_thisis+", its faction prefix + "_short", its designation and its number-.
+// The hailed ship says its name.
 class CGcsLinePlayerHailIdentify : public CGcsLine
 {
 public:
@@ -237,42 +216,37 @@ public:
                                unsigned int listener);
 };
 
-// The combat conversation's lines (CGcsCombatConversation). The ctors take (system, speaker,
-// listener) and, where noted, a fourth value; the listener is 0 unless noted, and two have
-// none. Voice roles: VOICE_ROLE_COMBAT_LEV_1 the chatter, VOICE_ROLE_COMBAT_LEV_2 the orders
-// (VOICE_ROLE_COMBAT_LEV_3 with the wingman roles), VOICE_ROLE_COMBAT_DOCK the station's.
+// The lines of CGcsCombatConversation. They have no listener unless one is given.
 
-// "gcs_combat_deathsympathy".
+// The leader has lost a wingman.
 class CGcsLineCombatDeathSympathy : public CGcsLine
 {
 public:
     CGcsLineCombatDeathSympathy(CSystemInfo* system, unsigned int speaker);
 };
 
-// VOICE_ROLE_COMBAT_LEV_2; "gcs_misc_thisis+", designation, number, dash, number-,
-// "gcs_combat_takinglead".
+// The speaker is the new leader.
 class CGcsLineCombatTakingLead : public CGcsLine
 {
 public:
     CGcsLineCombatTakingLead(CSystemInfo* system, unsigned int speaker);
 };
 
-// "gcs_combat_scream"; VOICE_ROLE_COMBAT_LEV_1 for a ship, VOICE_ROLE_COMBAT_DOCK otherwise.
+// The speaker is dying.
 class CGcsLineCombatScream : public CGcsLine
 {
 public:
     CGcsLineCombatScream(CSystemInfo* system, unsigned int speaker, unsigned int listener);
 };
 
-// "gcs_combat_brag".
+// The speaker has destroyed a ship.
 class CGcsLineCombatBrag : public CGcsLine
 {
 public:
     CGcsLineCombatBrag(CSystemInfo* system, unsigned int speaker, unsigned int listener);
 };
 
-// "gcs_combat_taking_damage" ("_worst" below
-// 0.49 relative health); role as CGcsLineCombatScream.
+// Another recording below 0.49 relative health.
 class CGcsLineCombatTakingDamage : public CGcsLine
 {
 public:
@@ -280,7 +254,7 @@ public:
                                unsigned int listener, float health);
 };
 
-// "gcs_combat_inflicting_damage" ("_worst" below 0.33 relative health of the victim).
+// Another recording below 0.33 relative health of the victim.
 class CGcsLineCombatInflictingDamage : public CGcsLine
 {
 public:
@@ -288,7 +262,7 @@ public:
                                    unsigned int listener, float health);
 };
 
-// "gcs_combat_insights".
+// The speaker is in someone's sights.
 class CGcsLineCombatInSights : public CGcsLine
 {
 public:
@@ -296,7 +270,7 @@ public:
                            unsigned int listener);
 };
 
-// "gcs_combat_hasinsights".
+// The speaker has a target in its sights.
 class CGcsLineCombatHasInSights : public CGcsLine
 {
 public:
@@ -304,7 +278,7 @@ public:
                               unsigned int listener);
 };
 
-// "gcs_combat_rejoiningform".
+// A wingman returns to its formation.
 class CGcsLineCombatRejoiningForm : public CGcsLine
 {
 public:
@@ -312,8 +286,7 @@ public:
                                 unsigned int listener);
 };
 
-// "gcs_combat_order_disengage",
-// "gcs_combat_announce_allclear".
+// The leader ends the fight.
 class CGcsLineCombatOrderDisengage : public CGcsLine
 {
 public:
@@ -321,7 +294,7 @@ public:
                                  unsigned int listener);
 };
 
-// "gcs_combat_announce_allclear".
+// The fight is over.
 class CGcsLineCombatAllClear : public CGcsLine
 {
 public:
@@ -329,8 +302,7 @@ public:
                            unsigned int listener);
 };
 
-// VOICE_ROLE_COMBAT_LEV_3; "gcs_combat_resume_trade+",
-// "gcs_misc_to", the place of the guide's first target.
+// The leader orders the formation back to its trade route.
 class CGcsLineCombatResumeTrade : public CGcsLine
 {
 public:
@@ -338,7 +310,7 @@ public:
                               unsigned int listener);
 };
 
-// VOICE_ROLE_COMBAT_LEV_2; "gcs_combat_resume_patrol".
+// The leader orders the formation back to its patrol.
 class CGcsLineCombatResumePatrol : public CGcsLine
 {
 public:
@@ -346,10 +318,8 @@ public:
                                unsigned int listener);
 };
 
-// VOICE_ROLE_COMBAT_LEV_2; "gcs_combat_engaging+" and the target's faction + "_short",
-// designation and number-; a text id of 0 makes the line unplayable. The third argument is
-// the target only, never the listener: Listener = 0, so the comm is wing chatter addressed
-// to nobody (the client plays it without the talking head).
+// Names the target. The target is not the listener: the comm is addressed to nobody, and the
+// client plays it without the talking head.
 class CGcsLineCombatEngaging : public CGcsLine
 {
 public:
@@ -357,8 +327,7 @@ public:
                            unsigned int targetID);
 };
 
-// VOICE_ROLE_COMBAT_LEV_2; "gcs_combat_noengaging+" and
-// "gcs_combat_noengagereason_tootough_01-" (reason CSN_NO_ENGAGE) / "..._toofar_01-".
+// The speaker does not attack: the enemy is too strong or too far away.
 class CGcsLineCombatNoEngaging : public CGcsLine
 {
 public:
@@ -367,7 +336,7 @@ public:
                              pub::AI::CContentCallback::CSNType reason);
 };
 
-// VOICE_ROLE_COMBAT_LEV_2; "gcs_combat_askengage".
+// A wingman asks to attack.
 class CGcsLineCombatAskEngage : public CGcsLine
 {
 public:
@@ -375,7 +344,7 @@ public:
                             unsigned int listener);
 };
 
-// "gcs_combat_order_engage".
+// The leader orders the attack.
 class CGcsLineCombatOrderEngage : public CGcsLine
 {
 public:
@@ -383,8 +352,7 @@ public:
                               unsigned int listener);
 };
 
-// VOICE_ROLE_COMBAT_LEV_2; "gcs_combat_order_noengage-" and
-// the reason as CGcsLineCombatNoEngaging.
+// The leader forbids the attack and gives the reason.
 class CGcsLineCombatOrderNoEngage : public CGcsLine
 {
 public:
@@ -393,7 +361,7 @@ public:
                                 pub::AI::CContentCallback::CSNType reason);
 };
 
-// "gcs_combat_announce_enemysighted".
+// The leader has seen an enemy.
 class CGcsLineCombatEnemySighted : public CGcsLine
 {
 public:
@@ -401,8 +369,7 @@ public:
                                unsigned int listener);
 };
 
-// VOICE_ROLE_COMBAT_LEV_2; the listener's faction + "_short",
-// designation, number-, "gcs_combat_askforhelp".
+// Asks the listener for help.
 class CGcsLineCombatAskForHelp : public CGcsLine
 {
 public:
@@ -410,8 +377,7 @@ public:
                              unsigned int listener);
 };
 
-// VOICE_ROLE_COMBAT_LEV_2; "gcs_misc_ack",
-// "gcs_combat_comingin" (_p / _s).
+// Comes to help the listener.
 class CGcsLineCombatComingIn : public CGcsLine
 {
 public:
@@ -419,9 +385,7 @@ public:
                            unsigned int listener);
 };
 
-// VOICE_ROLE_COMBAT_LEV_2; "this is" the speaker (faction,
-// designation, number) "to" the listener (faction, designation, number-),
-// "gcs_combat_offerhelp".
+// Offers the listener help.
 class CGcsLineCombatOfferHelp : public CGcsLine
 {
 public:
@@ -429,9 +393,7 @@ public:
                             unsigned int listener);
 };
 
-// VOICE_ROLE_COMBAT_LEV_3;
-// "gcs_misc_attentionallwingmen+", "gcs_combat_order_retreattowards+", the place of the
-// guide's first target, the flee reason.
+// The leader orders the retreat to the place its guide comes from and gives the reason.
 class CGcsLineCombatRetreatTowards : public CGcsLine
 {
 public:
@@ -440,8 +402,7 @@ public:
                                  pub::AI::CContentCallback::FleeReason reason);
 };
 
-// VOICE_ROLE_COMBAT_LEV_2; "gcs_combat_announce_flee", the
-// flee reason.
+// A single ship flees and gives the reason.
 class CGcsLineCombatAnnounceFlee : public CGcsLine
 {
 public:
@@ -450,7 +411,7 @@ public:
                                pub::AI::CContentCallback::FleeReason reason);
 };
 
-// "gcs_combat_announce_ff".
+// The speaker was hit by a friend.
 class CGcsLineCombatFriendlyFire : public CGcsLine
 {
 public:
@@ -458,15 +419,14 @@ public:
                                unsigned int listener);
 };
 
-// "gcs_combat_announce_combatdrift".
+// The fight has moved far from the place where it began.
 class CGcsLineCombatDrift : public CGcsLine
 {
 public:
     CGcsLineCombatDrift(CSystemInfo* system, unsigned int speaker, unsigned int listener);
 };
 
-// A station (VOICE_ROLE_COMBAT_DOCK):
-// "gcs_combat_attentionallunits", "gcs_misc_thisis+", its place, "gcs_combat_announce_allclear".
+// A station reports that the fight is over.
 class CGcsLineStationAllClear : public CGcsLine
 {
 public:
@@ -474,27 +434,23 @@ public:
                             unsigned int listener);
 };
 
-// A station (VOICE_ROLE_COMBAT_DOCK) under attack: without a place name nothing; else (rand) "gcs_combat_attentionallunits", "gcs_misc_thisis+", its
-// place, "gcs_combat_announce_engage" -- or "gcs_combat_manturrets".
+// A station under attack warns all ships or mans its turrets. A station without a voice name
+// says nothing.
 class CGcsLineStationEngage : public CGcsLine
 {
 public:
     CGcsLineStationEngage(CSystemInfo* system, unsigned int speaker, unsigned int listener);
 };
 
-// The scan conversation's lines (CGcsScanConversation), VOICE_ROLE_SCAN. Except
-// CGcsLineScanAnnounce they are the one-name template (CGcsLine::BuildSingleVoiceLine).
+// The lines of CGcsScanConversation.
 
-// "This is" the patrol (faction, designation,
-// number) "to" the scanned ship (faction, designation, number, dash, number-),
-// "gcs_scan_announce".
+// The patrol announces the scan to the ship.
 class CGcsLineScanAnnounce : public CGcsLine
 {
 public:
     CGcsLineScanAnnounce(CSystemInfo* system, unsigned int speaker, unsigned int listener);
 };
 
-// "gcs_scan_nothingfound".
 class CGcsLineScanNothingFound : public CGcsLine
 {
 public:
@@ -502,42 +458,37 @@ public:
                              unsigned int listener);
 };
 
-// "gcs_scan_orderdrop".
 class CGcsLineScanOrderDrop : public CGcsLine
 {
 public:
     CGcsLineScanOrderDrop(CSystemInfo* system, unsigned int speaker, unsigned int listener);
 };
 
-// "gcs_scan_refuse".
 class CGcsLineScanRefuse : public CGcsLine
 {
 public:
     CGcsLineScanRefuse(CSystemInfo* system, unsigned int speaker, unsigned int listener);
 };
 
-// "gcs_scan_comply".
 class CGcsLineScanComply : public CGcsLine
 {
 public:
     CGcsLineScanComply(CSystemInfo* system, unsigned int speaker, unsigned int listener);
 };
 
-// "gcs_scan_angry".
 class CGcsLineScanAngry : public CGcsLine
 {
 public:
     CGcsLineScanAngry(CSystemInfo* system, unsigned int speaker, unsigned int listener);
 };
 
-// "gcs_scan_happy".
 class CGcsLineScanHappy : public CGcsLine
 {
 public:
     CGcsLineScanHappy(CSystemInfo* system, unsigned int speaker, unsigned int listener);
 };
 
-// "gcs_scan_lootdestroyed" (the third argument is the loot taker, not the scanned ship).
+// The listener is the ship that took the loot, not the scanned ship.
 class CGcsLineScanLootDestroyed : public CGcsLine
 {
 public:
@@ -545,10 +496,8 @@ public:
                               unsigned int listener);
 };
 
-// The fidget conversation's lines (CGcsFidgetConversation), VOICE_ROLE_FIDGET. Every ctor
-// takes (system, speaker, listener); the conversation passes listener 0 unless noted.
+// The lines of CGcsFidgetConversation. They have no listener unless one is given.
 
-// "gcs_fidget_traderumor" (one-name template).
 class CGcsLineFidgetTradeRumor : public CGcsLine
 {
 public:
@@ -556,8 +505,7 @@ public:
                              unsigned int listener);
 };
 
-// A trader tells what it heard about good:
-// "gcs_fidget_trade_ihear+", the good's prefix, "gcs_fidget_talkcargo-".
+// The trader has heard something about the good.
 class CGcsLineFidgetTradeIHear : public CGcsLine
 {
 public:
@@ -565,7 +513,6 @@ public:
                              unsigned int listener, unsigned int good);
 };
 
-// "gcs_fidget_trade_simple" (one-name template).
 class CGcsLineFidgetTradeSimple : public CGcsLine
 {
 public:
@@ -573,8 +520,7 @@ public:
                               unsigned int listener);
 };
 
-// The formation leader asks its wingmen for their status: "gcs_misc_attentionallwingmen+", "gcs_misc_thisis+", its faction prefix +
-// "_short", designation, number, dash, number-, "gcs_fidget_whatstatus-".
+// The leader asks its wingmen for their status.
 class CGcsLineFidgetStatusQuery : public CGcsLine
 {
 public:
@@ -582,8 +528,7 @@ public:
                               unsigned int listener);
 };
 
-// A wingman answers its leader (the listener): "gcs_misc_thisis+", designation, number, dash, number-, and its damage by relative
-// health (below 0.3 large, 0.75 medium, 1.0 small, else none).
+// The wingman reports its damage to the leader.
 class CGcsLineFidgetStatusReport : public CGcsLine
 {
 public:
@@ -591,7 +536,6 @@ public:
                                unsigned int listener);
 };
 
-// "gcs_fidget_patrolrumor" (one-name template).
 class CGcsLineFidgetPatrolRumor : public CGcsLine
 {
 public:
@@ -599,7 +543,6 @@ public:
                               unsigned int listener);
 };
 
-// "gcs_fidget_patrolsimple" (one-name template).
 class CGcsLineFidgetPatrolSimple : public CGcsLine
 {
 public:
@@ -607,8 +550,7 @@ public:
                                unsigned int listener);
 };
 
-// Speaker a wingman, listener its leader: "gcs_misc_thisis+", its faction prefix + "_short",
-// designation, number, dash, number-, "gcs_fidget_patrol_wpremainquery-".
+// The wingman asks the leader how many points of the patrol are left.
 class CGcsLineFidgetWaypointQuery : public CGcsLine
 {
 public:
@@ -616,11 +558,7 @@ public:
                                 unsigned int listener);
 };
 
-// Speaker the leader, listener the wingman: the patrol guide's points to go
-// (GetPathPointsToGo): 0 -> "gcs_patrol_finished" (_p / _s); n ->
-// "gcs_patrol_wehave(only)+", the number n, "gcs_patrol_morewp(s)togo-". A twin of
-// CGcsLinePatrolStatus (VOICE_ROLE_FIDGET, the ship looked up after the voice test, a
-// rand() test in the n branch, always "we").
+// The leader answers CGcsLineFidgetWaypointQuery.
 class CGcsLineFidgetPatrolStatus : public CGcsLine
 {
 public:
@@ -628,16 +566,12 @@ public:
                                unsigned int listener);
 };
 
-// GCS_EVENT_DOCK_HAIL: the station hails a SpacePop ship (CGcsDockHailEvent). The hail
-// first; a hostile attitude (<= -0.6) gets the ship's angry answer, otherwise the ship
-// submits its data, the station acknowledges, and the ship's guide type adds what it is
-// doing (trade, patrol path, wander).
+// A station hails a SpacePop ship. A ship it is not hostile to identifies itself and says what
+// it is doing.
 class CGcsDockHailConversation : public CGcsConversation
 {
 public:
-    // Reads the event's System, Speaker and Listener only (any CGcsObjectEvent).
     explicit CGcsDockHailConversation(CGcsObjectEvent const* event);
-    // Same test as CGcsDockConversation::IsValid.
     bool IsValid() override;
 
 private:
@@ -646,16 +580,14 @@ private:
     unsigned int m_Listener;              // the ship
 };
 
-// GCS_EVENT_DOCK_GRANTED: a ship at a dock target (the event's speaker; listener the ship).
-// By the target's type: OBJ_AIRLOCK_GATE no line; OBJ_JUMP_GATE / OBJ_JUMP_HOLE and
-// OBJ_TRADELANE_RING a line of the formation leader of a SpacePop formation; anything else
-// the dock request (unless the ship waited in the queue) and the dock's answer by Response.
-// A line that cannot play clears System.
+// A ship asks a dock for a terminal and gets the answer. At a jump gate, jump hole or trade
+// lane ring the leader of a formation speaks to its wingmen instead; an airlock gate says
+// nothing.
 class CGcsDockConversation : public CGcsConversation
 {
 public:
     explicit CGcsDockConversation(CGcsDockGrantedEvent const* event);
-    // System, the listener's ship (FindShip) and the speaker (FindShipOrSolar).
+    // Also needs the ship and the dock target in the system.
     bool IsValid() override;
 
 private:
@@ -664,21 +596,17 @@ private:
     unsigned int m_Listener;              // the ship
     int m_DockIndex;
     TerminalType m_DockType;
-    // DockHostResponse: DENIED_HOSTILE, NO_FITTING_TERMINAL, BUSY and PROCEED get an
-    // answer, the others none.
+    // Access denied and the higher values have no line.
     DockHostResponse m_Response;
-    // The ship waited in the dock queue -- only the dock's "now cleared" line is spoken.
+    // The dock only calls the ship; the request is not spoken.
     bool m_WaitedInQueue;
 };
 
-// GCS_EVENT_LAUNCH: a ship leaves a terminal. The dock clears it (CGcsLineLaunchClearance);
-// a ship that is no player's answers with CGcsLineAck. Either line failing to play clears
-// System.
+// A dock clears a launching ship; an NPC ship acknowledges.
 class CGcsLaunchConversation : public CGcsConversation
 {
 public:
     explicit CGcsLaunchConversation(CGcsLaunchEvent const* event);
-    // System != null.
     bool IsValid() override;
 
 private:
@@ -688,16 +616,13 @@ private:
     TerminalType m_TerminalType;
 };
 
-// GCS_EVENT_PLAYER_HAIL: a player hails an NPC (CGcsHandlerSet, HAIL). The object's
-// formation leader (the object itself outside a formation) answers when its attitude towards
-// the player is at least -0.6 and it is a SpacePop ship: busy -> combat blow-off; the same
-// player within 15 s -> blow-off; otherwise it names itself and its guide type adds what it
-// is doing (trade, patrol path, wander).
+// A SpacePop ship answers a player it is not hostile to; the leader answers for a formation. It
+// says its name and what it is doing, unless it is in combat or was hailed by this player 15
+// seconds ago or less.
 class CGcsPlayerHailConversation : public CGcsConversation
 {
 public:
     explicit CGcsPlayerHailConversation(CGcsPlayerObjectEvent const* event);
-    // System != null.
     bool IsValid() override;
 
 private:
@@ -706,17 +631,11 @@ private:
     CContentSpaceObj* m_Object;
 };
 
-// GCS_EVENT_SCAN_ANNOUNCE..GCS_EVENT_SCAN_LOOT_TAKEN: a patrol scans a ship. One line per
-// type (GCS_EVENT_SCAN_JETTISONED: a scanned NPC complies first; GCS_EVENT_SCAN_RESPONSE the
-// scanned NPC refuses); a line that cannot play is deleted and clears System.
-// GCS_EVENT_SCAN_UNUSED_17 (and GCS_EVENT_SCAN_RESPONSE with a player listener) reaches the
-// common tail with no line, which counts as a line that cannot play (the scan worker never
-// sends them).
+// The steps of a scan. The patrol speaks, and a scanned NPC answers.
 class CGcsScanConversation : public CGcsConversation
 {
 public:
     explicit CGcsScanConversation(CGcsScanEvent const* event);
-    // System != null.
     bool IsValid() override;
 
 private:
@@ -725,73 +644,49 @@ private:
     unsigned int m_Listener;              // the scanned ship
 };
 
-// GCS_EVENT_DAMAGED..GCS_EVENT_LEADER_CHANGED: combat chatter, one case per event type (see
-// the ctor). Only the event's system is kept; lines that cannot play are deleted and clear
-// it.
+// The combat events. The first line that cannot play cancels the conversation.
 class CGcsCombatConversation : public CGcsConversation
 {
 public:
     explicit CGcsCombatConversation(CGcsCombatEvent const* event);
-    // System != null.
     bool IsValid() override;
 
 private:
     CSystemInfo* m_System;
 
 private:
-    // The ctor's cases, one member per event type.
-    // GCS_EVENT_DAMAGED: inflicting or taking damage; both types are read, B first.
+    // One function per event type.
     void AddDamagedLines(unsigned int objectA, unsigned int objectB, float health);
-    // GCS_EVENT_KILLED: the killer brags, the victim screams, or its leader mourns it.
+    // The killer brags, the victim screams, or the victim's leader mourns it.
     void AddKilledLines(unsigned int objectA, unsigned int objectB);
-    // GCS_EVENT_IN_SIGHTS: who is in whose sights.
     void AddInSightsLines(unsigned int objectA, unsigned int objectB);
-    // GCS_EVENT_ENGAGE: a station or a ship engages objectB; a leader may order the
-    // engagement.
     void AddEngageLines(unsigned int objectA, unsigned int objectB);
-    // GCS_EVENT_COMBAT_OVER: all clear, rejoining the formation, or the leader's disengage
-    // order.
     void AddCombatOverLines(CGcsCombatOverEvent const* event, unsigned int objectA);
-    // GCS_EVENT_NO_ENGAGE: a ship does not engage; a leader may order it.
     void AddNoEngageLines(CGcsCombatNoEngageEvent const* event, unsigned int objectA);
-    // GCS_EVENT_HELP: A offers B help, or B asks A and A comes in.
+    // A offers B its help, or B asks A for help and A comes.
     void AddHelpLines(unsigned int objectA, unsigned int objectB);
-    // GCS_EVENT_FLEE: a ship flees; a leader orders the retreat.
     void AddFleeLines(CGcsCombatFleeEvent const* event, unsigned int objectA);
-    // The ctor's common tail: a line that can play is appended (true); otherwise it is
-    // deleted and System = null (false).
+    // As AddLine; a line that cannot play also cancels the conversation.
     bool AddLineOrClear(CGcsLine* line);
-    // The "the formation acknowledges" loop of the engage, combat over, no engage and flee
-    // cases: the formation of ship is collected again (CollectFormationMembers) and every
-    // member after the first that is no player's acknowledges ship with CGcsLineAck; the
-    // first line that cannot play stops it (deleted, System = null).
+    // Every NPC wingman of the formation acknowledges.
     void AddFormationAcks(CContentShipBase* ship);
-    // The engage / no engage cases, leader with an id divisible by 5: on the rand pick the
-    // first member after the first that is no player's asks to engage, else (or with none)
-    // ship announces the enemy. False when that line could not play.
+    // The leader reports the enemy, or an NPC wingman asks to attack.
     bool AddEnemySightedLine(CContentShipBase* ship);
 };
 
-// GCS_EVENT_FIDGET: an NPC near a player chatters (CGcsFidgetHandler). By the ship's guide
-// type (trade, patrol path, wander) and the event's Kind (GcsFidgetKind) one line, or the
-// leader's status query and the wingmen's answers. A line that cannot play is deleted and
-// clears System.
+// An NPC ship near a player talks to its wingmen. The subject depends on the ship's guide.
 class CGcsFidgetConversation : public CGcsConversation
 {
 public:
     explicit CGcsFidgetConversation(CGcsFidgetEvent const* event);
-    // System != null.
     bool IsValid() override;
 
 private:
     CSystemInfo* m_System;
-    CContentSpaceObj* m_Ship;             // an NPC ship, not null-tested
+    CContentSpaceObj* m_Ship;             // an NPC ship
     GcsFidgetKind m_Kind;
 
 private:
-    // The status query of GCS_FIDGET_FORMATION_STATUS with more than one member: the
-    // leader's CGcsLineFidgetStatusQuery, then every member after the first answers
-    // (CGcsLineFidgetStatusReport, listener the leader). The first line that cannot play is
-    // deleted, System = null, and false is returned.
+    // The leader asks and every wingman answers. False when a line cannot play.
     bool AddStatusQuery(std::vector<CContentShipBase*> const& members);
 };

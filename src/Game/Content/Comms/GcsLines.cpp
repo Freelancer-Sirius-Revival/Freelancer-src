@@ -1,6 +1,4 @@
-// The GCS voice line names and the conversation lines (CGcsLine, CGcsPlayerListLine and the 70
-// CGcsLine* classes), declared in Gcs.h and GcsInternal.h. The conversations that speak them are
-// in GcsConversations.cpp.
+// The voice line names and the conversation lines of GCS declared in Gcs.h and GcsInternal.h.
 //
 // Retail: Content.dll.
 
@@ -30,35 +28,33 @@
 #include <cstdlib>
 #include <cstring>
 
-// One below the string id of the first formation designation, so that a designation's id
-// minus this value is its 1-based "gcs_refer_formationdesig_NN" number.
+// The id of a designation minus this value is the number in "gcs_refer_formationdesig_NN".
 constexpr int FORMATION_DESIG_STRID_BASE = 0x304af;
 
 // Constants local to this file.
 namespace
 {
-    // The room for text ids that Play copies a line's texts into (no line has more than
-    // eleven).
+    // The room for the texts of one comm; no line has more than eleven.
     constexpr int MAX_COMM_TEXTS = 16;
-    // Seconds after the end of a line's voice until its delayed "line done" message.
+    // The pause between the end of a line and the report that it has ended.
     constexpr double LINE_DONE_DELAY_SECONDS = 1.25;
-    // The player numbers a call sign takes from the player id (1 to this).
+    // The number in a player's call sign repeats after this many players.
     constexpr int PLAYER_CALL_SIGN_NUMBER_COUNT = 20;
 } // namespace
 
 // The keys of decomp_extended.ini this file reads.
 namespace
 {
-    // What MakeObjectLocationName appends to a base's and to a jump target system's voice
-    // prefix ([Comm] base_name_separator, jump_target_separator).
+    // Appended to the voice name of a base and of a system ([Comm] base_name_separator,
+    // jump_target_separator).
     char s_BaseNameSeparator[0x10] = "-";
     char s_JumpTargetSeparator[0x10] = "-";
-    // MakeShortFactionName's suffix and the name it takes for a faction without a voice prefix
-    // ([Comm] short_faction_suffix, short_faction_fallback).
+    // Appended to the voice name of a faction, and the name of a faction without one ([Comm]
+    // short_faction_suffix, short_faction_fallback).
     char s_ShortFactionSuffix[0x20] = "_short";
     char s_ShortFactionFallback[0x40] = "gcs_refer_faction_player";
-    // The parts of a player's call sign in NPC voice lines ([Comm] player_faction,
-    // player_formation, player_number, player_second_number).
+    // How NPCs call a player ([Comm] player_faction, player_formation, player_number,
+    // player_second_number).
     char s_PlayerFaction[0x40] = "player";
     int s_PlayerFormation = 1;
     int s_PlayerNumber = 1;
@@ -109,15 +105,10 @@ namespace
     DecompExtended::Registration s_GcsLineKeysRegistration(GCS_LINE_KEYS);
 } // namespace
 
-// =======================================================================================
-// Voice line names
-// =======================================================================================
-
 // Retail: 0x06eec2b0
 void FormatTString64(FixedString<0x40>* out, char const* format, ...)
 {
-    // vsprintf unbounded (the formatted text must fit in 63 characters); the clamped copy is
-    // FixedString::operator=.
+    // The formatted text must fit into 63 characters.
     char buffer[0x40];
     va_list args;
     va_start(args, format);
@@ -126,13 +117,11 @@ void FormatTString64(FixedString<0x40>* out, char const* format, ...)
     *out = buffer;
 }
 
-// Choose a one-based permutation. The cosine weights the lower numbers more heavily.
-// Missing voice data or permutations leave the output empty.
+// The cosine makes the lower numbers more likely.
 // Retail: 0x06eeb010
 int __cdecl PickVoiceLine(char const* name, char const* suffix, unsigned int voiceID,
                           FixedString<0x40>* out)
 {
-    // Format "<name>_%02d%s".
     FixedString<0x40> format;
     format.Clear();
     FormatTString64(&format, "%s_%%02d%%s", name);
@@ -144,8 +133,6 @@ int __cdecl PickVoiceLine(char const* name, char const* suffix, unsigned int voi
         int const count = voice->GetPermutationCount(&nameID);
         if (count > 0)
         {
-            // x87 order kept: n as float and as double; the constants are 2^-15,
-            // (double)(float)(pi/2), 1.0f and 0.5.
             float const countFloat = (float)count;
             double const countDouble = (double)count;
             double const spread = cos((double)rand() *
@@ -165,8 +152,6 @@ int __cdecl PickVoiceLine(char const* name, char const* suffix, unsigned int voi
 FixedString<0x40> __cdecl MakeVoiceLineName(char const* name, char const* suffix,
                                         unsigned int voiceID)
 {
-    // PickVoiceLine returning the result instead of a status; both failure paths leave the
-    // zero-initialised local.
     FixedString<0x40> result;
     PickVoiceLine(name, suffix, voiceID, &result);
     return result;
@@ -185,7 +170,6 @@ int __cdecl GetBaseMsgIDPrefix(unsigned int baseID, FixedString<0x40>* out)
 // Retail: 0x06eeb190
 int __cdecl GetFactionMsgIDPrefix(unsigned int factionID, FixedString<0x40>* out)
 {
-    // GetBaseMsgIDPrefix with GetFactionProps.
     CFactionProps* const props = GetFactionProps(&factionID);
     if (props == nullptr)
         return GCS_NAME_NO_RECORD;
@@ -193,21 +177,18 @@ int __cdecl GetFactionMsgIDPrefix(unsigned int factionID, FixedString<0x40>* out
     return GCS_NAME_OK;
 }
 
-// Build one part of a ship's spoken identification. Player call signs use the Comm settings.
 // Retail: 0x06eeb210
 FixedString<0x40> __cdecl MakeObjectReferenceName(GcsObjectReference kind, CContentSpaceObj* object,
                                               char const* suffix)
 {
-    // For an NPC ship the reputation handle is the NPC's name reputation.
     FixedString<0x40> result;
     result.Clear();
     switch (kind)
     {
     case GCS_OBJECT_REFERENCE_BUSINESS:
     {
-        // By guide type (trade a trader; patrol path, wander and patrol guide a patrol; others
-        // nothing), plural with formation wingmen, then the faction's legality ("_leg" /
-        // "_ill").
+        // Plural for a ship with wingmen, then "_leg" or "_ill" for a lawful or unlawful
+        // faction.
         if (!static_cast<CContentShipBase*>(object)->IsNpcShip())
             return result;
         char const* name = nullptr;
@@ -266,8 +247,6 @@ FixedString<0x40> __cdecl MakeObjectReferenceName(GcsObjectReference kind, CCont
                 FormatTString64(&result, "gcs_misc_number_%d", value);
             return result;
         }
-        // A player: [Comm] player_number, or unsigned (player id - 1) % 20 + 1; the state is
-        // not null-tested.
         if (s_PlayerNumber >= 0)
         {
             FormatTString64(&result, "gcs_misc_number_%d", s_PlayerNumber);
@@ -280,7 +259,6 @@ FixedString<0x40> __cdecl MakeObjectReferenceName(GcsObjectReference kind, CCont
     }
     case GCS_OBJECT_REFERENCE_ROLLED_NUMBER:
     {
-        // The NPC's rolled value (the call's result is not read); a player gets 1.
         if (static_cast<CContentShipBase*>(object)->IsNpcShip())
         {
             int value = 0;
@@ -296,8 +274,7 @@ FixedString<0x40> __cdecl MakeObjectReferenceName(GcsObjectReference kind, CCont
     }
 }
 
-// Name the docking base or the system beyond a jump. Append the separator even if the
-// base record or system prefix is missing.
+// The separator is added even when the base or system has no voice name.
 // Retail: 0x06eeb730
 FixedString<0x40> __cdecl MakeObjectLocationName(unsigned int spaceObjID)
 {
@@ -307,7 +284,6 @@ FixedString<0x40> __cdecl MakeObjectLocationName(unsigned int spaceObjID)
     pub::SpaceObj::GetDockingTarget(spaceObjID, baseID);
     if (baseID == 0)
     {
-        // A jump gate / hole: its target system's prefix.
         unsigned int type = 0;
         pub::SpaceObj::GetType(spaceObjID, type);
         if ((type & (OBJ_JUMP_GATE | OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE)) == 0)
@@ -320,7 +296,6 @@ FixedString<0x40> __cdecl MakeObjectLocationName(unsigned int spaceObjID)
         return result;
     }
 
-    // The GetBaseMsgIDPrefix step (no base -> empty).
     CContentBase* const base = FindContentBaseInfo(&baseID);
     if (base != nullptr)
         result = base->GetMsgIDPrefix().Data;
@@ -336,8 +311,6 @@ bool __cdecl HasFormationWingmen(CContentSpaceObj* ship)
     return members.size() > 1;
 }
 
-// Insert digits at the front so the suffix stays on the last spoken digit. Zero appends
-// a single name instead.
 // Retail: 0x06eeb590
 void __cdecl MakeNumberNames(int number, char const* suffix, std::vector<FixedString<0x40>>* out)
 {
@@ -351,7 +324,7 @@ void __cdecl MakeNumberNames(int number, char const* suffix, std::vector<FixedSt
         out->insert(out->end(), 1, name);
         return;
     }
-    // The first (least significant) digit gets suffix; each name is inserted at the front.
+    // The last digit comes first here and gets the suffix.
     bool first = true;
     while (number > 0)
     {
@@ -416,10 +389,6 @@ bool __cdecl IsSpaceObjIDMultipleOf5(CContentSpaceObj* object)
     return object->SpaceObjID % GCS_ORDERING_LEADER_ID_DIVISOR == 0;
 }
 
-// =======================================================================================
-// Lines
-// =======================================================================================
-
 CGcsLine::CGcsLine(CSystemInfo* system, unsigned int speaker, unsigned int listener)
     : Speaker(speaker)
     , Listener(listener)
@@ -434,7 +403,6 @@ CGcsLine::CGcsLine(CSystemInfo* system, unsigned int speaker, unsigned int liste
 // Retail: 0x06ed61d0
 CGcsLine::~CGcsLine()
 {
-    // The text buffer is freed.
 }
 
 // Retail: 0x06ed6780
@@ -444,12 +412,9 @@ bool CGcsLine::CanPlay()
            !TextIDs.empty();
 }
 
-// Send the line and in multiplayer schedule its completion 1.25 s after the audio ends.
 // Retail: 0x06ed6a40
 void CGcsLine::Play()
 {
-    // The texts go into a stack array without a bound. No line ctor adds more than eleven
-    // texts (CGcsLineScanAnnounce reserves eleven).
     unsigned int texts[MAX_COMM_TEXTS];
     int const textCount = (int)TextIDs.size();
     for (int index = 0; index < textCount; ++index)
@@ -472,7 +437,6 @@ void CGcsLine::Play()
                       nullptr, PermutationIDs, 0.5f, true);
     }
 
-    // Outside single player: a delayed "line done" after the duration.
     if (pub::SinglePlayer())
         return;
     GcsDelayedMessage entry;
@@ -492,21 +456,16 @@ bool CGcsLine::IsDone(pub::Controller::CommCompleteMessage const* done)
            Speaker == done->SpeakerID && TextIDs.back() == done->LastTextID;
 }
 
-// A missing duration replaces the entire line's duration with five seconds.
 // Retail: 0x06ed69c0
 float CGcsLine::GetDuration()
 {
-    // The speaker's voice when VoiceID is 0 (into a local, the field keeps 0).
     unsigned int voice = VoiceID;
     if (voice == 0)
         pub::SpaceObj::GetVoiceID(Speaker, voice);
-    // The duration of a line with a text of unknown duration.
     constexpr float UNKNOWN_LINE_DURATION = 5.0f;
     float sum = 0.0f;
     for (unsigned int const& textID : TextIDs)
     {
-        // -1.0f = unknown -> UNKNOWN_LINE_DURATION for the whole line; the sum is rounded to
-        // float each step.
         float const duration = FindVoiceLineDuration(&voice, &textID);
         if (duration == -1.0f)
             return UNKNOWN_LINE_DURATION;
@@ -515,7 +474,6 @@ float CGcsLine::GetDuration()
     return sum;
 }
 
-// Cache the speaker's voice. A missing role invalidates the line for CanPlay.
 bool CGcsLine::HasVoiceRoles(unsigned int roles)
 {
     pub::SpaceObj::GetVoiceID(Speaker, VoiceID);
@@ -528,8 +486,8 @@ bool CGcsLine::HasVoiceRoles(unsigned int roles)
     return true;
 }
 
-// Stands for a chance that the pilot stays silent, which never happens: the limit is above every
-// value of rand(). The draw is made because the random numbers after it depend on it.
+// The chance to stay silent is 0. The draw stays because the random numbers after it depend on
+// it.
 void CGcsLine::DrawSpeakChance()
 {
     rand();
@@ -567,10 +525,6 @@ void CGcsLine::BuildSingleVoiceLine(unsigned int roles, char const* name)
     PushVoiceLine(name, "-");
 }
 
-// =======================================================================================
-// Player list line
-// =======================================================================================
-
 // Retail: 0x06ed6180
 CGcsPlayerListLine::CGcsPlayerListLine(CSystemInfo* system)
     : CGcsCloneableLine(system, 0, 0)
@@ -580,7 +534,7 @@ CGcsPlayerListLine::CGcsPlayerListLine(CSystemInfo* system)
 // Retail: 0x06ed6710
 bool CGcsPlayerListLine::CanPlay()
 {
-    // The first player whose state has a ship object decides.
+    // The first player with a ship decides.
     for (unsigned int playerID : m_PlayerIDs)
     {
         CContentPlayerState* const state = FindContentPlayerState(playerID);
@@ -593,18 +547,16 @@ bool CGcsPlayerListLine::CanPlay()
     return false;
 }
 
-// Send once per player ship. In multiplayer only the final list entry can schedule
-// completion, and only if that player has a ship.
+// In multiplayer only the last player of the list reports the end of the line, and only with a
+// ship.
 // Retail: 0x06ed6200
 void CGcsPlayerListLine::Play()
 {
-    // Same unbounded text array as CGcsLine::Play.
     unsigned int texts[MAX_COMM_TEXTS];
     int const copyCount = (int)TextIDs.size();
     for (int index = 0; index < copyCount; ++index)
         texts[index] = TextIDs[index];
 
-    // The costume is fetched once.
     Costume commCostume;
     Costume const* commCostumePtr = nullptr;
     if (CostumeID != 0)
@@ -618,7 +570,7 @@ void CGcsPlayerListLine::Play()
         commCostumePtr = &commCostume;
     }
 
-    // Each recipient supplies its own system. A missing final state also clears lastState.
+    // Also null when the last player has no state.
     CContentPlayerState* lastState = nullptr;
     for (unsigned int playerID : m_PlayerIDs)
     {
@@ -636,7 +588,6 @@ void CGcsPlayerListLine::Play()
                       CaptionIDs, commCostumePtr, PermutationIDs, 0.0f, false);
     }
 
-    // Outside single player, with a last player: the delayed "line done" for its ship.
     if (pub::SinglePlayer() || lastState == nullptr)
         return;
     GcsDelayedMessage entry;
@@ -649,11 +600,9 @@ void CGcsPlayerListLine::Play()
     g_GcsConversations.AppendDelayedMessage(entry);
 }
 
-// Any listed player's ship can complete the line, regardless of system.
 // Retail: 0x06ed6560
 bool CGcsPlayerListLine::IsDone(pub::Controller::CommCompleteMessage const* done)
 {
-    // The listener's ship lookup is repeated for every player id.
     for (unsigned int playerID : m_PlayerIDs)
     {
         CContentPlayerState* const state = FindContentPlayerStateByShip(&done->ListenerID);
@@ -673,8 +622,7 @@ CGcsCloneableLine* CGcsPlayerListLine::Clone()
 // Helpers local to this file.
 namespace
 {
-    // The faction step of the line ctors: the ship's faction prefix, [Comm]
-    // short_faction_fallback when the faction has no record, then [Comm] short_faction_suffix.
+    // The voice name of the ship's faction with the short suffix.
     FixedString<0x40> MakeShortFactionName(CContentSpaceObj* ship)
     {
         FixedString<0x40> name;
@@ -683,7 +631,7 @@ namespace
         bool const player = !static_cast<CContentShipBase*>(ship)->IsNpcShip();
         if (player && s_PlayerFaction[0] != '\0')
         {
-            // [Comm] player_faction: "player" for the fallback line, else a faction nickname.
+            // The value "player" stands for the fallback name, any other for a faction.
             unsigned int group = 0;
             if (strcmp(s_PlayerFaction, "player") == 0)
                 faction = 0;
@@ -696,7 +644,6 @@ namespace
         return name;
     }
 
-    // The system step of the jump gate lines; the prefix status is ignored.
     FixedString<0x40> MakeSystemPrefixName(unsigned int systemID)
     {
         FixedString<0x40> name;
@@ -706,7 +653,7 @@ namespace
         return name;
     }
 
-    // The good's voice prefix, empty for an unknown good.
+    // Empty for an unknown good.
     FixedString<0x40> MakeGoodName(unsigned int goodID)
     {
         FixedString<0x40> name;
@@ -715,7 +662,7 @@ namespace
         return name;
     }
 
-    // The voice role of a speaker in combat: a ship chats, anything else is a station.
+    // A speaker that is no ship is a station.
     VoiceRole GetCombatVoiceRole(unsigned int speaker)
     {
         unsigned int type = 0;
@@ -723,7 +670,6 @@ namespace
         return (type & OBJ_SHIP_MASK) != 0 ? VOICE_ROLE_COMBAT_LEV_1 : VOICE_ROLE_COMBAT_DOCK;
     }
 
-    // The object the guide's route starts at.
     unsigned int GetRouteOrigin(CContentGuide* guide)
     {
         unsigned int originID = 0;
@@ -732,7 +678,6 @@ namespace
         return originID;
     }
 
-    // The object the guide's route leads to.
     unsigned int GetRouteDestination(CContentGuide* guide)
     {
         unsigned int originID = 0;
@@ -789,15 +734,10 @@ void CGcsLine::PushNumber(int number, char const* suffix)
     PushText(name);
 }
 
-// The ship owns its guide. A former wingman can have no guide.
 CContentGuide* GetShipGuide(CContentSpaceObj* ship)
 {
     return static_cast<CContentNpcShip*>(ship)->GetGuide();
 }
-
-// ---------------------------------------------------------------------------------------
-// Line classes
-// ---------------------------------------------------------------------------------------
 
 // Retail: 0x06ed9330
 CGcsLineLaunchClearance::CGcsLineLaunchClearance(CSystemInfo* system, unsigned int speaker,
@@ -813,10 +753,8 @@ CGcsLineLaunchClearance::CGcsLineLaunchClearance(CSystemInfo* system, unsigned i
     PushShipName(ship);
     PushText("gcs_misc_thisis+");
 
-    // The dock's own place; an empty name is added too.
     PushText(MakeObjectLocationName(Speaker));
 
-    // Any other terminal type leaves the clearance name empty.
     char const* clearance = "";
     switch (terminalType)
     {
@@ -873,21 +811,18 @@ CGcsLineDockHostile::CGcsLineDockHostile(CSystemInfo* system, unsigned int speak
     BuildSingleVoiceLine(VOICE_ROLE_DOCKREQUEST_DOCK, "gcs_dockrequest_responsehostile");
 }
 
-// Speak the one-based terminal number. The cutoff for speaking separate digits uses
-// the zero-based index, so terminal 21 still uses a single name.
+// Numbers up to 21 are spoken as one name, higher ones digit by digit.
 // Retail: 0x06ed74d0
 CGcsLineDockGranted::CGcsLineDockGranted(CSystemInfo* system, unsigned int speaker,
                                          unsigned int listener, TerminalType dockType,
                                          int dockIndex)
     : CGcsLine(system, speaker, listener)
 {
-    // The highest terminal index whose number is spoken as one name.
     constexpr int MAX_ONE_NAME_TERMINAL_INDEX = 20;
     if (!HasVoiceRoles(VOICE_ROLE_DOCKREQUEST_DOCK))
         return;
     if (dockType == TERM_RING)
     {
-        // Landing.
         BeginText(6);
         PushVoiceLine("gcs_misc_ack", "-");
         PushText("gcs_dockrequest_yourrequest+");
@@ -899,7 +834,6 @@ CGcsLineDockGranted::CGcsLineDockGranted(CSystemInfo* system, unsigned int speak
     }
     if (dockIndex <= MAX_ONE_NAME_TERMINAL_INDEX)
     {
-        // Its number (DockIndex + 1) at the end.
         BeginText(7);
         PushVoiceLine("gcs_misc_ack", "-");
         PushText("gcs_dockrequest_yourrequest+");
@@ -910,7 +844,6 @@ CGcsLineDockGranted::CGcsLineDockGranted(CSystemInfo* system, unsigned int speak
         PushNumber(dockIndex + 1, "-");
         return;
     }
-    // A higher terminal, its number digit by digit (two digits).
     BeginText(8);
     PushVoiceLine("gcs_misc_ack", "-");
     PushText("gcs_dockrequest_yourrequest+");
@@ -918,7 +851,7 @@ CGcsLineDockGranted::CGcsLineDockGranted(CSystemInfo* system, unsigned int speak
     PushVoiceLine("gcs_dockrequest_granted", "-");
     PushVoiceLine("gcs_dockrequest_proceed", "+");
     PushText(MakeDockApproachName(dockType, "_number"));
-    // The number is above 21, so it has at least two digits.
+    // The number has at least two digits here.
     std::vector<FixedString<0x40>> digits;
     MakeNumberNames(dockIndex + 1, "-", &digits);
     PushText(digits[0]);
@@ -1032,7 +965,6 @@ CGcsLineDockHail::CGcsLineDockHail(CSystemInfo* system, unsigned int speaker,
         return;
     CContentShipBase* const ship = static_cast<CContentShipBase*>(System->FindShip(Listener));
 
-    // An attitude at or below -0.6, or unordered, refuses.
     if (!(attitude > REP_HOSTILE_THRESHOLD))
     {
         BeginText(4);
@@ -1133,7 +1065,6 @@ CGcsLinePatrolStatus::CGcsLinePatrolStatus(CSystemInfo* system, unsigned int spe
 {
     if (!HasVoiceRoles(VOICE_ROLE_HAIL_HAILEE))
         return;
-    // The speaker must be a ship with a GUIDE_TYPE_PATROL_PATH guide.
     CContentSpaceObj* const ship = System->FindShip(Speaker);
     int const pointsToGo = static_cast<CPatrolGuide*>(GetShipGuide(ship))->GetPathPointsToGo();
     if (pointsToGo == 0)
@@ -1153,8 +1084,8 @@ CGcsLinePatrolStatus::CGcsLinePatrolStatus(CSystemInfo* system, unsigned int spe
     PushText(pointsToGo == 1 ? "gcs_patrol_morewptogo-" : "gcs_patrol_morewpstogo-");
 }
 
-// Report the outbound cargo or, if empty, the return cargo sought at the destination.
-// With neither good, invalidate this line so the conversation can name just the destination.
+// A trader without a good to bring or to buy has no such line; the conversation then names only
+// its destination.
 // Retail: 0x06edb260
 CGcsLineTradeStatus::CGcsLineTradeStatus(CSystemInfo* system, unsigned int speaker,
                                          unsigned int listener)
@@ -1165,7 +1096,6 @@ CGcsLineTradeStatus::CGcsLineTradeStatus(CSystemInfo* system, unsigned int speak
     CContentSpaceObj* const ship = System->FindShip(Speaker);
     BeginText(4);
 
-    // The trade guide's trade good, else its return good.
     CTradeGuide* const guide = static_cast<CTradeGuide*>(GetShipGuide(ship));
     unsigned int const tradeGood = guide->GetTradeGood();
     char const* preposition = nullptr;
@@ -1237,10 +1167,6 @@ CGcsLinePlayerHailIdentify::CGcsLinePlayerHailIdentify(CSystemInfo* system,
     PushShortShipName(ship, "-");
 }
 
-// ---------------------------------------------------------------------------------------
-// Combat lines (CGcsCombatConversation)
-// ---------------------------------------------------------------------------------------
-
 // Retail: 0x06edba90
 CGcsLineCombatDeathSympathy::CGcsLineCombatDeathSympathy(CSystemInfo* system,
                                                          unsigned int speaker)
@@ -1284,8 +1210,7 @@ CGcsLineCombatTakingDamage::CGcsLineCombatTakingDamage(CSystemInfo* system,
                                                        unsigned int listener, float health)
     : CGcsLine(system, speaker, listener)
 {
-    // The relative health below which the speaker takes its worst damage (double); unordered
-    // is not "below".
+    // Relative health below which the speaker reports heavy damage.
     constexpr double WORST_DAMAGE_TAKEN_HEALTH = 0.49;
     BuildSingleVoiceLine(GetCombatVoiceRole(Speaker),
                          (double)health < WORST_DAMAGE_TAKEN_HEALTH
@@ -1300,8 +1225,7 @@ CGcsLineCombatInflictingDamage::CGcsLineCombatInflictingDamage(CSystemInfo* syst
                                                                float health)
     : CGcsLine(system, speaker, listener)
 {
-    // The victim's relative health below which the speaker inflicts its worst damage
-    // (double); unordered is not "below".
+    // Relative health of the victim below which the speaker reports heavy damage.
     constexpr double WORST_DAMAGE_INFLICTED_HEALTH = 0.33;
     BuildSingleVoiceLine(VOICE_ROLE_COMBAT_LEV_1,
                          (double)health < WORST_DAMAGE_INFLICTED_HEALTH
@@ -1356,7 +1280,7 @@ CGcsLineCombatAllClear::CGcsLineCombatAllClear(CSystemInfo* system, unsigned int
     BuildSingleVoiceLine(VOICE_ROLE_COMBAT_LEV_1, "gcs_combat_announce_allclear");
 }
 
-// The resume order names the route's origin even though the phrase says "to".
+// Names the place the route starts at, although the text says "to".
 // Retail: 0x06edd1f0
 CGcsLineCombatResumeTrade::CGcsLineCombatResumeTrade(CSystemInfo* system,
                                                      unsigned int speaker,
@@ -1381,15 +1305,12 @@ CGcsLineCombatResumePatrol::CGcsLineCombatResumePatrol(CSystemInfo* system,
     BuildSingleVoiceLine(VOICE_ROLE_COMBAT_LEV_2, "gcs_combat_resume_patrol");
 }
 
-// Name the target in the line but broadcast to listener zero. Any missing part of the
-// target's call sign invalidates the line.
+// The line cannot play when a part of the target's call sign is missing.
 // Retail: 0x06edd6f0
 CGcsLineCombatEngaging::CGcsLineCombatEngaging(CSystemInfo* system, unsigned int speaker,
                                                unsigned int targetID)
     : CGcsLine(system, speaker, 0)
 {
-    // The listener is 0 and targetID is read only for the target's ship: the comm goes to
-    // receiver 0 and the client plays it as chatter on channel B (no talking head).
     if (!HasVoiceRoles(VOICE_ROLE_COMBAT_LEV_2))
         return;
     CContentSpaceObj* const target = System->FindShip(targetID);
@@ -1530,8 +1451,7 @@ CGcsLineCombatRetreatTowards::CGcsLineCombatRetreatTowards(CSystemInfo* system,
     if (!HasVoiceRoles(VOICE_ROLE_COMBAT_LEV_3))
         return;
     CContentSpaceObj* const ship = System->FindShip(Speaker);
-    // Any guide type reaches here: a leader whose guide is done, or that never had one, has no
-    // place to retreat towards, and the line is not played.
+    // Without a guide there is no place to retreat to.
     CContentGuide* const guide = GetShipGuide(ship);
     if (guide == nullptr)
     {
@@ -1598,7 +1518,7 @@ CGcsLineStationEngage::CGcsLineStationEngage(CSystemInfo* system, unsigned int s
 {
     if (!HasVoiceRoles(VOICE_ROLE_COMBAT_DOCK))
         return;
-    // An empty place ends the ctor with System kept and no text.
+    // Without a voice name the line stays empty and cannot play.
     FixedString<0x40> const place = MakeObjectLocationName(Speaker);
     if (place.Length == 0)
         return;
@@ -1617,10 +1537,6 @@ CGcsLineStationEngage::CGcsLineStationEngage(CSystemInfo* system, unsigned int s
     BeginText(1);
     PushVoiceLine("gcs_combat_manturrets", "-");
 }
-
-// ---------------------------------------------------------------------------------------
-// Scan lines (CGcsScanConversation)
-// ---------------------------------------------------------------------------------------
 
 // Retail: 0x06ee5c20
 CGcsLineScanAnnounce::CGcsLineScanAnnounce(CSystemInfo* system, unsigned int speaker,
@@ -1697,10 +1613,6 @@ CGcsLineScanLootDestroyed::CGcsLineScanLootDestroyed(CSystemInfo* system,
     BuildSingleVoiceLine(VOICE_ROLE_SCAN, "gcs_scan_lootdestroyed");
 }
 
-// ---------------------------------------------------------------------------------------
-// Fidget lines (CGcsFidgetConversation)
-// ---------------------------------------------------------------------------------------
-
 // Retail: 0x06edf950
 CGcsLineFidgetTradeRumor::CGcsLineFidgetTradeRumor(CSystemInfo* system, unsigned int speaker,
                                                    unsigned int listener)
@@ -1759,11 +1671,9 @@ CGcsLineFidgetStatusReport::CGcsLineFidgetStatusReport(CSystemInfo* system,
     BeginText(6);
     PushText("gcs_misc_thisis+");
     PushCallSign(ship);
-    // The health (GetRelativeHealth writes 0 first, so a failure gives 0).
     float health = 0.0f;
     pub::SpaceObj::GetRelativeHealth(ship->SpaceObjID, health);
-    // The relative health below which the damage is large, medium or small (any below full
-    // health), in double; unordered falls through to "none".
+    // Relative health below which the damage is large, and medium. Any other damage is small.
     constexpr double LARGE_DAMAGE_HEALTH = 0.3;
     constexpr double MEDIUM_DAMAGE_HEALTH = 0.75;
     char const* name = "gcs_fidget_saystatus_damagenone";

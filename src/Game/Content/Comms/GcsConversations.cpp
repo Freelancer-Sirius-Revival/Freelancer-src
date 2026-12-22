@@ -1,5 +1,5 @@
-// The GCS conversations: CGcsConversation and the conversation classes QueueConversation builds,
-// declared in Gcs.h and GcsInternal.h. The lines they speak are in GcsLines.cpp.
+// The GCS conversations declared in Gcs.h and GcsInternal.h. Each constructor adds the lines of
+// one event.
 //
 // Retail: Content.dll.
 
@@ -16,10 +16,6 @@
 #include "NPCs/ContentNpcShip.h"
 #include "Universe/SystemInfo.h"
 #include "Server/Pub.h"
-
-// =======================================================================================
-// Conversations
-// =======================================================================================
 
 // Retail: 0x06ee2b70
 CGcsConversation::~CGcsConversation()
@@ -39,7 +35,6 @@ void CGcsConversation::Start()
         m_Lines.front()->Play();
 }
 
-// Remove the first matching line. An unplayable next line ends the conversation.
 // Retail: 0x06ee1f60
 bool CGcsConversation::OnMessage(pub::Controller::CommCompleteMessage const* done)
 {
@@ -67,7 +62,6 @@ bool CGcsConversation::IsFinished()
     return m_Finished;
 }
 
-// Take ownership of the line, deleting it immediately if it cannot play.
 bool CGcsConversation::AddLine(CGcsLine* line)
 {
     if (line->CanPlay())
@@ -79,11 +73,7 @@ bool CGcsConversation::AddLine(CGcsLine* line)
     return false;
 }
 
-// ---------------------------------------------------------------------------------------
-// Conversation classes
-// ---------------------------------------------------------------------------------------
-
-// Only NPCs acknowledge launch clearance. A missing required line cancels the exchange.
+// Only NPC ships acknowledge.
 // Retail: 0x06ee8880
 CGcsLaunchConversation::CGcsLaunchConversation(CGcsLaunchEvent const* event)
     : m_System(event->System)
@@ -109,8 +99,7 @@ bool CGcsLaunchConversation::IsValid()
     return m_System != nullptr;
 }
 
-// The formation leader answers for the group. Combat and repeat hails take precedence
-// over identification and reports from the ship's guide.
+// The formation leader answers for the group.
 // Retail: 0x06ee4cd0
 CGcsPlayerHailConversation::CGcsPlayerHailConversation(CGcsPlayerObjectEvent const* event)
     : m_System(event->System)
@@ -119,12 +108,10 @@ CGcsPlayerHailConversation::CGcsPlayerHailConversation(CGcsPlayerObjectEvent con
 {
     m_Lines.reserve(2);
 
-    // The leader is not null-tested.
     CContentShipBase* leader = static_cast<CContentShipBase*>(m_Object);
     if (leader->GetFormationID() != NO_FORMATION_ID)
         leader = FindFormationLeader(leader->GetFormationID());
 
-    // An attitude below -0.6, or unordered, gets no line.
     int leaderRep = leader->ReputationHandle->GetReputation();
     int playerRep = m_Player->GetReputation();
     float attitude = 0.0f;
@@ -135,8 +122,6 @@ CGcsPlayerHailConversation::CGcsPlayerHailConversation(CGcsPlayerObjectEvent con
     if (!ship->IsSpacePopShip())
         return;
 
-    // The blow-off paths read the player's ship id directly; the identify path goes through
-    // GetShipID.
     CGcsLine* line = nullptr;
     if (leader->IsInCombat())
     {
@@ -145,7 +130,6 @@ CGcsPlayerHailConversation::CGcsPlayerHailConversation(CGcsPlayerObjectEvent con
     }
     else
     {
-        // The same player again within 15 s of its last hail.
         constexpr double HAIL_REPEAT_SECONDS = 15.0;
         bool blowOff = false;
         if (m_Player == ship->GetLastHailPlayer())
@@ -174,8 +158,7 @@ CGcsPlayerHailConversation::CGcsPlayerHailConversation(CGcsPlayerObjectEvent con
             {
             case GUIDE_TYPE_TRADE:
             {
-                // Trade home, then what it trades; failing that (deleted, System kept) where
-                // it is going.
+                // Without a trade good the ship says where it is going.
                 if (!AddLine(new CGcsLineTradeIDHome(m_System, leader->SpaceObjID, playerShip)))
                 {
                     m_System = nullptr;
@@ -202,7 +185,6 @@ CGcsPlayerHailConversation::CGcsPlayerHailConversation(CGcsPlayerObjectEvent con
                 line = new CGcsLinePatrolStatus(m_System, leader->SpaceObjID, playerShip);
                 break;
             case GUIDE_TYPE_WANDER:
-                // Wander: home only.
                 line = new CGcsLinePatrolIDHome(m_System, leader->SpaceObjID, playerShip);
                 break;
             default:
@@ -224,7 +206,6 @@ bool CGcsPlayerHailConversation::IsValid()
 // Helpers local to this file.
 namespace
 {
-    // The "formation has wingmen" test of the combat cases.
     bool HasFormationMembers(CContentShipBase* ship)
     {
         std::vector<CContentShipBase*> members;
@@ -232,7 +213,6 @@ namespace
         return members.size() > 1;
     }
 
-    // The wingman test of the combat cases.
     bool IsFormationWingman(CContentShipBase* ship)
     {
         return ship->GetFormationSlot() != 0 && ship->GetFormationID() != NO_FORMATION_ID;
@@ -243,8 +223,6 @@ namespace
 CGcsCombatConversation::CGcsCombatConversation(CGcsCombatEvent const* event)
     : m_System(event->System)
 {
-    // No room reserved. One member per long case; any type outside
-    // GCS_EVENT_DAMAGED..GCS_EVENT_LEADER_CHANGED adds nothing.
     unsigned int const objectA = event->ObjectA;
     unsigned int const objectB = event->ObjectB;
     switch (event->GetType())
@@ -278,7 +256,6 @@ CGcsCombatConversation::CGcsCombatConversation(CGcsCombatEvent const* event)
         AddFleeLines(static_cast<CGcsCombatFleeEvent const*>(event), objectA);
         return;
     case GCS_EVENT_FRIENDLY_FIRE:
-        // Friendly fire: B speaks to A.
         if (m_System->FindSpaceObj(objectB) == nullptr)
             return;
         AddLineOrClear(new CGcsLineCombatFriendlyFire(m_System, objectB, objectA));
@@ -294,7 +271,6 @@ CGcsCombatConversation::CGcsCombatConversation(CGcsCombatEvent const* event)
 void CGcsCombatConversation::AddDamagedLines(unsigned int objectA, unsigned int objectB,
                                              float health)
 {
-    // Both types, 0 when GetType fails (B first).
     unsigned int typeB = 0;
     if (pub::SpaceObj::GetType(objectB, typeB) != 0)
         typeB = 0;
@@ -304,7 +280,7 @@ void CGcsCombatConversation::AddDamagedLines(unsigned int objectA, unsigned int 
     CGcsLine* line = nullptr;
     if ((typeA & OBJ_SHIP_MASK) != 0)
     {
-        // A ship hit a ship: the rand pick decides who speaks.
+        // Either ship can speak.
         if ((typeB & OBJ_SHIP_MASK) == 0)
             return;
         if (RandomIndex(2) != 0)
@@ -314,7 +290,7 @@ void CGcsCombatConversation::AddDamagedLines(unsigned int objectA, unsigned int 
     }
     else
     {
-        // The attacker is no ship: a solar other than a waypoint, and a ship victim.
+        // A station shoots at a ship.
         if ((typeA & OBJ_SOLAR_NO_WAYPOINT_MASK) == 0)
             return;
         if ((typeB & OBJ_SHIP_MASK) == 0)
@@ -324,11 +300,10 @@ void CGcsCombatConversation::AddDamagedLines(unsigned int objectA, unsigned int 
     AddLineOrClear(line);
 }
 
-// Either the killer brags or the victim's side speaks. The death fuse supplies only the
-// victim and the destruction message supplies only the killer.
+// Only the death fuse message names the victim and only the destruction message names the
+// killer.
 void CGcsCombatConversation::AddKilledLines(unsigned int objectA, unsigned int objectB)
 {
-    // The killer's and the victim's ships.
     CContentSpaceObj* const shipA = m_System->FindShip(objectA);
     CContentSpaceObj* const shipB = m_System->FindShip(objectB);
     bool brag = false;
@@ -365,7 +340,7 @@ void CGcsCombatConversation::AddKilledLines(unsigned int objectA, unsigned int o
     }
     else
     {
-        // The victim's formation leader mourns it; the victim leading screams itself.
+        // The leader mourns its wingman; a leader that dies screams.
         CContentShipBase* const leader =
             static_cast<CContentShipBase*>(shipB)->GetFormationLeader();
         if (leader->SpaceObjID == objectB)
@@ -378,7 +353,6 @@ void CGcsCombatConversation::AddKilledLines(unsigned int objectA, unsigned int o
 
 void CGcsCombatConversation::AddInSightsLines(unsigned int objectA, unsigned int objectB)
 {
-    // Who is in whose sights.
     CContentSpaceObj* const objA = m_System->FindSpaceObj(objectA);
     CContentSpaceObj* const objB = m_System->FindSpaceObj(objectB);
     CGcsLine* line = nullptr;
@@ -393,14 +367,13 @@ void CGcsCombatConversation::AddInSightsLines(unsigned int objectA, unsigned int
     AddLineOrClear(line);
 }
 
-// A leader whose id is divisible by five gives orders for the whole formation.
+// Only leaders with an id divisible by five give orders for the formation.
 void CGcsCombatConversation::AddEngageLines(unsigned int objectA, unsigned int objectB)
 {
-    // A ship engages ObjectB.
     CContentSpaceObj* const object = m_System->FindSpaceObj(objectA);
     if (object == nullptr)
     {
-        // No such object here (a station): its place name must not be empty.
+        // A station.
         if (MakeObjectLocationName(objectA).Length == 0)
         {
             m_System = nullptr;
@@ -410,12 +383,10 @@ void CGcsCombatConversation::AddEngageLines(unsigned int objectA, unsigned int o
         return;
     }
     CContentShipBase* const ship = static_cast<CContentShipBase*>(object);
-    // A lone ship says nothing.
     if (!HasFormationMembers(ship))
         return;
     if (IsFormationWingman(ship))
     {
-        // A wingman engages unless its leader's id is a multiple of 5.
         if (ship->GetFormationLeader()->SpaceObjID % GCS_ORDERING_LEADER_ID_DIVISOR == 0)
             return;
         AddLineOrClear(new CGcsLineCombatEngaging(m_System, ship->SpaceObjID, objectB));
@@ -426,12 +397,10 @@ void CGcsCombatConversation::AddEngageLines(unsigned int objectA, unsigned int o
         AddLineOrClear(new CGcsLineCombatEngaging(m_System, ship->SpaceObjID, objectB));
         return;
     }
-    // The leader announces the enemy (or a wingman asks to engage), then the order.
     if (!AddEnemySightedLine(ship))
         return;
     if (!AddLineOrClear(new CGcsLineCombatOrderEngage(m_System, ship->SpaceObjID, 0)))
         return;
-    // On the rand pick the wingmen acknowledge.
     if (RandomIndex(2) == 0)
         return;
     AddFormationAcks(ship);
@@ -440,11 +409,10 @@ void CGcsCombatConversation::AddEngageLines(unsigned int objectA, unsigned int o
 void CGcsCombatConversation::AddCombatOverLines(CGcsCombatOverEvent const* event,
                                                 unsigned int objectA)
 {
-    // The fight is over.
     CContentSpaceObj* const object = m_System->FindSpaceObj(objectA);
     if (object == nullptr)
     {
-        // A station: its place name must not be empty.
+        // A station.
         if (MakeObjectLocationName(objectA).Length == 0)
         {
             m_System = nullptr;
@@ -461,8 +429,8 @@ void CGcsCombatConversation::AddCombatOverLines(CGcsCombatOverEvent const* event
     }
     if (IsFormationWingman(ship))
     {
-        // Unless the leader's id is a multiple of 5, reason 3 rejoins the formation, any
-        // other announces all clear.
+        // State 3 returns to the formation, any other state only reports that the fight is
+        // over.
         if (ship->GetFormationLeader()->SpaceObjID % GCS_ORDERING_LEADER_ID_DIVISOR == 0)
             return;
         pub::AI::CContentCallback::CSNType const reason = event->Reason;
@@ -480,7 +448,6 @@ void CGcsCombatConversation::AddCombatOverLines(CGcsCombatOverEvent const* event
     }
     if (!AddLineOrClear(new CGcsLineCombatOrderDisengage(m_System, ship->SpaceObjID, 0)))
         return;
-    // Guide type 2 resumes trade, 3 and 4 patrol, the rest nothing.
     GuideType const guideType = static_cast<CContentNpcShip*>(object)->GetGuideType();
     if (guideType == GUIDE_TYPE_TRADE)
     {
@@ -500,7 +467,6 @@ void CGcsCombatConversation::AddCombatOverLines(CGcsCombatOverEvent const* event
 void CGcsCombatConversation::AddNoEngageLines(CGcsCombatNoEngageEvent const* event,
                                               unsigned int objectA)
 {
-    // A ship does not engage.
     CContentSpaceObj* const object = m_System->FindSpaceObj(objectA);
     if (object == nullptr)
         return;
@@ -520,7 +486,6 @@ void CGcsCombatConversation::AddNoEngageLines(CGcsCombatNoEngageEvent const* eve
     }
     if (!orders)
     {
-        // The enemy, then why not.
         if (!AddLineOrClear(new CGcsLineCombatEnemySighted(m_System, ship->SpaceObjID, 0)))
             return;
         AddLineOrClear(new CGcsLineCombatNoEngaging(m_System, ship->SpaceObjID, 0, reason));
@@ -540,7 +505,7 @@ void CGcsCombatConversation::AddNoEngageLines(CGcsCombatNoEngageEvent const* eve
 
 void CGcsCombatConversation::AddHelpLines(unsigned int objectA, unsigned int objectB)
 {
-    // Two NPC ships, A no wingman.
+    // A is no wingman.
     CContentSpaceObj* const objA = m_System->FindSpaceObj(objectA);
     if (objA == nullptr || !static_cast<CContentShipBase*>(objA)->IsNpcShip())
         return;
@@ -551,11 +516,9 @@ void CGcsCombatConversation::AddHelpLines(unsigned int objectA, unsigned int obj
         return;
     if (RandomIndex(2) != 0)
     {
-        // A offers B its help.
         AddLineOrClear(new CGcsLineCombatOfferHelp(m_System, objectA, objectB));
         return;
     }
-    // B asks A for help, A comes in.
     if (!AddLineOrClear(new CGcsLineCombatAskForHelp(m_System, objectB, objectA)))
         return;
     AddLineOrClear(new CGcsLineCombatComingIn(m_System, objectA, objectB));
@@ -564,11 +527,9 @@ void CGcsCombatConversation::AddHelpLines(unsigned int objectA, unsigned int obj
 void CGcsCombatConversation::AddFleeLines(CGcsCombatFleeEvent const* event,
                                           unsigned int objectA)
 {
-    // A ship flees (the object is not null-tested).
     CContentShipBase* const ship =
         static_cast<CContentShipBase*>(m_System->FindSpaceObj(objectA));
     pub::AI::CContentCallback::FleeReason const reason = event->Reason;
-    // Alone it announces its flight.
     if (!HasFormationMembers(ship))
     {
         AddLineOrClear(new CGcsLineCombatAnnounceFlee(m_System, ship->SpaceObjID, 0, reason));
@@ -587,7 +548,6 @@ void CGcsCombatConversation::AddFleeLines(CGcsCombatFleeEvent const* event,
         AddLineOrClear(new CGcsLineCombatAnnounceFlee(m_System, ship->SpaceObjID, 0, reason));
         return;
     }
-    // The leader orders the retreat.
     if (!AddLineOrClear(
             new CGcsLineCombatRetreatTowards(m_System, ship->SpaceObjID, 0, reason)))
     {
@@ -604,7 +564,7 @@ bool CGcsCombatConversation::IsValid()
     return m_System != nullptr;
 }
 
-// A failed line invalidates the conversation. Its destructor still owns earlier lines.
+// Lines added before it stay until the conversation is deleted.
 bool CGcsCombatConversation::AddLineOrClear(CGcsLine* line)
 {
     if (line->CanPlay())
@@ -619,7 +579,7 @@ bool CGcsCombatConversation::AddLineOrClear(CGcsLine* line)
 
 void CGcsCombatConversation::AddFormationAcks(CContentShipBase* ship)
 {
-    // The formation is collected again; members from the second on.
+    // The first member is the leader.
     std::vector<CContentShipBase*> members;
     CollectFormationMembers(&members, ship->GetFormationID());
     for (std::size_t index = 1; index < members.size(); ++index)
@@ -635,8 +595,7 @@ void CGcsCombatConversation::AddFormationAcks(CContentShipBase* ship)
     }
 }
 
-// A coin flip lets the first NPC wingman ask to engage. The leader reports the sighting
-// if there is no such wingman or the other side wins.
+// Either the leader reports the enemy or its first NPC wingman asks to attack.
 bool CGcsCombatConversation::AddEnemySightedLine(CContentShipBase* ship)
 {
     if (RandomIndex(2) == 0)
@@ -660,7 +619,6 @@ bool CGcsCombatConversation::AddEnemySightedLine(CContentShipBase* ship)
     return AddLineOrClear(line);
 }
 
-// The patrol speaks for most steps. A scanned NPC voices its own refusal or compliance.
 // Retail: 0x06ee55f0
 CGcsScanConversation::CGcsScanConversation(CGcsScanEvent const* event)
     : m_System(event->System)
@@ -682,14 +640,13 @@ CGcsScanConversation::CGcsScanConversation(CGcsScanEvent const* event)
         break;
     case GCS_EVENT_SCAN_JETTISONED:
     {
-        // A player's ship gets the happy line only.
+        // A player does not answer.
         if (FindContentPlayerStateByShip(&m_Listener) != nullptr)
         {
             line = new CGcsLineScanHappy(m_System, m_Speaker, m_Listener);
             break;
         }
-        // The scanned NPC complies (speaker and listener swapped); a line that cannot play
-        // goes to the tail, which deletes it.
+        // The scanned ship is the speaker of this line.
         line = new CGcsLineScanComply(m_System, m_Listener, m_Speaker);
         if (!line->CanPlay())
             break;
@@ -698,8 +655,7 @@ CGcsScanConversation::CGcsScanConversation(CGcsScanEvent const* event)
         break;
     }
     case GCS_EVENT_SCAN_RESPONSE:
-        // Only a scanned NPC refuses (speaker and listener swapped); a player one reaches the
-        // tail with no line.
+        // The scanned ship is the speaker of this line. A player does not answer.
         if (FindContentPlayerStateByShip(&m_Listener) != nullptr)
             break;
         line = new CGcsLineScanRefuse(m_System, m_Listener, m_Speaker);
@@ -708,16 +664,13 @@ CGcsScanConversation::CGcsScanConversation(CGcsScanEvent const* event)
         line = new CGcsLineScanAngry(m_System, m_Speaker, m_Listener);
         break;
     case GCS_EVENT_SCAN_LOOT_TAKEN:
-        // The listener argument is the loot taker.
         line = new CGcsLineScanLootDestroyed(m_System, m_Speaker, event->LootTakerID);
         break;
     default:
-        // GCS_EVENT_SCAN_UNUSED_17 and anything outside the scan types.
         break;
     }
 
-    // GCS_EVENT_SCAN_UNUSED_17 and GCS_EVENT_SCAN_RESPONSE with a player listener have no line
-    // (the scan worker never sends either). A missing line counts as one that cannot play.
+    // Without a line the conversation is not valid.
     if (line != nullptr && line->CanPlay())
     {
         m_Lines.insert(m_Lines.end(), 1, line);
@@ -736,9 +689,7 @@ bool CGcsScanConversation::IsValid()
 // Helpers local to this file.
 namespace
 {
-    // CollectFormationMembers without the player walk: every system's space objects whose
-    // formation matches, sorted by the formation slot (signed) with the VC6 std::sort
-    // (Vc6Sort).
+    // The NPC members of a formation in all systems, in the order of their slots.
     void CollectSystemFormationMembers(std::vector<CContentShipBase*>* out,
                                        unsigned int formationID)
     {
@@ -765,8 +716,7 @@ namespace
     }
 } // namespace
 
-// The guide determines the subject. Formation reports use only system ships, excluding
-// players from the replies.
+// Players take no part in the reports.
 // Retail: 0x06ee7b00
 CGcsFidgetConversation::CGcsFidgetConversation(CGcsFidgetEvent const* event)
     : m_System(event->System)
@@ -775,9 +725,7 @@ CGcsFidgetConversation::CGcsFidgetConversation(CGcsFidgetEvent const* event)
 {
     m_Lines.reserve(1);
 
-    // A ship with no guide (a former formation member whose leader had none) has nothing to
-    // talk about; the conversation is invalid and is not queued. Any guide type but
-    // GUIDE_TYPE_TRADE, GUIDE_TYPE_PATROL_PATH and GUIDE_TYPE_WANDER queues nothing.
+    // A former wingman can have no guide; it then has nothing to talk about.
     CContentGuide* const guide = GetShipGuide(m_Ship);
     if (guide == nullptr)
     {
@@ -789,7 +737,6 @@ CGcsFidgetConversation::CGcsFidgetConversation(CGcsFidgetEvent const* event)
     CGcsLine* line = nullptr;
     if (guideType == GUIDE_TYPE_TRADE)
     {
-        // Trade.
         switch (m_Kind)
         {
         case GCS_FIDGET_SIMPLE:
@@ -803,7 +750,6 @@ CGcsFidgetConversation::CGcsFidgetConversation(CGcsFidgetEvent const* event)
         }
         case GCS_FIDGET_FORMATION_STATUS:
         {
-            // The members are freed after the line is appended or deleted.
             std::vector<CContentShipBase*> members;
             CollectSystemFormationMembers(&members,
                                           static_cast<CContentShipBase*>(m_Ship)->GetFormationID());
@@ -825,7 +771,6 @@ CGcsFidgetConversation::CGcsFidgetConversation(CGcsFidgetEvent const* event)
     }
     else if (guideType == GUIDE_TYPE_PATROL_PATH)
     {
-        // Patrol.
         switch (m_Kind)
         {
         case GCS_FIDGET_SIMPLE:
@@ -847,7 +792,6 @@ CGcsFidgetConversation::CGcsFidgetConversation(CGcsFidgetEvent const* event)
                 AddStatusQuery(members);
                 return;
             }
-            // The second member asks how many waypoints are left, the leader answers it.
             unsigned int const wingmanID = members[1]->SpaceObjID;
             if (!AddLine(new CGcsLineFidgetWaypointQuery(m_System, wingmanID, shipID)) ||
                 !AddLine(new CGcsLineFidgetPatrolStatus(m_System, shipID, wingmanID)))
@@ -865,7 +809,6 @@ CGcsFidgetConversation::CGcsFidgetConversation(CGcsFidgetEvent const* event)
     }
     else if (guideType == GUIDE_TYPE_WANDER)
     {
-        // Wander.
         switch (m_Kind)
         {
         case GCS_FIDGET_SIMPLE:
@@ -927,8 +870,7 @@ bool CGcsFidgetConversation::AddStatusQuery(std::vector<CContentShipBase*> const
     return true;
 }
 
-// The dock answers ordinary requests. At gates and trade lanes the formation leader
-// speaks to its wingmen instead.
+// At gates and trade lanes the formation leader speaks to its wingmen instead of the dock.
 // Retail: 0x06ee6e60
 CGcsDockConversation::CGcsDockConversation(CGcsDockGrantedEvent const* event)
     : m_System(event->System)
@@ -949,15 +891,12 @@ CGcsDockConversation::CGcsDockConversation(CGcsDockGrantedEvent const* event)
     if (targetType == OBJ_JUMP_GATE || targetType == OBJ_TRADELANE_RING ||
         targetType == OBJ_JUMP_HOLE)
     {
-        // Only the leader (formation slot 0, or no group) of a SpacePop formation with
-        // wingmen speaks.
         CContentSpaceObj* const object = m_System->FindSpaceObj(m_Listener);
         if (object == nullptr)
             return;
         CContentNpcShip* const ship = static_cast<CContentNpcShip*>(object);
         if (!ship->IsSpacePopShip())
             return;
-        // The member vector is freed before any line is built.
         if (!HasFormationWingmen(object))
             return;
         if (ship->GetFormationSlot() != 0 && ship->GetFormationID() != NO_FORMATION_ID)
@@ -970,8 +909,6 @@ CGcsDockConversation::CGcsDockConversation(CGcsDockGrantedEvent const* event)
         }
         else
         {
-            // DOCK_HOST_RESPONSE_PROCEED opens the gate (after the delay line when the ship
-            // waited), any other delays it.
             unsigned int targetSystem = 0;
             unsigned int targetObject = 0;
             pub::SpaceObj::GetJumpTarget(m_Speaker, targetSystem, targetObject);
@@ -997,7 +934,7 @@ CGcsDockConversation::CGcsDockConversation(CGcsDockGrantedEvent const* event)
         return;
     }
 
-    // Any other target (a dock).
+    // Any other target is a dock.
     CContentSpaceObj* const object = m_System->FindSpaceObj(m_Listener);
     if (m_WaitedInQueue)
     {
@@ -1008,7 +945,7 @@ CGcsDockConversation::CGcsDockConversation(CGcsDockGrantedEvent const* event)
 
     if (object != nullptr && static_cast<CContentNpcShip*>(object)->IsSpacePopShip())
     {
-        // A SpacePop ship asks; a formation leader with wingmen first thanks its escort.
+        // SpacePop ships ask aloud; a leader first thanks its escort.
         CContentNpcShip* const ship = static_cast<CContentNpcShip*>(object);
         bool const wingmen = HasFormationWingmen(object);
         if (wingmen && (ship->GetFormationSlot() == 0 || ship->GetFormationID() == NO_FORMATION_ID))
@@ -1026,8 +963,6 @@ CGcsDockConversation::CGcsDockConversation(CGcsDockGrantedEvent const* event)
         }
     }
 
-    // The dock's answer; DOCK_HOST_RESPONSE_ACCESS_DENIED and anything above
-    // DOCK_HOST_RESPONSE_PROCEED answer nothing.
     CGcsLine* answer = nullptr;
     switch (m_Response)
     {
@@ -1050,8 +985,6 @@ CGcsDockConversation::CGcsDockConversation(CGcsDockGrantedEvent const* event)
         m_System = nullptr;
 }
 
-// The station's attitude determines the reply. A friendly exchange continues with
-// identification and the ship's current business.
 // Retail: 0x06ee2000
 CGcsDockHailConversation::CGcsDockHailConversation(CGcsObjectEvent const* event)
     : m_System(event->System)
@@ -1060,7 +993,7 @@ CGcsDockHailConversation::CGcsDockHailConversation(CGcsObjectEvent const* event)
 {
     m_Lines.reserve(4);
 
-    // A station without a reputation handle gets no line; the object is not null-tested.
+    // A station without a reputation says nothing.
     int shipRep = 0;
     pub::SpaceObj::GetRep(m_Listener, shipRep);
     CContentSpaceObj* const station = m_System->FindShipOrSolar(m_Speaker);
@@ -1076,12 +1009,10 @@ CGcsDockHailConversation::CGcsDockHailConversation(CGcsObjectEvent const* event)
         return;
     }
 
-    // Only a SpacePop ship answers (the object is not null-tested).
     CContentNpcShip* const ship = static_cast<CContentNpcShip*>(m_System->FindSpaceObj(m_Listener));
     if (!ship->IsSpacePopShip())
         return;
 
-    // An attitude at or below -0.6, or unordered, gets the angry answer.
     if (!(attitude > REP_HOSTILE_THRESHOLD))
     {
         if (!AddLine(new CGcsLineHaileeAngry(m_System, m_Listener, m_Speaker)))
@@ -1104,7 +1035,7 @@ CGcsDockHailConversation::CGcsDockHailConversation(CGcsObjectEvent const* event)
     {
     case GUIDE_TYPE_TRADE:
     {
-        // Trade: home, then what it trades (failing that, where it is going).
+        // Without a trade good the ship says where it is going.
         if (!AddLine(new CGcsLineTradeIDHome(m_System, m_Listener, m_Speaker)))
         {
             m_System = nullptr;
@@ -1122,7 +1053,6 @@ CGcsDockHailConversation::CGcsDockHailConversation(CGcsObjectEvent const* event)
         return;
     }
     case GUIDE_TYPE_PATROL_PATH:
-        // Patrol: home, where it is going, its progress.
         if (!AddLine(new CGcsLinePatrolIDHome(m_System, m_Listener, m_Speaker)) ||
             !AddLine(new CGcsLineGoingTo(m_System, m_Listener, m_Speaker)) ||
             !AddLine(new CGcsLinePatrolStatus(m_System, m_Listener, m_Speaker)))
@@ -1131,7 +1061,6 @@ CGcsDockHailConversation::CGcsDockHailConversation(CGcsObjectEvent const* event)
         }
         return;
     case GUIDE_TYPE_WANDER:
-        // Wander: home, where it is going.
         if (!AddLine(new CGcsLinePatrolIDHome(m_System, m_Listener, m_Speaker)) ||
             !AddLine(new CGcsLineGoingTo(m_System, m_Listener, m_Speaker)))
         {
