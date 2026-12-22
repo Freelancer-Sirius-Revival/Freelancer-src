@@ -1482,7 +1482,7 @@ namespace
     }
 
     // "Faction - ". Nothing for a ship without a faction or with an empty short name.
-    void AppendFactionPrefix(CShip const* ship, wchar_t* text)
+    void AppendFactionPrefix(CShip const* ship, wchar_t* text, size_t capacity)
     {
         int const vibe = (int)static_cast<CEqObj const*>(ship)->GetVibe();
         unsigned affiliation = 0;
@@ -1499,8 +1499,8 @@ namespace
             faction[0] = 0;
         if (wcslen(faction) > 1 || faction[0] != L' ')
         {
-            wcscat(text, faction);
-            wcscat(text, L" - ");
+            wcsncat_s(text, capacity, faction, _TRUNCATE);
+            wcsncat_s(text, capacity, L" - ", _TRUNCATE);
         }
     }
 } // namespace
@@ -1540,8 +1540,8 @@ void CHUDTargetableObjects::DrawPlayerNameLabel(CShip const* ship, Vector const&
 
         wchar_t text[0x100];
         text[0] = 0;
-        AppendFactionPrefix(ship, text);
-        wcscat(text, ship->GetPilotName());
+        AppendFactionPrefix(ship, text, _countof(text));
+        wcsncat_s(text, ship->GetPilotName(), _TRUNCATE);
 
         label->SetFont(m_PlayerNameFont);
         label->SetScale(LABEL_WIDTH, HUD_PLANE_DEPTH);
@@ -2082,7 +2082,7 @@ void CHUDTargetableObjects::DrawTargetCaption(HUDContactRecord const* record, CS
             (ship != nullptr || docked || tradeLaneRing || jumpGate) ? CAPTION_LOCATION : CAPTION_NAME;
         if (HUDBuildObjectCaption(simple, &caption, mode, false))
         {
-            // An unvisited object shows its type, a ship its faction first.
+            // An unvisited object shows its type, a ship its faction first. A longer text is cut.
             wchar_t text[0xf8];
             text[0] = 0;
             if (ship == nullptr)
@@ -2097,13 +2097,13 @@ void CHUDTargetableObjects::DrawTargetCaption(HUDContactRecord const* record, CS
                 }
                 else
                 {
-                    wcscat(text, caption.Text);
+                    wcsncat_s(text, caption.Text, _TRUNCATE);
                 }
             }
             else
             {
-                AppendFactionPrefix(ship, text);
-                wcscat(text, caption.Text);
+                AppendFactionPrefix(ship, text, _countof(text));
+                wcsncat_s(text, caption.Text, _TRUNCATE);
             }
 
             m_NameCacheVisited = visited;

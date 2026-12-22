@@ -334,6 +334,15 @@ void CHUD_Waypoint::SetWaypoint(Vector const* pos, bool newUser, int newIndex, i
     IDString archName;
     archName.ID = CreateID("waypoint");
     Archetype::CSolarArchetype* const arch = Archetype::GetSolar(Archetype::GetSolarID(archName));
+    if (arch == nullptr)
+    {
+        g_Fdump(FDUMP_ERROR,
+              "%s(%d) : *** ERROR: No [Solar] with nickname = waypoint in solararch.ini; the "
+              "waypoint is not shown\n",
+              __FILE__, __LINE__);
+        m_Active = false;
+        return;
+    }
     arch->Load();
     arch->Companion->Load(0);
 

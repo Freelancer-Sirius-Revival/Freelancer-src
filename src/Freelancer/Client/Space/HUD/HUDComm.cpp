@@ -552,12 +552,11 @@ void CommVoice::Play(CommMessage const* msg, bool staticSound, bool duck, bool p
             continue;
         }
         int const part = permutation[index];
-        // part can also be negative.
-        if (part >= msg->TextCount)
+        if (part < 0 || part >= msg->TextCount)
         {
             g_Fdump(FDUMP_WARNING,
-                  "%s(%d) : *** WARNING: Ignoring comm sequence permutation index %d which is >= "
-                  "message count %d\n",
+                  "%s(%d) : *** WARNING: Ignoring comm sequence permutation index %d which is not "
+                  "between 0 and the message count %d\n",
                   __FILE__, __LINE__, part, msg->TextCount);
             continue;
         }

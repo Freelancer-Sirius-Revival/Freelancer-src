@@ -107,7 +107,7 @@ bool ReadDebrisArch(INIReader* reader, bool quiet)
     if (!quiet)
     {
         g_Fdump(FDUMP_WARNING,
-              "%s(%d) : *** WARNING: Duplicate [Debris] name(%s).  First overwritten with second!",
+              "%s(%d) : *** WARNING: Duplicate [Debris] name(%s).  The second one is ignored!",
               __FILE__, __LINE__, nickname.GetLogString());
     }
     return false;
