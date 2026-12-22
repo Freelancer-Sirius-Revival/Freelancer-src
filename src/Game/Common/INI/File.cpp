@@ -1,6 +1,4 @@
-// File: the thin wrapper around a CRT FILE* that Common uses for plain file reads.
-//
-// Open, Close, Read (from the cursor or from an offset), Eof, Tell and Seek.
+// File, a file opened for reading in binary mode.
 //
 // Retail: Common.dll.
 
@@ -12,14 +10,12 @@
 // Constants local to this file.
 namespace
 {
-    // The Seek argument that only asks for the cached offset.
     constexpr int QUERY_OFFSET = -1;
 } // namespace
 
 // Retail: 0x0630b270
 File::File()
 {
-    // The rest of m_Name stays uninitialised.
     m_Name[0] = '\0';
     m_Handle = nullptr;
     m_Length = 0;
@@ -32,9 +28,6 @@ File::~File()
     Close();
 }
 
-// A null or empty path skips the whole body (the result is whether m_Handle is already
-// set). The copy into m_Name stops at the end of the buffer. An already open handle is
-// overwritten without fclose.
 // Retail: 0x0630cdc0
 bool File::Open(char const* path)
 {
@@ -60,7 +53,6 @@ bool File::Open(char const* path)
 // Retail: 0x0630cd40
 void File::Close()
 {
-    // m_Offset and m_Length stay.
     if (m_Handle != nullptr)
     {
         fclose(m_Handle);
@@ -68,7 +60,6 @@ void File::Close()
     }
 }
 
-// m_Offset is not updated.
 // Retail: 0x0630cec0
 int File::Read(void* buffer, int bytes)
 {
@@ -84,9 +75,8 @@ int File::Read(void* buffer, int offsetFromStart, int bytes)
     return Read(buffer, bytes);
 }
 
-// Reads up to maxLen - 1 chars, stopping at EOF, '\r' or '\n'. EOF with nothing read
-// returns 0. A '\r' not followed by '\n' pushes the peeked char back. The result counts
-// the NUL. With maxLen == 1 nothing is read, so the result is an empty line and 1.
+// The line without its end. Returns its length with the terminator, 0 at the end of the file. A
+// line that is too long goes on with the next call.
 // Retail: 0x0630cef0
 int File::ReadLine(char* line, int maxLen)
 {
@@ -95,7 +85,7 @@ int File::ReadLine(char* line, int maxLen)
         return 0;
 
     int const limit = maxLen - 1;
-    int last = 0; // limit <= 0 reads nothing: last is neither EOF nor '\r'
+    int last = 0;
     if (limit > 0)
     {
         for (;;)
@@ -133,19 +123,15 @@ bool File::IsOpen()
 // Retail: 0x06262d60
 int File::Eof()
 {
-    // Signed compare.
     return m_Offset >= m_Length ? 1 : 0;
 }
 
 // Retail: 0x06262dd0
 int File::Tell() const
 {
-    // The cached m_Offset; no handle check, no ftell.
     return m_Offset;
 }
 
-// QUERY_OFFSET is a pure query. Otherwise m_Offset changes only for a value in [0, m_Length]; then
-// a successful fseek returns m_Offset, and no handle or a failed fseek returns 0.
 // Retail: 0x0630ce50
 int File::Seek(int newOffset)
 {
@@ -167,11 +153,10 @@ int File::GetLength()
     return m_Length;
 }
 
-// Measures the file and rewinds both the handle and the cached offset.
+// Moves to the start of the file.
 // Retail: 0x0630cd70
 void File::GetInfo()
 {
-    // No handle check: m_Handle must be open.
     fseek(m_Handle, 0, SEEK_END);
     m_Length = (int)ftell(m_Handle);
     m_Offset = 0;
@@ -181,18 +166,16 @@ void File::GetInfo()
 // Retail: 0x06262d90
 void File::SetName(char const* newName)
 {
-    // The copy stops at the end of the buffer.
     size_t index = 0;
     for (; index < sizeof(m_Name) - 1 && newName[index] != '\0'; ++index)
         m_Name[index] = newName[index];
     m_Name[index] = '\0';
 }
 
-// Changes only the cached offset. Seek also moves the file handle.
+// Does not move the file.
 // Retail: 0x06262db0
 int File::SetOffset(int newOffset)
 {
-    // Signed compares.
     if (newOffset >= 0 && newOffset <= m_Length)
         m_Offset = newOffset;
     return m_Offset;

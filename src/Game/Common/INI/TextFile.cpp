@@ -1,8 +1,4 @@
-// The text file layer of the INI reader: FileMap, LineParser32 and TextFile32.
-//
-// FileMap is a file mapped, or a buffer copied, into memory; LineParser32 is one line with its
-// read cursor; TextFile32 is a FileMap plus a line counter. INIReader (INIReader.cpp) reads
-// text INIs through these.
+// FileMap, LineParser32 and TextFile32, the lower part of INIReader.
 //
 // Retail: Common.dll.
 
@@ -15,7 +11,8 @@
 // Constants local to this file.
 namespace
 {
-    // XOR with this turns '\r' into '\n' and '\n' into '\r': the partner of a line end.
+    // XOR with this turns '\r' into '
+    // ' and back.
     constexpr char LINE_END_PAIR_BITS = '\r' ^ '\n';
 } // namespace
 
@@ -35,7 +32,6 @@ FileMap::~FileMap()
     Close();
 }
 
-// Unmaps a file view or frees the copy made by OpenMemory.
 // Retail: 0x06262630
 void FileMap::Close()
 {
@@ -91,11 +87,9 @@ bool FileMap::Open(char const* path)
     return false;
 }
 
-// Copies the bytes into storage owned by the map.
 // Retail: 0x06262980
 bool FileMap::OpenMemory(void const* buffer, unsigned int bytes)
 {
-    // No Close() first; the malloc result is not checked.
     if (buffer == nullptr || bytes == 0)
         return false;
 
@@ -125,7 +119,6 @@ unsigned int FileMap::Tell() const
 // Retail: 0x062629f0
 bool FileMap::Eof() const
 {
-    // No m_View check.
     return !(m_Cursor < m_Size);
 }
 
@@ -141,7 +134,7 @@ char const* FileMap::GetFileName() const
     return m_FileName.c_str();
 }
 
-// Returns a pointer into the view and advances the cursor. bytes receives the count available.
+// bytes is reduced to what is left. Null at the end.
 // Retail: 0x06262a30
 void* FileMap::RequestPointer(unsigned int& bytes)
 {
@@ -161,7 +154,6 @@ void* FileMap::RequestPointer(unsigned int& bytes)
 // Retail: 0x06262a70
 unsigned int FileMap::Read(void* dest, unsigned int bytes)
 {
-    // dest is not checked.
     if (m_View == nullptr || m_Cursor >= m_Size)
         return 0;
 
@@ -179,8 +171,7 @@ unsigned int FileMap::Read(void* dest, unsigned int bytes)
 // Helpers local to this file.
 namespace
 {
-    // The body of the three ReadPtr overloads: RequestPointer for one record; a short read
-    // nulls the out pointer.
+    // Null when the record is not complete.
     template <typename T>
     bool ReadBiniPtr(FileMap& map, T*& out)
     {
@@ -214,8 +205,6 @@ bool FileMap::ReadPtr(BINI_Value*& out)
     return ReadBiniPtr(*this, out);
 }
 
-// What other held before is not closed; `this` keeps its name, m_Size and m_Cursor. No
-// self-check: handing off to itself drops the handles.
 // Retail: 0x062624c0
 void FileMap::HandoffTo(FileMap& other)
 {
@@ -230,10 +219,6 @@ void FileMap::HandoffTo(FileMap& other)
     m_MappingHandle = nullptr;
     m_FileHandle = INVALID_HANDLE_VALUE;
 }
-
-// ---------------------------------------------------------------------------------------------
-// LineParser32
-// ---------------------------------------------------------------------------------------------
 
 // Retail: 0x06262e50
 LineParser32::LineParser32()
@@ -254,7 +239,6 @@ void LineParser32::Clear()
 // Retail: 0x06262e70
 void LineParser32::Set(char const* text, unsigned int count)
 {
-    // A longer text is cut to the buffer.
     if (count > sizeof(m_Buffer) - 1)
         count = sizeof(m_Buffer) - 1;
     memcpy(m_Buffer, text, count);
@@ -272,7 +256,6 @@ bool LineParser32::Whitespace(char ch) const
 // Retail: 0x06262ed0
 void LineParser32::SkipWhite()
 {
-    // No m_Length bound; the NUL at m_Buffer[m_Length] stops it.
     while (m_Buffer[m_Position] == ' ' || m_Buffer[m_Position] == '\t')
         m_Position += 1;
 }
@@ -307,8 +290,7 @@ int LineParser32::FindChar(char ch) const
     return -1;
 }
 
-// m_Position moves over the terminator, or past the NUL when there was none. No m_Length
-// bound.
+// The position moves past the terminator.
 // Retail: 0x06262f70
 unsigned int LineParser32::ReadString(char* dest, char const* terminators)
 {
@@ -320,7 +302,7 @@ unsigned int LineParser32::ReadString(char* dest, char const* terminators)
     return count;
 }
 
-// Shortens the logical line without writing a terminator into the buffer.
+// Only the length changes, not the text.
 // Retail: 0x06262fd0
 bool LineParser32::TerminateLine(char ch)
 {
@@ -335,7 +317,7 @@ bool LineParser32::TerminateLine(char ch)
     return false;
 }
 
-// m_Position is not advanced. A negative count copies (unsigned)count bytes.
+// Copies the text up to endPos without blanks at its end. The position stays.
 // Retail: 0x0630f170
 unsigned int LineParser32::FetchString(char* dest, unsigned int endPos)
 {
@@ -356,8 +338,7 @@ unsigned int LineParser32::FetchString(char* dest, unsigned int endPos)
     return (unsigned int)count;
 }
 
-// m_Position is left on the terminator; trailing white space is dropped from the copy
-// only.
+// The copy has no blanks at its end. The position stays at the terminator.
 // Retail: 0x0630f1d0
 unsigned int LineParser32::ReadTerminator(char* dest, char term)
 {
@@ -381,8 +362,7 @@ unsigned int LineParser32::ReadTerminator(char* dest, char term)
     return count;
 }
 
-// Like ReadTerminator with two terminators, but every byte is stored into dest while
-// scanning and the trailing ' ' / '\t' trim reads dest.
+// As ReadTerminator, for two terminators.
 // Retail: 0x0630f250
 unsigned int LineParser32::ReadTerminator2(char* dest, char termA, char termB)
 {
@@ -406,10 +386,6 @@ unsigned int LineParser32::ReadTerminator2(char* dest, char termA, char termB)
     return count;
 }
 
-// ---------------------------------------------------------------------------------------------
-// TextFile32 (FileMap + line counter)
-// ---------------------------------------------------------------------------------------------
-
 // Retail: 0x06263040
 TextFile32::TextFile32()
     : LineNum(0)
@@ -419,7 +395,6 @@ TextFile32::TextFile32()
 // Retail: 0x06263310
 TextFile32::~TextFile32()
 {
-    // The same body as the FileMap destructor.
 }
 
 // Retail: 0x06263030
@@ -428,9 +403,9 @@ unsigned int TextFile32::GetLineNum() const
     return LineNum;
 }
 
-// LineNum is bumped on every call, failures included. A line is at most a
-// 0x3ff-byte window; a longer one is split there. The pair partner (byte ^
-// LINE_END_PAIR_BITS: "\r\n" or "\n\r") is consumed only when inside the window.
+// "\r
+// " and "
+// \r" are one line end. A line of more than 1023 characters is split.
 // Retail: 0x0630f2c0
 bool TextFile32::ReadLine(LineParser32& line)
 {
