@@ -291,7 +291,7 @@ void CMixerBlend::BlendOverlays(float* out, const CMixerOverlay* leftOverlay,
     case MIX_KIND_POS_QUAT:
         MixerBlendPosQuat(out, leftOverlay->GetValues(), rightOverlay->GetValues(), weight);
         break;
-    default:                                                     // no blend for other numbers of values
+    default: // no blend for other numbers of values
         break;
     }
 }

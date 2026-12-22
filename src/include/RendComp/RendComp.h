@@ -20,7 +20,7 @@ enum RenderInstanceFlag
 {
     DRAW_PICK_SWITCH = 0x08,     // pick the level of detail by distance
     DRAW_ROTATE_OFFSET = 0x10,   // rotate the offset of the matrix by the matrix
-    DRAW_CONJUGATE = 0x20,      // the matrix is relative to the world: world * matrix * inverse world
+    DRAW_CONJUGATE = 0x20,      // relative to the world: world * matrix * inverse world
     DRAW_MATRIX_READY = 0x40,    // the matrix is used as it is
     DRAW_KEEP_CURRENT = 0x80,    // draw the current level of detail
     DRAW_NO_CULL = 0x100,        // draw also outside the view

@@ -28,8 +28,8 @@ enum IMEState : DWORD
 // IME_SUPPORT_SEND_COMPOSITION.
 enum IMESupportLevel : DWORD
 {
-    IME_SUPPORT_DRAW_COMPOSITION = 2, // IMEUI draws the composition; the text is sent when it is final
-    IME_SUPPORT_SEND_COMPOSITION = 3, // the text is sent as it changes; IMEUI draws only its background
+    IME_SUPPORT_DRAW_COMPOSITION = 2, // IMEUI draws the composition and sends the final text
+    IME_SUPPORT_SEND_COMPOSITION = 3, // sends the text as it changes, draws its background
 };
 
 typedef void (*PfnDrawrectFn)(int x1, int y1, int x2, int y2, DWORD color);

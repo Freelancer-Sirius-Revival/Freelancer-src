@@ -1232,8 +1232,8 @@ void CAtmosphereMaterial::SetShellTransform(const MaterialSubmitContext* context
         m_Pipeline->SetWorld(&scaledWorld);
 }
 
-// The first texture coordinate depends on the angle between the surface and the camera, the second on
-// the distance of the camera.
+// The first texture coordinate depends on the angle between the surface and the camera, the
+// second on the distance of the camera.
 Genresult CAtmosphereMaterial::SubmitAtmosphereLock(MaterialSubmitContext* context, unsigned long primType, unsigned long start,
                                           unsigned long count, unsigned long ibStart, unsigned long indexSpan)
 {

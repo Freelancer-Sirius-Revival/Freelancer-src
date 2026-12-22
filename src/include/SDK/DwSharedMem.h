@@ -18,7 +18,7 @@ struct DwSharedMem
     EXCEPTION_POINTERS* ExceptionPointers; // +0x10
     HANDLE EventDone;                     // +0x14 dw15 has finished, or does not answer any more
     DWORD Field_0x18;                     // +0x18
-    HANDLE EventAlive;                    // +0x1c set by dw15 while it works; the filter waits up to 20 s
+    HANDLE EventAlive;                    // +0x1c set by dw15 while it works; waited for up to 20 s
     HANDLE Mutex;                         // +0x20
     HANDLE Process;                       // +0x24 inheritable
     DWORD BehaviorFlags;                  // +0x28 0x100

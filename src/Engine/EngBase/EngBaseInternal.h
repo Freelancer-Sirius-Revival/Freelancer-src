@@ -150,9 +150,9 @@ static const unsigned long MIXER_FLAG_DROP_OUTGOING = 0x1;
 static const unsigned long MIXER_FLAG_POSE = 0x2;
 
 // Bits of CTypedChannel::PlayFlags.
-static const unsigned long CHANNEL_STATE_POSE_APPLIED = 0x1; // the pose was set by ApplyFromArchetype
+static const unsigned long CHANNEL_STATE_POSE_APPLIED = 0x1; // ApplyFromArchetype set the pose
 static const unsigned long CHANNEL_STATE_AT_END = 0x2;       // sample the endpoint in the direction of play
-static const unsigned long CHANNEL_STATE_TICKED = 0x4;       // the mixer already advanced the channel this frame
+static const unsigned long CHANNEL_STATE_TICKED = 0x4;       // already advanced in this frame
 
 static const unsigned long ANIM_FIRST_PLAYBACK_ID = 0xED;
 

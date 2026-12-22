@@ -128,7 +128,7 @@ namespace
             switch (tangentMode)
             {
             case HERMITE_STEP:
-                BitCopy(current->MOut, ThornMath::STEP_TANGENT_BITS); // tested as bits by HermiteValue
+                BitCopy(current->MOut, ThornMath::STEP_TANGENT_BITS); // HermiteValue tests the bits
                 break;
             case HERMITE_LINEAR:
             {

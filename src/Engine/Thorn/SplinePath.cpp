@@ -59,7 +59,7 @@ namespace
     static const char PERSIST_NUMBER_CHARS[] = "-0123456789.";
     static const unsigned long PERSIST_PREFIX_BYTES = 10;
     static const unsigned long PERSIST_VEC3_BYTES = 36;       // per point of a path of positions
-    static const unsigned long PERSIST_ORIENT_VEC3_BYTES = 40; // per point of a path with orientations
+    static const unsigned long PERSIST_ORIENT_VEC3_BYTES = 40; // per point, with orientations
     static const unsigned long PERSIST_QUAT_BYTES = 51;       // per quaternion
 
     bool ParsePersistFloats(const char** cursor, float* out, int needed)
@@ -111,7 +111,7 @@ namespace
         std::vector<Vector> Points;
         std::vector<Quaternion> Quats;
         std::vector<float> Times;
-        std::vector<std::vector<float>> SampleRows; // the distances of the 17 samples of each segment
+        std::vector<std::vector<float>> SampleRows; // distances of the 17 samples of a segment
     };
 
     // Sets the entries around the real points. On a closed path they repeat the points at the

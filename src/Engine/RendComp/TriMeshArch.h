@@ -202,7 +202,7 @@ private:
     // The open face group; m_Groups.size() when none is open.
     size_t m_Cursor;
     unsigned long m_LockedMask;
-    unsigned short* m_Locked[MESH_LOCK_COUNT];            // copies of the indices of the locked channels
+    unsigned short* m_Locked[MESH_LOCK_COUNT]; // copies of the indices of the locked channels
     bool m_Editing;
     IMaterialLibrary* m_MaterialLibrary;
     IRenderPipeline* m_Pipeline;
