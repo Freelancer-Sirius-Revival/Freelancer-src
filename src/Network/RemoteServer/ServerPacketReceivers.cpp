@@ -150,23 +150,17 @@ namespace
         {
             return;
         }
-        // A function-local static.
-        static CShipCreateInfo s_CreateShipInfo;
-        RPCServerCreateObjectRead(&typed->Object, &s_CreateShipInfo);
-        s_CreateShipInfo.UsingTradelane = typed->UsingTradelane != 0;
-        s_CreateShipInfo.OwnerPlayer = typed->OwnerPlayer;
-        s_CreateShipInfo.GroupID = (unsigned int)typed->GroupID;
-        s_CreateShipInfo.GroupNameID = (unsigned int)typed->GroupNameID;
-        s_CreateShipInfo.ReputationRank = (unsigned int)typed->ReputationRank;
-        BitCopy(s_CreateShipInfo.Throttle, typed->Throttle);
-        // x is a bit copy; y and z go through x87.
-        BitCopy(s_CreateShipInfo.AngularVelocity.x, typed->AngularVelocity.x);
-        s_CreateShipInfo.AngularVelocity.y = typed->AngularVelocity.y;
-        s_CreateShipInfo.AngularVelocity.z = typed->AngularVelocity.z;
-        BitCopy(s_CreateShipInfo.Velocity.x, typed->Velocity.x);
-        s_CreateShipInfo.Velocity.y = typed->Velocity.y;
-        s_CreateShipInfo.Velocity.z = typed->Velocity.z;
-        s_CreateShipInfo.MarkedBy = typed->MarkedBy != 0;
+        CShipCreateInfo createInfo;
+        RPCServerCreateObjectRead(&typed->Object, &createInfo);
+        createInfo.UsingTradelane = typed->UsingTradelane != 0;
+        createInfo.OwnerPlayer = typed->OwnerPlayer;
+        createInfo.GroupID = (unsigned int)typed->GroupID;
+        createInfo.GroupNameID = (unsigned int)typed->GroupNameID;
+        createInfo.ReputationRank = (unsigned int)typed->ReputationRank;
+        BitCopy(createInfo.Throttle, typed->Throttle);
+        createInfo.AngularVelocity = typed->AngularVelocity;
+        createInfo.Velocity = typed->Velocity;
+        createInfo.MarkedBy = typed->MarkedBy != 0;
         if (!SinglePlayer())
         {
             // The vibe is the packet's Object.VibeGroupID.
@@ -180,8 +174,7 @@ namespace
             Reputation::Vibe::SetAffiliation(group, typed->Affiliation, false);
             Reputation::Vibe::SetAttitudeTowardsPlayer(group, typed->Attitude);
         }
-        client->SendServerCreateShip(LOCAL_CLIENT_ID, s_CreateShipInfo);
-        s_CreateShipInfo.Clear();
+        client->SendServerCreateShip(LOCAL_CLIENT_ID, createInfo);
     }
 
     void HandleServerCreateLoot(const CServerCreateLootPacket* typed, IClient* client)
@@ -402,9 +395,8 @@ namespace
 
     void HandleServerCreateSolar(const CServerCreateSolarPacket* typed, IClient* client)
     {
-        // A function-local static CSolarCreateInfo filled by RPCServerCreateObjectRead.
         // Outside single player the vibe is created, named, affiliated and given its
-        // attitude. Clear() empties the static after the send.
+        // attitude.
         // FmtStr::Unflatten ignores the block size; a packet whose name block does not
         // hold the FmtStr it starts is dropped here (the original reads on past it).
         if (!SinglePlayer() && (!RPCFlatFmtStrFits(typed->NameA, typed->NameASize) ||
@@ -412,10 +404,10 @@ namespace
         {
             return;
         }
-        static CSolarCreateInfo s_CreateSolarInfo;
-        RPCServerCreateObjectRead(&typed->Object, &s_CreateSolarInfo);
-        s_CreateSolarInfo.Destructible = typed->Destructible != 0;
-        s_CreateSolarInfo.MarkedBy = typed->MarkedBy != 0;
+        CSolarCreateInfo createInfo;
+        RPCServerCreateObjectRead(&typed->Object, &createInfo);
+        createInfo.Destructible = typed->Destructible != 0;
+        createInfo.MarkedBy = typed->MarkedBy != 0;
         if (!SinglePlayer())
         {
             FmtStr nameA;
@@ -427,8 +419,7 @@ namespace
             Reputation::Vibe::SetAffiliation(typed->Object.VibeGroupID, typed->Affiliation, false);
             Reputation::Vibe::SetAttitudeTowardsPlayer(typed->Object.VibeGroupID, typed->Attitude);
         }
-        client->SendServerCreateSolar(LOCAL_CLIENT_ID, s_CreateSolarInfo);
-        s_CreateSolarInfo.Clear();
+        client->SendServerCreateSolar(LOCAL_CLIENT_ID, createInfo);
     }
 
     void HandleServerLoadHint(const CServerLoadHintPacket* typed, IClient* client)
@@ -548,10 +539,8 @@ void RPCHandleServerPacket(CDAPacket* packet, IClient* client)
             }
             case FLPacketOpcode(FLPACKET_SERVER_LOGINRESPONSE):
             {
-                // The byte goes through a static.
-                static unsigned char gLoginResponseStatic = 0;
-                gLoginResponseStatic = static_cast<const CLoginResponsePacket*>(packet)->Value;
-                client->SendServerLoginResponse(LOCAL_CLIENT_ID, gLoginResponseStatic);
+                client->SendServerLoginResponse(LOCAL_CLIENT_ID,
+                    static_cast<const CLoginResponsePacket*>(packet)->Value);
                 break;
             }
             case FLPacketOpcode(FLPACKET_SERVER_CHARACTERINFO):
@@ -576,14 +565,12 @@ void RPCHandleServerPacket(CDAPacket* packet, IClient* client)
             }
             case FLPacketOpcode(FLPACKET_SERVER_DESTROYOBJECT):
             {
-                // A function-local static. The byte is zero-extended into
-                // the dword.
                 const CServerDestroyObjectPacket* typed =
                     static_cast<const CServerDestroyObjectPacket*>(packet);
-                static ServerDestroyObjectInfo gDestroyObjectStatic;
-                gDestroyObjectStatic.ObjectID = typed->ObjectID;
-                gDestroyObjectStatic.DestroyType = typed->DestroyType;
-                client->SendServerDestroyObject(LOCAL_CLIENT_ID, gDestroyObjectStatic);
+                ServerDestroyObjectInfo info;
+                info.ObjectID = typed->ObjectID;
+                info.DestroyType = typed->DestroyType;
+                client->SendServerDestroyObject(LOCAL_CLIENT_ID, info);
                 break;
             }
             case FLPacketOpcode(FLPACKET_SERVER_LAUNCH):
@@ -614,11 +601,11 @@ void RPCHandleServerPacket(CDAPacket* packet, IClient* client)
             {
                 const CServerActivateObjectPacket* typed =
                     static_cast<const CServerActivateObjectPacket*>(packet);
-                static PayloadServerActivateObject gActivateObjectStatic;
-                gActivateObjectStatic.ObjectID = typed->ObjectID;
-                gActivateObjectStatic.Activate = typed->Activate;
-                gActivateObjectStatic.ActivateParam = typed->ActivateParam;
-                client->SendServerActivateObject(LOCAL_CLIENT_ID, gActivateObjectStatic);
+                PayloadServerActivateObject info;
+                info.ObjectID = typed->ObjectID;
+                info.Activate = typed->Activate;
+                info.ActivateParam = typed->ActivateParam;
+                client->SendServerActivateObject(LOCAL_CLIENT_ID, info);
                 break;
             }
             case FLPacketOpcode(FLPACKET_SERVER_LAND):
@@ -740,26 +727,24 @@ void RPCHandleServerPacket(CDAPacket* packet, IClient* client)
             }
             case FLPacketOpcode(FLPACKET_SERVER_SYSTEM_SWITCH_OUT):
             {
-                // Both values go through a static.
-                static ServerSystemSwitchOutInfo gSystemSwitchOut;
                 const CServerSystemSwitchOutPacket* typed =
                     static_cast<const CServerSystemSwitchOutPacket*>(packet);
-                gSystemSwitchOut.ShipID = typed->First;
-                gSystemSwitchOut.GateID = typed->Second;
-                client->SendServerSystemSwitchOut(LOCAL_CLIENT_ID, gSystemSwitchOut);
+                ServerSystemSwitchOutInfo info;
+                info.ShipID = typed->First;
+                info.GateID = typed->Second;
+                client->SendServerSystemSwitchOut(LOCAL_CLIENT_ID, info);
                 break;
             }
             case FLPacketOpcode(FLPACKET_SERVER_SYSTEM_SWITCH_IN):
             {
-                // A function-local static; every value is a bit copy.
                 const CServerSystemSwitchInPacket* typed =
                     static_cast<const CServerSystemSwitchInPacket*>(packet);
-                static PayloadServerSystemSwitchIn gSystemSwitchInStatic;
-                BitCopy(gSystemSwitchInStatic.Position, typed->Position);
-                BitCopy(gSystemSwitchInStatic.Orientation, typed->Orientation);
-                gSystemSwitchInStatic.ShipID = typed->ShipID;
-                gSystemSwitchInStatic.JumpObjTypeBits = typed->JumpObjTypeBits;
-                client->SendServerSystemSwitchIn(LOCAL_CLIENT_ID, gSystemSwitchInStatic);
+                PayloadServerSystemSwitchIn info;
+                BitCopy(info.Position, typed->Position);
+                BitCopy(info.Orientation, typed->Orientation);
+                info.ShipID = typed->ShipID;
+                info.JumpObjTypeBits = typed->JumpObjTypeBits;
+                client->SendServerSystemSwitchIn(LOCAL_CLIENT_ID, info);
                 break;
             }
             case FLPacketOpcode(FLPACKET_SERVER_SETSHIPARCH):
@@ -813,7 +798,6 @@ void RPCHandleServerPacket(CDAPacket* packet, IClient* client)
                 break;
             case FLPacketOpcode(FLPACKET_SERVER_ADJUSTATTITUDE):
             {
-                // The float moves through x87.
                 const CServerAdjustAttitudePacket* typed =
                     static_cast<const CServerAdjustAttitudePacket*>(packet);
                 PayloadServerAdjustAttitude local;
@@ -1070,10 +1054,8 @@ void RPCHandleServerPacket(CDAPacket* packet, IClient* client)
             }
             case FLPacketOpcode(FLPACKET_SERVER_SETHULLSTATUS):
             {
-                // Bit copy, not an x87 load: the packet's dword goes on unchanged.
-                float hullStatus;
-                BitCopy(hullStatus, static_cast<CSetHullStatusPacket*>(packet)->Value);
-                client->SendServerSetHullStatus(LOCAL_CLIENT_ID, hullStatus);
+                client->SendServerSetHullStatus(LOCAL_CLIENT_ID,
+                    static_cast<CSetHullStatusPacket*>(packet)->Value);
                 break;
             }
             case FLPacketOpcode(FLPACKET_SERVER_SETGUIDEDTARGET):
@@ -1086,16 +1068,12 @@ void RPCHandleServerPacket(CDAPacket* packet, IClient* client)
             }
             case FLPacketOpcode(FLPACKET_SERVER_SET_CAMERA):
             {
-                // The quaternion goes through x87; the other floats are bit copies.
                 const CServerSetCameraPacket* typed = static_cast<CServerSetCameraPacket*>(packet);
                 PayloadServerSetCamera info;
-                BitCopy(info.Position, typed->Position);
-                info.Orient.w = typed->Orientation.w;
-                info.Orient.x = typed->Orientation.x;
-                info.Orient.y = typed->Orientation.y;
-                info.Orient.z = typed->Orientation.z;
-                BitCopy(info.Fov, typed->Fov);
-                BitCopy(info.Aspect, typed->Aspect);
+                info.Position = typed->Position;
+                info.Orient = typed->Orientation;
+                info.Fov = typed->Fov;
+                info.Aspect = typed->Aspect;
                 client->SendServerSetCamera(LOCAL_CLIENT_ID, info);
                 break;
             }
@@ -1118,16 +1096,11 @@ void RPCHandleServerPacket(CDAPacket* packet, IClient* client)
             }
             case FLPacketOpcode(FLPACKET_SERVER_SENDCOMM):
             {
-                // The costume goes through a local copy; the count is sign-extended; the float
-                // goes through x87; receiverIsOwnShip is false.
+                // receiverIsOwnShip is false.
                 CServerSendCommPacket* typed = static_cast<CServerSendCommPacket*>(packet);
-                Costume local = typed->Body;
-                float duration;
-                duration = typed->Duration;
                 client->SendServerSendComm(LOCAL_CLIENT_ID, typed->SenderID, typed->ReceiverID,
-                    typed->VoiceID,
-                    local, typed->CaptionIDs, typed->TextIDs,
-                    (int)typed->TextCount, typed->PermutationIDs, duration, false);
+                    typed->VoiceID, typed->Body, typed->CaptionIDs, typed->TextIDs,
+                    (int)typed->TextCount, typed->PermutationIDs, typed->Duration, false);
                 break;
             }
             case FLPacketOpcode(FLPACKET_SERVER_USE_ITEM):
@@ -1145,14 +1118,9 @@ void RPCHandleServerPacket(CDAPacket* packet, IClient* client)
                 break;
             case FLPacketOpcode(FLPACKET_SERVER_FORMATION_UPDATE):
             {
-                // The offset goes through x87.
                 const CServerFormationUpdatePacket* typed =
                     static_cast<CServerFormationUpdatePacket*>(packet);
-                Vector local;
-                local.x = typed->Offset.x;
-                local.y = typed->Offset.y;
-                local.z = typed->Offset.z;
-                client->SendServerFormationUpdate(LOCAL_CLIENT_ID, typed->LeaderID, local);
+                client->SendServerFormationUpdate(LOCAL_CLIENT_ID, typed->LeaderID, typed->Offset);
                 break;
             }
             case FLPacketOpcode(FLPACKET_SERVER_MISCOBJUPDATE):
@@ -1182,14 +1150,11 @@ void RPCHandleServerPacket(CDAPacket* packet, IClient* client)
             case FLPacketOpcode(FLPACKET_SERVER_SET_MUSIC):
             {
                 const CServerSetMusicPacket* typed = static_cast<CServerSetMusicPacket*>(packet);
-                // Bit copy, not an x87 load: the packet's dword goes on unchanged.
-                float fade;
-                BitCopy(fade, typed->Fade);
                 // The wire byte as the bool: the callee keeps one byte, so only values above 1
                 // would differ.
                 client->SendServerSetMusic(LOCAL_CLIENT_ID, typed->SpaceMusic, typed->DangerMusic,
                     typed->BattleMusic,
-                    typed->OverrideMusic, typed->NoLoop != 0, fade);
+                    typed->OverrideMusic, typed->NoLoop != 0, typed->Fade);
                 break;
             }
             case FLPacketOpcode(FLPACKET_SERVER_CANCEL_MUSIC):
@@ -1288,7 +1253,6 @@ void RPCHandleCommonPacket(CDAPacket* packet, IClient* client)
         info.ObjectID = wire->ObjectID;
         info.Orientation = wire->Orientation;
         info.Position = wire->Position;
-        // Both floats go through x87.
         info.Timestamp = wire->UpdateTime;
         info.Throttle = wire->Throttle;
         info.State = wire->State;
