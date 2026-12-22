@@ -181,7 +181,7 @@ struct CWin3D : public LinkTree<CWin3D>  // retail: Win3D
     // Unlink object from the capture stack.
     static void RemoveCapture(CWin3D* object);
     // Latch WIN3D_UNREGISTERED, drop focus/capture/hover references, unlink from the parent
-    // and move the registry node to the pending-remove list. False when it was not registered.
+    // and queue its registry element for removal. False when it was not registered.
     static bool Unregister(CWin3D* object);
     // Unlink child from its parent and append it as newParent's last child.
     static void Reparent(CWin3D* child, CWin3D* newParent);
