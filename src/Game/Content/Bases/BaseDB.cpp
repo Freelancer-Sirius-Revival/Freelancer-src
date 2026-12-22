@@ -247,14 +247,14 @@ void CContentBase::FindBaseSection(INIReader* reader) const
     pub::GetBaseNickname(nickname, sizeof(nickname), id);
     while (reader->ReadHeader())
     {
-        if (!reader->IsHeader("MBase") || !reader->ReadValue())
+        if (!reader->IsHeader("MBase"))
             continue;
-        do
+        while (reader->ReadValue())
         {
             if (reader->IsValue("nickname") &&
                 _stricmp(nickname, reader->GetValueString()) == 0)
                 return;
-        } while (reader->ReadValue());
+        }
     }
 }
 
@@ -467,9 +467,9 @@ void __cdecl LoadDynBaseInfo(INIReader* reader)
 
     while (reader->ReadHeader())
     {
-        if (!reader->IsHeader("DynBaseInfo") || !reader->ReadValue())
+        if (!reader->IsHeader("DynBaseInfo"))
             continue;
-        do
+        while (reader->ReadValue())
         {
             if (!reader->IsValue("nickname"))
                 continue;
@@ -477,7 +477,7 @@ void __cdecl LoadDynBaseInfo(INIReader* reader)
             unsigned int id;
             pub::GetBaseID(id, reader->GetValueString());
             break;
-        } while (reader->ReadValue());
+        }
     }
 }
 

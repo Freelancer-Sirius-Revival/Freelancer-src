@@ -1214,10 +1214,9 @@ void CRandEncTLPopulator::Parse(INIReader* reader, CRandEncParams* params)
     CRandEncTLParams* const lane = static_cast<CRandEncTLParams*>(params);
     INIReader::State saved;
     reader->GetState(saved);
-    if ((reader->IsHeader("RandomEncounter") || reader->IsHeader("MsnRandEnc")) &&
-        reader->ReadValue())
+    if (reader->IsHeader("RandomEncounter") || reader->IsHeader("MsnRandEnc"))
     {
-        do
+        while (reader->ReadValue())
         {
             if (reader->IsValue("target_tradelane_name"))
             {
@@ -1302,7 +1301,7 @@ void CRandEncTLPopulator::Parse(INIReader* reader, CRandEncParams* params)
                     RandomIndex(lane->NumFormsMax - lane->NumFormsMin + 1) +
                     lane->NumFormsMin;
             }
-        } while (reader->ReadValue());
+        }
     }
     reader->SetState(saved);
 }
@@ -1450,10 +1449,9 @@ void CRandEncSPPopulator::Parse(INIReader* reader, CRandEncParams* params)
     CRandEncSPParams* const space = static_cast<CRandEncSPParams*>(params);
     INIReader::State saved;
     reader->GetState(saved);
-    if ((reader->IsHeader("RandomEncounter") || reader->IsHeader("MsnRandEnc")) &&
-        reader->ReadValue())
+    if (reader->IsHeader("RandomEncounter") || reader->IsHeader("MsnRandEnc"))
     {
-        do
+        while (reader->ReadValue())
         {
             if (reader->IsValue("label"))
             {
@@ -1556,7 +1554,7 @@ void CRandEncSPPopulator::Parse(INIReader* reader, CRandEncParams* params)
                 else
                     space->DockTarget = pub::GetNicknameID(reader->GetValueString(0));
             }
-        } while (reader->ReadValue());
+        }
     }
     reader->SetState(saved);
 }

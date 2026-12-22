@@ -399,9 +399,9 @@ namespace
 
         while (reader->ReadHeader())
         {
-            if (!reader->IsHeader("StoryInfo") || !reader->ReadValue())
+            if (!reader->IsHeader("StoryInfo"))
                 continue;
-            do
+            while (reader->ReadValue())
             {
                 if (reader->IsValue("Mission"))
                 {
@@ -452,7 +452,7 @@ namespace
                 {
                     s_StoryDebugFlag = reader->GetValueBool(0);
                 }
-            } while (reader->ReadValue());
+            }
         }
         reader->SetState(savedState);
 

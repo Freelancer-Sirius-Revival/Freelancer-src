@@ -52,9 +52,7 @@ bool CharacterEncounter::Load(char const* path)
     {
         if (reader.IsHeader("CharacterEncounter"))
         {
-            if (!reader.ReadValue())
-                continue;
-            do
+            while (reader.ReadValue())
             {
                 // The action record's type is written only by the action keys below.
                 CharacterEncounterAction action;
@@ -130,14 +128,12 @@ bool CharacterEncounter::Load(char const* path)
                     action.Text = reader.GetValueString();
                     Actions.push_back(action);
                 }
-            } while (reader.ReadValue());
+            }
         }
         else if (reader.IsHeader("Reserve"))
         {
-            if (!reader.ReadValue())
-                continue;
             int spot;
-            do
+            while (reader.ReadValue())
             {
                 if (reader.IsValue("spot") &&
                     pub::GF::GetCharacterPlacementByName(LocationID, reader.GetValueString(),
@@ -145,7 +141,7 @@ bool CharacterEncounter::Load(char const* path)
                 {
                     ReservedSpots.push_back(spot);
                 }
-            } while (reader.ReadValue());
+            }
         }
         else if (reader.IsHeader("Char"))
         {

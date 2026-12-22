@@ -350,11 +350,10 @@ void Server_LoadInitialDlls(const char* iniPath)
     do
     {
         RefreshLoadingProgress();
-        if (((reader.IsHeader("Initial SP DLLs") && SinglePlayer()) ||
-             (reader.IsHeader("Initial MP DLLs") && !SinglePlayer())) &&
-            reader.ReadValue())
+        if ((reader.IsHeader("Initial SP DLLs") && SinglePlayer()) ||
+            (reader.IsHeader("Initial MP DLLs") && !SinglePlayer()))
         {
-            do
+            while (reader.ReadValue())
             {
                 if (reader.IsValue("path"))
                 {
@@ -392,7 +391,7 @@ void Server_LoadInitialDlls(const char* iniPath)
                     }
                     Server_ControllerCreate(dllName, interfaceName, nullptr, priority);
                 }
-            } while (reader.ReadValue());
+            }
         }
     } while (reader.ReadHeader());
 }

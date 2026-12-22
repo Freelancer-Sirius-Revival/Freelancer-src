@@ -149,10 +149,7 @@ void CSystemInfo::LoadLaneRingOrJump(INIReader* reader,
     unsigned int gotoSystem = 0;
     unsigned int gotoObject = 0;
 
-    if (!reader->ReadValue())
-        return;
-
-    do
+    while (reader->ReadValue())
     {
         if (reader->IsValue("nickname"))
         {
@@ -195,7 +192,7 @@ void CSystemInfo::LoadLaneRingOrJump(INIReader* reader,
         {
             pub::Reputation::GetReputationGroup(reputation, reader->GetValueString(0));
         }
-    } while (reader->ReadValue());
+    }
 
     if (tradeLaneRing)
     {

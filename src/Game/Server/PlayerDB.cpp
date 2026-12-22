@@ -1357,9 +1357,9 @@ void PlayerDB::ReadCharacterName(const char* filePath, CaseInsensitiveWString& o
         while (reader.ReadHeader())
         {
             int commentDepth = 0;
-            if (!reader.IsHeader("Player") || !reader.ReadValue())
+            if (!reader.IsHeader("Player"))
                 continue;
-            do
+            while (reader.ReadValue())
             {
                 if (reader.IsValue("/*"))
                     ++commentDepth;
@@ -1371,7 +1371,7 @@ void PlayerDB::ReadCharacterName(const char* filePath, CaseInsensitiveWString& o
                 HexToWide(reader.GetValueString(), wideBuf);
                 outName.assign(wideBuf, wcslen(wideBuf));
                 return;
-            } while (reader.ReadValue());
+            }
         }
     }
 

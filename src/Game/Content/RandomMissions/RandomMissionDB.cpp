@@ -89,10 +89,10 @@ void __cdecl LoadRankDifficulties(INIReader* reader)
 
     while (reader->ReadHeader())
     {
-        if (!reader->IsHeader("RankDiffDB") || !reader->ReadValue())
+        if (!reader->IsHeader("RankDiffDB"))
             continue;
 
-        do
+        while (reader->ReadValue())
         {
             if (!reader->IsValue("rank_diff"))
                 continue;
@@ -116,7 +116,7 @@ void __cdecl LoadRankDifficulties(INIReader* reader)
                 record.Difficulty = value;
 
             s_RankDifficulties.push_back(record);
-        } while (reader->ReadValue());
+        }
     }
 
     // The VC6 std::sort (Vc6Sort), ordered by Stage only. Records with an equal Stage keep the

@@ -44,10 +44,7 @@ void FlashLightSetInfo::ReadFlashLightKeys(INIReader& reader, bool acceptNumLigh
     // 1.0f/255.0f as a float.
     const float BYTE_TO_UNIT = 0.003921568859368563f;
 
-    if (!reader.ReadValue())
-        return;
-
-    do
+    while (reader.ReadValue())
     {
         if (reader.IsValue("color"))
         {
@@ -103,7 +100,7 @@ void FlashLightSetInfo::ReadFlashLightKeys(INIReader& reader, bool acceptNumLigh
             // Line blocks only. Truncated from the unrounded x87 value.
             m_NumLineLights = (long)reader.ValueNum(0);
         }
-    } while (reader.ReadValue());
+    }
 }
 
 // Helpers local to this file.

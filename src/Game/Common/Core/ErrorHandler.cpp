@@ -414,10 +414,10 @@ namespace ErrorHandler
                 return;
             do
             {
-                if (!reader.IsHeader("Error") || !reader.ReadValue())
+                if (!reader.IsHeader("Error"))
                     continue;
 
-                do
+                while (reader.ReadValue())
                 {
                     if (!reader.IsValue("log"))
                         continue;
@@ -444,7 +444,7 @@ namespace ErrorHandler
                     if (!reader.IsValueEmpty(2))
                         severityLimit = (int)(long long)reader.GetValueFloat(2);
                     NewLog(name, logID, severityLimit, false, false);
-                } while (reader.ReadValue());
+                }
             } while (reader.ReadHeader());
         }
     } // namespace

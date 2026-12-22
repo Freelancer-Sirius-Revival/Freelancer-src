@@ -345,14 +345,7 @@ namespace
         bool hasDynamicLoot = false;
         Universe::IZone* namedZone = nullptr;
 
-        if (!reader.ReadValue())
-        {
-            // A section with no values has no loot to install.
-            std::free(entry);
-            return;
-        }
-
-        do
+        while (reader.ReadValue())
         {
             if (reader.IsValue("dynamic_loot_container"))
             {
@@ -393,7 +386,7 @@ namespace
             }
             // "asteroid_loot_container" / "_commodity" / "_count" / "_difficulty" are not
             // stored here (see LootableZoneEntry).
-        } while (reader.ReadValue());
+        }
 
         if (!hasDynamicLoot)
         {

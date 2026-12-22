@@ -163,10 +163,7 @@ namespace
     // The first seconds_per_day value sets the rate of the game clock.
     void ReadTimeBlock(INIReader& reader)
     {
-        if (!reader.ReadValue())
-            return;
-
-        do
+        while (reader.ReadValue())
         {
             if (reader.IsValue("seconds_per_day"))
             {
@@ -174,7 +171,7 @@ namespace
                 g_DaysPerSecond = 1.0 / reader.GetValueFloat(0);
                 break;
             }
-        } while (reader.ReadValue());
+        }
     }
 
     // LoadUniverseINI's [System] value loop. The "file" key parses that system's own ini on the
@@ -182,10 +179,7 @@ namespace
     // then as their system id.
     void ReadSystemValues(INIReader& reader, CSystem& record, UniverseLoadCarry& carry)
     {
-        if (!reader.ReadValue())
-            return;
-
-        do
+        while (reader.ReadValue())
         {
             if (reader.IsValue("nickname"))
             {
@@ -236,7 +230,7 @@ namespace
             {
                 record.Pos = reader.GetVector();
             }
-        } while (reader.ReadValue());
+        }
     }
 
     // LoadUniverseINI after the [System] value loop. A unique insert (no overwrite);
@@ -354,10 +348,7 @@ namespace
 // LoadUniverseINI's [Zone] value loop; the system id is not set here.
 void CZone::ReadZoneValues(INIReader& reader)
 {
-    if (!reader.ReadValue())
-        return;
-
-    do
+    while (reader.ReadValue())
     {
         if (reader.IsValue("nickname") || reader.IsValue("name"))
         {
@@ -498,7 +489,7 @@ void CZone::ReadZoneValues(INIReader& reader)
         {
             m_IDsInfo = reader.GetValueInt(0);
         }
-    } while (reader.ReadValue());
+    }
 }
 
 namespace
@@ -552,10 +543,7 @@ namespace
     {
         memset(&record, 0, sizeof(record));
         bool star = false;
-        if (!reader.ReadValue())
-            return;
-
-        do
+        while (reader.ReadValue())
         {
             if (reader.IsValue("nickname"))
             {
@@ -618,7 +606,7 @@ namespace
                 else
                     record.Visit = VISIT_SHOWN;
             }
-        } while (reader.ReadValue());
+        }
 
         if (star)
             record.Visit = VISIT_SHOWN;
@@ -688,13 +676,9 @@ namespace
         bool sawGoto = false;
         Vector pos = {NO_POS_COORDINATE, NO_POS_COORDINATE, NO_POS_COORDINATE};
 
-        // No value at all: the carried nickname is not written back.
-        if (!reader.ReadValue())
-            return;
-
         // The nickname the previous [Object] left behind.
         unsigned carriedNickname = carry.ObjectNickname;
-        do
+        while (reader.ReadValue())
         {
             if (reader.IsValue("nickname"))
             {
@@ -729,7 +713,7 @@ namespace
                 s_GateSystems.insert(std::pair<unsigned, unsigned>(carriedNickname, gotoID));
                 sawGoto = true;
             }
-        } while (reader.ReadValue());
+        }
 
         carry.ObjectNickname = carriedNickname;
 
@@ -822,10 +806,7 @@ namespace
 
     void ReadBaseValues(INIReader& reader, Universe::IBase* record)
     {
-        if (!reader.ReadValue())
-            return;
-
-        do
+        while (reader.ReadValue())
         {
             if (reader.IsValue("nickname"))
             {
@@ -913,7 +894,7 @@ namespace
             {
                 record->AutosaveForbidden = reader.GetValueBool(0);
             }
-        } while (reader.ReadValue());
+        }
     }
 
     // LoadUniverseINI after the [Base] value loop: a unique insert (no overwrite).

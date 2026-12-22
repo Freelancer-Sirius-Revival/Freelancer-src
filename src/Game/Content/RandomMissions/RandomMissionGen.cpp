@@ -198,9 +198,9 @@ void __cdecl LoadNpcRankToDifficulty(INIReader* reader)
 {
     while (reader->ReadHeader())
     {
-        if (!reader->IsHeader("RankAndFormationSizeToDifficulty") || !reader->ReadValue())
+        if (!reader->IsHeader("RankAndFormationSizeToDifficulty"))
             continue;
-        do
+        while (reader->ReadValue())
         {
             if (!reader->IsValue("NPCRank"))
                 continue;
@@ -210,7 +210,7 @@ void __cdecl LoadNpcRankToDifficulty(INIReader* reader)
             std::vector<float>& difficulties = g_RmNpcRankToDifficulty[rank];
             for (unsigned int index = 1; !reader->IsValueEmpty(index); ++index)
                 difficulties.insert(difficulties.end(), reader->GetValueFloat(index));
-        } while (reader->ReadValue());
+        }
     }
 }
 
@@ -354,9 +354,9 @@ CRandomMissionGenerator::CRandomMissionGenerator()
     {
         while (reader.ReadHeader())
         {
-            if (!reader.IsHeader("Diff2Money") || !reader.ReadValue())
+            if (!reader.IsHeader("Diff2Money"))
                 continue;
-            do
+            while (reader.ReadValue())
             {
                 if (reader.IsValue("Diff2Money"))
                 {
@@ -364,7 +364,7 @@ CRandomMissionGenerator::CRandomMissionGenerator()
                     int money = reader.GetValueInt(1);
                     g_RmDiff2Money.insert(std::make_pair(difficulty, money));
                 }
-            } while (reader.ReadValue());
+            }
         }
         reader.Close();
     }
