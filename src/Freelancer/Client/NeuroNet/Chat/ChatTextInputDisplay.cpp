@@ -1,5 +1,4 @@
-// The chat input line and its background: target selection and cycling, drawing, key handling and
-// sending the typed text. Declared in ChatTextInputDisplay.h.
+// The chat input line.
 //
 // Retail: freelancer.exe, Client\nn\NN_Chat.cpp, class ChatTextInputDisplay.
 
@@ -33,10 +32,9 @@
 
 CWinfactory<CChatTextInputDisplay> g_ChatTextInputDisplayFactory("ChatTextInputDisplay");
 
-// Helpers local to this file.
 namespace
 {
-    // The target frame colours.
+    // The frame shows the target by its colour.
     ColorRGBA8 const COLOR_UNIVERSE = {0xff, 0xff, 0xff, 0xff};
     ColorRGBA8 const COLOR_SYSTEM = {0x87, 0xc3, 0xe0, 0xff};
     ColorRGBA8 const COLOR_LOCAL = {0x3b, 0xbf, 0x1d, 0xff};
@@ -48,17 +46,14 @@ namespace
     wchar_t const TARGET_UNKNOWN[] = L" ????";
     wchar_t const TARGET_ARROW[] = L"->";
 
-    // The send buffer m_Writer fills before SubmitChat.
     char s_ChatSendBuffer[0x400];
 
-    // True without a group control or with an empty group.
     bool ChatGroupIsEmpty()
     {
         CNNGroupControl* const group = g_ChatGroupControl;
         return group == nullptr || group->GetGroupMembers().empty();
     }
 
-    // Whether Ctrl+Up and Ctrl+Down recall sent lines ([Chat] input_history_keys).
     bool s_InputHistoryKeys = true;
 
     const DecompExtended::Key CHAT_INPUT_KEYS[] = {
@@ -72,13 +67,12 @@ namespace
 
     DecompExtended::Registration s_ChatInputKeysRegistration(CHAT_INPUT_KEYS);
 
-    // The lines sent in this session, oldest first, at most CHAT_INPUT_HISTORY_MAX, and the
-    // entry the last recall showed (the size of the list for none).
+    // The sent lines, oldest first, and the one that is shown (the size of the list for none).
     constexpr size_t CHAT_INPUT_HISTORY_MAX = 64;
     std::vector<std::wstring> s_InputHistory;
     size_t s_InputHistoryPos = 0;
 
-    // Keeps a sent line for input_history_keys.
+    // Lines of one character are not kept.
     void RememberSentLine(wchar_t const* text)
     {
         if (wcslen(text) < 2)
@@ -89,8 +83,7 @@ namespace
         s_InputHistoryPos = s_InputHistory.size();
     }
 
-    // The next older (back) or newer entry from s_InputHistoryPos that starts with prefix;
-    // false when there is none.
+    // Searches from s_InputHistoryPos for a line that starts with prefix.
     bool FindHistoryLine(std::wstring const& prefix, bool back, size_t* found)
     {
         size_t position = s_InputHistoryPos;
@@ -117,9 +110,6 @@ namespace
     }
 } // namespace
 
-// ---------------------------------------------------------------------------------------------
-// ChatBackground
-
 ChatBackground::ChatBackground()
     : Loaded(false)
     , LibraryHandle(-1)
@@ -140,11 +130,9 @@ ChatBackground::~ChatBackground()
     }
 }
 
-// Types and helpers local to this file.
 namespace
 {
-    // ChatBackground::Draw's texture-stage tables, {type, value} pairs up to a zero type:
-    // stage 0 modulates texture and diffuse for colour and alpha, stage 1 disables both.
+    // Texture times colour, for both colour and alpha.
     struct ChatBgStageState
     {
         int Type;
@@ -159,14 +147,12 @@ namespace
                                                  {D3DTSS_ALPHAARG1, D3DTA_TEXTURE}, {D3DTSS_ALPHAARG2, D3DTA_CURRENT},
                                                  {0, 0}};
 
-    // The quad's vertex colour.
     unsigned char const CHAT_BG_COLOR[4] = {0x00, 0x00, 0x80, 0xb0};
 } // namespace
 
 // Retail: 0x0045e470
 bool ChatBackground::Draw(Transform const* placement, float width, float height)
 {
-    // Only an equal compare with 0.0f leaves; a NaN tile size goes on.
     if (TileWidth == 0.0f)
         return false;
     if (TileHeight == 0.0f)
@@ -182,8 +168,6 @@ bool ChatBackground::Draw(Transform const* placement, float width, float height)
     DALib::g_Pipeline->SetRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
     DALib::g_Pipeline->SetRenderState(D3DRS_ALPHABLENDENABLE, 1);
 
-    // The two stage tables; the first type is the constant 1, each next type from the table
-    // until a zero one.
     {
         IRenderPipeline* const pipe = DALib::g_Pipeline;
         ChatBgStageState const* entry = CHAT_BG_STAGE0;
@@ -210,7 +194,6 @@ bool ChatBackground::Draw(Transform const* placement, float width, float height)
                 break;
         }
     }
-    // Stage 0 ADDRESSU / ADDRESSV = WRAP.
     DALib::g_Pipeline->SetTextureStageState(0, D3DTSS_ADDRESSU, D3DTADDRESS_WRAP);
     DALib::g_Pipeline->SetTextureStageState(0, D3DTSS_ADDRESSV, D3DTADDRESS_WRAP);
 
@@ -223,8 +206,7 @@ bool ChatBackground::Draw(Transform const* placement, float width, float height)
     EffectVertexBatch batch;
     batch.SetColorBytes(CHAT_BG_COLOR[0], CHAT_BG_COLOR[1], CHAT_BG_COLOR[2], CHAT_BG_COLOR[3]);
 
-    // A triangle list in quad mode -- the batch turns the fourth vertex into two triangles. UV
-    // repeats the tile over the box from (0, 0) to (width, -height).
+    // Four vertices per quad. The texture repeats with the size of a tile.
     float const v1 = height / TileHeight;
     batch.SetType(D3DPT_TRIANGLELIST);
     batch.SetCloseLoop(false);
@@ -246,16 +228,11 @@ bool ChatBackground::Draw(Transform const* placement, float width, float height)
     batch.SetV(0.0f);
     batch.Append(0.0f, bottom, 0.0f);
 
-    // A closed batch repeats its first vertex at the end.
     batch.DrawPrimitive();
     return true;
 }
 
-// ---------------------------------------------------------------------------------------------
-// ChatTextInputDisplay
-
 CChatTextInputDisplay::CChatTextInputDisplay()
-    // Create sets the two flags and, with a table, m_Table (see Update).
     : m_Table(nullptr)
     , m_TableGeneration(0)
     , m_DrawBackground(false)
@@ -284,8 +261,6 @@ bool CChatTextInputDisplay::Create(CWin3D* newParent, void* /*Data*/)
     m_NormWidth = g_ChatInputWidth;
     m_NormHeight = g_ChatInputHeight;
 
-    // The five target prefixes -- the IDS text with its last paragraph stripped, or
-    // CJustifyNode(1) + the English debug text.
     LoadIDsTextIntoRdl(IDS_CHAT_SYSTEM, m_PrefixSystem, L"DEBUG - system");
     LoadIDsTextIntoRdl(IDS_CHAT_LOCAL, m_PrefixLocal, L"DEBUG - local");
     LoadIDsTextIntoRdl(IDS_CHAT_GROUP, m_PrefixGroup, L"DEBUG - group");
@@ -307,12 +282,9 @@ bool CChatTextInputDisplay::Create(CWin3D* newParent, void* /*Data*/)
     return result;
 }
 
-// Change the input line's prefix, text style and frame without changing the saved target.
 // Retail: 0x0045eaf0
 void CChatTextInputDisplay::SetTarget(ChatID const& id)
 {
-    // A player target uses its name from the channel table ("????" text when
-    // there is no table).
     wchar_t const* text = TARGET_SPACE;
     unsigned short style = 0;
     RenderDisplayList const* name = nullptr;
@@ -385,7 +357,7 @@ void CChatTextInputDisplay::SetTarget(ChatID const& id)
     }
 }
 
-// Cycle through the name table in descending ID order, skipping the local player.
+// The order is that of ChatChannelTable::NameMap. The player is skipped.
 // Retail: 0x0045e800
 void CChatTextInputDisplay::NextTarget()
 {
@@ -394,8 +366,7 @@ void CChatTextInputDisplay::NextTarget()
 
     if (m_Target.ID == CHAT_ID_SYSTEM.ID)
     {
-        // From the first entry, the first player that is not us; the system channel when there
-        // is none.
+        // The first other player.
         result = CHAT_ID_SYSTEM;
         for (auto& [key, name] : m_Table->Names)
         {
@@ -413,8 +384,7 @@ void CChatTextInputDisplay::NextTarget()
     }
     else
     {
-        // From the current target onwards, the next entry that is not us (a channel counts);
-        // past the last one, the group channel. An unknown target leaves {0, 0, 0}.
+        // The next entry, and the group after the last one.
         ChatChannelTable::NameMap::iterator it = m_Table->Names.find(m_Target.ID);
         if (it != m_Table->Names.end())
         {
@@ -434,13 +404,13 @@ void CChatTextInputDisplay::NextTarget()
         }
     }
 
-    // The group channel only with a non-empty group.
+    // An empty group is no target.
     if (result.ID == CHAT_ID_GROUP.ID && ChatGroupIsEmpty())
         result = CHAT_ID_SYSTEM;
     SetTarget(result);
 }
 
-// From the system channel, try the group first and then walk the name table backwards.
+// Channels end the search, so only players and the group are reached this way.
 // Retail: 0x0045e940
 void CChatTextInputDisplay::PrevTarget()
 {
@@ -453,8 +423,7 @@ void CChatTextInputDisplay::PrevTarget()
     }
     else if (m_Target.ID == CHAT_ID_GROUP.ID || m_Target.ID == CHAT_ID_SYSTEM.ID)
     {
-        // From the last entry backwards; a channel stops the walk, the first player that is
-        // not us wins; the system channel otherwise.
+        // The last other player.
         result = CHAT_ID_SYSTEM;
         ChatChannelTable::NameMap::iterator it = m_Table->Names.end();
         while (it != m_Table->Names.begin())
@@ -472,8 +441,7 @@ void CChatTextInputDisplay::PrevTarget()
     }
     else
     {
-        // From the current target backwards, the same rules. Stepping back from the first
-        // entry lands on the head (end) and stops.
+        // The other player before this one.
         result = CHAT_ID_SYSTEM;
         ChatChannelTable::NameMap::iterator it = m_Table->Names.find(m_Target.ID);
         if (it != m_Table->Names.end())
@@ -501,9 +469,7 @@ void CChatTextInputDisplay::PrevTarget()
 // Retail: 0x0045f5e0
 void CChatTextInputDisplay::Update()
 {
-    // When the channel table changed since the last look and the current target
-    // is no longer in it, fall back to the system channel -- on the "CTID" line as well as on
-    // this one (they are the same object in practice) -- and rebuild.
+    // A target that has left the table is replaced by the system channel.
     ChatChannelTable* const current = m_Table;
     if (current != nullptr && m_TableGeneration != current->Generation)
     {
@@ -525,7 +491,6 @@ void CChatTextInputDisplay::Update()
     CRichTextEditWin::Update();
 }
 
-// Load the tiled background on demand and draw the edit control even if the lookup fails.
 // Retail: 0x0045f4f0
 void CChatTextInputDisplay::Draw()
 {
@@ -534,8 +499,6 @@ void CChatTextInputDisplay::Draw()
     {
         if (!m_Background.Loaded)
         {
-            // MiscUtilLoadTextureLibrary loads the library; the texture is looked up by the CRC of the
-            // background's name.
             std::string path = g_ChatImageRoot;
             path.append("chat.txm");
             m_Background.LibraryHandle = MiscUtilLoadTextureLibrary(path.c_str());
@@ -545,14 +508,12 @@ void CChatTextInputDisplay::Draw()
             if (DALib::g_TextureLib->FindTextureByCRC(&query, &m_Background.TextureID) == 0)
                 m_Background.Loaded = true;
         }
-        // Drawn whether or not the load succeeded.
         m_Background.Draw(&Placement, m_NormWidth, m_NormHeight);
     }
     CRichTextEditWin::Draw();
 }
 
-// A non-empty line is serialised and submitted; the line is cleared either way, and a line opened
-// for one message closes.
+// An empty line is not sent.
 void CChatTextInputDisplay::SubmitLine()
 {
     if (GetText(nullptr, 0) > 0)
@@ -563,8 +524,7 @@ void CChatTextInputDisplay::SubmitLine()
             GetText(sent, (int)(sizeof(sent) / sizeof(sent[0])));
             RememberSentLine(sent);
         }
-        // Decomp-only: a plugin may take the line or send it to another target
-        // (ClientPlugins.h).
+        // Not in Freelancer 1.1: a plugin can take the line or change its target (ClientPlugins.h).
         ChatID target = m_Target;
         bool send = true;
         if (ClientPluginsHaveHook(DECOMP_CLIENT_CHAT_SUBMIT, DECOMP_HOOK_BEFORE))
@@ -595,11 +555,9 @@ void CChatTextInputDisplay::SubmitLine()
     }
 }
 
-// Enter remembers the line before encoding it and clears it even when the send fails.
 // Retail: 0x0045f700
 bool CChatTextInputDisplay::OnKeyDown(HUDCmdRecord const* record)
 {
-    // Key-downs of an active line only.
     if (record->KeyDown && HasFlag(WIN3D_ACTIVE))
     {
         switch (record->Key)
@@ -665,7 +623,6 @@ void CChatTextInputDisplay::OnDeactivating()
 // Retail: 0x0045f6c0
 bool CChatTextInputDisplay::OnEvent(unsigned msgID)
 {
-    // USER_PAUSE clears and closes the line and posts USER_PAUSE on.
     if (msgID != USER_PAUSE)
         return CRichTextEditWin::OnEvent(msgID);
     ClearText();

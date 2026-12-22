@@ -1,6 +1,4 @@
-// The chat core: ChatInit and ChatShutdown, the message store, channel table and name caches,
-// the dispatch of incoming chat, group trade and the MOTD. The object map is in ChatInit.h; the
-// MsgWin display window is in MsgWin.cpp.
+// The core of the chat: messages, channels, names, notices and the opening of the chat windows.
 //
 // Retail: freelancer.exe, Client\nn\NN_Chat.cpp.
 
@@ -41,28 +39,21 @@ const ChatID CHAT_ID_GROUP_INVITE(ChatAddress::GROUP_CONTROL);
 
 ChatID g_ChatInputTarget;
 
-// The chat input line's size; CChatTextInputDisplay::Create reads them, and the line is centred
-// on half its width.
 float g_ChatInputWidth = 0.46f;
 float g_ChatInputHeight = 0.065f;
 
-// Helpers local to this file.
 namespace
 {
-    // The number of chat messages the store keeps, preloaded into its pool at ChatInit
-    // ([Chat] history_lines of decomp_extended.ini).
+    // Messages in the history.
     int s_ChatHistoryLines = 127;
-    // The recent chat on screen: the most messages it shows and how long a message stays.
+    // The recent messages on the screen: how many and for how long.
     int s_ChatRecentLines = 33;
     int s_ChatDisplayTimeMs = 10000;
-    // The notices posted when a player joins or leaves the server.
     bool s_ShowNewPlayerMessages = true;
     bool s_ShowDepartingPlayerMessages = true;
-    // The chat input line's height on screen and its character limit.
     float s_ChatInputY = -0.265f;
     int s_ChatInputMaxChars = 127;
-    // The text style of the notices (TEXT_STYLE_NOTICE): flags byte 1 and the colour above it
-    // ([Chat] notice_colour); ChatRegisterTextStyles registers it with the styles below.
+    // [Chat] notice_colour also replaces the flags in the low byte.
     TextRenderAttributes s_ChatStyleAttrsNotice = {0x1d1dbf01u};
 
     const DecompExtended::Key CHAT_KEYS[] = {
@@ -113,9 +104,7 @@ namespace
 
     DecompExtended::Registration s_ChatKeysRegistration(CHAT_KEYS);
 
-    // The compiled-in chat text styles ChatRegisterTextStyles registers. Packed holds the flags
-    // byte in its low byte and the RGB colour above it (flags | RGB << 8);
-    // StyleCollection::SetStyle copies Packed.
+    // The low byte has the flags, the other three the colour (flags | RGB << 8).
     TextRenderAttributes s_ChatStyleAttrs_d5ec = {0xffffff10};
     TextRenderAttributes s_ChatStyleAttrsConsole = {0x1dbf3b16u};
     TextRenderAttributes s_ChatStyleAttrsUniverse = {0xffffff00};
@@ -142,16 +131,12 @@ namespace
     TextRenderAttributes s_ChatStyleAttrs_686c = {0xe0c38728};
     TextRenderAttributes s_ChatStyleAttrsCardTitle = {0xe0c38701};
 
-    // The flags byte of TextRenderAttributes::Packed, and the shift of the RGB colour above it.
     constexpr unsigned long TEXT_ATTRS_FLAGS = 0xff;
     constexpr int TEXT_ATTRS_COLOUR_SHIFT = 8;
-    // The colour bytes of a PackRGBA value, without its alpha byte.
     constexpr unsigned long PACKED_RGB = 0x00ffffff;
-    // The CTRANode mask that sets every attribute.
     constexpr unsigned ALL_TEXT_ATTRS = 0xffffffff;
 
-    // ChatRegisterTextStyles' colour copy: bytes 0..2 of a palette colour into bytes 1..3 of the
-    // attributes; the flags byte stays.
+    // Replaces the colour and keeps the flags.
     void ChatStyleTakeColor(TextRenderAttributes& attrs, ColorRGBA8 const& colour)
     {
         attrs.Packed = (attrs.Packed & TEXT_ATTRS_FLAGS) |
@@ -186,8 +171,7 @@ void ChatRegisterTextStyles()
     StyleCollection::SetStyle(TEXT_STYLE_ROW_DETAIL_SELECTED, s_ChatStyleAttrsRowDetailSelected);
     StyleCollection::SetStyle(0x867f, s_ChatStyleAttrs_867f);
 
-    // Four styles take the HUD chrome colour, and one more reuses the body record with the
-    // pulse amber.
+    // These styles follow [Interface] hud_colour.
     ColorRGBA8 const chrome = g_HUDChromeColorRGBA;
     ChatStyleTakeColor(s_ChatStyleAttrsBody, chrome);
     StyleCollection::SetStyle(TEXT_STYLE_BODY, s_ChatStyleAttrsBody);
@@ -199,7 +183,6 @@ void ChatRegisterTextStyles()
     ChatStyleTakeColor(s_ChatStyleAttrsBody, g_NNPaletteAmber);
     StyleCollection::SetStyle(TEXT_STYLE_BODY_HIGHLIGHT, s_ChatStyleAttrsBody);
 
-    // TEXT_STYLE_LIST is a list.
     RenderDisplayList style;
     {
         TextRenderAttributes attrs;
@@ -230,16 +213,14 @@ RenderDisplayList g_ChatPrefixDepartingPlayer;
 RenderDisplayList g_ChatPrefixNewAffiliation;
 RenderDisplayList g_ChatPrefixLostAffiliation;
 
-// CChatTextInputDisplay::Draw builds the "chat.txm" path under it.
 std::string g_ChatImageRoot;
 
-// Helpers local to this file.
 namespace
 {
     RenderDisplayList s_ChatServerMotd;
     int s_ChatServerMotdVersion = 0;
 
-    // The clock()/1000*1000 stamp every chat path computes (signed division by 1000).
+    // clock() in whole seconds, as milliseconds.
     int ChatNowMsRounded()
     {
         int const ticks = (int)clock();
@@ -251,8 +232,7 @@ namespace
         g_Fdump(FDUMP_NOTICE, "%s(%d) : NOTICE:General:%s", __FILE__, line, message);
     }
 
-    // ChatInit's prefix idiom (four times): a CStyleNode of TEXT_STYLE_NOTICE, then the IDS text
-    // with its trailing paragraph stripped, or CJustifyNode(1) and the debug text.
+    // debugText replaces the string when it cannot be loaded.
     void BuildPrefix(RenderDisplayList& prefix, unsigned ids, wchar_t const* debugText)
     {
         CStyleNode style(TEXT_STYLE_NOTICE);
@@ -260,7 +240,6 @@ namespace
         LoadIDsTextIntoRdl(ids, prefix, debugText);
     }
 
-    // Every cached name list deleted, then the map itself.
     // Retail: 0x00469d20
     void DestroyNameCache(std::map<unsigned, RenderDisplayList*>*& cache)
     {
@@ -275,7 +254,6 @@ namespace
         cache = nullptr;
     }
 
-    // The first step of the three name lookups: a hit returns the cached list, a miss null.
     RenderDisplayList* CacheFindName(std::map<unsigned, RenderDisplayList*>& cache, unsigned id)
     {
         std::map<unsigned, RenderDisplayList*>::iterator const found = cache.find(id);
@@ -284,9 +262,7 @@ namespace
         return nullptr;
     }
 
-    // The miss path of the same three: name filled from ids (haveIDs false: no object) with
-    // the "????" fallback, inserted under id. The callers look the object up after the find and
-    // the allocation.
+    // Adds the name to the cache, "????" without an object or string.
     RenderDisplayList* CacheNewName(std::map<unsigned, RenderDisplayList*>& cache, unsigned id,
                                     RenderDisplayList* name, bool haveIDs, unsigned ids)
     {
@@ -296,12 +272,10 @@ namespace
             CTextPtrNode unknown(L"????", -1);
             RdlAppendNode(*name, unknown.Clone());
         }
-        // Insert under id, then set the value to the list.
         cache[id] = name;
         return name;
     }
 
-    // The CRDLRefNode and CParagraphNode pair both rebuilds append per message.
     void AppendMessageLine(RenderDisplayList& display, RenderDisplayList& body)
     {
         CRDLRefNode ref(body);
@@ -310,8 +284,6 @@ namespace
         RdlAppendNode(display, para.Clone());
     }
 
-    // The body of ChatPostLostAffiliation / ChatPostNewAffiliation: a reference to the prefix
-    // and a CTextNode of the name, then commit.
     void PostNotice(RenderDisplayList& prefix, wchar_t const* name)
     {
         ChatMessageEntry* const entry = ChatAcquireEntry();
@@ -323,9 +295,6 @@ namespace
     }
 } // namespace
 
-// ---------------------------------------------------------------------------------------------
-// Shared idioms
-
 ChatMessageEntry* ChatScratchEntry()
 {
     static ChatMessageEntry scratch;
@@ -335,7 +304,6 @@ ChatMessageEntry* ChatScratchEntry()
 // Retail: 0x00468a80
 ChatMessageEntry* ChatAcquireEntry()
 {
-    // The scratch entry is constructed whether or not it is returned.
     ChatMessageEntry* const scratch = ChatScratchEntry();
     if (g_ChatMessageStore != nullptr)
         return g_ChatMessageStore->Acquire();
@@ -349,9 +317,6 @@ void ChatCommitEntries()
     g_ChatMessageStore->RebuildAll();
     g_ChatMessageStore->RebuildRecent();
 }
-
-// ---------------------------------------------------------------------------------------------
-// ChatChannelTable
 
 ChatChannelTable::ChatChannelTable()
     : Generation(0)
@@ -367,7 +332,6 @@ ChatChannelTable::~ChatChannelTable()
     }
 }
 
-// Replacing a name also resets the player's group, rank and system.
 // Retail: 0x0045f860
 void ChatChannelTable::AddChannel(ChatID id, RenderDisplayList const& name)
 {
@@ -432,9 +396,6 @@ ChatPlayerInfo* ChatChannelTable::FindPlayerInfo(ChatID id)
     return &it->second;
 }
 
-// ---------------------------------------------------------------------------------------------
-// ChatMessageStore
-
 // Retail: 0x004699d0
 ChatMessageStore::ChatMessageStore(int capacity, int maxCount, int maxAgeMs)
     : LastClockMs(0)
@@ -475,12 +436,11 @@ void ChatMessageStore::RecycleOldest()
     RebuildRecent();
 }
 
-// A full pool drops the oldest message from both snapshots before reusing its entry.
+// When all entries are in use, the oldest message is removed.
 // Retail: 0x004683b0
 ChatMessageEntry* ChatMessageStore::Acquire()
 {
-    // The pool is preloaded with capacity entries and an entry only ever moves between the two
-    // lists, so the front always exists.
+    // Free cannot be empty here, because every entry is in one of the two lists.
     if (Free.empty() && !Active.empty())
         RecycleOldest();
     ChatMessageEntry* const entry = Free.front();
@@ -491,12 +451,11 @@ ChatMessageEntry* ChatMessageStore::Acquire()
     return entry;
 }
 
-// MaxCount is the last allowed index from the newest message. A value of -1 hides all messages.
+// A MaxCount of -1 hides all messages.
 // Retail: 0x004684e0
 void ChatMessageStore::RebuildRecent()
 {
-    // Walk newest -> oldest while the message is within MaxAgeMs and no more than
-    // MaxCount have been kept; LastClockMs ends on the oldest kept stamp (or now).
+    // From the newest message back.
     int const nowMs = ChatNowMsRounded();
     LastClockMs = nowMs;
 
@@ -512,7 +471,6 @@ void ChatMessageStore::RebuildRecent()
         ++kept;
     }
 
-    // Rebuilt only when something is kept or the snapshot was non-empty.
     if (kept < 1 && Recent.Display.GetCount() == 0)
         return;
     RdlClear(Recent.Display);
@@ -558,20 +516,16 @@ void ChatMessageStore::DiscardAll()
     RebuildRecent();
 }
 
-// ---------------------------------------------------------------------------------------------
-// Init / shutdown
-
 // Retail: 0x004690c0
 void ChatInit()
 {
     g_ChatImageRoot.assign("Interface\\NeuroNet\\Chat\\");
 
-    // The three name caches.
     g_ChatSystemNameCache = new std::map<unsigned, RenderDisplayList*>();
     g_ChatShipArchNameCache = new std::map<unsigned, RenderDisplayList*>();
     g_ChatBaseNameCache = new std::map<unsigned, RenderDisplayList*>();
 
-    // The store's count limit is one below the number of lines it shows (see RebuildRecent).
+    // MaxCount is the last index, not the number of messages.
     g_ChatMessageStore = new ChatMessageStore(s_ChatHistoryLines, s_ChatRecentLines - 1,
                                                s_ChatDisplayTimeMs);
     g_ChatAllMessages = &g_ChatMessageStore->All;
@@ -585,8 +539,6 @@ void ChatInit()
 
     g_ChatChannelTable = new ChatChannelTable();
 
-    // Three channel names. The IDS text goes in as loaded (its trailing paragraph is not
-    // stripped) and only when it loaded -- no debug fallback here.
     {
         RenderDisplayList label;
         if (LoadIDsIntoRdl(IDS_SYSTEM_CHANNEL, label))
@@ -643,10 +595,7 @@ void ChatShutdown()
     DestroyNameCache(g_ChatBaseNameCache);
 }
 
-// ---------------------------------------------------------------------------------------------
-// Incoming chat
-
-// Group invitations bypass the message store. Discard a failed decode before publishing it.
+// A message that cannot be decoded is not shown.
 // Retail: 0x0046a150
 void ChatDispatchIncoming(ChatID sender, void const* buffer, unsigned sizeBytes)
 {
@@ -670,9 +619,6 @@ void ChatDispatchIncoming(ChatID sender, void const* buffer, unsigned sizeBytes)
     ChatCommitEntries();
 }
 
-// ---------------------------------------------------------------------------------------------
-// Players
-
 // Retail: 0x0046aa10
 void ChatPlayerJoined(wchar_t const* name, unsigned playerID, bool notify)
 {
@@ -694,7 +640,6 @@ void ChatPlayerJoined(wchar_t const* name, unsigned playerID, bool notify)
     ChatCommitEntries();
 }
 
-// Copy the name into the departure notice before deleting the player's channel.
 // Retail: 0x0046aeb0
 void ChatPlayerLeft(unsigned playerID, bool notify)
 {
@@ -761,7 +706,7 @@ void ChatSetPlayerSystemID(unsigned playerID, unsigned value)
 // Retail: 0x0046b400
 RenderDisplayList* ChatFindPlayerName(unsigned playerID)
 {
-    // The argument is the key as passed (no ChatIDForPlayer here).
+    // playerID is used as the chat id, because both are the same number for a player.
     return g_ChatChannelTable->FindName(ChatID(playerID));
 }
 
@@ -777,10 +722,7 @@ void ChatPostNewAffiliation(wchar_t const* name)
     PostNotice(g_ChatPrefixNewAffiliation, name);
 }
 
-// ---------------------------------------------------------------------------------------------
-// Windows
-
-// Decomp-only: chat in single player for plugins (ChatInit.h).
+// Not in Freelancer 1.1: a plugin can switch the chat on in single player.
 namespace
 {
     bool s_ChatInSinglePlayer = false;
@@ -802,7 +744,6 @@ bool ChatIsInputOpen()
     return Win3DFindByName("CTID") != nullptr;
 }
 
-// Opening reuses an existing input line and sets it to close after one send.
 // Retail: 0x0046a3c0
 void ChatSetInputOpen(bool open)
 {
@@ -814,7 +755,6 @@ void ChatSetInputOpen(bool open)
             input = WinFactoryCreate("CTID", "ChatTextInputDisplay", nullptr, nullptr);
             if (input == nullptr)
                 return;
-            // Centred: the left edge at half the width, negated.
             Vector const position = {g_ChatInputWidth * -0.5f, s_ChatInputY, -1.0f};
             input->SetPosition(&position);
         }
@@ -835,10 +775,8 @@ void ChatSetInputOpen(bool open)
     }
 }
 
-// Types and helpers local to this file.
 namespace
 {
-    // The chat key-command handler.
     class CChatCommandHandler : public CEventHandler
     {
     public:
@@ -860,8 +798,6 @@ namespace
     {
     }
 
-    // The chat key only opens the line in multiplayer (or single player with chat on, decomp
-    // only) while the message window is wanted.
     // Retail: 0x0046a110
     bool CChatCommandHandler::OnEvent(unsigned msgID)
     {
@@ -878,10 +814,8 @@ namespace
     CChatCommandHandler s_ChatCommandHandler;
 } // namespace
 
-// Helpers local to this file.
 namespace
 {
-    // The body ChatResetForDisconnect and ChatResetForConnect share.
     void ChatResetMultiplayerState()
     {
         if (SinglePlayer())
@@ -938,15 +872,11 @@ void ChatGroupTradeRequestReceived(unsigned shipID)
 // Retail: 0x0046b520
 void ChatGroupTradeRequestRemoved(unsigned shipID)
 {
-    // Nothing found: no refresh.
     CNNGroupControl* const group = g_ChatGroupControl;
     if (group == nullptr)
         return;
     group->RemoveTradeRequest(shipID);
 }
-
-// ---------------------------------------------------------------------------------------------
-// MOTD
 
 // Retail: 0x0046b0f0
 void ChatSetServerMotd(const wchar_t* text)
@@ -955,9 +885,6 @@ void ChatSetServerMotd(const wchar_t* text)
     AppendTextAsRdl(text, (unsigned int)wcslen(text), s_ChatServerMotd, false);
     ++s_ChatServerMotdVersion;
 }
-
-// ---------------------------------------------------------------------------------------------
-// Name caches
 
 // Retail: 0x0046b6a0
 RenderDisplayList* ChatGetSystemName(unsigned systemID)

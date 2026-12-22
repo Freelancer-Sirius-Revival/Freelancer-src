@@ -1,5 +1,4 @@
-// MsgWin, the chat message window: its factory and members, and the chat functions that show,
-// place, build and destroy it. CMsgWin is declared in MsgWin.h, the functions in ChatInit.h.
+// The window that shows chat messages.
 //
 // Retail: freelancer.exe, Client\nn\NN_Chat.cpp.
 
@@ -17,11 +16,9 @@
 #include <ctime>
 #include <map>
 
-// Constants local to this file.
 namespace
 {
-    // The chat window's default place, which ChatCreateMsgWin and ChatPlaceMsgWinForTrade
-    // share; the trade layout keeps its height.
+    // In fractions of the screen.
     constexpr float MSG_WIN_DEFAULT_X = -0.51f;
     constexpr float MSG_WIN_DEFAULT_Y = 0.25f;
     constexpr float MSG_WIN_DEFAULT_WIDTH = 1.0f;
@@ -60,22 +57,17 @@ void ChatPlaceMsgWinForTrade(bool tradeLayout)
         return;
     if (!tradeLayout)
     {
-        // The default place.
         Vector const position = {MSG_WIN_DEFAULT_X, MSG_WIN_DEFAULT_Y, -1.0f};
         g_ChatMsgWin->SetPosition(&position);
         g_ChatMsgWin->SetNormSize(MSG_WIN_DEFAULT_WIDTH, MSG_WIN_HEIGHT);
     }
     else
     {
-        // Beside the trade window.
         Vector const position = {-0.275f, 0.045f, -1.0f};
         g_ChatMsgWin->SetPosition(&position);
         g_ChatMsgWin->SetNormSize(0.56f, MSG_WIN_HEIGHT);
     }
 }
-
-// ---------------------------------------------------------------------------------------------
-// MsgWin
 
 CWinfactory<CMsgWin> g_MsgWinFactory("MsgWin");
 
@@ -92,12 +84,10 @@ CMsgWin::~CMsgWin()
 
 bool CMsgWin::HitTest(Vector const* /*Ray*/)
 {
-    // Unlike CBaseRichTextWin, the chat message window is never picked, so the mouse goes
-    // through it to space.
+    // The mouse goes through the window to space.
     return false;
 }
 
-// Consume the affiliation changes before checking whether the message snapshot has changed.
 // Retail: 0x0046c1d0
 void CMsgWin::Update()
 {
@@ -109,7 +99,7 @@ void CMsgWin::Update()
         {
             if (connection != GetPlayerConnectionID())
                 continue;
-            // The map holds the affiliation the client had; Vibe::GetAffiliation the one it has.
+            // The map has the old affiliation.
             unsigned const lost = affiliation;
             unsigned current = NO_AFFILIATION;
             int const playerVibe = GetPlayerRepVibe();
@@ -129,7 +119,6 @@ void CMsgWin::Update()
                 name[0] = 0;
             ChatPostNewAffiliation(name);
         }
-        // Common never clears this map.
         changed->clear();
     }
 
@@ -159,7 +148,6 @@ void CMsgWin::Draw()
     CRichTextWin::Draw();
 }
 
-// The window keeps a reference to the store's display list.
 // Retail: 0x0046c410
 void CMsgWin::RefreshFromSnapshot()
 {

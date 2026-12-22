@@ -1,7 +1,5 @@
-// The chat overlay uses the recent messages. The history pane uses the same class with the
-// full snapshot. Both post affiliation notices for the local player.
-//
-// ChatCreateMsgWin builds it. The members are defined in MsgWin.cpp.
+// A window that shows chat messages: the recent ones over the view of space, or the whole history
+// in the chat panel.
 //
 // Retail: freelancer.exe, Client\nn\NN_Chat.cpp, class MsgWin.
 
@@ -16,18 +14,14 @@ public:
     CMsgWin();
     ~CMsgWin() override;
 
-    // Always false: never picked.
     bool HitTest(Vector const* ray) override;
 
-    // Post affiliation notices, expire recent messages and refresh the assigned snapshot.
+    // Also posts a notice when the affiliation of the player has changed.
     void Update() override;
 
-    // Draws nothing while the HUD is hidden. Messages that arrive meanwhile stay in the chat
-    // history.
+    // Draws nothing while the HUD is off.
     void Draw() override;
 
-    // ClearContent, one RDLRefNode on the snapshot's display list, remember the
-    // generation.
     void RefreshFromSnapshot();
 
     void SetSnapshot(ChatDisplaySnapshot* value) { m_Snapshot = value; }
@@ -41,5 +35,5 @@ private:
     CMsgWin& operator=(CMsgWin const&) = delete;
 };
 
-// With no MsgWin yet and a Recent snapshot: build, place and show the MsgWin.
+// Replaces g_ChatMsgWin.
 void ChatCreateMsgWin();

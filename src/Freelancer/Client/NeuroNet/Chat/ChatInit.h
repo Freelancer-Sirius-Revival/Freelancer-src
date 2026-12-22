@@ -1,30 +1,12 @@
-// The client chat core: the message store and its display snapshots, the channel and player-name
-// table, the id-to-name caches and the dispatch of incoming chat, plus the lifetime of the chat
-// display window.
-//
-// ChatInit builds the heap objects mapped below and ChatShutdown frees them. The code is in
-// ChatInit.cpp; MsgWin and the functions that show, place, build and destroy it are in
-// MsgWin.cpp.
+// The core of the chat: the messages, the channels with the names of the players, the caches of
+// names and the two chat windows.
 //
 // Retail: freelancer.exe, Client\nn\NN_Chat.cpp.
 
 #pragma once
 
-// One set of heap objects, built by ChatInit and torn down by ChatShutdown:
-//
-//   g_ChatMessageStore     -- the message store
-//   g_ChatAllMessages      -- the store's All snapshot, every active message
-//   g_ChatRecentMessages   -- the store's Recent snapshot, the age/count trimmed ones
-//   g_ChatSystemNameCache / g_ChatShipArchNameCache / g_ChatBaseNameCache
-//                          -- three id -> name RDL caches
-//   g_ChatChannelTable     -- the channel / player-name table
-//   g_ChatMsgWin           -- the chat display window (ChatCreateMsgWin builds it)
-//   g_ChatGroupControl     -- NN_GroupControl (ChatInit builds it)
-//   g_ChatMsgWinWanted     -- "chat window wanted" (ChatShowMsgWin)
-//
-// Chat addresses are ChatIDs (IServerTypes.h): a dword whose low word is a player id or
-// channel number and whose byte 2 says "channel" (1) or "player" (0). Every comparison is
-// on the full dword, ChatID::ID.
+// ChatInit creates the objects of this file and ChatShutdown deletes them. A chat address is a
+// ChatID: the low word is the id of a player or channel, and byte 2 is 1 for a channel.
 
 #include "Server/IServerTypes.h"
 #include "Common/RenderDisplayList.h"
@@ -38,92 +20,75 @@ class CMsgWin;
 class CNNGroupControl;
 class CRichTextWin;
 
-// ---------------------------------------------------------------------------------------------
-// The static chat ids, {low word, byte 2}; byte 3 is zero.
+// {low word, byte 2}
 extern const ChatID CHAT_ID_GROUP;         // {3, 1}
 extern const ChatID CHAT_ID_LOCAL;         // {2, 1}
 extern const ChatID CHAT_ID_SYSTEM;        // {1, 1}
 extern const ChatID CHAT_ID_UNIVERSE;      // {0, 1}
-extern const ChatID CHAT_ID_NONE;          // {0, 0} -- also the console target
-extern const ChatID CHAT_ID_GROUP_INVITE;  // {4, 1} -- the group wire channel
+extern const ChatID CHAT_ID_NONE;          // {0, 0}, the console
+extern const ChatID CHAT_ID_GROUP_INVITE;  // {4, 1}, control messages of a group
 
-// Registers the compiled-in chat text styles with StyleCollection: the attribute styles from
-// the static records (four of them recoloured with the HUD chrome / pulse amber palette first)
-// and the list style TEXT_STYLE_LIST {CTRANode, CJustifyNode(1)}. Called once from
-// InitializeEngine.
 void ChatRegisterTextStyles();
 
-// StyleCollection ids ChatRegisterTextStyles registers, named after the text that uses them.
-// The ids without a name here (0xd5ec, 0xe784, 0x66b7, 0x2b34, 0x66ac, 0x867f, 0x686c) have no
-// settled use. TEXT_STYLE_PAGE_LABEL and TEXT_STYLE_PAGE_PROMPT are not registered here.
+// 0xd5ec is the style of a player name in invitations and in chat from the server; 0xe784, 0x66b7,
+// 0x2b34, 0x66ac, 0x867f and 0x686c are registered, but nothing uses them. TEXT_STYLE_PAGE_LABEL
+// and TEXT_STYLE_PAGE_PROMPT are not registered.
 enum ChatTextStyle : unsigned short
 {
-    // Front-end page body text: the server details and the message of the day. The
-    // TEXT_STYLE_BODY attributes.
+    // Server details and the message of the day.
     TEXT_STYLE_PAGE_BODY = 0x76ec,
-    // Front-end labels and short values: the single-player character details, the server
-    // filter labels, the ESRB notice.
+    // Labels and short values of the menu pages.
     TEXT_STYLE_PAGE_LABEL = 0x5724,
-    // The server list's LAN / Internet subtitles and the multiplayer type prompts.
+    // Subtitles of the server list and prompts of the menu pages.
     TEXT_STYLE_PAGE_PROMPT = 0xc9b7,
-    TEXT_STYLE_CHAT_SYSTEM = ChatStyle::SYSTEM,      // the system channel (also the group channel's list row)
-    TEXT_STYLE_CHAT_LOCAL = ChatStyle::LOCAL,        // the local channel
-    TEXT_STYLE_CHAT_GROUP = ChatStyle::GROUP,        // the group channel (the input prefix)
-    TEXT_STYLE_CHAT_UNIVERSE = ChatStyle::UNIVERSE,  // the universe channel
-    TEXT_STYLE_CHAT_CONSOLE = 0x73f7,                // the console target
-    TEXT_STYLE_CHAT_PLAYER = ChatStyle::PLAYER,      // a player target / name
-    TEXT_STYLE_NOTICE = ChatStyle::NOTICE,           // the system-notice prefix (group and chat notices)
-    TEXT_STYLE_BODY = 0x9ca4,            // info-card / panel body text (HUD chrome colour)
-    TEXT_STYLE_BODY_HIGHLIGHT = 0x3d0a,   // the body attributes in the pulse amber
-    TEXT_STYLE_CARD_TITLE = 0xf64,        // an info card's title line (HUD chrome colour)
-    TEXT_STYLE_SCREEN_TITLE = 0x1df5,     // a front-end page title
-    TEXT_STYLE_SCREEN_SUBTITLE = 0x43e0,  // a front-end page subtitle
-    TEXT_STYLE_BUTTON = 0x828b,          // a button caption
-    TEXT_STYLE_COLUMN_HEADER = 0xd824,    // a table column header
-    TEXT_STYLE_COLUMN_HEADER_SORTED = 0xd190, // the sorted column's header
-    TEXT_STYLE_ROW = 0x69f5,             // a list row
-    TEXT_STYLE_ROW_SELECTED = 0x3343,     // the selected list row
-    TEXT_STYLE_ROW_DETAIL = 0x5203,       // a chat private-list detail row
-    TEXT_STYLE_ROW_DETAIL_SELECTED = 0x3dbc, // the selected entry's detail row
-    TEXT_STYLE_DISABLED = 0xbb80,        // a disabled row (grey)
-    TEXT_STYLE_LIST = 0x4433,            // {CTRANode, CJustifyNode(1)}
+    TEXT_STYLE_CHAT_SYSTEM = ChatStyle::SYSTEM,      // also the group channel in the channel list
+    TEXT_STYLE_CHAT_LOCAL = ChatStyle::LOCAL,
+    TEXT_STYLE_CHAT_GROUP = ChatStyle::GROUP,
+    TEXT_STYLE_CHAT_UNIVERSE = ChatStyle::UNIVERSE,
+    TEXT_STYLE_CHAT_CONSOLE = 0x73f7,
+    TEXT_STYLE_CHAT_PLAYER = ChatStyle::PLAYER,
+    TEXT_STYLE_NOTICE = ChatStyle::NOTICE,
+    TEXT_STYLE_BODY = 0x9ca4,            // info cards and panels, in the HUD colour
+    TEXT_STYLE_BODY_HIGHLIGHT = 0x3d0a,   // the same in amber
+    TEXT_STYLE_CARD_TITLE = 0xf64,        // the title of an info card, in the HUD colour
+    TEXT_STYLE_SCREEN_TITLE = 0x1df5,     // the title of a menu page
+    TEXT_STYLE_SCREEN_SUBTITLE = 0x43e0,
+    TEXT_STYLE_BUTTON = 0x828b,
+    TEXT_STYLE_COLUMN_HEADER = 0xd824,
+    TEXT_STYLE_COLUMN_HEADER_SORTED = 0xd190,
+    TEXT_STYLE_ROW = 0x69f5,             // a row of a list
+    TEXT_STYLE_ROW_SELECTED = 0x3343,
+    TEXT_STYLE_ROW_DETAIL = 0x5203,       // the second row of a player in the chat panel
+    TEXT_STYLE_ROW_DETAIL_SELECTED = 0x3dbc,
+    TEXT_STYLE_DISABLED = 0xbb80,
+    TEXT_STYLE_LIST = 0x4433,            // centred
 };
 
-// "Interface\NeuroNet\Chat\" (ChatInit assigns it).
+// The folder of the chat textures.
 extern std::string g_ChatImageRoot;
 
-// The chat input's current target. ChatInit and the disconnect resets set it to
-// CHAT_ID_SYSTEM; CChatTextInputDisplay reads and writes it.
+// The target with which the input line opens.
 extern ChatID g_ChatInputTarget;
 
-// The chat input line's width and height ([Chat] input_width and input_height of
-// decomp_extended.ini); CChatTextInputDisplay::Create sizes the line from them.
+// [Chat] input_width and input_height, as fractions of the screen.
 extern float g_ChatInputWidth;
 extern float g_ChatInputHeight;
 
-// ---------------------------------------------------------------------------------------------
-// The channel / player-name table: the name of every channel and player, a generation that
-// every change bumps (the chat input and NN_GroupControl poll it), and per-player state.
 struct ChatPlayerInfo
 {
-    // Set by ChatSetPlayerGroupID from MISCOBJUPDATE 0x0005; the private list shows it in its
-    // group column, "None" when zero.
+    // 0 without a group.
     unsigned GroupID;
-    // Set by ChatSetPlayerRank from MISCOBJUPDATE 0x0044 -- the player's rank.
     unsigned Rank;
-    // Set by ChatSetPlayerSystemID from MISCOBJUPDATE 0x0084; the private list shows the
-    // system's name.
     unsigned SystemID;
 };
 
 class ChatChannelTable
 {
 public:
-    // The name map is ordered by descending ChatID::ID. CChatTextInputDisplay's PrevTarget /
-    // NextTarget walks depend on that order.
+    // Descending by id. The order decides which target NextTarget and PrevTarget choose.
     typedef std::map<unsigned, RenderDisplayList*, std::greater<unsigned> > NameMap;
 
-    // Byte 2 of ChatID::ID: CHANNEL in a channel's id, zero in a player's.
+    // Byte 2 of a ChatID.
     static constexpr unsigned CHANNEL_SHIFT = 16;
     static constexpr unsigned CHANNEL_BYTE = 0xff;
     static constexpr unsigned CHANNEL = 1u << CHANNEL_SHIFT;
@@ -131,19 +96,17 @@ public:
     ChatChannelTable();
     ~ChatChannelTable();
 
-    // A copy of name under id. A new id also gets a zeroed
-    // ChatPlayerInfo; an existing one gets its name replaced and its info zeroed. Either way
-    // the generation goes up and an FDUMP notice says which case it was.
+    // Copies name. A name that exists is replaced, and group, rank and system of the player are
+    // reset.
     void AddChannel(ChatID id, RenderDisplayList const& name);
-    // Drop every player entry (byte 2 == 0 and not CHAT_ID_NONE) with its info
-    // and name; generation + 1.
     void RemovePlayerChannels();
-    // The name RDL for id, or null.
+    // Null when the id is not in the table.
     RenderDisplayList* FindName(ChatID id) const;
-    // The ChatPlayerInfo for id, or null.
+    // Null when the id is not in the table.
     ChatPlayerInfo* FindPlayerInfo(ChatID id);
 
     NameMap Names;
+    // Goes up with every change, so that the windows can notice it.
     int Generation;
     std::map<unsigned, ChatPlayerInfo> PlayerInfo;
 
@@ -152,59 +115,50 @@ private:
     ChatChannelTable& operator=(ChatChannelTable const&) = delete;
 };
 
-// ---------------------------------------------------------------------------------------------
-// The message store: the active and free entry lists (the free list preloaded with capacity
-// entries), the snapshots of every active message and of the recent ones, the clock of the
-// oldest message shown, the maximum age (ms) and the maximum message count. An entry is a
-// RenderDisplayList and a second-rounded clock stamp.
 struct ChatMessageEntry
 {
     RenderDisplayList Body;
     int TimestampMs = 0;
 };
 
-// A generation followed by the RenderDisplayList it versions. g_ChatAllMessages,
-// g_ChatRecentMessages and CMsgWin::m_Snapshot point at one.
+// Generation goes up when Display changes.
 struct ChatDisplaySnapshot
 {
     int Generation = 0;
     RenderDisplayList Display;
 };
 
+// A fixed number of messages. When it is used up, the oldest message is replaced.
 struct ChatMessageStore
 {
     ChatMessageStore(int capacity, int maxCount, int maxAgeMs);
     ~ChatMessageStore();
 
-    // The entry to write the next message into (see ChatInit.cpp).
+    // Returns an empty message for the caller to fill; call ChatCommitEntries after that.
     ChatMessageEntry* Acquire();
-    // Recycle the oldest active entry into the pool (no-op when none).
+    // Removes the oldest message.
     void RecycleOldest();
-    // Rebuild Recent from the newest messages within the age and count limits.
+    // The messages that are not older than MaxAgeMs and not more than MaxCount + 1.
     void RebuildRecent();
-    // Rebuild All from every active message.
     void RebuildAll();
-    // Unlink entry from the active list and return it to the pool. False when entry is not on
-    // the active list.
+    // Takes back a message from Acquire. False when it is not in Active.
     bool Discard(ChatMessageEntry* entry);
-    // Every active entry cleared and pooled, then both snapshots rebuilt.
     void DiscardAll();
 
     std::list<ChatMessageEntry*> Active;
     std::list<ChatMessageEntry*> Free;
     ChatDisplaySnapshot All;
     ChatDisplaySnapshot Recent;
+    // The time of the oldest message in Recent.
     int LastClockMs;
     int MaxAgeMs;
-    int MaxCount;     // last index to keep, counting from the newest message
+    int MaxCount;     // the index of the last message in Recent, counted from the newest
 
 private:
     ChatMessageStore(ChatMessageStore const&) = delete;
     ChatMessageStore& operator=(ChatMessageStore const&) = delete;
 };
 
-// ---------------------------------------------------------------------------------------------
-// Globals (see the table at the top).
 extern ChatMessageStore* g_ChatMessageStore;
 extern ChatDisplaySnapshot* g_ChatAllMessages;
 extern ChatDisplaySnapshot* g_ChatRecentMessages;
@@ -214,100 +168,72 @@ extern std::map<unsigned, RenderDisplayList*>* g_ChatBaseNameCache;
 extern ChatChannelTable* g_ChatChannelTable;
 extern CMsgWin* g_ChatMsgWin;
 extern CNNGroupControl* g_ChatGroupControl;
+// The window should be open, also while the chat panel hides it.
 extern bool g_ChatMsgWinWanted;
 
-// The four "system notice" prefixes ChatInit builds (TEXT_STYLE_NOTICE and an IDS string, or
-// the English debug text when the resource is missing).
-extern RenderDisplayList g_ChatPrefixNewPlayer;        // IDS 0x60052
-extern RenderDisplayList g_ChatPrefixDepartingPlayer;  // IDS 0x60053
-extern RenderDisplayList g_ChatPrefixNewAffiliation;   // IDS 0x6004f
-extern RenderDisplayList g_ChatPrefixLostAffiliation;  // IDS 0x60050
+// The headings of the notices.
+extern RenderDisplayList g_ChatPrefixNewPlayer;
+extern RenderDisplayList g_ChatPrefixDepartingPlayer;
+extern RenderDisplayList g_ChatPrefixNewAffiliation;
+extern RenderDisplayList g_ChatPrefixLostAffiliation;
 
-// The entry messages go to when there is no store (a function-local static). The store is
-// created by ChatInit before anything can post, so this is the pre-init / post-shutdown sink.
+// Takes the messages while there is no message store.
 ChatMessageEntry* ChatScratchEntry();
 
-// The "acquire" idiom every poster uses: the store's Acquire() or the scratch entry.
+// Returns an empty message for the caller to fill; call ChatCommitEntries after that.
 ChatMessageEntry* ChatAcquireEntry();
 
-// The "commit" idiom every poster uses after writing an entry: when there is a store,
-// RebuildAll + RebuildRecent.
+// Shows the messages that were acquired and filled.
 void ChatCommitEntries();
 
-// ---------------------------------------------------------------------------------------------
-// Build everything above (called once from the pre-init tail).
 void ChatInit();
-// Tear it all down (from the teardown at exit).
 void ChatShutdown();
 
-// A chat message from sender. The group channel goes to NN_GroupControl's wire handler;
-// everything else is decoded into a new message entry.
+// Messages of CHAT_ID_GROUP_INVITE go to the group window, all others to the history.
 void ChatDispatchIncoming(ChatID sender, void const* buffer, unsigned sizeBytes);
 
-// A player joined. name becomes the player's channel name; with notify the "New player:"
-// notice is posted.
+// notify posts a notice.
 void ChatPlayerJoined(wchar_t const* name, unsigned playerID, bool notify);
-// A player left. With notify the "Departing player:" notice (with the player's name) is
-// posted; the player's info and name are dropped.
+// notify posts a notice.
 void ChatPlayerLeft(unsigned playerID, bool notify);
-// Set one ChatPlayerInfo field of an existing player; generation + 1. No-op for an unknown
-// player.
+// Nothing happens for an unknown player.
 void ChatSetPlayerGroupID(unsigned playerID, unsigned value);
 void ChatSetPlayerRank(unsigned playerID, unsigned rank);
 void ChatSetPlayerSystemID(unsigned playerID, unsigned value);
-// The player's name RDL or null. The chat must be built.
+// Null for an unknown player.
 RenderDisplayList* ChatFindPlayerName(unsigned playerID);
 
-// Post "Lost affiliation:" / "New affiliation:" + name.
 void ChatPostLostAffiliation(wchar_t const* name);
 void ChatPostNewAffiliation(wchar_t const* name);
 
-// Decomp-only: chat in single player (a plugin's SetChatInSinglePlayer). On, the chat key opens
-// the input line and the message window shows in single player as in multiplayer.
+// Not in Freelancer 1.1: with enabled the chat also works in single player.
 void ChatSetInSinglePlayer(bool enabled);
-// The message window and the input line are used: multiplayer, or single player with chat on.
+// False in single player unless a plugin has switched the chat on.
 bool ChatWindowAllowed();
 
-// True when the chat input window "CTID" exists.
 bool ChatIsInputOpen();
-// Remember show in g_ChatMsgWinWanted and show / hide the MsgWin.
+// show stays in g_ChatMsgWinWanted for when the window opens later.
 void ChatShowMsgWin(bool show);
-// Destroy the MsgWin tree.
 void ChatDestroyMsgWin();
-// NN_Trade moves the chat window: to the trade layout, or back to the normal place. No-op
-// without a MsgWin.
+// true puts the window beside the trade window, false back to its own place.
 void ChatPlaceMsgWinForTrade(bool tradeLayout);
 
-// The NN_GroupControl forwarders of the client's trade-request callbacks: a trade request from
-// shipID arrived / was withdrawn.
 void ChatGroupTradeRequestReceived(unsigned shipID);
 void ChatGroupTradeRequestRemoved(unsigned shipID);
 
-// ---------------------------------------------------------------------------------------------
-// The server's message of the day: a static RenderDisplayList and its change counter.
-// ChatSetServerMotd empties the list, fills it from text with AppendTextAsRdl and bumps the
-// counter.
 void ChatSetServerMotd(const wchar_t* text);
 RenderDisplayList* ChatGetServerMotdRdl();
 int ChatGetServerMotdVersion();
 
-// ---------------------------------------------------------------------------------------------
-// The three id -> name caches (g_ChatSystemNameCache / g_ChatShipArchNameCache /
-// g_ChatBaseNameCache). Each lookup returns the cached list, or builds it: LoadIDsIntoRdl on
-// the object's name IDS (no trailing-paragraph strip), and when there is no object or no
-// resource the list is emptied and holds CTextPtrNode(u"????", -1).
-// Universe::GetSystem(systemID), its strid name.
+// The names are loaded once and then kept. A name that cannot be found is "????". The caches own
+// the lists.
 RenderDisplayList* ChatGetSystemName(unsigned systemID);
-// Archetype::GetShip(shipArchID), its IDsName.
 RenderDisplayList* ChatGetShipArchName(unsigned shipArchID);
-// Universe::GetBase(baseID), its StridName.
 RenderDisplayList* ChatGetBaseName(unsigned baseID);
 
-// Open or close the chat input line "CTID" (CChatTextInputDisplay).
 void ChatSetInputOpen(bool open);
 
-// Multiplayer only: forget the group and its requests, drop every player name, hide the
-// MsgWin, close the input line, discard every message and point the input line back at
-// CHAT_ID_SYSTEM.
+// Only in multiplayer: removes the group, the names of the players and all messages and closes the
+// chat windows.
 void ChatResetForDisconnect();
 void ChatResetForConnect();

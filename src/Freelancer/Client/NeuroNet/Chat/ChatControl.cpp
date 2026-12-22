@@ -1,5 +1,4 @@
-// Member functions of the chat panel: building it, filling the Broadcast and Private lists,
-// refreshing the counts, and handling messages and properties. Declared in ChatControl.h.
+// The chat panel of the main bar: the lists of channels and players and the history.
 //
 // Retail: freelancer.exe, Client\nn\NN_Chat.cpp, class ChatControl.
 
@@ -28,27 +27,21 @@
 
 CWinfactory<CChatControl> g_ChatControlFactory("ChatControl");
 
-// Constants local to this file.
 namespace
 {
-    // The table rows of the two lists. The private list shows a header row, then a name row and
-    // a detail row per player.
+    // The private list has a header row and then two rows per player: the name and the details.
     constexpr unsigned BROADCAST_ROWS = 2;
     constexpr unsigned PRIVATE_ROWS = 11;
     constexpr unsigned PRIVATE_ROWS_PER_PLAYER = 2;
-    // WIN_MSG_PRESS' param3: the pressed cell's row in the high word, its column in the low word.
+    // Param3 of WIN_MSG_PRESS: the row in the high word, the column in the low word.
     constexpr unsigned PRESS_COLUMN_MASK = 0xffff;
     constexpr unsigned PRESS_ROW_MASK = 0xffff0000;
-    // The broadcast list's height in the panel; its title sits a title height above it, as the
-    // other titles do.
     constexpr float CHAT_BROADCAST_Y = 0.215f;
     constexpr float CHAT_TITLE_HEIGHT = 0.03f;
 } // namespace
 
-// Types and helpers local to this file.
 namespace
 {
-    // Tool tips (resources.dll).
     constexpr unsigned IDS_TIP_PLAYER_DATA = 0x1b74;             // "Player data"
     constexpr unsigned IDS_TIP_SYSTEM_CHAT_CHANNEL = 0x1b76;     // "System chat channel"
     constexpr unsigned IDS_TIP_LOCAL_CHAT_CHANNEL = 0x1b77;      // "Local area chat channel"
@@ -56,21 +49,17 @@ namespace
     constexpr unsigned IDS_TIP_CHAT_LOG = 0x1b7c;                // "Log of chat messages"
     constexpr unsigned IDS_TIP_CONSOLE_CHAT_CHANNEL = 0x1b8c;    // "Console chat channel"
 
-    // Text styles of the panel's titles and of the private list's header row. ChatRegisterTextStyles
-    // does not register them.
+    // These three styles are not registered, so the text keeps the default style.
     constexpr unsigned short TEXT_STYLE_CHAT_PANE_TITLE = 0xfaa9;
     constexpr unsigned short TEXT_STYLE_CHAT_HEADER = 0x3df7;
     constexpr unsigned short TEXT_STYLE_CHAT_HEADER_SORTED = 0xda80;
 
-    // The panel layout values Create reads: the history width and the Broadcast and Private
-    // list positions and widths.
     float s_ChatHistoryWidth = 0.46f;
     float s_ChatBroadcastWidth = 0.35f;
     float s_ChatBroadcastX = -0.45f;
     float s_ChatPrivateWidth = 0.35f;
     float s_ChatPrivateX = -0.45f;
     float s_ChatPrivateY = 0.215f - 0.075f - 0.03f;
-    // The history pane's height in the panel; its title sits 0.03 above it.
     float s_ChatHistoryY = 0.215f;
 
     const DecompExtended::Key CHAT_PANEL_KEYS[] = {
@@ -82,21 +71,18 @@ namespace
 
     DecompExtended::Registration s_ChatPanelKeysRegistration(CHAT_PANEL_KEYS);
 
-    // The column header IDS, in column order.
     unsigned const CHAT_HEADER_IDS[CChatControl::PRIVATE_COLUMNS] = {
         IDS_COLUMN_PLAYER, IDS_COLUMN_GROUP, IDS_COLUMN_RANK, IDS_COLUMN_SYSTEM};
-    // The private list's first four column edges.
     float const CHAT_PRIVATE_COLUMN_EDGES[CChatControl::PRIVATE_COLUMNS] = {0.0f, 0.086143f, 0.163329f, 0.234f};
     wchar_t const CHAT_GAP[] = L"  ";
 
-    // The zero record both lists fall back to when a name has no player info.
+    // For names without player data. Nothing writes to it.
     ChatPlayerInfo* ChatZeroPlayerInfo()
     {
         static ChatPlayerInfo zero = {0u, 0u, 0u};
         return &zero;
     }
 
-    // The player info for key, or the zero record.
     ChatPlayerInfo* ChatControlInfoFor(ChatChannelTable* table, unsigned key)
     {
         ChatPlayerInfo* const found = table->FindPlayerInfo(ChatID(key));
@@ -108,7 +94,6 @@ namespace
         return ((key >> ChatChannelTable::CHANNEL_SHIFT) & ChatChannelTable::CHANNEL_BYTE) != 0;
     }
 
-    // The qsort comparators. Entries are ChatControlEntry.
     // Retail: 0x004666d0
     int __cdecl ChatCompareNameAsc(void const* a, void const* b)
     {
@@ -136,7 +121,6 @@ namespace
     // Retail: 0x00466730
     int __cdecl ChatCompareSystemAsc(void const* a, void const* b)
     {
-        // The system name of b is looked up first, then that of a.
         ChatControlEntry const* const ea = static_cast<ChatControlEntry const*>(a);
         ChatControlEntry const* const eb = static_cast<ChatControlEntry const*>(b);
         RenderDisplayList* const nameB = ChatGetSystemName(eb->Info->SystemID);
@@ -180,7 +164,6 @@ namespace
 
     typedef int(__cdecl* ChatCompareFn)(void const*, void const*);
 
-    // The comparators by sort column: ascending while m_SortAscending is set, else descending.
     ChatCompareFn const CHAT_COMPARE_ASC[CChatControl::PRIVATE_COLUMNS] = {ChatCompareNameAsc, ChatCompareGroupAsc,
                                                ChatCompareRankAsc, ChatCompareSystemAsc};
     ChatCompareFn const CHAT_COMPARE_DESC[CChatControl::PRIVATE_COLUMNS] = {ChatCompareNameDesc, ChatCompareGroupDesc,
@@ -200,7 +183,6 @@ namespace
             static_cast<CChatControl*>(context)->FillPrivate(firstItem, visibleRows);
     }
 
-    // Create's row payload loop, run for both lists.
     void ChatControlSeedRowPayloads(CUIScrollTable* list, unsigned rowCount)
     {
         for (unsigned row = 0; row < rowCount; ++row)
@@ -220,7 +202,7 @@ namespace
         RdlAppendClone(text, style);
     }
 
-    // Loads the title of one of the panel's three panes: the title style, then the text.
+    // debugText replaces the string when it cannot be loaded.
     void LoadPaneTitle(RenderDisplayList& title, unsigned ids, wchar_t const* debugText)
     {
         AppendStyle(title, TEXT_STYLE_CHAT_PANE_TITLE);
@@ -239,7 +221,6 @@ namespace
         RdlAppendClone(text, image);
     }
 
-    // Empties a cell's text and starts it with its justification and style.
     void StartCellText(RenderDisplayList& text, TextJustify mode, unsigned short styleID)
     {
         RdlClear(text);
@@ -250,7 +231,6 @@ namespace
         AppendStyle(text, styleID);
     }
 
-    // The text style of a broadcast channel that is not selected.
     unsigned short BroadcastChannelStyle(unsigned key)
     {
         if (key == CHAT_ID_SYSTEM.ID)
@@ -266,7 +246,7 @@ namespace
         return TEXT_STYLE_CHAT_PLAYER;
     }
 
-    // The tool tip of a broadcast channel, 0 for a channel without one.
+    // 0 for a channel without a tool tip.
     unsigned BroadcastChannelTip(unsigned key)
     {
         if (key == CHAT_ID_SYSTEM.ID)
@@ -281,7 +261,6 @@ namespace
     }
 } // namespace
 
-// The sequence every refresh site spells out inline.
 void CChatControl::RefreshAll()
 {
     RefreshCounts();
@@ -290,8 +269,6 @@ void CChatControl::RefreshAll()
     FillBroadcast(m_BroadcastList->GetFirstItem(),
                   (unsigned)m_BroadcastList->GetRowEdges().size());
 }
-
-// ---------------------------------------------------------------------------------------------
 
 // Retail: 0x00464dc0
 CChatControl::CChatControl()
@@ -320,7 +297,7 @@ CChatControl::~CChatControl()
 {
 }
 
-// A pane's title sits a title height above the pane, which is at (x, paneY).
+// The title is above the pane, whose upper left corner is (x, paneY).
 CRichTextWin* CChatControl::CreatePaneTitle(char const* name, float x, float paneY,
                                             RenderDisplayList& text)
 {
@@ -332,11 +309,9 @@ CRichTextWin* CChatControl::CreatePaneTitle(char const* name, float x, float pan
     return title;
 }
 
-// Both lists keep a chat target on each row for selection changes.
 // Retail: 0x004670c0
 bool CChatControl::Create(CWin3D* newParent, void*)
 {
-    // data is not passed on to the base.
     if (!CWin3D::Create(newParent, nullptr))
         return false;
 
@@ -348,7 +323,6 @@ bool CChatControl::Create(CWin3D* newParent, void*)
     LoadPaneTitle(m_PrivateTitleText, IDS_PRIVATE_CHANNELS, L"DEBUG - Private Channels");
     LoadIDsTextIntoRdl(IDS_MP_NONE, m_NoneText, L"DEBUG - None");
 
-    // The headers have no debug fallback.
     for (unsigned column = 0; column < PRIVATE_COLUMNS; ++column)
     {
         if (LoadIDsIntoRdl(CHAT_HEADER_IDS[column], m_Headers[column]))
@@ -438,7 +412,7 @@ bool CChatControl::Create(CWin3D* newParent, void*)
         m_PrivateList->SetEdges(&edges);
     }
 
-    // Through the private list's TRC.
+    // The device context of the private list owns the images; Destroy releases them.
     m_UpPipImage = m_PrivateList->GetDeviceTRC()->CreateImage("interface\\intro\\images\\uppip.bmp");
     m_DownPipImage = m_PrivateList->GetDeviceTRC()->CreateImage("interface\\intro\\images\\DownPip.bmp");
     m_GroupColorImage =
@@ -458,7 +432,6 @@ bool CChatControl::Create(CWin3D* newParent, void*)
         m_Table = g_ChatChannelTable;
         RefreshAll();
     }
-    // A second refresh runs unconditionally.
     RefreshAll();
 
     WinControlHalfExtentsFromMesh(&HalfExtents, &m_MeshHolder);
@@ -468,7 +441,6 @@ bool CChatControl::Create(CWin3D* newParent, void*)
 // Retail: 0x00467030
 void CChatControl::Destroy()
 {
-    // The private list's text render context is fetched again for each image.
     m_PrivateList->GetDeviceTRC()->DestroyImage(m_UpPipImage);
     m_PrivateList->GetDeviceTRC()->DestroyImage(m_DownPipImage);
     m_PrivateList->GetDeviceTRC()->DestroyImage(m_GroupColorImage);
@@ -488,11 +460,9 @@ void CChatControl::Update()
     CWin3D::Update();
 }
 
-// Count the name and detail rows separately and reserve the private list's header.
 // Retail: 0x00468310
 void CChatControl::RefreshCounts()
 {
-    // CHAT_ID_NONE is skipped; a key with byte 2 set counts as a channel, otherwise as a player.
     unsigned players = 0;
     unsigned channels = 0;
     if (m_Table != nullptr)
@@ -511,8 +481,7 @@ void CChatControl::RefreshCounts()
     m_BroadcastList->SetItemCount(channels, 0);
 }
 
-// Shows one channel in a row of the broadcast list. A disabled channel's row shows the inactive
-// style and accepts neither hover nor selection.
+// A disabled channel is grey and cannot be selected.
 void CChatControl::RenderBroadcastRow(unsigned row, ChatControlEntry const& entry,
                                       ChatID const& current)
 {
@@ -530,7 +499,6 @@ void CChatControl::RenderBroadcastRow(unsigned row, ChatControlEntry const& entr
     {
         StartCellText(text, TEXT_JUSTIFY_LEFT, TEXT_STYLE_CHAT_PLAYER);
         AppendStyle(text, BroadcastChannelStyle(entry.Key));
-        // The group channel is live only with group members.
         if (entry.Key == CHAT_ID_GROUP.ID && g_ChatGroupControl != nullptr)
             enabled = !g_ChatGroupControl->GetGroupMembers().empty();
     }
@@ -561,16 +529,14 @@ void CChatControl::RenderBroadcastRow(unsigned row, ChatControlEntry const& entr
     m_BroadcastList->InvalidateCell(row, 0);
 }
 
-// Disabled channels keep their place in the scrolling list.
 // Retail: 0x00465110
 void CChatControl::FillBroadcast(int firstItem, unsigned visibleRows)
 {
     if (m_Table == nullptr)
         return;
 
-    ChatID const current = g_ChatInputTarget;     // read once
+    ChatID const current = g_ChatInputTarget;
 
-    // The channel entries.
     std::vector<ChatControlEntry> entries(m_Table->Names.size());
     int count = 0;
     for (auto const& [key, name] : m_Table->Names)
@@ -591,7 +557,6 @@ void CChatControl::FillBroadcast(int firstItem, unsigned visibleRows)
     {
         do
         {
-            // Out of visible rows ends the whole function.
             if (row >= visibleRows)
                 return;
 
@@ -602,7 +567,6 @@ void CChatControl::FillBroadcast(int firstItem, unsigned visibleRows)
         } while (firstItem + (int)row < count);
     }
 
-    // The rows past the last channel.
     for (; row < visibleRows; ++row)
     {
         m_BroadcastList->ClearCell(row, 0);
@@ -613,14 +577,13 @@ void CChatControl::FillBroadcast(int firstItem, unsigned visibleRows)
     }
 }
 
-// Group the name and detail rows so either one selects the same player.
+// One group of two rows, so that a click on either selects the player.
 // Retail: 0x00465ab0
 void CChatControl::RenderPrivateRow(unsigned row, ChatControlEntry const* entry, bool enabled)
 {
-    ChatID const current = g_ChatInputTarget;     // read once
+    ChatID const current = g_ChatInputTarget;
     UIFastTableCell* cell = nullptr;
 
-    // The name cell, spanning the row.
     if (m_PrivateList->GetCell(row, 0, &cell))
     {
         RenderDisplayList& text = cell->Source;
@@ -649,7 +612,6 @@ void CChatControl::RenderPrivateRow(unsigned row, ChatControlEntry const* entry,
             m_PrivateList->SelectRow(row);
     }
 
-    // The detail row below.
     unsigned const detail = row + 1;
     UIFastTableRow* const detailRow = m_PrivateList->GetRow(detail);
     if (detailRow == nullptr)
@@ -660,7 +622,6 @@ void CChatControl::RenderPrivateRow(unsigned row, ChatControlEntry const* entry,
                                                              : TEXT_STYLE_ROW_DETAIL);
     wchar_t buffer[64];
 
-    // The group column -- GroupID, or the "None" text when zero.
     if (m_PrivateList->GetCell(detail, PRIVATE_COLUMN_GROUP, &cell))
     {
         RenderDisplayList& text = cell->Source;
@@ -679,7 +640,6 @@ void CChatControl::RenderPrivateRow(unsigned row, ChatControlEntry const* entry,
         m_PrivateList->SetCellSpanToEnd(detail, PRIVATE_COLUMN_GROUP, false);
         m_PrivateList->InvalidateCell(detail, PRIVATE_COLUMN_GROUP);
     }
-    // The rank column.
     if (m_PrivateList->GetCell(detail, PRIVATE_COLUMN_RANK, &cell))
     {
         RenderDisplayList& text = cell->Source;
@@ -692,7 +652,6 @@ void CChatControl::RenderPrivateRow(unsigned row, ChatControlEntry const* entry,
         m_PrivateList->SetCellSpanToEnd(detail, PRIVATE_COLUMN_RANK, false);
         m_PrivateList->InvalidateCell(detail, PRIVATE_COLUMN_RANK);
     }
-    // The system column -- the system name, only while g_ChatSystemNameCache exists.
     if (m_PrivateList->GetCell(detail, PRIVATE_COLUMN_SYSTEM, &cell))
     {
         RenderDisplayList& text = cell->Source;
@@ -713,8 +672,7 @@ void CChatControl::RenderPrivateRow(unsigned row, ChatControlEntry const* entry,
     static_cast<CRowData*>(detailRow->Payload.Object)->ChatChannel = ChatID(entry->Key);
 }
 
-// The column titles in the private list's first row, the sort column's with its direction. The
-// cells are not invalidated.
+// The column by which the list is sorted has an arrow.
 void CChatControl::RenderPrivateHeader()
 {
     for (unsigned column = 0; column < PRIVATE_COLUMNS; ++column)
@@ -739,7 +697,7 @@ void CChatControl::RenderPrivateHeader()
     headerRow->Selectable = false;
 }
 
-// Keep the local player first and sort group members separately from other players.
+// The player comes first, then the group, then the others.
 // Retail: 0x004669c0
 void CChatControl::FillPrivate(int firstItem, unsigned visibleRows)
 {
@@ -749,11 +707,10 @@ void CChatControl::FillPrivate(int firstItem, unsigned visibleRows)
     unsigned const ownKey = ChatIDForPlayer(GetPlayerConnectionID()).ID;
     unsigned const groupSize = (unsigned)g_ChatGroupControl->GetGroupMembers().size();
 
-    // The others are placed from index groupSize + 1, and the group set can hold ids the name
-    // map lacks. The buffer is sized for that worst case and zero-filled.
+    // The others start behind the places for the whole group. A member can be missing in Names, so
+    // there can be more places than names.
     std::vector<ChatControlEntry> entries(m_Table->Names.size() + groupSize + 1);
 
-    // Own entry at [0], group members from [1], the rest after the group block.
     int ownCount = 0;
     int groupCount = 0;
     int otherCount = 0;
@@ -783,7 +740,6 @@ void CChatControl::FillPrivate(int firstItem, unsigned visibleRows)
     }
     int const total = ownCount + groupCount + otherCount;
 
-    // Sort the group block and the rest separately.
     ChatCompareFn const compare =
         m_SortAscending[m_SortColumn] ? CHAT_COMPARE_ASC[m_SortColumn] : CHAT_COMPARE_DESC[m_SortColumn];
     if (groupCount != 0)
@@ -795,7 +751,6 @@ void CChatControl::FillPrivate(int firstItem, unsigned visibleRows)
     RenderPrivateHeader();
     m_PrivateList->ClearSelection();
 
-    // Two table rows per entry from firstItem / 2.
     unsigned index = (unsigned)firstItem / PRIVATE_ROWS_PER_PLAYER;
     unsigned row = 1;
     while ((int)index < total)
@@ -808,7 +763,6 @@ void CChatControl::FillPrivate(int firstItem, unsigned visibleRows)
         row += PRIVATE_ROWS_PER_PLAYER;
     }
 
-    // The rows left, the first of them keeping its row line.
     bool first = true;
     for (; row < visibleRows; ++row)
     {
@@ -821,7 +775,6 @@ void CChatControl::FillPrivate(int firstItem, unsigned visibleRows)
         first = false;
     }
 
-    // "Private Channels (N)".
     m_PrivateTitle->ClearContent();
     {
         CRDLRefNode ref(m_PrivateTitleText);
@@ -835,7 +788,7 @@ void CChatControl::FillPrivate(int firstItem, unsigned visibleRows)
     }
 }
 
-// Opening the panel replaces the recent messages with the full history until the panel closes.
+// While the panel is open, the window with the recent messages is hidden.
 // Retail: 0x00467f10
 bool CChatControl::ProcessMessage(unsigned msg, unsigned param2, unsigned param3)
 {
@@ -874,7 +827,6 @@ bool CChatControl::ProcessMessage(unsigned msg, unsigned param2, unsigned param3
 
     if (msg == WIN_MSG_SELECTION_CHANGED && ownList)
     {
-        // The selected row's target, or the system channel.
         ChatID target = CHAT_ID_SYSTEM;
         unsigned selected = 0;
         if (list->GetSelectedRow(&selected))
@@ -899,8 +851,7 @@ bool CChatControl::ProcessMessage(unsigned msg, unsigned param2, unsigned param3
     }
     if (msg == WIN_MSG_PRESS && ownList)
     {
-        // A header click on the private list -- same column flips the direction, another
-        // column becomes the sort column.
+        // The header sorts by its column; a second click reverses the order.
         if (list != m_PrivateList)
             return true;
         unsigned const column = param3 & PRESS_COLUMN_MASK;
