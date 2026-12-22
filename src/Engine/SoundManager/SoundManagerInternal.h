@@ -142,8 +142,8 @@ enum KsPropertySupport
     KS_PROPERTY_SUPPORT_SET = 0x2,
 };
 
-// One playing sound. The destructor stops and releases the buffers and releases the source; it does not close
-// NotifyEvent.
+// One playing sound. The destructor stops and releases the buffers, gives up NotifyEvent (RetireNotifyEvent) and
+// releases the source.
 struct SoundInstance
 {
     SoundInstance() = default;

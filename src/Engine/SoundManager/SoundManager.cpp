@@ -143,12 +143,36 @@ namespace
     // and the notify thread (NotifyThreadProc). Only the client's thread adds and removes instances. It holds
     // s_InstanceLock while it does, and walks the list without the lock. The notify thread holds the lock for
     // every access. Both threads write NotifyEvent, always under the lock.
+    // s_RetiredEvents holds the events of removed instances until CloseRetiredEvents, also under the lock.
+    std::vector<HANDLE> s_RetiredEvents;
     SoundInstanceList s_Instances;
     // Wakes the notify thread after a change of the list. Auto-reset.
     HANDLE const s_MixerEvent = CreateEventA(nullptr, FALSE, FALSE, nullptr);
     HANDLE s_NotifyThread = nullptr;
     // The number of the current notify thread. A thread with another number ends.
     std::atomic<unsigned long> s_NotifyGeneration = 0;
+
+    // The notify thread can be waiting on the event, so the thread closes it before its next wait.
+    void RetireNotifyEvent(HANDLE& notifyEvent)
+    {
+        if (notifyEvent == nullptr)
+            return;
+        EnterCriticalSection(&s_InstanceLock);
+        s_RetiredEvents.push_back(notifyEvent);
+        notifyEvent = nullptr;
+        SetEvent(s_MixerEvent);
+        LeaveCriticalSection(&s_InstanceLock);
+    }
+
+    // Called by the notify thread between two waits, and by ShutdownDevice after the end of the thread.
+    void CloseRetiredEvents()
+    {
+        EnterCriticalSection(&s_InstanceLock);
+        for (const HANDLE retired : s_RetiredEvents)
+            CloseHandle(retired);
+        s_RetiredEvents.clear();
+        LeaveCriticalSection(&s_InstanceLock);
+    }
 
     bool s_AllowHwToSw = false;
     bool s_AllowSwToHw = false;
@@ -446,6 +470,7 @@ namespace
         {
             events.clear();
             EnterCriticalSection(&s_InstanceLock);
+            CloseRetiredEvents();
             for (const SoundInstance& instance : s_Instances)
             {
                 if (instance.NotifyEvent != nullptr)
@@ -532,6 +557,7 @@ SoundInstance::~SoundInstance()
         Buffer->Stop();
         Buffer->Release();
     }
+    RetireNotifyEvent(NotifyEvent);
     if (PlayKey != nullptr)
         PlayKey->Release();
 }
@@ -2394,11 +2420,7 @@ namespace
     // Gives the instance a new event that DirectSound sets at the loop end. The caller holds s_InstanceLock.
     bool ArmNotifyEvent(SoundInstance* instance)
     {
-        if (instance->NotifyEvent != nullptr)
-        {
-            CloseHandle(instance->NotifyEvent);
-            instance->NotifyEvent = nullptr;
-        }
+        RetireNotifyEvent(instance->NotifyEvent);
         instance->NotifyEvent = CreateEventA(nullptr, FALSE, FALSE, nullptr);
         if (instance->NotifyEvent == nullptr)
             return false;
@@ -2447,6 +2469,7 @@ Genresult DACOM_API CSoundManager::ShutdownDevice()
 {
     StopNotifyThread();
     StopAllInstances();
+    CloseRetiredEvents();
     // Shutdown drops the attached sources without releasing them.
     m_AttachedSources.clear();
     DestroyAllArchetypes();
