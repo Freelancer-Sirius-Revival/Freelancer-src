@@ -159,13 +159,13 @@ namespace
         setpoint.ExtractFromName(name);
         if (!setpoint.Valid)
             return CHARACTER_ROLE_NONE;
-        if (_stricmp(setpoint.Segment, "bartender") == 0)
+        if (_stricmp(setpoint.Segment.c_str(), "bartender") == 0)
             return CHARACTER_ROLE_BARTENDER;
-        if (_stricmp(setpoint.Segment, "trader") == 0)
+        if (_stricmp(setpoint.Segment.c_str(), "trader") == 0)
             return CHARACTER_ROLE_TRADER;
-        if (_stricmp(setpoint.Segment, "shipdealer") == 0)
+        if (_stricmp(setpoint.Segment.c_str(), "shipdealer") == 0)
             return CHARACTER_ROLE_SHIP_DEALER;
-        if (_stricmp(setpoint.Segment, "equipment") == 0)
+        if (_stricmp(setpoint.Segment.c_str(), "equipment") == 0)
             return CHARACTER_ROLE_EQUIPMENT_DEALER;
         return CHARACTER_ROLE_NONE;
     }
@@ -1209,7 +1209,7 @@ void PlacePlayerAtSetpoint(char const* setpointName)
     SetpointInfo const* found = nullptr;
     for (SetpointInfo const* const setpoint : room->Setpoints)
     {
-        if (_stricmp(setpoint->Name, setpointName) == 0)
+        if (_stricmp(setpoint->Name.c_str(), setpointName) == 0)
         {
             found = setpoint;
             break;

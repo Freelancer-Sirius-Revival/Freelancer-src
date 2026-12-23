@@ -526,7 +526,7 @@ RoomCameraInfo const* CRoomRuntime::FindRoomDataCamera(char const* cameraName)
     for (int index = 0; index < count; ++index)
     {
         RoomCameraInfo const* const info = cameras[index];
-        if (_stricmp(cameraName, info->Name) == 0)
+        if (_stricmp(cameraName, info->Name.c_str()) == 0)
             return info;
     }
     return nullptr;
@@ -816,7 +816,7 @@ CCharacterObject* CRoomRuntime::FindCharacterByName(char const* name)
             continue;
         SetpointProperties setpoint;
         setpoint.ExtractFromName(placement->Name);
-        if (setpoint.Valid && _stricmp(setpoint.Segment, name) == 0)
+        if (setpoint.Valid && _stricmp(setpoint.Segment.c_str(), name) == 0)
             return character;
     }
     return nullptr;

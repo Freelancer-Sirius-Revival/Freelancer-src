@@ -283,7 +283,7 @@ void RoomData::ReadSetScript(char const* relPath)
         if (!setpoint->Props.Valid)
             continue;
         CharPlaceInfo* const place = AppendRoomRecord(CharacterPlacements);
-        MallocStrcpy(const_cast<char**>(&place->Name), setpoint->Name);
+        MallocStrcpy(const_cast<char**>(&place->Name), setpoint->Name.c_str());
         place->Frame = setpoint->Frame;
         place->CharType = setpoint->Props.CharType;
         place->Posture = setpoint->Props.Posture;
@@ -415,7 +415,7 @@ void RoomData::Load()
 // Retail: 0x06275bb0
 void RoomData::SetupCamera()
 {
-    Camera.Clear();
+    Camera = RoomCameraInfo();
 
     if (CameraName == nullptr)
         return;
@@ -470,7 +470,7 @@ void RoomData::SetupCamera()
 
     for (RoomCameraInfo const* candidate : Cameras)
     {
-        if (CallDacomStricmp(CameraName, candidate->Name) == 0)
+        if (CallDacomStricmp(CameraName, candidate->Name.c_str()) == 0)
         {
             Camera = *candidate;
             return;
@@ -516,7 +516,7 @@ void RoomData::Clear()
     GlareLightWorldSpaceDir = true;
     GlareLightColor = {0.0f, 0.0f, 0.0f};
     CameraName = nullptr;
-    Camera.Clear();
+    Camera = RoomCameraInfo();
     Cameras.clear();
     Lights.clear();
     Props.clear();
@@ -539,7 +539,6 @@ void RoomData::Destroy()
     Music.Clear();
     Ambient.Clear();
     MallocStrfree(&CameraName);
-    Camera.Destroy();
     PurgeRoomRecords(Cameras);
     PurgeRoomRecords(Lights);
     PurgeRoomRecords(Props);
@@ -888,7 +887,7 @@ void RoomData::ReadPlayerShipPlacementBlock(INIReader* reader)
             if (setpoint != nullptr)
             {
                 if (place->Nickname == nullptr)
-                    MallocStrcpy(const_cast<char**>(&place->Nickname), setpoint->Name);
+                    MallocStrcpy(const_cast<char**>(&place->Nickname), setpoint->Name.c_str());
                 place->Frame = setpoint->Frame;
             }
         }
@@ -921,7 +920,7 @@ void RoomData::ReadForSaleShipPlacementBlock(INIReader* reader)
             if (setpoint != nullptr)
             {
                 if (place->Nickname == nullptr)
-                    MallocStrcpy(const_cast<char**>(&place->Nickname), setpoint->Name);
+                    MallocStrcpy(const_cast<char**>(&place->Nickname), setpoint->Name.c_str());
                 place->Frame = setpoint->Frame;
             }
         }
@@ -1040,7 +1039,7 @@ void RoomData::AddSetScriptCamera(Csys const& frame, char const* name,
                                   ThornCameraProperties const* camProps)
 {
     RoomCameraInfo* const info = AppendRoomRecord(Cameras);
-    MallocStrcpy(const_cast<char**>(&info->Name), name);
+    info->Name = name;
     info->Frame = frame;
     info->Fov = camProps->Fovh;
     info->NearPlane = camProps->NearPlane;
@@ -1051,7 +1050,7 @@ void RoomData::AddSetScriptCamera(Csys const& frame, char const* name,
 void RoomData::AddSetScriptSetpoint(Csys const& frame, char const* name)
 {
     SetpointInfo* const setpoint = AppendRoomRecord(Setpoints);
-    MallocStrcpy(const_cast<char**>(&setpoint->Name), name);
+    setpoint->Name = name;
     setpoint->Frame = frame;
     setpoint->Props.ExtractFromName(name);
 }
@@ -1059,7 +1058,7 @@ void RoomData::AddSetScriptSetpoint(Csys const& frame, char const* name)
 // Retail: 0x06275f30
 void RoomData::UnsetupCamera()
 {
-    Camera.Destroy();
+    Camera = RoomCameraInfo();
 }
 
 // Retail: 0x06275fa0
@@ -1068,7 +1067,7 @@ RoomCameraInfo const* RoomData::FindCamera(char const* name, char const* scriptN
     RoomCameraInfo const* found = nullptr;
     for (RoomCameraInfo* camera : Cameras)
     {
-        if (CallDacomStricmp(name, camera->Name) == 0)
+        if (CallDacomStricmp(name, camera->Name.c_str()) == 0)
             found = camera;
     }
     if (found == nullptr)
@@ -1089,7 +1088,7 @@ RoomCameraInfo const* RoomData::FindCameraGeneric(char const* pattern, char cons
     for (RoomCameraInfo* camera : Cameras)
     {
         char candidate[0x400];
-        MakeSetpointNameGeneric(camera->Name, candidate);
+        MakeSetpointNameGeneric(camera->Name.c_str(), candidate);
         if (CallDacomStricmp(generic, candidate) == 0)
             found = camera;
     }
@@ -1107,7 +1106,7 @@ SetpointInfo const* RoomData::FindSetpoint(char const* name, char const* scriptN
     SetpointInfo const* found = nullptr;
     for (SetpointInfo* setpoint : Setpoints)
     {
-        if (CallDacomStricmp(name, setpoint->Name) == 0)
+        if (CallDacomStricmp(name, setpoint->Name.c_str()) == 0)
             found = setpoint;
     }
     if (found == nullptr)
@@ -1128,7 +1127,7 @@ SetpointInfo const* RoomData::FindSetpointGeneric(char const* pattern, char cons
     for (SetpointInfo* setpoint : Setpoints)
     {
         char candidate[0x400];
-        MakeSetpointNameGeneric(setpoint->Name, candidate);
+        MakeSetpointNameGeneric(setpoint->Name.c_str(), candidate);
         if (CallDacomStricmp(generic, candidate) == 0)
             found = setpoint;
     }
@@ -1161,7 +1160,7 @@ SetpointInfo const* RoomData::ApplySetpoint(char const* name, char** outName,
     if (setpoint == nullptr)
         return nullptr;
     if (outName != nullptr && *outName == nullptr)
-        MallocStrcpy(outName, setpoint->Name);
+        MallocStrcpy(outName, setpoint->Name.c_str());
     *outFrame = setpoint->Frame;
     return setpoint;
 }

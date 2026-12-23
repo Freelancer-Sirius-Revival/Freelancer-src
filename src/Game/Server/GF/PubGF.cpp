@@ -282,7 +282,7 @@ SERVER_API bool __cdecl GetCharacterPlacementProperties(unsigned int locationID,
     CharPlaceInfo* placement = room->CharacterPlacements[index];
     if (!placement->Name) return false;
     outProps->ExtractFromName(placement->Name);
-    return outProps->Valid != 0;
+    return outProps->Valid;
 }
 
 // Retail: 0x06d18300

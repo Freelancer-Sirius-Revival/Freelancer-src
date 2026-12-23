@@ -15,6 +15,7 @@
 #include "BaseProperties.h"
 
 #include <list>
+#include <string>
 #include <vector>
 
 class INIReader;
@@ -44,57 +45,35 @@ enum SetpointPosture : int
 // for example "zs/pc/Segment/00/Name/stand".
 struct COMMON_API SetpointProperties
 {
-    SetpointProperties();
-    ~SetpointProperties();
-    SetpointProperties(SetpointProperties const& other);
-    SetpointProperties& operator=(SetpointProperties const& other);
-
-    void Clear();  // retail: clear
-    void Destroy();  // retail: destroy
     // Sets NameBuffer, in upper case. It does not set Segment.
     void SetSegment(char const* segment);  // retail: set_segment
     void ExtractFromName(char const* name);  // retail: extract_from_name
     char const* CombineToName() const;  // retail: combine_to_name
 
-    unsigned char Valid;       // 1 if the name follows the convention
-    unsigned char ZoneScript;  // 1 for "zs" (zone or solar), 0 for "zg" (zone group)
-    int CharType;               // SetpointCharType
-    char const* Segment;        // owned, null without a valid name
-    int Zone;                   // -1 if not set
-    char NameBuffer[16];        // the name part in upper case, at most 15 characters
-    int Posture;                // SetpointPosture
+    bool Valid = false;                     // the name follows the convention
+    unsigned char ZoneScript = 0;           // 1 for "zs" (zone or solar), 0 for "zg" (zone group)
+    int CharType = SETPOINT_CHAR_NONE;      // SetpointCharType
+    std::string Segment;                    // empty without a valid name
+    int Zone = -1;                          // -1 if not set
+    char NameBuffer[16] = "";               // the name part in upper case, at most 15 characters
+    int Posture = SETPOINT_POSTURE_UNSET;   // SetpointPosture
 };
 
 // A camera of the set script, or the one that [Camera] names.
 struct COMMON_API RoomCameraInfo
 {
-    RoomCameraInfo();
-    // The implicit copy constructor shares Name; operator= copies it.
-    ~RoomCameraInfo();
-    RoomCameraInfo& operator=(RoomCameraInfo const& other);
-
-    void Clear();  // retail: clear
-    void Destroy();  // retail: destroy
-
-    char const* Name;
-    Csys Frame;
-    float Fov;
-    float NearPlane;
-    float FarPlane;
+    std::string Name;
+    Csys Frame = CsysIdentity();
+    float Fov = 35.0f;
+    float NearPlane = 0.25f;
+    float FarPlane = 1000000.0f;
 };
 
 // A named position in a room, from a marker or a camera of the set script.
 struct COMMON_API SetpointInfo
 {
-    SetpointInfo();
-    ~SetpointInfo();
-    SetpointInfo& operator=(SetpointInfo const& other) = delete;
-
-    void Clear();  // retail: clear
-    void Destroy();  // retail: destroy
-
-    char const* Name;
-    Csys Frame;
+    std::string Name;
+    Csys Frame = CsysIdentity();
     SetpointProperties Props;
 };
 

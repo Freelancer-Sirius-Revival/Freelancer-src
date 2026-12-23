@@ -111,7 +111,7 @@ void FlashLightSetInfo::Fixup(CHardpointSummary const* hpSum, RoomData const* ro
         SetpointInfo const* found = nullptr;
         for (SetpointInfo* setpoint : room->Setpoints)
         {
-            if (CallDacomStricmp(setpointName, setpoint->Name) == 0)
+            if (CallDacomStricmp(setpointName, setpoint->Name.c_str()) == 0)
                 found = setpoint;
         }
 
