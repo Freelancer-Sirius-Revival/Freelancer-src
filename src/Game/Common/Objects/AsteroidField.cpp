@@ -394,7 +394,6 @@ namespace
 AsteroidField::AsteroidField()
     : m_RefCount(0)
     , m_Zone(nullptr)
-    , m_Changes(nullptr)
     , m_ExclusionMgr(nullptr)
     , m_SystemID(0)
     , m_CubeSize(250)
@@ -456,20 +455,14 @@ namespace
 // Retail: 0x062a3270
 unsigned long AsteroidField::CreateCubeID(Vector const& pos)
 {
-    // The nudge of 0.1 is for positions exactly on a boundary. It does not round to the nearest
-    // cube.
-    int const halfSize = (int)(long long)(((double)m_CubeSize + 1.0) * 0.5);
-
-    Vector snapped;
-    snapped.x = (float)ClosestCubeCoord(TruncWithEpsilon(pos.x), m_CubeSize, halfSize);
-    snapped.y = (float)ClosestCubeCoord(TruncWithEpsilon(pos.y), m_CubeSize, halfSize);
-    snapped.z = (float)ClosestCubeCoord(TruncWithEpsilon(pos.z), m_CubeSize, halfSize);
-    return ComputeCubeID(snapped);
+    return ComputeCubeID(ClosestCubePos(pos));
 }
 
 // Retail: 0x062a5ee0
 Vector AsteroidField::ClosestCubePos(Vector const& pos)
 {
+    // The nudge of 0.1 is for positions exactly on a boundary. It does not round to the nearest
+    // cube.
     int const halfSize = (int)(long long)(((double)m_CubeSize + 1.0) * 0.5);
 
     Vector snapped;
@@ -598,34 +591,17 @@ void AsteroidField::FlushChanges()
             ++it;
         }
     }
-    delete m_Changes;
-    m_Changes = nullptr;
+    m_Changes.clear();
 }
 
-// The field owns the list until FlushChanges.
+// The list stays as it is until FlushChanges.
 // Retail: 0x062a5300
-AsteroidMarker* AsteroidField::GetChanges()
+std::vector<AsteroidMarker> const& AsteroidField::GetChanges()
 {
-    if (m_Changes != nullptr)
-        return m_Changes;
-
-    AsteroidMarker* tail = nullptr;
-    for (auto& [cubeID, cube] : m_Cubes)
+    if (m_Changes.empty())
     {
-        AsteroidMarker* cubeChanges = cube.GetChanges();
-        if (cubeChanges == nullptr)
-            continue;
-        if (m_Changes == nullptr)
-        {
-            m_Changes = cubeChanges;
-            tail = cubeChanges;
-        }
-        else
-        {
-            while (tail->Next != nullptr)
-                tail = tail->Next;
-            tail->Next = cubeChanges;
-        }
+        for (auto const& [cubeID, cube] : m_Cubes)
+            cube.AppendChanges(m_Changes);
     }
     return m_Changes;
 }
