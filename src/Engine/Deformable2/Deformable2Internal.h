@@ -19,6 +19,7 @@
 #include "RendComp/RendComp.h"
 #include "Shading/Shading.h"
 #include <cstddef>
+#include <list>
 #include <vector>
 
 // The component answers to these names and to the ones with a version.
@@ -413,6 +414,7 @@ enum IkNodeKind : unsigned char
     IK_NODE_AIM = 1,
 };
 
+// A running animation or aim of a character. The address of an aim is its handle for StopAim.
 struct IkListNode
 {
     IkNodeKind Kind;
@@ -423,10 +425,6 @@ struct IkListNode
     };
 
     int Handle() const { return Kind == IK_NODE_ANIMATION ? (int)PlaybackID : (int)(ptrdiff_t)Event; }
-
-    float StartHeight;
-    IkListNode* Prev;
-    IkListNode* Next;
 };
 
 IkListNode* const INVALID_AIM_NODE = reinterpret_cast<IkListNode*>((ptrdiff_t)-1);
@@ -611,17 +609,14 @@ private:
     void DestroyUnattachedBones();
     void DestroyLoadedParts();
 
-    void UnlinkListNode(IkListNode* node);
-    void LinkListNode(IkListNode* node);
-    void DeleteListNode(IkListNode* node);
+    // Null when no running animation has the channel.
+    const IkListNode* FindAnimationOfChannel(unsigned long channelKey) const;
 
     CBoneRuntime& RootBone() const { return m_Parts[0].LOD->GetBoneSlots()[0]; }
 
     int m_PartCount;
     DeformPart* m_Parts;
-    IkListNode* m_ListHead;
-    IkListNode* m_ListTail;
-    int m_ListCount;
+    std::list<IkListNode> m_Nodes; // in the order of the starts
     IChannelSink* m_ForwardSink;
     void* m_DefaultSinkContext;   // for a Play without one
     float m_BaseHeight;

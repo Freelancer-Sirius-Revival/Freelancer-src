@@ -113,9 +113,6 @@ namespace
 CDeformInstance::CDeformInstance()
     : m_PartCount(0),
       m_Parts(nullptr),
-      m_ListHead(nullptr),
-      m_ListTail(nullptr),
-      m_ListCount(0),
       m_ForwardSink(nullptr),
       m_DefaultSinkContext(nullptr),
       m_BaseHeight(0.0f),
@@ -413,49 +410,25 @@ void CDeformInstance::DestroyUnattachedBones()
     }
 }
 
-void CDeformInstance::UnlinkListNode(IkListNode* node)
-{
-    if (node->Prev == nullptr)
-        m_ListHead = node->Next;
-    else
-        node->Prev->Next = node->Next;
-    if (node->Next == nullptr)
-        m_ListTail = node->Prev;
-    else
-        node->Next->Prev = node->Prev;
-    m_ListCount -= 1;
-}
-
 namespace
 {
-    void DestroyNodePayload(IkListNode* node)
+    void DestroyNodePayload(IkListNode& node)
     {
-        if (node->Kind != IK_NODE_ANIMATION)
+        if (node.Kind != IK_NODE_ANIMATION)
         {
-            delete node->Event;
-            node->Event = nullptr;
+            delete node.Event;
+            node.Event = nullptr;
             return;
         }
-        g_Animation->DestroyScript(node->PlaybackID);
-        node->PlaybackID = NO_IK_PLAYBACK;
+        g_Animation->DestroyScript(node.PlaybackID);
+        node.PlaybackID = NO_IK_PLAYBACK;
     }
 } // namespace
 
 // Retail: 0x065f3ed0
 void CDeformInstance::Teardown()
 {
-    IkListNode* node = m_ListHead;
-    while (node != nullptr)
-    {
-        DestroyNodePayload(node);
-        node = node->Next;
-    }
-    while (m_ListCount != 0)
-    {
-        IkListNode* head = m_ListHead;
-        UnlinkListNode(head);
-        delete head;
-    }
+    DestroyAllList();
 
     if (m_Parts != nullptr)
     {
@@ -532,19 +505,6 @@ void CDeformInstance::DrawParts(void* /*lodIDs*/, ICamera* camera, int* outLOD, 
         *outLOD = SPHERE_STRADDLING;
 }
 
-
-void CDeformInstance::LinkListNode(IkListNode* node)
-{
-    IkListNode* oldTail = m_ListTail;
-    m_ListTail = node;
-    if (oldTail == nullptr)
-        m_ListHead = node;
-    else
-        oldTail->Next = node;
-    node->Prev = oldTail;
-    node->Next = nullptr;
-    m_ListCount += 1;
-}
 
 // Helpers local to this file.
 namespace
@@ -632,11 +592,10 @@ int CDeformInstance::PlayAnim(void* animScript, const char* animName, float star
         return -1;
     }
 
-    IkListNode* node = new IkListNode;
-    node->Kind = IK_NODE_ANIMATION;
-    LinkListNode(node);
-    node->PlaybackID = handle;
-    node->StartHeight = y;
+    IkListNode node;
+    node.Kind = IK_NODE_ANIMATION;
+    node.PlaybackID = handle;
+    m_Nodes.push_back(node);
     return handle;
 }
 
@@ -763,40 +722,26 @@ int CDeformInstance::PlayAnimChain(void* animScript, const char* animName, void*
     return playHandle;
 }
 
-// Helpers local to this file.
-void CDeformInstance::DeleteListNode(IkListNode* node)
-{
-    DestroyNodePayload(node);
-    UnlinkListNode(node);
-    delete node;
-}
-
 // Retail: 0x065f4c80
 void CDeformInstance::DestroyAllList()
 {
-    IkListNode* node = m_ListHead;
-    while (node != nullptr)
+    while (!m_Nodes.empty())
     {
-        IkListNode* next = node->Next;
-        DeleteListNode(node);
-        node = next;
+        DestroyNodePayload(m_Nodes.front());
+        m_Nodes.pop_front();
     }
 }
 
 // Retail: 0x065f4d30
 void CDeformInstance::DestroyListByHandle(int handle)
 {
-    IkListNode* node = m_ListHead;
-    while (node != nullptr)
+    for (std::list<IkListNode>::iterator it = m_Nodes.begin(); it != m_Nodes.end(); ++it)
     {
-        IkListNode* next = node->Next;
-        const int stored = node->Handle();
-        if (stored == handle)
-        {
-            DeleteListNode(node);
-            return;
-        }
-        node = next;
+        if (it->Handle() != handle)
+            continue;
+        DestroyNodePayload(*it);
+        m_Nodes.erase(it);
+        return;
     }
 }
 
@@ -804,26 +749,32 @@ void CDeformInstance::DestroyListByHandle(int handle)
 // Retail: 0x065f4de0
 void CDeformInstance::SweepExpiredList()
 {
-    IkListNode* node = m_ListHead;
-    while (node != nullptr)
+    std::list<IkListNode>::iterator it = m_Nodes.begin();
+    while (it != m_Nodes.end())
     {
-        IkListNode* next = node->Next;
-        bool drop = false;
-        if (node->Kind != IK_NODE_ANIMATION)
+        const bool ended = it->Kind == IK_NODE_ANIMATION ? g_Animation->FilterObjects(it->PlaybackID)
+                                                         : it->Event->HasLeftMixer();
+        if (ended)
         {
-            if (node->Event->HasLeftMixer())
-                drop = true;
+            DestroyNodePayload(*it);
+            it = m_Nodes.erase(it);
         }
-        else if (g_Animation->FilterObjects(node->PlaybackID))
-            drop = true;
-        if (drop)
-            DeleteListNode(node);
-        node = next;
+        else
+            ++it;
     }
-    if (m_ListCount == 0)
-    {
+    if (m_Nodes.empty())
         m_RootHeightOffset = RootBone().LocalTransform.translation.y - m_BaseHeight;
+}
+
+const IkListNode* CDeformInstance::FindAnimationOfChannel(unsigned long channelKey) const
+{
+    for (const IkListNode& node : m_Nodes)
+    {
+        if (node.Kind == IK_NODE_ANIMATION &&
+            g_Animation->HasObject(node.PlaybackID, AsOpaqueDword(channelKey)))
+            return &node;
     }
+    return nullptr;
 }
 
 // The keys get the name of the animation instead of the channel; 0 when it is not known.
@@ -834,20 +785,9 @@ void DACOM_API CDeformInstance::OnKeys(unsigned long channelKey, void* context,
     if (m_ForwardSink == nullptr)
         return;
     unsigned long cookie = 0;
-    IkListNode* node = m_ListHead;
-    while (node != nullptr)
-    {
-        if (node->Kind == IK_NODE_ANIMATION)
-        {
-            const unsigned long handle = node->PlaybackID;
-            if (g_Animation->HasObject(handle, AsOpaqueDword(channelKey)))
-            {
-                g_Animation->GetFirstInstanceField(handle, &cookie);
-                break;
-            }
-        }
-        node = node->Next;
-    }
+    const IkListNode* const node = FindAnimationOfChannel(channelKey);
+    if (node != nullptr)
+        g_Animation->GetFirstInstanceField(node->PlaybackID, &cookie);
     m_ForwardSink->OnKeys(cookie, context, batch);
 }
 
@@ -863,27 +803,13 @@ void DACOM_API CDeformInstance::OnOpaqueNotification(void* argumentA, void* argu
 // Retail: 0x065f52b0
 void DACOM_API CDeformInstance::OnLoop(unsigned long channelKey, Transform* xform, void* context)
 {
-    int handle = -1;
-    IkListNode* node = m_ListHead;
-    while (node != nullptr)
-    {
-        if (node->Kind == IK_NODE_ANIMATION)
-        {
-            const unsigned long stored = node->PlaybackID;
-            if (g_Animation->HasObject(stored, AsOpaqueDword(channelKey)))
-            {
-                handle = (int)stored;
-                break;
-            }
-        }
-        node = node->Next;
-    }
+    const IkListNode* const node = FindAnimationOfChannel(channelKey);
     if (node == nullptr)
         return;
 
     float rootHeight = 0.0f;
     float height = 0.0f;
-    if (g_Animation->GetPlaybackRootHeight((unsigned long)handle, &rootHeight))
+    if (g_Animation->GetPlaybackRootHeight(node->PlaybackID, &rootHeight))
         height = rootHeight + m_BaseHeight;
     else
         height = m_RootHeightOffset + m_BaseHeight;
@@ -976,14 +902,10 @@ IkListNode* CDeformInstance::AllocAimEvent(const DeformAimDesc* aim, float blend
     if (!CollectJointChain(*aim, &jointIDs, &sphereAxis))
         return INVALID_AIM_NODE;
 
-    IkListNode* node = new IkListNode;
-    std::memset(node, 0, sizeof(IkListNode));
-    node->Kind = IK_NODE_ANIMATION;
-    node->PlaybackID = NO_IK_PLAYBACK;
-    LinkListNode(node);
-    node->Kind = IK_NODE_AIM;
-
     CIkEvent* event = new CIkEvent(*aim, sphereAxis);
+    m_Nodes.emplace_back();
+    IkListNode* node = &m_Nodes.back();
+    node->Kind = IK_NODE_AIM;
     node->Event = event;
     if (!event->SetJoints(*aim, jointIDs))
     {
@@ -1090,35 +1012,32 @@ void CDeformInstance::SetPosePosition(const Vector& pos)
     SweepExpiredList();
     Vector vec = pos;
     bool foundAnimation = false;
-    IkListNode* node = m_ListHead;
-    while (node != nullptr)
+    for (const IkListNode& node : m_Nodes)
     {
-        if (node->Kind == IK_NODE_ANIMATION)
+        if (node.Kind != IK_NODE_ANIMATION)
+            continue;
+        const unsigned long handle = node.PlaybackID;
+        float rootHeight;
+        Vector sampledPos;
+        Vector mappedPos;
+        sampledPos = {0.0f, 0.0f, 0.0f};
+        mappedPos = {0.0f, 0.0f, 0.0f};
+        double sum = 0.0;
+        if (g_Animation->GetPlaybackRootHeight(handle, &rootHeight))
         {
-            const unsigned long handle = node->PlaybackID;
-            float rootHeight;
-            Vector sampledPos;
-            Vector mappedPos;
-            sampledPos = {0.0f, 0.0f, 0.0f};
-            mappedPos = {0.0f, 0.0f, 0.0f};
-            double sum = 0.0;
-            if (g_Animation->GetPlaybackRootHeight(handle, &rootHeight))
-            {
-                g_Animation->TouchMapped(handle, &mappedPos, &sampledPos);
-                sum = (double)rootHeight + (double)sampledPos.y;
-            }
-            else
-                sum = (double)m_RootHeightOffset + 0.0;
-            const float y = (float)(sum + (double)m_BaseHeight);
-            vec.y = y;
-            Vector overlayPos;
-            overlayPos.x = pos.x;
-            overlayPos.y = y;
-            overlayPos.z = pos.z;
-            g_Animation->SetOverlayPos(handle, &overlayPos);
-            foundAnimation = true;
+            g_Animation->TouchMapped(handle, &mappedPos, &sampledPos);
+            sum = (double)rootHeight + (double)sampledPos.y;
         }
-        node = node->Next;
+        else
+            sum = (double)m_RootHeightOffset + 0.0;
+        const float y = (float)(sum + (double)m_BaseHeight);
+        vec.y = y;
+        Vector overlayPos;
+        overlayPos.x = pos.x;
+        overlayPos.y = y;
+        overlayPos.z = pos.z;
+        g_Animation->SetOverlayPos(handle, &overlayPos);
+        foundAnimation = true;
     }
     if (!foundAnimation)
         vec.y = m_RootHeightOffset + m_BaseHeight;
@@ -1127,12 +1046,10 @@ void CDeformInstance::SetPosePosition(const Vector& pos)
 
 void CDeformInstance::SetPoseOrientation(const Matrix& orientation)
 {
-    IkListNode* node = m_ListHead;
-    while (node != nullptr)
+    for (const IkListNode& node : m_Nodes)
     {
-        if (node->Kind == IK_NODE_ANIMATION)
-            g_Animation->SetOverlayExtra(node->PlaybackID, &orientation);
-        node = node->Next;
+        if (node.Kind == IK_NODE_ANIMATION)
+            g_Animation->SetOverlayExtra(node.PlaybackID, &orientation);
     }
     g_Engine->SetInstanceOrientation(RootBoneInstance(), &orientation);
 }
@@ -1141,62 +1058,53 @@ void CDeformInstance::SetHeight(float height)
 {
     m_BaseHeight = height;
     SweepExpiredList();
-    IkListNode* node = m_ListHead;
-    while (node != nullptr)
+    for (const IkListNode& node : m_Nodes)
     {
-        if (node->Kind == IK_NODE_ANIMATION)
+        if (node.Kind != IK_NODE_ANIMATION)
+            continue;
+        const unsigned long handle = node.PlaybackID;
+        float rootHeight = 0.0f;
+        float base = 0.0f;
+        float sampledY = 0.0f;
+        float currentY = 0.0f;
+        if (g_Animation->GetPlaybackRootHeight(handle, &rootHeight))
         {
-            const unsigned long handle = node->PlaybackID;
-            float rootHeight = 0.0f;
-            float base = 0.0f;
-            float sampledY = 0.0f;
-            float currentY = 0.0f;
-            if (g_Animation->GetPlaybackRootHeight(handle, &rootHeight))
-            {
-                Vector mappedPos;
-                Vector sampledPos;
-                mappedPos = {0.0f, 0.0f, 0.0f};
-                sampledPos = {0.0f, 0.0f, 0.0f};
-                g_Animation->TouchMapped(handle, &mappedPos, &sampledPos);
-                base = rootHeight;
-                sampledY = sampledPos.y;
-                currentY = mappedPos.y;
-            }
-            else
-            {
-                base = m_RootHeightOffset;
-                sampledY = 0.0f;
-                currentY = RootBone().LocalTransform.translation.y;
-            }
-            const double delta = (((double)base + (double)sampledY) +
-                                  (double)m_BaseHeight) -
-                                 (double)currentY;
-            if (std::fabs(delta) > FLT_EPSILON)
-            {
-                Vector vec = {0.0f, (float)delta, 0.0f};
-                g_Animation->AddOverlayPos(handle, &vec);
-            }
+            Vector mappedPos;
+            Vector sampledPos;
+            mappedPos = {0.0f, 0.0f, 0.0f};
+            sampledPos = {0.0f, 0.0f, 0.0f};
+            g_Animation->TouchMapped(handle, &mappedPos, &sampledPos);
+            base = rootHeight;
+            sampledY = sampledPos.y;
+            currentY = mappedPos.y;
         }
-        node = node->Next;
+        else
+        {
+            base = m_RootHeightOffset;
+            sampledY = 0.0f;
+            currentY = RootBone().LocalTransform.translation.y;
+        }
+        const double delta = (((double)base + (double)sampledY) +
+                              (double)m_BaseHeight) -
+                             (double)currentY;
+        if (std::fabs(delta) > FLT_EPSILON)
+        {
+            Vector vec = {0.0f, (float)delta, 0.0f};
+            g_Animation->AddOverlayPos(handle, &vec);
+        }
     }
 }
 
 int CDeformInstance::CountList()
 {
     SweepExpiredList();
-    return m_ListCount;
+    return (int)m_Nodes.size();
 }
 
 void CDeformInstance::CopyList(int* out) const
 {
-    IkListNode* node = m_ListHead;
-    int* cursor = out;
-    while (node != nullptr)
-    {
-        *cursor = node->Handle();
-        cursor += 1;
-        node = node->Next;
-    }
+    for (const IkListNode& node : m_Nodes)
+        *out++ = node.Handle();
 }
 
 // The LOD is the smallest one of all parts.
