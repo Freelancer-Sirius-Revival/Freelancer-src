@@ -928,7 +928,7 @@ void CSystemInfo::UpdateNpcShipLives(float deltaTime)
     {
         CContentNpcShip* ship = static_cast<CContentNpcShip*>(object);
 
-        if (ship->GetFormationSlot() != 0 && ship->GetFormationID() != NO_FORMATION_ID)
+        if (ship->IsFormationWingman())
         {
             RefillNpcLife(ship);
             continue;

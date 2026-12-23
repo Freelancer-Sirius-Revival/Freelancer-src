@@ -67,8 +67,7 @@ CContentShipBase* __cdecl FindFormationLeader(unsigned int formationID)
         for (CContentSpaceObj* object : objects)
         {
             CContentShipBase* ship = static_cast<CContentShipBase*>(object);
-            if (ship->GetFormationID() == formationID &&
-                (ship->GetFormationSlot() == 0 || ship->GetFormationID() == NO_FORMATION_ID))
+            if (ship->GetFormationID() == formationID && !ship->IsFormationWingman())
                 return ship;
         }
 
@@ -77,7 +76,7 @@ CContentShipBase* __cdecl FindFormationLeader(unsigned int formationID)
         {
             CContentShipBase* ship = player->GetShipObject();
             if (ship != nullptr && ship->GetFormationID() == formationID &&
-                (ship->GetFormationSlot() == 0 || ship->GetFormationID() == NO_FORMATION_ID))
+                !ship->IsFormationWingman())
                 return ship;
         }
     }
@@ -97,7 +96,7 @@ void __cdecl ResetFormationState(CContentShipBase* ship)
     }
 
     pub::AI::CSetPersonalityParams params;
-    if (formationID != NO_FORMATION_ID && ship->GetFormationSlot() != 0 && ship->GetFormationID() != NO_FORMATION_ID)
+    if (ship->IsFormationWingman())
     {
         CContentShipBase* leader = FindFormationLeader(formationID);
         if (leader == nullptr)
@@ -293,7 +292,7 @@ FormationRtype __cdecl HandleFormationRequest(unsigned int const* shipID,
         std::vector<CContentShipBase*> members;
         CollectFormationMembers(&members, leaderFormation);
         CContentShipBase* const first = *members.data();
-        if (first->GetFormationSlot() != 0 && first->GetFormationID() != NO_FORMATION_ID)
+        if (first->IsFormationWingman())
             return FORMATION_RTYPE_REFUSED;
 
         CContentPlayerState* const player = FindContentPlayerStateByShip(shipID);

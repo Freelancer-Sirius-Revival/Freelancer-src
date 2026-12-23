@@ -254,7 +254,7 @@ void CMissionObject::SnapshotEncounterShip(CContentNpcShip* npc)
             record.Choices.push_back(choice);
         }
         record.Names.push_back(npc->Nickname);
-        if (npc->GetFormationSlot() != 0 && npc->GetFormationID() != NO_FORMATION_ID)
+        if (npc->IsFormationWingman())
             continue;
         ReadPlacement(npc, &record.Placement);
         record.Priority = npc->GetPriority();
@@ -274,7 +274,7 @@ void CMissionObject::SnapshotEncounterShip(CContentNpcShip* npc)
         record.Choices.push_back(choice);
     }
     record.Names.push_back(npc->Nickname);
-    if (npc->GetFormationSlot() == 0 || npc->GetFormationID() == NO_FORMATION_ID)
+    if (!npc->IsFormationWingman())
     {
         ReadPlacement(npc, &record.Placement);
         SaveEncounterOrders(record, npc);
@@ -300,7 +300,7 @@ void CMissionObject::SnapshotFormation(FormationNpcs const& formationNpcs, unsig
             continue;
         ship->Priority = npc->GetPriority();
         ship->HitPoints = ReadHitPoints(npc);
-        if (npc->GetFormationSlot() != 0 && npc->GetFormationID() != NO_FORMATION_ID)
+        if (npc->IsFormationWingman())
         {
             ships.push_back(*ship);
             continue;

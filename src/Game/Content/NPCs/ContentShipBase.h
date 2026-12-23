@@ -91,6 +91,8 @@ public:
     unsigned int GetFormationSlot() const { return m_FormationSlot; }
     Formation* GetFormation() const { return m_Formation; }
     unsigned int GetFormationID() const { return m_FormationID; }
+    // In a formation, and not its leader.
+    bool IsFormationWingman() const { return m_FormationSlot != 0 && m_FormationID != NO_FORMATION_ID; }
     MissionDirectiveList const& GetDirectives() const { return m_Directives; }
     unsigned int GetControllerID() const { return m_ControllerID; }
 

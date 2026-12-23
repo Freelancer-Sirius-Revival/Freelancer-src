@@ -485,7 +485,7 @@ void CGcsDockHailHandler::HandleMessage(pub::Controller::Message messageID, void
     if (object == nullptr)
         return;
     CContentNpcShip* const ship = static_cast<CContentNpcShip*>(object);
-    if (ship->GetFormationSlot() != 0 && ship->GetFormationID() != NO_FORMATION_ID)
+    if (ship->IsFormationWingman())
         return;
     if (!ship->IsSpacePopShip())
         return;
@@ -922,7 +922,7 @@ void CGcsFidgetHandler::HandleMessage(pub::Controller::Message messageID, void c
             if (!static_cast<CContentNpcShip*>(object)->IsSpacePopShip())
                 continue;
             CContentShipBase* const candidate = static_cast<CContentShipBase*>(object);
-            if (candidate->GetFormationSlot() != 0 && candidate->GetFormationID() != NO_FORMATION_ID)
+            if (candidate->IsFormationWingman())
                 continue;
             if (candidate->IsInCombat())
                 continue;

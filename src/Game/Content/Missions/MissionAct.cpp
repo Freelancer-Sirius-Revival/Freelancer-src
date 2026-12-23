@@ -2616,8 +2616,7 @@ float CMissionScript::SetObjectVibe(unsigned int objA, unsigned int objB, float 
 {
     float const result = SetObjectAttitude(objA, objB, lo, hi);
     CContentNpcShip* const npc = FindNpcByID(&objA);
-    if (npc != nullptr &&
-        (npc->GetFormationSlot() == 0 || npc->GetFormationID() == NO_FORMATION_ID))
+    if (npc != nullptr && !npc->IsFormationWingman())
     {
         std::vector<CContentShipBase*> members;
         CollectFormationMembers(&members, npc->GetFormationID());

@@ -72,8 +72,9 @@ void __cdecl MakeNumberNames(int number, char const* suffix, std::vector<FixedSt
 // The voice line of a flee reason.
 FixedString<0x40> __cdecl MakeFleeReasonName(pub::AI::CContentCallback::FleeReason reason,
                                              unsigned int voiceID);
-// In combat, formation leaders with such an id give orders.
-bool __cdecl IsSpaceObjIDMultipleOf5(CContentSpaceObj* object);
+// True for the formation leaders that give orders in combat, one in five by the id. The wingmen of
+// such a leader say nothing on their own.
+bool __cdecl GivesFormationOrders(CContentSpaceObj* leader);
 // "To dock", "to moor" or "to land", by the terminal type. Empty for any other type.
 FixedString<0x40> __cdecl MakeDockApproachName(TerminalType dockType, char const* suffix);
 

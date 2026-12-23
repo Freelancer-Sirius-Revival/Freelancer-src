@@ -388,9 +388,10 @@ FixedString<0x40> __cdecl MakeFleeReasonName(pub::AI::CContentCallback::FleeReas
 }
 
 // Retail: 0x06eeb900
-bool __cdecl IsSpaceObjIDMultipleOf5(CContentSpaceObj* object)
+bool __cdecl GivesFormationOrders(CContentSpaceObj* leader)
 {
-    return object->SpaceObjID % GCS_ORDERING_LEADER_ID_DIVISOR == 0;
+    constexpr unsigned int ORDERING_LEADER_ID_DIVISOR = 5;
+    return leader->SpaceObjID % ORDERING_LEADER_ID_DIVISOR == 0;
 }
 
 CGcsLine::CGcsLine(CSystemInfo* system, unsigned int speaker, unsigned int listener)

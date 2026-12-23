@@ -11,10 +11,6 @@
 
 class CContentGuide;
 
-// A formation leader whose space object id is a multiple of this gives orders in combat; its
-// wingmen say nothing on their own.
-constexpr unsigned int GCS_ORDERING_LEADER_ID_DIVISOR = 5;
-
 // Null for a ship without a guide. The ship owns it.
 CContentGuide* GetShipGuide(CContentSpaceObj* ship);
 

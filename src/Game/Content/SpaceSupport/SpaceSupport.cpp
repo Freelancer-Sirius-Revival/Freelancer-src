@@ -214,7 +214,7 @@ namespace
     {
         if (ship == nullptr)
             return false;
-        if (ship->GetFormationSlot() != 0 && ship->GetFormationID() != NO_FORMATION_ID)
+        if (ship->IsFormationWingman())
             return false;
 
         std::vector<CContentShipBase*> members;
@@ -224,7 +224,7 @@ namespace
 
         for (CContentShipBase* member : members)
         {
-            if (member->GetFormationSlot() == 0 || member->GetFormationID() == NO_FORMATION_ID)
+            if (!member->IsFormationWingman())
                 continue;
             unsigned int memberID = member->SpaceObjID;
             if (FindContentPlayerStateByShip(&memberID) == nullptr)

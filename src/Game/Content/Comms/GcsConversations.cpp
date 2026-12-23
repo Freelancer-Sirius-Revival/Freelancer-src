@@ -208,22 +208,6 @@ bool CGcsPlayerHailConversation::IsValid()
     return m_System != nullptr;
 }
 
-// Helpers local to this file.
-namespace
-{
-    bool HasFormationMembers(CContentShipBase* ship)
-    {
-        std::vector<CContentShipBase*> members;
-        CollectFormationMembers(&members, ship->GetFormationID());
-        return members.size() > 1;
-    }
-
-    bool IsFormationWingman(CContentShipBase* ship)
-    {
-        return ship->GetFormationSlot() != 0 && ship->GetFormationID() != NO_FORMATION_ID;
-    }
-} // namespace
-
 // Retail: 0x06ee2c20
 CGcsCombatConversation::CGcsCombatConversation(CGcsCombatEvent const* event)
     : m_System(event->System)
@@ -388,16 +372,16 @@ void CGcsCombatConversation::AddEngageLines(unsigned int objectA, unsigned int o
         return;
     }
     CContentShipBase* const ship = static_cast<CContentShipBase*>(object);
-    if (!HasFormationMembers(ship))
+    if (!HasFormationWingmen(ship))
         return;
-    if (IsFormationWingman(ship))
+    if (ship->IsFormationWingman())
     {
-        if (ship->GetFormationLeader()->SpaceObjID % GCS_ORDERING_LEADER_ID_DIVISOR == 0)
+        if (GivesFormationOrders(ship->GetFormationLeader()))
             return;
         AddLineOrClear(new CGcsLineCombatEngaging(m_System, ship->SpaceObjID, objectB));
         return;
     }
-    if (ship->SpaceObjID % GCS_ORDERING_LEADER_ID_DIVISOR != 0)
+    if (!GivesFormationOrders(ship))
     {
         AddLineOrClear(new CGcsLineCombatEngaging(m_System, ship->SpaceObjID, objectB));
         return;
@@ -427,16 +411,16 @@ void CGcsCombatConversation::AddCombatOverLines(CGcsCombatOverEvent const* event
         return;
     }
     CContentShipBase* const ship = static_cast<CContentShipBase*>(object);
-    if (!HasFormationMembers(ship))
+    if (!HasFormationWingmen(ship))
     {
         AddLineOrClear(new CGcsLineCombatAllClear(m_System, ship->SpaceObjID, 0));
         return;
     }
-    if (IsFormationWingman(ship))
+    if (ship->IsFormationWingman())
     {
         // State 3 returns to the formation, any other state only reports that the fight is
         // over.
-        if (ship->GetFormationLeader()->SpaceObjID % GCS_ORDERING_LEADER_ID_DIVISOR == 0)
+        if (GivesFormationOrders(ship->GetFormationLeader()))
             return;
         pub::AI::CContentCallback::CSNType const reason = event->Reason;
         if (reason == 3)
@@ -445,8 +429,7 @@ void CGcsCombatConversation::AddCombatOverLines(CGcsCombatOverEvent const* event
             AddLineOrClear(new CGcsLineCombatAllClear(m_System, ship->SpaceObjID, 0));
         return;
     }
-    if (!static_cast<CContentNpcShip*>(object)->IsSpacePopShip() ||
-        ship->SpaceObjID % GCS_ORDERING_LEADER_ID_DIVISOR != 0)
+    if (!static_cast<CContentNpcShip*>(object)->IsSpacePopShip() || !GivesFormationOrders(ship))
     {
         AddLineOrClear(new CGcsLineCombatAllClear(m_System, ship->SpaceObjID, 0));
         return;
@@ -476,18 +459,18 @@ void CGcsCombatConversation::AddNoEngageLines(CGcsCombatNoEngageEvent const* eve
     if (object == nullptr)
         return;
     CContentShipBase* const ship = static_cast<CContentShipBase*>(object);
-    if (!HasFormationMembers(ship))
+    if (!HasFormationWingmen(ship))
         return;
     pub::AI::CContentCallback::CSNType const reason = event->Reason;
     bool orders = false;
-    if (IsFormationWingman(ship))
+    if (ship->IsFormationWingman())
     {
-        if (ship->GetFormationLeader()->SpaceObjID % GCS_ORDERING_LEADER_ID_DIVISOR == 0)
+        if (GivesFormationOrders(ship->GetFormationLeader()))
             return;
     }
     else
     {
-        orders = ship->SpaceObjID % GCS_ORDERING_LEADER_ID_DIVISOR == 0;
+        orders = GivesFormationOrders(ship);
     }
     if (!orders)
     {
@@ -514,7 +497,7 @@ void CGcsCombatConversation::AddHelpLines(unsigned int objectA, unsigned int obj
     CContentSpaceObj* const objA = m_System->FindSpaceObj(objectA);
     if (objA == nullptr || !static_cast<CContentShipBase*>(objA)->IsNpcShip())
         return;
-    if (IsFormationWingman(static_cast<CContentShipBase*>(objA)))
+    if (static_cast<CContentShipBase*>(objA)->IsFormationWingman())
         return;
     CContentSpaceObj* const objB = m_System->FindSpaceObj(objectB);
     if (objB == nullptr || !static_cast<CContentShipBase*>(objB)->IsNpcShip())
@@ -535,20 +518,19 @@ void CGcsCombatConversation::AddFleeLines(CGcsCombatFleeEvent const* event,
     CContentShipBase* const ship =
         static_cast<CContentShipBase*>(m_System->FindSpaceObj(objectA));
     pub::AI::CContentCallback::FleeReason const reason = event->Reason;
-    if (!HasFormationMembers(ship))
+    if (!HasFormationWingmen(ship))
     {
         AddLineOrClear(new CGcsLineCombatAnnounceFlee(m_System, ship->SpaceObjID, 0, reason));
         return;
     }
-    if (IsFormationWingman(ship))
+    if (ship->IsFormationWingman())
     {
-        if (IsSpaceObjIDMultipleOf5(ship->GetFormationLeader()))
+        if (GivesFormationOrders(ship->GetFormationLeader()))
             return;
         AddLineOrClear(new CGcsLineCombatAnnounceFlee(m_System, ship->SpaceObjID, 0, reason));
         return;
     }
-    if (!static_cast<CContentNpcShip*>(ship)->IsSpacePopShip() ||
-        ship->SpaceObjID % GCS_ORDERING_LEADER_ID_DIVISOR != 0)
+    if (!static_cast<CContentNpcShip*>(ship)->IsSpacePopShip() || !GivesFormationOrders(ship))
     {
         AddLineOrClear(new CGcsLineCombatAnnounceFlee(m_System, ship->SpaceObjID, 0, reason));
         return;
@@ -904,7 +886,7 @@ CGcsDockConversation::CGcsDockConversation(CGcsDockGrantedEvent const* event)
             return;
         if (!HasFormationWingmen(object))
             return;
-        if (ship->GetFormationSlot() != 0 && ship->GetFormationID() != NO_FORMATION_ID)
+        if (ship->IsFormationWingman())
             return;
 
         CGcsLine* line = nullptr;
@@ -953,7 +935,7 @@ CGcsDockConversation::CGcsDockConversation(CGcsDockGrantedEvent const* event)
         // SpacePop ships ask aloud; a leader first thanks its escort.
         CContentNpcShip* const ship = static_cast<CContentNpcShip*>(object);
         bool const wingmen = HasFormationWingmen(object);
-        if (wingmen && (ship->GetFormationSlot() == 0 || ship->GetFormationID() == NO_FORMATION_ID))
+        if (wingmen && !ship->IsFormationWingman())
         {
             if (!AddLine(new CGcsLineThisOurStop(m_System, m_Listener, 0)))
             {

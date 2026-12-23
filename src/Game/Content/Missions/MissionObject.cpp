@@ -956,7 +956,7 @@ CContentNpcShip* CMissionObject::FindFormationNpc(FixedString<0x30> const* label
             if (it == NpcObjects.end())
                 continue;
             CContentNpcShip* npc = it->second;
-            if (npc->GetFormationSlot() == 0 || npc->GetFormationID() == NO_FORMATION_ID)
+            if (!npc->IsFormationWingman())
                 return npc;
         }
     }
@@ -984,7 +984,7 @@ CContentNpcShip* CMissionObject::FindRandEncFormationNpc(FixedString<0x30> const
                 if (it == NpcObjects.end())
                     continue;
                 CContentNpcShip* npc = it->second;
-                if (npc->GetFormationSlot() == 0 || npc->GetFormationID() == NO_FORMATION_ID)
+                if (!npc->IsFormationWingman())
                     return npc;
             }
         }

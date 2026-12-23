@@ -322,7 +322,7 @@ void __cdecl UpdateDockQueues()
                     kick.Redock = false;
                     kicks.push_back(kick);
                 }
-                else if (ship->GetFormationSlot() == 0 || ship->GetFormationID() == NO_FORMATION_ID)
+                else if (!ship->IsFormationWingman())
                 {
                     DockKick kick;
                     kick.Ship = ship;
@@ -802,7 +802,7 @@ bool __cdecl IsPlayerInShipFormation(CSystemInfo* system, unsigned int shipID)
 // Retail: 0x06f6ed10
 void __cdecl FollowLeaderIntoDock(CContentShipBase* ship)
 {
-    if (ship->GetFormationSlot() == 0 || ship->GetFormationID() == NO_FORMATION_ID)
+    if (!ship->IsFormationWingman())
         return;
     CContentShipBase* leader = FindFormationLeader(ship->GetFormationID());
     unsigned int const leaderID = leader->SpaceObjID;
@@ -943,7 +943,7 @@ void __cdecl BreakFormationAtDock(unsigned int const* systemID, unsigned int con
     CContentShipBase* leader = static_cast<CContentShipBase*>(system->FindShip(*shipID));
     if (leader == nullptr)
         return;
-    if (leader->GetFormationSlot() != 0 && leader->GetFormationID() != NO_FORMATION_ID)
+    if (leader->IsFormationWingman())
         return;
     CollectFormationMembers(&members, leader->GetFormationID());
     if (members.size() <= 1)
