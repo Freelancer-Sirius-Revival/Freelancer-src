@@ -304,7 +304,7 @@ The entries of this table can repeat and are undone after the run.
 | Key | Meaning |
 |---|---|
 | `stage_file = <src> -> <dst>` | Copies a file below `.staging/`, not into `DATA`, `bin` or `EXE`. The game reads `fl_probe_msn/x.ini` as `..\fl_probe_msn\x.ini`. |
-| `exe_file = <src> -> <name>` | Copies a file beside the staged EXE, for example a settings file. No EXE, no PDB, a DLL only with the name `fl_probe_*.dll`. |
+| `exe_file = <src> -> <name>` | Copies a file beside the staged EXE, for example a settings file. No EXE, no PDB, a DLL only with the name `fl_probe_*.dll`. `<name>` can be `config/<plugin>.json`, the settings of an FLHook plugin. |
 | `test_plugin = <name>`, `test_plugin = <name> -> <path>` | Builds `fl_probe/test_plugins/<name>.cpp` into `fl_probe_<name>.dll` and puts it beside the staged EXE, or at `<path>` below the staged `bin`. A source that includes `FLHook.hpp` is built as a plugin of FLHook (needs the Release build of `plugins/flhook`); its place is `plugins/fl_probe_<name>.dll`. |
 | `decomp_extended = [Section] key = value` | A line of the settings file beside the EXE. State every setting the scenario depends on. `--setting` replaces a line of the same key. Not together with an `exe_file` of that name. |
 | `data_file = <src> -> <dst>` | Adds or replaces a file below `DATA` for this run. |
@@ -544,6 +544,8 @@ The comment at the top of `second_player.cpp` lists the events. The most used:
 | `player_joined`, `player_left` | `player`. The player list of the server. |
 | `ship_created`, `ship_destroyed` | `kind` `own` or `other`, `player`, `ship`. The ships of players. |
 | `money` | `amount` |
+| `mark` | `kind` `set` or `cleared`; `player` of a ship; `object`. A mark that the server puts on an object. |
+| `sound` | `sound`: the id of a sound effect the server plays. |
 | `trade` | `kind` `requested`, `started`, `money`, `accepted`, `not_accepted`, `request_stopped`, `ended`; `player`: whose message it is; `value`: the money, or for `ended` the `TradeEndReason` (1: completed) |
 | `closed` | `kind` `server` (the server ended the connection) or `helper` |
 
