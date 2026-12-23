@@ -13,6 +13,10 @@
 #include "DPNetCodec.h"
 #include "Decomp/TextOrEmpty.h"
 
+#include <wrl/client.h>
+
+using Microsoft::WRL::ComPtr;
+
 unsigned long CDPClient::s_LastMsgReceivedTime = timeGetTime();
 unsigned long CDPClient::s_PingSendTime = 0;
 unsigned long CDPClient::s_PingReceiveTime = 0;
@@ -41,6 +45,15 @@ namespace
     // A ping goes out when more than this many milliseconds have passed since the last one.
     constexpr DWORD PING_WAIT_MS = 999;
     constexpr unsigned char PING_REQUEST_BYTE = 1;
+
+    // Null when DirectPlay is not installed.
+    ComPtr<IDirectPlay8Address> CreateAddress()
+    {
+        ComPtr<IDirectPlay8Address> address;
+        CoCreateInstance(CLSID_DirectPlay8Address, nullptr, CLSCTX_INPROC_SERVER, IID_IDirectPlay8Address,
+                         (void**)address.GetAddressOf());
+        return address;
+    }
 } // namespace
 
 // Retail: 0x065c2090
@@ -155,18 +168,10 @@ bool CDPClient::ConnectToServer(const wchar_t* host, const wchar_t* password)
     s_PingReceiveCount = 0;
     s_PingLastTime = 0;
 
-    IDirectPlay8Address* hostAddr = nullptr;
-    if (FAILED(CoCreateInstance(CLSID_DirectPlay8Address, nullptr, CLSCTX_INPROC_SERVER,
-                                 IID_IDirectPlay8Address, (void**)(&hostAddr))))
+    const ComPtr<IDirectPlay8Address> hostAddr = CreateAddress();
+    const ComPtr<IDirectPlay8Address> deviceAddr = CreateAddress();
+    if (hostAddr == nullptr || deviceAddr == nullptr)
         return false;
-
-    IDirectPlay8Address* deviceAddr = nullptr;
-    if (FAILED(CoCreateInstance(CLSID_DirectPlay8Address, nullptr, CLSCTX_INPROC_SERVER,
-                                 IID_IDirectPlay8Address, (void**)(&deviceAddr))))
-    {
-        hostAddr->Release();
-        return false;
-    }
 
     hostAddr->BuildFromURLW((WCHAR*)(host));
     hostAddr->SetSP(&CLSID_DP8SP_TCPIP);
@@ -187,10 +192,8 @@ bool CDPClient::ConnectToServer(const wchar_t* host, const wchar_t* password)
     m_ConnectResult = DPNSUCCESS_PENDING;
     // Not m_EnumHostsHandle, which belongs to the host enumeration.
     DPNHANDLE connectHandle = 0;
-    const HRESULT hr = m_Client->Connect(&appDesc, hostAddr, deviceAddr, nullptr, nullptr, nullptr, 0,
-                                        nullptr, &connectHandle, 0);
-    hostAddr->Release();
-    deviceAddr->Release();
+    const HRESULT hr = m_Client->Connect(&appDesc, hostAddr.Get(), deviceAddr.Get(), nullptr, nullptr,
+                                         nullptr, 0, nullptr, &connectHandle, 0);
     return hr == S_OK || hr == DPNSUCCESS_PENDING;
 }
 
@@ -236,33 +239,13 @@ bool CDPClient::EnumerateHosts()
     if (m_Client == nullptr)
         return false;
 
-    constexpr DWORD ENUM_HOSTS_CLS_CTX = CLSCTX_INPROC_SERVER | CLSCTX_INPROC_HANDLER | CLSCTX_LOCAL_SERVER;
-
-    IDirectPlay8Address* hostAddr = nullptr;
-    if (FAILED(CoCreateInstance(CLSID_DirectPlay8Address, nullptr, ENUM_HOSTS_CLS_CTX,
-                                 IID_IDirectPlay8Address, (void**)(&hostAddr))))
+    const ComPtr<IDirectPlay8Address> hostAddr = CreateAddress();
+    const ComPtr<IDirectPlay8Address> deviceAddr = CreateAddress();
+    if (hostAddr == nullptr || deviceAddr == nullptr)
         return false;
 
-    IDirectPlay8Address* deviceAddr = nullptr;
-    if (FAILED(CoCreateInstance(CLSID_DirectPlay8Address, nullptr, ENUM_HOSTS_CLS_CTX,
-                                 IID_IDirectPlay8Address, (void**)(&deviceAddr))))
-    {
-        hostAddr->Release();
+    if (FAILED(hostAddr->SetSP(&CLSID_DP8SP_TCPIP)) || FAILED(deviceAddr->SetSP(&CLSID_DP8SP_TCPIP)))
         return false;
-    }
-
-    if (FAILED(hostAddr->SetSP(&CLSID_DP8SP_TCPIP)))
-    {
-        deviceAddr->Release();
-        hostAddr->Release();
-        return false;
-    }
-    if (FAILED(deviceAddr->SetSP(&CLSID_DP8SP_TCPIP)))
-    {
-        deviceAddr->Release();
-        hostAddr->Release();
-        return false;
-    }
 
     DPN_APPLICATION_DESC appDesc{};
     appDesc.dwSize = sizeof(appDesc);
@@ -270,10 +253,8 @@ bool CDPClient::EnumerateHosts()
 
     // The user context 0 marks the answers as LAN servers for CLoginMgr::OnAddHost; EnumerateHost
     // passes the CDPClient instead.
-    const HRESULT hr = m_Client->EnumHosts(&appDesc, hostAddr, deviceAddr, nullptr, 0, INFINITE, 0, 0,
-                                          nullptr, &m_EnumHostsHandle, 0);
-    deviceAddr->Release();
-    hostAddr->Release();
+    const HRESULT hr = m_Client->EnumHosts(&appDesc, hostAddr.Get(), deviceAddr.Get(), nullptr, 0, INFINITE, 0,
+                                           0, nullptr, &m_EnumHostsHandle, 0);
     return hr == S_OK || hr == DPNSUCCESS_PENDING;
 }
 
@@ -288,18 +269,11 @@ bool CDPClient::EnumerateHost(const wchar_t* hostAddress, unsigned long port, un
     appDesc.dwSize = sizeof(appDesc);
     appDesc.guidApplication = m_ApplicationGUID;
     DPNHANDLE asyncHandle = 0;
-    IDirectPlay8Address* hostAddr = nullptr;
-    IDirectPlay8Address* deviceAddr = nullptr;
 
-    if (CoCreateInstance(CLSID_DirectPlay8Address, nullptr, CLSCTX_INPROC_SERVER, IID_IDirectPlay8Address,
-                         (void**)(&hostAddr)) != S_OK)
+    const ComPtr<IDirectPlay8Address> hostAddr = CreateAddress();
+    const ComPtr<IDirectPlay8Address> deviceAddr = CreateAddress();
+    if (hostAddr == nullptr || deviceAddr == nullptr)
         return false;
-    if (CoCreateInstance(CLSID_DirectPlay8Address, nullptr, CLSCTX_INPROC_SERVER, IID_IDirectPlay8Address,
-                         (void**)(&deviceAddr)) != S_OK)
-    {
-        hostAddr->Release();
-        return false;
-    }
 
     wchar_t url[0x400];
     _swprintf(url, L"x-directplay:/hostname=%s", hostAddress);
@@ -308,12 +282,10 @@ bool CDPClient::EnumerateHost(const wchar_t* hostAddress, unsigned long port, un
         deviceAddr->SetSP(&CLSID_DP8SP_TCPIP) == S_OK &&
         (port == 0 || hostAddr->AddComponent(L"port", &port, sizeof(port), DPNA_DATATYPE_DWORD) == S_OK))
     {
-        const HRESULT hr = m_Client->EnumHosts(&appDesc, hostAddr, deviceAddr, nullptr, 0, enumCount, retryInterval,
-                                              timeOut, this, &asyncHandle, DPNENUMHOSTS_NOBROADCASTFALLBACK);
+        const HRESULT hr = m_Client->EnumHosts(&appDesc, hostAddr.Get(), deviceAddr.Get(), nullptr, 0, enumCount,
+                                               retryInterval, timeOut, this, &asyncHandle, DPNENUMHOSTS_NOBROADCASTFALLBACK);
         started = hr == S_OK || hr == DPNSUCCESS_PENDING;
     }
-    deviceAddr->Release();
-    hostAddr->Release();
     return started;
 }
 
