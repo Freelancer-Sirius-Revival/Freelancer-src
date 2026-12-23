@@ -216,9 +216,13 @@ void CAccountsDlg::OnDeleteCharacter()
 
     LockServer();
     CAccount* account = g_Players.FindAccountFromCharacterName(characterName);
-    g_Players.LockAccountAccess(account->Name);
-    g_Players.DeleteCharacterFromName(characterName);
-    g_Players.UnlockAccountAccess(account->Name);
+    // null when the player has deleted the character after the list was filled
+    if (account != nullptr)
+    {
+        g_Players.LockAccountAccess(account->Name);
+        g_Players.DeleteCharacterFromName(characterName);
+        g_Players.UnlockAccountAccess(account->Name);
+    }
     UnlockServer();
 
     ::SendMessageA(m_AccountList.m_hWnd, LB_DELETESTRING, selection, 0);
