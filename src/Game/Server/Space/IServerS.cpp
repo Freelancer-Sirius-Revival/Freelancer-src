@@ -536,6 +536,19 @@ void IServerImpl::CommComplete(unsigned int speakerID, unsigned int listenerID, 
     Server_ControllerDispatch(0, pub::Controller::Message::COMM_COMPLETE, &msgData);
 }
 
+// Helpers local to this file.
+namespace
+{
+    // The ship with this id when it belongs to the player and is not destroyed, otherwise null.
+    CSrvGameObject* FindOwnLiveShip(unsigned int playerID, unsigned int objectID)
+    {
+        if (!g_Players.IsValidShipOwner(playerID, objectID))
+            return nullptr;
+        CSrvGameObject* const ship = Server_LookupGameObject(objectID);
+        return ship != nullptr && !ship->IsDestroyed() ? ship : nullptr;
+    }
+} // namespace
+
 // Retail: 0x06cf08e0
 void IServerImpl::RequestEvent(RequestEventType eventType, unsigned int objectID, unsigned int targetID, unsigned int secondID, bool noTimeout, unsigned int sessionID)
 {
@@ -561,39 +574,30 @@ void IServerImpl::RequestCancel(RequestEventType eventType, unsigned int objectI
 // Retail: 0x06cf0980
 void IServerImpl::ActivateEquip(unsigned int playerID, const ActivateEquipInfo& info)
 {
-    if (!g_Players.IsValidShipOwner(playerID, info.ObjectID)) return;
-    CSrvGameObject* const obj = Server_LookupGameObject(info.ObjectID);
-    if (obj == nullptr)
+    CSrvGameObject* const ship = FindOwnLiveShip(playerID, info.ObjectID);
+    if (ship == nullptr)
         return;
-    if (obj->IsDestroyed())
-        return;
-    static_cast<IObjAffect*>(obj)->ToggleItem(&info.EquipID, info.Activate,
+    static_cast<IObjAffect*>(ship)->ToggleItem(&info.EquipID, info.Activate,
                                            (int)playerID);
 }
 
 // Retail: 0x06cf09e0
 void IServerImpl::ActivateCruise(unsigned int playerID, const ActivateCruiseInfo& info)
 {
-    if (!g_Players.IsValidShipOwner(playerID, info.ObjectID)) return;
-    CSrvGameObject* const obj = Server_LookupGameObject(info.ObjectID);
-    if (obj == nullptr)
+    CSrvGameObject* const ship = FindOwnLiveShip(playerID, info.ObjectID);
+    if (ship == nullptr)
         return;
-    if (obj->IsDestroyed())
-        return;
-    static_cast<IObjAffect*>(obj)->ToggleCruise(info.Activate, info.DisruptCruise,
+    static_cast<IObjAffect*>(ship)->ToggleCruise(info.Activate, info.DisruptCruise,
                                            (int)playerID);
 }
 
 // Retail: 0x06cf0a40
 void IServerImpl::ActivateThrusters(unsigned int playerID, const ActivateThrustersInfo& info)
 {
-    if (!g_Players.IsValidShipOwner(playerID, info.ObjectID)) return;
-    CSrvGameObject* const obj = Server_LookupGameObject(info.ObjectID);
-    if (obj == nullptr)
+    CSrvGameObject* const ship = FindOwnLiveShip(playerID, info.ObjectID);
+    if (ship == nullptr)
         return;
-    if (obj->IsDestroyed())
-        return;
-    static_cast<IObjAffect*>(obj)->ToggleThrusters(info.Activate, (int)playerID);
+    static_cast<IObjAffect*>(ship)->ToggleThrusters(info.Activate, (int)playerID);
 }
 
 // Helpers local to this file.
@@ -648,11 +652,8 @@ void IServerImpl::StopTradelane(unsigned int sessionID, unsigned int shipID, uns
 // Retail: 0x06cf0b50
 void IServerImpl::TractorObjects(unsigned int playerID, const TractorObjectsInfo& info)
 {
-    if (!g_Players.IsValidShipOwner(playerID, info.ObjectID)) return;
-    CSrvGameObject* const obj = Server_LookupGameObject(info.ObjectID);
-    if (obj == nullptr)
-        return;
-    if (obj->IsDestroyed())
+    CSrvGameObject* const ship = FindOwnLiveShip(playerID, info.ObjectID);
+    if (ship == nullptr)
         return;
     std::vector<IObjRW*> targets;
     int const count = (int)info.TargetIDs.size();
@@ -663,7 +664,7 @@ void IServerImpl::TractorObjects(unsigned int playerID, const TractorObjectsInfo
             continue;
         targets.push_back(target);
     }
-    static_cast<IObjAffect*>(obj)->TractorAll(&info.TractorEquipID, targets,
+    static_cast<IObjAffect*>(ship)->TractorAll(&info.TractorEquipID, targets,
                                            (int)playerID);
 }
 
@@ -671,13 +672,10 @@ void IServerImpl::TractorObjects(unsigned int playerID, const TractorObjectsInfo
 // Retail: 0x06cf0c70
 void IServerImpl::SetTarget(unsigned int playerID, const SetTargetInfo& info)
 {
-    if (!g_Players.IsValidShipOwner(playerID, info.ObjectID)) return;
-    CSrvGameObject* const obj = Server_LookupGameObject(info.ObjectID);
-    if (obj == nullptr)
+    CSrvGameObject* const ship = FindOwnLiveShip(playerID, info.ObjectID);
+    if (ship == nullptr)
         return;
-    if (obj->IsDestroyed())
-        return;
-    IObjAffect* const affect = static_cast<IObjAffect*>(obj);
+    IObjAffect* const affect = static_cast<IObjAffect*>(ship);
     if (info.SubObjID == SUBOBJ_ID_NONE)
     {
         IObjRW* const target = Server_LookupGameObject(info.TargetObjectID);
@@ -693,14 +691,11 @@ void IServerImpl::SetTarget(unsigned int playerID, const SetTargetInfo& info)
 // Retail: 0x06cf0d50
 void IServerImpl::JettisonCargo(unsigned int playerID, const JettisonCargoInfo& info)
 {
-    if (!g_Players.IsValidShipOwner(playerID, info.ObjectID)) return;
-    CSrvGameObject* const obj = Server_LookupGameObject(info.ObjectID);
-    if (obj == nullptr)
-        return;
-    if (obj->IsDestroyed())
+    CSrvGameObject* const ship = FindOwnLiveShip(playerID, info.ObjectID);
+    if (ship == nullptr)
         return;
     g_Players[playerID].TerminateTrade();
-    static_cast<IObjAffect*>(obj)->JettisonCargo(info.ItemID, (int)info.Count,
+    static_cast<IObjAffect*>(ship)->JettisonCargo(info.ItemID, (int)info.Count,
                                            (int)playerID);
 }
 
@@ -709,14 +704,11 @@ void IServerImpl::JettisonCargo(unsigned int playerID, const JettisonCargoInfo& 
 // Retail: 0x06cf0dc0
 void IServerImpl::FireWeapon(unsigned int playerID, const FireWeaponInfo& info)
 {
-    if (!g_Players.IsValidShipOwner(playerID, info.ObjectID)) return;
-    CSrvGameObject* const obj = Server_LookupGameObject(info.ObjectID);
-    if (obj == nullptr)
-        return;
-    if (obj->IsDestroyed())
+    CSrvGameObject* const ship = FindOwnLiveShip(playerID, info.ObjectID);
+    if (ship == nullptr)
         return;
     g_Players[playerID].TerminateTrade();
-    static_cast<IObjAffect*>(obj)->FireWeapons(info.Hardpoints.data(),
+    static_cast<IObjAffect*>(ship)->FireWeapons(info.Hardpoints.data(),
                                            (unsigned)info.Hardpoints.size(),
                                            &info.TargetPos, (int)playerID);
 }
@@ -1019,13 +1011,10 @@ void IServerImpl::SPScanCargo(const unsigned int& scannerID, const unsigned int&
 // Retail: 0x06cf1310
 void IServerImpl::SPRequestUseItem(const SPUseItem& info, unsigned int sessionID)
 {
-    if (!g_Players.IsValidShipOwner(sessionID, info.ObjectID)) return;
-    CSrvGameObject* const obj = Server_LookupGameObject(info.ObjectID);
-    if (obj == nullptr)
+    CSrvGameObject* const ship = FindOwnLiveShip(sessionID, info.ObjectID);
+    if (ship == nullptr)
         return;
-    if (obj->IsDestroyed())
-        return;
-    if (static_cast<IObjAffect*>(obj)->UseItem(info.ItemID, info.Count,
+    if (static_cast<IObjAffect*>(ship)->UseItem(info.ItemID, info.Count,
                                                (int)sessionID) != 0)
         return;
     g_Players[sessionID].TerminateTrade();

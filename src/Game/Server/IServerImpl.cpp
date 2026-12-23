@@ -354,12 +354,21 @@ void IServerImpl::CharacterSkipAutosave(unsigned int sessionID)
     player->SkipNextAutosave();
 }
 
-// Changes of ship and equipment. In multiplayer they are ignored unless the player is on a base.
+// Helpers local to this file.
+namespace
+{
+    // Changes of ship, equipment and cash. In multiplayer they are ignored unless the player is on
+    // a base.
+    bool CanChangeShip(unsigned int sessionID)
+    {
+        return SinglePlayer() || g_Players[sessionID].EnteredBaseID != 0;
+    }
+} // namespace
 
 // Retail: 0x06d17300
 void IServerImpl::ReqShipArch(unsigned int archID, unsigned int sessionID)
 {
-    if (!SinglePlayer() && g_Players[sessionID].EnteredBaseID == 0) return;
+    if (!CanChangeShip(sessionID)) return;
     g_Players[sessionID].SetShipArch(archID);
 }
 // Negative values become 0.
@@ -367,7 +376,7 @@ void IServerImpl::ReqShipArch(unsigned int archID, unsigned int sessionID)
 void IServerImpl::ReqHullStatus(float hullStatus, unsigned int sessionID)
 {
     if (!g_Players.IsValid(sessionID)) return;
-    if (!SinglePlayer() && g_Players[sessionID].EnteredBaseID == 0) return;
+    if (!CanChangeShip(sessionID)) return;
     if (!IsSetID(g_Players[sessionID].CurrentBase)) return;
     if (hullStatus < 0.0f) hullStatus = 0.0f;
     AntiCheat::ObserveHullStatus(sessionID, g_Players[sessionID].GetRelativeHealth(), hullStatus);
@@ -376,13 +385,13 @@ void IServerImpl::ReqHullStatus(float hullStatus, unsigned int sessionID)
 // Retail: 0x06d173e0
 void IServerImpl::ReqCollisionGroups(const std::list<CollisionGroupDesc>& groups, unsigned int sessionID)
 {
-    if (!SinglePlayer() && g_Players[sessionID].EnteredBaseID == 0) return;
+    if (!CanChangeShip(sessionID)) return;
     g_Players[sessionID].SetCollisionGroups(groups);
 }
 // Retail: 0x06d17420
 void IServerImpl::ReqEquipment(const EquipDescList& equipment, unsigned int sessionID)
 {
-    if (!SinglePlayer() && g_Players[sessionID].EnteredBaseID == 0) return;
+    if (!CanChangeShip(sessionID)) return;
     g_Players[sessionID].LoadEquipment(equipment);
 }
 
@@ -398,7 +407,7 @@ void IServerImpl::ReqCargo(const EquipDescList& cargo, unsigned int sessionID)
 void IServerImpl::ReqAddItem(unsigned int archID, const char* hardpoint, int count, float health,
                     bool mounted, unsigned int sessionID)
 {
-    if (!SinglePlayer() && g_Players[sessionID].EnteredBaseID == 0) return;
+    if (!CanChangeShip(sessionID)) return;
     CacheString hp;
     hp.Value = StringAlloc(hardpoint, false);
     unsigned short const equipID = g_Players[sessionID].AddEquipment(archID, hp, count, health, mounted,
@@ -409,7 +418,7 @@ void IServerImpl::ReqAddItem(unsigned int archID, const char* hardpoint, int cou
 // Retail: 0x06d174e0
 void IServerImpl::ReqRemoveItem(unsigned short equipID, int count, unsigned int sessionID)
 {
-    if (!SinglePlayer() && g_Players[sessionID].EnteredBaseID == 0) return;
+    if (!CanChangeShip(sessionID)) return;
     AntiCheat::OnRemoveItem(equipID, count, sessionID);
     g_Players[sessionID].RemoveEquipment(equipID, count, /*notify*/false);
 }
@@ -417,7 +426,7 @@ void IServerImpl::ReqRemoveItem(unsigned short equipID, int count, unsigned int 
 void IServerImpl::ReqModifyItem(unsigned short equipID, const char* hardpoint, int count, float health,
                        bool mounted, unsigned int sessionID)
 {
-    if (!SinglePlayer() && g_Players[sessionID].EnteredBaseID == 0) return;
+    if (!CanChangeShip(sessionID)) return;
     CacheString hp;
     hp.Value = StringAlloc(hardpoint, false);
     g_Players[sessionID].ModifyEquipment(equipID, hp, count, health, mounted);
@@ -428,7 +437,7 @@ void IServerImpl::ReqModifyItem(unsigned short equipID, const char* hardpoint, i
 // Retail: 0x06d175a0
 void IServerImpl::ReqSetCash(int cash, unsigned int sessionID)
 {
-    if (!SinglePlayer() && g_Players[sessionID].EnteredBaseID == 0) return;
+    if (!CanChangeShip(sessionID)) return;
     if (!AntiCheat::AcceptSetCash(cash, sessionID)) return;
     g_Players[sessionID].SetCash(cash);
 }
@@ -438,7 +447,7 @@ void IServerImpl::ReqSetCash(int cash, unsigned int sessionID)
 // Retail: 0x06d175e0
 void IServerImpl::ReqChangeCash(int delta, unsigned int sessionID)
 {
-    if (!SinglePlayer() && g_Players[sessionID].EnteredBaseID == 0) return;
+    if (!CanChangeShip(sessionID)) return;
     if (!AntiCheat::CashChange(delta, sessionID)) return;
     g_Players[sessionID].AdjustCash(delta, false);
 }
