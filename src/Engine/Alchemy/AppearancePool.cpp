@@ -57,60 +57,6 @@ namespace AlchemyImpl
     // 1 / 255.
     const float ALCHEMY_RAND_SCALE = 0.003921568859368563f;
 
-    void UnlinkPoolNode(PoolLink** head, PoolLink** tail, PoolLink* node)
-    {
-        PoolLink* prev = node->Prev;
-        PoolLink* next = node->Next;
-        if (prev != nullptr)
-            prev->Next = next;
-        else
-            *head = next;
-        if (next != nullptr)
-            next->Prev = prev;
-        else
-            *tail = prev;
-        node->Next = nullptr;
-        node->Prev = nullptr;
-    }
-
-    void AppendPoolNode(PoolLink** head, PoolLink** tail, PoolLink* node)
-    {
-        node->Next = nullptr;
-        node->Prev = *tail;
-        if (*tail != nullptr)
-            (*tail)->Next = node;
-        else
-            *head = node;
-        *tail = node;
-    }
-
-    void UnlinkParticleNode(PooledParticle** head, PooledParticle** tail, PooledParticle* node)
-    {
-        PooledParticle* prev = node->Prev;
-        PooledParticle* next = node->Next;
-        if (prev != nullptr)
-            prev->Next = next;
-        else
-            *head = next;
-        if (next != nullptr)
-            next->Prev = prev;
-        else
-            *tail = prev;
-        node->Next = nullptr;
-        node->Prev = nullptr;
-    }
-
-    void AppendParticleNode(PooledParticle** head, PooledParticle** tail, PooledParticle* node)
-    {
-        node->Next = nullptr;
-        node->Prev = *tail;
-        if (*tail != nullptr)
-            (*tail)->Next = node;
-        else
-            *head = node;
-        *tail = node;
-    }
-
     void PrependParticleNode(PooledParticle** head, PooledParticle** tail, PooledParticle* node)
     {
         node->Prev = nullptr;
@@ -229,7 +175,7 @@ namespace AlchemyImpl
             if (particle->Age > particle->Duration)
             {
                 PooledParticle* const next = particle->Next;
-                UnlinkParticleNode(&owner->m_InstanceListHead, &owner->m_InstanceListTail, particle);
+                UnlinkNode(&owner->m_InstanceListHead, &owner->m_InstanceListTail, particle);
                 CGenericFXObjectBase* const itemAppearance =
                     particle->Appearance;
                 if (itemAppearance != nullptr)
@@ -253,8 +199,8 @@ namespace AlchemyImpl
             return nullptr;
         PoolLink* node = FreeHead;
         FreeCount -= 1;
-        UnlinkPoolNode(&FreeHead, &FreeTail, node);
-        AppendPoolNode(&UsedHead, &UsedTail, node);
+        UnlinkNode(&FreeHead, &FreeTail, node);
+        AppendNode(&UsedHead, &UsedTail, node);
         const unsigned long linkOffset = (unsigned long)(
             reinterpret_cast<std::uintptr_t>(node) -
             reinterpret_cast<std::uintptr_t>(FreeNodes));
@@ -271,8 +217,8 @@ namespace AlchemyImpl
             reinterpret_cast<std::uintptr_t>(Items));
         const unsigned long index = offset / Stride;
         PoolLink* const node = &FreeNodes[index];
-        UnlinkPoolNode(&UsedHead, &UsedTail, node);
-        AppendPoolNode(&FreeHead, &FreeTail, node);
+        UnlinkNode(&UsedHead, &UsedTail, node);
+        AppendNode(&FreeHead, &FreeTail, node);
         ++FreeCount;
     }
 
@@ -311,7 +257,7 @@ namespace AlchemyImpl
         const unsigned long linkBytes = count * sizeof(PoolLink);
         pool->FreeNodes = static_cast<PoolLink*>(::operator new(linkBytes));
         for (unsigned long index = 0; index < pool->Capacity; ++index)
-            AppendPoolNode(&pool->FreeHead, &pool->FreeTail, &pool->FreeNodes[index]);
+            AppendNode(&pool->FreeHead, &pool->FreeTail, &pool->FreeNodes[index]);
     }
 
     void FreeAllAppearancePools()

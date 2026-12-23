@@ -235,7 +235,7 @@ namespace AlchemyImpl
     PooledParticle* CFXParticleAppearance::EraseRecord(PooledParticle* record)
     {
         PooledParticle* const next = record->Next;
-        UnlinkParticleNode(&m_InstanceListHead, &m_InstanceListTail, record);
+        UnlinkNode(&m_InstanceListHead, &m_InstanceListTail, record);
         ReleaseAppearancePoolItem(&g_PoolParticle, record);
         return next;
     }
@@ -287,7 +287,7 @@ namespace AlchemyImpl
             child.Pointer->AddRef();
             record->DeathEffect = nullptr;
             record->InvDuration = 1.0f / duration;
-            AppendParticleNode(&m_InstanceListHead, &m_InstanceListTail, record);
+            AppendNode(&m_InstanceListHead, &m_InstanceListTail, record);
 
             ParticleAppRecord* const tail = AsParticleRecord(m_InstanceListTail);
             tail->BlendQuat.w = 1.0f;

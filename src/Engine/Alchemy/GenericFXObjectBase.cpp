@@ -285,7 +285,7 @@ namespace AlchemyImpl
         if (poolItem == nullptr)
             return GR_GENERIC;
         PooledParticle* particle = static_cast<PooledParticle*>(poolItem);
-        AppendParticleNode(&m_InstanceListHead, &m_InstanceListTail, particle);
+        AppendNode(&m_InstanceListHead, &m_InstanceListTail, particle);
         ++m_LiveInstanceCount;
         return GR_OK;
     }
@@ -369,7 +369,7 @@ namespace AlchemyImpl
                                                             PooledParticle* particle)
     {
         PooledParticle* const next = particle->Next;
-        UnlinkParticleNode(&m_InstanceListHead, &m_InstanceListTail, particle);
+        UnlinkNode(&m_InstanceListHead, &m_InstanceListTail, particle);
         CGenericFXObjectBase* const owner =
             particle->Appearance;
         if (owner != nullptr)
@@ -406,7 +406,7 @@ namespace AlchemyImpl
     {
         PooledParticle* const particle = CreateListParticle(pool, spawn, age, duration);
         if (particle != nullptr)
-            AppendParticleNode(&m_InstanceListHead, &m_InstanceListTail, particle);
+            AppendNode(&m_InstanceListHead, &m_InstanceListTail, particle);
         return particle;
     }
 
