@@ -85,7 +85,7 @@ Planet Manhattan and Newark Station from 13 km, with the distances of Freelancer
 | Turret Zoom | Mouse wheel in turret view | `[TurretView] wheel_zoom`, `wheel_zoom_inverse`, `wheel_zoom_max_distance` |
 | MultiIntro | New scene at each visit of the main menu | `[MainMenu] new_intro_each_visit` |
 | Zone | Captions of zones | `[ArrivalText] show_zone_names`, `zone_names_caps` |
-| Hail | RADIO key hails the target | `[Controls] radio_key_hails` |
+| Hail | RADIO key hails the target | Always active |
 | Dynamic Target Screen | Top-down target view | `[TargetPanel] switch_to_target_toggles_top_down` |
 | Console | Recall of sent chat lines | `[Chat] input_history_keys` |
 | Console | Console commands in single player | `[Plugins] game`, by default `console` |

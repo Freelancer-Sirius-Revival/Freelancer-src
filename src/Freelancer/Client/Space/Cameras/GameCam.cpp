@@ -369,7 +369,7 @@ bool CHUDCamera::OnEvent(unsigned msgID)
     {
     case USER_RADIO:
         if (g_HUDTargetPanel != nullptr)
-            g_HUDTargetPanel->HailFromRadioKey();
+            g_HUDTargetPanel->HailFromRadioCommand();
         record.ID = (int)msgID;
         break;
     case USER_X_ROTATE:

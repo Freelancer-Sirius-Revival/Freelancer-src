@@ -102,7 +102,6 @@
 {"ContactMarkers", "player_name_distance"},
 {"Controls", "held_fire_launches_missiles"},
 {"Controls", "level_camera_toggle"},
-{"Controls", "radio_key_hails"},
 {"Controls", "diagonal_strafe"},
 {"Controls", "auto_level_toggle"},
 {"Controls", "roll_in_mouse_flight"},

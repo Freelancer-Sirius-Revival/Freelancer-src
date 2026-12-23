@@ -77,7 +77,7 @@ The infocard of an engine in a mod that sells engines, with `extra_equipment_sta
 | Feature | Original | Decomp, and key for the original behaviour |
 |---|---|---|
 | Target name | Appears letter by letter. | Appears at once. `[TargetPanel] name_typewriter = true` |
-| RADIO key (P) | No effect. | Hails the target, like the button of the target panel. `[Controls] radio_key_hails = false` |
+| RADIO key (P) | No effect. | Hails the target, like the button of the target panel, whose tooltip names the key. No key. |
 | Weapon list | Refreshed once per second. | Ten times per second. `[StatusPanel] refresh_interval = 1` |
 | Dock request | Refused beyond 10,000 m. | Accepted from any distance. `[Docking] max_request_distance = 10000` |
 | [Weapon groups](#weapon-group-controls) | Toggling a weapon also changes the active group. | Only Assign Weapon Group changes a group. `[WeaponGroups] explicit_assignment = false` |

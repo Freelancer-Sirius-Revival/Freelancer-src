@@ -86,9 +86,6 @@ namespace
     // Beyond it the target is dropped.
     float s_MaxTargetDistanceSquared = 10000.0f * 10000.0f;
 
-    // The key for the radio also hails the target.
-    bool s_RadioKeyHails = true;
-
     // The key changes between the view from behind and the view from above.
     bool s_SwitchToTargetTogglesTopDown = true;
 
@@ -125,12 +122,6 @@ namespace
                            "The expanded target panel draws the target's wireframe behind the "
                            "contact list and formation list too; the target view button is "
                            "hidden and a double click on a contact no longer switches to it."),
-        DecompExtended::Bool("Controls", "radio_key_hails", &s_RadioKeyHails, true,
-                           DecompExtended::SIDE_CLIENT,
-                           "The USER_RADIO key of keymap.ini (P in the stock file) hails the "
-                           "target ship like the comm button of the target panel. Off, as in the "
-                           "original, the key has no effect. To list the key in the controls "
-                           "options, add USER_RADIO to keylist.ini."),
         DecompExtended::Bool("TargetPanel", "switch_to_target_toggles_top_down",
                            &s_SwitchToTargetTogglesTopDown, true, DecompExtended::SIDE_CLIENT,
                            "The switch-to-target key and button switch between the rear and "
@@ -586,11 +577,12 @@ bool CHUDTarget::Create(CWin3D* newParent, void* data)
         "ui_item_select", nullptr, &scanPos, nullptr, &smallHalf, IDS_TIP_TOGGLE_TRACTOR_BEAM,
         NO_TOOL_TIP, USER_TRACTOR_BEAM);
 
+    // The original gives the button no command. With USER_RADIO the tooltip names the key.
     const Vector commPos = {-0.445f, -0.37f, 0.0f};
     m_CommButton = CreateButtonControl(BUTTON_FLAG_ACTION, "TargetCommButton",
                                        "interface\\hud\\HUD_communication.3db", nullptr,
                                        "ui_item_select", nullptr, &commPos, nullptr, &smallHalf,
-                                       IDS_TIP_HAIL, NO_TOOL_TIP, NO_COMMAND);
+                                       IDS_TIP_HAIL, NO_TOOL_TIP, USER_RADIO);
 
     m_RequestGroupButton = CreateButtonControl(
         BUTTON_FLAG_ACTION, "TargetRequestGroupButton", "interface\\hud\\HUD_grouprequest.3db",
@@ -1070,27 +1062,14 @@ void CHUDTarget::OnClick(const CWinControl* sender)
             static_cast<CSimple*>(object)->GetOwnerPlayer() != 0)
             HUDPostCommand(USER_GROUP_INVITE, false);
     }
-    else if (sender == m_CommButton)
-    {
-        const IObjRW* const player = GetPlayerObjRW();
-        if (player == nullptr)
-            return;
-        const unsigned systemID = GetPlayerStarSystemID();
-        const unsigned viewID = view->GetID();
-        const unsigned playerID = player->GetID();
-        g_Server->Hail(playerID, viewID, systemID);
-    }
     else if (sender == m_TradeButton)
     {
         HUDPostCommand(USER_TRADE_REQUEST, false);
     }
 }
 
-void CHUDTarget::HailFromRadioKey()
+void CHUDTarget::HailFromRadioCommand()
 {
-    if (!s_RadioKeyHails)
-        return;
-
     IObjRW* const view = WatchedObject(m_ViewObject);
     const IObjRW* const player = GetPlayerObjRW();
     if (view == nullptr || player == nullptr)

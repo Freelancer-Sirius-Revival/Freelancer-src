@@ -262,13 +262,12 @@ Declared in [HUDTargetableObjects.cpp](../../src/Freelancer/Client/Space/HUD/HUD
 
 ## `[Controls]`
 
-Declared in [GameCam.cpp](../../src/Freelancer/Client/Space/Cameras/GameCam.cpp), [ThirdPersonCamera.cpp](../../src/Freelancer/Client/Space/Cameras/ThirdPersonCamera.cpp), [HUDTarget.cpp](../../src/Freelancer/Client/Space/HUD/HUDTarget.cpp), [HUD_Maneuvers.cpp](../../src/Freelancer/Client/Space/HUD/HUD_Maneuvers.cpp), [HUD_Status.cpp](../../src/Freelancer/Client/Space/HUD/HUD_Status.cpp), [PlayerBehavior.cpp](../../src/Freelancer/Client/Space/PlayerBehavior.cpp).
+Declared in [GameCam.cpp](../../src/Freelancer/Client/Space/Cameras/GameCam.cpp), [ThirdPersonCamera.cpp](../../src/Freelancer/Client/Space/Cameras/ThirdPersonCamera.cpp), [HUD_Maneuvers.cpp](../../src/Freelancer/Client/Space/HUD/HUD_Maneuvers.cpp), [HUD_Status.cpp](../../src/Freelancer/Client/Space/HUD/HUD_Status.cpp), [PlayerBehavior.cpp](../../src/Freelancer/Client/Space/PlayerBehavior.cpp).
 
 | Key | Type | Default | Unit | Range | Read by | Description |
 |---|---|---|---|---|---|---|
 | `held_fire_launches_missiles` | bool | false | - | true, false | client | Holding the fire key also fires the active missile launchers every frame; off, only the guns. Multiplayer advantage: missiles fired every frame. |
 | `level_camera_toggle` | bool | true | - | true, false | client | The level-camera key switches the level camera on and off; otherwise it keeps the current state. |
-| `radio_key_hails` | bool | true | - | true, false | client | The USER_RADIO key of keymap.ini (P in the stock file) hails the target ship like the comm button of the target panel. Off, as in the original, the key has no effect. To list the key in the controls options, add USER_RADIO to keylist.ini. |
 | `diagonal_strafe` | bool | true | - | true, false | client | A left or right strafe key held with an up or down one strafes diagonally with the force of one strafe. Off, as in the original, the last key pressed decides. Multiplayer advantage: diagonal strafing. |
 | `auto_level_toggle` | bool | true | - | true, false | client | The auto-level key switches auto-level on and off; otherwise it keeps the current state. |
 | `roll_in_mouse_flight` | bool | true | - | true, false | client | The roll keys also work in mouse flight. Off, as in the original, they have no effect there. Multiplayer advantage: rolling in mouse flight. |
