@@ -5,6 +5,8 @@
 
 #pragma once
 
+#include "ListRow.h"
+
 #include "Interface/EventHandler.h"
 #include "Common/Graphics/SwappedMaterial.h"
 #include "Interface/WinControl.h"
@@ -27,6 +29,14 @@ extern MVEmptyReason g_MissionVendorNoMissionsReason;
 int const MISSION_VENDOR_ROWS = 5;
 int const MISSION_VENDOR_ICON_COUNT = 7;
 
+
+struct MissionVendorRow : ListRow
+{
+    CWinControl* Icon = nullptr;
+    CWinControl* Title = nullptr;
+    CWinControl* Description = nullptr;
+    CWinControl* Reward = nullptr;
+};
 
 class CNNMissionVendor : public CWinControl, public CEventHandler
 {
@@ -59,19 +69,14 @@ private:
     std::vector<MissionVendorProperties> m_Offers;
     CWinControl* m_AcceptButton;
     CWinControl* m_CloseButton;
-    CWinControl* m_SummaryIcons[MISSION_VENDOR_ROWS];
-    CWinControl* m_IconFrames[MISSION_VENDOR_ROWS];
-    CWinControl* m_SummaryBoxes[MISSION_VENDOR_ROWS];
-    CWinControl* m_SummaryDests[MISSION_VENDOR_ROWS];         // show the title of the offer
-    CWinControl* m_SummaryTitles[MISSION_VENDOR_ROWS];        // show the description
-    CWinControl* m_SummaryRewards[MISSION_VENDOR_ROWS];
+    MissionVendorRow m_Rows[MISSION_VENDOR_ROWS];
     CUIScroll* m_SummaryScroll;
     CWinControl* m_MissionDest;
     CWinControl* m_MissionTitle;
     CWinControl* m_MissionReward;
     CRichTextWin* m_FullText;
     CWinControl* m_MissionReject;
-    int m_Hovered;                          // an index into m_Offers, -1 for none
+    int m_HoveredRow;                       // -1 for none
     int m_Clicked;                          // a row, -1 for none
     CWinControl* m_MissionIcon;
     CWinControl* m_Background;
@@ -85,7 +90,12 @@ private:
     void UpdateVideo();
     void ResetVideo();
     void RevealSelectedOffer();
-    static CWinControl* RowControl(CWinControl* const (&column)[MISSION_VENDOR_ROWS], int row);
+    static void ShowOffer(MissionVendorRow& row, MissionVendorProperties const& offer);
+    static void ClearRow(MissionVendorRow& row);
+    // The row of a frame, -1 for another control.
+    int FindRow(CWinControl const* control) const;
+    // Nothing when no row shows the selected offer.
+    void SetSelectedDrawLayer(unsigned layer);
 
     CNNMissionVendor(CNNMissionVendor const&) = delete;
     CNNMissionVendor& operator=(CNNMissionVendor const&) = delete;

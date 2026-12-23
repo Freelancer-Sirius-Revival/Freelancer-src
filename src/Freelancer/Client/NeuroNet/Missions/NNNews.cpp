@@ -77,7 +77,6 @@ namespace
         IDS_TIP_UNIVERSE_NEWS};
     int const NEWS_DEFAULT_ICON_IDS = 0x42b;
 
-    constexpr int ROW_CONTROL_COUNT = 4;
     // See LoadNews.
     constexpr int SORT_PASS_COUNT = 4;
     constexpr float SINGLE_LINE_HEADLINE_DROP = 0.016f;
@@ -110,7 +109,7 @@ CNNNews::CNNNews()
     , m_TickerIndex(0)
     , m_ScrollOffset(0)
     , m_Selected(0)
-    , m_Hovered(-1)
+    , m_HoveredRow(-1)
     , m_Clicked(0)
     , m_OpenSoundPlaying(false)
 {
@@ -128,12 +127,21 @@ CNNNews::~CNNNews()
     DALib::g_MaterialLib->DeleteGroup(m_MaterialGroup);
 }
 
-// Null for a row that is not visible.
-CWinControl* CNNNews::RowControl(CWinControl* const (&column)[NEWS_ROWS], int row)
+int CNNNews::FindRow(CWinControl const* control) const
 {
-    if (row < 0 || row >= NEWS_ROWS)
-        return nullptr;
-    return column[row];
+    for (int row = 0; row < NEWS_ROWS; ++row)
+    {
+        if (m_Rows[row].HasFrame(control))
+            return row;
+    }
+    return -1;
+}
+
+void CNNNews::SetSelectedDrawLayer(unsigned layer)
+{
+    int const row = m_Selected - m_ScrollOffset;
+    if (row >= 0 && row < NEWS_ROWS)
+        m_Rows[row].SetDrawLayer(layer);
 }
 
 // A place named in the headline or the text becomes known.
@@ -211,12 +219,13 @@ bool CNNNews::Create(CWin3D* newParent, void* data)
     char name[0x100];
     for (int row = 0; row < NEWS_ROWS; ++row)
     {
+        NewsRow& controls = m_Rows[row];
         Vector const rowPos = {top.x, top.y - (float)row * 0.0615f, top.z};
 
         sprintf(name, "NewsHeadlineIcon%d", row);
         {
             Vector const position = rowPos + Vector{-0.125f, 0.0f, 0.0f};
-            m_HeadlineIcons[row] = CreateStaticControl(
+            controls.Icon = CreateStaticControl(
                 STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_CLEAR_RENDER, name, HEADLINE_ICON_MESH,
                 &position, nullptr, &zero, &zero);
         }
@@ -224,7 +233,7 @@ bool CNNNews::Create(CWin3D* newParent, void* data)
         {
             Vector const position = rowPos + Vector{-0.125f, 0.0f, 0.0f};
             Vector const half = {0.03f, 0.03f, 0.0f};
-            m_IconFrames[row] = CreateWireButtonControl(WIRE_FLAGS_NONE, name, "ui_select_item",
+            controls.IconFrame = CreateWireButtonControl(WIRE_FLAGS_NONE, name, "ui_select_item",
                                                         &position, &half, IDS_TIP_SELECT_NEWS_STORY,
                                                         NO_COMMAND, WIRE_EDGE_DEFAULT);
         }
@@ -232,21 +241,16 @@ bool CNNNews::Create(CWin3D* newParent, void* data)
         {
             Vector const position = rowPos + Vector{0.19f, 0.0f, 0.0f};
             Vector const half = {0.245f, 0.031f, 0.0f};
-            m_HeadlineBoxes[row] = CreateWireButtonControl(
+            controls.Box = CreateWireButtonControl(
                 WIRE_FLAGS_NONE, name, nullptr, &position, &half, IDS_TIP_SELECT_NEWS_STORY,
                 NO_COMMAND, WIRE_EDGE_DEFAULT);
         }
         sprintf(name, "NewsHeadlineHeadline%d", row);
-        {
-            m_HeadlinePositions[row] = rowPos + Vector{-0.045f, 0.036f, 0.0f};
-            m_Headlines[row] = CreateTextControl(
-                name, "NewsMission", &m_HeadlinePositions[row], nullptr, 0.475f, 0.03f, 1.5f,
-                NO_TEXT, FONT_ALIGN_START, NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
-        }
-        {
-            FontString* const text = m_Headlines[row]->GetFontString();
-            text->EnableMultiLine();
-        }
+        controls.HeadlinePosition = rowPos + Vector{-0.045f, 0.036f, 0.0f};
+        controls.Headline = CreateTextControl(
+            name, "NewsMission", &controls.HeadlinePosition, nullptr, 0.475f, 0.03f, 1.5f, NO_TEXT,
+            FONT_ALIGN_START, NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
+        controls.Headline->GetFontString()->EnableMultiLine();
     }
 
     {
@@ -348,56 +352,56 @@ void CNNNews::LoadNews()
 // Retail: 0x004a5270
 void CNNNews::RefreshRows()
 {
+    for (int row = 0; row < NEWS_ROWS; ++row)
+    {
+        int const index = m_ScrollOffset + row;
+        if (index < (int)m_News.size())
+        {
+            ShowHeadline(m_Rows[row], m_News[index]);
+            m_Rows[row].SetLit(index == m_Selected);
+        }
+        else
+        {
+            ClearRow(m_Rows[row]);
+        }
+    }
+}
+
+void CNNNews::ShowHeadline(NewsRow& row, NewsBroadcastProperties const& item)
+{
+    for (CWinControl* const control : {static_cast<CWinControl*>(row.Icon), row.IconFrame, row.Box,
+                                       static_cast<CWinControl*>(row.Headline)})
+    {
+        control->Enable();
+        control->Show();
+    }
+
+    char const* path = nullptr;
+    int ids = 0;
+    NewsIconFor(item.Icon, &path, &ids);
+    row.Icon->SetMesh(path, nullptr);
+    row.IconFrame->SetToolTipIDs(ids);
+
     wchar_t buffer[0x400];
-    int row = 0;
-    for (int index = m_ScrollOffset; index < (int)m_News.size(); ++index)
+    item.Headline.Sprintf(buffer, (int)_countof(buffer));
+    row.Headline->SetText(buffer);
+    Vector position = row.HeadlinePosition;
+    if (row.Headline->GetFontString()->ChildCount() < 2)
+        position.y -= SINGLE_LINE_HEADLINE_DROP;
+    row.Headline->SetOwnOffset(position);
+}
+
+void CNNNews::ClearRow(NewsRow& row)
+{
+    for (CWinControl* const control : {static_cast<CWinControl*>(row.Icon), row.IconFrame, row.Box,
+                                       static_cast<CWinControl*>(row.Headline)})
     {
-        NewsBroadcastProperties const& item = m_News[index];
-        CWinControl* const controls[ROW_CONTROL_COUNT] = {m_HeadlineIcons[row], m_IconFrames[row], m_HeadlineBoxes[row],
-                                         m_Headlines[row]};
-
-        for (int slot = 0; slot < ROW_CONTROL_COUNT; ++slot)
-            controls[slot]->Enable();
-        for (int slot = 0; slot < ROW_CONTROL_COUNT; ++slot)
-            controls[slot]->Show();
-
-        char const* path = nullptr;
-        int ids = 0;
-        NewsIconFor(item.Icon, &path, &ids);
-        m_HeadlineIcons[row]->SetMesh(path, nullptr);
-        m_IconFrames[row]->SetToolTipIDs(ids);
-
-        item.Headline.Sprintf(buffer, (int)(sizeof(buffer) / sizeof(buffer[0])));
-        m_Headlines[row]->SetText(buffer);
-
-        Vector moved = m_HeadlinePositions[row];
-        unsigned const lines = (unsigned)(
-            (m_Headlines[row]->GetFontString())->ChildCount());
-        if (lines < 2)
-            moved.y -= SINGLE_LINE_HEADLINE_DROP;
-        m_Headlines[row]->SetOwnOffset(moved);
-
-        bool const selected = index == m_Selected;
-        m_IconFrames[row]->SetLit(selected);
-        m_HeadlineBoxes[row]->SetLit(selected);
-
-        ++row;
-        if (row >= NEWS_ROWS)
-            return;
+        control->Disable();
+        control->Hide();
     }
-
-    for (; row < NEWS_ROWS; ++row)
-    {
-        CWinControl* const controls[ROW_CONTROL_COUNT] = {m_HeadlineIcons[row], m_IconFrames[row], m_HeadlineBoxes[row],
-                                         m_Headlines[row]};
-        for (int slot = 0; slot < ROW_CONTROL_COUNT; ++slot)
-            controls[slot]->Disable();
-        for (int slot = 0; slot < ROW_CONTROL_COUNT; ++slot)
-            controls[slot]->Hide();
-        m_HeadlineIcons[row]->SetMesh(NEWS_ICON_MESHES[0], nullptr);
-        m_HeadlineBoxes[row]->SetTextIDs(NO_TEXT);
-        m_Headlines[row]->SetTextIDs(NO_TEXT);
-    }
+    row.Icon->SetMesh(NEWS_ICON_MESHES[0], nullptr);
+    row.Box->SetTextIDs(NO_TEXT);
+    row.Headline->SetTextIDs(NO_TEXT);
 }
 
 // Retail: 0x004a5580
@@ -551,29 +555,18 @@ void CNNNews::TickerShow(int start, float offset)
 // Retail: 0x004a5d80
 void CNNNews::Draw()
 {
-    // A row that is clicked is drawn over the one under the cursor.
-    int const selectedRow = m_Selected - m_ScrollOffset;
-    int const hoveredRow = m_Hovered - m_ScrollOffset;
     for (CWin3D* child = m_ChildHead; child != nullptr; child = child->GetNextSibling())
-    {
         child->DrawLayer = NN_LAYER_PANEL;
-        if (m_Hovered >= 0)
-        {
-            CWinControl const* const control = child->AsWinControl();
-            if (control == RowControl(m_IconFrames, hoveredRow) ||
-                control == RowControl(m_HeadlineBoxes, hoveredRow))
-                child->DrawLayer = NN_LAYER_HOVERED_ROW;
-        }
-        if (m_Clicked < 0)
-            continue;
+    // A row that is clicked is drawn over the one under the cursor.
+    if (m_HoveredRow >= 0)
+        m_Rows[m_HoveredRow].SetDrawLayer(NN_LAYER_HOVERED_ROW);
+    if (m_Clicked >= 0)
+        SetSelectedDrawLayer(NN_LAYER_CLICKED_ROW);
 
-        CWinControl const* const control = child->AsWinControl();
-        if (control == RowControl(m_IconFrames, selectedRow) ||
-            control == RowControl(m_HeadlineBoxes, selectedRow))
-            child->DrawLayer = NN_LAYER_CLICKED_ROW;
-    }
-
-    CWireStaticControl::JoinColumn(m_HeadlineBoxes, NEWS_ROWS);
+    CWinControl* boxes[NEWS_ROWS];
+    for (int row = 0; row < NEWS_ROWS; ++row)
+        boxes[row] = m_Rows[row].Box;
+    CWireStaticControl::JoinColumn(boxes, NEWS_ROWS);
     m_Background->DrawLayer = NN_LAYER_BACKGROUND;
     m_StoryText->DrawLayer = NN_LAYER_DETAIL_TEXT;
 
@@ -608,6 +601,7 @@ void CNNNews::Update()
 // Retail: 0x004a4d60
 intptr_t CNNNews::SetProperty(int msg, uintptr_t control, uintptr_t scrollValue)
 {
+    CWinControl const* const sender = reinterpret_cast<CWinControl const*>(control);
     switch (msg)
     {
     case WIN_PROP_CLOSE_FROM_OUTSIDE:
@@ -616,35 +610,26 @@ intptr_t CNNNews::SetProperty(int msg, uintptr_t control, uintptr_t scrollValue)
         return 0;
     }
     case WIN_NOTIFY_SCROLL_VALUE:
-    case WIN_NOTIFY_HIGHLIGHT:
-    case WIN_NOTIFY_UNHIGHLIGHT:
     {
-        if (msg == WIN_NOTIFY_SCROLL_VALUE && control == PointerArg(m_Scroll) &&
-            (int)scrollValue != m_ScrollOffset)
+        if (control == PointerArg(m_Scroll) && (int)scrollValue != m_ScrollOffset)
         {
             m_ScrollOffset = (int)scrollValue;
             RefreshRows();
         }
-
-        int row = 0;
-        for (; row < NEWS_ROWS; ++row)
-        {
-            int const item = m_ScrollOffset + row;
-            if (msg == WIN_NOTIFY_HIGHLIGHT)
-                m_Hovered = item;
-            else if (m_Hovered == item)
-                m_Hovered = -1;
-            if (control == PointerArg(m_IconFrames[row]) ||
-                control == PointerArg(m_HeadlineBoxes[row]))
-                break;
-        }
-        if (row == NEWS_ROWS)
+        return 0;
+    }
+    case WIN_NOTIFY_HIGHLIGHT:
+    case WIN_NOTIFY_UNHIGHLIGHT:
+    {
+        int const row = FindRow(sender);
+        if (row < 0)
             return 0;
-
-        if (control != PointerArg(m_IconFrames[row]))
-            m_IconFrames[row]->SetHighlighted(msg == WIN_NOTIFY_HIGHLIGHT);
-        if (control != PointerArg(m_HeadlineBoxes[row]))
-            m_HeadlineBoxes[row]->SetHighlighted(msg == WIN_NOTIFY_HIGHLIGHT);
+        bool const on = msg == WIN_NOTIFY_HIGHLIGHT;
+        if (on)
+            m_HoveredRow = row;
+        else if (m_HoveredRow == row)
+            m_HoveredRow = -1;
+        m_Rows[row].HighlightOther(sender, on);
         return 0;
     }
     case WIN_NOTIFY_CLICK:
@@ -657,16 +642,7 @@ intptr_t CNNNews::SetProperty(int msg, uintptr_t control, uintptr_t scrollValue)
         }
 
         // A click on another control selects the row above the first visible one.
-        m_Clicked = -1;
-        for (int row = 0; row < NEWS_ROWS; ++row)
-        {
-            if (control == PointerArg(m_IconFrames[row]) ||
-                control == PointerArg(m_HeadlineBoxes[row]))
-            {
-                m_Clicked = row;
-                break;
-            }
-        }
+        m_Clicked = FindRow(sender);
         m_Selected = m_ScrollOffset + m_Clicked;
         RefreshRows();
         ShowSelected();

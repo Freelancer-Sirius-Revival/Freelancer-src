@@ -5,6 +5,8 @@
 
 #pragma once
 
+#include "ListRow.h"
+
 #include "Interface/EventHandler.h"
 #include "Common/Graphics/SwappedMaterial.h"
 #include "Interface/WinControl.h"
@@ -25,6 +27,13 @@ class CUIScroll;
 int const NEWS_ROWS = 5;
 int const NEWS_ICON_COUNT = 7;
 
+
+struct NewsRow : ListRow
+{
+    CNNStaticControl* Icon = nullptr;
+    CNNTextControl* Headline = nullptr;
+    Vector HeadlinePosition;       // for a headline of two lines
+};
 
 class CNNNews : public CWinControl, public CEventHandler
 {
@@ -58,16 +67,12 @@ private:
     std::vector<NewsBroadcastProperties> m_News;
     CNNButtonControl* m_CloseButton;
     CNNTextControl* m_Ticker;
-    CNNStaticControl* m_HeadlineIcons[NEWS_ROWS];
-    CWinControl* m_IconFrames[NEWS_ROWS];
-    CWinControl* m_HeadlineBoxes[NEWS_ROWS];
-    CNNTextControl* m_Headlines[NEWS_ROWS];
-    Vector m_HeadlinePositions[NEWS_ROWS];          // for headlines of two lines
+    NewsRow m_Rows[NEWS_ROWS];
     CUIScroll* m_Scroll;
     CNNTextControl* m_StoryHeadline;
     CRichTextWin* m_StoryText;
     CNNStaticControl* m_StoryIcon;
-    int m_Hovered;                          // an index into m_News, -1 for none
+    int m_HoveredRow;                       // -1 for none
     int m_Clicked;                          // a row, -1 for none
     IDString m_OpenSound;
     bool m_OpenSoundPlaying;
@@ -85,7 +90,12 @@ private:
     // start is a character, offset the pixels of it that are already out of view.
     void TickerShow(int start, float offset);
     void RevealSelected();
-    static CWinControl* RowControl(CWinControl* const (&column)[NEWS_ROWS], int row);
+    static void ShowHeadline(NewsRow& row, NewsBroadcastProperties const& item);
+    static void ClearRow(NewsRow& row);
+    // The row of a frame, -1 for another control.
+    int FindRow(CWinControl const* control) const;
+    // Nothing when no row shows the selected news.
+    void SetSelectedDrawLayer(unsigned layer);
 
     CNNNews(CNNNews const&) = delete;
     CNNNews& operator=(CNNNews const&) = delete;

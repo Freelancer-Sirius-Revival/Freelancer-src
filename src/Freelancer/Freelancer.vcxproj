@@ -194,6 +194,7 @@
     <ClInclude Include="Client\Common\Graphics\SwappedMaterial.h" />
     <ClInclude Include="Client\GameFlow\MirrorPropertyBucket.h" />
     <ClInclude Include="Client\NeuroNet\Missions\NNMissionVendor.h" />
+    <ClInclude Include="Client\NeuroNet\Missions\ListRow.h" />
     <ClInclude Include="Client\NeuroNet\Missions\NNNews.h" />
     <ClInclude Include="Client\NeuroNet\NavMap\NNNavMap.h" />
     <ClInclude Include="Client\NeuroNet\NavMap\NNNavMapInternal.h" />

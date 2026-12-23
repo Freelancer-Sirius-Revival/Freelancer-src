@@ -68,7 +68,6 @@ namespace
     };
 
     constexpr int TEXT_BUFFER_CHARS = 0x400;
-    constexpr int ROW_CONTROL_COUNT = 6;
 
     uintptr_t PointerArg(void const* pointer)
     {
@@ -127,7 +126,7 @@ CNNMissionVendor::CNNMissionVendor()
     m_VideoMaterial.Reset();
     m_Clicked = 0;
     m_NoMissions = false;
-    m_Hovered = -1;
+    m_HoveredRow = -1;
 }
 
 // Retail: 0x0048b510
@@ -138,12 +137,21 @@ CNNMissionVendor::~CNNMissionVendor()
     DALib::g_MaterialLib->DeleteGroup(m_MaterialGroup);
 }
 
-// Null for a row that is not visible.
-CWinControl* CNNMissionVendor::RowControl(CWinControl* const (&column)[MISSION_VENDOR_ROWS], int row)
+int CNNMissionVendor::FindRow(CWinControl const* control) const
 {
-    if (row < 0 || row >= MISSION_VENDOR_ROWS)
-        return nullptr;
-    return column[row];
+    for (int row = 0; row < MISSION_VENDOR_ROWS; ++row)
+    {
+        if (m_Rows[row].HasFrame(control))
+            return row;
+    }
+    return -1;
+}
+
+void CNNMissionVendor::SetSelectedDrawLayer(unsigned layer)
+{
+    int const row = m_Selected - m_ScrollOffset;
+    if (row >= 0 && row < MISSION_VENDOR_ROWS)
+        m_Rows[row].SetDrawLayer(layer);
 }
 
 void CNNMissionVendor::ResetVideo()
@@ -255,12 +263,13 @@ bool CNNMissionVendor::Create(CWin3D* newParent, void* data)
     char name[0x100];
     for (int row = 0; row < MISSION_VENDOR_ROWS; ++row)
     {
+        MissionVendorRow& controls = m_Rows[row];
         Vector const rowPos = {top.x, top.y - (float)row * 0.0615f, top.z};
 
         sprintf(name, "MissionVendorSummaryIcon%d", row);
         {
             Vector const position = rowPos + Vector{-0.125f, 0.0f, 0.0f};
-            m_SummaryIcons[row] = CreateStaticControl(
+            controls.Icon = CreateStaticControl(
                 STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_CLEAR_RENDER, name, HEADLINE_ICON_MESH,
                 &position, nullptr, &zero, &zero);
         }
@@ -268,7 +277,7 @@ bool CNNMissionVendor::Create(CWin3D* newParent, void* data)
         {
             Vector const position = rowPos + Vector{-0.125f, 0.0f, 0.0f};
             Vector const half = {0.03f, 0.03f, 0.0f};
-            m_IconFrames[row] = CreateWireButtonControl(WIRE_FLAGS_NONE, name, "ui_select_item",
+            controls.IconFrame = CreateWireButtonControl(WIRE_FLAGS_NONE, name, "ui_select_item",
                                                         &position, &half, IDS_TIP_SELECT_MISSION,
                                                         NO_COMMAND, WIRE_EDGE_DEFAULT);
         }
@@ -276,28 +285,28 @@ bool CNNMissionVendor::Create(CWin3D* newParent, void* data)
         {
             Vector const position = rowPos + Vector{0.185f, 0.0f, 0.0f};
             Vector const half = {0.245f, 0.031f, 0.0f};
-            m_SummaryBoxes[row] = CreateWireButtonControl(WIRE_FLAGS_NONE, name, nullptr, &position,
+            controls.Box = CreateWireButtonControl(WIRE_FLAGS_NONE, name, nullptr, &position,
                                                           &half, IDS_TIP_SELECT_MISSION, NO_COMMAND,
                                                           WIRE_EDGE_DEFAULT);
         }
         sprintf(name, "MissionVendorSummaryDest%d", row);
         {
             Vector const position = rowPos + Vector{0.195f, 0.017f, 0.0f};
-            m_SummaryDests[row] = CreateTextControl(name, "NewsMission", &position, nullptr, 0.49f,
+            controls.Title = CreateTextControl(name, "NewsMission", &position, nullptr, 0.49f,
                                                     0.03f, 1.5f, NO_TEXT, FONT_ALIGN_START,
                                                     NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
         }
         sprintf(name, "MissionVendorSummaryTitle%d", row);
         {
             Vector const position = rowPos + Vector{0.195f, -0.009f, 0.0f};
-            m_SummaryTitles[row] = CreateTextControl(name, "NewsMission", &position, nullptr, 0.49f,
+            controls.Description = CreateTextControl(name, "NewsMission", &position, nullptr, 0.49f,
                                                      0.03f, 1.5f, NO_TEXT, FONT_ALIGN_START,
                                                      NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
         }
         sprintf(name, "MissionVendorSummaryReward%d", row);
         {
             Vector const position = rowPos + Vector{0.293f, 0.004f, 0.0f};
-            m_SummaryRewards[row] = CreateTextControl(name, "NewsMission", &position, nullptr,
+            controls.Reward = CreateTextControl(name, "NewsMission", &position, nullptr,
                                                       0.27f, 0.03f, 1.5f, NO_TEXT, FONT_ALIGN_END,
                                                       NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
         }
@@ -375,61 +384,61 @@ void CNNMissionVendor::LoadOffers()
 // Retail: 0x0048c8a0
 void CNNMissionVendor::RefreshRows()
 {
-    wchar_t buffer[TEXT_BUFFER_CHARS];
-    int row = 0;
-    for (int index = m_ScrollOffset; index < (int)m_Offers.size(); ++index)
+    for (int row = 0; row < MISSION_VENDOR_ROWS; ++row)
     {
-        MissionVendorProperties const& offer = m_Offers[index];
-        CWinControl* const controls[ROW_CONTROL_COUNT] = {m_SummaryIcons[row], m_IconFrames[row], m_SummaryBoxes[row],
-                                         m_SummaryDests[row], m_SummaryTitles[row], m_SummaryRewards[row]};
-
-        for (int slot = 0; slot < ROW_CONTROL_COUNT; ++slot)
-            controls[slot]->Enable();
-        for (int slot = 0; slot < ROW_CONTROL_COUNT; ++slot)
-            controls[slot]->Show();
-
-        char const* path = MISSION_ICON_MESHES[0];
-        int ids = 0;
-        if (offer.MissionClass < (unsigned)MISSION_VENDOR_ICON_COUNT)
+        int const index = m_ScrollOffset + row;
+        if (index < (int)m_Offers.size())
         {
-            path = MISSION_ICON_MESHES[offer.MissionClass];
-            ids = MISSION_VENDOR_ICON_IDS[offer.MissionClass];
+            ShowOffer(m_Rows[row], m_Offers[index]);
+            m_Rows[row].SetLit(index == m_Selected);
         }
-        m_SummaryIcons[row]->SetMesh(path, nullptr);
-        m_IconFrames[row]->SetToolTipIDs(ids);
-        m_SummaryBoxes[row]->SetToolTipIDs(ids);
-
-        offer.Title.Sprintf(buffer, TEXT_BUFFER_CHARS);
-        m_SummaryDests[row]->SetText(buffer);
-        offer.Description.Sprintf(buffer, TEXT_BUFFER_CHARS);
-        m_SummaryTitles[row]->SetText(buffer);
-
-        FormatReward(offer, buffer);
-        m_SummaryRewards[row]->SetText(buffer);
-
-        bool const selected = index == m_Selected;
-        m_IconFrames[row]->SetLit(selected);
-        m_SummaryBoxes[row]->SetLit(selected);
-
-        ++row;
-        if (row >= MISSION_VENDOR_ROWS)
-            break;
+        else
+        {
+            ClearRow(m_Rows[row]);
+        }
     }
+}
 
-    for (; row < MISSION_VENDOR_ROWS; ++row)
+void CNNMissionVendor::ShowOffer(MissionVendorRow& row, MissionVendorProperties const& offer)
+{
+    for (CWinControl* const control :
+         {row.Icon, row.IconFrame, row.Box, row.Title, row.Description, row.Reward})
     {
-        CWinControl* const controls[ROW_CONTROL_COUNT] = {m_SummaryIcons[row], m_IconFrames[row], m_SummaryBoxes[row],
-                                         m_SummaryDests[row], m_SummaryTitles[row], m_SummaryRewards[row]};
-        for (int slot = 0; slot < ROW_CONTROL_COUNT; ++slot)
-            controls[slot]->Disable();
-        for (int slot = 0; slot < ROW_CONTROL_COUNT; ++slot)
-            controls[slot]->Hide();
-        m_SummaryIcons[row]->SetMesh(MISSION_ICON_MESHES[0], nullptr);
-        m_SummaryBoxes[row]->SetTextIDs(NO_TEXT);
-        m_SummaryDests[row]->SetTextIDs(NO_TEXT);
-        m_SummaryTitles[row]->SetTextIDs(NO_TEXT);
-        m_SummaryRewards[row]->SetTextIDs(NO_TEXT);
+        control->Enable();
+        control->Show();
     }
+
+    char const* path = MISSION_ICON_MESHES[0];
+    int ids = 0;
+    if (offer.MissionClass < (unsigned)MISSION_VENDOR_ICON_COUNT)
+    {
+        path = MISSION_ICON_MESHES[offer.MissionClass];
+        ids = MISSION_VENDOR_ICON_IDS[offer.MissionClass];
+    }
+    row.Icon->SetMesh(path, nullptr);
+    row.IconFrame->SetToolTipIDs(ids);
+    row.Box->SetToolTipIDs(ids);
+
+    wchar_t buffer[TEXT_BUFFER_CHARS];
+    offer.Title.Sprintf(buffer, TEXT_BUFFER_CHARS);
+    row.Title->SetText(buffer);
+    offer.Description.Sprintf(buffer, TEXT_BUFFER_CHARS);
+    row.Description->SetText(buffer);
+    FormatReward(offer, buffer);
+    row.Reward->SetText(buffer);
+}
+
+void CNNMissionVendor::ClearRow(MissionVendorRow& row)
+{
+    for (CWinControl* const control :
+         {row.Icon, row.IconFrame, row.Box, row.Title, row.Description, row.Reward})
+    {
+        control->Disable();
+        control->Hide();
+    }
+    row.Icon->SetMesh(MISSION_ICON_MESHES[0], nullptr);
+    for (CWinControl* const text : {row.Box, row.Title, row.Description, row.Reward})
+        text->SetTextIDs(NO_TEXT);
 }
 
 // After a rejected offer the picture stays and the reason takes the place of the text.
@@ -496,30 +505,23 @@ void CNNMissionVendor::Draw()
 {
     if (!m_NoMissions)
     {
-        // A row that is clicked is drawn over the one under the cursor.
-        int const selectedRow = m_Selected - m_ScrollOffset;
-        int const hoveredRow = m_Hovered - m_ScrollOffset;
         for (CWin3D* child = m_ChildHead; child != nullptr; child = child->GetNextSibling())
-        {
             child->DrawLayer = NN_LAYER_PANEL;
-            if (m_Hovered >= 0)
-            {
-                CWinControl const* const control = child->AsWinControl();
-                if (control == RowControl(m_IconFrames, hoveredRow) ||
-                    control == RowControl(m_SummaryBoxes, hoveredRow))
-                    child->DrawLayer = NN_LAYER_HOVERED_ROW;
-            }
-            if (m_Clicked < 0)
-                continue;
+        // A row that is clicked is drawn over the one under the cursor.
+        if (m_HoveredRow >= 0)
+            m_Rows[m_HoveredRow].SetDrawLayer(NN_LAYER_HOVERED_ROW);
+        if (m_Clicked >= 0)
+            SetSelectedDrawLayer(NN_LAYER_CLICKED_ROW);
 
-            CWinControl const* const control = child->AsWinControl();
-            if (control == RowControl(m_IconFrames, selectedRow) ||
-                control == RowControl(m_SummaryBoxes, selectedRow))
-                child->DrawLayer = NN_LAYER_CLICKED_ROW;
+        CWinControl* iconFrames[MISSION_VENDOR_ROWS];
+        CWinControl* boxes[MISSION_VENDOR_ROWS];
+        for (int row = 0; row < MISSION_VENDOR_ROWS; ++row)
+        {
+            iconFrames[row] = m_Rows[row].IconFrame;
+            boxes[row] = m_Rows[row].Box;
         }
-
-        CWireStaticControl::JoinColumn(m_IconFrames, MISSION_VENDOR_ROWS);
-        CWireStaticControl::JoinColumn(m_SummaryBoxes, MISSION_VENDOR_ROWS);
+        CWireStaticControl::JoinColumn(iconFrames, MISSION_VENDOR_ROWS);
+        CWireStaticControl::JoinColumn(boxes, MISSION_VENDOR_ROWS);
         m_Background->DrawLayer = NN_LAYER_BACKGROUND;
         m_FullText->DrawLayer = NN_LAYER_DETAIL_TEXT;
     }
@@ -538,6 +540,7 @@ void CNNMissionVendor::Update()
 // Retail: 0x0048c460
 intptr_t CNNMissionVendor::SetProperty(int msg, uintptr_t control, uintptr_t scrollValue)
 {
+    CWinControl const* const sender = reinterpret_cast<CWinControl const*>(control);
     switch (msg)
     {
     case WIN_PROP_CLOSE_FROM_OUTSIDE:
@@ -557,23 +560,15 @@ intptr_t CNNMissionVendor::SetProperty(int msg, uintptr_t control, uintptr_t scr
     case WIN_NOTIFY_HIGHLIGHT:
     case WIN_NOTIFY_UNHIGHLIGHT:
     {
-        int row = 0;
-        for (; row < MISSION_VENDOR_ROWS; ++row)
-        {
-            if (msg == WIN_NOTIFY_HIGHLIGHT)
-                m_Hovered = m_ScrollOffset + row;
-            else if (m_Hovered == m_ScrollOffset + row)
-                m_Hovered = -1;
-            if (control == PointerArg(m_IconFrames[row]) ||
-                control == PointerArg(m_SummaryBoxes[row]))
-                break;
-        }
-        if (row == MISSION_VENDOR_ROWS)
+        int const row = FindRow(sender);
+        if (row < 0)
             return 0;
-        if (control != PointerArg(m_IconFrames[row]))
-            m_IconFrames[row]->SetHighlighted(msg == WIN_NOTIFY_HIGHLIGHT);
-        if (control != PointerArg(m_SummaryBoxes[row]))
-            m_SummaryBoxes[row]->SetHighlighted(msg == WIN_NOTIFY_HIGHLIGHT);
+        bool const on = msg == WIN_NOTIFY_HIGHLIGHT;
+        if (on)
+            m_HoveredRow = row;
+        else if (m_HoveredRow == row)
+            m_HoveredRow = -1;
+        m_Rows[row].HighlightOther(sender, on);
         return 0;
     }
     case WIN_NOTIFY_CLICK:
@@ -594,16 +589,7 @@ intptr_t CNNMissionVendor::SetProperty(int msg, uintptr_t control, uintptr_t scr
         }
 
         // A click on another control selects the row above the first visible one.
-        m_Clicked = -1;
-        for (int row = 0; row < MISSION_VENDOR_ROWS; ++row)
-        {
-            if (control == PointerArg(m_IconFrames[row]) ||
-                control == PointerArg(m_SummaryBoxes[row]))
-            {
-                m_Clicked = row;
-                break;
-            }
-        }
+        m_Clicked = FindRow(sender);
         m_Selected = m_ScrollOffset + m_Clicked;
         RefreshRows();
         ShowSelected();
