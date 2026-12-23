@@ -520,8 +520,8 @@ void MenuNavState::EnterMainMenu()
     {
         CNNTextControl* const versionText = static_cast<CNNTextControl*>(versionWin);
         Vector const versionPos = {VERSION_POS_X, VERSION_POS_Y, VERSION_POS_Z};
-        versionText->Init("Normal", &versionPos, nullptr, MAIN_COLUMN_BOX_WIDTH, boxHeight, 1.0f,
-                          NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
+        versionText->Init("Normal", &versionPos, nullptr, MAIN_COLUMN_BOX_WIDTH, boxHeight, NO_TEXT,
+                          FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
 
         wchar_t format[0x100];
         GetIDsStringWWithRawFallback((unsigned)g_VersionFormatIds, format, _countof(format));

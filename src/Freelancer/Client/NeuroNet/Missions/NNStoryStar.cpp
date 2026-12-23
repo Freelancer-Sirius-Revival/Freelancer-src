@@ -803,7 +803,7 @@ bool CMissionObjectiveWindow::Create(CWin3D* newParent, void* data)
 {
     Vector const position = {-0.516f, 0.256f, 0.0f};
     m_Text = CreateTextControl("MissionObjectiveText", "MissionObjective", &position, nullptr,
-                               1.023f, 0.03f, 2.0f, NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP,
+                               1.023f, 0.03f, NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP,
                                TEXT_ANCHOR_TOP_LEFT);
 
     FontString* const font = m_Text->GetFontString();
@@ -1002,10 +1002,9 @@ bool CNNStoryStar::Create(CWin3D* newParent, void* data)
 
     bool const singlePlayer = SinglePlayer();
     Vector const titlePosition = {-0.42f, 0.251f, 0.0f};
-    CreateTextControl("StoryStarTitle", "PageHeader", &titlePosition, nullptr, 0.851f, 0.03f, 2.0f,
+    CreateTextControl("StoryStarTitle", "PageHeader", &titlePosition, nullptr, 0.851f, 0.03f,
                       singlePlayer ? IDS_NEURAL_NET_LOG_TRENT : IDS_NEURAL_NET_LOG,
-                      FONT_ALIGN_CENTER, NO_TOOL_TIP,
-                      TEXT_ANCHOR_TOP_LEFT);
+                      FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
 
     float historyHeight = 0.368f;
     if (g_NNMainButton->GetForceMissionLog() && !SinglePlayer())
@@ -1054,41 +1053,37 @@ bool CNNStoryStar::Create(CWin3D* newParent, void* data)
 
         float const textWidth = 0.262f;
         float const textHeight = 0.03f;
-        float const captionFontScale = 1.9f;
         if (SinglePlayer())
         {
             Vector const autosaveTextPosition = {-0.409f, -0.19f, 0.0f};
             CreateTextControl(
                 "LoadAutosaveText", BUTTON_TEXT_STYLE, &autosaveTextPosition, nullptr, textWidth,
-                textHeight, captionFontScale, IDS_LOAD_AUTOSAVE, FONT_ALIGN_CENTER, NO_TOOL_TIP,
+                textHeight, IDS_LOAD_AUTOSAVE, FONT_ALIGN_CENTER, NO_TOOL_TIP,
                 TEXT_ANCHOR_TOP_LEFT);
             Vector const savegameTextPosition = {0.143f, -0.19f, 0.0f};
             CreateTextControl(
                 "LoadSavegameText", BUTTON_TEXT_STYLE, &savegameTextPosition, nullptr, textWidth,
-                textHeight, captionFontScale, IDS_STORY_STAR_LOAD_GAME, FONT_ALIGN_CENTER, NO_TOOL_TIP,
+                textHeight, IDS_STORY_STAR_LOAD_GAME, FONT_ALIGN_CENTER, NO_TOOL_TIP,
                 TEXT_ANCHOR_TOP_LEFT);
         }
         Vector const mainMenuTextPosition = {-0.13f, -0.19f, 0.0f};
-        CreateTextControl("MainMenuText", BUTTON_TEXT_STYLE, &mainMenuTextPosition,
-                          nullptr, textWidth, textHeight, captionFontScale, IDS_MAIN_MENU,
-                          FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
+        CreateTextControl("MainMenuText", BUTTON_TEXT_STYLE, &mainMenuTextPosition, nullptr,
+                          textWidth, textHeight, IDS_MAIN_MENU, FONT_ALIGN_CENTER, NO_TOOL_TIP,
+                          TEXT_ANCHOR_TOP_LEFT);
         if (!SinglePlayer())
         {
             Vector const respawnTextPosition = {-0.409f, -0.128f, 0.0f};
-            CreateTextControl("RespawnTextText", BUTTON_TEXT_STYLE,
-                              &respawnTextPosition, nullptr, textWidth, textHeight,
-                              captionFontScale, IDS_RESPAWN, FONT_ALIGN_CENTER, NO_TOOL_TIP,
+            CreateTextControl("RespawnTextText", BUTTON_TEXT_STYLE, &respawnTextPosition, nullptr,
+                              textWidth, textHeight, IDS_RESPAWN, FONT_ALIGN_CENTER, NO_TOOL_TIP,
                               TEXT_ANCHOR_TOP_LEFT);
             Vector const newPlayerTextPosition = {-0.13f, -0.128f, 0.0f};
             CreateTextControl(
                 "NewPlayerTextText", BUTTON_TEXT_STYLE, &newPlayerTextPosition, nullptr, textWidth,
-                textHeight, captionFontScale, IDS_NEW_PLAYER, FONT_ALIGN_CENTER, NO_TOOL_TIP,
-                TEXT_ANCHOR_TOP_LEFT);
+                textHeight, IDS_NEW_PLAYER, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
             Vector const newServerTextPosition = {0.143f, -0.128f, 0.0f};
             CreateTextControl(
                 "NewServerTextText", BUTTON_TEXT_STYLE, &newServerTextPosition, nullptr, textWidth,
-                textHeight, captionFontScale, IDS_NEW_SERVER, FONT_ALIGN_CENTER, NO_TOOL_TIP,
-                TEXT_ANCHOR_TOP_LEFT);
+                textHeight, IDS_NEW_SERVER, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
         }
     }
     else if (SinglePlayer())
@@ -1100,7 +1095,7 @@ bool CNNStoryStar::Create(CWin3D* newParent, void* data)
             IDS_TIP_VIEW_MISSION_INFORMATION, NO_COMMAND, WIRE_EDGE_DEFAULT);
         Vector const missionTextPosition = {-0.334f, -0.188f, 0.0f};
         m_MissionText = CreateTextControl("MissionText", BUTTON_TEXT_STYLE, &missionTextPosition,
-                                          nullptr, 0.266f, 0.03f, 2.0f, IDS_STORY_STAR_MISSION,
+                                          nullptr, 0.266f, 0.03f, IDS_STORY_STAR_MISSION,
                                           FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
         Vector const logPosition = {0.201f, -0.21f, 0.0f};
         m_LogButton = CreateWireButtonControl(WIRE_FLAGS_NONE, "LogButton", SELECT_SOUND,
@@ -1108,7 +1103,7 @@ bool CNNStoryStar::Create(CWin3D* newParent, void* data)
                                               NO_COMMAND, WIRE_EDGE_DEFAULT);
         Vector const logTextPosition = {0.068f, -0.188f, 0.0f};
         m_LogText = CreateTextControl("LogText", BUTTON_TEXT_STYLE, &logTextPosition, nullptr,
-                                      0.268f, 0.03f, 2.0f, IDS_LOG, FONT_ALIGN_CENTER, NO_TOOL_TIP,
+                                      0.268f, 0.03f, IDS_LOG, FONT_ALIGN_CENTER, NO_TOOL_TIP,
                                       TEXT_ANCHOR_TOP_LEFT);
     }
 

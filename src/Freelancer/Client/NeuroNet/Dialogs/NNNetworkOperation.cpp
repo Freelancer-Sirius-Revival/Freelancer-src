@@ -51,7 +51,7 @@ bool CNNNetworkOperation::Create(CWin3D* newParent, void* data)
 
     Vector textPosition = {0.0f, 0.059f, -1.0f};
     m_WaitText = CreateTextControl("ExitText", "Normal", &textPosition, nullptr, 0.36f, 0.03f,
-                                   1.25f, IDS_MP_PLEASE_WAIT, FONT_ALIGN_CENTER, NO_TOOL_TIP,
+                                   IDS_MP_PLEASE_WAIT, FONT_ALIGN_CENTER, NO_TOOL_TIP,
                                    TEXT_ANCHOR_CENTER);
 
     FontString* const font = m_WaitText->GetFontString();

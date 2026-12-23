@@ -878,7 +878,7 @@ void CommChannel::Appearance(CObject* speakerObject, CObject*,
     }
     m_CommText->ShowAndActivate();
     Vector const textPos = {-0.51f, 0.229f, -1.0f};
-    m_CommText->Init("Normal", &textPos, nullptr, 0.129f, 0.06f, 1.0f, NO_TEXT, FONT_ALIGN_CENTER,
+    m_CommText->Init("Normal", &textPos, nullptr, 0.129f, 0.06f, NO_TEXT, FONT_ALIGN_CENTER,
                      NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
     FontString* const font = m_CommText->GetFontString();
     font->EnableMultiLine();

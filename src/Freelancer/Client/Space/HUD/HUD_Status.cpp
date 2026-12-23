@@ -357,22 +357,23 @@ bool CHUD_Status::Create(CWin3D* newParent, void* data)
         Vector const numberPos = {0.27f, -0.199f - step, 0.0f};
         // These strings are the numbers from 1.
         m_WeaponNumberText[index] = CreateTextControl(
-            controlName, "HudSmall", &numberPos, nullptr, 0.02f, 0.016999999f, 1.0f,
-            (unsigned)(IDS_SECTOR_ROW_1 + index), FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
+            controlName, "HudSmall", &numberPos, nullptr, 0.02f, 0.016999999f,
+            (unsigned)(IDS_SECTOR_ROW_1 + index), FONT_ALIGN_CENTER, NO_TOOL_TIP,
+            TEXT_ANCHOR_TOP_LEFT);
         m_WeaponNumberText[index]->SetClickable(true);
 
         sprintf(controlName, "WeaponText%d", index);
         float const rowY = -0.199f - step;
         Vector const textPos = {0.288f, rowY, 0.0f};
         m_WeaponText[index] = CreateTextControl(controlName, "HudSmall", &textPos, nullptr, 0.165f,
-                                                0.016999999f, 1.0f, NO_TEXT, FONT_ALIGN_START,
+                                                0.016999999f, NO_TEXT, FONT_ALIGN_START,
                                                 NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
         m_WeaponText[index]->SetClickable(true);
 
         sprintf(controlName, "AmmoText%d", index);
         Vector const ammoPos = {0.458f, rowY, 0.0f};
         m_AmmoText[index] = CreateTextControl(controlName, "HudSmall", &ammoPos, nullptr, 0.04f,
-                                              0.017f, 1.0f, IDS_ZERO, FONT_ALIGN_START, NO_TOOL_TIP,
+                                              0.017f, IDS_ZERO, FONT_ALIGN_START, NO_TOOL_TIP,
                                               TEXT_ANCHOR_TOP_LEFT);
         m_AmmoText[index]->SetClickable(true);
 
@@ -401,7 +402,7 @@ bool CHUD_Status::Create(CWin3D* newParent, void* data)
     // Without width nothing is visible.
     m_RepairCountText = CreateTextControl(
         "RepairCountText", "HudSmall", &repairCountPos, nullptr, s_ShowNanobotCount ? 0.034f : 0.0f,
-        0.03f, 0.8f, NO_TEXT, FONT_ALIGN_CENTER, IDS_TIP_NANOBOTS_AVAILABLE, TEXT_ANCHOR_TOP_LEFT);
+        0.03f, NO_TEXT, FONT_ALIGN_CENTER, IDS_TIP_NANOBOTS_AVAILABLE, TEXT_ANCHOR_TOP_LEFT);
     m_RepairCountText->SetText(STATUS_COUNT_PLACEHOLDER);
 
     Vector const batteryPos = {0.397f, -0.371f, 0.0f};
@@ -413,7 +414,7 @@ bool CHUD_Status::Create(CWin3D* newParent, void* data)
     Vector const batteryCountPos = {0.404f, -0.359f, 0.0f};
     m_BatteryCountText = CreateTextControl(
         "BatteryCountText", "HudSmall", &batteryCountPos, nullptr,
-        s_ShowBatteryCount ? 0.034f : 0.0f, 0.03f, 0.8f, NO_TEXT, FONT_ALIGN_CENTER,
+        s_ShowBatteryCount ? 0.034f : 0.0f, 0.03f, NO_TEXT, FONT_ALIGN_CENTER,
         IDS_TIP_SHIELD_BATTERIES_AVAILABLE, TEXT_ANCHOR_TOP_LEFT);
     m_BatteryCountText->SetText(STATUS_COUNT_PLACEHOLDER);
 
@@ -424,11 +425,11 @@ bool CHUD_Status::Create(CWin3D* newParent, void* data)
 
     Vector const specialPos = {-0.513f, -0.29f, 0.0f};
     m_SpecialModeText = CreateTextControl("SpecialModeText", "PageHeader", &specialPos, nullptr,
-                                          1.022f, 0.03f, 1.5f, NO_TEXT, FONT_ALIGN_CENTER,
-                                          NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
+                                          1.022f, 0.03f, NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP,
+                                          TEXT_ANCHOR_TOP_LEFT);
     Vector const cancelPos = {-0.513f, -0.321f, 0.0f};
     m_SpecialModeTextCancel = CreateTextControl(
-        "SpecialModeTextCancel", "Normal", &cancelPos, nullptr, 1.028f, 0.03f, 1.3f, NO_TEXT,
+        "SpecialModeTextCancel", "Normal", &cancelPos, nullptr, 1.028f, 0.03f, NO_TEXT,
         FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
     m_SpecialModeText->HideAndDeactivate();
     m_SpecialModeTextCancel->HideAndDeactivate();

@@ -554,14 +554,14 @@ bool CHUDTarget::Create(CWin3D* newParent, void* data)
 
     Vector const shipNamePos = {-0.488f, -0.2f, 0.0f};
     m_ShipName = CreateTextControl("TargetShipName", "HudSmall", &shipNamePos, nullptr, 0.205f,
-                                   0.03f, 1.0f, NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP,
+                                   0.03f, NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP,
                                    TEXT_ANCHOR_TOP_LEFT);
     m_ShipName->SetTypewriter(s_NameTypewriter, NAME_TYPEWRITER_MS);
     m_ShipName->SetHomeOffset(shipNamePos);
 
     Vector const subNamePos = {-0.488f, -0.218f, 0.0f};
     m_SubtargetName = CreateTextControl("SubtargetName", "HudSmall", &subNamePos, nullptr, 0.205f,
-                                        0.03f, 1.0f, NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP,
+                                        0.03f, NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP,
                                         TEXT_ANCHOR_TOP_LEFT);
     m_SubtargetName->SetTypewriter(s_NameTypewriter, NAME_TYPEWRITER_MS);
     m_SubtargetName->SetHomeOffset(subNamePos);
@@ -641,7 +641,7 @@ bool CHUDTarget::Create(CWin3D* newParent, void* data)
 
     Vector const rankPos = {-0.49f, -0.361f, 0.0f};
     m_RankText = CreateTextControl("TargetRankText", "HudSmall", &rankPos, nullptr, 0.228f, 0.03f,
-                                   0.9f, NO_TEXT, FONT_ALIGN_CENTER, IDS_TIP_TOUGHNESS_RATING,
+                                   NO_TEXT, FONT_ALIGN_CENTER, IDS_TIP_TOUGHNESS_RATING,
                                    TEXT_ANCHOR_TOP_LEFT);
 
     HideExpandedControls(true);

@@ -87,14 +87,14 @@ CNNStaticControl* CWinControl::CreateStaticControl(
 // Retail: 0x005a0e30
 CNNTextControl* CWinControl::CreateTextControl(char const* name, char const* styleName,
                                              Vector const* position, char const* hardpoint,
-                                             float width, float height, float fontScale, unsigned ids,
+                                             float width, float height, unsigned ids,
                                              int justification, int textToolTipIDs, bool topLeftAnchor)
 {
     CNNTextControl* const text =
         static_cast<CNNTextControl*>(WinFactoryCreate(name, "TextControl", this, nullptr));
     if (text != nullptr)
     {
-        text->Init(styleName, position, hardpoint, width, height, fontScale, ids, justification, textToolTipIDs,
+        text->Init(styleName, position, hardpoint, width, height, ids, justification, textToolTipIDs,
                    topLeftAnchor);
     }
     return text;
@@ -186,14 +186,14 @@ CRichTextWireButtonControl* CWinControl::CreateRichTextWireButtonControl(
 // Retail: 0x005a0e90
 CNNEditControl* CWinControl::CreateEditControl(char const* name, char const* styleName,
                                              Vector const* position, char const* hardpoint,
-                                             float width, float height, float fontScale, unsigned ids,
+                                             float width, float height, unsigned ids,
                                              int justification, int textToolTipIDs)
 {
     CWin3D* const created = WinFactoryCreate(name, "EditControl", this, nullptr);
     if (created != nullptr)
     {
         CNNEditControl* const edit = static_cast<CNNEditControl*>(created);
-        edit->Init(styleName, position, hardpoint, width, height, fontScale, ids, justification, textToolTipIDs,
+        edit->Init(styleName, position, hardpoint, width, height, ids, justification, textToolTipIDs,
                    TEXT_ANCHOR_CENTER);
     }
     return static_cast<CNNEditControl*>(created);

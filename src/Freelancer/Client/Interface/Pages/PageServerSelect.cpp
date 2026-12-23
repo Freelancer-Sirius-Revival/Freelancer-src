@@ -570,8 +570,8 @@ void CPageServerSelect::CreateVersionText()
     float const height =
         (float)(unsigned)normalFont->GetLineHeight() * 0.002f;
     Vector const position = {0.319999993f, -0.349999994f, -1.0f};
-    versionText->Init("Normal", &position, nullptr, 0.25f, height, 1.0f,
-                      NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
+    versionText->Init("Normal", &position, nullptr, 0.25f, height, NO_TEXT, FONT_ALIGN_CENTER,
+                      NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
     wchar_t format[0x100];
     GetIDsStringWWithRawFallback((unsigned)g_VersionFormatIds, format, _countof(format));
     unsigned const versionWord = HIWORD((unsigned)g_ClientGlobals.PackedVersion);

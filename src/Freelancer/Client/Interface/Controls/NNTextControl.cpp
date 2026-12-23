@@ -127,7 +127,7 @@ CNNTextControl::~CNNTextControl()
 
 // Retail: 0x0058a110
 void CNNTextControl::Init(char const* styleName, Vector const* position, char const* hardpoint,
-                         float width, float height, float, unsigned ids,
+                         float width, float height, unsigned ids,
                          int justification,
                          int textToolTipIDs, bool topLeftAnchor)
 {

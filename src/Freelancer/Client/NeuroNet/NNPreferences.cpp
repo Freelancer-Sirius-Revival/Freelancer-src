@@ -2835,7 +2835,7 @@ void CNNPreferences::CreatePageColumn()
             continue;
         Vector const position = {columnX - 0.13f, textBase - entry.Offset, 0.0f};
         m_PageTexts[entry.Page] = CreateTextControl(
-            entry.Caption, "ButtonText", &position, nullptr, 0.258f, 0.03f, 1.25f, entry.IDs,
+            entry.Caption, "ButtonText", &position, nullptr, 0.258f, 0.03f, entry.IDs,
             FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
         m_PageTexts[entry.Page]->SetClickable(true);
     }
@@ -2859,13 +2859,13 @@ void CNNPreferences::CreateOptionRows()
         sprintf(name, "opt_titleText %d", index);
         Vector const titleRow = {-0.03f, rowTextY, 0.0f};
         m_OptTitleText[index] = CreateTextControl(name, "PageHeader", &titleRow, nullptr, 0.215f,
-                                                  0.03f, 1.43f, NO_TEXT, FONT_ALIGN_START,
-                                                  NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
+                                                  0.03f, NO_TEXT, FONT_ALIGN_START, NO_TOOL_TIP,
+                                                  TEXT_ANCHOR_CENTER);
 
         sprintf(name, "opt_text %d", index);
         Vector const textRow = {0.0f, rowTextY, 0.0f};
         m_OptText[index] = CreateTextControl(name, "SubHeader", &textRow, nullptr, 0.215f, 0.03f,
-                                             1.0f, NO_TEXT, FONT_ALIGN_START, NO_TOOL_TIP,
+                                             NO_TEXT, FONT_ALIGN_START, NO_TOOL_TIP,
                                              TEXT_ANCHOR_CENTER);
         m_OptText[index]->SetClickable(true);
         m_OptText[index]->SetHoverPulse(false);
@@ -2884,7 +2884,7 @@ void CNNPreferences::CreateOptionRows()
         float const toggleTextY = rowTextY - 0.003f;
         Vector const toggleTextRow = {0.28f, toggleTextY, 0.0f};
         m_OptToggleText[index] = CreateTextControl(name, "SubHeader", &toggleTextRow, nullptr,
-                                                   0.22f, 0.03f, 0.9f, NO_TEXT, FONT_ALIGN_END,
+                                                   0.22f, 0.03f, NO_TEXT, FONT_ALIGN_END,
                                                    NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
 
         sprintf(name, "opt_scroll %d", index);
@@ -2901,21 +2901,21 @@ void CNNPreferences::CreateOptionRows()
         sprintf(name, "opt_smallText %d", index);
         Vector const smallRow = {0.133f, rowTextY, 0.0f};
         m_SmallText[index] = CreateTextControl(name, "HudSmall", &smallRow, nullptr, 0.11f, 0.02f,
-                                               0.8f, NO_TEXT, FONT_ALIGN_END, NO_TOOL_TIP,
+                                               NO_TEXT, FONT_ALIGN_END, NO_TOOL_TIP,
                                                TEXT_ANCHOR_CENTER);
 
         sprintf(name, "opt_scrollTextLeft %d", index);
         float const scrollTextY = rowTextY + 0.017f;
         Vector const leftRow = {0.26f, scrollTextY, 0.0f};
         m_ScrollTextLeft[index] = CreateTextControl(name, "ToolTip", &leftRow, nullptr, 0.11f,
-                                                    0.02f, 0.8f, NO_TEXT, FONT_ALIGN_START,
-                                                    NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
+                                                    0.02f, NO_TEXT, FONT_ALIGN_START, NO_TOOL_TIP,
+                                                    TEXT_ANCHOR_CENTER);
 
         sprintf(name, "opt_scrollTextRight %d", index);
         Vector const rightRow = {0.359f, scrollTextY, 0.0f};
         m_ScrollTextRight[index] = CreateTextControl(name, "ToolTip", &rightRow, nullptr, 0.11f,
-                                                     0.02f, 0.8f, NO_TEXT, FONT_ALIGN_END,
-                                                     NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
+                                                     0.02f, NO_TEXT, FONT_ALIGN_END, NO_TOOL_TIP,
+                                                     TEXT_ANCHOR_CENTER);
 
         sprintf(name, "opt_smallBtn %d", index);
         Vector const smallButtonRow = {0.32f, rowTextY, 0.0f};
@@ -2929,7 +2929,7 @@ void CNNPreferences::CreateOptionRows()
         sprintf(name, "opt_smallBtnText %d", index);
         Vector const smallButtonTextRow = {0.32f, toggleTextY, 0.0f};
         m_SmallButtonText[index] = CreateTextControl(name, "ItemName", &smallButtonTextRow, nullptr,
-                                                     0.18f, 0.03f, 0.9f, NO_TEXT, FONT_ALIGN_CENTER,
+                                                     0.18f, 0.03f, NO_TEXT, FONT_ALIGN_CENTER,
                                                      NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
     }
 
@@ -2955,11 +2955,11 @@ void CNNPreferences::CreateOptionButtons()
 
     Vector const cancelTextPosition = {0.301f, -0.297f, 0.0f};
     m_CancelText = CreateTextControl("opt_cancel_txt", "ItemName", &cancelTextPosition, nullptr,
-                                     0.27f, 0.03f, 1.0f, IDS_DIALOG_CANCEL, FONT_ALIGN_CENTER,
+                                     0.27f, 0.03f, IDS_DIALOG_CANCEL, FONT_ALIGN_CENTER,
                                      NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
     Vector const defaultsTextPosition = {-0.015f, -0.297f, 0.0f};
     m_DefaultsText = CreateTextControl(
-        "opt_set_defaults_txt", "ItemName", &defaultsTextPosition, nullptr, 0.27f, 0.03f, 1.0f,
+        "opt_set_defaults_txt", "ItemName", &defaultsTextPosition, nullptr, 0.27f, 0.03f,
         IDS_DEFAULT, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
 }
 
@@ -2978,8 +2978,8 @@ void CNNPreferences::CreateResolutionControl()
                                           &box2Extents, NO_TOOL_TIP, WIRE_EDGE_ALL);
     Vector const textPosition = {0.301f, 0.202f, 0.0f};
     m_VideoModeText = CreateTextControl("video_mode_text", "ItemName", &textPosition, nullptr,
-                                        0.219f, 0.03f, 0.9f, NO_TEXT, FONT_ALIGN_CENTER,
-                                        NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
+                                        0.219f, 0.03f, NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP,
+                                        TEXT_ANCHOR_CENTER);
     m_VideoModeCycle->SetStepMode(true);
     m_VideoModeCycle->SetPageField(1.0f);
     m_VideoModeText->SetClickable(true);
@@ -3007,19 +3007,18 @@ void CNNPreferences::CreateKeyMapControls()
     {
         float const tabTextWidth = 0.125f;
         float const tabTextHeight = 0.0295f;
-        float const tabTextScale = 0.9f;
         Vector position = {-0.028f, 0.1875f, 0.0f};
         m_GroupTexts[0] = CreateTextControl(
             "IGroup_Txt_Row1", "ItemName", &position, nullptr, tabTextWidth, tabTextHeight,
-            tabTextScale, IDS_SHIP_CONTROLS, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
+            IDS_SHIP_CONTROLS, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
         position.x = 0.148f;
         m_GroupTexts[1] = CreateTextControl(
             "IGroup_Txt_Row2", "ItemName", &position, nullptr, tabTextWidth, tabTextHeight,
-            tabTextScale, IDS_USER_INTERFACE, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
+            IDS_USER_INTERFACE, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
         position.x = 0.324f;
         m_GroupTexts[2] = CreateTextControl(
             "IGroup_Txt_Row3", "ItemName", &position, nullptr, tabTextWidth, tabTextHeight,
-            tabTextScale, IDS_MULTIPLAYER, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
+            IDS_MULTIPLAYER, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
         for (int group = 0; group < KEY_GROUP_COUNT; ++group)
             m_GroupTexts[group]->SetClickable(true);
     }
@@ -3051,7 +3050,7 @@ void CNNPreferences::CreateKeyMapControls()
             0.128f - captionOffset,
             0.0f};
         m_CommandRows[row] = CreateTextControl(name, "ItemName", &commandPosition, nullptr, 0.196f,
-                                               0.03f, 1.1f, NO_TEXT, FONT_ALIGN_START, NO_TOOL_TIP,
+                                               0.03f, NO_TEXT, FONT_ALIGN_START, NO_TOOL_TIP,
                                                TEXT_ANCHOR_CENTER);
         m_CommandRows[row]->SetClickable(true);
         m_CommandRows[row]->SetHoverPulse(false);
@@ -3060,12 +3059,12 @@ void CNNPreferences::CreateKeyMapControls()
         sprintf(name, "IKey_Row%d", row);
         Vector const keyPosition = {0.17f, keyY, 0.0f};
         m_KeyRows[row] = CreateTextControl(name, "ItemName", &keyPosition, nullptr, 0.145f, 0.017f,
-                                           1.1f, NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP,
+                                           NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP,
                                            TEXT_ANCHOR_CENTER);
         sprintf(name, "IKey_alt_Row%d", row);
         Vector const keyAltPosition = {0.316f, keyY, 0.0f};
         m_KeyAltRows[row] = CreateTextControl(name, "ItemName", &keyAltPosition, nullptr, 0.145f,
-                                              0.017f, 1.1f, NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP,
+                                              0.017f, NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP,
                                               TEXT_ANCHOR_CENTER);
         m_KeyRows[row]->SetClickable(true);
         m_KeyAltRows[row]->SetClickable(true);
@@ -3073,12 +3072,12 @@ void CNNPreferences::CreateKeyMapControls()
 
     {
         Vector position = {0.17f, 0.153f, 0.0f};
-        m_PrimaryKeyHeading = CreateTextControl("keymap_col1", "ItemName", &position, nullptr, 0.145f,
-                                         0.017f, 1.1f, IDS_PRIMARY, FONT_ALIGN_CENTER, NO_TOOL_TIP,
-                                         TEXT_ANCHOR_CENTER);
+        m_PrimaryKeyHeading = CreateTextControl("keymap_col1", "ItemName", &position, nullptr,
+                                         0.145f, 0.017f, IDS_PRIMARY, FONT_ALIGN_CENTER,
+                                         NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
         position.x = 0.316f;
-        m_SecondaryKeyHeading = CreateTextControl("keymap_col2", "ItemName", &position, nullptr, 0.145f,
-                                         0.017f, 1.1f, IDS_SECONDARY, FONT_ALIGN_CENTER,
+        m_SecondaryKeyHeading = CreateTextControl("keymap_col2", "ItemName", &position, nullptr,
+                                         0.145f, 0.017f, IDS_SECONDARY, FONT_ALIGN_CENTER,
                                          NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
     }
 
@@ -3111,19 +3110,18 @@ void CNNPreferences::CreateConfirmationDialog()
     {
         float const dialogWidth = 0.27f;
         float const dialogHeight = 0.03f;
-        float const dialogScale = 1.5f;
         Vector position = {-0.011f, 0.08f, 0.0f};
         m_DialogText[0] = CreateTextControl(
             "SetKeyFrameText1", "ConfirmText", &position, nullptr, dialogWidth, dialogHeight,
-            dialogScale, IDS_PRESS_NEW_KEY_FOR, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
+            IDS_PRESS_NEW_KEY_FOR, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
         position.y = 0.04f;
         m_DialogText[1] = CreateTextControl("SetKeyFrameText2", "ConfirmText", &position, nullptr,
-                                            dialogWidth, dialogHeight, dialogScale, NO_TEXT,
-                                            FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
+                                            dialogWidth, dialogHeight, NO_TEXT, FONT_ALIGN_CENTER,
+                                            NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
         position.y = -0.006f;
         m_DialogText[2] = CreateTextControl("SetKeyFrameText3", "ConfirmText", &position, nullptr,
-                                            dialogWidth, dialogHeight, dialogScale, NO_TEXT,
-                                            FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
+                                            dialogWidth, dialogHeight, NO_TEXT, FONT_ALIGN_CENTER,
+                                            NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
     }
 
     {
@@ -3138,10 +3136,10 @@ void CNNPreferences::CreateConfirmationDialog()
             NO_TOOL_TIP, NO_COMMAND, WIRE_EDGE_DEFAULT);
         m_DialogCancelButton->SetFlushFlags(WIRE2_FLUSH_BATCHERS);
         m_DialogButtonText[0] = CreateTextControl(
-            "keymap_keyBtnText1", "ButtonText", &leftPosition, nullptr, 0.27f, 0.03f, 1.5f,
-            IDS_CONTINUE, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
+            "keymap_keyBtnText1", "ButtonText", &leftPosition, nullptr, 0.27f, 0.03f, IDS_CONTINUE,
+            FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
         m_DialogButtonText[1] = CreateTextControl(
-            "keymap_keyBtnText2", "ButtonText", &rightPosition, nullptr, 0.27f, 0.03f, 1.5f,
+            "keymap_keyBtnText2", "ButtonText", &rightPosition, nullptr, 0.27f, 0.03f,
             IDS_DIALOG_CANCEL, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
     }
 
@@ -3232,7 +3230,7 @@ bool CNNPreferences::Create(CWin3D* newParent, void* data)
     }
 
     m_Title = CreateTextControl("Screen Title", "PageHeader", &titlePosition, nullptr, 0.481f,
-                                0.06f, 1.75f, IDS_OPTIONS, FONT_ALIGN_CENTER, NO_TOOL_TIP,
+                                0.06f, IDS_OPTIONS, FONT_ALIGN_CENTER, NO_TOOL_TIP,
                                 TEXT_ANCHOR_TOP_LEFT);
     m_Title->SetTextColour(g_NNPaletteCyan);
 

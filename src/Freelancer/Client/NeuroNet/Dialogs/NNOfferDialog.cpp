@@ -67,8 +67,8 @@ bool CNNOfferDialog::Create(CWin3D*, void* data)
 
     Vector const titlePosition = {-0.418f, 0.253f, 0.0f};
     m_Title = CreateTextControl("OfferDialogTitle", "PageHeader", &titlePosition, nullptr, 0.839f,
-                                0.06f, 1.2f, IDS_NEURAL_NET_PROPERTIES, FONT_ALIGN_CENTER,
-                                NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
+                                0.06f, IDS_NEURAL_NET_PROPERTIES, FONT_ALIGN_CENTER, NO_TOOL_TIP,
+                                TEXT_ANCHOR_TOP_LEFT);
 
     Vector const textOffset = {-0.4f, 0.181f, 0.0f};
     m_OfferText = CreateRichTextWin("OfferDialogOfferText", 0.785f, 0.34f, &textOffset,
@@ -94,12 +94,12 @@ bool CNNOfferDialog::Create(CWin3D*, void* data)
 
     Vector const acceptTextPosition = {-0.23f, -0.188f, 0.0f};
     m_AcceptText = CreateTextControl("OfferDialogAcceptText", "ButtonText", &acceptTextPosition,
-                                     nullptr, 0.172f, 0.06f, 1.5f, IDS_ACCEPT, FONT_ALIGN_CENTER,
+                                     nullptr, 0.172f, 0.06f, IDS_ACCEPT, FONT_ALIGN_CENTER,
                                      NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
 
     Vector const declineTextPosition = {0.041f, -0.188f, 0.0f};
     m_DeclineText = CreateTextControl("OfferDialogDeclineText", "ButtonText", &declineTextPosition,
-                                      nullptr, 0.177f, 0.06f, 1.5f, IDS_DECLINE, FONT_ALIGN_CENTER,
+                                      nullptr, 0.177f, 0.06f, IDS_DECLINE, FONT_ALIGN_CENTER,
                                       NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
 
     Vector const closePosition = {0.0f, -0.21f, 0.0f};
@@ -109,7 +109,7 @@ bool CNNOfferDialog::Create(CWin3D*, void* data)
 
     Vector const closeTextPosition = {-0.09f, -0.19f, 0.0f};
     m_CloseText = CreateTextControl("OfferDialogCloseText", "ButtonText", &closeTextPosition,
-                                    nullptr, 0.179f, 0.06f, 1.5f, IDS_CLOSE, FONT_ALIGN_CENTER,
+                                    nullptr, 0.179f, 0.06f, IDS_CLOSE, FONT_ALIGN_CENTER,
                                     NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
 
     Vector const windowPosition = {0.0f, 0.0f, -1.288f};

@@ -403,8 +403,8 @@ CHUDTargetableObjects::CHUDTargetableObjects(INIReader& /*reader*/)
 
     Vector const rangePos = {0.003f, 0.0f, 0.0f};
     m_ReticleRangeText = CreateTextControl("ReticleRangeText", "HudSmall", &rangePos, nullptr,
-                                           LABEL_WIDTH, 0.03f, 1.0f, IDS_TARGET_RANGE,
-                                           FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
+                                           LABEL_WIDTH, 0.03f, IDS_TARGET_RANGE, FONT_ALIGN_CENTER,
+                                           NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
     m_ReticleRangeText->Hide();
     ColorRGBA8 const white = {0xff, 0xff, 0xff, 0xff};
     m_ReticleRangeText->SetColourOverride(white, true);

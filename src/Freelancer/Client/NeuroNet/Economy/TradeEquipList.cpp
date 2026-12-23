@@ -223,7 +223,7 @@ void CTradeEquipListLine::Init(CWinControl* parent, Vector const* position)
     iconAt.z = base.z;
     FormatTradeWidgetName("ItemName");
     ItemName = parent->CreateTextControl(g_TradeWidgetName, "ItemName", &iconAt, nullptr, 0.23f,
-                                         0.066f, 1.5f, NO_TEXT, FONT_ALIGN_START, NO_TOOL_TIP,
+                                         0.066f, NO_TEXT, FONT_ALIGN_START, NO_TOOL_TIP,
                                          TEXT_ANCHOR_CENTER);
 
     iconAt.x = base.x + 0.03f;
@@ -231,7 +231,7 @@ void CTradeEquipListLine::Init(CWinControl* parent, Vector const* position)
     iconAt.z = base.z;
     FormatTradeWidgetName("ItemCount");
     ItemCount = parent->CreateTextControl(g_TradeWidgetName, "ItemName", &iconAt, nullptr, 0.19f,
-                                          0.025f, 1.5f, NO_TEXT, FONT_ALIGN_END, NO_TOOL_TIP,
+                                          0.025f, NO_TEXT, FONT_ALIGN_END, NO_TOOL_TIP,
                                           TEXT_ANCHOR_CENTER);
 
     FormatTradeWidgetName("CargoBar");

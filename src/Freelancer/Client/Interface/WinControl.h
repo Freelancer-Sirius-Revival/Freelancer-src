@@ -411,11 +411,10 @@ public:
         StaticControlFlags flags, char const* name, char const* meshPath, Vector const* position,
         char const* hardpoint, Vector const* halfExtents, Vector const* startYpr,
         int forceRadius = 0, int rotationSpeed = 0);
-    // fontScale is not used. With topLeftAnchor, position is the upper left corner of the text,
-    // otherwise its middle.
+    // With topLeftAnchor, position is the upper left corner of the text, otherwise its middle.
     CNNTextControl* CreateTextControl(char const* name, char const* styleName, Vector const* position,
                                      char const* hardpoint, float width, float height,
-                                     float fontScale, unsigned ids, int justification,
+                                     unsigned ids, int justification,
                                      int textToolTipIDs, bool topLeftAnchor);
     CCargoBarControl* CreateCargoBarControl(char const* name, char const* meshPath,
                                            Vector const* newOffset, char const* hardpoint,
@@ -431,7 +430,7 @@ public:
     // position is the middle of the text.
     CNNEditControl* CreateEditControl(char const* name, char const* styleName, Vector const* position,
                                      char const* hardpoint, float width, float height,
-                                     float fontScale, unsigned ids, int justification,
+                                     unsigned ids, int justification,
                                      int textToolTipIDs);
     // altMeshPath is the mesh of the second state.
     CNNToggleButtonControl* CreateToggleButtonControl(
