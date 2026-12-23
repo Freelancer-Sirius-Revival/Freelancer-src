@@ -83,6 +83,7 @@ protected:
     DECLARE_MESSAGE_MAP()
 
 private:
+    void CreateSummaryForm();
     void WaitForServerThread();
 
     CGunWrapper* m_GunWrapper = nullptr;      // connection to the list server
