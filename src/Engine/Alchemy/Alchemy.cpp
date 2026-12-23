@@ -227,29 +227,36 @@ namespace AlchemyImpl
         return m_NodeRegistry.FindWithRef(hash, out);
     }
 
-    // Logs a failure. Returns GR_OK in any case.
+    // Helpers local to this file.
+    namespace
+    {
+        void DropVertexBuffer()
+        {
+            if (g_VBHandle != nullptr)
+                g_RpVertexBuffer->DestroyVB(&g_VBHandle);
+            g_VBHandle = nullptr;
+        }
+
+        // Logs a failure.
+        bool RecreateVertexBuffer()
+        {
+            DropVertexBuffer();
+            if (g_RpVertexBuffer->CreateVB(ALCHEMY_VB_FVF, g_MaxVertices, &g_VBHandle, RP_BUFFER_DYNAMIC) >= 0)
+                return true;
+            FdumpAlchemyError(__FILE__, __LINE__, MSG_CREATE_VB);
+            DropVertexBuffer();
+            return false;
+        }
+    } // namespace
+
+    // Returns GR_OK even without a vertex buffer.
     // Retail: 0x06201330
     Genresult DACOM_API CAlchemy::CreateVertexBuffer()
     {
-        IRPVertexBuffer* const vertexBuffer = g_RpVertexBuffer;
-        if (vertexBuffer == nullptr)
-        {
+        if (g_RpVertexBuffer != nullptr)
+            RecreateVertexBuffer();
+        else
             g_VBHandle = nullptr;
-            return GR_OK;
-        }
-        if (g_VBHandle != nullptr)
-        {
-            vertexBuffer->DestroyVB(&g_VBHandle);
-            g_VBHandle = nullptr;
-        }
-        const Genresult result = vertexBuffer->CreateVB(
-            ALCHEMY_VB_FVF, g_MaxVertices, &g_VBHandle, RP_BUFFER_DYNAMIC);
-        if (result >= 0)
-            return GR_OK;
-
-        FdumpAlchemyError(__FILE__, __LINE__, MSG_CREATE_VB);
-        vertexBuffer->DestroyVB(&g_VBHandle);
-        g_VBHandle = nullptr;
         return GR_OK;
     }
 
@@ -315,35 +322,10 @@ namespace AlchemyImpl
         IDAComponent* start = startNode;
         if (start == nullptr)
             start = g_RootNode;
-        IDAComponent* node = start;
-        while (node != nullptr)
-        {
-            IGenericFx* const fx = AsFXNode(node);
-            fx->DrawOrEnqueue();
-            IDAComponent* const child = fx->GetFirstChild();
-            if (child != nullptr)
-            {
-                node = child;
-                continue;
-            }
-            if (node == start)
-                break;
-            IDAComponent* const sibling = fx->GetNextSibling();
-            if (sibling != nullptr)
-            {
-                node = sibling;
-                continue;
-            }
-            IDAComponent* parent = fx->GetAttachParent();
-            node = nullptr;
-            while (parent != start)
-            {
-                node = AsFXNode(parent)->GetNextSibling();
-                if (node != nullptr)
-                    break;
-                parent = AsFXNode(parent)->GetAttachParent();
-            }
-        }
+        WalkNodePreOrder(start, [](IDAComponent* node) {
+            AsFXNode(node)->DrawOrEnqueue();
+            return true;
+        });
         return GR_OK;
     }
 
@@ -508,23 +490,8 @@ namespace AlchemyImpl
             return GR_GENERIC;
         }
         g_InDraw = true;
-        if (g_RpVertexBuffer->SelectVB(g_VBHandle) < 0)
-        {
-            if (g_VBHandle != nullptr)
-            {
-                g_RpVertexBuffer->DestroyVB(&g_VBHandle);
-                g_VBHandle = nullptr;
-            }
-            if (g_RpVertexBuffer->CreateVB(
-                    ALCHEMY_VB_FVF, g_MaxVertices,
-                    &g_VBHandle, RP_BUFFER_DYNAMIC) < 0)
-            {
-                FdumpAlchemyError(__FILE__, __LINE__, MSG_CREATE_VB);
-                g_RpVertexBuffer->DestroyVB(&g_VBHandle);
-                g_VBHandle = nullptr;
-                return GR_GENERIC;
-            }
-        }
+        if (g_RpVertexBuffer->SelectVB(g_VBHandle) < 0 && !RecreateVertexBuffer())
+            return GR_GENERIC;
         if (g_Defaults.UseMaterialBatcher)
             ClearBatchLists();
         g_RenderPipeline->GetRenderState(D3DRS_CULLMODE, &m_SavedRsCullMode);
