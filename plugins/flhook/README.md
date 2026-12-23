@@ -37,6 +37,9 @@ players, damage, death and docking, and the `afk` plugin. Most of FLHook is not 
 - Docking: `dockingMessages` tells the players within 15 km when a ship may dock.
 - Call signs: NPCs call each player by a random formation and numbers and by the player's faction
   (`callsign` section).
+- The helpers for FLHook's plugins that read and change players: money, cargo, equipment, reputation,
+  rank, ship value, groups, targets, beam, kill, and those for ships, bases and coordinates. Money,
+  rank and value of a character who is offline need the character files, which are not ported yet.
 - `afk.dll`: `/afk` and `/back`; a player away gets back with the next chat line.
 - Only plugins compiled for this port load. FLHook refuses each DLL in `plugins/` that imports
   `FLHook.dll`, with an `ERR` line.
@@ -110,5 +113,5 @@ The port compiles with C++20 and the decomp's compiler settings (`src/Directory.
   removal, `UpdateTime`, `ElapseTime`, `LaunchPosition` and `DamageHit`.
 - FLHook's memory patches of the original DLLs. The undocking lines of a station reach only players
   who can see it, as in the original game.
-- Helpers of `source/Helpers/Player.cpp`, `Admin.cpp`, `Solar.cpp` and `Ini.cpp` (cash, cargo,
-  kick, ban, beam, reputation, player addresses).
+- Helpers of `source/Helpers/Player.cpp`, `Admin.cpp` and `Ini.cpp` for kick, ban, character files,
+  renaming, reserved slots and player addresses.

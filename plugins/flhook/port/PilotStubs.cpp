@@ -20,24 +20,6 @@ namespace
 
 namespace Hk::Player
 {
-	cpp::result<const uint, Error> GetCash(const std::variant<uint, std::wstring>&)
-	{
-		NotPorted("Hk::Player::GetCash");
-		return cpp::fail(Error::UnknownError);
-	}
-
-	cpp::result<void, Error> AddCash(const std::variant<uint, std::wstring>&, uint)
-	{
-		NotPorted("Hk::Player::AddCash");
-		return cpp::fail(Error::UnknownError);
-	}
-
-	cpp::result<void, Error> RemoveCash(const std::variant<uint, std::wstring>&, uint)
-	{
-		NotPorted("Hk::Player::RemoveCash");
-		return cpp::fail(Error::UnknownError);
-	}
-
 	cpp::result<void, Error> Kick(const std::variant<uint, std::wstring>&)
 	{
 		NotPorted("Hk::Player::Kick");
@@ -54,22 +36,20 @@ namespace Hk::Player
 	{
 		NotPorted("Hk::Player::SaveChar");
 	}
+} // namespace Hk::Player
 
-	cpp::result<std::vector<GroupMember>, Error> GetGroupMembers(const std::variant<uint, std::wstring>&)
+// The character files (characters part of the port).
+namespace Hk::Player
+{
+	cpp::result<std::list<std::wstring>, Error> ReadCharFile(const std::variant<uint, std::wstring>&)
 	{
-		NotPorted("Hk::Player::GetGroupMembers");
+		NotPorted("Hk::Player::ReadCharFile");
 		return cpp::fail(Error::UnknownError);
 	}
 
-	cpp::result<const ShipId, Error> GetTarget(const std::variant<uint, std::wstring>&)
+	cpp::result<void, Error> WriteCharFile(const std::variant<uint, std::wstring>&, std::wstring)
 	{
-		NotPorted("Hk::Player::GetTarget");
-		return cpp::fail(Error::UnknownError);
-	}
-
-	cpp::result<ClientId, Error> GetTargetClientID(const std::variant<uint, std::wstring>&)
-	{
-		NotPorted("Hk::Player::GetTargetClientID");
+		NotPorted("Hk::Player::WriteCharFile");
 		return cpp::fail(Error::UnknownError);
 	}
 } // namespace Hk::Player
@@ -97,33 +77,6 @@ namespace Hk::Ini
 	{
 	}
 } // namespace Hk::Ini
-
-// For the calls of a client (Hooks/ServerCalls.cpp): players, cargo, market.
-namespace Hk::Player
-{
-	// An empty hold: a failure would kick the player at the choice of the character.
-	cpp::result<const std::list<CARGO_INFO>, Error> EnumCargo(const std::variant<uint, std::wstring>&, int& iRemainingHoldSize)
-	{
-		NotPorted("Hk::Player::EnumCargo");
-		iRemainingHoldSize = 0;
-		return std::list<CARGO_INFO> {};
-	}
-
-	cpp::result<const uint, Error> GetShipValue(const std::variant<uint, std::wstring>&)
-	{
-		NotPorted("Hk::Player::GetShipValue");
-		return cpp::fail(Error::UnknownError);
-	}
-} // namespace Hk::Player
-
-namespace Hk::Client
-{
-	EquipmentType GetEqType(Archetype::Equipment*)
-	{
-		NotPorted("Hk::Client::GetEqType");
-		return ET_OTHER;
-	}
-} // namespace Hk::Client
 
 // For the calls of a client: characters.
 namespace Hk::Ini

@@ -261,7 +261,7 @@ namespace Plugins::ConData
 	void SPObjUpdate(struct SSPObjUpdateInfo const& ui, ClientId& client)
 	{
 		// lag detection
-		if (const auto ins = Hk::Client::GetInspect(client); ins.has_error())
+		if (const auto ship = Hk::Player::GetShip(client); ship.has_error())
 			return; // ??? 8[
 
 		const mstime timeNow = Hk::Time::GetUnixMiliseconds();

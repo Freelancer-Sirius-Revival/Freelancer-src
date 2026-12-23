@@ -11,10 +11,14 @@
 #include "Common/Archetype.h"
 #include "Common/CmnMisc.h"
 #include "Common/DamageList.h"
+#include "Common/EquipDesc.h"
 #include "Common/EquipmentArchetype.h"
+#include "Common/GoodList.h"
 #include "Common/INIReader.h"
 #include "Common/Universe.h"
+#include "Server/IServerImpl.h"
 #include "Server/IServerTypes.h"
+#include "Server/PlayerData.h"
 #include "Server/PlayerDB.h"
 #include "Server/Pub.h"
 
@@ -24,13 +28,8 @@
 inline PlayerDB& Players = g_Players;
 
 // Types FLHook's helper declarations name. The helpers that use them are not part of the port yet.
-struct IObjRW;
-struct IObjInspectImpl;
 struct CEqObj;
 struct CShip;
-class CFuse;
-using Fuse = CFuse;
-struct EquipDesc;
 
 // The original's containers. The decomp uses the standard library's.
 namespace st6
