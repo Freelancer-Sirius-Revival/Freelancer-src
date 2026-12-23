@@ -36,10 +36,11 @@ The startup log lists the full paths of loaded files or reports that no file was
 
 ## `[Accounts]`
 
-Declared in [AccountLimits.h](../../src/include/Common/AccountLimits.h).
+Declared in [PlayerDB.cpp](../../src/Game/Server/PlayerDB.cpp), [AccountLimits.h](../../src/include/Common/AccountLimits.h).
 
 | Key | Type | Default | Unit | Range | Read by | Description |
 |---|---|---|---|---|---|---|
+| `character_name_index` | bool | true | - | true, false | server | A server keeps the names of all characters in the file character_names.txt beside the account folders and opens only the character files that are new or have changed since its last start. Off, as in the original, it opens all of them at every start. |
 | `max_characters` | int | 5 | characters | 1 to 15 | client and server, must match | Maximum characters per multiplayer account. The server sends the list in one packet; 15 characters with the longest names and 255 items each fit the default [Network] max_server_packet_size. |
 
 ## `[AI]`
@@ -223,6 +224,7 @@ Declared in [Transport.cpp](../../src/Network/RemoteClient/Transport.cpp).
 | `block_after_timeouts` | int | 3 | connections | 0 to 100 | server | Number of login timeouts from one address in 60 seconds that triggers a block lasting block_seconds. Use 0 to disable blocks for LAN-only games or players sharing a public address. |
 | `block_seconds` | int | 60 | s | 10 to 86400 | server | How long the server rejects new connections from a blocked address. Restarting the server clears all blocks. |
 | `signed_session` | bool | true | - | true, false | server | Use DirectPlay's fast-signed session, so forged source addresses cannot connect and the per-address limits hold. Clients need DirectX 9 or later. Not tested with Wine's DirectPlay; turn off if clients cannot connect. |
+| `max_messages_per_second` | int | 1000 | messages | 0 to 100000 | server | A client that sends more, on average over 10 s, is disconnected; 0 for no limit. A ship that fires eight of the fastest guns of the original sends about 130, one per shot and one per hit. The server's log names the most that each client has sent. |
 
 ## `[ContactList]`
 

@@ -82,7 +82,7 @@ Times of one run of `pass full`, without the waits for locks. `smoke` has the ti
 | `crash` | 13 | 72 s |
 | `missions` | 16 | 106 s |
 | `settings` | 17 | 192 s |
-| `mp` | 19 | 840 s |
+| `mp` | 20 | 870 s |
 | `full` | 65 | about 1,200 s |
 | `engine` | 4 | 18 s |
 | `compat` | 1 | 55 to 66 s; the first run also copies the original installation |
@@ -599,7 +599,7 @@ The head comment of a scenario file says what it tests, what a failure means and
 | `plugin_*.ini`, `console_*.ini` | Plugin interface (`src/include/Decomp/Plugin.h`) and single player console (`plugins/console/`). |
 | `options_timing.ini` | Time to open the Options screen and change its page. |
 | `mp_two_players*.ini` | Two players on FLServer: private messages and a group; a trade and a duel in space. |
-| `mp_*.ini` | Sessions with FLServer on this machine: join, trade, launch, dock, position reports, missiles, turret fire, a gun that is shot off, report checks, ship purchases, connection limits. |
+| `mp_*.ini` | Sessions with FLServer on this machine: join, trade, launch, dock, position reports, missiles, turret fire, a gun that is shot off, report checks, ship purchases, connection limits, the message limit. |
 | `mp_plugin_load.ini` | A server plugin (`fl_probe/test_plugins/sample_server.cpp`): the hooks of the server, of chat and of a client's calls run, an answer from the plugin, a dropped chat line. |
 | `mp_flhook_*.ini` | FLHook (`plugins/flhook`) on the dedicated server. |
 | `mp_flhook_helpers.ini` | FLHook's helpers for players, ships and bases, run by the FLHook plugin `fl_probe/test_plugins/flhook_helpers`. |

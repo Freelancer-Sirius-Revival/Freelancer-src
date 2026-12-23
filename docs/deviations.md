@@ -185,6 +185,7 @@ These changes are always active. The [HD Edition page](hd_edition.md#features-wi
 - **Net worth.** The player information page also shows it in multiplayer.
 - **Group members.** The original can mark a member of the player's group as an enemy because of the reputation. In the decomp, group members are neutral for attack markers, battle music and nearest-enemy targeting, and the information window says `GROUP MEMBER`.
 - **Targeting cursor.** It has the pink or purple colour of the contact list for group members and for players who request a trade.
+- **Server start.** The original opens every character file to read the name of the character. The decomp keeps the names in `Accts\MultiPlayer\character_names.txt` and opens only files that are new or have changed. The file can be deleted at any time. With `[Accounts] character_name_index = false` the server opens every file.
 - **Crash reports.** The original waits up to 60 seconds for a hardware report of `dxdiag.exe`. The decomp makes none.
 
 ## Per-object light limit
