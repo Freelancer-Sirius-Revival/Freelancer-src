@@ -1684,49 +1684,21 @@ bool CNNInventory::ShowItemToolTip(CWinControl* control)
 // Retail: 0x00479d10
 intptr_t CNNInventory::SetProperty(int msg, uintptr_t value, uintptr_t extra)
 {
+    CWinControl* const control = reinterpret_cast<CWinControl*>(value);
     switch (msg)
     {
     case WIN_NOTIFY_TOOL_TIP:
-    {
-        CWinControl* const control = reinterpret_cast<CWinControl*>(value);
         if (control == m_FullCargoBar)
         {
             ShowCargoBarToolTip();
             return 1;
         }
         return ShowItemToolTip(control) ? 1 : 0;
-    }
 
     case WIN_NOTIFY_HIGHLIGHT:
     case WIN_NOTIFY_UNHIGHLIGHT:
-    {
-        // The button and the view of a row are highlighted together.
-        CWinControl* const control = reinterpret_cast<CWinControl*>(value);
-        int row = 0;
-        for (; row < NN_INVENTORY_ROWS; ++row)
-        {
-            if (control == m_ItemButton[row] || control == m_ItemView[row] ||
-                control == m_ItemGoodDeal[row] || control == m_ItemDamage[row] ||
-                control == m_EquipToggle[row])
-                break;
-        }
-        if (row == NN_INVENTORY_ROWS)
-            break;
-        if (msg == WIN_NOTIFY_UNHIGHLIGHT)
-        {
-            if (m_HoverIndex == m_FirstRow + row)
-                m_HoverIndex = NO_ROW;
-        }
-        else
-        {
-            m_HoverIndex = m_FirstRow + row;
-        }
-        if (control != m_ItemButton[row])
-            m_ItemButton[row]->SetHighlighted(msg == WIN_NOTIFY_HIGHLIGHT);
-        if (control != m_ItemView[row])
-            m_ItemView[row]->SetHighlighted(msg == WIN_NOTIFY_HIGHLIGHT);
+        HighlightRowOf(control, msg == WIN_NOTIFY_HIGHLIGHT);
         break;
-    }
 
     case WIN_NOTIFY_SHIP_VIEW_PICK:
         SelectHardpoint(m_Ship.ShipView->GetHardpointOfInstance((long)value));
@@ -1746,9 +1718,7 @@ intptr_t CNNInventory::SetProperty(int msg, uintptr_t value, uintptr_t extra)
 
     case INV_PROP_SET_TRADE_MODE:
         if (Dealer != nullptr)
-        {
             Dealer->TradeMode = (NNTradeMode)value;
-        }
         break;
 
     case INV_PROP_OPEN:
@@ -1757,138 +1727,177 @@ intptr_t CNNInventory::SetProperty(int msg, uintptr_t value, uintptr_t extra)
         break;
 
     case WIN_NOTIFY_EDIT_CHANGED:
-    {
-        wchar_t const* const text = reinterpret_cast<wchar_t const*>(value);
-        if (text == nullptr)
-        {
-            m_QuantityControl[JETTISON_SLIDER]->SetScrollValue(1);
-            break;
-        }
-        int number = 0;
-        swscanf(text, L"%d", &number);
-        if (number < 1)
-            m_JettisonQuantity = 1;
-        else if (number > m_JettisonMaxQuantity)
-            m_JettisonQuantity = m_JettisonMaxQuantity;
-        else
-            m_JettisonQuantity = number;
-        swprintf(m_TextScratch, _countof(m_TextScratch), L"%d", m_JettisonQuantity);
-        if (_wcsicmp(text, m_TextScratch) != 0)
-            m_QuantityControl[JETTISON_EDIT]->SetText(m_TextScratch);
-        m_QuantityControl[JETTISON_SLIDER]->SetScrollValue(m_JettisonQuantity);
+        ReadJettisonQuantity(reinterpret_cast<wchar_t const*>(value));
         break;
-    }
 
     case WIN_NOTIFY_SCROLL_VALUE:
-    {
-        CWinControl* const slider = reinterpret_cast<CWinControl*>(value);
-        if (slider == m_InventoryScroll)
-        {
+        if (control == m_InventoryScroll)
             m_FirstRow = (int)extra;
-            break;
-        }
-        if (slider != m_QuantityControl[JETTISON_SLIDER])
-            break;
-
-        m_JettisonQuantity = (int)extra;
-        if (m_JettisonQuantity < 0)
-            m_JettisonQuantity = 0;
-        swprintf(m_TextScratch, _countof(m_TextScratch), L"%d", m_JettisonQuantity);
-        m_QuantityControl[JETTISON_EDIT]->SetText(m_TextScratch);
+        else if (control == m_QuantityControl[JETTISON_SLIDER])
+            SetJettisonQuantity((int)extra);
         break;
-    }
 
     case WIN_NOTIFY_STATIC_CLICK:
     case WIN_NOTIFY_CLICK:
-    {
-        CWinControl* const control = reinterpret_cast<CWinControl*>(value);
-        if (control == m_CloseButton)
-        {
-            NNMainButtonOnModalOpen();
+        if (HandleWindowButton(control))
             return 1;
-        }
-        if (control == m_TradeRouteButton)
-        {
-            if (m_Mode != NN_FILTER_COMMODITY || m_SelectedIndex == NO_ROW)
-                return 1;
-
-            EquipDesc* const item = GetSelectedItem();
-            if (item == nullptr)
-                return 1;
-
-            unsigned const archID = item->ArchID;
-            NNMainButtonOnModalOpen();
-            WinFactoryCreate("NN_CommodityByBase", "NN_CommodityByBase", nullptr,
-                             reinterpret_cast<void*>((uintptr_t)archID));
-            return 1;
-        }
-        if (control == m_QuantityControl[JETTISON_CANCEL_BUTTON])
-        {
-            ShowQuantityControls(false);
-            return 1;
-        }
-        if (control == m_QuantityControl[JETTISON_ACCEPT_BUTTON])
-        {
-            JettisonChosenQuantity();
-            return 1;
-        }
-
-        for (int row = 0; row < NN_INVENTORY_ROWS; ++row)
-        {
-            if (control == m_ItemButton[row] || control == m_ItemView[row] ||
-                control == m_ItemGoodDeal[row])
-            {
-                SelectRow(row);
-                m_ShowShipInfoCard = false;
-                if (Dealer != nullptr)
-                    Dealer->ClearSelection();
-                break;
-            }
-            if (control != m_EquipToggle[row])
-                continue;
-
-            SelectRow(row);
-            bool const mounted = m_EquipToggle[row]->IsInSecondState();
-            EquipDesc* const item = GetSelectedItem();
-            if (item != nullptr)
-                ToggleEquip(item, mounted);
-            break;
-        }
-
-        if (control == m_FilterCargoBay)
-            SetMode(NN_FILTER_CARGO_BAY, true);
-        else if (control == m_FilterWeapons)
-            SetMode(NN_FILTER_WEAPONS, true);
-        else if (control == m_FilterEquipment)
-            SetMode(NN_FILTER_EQUIPMENT, true);
-        else if (control == m_FilterCommodity)
-            SetMode(NN_FILTER_COMMODITY, true);
-        else if (control == m_FilterAmmo)
-            SetMode(NN_FILTER_AMMO, true);
-        else if (control == m_JettisonButton)
-            JettisonSelected();
-        else if (control == m_Ship.InfoText)
-        {
-            SelectRow(NO_ROW);
-            m_ShowShipInfoCard = true;
-        }
+        HandleRowClick(control);
+        HandleToolClick(control);
         break;
-    }
 
     default:
         break;
     }
 
-    // A ship dealer marks the selected item on its own ship too.
+    MarkSelectionOnDealerShip();
+    return 0;
+}
+
+// The button and the view of a row are highlighted together.
+void CNNInventory::HighlightRowOf(CWinControl const* control, bool highlighted)
+{
+    int row = 0;
+    for (; row < NN_INVENTORY_ROWS; ++row)
+    {
+        if (control == m_ItemButton[row] || control == m_ItemView[row] ||
+            control == m_ItemGoodDeal[row] || control == m_ItemDamage[row] ||
+            control == m_EquipToggle[row])
+            break;
+    }
+    if (row == NN_INVENTORY_ROWS)
+        return;
+
+    if (highlighted)
+        m_HoverIndex = m_FirstRow + row;
+    else if (m_HoverIndex == m_FirstRow + row)
+        m_HoverIndex = NO_ROW;
+
+    if (control != m_ItemButton[row])
+        m_ItemButton[row]->SetHighlighted(highlighted);
+    if (control != m_ItemView[row])
+        m_ItemView[row]->SetHighlighted(highlighted);
+}
+
+// text is null when the field is empty. A number outside of the limits is corrected in the field.
+void CNNInventory::ReadJettisonQuantity(wchar_t const* text)
+{
+    if (text == nullptr)
+    {
+        m_QuantityControl[JETTISON_SLIDER]->SetScrollValue(1);
+        return;
+    }
+    int number = 0;
+    swscanf(text, L"%d", &number);
+    if (number < 1)
+        m_JettisonQuantity = 1;
+    else if (number > m_JettisonMaxQuantity)
+        m_JettisonQuantity = m_JettisonMaxQuantity;
+    else
+        m_JettisonQuantity = number;
+    swprintf(m_TextScratch, _countof(m_TextScratch), L"%d", m_JettisonQuantity);
+    if (_wcsicmp(text, m_TextScratch) != 0)
+        m_QuantityControl[JETTISON_EDIT]->SetText(m_TextScratch);
+    m_QuantityControl[JETTISON_SLIDER]->SetScrollValue(m_JettisonQuantity);
+}
+
+// The slider has moved.
+void CNNInventory::SetJettisonQuantity(int quantity)
+{
+    m_JettisonQuantity = quantity < 0 ? 0 : quantity;
+    swprintf(m_TextScratch, _countof(m_TextScratch), L"%d", m_JettisonQuantity);
+    m_QuantityControl[JETTISON_EDIT]->SetText(m_TextScratch);
+}
+
+// The buttons that close the window or answer the question about the quantity. False for another
+// control.
+bool CNNInventory::HandleWindowButton(CWinControl const* control)
+{
+    if (control == m_CloseButton)
+        NNMainButtonOnModalOpen();
+    else if (control == m_TradeRouteButton)
+        OpenTradeRoutes();
+    else if (control == m_QuantityControl[JETTISON_CANCEL_BUTTON])
+        ShowQuantityControls(false);
+    else if (control == m_QuantityControl[JETTISON_ACCEPT_BUTTON])
+        JettisonChosenQuantity();
+    else
+        return false;
+    return true;
+}
+
+// The window with the bases that trade the selected commodity takes the place of this one.
+void CNNInventory::OpenTradeRoutes()
+{
+    if (m_Mode != NN_FILTER_COMMODITY || m_SelectedIndex == NO_ROW)
+        return;
+    EquipDesc* const item = GetSelectedItem();
+    if (item == nullptr)
+        return;
+
+    unsigned const archID = item->ArchID;
+    NNMainButtonOnModalOpen();
+    WinFactoryCreate("NN_CommodityByBase", "NN_CommodityByBase", nullptr,
+                     reinterpret_cast<void*>((uintptr_t)archID));
+}
+
+void CNNInventory::HandleRowClick(CWinControl const* control)
+{
+    for (int row = 0; row < NN_INVENTORY_ROWS; ++row)
+    {
+        if (control == m_ItemButton[row] || control == m_ItemView[row] ||
+            control == m_ItemGoodDeal[row])
+        {
+            SelectRow(row);
+            m_ShowShipInfoCard = false;
+            if (Dealer != nullptr)
+                Dealer->ClearSelection();
+            return;
+        }
+        if (control == m_EquipToggle[row])
+        {
+            SelectRow(row);
+            bool const mounted = m_EquipToggle[row]->IsInSecondState();
+            EquipDesc* const item = GetSelectedItem();
+            if (item != nullptr)
+                ToggleEquip(item, mounted);
+            return;
+        }
+    }
+}
+
+// The filters, the jettison button and the button for the info card of the ship.
+void CNNInventory::HandleToolClick(CWinControl const* control)
+{
+    if (control == m_FilterCargoBay)
+        SetMode(NN_FILTER_CARGO_BAY, true);
+    else if (control == m_FilterWeapons)
+        SetMode(NN_FILTER_WEAPONS, true);
+    else if (control == m_FilterEquipment)
+        SetMode(NN_FILTER_EQUIPMENT, true);
+    else if (control == m_FilterCommodity)
+        SetMode(NN_FILTER_COMMODITY, true);
+    else if (control == m_FilterAmmo)
+        SetMode(NN_FILTER_AMMO, true);
+    else if (control == m_JettisonButton)
+        JettisonSelected();
+    else if (control == m_Ship.InfoText)
+    {
+        SelectRow(NO_ROW);
+        m_ShowShipInfoCard = true;
+    }
+}
+
+// A ship dealer marks the selected item on its own ship too.
+void CNNInventory::MarkSelectionOnDealerShip()
+{
     if (Dealer == nullptr || Dealer->TradeMode != TRADE_MODE_SHIP || Dealer->m_Ship.ShipView == nullptr ||
         GetSelectedItem() == nullptr)
-        return 0;
+        return;
 
     EquipDesc* const item = GetSelectedItem();
     Dealer->ClearSelection();
     Dealer->m_Ship.ShipView->SelectEquipDesc(item, true);
     Dealer->m_Ship.ShipView->SelectInstance(m_Ship.ShipView->GetSelInstance(), false);
-    return 0;
 }
 
 // The quantity starts with the whole stack.

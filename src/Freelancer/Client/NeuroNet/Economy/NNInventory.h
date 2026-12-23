@@ -286,6 +286,17 @@ private:
     void CreateShipView(Vector const& base);
     void CreateShipInfoControls(bool ownWindow);
     void CreateJettisonControls(Vector const& base);
+
+    // The parts of SetProperty.
+    void HighlightRowOf(CWinControl const* control, bool highlighted);
+    void ReadJettisonQuantity(wchar_t const* text);
+    void SetJettisonQuantity(int quantity);
+    bool HandleWindowButton(CWinControl const* control);
+    void OpenTradeRoutes();
+    void HandleRowClick(CWinControl const* control);
+    void HandleToolClick(CWinControl const* control);
+    void MarkSelectionOnDealerShip();
+
     struct ItemListState;
     void ResyncWithPlayerLoadout(NNTradeMode dealerTradeMode);
     int ItemSalePrice(ItemListState const& rows, EquipDesc const& item, CGoodInfo const* good,
