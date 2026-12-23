@@ -48,7 +48,12 @@ namespace IServerImplHook
 					if ((currentTime - timer.lastTime) >= (timer.intervalInSeconds * 1000))
 					{
 						timer.lastTime = currentTime;
-						timer.func();
+						// Decomp port: an error in one timer does not stop the others.
+						TRY_HOOK
+						{
+							timer.func();
+						}
+						CATCH_HOOK({ Console::ConErr(std::format("A timer of the plugin {} failed.", plugin->name)); })
 					}
 				}
 			}

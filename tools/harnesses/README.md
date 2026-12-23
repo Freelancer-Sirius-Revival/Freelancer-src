@@ -605,6 +605,7 @@ The head comment of a scenario file says what it tests, what a failure means and
 | `mp_plugin_load.ini` | A server plugin (`fl_probe/test_plugins/sample_server.cpp`): the hooks of the server, of chat and of a client's calls run, an answer from the plugin, a dropped chat line. |
 | `mp_flhook_*.ini` | FLHook (`plugins/flhook`) on the dedicated server. |
 | `mp_flhook_helpers.ini` | FLHook's helpers for players, ships and bases, run by the FLHook plugin `fl_probe/test_plugins/flhook_helpers`. |
+| `mp_flhook_errors.ini` | A plugin of FLHook whose timer throws an exception, and a JSON file that cannot be read (`fl_probe/test_plugins/flhook_errors`). |
 | `mp_flhook_mark.ini`, `mp_flhook_message.ini`, `mp_flhook_sound_stats.ini` | FLHook's plugins of these names. `fl_probe/test_plugins/flhook_stats` copies the file that stats writes to the log. |
 | `mp_flhook_kill_tracker.ini`, `mp_flhook_bountyhunt.ini`, `mp_flhook_betting.ini` | FLHook's plugins of these names with two players: kills and messages; bounties; a duel and a Free-For-All, with the money of both players. |
 | `compat_original_server.ini` | The decomp's client on the original game's server. |

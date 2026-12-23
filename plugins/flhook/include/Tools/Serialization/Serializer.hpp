@@ -3,6 +3,7 @@
 
 #include <fstream>
 #include <optional>
+#include <set>
 #include <nlohmann/json.hpp>
 
 #include "refl.hpp"
@@ -53,6 +54,9 @@ constexpr auto IsMapOfType = std::is_same_v<T, std::map<TT, TTT>>;
 
 class Serializer
 {
+	// Decomp port: files that JsonToObject could not read. SaveToJson keeps a copy of them before it replaces them.
+	inline static std::set<std::string> unreadableFiles;
+
 	// Decomp port: JSON is UTF-8. FLHook's wstos and stows use the ANSI code page of Windows.
 	static std::string ToJsonText(const std::wstring& text)
 	{
@@ -520,11 +524,24 @@ class Serializer
 
 		out << text;
 		out.close();
+		if (unreadableFiles.contains(fileToSave) && std::filesystem::exists(fileToSave))
+		{
+			const std::string copy = fileToSave + ".unreadable";
+			if (!CopyFileA(fileToSave.c_str(), copy.c_str(), FALSE))
+			{
+				Console::ConWarn(std::format("Unable to copy {} to {}. It could not be read and is not replaced.", fileToSave, copy));
+				DeleteFileA(newFile.c_str());
+				return;
+			}
+			AddLog(LogType::Normal, LogLevel::Warn, std::format("{} could not be read and is replaced. The old file is kept as {}.", fileToSave, copy));
+		}
 		if (out.fail() || !MoveFileExA(newFile.c_str(), fileToSave.c_str(), MOVEFILE_REPLACE_EXISTING))
 		{
 			Console::ConWarn(std::format("Unable to write {}.", fileToSave));
 			DeleteFileA(newFile.c_str());
+			return;
 		}
+		unreadableFiles.erase(fileToSave);
 	}
 
 	template<typename T>
@@ -559,6 +576,7 @@ class Serializer
 			return ret;
 		}
 
+		unreadableFiles.insert(fileName);
 		std::ifstream file(fileName);
 		if (!file || !file.is_open() || !file.good())
 		{
@@ -576,6 +594,7 @@ class Serializer
 
 			ReadObject(json, ret);
 			Validate(ret);
+			unreadableFiles.erase(fileName);
 
 			// If we resave the file after processing, it will trim any unrelated data, and any missing fields
 			SaveToJson(ret, fileName);
@@ -600,7 +619,7 @@ class Serializer
 			AddLog(LogType::Normal, LogLevel::Warn, std::format("Unable to process JSON file [{}] EXCEPTION: {}", fileName, ex.what()));
 		}
 
-		// Decomp port: a file that could not be read stays as it is.
+		// Decomp port: a file that could not be read stays as it is until something is saved.
 		return ret;
 	}
 };

@@ -111,7 +111,10 @@ source/Features/Logging.cpp
 include/Tools/Macros.hpp, include/Tools/Typedefs.hpp
   - The macros and types for addresses in FLServer and its DLLs removed.
 source/Hooks/ServerHooks.cpp (see Source)
+source/Exceptions.cpp
+  - Bug fix: for an exception thrown again, or one from outside a module, the log had no call stack.
   - The notice about the purpose of the port behind "FLHook Ready".
+  - Bug fix: FLHook did not start with an invalid FLHook.json, because the log file was not open yet.
   - The memory-patched IServerImpl wrappers replaced by the handlers of the decomp's hooks;
     SubmitChat keeps a stack of the lines in progress so that its after-hooks match its
     before-hooks; a line FLHook handled itself runs no after-hooks of FLHook's plugins.
@@ -132,6 +135,7 @@ source/Hooks/ServerCalls.cpp (see Source)
     that an inner function refuses ends there, without the AFTER steps, as in the fork.
   - With debugMode each call but SPObjUpdate writes one line to the log.
   - Plugins get the decomp's record types; TerminateTrade's argument is 1 for accepted, else 0.
+  - Bug fix: an exception in the timer of one plugin stopped the timers after it.
   - A temporary ban also writes an entry to the kick log.
   - Bug fix: every reason but 0 counted as an accepted trade, a cancelled one too, and saved both
     characters. Only TradeEndReason COMPLETED does.
@@ -293,7 +297,8 @@ include/Tools/Serialization/Serializer.hpp
   - std::optional<bool>: a setting that the file may leave out and that is not written while empty.
   - Bug fix: a letter such as "ä" made the save fail after the file had been emptied (rename lost all
     its tags that way), and such letters of a JSON file appeared wrong in the game. Texts are UTF-8 now.
-  - Bug fix: a file that is no valid JSON was overwritten with the default settings. It stays now.
+  - Bug fix: a file that is no valid JSON was overwritten with the default settings. It stays now, and
+    the first save after it keeps a copy, <file>.unreadable.
   - A save writes <file>.tmp first and then replaces the file.
 source/CCmds.cpp
   - New command rehash (right settings): FLHook's documentation names the right, the fork has no command.
