@@ -301,7 +301,7 @@ void CMoveIdea::Commit()
     }
 
     m_Context->GetPathfind()->SetAvoidExcludeID(0);
-    m_Context->GetPathfind()->SetCachedTargetPosition(0.0f, 0.0f, 0.0f);
+    m_Context->GetPathfind()->CachedTargetPosition = Vector{ 0.0f, 0.0f, 0.0f };
 }
 
 // Retail: 0x062d5840
@@ -310,8 +310,7 @@ void CMoveIdea::SetPosition(Vector const& pos)
     m_TargetKind = MOVE_TARGET_POINT;
     m_Position = pos;
 
-    PathfindManager* const pathfind = m_Context->GetPathfind();
-    pathfind->SetCachedTargetPosition(m_Position.x, m_Position.y, m_Position.z);
+    m_Context->GetPathfind()->CachedTargetPosition = m_Position;
 }
 
 // Retail: 0x062d5890
@@ -349,19 +348,16 @@ void CMoveIdea::SetWatchObject(IObjRW const* object)
     {
         m_TargetKind = MOVE_TARGET_NONE;
         m_Watcher.Set(nullptr);
-        m_Context->GetPathfind()->SetAvoidExcludeID(0);
-        pathfind->SetCachedTargetPosition(0.0f, 0.0f, 0.0f);
+        pathfind->SetAvoidExcludeID(0);
+        pathfind->CachedTargetPosition = Vector{ 0.0f, 0.0f, 0.0f };
         return;
     }
 
     m_TargetKind = MOVE_TARGET_OBJECT;
     m_Watcher.Set(object);
 
-    IObjRW* const outer = WatchedObject(m_Watcher);
-    m_Context->GetPathfind()->SetAvoidExcludeID((int)outer->GetID());
-    IObjRW* const outerAgain = WatchedObject(m_Watcher);
-    Vector const& pos = outerAgain->GetPosition();
-    pathfind->SetCachedTargetPosition(pos.x, pos.y, pos.z);
+    pathfind->SetAvoidExcludeID((int)object->GetID());
+    pathfind->CachedTargetPosition = object->GetPosition();
 }
 
 // Retail: 0x062d5980
@@ -444,13 +440,6 @@ void CMoveIdea::SetStopStyle(int value)
 void CMoveIdea::SetKillEngineOffBearing(unsigned char value)
 {
     m_KillEngineOffBearing = value;
-}
-
-void CMoveIdea::MoveToPoint(Vector const& pos)
-{
-    m_TargetKind = MOVE_TARGET_POINT;
-    m_Position = pos;
-    m_Context->GetPathfind()->CachedTargetPosition = m_Position;
 }
 
 void CMoveIdea::EnterCruiseMode()

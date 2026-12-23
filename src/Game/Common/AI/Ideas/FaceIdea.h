@@ -55,17 +55,6 @@ public:
 
     float GetRemainingAngle() const { return m_RemainingAngle; }
 
-    void AimAlongDirection(Vector const& dir)
-    {
-        m_Direction = dir;
-        m_TargetKind = FACE_TARGET_DIRECTION;
-    }
-    void AimAtPoint(Vector const& point)
-    {
-        m_Position = point;
-        m_TargetKind = FACE_TARGET_POINT;
-    }
-
     void ClearWatcher() { m_Watcher.Set(nullptr); }
 
 private:

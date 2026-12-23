@@ -225,7 +225,7 @@ int CSplineMoveIdea::Update(float deltaTime)
     m_Move.SetThrottle((float)throttle);
     m_Move.SetMaxThrustBearing(PI_FLOAT);
 
-    m_Move.MoveToPoint(m_Spline->P2);
+    m_Move.SetPosition(m_Spline->P2);
 
     m_Move.GetContext()->GetPathfind()->SetNudgeObstacleTypeMask(
         OBJ_FIGHTER | OBJ_FREIGHTER | OBJ_MISSION_SATELLITE | OBJ_SATELLITE | OBJ_LOOT | OBJ_ASTEROID);
@@ -236,11 +236,11 @@ int CSplineMoveIdea::Update(float deltaTime)
     if (!((double)lookaheadT < 1.0))
     {
         Vector const chord{ m_Spline->P3.x - m_Spline->P2.x, m_Spline->P3.y - m_Spline->P2.y, m_Spline->P3.z - m_Spline->P2.z };
-        m_Face.AimAlongDirection(chord);
+        m_Face.SetDirection(chord);
     }
     else
     {
-        m_Face.AimAtPoint(farPoint);
+        m_Face.SetPosition(farPoint);
     }
     (void)m_Face.Update(deltaTime);
 

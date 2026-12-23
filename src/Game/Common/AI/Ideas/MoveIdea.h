@@ -77,8 +77,6 @@ public:
 
     void SetOffset(Vector const& value) { m_Offset = value; }
 
-    void MoveToPoint(Vector const& pos);
-
     void EnterCruiseMode();
 
     void ClearWatcher() { m_Watcher.Set(nullptr); }

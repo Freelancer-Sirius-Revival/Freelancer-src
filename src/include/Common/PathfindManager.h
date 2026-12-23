@@ -184,12 +184,6 @@ private:
 
 public:
     void SetAvoidExcludeID(int value) { m_AvoidExcludeID = value; }
-    void SetCachedTargetPosition(float x, float y, float z)
-    {
-        CachedTargetPosition.x = x;
-        CachedTargetPosition.y = y;
-        CachedTargetPosition.z = z;
-    }
     int GetAvoidRecordKind() const { return m_AvoidRecordKind; }
     const Vector& GetAvoidTargetPoint() const { return m_AvoidTargetPoint; }
     float GetAvoidPointScale() const { return m_AvoidPointScale; }
