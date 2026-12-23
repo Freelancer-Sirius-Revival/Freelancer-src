@@ -4,6 +4,7 @@
 
 #pragma once
 
+#include "Space/Effects/EffectCompanion.h"
 #include "Common/ExclusionZoneMgr.h"
 #include "Space/Effects/EffectBase.h"
 #include "Common/Universe.h"
@@ -133,7 +134,6 @@ typedef std::map<unsigned, NebulaZoneShell*> NebulaZoneShellMap;
 
 struct NebulaEffectCompanion : EffectCompanion
 {
-    NebulaEffectCompanion();
     ~NebulaEffectCompanion();
 };
 

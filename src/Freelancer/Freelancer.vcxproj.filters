@@ -1151,6 +1151,9 @@
     <ClInclude Include="Client\Space\Effects\EffectBase.h">
       <Filter>Space\Effects</Filter>
     </ClInclude>
+    <ClInclude Include="Client\Space\Effects\EffectCompanion.h">
+      <Filter>Space\Effects</Filter>
+    </ClInclude>
     <ClInclude Include="Client\Space\Effects\BeamEffect.h">
       <Filter>Space\Effects</Filter>
     </ClInclude>

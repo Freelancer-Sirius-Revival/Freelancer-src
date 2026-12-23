@@ -7,6 +7,7 @@
 // The client reads the fuse files (FuseDB::s_FuseINIFiles) into its own list with its own action
 // classes. A ship lights a fuse by copying it (CClientEquippedObj::LightFuse).
 
+#include "EffectCompanion.h"
 #include "Common/Archetype.h"
 #include "Common/Explosion.h"
 #include "EffectBase.h"

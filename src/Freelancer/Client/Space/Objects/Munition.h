@@ -4,6 +4,7 @@
 
 #pragma once
 
+#include "Space/Effects/EffectCompanion.h"
 #include "GameObj.h"
 #include "Space/Effects/EffectBase.h"
 

@@ -460,19 +460,6 @@ namespace
         TransformSetIdentity(xform);
         return xform;
     }
-
-    // An effect or a sound is still running.
-    bool LauncherCompanionAlive(EffectCompanion const* companion)
-    {
-        CEffectBase const* const effect = companion->Effect;
-        if (effect != nullptr && (effect->EffectFlags & EFFECT_FLAG_DEACTIVATED) == 0)
-            return true;
-        ISoundSource* const sound = companion->Sound;
-        if (sound != nullptr && sound->IsActive() != 0)
-            return true;
-        CGameLight const* const light = companion->Light;
-        return light != nullptr && light->GetAnim().Keys == nullptr;
-    }
 } // namespace
 
 // Retail: 0x0052caa0
@@ -609,7 +596,7 @@ bool CCliLauncherFX::Update(float dt)
         CELauncher* const launch = LaunchEquip();
         if (launch->IsConnected() && launch->IsDisabled())
         {
-            if (!LauncherCompanionAlive(&m_Companion))
+            if (!m_Companion.IsAlive())
             {
                 IDString sparksID;
                 sparksID.ID = CreateID("multi_sparks02");
@@ -625,7 +612,7 @@ bool CCliLauncherFX::Update(float dt)
         else
         {
             // The launcher works again.
-            if (LauncherCompanionAlive(&m_Companion))
+            if (m_Companion.IsAlive())
                 m_Host->RemoveEffect(&m_Companion);
         }
     }

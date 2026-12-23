@@ -4,6 +4,7 @@
 
 #pragma once
 
+#include "Space/Effects/EffectCompanion.h"
 #include "CliDynamicAsteroid.h"
 #include "Space/Objects/GameObj.h"
 #include "Common/FLIDMaker.h"

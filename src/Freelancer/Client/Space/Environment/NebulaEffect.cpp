@@ -998,14 +998,6 @@ float CNebulaEffect::GetZoneCenterRadius(float* outPos3)
     return m_Zone->GetRadius();
 }
 
-NebulaEffectCompanion::NebulaEffectCompanion()
-{
-    EffectArchetype = nullptr;
-    Sound = nullptr;
-    Effect = nullptr;
-    Light = nullptr;
-}
-
 NebulaEffectCompanion::~NebulaEffectCompanion()
 {
     Clear();
@@ -1674,8 +1666,7 @@ void CNebulaEffect::Shutdown()
     m_Lightning.Disable();
 
     // Nothing in this file fills it.
-    CliEffectCompanionArmStop(&m_Companion);
-    m_Companion.Clear();
+    m_Companion.StopAndClear();
 
     // The pointer to the released light stays until Load sets it.
     CGameLight* const ambient = m_DynamicLight;

@@ -4,7 +4,6 @@
 
 #include "ClientFuse.h"
 
-#include "CliLauncher.h" // EffectCompanion::Clear
 #include "Action_Explode.h"
 #include "Space/Objects/GameObj.h"
 #include "Space/Objects/ClientObjDB.h"
@@ -323,10 +322,6 @@ CStartEffectAction::CStartEffectAction()
     , m_EffectArch(nullptr)
 {
     m_Effect.Clear();
-    m_Companion.EffectArchetype = nullptr;
-    m_Companion.Sound = nullptr;
-    m_Companion.Effect = nullptr;
-    m_Companion.Light = nullptr;
 }
 
 // Retail: 0x0052b510

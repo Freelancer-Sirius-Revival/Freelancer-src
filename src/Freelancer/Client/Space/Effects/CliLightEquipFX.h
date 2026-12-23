@@ -4,6 +4,7 @@
 
 #pragma once
 
+#include "EffectCompanion.h"
 #include "ClientEquipFX.h"
 #include "EffectBase.h"
 #include "Common/Graphics/GameLight.h"

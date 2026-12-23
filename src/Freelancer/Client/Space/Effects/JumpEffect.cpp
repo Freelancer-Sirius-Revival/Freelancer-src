@@ -519,13 +519,10 @@ JumpShipEffect::JumpShipEffect(CClientShipGameobj* ship, CClientSolarGameobj* ga
 JumpShipEffect::~JumpShipEffect()
 {
     // The effect list of the ship keeps JumpDoneFX.
-    CliEffectCompanionArmStop(&JumpOutFX);
-    JumpOutFX.Clear();
-    CliEffectCompanionArmStop(&JumpInFX);
-    JumpInFX.Clear();
+    JumpOutFX.StopAndClear();
+    JumpInFX.StopAndClear();
     Ship->RemoveEffect(&JumpDoneFX);
-    CliEffectCompanionArmStop(&TunnelFX);
-    TunnelFX.Clear();
+    TunnelFX.StopAndClear();
 }
 
 // Retail: 0x00503e20
@@ -714,7 +711,6 @@ void JumpShipEffect::Update(float dt)
     if (!(Clock > JumpInTime - KillTimeBeforeDone))
         return;
 
-    CliEffectCompanionArmStop(&TunnelFX);
-    TunnelFX.Clear();
+    TunnelFX.StopAndClear();
     TunnelEffectKilled = true;
 }

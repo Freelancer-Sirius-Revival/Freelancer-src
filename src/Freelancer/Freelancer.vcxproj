@@ -150,6 +150,7 @@
     <ClInclude Include="Client\Space\Environment\StarSys.h" />
     <ClInclude Include="Client\Space\Effects\EffectVertexBatch.h" />
     <ClInclude Include="Client\Space\Effects\EffectBase.h" />
+    <ClInclude Include="Client\Space\Effects\EffectCompanion.h" />
     <ClInclude Include="Client\Space\Effects\BeamEffect.h" />
     <ClInclude Include="Client\Space\Effects\CliLauncher.h" />
     <ClInclude Include="Client\Space\Effects\CliTractorBeam.h" />

@@ -157,8 +157,7 @@ void CCliRepairDroidEquipFX::Notify(Event code, void* /*param*/)
 {
     if (code == EQUIP_ACTIVATING)
     {
-        CliEffectCompanionArmStop(&m_Companion);
-        m_Companion.Clear();
+        m_Companion.StopAndClear();
         Transform identity;
         TransformSetIdentity(identity);
         Archetype::CCliRepairDroidArchetype const* const comp = static_cast<Archetype::CCliRepairDroidArchetype const*>(

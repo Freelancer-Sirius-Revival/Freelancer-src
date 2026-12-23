@@ -4,6 +4,7 @@
 
 #pragma once
 
+#include "Space/Effects/EffectCompanion.h"
 #include "EquippedObj.h"
 #include "Common/Graphics/MeshHolder.h"
 #include "Common/Csys.h"

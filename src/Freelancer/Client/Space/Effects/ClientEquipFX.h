@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include "EffectCompanion.h"
 #include "Common/Equip.h"
 #include "Common/Explosion.h"
 #include "Common/Object.h"

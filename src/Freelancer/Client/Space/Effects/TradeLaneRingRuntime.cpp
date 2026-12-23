@@ -193,7 +193,7 @@ void TradeLaneRingRuntime::ShipLeaveRingEffects(CClientGameobj* ship)
         shipGameobj->ClearTradeLaneShipFlags(TRADE_LANE_FLAG_TUNNEL_FX);
     }
     EffectCompanion* const lane = &shipGameobj->TradeLaneShipCompanion;
-    if (CreateEffectCompanionAlive(lane))
+    if (lane->IsAlive())
         ship->RemoveEffect(lane);
     shipGameobj->ResetTradeLaneFlags();
     shipGameobj->TradeLaneRing = nullptr;
@@ -316,7 +316,7 @@ void TradeLaneRingRuntime::PlayExitEffects(CClientGameobj* ship, bool announce)
         shipGameobj->ClearTradeLaneShipFlags(TRADE_LANE_FLAG_TUNNEL_FX);
     }
     EffectCompanion* const lane = &shipGameobj->TradeLaneShipCompanion;
-    if (CreateEffectCompanionAlive(lane))
+    if (lane->IsAlive())
         ship->RemoveEffect(lane);
     if (player && !companion->PlayerExit.IsEmpty())
     {
@@ -352,7 +352,7 @@ void TradeLaneRingRuntime::PlayLeaveEffects(CClientGameobj* ship)
         shipGameobj->TradeLaneTunnelCompanion.StopAndClear();
     }
     EffectCompanion* const lane = &shipGameobj->TradeLaneShipCompanion;
-    if (CreateEffectCompanionAlive(lane))
+    if (lane->IsAlive())
         ship->RemoveEffect(lane);
     CClientSolarGameobj const* const shipRingGo =
         static_cast<CClientSolarGameobj const*>(shipGameobj->TradeLaneRing->GetRingGameobj());
@@ -531,7 +531,7 @@ bool TradeLaneRingRuntime::UpdateRingGlow(CClientGameobj* nearestApproach, float
     if (nearestApproach != nullptr)
     {
         probeShip = &nearestApproach->GetPosition();
-        if (!CreateEffectCompanionAlive(&Companion) && Active)
+        if (!Companion.IsAlive() && Active)
         {
             Archetype::CCliTradeLaneArchetype* const companion = TlTradeLaneCompanion(GetRingGameobj());
             Transform xform;
@@ -903,7 +903,7 @@ bool TradeLaneSolarLaneSwitch(CClientGameobj* solarGo, bool shieldOnline)
         ring->Active = laneActive;
         if (laneActive)
             continue;
-        if (CreateEffectCompanionAlive(&ring->Companion))
+        if (ring->Companion.IsAlive())
             ring->Companion.StopAndClear();
     }
     return laneActive;

@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include "EffectCompanion.h"
 #include "BeamEffect.h"
 #include "EffectBase.h"
 #include "Common/Graphics/EffectArch.h"
@@ -119,10 +120,6 @@ private:
     bool m_StartOpaque;              // the camera is within 2000 metres
     CSpaceCamera* m_Camera;          // null: no camera in space at Start
 };
-
-// The effect, the sound or the light still runs. A light without an animation runs until it is
-// released.
-bool CreateEffectCompanionAlive(EffectCompanion const* companion);
 
 // Starts effect, sound and light at a part of listOwner, which keeps them in its effect list.
 // listOwner can be null. companionOut can be null.

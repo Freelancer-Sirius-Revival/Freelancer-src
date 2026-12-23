@@ -283,32 +283,15 @@ void CCliLightEquipFX::Notify(Event code, void* /*param*/)
 {
     if (code == EQUIP_DEACTIVATING)
     {
-        // While an effect, a sound or a light still runs.
-        CEffectBase const* const effect = m_Companion.Effect;
-        ISoundSource* const sound = m_Companion.Sound;
-        CGameLight const* const light = m_Companion.Light;
-        if ((effect != nullptr && (effect->EffectFlags & EFFECT_FLAG_DEACTIVATED) == 0) ||
-            (sound != nullptr && sound->IsActive() != 0) ||
-            (light != nullptr && light->GetAnim().Keys == nullptr))
-        {
+        if (m_Companion.IsAlive())
             m_Host->RemoveEffect(&m_Companion);
-        }
         return;
     }
 
     if (code == EQUIP_ACTIVATING)
     {
-        // The light runs already.
-        CEffectBase const* const effect = m_Companion.Effect;
-        if (effect != nullptr && (effect->EffectFlags & EFFECT_FLAG_DEACTIVATED) == 0)
-            return;
-        ISoundSource* const sound = m_Companion.Sound;
-        if (sound != nullptr && sound->IsActive() != 0)
-            return;
-        CGameLight const* const light = m_Companion.Light;
-        if (light != nullptr && light->GetAnim().Keys == nullptr)
-            return;
-        Activate();
+        if (!m_Companion.IsAlive())
+            Activate();
         return;
     }
 
