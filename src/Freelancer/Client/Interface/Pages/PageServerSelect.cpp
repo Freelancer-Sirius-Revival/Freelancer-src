@@ -831,20 +831,12 @@ void CPageServerSelect::Update()
     if (!m_ListRequested)
         m_ListRequested = g_LoginMgr.RequestServerList();
 
-    if ((!(m_SlideT <= SLIDE_IN_END) || m_Leaving) && (!m_Leaving || m_LeaveDirection == SERVER_SELECT_LEAVE_NONE))
-    {
-        UpdateServerList();
-    }
-
-    if (m_SlideT <= SLIDE_IN_END && !m_Leaving)
-    {
-        SlideIn();
-    }
-
-    if (m_Leaving && m_LeaveDirection != SERVER_SELECT_LEAVE_NONE)
-    {
+    if (m_Leaving)
         SlideOut();
-    }
+    else if (m_SlideT <= SLIDE_IN_END)
+        SlideIn();
+    else
+        UpdateServerList();
 
     CWin3D::Update();
 }
@@ -866,7 +858,7 @@ void CPageServerSelect::UpdateServerList()
         selectedServer->Version != (unsigned)g_ClientGlobals.PackedVersion;
     bool const hasSelection = m_ServerTable->GetSelectedRow(&selectedRow) ||
                               m_SelectedServerID != NO_SELECTED_SERVER;
-    m_Connect->SetEnabled(hasSelection && !otherVersion);
+    m_Connect->SetAvailable(hasSelection && !otherVersion);
 }
 
 void CPageServerSelect::SlideIn()

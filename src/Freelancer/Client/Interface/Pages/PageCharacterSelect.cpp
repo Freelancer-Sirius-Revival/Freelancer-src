@@ -663,9 +663,9 @@ void CPageCharacterSelect::DeleteSelectedCharacter()
 void CPageCharacterSelect::UpdateButtons()
 {
     bool const hasSelection = m_SelectedCharacter != g_NoCharacterID;
-    m_LoadCharacter->SetEnabled(hasSelection);
-    m_DeleteCharacter->SetEnabled(hasSelection);
-    m_NewCharacter->SetEnabled(g_LoginMgr.Characters.Count() <
+    m_LoadCharacter->SetAvailable(hasSelection);
+    m_DeleteCharacter->SetAvailable(hasSelection);
+    m_NewCharacter->SetAvailable(g_LoginMgr.Characters.Count() <
                                (unsigned)Accounts::g_MaxCharacters);
 }
 

@@ -329,8 +329,8 @@ void CPageCharacterSelectSingle::ShowDetails(CharacterSet::CharacterInfo const* 
         m_CharacterLocation->ClearContent();
         m_CharacterLocation->AppendStyle(TEXT_STYLE_PAGE_LABEL);
         m_CharacterLocation->AppendContent(dash);
-        m_LoadCharacter->SetEnabled(false);
-        m_DeleteCharacter->SetEnabled(false);
+        m_LoadCharacter->SetAvailable(false);
+        m_DeleteCharacter->SetAvailable(false);
         return;
     }
 
@@ -385,8 +385,8 @@ void CPageCharacterSelectSingle::ShowDetails(CharacterSet::CharacterInfo const* 
         m_CharacterLocation->AppendContent(locationText);
     }
 
-    m_LoadCharacter->SetEnabled(true);
-    m_DeleteCharacter->SetEnabled(true);
+    m_LoadCharacter->SetAvailable(true);
+    m_DeleteCharacter->SetAvailable(true);
 }
 
 void CPageCharacterSelectSingle::SetMoving(bool moving)
@@ -416,9 +416,9 @@ void CPageCharacterSelectSingle::SetControlsActive(bool active)
     m_CharScroll->AssignFlag(WIN3D_ACTIVE, active);
     m_CharSelDesc->AssignFlag(WIN3D_ACTIVE, active);
     m_CharSelTime->AssignFlag(WIN3D_ACTIVE, active);
-    m_MainMenu->SetEnabled(active);
-    m_LoadCharacter->SetEnabled(active);
-    m_DeleteCharacter->SetEnabled(active);
+    m_MainMenu->SetAvailable(active);
+    m_LoadCharacter->SetAvailable(active);
+    m_DeleteCharacter->SetAvailable(active);
 }
 
 void CPageCharacterSelectSingle::BeginLeave(CharacterSelectSingleLeave direction)

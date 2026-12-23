@@ -27,11 +27,11 @@ public:
     // Call it after a change of GetTextBodyList.
     void ApplyCaptionLayout();
 
-    // A button that is not enabled is drawn grey and ignores the mouse.
-    void SetEnabled(bool enabled)
+    // A button that is not available is drawn grey and ignores the mouse.
+    void SetAvailable(bool available)
     {
-        AssignFlag(WIN3D_ACTIVE, enabled);
-        m_Interactive = enabled;
+        AssignFlag(WIN3D_ACTIVE, available);
+        m_Interactive = available;
     }
 
     void SetInteractive(bool value) { m_Interactive = value; }

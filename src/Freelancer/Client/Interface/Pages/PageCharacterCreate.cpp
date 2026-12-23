@@ -441,7 +441,7 @@ void CPageCharacterCreate::BeginLeave(CharacterCreateLeave direction)
 void CPageCharacterCreate::Update()
 {
     bool const hasName = m_CharacterName->GetTextDisplay().GetElementCount() != 0;
-    m_SelectShip->SetEnabled(hasName);
+    m_SelectShip->SetAvailable(hasName);
 
     if (m_SlideT <= SLIDE_IN_END && !m_Leaving)
     {
