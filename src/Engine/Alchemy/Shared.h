@@ -7,6 +7,9 @@
 #include "AlchemyInternal.h"
 #include "NodeLibraryFile.h"
 
+#include <functional>
+#include <string>
+
 namespace AlchemyImpl
 {
     // ---- Constants ----------------------------------------------------
@@ -36,8 +39,6 @@ namespace AlchemyImpl
 
     // ---- Shared globals -------------------------------------------------
     extern char g_ResolvedName[0x100];
-    extern char g_NodeLibraryResolvedName[0x100];
-    extern char g_EffectResolvedName[0x100];
 
     extern IAlchemy* g_EffectAlchemy;
     extern IFxNodeLibrary* g_EffectNodeLibrary;
@@ -70,6 +71,11 @@ namespace AlchemyImpl
             slot = nullptr;
         }
     }
+
+    // name itself when it is free, or name with the first free number, as in "name#2.ext". The
+    // result can point into *storage.
+    const char* FindFreeName(const char* name, const std::function<bool(const char*)>& isUsed,
+                             std::string* storage);
 
     // *out receives a reference.
     template <typename InterfaceType>

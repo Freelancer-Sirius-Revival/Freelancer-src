@@ -1,7 +1,6 @@
 // Retail: alchemy.dll, Src\Alchemy\FxEffect.cpp.
 
 #include "FXEffectLibrary.h"
-#include "Decomp/MsvcrtCompat.h" // atoi of MSVCRT.DLL, which wraps where the UCRT saturates
 
 #include "Shared.h"
 #include "FXEffectArchetype.h"
@@ -243,40 +242,14 @@ namespace AlchemyImpl
         return entry == m_Archetypes.end() ? nullptr : entry->second.Pointer;
     }
 
-    // *out is name itself or points to a static buffer.
+    // *out is name itself or stays valid until the next call.
     // Retail: 0x06220840
     Genresult DACOM_API CFXEffectLibrary::MakeUniqueName(const char* name, const char** out)
     {
-        const char* currentName = name;
-        char base[0x100];
-        char ext[0x20];
-        int suffix = 0;
-        while (Find(HashNameCRC(currentName)) != nullptr)
-        {
-            if (suffix == 0)
-            {
-                std::strcpy(base, currentName);
-                char* hashMark = std::strrchr(base, '#');
-                if (hashMark != nullptr)
-                {
-                    *hashMark = '\0';
-                    suffix = MsvcrtAtoi(hashMark + 1);
-                }
-                const char* dot = std::strrchr(currentName, '.');
-                if (dot != nullptr)
-                    std::strcpy(ext, dot);
-                else
-                    ext[0] = '\0';
-            }
-            // The number wraps after 32 bits.
-            unsigned int suffixBits;
-            suffixBits = (unsigned int)suffix;
-            ++suffixBits;
-            suffix = (int)suffixBits;
-            std::sprintf(g_EffectResolvedName, "%s#%d%s", base, suffix, ext);
-            currentName = g_EffectResolvedName;
-        }
-        *out = currentName;
+        static std::string s_FreeName;
+        *out = FindFreeName(
+            name, [this](const char* candidate) { return Find(HashNameCRC(candidate)) != nullptr; },
+            &s_FreeName);
         return GR_OK;
     }
 

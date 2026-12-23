@@ -1,7 +1,6 @@
 // Retail: alchemy.dll, Src\Alchemy\FxNodeLibrary.cpp.
 
 #include "FXNodeLibrary.h"
-#include "Decomp/MsvcrtCompat.h" // atoi of MSVCRT.DLL, which wraps where the UCRT saturates
 
 #include "Shared.h"
 #include "GenericFXObjectBase.h"
@@ -41,38 +40,13 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    Genresult NodePrototypeRegistry::MakeUniqueName(const char* nameRaw, const char** outRaw)
+    // *out is name itself or stays valid until the next call.
+    Genresult NodePrototypeRegistry::MakeUniqueName(const char* name, const char** out)
     {
-        const char* currentName = nameRaw;
-        const char** out = outRaw;
-        char base[256];
-        char ext[32];
-        int suffix = 0;
-        while (Find(HashNameCRC(currentName)) != nullptr)
-        {
-            if (suffix == 0)
-            {
-                std::strcpy(base, currentName);
-                char* hashMark = std::strrchr(base, '#');
-                if (hashMark != nullptr)
-                {
-                    *hashMark = '\0';
-                    suffix = MsvcrtAtoi(hashMark + 1);
-                }
-                const char* dot = std::strrchr(currentName, '.');
-                if (dot != nullptr)
-                    std::strcpy(ext, dot);
-                else
-                    ext[0] = '\0';
-            }
-            unsigned int suffixBits;
-            suffixBits = (unsigned int)suffix;
-            ++suffixBits;
-            suffix = (int)suffixBits;
-            std::sprintf(g_NodeLibraryResolvedName, "%s#%d%s", base, suffix, ext);
-            currentName = g_NodeLibraryResolvedName;
-        }
-        *out = currentName;
+        static std::string s_FreeName;
+        *out = FindFreeName(
+            name, [this](const char* candidate) { return Find(HashNameCRC(candidate)) != nullptr; },
+            &s_FreeName);
         return GR_OK;
     }
 
