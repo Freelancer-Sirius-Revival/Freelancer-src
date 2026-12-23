@@ -749,6 +749,84 @@ namespace
                                                   ChatCommand_Teleport));
         s_ChatCommandsBuilt = true;
     }
+
+    // An invitation, a join or a leave. Data of another size is ignored.
+    void HandleGroupControl(unsigned int playerID, const void* data, unsigned long size)
+    {
+        if (size != sizeof(ChatGroupControl))
+            return;
+        const ChatGroupControl* const control = static_cast<const ChatGroupControl*>(data);
+        switch (control->Type)
+        {
+        case BaseGroupMessage::INVITE:
+            ChatGroup_Invite(playerID, control->ClientID, nullptr);
+            break;
+        case BaseGroupMessage::LEAVE:
+            ChatGroup_Leave(playerID);
+            break;
+        case BaseGroupMessage::JOIN:
+            ChatGroup_Join(playerID, control->ClientID, nullptr);
+            break;
+        }
+    }
+
+    // Runs the command in text, a chat line after its '/'. false when the command leaves nothing to
+    // send. Otherwise context has the message to send, which is the old one without a command.
+    bool RunChatCommand(ChatCommandContext& context, const wchar_t* text)
+    {
+        // The later commands of the table are tested first.
+        std::list<ChatCommand>::reverse_iterator it = s_ChatCommands.rbegin();
+        for (; it != s_ChatCommands.rend(); ++it)
+        {
+            if (it->Match(&context, text))
+                return context.PassThrough;
+        }
+        return true;
+    }
+
+    // Writes "<name>: " and data to message.Encoded. A text that does not fit becomes a red
+    // "<message too big>". senderSlot is null for the console.
+    bool EncodeWithSenderName(PlayerData* senderSlot, const void* data, unsigned long size,
+                              ChatMessage& message)
+    {
+        RenderDisplayList rdl;
+        if (senderSlot != nullptr)
+        {
+            Server_RdlAppend(rdl, CStyleNode(TEXT_STYLE_PLAYER_NAME));
+            const wchar_t* const name =
+                senderSlot->HasSelectedCharacter() ? senderSlot->GetCharacterName() : L"<unnamed>";
+            Server_RdlAppend(rdl, CTextNode(name, TEXT_TO_TERMINATOR));
+        }
+        else
+        {
+            Server_RdlAppend(rdl, CStyleNode(TEXT_STYLE_CONSOLE_NAME));
+            Server_RdlAppend(rdl, CTextNode(L"CONSOLE", TEXT_TO_TERMINATOR));
+        }
+        Server_RdlAppend(rdl, CTextNode(L": ", TEXT_TO_TERMINATOR));
+        if (!s_ChatWriter.WriteBuffer(rdl, message.Encoded, sizeof(message.Encoded), message.EncodedSize))
+        {
+            ChatNotice(__LINE__, "Failed to encode chat sender name.\n");
+            return false;
+        }
+
+        if (message.EncodedSize + size <= sizeof(message.Encoded))
+        {
+            memcpy(message.Encoded + message.EncodedSize, data, size);
+            message.EncodedSize += size;
+            return true;
+        }
+
+        TextRenderAttributes attrs;
+        attrs.Packed = CHAT_TOO_BIG_ATTRIBUTES;
+        Server_RdlAppend(rdl, CTRANode(attrs, ALL_TEXT_ATTRIBUTES, 0));
+        Server_RdlAppend(rdl, CTextNode(L"<message too big>", TEXT_TO_TERMINATOR));
+        if (!s_ChatWriter.WriteBuffer(rdl, message.Encoded, sizeof(message.Encoded), message.EncodedSize))
+        {
+            ChatNotice(__LINE__, "Failed to encode \"too big chat\" error message.\n");
+            return false;
+        }
+        return true;
+    }
 } // namespace
 
 // Decomp-only.
@@ -769,26 +847,10 @@ void Server_SubmitChat(ChatID sender, unsigned long size, const void* data, Chat
 {
     ChatCommands_Build();
 
-    // {type, player id}
     if (target.ID == ChatAddress::GROUP_CONTROL)
     {
-        if (size != sizeof(ChatGroupControl))
-            return;
-        const unsigned int* const control = static_cast<const unsigned int*>(data);
-        switch (control[0])
-        {
-        case BaseGroupMessage::INVITE:
-            ChatGroup_Invite(sender.GetPlayerID(), control[1], nullptr);
-            return;
-        case BaseGroupMessage::LEAVE:
-            ChatGroup_Leave(sender.GetPlayerID());
-            return;
-        case BaseGroupMessage::JOIN:
-            ChatGroup_Join(sender.GetPlayerID(), control[1], nullptr);
-            return;
-        default:
-            return;
-        }
+        HandleGroupControl(sender.GetPlayerID(), data, size);
+        return;
     }
 
     // Freelancer 1.1 passes on any data.
@@ -801,129 +863,54 @@ void Server_SubmitChat(ChatID sender, unsigned long size, const void* data, Chat
     s_ChatReader.ExtractTextFromBuffer(message.Text, CHAT_TEXT_CAPACITY, decodedSize,
                                          static_cast<const char*>(data), size);
 
-    // The later commands of the table are tested first.
     if (decodedSize != 0 && message.Text[0] == L'/')
     {
-        ChatCommandContext ctx;
-        ctx.Sender = sender;
-        ctx.Target = target;
-        ctx.Data = static_cast<const char*>(data);
-        ctx.Size = size;
-        ctx.PassThrough = false;
-        std::list<ChatCommand>::reverse_iterator it = s_ChatCommands.rbegin();
-        for (; it != s_ChatCommands.rend(); ++it)
-        {
-            if (!it->Match(&ctx, message.Text + 1))
-                continue;
-            if (!ctx.PassThrough)
-                return;
-            sender = ctx.Sender;
-            target = ctx.Target;
-            data = ctx.Data;
-            size = ctx.Size;
-            break;
-        }
+        ChatCommandContext context;
+        context.Sender = sender;
+        context.Target = target;
+        context.Data = static_cast<const char*>(data);
+        context.Size = size;
+        context.PassThrough = false;
+        if (!RunChatCommand(context, message.Text + 1))
+            return;
+        sender = context.Sender;
+        target = context.Target;
+        data = context.Data;
+        size = context.Size;
     }
 
-    // The name of the sender.
-    RenderDisplayList rdl;
     const unsigned int senderWord = sender.GetPlayerID();
     PlayerData* const senderSlot = g_Players.IsValid(senderWord) ? &g_Players[senderWord] : nullptr;
-    if (senderSlot != nullptr)
-    {
-        {
-            CStyleNode node(TEXT_STYLE_PLAYER_NAME);
-            Server_RdlAppend(rdl, node);
-        }
-        if (senderSlot->HasSelectedCharacter())
-        {
-            CTextNode node(senderSlot->GetCharacterName(), TEXT_TO_TERMINATOR);
-            Server_RdlAppend(rdl, node);
-        }
-        else
-        {
-            CTextNode node(L"<unnamed>", TEXT_TO_TERMINATOR);
-            Server_RdlAppend(rdl, node);
-        }
-    }
-    else
-    {
-        {
-            CStyleNode node(TEXT_STYLE_CONSOLE_NAME);
-            Server_RdlAppend(rdl, node);
-        }
-        {
-            CTextNode node(L"CONSOLE", TEXT_TO_TERMINATOR);
-            Server_RdlAppend(rdl, node);
-        }
-    }
-    {
-        CTextNode node(L": ", TEXT_TO_TERMINATOR);
-        Server_RdlAppend(rdl, node);
-    }
-    unsigned int& encodedSize = message.EncodedSize;
-    if (!s_ChatWriter.WriteBuffer(rdl, message.Encoded, sizeof(message.Encoded), encodedSize))
-    {
-        ChatNotice(__LINE__, "Failed to encode chat sender name.\n");
+    if (!EncodeWithSenderName(senderSlot, data, size, message))
         return;
-    }
-
-    // The text behind the name, or a red "<message too big>".
-    if (encodedSize + size <= sizeof(message.Encoded))
-    {
-        memcpy(message.Encoded + encodedSize, data, size);
-        encodedSize = encodedSize + size;
-    }
-    else
-    {
-        TextRenderAttributes attrs;
-        attrs.Packed = CHAT_TOO_BIG_ATTRIBUTES;
-        {
-            CTRANode node(attrs, ALL_TEXT_ATTRIBUTES, 0);
-            Server_RdlAppend(rdl, node);
-        }
-        {
-            CTextNode node(L"<message too big>", TEXT_TO_TERMINATOR);
-            Server_RdlAppend(rdl, node);
-        }
-        if (!s_ChatWriter.WriteBuffer(rdl, message.Encoded, sizeof(message.Encoded), encodedSize))
-        {
-            ChatNotice(__LINE__, "Failed to encode \"too big chat\" error message.\n");
-            return;
-        }
-    }
 
     // The hooks get the text with the name.
     s_ChatReader.ExtractTextFromBuffer(message.Text, CHAT_TEXT_CAPACITY, decodedSize,
-                                         message.Encoded, encodedSize);
+                                         message.Encoded, message.EncodedSize);
 
     if (((target.ID >> CHAT_CHANNEL_SHIFT) & CHAT_CHANNEL_MASK) == 0)
     {
         SendPrivateChat(sender, target, senderWord, message);
         return;
     }
-    if (target.ID == ChatAddress::UNIVERSE)
+    switch (target.ID)
     {
+    case ChatAddress::UNIVERSE:
         SendUniverseChat(target, senderSlot, senderWord, message);
-        return;
-    }
-    if (target.ID == ChatAddress::SYSTEM)
-    {
+        break;
+    case ChatAddress::SYSTEM:
         SendSystemChat(target, senderSlot, systemID, message);
-        return;
-    }
-    if (target.ID == ChatAddress::LOCAL)
-    {
+        break;
+    case ChatAddress::LOCAL:
         SendLocalChat(sender, target, senderSlot, senderWord, message);
-        return;
-    }
-    if (target.ID == ChatAddress::GROUP)
-    {
+        break;
+    case ChatAddress::GROUP:
         SendGroupChat(senderSlot, message);
-        return;
+        break;
+    default:
+        ChatNotice(__LINE__, "Received message to unknown chat list. Ignoring.\n");
+        break;
     }
-
-    ChatNotice(__LINE__, "Received message to unknown chat list. Ignoring.\n");
 }
 
 void IServerImpl::SubmitChat(ChatID sender, unsigned long size, const void* data, ChatID target, int systemID)
