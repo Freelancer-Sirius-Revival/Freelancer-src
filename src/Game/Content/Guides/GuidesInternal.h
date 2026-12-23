@@ -15,6 +15,7 @@
 class CObjListDirective;
 struct EquipDesc;
 struct EquipDescVector;
+struct LootAcquiredMessage;
 struct PatrolPath;
 
 // Squared distance to a trade lane from which a fleeing trader heads for the lane, and from
@@ -286,6 +287,13 @@ private:
     void AddTrailDirective();
     // The target can be scanned by others again.
     void ReleaseTarget();
+    void OnCommComplete(pub::Controller::CommCompleteMessage const& done);
+    void OnLootAcquired(LootAcquiredMessage const& acquired);
+    void OnCargoJettisoned(pub::Controller::CargoJettisonedMessage const& jettisoned);
+    void OnLootSpawned(pub::Controller::LootSpawnedMessage const& spawned);
+    void OnObjectDestroyed(ObjectDestroyedMessage const& destroyed);
+    void OnSystemExit(pub::Controller::SystemExitMessage const& systemExit);
+    void OnCombatState(pub::Controller::CombatStateMessage const& combat);
     // Resets the scan and returns true when the target is gone or flies in a trade lane.
     bool ResetIfTargetLost();
     // Leaves a running timer alone.

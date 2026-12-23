@@ -532,157 +532,157 @@ GuideRouteStatus CCargoScanRoute::HandleEvent(pub::Controller::Message msgID, vo
     switch (msgID)
     {
     case Message::COMM_COMPLETE:
-    {
-        pub::Controller::CommCompleteMessage const* const done =
-            static_cast<pub::Controller::CommCompleteMessage const*>(parms);
-        if (done->SpeakerID != m_CommSpeakerID || done->ListenerID != m_TargetID)
-            break;
-        if (m_State == SCAN_WAIT_STAND_BY)
-        {
-            m_State = SCAN_CLOSING_IN_AGAIN;
-        }
-        else if (m_State == SCAN_WAIT_DEMAND)
-        {
-            pub::AI::GetScanResponse(m_Ship->SpaceObjID, m_TargetID, m_CargoGoodID);
-            m_State = SCAN_WAIT_ANSWER;
-        }
+        OnCommComplete(*static_cast<pub::Controller::CommCompleteMessage const*>(parms));
         break;
-    }
-
     case Message::LOOT_ACQUIRED:
-    {
-        if (m_State != SCAN_TRACTORING && m_State != SCAN_COLLECTING)
-            break;
-        LootAcquiredMessage const* const acquired = static_cast<LootAcquiredMessage const*>(parms);
-        if (!Contains(m_LootIDs, acquired->LootID))
-            break;
-        if (acquired->ShipID == m_Ship->SpaceObjID)
-        {
-            if (m_State != SCAN_TRACTORING)
-                break;
-            unsigned int const occupied = m_Ship->GetCargoSpaceOccupied();
-            unsigned int const hold = m_Ship->GetCargoHoldSize();
-            // A ship without a hold counts as full. An integer division: only a full hold ends
-            // the tractoring.
-            if (hold == 0 || (double)(occupied / hold) > FULL_HOLD_RATIO)
-                m_State = SCAN_COLLECTING;
-            break;
-        }
-        if (IsSameShipOrFormation(m_Ship, acquired->ShipID))
-            break;
-        QueueScanEvent(GCS_EVENT_SCAN_LOOT_TAKEN, acquired->ShipID);
-        SetFormationAttitudes(m_Ship->GetSystem(), m_Ship->SpaceObjID, acquired->ShipID, true,
-                              true, REP_HOSTILE_MAXIMUM);
+        OnLootAcquired(*static_cast<LootAcquiredMessage const*>(parms));
         break;
-    }
-
     case Message::HEARTBEAT:
         HandleTimer(*static_cast<float const*>(parms));
         break;
-
     case Message::CARGO_JETTISONED:
-    {
-        if (m_State == SCAN_IDLE || m_State == SCAN_OFF)
-            break;
-        if (ResetIfTargetLost())
-            break;
-        pub::Controller::CargoJettisonedMessage const* const jettisoned =
-            static_cast<pub::Controller::CargoJettisonedMessage const*>(parms);
-        if (jettisoned->ShipID != m_TargetID || jettisoned->GoodID != m_CargoGoodID ||
-            jettisoned->Count != (unsigned int)m_CargoCount)
-            break;
-        if (FindContentPlayerStateByShip(m_TargetID) == nullptr)
-            break;
-        m_State = SCAN_JETTISONED;
-        // At once, without waiting for the next heartbeat.
-        HandleTimer(0.0f);
+        OnCargoJettisoned(*static_cast<pub::Controller::CargoJettisonedMessage const*>(parms));
         break;
-    }
-
     case Message::LOOT_SPAWNED:
-    {
-        if (m_State != SCAN_TRACTORING && m_State != SCAN_COLLECTING)
-            break;
-        pub::Controller::LootSpawnedMessage const* const spawned =
-            static_cast<pub::Controller::LootSpawnedMessage const*>(parms);
-        if (spawned->SourceObjID != m_TargetID || spawned->GoodID != m_CargoGoodID)
-            break;
-        AppendUnique(&m_LootIDs, spawned->LootID);
-        if (m_State != SCAN_TRACTORING)
-            break;
-        // Not an integer division, unlike LOOT_ACQUIRED.
-        float const occupied = (float)m_Ship->GetCargoSpaceOccupied();
-        double const fill = (double)occupied / (double)m_Ship->GetCargoHoldSize();
-        if (fill > FULL_HOLD_RATIO)
-        {
-            m_State = SCAN_COLLECTING;
-            StartLootTimer();
-        }
-        else if (m_LootIDs.size() == 1)
-        {
-            StartLootTimer();
-        }
+        OnLootSpawned(*static_cast<pub::Controller::LootSpawnedMessage const*>(parms));
         break;
-    }
-
     case Message::OBJECT_DESTROYED:
-    {
-        if (m_State == SCAN_IDLE || m_State == SCAN_OFF)
-            break;
-        ObjectDestroyedMessage const* const destroyed =
-            static_cast<ObjectDestroyedMessage const*>(parms);
-        if (destroyed->ObjID == m_TargetID)
-        {
-            Reset();
-            break;
-        }
-        std::vector<unsigned int>::iterator const loot =
-            std::find(m_LootIDs.begin(), m_LootIDs.end(), destroyed->ObjID);
-        if (loot == m_LootIDs.end())
-            break;
-        m_LootIDs.erase(loot);
-        if (m_LootIDs.empty())
-            Reset();
-        else if (m_State == SCAN_TRACTORING || m_State == SCAN_COLLECTING)
-            StartLootTimer();
-        unsigned int const taker = destroyed->KillerID;
-        if (taker == 0 || IsSameShipOrFormation(m_Ship, taker))
-            break;
-        DestroyType const reason = destroyed->Kind;
-        if (reason >= DESTROY_VANISH && reason <= DESTROY_TRACTORED)
-            QueueScanEvent(GCS_EVENT_SCAN_LOOT_TAKEN, taker);
-        SetFormationAttitudes(m_Ship->GetSystem(), m_Ship->SpaceObjID, taker, true, true,
-                              REP_HOSTILE_MAXIMUM);
+        OnObjectDestroyed(*static_cast<ObjectDestroyedMessage const*>(parms));
         break;
-    }
-
     case Message::SYSTEM_EXIT:
-    {
-        if (m_State == SCAN_IDLE || m_State == SCAN_OFF)
-            break;
-        CContentPlayerState* player = FindContentPlayerState(
-            static_cast<pub::Controller::SystemExitMessage const*>(parms)->PlayerID);
-        if (player != nullptr && player->GetShipObject() != nullptr &&
-            player->GetShipID() == m_TargetID)
-            Reset();
+        OnSystemExit(*static_cast<pub::Controller::SystemExitMessage const*>(parms));
         break;
-    }
-
     case Message::COMBAT_STATE:
-    {
-        pub::Controller::CombatStateMessage const* const msg =
-            static_cast<pub::Controller::CombatStateMessage const*>(parms);
-        if (msg->ObjectID == m_Ship->SpaceObjID &&
-            msg->Type == pub::AI::CContentCallback::CSN_ENGAGE &&
-            m_State >= SCAN_CLOSING_IN && m_State <= SCAN_WAIT_DEMAND)
-            Reset();
+        OnCombatState(*static_cast<pub::Controller::CombatStateMessage const*>(parms));
         break;
-    }
-
     default:
         break;
     }
     return GetStatus();
+}
+
+void CCargoScanRoute::OnCommComplete(pub::Controller::CommCompleteMessage const& done)
+{
+    if (done.SpeakerID != m_CommSpeakerID || done.ListenerID != m_TargetID)
+        return;
+    if (m_State == SCAN_WAIT_STAND_BY)
+    {
+        m_State = SCAN_CLOSING_IN_AGAIN;
+    }
+    else if (m_State == SCAN_WAIT_DEMAND)
+    {
+        pub::AI::GetScanResponse(m_Ship->SpaceObjID, m_TargetID, m_CargoGoodID);
+        m_State = SCAN_WAIT_ANSWER;
+    }
+}
+
+void CCargoScanRoute::OnLootAcquired(LootAcquiredMessage const& acquired)
+{
+    if (m_State != SCAN_TRACTORING && m_State != SCAN_COLLECTING)
+        return;
+    if (!Contains(m_LootIDs, acquired.LootID))
+        return;
+    if (acquired.ShipID == m_Ship->SpaceObjID)
+    {
+        if (m_State != SCAN_TRACTORING)
+            return;
+        unsigned int const occupied = m_Ship->GetCargoSpaceOccupied();
+        unsigned int const hold = m_Ship->GetCargoHoldSize();
+        // A ship without a hold counts as full. An integer division: only a full hold ends
+        // the tractoring.
+        if (hold == 0 || (double)(occupied / hold) > FULL_HOLD_RATIO)
+            m_State = SCAN_COLLECTING;
+        return;
+    }
+    if (IsSameShipOrFormation(m_Ship, acquired.ShipID))
+        return;
+    QueueScanEvent(GCS_EVENT_SCAN_LOOT_TAKEN, acquired.ShipID);
+    SetFormationAttitudes(m_Ship->GetSystem(), m_Ship->SpaceObjID, acquired.ShipID, true, true,
+                          REP_HOSTILE_MAXIMUM);
+}
+
+// Only the demanded cargo, dropped by a player, counts.
+void CCargoScanRoute::OnCargoJettisoned(
+    pub::Controller::CargoJettisonedMessage const& jettisoned)
+{
+    if (m_State == SCAN_IDLE || m_State == SCAN_OFF)
+        return;
+    if (ResetIfTargetLost())
+        return;
+    if (jettisoned.ShipID != m_TargetID || jettisoned.GoodID != m_CargoGoodID ||
+        jettisoned.Count != (unsigned int)m_CargoCount)
+        return;
+    if (FindContentPlayerStateByShip(m_TargetID) == nullptr)
+        return;
+    m_State = SCAN_JETTISONED;
+    // At once, without waiting for the next heartbeat.
+    HandleTimer(0.0f);
+}
+
+void CCargoScanRoute::OnLootSpawned(pub::Controller::LootSpawnedMessage const& spawned)
+{
+    if (m_State != SCAN_TRACTORING && m_State != SCAN_COLLECTING)
+        return;
+    if (spawned.SourceObjID != m_TargetID || spawned.GoodID != m_CargoGoodID)
+        return;
+    AppendUnique(&m_LootIDs, spawned.LootID);
+    if (m_State != SCAN_TRACTORING)
+        return;
+    // Not an integer division, unlike OnLootAcquired.
+    float const occupied = (float)m_Ship->GetCargoSpaceOccupied();
+    double const fill = (double)occupied / (double)m_Ship->GetCargoHoldSize();
+    if (fill > FULL_HOLD_RATIO)
+    {
+        m_State = SCAN_COLLECTING;
+        StartLootTimer();
+    }
+    else if (m_LootIDs.size() == 1)
+    {
+        StartLootTimer();
+    }
+}
+
+void CCargoScanRoute::OnObjectDestroyed(ObjectDestroyedMessage const& destroyed)
+{
+    if (m_State == SCAN_IDLE || m_State == SCAN_OFF)
+        return;
+    if (destroyed.ObjID == m_TargetID)
+    {
+        Reset();
+        return;
+    }
+    if (!RemoveFirst(&m_LootIDs, destroyed.ObjID))
+        return;
+    if (m_LootIDs.empty())
+        Reset();
+    else if (m_State == SCAN_TRACTORING || m_State == SCAN_COLLECTING)
+        StartLootTimer();
+    unsigned int const taker = destroyed.KillerID;
+    if (taker == 0 || IsSameShipOrFormation(m_Ship, taker))
+        return;
+    DestroyType const reason = destroyed.Kind;
+    if (reason >= DESTROY_VANISH && reason <= DESTROY_TRACTORED)
+        QueueScanEvent(GCS_EVENT_SCAN_LOOT_TAKEN, taker);
+    SetFormationAttitudes(m_Ship->GetSystem(), m_Ship->SpaceObjID, taker, true, true,
+                          REP_HOSTILE_MAXIMUM);
+}
+
+void CCargoScanRoute::OnSystemExit(pub::Controller::SystemExitMessage const& systemExit)
+{
+    if (m_State == SCAN_IDLE || m_State == SCAN_OFF)
+        return;
+    CContentPlayerState* player = FindContentPlayerState(systemExit.PlayerID);
+    if (player != nullptr && player->GetShipObject() != nullptr &&
+        player->GetShipID() == m_TargetID)
+        Reset();
+}
+
+void CCargoScanRoute::OnCombatState(pub::Controller::CombatStateMessage const& combat)
+{
+    if (combat.ObjectID == m_Ship->SpaceObjID &&
+        combat.Type == pub::AI::CContentCallback::CSN_ENGAGE && m_State >= SCAN_CLOSING_IN &&
+        m_State <= SCAN_WAIT_DEMAND)
+        Reset();
 }
 
 // Of the wanted goods in the cargo, the one with the highest level; of equal levels the one
