@@ -116,7 +116,7 @@ void CBuzzBehavior::RecomputeApproach()
 {
     CBehavior::OnEngage();
 
-    SetAvoidanceAllowed(1, AVOIDANCE_OBSTACLE_NUDGE | AVOIDANCE_POINT);
+    SetAvoidanceAllowed(true);
 
     m_FastPathRange = 300.0f;
     m_FastPathElapsed = 0.0f;
@@ -211,7 +211,7 @@ int CBuzzBehavior::EvaluateReadiness()
     }
     else
     {
-        if (!m_SysMgr->FormationLeaders.FollowerDirectiveGateA())
+        if (!m_SysMgr->FormationLeaders.MustHoldFormation())
         {
             IObjRW* const target = m_SysMgr->Targeting.GetTarget();
             if (target != nullptr && (GetObjectTypeOrZero(target) & s_BuzzTargetTypes) != 0)
@@ -219,10 +219,6 @@ int CBuzzBehavior::EvaluateReadiness()
         }
     }
 
-    if (m_Disabled)
-    {
-        return BEHAVIOR_READINESS_DISABLED;
-    }
     return mode;
 }
 

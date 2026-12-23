@@ -447,8 +447,8 @@
     <ClCompile Include="Bases\BaseProperties.cpp">
       <Filter>Bases</Filter>
     </ClCompile>
-    <ClCompile Include="Reputation\CostumeDescriptions.cpp">
-      <Filter>Reputation</Filter>
+    <ClCompile Include="Bases\CostumeDescriptions.cpp">
+      <Filter>Bases</Filter>
     </ClCompile>
     <ClCompile Include="Reputation\Reputation.cpp">
       <Filter>Reputation</Filter>

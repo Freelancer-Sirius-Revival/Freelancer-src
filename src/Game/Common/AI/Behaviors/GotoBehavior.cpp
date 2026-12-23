@@ -111,7 +111,7 @@ void CGotoBehavior::OnEngage()
     m_UserThrottle = m_MaxThrottle;
     m_SteerAxisSet = false;
     m_BrakeReverse = false;
-    SetAvoidanceAllowed(1, AVOIDANCE_OBSTACLE_NUDGE | AVOIDANCE_POINT);
+    SetAvoidanceAllowed(true);
     SystemManager* const sys = m_SysMgr;
     if (sys->SelfTarget.Iface->IsPlayer())
         SetCruise(true);
@@ -135,9 +135,7 @@ int CGotoBehavior::OnEvaluateReadiness(float elapsedTime)
     (void)elapsedTime;
     BehaviorReadiness result = BEHAVIOR_READINESS_NOT_READY;
     if ((m_StateFlags & BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED) != 0)
-        result = m_Disabled ? BEHAVIOR_READINESS_DISABLED : BEHAVIOR_READINESS_WEIGHTED;
-    else if (m_Disabled)
-        result = BEHAVIOR_READINESS_DISABLED;
+        result = BEHAVIOR_READINESS_WEIGHTED;
     return result;
 }
 
@@ -459,7 +457,7 @@ bool CGotoBehavior::ChooseCruise(AITarget* self, float clearance)
 // In a formation the followers limit the speed and the turn rate.
 void CGotoBehavior::ApplyFormationEnvelope(float& throttle, bool& cruise)
 {
-    FormationFollowerEnvelope envelope{};
+    FormationFollowerEnvelope envelope;
     if (!m_SysMgr->FormationLeaders.ComputeFormationFollowerEnvelope(&envelope))
     {
         m_Face.SetTurnThrottle(1.0f);
@@ -472,7 +470,7 @@ void CGotoBehavior::ApplyFormationEnvelope(float& throttle, bool& cruise)
     m_Move.SetThrottle(throttle);
 
     m_Face.SetThrottleScale(envelope.AngularSpeed);
-    if (envelope.CruiseAllowed == 0)
+    if (!envelope.CruiseAllowed)
         cruise = false;
 }
 
@@ -555,8 +553,7 @@ bool CGotoBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
     {
     case GOTO_KIND_OBJECT:
     {
-        unsigned const targetID = (unsigned)m_GotoOp.TargetID;
-        IObjRW* const dest = objDB->FindVerifiedObject(&targetID);
+        IObjRW* const dest = objDB->FindVerifiedObject((unsigned)m_GotoOp.TargetID);
         m_DestinationWatcher.Set(dest);
         m_Move.SetArrivalRange(m_ArrivalRange);
         IObjRW* const watched = WatchedObject(m_DestinationWatcher);
@@ -594,7 +591,7 @@ bool CGotoBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
     m_FlyThrough = op.FlyThrough;
     m_Move.SetStopStyle(op.FlyThrough != 0 ? MOVE_STOP_FLY_THROUGH : MOVE_STOP_THROTTLE_CUT);
     m_SplineMove.SetStopStyle(op.FlyThrough != 0 ? MOVE_STOP_FLY_THROUGH : MOVE_STOP_THROTTLE_CUT);
-    SetAvoidanceAllowed(op.DisableAvoidance == 0 ? 1 : 0, AVOIDANCE_OBSTACLE_NUDGE | AVOIDANCE_POINT);
+    SetAvoidanceAllowed(op.DisableAvoidance == 0);
     m_GotoCruise = op.GotoCruise;
     m_GotoNoCruise = op.GotoNoCruise;
 
@@ -604,7 +601,7 @@ bool CGotoBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
     float proxRatio = 0.0f;
     if (op.TetherObjectID != 0)
     {
-        proxTarget = objDB->FindVerifiedObject(&m_GotoOp.TetherObjectID);
+        proxTarget = objDB->FindVerifiedObject(m_GotoOp.TetherObjectID);
         proxNear = op.TetherNearRange;
         proxFar = op.TetherFarRange;
         proxRatio = op.TetherCruiseRatio;

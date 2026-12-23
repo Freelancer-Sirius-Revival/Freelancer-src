@@ -35,12 +35,6 @@ SystemManager::SystemManager()
     , Repair()
     , PersonalityData()
 {
-    std::memset(&Thrust, 0, sizeof(Thrust));
-
-    Timers.Construct();
-    GunGroups.Construct();
-
-    std::memset(&SelfTarget, 0, sizeof(SelfTarget));
 }
 
 SystemManager::~SystemManager()
@@ -198,11 +192,5 @@ void SystemManager::Update(float dt)
 
     LeaderParamsBorrowed = 0;
     PersonalityData.FormationParams.LeaderMakesMeTougher = 0;
-    (void)GunGroups.RefreshFromPersonality();
-    (void)Timers.RefreshTimerThresholdsFromPersonality();
-    (void)this->Repair.RefreshFromPersonality();
-
-    SystemManager* const stateOwner = FormationLeaders.GetOwner();
-    if (stateOwner != nullptr)
-        FormationLeaders.SetForceAttackFormation(stateOwner->PersonalityData.JobParams.ForceAttackFormation);
+    NotifyPersonalityChanged();
 }

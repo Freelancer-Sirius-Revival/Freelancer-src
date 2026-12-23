@@ -51,7 +51,7 @@ void CInstantTradeLaneBehavior::PrepareEntry()
 {
     if (m_OwnerContext == nullptr)
         return;
-    SetAvoidanceAllowed(0, AVOIDANCE_OBSTACLE_NUDGE | AVOIDANCE_POINT);
+    SetAvoidanceAllowed(false);
     m_LaneState = ITL_STATE_START;
     CBehavior::OnEngage();
     m_SysMgr->Thrust.EngageCruise(false);
@@ -82,7 +82,7 @@ void CInstantTradeLaneBehavior::RequestExitTradeLane()
 
     CBehavior::OnDisengage();
     m_EntranceRing = nullptr;
-    SetAvoidanceAllowed(0, AVOIDANCE_OBSTACLE_NUDGE | AVOIDANCE_POINT);
+    SetAvoidanceAllowed(false);
 }
 
 // Retail: 0x062ceeb0
@@ -103,9 +103,6 @@ int CInstantTradeLaneBehavior::UpdateMode()
                 mode = BEHAVIOR_READINESS_WEIGHTED;
         }
     }
-
-    if (m_Disabled)
-        mode = BEHAVIOR_READINESS_DISABLED;
 
     return mode;
 }
@@ -199,8 +196,8 @@ bool CInstantTradeLaneBehavior::AttachDirective(pub::AI::CDirectiveInstantTradel
 
     SystemManagerTimerTable const* const timers = &m_SysMgr->Timers;
 
-    m_EntranceRing = timers->FindVerifiedObject(&op->TradeLaneID);
-    m_SecondRing = timers->FindVerifiedObject(&op->NextRingID);
+    m_EntranceRing = timers->FindVerifiedObject(op->TradeLaneID);
+    m_SecondRing = timers->FindVerifiedObject(op->NextRingID);
     m_SpawnOffset = op->SpawnOffset;
 
     if (m_EntranceRing != nullptr)

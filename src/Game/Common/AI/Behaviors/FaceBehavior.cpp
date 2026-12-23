@@ -78,7 +78,7 @@ void CFaceBehavior::OnEngage()
     m_LockedOn = false;
     m_EngineKillStateElapsed = 0.0f;
 
-    SetAvoidanceAllowed(0, AVOIDANCE_OBSTACLE_NUDGE | AVOIDANCE_POINT);
+    SetAvoidanceAllowed(false);
 
     m_SysMgr->Thrust.SetEngineActive(!m_KillEngine);
 
@@ -107,7 +107,7 @@ void CFaceBehavior::OnDisengage()
 BehaviorReadiness CFaceBehavior::EvaluateAutonomousReadiness()
 {
     SystemManager* const sys = m_SysMgr;
-    if (sys->FormationLeaders.FollowerDirectiveGateA())
+    if (sys->FormationLeaders.MustHoldFormation())
         return BEHAVIOR_READINESS_NOT_READY;
 
     PathfindManager* const pathfind = m_BehaviorMgr->GetPathfind();
@@ -141,13 +141,10 @@ int CFaceBehavior::OnEvaluateReadiness(float elapsedTime)
     (void)elapsedTime;
     if ((m_StateFlags & BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED) != 0 && m_TargetKind == FACE_KIND_OBJECT && GetWatchedTarget() != nullptr)
     {
-        BehaviorReadiness const mode = m_Disabled ? BEHAVIOR_READINESS_DISABLED : BEHAVIOR_READINESS_WEIGHTED;
-        return mode;
+        return BEHAVIOR_READINESS_WEIGHTED;
     }
 
     BehaviorReadiness result = EvaluateAutonomousReadiness();
-    if (m_Disabled)
-        result = BEHAVIOR_READINESS_DISABLED;
     return result;
 }
 
@@ -412,7 +409,7 @@ bool CFaceBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
     {
     case FACE_KIND_OBJECT:
     {
-        IObjRW* const target = m_SysMgr->Timers.FindVerifiedObject(&op->TargetID);
+        IObjRW* const target = m_SysMgr->Timers.FindVerifiedObject(op->TargetID);
         m_TargetWatcher.Set(target);
         if (GetWatchedTarget() == nullptr)
         {

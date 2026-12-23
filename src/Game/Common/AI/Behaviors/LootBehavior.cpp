@@ -209,10 +209,10 @@ int CLootBehavior::OnEvaluateReadiness(float elapsedTime)
             (void)AcquireLootTarget();
         if (WatchedObject(m_TargetWatcher) != nullptr)
         {
-            return m_Disabled ? BEHAVIOR_READINESS_DISABLED : BEHAVIOR_READINESS_SELECT;
+            return BEHAVIOR_READINESS_SELECT;
         }
     }
-    return m_Disabled ? BEHAVIOR_READINESS_DISABLED : BEHAVIOR_READINESS_NOT_READY;
+    return BEHAVIOR_READINESS_NOT_READY;
 }
 
 // Retail: 0x062ce740
@@ -371,7 +371,7 @@ int CLootBehavior::OnUpdate()
 bool CLootBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
 {
     pub::AI::CDirectiveTractorBeamOp const* const op = static_cast<pub::AI::CDirectiveTractorBeamOp const*>(directiveOp);
-    IObjRW* const found = m_SysMgr->Timers.FindVerifiedObject(&op->TargetID);
+    IObjRW* const found = m_SysMgr->Timers.FindVerifiedObject(op->TargetID);
     m_TargetWatcher.Set(found);
     if (WatchedObject(m_TargetWatcher) != nullptr)
     {

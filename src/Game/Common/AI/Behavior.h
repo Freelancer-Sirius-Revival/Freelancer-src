@@ -85,15 +85,7 @@ enum BehaviorReadiness
     BEHAVIOR_READINESS_SELECT = 0,     // chosen before all others
     BEHAVIOR_READINESS_WEIGHTED = 1,   // the weight in the state graph
     BEHAVIOR_READINESS_NOT_READY = 2,  // weight 0
-    BEHAVIOR_READINESS_DISABLED = 3,   // weight 0
-    BEHAVIOR_READINESS_DONE = 4,       // weight 0, and the current behavior ends
-};
-
-// Which flags of PathfindManager SetAvoidanceAllowed changes.
-enum AvoidanceMask
-{
-    AVOIDANCE_OBSTACLE_NUDGE = 0x1,
-    AVOIDANCE_POINT = 0x2,
+    BEHAVIOR_READINESS_DONE = 3,       // weight 0, and the current behavior ends
 };
 
 class CBehavior  // retail: Behavior
@@ -138,8 +130,7 @@ public:
 
     bool BindContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* sys);
 
-    // mask is an AvoidanceMask.
-    void SetAvoidanceAllowed(int value, int mask);
+    void SetAvoidanceAllowed(bool allowed);
 
     void SetDeltaTime(float value) { m_DeltaTime = value; }
 
@@ -154,8 +145,6 @@ protected:
     SystemManager* m_SysMgr;
     // BehaviorStateFlags.
     unsigned char m_StateFlags;
-    // Never set. OnEvaluateReadiness would answer BEHAVIOR_READINESS_DISABLED.
-    bool m_Disabled;
 
 public:
     void ReleaseDirectiveTarget();

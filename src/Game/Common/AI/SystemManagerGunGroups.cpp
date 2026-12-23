@@ -40,88 +40,6 @@ namespace
 // Helpers local to this file.
 namespace
 {
-    void InitGunGroupArray(GunGroupSlot* slots)
-    {
-        for (int i = 0; i < GUN_GROUP_CAPACITY; ++i)
-        {
-            GunGroupSlot& slot = slots[i];
-            slot.AutoTurret = 0;
-            slot.SeekerMunition = 0;
-            slot.FireTick = 0;
-            slot.BurstTime = 3.0f;
-            slot.NoBurstTime = 1.5f;
-            slot.FireInterval = 0.5f;
-            slot.Phase = 0.0f;
-        }
-    }
-} // namespace
-
-// Retail: 0x062e9330
-void SystemManagerGunGroupManager::Construct()
-{
-    m_AimOffset = {0.0f, 0.0f, 0.0f};
-    m_ScanTimer = 0.0f;
-    for (int i = 0; i < GUN_GROUP_CAPACITY; ++i)
-    {
-        m_Guns[i].HardpointID = SUBOBJ_ID_NONE;
-        m_Guns[i].MunitionKind = GunGroupSlot::KIND_PLAIN;
-        m_MineDroppers[i].HardpointID = SUBOBJ_ID_NONE;
-        m_MineDroppers[i].MunitionKind = GunGroupSlot::KIND_PLAIN;
-    }
-    m_MineDropperCount = 0;
-    m_CmDroppers = CmDropperWatcher();
-
-    m_ScanPeriod = AUTO_TURRET_SCAN_PERIOD;
-
-    InitGunGroupArray(m_Guns);
-    InitGunGroupArray(m_MineDroppers);
-
-    for (int i = 0; i < LINE_OF_FIRE_CACHE_CAPACITY; ++i)
-    {
-        LauncherFireCacheSlot& slot = m_LineOfFireCache[i];
-        slot.InUse = 0;
-        slot.TargetID = 0;
-        slot.HardpointID = SUBOBJ_ID_NONE;
-        slot.NeedsRefresh = 1;
-        slot.Age = 0.0f;
-        slot.RefreshTimer = 0.0f;
-        slot.Blocked = 0;
-    }
-
-    m_Owner = nullptr;
-    m_Enabled = 1;
-
-    m_GunFireIntervalTime = 0.5f;
-    m_AutoTurretIntervalTime = 0.5f;
-    m_MissileLaunchIntervalVariance = 0.5f;
-    m_GunFireNoBurstIntervalTime = 2.0f;
-    m_AutoTurretNoBurstIntervalTime = 2.0f;
-
-    m_TargetType = 0;
-    m_CruiseHeldTime = 0.0f;
-    m_GunCount = 0;
-    m_FireAllGuns = 0;
-
-    m_GunFireBurstIntervalVariance = 0.3f;
-    m_AutoTurretBurstIntervalVariance = 0.3f;
-    m_WideConeAngle = PI_FLOAT / 32.0f;
-
-    m_AimRefreshTimer = 0.0f;
-
-    m_GunFireIntervalVariance = 0.2f;
-    m_GunFireBurstIntervalTime = 4.0f;
-    m_AutoTurretBurstIntervalTime = 4.0f;
-    m_MissileLaunchIntervalTime = 3.0f;
-    m_MissileLaunchConeAngle = PI_FLOAT;
-    m_MineLaunchConeAngle = PI_FLOAT / 8.0f;
-    m_GunFireAccuracyConeAngle = 0.05f;
-    m_GunRange = 1100.0f;
-    m_MissileLaunchRange = 800.0f;
-}
-
-// Helpers local to this file.
-namespace
-{
     double RandUnit()
     {
         return (double)rand() * (double)RAND_UNIT_SCALE;
@@ -516,13 +434,7 @@ void SystemManagerGunGroupManager::UpdateTimers(float dt)
         if (!(age > LINE_OF_FIRE_MAX_AGE))
             continue;
 
-        slot.InUse = 0;
-        slot.TargetID = 0;
-        slot.HardpointID = SUBOBJ_ID_NONE;
-        slot.NeedsRefresh = 1;
-        slot.Age = 0.0f;
-        slot.RefreshTimer = 0.0f;
-        slot.Blocked = 0;
+        slot = LauncherFireCacheSlot();
     }
 
     if (IsWatcherLive(m_TargetWatcher))

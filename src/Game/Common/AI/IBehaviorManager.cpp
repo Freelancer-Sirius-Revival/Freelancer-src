@@ -187,21 +187,23 @@ void IBehaviorManager::ConnectObjectDB(IObjDB* objectDB)
     m_Pathfind->SetObjectDB(objectDB);
 }
 
+CBehavior* IBehaviorManager::CurrentBehavior() const
+{
+    return m_CurrentBehaviorIndex != BEHAVIOR_NONE ? m_BehaviorDispatchTable[m_CurrentBehaviorIndex] : nullptr;
+}
+
 // Retail: 0x062d43e0
 bool IBehaviorManager::AllowHeadTracking()
 {
-    if (m_CurrentBehaviorIndex == BEHAVIOR_NONE)
-        return false;
-    return m_BehaviorDispatchTable[m_CurrentBehaviorIndex]->AllowHeadTracking();
+    CBehavior* const current = CurrentBehavior();
+    return current != nullptr && current->AllowHeadTracking();
 }
 
 // Retail: 0x062d43c0
 bool IBehaviorManager::CancelBehavior(CancelRequestType request)
 {
-    if (m_CurrentBehaviorIndex == BEHAVIOR_NONE)
-        return true;
-    CBehavior* const current = m_BehaviorDispatchTable[m_CurrentBehaviorIndex];
-    return current->CancelBehavior(request);
+    CBehavior* const current = CurrentBehavior();
+    return current == nullptr || current->CancelBehavior(request);
 }
 
 // Retail: 0x062d4a90
@@ -266,9 +268,10 @@ IDirectiveInfo const* IBehaviorManager::GetCurrentDirective()
 // Retail: 0x062d49d0
 IObjRW const* IBehaviorManager::GetDebuggerTarget() const
 {
-    if (m_CurrentBehaviorIndex == BEHAVIOR_NONE)
+    CBehavior* const current = CurrentBehavior();
+    if (current == nullptr)
         return nullptr;
-    IObjRW const* const target = m_BehaviorDispatchTable[m_CurrentBehaviorIndex]->GetTarget();
+    IObjRW const* const target = current->GetTarget();
     if (target != nullptr)
         return target;
     return m_Sys->Targeting.GetTarget();
@@ -350,9 +353,7 @@ void IBehaviorManager::RefreshStateGraph()
 void IBehaviorManager::ResetCurrentBehaviorDirection()
 {
     m_BehaviorDirty = 1;
-    CBehavior* const behaviorObj = (m_CurrentBehaviorIndex != BEHAVIOR_NONE)
-                                       ? m_BehaviorDispatchTable[m_CurrentBehaviorIndex]
-                                       : nullptr;
+    CBehavior* const behaviorObj = CurrentBehavior();
     if (behaviorObj != nullptr)
     {
         Vector zeroDir = {0.0f, 0.0f, 0.0f};
@@ -388,8 +389,8 @@ bool IBehaviorManager::SetCurrentDirective(IDirectiveInfo const& dir,
     if (dir.Kind == DIRECTIVE_INFO_CANCEL)
     {
         m_DirectiveStorage.BehaviorID = 0;
-        if (m_CurrentBehaviorIndex != BEHAVIOR_NONE)
-            m_BehaviorDispatchTable[m_CurrentBehaviorIndex]->CancelNotify();
+        if (CBehavior* const current = CurrentBehavior())
+            current->CancelNotify();
         SetCurrentBehavior((int)m_DefaultBehaviorIndex, false, nullptr);
         m_Sys->FormationLeaders.SetFollowLeader(nullptr);
         return true;
@@ -543,9 +544,7 @@ void IBehaviorManager::SubmitCameraUp(Vector const& up)
 // Retail: 0x062d3c60
 void IBehaviorManager::UpdateCurrentBehaviorAfterburner(bool on)
 {
-    if (m_CurrentBehaviorIndex == BEHAVIOR_NONE)
-        return;
-    CBehavior* const current = m_BehaviorDispatchTable[m_CurrentBehaviorIndex];
+    CBehavior* const current = CurrentBehavior();
     if (current == nullptr)
         return;
     m_BehaviorDirty = 1;
@@ -570,9 +569,7 @@ void IBehaviorManager::UpdateCurrentBehaviorAutoLevel(bool on)
 // Retail: 0x062d3cc0
 void IBehaviorManager::UpdateCurrentBehaviorBrakeReverse(bool on)
 {
-    if (m_CurrentBehaviorIndex == BEHAVIOR_NONE)
-        return;
-    CBehavior* const current = m_BehaviorDispatchTable[m_CurrentBehaviorIndex];
+    CBehavior* const current = CurrentBehavior();
     if (current == nullptr)
         return;
     m_BehaviorDirty = 1;
@@ -582,9 +579,7 @@ void IBehaviorManager::UpdateCurrentBehaviorBrakeReverse(bool on)
 // Retail: 0x062d3be0
 void IBehaviorManager::UpdateCurrentBehaviorCruise(bool on)
 {
-    if (m_CurrentBehaviorIndex == BEHAVIOR_NONE)
-        return;
-    CBehavior* const current = m_BehaviorDispatchTable[m_CurrentBehaviorIndex];
+    CBehavior* const current = CurrentBehavior();
     if (current == nullptr)
         return;
 
@@ -603,7 +598,6 @@ void IBehaviorManager::UpdateCurrentBehaviorCruise(bool on)
 // Retail: 0x062d3690
 void IBehaviorManager::UpdateCurrentBehaviorDirection(Vector const& dir)
 {
-
     // z has no limit.
     Vector clamped = dir;
     if (clamped.x < -1.0) clamped.x = -1.0f;
@@ -615,9 +609,9 @@ void IBehaviorManager::UpdateCurrentBehaviorDirection(Vector const& dir)
                           (double)clamped.x * clamped.x) == 0.0;
     m_UserTurningInputState = isZero ? 0 : 1;
 
-    if (m_CurrentBehaviorIndex != BEHAVIOR_NONE && m_BehaviorDispatchTable[m_CurrentBehaviorIndex] != nullptr)
+    CBehavior* const behaviorObj = CurrentBehavior();
+    if (behaviorObj != nullptr)
     {
-        CBehavior* const behaviorObj = m_BehaviorDispatchTable[m_CurrentBehaviorIndex];
         m_BehaviorDirty = 1;
 
         if (m_CameraLevelStatus != CAMERA_MODE_LEVEL || m_LevelCameraFlag == 0)
@@ -629,50 +623,21 @@ void IBehaviorManager::UpdateCurrentBehaviorDirection(Vector const& dir)
             IObjInspect const* const ship = OwnerObject();
             Matrix const shipRotation = ship->GetTransform().rotation;
 
-            Matrix frame;
-            frame.e[0][0] = 1.0f;
-            frame.e[1][1] = 1.0f;
-            frame.e[2][2] = 1.0f;
-
-            if (m_LevelCameraFlag != 0)
-            {
-                Matrix const shipRotation2 = ship->GetTransform().rotation;
-                if (isZero)
-                {
-                    Vector const worldUp{ 0.0f, 1.0f, 0.0f };
-                    Vector const column2 = MatrixColumn2(shipRotation2);
-                    double const dotUp = ((double)column2.z * worldUp.z +
-                                          (double)column2.y * worldUp.y) +
-                                         (double)column2.x * worldUp.x;
-                    if (LEVEL_CAMERA_THRESHOLD > std::fabs(dotUp))
-                    {
-                        // As in RelevelShipUpDirection.
-                        m_LevelCameraFlag = 0;
-                        if (m_Sys->Thrust.CheckSteeringGate())
-                        {
-                            frame.e[0][0] = 0.0f;
-                            frame.e[0][1] = 1.0f;
-                            frame.e[0][2] = 0.0f;
-                            m_ShipUpDirection = Vector{ 0.0f, 1.0f, 0.0f };
-                        }
-                        m_LevelCameraFlag = 1;
-                    }
-                }
-            }
             // While the player steers, the up direction of the camera counts.
-            if (!isZero)
+            if (isZero)
+                RelevelShipUpDirection();
+            else
                 m_ShipUpDirection = m_CameraUp;
 
             Vector const forward{ -shipRotation.e[0][2], -shipRotation.e[1][2], -shipRotation.e[2][2] };
             Vector const upHint = m_ShipUpDirection;
             float const frameThreshold = (float)((double)STEERING_FRAME_MARGIN + LEVEL_CAMERA_THRESHOLD);
+            Matrix frame;
             Vector steer;
             if (BuildPerpendicularFrame(forward, &frame, frameThreshold, &upHint))
             {
-                Vector const column0{ frame.e[0][0], frame.e[1][0], frame.e[2][0] };
-                Vector const local0 = InverseRotateVector(shipRotation, column0);
-                Vector const column1{ frame.e[0][1], frame.e[1][1], frame.e[2][1] };
-                Vector const local1 = InverseRotateVector(shipRotation, column1);
+                Vector const local0 = InverseRotateVector(shipRotation, MatrixColumn0(frame));
+                Vector const local1 = InverseRotateVector(shipRotation, MatrixColumn1(frame));
 
                 steer.x = (float)((double)local0.x * clamped.x -
                                              (double)local1.x * clamped.y);
@@ -695,9 +660,7 @@ void IBehaviorManager::UpdateCurrentBehaviorDirection(Vector const& dir)
 void IBehaviorManager::UpdateCurrentBehaviorEngageEngine(bool on)
 {
     // Unlike the others, this does not set m_BehaviorDirty.
-    if (m_CurrentBehaviorIndex == BEHAVIOR_NONE)
-        return;
-    CBehavior* const current = m_BehaviorDispatchTable[m_CurrentBehaviorIndex];
+    CBehavior* const current = CurrentBehavior();
     if (current == nullptr)
         return;
     current->EngageEngine(on);
@@ -706,9 +669,7 @@ void IBehaviorManager::UpdateCurrentBehaviorEngageEngine(bool on)
 // Retail: 0x062d3c90
 void IBehaviorManager::UpdateCurrentBehaviorSlideStrafeBurst(StrafeDir dir)
 {
-    if (m_CurrentBehaviorIndex == BEHAVIOR_NONE)
-        return;
-    CBehavior* const current = m_BehaviorDispatchTable[m_CurrentBehaviorIndex];
+    CBehavior* const current = CurrentBehavior();
     if (current == nullptr)
         return;
     m_BehaviorDirty = 1;
@@ -718,9 +679,7 @@ void IBehaviorManager::UpdateCurrentBehaviorSlideStrafeBurst(StrafeDir dir)
 // Retail: 0x062d3b80
 void IBehaviorManager::UpdateCurrentBehaviorThrottle(float throttle)
 {
-    if (m_CurrentBehaviorIndex == BEHAVIOR_NONE)
-        return;
-    CBehavior* const current = m_BehaviorDispatchTable[m_CurrentBehaviorIndex];
+    CBehavior* const current = CurrentBehavior();
     if (current == nullptr)
         return;
     m_BehaviorDirty = 1;
@@ -879,9 +838,7 @@ void IBehaviorManager::UpdateBehaviorTick(float dt)
     if (wasIdle)
         m_ReevaluateTimer = 0.0f;
 
-    if (m_CurrentBehaviorIndex == BEHAVIOR_NONE)
-        return;
-    CBehavior* currentBehavior = m_BehaviorDispatchTable[m_CurrentBehaviorIndex];
+    CBehavior* const currentBehavior = CurrentBehavior();
     if (currentBehavior == nullptr)
         return;
 
@@ -1044,7 +1001,7 @@ void IBehaviorManager::UpdatePlayerControlState(int behaviorStatus)
     if (m_CurrentBehaviorIndex == BEHAVIOR_NONE || m_CurrentBehaviorIndex == BEHAVIOR_FREE_FLIGHT)
         return;
 
-    CBehavior* const active = m_BehaviorDispatchTable[m_CurrentBehaviorIndex];
+    CBehavior* const active = CurrentBehavior();
     m_AllowUserSteering = active->AllowUserSteering();
     if (behaviorStatus == BEHAVIOR_UPDATE_BUSY || m_LockManeuversByte != 0)
         m_DockingPortFlag = 1;
@@ -1199,7 +1156,7 @@ int IBehaviorManager::DrawWeightedBehavior(int scoreCount)
 // The behavior runs every BEHAVIOR_TICK_PERIOD, or at once after an input or a new choice.
 void IBehaviorManager::TickCurrentBehavior(bool reevaluate)
 {
-    CBehavior* const tickBehavior = m_BehaviorDispatchTable[m_CurrentBehaviorIndex];
+    CBehavior* const tickBehavior = CurrentBehavior();
     if (m_BehaviorDeltaTime >= BEHAVIOR_TICK_PERIOD || m_BehaviorDirty != 0 || reevaluate)
     {
         tickBehavior->SetDeltaTime(m_BehaviorDeltaTime);
@@ -1229,18 +1186,13 @@ void IBehaviorManager::SetDirectiveResult(int completedBehavior, pub::AI::Direct
 }
 
 // Retail: 0x062d35c0
-void IBehaviorManager::RelevelShipUpDirection(bool apply)
+void IBehaviorManager::RelevelShipUpDirection()
 {
     if (m_LevelCameraFlag == 0)
         return;
 
-    Matrix const rotation = OwnerObject()->GetTransform().rotation;
-    if (!apply)
-        return;
-
-    double const forwardY =
-        std::fabs(((double)rotation.e[2][2] + rotation.e[0][2]) * 0.0f + rotation.e[1][2]);
-    if (!(LEVEL_CAMERA_THRESHOLD > forwardY))
+    Matrix const& rotation = OwnerObject()->GetTransform().rotation;
+    if (!(LEVEL_CAMERA_THRESHOLD > std::fabs((double)rotation.e[1][2])))
         return;
 
     // CheckSteeringGate reads m_LevelCameraFlag, which must be off here.
@@ -1345,9 +1297,7 @@ bool IBehaviorManager::SetCurrentBehavior(int newIndex, bool force, pub::AI::CBa
     if (m_CurrentBehaviorIndex == effectiveIndex && !force)
         return true;
 
-    CBehavior* const outgoing = (m_CurrentBehaviorIndex != BEHAVIOR_NONE)
-                                   ? m_BehaviorDispatchTable[m_CurrentBehaviorIndex]
-                                   : nullptr;
+    CBehavior* const outgoing = CurrentBehavior();
     CBehavior* const incoming = (effectiveIndex != BEHAVIOR_NONE)
                                    ? m_BehaviorDispatchTable[effectiveIndex]
                                    : nullptr;
@@ -1391,7 +1341,8 @@ void IBehaviorManager::OnEvent(BehaviorManagerEvent const* event)
     switch (event->EventType)
     {
     case BehaviorManagerEvent::EVENT_DAMAGE_TAKEN:
-        m_Sys->Timers.AccumulateTimerLevel(data);
+        if (data != nullptr)
+            m_Sys->Timers.OnDamageTaken(*static_cast<BehaviorDamageEvent const*>(data));
         return;
 
     case BehaviorManagerEvent::EVENT_MUNITION_HIT:
@@ -1451,7 +1402,7 @@ void IBehaviorManager::OnEvent(BehaviorManagerEvent const* event)
                 if (leaderID != self->GetID())
                     formation->SetLeaderExitGateID(left->GateID);
             }
-            m_BehaviorDispatchTable[m_CurrentBehaviorIndex]->OnEvent(event);
+            CurrentBehavior()->OnEvent(event);
         }
 
         if ((leftFlags & (OBJ_JUMP_GATE | OBJ_JUMP_HOLE)) == 0)
@@ -1476,7 +1427,7 @@ void IBehaviorManager::OnEvent(BehaviorManagerEvent const* event)
             formation->SetDirectiveOrder(lane->EnteringLane, lane->EntranceID, lane->ExitID,
                                          lane->MidLane, lane->SpawnOffset);
         }
-        m_BehaviorDispatchTable[m_CurrentBehaviorIndex]->OnEvent(event);
+        CurrentBehavior()->OnEvent(event);
         return;
     }
 
@@ -1497,7 +1448,8 @@ void IBehaviorManager::OnEvent(BehaviorManagerEvent const* event)
     }
 
     case BehaviorManagerEvent::EVENT_MISSILE_LAUNCHED:
-        m_Sys->Timers.AppendTimerListEntry(data);
+        if (data != nullptr)
+            m_Sys->Timers.OnMissileLaunched(*static_cast<BehaviorMissileLaunchedEvent const*>(data));
         return;
 
     case BehaviorManagerEvent::EVENT_OBJECT_DYING:

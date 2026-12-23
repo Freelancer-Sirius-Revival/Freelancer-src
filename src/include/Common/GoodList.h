@@ -179,7 +179,9 @@ public:
     std::list<CGoodInfo*> const* GetList() const;  // retail: get_list
 
 private:
-    void ReadGoodBlock(INIReader* reader, CGoodInfo* info);  // retail: read_Good_block
+    // False for a good that must not enter the list: a duplicate, or one without its hull or its
+    // equipment.
+    bool ReadGoodBlock(INIReader* reader, CGoodInfo* info);  // retail: read_Good_block
 
     std::list<CGoodInfo*> m_Goods;
     std::map<unsigned, CGoodInfo*> m_ByID;

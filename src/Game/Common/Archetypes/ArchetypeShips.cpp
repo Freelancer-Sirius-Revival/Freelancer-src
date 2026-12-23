@@ -41,57 +41,19 @@ namespace Archetype
     namespace
     {
         // The types of the "docking_sphere" key.
-        struct DockTypeEntry
-        {
-            char const* Text;
-            unsigned Value;
-        };
-
-        DockTypeEntry const* DockTypeTable(unsigned* outCount)
-        {
-            static DockTypeEntry const TABLE[] = {
-                {"berth", TERM_BERTH},
-                {"moor_small", TERM_MOOR_SMALL},
-                {"moor_medium", TERM_MOOR_MEDIUM},
-                {"moor_large", TERM_MOOR_LARGE},
-                {"ring", TERM_RING},
-                {"pad", TERM_RING}, // there is no type of its own
-                {"jump", TERM_JUMP},
-                {"airlock", TERM_AIRLOCK},
-            };
-            if (outCount != nullptr)
-                *outCount = sizeof(TABLE) / sizeof(TABLE[0]);
-            return TABLE;
-        }
-
-        // Retail: 0x062fbb90
-        bool TryLookupDockType(char const* name, unsigned* outValue)
-        {
-            unsigned count = 0;
-            DockTypeEntry const* table = DockTypeTable(&count);
-            for (unsigned index = 0; index < count; ++index)
-            {
-                if (CallDacomStricmp(name, table[index].Text) == 0)
-                {
-                    *outValue = table[index].Value;
-                    return true;
-                }
-            }
-            return false;
-        }
-    } // namespace
-
-    // Types and helpers local to this file.
-    namespace
-    {
-        struct NamedType
-        {
-            char const* Name;
-            unsigned Type;
+        NamedValue const DOCK_TYPES[] = {
+            {"berth", TERM_BERTH},
+            {"moor_small", TERM_MOOR_SMALL},
+            {"moor_medium", TERM_MOOR_MEDIUM},
+            {"moor_large", TERM_MOOR_LARGE},
+            {"ring", TERM_RING},
+            {"pad", TERM_RING}, // there is no type of its own
+            {"jump", TERM_JUMP},
+            {"airlock", TERM_AIRLOCK},
         };
 
         // The names of the "type" key.
-        const NamedType COLLISION_GROUP_TYPES[] = {
+        NamedValue const COLLISION_GROUP_TYPES[] = {
             {"Fin", CollisionGroup::GROUP_TYPE_FIN},
             {"Top_Fin", CollisionGroup::GROUP_TYPE_TOP_FIN},
             {"Port_Fin", CollisionGroup::GROUP_TYPE_PORT_FIN},
@@ -114,7 +76,7 @@ namespace Archetype
         };
 
         // The names of the "linked_equip" key.
-        const NamedType LINKED_EQUIP_TYPES[] = {
+        NamedValue const LINKED_EQUIP_TYPES[] = {
             {"scanner", EQUIP_TYPE_SCANNER},
             {"engine", EQUIP_TYPE_ENGINE},
             {"weapon", EQUIP_TYPE_GUN},
@@ -130,18 +92,6 @@ namespace Archetype
             {"cloaking_device", EQUIP_TYPE_CLOAK},
             {"armor", EQUIP_TYPE_ARMOR}
         };
-
-        unsigned LookupNamedType(char const* name, NamedType const* table, unsigned count,
-                                 unsigned defaultValue)
-        {
-            unsigned index = 0;
-            for (; index < count; ++index)
-            {
-                if (CallDacomStricmp(name, table[index].Name) == 0)
-                    return table[index].Type;
-            }
-            return defaultValue;
-        }
 
         // True if the hardpoint or the archetype is missing.
         bool DamageObjUnmatched(DamageObjInfo const& info)
@@ -305,9 +255,8 @@ namespace Archetype
             }
             else if (reader.IsValue("type"))
             {
-                group->Type = LookupNamedType(reader.GetValueString(), COLLISION_GROUP_TYPES,
-                                              sizeof(COLLISION_GROUP_TYPES) / sizeof(COLLISION_GROUP_TYPES[0]),
-                                              DEFAULT_GROUP_TYPE);
+                NamedValue const* const type = FindNamedValue(COLLISION_GROUP_TYPES, reader.GetValueString());
+                group->Type = type != nullptr ? type->Value : DEFAULT_GROUP_TYPE;
             }
             else if (reader.IsValue("hit_pts"))
             {
@@ -371,10 +320,8 @@ namespace Archetype
             }
             else if (reader.IsValue("linked_equip"))
             {
-                group->LinkedEquipType =
-                    LookupNamedType(reader.GetValueString(0), LINKED_EQUIP_TYPES,
-                                    sizeof(LINKED_EQUIP_TYPES) / sizeof(LINKED_EQUIP_TYPES[0]),
-                                    EQUIP_TYPE_NONE);
+                NamedValue const* const type = FindNamedValue(LINKED_EQUIP_TYPES, reader.GetValueString(0));
+                group->LinkedEquipType = type != nullptr ? type->Value : EQUIP_TYPE_NONE;
                 group->LinkedEquipHealth = reader.GetValueFloat(1);
             }
         }
@@ -471,9 +418,8 @@ namespace Archetype
         {
             DockingSphere sphere;
 
-            char const* typeName = reader.GetValueString(0);
-            unsigned foundType = TERM_NONE;
-            sphere.Type = TryLookupDockType(typeName, &foundType) ? foundType : TERM_NONE;
+            NamedValue const* const type = FindNamedValue(DOCK_TYPES, reader.GetValueString(0));
+            sphere.Type = type != nullptr ? type->Value : TERM_NONE;
 
             char* hardpointAlloc = StringAlloc(reader.GetValueString(1), false);
             _strlwr(hardpointAlloc);

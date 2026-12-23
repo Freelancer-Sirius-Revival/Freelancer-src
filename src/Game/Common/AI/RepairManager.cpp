@@ -31,7 +31,6 @@ namespace
 
 CPotionHelper::CPotionHelper()
     : m_State(POTION_STATE_ARMED)
-    , m_Type(0)
     , m_EquipID(SUBOBJ_ID_NONE)
     , m_Count(0)
     , m_PreUseDelay(2.0f)
@@ -41,12 +40,6 @@ CPotionHelper::CPotionHelper()
 {
 }
 
-// Retail: 0x062e6400
-void CHullHelper::SetType()
-{
-    m_Type = Archetype::A_CLASS_REPAIR_KIT;
-}
-
 // 1 after an error.
 // Retail: 0x062e6410
 float CHullHelper::GetRatio(IObjRW const* object)
@@ -54,12 +47,6 @@ float CHullHelper::GetRatio(IObjRW const* object)
     float health = 1.0f;
     (void)static_cast<IObjInspect const*>(object)->GetStatus(health);
     return health;
-}
-
-// Retail: 0x062e6430
-void CShieldHelper::SetType()
-{
-    m_Type = Archetype::A_CLASS_SHIELD_BATTERY;
 }
 
 // 1 after an error.

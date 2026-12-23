@@ -23,13 +23,11 @@ class CFaceIdea : public CBaseIdea  // retail: FaceIdea
 public:
     CFaceIdea();
 
-    bool SetContext(IObjRW* object, SystemManager* handle, IBehaviorManager* context) override;
+    bool SetContext(IObjRW* object, SystemManager* sys, IBehaviorManager* manager) override;
 
     // IDEA_RESULT_DONE when the ship points at the target, IDEA_RESULT_FAILED when the object is
     // gone.
     int Update(float deltaTime) override;
-
-    short GetKind() const override { return 0x10; }
 
     void Commit() override;
 
@@ -56,17 +54,6 @@ public:
     void SetTurnThrottle(float value);
 
     float GetRemainingAngle() const { return m_RemainingAngle; }
-
-    void AimAlongDirection(Vector const& dir)
-    {
-        m_Direction = dir;
-        m_TargetKind = FACE_TARGET_DIRECTION;
-    }
-    void AimAtPoint(Vector const& point)
-    {
-        m_Position = point;
-        m_TargetKind = FACE_TARGET_POINT;
-    }
 
     void ClearWatcher() { m_Watcher.Set(nullptr); }
 

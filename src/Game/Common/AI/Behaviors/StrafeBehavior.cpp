@@ -117,7 +117,7 @@ bool CStrafeBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
 {
     if (directiveOp != nullptr)
     {
-        unsigned const* const opTarget = &static_cast<pub::AI::CDirectiveStrafeOp const*>(directiveOp)->TargetID;
+        unsigned const opTarget = static_cast<pub::AI::CDirectiveStrafeOp const*>(directiveOp)->TargetID;
         if (m_SysMgr->Timers.FindVerifiedObject(opTarget) != nullptr)
         {
             m_StateFlags = (unsigned char)(m_StateFlags | BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED);
@@ -134,7 +134,7 @@ int CStrafeBehavior::OnEvaluateReadiness(float elapsedTime)
     (void)elapsedTime;
     SystemManager* const sys = m_SysMgr;
     BehaviorReadiness result = BEHAVIOR_READINESS_NOT_READY;
-    if (!sys->FormationLeaders.FollowerDirectiveGateA())
+    if (!sys->FormationLeaders.MustHoldFormation())
     {
         IObjRW* const target = sys->Targeting.GetTarget();
         if (target != nullptr &&
@@ -153,10 +153,6 @@ int CStrafeBehavior::OnEvaluateReadiness(float elapsedTime)
             }
         }
     }
-    if (m_Disabled)
-    {
-        return BEHAVIOR_READINESS_DISABLED;
-    }
     return result;
 }
 
@@ -164,7 +160,7 @@ int CStrafeBehavior::OnEvaluateReadiness(float elapsedTime)
 void CStrafeBehavior::OnEngage()
 {
     CBehavior::OnEngage();
-    SetAvoidanceAllowed(1, AVOIDANCE_OBSTACLE_NUDGE | AVOIDANCE_POINT);
+    SetAvoidanceAllowed(true);
 
     IObjInspect const* const owner = m_OwnerContext;
     SystemManager* const sys = m_SysMgr;
@@ -290,7 +286,7 @@ int CStrafeBehavior::OnUpdate()
                            + (double)gap.x * gap.x;
         double const gapLength = CmnAiSteer::InlineFastLength(gapSq);
         if (gapLength < m_TriggerRange)
-            SelectStrafePoint(STRAFE_MODE_RUN_AWAY, target);
+            StartRunAway(target);
         result = BEHAVIOR_UPDATE_BUSY;
     }
     else if (m_StrafeMode == STRAFE_MODE_RUN_AWAY)
@@ -318,12 +314,12 @@ int CStrafeBehavior::OnUpdate()
             double const reach = (double)Behavior_GetObjectExtent(target) +
                                  (double)m_StrafeDistance;
             if (reach < (double)length)
-                SelectStrafePoint(STRAFE_MODE_ATTACK, target);
+                StartAttack(target);
         }
     }
     else if (m_StrafeMode == STRAFE_MODE_START)
     {
-        SelectStrafePoint(STRAFE_MODE_ATTACK, target);
+        StartAttack(target);
     }
 
     (void)m_Move.Update(m_DeltaTime);
@@ -333,103 +329,101 @@ int CStrafeBehavior::OnUpdate()
 }
 
 // Retail: 0x062c9810
-void CStrafeBehavior::SelectStrafePoint(StrafeMode mode, IObjInspect const* target)
+void CStrafeBehavior::StartRunAway(IObjInspect const* target)
 {
     SystemManager* const sys = m_SysMgr;
 
-    if (mode == STRAFE_MODE_RUN_AWAY)
+    Vector const selfPos = sys->OwnerObject()->GetPosition();
+
+    Vector const targetPos = target->GetPosition();
+
+    float const targetExtent = Behavior_GetObjectExtent(target);
+
+    Vector const delta{ selfPos.x - targetPos.x, selfPos.y - targetPos.y, selfPos.z - targetPos.z };
+
+    float const deltaLenSq =
+        (float)(((double)delta.z * delta.z + (double)delta.y * delta.y) + (double)delta.x * delta.x);
+
+    Vector toTarget{ targetPos.x - selfPos.x, targetPos.y - selfPos.y, targetPos.z - selfPos.z };
+    NormalizeInlineX87(toTarget);
+
+    double const distance = CmnAiSteer::InlineFastLength(deltaLenSq);
+
+    // Within the extent of the target the ship flies on past it.
+    if (distance < targetExtent)
     {
-        Vector const selfPos = sys->OwnerObject()->GetPosition();
-
-        Vector const targetPos = target->GetPosition();
-
-        float const targetExtent = Behavior_GetObjectExtent(target);
-
-        Vector const delta{ selfPos.x - targetPos.x, selfPos.y - targetPos.y, selfPos.z - targetPos.z };
-
-        float const deltaLenSq =
-            (float)(((double)delta.z * delta.z + (double)delta.y * delta.y) + (double)delta.x * delta.x);
-
-        Vector toTarget{ targetPos.x - selfPos.x, targetPos.y - selfPos.y, targetPos.z - selfPos.z };
-        NormalizeInlineX87(toTarget);
-
-        double const distance = CmnAiSteer::InlineFastLength(deltaLenSq);
-
-        // Within the extent of the target the ship flies on past it.
-        if (distance < targetExtent)
-        {
-            m_StrafeDir = RandomSphereConstrainedRange(toTarget, 0.0f, RUN_AWAY_INSIDE_SPREAD);
-        }
-        else
-        {
-            // The direction to the side.
-            m_StrafeDir = Vector{ toTarget.y * 0.0f - toTarget.z,
-                                  toTarget.z * 0.0f - toTarget.x * 0.0f,
-                                  toTarget.x - toTarget.y * 0.0f };
-            NormalizeByVectorLengthX87(m_StrafeDir);
-            m_StrafeDir = RandomSphereConstrainedRange(m_StrafeDir, 0.0f, RUN_AWAY_SPREAD);
-        }
-
-        // Stays at the same height.
-        m_StrafeDir.y = 0.0f;
+        m_StrafeDir = RandomSphereConstrainedRange(toTarget, 0.0f, RUN_AWAY_INSIDE_SPREAD);
+    }
+    else
+    {
+        // The direction to the side.
+        m_StrafeDir = Vector{ toTarget.y * 0.0f - toTarget.z,
+                              toTarget.z * 0.0f - toTarget.x * 0.0f,
+                              toTarget.x - toTarget.y * 0.0f };
         NormalizeByVectorLengthX87(m_StrafeDir);
-
-        m_StrafePoint = Vector{ selfPos.x + m_StrafeDir.x * m_StrafeDistance,
-                                selfPos.y + m_StrafeDir.y * m_StrafeDistance,
-                                selfPos.z + m_StrafeDir.z * m_StrafeDistance };
-
-        m_Move.SetPosition(m_StrafePoint);
-        m_Face.SetPosition(m_StrafePoint);
-
-        sys->SelfTarget.RefreshPos();
-
-        m_Move.SetArrivalRange(
-            (float)((double)sys->SelfTarget.CachedRadius * RUN_AWAY_ARRIVAL_RADIUS_SCALE));
-
-        m_StrafeMode = mode;
-        return;
+        m_StrafeDir = RandomSphereConstrainedRange(m_StrafeDir, 0.0f, RUN_AWAY_SPREAD);
     }
 
-    if (mode == STRAFE_MODE_ATTACK)
+    // Stays at the same height.
+    m_StrafeDir.y = 0.0f;
+    NormalizeByVectorLengthX87(m_StrafeDir);
+
+    m_StrafePoint = Vector{ selfPos.x + m_StrafeDir.x * m_StrafeDistance,
+                            selfPos.y + m_StrafeDir.y * m_StrafeDistance,
+                            selfPos.z + m_StrafeDir.z * m_StrafeDistance };
+
+    m_Move.SetPosition(m_StrafePoint);
+    m_Face.SetPosition(m_StrafePoint);
+
+    sys->SelfTarget.RefreshPos();
+
+    m_Move.SetArrivalRange(
+        (float)((double)sys->SelfTarget.CachedRadius * RUN_AWAY_ARRIVAL_RADIUS_SCALE));
+
+    m_StrafeMode = STRAFE_MODE_RUN_AWAY;
+}
+
+void CStrafeBehavior::StartAttack(IObjInspect const* target)
+{
+    SystemManager* const sys = m_SysMgr;
+
+    Vector targetPos{ 0.0f, 0.0f, 0.0f };
+    GetIfacePositionOrZero(&targetPos, const_cast<IObjInspect*>(target));
+    m_StrafePoint = targetPos;
+
+    IObjInspect const* const selfExternal = sys->SelfTarget.Iface;
+    unsigned short subtargetID = 0;
+    selfExternal->GetSubtarget(subtargetID);
+
+    if (subtargetID != SUBOBJ_ID_NONE)
     {
-        Vector targetPos{ 0.0f, 0.0f, 0.0f };
-        GetIfacePositionOrZero(&targetPos, const_cast<IObjInspect*>(target));
-        m_StrafePoint = targetPos;
+        Vector subCenter{ 0.0f, 0.0f, 0.0f };
+        int const subCenterFailed =
+            target->GetSubObjCenterOfMass(subtargetID, subCenter);
 
-        IObjInspect const* const selfExternal = sys->SelfTarget.Iface;
-        unsigned short subtargetID = 0;
-        selfExternal->GetSubtarget(subtargetID);
-
-        if (subtargetID != SUBOBJ_ID_NONE)
+        if (subCenterFailed == 0)
         {
-            Vector subCenter{ 0.0f, 0.0f, 0.0f };
-            int const subCenterFailed =
-                target->GetSubObjCenterOfMass(subtargetID, subCenter);
+            // From the subtarget to the centre: along the heading for a part on the near side.
+            Vector const targetCoM = target->GetCenterOfMass();
+            Vector toward{ targetCoM.x - subCenter.x, targetCoM.y - subCenter.y, targetCoM.z - subCenter.z };
+            NormalizeInlineX87(toward);
 
-            if (subCenterFailed == 0)
-            {
-                // From the subtarget to the centre: along the heading for a part on the near side.
-                Vector const targetCoM = target->GetCenterOfMass();
-                Vector toward{ targetCoM.x - subCenter.x, targetCoM.y - subCenter.y, targetCoM.z - subCenter.z };
-                NormalizeInlineX87(toward);
+            Transform const& selfXform = selfExternal->GetTransform();
+            Vector const column2 = MatrixColumn2(selfXform.rotation);
+            Vector heading{ 0.0f, 0.0f, 0.0f };
+            heading = -column2;
 
-                Transform const& selfXform = selfExternal->GetTransform();
-                Vector const column2 = MatrixColumn2(selfXform.rotation);
-                Vector heading{ 0.0f, 0.0f, 0.0f };
-                heading = -column2;
-
-                double const facing =
-                    ((double)heading.z * toward.z + (double)heading.y * toward.y) + (double)heading.x * toward.x;
-                if (facing > SUBTARGET_FACING_COSINE)
-                    m_StrafePoint = subCenter;
-            }
+            double const facing =
+                ((double)heading.z * toward.z + (double)heading.y * toward.y) + (double)heading.x * toward.x;
+            if (facing > SUBTARGET_FACING_COSINE)
+                m_StrafePoint = subCenter;
         }
-
-        m_Move.SetStopStyle(MOVE_STOP_FLY_THROUGH);
-        m_Move.SetArrivalRange(ATTACK_ARRIVAL_RANGE);
-        m_Move.SetPosition(m_StrafePoint);
-        m_Face.SetPosition(m_StrafePoint);
     }
 
-    m_StrafeMode = mode;
+    m_Move.SetStopStyle(MOVE_STOP_FLY_THROUGH);
+    m_Move.SetArrivalRange(ATTACK_ARRIVAL_RANGE);
+    m_Move.SetPosition(m_StrafePoint);
+    m_Face.SetPosition(m_StrafePoint);
+
+    m_StrafeMode = STRAFE_MODE_ATTACK;
 }

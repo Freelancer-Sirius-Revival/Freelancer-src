@@ -108,7 +108,7 @@ bool CTrailBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, System
 void CTrailBehavior::OnEngage()
 {
     CBehavior::OnEngage();
-    SetAvoidanceAllowed(1, AVOIDANCE_OBSTACLE_NUDGE | AVOIDANCE_POINT);
+    SetAvoidanceAllowed(true);
 
     IObjRW* leader = m_SysMgr->Targeting.GetTarget();
     if (leader == nullptr)
@@ -170,7 +170,7 @@ int CTrailBehavior::OnEvaluateReadiness(float elapsedTime)
     SystemManager* const sys = m_SysMgr;
     BehaviorReadiness result = BEHAVIOR_READINESS_NOT_READY;
 
-    if (!sys->FormationLeaders.FollowerDirectiveGateA())
+    if (!sys->FormationLeaders.MustHoldFormation())
     {
         IObjRW* const leader = sys->Targeting.GetTarget();
         if (leader != nullptr)
@@ -181,14 +181,14 @@ int CTrailBehavior::OnEvaluateReadiness(float elapsedTime)
                 leader->GetType(leaderType);
                 if ((leaderType & (OBJ_CRUISER | OBJ_TRANSPORT | OBJ_CAPITAL)) != 0)
                 {
-                    return m_Disabled ? BEHAVIOR_READINESS_DISABLED : result;
+                    return result;
                 }
                 if ((NavOf(sys)->GetFlags() & OBJ_SHIP_MASK) != 0)
                     result = BEHAVIOR_READINESS_WEIGHTED;
                 // Not while the target points at this ship.
                 if (BearingAngleToIface(leader, m_OwnerContext) < HALF_PI_FLOAT)
                 {
-                    return m_Disabled ? BEHAVIOR_READINESS_DISABLED : BEHAVIOR_READINESS_NOT_READY;
+                    return BEHAVIOR_READINESS_NOT_READY;
                 }
             }
         }
@@ -196,7 +196,7 @@ int CTrailBehavior::OnEvaluateReadiness(float elapsedTime)
             result = BEHAVIOR_READINESS_WEIGHTED;
     }
 
-    return m_Disabled ? BEHAVIOR_READINESS_DISABLED : result;
+    return result;
 }
 
 // Retail: 0x062ca940
@@ -459,7 +459,7 @@ bool CTrailBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
     {
         pub::AI::CDirectiveTrailOp const* const op = static_cast<pub::AI::CDirectiveTrailOp const*>(directiveOp);
         m_TrailDistance = op->TrailDistance;
-        IObjRW* const target = m_SysMgr->Timers.FindVerifiedObject(&op->TargetID);
+        IObjRW* const target = m_SysMgr->Timers.FindVerifiedObject(op->TargetID);
         if (target != nullptr)
         {
             m_DirectiveTarget.Set(target);

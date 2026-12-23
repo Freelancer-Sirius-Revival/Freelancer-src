@@ -620,7 +620,7 @@ void TargetManager::UpdateAttackTargetOverride()
     bool const useAmbientTier = IsInTargetableZoneTier(sys->SelfTarget.Iface);
 
     std::vector<AITarget>& targets = GetAITargetList(sys)->BuildAITargetList();
-    float const hostileThreshold = CountHostileNeighbours(targets, selfPos);
+    float const hostileThreshold = HostileAttitudeLimit(targets, selfPos);
 
     if (IsAggressionAboveThreshold())
     {
@@ -687,7 +687,7 @@ bool TargetManager::IsInTargetableZoneTier(IObjInspect const* object)
 
 // Returns the highest attitude that still counts as hostile. It is lower if a completely hostile
 // object is near.
-float TargetManager::CountHostileNeighbours(std::vector<AITarget>& targets, Vector const& selfPos)
+float TargetManager::HostileAttitudeLimit(std::vector<AITarget>& targets, Vector const& selfPos)
 {
     float hostileThreshold = HOSTILE_ATTITUDE;
     double const proximityLimit = TargetingRangeLimit(m_Owner->PersonalityData.JobParams.RangeThreshold);
@@ -697,11 +697,6 @@ float TargetManager::CountHostileNeighbours(std::vector<AITarget>& targets, Vect
         float attitude = 0.0f;
         float reverseAttitude = 0.0f;
         target.GetCachedAttitudes(&attitude, &reverseAttitude);
-
-        if (!(attitude <= HOSTILE_ATTITUDE))
-        {
-            continue;
-        }
 
         if (!(attitude <= MAX_HOSTILE_ATTITUDE))
         {
@@ -740,8 +735,7 @@ int TargetManager::GatherAttackCandidates(std::vector<AITarget>& targets, Candid
 {
     // While the ship has to return to its user zone, targets outside of the zone count, too.
     Vector probeDirScratch = { 0.0f, 0.0f, 0.0f };
-    bool const skipContainmentTest =
-        (scan.Probe->GetUserZoneApproachDirection(&probeDirScratch) == 0);
+    bool const skipContainmentTest = scan.Probe->GetUserZoneApproachDirection(&probeDirScratch);
 
     int matchCount = 0;
     for (AITarget& candidate : targets)

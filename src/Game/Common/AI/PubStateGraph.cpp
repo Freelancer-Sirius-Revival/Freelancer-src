@@ -47,6 +47,7 @@ void __cdecl pub::StateGraph::Free()
         ::operator delete(s_StateGraphs);
         s_StateGraphs = nullptr;
     }
+    s_StateGraphCount = 0;
 }
 
 // The file has one row and one column for each behavior, in the order of their numbers.

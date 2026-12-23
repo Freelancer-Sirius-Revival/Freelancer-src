@@ -30,8 +30,6 @@ public:
     // object can be null. Clears AlongWatchedHeading.
     void SetWatchObject(IObjRW const* object);
 
-    short GetKind() const override { return 0x52; }
-
     // The afterburner of a player stays as it is.
     void Commit() override;
 
@@ -49,7 +47,6 @@ public:
     void SetPickerWatchObject(IObjRW const* object) { m_Picker.SetWatchObject(object); }
 
 private:
-    void ApplyZoneAvoidance(IBehaviorManager* manager, Vector const& probeDir);
     void DrawBreakFrame();
     int UpdateReverseBreak(float deltaTime);
     int UpdateSidewaysBreak(IBehaviorManager* manager, float deltaTime);

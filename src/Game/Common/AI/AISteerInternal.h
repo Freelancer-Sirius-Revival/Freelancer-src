@@ -140,7 +140,7 @@ bool IsPointOutsideHeadingCone(Vector const& point, IObjInspect const* iface,
 bool IsAlignedAndOutsideHeadingCone(AITarget* elem, IObjInspect const* targetIface,
                                     float cosThreshold);
 
-double EstimateLeadInterceptDistance(AITarget* elem, IObjInspect const* targetIface);
+double EstimateLeadInterceptDistance(AITarget* self, IObjInspect const* target);
 
 double GetSignedRadialClearanceToPoint(AITarget* elem, Vector const& point);
 
@@ -157,10 +157,6 @@ void GetNegatedIfaceDirection(Vector* outDir, IObjInspect const* iface);
 
 // 0 for null.
 double GetIfaceSpeed(IObjInspect const* iface);
-
-// The z side changes with every corner, the x side after four.
-void TransformBoundingBoxCorners(Transform const& xform, Vector const& minimum,
-                                            Vector const& maximum, Vector* outCorners);
 
 Vector* ComputeShapeBiasedAvoidDirection(Vector* out, AITarget* elem, IObjInspect* target);
 

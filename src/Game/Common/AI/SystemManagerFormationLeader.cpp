@@ -185,31 +185,13 @@ void FormationLeaderState::Update(float dt)
         else if (m_BreakApartNotified == 0)
         {
             m_BreakApartNotified = 1;
-            float const duration = formation.BreakApartFormationMissileReactionTime;
-            IObjRW* leader = nullptr;
-            IObjRW* const own = sys->OwnerObject();
-            (void)own->GetFormationLeader(leader);
-            if (leader != nullptr)
-            {
-                sys->Owner->QueueNotification(leader, FORMATION_NOTIFY_CLEAR_ATTACK, 0.0f);
-                if (duration > 0.0f)
-                    sys->Owner->QueueNotification(leader, FORMATION_NOTIFY_SET_ATTACK, duration);
-            }
+            NotifyLeaderBreakApart(formation.BreakApartFormationMissileReactionTime);
         }
     }
     else if (m_BreakApartNotified == 0)
     {
         m_BreakApartNotified = 1;
-        float const duration = formation.BreakFormationDamageTriggerTime;
-        IObjRW* leader = nullptr;
-        IObjRW* const own = sys->OwnerObject();
-        (void)own->GetFormationLeader(leader);
-        if (leader != nullptr)
-        {
-            sys->Owner->QueueNotification(leader, FORMATION_NOTIFY_CLEAR_ATTACK, 0.0f);
-            if (duration > 0.0f)
-                sys->Owner->QueueNotification(leader, FORMATION_NOTIFY_SET_ATTACK, duration);
-        }
+        NotifyLeaderBreakApart(formation.BreakFormationDamageTriggerTime);
     }
 
     if (m_BreakingFormation != 0)
@@ -218,7 +200,6 @@ void FormationLeaderState::Update(float dt)
         m_BreakFormationTimer = 0.0f;
 }
 
-// Without followers the result is false, and out->AngularSpeed has no value.
 // Retail: 0x062ebf50
 bool FormationLeaderState::ComputeFormationFollowerEnvelope(FormationFollowerEnvelope* out)
 {
@@ -237,7 +218,7 @@ bool FormationLeaderState::ComputeFormationFollowerEnvelope(FormationFollowerEnv
 
     out->Speed = minFollowerSpeed;
     out->Throttle = 1.0f;
-    out->CruiseAllowed = 1;
+    out->CruiseAllowed = true;
 
     CObject const* const obj = sys->OwnerObject()->Cobject();
     CShip* const ship = ObjectCast<CShip>(const_cast<CObject*>(obj), CObject::CLASS_SHIP);
@@ -398,40 +379,25 @@ void FormationLeaderState::ClearLeaderStateBytes()
     m_BreakApartNotified = 0;
 }
 
+void FormationLeaderState::ForgetOldLeader(BaseWatcher const& leaderWatcher, IObjRW* newLeader)
+{
+    if (newLeader != nullptr)
+    {
+        IObjRW* const oldLeader = WatchedObject(leaderWatcher);
+        if (oldLeader != nullptr && oldLeader->GetID() == newLeader->GetID())
+            return;
+        ClearLeaderStateBytes();
+    }
+    m_LeaderSuppressed = 0;
+}
+
 // Retail: 0x062ec870
 void FormationLeaderState::SetFormationLeader(IObjRW* target)
 {
-    if (target != nullptr)
-    {
-        unsigned int const selfID = m_Owner->SelfTarget.Iface->GetID();
-        if (target->GetID() == selfID)
-            return;
+    if (target != nullptr && target->GetID() == m_Owner->SelfTarget.Iface->GetID())
+        return;
 
-        if (IsWatcherLive(m_FormationLeaderWatcher))
-        {
-            unsigned int const targetID = target->GetID();
-            if (WatchedObject(m_FormationLeaderWatcher)->GetID() != targetID)
-                m_LeaderSuppressed = 0;
-        }
-
-        bool sameLeader = false;
-        if (IsWatcherLive(m_FormationLeaderWatcher))
-        {
-            unsigned int const watchedID = WatchedObject(m_FormationLeaderWatcher)->GetID();
-            sameLeader = target->GetID() == watchedID;
-        }
-
-        if (!sameLeader)
-        {
-            ClearLeaderStateBytes();
-            m_LeaderSuppressed = 0;
-        }
-    }
-    else
-    {
-        m_LeaderSuppressed = 0;
-    }
-
+    ForgetOldLeader(m_FormationLeaderWatcher, target);
     m_FormationLeaderWatcher.Set(target);
 }
 
@@ -439,42 +405,14 @@ void FormationLeaderState::SetFormationLeader(IObjRW* target)
 // Retail: 0x062ec970
 void FormationLeaderState::SetFollowLeader(IObjRW* target)
 {
-    if (target != nullptr)
+    if (target != nullptr && target->GetID() == m_Owner->SelfTarget.Iface->GetID())
     {
-        unsigned int const selfID = m_Owner->SelfTarget.Iface->GetID();
-        if (target->GetID() == selfID)
-        {
-            m_FollowLeaderWatcher.Set(nullptr);
-        }
-        else
-        {
-            if (IsWatcherLive(m_FollowLeaderWatcher))
-            {
-                unsigned int const watchedID = WatchedObject(m_FollowLeaderWatcher)->GetID();
-                if (watchedID != target->GetID())
-                    m_LeaderSuppressed = 0;
-            }
-
-            bool sameLeader = false;
-            if (IsWatcherLive(m_FollowLeaderWatcher))
-            {
-                unsigned int const watchedID = WatchedObject(m_FollowLeaderWatcher)->GetID();
-                sameLeader = target->GetID() == watchedID;
-            }
-
-            if (!sameLeader)
-            {
-                ClearLeaderStateBytes();
-                m_LeaderSuppressed = 0;
-            }
-
-            m_FollowLeaderWatcher.Set(target);
-        }
+        m_FollowLeaderWatcher.Set(nullptr);
     }
     else
     {
-        m_LeaderSuppressed = 0;
-        m_FollowLeaderWatcher.Set(nullptr);
+        ForgetOldLeader(m_FollowLeaderWatcher, target);
+        m_FollowLeaderWatcher.Set(target);
     }
 
     IObjRW* const followLeader = WatchedObject(m_FollowLeaderWatcher);
@@ -614,7 +552,7 @@ bool FormationLeaderState::IsWithinFormationExitTime() const
 // True in the active phase of a forced attack formation, unless the leader is in the Face behavior,
 // and while a ship that leaves the formation still has time for that.
 // Retail: 0x062ecb20
-bool FormationLeaderState::FollowerDirectiveGateA() const
+bool FormationLeaderState::MustHoldFormation() const
 {
     SystemManager* const sys = m_Owner;
     if (sys->SelfTarget.Iface->IsPlayer())
@@ -635,13 +573,7 @@ bool FormationLeaderState::FollowerDirectiveGateA() const
         return m_ForceAttackCycleTimer <= sys->PersonalityData.FormationParams.ForceAttackFormationActiveTime;
     }
 
-    if (sys->Owner->GetCurrentBehaviorIndex() != BEHAVIOR_FORMATION)
-        return false;
-    if (sys->SelfTarget.Iface->IsPlayer())
-        return false;
-    if (m_BreakingFormation == 0)
-        return false;
-    return m_BreakFormationTimer < sys->PersonalityData.FormationParams.FormationExitMaxTime;
+    return sys->Owner->GetCurrentBehaviorIndex() == BEHAVIOR_FORMATION && IsWithinFormationExitTime();
 }
 
 // Helpers local to this file.

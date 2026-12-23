@@ -210,7 +210,6 @@ CBehavior::CBehavior()
     m_SysMgr = nullptr;
     m_ObjectDB = nullptr;
     m_DeltaTime = 0.0f;
-    m_Disabled = false;
     m_UpdateResult = BEHAVIOR_UPDATE_RUNNING;
 }
 
@@ -240,7 +239,6 @@ void CBehavior::OnDisengage()
     PathfindManager* const pathfind = m_BehaviorMgr->GetPathfind();
     if (pathfind != nullptr)
         pathfind->SetAvoidExcludeID(0);
-    m_Disabled = false;
 }
 
 // Retail: 0x062d2090
@@ -261,9 +259,9 @@ int CBehavior::GetStatus()
 }
 
 // Retail: 0x062d21d0
-void CBehavior::SetAvoidanceAllowed(int value, int mask)
+void CBehavior::SetAvoidanceAllowed(bool allowed)
 {
-    m_BehaviorMgr->GetPathfind()->SetAvoidanceAllowed(value, (unsigned int)mask);
+    m_BehaviorMgr->GetPathfind()->SetAvoidanceAllowed(allowed);
 }
 
 // Does nothing in cruise, except in a trade lane.

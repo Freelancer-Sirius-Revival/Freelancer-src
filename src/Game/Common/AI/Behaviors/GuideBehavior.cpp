@@ -116,12 +116,12 @@ int CGuideBehavior::OnEvaluateReadiness(float elapsedTime)
         if (lead != nullptr)
         {
             if (IsWithinInterceptRangeOfIface(&m_SysMgr->SelfTarget, lead, m_GuideRange))
-                return m_Disabled ? BEHAVIOR_READINESS_DISABLED : BEHAVIOR_READINESS_WEIGHTED;
-            return m_Disabled ? BEHAVIOR_READINESS_DISABLED : BEHAVIOR_READINESS_SELECT;
+                return BEHAVIOR_READINESS_WEIGHTED;
+            return BEHAVIOR_READINESS_SELECT;
         }
         m_BehaviorMgr->SetDirectiveResult(BEHAVIOR_GUIDE, pub::AI::DIRECTIVE_RESULT_TARGET_LOST);
     }
-    return m_Disabled ? BEHAVIOR_READINESS_DISABLED : BEHAVIOR_READINESS_NOT_READY;
+    return BEHAVIOR_READINESS_NOT_READY;
 }
 
 // The other ship is the tether object of the goto.
@@ -134,8 +134,7 @@ bool CGuideBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
     m_GotoOp = op->GotoParams;
     m_FollowOp = op->FollowParams;
     bool result = true;
-    unsigned const targetID = (unsigned)m_GotoOp.TargetID;
-    IObjRW* const gotoTarget = m_SysMgr->Timers.FindVerifiedObject(&targetID);
+    IObjRW* const gotoTarget = m_SysMgr->Timers.FindVerifiedObject((unsigned)m_GotoOp.TargetID);
     m_DestinationWatcher.Set(gotoTarget);
     m_SampleInterval = op->SampleInterval;
     m_CourseAngleThreshold = op->CourseAngleThreshold;
@@ -143,7 +142,7 @@ bool CGuideBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
     m_ProgressLowThreshold = op->ProgressLowThreshold;
     if (op->GotoParams.TetherObjectID != 0)
     {
-        IObjRW* const escort = m_SysMgr->Timers.FindVerifiedObject(&op->GotoParams.TetherObjectID);
+        IObjRW* const escort = m_SysMgr->Timers.FindVerifiedObject(op->GotoParams.TetherObjectID);
         m_EscortWatcher.Set(escort);
         if (WatchedObject(m_EscortWatcher) != nullptr)
         {

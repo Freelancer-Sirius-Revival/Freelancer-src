@@ -24,7 +24,6 @@ void AITarget::Init(IObjInspect const* newAttitudeRef, IObjInspect const* newIfa
     AttitudeValid = 0;
     FlagsValid = 0;
     PosValid = 0;
-    CornersValid = 0;
 }
 
 // Retail: 0x062c47c0

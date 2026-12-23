@@ -72,7 +72,6 @@ CEvadeBehavior::CEvadeBehavior()
     , m_DodgeTime(0.0f)
     , m_BreakTime(3.0f)
     , m_Elapsed(0.0f)
-    , m_BreakDamageTriggered(false)
     , m_DodgeMore(false)
     , m_DodgeConeCos(0.0f)
     , m_EvadeConeCos(0.707f)         // about 45 degrees
@@ -132,7 +131,7 @@ void CEvadeBehavior::OnEngage()
 {
     CBehavior::OnEngage();
     m_EvadeMode = EVADE_MODE_NONE;
-    SetAvoidanceAllowed(1, AVOIDANCE_OBSTACLE_NUDGE | AVOIDANCE_POINT);
+    SetAvoidanceAllowed(true);
     m_Elapsed = 0.0f;
 
     m_Dodge.SetPickerWatchObject(WatchedObject(m_EvadedWatcher));
@@ -238,18 +237,17 @@ int CEvadeBehavior::OnEvaluateReadiness(float elapsedTime)
 
     if (sys->PersonalityData.JobParams.ForceAttackFormation != 0 && m_SysMgr->Timers.IsEvadeBreakDamageTimerActive())
     {
-        m_BreakDamageTriggered = true;
         m_Elapsed = m_DodgeTime;
         result = BEHAVIOR_READINESS_SELECT;
     }
 
     if (sys->Timers.HasMissileReactionTarget())
     {
-        return m_Disabled ? BEHAVIOR_READINESS_DISABLED : BEHAVIOR_READINESS_SELECT;
+        return BEHAVIOR_READINESS_SELECT;
     }
-    if (sys->FormationLeaders.FollowerDirectiveGateA())
+    if (sys->FormationLeaders.MustHoldFormation())
     {
-        return m_Disabled ? BEHAVIOR_READINESS_DISABLED : BEHAVIOR_READINESS_NOT_READY;
+        return BEHAVIOR_READINESS_NOT_READY;
     }
 
     IObjInspect* const closest = sys->Timers.FindClosestHostileTarget(sys->PersonalityData.EvadeDodgeParams.EvadeActivateRange);
@@ -267,7 +265,7 @@ int CEvadeBehavior::OnEvaluateReadiness(float elapsedTime)
                 unsigned int const selfID = sys->SelfTarget.Iface->GetID();
                 if (victim->GetID() == selfID)
                 {
-                    return m_Disabled ? BEHAVIOR_READINESS_DISABLED : BEHAVIOR_READINESS_WEIGHTED;
+                    return BEHAVIOR_READINESS_WEIGHTED;
                 }
             }
 
@@ -284,13 +282,13 @@ int CEvadeBehavior::OnEvaluateReadiness(float elapsedTime)
                     continue;
                 if (victim->GetID() == follower->GetID())
                 {
-                    return m_Disabled ? BEHAVIOR_READINESS_DISABLED : BEHAVIOR_READINESS_WEIGHTED;
+                    return BEHAVIOR_READINESS_WEIGHTED;
                 }
             }
         }
     }
 
-    return m_Disabled ? BEHAVIOR_READINESS_DISABLED : result;
+    return result;
 }
 
 // m_DodgeMore stays on until OnDisengage.
@@ -298,10 +296,8 @@ int CEvadeBehavior::OnEvaluateReadiness(float elapsedTime)
 void CEvadeBehavior::PostUpdate()
 {
     SystemManager* const sys = m_SysMgr;
-    m_BreakDamageTriggered = false;
-    if (sys->PersonalityData.JobParams.ForceAttackFormation != 0)
-        m_BreakDamageTriggered = m_SysMgr->Timers.IsEvadeBreakDamageTimerActive();
-    if (m_BreakDamageTriggered)
+    // The ship breaks away without a dodge.
+    if (sys->PersonalityData.JobParams.ForceAttackFormation != 0 && sys->Timers.IsEvadeBreakDamageTimerActive())
         m_Elapsed = m_DodgeTime;
     if (!m_DodgeMore)
         m_DodgeMore = m_SysMgr->Timers.IsEvadeDodgeMoreDamageTimerActive();
@@ -478,8 +474,7 @@ bool CEvadeBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
     IObjRW* target;
     if (directiveOp != nullptr)
     {
-        target = sys->Timers.FindVerifiedObject(
-            &static_cast<pub::AI::CDirectiveEvadeOp const*>(directiveOp)->ThreatID);
+        target = sys->Timers.FindVerifiedObject(static_cast<pub::AI::CDirectiveEvadeOp const*>(directiveOp)->ThreatID);
     }
     else
     {

@@ -88,10 +88,10 @@ void CDodgeIdea::Commit()
     m_IntervalTimeLeft = 0.0f;
 
     Vector const zeroVector{ 0.0f, 0.0f, 0.0f };
-    m_Handle->Thrust.SetNudgeDirection(zeroVector);
-    m_Handle->Thrust.SetAxisThrottle(zeroVector);
+    m_SysMgr->Thrust.SetNudgeDirection(zeroVector);
+    m_SysMgr->Thrust.SetAxisThrottle(zeroVector);
 
-    m_Handle->Thrust.SetThrustersActive(false);
+    m_SysMgr->Thrust.SetThrustersActive(false);
 
     m_DodgeDistanceScale = 0.0f;
 }
@@ -231,7 +231,7 @@ void CDodgeIdea::DrawNextManeuver(SystemManager* sys, PathfindManager* pathfind)
     m_DodgeDistanceScale = (float)(((double)rand() * m_DodgeDistanceVariance) * (1.0 / 32768.0) + 1.0);
 
     Vector probeDirection{};
-    if (pathfind->GetUserZoneApproachDirection(&probeDirection) == 0)
+    if (pathfind->GetUserZoneApproachDirection(&probeDirection))
     {
         Matrix basis;
         BuildOrientationBasis(basis, *IfaceOrientation(sys), probeDirection, nullptr);
@@ -343,7 +343,7 @@ void CDodgeIdea::ApplyBankedStyleSteering(SystemManager* sys, IBehaviorManager* 
 
 void CDodgeIdea::ApplySlideSteering(SystemManager* sys, IBehaviorManager* manager, PathfindManager* pathfind, float deltaTime)
 {
-    if (pathfind->GetAvoidRecordKind() != AVOID_RECORD_NONE)
+    if (pathfind->GetAvoid().Kind != AVOID_RECORD_NONE)
         return;
 
     Matrix const& current = *IfaceOrientation(sys);
@@ -387,8 +387,8 @@ int CDodgeIdea::Update(float deltaTime)
     if (m_Object == nullptr)
         return IDEA_RESULT_NO_TARGET;
 
-    SystemManager* const sys = m_Handle;
-    IBehaviorManager* const manager = m_Context;
+    SystemManager* const sys = m_SysMgr;
+    IBehaviorManager* const manager = m_BehaviorMgr;
 
     double const timerLeft = (double)m_IntervalTimeLeft - (double)deltaTime;
     PathfindManager* const pathfind = manager->GetPathfind();
@@ -396,10 +396,10 @@ int CDodgeIdea::Update(float deltaTime)
     if (timerLeft <= 0.0)
         DrawNextManeuver(sys, pathfind);
 
-    if (pathfind->GetAvoidRecordKind() == AVOID_RECORD_POINT)
+    if (pathfind->GetAvoid().Kind == AVOID_RECORD_POINT)
     {
         sys->SelfTarget.RefreshPos();
-        Vector const recomputeDir = Sub(pathfind->GetAvoidTargetPoint(), CachedIfacePosition(sys));
+        Vector const recomputeDir = Sub(pathfind->GetAvoid().TargetPoint, CachedIfacePosition(sys));
         BuildOrientationBasis(m_WorkingFrame, *IfaceOrientation(sys), recomputeDir, nullptr);
     }
 

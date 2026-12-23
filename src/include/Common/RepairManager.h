@@ -27,7 +27,6 @@ struct CPotionHelper  // retail: PotionHelper
 {
     CPotionHelper();
 
-    virtual void SetType() = 0;
     // 0 to 1.
     virtual float GetRatio(IObjRW const* object) = 0;
 
@@ -49,11 +48,6 @@ struct CPotionHelper  // retail: PotionHelper
 
 private:
     int m_State;                  // a PotionState
-
-protected:
-    int m_Type;                   // A_CLASS_REPAIR_KIT or A_CLASS_SHIELD_BATTERY
-
-private:
     unsigned short m_EquipID;
     int m_Count;
     float m_PreUseDelay;          // in seconds
@@ -64,13 +58,11 @@ private:
 
 struct CHullHelper : CPotionHelper  // retail: HullHelper
 {
-    void SetType() override;
     float GetRatio(IObjRW const* object) override;
 };
 
 struct CShieldHelper : CPotionHelper  // retail: ShieldHelper
 {
-    void SetType() override;
     float GetRatio(IObjRW const* object) override;
 };
 

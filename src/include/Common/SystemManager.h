@@ -13,12 +13,15 @@
 #include "Common/IBehaviorManager.h"
 #include "Common/TargetManager.h"
 
+#include <cfloat>
 #include <cstddef>
 #include <list>
 #include <vector>
 
 class SystemManager;
 class IBehaviorManager;
+struct BehaviorDamageEvent;
+struct BehaviorMissileLaunchedEvent;
 struct IObjDB;
 struct IObjInspect;
 
@@ -27,25 +30,21 @@ struct AITarget
 {
     // From -1 to 1. Up to -0.6 or -0.2 counts as hostile, depending on the caller. 0 if it is not
     // known.
-    float CachedAttitude;
-    float CachedReverseAttitude;
+    float CachedAttitude = 0.0f;
+    float CachedReverseAttitude = 0.0f;
 
-    unsigned CachedFlags;
+    unsigned CachedFlags = 0;
 
-    Vector CachedPos;
-    float CachedRadius;
+    Vector CachedPos{};
+    float CachedRadius = 0.0f;
 
-    // The box of the object in world space.
-    Vector CachedCorners[8];
-
-    unsigned char AttitudeValid;
-    unsigned char FlagsValid;
-    unsigned char PosValid;
-    unsigned char CornersValid;
+    unsigned char AttitudeValid = 0;
+    unsigned char FlagsValid = 0;
+    unsigned char PosValid = 0;
 
     // AttitudeRefIface is the ship whose attitude counts, Iface this object.
-    IObjInspect* AttitudeRefIface;
-    IObjInspect* Iface;
+    IObjInspect* AttitudeRefIface = nullptr;
+    IObjInspect* Iface = nullptr;
 
     // Also forgets the stored values.
     void Init(IObjInspect const* newAttitudeRef, IObjInspect const* newIface);
@@ -68,26 +67,26 @@ enum ThrottleMode
 // The engines of an AI ship: throttle, cruise, thruster and nudge.
 struct ThrustManager
 {
-    SystemManager* Owner;
+    SystemManager* Owner = nullptr;
 
-    float MaxThrottle;
+    float MaxThrottle = 0.0f;
 
     // The last value that the ship has got.
-    Vector AxisThrottle;
+    Vector AxisThrottle{};
 
-    unsigned char CruiseEngaged;
+    unsigned char CruiseEngaged = 0;
 
     // Off while something is in the way. Cruise is then not possible.
-    unsigned char CruiseUnobstructed;
+    unsigned char CruiseUnobstructed = 0;
 
-    unsigned char EngineActive;
+    unsigned char EngineActive = 0;
 
-    unsigned char AutoLevel;
+    unsigned char AutoLevel = 0;
 
     // Off for a player at first.
-    unsigned char AutoAvoidance;
+    unsigned char AutoAvoidance = 0;
 
-    // Needs the ship. The constructor of SystemManager leaves these members without a value.
+    // Needs the ship.
     void Init(SystemManager* owner);
 
     bool IsCruiseUnobstructed() const { return CruiseUnobstructed != 0; }
@@ -125,10 +124,10 @@ struct ThrustManager
 // Stays active for some time after a level has passed a limit.
 struct SustainedThresholdTimer
 {
-    unsigned char Active;
-    float TriggerThreshold;
-    float Duration;             // in seconds
-    float Accumulator;          // in seconds
+    unsigned char Active = 0;
+    float TriggerThreshold = 100.0f;
+    float Duration = 1.0f;      // in seconds
+    float Accumulator = 0.0f;   // in seconds
 
     // Returns whether the timer is active.
     bool Update(float deltaTime, float level);
@@ -140,23 +139,23 @@ struct SystemManagerTimerTable
 {
 private:
     // Null before SystemManager::SetObjectDB.
-    IObjDB* m_ObjectDB;
+    IObjDB* m_ObjectDB = nullptr;
 
-    SystemManager* m_Owner;
+    SystemManager* m_Owner = nullptr;
 
     // Without a working scanner the list stays empty.
-    unsigned short m_ScannerEquipID;
+    unsigned short m_ScannerEquipID = 0;
 
     std::vector<AITarget> m_Targets;
 
-    unsigned char m_Built;
+    unsigned char m_Built = 0;
     // Off: BuildAITargetList makes the list new at each call.
-    unsigned char m_KeepCache;
+    unsigned char m_KeepCache = 0;
 
     // Hull and shield. The limits of the timers are parts of it.
-    float m_MaxCombinedHealth;
+    float m_MaxCombinedHealth = 0.0f;
     // In hit points, falls over time.
-    float m_DamageLevel;
+    float m_DamageLevel = 0.0f;
 
 public:
     enum TimerChannel : int
@@ -177,12 +176,12 @@ public:
 private:
     SustainedThresholdTimer m_Timers[TIMER_CHANNEL_COUNT];
 
-    float m_DecayScale;
+    float m_DecayScale = 0.5f;
     // The missiles that were fired at the ship, oldest first.
     std::list<BaseWatcher> m_LaunchedMissiles;
     // The missile that the ship reacts to.
     BaseWatcher m_BestCandidateWatcher;
-    float m_MinMissileImpactTime;          // in seconds, FLT_MAX without a missile
+    float m_MinMissileImpactTime = FLT_MAX;  // in seconds, FLT_MAX without a missile
 
 public:
     IObjDB* GetObjectDB() const { return m_ObjectDB; }
@@ -202,7 +201,7 @@ public:
     bool IsRollDamageTimerActive() const;
 
     // Null for none.
-    IObjRW* FindVerifiedObject(unsigned const* id) const;
+    IObjRW* FindVerifiedObject(unsigned id) const;
 
     // The docking ring of a planet. Null for none.
     IObjRW* FindObjectDockingAtBase(IObjInspect const* baseIface) const;
@@ -213,16 +212,13 @@ public:
     // False without a working scanner.
     bool GetOwnScanList(ScanList const*& outList, unsigned filterMask);
 
-    void Construct();
+    void OnMissileLaunched(BehaviorMissileLaunchedEvent const& launch);
 
-    // source is a BehaviorMissileLaunchedEvent.
-    void AppendTimerListEntry(void* source);
-
-    void AccumulateTimerLevel(void* eventData);
+    void OnDamageTaken(BehaviorDamageEvent const& damage);
 
     bool HasMissileReactionTarget() const;
 
-    // False without a ship or a scanner.
+    // False without a ship.
     bool Arm(SystemManager* owner);
 
     // Always true.
@@ -277,28 +273,28 @@ struct GunGroupSlot
         KIND_UNCLASSIFIED = 5,
     };
 
-    unsigned short HardpointID;
-    unsigned char AutoTurret;
-    unsigned char SeekerMunition;
-    unsigned char FireTick;        // whether the gun fires in this update
-    int MunitionKind;
-    float BurstTime;                // in seconds
-    float NoBurstTime;              // in seconds
-    float FireInterval;
-    float Phase;                    // in seconds; below 0 the gun waits
+    unsigned short HardpointID = SUBOBJ_ID_NONE;
+    unsigned char AutoTurret = 0;
+    unsigned char SeekerMunition = 0;
+    unsigned char FireTick = 0;    // whether the gun fires in this update
+    int MunitionKind = KIND_PLAIN;
+    float BurstTime = 3.0f;         // in seconds
+    float NoBurstTime = 1.5f;       // in seconds
+    float FireInterval = 0.5f;
+    float Phase = 0.0f;             // in seconds; below 0 the gun waits
 };
 
 // Whether something is between a gun and its target. A ray for each gun in each update would cost
 // too much.
 struct LauncherFireCacheSlot
 {
-    unsigned char InUse;
-    unsigned TargetID;
-    unsigned short HardpointID;
-    float Age;                      // in seconds
-    float RefreshTimer;             // in seconds
-    unsigned char NeedsRefresh;
-    unsigned char Blocked;
+    unsigned char InUse = 0;
+    unsigned TargetID = 0;
+    unsigned short HardpointID = SUBOBJ_ID_NONE;
+    float Age = 0.0f;               // in seconds
+    float RefreshTimer = 0.0f;      // in seconds
+    unsigned char NeedsRefresh = 1;
+    unsigned char Blocked = 0;
 };
 
 // Switches the countermeasure droppers on and off.
@@ -325,51 +321,41 @@ constexpr float AUTO_TURRET_SCAN_PERIOD = 1.0f;
 struct SystemManagerGunGroupManager
 {
 private:
-    enum : int
-    {
-        LAUNCHER_CAN_FIRE = 1,
-        LAUNCHER_NO_AMMO = 4,
-        LAUNCHER_OUT_OF_RANGE = 5,
-        LAUNCHER_LINE_OF_FIRE_BLOCKED = 7,
-    };
-
-    SystemManager* m_Owner;
+    SystemManager* m_Owner = nullptr;
     BaseWatcher m_TargetWatcher;
-    // Always 0.
-    unsigned m_TargetType;
-    Vector m_AimOffset;                   // in the space of the target
+    Vector m_AimOffset{};                 // in the space of the target
     // In seconds. The point is chosen again when it runs out.
-    float m_AimRefreshTimer;
-    float m_CruiseHeldTime;               // in seconds, how long the target cruises
-    float m_ScanTimer;
-    float m_ScanPeriod;
+    float m_AimRefreshTimer = 0.0f;
+    float m_CruiseHeldTime = 0.0f;        // in seconds, how long the target cruises
+    float m_ScanTimer = 0.0f;
+    float m_ScanPeriod = AUTO_TURRET_SCAN_PERIOD;
     GunGroupSlot m_Guns[GUN_GROUP_CAPACITY];
-    int m_GunCount;
+    int m_GunCount = 0;
     GunGroupSlot m_MineDroppers[GUN_GROUP_CAPACITY];
-    int m_MineDropperCount;
+    int m_MineDropperCount = 0;
 
-    float m_GunFireIntervalTime;
-    float m_GunFireIntervalVariance;
-    float m_AutoTurretIntervalTime;
-    float m_GunFireBurstIntervalTime;
-    float m_GunFireBurstIntervalVariance;
-    float m_GunFireNoBurstIntervalTime;
-    float m_AutoTurretBurstIntervalTime;
-    float m_AutoTurretNoBurstIntervalTime;
-    float m_AutoTurretBurstIntervalVariance;
-    float m_MissileLaunchIntervalTime;
-    float m_MissileLaunchIntervalVariance;
-    float m_MissileLaunchConeAngle;
-    float m_MissileLaunchRange;
-    float m_MineLaunchConeAngle;
-    float m_GunFireAccuracyConeAngle;
+    float m_GunFireIntervalTime = 0.5f;
+    float m_GunFireIntervalVariance = 0.2f;
+    float m_AutoTurretIntervalTime = 0.5f;
+    float m_GunFireBurstIntervalTime = 4.0f;
+    float m_GunFireBurstIntervalVariance = 0.3f;
+    float m_GunFireNoBurstIntervalTime = 2.0f;
+    float m_AutoTurretBurstIntervalTime = 4.0f;
+    float m_AutoTurretNoBurstIntervalTime = 2.0f;
+    float m_AutoTurretBurstIntervalVariance = 0.3f;
+    float m_MissileLaunchIntervalTime = 3.0f;
+    float m_MissileLaunchIntervalVariance = 0.5f;
+    float m_MissileLaunchConeAngle = PI_FLOAT;
+    float m_MissileLaunchRange = 800.0f;
+    float m_MineLaunchConeAngle = PI_FLOAT / 8.0f;
+    float m_GunFireAccuracyConeAngle = 0.05f;
     // In metres, from the gun with the longest range.
-    float m_GunRange;
-    int m_FireAllGuns;                       // from "fire_style"
-    float m_WideConeAngle;                    // in radians
-    unsigned char m_Enabled;
+    float m_GunRange = 1100.0f;
+    int m_FireAllGuns = 0;                   // from "fire_style"
+    float m_WideConeAngle = PI_FLOAT / 32.0f;  // in radians
+    unsigned char m_Enabled = 1;
     LauncherFireCacheSlot m_LineOfFireCache[LINE_OF_FIRE_CACHE_CAPACITY];
-    CmDropperWatcher m_CmDroppers;
+    CmDropperWatcher m_CmDroppers{};
 
 public:
 
@@ -409,19 +395,19 @@ public:
     // The answer can be up to a second old.
     bool IsLineOfFireBlocked(IObjRW* target, unsigned short hardpointID);
 
-    int CanFireLauncherAtTarget(unsigned short hardpointID, IObjRW* target, float rangeThreshold);
+    // The launcher has power and is ready, and the target is in range and not covered.
+    bool CanFireLauncherAtTarget(unsigned short hardpointID, IObjRW* target, float rangeThreshold);
 
     // In world space, with a random error of up to spreadAngle radians.
     void ComputeLeadFirePosition(Vector* outPos, IObjRW* target, unsigned char useDirectAim,
                                  float spreadAngle, unsigned short subtargetID);
 
-    // The result of the last gun.
-    int UpdateGunFireState();
+    void FireGuns();
 
-    int UpdateMissileFireState();
+    void FireMissiles();
 
     // Only above a speed of 20, after damage or with an enemy behind the ship.
-    unsigned UpdateMineDropState();
+    void DropMines();
 
     void DropAllMines();
 
@@ -434,22 +420,19 @@ public:
     bool HasReadyWeaponSlot();
 
     bool RunFireControlTick(IObjRW* target);
-
-    void Construct();
 };
 
 #include "RepairManager.h"
 
 // What a ship knows about its formation leader.
 
-// The limits of a formation, so that all followers can keep up. Set the three floats to 0 before
-// the call.
+// The limits of a formation, so that all followers can keep up.
 struct FormationFollowerEnvelope
 {
-    float Speed;
-    float Throttle;
-    float AngularSpeed;
-    unsigned char CruiseAllowed;
+    float Speed = 0.0f;
+    float Throttle = 0.0f;
+    float AngularSpeed = 0.0f;
+    bool CruiseAllowed = false;
 };
 
 // The trade lane of the leader.
@@ -536,7 +519,7 @@ public:
     // Null for none.
     IObjRW* GetFollowLeader() const;
 
-    bool FollowerDirectiveGateA() const;
+    bool MustHoldFormation() const;
     bool IsWithinFormationExitTime() const;
 
     void SetForceAttackFormation(unsigned char value);
@@ -562,6 +545,8 @@ public:
 
 private:
     void ClearLeaderStateBytes();
+    // Drops the orders of the old leader, unless the watched one stays.
+    void ForgetOldLeader(BaseWatcher const& leaderWatcher, IObjRW* newLeader);
 };
 
 class SystemManager

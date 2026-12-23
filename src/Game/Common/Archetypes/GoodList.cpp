@@ -5,6 +5,7 @@
 //
 // Retail: Common.dll, Common\GoodList.cpp.
 
+#include "ArchetypeInternal.h"
 #include "Common/EquipmentArchetype.h"
 #include "Common/GoodList.h"
 #include "GoodsInternal.h"
@@ -28,10 +29,6 @@ using CmnGoods::PATH_CHARS;
 // Helpers local to this file.
 namespace
 {
-    // Set by ReadGoodBlock for a good that must not enter the list: a duplicate, or one without its
-    // hull or its equipment.
-    bool s_GoodBlockRejected = false;
-
     // The longest nickname in a log line.
     constexpr size_t NICKNAME_CHARS = 0x80;
 
@@ -356,16 +353,9 @@ std::list<CGoodInfo*> const* GoodInfoList::GetList() const
 }
 
 // Retail: 0x06270620
-void GoodInfoList::ReadGoodBlock(INIReader* reader, CGoodInfo* info)
+bool GoodInfoList::ReadGoodBlock(INIReader* reader, CGoodInfo* info)
 {
-    s_GoodBlockRejected = false;
-
-    struct CategoryName
-    {
-        char const* Name;
-        unsigned Category;
-    };
-    static CategoryName const CATEGORIES[] = {
+    static Archetype::NamedValue const CATEGORIES[] = {
         {"Commodity", GOOD_CATEGORY_COMMODITY},
         {"Equipment", GOOD_CATEGORY_EQUIPMENT},
         {"ShipHull", GOOD_CATEGORY_SHIP_HULL},
@@ -384,10 +374,7 @@ void GoodInfoList::ReadGoodBlock(INIReader* reader, CGoodInfo* info)
             unsigned const nicknameID = CreateNicknameID(name);
             std::map<unsigned, CGoodInfo*>::const_iterator found = m_ByID.find(nicknameID);
             if (found != m_ByID.end() && found->second != nullptr)
-            {
-                s_GoodBlockRejected = true;
-                return;
-            }
+                return false;
             info->ID = nicknameID;
             CopyNickname(nickname, name);
         }
@@ -413,18 +400,13 @@ void GoodInfoList::ReadGoodBlock(INIReader* reader, CGoodInfo* info)
         else if (reader->IsValue("category"))
         {
             // An unknown category leaves the value as it is.
-            char const* const text = reader->GetValueString();
-            bool found = false;
-            for (unsigned index = 0; index < sizeof(CATEGORIES) / sizeof(CATEGORIES[0]); ++index)
+            Archetype::NamedValue const* const category =
+                Archetype::FindNamedValue(CATEGORIES, reader->GetValueString());
+            if (category != nullptr)
             {
-                if (CallDacomStricmp(text, CATEGORIES[index].Name) == 0)
-                {
-                    info->Category = CATEGORIES[index].Category;
-                    found = true;
-                    break;
-                }
+                info->Category = category->Value;
             }
-            if (!found)
+            else
             {
                 g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: unknown value: category = %s",
                       __FILE__, __LINE__, reader->GetValueString());
@@ -494,16 +476,15 @@ void GoodInfoList::ReadGoodBlock(INIReader* reader, CGoodInfo* info)
         {
             // The hull must be an earlier good.
             unsigned const hullID = CreateID(reader->GetValueString());
-            std::map<unsigned, CGoodInfo*>::const_iterator found = s_GoodInfoList.m_ByID.find(hullID);
-            if (found == s_GoodInfoList.m_ByID.end())
+            std::map<unsigned, CGoodInfo*>::const_iterator found = m_ByID.find(hullID);
+            if (found == m_ByID.end())
             {
                 g_Fdump(FDUMP_ERROR,
                       "%s(%d) : *** ERROR: %s: [Good] %s names hull %s, which is no earlier good; "
                       "the good is left out\n",
                       __FILE__, __LINE__, reader->GetFileName(), nickname,
                       reader->GetValueString());
-                s_GoodBlockRejected = true;
-                return;
+                return false;
             }
             info->HullGoodID = found->second->ID;
         }
@@ -542,8 +523,7 @@ void GoodInfoList::ReadGoodBlock(INIReader* reader, CGoodInfo* info)
                       "the good is left out\n",
                       __FILE__, __LINE__, reader->GetFileName(), nickname, equipmentName);
             }
-            s_GoodBlockRejected = true;
-            return;
+            return false;
         }
         InheritFromEquipment(info, equip);
     }
@@ -554,6 +534,7 @@ void GoodInfoList::ReadGoodBlock(INIReader* reader, CGoodInfo* info)
 
     if (info->ShopArchetype.Value[0] == '\0' && info->AttachmentArchetype.Value[0] != '\0')
         info->ShopArchetype = info->AttachmentArchetype;
+    return true;
 }
 
 // FindByArchetype gives the last good with an archetype.
@@ -575,9 +556,7 @@ void GoodInfoList::Load(char const* relPath)
         if (reader.IsHeader("Good"))
         {
             CGoodInfo* info = new CGoodInfo();
-            ReadGoodBlock(&reader, info);
-            // The first good with a nickname stays.
-            if (s_GoodBlockRejected)
+            if (!ReadGoodBlock(&reader, info))
             {
                 delete info;
                 continue;

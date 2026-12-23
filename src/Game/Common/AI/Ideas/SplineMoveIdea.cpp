@@ -58,23 +58,17 @@ CSplineMoveIdea::CSplineMoveIdea()
 }
 
 // Retail: 0x062d9c80
-bool CSplineMoveIdea::SetContext(IObjRW* object, SystemManager* handle, IBehaviorManager* context)
+bool CSplineMoveIdea::SetContext(IObjRW* object, SystemManager* sys, IBehaviorManager* manager)
 {
-    if (object == nullptr || handle == nullptr)
-    {
+    if (!CBaseIdea::SetContext(object, sys, manager))
         return false;
-    }
 
-    m_Object = object;
-    m_Handle = handle;
-    m_Context = context;
-
-    m_Move.SetContext(object, handle, context);
-    m_Face.SetContext(object, handle, context);
+    m_Move.SetContext(object, sys, manager);
+    m_Face.SetContext(object, sys, manager);
 
     m_Spline = nullptr;
 
-    m_Context->GetPathfind()->SetAvoidExcludeID(0);
+    m_BehaviorMgr->GetPathfind()->SetAvoidExcludeID(0);
 
     m_PersistedT = 0.0f;
     return true;
@@ -83,13 +77,13 @@ bool CSplineMoveIdea::SetContext(IObjRW* object, SystemManager* handle, IBehavio
 // Retail: 0x062da310
 void CSplineMoveIdea::Commit()
 {
-    m_Context->GetPathfind()->SetAvoidExcludeID(0);
+    m_BehaviorMgr->GetPathfind()->SetAvoidExcludeID(0);
 
     m_Move.Commit();
     m_Face.Commit();
 
     Vector const zeroVector{ 0.0f, 0.0f, 0.0f };
-    m_Handle->Thrust.SetNudgeDirection(zeroVector);
+    m_SysMgr->Thrust.SetNudgeDirection(zeroVector);
 
     m_PersistedT = 0.0f;
 }
@@ -145,13 +139,10 @@ int CSplineMoveIdea::Update(float deltaTime)
         return IDEA_RESULT_NO_TARGET;
 
     FormationFollowerEnvelope envelope;
-    envelope.Speed = 0.0f;
-    envelope.Throttle = 0.0f;
-    envelope.AngularSpeed = 0.0f;
-    if (m_Handle->FormationLeaders.ComputeFormationFollowerEnvelope(&envelope))
+    if (m_SysMgr->FormationLeaders.ComputeFormationFollowerEnvelope(&envelope))
         m_Move.SetThrottle(envelope.Throttle);
 
-    AITarget* const self = &m_Handle->SelfTarget;
+    AITarget* const self = &m_SysMgr->SelfTarget;
 
     self->RefreshPos();
     Vector const shipPos = self->CachedPos;
@@ -225,9 +216,9 @@ int CSplineMoveIdea::Update(float deltaTime)
     m_Move.SetThrottle((float)throttle);
     m_Move.SetMaxThrustBearing(PI_FLOAT);
 
-    m_Move.MoveToPoint(m_Spline->P2);
+    m_Move.SetPosition(m_Spline->P2);
 
-    m_Move.GetContext()->GetPathfind()->SetNudgeObstacleTypeMask(
+    m_BehaviorMgr->GetPathfind()->SetNudgeObstacleTypeMask(
         OBJ_FIGHTER | OBJ_FREIGHTER | OBJ_MISSION_SATELLITE | OBJ_SATELLITE | OBJ_LOOT | OBJ_ASTEROID);
 
     int const moveResult = m_Move.Update(deltaTime);
@@ -236,11 +227,11 @@ int CSplineMoveIdea::Update(float deltaTime)
     if (!((double)lookaheadT < 1.0))
     {
         Vector const chord{ m_Spline->P3.x - m_Spline->P2.x, m_Spline->P3.y - m_Spline->P2.y, m_Spline->P3.z - m_Spline->P2.z };
-        m_Face.AimAlongDirection(chord);
+        m_Face.SetDirection(chord);
     }
     else
     {
-        m_Face.AimAtPoint(farPoint);
+        m_Face.SetPosition(farPoint);
     }
     (void)m_Face.Update(deltaTime);
 

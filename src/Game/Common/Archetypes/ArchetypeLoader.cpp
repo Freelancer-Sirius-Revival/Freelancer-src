@@ -65,6 +65,15 @@ namespace
         return nullptr;
     }
 
+    // Null without a factory: only the client has companions.
+    Archetype::ICliObj* CreateCompanion(Archetype::ICliObjFactory* factory, int classType)
+    {
+        Archetype::ICliObj* companion = nullptr;
+        if (factory != nullptr)
+            factory->Create(classType, &companion);
+        return companion;
+    }
+
     Archetype::CEquipmentArchetype* MakeEquipmentRecord(int factoryTypeID, Archetype::ICliObj* companion)
     {
         switch (factoryTypeID)
@@ -101,10 +110,7 @@ namespace
     void ReadRootValues(INIReader& reader, Archetype::CRootArchetype* record)
     {
         while (reader.ReadValue())
-        {
-            if (!record->Read(reader))
-                SinglePlayer();
-        }
+            record->Read(reader);
     }
 
     void BindInsertedRecord(Archetype::CRootArchetype* record)
@@ -152,9 +158,7 @@ namespace
     // Retail: 0x062f0dc0
     bool LoadSimpleSection(INIReader& reader, bool reload, Archetype::ICliObjFactory* factory)
     {
-        Archetype::ICliObj* companion = nullptr;
-        if (factory != nullptr)
-            factory->Create(Archetype::A_CLASS_ROOT, &companion);
+        Archetype::ICliObj* const companion = CreateCompanion(factory, Archetype::A_CLASS_ROOT);
         Archetype::CRootArchetype* record = new Archetype::CRootArchetype(companion);
 
         ReadRootValues(reader, record);
@@ -251,113 +255,9 @@ namespace
         delete entry;
     }
 
-    // The "inherit" key of ships, solars and asteroids: the record takes the values of the donor
-    // and keeps its nickname and its companion. The companion needs a second reference, because
-    // operator= releases it.
-
-    void ReadShipValues(INIReader& reader, Archetype::CShipArchetype* record, Archetype::ICliObj* companion)
-    {
-        while (reader.ReadValue())
-        {
-            if (!reader.IsValue("inherit"))
-            {
-                if (!record->Read(reader))
-                    SinglePlayer();
-                continue;
-            }
-
-            IDString donorID;
-            donorID.ID = CreateNicknameID(reader.GetValueString());
-            Archetype::CShipArchetype* donor = Archetype::g_ShipDB.Get(donorID.ID);
-            if (donor == nullptr)
-            {
-                g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: 'inherit' failed. couldn't find %s",
-                      __FILE__, __LINE__, donorID.GetLogString());
-                continue;
-            }
-
-            IDString const savedNickname = record->Nickname;
-            if (companion != nullptr)
-            {
-                companion->AddRef();
-                companion->Inherit(donor->Companion);
-            }
-
-            record->CEqObjArchetype::operator=(*donor);
-            record->SetMsgIDPrefix(donor->GetStoredMsgIDPrefix().Data);
-            record->BayDoorAnim = donor->BayDoorAnim;
-            record->HPBaySurface = donor->HPBaySurface;
-            record->HPBayExternal = donor->HPBayExternal;
-            record->HPTractorSource = donor->HPTractorSource;
-            record->IDsInfo1 = donor->IDsInfo1;
-            record->IDsInfo2 = donor->IDsInfo2;
-            record->IDsInfo3 = donor->IDsInfo3;
-            record->ShipClass = donor->ShipClass;
-            record->NumExhaustNozzles = donor->NumExhaustNozzles;
-            record->HoldSize = donor->HoldSize;
-            record->LinearDrag = donor->LinearDrag;
-            record->AngularDragX = donor->AngularDragX;
-            record->AngularDragY = donor->AngularDragY;
-            record->AngularDragZ = donor->AngularDragZ;
-            record->SteeringTorqueX = donor->SteeringTorqueX;
-            record->SteeringTorqueY = donor->SteeringTorqueY;
-            record->SteeringTorqueZ = donor->SteeringTorqueZ;
-            record->NudgeForce = donor->NudgeForce;
-            record->StrafeForce = donor->StrafeForce;
-            record->StrafePowerUsage = donor->StrafePowerUsage;
-            record->MaxBankAngle = donor->MaxBankAngle;
-            record->LegalHps = donor->LegalHps;
-            record->NanobotLimit = donor->NanobotLimit;
-            record->ShieldBatteryLimit = donor->ShieldBatteryLimit;
-
-            if (record->Companion != nullptr)
-                record->Companion->Release();
-            record->Companion = companion;
-            record->Nickname = savedNickname;
-        }
-    }
-
-    void ReadSolarValues(INIReader& reader, Archetype::CSolarArchetype* record, Archetype::ICliObj* companion)
-    {
-        while (reader.ReadValue())
-        {
-            if (!reader.IsValue("inherit"))
-            {
-                if (!record->Read(reader))
-                    SinglePlayer();
-                continue;
-            }
-
-            IDString donorID;
-            donorID.ID = CreateNicknameID(reader.GetValueString());
-            Archetype::CSolarArchetype* donor = Archetype::g_SolarDB.Get(donorID);
-            if (donor == nullptr)
-                continue;
-
-            IDString const savedNickname = record->Nickname;
-            if (companion != nullptr)
-            {
-                companion->AddRef();
-                if (donor->Companion != nullptr)
-                    companion->Inherit(donor->Companion);
-            }
-
-            record->CEqObjArchetype::operator=(*donor);
-            record->Destructible = donor->Destructible;
-            record->SolarRadius = donor->SolarRadius;
-            record->Toughness = donor->Toughness;
-            record->OpenAnim = donor->OpenAnim;
-            record->JumpOutHP = donor->JumpOutHP;
-            record->Loadout = donor->Loadout;
-
-            if (record->Companion != nullptr)
-                record->Companion->Release();
-            record->Nickname = savedNickname;
-            record->Companion = companion;
-        }
-    }
-
-    void ReadAsteroidValues(INIReader& reader, Archetype::CAsteroidArchetype* record, Archetype::ICliObj* companion)
+    // The values of a ship, solar or asteroid, with the "inherit" key.
+    template <typename T>
+    void ReadInheritingValues(INIReader& reader, T* record, Archetype::ArchDB<T> const& db)
     {
         while (reader.ReadValue())
         {
@@ -369,30 +269,16 @@ namespace
 
             IDString donorID;
             donorID.ID = CreateNicknameID(reader.GetValueString());
-            Archetype::CAsteroidArchetype* donor = Archetype::g_AsteroidDB.Get(donorID.ID);
-            if (donor == nullptr)
+            T const* const donor = db.Get(donorID.ID);
+            if (donor != nullptr)
+            {
+                Archetype::InheritFrom(*record, *donor);
+            }
+            else
             {
                 g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: 'inherit' failed. couldn't find %s",
                       __FILE__, __LINE__, donorID.GetLogString());
-                continue;
             }
-
-            IDString const savedNickname = record->Nickname;
-            if (companion != nullptr)
-            {
-                companion->AddRef();
-                companion->Inherit(donor->Companion);
-            }
-
-            record->CRootArchetype::operator=(*donor);
-            record->DetectRadius = donor->DetectRadius;
-            record->ExplosionOffset = donor->ExplosionOffset;
-            record->RechargeTime = donor->RechargeTime;
-
-            if (record->Companion != nullptr)
-                record->Companion->Release();
-            record->Nickname = savedNickname;
-            record->Companion = companion;
         }
     }
 
@@ -408,9 +294,7 @@ namespace
     Archetype::CEquipmentArchetype* LoadEquipmentSection(INIReader& reader, EquipmentKind const& kind,
                                                          bool reload, Archetype::ICliObjFactory* factory)
     {
-        Archetype::ICliObj* companion = nullptr;
-        if (factory != nullptr)
-            factory->Create(kind.FactoryTypeID, &companion);
+        Archetype::ICliObj* const companion = CreateCompanion(factory, kind.FactoryTypeID);
 
         Archetype::CEquipmentArchetype* record = MakeEquipmentRecord(kind.FactoryTypeID, companion);
         ReadRootValues(reader, record);
@@ -522,13 +406,9 @@ int __cdecl Archetype::LoadSolar(char const* path, bool reload, ICliObjFactory* 
     {
         if (reader.IsHeader("Solar"))
         {
-            ICliObj* companion = nullptr;
-            if (factory != nullptr)
-                factory->Create(Archetype::A_CLASS_SOLAR, &companion);
-
-            CSolarArchetype* record = new CSolarArchetype(companion);
+            CSolarArchetype* record = new CSolarArchetype(CreateCompanion(factory, A_CLASS_SOLAR));
             groupIDs.Reset();
-            ReadSolarValues(reader, record, companion);
+            ReadInheritingValues(reader, record, g_SolarDB);
             if (g_SolarDB.Insert(record, record->Nickname, "Solar"))
             {
                 BindInsertedRecord(record);
@@ -583,13 +463,9 @@ int __cdecl Archetype::LoadShips(char const* path, bool reload, ICliObjFactory* 
     {
         if (reader.IsHeader("Ship"))
         {
-            ICliObj* companion = nullptr;
-            if (factory != nullptr)
-                factory->Create(Archetype::A_CLASS_SHIP, &companion);
-
-            CShipArchetype* record = new CShipArchetype(companion);
+            CShipArchetype* record = new CShipArchetype(CreateCompanion(factory, A_CLASS_SHIP));
             groupIDs.Reset();
-            ReadShipValues(reader, record, companion);
+            ReadInheritingValues(reader, record, g_ShipDB);
             if (g_ShipDB.Insert(record, record->Nickname, "Ship"))
             {
                 BindInsertedRecord(record);
@@ -655,12 +531,8 @@ int __cdecl Archetype::LoadAsteroids(char const* path, ICliObjFactory* factory)
     {
         if (reader.IsHeader("Asteroid") || reader.IsHeader("AsteroidMine"))
         {
-            ICliObj* companion = nullptr;
-            if (factory != nullptr)
-                factory->Create(Archetype::A_CLASS_ASTEROID, &companion);
-
-            CAsteroidArchetype* record = new CAsteroidArchetype(companion);
-            ReadAsteroidValues(reader, record, companion);
+            CAsteroidArchetype* record = new CAsteroidArchetype(CreateCompanion(factory, A_CLASS_ASTEROID));
+            ReadInheritingValues(reader, record, g_AsteroidDB);
             if (g_AsteroidDB.Insert(record, record->Nickname, "Asteroid"))
                 BindInsertedRecord(record);
             else
@@ -668,11 +540,7 @@ int __cdecl Archetype::LoadAsteroids(char const* path, ICliObjFactory* factory)
         }
         else if (reader.IsHeader("DynamicAsteroid"))
         {
-            ICliObj* companion = nullptr;
-            if (factory != nullptr)
-                factory->Create(Archetype::A_CLASS_DYNAMIC_ASTEROID, &companion);
-
-            CDynamicAsteroidArchetype* record = new CDynamicAsteroidArchetype(companion);
+            CDynamicAsteroidArchetype* record = new CDynamicAsteroidArchetype(CreateCompanion(factory, A_CLASS_DYNAMIC_ASTEROID));
             while (reader.ReadValue())
                 record->Read(reader);
             if (g_DynamicAsteroidDB.Insert(record, record->Nickname, "DynamicAsteroid"))

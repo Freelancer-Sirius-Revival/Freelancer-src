@@ -16,12 +16,10 @@ class CSplineMoveIdea : public CBaseIdea  // retail: SplineMoveIdea
 public:
     CSplineMoveIdea();
 
-    bool SetContext(IObjRW* object, SystemManager* handle, IBehaviorManager* context) override;
+    bool SetContext(IObjRW* object, SystemManager* sys, IBehaviorManager* manager) override;
 
     // IDEA_RESULT_DONE at the end of the spline.
     int Update(float deltaTime) override;
-
-    short GetKind() const override { return 0x16; }
 
     // In radians.
     float GetFaceAngle() const { return m_Face.GetRemainingAngle(); }

@@ -91,12 +91,9 @@ CLaunchBehavior::CLaunchBehavior()
     , m_TotalLaunchElapsed(0.0f)
     , m_LaunchTimeout(0.0f)
     , m_LaunchOffset{}
-    , m_DockPoint2{}
-    , m_LaunchBasis{}
-    , m_DockPoint1{}
-    , m_DockPoint1Basis{}
-    , m_DockMount{}
-    , m_DockMountBasis{}
+    , m_OuterPoint{}
+    , m_MiddlePoint{}
+    , m_DockPoint{}
     , m_LaunchThrottleScale(s_LaunchExitBayThrottleScale)
     , m_HalfThrottleOnExit(false)
     , m_FlipHeadingOnExit(false)
@@ -143,7 +140,7 @@ void CLaunchBehavior::Engage()
     m_LaunchDwellElapsed = 0.0f;
     m_TotalLaunchElapsed = 0.0f;
 
-    SetAvoidanceAllowed(0, AVOIDANCE_OBSTACLE_NUDGE | AVOIDANCE_POINT);
+    SetAvoidanceAllowed(false);
 }
 
 // Retail: 0x062cd8b0
@@ -156,7 +153,7 @@ void CLaunchBehavior::Disengage()
 
     m_SysMgr->GunGroups.SetShieldActive(1);
 
-    SetAvoidanceAllowed(1, AVOIDANCE_OBSTACLE_NUDGE | AVOIDANCE_POINT);
+    SetAvoidanceAllowed(true);
 
     m_StateFlags = (unsigned char)((m_StateFlags & ~BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED) | BEHAVIOR_FLAG_DISENGAGE_REQUESTED);
 
@@ -169,10 +166,6 @@ int CLaunchBehavior::SetModeFromFlags()
     BehaviorReadiness mode = (m_StateFlags & BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED) ? BEHAVIOR_READINESS_SELECT : BEHAVIOR_READINESS_NOT_READY;
     if (m_UpdateResult == BEHAVIOR_UPDATE_FINISHED || m_UpdateResult == BEHAVIOR_UPDATE_ABORTED)
         mode = BEHAVIOR_READINESS_NOT_READY;
-    if (m_Disabled)
-    {
-        return BEHAVIOR_READINESS_DISABLED;
-    }
     return mode;
 }
 
@@ -277,9 +270,9 @@ int CLaunchBehavior::Update()
             return BEHAVIOR_UPDATE_BUSY;
         }
 
-        m_Face.SetBasis(m_DockPoint1Basis);
+        m_Face.SetBasis(m_MiddlePoint.rotation);
         m_Face.Update(m_DeltaTime);
-        m_Move.SetPosition(m_DockPoint1);
+        m_Move.SetPosition(m_MiddlePoint.translation);
         m_Move.SetArrivalRange(BAY_EXIT_ARRIVAL_RANGE);
         m_Move.SetMode(MOVE_MODE_TRADELANE);
         m_Move.SetThrottleScale(m_LaunchThrottleScale);
@@ -297,26 +290,24 @@ int CLaunchBehavior::Update()
     }
     case LAUNCH_STATE_FLY_OUT:
     {
-        m_Face.SetBasis(m_LaunchBasis);
+        m_Face.SetBasis(m_OuterPoint.rotation);
         m_Face.Update(m_DeltaTime);
-        m_Move.SetPosition(m_DockPoint2);
+        m_Move.SetPosition(m_OuterPoint.translation);
         m_Move.SetStopStyle(MOVE_STOP_FLY_THROUGH);
         int tickResult = m_Move.Update(m_DeltaTime);
 
-        float const delta1X = m_DockPoint2.x - m_DockPoint1.x;
-        float const delta1Y = m_DockPoint2.y - m_DockPoint1.y;
-        float const delta1Z = m_DockPoint2.z - m_DockPoint1.z;
+        Vector const wayOut = m_OuterPoint.translation - m_MiddlePoint.translation;
 
         SystemManager* const sys = m_SysMgr;
         sys->SelfTarget.RefreshPos();
 
         // The ship has passed the point.
-        double const delta2X = (double)sys->SelfTarget.CachedPos.x - m_DockPoint2.x;
-        double const delta2Y = (double)sys->SelfTarget.CachedPos.y - m_DockPoint2.y;
-        double const delta2Z = (double)sys->SelfTarget.CachedPos.z - m_DockPoint2.z;
+        double const delta2X = (double)sys->SelfTarget.CachedPos.x - m_OuterPoint.translation.x;
+        double const delta2Y = (double)sys->SelfTarget.CachedPos.y - m_OuterPoint.translation.y;
+        double const delta2Z = (double)sys->SelfTarget.CachedPos.z - m_OuterPoint.translation.z;
         if (tickResult != IDEA_RESULT_DONE)
         {
-            double const dot = (delta1Z * delta2Z + delta1Y * delta2Y) + delta1X * delta2X;
+            double const dot = (wayOut.z * delta2Z + wayOut.y * delta2Y) + wayOut.x * delta2X;
             if (!(dot > 0.0))
             {
                 m_UpdateResult = BEHAVIOR_UPDATE_BUSY;
@@ -332,7 +323,7 @@ int CLaunchBehavior::Update()
 
         if (m_FlipHeadingOnExit)
         {
-            RotateBasisRowsXZ(m_LaunchBasis, (double)PI_FLOAT);
+            RotateBasisRowsXZ(m_OuterPoint.rotation, (double)PI_FLOAT);
 
             m_LaunchState = LAUNCH_STATE_TURN_AROUND;
             m_UpdateResult = BEHAVIOR_UPDATE_BUSY;
@@ -346,7 +337,7 @@ int CLaunchBehavior::Update()
     case LAUNCH_STATE_TURN_AROUND:
     {
         m_Face.SetFacingTolerance(TURN_AROUND_FACING_TOLERANCE);
-        m_Face.SetBasis(m_LaunchBasis);
+        m_Face.SetBasis(m_OuterPoint.rotation);
         int tickResult = m_Face.Update(m_DeltaTime);
         if (tickResult != IDEA_RESULT_DONE)
         {
@@ -371,7 +362,7 @@ unsigned CLaunchBehavior::FetchSystemID() const
 
 IObjRW* CLaunchBehavior::FindLaunchObject(SystemManager* sysMgr, pub::AI::CDirectiveLaunchOp const* op)
 {
-    return sysMgr->Timers.FindVerifiedObject(&op->LaunchObjectID);
+    return sysMgr->Timers.FindVerifiedObject(op->LaunchObjectID);
 }
 
 bool CLaunchBehavior::IsSelfPlayer()
@@ -385,18 +376,8 @@ void CLaunchBehavior::ComputeLaunchApproachTransform()
 {
     IObjRW* const launchTarget = WatchedObject(m_TargetWatcher);
 
-    Transform dock;
-    Transform middle;
-    Transform outer;
-    launchTarget->GetDockHardpoints(m_DockPortIndex, nullptr,
-                                    &dock, &middle, &outer, nullptr);
-
-    m_DockMount = dock.translation;
-    m_DockMountBasis = dock.rotation;
-    m_DockPoint1 = middle.translation;
-    m_DockPoint1Basis = middle.rotation;
-    m_DockPoint2 = outer.translation;
-    m_LaunchBasis = outer.rotation;
+    launchTarget->GetDockHardpoints(m_DockPortIndex, nullptr, &m_DockPoint, &m_MiddlePoint,
+                                    &m_OuterPoint, nullptr);
 
     Vector hardpointPos;
     Matrix hardpointOrient;
@@ -428,55 +409,23 @@ bool CLaunchBehavior::StartLaunchSequence()
     IObjRW const* const launchTarget = ObjRwFromWatchable(watched);
 
     TerminalType type;
-    Transform dock;
-    Transform middle;
-    Transform outer;
-    launchTarget->GetDockHardpoints(m_DockPortIndex, &type,
-                                    &dock, &middle, &outer, nullptr);
-    m_DockMount = dock.translation;
-    m_DockMountBasis = dock.rotation;
-    m_DockPoint1 = middle.translation;
-    m_DockPoint1Basis = middle.rotation;
-    m_DockPoint2 = outer.translation;
-    m_LaunchBasis = outer.rotation;
+    launchTarget->GetDockHardpoints(m_DockPortIndex, &type, &m_DockPoint, &m_MiddlePoint,
+                                    &m_OuterPoint, nullptr);
 
-    Vector scratch;
-    scratch.x = m_DockPoint1.x - m_DockMount.x;
-    scratch.y = m_DockPoint1.y - m_DockMount.y;
-    scratch.z = m_DockPoint1.z - m_DockMount.z;
+    Vector scratch = m_MiddlePoint.translation - m_DockPoint.translation;
     Vector dir1;
     VecNormalize3(&scratch, &dir1);
 
-    scratch.x = m_DockPoint2.x - m_DockPoint1.x;
-    scratch.y = m_DockPoint2.y - m_DockPoint1.y;
-    scratch.z = m_DockPoint2.z - m_DockPoint1.z;
+    scratch = m_OuterPoint.translation - m_MiddlePoint.translation;
     Vector dir2;
     VecNormalize3(&scratch, &dir2);
 
     float const dot1 = ClampedDot3(dir1, dir2);
 
-    Vector middleZ;
-    middleZ.x = m_DockPoint1Basis.e[0][2];
-    middleZ.y = m_DockPoint1Basis.e[1][2];
-    middleZ.z = m_DockPoint1Basis.e[2][2];
+    Vector const middleZ = MatrixColumn2(m_MiddlePoint.rotation);
     float const dot2 = ClampedDot3(middleZ, dir1);
 
-    Vector launchZ;
-    launchZ.x = m_LaunchBasis.e[0][2];
-    launchZ.y = m_LaunchBasis.e[1][2];
-    launchZ.z = m_LaunchBasis.e[2][2];
-    Vector mountZ;
-    mountZ.x = m_DockMountBasis.e[0][2];
-    mountZ.y = m_DockMountBasis.e[1][2];
-    mountZ.z = m_DockMountBasis.e[2][2];
-    Vector sum;
-    sum.x = mountZ.x + middleZ.x;
-    sum.y = mountZ.y + middleZ.y;
-    sum.z = mountZ.z + middleZ.z;
-
-    scratch.x = sum.x + launchZ.x;
-    scratch.y = sum.y + launchZ.y;
-    scratch.z = sum.z + launchZ.z;
+    scratch = MatrixColumn2(m_DockPoint.rotation) + middleZ + MatrixColumn2(m_OuterPoint.rotation);
     Vector dir3;
     VecNormalize3(&scratch, &dir3);
 
@@ -498,9 +447,9 @@ bool CLaunchBehavior::StartLaunchSequence()
     case TERM_RING:
     case TERM_JUMP:
     case TERM_AIRLOCK:
-        RotateBasisRowsXZ(m_DockMountBasis, (double)PI_FLOAT);
-        RotateBasisRowsXZ(m_DockPoint1Basis, (double)PI_FLOAT);
-        RotateBasisRowsXZ(m_LaunchBasis, (double)PI_FLOAT);
+        RotateBasisRowsXZ(m_DockPoint.rotation, (double)PI_FLOAT);
+        RotateBasisRowsXZ(m_MiddlePoint.rotation, (double)PI_FLOAT);
+        RotateBasisRowsXZ(m_OuterPoint.rotation, (double)PI_FLOAT);
         return true;
     case TERM_PAD:
     case TERM_MOOR_SMALL:

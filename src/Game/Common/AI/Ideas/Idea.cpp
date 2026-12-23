@@ -21,21 +21,19 @@
 
 CBaseIdea::CBaseIdea()
     : m_Object(nullptr)
-    , m_Handle(nullptr)
-    , m_Context(nullptr)
+    , m_SysMgr(nullptr)
+    , m_BehaviorMgr(nullptr)
 {
 }
 
 // Retail: 0x062d7920
-bool CBaseIdea::SetContext(IObjRW* object, SystemManager* handle, IBehaviorManager* context)
+bool CBaseIdea::SetContext(IObjRW* object, SystemManager* sys, IBehaviorManager* manager)
 {
-    if (object == nullptr || handle == nullptr)
-    {
+    if (object == nullptr || sys == nullptr)
         return false;
-    }
 
-    m_Handle = handle;
-    m_Context = context;
+    m_SysMgr = sys;
+    m_BehaviorMgr = manager;
     m_Object = object;
     return true;
 }
@@ -43,25 +41,37 @@ bool CBaseIdea::SetContext(IObjRW* object, SystemManager* handle, IBehaviorManag
 // Retail: 0x062d4e50
 void CBaseIdea::PublishTargetID(unsigned int id)
 {
-    m_Context->GetPathfind()->SetAvoidExcludeID((int)id);
+    m_BehaviorMgr->GetPathfind()->SetAvoidExcludeID((int)id);
 }
 
-CStopIdea::CStopIdea()
-    : CBaseIdea()
+bool CBaseIdea::SteerOutOfZone()
 {
-}
+    Vector wayOut;
+    if (!m_BehaviorMgr->GetPathfind()->GetUserZoneApproachDirection(&wayOut))
+        return false;
 
-// Retail: 0x062d76a0
-bool CStopIdea::SetContext(IObjRW* /*object*/, SystemManager* /*handle*/,
-                           IBehaviorManager* /*context*/)
-{
+    Matrix const& shipRotation = m_SysMgr->SelfTarget.Iface->GetTransform().rotation;
+    Matrix frame;
+    BuildOrientationBasis(frame, shipRotation, wayOut, nullptr);
+
+    float const SPREAD_ANGLE = PI_FLOAT / 16.0f;
+    Matrix spread;
+    BuildRandomSpreadFrame(spread, frame, SPREAD_ANGLE, 0.0f);
+
+    float turnAngle = 0.0f;
+    Vector turn = TurnHelper::GetAngularThrottle(shipRotation, spread, &turnAngle);
+
+    Vector command{ 0.0f, 0.0f, 0.0f };
+    if (turnAngle > SPREAD_ANGLE)
+    {
+        Vector const up = m_BehaviorMgr->GetShipUpDirection();
+        ComputeBankedSteeringFrame(&m_SysMgr->SelfTarget, up, spread, turn, BANK_VECTOR_WORLD);
+        command = turn;
+    }
+
+    m_SysMgr->Thrust.SetAxisThrottle(command);
+    m_SysMgr->Thrust.SetThrottle(1.0f, THROTTLE_MODE_ENGINE);
     return true;
-}
-
-// Retail: 0x0632b010
-int CStopIdea::Update(float /*deltaTime*/)
-{
-    return IDEA_RESULT_RUNNING;
 }
 
 // Retail: 0x062da500
@@ -78,8 +88,8 @@ int CAfterburnerIdea::Update(float /*deltaTime*/)
         return IDEA_RESULT_NO_TARGET;
     }
 
-    m_Handle->Thrust.SetThrustersActive(true);
-    m_Handle->Thrust.SetThrottle(1.0f, THROTTLE_MODE_ENGINE);
+    m_SysMgr->Thrust.SetThrustersActive(true);
+    m_SysMgr->Thrust.SetThrottle(1.0f, THROTTLE_MODE_ENGINE);
 
     return IDEA_RESULT_RUNNING;
 }
@@ -87,7 +97,7 @@ int CAfterburnerIdea::Update(float /*deltaTime*/)
 // Retail: 0x062da570
 void CAfterburnerIdea::Commit()
 {
-    m_Handle->Thrust.SetThrustersActive(false);
+    m_SysMgr->Thrust.SetThrustersActive(false);
 }
 
 // Retail: 0x062d9b10
@@ -102,7 +112,7 @@ int CIdleIdea::Update(float /*deltaTime*/)
     if (m_Object == nullptr)
         return IDEA_RESULT_NO_TARGET;
 
-    ThrustManager* const thrust = &m_Handle->Thrust;
+    ThrustManager* const thrust = &m_SysMgr->Thrust;
     thrust->SetThrottle(0.0f, THROTTLE_MODE_CRUISE);
     thrust->SetThrottle(0.0f, THROTTLE_MODE_ENGINE);
     Vector const zero = {0.0f, 0.0f, 0.0f};

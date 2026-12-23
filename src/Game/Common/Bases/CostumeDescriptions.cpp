@@ -2,13 +2,12 @@
 //
 // Retail: Common.dll, Common\CharDescrip.cpp.
 
-#include "Common/Reputation.h"
 #include "Common/Costume.h"
-#include "ReputationInternal.h"
 #include "Decomp/MsvcrtCompat.h"
 
 #include "Common/INIReader.h"
 #include "Common/CmnMisc.h"
+#include "DACOM/CallDacomStricmp.h"
 #include "DACOM/DACOM.h"
 
 #include <algorithm>

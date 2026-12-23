@@ -326,7 +326,7 @@
     <ClCompile Include="Bases\ThornScript.cpp" />
     <ClCompile Include="Bases\RoomInfo.cpp" />
     <ClCompile Include="Bases\BaseProperties.cpp" />
-    <ClCompile Include="Reputation\CostumeDescriptions.cpp" />
+    <ClCompile Include="Bases\CostumeDescriptions.cpp" />
     <ClCompile Include="Reputation\Reputation.cpp" />
     <ClCompile Include="Reputation\Vibe.cpp" />
     <ClCompile Include="Archetypes\Fuse.cpp" />

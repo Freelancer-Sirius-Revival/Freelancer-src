@@ -30,219 +30,50 @@ namespace Archetype
     // Helpers local to this file.
     namespace
     {
-        // operator= takes a reference to the companion of src, which CopyDonorFields releases
-        // later.
-        void CopyEquipmentFields(CEquipmentArchetype& dst, CEquipmentArchetype const& src)
+        // Both records have the class T.
+        template <typename T>
+        void InheritAs(CEquipmentArchetype& record, CEquipmentArchetype const& donor)
         {
-            dst.CEquipmentArchetype::operator=(src);
+            InheritFrom(static_cast<T&>(record), static_cast<T const&>(donor));
         }
 
-        // The "inherit" key. Both must have the same class. The record keeps its nickname and its
-        // companion. Armor and the base classes copy nothing.
-        void CopyDonorFields(CEquipmentArchetype& record, CEquipmentArchetype const& donor)
+        // The "inherit" key. A donor of another class is ignored.
+        void InheritEquipment(CEquipmentArchetype& record, CEquipmentArchetype const& donor)
         {
             if (record.GetClassType() != donor.GetClassType())
                 return;
 
-            // The own companion needs a second reference, because the copy below releases it.
-            ICliObj* ownCompanion = record.Companion;
-            if (ownCompanion != nullptr)
-            {
-                CliObjAddRef(ownCompanion);
-                CliObjInherit(ownCompanion, donor.Companion);
-            }
-            IDString savedNickname = record.Nickname;
-
             switch (record.GetClassType())
             {
-            case A_CLASS_LOOT_CRATE:
-            case A_CLASS_ATTACHED_FX:
-                CopyEquipmentFields(record, donor);
-                break;
+            case A_CLASS_LOOT_CRATE: return InheritAs<CLootCrateArchetype>(record, donor);
+            case A_CLASS_ATTACHED_FX: return InheritAs<CAttachedFXEquipArchetype>(record, donor);
+            case A_CLASS_CARGO_POD: return InheritAs<CCargoPodArchetype>(record, donor);
+            case A_CLASS_SHIELD: return InheritAs<CShieldArchetype>(record, donor);
+            case A_CLASS_COMMODITY: return InheritAs<CCommodityArchetype>(record, donor);
+            case A_CLASS_POWER: return InheritAs<CPowerArchetype>(record, donor);
+            case A_CLASS_ENGINE: return InheritAs<CEngineArchetype>(record, donor);
+            case A_CLASS_SHIELD_GENERATOR: return InheritAs<CShieldGeneratorArchetype>(record, donor);
+            case A_CLASS_THRUSTER: return InheritAs<CThrusterArchetype>(record, donor);
+            case A_CLASS_LAUNCHER: return InheritAs<CLauncherArchetype>(record, donor);
+            case A_CLASS_GUN: return InheritAs<CGunArchetype>(record, donor);
+            case A_CLASS_MINE_DROPPER: return InheritAs<CMineDropperArchetype>(record, donor);
+            case A_CLASS_COUNTER_MEASURE_DROPPER: return InheritAs<CCounterMeasureDropperArchetype>(record, donor);
+            case A_CLASS_SCANNER: return InheritAs<CScannerArchetype>(record, donor);
+            case A_CLASS_LIGHT: return InheritAs<CLightArchetype>(record, donor);
+            case A_CLASS_TRACTOR: return InheritAs<CTractorArchetype>(record, donor);
+            case A_CLASS_INTERNAL_FX: return InheritAs<CInternalFXEquipArchetype>(record, donor);
+            case A_CLASS_REPAIR_DROID: return InheritAs<CRepairDroidArchetype>(record, donor);
+            case A_CLASS_REPAIR_KIT: return InheritAs<CRepairKitArchetype>(record, donor);
+            case A_CLASS_SHIELD_BATTERY: return InheritAs<CShieldBatteryArchetype>(record, donor);
+            case A_CLASS_CLOAKING_DEVICE: return InheritAs<CCloakingDeviceArchetype>(record, donor);
+            case A_CLASS_TRADE_LANE: return InheritAs<CTradeLaneEquipArchetype>(record, donor);
+            case A_CLASS_MUNITION: return InheritAs<CMunitionArchetype>(record, donor);
+            case A_CLASS_MINE: return InheritAs<CMineArchetype>(record, donor);
+            case A_CLASS_COUNTER_MEASURE: return InheritAs<CCounterMeasureArchetype>(record, donor);
 
-            case A_CLASS_CARGO_POD:
-            case A_CLASS_SHIELD:
-                (CAttachedEquipmentArchetype&)record = (CAttachedEquipmentArchetype const&)donor;
-                break;
-
-            case A_CLASS_COMMODITY:
-            {
-                CopyEquipmentFields(record, donor);
-                CCommodityArchetype& dst = (CCommodityArchetype&)record;
-                CCommodityArchetype const& leafSrc = (CCommodityArchetype const&)donor;
-                dst.DecayPerSecond = leafSrc.DecayPerSecond;
-                dst.LootAppearance = leafSrc.LootAppearance;
-                dst.PodAppearance = leafSrc.PodAppearance;
-                break;
+            // Of armor only the companion inherits.
+            default: return CliObjInherit(record.Companion, donor.Companion);
             }
-
-            case A_CLASS_POWER:
-            {
-                CopyEquipmentFields(record, donor);
-                CPowerArchetype& dst = (CPowerArchetype&)record;
-                CPowerArchetype const& leafSrc = (CPowerArchetype const&)donor;
-                dst.Capacity = leafSrc.Capacity;
-                dst.ChargeRate = leafSrc.ChargeRate;
-                dst.ThrustCapacity = leafSrc.ThrustCapacity;
-                dst.ThrustChargeRate = leafSrc.ThrustChargeRate;
-                break;
-            }
-
-            case A_CLASS_ENGINE:
-            {
-                CopyEquipmentFields(record, donor);
-                CEngineArchetype& dst = (CEngineArchetype&)record;
-                CEngineArchetype const& leafSrc = (CEngineArchetype const&)donor;
-                dst.ThrustMultiplier = leafSrc.ThrustMultiplier;
-                dst.LinearDrag = leafSrc.LinearDrag;
-                dst.PowerDrawFactor = leafSrc.PowerDrawFactor;
-                dst.CruisePowerUsage = leafSrc.CruisePowerUsage;
-                dst.CruiseChargeTime = leafSrc.CruiseChargeTime;
-                dst.Indestructible = leafSrc.Indestructible;
-                dst.ReverseFraction = leafSrc.ReverseFraction;
-                break;
-            }
-
-            case A_CLASS_SHIELD_GENERATOR:
-                (CShieldGeneratorArchetype&)record = (CShieldGeneratorArchetype const&)donor;
-                break;
-
-            case A_CLASS_THRUSTER:
-            {
-                (CAttachedEquipmentArchetype&)record = (CAttachedEquipmentArchetype const&)donor;
-                CThrusterArchetype& dst = (CThrusterArchetype&)record;
-                CThrusterArchetype const& leafSrc = (CThrusterArchetype const&)donor;
-                dst.PowerUsage = leafSrc.PowerUsage;
-                dst.MaxThrust = leafSrc.MaxThrust;
-                break;
-            }
-
-            case A_CLASS_LAUNCHER:
-            {
-                (CAttachedEquipmentArchetype&)record = (CAttachedEquipmentArchetype const&)donor;
-                CLauncherArchetype& dst = (CLauncherArchetype&)record;
-                CLauncherArchetype const& leafSrc = (CLauncherArchetype const&)donor;
-                dst.DamagePerFire = leafSrc.DamagePerFire;
-                dst.PowerUsage = leafSrc.PowerUsage;
-                dst.RefireDelay = leafSrc.RefireDelay;
-                dst.MuzzleVelocity = leafSrc.MuzzleVelocity;
-                dst.ProjectileArchetype = leafSrc.ProjectileArchetype;
-                dst.UseAnimation = leafSrc.UseAnimation;
-                break;
-            }
-
-            case A_CLASS_GUN:
-                (CGunArchetype&)record = (CGunArchetype const&)donor;
-                break;
-
-            case A_CLASS_MINE_DROPPER:
-                (CLauncherArchetype&)record = (CLauncherArchetype const&)donor;
-                break;
-
-            case A_CLASS_COUNTER_MEASURE_DROPPER:
-            {
-                (CLauncherArchetype&)record = (CLauncherArchetype const&)donor;
-                CCounterMeasureDropperArchetype& dst = (CCounterMeasureDropperArchetype&)record;
-                CCounterMeasureDropperArchetype const& leafSrc = (CCounterMeasureDropperArchetype const&)donor;
-                dst.AIRangeSq = leafSrc.AIRangeSq;
-                break;
-            }
-
-            case A_CLASS_SCANNER:
-            {
-                CopyEquipmentFields(record, donor);
-                CScannerArchetype& dst = (CScannerArchetype&)record;
-                CScannerArchetype const& leafSrc = (CScannerArchetype const&)donor;
-                dst.PowerThreshold = leafSrc.PowerThreshold;
-                dst.RadarRange = leafSrc.RadarRange;
-                dst.CargoScanRange = leafSrc.CargoScanRange;
-                break;
-            }
-
-            case A_CLASS_LIGHT:
-            {
-                CopyEquipmentFields(record, donor);
-                CLightArchetype& dst = (CLightArchetype&)record;
-                CLightArchetype const& leafSrc = (CLightArchetype const&)donor;
-                dst.AlwaysOn = leafSrc.AlwaysOn;
-                dst.DockingLight = leafSrc.DockingLight;
-                break;
-            }
-
-            case A_CLASS_TRACTOR:
-            {
-                CopyEquipmentFields(record, donor);
-                CTractorArchetype& dst = (CTractorArchetype&)record;
-                CTractorArchetype const& leafSrc = (CTractorArchetype const&)donor;
-                dst.MaxLength = leafSrc.MaxLength;
-                dst.ReachSpeed = leafSrc.ReachSpeed;
-                break;
-            }
-
-            case A_CLASS_INTERNAL_FX:
-            {
-                CopyEquipmentFields(record, donor);
-                CInternalFXEquipArchetype& dst = (CInternalFXEquipArchetype&)record;
-                CInternalFXEquipArchetype const& leafSrc = (CInternalFXEquipArchetype const&)donor;
-                dst.UseAnimation = leafSrc.UseAnimation;
-                break;
-            }
-
-            case A_CLASS_REPAIR_DROID:
-            {
-                CopyEquipmentFields(record, donor);
-                CRepairDroidArchetype& dst = (CRepairDroidArchetype&)record;
-                CRepairDroidArchetype const& leafSrc = (CRepairDroidArchetype const&)donor;
-                dst.RepairRate = leafSrc.RepairRate;
-                break;
-            }
-
-            case A_CLASS_REPAIR_KIT:
-            {
-                CopyEquipmentFields(record, donor);
-                CRepairKitArchetype& dst = (CRepairKitArchetype&)record;
-                CRepairKitArchetype const& leafSrc = (CRepairKitArchetype const&)donor;
-                dst.LootAppearance = leafSrc.LootAppearance;
-                break;
-            }
-
-            case A_CLASS_SHIELD_BATTERY:
-            {
-                CopyEquipmentFields(record, donor);
-                CShieldBatteryArchetype& dst = (CShieldBatteryArchetype&)record;
-                CShieldBatteryArchetype const& leafSrc = (CShieldBatteryArchetype const&)donor;
-                dst.LootAppearance = leafSrc.LootAppearance;
-                break;
-            }
-
-            case A_CLASS_CLOAKING_DEVICE:
-                (CCloakingDeviceArchetype&)record = (CCloakingDeviceArchetype const&)donor;
-                break;
-
-            case A_CLASS_TRADE_LANE:
-                CopyEquipmentFields(record, donor);
-                break;
-
-            case A_CLASS_MUNITION:
-                (CMunitionArchetype&)record = (CMunitionArchetype const&)donor;
-                break;
-
-            case A_CLASS_MINE:
-                (CMineArchetype&)record = (CMineArchetype const&)donor;
-                break;
-
-            case A_CLASS_COUNTER_MEASURE:
-                (CCounterMeasureArchetype&)record = (CCounterMeasureArchetype const&)donor;
-                break;
-
-            default:
-                break;
-            }
-
-            // Drops the donor's companion.
-            record.Nickname = savedNickname;
-            CliObjRelease(record.Companion);
-            record.Companion = ownCompanion;
         }
 
         bool s_ArmorIsAttached = false;
@@ -323,7 +154,7 @@ namespace Archetype
             CEquipmentArchetype* donor = g_EquipmentDB.Get(nicknameID);
             if (donor != nullptr)
             {
-                CopyDonorFields(*this, *donor);
+                InheritEquipment(*this, *donor);
                 return true;
             }
 

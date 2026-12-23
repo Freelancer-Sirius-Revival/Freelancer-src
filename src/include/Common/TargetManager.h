@@ -92,7 +92,7 @@ private:
     // See Personality::JobStruct::FieldTargetingMode.
     bool IsInTargetableZoneTier(IObjInspect const* object);
     // Returns the attitude up to which a ship is a target.
-    float CountHostileNeighbours(std::vector<AITarget>& targets, Vector const& selfPos);
+    float HostileAttitudeLimit(std::vector<AITarget>& targets, Vector const& selfPos);
     bool IsAggressionAboveThreshold();
     // Up to 16.
     int GatherAttackCandidates(std::vector<AITarget>& targets, CandidateScan const& scan,

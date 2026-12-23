@@ -54,40 +54,15 @@ int CDodgeMissileIdea::Update(float /*deltaTime*/)
         return IDEA_RESULT_DONE;
     }
 
-    IBehaviorManager* const manager = m_Context;
-    AITarget* const nav = &m_Handle->SelfTarget;
+    IBehaviorManager* const manager = m_BehaviorMgr;
+    AITarget* const nav = &m_SysMgr->SelfTarget;
     IObjInspect const* const owner = nav->Iface;
-    ThrustManager* const thrust = &m_Handle->Thrust;
+    ThrustManager* const thrust = &m_SysMgr->Thrust;
 
-    // In radians.
-    float const SPREAD_ANGLE = PI_FLOAT / 16.0f;
     double const HEAD_ON_COSINE = (double)0.7f;
 
-    Vector probeDir;
-    if (manager->GetPathfind()->GetUserZoneApproachDirection(&probeDir) == 0)
-    {
-        Matrix frame;
-        BuildOrientationBasis(frame, owner->GetTransform().rotation, probeDir, nullptr);
-
-        Matrix spread;
-        BuildRandomSpreadFrame(spread, frame, SPREAD_ANGLE, 0.0f);
-
-        float turnAngle = 0.0f;
-        Vector throttle = TurnHelper::GetAngularThrottle(owner->GetTransform().rotation,
-                                                           spread, &turnAngle);
-
-        Vector command{ 0.0f, 0.0f, 0.0f };
-        if (turnAngle > SPREAD_ANGLE)
-        {
-            Vector const up = manager->GetShipUpDirection();
-            ComputeBankedSteeringFrame(nav, up, spread, throttle, BANK_VECTOR_WORLD);
-            command = throttle;
-        }
-
-        thrust->SetAxisThrottle(command);
-        thrust->SetThrottle(1.0f, THROTTLE_MODE_ENGINE);
+    if (SteerOutOfZone())
         return IDEA_RESULT_RUNNING;
-    }
 
     Vector command{ 0.0f, 0.0f, 0.0f };
 
@@ -195,7 +170,7 @@ void CDodgeMissileIdea::SetWatchObject(IObjRW const* object)
 void CDodgeMissileIdea::Commit()
 {
     Vector const zeroVector{ 0.0f, 0.0f, 0.0f };
-    m_Handle->Thrust.SetNudgeDirection(zeroVector);
-    m_Handle->Thrust.SetAxisThrottle(zeroVector);
-    m_Handle->Thrust.SetThrustersActive(false);
+    m_SysMgr->Thrust.SetNudgeDirection(zeroVector);
+    m_SysMgr->Thrust.SetAxisThrottle(zeroVector);
+    m_SysMgr->Thrust.SetThrustersActive(false);
 }

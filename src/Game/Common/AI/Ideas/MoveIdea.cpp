@@ -57,34 +57,25 @@ CMoveIdea::CMoveIdea()
     , m_KillEngineOffBearing(true)
     , m_MaxSpeed(0.0f)
     , m_MaxAngularSpeedXY(0.0f)
-    , m_EmbeddedStop()
 {
 }
 
 // Retail: 0x062d4f20
-bool CMoveIdea::SetContext(IObjRW* object, SystemManager* handle, IBehaviorManager* context)
+bool CMoveIdea::SetContext(IObjRW* object, SystemManager* sys, IBehaviorManager* manager)
 {
-    if (object == nullptr || handle == nullptr)
-    {
+    if (!CBaseIdea::SetContext(object, sys, manager))
         return false;
-    }
-
-    m_Handle = handle;
-    m_Object = object;
-    m_Context = context;
 
     IObjInspect const* const inspect = object;
     m_MaxAngularSpeedXY = inspect->GetAngularSpeedXY(0.0f, 1.0f);
 
     m_MaxSpeed = inspect->GetSpeed(1.0f, THRUST_EQUIP_ENGINE);
 
-    m_EmbeddedStop.SetContext(m_Object, m_Handle, m_Context);
-
     return true;
 }
 
 // Retail: 0x062d4fa0
-int CMoveIdea::Update(float deltaTime)
+int CMoveIdea::Update(float /*deltaTime*/)
 {
     if (m_Object == nullptr)
     {
@@ -93,11 +84,11 @@ int CMoveIdea::Update(float deltaTime)
 
     float distanceSq = BitCast<float>((unsigned int)UNLIMITED_DISTANCE_SQUARED_BITS);
 
-    AITarget* const nav = &m_Handle->SelfTarget;
+    AITarget* const nav = &m_SysMgr->SelfTarget;
     nav->RefreshPos();
 
     // In the space of the world.
-    Transform const& xform = m_Handle->SelfTarget.Iface->GetTransform();
+    Transform const& xform = m_SysMgr->SelfTarget.Iface->GetTransform();
     Vector const rotated = RotateVector(xform.rotation, m_Offset);
 
     Vector const& navCentre = nav->CachedPos;
@@ -128,14 +119,14 @@ int CMoveIdea::Update(float deltaTime)
         return IDEA_RESULT_DONE;
     }
 
-    PathfindManager const* const pathfind = m_Context->GetPathfind();
+    PathfindManager const* const pathfind = m_BehaviorMgr->GetPathfind();
 
-    bool const useAvoidPoint = (pathfind->GetAvoidRecordKind() & AVOID_RECORD_POINT) != 0;
+    bool const useAvoidPoint = (pathfind->GetAvoid().Kind & AVOID_RECORD_POINT) != 0;
 
     Vector goal{ 0.0f, 0.0f, 0.0f };
     if (useAvoidPoint)
     {
-        goal = pathfind->GetAvoidTargetPoint();
+        goal = pathfind->GetAvoid().TargetPoint;
     }
     else if (m_TargetKind == MOVE_TARGET_OBJECT)
     {
@@ -166,20 +157,11 @@ int CMoveIdea::Update(float deltaTime)
     }
 
     float brakingDistance = 0.0f;
-    if (m_StopStyle == MOVE_STOP_THROTTLE_CUT || m_StopStyle == MOVE_STOP_IDEA)
+    if (m_StopStyle == MOVE_STOP_THROTTLE_CUT)
     {
-        Vector const velocity = m_Handle->SelfTarget.Iface->GetVelocity();
+        Vector const velocity = m_SysMgr->SelfTarget.Iface->GetVelocity();
         float const magnitude = (float)VelocityMagnitude(velocity);
-
-        if (m_StopStyle == MOVE_STOP_THROTTLE_CUT)
-        {
-            brakingDistance = Behavior_GetCoastDistance(m_Object, magnitude);
-        }
-        else
-        {
-            ThrustEquipType const type = (m_Mode == MOVE_MODE_TRADELANE) ? THRUST_EQUIP_TRADELANE : THRUST_EQUIP_ENGINE;
-            brakingDistance = Behavior_GetDistanceTravelled(m_Object, -1.0f, magnitude, 0.0f, type);
-        }
+        brakingDistance = Behavior_GetCoastDistance(m_Object, magnitude);
     }
 
     double const scaledBrakingDistance = (double)brakingDistance * BRAKING_DISTANCE_SCALE;
@@ -188,8 +170,8 @@ int CMoveIdea::Update(float deltaTime)
     int effectiveMode = m_Mode;
     if (useAvoidPoint)
     {
-        if (pathfind->GetAvoidRecordSource() == AVOID_SOURCE_AVOIDANCE ||
-            pathfind->GetAvoidPointScale() < 1.0f)
+        if (pathfind->GetAvoid().Source == AVOID_SOURCE_AVOIDANCE ||
+            pathfind->GetAvoid().PointScale < 1.0f)
         {
             effectiveMode = MOVE_MODE_ENGINE;
         }
@@ -199,36 +181,34 @@ int CMoveIdea::Update(float deltaTime)
     bool const withinBrakingRange = (double)distanceSq < brakingRange * brakingRange;
 
     if (effectiveMode == MOVE_MODE_CRUISE)
-        return UpdateCruiseMode(goal, withinBrakingRange, deltaTime);
+        return UpdateCruiseMode(goal, withinBrakingRange);
     if (effectiveMode == MOVE_MODE_TRADELANE)
         return UpdateTradelaneMode(goal, lead, withinBrakingRange);
     if (effectiveMode == MOVE_MODE_ENGINE)
-        return UpdateEngineMode(goal, pathfind, withinBrakingRange, deltaTime);
+        return UpdateEngineMode(goal, pathfind, withinBrakingRange);
     return IDEA_RESULT_RUNNING;
 }
 
-int CMoveIdea::UpdateCruiseMode(Vector const& goal, bool withinBrakingRange, float deltaTime)
+int CMoveIdea::UpdateCruiseMode(Vector const& goal, bool withinBrakingRange)
 {
     if (withinBrakingRange)
     {
-        Vector const velocity = m_Handle->SelfTarget.Iface->GetVelocity();
+        Vector const velocity = m_SysMgr->SelfTarget.Iface->GetVelocity();
         if (VelocityMagnitude(velocity) > MOVING_SPEED)
         {
-            m_Handle->Thrust.EngageCruise(false);
+            m_SysMgr->Thrust.EngageCruise(false);
 
             if (m_StopStyle == MOVE_STOP_THROTTLE_CUT)
-                m_Handle->Thrust.SetThrottle(0.0f, THROTTLE_MODE_CRUISE);
-            else if (m_StopStyle == MOVE_STOP_IDEA)
-                m_EmbeddedStop.Update(deltaTime);
+                m_SysMgr->Thrust.SetThrottle(0.0f, THROTTLE_MODE_CRUISE);
             return IDEA_RESULT_RUNNING;
         }
     }
 
     double const bearing = BearingAngleToPoint(m_Object, goal);
     if (bearing < m_MaxThrustBearing)
-        m_Handle->Thrust.SetThrottle(m_Throttle, THROTTLE_MODE_CRUISE);
+        m_SysMgr->Thrust.SetThrottle(m_Throttle, THROTTLE_MODE_CRUISE);
     else
-        m_Handle->Thrust.EngageCruise(false);
+        m_SysMgr->Thrust.EngageCruise(false);
     return IDEA_RESULT_RUNNING;
 }
 
@@ -236,11 +216,11 @@ int CMoveIdea::UpdateTradelaneMode(Vector const& goal, Vector const& lead, bool 
 {
     if (withinBrakingRange)
     {
-        Vector const velocity = m_Handle->SelfTarget.Iface->GetVelocity();
+        Vector const velocity = m_SysMgr->SelfTarget.Iface->GetVelocity();
         if (VelocityMagnitude(velocity) > MOVING_SPEED)
         {
             Vector const zeroVector{ 0.0f, 0.0f, 0.0f };
-            m_Handle->Thrust.SetNudgeDirection(zeroVector);
+            m_SysMgr->Thrust.SetNudgeDirection(zeroVector);
             return IDEA_RESULT_RUNNING;
         }
     }
@@ -251,26 +231,22 @@ int CMoveIdea::UpdateTradelaneMode(Vector const& goal, Vector const& lead, bool 
     Vector const scaledDir{ dir.x * m_Throttle,
                             dir.y * m_Throttle,
                             dir.z * m_Throttle };
-    m_Handle->Thrust.SetNudgeDirection(scaledDir);
+    m_SysMgr->Thrust.SetNudgeDirection(scaledDir);
     return IDEA_RESULT_RUNNING;
 }
 
-int CMoveIdea::UpdateEngineMode(Vector const& goal, PathfindManager const* pathfind, bool withinBrakingRange, float deltaTime)
+int CMoveIdea::UpdateEngineMode(Vector const& goal, PathfindManager const* pathfind, bool withinBrakingRange)
 {
     if (withinBrakingRange)
     {
-        Vector const velocity = m_Handle->SelfTarget.Iface->GetVelocity();
+        Vector const velocity = m_SysMgr->SelfTarget.Iface->GetVelocity();
         // 0.1 as a float is a little more than MOVING_SPEED.
         if (VelocityMagnitude(velocity) > (double)(float)MOVING_SPEED)
         {
             if (m_StopStyle == MOVE_STOP_THROTTLE_CUT)
             {
-                m_Handle->Thrust.SetThrottle(0.0f, THROTTLE_MODE_ENGINE);
-                m_Handle->Thrust.SetEngineActive(true);
-            }
-            else if (m_StopStyle == MOVE_STOP_IDEA)
-            {
-                m_EmbeddedStop.Update(deltaTime);
+                m_SysMgr->Thrust.SetThrottle(0.0f, THROTTLE_MODE_ENGINE);
+                m_SysMgr->Thrust.SetEngineActive(true);
             }
             return IDEA_RESULT_RUNNING;
         }
@@ -279,16 +255,16 @@ int CMoveIdea::UpdateEngineMode(Vector const& goal, PathfindManager const* pathf
     double const bearing = BearingAngleToPoint(m_Object, goal);
     if (!(bearing < m_MaxThrustBearing))
     {
-        m_Handle->Thrust.SetThrottle(0.0f, THROTTLE_MODE_ENGINE);
-        m_Handle->Thrust.SetEngineActive(!m_KillEngineOffBearing);
+        m_SysMgr->Thrust.SetThrottle(0.0f, THROTTLE_MODE_ENGINE);
+        m_SysMgr->Thrust.SetEngineActive(!m_KillEngineOffBearing);
         return IDEA_RESULT_RUNNING;
     }
 
     // Slower near an obstacle, or for a point inside the turn circle.
     float engineThrottle = m_Throttle;
-    if (pathfind->GetAvoidRecordKind() != AVOID_RECORD_NONE)
+    if (pathfind->GetAvoid().Kind != AVOID_RECORD_NONE)
     {
-        float const avoidScale = pathfind->GetAvoidPointScale();
+        float const avoidScale = pathfind->GetAvoid().PointScale;
         if (avoidScale < engineThrottle)
             engineThrottle = avoidScale;
     }
@@ -301,7 +277,7 @@ int CMoveIdea::UpdateEngineMode(Vector const& goal, PathfindManager const* pathf
             engineThrottle = (float)cost;
     }
 
-    if (!m_Handle->Thrust.SetThrottle(engineThrottle, THROTTLE_MODE_ENGINE))
+    if (!m_SysMgr->Thrust.SetThrottle(engineThrottle, THROTTLE_MODE_ENGINE))
         return IDEA_RESULT_FAILED;
     return IDEA_RESULT_RUNNING;
 }
@@ -310,16 +286,16 @@ int CMoveIdea::UpdateEngineMode(Vector const& goal, PathfindManager const* pathf
 void CMoveIdea::Commit()
 {
     Vector const zeroVector{ 0.0f, 0.0f, 0.0f };
-    m_Handle->Thrust.SetNudgeDirection(zeroVector);
+    m_SysMgr->Thrust.SetNudgeDirection(zeroVector);
 
-    if (m_Mode != MOVE_MODE_TRADELANE && m_StopStyle >= MOVE_STOP_THROTTLE_CUT && m_StopStyle <= MOVE_STOP_IDEA)
+    if (m_Mode != MOVE_MODE_TRADELANE && m_StopStyle == MOVE_STOP_THROTTLE_CUT)
     {
-        m_Handle->Thrust.SetThrottle(0.0f, THROTTLE_MODE_ENGINE);
-        m_Handle->Thrust.SetThrottle(0.0f, THROTTLE_MODE_CRUISE);
+        m_SysMgr->Thrust.SetThrottle(0.0f, THROTTLE_MODE_ENGINE);
+        m_SysMgr->Thrust.SetThrottle(0.0f, THROTTLE_MODE_CRUISE);
     }
 
-    m_Context->GetPathfind()->SetAvoidExcludeID(0);
-    m_Context->GetPathfind()->SetCachedTargetPosition(0.0f, 0.0f, 0.0f);
+    m_BehaviorMgr->GetPathfind()->SetAvoidExcludeID(0);
+    m_BehaviorMgr->GetPathfind()->CachedTargetPosition = Vector{ 0.0f, 0.0f, 0.0f };
 }
 
 // Retail: 0x062d5840
@@ -328,8 +304,7 @@ void CMoveIdea::SetPosition(Vector const& pos)
     m_TargetKind = MOVE_TARGET_POINT;
     m_Position = pos;
 
-    PathfindManager* const pathfind = m_Context->GetPathfind();
-    pathfind->SetCachedTargetPosition(m_Position.x, m_Position.y, m_Position.z);
+    m_BehaviorMgr->GetPathfind()->CachedTargetPosition = m_Position;
 }
 
 // Retail: 0x062d5890
@@ -361,25 +336,22 @@ void CMoveIdea::SetDirectionFrom(Matrix const* src)
 // Retail: 0x062d5760
 void CMoveIdea::SetWatchObject(IObjRW const* object)
 {
-    PathfindManager* const pathfind = m_Context->GetPathfind();
+    PathfindManager* const pathfind = m_BehaviorMgr->GetPathfind();
 
     if (object == nullptr)
     {
         m_TargetKind = MOVE_TARGET_NONE;
         m_Watcher.Set(nullptr);
-        m_Context->GetPathfind()->SetAvoidExcludeID(0);
-        pathfind->SetCachedTargetPosition(0.0f, 0.0f, 0.0f);
+        pathfind->SetAvoidExcludeID(0);
+        pathfind->CachedTargetPosition = Vector{ 0.0f, 0.0f, 0.0f };
         return;
     }
 
     m_TargetKind = MOVE_TARGET_OBJECT;
     m_Watcher.Set(object);
 
-    IObjRW* const outer = WatchedObject(m_Watcher);
-    m_Context->GetPathfind()->SetAvoidExcludeID((int)outer->GetID());
-    IObjRW* const outerAgain = WatchedObject(m_Watcher);
-    Vector const& pos = outerAgain->GetPosition();
-    pathfind->SetCachedTargetPosition(pos.x, pos.y, pos.z);
+    pathfind->SetAvoidExcludeID((int)object->GetID());
+    pathfind->CachedTargetPosition = object->GetPosition();
 }
 
 // Retail: 0x062d5980
@@ -388,7 +360,7 @@ void CMoveIdea::SetMode(int newMode)
     int const old = m_Mode;
     if (old != newMode)
     {
-        ThrustManager* const thrust = &m_Handle->Thrust;
+        ThrustManager* const thrust = &m_SysMgr->Thrust;
 
         if (old == MOVE_MODE_CRUISE)
         {
@@ -464,19 +436,12 @@ void CMoveIdea::SetKillEngineOffBearing(unsigned char value)
     m_KillEngineOffBearing = value;
 }
 
-void CMoveIdea::MoveToPoint(Vector const& pos)
-{
-    m_TargetKind = MOVE_TARGET_POINT;
-    m_Position = pos;
-    m_Context->GetPathfind()->CachedTargetPosition = m_Position;
-}
-
 void CMoveIdea::EnterCruiseMode()
 {
     if (m_Mode == MOVE_MODE_TRADELANE)
     {
         Vector zeroDir{ 0.0f, 0.0f, 0.0f };
-        m_Handle->Thrust.SetNudgeDirection(zeroDir);
+        m_SysMgr->Thrust.SetNudgeDirection(zeroDir);
     }
     m_Mode = MOVE_MODE_CRUISE;
 }

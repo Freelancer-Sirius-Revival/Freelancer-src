@@ -32,8 +32,8 @@ class CBaseIdea  // retail: BaseIdea
 public:
     CBaseIdea();
 
-    // False if object or handle is null.
-    virtual bool SetContext(IObjRW* object, SystemManager* handle, IBehaviorManager* context);
+    // False if object or sys is null.
+    virtual bool SetContext(IObjRW* object, SystemManager* sys, IBehaviorManager* manager);
 
     // An IdeaResult.
     virtual int Update(float deltaTime) = 0;
@@ -41,36 +41,20 @@ public:
     // Follows the cruise engine of the watched ship.
     virtual void SyncCruise(float deltaTime) { (void)deltaTime; }
 
-    // Some classes have the same number.
-    virtual short GetKind() const = 0;
-
     // Ends the maneuver and clears what Update has set.
     virtual void Commit() = 0;
 
     // The obstacle avoidance ignores this object.
     void PublishTargetID(unsigned int id);
 
-    IBehaviorManager* GetContext() const { return m_Context; }
-
 protected:
+    // Turns the ship to the way out of a zone that it must avoid, with full engine throttle. False
+    // if there is no such zone.
+    bool SteerOutOfZone();
+
     IObjRW* m_Object;            // the ship
-    SystemManager* m_Handle;
-    IBehaviorManager* m_Context;
-};
-
-// Does nothing.
-class CStopIdea : public CBaseIdea  // retail: StopIdea
-{
-public:
-    CStopIdea();
-
-    bool SetContext(IObjRW* object, SystemManager* handle, IBehaviorManager* context) override;
-
-    int Update(float deltaTime) override;
-
-    short GetKind() const override { return 2; }
-
-    void Commit() override {}
+    SystemManager* m_SysMgr;
+    IBehaviorManager* m_BehaviorMgr;
 };
 
 // Full throttle with the afterburner.
@@ -80,8 +64,6 @@ public:
     CAfterburnerIdea();
 
     int Update(float deltaTime) override;
-
-    short GetKind() const override { return 2; }
 
     void Commit() override;
 };
@@ -93,8 +75,6 @@ public:
     CIdleIdea();
 
     int Update(float deltaTime) override;
-
-    short GetKind() const override { return 0x12; }
 
     void Commit() override {}
 };

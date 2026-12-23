@@ -44,9 +44,11 @@ public:
     // False if the target does not exist.
     bool OnApplyDirective(pub::AI::CBaseOp const* directiveOp) override;
 
-    void SelectStrafePoint(StrafeMode mode, IObjInspect const* target);
-
 private:
+    // Choose the next point to fly to.
+    void StartRunAway(IObjInspect const* target);
+    void StartAttack(IObjInspect const* target);
+
     // In metres. At this distance the ship flies away.
     float m_TriggerRange;
     float m_StrafeDistance;      // in metres

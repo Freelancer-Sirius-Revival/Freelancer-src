@@ -69,8 +69,6 @@ private:
     float m_BreakTime;          // in seconds, after m_DodgeTime
     // In seconds.
     float m_Elapsed;
-    // The ship breaks away without a dodge.
-    bool m_BreakDamageTriggered;
     // Larger angles and another interval, after damage. Stays on until OnDisengage.
     bool m_DodgeMore;
     float m_DodgeConeCos;            // cosine of the largest angle to the threat

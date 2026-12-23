@@ -118,7 +118,7 @@ int CFormationBehavior::OnEvaluateReadiness(float elapsedTime)
     }
     if (WatchedObject(m_LeadWatcher) != nullptr)
         result = BEHAVIOR_READINESS_WEIGHTED;
-    return m_Disabled ? BEHAVIOR_READINESS_DISABLED : result;
+    return result;
 }
 
 // Whether the target of the ship can be its leader.
@@ -140,53 +140,7 @@ EvaluateResult CFormationBehavior::Evaluate(unsigned int context)
     if (inLane)
         return EVAL_UNAVAILABLE;
 
-    // In multiplayer two players must be in the same group.
-    if (!SinglePlayer())
-    {
-        CShip const* const ownerShip = ObjectCast<CShip>(owner->Cobject(), CObject::CLASS_SHIP);
-        CShip const* const leaderShip = ObjectCast<CShip>(target->Cobject(), CObject::CLASS_SHIP);
-        if (ownerShip != nullptr && leaderShip != nullptr && ownerShip->IsPlayer() && leaderShip->IsPlayer())
-        {
-            unsigned int const ownerGroup = ownerShip->GroupID;
-            unsigned int const leaderGroup = leaderShip->GroupID;
-            if (ownerGroup == 0 || leaderGroup == 0 || ownerGroup != leaderGroup)
-                return EVAL_UNAVAILABLE;
-        }
-    }
-
-    unsigned int typeBits = 0;
-    if (target->GetType(typeBits) != 0)
-        return EVAL_UNAVAILABLE;
-    if ((typeBits & OBJ_SHIP_MASK) == 0 || (typeBits & OBJ_CAPITAL) != 0)
-        return EVAL_UNAVAILABLE;
-    int const behaviorID = target->GetBehaviorID();
-    if (behaviorID == BEHAVIOR_FOLLOW || behaviorID == BEHAVIOR_LAUNCH)
-        return EVAL_UNAVAILABLE;
-
-    // The leader must not follow this ship.
-    {
-        IObjRW* node = target;
-        IObjRW* leader = nullptr;
-        for (;;)
-        {
-            node->GetFollowLeader(leader);
-            if (leader == nullptr)
-                node->GetFormationLeader(leader);
-            if (leader == node)
-                break;
-            if (leader != nullptr)
-            {
-                unsigned int const ownerID = owner->GetID();
-                if (leader->GetID() == ownerID)
-                    return EVAL_UNAVAILABLE;
-            }
-            node = leader;
-            if (node == nullptr)
-                break;
-        }
-    }
-
-    if ((GetObjectTypeOrZero(target) & OBJ_SHIP_MASK) == 0)
+    if (!MayLead(owner, target))
         return EVAL_UNAVAILABLE;
 
     CShip const* const targetShip = ObjectCast<CShip>(target->Cobject(), CObject::CLASS_SHIP);

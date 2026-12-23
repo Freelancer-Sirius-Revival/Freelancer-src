@@ -20,9 +20,9 @@ enum LaunchState
     LAUNCH_STATE_DWELL = 1,          // waits in the bay for m_LaunchDwellDuration
     LAUNCH_STATE_PLAN_APPROACH = 2,   // gets the dock hardpoints
     LAUNCH_STATE_AWAIT_PORT = 3,      // waits for m_DockPortIndex
-    LAUNCH_STATE_EXIT_BAY = 4,        // flies to m_DockPoint1
-    LAUNCH_STATE_FLY_OUT = 5,         // flies to m_DockPoint2
-    LAUNCH_STATE_TURN_AROUND = 6,     // turns to m_LaunchBasis
+    LAUNCH_STATE_EXIT_BAY = 4,        // flies to m_MiddlePoint
+    LAUNCH_STATE_FLY_OUT = 5,         // flies to m_OuterPoint
+    LAUNCH_STATE_TURN_AROUND = 6,     // turns to m_OuterPoint
 };
 
 class CLaunchBehavior : public CBehavior  // retail: LaunchBehavior
@@ -75,7 +75,7 @@ private:
     unsigned m_SystemID;
     // -1 while no port is assigned, -2 after a refusal.
     int m_DockPortIndex;
-    bool m_StraightLaunch;      // without a stop at m_DockPoint1
+    bool m_StraightLaunch;      // without a stop at m_MiddlePoint
     // In seconds.
     float m_LaunchDwellDuration;
     // In seconds.
@@ -85,13 +85,10 @@ private:
     // In seconds.
     float m_LaunchTimeout;
     Vector m_LaunchOffset;             // from the centre to hpmount, in the space of the ship
-    Vector m_DockPoint2;             // the outer hardpoint
-    Matrix m_LaunchBasis;
-    Vector m_DockPoint1;             // the middle hardpoint
-    Matrix m_DockPoint1Basis;
-    Vector m_DockMount;             // the dock hardpoint
-    Matrix m_DockMountBasis;
-    // On the way to m_DockPoint1.
+    Transform m_OuterPoint;
+    Transform m_MiddlePoint;
+    Transform m_DockPoint;
+    // On the way to m_MiddlePoint.
     float m_LaunchThrottleScale;
     bool m_HalfThrottleOnExit;
     bool m_FlipHeadingOnExit;
