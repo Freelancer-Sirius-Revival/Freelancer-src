@@ -87,69 +87,70 @@ namespace AlchemyImpl
     }
 
     // Retail: 0x062031d0
-    Genresult DACOM_API CFALMaterial::Initialize(void* /*outer*/)
+    Genresult DACOM_API CFALMaterial::Initialize(IDAComponent* /*outer*/)
     {
         return GR_OK;
     }
 
     // Retail: 0x062031e0
-    Genresult DACOM_API CFALMaterial::LoadFromFileSystem(void* /*fileSystem*/)
+    Genresult DACOM_API CFALMaterial::LoadFromFileSystem(IFileSystem* /*fileSystem*/)
     {
         return GR_OK;
     }
 
     // Retail: 0x062031f0
-    Genresult DACOM_API CFALMaterial::SaveProperties(void* /*fileSystem*/)
+    Genresult DACOM_API CFALMaterial::SaveProperties(IFileSystem* /*fileSystem*/)
     {
         return GR_OK;
     }
 
     // Retail: 0x06203200
-    Genresult DACOM_API CFALMaterial::ApplyVerify(void* /*context*/, void* /*extra*/)
+    Genresult DACOM_API CFALMaterial::ApplyVerify(void* /*context*/, float /*extra*/)
     {
         return GR_OK;
     }
 
     // Retail: 0x06203210
-    Genresult DACOM_API CFALMaterial::ResolveTextures(void* /*delta*/)
+    Genresult DACOM_API CFALMaterial::ResolveTextures(float /*delta*/)
     {
         return GR_OK;
     }
 
     // Retail: 0x06203320
-    Genresult DACOM_API CFALMaterial::Bind(void* /*context*/)
+    Genresult DACOM_API CFALMaterial::Bind(MaterialSubmitContext* /*context*/)
     {
         return ApplyDefaultRenderPipelineState();
     }
 
     // Retail: 0x06203330
-    Genresult DACOM_API CFALMaterial::Teardown(void* /*context*/)
+    Genresult DACOM_API CFALMaterial::Teardown(MaterialSubmitContext* /*context*/)
     {
         return GR_OK;
     }
 
     // Retail: 0x062032e0
-    Genresult DACOM_API CFALMaterial::Submit(void* /*context*/, void* /*primType*/,
-                                            void* /*start*/, void* /*count*/, void* /*ibStart*/,
-                                            void* /*indexSpan*/, void* /*flags*/)
+    Genresult DACOM_API CFALMaterial::Submit(MaterialSubmitContext* /*context*/, unsigned long /*primType*/,
+                                            unsigned long /*start*/, unsigned long /*count*/,
+                                            unsigned long /*ibStart*/, unsigned long /*indexSpan*/,
+                                            unsigned long /*flags*/)
     {
         return GR_GENERIC;
     }
 
     // Retail: 0x06203220
-    Genresult DACOM_API CFALMaterial::SetName(void* /*name*/)
+    Genresult DACOM_API CFALMaterial::SetName(const char* /*name*/)
     {
         return GR_GENERIC;
     }
 
     // Retail: 0x06203230
-    Genresult DACOM_API CFALMaterial::GetName(void* /*out*/, void* /*size*/)
+    Genresult DACOM_API CFALMaterial::GetName(char* /*out*/, unsigned long /*size*/)
     {
         return GR_GENERIC;
     }
 
     // Retail: 0x06203240
-    Genresult DACOM_API CFALMaterial::CopyClassName(void* /*out*/, void* /*size*/)
+    Genresult DACOM_API CFALMaterial::CopyClassName(char* /*out*/, unsigned long /*size*/)
     {
         return GR_GENERIC;
     }
@@ -176,19 +177,19 @@ namespace AlchemyImpl
     }
 
     // Retail: 0x06203270
-    Genresult DACOM_API CFALMaterial::GetParameterDescriptor(void* /*index*/, void* /*outDesc*/)
+    Genresult DACOM_API CFALMaterial::GetParameterDescriptor(unsigned long /*index*/, ShadingPropertyRecord* /*outDesc*/)
     {
         return GR_GENERIC;
     }
 
     // Retail: 0x06203280
-    Genresult DACOM_API CFALMaterial::GetParameterValue(void* /*index*/, void* /*outDesc*/)
+    Genresult DACOM_API CFALMaterial::GetParameterValue(unsigned long /*index*/, ShadingPropertyValue* /*outDesc*/)
     {
         return GR_GENERIC;
     }
 
     // Retail: 0x06203290
-    Genresult DACOM_API CFALMaterial::SetParameterValue(void* /*index*/, void* /*value*/)
+    Genresult DACOM_API CFALMaterial::SetParameterValue(unsigned long /*index*/, const ShadingPropertyValue* /*value*/)
     {
         return GR_GENERIC;
     }
