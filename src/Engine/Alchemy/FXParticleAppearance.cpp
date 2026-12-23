@@ -287,7 +287,7 @@ namespace AlchemyImpl
             child.Pointer->AddRef();
             record->DeathEffect = nullptr;
             record->InvDuration = 1.0f / duration;
-            AppendNode(&m_InstanceListHead, &m_InstanceListTail, record);
+            AppendNode<PooledParticle>(&m_InstanceListHead, &m_InstanceListTail, record);
 
             ParticleAppRecord* const tail = AsParticleRecord(m_InstanceListTail);
             tail->BlendQuat.w = 1.0f;
