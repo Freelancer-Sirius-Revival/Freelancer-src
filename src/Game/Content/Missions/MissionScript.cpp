@@ -487,12 +487,12 @@ void CMissionScript::ActivateInitialMissionTriggers()
 // Helpers local to this file.
 namespace
 {
-    // Null without a role.
-    FixedString<32> const* GetFirstRTCRole(CharacterEncounter const& script)
+    // Finds the character of the first role of the script. False without a role.
+    bool FindFirstRTCCharacter(BaseRoomState& room, CharacterEncounter const& script,
+                               unsigned int playerID, BarCharacterList::iterator* outCharacter)
     {
-        if (script.Roles.empty())
-            return nullptr;
-        return &script.Roles.front().Role;
+        return !script.Roles.empty() &&
+               room.FindCharacter(script.Roles.front().Role, playerID, outCharacter);
     }
 } // namespace
 
@@ -515,7 +515,7 @@ void CMissionScript::RemoveRTC(FixedString<0x80> const& path)
             if (room != nullptr && script.Encounter != nullptr)
             {
                 BarCharacterList::iterator character;
-                if (room->FindCharacter(*GetFirstRTCRole(*script.Encounter), PlayerID, &character))
+                if (FindFirstRTCCharacter(*room, *script.Encounter, PlayerID, &character))
                 {
                     character->SetBehavior((unsigned long)(-1));
                 }
@@ -1193,7 +1193,7 @@ void CMissionScript::OnCharacterSelect(pub::Controller::BarCharacterSelectMessag
         if (room == nullptr)
             continue;
         BarCharacterList::iterator character;
-        if (!room->FindCharacter(*GetFirstRTCRole(*script.Encounter), PlayerID, &character))
+        if (!FindFirstRTCCharacter(*room, *script.Encounter, PlayerID, &character))
             continue;
         if (character->CharacterID != select->CharacterID)
             continue;
