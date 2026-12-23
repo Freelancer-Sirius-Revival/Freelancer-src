@@ -4,6 +4,7 @@
 
 #include "NNHelp.h"
 
+#include "NeuroNet/NNArrivalText.h"
 #include "NeuroNet/TextPane.h"
 #include "NeuroNet/TextStyles.h"
 #include "NeuroNet/Missions/BestPath.h"
@@ -667,16 +668,7 @@ bool CNNHelp::Create(CWin3D* newParent, void* data)
             int const baseName = GetClientCurrentBaseStridName();
             if (baseName != 0 && systemName != 0)
             {
-                // Each name gets half of the buffer.
-                wchar_t format[0x80];
-                GetIDsStringWWithRawFallback(IDS_BASE_AND_SYSTEM_FORMAT, format,
-                                             (int)(sizeof(format) / sizeof(format[0])));
-                int const half = g_NNTextScratchCapacity / 2;
-                wchar_t* const secondHalf = &g_NNTextScratchA[half];
-                GetIDsStringWWithRawFallback((unsigned)baseName, g_NNTextScratchA,
-                                             half);
-                GetIDsStringWWithRawFallback((unsigned)systemName, secondHalf, half);
-                _swprintf(g_NNTextScratchB, format, g_NNTextScratchA, secondHalf);
+                FormatTwoNames(IDS_BASE_AND_SYSTEM_FORMAT, (unsigned)baseName, (unsigned)systemName);
                 AppendScratchB(card);
 
                 unsigned const baseID = GetPlayerBaseID();
