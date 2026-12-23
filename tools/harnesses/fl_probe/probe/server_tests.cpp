@@ -1397,4 +1397,66 @@ void SolarSpawnTick() {
     }
 }
 
+// destroy_solar = <system>, <solar>, <when>, <seconds>: pub::System::LoadSystem, then
+// pub::SpaceObj::Destroy with DESTROY_FUSE, once per entry, <seconds> after the server's first
+// tick (start), after the first player was first in a base (base) or in space in that system
+// (space). Logged as `destroy_solar` (kind <solar>).
+void DestroySolarsTick() {
+    if (g_Config.destroySolars.empty() || !ResolveTraceExports()) {
+        return;
+    }
+    struct State {
+        ULONGLONG sinceMs = 0;
+        bool done = false;
+    };
+    static std::vector<State> s_States(g_Config.destroySolars.size());
+    const HMODULE server = GetModuleHandleA("server.dll");
+    const auto createId = reinterpret_cast<FnCreateIdProbe>(
+        GetProcAddress(GetModuleHandleA("common.dll"), "?CreateID@@YAIPBD@Z"));
+    const auto loadSystem = reinterpret_cast<int(__cdecl*)(const unsigned int&)>(
+        GetProcAddress(server, "?LoadSystem@System@pub@@YAHABI@Z"));
+    const auto destroyObject = reinterpret_cast<FnDestroyObject>(
+        GetProcAddress(server, "?Destroy@SpaceObj@pub@@YAHIW4DestroyType@@@Z"));
+    const ULONGLONG nowMs = GetTickCount64();
+    for (size_t i = 0; i < s_States.size(); ++i) {
+        const ProbeConfig::DestroySolar& spec = g_Config.destroySolars[i];
+        State& state = s_States[i];
+        if (state.done) {
+            continue;
+        }
+        const unsigned int systemId = createId != nullptr ? createId(spec.system.c_str()) : 0;
+        if (state.sinceMs == 0) {
+            const unsigned int playerId = GamePlayerId();
+            unsigned int value = 0;
+            unsigned int playerSystem = 0;
+            bool reached = spec.when == "start";
+            if (spec.when == "base") {
+                reached = g_TraceFns.getBase(playerId, value) == 0 && value != 0;
+            } else if (spec.when == "space") {
+                reached = g_TraceFns.getShip(playerId, value) == 0 && value != 0 &&
+                          g_TraceFns.getSystem(playerId, playerSystem) == 0 && playerSystem == systemId;
+            }
+            if (!reached) {
+                continue;
+            }
+            state.sinceMs = nowMs;
+        }
+        if (static_cast<double>(nowMs - state.sinceMs) < spec.seconds * 1000.0) {
+            continue;
+        }
+        state.done = true;
+        const unsigned int solarId = createId != nullptr ? createId(spec.solar.c_str()) : 0;
+        const int loaded = loadSystem != nullptr ? loadSystem(systemId) : -1;
+        const int destroyed = destroyObject != nullptr ? destroyObject(solarId, 1) : -1;  // DESTROY_FUSE
+        const bool ok = loaded == 0 && destroyed == 0;
+        WriteGameEvent("\"event\":\"destroy_solar\",\"kind\":\"" + JsonEscape(spec.solar) + "\",\"ok\":" +
+                       (ok ? "true" : "false") + ",\"id\":" + std::to_string(solarId) + ",\"load\":" +
+                       std::to_string(loaded) + ",\"destroy\":" + std::to_string(destroyed) + ",\"frame\":" +
+                       std::to_string(g_TotalFrames));
+        if (ok) {
+            CountGameEvent("destroy_solar");
+        }
+    }
+}
+
 }  // namespace probe

@@ -673,6 +673,15 @@ struct ProbeConfig {
         std::string object;
     };
     std::vector<WatchObject> watchObjects;
+    // destroy_solar = <system>, <solar>, <start | base | space>, <seconds> (repeatable; server
+    // role, needs trace): the server destroys the solar (DestroySolarsTick).
+    struct DestroySolar {
+        std::string system;
+        std::string solar;
+        std::string when;
+        double seconds = 0.0;
+    };
+    std::vector<DestroySolar> destroySolars;
     // group_feeling = <label>, <group> or player, <group> (repeatable; needs trace): the feeling of the first
     // reputation group towards the second, logged when the player first enters a base or space, or the
     // player's reputation with the group, logged at every change.
@@ -1061,6 +1070,11 @@ struct Win3DAccess {
     // CNNNavMap::m_ShadeVertices (a std::vector) from its CWinControl part: the zone vertices of the
     // political and patrol views.
     long navShadeVerticesOffset = -1;
+    // CNNNavMap::m_Items (a std::list of NavMapItem*) from its CWinControl part, and the item
+    // members client_solar reads.
+    long navItemsOffset = -1;
+    long navItemIdOffset = -1;
+    long navItemShownOffset = -1;
     // CHUD_ContactList::m_RowLabels: the FontString each contact row's name text shows (the row
     // text's own FontString stays empty; the list lends the label to it while it draws).
     long contactRowLabelsOffset = -1;
@@ -1426,6 +1440,7 @@ void LogProjectileSummary();
 void LogWatchSummaries();
 void NoteSolarPacket(const unsigned char* bytes, unsigned long size);
 void SolarSpawnTick();
+void DestroySolarsTick();
 
 // multiplayer.cpp
 

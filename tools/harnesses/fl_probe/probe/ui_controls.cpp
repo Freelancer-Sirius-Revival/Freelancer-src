@@ -84,6 +84,16 @@ void ResolveWin3DAccess() {
                 if (vertices >= 0 && winControl >= 0) {
                     g_Win3D.navShadeVerticesOffset = vertices - winControl;
                 }
+                const long items = PdbMemberOffset(symHandle, base, sym->TypeIndex, L"m_Items", 0);
+                if (items >= 0 && winControl >= 0) {
+                    g_Win3D.navItemsOffset = items - winControl;
+                }
+            }
+            sym->SizeOfStruct = sizeof(SYMBOL_INFO);
+            sym->MaxNameLen = 255;
+            if (SymGetTypeFromName(symHandle, base, "NavMapItem", sym)) {
+                g_Win3D.navItemIdOffset = PdbMemberOffset(symHandle, base, sym->TypeIndex, L"ID", 0);
+                g_Win3D.navItemShownOffset = PdbMemberOffset(symHandle, base, sym->TypeIndex, L"Shown", 0);
             }
             const struct {
                 const char* type;

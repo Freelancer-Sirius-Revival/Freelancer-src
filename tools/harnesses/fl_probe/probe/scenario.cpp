@@ -374,6 +374,17 @@ void ApplyProbeSetting(ProbeConfig& cfg, const std::string& key, const std::stri
         if (comma != std::string::npos) {
             cfg.watchObjects.push_back({Trim(val.substr(0, comma)), Trim(val.substr(comma + 1))});
         }
+    } else if (key == "destroy_solar") {
+        char system[64] = {};
+        char solar[64] = {};
+        char when[16] = {};
+        ProbeConfig::DestroySolar spec;
+        if (std::sscanf(val.c_str(), " %63[^, ] , %63[^, ] , %15[^, ] , %lf", system, solar, when, &spec.seconds) >= 3) {
+            spec.system = system;
+            spec.solar = solar;
+            spec.when = ToLower(when);
+            cfg.destroySolars.push_back(spec);
+        }
     } else if (key == "read_value") {
         std::vector<std::string> parts;
         size_t start = 0;
@@ -609,7 +620,7 @@ ProbeConfig LoadScenario(const std::string& iniPath) {
                 else if (act == "camera" || act == "marker" || act == "annotate" || act == "pop_sphere" ||
                          act == "pair" || act == "client_report" || act == "window" || act == "ids_text" ||
                          act == "server_window" || act == "interface" || act == "receive_delay" ||
-                         act == "player_stats" || act == "nav_zones") {
+                         act == "player_stats" || act == "nav_zones" || act == "client_solar") {
                     curStep->action = StepAction::Scene;
                     curStep->sceneAction = act;
                 }

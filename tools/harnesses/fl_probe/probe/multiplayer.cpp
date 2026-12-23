@@ -1339,6 +1339,39 @@ void RunNavZonesStep(const ProbeStep& step) {
                  std::to_string(other));
 }
 
+// client_solar, solar = <nickname>: whether this process has the solar's object (`object`), and its
+// marker on the open nav map (`map`: shown, hidden or none, none also without a map).
+void RunClientSolarStep(const ProbeStep& step) {
+    ResolveWin3DAccess();
+    const std::string solar = StepValue(step, "solar");
+    const auto createId = reinterpret_cast<FnCreateIdProbe>(
+        GetProcAddress(GetModuleHandleA("common.dll"), "?CreateID@@YAIPBD@Z"));
+    const unsigned int id = createId != nullptr ? createId(solar.c_str()) : 0;
+    const bool object = FindClientObject(id) != nullptr;
+    std::string map = "none";
+    std::vector<RegistryControl> controls;
+    const bool known = g_Win3D.navItemsOffset >= 0 && g_Win3D.navItemIdOffset >= 0 && g_Win3D.navItemShownOffset >= 0;
+    if (known && CollectRegistryControls(controls)) {
+        for (const RegistryControl& rc : controls) {
+            if (!RttiHasBase(rc.info.object, ".?AVCNNNavMap@@")) {
+                continue;
+            }
+            const auto* navMap = static_cast<const uint8_t*>(rc.info.object);
+            const auto& items =
+                *reinterpret_cast<const std::list<const uint8_t*>*>(navMap + g_Win3D.navItemsOffset);
+            for (const uint8_t* const item : items) {
+                if (*reinterpret_cast<const unsigned int*>(item + g_Win3D.navItemIdOffset) == id) {
+                    map = item[g_Win3D.navItemShownOffset] != 0 ? "shown" : "hidden";
+                }
+            }
+            break;
+        }
+    }
+    WriteLogLine("\"event\":\"client_solar\",\"step\":" + std::to_string(step.order) + ",\"ok\":" +
+                 (known && id != 0 ? "true" : "false") + ",\"solar\":\"" + JsonEscape(solar) + "\",\"object\":" +
+                 (object ? "true" : "false") + ",\"map\":\"" + map + "\"");
+}
+
 // Every frame on the game thread: the camera hook, the light count line.
 ULONGLONG g_LightLineMs = 0;
 
@@ -1579,6 +1612,10 @@ void RunSceneStep(const ProbeStep& step) {
     }
     if (action == "nav_zones") {
         RunNavZonesStep(step);
+        return;
+    }
+    if (action == "client_solar") {
+        RunClientSolarStep(step);
         return;
     }
     if (action == "ids_text") {
