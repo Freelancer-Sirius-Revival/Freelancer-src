@@ -1535,8 +1535,8 @@ Genresult DACOM_API CHUDAnimMaterial::Initialize(IDAComponent* outer)
     const Genresult result = CMaterialImpl::Initialize(outer);
     if (result < 0)
         return result;
-    outer->QueryInterface(IID_IMaterialLibrary, (void**)(&m_MaterialLibrary));
-    m_MaterialLibrary->Release(); // the outer container owns the object
+    if (outer->QueryInterface(IID_IMaterialLibrary, (void**)(&m_MaterialLibrary)) >= 0)
+        m_MaterialLibrary->Release(); // the outer container owns the object
     return result;
 }
 
