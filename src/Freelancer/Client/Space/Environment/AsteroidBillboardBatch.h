@@ -4,8 +4,6 @@
 
 #pragma once
 
-// loop-closing and quad-splitting modes (Flags bits 0..2).
-
 #include "CliAsteroid.h"
 #include "Render/IRenderPipeline.h"
 
@@ -34,23 +32,6 @@ struct BillboardVertexCursor
 // own axes.
 Vector UpdateBillboardAxes(Vector& up, Matrix const& cameraOrientation);
 
-// AsteroidBillboardBatch::Saved.
-struct BillboardSavedVertex
-{
-    Vector Pos;
-    unsigned Color;
-    float u;
-    float v;
-};
-
-// AsteroidBillboardBatch::Flags.
-enum BillboardBatchFlag
-{
-    BILLBOARD_FLAG_SAVE_FIRST = 0x1, // the next vertex goes to Saved[0]
-    BILLBOARD_FLAG_CLOSE_LOOP = 0x2, // the draw ends with Saved[0]
-    BILLBOARD_FLAG_QUADS = 0x4      // every four vertices are written as two triangles
-};
-
 // Collects vertices in a locked vertex buffer and draws them with one call.
 class AsteroidBillboardBatch
 {
@@ -73,9 +54,6 @@ public:
     IRenderPipeline* Pipeline;      // holds a reference
     IVertexBufferManager* VBMgr;    // holds a reference
     VertexMemoryLock Lock;
-    BillboardSavedVertex Saved[2];
-    unsigned char Flags;            // BillboardBatchFlag
-    unsigned QuadCounter;
     float u;
     float v;
     unsigned Color;                 // D3DCOLOR

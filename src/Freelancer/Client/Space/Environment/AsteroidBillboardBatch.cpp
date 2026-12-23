@@ -91,41 +91,13 @@ namespace
         return lightAmbient + lightColor * LightWeight(Dot(Normalize(dir), lightDir));
     }
 
-    // Closes the loop with the first vertex.
-    void BatchCloseLoop(AsteroidBillboardBatch& batch)
-    {
-        if ((batch.Flags & BILLBOARD_FLAG_CLOSE_LOOP) == 0)
-            return;
-        float* const pos = reinterpret_cast<float*>(batch.PosCursor.Ptr);
-        pos[0] = batch.Saved[0].Pos.x;
-        pos[1] = batch.Saved[0].Pos.y;
-        pos[2] = batch.Saved[0].Pos.z;
-        batch.PosCursor.Advance();
-        *reinterpret_cast<unsigned*>(batch.ColorCursor.Ptr) = batch.Saved[0].Color;
-        batch.ColorCursor.Advance();
-        float* const uv = reinterpret_cast<float*>(batch.UVCursor.Ptr);
-        uv[0] = batch.Saved[0].u;
-        uv[1] = batch.Saved[0].v;
-        batch.UVCursor.Advance();
-        ++batch.Count;
-    }
-
-    void BatchBeginTriangles(AsteroidBillboardBatch& batch)
-    {
-        unsigned char flags = (unsigned char)(batch.Flags & ~(BILLBOARD_FLAG_CLOSE_LOOP | BILLBOARD_FLAG_QUADS));
-        unsigned char const bit0 = (unsigned char)(((flags >> 1) ^ flags) & 1);
-        flags = (unsigned char)(flags ^ bit0);
-        batch.Prim = D3DPT_TRIANGLELIST;
-        batch.Flags = flags;
-    }
-
     // False when there is nothing to draw or the lock fails.
     bool BatchBegin(AsteroidBillboardBatch& batch, int vertexTotal)
     {
         batch.Reset();
         if (vertexTotal == 0)
             return false;
-        BatchBeginTriangles(batch);
+        batch.Prim = D3DPT_TRIANGLELIST;
         if (batch.VBMgr->LockVertexMemory(batch.Fvf, (unsigned int)vertexTotal, &batch.Lock) != 0)
             return false;
         batch.BindCursors(static_cast<unsigned char*>(batch.Lock.Vertices),
@@ -139,7 +111,6 @@ namespace
         batch.VBMgr->UnlockVertexMemory(&batch.Lock);
         if (batch.Count == 0)
             return;
-        BatchCloseLoop(batch);
         batch.Pipeline->DrawPrimitiveVB(batch.Prim, batch.Lock.Listing.VertexBuffer,
                                         (unsigned int)batch.Lock.Listing.BaseVertex,
                                         (unsigned int)batch.Count, nullptr);
@@ -168,8 +139,6 @@ AsteroidBillboardBatch::AsteroidBillboardBatch(unsigned fvf)
     , Fvf(fvf)
     , Pipeline(nullptr)
     , VBMgr(nullptr)
-    , Flags(0)
-    , QuadCounter(0)
     , u(0.0f)
     , v(0.0f)
     , Color(0xffffffff)
@@ -178,7 +147,6 @@ AsteroidBillboardBatch::AsteroidBillboardBatch(unsigned fvf)
     , UVCursor(8)
 {
     memset(&Lock, 0, sizeof(Lock));
-    memset(Saved, 0, sizeof(Saved));
 }
 
 // Retail: 0x0054db70
@@ -226,8 +194,6 @@ void AsteroidBillboardBatch::SetInterfaces(IRenderPipeline* pipeline,
 void AsteroidBillboardBatch::Reset()
 {
     Count = 0;
-    QuadCounter = 0;
-    Flags = (unsigned char)(Flags & ~(BILLBOARD_FLAG_SAVE_FIRST | BILLBOARD_FLAG_CLOSE_LOOP | BILLBOARD_FLAG_QUADS));
     Color = 0xffffffff;
     v = 0.0f;
     u = 0.0f;
@@ -263,51 +229,6 @@ void AsteroidBillboardBatch::Vertex(float x, float y, float z)
     uv[0] = u;
     uv[1] = v;
     UVCursor.Ptr += UVCursor.Stride;
-
-    if ((Flags & BILLBOARD_FLAG_SAVE_FIRST) != 0)
-    {
-        Flags = (unsigned char)(Flags & ~BILLBOARD_FLAG_SAVE_FIRST);
-        Saved[0].Color = Color;
-        Saved[0].u = u;
-        Saved[0].v = v;
-        Saved[0].Pos.x = x;
-        Saved[0].Pos.y = y;
-        Saved[0].Pos.z = z;
-    }
-
-    // The first and third vertex of a quad are saved and written again after the fourth, which
-    // gives two triangles.
-    if ((Flags & BILLBOARD_FLAG_QUADS) == 0)
-        return;
-    if ((QuadCounter & 1) == 0)
-    {
-        BillboardSavedVertex& slot = Saved[QuadCounter >> 1];
-        slot.Color = Color;
-        slot.u = u;
-        slot.v = v;
-        slot.Pos.x = x;
-        slot.Pos.y = y;
-        slot.Pos.z = z;
-    }
-    ++QuadCounter;
-    if (QuadCounter < 4)
-        return;
-    QuadCounter = 0;
-    for (int index = 0; index < 2; ++index)
-    {
-        float* const outPos = reinterpret_cast<float*>(PosCursor.Ptr);
-        outPos[0] = Saved[index].Pos.x;
-        outPos[1] = Saved[index].Pos.y;
-        outPos[2] = Saved[index].Pos.z;
-        PosCursor.Ptr += PosCursor.Stride;
-        *reinterpret_cast<unsigned*>(ColorCursor.Ptr) = Saved[index].Color;
-        ColorCursor.Ptr += ColorCursor.Stride;
-        float* const outUV = reinterpret_cast<float*>(UVCursor.Ptr);
-        outUV[0] = Saved[index].u;
-        outUV[1] = Saved[index].v;
-        UVCursor.Ptr += UVCursor.Stride;
-    }
-    Count += 2;
 }
 
 // Retail: 0x0054f800
