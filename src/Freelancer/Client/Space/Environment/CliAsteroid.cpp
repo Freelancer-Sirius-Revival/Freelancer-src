@@ -795,7 +795,7 @@ void CliAsteroid::LightAround(CSpaceCamera* cam, float distance)
 
     Vector const point =
         *camera->GetPosition() + GetMatrixColumn(*camera->GetOrientation(), 2) * distance;
-    SpaceApplyObjectLighting(&point, LIGHT_AROUND_RADIUS, cam, m_FogNebula, fogFactor, true);
+    StarSysApplyObjectLighting(&point, LIGHT_AROUND_RADIUS, cam, m_FogNebula, fogFactor, true);
 
     unsigned char ambient[3];
     EngineLightGetAmbientRGBBytes(ambient);

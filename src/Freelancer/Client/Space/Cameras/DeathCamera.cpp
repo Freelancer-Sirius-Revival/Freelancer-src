@@ -105,13 +105,8 @@ void CDeathCamera::Update(float deltaSeconds)
         ShakeOrientation = MultiplyMatrices(RandomShakeRotation(amplitude), ShakeOrientation);
     }
 
-    CSpaceCamera* const base = this;
-
-    base->WorldXform.rotation = ShakeOrientation;
-
     DriftSpeed = std::max<float>(DriftSpeed - deltaSeconds * DriftDamping, 0.0f);
     DriftPosition += DriftDirection * (deltaSeconds * DriftSpeed);
 
-    base->WorldXform.translation = DriftPosition;
-    base->MarkViewDirty();
+    SetView(ShakeOrientation, DriftPosition);
 }

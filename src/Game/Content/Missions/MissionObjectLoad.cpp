@@ -311,7 +311,7 @@ namespace
                     MissionShipCargo entry;
                     entry.GoodID = goodID;
                     entry.Count = (int)reader->GetValueFloat(1);
-                    current->Cargo.insert(current->Cargo.end(), 1, entry);
+                    current->Cargo.push_back(entry);
                 }
             }
             else if (reader->IsValue("hit_points"))
@@ -329,7 +329,7 @@ namespace
                 unsigned int systemID;
                 if (pub::GetSystemID(systemID, reader->GetValueString(0)) == 0)
                 {
-                    CSystemInfo* system = FindSystemInfo(&systemID);
+                    CSystemInfo* system = FindSystemInfo(systemID);
                     if (system != nullptr)
                         group->System = system;
                 }
@@ -389,7 +389,7 @@ namespace
                     continue;
                 {
                     CMissionShip const copy(it->Ships.front());
-                    group->Ships.insert(group->Ships.end(), 1, copy);
+                    group->Ships.push_back(copy);
                 }
                 groups->erase(it);
             }

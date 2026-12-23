@@ -24,9 +24,8 @@ the packets or the behaviour of existing mods. The IDs follow the scheme of the
 
 | ID | Bug | When it shows | Where, and why it is kept |
 |---|---|---|---|
-| <span id="co-075">CO-075</span> | The weight of a `debris_type` line is read as an integer, so a weight below 1 counts as 0. | 45 of the 47 stock explosions with such lines, among them every fighter, freighter and station: their debris uses the default record, without trail and end explosion. | `Archetype::Explosion::Read`. A fix changes nearly every stock explosion; see [explosion debris](architecture/ship-explosions-and-debris.md). |
 | <span id="co-028">CO-028</span> | A direction counts as parallel to the up axis of a ship only when it is exactly parallel. | Hit effects on top and bottom surfaces and the target view of the HUD can have an unsteady roll. | `GetDirectionMatrix`. With a fix the target view jumps in roll when the target passes 11.5 degrees from the up or down axis. |
-| <span id="cb-205">CB-205</span> | The glow of a trade lane ring never changes; `activation_start` and `activation_end` have no effect. | Every trade lane ring that a ship approaches. | `TradeLaneRingRuntime::FindOrCreate`. A fix adds a fade that players of Freelancer 1.1 never saw. |
+| <span id="cb-205">CB-205</span> | The glow of a trade lane ring never changes; `activation_start` and `activation_end` have no effect. | Every trade lane ring that a ship approaches. | `TradeLaneRingRuntime::FindOrCreate`. A fix changes almost nothing with the effects of the stock game: the arc at the ring goes out half a second later. |
 | <span id="ca-040">CA-040</span> | Escape closes some dialogs when it is pressed and others when it is released. | The ship trader, the error dialog and the options page react to the press, the network wait dialog and the server filter to the release. | `KeyEvent` of these windows. A fix changes which window gets the other half of the key; the effect on the page below is not known. |
 
 ## Packets

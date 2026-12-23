@@ -78,8 +78,7 @@ void CDockingCamera::Update(float deltaSeconds)
     if (ship != nullptr)
     {
         // The camera only turns.
-        WorldXform.rotation = LookMatrixYup(ship->GetPosition() - WorldXform.translation);
-        MarkViewDirty();
+        SetView(LookMatrixYup(ship->GetPosition() - WorldXform.translation), WorldXform.translation);
     }
 
     if (!m_FadePending)

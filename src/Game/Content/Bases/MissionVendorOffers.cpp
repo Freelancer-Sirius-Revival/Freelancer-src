@@ -166,7 +166,7 @@ namespace
                             if (created)
                             {
                                 // out takes over the loader.
-                                out->insert(out->end(), 1, offer);
+                                out->push_back(offer);
                                 --count;
                                 kept = true;
                             }

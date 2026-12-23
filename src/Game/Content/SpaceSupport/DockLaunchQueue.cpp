@@ -45,22 +45,22 @@ namespace
     // From a docking ring the ship starts 10 to 20 km above the hardpoint. At a terminal its
     // HpMount is put on the hardpoint; unless it is moored, it faces outward.
     // Retail: 0x06f603d0
-    void PlaceLaunchedShip(ContentNpcShipParams* params, unsigned int const* targetType,
-                           unsigned int terminalType, Vector const* hardpointPosition,
-                           Matrix const* hardpointOrientation)
+    void PlaceLaunchedShip(ContentNpcShipParams* params, unsigned int targetType,
+                           unsigned int terminalType, Vector const& hardpointPosition,
+                           Matrix const& hardpointOrientation)
     {
-        if ((*targetType & OBJ_DOCKING_RING) != 0)
+        if ((targetType & OBJ_DOCKING_RING) != 0)
         {
             constexpr double RING_LAUNCH_HEIGHT_MIN = 10000.0;
             constexpr double RING_LAUNCH_HEIGHT_RANGE = 10000.0;
             double const fraction = (double)rand() / (RAND_MAX + 1.0);
             float const height = (float)(RING_LAUNCH_HEIGHT_MIN + fraction * RING_LAUNCH_HEIGHT_RANGE);
-            params->Position = *hardpointPosition;
+            params->Position = hardpointPosition;
             params->Position.y += height;
             return;
         }
 
-        params->Orientation = *hardpointOrientation;
+        params->Orientation = hardpointOrientation;
         if (!IsMooringTerminal(terminalType))
         {
             Vector axis = {params->Orientation.e[0][1], params->Orientation.e[1][1],
@@ -88,14 +88,14 @@ namespace
         Matrix current = params->Orientation;
         Vector const rotated = RotateVector(current, mountPosition);
         Vector mountPoint;
-        mountPoint.x = rotated.x + hardpointPosition->x;
-        mountPoint.y = rotated.y + hardpointPosition->y;
-        mountPoint.z = rotated.z + hardpointPosition->z;
+        mountPoint.x = rotated.x + hardpointPosition.x;
+        mountPoint.y = rotated.y + hardpointPosition.y;
+        mountPoint.z = rotated.z + hardpointPosition.z;
 
         Vector offset;
-        offset.x = hardpointPosition->x - mountPoint.x;
-        offset.y = hardpointPosition->y - mountPoint.y;
-        offset.z = hardpointPosition->z - mountPoint.z;
+        offset.x = hardpointPosition.x - mountPoint.x;
+        offset.y = hardpointPosition.y - mountPoint.y;
+        offset.z = hardpointPosition.z - mountPoint.z;
 
         Matrix transposed(params->Orientation.e[0][0], params->Orientation.e[1][0],
                           params->Orientation.e[2][0], params->Orientation.e[0][1],
@@ -104,9 +104,9 @@ namespace
                           params->Orientation.e[2][2]);
         Vector const local = RotateVector(transposed, offset);
         Vector const back = RotateVector(current, local);
-        params->Position.x = back.x + hardpointPosition->x;
-        params->Position.y = back.y + hardpointPosition->y;
-        params->Position.z = back.z + hardpointPosition->z;
+        params->Position.x = back.x + hardpointPosition.x;
+        params->Position.y = back.y + hardpointPosition.y;
+        params->Position.z = back.z + hardpointPosition.z;
     }
 
     void EraseLaunchQueue(std::list<ContentNpcShipParams>* queue)
@@ -181,8 +181,8 @@ CContentNpcShip* __cdecl LaunchQueuedShips()
                 if ((targetType & OBJ_DOCKING_RING) != 0)
                     dockIndex = RING_LAUNCH_TERMINAL;
                 int shipRep = params.ReputationHandle->GetReputation();
-                DockHostResponse response = CheckDockPermission(&params.ClassIDs, &shipRep, &LAUNCH_NO_SHIP_ID,
-                                                   nullptr, dockTargetID, &dockIndex);
+                DockHostResponse response = CheckDockPermission(params.ClassIDs, shipRep, LAUNCH_NO_SHIP_ID,
+                                                   nullptr, *dockTargetID, &dockIndex);
                 if (response == DOCK_HOST_RESPONSE_DENIED_HOSTILE || response == DOCK_HOST_RESPONSE_NO_FITTING_TERMINAL)
                 {
                     it = queue.erase(it);
@@ -211,15 +211,15 @@ CContentNpcShip* __cdecl LaunchQueuedShips()
                 }
 
                 // Without permission the ship launches from the terminal of the ship before it.
-                PlaceLaunchedShip(&params, &targetType, info.Type, &hardpointPosition,
-                                  &hardpointOrientation);
+                PlaceLaunchedShip(&params, targetType, info.Type, hardpointPosition,
+                                  hardpointOrientation);
                 bool const padOrMooring = info.Type == TERM_PAD || IsMooringTerminal(info.Type);
                 if (params.Longevity != NO_LONGEVITY || !padOrMooring)
                 {
                     RefHandle<CObjListDirective> directive;
                     CreateObjListDirective(OBJLIST_LAUNCH, &directive.Pointer);
                     static_cast<CObjListLaunch*>(directive.Pointer)->SetLaunch(
-                        dockTargetID, dockIndex, info.Type);
+                        *dockTargetID, dockIndex, info.Type);
                     AddLeadingDirective(&params, directive);
                 }
             }
@@ -252,10 +252,8 @@ CContentNpcShip* __cdecl LaunchQueuedShips()
                 if ((targetType & (OBJ_STATION | OBJ_CAPITAL)) != 0)
                 {
                     // For all dock targets.
-                    void* const anyPhantom = nullptr;
-                    unsigned int shipID = ship->SpaceObjID;
                     static_cast<CGcsDockHailHandler*>(GetGcsHandler(GCS_HANDLER_DOCK_HAIL))
-                        ->SuppressHail(&shipID, &anyPhantom,
+                        ->SuppressHail(ship->SpaceObjID, nullptr,
                                        CGcsDockHailHandler::LAUNCH_HAIL_SUPPRESS_SECONDS);
                 }
 

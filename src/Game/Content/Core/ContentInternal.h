@@ -36,7 +36,7 @@ extern unsigned int g_ContentNextUniqueID;
 double __cdecl GetContentGameTime();
 
 // -1.0 when one of the times is not set (-1.0).
-double __cdecl GetContentTimeDistance(double const* a, double const* b);
+double __cdecl GetContentTimeDistance(double a, double b);
 
 class Vector;
 
@@ -69,8 +69,7 @@ Quaternion ReadQuaternion(INIReader& reader, unsigned int first);
 
 void GetRelativeSpawnPosition(Transform const& anchor, float heading, float range, Vector& position);
 // Turns out so that its positive Z axis points away from the anchor.
-void __cdecl PlaceFacingAnchor(Transform const* anchor, float const* heading, float const* range,
-                               Transform* out);
+void __cdecl PlaceFacingAnchor(Transform const& anchor, float heading, float range, Transform* out);
 
 IDLL* CreateGameSupport(char const* name, unsigned int controllerID, void const* parms);
 IDLL* CreateSpaceSupport(char const* name, unsigned int controllerID, void const* parms);

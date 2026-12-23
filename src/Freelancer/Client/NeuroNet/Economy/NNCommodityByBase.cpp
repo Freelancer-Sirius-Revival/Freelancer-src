@@ -36,6 +36,8 @@
 #include "X86Math/X86Math.h"
 #include "Resources/StringIDs.h"
 
+#include <algorithm>
+#include <map>
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
@@ -43,8 +45,6 @@
 #include <windows.h>
 
 std::vector<CommodityByBaseRow> g_CommodityByBaseRows;
-std::map<unsigned, std::wstring> g_CommodityByBaseBaseNames;
-std::map<unsigned, std::wstring> g_CommodityByBaseSystemNames;
 
 CWinfactory<CNNCommodityByBase> g_NNCommodityByBaseFactory("NN_CommodityByBase");
 
@@ -133,22 +133,33 @@ namespace
         return false;
     }
 
-    wchar_t const COMMODITY_UNKNOWN_NAME[] = L"???";
-
-    wchar_t const* CommodityByBaseName(std::map<unsigned, std::wstring> const& names,
-                                       unsigned spaceObjectID)
+    // Bases that sell come first.
+    bool IsListedByBuySell(CommodityByBaseRow const& a, CommodityByBaseRow const& b)
     {
-        std::map<unsigned, std::wstring>::const_iterator found = names.find(spaceObjectID);
-        if (found == names.end())
-            return COMMODITY_UNKNOWN_NAME;
-        return found->second.c_str();
+        if (a.BaseSells != b.BaseSells)
+            return a.BaseSells;
+        return a.Price > b.Price;
     }
 
-    void SwapCommodityByBaseRows(CommodityByBaseRow& a, CommodityByBaseRow& b)
+    bool IsListedByBase(CommodityByBaseRow const& a, CommodityByBaseRow const& b)
     {
-        CommodityByBaseRow const temp = a;
-        a = b;
-        b = temp;
+        return _wcsicmp(a.BaseName.c_str(), b.BaseName.c_str()) < 0;
+    }
+
+    // The highest price comes first.
+    bool IsListedByPrice(CommodityByBaseRow const& a, CommodityByBaseRow const& b)
+    {
+        if (a.Price != b.Price)
+            return a.Price > b.Price;
+        return IsListedByBase(a, b);
+    }
+
+    bool IsListedBySystem(CommodityByBaseRow const& a, CommodityByBaseRow const& b)
+    {
+        int const order = _wcsicmp(a.SystemName.c_str(), b.SystemName.c_str());
+        if (order != 0)
+            return order < 0;
+        return IsListedByPrice(a, b);
     }
 } // namespace
 
@@ -169,8 +180,6 @@ bool IsCommodityByBaseListedName(int ids)
 void BuildCommodityByBaseRows(unsigned archID)
 {
     g_CommodityByBaseRows.clear();
-    g_CommodityByBaseBaseNames.clear();
-    g_CommodityByBaseSystemNames.clear();
     if (!s_BasePriceList)
         return;
 
@@ -189,22 +198,6 @@ void BuildCommodityByBaseRows(unsigned archID)
         visitFlags = (unsigned char)(visitFlags | base->SpaceObjectVisit);
         if ((visitFlags & VISIT_COMMODITIES) == 0)
             continue;
-
-        if (g_CommodityByBaseSystemNames.find(spaceObjectID) == g_CommodityByBaseSystemNames.end())
-        {
-            GetIDsStringWWithRawFallback((unsigned)system->GetStridName(),
-                                         g_NNTextScratchB, g_NNTextScratchCapacity);
-            g_CommodityByBaseSystemNames.insert(
-                std::pair<unsigned const, std::wstring>(spaceObjectID, g_NNTextScratchB));
-        }
-
-        if (g_CommodityByBaseBaseNames.find(spaceObjectID) == g_CommodityByBaseBaseNames.end())
-        {
-            GetIDsStringWWithRawFallback((unsigned)base->StridName,
-                                         g_NNTextScratchB, g_NNTextScratchCapacity);
-            g_CommodityByBaseBaseNames.insert(
-                std::pair<unsigned const, std::wstring>(spaceObjectID, g_NNTextScratchB));
-        }
 
         BaseData* data = BaseDataListGet()->GetBaseData(base->NicknameID);
         if (data == nullptr)
@@ -236,6 +229,12 @@ void BuildCommodityByBaseRows(unsigned archID)
         row.SpaceObjectID = spaceObjectID;
         row.Price = price;
         row.BaseSells = baseSells;
+        GetIDsStringWWithRawFallback((unsigned)system->GetStridName(), g_NNTextScratchB,
+                                     g_NNTextScratchCapacity);
+        row.SystemName = g_NNTextScratchB;
+        GetIDsStringWWithRawFallback((unsigned)base->StridName, g_NNTextScratchB,
+                                     g_NNTextScratchCapacity);
+        row.BaseName = g_NNTextScratchB;
         g_CommodityByBaseRows.push_back(row);
     }
 }
@@ -243,92 +242,16 @@ void BuildCommodityByBaseRows(unsigned archID)
 // Retail: 0x00470040
 void SortCommodityByBaseRows(CommodityByBaseColumn column)
 {
-    int const count = (int)g_CommodityByBaseRows.size();
-    int const last = count - 1;
-    if (column != COMMODITY_COLUMN_PRICE && column != COMMODITY_COLUMN_BASE && column != COMMODITY_COLUMN_SYSTEM &&
-        column != COMMODITY_COLUMN_BUY_SELL)
-        return;
-    if (last <= 0)
-        return;
-
-    bool sorted = false;
-    while (!sorted)
+    bool (*isListedBefore)(CommodityByBaseRow const&, CommodityByBaseRow const&) = nullptr;
+    switch (column)
     {
-        sorted = true;
-        for (int index = 0; index < last; ++index)
-        {
-            CommodityByBaseRow& a = g_CommodityByBaseRows[index];
-            CommodityByBaseRow& b = g_CommodityByBaseRows[index + 1];
-            bool swap = false;
-
-            if (column == COMMODITY_COLUMN_BASE)
-            {
-                wchar_t const* nameB = CommodityByBaseName(g_CommodityByBaseBaseNames, b.SpaceObjectID);
-                wchar_t const* nameA = CommodityByBaseName(g_CommodityByBaseBaseNames, a.SpaceObjectID);
-                if (_wcsicmp(nameA, nameB) > 0)
-                    swap = true;
-            }
-            else if (column == COMMODITY_COLUMN_PRICE)
-            {
-                if (a.Price > b.Price)
-                {
-                    swap = false;
-                }
-                else if (a.Price < b.Price)
-                {
-                    swap = true;
-                }
-                else
-                {
-                    wchar_t const* nameB = CommodityByBaseName(g_CommodityByBaseBaseNames, b.SpaceObjectID);
-                    wchar_t const* nameA = CommodityByBaseName(g_CommodityByBaseBaseNames, a.SpaceObjectID);
-                    if (_wcsicmp(nameA, nameB) > 0)
-                        swap = true;
-                }
-            }
-            else if (column == COMMODITY_COLUMN_SYSTEM)
-            {
-                wchar_t const* systemB = CommodityByBaseName(g_CommodityByBaseSystemNames, b.SpaceObjectID);
-                wchar_t const* systemA = CommodityByBaseName(g_CommodityByBaseSystemNames, a.SpaceObjectID);
-                int const systemOrder = _wcsicmp(systemA, systemB);
-                if (systemOrder != 0)
-                {
-                    if (systemOrder > 0)
-                        swap = true;
-                }
-                else if (a.Price > b.Price)
-                {
-                    swap = false;
-                }
-                else if (a.Price < b.Price)
-                {
-                    swap = true;
-                }
-                else
-                {
-                    wchar_t const* nameB = CommodityByBaseName(g_CommodityByBaseBaseNames, b.SpaceObjectID);
-                    wchar_t const* nameA = CommodityByBaseName(g_CommodityByBaseBaseNames, a.SpaceObjectID);
-                    if (_wcsicmp(nameA, nameB) > 0)
-                        swap = true;
-                }
-            }
-            else
-            {
-                if (a.BaseSells && !b.BaseSells)
-                    swap = false;
-                else if (!a.BaseSells && b.BaseSells)
-                    swap = true;
-                else if (a.Price < b.Price)
-                    swap = true;
-            }
-
-            if (swap)
-            {
-                SwapCommodityByBaseRows(a, b);
-                sorted = false;
-            }
-        }
+    case COMMODITY_COLUMN_PRICE: isListedBefore = IsListedByPrice; break;
+    case COMMODITY_COLUMN_BASE: isListedBefore = IsListedByBase; break;
+    case COMMODITY_COLUMN_SYSTEM: isListedBefore = IsListedBySystem; break;
+    case COMMODITY_COLUMN_BUY_SELL: isListedBefore = IsListedByBuySell; break;
+    default: return;
     }
+    std::stable_sort(g_CommodityByBaseRows.begin(), g_CommodityByBaseRows.end(), isListedBefore);
 }
 
 // Retail: 0x004704d0
@@ -347,12 +270,10 @@ void AppendCommodityTradeReport(RenderDisplayList* card, unsigned archID)
         wcscat(g_NNTextScratchB, g_NNTextScratchA);
         wcscat(g_NNTextScratchB, L" ");
 
-        wcscat(g_NNTextScratchB,
-               CommodityByBaseName(g_CommodityByBaseBaseNames, row.SpaceObjectID));
+        wcscat(g_NNTextScratchB, row.BaseName.c_str());
         wcscat(g_NNTextScratchB, L", ");
 
-        wcscat(g_NNTextScratchB,
-               CommodityByBaseName(g_CommodityByBaseSystemNames, row.SpaceObjectID));
+        wcscat(g_NNTextScratchB, row.SystemName.c_str());
 
         if (row.BaseSells)
         {
@@ -548,9 +469,9 @@ void CNNCommodityByBase::RefreshRows()
         unsigned const sellsIDs = data.BaseSells ? IDS_TABLE_YES : IDS_TABLE_NO;
         controls.BuySell->SetTextIDs(sellsIDs);
 
-        controls.Base->SetText(CommodityByBaseName(g_CommodityByBaseBaseNames, data.SpaceObjectID));
+        controls.Base->SetText(data.BaseName.c_str());
 
-        controls.System->SetText(CommodityByBaseName(g_CommodityByBaseSystemNames, data.SpaceObjectID));
+        controls.System->SetText(data.SystemName.c_str());
     }
 
     int const extra = count - VISIBLE_ROWS;

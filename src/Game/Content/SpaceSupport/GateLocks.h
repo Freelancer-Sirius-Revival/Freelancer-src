@@ -14,13 +14,13 @@ void RegisterContentGateLock(unsigned int playerID, unsigned int gateID);
 // The gates locked for this player or for every player.
 void CollectContentGateLocks(unsigned int playerID, std::vector<unsigned int>& outGates);
 // Locked for this player or for every player.
-bool IsContentGateLocked(unsigned int const* playerID, unsigned int const* gateID);
-void RegisterContentNpcGateLock(unsigned int const* gateID);
-bool IsContentNpcGateLocked(unsigned int const* gateID);
-void RemoveContentNpcGateLock(unsigned int const* gateID);
+bool IsContentGateLocked(unsigned int playerID, unsigned int gateID);
+void RegisterContentNpcGateLock(unsigned int gateID);
+bool IsContentNpcGateLocked(unsigned int gateID);
+void RemoveContentNpcGateLock(unsigned int gateID);
 // Player 0 removes all locks of the gate; gate 0 removes the player from every lock. In single
 // player the lock for every player goes too.
-void UnregisterContentGateLock(unsigned int const* playerID, unsigned int const* gateID);
+void UnregisterContentGateLock(unsigned int playerID, unsigned int gateID);
 // For an NPC ship only traffic of SpacePop, or a ship unknown in the gate's system, is locked
 // out.
 bool IsGateLockedForShip(unsigned int shipID, unsigned int gateID);

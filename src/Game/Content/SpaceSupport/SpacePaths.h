@@ -18,7 +18,7 @@ struct TradeLaneRing;
 
 // False when an obstacle lies closer to the segment than its radius, plus 600 m for a moon or
 // planet. Always true when the solar detection of SpacePop is off.
-bool __cdecl IsSegmentClear(Vector const* from, Vector const* to, CSystemInfo* system);
+bool __cdecl IsSegmentClear(Vector const& from, Vector const& to, CSystemInfo* system);
 
 // The mean centre of the obstacles within range / 2 plus their radius, and 400 m for a moon or
 // planet. False and the origin when there are none.
@@ -30,30 +30,30 @@ int const WANDER_POINT_COUNT = 16;
 
 // WANDER_POINT_COUNT points in the xz plane at random distances, 22.5 degrees apart or, with
 // [Wander] random_directions, in random directions.
-void __cdecl PickPointsAround(Vector const* center, float const* minRange, float maxRange,
+void __cdecl PickPointsAround(Vector const& center, float minRange, float maxRange,
                               Vector* outPoints);
 
 // Where a ship at position enters the lane: at the nearest ring whose plane lies between
 // position and target, else at the nearest ring. target is optional.
-void __cdecl FindEntryRing(TradeLaneRing* out, Vector const* position,
-                           std::vector<TradeLaneRing> const* rings, Vector const* target);
+void __cdecl FindEntryRing(TradeLaneRing* out, Vector const& position,
+                           std::vector<TradeLaneRing> const& rings, Vector const* target);
 
-// True when the faction of *reputation is at the base.
-bool __cdecl IsBaseOfAffiliation(int const* reputation, unsigned int const* baseID);
+// True when the faction of reputation is at the base.
+bool __cdecl IsBaseOfAffiliation(int reputation, unsigned int baseID);
 
 // An estimate of the square root, for the lengths of the paths.
 double __cdecl FastLength(double lengthSquared);
 
 // legs must be empty. A path ends with a flight to the destination. False for a direct flight
-// that is already within *range.
-bool __cdecl BuildNNPath(CSystemInfo* system, Vector const* from, Vector const* to,
-                         std::list<NNPathLeg>* legs, float const* range);
+// that is already within range.
+bool __cdecl BuildNNPath(CSystemInfo* system, Vector const& from, Vector const& to,
+                         std::list<NNPathLeg>* legs, float range);
 
 // Appends one directive for each leg of BuildNNPath; the list holds a reference to each. Lanes
-// become OBJLIST_DOCK, flights OBJLIST_GOTO_VEC with *range.
-void __cdecl BuildPathDirectives(CSystemInfo* system, Vector const* from, Vector const* to,
+// become OBJLIST_DOCK, flights OBJLIST_GOTO_VEC with range.
+void __cdecl BuildPathDirectives(CSystemInfo* system, Vector const& from, Vector const& to,
                                  std::list<CObjListDirective*>* directives,
-                                 float const* range);
+                                 float range);
 
 class CContentShipBase;
 

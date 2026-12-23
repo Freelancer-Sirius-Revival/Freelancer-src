@@ -54,8 +54,6 @@ constexpr double USED_PRICE_ROUNDING = 0.4999989867210388;
 
 constexpr int FULL_HEALTH_PERCENT = 100;
 
-extern unsigned g_NNInsufficientCargoSpaceID;
-
 // What the base pays for the items of list, with owner only for those that it owns. 0 when the
 // player is not at a base with a market. saved decides which items count as used.
 int NNLoadoutResaleValue(EquipDescList const* list, InventoryShipModel const* owner,

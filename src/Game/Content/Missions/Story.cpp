@@ -77,8 +77,7 @@ namespace
     class CStory : public IDLL, public IStoryMissionEvents
     {
     public:
-        CStory(unsigned int const* controllerID,
-               pub::Controller::CStoryCreateParms const* parms);
+        CStory(unsigned int controllerID, pub::Controller::CStoryCreateParms const* parms);
         ~CStory() override;
 
         void HandleMessage(pub::Controller::Message messageID, void const* messageParms) override;
@@ -107,9 +106,8 @@ namespace
     };
 
     // Retail: 0x06ea5e10
-    CStory::CStory(unsigned int const* controllerID,
-                   pub::Controller::CStoryCreateParms const* parms)
-        : m_ControllerID(*controllerID)
+    CStory::CStory(unsigned int controllerID, pub::Controller::CStoryCreateParms const* parms)
+        : m_ControllerID(controllerID)
     {
         for (int index = 0; index < STORY_WORTH_CHAPTER_COUNT; ++index)
             s_WorthGainByChapter[STORY_WORTH_CHAPTERS[index]] = (float)s_NextMissionWorth[index];
@@ -515,5 +513,5 @@ namespace
 IDLL* CreateStory(char const* /*Name*/, unsigned int controllerID, void const* parms)
 {
     return new (std::nothrow) CStory(
-        &controllerID, static_cast<pub::Controller::CStoryCreateParms const*>(parms));
+        controllerID, static_cast<pub::Controller::CStoryCreateParms const*>(parms));
 }

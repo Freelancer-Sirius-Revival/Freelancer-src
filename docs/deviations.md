@@ -217,6 +217,7 @@ These keys in `[Fixes]` correct bugs whose correction changes gameplay or artwor
 | `npc_attack_candidate_check` | In multiplayer, when NPCs pass over a player who already has enough attackers, the next player is not checked for the same limit. | The next player is checked too, so the attacks are spread more evenly. |
 | `turret_aim_wraparound` | A turret that turns without a limit counts as aimed at a target behind it while it is still turning. | It counts as aimed only when it points at the target. NPC turrets fire less at a player who passes behind them. |
 | `ammo_per_barrel` | A launcher with several barrels uses one round per shot. | It uses one round per projectile. |
+| `debris_type_weights` | Most pieces of an exploding ship or station are plain debris, because weights below 1 in `debris_type` count as 0. | The pieces use the listed debris: they trail smoke, stay longer and explode. |
 
 ## Windows compatibility
 

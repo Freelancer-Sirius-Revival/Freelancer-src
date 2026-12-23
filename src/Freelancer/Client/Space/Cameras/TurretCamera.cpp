@@ -130,13 +130,6 @@ namespace
             result = s_WheelZoomMaxDistance;
         return result;
     }
-
-    void StoreWorldView(CTurretCamera* cam, const Transform* view)
-    {
-        CSpaceCamera* const space = SpaceCameraOf(cam);
-        space->WorldXform.rotation = view->rotation;
-        space->WorldXform.translation = view->translation;
-    }
 } // namespace
 
 // Retail: 0x0051a210
@@ -271,8 +264,7 @@ void CTurretCamera::Attach(IObjRW* object)
     Transform view;
     TransformSetIdentity(view);
     ComputeView(&view, 0.0f);
-    SpaceCameraOf(this)->MarkViewDirty();
-    StoreWorldView(this, &view);
+    SetView(view);
 }
 
 // Retail: 0x0051a730
@@ -281,8 +273,7 @@ void CTurretCamera::Update(float deltaSeconds)
     Transform view;
     TransformSetIdentity(view);
     ComputeView(&view, deltaSeconds);
-    StoreWorldView(this, &view);
-    SpaceCameraOf(this)->MarkViewDirty();
+    SetView(view);
     CHUDCamera::Update(deltaSeconds);
 }
 

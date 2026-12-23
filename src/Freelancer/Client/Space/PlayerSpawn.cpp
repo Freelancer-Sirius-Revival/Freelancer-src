@@ -37,6 +37,7 @@
 #include <stdarg.h>
 #include <stdio.h>
 #include <string.h>
+#include <vector>
 #include <windows.h>
 
 // Helpers local to this file.
@@ -49,8 +50,7 @@ namespace
     bool s_PlayerLaunchAcknowledged = false;
 
     const int MAX_PLAYER_WAYPOINTS = 99;
-    PlayerWaypointRecord s_PlayerWaypoints[MAX_PLAYER_WAYPOINTS] = {};
-    int s_PlayerWaypointCount = 0;
+    std::vector<PlayerWaypointRecord> s_PlayerWaypoints;
     unsigned s_PlayerWaypointTailTag = 0;
 
     constexpr int BEST_PATH_REQUEST_POINTS = 2;
@@ -63,13 +63,13 @@ namespace
 // Retail: 0x004c4690
 int GetPlayerWaypointCount()
 {
-    return s_PlayerWaypointCount;
+    return (int)s_PlayerWaypoints.size();
 }
 
 // Retail: 0x004c46a0
 PlayerWaypointRecord* GetPlayerWaypoint(int index)
 {
-    if (index < 0 || index >= s_PlayerWaypointCount)
+    if (index < 0 || index >= GetPlayerWaypointCount())
         return nullptr;
     return &s_PlayerWaypoints[index];
 }
@@ -77,9 +77,9 @@ PlayerWaypointRecord* GetPlayerWaypoint(int index)
 // Retail: 0x004c46c0
 void ResetPlayerWaypoints()
 {
-    if (s_PlayerWaypointCount > 0)
+    if (!s_PlayerWaypoints.empty())
     {
-        s_PlayerWaypointCount = 0;
+        s_PlayerWaypoints.clear();
         CHUD_Waypoint::OnPlayerWaypointsCleared();
     }
 }
@@ -87,21 +87,19 @@ void ResetPlayerWaypoints()
 // Retail: 0x004c46e0
 void RemovePlayerWaypoint(int index)
 {
-    if (index < 0 || index >= s_PlayerWaypointCount)
+    if (index < 0 || index >= GetPlayerWaypointCount())
         return;
-    --s_PlayerWaypointCount;
-    for (int slot = index; slot < s_PlayerWaypointCount; ++slot)
-        s_PlayerWaypoints[slot] = s_PlayerWaypoints[slot + 1];
+    s_PlayerWaypoints.erase(s_PlayerWaypoints.begin() + index);
 }
 
 // Retail: 0x004c4750
 int GetPlayerWaypointMaxID()
 {
     int maxID = 0;
-    for (int slot = 0; slot < s_PlayerWaypointCount; ++slot)
+    for (PlayerWaypointRecord const& record : s_PlayerWaypoints)
     {
-        if (s_PlayerWaypoints[slot].AutoID > maxID)
-            maxID = s_PlayerWaypoints[slot].AutoID;
+        if (record.AutoID > maxID)
+            maxID = record.AutoID;
     }
     return maxID;
 }
@@ -168,17 +166,17 @@ void SetMissionOfferSequence(GFScriptSequence* sequence)
 // Retail: 0x004c4780
 bool AddPlayerWaypoint(Vector const& pos, unsigned systemID, unsigned objectID)
 {
-    if (s_PlayerWaypointCount >= MAX_PLAYER_WAYPOINTS)
+    if (GetPlayerWaypointCount() >= MAX_PLAYER_WAYPOINTS)
         return false;
     int const maxID = GetPlayerWaypointMaxID();
     if (maxID >= MAX_PLAYER_WAYPOINTS)
         return false;
-    PlayerWaypointRecord& record = s_PlayerWaypoints[s_PlayerWaypointCount];
+    PlayerWaypointRecord record;
     record.Pos = pos;
     record.SystemID = systemID;
     record.ObjectID = objectID;
     record.AutoID = maxID + 1;
-    ++s_PlayerWaypointCount;
+    s_PlayerWaypoints.push_back(record);
     return true;
 }
 

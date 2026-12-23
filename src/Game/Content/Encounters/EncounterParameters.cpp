@@ -100,7 +100,7 @@ bool EncounterFormation::ParseSection(INIReader* reader)
             AppendUnique(&ship.ShipClasses, CreateID(reader->GetValueString(2)));
             if (!reader->IsValueEmpty(3))
                 ship.DifficultyOffset = reader->GetValueInt(3);
-            Ships.insert(Ships.end(), 1, ship);
+            Ships.push_back(ship);
         }
         else if (reader->IsValue("ship_by_npc_arch"))
         {
@@ -108,7 +108,7 @@ bool EncounterFormation::ParseSection(INIReader* reader)
             ship.MinCount = reader->GetValueInt(0);
             ship.MaxCount = reader->GetValueInt(1);
             ship.NpcArch.ID = CreateID(reader->GetValueString(2));
-            Ships.insert(Ships.end(), 1, ship);
+            Ships.push_back(ship);
         }
         else if (reader->IsValue("make_class"))
         {
@@ -312,16 +312,15 @@ EncounterParameters::EncounterParameters()
 }
 
 // Retail: 0x06ef3830
-EncounterParameters::EncounterParameters(INIReader* reader, unsigned int const* id,
-                                           unsigned int const* systemID)
-    : m_SystemID(*systemID)
+EncounterParameters::EncounterParameters(INIReader* reader, unsigned int id, unsigned int systemID)
+    : m_SystemID(systemID)
     , m_ZoneID(0)
     , m_RerollInterval(0.0f)
     , m_LastRerollTime(NEVER_REROLLED)
     , m_Difficulty(DIFFICULTY_UNSET)
     , m_CurrentPermutation(nullptr)
 {
-    m_Nickname.ID = *id;
+    m_Nickname.ID = id;
     Load(reader);
 }
 
@@ -334,7 +333,7 @@ bool EncounterParameters::Load(INIReader* reader)
         if (reader->IsHeader("EncounterFormation"))
         {
             EncounterFormation formation(reader);
-            m_Formations.insert(m_Formations.end(), formation);
+            m_Formations.push_back(formation);
         }
         else if (reader->IsHeader("Creation"))
         {
@@ -415,12 +414,12 @@ bool EncounterParameters::Load(INIReader* reader)
             EncounterPermutationEntry entry;
             entry.FormationIndex = (int)index;
             entry.Star = false;
-            entries.insert(entries.end(), 1, entry);
+            entries.push_back(entry);
         }
         EncounterPermutation permutation;
         permutation.Entries = entries;
         permutation.Weight = 1.0f;
-        m_Permutations.insert(m_Permutations.end(), 1, permutation);
+        m_Permutations.push_back(permutation);
     }
 
     // Refresh cannot pick a permutation when the weights add up to 0.
@@ -456,7 +455,7 @@ void EncounterParameters::ParseCreation(INIReader* reader)
         EncounterPermutationEntry entry;
         entry.FormationIndex = (int)ParseNumber(text + position);
         entry.Star = false;
-        entries.insert(entries.end(), 1, entry);
+        entries.push_back(entry);
 
         // Numbers are separated by ' ' or '+'. A '*' after a number marks its entry.
         while (position < length && text[position] >= '0' && text[position] <= '9')
@@ -475,7 +474,7 @@ void EncounterParameters::ParseCreation(INIReader* reader)
             }
             entry.FormationIndex = (int)ParseNumber(text + position);
             entry.Star = false;
-            entries.insert(entries.end(), 1, entry);
+            entries.push_back(entry);
             while (position < length && text[position] >= '0' && text[position] <= '9')
                 ++position;
         }
@@ -483,7 +482,7 @@ void EncounterParameters::ParseCreation(INIReader* reader)
         EncounterPermutation permutation;
         permutation.Weight = (float)reader->GetValueInt(1);
         permutation.Entries = entries;
-        m_Permutations.insert(m_Permutations.end(), 1, permutation);
+        m_Permutations.push_back(permutation);
 
         if (!reader->IsValueEmpty(2))
             m_RerollInterval = (float)reader->GetValueInt(2);
@@ -532,7 +531,7 @@ bool EncounterParameters::BuildFormationFactions(EncounterFormation* formation)
     {
         if (ship.NpcArch.ID != 0)
         {
-            npcArchs.insert(npcArchs.end(), ship.NpcArch.ID);
+            npcArchs.push_back(ship.NpcArch.ID);
             haveNpcArch = true;
             continue;
         }
@@ -551,7 +550,7 @@ bool EncounterParameters::BuildFormationFactions(EncounterFormation* formation)
 
     if (haveNpcArch)
     {
-        GetNpcArchFactions(&npcArchs, &archFactions);
+        GetNpcArchFactions(npcArchs, &archFactions);
         if (haveClassFactions)
             allowed = IntersectIDs(classFactions, archFactions);
         else
@@ -575,7 +574,7 @@ bool EncounterParameters::BuildFormationFactions(EncounterFormation* formation)
         {
             if (faction == choice.first)
             {
-                formation->Factions.Items.insert(formation->Factions.Items.end(), 1, choice);
+                formation->Factions.Items.push_back(choice);
                 break;
             }
         }
@@ -613,7 +612,7 @@ bool EncounterParameters::PickFaction(EncounterFormation* formation)
             else
                 match = (mask & GetFactionFeelingMask(choice.first, otherFaction)) != 0;
             if (match)
-                matching.Items.insert(matching.Items.end(), choice);
+                matching.Items.push_back(choice);
         }
     }
     if (matching.Items.empty())
@@ -639,7 +638,7 @@ bool EncounterParameters::Refresh(float time)
     else
         reroll = (time - m_LastRerollTime) >= m_RerollInterval;
 
-    CSystemInfo* system = FindSystemInfo(&m_SystemID);
+    CSystemInfo* system = FindSystemInfo(m_SystemID);
 
     if (first)
     {
@@ -759,7 +758,7 @@ namespace
             for (CargoPick const& pick : cargo)
             {
                 pub::SpaceObj::CargoDesc const entry = {pick.GoodID, pick.Count};
-                block->Cargo.insert(block->Cargo.end(), 1, entry);
+                block->Cargo.push_back(entry);
             }
         }
     }
@@ -774,26 +773,23 @@ int EncounterParameters::CreateFormationShips(SpawnRequest const* request,
     SpawnFormation(request, &plan, formation, &blocks);
     if (!blocks.empty())
     {
-        CSystemInfo* system = FindSystemInfo(&m_SystemID);
+        CSystemInfo* system = FindSystemInfo(m_SystemID);
         if (plan.Kind == SPAWN_PLAN_DOCK)
         {
-            system->CreateNpcShips(&blocks, plan.DockTarget, &ships);
+            system->CreateNpcShips(blocks, plan.DockTarget, &ships);
         }
         else
         {
-            system->CreateNpcShips(&blocks, 0, &ships);
+            system->CreateNpcShips(blocks, 0, &ships);
             if (request->Arrival)
             {
                 // The docking hail stays silent for the new ships at first.
-                void* const anyPhantom = nullptr;
                 CGcsDockHailHandler* handler =
                     static_cast<CGcsDockHailHandler*>(GetGcsHandler(GCS_HANDLER_DOCK_HAIL));
                 for (CContentNpcShip* ship : ships)
                 {
-                    unsigned int const newShipID = ship->SpaceObjID;
-                    handler->SuppressHail(
-                        &newShipID, &anyPhantom,
-                        CGcsDockHailHandler::LAUNCH_HAIL_SUPPRESS_SECONDS);
+                    handler->SuppressHail(ship->SpaceObjID, nullptr,
+                                          CGcsDockHailHandler::LAUNCH_HAIL_SUPPRESS_SECONDS);
                 }
             }
         }
@@ -802,7 +798,7 @@ int EncounterParameters::CreateFormationShips(SpawnRequest const* request,
         for (CContentNpcShip* ship : ships)
         {
             unsigned int const newShipID = ship->SpaceObjID;
-            formation->CreatedObjects.insert(formation->CreatedObjects.end(), 1, newShipID);
+            formation->CreatedObjects.push_back(newShipID);
         }
     }
     return (int)blocks.size();
@@ -811,8 +807,8 @@ int EncounterParameters::CreateFormationShips(SpawnRequest const* request,
 // Entries without a star stop at the first formation that spawns ships. Entries with a star
 // ignore the density limits.
 // Retail: 0x06ef54e0
-int EncounterParameters::Spawn(SpawnRequest const* request, bool const* starred,
-                                std::list<DensityRestriction> const* restrictions)
+int EncounterParameters::Spawn(SpawnRequest const* request, bool starred,
+                               std::list<DensityRestriction> const& restrictions)
 {
     int result = 0;
     // Refresh could not pick a permutation.
@@ -832,8 +828,7 @@ int EncounterParameters::Spawn(SpawnRequest const* request, bool const* starred,
         if (pub::SinglePlayer() && standing <= REP_HOSTILE_THRESHOLD &&
             !SpacePopGetHostileClamp())
             continue;
-        unsigned int const shipID = playerShip->SpaceObjID;
-        unsigned int const flags = FindContentPlayerStateByShip(&shipID)->GetFlags();
+        unsigned int const flags = FindContentPlayerStateByShip(playerShip->SpaceObjID)->GetFlags();
         if ((flags & PLAYER_FLAG_NO_HOSTILE_ENCOUNTERS) != 0 && standing <= REP_HOSTILE_THRESHOLD)
             continue;
         if ((flags & PLAYER_FLAG_NO_FRIENDLY_ENCOUNTERS) != 0 && standing > REP_HOSTILE_THRESHOLD)
@@ -843,7 +838,7 @@ int EncounterParameters::Spawn(SpawnRequest const* request, bool const* starred,
         // only when its relief_time is over.
         if (playerShip->IsInCombat())
         {
-            SystemZone* zone = FindSystemInfo(&m_SystemID)->FindZone(m_ZoneID);
+            SystemZone* zone = FindSystemInfo(m_SystemID)->FindZone(m_ZoneID);
             if ((unsigned int)playerShip->GetHostileContactCount() >=
                 (unsigned int)zone->Population.MaxBattleSize)
                 continue;
@@ -856,7 +851,7 @@ int EncounterParameters::Spawn(SpawnRequest const* request, bool const* starred,
             float const elapsedStored = (float)elapsed;
             if (elapsed > 0.0)
             {
-                SystemZone* zone = FindSystemInfo(&m_SystemID)->FindZone(m_ZoneID);
+                SystemZone* zone = FindSystemInfo(m_SystemID)->FindZone(m_ZoneID);
                 if (elapsedStored < zone->Population.ReliefTime)
                     continue;
             }
@@ -867,7 +862,7 @@ int EncounterParameters::Spawn(SpawnRequest const* request, bool const* starred,
         }
 
         bool spawned = false;
-        if (entry.Star == *starred &&
+        if (entry.Star == starred &&
             (formation->AllowSimultaneousCreation || formation->CreatedObjects.empty()) &&
             (formation->TimesToCreate == TIMES_TO_CREATE_INFINITE || formation->TimesCreated < formation->TimesToCreate) &&
             formation->Faction != NO_AFFILIATION && !formation->Ships.empty())
@@ -879,7 +874,7 @@ int EncounterParameters::Spawn(SpawnRequest const* request, bool const* starred,
                 if (ship.NpcArch.ID == 0)
                     ship.Arch = PickFactionShipLineArch(formation->Faction, &ship, -1);
                 else
-                    ship.Arch = FindNpcShipArch(&ship.NpcArch.ID, &g_NpcShipArchs);
+                    ship.Arch = FindNpcShipArch(ship.NpcArch.ID, &g_NpcShipArchs);
                 if (ship.Arch == nullptr)
                 {
                     archs = false;
@@ -889,7 +884,7 @@ int EncounterParameters::Spawn(SpawnRequest const* request, bool const* starred,
             if (archs)
             {
                 ++formation->TimesCreated;
-                if (*starred ||
+                if (starred ||
                     CheckDensityRestrictions(&request->Placement, restrictions, formation))
                     spawned = true;
             }
@@ -898,7 +893,7 @@ int EncounterParameters::Spawn(SpawnRequest const* request, bool const* starred,
         if (spawned)
             result = CreateFormationShips(request, formation);
 
-        if (result != 0 && !*starred)
+        if (result != 0 && !starred)
             return result;
     }
     return result;
@@ -907,10 +902,10 @@ int EncounterParameters::Spawn(SpawnRequest const* request, bool const* starred,
 // A ship line counts once for each restriction, whatever its number of ships.
 // Retail: 0x06ef5a20
 bool EncounterParameters::CheckDensityRestrictions(SpaceObjPlacement const* placement,
-                                                    std::list<DensityRestriction> const* restrictions,
+                                                    std::list<DensityRestriction> const& restrictions,
                                                     EncounterFormation const* formation)
 {
-    for (DensityRestriction const& restriction : *restrictions)
+    for (DensityRestriction const& restriction : restrictions)
     {
         unsigned int const type = restriction.Type.ID;
         int count = 0;
@@ -924,12 +919,12 @@ bool EncounterParameters::CheckDensityRestrictions(SpaceObjPlacement const* plac
             if (ship.NpcArch.ID == 0)
                 continue;
             // Spawn has checked that the archetype exists.
-            NpcShipArch const* arch = FindNpcShipArch(&ship.NpcArch.ID, &g_NpcShipArchs);
+            NpcShipArch const* arch = FindNpcShipArch(ship.NpcArch.ID, &g_NpcShipArchs);
             if (Contains(arch->NpcClasses, type))
                 ++count;
         }
-        int const nearbyShips = CountNpcShipsNear(FindSystemInfo(&m_SystemID), placement,
-                                           &g_EncounterDensityRadiusSP, &g_EncounterRestrictionCone,
+        int const nearbyShips = CountNpcShipsNear(FindSystemInfo(m_SystemID), placement,
+                                           g_EncounterDensityRadiusSP, g_EncounterRestrictionCone,
                                            &type);
         if (count >= 1 && nearbyShips + count > restriction.MaxCount)
             return false;
@@ -943,7 +938,7 @@ void EncounterParameters::SpawnFormation(SpawnRequest const* request, SpawnPlan*
                                           EncounterFormation* formation,
                                           std::list<ContentNpcShipParams>* blocks)
 {
-    CSystemInfo* system = FindSystemInfo(&m_SystemID);
+    CSystemInfo* system = FindSystemInfo(m_SystemID);
     SystemZone* zone = system->FindZone(m_ZoneID);
     BuildFormationBlocks(formation, blocks, zone, request->ControllerID);
     // The first ship leads the formation and has the guide. When the first ship line gives no
@@ -957,8 +952,8 @@ void EncounterParameters::SpawnFormation(SpawnRequest const* request, SpawnPlan*
         blocks->front().InitialLifeTime = SP_ARRIVAL_LIFETIME;
 
     bool const placed = PlaceSpawnFormation(request, system, zone,
-                                             &formation->ZoneCreationDistance, formation->Arrival,
-                                             plan, &formation->Faction, blocks);
+                                             formation->ZoneCreationDistance, formation->Arrival,
+                                             plan, formation->Faction, blocks);
     if (!placed)
     {
         blocks->clear();
@@ -1007,14 +1002,14 @@ void EncounterParameters::SpawnFormation(SpawnRequest const* request, SpawnPlan*
     IDString formationID;
     formationID.Clear();
     if (!formation->FormationByClass.IsEmpty())
-        GetFactionProps(&formation->Faction)->GetFormation(&formation->FormationByClass.ID,
-                                                           &formationID.ID);
+        GetFactionProps(formation->Faction)->GetFormation(formation->FormationByClass.ID,
+                                                          &formationID.ID);
     else if (!formation->Formation.IsEmpty())
         formationID.ID = formation->Formation.ID;
     if (!formationID.IsEmpty() && blocks->size() > 1)
     {
         // An unknown formation cannot be laid out, so nothing is spawned.
-        Formation* const layout = FindFormation(&formationID.ID);
+        Formation* const layout = FindFormation(formationID.ID);
         if (layout == nullptr)
         {
             if (s_ReportedFormations.insert(formationID.ID).second)
@@ -1027,7 +1022,7 @@ void EncounterParameters::SpawnFormation(SpawnRequest const* request, SpawnPlan*
             blocks->clear();
             return;
         }
-        PlaceFormationBlocks(blocks, layout, &placement);
+        PlaceFormationBlocks(blocks, layout, placement);
     }
 
     for (ContentNpcShipParams& block : *blocks)
@@ -1076,7 +1071,7 @@ void EncounterParameters::BuildFormationBlocks(EncounterFormation const* formati
             for (unsigned int classID : line->MakeClasses)
             {
                 if (!Contains(params.ClassIDs, classID))
-                    params.ClassIDs.insert(params.ClassIDs.end(), classID);
+                    params.ClassIDs.push_back(classID);
             }
             blocks->push_back(params);
         }

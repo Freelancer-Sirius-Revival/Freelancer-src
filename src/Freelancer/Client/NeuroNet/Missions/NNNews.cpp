@@ -25,7 +25,7 @@
 #include "Interface/Win3D.h"
 #include "Interface/WinFactory.h"
 #include "Interface/Controls/WireControls.h"
-#include "NeuroNet/Chat/ChatInit.h"
+#include "NeuroNet/TextPane.h"
 #include "Interface/Controls/NNButtonControl.h"
 #include "Interface/Controls/NNStaticControl.h"
 
@@ -108,7 +108,6 @@ namespace
 CNNNews::CNNNews()
     : m_TickerScroll(0.0f)
     , m_TickerIndex(0)
-    , m_VideoTexture(nullptr)
     , m_ScrollOffset(0)
     , m_Selected(0)
     , m_Hovered(-1)
@@ -124,7 +123,6 @@ CNNNews::~CNNNews()
 {
     if (m_OpenSoundPlaying)
         StopClientSoundArch(LookupClientSoundArch(&m_OpenSound));
-    MallocStrfree(&m_VideoTexture);
     m_VideoMaterial.Release();
     m_VideoMaterial.Reset();
     DALib::g_MaterialLib->DeleteGroup(m_MaterialGroup);
@@ -415,36 +413,24 @@ void CNNNews::ShowSelected()
     m_StoryHeadline->SetText(buffer);
 
     item.Text.Sprintf(buffer, (int)(sizeof(buffer) / sizeof(buffer[0])));
+    SetPaneText(m_StoryText, buffer);
+
+    char const* const texture = item.GetLogoTexture();
+    if (m_VideoTexture != texture)
     {
-        RenderDisplayList text;
-        {
-            CStyleNode style(TEXT_STYLE_BODY);
-            RdlAppendNode(text, style.Clone());
-        }
-        AppendTextMaybeXMLRdl(buffer, (unsigned)wcslen(buffer), text, false);
-        m_StoryText->SetScrollOrigin(0, 0);
-        m_StoryText->ClearContent();
-        m_StoryText->AppendContent(text);
-
-        char const* const texture = m_News[m_Selected].GetLogoTexture();
-        if (m_VideoTexture == nullptr || strcmp(texture, m_VideoTexture) != 0)
-        {
-            MallocStrfree(&m_VideoTexture);
-            m_VideoMaterial.Release();
-            m_VideoTexture = nullptr;
-            m_VideoMaterial.Reset();
-            MallocStrcpy(&m_VideoTexture, texture);
-            if (!m_VideoMaterial.Init(VIDEO_MATERIAL_NAME))
-                g_Fdump(FDUMP_ERROR, NO_MATERIAL_IN_NEWS_VENDOR, __FILE__, __LINE__, VIDEO_MATERIAL_NAME);
-            m_VideoMaterial.Swap(m_VideoTexture, VIDEO_TEXTURE_LIBRARY);
-        }
-
-        char const* path = nullptr;
-        int ids = 0;
-        NewsIconFor(item.Icon, &path, &ids);
-        m_StoryIcon->SetMesh(path, nullptr);
-        m_StoryIcon->SetToolTipIDs(ids);
+        m_VideoTexture = texture;
+        m_VideoMaterial.Release();
+        m_VideoMaterial.Reset();
+        if (!m_VideoMaterial.Init(VIDEO_MATERIAL_NAME))
+            g_Fdump(FDUMP_ERROR, NO_MATERIAL_IN_NEWS_VENDOR, __FILE__, __LINE__, VIDEO_MATERIAL_NAME);
+        m_VideoMaterial.Swap(m_VideoTexture.c_str(), VIDEO_TEXTURE_LIBRARY);
     }
+
+    char const* path = nullptr;
+    int ids = 0;
+    NewsIconFor(item.Icon, &path, &ids);
+    m_StoryIcon->SetMesh(path, nullptr);
+    m_StoryIcon->SetToolTipIDs(ids);
 }
 
 // Retail: 0x004a5890

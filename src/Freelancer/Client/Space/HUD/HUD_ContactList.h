@@ -61,8 +61,8 @@ enum ContactFilter : int
 
 struct HUDContactEntry
 {
-    // Computes the distance and the id when obj is not null.
-    HUDContactEntry(ContactKind kind, IObjRW* obj, float distance, unsigned id, int index);
+    // obj is null for a waypoint. index is then the index of the waypoint.
+    HUDContactEntry(ContactKind kind, IObjRW* obj, int index = 0);
     HUDContactEntry(HUDContactEntry const& other);
 
     IObjRW* Object() const;

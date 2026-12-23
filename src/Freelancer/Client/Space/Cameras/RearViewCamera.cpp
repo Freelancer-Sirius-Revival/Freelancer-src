@@ -31,8 +31,6 @@ const char* RearViewCameraGetName()
 // Retail: 0x0051b0d0
 void CRearViewCamera::Update(float deltaSeconds)
 {
-    CSpaceCamera* const space = SpaceCameraOf(this);
-
     if (GameCameraWatchedShip(this) != nullptr)
     {
         IObjRW* const object = GameCameraGetTarget(this);
@@ -41,10 +39,7 @@ void CRearViewCamera::Update(float deltaSeconds)
 
         ApplyShake(&orientation);
 
-        space->WorldXform.rotation = orientation;
-        space->WorldXform.translation =
-            object->GetPosition() + RotateVector(orientation, m_ViewPosition);
-        space->MarkViewDirty();
+        SetView(orientation, object->GetPosition() + RotateVector(orientation, m_ViewPosition));
     }
 
     CHUDCamera::Update(deltaSeconds);

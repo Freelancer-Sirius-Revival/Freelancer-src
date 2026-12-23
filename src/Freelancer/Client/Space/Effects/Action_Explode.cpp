@@ -79,7 +79,7 @@ void CAction_Explode::ApplyImpulses()
 
 void CAction_Explode::ApplyImpulseToKind(ClientGameobjKind kind)
 {
-    CClientGameobj* go = ClientObjDB_GetKindHead(&kind);
+    CClientGameobj* go = ClientObjDB_GetKindHead(kind);
     while (go != nullptr)
     {
         ApplyImpulse(go);

@@ -151,7 +151,7 @@ public:
 
     // CSystemInfo::GetEncounterParameters fills the object.
     EncounterParameters();
-    EncounterParameters(INIReader* reader, unsigned int const* id, unsigned int const* systemID);
+    EncounterParameters(INIReader* reader, unsigned int id, unsigned int systemID);
 
     // True when the first formation has a ship line. Without a permutation line all formations
     // are spawned together.
@@ -169,15 +169,15 @@ public:
     // False when no faction fits.
     bool PickFaction(EncounterFormation* formation);
 
-    // Spawns the formations of the current permutation whose star is *starred, as far as the
+    // Spawns the formations of the current permutation whose star is starred, as far as the
     // player, the zone and the limits of the formation allow it. The result is the number of
     // ships of the last formation that was tried. Without a star the first formation with ships
     // ends the call.
-    int Spawn(SpawnRequest const* request, bool const* starred,
-              std::list<DensityRestriction> const* restrictions);
+    int Spawn(SpawnRequest const* request, bool starred,
+              std::list<DensityRestriction> const& restrictions);
     // False when one of the restrictions leaves no room for the formation.
     bool CheckDensityRestrictions(SpaceObjPlacement const* placement,
-                                  std::list<DensityRestriction> const* restrictions,
+                                  std::list<DensityRestriction> const& restrictions,
                                   EncounterFormation const* formation);
     // Creates and places the parameters of all ships of a formation. blocks is empty when there
     // is no place for it.

@@ -59,7 +59,7 @@ struct SpawnRequest
     SpawnRequest(bool arrival, SpawnZoneList zoneList, unsigned int controllerID,
                   CContentPlayerShip* playerShip, SpaceObjPlacement const& placement,
                   Vector const& velocity,
-                  std::vector<SpacePopExclusionSphere> const* exclusionSpheres);
+                  std::vector<SpacePopExclusionSphere> const& exclusionSpheres);
 };
 
 // NPC ships with this controller id belong to SpacePop.
@@ -81,7 +81,7 @@ bool __cdecl SpacePopGetPopulationEnabled();
 void __cdecl SpacePopSetEncounterEnabled(bool enabled);
 bool __cdecl SpacePopGetEncounterEnabled();
 void __cdecl SpacePopSetAttackClamp(bool enabled);
-bool __cdecl SpacePopPositionIsExcluded(unsigned int systemID, Vector const* position);
+bool __cdecl SpacePopPositionIsExcluded(unsigned int systemID, Vector const& position);
 // The systemID of a sphere for every system.
 constexpr unsigned int EXCLUSION_SPHERE_ALL_SYSTEMS = 0;
 void __cdecl SpacePopAddExclusionSphere(unsigned int systemID, float x, float y, float z,
@@ -106,6 +106,6 @@ void __cdecl CollectSpacePopZones(CSystemInfo* system, SpaceObjPlacement const* 
 
 // True when the position is inside (or, without inside, outside) all of the spheres, or with
 // all false at least one of them. Always true without a list.
-bool __cdecl TestExclusionSpheres(Vector const* position,
+bool __cdecl TestExclusionSpheres(Vector const& position,
                                   std::vector<SpacePopExclusionSphere> const* spheres,
-                                  bool const* all, bool const* inside);
+                                  bool all, bool inside);

@@ -192,7 +192,7 @@ void AsteroidBand::BakeLighting()
     Vector const zonePos = m_Zone->GetPos();
     CEngineLight* lightSlots[NEARBY_LIGHT_SLOTS];
     int const lightCount =
-        SpaceCollectNearbyLights(lightSlots, NEARBY_LIGHT_SLOTS, &zonePos.x, NEARBY_LIGHT_RADIUS, false);
+        CollectNearbyLights(lightSlots, NEARBY_LIGHT_SLOTS, &zonePos.x, NEARBY_LIGHT_RADIUS, false);
     if (lightCount == 0)
         return;
 

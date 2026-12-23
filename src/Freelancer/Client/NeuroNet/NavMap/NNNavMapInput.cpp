@@ -4,6 +4,7 @@
 // Retail: freelancer.exe, Client\nn\NN_NavMap.cpp, class NeuroNetNavMap.
 
 #include "NNNavMap.h"
+#include "NNNavMapInternal.h"
 #include "Resources/StringIDs.h"
 #include "NeuroNet/Chat/ChatInit.h"
 #include "NeuroNet/Missions/BestPath.h"
@@ -21,6 +22,7 @@
 #include "Common/MiscUtil.h"
 #include "NeuroNet/NNModal.h"
 #include "NeuroNet/Missions/NNStoryStar.h"
+#include "NeuroNet/TextPane.h"
 #include "Interface/Controls/TextScratch.h"
 #include "Interface/Controls/NNToolTipControl.h"
 #include "Space/PlayerBehavior.h"
@@ -39,6 +41,7 @@
 #include "Core/DeveloperSwitches.h"
 #include "Common/RenderDisplayList.h"
 
+#include <algorithm>
 #include <limits.h>
 #include <stdint.h>
 #include <string.h>
@@ -47,8 +50,6 @@
 
 namespace
 {
-    // The depth of the map in front of the camera, as in MapPointUnderCursor.
-    double const NAV_MAP_PLANE_DEPTH = -0.55;
     float const NAV_MAP_TOOL_SPACING = 0.038f;
     // The corner of the zone filters, just above the map.
     float const NAV_MAP_TOOLS_LEGEND_U = 0.81f;
@@ -123,8 +124,7 @@ void CNNNavMap::RefreshTeleportButton()
         show = false;
     if (IsPlayerDocked() || GetPlayerObjRW() == nullptr)
         show = false;
-    if (g_NavMapFilterMode == NAV_MAP_FILTER_LEGEND || g_NavMapFilterMode == NAV_MAP_FILTER_INFO_CARD ||
-        g_NavMapFilterMode == NAV_MAP_FILTER_BASE_LIST)
+    if (IsMapCovered())
         show = false;
 
     if (!show && m_TeleportArmed)
@@ -219,20 +219,14 @@ void CNNNavMap::RequestClickedPath()
 {
     unsigned const targetID = SnapToWaypointTarget();
 
-    // PlayerMapPosition uses m_SystemScale, so it is set to the scale of the player's system.
-    float const destinationScale = m_SystemScale;
-    m_SystemScale = 1.0f;
     Universe::ISystem const* const playerSystem =
         Universe::GetSystem(GetPlayerStarSystemID());
-    if (playerSystem != nullptr)
-        m_SystemScale = playerSystem->GetNavMapScale();
-    float const playerScale = m_SystemScale;
+    float const playerScale = playerSystem != nullptr ? playerSystem->GetNavMapScale() : 1.0f;
     Vector playerPos;
     float playerHeading = 0.0f;
-    PlayerMapPosition(&playerPos, &playerHeading);
-    m_SystemScale = destinationScale;
+    PlayerMapPosition(&playerPos, &playerHeading, playerScale);
 
-    Vector const to = MapToWorld(m_ClickMapPos, destinationScale);
+    Vector const to = MapToWorld(m_ClickMapPos, m_SystemScale);
     Vector const from = MapToWorld(playerPos, playerScale);
     RequestPlayerBestPath(from, to, targetID, m_CurrentSystem->GetID());
     PlayOrRewindUISoundSlot(UI_SOUND_HUD_WAYPOINT);
@@ -621,8 +615,7 @@ bool CNNNavMap::MouseEvent(Win3DMouseEvent const* event)
         return false;
     NNToolTipHideGlobal();
 
-    if (g_NavMapFilterMode == NAV_MAP_FILTER_LEGEND || g_NavMapFilterMode == NAV_MAP_FILTER_INFO_CARD ||
-        g_NavMapFilterMode == NAV_MAP_FILTER_BASE_LIST)
+    if (IsMapCovered())
         return true;
 
     int mouseX = 0;
@@ -878,10 +871,7 @@ void CNNNavMap::ShowInfoCard(int idsName, int idsInfo, unsigned char visit, unsi
         return;
 
     RenderDisplayList card;
-    {
-        CStyleNode style(TEXT_STYLE_CARD_TITLE);
-        RdlAppendNode(card, style.Clone());
-    }
+    RdlAppendStyle(card, TEXT_STYLE_CARD_TITLE);
     if (idsName != 0)
     {
         GetIDsStringWWithRawFallback((unsigned)idsName, g_NNTextScratchB,
@@ -891,10 +881,7 @@ void CNNNavMap::ShowInfoCard(int idsName, int idsInfo, unsigned char visit, unsi
         AppendTextMaybeXMLRdl(g_NNTextScratchB, (unsigned)wcslen(g_NNTextScratchB),
                               card, false);
     }
-    {
-        CStyleNode style(TEXT_STYLE_BODY);
-        RdlAppendNode(card, style.Clone());
-    }
+    RdlAppendStyle(card, TEXT_STYLE_BODY);
     g_NNTextScratchB[0] = 0;
 
     if (idsInfo != 0)
@@ -930,9 +917,7 @@ void CNNNavMap::ShowInfoCard(int idsName, int idsInfo, unsigned char visit, unsi
     m_InfoCard->ShowAndActivate();
     m_CloseInfocardButton->ShowAndActivate();
     m_CloseInfocardText->ShowAndActivate();
-    m_InfoCard->ClearContent();
-    m_InfoCard->AppendContent(card);
-    m_InfoCard->SetScrollOrigin(0, 0);
+    SetPaneContent(m_InfoCard, card);
     m_FilterModeBeforeInfoCard = g_NavMapFilterMode;
     SetFilterMode(NAV_MAP_FILTER_INFO_CARD);
     for (int index = 0; index < FACTION_LABELS; ++index)
@@ -956,17 +941,7 @@ void CNNNavMap::AskAbortMission()
                                  g_NNTextScratchA, g_NNTextScratchCapacity);
     wcsncat_s(g_NNTextScratchB, g_NNTextScratchA, _TRUNCATE);
     m_InfoText->Flags |= WIN3D_VISIBLE;
-
-    RenderDisplayList text;
-    {
-        CStyleNode style(TEXT_STYLE_BODY);
-        RdlAppendNode(text, style.Clone());
-    }
-    AppendTextMaybeXMLRdl(g_NNTextScratchB, (unsigned)wcslen(g_NNTextScratchB),
-                          text, false);
-    m_InfoText->ClearContent();
-    m_InfoText->AppendContent(text);
-    m_InfoText->SetScrollOrigin(0, 0);
+    SetPaneText(m_InfoText, g_NNTextScratchB);
 
     m_AbortYesButton->Show();
     m_AbortYesText->Show();
@@ -983,27 +958,15 @@ void CNNNavMap::ConfirmAbortMission()
     m_AbortNoText->Hide();
     g_NNTextScratchB[0] = 0;
 
-    RenderDisplayList text;
-    {
-        CStyleNode style(TEXT_STYLE_BODY);
-        RdlAppendNode(text, style.Clone());
-    }
-    AppendTextMaybeXMLRdl(g_NNTextScratchB, (unsigned)wcslen(g_NNTextScratchB),
-                          text, false);
-    m_InfoText->ClearContent();
-    m_InfoText->AppendContent(text);
-    m_InfoText->SetScrollOrigin(0, 0);
+    SetPaneText(m_InfoText, g_NNTextScratchB);
     m_InfoText->Flags &= ~WIN3D_VISIBLE;
     for (int row = 0; row < OBJECTIVE_ROWS; ++row)
         m_ObjectiveText[row]->SetText(g_NNTextScratchB);
     m_ObjectiveScroll->Disable();
 
-    // Some missions cannot be aborted.
-    BestPath const* const first = BestPathGetFirst();
-    if (first == nullptr || first->MissionType == RM_MISSION_TYPE_SCRIPTED ||
-        first->MissionType == RM_MISSION_TYPE_UNKNOWN_8)
+    if (!CanAbortMission())
         return;
-    g_Server->AbortMission(GetPlayerConnectionID(), first->MissionType);
+    g_Server->AbortMission(GetPlayerConnectionID(), BestPathGetFirst()->MissionType);
     StoryStarReset();
     if (m_Briefing)
     {
@@ -1024,11 +987,7 @@ void CNNNavMap::BuildBaseList()
         return;
     m_BaseListBuilt = true;
     m_BaseEntries.clear();
-    m_BaseNames.clear();
-    m_SystemNames.clear();
 
-    int baseIndex = 0;
-    int systemIndex = -1;
     for (Universe::ISystem* system = Universe::GetFirstSystem(); system != nullptr;
          system = Universe::GetNextSystem())
     {
@@ -1039,8 +998,7 @@ void CNNNavMap::BuildBaseList()
 
         GetIDsStringWWithRawFallback((unsigned)system->GetStridName(), g_NNTextScratchB,
                                      g_NNTextScratchCapacity);
-        m_SystemNames.push_back(std::wstring(g_NNTextScratchB));
-        ++systemIndex;
+        std::wstring const systemName = g_NNTextScratchB;
 
         Universe::SystemObject object;
         unsigned const count = (unsigned)system->GetObjectCount();
@@ -1058,14 +1016,11 @@ void CNNNavMap::BuildBaseList()
             NavMapBaseEntry entry;
             entry.SystemID = system->GetID();
             entry.Pos = object.Pos;
-            entry.BaseIndex = baseIndex;
-            entry.SystemIndex = systemIndex;
-            ++baseIndex;
-            m_BaseEntries.push_back(entry);
-
             GetIDsStringWWithRawFallback((unsigned)object.IDsName, g_NNTextScratchB,
                                          g_NNTextScratchCapacity);
-            m_BaseNames.push_back(std::wstring(g_NNTextScratchB));
+            entry.BaseName = g_NNTextScratchB;
+            entry.SystemName = systemName;
+            m_BaseEntries.push_back(entry);
         }
     }
     SortBaseList(true);
@@ -1075,42 +1030,17 @@ void CNNNavMap::BuildBaseList()
 void CNNNavMap::SortBaseList(bool byBase)
 {
     m_BaseListByBase = byBase;
-    int const last = (int)m_BaseEntries.size() - 1;
-    bool sorted = false;
-    do
-    {
-        sorted = true;
-        if (last <= 0)
-            return;
-        for (int index = 0; index < last; ++index)
-        {
-            NavMapBaseEntry& first = m_BaseEntries[index];
-            NavMapBaseEntry& second = m_BaseEntries[index + 1];
-            int order = 0;
-            if (byBase)
-            {
-                order = _wcsicmp(m_BaseNames[first.BaseIndex].c_str(),
-                                 m_BaseNames[second.BaseIndex].c_str());
-            }
-            else
-            {
-                order = _wcsicmp(m_SystemNames[first.SystemIndex].c_str(),
-                                 m_SystemNames[second.SystemIndex].c_str());
-                if (order == 0)
-                {
-                    order = _wcsicmp(m_BaseNames[first.BaseIndex].c_str(),
-                                     m_BaseNames[second.BaseIndex].c_str());
-                }
-            }
-            if (order <= 0)
-                continue;
-
-            NavMapBaseEntry const swap = first;
-            first = second;
-            second = swap;
-            sorted = false;
-        }
-    } while (!sorted);
+    std::stable_sort(m_BaseEntries.begin(), m_BaseEntries.end(),
+                     [byBase](NavMapBaseEntry const& a, NavMapBaseEntry const& b)
+                     {
+                         if (!byBase)
+                         {
+                             int const order = _wcsicmp(a.SystemName.c_str(), b.SystemName.c_str());
+                             if (order != 0)
+                                 return order < 0;
+                         }
+                         return _wcsicmp(a.BaseName.c_str(), b.BaseName.c_str()) < 0;
+                     });
 }
 
 // Retail: 0x004a2930
@@ -1131,8 +1061,8 @@ void CNNNavMap::RefreshBaseList()
         baseText->ShowAndActivate();
         systemText->ShowAndActivate();
         NavMapBaseEntry const* const entry = m_BaseEntries.data() + index;
-        baseText->SetText(m_BaseNames[entry->BaseIndex].c_str());
-        systemText->SetText(m_SystemNames[entry->SystemIndex].c_str());
+        baseText->SetText(entry->BaseName.c_str());
+        systemText->SetText(entry->SystemName.c_str());
     }
 
     // The scroll range is two larger than the number of hidden rows.

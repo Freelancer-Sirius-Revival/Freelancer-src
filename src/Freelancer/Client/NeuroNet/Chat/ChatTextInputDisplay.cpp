@@ -14,6 +14,7 @@
 #include "Interface/Win3D.h"
 #include "Common/MiscUtil.h"
 #include "NeuroNet/NNGroupControl.h"
+#include "NeuroNet/TextPane.h"
 #include "Space/PlayerSpawn.h"
 #include "Interface/Win3DRenderables.h"
 #include "Interface/WinFactory.h"
@@ -333,10 +334,7 @@ void CChatTextInputDisplay::SetTarget(ChatID const& id)
     m_Target = id;
 
     RdlClear(m_Prefix);
-    {
-        CStyleNode const node(style);
-        RdlAppendClone(m_Prefix, node);
-    }
+    RdlAppendStyle(m_Prefix, style);
     {
         CTextNode const node(text, -1);
         RdlAppendClone(m_Prefix, node);
@@ -351,10 +349,7 @@ void CChatTextInputDisplay::SetTarget(ChatID const& id)
     }
 
     RdlClear(m_FixedStyle);
-    {
-        CStyleNode const node(style);
-        RdlAppendClone(m_FixedStyle, node);
-    }
+    RdlAppendStyle(m_FixedStyle, style);
 }
 
 // The order is that of ChatChannelTable::NameMap. The player is skipped.
@@ -370,7 +365,7 @@ void CChatTextInputDisplay::NextTarget()
         result = CHAT_ID_SYSTEM;
         for (auto& [key, name] : m_Table->Names)
         {
-            if (((key >> 16) & 0xff) != 0)
+            if (ChatIsChannel(key))
                 continue;
             if (key == own.ID)
                 continue;
@@ -430,7 +425,7 @@ void CChatTextInputDisplay::PrevTarget()
         {
             --it;
             unsigned const key = it->first;
-            if (((key >> 16) & 0xff) != 0)
+            if (ChatIsChannel(key))
                 break;
             if (key != own.ID)
             {
@@ -450,7 +445,7 @@ void CChatTextInputDisplay::PrevTarget()
             {
                 --it;
                 unsigned const key = it->first;
-                if (((key >> 16) & 0xff) != 0)
+                if (ChatIsChannel(key))
                     break;
                 if (key != own.ID)
                 {
@@ -475,15 +470,7 @@ void CChatTextInputDisplay::Update()
     {
         if (current->Names.find(m_Target.ID) == current->Names.end())
         {
-            ChatID const fallback = CHAT_ID_SYSTEM;
-            g_ChatInputTarget = fallback;
-            CWin3D* const found = Win3DFindByName("CTID");
-            if (found != nullptr)
-            {
-                CChatTextInputDisplay* const input = static_cast<CChatTextInputDisplay*>(found);
-                input->SetTarget(fallback);
-                input->RebuildDisplay();
-            }
+            ChatSetInputTarget(CHAT_ID_SYSTEM);
             RebuildDisplay();
         }
         m_TableGeneration = m_Table->Generation;

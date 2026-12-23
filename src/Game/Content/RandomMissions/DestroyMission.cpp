@@ -66,12 +66,11 @@ namespace
 
 // The mission data must have an offer.
 // Retail: 0x06eef3d0
-CDestroyMission::CDestroyMission(unsigned int const* controllerID, CRandomMissionData* data)
+CDestroyMission::CDestroyMission(unsigned int controllerID, CRandomMissionData* data)
     : CRandomMissionObject(controllerID, data)
-    , m_MissionData(data)
 {
-    m_DestSystem = FindSystemInfo(&m_MissionData->DestSys);
-    MissionType = m_MissionData->Offers.front()->Type;
+    m_DestSystem = FindSystemInfo(m_Data->DestSys);
+    MissionType = m_Data->Offers.front()->Type;
     CSMEventData const enter(SMET_ENTER);
     CStateMachineGroup::Process(&enter);
 }
@@ -100,7 +99,7 @@ int CDestroyMission::GetTargetSystemID()
 // Retail: 0x06eef730
 int CDestroyMission::GetJumpPreference()
 {
-    return m_MissionData->JumpPref;
+    return m_Data->JumpPref;
 }
 
 // Retail: 0x06ea1480
@@ -125,7 +124,7 @@ void CDestroyMission::EndMission()
 // Retail: 0x06ef0460
 void CDestroyMission::OnMissionSucceed()
 {
-    Reward = (unsigned int)m_MissionData->Reward;
+    Reward = (unsigned int)m_Data->Reward;
     CRandomMissionObject::OnMissionSucceed();
 }
 
@@ -180,7 +179,7 @@ unsigned int CDestroyMission::GetReasonIDs(RmFailReason reason)
 // Retail: 0x06ef0100
 void CDestroyMission::CreateRuntimeMachines()
 {
-    for (CRmOffer* offer : m_MissionData->Offers)
+    for (CRmOffer* offer : m_Data->Offers)
     {
         CRmRuntimeMachine* machine = nullptr;
         offer->Mission = this;
@@ -199,7 +198,6 @@ bool CDestroyMission::OnStateEvent(CSMEventData const* event, int const& state)
 {
     // How long the title shows before the machines are created.
     constexpr float BRIEF_SECONDS = 1.1f;
-    constexpr float MACHINE_START_DELAY = 0.01f;
 
     if (state < 0)
     {
@@ -246,7 +244,7 @@ bool CDestroyMission::OnStateEvent(CSMEventData const* event, int const& state)
                         FILE* file = save->File;
                         fprintf(file, "[RandomMission]\n");
                         fprintf(file, "type = %s\n", "DestroyMission");
-                        m_MissionData->Save(file);
+                        m_Data->Save(file);
                     }
                 }
                 CRandomMissionObject::OnStateEvent(event, DM_ANY_STATE);
@@ -283,8 +281,8 @@ bool CDestroyMission::OnStateEvent(CSMEventData const* event, int const& state)
             MissionTitle = FmtStr();
             MissionOffer.Destroy();
             MissionOffer = FmtStr();
-            MissionTitle.BeginMadLib(IDS_MISSION_TYPE_KILL_SHIPS + m_MissionData->Offers.front()->Type);
-            MissionOffer = m_MissionData->Description;
+            MissionTitle.BeginMadLib(IDS_MISSION_TYPE_KILL_SHIPS + m_Data->Offers.front()->Type);
+            MissionOffer = m_Data->Description;
             CStateMachineMessage timeout(SMM_TIMEOUT);
             SendDelayedMessageToMe(&timeout, BRIEF_SECONDS, SMMS_SELF, 0);
             return true;
@@ -305,11 +303,7 @@ bool CDestroyMission::OnStateEvent(CSMEventData const* event, int const& state)
         if (m_PendingMachines.empty())
             return true;
 
-        unsigned int const id = m_PendingMachines[0];
-        AppendUnique(&m_StartingMachines, id);
-        DmEraseFirst(&m_PendingMachines, id);
-        CStateMachineMessage start(RM_MSG_START_MACHINE);
-        SendDelayedMessage(&start, MACHINE_START_DELAY, id);
+        StartNextMachine();
         return true;
     }
 
@@ -353,17 +347,24 @@ bool CDestroyMission::OnStateEvent(CSMEventData const* event, int const& state)
         SetState(DM_STATE_SUCCEEDED);
         return true;
     }
+    StartNextMachine();
+    return true;
+}
+
+void CDestroyMission::StartNextMachine()
+{
+    // Seconds.
+    constexpr float MACHINE_START_DELAY = 0.01f;
     unsigned int const id = m_PendingMachines[0];
     AppendUnique(&m_StartingMachines, id);
     DmEraseFirst(&m_PendingMachines, id);
     CStateMachineMessage start(RM_MSG_START_MACHINE);
     SendDelayedMessage(&start, MACHINE_START_DELAY, id);
-    return true;
 }
 
 IDLL* CreateDestroyMission(char const* /*Name*/, unsigned int controllerID, void const* parms)
 {
     pub::Controller::CCreateParms* base =
         const_cast<pub::Controller::CCreateParms*>(static_cast<pub::Controller::CCreateParms const*>(parms));
-    return new (std::nothrow) CDestroyMission(&controllerID, static_cast<CRandomMissionData*>(base));
+    return new (std::nothrow) CDestroyMission(controllerID, static_cast<CRandomMissionData*>(base));
 }

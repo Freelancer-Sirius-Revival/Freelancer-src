@@ -48,18 +48,17 @@ void GetRelativeSpawnPosition(Transform const& anchor, float heading, float rang
 }
 
 // Retail: 0x06f243d0
-void __cdecl PlaceFacingAnchor(Transform const* anchor, float const* heading, float const* range,
-                               Transform* out)
+void __cdecl PlaceFacingAnchor(Transform const& anchor, float heading, float range, Transform* out)
 {
     Vector position;
-    GetRelativeSpawnPosition(*anchor, *heading, *range, position);
+    GetRelativeSpawnPosition(anchor, heading, range, position);
     out->translation = position;
 
     // The order of the terms in each sum decides the last bit of the orientation of a created
     // object.
-    float forwardX = (float)((double)out->translation.x - anchor->translation.x);
-    float forwardY = (float)((double)out->translation.y - anchor->translation.y);
-    float forwardZ = (float)((double)out->translation.z - anchor->translation.z);
+    float forwardX = (float)((double)out->translation.x - anchor.translation.x);
+    float forwardY = (float)((double)out->translation.y - anchor.translation.y);
+    float forwardZ = (float)((double)out->translation.z - anchor.translation.z);
     double inverse = 1.0 / std::sqrt(((double)forwardY * forwardY +
                                       (double)forwardZ * forwardZ) +
                                      (double)forwardX * forwardX);

@@ -81,7 +81,7 @@ struct CFactionProps : public CCommReferrable
     std::vector<unsigned int> Voices;
     int McCostume;
 
-    bool GetFormation(unsigned int const* key, unsigned int* out) const;
+    bool GetFormation(unsigned int key, unsigned int* out) const;
 
     // Draws a costume of this gender. False when there is none.
     bool PickSpaceCostume(int gender, Costume* out) const;
@@ -150,7 +150,7 @@ struct FactionNames
     int GetLargeShipDesig() const;
     unsigned int GetShortGroupName() const;
     unsigned int GetNameID(int index) const;
-    unsigned int GetRankDesig(int const* level) const;
+    unsigned int GetRankDesig(int level) const;
 
     // outFirst or outLast can be null; 1 then stands for that name. False, with a random name,
     // when all are in use. With reserve the name counts as used until it is released.
@@ -239,9 +239,9 @@ void __cdecl UnloadFactionProps();
 
 void __cdecl UnloadFactionEmpathy();
 
-CFactionProps* __cdecl GetFactionProps(unsigned int const* group);
+CFactionProps* __cdecl GetFactionProps(unsigned int group);
 
-FactionNames* __cdecl GetFactionNames(unsigned int const* group);
+FactionNames* __cdecl GetFactionNames(unsigned int group);
 
 // Releases the name for which the timer was set.
 void __cdecl HandleFactionNameTimer(pub::Controller::TimerExpired const* timer);

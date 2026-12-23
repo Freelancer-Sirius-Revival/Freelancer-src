@@ -156,7 +156,7 @@ void __cdecl HandleDamageReputation(ObjectDamagedMessage const* damageMessage)
     if (cause != DamageCause::MINE && !provokingCause)
         return;
 
-    if (FindContentPlayerStateByShip(&event.InflictorID) == nullptr)
+    if (FindContentPlayerStateByShip(event.InflictorID) == nullptr)
         return;
     if (event.InflictorID == event.ObjID)
         return;
@@ -207,7 +207,7 @@ void __cdecl HandleDamageReputation(ObjectDamagedMessage const* damageMessage)
 
     double now = 0.0;
     pub::GetRwTime(now);
-    CSystemInfo* system = FindSystemInfo(&event.SystemID);
+    CSystemInfo* system = FindSystemInfo(event.SystemID);
     CContentSpaceObj* attackerShip = system->FindShipOrSolar(event.InflictorID);
     if (attackerShip == nullptr)
         return;
@@ -290,7 +290,7 @@ void __cdecl OnDamageReputation(ObjectDamagedMessage const* event)
 }
 
 // Retail: 0x06f704a0
-void __cdecl ApplyKillReputation(CContentSpaceObj const* ship, unsigned int const* killerID)
+void __cdecl ApplyKillReputation(CContentSpaceObj const* ship, unsigned int killerID)
 {
     if (g_SpacePopAttackClamp == 1)
         return;

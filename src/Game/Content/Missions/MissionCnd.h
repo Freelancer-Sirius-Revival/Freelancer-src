@@ -674,7 +674,7 @@ private:
 };
 
 // -1 when one of the objects has no location.
-double __cdecl GetObjectDistanceSq(unsigned int const* idA, unsigned int const* idB);
+double __cdecl GetObjectDistanceSq(unsigned int idA, unsigned int idB);
 
 // Cnd_Timer: message HEARTBEAT. m_RunOnBase also counts the time while the player is docked.
 class CCndTimer : public CCnd

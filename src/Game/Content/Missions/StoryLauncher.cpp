@@ -18,7 +18,7 @@ namespace
     class CStoryLauncher : public IDLL
     {
     public:
-        explicit CStoryLauncher(unsigned int const* controllerID);
+        explicit CStoryLauncher(unsigned int controllerID);
         ~CStoryLauncher() override;
 
         void HandleMessage(pub::Controller::Message messageID, void const* messageParms) override;
@@ -30,8 +30,8 @@ namespace
     // Fills g_SpecificNpcs from missions\specific_npc.ini. Of two NPCs with one nickname the
     // first is kept.
     // Retail: 0x06ea6ff0
-    CStoryLauncher::CStoryLauncher(unsigned int const* controllerID)
-        : m_ControllerID(*controllerID)
+    CStoryLauncher::CStoryLauncher(unsigned int controllerID)
+        : m_ControllerID(controllerID)
     {
         pub::Controller::SetHeartbeatInterval(m_ControllerID, pub::Controller::HEARTBEAT_OFF);
         INIReader reader;
@@ -70,5 +70,5 @@ namespace
 
 IDLL* CreateStoryLauncher(char const* /*Name*/, unsigned int controllerID, void const* /*Parms*/)
 {
-    return new (std::nothrow) CStoryLauncher(&controllerID);
+    return new (std::nothrow) CStoryLauncher(controllerID);
 }

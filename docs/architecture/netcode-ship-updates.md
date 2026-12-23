@@ -164,7 +164,7 @@ A due update waits until 40 ms have passed since the last update, or 750 ms in a
 
 :::excerpt PaceShipUpdate
 from: bool const turned
-to: return block->SendPending \|\| due;
+to: return block.SendPending \|\| due;
 caption: The four update conditions and the minimum interval
 :::
 

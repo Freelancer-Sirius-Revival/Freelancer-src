@@ -4,7 +4,8 @@
 // Retail: freelancer.exe, Client\nn\NN_NavMap.cpp, class NeuroNetNavMap.
 
 #include "NNNavMap.h"
-#include "NeuroNet/Chat/ChatInit.h"
+#include "NNNavMapInternal.h"
+#include "NeuroNet/TextPane.h"
 #include "NeuroNet/Missions/BestPath.h"
 #include "Core/Player.h"
 #include "Space/HUD/HUDTarget.h"
@@ -167,13 +168,9 @@ Universe::ISystem const* CNNNavMap::BestPathWaypointSystem(int index)
             for (Universe::ISystem* system = Universe::GetFirstSystem(); system != nullptr;
                  system = Universe::GetNextSystem())
             {
-                Universe::SystemObject object;
-                unsigned const count = (unsigned)system->GetObjectCount();
-                for (unsigned objectIndex = 0; objectIndex < count; ++objectIndex)
-                {
-                    if (system->GetSystemObject(objectIndex, &object) && object.DockWith == baseID)
-                        return system;
-                }
+                Vector position;
+                if (NavMapFindDockingObject(*system, baseID, &position))
+                    return system;
             }
         }
         else if (tag == FmtStr::TAG_NAV_MARKER)
@@ -189,6 +186,13 @@ Universe::ISystem const* CNNNavMap::BestPathWaypointSystem(int index)
     return nullptr;
 }
 
+bool CNNNavMap::CanAbortMission()
+{
+    BestPath const* const first = BestPathGetFirst();
+    return first != nullptr && first->MissionType != RM_MISSION_TYPE_SCRIPTED &&
+           first->MissionType != RM_MISSION_TYPE_UNKNOWN_8;
+}
+
 // Retail: 0x0049a580
 void CNNNavMap::RefreshMissionInfo()
 {
@@ -200,17 +204,7 @@ void CNNNavMap::RefreshMissionInfo()
         wcscpy(g_NNTextScratchB, L" ");
         m_InfoTitle->SetText(g_NNTextScratchB);
         m_InfoText->Flags &= ~WIN3D_VISIBLE;
-
-        RenderDisplayList text;
-        {
-            CStyleNode style(TEXT_STYLE_BODY);
-            RdlAppendNode(text, style.Clone());
-        }
-        AppendTextMaybeXMLRdl(g_NNTextScratchB,
-                              (unsigned)wcslen(g_NNTextScratchB), text, false);
-        m_InfoText->ClearContent();
-        m_InfoText->AppendContent(text);
-        m_InfoText->SetScrollOrigin(0, 0);
+        SetPaneText(m_InfoText, g_NNTextScratchB);
         return;
     }
 
@@ -218,23 +212,9 @@ void CNNNavMap::RefreshMissionInfo()
     m_InfoTitle->SetText(g_NNTextScratchB);
     path->Text.Sprintf(g_NNTextScratchB, g_NNTextScratchCapacity);
     m_InfoText->Flags |= WIN3D_VISIBLE;
+    SetPaneText(m_InfoText, g_NNTextScratchB);
 
-    {
-        RenderDisplayList text;
-        {
-            CStyleNode style(TEXT_STYLE_BODY);
-            RdlAppendNode(text, style.Clone());
-        }
-        AppendTextMaybeXMLRdl(g_NNTextScratchB,
-                              (unsigned)wcslen(g_NNTextScratchB), text, false);
-        m_InfoText->ClearContent();
-        m_InfoText->AppendContent(text);
-        m_InfoText->SetScrollOrigin(0, 0);
-    }
-
-    BestPath const* const first = BestPathGetFirst();
-    bool const canAbort = first != nullptr && first->MissionType != RM_MISSION_TYPE_SCRIPTED &&
-                          first->MissionType != RM_MISSION_TYPE_UNKNOWN_8;
+    bool const canAbort = CanAbortMission();
     m_AbortMissionButton->SetVisible(canAbort);
     m_AbortMissionText->SetVisible(canAbort);
 }
@@ -349,6 +329,12 @@ void CNNNavMap::RefreshObjectives()
     HideObjectiveRows(row);
 
     UpdateObjectiveScroll(listed);
+}
+
+bool CNNNavMap::IsMapCovered()
+{
+    return g_NavMapFilterMode == NAV_MAP_FILTER_LEGEND || g_NavMapFilterMode == NAV_MAP_FILTER_INFO_CARD ||
+           g_NavMapFilterMode == NAV_MAP_FILTER_BASE_LIST;
 }
 
 // Retail: 0x004a0220

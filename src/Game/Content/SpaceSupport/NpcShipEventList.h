@@ -53,11 +53,11 @@ public:
     // Repeats the event in 30 s, in place of the ship's timer.
     void QueueLeadEvent(CContentNpcShip* ship, unsigned int objectID,
                         pub::AI::CContentCallback::LeadProgressType progress,
-                        float value, Vector const* position);
+                        float value, Vector const& position);
     // Repeats the event in 30 s, in place of the ship's timer.
     void QueueTetherEvent(CContentNpcShip* ship, unsigned int objectID,
                           pub::AI::CContentCallback::TetherStatusType status,
-                          Vector const* position);
+                          Vector const& position);
 
     pub::AI::CContentCallback::LeadProgressType GetLastLeadProgress() const
     {

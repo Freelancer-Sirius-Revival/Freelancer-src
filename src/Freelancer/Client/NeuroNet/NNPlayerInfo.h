@@ -83,7 +83,6 @@ private:
     CWinControl* m_CloseInfocardButton;
     CWinControl* m_CloseInfocardText;
     std::vector<NNPlayerInfoFaction> m_Factions;
-    int m_FactionCount;
     int m_FirstRow;                            // the value of m_Scroll
     float m_StatsRequestTimer;
 

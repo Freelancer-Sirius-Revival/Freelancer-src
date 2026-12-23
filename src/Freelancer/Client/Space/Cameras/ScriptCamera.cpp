@@ -333,21 +333,11 @@ void CScriptCamera::Update(float deltaSeconds)
     const int deltaMs = (int)(deltaSeconds * SECONDS_TO_MILLISECONDS);
     m_Script->TickPlayback(deltaMs);
 
-    Vector localPosition;
-    Matrix localOrientation;
-    m_CameraTransform.GetPosition(&localPosition);
-    m_CameraTransform.GetOrientation(&localOrientation);
-
     // The script works relative to the starting transform.
     Transform local;
-    local.rotation = localOrientation;
-    local.translation = localPosition;
-    Transform const world = MultiplyTransforms(m_StartTransform, local);
-
-    CSpaceCamera* const base = this;
-    base->WorldXform.rotation = world.rotation;
-    base->WorldXform.translation = world.translation;
-    base->MarkViewDirty();
+    m_CameraTransform.GetPosition(&local.translation);
+    m_CameraTransform.GetOrientation(&local.rotation);
+    SetView(MultiplyTransforms(m_StartTransform, local));
 }
 
 // Retail: 0x0051e070

@@ -18,6 +18,7 @@
 #include "Interface/Controls/RichDisplay.h"
 #include "Interface/WinFactory.h"
 #include "Interface/Controls/WireControls.h"
+#include "NeuroNet/TextPane.h"
 
 #include "Common/Object.h"
 #include "Common/IObjInspectImpl.h"
@@ -58,10 +59,7 @@ namespace
                        wchar_t const* debugText)
     {
         if (style != 0)
-        {
-            CStyleNode styleCell(style);
-            RdlAppendNode(text, styleCell.Clone());
-        }
+            RdlAppendStyle(text, style);
         LoadIDsTextIntoRdl(ids, text, debugText);
     }
 
@@ -370,15 +368,7 @@ intptr_t CNNGroupControl::SetProperty(int msg, uintptr_t control, uintptr_t extr
             return 0;
         if (m_ShownShipID == 0)
         {
-            IChatServer* const chatServer = g_ChatServer;
-            if (chatServer != nullptr)
-            {
-                NNGroupWireMessage message;
-                message.Opcode = BaseGroupMessage::JOIN;
-                message.Payload = m_ShownFrom.GetPlayerID();
-                chatServer->SubmitChat(ChatIDForPlayer(GetPlayerConnectionID()),
-                                       sizeof(message), &message, CHAT_ID_GROUP_INVITE, NO_CHAT_SYSTEM_ID);
-            }
+            NNGroupSendWireMessage(BaseGroupMessage::JOIN, m_ShownFrom);
         }
         else
         {
@@ -495,7 +485,7 @@ void CNNGroupControl::RefreshRequestDisplay()
             m_RequestDisplay->AppendNode(para);
             CJustifyNode justify(TEXT_JUSTIFY_CENTER);
             m_RequestDisplay->AppendNode(justify);
-            CStyleNode style(0xd5ec);
+            CStyleNode style(TEXT_STYLE_PLAYER_NAME);
             m_RequestDisplay->AppendNode(style);
         }
 
@@ -556,8 +546,7 @@ void CNNGroupControl::AddTradeRequest(unsigned shipID)
         DiscardEntry(entry);
         return;
     }
-    CStyleNode style(TEXT_STYLE_NOTICE);
-    RdlAppendNode(entry->Body, style.Clone());
+    RdlAppendStyle(entry->Body, TEXT_STYLE_NOTICE);
     AppendPrefixAndName(entry, m_Texts[NN_GROUP_TEXT_TRADE_FROM], name);
     ChatCommitEntries();
 }
@@ -631,8 +620,7 @@ void CNNGroupControl::HandleInviteMessage(void const* buffer, unsigned sizeBytes
         RenderDisplayList const* const name = FindChatNameForWord(payload);
         if (name == nullptr)
             break;
-        CStyleNode style(TEXT_STYLE_NOTICE);
-        RdlAppendNode(entry->Body, style.Clone());
+        RdlAppendStyle(entry->Body, TEXT_STYLE_NOTICE);
         AppendPrefixAndName(entry, m_Texts[NN_GROUP_TEXT_INVITE_FROM], name);
         ChatCommitEntries();
         return;

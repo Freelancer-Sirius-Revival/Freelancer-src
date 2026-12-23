@@ -481,8 +481,7 @@ void CNNNavMap::Draw()
     Win3DSetViewportRect(left, surfaceHeight - top - height, width, height, __FILE__, __LINE__);
     Win3DApplyCamera(AsCamera(&m_Camera));
 
-    NavMapFilterMode const filterMode = g_NavMapFilterMode;
-    if (filterMode != NAV_MAP_FILTER_INFO_CARD && filterMode != NAV_MAP_FILTER_BASE_LIST && filterMode != NAV_MAP_FILTER_LEGEND)
+    if (!IsMapCovered())
     {
         if (m_ViewMode == NAV_MAP_VIEW_UNIVERSE)
             DrawHolder(&m_PrettyMapMesh, &m_Camera, NAV_MAP_MESH_DRAW_FLAGS);
@@ -556,13 +555,12 @@ void CNNNavMap::Draw()
     if (g_NavMapFilterMode == NAV_MAP_FILTER_BASE_LIST)
         DrawBaseList();
 
-    NavMapFilterMode const modeNow = g_NavMapFilterMode;
-    if (modeNow == NAV_MAP_FILTER_LEGEND)
+    if (g_NavMapFilterMode == NAV_MAP_FILTER_LEGEND)
     {
         for (int index = 0; index < LEGEND_LABELS; ++index)
             m_LegendLabels[index]->Draw();
     }
-    else if (modeNow != NAV_MAP_FILTER_INFO_CARD && modeNow != NAV_MAP_FILTER_BASE_LIST && m_SystemNameText != nullptr && m_SystemNameText->HasFlag(WIN3D_VISIBLE))
+    else if (!IsMapCovered() && m_SystemNameText != nullptr && m_SystemNameText->HasFlag(WIN3D_VISIBLE))
     {
         m_SystemNameText->Draw();
     }
@@ -594,6 +592,32 @@ void CNNNavMap::DrawJumpLinks()
     Win3DEnd();
 }
 
+namespace
+{
+    bool IsShownItem(NavMapItem const* item)
+    {
+        return item != nullptr && item->Shown;
+    }
+
+    void DrawRouteLeg(NavMapItem const* from, NavMapItem const* to, float width)
+    {
+        ColorRGBA8 edge = g_NNPaletteViolet;
+        edge.a = 0;
+        NavMapDrawTexturedBand(*from->Mesh.GetPosition(), *to->Mesh.GetPosition(), g_NNPaletteViolet,
+                               edge, width);
+    }
+
+    // The legs between the stops. A leg to or from a hidden stop is left out.
+    void DrawRouteLegs(NavMapItem* const* stops, int count, float width)
+    {
+        for (int index = 1; index < count; ++index)
+        {
+            if (IsShownItem(stops[index - 1]) && IsShownItem(stops[index]))
+                DrawRouteLeg(stops[index - 1], stops[index], width);
+        }
+    }
+} // namespace
+
 // The leg from the player to the first waypoint is only drawn in the player's system.
 // Retail: 0x0049fe70
 void CNNNavMap::DrawRouteLines()
@@ -607,67 +631,17 @@ void CNNNavMap::DrawRouteLines()
     Win3DColor3Ub(0xff, 0xff, 0xff);
     Win3DBegin(WIN3D_TRIANGLES);
 
-    ColorRGBA8 edge;
+    int const waypointCount = GetPlayerWaypointCount();
+    if (waypointCount > 0 && IsShownItem(m_WaypointItems[0]) &&
+        m_CurrentSystem->GetID() == GetPlayerStarSystemID())
+        DrawRouteLeg(m_PlayerItem, m_WaypointItems[0], NAV_MAP_ROUTE_WIDTH);
+    DrawRouteLegs(m_WaypointItems, waypointCount, NAV_MAP_ROUTE_WIDTH);
 
-    int const waypointLast = GetPlayerWaypointCount() - 1;
-    for (int index = -1; index < waypointLast; ++index)
-    {
-        NavMapItem* from = nullptr;
-        NavMapItem* to = nullptr;
-        if (index == -1)
-        {
-            if (m_WaypointItems[0] == nullptr || !m_WaypointItems[0]->Shown)
-                continue;
-            unsigned const systemID = m_CurrentSystem->GetID();
-            if (GetPlayerStarSystemID() != systemID)
-                continue;
-            from = m_PlayerItem;
-            to = m_WaypointItems[0];
-        }
-        else
-        {
-            from = m_WaypointItems[index];
-            if (from == nullptr)
-                continue;
-            to = m_WaypointItems[index + 1];
-            if (to == nullptr || !from->Shown || !to->Shown)
-                continue;
-        }
-        Vector fromPos = *from->Mesh.GetPosition();
-        Vector toPos = *to->Mesh.GetPosition();
-        edge = g_NNPaletteViolet;
-        edge.a = 0;
-        NavMapDrawTexturedBand(fromPos, toPos, g_NNPaletteViolet, edge, NAV_MAP_ROUTE_WIDTH);
-    }
-
-    // The best path. Its first leg has no test of the system.
-    int const bestPathLast = BestPathGetWaypointCount() - 1;
-    for (int index = -1; index < bestPathLast; ++index)
-    {
-        NavMapItem* from = nullptr;
-        NavMapItem* to = nullptr;
-        if (index == -1)
-        {
-            if (m_BestPathItems[0] == nullptr || !m_BestPathItems[0]->Shown)
-                continue;
-            from = m_PlayerItem;
-            to = m_BestPathItems[0];
-        }
-        else
-        {
-            from = m_BestPathItems[index];
-            if (from == nullptr)
-                continue;
-            to = m_BestPathItems[index + 1];
-            if (to == nullptr || !from->Shown || !to->Shown)
-                continue;
-        }
-        Vector fromPos = *from->Mesh.GetPosition();
-        Vector toPos = *to->Mesh.GetPosition();
-        edge = g_NNPaletteViolet;
-        edge.a = 0;
-        NavMapDrawTexturedBand(fromPos, toPos, g_NNPaletteViolet, edge, NAV_MAP_LINK_WIDTH);
-    }
+    // The first leg of the best path has no test of the system.
+    int const bestPathCount = BestPathGetWaypointCount();
+    if (bestPathCount > 0 && IsShownItem(m_BestPathItems[0]))
+        DrawRouteLeg(m_PlayerItem, m_BestPathItems[0], NAV_MAP_LINK_WIDTH);
+    DrawRouteLegs(m_BestPathItems, bestPathCount, NAV_MAP_LINK_WIDTH);
 
     Win3DEnd();
 }
@@ -676,8 +650,7 @@ void CNNNavMap::DrawRouteLines()
 // Retail: 0x004999d0
 void CNNNavMap::DrawLabels()
 {
-    NavMapFilterMode const mode = g_NavMapFilterMode;
-    if (mode == NAV_MAP_FILTER_LEGEND || mode == NAV_MAP_FILTER_INFO_CARD || mode == NAV_MAP_FILTER_BASE_LIST)
+    if (IsMapCovered())
         return;
 
     m_LabelRects.clear();

@@ -24,7 +24,7 @@ extern std::vector<VoiceLine> g_VoiceLines;
 // Appends the lines of the file and sorts the table. Returns its size.
 int __cdecl LoadVoiceLines(INIReader* reader);
 // Seconds, or -1 for an unknown line.
-float __cdecl FindVoiceLineDuration(unsigned int const* voiceID, unsigned int const* msgID);
+float __cdecl FindVoiceLineDuration(unsigned int voiceID, unsigned int msgID);
 
 // "gender", bits of VoiceProperties::Flags.
 enum VoiceGender : unsigned int
@@ -40,11 +40,11 @@ struct VoiceProperties
     unsigned int Flags;
     std::map<unsigned int, int> PermutationCounts;  // name of a voice line -> number of recordings
 
-    int GetPermutationCount(unsigned int const* nicknameID) const;
+    int GetPermutationCount(unsigned int nicknameID) const;
     bool SupportsRoles(unsigned int mask) const;
 };
 
 extern std::vector<VoiceProperties> g_VoiceProperties;
 
 void __cdecl LoadVoiceProperties(INIReader* reader);
-VoiceProperties* __cdecl FindVoiceProperties(unsigned int const* voiceID);
+VoiceProperties* __cdecl FindVoiceProperties(unsigned int voiceID);

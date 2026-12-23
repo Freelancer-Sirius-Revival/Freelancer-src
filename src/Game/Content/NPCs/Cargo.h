@@ -24,7 +24,7 @@ struct CargoPick
     float Weight;           // its share of the hold
 
     CargoPick() = default;
-    CargoPick(BaseCommodity const* entry, float const* weight);
+    CargoPick(BaseCommodity const* entry, float weight);
     CargoPick(unsigned int goodID, unsigned int count, float weight)
         : GoodID(goodID)
         , Count(count)
@@ -38,12 +38,12 @@ struct CargoPick
 void __cdecl FitCargoToHold(unsigned int shipArchID, std::vector<CargoPick>* cargo);
 
 // Appends the goods of the faction that the market has, with their counts as weights.
-void __cdecl FilterCargoPicks(std::vector<unsigned int> const* goods,
-                              std::vector<BaseCommodity> const* market,
+void __cdecl FilterCargoPicks(std::vector<unsigned int> const& goods,
+                              std::vector<BaseCommodity> const& market,
                               std::vector<CargoPick>* out);
 
 // Draws a good by its weight. picks must not be empty.
-CargoPick const* __cdecl PickWeightedCargo(std::vector<CargoPick> const* picks);
+CargoPick const* __cdecl PickWeightedCargo(std::vector<CargoPick> const& picks);
 
 // For ships with a CGuideDesc: draws the good the ship trades between its two bases, writes it to
 // the guide and fills the hold of the ship with it.
@@ -62,18 +62,18 @@ FeelingMask __cdecl GetFactionFeelingMask(unsigned int fromGroup, unsigned int t
 // How the reputation vibeHandle feels towards group.
 FeelingMask __cdecl GetVibeFeelingMask(unsigned int group, int vibeHandle);
 
-// Shares of the total weight. *outHostileFrom belongs to the factions that *group is hostile to,
-// *outHostileTo to those that are hostile to *group. Both are 0 for an empty list.
+// Shares of the total weight. *outHostileFrom belongs to the factions that group is hostile to,
+// *outHostileTo to those that are hostile to group. Both are 0 for an empty list.
 void __cdecl GetHostileFactionShares(WeightedVector<unsigned int> const* factions,
-                                     unsigned int const* group, float* outHostileFrom,
+                                     unsigned int group, float* outHostileFrom,
                                      float* outHostileTo);
 
 // The factions that have all of these archetypes.
-void __cdecl GetNpcArchFactions(std::vector<unsigned int> const* npcArchs,
+void __cdecl GetNpcArchFactions(std::vector<unsigned int> const& npcArchs,
                                 std::vector<unsigned int>* out);
 
 // The factions with an archetype of at least one of these classes.
-void __cdecl GetNpcClassFactions(std::vector<unsigned int> const* classIDs,
+void __cdecl GetNpcClassFactions(std::vector<unsigned int> const& classIDs,
                                  std::vector<unsigned int>* out);
 
 // The factions with an archetype that fits ship.
@@ -84,7 +84,7 @@ void __cdecl GetShipLineFactions(EncounterShip const* ship, std::vector<unsigned
 // its ship.
 bool __cdecl NpcArchFitsShipLine(EncounterShip const* ship, NpcShipArch const* arch);
 
-bool __cdecl FactionHasNpcClass(unsigned int group, std::vector<unsigned int> const* classIDs);
+bool __cdecl FactionHasNpcClass(unsigned int group, std::vector<unsigned int> const& classIDs);
 
 // In the order of the npc_ship lines.
 void __cdecl GetFactionShipLineArchs(unsigned int group, EncounterShip const* ship,

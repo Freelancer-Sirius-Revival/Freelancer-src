@@ -36,9 +36,9 @@ struct CSpaceApp : public IEnvironment, public CEventHandler
     // that is not 4:3.
     static bool LoadCockpitCameras(const char* cockpitINIPath);
 
-    // Names: "player", "first_person", "third_person", "turret", "rearview", "death", "script",
-    // "static", "docking". Returns null for another name.
-    static CGameCamera* SwitchCameraMode(const char* modeName, IObjRW* attachTarget);
+    // The new camera watches attachTarget, or keeps its object with null. First and third person
+    // also become the choice for SPACE_CAMERA_PLAYER.
+    static CGameCamera* SwitchCameraMode(SpaceCameraMode mode, IObjRW* attachTarget);
 
     static CGameCamera* GetActiveCamera();
 
@@ -57,7 +57,7 @@ struct CSpaceApp : public IEnvironment, public CEventHandler
     static bool IsDockingCameraCurrent();
 
     // Does nothing without a running space client.
-    static void RequestCameraMode(const char* modeName);
+    static void RequestCameraMode(SpaceCameraMode mode);
 
     // Also switches to the docking camera.
     static void SetDockingCameraTransform(const Transform* csys);
@@ -125,6 +125,10 @@ extern CSpaceApp g_SpaceApp;
 struct CSpaceApp;
 
 IEnvironment* GetSpaceState();
+
+// The place of a camera at the dock: the hardpoint with this name and the letter of the port ('A'
+// for 0). False when the dock has none; csys is then the identity.
+bool GetDockCameraCsys(IObjRW const* dock, char const* hardpoint, int portIndex, Transform* csys);
 
 void SetPendingLandBase(unsigned const* baseID);
 

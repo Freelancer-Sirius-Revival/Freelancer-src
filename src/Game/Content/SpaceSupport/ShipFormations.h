@@ -44,26 +44,26 @@ void __cdecl FormFormation(std::list<CContentShipBase*>* ships, Formation* forma
                            bool releaseLeaderFollowers);
 
 // System 0 cancels the docking of the ship.
-void __cdecl RelocateShip(unsigned int const* shipID, unsigned int const* systemID,
-                          Vector const* position, Matrix const* orientation);
+void __cdecl RelocateShip(unsigned int shipID, unsigned int systemID,
+                          Vector const& position, Matrix const& orientation);
 
 // Sets a random attitude from lo to hi and returns it. NO_ATTITUDE when an object has no
 // reputation.
 float __cdecl SetObjectAttitude(unsigned int objA, unsigned int objB, float lo, float hi);
 
-// *shipID asks to join the formation of *leaderID. REFUSED: the players are not in the same
+// shipID asks to join the formation of leaderID. REFUSED: the players are not in the same
 // group, a formation of the game is missing, or the leader's formation has no leader.
 // DOCK_TARGET_LOCKED: the leader docks where the player may not follow.
-FormationRtype __cdecl HandleFormationRequest(unsigned int const* shipID,
-                                              unsigned int const* leaderID, CSystemInfo* system);
+FormationRtype __cdecl HandleFormationRequest(unsigned int shipID,
+                                              unsigned int leaderID, CSystemInfo* system);
 
 // Places the ships of a new formation around placement. A ship whose place is a player slot
 // gets no slot.
 void __cdecl PlaceFormationBlocks(std::list<ContentNpcShipParams>* blocks, Formation* formation,
-                                  Transform const* placement);
+                                  Transform const& placement);
 
-// The NPC ships within *radius of the placement, or, when *coneRange is above 0, those within
-// *coneRange and 35 degrees of its -z axis. classID is optional.
+// The NPC ships within radius of the placement, or, when coneRange is above 0, those within
+// coneRange and 35 degrees of its -z axis. classID is optional.
 int __cdecl CountNpcShipsNear(CSystemInfo* system, SpaceObjPlacement const* placement,
-                              float const* radius, float const* coneRange,
+                              float radius, float coneRange,
                               unsigned int const* classID);

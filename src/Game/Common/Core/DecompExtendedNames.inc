@@ -160,6 +160,7 @@
 {"Fixes", "nebula_shell_untinted"},
 {"Fixes", "npc_loot_scan_skips_unwanted"},
 {"Fixes", "npc_attack_candidate_check"},
+{"Fixes", "debris_type_weights"},
 {"Fixes", "turret_aim_wraparound"},
 {"Fixes", "ammo_per_barrel"},
 {"FLServer", "log_timestamps"},

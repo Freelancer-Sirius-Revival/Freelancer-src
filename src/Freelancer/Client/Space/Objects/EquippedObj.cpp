@@ -8,6 +8,7 @@
 // This include must come before any use of std::vector<unsigned short>. Common.dll exports that
 // vector, and a second copy here gives LNK2005.
 #include "Common/Fuse.h"
+#include "GameObjInternal.h"
 
 #include "Common/EShield.h"
 #include "Common/Loot.h"
@@ -233,19 +234,18 @@ void CClientEquippedObj::SpawnPartDebris(CObject* partObject, IDString const* de
 
 
 // Retail: 0x00533080
-void CClientGameobj::ClearEquipFX()
+void CClientEquippedObj::ClearEquipFX()
 {
-    std::list<CClientEquip*>& wrappers = static_cast<CClientEquippedObj*>(this)->EquipFX;
-    for (CClientEquip*& wrapper : wrappers)
+    for (CClientEquip*& wrapper : EquipFX)
     {
         delete wrapper;
         wrapper = nullptr;
     }
-    wrappers.clear();
+    EquipFX.clear();
 }
 
 // Retail: 0x00533160
-void CClientGameobj::CreateEquipFX(unsigned short equipID)
+void CClientEquippedObj::CreateEquipFX(unsigned short equipID)
 {
     CEqObj* eq = GetEqObject();
     if (eq == nullptr)
@@ -288,7 +288,7 @@ void CClientGameobj::CreateEquipFX(unsigned short equipID)
     {
         return;
     }
-    static_cast<CClientEquippedObj*>(this)->EquipFX.push_back(wrapper);
+    EquipFX.push_back(wrapper);
 }
 
 // Helpers local to this file.
@@ -309,7 +309,7 @@ namespace
         ExplosionArchAddRef(expl);
     }
 
-    void EquippedObjScanFuseIgnitions(CClientGameobj* host)
+    void EquippedObjScanFuseIgnitions(CClientEquippedObj* host)
     {
         // Lights the fuses whose hit point limit is reached, and loads the archetypes of all fuses.
         CObject* const obj = host->GetEqObject();
@@ -319,8 +319,7 @@ namespace
         {
             if (static_cast<CSimple*>(obj)->GetHitPts() <= node.HitPointThreshold)
             {
-                static_cast<CClientEquippedObj*>(host)->LightFuse(0, &node.Fuse, SUBOBJ_ID_ROOT,
-                                                               node.StartOffset, FUSE_KEEP_LIFETIME);
+                host->LightFuse(0, &node.Fuse, SUBOBJ_ID_ROOT, node.StartOffset, FUSE_KEEP_LIFETIME);
             }
             CClientFuse* proto = ClientFuseDB::Find(node.Fuse.ID);
             if (proto != nullptr)
@@ -329,50 +328,44 @@ namespace
 
         CEqObj* eq = static_cast<CEqObj*>(obj);
         ArchGrpTraverser trav;
-        ArchGroup* group = eq->GetArchGroups().Traverse(trav);
-        while (group != nullptr)
+        while (ArchGroup* group = eq->GetArchGroups().Traverse(trav))
         {
             for (Archetype::GroupFuse const& node : group->FuseIgnitions())
             {
                 if (group->GetHitPoints() <= node.HitPointThreshold)
                 {
-                    static_cast<CClientEquippedObj*>(host)->LightFuse(
-                        0, &node.Fuse, group->GetID(), node.StartOffset, FUSE_KEEP_LIFETIME);
+                    host->LightFuse(0, &node.Fuse, group->GetID(), node.StartOffset, FUSE_KEEP_LIFETIME);
                 }
                 CClientFuse* proto = ClientFuseDB::Find(node.Fuse.ID);
                 if (proto != nullptr)
                     proto->Load();
             }
-            group = eq->GetArchGroups().Traverse(trav);
         }
     }
 } // namespace
 
 // Retail: 0x00533e10
-void CClientGameobj::RebuildEquipFX()
+void CClientEquippedObj::RebuildEquipFX()
 {
     ClearEquipFX();
     CEqObj* eq = GetEqObject();
     EquipTraverser walk;
-    CEquip* equip = eq->GetEquipManager().Traverse(walk);
-    while (equip != nullptr)
+    while (CEquip* equip = eq->GetEquipManager().Traverse(walk))
     {
         CreateEquipFX(equip->GetID());
-        equip = eq->GetEquipManager().Traverse(walk);
     }
     EquippedObjScanFuseIgnitions(this);
     EquippedObjResolveExplosion(this);
 }
 
 // Retail: 0x00533100
-CClientEquip* CClientGameobj::FindEquipFX(unsigned short equipID)
+CClientEquip* CClientEquippedObj::FindEquipFX(unsigned short equipID)
 {
-    // Only ships and solars have equipment.
     CEqObj* const eq = GetEqObject();
     if (eq == nullptr)
         return nullptr;
     CEquip const* const equip = eq->GetEquipManager().FindByID(equipID);
-    for (CClientEquip* const wrapper : static_cast<CClientEquippedObj*>(this)->EquipFX)
+    for (CClientEquip* const wrapper : EquipFX)
     {
         if (wrapper->GetEquip() == equip)
             return wrapper;
@@ -445,35 +438,20 @@ void CClientEquippedObj::Update(float dt)
 
 // A fully cloaked object is not drawn.
 // Retail: 0x00533710
-unsigned* CClientEquippedObj::PickLOD(unsigned* outLOD, CSpaceCamera* camera, unsigned const* cachedLOD)
+LodResult CClientEquippedObj::PickLOD(CSpaceCamera* camera, LodResult cached)
 {
     CEqObj const* const eqObj = ObjectCast<CEqObj>(m_Object, CObject::CLASS_EQ_OBJ);
     if (eqObj->GetCloakPercentage() >= 1.0f)
-    {
-        *outLOD = MakeLodWord(SPHERE_OUTSIDE, LOD_GROUP_NONE);
-        return outLOD;
-    }
-    return CClientGameobj::PickLOD(outLOD, camera, cachedLOD);
+        return {SPHERE_OUTSIDE, LOD_GROUP_NONE};
+    return CClientGameobj::PickLOD(camera, cached);
 }
-
-// Helpers local to this file.
-namespace
-{
-    CEqObj* EquippedObjEqObj(CClientEquippedObj* self)
-    {
-        CObject* const obj = self->GetObject();
-        if (obj == nullptr || !IsObjectClass(obj, CObject::CLASS_EQ_OBJ))
-            return nullptr;
-        return static_cast<CEqObj*>(obj);
-    }
-} // namespace
 
 // A cloaked object gets an opacity. It is removed when the cloak drops.
 // Retail: 0x00533780
-unsigned* CClientEquippedObj::SubmitDraw(unsigned* outLOD, CSpaceCamera* camera, unsigned cachedLOD,
-                                      Transform const* xform, void* extra)
+LodResult CClientEquippedObj::SubmitDraw(CSpaceCamera* camera, LodResult cached, Transform const* xform,
+                                         void* extra)
 {
-    CEqObj* const eqObj = EquippedObjEqObj(this);
+    CEqObj* const eqObj = GetEqObject();
     float const fade = eqObj->GetCloakPercentage();
     if (fade > 0.0f)
     {
@@ -483,7 +461,7 @@ unsigned* CClientEquippedObj::SubmitDraw(unsigned* outLOD, CSpaceCamera* camera,
         long const inst = GetIndex();
         SetAppearanceInstanceValue((intptr_t)inst, AsOpaqueDword(opacity));
 
-        CEqObj* const again = EquippedObjEqObj(this);
+        CEqObj* const again = GetEqObject();
         if (again != nullptr)
         {
             Archetype::CEqObjArchetype* const arch = again->Eqobjarch();
@@ -499,8 +477,7 @@ unsigned* CClientEquippedObj::SubmitDraw(unsigned* outLOD, CSpaceCamera* camera,
             RemoveAppearanceInstanceValue((int)inst);
     }
 
-    CClientGameobj::SubmitDraw(outLOD, camera, cachedLOD, xform, extra);
-    return outLOD;
+    return CClientGameobj::SubmitDraw(camera, cached, xform, extra);
 }
 
 // Retail: 0x0051b480
@@ -858,7 +835,7 @@ int CClientEquippedObj::FireWeapons(unsigned short const* equipIDs, unsigned cou
     CCliLauncherFX* fired[MAX_SOUND_LAUNCHERS];
     unsigned firedCount = 0;
 
-    if (sourceClient == NO_SOURCE_CLIENT || sourceClient == (int)GetPlayerConnectionID())
+    if (IsLocalRequest(sourceClient))
     {
         FireWeaponInfo info;
         info.ObjectID = GetID();
@@ -983,19 +960,14 @@ namespace
     // Null when the target is not loot.
     CLoot* TractorLootOf(IObjRW* target)
     {
-        CObject* const obj = const_cast<CObject*>(target->Cobject());
-        if (obj == nullptr || !IsObjectClass(obj, CObject::CLASS_LOOT))
-            return nullptr;
-        return static_cast<CLoot*>(obj);
-    }
-
-    // A request without a source client also counts as local.
-    bool IsLocalRequest(int sourceClient)
-    {
-        return sourceClient == NO_SOURCE_CLIENT ||
-               (unsigned)sourceClient == GetPlayerConnectionID();
+        return ObjectCast<CLoot>(const_cast<CObject*>(target->Cobject()), CObject::CLASS_LOOT);
     }
 } // namespace
+
+bool IsLocalRequest(int sourceClient)
+{
+    return sourceClient == NO_SOURCE_CLIENT || (unsigned)sourceClient == GetPlayerConnectionID();
+}
 
 // Returns -4 when no target was accepted. The server gets all targets, also the refused ones.
 // Retail: 0x00535010
@@ -1070,8 +1042,7 @@ int CClientEquippedObj::TractorSingle(unsigned short const* equipID, IObjRW* tar
 int CClientEquippedObj::SetGunTarget(unsigned short const* equipID, IObjRW* target,
                                      unsigned short subTarget, int sourceClient)
 {
-    int const localID = (int)GetPlayerConnectionID();
-    bool const local = sourceClient == NO_SOURCE_CLIENT || sourceClient == localID;
+    bool const local = IsLocalRequest(sourceClient);
 
     if (SinglePlayer() && !local)
         return 0;
@@ -1109,8 +1080,7 @@ int CClientEquippedObj::SetGunTarget(unsigned short const* equipID, IObjRW* targ
 // Retail: 0x00535330
 int CClientEquippedObj::ToggleItem(unsigned short const* equipID, bool activate, int sourceClient)
 {
-    bool const local =
-        sourceClient == NO_SOURCE_CLIENT || (unsigned)sourceClient == GetPlayerConnectionID();
+    bool const local = IsLocalRequest(sourceClient);
     if (SinglePlayer() && !local)
         return 0;
 

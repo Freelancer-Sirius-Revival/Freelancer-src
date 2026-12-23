@@ -11,6 +11,7 @@
 #include "Common/Fuse.h"
 #include "Common/INIReader.h"
 #include "Common/CmnMisc.h"
+#include "Common/DecompExtended.h"
 #include "Common/PhyArch.h"
 #include "Common/Universe.h"
 #include "DALib/DALib.h"
@@ -33,6 +34,20 @@ namespace Archetype
     {
         // The effect or the debris comes at the end of the explosion's lifetime.
         constexpr float DELAY_AT_LIFETIME_END = -1.0f;
+
+        // [Fixes] debris_type_weights (CO-075).
+        bool s_FixDebrisTypeWeights = false;
+
+        const DecompExtended::Key EXPLOSION_KEYS[] = {
+            DecompExtended::Bool("Fixes", "debris_type_weights", &s_FixDebrisTypeWeights, false,
+                                 DecompExtended::SIDE_CLIENT,
+                                 "Read the weights of debris_type lines below 1, so the pieces of "
+                                 "exploding ships and stations use the listed debris: they trail "
+                                 "smoke, stay longer and explode. Off, as in the original, such a "
+                                 "weight counts as 0 and most pieces are plain debris."),
+        };
+
+        DecompExtended::Registration s_ExplosionKeysRegistration(EXPLOSION_KEYS);
     } // namespace
 
     std::map<unsigned, Explosion> g_ExplosionDB;
@@ -230,9 +245,10 @@ namespace Archetype
             ExplosionDebrisType debris;
             debris.Debris.ID = CreateID(reader.GetValueString(0));
             debris.Count = 0.0f;
-            // Read as an integer: a weight below 1 counts as 0 (CO-075).
+            // Read as an integer, a weight below 1 counts as 0 (CO-075).
             if (!reader.IsValueEmpty(1))
-                debris.Count = (float)reader.GetValueInt(1);
+                debris.Count = s_FixDebrisTypeWeights ? reader.GetValueFloat(1)
+                                                      : (float)reader.GetValueInt(1);
             DebrisTypes.push_back(debris);
             return true;
         }

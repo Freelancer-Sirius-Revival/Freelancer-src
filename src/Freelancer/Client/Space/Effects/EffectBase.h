@@ -100,10 +100,10 @@ private:
 // An effect with its sound and its light.
 struct EffectCompanion
 {
-    EffectArch* EffectArchetype;
-    ISoundSource* Sound;
-    CEffectBase* Effect;
-    CGameLight* Light;
+    EffectArch* EffectArchetype = nullptr;
+    ISoundSource* Sound = nullptr;
+    CEffectBase* Effect = nullptr;
+    CGameLight* Light = nullptr;
 
     // Holds a reference to all but the archetype. Null is allowed.
     void Init(EffectArch* arch, CEffectBase* particle, ISoundSource* newSound, CGameLight* newLight);

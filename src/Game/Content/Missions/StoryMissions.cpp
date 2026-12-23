@@ -41,7 +41,7 @@ namespace
     public:
         // parms is a CStoryOnLoadCreateParms; only CStory::OnLoad creates this mission.
         // Retail: 0x06ea1220
-        CGenericMission(unsigned int const* controllerID, CStoryMissionCreateParms const* parms)
+        CGenericMission(unsigned int controllerID, CStoryMissionCreateParms const* parms)
             : CMissionScript(controllerID, parms)
         {
             CStoryOnLoadCreateParms const* const loadParms =
@@ -54,7 +54,7 @@ namespace
     class CMission01a : public CMissionScript
     {
     public:
-        CMission01a(unsigned int const* controllerID, CStoryMissionCreateParms const* parms);
+        CMission01a(unsigned int controllerID, CStoryMissionCreateParms const* parms);
         void HandleMissionMessage(pub::Controller::Message messageID, void const* messageParms) override;
 
     private:
@@ -64,8 +64,7 @@ namespace
     };
 
     // Retail: 0x06ea1880
-    CMission01a::CMission01a(unsigned int const* controllerID,
-                             CStoryMissionCreateParms const* parms)
+    CMission01a::CMission01a(unsigned int controllerID, CStoryMissionCreateParms const* parms)
         : CMissionScript(controllerID, parms)
         , m_BaseEnterHandled(false)
     {
@@ -150,7 +149,7 @@ namespace
     class CMission01b : public CMissionScript
     {
     public:
-        CMission01b(unsigned int const* controllerID, CStoryMissionCreateParms const* parms);
+        CMission01b(unsigned int controllerID, CStoryMissionCreateParms const* parms);
         void HandleMissionMessage(pub::Controller::Message messageID, void const* messageParms) override;
 
     private:
@@ -161,8 +160,7 @@ namespace
     };
 
     // Retail: 0x06ea1f50
-    CMission01b::CMission01b(unsigned int const* controllerID,
-                             CStoryMissionCreateParms const* parms)
+    CMission01b::CMission01b(unsigned int controllerID, CStoryMissionCreateParms const* parms)
         : CMissionScript(controllerID, parms)
         , m_BaseEnterHandled(false)
     {
@@ -200,7 +198,7 @@ namespace
             MissionRTC node;
             node.Path = "missions\\m01a\\M001a_s006x_Li01_02_nrml.ini";
             StartRTCScript(&node);
-            AddRTCScript(node);
+            AddRTCScript(std::move(node));
             return;
         }
         if (messageID == Message::PLAYER_SAVE)
@@ -247,7 +245,7 @@ namespace
         SpacePopSetAttackClamp(true);
         FixedString<0x80> rtcPath;
         rtcPath = "missions\\m01a\\rtc_success.ini";
-        RemoveRTC(&rtcPath);
+        RemoveRTC(rtcPath);
         while (reader->ReadHeader())
         {
             if (!reader->IsHeader("Mission01bSave"))
@@ -286,7 +284,7 @@ namespace
     class CChapterMission : public CMissionScript
     {
     public:
-        CChapterMission(unsigned int const* id, CStoryMissionCreateParms const* parms,
+        CChapterMission(unsigned int id, CStoryMissionCreateParms const* parms,
                         StoryChapterRow const& row)
             : CMissionScript(id, parms)
         {
@@ -300,7 +298,7 @@ namespace
     {
     public:
         // Retail: 0x06ea58e0
-        CMission13(unsigned int const* id, CStoryMissionCreateParms const* parms)
+        CMission13(unsigned int id, CStoryMissionCreateParms const* parms)
             : CMissionScript(id, parms)
         {
             SetChapter(STORY_CHAPTER_MISSION13_ACCEPTED, 0x8214);
@@ -323,13 +321,13 @@ namespace
     IDLL* NewMission(unsigned int controllerID, void const* parms)
     {
         return new (std::nothrow)
-            MissionType(&controllerID, static_cast<CStoryMissionCreateParms const*>(parms));
+            MissionType(controllerID, static_cast<CStoryMissionCreateParms const*>(parms));
     }
 
     IDLL* NewChapterMission(unsigned int controllerID, void const* parms, StoryChapterRow const& row)
     {
         return new (std::nothrow) CChapterMission(
-            &controllerID, static_cast<CStoryMissionCreateParms const*>(parms), row);
+            controllerID, static_cast<CStoryMissionCreateParms const*>(parms), row);
     }
 } // namespace
 

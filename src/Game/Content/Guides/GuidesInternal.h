@@ -271,7 +271,7 @@ public:
     // Also true while a target is set.
     bool FindScanTarget();
     // One heartbeat.
-    void HandleTimer(float const* deltaSeconds);
+    void HandleTimer(float deltaSeconds);
     // Queues a scan comm to m_TargetID.
     void QueueScanEvent(GcsEventType type, unsigned int lootTakerID);
 

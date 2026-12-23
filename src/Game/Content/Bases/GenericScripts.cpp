@@ -155,7 +155,7 @@ void __cdecl LoadGenericScripts(char const* path)
                     continue;
                 }
                 std::vector<std::string>* scripts = g_GenericScripts + slot;
-                scripts->insert(scripts->end(), 1, script);
+                scripts->push_back(script);
             }
         }
     }
@@ -410,7 +410,7 @@ namespace
 
         CContentPlayerState* state = FindContentPlayerState(character->PlayerID);
         VnpcMissionState missionState = VNPC_MISSION_NONE;
-        if (!state->FindVnpcMissionState(state->GetBaseRecord()->BaseID, &character->Nickname.ID,
+        if (!state->FindVnpcMissionState(state->GetBaseRecord()->BaseID, character->Nickname.ID,
                                          &missionState))
             missionState = VNPC_MISSION_NONE;
         if (missionState == VNPC_MISSION_NONE)
