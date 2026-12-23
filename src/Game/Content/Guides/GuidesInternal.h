@@ -145,6 +145,9 @@ public:
 private:
     friend class CTradeGuide;
 
+    // The next part of the way from start to the target. Without one the route is done.
+    void AddPathDirectives(Vector const& start, std::list<CObjListDirective*>* out);
+
     TradeRouteState m_State = TRADE_ROUTE_START;
     Vector m_Center = {};
     float m_Range = 0.0f;                          // radius of the target + 3000
@@ -220,6 +223,9 @@ public:
 private:
     friend class CPatrolGuide;
 
+    void AddPointDirective(std::list<CObjListDirective*>* out);
+    bool IsPointReached() const;
+
     PatrolPath* m_Path = nullptr;
     int m_Direction = 0;                           // 1 or -1
     int m_NextPoint = -1;                          // index into Points
@@ -277,6 +283,18 @@ public:
 
 private:
     void SelectScanCargo(EquipDescVector* cargo);
+    void AddTrailDirective();
+    // The target can be scanned by others again.
+    void ReleaseTarget();
+    // Resets the scan and returns true when the target is gone or flies in a trade lane.
+    bool ResetIfTargetLost();
+    // Leaves a running timer alone.
+    void StartLootTimer();
+    // One step of the scan. Returns true when the next step follows at once.
+    bool RunStep(float deltaSeconds);
+    // Parts of RunStep with the same result.
+    bool ScanTarget();
+    bool AskNpcForCargo();
 
     MissionDirectiveList m_Directives;            // for the next Update
     CargoScanState m_State = SCAN_OFF;
@@ -355,6 +373,13 @@ public:
     void OnDirectivesDone() override;
 
 private:
+    // These replace m_Directive.
+    void SetGotoDirective(Vector const& destination, float arrivalRange);
+    void SetDelayDirective(float seconds);
+
+    // A random point around the ship, in the zone and with a free way to it.
+    bool PickFreePoint(Vector const& shipPosition, Vector* outPoint);
+
     RefHandle<CObjListDirective> m_Directive;
     unsigned int const* m_Zone = nullptr;          // id of the zone, null for no limit
     float m_MinRange = g_WanderMinRange;
@@ -428,6 +453,8 @@ public:
 protected:
     // The guide and the list each hold a reference.
     void KeepAndQueue(CObjListDirective* newObject, MissionDirectiveList* list);
+    // From the ship to m_Destination. Without a system the path stays as it is.
+    void RebuildPath();
 
     Vector m_FirstPosition = {};                   // offset at which the target follows
     Vector m_Destination = {};
@@ -453,6 +480,15 @@ protected:
 
 private:
     void RemoveCombatant(unsigned int objectID);
+    // Parts of HandleTimer, each for one state.
+    void UpdateApproach(NNPathLeg const& leg, double approachSquared);
+    void UpdateWait(float deltaSeconds, NNPathLeg const& leg);
+    void UpdateLegDone();
+    // Goes on to the next leg, or to the destination.
+    void FinishLeg();
+    // Leads the target to destination.
+    void QueueGuideDirective(Vector const& destination, float range, bool flyThrough,
+                             ScriptPriority priority, MissionDirectiveList* list);
 };
 
 // Leads a target along a path to a dock and docks there.
@@ -469,6 +505,9 @@ public:
     void RefreshTarget() override;
 
 private:
+    // Asks for a restart.
+    void SetDockState(GotoGuideState newState);
+
     unsigned int m_DockTargetID = 0;
     bool m_DockRestart = false;                   // Start gives the ship the dock directive
     bool m_Docking = false;                       // the way to the dock is done
