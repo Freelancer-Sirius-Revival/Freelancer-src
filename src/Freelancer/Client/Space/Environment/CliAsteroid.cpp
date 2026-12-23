@@ -34,6 +34,7 @@
 #include "Common/Graphics/OpenGL.h"
 #include "X86Math/X86Math.h"
 
+#include <algorithm>
 #include <list>
 #include <math.h>
 #include <stdio.h>
@@ -180,9 +181,6 @@ CliAsteroid::CliAsteroid()
     m_Loaded = false;
     m_ContainsFogZone = false;
     m_EmptyCubeFreq = 0.0f;
-    m_AmbientIncrease0 = 0;
-    m_AmbientIncrease1 = 0;
-    m_AmbientIncrease2 = 0;
 
     m_ExclusionMgr = nullptr;
     m_FogNebula = nullptr;
@@ -192,7 +190,6 @@ CliAsteroid::CliAsteroid()
 
     Zone = nullptr;
     m_HasBand = false;
-    m_HasExclusionBands = false;
     m_HasBillboards = false;
     m_NebulaLookupPending = true;
 }
@@ -233,9 +230,9 @@ void CliAsteroid::ParseFieldSection(INIReader& reader, int& lod)
         }
         else if (reader.IsValue("ambient_increase"))
         {
-            m_AmbientIncrease0 = (unsigned char)FloatToIntTrunc(reader.GetValueFloat(0));
-            m_AmbientIncrease1 = (unsigned char)FloatToIntTrunc(reader.GetValueFloat(1));
-            m_AmbientIncrease2 = (unsigned char)FloatToIntTrunc(reader.GetValueFloat(2));
+            for (int channel = 0; channel < 3; ++channel)
+                m_AmbientIncrease[channel] =
+                    (unsigned char)FloatToIntTrunc(reader.GetValueFloat(channel));
         }
         else if (reader.IsValue("empty_cube_frequency"))
         {
@@ -259,8 +256,8 @@ void CliAsteroid::ParseFieldSection(INIReader& reader, int& lod)
 void CliAsteroid::TintBand(AsteroidBand& band)
 {
     band.ApplyTints(&m_DiffuseColor, &m_AmbientColor);
-    ColorRGB const increase = {(float)m_AmbientIncrease0, (float)m_AmbientIncrease1,
-                               (float)m_AmbientIncrease2};
+    ColorRGB const increase = {(float)m_AmbientIncrease[0], (float)m_AmbientIncrease[1],
+                               (float)m_AmbientIncrease[2]};
     band.SetAmbientIncrease(increase * (1.0f / 255.0f));
 }
 
@@ -379,7 +376,6 @@ void CliAsteroid::LoadFieldINI(char const* fieldINIRel)
     m_MaxAlpha = 1.0f;
     m_HasBand = false;
     m_HasBillboards = false;
-    m_HasExclusionBands = false;
     m_TestPlacement = false;
 
     if (Zone == nullptr)
@@ -474,8 +470,6 @@ void CliAsteroid::LoadFieldINI(char const* fieldINIRel)
         pieceCursor = this->m_Band.GetRenderParts();
     }
     m_ExclusionPieceCount = 0;
-    if (!m_ExclusionBands.empty())
-        m_HasExclusionBands = true;
     for (AsteroidBand& band : m_ExclusionBands)
     {
         TintBand(band);
@@ -673,7 +667,7 @@ void CliAsteroid::Update(CSpaceCamera* cam, float dt)
         m_Band.Update(&camPos);
 
     // All exclusion bands fade together.
-    if (!m_HasExclusionBands)
+    if (m_ExclusionBands.empty())
         return;
     float const fraction = m_CmnField->NearFieldFraction(camPos, EXCLUSION_BAND_FADE_DIST);
     for (AsteroidBand& band : m_ExclusionBands)
@@ -734,7 +728,7 @@ std::list<CliAsteroid*> const& GetAsteroidFields()
 // Retail: 0x00522850
 void CliAsteroid::DrawFarPiece(CSpaceCamera* cam, int pieceIndex)
 {
-    if (!m_HasBand && !m_HasExclusionBands)
+    if (!m_HasBand && m_ExclusionBands.empty())
         return;
     if (GetGameOption(GAME_OPT_ASTEROID_EXT) == ASTEROID_EXT_OFF)
         return;
@@ -805,20 +799,10 @@ void CliAsteroid::LightAround(CSpaceCamera* cam, float distance)
 
     unsigned char ambient[3];
     EngineLightGetAmbientRGBBytes(ambient);
-    int r = (int)m_AmbientIncrease0 + (int)ambient[0];
-    int g = (int)m_AmbientIncrease1 + (int)ambient[1];
-    int b = (int)m_AmbientIncrease2 + (int)ambient[2];
-    if (r > 0xff)
-        r = 0xff;
-    if (g > 0xff)
-        g = 0xff;
-    if (b > 0xff)
-        b = 0xff;
-    unsigned char raised[3];
-    raised[0] = (unsigned char)r;
-    raised[1] = (unsigned char)g;
-    raised[2] = (unsigned char)b;
-    EngineLightSetAmbientRGBBytes(raised);
+    for (int channel = 0; channel < 3; ++channel)
+        ambient[channel] =
+            (unsigned char)std::min<int>(ambient[channel] + m_AmbientIncrease[channel], 0xff);
+    EngineLightSetAmbientRGBBytes(ambient);
 }
 
 // lod: the key LOD of [Field]. fieldINIRel is only for messages.

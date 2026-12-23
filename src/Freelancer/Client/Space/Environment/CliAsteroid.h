@@ -42,9 +42,7 @@ private:
     ColorRGB m_DiffuseColor;                             // tint_field included, 0 to 1
     ColorRGB m_AmbientColor;                             // tint_field included, 0 to 1
     float m_MaxAlpha;                                    // max_alpha
-    unsigned char m_AmbientIncrease0;                    // ambient_increase
-    unsigned char m_AmbientIncrease1;
-    unsigned char m_AmbientIncrease2;
+    unsigned char m_AmbientIncrease[3] = {};             // ambient_increase
     bool m_ContainsFogZone;                             // contains_fog_zone
     CNebulaEffect* m_FogNebula;                          // the nebula whose fog the field takes
     float m_ExclusionSortTimer;
@@ -52,7 +50,6 @@ private:
     ShapeDB m_Shapes;
     bool m_HasBand;
     AsteroidBand m_Band;                                // [Band]
-    bool m_HasExclusionBands;
     std::vector<AsteroidBand> m_ExclusionBands;         // [ExclusionBand]
     unsigned m_ExclusionPieceCount;                      // of all exclusion bands
     bool m_HasBillboards;
