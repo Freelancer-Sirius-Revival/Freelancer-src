@@ -76,6 +76,18 @@ namespace
 
     Archetype::ISound* s_UISoundTable[UI_SOUND_TABLE_COUNT] = {};
 
+    // Null when the sound is missing.
+    Archetype::ISound* LoadUISound(unsigned slot)
+    {
+        if (s_UISoundTable[slot] == nullptr)
+        {
+            IDString nicknameID;
+            nicknameID.ID = CreateID(s_UISoundNames[slot]);
+            s_UISoundTable[slot] = LookupClientSoundArch(&nicknameID);
+            AcquireClientSoundArch(s_UISoundTable[slot]);
+        }
+        return s_UISoundTable[slot];
+    }
 } // namespace
 
 // Retail: 0x00564520
@@ -99,45 +111,21 @@ int FindUISoundSlot(const char* name)
 // Retail: 0x00564570
 void PlayUISoundSlot(unsigned int slot)
 {
-    if (s_UISoundTable[slot] == nullptr)
-    {
-        char const* const name = s_UISoundNames[slot];
-        IDString nicknameID;
-        nicknameID.ID = CreateID(name);
-        s_UISoundTable[slot] = LookupClientSoundArch(&nicknameID);
-        AcquireClientSoundArch(s_UISoundTable[slot]);
-    }
-    PlayClientSoundArchIfIdle(s_UISoundTable[slot], nullptr, nullptr);
+    PlayClientSoundArchIfIdle(LoadUISound(slot), nullptr, nullptr);
 }
 
 // Retail: 0x00564650
 void PlayUISoundSlotLooped(unsigned int slot)
 {
-    if (s_UISoundTable[slot] == nullptr)
-    {
-        char const* const name = s_UISoundNames[slot];
-        IDString nicknameID;
-        nicknameID.ID = CreateID(name);
-        s_UISoundTable[slot] = LookupClientSoundArch(&nicknameID);
-        AcquireClientSoundArch(s_UISoundTable[slot]);
-    }
     SoundPlayKey key = {};
     key.Flags = 1;
-    PlayClientSoundArchIfIdle(s_UISoundTable[slot], &key, nullptr);
+    PlayClientSoundArchIfIdle(LoadUISound(slot), &key, nullptr);
 }
 
 // Retail: 0x005645c0
 void PlayOrRewindUISoundSlot(unsigned int slot)
 {
-    if (s_UISoundTable[slot] == nullptr)
-    {
-        char const* const name = s_UISoundNames[slot];
-        IDString nicknameID;
-        nicknameID.ID = CreateID(name);
-        s_UISoundTable[slot] = LookupClientSoundArch(&nicknameID);
-        AcquireClientSoundArch(s_UISoundTable[slot]);
-    }
-    PlayOrRewindClientSoundArch(s_UISoundTable[slot], nullptr, nullptr);
+    PlayOrRewindClientSoundArch(LoadUISound(slot), nullptr, nullptr);
 }
 
 void PlayButtonClickSound(int slot, std::string const& soundName)
@@ -166,16 +154,7 @@ void PlayUIRolloverSound()
     // Also while the sound still plays.
     if (!IsClientIntroEnvironment() && !IsClientServerTickPaused())
         return;
-    unsigned int const slot = UI_SOUND_ROLLOVER;
-    if (s_UISoundTable[slot] == nullptr)
-    {
-        char const* const name = s_UISoundNames[slot];
-        IDString nicknameID;
-        nicknameID.ID = CreateID(name);
-        s_UISoundTable[slot] = LookupClientSoundArch(&nicknameID);
-        AcquireClientSoundArch(s_UISoundTable[slot]);
-    }
-    PlayClientSoundArch(s_UISoundTable[slot], nullptr, nullptr, false);
+    PlayClientSoundArch(LoadUISound(UI_SOUND_ROLLOVER), nullptr, nullptr, false);
 }
 
 // Retail: 0x00564760
