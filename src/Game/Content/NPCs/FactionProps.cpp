@@ -73,7 +73,7 @@ namespace
         use.First = first;
         use.Second = second;
         use.UseCount = 1;
-        uses->insert(uses->end(), 1, use);
+        uses->push_back(use);
     }
 
     void AddNameUse(std::vector<FactionNameUse>* uses, int name)
@@ -87,7 +87,7 @@ namespace
         FactionNameUse use;
         use.Name = name;
         use.UseCount = 1;
-        uses->insert(uses->end(), 1, use);
+        uses->push_back(use);
     }
 
     bool ReleasePairUse(std::vector<FactionNamePairUse>* uses, int first, int second,
@@ -158,7 +158,7 @@ namespace
             if (std::find(g_FactionGroups.begin(), g_FactionGroups.end(), groupID) ==
                 g_FactionGroups.end())
             {
-                g_FactionGroups.insert(g_FactionGroups.end(), 1, groupID);
+                g_FactionGroups.push_back(groupID);
             }
             return true;
         }
@@ -245,7 +245,7 @@ bool CFactionProps::PickSpaceCostume(int gender, Costume* out) const
         CostumeGender skeletonGender;
         pub::GF::GetCostumeSkeletonGender(SpaceCostumes[index], skeletonGender);
         if (gender == skeletonGender)
-            matches.insert(matches.end(), 1, index);
+            matches.push_back(index);
     }
 
     if (matches.empty())
@@ -316,7 +316,7 @@ void FactionNameList::AddRange(INIReader* reader)
         range.Last = range.First;
     else
         range.Last = reader->GetValueInt(1);
-    Ranges.insert(Ranges.end(), 1, range);
+    Ranges.push_back(range);
     Count += range.Last - range.First + 1;
 }
 
@@ -786,7 +786,7 @@ void __cdecl CFactionProps::LoadFactionProps(INIReader* reader)
                             affiliationName.c_str(), reader->GetValueString());
                     continue;
                 }
-                props.NpcShips.insert(props.NpcShips.end(), 1, arch);
+                props.NpcShips.push_back(arch);
             }
             else if (reader->IsValue("scan_for_cargo"))
             {
@@ -810,7 +810,7 @@ void __cdecl CFactionProps::LoadFactionProps(INIReader* reader)
                     ++it;
                 }
                 if (it == props.ScanForCargo.end())
-                    props.ScanForCargo.insert(props.ScanForCargo.end(), cargo);
+                    props.ScanForCargo.push_back(cargo);
             }
             else if (props.ReadCommINIData(*reader))
             {
@@ -828,12 +828,12 @@ void __cdecl CFactionProps::LoadFactionProps(INIReader* reader)
                 appearance.PartIDs[COSTUME_RIGHT_HAND] = 0;
                 appearance.AccessoryCount = 0;
                 ParseSpaceCostume(&appearance, reader);
-                props.SpaceCostumes.insert(props.SpaceCostumes.end(), 1, appearance);
+                props.SpaceCostumes.push_back(appearance);
             }
             else if (reader->IsValue("voice"))
             {
                 pub::GetVoiceID(voice, reader->GetValueString());
-                props.Voices.insert(props.Voices.end(), 1, voice);
+                props.Voices.push_back(voice);
             }
             else if (names.ReadINIValue(reader))
             {
@@ -851,7 +851,7 @@ void __cdecl CFactionProps::LoadFactionProps(INIReader* reader)
             else if (reader->IsValue("assassinate_target"))
             {
                 unsigned int const target = CreateID(reader->GetValueString(0));
-                props.AssassinateTargets.insert(props.AssassinateTargets.end(), 1, target);
+                props.AssassinateTargets.push_back(target);
             }
             else if (reader->IsValue("Legality"))
             {
@@ -923,7 +923,7 @@ void __cdecl CFactionProps::LoadFactionGoods(INIReader* reader)
                             __FILE__, __LINE__, reader->GetFileName(), reader->GetValueString(0));
                     continue;
                 }
-                props->MarketGoods.insert(props->MarketGoods.end(), 1, good);
+                props->MarketGoods.push_back(good);
             }
         }
     }
@@ -962,7 +962,7 @@ void __cdecl LoadFactionEmpathy(char const* relativePath)
             {
                 pub::Reputation::GetReputationGroup(rate.Group, reader.GetValueString(0));
                 rate.Rate = reader.GetValueFloat(1);
-                empathy.EmpathyRates.insert(empathy.EmpathyRates.end(), 1, rate);
+                empathy.EmpathyRates.push_back(rate);
             }
             else if (reader.IsValue("group"))
             {

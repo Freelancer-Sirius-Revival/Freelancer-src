@@ -317,7 +317,7 @@ namespace
         if (classID != nullptr &&
             std::find(params.ClassIDs.begin(), params.ClassIDs.end(), *classID) == params.ClassIDs.end())
         {
-            params.ClassIDs.insert(params.ClassIDs.end(), *classID);
+            params.ClassIDs.push_back(*classID);
         }
 
         state->SetShipObject(new CContentPlayerShip(&params));

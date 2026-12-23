@@ -119,7 +119,7 @@ void __cdecl LoadFormation(INIReader* reader)
             slot.Position = reader->GetVector();
             slot.Orientation = slotOrientation;
             slot.PlayerSlot = false;
-            formation.Slots.insert(formation.Slots.end(), slot);
+            formation.Slots.push_back(slot);
         }
         else if (reader->IsValue("pl_pos"))
         {
@@ -127,7 +127,7 @@ void __cdecl LoadFormation(INIReader* reader)
             slot.Position = reader->GetVector();
             slot.Orientation = slotOrientation;
             slot.PlayerSlot = true;
-            formation.Slots.insert(formation.Slots.end(), 1, slot);
+            formation.Slots.push_back(slot);
         }
     }
 

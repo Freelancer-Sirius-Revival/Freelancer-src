@@ -94,14 +94,13 @@ bool ZonePopulation::ParseValue(INIReader* reader, CSystemInfo* system, SystemZo
                 unsigned int faction;
                 pub::Reputation::GetReputationGroup(faction, reader->GetValueString(0));
                 float const weight = reader->GetValueFloat(1);
-                factions.Items.insert(factions.Items.end(), 1,
-                                      std::pair<unsigned int, float>(faction, weight));
+                factions.Items.push_back(std::pair<unsigned int, float>(faction, weight));
             }
             parameters.Factions = factions;
         }
 
         ZoneEncounter encounter(parameters, chance);
-        Encounters.insert(Encounters.end(), 1, encounter);
+        Encounters.push_back(encounter);
     }
     else if (reader->IsValue("density_restriction"))
     {
@@ -194,9 +193,7 @@ namespace
         pool->reserve(population->Encounters.size());
         for (std::vector<ZoneEncounter>::size_type index = 0; index < population->Encounters.size(); ++index)
         {
-            pool->insert(pool->end(), 1,
-                         std::pair<unsigned int, float>((unsigned int)index,
-                                                        population->Encounters[index].Chance));
+            pool->push_back(std::pair<unsigned int, float>((unsigned int)index, population->Encounters[index].Chance));
         }
     }
 

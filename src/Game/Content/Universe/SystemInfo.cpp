@@ -210,7 +210,7 @@ void CSystemInfo::LoadLaneRingOrJump(INIReader* reader,
         jump.Position = position;
         jump.GotoSystem = gotoSystem;
         jump.GotoObject = gotoObject;
-        m_Jumps.insert(m_Jumps.end(), 1, jump);
+        m_Jumps.push_back(jump);
     }
 }
 
@@ -340,7 +340,7 @@ void CSystemInfo::LoadSolarNpcs(INIReader* reader)
                  desc.ReputationGroup != NO_AFFILIATION || desc.GetStoredMsgIDPrefix().Length != 0))
             {
                 CSolarNpc npc(&desc);
-                m_SolarNpcs.insert(m_SolarNpcs.end(), 1, npc);
+                m_SolarNpcs.push_back(npc);
             }
         }
         else if (reader->IsHeader("SystemInfo"))
@@ -396,7 +396,7 @@ void CSystemInfo::AddPlayer(CContentPlayerState* player)
         if (present == player)
             return;
     }
-    m_Players.insert(m_Players.end(), 1, player);
+    m_Players.push_back(player);
 }
 
 // Retail: 0x06f72c30
@@ -483,7 +483,7 @@ void CSystemInfo::SetObjectFlag(unsigned int spaceObjID, bool flag)
     if (flag)
     {
         if (it == m_DeferredDestroyObjects.end())
-            m_DeferredDestroyObjects.insert(m_DeferredDestroyObjects.end(), 1, spaceObjID);
+            m_DeferredDestroyObjects.push_back(spaceObjID);
     }
     else if (it != m_DeferredDestroyObjects.end())
     {
@@ -877,7 +877,7 @@ void CSystemInfo::DestroyFlaggedObjectsAwayFromPlayers()
         pub::SpaceObj::GetLocation(objectID, position, orientation);
         float distanceSq;
         if (!IsPlayerShipNear(&position, &radius, &distanceSq))
-            awayIDs.insert(awayIDs.end(), 1, objectID);
+            awayIDs.push_back(objectID);
     }
 
     for (unsigned int objectID : awayIDs)
@@ -1045,14 +1045,14 @@ bool CSystemInfo::GetEncounterParameters(unsigned int id, EncounterParameters* o
     for (EncounterPermutation const& permutation : found.m_Permutations)
     {
         EncounterPermutation const copy(permutation);
-        out->m_Permutations.insert(out->m_Permutations.end(), copy);
+        out->m_Permutations.push_back(copy);
     }
     out->m_CurrentPermutation = found.m_CurrentPermutation;
     out->m_Formations = found.m_Formations;
     out->Factions.Items.clear();
     out->Factions.Items.reserve(found.Factions.Items.size());
     for (std::pair<unsigned int, float> const& faction : found.Factions.Items)
-        out->Factions.Items.insert(out->Factions.Items.end(), faction);
+        out->Factions.Items.push_back(faction);
     return true;
 }
 
@@ -1085,7 +1085,7 @@ int CSystemInfo::BuildPatrolPaths(std::vector<ZonePathLabel>* labels)
 
         {
             PatrolPath path(&first, &last, this);
-            m_Paths.insert(m_Paths.end(), path);
+            m_Paths.push_back(path);
         }
         labels->erase(labels->begin() + (first - begin), labels->begin() + (last - begin));
     }
@@ -1142,7 +1142,7 @@ int CSystemInfo::BuildPatrolPaths(std::vector<ZonePathLabel>* labels)
                 }
             }
             if (!known)
-                nearPaths.insert(nearPaths.end(), path);
+                nearPaths.push_back(path);
         }
 
         for (PatrolPath* nearPath : nearPaths)

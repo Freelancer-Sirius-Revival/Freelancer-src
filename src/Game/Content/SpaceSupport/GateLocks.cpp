@@ -104,7 +104,7 @@ namespace
 void RegisterContentNpcGateLock(unsigned int const* gateID)
 {
     if (!Contains(s_ContentNpcGateLocks, *gateID))
-        s_ContentNpcGateLocks.insert(s_ContentNpcGateLocks.end(), 1, *gateID);
+        s_ContentNpcGateLocks.push_back(*gateID);
 }
 
 // Retail: 0x06f6d280

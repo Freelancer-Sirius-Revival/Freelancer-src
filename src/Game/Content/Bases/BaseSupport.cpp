@@ -44,7 +44,7 @@ namespace
                 unsigned int baseID;
                 pub::GetBaseID(baseID, reader->GetValueString());
                 if (std::find(item->Bases.begin(), item->Bases.end(), baseID) == item->Bases.end())
-                    item->Bases.insert(item->Bases.end(), baseID);
+                    item->Bases.push_back(baseID);
             }
             else if (reader->IsValue("rank"))
             {

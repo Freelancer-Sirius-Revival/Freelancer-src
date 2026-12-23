@@ -269,7 +269,7 @@ void CRmMachineGroup::AddAndRecordStateMachine(CStateMachineMessageHandler* mach
 {
     AddStateMachine(machine);
     unsigned int const id = static_cast<CMessageHandler*>(machine)->GetID();
-    m_StateMachines.insert(m_StateMachines.end(), 1, id);
+    m_StateMachines.push_back(id);
 }
 
 // Stays until it is removed.
@@ -278,7 +278,7 @@ void CRmMachineGroup::AddMachine(CStateMachineMessageHandler* machine)
 {
     AddStateMachine(machine);
     unsigned int const id = static_cast<CMessageHandler*>(machine)->GetID();
-    m_Machines.insert(m_Machines.end(), 1, id);
+    m_Machines.push_back(id);
 }
 
 // Retail: 0x06f71af0

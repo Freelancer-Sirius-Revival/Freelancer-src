@@ -263,7 +263,7 @@ bool CRandEncParams::SpawnFormation(Transform const* placement, int count,
         EncounterShip classLine;
         if (std::find(classLine.ShipClasses.begin(), classLine.ShipClasses.end(), classID.ID) ==
             classLine.ShipClasses.end())
-            classLine.ShipClasses.insert(classLine.ShipClasses.end(), classID.ID);
+            classLine.ShipClasses.push_back(classID.ID);
 
         NpcShipArch* arch = PickFactionShipLineArch((unsigned int)AttackerRep,
                                                      &classLine, -1);
@@ -530,7 +530,7 @@ namespace
                 {
                     if (std::find(classFactions.begin(), classFactions.end(), factionID) ==
                         classFactions.end())
-                        classFactions.insert(classFactions.end(), factionID);
+                        classFactions.push_back(factionID);
                 }
             }
         }
@@ -567,7 +567,7 @@ namespace
                 {
                     if (std::find(classFactions.begin(), classFactions.end(), factionID) ==
                         classFactions.end())
-                        classFactions.insert(classFactions.end(), 1, factionID);
+                        classFactions.push_back(factionID);
                 }
             }
         }

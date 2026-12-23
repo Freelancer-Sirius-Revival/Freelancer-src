@@ -70,7 +70,7 @@ void __cdecl ApplyNpcShipArch(ContentNpcShipParams* params, NpcShipArch const* a
         while (found != params->ClassIDs.end() && *found != classID)
             ++found;
         if (found == params->ClassIDs.end())
-            params->ClassIDs.insert(params->ClassIDs.end(), 1, classID);
+            params->ClassIDs.push_back(classID);
     }
 
     IDString jobID;

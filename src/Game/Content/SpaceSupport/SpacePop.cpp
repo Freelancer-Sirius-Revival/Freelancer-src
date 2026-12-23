@@ -189,7 +189,7 @@ namespace
         {
             float const weight = (float)((double)maxDensityF /
                 (double)zone->Population.RepopTime * (double)average);
-            weights.insert(weights.end(), 1, weight);
+            weights.push_back(weight);
             weightSum = weight + weightSum;
         }
 
@@ -201,7 +201,7 @@ namespace
             float share = 0.0f;
             if (weightSum != 0.0f)
                 share = weights[index] / weightSum;
-            out->insert(out->end(), 1, share);
+            out->push_back(share);
         }
     }
 
@@ -700,7 +700,7 @@ void __cdecl CollectSpacePopZones(CSystemInfo* system, SpaceObjPlacement const* 
             continue;
         SystemZone* zone = system->FindZone(nearIDs[index]);
         if (zone != nullptr && !zone->Unpopulated && zone->Population.PopulationAdditive)
-            outNear->insert(outNear->end(), 1, zone);
+            outNear->push_back(zone);
     }
 
     // The view frustum is 70 x 55.4 degrees.

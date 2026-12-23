@@ -696,7 +696,7 @@ void BaseNpc::ChooseOffer(BarOffer* out, CContentPlayerState* player) const
         BarOfferChoice choice;
         choice.Kind = BAR_OFFER_RUMOR;
         choice.Weight = (float)(int)bestRumor;
-        choices.insert(choices.end(), 1, choice);
+        choices.push_back(choice);
     }
 
     if (choices.empty())
@@ -789,7 +789,7 @@ void BaseNpc::ChooseOffer(BarOffer* out, CContentPlayerState* player) const
             BarRumorChoice choice;
             choice.Rumor = &rumor;
             choice.Weight = (float)(double)(unsigned int)weight;
-            rumorChoices.insert(rumorChoices.end(), choice);
+            rumorChoices.push_back(choice);
         }
         std::vector<BarRumorChoice>::const_iterator rumor = PickWeighted(rumorChoices);
         out->Rumor = (rumor != rumorChoices.end()) ? rumor->Rumor : nullptr;

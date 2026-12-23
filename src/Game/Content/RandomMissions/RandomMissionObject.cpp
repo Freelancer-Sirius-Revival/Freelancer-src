@@ -159,7 +159,7 @@ void CRandomMissionObject::AddPlayerName(std::wstring const& name)
         return;
     if (m_PlayerNames.size() < MAX_COUNTED_NAMES)
         ++m_PlayerCount;
-    m_PlayerNames.insert(m_PlayerNames.end(), name);
+    m_PlayerNames.push_back(name);
 }
 
 // OnStateEvent passes the message on to CMissionObject.

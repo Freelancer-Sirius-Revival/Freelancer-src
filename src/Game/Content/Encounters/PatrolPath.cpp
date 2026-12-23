@@ -107,7 +107,7 @@ PatrolPath::PatrolPath(ZonePathLabel* const* first, ZonePathLabel* const* last,
             continue;
         SystemZone* zone = System->FindZone(step->ZoneID);
         zone->GetPathEnds(&step->Start, &step->End);
-        steps.insert(steps.end(), step);
+        steps.push_back(step);
     }
 
     if (steps.empty())
@@ -117,8 +117,8 @@ PatrolPath::PatrolPath(ZonePathLabel* const* first, ZonePathLabel* const* last,
     {
         ZonePathLabel* step = steps.front();
         Loop = false;
-        Points.insert(Points.end(), 1, step->Start);
-        Points.insert(Points.end(), 1, step->End);
+        Points.push_back(step->Start);
+        Points.push_back(step->End);
     }
     else
     {
@@ -141,12 +141,12 @@ PatrolPath::PatrolPath(ZonePathLabel* const* first, ZonePathLabel* const* last,
         if (deltaX * deltaX <= SAME_POINT_TOLERANCE_SQUARED && deltaY * deltaY <= SAME_POINT_TOLERANCE_SQUARED &&
             deltaZ * deltaZ <= SAME_POINT_TOLERANCE_SQUARED)
         {
-            Points.insert(Points.end(), firstStep->End);
+            Points.push_back(firstStep->End);
             current = firstStep->Start;
         }
         else
         {
-            Points.insert(Points.end(), firstStep->Start);
+            Points.push_back(firstStep->Start);
             current = firstStep->End;
         }
 
@@ -167,7 +167,7 @@ PatrolPath::PatrolPath(ZonePathLabel* const* first, ZonePathLabel* const* last,
                 joint = DivideVector(AddVectors(current, step->End), 2.0f);
                 current = step->Start;
             }
-            Points.insert(Points.end(), 1, joint);
+            Points.push_back(joint);
         }
 
         // The two ends of a loop become one point.
@@ -183,13 +183,13 @@ PatrolPath::PatrolPath(ZonePathLabel* const* first, ZonePathLabel* const* last,
             middle.x = sum.x * 0.5f;
             middle.y = sum.y * 0.5f;
             middle.z = sum.z * 0.5f;
-            Points.insert(Points.end(), 1, middle);
+            Points.push_back(middle);
             Points.front() = middle;
         }
         else
         {
             Loop = false;
-            Points.insert(Points.end(), 1, current);
+            Points.push_back(current);
         }
     }
 
@@ -203,7 +203,7 @@ PatrolPath::PatrolPath(ZonePathLabel* const* first, ZonePathLabel* const* last,
             found = ZoneSteps.insert(
                 std::pair<unsigned int const, std::vector<int>>(zoneID, std::vector<int>())).first;
         }
-        found->second.insert(found->second.end(), 1, stepIndex);
+        found->second.push_back(stepIndex);
         ++stepIndex;
     }
 }
@@ -230,12 +230,12 @@ bool PatrolPath::RegisterObject(unsigned int objectID, Vector const* position)
         std::vector<PatrolPathObject>::iterator found = FindPathObject(&Objects, objectID);
         if (found != Objects.end())
         {
-            found->PointIndices.insert(found->PointIndices.end(), 1, (int)index);
+            found->PointIndices.push_back((int)index);
         }
         else
         {
-            entry.PointIndices.insert(entry.PointIndices.end(), 1, (int)index);
-            Objects.insert(Objects.end(), entry);
+            entry.PointIndices.push_back((int)index);
+            Objects.push_back(entry);
         }
         registered = true;
     }
@@ -274,7 +274,7 @@ void PatrolPath::FindObjectsInRange(std::vector<PatrolPathObject>* out, int firs
                 continue;
 
             if (FindPathObject(out, object.ObjectID) == out->end())
-                out->insert(out->end(), object);
+                out->push_back(object);
             break;
         }
     }
@@ -310,7 +310,7 @@ bool PatrolPath::GetZoneSegments(unsigned int zoneID, std::vector<PatrolPathSegm
         PatrolPathSegment segment;
         segment.FirstPoint = step;
         segment.SecondPoint = step + 1;
-        out->insert(out->end(), 1, segment);
+        out->push_back(segment);
     }
     return true;
 }
@@ -323,7 +323,7 @@ int PatrolPath::GetZoneIDs(std::vector<unsigned int>* out)
 
     for (auto const& [zoneID, steps] : ZoneSteps)
     {
-        out->insert(out->end(), 1, zoneID);
+        out->push_back(zoneID);
     }
     return (int)out->size();
 }

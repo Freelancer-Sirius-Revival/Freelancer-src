@@ -131,7 +131,7 @@ int CSystemInfo::RebuildTradeLanes()
         if (rings[index] == 0)
             continue;
         std::vector<TradeLaneRing> chain;
-        chain.insert(chain.end(), MakeLiveRing(rings[index]));
+        chain.push_back(MakeLiveRing(rings[index]));
         unsigned int next;
         unsigned int prev;
         pub::SpaceObj::GetTradelaneNextAndPrev(rings[index], next, prev);
@@ -139,7 +139,7 @@ int CSystemInfo::RebuildTradeLanes()
         // Collects the next rings. A ring of a lane is not scanned again.
         while (next != 0 && !ClosesLane(chain, next))
         {
-            chain.insert(chain.end(), 1, MakeLiveRing(next));
+            chain.push_back(MakeLiveRing(next));
             unsigned int slot = index;
             for (; slot < ringCount; ++slot)
             {
@@ -188,7 +188,7 @@ int CSystemInfo::RebuildTradeLanes()
         lane.StartPosition = chain.front().Position;
         lane.Placement = chain.front().Placement;
         lane.EndPosition = chain.back().Position;
-        m_TradeLanes.insert(m_TradeLanes.end(), 1, lane);
+        m_TradeLanes.push_back(lane);
     }
 
     for (TradeLane& lane : m_TradeLanes)
@@ -223,7 +223,7 @@ int CSystemInfo::RebuildTradeLanes()
             entry.RingIndex = found.RingIndex;
             entry.Candidates = found.Candidates;
             entry.MaxWeight = ringMax;
-            lane.RingCandidates.insert(lane.RingCandidates.end(), 1, entry);
+            lane.RingCandidates.push_back(entry);
         }
         lane.MaxWeight = laneMax;
     }
@@ -263,8 +263,7 @@ void CSystemInfo::CollectRingCandidates(TradeLaneRing const* /*Ring*/, Vector co
                 continue;
             float const weight = zone->GetTradelaneAttack();
             if (weight > 0.0f)
-                out->Candidates.insert(out->Candidates.end(), 1,
-                                       std::pair<SystemZone*, float>(zone, weight));
+                out->Candidates.push_back(std::pair<SystemZone*, float>(zone, weight));
         }
     }
 }
@@ -572,7 +571,7 @@ void CSystemInfo::FindTradeLanesNear(Vector const* position, float radius,
         while (found != out->end() && *found != lanePtr)
             ++found;
         if (found == out->end())
-            out->insert(out->end(), 1, lanePtr);
+            out->push_back(lanePtr);
     }
 }
 
@@ -619,7 +618,7 @@ void CSystemInfo::FindTradeLaneRingListsNear(Vector const* position, float radiu
         while (found != out->end() && !SameFirstRing(*found, lane))
             ++found;
         if (found == out->end())
-            out->insert(out->end(), 1, lane.Rings);
+            out->push_back(lane.Rings);
     }
 }
 
@@ -633,7 +632,7 @@ int CSystemInfo::BuildTradeLanes(std::map<unsigned int, TradeLaneRingInfo>* ring
         std::map<unsigned int, TradeLaneRingInfo>::iterator it = rings->begin();
         TradeLane lane;
 
-        lane.Rings.insert(lane.Rings.end(), MakeTradeLaneRing(it->second));
+        lane.Rings.push_back(MakeTradeLaneRing(it->second));
         lane.Placement.rotation = it->second.Placement.rotation;
         if (!IsSetID(it->second.PrevRing))
             lane.StartPosition = it->second.Position;
@@ -679,7 +678,7 @@ int CSystemInfo::BuildTradeLanes(std::map<unsigned int, TradeLaneRingInfo>* ring
             it = rings->find(nextKey);
         }
 
-        m_TradeLanes.insert(m_TradeLanes.end(), 1, lane);
+        m_TradeLanes.push_back(lane);
     }
 
     return (int)m_TradeLanes.size();

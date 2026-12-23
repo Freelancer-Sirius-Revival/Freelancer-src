@@ -562,7 +562,7 @@ void CContentBase::GetCommoditiesForSale(std::vector<BaseCommodity>* out) const
     for (int index = 0; index < count; ++index)
     {
         BaseCommodity const entry = {goods[index], 1};
-        out->insert(out->end(), 1, entry);
+        out->push_back(entry);
     }
 }
 
@@ -585,7 +585,7 @@ void CContentBase::GetCommoditiesInDemand(std::vector<BaseCommodity>* out) const
         int minInventory = 0;
         pub::Market::GetMinInventory(BaseID, goods[index], minInventory);
         BaseCommodity const entry = {goods[index], (unsigned int)minInventory};
-        out->insert(out->end(), 1, entry);
+        out->push_back(entry);
     }
 }
 

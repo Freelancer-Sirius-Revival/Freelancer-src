@@ -138,7 +138,7 @@ void CRmParamText::Parse(INIReader* reader, unsigned int index)
     {
         FindRmNamedValue(RM_TEXT_PARAM_NAMES, reader->GetValueString(valueIndex), &param);
         ++valueIndex;
-        m_Params.insert(m_Params.end(), param);
+        m_Params.push_back(param);
     }
 }
 
@@ -250,7 +250,7 @@ void CRmConversationBase::CloneLines()
     for (CGcsLine* line : m_Lines)
     {
         CGcsLine* const copy = static_cast<CGcsCloneableLine*>(line)->Clone();
-        copies.insert(copies.end(), 1, copy);
+        copies.push_back(copy);
     }
     m_Lines = copies;
 }

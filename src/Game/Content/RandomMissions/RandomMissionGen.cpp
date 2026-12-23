@@ -144,7 +144,7 @@ unsigned int __cdecl GetRmZoneAtPosition(CSystemInfo const* system, Vector const
         if (pub::Zone::GetName(zones[index], nameID) == 0 && nameID != 0)
         {
             float const radius = pub::Zone::GetRadius(zones[index]);
-            named.insert(named.end(), 1, std::pair<unsigned int, float>(zones[index], radius));
+            named.push_back(std::pair<unsigned int, float>(zones[index], radius));
         }
     }
 
@@ -195,7 +195,7 @@ void __cdecl LoadNpcRankToDifficulty(INIReader* reader)
             g_RmNpcRankToDifficulty.insert(std::make_pair(rank, std::vector<float>()));
             std::vector<float>& difficulties = g_RmNpcRankToDifficulty[rank];
             for (unsigned int index = 1; !reader->IsValueEmpty(index); ++index)
-                difficulties.insert(difficulties.end(), reader->GetValueFloat(index));
+                difficulties.push_back(reader->GetValueFloat(index));
         }
     }
 }
@@ -283,7 +283,7 @@ bool CRmAllGroupsEnumerator::Execute(unsigned int groupID)
             break;
     }
     if (it == m_Groups.end())
-        m_Groups.insert(m_Groups.end(), groupID);
+        m_Groups.push_back(groupID);
     return true;
 }
 
@@ -421,7 +421,7 @@ void CRandomMissionGenerator::Link()
         for (unsigned int index = 0; index < parent.Children.size(); ++index)
         {
             CRmVignetteNode& child = m_Nodes[parent.Children[index]];
-            child.Parents.insert(child.Parents.end(), parent.NodeID);
+            child.Parents.push_back(parent.NodeID);
         }
     }
 
@@ -459,7 +459,7 @@ void CRandomMissionGenerator::Link()
     for (auto const& [nodeID, node] : m_Nodes)
     {
         if (node.Implemented && node.Children.empty())
-            m_LeafNodeIDs.insert(m_LeafNodeIDs.end(), node.NodeID);
+            m_LeafNodeIDs.push_back(node.NodeID);
     }
 
     PropagateDifficultyWindows(m_RootNodeID);
@@ -628,7 +628,7 @@ void CRmOfferText::Parse(INIReader* reader)
         if (newEntry)
         {
             newEntry = false;
-            m_Entries.insert(m_Entries.end(), RmOfferTextEntry());
+            m_Entries.push_back(RmOfferTextEntry());
             entry = &m_Entries.back();
         }
 
@@ -781,7 +781,7 @@ void RmCommSequence::Parse(INIReader* reader)
     unsigned int index = 5;
     while (!reader->IsValueEmpty(index))
     {
-        Lines.insert(Lines.end(), RmCommLine());
+        Lines.push_back(RmCommLine());
         RmCommLine& line = Lines.back();
         FindRmNamedValue(RM_COMM_TARGET_NAMES, reader->GetValueString(index), &line.Speaker);
         ++index;
@@ -839,7 +839,7 @@ bool CRmVignetteParams::ParseKey(INIReader* reader)
     }
     if (reader->IsValue("offer_text"))
     {
-        OfferTexts.insert(OfferTexts.end(), CRmOfferText());
+        OfferTexts.push_back(CRmOfferText());
         OfferTexts.back().Parse(reader);
         return true;
     }
@@ -875,7 +875,7 @@ bool CRmVignetteParams::ParseKey(INIReader* reader)
     }
     if (reader->IsValue("comm_sequence"))
     {
-        CommSequences.insert(CommSequences.end(), RmCommSequence());
+        CommSequences.push_back(RmCommSequence());
         CommSequences.back().Parse(reader);
         return true;
     }
@@ -926,7 +926,7 @@ bool CRmVignetteNode::ParseCommonKey(INIReader* reader)
     if (reader->IsValue("child_node"))
     {
         unsigned int childID = (unsigned int)reader->GetValueInt(0);
-        Children.insert(Children.end(), childID);
+        Children.push_back(childID);
         return true;
     }
     if (reader->IsValue("implemented"))
@@ -1311,9 +1311,7 @@ unsigned int CRandomMissionGenerator::PickOfferNode(RmOfferQuery const* query)
             if (!window.IsInRange(difficulty))
                 continue;
 
-            candidates.Items.insert(candidates.Items.end(), 1,
-                                    std::pair<unsigned int, float>(node.NodeID,
-                                                                   node.Params.Weight));
+            candidates.Items.push_back(std::pair<unsigned int, float>(node.NodeID, node.Params.Weight));
             break;
         }
     }
@@ -1339,7 +1337,7 @@ void CRandomMissionGenerator::CollectTreePaths(std::vector<CRmTreePath>* outPath
     CRmVignetteNode const& node = m_Nodes.find(nodeID)->second;
     if (node.Parents.empty())
     {
-        outPaths->insert(outPaths->end(), CRmTreePath());
+        outPaths->push_back(CRmTreePath());
         std::vector<bool>& bits = outPaths->back().Bits;
         for (bool choice : choices)
             bits.push_back(choice);
@@ -1382,7 +1380,7 @@ CRmTreePath* CRandomMissionGenerator::PickTreePath(std::vector<CRmTreePath>* pat
         RmWeightedPath entry;
         entry.Path = &path;
         entry.Weight = 1.0f;
-        weighted.insert(weighted.end(), entry);
+        weighted.push_back(entry);
         float& weight = weighted.back().Weight;
 
         unsigned int currentID = m_RootNodeID;
@@ -1601,7 +1599,7 @@ void __cdecl PickRmShipFormationSize(RmShipSize* out, float difficulty, unsigned
         choice.Size.Level = level;
         choice.Size.Count = count;
         choice.Weight = (unsigned int)count < weightCount ? (float)weights[count] : 0.0f;
-        choices.insert(choices.end(), 1, choice);
+        choices.push_back(choice);
     }
 
     if (!choices.empty())
@@ -1721,7 +1719,7 @@ bool __cdecl BuildRmShips(RmShipGroup* group, unsigned int groupID, RmShipSize s
         {
             first = false;
             if (hasLoot)
-                ship.Loot.insert(ship.Loot.end(), 1, *loot);
+                ship.Loot.push_back(*loot);
             ship.TargetFlags = firstTargetFlags;
             ship.ShipKind = firstShipKind;
             if (firstShipKind == RM_SHIP_KIND_BIG)
@@ -1742,7 +1740,7 @@ bool __cdecl BuildRmShips(RmShipGroup* group, unsigned int groupID, RmShipSize s
         std::sprintf(s_RmVignetteShipName, "Vignette_ship_%X", s_RmVignetteShipCounter);
         ++s_RmVignetteShipCounter;
         ship.Nickname = s_RmVignetteShipName;
-        group->Ships.insert(group->Ships.end(), 1, ship);
+        group->Ships.push_back(ship);
     }
     return true;
 }
@@ -1803,7 +1801,7 @@ bool __cdecl BuildRmShipGroup(RmOfferQuery const* query, CRmShipComponent* compo
     unsigned int const groupID =
         friendly ? (unsigned int)query->OfferGroup : query->EnemyGroup;
 
-    component->Groups.insert(component->Groups.end(), 1, RmShipGroup());
+    component->Groups.push_back(RmShipGroup());
     RmShipGroup* const group = &component->Groups.back();
     group->Required = block->Required;
     group->ClearPriorTargets = block->ClearPriorTargets;
@@ -2102,7 +2100,7 @@ bool CRmDestroySolarsFilter::FillSolarSpawns(RmOfferQuery const* query,
             query->EnemyGroup, type, (unsigned int)nestedProps, scaled);
         if (entry == nullptr)
             return false;
-        entries.insert(entries.end(), 1, std::pair<RmKillableSolar*, float>(entry, scaled));
+        entries.push_back(std::pair<RmKillableSolar*, float>(entry, scaled));
     }
 
     SpawnSolars(query, query->EnemyGroup, query->Difficulty, formation, &entries,
@@ -2607,7 +2605,7 @@ bool CRmAssassinateFilter::FillDefensiveSolars(RmOfferQuery const* query,
         query->EnemyGroup, type, (unsigned int)nestedProps, perSolar);
     if (entry == nullptr)
         return false;
-    entries.insert(entries.end(), 1, std::pair<RmKillableSolar*, float>(entry, perSolar));
+    entries.push_back(std::pair<RmKillableSolar*, float>(entry, perSolar));
 
     SpawnSolars(query, query->EnemyGroup, total, formation, &entries, &solars->Solars);
     return true;

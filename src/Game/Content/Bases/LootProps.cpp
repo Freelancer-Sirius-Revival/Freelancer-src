@@ -138,6 +138,6 @@ void __cdecl CollectPhantomLoot(int const* toughness, std::vector<PhantomLoot co
     {
         if (loot.ToughnessMin > *toughness || loot.ToughnessMax < *toughness)
             continue;
-        out->insert(out->end(), 1, &loot);
+        out->push_back(&loot);
     }
 }
