@@ -667,7 +667,10 @@ private:
     void ZoomAtSelection();
     void OpenBaseListRow(int row);
     void RefreshZoneFilters();
+    void SetObjectiveHovered(CWinControl const* source, bool hovered);
+    intptr_t HandleClick(CWinControl const* source);
     bool HandleFilterClick(CWinControl const* source);
+    void OpenObjectiveSystem(int waypoint);
     bool ContainsCursor(int mouseX, int mouseY) const;
     void RefreshSystemName();
     void BeginViewFade(NavMapView view);

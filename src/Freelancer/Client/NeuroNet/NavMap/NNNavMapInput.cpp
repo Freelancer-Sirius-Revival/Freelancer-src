@@ -432,22 +432,14 @@ bool CNNNavMap::HandleFilterClick(CWinControl const* source)
 intptr_t CNNNavMap::SetProperty(int msg, uintptr_t control, uintptr_t scrollValue)
 {
     CWinControl const* const source = reinterpret_cast<CWinControl const*>(control);
-    if (msg == WIN_NOTIFY_HIGHLIGHT || msg == WIN_NOTIFY_UNHIGHLIGHT)
+    switch (msg)
     {
-        for (int row = 0; row < OBJECTIVE_ROWS; ++row)
-        {
-            if (source != m_MissionObjective[row])
-                continue;
-            if (msg == WIN_NOTIFY_HIGHLIGHT)
-                m_HoveredObjective = row;
-            else if (m_HoveredObjective == row)
-                m_HoveredObjective = NO_HOVERED_OBJECTIVE;
-            return 0;
-        }
+    case WIN_NOTIFY_HIGHLIGHT:
+    case WIN_NOTIFY_UNHIGHLIGHT:
+        SetObjectiveHovered(source, msg == WIN_NOTIFY_HIGHLIGHT);
         return 0;
-    }
-    if (msg == WIN_NOTIFY_SCROLL_VALUE)
-    {
+
+    case WIN_NOTIFY_SCROLL_VALUE:
         if (source == m_ObjectiveScroll)
         {
             m_ObjectiveFirstRow = (int)scrollValue;
@@ -460,15 +452,33 @@ intptr_t CNNNavMap::SetProperty(int msg, uintptr_t control, uintptr_t scrollValu
             RefreshBaseList();
             return 1;
         }
+        return 0;
+
+    case WIN_NOTIFY_CLICK:
+        return CButtonMover::IsActive() ? 0 : HandleClick(source);
+
+    default:
+        return 0;
     }
-    else if (msg != WIN_NOTIFY_CLICK)
+}
+
+void CNNNavMap::SetObjectiveHovered(CWinControl const* source, bool hovered)
+{
+    for (int row = 0; row < OBJECTIVE_ROWS; ++row)
     {
-        return 0;
+        if (source != m_MissionObjective[row])
+            continue;
+        if (hovered)
+            m_HoveredObjective = row;
+        else if (m_HoveredObjective == row)
+            m_HoveredObjective = NO_HOVERED_OBJECTIVE;
+        return;
     }
+}
 
-    if (CButtonMover::IsActive())
-        return 0;
-
+intptr_t CNNNavMap::HandleClick(CWinControl const* source)
+{
+    // The frame.
     if (source == m_UniverseButton)
     {
         if (m_Transition)
@@ -477,33 +487,37 @@ intptr_t CNNNavMap::SetProperty(int msg, uintptr_t control, uintptr_t scrollValu
         PlayOrRewindUISoundSlot(UI_SOUND_NAV_MAP_FADE);
         return 0;
     }
-    if (source == m_AbortMissionButton)
-    {
-        AskAbortMission();
-        return 0;
-    }
-    if (source == m_AbortYesButton)
-    {
-        ConfirmAbortMission();
-        return 0;
-    }
-    if (source == m_AbortNoButton)
-    {
-        ShowAbortAnswers(false);
-        RefreshMissionInfo();
-        return 0;
-    }
-    if (source == m_CloseInfocardButton)
-    {
-        SetFilterMode(m_FilterModeBeforeInfoCard);
-        return 0;
-    }
     if (source == m_LabelButton)
     {
         g_NavMapShowLabels = !g_NavMapShowLabels;
         m_LabelButton->SetLit(g_NavMapShowLabels);
         return 0;
     }
+    if (source == m_ShipButton)
+    {
+        m_PendingSystem = Universe::GetSystem(GetPlayerStarSystemID());
+        return 0;
+    }
+    if (source == m_CloseButton)
+    {
+        NNMainButtonOnModalOpen();
+        return 1;
+    }
+    if (source == m_ContinueButton)
+    {
+        RequestMissionBriefingContinue();
+        ProcessMessage(WIN_MSG_HIDE, 0, 0);
+        return 1;
+    }
+    if (source == m_TeleportButton)
+    {
+        SetTeleportArmed(!m_TeleportArmed);
+        return 0;
+    }
+    if (HandleFilterClick(source))
+        return 0;
+
+    // The object tools.
     if (source == m_InfoButton)
     {
         NavMapItem* const item = ItemAt(&m_ClickMapPos, true);
@@ -528,36 +542,6 @@ intptr_t CNNNavMap::SetProperty(int msg, uintptr_t control, uintptr_t scrollValu
         ClearClickedWaypoint();
         return 1;
     }
-    if (source == m_ClearAllWaypointsButton)
-    {
-        m_BestPathObjectives = true;
-        ResetPlayerWaypoints();
-        RefreshWaypointButtons();
-        return 0;
-    }
-    if (source == m_TeleportButton)
-    {
-        SetTeleportArmed(!m_TeleportArmed);
-        return 0;
-    }
-    if (source == m_CloseButton)
-    {
-        NNMainButtonOnModalOpen();
-        return 1;
-    }
-    if (source == m_ContinueButton)
-    {
-        RequestMissionBriefingContinue();
-        ProcessMessage(WIN_MSG_HIDE, 0, 0);
-        return 1;
-    }
-    if (source == m_ShipButton)
-    {
-        m_PendingSystem = Universe::GetSystem(GetPlayerStarSystemID());
-        return 0;
-    }
-    if (HandleFilterClick(source))
-        return 0;
     if (source == m_SelectObjectButton)
         return SelectClickedObject();
     if (source == m_JumpGateButton)
@@ -567,35 +551,73 @@ intptr_t CNNNavMap::SetProperty(int msg, uintptr_t control, uintptr_t scrollValu
         ZoomAtSelection();
         return 1;
     }
+
+    // The side panels.
+    if (source == m_AbortMissionButton)
+    {
+        AskAbortMission();
+        return 0;
+    }
+    if (source == m_AbortYesButton)
+    {
+        ConfirmAbortMission();
+        return 0;
+    }
+    if (source == m_AbortNoButton)
+    {
+        ShowAbortAnswers(false);
+        RefreshMissionInfo();
+        return 0;
+    }
+    if (source == m_ClearAllWaypointsButton)
+    {
+        m_BestPathObjectives = true;
+        ResetPlayerWaypoints();
+        RefreshWaypointButtons();
+        return 0;
+    }
+    for (int row = 0; row < OBJECTIVE_ROWS; ++row)
+    {
+        if (source == m_MissionObjective[row])
+        {
+            OpenObjectiveSystem(m_ObjectiveWaypoints[row]);
+            return 1;
+        }
+    }
+
+    // The info card and the base list.
+    if (source == m_CloseInfocardButton)
+    {
+        SetFilterMode(m_FilterModeBeforeInfoCard);
+        return 0;
+    }
     if (source == m_BaseTitleText || source == m_SystemTitleText)
     {
         SortBaseList(source == m_BaseTitleText);
         RefreshBaseList();
         return 1;
     }
-    for (int row = 0; row < OBJECTIVE_ROWS; ++row)
-    {
-        if (source != m_MissionObjective[row])
-            continue;
-        int const waypoint = m_ObjectiveWaypoints[row];
-        if (m_BestPathObjectives)
-        {
-            if (waypoint < BestPathGetWaypointCount())
-                m_PendingSystem = BestPathWaypointSystem(waypoint);
-        }
-        else if (waypoint < GetPlayerWaypointCount())
-            m_PendingSystem = Universe::GetSystem(GetPlayerWaypoint(waypoint)->SystemID);
-        return 1;
-    }
     for (int row = 0; row < BASE_LIST_ROWS; ++row)
     {
-        if (source != m_BaseTexts[row] && source != m_BaseSystemTexts[row])
-            continue;
-
-        OpenBaseListRow(row);
-        return 1;
+        if (source == m_BaseTexts[row] || source == m_BaseSystemTexts[row])
+        {
+            OpenBaseListRow(row);
+            return 1;
+        }
     }
     return 0;
+}
+
+// waypoint is an index into the best path or into the waypoints of the player.
+void CNNNavMap::OpenObjectiveSystem(int waypoint)
+{
+    if (m_BestPathObjectives)
+    {
+        if (waypoint < BestPathGetWaypointCount())
+            m_PendingSystem = BestPathWaypointSystem(waypoint);
+    }
+    else if (waypoint < GetPlayerWaypointCount())
+        m_PendingSystem = Universe::GetSystem(GetPlayerWaypoint(waypoint)->SystemID);
 }
 
 bool CNNNavMap::ContainsCursor(int mouseX, int mouseY) const
