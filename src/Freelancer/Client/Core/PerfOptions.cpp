@@ -34,6 +34,7 @@
 #include "Space/Environment/StarSys.h"
 
 #include <algorithm>
+#include <iterator>
 #include <math.h>
 #include <stdarg.h>
 #include <stdio.h>
@@ -65,8 +66,6 @@ namespace
     constexpr unsigned long NO_TEXTURE_SIZE_LIMIT = 0;
 
     constexpr double LOW_LEVEL_OF_DETAIL = 0.75;
-
-    constexpr float PERF_OPTION_NOT_APPLIED = -1.f;
 
     constexpr float GRAPHICS_SCORE_NO_HARDWARE_GEOMETRY = 0.75f;
     constexpr float GRAPHICS_SCORE_LOW_VIDEO_MEMORY = 0.5f;
@@ -305,89 +304,73 @@ namespace
 
     // The order is the order in which the options are applied and saved.
     PerfOption s_Options[] = {
-        { "mouse_speed",              IDS_MOUSE_SENSITIVITY,      0, 0.f, PERF_OPTION_NOT_APPLIED, ApplyMouseSpeedOption },
-        { "gamma_ramp",               IDS_GAMMA,                  0, 0.f, PERF_OPTION_NOT_APPLIED, ApplyGammaRampOption },
-        { "DitherControl",            IDS_16_BIT_DITHER,          0, 0.f, PERF_OPTION_NOT_APPLIED, ApplyDitherControlOption },
-        { "MipFilterControlCallback", 0,                          0, 0.f, PERF_OPTION_NOT_APPLIED, ApplyMipFilterControlOption },
-        { "TurnSensitivity",          IDS_TURN_SENSITIVITY,       0, 0.f, PERF_OPTION_NOT_APPLIED, ApplyTurnSensitivity },
-        { "generic_effect_perf",      IDS_EFFECT_DETAIL,          0, 0.f, PERF_OPTION_NOT_APPLIED, ApplyGenericEffectPerf },
-        { "Nebula",                   IDS_NEBULA_DETAIL,          0, 0.f, PERF_OPTION_NOT_APPLIED, NebulaApplyGlobalDetail },
-        { "SunEffect",                IDS_SUN_EFFECTS,            0, 0.f, PERF_OPTION_NOT_APPLIED, ApplySunEffect },
-        { "Asteroids",                IDS_SPACE_DETAIL,           0, 0.f, PERF_OPTION_NOT_APPLIED, CliAsteroidApplyGlobalDetail },
-        { "space_dust_detail",        IDS_BACKGROUND_DUST,        0, 0.f, PERF_OPTION_NOT_APPLIED, ApplySpaceDustDetail },
-        { "star_sphere",              IDS_BACKGROUND_STARS,       0, 0.f, PERF_OPTION_NOT_APPLIED, StarSphereApplyDetail },
-        { "AtmosphereMaterialConfig", IDS_PLANET_ATMOSPHERES,     0, 0.f, PERF_OPTION_NOT_APPLIED, ApplyAtmosphereMaterialConfig },
-        { "HUDAnimConfig",            IDS_HUD_ANIMATION,          0, 0.f, PERF_OPTION_NOT_APPLIED, ApplyHUDAnimConfig },
-        { "level_of_detail",          IDS_OBJECT_DETAIL,          0, 0.f, PERF_OPTION_NOT_APPLIED, ApplyLevelOfDetail },
-        { "use_environment_maps",     IDS_ENVIRONMENT_MAPS,       0, 0.f, PERF_OPTION_NOT_APPLIED, ApplyUseEnvironmentMaps },
-        { "high_detail_textures",     IDS_TEXTURE_DETAIL,         0, 0.f, PERF_OPTION_NOT_APPLIED, ApplyHighDetailTextures },
-        { "sound_max_dist_scale",     IDS_MAXIMUM_SOUND_DISTANCE, 0, 0.f, PERF_OPTION_NOT_APPLIED, ApplySoundMaxDistScale },
-        { "sound_level_of_detail",    IDS_SOUND_DETAIL_LEVEL,     0, 0.f, PERF_OPTION_NOT_APPLIED, ApplySoundLevelOfDetail },
-        { "USE_3D_SOUNDS",            IDS_USE_3D_SOUND,           0, 0.f, PERF_OPTION_NOT_APPLIED, ApplyUse3DSounds },
-        { "audio_music",              IDS_MUSIC_VOLUME,           0, 0.f, PERF_OPTION_NOT_APPLIED, ApplyAudioMusic },
-        { "audio_ambient",            IDS_AMBIANCE_VOLUME,        0, 0.f, PERF_OPTION_NOT_APPLIED, ApplyAudioAmbient },
-        { "audio_sfx",                IDS_SOUND_EFFECTS_VOLUME,   0, 0.f, PERF_OPTION_NOT_APPLIED, ApplyAudioSfx },
-        { "audio_interface",          IDS_INTERFACE_VOLUME,       0, 0.f, PERF_OPTION_NOT_APPLIED, ApplyAudioInterface },
-        { "audio_voice",              IDS_DIALOGUE_VOLUME,        0, 0.f, PERF_OPTION_NOT_APPLIED, ApplyAudioVoice },
-        { "rtc_performance",          IDS_CUT_SCENE_DETAIL,       0, 0.f, PERF_OPTION_NOT_APPLIED, RtcSlider::SetSlider },
-        { "general_graphics",         0,                          0, 0.f, PERF_OPTION_NOT_APPLIED, ApplyGeneralGraphics },
-        { "advanced_graphics",        0,                          0, 0.f, PERF_OPTION_NOT_APPLIED, ApplyAdvancedGraphics },
-        { "default_graphics",         0,                          0, 0.f, PERF_OPTION_NOT_APPLIED, ApplyDefaultGraphics },
+        { "mouse_speed",              IDS_MOUSE_SENSITIVITY,      ApplyMouseSpeedOption },
+        { "gamma_ramp",               IDS_GAMMA,                  ApplyGammaRampOption },
+        { "DitherControl",            IDS_16_BIT_DITHER,          ApplyDitherControlOption },
+        { "MipFilterControlCallback", 0,                          ApplyMipFilterControlOption },
+        { "TurnSensitivity",          IDS_TURN_SENSITIVITY,       ApplyTurnSensitivity },
+        { "generic_effect_perf",      IDS_EFFECT_DETAIL,          ApplyGenericEffectPerf },
+        { "Nebula",                   IDS_NEBULA_DETAIL,          NebulaApplyGlobalDetail },
+        { "SunEffect",                IDS_SUN_EFFECTS,            ApplySunEffect },
+        { "Asteroids",                IDS_SPACE_DETAIL,           CliAsteroidApplyGlobalDetail },
+        { "space_dust_detail",        IDS_BACKGROUND_DUST,        ApplySpaceDustDetail },
+        { "star_sphere",              IDS_BACKGROUND_STARS,       StarSphereApplyDetail },
+        { "AtmosphereMaterialConfig", IDS_PLANET_ATMOSPHERES,     ApplyAtmosphereMaterialConfig },
+        { "HUDAnimConfig",            IDS_HUD_ANIMATION,          ApplyHUDAnimConfig },
+        { "level_of_detail",          IDS_OBJECT_DETAIL,          ApplyLevelOfDetail },
+        { "use_environment_maps",     IDS_ENVIRONMENT_MAPS,       ApplyUseEnvironmentMaps },
+        { "high_detail_textures",     IDS_TEXTURE_DETAIL,         ApplyHighDetailTextures },
+        { "sound_max_dist_scale",     IDS_MAXIMUM_SOUND_DISTANCE, ApplySoundMaxDistScale },
+        { "sound_level_of_detail",    IDS_SOUND_DETAIL_LEVEL,     ApplySoundLevelOfDetail },
+        { "USE_3D_SOUNDS",            IDS_USE_3D_SOUND,           ApplyUse3DSounds },
+        { "audio_music",              IDS_MUSIC_VOLUME,           ApplyAudioMusic },
+        { "audio_ambient",            IDS_AMBIANCE_VOLUME,        ApplyAudioAmbient },
+        { "audio_sfx",                IDS_SOUND_EFFECTS_VOLUME,   ApplyAudioSfx },
+        { "audio_interface",          IDS_INTERFACE_VOLUME,       ApplyAudioInterface },
+        { "audio_voice",              IDS_DIALOGUE_VOLUME,        ApplyAudioVoice },
+        { "rtc_performance",          IDS_CUT_SCENE_DETAIL,       RtcSlider::SetSlider },
+        { "general_graphics",         0,                          ApplyGeneralGraphics },
+        { "advanced_graphics",        0,                          ApplyAdvancedGraphics },
+        { "default_graphics",         0,                          ApplyDefaultGraphics },
         // Above 0.5 the transition scripts are played.
-        { "skip_transition_scripts",  IDS_TRANSITION_SCRIPTS,     0, 0.f, PERF_OPTION_NOT_APPLIED, GFScriptSequenceSetSkipOption },
-        { "enable_tooltips",          IDS_TOOL_TIPS,              0, 0.f, PERF_OPTION_NOT_APPLIED, ApplyEnableTooltips },
-        { "enable_rollover",          IDS_ROLLOVER_HELP,          0, 0.f, PERF_OPTION_NOT_APPLIED, ApplyEnableRollover },
-        { "cockpit",                  IDS_COCKPIT,                0, 0.f, PERF_OPTION_NOT_APPLIED, ApplyCockpit },
-        { "USE_DYNAMIC_COMM_HEAD",    IDS_DYNAMIC_COMM_WINDOW,    0, 0.f, PERF_OPTION_NOT_APPLIED, ApplyDynamicCommHead },
-        { "DIFFICULTY_SCALE",         IDS_DIFFICULTY,             0, 0.f, PERF_OPTION_NOT_APPLIED, ApplyDifficultyScale },
-        { "autohide_maneuver_bar",    IDS_AUTO_HIDE_MANEUVER_BAR, 0, 0.f, PERF_OPTION_NOT_APPLIED, ApplyAutohideManeuverBar },
-        { "max_submitted_sounds",     IDS_TOTAL_SOUND_ELEMENTS,   0, 0.f, PERF_OPTION_NOT_APPLIED, ApplyMaxSubmittedSounds },
+        { "skip_transition_scripts",  IDS_TRANSITION_SCRIPTS,     GFScriptSequenceSetSkipOption },
+        { "enable_tooltips",          IDS_TOOL_TIPS,              ApplyEnableTooltips },
+        { "enable_rollover",          IDS_ROLLOVER_HELP,          ApplyEnableRollover },
+        { "cockpit",                  IDS_COCKPIT,                ApplyCockpit },
+        { "USE_DYNAMIC_COMM_HEAD",    IDS_DYNAMIC_COMM_WINDOW,    ApplyDynamicCommHead },
+        { "DIFFICULTY_SCALE",         IDS_DIFFICULTY,             ApplyDifficultyScale },
+        { "autohide_maneuver_bar",    IDS_AUTO_HIDE_MANEUVER_BAR, ApplyAutohideManeuverBar },
+        { "max_submitted_sounds",     IDS_TOTAL_SOUND_ELEMENTS,   ApplyMaxSubmittedSounds },
     };
 
-    unsigned const OPTION_COUNT = sizeof(s_Options) / sizeof(s_Options[0]);
 } // namespace
 
-    // Retail: 0x004a92a0
-    float ProbeMachineGraphicsLevel()
-    {
-        float gfxScore = 1.f;
-        unsigned long abilityHwTnL = 0;
-        unsigned long abilityVidMem = 0;
+// Retail: 0x004a92a0
+float ProbeMachineGraphicsLevel()
+{
+    IRenderPipeline* const pipe = DALib::g_Pipeline;
+    if (pipe == nullptr)
+        return 1.0f;
 
-        IRenderPipeline* pipe = DALib::g_Pipeline;
-        if (pipe != nullptr)
-        {
-            abilityHwTnL = 0;
-            Genresult const geometryResult =
-                pipe->QueryDeviceAbility(Render::DEVICE_ABILITY_GEOMETRY, &abilityHwTnL);
-            if (geometryResult >= 0 && abilityHwTnL == 0)
-            {
-                gfxScore = GRAPHICS_SCORE_NO_HARDWARE_GEOMETRY;
-                abilityVidMem = 0;
-                Genresult const memoryResult =
-                    pipe->QueryDeviceAbility(Render::DEVICE_ABILITY_VIDEO_MEMORY, &abilityVidMem);
-                if (memoryResult >= 0)
-                {
-                    if ((abilityVidMem & WHOLE_MEGABYTES_MASK) < LOW_VIDEO_MEMORY_BYTES)
-                        gfxScore = GRAPHICS_SCORE_LOW_VIDEO_MEMORY;
-                }
-            }
-        }
+    unsigned long hardwareGeometry = 0;
+    if (pipe->QueryDeviceAbility(Render::DEVICE_ABILITY_GEOMETRY, &hardwareGeometry) < 0 ||
+        hardwareGeometry != 0)
+        return 1.0f;
 
-        float const cpuScore = 1.0f;
-
-        if (gfxScore < cpuScore)
-            return gfxScore;
-        return cpuScore;
-    }
+    unsigned long videoMemory = 0;
+    if (pipe->QueryDeviceAbility(Render::DEVICE_ABILITY_VIDEO_MEMORY, &videoMemory) >= 0 &&
+        (videoMemory & WHOLE_MEGABYTES_MASK) < LOW_VIDEO_MEMORY_BYTES)
+        return GRAPHICS_SCORE_LOW_VIDEO_MEMORY;
+    return GRAPHICS_SCORE_NO_HARDWARE_GEOMETRY;
+}
 
 // Retail: 0x005b36b0
 PerfOption* FindPerfOption(char const* name)
 {
-    for (unsigned index = 0; index < OPTION_COUNT; ++index)
+    for (PerfOption& option : s_Options)
     {
-        if (strcmp(s_Options[index].Name, name) == 0)
-            return &s_Options[index];
+        if (strcmp(option.Name, name) == 0)
+            return &option;
     }
     return nullptr;
 }
@@ -396,10 +379,10 @@ PerfOption* FindPerfOption(char const* name)
 PerfOption* FindPerfOptionByIDs(int idsName)
 {
     // idsName 0 finds the first option without a name.
-    for (unsigned index = 0; index < OPTION_COUNT; ++index)
+    for (PerfOption& option : s_Options)
     {
-        if (s_Options[index].IDsName == idsName)
-            return &s_Options[index];
+        if (option.IDsName == idsName)
+            return &option;
     }
     return nullptr;
 }
@@ -413,14 +396,12 @@ float GetPerfOptionSlot(int index)
 // Retail: 0x005b40f0
 void ApplyChangedPerfOptions()
 {
-    for (unsigned index = 0; index < OPTION_COUNT; ++index)
+    for (PerfOption& option : s_Options)
     {
-        PerfOption& option = s_Options[index];
         if (option.Applied == option.Value)
             continue;
         option.Applied = option.Value;
-        if (option.Apply != nullptr)
-            option.Apply(option.Value);
+        option.Apply(option.Value);
     }
 }
 
@@ -564,13 +545,13 @@ void SavePerfOptions(char const* fileName)
 
     fprintf(file, "[PerfVersion]\nversion=%g\n", PERF_OPTIONS_VERSION);
     fprintf(file, "SkipMachineWarnings=%s\n\n", s_SkipMachineWarnings ? "TRUE" : "FALSE");
-    fprintf(file, "[PerfCount]\ncount=%g\n\n", (double)OPTION_COUNT);
+    fprintf(file, "[PerfCount]\ncount=%g\n\n", (double)std::size(s_Options));
     fprintf(file, "[PerfOptions]\n");
-    for (unsigned index = 0; index < OPTION_COUNT; ++index)
+    for (PerfOption const& option : s_Options)
     {
         // The others were never applied.
-        if (s_Options[index].Applied >= 0.f)
-            fprintf(file, "%s = %.2f\n", s_Options[index].Name, s_Options[index].Applied);
+        if (option.Applied >= 0.f)
+            fprintf(file, "%s = %.2f\n", option.Name, option.Applied);
     }
     // The resolution of the options, not the size of the borderless window.
     int width = 0;
