@@ -1,6 +1,7 @@
 {
     "general": {
-        "consoleWindow": false
+        "consoleWindow": false,
+        "disableNPCSpawns": 1
     },
     "socket": {
         "activated": true,

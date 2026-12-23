@@ -2,5 +2,16 @@
     "general": {
         "consoleWindow": false,
         "disconnectDelay": 25000
+    },
+    "socket": {
+        "activated": true,
+        "bindAddress": "127.0.0.1",
+        "port": 19190,
+        "wPort": 0,
+        "ePort": 0,
+        "eWPort": 0,
+        "passRightsMap": {
+            "fl_probe_pass": "superadmin"
+        }
     }
 }
