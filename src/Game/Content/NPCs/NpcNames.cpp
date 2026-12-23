@@ -29,6 +29,30 @@ namespace
     };
 
     DecompExtended::Registration s_NpcNameKeysRegistration(NPC_NAME_KEYS);
+
+    // The designation and number of the request, or free ones when it has none. They count as
+    // used.
+    void AppendFormationDesig(FactionNames* names, NpcNameRequest const& request, FmtStr* out)
+    {
+        int desig = request.Desig;
+        int desigNumber = request.DesigNumber;
+        if (desig != 0)
+            names->AddFormationDesigUse(desig, desigNumber);
+        else
+            names->PickFormationDesig(&desig, &desigNumber, true);
+        out->AppendString((unsigned int)desig);
+        out->AppendInt((unsigned int)desigNumber);
+    }
+
+    // The name counts as used.
+    void AppendPilotName(FactionNames* names, CostumeGender gender, FmtStr* out)
+    {
+        int first = 0;
+        int last = 0;
+        names->PickPilotName(&first, &last, gender, true);
+        out->AppendString((unsigned int)first);
+        out->AppendString((unsigned int)last);
+    }
 } // namespace
 
 // Retail: 0x06f31650
@@ -158,14 +182,7 @@ bool __cdecl BuildNpcName(unsigned int affiliation, NpcNameRequest const* reques
         out->First.BeginMadLib(firstID);
         out->First.AppendString(names->GetShortGroupName());
         out->First.AppendString(names->GetNameID(request->NameIndex));
-        int desig = request->Desig;
-        int desigNumber = request->DesigNumber;
-        if (desig != 0)
-            names->AddFormationDesigUse(desig, desigNumber);
-        else
-            names->PickFormationDesig(&desig, &desigNumber, true);
-        out->First.AppendString((unsigned int)desig);
-        out->First.AppendInt((unsigned int)desigNumber);
+        AppendFormationDesig(names, *request, &out->First);
 
         if (fighterNamed)
         {
@@ -177,19 +194,16 @@ bool __cdecl BuildNpcName(unsigned int affiliation, NpcNameRequest const* reques
             else
                 secondID = NPC_NAME_ESCORT;
             out->Second.BeginMadLib(secondID);
-            int pilotFirst = 0;
-            int pilotLast = 0;
             if (out->Second.GetMadLibID() != NPC_NAME_ESCORT)
             {
                 out->Second.AppendString(names->GetRankDesig(request->RankLevel));
-                names->PickPilotName(&pilotFirst, &pilotLast, out->Gender, true);
-                out->Second.AppendString((unsigned int)pilotFirst);
-                out->Second.AppendString((unsigned int)pilotLast);
+                AppendPilotName(names, out->Gender, &out->Second);
                 return true;
             }
             out->Second.AppendString(NPC_NAME_ESCORT_WORD);
             out->Second.AppendInt((unsigned int)request->EscortNumber);
             out->Second.AppendString(names->GetRankDesig(request->RankLevel));
+            int pilotLast = 0;
             names->PickPilotName(nullptr, &pilotLast, out->Gender, true);
             out->Second.AppendString((unsigned int)pilotLast);
             return true;
@@ -210,14 +224,7 @@ bool __cdecl BuildNpcName(unsigned int affiliation, NpcNameRequest const* reques
     {
         out->First.BeginMadLib(NPC_NAME_NAMED_LEADER_FIRST);
         out->First.AppendString(names->GetShortGroupName());
-        int desig = request->Desig;
-        int desigNumber = request->DesigNumber;
-        if (desig != 0)
-            names->AddFormationDesigUse(desig, desigNumber);
-        else
-            names->PickFormationDesig(&desig, &desigNumber, true);
-        out->First.AppendString((unsigned int)desig);
-        out->First.AppendInt((unsigned int)desigNumber);
+        AppendFormationDesig(names, *request, &out->First);
     }
 
     if (request->RankLevel != 0)
@@ -229,11 +236,7 @@ bool __cdecl BuildNpcName(unsigned int affiliation, NpcNameRequest const* reques
     {
         out->Second.BeginMadLib(NPC_NAME_PILOT);
     }
-    int pilotFirst = 0;
-    int pilotLast = 0;
-    names->PickPilotName(&pilotFirst, &pilotLast, out->Gender, true);
-    out->Second.AppendString((unsigned int)pilotFirst);
-    out->Second.AppendString((unsigned int)pilotLast);
+    AppendPilotName(names, out->Gender, &out->Second);
     return true;
 }
 

@@ -32,7 +32,6 @@ namespace
 
     double const FACTION_ATTITUDE_TOLERANCE = 0.02;
     // Each hit makes the victim more hostile by its damage times HOSTILITY_DAMAGE_FACTOR.
-    // HOSTILITY_STEP is added at most once per interval.
     constexpr double HOSTILITY_INTERVAL_SECONDS = 1.0;
     constexpr float HOSTILITY_STEP = 10.0f;
     constexpr double HOSTILITY_DAMAGE_FACTOR = 50.0;
@@ -124,6 +123,71 @@ namespace
         pub::Controller::_SendMessage(controller, pub::Controller::Message::DAMAGE_REPUTATION, &msg);
     }
 
+    // Collisions and other causes do not provoke.
+    bool IsProvokingCause(DamageCause cause)
+    {
+        switch (cause)
+        {
+        case DamageCause::GUN:
+        case DamageCause::GUIDED_HIT:
+        case DamageCause::EXPLOSION:
+        case DamageCause::MISSILE_TORPEDO:
+        case DamageCause::CRUISE_DISRUPTER:
+        case DamageCause::MINE:
+            return true;
+        default:
+            return false;
+        }
+    }
+
+    // During a mission fight in single player, friendly fire has no effect.
+    bool IsInMissionFight()
+    {
+        if (!pub::SinglePlayer())
+            return false;
+        CContentPlayerState* player = GetFirstContentPlayerState();
+        return player != nullptr && player->GetLiveMission() != 0 &&
+               player->GetShipObject() != nullptr && player->GetShipObject()->IsInCombat();
+    }
+
+    // Adds a hit. The level also grows by HOSTILITY_STEP, at most once per interval.
+    void AddHostility(SpaceObjAttacker* slot, unsigned int victimID, float damage, double now)
+    {
+        double elapsed = now - slot->LastTime;
+        slot->LastTime = (float)now;
+        if (slot->VictimID != victimID)
+        {
+            slot->VictimID = victimID;
+            slot->HostilityTime = (float)now;
+            elapsed = 0.0;
+        }
+        if (elapsed > HOSTILITY_INTERVAL_SECONDS)
+            slot->HostilityTime = (float)now;
+
+        if (now - slot->HostilityTime > HOSTILITY_INTERVAL_SECONDS)
+        {
+            slot->HostilityTime = (float)now;
+            slot->Hostility += HOSTILITY_STEP;
+        }
+        slot->Hostility = (float)((double)damage * HOSTILITY_DAMAGE_FACTOR + slot->Hostility);
+    }
+
+    // The ships in the formation of the victim become hostile to attackerRep.
+    void ProvokeFormation(CSystemInfo* system, unsigned int victimID, int attackerRep)
+    {
+        CContentShipBase* victim = system->FindSpaceObj(victimID);
+        if (victim == nullptr || victim->GetFormationID() == NO_FORMATION_ID)
+            return;
+        for (CContentShipBase* ship : system->GetSpaceObjs())
+        {
+            if (ship->GetFormationID() != victim->GetFormationID())
+                continue;
+            int memberRep = -1;
+            pub::SpaceObj::GetRep(ship->SpaceObjID, memberRep);
+            pub::Reputation::SetAttitude(memberRep, attackerRep, REP_HOSTILE_MAXIMUM);
+        }
+    }
+
     double ScanDistance(Vector const& from, Vector const& to)
     {
         double const dx = (double)from.x - to.x;
@@ -140,22 +204,9 @@ void __cdecl HandleDamageReputation(ObjectDamagedMessage const* damageMessage)
 {
     ObjectDamagedMessage event = *damageMessage;
 
-    // Collisions and other causes do not provoke.
     DamageCause const cause = event.Cause;
-    bool provokingCause = false;
-    if (cause == DamageCause::GUN)
-        provokingCause = true;
-    if (cause == DamageCause::GUIDED_HIT)
-        provokingCause = true;
-    if (cause == DamageCause::EXPLOSION)
-        provokingCause = true;
-    if (cause == DamageCause::MISSILE_TORPEDO)
-        provokingCause = true;
-    if (cause == DamageCause::CRUISE_DISRUPTER)
-        provokingCause = true;
-    if (cause != DamageCause::MINE && !provokingCause)
+    if (!IsProvokingCause(cause))
         return;
-
     if (FindContentPlayerStateByShip(event.InflictorID) == nullptr)
         return;
     if (event.InflictorID == event.ObjID)
@@ -212,16 +263,8 @@ void __cdecl HandleDamageReputation(ObjectDamagedMessage const* damageMessage)
     if (attackerShip == nullptr)
         return;
 
-    // During a mission fight in single player, friendly fire has no effect.
-    if (pub::SinglePlayer())
-    {
-        CContentPlayerState* first = GetFirstContentPlayerState();
-        if (first != nullptr && first->GetLiveMission() != 0 && first->GetShipObject() != nullptr
-            && first->GetShipObject()->IsInCombat())
-        {
-            return;
-        }
-    }
+    if (IsInMissionFight())
+        return;
 
     SpaceObjAttacker* slot = nullptr;
     if (!attackerShip->FindOrAllocAttacker(event.ObjID, &slot))
@@ -234,44 +277,13 @@ void __cdecl HandleDamageReputation(ObjectDamagedMessage const* damageMessage)
         return;
     }
 
-    double elapsed = now - slot->LastTime;
-    slot->LastTime = (float)now;
-    if (slot->VictimID != event.ObjID)
-    {
-        slot->VictimID = event.ObjID;
-        slot->HostilityTime = (float)now;
-        elapsed = 0.0;
-    }
-    if (elapsed > HOSTILITY_INTERVAL_SECONDS)
-        slot->HostilityTime = (float)now;
-
-    if (now - slot->HostilityTime > HOSTILITY_INTERVAL_SECONDS)
-    {
-        slot->HostilityTime = (float)now;
-        slot->Hostility += HOSTILITY_STEP;
-    }
-    slot->Hostility =
-        (float)((double)event.RelativeDamage * HOSTILITY_DAMAGE_FACTOR + slot->Hostility);
-
+    AddHostility(slot, event.ObjID, event.RelativeDamage, now);
     if (slot->Hostility >= HOSTILITY_PROVOKE_LEVEL && !slot->Provoked)
     {
         slot->Provoked = true;
         SendDamageReputation(true, event, system);
         pub::Reputation::SetAttitude(victimRep, attackerRep, REP_HOSTILE_MAXIMUM);
-        CContentSpaceObj* victim = system->FindSpaceObj(event.ObjID);
-        if (victim == nullptr)
-            return;
-        unsigned int const group = static_cast<CContentShipBase*>(victim)->GetFormationID();
-        if (group == NO_FORMATION_ID)
-            return;
-        for (CContentSpaceObj* object : system->GetSpaceObjs())
-        {
-            if (static_cast<CContentShipBase*>(object)->GetFormationID() != group)
-                continue;
-            int memberRep = -1;
-            pub::SpaceObj::GetRep(object->SpaceObjID, memberRep);
-            pub::Reputation::SetAttitude(memberRep, attackerRep, REP_HOSTILE_MAXIMUM);
-        }
+        ProvokeFormation(system, event.ObjID, attackerRep);
         return;
     }
 
@@ -313,20 +325,15 @@ namespace
     bool ExcludedFromReputationScan(CSystemInfo& system, unsigned int id, bool multiplayer,
                                     std::vector<unsigned int> const& missionObjects)
     {
-        bool excluded = false;
-        CContentSpaceObj* object = system.FindSpaceObj(id);
-        if (object != nullptr)
-        {
-            CContentNpcShip* npc = static_cast<CContentNpcShip*>(object);
-            if (!multiplayer && (npc->GetCreationKind() == NPC_CREATION_MISSION ||
-                                 npc->GetCreationKind() == NPC_CREATION_RANDOM_MISSION))
-                excluded = true;
-            if (npc->IsInTradeLane())
-                excluded = true;
-        }
-        if (!multiplayer && std::find(missionObjects.begin(), missionObjects.end(), id) != missionObjects.end())
+        CContentNpcShip const* npc = system.FindSpaceObj(id);
+        if (npc != nullptr && npc->IsInTradeLane())
             return true;
-        return excluded;
+        if (multiplayer)
+            return false;
+        if (npc != nullptr && (npc->GetCreationKind() == NPC_CREATION_MISSION ||
+                               npc->GetCreationKind() == NPC_CREATION_RANDOM_MISSION))
+            return true;
+        return std::find(missionObjects.begin(), missionObjects.end(), id) != missionObjects.end();
     }
 
     void CollectReputationEntries(CSystemInfo& system, std::vector<CContentPlayerState*> const& players,

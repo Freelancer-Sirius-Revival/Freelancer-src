@@ -13,6 +13,7 @@
 #include "Common/Costume.h"
 #include "Server/SpaceObjInfo.h"
 
+#include <algorithm>
 #include <list>
 #include <vector>
 
@@ -128,13 +129,7 @@ public:
     CContentGuide* GetGuide() const;
     bool HasLabel(unsigned int labelID) const
     {
-        std::list<unsigned int>::const_iterator it = m_LabelIDs.begin();
-        for (; it != m_LabelIDs.end(); ++it)
-        {
-            if (*it == labelID)
-                return true;
-        }
-        return false;
+        return std::find(m_LabelIDs.begin(), m_LabelIDs.end(), labelID) != m_LabelIDs.end();
     }
 
     std::list<unsigned int> const& GetLabelIDs() const { return m_LabelIDs; }
@@ -148,6 +143,11 @@ public:
     void SetEncounterParamsID(unsigned int id) { m_EncounterParamsID.ID = id; }
 
 private:
+    // Draws the line for the progress of a lead directive and starts what follows it. 0 for no
+    // line.
+    unsigned int StartLeadLine(unsigned int objectID, LeadProgressType progress, float value,
+                               Vector const& position);
+
     ContentGuideHandle m_Guide;
     std::list<unsigned int> m_LabelIDs;
     // Who chooses where the ship flees to.

@@ -7,6 +7,7 @@
 #include "StaticIDs.h"
 
 #include "ContentPlayerState.h"
+#include "NPCs/ContentNpcShip.h"
 #include "SpaceSupport/GateLocks.h"
 #include "Bases/BaseDB.h"
 #include "ContentInternal.h"
@@ -406,12 +407,9 @@ void CContentPlayerState::RecordVnpcTalk(unsigned int baseID, unsigned int npcID
 {
     if (npcID == 0)
         return;
-    std::vector<VnpcRecord>::iterator it = m_Vnpcs.begin();
-    for (; it != m_Vnpcs.end(); ++it)
-    {
-        if (IsVnpcRecordOf(*it, baseID, npcID))
-            break;
-    }
+    std::vector<VnpcRecord>::iterator it = std::find_if(
+        m_Vnpcs.begin(), m_Vnpcs.end(), [baseID, npcID](VnpcRecord const& record)
+        { return IsVnpcRecordOf(record, baseID, npcID); });
     if (it == m_Vnpcs.end() || it->TalkCount == 0)
     {
         VnpcRecord record;
@@ -491,8 +489,8 @@ void ContentPlayerStats::Save(FILE* file) const
 CContentPlayerState* FindContentPlayerState(unsigned int playerID)
 {
     std::map<unsigned int, std::unique_ptr<CContentPlayerState>>::iterator entry =
-        s_ContentPlayerStates.lower_bound(playerID);
-    if (entry == s_ContentPlayerStates.end() || playerID < entry->first)
+        s_ContentPlayerStates.find(playerID);
+    if (entry == s_ContentPlayerStates.end())
         return nullptr;
     return entry->second.get();
 }
@@ -518,6 +516,27 @@ void CContentPlayerState::SetTradelaneAccess(bool allowed,
     m_TradelaneExceptions = *exceptions;
 }
 
+// Helpers local to this file.
+namespace
+{
+    // True when ringID is one of the two rings of the exception or lies between them.
+    bool CoversRing(TlrException const& exception, std::vector<TradeLaneRing> const& laneRings,
+                    unsigned int ringID)
+    {
+        if (ringID == exception.FirstRingID || ringID == exception.SecondRingID)
+            return true;
+        bool inside = false;
+        for (TradeLaneRing const& ring : laneRings)
+        {
+            if (ring.ObjectID == exception.FirstRingID || ring.ObjectID == exception.SecondRingID)
+                inside = !inside;
+            else if (ring.ObjectID == ringID && inside)
+                return true;
+        }
+        return false;
+    }
+} // namespace
+
 // The last exception that starts at ringA counts. It reverses can_tl when ringB is one of its two
 // rings or lies between them, and refuses every other destination.
 // Retail: 0x06f47ee0
@@ -527,34 +546,16 @@ TradelaneRouteResult CContentPlayerState::CheckTradelaneRoute(unsigned int ringA
     if (m_SystemRecord == nullptr || m_TradelaneExceptions.empty())
         return result;
 
-    const TradelaneRouteResult exceptionResult = m_CanTradelane ? TRADELANE_ROUTE_DENIED : TRADELANE_ROUTE_ALLOWED;
+    TradelaneRouteResult const exceptionResult =
+        m_CanTradelane ? TRADELANE_ROUTE_DENIED : TRADELANE_ROUTE_ALLOWED;
     std::vector<TradeLaneRing> rings;
-    m_SystemRecord->GetTradeLaneRingsByRing(ringA, &rings);
-    for (TradeLaneRing const& lane : rings)
+    if (!m_SystemRecord->GetTradeLaneRingsByRing(ringA, &rings))
+        return result;
+    for (TlrException const& exception : m_TradelaneExceptions)
     {
-        for (TlrException const& pair : m_TradelaneExceptions)
-        {
-            if (lane.ObjectID != pair.FirstRingID || ringA != pair.FirstRingID)
-                continue;
-            if (ringB == pair.FirstRingID || ringB == pair.SecondRingID)
-            {
-                result = exceptionResult;
-                continue;
-            }
-            bool inside = false;
-            bool hit = false;
-            for (TradeLaneRing const& ring : rings)
-            {
-                if (ring.ObjectID == pair.FirstRingID || ring.ObjectID == pair.SecondRingID)
-                    inside = !inside;
-                if (ring.ObjectID == ringB && inside)
-                {
-                    hit = true;
-                    break;
-                }
-            }
-            result = hit ? exceptionResult : TRADELANE_ROUTE_OUTSIDE_EXCEPTION;
-        }
+        if (exception.FirstRingID == ringA)
+            result = CoversRing(exception, rings, ringB) ? exceptionResult
+                                                         : TRADELANE_ROUTE_OUTSIDE_EXCEPTION;
     }
     return result;
 }
@@ -598,41 +599,24 @@ std::map<unsigned int, std::unique_ptr<CContentPlayerState>>& GetContentPlayerSt
 // Retail: 0x06f47d10
 bool CContentPlayerState::CanDockAt(unsigned int dockTargetID) const
 {
-    bool listed = false;
-    for (unsigned int objectID : m_DockExceptions)
-    {
-        if (objectID == dockTargetID)
-        {
-            listed = true;
-            break;
-        }
-    }
-    if (m_CanDock)
-        return !listed;
-    return listed;
+    bool const listed = Contains(m_DockExceptions, dockTargetID);
+    return m_CanDock ? !listed : listed;
 }
 
 CContentPlayerState* ReplaceContentPlayerState(unsigned int playerID)
 {
-    std::map<unsigned int, std::unique_ptr<CContentPlayerState>>::iterator entry =
-        s_ContentPlayerStates.lower_bound(playerID);
-    if (entry != s_ContentPlayerStates.end() && !(playerID < entry->first))
-    {
-        entry->second.reset();
-        s_ContentPlayerStates.erase(entry);
-    }
+    RemoveContentPlayerState(playerID);
     std::unique_ptr<CContentPlayerState> state(new CContentPlayerState(playerID));
-    std::pair<std::map<unsigned int, std::unique_ptr<CContentPlayerState>>::iterator, bool> inserted =
-        s_ContentPlayerStates.emplace(playerID, std::move(state));
-    return inserted.first->second.get();
+    return s_ContentPlayerStates.emplace(playerID, std::move(state)).first->second.get();
 }
 
 void RemoveContentPlayerState(unsigned int playerID)
 {
     std::map<unsigned int, std::unique_ptr<CContentPlayerState>>::iterator entry =
-        s_ContentPlayerStates.lower_bound(playerID);
-    if (entry == s_ContentPlayerStates.end() || playerID < entry->first)
+        s_ContentPlayerStates.find(playerID);
+    if (entry == s_ContentPlayerStates.end())
         return;
+    // The state is still in the map while it is destroyed.
     entry->second.reset();
     s_ContentPlayerStates.erase(entry);
 }
@@ -666,11 +650,8 @@ unsigned int CContentPlayerState::GetLiveMission() const
 
 void CContentPlayerState::LeaveLiveMission()
 {
-    m_LiveMissionID = 0;
-    pub::Controller::PlayerMissionChangedMessage const message = {0, m_PlayerID};
     unsigned int const noController = 0;
-    pub::Controller::_SendMessage(noController, pub::Controller::Message::PLAYER_MISSION_CHANGED, &message);
-    pub::Player::SetMsnID(m_PlayerID, m_LiveMissionID, m_PlayerID, false, 0);
+    JoinMission(noController, m_PlayerID, false, 0);
 }
 
 // Retail: 0x06f48a20
@@ -762,31 +743,19 @@ void CContentPlayerState::JoinMission(unsigned int controllerID, unsigned int su
 // Retail: 0x06f49090
 void CContentPlayerState::CountRandomMissionCompleted(RmMissionType missionType)
 {
-    std::map<unsigned char, int>::iterator entry = Stats.RandomMissionsCompleted.find(missionType);
-    if (entry == Stats.RandomMissionsCompleted.end())
-        Stats.RandomMissionsCompleted.insert(std::pair<unsigned char const, int>(missionType, 1));
-    else
-        ++entry->second;
+    ++Stats.RandomMissionsCompleted[(unsigned char)missionType];
 }
 
 // Retail: 0x06f49110
 void CContentPlayerState::CountRandomMissionAborted(RmMissionType missionType)
 {
-    std::map<unsigned char, int>::iterator entry = Stats.RandomMissionsAborted.find(missionType);
-    if (entry == Stats.RandomMissionsAborted.end())
-        Stats.RandomMissionsAborted.insert(std::pair<unsigned char const, int>(missionType, 1));
-    else
-        ++entry->second;
+    ++Stats.RandomMissionsAborted[(unsigned char)missionType];
 }
 
 // Retail: 0x06f49190
 void CContentPlayerState::CountRandomMissionFailed(RmMissionType missionType)
 {
-    std::map<unsigned char, int>::iterator entry = Stats.RandomMissionsFailed.find(missionType);
-    if (entry == Stats.RandomMissionsFailed.end())
-        Stats.RandomMissionsFailed.insert(std::pair<unsigned char const, int>(missionType, 1));
-    else
-        ++entry->second;
+    ++Stats.RandomMissionsFailed[(unsigned char)missionType];
 }
 
 // vnpcOwner is the base of the bar character vnpc.
@@ -811,19 +780,9 @@ void CContentPlayerState::JoinMissionAsGroup(unsigned int controllerID, unsigned
     pub::Player::GetGroupMembers(m_PlayerID, members);
     for (unsigned int memberID : members)
     {
-        std::map<unsigned int, std::unique_ptr<CContentPlayerState>>::iterator entry =
-            s_ContentPlayerStates.find(memberID);
-        if (entry == s_ContentPlayerStates.end() || entry->second == nullptr)
-            continue;
-        CContentPlayerState* member = entry->second.get();
-        member->m_LiveMissionID = controllerID;
-        pub::Controller::PlayerMissionChangedMessage const message = {controllerID, member->m_PlayerID};
-        unsigned int const noController = 0;
-        pub::Controller::_SendMessage(noController, pub::Controller::Message::PLAYER_MISSION_CHANGED, &message);
-        unsigned int subID = m_PlayerID;
-        if (subID == 0)
-            subID = member->m_PlayerID;
-        pub::Player::SetMsnID(member->m_PlayerID, member->m_LiveMissionID, subID, notify, notifyArg);
+        CContentPlayerState* member = FindContentPlayerState(memberID);
+        if (member != nullptr)
+            member->JoinMission(controllerID, m_PlayerID, notify, notifyArg);
     }
 }
 
@@ -880,11 +839,7 @@ unsigned int CContentPlayerState::GetManeuverTargetID() const
 // Retail: 0x06f48fb0
 void CContentPlayerState::CountShipTypeKilled(unsigned int shipArchID)
 {
-    std::map<unsigned int, int>::iterator entry = Stats.ShipTypesKilled.find(shipArchID);
-    if (entry == Stats.ShipTypesKilled.end())
-        Stats.ShipTypesKilled.insert(std::pair<unsigned int const, int>(shipArchID, 1));
-    else
-        ++entry->second;
+    ++Stats.ShipTypesKilled[shipArchID];
 }
 
 // Retail: 0x06f49f90
@@ -914,6 +869,15 @@ int CContentPlayerShip::GetHostileContactCount() const
     return m_HostileContactCount;
 }
 
+bool CContentPlayerShip::IsHostileToShip(CContentSpaceObj const& object) const
+{
+    int const shipRep = ReputationHandle->GetReputation();
+    int const objectRep = object.ReputationHandle->GetReputation();
+    float attitude = 0.0f;
+    pub::Reputation::GetAttitude(objectRep, shipRep, attitude);
+    return attitude <= REP_HOSTILE_THRESHOLD;
+}
+
 // Hostile are objects with an attitude of -0.6 or less. In single player a known contact is
 // dropped when its attitude rises above that, in multiplayer only when it is out of range. While
 // there are contacts, the NPC ships of the system are muted.
@@ -921,14 +885,12 @@ int CContentPlayerShip::GetHostileContactCount() const
 void CContentPlayerShip::UpdateHostileContacts(float deltaTime)
 {
     for (HostileContact& contact : m_HostileContacts)
-    {
-        contact.TimeSinceSeen = contact.TimeSinceSeen + deltaTime;
-    }
+        contact.TimeSinceSeen += deltaTime;
 
     CSystemInfo* shipSystem = GetSystem();
     Vector position;
     GetPosition(&position);
-    for (CContentSpaceObj* object : shipSystem->GetSpaceObjs())
+    for (CContentNpcShip* object : shipSystem->GetSpaceObjs())
     {
         Vector objectPosition;
         object->GetPosition(&objectPosition);
@@ -939,70 +901,37 @@ void CContentPlayerShip::UpdateHostileContacts(float deltaTime)
         if (!(distanceSquare <= HOSTILE_CONTACT_RANGE_SQUARED))
             continue;
 
-        std::list<HostileContact>::iterator contact = m_HostileContacts.begin();
-        for (; contact != m_HostileContacts.end(); ++contact)
+        std::list<HostileContact>::iterator const contact = std::find_if(
+            m_HostileContacts.begin(), m_HostileContacts.end(),
+            [object](HostileContact const& known) { return known.Object == object; });
+        bool const known = contact != m_HostileContacts.end();
+        if ((!known || pub::SinglePlayer()) && !IsHostileToShip(*object))
+            continue;
+        if (known)
         {
-            if (contact->Object == object)
-                break;
-        }
-
-        if (contact != m_HostileContacts.end())
-        {
-            if (pub::SinglePlayer())
-            {
-                int shipRep = ReputationHandle->GetReputation();
-                int objectRep = object->ReputationHandle->GetReputation();
-                float attitude = 0.0f;
-                pub::Reputation::GetAttitude(objectRep, shipRep, attitude);
-                if (attitude > REP_HOSTILE_THRESHOLD)
-                    continue;
-            }
-            contact->TimeNear = deltaTime + contact->TimeNear;
+            contact->TimeNear += deltaTime;
             contact->TimeSinceSeen = 0.0f;
             continue;
         }
-
-        int shipRep = ReputationHandle->GetReputation();
-        int objectRep = object->ReputationHandle->GetReputation();
-        float attitude = 0.0f;
-        pub::Reputation::GetAttitude(objectRep, shipRep, attitude);
-        if (!(attitude <= REP_HOSTILE_THRESHOLD))
-            continue;
-        HostileContact newContact;
-        newContact.Object = object;
-        newContact.TimeNear = deltaTime;
-        newContact.TimeSinceSeen = 0.0f;
-        m_HostileContacts.push_back(newContact);
+        m_HostileContacts.push_back({object, deltaTime, 0.0f});
         ++m_HostileContactCount;
     }
 
-    std::list<HostileContact>::iterator it = m_HostileContacts.begin();
-    while (it != m_HostileContacts.end())
-    {
-        if (it->TimeSinceSeen == 0.0f)
-            ++it;
-        else
-            it = m_HostileContacts.erase(it);
-    }
+    m_HostileContacts.remove_if([](HostileContact const& contact)
+                                { return contact.TimeSinceSeen != 0.0f; });
 
-    if (m_HostileContacts.empty())
+    bool const inCombat = !m_HostileContacts.empty();
+    if (inCombat == m_InCombat)
+        return;
+    m_InCombat = inCombat;
+    if (inCombat)
     {
-        if (m_InCombat == 0)
-            return;
-        m_InCombat = 0;
+        m_CalmSince = -1.0;
+    }
+    else
+    {
         m_CalmSince = GetContentGameTime();
         m_HostileContactCount = 0;
-        CSystemInfo* calmSystem = GetSystem();
-        if (calmSystem != nullptr)
-            calmSystem->SetNpcShipsCommEnabled(true);
-        return;
     }
-
-    if (m_InCombat != 0)
-        return;
-    m_InCombat = 1;
-    m_CalmSince = (double)(-1.0f);
-    CSystemInfo* hostileSystem = GetSystem();
-    if (hostileSystem != nullptr)
-        hostileSystem->SetNpcShipsCommEnabled(false);
+    shipSystem->SetNpcShipsCommEnabled(!inCombat);
 }

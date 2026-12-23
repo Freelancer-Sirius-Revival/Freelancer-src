@@ -63,7 +63,6 @@ struct CFactionProps : public CCommReferrable
 
     static void __cdecl LoadFactionGoods(INIReader* reader);
 
-
     std::vector<unsigned int> NpcShips;             // npc_ship
     FactionJumpPreference JumpPreference;
     std::vector<FactionScanCargo> ScanForCargo;    // scan_for_cargo
@@ -152,8 +151,8 @@ struct FactionNames
     unsigned int GetNameID(int index) const;
     unsigned int GetRankDesig(int level) const;
 
-    // outFirst or outLast can be null; 1 then stands for that name. False, with a random name,
-    // when all are in use. With reserve the name counts as used until it is released.
+    // outFirst can be null; 1 then stands for the first name. False, with a random name, when
+    // all are in use. With reserve the name counts as used until it is released.
     bool PickPilotName(int* outFirst, int* outLast, CostumeGender gender, bool reserve);
 
     // The number is 0 to 19. False, with a random pair, when all are in use.

@@ -132,6 +132,9 @@ public:
     unsigned int GetTargetID() const { return m_TargetID; }
 
 private:
+    // The attitude of the object towards this ship is -0.6 or less.
+    bool IsHostileToShip(CContentSpaceObj const& object) const;
+
     unsigned int m_TargetID = 0;
     // Game time when the last hostile contact was lost, -1.0 while there are contacts.
     double m_CalmSince = -1.0;
