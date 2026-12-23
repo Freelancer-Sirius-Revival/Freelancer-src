@@ -59,6 +59,7 @@
     <ClCompile Include="..\source\Exceptions.cpp" />
     <ClCompile Include="..\source\Features\Error.cpp" />
     <ClCompile Include="..\source\Features\Logging.cpp" />
+    <ClCompile Include="..\source\Features\Mail.cpp" />
     <ClCompile Include="..\source\Features\PluginManager.cpp" />
     <ClCompile Include="..\source\Features\Timers.cpp" />
     <ClCompile Include="..\source\Features\UserCommands.cpp" />
