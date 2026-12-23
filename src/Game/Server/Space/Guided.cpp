@@ -352,36 +352,13 @@ bool CSrvGuided::Destroy(DestroyType kind, unsigned int objID)
 {
     CSrvGameObject::Destroy(kind, objID);
 
-    if (kind != DESTROY_FUSE)
-        return true;
-    if (GetOwnerSystem()->FindObject(objID, OBJ_COUNTERMEASURE) != nullptr)
+    if (kind != DESTROY_FUSE || GetOwnerSystem()->FindObject(objID, OBJ_COUNTERMEASURE) != nullptr)
         return true;
 
-    // An explosion needs a radius and an effect.
-    Archetype::CRootArchetype* const arch = m_Object->GetArchetype();
-    if (arch->ExplosionArch.IsEmpty())
-        return true;
-    Archetype::Explosion* const explosion = Archetype::GetExplosion(arch->ExplosionArch);
-    if (explosion == nullptr)
-        return true;
-    if (!((double)explosion->Radius > EXPLOSION_THRESHOLD))
-        return true;
-    if (!((double)explosion->Impulse > EXPLOSION_THRESHOLD) &&
-        !((double)explosion->HullDamage > EXPLOSION_THRESHOLD) &&
-        !((double)explosion->EnergyDamage > EXPLOSION_THRESHOLD))
-        return true;
-
-    ExplosionDamageEvent blast;
-    blast.ExplodingObjID = GetID();
-    blast.InflictorID = Cguided()->GetOwner();
     Archetype::CMunitionArchetype const* const munitionArch =
         static_cast<Archetype::CMunitionArchetype const*>(m_Object->GetArchetype());
-    blast.Cause = munitionArch->CruiseDisruptor ? DamageCause::CRUISE_DISRUPTER : DamageCause::MISSILE_TORPEDO;
-    blast.Position = GetPosition();
-    blast.ExplosionArch = explosion;
-    blast.SkipCollisionGroup = nullptr;
-    GetOwnerSystem()->Explode(blast);
-
+    SetOffArchExplosion(munitionArch->CruiseDisruptor ? DamageCause::CRUISE_DISRUPTER : DamageCause::MISSILE_TORPEDO,
+                        Cguided()->GetOwner());
     return true;
 }
 

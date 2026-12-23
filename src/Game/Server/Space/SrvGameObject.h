@@ -34,14 +34,18 @@ struct CCounterMeasure;
 
 constexpr unsigned int ALL_OBJECT_TYPES = 0xffffffff;
 
-// An explosion needs a radius and one effect above this.
-constexpr double EXPLOSION_THRESHOLD = 0.0001;
-
 // The damage falls by a third at each third of the radius.
 constexpr float EXPLOSION_INNER_RADIUS_SQUARED_SCALE = 1.0f / 9.0f;
 constexpr float EXPLOSION_MIDDLE_RADIUS_SQUARED_SCALE = 4.0f / 9.0f;
 constexpr float EXPLOSION_DAMAGE_PER_BAND = 1.0f / 3.0f;
 constexpr int EXPLOSION_FULL_DAMAGE_BAND = 3;
+
+// The damage band for a target with this center and radius: 3 within a third of the explosion's
+// radius, 2 within two thirds, 1 within the radius, 0 outside. The squared radius of the target is
+// taken off the squared distance.
+int GetExplosionBand(ExplosionDamageEvent const& blast, Vector const& center, float radius);
+// The same for a squared distance.
+int GetExplosionBandAt(ExplosionDamageEvent const& blast, double distance);
 
 
 // rand() to [0, 1)
@@ -222,6 +226,13 @@ protected:
     bool CreateOfClass(CObject::Class objectClass, Archetype::CRootArchetype* arch);
     bool FindOfClass(CObject::Class objectClass, unsigned int const& id);
 
+    // Explodes at the place of the object. Nothing happens without an explosion (null), or when it
+    // has no radius or no effect. skipCollisionGroup can be null.
+    void SetOffExplosion(Archetype::Explosion const* explosion, DamageCause cause, unsigned int inflictorID,
+                         char const* skipCollisionGroup = nullptr);
+    // The same with the explosion of the archetype.
+    void SetOffArchExplosion(DamageCause cause, unsigned int inflictorID, char const* skipCollisionGroup = nullptr);
+
     void FlushPendingDamage(DamageList& pending);
 };
 
@@ -340,6 +351,13 @@ public:
     bool DamageHullScaled(float amount, bool armorReduces, DamageList& damage);
 
 private:
+    bool CanBeLooted(DamageList const& damage) const;
+    void QueueLootVisit(DamageList const& damage);
+    bool GetDroppedDesc(CEquip* equip, DamageEntry::SubObjFate fate, DamageList const& damage,
+                        EquipDesc& outDesc);
+    bool DropCargoPod(CEquip* pod, CECargo* cargo, DamageEntry::SubObjFate fate, DamageList const& damage);
+    bool DropEquip(CEquip* equip, DamageEntry::SubObjFate fate, DamageList const& damage);
+
     struct DockRequest
     {
         int Port;

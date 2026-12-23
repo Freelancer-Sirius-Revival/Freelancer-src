@@ -209,13 +209,8 @@ bool CSrvEqObj::DumpCargo(char const* hardpoint, DamageList& out)
         if (!equip->GetEquipDesc(desc))
             continue;
 
-        unsigned int const inflictor = out.InflictorOwner;
-        CSolar* const solar = AsSolar();
-        if (solar != nullptr && g_Players.IsValid(inflictor))
-        {
-            if (!g_Players[inflictor].ShouldQueueVisit(solar->GetID(), solar->GetVisitValue()))
-                continue;
-        }
+        if (!CanBeLooted(out))
+            continue;
 
         dumped = true;
         if (hardpoint != nullptr)
@@ -230,11 +225,7 @@ bool CSrvEqObj::DumpCargo(char const* hardpoint, DamageList& out)
             GetOwnerSystem()->CreateLoot(GetID(), LOOT_CREATE_DROPPED, loot.data(), (int)loot.size());
 
         out.AddDamageEntry(equip->GetID(), 0.0f, DamageEntry::SubObjFate::DESTROYED);
-
-        CSolar* const solarAgain = AsSolar();
-        unsigned int const inflictorAgain = out.InflictorOwner;
-        if (solarAgain != nullptr && g_Players.IsValid(inflictorAgain))
-            g_Players[inflictorAgain].QueueVisit(solarAgain->GetID(), solarAgain->GetVisitValue());
+        QueueLootVisit(out);
     }
     return dumped;
 }
@@ -351,20 +342,10 @@ void CSrvEqObj::ExplosionHit(ExplosionDamageEvent const& blast, DamageList& dama
 // Helpers local to this file.
 namespace
 {
-    // The distance band of an explosion: 3 within a third of the radius, 2 within two thirds, 1
-    // within the radius, 0 outside. distance is the squared distance minus the squared radius of
-    // the target.
-    int EqObj_ExplosionBand(double distance, float radiusSq, float middle, float inner)
+    // The hull damage of an explosion in this band, without the resistance of the target.
+    float GetBandHullDamage(ExplosionDamageEvent const& blast, int band)
     {
-        if (!(distance > 0.0))
-            distance = 0.0;
-        if (distance < inner)
-            return EXPLOSION_FULL_DAMAGE_BAND;
-        if (distance < middle)
-            return 2;
-        if (distance < radiusSq)
-            return 1;
-        return 0;
+        return (float)((double)band * EXPLOSION_DAMAGE_PER_BAND * blast.ExplosionArch->HullDamage);
     }
 } // namespace
 
@@ -373,38 +354,36 @@ void CSrvEqObj::ExplosionHitHull(ExplosionDamageEvent const& blast, DamageList& 
 {
     CEqObj* const ce = Ceqobj();
 
-    float const radiusSq = blast.ExplosionArch->Radius * blast.ExplosionArch->Radius;
-    float const middle = radiusSq * EXPLOSION_MIDDLE_RADIUS_SQUARED_SCALE;
-    float const inner = radiusSq * EXPLOSION_INNER_RADIUS_SQUARED_SCALE;
-
     float radius = 0.0f;
     Vector center;
     ce->GetExplosionDmgBoundingSphere(radius, center);
 
-    double const dx = (double)blast.Position.x - center.x;
-    double const dy = (double)blast.Position.y - center.y;
-    double const dz = (double)blast.Position.z - center.z;
-    double const distance = ((dz * dz + dx * dx) + dy * dy) - (double)radius * radius;
-
     int const band = s_ExplosionHullFalloff
-                         ? EqObj_ExplosionBand(distance, radiusSq, middle, inner)
+                         ? GetExplosionBand(blast, center, radius)
                          : EXPLOSION_FULL_DAMAGE_BAND;
     if (band == 0)
         return;
 
-    float const amount = (float)((double)band * EXPLOSION_DAMAGE_PER_BAND *
-                                            blast.ExplosionArch->HullDamage);
-    DamageHull(ce->GetArchetype()->ExplosionResistance * amount, out);
+    DamageHull(ce->GetArchetype()->ExplosionResistance * GetBandHullDamage(blast, band), out);
 }
+
+// Helpers local to this file.
+namespace
+{
+    // GetExplosionBand with another order of the additions. The rounding differs in the last bit.
+    int GetPartExplosionBand(ExplosionDamageEvent const& blast, Vector const& center, float radius)
+    {
+        double const dx = (double)blast.Position.x - center.x;
+        double const dy = (double)blast.Position.y - center.y;
+        double const dz = (double)blast.Position.z - center.z;
+        return GetExplosionBandAt(blast, ((dz * dz + dy * dy) + dx * dx) - (double)radius * radius);
+    }
+} // namespace
 
 // Retail: 0x06ce9690
 void CSrvEqObj::ExplosionHitSubobjs(ExplosionDamageEvent const& blast, DamageList& out)
 {
     CEqObj* const ce = Ceqobj();
-
-    float const radiusSq = blast.ExplosionArch->Radius * blast.ExplosionArch->Radius;
-    float const middle = radiusSq * EXPLOSION_MIDDLE_RADIUS_SQUARED_SCALE;
-    float const inner = radiusSq * EXPLOSION_INNER_RADIUS_SQUARED_SCALE;
 
     EquipTraverser walk(EQUIP_MASK_ATTACHED_NO_SHIELD);
     EquipManager const& equipment = ce->GetEquipManager();
@@ -416,18 +395,11 @@ void CSrvEqObj::ExplosionHitSubobjs(ExplosionDamageEvent const& blast, DamageLis
         attached->GetRadius(radius);
         attached->GetCenterOfMass(center);
 
-        double const dx = (double)blast.Position.x - center.x;
-        double const dy = (double)blast.Position.y - center.y;
-        double const dz = (double)blast.Position.z - center.z;
-        double const distance = ((dz * dz + dy * dy) + dx * dx) - (double)radius * radius;
-
-        int const band = EqObj_ExplosionBand(distance, radiusSq, middle, inner);
+        int const band = GetPartExplosionBand(blast, center, radius);
         if (band == 0)
             continue;
-        float const amount = (float)((double)band * EXPLOSION_DAMAGE_PER_BAND *
-                                            blast.ExplosionArch->HullDamage);
         DamageEquip(const_cast<CEquip*>(equip),
-                     attached->AttachedEquipArch()->ExplosionResistance * amount, out);
+                     attached->AttachedEquipArch()->ExplosionResistance * GetBandHullDamage(blast, band), out);
     }
 
     ArchGrpTraverser groups;
@@ -440,17 +412,11 @@ void CSrvEqObj::ExplosionHitSubobjs(ExplosionDamageEvent const& blast, DamageLis
         group->GetRadius(radius);
         group->GetCenterOfMass(center);
 
-        double const dx = (double)blast.Position.x - center.x;
-        double const dy = (double)blast.Position.y - center.y;
-        double const dz = (double)blast.Position.z - center.z;
-        double const distance = ((dz * dz + dy * dy) + dx * dx) - (double)radius * radius;
-
-        int const band = EqObj_ExplosionBand(distance, radiusSq, middle, inner);
+        int const band = GetPartExplosionBand(blast, center, radius);
         if (band == 0)
             continue;
-        float const amount = (float)((double)band * EXPLOSION_DAMAGE_PER_BAND *
-                                            blast.ExplosionArch->HullDamage);
-        DamageGroup(const_cast<ArchGroup*>(group), group->ExplosionResistance() * amount, out);
+        DamageGroup(const_cast<ArchGroup*>(group), group->ExplosionResistance() * GetBandHullDamage(blast, band),
+                    out);
     }
 }
 
@@ -465,19 +431,10 @@ void CSrvEqObj::ExplosionHitPower(ExplosionDamageEvent const& blast, DamageList&
     if (blast.ExplosionArch->EnergyDamage == 0.0f)
         return;
 
-    float const radiusSq = blast.ExplosionArch->Radius * blast.ExplosionArch->Radius;
-    float const middle = radiusSq * EXPLOSION_MIDDLE_RADIUS_SQUARED_SCALE;
-    float const inner = radiusSq * EXPLOSION_INNER_RADIUS_SQUARED_SCALE;
-
     Vector center;
     float const radius = ce->GetPhysicalRadiusR(center);
 
-    double const dx = (double)blast.Position.x - center.x;
-    double const dy = (double)blast.Position.y - center.y;
-    double const dz = (double)blast.Position.z - center.z;
-    double const distance = ((dz * dz + dx * dx) + dy * dy) - (double)radius * radius;
-
-    int const band = EqObj_ExplosionBand(distance, radiusSq, middle, inner);
+    int const band = GetExplosionBand(blast, center, radius);
     if (band == 0)
         return;
 
@@ -493,10 +450,6 @@ bool CSrvEqObj::ExplosionHitShield(ExplosionDamageEvent const& blast, DamageList
     bool shielded = false;
     CEqObj* const ce = Ceqobj();
 
-    float const radiusSq = blast.ExplosionArch->Radius * blast.ExplosionArch->Radius;
-    float const middle = radiusSq * EXPLOSION_MIDDLE_RADIUS_SQUARED_SCALE;
-    float const inner = radiusSq * EXPLOSION_INNER_RADIUS_SQUARED_SCALE;
-
     EquipTraverser walk(EQUIP_TYPE_SHIELD);
     EquipManager const& equipment = ce->GetEquipManager();
     for (CEquip const* equip = equipment.Traverse(walk); equip != nullptr; equip = equipment.Traverse(walk))
@@ -511,12 +464,7 @@ bool CSrvEqObj::ExplosionHitShield(ExplosionDamageEvent const& blast, DamageList
         attached->GetRadius(radius);
         attached->GetCenterOfMass(center);
 
-        double const dx = (double)blast.Position.x - center.x;
-        double const dy = (double)blast.Position.y - center.y;
-        double const dz = (double)blast.Position.z - center.z;
-        double const distance = ((dz * dz + dx * dx) + dy * dy) - (double)radius * radius;
-
-        int const band = EqObj_ExplosionBand(distance, radiusSq, middle, inner);
+        int const band = GetExplosionBand(blast, center, radius);
         if (band == 0)
             continue;
 
@@ -530,84 +478,126 @@ bool CSrvEqObj::ExplosionHitShield(ExplosionDamageEvent const& blast, DamageList
     return shielded;
 }
 
+// Helpers local to this file.
+namespace
+{
+    bool IsLootFate(DamageEntry::SubObjFate fate)
+    {
+        return fate == DamageEntry::SubObjFate::LOOT || fate == DamageEntry::SubObjFate::FUSE_LOOT;
+    }
+
+    LootCreateKind GetLootCreateKind(DamageCause cause)
+    {
+        return cause == DamageCause::CARGO_POD_JETTISON ? LOOT_CREATE_JETTISONED : LOOT_CREATE_DROPPED;
+    }
+} // namespace
+
+// false for a solar that the player who does the damage has looted already.
+bool CSrvEqObj::CanBeLooted(DamageList const& damage) const
+{
+    CSolar* const solar = AsSolar();
+    if (solar == nullptr || !g_Players.IsValid(damage.InflictorOwner))
+        return true;
+    return g_Players[damage.InflictorOwner].ShouldQueueVisit(solar->GetID(), solar->GetVisitValue());
+}
+
+// Remembers that the player who does the damage has looted this solar.
+void CSrvEqObj::QueueLootVisit(DamageList const& damage)
+{
+    CSolar* const solar = AsSolar();
+    if (solar != nullptr && g_Players.IsValid(damage.InflictorOwner))
+        g_Players[damage.InflictorOwner].QueueVisit(solar->GetID(), solar->GetVisitValue());
+}
+
+// What drops for the equipment. With the fate LOOT the controllers can change it. false when nothing
+// is left to drop.
+bool CSrvEqObj::GetDroppedDesc(CEquip* equip, DamageEntry::SubObjFate fate, DamageList const& damage,
+                               EquipDesc& outDesc)
+{
+    if (fate == DamageEntry::SubObjFate::LOOT)
+    {
+        EquipDropLootMessage event;
+        event.SystemID = GetOwnerSystem()->GetSystemInfo()->NicknameID;
+        event.ObjID = GetID();
+        event.InflictorID = damage.InflictorID;
+        event.Cause = damage.Cause;
+        equip->GetEquipDesc(event.Desc);
+        Server_ControllerDispatch(0, pub::Controller::Message::EQUIP_DROP_LOOT, &event);
+        outDesc = event.Desc;
+    }
+    else
+    {
+        equip->GetEquipDesc(outDesc);
+    }
+    return outDesc.Count > 0 && outDesc.Health > 0.0f;
+}
+
+// Creates a loot object for the pod and its cargo. false when nothing is left to drop.
+bool CSrvEqObj::DropCargoPod(CEquip* pod, CECargo* cargo, DamageEntry::SubObjFate fate, DamageList const& damage)
+{
+    EquipDesc desc;
+    if (!GetDroppedDesc(cargo, fate, damage, desc))
+        return false;
+
+    FLootRecord record;
+    if (BuildEquipLoot(static_cast<CAttachedEquip const*>(pod), record))
+    {
+        record.ContentsHitPts = desc.Health * record.ContentsArch->HitPts;
+        record.Count = desc.Count;
+        GetOwnerSystem()->CreateLoot(GetID(), GetLootCreateKind(damage.Cause), &record, 1);
+        QueueLootVisit(damage);
+    }
+    return true;
+}
+
+// Creates loot objects for the equipment. false when nothing is left to drop.
+bool CSrvEqObj::DropEquip(CEquip* equip, DamageEntry::SubObjFate fate, DamageList const& damage)
+{
+    EquipDesc desc;
+    if (!GetDroppedDesc(equip, fate, damage, desc))
+        return false;
+
+    // Equipment that could not be connected has no place on the ship. Its loot appears like that of
+    // internal equipment.
+    CAttachedEquip const* const attached = CAttachedEquip::Cast(equip);
+    if (attached != nullptr && attached->IsConnected())
+    {
+        FLootRecord record;
+        if (BuildEquipLoot(attached, record))
+        {
+            float const hitPts = desc.Health * record.ContentsArch->HitPts;
+            record.ContentsHitPts = hitPts;
+            record.HitPts = hitPts;
+            GetOwnerSystem()->CreateLoot(GetID(), GetLootCreateKind(damage.Cause), &record, 1);
+        }
+    }
+    else
+    {
+        std::vector<FLootRecord> loot;
+        if (BuildLoot(desc, loot) != 0)
+            GetOwnerSystem()->CreateLoot(GetID(), LOOT_CREATE_DROPPED, loot.data(), (int)loot.size());
+    }
+
+    // also when no loot was created
+    QueueLootVisit(damage);
+    return true;
+}
+
 // Retail: 0x06ce9c50
 void CSrvEqObj::DestroyCargo(CEquip* equip, DamageEntry::SubObjFate fate, DamageList& out)
 {
     CECargo* const cargo = static_cast<CECargoPod*>(equip)->GetCargo();
     if (cargo != nullptr)
     {
-        if (fate != DamageEntry::SubObjFate::LOOT && fate != DamageEntry::SubObjFate::FUSE_LOOT)
+        if (fate == DamageEntry::SubObjFate::SEPARATED)
         {
-            if (fate == DamageEntry::SubObjFate::SEPARATED)
-            {
-                // the cargo becomes loot
-                DestroyEquip(cargo, DamageEntry::SubObjFate::LOOT, out);
-            }
-            else
-            {
-                out.AddDamageEntry(cargo->GetID(), 0.0f, DamageEntry::SubObjFate::DESTROYED);
-            }
+            // the cargo becomes loot
+            DestroyEquip(cargo, DamageEntry::SubObjFate::LOOT, out);
         }
         else
         {
-            // A player gets no loot from a solar that he has looted already.
-            bool refused = false;
-            unsigned int const inflictor = out.InflictorOwner;
-            CSolar* const solar = AsSolar();
-            if (solar != nullptr && g_Players.IsValid(inflictor))
-            {
-                if (!g_Players[inflictor].ShouldQueueVisit(solar->GetID(), solar->GetVisitValue()))
-                    refused = true;
-            }
-
-            if (!refused)
-            {
-                // LOOT: the controllers can change what drops.
-                EquipDesc desc;
-                if (fate == DamageEntry::SubObjFate::LOOT)
-                {
-                    EquipDropLootMessage event;
-                    event.SystemID = GetOwnerSystem()->GetSystemInfo()->NicknameID;
-                    event.InflictorID = out.InflictorID;
-                    event.ObjID = GetID();
-                    event.Cause = out.Cause;
-                    cargo->GetEquipDesc(event.Desc);
-                    Server_ControllerDispatch(0, pub::Controller::Message::EQUIP_DROP_LOOT, &event);
-                    desc = event.Desc;
-                }
-                else
-                {
-                    cargo->GetEquipDesc(desc);
-                }
-
-                // nothing left to drop
-                if (desc.Count <= 0 || !(desc.Health > 0.0f))
-                {
-                    fate = DamageEntry::SubObjFate::SEPARATED;
-                }
-                else
-                {
-                    FLootRecord record;
-                    record.MarkForPlayer = 0;
-                    record.NameID = 0;
-                    record.CanAITractor = true;
-                    if (BuildEquipLoot(static_cast<CAttachedEquip const*>(equip), record))
-                    {
-                        record.ContentsHitPts = desc.Health * record.ContentsArch->HitPts;
-                        record.Count = desc.Count;
-                        LootCreateKind const mode = (out.Cause == DamageCause::CARGO_POD_JETTISON)
-                            ? LOOT_CREATE_JETTISONED : LOOT_CREATE_DROPPED;
-                        GetOwnerSystem()->CreateLoot(GetID(), mode, &record, 1);
-
-                        CSolar* const solarAgain = AsSolar();
-                        unsigned int const inflictorAgain = out.InflictorOwner;
-                        if (solarAgain != nullptr && g_Players.IsValid(inflictorAgain))
-                            g_Players[inflictorAgain].QueueVisit(solarAgain->GetID(),
-                                                                solarAgain->GetVisitValue());
-                    }
-                }
-            }
-
+            if (IsLootFate(fate) && CanBeLooted(out) && !DropCargoPod(equip, cargo, fate, out))
+                fate = DamageEntry::SubObjFate::SEPARATED;
             out.AddDamageEntry(cargo->GetID(), 0.0f, DamageEntry::SubObjFate::DESTROYED);
         }
     }
@@ -628,89 +618,11 @@ void CSrvEqObj::DestroyEquip(CEquip* equip, DamageEntry::SubObjFate fate, Damage
         return;
     }
 
-    if (fate == DamageEntry::SubObjFate::LOOT || fate == DamageEntry::SubObjFate::FUSE_LOOT)
+    if (IsLootFate(fate))
     {
-        if (!equip->IsLootable() || equip->IsDisabled())
-        {
+        bool const lootable = equip->IsLootable() && !equip->IsDisabled() && CanBeLooted(out);
+        if (!lootable || !DropEquip(equip, fate, out))
             fate = DamageEntry::SubObjFate::SEPARATED;
-        }
-        else
-        {
-            // no loot from a solar that the player has looted already
-            bool refused = false;
-            unsigned int const inflictor = out.InflictorOwner;
-            CSolar* const solar = AsSolar();
-            if (solar != nullptr && g_Players.IsValid(inflictor))
-            {
-                if (!g_Players[inflictor].ShouldQueueVisit(solar->GetID(), solar->GetVisitValue()))
-                    refused = true;
-            }
-
-            if (refused)
-            {
-                fate = DamageEntry::SubObjFate::SEPARATED;
-            }
-            else
-            {
-                EquipDesc desc;
-                if (fate == DamageEntry::SubObjFate::LOOT)
-                {
-                    EquipDropLootMessage event;
-                    event.SystemID = GetOwnerSystem()->GetSystemInfo()->NicknameID;
-                    event.ObjID = GetID();
-                    event.InflictorID = out.InflictorID;
-                    event.Cause = out.Cause;
-                    equip->GetEquipDesc(event.Desc);
-                    Server_ControllerDispatch(0, pub::Controller::Message::EQUIP_DROP_LOOT, &event);
-                    desc = event.Desc;
-                }
-                else
-                {
-                    equip->GetEquipDesc(desc);
-                }
-
-                if (desc.Count <= 0 || !(desc.Health > 0.0f))
-                {
-                    fate = DamageEntry::SubObjFate::SEPARATED;
-                }
-                else
-                {
-                    // Equipment that could not be connected has no place on the ship. Its loot
-                    // appears like that of internal equipment.
-                    CAttachedEquip const* const attached = CAttachedEquip::Cast(equip);
-                    if (attached != nullptr && attached->IsConnected())
-                    {
-                        FLootRecord record;
-                        record.MarkForPlayer = 0;
-                        record.NameID = 0;
-                        record.CanAITractor = true;
-                        if (BuildEquipLoot(attached, record))
-                        {
-                            float const hitPts = desc.Health * record.ContentsArch->HitPts;
-                            record.ContentsHitPts = hitPts;
-                            record.HitPts = hitPts;
-                            LootCreateKind const mode = (out.Cause == DamageCause::CARGO_POD_JETTISON)
-                                ? LOOT_CREATE_JETTISONED : LOOT_CREATE_DROPPED;
-                            GetOwnerSystem()->CreateLoot(GetID(), mode, &record, 1);
-                        }
-                    }
-                    else
-                    {
-                        std::vector<FLootRecord> loot;
-                        if (BuildLoot(desc, loot) != 0)
-                            GetOwnerSystem()->CreateLoot(GetID(), LOOT_CREATE_DROPPED, loot.data(),
-                                                     (int)loot.size());
-                    }
-
-                    // also when no loot was created
-                    CSolar* const solarAgain = AsSolar();
-                    unsigned int const inflictorAgain = out.InflictorOwner;
-                    if (solarAgain != nullptr && g_Players.IsValid(inflictorAgain))
-                        g_Players[inflictorAgain].QueueVisit(solarAgain->GetID(),
-                                                            solarAgain->GetVisitValue());
-                }
-            }
-        }
     }
 
     out.AddDamageEntry(equip->GetID(), 0.0f, fate);

@@ -915,31 +915,7 @@ unsigned int CSrvEqObj::OwnerPlayer() const
 // Retail: 0x06ce8400
 void CSrvEqObj::Explode()
 {
-    IDString const& explosionArch = Ceqobj()->GetArchetype()->ExplosionArch;
-    if (explosionArch.IsEmpty())
-        return;
-
-    Archetype::Explosion const* const blast = Archetype::GetExplosion(explosionArch);
-    if (blast == nullptr)
-        return;
-
-    // An explosion needs a radius and an effect.
-    if (!((double)blast->Radius > EXPLOSION_THRESHOLD))
-        return;
-    if (!((double)blast->Impulse > EXPLOSION_THRESHOLD) &&
-        !((double)blast->HullDamage > EXPLOSION_THRESHOLD) &&
-        !((double)blast->EnergyDamage > EXPLOSION_THRESHOLD))
-        return;
-
-    ExplosionDamageEvent event;
-    event.ExplodingObjID = GetID();
-    event.InflictorID = GetID();
-    event.Cause = DamageCause::EXPLOSION;
-    event.Position = GetPosition();
-    event.ExplosionArch = blast;
-    event.SkipCollisionGroup = PhySys::GetCollisionGroup(m_Object);
-
-    GetOwnerSystem()->Explode(event);
+    SetOffArchExplosion(DamageCause::EXPLOSION, GetID(), PhySys::GetCollisionGroup(m_Object));
 }
 
 // Intact equipment that is lootable. Cargo pods are left out.
@@ -1049,9 +1025,6 @@ int CSrvEqObj::BuildLoot(EquipDesc const& desc, std::vector<FLootRecord>& out)
         return 0;
 
     FLootRecord record;
-    record.MarkForPlayer = 0;
-    record.NameID = 0;
-    record.CanAITractor = true;
     record.ContentsArch = arch;
     record.ContentsHitPts = desc.Health * arch->HitPts;
     Archetype::CEquipmentArchetype* const appearance = arch->GetLootAppearance();

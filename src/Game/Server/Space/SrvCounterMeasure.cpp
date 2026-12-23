@@ -122,32 +122,8 @@ void CSrvCounterMeasure::DivertMissiles()
 bool CSrvCounterMeasure::Destroy(DestroyType kind, unsigned int objID)
 {
     CSrvGameObject::Destroy(kind, objID);
-
-    // An explosion needs a radius and an effect.
-    if (kind != DESTROY_FUSE)
-        return true;
-
-    if (m_Object->GetArchetype()->ExplosionArch.IsEmpty())
-        return true;
-
-    Archetype::Explosion* const explosion =
-        Archetype::GetExplosion(m_Object->GetArchetype()->ExplosionArch);
-    if (explosion != nullptr &&
-        (double)explosion->Radius > EXPLOSION_THRESHOLD &&
-        ((double)explosion->Impulse > EXPLOSION_THRESHOLD ||
-         (double)explosion->HullDamage > EXPLOSION_THRESHOLD ||
-         (double)explosion->EnergyDamage > EXPLOSION_THRESHOLD))
-    {
-        ExplosionDamageEvent blast;
-        blast.ExplodingObjID = GetID();
-        blast.InflictorID = static_cast<CProjectile*>(m_Object)->GetOwner();
-        blast.Cause = DamageCause::EXPLOSION;
-        blast.Position = GetPosition();
-        blast.ExplosionArch = explosion;
-        blast.SkipCollisionGroup = nullptr;
-        GetOwnerSystem()->Explode(blast);
-    }
-
+    if (kind == DESTROY_FUSE)
+        SetOffArchExplosion(DamageCause::EXPLOSION, static_cast<CProjectile*>(m_Object)->GetOwner());
     return true;
 }
 

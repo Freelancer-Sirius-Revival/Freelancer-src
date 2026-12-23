@@ -285,11 +285,6 @@ void CSrvShip::TickJettison(float dt)
     EquipDesc& desc = m_Jettison.Front();
 
     FLootRecord record;
-    record.MarkForPlayer = 0;
-    record.NameID = 0;
-    record.CanAITractor = true;
-    record.Mission = false;
-
     record.ID = FLIDMaker::GetInstance()->AllocateObjectID();
 
     Archetype::CEquipmentArchetype* const contents = Archetype::GetEquipment(desc.ArchID);

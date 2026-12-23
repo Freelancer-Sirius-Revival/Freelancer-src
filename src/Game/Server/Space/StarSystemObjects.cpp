@@ -1113,11 +1113,6 @@ void CStarSystem::SpawnMinedLoot(Vector const& pos, unsigned int containerArchID
                                   unsigned int contentsArchID, int count)
 {
     FLootRecord rec;
-    rec.MarkForPlayer = 0;
-    rec.NameID = 0;
-    rec.CanAITractor = true;
-    rec.Mission = false;
-
     rec.ID = FLIDMaker::GetInstance()->AllocateObjectID();
 
     Archetype::CEquipmentArchetype* const contents = Archetype::GetEquipment(contentsArchID);
