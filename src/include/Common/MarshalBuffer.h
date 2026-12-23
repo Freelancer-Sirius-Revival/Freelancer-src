@@ -119,10 +119,13 @@ public:
     int  GetBufferSize() const;
 
 private:
+    void WriteDword(unsigned int value);
+    // valueIfMissing when the data has ended.
+    unsigned int ReadDword(unsigned int valueIfMissing);
+
     unsigned char* m_BufferBase;
     int            m_BufferSize;
     unsigned char* m_Cursor;
     int            m_Remaining;
     int            m_NumWritten;
-    unsigned char  m_ReadMode;
 };
