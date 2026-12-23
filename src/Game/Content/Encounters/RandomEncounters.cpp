@@ -40,6 +40,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <iterator>
 #include <set>
 #include <string.h>
 
@@ -86,11 +87,34 @@ namespace
         return false;
     }
 
-    template <typename ElementType>
-    typename std::list<ElementType>::iterator PickWeighted(std::list<ElementType>* elements,
-                                                        float ElementType::*weight)
+    // The next name of the list, else a numbered one.
+    void SetShipNickname(ContentNpcShipParams* params, std::list<FixedString<0x30>>* names,
+                         int* counter)
     {
-        return RandEncPickWeighted(elements, weight);
+        if (names != nullptr)
+        {
+            params->Nickname = names->front().Data;
+            names->pop_front();
+            return;
+        }
+        char nickname[0x60];
+        std::sprintf(nickname, "rand_enc_ship_%d", *counter);
+        ++*counter;
+        params->Nickname = nickname;
+    }
+
+    // The classes of ship number index: from choices, else drawn from the formation.
+    std::vector<unsigned int> GetShipClasses(RandEncFormation& formation,
+                                             std::list<RandEncShipChoice> const* choices,
+                                             int index)
+    {
+        if (choices != nullptr)
+            return std::next(choices->begin(), index)->ShipClasses;
+        std::list<RandEncShipChoice>::iterator const choice =
+            RandEncPickWeighted(&formation.ShipChoices, &RandEncShipChoice::Weight);
+        if (choice == formation.ShipChoices.end())
+            return std::vector<unsigned int>();
+        return choice->ShipClasses;
     }
 } // namespace
 
@@ -143,7 +167,7 @@ void CRandEncParams::Spawn(bool forced)
     for (int index = 0; index < FormationsToSpawn; ++index)
     {
         std::list<RandEncPosition>::iterator const picked =
-            PickWeighted(&freePositions, &RandEncPosition::Weight);
+            RandEncPickWeighted(&freePositions, &RandEncPosition::Weight);
 
         Transform target;
         target.rotation = targetRotation;
@@ -199,21 +223,15 @@ bool CRandEncParams::SpawnFormation(Transform const& placement, int count,
     if (spawnSystem == nullptr)
         return false;
     std::list<RandEncFormation>::iterator const picked =
-        PickWeighted(&Formations, &RandEncFormation::Weight);
+        RandEncPickWeighted(&Formations, &RandEncFormation::Weight);
     if (picked == Formations.end())
         return false;
     RandEncFormation& formation = *picked;
     if (!HasFormationLayout(formation))
         return false;
     if (count == -1)
-    {
-        int const range = formation.MaxCount - formation.MinCount + 1;
-        formation.Count = RandomIndex(range) + formation.MinCount;
-    }
-    else
-    {
-        formation.Count = count;
-    }
+        count = RandomIndex(formation.MaxCount - formation.MinCount + 1) + formation.MinCount;
+    formation.Count = count;
 
     std::list<ContentNpcShipParams> blocks;
     ShipsSpawned += formation.Count;
@@ -221,19 +239,7 @@ bool CRandEncParams::SpawnFormation(Transform const& placement, int count,
     for (int index = 0; index < formation.Count; ++index)
     {
         ContentNpcShipParams params;
-        NpcNameParams unusedName;
-        if (names == nullptr)
-        {
-            char nickname[0x60];
-            std::sprintf(nickname, "rand_enc_ship_%d", ShipNameCounter);
-            ++ShipNameCounter;
-            params.Nickname = nickname;
-        }
-        else
-        {
-            params.Nickname = names->front().Data;
-            names->pop_front();
-        }
+        SetShipNickname(&params, names, &ShipNameCounter);
         params.ControllerID = ControllerID;
         params.Orientation = placement.rotation;
         params.Position = placement.translation;
@@ -243,27 +249,12 @@ bool CRandEncParams::SpawnFormation(Transform const& placement, int count,
             params.LabelIDs.push_back(labelID);
 
         EncounterShip memberLine;
-        if (choices == nullptr)
-        {
-            std::list<RandEncShipChoice>::iterator const choice =
-                PickWeighted(&formation.ShipChoices, &RandEncShipChoice::Weight);
-            if (choice != formation.ShipChoices.end())
-                memberLine.ShipClasses = choice->ShipClasses;
-        }
-        else
-        {
-            std::list<RandEncShipChoice>::const_iterator choice = choices->begin();
-            for (int step = 0; step < index; ++step)
-                ++choice;
-            memberLine.ShipClasses = choice->ShipClasses;
-        }
+        memberLine.ShipClasses = GetShipClasses(formation, choices, index);
         IDString classID;
         classID.Clear();
         FindShipClassByMembers(&classID.ID, memberLine.ShipClasses);
         EncounterShip classLine;
-        if (std::find(classLine.ShipClasses.begin(), classLine.ShipClasses.end(), classID.ID) ==
-            classLine.ShipClasses.end())
-            classLine.ShipClasses.push_back(classID.ID);
+        classLine.ShipClasses.push_back(classID.ID);
 
         NpcShipArch* arch = PickFactionShipLineArch((unsigned int)AttackerRep,
                                                      &classLine, -1);
@@ -789,31 +780,14 @@ bool CRandEncTLParams::SpawnLaneFormation(Transform const& placement, int count,
         return true;
 
     if (count == -1)
-    {
-        int const minimum = formation.MinCount;
-        int const maximum = formation.MaxCount;
-        count = RandomIndex(maximum - minimum + 1) + minimum;
-    }
+        count = RandomIndex(formation.MaxCount - formation.MinCount + 1) + formation.MinCount;
     formation.Count = count;
 
     std::list<ContentNpcShipParams> blocks;
     for (int index = 0; index < formation.Count; ++index)
     {
         ContentNpcShipParams params;
-        NpcNameParams unusedName;
-
-        if (names == nullptr)
-        {
-            char nickname[0x60];
-            std::sprintf(nickname, "rand_enc_ship_%d", ShipNameCounter);
-            ++ShipNameCounter;
-            params.Nickname = nickname;
-        }
-        else
-        {
-            params.Nickname = names->front().Data;
-            names->pop_front();
-        }
+        SetShipNickname(&params, names, &ShipNameCounter);
 
         params.ControllerID = ControllerID;
         params.Orientation = placement.rotation;
@@ -823,20 +797,7 @@ bool CRandEncTLParams::SpawnLaneFormation(Transform const& placement, int count,
             params.LabelIDs.push_back(labelID);
 
         EncounterShip line;
-        if (choices == nullptr)
-        {
-            std::list<RandEncShipChoice>::iterator const choice =
-                RandEncPickWeighted(&formation.ShipChoices, &RandEncShipChoice::Weight);
-            if (choice != formation.ShipChoices.end())
-                line.ShipClasses = choice->ShipClasses;
-        }
-        else
-        {
-            std::list<RandEncShipChoice>::const_iterator choice = choices->begin();
-            for (int step = 0; step < index; ++step)
-                ++choice;
-            line.ShipClasses = choice->ShipClasses;
-        }
+        line.ShipClasses = GetShipClasses(formation, choices, index);
 
         NpcShipArch* const arch =
             PickFactionShipLineArch((unsigned int)AttackerRep, &line, -1);
