@@ -553,8 +553,7 @@ bool CGotoBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
     {
     case GOTO_KIND_OBJECT:
     {
-        unsigned const targetID = (unsigned)m_GotoOp.TargetID;
-        IObjRW* const dest = objDB->FindVerifiedObject(&targetID);
+        IObjRW* const dest = objDB->FindVerifiedObject((unsigned)m_GotoOp.TargetID);
         m_DestinationWatcher.Set(dest);
         m_Move.SetArrivalRange(m_ArrivalRange);
         IObjRW* const watched = WatchedObject(m_DestinationWatcher);
@@ -602,7 +601,7 @@ bool CGotoBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
     float proxRatio = 0.0f;
     if (op.TetherObjectID != 0)
     {
-        proxTarget = objDB->FindVerifiedObject(&m_GotoOp.TetherObjectID);
+        proxTarget = objDB->FindVerifiedObject(m_GotoOp.TetherObjectID);
         proxNear = op.TetherNearRange;
         proxFar = op.TetherFarRange;
         proxRatio = op.TetherCruiseRatio;

@@ -26,8 +26,6 @@ public:
 
     int Update(float deltaTime) override;
 
-    short GetKind() const override { return 0x12; }
-
     void Commit() override;
 
     // For the waggle styles, instead of the forward direction of the ship.

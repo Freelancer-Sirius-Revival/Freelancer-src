@@ -161,8 +161,8 @@ bool CBaseFollowerBehavior::UpdateTradeLaneOrder(IObjRW* owner, FollowerDirectiv
 
     // The ship enters the lane at once if it is inside the ring, or if the leader joins between two
     // rings.
-    IObjInspect const* const entranceRing = sys->Timers.FindVerifiedObject(&order.EntranceRingID);
-    IObjRW* const nextRing = sys->Timers.FindVerifiedObject(&order.NextRingID);
+    IObjInspect const* const entranceRing = sys->Timers.FindVerifiedObject(order.EntranceRingID);
+    IObjRW* const nextRing = sys->Timers.FindVerifiedObject(order.NextRingID);
     // The IDs can come from a packet. An order with an unknown ring has no effect.
     if (entranceRing == nullptr || nextRing == nullptr)
         return false;
@@ -303,8 +303,7 @@ int CBaseFollowerBehavior::OnUpdate()
         }
     }
 
-    if ((!rec->MustHoldFormation() || rec->IsWithinFormationExitTime()) &&
-        rec->IsWithinFormationExitTime() &&
+    if (rec->IsWithinFormationExitTime() &&
         sys->PersonalityData.JobParams.ForceAttackFormation != 0)
     {
         UpdateFormationExit(m_DeltaTime);

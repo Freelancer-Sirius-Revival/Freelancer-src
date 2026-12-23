@@ -76,24 +76,6 @@ bool CBaseIdea::SteerOutOfZone()
     return true;
 }
 
-CStopIdea::CStopIdea()
-    : CBaseIdea()
-{
-}
-
-// Retail: 0x062d76a0
-bool CStopIdea::SetContext(IObjRW* /*object*/, SystemManager* /*handle*/,
-                           IBehaviorManager* /*context*/)
-{
-    return true;
-}
-
-// Retail: 0x0632b010
-int CStopIdea::Update(float /*deltaTime*/)
-{
-    return IDEA_RESULT_RUNNING;
-}
-
 // Retail: 0x062da500
 CAfterburnerIdea::CAfterburnerIdea()
     : CBaseIdea()

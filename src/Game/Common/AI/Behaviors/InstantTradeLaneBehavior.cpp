@@ -196,8 +196,8 @@ bool CInstantTradeLaneBehavior::AttachDirective(pub::AI::CDirectiveInstantTradel
 
     SystemManagerTimerTable const* const timers = &m_SysMgr->Timers;
 
-    m_EntranceRing = timers->FindVerifiedObject(&op->TradeLaneID);
-    m_SecondRing = timers->FindVerifiedObject(&op->NextRingID);
+    m_EntranceRing = timers->FindVerifiedObject(op->TradeLaneID);
+    m_SecondRing = timers->FindVerifiedObject(op->NextRingID);
     m_SpawnOffset = op->SpawnOffset;
 
     if (m_EntranceRing != nullptr)

@@ -362,7 +362,7 @@ unsigned CLaunchBehavior::FetchSystemID() const
 
 IObjRW* CLaunchBehavior::FindLaunchObject(SystemManager* sysMgr, pub::AI::CDirectiveLaunchOp const* op)
 {
-    return sysMgr->Timers.FindVerifiedObject(&op->LaunchObjectID);
+    return sysMgr->Timers.FindVerifiedObject(op->LaunchObjectID);
 }
 
 bool CLaunchBehavior::IsSelfPlayer()

@@ -30,8 +30,6 @@ public:
     // object can be null. Clears AlongWatchedHeading.
     void SetWatchObject(IObjRW const* object);
 
-    short GetKind() const override { return 0x52; }
-
     // The afterburner of a player stays as it is.
     void Commit() override;
 

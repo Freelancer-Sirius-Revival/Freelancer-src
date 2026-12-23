@@ -91,7 +91,6 @@ CMatchThrottle2Idea::CMatchThrottle2Idea()
     , m_KeepThrottleOnCommit(false)
     , m_MatchNudge(false)
     , m_AllowAfterburner(false)
-    , m_AllowCatchUp(true)
     , m_CatchingUp(false)
     , m_ClosingFloor(-200.0f)
     , m_ClosingBias(-0.5f)
@@ -398,7 +397,7 @@ int CMatchThrottle2Idea::Update(float deltaTime)
     }
     else
     {
-        if (m_AllowCatchUp && distance > m_CatchUpRange)
+        if (distance > m_CatchUpRange)
         {
             m_CatchingUp = true;
             throttle = s_CatchUpCruiseThrottle;

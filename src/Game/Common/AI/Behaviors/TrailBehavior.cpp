@@ -459,7 +459,7 @@ bool CTrailBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
     {
         pub::AI::CDirectiveTrailOp const* const op = static_cast<pub::AI::CDirectiveTrailOp const*>(directiveOp);
         m_TrailDistance = op->TrailDistance;
-        IObjRW* const target = m_SysMgr->Timers.FindVerifiedObject(&op->TargetID);
+        IObjRW* const target = m_SysMgr->Timers.FindVerifiedObject(op->TargetID);
         if (target != nullptr)
         {
             m_DirectiveTarget.Set(target);

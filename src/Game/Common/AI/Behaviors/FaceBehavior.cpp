@@ -409,7 +409,7 @@ bool CFaceBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
     {
     case FACE_KIND_OBJECT:
     {
-        IObjRW* const target = m_SysMgr->Timers.FindVerifiedObject(&op->TargetID);
+        IObjRW* const target = m_SysMgr->Timers.FindVerifiedObject(op->TargetID);
         m_TargetWatcher.Set(target);
         if (GetWatchedTarget() == nullptr)
         {

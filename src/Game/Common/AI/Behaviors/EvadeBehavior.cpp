@@ -72,7 +72,6 @@ CEvadeBehavior::CEvadeBehavior()
     , m_DodgeTime(0.0f)
     , m_BreakTime(3.0f)
     , m_Elapsed(0.0f)
-    , m_BreakDamageTriggered(false)
     , m_DodgeMore(false)
     , m_DodgeConeCos(0.0f)
     , m_EvadeConeCos(0.707f)         // about 45 degrees
@@ -238,7 +237,6 @@ int CEvadeBehavior::OnEvaluateReadiness(float elapsedTime)
 
     if (sys->PersonalityData.JobParams.ForceAttackFormation != 0 && m_SysMgr->Timers.IsEvadeBreakDamageTimerActive())
     {
-        m_BreakDamageTriggered = true;
         m_Elapsed = m_DodgeTime;
         result = BEHAVIOR_READINESS_SELECT;
     }
@@ -298,10 +296,8 @@ int CEvadeBehavior::OnEvaluateReadiness(float elapsedTime)
 void CEvadeBehavior::PostUpdate()
 {
     SystemManager* const sys = m_SysMgr;
-    m_BreakDamageTriggered = false;
-    if (sys->PersonalityData.JobParams.ForceAttackFormation != 0)
-        m_BreakDamageTriggered = m_SysMgr->Timers.IsEvadeBreakDamageTimerActive();
-    if (m_BreakDamageTriggered)
+    // The ship breaks away without a dodge.
+    if (sys->PersonalityData.JobParams.ForceAttackFormation != 0 && sys->Timers.IsEvadeBreakDamageTimerActive())
         m_Elapsed = m_DodgeTime;
     if (!m_DodgeMore)
         m_DodgeMore = m_SysMgr->Timers.IsEvadeDodgeMoreDamageTimerActive();
@@ -478,8 +474,7 @@ bool CEvadeBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
     IObjRW* target;
     if (directiveOp != nullptr)
     {
-        target = sys->Timers.FindVerifiedObject(
-            &static_cast<pub::AI::CDirectiveEvadeOp const*>(directiveOp)->ThreatID);
+        target = sys->Timers.FindVerifiedObject(static_cast<pub::AI::CDirectiveEvadeOp const*>(directiveOp)->ThreatID);
     }
     else
     {

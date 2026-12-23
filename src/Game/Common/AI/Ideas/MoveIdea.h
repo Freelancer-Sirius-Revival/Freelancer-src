@@ -30,8 +30,7 @@ enum MoveTargetKind
 enum MoveStopStyle
 {
     MOVE_STOP_THROTTLE_CUT = 0,
-    MOVE_STOP_IDEA = 1,          // uses m_EmbeddedStop
-    MOVE_STOP_FLY_THROUGH = 2,    // does not slow down
+    MOVE_STOP_FLY_THROUGH = 1,    // does not slow down
 };
 
 class CMoveIdea : public CBaseIdea  // retail: MoveIdea
@@ -43,8 +42,6 @@ public:
 
     // IDEA_RESULT_DONE on arrival, IDEA_RESULT_FAILED when the throttle did not change.
     int Update(float deltaTime) override;
-
-    short GetKind() const override { return 6; }
 
     // The throttle stays as it is in trade lane mode and with MOVE_STOP_FLY_THROUGH.
     void Commit() override;
@@ -87,9 +84,9 @@ public:
     void ClearWatcher() { m_Watcher.Set(nullptr); }
 
 private:
-    int UpdateCruiseMode(Vector const& goal, bool withinBrakingRange, float deltaTime);
+    int UpdateCruiseMode(Vector const& goal, bool withinBrakingRange);
     int UpdateTradelaneMode(Vector const& goal, Vector const& lead, bool withinBrakingRange);
-    int UpdateEngineMode(Vector const& goal, PathfindManager const* pathfind, bool withinBrakingRange, float deltaTime);
+    int UpdateEngineMode(Vector const& goal, PathfindManager const* pathfind, bool withinBrakingRange);
 
     BaseWatcher m_Watcher;          // for MOVE_TARGET_OBJECT
     Vector m_Position;              // for MOVE_TARGET_POINT
@@ -109,5 +106,4 @@ private:
     bool m_KillEngineOffBearing;
     float m_MaxSpeed;               // in m/s
     float m_MaxAngularSpeedXY;
-    CStopIdea m_EmbeddedStop;
 };

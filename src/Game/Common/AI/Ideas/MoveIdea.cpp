@@ -57,7 +57,6 @@ CMoveIdea::CMoveIdea()
     , m_KillEngineOffBearing(true)
     , m_MaxSpeed(0.0f)
     , m_MaxAngularSpeedXY(0.0f)
-    , m_EmbeddedStop()
 {
 }
 
@@ -78,13 +77,11 @@ bool CMoveIdea::SetContext(IObjRW* object, SystemManager* handle, IBehaviorManag
 
     m_MaxSpeed = inspect->GetSpeed(1.0f, THRUST_EQUIP_ENGINE);
 
-    m_EmbeddedStop.SetContext(m_Object, m_Handle, m_Context);
-
     return true;
 }
 
 // Retail: 0x062d4fa0
-int CMoveIdea::Update(float deltaTime)
+int CMoveIdea::Update(float /*deltaTime*/)
 {
     if (m_Object == nullptr)
     {
@@ -166,20 +163,11 @@ int CMoveIdea::Update(float deltaTime)
     }
 
     float brakingDistance = 0.0f;
-    if (m_StopStyle == MOVE_STOP_THROTTLE_CUT || m_StopStyle == MOVE_STOP_IDEA)
+    if (m_StopStyle == MOVE_STOP_THROTTLE_CUT)
     {
         Vector const velocity = m_Handle->SelfTarget.Iface->GetVelocity();
         float const magnitude = (float)VelocityMagnitude(velocity);
-
-        if (m_StopStyle == MOVE_STOP_THROTTLE_CUT)
-        {
-            brakingDistance = Behavior_GetCoastDistance(m_Object, magnitude);
-        }
-        else
-        {
-            ThrustEquipType const type = (m_Mode == MOVE_MODE_TRADELANE) ? THRUST_EQUIP_TRADELANE : THRUST_EQUIP_ENGINE;
-            brakingDistance = Behavior_GetDistanceTravelled(m_Object, -1.0f, magnitude, 0.0f, type);
-        }
+        brakingDistance = Behavior_GetCoastDistance(m_Object, magnitude);
     }
 
     double const scaledBrakingDistance = (double)brakingDistance * BRAKING_DISTANCE_SCALE;
@@ -199,15 +187,15 @@ int CMoveIdea::Update(float deltaTime)
     bool const withinBrakingRange = (double)distanceSq < brakingRange * brakingRange;
 
     if (effectiveMode == MOVE_MODE_CRUISE)
-        return UpdateCruiseMode(goal, withinBrakingRange, deltaTime);
+        return UpdateCruiseMode(goal, withinBrakingRange);
     if (effectiveMode == MOVE_MODE_TRADELANE)
         return UpdateTradelaneMode(goal, lead, withinBrakingRange);
     if (effectiveMode == MOVE_MODE_ENGINE)
-        return UpdateEngineMode(goal, pathfind, withinBrakingRange, deltaTime);
+        return UpdateEngineMode(goal, pathfind, withinBrakingRange);
     return IDEA_RESULT_RUNNING;
 }
 
-int CMoveIdea::UpdateCruiseMode(Vector const& goal, bool withinBrakingRange, float deltaTime)
+int CMoveIdea::UpdateCruiseMode(Vector const& goal, bool withinBrakingRange)
 {
     if (withinBrakingRange)
     {
@@ -218,8 +206,6 @@ int CMoveIdea::UpdateCruiseMode(Vector const& goal, bool withinBrakingRange, flo
 
             if (m_StopStyle == MOVE_STOP_THROTTLE_CUT)
                 m_Handle->Thrust.SetThrottle(0.0f, THROTTLE_MODE_CRUISE);
-            else if (m_StopStyle == MOVE_STOP_IDEA)
-                m_EmbeddedStop.Update(deltaTime);
             return IDEA_RESULT_RUNNING;
         }
     }
@@ -255,7 +241,7 @@ int CMoveIdea::UpdateTradelaneMode(Vector const& goal, Vector const& lead, bool 
     return IDEA_RESULT_RUNNING;
 }
 
-int CMoveIdea::UpdateEngineMode(Vector const& goal, PathfindManager const* pathfind, bool withinBrakingRange, float deltaTime)
+int CMoveIdea::UpdateEngineMode(Vector const& goal, PathfindManager const* pathfind, bool withinBrakingRange)
 {
     if (withinBrakingRange)
     {
@@ -267,10 +253,6 @@ int CMoveIdea::UpdateEngineMode(Vector const& goal, PathfindManager const* pathf
             {
                 m_Handle->Thrust.SetThrottle(0.0f, THROTTLE_MODE_ENGINE);
                 m_Handle->Thrust.SetEngineActive(true);
-            }
-            else if (m_StopStyle == MOVE_STOP_IDEA)
-            {
-                m_EmbeddedStop.Update(deltaTime);
             }
             return IDEA_RESULT_RUNNING;
         }
@@ -312,7 +294,7 @@ void CMoveIdea::Commit()
     Vector const zeroVector{ 0.0f, 0.0f, 0.0f };
     m_Handle->Thrust.SetNudgeDirection(zeroVector);
 
-    if (m_Mode != MOVE_MODE_TRADELANE && m_StopStyle >= MOVE_STOP_THROTTLE_CUT && m_StopStyle <= MOVE_STOP_IDEA)
+    if (m_Mode != MOVE_MODE_TRADELANE && m_StopStyle == MOVE_STOP_THROTTLE_CUT)
     {
         m_Handle->Thrust.SetThrottle(0.0f, THROTTLE_MODE_ENGINE);
         m_Handle->Thrust.SetThrottle(0.0f, THROTTLE_MODE_CRUISE);

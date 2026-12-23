@@ -1267,7 +1267,7 @@ bool CDockBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
     m_DockOp = *static_cast<pub::AI::CDirectiveDockOp const*>(directiveOp);
     m_DockState = DOCK_STATE_IDLE;
     m_TargetType = 0;
-    IObjRW* const dock = objDB->FindVerifiedObject(&m_DockOp.DockObjectID);
+    IObjRW* const dock = objDB->FindVerifiedObject(m_DockOp.DockObjectID);
     m_TargetWatcher.Set(dock);
     IObjRW* const watched = WatchedObject(m_TargetWatcher);
     if (watched == nullptr)
@@ -1283,7 +1283,7 @@ bool CDockBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
 
     m_TargetType = GetObjectTypeOrZero(
         WatchedObject(m_TargetWatcher));
-    m_LaneNextRing = objDB->FindVerifiedObject(&m_DockOp.NextRingID);
+    m_LaneNextRing = objDB->FindVerifiedObject(m_DockOp.NextRingID);
     m_HasAssignedPort = m_DockOp.DockPortSet;
     m_DockPointRadius = NO_DOCK_POINT_RADIUS;
     if (m_DockOp.DockPortSet != 0)
@@ -1296,8 +1296,7 @@ bool CDockBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
         m_TerminalType = TERM_NONE;
     }
 
-    unsigned const tetherID = (unsigned)m_DockOp.TetherObjectID;
-    IObjRW* const prox = objDB->FindVerifiedObject(&tetherID);
+    IObjRW* const prox = objDB->FindVerifiedObject((unsigned)m_DockOp.TetherObjectID);
     m_ProxWatcher.Init(m_SysMgr, prox, m_DockOp.TetherNearRange, m_DockOp.TetherFarRange,
                        m_DockOp.TetherCruiseRatio);
     m_StateFlags = (unsigned char)((m_StateFlags & ~BEHAVIOR_FLAG_DISENGAGE_REQUESTED) | BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED);

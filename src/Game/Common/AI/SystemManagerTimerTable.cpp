@@ -120,20 +120,17 @@ IObjRW* SystemManagerTimerTable::FindObjectDockingAtBase(IObjInspect const* base
 }
 
 // Retail: 0x062e74a0
-IObjRW* SystemManagerTimerTable::FindVerifiedObject(unsigned const* id) const
+IObjRW* SystemManagerTimerTable::FindVerifiedObject(unsigned id) const
 {
-    if (*id == 0)
+    if (id == 0)
         return nullptr;
 
     IObjDB* const db = m_ObjectDB;
     if (db == nullptr)
         return nullptr;
 
-    IObjRW* const found = db->FindByID(id);
-    if (found == nullptr)
-        return nullptr;
-
-    if (found->GetID() != *id)
+    IObjRW* const found = db->FindByID(&id);
+    if (found == nullptr || found->GetID() != id)
         return nullptr;
 
     return found;
@@ -214,13 +211,9 @@ void SystemManagerTimerTable::Construct()
 }
 
 // Retail: 0x062e8720
-void SystemManagerTimerTable::AppendTimerListEntry(void* source)
+void SystemManagerTimerTable::OnMissileLaunched(BehaviorMissileLaunchedEvent const& launch)
 {
-    if (source == nullptr)
-        return;
-
-    BehaviorMissileLaunchedEvent const* const launch = static_cast<BehaviorMissileLaunchedEvent const*>(source);
-    IObjRW* const candidate = m_ObjectDB->FindByID(&launch->MissileID);
+    IObjRW* const candidate = m_ObjectDB->FindByID(&launch.MissileID);
 
     BaseWatcher& missile = m_LaunchedMissiles.emplace_back();
     if (candidate != nullptr)
@@ -229,16 +222,12 @@ void SystemManagerTimerTable::AppendTimerListEntry(void* source)
 
 // Only weapons count, not collisions and zones.
 // Retail: 0x062e86d0
-void SystemManagerTimerTable::AccumulateTimerLevel(void* eventData)
+void SystemManagerTimerTable::OnDamageTaken(BehaviorDamageEvent const& damage)
 {
-    if (eventData == nullptr)
+    if (damage.ObjID != m_Owner->SelfTarget.Iface->GetID())
         return;
-    BehaviorDamageEvent const* const damage = static_cast<BehaviorDamageEvent const*>(eventData);
-    int const ownerID = (int)m_Owner->SelfTarget.Iface->GetID();
-    int const damagedID = (int)damage->ObjID;
-    int const cause = damage->Cause;
-    if (damagedID == ownerID && (int)DamageCause::GUN <= cause && cause <= (int)DamageCause::MINE)
-        m_DamageLevel += damage->Damage;
+    if ((int)DamageCause::GUN <= damage.Cause && damage.Cause <= (int)DamageCause::MINE)
+        m_DamageLevel += damage.Damage;
 }
 
 // Retail: 0x062e8870

@@ -19,6 +19,8 @@
 
 class SystemManager;
 class IBehaviorManager;
+struct BehaviorDamageEvent;
+struct BehaviorMissileLaunchedEvent;
 struct IObjDB;
 struct IObjInspect;
 
@@ -198,7 +200,7 @@ public:
     bool IsRollDamageTimerActive() const;
 
     // Null for none.
-    IObjRW* FindVerifiedObject(unsigned const* id) const;
+    IObjRW* FindVerifiedObject(unsigned id) const;
 
     // The docking ring of a planet. Null for none.
     IObjRW* FindObjectDockingAtBase(IObjInspect const* baseIface) const;
@@ -211,10 +213,9 @@ public:
 
     void Construct();
 
-    // source is a BehaviorMissileLaunchedEvent.
-    void AppendTimerListEntry(void* source);
+    void OnMissileLaunched(BehaviorMissileLaunchedEvent const& launch);
 
-    void AccumulateTimerLevel(void* eventData);
+    void OnDamageTaken(BehaviorDamageEvent const& damage);
 
     bool HasMissileReactionTarget() const;
 
@@ -321,18 +322,8 @@ constexpr float AUTO_TURRET_SCAN_PERIOD = 1.0f;
 struct SystemManagerGunGroupManager
 {
 private:
-    enum : int
-    {
-        LAUNCHER_CAN_FIRE = 1,
-        LAUNCHER_NO_AMMO = 4,
-        LAUNCHER_OUT_OF_RANGE = 5,
-        LAUNCHER_LINE_OF_FIRE_BLOCKED = 7,
-    };
-
     SystemManager* m_Owner;
     BaseWatcher m_TargetWatcher;
-    // Always 0.
-    unsigned m_TargetType;
     Vector m_AimOffset;                   // in the space of the target
     // In seconds. The point is chosen again when it runs out.
     float m_AimRefreshTimer;
@@ -405,19 +396,19 @@ public:
     // The answer can be up to a second old.
     bool IsLineOfFireBlocked(IObjRW* target, unsigned short hardpointID);
 
-    int CanFireLauncherAtTarget(unsigned short hardpointID, IObjRW* target, float rangeThreshold);
+    // The launcher has power and is ready, and the target is in range and not covered.
+    bool CanFireLauncherAtTarget(unsigned short hardpointID, IObjRW* target, float rangeThreshold);
 
     // In world space, with a random error of up to spreadAngle radians.
     void ComputeLeadFirePosition(Vector* outPos, IObjRW* target, unsigned char useDirectAim,
                                  float spreadAngle, unsigned short subtargetID);
 
-    // The result of the last gun.
-    int UpdateGunFireState();
+    void FireGuns();
 
-    int UpdateMissileFireState();
+    void FireMissiles();
 
     // Only above a speed of 20, after damage or with an enemy behind the ship.
-    unsigned UpdateMineDropState();
+    void DropMines();
 
     void DropAllMines();
 

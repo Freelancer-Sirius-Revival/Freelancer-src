@@ -24,8 +24,6 @@ public:
     // IDEA_RESULT_DONE without a missile.
     int Update(float deltaTime) override;
 
-    short GetKind() const override { return 0x56; }
-
     void Commit() override;
 
     // object can be null.

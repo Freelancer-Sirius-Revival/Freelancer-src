@@ -233,7 +233,7 @@ public:
     void SetDirectiveResult(int completedBehavior, pub::AI::DirectiveResult directiveResult);
 
     // With a level camera, makes up the y axis again if the ship is not too steep.
-    void RelevelShipUpDirection(bool apply);
+    void RelevelShipUpDirection();
 
     // False without a content callback.
     bool RequestFleeDestination(Uint objectID, pub::AI::CContentCallback::FleeReason reason,
@@ -290,6 +290,12 @@ public:
     CBehavior* const* GetBehaviorDispatchTable() const { return m_BehaviorDispatchTable; }
 
 private:
+    // Null for BEHAVIOR_NONE.
+    CBehavior* CurrentBehavior() const
+    {
+        return m_CurrentBehaviorIndex != BEHAVIOR_NONE ? m_BehaviorDispatchTable[m_CurrentBehaviorIndex] : nullptr;
+    }
+
     IStateGraph* m_StateGraph;
     SystemManager* m_Sys;
     // Owned.

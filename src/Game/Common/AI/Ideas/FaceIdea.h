@@ -29,8 +29,6 @@ public:
     // gone.
     int Update(float deltaTime) override;
 
-    short GetKind() const override { return 0x10; }
-
     void Commit() override;
 
     // object can be null.

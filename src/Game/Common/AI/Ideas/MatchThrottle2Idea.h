@@ -20,8 +20,6 @@ public:
     // Switches the cruise engine on with the other ship.
     void SyncCruise(float deltaTime) override;
 
-    short GetKind() const override { return 6; }
-
     // With m_KeepThrottleOnCommit the throttle and the cruise engine stay as they are.
     void Commit() override;
 
@@ -59,7 +57,6 @@ private:
     // Slide with the other ship.
     bool m_MatchNudge;
     bool m_AllowAfterburner;
-    bool m_AllowCatchUp;
     bool m_CatchingUp;
     float m_ClosingFloor;           // in metres, below 0. For a point further behind the ship
     float m_ClosingBias;

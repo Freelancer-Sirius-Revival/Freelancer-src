@@ -41,9 +41,6 @@ public:
     // Follows the cruise engine of the watched ship.
     virtual void SyncCruise(float deltaTime) { (void)deltaTime; }
 
-    // Some classes have the same number.
-    virtual short GetKind() const = 0;
-
     // Ends the maneuver and clears what Update has set.
     virtual void Commit() = 0;
 
@@ -62,21 +59,6 @@ protected:
     IBehaviorManager* m_Context;
 };
 
-// Does nothing.
-class CStopIdea : public CBaseIdea  // retail: StopIdea
-{
-public:
-    CStopIdea();
-
-    bool SetContext(IObjRW* object, SystemManager* handle, IBehaviorManager* context) override;
-
-    int Update(float deltaTime) override;
-
-    short GetKind() const override { return 2; }
-
-    void Commit() override {}
-};
-
 // Full throttle with the afterburner.
 class CAfterburnerIdea : public CBaseIdea  // retail: AfterburnerIdea
 {
@@ -84,8 +66,6 @@ public:
     CAfterburnerIdea();
 
     int Update(float deltaTime) override;
-
-    short GetKind() const override { return 2; }
 
     void Commit() override;
 };
@@ -97,8 +77,6 @@ public:
     CIdleIdea();
 
     int Update(float deltaTime) override;
-
-    short GetKind() const override { return 0x12; }
 
     void Commit() override {}
 };

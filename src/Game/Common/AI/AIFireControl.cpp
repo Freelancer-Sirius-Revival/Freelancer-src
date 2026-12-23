@@ -142,7 +142,7 @@ bool SystemManagerGunGroupManager::FireAutoTurrets()
         if (target == nullptr)
             continue;
 
-        if (CanFireLauncherAtTarget(slot.HardpointID, target, m_GunRange) != LAUNCHER_CAN_FIRE)
+        if (!CanFireLauncherAtTarget(slot.HardpointID, target, m_GunRange))
             continue;
 
         bool pointing = false;
@@ -162,60 +162,38 @@ bool SystemManagerGunGroupManager::FireAutoTurrets()
     return true;
 }
 
-// 0: the gun is off or missing. 2: no target, or the gun cannot fire. 3: the gun has power, but
-// cannot fire.
 // Retail: 0x062ea770
-int SystemManagerGunGroupManager::CanFireLauncherAtTarget(unsigned short hardpointID, IObjRW* target,
-                                                          float rangeThreshold)
+bool SystemManagerGunGroupManager::CanFireLauncherAtTarget(unsigned short hardpointID, IObjRW* target,
+                                                           float rangeThreshold)
 {
-    if (target == nullptr)
-        return 2;
-    if (!IsWatcherLive(m_Owner->Watcher))
-        return 2;
+    if (target == nullptr || !IsWatcherLive(m_Owner->Watcher))
+        return false;
 
     EquipStatus status{};
-    int const callResult = m_Owner->OwnerObject()->GetEquipmentStatus(status, hardpointID);
-    unsigned char const flags = status.Flags;
-    unsigned char const equipFlags = (unsigned char)status.EquipFlags;
+    if (m_Owner->OwnerObject()->GetEquipmentStatus(status, hardpointID) != 0)
+        return false;
+    if ((status.Flags & EQUIP_STATUS_FLAG_ACTIVE) == 0 ||
+        (status.Flags & (EQUIP_STATUS_FLAG_DESTROYED | EQUIP_STATUS_FLAG_DISABLED)) != 0 ||
+        (status.EquipFlags & (LAUNCHER_STATUS_REFIRE_ELAPSED | LAUNCHER_STATUS_POWER_NEEDS_MET)) == 0)
+        return false;
 
-    int result = 2;
-    if (callResult == 0 && (flags & EQUIP_STATUS_FLAG_ACTIVE) != 0 && (flags & (EQUIP_STATUS_FLAG_DESTROYED | EQUIP_STATUS_FLAG_DISABLED)) == 0 && (equipFlags & (LAUNCHER_STATUS_REFIRE_ELAPSED | LAUNCHER_STATUS_POWER_NEEDS_MET)) != 0)
-    {
-        Vector targetPos;
-        GetIfacePositionOrZero(&targetPos, target);
+    Vector targetPos;
+    GetIfacePositionOrZero(&targetPos, target);
 
-        CObject* obj = (CObject*)m_Owner->OwnerObject()->Cobject();
-        if (obj == nullptr || !IsObjectClass(obj, CObject::CLASS_EQ_OBJ))
-            obj = nullptr;
-        CEqObj* const eqObj = static_cast<CEqObj*>(obj);
-        CELauncher* const launcher = CELauncher::Cast(eqObj->GetEquipManager().FindByID(hardpointID));
-        if (launcher == nullptr)
-            return 0;
+    CObject* obj = (CObject*)m_Owner->OwnerObject()->Cobject();
+    if (obj == nullptr || !IsObjectClass(obj, CObject::CLASS_EQ_OBJ))
+        obj = nullptr;
+    CEqObj* const eqObj = static_cast<CEqObj*>(obj);
+    CELauncher* const launcher = CELauncher::Cast(eqObj->GetEquipManager().FindByID(hardpointID));
+    if (launcher == nullptr)
+        return false;
 
-        Vector const barrelPos = launcher->GetBarrelPosWS(0);
-        double const dx = (double)targetPos.x - barrelPos.x;
-        double const dy = (double)targetPos.y - barrelPos.y;
-        double const dz = (double)targetPos.z - barrelPos.z;
-        double const dist = InlineFastLength((dz * dz + dy * dy) + dx * dx);
-        if (!(dist < (double)rangeThreshold))
-            return LAUNCHER_OUT_OF_RANGE;
-        result = LAUNCHER_CAN_FIRE;
-    }
-    else
-    {
-        if ((flags & EQUIP_STATUS_FLAG_ACTIVE) == 0)
-            result = 0;
-        if ((equipFlags & LAUNCHER_STATUS_INSUFFICIENT_AMMO) != 0)
-            result = LAUNCHER_NO_AMMO;
-        if ((equipFlags & LAUNCHER_STATUS_POWER_NEEDS_MET) != 0)
-            return 3;
-        if (result != LAUNCHER_CAN_FIRE)
-            return result;
-    }
-
-    if (IsLineOfFireBlocked(target, hardpointID))
-        result = LAUNCHER_LINE_OF_FIRE_BLOCKED;
-    return result;
+    Vector const barrelPos = launcher->GetBarrelPosWS(0);
+    double const dx = (double)targetPos.x - barrelPos.x;
+    double const dy = (double)targetPos.y - barrelPos.y;
+    double const dz = (double)targetPos.z - barrelPos.z;
+    double const dist = InlineFastLength((dz * dz + dy * dy) + dx * dx);
+    return dist < (double)rangeThreshold && !IsLineOfFireBlocked(target, hardpointID);
 }
 
 // A new pair of target and gun counts as clear until the next query.
@@ -425,30 +403,20 @@ void SystemManagerGunGroupManager::ComputeLeadFirePosition(Vector* outPos, IObjR
 // All guns aim at the same point of the target, which stays the same for
 // gun_target_point_switch_time seconds.
 // Retail: 0x062eac70
-int SystemManagerGunGroupManager::UpdateGunFireState()
+void SystemManagerGunGroupManager::FireGuns()
 {
     SystemManager* const sys = m_Owner;
 
     if ((sys->Targeting.GetAttackWeaponFlags() & JobStruct::ATTACK_WEAPON_GUNS) == 0)
-        return 8;
+        return;
 
     if (!IsWatcherLive(sys->Watcher))
-        return 0;
+        return;
     if (!IsWatcherLive(m_TargetWatcher))
-        return 0;
+        return;
 
     int count = 0;
-    bool ignoreBurstTiming = false;
-    float spreadAngle = m_GunFireAccuracyConeAngle;
-
-    if ((m_TargetType & (OBJ_LOOT | OBJ_ASTEROID)) != 0)
-    {
-        ignoreBurstTiming = true;
-        spreadAngle = 0.0f;
-    }
-
     bool const forceAll = sys->Timers.GetTimers()[SystemManagerTimerTable::TIMER_FIRE_GUNS_DAMAGE].Active != 0;
-    int result = 2;
 
     IObjRW* const target = CurrentTarget();
     Transform targetXform = target->GetTransform();
@@ -456,7 +424,7 @@ int SystemManagerGunGroupManager::UpdateGunFireState()
     if (m_AimRefreshTimer <= 0.0f)
     {
         Vector leadPos;
-        ComputeLeadFirePosition(&leadPos, target, 0, spreadAngle, SUBOBJ_ID_NONE);
+        ComputeLeadFirePosition(&leadPos, target, 0, m_GunFireAccuracyConeAngle, SUBOBJ_ID_NONE);
         m_AimOffset = InverseTransformPoint(targetXform, leadPos);
         m_AimRefreshTimer = sys->PersonalityData.GunParams.GunTargetPointSwitchTime;
     }
@@ -467,14 +435,13 @@ int SystemManagerGunGroupManager::UpdateGunFireState()
         GunGroupSlot& slot = m_Guns[index];
 
         bool const ready = (slot.Phase >= 0.0f || !s_GunBurstPauses) && slot.FireTick != 0;
-        if (!ready && !ignoreBurstTiming && !forceAll)
+        if (!ready && !forceAll)
             continue;
 
         if (slot.MunitionKind != GunGroupSlot::KIND_PLAIN || slot.AutoTurret != 0)
             continue;
 
-        result = CanFireLauncherAtTarget(slot.HardpointID, CurrentTarget(), m_GunRange);
-        if (result != LAUNCHER_CAN_FIRE && !forceAll)
+        if (!CanFireLauncherAtTarget(slot.HardpointID, CurrentTarget(), m_GunRange) && !forceAll)
             continue;
 
         m_Owner->OwnerObject()->SetGunTarget(&slot.HardpointID, CurrentTarget(), SUBOBJ_ID_NONE, NO_SOURCE_CLIENT);
@@ -493,7 +460,7 @@ int SystemManagerGunGroupManager::UpdateGunFireState()
     }
 
     if (count <= 0)
-        return result;
+        return;
 
     targetXform = CurrentTarget()->GetTransform();
 
@@ -512,24 +479,18 @@ int SystemManagerGunGroupManager::UpdateGunFireState()
     Vector const firePos = TransformPoint(targetXform, m_AimOffset);
 
     m_Owner->OwnerObject()->FireWeapons(fireIDs, (unsigned)count, &firePos, NO_SOURCE_CLIENT);
-    return result;
 }
 
 // Retail: 0x062eb070
-int SystemManagerGunGroupManager::UpdateMissileFireState()
+void SystemManagerGunGroupManager::FireMissiles()
 {
-    int result = 0;
-
     if (!IsWatcherLive(m_TargetWatcher))
-        return 0;
+        return;
     SystemManager* const sys = m_Owner;
     if (!IsWatcherLive(sys->Watcher))
-        return 0;
+        return;
 
     unsigned const weaponFlags = (unsigned)sys->Targeting.GetAttackWeaponFlags();
-    if ((m_TargetType & (OBJ_LOOT | OBJ_ASTEROID)) != 0)
-        return 2;
-
     bool const forceFire =
         sys->Timers.GetTimers()[SystemManagerTimerTable::TIMER_FIRE_MISSILES_DAMAGE].Active != 0;
 
@@ -588,8 +549,7 @@ int SystemManagerGunGroupManager::UpdateMissileFireState()
             continue;
         }
 
-        result = CanFireLauncherAtTarget(slot.HardpointID, CurrentTarget(), m_MissileLaunchRange);
-        if (result != LAUNCHER_CAN_FIRE)
+        if (!CanFireLauncherAtTarget(slot.HardpointID, CurrentTarget(), m_MissileLaunchRange))
             continue;
 
         m_Owner->OwnerObject()->SetGunTarget(&slot.HardpointID, CurrentTarget(), SUBOBJ_ID_NONE, NO_SOURCE_CLIENT);
@@ -604,39 +564,32 @@ int SystemManagerGunGroupManager::UpdateMissileFireState()
         if (slot.MunitionKind != GunGroupSlot::KIND_PLAIN)
             slot.Phase = -slot.FireInterval;
     }
-
-    return result;
 }
 
 // After damage the ship drops mines even without an enemy behind it, but only if it is fast enough.
 // Retail: 0x062eb390
-unsigned SystemManagerGunGroupManager::UpdateMineDropState()
+void SystemManagerGunGroupManager::DropMines()
 {
-    unsigned result = 0;
-
     if (!IsWatcherLive(m_TargetWatcher))
-        return 0;
+        return;
     SystemManager* const sys = m_Owner;
     if (!IsWatcherLive(sys->Watcher))
-        return 0;
-
-    if ((m_TargetType & (OBJ_LOOT | OBJ_ASTEROID)) != 0)
-        return 2;
+        return;
 
     bool const aggressive = sys->Timers.GetTimers()[SystemManagerTimerTable::TIMER_DROP_MINES_DAMAGE].Active != 0;
     Vector const velocity = sys->SelfTarget.Iface->GetVelocity();
     double const speed = std::sqrt(((double)velocity.z * velocity.z + (double)velocity.y * velocity.y) +
                                    (double)velocity.x * velocity.x);
     if (!(speed > MINE_DROP_MIN_SPEED))
-        return result;
+        return;
 
     if (!aggressive &&
         !sys->Timers.HasHostileInMineCone(m_MineLaunchConeAngle, sys->PersonalityData.MineParams.MineLaunchRange))
-        return result;
+        return;
 
     EquipStatus status{};
     if (m_MineDropperCount == 0)
-        return result;
+        return;
 
     for (unsigned index = 0; index < (unsigned)m_MineDropperCount; ++index)
     {
@@ -654,13 +607,10 @@ unsigned SystemManagerGunGroupManager::UpdateMineDropState()
         if ((status.EquipFlags & (LAUNCHER_STATUS_REFIRE_ELAPSED | LAUNCHER_STATUS_POWER_NEEDS_MET)) != (LAUNCHER_STATUS_REFIRE_ELAPSED | LAUNCHER_STATUS_POWER_NEEDS_MET))
             continue;
 
-        result = 1;
         m_Owner->OwnerObject()->FireWeapons(&slot.HardpointID, 1, nullptr, NO_SOURCE_CLIENT);
         if (slot.MunitionKind != GunGroupSlot::KIND_PLAIN)
             slot.Phase = -slot.FireInterval;
     }
-
-    return result;
 }
 
 // Retail: 0x062eb550
@@ -841,9 +791,9 @@ bool SystemManagerGunGroupManager::RunFireControlTick(IObjRW* target)
     if (!Retarget(target))
         return false;
 
-    UpdateGunFireState();
-    UpdateMissileFireState();
-    UpdateMineDropState();
+    FireGuns();
+    FireMissiles();
+    DropMines();
     return true;
 }
 

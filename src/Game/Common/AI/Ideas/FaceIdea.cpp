@@ -312,7 +312,7 @@ int CFaceIdea::Update(float /*deltaTime*/)
     }
 
     if (sys->SelfTarget.Iface->IsPlayer())
-        manager->RelevelShipUpDirection(true);
+        manager->RelevelShipUpDirection();
 
     steerVector = TurnHelper::GetAngularThrottle(*IfaceOrientation(sys), throttleFrame, &m_RemainingAngle);
 
