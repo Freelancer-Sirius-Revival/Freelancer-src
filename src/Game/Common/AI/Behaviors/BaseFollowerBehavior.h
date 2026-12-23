@@ -44,11 +44,14 @@ public:
     void KeepThrottleAndFlyThrough();
 
 protected:
+    // Whether candidate can be the leader of follower: a ship below capital size that does not
+    // itself follow this ship, for two players in the same group.
+    static bool MayLead(IObjInspect const* follower, IObjRW* candidate);
+
     // delta is in seconds.
     void UpdateFormationExit(float delta);
 
 private:
-    bool ValidatePlayerLeader(IObjRW* owner);
     bool UpdatePlayerCatchUp(IObjRW* watched, int& outResult);
     bool UpdateTradeLaneOrder(IObjRW* owner, FollowerDirectiveOrder const& order, int& outResult);
 

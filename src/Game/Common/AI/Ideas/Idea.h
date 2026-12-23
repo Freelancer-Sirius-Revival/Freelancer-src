@@ -53,6 +53,10 @@ public:
     IBehaviorManager* GetContext() const { return m_Context; }
 
 protected:
+    // Turns the ship to the way out of a zone that it must avoid, with full engine throttle. False
+    // if there is no such zone.
+    bool SteerOutOfZone();
+
     IObjRW* m_Object;            // the ship
     SystemManager* m_Handle;
     IBehaviorManager* m_Context;

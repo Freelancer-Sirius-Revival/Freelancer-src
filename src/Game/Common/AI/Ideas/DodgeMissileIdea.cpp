@@ -59,35 +59,10 @@ int CDodgeMissileIdea::Update(float /*deltaTime*/)
     IObjInspect const* const owner = nav->Iface;
     ThrustManager* const thrust = &m_Handle->Thrust;
 
-    // In radians.
-    float const SPREAD_ANGLE = PI_FLOAT / 16.0f;
     double const HEAD_ON_COSINE = (double)0.7f;
 
-    Vector probeDir;
-    if (manager->GetPathfind()->GetUserZoneApproachDirection(&probeDir) == 0)
-    {
-        Matrix frame;
-        BuildOrientationBasis(frame, owner->GetTransform().rotation, probeDir, nullptr);
-
-        Matrix spread;
-        BuildRandomSpreadFrame(spread, frame, SPREAD_ANGLE, 0.0f);
-
-        float turnAngle = 0.0f;
-        Vector throttle = TurnHelper::GetAngularThrottle(owner->GetTransform().rotation,
-                                                           spread, &turnAngle);
-
-        Vector command{ 0.0f, 0.0f, 0.0f };
-        if (turnAngle > SPREAD_ANGLE)
-        {
-            Vector const up = manager->GetShipUpDirection();
-            ComputeBankedSteeringFrame(nav, up, spread, throttle, BANK_VECTOR_WORLD);
-            command = throttle;
-        }
-
-        thrust->SetAxisThrottle(command);
-        thrust->SetThrottle(1.0f, THROTTLE_MODE_ENGINE);
+    if (SteerOutOfZone())
         return IDEA_RESULT_RUNNING;
-    }
 
     Vector command{ 0.0f, 0.0f, 0.0f };
 

@@ -46,6 +46,36 @@ void CBaseIdea::PublishTargetID(unsigned int id)
     m_Context->GetPathfind()->SetAvoidExcludeID((int)id);
 }
 
+bool CBaseIdea::SteerOutOfZone()
+{
+    Vector wayOut;
+    if (m_Context->GetPathfind()->GetUserZoneApproachDirection(&wayOut) != 0)
+        return false;
+
+    Matrix const& shipRotation = m_Handle->SelfTarget.Iface->GetTransform().rotation;
+    Matrix frame;
+    BuildOrientationBasis(frame, shipRotation, wayOut, nullptr);
+
+    float const SPREAD_ANGLE = PI_FLOAT / 16.0f;
+    Matrix spread;
+    BuildRandomSpreadFrame(spread, frame, SPREAD_ANGLE, 0.0f);
+
+    float turnAngle = 0.0f;
+    Vector turn = TurnHelper::GetAngularThrottle(shipRotation, spread, &turnAngle);
+
+    Vector command{ 0.0f, 0.0f, 0.0f };
+    if (turnAngle > SPREAD_ANGLE)
+    {
+        Vector const up = m_Context->GetShipUpDirection();
+        ComputeBankedSteeringFrame(&m_Handle->SelfTarget, up, spread, turn, BANK_VECTOR_WORLD);
+        command = turn;
+    }
+
+    m_Handle->Thrust.SetAxisThrottle(command);
+    m_Handle->Thrust.SetThrottle(1.0f, THROTTLE_MODE_ENGINE);
+    return true;
+}
+
 CStopIdea::CStopIdea()
     : CBaseIdea()
 {

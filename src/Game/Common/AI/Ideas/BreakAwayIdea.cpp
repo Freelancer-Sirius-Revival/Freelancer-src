@@ -89,32 +89,6 @@ CBreakAwayIdea::CBreakAwayIdea()
     m_Picker.AlongWatchedHeading = true;
 }
 
-void CBreakAwayIdea::ApplyZoneAvoidance(IBehaviorManager* manager, Vector const& probeDir)
-{
-    Matrix frame;
-    BuildOrientationBasis(frame, m_Handle->SelfTarget.Iface->GetTransform().rotation,
-                          probeDir, nullptr);
-
-    float const SPREAD_ANGLE = PI_FLOAT / 16.0f;
-    Matrix spread;
-    BuildRandomSpreadFrame(spread, frame, SPREAD_ANGLE, 0.0f);
-
-    float turnAngle = 0.0f;
-    Vector axisThrottle = TurnHelper::GetAngularThrottle(
-        m_Handle->SelfTarget.Iface->GetTransform().rotation, spread, &turnAngle);
-
-    Vector command{ 0.0f, 0.0f, 0.0f };
-    if (turnAngle > SPREAD_ANGLE)
-    {
-        Vector const up = manager->GetShipUpDirection();
-        ComputeBankedSteeringFrame(&m_Handle->SelfTarget, up, spread, axisThrottle, BANK_VECTOR_WORLD);
-        command = axisThrottle;
-    }
-
-    m_Handle->Thrust.SetAxisThrottle(command);
-    m_Handle->Thrust.SetThrottle(1.0f, THROTTLE_MODE_ENGINE);
-}
-
 void CBreakAwayIdea::DrawBreakFrame()
 {
     Vector const worldUp{ 0.0f, 1.0f, 0.0f };
@@ -284,12 +258,8 @@ int CBreakAwayIdea::Update(float deltaTime)
 
     IBehaviorManager* const manager = m_Context;
 
-    Vector probeDir;
-    if (manager->GetPathfind()->GetUserZoneApproachDirection(&probeDir) == 0)
-    {
-        ApplyZoneAvoidance(manager, probeDir);
+    if (SteerOutOfZone())
         return IDEA_RESULT_RUNNING;
-    }
 
     double const rerollClock = (double)deltaTime + m_IntervalElapsed;
     m_IntervalElapsed = (float)rerollClock;
