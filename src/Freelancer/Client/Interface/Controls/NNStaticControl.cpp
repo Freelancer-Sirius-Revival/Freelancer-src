@@ -493,9 +493,10 @@ void CNNStaticControl::ShowToolTip()
     }
     else
     {
-        info.WorldPos[0] = Placement.translation.x + Offset.x;
-        info.WorldPos[1] = Offset.y + Placement.translation.y;
-        info.WorldPos[2] = Offset.z + Placement.translation.z;
+        Vector const position = OffsetPosition();
+        info.WorldPos[0] = position.x;
+        info.WorldPos[1] = position.y;
+        info.WorldPos[2] = position.z;
     }
     info.HalfExtents[0] = HalfExtents.x;
     info.HalfExtents[1] = HalfExtents.y;

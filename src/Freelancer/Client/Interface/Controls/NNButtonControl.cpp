@@ -581,9 +581,10 @@ void CNNButtonControl::ShowToolTip()
     }
     else
     {
-        info.WorldPos[0] = Placement.translation.x + Offset.x;
-        info.WorldPos[1] = Offset.y + Placement.translation.y;
-        info.WorldPos[2] = Offset.z + Placement.translation.z;
+        Vector const position = OffsetPosition();
+        info.WorldPos[0] = position.x;
+        info.WorldPos[1] = position.y;
+        info.WorldPos[2] = position.z;
     }
     info.HalfExtents[0] = HalfExtents.x;
     info.HalfExtents[1] = HalfExtents.y;
@@ -682,7 +683,7 @@ void CNNButtonControl::Init(char const* newMeshPath, char const* newMesh2,
     Offset = *newOffset;
     if (HasInstance(this))
     {
-        Vector const placed = Offset + Placement.translation;
+        Vector const placed = OffsetPosition();
         DALib::g_Engine->SetInstancePosition(m_MeshHolder.EngineInstance, &placed);
         DALib::g_Engine->UpdateInstance(m_MeshHolder.EngineInstance, 0, 0.0f);
     }
