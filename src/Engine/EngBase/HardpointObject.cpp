@@ -7,7 +7,7 @@
 #include "EngBaseInternal.h"
 #include "HardpointObject.h"
 #include "Decomp/BitCast.h"
-#include "ReadFile/ReadFile.h"
+#include "ReadFile/UtfNode.h"
 #include "Decomp/TextOrEmpty.h"
 
 #include <cmath>
@@ -65,23 +65,6 @@ int DACOM_API CHardpointObject::Initialize()
 // Helpers local to this file.
 namespace
 {
-    // dest is written only after a complete read.
-    // Retail: 0x06627b30
-    void ReadHardpointField(IFileSystem* fs, const char* name, void* dest, unsigned long size)
-    {
-        FileSystemDesc desc;
-        desc.Init(name, NAME_FILE_SYSTEM);
-        const int fileHandle = fs->OpenByDesc(&desc);
-        if (fileHandle == (int)NO_FILE_HANDLE)
-            return;
-        unsigned char temp[sizeof(Matrix)];
-        unsigned long bytesRead = 0;
-        if (fs->Read((unsigned long)fileHandle, temp, size, &bytesRead, 0) != 0 &&
-            bytesRead == size)
-            std::memcpy(dest, temp, size);
-        fs->CloseFile((unsigned long)fileHandle);
-    }
-
     // The folder name gives the joint type. Only a movable hardpoint has an axis and limits.
     void ReadHardpointRecord(IFileSystem* fileSystem, const char* typeFolder, HardpointInfo* data)
     {
@@ -95,12 +78,12 @@ namespace
         }
         if (type != JOINT_TYPE_FIX)
         {
-            ReadHardpointField(fileSystem, NAME_AXIS, &data->Axis, sizeof(data->Axis));
-            ReadHardpointField(fileSystem, NAME_MIN, &data->Minimum, sizeof(data->Minimum));
-            ReadHardpointField(fileSystem, NAME_MAX, &data->Maximum, sizeof(data->Maximum));
+            ReadUtfValue(fileSystem, NAME_AXIS, &data->Axis);
+            ReadUtfValue(fileSystem, NAME_MIN, &data->Minimum);
+            ReadUtfValue(fileSystem, NAME_MAX, &data->Maximum);
         }
-        ReadHardpointField(fileSystem, NAME_POSITION, &data->Position, sizeof(data->Position));
-        ReadHardpointField(fileSystem, NAME_ORIENTATION, &data->Orient, sizeof(data->Orient));
+        ReadUtfValue(fileSystem, NAME_POSITION, &data->Position);
+        ReadUtfValue(fileSystem, NAME_ORIENTATION, &data->Orient);
     }
 } // namespace
 

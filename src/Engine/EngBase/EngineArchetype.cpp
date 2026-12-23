@@ -6,7 +6,7 @@
 #include "X86Math/X86Math.h"
 #include "EngBaseInternal.h"
 #include "Decomp/BitCast.h"
-#include "ReadFile/ReadFile.h"
+#include "ReadFile/UtfNode.h"
 #include "Decomp/TextOrEmpty.h"
 
 #include <cmath>
@@ -115,31 +115,6 @@ namespace
     {
         handle->Children.erase(handle->Children.begin() + count, handle->Children.end());
     }
-
-    constexpr unsigned long PART_NAME_MAX = sizeof(ArchetypeChild::Name) - 1;
-
-    // Leaves room for the terminator in both the object name and the file name.
-    bool ReadPartNameField(IFileSystem* fs, const char* field, char* buffer)
-    {
-        FileSystemDesc desc;
-        desc.Init(field, NAME_FILE_SYSTEM);
-        const int handle = fs->OpenByDesc(&desc);
-        if (handle == (int)NO_FILE_HANDLE)
-            return false;
-        unsigned long size = fs->GetSize((unsigned long)handle, 0);
-        if (!(size < PART_NAME_MAX))
-            size = PART_NAME_MAX;
-        bool read = false;
-        unsigned long bytesRead = 0;
-        if (fs->Read((unsigned long)handle, buffer, size, &bytesRead, 0) != 0 &&
-            bytesRead == size)
-        {
-            read = true;
-            buffer[bytesRead] = '\0';
-        }
-        fs->CloseFile((unsigned long)handle);
-        return read;
-    }
 } // namespace
 
 // Tries once more without the parent file when the first attempt fails.
@@ -159,8 +134,8 @@ Genresult CEngineObject::LinkCmpndPartHandle(const char* name, IFileSystem* cmpn
     if (cmpndFs->CreateInstance(&partDesc, (void**)&partFs) == 0)
     {
         IFileSystem* fs = partFs;
-        objectResult = ReadPartNameField(fs, NAME_OBJECT_NAME, child->Name) ? GR_OK : GR_E_FAIL;
-        fileResult = ReadPartNameField(fs, NAME_FILE_NAME, fileName) ? GR_OK : GR_E_FAIL;
+        objectResult = ReadUtfText(fs, NAME_OBJECT_NAME, child->Name, sizeof(child->Name)) ? GR_OK : GR_E_FAIL;
+        fileResult = ReadUtfText(fs, NAME_FILE_NAME, fileName, sizeof(fileName)) ? GR_OK : GR_E_FAIL;
     }
     if (partFs != nullptr)
     {

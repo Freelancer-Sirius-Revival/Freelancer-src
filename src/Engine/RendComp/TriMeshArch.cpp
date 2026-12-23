@@ -3,6 +3,7 @@
 // Retail: RendComp.dll, Src\RendComp\TriMesh\TriMeshArchetype.cpp.
 
 #include "TriMeshArch.h"
+#include "ReadFile/UtfNode.h"
 
 #include <cmath>
 #include <cstdio>
@@ -21,54 +22,6 @@ namespace
 // Helpers local to this file.
 namespace
 {
-    const Genresult TRI_MESH_READ_FAILED = (Genresult)E_FAIL;
-
-    // A longer text is cut to size - 1 characters. Fails when the file cannot be read.
-    // Retail: 0x06c249d0
-    Genresult TriMeshReadString(IFileSystem* file, const char* name, unsigned long size, char* buffer)
-    {
-        FileSystemDesc desc;
-        desc.Init(name, "FileSystem");
-        int ok = 0;
-        const int handle = file->OpenByDesc(&desc);
-        if (handle != (int)NO_FILE_HANDLE)
-        {
-            unsigned long length = file->GetSize((unsigned long)handle, 0);
-            if (length >= size - 1)
-                length = size - 1;
-            unsigned long readCount = 0;
-            if (file->Read((unsigned long)handle, buffer, length, &readCount, 0) != 0 &&
-                readCount == length)
-            {
-                ok = 1;
-                buffer[readCount] = '\0';
-            }
-            file->CloseFile((unsigned long)handle);
-        }
-        return (ok != 0) ? GR_OK : TRI_MESH_READ_FAILED;
-    }
-
-    // Reads 4 bytes. False leaves the output unchanged.
-    template<typename ValueType>
-    bool TriMeshReadValue(IFileSystem* file, const char* name, ValueType* out)
-    {
-        static_assert(sizeof(ValueType) == 4, "a 4-byte leaf");
-        FileSystemDesc desc;
-        desc.Init(name, "FileSystem");
-        const int handle = file->OpenByDesc(&desc);
-        if (handle == (int)NO_FILE_HANDLE)
-            return false;
-        ValueType value = ValueType();
-        unsigned long readCount = 0;
-        const bool read =
-            file->Read((unsigned long)handle, &value, sizeof(value), &readCount, 0) != 0 &&
-            readCount == sizeof(value);
-        if (read)
-            *out = value;
-        file->CloseFile((unsigned long)handle);
-        return read;
-    }
-
     // Reads a file of elements of elementBytes bytes; an incomplete last element is ignored. The
     // caller owns the array. False leaves the outputs unchanged.
     template<typename ElementType>
@@ -924,11 +877,11 @@ void CTriMeshArch::LoadUVAnimation(IFileSystem* file)
     TriMeshReadArray(file, "UV0_anim_lookup", &m_UVAnim.LookupCount, &m_UVAnim.Lookup);
     if (m_UVAnim.LookupCount == 0)
         return;
-    TriMeshReadValue(file, "UV0_frame_count", &m_UVAnim.FrameCount);
+    ReadUtfValue(file, "UV0_frame_count", &m_UVAnim.FrameCount);
     unsigned long frameEntries = 0;
     TriMeshReadLeaf(file, "UV0_anim", 2 * sizeof(float), &m_UVAnim.Frames, &frameEntries);
-    TriMeshReadValue(file, "UV0_fps", &m_UVAnim.Fps);
-    TriMeshReadValue(file, "UV0_interpolate", &m_UVAnim.Interpolate);
+    ReadUtfValue(file, "UV0_fps", &m_UVAnim.Fps);
+    ReadUtfValue(file, "UV0_interpolate", &m_UVAnim.Interpolate);
     m_UVAnim.Period = (float)(
         (double)((unsigned long)(m_UVAnim.FrameCount - 1)) /
         (double)m_UVAnim.Fps);
@@ -958,7 +911,7 @@ void CTriMeshArch::LoadUVAnimation(IFileSystem* file)
 void CTriMeshArch::LoadFaceGroups(IFileSystem* file, int tristrips)
 {
     unsigned long groupCount = 0;
-    if (!TriMeshReadValue(file, "Count", &groupCount))
+    if (!ReadUtfValue(file, "Count", &groupCount))
         return;
 
     for (unsigned long index = 0; index < groupCount; ++index)
@@ -969,7 +922,7 @@ void CTriMeshArch::LoadFaceGroups(IFileSystem* file, int tristrips)
             continue;
         TriMeshGroup* group = new TriMeshGroup;
         char materialName[0x40];
-        if (TriMeshReadString(file, "Material_name", sizeof(materialName), materialName) < 0)
+        if (!ReadUtfText(file, "Material_name", materialName, sizeof(materialName)))
             FdumpAt(FDUMP_WARNING, __FILE__, __LINE__, "No Material_name found");
         else
         {

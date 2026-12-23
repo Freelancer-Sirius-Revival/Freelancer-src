@@ -9,6 +9,7 @@
 #include "Decomp/EngineSettings.h"
 #include "RenderPlugin.h"
 #include "TriMeshArch.h"
+#include "ReadFile/UtfNode.h"
 #include "Decomp/MsvcrtCompat.h" // MsvcrtAtoi: MSVCRT.DLL wraps mod 2^32, the UCRT saturates
 #include "Render/ICamera.h"
 #include "Shading/Shading.h"
@@ -48,50 +49,15 @@ namespace
 // Helpers local to this file.
 namespace
 {
-    // False when the file is not exactly 4 bytes long.
-    template <typename ValueType>
-    bool SphereReadValue(IFileSystem* file, const char* name, ValueType* out)
-    {
-        static_assert(sizeof(ValueType) == 4, "a 4-byte leaf");
-        FileSystemDesc desc;
-        desc.Init(name, "FileSystem");
-        const int handle = file->OpenByDesc(&desc);
-        if (handle == (int)NO_FILE_HANDLE)
-            return false;
-        ValueType value = ValueType();
-        unsigned long readCount = 0;
-        const bool read =
-            file->Read((unsigned long)handle, &value, sizeof(value), &readCount, 0) != 0 &&
-            readCount == sizeof(value);
-        if (read)
-            *out = value;
-        file->CloseFile((unsigned long)handle);
-        return read;
-    }
-
     // In lower case, at most 0x3F characters.
     bool SphereReadName(IFileSystem* file, const char* name, std::string* out)
     {
-        FileSystemDesc desc;
-        desc.Init(name, "FileSystem");
-        const int handle = file->OpenByDesc(&desc);
-        if (handle == (int)NO_FILE_HANDLE)
-            return false;
         char buffer[0x40];
-        unsigned long size = file->GetSize((unsigned long)handle, 0);
-        if (size >= sizeof(buffer) - 1)
-            size = sizeof(buffer) - 1;
-        unsigned long readCount = 0;
-        const bool read =
-            file->Read((unsigned long)handle, buffer, size, &readCount, 0) != 0 && readCount == size;
-        if (read)
-        {
-            buffer[readCount] = '\0';
-            _strlwr(buffer);
-            *out = buffer;
-        }
-        file->CloseFile((unsigned long)handle);
-        return read;
+        if (!ReadUtfText(file, name, buffer, sizeof(buffer)))
+            return false;
+        _strlwr(buffer);
+        *out = buffer;
+        return true;
     }
 } // namespace
 
@@ -148,11 +114,11 @@ public:
         m_Scale = 1.0f;
         if (file->OpenNode("Sphere") == 0)
             return -1;
-        if (!SphereReadValue(file, "Radius", &m_Radius))
+        if (!ReadUtfValue(file, "Radius", &m_Radius))
             FdumpAt(FDUMP_WARNING, __FILE__, __LINE__,
                     "SphereMeshArchetype: load: no radius! invalid sphere file?");
         unsigned long sides = 0;
-        if (!SphereReadValue(file, "Sides", &sides))
+        if (!ReadUtfValue(file, "Sides", &sides))
             FdumpAt(FDUMP_WARNING, __FILE__, __LINE__,
                     "SphereMeshArchetype: load: no sides! invalid sphere file?");
         if (sides != 0)
