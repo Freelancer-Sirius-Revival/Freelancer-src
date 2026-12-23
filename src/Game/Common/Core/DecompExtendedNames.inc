@@ -445,6 +445,7 @@
 {"Space", "clamp_field_far_plane"},
 {"SpaceDust", "system_dust"},
 {"SpaceDust", "system_dust_low_detail"},
+{"SpacePop", "random_encounters"},
 {"SpacePop", "density_radius_sp"},
 {"SpacePop", "density_radius_mp"},
 {"SpacePop", "heartbeat_interval"},

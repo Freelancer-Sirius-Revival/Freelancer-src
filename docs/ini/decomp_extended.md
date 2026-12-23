@@ -1094,6 +1094,7 @@ Declared in [ZonePopulation.cpp](../../src/Game/Content/Encounters/ZonePopulatio
 
 | Key | Type | Default | Unit | Range | Read by | Description |
 |---|---|---|---|---|---|---|
+| `random_encounters` | bool | true | - | true, false | server | Zones spawn the encounters that they draw by chance around a player. Off: only formations whose count has a star in the encounter file spawn; ships that exist stay. |
 | `density_radius_sp` | float | 3750 | m | at least 0 | server | Single player: distance from the spawn point within which NPC ships count against a zone's density; also the reach of the density_restriction counts in single player and multiplayer. |
 | `density_radius_mp` | float | 9200 | m | at least 0 | server | Multiplayer: distance from the spawn point within which NPC ships count against a zone's density and the population budget. |
 | `heartbeat_interval` | float | 3 | s | at least 0.1 | server | Interval of the ambient population pass; the spawn chance per pass stays the same, so a shorter interval spawns more often. |
