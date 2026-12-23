@@ -719,7 +719,7 @@ bool CZone::InZoneXZ(Vector const& point, float margin) const
     {
         ZoneFrame frame = HalfSizeFrame();
         frame.xform.translation.y = 0.0f;
-        Vector const local = ToLocal(point);
+        Vector const local = InverseRotateVector(frame.xform.rotation, point - frame.xform.translation);
         Vector clamped;
         bool const outside = ClampToBoxSurface(frame, local, clamped);
         Vector const diff = local - clamped;
