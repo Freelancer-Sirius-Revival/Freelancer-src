@@ -384,52 +384,17 @@ public:
 
     // Functions that create a child of a class and set it up. They return null when the class
     // factory fails.
-    CNNButtonControl* CreateButtonControl(char const* name, char const* meshPath, char const* mesh2,
-                                         char const* soundName, char const* keyCommandName,
-                                         Vector const* position, char const* hardpoint,
-                                         Vector const* halfExtents, bool noMeshRender,
-                                         bool actionButton, bool noColorChange,
-                                         bool noZEnable, int toolTipIDs, int toolTip2IDs,
-                                         int commandID);
     CNNButtonControl* CreateButtonControl(
         ButtonControlFlags flags, char const* name, char const* meshPath, char const* mesh2,
         char const* soundName, char const* keyCommandName, Vector const* position,
         char const* hardpoint, Vector const* halfExtents, int toolTipIDs, int toolTip2IDs,
-        int commandID)
-    {
-        return CreateButtonControl(name, meshPath, mesh2, soundName, keyCommandName, position,
-                                   hardpoint, halfExtents,
-                                   (flags & BUTTON_FLAG_NO_MESH_RENDER) != 0,
-                                   (flags & BUTTON_FLAG_ACTION) != 0,
-                                   (flags & BUTTON_FLAG_NO_COLOR_CHANGE) != 0,
-                                   (flags & BUTTON_FLAG_NO_Z_ENABLE) != 0, toolTipIDs, toolTip2IDs,
-                                   commandID);
-    }
-    CWireButtonControl* CreateWireButtonControl(char const* name, char const* soundName,
-                                               Vector const* position, Vector const* halfExtents,
-                                               bool alwaysWhite, bool noZEnable,
-                                               int toolTipIDs, int commandID, int edgeMask);
+        int commandID);
     CWireButtonControl* CreateWireButtonControl(
         WireControlFlags flags, char const* name, char const* soundName, Vector const* position,
-        Vector const* halfExtents, int toolTipIDs, int commandID, int edgeMask)
-    {
-        return CreateWireButtonControl(name, soundName, position, halfExtents,
-                                       (flags & WIRE_FLAG_ALWAYS_WHITE) != 0,
-                                       (flags & WIRE_FLAG_NO_Z_ENABLE) != 0, toolTipIDs, commandID,
-                                       edgeMask);
-    }
-    CWireStaticControl* CreateWireStaticControl(char const* name, Vector const* position,
-                                               Vector const* halfExtents, bool alwaysWhite,
-                                               bool noZEnable, int toolTipIDs, int edgeMask);
+        Vector const* halfExtents, int toolTipIDs, int commandID, int edgeMask);
     CWireStaticControl* CreateWireStaticControl(
         WireControlFlags flags, char const* name, Vector const* position, Vector const* halfExtents,
-        int toolTipIDs, int edgeMask)
-    {
-        return CreateWireStaticControl(name, position, halfExtents,
-                                       (flags & WIRE_FLAG_ALWAYS_WHITE) != 0,
-                                       (flags & WIRE_FLAG_NO_Z_ENABLE) != 0, toolTipIDs,
-                                       edgeMask);
-    }
+        int toolTipIDs, int edgeMask);
     CUIScroll* CreateUIScroll(char const* name, Vector const* position, float width, float height,
                              int minimum, int maximum, int page, bool horizontal);
     CUIScroll* CreateUICycle(char const* name, Vector const* position, float width, float height,
@@ -438,45 +403,14 @@ public:
                                    Vector const* attachOffset, bool autoScrollbar);
     CRichTextEditWin* CreateUITextEdit(char const* name, Vector const* attachOffset, float width,
                                       float height, wchar_t* caption);
-    CRichTextWireButtonControl* CreateRichTextWireButtonControl(char const* name, char const* soundName,
-                                                               Vector const* position, Vector const* halfExtents,
-                                                               bool alwaysWhite, bool noZEnable,
-                                                               int toolTipIDs, unsigned captionIDs,
-                                                               int commandID, int edgeMask);
     CRichTextWireButtonControl* CreateRichTextWireButtonControl(
         WireControlFlags flags, char const* name, char const* soundName, Vector const* position,
-        Vector const* halfExtents, int toolTipIDs, unsigned captionIDs, int commandID, int edgeMask)
-    {
-        return CreateRichTextWireButtonControl(name, soundName, position, halfExtents,
-                                               (flags & WIRE_FLAG_ALWAYS_WHITE) != 0,
-                                               (flags & WIRE_FLAG_NO_Z_ENABLE) != 0,
-                                               toolTipIDs, captionIDs, commandID, edgeMask);
-    }
-    CNNStaticControl* CreateStaticControl(char const* name, char const* meshPath, Vector const* position,
-                                         char const* hardpoint, Vector const* halfExtents,
-                                         bool noZEnable, bool zClear,
-                                         bool noMeshRender, bool noWireRender,
-                                         bool noColoring, bool renderToWindow,
-                                         bool noClearRender, int forceRadius,
-                                         int rotationSpeed, bool enableRotation,
-                                         Vector const* startYpr);
+        Vector const* halfExtents, int toolTipIDs, unsigned captionIDs, int commandID, int edgeMask);
     // forceRadius 0 keeps the size of the mesh. rotationSpeed is in radians per second.
     CNNStaticControl* CreateStaticControl(
         StaticControlFlags flags, char const* name, char const* meshPath, Vector const* position,
         char const* hardpoint, Vector const* halfExtents, Vector const* startYpr,
-        int forceRadius = 0, int rotationSpeed = 0)
-    {
-        return CreateStaticControl(name, meshPath, position, hardpoint, halfExtents,
-                                   (flags & STATIC_FLAG_NO_Z_ENABLE) != 0,
-                                   (flags & STATIC_FLAG_Z_CLEAR) != 0,
-                                   (flags & STATIC_FLAG_NO_MESH_RENDER) != 0,
-                                   (flags & STATIC_FLAG_NO_WIRE_RENDER) != 0,
-                                   (flags & STATIC_FLAG_NO_COLORING) != 0,
-                                   (flags & STATIC_FLAG_RENDER_TO_WINDOW) != 0,
-                                   (flags & STATIC_FLAG_NO_CLEAR_RENDER) != 0, forceRadius,
-                                   rotationSpeed, (flags & STATIC_FLAG_ENABLE_ROTATION) != 0,
-                                   startYpr);
-    }
+        int forceRadius = 0, int rotationSpeed = 0);
     // fontScale is not used. With topLeftAnchor, position is the upper left corner of the text,
     // otherwise its middle.
     CNNTextControl* CreateTextControl(char const* name, char const* styleName, Vector const* position,
@@ -500,26 +434,10 @@ public:
                                      float fontScale, unsigned ids, int justification,
                                      int textToolTipIDs);
     // altMeshPath is the mesh of the second state.
-    CNNToggleButtonControl* CreateToggleButtonControl(char const* name, char const* meshPath,
-                                                     char const* altMeshPath, char const* soundName,
-                                                     char const* keyCommandName, Vector const* position,
-                                                     char const* hardpoint, Vector const* halfExtents,
-                                                     bool noMeshRender, bool actionButton,
-                                                     bool noColorChange, bool noZEnable,
-                                                     int toolTipIDs, int toolTip2IDs);
     CNNToggleButtonControl* CreateToggleButtonControl(
         ButtonControlFlags flags, char const* name, char const* meshPath, char const* altMeshPath,
         char const* soundName, char const* keyCommandName, Vector const* position,
-        char const* hardpoint, Vector const* halfExtents, int toolTipIDs, int toolTip2IDs)
-    {
-        return CreateToggleButtonControl(name, meshPath, altMeshPath, soundName, keyCommandName,
-                                         position, hardpoint, halfExtents,
-                                         (flags & BUTTON_FLAG_NO_MESH_RENDER) != 0,
-                                         (flags & BUTTON_FLAG_ACTION) != 0,
-                                         (flags & BUTTON_FLAG_NO_COLOR_CHANGE) != 0,
-                                         (flags & BUTTON_FLAG_NO_Z_ENABLE) != 0, toolTipIDs,
-                                         toolTip2IDs);
-    }
+        char const* hardpoint, Vector const* halfExtents, int toolTipIDs, int toolTip2IDs);
     CScrollControl* CreateScrollControl(
         char const* name, char const* backMesh, Vector const* backOffset, char const* backHP,
         Vector const* backMouse, bool backNoMeshRender, char const* nextMesh,
