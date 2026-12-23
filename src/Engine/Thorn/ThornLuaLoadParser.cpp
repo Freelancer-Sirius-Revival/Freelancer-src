@@ -1289,9 +1289,7 @@ namespace
             if ((common.Flags & THORN_FLAG_POSITION) != 0)
             {
                 ThornEntitySnap spatialSnap = *primaryDesc;
-                const unsigned int positionBits =
-                    (unsigned int)spatialSnap.Flags | THORN_ENTITY_FLAG_SOUND_SPATIAL;
-                BitCopy(spatialSnap.Pos.x, positionBits);
+                spatialSnap.Flags |= THORN_ENTITY_FLAG_SOUND_SPATIAL;
                 s_Load.Engine->UpdateEntity(common.PrimaryIndex, &spatialSnap);
             }
             common.Flags &= ~(THORN_FLAG_POSITION | THORN_FLAG_ORIENTATION);
