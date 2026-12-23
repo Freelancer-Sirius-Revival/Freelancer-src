@@ -1,6 +1,5 @@
 #include "Global.hpp"
 #include "CharacterText.hpp"
-#include "DecompApi.hpp"
 #if FLHOOK_PORT_FULL
 #include "Features/TempBan.hpp"
 #endif

@@ -183,6 +183,22 @@ namespace
         std::filesystem::remove(blocker);
     }
 
+    // Money, rank and ship value from the file of a character that nobody plays.
+    void OfflineValues()
+    {
+        std::wstring const name = OFFLINE_NAME;
+        auto const cash = [&name] { return Hk::Player::GetCash(name).value_or(UINT_MAX); };
+        Check("offline", "cash", cash() == 2000);
+        uint const value = Hk::Player::GetShipValue(name).value_or(0u);
+        Check("offline", "ship value above the cash", value > 2000);
+        Check("offline", "cash added", Hk::Player::AddCash(name, 500).has_value() && cash() == 2500);
+        Check("offline", "ship value follows the cash", Hk::Player::GetShipValue(name).value_or(0u) == value + 500);
+        Check("offline", "cash not below 0", Hk::Player::RemoveCash(name, 9999).has_value() && cash() == 0);
+        Check("offline", "cash not above the limit", Hk::Player::AddCash(name, 2000000000).has_value() && cash() == 999999999);
+        Check("offline", "rank", Hk::Player::GetRank(name).value_or(-1) == 1);
+        Check("offline", "cash of an unknown character", Hk::Player::AddCash(std::wstring(L"nobody"), 1).has_error());
+    }
+
     void OfflineAccount()
     {
         CAccount* const account = Hk::Client::GetAccountByCharName(OFFLINE_NAME).value_or(nullptr);
@@ -191,6 +207,7 @@ namespace
             return;
 
         Check("offline", "money", Hk::Ini::GetFromPlayerFile(OFFLINE_NAME, L"money").value_or(L"") == L"2000");
+        OfflineValues();
         Check("offline", "money written", Hk::Ini::WriteToPlayerFile(OFFLINE_NAME, L"money", L"4321\nrank = 90").has_value());
         Check("offline", "money read", Hk::Ini::GetFromPlayerFile(OFFLINE_NAME, L"money").value_or(L"") == L"4321rank = 90");
         Hk::Ini::WriteToPlayerFile(OFFLINE_NAME, L"money", L"4321");
