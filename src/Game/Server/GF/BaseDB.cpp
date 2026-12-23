@@ -287,7 +287,7 @@ int RoomEntry::CreateCharacter(CharacterProperties const& props, unsigned int re
         for (int index = 0; index < count; ++index)
         {
             CharPlaceInfo const* const placement = Data->CharacterPlacements[index];
-            if (placement->Name != nullptr && _stricmp(placement->Name, placementName) == 0)
+            if (_stricmp(placement->Name.c_str(), placementName) == 0)
             {
                 posture = (unsigned int)placement->Posture;
                 break;
@@ -328,12 +328,12 @@ unsigned int RoomEntry::CreateAmbientScript(AmbientScriptProperties const& props
 // Retail: 0x06d127d0
 unsigned int RoomEntry::GetCharacterOnPlacement(unsigned int sessionFilter, int placementIndex) const
 {
-    char const* const placementName = Data->CharacterPlacements.data()[placementIndex]->Name;
+    char const* const placementName = Data->CharacterPlacements.data()[placementIndex]->Name.c_str();
     MetaNode<CCharacterRecord>* node = nullptr;
     while (Characters.GetRecords().Traverse(node, true))
     {
         CCharacterRecord const* const record = node->Data;
-        if (record->Props.NameAnsi == nullptr || placementName == nullptr)
+        if (record->Props.NameAnsi == nullptr)
             continue;
         if (_stricmp(record->Props.NameAnsi, placementName) != 0)
             continue;

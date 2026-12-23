@@ -15,51 +15,10 @@
 // Retail: 0x06273bb0
 FlashLightSetInfo::FlashLightSetInfo()
 {
-    Clear();
-}
-
-// Retail: 0x06273bf0
-FlashLightSetInfo::~FlashLightSetInfo()
-{
-    Destroy();
-}
-
-// Retail: 0x06273bf0
-void FlashLightSetInfo::Destroy()
-{
-    for (int i = 0; i < LIGHT_SLOTS; ++i)
-    {
-        MallocStrfree(const_cast<char**>(&m_HardpointNames[i]));
-        MallocStrfree(const_cast<char**>(&m_SetpointNames[i]));
-    }
-    Clear();
-}
-
-// Retail: 0x06273c30
-void FlashLightSetInfo::Clear()
-{
-    m_Color.x = 1.0f;
-    m_Color.y = 1.0f;
-    m_Color.z = 1.0f;
-    m_Scale = 2.0f;
-    m_Gap = 0.1f;
-    m_Blink = 0.2f;
-    m_EndPause = 1.0f;
-    m_Mode = 0;
-
-    for (int i = 0; i < LIGHT_SLOTS; ++i)
-    {
-        m_HardpointNames[i] = nullptr;
-        m_SetpointNames[i] = nullptr;
-        m_LightFrames[i].SetIdentity();
-    }
-
-    m_NumLights = 0;
-    m_NumLineLights = 0;
-    m_Cursor = 0;
-
-    for (int i = 0; i < LIGHT_SLOTS; ++i)
-        m_FinalFrames[i].SetIdentity();
+    for (Csys& frame : m_LightFrames)
+        frame.SetIdentity();
+    for (Csys& frame : m_FinalFrames)
+        frame.SetIdentity();
 }
 
 // Retail: 0x06273d70
@@ -81,8 +40,8 @@ void FlashLightSetInfo::Fixup(CHardpointSummary const* hpSum, RoomData const* ro
     m_Cursor = 0;
     for (long index = 0; index < m_NumLights; ++index)
     {
-        char const* const hardpointName = m_HardpointNames[index];
-        if (hardpointName != nullptr)
+        char const* const hardpointName = m_HardpointNames[index].c_str();
+        if (!m_HardpointNames[index].empty())
         {
             HardpointInfo const* const info = hpSum->GetInfoByName(hardpointName);
             if (info != nullptr)
@@ -103,9 +62,9 @@ void FlashLightSetInfo::Fixup(CHardpointSummary const* hpSum, RoomData const* ro
             }
         }
 
-        char const* const setpointName = m_SetpointNames[index];
-        if (setpointName == nullptr)
+        if (m_SetpointNames[index].empty())
             continue;
+        char const* const setpointName = m_SetpointNames[index].c_str();
 
         // The last setpoint with the name wins.
         SetpointInfo const* found = nullptr;
@@ -123,7 +82,7 @@ void FlashLightSetInfo::Fixup(CHardpointSummary const* hpSum, RoomData const* ro
         {
             g_Fdump(FDUMP_ERROR,
                   "%s(%d) : *** ERROR: script %s calls for setpoint %s which does not exist in room .ini = %s\n",
-                  __FILE__, __LINE__, "", setpointName, room->FilePath);
+                  __FILE__, __LINE__, "", setpointName, room->FilePath.c_str());
             g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Cannot find setpoint %s\n",
                   __FILE__, __LINE__, setpointName);
         }

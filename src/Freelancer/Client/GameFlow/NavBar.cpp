@@ -419,10 +419,7 @@ void CNavBar::Refresh()
         {
             bool here = button.Type == location;
             if (virtualRoom)
-            {
-                char const* const target = button.Hotspot->RoomSwitch;
-                here = target != nullptr && strcmp(m_VirtualRoom.c_str(), target) == 0;
-            }
+                here = m_VirtualRoom == button.Hotspot->RoomSwitch;
             button.Control->SetLit(here);
         }
         else if (button.Type == HOTSPOT_FRONT_DESK)
@@ -854,10 +851,10 @@ bool CNavBar::IsHotspotShown(RoomButtonInfo const* hotspot) const
 {
     // Hotspots of other virtual rooms are hidden. Those of Deck and Planetscape are also shown
     // outside of virtual rooms.
-    if (hotspot->VirtualRoom != nullptr && m_VirtualRoom.compare(hotspot->VirtualRoom) != 0)
+    if (!hotspot->VirtualRoom.empty() && m_VirtualRoom != hotspot->VirtualRoom)
     {
-        if (_stricmp(hotspot->VirtualRoom, "Deck") != 0 &&
-            _stricmp(hotspot->VirtualRoom, "Planetscape") != 0)
+        if (_stricmp(hotspot->VirtualRoom.c_str(), "Deck") != 0 &&
+            _stricmp(hotspot->VirtualRoom.c_str(), "Planetscape") != 0)
             return false;
         if (m_VirtualRoom.size() != 0)
             return false;
@@ -916,32 +913,29 @@ void CNavBar::Rebuild()
 
         // A hotspot with room_switch becomes a room button, any other one a tab.
         NavBarButton* button = nullptr;
-        if (hotspot->TargetVirtualRoom != nullptr && hotspot->RoomSwitch != nullptr)
+        char const* const name = hotspot->Name.c_str();
+        if (!hotspot->RoomSwitch.empty())
         {
-            unsigned const location = MakeLocationID(CurrentBaseID(), hotspot->RoomSwitch);
-            button = AddButton(location, true, hotspot->TargetVirtualRoom, hotspot->Name);
-        }
-        else if (hotspot->RoomSwitch != nullptr)
-        {
-            unsigned const location = MakeLocationID(CurrentBaseID(), hotspot->RoomSwitch);
-            button = AddButton(location, true, hotspot->RoomSwitch, hotspot->Name);
+            unsigned const location = MakeLocationID(CurrentBaseID(), hotspot->RoomSwitch.c_str());
+            std::string const& target =
+                hotspot->TargetVirtualRoom.empty() ? hotspot->RoomSwitch : hotspot->TargetVirtualRoom;
+            button = AddButton(location, true, target.c_str(), name);
         }
         else
         {
-            button = AddButton((unsigned)hotspot->Behavior, false, hotspot->Name, hotspot->Name);
+            button = AddButton((unsigned)hotspot->Behavior, false, name, name);
         }
         if (button == nullptr)
             continue;
 
         button->Hotspot = hotspot;
-        if (hotspot->RoomSwitch != nullptr && m_VirtualRoom.compare(hotspot->RoomSwitch) == 0)
+        if (!hotspot->RoomSwitch.empty() && m_VirtualRoom == hotspot->RoomSwitch)
             Current = button;
     }
 
     // The launch tab: only in the main room of the base and with a ship.
-    char const* const nickname = data->Nickname;
-    if (strcmp(nickname, "Cityscape") == 0 || strcmp(nickname, "Deck") == 0 ||
-        strcmp(nickname, "Planetscape") == 0)
+    std::string const& nickname = data->Nickname;
+    if (nickname == "Cityscape" || nickname == "Deck" || nickname == "Planetscape")
     {
         if (m_VirtualRoom.size() == 0 || strcmp(m_VirtualRoom.c_str(), "Deck") == 0 ||
             strcmp(m_VirtualRoom.c_str(), "Planetscape") == 0)
@@ -1036,9 +1030,8 @@ void CNavBar::SelectRoomButton(NavBarButton* button)
         return;
 
     // Already in this room.
-    char const* const targetRoom =
-        button->Hotspot != nullptr ? button->Hotspot->RoomSwitch : nullptr;
-    if (targetRoom != nullptr && strcmp(m_VirtualRoom.c_str(), targetRoom) == 0)
+    if (button->Hotspot != nullptr && !button->Hotspot->RoomSwitch.empty() &&
+        m_VirtualRoom == button->Hotspot->RoomSwitch)
         return;
 
     CWinControl* const control = button->Control;
@@ -1058,10 +1051,7 @@ void CNavBar::SelectRoomButton(NavBarButton* button)
     // The fade is over: remove the flag.
     control->SetUserData(control->GetUserData() & TOOLTIP_ID_MASK);
     RoomButtonInfo const* const hotspot = button->Hotspot;
-    if (hotspot != nullptr && hotspot->RoomSwitch != nullptr)
-        m_VirtualRoom.assign(hotspot->RoomSwitch);
-    else
-        m_VirtualRoom.erase();
+    m_VirtualRoom = hotspot != nullptr ? hotspot->RoomSwitch : std::string();
     Current = nullptr;
     Rebuild();
     Refresh();
@@ -1075,9 +1065,9 @@ void CNavBar::CameraToDesk()
     CRoomRuntime* const room = CurrentRoomRuntime();
     RoomButtonInfo const* const hotspot = button != nullptr ? button->Hotspot : nullptr;
     bool defaultCamera = true;
-    if (hotspot != nullptr && hotspot->RoomSwitch != nullptr)
+    if (hotspot != nullptr && !hotspot->RoomSwitch.empty())
     {
-        char const* const targetRoom = hotspot->RoomSwitch;
+        char const* const targetRoom = hotspot->RoomSwitch.c_str();
         if (_stricmp(targetRoom, "Trader") == 0)
         {
             room->SnapCamera("Camera_Trader_Desk");
@@ -1315,8 +1305,7 @@ void CNavBar::OpenRepairAtEquipmentDealer(NavBarButton* repair)
         else
         {
             // Virtual rooms have the same room id, so compare the name.
-            char const* const target = button.Hotspot->RoomSwitch;
-            if (target == nullptr || strcmp(target, "Equipment") != 0)
+            if (button.Hotspot->RoomSwitch != "Equipment")
                 continue;
             SelectRoomButton(&button);
         }
@@ -1329,8 +1318,7 @@ void CNavBar::OpenRepairAtEquipmentDealer(NavBarButton* repair)
     {
         if (!button.RoomSwitch)
             continue;
-        char const* const target = button.Hotspot->TargetVirtualRoom;
-        if (target == nullptr || strcmp(target, "Equipment") != 0)
+        if (button.Hotspot->TargetVirtualRoom != "Equipment")
             continue;
 
         m_LayoutDelay = LAYOUT_DELAY;
@@ -1369,9 +1357,9 @@ void CNavBar::OnButtonClicked(NavBarButton* button)
     if (button->RoomSwitch && type != 0 && hotspot != nullptr)
     {
         m_VirtualRoom.erase();
-        if (hotspot->TargetVirtualRoom != nullptr)
+        if (!hotspot->TargetVirtualRoom.empty())
         {
-            m_VirtualRoom.assign(hotspot->TargetVirtualRoom);
+            m_VirtualRoom = hotspot->TargetVirtualRoom;
             m_VirtualRoomPending = true;
             m_VirtualRoomLocation = GetClientLocationCurrentRoom();
         }
@@ -1469,11 +1457,11 @@ void CNavBar::ActivateButton(NavBarButton* from, NavBarButton* to)
     {
         char stateKey[8];
         sprintf(stateKey, "%d,", (int)to->Hotspot->StateRead);
-        for (char const* const transition : from->Hotspot->StateTransition)
+        for (std::string const& transition : from->Hotspot->StateTransition)
         {
-            if (transition != nullptr && strstr(transition, stateKey) != nullptr)
+            if (transition.find(stateKey) != std::string::npos)
             {
-                StartScript(transition + strlen(stateKey), false, false);
+                StartScript(transition.c_str() + strlen(stateKey), false, false);
                 return;
             }
         }
@@ -1668,8 +1656,7 @@ bool CNavBar::CharacterClicked(CCharacterObject* character, CharacterRole role)
     {
         if (!it->RoomSwitch || it->Hotspot == nullptr)
             continue;
-        char const* const targetRoom = it->Hotspot->RoomSwitch;
-        if (targetRoom != nullptr && strcmp(targetRoom, roomName) == 0)
+        if (it->Hotspot->RoomSwitch == roomName)
         {
             found = &*it;
             break;

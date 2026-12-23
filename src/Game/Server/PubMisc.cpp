@@ -603,10 +603,10 @@ SERVER_API int __cdecl GetLocations(const unsigned int& baseID, unsigned int* co
 SERVER_API unsigned int __cdecl GetLocationNickname(char* outBuffer, unsigned int maxLen, const unsigned int& roomID)
 {
     RoomData* room = BaseDataListGet()->GetRoomData(roomID);
-    unsigned int needed = (unsigned int)strlen(room->Nickname) + 1;
+    unsigned int needed = (unsigned int)room->Nickname.size() + 1;
     if (needed > maxLen)
         return needed;
-    memcpy(outBuffer, room->Nickname, needed);
+    memcpy(outBuffer, room->Nickname.c_str(), needed);
     return 0;
 }
 

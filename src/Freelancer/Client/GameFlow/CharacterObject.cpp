@@ -441,7 +441,7 @@ void CCharacterObject::Load(CharacterDesc const& desc)
     m_Role = CHARACTER_ROLE_NONE;
 
     if (m_Placement != nullptr)
-        m_Role = RoleFromPlacementName(m_Placement->Name);
+        m_Role = RoleFromPlacementName(m_Placement->Name.c_str());
 
     // The order of the parts in a costume differs from that of BodypartType.
     CostumeDescriptions const* const descs = GetCostumeDescriptions();
@@ -779,7 +779,7 @@ GFScriptSequence* CCharacterObject::CreateOwnScript(char const* scriptName, bool
     if (m_Placement != nullptr)
     {
         Csys const placementFrame = m_Placement->Frame;
-        placementName = m_Placement->Name;
+        placementName = m_Placement->Name.c_str();
         frame = placementFrame * scriptFrame.GetInverse();
     }
 
@@ -1132,7 +1132,7 @@ void StartCharacterBehaviorScript(CCharacterObject* character, CRoomRuntime* roo
                                   GFScriptSequence::StopCallback callback, void* context)
 {
     unsigned const roomID = (room != nullptr) ? room->GetRoomID() : 0;
-    char const* const placementName = (placement != nullptr) ? placement->Name : nullptr;
+    char const* const placementName = (placement != nullptr) ? placement->Name.c_str() : nullptr;
     MetaNode<ScriptBehavior>* const node =
         FindBehaviorNode(GetClientLocationRoomScriptBehaviors(roomID), behaviorKey);
     if (node == nullptr)

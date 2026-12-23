@@ -80,42 +80,28 @@ struct COMMON_API SetpointInfo
 // The place of a character in a room.
 struct COMMON_API CharPlaceInfo
 {
-    CharPlaceInfo();
-    ~CharPlaceInfo();
-
-    CharPlaceInfo& operator=(CharPlaceInfo const& other) = delete;
-
-    void Clear();  // retail: clear
-    void Destroy();  // retail: destroy
     bool IsNamed(char const* name) const;  // retail: is_named
 
-    char const* Name;
+    std::string Name;
     // From the setpoint with the same name. Only StartScript comes from the [CharacterPlacement]
     // block.
-    Csys Frame;
-    int CharType;                // SetpointCharType
-    int Posture;                 // SetpointPosture
-    unsigned char ZoneScript;   // as in SetpointProperties
-    char const* StartScript;
+    Csys Frame = CsysIdentity();
+    int CharType = SETPOINT_CHAR_NONE;      // SetpointCharType
+    int Posture = SETPOINT_POSTURE_UNSET;   // SetpointPosture
+    unsigned char ZoneScript = 0;           // as in SetpointProperties
+    std::string StartScript;
 };
 
-// The place of a ship, from a [PlayerShipPlacement] or [ForSaleShipPlacement] block.
+// The place of a ship, from a [PlayerShipPlacement] or [ForSaleShipPlacement] block. A missing key
+// gives an empty text, here and in the records below.
 struct COMMON_API ShipPlaceInfo
 {
-    ShipPlaceInfo();
-    ~ShipPlaceInfo();
-
-    ShipPlaceInfo& operator=(ShipPlaceInfo const& other) = delete;
-
-    void Clear();  // retail: clear
-    void Destroy();  // retail: destroy
-
-    char const* Nickname;        // the name of the setpoint that "name" gives
-    Csys Frame;                  // the position of that setpoint
-    bool ForPlayerShip;
-    bool ForSaleShip;
-    char const* LandingScript;   // "landing_script" of a [PlayerShipPlacement]
-    char const* LaunchingScript; // "launching_script" of a [PlayerShipPlacement]
+    std::string Nickname;           // the name of the setpoint that "name" gives
+    Csys Frame = CsysIdentity();    // the position of that setpoint
+    bool ForPlayerShip = false;
+    bool ForSaleShip = false;
+    std::string LandingScript;      // "landing_script" of a [PlayerShipPlacement]
+    std::string LaunchingScript;    // "launching_script" of a [PlayerShipPlacement]
 };
 
 // The values of the "behavior" key of a [Hotspot]. The client's NavBar uses them as well.
@@ -138,65 +124,44 @@ enum HotspotBehavior : int
 // A [Hotspot] of a room.
 struct COMMON_API RoomButtonInfo
 {
-    RoomButtonInfo();
-    ~RoomButtonInfo();
-
-    RoomButtonInfo& operator=(RoomButtonInfo const& other) = delete;
-
-    void Clear();  // retail: clear
-    void Destroy();  // retail: destroy
-
-    char const* Name;
-    char const* RoomSwitch;         // "room_switch="
-    char const* VirtualRoom;        // "virtual_room="
-    char const* TargetVirtualRoom;     // "set_virtual_room="
-    int Behavior;                   // "behavior=", HotspotBehavior, -1 for an unknown text
-    unsigned int StateRead;         // "state_read=" bitmask
-    char const* StateTransition[4]; // "state_transition=", up to 4 entries
+    std::string Name;
+    std::string RoomSwitch;         // "room_switch="
+    std::string VirtualRoom;        // "virtual_room="
+    std::string TargetVirtualRoom;  // "set_virtual_room="
+    int Behavior = -1;              // "behavior=", HotspotBehavior, -1 for an unknown text
+    unsigned int StateRead = 0;     // "state_read=" bitmask
+    std::string StateTransition[4]; // "state_transition=", up to 4 entries
 };
 
 // A light of the set script.
 struct COMMON_API RoomLightInfo
 {
-    RoomLightInfo();
-    ~RoomLightInfo();
-
-    void Clear();  // retail: clear
-    void Destroy();  // retail: destroy
-
-    Csys Frame;
+    Csys Frame = CsysIdentity();
     // Relative to Frame.
-    Vector Direction;
-    // Not set by the constructor and Clear().
+    Vector Direction = {0.0f, 0.0f, -1.0f};
+    // Not set by the constructor.
     D3DLight8 D3d;
     // The light group of the Thorn entity.
-    unsigned char Type;
+    unsigned char Type = 0;
 };
 
 // A compound of the set script: a prop or the room itself.
 struct COMMON_API RoomPropInfo
 {
-    RoomPropInfo();
-    // A copy shares the strings, which the destructor frees.
-    ~RoomPropInfo();
-
-    void Clear();  // retail: clear
-    void Destroy();  // retail: destroy
-
-    char const* TemplateName;       // the archetype nickname in the petal database
-    char const* Name;
-    PetalCategory Category;     // the "category" user property
-    Csys Frame;
-    bool LitAmbient;
-    bool LitDynamic;
-    bool Fog;                  // false with a "nofog" user property
-    bool RoomMain;             // a "hardpoint" user property or PETAL_CATEGORY_ROOM
-    unsigned char LightGroup;
-    unsigned char Layer;        // the entity's sort group
-    unsigned RenderType;        // from ThornGetRenderType
-    char const* Loadout;        // the "loadout" user property or ""
-    unsigned PriorityID;        // CreateID of the "priority" user property, 0 without one
-    bool RunningLights;        // "running_lights" user property
+    std::string TemplateName;   // the archetype nickname in the petal database
+    std::string Name;
+    PetalCategory Category = PETAL_CATEGORY_NONE; // the "category" user property
+    Csys Frame = CsysIdentity();
+    bool LitAmbient = true;
+    bool LitDynamic = true;
+    bool Fog = true;                // false with a "nofog" user property
+    bool RoomMain = false;          // a "hardpoint" user property or PETAL_CATEGORY_ROOM
+    unsigned char LightGroup = 0;
+    unsigned char Layer = 0;        // the entity's sort group
+    unsigned RenderType = 0;        // from ThornGetRenderType
+    std::string Loadout;            // the "loadout" user property
+    unsigned PriorityID = 0;        // CreateID of the "priority" user property, 0 without one
+    bool RunningLights = false;     // "running_lights" user property
 };
 
 // The hardpoint of an engine's exhaust.
@@ -214,7 +179,7 @@ struct COMMON_API ExhaustNozzleInfo
 
 class RoomData;
 
-// Set by the kind of the INI block, 0 after Clear().
+// Set by the kind of the INI block, 0 before.
 enum FlashLightMode
 {
     FLASH_LIGHT_MODE_SET = 1,     // the light frames are used as they are
@@ -228,11 +193,7 @@ public:
     enum : int { LIGHT_SLOTS = 64 };
 
     FlashLightSetInfo();
-    ~FlashLightSetInfo();
 
-    void Clear();  // retail: clear
-    // Frees the strings, then runs Clear().
-    void Destroy();  // retail: destroy
     void Unfixup();  // retail: unfixup
 
     // Finds the frames of the hardpoints and setpoints and fills m_FinalFrames from them.
@@ -257,45 +218,51 @@ public:
 
 private:
     // The keys color (or icolor, 0 to 255), scale, gap, blink and endpause.
-    Vector m_Color;
-    float m_Scale;
-    float m_Gap;
-    float m_Blink;
-    float m_EndPause;
+    Vector m_Color = {1.0f, 1.0f, 1.0f};
+    float m_Scale = 2.0f;
+    float m_Gap = 0.1f;
+    float m_Blink = 0.2f;
+    float m_EndPause = 1.0f;
     // FlashLightMode.
-    long  m_Mode;
+    long  m_Mode = 0;
 
-    // The hardpoint or the setpoint of each light. Owned.
-    char const* m_HardpointNames[LIGHT_SLOTS];
-    char const* m_SetpointNames[LIGHT_SLOTS];
+    // The hardpoint or the setpoint of each light.
+    std::string m_HardpointNames[LIGHT_SLOTS];
+    std::string m_SetpointNames[LIGHT_SLOTS];
 
     // The frame of each hardpoint or setpoint.
     Csys m_LightFrames[LIGHT_SLOTS];
 
-    long m_NumLights;      // the number of used slots
+    long m_NumLights = 0;      // the number of used slots
     // "numlights".
-    long m_NumLineLights;
-    long m_Cursor;         // the number of used entries in m_FinalFrames
+    long m_NumLineLights = 0;
+    long m_Cursor = 0;         // the number of used entries in m_FinalFrames
 
     // The frames of the lights that the client draws.
     Csys m_FinalFrames[LIGHT_SLOTS];
 };
 
-// One room of a base. It owns the records in the vectors: Destroy() deletes them, Clear() only
-// empties the vectors.
+// An "animation" or "animation_oneshot" line of a room.
+struct RoomAnimation
+{
+    std::string Name;
+    bool Loop;      // false for "animation_oneshot"
+};
+
+// One room of a base. It owns the records in the vectors.
 class COMMON_API RoomData
 {
 public:
     RoomData();
     ~RoomData();
+    RoomData(RoomData const&) = delete;
+    RoomData& operator=(RoomData const&) = delete;
 
     // Reads the file once. A failed read is not repeated.
     void Load();  // retail: load
     // newRoomID is the id of "%X_%s" with the base id and the nickname.
     // retail: init
     void Init(unsigned newBaseID, unsigned newRoomID, char const* newNickname, char const* newFile);
-    void Clear();  // retail: clear
-    void Destroy();  // retail: destroy
     void Fixup(long instance);  // retail: fixup
     void Unfixup();  // retail: unfixup
 
@@ -350,7 +317,7 @@ private:
 
     CharPlaceInfo* FindCharacterPlacement(char const* name);  // retail: find_CharacterPlacement
     // retail: apply_setpoint
-    SetpointInfo const* ApplySetpoint(char const* name, char** outName, Csys* outFrame,
+    SetpointInfo const* ApplySetpoint(char const* name, std::string* outName, Csys* outFrame,
                                        char const* scriptName);
     // retail: make_setpoint_name_generic
     static void __cdecl MakeSetpointNameGeneric(char const* name, char* outGeneric);
@@ -361,33 +328,29 @@ private:
 
 public:
 
-    unsigned BaseID;
-    unsigned RoomID;
-    // Set by Init and Load only, not by the constructor and Clear().
-    bool Loaded;
-    char* Nickname;                     // owned
-    char* FilePath;                         // owned
-    // The "animation" names, which loop, and the "animation_oneshot" names.
+    unsigned BaseID = 0;
+    unsigned RoomID = 0;
+    bool Loaded = false;
+    std::string Nickname;
+    std::string FilePath;
     enum : int { ANIMATION_SLOTS = 0x20 };
-    char* Animations[ANIMATION_SLOTS];
-    bool AnimationLoop[ANIMATION_SLOTS];
-    int AnimationCount;
-    char* GoodscartScript;              // "goodscart_script"; owned
-    unsigned GoodscartPriorityID;       // CreateID of the second value, 0 without one
-    IDString Music;                    // [Sound] music = id [, oneshot]
-    IDString Ambient;                  // [Sound] ambient = id [, oneshot]
-    bool MusicLoop;                    // false with "oneshot"
-    bool AmbientLoop;                  // false with "oneshot"
+    std::vector<RoomAnimation> Animations;  // at most ANIMATION_SLOTS
+    std::string GoodscartScript;            // "goodscart_script"
+    unsigned GoodscartPriorityID = 0;       // CreateID of the second value, 0 without one
+    IDString Music;                         // [Sound] music = id [, oneshot]
+    IDString Ambient;                       // [Sound] ambient = id [, oneshot]
+    bool MusicLoop = true;                  // false with "oneshot"
+    bool AmbientLoop = true;                // false with "oneshot"
     // The ambient light of the set script, 0 to 1.
-    Vector AmbientColor;
-    bool ShadowLight;                  // the set script has a light named "LtShadowSource"
+    Vector AmbientColor = {1.0f, 1.0f, 1.0f};
+    bool ShadowLight = false;               // the set script has a light named "LtShadowSource"
     // The light "LtGlareSource" of the set script. A directional light sets GlareLightDirection, in
     // world space; any other light sets GlareLightPosition.
-    bool GlareLight;
-    bool GlareLightWorldSpaceDir;
-    Vector GlareLightPosition;
-    Vector GlareLightDirection;
-    Vector GlareLightColor;
+    bool GlareLight = false;
+    bool GlareLightWorldSpaceDir = true;
+    Vector GlareLightPosition = {0.0f, 0.0f, 0.0f};
+    Vector GlareLightDirection = {0.0f, 1.0f, 0.0f};
+    Vector GlareLightColor = {0.0f, 0.0f, 0.0f};
     // Owned.
     std::vector<RoomCameraInfo*> Cameras;
     std::vector<RoomLightInfo*> Lights;             // only the lights that are on
@@ -399,6 +362,6 @@ public:
     std::vector<RoomButtonInfo*> Hotspots;
     std::vector<FlashLightSetInfo*> FlashLightSets;
     std::vector<AmbientScriptInfo*> AmbientScripts; // the "scene" lines
-    char* CameraName;                   // [Camera] name; owned
+    std::string CameraName;             // [Camera] name
     RoomCameraInfo Camera;              // the camera with that name, set by SetupCamera
 };

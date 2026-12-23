@@ -12,6 +12,7 @@
 #include "MarshalBuffer.h"
 
 #include <cstddef>
+#include <string>
 #include <vector>
 
 struct CObject;
@@ -260,16 +261,9 @@ enum AmbientScriptType
 // One "scene" line of a room. RoomData owns the records.
 struct COMMON_API AmbientScriptInfo
 {
-    AmbientScriptInfo();
-    ~AmbientScriptInfo();
-    AmbientScriptInfo& operator=(AmbientScriptInfo const&) = delete;
-
-    void Clear();  // retail: clear
-    void Destroy();  // retail: destroy
-
-    int Type;               // AmbientScriptType
-    char* Path;             // the .thn script; owned
-    unsigned Priority;      // CreateID of the priority, 0 without one
+    int Type = 0;           // AmbientScriptType
+    std::string Path;       // the .thn script
+    unsigned Priority = 0;  // CreateID of the priority, 0 without one
 };
 
 // A hint of what to load, with its kind and functions that write and read it as bytes.

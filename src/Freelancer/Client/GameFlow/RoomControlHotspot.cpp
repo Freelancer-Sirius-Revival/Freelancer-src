@@ -94,8 +94,8 @@ void CRoomRuntime::BuildButtons()
         m_Controllers[m_ControllerCount] = button;
 
         unsigned location = 0;
-        if (info->RoomSwitch != nullptr)
-            location = MakeLocationID(m_BaseID, info->RoomSwitch);
+        if (!info->RoomSwitch.empty())
+            location = MakeLocationID(m_BaseID, info->RoomSwitch.c_str());
         m_Controllers[m_ControllerCount]->Set(location, behavior);
         ++m_ControllerCount;
     }
