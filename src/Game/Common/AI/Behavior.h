@@ -85,8 +85,7 @@ enum BehaviorReadiness
     BEHAVIOR_READINESS_SELECT = 0,     // chosen before all others
     BEHAVIOR_READINESS_WEIGHTED = 1,   // the weight in the state graph
     BEHAVIOR_READINESS_NOT_READY = 2,  // weight 0
-    BEHAVIOR_READINESS_DISABLED = 3,   // weight 0
-    BEHAVIOR_READINESS_DONE = 4,       // weight 0, and the current behavior ends
+    BEHAVIOR_READINESS_DONE = 3,       // weight 0, and the current behavior ends
 };
 
 // Which flags of PathfindManager SetAvoidanceAllowed changes.
@@ -154,8 +153,6 @@ protected:
     SystemManager* m_SysMgr;
     // BehaviorStateFlags.
     unsigned char m_StateFlags;
-    // Never set. OnEvaluateReadiness would answer BEHAVIOR_READINESS_DISABLED.
-    bool m_Disabled;
 
 public:
     void ReleaseDirectiveTarget();

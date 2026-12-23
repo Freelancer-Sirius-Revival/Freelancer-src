@@ -153,10 +153,6 @@ int CStrafeBehavior::OnEvaluateReadiness(float elapsedTime)
             }
         }
     }
-    if (m_Disabled)
-    {
-        return BEHAVIOR_READINESS_DISABLED;
-    }
     return result;
 }
 

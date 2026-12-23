@@ -76,10 +76,6 @@ int CLargeShipBehavior::OnEvaluateReadiness(float elapsedTime)
             mode = BEHAVIOR_READINESS_WEIGHTED;
     }
 
-    if (m_Disabled)
-    {
-        return BEHAVIOR_READINESS_DISABLED;
-    }
     return mode;
 }
 

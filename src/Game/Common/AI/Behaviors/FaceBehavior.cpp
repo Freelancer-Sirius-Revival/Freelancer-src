@@ -141,13 +141,10 @@ int CFaceBehavior::OnEvaluateReadiness(float elapsedTime)
     (void)elapsedTime;
     if ((m_StateFlags & BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED) != 0 && m_TargetKind == FACE_KIND_OBJECT && GetWatchedTarget() != nullptr)
     {
-        BehaviorReadiness const mode = m_Disabled ? BEHAVIOR_READINESS_DISABLED : BEHAVIOR_READINESS_WEIGHTED;
-        return mode;
+        return BEHAVIOR_READINESS_WEIGHTED;
     }
 
     BehaviorReadiness result = EvaluateAutonomousReadiness();
-    if (m_Disabled)
-        result = BEHAVIOR_READINESS_DISABLED;
     return result;
 }
 

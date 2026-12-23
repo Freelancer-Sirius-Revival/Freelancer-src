@@ -219,10 +219,6 @@ int CBuzzBehavior::EvaluateReadiness()
         }
     }
 
-    if (m_Disabled)
-    {
-        return BEHAVIOR_READINESS_DISABLED;
-    }
     return mode;
 }
 

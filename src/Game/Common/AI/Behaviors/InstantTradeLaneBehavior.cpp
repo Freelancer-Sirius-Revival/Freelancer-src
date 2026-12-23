@@ -104,9 +104,6 @@ int CInstantTradeLaneBehavior::UpdateMode()
         }
     }
 
-    if (m_Disabled)
-        mode = BEHAVIOR_READINESS_DISABLED;
-
     return mode;
 }
 

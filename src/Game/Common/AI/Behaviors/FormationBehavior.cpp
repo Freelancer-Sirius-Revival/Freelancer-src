@@ -118,7 +118,7 @@ int CFormationBehavior::OnEvaluateReadiness(float elapsedTime)
     }
     if (WatchedObject(m_LeadWatcher) != nullptr)
         result = BEHAVIOR_READINESS_WEIGHTED;
-    return m_Disabled ? BEHAVIOR_READINESS_DISABLED : result;
+    return result;
 }
 
 // Whether the target of the ship can be its leader.

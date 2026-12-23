@@ -35,13 +35,9 @@ struct AITarget
     Vector CachedPos;
     float CachedRadius;
 
-    // The box of the object in world space.
-    Vector CachedCorners[8];
-
     unsigned char AttitudeValid;
     unsigned char FlagsValid;
     unsigned char PosValid;
-    unsigned char CornersValid;
 
     // AttitudeRefIface is the ship whose attitude counts, Iface this object.
     IObjInspect* AttitudeRefIface;

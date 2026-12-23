@@ -62,20 +62,8 @@ namespace
 // From the sphere of the ship to the box of the target, 0 inside of it. If the ray misses, the
 // distance to the centre of the target.
 // Retail: 0x062e4660
-double EstimateLeadInterceptDistance(AITarget* elem, IObjInspect const* targetIface)
+double EstimateLeadInterceptDistance(AITarget* self, IObjInspect const* target)
 {
-    AITarget* const self = elem;
-    IObjInspect const* const target = targetIface;
-
-    if (self->CornersValid == 0)
-    {
-        self->CornersValid = 1;
-        Vector minimum;
-        Vector maximum;
-        self->Iface->GetArchetypeExtents(minimum, maximum);
-        TransformBoundingBoxCorners(self->Iface->GetTransform(), minimum, maximum, self->CachedCorners);
-    }
-
     Vector const& elemPos = self->Iface->GetTransform().translation;
     Vector const& targetPos = target->GetPosition();
 
@@ -126,14 +114,7 @@ double EstimateLeadInterceptDistance(AITarget* elem, IObjInspect const* targetIf
 // Retail: 0x062e4350
 bool IsWithinInterceptRange(AITarget* elem, AITarget* target, float threshold)
 {
-    bool useRadii = false;
-    if ((elem->GetFlags() & (OBJ_FIGHTER | OBJ_FREIGHTER)) != 0)
-        useRadii = (target->GetFlags() & (OBJ_FIGHTER | OBJ_FREIGHTER)) != 0;
-
-    double const clearance = useRadii
-        ? ComputeCachedRadialClearance(elem, target)
-        : EstimateLeadInterceptDistance(elem, target->Iface);
-    return clearance <= threshold;
+    return GetInterceptClearance(elem, target) <= threshold;
 }
 
 // Retail: 0x062e4d00
@@ -153,42 +134,7 @@ double GetInterceptClearance(AITarget* elem, AITarget* target)
 // Retail: 0x062e4500
 bool IsWithinInterceptRangeOfIface(AITarget* elem, IObjInspect const* targetIface, float threshold)
 {
-    unsigned targetFlags = 0;
-    targetIface->GetType(targetFlags);
-
-    bool const ownerIsFighterOrFreighter = (elem->GetFlags() & (OBJ_FIGHTER | OBJ_FREIGHTER)) != 0;
-
-    bool const useRadii = (ownerIsFighterOrFreighter && (targetFlags & (OBJ_FIGHTER | OBJ_FREIGHTER)) != 0) ||
-                          (targetFlags & (OBJ_MOON | OBJ_PLANET | OBJ_SUN | OBJ_WAYPOINT)) != 0;
-
-    double clearance;
-    if (useRadii)
-    {
-        float targetRadius = 0.0f;
-        Vector targetPos{};
-        targetIface->GetPhysicalRadius(targetRadius, targetPos);
-
-        elem->RefreshPos();
-        Vector const& elemPos = elem->CachedPos;
-
-        double const dx = (double)elemPos.x - targetPos.x;
-        double const dy = (double)elemPos.y - targetPos.y;
-        double const dz = (double)elemPos.z - targetPos.z;
-        double const distSq = (dz * dz + dy * dy) + dx * dx;
-        float const dist = (float)InlineFastLength(distSq);
-
-        elem->RefreshPos();
-
-        clearance = dist - ((double)elem->CachedRadius + targetRadius);
-        if (clearance < 0.0)
-            clearance = 0.0;
-    }
-    else
-    {
-        clearance = EstimateLeadInterceptDistance(elem, targetIface);
-    }
-
-    return clearance <= threshold;
+    return GetInterceptClearanceOfIface(elem, targetIface) <= threshold;
 }
 
 // Retail: 0x062e4bb0
@@ -421,20 +367,6 @@ double GetIfaceSpeed(IObjInspect const* iface)
     double const y = v.y;
     double const z = v.z;
     return std::sqrt((x * x + y * y) + z * z);
-}
-
-// Retail: 0x062e4910
-void TransformBoundingBoxCorners(Transform const& xform, Vector const& minimum,
-                                            Vector const& maximum, Vector* outCorners)
-{
-    for (int index = 0; index < BOX_CORNER_COUNT; ++index)
-    {
-        Vector const corner{ ((index & 4) != 0) ? maximum.x : minimum.x,
-                             ((index & 2) != 0) ? maximum.y : minimum.y,
-                             ((index & 1) != 0) ? maximum.z : minimum.z };
-
-        outCorners[index] = TransformPoint(xform, corner);
-    }
 }
 
 // The direction away from target, across the way of the ship. For a flat or tall obstacle it leads

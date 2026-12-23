@@ -135,9 +135,7 @@ int CGotoBehavior::OnEvaluateReadiness(float elapsedTime)
     (void)elapsedTime;
     BehaviorReadiness result = BEHAVIOR_READINESS_NOT_READY;
     if ((m_StateFlags & BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED) != 0)
-        result = m_Disabled ? BEHAVIOR_READINESS_DISABLED : BEHAVIOR_READINESS_WEIGHTED;
-    else if (m_Disabled)
-        result = BEHAVIOR_READINESS_DISABLED;
+        result = BEHAVIOR_READINESS_WEIGHTED;
     return result;
 }
 

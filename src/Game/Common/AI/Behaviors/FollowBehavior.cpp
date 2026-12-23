@@ -71,11 +71,11 @@ int CFollowBehavior::OnEvaluateReadiness(float elapsedTime)
     IObjRW* const lead = WatchedObject(m_LeadWatcher);
     if ((m_StateFlags & BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED) == 0 || lead == nullptr)
     {
-        return m_Disabled ? BEHAVIOR_READINESS_DISABLED : BEHAVIOR_READINESS_NOT_READY;
+        return BEHAVIOR_READINESS_NOT_READY;
     }
     if (IsWithinInterceptRangeOfIface(&m_SysMgr->SelfTarget, lead, m_EngageRange))
-        return m_Disabled ? BEHAVIOR_READINESS_DISABLED : BEHAVIOR_READINESS_WEIGHTED;
-    return m_Disabled ? BEHAVIOR_READINESS_DISABLED : BEHAVIOR_READINESS_SELECT;
+        return BEHAVIOR_READINESS_WEIGHTED;
+    return BEHAVIOR_READINESS_SELECT;
 }
 
 // Retail: 0x062ccc10

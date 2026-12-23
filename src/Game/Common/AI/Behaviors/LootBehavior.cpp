@@ -209,10 +209,10 @@ int CLootBehavior::OnEvaluateReadiness(float elapsedTime)
             (void)AcquireLootTarget();
         if (WatchedObject(m_TargetWatcher) != nullptr)
         {
-            return m_Disabled ? BEHAVIOR_READINESS_DISABLED : BEHAVIOR_READINESS_SELECT;
+            return BEHAVIOR_READINESS_SELECT;
         }
     }
-    return m_Disabled ? BEHAVIOR_READINESS_DISABLED : BEHAVIOR_READINESS_NOT_READY;
+    return BEHAVIOR_READINESS_NOT_READY;
 }
 
 // Retail: 0x062ce740

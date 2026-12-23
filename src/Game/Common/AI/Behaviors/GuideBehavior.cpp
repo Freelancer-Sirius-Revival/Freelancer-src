@@ -116,12 +116,12 @@ int CGuideBehavior::OnEvaluateReadiness(float elapsedTime)
         if (lead != nullptr)
         {
             if (IsWithinInterceptRangeOfIface(&m_SysMgr->SelfTarget, lead, m_GuideRange))
-                return m_Disabled ? BEHAVIOR_READINESS_DISABLED : BEHAVIOR_READINESS_WEIGHTED;
-            return m_Disabled ? BEHAVIOR_READINESS_DISABLED : BEHAVIOR_READINESS_SELECT;
+                return BEHAVIOR_READINESS_WEIGHTED;
+            return BEHAVIOR_READINESS_SELECT;
         }
         m_BehaviorMgr->SetDirectiveResult(BEHAVIOR_GUIDE, pub::AI::DIRECTIVE_RESULT_TARGET_LOST);
     }
-    return m_Disabled ? BEHAVIOR_READINESS_DISABLED : BEHAVIOR_READINESS_NOT_READY;
+    return BEHAVIOR_READINESS_NOT_READY;
 }
 
 // The other ship is the tether object of the goto.

@@ -245,11 +245,11 @@ int CEvadeBehavior::OnEvaluateReadiness(float elapsedTime)
 
     if (sys->Timers.HasMissileReactionTarget())
     {
-        return m_Disabled ? BEHAVIOR_READINESS_DISABLED : BEHAVIOR_READINESS_SELECT;
+        return BEHAVIOR_READINESS_SELECT;
     }
     if (sys->FormationLeaders.FollowerDirectiveGateA())
     {
-        return m_Disabled ? BEHAVIOR_READINESS_DISABLED : BEHAVIOR_READINESS_NOT_READY;
+        return BEHAVIOR_READINESS_NOT_READY;
     }
 
     IObjInspect* const closest = sys->Timers.FindClosestHostileTarget(sys->PersonalityData.EvadeDodgeParams.EvadeActivateRange);
@@ -267,7 +267,7 @@ int CEvadeBehavior::OnEvaluateReadiness(float elapsedTime)
                 unsigned int const selfID = sys->SelfTarget.Iface->GetID();
                 if (victim->GetID() == selfID)
                 {
-                    return m_Disabled ? BEHAVIOR_READINESS_DISABLED : BEHAVIOR_READINESS_WEIGHTED;
+                    return BEHAVIOR_READINESS_WEIGHTED;
                 }
             }
 
@@ -284,13 +284,13 @@ int CEvadeBehavior::OnEvaluateReadiness(float elapsedTime)
                     continue;
                 if (victim->GetID() == follower->GetID())
                 {
-                    return m_Disabled ? BEHAVIOR_READINESS_DISABLED : BEHAVIOR_READINESS_WEIGHTED;
+                    return BEHAVIOR_READINESS_WEIGHTED;
                 }
             }
         }
     }
 
-    return m_Disabled ? BEHAVIOR_READINESS_DISABLED : result;
+    return result;
 }
 
 // m_DodgeMore stays on until OnDisengage.

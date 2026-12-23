@@ -181,14 +181,14 @@ int CTrailBehavior::OnEvaluateReadiness(float elapsedTime)
                 leader->GetType(leaderType);
                 if ((leaderType & (OBJ_CRUISER | OBJ_TRANSPORT | OBJ_CAPITAL)) != 0)
                 {
-                    return m_Disabled ? BEHAVIOR_READINESS_DISABLED : result;
+                    return result;
                 }
                 if ((NavOf(sys)->GetFlags() & OBJ_SHIP_MASK) != 0)
                     result = BEHAVIOR_READINESS_WEIGHTED;
                 // Not while the target points at this ship.
                 if (BearingAngleToIface(leader, m_OwnerContext) < HALF_PI_FLOAT)
                 {
-                    return m_Disabled ? BEHAVIOR_READINESS_DISABLED : BEHAVIOR_READINESS_NOT_READY;
+                    return BEHAVIOR_READINESS_NOT_READY;
                 }
             }
         }
@@ -196,7 +196,7 @@ int CTrailBehavior::OnEvaluateReadiness(float elapsedTime)
             result = BEHAVIOR_READINESS_WEIGHTED;
     }
 
-    return m_Disabled ? BEHAVIOR_READINESS_DISABLED : result;
+    return result;
 }
 
 // Retail: 0x062ca940

@@ -131,8 +131,6 @@ CDockBehavior::~CDockBehavior()
 int CDockBehavior::SetModeFromFlags()
 {
     BehaviorReadiness mode = (m_StateFlags & BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED) ? BEHAVIOR_READINESS_WEIGHTED : BEHAVIOR_READINESS_NOT_READY;
-    if (m_Disabled)
-        mode = BEHAVIOR_READINESS_DISABLED;
     return mode;
 }
 

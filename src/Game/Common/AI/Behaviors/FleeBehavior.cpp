@@ -84,10 +84,6 @@ int CFleeBehavior::OnEvaluateReadiness(float elapsedTime)
 
     if (m_FleeActive)
     {
-        if (m_Disabled)
-        {
-            return BEHAVIOR_READINESS_DISABLED;
-        }
         return BEHAVIOR_READINESS_SELECT;
     }
 
@@ -133,10 +129,6 @@ int CFleeBehavior::OnEvaluateReadiness(float elapsedTime)
         result = BEHAVIOR_READINESS_SELECT;
     }
 
-    if (m_Disabled)
-    {
-        return BEHAVIOR_READINESS_DISABLED;
-    }
     return result;
 }
 
