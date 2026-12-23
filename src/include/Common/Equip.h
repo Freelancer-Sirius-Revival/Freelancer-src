@@ -392,7 +392,7 @@ private:
     float m_HitPts;
 
 protected:
-    int m_Fate;                         // a DamageEntry::SubObjFate, DESTROYED at the start
+    DamageEntry::SubObjFate m_Fate;     // DESTROYED at the start
 
 private:
     // Filled by the first GetCenterOfMass or GetRadius.

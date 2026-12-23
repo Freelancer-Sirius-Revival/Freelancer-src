@@ -174,12 +174,8 @@ void ArchGroup::Destroy()
             Vector childPush;
             Vector point;
             ComputeExplosiveImpulses(m_RootIndex, parentPush, childPush, point);
-            parentPush.x = parentPush.x * m_Arch->ParentImpulse;
-            parentPush.y = parentPush.y * m_Arch->ParentImpulse;
-            parentPush.z = parentPush.z * m_Arch->ParentImpulse;
-            childPush.x = childPush.x * m_Arch->ChildImpulse;
-            childPush.y = childPush.y * m_Arch->ChildImpulse;
-            childPush.z = childPush.z * m_Arch->ChildImpulse;
+            parentPush *= m_Arch->ParentImpulse;
+            childPush *= m_Arch->ChildImpulse;
 
             // The id of the owner in base 24 is the collision group of the debris.
             PhySys::DetachParms parms;
