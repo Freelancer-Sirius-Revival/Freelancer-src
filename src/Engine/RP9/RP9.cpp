@@ -1002,12 +1002,8 @@ D3DFORMAT CDirectX9::PickDepthFormat(D3DFORMAT adapterFormat, D3DFORMAT backBuff
 
 bool CDirectX9::CheckTextureFormat(unsigned int format, unsigned long usage, D3DRESOURCETYPE rType)
 {
-    if (m_Device == nullptr)
-    {
-        Rp9Fdump(FDUMP_WARNING, __LINE__, "WARNING",
-                 "check_texture_format() called outside of device lifetime", __FILE__);
+    if (NeedDeviceLifetime("check_texture_format() called outside of device lifetime", __FILE__, __LINE__) != GR_OK)
         return true;
-    }
     if (format == TEXTURE_FORMAT_UNKNOWN)
         return false;
     if (m_PipelineStates[Render::PIPELINE_STATE_TEXTURE_ALLOW8_BIT].Value == 0 && format == TEXTURE_FORMAT_P8)
@@ -2299,20 +2295,17 @@ Genresult DACOM_API CDirectX9::DrawIndexedPrimitive(unsigned long prim, unsigned
                                                     unsigned int numVertices,
                                                     unsigned int startIndex, unsigned int count)
 {
-    IDirect3DDevice9* device = m_Device;
-    if ((m_DeviceReady & DEVICE_READY_BUFFERS) == 0)
-    {
-        Rp9Fdump(FDUMP_WARNING, __LINE__, "WARNING",
-                 "draw_indexed_primitive() called outside of create_buffers/destroy_buffers", __FILE__);
-        return GR_GENERIC;
-    }
+    const Genresult ready =
+        NeedBuffers("draw_indexed_primitive() called outside of create_buffers/destroy_buffers", __FILE__, __LINE__);
+    if (ready != GR_OK)
+        return ready;
     HRESULT hr = E_FAIL;
     const unsigned int primCount = PrimCountFromVerts(prim, count);
     if ((int)primCount <= 0)
         return (Genresult)(hr);
-    FlushDrawState(device);
-    hr = device->DrawIndexedPrimitive((D3DPRIMITIVETYPE)(prim), m_DeviceBaseVertex, minIndex,
-                                      numVertices, startIndex, primCount);
+    FlushDrawState(m_Device);
+    hr = m_Device->DrawIndexedPrimitive((D3DPRIMITIVETYPE)(prim), m_DeviceBaseVertex, minIndex,
+                                        numVertices, startIndex, primCount);
     if (hr < 0)
         FdumpHr("draw_indexed_primitive: %s", hr, __LINE__, __FILE__);
     return (Genresult)(hr);
@@ -2322,7 +2315,7 @@ Genresult DACOM_API CDirectX9::DrawIndexedPrimitive(unsigned long prim, unsigned
 Genresult DACOM_API CDirectX9::GetModeBlob(unsigned long* outAdapter, RenderMode* outMode)
 {
     const Genresult ready =
-        NeedStartup("create_buffers() called outside of startup/shutdown", __FILE__, __LINE__);
+        NeedStartup("get_mode() called outside of startup/shutdown", __FILE__, __LINE__);
     if (ready != GR_OK)
         return ready;
     *outAdapter = m_AdapterIndex;
@@ -2465,11 +2458,9 @@ Genresult DACOM_API CDirectX9::UnlockBuffer()
 
 Genresult DACOM_API CDirectX9::SetViewportRect(int x, int y, int w, int h)
 {
-    if (m_Device == nullptr)
-    {
-        Rp9Fdump(FDUMP_WARNING, __LINE__, "WARNING", "set_viewport() called outside of device lifetime", __FILE__);
-        return GR_GENERIC;
-    }
+    const Genresult ready = NeedDeviceLifetime("set_viewport() called outside of device lifetime", __FILE__, __LINE__);
+    if (ready != GR_OK)
+        return ready;
 
     HRESULT hr = D3D_OK;
     if (m_ViewportRectValid == 0 || m_ViewportCache.X != (DWORD)x ||
@@ -2492,11 +2483,9 @@ Genresult DACOM_API CDirectX9::SetViewportRect(int x, int y, int w, int h)
 // Reads the viewport from the device; all values are zero when that fails.
 Genresult DACOM_API CDirectX9::GetViewportRect(int* outX, int* outY, int* outW, int* outH)
 {
-    if (m_Device == nullptr)
-    {
-        Rp9Fdump(FDUMP_WARNING, __LINE__, "WARNING", "get_viewport() called outside of device lifetime", __FILE__);
-        return GR_GENERIC;
-    }
+    const Genresult ready = NeedDeviceLifetime("get_viewport() called outside of device lifetime", __FILE__, __LINE__);
+    if (ready != GR_OK)
+        return ready;
 
     if (m_ViewportRectValid == 0)
     {
@@ -2555,11 +2544,9 @@ Genresult DACOM_API CDirectX9::GetDepthRange(float* outMinZ, float* outMaxZ)
 
 Genresult DACOM_API CDirectX9::SetWindow(HWND hwnd, int x, int y, int w, int h)
 {
-    if (m_Device == nullptr)
-    {
-        Rp9Fdump(FDUMP_WARNING, __LINE__, "WARNING", "set_window() called outside of device lifetime", __FILE__);
-        return GR_GENERIC;
-    }
+    const Genresult ready = NeedDeviceLifetime("set_window() called outside of device lifetime", __FILE__, __LINE__);
+    if (ready != GR_OK)
+        return ready;
     m_WindowX = x;
     m_WindowY = y;
     m_WindowW = w;
@@ -2571,11 +2558,9 @@ Genresult DACOM_API CDirectX9::SetWindow(HWND hwnd, int x, int y, int w, int h)
 Genresult DACOM_API CDirectX9::GetWindow(HWND* outHwnd, int* outLeft, int* outRight, int* outW,
                                         int* outH)
 {
-    if (m_Device == nullptr)
-    {
-        Rp9Fdump(FDUMP_WARNING, __LINE__, "WARNING", "get_window() called outside of device lifetime", __FILE__);
-        return GR_GENERIC;
-    }
+    const Genresult ready = NeedDeviceLifetime("get_window() called outside of device lifetime", __FILE__, __LINE__);
+    if (ready != GR_OK)
+        return ready;
     RECT rect;
     if (m_WindowOverride == nullptr)
     {
@@ -2635,7 +2620,7 @@ Genresult DACOM_API CDirectX9::GetView(Transform* out12)
 {
     // A second flip undoes the one of SetView.
     const Genresult ready =
-        NeedDeviceLifetime("get_modelview() called outside of device lifetime", __FILE__, __LINE__);
+        NeedDeviceLifetime("get_view() called outside of device lifetime", __FILE__, __LINE__);
     if (ready != GR_OK)
         return ready;
     Transform stored;
@@ -2992,12 +2977,10 @@ Genresult DACOM_API CDirectX9::GetRenderState(D3DRENDERSTATETYPE state, int* out
 // Checks that the device can draw with the current states.
 Genresult DACOM_API CDirectX9::VerifyState()
 {
-    if ((m_DeviceReady & DEVICE_READY_BUFFERS) == 0)
-    {
-        Rp9Fdump(FDUMP_WARNING, __LINE__, "WARNING",
-                 "verify_state() called outside of create_buffers/destroy_buffers", __FILE__);
-        return GR_GENERIC;
-    }
+    const Genresult ready =
+        NeedBuffers("verify_state() called outside of create_buffers/destroy_buffers", __FILE__, __LINE__);
+    if (ready != GR_OK)
+        return ready;
     const unsigned long stageCount = m_PipelineStates[Render::PIPELINE_STATE_BROKEN_MULTITEXTURE].Value;
     const unsigned int fvf = (stageCount == 1) ? (D3DFVF_XYZ | D3DFVF_NORMAL | D3DFVF_DIFFUSE | D3DFVF_TEX1)
                                                  : (D3DFVF_XYZ | D3DFVF_NORMAL | D3DFVF_DIFFUSE | D3DFVF_TEX2);
@@ -3278,12 +3261,10 @@ Genresult DACOM_API CDirectX9::GetGammaEnable()
 Genresult DACOM_API CDirectX9::SetGammaFunction(unsigned int channelMask, float gamma,
                                                 float brightness, float contrast, float bias)
 {
-    if ((m_DeviceReady & DEVICE_READY_BUFFERS) == 0)
-    {
-        Rp9Fdump(FDUMP_WARNING, __LINE__, "WARNING",
-                 "set_gamma_function() called outside of create_buffers/destroy_buffers", __FILE__);
-        return GR_GENERIC;
-    }
+    const Genresult ready =
+        NeedBuffers("set_gamma_function() called outside of create_buffers/destroy_buffers", __FILE__, __LINE__);
+    if (ready != GR_OK)
+        return ready;
     if (m_Ability[Render::DEVICE_ABILITY_FULLSCREEN_GAMMA] == 0)
         return GR_INTERFACE_UNSUPPORTED;
     D3DGAMMARAMP ramp;
@@ -3318,12 +3299,9 @@ Genresult DACOM_API CDirectX9::SetGammaFunction(unsigned int channelMask, float 
 // Retail: 0x06d1560c
 Genresult DACOM_API CDirectX9::SetGammaRamp(unsigned int channelMask, const unsigned short* rampData)
 {
-    if (m_AdapterIndex == NO_ADAPTER)
-    {
-        Rp9Fdump(FDUMP_WARNING, __LINE__, "WARNING",
-                 "set_gamma_ramp() called outside of startup/shutdown", __FILE__);
-        return GR_GENERIC;
-    }
+    const Genresult ready = NeedStartup("set_gamma_ramp() called outside of startup/shutdown", __FILE__, __LINE__);
+    if (ready != GR_OK)
+        return ready;
     if (m_Ability[Render::DEVICE_ABILITY_FULLSCREEN_GAMMA] == 0)
         return GR_INTERFACE_UNSUPPORTED;
     D3DGAMMARAMP ramp;
@@ -3345,12 +3323,9 @@ Genresult DACOM_API CDirectX9::SetGammaRamp(unsigned int channelMask, const unsi
 // Retail: 0x06d15757
 Genresult DACOM_API CDirectX9::GetGammaRamp(unsigned int channel, unsigned short* outRamp)
 {
-    if (m_AdapterIndex == NO_ADAPTER)
-    {
-        Rp9Fdump(FDUMP_WARNING, __LINE__, "WARNING",
-                 "get_gamma_ramp() called outside of startup/shutdown", __FILE__);
-        return GR_GENERIC;
-    }
+    const Genresult ready = NeedStartup("get_gamma_ramp() called outside of startup/shutdown", __FILE__, __LINE__);
+    if (ready != GR_OK)
+        return ready;
     if (m_Ability[Render::DEVICE_ABILITY_FULLSCREEN_GAMMA] == 0)
         return GR_INTERFACE_UNSUPPORTED;
     D3DGAMMARAMP ramp;
