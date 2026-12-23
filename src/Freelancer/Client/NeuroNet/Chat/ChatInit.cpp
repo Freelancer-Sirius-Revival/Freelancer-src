@@ -12,6 +12,7 @@
 #include "Common/Fonts/IDsRdl.h"
 #include "Common/Fonts/IDsStrings.h"
 #include "NeuroNet/NNGroupControl.h"
+#include "NeuroNet/TextPane.h"
 #include "Interface/Controls/UIPulse.h"
 #include "Space/PlayerSpawn.h"
 #include "Interface/Controls/RichDisplay.h"
@@ -104,84 +105,75 @@ namespace
 
     DecompExtended::Registration s_ChatKeysRegistration(CHAT_KEYS);
 
-    // The low byte has the flags, the other three the colour (flags | RGB << 8).
-    TextRenderAttributes s_ChatStyleAttrs_d5ec = {0xffffff10};
-    TextRenderAttributes s_ChatStyleAttrsConsole = {0x1dbf3b16u};
-    TextRenderAttributes s_ChatStyleAttrsUniverse = {0xffffff00};
-    TextRenderAttributes s_ChatStyleAttrsSystem = {0xe0c38700};
-    TextRenderAttributes s_ChatStyleAttrsLocal = {0x1dbf3b00u};
-    TextRenderAttributes s_ChatStyleAttrsPlayer = {0x1dbf3b02u};
-    TextRenderAttributes s_ChatStyleAttrs_e784 = {0xffffff01};
-    TextRenderAttributes s_ChatStyleAttrsGroup = {0xfd7eff00};
-    TextRenderAttributes s_ChatStyleAttrs_66b7 = {0x52eaf501u};
-    TextRenderAttributes s_ChatStyleAttrs_2b34 = {0x52eaf506u};
-    TextRenderAttributes s_ChatStyleAttrs_66ac = {0xffffff00};
-    TextRenderAttributes s_ChatStyleAttrsButton = {0xe0c38708};
-    TextRenderAttributes s_ChatStyleAttrsScreenTitle = {0xe0c38718};
-    TextRenderAttributes s_ChatStyleAttrsScreenSubtitle = {0xe0c38718};
-    TextRenderAttributes s_ChatStyleAttrsColumnHeader = {0xe0c38708};
-    TextRenderAttributes s_ChatStyleAttrsColumnHeaderSorted = {0x52eaf508u};
-    TextRenderAttributes s_ChatStyleAttrsRow = {0xe0c38700};
-    TextRenderAttributes s_ChatStyleAttrsRowSelected = {0x52eaf500u};
-    TextRenderAttributes s_ChatStyleAttrsDisabled = {0xb6b6b600};
-    TextRenderAttributes s_ChatStyleAttrsRowDetail = {0xe0c38708};
-    TextRenderAttributes s_ChatStyleAttrsRowDetailSelected = {0x52eaf508u};
-    TextRenderAttributes s_ChatStyleAttrs_867f = {0xb6b6b608};
-    TextRenderAttributes s_ChatStyleAttrsBody = {0xe0c38700};
-    TextRenderAttributes s_ChatStyleAttrs_686c = {0xe0c38728};
-    TextRenderAttributes s_ChatStyleAttrsCardTitle = {0xe0c38701};
+    struct TextStyleAttributes
+    {
+        unsigned short Style;
+        // The low byte has the flags, the other three the colour (flags | RGB << 8).
+        TextRenderAttributes Attributes;
+    };
 
-    constexpr unsigned long TEXT_ATTRS_FLAGS = 0xff;
+    TextStyleAttributes const TEXT_STYLES[] = {
+        {TEXT_STYLE_PLAYER_NAME, {0xffffff10}},
+        {TEXT_STYLE_CHAT_CONSOLE, {0x1dbf3b16u}},
+        {TEXT_STYLE_CHAT_UNIVERSE, {0xffffff00}},
+        {TEXT_STYLE_CHAT_SYSTEM, {0xe0c38700}},
+        {TEXT_STYLE_CHAT_LOCAL, {0x1dbf3b00u}},
+        {TEXT_STYLE_CHAT_PLAYER, {0x1dbf3b02u}},
+        {TEXT_STYLE_CHAT_GROUP, {0xfd7eff00}},
+        {TEXT_STYLE_BUTTON, {0xe0c38708}},
+        {TEXT_STYLE_SCREEN_TITLE, {0xe0c38718}},
+        {TEXT_STYLE_SCREEN_SUBTITLE, {0xe0c38718}},
+        {TEXT_STYLE_COLUMN_HEADER, {0xe0c38708}},
+        {TEXT_STYLE_COLUMN_HEADER_SORTED, {0x52eaf508u}},
+        {TEXT_STYLE_ROW, {0xe0c38700}},
+        {TEXT_STYLE_ROW_SELECTED, {0x52eaf500u}},
+        {TEXT_STYLE_DISABLED, {0xb6b6b600}},
+        {TEXT_STYLE_ROW_DETAIL, {0xe0c38708}},
+        {TEXT_STYLE_ROW_DETAIL_SELECTED, {0x52eaf508u}},
+        // Nothing uses these.
+        {0xe784, {0xffffff01}},
+        {0x66b7, {0x52eaf501u}},
+        {0x2b34, {0x52eaf506u}},
+        {0x66ac, {0xffffff00}},
+        {0x867f, {0xb6b6b608}},
+    };
+
     constexpr int TEXT_ATTRS_COLOUR_SHIFT = 8;
     constexpr unsigned long PACKED_RGB = 0x00ffffff;
     constexpr unsigned ALL_TEXT_ATTRS = 0xffffffff;
 
-    // Replaces the colour and keeps the flags.
-    void ChatStyleTakeColor(TextRenderAttributes& attrs, ColorRGBA8 const& colour)
+    TextRenderAttributes MakeTextAttributes(unsigned long flags, ColorRGBA8 const& colour)
     {
-        attrs.Packed = (attrs.Packed & TEXT_ATTRS_FLAGS) |
-                       ((PackRGBA(colour) & PACKED_RGB) << TEXT_ATTRS_COLOUR_SHIFT);
+        return {flags | ((PackRGBA(colour) & PACKED_RGB) << TEXT_ATTRS_COLOUR_SHIFT)};
     }
 } // namespace
+
+void ChatSetInputTarget(ChatID target)
+{
+    g_ChatInputTarget = target;
+    CWin3D* const input = Win3DFindByName("CTID");
+    if (input != nullptr)
+    {
+        CChatTextInputDisplay* const line = static_cast<CChatTextInputDisplay*>(input);
+        line->SetTarget(target);
+        line->RebuildDisplay();
+    }
+}
 
 // Retail: 0x00468c20
 void ChatRegisterTextStyles()
 {
-    StyleCollection::SetStyle(0xd5ec, s_ChatStyleAttrs_d5ec);
-    StyleCollection::SetStyle(TEXT_STYLE_CHAT_CONSOLE, s_ChatStyleAttrsConsole);
-    StyleCollection::SetStyle(TEXT_STYLE_CHAT_UNIVERSE, s_ChatStyleAttrsUniverse);
-    StyleCollection::SetStyle(TEXT_STYLE_CHAT_SYSTEM, s_ChatStyleAttrsSystem);
-    StyleCollection::SetStyle(TEXT_STYLE_CHAT_LOCAL, s_ChatStyleAttrsLocal);
-    StyleCollection::SetStyle(TEXT_STYLE_CHAT_PLAYER, s_ChatStyleAttrsPlayer);
-    StyleCollection::SetStyle(0xe784, s_ChatStyleAttrs_e784);
+    for (TextStyleAttributes const& entry : TEXT_STYLES)
+        StyleCollection::SetStyle(entry.Style, entry.Attributes);
     StyleCollection::SetStyle(TEXT_STYLE_NOTICE, s_ChatStyleAttrsNotice);
-    StyleCollection::SetStyle(TEXT_STYLE_CHAT_GROUP, s_ChatStyleAttrsGroup);
-    StyleCollection::SetStyle(0x66b7, s_ChatStyleAttrs_66b7);
-    StyleCollection::SetStyle(0x2b34, s_ChatStyleAttrs_2b34);
-    StyleCollection::SetStyle(0x66ac, s_ChatStyleAttrs_66ac);
-    StyleCollection::SetStyle(TEXT_STYLE_BUTTON, s_ChatStyleAttrsButton);
-    StyleCollection::SetStyle(TEXT_STYLE_SCREEN_TITLE, s_ChatStyleAttrsScreenTitle);
-    StyleCollection::SetStyle(TEXT_STYLE_SCREEN_SUBTITLE, s_ChatStyleAttrsScreenSubtitle);
-    StyleCollection::SetStyle(TEXT_STYLE_COLUMN_HEADER, s_ChatStyleAttrsColumnHeader);
-    StyleCollection::SetStyle(TEXT_STYLE_COLUMN_HEADER_SORTED, s_ChatStyleAttrsColumnHeaderSorted);
-    StyleCollection::SetStyle(TEXT_STYLE_ROW, s_ChatStyleAttrsRow);
-    StyleCollection::SetStyle(TEXT_STYLE_ROW_SELECTED, s_ChatStyleAttrsRowSelected);
-    StyleCollection::SetStyle(TEXT_STYLE_DISABLED, s_ChatStyleAttrsDisabled);
-    StyleCollection::SetStyle(TEXT_STYLE_ROW_DETAIL, s_ChatStyleAttrsRowDetail);
-    StyleCollection::SetStyle(TEXT_STYLE_ROW_DETAIL_SELECTED, s_ChatStyleAttrsRowDetailSelected);
-    StyleCollection::SetStyle(0x867f, s_ChatStyleAttrs_867f);
 
     // These styles follow [Interface] hud_colour.
     ColorRGBA8 const chrome = g_HUDChromeColorRGBA;
-    ChatStyleTakeColor(s_ChatStyleAttrsBody, chrome);
-    StyleCollection::SetStyle(TEXT_STYLE_BODY, s_ChatStyleAttrsBody);
-    StyleCollection::SetStyle(TEXT_STYLE_PAGE_BODY, s_ChatStyleAttrsBody);
-    ChatStyleTakeColor(s_ChatStyleAttrs_686c, chrome);
-    StyleCollection::SetStyle(0x686c, s_ChatStyleAttrs_686c);
-    ChatStyleTakeColor(s_ChatStyleAttrsCardTitle, chrome);
-    StyleCollection::SetStyle(TEXT_STYLE_CARD_TITLE, s_ChatStyleAttrsCardTitle);
-    ChatStyleTakeColor(s_ChatStyleAttrsBody, g_NNPaletteAmber);
-    StyleCollection::SetStyle(TEXT_STYLE_BODY_HIGHLIGHT, s_ChatStyleAttrsBody);
+    StyleCollection::SetStyle(TEXT_STYLE_BODY, MakeTextAttributes(0x00, chrome));
+    StyleCollection::SetStyle(TEXT_STYLE_PAGE_BODY, MakeTextAttributes(0x00, chrome));
+    StyleCollection::SetStyle(0x686c, MakeTextAttributes(0x28, chrome));      // nothing uses it
+    StyleCollection::SetStyle(TEXT_STYLE_CARD_TITLE, MakeTextAttributes(0x01, chrome));
+    StyleCollection::SetStyle(TEXT_STYLE_BODY_HIGHLIGHT, MakeTextAttributes(0x00, g_NNPaletteAmber));
 
     RenderDisplayList style;
     {
@@ -235,8 +227,7 @@ namespace
     // debugText replaces the string when it cannot be loaded.
     void BuildPrefix(RenderDisplayList& prefix, unsigned ids, wchar_t const* debugText)
     {
-        CStyleNode style(TEXT_STYLE_NOTICE);
-        RdlAppendNode(prefix, style.Clone());
+        RdlAppendStyle(prefix, TEXT_STYLE_NOTICE);
         LoadIDsTextIntoRdl(ids, prefix, debugText);
     }
 
@@ -368,7 +359,7 @@ void ChatChannelTable::RemovePlayerChannels()
     while (it != Names.end())
     {
         unsigned const key = it->first;
-        if (((key >> CHANNEL_SHIFT) & CHANNEL_BYTE) != 0 || key == CHAT_ID_NONE.ID)
+        if (ChatIsChannel(key) || key == CHAT_ID_NONE.ID)
         {
             ++it;
             continue;
@@ -839,14 +830,7 @@ namespace
         if (g_ChatMessageStore != nullptr)
             g_ChatMessageStore->DiscardAll();
 
-        g_ChatInputTarget = CHAT_ID_SYSTEM;
-        CWin3D* const input = Win3DFindByName("CTID");
-        if (input != nullptr)
-        {
-            CChatTextInputDisplay* const line = static_cast<CChatTextInputDisplay*>(input);
-            line->SetTarget(g_ChatInputTarget);
-            line->RebuildDisplay();
-        }
+        ChatSetInputTarget(CHAT_ID_SYSTEM);
     }
 } // namespace
 

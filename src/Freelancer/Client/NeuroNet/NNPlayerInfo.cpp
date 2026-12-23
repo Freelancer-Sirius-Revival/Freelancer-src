@@ -23,7 +23,7 @@
 #include "Interface/Win3D.h"
 #include "Common/Graphics/OpenGL.h"
 #include "Interface/Controls/WireControls.h"
-#include "NeuroNet/Chat/ChatInit.h"
+#include "NeuroNet/TextPane.h"
 #include "Interface/Controls/NNButtonControl.h"
 #include "Interface/Controls/NNStaticControl.h"
 #include "Interface/Controls/NNTextControl.h"
@@ -641,15 +641,7 @@ void CNNPlayerInfo::ShowFactionInfocard(int row)
     m_CloseInfocardButton->ShowAndActivate();
     m_CloseInfocardText->ShowAndActivate();
 
-    RenderDisplayList card;
-    {
-        CStyleNode style(TEXT_STYLE_BODY);
-        RdlAppendNode(card, style.Clone());
-    }
-    LoadIDsIntoRdl(infoCard, card);
-    m_FactionInfoCard->ClearContent();
-    m_FactionInfoCard->AppendContent(card);
-    m_FactionInfoCard->SetScrollOrigin(0, 0);
+    SetPaneTextIDs(m_FactionInfoCard, infoCard);
 }
 
 // Retail: 0x004a8e40

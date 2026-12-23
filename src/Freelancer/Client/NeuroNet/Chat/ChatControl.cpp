@@ -10,6 +10,7 @@
 #include "Common/Fonts/IDsRdl.h"
 #include "NeuroNet/NNGroupControl.h"
 #include "NeuroNet/NNModal.h"
+#include "NeuroNet/TextPane.h"
 #include "Interface/Controls/UIPulse.h"
 #include "Space/PlayerSpawn.h"
 #include "Interface/Controls/RichDisplay.h"
@@ -87,11 +88,6 @@ namespace
     {
         ChatPlayerInfo* const found = table->FindPlayerInfo(ChatID(key));
         return found != nullptr ? found : ChatZeroPlayerInfo();
-    }
-
-    bool ChatKeyIsChannel(unsigned key)
-    {
-        return ((key >> ChatChannelTable::CHANNEL_SHIFT) & ChatChannelTable::CHANNEL_BYTE) != 0;
     }
 
     // Retail: 0x004666d0
@@ -196,16 +192,10 @@ namespace
         }
     }
 
-    void AppendStyle(RenderDisplayList& text, unsigned short styleID)
-    {
-        CStyleNode style(styleID);
-        RdlAppendClone(text, style);
-    }
-
     // debugText replaces the string when it cannot be loaded.
     void LoadPaneTitle(RenderDisplayList& title, unsigned ids, wchar_t const* debugText)
     {
-        AppendStyle(title, TEXT_STYLE_CHAT_PANE_TITLE);
+        RdlAppendStyle(title, TEXT_STYLE_CHAT_PANE_TITLE);
         LoadIDsTextIntoRdl(ids, title, debugText);
     }
 
@@ -228,7 +218,7 @@ namespace
             CJustifyNode justify(mode);
             RdlAppendClone(text, justify);
         }
-        AppendStyle(text, styleID);
+        RdlAppendStyle(text, styleID);
     }
 
     unsigned short BroadcastChannelStyle(unsigned key)
@@ -471,7 +461,7 @@ void CChatControl::RefreshCounts()
         {
             if (key == CHAT_ID_NONE.ID)
                 continue;
-            if (ChatKeyIsChannel(key))
+            if (ChatIsChannel(key))
                 ++channels;
             else
                 ++players;
@@ -498,7 +488,7 @@ void CChatControl::RenderBroadcastRow(unsigned row, ChatControlEntry const& entr
     else
     {
         StartCellText(text, TEXT_JUSTIFY_LEFT, TEXT_STYLE_CHAT_PLAYER);
-        AppendStyle(text, BroadcastChannelStyle(entry.Key));
+        RdlAppendStyle(text, BroadcastChannelStyle(entry.Key));
         if (entry.Key == CHAT_ID_GROUP.ID && g_ChatGroupControl != nullptr)
             enabled = !g_ChatGroupControl->GetGroupMembers().empty();
     }
@@ -508,7 +498,7 @@ void CChatControl::RenderBroadcastRow(unsigned row, ChatControlEntry const& entr
         tip->IDsAlt = (int)BroadcastChannelTip(entry.Key);
 
     if (!enabled)
-        AppendStyle(text, TEXT_STYLE_DISABLED);
+        RdlAppendStyle(text, TEXT_STYLE_DISABLED);
     AppendGap(text);
     if (!enabled)
         AppendImage(text, m_InactiveColorImage);
@@ -541,7 +531,7 @@ void CChatControl::FillBroadcast(int firstItem, unsigned visibleRows)
     int count = 0;
     for (auto const& [key, name] : m_Table->Names)
     {
-        if (!ChatKeyIsChannel(key) || key == CHAT_ID_NONE.ID)
+        if (!ChatIsChannel(key) || key == CHAT_ID_NONE.ID)
             continue;
         ChatControlEntry& entry = entries[(size_t)count];
         entry.Key = key;
@@ -590,7 +580,7 @@ void CChatControl::RenderPrivateRow(unsigned row, ChatControlEntry const* entry,
         StartCellText(text, TEXT_JUSTIFY_LEFT,
                       (unsigned short)(entry->Key == current.ID ? TEXT_STYLE_ROW_SELECTED : TEXT_STYLE_ROW));
         if (!enabled)
-            AppendStyle(text, TEXT_STYLE_DISABLED);
+            RdlAppendStyle(text, TEXT_STYLE_DISABLED);
         RdlAppendCopy(text, *entry->Name);
         m_PrivateList->SetCellSpanToEnd(row, 0, true);
         m_PrivateList->InvalidateCell(row, 0);
@@ -710,7 +700,7 @@ void CChatControl::FillPrivate(int firstItem, unsigned visibleRows)
     std::vector<ChatControlEntry> otherEntries;
     for (auto const& [key, name] : m_Table->Names)
     {
-        if (ChatKeyIsChannel(key) || key == CHAT_ID_NONE.ID)
+        if (ChatIsChannel(key) || key == CHAT_ID_NONE.ID)
             continue;
         ChatControlEntry entry;
         entry.Key = key;
@@ -824,14 +814,7 @@ bool CChatControl::ProcessMessage(unsigned msg, unsigned value, unsigned extra)
         if (target.ID == g_ChatInputTarget.ID)
             return true;
 
-        g_ChatInputTarget = target;
-        CWin3D* const found = Win3DFindByName("CTID");
-        if (found != nullptr)
-        {
-            CChatTextInputDisplay* const line = static_cast<CChatTextInputDisplay*>(found);
-            line->SetTarget(target);
-            line->RebuildDisplay();
-        }
+        ChatSetInputTarget(target);
         RefreshAll();
         return true;
     }

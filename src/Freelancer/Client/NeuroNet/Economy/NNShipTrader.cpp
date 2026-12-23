@@ -22,7 +22,7 @@
 #include "Interface/Win3D.h"
 #include "Interface/WinFactory.h"
 #include "Interface/Controls/WireControls.h"
-#include "NeuroNet/Chat/ChatInit.h"
+#include "NeuroNet/TextPane.h"
 #include "Interface/Controls/NNButtonControl.h"
 #include "Interface/Controls/NNStaticControl.h"
 
@@ -105,15 +105,6 @@ namespace
     {
         FontString* const text = static_cast<CNNTextControl*>(control)->GetFontString();
         text->EnableMultiLine();
-    }
-
-    void BuildInfoText(RenderDisplayList& text, int ids)
-    {
-        {
-            CStyleNode style(TEXT_STYLE_BODY);
-            RdlAppendNode(text, style.Clone());
-        }
-        LoadIDsIntoRdl((unsigned)ids, text);
     }
 
     // The hull with its first list of addons, in whole credits.
@@ -746,29 +737,11 @@ bool CNNShipTrader::OnEvent(unsigned msgID)
 
 void CNNShipTrader::ShowInfoPanes(int factsIDs, int statsIDs, int valuesIDs)
 {
-    {
-        RenderDisplayList text;
-        BuildInfoText(text, factsIDs);
-        m_InfoFacts->SetScrollOrigin(0, 0);
-        m_InfoFacts->ClearContent();
-        m_InfoFacts->AppendContent(text);
-    }
-    {
-        RenderDisplayList text;
-        BuildInfoText(text, statsIDs);
-        m_InfoStats->SetScrollOrigin(0, 0);
-        m_InfoStats->ClearContent();
-        m_InfoStats->AppendContent(text);
-        m_InfoStats->SetAutoScrollbar(false);
-    }
-    {
-        RenderDisplayList text;
-        BuildInfoText(text, valuesIDs);
-        m_InfoValues->SetScrollOrigin(0, 0);
-        m_InfoValues->ClearContent();
-        m_InfoValues->AppendContent(text);
-        m_InfoValues->SetAutoScrollbar(false);
-    }
+    SetPaneTextIDs(m_InfoFacts, (unsigned)factsIDs);
+    SetPaneTextIDs(m_InfoStats, (unsigned)statsIDs);
+    m_InfoStats->SetAutoScrollbar(false);
+    SetPaneTextIDs(m_InfoValues, (unsigned)valuesIDs);
+    m_InfoValues->SetAutoScrollbar(false);
 }
 
 void CNNShipTrader::UpdateBuyControls()

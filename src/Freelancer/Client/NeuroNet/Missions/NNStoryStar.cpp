@@ -36,7 +36,8 @@
 #include "Interface/Win3D.h"
 #include "Interface/WinFactory.h"
 #include "Interface/Controls/WireControls.h"
-#include "NeuroNet/Chat/ChatInit.h"
+#include "NeuroNet/TextPane.h"
+#include "NeuroNet/TextStyles.h"
 #include "Interface/Controls/NNButtonControl.h"
 
 #include "Common/GoodList.h"
@@ -1275,10 +1276,7 @@ void CNNStoryStar::RebuildHistoryText()
     CRichTextWin* const target = m_HistoryText;
     target->ClearContent();
     RenderDisplayList rdl;
-    {
-        CStyleNode style(TEXT_STYLE_BODY);
-        RdlAppendClone(rdl, style);
-    }
+    RdlAppendStyle(rdl, TEXT_STYLE_BODY);
 
     m_HistoryShownCount = (int)g_StoryStarHistory.size();
     if (g_StoryStarHistory.size() == 0)
@@ -1303,14 +1301,10 @@ void CNNStoryStar::RebuildHistoryText()
                 if (match)
                 {
                     currentFound = true;
-                    CStyleNode style(TEXT_STYLE_BODY_HIGHLIGHT);
-                    RdlAppendClone(rdl, style);
+                    RdlAppendStyle(rdl, TEXT_STYLE_BODY_HIGHLIGHT);
                 }
                 else
-                {
-                    CStyleNode style(TEXT_STYLE_BODY);
-                    RdlAppendClone(rdl, style);
-                }
+                    RdlAppendStyle(rdl, TEXT_STYLE_BODY);
             }
             else
             {
@@ -1330,8 +1324,7 @@ void CNNStoryStar::RebuildHistoryText()
             if (entry.GetMadLibID() == IDS_LOG_HEADING)
             {
                 heading = true;
-                CStyleNode style(TEXT_STYLE_BODY_HIGHLIGHT);
-                RdlAppendClone(rdl, style);
+                RdlAppendStyle(rdl, TEXT_STYLE_BODY_HIGHLIGHT);
             }
 
             // A text without a colon gets a heading such as "Objective:".

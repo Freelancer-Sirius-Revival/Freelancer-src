@@ -26,7 +26,7 @@
 #include "Interface/Win3D.h"
 #include "Interface/WinFactory.h"
 #include "Interface/Controls/WireControls.h"
-#include "NeuroNet/Chat/ChatInit.h"
+#include "NeuroNet/TextPane.h"
 #include "Interface/Controls/NNButtonControl.h"
 #include "Interface/Controls/NNTextControl.h"
 
@@ -318,17 +318,7 @@ bool CNNMissionMessage::Create(CWin3D*, void* data)
                                RICH_TEXT_AUTO_SCROLLBAR);
 
     s_NNMissionMessageText.Sprintf(g_NNTextScratchB, g_NNTextScratchCapacity);
-    RenderDisplayList body;
-    {
-        CStyleNode const style(TEXT_STYLE_BODY);
-        RdlAppendClone(body, style);
-    }
-    AppendTextMaybeXMLRdl(g_NNTextScratchB, (unsigned)wcslen(g_NNTextScratchB),
-                          body, false);
-
-    m_Text->SetScrollOrigin(0, 0);
-    m_Text->ClearContent();
-    m_Text->AppendContent(body);
+    SetPaneText(m_Text, g_NNTextScratchB);
 
     SetOffset(0.0f, 0.076f, -1.288f);
     SetPosition(&Placement.translation);

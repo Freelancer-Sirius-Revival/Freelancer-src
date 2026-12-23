@@ -51,7 +51,7 @@ private:
     wchar_t m_TickerView[TICKER_VIEW_CHARS + 2];
     // The materials of the screen that shows the picture.
     int m_MaterialGroup;
-    char* m_VideoTexture;                   // the texture in m_VideoMaterial; owned (malloc)
+    std::string m_VideoTexture;             // the texture in m_VideoMaterial
     SwappedMaterial m_VideoMaterial;        // the screen that shows the picture of the story
     int m_ScrollOffset;                     // the news in the first row
     int m_Selected;                         // an index into m_News, -1 for none

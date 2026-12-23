@@ -37,7 +37,8 @@
 #include "Common/Graphics/OpenGL.h"        // the Win3D immediate-mode drawing calls
 #include "Interface/WinFactory.h"
 #include "Interface/Controls/WireControls.h"
-#include "NeuroNet/Chat/ChatInit.h"
+#include "NeuroNet/TextPane.h"
+#include "NeuroNet/TextStyles.h"
 #include "Interface/Controls/NNButtonControl.h"
 #include "Interface/Controls/NNStaticControl.h"
 #include "Interface/Controls/NNTextControl.h"
@@ -2637,23 +2638,10 @@ void CNNInventory::ClearInfoCard()
 
 namespace
 {
-    void AppendStyle(RenderDisplayList& text, unsigned short styleID)
-    {
-        CStyleNode style(styleID);
-        RdlAppendNode(text, style.Clone());
-    }
-
     void AppendBodyIDs(RenderDisplayList& text, unsigned ids)
     {
-        AppendStyle(text, TEXT_STYLE_BODY);
+        RdlAppendStyle(text, TEXT_STYLE_BODY);
         LoadIDsIntoRdl(ids, text);
-    }
-
-    void SetPaneContent(CRichTextWin* pane, RenderDisplayList const& content)
-    {
-        pane->SetScrollOrigin(0, 0);
-        pane->ClearContent();
-        pane->AppendContent(content);
     }
 
     // These classes have three panes: text, labels and values.
@@ -2760,15 +2748,15 @@ void CNNInventory::ShowEquipmentPanes(unsigned archID, RenderDisplayList const& 
     SetPaneContent(m_InfoCardFacts, info);
 
     RenderDisplayList labels;
-    AppendStyle(labels, TEXT_STYLE_CARD_TITLE);
+    RdlAppendStyle(labels, TEXT_STYLE_CARD_TITLE);
     LoadIDsIntoRdl(IDS_INVENTORY_STATS, labels);
     AppendTextMaybeXMLRdl(L"\n", (unsigned)wcslen(L"\n"), labels, false);
-    AppendStyle(labels, TEXT_STYLE_BODY);
+    RdlAppendStyle(labels, TEXT_STYLE_BODY);
     BuildDealerEquipmentStatText(labels, archID, true, false);
     SetPaneContent(m_InfoCardStats, labels);
 
     RenderDisplayList values;
-    AppendStyle(values, TEXT_STYLE_BODY);
+    RdlAppendStyle(values, TEXT_STYLE_BODY);
     AppendTextMaybeXMLRdl(L"\n", (unsigned)wcslen(L"\n"), values, false);
     BuildDealerEquipmentStatText(values, archID, false, true);
     SetPaneContent(m_InfoCardValues, values);
@@ -2843,7 +2831,7 @@ void CNNInventory::ShowInfoCard(unsigned archID, unsigned ids)
         return;
 
     RenderDisplayList card;
-    AppendStyle(card, TEXT_STYLE_BODY);
+    RdlAppendStyle(card, TEXT_STYLE_BODY);
     if (idsFirst != 0)
         LoadIDsIntoRdl((unsigned)idsFirst, card);
     if (idsSecond != 0)

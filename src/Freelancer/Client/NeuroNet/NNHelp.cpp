@@ -4,7 +4,8 @@
 
 #include "NNHelp.h"
 
-#include "NeuroNet/Chat/ChatInit.h"
+#include "NeuroNet/TextPane.h"
+#include "NeuroNet/TextStyles.h"
 #include "NeuroNet/Missions/BestPath.h"
 #include "Core/Player.h"
 #include "NeuroNet/Economy/BaseMarket.h"
@@ -119,19 +120,13 @@ namespace
         AppendScratchB(card);
     }
 
-    void AppendStyle(RenderDisplayList& card, unsigned short styleID)
-    {
-        CStyleNode style(styleID);
-        RdlAppendNode(card, style.Clone());
-    }
-
     // The title and the indent of the first item.
     void AppendSectionTitle(RenderDisplayList& card, unsigned titleIDs)
     {
-        AppendStyle(card, TEXT_STYLE_CARD_TITLE);
+        RdlAppendStyle(card, TEXT_STYLE_CARD_TITLE);
         AppendText(card, LINE_BREAK);
         LoadIDsIntoRdl(titleIDs, card);
-        AppendStyle(card, TEXT_STYLE_BODY);
+        RdlAppendStyle(card, TEXT_STYLE_BODY);
         AppendText(card, ITEM_TAIL);
     }
 
@@ -603,7 +598,7 @@ void NNHelpAppendBaseGoods(RenderDisplayList* card, unsigned baseID, bool commod
     if (base == nullptr)
         return;
 
-    AppendStyle(*card, TEXT_STYLE_BODY);
+    RdlAppendStyle(*card, TEXT_STYLE_BODY);
 
     ClientMarket market;
     ClientMarketFill(&market, base->PriceVariance, base);
@@ -665,7 +660,7 @@ bool CNNHelp::Create(CWin3D* newParent, void* data)
             systemName = system->GetStridName();
 
         RenderDisplayList card;
-        AppendStyle(card, TEXT_STYLE_BODY);
+        RdlAppendStyle(card, TEXT_STYLE_BODY);
 
         if (IsPlayerDocked())
         {
@@ -743,7 +738,7 @@ void CNNHelp::ShowObjectInfo(IObjRW* object)
     unsigned const typeBits = simple->GetType();
     unsigned infoIDs = 0;
     RenderDisplayList card;
-    AppendStyle(card, TEXT_STYLE_BODY);
+    RdlAppendStyle(card, TEXT_STYLE_BODY);
 
     unsigned char const visit = InfoVisitFlags(simple);
     g_NNTextScratchB[0] = L'\0';

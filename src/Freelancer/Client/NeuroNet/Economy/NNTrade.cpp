@@ -19,6 +19,7 @@
 #include "Interface/Controls/NNButtonControl.h"
 #include "NNInventory.h"
 #include "NeuroNet/NNMessaging.h"
+#include "NeuroNet/TextPane.h"
 #include "Interface/Controls/NNStaticControl.h"
 #include "Interface/Controls/NNTextControl.h"
 #include "Space/PlayerBehavior.h"
@@ -1110,10 +1111,7 @@ void CNNTrade::ShowInfoCard(CTradeEquipList* list, bool show)
                                           false);
             m_PlayerCardTitle->SetTextIDs(idsName);
             RenderDisplayList card;
-            {
-                CStyleNode style(TEXT_STYLE_CHAT_SYSTEM);
-                RdlAppendNode(card, style.Clone());
-            }
+            RdlAppendStyle(card, TEXT_STYLE_CHAT_SYSTEM);
             LoadIDsIntoRdl((unsigned)idsInfo, card);
             m_PlayerCardInfo->ClearContent();
             m_PlayerCardInfo->AppendContent(card);
@@ -1139,10 +1137,7 @@ void CNNTrade::ShowInfoCard(CTradeEquipList* list, bool show)
             m_TargetCardModel->LoadMesh(mesh.Value, material.Value, false, false);
             m_TargetCardTitle->SetTextIDs(idsName);
             RenderDisplayList card;
-            {
-                CStyleNode style(TEXT_STYLE_CHAT_SYSTEM);
-                RdlAppendNode(card, style.Clone());
-            }
+            RdlAppendStyle(card, TEXT_STYLE_CHAT_SYSTEM);
             LoadIDsIntoRdl((unsigned)idsInfo, card);
             m_TargetCardInfo->ClearContent();
             m_TargetCardInfo->AppendContent(card);

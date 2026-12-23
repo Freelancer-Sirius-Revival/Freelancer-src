@@ -17,7 +17,8 @@
 #include "Interface/Win3DRenderables.h"
 #include "Interface/WinFactory.h"
 #include "Interface/Controls/WireControls.h"
-#include "NeuroNet/Chat/ChatInit.h"        // ChatTextStyle
+#include "NeuroNet/TextPane.h"
+#include "NeuroNet/TextStyles.h"
 #include "Interface/Controls/NNButtonControl.h"
 #include "Resources/StringIDs.h"
 
@@ -94,10 +95,7 @@ bool CNNPrompt::Create(CWin3D* newParent, void* data)
         m_PromptEdit->SetFixedStyle(true);
         m_PromptEdit->SetIMEEnabled(false);
 
-        {
-            CStyleNode const style(TEXT_STYLE_BODY);
-            RdlAppendClone(m_PromptEdit->GetFixedStyle(), style);
-        }
+        RdlAppendStyle(m_PromptEdit->GetFixedStyle(), TEXT_STYLE_BODY);
 
         RdlClear(m_PromptEdit->GetPrefix());
 
@@ -273,8 +271,7 @@ void CNNPrompt::SetPromptIDs(unsigned ids, unsigned short styleID)
         return;
 
     RenderDisplayList text;
-    CStyleNode style(styleID);
-    RdlAppendNode(text, style.Clone());
+    RdlAppendStyle(text, styleID);
 
     if (LoadIDsIntoRdl(ids, text))
     {

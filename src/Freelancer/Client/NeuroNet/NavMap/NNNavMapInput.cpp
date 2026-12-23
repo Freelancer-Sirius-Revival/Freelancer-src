@@ -21,6 +21,7 @@
 #include "Common/MiscUtil.h"
 #include "NeuroNet/NNModal.h"
 #include "NeuroNet/Missions/NNStoryStar.h"
+#include "NeuroNet/TextPane.h"
 #include "Interface/Controls/TextScratch.h"
 #include "Interface/Controls/NNToolTipControl.h"
 #include "Space/PlayerBehavior.h"
@@ -879,10 +880,7 @@ void CNNNavMap::ShowInfoCard(int idsName, int idsInfo, unsigned char visit, unsi
         return;
 
     RenderDisplayList card;
-    {
-        CStyleNode style(TEXT_STYLE_CARD_TITLE);
-        RdlAppendNode(card, style.Clone());
-    }
+    RdlAppendStyle(card, TEXT_STYLE_CARD_TITLE);
     if (idsName != 0)
     {
         GetIDsStringWWithRawFallback((unsigned)idsName, g_NNTextScratchB,
@@ -892,10 +890,7 @@ void CNNNavMap::ShowInfoCard(int idsName, int idsInfo, unsigned char visit, unsi
         AppendTextMaybeXMLRdl(g_NNTextScratchB, (unsigned)wcslen(g_NNTextScratchB),
                               card, false);
     }
-    {
-        CStyleNode style(TEXT_STYLE_BODY);
-        RdlAppendNode(card, style.Clone());
-    }
+    RdlAppendStyle(card, TEXT_STYLE_BODY);
     g_NNTextScratchB[0] = 0;
 
     if (idsInfo != 0)
@@ -931,9 +926,7 @@ void CNNNavMap::ShowInfoCard(int idsName, int idsInfo, unsigned char visit, unsi
     m_InfoCard->ShowAndActivate();
     m_CloseInfocardButton->ShowAndActivate();
     m_CloseInfocardText->ShowAndActivate();
-    m_InfoCard->ClearContent();
-    m_InfoCard->AppendContent(card);
-    m_InfoCard->SetScrollOrigin(0, 0);
+    SetPaneContent(m_InfoCard, card);
     m_FilterModeBeforeInfoCard = g_NavMapFilterMode;
     SetFilterMode(NAV_MAP_FILTER_INFO_CARD);
     for (int index = 0; index < FACTION_LABELS; ++index)
@@ -957,17 +950,7 @@ void CNNNavMap::AskAbortMission()
                                  g_NNTextScratchA, g_NNTextScratchCapacity);
     wcsncat_s(g_NNTextScratchB, g_NNTextScratchA, _TRUNCATE);
     m_InfoText->Flags |= WIN3D_VISIBLE;
-
-    RenderDisplayList text;
-    {
-        CStyleNode style(TEXT_STYLE_BODY);
-        RdlAppendNode(text, style.Clone());
-    }
-    AppendTextMaybeXMLRdl(g_NNTextScratchB, (unsigned)wcslen(g_NNTextScratchB),
-                          text, false);
-    m_InfoText->ClearContent();
-    m_InfoText->AppendContent(text);
-    m_InfoText->SetScrollOrigin(0, 0);
+    SetPaneText(m_InfoText, g_NNTextScratchB);
 
     m_AbortYesButton->Show();
     m_AbortYesText->Show();
@@ -984,16 +967,7 @@ void CNNNavMap::ConfirmAbortMission()
     m_AbortNoText->Hide();
     g_NNTextScratchB[0] = 0;
 
-    RenderDisplayList text;
-    {
-        CStyleNode style(TEXT_STYLE_BODY);
-        RdlAppendNode(text, style.Clone());
-    }
-    AppendTextMaybeXMLRdl(g_NNTextScratchB, (unsigned)wcslen(g_NNTextScratchB),
-                          text, false);
-    m_InfoText->ClearContent();
-    m_InfoText->AppendContent(text);
-    m_InfoText->SetScrollOrigin(0, 0);
+    SetPaneText(m_InfoText, g_NNTextScratchB);
     m_InfoText->Flags &= ~WIN3D_VISIBLE;
     for (int row = 0; row < OBJECTIVE_ROWS; ++row)
         m_ObjectiveText[row]->SetText(g_NNTextScratchB);

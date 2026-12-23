@@ -176,6 +176,8 @@
     <ClInclude Include="Client\Network\IntroConnect.h" />
     <ClInclude Include="Client\NeuroNet\Economy\NNRepair.h" />
     <ClInclude Include="Client\NeuroNet\Missions\NNStoryStar.h" />
+    <ClInclude Include="Client\NeuroNet\TextPane.h" />
+    <ClInclude Include="Client\NeuroNet\TextStyles.h" />
     <ClInclude Include="Client\NeuroNet\Economy\NNShipTrader.h" />
     <ClInclude Include="Client\NeuroNet\Economy\NNTrade.h" />
     <ClInclude Include="Client\Interface\Controls\CargoBarControl.h" />
@@ -508,6 +510,7 @@
     <ClCompile Include="Client\Core\PerfOptions.cpp" />
     <ClCompile Include="Client\NeuroNet\Economy\NNRepair.cpp" />
     <ClCompile Include="Client\NeuroNet\Missions\NNStoryStar.cpp" />
+    <ClCompile Include="Client\NeuroNet\TextPane.cpp" />
     <ClCompile Include="Client\NeuroNet\Economy\NNShipTrader.cpp" />
     <ClCompile Include="Client\NeuroNet\Economy\NNTrade.cpp" />
     <ClCompile Include="Client\Interface\Controls\CargoBarControl.cpp" />
