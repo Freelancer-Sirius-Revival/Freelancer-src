@@ -305,5 +305,12 @@ plugins/afk/Afk.cpp
   - Bug fix: /back removed the first away player from the list instead of the caller.
 plugins/sound_manager/SoundManager.cpp
   - The login record's name follows the decomp's.
+plugins/stats/Stats.cpp, Stats.h
+  - Ship and system names through the decomp's Archetype and Universe; the reading of shiparch.ini, the
+    list of ship names and the second loading of the string DLLs removed.
+  - The hook functions take their arguments as references, as FLHook passes them.
+  - Bug fix: ship and system names were written in the ANSI code page, and a name with other than ASCII
+    letters stopped the export. They are UTF-8, as the player names were.
+  - Bug fix: the rank or system of a player without one read the value of an error.
 plugins/condata/Condata.cpp, plugins/misc_commands/MiscCommands.cpp (not compiled yet)
   - The callers of GetInspect and LightFuse follow the changed helpers.
