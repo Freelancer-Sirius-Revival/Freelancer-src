@@ -124,6 +124,7 @@ source/Hooks/ServerHooks.cpp (see Source)
     a command line the server knows (DecompServerApi::IsChatCommand) counts as found, so
     suppressInvalidCommands does not drop the server's own commands.
   - Bug fix: an empty chat line read buffer[0] of an empty string.
+  - Bug fix: the chat line "/" read a character behind the end of the string.
   - OnConnect kicks a refused client through ForceClientLogout.
 source/Hooks/ServerCalls.cpp (see Source)
   - One table (ClientCalls) of the 26 calls with a hook; each row has the steps of the fork's wrapper

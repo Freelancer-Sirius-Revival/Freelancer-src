@@ -128,7 +128,8 @@ namespace IServerImplHook
 					return false;
 				}
 
-				if (buffer.length() == 2 || buffer[2] == ' ')
+				// Decomp port: the line "/" has no third character.
+				if (buffer.length() == 2 || (buffer.length() > 2 && buffer[2] == ' '))
 				{
 					if (buffer[1] == 'g')
 					{
