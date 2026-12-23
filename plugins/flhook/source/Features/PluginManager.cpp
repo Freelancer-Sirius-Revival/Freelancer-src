@@ -241,6 +241,15 @@ void PluginManager::load(const std::wstring& fileName, CCmds* adminInterface, bo
 	adminInterface->Print(std::format("Plugin {} loaded ({})", plugin->shortName, wstos(plugin->dllName)));
 }
 
+// Decomp port: whether the list `plugins` of FLHook.json names the DLL, with or without ".dll".
+static bool IsInPluginList(const std::wstring& dllName)
+{
+	const auto fileTitle = [](const std::wstring& name) { return ToLower(std::filesystem::path(name).stem().wstring()); };
+	return std::ranges::any_of(
+	    FLHookConfig::c()->plugins.plugins, [&](const std::string& name) { return fileTitle(stows(name)) == fileTitle(dllName); });
+}
+
+// At the start of FLHook the list `plugins` of FLHook.json names the plugins that are left out.
 void PluginManager::loadAll(bool startup, CCmds* adminInterface)
 {
 	WIN32_FIND_DATAW findData;
@@ -250,6 +259,9 @@ void PluginManager::loadAll(bool startup, CCmds* adminInterface)
 	{
 		if (findPluginsHandle == INVALID_HANDLE_VALUE)
 			break;
+
+		if (startup && IsInPluginList(findData.cFileName))
+			continue;
 
 		load(findData.cFileName, adminInterface, startup);
 
