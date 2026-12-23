@@ -323,8 +323,7 @@ bool CNNMissionMessage::Create(CWin3D*, void* data)
     SetOffset(0.0f, 0.076f, -1.288f);
     SetPosition(&Placement.translation);
 
-    NNMainButtonOnModalOpen();
-    CNavBar::CloseBarService(true);
+    NNCloseOpenPanels();
 
     return CWin3D::Create(m_Parent, data);
 }

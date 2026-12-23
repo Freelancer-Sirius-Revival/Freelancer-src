@@ -59,6 +59,12 @@ void NNMainButtonOnModalOpen()
     g_NNMainButton->ClosePanel();
 }
 
+void NNCloseOpenPanels()
+{
+    NNMainButtonOnModalOpen();
+    CNavBar::CloseBarService(true);
+}
+
 // Retail: 0x0045a780
 void NNMainButtonSetPanelOrigin(int panelID, Vector const* origin)
 {

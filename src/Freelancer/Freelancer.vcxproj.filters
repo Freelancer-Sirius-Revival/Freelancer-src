@@ -663,6 +663,9 @@
     <ClCompile Include="Client\NeuroNet\TextPane.cpp">
       <Filter>NeuroNet</Filter>
     </ClCompile>
+    <ClCompile Include="Client\NeuroNet\Missions\FmtStrText.cpp">
+      <Filter>NeuroNet\Missions</Filter>
+    </ClCompile>
     <ClCompile Include="Client\NeuroNet\Missions\NNStoryStar.cpp">
       <Filter>NeuroNet\Missions</Filter>
     </ClCompile>
@@ -1192,6 +1195,9 @@
     </ClInclude>
     <ClInclude Include="Client\NeuroNet\TextStyles.h">
       <Filter>NeuroNet</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\NeuroNet\Missions\FmtStrText.h">
+      <Filter>NeuroNet\Missions</Filter>
     </ClInclude>
     <ClInclude Include="Client\NeuroNet\Missions\NNStoryStar.h">
       <Filter>NeuroNet\Missions</Filter>

@@ -175,6 +175,7 @@
     <ClInclude Include="Client\Interface\Win3DRenderables.h" />
     <ClInclude Include="Client\Network\IntroConnect.h" />
     <ClInclude Include="Client\NeuroNet\Economy\NNRepair.h" />
+    <ClInclude Include="Client\NeuroNet\Missions\FmtStrText.h" />
     <ClInclude Include="Client\NeuroNet\Missions\NNStoryStar.h" />
     <ClInclude Include="Client\NeuroNet\TextPane.h" />
     <ClInclude Include="Client\NeuroNet\TextStyles.h" />
@@ -509,6 +510,7 @@
     <ClCompile Include="Client\NeuroNet\Chat\ChatControl.cpp" />
     <ClCompile Include="Client\Core\PerfOptions.cpp" />
     <ClCompile Include="Client\NeuroNet\Economy\NNRepair.cpp" />
+    <ClCompile Include="Client\NeuroNet\Missions\FmtStrText.cpp" />
     <ClCompile Include="Client\NeuroNet\Missions\NNStoryStar.cpp" />
     <ClCompile Include="Client\NeuroNet\TextPane.cpp" />
     <ClCompile Include="Client\NeuroNet\Economy\NNShipTrader.cpp" />
