@@ -8,7 +8,7 @@
  *
  * @paragraph cmds Player Commands
  * All commands are prefixed with '/' unless explicitly specified.
- * - kills {client} - Shows the pvp kills for a player if a client id is specified, or if not, the player who typed it.
+ * - kills {name} - Shows the pvp kills for a player if a name is specified, or if not, the player who typed it.
  *
  * @paragraph adminCmds Admin Commands
  * There are no admin commands in this plugin.
@@ -24,8 +24,10 @@
  */
 
 #include "KillTracker.h"
+#include "Common/EqObjArchetype.h"
 
-IMPORT uint g_DmgTo;
+extern DLL uint g_DmgTo;
+extern DLL uint g_DmgToSpaceId;
 
 namespace Plugins::KillTracker
 {
@@ -36,17 +38,24 @@ namespace Plugins::KillTracker
 	 */
 	void PrintNPCKills(uint client, std::wstring& charFile, int& numKills)
 	{
-		for (const auto lines = Hk::Player::ReadCharFile(charFile); auto& str : lines.value())
+		const auto lines = Hk::Player::ReadCharFile(charFile);
+		if (lines.has_error())
+		{
+			PrintUserCmdText(client, Hk::Err::ErrGetText(lines.error()));
+			return;
+		}
+
+		for (const auto& str : lines.value())
 		{
 			if (std::wstring lineName = Trim(GetParam(str, '=', 0)); lineName == L"ship_type_killed")
 			{
 				uint shipArchId = ToUInt(GetParam(str, '=', 1));
 				int count = ToInt(GetParam(str, ',', 1).c_str());
 				numKills += count;
-				const Archetype::Ship* ship = Archetype::GetShip(shipArchId);
+				const Archetype::CShipArchetype* ship = Archetype::GetShip(shipArchId);
 				if (!ship)
 					continue;
-				PrintUserCmdText(client, std::format(L"NPC kills:  {} {}", Hk::Message::GetWStringFromIdS(ship->iIdsName), count));
+				PrintUserCmdText(client, std::format(L"NPC kills:  {} {}", Hk::Message::GetWStringFromIdS(ship->IDsName), count));
 			}
 		}
 		PrintUserCmdText(client, std::format(L"Total kills: {}", numKills));
@@ -75,23 +84,34 @@ namespace Plugins::KillTracker
 			clientId = client;
 		}
 
-		int numKills = Hk::Player::GetPvpKills(client).value();
+		// Decomp port: the values of the named player (the original showed the caller's own).
+		const auto pvpKills = Hk::Player::GetPvpKills(clientId);
+		const auto rank = Hk::Player::GetRank(clientId);
+		if (pvpKills.has_error() || rank.has_error())
+		{
+			PrintUserCmdText(client, Hk::Err::ErrGetText(pvpKills.has_error() ? pvpKills.error() : rank.error()));
+			return;
+		}
+
+		int numKills = pvpKills.value();
 		PrintUserCmdText(client, std::format(L"PvP kills: {}", numKills));
 		if (global->config->enableNPCKillOutput)
 		{
-			std::wstring printCharname = Hk::Client::GetCharacterNameByID(clientId).value();
-			PrintNPCKills(client, printCharname, numKills);
+			if (const auto charName = Hk::Client::GetCharacterNameByID(clientId); charName.has_value())
+			{
+				std::wstring printCharname = charName.value();
+				PrintNPCKills(client, printCharname, numKills);
+			}
 		}
-		int rank = Hk::Player::GetRank(client).value();
-		PrintUserCmdText(client, std::format(L"Level: {}", rank));
+		PrintUserCmdText(client, std::format(L"Level: {}", rank.value()));
 	}
 
 	/** @ingroup KillTracker
 	 * @brief Keeps track of the kills of the player during their current session
 	 */
-	void TrackKillStreaks(ClientId& clientVictim, ClientId& clientKiller = NULL)
+	void TrackKillStreaks(ClientId clientVictim, ClientId clientKiller = 0)
 	{
-		if (clientKiller != NULL)
+		if (clientKiller)
 		{
 			if (auto killerKillStreak = global->killStreaks.find(clientKiller); killerKillStreak != global->killStreaks.end())
 			{
@@ -112,65 +132,108 @@ namespace Plugins::KillTracker
 	/** @ingroup KillTracker
 	 * @brief Hook on ShipDestroyed. Increments the number of kills of a player if there is one.
 	 */
-	void ShipDestroyed(DamageList** _dmg, const DWORD** ecx, const uint& kill)
+	// Decomp port: the hook gives the ship's id and an empty damage list when no damage destroys the ship.
+	void ShipDestroyed(const DamageList*& dmg, const ShipId& ship, const uint& kill)
 	{
-		if (kill == 1)
+		if (kill != 1)
+			return;
+
+		const auto victimId = Hk::Client::GetClientIdByShip(ship);
+		if (victimId.has_error())
+			return;
+
+		const ClientId client = victimId.value();
+		const auto killerId =
+		    Hk::Client::GetClientIdByShip(dmg->GetCause() == DamageCause::UNKNOWN ? ClientInfo[client].dmgLast.GetInflictorID() : dmg->GetInflictorID());
+
+		if (killerId.has_error())
 		{
-			const CShip* cShip = Hk::Player::CShipFromShipDestroyed(ecx);
-
-			if (ClientId client = cShip->GetOwnerPlayer())
-			{
-				const DamageList* dmg = *_dmg;
-				const auto killerId = Hk::Client::GetClientIdByShip(
-				    dmg->get_cause() == DamageCause::Unknown ? ClientInfo[client].dmgLast.get_inflictor_id() : dmg->get_inflictor_id());
-				const auto victimId = Hk::Client::GetClientIdByShip(cShip->get_id());
-
-				if (killerId.has_value() && victimId.has_value() && killerId.value() != client)
-				{
-					Hk::Player::IncrementPvpKills(killerId.value());
-					TrackKillStreaks(*victimId, *killerId);
-				}
-				else if (victimId.has_value() && killerId.value() != client)
-				{
-					TrackKillStreaks(*victimId);
-				}
-			}
+			TrackKillStreaks(client);
 		}
+		else if (killerId.value() != client)
+		{
+			Hk::Player::IncrementPvpKills(killerId.value());
+			TrackKillStreaks(client, killerId.value());
+		}
+	}
+
+	/** @ingroup KillTracker
+	 * @brief Hook before a damage entry. Keeps the hull the ship has now, so that a repair counts too.
+	 */
+	void AddDamageEntryBefore([[maybe_unused]] DamageList*& damageList, const ushort& subObjId, [[maybe_unused]] const float& newHitPoints,
+	    [[maybe_unused]] const DamageEntry::SubObjFate& fate)
+	{
+		if (!global->config->enableDamageTracking || !g_DmgTo || g_DmgTo > MaxClientId || subObjId != 1)
+			return;
+
+		float maxHitPoints = 0.0f;
+		pub::SpaceObj::GetHealth(g_DmgToSpaceId, global->lastPlayerHealth[g_DmgTo], maxHitPoints);
 	}
 
 	/** @ingroup KillTracker
 	 * @brief Hook on damage entry
 	 */
 	void AddDamageEntry(
-	    const DamageList** damageList, const ushort& subObjId, const float& newHitPoints, [[maybe_unused]] const enum DamageEntry::SubObjFate& fate)
+	    DamageList*& damageList, const ushort& subObjId, const float& newHitPoints, [[maybe_unused]] const DamageEntry::SubObjFate& fate)
 	{
-		if (global->config->enableDamageTracking && g_DmgTo && subObjId == 1)
-		{
-			if (const auto& inflictor = (*damageList)->inflictorPlayerId; inflictor && g_DmgTo && inflictor != g_DmgTo)
-			{
-				float hpLost = global->lastPlayerHealth[g_DmgTo] - newHitPoints;
-				global->damageArray[inflictor][g_DmgTo] += hpLost;
-			}
-			global->lastPlayerHealth[g_DmgTo] = newHitPoints;
-		}
+		if (!global->config->enableDamageTracking || !g_DmgTo || g_DmgTo > MaxClientId || subObjId != 1)
+			return;
+
+		if (const uint inflictor = damageList->GetInflictorOwnerPlayer(); inflictor && inflictor <= MaxClientId && inflictor != g_DmgTo)
+			global->damageArray[inflictor][g_DmgTo] += std::max(global->lastPlayerHealth[g_DmgTo] - newHitPoints, 0.0f);
 	}
 
 	/** @ingroup KillTracker
 	 * @brief Clears the damage taken for a given ClientId
 	 */
-	void clearDamageTaken(ClientId& victim)
+	// Decomp port: the rows of damageArray are the players who did the damage (the original cleared the other direction).
+	void clearDamageTaken(ClientId victim)
 	{
-		for (auto& damageEntry : global->damageArray[victim])
-			damageEntry = 0.0f;
+		for (auto& damageDone : global->damageArray)
+			damageDone[victim] = 0.0f;
 	}
 
 	/** @ingroup KillTracker
 	 * @brief Clears the damage done for a given ClientId
 	 */
-	void clearDamageDone(ClientId& inflictor)
+	void clearDamageDone(ClientId inflictor)
 	{
-		for (int i = 1; i < MaxClientId + 1; i++)
-			global->damageArray[i][inflictor] = 0.0f;
+		global->damageArray[inflictor].fill(0.0f);
+	}
+
+	/** @ingroup KillTracker
+	 * @brief Broadcasts who did most of the hull damage that the victim took from other players
+	 */
+	void SendDamageMessage(SystemId system, ClientId clientVictim, const std::wstring& victimName)
+	{
+		uint greatestInflictorId = 0;
+		float greatestDamageDealt = 0.0f;
+		float totalDamageTaken = 0.0f;
+		for (uint inflictorIndex = 1; inflictorIndex < global->damageArray.size(); inflictorIndex++)
+		{
+			float damageDealt = global->damageArray[inflictorIndex][clientVictim];
+			totalDamageTaken += damageDealt;
+			if (damageDealt > greatestDamageDealt)
+			{
+				greatestDamageDealt = damageDealt;
+				greatestInflictorId = inflictorIndex;
+			}
+		}
+		clearDamageTaken(clientVictim);
+		if (totalDamageTaken == 0.0f || greatestInflictorId == 0)
+			return;
+
+		const auto inflictorName = Hk::Client::GetCharacterNameByID(greatestInflictorId);
+		if (inflictorName.has_error())
+			return;
+
+		std::wstring greatestInflictorName = inflictorName.value();
+		auto damage = static_cast<uint>(ceil((greatestDamageDealt / totalDamageTaken) * 100));
+		std::wstring greatestDamageMessage =
+		    std::vformat(global->config->deathDamageTemplate, std::make_wformat_args(victimName, greatestInflictorName, damage));
+
+		greatestDamageMessage = Hk::Message::FormatMsg(MessageColor::Orange, MessageFormat::Normal, greatestDamageMessage);
+		Hk::Message::FMsgS(system, greatestDamageMessage);
 	}
 
 	/** @ingroup KillTracker
@@ -178,46 +241,27 @@ namespace Plugins::KillTracker
 	 */
 	void SendDeathMessage([[maybe_unused]] const std::wstring& message, const SystemId& system, ClientId& clientVictim, ClientId& clientKiller)
 	{
-		if (global->config->enableDamageTracking && clientVictim && clientKiller)
-		{
-			uint greatestInflictorId = 0;
-			float greatestDamageDealt = 0.0f;
-			float totalDamageTaken = 0.0f;
-			for (uint inflictorIndex = 1; inflictorIndex < global->damageArray[0].size(); inflictorIndex++)
-			{
-				float damageDealt = global->damageArray[inflictorIndex][clientVictim];
-				totalDamageTaken += damageDealt;
-				if (damageDealt > greatestDamageDealt)
-				{
-					greatestDamageDealt = damageDealt;
-					greatestInflictorId = inflictorIndex;
-				}
-			}
-			clearDamageTaken(clientVictim);
-			if (totalDamageTaken == 0.0f || greatestInflictorId == 0)
-				return;
-			std::wstring victimName = Hk::Client::GetCharacterNameByID(clientVictim).value();
-			std::wstring greatestInflictorName = Hk::Client::GetCharacterNameByID(greatestInflictorId).value();
-			auto damage = static_cast<uint>(ceil((greatestDamageDealt / totalDamageTaken) * 100));
-			std::wstring greatestDamageMessage =
-			    std::vformat(global->config->deathDamageTemplate, std::make_wformat_args(victimName, greatestInflictorName, damage));
+		if (!clientVictim || !clientKiller)
+			return;
 
-			greatestDamageMessage = Hk::Message::FormatMsg(MessageColor::Orange, MessageFormat::Normal, greatestDamageMessage);
-			Hk::Message::FMsgS(system, greatestDamageMessage);
-		}
+		const auto killer = Hk::Client::GetCharacterNameByID(clientKiller);
+		const auto victim = Hk::Client::GetCharacterNameByID(clientVictim);
+		if (killer.has_error() || victim.has_error())
+			return;
+		std::wstring killerName = killer.value();
+		std::wstring victimName = victim.value();
+
+		if (global->config->enableDamageTracking)
+			SendDamageMessage(system, clientVictim, victimName);
+
+		// Decomp port: a player who destroys his own ship has no new kill.
+		if (clientVictim == clientKiller)
+			return;
 
 		// Messages relating to kill streaks
-		if (!global->killStreakTemplates.empty() && clientVictim && clientKiller)
+		if (const auto killStreak = global->killStreaks.find(clientKiller); killStreak != global->killStreaks.end())
 		{
-			std::wstring killerName = Hk::Client::GetCharacterNameByID(clientKiller).value();
-			std::wstring victimName = Hk::Client::GetCharacterNameByID(clientVictim).value();
-			uint numKills;
-
-			if (global->killStreaks.contains(clientKiller))
-			{
-				numKills = global->killStreaks[clientKiller];
-			}
-
+			uint numKills = killStreak->second;
 			const auto templateMessage = global->killStreakTemplates.find(numKills);
 			if (templateMessage != global->killStreakTemplates.end())
 			{
@@ -228,11 +272,9 @@ namespace Plugins::KillTracker
 		}
 
 		// Messages relating to milestones
-		if (!global->milestoneTemplates.empty() && clientKiller)
+		if (const auto serverKills = Hk::Player::GetPvpKills(clientKiller); serverKills.has_value())
 		{
-			std::wstring killerName = Hk::Client::GetCharacterNameByID(clientKiller).value();
-			auto numServerKills = Hk::Player::GetPvpKills(killerName).value();
-
+			int numServerKills = serverKills.value();
 			auto templateMessage = global->milestoneTemplates.find(numServerKills);
 			if (templateMessage != global->milestoneTemplates.end())
 			{
@@ -246,44 +288,32 @@ namespace Plugins::KillTracker
 	/** @ingroup KillTracker
 	 * @brief Disconnect hook. Clears all the info we are tracking
 	 */
-	void Disconnect(ClientId& client, [[maybe_unused]] EFLConnection conn)
+	void Disconnect(ClientId& client, [[maybe_unused]] const EFLConnection& conn)
 	{
 		if (global->config->enableDamageTracking)
 		{
 			clearDamageTaken(client);
 			clearDamageDone(client);
 		}
-		if (!global->killStreakTemplates.empty())
-		{
-			auto clientStreakEntry = global->killStreaks.find(client);
-			if (clientStreakEntry != global->killStreaks.end())
-			{
-				global->killStreaks.erase(clientStreakEntry);
-			}
-		}
+		global->killStreaks.erase(client);
 	}
 
 	/** @ingroup KillTracker
 	 * @brief PlayerLaunch hook. Clears damage tracking
 	 */
-	void PlayerLaunch([[maybe_unused]] ShipId shipId, ClientId& client)
+	void PlayerLaunch([[maybe_unused]] const ShipId& shipId, ClientId& client)
 	{
 		if (global->config->enableDamageTracking)
 		{
 			clearDamageTaken(client);
 			clearDamageDone(client);
-			if (Hk::Client::IsValidClientID(client))
-			{
-				float maxHp = Archetype::GetShip(Hk::Player::GetShipID(client).value())->fHitPoints;
-				global->lastPlayerHealth[client] = maxHp * Players[client].fRelativeHealth;
-			}
 		}
 	}
 
 	/** @ingroup KillTracker
 	 * @brief CharacterSelect hook. Clears damage tracking
 	 */
-	void CharacterSelect([[maybe_unused]] CHARACTER_ID const& cid, ClientId& client)
+	void CharacterSelect([[maybe_unused]] const std::string& charFilename, ClientId& client)
 	{
 		if (global->config->enableDamageTracking)
 		{
@@ -305,6 +335,9 @@ namespace Plugins::KillTracker
 		global->config = std::make_unique<Config>(config);
 		for (auto& subArray : global->damageArray)
 			subArray.fill(0.0f);
+		// Decomp port: rehash loads the settings again; a removed message must not stay.
+		global->killStreakTemplates.clear();
+		global->milestoneTemplates.clear();
 		for (auto const& killStreakTemplate : global->config->killStreakTemplates)
 		{
 			global->killStreakTemplates[killStreakTemplate.number] = killStreakTemplate.message;
@@ -335,6 +368,7 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 	pi->versionMinor(PluginMinorVersion::VERSION_00);
 	pi->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
 	pi->emplaceHook(HookedCall::IEngine__ShipDestroyed, &ShipDestroyed);
+	pi->emplaceHook(HookedCall::IEngine__AddDamageEntry, &AddDamageEntryBefore);
 	pi->emplaceHook(HookedCall::IEngine__AddDamageEntry, &AddDamageEntry, HookStep::After);
 	pi->emplaceHook(HookedCall::IEngine__SendDeathMessage, &SendDeathMessage);
 	pi->emplaceHook(HookedCall::IServerImpl__DisConnect, &Disconnect);

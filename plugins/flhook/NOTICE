@@ -349,5 +349,41 @@ plugins/mark/Mark.cpp, Mark.h, Functions.cpp, Timers.cpp, UserCommands.cpp
   - Bug fix: /groupmark and /groupunmark without a target, and /mark of an object that is gone, read the
     value of an error. /groupmark left out the members when the caller's own ship was marked, not the
     member whose ship it is.
+include/Tools/Utils.hpp (for the amounts of bountyhunt and betting)
+  - Bug fix: MultiplyUIntBySuffix read the last character of an empty text, and an amount above 32 bits
+    became another amount. They give 0 and the largest value.
+plugins/kill_tracker/KillTracker.cpp
+  - ShipDestroyed takes the damage list and the ship's id of the changed hook.
+  - The hull before a hit is the ship's hull at that moment (new hook before AddDamageEntry), not the
+    value of the last hit or of the launch.
+  - Bug fix: /kills with a name showed the kills and the rank of the caller.
+  - Bug fix: a kill by an NPC read the value of an error and did not end the kill streak.
+  - Bug fix: a death cleared the damage the victim had done instead of the damage it had taken.
+  - Bug fix: without damage by players the messages for kill streaks and milestones were left out.
+  - Bug fix: a player who destroyed his own ship got the message of his last kill again.
+  - Bug fix: rehash kept messages that are no longer in the settings.
+plugins/bountyhunt/BountyHunt.cpp, BountyHunt.h
+  - Bug fix: the payment of one bounty removed others from the list, whose credits were lost.
+  - Bug fix: a killer, or the initiators when the victim left, got only the first bounty on the victim.
+  - Bug fix: a failed payment stopped the other payments. Now the credits go to the initiator, or the
+    console names the character and the amount.
+  - Bug fix: the bounties were lost with the end of the server; the initiators get their credits back.
+  - Bug fix: a player who is not online read the value of an error.
+  - Bug fix: "You already have a bounty" compared client ids, which another player can have later.
+  - Bug fix: the list of bounties showed a wrong number of minutes.
+plugins/betting/Betting.cpp, Betting.h
+  - A duel and a contestant keep the names of the characters.
+  - The plugin may not be unloaded, since the pots are only in memory. When the server ends, the
+    contestants who are left share the pot.
+  - Bug fix: the winner of a duel got the whole amount when the loser had less. He gets what the loser
+    pays.
+  - Bug fix: the pot of a Free-For-All that nobody else had entered was lost. The creator gets it back.
+  - Bug fix: /ffa charged a player who was alone in the system.
+  - Bug fix: a player who left kept his place in a Free-For-All for the next player with his client id;
+    another character ends the bets too.
+  - Bug fix: only the first Free-For-All of a player was handled when he lost.
+  - Bug fix: a pot above 32 bits took the winner's credits. A full pot takes no more players.
+  - Bug fix: /acceptduel and /acceptffa in a base, and players in the character menu, read the value of
+    an error.
 plugins/condata/Condata.cpp, plugins/misc_commands/MiscCommands.cpp (not compiled yet)
   - The callers of GetInspect and LightFuse follow the changed helpers.

@@ -10,7 +10,6 @@ namespace Plugins::BountyHunt
 	struct BountyHunt
 	{
 		uint targetId;
-		uint initiatorId;
 		std::wstring target;
 		std::wstring initiator;
 		int cash;

@@ -33,62 +33,104 @@ namespace Plugins::Betting
 	const std::unique_ptr<Global> global = std::make_unique<Global>();
 
 	/** @ingroup Betting
+	 * @brief Pays credits to a character, who may be offline. A failure goes to the console and the log.
+	 */
+	bool Pay(const std::wstring& character, uint amount)
+	{
+		const auto payment = Hk::Player::AddCash(character, amount);
+		if (payment.has_error())
+		{
+			Console::ConWarn(std::format("betting: {} did not get {} credits: {}", wstos(character), amount, wstos(Hk::Err::ErrGetText(payment.error()))));
+			return false;
+		}
+		return true;
+	}
+
+	/** @ingroup Betting
+	 * @brief Moves credits from one character to another, at most what the payer has. Returns the credits moved.
+	 */
+	uint TransferCash(const std::wstring& payer, const std::wstring& receiver, uint amount)
+	{
+		const auto cash = Hk::Player::GetCash(payer);
+		if (cash.has_error())
+		{
+			Console::ConWarn(std::format("betting: {} did not pay {} credits: {}", wstos(payer), amount, wstos(Hk::Err::ErrGetText(cash.error()))));
+			return 0;
+		}
+
+		amount = std::min(amount, cash.value());
+		if (const auto removal = Hk::Player::RemoveCash(payer, amount); removal.has_error())
+		{
+			Console::ConWarn(std::format("betting: {} did not pay {} credits: {}", wstos(payer), amount, wstos(Hk::Err::ErrGetText(removal.error()))));
+			return 0;
+		}
+
+		if (!Pay(receiver, amount))
+		{
+			Pay(payer, amount);
+			return 0;
+		}
+		return amount;
+	}
+
+	/** @ingroup Betting
+	 * @brief Ends a FreeForAll when at most one contestant is left. Returns true when it is over.
+	 */
+	bool finishFFA(SystemId system, const FreeForAll& freeForAll)
+	{
+		std::pair<uint, std::wstring> loser;
+		std::vector<std::pair<uint, std::wstring>> remaining;
+		for (const auto& [id, contestant] : freeForAll.contestants)
+		{
+			if (!contestant.accepted)
+				continue;
+			if (contestant.loser)
+				loser = {id, contestant.name};
+			else
+				remaining.emplace_back(id, contestant.name);
+		}
+
+		if (remaining.size() > 1)
+			return false;
+
+		if (remaining.size() == 1)
+		{
+			// Announce and pay winner
+			const auto& [winnerId, winner] = remaining.front();
+			if (Pay(winner, freeForAll.pot))
+				PrintLocalUserCmdText(winnerId, winner + L" has won the FFA and receives " + std::to_wstring(freeForAll.pot) + L" credits.", 100000);
+			return true;
+		}
+
+		PlayerData* playerData = nullptr;
+		while ((playerData = Players.TraverseActive(playerData)))
+		{
+			const ClientId localClient = playerData->ClientID;
+			if (const auto localSystem = Hk::Player::GetSystem(localClient); localSystem.has_value() && localSystem.value() == system)
+				PrintUserCmdText(localClient, L"No one has won the FFA.");
+		}
+
+		// Decomp port: only the creator had entered. He gets his credits back.
+		if (Pay(loser.second, freeForAll.pot))
+			PrintUserCmdText(loser.first, std::to_wstring(freeForAll.pot) + L" credits have been returned to your Neural Net account.");
+		return true;
+	}
+
+	/** @ingroup Betting
 	 * @brief If the player who died is in an FreeForAll, mark them as a loser. Also handles payouts to winner.
 	 */
 	void processFFA(ClientId client)
 	{
-		for (const auto& [system, freeForAll] : global->freeForAlls)
-		{
-			if (global->freeForAlls[system].contestants[client].accepted && !global->freeForAlls[system].contestants[client].loser)
-			{
-				if (global->freeForAlls[system].contestants.contains(client))
-				{
-					global->freeForAlls[system].contestants[client].loser = true;
-					PrintLocalUserCmdText(client,
-					    std::wstring(reinterpret_cast<const wchar_t*>(Players.GetActiveCharacterName(client))) + L" has been knocked out the FFA.",
-					    100000);
-				}
+		std::erase_if(global->freeForAlls, [client](auto& entry) {
+			auto& [system, freeForAll] = entry;
+			const auto contestant = freeForAll.contestants.find(client);
+			if (contestant == freeForAll.contestants.end() || !contestant->second.accepted || contestant->second.loser)
+				return false;
 
-				// Is the FreeForAll over?
-				int count = 0;
-				uint contestantId = 0;
-				for (const auto& [id, contestant] : global->freeForAlls[system].contestants)
-				{
-					if (contestant.loser == false && contestant.accepted == true)
-					{
-						count++;
-						contestantId = id;
-					}
-				}
-
-				// Has the FreeForAll been won?
-				if (count <= 1)
-				{
-					if (Hk::Client::IsValidClientID(contestantId))
-					{
-						// Announce and pay winner
-						std::wstring winner = reinterpret_cast<const wchar_t*>(Players.GetActiveCharacterName(contestantId));
-						Hk::Player::AddCash(winner, global->freeForAlls[system].pot);
-						const std::wstring message =
-						    winner + L" has won the FFA and receives " + std::to_wstring(global->freeForAlls[system].pot) + L" credits.";
-						PrintLocalUserCmdText(contestantId, message, 100000);
-					}
-					else
-					{
-						struct PlayerData* playerData = nullptr;
-						while ((playerData = Players.traverse_active(playerData)))
-						{
-							ClientId localClient = playerData->iOnlineId;
-							if (SystemId systemId = Hk::Player::GetSystem(localClient).value(); system == systemId)
-								PrintUserCmdText(localClient, L"No one has won the FFA.");
-						}
-					}
-					// Delete event
-					global->freeForAlls.erase(system);
-					return;
-				}
-			}
-		}
+			contestant->second.loser = true;
+			PrintLocalUserCmdText(client, contestant->second.name + L" has been knocked out the FFA.", 100000);
+			return finishFFA(system, freeForAll);
+		});
 	}
 
 	/** @ingroup Betting
@@ -107,66 +149,69 @@ namespace Plugins::Betting
 		}
 
 		// Check the player can afford it
-		std::wstring characterName = reinterpret_cast<const wchar_t*>(Players.GetActiveCharacterName(client));
+		std::wstring characterName = ToWCharSafe(Players.GetActiveCharacterName(client));
 		const auto cash = Hk::Player::GetCash(client);
 		if (cash.has_error())
 		{
 			PrintUserCmdText(client, Hk::Err::ErrGetText(cash.error()));
 			return;
 		}
-		if (amount > 0 && cash.value() < amount)
+		if (cash.value() < amount)
 		{
 			PrintUserCmdText(client, L"You don't have enough credits to create this FFA.");
 			return;
 		}
 
 		// Get the player's current system and location in the system.
-		SystemId systemId = Hk::Player::GetSystem(client).value();
+		const auto system = Hk::Player::GetSystem(client);
+		if (system.has_error())
+		{
+			PrintUserCmdText(client, Hk::Err::ErrGetText(system.error()));
+			return;
+		}
+		const SystemId systemId = system.value();
 
 		// Look in FreeForAll map, is an ffa happening in this system already?
-		// If system doesn't have an ongoing ffa
-		if (!global->freeForAlls.contains(systemId))
+		if (global->freeForAlls.contains(systemId))
 		{
-			// Get a list of other players in the system
-			// Add them and the player into the ffa map
-			struct PlayerData* playerData = nullptr;
-			while ((playerData = Players.traverse_active(playerData)))
-			{
-				// Get the this player's current system
-				ClientId client2 = playerData->iOnlineId;
-				if (SystemId clientSystemId = Hk::Player::GetSystem(client2).value(); systemId != clientSystemId)
-					continue;
-
-				// Add them to the contestants freeForAlls
-				global->freeForAlls[systemId].contestants[client2].loser = false;
-
-				if (client == client2)
-					global->freeForAlls[systemId].contestants[client2].accepted = true;
-				else
-				{
-					global->freeForAlls[systemId].contestants[client2].accepted = false;
-					PrintUserCmdText(client2,
-					    std::format(
-					        L"{} has started a Free-For-All tournament. Cost to enter is {} credits. Type \"/acceptffa\" to enter.", characterName, amount));
-				}
-			}
-
-			// Are there any other players in this system?
-			if (!global->freeForAlls[systemId].contestants.empty())
-			{
-				PrintUserCmdText(client, L"Challenge issued. Waiting for others to accept.");
-				global->freeForAlls[systemId].entryAmount = amount;
-				global->freeForAlls[systemId].pot = amount;
-				Hk::Player::RemoveCash(characterName, amount);
-			}
-			else
-			{
-				global->freeForAlls.erase(systemId);
-				PrintUserCmdText(client, L"There are no other players in this system.");
-			}
-		}
-		else
 			PrintUserCmdText(client, L"There is an FFA already happening in this system.");
+			return;
+		}
+
+		// Get a list of other players in the system
+		std::vector<uint> others;
+		PlayerData* playerData = nullptr;
+		while ((playerData = Players.TraverseActive(playerData)))
+		{
+			const ClientId client2 = playerData->ClientID;
+			if (const auto system2 = Hk::Player::GetSystem(client2); client2 != client && system2.has_value() && system2.value() == systemId)
+				others.push_back(client2);
+		}
+
+		// Are there any other players in this system?
+		if (others.empty())
+		{
+			PrintUserCmdText(client, L"There are no other players in this system.");
+			return;
+		}
+
+		if (const auto removal = Hk::Player::RemoveCash(client, amount); removal.has_error())
+		{
+			PrintUserCmdText(client, Hk::Err::ErrGetText(removal.error()));
+			return;
+		}
+
+		// Add them and the player into the ffa map
+		FreeForAll& freeForAll = global->freeForAlls[systemId];
+		freeForAll.entryAmount = amount;
+		freeForAll.pot = amount;
+		freeForAll.contestants[client] = {characterName, true, false};
+		for (const ClientId client2 : others)
+		{
+			PrintUserCmdText(client2,
+			    std::format(L"{} has started a Free-For-All tournament. Cost to enter is {} credits. Type \"/acceptffa\" to enter.", characterName, amount));
+		}
+		PrintUserCmdText(client, L"Challenge issued. Waiting for others to accept.");
 	}
 
 	/** @ingroup Betting
@@ -175,56 +220,62 @@ namespace Plugins::Betting
 	void UserCmd_AcceptFFA(ClientId& client, [[maybe_unused]] const std::wstring& param)
 	{
 		// Is player in space?
-		if (uint ship = Hk::Player::GetShip(client).value(); !ship)
+		if (Hk::Player::GetShip(client).has_error())
 		{
 			PrintUserCmdText(client, L"You must be in space to accept this.");
 			return;
 		}
 
 		// Get the player's current system and location in the system.
-		SystemId systemId = Hk::Player::GetSystem(client).value();
-
-		if (!global->freeForAlls.contains(systemId))
+		const auto system = Hk::Player::GetSystem(client);
+		const auto entry = system.has_value() ? global->freeForAlls.find(system.value()) : global->freeForAlls.end();
+		if (entry == global->freeForAlls.end())
 		{
 			PrintUserCmdText(client, L"There isn't an FFA in this system. Use /ffa to create one.");
+			return;
 		}
-		else
+		FreeForAll& freeForAll = entry->second;
+
+		if (const auto contestant = freeForAll.contestants.find(client); contestant != freeForAll.contestants.end() && contestant->second.accepted)
 		{
-			std::wstring characterName = reinterpret_cast<const wchar_t*>(Players.GetActiveCharacterName(client));
-
-			// Check the player can afford it
-			const auto cash = Hk::Player::GetCash(client);
-			if (cash.has_error())
-			{
-				PrintUserCmdText(client, Hk::Err::ErrGetText(cash.error()));
-				return;
-			}
-			if (global->freeForAlls[systemId].entryAmount > 0 && cash.value() < global->freeForAlls[systemId].entryAmount)
-			{
-				PrintUserCmdText(client, L"You don't have enough credits to join this FFA.");
-				return;
-			}
-
-			// Accept
-			if (global->freeForAlls[systemId].contestants[client].accepted == false)
-			{
-				global->freeForAlls[systemId].contestants[client].accepted = true;
-				global->freeForAlls[systemId].contestants[client].loser = false;
-				global->freeForAlls[systemId].pot = global->freeForAlls[systemId].pot + global->freeForAlls[systemId].entryAmount;
-				PrintUserCmdText(client,
-				    std::to_wstring(global->freeForAlls[systemId].entryAmount) +
-				        L" credits have been deducted from "
-				        L"your Neural Net account.");
-				const std::wstring msg =
-				    characterName + L" has joined the FFA. Pot is now at " + std::to_wstring(global->freeForAlls[systemId].pot) + L" credits.";
-				PrintLocalUserCmdText(client, msg, 100000);
-
-				// Deduct cash
-				Hk::Player::RemoveCash(characterName, global->freeForAlls[systemId].entryAmount);
-			}
-			else
-				PrintUserCmdText(client, L"You have already accepted the FFA.");
+			PrintUserCmdText(client, L"You have already accepted the FFA.");
+			return;
 		}
+
+		// Check the player can afford it
+		const auto cash = Hk::Player::GetCash(client);
+		if (cash.has_error())
+		{
+			PrintUserCmdText(client, Hk::Err::ErrGetText(cash.error()));
+			return;
+		}
+		if (cash.value() < freeForAll.entryAmount)
+		{
+			PrintUserCmdText(client, L"You don't have enough credits to join this FFA.");
+			return;
+		}
+		if (freeForAll.pot + freeForAll.entryAmount > MaxPot)
+		{
+			PrintUserCmdText(client, L"The pot of this FFA is full.");
+			return;
+		}
+
+		// Deduct cash
+		if (const auto removal = Hk::Player::RemoveCash(client, freeForAll.entryAmount); removal.has_error())
+		{
+			PrintUserCmdText(client, Hk::Err::ErrGetText(removal.error()));
+			return;
+		}
+
+		// Accept
+		const std::wstring characterName = ToWCharSafe(Players.GetActiveCharacterName(client));
+		freeForAll.contestants[client] = {characterName, true, false};
+		freeForAll.pot += freeForAll.entryAmount;
+		PrintUserCmdText(client,
+		    std::to_wstring(freeForAll.entryAmount) +
+		        L" credits have been deducted from "
+		        L"your Neural Net account.");
+		PrintLocalUserCmdText(client, characterName + L" has joined the FFA. Pot is now at " + std::to_wstring(freeForAll.pot) + L" credits.", 100000);
 	}
 
 	/** @ingroup Betting
@@ -232,45 +283,41 @@ namespace Plugins::Betting
 	 */
 	void ProcessDuel(ClientId client)
 	{
-		auto duel = global->duels.begin();
-		while (duel != global->duels.end())
+		const auto entry = std::ranges::find_if(global->duels, [client](const Duel& duel) { return duel.client == client || duel.client2 == client; });
+		if (entry == global->duels.end())
+			return;
+
+		const Duel duel = *entry;
+		global->duels.erase(entry);
+
+		if (!duel.accepted)
 		{
-			uint clientKiller = 0;
-
-			if (duel->client == client)
-				clientKiller = duel->client2;
-
-			if (duel->client2 == client)
-				clientKiller = duel->client;
-
-			if (clientKiller == 0)
-			{
-				duel++;
-				continue;
-			}
-
-			if (duel->accepted)
-			{
-				// Get player names
-				std::wstring victim = reinterpret_cast<const wchar_t*>(Players.GetActiveCharacterName(client));
-				std::wstring killer = reinterpret_cast<const wchar_t*>(Players.GetActiveCharacterName(clientKiller));
-
-				// Prepare and send message
-				const std::wstring msg = killer + L" has won a duel against " + victim + L" for " + std::to_wstring(duel->amount) + L" credits.";
-				PrintLocalUserCmdText(clientKiller, msg, 10000);
-
-				// Change cash
-				Hk::Player::AddCash(killer, duel->amount);
-				Hk::Player::RemoveCash(victim, duel->amount);
-			}
-			else
-			{
-				PrintUserCmdText(duel->client, L"Duel cancelled.");
-				PrintUserCmdText(duel->client2, L"Duel cancelled.");
-			}
-			duel = global->duels.erase(duel);
+			PrintUserCmdText(duel.client, L"Duel cancelled.");
+			PrintUserCmdText(duel.client2, L"Duel cancelled.");
 			return;
 		}
+
+		const bool challengerLost = duel.client == client;
+		const std::wstring& victim = challengerLost ? duel.name : duel.name2;
+		const std::wstring& killer = challengerLost ? duel.name2 : duel.name;
+
+		// Decomp port: the winner gets what the loser pays (the original gave him the amount even when the loser had less).
+		const uint paid = TransferCash(victim, killer, duel.amount);
+
+		// Prepare and send message
+		const std::wstring msg = killer + L" has won a duel against " + victim + L" for " + std::to_wstring(paid) + L" credits.";
+		PrintLocalUserCmdText(challengerLost ? duel.client2 : duel.client, msg, 10000);
+	}
+
+	/** @ingroup Betting
+	 * @brief The player leaves the game or changes the character: he loses, and nothing of him stays behind for the next player with his client id.
+	 */
+	void LeaveGame(ClientId client)
+	{
+		processFFA(client);
+		ProcessDuel(client);
+		for (auto& [system, freeForAll] : global->freeForAlls)
+			freeForAll.contestants.erase(client);
 	}
 
 	/** @ingroup Betting
@@ -306,7 +353,7 @@ namespace Plugins::Betting
 			return;
 		}
 
-		std::wstring characterName = reinterpret_cast<const wchar_t*>(Players.GetActiveCharacterName(client));
+		std::wstring characterName = ToWCharSafe(Players.GetActiveCharacterName(client));
 
 		// Check the player can afford it
 		auto const cash = Hk::Player::GetCash(client);
@@ -315,7 +362,7 @@ namespace Plugins::Betting
 			PrintUserCmdText(client, Hk::Err::ErrGetText(cash.error()));
 			return;
 		}
-		if (amount > 0 && cash.value() < amount)
+		if (cash.value() < amount)
 		{
 			PrintUserCmdText(client, L"You don't have enough credits to issue this challenge.");
 			return;
@@ -325,7 +372,7 @@ namespace Plugins::Betting
 		for (const auto& duel : global->duels)
 		{
 			// Target already has a bet
-			if (duel.client == clientTarget || duel.client2 == clientTarget)
+			if (duel.client == clientTarget.value() || duel.client2 == clientTarget.value())
 			{
 				PrintUserCmdText(client, L"This player already has an ongoing duel.");
 				return;
@@ -338,16 +385,19 @@ namespace Plugins::Betting
 			}
 		}
 
+		const std::wstring characterName2 = ToWCharSafe(Players.GetActiveCharacterName(clientTarget.value()));
+
 		// Create duel
 		Duel duel;
 		duel.client = client;
 		duel.client2 = clientTarget.value();
+		duel.name = characterName;
+		duel.name2 = characterName2;
 		duel.amount = amount;
 		duel.accepted = false;
 		global->duels.push_back(duel);
 
 		// Message players
-		const std::wstring characterName2 = reinterpret_cast<const wchar_t*>(Players.GetActiveCharacterName(clientTarget.value()));
 		const std::wstring message = characterName + L" has challenged " + characterName2 + L" to a duel for " + std::to_wstring(amount) + L" credits.";
 		PrintLocalUserCmdText(client, message, 10000);
 		PrintUserCmdText(clientTarget.value(), L"Type \"/acceptduel\" to accept.");
@@ -359,7 +409,7 @@ namespace Plugins::Betting
 	void UserCmdAcceptDuel(ClientId& client, [[maybe_unused]] const std::wstring& param)
 	{
 		// Is player in space?
-		if (uint ship = Hk::Player::GetShip(client).value(); !ship)
+		if (Hk::Player::GetShip(client).has_error())
 		{
 			PrintUserCmdText(client, L"You must be in space to accept this.");
 			return;
@@ -377,7 +427,6 @@ namespace Plugins::Betting
 				}
 
 				// Check the player can afford it
-				std::wstring characterName = reinterpret_cast<const wchar_t*>(Players.GetActiveCharacterName(client));
 				const auto cash = Hk::Player::GetCash(client);
 				if (cash.has_error())
 				{
@@ -392,8 +441,7 @@ namespace Plugins::Betting
 				}
 
 				duel.accepted = true;
-				const std::wstring message = characterName + L" has accepted the duel with " +
-				    reinterpret_cast<const wchar_t*>(Players.GetActiveCharacterName(duel.client)) + L" for " + std::to_wstring(duel.amount) + L" credits.";
+				const std::wstring message = duel.name2 + L" has accepted the duel with " + duel.name + L" for " + std::to_wstring(duel.amount) + L" credits.";
 				PrintLocalUserCmdText(client, message, 10000);
 				return;
 			}
@@ -445,8 +493,40 @@ namespace Plugins::Betting
 	 */
 	void DisConnect(ClientId& client, [[maybe_unused]] const enum EFLConnection& state)
 	{
-		processFFA(client);
-		ProcessDuel(client);
+		LeaveGame(client);
+	}
+
+	/** @ingroup Betting
+	 * @brief Hook for the choice of a character. The bets of the character before it end.
+	 */
+	void CharacterSelect([[maybe_unused]] const std::string& charFilename, ClientId& client)
+	{
+		LeaveGame(client);
+	}
+
+	/** @ingroup Betting
+	 * @brief Hook for the end of the server. The pots are only in memory, so the contestants who are left share them.
+	 */
+	void Shutdown()
+	{
+		for (const auto& [system, freeForAll] : global->freeForAlls)
+		{
+			std::vector<std::wstring> remaining;
+			for (const auto& [id, contestant] : freeForAll.contestants)
+			{
+				if (contestant.accepted && !contestant.loser)
+					remaining.push_back(contestant.name);
+			}
+
+			uint pot = freeForAll.pot;
+			for (size_t left = remaining.size(); left > 0; left--)
+			{
+				const uint share = pot / static_cast<uint>(left);
+				Pay(remaining[left - 1], share);
+				pot -= share;
+			}
+		}
+		global->freeForAlls.clear();
 	}
 
 	/** @ingroup Betting
@@ -481,7 +561,8 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 {
 	pi->name("Betting");
 	pi->shortName("betting");
-	pi->mayUnload(true);
+	// Decomp port: the pots are only in memory, so the plugin stays until the server ends.
+	pi->mayUnload(false);
 	pi->returnCode(&global->returnCode);
 	pi->commands(&commands);
 	pi->versionMajor(PluginMajorVersion::VERSION_04);
@@ -490,4 +571,6 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 	pi->emplaceHook(HookedCall::IServerImpl__CharacterInfoReq, &CharacterInfoReq);
 	pi->emplaceHook(HookedCall::IEngine__DockCall, &DockCall);
 	pi->emplaceHook(HookedCall::IServerImpl__DisConnect, &DisConnect);
+	pi->emplaceHook(HookedCall::IServerImpl__CharacterSelect, &CharacterSelect);
+	pi->emplaceHook(HookedCall::IServerImpl__Shutdown, &Shutdown);
 }

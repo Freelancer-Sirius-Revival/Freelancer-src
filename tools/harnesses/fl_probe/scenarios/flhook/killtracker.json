@@ -1,0 +1,16 @@
+{
+    "enableNPCKillOutput": true,
+    "enableDamageTracking": true,
+    "killStreakTemplates": [
+        {
+            "number": 1,
+            "message": "{0} streak {2} over {1}"
+        }
+    ],
+    "milestoneTemplates": [
+        {
+            "number": 1,
+            "message": "{0} milestone {1}"
+        }
+    ]
+}
