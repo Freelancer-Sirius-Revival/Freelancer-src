@@ -3,8 +3,8 @@
 // sends them. Each part writes one line "HT <part>: <n> checks, <m> failed" to the log and one
 // line "HT FAIL ..." per failed check.
 //
-// The runner builds it with flhook_helpers.vcxproj against the FLHook build of this tree. The DLL
-// links FLHook, so FLHook's licence (plugins/flhook/LICENSE) applies to it.
+// The runner builds it with FLHook's settings (build_test_plugin, chosen by the include of
+// FLHook.hpp). The DLL links FLHook, so FLHook's licence (plugins/flhook/LICENSE) applies to it.
 
 #include <FLHook.hpp>
 #include <plugin.h>
@@ -12,6 +12,11 @@
 #include "X86Math/X86Math.h"
 
 #include <cmath>
+
+#pragma comment(lib, "flhook_server.lib")
+#pragma comment(lib, "Server.lib")
+#pragma comment(lib, "Common.lib")
+#pragma comment(lib, "X86Math.lib")
 
 namespace
 {

@@ -325,10 +325,6 @@ class MpAccountTest(unittest.TestCase):
             self.assertTrue(runner.stage_mp_admin().is_relative_to(Path(tmp)))
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class TestPluginStagingTest(unittest.TestCase):
     def test_test_plugin_places(self):
         built = Path("C:/build/fl_probe_sample.dll")
@@ -339,18 +335,6 @@ class TestPluginStagingTest(unittest.TestCase):
             for entry in ("sample -> ../fl_probe_x.dll", "sample -> plugins/x.dll", "sample -> C:/fl_probe_x.dll"):
                 with self.subTest(entry=entry), self.assertRaises(ValueError):
                     runner.resolve_test_plugins([entry])
-
-    def test_test_plugin_project(self):
-        with tempfile.TemporaryDirectory() as temp:
-            for name in ("one", "two"):
-                Path(temp, name).mkdir()
-            Path(temp, "one", "one.vcxproj").write_text("<Project/>", encoding="ascii")
-            built = Path("C:/build/fl_probe_one.dll")
-            with mock.patch.object(runner, "TEST_PLUGIN_DIR", Path(temp)), \
-                    mock.patch.object(runner, "build_test_plugin_project", return_value=built):
-                self.assertEqual(runner.build_test_plugin("one"), built)
-                with self.assertRaises(FileNotFoundError):
-                    runner.build_test_plugin("two")
 
     def test_stage_plugin_folder(self):
         with tempfile.TemporaryDirectory() as temp:
@@ -365,3 +349,7 @@ class TestPluginStagingTest(unittest.TestCase):
             runner.stage_plugin_folder(repo_bin, staging_bin)
             self.assertEqual(sorted(entry.name for entry in (staging_bin / "plugins").iterdir()),
                              ["afk.dll", "afk.pdb", "notes.txt"])
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -281,14 +281,11 @@ TEST_PLUGIN_DIR = PACKAGE_DIR / "test_plugins"
 def build_test_plugin(name: str, force: bool = False) -> Path:
     """fl_probe_<name>.dll from test_plugins/<name>.cpp: a DLL of the probe's tests (a plugin of
     the plugin interface, or a DLL a plugin loader must refuse). Every test_plugins/<lib>.def
-    becomes the import library <lib>.lib the source may link with (#pragma comment(lib)). When
-    test_plugins/<name>/<name>.vcxproj exists, MSBuild builds that project instead.
+    becomes the import library <lib>.lib the source may link with (#pragma comment(lib)).
     A source that includes FLHook.hpp is a plugin of FLHook: it is built with FLHook's settings
     against the Release build of plugins/flhook."""
     if not re.fullmatch(r"[A-Za-z0-9_]+", name):
         raise ValueError(f"test_plugin name must be letters, digits and _: {name!r}")
-    if (TEST_PLUGIN_DIR / name / f"{name}.vcxproj").is_file():
-        return build_test_plugin_project(name)
     cpp_path = TEST_PLUGIN_DIR / f"{name}.cpp"
     if not cpp_path.is_file():
         raise FileNotFoundError(f"test_plugin source not found: {cpp_path}")
@@ -331,25 +328,6 @@ def build_test_plugin(name: str, force: bool = False) -> Path:
     build_cmd.write_text("\r\n".join(lines) + "\r\n", encoding="ascii")
     res = subprocess.run(["cmd.exe", "/d", "/c", str(build_cmd)], cwd=str(out_dir),
                          capture_output=True, text=True, check=False, timeout=120)
-    if res.returncode != 0 or not dll_path.is_file():
-        raise RuntimeError(f"Building {dll_path.name} failed (rc={res.returncode}):\n{res.stdout}\n{res.stderr}")
-    return dll_path
-
-
-def build_test_plugin_project(name: str) -> Path:
-    """fl_probe_<name>.dll from test_plugins/<name>/<name>.vcxproj (Release), an FLHook plugin.
-    MSBuild decides what is out of date. The project gets the build folder as ProbeOutDir."""
-    out_dir = BUILD_DIR / "test_plugins"
-    out_dir.mkdir(parents=True, exist_ok=True)
-    dll_path = out_dir / f"fl_probe_{name}.dll"
-    build_cmd = out_dir / f"_build_{name}.cmd"
-    build_cmd.write_text(
-        "@echo off\r\n"
-        f'call "{find_vcvars32()}" >nul || exit /b 1\r\n'
-        f'msbuild "{TEST_PLUGIN_DIR / name / (name + ".vcxproj")}" -nologo -v:m -p:Configuration=Release '
-        f'-p:Platform=Win32 "-p:ProbeOutDir={out_dir.as_posix()}/"\r\n', encoding="ascii")
-    res = subprocess.run(["cmd.exe", "/d", "/c", str(build_cmd)], cwd=str(out_dir),
-                         capture_output=True, text=True, errors="replace", check=False, timeout=600)
     if res.returncode != 0 or not dll_path.is_file():
         raise RuntimeError(f"Building {dll_path.name} failed (rc={res.returncode}):\n{res.stdout}\n{res.stderr}")
     return dll_path
