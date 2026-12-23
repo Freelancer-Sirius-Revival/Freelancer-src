@@ -44,7 +44,7 @@ Declared in [AccountLimits.h](../../src/include/Common/AccountLimits.h).
 
 ## `[AI]`
 
-Declared in [ObstacleAvoidance.cpp](../../src/Game/Common/AI/ObstacleAvoidance.cpp), [ThrustManager.cpp](../../src/Game/Common/AI/ThrustManager.cpp), [MissionObjList.cpp](../../src/Game/Content/Missions/MissionObjList.cpp).
+Declared in [PathfindManager.cpp](../../src/Game/Common/AI/PathfindManager.cpp), [ThrustManager.cpp](../../src/Game/Common/AI/ThrustManager.cpp), [MissionObjList.cpp](../../src/Game/Content/Missions/MissionObjList.cpp).
 
 | Key | Type | Default | Unit | Range | Read by | Description |
 |---|---|---|---|---|---|---|

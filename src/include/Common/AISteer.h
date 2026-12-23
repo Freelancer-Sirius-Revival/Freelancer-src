@@ -12,6 +12,11 @@
 
 #include <cstddef>
 
+namespace PhySys
+{
+    struct RayHit;
+}
+
 // Finds obstacles ahead of a ship with rays. Part of PathfindManager.
 struct ObstacleAvoidance
 {
@@ -64,31 +69,23 @@ struct ObstacleAvoidance
     bool GetAvoidDirection(Vector* outDirection, unsigned* outObjectID) const;
 
     bool GetAvoidPoint(Vector* outPoint, unsigned* outObjectID) const;
+
+private:
+    struct ProbeFrame;
+    enum ProbeResult : int;
+
+    void AgeTimers(float dt);
+    // hits needs room for 8. Returns the number of hits.
+    int CastSpiralProbe(ProbeFrame const& frame, float spiralAngle, PhySys::RayHit* hits) const;
+    ProbeResult ScanProbeHits(ProbeFrame const& frame, PhySys::RayHit const* hits, int hitCount,
+                              unsigned ownType, Vector const& target, bool haveTarget);
+    void SteerTowardTarget(ProbeFrame const& frame, Vector const& target, bool haveTarget);
+    Slot* ChooseSlot();
+    void CastConeRays(ProbeFrame const& frame);
+    // The mean direction away from all slots in use. False if there are none.
+    bool AverageEscapeDirection(Transform const& ship, Vector& outDirection) const;
+    void SteerAlongEscape(ProbeFrame const& frame, Vector const& escape, float speed);
 };
-
-// The mean direction away from all slots in use. False if there are none.
-bool ObstacleAvoidanceAverageActiveDirection(ObstacleAvoidance::Slot const* slots,
-                                              Transform const& ship,
-                                              Vector& outDirection);
-
-// Turns from towards to by the full angle, even past to. Returns to if both are almost parallel.
-Vector RotateTowardBySlerp(Vector const& from, Vector const& to, float angle);
-
-// The space around an obstacle: all points within Radius of the line from Start to Start + Axis.
-struct Capsule
-{
-    float Radius;
-    Vector Start;
-    Vector Axis;
-};
-
-// Looks for a point beside the obstacle. The result is a PathfindManager::ObstaclePhase, 0 if
-// outPoint can be used.
-int NudgeObstaclePathPoint(Capsule const& obstacle, Vector const& point,
-                                       Transform const& ship, Vector* outPoint, bool checkHeading);
-
-// A ball, or a capsule along the longest side of the box of the object.
-Capsule CapsuleAround(IObjRW* object);
 
 // The throttle per axis that turns a ship from a to b, in world space. The largest of x and y is 1.
 // outAngle gets the angle between a and b in radians and can be null.

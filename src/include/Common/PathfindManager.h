@@ -41,6 +41,14 @@ struct AvoidRecord
     float PointScale = 1.0f;
 };
 
+// The space around an obstacle: all points within Radius of the line from Start to Start + Axis.
+struct Capsule
+{
+    float Radius;
+    Vector Start;
+    Vector Axis;
+};
+
 // The way of an AI ship and the obstacles on it. Owned by IBehaviorManager.
 class PathfindManager
 {
@@ -53,7 +61,6 @@ public:
         REACTION_IDLE = 3,
     };
 
-    // 1 to 3 are also results of NudgeObstaclePathPoint.
     enum ObstaclePhase
     {
         OBSTACLE_PHASE_COMMITTED = 0,    // the ship reacts
