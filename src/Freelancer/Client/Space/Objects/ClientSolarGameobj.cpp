@@ -160,22 +160,17 @@ namespace
 // Suns and planets have game options of their own. The waypoint is only drawn while the mouse
 // cursor is on the screen.
 // Retail: 0x00548220
-unsigned* CClientSolarGameobj::SubmitDraw(unsigned* outLOD, CSpaceCamera* camera, unsigned cachedLOD,
-                                       Transform const* xform, void* extra)
+LodResult CClientSolarGameobj::SubmitDraw(CSpaceCamera* camera, LodResult cached, Transform const* xform,
+                                          void* extra)
 {
-    unsigned lod = MakeLodWord(0, LOD_GROUP_NONE);
     CSimple* const simple = ObjectCast<CSimple>(m_Object, CObject::CLASS_SOLAR);
 
     if (StarSphere != nullptr)
     {
         if (GetGameOption(GAME_OPT_SUN) == 0)
-        {
-            *outLOD = lod;
-            return outLOD;
-        }
+            return {};
         StarSphere->DrawSimple(camera);
-        *outLOD = MakeLodWord(SPHERE_INSIDE, LOD_GROUP_NONE);
-        return outLOD;
+        return {SPHERE_INSIDE, LOD_GROUP_NONE};
     }
 
     unsigned const typeBits = simple->GetType();
@@ -183,17 +178,11 @@ unsigned* CClientSolarGameobj::SubmitDraw(unsigned* outLOD, CSpaceCamera* camera
     if ((typeBits & (OBJ_MOON | OBJ_PLANET | OBJ_SUN)) != 0)
     {
         if (GetGameOption(GAME_OPT_PLANETS) == 0)
-        {
-            *outLOD = lod;
-            return outLOD;
-        }
+            return {};
         submit = true;
     }
     else if ((typeBits & OBJ_BLACKHOLE) != 0)
-    {
-        *outLOD = lod;
-        return outLOD;
-    }
+        return {};
     else if ((typeBits & OBJ_WAYPOINT) == 0)
     {
         submit = true;
@@ -201,56 +190,39 @@ unsigned* CClientSolarGameobj::SubmitDraw(unsigned* outLOD, CSpaceCamera* camera
 
     if (submit)
     {
-        unsigned temp = 0;
-        unsigned* const result =
-            CClientEquippedObj::SubmitDraw(&temp, camera, cachedLOD, xform, extra);
-        *outLOD = *result;
-        return outLOD;
+        return CClientEquippedObj::SubmitDraw(camera, cached, xform, extra);
     }
 
     if (!GetClientMouseCursorDrawFlag())
-    {
-        *outLOD = lod;
-        return outLOD;
-    }
+        return {};
     CHUD_Waypoint* const waypoint = CHUD_Waypoint::GetInstance();
     if (waypoint == nullptr)
-    {
-        *outLOD = lod;
-        return outLOD;
-    }
+        return {};
     bool const active = CHUD_Waypoint::GetInstance()->IsActive();
     float const fade = CHUD_Waypoint::GetInstance()->GetScale();
     if (!active)
-    {
-        *outLOD = lod;
-        return outLOD;
-    }
+        return {};
 
     ColorRGBA8 color = g_NNPaletteViolet;
     float const size = WaypointMarkerSize(this);
 
     color.a = (unsigned char)(long)(color.a * fade);
     long const inst = GetIndex();
-    int const answer = SubmitWin3DMaterialEngineInstance(
+    LodResult lod;
+    lod.Sphere = (unsigned short)SubmitWin3DMaterialEngineInstance(
         camera, (intptr_t)inst, true, color, false, size, false,
         0);
-    lod = MakeLodWord((unsigned short)answer, LOD_GROUP_NONE);
 
-    if ((unsigned short)answer < SPHERE_STRADDLING ||
+    if (lod.Sphere < SPHERE_STRADDLING ||
         (ObjectCast<CSimple>(m_Object, CObject::CLASS_SOLAR)->GetType() & OBJ_WAYPOINT) == 0)
-    {
-        *outLOD = lod;
-        return outLOD;
-    }
+        return lod;
 
     ColorRGBA8 const outline = {0xff, 0x80, 0xff, (unsigned char)(long)(fade * 255.0f)};
     long const outlineInst = GetIndex();
     SubmitWin3DTintedEngineInstanceWrapped(
         camera, (intptr_t)outlineInst, true, outline, false, size,
         0);
-    *outLOD = lod;
-    return outLOD;
+    return lod;
 }
 
 // Retail: 0x00548520

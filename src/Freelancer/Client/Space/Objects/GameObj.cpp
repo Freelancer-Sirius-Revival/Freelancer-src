@@ -282,15 +282,11 @@ float CClientGameobj::GetPhysicalRadiusAndCenter(Vector& center)
     return m_Object->GetPhysicalRadiusR(center);
 }
 
-// The sphere class goes to the low word and the distance group to the high word.
 // Retail: 0x00539820
-unsigned* CClientGameobj::PickLOD(unsigned* outLOD, CSpaceCamera* camera, unsigned const* cachedLOD)
+LodResult CClientGameobj::PickLOD(CSpaceCamera* camera, LodResult cached)
 {
-    if (cachedLOD != nullptr && (unsigned short)(*cachedLOD) != 0)
-    {
-        *outLOD = *cachedLOD;
-        return outLOD;
-    }
+    if (cached.Sphere != 0)
+        return cached;
 
     Vector center;
     const float radius = GetPhysicalRadiusAndCenter(center);
@@ -298,12 +294,11 @@ unsigned* CClientGameobj::PickLOD(unsigned* outLOD, CSpaceCamera* camera, unsign
     Transform const* const view = camera->GetViewTransform();
     const Vector viewPoint = TransformPoint(*view, center);
 
-    const int classify = camera->ClassifySphere(&viewPoint, radius);
-    unsigned short lodLow = (unsigned short)classify;
-    unsigned short lodHigh = LOD_GROUP_NONE;
-    if (lodLow >= SPHERE_STRADDLING)
+    LodResult lod;
+    lod.Sphere = (unsigned short)camera->ClassifySphere(&viewPoint, radius);
+    if (lod.Sphere >= SPHERE_STRADDLING)
     {
-        lodHigh = LOD_GROUP_NEAR;
+        lod.Group = LOD_GROUP_NEAR;
         const float distSq = Dot(viewPoint, viewPoint);
 
         Archetype::CCliObjArchetype const* companion = nullptr;
@@ -319,39 +314,29 @@ unsigned* CClientGameobj::PickLOD(unsigned* outLOD, CSpaceCamera* camera, unsign
             if (distSq < distRender * distRender)
                 done = true;
             else
-                lodHigh = LOD_GROUP_FAR;
+                lod.Group = LOD_GROUP_FAR;
         }
         if (!done && distLOD > 0.0f)
         {
             if (distSq > distLOD * distLOD)
-                lodHigh = LOD_GROUP_CULLED;
+                lod.Group = LOD_GROUP_CULLED;
         }
     }
 
-    *outLOD = (unsigned)lodLow | ((unsigned)lodHigh << 16);
-    return outLOD;
+    return lod;
 }
 
-// Returns the LOD of the pick when the object is not drawn, otherwise the sphere class from the
-// renderer.
 // Retail: 0x00539980
-unsigned* CClientGameobj::SubmitDraw(unsigned* outLOD, CSpaceCamera* camera, unsigned cachedLOD,
-                                  Transform const* xform, void* extra)
+LodResult CClientGameobj::SubmitDraw(CSpaceCamera* camera, LodResult cached, Transform const* xform,
+                                     void* extra)
 {
     PreSubmitDraw();
 
-    unsigned pickedLOD = 0;
-    cachedLOD = *PickLOD(&pickedLOD, camera, &cachedLOD);
-    unsigned short const lo = (unsigned short)cachedLOD;
-    short const hi = (short)(cachedLOD >> 16);
+    LodResult const lod = PickLOD(camera, cached);
+    if (!lod.IsDrawn())
+        return lod;
 
-    if (lo < SPHERE_STRADDLING || hi >= LOD_GROUP_CULLED)
-    {
-        *outLOD = cachedLOD;
-        return outLOD;
-    }
-
-    if (hi < LOD_GROUP_FAR)
+    if (lod.Group < LOD_GROUP_FAR)
         m_EffectList.Sweep();
 
     UpdateDrawLighting(camera);
@@ -379,7 +364,7 @@ unsigned* CClientGameobj::SubmitDraw(unsigned* outLOD, CSpaceCamera* camera, uns
         }
     }
 
-    if (lo == SPHERE_INSIDE && hi <= LOD_GROUP_NEAR)
+    if (lod.Sphere == SPHERE_INSIDE && lod.Group <= LOD_GROUP_NEAR)
         flags |= DRAW_NO_CULL;
 
     Transform const* submitXform = nullptr;
@@ -392,7 +377,8 @@ unsigned* CClientGameobj::SubmitDraw(unsigned* outLOD, CSpaceCamera* camera, uns
     long const inst = GetIndex();
 
     // The environment map of the archetype, when the option is on and the object is near.
-    if (GetPerfOptionSlot(PERF_SLOT_USE_ENVIRONMENT_MAPS) > 0.0f && hi < LOD_GROUP_FAR && extra == nullptr)
+    if (GetPerfOptionSlot(PERF_SLOT_USE_ENVIRONMENT_MAPS) > 0.0f && lod.Group < LOD_GROUP_FAR &&
+        extra == nullptr)
     {
         Archetype::ICliObj* companion = nullptr;
         if (m_Object != nullptr && m_Object->GetArchetype() != nullptr)
@@ -416,8 +402,7 @@ unsigned* CClientGameobj::SubmitDraw(unsigned* outLOD, CSpaceCamera* camera, uns
     if (result >= SPHERE_STRADDLING)
         DALib::g_MaterialBatcher->FlushAll(true);
 
-    *outLOD = MakeLodWord((unsigned short)result, LOD_GROUP_NONE);
-    return outLOD;
+    return {(unsigned short)result, LOD_GROUP_NONE};
 }
 
 // Retail: 0x00401e90

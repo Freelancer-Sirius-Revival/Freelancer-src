@@ -189,14 +189,14 @@ namespace
 
     struct CFZItemGameObject final : CFZItem
     {
-        CFZItemGameObject(float distSq, CClientGameobj* gameobj, unsigned lodWord)
-            : CFZItem(distSq), Gameobj(gameobj), LODWord(lodWord)
+        CFZItemGameObject(float distSq, CClientGameobj* gameobj, LodResult lod)
+            : CFZItem(distSq), Gameobj(gameobj), LOD(lod)
         {
         }
         void Draw(CSpaceCamera* cam) override;
         DrawCategory GetCategory() override;
         CClientGameobj* Gameobj;
-        unsigned LODWord;       // packed LOD
+        LodResult LOD;
     };
 
     struct CFZItemAsteroidField final : CFZItem
@@ -623,13 +623,10 @@ namespace
 
         // The distant far plane counts for the LOD.
         cam->SetNearFar(AsCamera(cam)->GetZNear(), g_DistantFarPlane);
-        unsigned lod = 0;
-        go->PickLOD(&lod, cam, nullptr);
+        LodResult const lod = go->PickLOD(cam, {});
         cam->SetNearFar(AsCamera(cam)->GetZNear(), s_DrawCtxZFar);
 
-        if ((unsigned short)lod < SPHERE_STRADDLING)
-            return;
-        if ((short)(lod >> 16) >= LOD_GROUP_CULLED)
+        if (!lod.IsDrawn())
             return;
 
         float fogFactor = 0.0f;
@@ -705,11 +702,8 @@ namespace
             }
         }
 
-        unsigned lod = 0;
-        go->PickLOD(&lod, cam, nullptr);
-        if ((unsigned short)lod < SPHERE_STRADDLING)
-            return;
-        if ((short)(lod >> 16) >= LOD_GROUP_CULLED)
+        LodResult const lod = go->PickLOD(cam, {});
+        if (!lod.IsDrawn())
             return;
 
         if (distSq < NEAR_BUCKET_DIST_SQ)
@@ -898,8 +892,7 @@ namespace
     // Retail: 0x0051f7a0
     void CFZItemGameObject::Draw(CSpaceCamera* cam)
     {
-        unsigned outLOD = 0;
-        Gameobj->SubmitDraw(&outLOD, cam, LODWord, nullptr, nullptr);
+        Gameobj->SubmitDraw(cam, LOD, nullptr, nullptr);
     }
 
     // Retail: 0x0051f780
@@ -1319,8 +1312,7 @@ void CGameCamera::DrawJumpTunnel(CClientShipGameobj* ship)
 
     JumpShipEffectDrawTunnel(ship->GetJumpEffect(), this);
 
-    unsigned lod = MakeLodWord(0, LOD_GROUP_NONE);
-    ship->SubmitDraw(&lod, this, lod, nullptr, nullptr);
+    ship->SubmitDraw(this, {}, nullptr, nullptr);
 
     if (GetGameOption(GAME_OPT_EFFECTS_GROUP) != 0)
     {

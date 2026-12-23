@@ -258,15 +258,12 @@ void CClientEquippedObj::Update(float dt)
 
 // A fully cloaked object is not drawn.
 // Retail: 0x00533710
-unsigned* CClientEquippedObj::PickLOD(unsigned* outLOD, CSpaceCamera* camera, unsigned const* cachedLOD)
+LodResult CClientEquippedObj::PickLOD(CSpaceCamera* camera, LodResult cached)
 {
     CEqObj const* const eqObj = ObjectCast<CEqObj>(m_Object, CObject::CLASS_EQ_OBJ);
     if (eqObj->GetCloakPercentage() >= 1.0f)
-    {
-        *outLOD = MakeLodWord(SPHERE_OUTSIDE, LOD_GROUP_NONE);
-        return outLOD;
-    }
-    return CClientGameobj::PickLOD(outLOD, camera, cachedLOD);
+        return {SPHERE_OUTSIDE, LOD_GROUP_NONE};
+    return CClientGameobj::PickLOD(camera, cached);
 }
 
 // Helpers local to this file.
@@ -283,8 +280,8 @@ namespace
 
 // A cloaked object gets an opacity. It is removed when the cloak drops.
 // Retail: 0x00533780
-unsigned* CClientEquippedObj::SubmitDraw(unsigned* outLOD, CSpaceCamera* camera, unsigned cachedLOD,
-                                      Transform const* xform, void* extra)
+LodResult CClientEquippedObj::SubmitDraw(CSpaceCamera* camera, LodResult cached, Transform const* xform,
+                                         void* extra)
 {
     CEqObj* const eqObj = EquippedObjEqObj(this);
     float const fade = eqObj->GetCloakPercentage();
@@ -312,8 +309,7 @@ unsigned* CClientEquippedObj::SubmitDraw(unsigned* outLOD, CSpaceCamera* camera,
             RemoveAppearanceInstanceValue((int)inst);
     }
 
-    CClientGameobj::SubmitDraw(outLOD, camera, cachedLOD, xform, extra);
-    return outLOD;
+    return CClientGameobj::SubmitDraw(camera, cached, xform, extra);
 }
 
 // Retail: 0x0051b480

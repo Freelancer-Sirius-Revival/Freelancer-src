@@ -40,10 +40,9 @@ public:
     void Create(Archetype::CRootArchetype* arch) override = 0;
     void PostCreateInit() override;
     void Update(float dt) override;
-    unsigned* PickLOD(unsigned* outLOD, CSpaceCamera* camera, unsigned const* cachedLOD) override;
+    LodResult PickLOD(CSpaceCamera* camera, LodResult cached) override;
     void PreSubmitDraw() override;
-    unsigned* SubmitDraw(unsigned* outLOD, CSpaceCamera* camera, unsigned cachedLOD, Transform const* xform,
-                      void* extra) override;
+    LodResult SubmitDraw(CSpaceCamera* camera, LodResult cached, Transform const* xform, void* extra) override;
     void ApplyDamageList(DamageList const& damage) override;
     void OnSurfaceCollisionHit(ClientCollisionRecord const* contact, void const* subObjID,
                                CClientGameobj* other, void const* otherSubObjID) override;

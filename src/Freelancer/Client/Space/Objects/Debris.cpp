@@ -222,17 +222,12 @@ void CClientDebrisGameobj::Update(float dt)
 
 // The flag stays cleared when the debris comes back into view.
 // Retail: 0x005300f0
-unsigned* CClientDebrisGameobj::PickLOD(unsigned* outLOD, CSpaceCamera* camera,
-                                        unsigned const* cachedLOD)
+LodResult CClientDebrisGameobj::PickLOD(CSpaceCamera* camera, LodResult cached)
 {
-    unsigned lod = 0;
-    CClientGameobj::PickLOD(&lod, camera, cachedLOD);
-    unsigned short const lowWord = (unsigned short)(lod & 0xffff);
-    short const highWord = (short)(unsigned short)(lod >> 16);
-    if (lowWord < (unsigned)SPHERE_STRADDLING || highWord >= LOD_GROUP_CULLED)
+    LodResult const lod = CClientGameobj::PickLOD(camera, cached);
+    if (!lod.IsDrawn())
         m_NeverCulled = false;
-    *outLOD = lod;
-    return outLOD;
+    return lod;
 }
 
 // Retail: 0x005305a0

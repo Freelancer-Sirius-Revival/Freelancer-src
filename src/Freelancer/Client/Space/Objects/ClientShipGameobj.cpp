@@ -814,20 +814,14 @@ namespace
 
 // Draws the pilot, then the ship. The first star gives the direction of the light.
 // Retail: 0x00546050
-unsigned* CClientShipGameobj::SubmitDraw(unsigned* outLOD, CSpaceCamera* camera, unsigned cachedLOD,
-                                      Transform const* xform, void* extra)
+LodResult CClientShipGameobj::SubmitDraw(CSpaceCamera* camera, LodResult cached, Transform const* xform,
+                                         void* extra)
 {
     // The player does not see his own ship from the cockpit.
     if (IsFirstPersonCameraCurrent() && GetPlayerObjRW() == this)
-    {
-        *outLOD = MakeLodWord(0, LOD_GROUP_NONE);
-        return outLOD;
-    }
+        return {};
 
-    unsigned short const lodLow = (unsigned short)(cachedLOD & 0xffff);
-    short const lodHigh = (short)(cachedLOD >> 16);
-    if (GetGameOption(GAME_OPT_SHIPS) > 0 && lodLow >= SPHERE_STRADDLING && lodHigh < LOD_GROUP_CULLED &&
-        lodHigh < LOD_GROUP_FAR &&
+    if (GetGameOption(GAME_OPT_SHIPS) > 0 && cached.IsDrawn() && cached.Group < LOD_GROUP_FAR &&
         m_PilotMeshHolder.HasInstance())
     {
         // A cloaked ship also cloaks its pilot.
@@ -859,11 +853,7 @@ unsigned* CClientShipGameobj::SubmitDraw(unsigned* outLOD, CSpaceCamera* camera,
         SetAppearanceDirectionalLight(&direction.x, white);
     }
 
-    unsigned lod = 0;
-    unsigned* const result =
-        CClientEquippedObj::SubmitDraw(&lod, camera, cachedLOD, xform, extra);
-    *outLOD = *result;
-    return outLOD;
+    return CClientEquippedObj::SubmitDraw(camera, cached, xform, extra);
 }
 
 // A cruise disruptor ends the cruise of the player's ship.
