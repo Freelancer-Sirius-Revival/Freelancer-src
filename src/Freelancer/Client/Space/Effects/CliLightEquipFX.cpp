@@ -20,7 +20,6 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdlib>
-#include <new>
 
 // Constants and helpers local to this file.
 namespace
@@ -124,13 +123,9 @@ bool CCliEquipLight::Init(Archetype::ICliObj* companion)
     if (!m_LightSource)
         return true;
 
-    void* const mem = GameLightHeapAlloc(sizeof(CCliEquipGameLight));
-    CCliEquipGameLight* light = nullptr;
-    if (mem != nullptr)
-    {
-        light = ::new (mem) CCliEquipGameLight();
+    CCliEquipGameLight* const light = new CCliEquipGameLight();
+    if (light != nullptr)
         light->SetOwner(this);
-    }
     m_EngineLight = light;
 
     unsigned char rgb[3];

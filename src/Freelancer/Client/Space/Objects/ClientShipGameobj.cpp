@@ -301,7 +301,7 @@ void CreateEffectOnGameobj(CClientGameobj* go, EffectArch* arch, long engineInde
     if (arch->SndEffect != nullptr)
         companion->Sound = CreateClientSoundSource3D();
     if (arch->LgtRadius > 0.0f)
-        companion->Light = GameLightConstruct(static_cast<CGameLight*>(GameLightHeapAlloc(sizeof(CGameLight))));
+        companion->Light = new CGameLight;
 
     if (companion->Effect != nullptr)
         companion->Effect->Attach(go, engineIndex,

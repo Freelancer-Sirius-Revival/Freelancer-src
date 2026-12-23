@@ -456,14 +456,13 @@ namespace
             }
             else if (reader.IsHeader("LightSource"))
             {
-                void* const mem = GameLightHeapAlloc(sizeof(CGameLight));
-                if (mem == nullptr)
+                CGameLight* const light = new CGameLight;
+                if (light == nullptr)
                 {
                     g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", __FILE__, __LINE__,
                           "no memory for a [LightSource]; the light is left out");
                     continue;
                 }
-                CGameLight* const light = GameLightConstruct(static_cast<CGameLight*>(mem));
                 light->Load(&reader);
                 light->Release();
             }

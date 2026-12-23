@@ -16,28 +16,12 @@
 
 #include <stdlib.h>
 #include <string.h>
-#include <new>
 
 namespace
 {
     // The lights that are on, linked by m_ListNext and m_ListPrev.
     CGameLight* s_GameLightHead = nullptr;
     CGameLight* s_GameLightTail = nullptr;
-
-    void GameLightCallDestroy(CGameLight* light)
-    {
-        delete light;
-    }
-
-    bool GameLightCallEnable(CGameLight* light)
-    {
-        return light->Enable();
-    }
-
-    void GameLightCallDisable(CGameLight* light)
-    {
-        light->Disable();
-    }
 } // namespace
 
 CEngineLight* EngineLightGameListHead()
@@ -99,7 +83,7 @@ void CGameLight::Disable()
     m_ListNext = nullptr;
     int const remaining = --m_RefCount;
     if (remaining <= 0)
-        GameLightCallDestroy(this);
+        delete this;
 }
 
 // Retail: 0x005377a0
@@ -145,11 +129,6 @@ namespace
 } // namespace
 
 // Retail: 0x005374e0
-CGameLight* GameLightConstruct(CGameLight* light)
-{
-    return ::new (light) CGameLight;
-}
-
 CGameLight::CGameLight() : CEngineLight(LIGHT_NONE)
 {
     // m_ListNext and m_ListPrev are set by Enable.
@@ -167,10 +146,9 @@ CGameLight::CGameLight() : CEngineLight(LIGHT_NONE)
 // Retail: 0x00537af0
 CGameLight* CGameLight::CreatePoint(Vector const* pos3, unsigned char const rgb[3], float range)
 {
-    void* const mem = s_GameLightHeap.Malloc();
-    if (mem == nullptr)
+    CGameLight* const light = new CGameLight;
+    if (light == nullptr)
         return nullptr;
-    CGameLight* const light = GameLightConstruct(static_cast<CGameLight*>(mem));
     light->SetType(LIGHT_POINT, true);
     light->SetPosition(pos3);
     light->SetColorBytes(rgb);
@@ -448,20 +426,20 @@ void CGameLight::LeaveSystem()
                 light->m_Anim.Keys = nullptr;
                 light->m_Anim.Def = nullptr;
             }
-            GameLightCallDisable(light);
+            light->Disable();
             int const afterDetach = --light->m_RefCount;
             if (afterDetach <= 0)
             {
-                GameLightCallDestroy(light);
+                delete light;
                 light = next;
                 continue;
             }
         }
-        GameLightCallDisable(light);
+        light->Disable();
         int const remaining = --light->m_RefCount;
         if (remaining <= 0)
         {
-            GameLightCallDestroy(light);
+            delete light;
             light = next;
             continue;
         }
@@ -497,7 +475,7 @@ void CGameLight::LeaveSystem()
         }
         light->m_ListPrev = nullptr;
         light->m_ListNext = nullptr;
-        GameLightCallEnable(light);
+        light->Enable();
         light = next;
     }
 }
@@ -511,7 +489,7 @@ void CGameLight::ReleaseAll()
         CGameLight* const next = light->m_ListNext;
         int const remaining = --light->m_RefCount;
         if (remaining <= 0)
-            GameLightCallDestroy(light);
+            delete light;
         light = next;
     }
 }
@@ -535,14 +513,6 @@ void CGameLight::DetachInstance(long instance)
         }
         light = next;
     }
-}
-
-// Retail: 0x00537a90
-void* GameLightHeapAlloc(size_t size)
-{
-    if (size != sizeof(CGameLight))
-        return malloc(size);
-    return s_GameLightHeap.Malloc();
 }
 
 // Retail: 0x00537ab0
@@ -604,6 +574,15 @@ CGameLight::~CGameLight()
     Light::CAnimationArch* const def = m_Anim.Def;
     if (def != nullptr)
         def->KeyBuffers.Append(static_cast<void*>(m_Anim.Keys));
+}
+
+// A derived class can be larger than the blocks of the heap.
+// Retail: 0x00537a90
+void* CGameLight::operator new(size_t size) noexcept
+{
+    if (size != sizeof(CGameLight))
+        return malloc(size);
+    return s_GameLightHeap.Malloc();
 }
 
 // Retail: 0x005375a0

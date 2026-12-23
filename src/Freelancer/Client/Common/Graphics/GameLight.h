@@ -84,6 +84,8 @@ struct CGameLight : CEngineLight
     bool Enable() override;
     void Disable() override;
     virtual void Tick(float dt);
+    // Null without memory.
+    static void* operator new(size_t size) noexcept;
     static void operator delete(void* memory);
 
     static CGameLight* CreatePoint(Vector const* pos3, unsigned char const rgb[3], float range);
@@ -142,14 +144,6 @@ public:
     void AttachLocalXform(int engineIndex, Transform const* localXform);
 };
 
-inline void GameLightVirtualDisable(CGameLight* light)
-{
-    light->Disable();
-}
-
-CGameLight* GameLightConstruct(CGameLight* light);
-
-
 // Null when there is no such animation.
 Light::CAnimationArch* GameLightFindAnimByName(char const* name);
 
@@ -157,7 +151,5 @@ Light::CAnimationArch* GameLightFindAnimByName(char const* name);
 // Move and animate all lights that are on.
 void GameLightTickAll(float dt);
 
-// Memory for a CGameLight.
-void* GameLightHeapAlloc(size_t size);
-
+// Gives the unused memory of the lights back.
 void GameLightHeapShrink();

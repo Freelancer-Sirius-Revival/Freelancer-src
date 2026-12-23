@@ -266,7 +266,7 @@ CGateTunnel::~CGateTunnel()
         return;
 
     if ((m_Light->GetFlags() & LIGHT_FLAG_ENABLED) != 0)
-        GameLightVirtualDisable(m_Light);
+        m_Light->Disable();
     m_Light->Release();
     m_Light = nullptr;
 }
@@ -291,8 +291,7 @@ void CGateTunnel::EnterJumpOutState()
     RebuildColorOffsets(0);
     m_Brightness.Randomize(m_NumSplineControlPoints, BRIGHTNESS_MIN, BRIGHTNESS_MAX, 0, 0);
 
-    void* const memory = GameLightHeapAlloc(sizeof(CGameLight));
-    m_Light = memory != nullptr ? GameLightConstruct(static_cast<CGameLight*>(memory)) : nullptr;
+    m_Light = new CGameLight;
 
     m_Light->SetType(LIGHT_DIRECTIONAL, false);
     Vector const origin = {0.0f, 0.0f, 0.0f};
@@ -314,7 +313,7 @@ void CGateTunnel::EnterJumpOutState()
         return;
     }
     if ((m_Light->GetFlags() & LIGHT_FLAG_ENABLED) != 0)
-        GameLightVirtualDisable(m_Light);
+        m_Light->Disable();
 }
 
 // Retail: 0x00501290
@@ -330,7 +329,7 @@ void CGateTunnel::EnterJumpInState()
         return;
 
     if ((m_Light->GetFlags() & LIGHT_FLAG_ENABLED) != 0)
-        GameLightVirtualDisable(m_Light);
+        m_Light->Disable();
     m_Light->Release();
     m_Light = nullptr;
 }

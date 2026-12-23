@@ -181,8 +181,7 @@ void CliEffectCompanionArmStop(EffectCompanion* companion)
     }
     if (companion->Light != nullptr)
     {
-        CGameLight* const light = companion->Light;
-        light->AnimDetach();
-        GameLightVirtualDisable(companion->Light);
+        companion->Light->AnimDetach();
+        companion->Light->Disable();
     }
 }
