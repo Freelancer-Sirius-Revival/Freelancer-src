@@ -218,13 +218,14 @@ void MarshalBuffer::PutString(const char* str)
     PutVoid(str, (int)len);
 }
 
-// Null without a length in the data.
+// Null without a length in the data. A text that is longer than the rest of the data is null too,
+// here and in the two functions below.
 // Retail: 0x06312b70
 char* MarshalBuffer::GetString()
 {
     unsigned int const len = ReadDword(NULL_STRING_LENGTH);
 
-    if (len == NULL_STRING_LENGTH || len >= MARSHAL_DEFAULT_BUFFER_SIZE)
+    if (len == NULL_STRING_LENGTH || len >= MARSHAL_DEFAULT_BUFFER_SIZE || (int)len > m_Remaining)
         return nullptr;
 
     char* result = static_cast<char*>(malloc(len + 1));
@@ -241,7 +242,7 @@ void MarshalBuffer::GetStringToBuffer(char* buf, int maxLen)
 
     unsigned int const len = ReadDword(NULL_STRING_LENGTH);
 
-    if (len == NULL_STRING_LENGTH || len >= MARSHAL_DEFAULT_BUFFER_SIZE)
+    if (len == NULL_STRING_LENGTH || len >= MARSHAL_DEFAULT_BUFFER_SIZE || (int)len > m_Remaining)
     {
         buf[0] = '\0';
         return;
@@ -283,9 +284,12 @@ wchar_t* MarshalBuffer::GetWstring()
 
     if (charLen == NULL_STRING_LENGTH || charLen >= MARSHAL_DEFAULT_BUFFER_SIZE)
         return nullptr;
+    int const byteLen = (int)(charLen * sizeof(wchar_t));
+    if (byteLen > m_Remaining)
+        return nullptr;
 
-    wchar_t* result = static_cast<wchar_t*>(malloc((charLen + 1) * sizeof(wchar_t)));
-    GetVoid(result, (int)(charLen * sizeof(wchar_t)));
+    wchar_t* result = static_cast<wchar_t*>(malloc(byteLen + sizeof(wchar_t)));
+    GetVoid(result, byteLen);
     result[charLen] = 0;
     return result;
 }
