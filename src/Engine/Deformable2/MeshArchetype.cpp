@@ -170,8 +170,8 @@ bool CMeshArchetype::LoadFaceGroups(IFileSystem* fs)
 // Helpers local to this file.
 namespace
 {
-    // Retail: 0x065f7d70
     // Leaves out the triangles that use a vertex twice.
+    // Retail: 0x065f7d70
     std::vector<unsigned short> ExpandTristrip(const unsigned short* strip, int stripCount)
     {
         std::vector<unsigned short> triangles;
