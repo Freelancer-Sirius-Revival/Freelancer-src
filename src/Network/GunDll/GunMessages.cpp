@@ -11,9 +11,7 @@
 #include "XMLWriter.h"
 #include "GunDll/Protocol.h"
 
-#include <stdio.h>
 #include <string.h>
-#include <wchar.h>
 
 // Constants and helpers local to this file.
 namespace

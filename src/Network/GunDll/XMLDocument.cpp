@@ -10,10 +10,6 @@
 #include "XMLWriter.h"
 #include "GunDll/Protocol.h"
 
-#include <stdio.h>
-#include <string.h>
-#include <wchar.h>
-
 // Nodes and the document
 
 // Retail: 0x1001d100

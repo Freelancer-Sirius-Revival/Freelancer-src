@@ -10,9 +10,7 @@
 #include "XMLWriter.h"
 #include "GunDll/Protocol.h"
 
-#include <malloc.h>
 #include <stddef.h>
-#include <stdio.h>
 #include <string.h>
 #include <wchar.h>
 
