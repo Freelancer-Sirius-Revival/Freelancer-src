@@ -1474,12 +1474,10 @@ void CMissionObject::AttachRandEncNpc(CContentNpcShip* const* npcParms)
         std::list<CContentShipBase*> members;
         for (MissionRandEncArm const& arm : encIt->Arms)
         {
-            std::multimap<unsigned int, unsigned int>::iterator member =
-                LabelObjects.lower_bound(arm.ID);
-            for (; member != LabelObjects.upper_bound(arm.ID); ++member)
+            for (unsigned int objectID : GetLabelledObjects(arm.ID))
             {
                 std::map<unsigned int, CContentNpcShip*>::iterator object =
-                    NpcObjects.find(member->second);
+                    NpcObjects.find(objectID);
                 CContentNpcShip* ship = object == NpcObjects.end() ? nullptr : object->second;
                 members.push_back(ship);
             }
@@ -1542,6 +1540,15 @@ bool MissionLoot::HasLabel(unsigned int const* labelID) const
             return true;
     }
     return false;
+}
+
+std::vector<unsigned int> CMissionObject::GetLabelledObjects(unsigned int labelID) const
+{
+    std::vector<unsigned int> objectIDs;
+    auto const [first, last] = LabelObjects.equal_range(labelID);
+    for (auto member = first; member != last; ++member)
+        objectIDs.push_back(member->second);
+    return objectIDs;
 }
 
 // Retail: 0x06f19b80

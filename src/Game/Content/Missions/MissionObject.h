@@ -425,6 +425,8 @@ public:
     void RegisterNpc(CContentNpcShip* const* npcParms);
     // *labelID.
     bool HasObjectLabel(unsigned int objID, unsigned int const* labelID);
+    // The objects with this label, in the order of their creation.
+    std::vector<unsigned int> GetLabelledObjects(unsigned int labelID) const;
 
     // Changes the first objective with this nickname of every player. True when there was one.
     bool SetObjectiveVisible(unsigned int const* nicknameID, bool visible);

@@ -869,13 +869,11 @@ bool CCndDistVecLbl::Matches(pub::Controller::Message /*eventID*/, void const* e
 // Retail: 0x06ec0000
 bool CCndDistVecLbl::MatchesAny(float deltaSeconds)
 {
-    typedef std::multimap<unsigned int, unsigned int>::const_iterator MemberIterator;
-    MemberIterator it = m_Mission->LabelObjects.lower_bound(m_Label);
-    while (it != m_Mission->LabelObjects.upper_bound(m_Label))
+    for (unsigned int objectID : m_Mission->GetLabelledObjects(m_Label))
     {
         Vector position;
         Matrix orientation;
-        if (pub::SpaceObj::GetLocation(it->second, position, orientation) == 0)
+        if (pub::SpaceObj::GetLocation(objectID, position, orientation) == 0)
         {
             double const dx = (double)position.x - (double)m_Position.x;
             double const dy = (double)position.y - (double)m_Position.y;
@@ -894,7 +892,6 @@ bool CCndDistVecLbl::MatchesAny(float deltaSeconds)
                 m_TickTimer = m_TickInterval;
             }
         }
-        ++it;
     }
     return false;
 }
@@ -903,14 +900,12 @@ bool CCndDistVecLbl::MatchesAny(float deltaSeconds)
 // Retail: 0x06ec0110
 bool CCndDistVecLbl::MatchesAll(float deltaSeconds)
 {
-    typedef std::multimap<unsigned int, unsigned int>::const_iterator MemberIterator;
     int inRangeCount = 0;
-    MemberIterator it = m_Mission->LabelObjects.lower_bound(m_Label);
-    while (it != m_Mission->LabelObjects.upper_bound(m_Label))
+    for (unsigned int objectID : m_Mission->GetLabelledObjects(m_Label))
     {
         Vector position;
         Matrix orientation;
-        if (pub::SpaceObj::GetLocation(it->second, position, orientation) == 0)
+        if (pub::SpaceObj::GetLocation(objectID, position, orientation) == 0)
         {
             double const dx = (double)position.x - (double)m_Position.x;
             double const dy = (double)position.y - (double)m_Position.y;
@@ -921,7 +916,6 @@ bool CCndDistVecLbl::MatchesAll(float deltaSeconds)
             if (inRange)
                 ++inRangeCount;
         }
-        ++it;
     }
     int const total = (int)m_Mission->LabelObjects.count(m_Label);
     if (inRangeCount != total)

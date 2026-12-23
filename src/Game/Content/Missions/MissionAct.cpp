@@ -1087,19 +1087,16 @@ void CActAdjHealth::Parse(INIReader& reader)
 void CActAdjHealth::Execute()
 {
     std::map<unsigned int, float> healthByObject;
-    std::multimap<unsigned int, unsigned int>::const_iterator member =
-        m_Mission->LabelObjects.lower_bound(m_LabelID);
-    while (member != m_Mission->LabelObjects.upper_bound(m_LabelID))
+    for (unsigned int objectID : m_Mission->GetLabelledObjects(m_LabelID))
     {
         float health = 0.0f;
-        pub::SpaceObj::GetRelativeHealth(member->second, health);
+        pub::SpaceObj::GetRelativeHealth(objectID, health);
         health = health + m_Delta;
         if (health < 0.0f)
             health = 0.0f;
         else if (health > 1.0f)
             health = 1.0f;
-        healthByObject.insert(std::map<unsigned int, float>::value_type(member->second, health));
-        ++member;
+        healthByObject.insert(std::map<unsigned int, float>::value_type(objectID, health));
     }
     for (auto const& [objectID, health] : healthByObject)
         pub::SpaceObj::SetRelativeHealth(objectID, health);
@@ -1176,37 +1173,21 @@ void CActCloak::Parse(INIReader& reader)
 void CActCloak::Execute()
 {
     unsigned int const key = CreateID(m_Formation.Data);
-    std::multimap<unsigned int, unsigned int>::const_iterator member =
-        m_Mission->LabelObjects.lower_bound(key);
-    while (member != m_Mission->LabelObjects.upper_bound(key))
+    for (unsigned int objectID : m_Mission->GetLabelledObjects(key))
     {
-        FixedString<0x30> const name = m_Mission->GetMissionObjectName(&member->second);
-        std::list<FixedString<0x30>>::iterator listed = m_Mission->DecloakedNames.begin();
-        bool listedFlag = false;
-        while (listed != m_Mission->DecloakedNames.end())
-        {
-            if (strcmp(listed->Data, name.Data) == 0)
-            {
-                listedFlag = true;
-                break;
-            }
-            ++listed;
-        }
-        if (m_Cloak)
-        {
-            if (listedFlag)
-                m_Mission->DecloakedNames.erase(listed);
-        }
-        else if (!listedFlag)
-        {
-            m_Mission->DecloakedNames.push_back(name);
-        }
+        FixedString<0x30> const name = m_Mission->GetMissionObjectName(&objectID);
+        std::list<FixedString<0x30>>& decloaked = m_Mission->DecloakedNames;
+        std::list<FixedString<0x30>>::iterator const listed =
+            std::find(decloaked.begin(), decloaked.end(), name.Data);
+        if (!m_Cloak && listed == decloaked.end())
+            decloaked.push_back(name);
+        else if (m_Cloak && listed != decloaked.end())
+            decloaked.erase(listed);
 
         pub::SpaceObj::EQInfo info;
         info.Type = pub::SpaceObj::EQINFO_TYPE_CLOAK;
         info.On = m_Cloak;
-        pub::SpaceObj::ActivateEquipment(member->second, &info);
-        ++member;
+        pub::SpaceObj::ActivateEquipment(objectID, &info);
     }
 }
 
@@ -1531,17 +1512,14 @@ void CActSetPriority::Parse(INIReader& reader)
 // Retail: 0x06ecd8b0
 void CActSetPriority::Execute()
 {
-    std::multimap<unsigned int, unsigned int>::const_iterator member =
-        m_Mission->LabelObjects.lower_bound(m_LabelID);
-    while (member != m_Mission->LabelObjects.upper_bound(m_LabelID))
+    for (unsigned int objectID : m_Mission->GetLabelledObjects(m_LabelID))
     {
-        CContentNpcShip* const npc = m_Mission->FindNpcByID(&member->second);
+        CContentNpcShip* const npc = m_Mission->FindNpcByID(&objectID);
         if (npc != nullptr)
         {
             int const newPriority = m_Priority;
             npc->SetPriority(&newPriority);
         }
-        ++member;
     }
 }
 
@@ -1755,9 +1733,8 @@ void CActInvulnerable::Execute()
         return;
     }
 
-    std::multimap<unsigned int, unsigned int>::const_iterator member =
-        m_Mission->LabelObjects.lower_bound(key);
-    if (member == m_Mission->LabelObjects.upper_bound(key))
+    std::vector<unsigned int> const labelledIDs = m_Mission->GetLabelledObjects(key);
+    if (labelledIDs.empty())
     {
         if (FindContentPlayerState(m_Mission->PlayerID) == nullptr)
             return;
@@ -1770,38 +1747,27 @@ void CActInvulnerable::Execute()
         return;
     }
 
-    do
+    for (unsigned int objectID : labelledIDs)
     {
-        pub::SpaceObj::SetInvincible(member->second, m_Invulnerable, m_PlayerCanDamage,
-                                     m_MaxHPLoss);
-        FixedString<0x30> const name = m_Mission->GetMissionObjectName(&member->second);
-        bool listedFlag = false;
-        std::list<MissionInvulnerable>::iterator listed = m_Mission->Invulnerables.begin();
-        for (; listed != m_Mission->Invulnerables.end(); ++listed)
+        pub::SpaceObj::SetInvincible(objectID, m_Invulnerable, m_PlayerCanDamage, m_MaxHPLoss);
+        FixedString<0x30> const name = m_Mission->GetMissionObjectName(&objectID);
+        std::list<MissionInvulnerable>& invulnerables = m_Mission->Invulnerables;
+        std::list<MissionInvulnerable>::iterator const listed =
+            std::find_if(invulnerables.begin(), invulnerables.end(),
+                         [&name](MissionInvulnerable const& entry) { return entry.Nickname == name.Data; });
+        if (m_Invulnerable && listed == invulnerables.end())
         {
-            if (strcmp(listed->Nickname.Data, name.Data) == 0)
-            {
-                listedFlag = true;
-                break;
-            }
+            MissionInvulnerable record;
+            record.Nickname = name;
+            record.MaxHPLoss = m_MaxHPLoss;
+            record.PlayerCanDamage = m_PlayerCanDamage;
+            invulnerables.push_back(record);
         }
-        if (m_Invulnerable)
+        else if (!m_Invulnerable && listed != invulnerables.end())
         {
-            if (!listedFlag)
-            {
-                MissionInvulnerable record;
-                record.Nickname = name;
-                record.MaxHPLoss = m_MaxHPLoss;
-                record.PlayerCanDamage = m_PlayerCanDamage;
-                m_Mission->Invulnerables.push_back(record);
-            }
+            invulnerables.erase(listed);
         }
-        else if (listedFlag)
-        {
-            m_Mission->Invulnerables.erase(listed);
-        }
-        ++member;
-    } while (member != m_Mission->LabelObjects.upper_bound(key));
+    }
 }
 
 // Retail: 0x06ec5fc0
@@ -1825,42 +1791,40 @@ void CActMarkObj::Parse(INIReader& reader)
 void CActMarkObj::Execute()
 {
     unsigned int const key = CreateID(m_Label.Data);
-    std::multimap<unsigned int, unsigned int>::const_iterator member =
-        m_Mission->LabelObjects.lower_bound(key);
-    if (member == m_Mission->LabelObjects.upper_bound(key))
+    std::vector<unsigned int> const labelledIDs = m_Mission->GetLabelledObjects(key);
+    if (labelledIDs.empty())
     {
         unsigned int const objectID = m_Mission->GetLabelObjectID(&m_Label);
         m_Mission->MarkMissionObject(objectID, m_Mode, m_Label);
         return;
     }
 
-    do
+    for (unsigned int objectID : labelledIDs)
     {
         FixedString<0x30> name;
         name.Clear();
-        CContentNpcShip* const npc = m_Mission->FindNpcByID(&member->second);
+        CContentNpcShip* const npc = m_Mission->FindNpcByID(&objectID);
         if (npc != nullptr)
         {
             name = npc->Nickname.Data;
         }
         else
         {
-            MissionSolar* const solar = m_Mission->FindSolarByID(&member->second);
+            MissionSolar* const solar = m_Mission->FindSolarByID(&objectID);
             if (solar != nullptr)
             {
                 name = solar->Nickname.Data;
             }
             else
             {
-                MissionLoot* const loot = m_Mission->FindLootByID(&member->second);
+                MissionLoot* const loot = m_Mission->FindLootByID(&objectID);
                 if (loot != nullptr)
                     name = loot->Nickname.Data;
             }
         }
-        if (IsSetID(member->second))
-            m_Mission->MarkMissionObject(member->second, m_Mode, name);
-        ++member;
-    } while (member != m_Mission->LabelObjects.upper_bound(key));
+        if (IsSetID(objectID))
+            m_Mission->MarkMissionObject(objectID, m_Mode, name);
+    }
 }
 
 // Retail: 0x06ec5a90
@@ -2703,13 +2667,10 @@ void CActSetVibeLblToShip::Parse(INIReader& reader)
 void CActSetVibeLblToShip::Execute()
 {
     unsigned int const shipID = m_Mission->GetLabelObjectID(&m_Ship);
-    std::multimap<unsigned int, unsigned int>::const_iterator member =
-        m_Mission->LabelObjects.lower_bound(m_LabelID);
-    while (member != m_Mission->LabelObjects.upper_bound(m_LabelID))
+    for (unsigned int objectID : m_Mission->GetLabelledObjects(m_LabelID))
     {
-        if (IsSetID(member->second) && IsSetID(shipID))
-            m_Mission->SetObjectVibe(member->second, shipID, m_Lo, m_Hi);
-        ++member;
+        if (IsSetID(objectID) && IsSetID(shipID))
+            m_Mission->SetObjectVibe(objectID, shipID, m_Lo, m_Hi);
     }
 }
 
@@ -2736,13 +2697,10 @@ void CActSetVibeShipToLbl::Parse(INIReader& reader)
 void CActSetVibeShipToLbl::Execute()
 {
     unsigned int const shipID = m_Mission->GetLabelObjectID(&m_Ship);
-    std::multimap<unsigned int, unsigned int>::const_iterator member =
-        m_Mission->LabelObjects.lower_bound(m_LabelID);
-    while (member != m_Mission->LabelObjects.upper_bound(m_LabelID))
+    for (unsigned int objectID : m_Mission->GetLabelledObjects(m_LabelID))
     {
-        if (IsSetID(shipID) && IsSetID(member->second))
-            m_Mission->SetObjectVibe(shipID, member->second, m_Lo, m_Hi);
-        ++member;
+        if (IsSetID(shipID) && IsSetID(objectID))
+            m_Mission->SetObjectVibe(shipID, objectID, m_Lo, m_Hi);
     }
 }
 
