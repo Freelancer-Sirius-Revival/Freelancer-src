@@ -7,6 +7,7 @@
 #include "Core/Globals.h"
 #include "Interface/EventHandler.h"
 #include "Common/Mouse.h"
+#include "GameFlow/NavBar.h"
 #include "NeuroNet/NNPause.h"
 #include "NeuroNet/NNMainButton.h"
 #include "NeuroNet/NNModal.h"
@@ -45,7 +46,8 @@ CNNExit::~CNNExit()
 bool CNNExit::Create(CWin3D* newParent, void* data)
 {
     if (!g_NNKeepPanelOpen)
-        NNCloseOpenPanels();
+        NNMainButtonOnModalOpen();
+    CNavBar::CloseBarService(true);
 
     CNNPause* const pause = static_cast<CNNPause*>(Win3DFindByName("NN_Pause"));
     if (pause != nullptr)
