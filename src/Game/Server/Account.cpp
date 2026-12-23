@@ -112,13 +112,8 @@ void CAccount::DeleteCharacterFromID(CaseInsensitiveString& charID)
         if (charID.compare(0, charID.size(), fileName, strlen(fileName)) != 0)
             continue;
 
-        char dirName[MAX_PATH];
-        if (IsMPServer())
-            Server_AccountDirName(dirName, Name.c_str());
-        else
-            wcstombs(dirName, Name.c_str(), MAX_PATH);
         char accountPath[MAX_PATH];
-        _makepath(accountPath, nullptr, Server_GetAccountsRoot(), dirName, nullptr);
+        Server_BuildAccountDir(accountPath, Name.c_str());
         char filePath[MAX_PATH];
         _makepath(filePath, nullptr, accountPath, hash, "fl");
         _unlink(filePath);

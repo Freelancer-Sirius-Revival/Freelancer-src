@@ -472,17 +472,8 @@ bool PlayerData::DestroyCharacter(CharacterID const& id, unsigned int sessionID)
     if (_stricmp(record.FileName, restartName) == 0)
         return false;
 
-    char accountDirName[MAX_PATH];
-    if (IsMPServer())
-    {
-        Server_AccountDirName(accountDirName, AccountName);
-    }
-    else
-    {
-        wcstombs(accountDirName, AccountName, MAX_PATH);
-    }
     char accountDir[MAX_PATH];
-    _makepath(accountDir, nullptr, Server_GetAccountsRoot(), accountDirName, nullptr);
+    Server_BuildAccountDir(accountDir, AccountName);
     char path[MAX_PATH];
     _makepath(path, nullptr, accountDir, record.FileName, nullptr);
 

@@ -67,6 +67,10 @@ extern char const SERVER_FLS1_MAGIC[SAVE_MAGIC_SIZE + 1];
 // Closes the file.
 struct SaveFileBuffer : public SaveFile
 {
+    // Reads the whole file into Contents and decodes it. false when it cannot be opened, and for a
+    // file of the form FLSG, which is not supported.
+    bool Load(char const* path);
+
     ~SaveFileBuffer()
     {
         CloseFile();
@@ -81,6 +85,10 @@ char const* Server_GetAccountsRoot();
 
 // "%02x-%08x": length and CRC of the lower-case name.
 void Server_AccountDirName(char* out, wchar_t const* accountName);
+
+// The full path of an account folder, MAX_PATH characters. The folder has the name of
+// Server_AccountDirName in multiplayer and the name of the account in single player.
+void Server_BuildAccountDir(char* out, wchar_t const* accountName);
 
 // Width 31, polynomial 0x8005, reflected, start value and final XOR 0, bytes swapped at the end.
 // Its low 16 bits are the key of the name and password files.
