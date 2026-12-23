@@ -6,5 +6,9 @@
         "msgStyle": {
             "kickMsgPeriod": 8000
         }
+    },
+    "plugins": {
+        "loadAllPlugins": true,
+        "plugins": ["condata.dll"]
     }
 }
