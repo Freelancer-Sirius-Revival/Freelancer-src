@@ -53,6 +53,23 @@ constexpr auto IsMapOfType = std::is_same_v<T, std::map<TT, TTT>>;
 
 class Serializer
 {
+	// Decomp port: JSON is UTF-8. FLHook's wstos and stows use the ANSI code page of Windows.
+	static std::string ToJsonText(const std::wstring& text)
+	{
+		const int length = static_cast<int>(text.length());
+		std::string utf8(WideCharToMultiByte(CP_UTF8, 0, text.data(), length, nullptr, 0, nullptr, nullptr), '\0');
+		WideCharToMultiByte(CP_UTF8, 0, text.data(), length, utf8.data(), static_cast<int>(utf8.length()), nullptr, nullptr);
+		return utf8;
+	}
+
+	static std::wstring FromJsonText(const std::string& utf8)
+	{
+		const int length = static_cast<int>(utf8.length());
+		std::wstring text(MultiByteToWideChar(CP_UTF8, 0, utf8.data(), length, nullptr, 0), L'\0');
+		MultiByteToWideChar(CP_UTF8, 0, utf8.data(), length, text.data(), static_cast<int>(text.length()));
+		return text;
+	}
+
 	template<typename DeclType, typename Json = nlohmann::json, typename Member, typename ReturnVector = std::vector<typename DeclType::value_type>>
 	static ReturnVector ReadVector(Json json, Member member)
 
@@ -74,7 +91,7 @@ class Serializer
 			std::vector<std::wstring> vectorOfWstring;
 			for (auto& i : vectorOfString)
 			{
-				vectorOfWstring.emplace_back(stows(i));
+				vectorOfWstring.emplace_back(FromJsonText(i));
 			}
 			return vectorOfWstring;
 		}
@@ -112,7 +129,7 @@ class Serializer
 				{
 					Target reflectable;
 					ReadObject(i.second, reflectable);
-					declMap[stows(i.first)] = reflectable;
+					declMap[FromJsonText(i.first)] = reflectable;
 				}
 				*static_cast<std::map<std::wstring, Target>*>(ptr) = declMap;
 			}
@@ -137,7 +154,7 @@ class Serializer
 				auto declMap = std::map<std::wstring, Target>();
 				for (auto& i : jObj)
 				{
-					declMap[stows(i.first)] = ReadVector<Target>(json, member);
+					declMap[FromJsonText(i.first)] = ReadVector<Target>(json, member);
 				}
 				*static_cast<std::map<std::wstring, Target>*>(ptr) = declMap;
 			}
@@ -159,7 +176,7 @@ class Serializer
 				std::map<std::wstring, std::wstring> mapOfWstring;
 				for (const auto& i : mapOfString)
 				{
-					mapOfWstring[stows(i.first)] = stows(i.second);
+					mapOfWstring[FromJsonText(i.first)] = FromJsonText(i.second);
 				}
 				*static_cast<std::map<std::wstring, std::wstring>*>(ptr) = mapOfWstring;
 			}
@@ -168,7 +185,7 @@ class Serializer
 				std::map<std::string, std::wstring> mapOfWstring;
 				for (const auto& i : mapOfString)
 				{
-					mapOfWstring[i.first] = stows(i.second);
+					mapOfWstring[i.first] = FromJsonText(i.second);
 				}
 				*static_cast<std::map<std::string, std::wstring>*>(ptr) = mapOfWstring;
 			}
@@ -183,7 +200,7 @@ class Serializer
 			std::map<std::string, Target> sMap = json[member.name.c_str()].template get<std::map<std::string, Target>>();
 			std::map<std::wstring, Target> wMap;
 			for (const auto& [key, value] : sMap)
-				wMap[stows(key)] = value;
+				wMap[FromJsonText(key)] = value;
 			*static_cast<std::map<std::wstring, Target>*>(ptr) = wMap;
 		}
 		else
@@ -221,7 +238,7 @@ class Serializer
 		}
 		else if constexpr (IsWString<DeclType>)
 		{
-			*static_cast<std::wstring*>(ptr) = stows(json[member.name.c_str()].template get<std::string>());
+			*static_cast<std::wstring*>(ptr) = FromJsonText(json[member.name.c_str()].template get<std::string>());
 		}
 		else if constexpr (IsReflectable<DeclType>)
 		{
@@ -308,7 +325,7 @@ class Serializer
 			{
 				if constexpr (IsWString<DeclType>)
 				{
-					json[member.name.c_str()] = wstos(member(obj));
+					json[member.name.c_str()] = ToJsonText(member(obj));
 				}
 				else
 				{
@@ -336,7 +353,7 @@ class Serializer
 						std::vector<std::string> vectorOfStrings;
 						for (std::wstring& i : member(obj))
 						{
-							vectorOfStrings.emplace_back(wstos(i));
+							vectorOfStrings.emplace_back(ToJsonText(i));
 						}
 						json[member.name.c_str()] = vectorOfStrings;
 					}
@@ -381,7 +398,7 @@ class Serializer
 						WriteObject(newObj, i.second);
 						if constexpr (IsWide)
 						{
-							objects[wstos(i.first)] = newObj;
+							objects[ToJsonText(i.first)] = newObj;
 						}
 						else
 						{
@@ -397,7 +414,7 @@ class Serializer
 						std::map<std::string, typename DeclType::value_type::second_type> map;
 						for (const auto& [key, value] : member(obj))
 						{
-							map[wstos(key)] = value;
+							map[ToJsonText(key)] = value;
 						}
 						json[member.name.c_str()] = map;
 					}
@@ -490,15 +507,24 @@ class Serializer
 			}
 		}
 
-		std::ofstream out(fileToSave);
+		// Decomp port: the old file stays until the new one is complete. A std::string can hold bytes that are no
+		// UTF-8; dump would throw for them.
+		const std::string text = json.dump(4, ' ', false, nlohmann::json::error_handler_t::replace);
+		const std::string newFile = fileToSave + ".tmp";
+		std::ofstream out(newFile);
 		if (!out.good() || !out.is_open())
 		{
-			Console::ConWarn(std::format("Unable to open {} for writing.", fileToSave));
+			Console::ConWarn(std::format("Unable to open {} for writing.", newFile));
 			return;
 		}
 
-		out << json.dump(4);
+		out << text;
 		out.close();
+		if (out.fail() || !MoveFileExA(newFile.c_str(), fileToSave.c_str(), MOVEFILE_REPLACE_EXISTING))
+		{
+			Console::ConWarn(std::format("Unable to write {}.", fileToSave));
+			DeleteFileA(newFile.c_str());
+		}
 	}
 
 	template<typename T>
@@ -550,6 +576,9 @@ class Serializer
 
 			ReadObject(json, ret);
 			Validate(ret);
+
+			// If we resave the file after processing, it will trim any unrelated data, and any missing fields
+			SaveToJson(ret, fileName);
 		}
 		catch (nlohmann::json::parse_error& ex)
 		{
@@ -571,9 +600,7 @@ class Serializer
 			AddLog(LogType::Normal, LogLevel::Warn, std::format("Unable to process JSON file [{}] EXCEPTION: {}", fileName, ex.what()));
 		}
 
-		// If we resave the file after processing, it will trim any unrelated data, and any missing fields
-		SaveToJson(ret, fileName);
-
+		// Decomp port: a file that could not be read stays as it is.
 		return ret;
 	}
 };

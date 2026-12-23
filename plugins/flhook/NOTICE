@@ -287,6 +287,10 @@ source/Features/PluginManager.cpp
     line before it is loaded.
 include/Tools/Serialization/Serializer.hpp
   - std::optional<bool>: a setting that the file may leave out and that is not written while empty.
+  - Bug fix: a letter such as "ä" made the save fail after the file had been emptied (rename lost all
+    its tags that way), and such letters of a JSON file appeared wrong in the game. Texts are UTF-8 now.
+  - Bug fix: a file that is no valid JSON was overwritten with the default settings. It stays now.
+  - A save writes <file>.tmp first and then replaces the file.
 source/CCmds.cpp
   - New command rehash (right settings): FLHook's documentation names the right, the fork has no command.
   - The decomp's names for the player database and the base; shutdown walks the players by client id.
