@@ -68,4 +68,8 @@ struct PatrolPath
     bool GetZoneSegments(unsigned int zoneID, std::vector<PatrolPathSegment>* out);
     // In ascending order. Returns their number.
     int GetZoneIDs(std::vector<unsigned int>* out);
+
+private:
+    // Sets Points and Loop. steps are the zones in the order of the path.
+    void BuildPoints(std::vector<ZonePathLabel*> const& steps);
 };
