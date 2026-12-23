@@ -32,7 +32,6 @@ extern "C"
 // Constants local to this file.
 namespace
 {
-    constexpr int UNDEFINED_EVENT = 0;
     constexpr int NO_CURVE_PERIOD = -1;
     constexpr int FIRST_IK_START_MS = 1;
 } // namespace
@@ -181,18 +180,8 @@ namespace
     // Retail: 0x06f2a1e0
     void CreateCurveFromLua(IParamCurve** output, lua_Object curveTable)
     {
-        struct CurveComponentOwner
-        {
-            IDAComponent* Object = nullptr;
-            ~CurveComponentOwner() noexcept(false)
-            {
-                if (Object != nullptr)
-                    Object->Release();
-            }
-        };
-
         ICOManager* manager = DACOM_Acquire();
-        CurveComponentOwner component;
+        ScopedComponent<IDAComponent> component;
         const lua_Object clsidObj = GetFieldOrNil(curveTable, "CLSID");
         const lua_Object points = GetFieldOrNil(curveTable, "points");
         if (lua_isnil(clsidObj) != 0 || lua_isnil(points) != 0)
@@ -265,50 +254,12 @@ namespace
             return;
         lua_pushcfunction(&LuaErrorMethod);
         lua_seterrormethod();
-        static const char* const entityNames[] = {
-            "UNKNOWN_ENTITY", "COMPOUND",     "DEFORMABLE", "CAMERA",      "MONITOR",
-            "LIGHT",          "SOUND",        "MARKER",     "HARDPOINT",   "SCENE",
-            "SUB_SCENE",      "MOTION_PATH",  "DELETED",    "PSYS"};
-        const int entityCount = (int)(sizeof(entityNames) / sizeof(entityNames[0]));
-        for (int index = 0; index < entityCount; ++index)
-            SetGlobalNumber(entityNames[index], (double)index);
-
-        struct NamedID
-        {
-            const char* Name;
-            int ID;
-        };
-        static const NamedID EVENT_IDS[] = {
-            {"UNDEFINED_EVENT", UNDEFINED_EVENT},
-            {"START_MOTION", THORN_TYPE_START_MOTION},
-            {"START_SOUND", THORN_TYPE_START_SOUND},
-            {"START_IK", THORN_TYPE_START_IK},
-            {"START_PATH_ANIMATION", THORN_TYPE_PATH_ANIM},
-            {"ATTACH_ENTITY", THORN_TYPE_ATTACH_ENTITY},
-            {"START_LIGHT_PROP_ANIM", THORN_TYPE_LIGHT_PROP_ANIM},
-            {"START_CAMERA_PROP_ANIM", THORN_TYPE_CAMERA_PROP_ANIM},
-            {"START_SPATIAL_PROP_ANIM", THORN_TYPE_SPATIAL_PROP_ANIM},
-            {"SET_CAMERA", THORN_TYPE_SET_CAMERA},
-            {"CONNECT_HARDPOINTS", THORN_TYPE_CONNECT_HARDPOINTS},
-            {"START_SUB_SCENE", THORN_TYPE_START_SUB_SCENE},
-            {"USER_EVENT", THORN_TYPE_USER_EVENT},
-            {"START_PSYS", THORN_TYPE_START_PSYS},
-            {"START_PSYS_PROP_ANIM", THORN_TYPE_PSYS_PROP_ANIM},
-            {"START_AUDIO_PROP_ANIM", THORN_TYPE_AUDIO_PROP_ANIM},
-            {"START_FOG_PROP_ANIM", THORN_TYPE_FOG_PROP_ANIM},
-            {"START_REVERB_PROP_ANIM", THORN_TYPE_REVERB_PROP_ANIM},
-            {"START_FLR_HEIGHT_ANIM", THORN_TYPE_FLOOR_HEIGHT_ANIM},
-            {"SUBTITLE", THORN_TYPE_SUBTITLE},
-        };
-        const int eventCount = (int)(sizeof(EVENT_IDS) / sizeof(EVENT_IDS[0]));
-        for (int index = 0; index < eventCount; ++index)
-            SetGlobalNumber(EVENT_IDS[index].Name, (double)EVENT_IDS[index].ID);
-
-        static const char* const axisNames[] = {"X_AXIS",     "Y_AXIS",     "Z_AXIS",
-                                                "NEG_X_AXIS", "NEG_Y_AXIS", "NEG_Z_AXIS"};
-        const int axisCount = (int)(sizeof(axisNames) / sizeof(axisNames[0]));
-        for (int index = 0; index < axisCount; ++index)
-            SetGlobalNumber(axisNames[index], (double)index);
+        for (int type = 0; type < (int)std::size(THORN_ENTITY_TYPE_NAMES); ++type)
+            SetGlobalNumber(THORN_ENTITY_TYPE_NAMES[type], (double)type);
+        for (const ThornEventTypeName& eventType : THORN_EVENT_TYPE_NAMES)
+            SetGlobalNumber(eventType.Name, (double)eventType.Type);
+        for (int axis = 0; axis < (int)std::size(THORN_AXIS_NAMES); ++axis)
+            SetGlobalNumber(THORN_AXIS_NAMES[axis], (double)axis);
 
         SetGlobalNumber("REFERENCE", (double)THORN_ENTITY_FLAG_REFERENCE);
         SetGlobalNumber("HIDDEN", (double)THORN_ENTITY_FLAG_HIDDEN);
@@ -379,34 +330,15 @@ namespace
         s_Load.Engine->SetUserProp(s_Load.EntityHandle, key, value);
     }
 
-    // Keeps the path object until the entity has its own reference.
-    struct ParsedEntityPersistOwner
-    {
-        IPersistString* Object = nullptr;
-        ~ParsedEntityPersistOwner() noexcept(false)
-        {
-            if (Object != nullptr)
-                Object->Release();
-        }
-    };
-
     // With path_type, the path object reads its text from path_data. Otherwise control_pts gives
     // the points of a CV_CRSplinePath; an incomplete point becomes zero.
     void InstantiateMotionPath(ThornEntitySnap* descriptor, lua_Object pathTable,
-                               ParsedEntityPersistOwner& persist)
+                               ScopedComponent<IPersistString>& persist)
     {
         if (lua_istable(pathTable) == 0)
             return;
         ICOManager* manager = DACOM_Acquire();
-        struct ComponentOwner
-        {
-            IDAComponent* Object = nullptr;
-            ~ComponentOwner() noexcept(false)
-            {
-                if (Object != nullptr)
-                    Object->Release();
-            }
-        } component;
+        ScopedComponent<IDAComponent> component;
 
         const lua_Object typeObject = GetFieldOrNil(pathTable, "path_type");
         const bool explicitType = lua_isnil(typeObject) == 0;
@@ -446,21 +378,13 @@ namespace
         while (lua_isnil(GetIndexOrNil(points, (int)count + 1)) == 0)
             ++count;
         // Declared before the points, so that the points are freed first.
-        struct SplineOwner
-        {
-            ICRSpline* Spline = nullptr;
-            ~SplineOwner() noexcept(false)
-            {
-                if (Spline != nullptr)
-                    Spline->Release();
-            }
-        } spline;
+        ScopedComponent<ICRSpline> spline;
         std::vector<Vector> controlPoints(count);
         for (unsigned int index = 0; index < count; ++index)
             controlPoints[index] = ReadLuaVector(GetIndexOrNil(points, (int)index + 1));
-        component.Object->QueryInterface(IID_ICRSpline, reinterpret_cast<void**>(&spline.Spline));
-        if (spline.Spline != nullptr)
-            spline.Spline->LoadPoints(controlPoints.data(), count);
+        component.Object->QueryInterface(IID_ICRSpline, reinterpret_cast<void**>(&spline.Object));
+        if (spline.Object != nullptr)
+            spline.Object->LoadPoints(controlPoints.data(), count);
     }
 
     bool IsLuaNumberNonzero(lua_Object object)
@@ -894,7 +818,8 @@ namespace
         const unsigned char userFlags = ReadOptionalByte(table, "usr_flg");
 
         {
-            ParsedEntityPersistOwner persist;
+            // Keeps the path object until the entity has its own reference.
+            ScopedComponent<IPersistString> persist;
             ThornEntitySnap* descriptor = nullptr;
             switch (type)
             {
@@ -1424,11 +1349,6 @@ void ThornLuaClose()
 // Types and helpers local to this file.
 namespace
 {
-    struct ParserFileSystemRelease
-    {
-        void operator()(IFileSystem* fileSystem) const { fileSystem->Release(); }
-    };
-
     class CThornLuaLoadParser final : public IThornLoadParser
     {
     public:
@@ -1482,7 +1402,7 @@ namespace
         if (fileSystem == nullptr)
             return GR_OK;
         fileSystem->AddRef();
-        std::unique_ptr<IFileSystem, ParserFileSystemRelease> reference(fileSystem);
+        const ScopedComponent<IFileSystem> reference(fileSystem);
         const unsigned long size = fileSystem->GetSize(0, 0);
         if (size < 1)
         {

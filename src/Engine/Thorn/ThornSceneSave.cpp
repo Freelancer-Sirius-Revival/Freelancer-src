@@ -23,49 +23,24 @@ namespace
 // Types and helpers local to this file.
 namespace
 {
-    // The loader reads the same names.
-    const char* const ENTITY_TYPE_NAMES[] = {
-        "UNKNOWN_ENTITY", "COMPOUND",    "DEFORMABLE", "CAMERA",     "MONITOR",
-        "LIGHT",          "SOUND",       "MARKER",     "HARDPOINT",  "SCENE",
-        "SUB_SCENE",      "MOTION_PATH", "DELETED",    "PSYS"};
-    const char* const AXIS_NAMES[] = {"X_AXIS",     "Y_AXIS",     "Z_AXIS",
-                                      "NEG_X_AXIS", "NEG_Y_AXIS", "NEG_Z_AXIS"};
-
     // One float step below RADIANS_TO_DEGREES_FLOAT.
     const float LIGHT_DEGREES_PER_RADIAN = 57.2957763671875f;
 
     const char* EntityTypeName(int type)
     {
         if (type < 0 || type > THORN_ENTITY_PSYS)
-            return ENTITY_TYPE_NAMES[0];
-        return ENTITY_TYPE_NAMES[type];
+            return THORN_ENTITY_TYPE_NAMES[0];
+        return THORN_ENTITY_TYPE_NAMES[type];
     }
 
     const char* EventTypeName(int type)
     {
-        switch (type)
+        for (const ThornEventTypeName& eventType : THORN_EVENT_TYPE_NAMES)
         {
-        case THORN_TYPE_START_MOTION: return "START_MOTION";
-        case THORN_TYPE_START_SOUND: return "START_SOUND";
-        case THORN_TYPE_START_IK: return "START_IK";
-        case THORN_TYPE_PATH_ANIM: return "START_PATH_ANIMATION";
-        case THORN_TYPE_ATTACH_ENTITY: return "ATTACH_ENTITY";
-        case THORN_TYPE_LIGHT_PROP_ANIM: return "START_LIGHT_PROP_ANIM";
-        case THORN_TYPE_CAMERA_PROP_ANIM: return "START_CAMERA_PROP_ANIM";
-        case THORN_TYPE_SPATIAL_PROP_ANIM: return "START_SPATIAL_PROP_ANIM";
-        case THORN_TYPE_SET_CAMERA: return "SET_CAMERA";
-        case THORN_TYPE_CONNECT_HARDPOINTS: return "CONNECT_HARDPOINTS";
-        case THORN_TYPE_START_SUB_SCENE: return "START_SUB_SCENE";
-        case THORN_TYPE_USER_EVENT: return "USER_EVENT";
-        case THORN_TYPE_START_PSYS: return "START_PSYS";
-        case THORN_TYPE_PSYS_PROP_ANIM: return "START_PSYS_PROP_ANIM";
-        case THORN_TYPE_AUDIO_PROP_ANIM: return "START_AUDIO_PROP_ANIM";
-        case THORN_TYPE_FOG_PROP_ANIM: return "START_FOG_PROP_ANIM";
-        case THORN_TYPE_REVERB_PROP_ANIM: return "START_REVERB_PROP_ANIM";
-        case THORN_TYPE_FLOOR_HEIGHT_ANIM: return "START_FLR_HEIGHT_ANIM";
-        case THORN_TYPE_SUBTITLE: return "SUBTITLE";
-        default: return "UNDEFINED_EVENT";
+            if (eventType.Type == type)
+                return eventType.Name;
         }
+        return "UNDEFINED_EVENT";
     }
 
     const char* LightTypeName(int type)
@@ -534,8 +509,8 @@ namespace
             break;
         case THORN_ENTITY_SCENE:
         case THORN_ENTITY_SUB_SCENE:
-            text.Appendf(",\r\n\t\tup = %s", AXIS_NAMES[entity.Scene.UpAxis]);
-            text.Appendf(",\r\n\t\tfront = %s", AXIS_NAMES[entity.Scene.FrontAxis]);
+            text.Appendf(",\r\n\t\tup = %s", THORN_AXIS_NAMES[entity.Scene.UpAxis]);
+            text.Appendf(",\r\n\t\tfront = %s", THORN_AXIS_NAMES[entity.Scene.FrontAxis]);
             text.Appendf(",\r\n\t\tambient = {%d,%d,%d}", entity.Scene.Ambient[0],
                          entity.Scene.Ambient[1], entity.Scene.Ambient[2]);
             break;
@@ -708,8 +683,8 @@ namespace
         text.Appendf(", start_percent = %.6f", path.StartPercent);
         text.Appendf(", stop_percent = %.6f", path.StopPercent);
         text.AppendVector(", offset = { %.6f, %.6f, %.6f }", path.Offset);
-        text.Appendf(", up = %s", AXIS_NAMES[path.LookAtUpAxis]);
-        text.Appendf(", front = %s", AXIS_NAMES[path.LookAtFrontAxis]);
+        text.Appendf(", up = %s", THORN_AXIS_NAMES[path.LookAtUpAxis]);
+        text.Appendf(", front = %s", THORN_AXIS_NAMES[path.LookAtFrontAxis]);
         SavePathAttachFlags(text, desc, false);
         SaveEventFlags(text, desc);
         SaveEventParamCurve(text, desc);
@@ -744,7 +719,7 @@ namespace
         {
             if (wrotePosition)
                 text.Append(", ");
-            text.Appendf("axisrot = {%.6f, %s}", spatial.AxisRotAngle, AXIS_NAMES[spatial.AxisRotAxis]);
+            text.Appendf("axisrot = {%.6f, %s}", spatial.AxisRotAngle, THORN_AXIS_NAMES[spatial.AxisRotAxis]);
         }
         text.Append("}");
         SaveUseScriptDuration(text, desc);
@@ -756,8 +731,8 @@ namespace
     {
         const ThornAttachEventDesc& attach = static_cast<const ThornAttachEventDesc&>(desc);
         text.AppendVector(", offset = { %.6f, %.6f, %.6f }", attach.Offset);
-        text.Appendf(", up = %s", AXIS_NAMES[attach.UpAxis]);
-        text.Appendf(", front = %s", AXIS_NAMES[attach.FrontAxis]);
+        text.Appendf(", up = %s", THORN_AXIS_NAMES[attach.UpAxis]);
+        text.Appendf(", front = %s", THORN_AXIS_NAMES[attach.FrontAxis]);
         SaveTarget(text, attach.TargetPart, attach.TargetType);
         SavePathAttachFlags(text, desc, true);
         SaveEventFlags(text, desc);
@@ -804,8 +779,8 @@ namespace
         text.Appendf(", count_to_root = %d", ik.CountToRoot);
         SaveTarget(text, ik.TargetPart, ik.TargetType);
         text.Appendf(", damping = %.6f", ik.Damping);
-        text.Appendf(", up = %s", AXIS_NAMES[ik.LookAtUpAxis]);
-        text.Appendf(", front = %s", AXIS_NAMES[ik.LookAtFrontAxis]);
+        text.Appendf(", up = %s", THORN_AXIS_NAMES[ik.LookAtUpAxis]);
+        text.Appendf(", front = %s", THORN_AXIS_NAMES[ik.LookAtFrontAxis]);
         text.Appendf(", point_at = %d", (int)ik.PointAt);
         text.Appendf(", move_to = %d", (int)ik.MoveTo);
         text.Appendf(", transition_duration = %.3f", ik.TransitionDuration);
