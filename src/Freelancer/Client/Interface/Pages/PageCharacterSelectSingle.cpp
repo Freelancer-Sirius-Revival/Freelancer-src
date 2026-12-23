@@ -75,11 +75,11 @@ namespace
     };
 
     SingleSelectStatic const SINGLE_SELECT_STATICS[CPageCharacterSelectSingle::STATIC_COUNT] = {
-        {"bImg", FRONT_BUTTON_MESH, {-0.34799999f, 0.19499999f, -1.0f}},
-        {"bImg", FRONT_BUTTON_MESH, {-0.34900001f, 0.11050000f, -1.0f}},
-        {"bImg", FRONT_BUTTON_MESH, {-0.34900001f, 0.029999999f, -1.0f}},
-        {"bigBox", SHORT_OPTIONS_BOX, {0.019999999f, -0.019999999f, -0.98000002f}},
-        {"smallBox", INFO_WINDOW_MESH, {-0.34999999f, -0.19699999f, -1.0f}},
+        {"bImg", FRONT_BUTTON_MESH, {-0.348f, 0.195f, -1.0f}},
+        {"bImg", FRONT_BUTTON_MESH, {-0.349f, 0.1105f, -1.0f}},
+        {"bImg", FRONT_BUTTON_MESH, {-0.349f, 0.03f, -1.0f}},
+        {"bigBox", SHORT_OPTIONS_BOX, {0.02f, -0.02f, -0.98f}},
+        {"smallBox", INFO_WINDOW_MESH, {-0.35f, -0.197f, -1.0f}},
     };
     // The data of a list item is its CharacterInfo*.
     int InfoToItemData(CharacterSet::CharacterInfo* info)

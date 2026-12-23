@@ -84,9 +84,9 @@ namespace
         IDS_TIP_SERVER_PLAYERS, IDS_TIP_SERVER_VERSION, IDS_TIP_SERVER_ON_LAN,
         IDS_TIP_SERVER_OPTIONS};
     // Used when the registry has none.
-    float const DEFAULT_COLUMN_EDGES[SERVER_COLUMN_COUNT] = {0.0f,         0.371596009f, 0.553894997f,
-                                          0.664525986f, 0.756824017f, 0.875788987f,
-                                          0.992121994f, 1.06441998f};
+    float const DEFAULT_COLUMN_EDGES[SERVER_COLUMN_COUNT] = {0.0f,         0.371596f, 0.553895f,
+                                          0.664526f, 0.756824f, 0.875789f,
+                                          0.992122f, 1.06442f};
 
     // The compare functions return true when a comes before b.
 
@@ -478,7 +478,7 @@ bool CPageServerSelect::Create(CWin3D* newParent, void* /*Payload*/)
 
     ColorRGBA8 const chromeColor = g_HUDChromeColorRGBA;
     m_ServerTable->SetFrameColor(chromeColor);
-    m_ServerTable->SetGrabDistance(0.00400000019f);
+    m_ServerTable->SetGrabDistance(0.004f);
     m_ServerTable->SetResizable(false, true);
     m_ServerTable->SetLayoutFlag(true);
     m_ServerTable->SetHeaderRows(1);
@@ -566,7 +566,7 @@ void CPageServerSelect::CreateVersionText()
     }
     float const height =
         (float)(unsigned)normalFont->GetLineHeight() * 0.002f;
-    Vector const position = {0.319999993f, -0.349999994f, -1.0f};
+    Vector const position = {0.32f, -0.35f, -1.0f};
     versionText->Init("Normal", &position, nullptr, 0.25f, height, NO_TEXT, FONT_ALIGN_CENTER,
                       NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
     wchar_t format[0x100];

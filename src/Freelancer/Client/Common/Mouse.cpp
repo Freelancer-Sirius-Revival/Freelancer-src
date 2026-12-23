@@ -126,9 +126,9 @@ namespace
     DecompExtended::Registration s_MouseWheelKeysRegistration(MOUSE_WHEEL_KEYS);
 
     // Notches per unit of the wheel (1/120).
-    float const WHEEL_SCALE = 0.008333333767950535f;
+    float const WHEEL_SCALE = 0.008333334f;
     // The cursor has its natural size at a surface width of 800.
-    float const CURSOR_QUAD_SCALE = 0.0012499999720603228f;
+    float const CURSOR_QUAD_SCALE = 0.00125f;
 
     enum CursorForm
     {

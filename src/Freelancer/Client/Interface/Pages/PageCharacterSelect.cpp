@@ -53,7 +53,7 @@ namespace
         IDS_TIP_CHARACTER_NAME_COLUMN, IDS_TIP_CHARACTER_RANK, IDS_TIP_CHARACTER_FUNDS,
         IDS_TIP_CHARACTER_SHIP_TYPE, IDS_TIP_CHARACTER_LOCATION};
     // Used when the registry has none.
-    float const DEFAULT_COLUMN_EDGES[CHARACTER_COLUMN_COUNT] = {0.0f, 0.228489995f, 0.316978991f, 0.413801998f,
+    float const DEFAULT_COLUMN_EDGES[CHARACTER_COLUMN_COUNT] = {0.0f, 0.22849f, 0.316979f, 0.413802f,
                                           0.640625f};
 
     // m_SlideT goes from SLIDE_IN_START past 0 while the page moves in, stays at SLIDE_SETTLED, and
@@ -69,7 +69,7 @@ namespace
     constexpr double SLIDE_IN_SWISH_FROM = -0.5;
     constexpr double SLIDE_IN_SWISH_TO = -0.1;
     // The boxes for the characters and the server details move further than the buttons.
-    constexpr float BOX_SLIDE_FACTOR = 1.20000005f;
+    constexpr float BOX_SLIDE_FACTOR = 1.2f;
 
     // qsort functions for CharacterInfo*.
 
@@ -329,7 +329,7 @@ bool CPageCharacterSelect::Create(CWin3D* newParent, void* /*Payload*/)
 
     ColorRGBA8 const chromeColor = g_HUDChromeColorRGBA;
     m_CharacterTable->SetFrameColor(chromeColor);
-    m_CharacterTable->SetGrabDistance(0.00400000019f);
+    m_CharacterTable->SetGrabDistance(0.004f);
     m_CharacterTable->SetResizable(false, true);
     m_CharacterTable->SetLayoutFlag(true);
     m_CharacterTable->SetHeaderRows(1);

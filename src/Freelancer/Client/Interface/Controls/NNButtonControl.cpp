@@ -67,7 +67,7 @@ namespace
     double const SPIN_REST_HIGH_DEGREES = 359.0;
     // Size of an icon without a tile.
     float const DEFAULT_ICON_SIZE = 0.022f;
-    float const SQRT2 = 1.41421354f;
+    float const SQRT2 = 1.4142135f;
 
     bool HasInstance(CWinControl const* control)
     {

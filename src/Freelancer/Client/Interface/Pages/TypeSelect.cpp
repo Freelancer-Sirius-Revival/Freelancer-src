@@ -61,17 +61,17 @@ namespace
     DecompExtended::Registration s_TypeSelectKeysRegistration(TYPE_SELECT_KEYS);
 
     // Place of the pictures of the buttons, from top to bottom, and size of the buttons.
-    float const MAIN_COLUMN_POS_X = -0.330000013f;
+    float const MAIN_COLUMN_POS_X = -0.33f;
     float const MAIN_COLUMN_POS_Z = -1.0f;
-    float const MAIN_COLUMN_POS_Y0 = 0.155000001f;
-    float const MAIN_COLUMN_POS_Y_STEP = 0.081500001f;
+    float const MAIN_COLUMN_POS_Y0 = 0.155f;
+    float const MAIN_COLUMN_POS_Y_STEP = 0.0815f;
     float const MAIN_COLUMN_BOX_WIDTH = 0.25f;
     // The part that lights up and takes the click. With the height of the font instead, the boxes
     // would overlap at a high resolution.
     float const MAIN_COLUMN_BOX_HEIGHT = 0.03f;
 
-    float const VERSION_POS_X = 0.319999993f;
-    float const VERSION_POS_Y = -0.349999994f;
+    float const VERSION_POS_X = 0.32f;
+    float const VERSION_POS_Y = -0.35f;
     float const VERSION_POS_Z = -1.0f;
 
     char const FRONT_BUTTON_MESH[] = "Interface\\NeuroNet\\Inventory\\FRONT_button.cmp";
@@ -90,10 +90,10 @@ namespace
         {IDS_EXIT, MENU_STATE_EXIT},
     };
 
-    float const COLUMN_REST_DISTANCE = 0.455000013f;
+    float const COLUMN_REST_DISTANCE = 0.455f;
     float const SLIDE_X = -COLUMN_REST_DISTANCE;
-    float const COLUMN_TOP_Y = 0.172499999f;
-    float const COLUMN_STEP_Y = 0.0822000017f;
+    float const COLUMN_TOP_Y = 0.1725f;
+    float const COLUMN_STEP_Y = 0.0822f;
     float const COLUMN_Z = -1.0f;
 
     // m_AnimTime goes from SLIDE_IN_START to SLIDE_IN_END while the buttons move in, and from

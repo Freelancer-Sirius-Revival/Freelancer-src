@@ -421,7 +421,7 @@ namespace
     // In percent.
     const float PITCH_MAX = 100.f;
     // exp(dB * DB_TO_LN_POWER) is the power ratio: ln(10) / 10.
-    const float DB_TO_LN_POWER = 0.230258509516716f;
+    const float DB_TO_LN_POWER = 0.23025851f;
     // 10^-9.6.
     const float SILENCE_POWER_RATIO = 2.5118898627773945e-10f;
     // Hundredths of a dB.
