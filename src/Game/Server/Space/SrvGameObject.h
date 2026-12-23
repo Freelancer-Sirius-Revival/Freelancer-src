@@ -362,6 +362,9 @@ private:
     void SendFuse(unsigned int sourceID, IDString const& fuseID, unsigned short subObjID, float atT,
                   float lifetime, bool lit);
     float AskDeathFuseLifetime();
+    double ScaleByDifficulty(float damage) const;
+    void ReportDamage(DamageList const& damage, DamageEntry const& entry, EquipType equipType,
+                      Archetype::CollisionGroup::GroupType groupType, float hitPts, double maxHitPts);
 
     bool CanBeLooted(DamageList const& damage) const;
     void QueueLootVisit(DamageList const& damage);

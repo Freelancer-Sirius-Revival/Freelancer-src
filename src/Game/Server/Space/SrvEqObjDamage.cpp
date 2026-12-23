@@ -102,6 +102,24 @@ void CSrvEqObj::GetDamageList(DamageList& out, float statusCeiling) const
     }
 }
 
+// Helpers local to this file.
+namespace
+{
+    CacheString ToCacheString(char const* text)
+    {
+        CacheString cached;
+        cached.Value = StringAlloc(text, false);
+        return cached;
+    }
+
+    // Not below 0.
+    float SubtractDamage(float hitPts, double damage)
+    {
+        double const left = hitPts - damage;
+        return (left > 0.0) ? (float)left : 0.0f;
+    }
+} // namespace
+
 // Without canKill, a hit that would destroy the hull does nothing.
 // Retail: 0x06ce8c50
 void CSrvEqObj::InflictHullDamage(float damage, bool canKill, DamageList& out)
@@ -119,9 +137,7 @@ void CSrvEqObj::InflictHullDamage(float damage, bool canKill, DamageList& out)
 // Retail: 0x06ce8cd0
 bool CSrvEqObj::DestroyGroupByName(char const* groupName, DamageEntry::SubObjFate fate, DamageList& out)
 {
-    CacheString name;
-    name.Value = StringAlloc(groupName, false);
-    ArchGroup* const group = Ceqobj()->GetArchGroups().FindByName(name);
+    ArchGroup* const group = Ceqobj()->GetArchGroups().FindByName(ToCacheString(groupName));
     if (group == nullptr)
         return false;
     DestroyGroup(group, fate, out, true);
@@ -134,9 +150,7 @@ bool CSrvEqObj::DestroyGroupByName(char const* groupName, DamageEntry::SubObjFat
 // Retail: 0x06ce8d40
 bool CSrvEqObj::InflictGroupDamage(char const* groupName, float damage, bool canKill, DamageList& out)
 {
-    CacheString name;
-    name.Value = StringAlloc(groupName, false);
-    ArchGroup* const group = Ceqobj()->GetArchGroups().FindByName(name);
+    ArchGroup* const group = Ceqobj()->GetArchGroups().FindByName(ToCacheString(groupName));
     if (group == nullptr)
         return false;
 
@@ -156,10 +170,7 @@ bool CSrvEqObj::InflictGroupDamage(char const* groupName, float damage, bool can
 // Retail: 0x06ce8e10
 bool CSrvEqObj::DestroyEquipByHardpoint(char const* hardpoint, DamageEntry::SubObjFate fate, DamageList& out)
 {
-    CEqObj* const ce = Ceqobj();
-    CacheString name;
-    name.Value = StringAlloc(hardpoint, false);
-    CExternalEquip* const equip = ce->GetEquipManager().FindByHardpoint(name);
+    CExternalEquip* const equip = Ceqobj()->GetEquipManager().FindByHardpoint(ToCacheString(hardpoint));
     if (equip == nullptr)
         return false;
     DestroyEquip(equip, fate, out);
@@ -171,10 +182,7 @@ bool CSrvEqObj::DestroyEquipByHardpoint(char const* hardpoint, DamageEntry::SubO
 // Retail: 0x06ce8e90
 bool CSrvEqObj::InflictEquipDamage(char const* hardpoint, float damage, bool canKill, DamageList& out)
 {
-    CEqObj* const ce = Ceqobj();
-    CacheString name;
-    name.Value = StringAlloc(hardpoint, false);
-    CExternalEquip* const equip = ce->GetEquipManager().FindByHardpoint(name);
+    CExternalEquip* const equip = Ceqobj()->GetEquipManager().FindByHardpoint(ToCacheString(hardpoint));
     if (equip == nullptr)
         return false;
 
@@ -214,11 +222,7 @@ bool CSrvEqObj::DumpCargo(char const* hardpoint, DamageList& out)
 
         dumped = true;
         if (hardpoint != nullptr)
-        {
-            CacheString hp;
-            hp.Value = StringAlloc(hardpoint, false);
-            desc.SetHardpoint(hp);
-        }
+            desc.SetHardpoint(ToCacheString(hardpoint));
 
         std::vector<FLootRecord> loot;
         if (BuildLoot(desc, loot) != 0)
@@ -647,6 +651,13 @@ bool CSrvEqObj::DamageHullScaled(float amount, bool armorReduces, DamageList& da
     return CSrvGameObject::DamageHull(amount, damage);
 }
 
+// Only the present ship of a player has a difficulty.
+double CSrvEqObj::ScaleByDifficulty(float damage) const
+{
+    PlayerData const* const player = PlayerOfShip();
+    return player != nullptr ? (double)player->DifficultyScale * damage : damage;
+}
+
 // true when the equipment is destroyed.
 // Retail: 0x06cea4a0
 bool CSrvEqObj::DamageEquip(CEquip* equip, float damage, DamageList& out)
@@ -671,14 +682,9 @@ bool CSrvEqObj::DamageEquip(CEquip* equip, float damage, DamageList& out)
         {
             if (s_PlayerEquipmentFixedDamage > 0.0f)
                 damage = s_PlayerEquipmentFixedDamage;
-            damage = damage / g_PlayerAttachedEquipHitPtsScale;
-            applied = damage;
-            PlayerData* const player = PlayerOfShip();
-            if (player != nullptr)
-                applied = (double)player->DifficultyScale * damage;
+            applied = ScaleByDifficulty(damage / g_PlayerAttachedEquipHitPtsScale);
         }
-        double const left = current - applied;
-        newHitPts = (left > 0.0) ? (float)left : 0.0f;
+        newHitPts = SubtractDamage(current, applied);
     }
     else if (damage < 0.0f)
     {
@@ -735,12 +741,7 @@ bool CSrvEqObj::DamageShield(CEShield* shield, float damage, DamageList& out)
 
     if (damage > 0.0f)
     {
-        double applied = damage;
-        PlayerData* const player = PlayerOfShip();
-        if (player != nullptr)
-            applied = (double)player->DifficultyScale * damage;
-        double const left = current - applied;
-        newHitPts = (left > 0.0) ? (float)left : 0.0f;
+        newHitPts = SubtractDamage(current, ScaleByDifficulty(damage));
     }
     else if (damage < 0.0f)
     {
@@ -841,14 +842,9 @@ bool CSrvEqObj::DamageGroup(ArchGroup* group, float damage, DamageList& out)
         double applied = scaled;
         if (Csimple()->GetOwnerPlayer() != 0)
         {
-            float const ownedScaled = (float)(scaled / g_PlayerCollisionGroupHitPtsScale);
-            applied = ownedScaled;
-            PlayerData* const player = PlayerOfShip();
-            if (player != nullptr)
-                applied = (double)player->DifficultyScale * ownedScaled;
+            applied = ScaleByDifficulty((float)(scaled / g_PlayerCollisionGroupHitPtsScale));
         }
-        double const left = current - applied;
-        newHitPts = (left > 0.0) ? (float)left : 0.0f;
+        newHitPts = SubtractDamage(current, applied);
     }
     else if (damage < 0.0f)
     {
@@ -973,12 +969,7 @@ bool CSrvEqObj::DamagePower(float damage, DamageList& out)
 
     if (damage > 0.0f)
     {
-        double applied = damage;
-        PlayerData* const player = PlayerOfShip();
-        if (player != nullptr)
-            applied = (double)player->DifficultyScale * damage;
-        double const left = current - applied;
-        newHitPts = (left > 0.0) ? (float)left : 0.0f;
+        newHitPts = SubtractDamage(current, ScaleByDifficulty(damage));
     }
     else if (damage < 0.0f)
     {
@@ -1098,27 +1089,34 @@ void CSrvEqObj::SweepFuses(std::vector<Archetype::GroupFuse> const& list, FReadH
     }
 }
 
-// Helpers local to this file.
-namespace
+// Tells the controllers and the AI about the damage of a part. hitPts are its present hit points.
+void CSrvEqObj::ReportDamage(DamageList const& damage, DamageEntry const& entry, EquipType equipType,
+                             Archetype::CollisionGroup::GroupType groupType, float hitPts, double maxHitPts)
 {
-    // Tells the AI about the damage.
-    void EqObj_NotifyBehaviorOfDamage(CObject* object, ObjectDamagedMessage const& ev,
-                                      EquipType equipType,
-                                      Archetype::CollisionGroup::GroupType collisionGroupType)
-    {
-        BehaviorDamageEvent record;
-        record.SystemID = ev.SystemID;
-        record.InflictorID = ev.InflictorID;
-        record.ObjID = ev.ObjID;
-        record.DamagedEquipType = equipType;
-        record.CollisionGroupType = collisionGroupType;
-        record.Cause = (int)ev.Cause;
-        record.Damage = ev.Damage;
-        record.RelativeDamage = ev.RelativeDamage;
-        record.RelativeHealth = ev.RelativeHealth;
-        SendBehaviorEvent(object, BehaviorManagerEvent::EVENT_DAMAGE_TAKEN, &record);
-    }
-} // namespace
+    ObjectDamagedMessage ev;
+    ev.DamagedEquipType = equipType;
+    ev.CollisionGroupType = groupType;
+    ev.SystemID = GetOwnerSystem()->GetSystemInfo()->NicknameID;
+    ev.InflictorID = damage.InflictorID;
+    ev.ObjID = GetID();
+    ev.Cause = damage.Cause;
+    ev.Damage = hitPts - entry.HitPts;
+    ev.RelativeDamage = maxHitPts != 0.0 ? (float)(ev.Damage / maxHitPts) : 0.0f;
+    ev.RelativeHealth = maxHitPts != 0.0 ? (float)(entry.HitPts / maxHitPts) : 0.0f;
+    Server_ControllerDispatch(0, pub::Controller::Message::OBJECT_DAMAGED, &ev);
+
+    BehaviorDamageEvent record;
+    record.SystemID = ev.SystemID;
+    record.InflictorID = ev.InflictorID;
+    record.ObjID = ev.ObjID;
+    record.DamagedEquipType = equipType;
+    record.CollisionGroupType = groupType;
+    record.Cause = (int)ev.Cause;
+    record.Damage = ev.Damage;
+    record.RelativeDamage = ev.RelativeDamage;
+    record.RelativeHealth = ev.RelativeHealth;
+    SendBehaviorEvent(m_Object, BehaviorManagerEvent::EVENT_DAMAGE_TAKEN, &record);
+}
 
 // The events and fuses come before the change of the hit points.
 // Retail: 0x06ceb550
@@ -1126,20 +1124,8 @@ void CSrvEqObj::ApplyRootEntry(DamageList const& damage, DamageEntry const& entr
 {
     CEqObj* const ce = Ceqobj();
 
-    ObjectDamagedMessage ev;
-    ev.DamagedEquipType = EQUIP_TYPE_NONE;
-    ev.CollisionGroupType = Archetype::CollisionGroup::GROUP_TYPE_NONE;
-    ev.SystemID = GetOwnerSystem()->GetSystemInfo()->NicknameID;
-    ev.InflictorID = damage.InflictorID;
-    ev.ObjID = GetID();
-    ev.Cause = damage.Cause;
-    ev.Damage = ce->GetHitPts() - entry.HitPts;
-    ev.RelativeDamage = ev.Damage / ce->GetArchetype()->HitPts;
-    ev.RelativeHealth = entry.HitPts / ce->GetArchetype()->HitPts;
-    Server_ControllerDispatch(0, pub::Controller::Message::OBJECT_DAMAGED, &ev);
-
-    EqObj_NotifyBehaviorOfDamage(m_Object, ev, EQUIP_TYPE_NONE,
-                                 Archetype::CollisionGroup::GROUP_TYPE_NONE);
+    ReportDamage(damage, entry, EQUIP_TYPE_NONE, Archetype::CollisionGroup::GROUP_TYPE_NONE,
+                 ce->GetHitPts(), ce->GetArchetype()->HitPts);
 
     if (ce->GetHitPts() != entry.HitPts)
     {
@@ -1174,29 +1160,8 @@ void CSrvEqObj::ApplyEquipEntry(DamageList const& damage, DamageEntry const& ent
         }
     }
 
-    ObjectDamagedMessage ev;
-    ev.CollisionGroupType = Archetype::CollisionGroup::GROUP_TYPE_NONE;
-    ev.SystemID = GetOwnerSystem()->GetSystemInfo()->NicknameID;
-    ev.InflictorID = damage.InflictorID;
-    ev.ObjID = GetID();
-    ev.Cause = damage.Cause;
-    ev.DamagedEquipType = (EquipType)equip->GetType();
-    ev.Damage = equip->GetHitPoints() - entry.HitPts;
-    float const maximum = equip->GetMaxHitPoints();
-    if (maximum != 0.0f)
-    {
-        ev.RelativeDamage = ev.Damage / maximum;
-        ev.RelativeHealth = entry.HitPts / maximum;
-    }
-    else
-    {
-        ev.RelativeDamage = 0.0f;
-        ev.RelativeHealth = 0.0f;
-    }
-    Server_ControllerDispatch(0, pub::Controller::Message::OBJECT_DAMAGED, &ev);
-
-    EqObj_NotifyBehaviorOfDamage(m_Object, ev, ev.DamagedEquipType,
-                                 Archetype::CollisionGroup::GROUP_TYPE_NONE);
+    ReportDamage(damage, entry, (EquipType)equip->GetType(), Archetype::CollisionGroup::GROUP_TYPE_NONE,
+                 equip->GetHitPoints(), equip->GetMaxHitPoints());
 
     // A battery also brings an offline shield back.
     if (damage.Cause == DamageCause::SHIELD_BATTERY)
@@ -1244,28 +1209,9 @@ void CSrvEqObj::ApplyGroupEntry(DamageList const& damage, DamageEntry& entry)
         return;
     }
 
-    ObjectDamagedMessage ev;
-    ev.DamagedEquipType = EQUIP_TYPE_NONE;
-    ev.SystemID = GetOwnerSystem()->GetSystemInfo()->NicknameID;
-    ev.InflictorID = damage.InflictorID;
-    ev.ObjID = GetID();
-    ev.CollisionGroupType = (Archetype::CollisionGroup::GroupType)group->GetCollisionGroupType();
-    ev.Cause = damage.Cause;
-    ev.Damage = group->GetHitPoints() - entry.HitPts;
-    double const maximum = group->GetMaxHitPoints();
-    if (maximum != 0.0)
-    {
-        ev.RelativeDamage = (float)(ev.Damage / maximum);
-        ev.RelativeHealth = (float)(entry.HitPts / maximum);
-    }
-    else
-    {
-        ev.RelativeDamage = 0.0f;
-        ev.RelativeHealth = 0.0f;
-    }
-    Server_ControllerDispatch(0, pub::Controller::Message::OBJECT_DAMAGED, &ev);
-
-    EqObj_NotifyBehaviorOfDamage(m_Object, ev, EQUIP_TYPE_NONE, ev.CollisionGroupType);
+    ReportDamage(damage, entry, EQUIP_TYPE_NONE,
+                 (Archetype::CollisionGroup::GroupType)group->GetCollisionGroupType(),
+                 group->GetHitPoints(), group->GetMaxHitPoints());
 
     if (group->GetHitPoints() != entry.HitPts)
     {
@@ -1287,20 +1233,8 @@ void CSrvEqObj::ApplyPowerEntry(DamageList const& damage, DamageEntry const& ent
 {
     CEqObj* const ce = Ceqobj();
 
-    ObjectDamagedMessage ev;
-    ev.CollisionGroupType = Archetype::CollisionGroup::GROUP_TYPE_NONE;
-    ev.SystemID = GetOwnerSystem()->GetSystemInfo()->NicknameID;
-    ev.InflictorID = damage.InflictorID;
-    ev.ObjID = GetID();
-    ev.DamagedEquipType = EQUIP_TYPE_POWER;
-    ev.Cause = damage.Cause;
-    ev.Damage = ce->GetPower() - entry.HitPts;
-    ev.RelativeDamage = ev.Damage / ce->GetMaxPower();
-    ev.RelativeHealth = entry.HitPts / ce->GetMaxPower();
-    Server_ControllerDispatch(0, pub::Controller::Message::OBJECT_DAMAGED, &ev);
-
-    EqObj_NotifyBehaviorOfDamage(m_Object, ev, ev.DamagedEquipType,
-                                 Archetype::CollisionGroup::GROUP_TYPE_NONE);
+    ReportDamage(damage, entry, EQUIP_TYPE_POWER, Archetype::CollisionGroup::GROUP_TYPE_NONE,
+                 ce->GetPower(), ce->GetMaxPower());
 
     ce->SetPower(entry.HitPts);
 }

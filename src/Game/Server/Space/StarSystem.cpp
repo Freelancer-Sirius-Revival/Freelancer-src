@@ -623,29 +623,11 @@ void CStarSystem::UpdateNearShips(float step)
         }
     }
 
-    if (scan.Count > 1)
-    {
-        int const count = (int)scan.Count;
-        int kept = 0;
-        for (int index = 0; index < count; ++index)
-        {
-            IObjRW* const item = static_cast<IObjRW*>(scan.Items[index]);
-            if (item == nullptr)
-                continue;
-            for (int later = index + 1; later < count; ++later)
-            {
-                if (scan.Items[later] != item)
-                    continue;
-                scan.Items[later] = nullptr;
-            }
-            scan.Items[kept] = scan.Items[index];
-            ++kept;
-        }
-        scan.Count = (unsigned int)kept;
-    }
-
     for (unsigned int index = 0; index < scan.Count; ++index)
     {
+        // found near another player already
+        if (std::find(scan.Items, scan.Items + index, scan.Items[index]) != scan.Items + index)
+            continue;
         CSrvGameObject* const obj =
             dynamic_cast<CSrvGameObject*>(static_cast<IObjRW*>(scan.Items[index]));
         if (obj != nullptr)
@@ -747,33 +729,22 @@ void CStarSystem::ProcessDockQueue()
                 unsigned int objID = obj->GetID();
                 view.OnObjectLanded(&objID, &targetID, &entry.BaseID);
             }
-
-            pub::Controller::DockEventMessage event;
-            event.ShipID = obj->GetID();
-            event.BaseID = entry.BaseID;
-            event.TargetID = targetID;
-            event.Land = true;
-            Server_ControllerDispatch(0, pub::Controller::Message::DOCK_EVENT, &event);
-
-            unsigned int const owner = obj->Csimple()->GetOwnerPlayer();
-            if (owner == 0)
-            {
-                obj->Destroy(DESTROY_VANISH, 0);
-            }
-            else
-            {
-                landed.push_back(owner);
-            }
         }
+
+        pub::Controller::DockEventMessage event;
+        event.ShipID = obj->GetID();
+        event.BaseID = entry.BaseID;
+        event.TargetID = targetID;
+        event.Land = entry.Land;
+        Server_ControllerDispatch(0, pub::Controller::Message::DOCK_EVENT, &event);
+
+        if (!entry.Land)
+            continue;
+        unsigned int const owner = obj->Csimple()->GetOwnerPlayer();
+        if (owner == 0)
+            obj->Destroy(DESTROY_VANISH, 0);
         else
-        {
-            pub::Controller::DockEventMessage event;
-            event.ShipID = obj->GetID();
-            event.BaseID = entry.BaseID;
-            event.TargetID = targetID;
-            event.Land = false;
-            Server_ControllerDispatch(0, pub::Controller::Message::DOCK_EVENT, &event);
-        }
+            landed.push_back(owner);
     }
 
     for (unsigned int playerID : landed)
