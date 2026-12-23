@@ -41,6 +41,8 @@ void PlayerDB_LeaveSystem(PlayerData& slot, unsigned int sessionID);
 
 // PlayerDB.cpp
 void PlayerDB_LeaveBase(PlayerData& slot, unsigned int sessionID);
+// Takes the player out of the player lists of all other clients.
+void PlayerDB_RemoveFromPlayerLists(unsigned int sessionID);
 
 // PubReputation.cpp. NO_VIBE_ID without a free id.
 unsigned int Server_VibeID_Alloc();

@@ -400,6 +400,16 @@ void PlayerDB_LeaveBase(PlayerData& slot, unsigned int sessionID)
     // EnteredBaseID stays.
 }
 
+void PlayerDB_RemoveFromPlayerLists(unsigned int sessionID)
+{
+    unsigned int const maxPlayers = g_Players.GetMaxPlayerCount();
+    for (unsigned int other = 1; other <= maxPlayers; ++other)
+    {
+        if (g_Players.IsValid(other) && other != sessionID)
+            g_ClientInterface->SendServerPlayerListRemove(other, sessionID);
+    }
+}
+
 unsigned int PlayerDB::GetMaxPlayerCount()
 {
     return (unsigned int)m_PlayerSlots.size();
@@ -1289,14 +1299,6 @@ void PlayerDB::Cleanup(unsigned int sessionID)
     PlayerDB_LeaveSystem(slot, sessionID);
     PlayerDB_LeaveBase(slot, sessionID);
 
-    // Never true: SystemID is 0 after leaving the system.
-    unsigned int systemField = slot.SystemID;
-    if (IsSetID(systemField))
-    {
-        pub::Controller::SystemExitMessage payload = { systemField, 0, sessionID };
-        Server_ControllerDispatch(0, pub::Controller::Message::SYSTEM_EXIT, &payload);
-    }
-
     if (slot.TradeOffer != nullptr)
     {
         GetServerInterface()->TerminateTrade(sessionID, TRADE_END_INTERRUPTED);
@@ -1317,21 +1319,7 @@ void PlayerDB::Logout(unsigned int sessionID)
         slot.AutoSave();
     }
 
-    PlayerDB_LeaveSystem(slot, sessionID);
-    PlayerDB_LeaveBase(slot, sessionID);
-
-    // Never true, as in Cleanup.
-    unsigned int systemField = slot.SystemID;
-    if (IsSetID(systemField))
-    {
-        pub::Controller::SystemExitMessage payload = { systemField, 0, sessionID };
-        Server_ControllerDispatch(0, pub::Controller::Message::SYSTEM_EXIT, &payload);
-    }
-
-    if (slot.TradeOffer != nullptr)
-    {
-        GetServerInterface()->TerminateTrade(sessionID, TRADE_END_INTERRUPTED);
-    }
+    Cleanup(sessionID);
 
     unsigned int logoutPayload = sessionID;
     Server_ControllerDispatch(0, pub::Controller::Message::PLAYER_LOGOUT, &logoutPayload);
@@ -1345,14 +1333,7 @@ void PlayerDB::Logout(unsigned int sessionID)
 
     // In multiplayer only a player with a character is in the player lists of the others.
     if (!IsMPServer() || slot.SelectedCharacter.IsValid())
-    {
-        for (unsigned int other = 1; other <= m_PlayerSlots.size(); ++other)
-        {
-            if (other == sessionID) continue;
-            if (m_PlayerSlots[other - 1].ClientID == 0) continue;
-            g_ClientInterface->SendServerPlayerListRemove(other, sessionID);
-        }
-    }
+        PlayerDB_RemoveFromPlayerLists(sessionID);
 
     CaseInsensitiveWString logoutName(slot.AccountName);
     CAccount* account = FindAccountFromName(logoutName);

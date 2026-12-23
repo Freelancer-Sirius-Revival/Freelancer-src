@@ -374,21 +374,7 @@ void PlayerData::BuildCharacterSet(CharacterSet& out)
     {
         AutoSave();
 
-        unsigned int const sessionID = ClientID;
-        PlayerData& owner = g_Players[sessionID];
-
-        PlayerDB_LeaveSystem(owner, sessionID);
-        PlayerDB_LeaveBase(owner, sessionID);
-
-        unsigned int const systemField = owner.SystemID;
-        if (IsSetID(systemField))
-        {
-            pub::Controller::SystemExitMessage payload = { systemField, 0, sessionID };
-            Server_ControllerDispatch(0, pub::Controller::Message::SYSTEM_EXIT, &payload);
-        }
-
-        if (owner.TradeOffer != nullptr)
-            GetServerInterface()->TerminateTrade(sessionID, TRADE_END_INTERRUPTED);
+        g_Players.Cleanup(ClientID);
     }
 
     char restartName[MAX_PATH];
@@ -575,45 +561,32 @@ void PlayerData::ReloadShipData()
     record.Equipment = Equipment;
 }
 
+// Helpers local to this file.
+namespace
+{
+    // The player leaves the group and the player lists and stays connected. The controllers see a
+    // logout and a new login.
+    void LogOutCharacter(PlayerData& owner, unsigned int sessionID)
+    {
+        Server_ControllerDispatch(0, pub::Controller::Message::PLAYER_LOGOUT, &sessionID);
+        if (owner.Group != nullptr)
+            owner.Group->HandleClientLogout(sessionID);
+        PlayerDB_RemoveFromPlayerLists(sessionID);
+        Server_ControllerDispatch(0, pub::Controller::Message::PLAYER_LOGIN, &sessionID);
+    }
+} // namespace
+
 // The player leaves the world without a logout. Multiplayer only.
 // Retail: 0x06d4a4a0
 void PlayerData::DeselectCharacter(unsigned int sessionID)
 {
     if (SinglePlayer())
         return;
-    PlayerData& owner = g_Players[sessionID];
     if (!SelectedCharacter.IsValid())
         return;
 
-    PlayerDB_LeaveSystem(owner, sessionID);
-    PlayerDB_LeaveBase(owner, sessionID);
-
-    // Never true, as in PlayerDB::Cleanup.
-    unsigned int const systemField = owner.SystemID;
-    if (IsSetID(systemField))
-    {
-        pub::Controller::SystemExitMessage payload = { systemField, 0, sessionID };
-        Server_ControllerDispatch(0, pub::Controller::Message::SYSTEM_EXIT, &payload);
-    }
-
-    if (owner.TradeOffer != nullptr)
-        GetServerInterface()->TerminateTrade(sessionID, TRADE_END_INTERRUPTED);
-
-    Server_ControllerDispatch(0, pub::Controller::Message::PLAYER_LOGOUT, &sessionID);
-
-    if (owner.Group != nullptr)
-        owner.Group->HandleClientLogout(sessionID);
-
-    unsigned int const maxPlayers = g_Players.GetMaxPlayerCount();
-    for (unsigned int other = 1; other <= maxPlayers; ++other)
-    {
-        if (!g_Players.IsValid(other) || other == sessionID)
-            continue;
-        g_ClientInterface->SendServerPlayerListRemove(other, sessionID);
-    }
-
-    Server_ControllerDispatch(0, pub::Controller::Message::PLAYER_LOGIN, &sessionID);
-
+    g_Players.Cleanup(sessionID);
+    LogOutCharacter(g_Players[sessionID], sessionID);
     SelectedCharacter.Buffer[0] = '\0';
 }
 
@@ -638,40 +611,13 @@ bool PlayerData::SelectCharacter(CharacterID const& id, unsigned int sessionID)
 
         if (SelectedCharacter.Buffer[0] != '\0')
         {
-            PlayerDB_LeaveSystem(owner, sessionID);
-            PlayerDB_LeaveBase(owner, sessionID);
-
-            unsigned int const systemField = owner.SystemID;
-            if (IsSetID(systemField))
-            {
-                pub::Controller::SystemExitMessage payload = { systemField, 0, sessionID };
-                Server_ControllerDispatch(0, pub::Controller::Message::SYSTEM_EXIT, &payload);
-            }
-
-            if (owner.TradeOffer != nullptr)
-                GetServerInterface()->TerminateTrade(sessionID, TRADE_END_INTERRUPTED);
+            g_Players.Cleanup(sessionID);
 
             // Selecting the same character again does not remove the player from the lists.
             if (id != SelectedCharacter)
             {
-                Server_ControllerDispatch(0, pub::Controller::Message::PLAYER_LOGOUT, &sessionID);
-
-                // The player leaves the group.
-                if (owner.Group != nullptr)
-                {
-                    owner.Group->HandleClientLogout(sessionID);
-                    ownGroupID = 0;
-                }
-
-                unsigned int const maxPlayers = g_Players.GetMaxPlayerCount();
-                for (unsigned int other = 1; other <= maxPlayers; ++other)
-                {
-                    if (!g_Players.IsValid(other) || other == sessionID)
-                        continue;
-                    g_ClientInterface->SendServerPlayerListRemove(other, sessionID);
-                }
-
-                Server_ControllerDispatch(0, pub::Controller::Message::PLAYER_LOGIN, &sessionID);
+                LogOutCharacter(owner, sessionID);
+                ownGroupID = 0;
             }
         }
 
