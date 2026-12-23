@@ -62,15 +62,6 @@ struct BeamEffectArch
     bool ParseValue(INIReader* reader);
 };
 
-// CBeamEffect::m_BeamFlags
-enum BeamEffectFlag
-{
-    BEAM_FLAG_VISIBLE = 0x1,
-    BEAM_FLAG_HIT = 0x2,         // the shot hit something
-    BEAM_FLAG_HIT_PLAYER = 0x4,   // the shot hit the player
-    BEAM_FLAG_USE_LOOK_DIR = 0x8   // a shot of the player
-};
-
 struct CBeamEffect : CEffectBase
 {
     explicit CBeamEffect(unsigned typeID);
@@ -85,8 +76,10 @@ struct CBeamEffect : CEffectBase
 
 private:
     BeamEffectArch* m_Arch;         // not owned
-    // BeamEffectFlag
-    unsigned char m_BeamFlags;
+    bool m_Visible;
+    bool m_Hit;                      // the shot hit something
+    bool m_HitPlayer;                // the shot hit the player
+    bool m_UseLookDir;               // a shot of the player
     float m_CullRadius;              // metres, for the visibility test
     float m_Age;                     // seconds, BEAM_AGE_NOT_STARTED before the first tick
     float m_FadeTimeLeft;            // seconds, BEAM_NO_FADE while the beam does not end
@@ -101,15 +94,9 @@ public:
 
     void SetProgressFromSpeed(float speed);
 
-    void SetHitFlags(bool hit, bool hitPlayer);
+    void SetHit(bool hitPlayer);
 
-    void SetUseLookDir(bool useLookDir)
-    {
-        if (useLookDir)
-            m_BeamFlags |= BEAM_FLAG_USE_LOOK_DIR;
-        else
-            m_BeamFlags &= ~BEAM_FLAG_USE_LOOK_DIR;
-    }
+    void SetUseLookDir(bool useLookDir) { m_UseLookDir = useLookDir; }
 };
 
 struct EffectArch;

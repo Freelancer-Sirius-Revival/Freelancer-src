@@ -109,7 +109,10 @@ void EffectVertexBatch::SetColorScaled(float scale, float r, float g, float b)
 CBeamEffect::CBeamEffect(unsigned typeID) : CEffectBase(typeID)
 {
     m_Arch = nullptr;
-    m_BeamFlags = 0;
+    m_Visible = false;
+    m_Hit = false;
+    m_HitPlayer = false;
+    m_UseLookDir = false;
     m_CullRadius = BEAM_CULL_RADIUS;
     m_Age = BEAM_AGE_NOT_STARTED;
     m_FadeTimeLeft = BEAM_NO_FADE;
@@ -173,7 +176,7 @@ float CBeamEffect::GetWorldPos(Vector* out)
 // Retail: 0x004f97a0
 void CBeamEffect::Kill()
 {
-    if ((m_BeamFlags & BEAM_FLAG_HIT) != 0)
+    if (m_Hit)
     {
         LinkToTypeList();
         FreezeToWorld();
@@ -194,14 +197,14 @@ void CBeamEffect::Kill()
 bool CBeamEffect::UpdateVisibility(float dt, CSpaceCamera* cam)
 {
     if (g_BeamEffectTexture == nullptr)
-        return (m_BeamFlags & BEAM_FLAG_VISIBLE) != 0;
+        return m_Visible;
 
     // The detail of the effects is too low for the priority of beams.
     float const perf = GetPerfGenericEffectPerf();
     if (!(Priority >= perf))
     {
         CEffectBase::Kill();
-        return (m_BeamFlags & BEAM_FLAG_VISIBLE) != 0;
+        return m_Visible;
     }
 
     Vector worldPos;
@@ -216,7 +219,7 @@ bool CBeamEffect::UpdateVisibility(float dt, CSpaceCamera* cam)
     float const negZ = -viewPos.z;
     float const farEdge = negZ + radius;
     if (!(camIface->GetZNear() < farEdge))
-        return (m_BeamFlags & BEAM_FLAG_VISIBLE) != 0;
+        return m_Visible;
 
     // With a lower detail beams are visible less far.
     EffectTypeInfo const* const typeInfo =
@@ -226,19 +229,19 @@ bool CBeamEffect::UpdateVisibility(float dt, CSpaceCamera* cam)
     float const pbubbleFar = typeInfo->PbubbleFar * g_EffectDistanceScale;
     float const threshold = (pbubbleFar - pbubbleNear) * (1.0f - perf) + pbubbleNear;
     if (!(threshold > nearDistance))
-        return (m_BeamFlags & BEAM_FLAG_VISIBLE) != 0;
+        return m_Visible;
 
     // Outside the view to the side.
     float const distX = fabsf(viewPos.x) * cam->PlaneX.x + viewPos.z * cam->PlaneX.z;
     float const distY = fabsf(viewPos.y) * cam->PlaneY.y + viewPos.z * cam->PlaneY.z;
     if (!(distX <= radius) || !(distY <= radius))
     {
-        m_BeamFlags = (unsigned char)(m_BeamFlags & ~BEAM_FLAG_VISIBLE);
-        return (m_BeamFlags & BEAM_FLAG_VISIBLE) != 0;
+        m_Visible = false;
+        return m_Visible;
     }
 
-    m_BeamFlags = (unsigned char)(m_BeamFlags | BEAM_FLAG_VISIBLE);
-    return (m_BeamFlags & BEAM_FLAG_VISIBLE) != 0;
+    m_Visible = true;
+    return m_Visible;
 }
 
 // Before BuildGeometry, so that a beam that has ended is not drawn.
@@ -272,7 +275,7 @@ bool CBeamEffect::TickDraw(float dt, CSpaceCamera* cam)
 // Retail: 0x004fa0a0
 bool CBeamEffect::BuildGeometry(CSpaceCamera* cam)
 {
-    m_BeamFlags = (unsigned char)(m_BeamFlags & ~BEAM_FLAG_VISIBLE);
+    m_Visible = false;
     if (!BeamGeometryOptionEnabled())
         return false;
 
@@ -297,7 +300,7 @@ bool CBeamEffect::BuildGeometry(CSpaceCamera* cam)
 
     BeamEffectArch* const arch = this->m_Arch;
 
-    if ((m_BeamFlags & BEAM_FLAG_HIT) != 0)
+    if (m_Hit)
     {
         BuildSingleSegment(useXform, 0.0f, intensity);
         return true;
@@ -323,7 +326,7 @@ void CBeamEffect::BuildSingleSegment(Transform const* worldXform, float t, float
     EffectVertexBatch* const batch = &g_EffectVertexBatch;
 
     float nearR = arch->CoreWidth;
-    if (t == 0.0f && (m_BeamFlags & BEAM_FLAG_USE_LOOK_DIR) != 0)
+    if (t == 0.0f && m_UseLookDir)
     {
         if (!IsFirstPersonCameraCurrent())
             nearR = arch->FlashSize;
@@ -551,10 +554,8 @@ void CBeamEffect::SetProgressFromSpeed(float speed)
 }
 
 // Retail: 0x004fc8f0
-void CBeamEffect::SetHitFlags(bool hit, bool hitPlayer)
+void CBeamEffect::SetHit(bool hitPlayer)
 {
-    unsigned char flags = m_BeamFlags;
-    flags = (unsigned char)(((((hit ? 1u : 0u) << 1) ^ flags) & BEAM_FLAG_HIT) ^ flags);
-    flags = (unsigned char)(((((hitPlayer ? 1u : 0u) << 2) ^ flags) & BEAM_FLAG_HIT_PLAYER) ^ flags);
-    m_BeamFlags = flags;
+    m_Hit = true;
+    m_HitPlayer = hitPlayer;
 }

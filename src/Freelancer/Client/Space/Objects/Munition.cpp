@@ -247,7 +247,7 @@ void CClientBeamGameobj::OnCollision(ClientCollisionRecord const* contact, void 
     beamObj->SetVelocity({0.0f, 0.0f, 0.0f});
     if (m_BeamAlloc != nullptr)
     {
-        m_BeamAlloc->SetHitFlags(true, otherIsPlayer);
+        m_BeamAlloc->SetHit(otherIsPlayer);
         m_BeamAlloc->Release();
         m_BeamAlloc = nullptr;
     }
