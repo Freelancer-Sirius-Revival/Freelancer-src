@@ -685,7 +685,8 @@ STAGED_EXE_NAMES = {"freelancer.ini", "dacom.ini", "dacomsrv.ini", SERVER_FREELA
 def resolve_exe_files(scenario_path: Path, entries: list[str]) -> list[tuple[Path, Path]]:
     """Resolve `exe_file = <src> -> <name>` entries: src relative to the scenario folder, name a
     plain file name beside the staged executables, other than an executable, a library (except one
-    named fl_probe_*), a PDB or a configuration file the staging writes."""
+    named fl_probe_*), a PDB or a configuration file the staging writes, or config/<name>.json, a
+    settings file of an FLHook plugin."""
     resolved: list[tuple[Path, Path]] = []
     staging_bin = (STAGING_DIR / "bin").resolve()
     for entry in entries:
@@ -697,6 +698,9 @@ def resolve_exe_files(scenario_path: Path, entries: list[str]) -> list[tuple[Pat
         if not src.is_file():
             raise FileNotFoundError(f"exe_file source not found: {src}")
         low = name.lower()
+        if re.fullmatch(r"config/\w+\.json", low):
+            resolved.append((src, staging_bin / name))
+            continue
         # A library named fl_probe_* (a plugin of a test) cannot be one the staging writes.
         library_ok = Path(low).suffix == ".dll" and low.startswith("fl_probe_")
         if not name or "/" in name or "\\" in name or name in (".", "..") or low in STAGED_EXE_NAMES or \
