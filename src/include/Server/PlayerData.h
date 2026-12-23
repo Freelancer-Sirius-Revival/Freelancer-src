@@ -22,6 +22,7 @@ class CPlayerTradeOffer;   // PlayerTradeOffer.h (PlayerData::TradeOffer)
 class Vector;              // INIReader.h (PlayerData::CheckPositionBound)
 class CharacterSet;       // CharacterSet.h (PlayerData::BuildCharacterSet)
 class CPlayerGroup;        // Pub.h (PlayerData::Group)
+struct CSaveGameWriter;    // SaveGame.h (PlayerData::WritePlayerSection)
 class CAccount;            // PlayerDB.h (PlayerData::Account)
 
 // Why a player is reported as a cheater. The values are indices of the texts in
@@ -293,11 +294,23 @@ struct PlayerData
     void SetInterfaceState(unsigned int value) { InterfaceState = value; }
 
 private:
-    void WriteSaveLocation(FILE* out, Vector& savedPos, Matrix& savedOrient);
+    // Values of the file that SerializeToFile also stores in SavedCharacters. Position and
+    // Orientation stay 0 on a base.
+    struct WrittenState
+    {
+        Vector Position = {0.0f, 0.0f, 0.0f};
+        Matrix Orientation = {0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f};
+        unsigned int Rank = 0;
+        std::vector< ::Reputation::Relation> Relations;
+    };
+
+    WrittenState WritePlayerSection(CSaveGameWriter& writer, wchar_t const* description,
+                                    unsigned int descripStrID);
+    void WriteSaveReputation(FILE* out, WrittenState& written) const;
+    void WriteSaveLocation(FILE* out, WrittenState& written);
     void WriteSaveShip(FILE* out) const;
     void WriteRespawnShip(FILE* out);
-    void UpdateSavedCharacter(Vector const& savedPos, Matrix const& savedOrient, unsigned int rank,
-                              ::Reputation::Relation const* relations, unsigned char relationCount);
+    void UpdateSavedCharacter(WrittenState const& written);
 
 public:
     // The slot is used while ClientID is not 0.
