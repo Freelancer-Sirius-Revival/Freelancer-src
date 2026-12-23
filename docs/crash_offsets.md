@@ -256,7 +256,7 @@ reproduce the cases that game data triggers during normal play. `mp_shot_off_gun
 
 | Offset | Function in the decomp | Cause | Decomp response | Log or message |
 |---|---|---|---|---|
-| 9692 (version 1.0) | `CClientImpl::PushToClient` | The server asks to disconnect a client with an empty packet. Version 1.1 tests for it. | The client is disconnected. | |
+| 9692 (version 1.0) | `CClientImpl::PushToClient` | The server asks to disconnect a client with an empty packet. Version 1.1 tests for it. | The client is disconnected. A client whose connection has already ended is left alone. | |
 
 ## remoteserver.dll
 
