@@ -233,6 +233,8 @@ namespace Hk
 		DLL cpp::result<void, Error> InstantDock(ClientId client, uint iDockObj);
 		DLL void RelocateClient(ClientId client, Vector vDestination, const Matrix& mOrientation);
 		DLL void SaveChar(ClientId client);
+		// The most characters an account can have, [Accounts] max_characters.
+		DLL uint GetMaxCharacters();
 		DLL cpp::result<const ShipId, Error> GetTarget(const std::variant<uint, std::wstring>& player);
 		DLL cpp::result<ClientId, Error> GetTargetClientID(const std::variant<uint, std::wstring>& player);
 		DLL cpp::result<const BaseId, Error> GetCurrentBase(const std::variant<uint, std::wstring>& player);
