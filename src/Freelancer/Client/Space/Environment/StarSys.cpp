@@ -91,18 +91,6 @@ namespace
     ShapeDB s_StarSysShapeDB;
     std::list<CNebulaEffect*> s_Nebulae;
 
-    // Music set by a mission. StarSysEnter resets it.
-    bool s_MusicOverrideLoop = false;          // false: the music plays once
-    float s_MusicOverrideFade = 0.0f;
-    unsigned s_MusicOverrideTrack = 0;
-    unsigned s_MusicOverrideBattle = 0;
-    unsigned s_MusicOverrideDanger = 0;
-    unsigned s_MusicOverrideSpace = 0;
-    // [Music]
-    unsigned s_MusicSystemBattle = 0;
-    unsigned s_MusicSystemDanger = 0;
-    unsigned s_MusicSystemSpace = 0;
-
     Universe::ISystem const* s_System = nullptr;
 
     // What the music follows.
@@ -114,13 +102,49 @@ namespace
         MUSIC_STATE_OVERRIDE = 3,
         MUSIC_STATE_SILENT = 4
     };
-    MusicState s_MusicState = MUSIC_STATE_SPACE;
-    unsigned s_MusicTrack = 0;
-    bool s_MusicCrossFading = false;
-    float s_MusicCrossFadeTime = 0.0f;
-    bool s_MusicBattleHit = false;
-    float s_MusicDangerScanTime = 0.0f;
-    bool s_MusicDanger = false;
+
+    struct MusicTracks
+    {
+        unsigned Space = 0;
+        unsigned Danger = 0;
+        unsigned Battle = 0;
+    };
+
+    // Set by a mission.
+    struct MusicOverride
+    {
+        MusicTracks Tracks;       // each in place of the track of the system
+        unsigned Track = 0;       // in place of all other music
+        float Fade = MUSIC_DEFAULT_FADE;
+        bool Loop = true;         // false: the music plays once
+    };
+
+    // The background music of a system. StarSysEnter starts with a new one.
+    class SystemMusic
+    {
+    public:
+        // [Music]
+        void ReadSection(INIReader& reader, char const* path);
+        void SetOverride(MusicOverride const& value) { m_Override = value; }
+        // The player fights. Counts for the next Update.
+        void NoteBattle() { m_BattleHit = true; }
+        // Changes the track with a fade.
+        void Update(float dt);
+
+    private:
+        unsigned SpaceTrack() const;
+
+        MusicTracks m_System;     // [Music]
+        MusicOverride m_Override;
+        MusicState m_State = MUSIC_STATE_SPACE;
+        unsigned m_Track = 0;
+        bool m_CrossFading = false;
+        float m_CrossFadeTime = 0.0f;
+        bool m_BattleHit = false;
+        float m_DangerScanTime = MUSIC_DANGER_SCAN_NOW;
+        bool m_Danger = false;
+    };
+    SystemMusic s_Music;
 
     // Seconds of the client time.
     double s_PlayerCollisionsSuppressedUntil = 0.0;
@@ -394,20 +418,7 @@ namespace
             }
             else if (reader.IsHeader("Music"))
             {
-                while (reader.ReadValue())
-                {
-                    if (reader.IsValue("space"))
-                        s_MusicSystemSpace = CreateID(reader.GetValueString());
-                    else if (reader.IsValue("danger"))
-                        s_MusicSystemDanger = CreateID(reader.GetValueString());
-                    else if (reader.IsValue("battle"))
-                        s_MusicSystemBattle = CreateID(reader.GetValueString());
-                    else if (reader.IsValue("explore"))
-                        g_Fdump(FDUMP_WARNING,
-                              "%s(%d) : *** WARNING: explore music is obsolete in system file "
-                              "%s, valid types are space, danger and battle",
-                              __FILE__, __LINE__, path);
-                }
+                s_Music.ReadSection(reader, path);
             }
             else if (reader.IsHeader("Archetype"))
             {
@@ -853,22 +864,7 @@ void StarSysEnter(unsigned systemID)
     char path[MAX_PATH];
     Universe::GetFilename(path, s_System->GetFile());
 
-    s_MusicOverrideTrack = 0;
-    s_MusicOverrideBattle = 0;
-    s_MusicSystemBattle = 0;
-    s_MusicOverrideDanger = 0;
-    s_MusicSystemDanger = 0;
-    s_MusicOverrideSpace = 0;
-    s_MusicSystemSpace = 0;
-    s_MusicOverrideLoop = true;
-    s_MusicOverrideFade = MUSIC_DEFAULT_FADE;
-    s_MusicState = MUSIC_STATE_SPACE;
-    s_MusicTrack = 0;
-    s_MusicCrossFading = false;
-    s_MusicCrossFadeTime = 0.0f;
-    s_MusicBattleHit = false;
-    s_MusicDangerScanTime = MUSIC_DANGER_SCAN_NOW;
-    s_MusicDanger = false;
+    s_Music = SystemMusic();
 
     PreloadSystemObjectArchetypes(&systemID);
 
@@ -957,132 +953,146 @@ void StarSysLeaveWithoutPlayer()
     StarSysLeave(nullptr);
 }
 
-namespace
+void SystemMusic::ReadSection(INIReader& reader, char const* path)
 {
-    // A mission's music first, then the smallest music zone the player is in, then the system.
-    unsigned SpaceMusicTrack()
+    while (reader.ReadValue())
     {
-        if (s_MusicOverrideSpace != 0)
-            return s_MusicOverrideSpace;
-
-        IObjRW* const player = PlayerObjRW();
-        if (s_System != nullptr && player != nullptr)
-        {
-            Universe::IZone const* const zone =
-                s_System->GetSmallestZoneWithPropertiesAt(&player->GetPosition(), Universe::ZONE_PROP_MUSIC);
-            if (zone != nullptr)
-            {
-                IDString const zoneMusic = zone->GetMusic();
-                if (!zoneMusic.IsEmpty())
-                    return zoneMusic.ID;
-            }
-        }
-        return s_MusicSystemSpace;
+        if (reader.IsValue("space"))
+            m_System.Space = CreateID(reader.GetValueString());
+        else if (reader.IsValue("danger"))
+            m_System.Danger = CreateID(reader.GetValueString());
+        else if (reader.IsValue("battle"))
+            m_System.Battle = CreateID(reader.GetValueString());
+        else if (reader.IsValue("explore"))
+            g_Fdump(FDUMP_WARNING,
+                    "%s(%d) : *** WARNING: explore music is obsolete in system file %s, valid "
+                    "types are space, danger and battle",
+                    __FILE__, __LINE__, path);
     }
+}
 
-    // Changes the track with a fade.
-    void UpdateMusic(float dt)
+// A mission's music first, then the smallest music zone the player is in, then the system.
+unsigned SystemMusic::SpaceTrack() const
+{
+    if (m_Override.Tracks.Space != 0)
+        return m_Override.Tracks.Space;
+
+    IObjRW* const player = PlayerObjRW();
+    if (s_System != nullptr && player != nullptr)
     {
-        ISoundSource* source = nullptr;
-        if (BindClientBackgroundMusic(&source)) // holds a reference
+        Universe::IZone const* const zone =
+            s_System->GetSmallestZoneWithPropertiesAt(&player->GetPosition(), Universe::ZONE_PROP_MUSIC);
+        if (zone != nullptr)
         {
-            if (source->IsFinished())
-                StarSysClearMusicOverride();
-            source->Release();
-        }
-
-        unsigned const spaceTrack = SpaceMusicTrack();
-        unsigned const dangerTrack =
-            s_MusicOverrideDanger != 0 ? s_MusicOverrideDanger : s_MusicSystemDanger;
-        unsigned const battleTrack =
-            s_MusicOverrideBattle != 0 ? s_MusicOverrideBattle : s_MusicSystemBattle;
-        unsigned const overrideTrack = s_MusicOverrideTrack;
-
-        bool const wasBattle = s_MusicState == MUSIC_STATE_BATTLE;
-        bool const battleHit = s_MusicBattleHit;
-        s_MusicBattleHit = false;
-
-        bool playerJumping = false;
-        {
-            IObjRW* const player = GetPlayerObjRW();
-            // The player's object is a ship.
-            if (player != nullptr)
-                playerJumping = static_cast<CClientShipGameobj const*>(player)->GetJumpState() != JUMP_STATE_NONE;
-        }
-
-        if (wasBattle && battleHit)
-        {
-            s_MusicCrossFading = true;
-            s_MusicCrossFadeTime = 0.0f;
-        }
-        if (s_MusicCrossFading)
-        {
-            s_MusicCrossFadeTime += dt;
-            if (s_MusicCrossFadeTime >= g_MusicCrossFadeDelay)
-            {
-                s_MusicCrossFading = false;
-                s_MusicCrossFadeTime = 0.0f;
-                s_MusicDangerScanTime = MUSIC_DANGER_SCAN_NOW;
-            }
-        }
-
-        if (overrideTrack != 0)
-            s_MusicCrossFading = false;
-        else if (s_MusicCrossFading)
-            return;
-
-        s_MusicDangerScanTime += dt;
-        if (s_MusicDangerScanTime >= MUSIC_DANGER_SCAN_SECONDS)
-        {
-            s_MusicDanger = ScannerSeesHostile();
-            s_MusicDangerScanTime = 0.0f;
-        }
-
-        MusicState state = MUSIC_STATE_SPACE;
-        if (battleHit)
-            state = MUSIC_STATE_BATTLE;
-        else if (s_MusicDanger)
-            state = MUSIC_STATE_DANGER;
-        else
-            state = playerJumping ? MUSIC_STATE_SILENT : MUSIC_STATE_SPACE;
-        if (overrideTrack != 0)
-            state = MUSIC_STATE_OVERRIDE;
-
-        if (state != s_MusicState)
-        {
-            s_MusicState = state;
-            s_MusicCrossFading = true;
-            s_MusicCrossFadeTime = 0.0f;
-        }
-
-        unsigned track = 0;
-        switch (s_MusicState)
-        {
-        case MUSIC_STATE_SPACE:
-            track = spaceTrack;
-            break;
-        case MUSIC_STATE_DANGER:
-            track = dangerTrack;
-            break;
-        case MUSIC_STATE_BATTLE:
-            track = battleTrack;
-            break;
-        case MUSIC_STATE_OVERRIDE:
-            track = overrideTrack;
-            break;
-        default:
-            track = 0;
-            break;
-        }
-
-        if (s_MusicTrack != track)
-        {
-            SetClientBackgroundMusic(track, s_MusicOverrideLoop ? SOUND_KEY_LOOP : 0u,
-                                     s_MusicOverrideFade);
-            s_MusicTrack = track;
+            IDString const zoneMusic = zone->GetMusic();
+            if (!zoneMusic.IsEmpty())
+                return zoneMusic.ID;
         }
     }
-} // namespace
+    return m_System.Space;
+}
+
+void SystemMusic::Update(float dt)
+{
+    ISoundSource* source = nullptr;
+    if (BindClientBackgroundMusic(&source)) // holds a reference
+    {
+        if (source->IsFinished())
+            m_Override = MusicOverride();
+        source->Release();
+    }
+
+    unsigned const spaceTrack = SpaceTrack();
+    unsigned const dangerTrack =
+        m_Override.Tracks.Danger != 0 ? m_Override.Tracks.Danger : m_System.Danger;
+    unsigned const battleTrack =
+        m_Override.Tracks.Battle != 0 ? m_Override.Tracks.Battle : m_System.Battle;
+    unsigned const overrideTrack = m_Override.Track;
+
+    bool const wasBattle = m_State == MUSIC_STATE_BATTLE;
+    bool const battleHit = m_BattleHit;
+    m_BattleHit = false;
+
+    bool playerJumping = false;
+    {
+        IObjRW* const player = GetPlayerObjRW();
+        // The player's object is a ship.
+        if (player != nullptr)
+            playerJumping = static_cast<CClientShipGameobj const*>(player)->GetJumpState() != JUMP_STATE_NONE;
+    }
+
+    if (wasBattle && battleHit)
+    {
+        m_CrossFading = true;
+        m_CrossFadeTime = 0.0f;
+    }
+    if (m_CrossFading)
+    {
+        m_CrossFadeTime += dt;
+        if (m_CrossFadeTime >= g_MusicCrossFadeDelay)
+        {
+            m_CrossFading = false;
+            m_CrossFadeTime = 0.0f;
+            m_DangerScanTime = MUSIC_DANGER_SCAN_NOW;
+        }
+    }
+
+    if (overrideTrack != 0)
+        m_CrossFading = false;
+    else if (m_CrossFading)
+        return;
+
+    m_DangerScanTime += dt;
+    if (m_DangerScanTime >= MUSIC_DANGER_SCAN_SECONDS)
+    {
+        m_Danger = ScannerSeesHostile();
+        m_DangerScanTime = 0.0f;
+    }
+
+    MusicState state = MUSIC_STATE_SPACE;
+    if (battleHit)
+        state = MUSIC_STATE_BATTLE;
+    else if (m_Danger)
+        state = MUSIC_STATE_DANGER;
+    else
+        state = playerJumping ? MUSIC_STATE_SILENT : MUSIC_STATE_SPACE;
+    if (overrideTrack != 0)
+        state = MUSIC_STATE_OVERRIDE;
+
+    if (state != m_State)
+    {
+        m_State = state;
+        m_CrossFading = true;
+        m_CrossFadeTime = 0.0f;
+    }
+
+    unsigned track = 0;
+    switch (m_State)
+    {
+    case MUSIC_STATE_SPACE:
+        track = spaceTrack;
+        break;
+    case MUSIC_STATE_DANGER:
+        track = dangerTrack;
+        break;
+    case MUSIC_STATE_BATTLE:
+        track = battleTrack;
+        break;
+    case MUSIC_STATE_OVERRIDE:
+        track = overrideTrack;
+        break;
+    default:
+        track = 0;
+        break;
+    }
+
+    if (m_Track != track)
+    {
+        SetClientBackgroundMusic(track, m_Override.Loop ? SOUND_KEY_LOOP : 0u,
+                                 m_Override.Fade);
+        m_Track = track;
+    }
+}
 
 // The surroundings of the camera, then the music for the player's ship.
 // Retail: 0x00554eb0
@@ -1116,7 +1126,7 @@ void StarSysUpdate(float dt)
         CliAsteroidUpdateFields(camera, dt);
     }
 
-    UpdateMusic(dt);
+    s_Music.Update(dt);
 }
 
 // Retail: 0x00553660
@@ -1141,23 +1151,18 @@ void StarSysPreloadVoiceMessage(unsigned voiceID, unsigned msgID)
 void StarSysSetMusicOverride(unsigned spaceMusic, unsigned dangerMusic, unsigned battleMusic,
                              unsigned overrideMusic, float fade, bool playOnce)
 {
-    s_MusicOverrideSpace = spaceMusic;
-    s_MusicOverrideTrack = overrideMusic;
-    s_MusicOverrideDanger = dangerMusic;
-    s_MusicOverrideBattle = battleMusic;
-    s_MusicOverrideFade = fade;
-    s_MusicOverrideLoop = !playOnce;
+    MusicOverride value;
+    value.Tracks = {spaceMusic, dangerMusic, battleMusic};
+    value.Track = overrideMusic;
+    value.Fade = fade;
+    value.Loop = !playOnce;
+    s_Music.SetOverride(value);
 }
 
 // Retail: 0x00553380
 void StarSysClearMusicOverride()
 {
-    s_MusicOverrideTrack = 0;
-    s_MusicOverrideBattle = 0;
-    s_MusicOverrideDanger = 0;
-    s_MusicOverrideSpace = 0;
-    s_MusicOverrideFade = MUSIC_DEFAULT_FADE;
-    s_MusicOverrideLoop = true;
+    s_Music.SetOverride(MusicOverride());
 }
 
 // A hit between the player and a hostile object starts the battle music.
@@ -1180,12 +1185,12 @@ void StarSysNoteDamage(IObjRW* victim, DamageList const* damage)
     {
         if (GetAttitudeClass(PlayerObjRW(), victim) == ATTITUDE_HOSTILE)
         {
-            s_MusicBattleHit = true;
+            s_Music.NoteBattle();
             return;
         }
     }
     if (hostileHitPlayer)
-        s_MusicBattleHit = true;
+        s_Music.NoteBattle();
 }
 
 // shipID: the ship with a new target. Only the player's ship matters.
@@ -1209,7 +1214,7 @@ void StarSysNoteTargetChange(unsigned shipID)
     if (target == nullptr)
         return;
     if (GetAttitudeClass(PlayerObjRW(), target) == ATTITUDE_HOSTILE)
-        s_MusicBattleHit = true;
+        s_Music.NoteBattle();
 }
 
 // Retail: 0x005544d0
