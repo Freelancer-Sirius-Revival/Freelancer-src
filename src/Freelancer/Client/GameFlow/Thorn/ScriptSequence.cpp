@@ -150,9 +150,6 @@ GFScriptSequence::GFScriptSequence()
       m_PlayerFloorHeight(0.0f),
       m_PlayerDeformInstance(nullptr),
       m_PlayerCharacter(nullptr),
-      m_CameraHalfFovX(0.0f),
-      m_CameraZNear(0.0f),
-      m_CameraZFar(0.0f),
       m_HasAmbient(false),
       m_HasMusic(false),
       m_Room(nullptr),
@@ -171,10 +168,6 @@ GFScriptSequence::GFScriptSequence()
       m_Name(nullptr)
 {
     m_PlayerCsys.SetIdentity();
-    for (int index = 0; index < 3; ++index)
-        m_CameraPos[index] = 0.0f;
-    for (int index = 0; index < 9; ++index)
-        m_CameraOrient[index] = 0.0f;
 }
 
 // Retail: 0x00454bb0
@@ -326,16 +319,7 @@ void GFScriptSequence::StartEntry(int index)
 void GFScriptSequence::Setup()
 {
     RefreshLoadingProgress();
-    ICamera* const camera = GetRoomRuntimeCamera(m_Room);
-    const Transform transform = camera->GetTransform();
-    m_CameraPos[0] = transform.translation.x;
-    m_CameraPos[1] = transform.translation.y;
-    m_CameraPos[2] = transform.translation.z;
-    for (int index = 0; index < 9; ++index)
-        m_CameraOrient[index] = transform.rotation.e[index / 3][index % 3];
-    m_CameraHalfFovX = camera->GetHalfFovXDeg();
-    m_CameraZNear = camera->GetZNear();
-    m_CameraZFar = camera->GetZFar();
+    m_RoomView = RoomCameraGetView(GetRoomRuntimeCamera(m_Room));
 
     m_HasAmbient = false;
     m_HasMusic = false;
@@ -432,19 +416,7 @@ void GFScriptSequence::StopPlayback(bool aborted)
         FadeClientBackgroundMusic(0.0f, USE_DUCKING_CONFIG);
 
     if (m_RestoreCamera && !moved)
-    {
-        CRoomCamera* const camera = GetRoomRuntimeRoomCamera(m_Room);
-        Transform transform;
-        for (int index = 0; index < 9; ++index)
-            transform.rotation.e[index / 3][index % 3] = m_CameraOrient[index];
-        transform.translation.x = m_CameraPos[0];
-        transform.translation.y = m_CameraPos[1];
-        transform.translation.z = m_CameraPos[2];
-        RoomCameraSetTransform(camera, &transform);
-        RoomCameraSetHalfFovX(camera, m_CameraHalfFovX);
-        RoomCameraSetZNear(camera, m_CameraZNear);
-        RoomCameraSetZFar(camera, m_CameraZFar);
-    }
+        RoomCameraSetView(GetRoomRuntimeRoomCamera(m_Room), m_RoomView);
 
     for (GFScriptEntry const& entry : m_Entries)
         GFScriptCharacterAnimations(entry.Engine, false);

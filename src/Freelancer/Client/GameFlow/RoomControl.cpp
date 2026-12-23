@@ -67,15 +67,15 @@
 
 namespace
 {
-    void InstallRoomDataCamera(CRoomCamera* camera, RoomCameraInfo const& info)
+    RoomCameraView ViewOfRoomDataCamera(RoomCameraInfo const& info)
     {
-        Transform transform;
-        transform.rotation = info.Frame.Orient;
-        transform.translation = info.Frame.Pos;
-        RoomCameraSetTransform(camera, &transform);
-        RoomCameraSetHalfFovX(camera, info.Fov);
-        RoomCameraSetZNear(camera, info.NearPlane);
-        RoomCameraSetZFar(camera, info.FarPlane);
+        RoomCameraView view;
+        view.Pose.rotation = info.Frame.Orient;
+        view.Pose.translation = info.Frame.Pos;
+        view.HalfFovXDeg = info.Fov;
+        view.ZNear = info.NearPlane;
+        view.ZFar = info.FarPlane;
+        return view;
     }
 
 } // namespace
@@ -532,34 +532,6 @@ RoomCameraInfo const* CRoomRuntime::FindRoomDataCamera(char const* cameraName)
     return nullptr;
 }
 
-float CRoomRuntime::SetCameraMoveEnds(RoomCameraInfo const* info)
-{
-    m_CameraToQuat = MatrixToQuaternion(info->Frame.Orient);
-    m_CameraToPos = info->Frame.Pos;
-    m_CameraToHalfFovX = info->Fov;
-    m_CameraToZNear = info->NearPlane;
-    m_CameraToZFar = info->FarPlane;
-
-    CRoomCamera* const camera = m_Camera;
-    m_CameraFromQuat = MatrixToQuaternion(*camera->GetOrientation());
-    m_CameraFromPos = *camera->GetPosition();
-    m_CameraFromHalfFovX = camera->GetHalfFovXDeg();
-    m_CameraFromZNear = camera->GetZNear();
-    return camera->GetZFar();
-}
-
-void CRoomRuntime::ApplyRoomCameraFrame(Matrix const& orient, Vector const* pos,
-                                        float halfFovX, float zNear, float zFar)
-{
-    Transform transform;
-    transform.rotation = orient;
-    transform.translation = *pos;
-    RoomCameraSetTransform(m_Camera, &transform);
-    RoomCameraSetHalfFovX(m_Camera, halfFovX);
-    RoomCameraSetZNear(m_Camera, zNear);
-    RoomCameraSetZFar(m_Camera, zFar);
-}
-
 namespace
 {
     bool CameraMoveNear(float a, float b, float eps)
@@ -570,32 +542,31 @@ namespace
     float const CAMERA_POS_EPS = 1e-7f;
     float const CAMERA_FOV_EPS = 1e-4f;
     float const CAMERA_QUAT_EPS = 1e-5f;
+
+    bool IsSameCameraView(RoomCameraView const& a, RoomCameraView const& b)
+    {
+        Quaternion const quatA = MatrixToQuaternion(a.Pose.rotation);
+        Quaternion const quatB = MatrixToQuaternion(b.Pose.rotation);
+        return CameraMoveNear(a.Pose.translation.x, b.Pose.translation.x, CAMERA_POS_EPS) &&
+               CameraMoveNear(a.Pose.translation.y, b.Pose.translation.y, CAMERA_POS_EPS) &&
+               CameraMoveNear(a.Pose.translation.z, b.Pose.translation.z, CAMERA_POS_EPS) &&
+               CameraMoveNear(a.HalfFovXDeg, b.HalfFovXDeg, CAMERA_FOV_EPS) &&
+               CameraMoveNear(a.ZNear, b.ZNear, CAMERA_POS_EPS) &&
+               CameraMoveNear(a.ZFar, b.ZFar, CAMERA_POS_EPS) &&
+               CameraMoveNear(quatA.w, quatB.w, CAMERA_QUAT_EPS) &&
+               CameraMoveNear(quatA.x, quatB.x, CAMERA_QUAT_EPS) &&
+               CameraMoveNear(quatA.y, quatB.y, CAMERA_QUAT_EPS) &&
+               CameraMoveNear(quatA.z, quatB.z, CAMERA_QUAT_EPS);
+    }
 } // namespace
 
-// Uses the same tolerances as TrackCamera.
 // Retail: 0x0044bd50
 bool CRoomRuntime::IsCameraAt(char const* cameraName)
 {
     RoomCameraInfo const* const info = FindRoomDataCamera(cameraName);
     if (info == nullptr)
         return false;
-    Quaternion const toQuat = MatrixToQuaternion(info->Frame.Orient);
-    CRoomCamera* const camera = m_Camera;
-    Quaternion const fromQuat = MatrixToQuaternion(*camera->GetOrientation());
-    Vector fromPos = *camera->GetPosition();
-    float const fromHalfFovX = camera->GetHalfFovXDeg();
-    float const fromZNear = camera->GetZNear();
-    float const fromZFar = camera->GetZFar();
-    return CameraMoveNear(info->Frame.Pos.x, fromPos.x, CAMERA_POS_EPS) &&
-           CameraMoveNear(info->Frame.Pos.y, fromPos.y, CAMERA_POS_EPS) &&
-           CameraMoveNear(info->Frame.Pos.z, fromPos.z, CAMERA_POS_EPS) &&
-           CameraMoveNear(info->Fov, fromHalfFovX, CAMERA_FOV_EPS) &&
-           CameraMoveNear(info->NearPlane, fromZNear, CAMERA_POS_EPS) &&
-           CameraMoveNear(info->FarPlane, fromZFar, CAMERA_POS_EPS) &&
-           CameraMoveNear(toQuat.w, fromQuat.w, CAMERA_QUAT_EPS) &&
-           CameraMoveNear(toQuat.x, fromQuat.x, CAMERA_QUAT_EPS) &&
-           CameraMoveNear(toQuat.y, fromQuat.y, CAMERA_QUAT_EPS) &&
-           CameraMoveNear(toQuat.z, fromQuat.z, CAMERA_QUAT_EPS);
+    return IsSameCameraView(ViewOfRoomDataCamera(*info), RoomCameraGetView(m_Camera));
 }
 
 // Retail: 0x0044c290
@@ -607,11 +578,7 @@ bool CRoomRuntime::SnapCamera(char const* cameraName)
     if (info == nullptr)
         return false;
 
-    m_CameraFromZFar = SetCameraMoveEnds(info);
-
-    Matrix const orient = QuaternionToMatrix(m_CameraToQuat);
-    ApplyRoomCameraFrame(orient, &m_CameraToPos, m_CameraToHalfFovX,
-                         m_CameraToZNear, m_CameraToZFar);
+    RoomCameraSetView(m_Camera, ViewOfRoomDataCamera(*info));
     return true;
 }
 
@@ -626,32 +593,25 @@ bool CRoomRuntime::TrackCamera(char const* cameraName, RoomCameraDoneCallback do
     if (info == nullptr)
         return false;
 
-    m_CameraMoving = true;
-    g_NNKeepPanelOpen = true;
     m_CameraMoveElapsed = 0.0f;
     m_CameraMoveDuration = CAMERA_MOVE_SECONDS;
-
-    m_CameraFromZFar = SetCameraMoveEnds(info);
+    m_CameraFrom = RoomCameraGetView(m_Camera);
+    m_CameraTo = ViewOfRoomDataCamera(*info);
     m_CameraDone = done;
     m_CameraDoneContext = doneContext;
 
-    // The camera is already there.
-    if (CameraMoveNear(m_CameraToPos.x, m_CameraFromPos.x, CAMERA_POS_EPS) &&
-        CameraMoveNear(m_CameraToPos.y, m_CameraFromPos.y, CAMERA_POS_EPS) &&
-        CameraMoveNear(m_CameraToPos.z, m_CameraFromPos.z, CAMERA_POS_EPS) &&
-        CameraMoveNear(m_CameraToHalfFovX, m_CameraFromHalfFovX, CAMERA_FOV_EPS) &&
-        CameraMoveNear(m_CameraToZNear, m_CameraFromZNear, CAMERA_POS_EPS) &&
-        CameraMoveNear(m_CameraToZFar, m_CameraFromZFar, CAMERA_POS_EPS) &&
-        CameraMoveNear(m_CameraFromQuat.x, m_CameraToQuat.x, CAMERA_QUAT_EPS) &&
-        CameraMoveNear(m_CameraFromQuat.y, m_CameraToQuat.y, CAMERA_QUAT_EPS) &&
-        CameraMoveNear(m_CameraFromQuat.z, m_CameraToQuat.z, CAMERA_QUAT_EPS) &&
-        CameraMoveNear(m_CameraFromQuat.w, m_CameraToQuat.w, CAMERA_QUAT_EPS))
-    {
-        m_CameraMoving = false;
-        g_NNKeepPanelOpen = false;
-    }
-
+    m_CameraMoving = !IsSameCameraView(m_CameraFrom, m_CameraTo);
+    g_NNKeepPanelOpen = m_CameraMoving;
     return m_CameraMoving;
+}
+
+void CRoomRuntime::FinishCameraMove()
+{
+    m_CameraMoving = false;
+    g_NNKeepPanelOpen = false;
+    RoomCameraSetView(m_Camera, m_CameraTo);
+    if (m_CameraDone != nullptr)
+        m_CameraDone(m_CameraDoneContext, false);
 }
 
 // Retail: 0x00449990
@@ -666,13 +626,7 @@ void CRoomRuntime::UpdateCameraMove(float delta)
 
     if ((GFScriptSequenceSkipLatch() && m_CameraMoveSkippable) || done)
     {
-        m_CameraMoving = false;
-        g_NNKeepPanelOpen = false;
-        Matrix const orient = QuaternionToMatrix(m_CameraToQuat);
-        ApplyRoomCameraFrame(orient, &m_CameraToPos, m_CameraToHalfFovX,
-                             m_CameraToZNear, m_CameraToZFar);
-        if (m_CameraDone != nullptr)
-            m_CameraDone(m_CameraDoneContext, false);
+        FinishCameraMove();
         return;
     }
 
@@ -680,15 +634,17 @@ void CRoomRuntime::UpdateCameraMove(float delta)
     float const phase = m_CameraMoveElapsed / m_CameraMoveDuration * PI_FLOAT;
     float const t = (1.0f - cosf(phase)) * 0.5f;
 
-    Transform transform;
-    transform.rotation = QuaternionToMatrix(BlendQuaternions(m_CameraFromQuat, m_CameraToQuat, t));
-    transform.translation = m_CameraFromPos + (m_CameraToPos - m_CameraFromPos) * t;
-    RoomCameraSetTransform(m_Camera, &transform);
-
-    RoomCameraSetHalfFovX(m_Camera,
-                          m_CameraFromHalfFovX + (m_CameraToHalfFovX - m_CameraFromHalfFovX) * t);
-    RoomCameraSetZNear(m_Camera, m_CameraFromZNear + (m_CameraToZNear - m_CameraFromZNear) * t);
-    RoomCameraSetZFar(m_Camera, m_CameraFromZFar + (m_CameraToZFar - m_CameraFromZFar) * t);
+    RoomCameraView const& from = m_CameraFrom;
+    RoomCameraView const& to = m_CameraTo;
+    RoomCameraView view;
+    view.Pose.rotation = QuaternionToMatrix(BlendQuaternions(
+        MatrixToQuaternion(from.Pose.rotation), MatrixToQuaternion(to.Pose.rotation), t));
+    view.Pose.translation =
+        from.Pose.translation + (to.Pose.translation - from.Pose.translation) * t;
+    view.HalfFovXDeg = from.HalfFovXDeg + (to.HalfFovXDeg - from.HalfFovXDeg) * t;
+    view.ZNear = from.ZNear + (to.ZNear - from.ZNear) * t;
+    view.ZFar = from.ZFar + (to.ZFar - from.ZFar) * t;
+    RoomCameraSetView(m_Camera, view);
 }
 
 // Retail: 0x0044ad80
@@ -696,13 +652,7 @@ bool CRoomRuntime::OnEvent(unsigned msgID)
 {
     if (msgID != USER_CANCEL || !m_CameraMoving)
         return false;
-    m_CameraMoving = false;
-    g_NNKeepPanelOpen = false;
-    Matrix const orient = QuaternionToMatrix(m_CameraToQuat);
-    ApplyRoomCameraFrame(orient, &m_CameraToPos, m_CameraToHalfFovX, m_CameraToZNear,
-                         m_CameraToZFar);
-    if (m_CameraDone != nullptr)
-        m_CameraDone(m_CameraDoneContext, false);
+    FinishCameraMove();
     return true;
 }
 
@@ -1442,7 +1392,7 @@ CRoomRuntime* CRoomRuntime::Create(RoomData* room)
 
     CRoomCamera* cam = RoomCameraCreate();
     runtime->m_Camera = cam;
-    InstallRoomDataCamera(cam, room->Camera);
+    RoomCameraSetView(cam, ViewOfRoomDataCamera(room->Camera));
 
     BuildCharacterPlacements(runtime->m_Placements, room->CharacterPlacements);
 
