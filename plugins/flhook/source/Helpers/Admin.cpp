@@ -3,17 +3,10 @@
 
 namespace Hk::Admin
 {
-	// Decomp port: a copy of the connection's state from the server, which owns the connection.
-	static bool GetConnection(ClientId client, DecompConnectionInfo& info)
-	{
-		info = {sizeof(info)};
-		return DecompApi::Server().GetConnection(client, &info) != 0;
-	}
-
 	std::wstring GetPlayerIP(ClientId client)
 	{
 		DecompConnectionInfo info;
-		return GetConnection(client, info) ? info.Address : L"";
+		return DecompApi::GetConnection(client, info) ? info.Address : L"";
 	}
 
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -95,7 +88,7 @@ namespace Hk::Admin
 			return cpp::fail(Error::InvalidClientId);
 
 		DecompConnectionInfo info;
-		if (!GetConnection(client, info))
+		if (!DecompApi::GetConnection(client, info))
 			return cpp::fail(Error::InvalidClientId);
 
 		DPN_CONNECTION_INFO ci {};

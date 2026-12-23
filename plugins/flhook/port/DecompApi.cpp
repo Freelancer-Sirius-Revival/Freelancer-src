@@ -29,6 +29,17 @@ namespace DecompApi
 		return *g_Host->Server;
 	}
 
+	bool GetConnection(unsigned int client, DecompConnectionInfo& info)
+	{
+		info = {sizeof(info)};
+		return Server().GetConnection(client, &info) != 0;
+	}
+
+	bool SetSetting(const char* section, const char* key, const std::string& value)
+	{
+		return g_Host->SetSetting(section, key, value.c_str()) != 0;
+	}
+
 	void Log(const std::string& text)
 	{
 		if (g_Host != nullptr)

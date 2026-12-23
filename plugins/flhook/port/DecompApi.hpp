@@ -8,6 +8,15 @@
 
 #include <string>
 
+// As in Tools/Macros.hpp, which needs FLHook's precompiled header.
+#ifndef DLL
+	#ifndef FLHOOK
+		#define DLL __declspec(dllimport)
+	#else
+		#define DLL __declspec(dllexport)
+	#endif
+#endif
+
 namespace DecompApi
 {
 	// The host table; null outside attach and detach.
@@ -15,6 +24,11 @@ namespace DecompApi
 
 	// The server's functions (g_Host->Server).
 	const DecompServerApi& Server();
+
+	// For FLHook's plugins too: the state of a client's connection, and a setting of
+	// decomp_extended.ini. Both return false when the server refuses.
+	DLL bool GetConnection(unsigned int client, DecompConnectionInfo& info);
+	DLL bool SetSetting(const char* section, const char* key, const std::string& value);
 
 	// Writes a line to the game's log.
 	void Log(const std::string& text);
