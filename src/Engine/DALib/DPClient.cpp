@@ -25,15 +25,6 @@ unsigned long CDPClient::s_LinkQuality = LINK_QUALITY_FULL;
 // Types and helpers local to this file.
 namespace
 {
-    // CDPMessage::Type values.
-    enum MsgType : unsigned long
-    {
-        MSG_RECEIVE = 0,
-        MSG_CONNECT_COMPLETE = 1,
-        MSG_DISCONNECTED = 3,
-        MSG_ENUM_HOSTS_RESPONSE = 4,
-    };
-
     CDPClient* s_ActiveClient = nullptr;
 
     // Zero bytes after the copy of a host enumeration answer (see CopyHostResponse).
@@ -140,6 +131,15 @@ bool CDPClient::ProcessConnectAttempt()
     return started;
 }
 
+void CDPClient::ResetPing()
+{
+    s_PingSendTime = timeGetTime();
+    s_PingReceiveTime = 0;
+    s_PingSendCount = 0;
+    s_PingReceiveCount = 0;
+    s_PingLastTime = 0;
+}
+
 // host is a DirectPlay URL.
 // Retail: 0x065c2610
 bool CDPClient::ConnectToServer(const wchar_t* host, const wchar_t* password)
@@ -149,11 +149,7 @@ bool CDPClient::ConnectToServer(const wchar_t* host, const wchar_t* password)
         return false;
     }
 
-    s_PingSendTime = timeGetTime();
-    s_PingReceiveTime = 0;
-    s_PingSendCount = 0;
-    s_PingReceiveCount = 0;
-    s_PingLastTime = 0;
+    ResetPing();
 
     IDirectPlay8Address* hostAddr = nullptr;
     if (FAILED(CoCreateInstance(CLSID_DirectPlay8Address, nullptr, CLSCTX_INPROC_SERVER,
@@ -393,7 +389,7 @@ namespace
     }
 
     // A copy with its own data and description, and a reference to the sender's address.
-    // DispatchMsgs frees it.
+    // DispatchMsgs frees it with FreeHostResponse.
     DPNMSG_ENUM_HOSTS_RESPONSE* CopyHostResponse(const DPNMSG_ENUM_HOSTS_RESPONSE* msg)
     {
         msg->pAddressSender->AddRef();
@@ -439,6 +435,15 @@ namespace
         copy->pApplicationDescription = desc;
         return copy;
     }
+
+    void FreeHostResponse(DPNMSG_ENUM_HOSTS_RESPONSE* copy)
+    {
+        copy->pAddressSender->Release();
+        free(copy->pApplicationDescription->pwszSessionName);
+        free((DPN_APPLICATION_DESC*)(copy->pApplicationDescription));
+        free(copy->pvResponseData);
+        free(copy);
+    }
 } // namespace
 
 // Called on DirectPlay's threads: queues the messages and updates the ping values.
@@ -467,7 +472,7 @@ long __stdcall CDPClient::HandleClientMsg(void* userContext, unsigned long messa
         const DPNMSG_CONNECT_COMPLETE* const msg = static_cast<DPNMSG_CONNECT_COMPLETE*>(msgData);
         CDPMessage* const message = new CDPMessage();
         message->Owner = self;
-        message->Type = MSG_CONNECT_COMPLETE;
+        message->Type = CLIENT_MSG_CONNECT_COMPLETE;
         message->ConnectResult = msg->hResultCode;
         self->m_IncomingMsgs.Add(message);
         break;
@@ -483,7 +488,7 @@ long __stdcall CDPClient::HandleClientMsg(void* userContext, unsigned long messa
 
         CDPMessage* const message = new CDPMessage();
         message->Owner = self;
-        message->Type = MSG_ENUM_HOSTS_RESPONSE;
+        message->Type = CLIENT_MSG_ENUM_HOSTS_RESPONSE;
         message->HostResponse = CopyHostResponse(msg);
         self->m_IncomingMsgs.Add(message);
         break;
@@ -526,7 +531,7 @@ long __stdcall CDPClient::HandleClientMsg(void* userContext, unsigned long messa
         s_LastMsgReceivedTime = timeGetTime();
         CDPMessage* const message = new CDPMessage();
         message->Owner = self;
-        message->Type = MSG_DISCONNECTED;
+        message->Type = CLIENT_MSG_DISCONNECTED;
         self->m_IncomingMsgs.Add(message);
         break;
     }
@@ -563,7 +568,7 @@ void CDPClient::DispatchMsgs(unsigned long timeoutMs)
     {
         switch (msg->Type)
         {
-        case MSG_RECEIVE:
+        case CLIENT_MSG_RECEIVE:
         {
             unsigned char decompressBuffer[DPNetCodec::MAX_DECOMPRESSED_SIZE + 1];
             if (codec.Decompress(msg->Data, msg->Size, decompressBuffer, DPNetCodec::MAX_DECOMPRESSED_SIZE))
@@ -574,47 +579,28 @@ void CDPClient::DispatchMsgs(unsigned long timeoutMs)
                 m_Client->ReturnBuffer(msg->ReceiveBufferHandle, 0);
             break;
         }
-        case MSG_CONNECT_COMPLETE:
+        case CLIENT_MSG_CONNECT_COMPLETE:
         {
             if (msg->ConnectResult == S_OK)
             {
                 m_Connected = true;
                 m_PendingConnectAttempts.clear();
             }
-            if (!m_PendingConnectAttempts.empty())
-            {
-                const std::pair<std::wstring, std::wstring> attempt = m_PendingConnectAttempts.front();
-                const bool started = ConnectToServer(
-                    attempt.first.c_str(),
-                    attempt.second.empty() ? nullptr : attempt.second.c_str());
-                m_PendingConnectAttempts.pop_front();
-                if (started)
-                    break;
-            }
+            if (ProcessConnectAttempt())
+                break;
             m_ConnectResult = msg->ConnectResult;
             OnConnect(msg->ConnectResult);
             break;
         }
-        case MSG_DISCONNECTED:
-            s_PingSendTime = timeGetTime();
-            s_PingReceiveTime = 0;
-            s_PingSendCount = 0;
-            s_PingReceiveCount = 0;
-            s_PingLastTime = 0;
+        case CLIENT_MSG_DISCONNECTED:
+            ResetPing();
             OnDisconnect();
             m_Connected = false;
             break;
-        case MSG_ENUM_HOSTS_RESPONSE:
-        {
-            DPNMSG_ENUM_HOSTS_RESPONSE* const response = msg->HostResponse;
-            OnAddHost(response);
-            response->pAddressSender->Release();
-            free(response->pApplicationDescription->pwszSessionName);
-            free((DPN_APPLICATION_DESC*)(response->pApplicationDescription));
-            free(response->pvResponseData);
-            free(response);
+        case CLIENT_MSG_ENUM_HOSTS_RESPONSE:
+            OnAddHost(msg->HostResponse);
+            FreeHostResponse(msg->HostResponse);
             break;
-        }
         default:
             break;
         }

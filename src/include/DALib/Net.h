@@ -94,6 +94,24 @@ public:
     }
 };
 
+// CDPMessage::Type of a message for CDPClient.
+enum ClientMsgType : unsigned long
+{
+    CLIENT_MSG_RECEIVE = 0,
+    CLIENT_MSG_CONNECT_COMPLETE = 1,
+    CLIENT_MSG_DISCONNECTED = 3,
+    CLIENT_MSG_ENUM_HOSTS_RESPONSE = 4,
+};
+
+// CDPMessage::Type of a message for CDPServer.
+enum ServerMsgType : unsigned long
+{
+    SERVER_MSG_RECEIVE = 0,
+    SERVER_MSG_PLAYER_CREATED = 1,
+    SERVER_MSG_CONNECT_ABORTED = 2,
+    SERVER_MSG_PLAYER_DESTROYED = 3,
+};
+
 // A queue entry. A copy shares the pointers.
 class DALIB_API CDPMessage
 {
@@ -110,15 +128,15 @@ public:
         return Size;
     }
 
-    unsigned long Type = 0;         // 0 receive, 1 connect complete, 3 terminated, 4 enum response
+    unsigned long Type = 0;         // ClientMsgType or ServerMsgType
     unsigned char* Data = nullptr;
     unsigned long Size = 0;
-    // Type 4: the copy of the enumeration answer, freed by CDPClient::DispatchMsgs.
+    // CLIENT_MSG_ENUM_HOSTS_RESPONSE: the copy of the enumeration answer, freed by CDPClient::DispatchMsgs.
     _DPNMSG_ENUM_HOSTS_RESPONSE* HostResponse = nullptr;
     DPNHANDLE ReceiveBufferHandle = 0; // goes back to DirectPlay after the dispatch
     unsigned long SenderID = 0;     // DPNID of the sender
     void* Owner = nullptr;          // the CDPClient or CDPClientProxy
-    HRESULT ConnectResult = 0;      // type 1: the result
+    HRESULT ConnectResult = 0;      // CLIENT_MSG_CONNECT_COMPLETE: the result
 };
 
 // A locked message queue with an event that is set while the queue is not empty.
@@ -192,6 +210,8 @@ public:
 protected:
     // password: null for none.
     bool ConnectToServer(const wchar_t* host, const wchar_t* password);
+    // Clears the counters and starts the wait for the next ping.
+    static void ResetPing();
 
     static long __stdcall HandleClientMsg(void* userContext, unsigned long messageID, void* msgData);
 
@@ -367,7 +387,7 @@ private:
     IGunHost* m_Host;
     IGunBrowser* m_Browser;
     IGunConnection::ConnectStatus m_Status;
-    char* m_ServerName;                       // allocated with _strdup
+    std::string m_ServerName;
     unsigned long m_Port;
     unsigned long m_RetryTime;                // timeGetTime() value of the next connection attempt
 };
