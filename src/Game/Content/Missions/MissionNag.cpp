@@ -36,7 +36,7 @@ namespace
 namespace
 {
     // Null when the speaker has no [NPC] section.
-    MsnNpc* FindNagSpeakerNpc(CMissionScript* mission, FixedString<0x30> const* speaker)
+    MsnNpc* FindNagSpeakerNpc(CMissionScript* mission, FixedString<0x30> const& speaker)
     {
         CMissionShip* const slot = mission->FindMissionShip(speaker);
         if (slot == nullptr)
@@ -76,20 +76,6 @@ namespace
         return value;
     }
 } // namespace
-
-// Takes ownership of the new nag.
-// Retail: 0x06ecf050
-void CMissionScript::ReplaceNag(unsigned int id, CMissionNag* nag)
-{
-    std::map<unsigned int, CMissionNag*>::iterator it = Nags.find(id);
-    if (it != Nags.end())
-    {
-        delete it->second;
-        Nags.erase(it);
-    }
-    if (!Nags.insert(std::map<unsigned int, CMissionNag*>::value_type(id, nag)).second)
-        delete nag;
-}
 
 CMissionNag::CMissionNag()
     : SpeakerID(0)
@@ -143,7 +129,7 @@ void CMissionNag::Say(char const* name)
         return;
     LineID = pub::GetNicknameID(line.Data);
     CContentPlayerState* const state = FindContentPlayerState(PlayerID);
-    CSystemInfo* const system = FindSystemInfo(&SystemID);
+    CSystemInfo* const system = FindSystemInfo(SystemID);
     if (system == nullptr || state == nullptr)
         return;
     if (!IsSetID(state->GetShipID()))
@@ -168,7 +154,7 @@ bool CMissionNagGreet::HandleMessage(pub::Controller::Message /*messageID*/, voi
 {
     pub::Controller::LaunchCompleteMessage const* launch =
         static_cast<pub::Controller::LaunchCompleteMessage const*>(messageParms);
-    CSystemInfo* const system = FindSystemInfo(&SystemID);
+    CSystemInfo* const system = FindSystemInfo(SystemID);
     CContentPlayerState* const state = FindContentPlayerState(PlayerID);
     if (!IsSetID(SpeakerID) || system == nullptr || state == nullptr)
         return true;
@@ -230,7 +216,7 @@ void CMissionNagDist::Say(char const* name)
 {
     CContentPlayerState* const state = FindContentPlayerState(PlayerID);
     CContentNpcShip* const npc =
-        IsSetID(SpeakerID) ? Mission->FindNpcByID(&SpeakerID) : nullptr;
+        IsSetID(SpeakerID) ? Mission->FindNpcByID(SpeakerID) : nullptr;
     CContentPlayerShip* const ship = state != nullptr ? state->GetShipObject() : nullptr;
     bool const sameGroup = npc != nullptr && ship != nullptr &&
                             npc->GetFormationID() == ship->GetFormationID() && npc->GetFormationID() != NO_FORMATION_ID;
@@ -263,7 +249,7 @@ void CMissionNagDist::StartTimer()
 bool CMissionNagDist::HandleMessage(pub::Controller::Message messageID, void const* messageParms)
 {
     using pub::Controller::Message;
-    CSystemInfo* const system = FindSystemInfo(&SystemID);
+    CSystemInfo* const system = FindSystemInfo(SystemID);
     if (system == nullptr)
         return true;
     CContentPlayerState* const state = FindContentPlayerState(PlayerID);
@@ -441,7 +427,7 @@ bool CMissionNagDist::HandleMessage(pub::Controller::Message messageID, void con
 void CMissionScript::DispatchNagMessage(pub::Controller::Message messageID,
                                         void const* messageParms)
 {
-    std::map<unsigned int, CMissionNag*>& nags = this->Nags;
+    std::map<unsigned int, std::unique_ptr<CMissionNag>>& nags = Nags;
     if (messageID == pub::Controller::Message::SYSTEM_ENTER)
     {
         pub::Controller::SystemEnterMessage const* const systemEnter =
@@ -454,10 +440,10 @@ void CMissionScript::DispatchNagMessage(pub::Controller::Message messageID,
     }
     if (m_NagClamp)
         return;
-    std::map<unsigned int, CMissionNag*>::iterator it = nags.begin();
+    std::map<unsigned int, std::unique_ptr<CMissionNag>>::iterator it = nags.begin();
     while (it != nags.end())
     {
-        CMissionNag* const nag = it->second;
+        CMissionNag* const nag = it->second.get();
         bool listens = false;
         for (pub::Controller::Message listedID : nag->MessageIDs)
         {
@@ -475,7 +461,6 @@ void CMissionScript::DispatchNagMessage(pub::Controller::Message messageID,
         nag->HandleMessage(messageID, messageParms);
         if (it->second->Done)
         {
-            delete it->second;
             it = nags.erase(it);
             continue;
         }
@@ -502,16 +487,15 @@ void CActNagGreet::Parse(INIReader& reader)
 // Retail: 0x06ecc080
 void CActNagGreet::Execute()
 {
-    if (FindContentPlayerState(m_Mission->PlayerID) == nullptr)
+    if (m_Mission->GetPlayerState() == nullptr)
         return;
-    CMissionNagGreet* const nag = new CMissionNagGreet();
+    std::unique_ptr<CMissionNagGreet> nag = std::make_unique<CMissionNagGreet>();
     MsnNpc* npc = nullptr;
     if (_stricmp(m_Speaker.Data, "none") != 0)
-        npc = FindNagSpeakerNpc(m_Mission, &m_Speaker);
-    nag->SpeakerID = m_Mission->GetLabelObjectID(&m_Speaker);
+        npc = FindNagSpeakerNpc(m_Mission, m_Speaker);
+    nag->SpeakerID = m_Mission->GetLabelObjectID(m_Speaker);
     nag->FillSpeaker(m_Mission, npc);
-    if (!m_Mission->Nags.insert(std::map<unsigned int, CMissionNag*>::value_type(m_NagID, nag)).second)
-        delete nag;
+    m_Mission->Nags.try_emplace(m_NagID, std::move(nag));
 }
 
 // Retail: 0x06ecb4a0
@@ -559,19 +543,19 @@ void CActNagDistLeaving::Parse(INIReader& reader)
 // Retail: 0x06ecb800
 void CActNagDistLeaving::Execute()
 {
-    if (FindContentPlayerState(m_Mission->PlayerID) == nullptr)
+    if (m_Mission->GetPlayerState() == nullptr)
         return;
     MsnNpc* npc = nullptr;
     if (_stricmp(m_Speaker.Data, "none") != 0)
-        npc = FindNagSpeakerNpc(m_Mission, &m_Speaker);
-    CMissionNagDist* const nag = new CMissionNagDist();
-    nag->SpeakerID = _stricmp(m_Speaker.Data, "none") != 0 ? m_Mission->GetLabelObjectID(&m_Speaker) : 0;
+        npc = FindNagSpeakerNpc(m_Mission, m_Speaker);
+    std::unique_ptr<CMissionNagDist> nag = std::make_unique<CMissionNagDist>();
+    nag->SpeakerID = _stricmp(m_Speaker.Data, "none") != 0 ? m_Mission->GetLabelObjectID(m_Speaker) : 0;
     nag->FillSpeaker(m_Mission, npc);
     nag->Mission = m_Mission;
     unsigned int targetObjectID = 0;
     if (m_Target.Length != 0 && _stricmp(m_Target.Data, "position") != 0)
     {
-        targetObjectID = m_Mission->GetLabelObjectID(&m_Target);
+        targetObjectID = m_Mission->GetLabelObjectID(m_Target);
     }
     else
     {
@@ -586,7 +570,7 @@ void CActNagDistLeaving::Execute()
     nag->PositionMode = m_HasPosition;
     if (m_HasPosition)
         nag->Position = m_Position;
-    m_Mission->ReplaceNag(m_NagID, nag);
+    m_Mission->Nags[m_NagID] = std::move(nag);
 }
 
 // Retail: 0x06ecb9e0
@@ -638,13 +622,13 @@ void CActNagDistTowards::Parse(INIReader& reader)
 // Retail: 0x06ecbda0
 void CActNagDistTowards::Execute()
 {
-    if (FindContentPlayerState(m_Mission->PlayerID) == nullptr)
+    if (m_Mission->GetPlayerState() == nullptr)
         return;
     MsnNpc* npc = nullptr;
     if (_stricmp(m_Speaker.Data, "none") != 0)
-        npc = FindNagSpeakerNpc(m_Mission, &m_Speaker);
-    CMissionNagDist* const nag = new CMissionNagDist();
-    nag->SpeakerID = _stricmp(m_Speaker.Data, "none") != 0 ? m_Mission->GetLabelObjectID(&m_Speaker) : 0;
+        npc = FindNagSpeakerNpc(m_Mission, m_Speaker);
+    std::unique_ptr<CMissionNagDist> nag = std::make_unique<CMissionNagDist>();
+    nag->SpeakerID = _stricmp(m_Speaker.Data, "none") != 0 ? m_Mission->GetLabelObjectID(m_Speaker) : 0;
     nag->FillSpeaker(m_Mission, npc);
     nag->Mission = m_Mission;
     nag->NagInCombat = m_NagInCombat;
@@ -652,7 +636,7 @@ void CActNagDistTowards::Execute()
     nag->PositionMode = true;
     if (m_Target.Length != 0)
     {
-        nag->TargetID = m_Mission->GetLabelObjectID(&m_Target);
+        nag->TargetID = m_Mission->GetLabelObjectID(m_Target);
         Matrix orientation;
         nag->FetchTargetPosition(orientation);
     }
@@ -663,7 +647,7 @@ void CActNagDistTowards::Execute()
     }
     nag->Distance = m_Distance;
     nag->FailMadLibID = m_FailMadLibID;
-    m_Mission->ReplaceNag(m_NagID, nag);
+    m_Mission->Nags[m_NagID] = std::move(nag);
 }
 
 // Retail: 0x06ecc310
@@ -682,9 +666,5 @@ void CActNagOff::Parse(INIReader& reader)
 // Retail: 0x06ecc370
 void CActNagOff::Execute()
 {
-    std::map<unsigned int, CMissionNag*>::iterator it = m_Mission->Nags.find(m_NagID);
-    if (it == m_Mission->Nags.end())
-        return;
-    delete it->second;
-    m_Mission->Nags.erase(it);
+    m_Mission->Nags.erase(m_NagID);
 }

@@ -21,7 +21,8 @@ struct PlayerWaypointRecord
 };
 
 int GetPlayerWaypointCount();
-PlayerWaypointRecord* GetPlayerWaypoint(int index); // null out of range
+// Null out of range. Valid until the next change of the list.
+PlayerWaypointRecord* GetPlayerWaypoint(int index);
 void ResetPlayerWaypoints();
 void RemovePlayerWaypoint(int index);
 int GetPlayerWaypointMaxID();

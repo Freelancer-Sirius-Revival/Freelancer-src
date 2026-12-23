@@ -39,8 +39,7 @@ namespace
     void SearchBaseSolar()
     {
         s_BestPathBaseSearched = true;
-        ClientGameobjKind const solarKind = ClientGameobjKind::SOLAR;
-        for (CClientGameobj* go = ClientObjDB_GetKindHead(&solarKind); go != nullptr;
+        for (CClientGameobj* go = ClientObjDB_GetKindHead(ClientGameobjKind::SOLAR); go != nullptr;
              go = go->GetListNext())
         {
             CObject* const obj = go->GetObject();
@@ -90,7 +89,7 @@ namespace
     {
         unsigned const data = token->Value;
         if (token->TypeTag == FmtStr::TAG_REP_INSTANCE)
-            return ClientObjDB_FindEqObjByVibeID(data, ANY_GAMEOBJ_KIND);
+            return ClientObjDB_FindEqObjByVibeID(data);
         return ResolveBaseObject(data);
     }
 } // namespace

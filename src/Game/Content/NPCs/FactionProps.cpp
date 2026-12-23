@@ -73,7 +73,7 @@ namespace
         use.First = first;
         use.Second = second;
         use.UseCount = 1;
-        uses->insert(uses->end(), 1, use);
+        uses->push_back(use);
     }
 
     void AddNameUse(std::vector<FactionNameUse>* uses, int name)
@@ -87,7 +87,7 @@ namespace
         FactionNameUse use;
         use.Name = name;
         use.UseCount = 1;
-        uses->insert(uses->end(), 1, use);
+        uses->push_back(use);
     }
 
     bool ReleasePairUse(std::vector<FactionNamePairUse>* uses, int first, int second,
@@ -158,7 +158,7 @@ namespace
             if (std::find(g_FactionGroups.begin(), g_FactionGroups.end(), groupID) ==
                 g_FactionGroups.end())
             {
-                g_FactionGroups.insert(g_FactionGroups.end(), 1, groupID);
+                g_FactionGroups.push_back(groupID);
             }
             return true;
         }
@@ -224,9 +224,9 @@ CFactionProps::CFactionProps()
 }
 
 // Retail: 0x06f4f3d0
-bool CFactionProps::GetFormation(unsigned int const* key, unsigned int* out) const
+bool CFactionProps::GetFormation(unsigned int key, unsigned int* out) const
 {
-    std::map<unsigned int, unsigned int>::const_iterator it = Formations.find(*key);
+    std::map<unsigned int, unsigned int>::const_iterator it = Formations.find(key);
     if (it == Formations.end())
         return false;
     *out = it->second;
@@ -245,7 +245,7 @@ bool CFactionProps::PickSpaceCostume(int gender, Costume* out) const
         CostumeGender skeletonGender;
         pub::GF::GetCostumeSkeletonGender(SpaceCostumes[index], skeletonGender);
         if (gender == skeletonGender)
-            matches.insert(matches.end(), 1, index);
+            matches.push_back(index);
     }
 
     if (matches.empty())
@@ -270,7 +270,7 @@ bool CFactionProps::PickVoice(unsigned int roles, unsigned int* out) const
         if (count != 1)
             pick = RandomIndex(count);
 
-        VoiceProperties* props = FindVoiceProperties(&candidates[pick]);
+        VoiceProperties* props = FindVoiceProperties(candidates[pick]);
         if (props != nullptr && props->SupportsRoles(roles))
         {
             *out = candidates[pick];
@@ -287,7 +287,7 @@ bool CFactionProps::PickGender(CostumeGender* out) const
     unsigned int maleCount = 0;
     for (unsigned int voice : Voices)
     {
-        VoiceProperties* props = FindVoiceProperties(&voice);
+        VoiceProperties* props = FindVoiceProperties(voice);
         if (props != nullptr && props->SupportsRoles(VOICE_GENDER_MALE))
             ++maleCount;
     }
@@ -316,7 +316,7 @@ void FactionNameList::AddRange(INIReader* reader)
         range.Last = range.First;
     else
         range.Last = reader->GetValueInt(1);
-    Ranges.insert(Ranges.end(), 1, range);
+    Ranges.push_back(range);
     Count += range.Last - range.First + 1;
 }
 
@@ -425,11 +425,11 @@ unsigned int FactionNames::GetNameID(int index) const
 }
 
 // Retail: 0x06f52200
-unsigned int FactionNames::GetRankDesig(int const* level) const
+unsigned int FactionNames::GetRankDesig(int level) const
 {
-    if (*level < m_RankThreshold[0])
+    if (level < m_RankThreshold[0])
         return m_RankDesig[0];
-    if (*level < m_RankThreshold[1])
+    if (level < m_RankThreshold[1])
         return m_RankDesig[1];
     return m_RankDesig[2];
 }
@@ -688,17 +688,17 @@ void __cdecl HandleFactionNameTimer(pub::Controller::TimerExpired const* timer)
     unsigned int const group = timer->UserData;
     if (timer->TimerID == FACTION_NAME_MSG_PILOT)
     {
-        FactionNames* names = GetFactionNames(&group);
+        FactionNames* names = GetFactionNames(group);
         names->ReleaseFirstPendingPilotName();
     }
     else if (timer->TimerID == FACTION_NAME_MSG_LARGE_SHIP)
     {
-        FactionNames* names = GetFactionNames(&group);
+        FactionNames* names = GetFactionNames(group);
         names->ReleaseFirstPendingLargeShipName();
     }
     else if (timer->TimerID == FACTION_NAME_MSG_FORMATION)
     {
-        FactionNames* names = GetFactionNames(&group);
+        FactionNames* names = GetFactionNames(group);
         names->ReleaseFirstPendingFormationDesig();
     }
 }
@@ -757,7 +757,7 @@ void __cdecl CFactionProps::LoadFactionProps(INIReader* reader)
                 // An unknown formation is left out; the ships then fly without one.
                 unsigned int const key = CreateID(reader->GetValueString(0));
                 unsigned int const value = CreateID(reader->GetValueString(1));
-                if (FindFormation(&value) == nullptr)
+                if (FindFormation(value) == nullptr)
                 {
                     g_Fdump(FDUMP_ERROR,
                             "%s(%d) : *** ERROR: %s: [FactionProps] %s names formation %s, which "
@@ -777,7 +777,7 @@ void __cdecl CFactionProps::LoadFactionProps(INIReader* reader)
             {
                 // An unknown ship is left out.
                 unsigned int const arch = CreateID(reader->GetValueString());
-                if (FindNpcShipArch(&arch, &g_NpcShipArchs) == nullptr)
+                if (FindNpcShipArch(arch, &g_NpcShipArchs) == nullptr)
                 {
                     g_Fdump(FDUMP_ERROR,
                             "%s(%d) : *** ERROR: %s: [FactionProps] %s names npc_ship %s, which "
@@ -786,7 +786,7 @@ void __cdecl CFactionProps::LoadFactionProps(INIReader* reader)
                             affiliationName.c_str(), reader->GetValueString());
                     continue;
                 }
-                props.NpcShips.insert(props.NpcShips.end(), 1, arch);
+                props.NpcShips.push_back(arch);
             }
             else if (reader->IsValue("scan_for_cargo"))
             {
@@ -810,7 +810,7 @@ void __cdecl CFactionProps::LoadFactionProps(INIReader* reader)
                     ++it;
                 }
                 if (it == props.ScanForCargo.end())
-                    props.ScanForCargo.insert(props.ScanForCargo.end(), cargo);
+                    props.ScanForCargo.push_back(cargo);
             }
             else if (props.ReadCommINIData(*reader))
             {
@@ -828,12 +828,12 @@ void __cdecl CFactionProps::LoadFactionProps(INIReader* reader)
                 appearance.PartIDs[COSTUME_RIGHT_HAND] = 0;
                 appearance.AccessoryCount = 0;
                 ParseSpaceCostume(&appearance, reader);
-                props.SpaceCostumes.insert(props.SpaceCostumes.end(), 1, appearance);
+                props.SpaceCostumes.push_back(appearance);
             }
             else if (reader->IsValue("voice"))
             {
                 pub::GetVoiceID(voice, reader->GetValueString());
-                props.Voices.insert(props.Voices.end(), 1, voice);
+                props.Voices.push_back(voice);
             }
             else if (names.ReadINIValue(reader))
             {
@@ -851,7 +851,7 @@ void __cdecl CFactionProps::LoadFactionProps(INIReader* reader)
             else if (reader->IsValue("assassinate_target"))
             {
                 unsigned int const target = CreateID(reader->GetValueString(0));
-                props.AssassinateTargets.insert(props.AssassinateTargets.end(), 1, target);
+                props.AssassinateTargets.push_back(target);
             }
             else if (reader->IsValue("Legality"))
             {
@@ -923,7 +923,7 @@ void __cdecl CFactionProps::LoadFactionGoods(INIReader* reader)
                             __FILE__, __LINE__, reader->GetFileName(), reader->GetValueString(0));
                     continue;
                 }
-                props->MarketGoods.insert(props->MarketGoods.end(), 1, good);
+                props->MarketGoods.push_back(good);
             }
         }
     }
@@ -962,7 +962,7 @@ void __cdecl LoadFactionEmpathy(char const* relativePath)
             {
                 pub::Reputation::GetReputationGroup(rate.Group, reader.GetValueString(0));
                 rate.Rate = reader.GetValueFloat(1);
-                empathy.EmpathyRates.insert(empathy.EmpathyRates.end(), 1, rate);
+                empathy.EmpathyRates.push_back(rate);
             }
             else if (reader.IsValue("group"))
             {
@@ -1011,18 +1011,18 @@ void __cdecl UnloadFactionEmpathy()
 }
 
 // Retail: 0x06f50650
-CFactionProps* __cdecl GetFactionProps(unsigned int const* group)
+CFactionProps* __cdecl GetFactionProps(unsigned int group)
 {
-    FactionPropsMap::iterator it = g_FactionProps.find(*group);
+    FactionPropsMap::iterator it = g_FactionProps.find(group);
     if (it == g_FactionProps.end())
         return nullptr;
     return &it->second;
 }
 
 // Retail: 0x06f51370
-FactionNames* __cdecl GetFactionNames(unsigned int const* group)
+FactionNames* __cdecl GetFactionNames(unsigned int group)
 {
-    FactionNamesMap::iterator it = g_FactionNames.find(*group);
+    FactionNamesMap::iterator it = g_FactionNames.find(group);
     if (it == g_FactionNames.end())
         return nullptr;
     return &it->second;

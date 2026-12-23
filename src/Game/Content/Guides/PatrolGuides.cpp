@@ -122,7 +122,7 @@ GuideRouteStatus CPatrolRoute::Update(std::list<CObjListDirective*>* out)
         RefHandle<CObjListDirective> directive;
         CreateObjListDirective(OBJLIST_GOTO_VEC, &directive.Pointer);
         CObjListGotoVec* objListGotoVec = static_cast<CObjListGotoVec*>(directive.Pointer);
-        objListGotoVec->SetDestination(&m_Path->Points[m_NextPoint], PATROL_POINT_RANGE, -1.0f, 0, false, false);
+        objListGotoVec->SetDestination(m_Path->Points[m_NextPoint], PATROL_POINT_RANGE, -1.0f, 0, false, false);
         objListGotoVec->Op.FlyThrough = 1;
         objListGotoVec->Op.Priority = pub::AI::DIR_PRI_LOW;
         out->push_back(directive.Pointer);
@@ -156,7 +156,7 @@ GuideRouteStatus CPatrolRoute::Update(std::list<CObjListDirective*>* out)
             RefHandle<CObjListDirective> directive;
             CreateObjListDirective(OBJLIST_GOTO_VEC, &directive.Pointer);
             CObjListGotoVec* objListGotoVec = static_cast<CObjListGotoVec*>(directive.Pointer);
-            objListGotoVec->SetDestination(&m_Path->Points[m_NextPoint], PATROL_POINT_RANGE, -1.0f, 0, false, false);
+            objListGotoVec->SetDestination(m_Path->Points[m_NextPoint], PATROL_POINT_RANGE, -1.0f, 0, false, false);
             objListGotoVec->Op.FlyThrough = 1;
             objListGotoVec->Op.Priority = pub::AI::DIR_PRI_LOW;
             out->push_back(directive.Pointer);
@@ -363,8 +363,7 @@ void CCargoScanRoute::SetShip(CContentNpcShip* ship)
         return;
     }
 
-    unsigned int affiliation = ship->ReputationHandle->GetAffiliation();
-    CFactionProps* props = GetFactionProps(&affiliation);
+    CFactionProps* props = GetFactionProps(ship->ReputationHandle->GetAffiliation());
     if (props == nullptr || props->ScanForCargo.empty())
     {
         if (m_State != SCAN_OFF)
@@ -413,7 +412,7 @@ void CCargoScanRoute::AddGotoShipDirective(unsigned int targetID,
     RefHandle<CObjListDirective> directive;
     CreateObjListDirective(OBJLIST_GOTO_SHIP, &directive.Pointer);
     CObjListGotoShip* objListGotoShip = static_cast<CObjListGotoShip*>(directive.Pointer);
-    objListGotoShip->SetTarget(&targetID, LOOT_GOTO_RANGE, -1.0f);
+    objListGotoShip->SetTarget(targetID, LOOT_GOTO_RANGE, -1.0f);
     objListGotoShip->Op.Priority = pub::AI::DIR_PRI_NONE;
     list->push_back(directive.Pointer);
     directive->AddRef();
@@ -485,10 +484,9 @@ bool CCargoScanRoute::FindScanTarget()
         pub::Reputation::GetAttitude(ownReputation, reputation, attitude);
         float const minAttitude = g_PatrolScanMinAttitude;
         float maxAttitude = g_PatrolScanMaxAttitude;
-        if (FindContentPlayerStateByShip(&firstID) != nullptr)
+        if (FindContentPlayerStateByShip(firstID) != nullptr)
         {
-            unsigned int affiliation = m_Ship->ReputationHandle->GetAffiliation();
-            CFactionProps* props = GetFactionProps(&affiliation);
+            CFactionProps* props = GetFactionProps(m_Ship->ReputationHandle->GetAffiliation());
             maxAttitude = props->Legality == FACTION_LEGALITY_UNLAWFUL ? UNLAWFUL_SCAN_MAX_PLAYER_ATTITUDE
                                                                          : 1.0f;
         }
@@ -583,7 +581,7 @@ GuideRouteStatus CCargoScanRoute::HandleEvent(pub::Controller::Message msgID, vo
     }
 
     case Message::HEARTBEAT:
-        HandleTimer(static_cast<float const*>(parms));
+        HandleTimer(*static_cast<float const*>(parms));
         break;
 
     case Message::CARGO_JETTISONED:
@@ -602,7 +600,7 @@ GuideRouteStatus CCargoScanRoute::HandleEvent(pub::Controller::Message msgID, vo
             static_cast<pub::Controller::CargoJettisonedMessage const*>(parms);
         if (jettisoned->ShipID != m_TargetID)
             break;
-        if (FindContentPlayerStateByShip(&m_TargetID) == nullptr)
+        if (FindContentPlayerStateByShip(m_TargetID) == nullptr)
             break;
         if (m_CargoGoodID != jettisoned->GoodID)
             break;
@@ -725,8 +723,7 @@ GuideRouteStatus CCargoScanRoute::HandleEvent(pub::Controller::Message msgID, vo
 // that takes more space.
 void CCargoScanRoute::SelectScanCargo(EquipDescVector* cargo)
 {
-    unsigned int affiliation = m_Ship->ReputationHandle->GetAffiliation();
-    CFactionProps* props = GetFactionProps(&affiliation);
+    CFactionProps* props = GetFactionProps(m_Ship->ReputationHandle->GetAffiliation());
     m_Cargo = nullptr;
     FactionScanLevel bestLevel = SCAN_LEVEL_LOW;
     float bestSpace = -1.0f;
@@ -747,7 +744,7 @@ void CCargoScanRoute::SelectScanCargo(EquipDescVector* cargo)
 }
 
 // One step of the scan. A state that sets stop to false goes on with the next state at once.
-void CCargoScanRoute::HandleTimer(float const* deltaSeconds)
+void CCargoScanRoute::HandleTimer(float deltaSeconds)
 {
     bool stop = true;
     for (;;)
@@ -771,7 +768,7 @@ void CCargoScanRoute::HandleTimer(float const* deltaSeconds)
             RefHandle<CObjListDirective> directive;
             CreateObjListDirective(OBJLIST_TRAIL, &directive.Pointer);
             CObjListTrail* trail = static_cast<CObjListTrail*>(directive.Pointer);
-            trail->SetTarget(&m_TargetID, (float)m_ScanRange);
+            trail->SetTarget(m_TargetID, (float)m_ScanRange);
             trail->SetOpPriority(pub::AI::DIR_PRI_LOW);
             m_Directives.Items.push_back(directive.Pointer);
             directive->AddRef();
@@ -832,7 +829,7 @@ void CCargoScanRoute::HandleTimer(float const* deltaSeconds)
             unsigned int const archID = m_Cargo->ArchID;
             pub::TranslateArchToGood(archID, m_CargoGoodID);
             m_CargoCount = m_Cargo->Count;
-            if (FindContentPlayerStateByShip(&m_TargetID) == nullptr)
+            if (FindContentPlayerStateByShip(m_TargetID) == nullptr)
             {
                 // An NPC with mission cargo gives a neutral answer.
                 pub::AI::ScanResponse response = pub::AI::SCAN_RESP_NEUTRAL;
@@ -876,7 +873,7 @@ void CCargoScanRoute::HandleTimer(float const* deltaSeconds)
         }
         case SCAN_WAIT_ANSWER:
         {
-            double const sum = (double)m_AnswerTimer + *deltaSeconds;
+            double const sum = (double)m_AnswerTimer + deltaSeconds;
             m_AnswerTimer = (float)sum;
             int const whole = (int)sum;
             if ((double)whole < (double)s_CargoScanAnswerTime)
@@ -902,7 +899,7 @@ void CCargoScanRoute::HandleTimer(float const* deltaSeconds)
         {
             if (!(m_LootTimer > 0.0f))
                 break;
-            double const left = (double)m_LootTimer - *deltaSeconds;
+            double const left = (double)m_LootTimer - deltaSeconds;
             m_LootTimer = (float)left;
             if (!(left <= 0.0))
                 break;
@@ -1014,7 +1011,7 @@ void CPatrolGuide::Start()
             unsigned int const shipID = m_Ship->SpaceObjID;
             unsigned int dockTarget;
             int dockIndex;
-            if (GetShipDockingTarget(&shipID, &dockTarget, &dockIndex, nullptr))
+            if (GetShipDockingTarget(shipID, &dockTarget, &dockIndex, nullptr))
             {
                 IssueDelayDirective();
                 m_State = PATROL_GUIDE_LAUNCH;
@@ -1029,7 +1026,7 @@ void CPatrolGuide::Start()
             IssueLaunchDirective();
             SwapTargets();
             std::vector<int> points;
-            m_Route->m_Path->GetObjectPointIndices(&m_DestinationID, &points);
+            m_Route->m_Path->GetObjectPointIndices(m_DestinationID, &points);
             int const count = (int)points.size();
             // A destination far from the path has no point.
             if (count != 0)

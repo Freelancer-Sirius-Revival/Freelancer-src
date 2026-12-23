@@ -78,8 +78,6 @@ struct NavMapItem
     // Variant of a best-path marker that is not drawn.
     static constexpr int UNLISTED_STOP = -1;
     int Ordinal;                // the slot + 1, then the auto id of the waypoint
-    // Feature of the original that nothing uses: a text of its own for each best-path marker, which
-    // Update shows as the marker's tool tip.
     Universe::ISystem const* System; // only in the universe view
     float PulseRate;            // pulses per second
     float PulsePhase;           // 0..1
@@ -127,8 +125,22 @@ struct NavMapBaseEntry
 {
     unsigned SystemID;
     Vector Pos;        // not scaled
-    int BaseIndex;  // in m_BaseNames
-    int SystemIndex;  // in m_SystemNames
+    std::wstring BaseName;
+    std::wstring SystemName;
+};
+
+// A view for which triangles of the map were built.
+struct NavMapBuiltView
+{
+    Vector Pan = {0.0f, 0.0f, 0.0f};
+    float Zoom = -1.0f;        // -1 before the first build
+    unsigned SystemID = 0;
+
+    bool operator==(NavMapBuiltView const& other) const
+    {
+        return Pan.x == other.Pan.x && Pan.y == other.Pan.y && Pan.z == other.Pan.z &&
+               Zoom == other.Zoom && SystemID == other.SystemID;
+    }
 };
 
 struct NavMapJumpLink
@@ -216,6 +228,8 @@ public:
     // The base of the object of the current system with this id, 0 for none.
     unsigned ObjectBaseID(unsigned objectID);
     void ShowInfoCard(int idsName, int idsInfo, unsigned char visit, unsigned baseID);
+    // False without a mission. Some missions cannot be aborted.
+    static bool CanAbortMission();
     void AskAbortMission();
     // Aborts the mission on the server and closes the map.
     void ConfirmAbortMission();
@@ -253,6 +267,8 @@ public:
     void HideObjectTools();
     void RefreshObjectives();
     void SetFilterMode(NavMapFilterMode mode);
+    // Whether the legend, the info card or the list of bases lies over the map.
+    static bool IsMapCovered();
     // Collects the zones of the best path and shows the mission filter when there are any.
     void RefreshMissionZones();
     // The pulse of the stars.
@@ -272,8 +288,9 @@ public:
     bool HasVisitedContent();
     bool IsSkippedSystem(Universe::ISystem const* system) const;
     // The place of the player on the current view and the heading in degrees. A docked player is at
-    // the object of the base.
-    void PlayerMapPosition(Vector* outPos, float* outHeading);
+    // the object of the base. systemScale is the scale of the player's system; the universe view
+    // does not use it.
+    void PlayerMapPosition(Vector* outPos, float* outHeading, float systemScale);
 
     // CButtonMover::Update has the same name, so callers name the class.
     void Update() override;
@@ -292,6 +309,7 @@ public:
     void SetMapMeshTransform(NavMapView view, float alpha);
     void PlaceGridLabels();
     void ZoomToClick();
+    void ClearItems();
     void EnterSystemView();
     void EnterUniverseView();
     // Moves the waypoint and best-path markers; true when one has moved.
@@ -315,6 +333,7 @@ public:
     bool LabelRectFits(float x, float y, float w, float h);
     void DrawGroupMarkers();
 
+    NavMapBuiltView CurrentView() const;
     void DrawZoneShading();
     // Rebuilds the shading when it is out of date; true when it was rebuilt.
     bool BuildZoneShading();
@@ -462,8 +481,6 @@ private:
     static constexpr int GRID_LABELS = 8;
     CWinControl* m_GridLetters[GRID_LABELS];
     CWinControl* m_GridNumbers[GRID_LABELS];
-    // Feature of the original that nothing switches on: a flag with which DrawZoneOutlines skips
-    // zones without an object-zone or nebula property bit.
     CWinControl* m_PatrolFilter;
     CWinControl* m_MissionFilter;
     CWinControl* m_FilterTitle;
@@ -507,39 +524,36 @@ private:
     std::vector<NavMapTexVertex> m_TradeLaneVertices;
     std::vector<unsigned short> m_TradeLaneIndices;
     unsigned m_TradeLaneVBOffset;
-    Vector m_TradeLaneCachePan;
-    float m_TradeLaneCacheZoom;
-    unsigned m_TradeLaneCacheSystem;
-    int m_TradeLaneCacheSegments;
+    NavMapBuiltView m_TradeLaneView;
+    int m_TradeLaneSegmentCount;
     // The triangles of the terrain, grouped into patches of one texture, and the view for which
     // they were built.
     static constexpr int TERRAIN_VERTEX_CAPACITY = 0x600;
     static constexpr int TERRAIN_INDEX_CAPACITY = 0x1200;
-    static constexpr int TERRAIN_PATCHES = 16;
+    static constexpr int MAX_TERRAIN_PATCHES = 16;
     std::vector<NavMapTexVertex> m_TerrainVertices;
     std::vector<unsigned short> m_TerrainIndices;
-    int m_TerrainMinIndex[TERRAIN_PATCHES];  // the first vertex of the patch
-    int m_TerrainNumVertices[TERRAIN_PATCHES];
-    int m_TerrainStartIndex[TERRAIN_PATCHES];
-    int m_TerrainPatchIndexCount[TERRAIN_PATCHES];
-    TerrainShape m_TerrainPatchShape[TERRAIN_PATCHES];
-    int m_TerrainPatchCount;
+    struct TerrainPatch
+    {
+        TerrainShape Shape;
+        int FirstVertex;
+        int VertexCount;
+        int FirstIndex;
+        int IndexCount;
+    };
+    std::vector<TerrainPatch> m_TerrainPatches;
     // While the view stays the same, the zones are counted again after this time, because a visit
     // can add one.
     static constexpr float ZONE_RECHECK_SECONDS = 1.0f;
     float m_TerrainRecheckTimer;
     int m_TerrainZoneCount;                 // visited zones at the last count
     unsigned m_TerrainVBOffset;
-    Vector m_TerrainCachePan;
-    float m_TerrainCacheZoom;
-    unsigned m_TerrainCacheSystem;
+    NavMapBuiltView m_TerrainView;
     // The triangles of the zone shading and the view and filter for which they were built.
     static constexpr int SHADE_VERTEX_CAPACITY = 6000;
     std::vector<NavMapColorVertex> m_ShadeVertices;
     std::vector<unsigned short> m_ShadeIndices;
-    Vector m_ShadeCachePan;
-    float m_ShadeCacheZoom;
-    unsigned m_ShadeCacheSystem;
+    NavMapBuiltView m_ShadeView;
     int m_ShadeCacheZoneFilter;
     int m_ShadeCacheFilterMode;
     float m_ShadeRecheckTimer;
@@ -564,9 +578,6 @@ private:
     CWinControl* m_SystemTitleText;
     bool m_BaseListByBase;                  // sorted by base, not by system
     std::vector<NavMapBaseEntry> m_BaseEntries;
-    // Indexed by NavMapBaseEntry::BaseIndex and SystemIndex.
-    std::vector<std::wstring> m_BaseNames;
-    std::vector<std::wstring> m_SystemNames;
     bool m_BaseListBuilt;
     int m_BaseListFirstRow;
 

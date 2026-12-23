@@ -138,6 +138,9 @@ private:
     // Selects row in both lists and shows it. Returns the row that is selected then.
     int SelectListRow(int row);
     void HandleConfirmAnswer(bool yes);
+    // Overwrites m_OverwriteID or makes a new save, then fills the list again.
+    void StoreSave();
+    void SetButtonEnabled(int button, bool enabled);
     void HandleButtonClick(uintptr_t button);
     // Null when button is another control.
     CWinControl* ButtonTextFor(uintptr_t button) const;

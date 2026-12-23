@@ -70,7 +70,7 @@ void __cdecl ApplyNpcShipArch(ContentNpcShipParams* params, NpcShipArch const* a
         while (found != params->ClassIDs.end() && *found != classID)
             ++found;
         if (found == params->ClassIDs.end())
-            params->ClassIDs.insert(params->ClassIDs.end(), 1, classID);
+            params->ClassIDs.push_back(classID);
     }
 
     IDString jobID;
@@ -94,7 +94,7 @@ void __cdecl ApplyNpcShipArch(ContentNpcShipParams* params, NpcShipArch const* a
 }
 
 // Retail: 0x06f34a40
-bool __cdecl ApplyNpcShipArchByID(ContentNpcShipParams* params, unsigned int const* archID,
+bool __cdecl ApplyNpcShipArchByID(ContentNpcShipParams* params, unsigned int archID,
                                   IDString* pilot, IDString const* job)
 {
     NpcShipArch* arch = FindNpcShipArch(archID, &g_NpcShipArchs);
@@ -105,7 +105,7 @@ bool __cdecl ApplyNpcShipArchByID(ContentNpcShipParams* params, unsigned int con
 // Retail: 0x06f34a80
 bool __cdecl ApplyNpcShipFaction(unsigned int factionID, CostumeGender gender, ContentNpcShipParams* params)
 {
-    CFactionProps* factionProps = GetFactionProps(&factionID);
+    CFactionProps* factionProps = GetFactionProps(factionID);
     if (factionProps == nullptr)
         return false;
     factionProps->PickSpaceCostume(gender, &params->CommCostume);
@@ -205,8 +205,7 @@ CContentNpcShip::CContentNpcShip(ContentNpcShipParams const* params)
     personalize.DirectiveCallbackObject = static_cast<pub::AI::CDirectiveCallback*>(this);
     pub::AI::SubmitState(SpaceObjID, &personalize);
 
-    int zeroPriority = 0;
-    SetPriority(&zeroPriority);
+    SetPriority(0);
     SetDirectives(&params->Directives.Items, SCRIPT_PRIORITY_ALWAYS_EXECUTE);
 
     CGuideDescBase* desc = params->GuideDesc;
@@ -277,8 +276,7 @@ pub::AI::Personality* CContentNpcShip::GetPersonality()
 // Retail: 0x06f341f0
 int CContentNpcShip::GetScanForCargo(unsigned int* out, int maxCount)
 {
-    unsigned int affiliation = ReputationHandle->GetAffiliation();
-    CFactionProps* factionProps = GetFactionProps(&affiliation);
+    CFactionProps* factionProps = GetFactionProps(ReputationHandle->GetAffiliation());
     if (factionProps == nullptr)
         return 0;
     int count = 0;
@@ -338,7 +336,7 @@ void CContentNpcShip::TetherObjectEvent(Uint objectID1, Uint objectID2, TetherSt
         if (PickVoiceLine("bc_exit_far_teth", "", voice, &line) == 0)
             lineID = pub::GetNicknameID(line.Data);
         g_NpcShipEvents.SetCommLine(this, lineID);
-        g_NpcShipEvents.QueueTetherEvent(this, objectID2, TETHER_EXIT_FAR, &position);
+        g_NpcShipEvents.QueueTetherEvent(this, objectID2, TETHER_EXIT_FAR, position);
         break;
     default:
         break;
@@ -396,7 +394,7 @@ void CContentNpcShip::LeadObjectEvent(Uint objectID1, Uint objectID2, LeadProgre
                 if (PickVoiceLine(name, "", voice, &line) == 0)
                     lineID = pub::GetNicknameID(line.Data);
                 g_NpcShipEvents.SetCommLine(this, lineID);
-                g_NpcShipEvents.QueueLeadEvent(this, objectID2, progress, value, &position);
+                g_NpcShipEvents.QueueLeadEvent(this, objectID2, progress, value, position);
                 break;
             }
             case LEAD_FOLLOW_FLAT:
@@ -405,7 +403,7 @@ void CContentNpcShip::LeadObjectEvent(Uint objectID1, Uint objectID2, LeadProgre
                 if (PickVoiceLine("bc_follow_flat", "", voice, &line) == 0)
                     lineID = pub::GetNicknameID(line.Data);
                 g_NpcShipEvents.SetCommLine(this, lineID);
-                g_NpcShipEvents.QueueLeadEvent(this, objectID2, progress, value, &position);
+                g_NpcShipEvents.QueueLeadEvent(this, objectID2, progress, value, position);
                 break;
             case LEAD_SELF:
             case LEAD_FOLLOW_POS:
@@ -476,7 +474,7 @@ bool CContentNpcShip::RequestFleeDestination(Uint objectID, FleeReason reason,
                 RefHandle<CObjListDirective> directive;
                 CreateObjListDirective(OBJLIST_GOTO_VEC, &directive.Pointer);
                 static_cast<CObjListGotoVec*>(directive.Pointer)
-                    ->SetDestination(&destination, outFloat, -1.0f, 0, false, false);
+                    ->SetDestination(destination, outFloat, -1.0f, 0, false, false);
                 if (m_ActiveDirective != directive.Pointer)
                 {
                     if (m_ActiveDirective != nullptr)
@@ -569,18 +567,18 @@ bool CContentNpcShip::IsSpacePopShip() const
 }
 
 // Retail: 0x06f33ea0
-void CContentNpcShip::SetFleePosition(Vector const* position, float const* distance)
+void CContentNpcShip::SetFleePosition(Vector const& position, float distance)
 {
     m_FleeState = FLEE_STATE_POSITION;
-    m_FleePosition = *position;
-    m_FleeDistance = *distance;
+    m_FleePosition = position;
+    m_FleeDistance = distance;
 }
 
 // Retail: 0x06f33ee0
-void CContentNpcShip::SetFleeObject(unsigned int const* objectID, float const* distance, bool dock)
+void CContentNpcShip::SetFleeObject(unsigned int objectID, float distance, bool dock)
 {
-    m_FleeObjectID = *objectID;
-    m_FleeDistance = *distance;
+    m_FleeObjectID = objectID;
+    m_FleeDistance = distance;
     m_FleeState = dock ? FLEE_STATE_DOCK : FLEE_STATE_OBJECT;
 }
 
@@ -663,8 +661,7 @@ void CContentNpcShip::Relocate(CSystemInfo* newSystem, Vector const* position,
         localPosition = *position;
     if (orientation != nullptr)
         localOrientation = *orientation;
-    unsigned int shipID = SpaceObjID;
-    RelocateShip(&shipID, &newSystemID, &localPosition, &localOrientation);
+    RelocateShip(SpaceObjID, newSystemID, localPosition, localOrientation);
 
     if (newSystem != nullptr)
         newSystem->AddSpaceObj(this);

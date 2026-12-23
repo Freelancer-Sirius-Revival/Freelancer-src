@@ -102,20 +102,19 @@ unsigned int CContentShipBase::GetCargoSpaceOccupied() const
 }
 
 // Retail: 0x06f57310
-void CContentShipBase::AddDamage(unsigned int const* attackerID, float amount)
+void CContentShipBase::AddDamage(unsigned int attackerID, float amount)
 {
-    unsigned int id = *attackerID;
-    if (!IsSetID(id))
+    if (!IsSetID(attackerID))
         return;
     for (auto& [sourceID, damage] : m_Damage)
     {
-        if (sourceID == id)
+        if (sourceID == attackerID)
         {
             damage = amount + damage;
             return;
         }
     }
-    m_Damage.push_back(std::pair<unsigned int, float>(id, amount));
+    m_Damage.push_back(std::pair<unsigned int, float>(attackerID, amount));
 }
 
 // Of equal damage the last one counts.
@@ -128,7 +127,7 @@ void CContentShipBase::GetTopDamagers(unsigned int* outTopPlayer, unsigned int* 
     float maxPlayer = 0.0f;
     for (auto const& [attackerID, damage] : m_Damage)
     {
-        if (FindContentPlayerStateByShip(&attackerID) != nullptr && damage >= maxPlayer)
+        if (FindContentPlayerStateByShip(attackerID) != nullptr && damage >= maxPlayer)
         {
             maxPlayer = damage;
             topPlayer = attackerID;
@@ -144,25 +143,25 @@ void CContentShipBase::GetTopDamagers(unsigned int* outTopPlayer, unsigned int* 
 }
 
 // Retail: 0x06f575a0
-bool CContentShipBase::HasClassID(unsigned int const* classID) const
+bool CContentShipBase::HasClassID(unsigned int classID) const
 {
     for (unsigned int ownClassID : m_ClassIDs)
     {
-        if (ownClassID == *classID)
+        if (ownClassID == classID)
             return true;
     }
     return false;
 }
 
 // Retail: 0x06f575d0
-bool CContentShipBase::IsInShipClass(unsigned int const* shipClassID) const
+bool CContentShipBase::IsInShipClass(unsigned int shipClassID) const
 {
     std::vector<unsigned int>* members = FindShipClass(shipClassID);
     if (members == nullptr)
         return false;
     for (unsigned int member : *members)
     {
-        if (HasClassID(&member))
+        if (HasClassID(member))
             return true;
     }
     return false;
@@ -188,10 +187,10 @@ void CContentShipBase::SetFormation(unsigned int formationID, unsigned int forma
 }
 
 // Retail: 0x06f576f0
-void CContentShipBase::SetTradeLaneRings(unsigned int const* entryRing, unsigned int const* endRing)
+void CContentShipBase::SetTradeLaneRings(unsigned int entryRing, unsigned int endRing)
 {
-    m_TradeLaneEntryRing = *entryRing;
-    m_TradeLaneEndRing = *endRing;
+    m_TradeLaneEntryRing = entryRing;
+    m_TradeLaneEndRing = endRing;
 }
 
 // Retail: 0x06f57710
@@ -328,7 +327,7 @@ void CContentShipBase::FollowDirectivesOf(CContentShipBase* leader)
     {
         unsigned int ownID = SpaceObjID;
         int dockIndex = 0;
-        if (GetShipDockingTarget(&ownID, &dock->Op.DockObjectID, &dockIndex, nullptr))
+        if (GetShipDockingTarget(ownID, &dock->Op.DockObjectID, &dockIndex, nullptr))
         {
             dock->Op.DockPortSet = 1;
             dock->Op.DockPortIndex = dockIndex;
@@ -367,8 +366,8 @@ int CContentShipBase::GetPriority() const
 }
 
 // Retail: 0x06f57c90
-void CContentShipBase::SetPriority(int const* priority)
+void CContentShipBase::SetPriority(int priority)
 {
-    m_Priority = *priority;
-    pub::AI::SetDirectivePriority(SpaceObjID, (pub::AI::DirectivePriority)(*priority));
+    m_Priority = priority;
+    pub::AI::SetDirectivePriority(SpaceObjID, (pub::AI::DirectivePriority)(priority));
 }

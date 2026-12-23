@@ -73,7 +73,7 @@ struct ContentNpcShipParams : public ContentShipParams
 void __cdecl ApplyNpcShipArch(ContentNpcShipParams* params, NpcShipArch const* arch,
                               IDString* pilot, IDString const* job);
 // False for an unknown archetype.
-bool __cdecl ApplyNpcShipArchByID(ContentNpcShipParams* params, unsigned int const* archID,
+bool __cdecl ApplyNpcShipArchByID(ContentNpcShipParams* params, unsigned int archID,
                                   IDString* pilot, IDString const* job);
 // Sets a costume and a voice of the faction. False for an unknown faction.
 bool __cdecl ApplyNpcShipFaction(unsigned int factionID, CostumeGender gender, ContentNpcShipParams* params);
@@ -106,8 +106,8 @@ public:
 
     bool IsSpacePopShip() const;
     // Where the ship flees to: a position, an object, or the dock of an object.
-    void SetFleePosition(Vector const* position, float const* distance);
-    void SetFleeObject(unsigned int const* objectID, float const* distance, bool dock);
+    void SetFleePosition(Vector const& position, float distance);
+    void SetFleeObject(unsigned int objectID, float distance, bool dock);
     void SetLastHailPlayer(CContentPlayerState* player);
     // The guide chooses where the ship flees to.
     void ClearFlee();

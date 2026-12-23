@@ -112,7 +112,7 @@ NNPathState MissionNNPath::HandleMessage(pub::Controller::Message messageID, voi
             m_State = NN_PATH_TIMER_RUNNING;
         }
         if (owner->PlayerState->GetSystemID() == m_SystemID)
-            m_TargetObjectID = owner->GetLabelObjectID(&m_Label);
+            m_TargetObjectID = owner->GetLabelObjectID(m_Label);
         launched = true;
         break;
 
@@ -140,7 +140,7 @@ NNPathState MissionNNPath::HandleMessage(pub::Controller::Message messageID, voi
             return m_State;
         }
         if (m_Label.Length != 0)
-            m_TargetObjectID = owner->GetLabelObjectID(&m_Label);
+            m_TargetObjectID = owner->GetLabelObjectID(m_Label);
         launched = true;
         break;
     }
@@ -217,7 +217,7 @@ void MissionNNPath::Rebuild()
         {
             if (!IsSetID(m_TargetObjectID))
             {
-                m_TargetObjectID = owner->GetLabelObjectID(&m_Label);
+                m_TargetObjectID = owner->GetLabelObjectID(m_Label);
                 if (IsSetID(m_TargetObjectID))
                 {
                     Vector center;
@@ -242,8 +242,8 @@ void MissionNNPath::Rebuild()
     m_Legs.clear();
     float const radius = m_TargetRadius + s_NavPathTargetMargin;
     Vector playerPosition;
-    BuildNNPath(system, owner->PlayerState->GetPosition(&playerPosition), &destination, &m_Legs,
-                &radius);
+    BuildNNPath(system, *owner->PlayerState->GetPosition(&playerPosition), destination, &m_Legs,
+                radius);
 
     int ids = m_TravelIDs;
     if (m_Legs.size() <= 1 && system->GetSystemID() == m_SystemID)

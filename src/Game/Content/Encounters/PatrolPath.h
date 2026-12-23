@@ -57,13 +57,13 @@ struct PatrolPath
                 CSystemInfo* system);
 
     // Adds the object to all points it is near. False when there is none.
-    bool RegisterObject(unsigned int objectID, Vector const* position);
+    bool RegisterObject(unsigned int objectID, Vector const& position);
     // The objects near the points first to last whose type has a bit of typeMask. -1 stands for
     // the first and the last point of the path. first can be greater than last.
     void FindObjectsInRange(std::vector<PatrolPathObject>* out, int first, int last,
                             unsigned int typeMask);
     // Empty for an object that is not near the path.
-    void GetObjectPointIndices(unsigned int const* objectID, std::vector<int>* out);
+    void GetObjectPointIndices(unsigned int objectID, std::vector<int>* out);
     // False when the zone is not on the path.
     bool GetZoneSegments(unsigned int zoneID, std::vector<PatrolPathSegment>* out);
     // In ascending order. Returns their number.

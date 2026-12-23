@@ -446,24 +446,7 @@ void CNNLoadSave::HandleConfirmAnswer(bool yes)
         break;
     case LOAD_SAVE_CONFIRM_OVERWRITE:
         if (yes)
-        {
-            CharacterID const id = m_OverwriteID;
-            m_Entries.clear();
-            ClearListsAndSelection();
-            m_SaveAllowed = false;
-            m_ListRefreshed = false;
-            if (g_Server != nullptr)
-            {
-                g_Server->SaveGame(id, m_SaveName, GetPlayerConnectionID());
-            }
-            else
-            {
-                g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", __FILE__, __LINE__,
-                      "No server, cannot save\n");
-            }
-            RefreshSaveList();
-            m_ListRefreshed = true;
-        }
+            StoreSave();
         break;
     default:
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Invalid confirmation mode %d\n", __FILE__, __LINE__, m_ConfirmMode);
@@ -651,6 +634,11 @@ void CNNLoadSave::SaveGame()
         return;
     }
 
+    StoreSave();
+}
+
+void CNNLoadSave::StoreSave()
+{
     CharacterID const id = m_OverwriteID;
     m_Entries.clear();
     ClearListsAndSelection();
@@ -811,6 +799,12 @@ void CNNLoadSave::RefreshSaveList()
     }
 }
 
+void CNNLoadSave::SetButtonEnabled(int button, bool enabled)
+{
+    m_ButtonTexts[button]->SetEnabled(enabled);
+    m_ButtonEnabled[button] = enabled;
+}
+
 // -1 clears the selection.
 // Retail: 0x00487cb0
 void CNNLoadSave::SelectSave(int index)
@@ -821,16 +815,11 @@ void CNNLoadSave::SelectSave(int index)
             m_InfoValues[value]->SetTextIDs(IDS_LOAD_SAVE_EMPTY);
         if (m_DescripEdit != nullptr)
             m_DescripEdit->ClearText();
-        m_ButtonTexts[BUTTON_SAVE]->Enable();
-        m_ButtonEnabled[BUTTON_SAVE] = true;
-        m_ButtonTexts[BUTTON_LOAD]->Disable();
-        m_ButtonEnabled[BUTTON_LOAD] = false;
-        m_ButtonTexts[BUTTON_DELETE]->Disable();
-        m_ButtonEnabled[BUTTON_DELETE] = false;
-        m_ButtonTexts[BUTTON_MAIN_MENU]->Enable();
-        m_ButtonEnabled[BUTTON_MAIN_MENU] = true;
-        m_ButtonTexts[BUTTON_RESUME]->Enable();
-        m_ButtonEnabled[BUTTON_RESUME] = true;
+        SetButtonEnabled(BUTTON_SAVE, true);
+        SetButtonEnabled(BUTTON_LOAD, false);
+        SetButtonEnabled(BUTTON_DELETE, false);
+        SetButtonEnabled(BUTTON_MAIN_MENU, true);
+        SetButtonEnabled(BUTTON_RESUME, true);
         return;
     }
 
@@ -894,22 +883,14 @@ void CNNLoadSave::SelectSave(int index)
     if (!info->IsRestart && !info->IsAutoSave)
     {
         for (int button = 0; button < BUTTON_COUNT; ++button)
-        {
-            m_ButtonTexts[button]->Enable();
-            m_ButtonEnabled[button] = true;
-        }
+            SetButtonEnabled(button, true);
         return;
     }
-    m_ButtonTexts[BUTTON_SAVE]->Disable();
-    m_ButtonEnabled[BUTTON_SAVE] = false;
-    m_ButtonTexts[BUTTON_LOAD]->Enable();
-    m_ButtonEnabled[BUTTON_LOAD] = true;
-    m_ButtonTexts[BUTTON_DELETE]->Disable();
-    m_ButtonEnabled[BUTTON_DELETE] = false;
-    m_ButtonTexts[BUTTON_MAIN_MENU]->Enable();
-    m_ButtonEnabled[BUTTON_MAIN_MENU] = true;
-    m_ButtonTexts[BUTTON_RESUME]->Enable();
-    m_ButtonEnabled[BUTTON_RESUME] = true;
+    SetButtonEnabled(BUTTON_SAVE, false);
+    SetButtonEnabled(BUTTON_LOAD, true);
+    SetButtonEnabled(BUTTON_DELETE, false);
+    SetButtonEnabled(BUTTON_MAIN_MENU, true);
+    SetButtonEnabled(BUTTON_RESUME, true);
 }
 
 // Queue the character before closing the window that holds the row.

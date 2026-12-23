@@ -107,17 +107,20 @@ constexpr float FULLY_CLOAKED_PERCENTAGE = 1.0f;
 constexpr float HUD_DEGREES_TO_RADIANS = 0.0174533f;
 
 // damage is the lost part of the health, 0 to 1. Returns outColour.
-ColorRGBA8* HUDDamageColor(ColorRGBA8* outColour, float damage);
+ColorRGBA8 HUDDamageColor(float damage);
 
 // Left and top from a, right and bottom from b, in pixels. A point that cannot be projected gives
 // 0. Returns outRect4.
 int* HUDProjectScreenRect(int* outRect4, Vector const* a, Vector const* b);
 
+// Null for null.
+CObject* CObjectOfObjRW(IObjRW* objRW);
+
 CShip* HUDShipOfObjRw(IObjRW* objRw);
 
 // White, purple for a player who asks for a trade, pink for a member of the player's group, red
 // for a hostile and green for a friendly object.
-void HUDReputationColor(ColorRGBA8* outColour, IObjRW* player, IObjRW* other);
+ColorRGBA8 HUDReputationColor(IObjRW* player, IObjRW* other);
 
 HUDReputationBandValue HUDReputationBand(float attitude);
 

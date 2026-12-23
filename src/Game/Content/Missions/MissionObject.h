@@ -129,7 +129,7 @@ struct MissionLoot
 {
     MissionLoot();
 
-    bool HasLabel(unsigned int const* labelID) const;
+    bool HasLabel(unsigned int labelID) const;
 
     FixedString<0x30> Nickname;
     unsigned int SpaceObjID;                          // 0 until it is spawned
@@ -151,7 +151,7 @@ struct MissionSolar
 {
     MissionSolar();
 
-    bool HasLabel(unsigned int const* labelID) const;
+    bool HasLabel(unsigned int labelID) const;
 
     unsigned int SpaceObjID;                          // 0 until it is spawned
     MissionObjectSpawnState SpawnState;
@@ -308,7 +308,7 @@ constexpr float MISSION_HEARTBEAT_INTERVAL = 0.0333333351f;
 class CMissionObject : public IDLL
 {
 public:
-    CMissionObject(unsigned int const* controllerID, void const* parms);
+    CMissionObject(unsigned int controllerID, void const* parms);
     ~CMissionObject() override;
 
     void HandleMessage(pub::Controller::Message messageID, void const* messageParms) override;
@@ -317,6 +317,10 @@ public:
     virtual CMissionPlayer* GetOrCreatePlayer(unsigned int playerID);
     // Null for an unknown player.
     virtual CMissionPlayer* FindPlayer(unsigned int playerID);
+    // The state of the player PlayerID, or null when they are not logged in.
+    CContentPlayerState* GetPlayerState() const;
+    // Null also when the player has no ship or is in no system.
+    CContentPlayerState* GetPlayerStateInSpace() const;
     virtual void RemovePlayer(CMissionPlayer* player);
     virtual void RemovePlayerByID(unsigned int playerID);
     // The record with the lowest player id, or null.
@@ -353,33 +357,33 @@ public:
     virtual void OnNpcSystemEnter(void const* parms);
 
     // "Player" is the player's ship. 0 when there is no such ship.
-    unsigned int GetLabelShipID(FixedString<0x30> const* label);
+    unsigned int GetLabelShipID(FixedString<0x30> const& label);
     // The NPC with this nickname, else as FindFormationNpc.
-    CContentNpcShip* FindNpcByName(FixedString<0x30> const* label);
+    CContentNpcShip* FindNpcByName(FixedString<0x30> const& label);
     // The first live NPC of the [MsnShip] or [MsnFormation] with this name, else of the random
     // encounter formation.
-    CContentNpcShip* FindFormationNpc(FixedString<0x30> const* label);
+    CContentNpcShip* FindFormationNpc(FixedString<0x30> const& label);
     // The first live NPC of the formation, or null.
-    CContentNpcShip* FindRandEncFormationNpc(FixedString<0x30> const* label);
+    CContentNpcShip* FindRandEncFormationNpc(FixedString<0x30> const& label);
     // Looks for a ship, then a loot, then a solar.
-    unsigned int GetLabelObjectID(FixedString<0x30> const* label);
+    unsigned int GetLabelObjectID(FixedString<0x30> const& label);
     // Case-sensitive. 0 when the loot is not spawned.
-    unsigned int GetLootID(FixedString<0x30> const* label);
+    unsigned int GetLootID(FixedString<0x30> const& label);
     // Also finds a solar of the universe. 0 when it does not exist.
-    unsigned int GetSolarID(FixedString<0x30> const* label);
-    CContentNpcShip* FindNpcByID(unsigned int const* id);
-    MissionLoot* FindLootByID(unsigned int const* spaceObjID);
+    unsigned int GetSolarID(FixedString<0x30> const& label);
+    CContentNpcShip* FindNpcByID(unsigned int id);
+    MissionLoot* FindLootByID(unsigned int spaceObjID);
     // The ship with this nickname in any record, or null.
-    CMissionShip* FindMissionShip(FixedString<0x30> const* nickname);
+    CMissionShip* FindMissionShip(FixedString<0x30> const& nickname);
     // Null when neither a mission ship nor a [MsnSolar] has this nickname.
-    Costume* GetMissionCostume(FixedString<0x30> const* nickname);
-    MissionSolar* FindSolarByID(unsigned int const* objID);
+    Costume* GetMissionCostume(FixedString<0x30> const& nickname);
+    MissionSolar* FindSolarByID(unsigned int objID);
     // Empty when the object does not belong to the mission.
-    FixedString<0x30> GetMissionObjectName(unsigned int const* objID);
+    FixedString<0x30> GetMissionObjectName(unsigned int objID);
     // Also adds the name to MarkObjNames or removes it. False when the object could not be
     // marked.
     bool MarkMissionObject(unsigned int objID, MarkObjMode mode, FixedString<0x30> name);
-    MissionJumper* FindJumperNpc(FixedString<0x30> const* nickname);
+    MissionJumper* FindJumperNpc(FixedString<0x30> const& nickname);
     // Removes the object from every table of the mission, then tests whether the death of a
     // player fails the mission.
     void OnObjectDestroyed(ObjectDestroyedMessage const* destroyed);
@@ -389,7 +393,7 @@ public:
     void OnNpcShipCreated(void const* messageParms);
     // Takes the jumpers out of the system when the player's ship jumps, or the one NPC that
     // jumped.
-    void OnShipJump(unsigned int const* shipID);
+    void OnShipJump(unsigned int shipID);
     // Brings the waiting jumpers in when JumpDelay seconds have passed.
     void UpdateJumpers(float deltaTime);
     // Spawns the records of RespawnShips and RandEncRespawns and empties both lists. The hit
@@ -408,28 +412,30 @@ public:
     void LoadRandEncsSave(INIReader* reader);
     void LoadVibeInfos(INIReader* reader);
     // Compares the nickname of the record and of each of its ships. Null when there is none.
-    MissionShipGroup* FindMissionShipGroup(FixedString<0x30> const* nickname);
+    MissionShipGroup* FindMissionShipGroup(FixedString<0x30> const& nickname);
     // False when one of the ships has no NPC.
     bool IsShipBeforeInFormation(CMissionShip const* a, CMissionShip const* b);
     // Places the jumpers that jumped alone next to the object the player arrives at. The others
     // wait for the timer.
     void PlaceJumpersAtLaunch(pub::Controller::SystemEnterMessage const* systemEnter);
     // An arm without ships is removed.
-    void RemoveRandEncMember(unsigned int const* objID);
+    void RemoveRandEncMember(unsigned int objID);
     // The NPC itself is not deleted.
-    void RemoveJumperNpc(unsigned int const* objID);
+    void RemoveJumperNpc(unsigned int objID);
     // Only enabled encounters get the message.
     void NotifyRandEncs(pub::Controller::Message messageID, void const* messageParms);
     void AttachRandEncNpc(CContentNpcShip* const* npcParms);
     // Also applies the [Invulnerables] and [Decloaked] rows.
     void RegisterNpc(CContentNpcShip* const* npcParms);
-    // *labelID.
-    bool HasObjectLabel(unsigned int objID, unsigned int const* labelID);
+    // labelID.
+    bool HasObjectLabel(unsigned int objID, unsigned int labelID);
+    // The objects with this label, in the order of their creation.
+    std::vector<unsigned int> GetLabelledObjects(unsigned int labelID) const;
 
     // Changes the first objective with this nickname of every player. True when there was one.
-    bool SetObjectiveVisible(unsigned int const* nicknameID, bool visible);
+    bool SetObjectiveVisible(unsigned int nicknameID, bool visible);
     // Objectives already sent also change on the client.
-    void SetObjectiveState(unsigned int const* nicknameID, int state);
+    void SetObjectiveState(unsigned int nicknameID, int state);
     // Also on the clients.
     void ClearObjectives();
     void HideAllObjectives();
@@ -447,7 +453,7 @@ public:
     void SpawnMissionLoot(MissionLoot* loot);
     // Spawns every [MsnSolar] with this name and returns the last result. placement may be
     // null.
-    bool SpawnMissionSolar(FixedString<0x30> const* name, Transform const* placement);
+    bool SpawnMissionSolar(FixedString<0x30> const& name, Transform const* placement);
     // Reset the solar spawn states before destroying mission objects in the player's system.
     void DestroyMissionObjects();
 

@@ -6,7 +6,7 @@ Fixes without a visible effect, such as memory leaks and wrong log lines, are no
 
 ## Fix settings
 
-All fixes are always active except the six [optional fixes](deviations.md#optional-fixes). Their rows name the key in [`[Fixes]`](ini/decomp_extended.md#fixes) of `decomp_extended.ini` and its default. A change of a key takes effect after a restart of the game or server. A key that the server reads also applies to single player.
+All fixes are always active except the seven [optional fixes](deviations.md#optional-fixes). Their rows name the key in [`[Fixes]`](ini/decomp_extended.md#fixes) of `decomp_extended.ini` and its default. A change of a key takes effect after a restart of the game or server. A key that the server reads also applies to single player.
 
 ## Fixes by module
 
@@ -38,6 +38,7 @@ The third column says when the bug occurs:
 | <span id="co-063">CO-063</span> | Under Wine, all servers and new accounts of users with the same user name get the same ID, so the server list shows such servers as one entry. New servers and accounts now get their own ID. Existing ones keep theirs. | Wine | Common.dll, `SeedMachineHash` |
 | <span id="co-070">CO-070</span> | In a pitched or rolled trade lane, a ship that flies in the reverse direction does not point along the lane. It now does. Client and server must both be the decomp. | Mods | Common.dll, `CLaneAction::BuildRingTransform` |
 | <span id="co-072">CO-072</span> | A zone with only `drag_modifier` and no damage or interference does not slow ships. It now does. Client and server must both be the decomp. | Mods | Common.dll, `CZone::HasPhysicalEffect` |
+| <span id="co-075">CO-075</span> | The weights in the `debris_type` lines of an explosion are read as integers, so a weight below 1 counts as 0 and the pieces of most ships and stations are plain debris. With `[Fixes] debris_type_weights = true` (default `false`) they are the debris that the data lists: some trail fire, stay longer and explode at the end. | Stock game | Common.dll, `Archetype::Explosion::Read` |
 | <span id="co-080">CO-080</span> | When a station or capital ship is destroyed while a ship launches from it, the end of the launch reports a random ID or crashes. The ID is now kept from the start of the launch. | Stock game, rare | Common.dll, `CLaunchAction::OnDirectiveComplete` |
 | <span id="co-081">CO-081</span> | A trade lane ring whose `next_ring` or `prev_ring` names no ring of the system crashes the client or the server. The ship now leaves the lane at the last ring, and an error line names the ring. | Mods | Common.dll, `CLaneAction::AdvanceRingLeg` |
 | <span id="co-082">CO-082</span> | A trade lane ring that is destroyed while a ship flies towards it can crash the game. The ship now leaves the lane half way to that ring, as at a damaged ring. Stock rings cannot be destroyed. | Mods | Common.dll, `CLaneAction::do_simulation_controller` |

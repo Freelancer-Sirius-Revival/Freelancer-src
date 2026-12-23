@@ -30,7 +30,7 @@ bool __cdecl ParseSolarNpcKey(INIReader* reader, CSolarNpcDesc* desc)
             return result;
         unsigned int baseID;
         pub::GetBaseID(baseID, reader->GetValueString());
-        desc->Base = FindContentBaseInfo(&baseID);
+        desc->Base = FindContentBaseInfo(baseID);
         return result;
     }
     if (reader->IsValue("reputation"))

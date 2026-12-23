@@ -168,7 +168,7 @@ reproduce the cases that game data triggers during normal play. `mp_shot_off_gun
 | 7e244 | `CNNInventory::SelectRow` | The offset lies inside an instruction, so it belongs to another build. content.dll reads the `[NPCShips]` of missions, not this module. | No change. The offset is unresolved. | |
 | b3ae1 | `CNNRepair::AddCollisionGroupItems` | The repair dealer meets a collision group that the ship does not have (see 401af of `common.dll`). | The group is left out. | |
 | 13d13a | `IClientImpl::SendServerCreateGuided` | The server fires a missile that the client's data does not have. | The missile is not created. | |
-| 149e35 | `CloseRearAndTurretViewsForDocking` | The server launches the ship before the client has loaded the space display. | The view is unchanged. | |
+| 149e35 | `CloseRearAndTurretViews` | The server launches the ship before the client has loaded the space display. | The view is unchanged. | |
 | 1545f7 | `CSpaceApp::Init` | The player launches into a system that the client's data does not have. | Single player ends. In multiplayer the client disconnects. | `launch into system <id>, which this client does not have; leaving space` |
 | 1b061 | `Archetype::ReleaseMaterialEntrySlot` | The entry of a material is freed or damaged. The cause is unknown. | No change. | |
 

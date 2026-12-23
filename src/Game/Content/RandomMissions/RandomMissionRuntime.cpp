@@ -136,18 +136,9 @@ void CRmParamText::Parse(INIReader* reader, unsigned int index)
     RmTextParam param = RM_TEXT_PARAM_NONE;
     while (!reader->IsValueEmpty(valueIndex))
     {
-        char const* name = reader->GetValueString(valueIndex);
+        FindRmNamedValue(RM_TEXT_PARAM_NAMES, reader->GetValueString(valueIndex), &param);
         ++valueIndex;
-        for (int row = 0; row < RM_TEXT_PARAM_NAME_COUNT; ++row)
-        {
-            if (RM_TEXT_PARAM_NAMES[row].Name != nullptr &&
-                _stricmp(name, RM_TEXT_PARAM_NAMES[row].Name) == 0)
-            {
-                param = (RmTextParam)RM_TEXT_PARAM_NAMES[row].Value;
-                break;
-            }
-        }
-        m_Params.insert(m_Params.end(), param);
+        m_Params.push_back(param);
     }
 }
 
@@ -251,17 +242,11 @@ CGcsCloneableLine* CRmLine::Clone()
     return new CRmLine(*this);
 }
 
-// The old lines are not deleted, because the original still owns them.
 // Retail: 0x06f84a20
-void CRmConversationBase::CloneLines()
+CRmConversationBase::CRmConversationBase(CRmConversationBase const& other)
 {
-    std::vector<CGcsLine*> copies;
-    for (CGcsLine* line : m_Lines)
-    {
-        CGcsLine* const copy = static_cast<CGcsCloneableLine*>(line)->Clone();
-        copies.insert(copies.end(), 1, copy);
-    }
-    m_Lines = copies;
+    for (std::unique_ptr<CGcsLine> const& line : other.m_Lines)
+        AppendLine(static_cast<CGcsCloneableLine*>(line.get())->Clone());
 }
 
 // Retail: 0x06f84c00
@@ -269,7 +254,7 @@ bool CRmConversation::IsValid()
 {
     if (!m_Ready)
         return false;
-    for (CGcsLine* line : m_Lines)
+    for (std::unique_ptr<CGcsLine> const& line : m_Lines)
     {
         if (!line->CanPlay())
             return false;
@@ -280,9 +265,7 @@ bool CRmConversation::IsValid()
 // Retail: 0x06f84c40
 CRmConversationBase* CRmConversation::Clone()
 {
-    CRmConversation* const copy = new CRmConversation(*this);
-    copy->CloneLines();
-    return copy;
+    return new CRmConversation(*this);
 }
 
 // Retail: 0x06f71080
@@ -315,17 +298,13 @@ void CRmConversation::SetDelay(float delay)
     m_Delay = delay;
 }
 
+CRmObjectiveMap::CRmObjectiveMap()
+{
+}
+
 // Retail: 0x06f89230
 CRmObjectiveMap::~CRmObjectiveMap()
 {
-    for (auto& [key, objective] : Objectives)
-    {
-        if (objective != nullptr)
-        {
-            delete objective;
-            objective = nullptr;
-        }
-    }
 }
 
 // Retail: 0x06f84d70
@@ -423,7 +402,7 @@ void CRmVignetteOffer::ReleaseTargetName()
     if (found && keep)
         return;
 
-    FactionNames* const names = GetFactionNames(&TargetName.Affiliation);
+    FactionNames* const names = GetFactionNames(TargetName.Affiliation);
     int pilotFirst = 0;
     int pilotLast = 0;
     GetSecondNameValues(&TargetName.First, &TargetName.Second, &pilotFirst, &pilotLast);
@@ -447,11 +426,11 @@ void CRmVignetteOffer::ReleaseTargetName()
 }
 
 // Retail: 0x06f89650
-void CRmVignetteOffer::CountCriticalLoot(std::vector<RmShipGroup> const* groups,
+void CRmVignetteOffer::CountCriticalLoot(std::vector<RmShipGroup> const& groups,
                                          RmCriticalLoot const** outLoot,
                                          int* outCount) const
 {
-    for (RmShipGroup const& group : *groups)
+    for (RmShipGroup const& group : groups)
     {
         for (CRmShipSpawn const& ship : group.Ships)
         {
@@ -516,10 +495,10 @@ bool CRmVignetteOffer::GetTextParam(RmTextParam param, FmtStr* out)
     {
         RmCriticalLoot const* loot = nullptr;
         int count = 0;
-        CountCriticalLoot(&TargetShips.Groups, &loot, &count);
+        CountCriticalLoot(TargetShips.Groups, &loot, &count);
         if (count <= 1)
         {
-            CountCriticalLoot(&Ships.Groups, &loot, &count);
+            CountCriticalLoot(Ships.Groups, &loot, &count);
             if (count <= 1)
             {
                 for (RmSolarSpawn const& solar : Solars.Solars)
@@ -556,7 +535,7 @@ bool CRmVignetteOffer::GetTextParam(RmTextParam param, FmtStr* out)
         GetSecondNameThirdValue(&TargetName.First, &TargetName.Second, &largeShipName);
         if (largeShipName == 0)
             return false;
-        FactionNames* const names = GetFactionNames(&TargetName.Affiliation);
+        FactionNames* const names = GetFactionNames(TargetName.Affiliation);
         out->AppendString((unsigned int)names->GetLargeShipDesig());
         out->AppendString((unsigned int)second);
         return true;
@@ -570,7 +549,7 @@ bool CRmVignetteOffer::GetTextParam(RmTextParam param, FmtStr* out)
             position = Ships.Position;
         else
             position = Solars.Position;
-        unsigned int const zone = GetRmZoneAtPosition(MissionSystem, &position);
+        unsigned int const zone = GetRmZoneAtPosition(MissionSystem, position);
         out->AppendZoneID(zone);
         return true;
     }

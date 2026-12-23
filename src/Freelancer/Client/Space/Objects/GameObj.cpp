@@ -1,5 +1,5 @@
-// The base classes of the game objects in the client, and the references that an explosion
-// archetype holds.
+// The base classes of the game objects in the client, the references that an explosion archetype
+// holds, and the watch list of the HUD.
 //
 // Retail: freelancer.exe, Client\space\Gameobj.cpp.
 
@@ -151,7 +151,7 @@ CClientGameobj::CClientGameobj(ClientGameobjKind kind)
 {
     m_ManagerKind = kind;
 
-    m_Flags = (unsigned char)(m_Flags & 0xf0);
+    m_Flags = 0;
     m_NebulaUpdateTimer = 0.0f;
     m_CurrentNebula = nullptr;
     m_NebulaFogFactor = 0.0f;
@@ -241,28 +241,27 @@ void CClientGameobj::Create(Archetype::CRootArchetype* arch)
     CreateOfClass(CObject::CLASS_OBJECT, arch);
 }
 
+Archetype::Explosion* AcquireExplosion(IDString const& explosionID,
+                                       Archetype::CRootArchetype const& owner, char const* key)
+{
+    Archetype::Explosion* const explosion = Archetype::GetExplosion(explosionID);
+    if (explosion == nullptr)
+    {
+        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Archtype(%s) %s(%s) not found.",
+                __FILE__, __LINE__, owner.Nickname.GetLogString(), key, explosionID.GetLogString());
+        return nullptr;
+    }
+    ExplosionArchAddRef(explosion);
+    return explosion;
+}
+
 // An object that can be a contact joins the watch list of the HUD.
 // Retail: 0x00539740
 void CClientGameobj::PostCreateInit()
 {
-    Archetype::CRootArchetype* const arch = m_Object->GetArchetype();
-    IDString const* const explosionID = &arch->ExplosionArch;
-
-    if (!explosionID->IsEmpty())
-    {
-        m_ExplosionArch = Archetype::GetExplosion(*explosionID);
-        if (m_ExplosionArch != nullptr)
-        {
-            ExplosionArchAddRef(m_ExplosionArch);
-        }
-        else
-        {
-            char const* const explName = explosionID->GetLogString();
-            char const* const archName = m_Object->GetArchetype()->Nickname.GetLogString();
-            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Archtype(%s) explosion_arch(%s) not found.",
-                  __FILE__, __LINE__, archName, explName);
-        }
-    }
+    Archetype::CRootArchetype const& arch = *m_Object->GetArchetype();
+    if (!arch.ExplosionArch.IsEmpty())
+        m_ExplosionArch = AcquireExplosion(arch.ExplosionArch, arch, "explosion_arch");
 
     Uint type = 0;
     GetType(type);
@@ -283,15 +282,11 @@ float CClientGameobj::GetPhysicalRadiusAndCenter(Vector& center)
     return m_Object->GetPhysicalRadiusR(center);
 }
 
-// The sphere class goes to the low word and the distance group to the high word.
 // Retail: 0x00539820
-unsigned* CClientGameobj::PickLOD(unsigned* outLOD, CSpaceCamera* camera, unsigned const* cachedLOD)
+LodResult CClientGameobj::PickLOD(CSpaceCamera* camera, LodResult cached)
 {
-    if (cachedLOD != nullptr && (unsigned short)(*cachedLOD) != 0)
-    {
-        *outLOD = *cachedLOD;
-        return outLOD;
-    }
+    if (cached.Sphere != 0)
+        return cached;
 
     Vector center;
     const float radius = GetPhysicalRadiusAndCenter(center);
@@ -299,12 +294,11 @@ unsigned* CClientGameobj::PickLOD(unsigned* outLOD, CSpaceCamera* camera, unsign
     Transform const* const view = camera->GetViewTransform();
     const Vector viewPoint = TransformPoint(*view, center);
 
-    const int classify = camera->ClassifySphere(&viewPoint, radius);
-    unsigned short lodLow = (unsigned short)classify;
-    unsigned short lodHigh = LOD_GROUP_NONE;
-    if (lodLow >= SPHERE_STRADDLING)
+    LodResult lod;
+    lod.Sphere = (unsigned short)camera->ClassifySphere(&viewPoint, radius);
+    if (lod.Sphere >= SPHERE_STRADDLING)
     {
-        lodHigh = LOD_GROUP_NEAR;
+        lod.Group = LOD_GROUP_NEAR;
         const float distSq = Dot(viewPoint, viewPoint);
 
         Archetype::CCliObjArchetype const* companion = nullptr;
@@ -320,39 +314,29 @@ unsigned* CClientGameobj::PickLOD(unsigned* outLOD, CSpaceCamera* camera, unsign
             if (distSq < distRender * distRender)
                 done = true;
             else
-                lodHigh = LOD_GROUP_FAR;
+                lod.Group = LOD_GROUP_FAR;
         }
         if (!done && distLOD > 0.0f)
         {
             if (distSq > distLOD * distLOD)
-                lodHigh = LOD_GROUP_CULLED;
+                lod.Group = LOD_GROUP_CULLED;
         }
     }
 
-    *outLOD = (unsigned)lodLow | ((unsigned)lodHigh << 16);
-    return outLOD;
+    return lod;
 }
 
-// Returns the LOD of the pick when the object is not drawn, otherwise the sphere class from the
-// renderer.
 // Retail: 0x00539980
-unsigned* CClientGameobj::SubmitDraw(unsigned* outLOD, CSpaceCamera* camera, unsigned cachedLOD,
-                                  Transform const* xform, void* extra)
+LodResult CClientGameobj::SubmitDraw(CSpaceCamera* camera, LodResult cached, Transform const* xform,
+                                     void* extra)
 {
     PreSubmitDraw();
 
-    unsigned pickedLOD = 0;
-    cachedLOD = *PickLOD(&pickedLOD, camera, &cachedLOD);
-    unsigned short const lo = (unsigned short)cachedLOD;
-    short const hi = (short)(cachedLOD >> 16);
+    LodResult const lod = PickLOD(camera, cached);
+    if (!lod.IsDrawn())
+        return lod;
 
-    if (lo < SPHERE_STRADDLING || hi >= LOD_GROUP_CULLED)
-    {
-        *outLOD = cachedLOD;
-        return outLOD;
-    }
-
-    if (hi < LOD_GROUP_FAR)
+    if (lod.Group < LOD_GROUP_FAR)
         m_EffectList.Sweep();
 
     UpdateDrawLighting(camera);
@@ -380,7 +364,7 @@ unsigned* CClientGameobj::SubmitDraw(unsigned* outLOD, CSpaceCamera* camera, uns
         }
     }
 
-    if (lo == SPHERE_INSIDE && hi <= LOD_GROUP_NEAR)
+    if (lod.Sphere == SPHERE_INSIDE && lod.Group <= LOD_GROUP_NEAR)
         flags |= DRAW_NO_CULL;
 
     Transform const* submitXform = nullptr;
@@ -393,7 +377,8 @@ unsigned* CClientGameobj::SubmitDraw(unsigned* outLOD, CSpaceCamera* camera, uns
     long const inst = GetIndex();
 
     // The environment map of the archetype, when the option is on and the object is near.
-    if (GetPerfOptionSlot(PERF_SLOT_USE_ENVIRONMENT_MAPS) > 0.0f && hi < LOD_GROUP_FAR && extra == nullptr)
+    if (GetPerfOptionSlot(PERF_SLOT_USE_ENVIRONMENT_MAPS) > 0.0f && lod.Group < LOD_GROUP_FAR &&
+        extra == nullptr)
     {
         Archetype::ICliObj* companion = nullptr;
         if (m_Object != nullptr && m_Object->GetArchetype() != nullptr)
@@ -417,8 +402,7 @@ unsigned* CClientGameobj::SubmitDraw(unsigned* outLOD, CSpaceCamera* camera, uns
     if (result >= SPHERE_STRADDLING)
         DALib::g_MaterialBatcher->FlushAll(true);
 
-    *outLOD = MakeLodWord((unsigned short)result, LOD_GROUP_NONE);
-    return outLOD;
+    return {(unsigned short)result, LOD_GROUP_NONE};
 }
 
 // Retail: 0x00401e90
@@ -892,6 +876,51 @@ void CClientSimpleGameobj::SetWatchListed(int, bool watch)
         GameobjWatchListAdd(this);
     else
         GameobjWatchListRemove(this);
+}
+
+// Helpers local to this file.
+namespace
+{
+    std::list<BaseWatcher> s_GameobjWatchList;
+
+    // Retail: 0x0045aa10
+    std::list<BaseWatcher>::iterator FindWatchedGameobj(IObjRW const* obj)
+    {
+        std::list<BaseWatcher>::iterator it = s_GameobjWatchList.begin();
+        for (; it != s_GameobjWatchList.end(); ++it)
+        {
+            if (WatchedObject(*it) == obj)
+                break;
+        }
+        return it;
+    }
+} // namespace
+
+// Retail: 0x0045a890
+void GameobjWatchListAdd(IObjRW* obj)
+{
+    if (FindWatchedGameobj(obj) != s_GameobjWatchList.end())
+        return;
+    // Common does not export the constructor of BaseWatcher that takes an object, so the object
+    // is set afterwards.
+    s_GameobjWatchList.emplace_back();
+    if (obj != nullptr)
+        s_GameobjWatchList.back().Set(static_cast<CWatchable const*>(obj));
+}
+
+// With null the first watcher goes whose object no longer exists.
+// Retail: 0x0045a990
+void GameobjWatchListRemove(IObjRW* obj)
+{
+    std::list<BaseWatcher>::iterator const it = FindWatchedGameobj(obj);
+    if (it == s_GameobjWatchList.end())
+        return;
+    s_GameobjWatchList.erase(it);
+}
+
+std::list<BaseWatcher> const& GameobjWatchList()
+{
+    return s_GameobjWatchList;
 }
 
 // Also loads the archetypes of the debris.

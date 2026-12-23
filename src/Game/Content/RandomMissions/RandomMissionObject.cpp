@@ -79,8 +79,7 @@ namespace
 } // namespace
 
 // Retail: 0x06f4b0d0
-CRandomMissionObject::CRandomMissionObject(unsigned int const* controllerID,
-                                           CRandomMissionData* data)
+CRandomMissionObject::CRandomMissionObject(unsigned int controllerID, CRandomMissionData* data)
     : CMissionObject(controllerID, data)
     , CStateMachineGroup(g_MessageRouter)
     , m_Data(data)
@@ -159,7 +158,7 @@ void CRandomMissionObject::AddPlayerName(std::wstring const& name)
         return;
     if (m_PlayerNames.size() < MAX_COUNTED_NAMES)
         ++m_PlayerCount;
-    m_PlayerNames.insert(m_PlayerNames.end(), name);
+    m_PlayerNames.push_back(name);
 }
 
 // OnStateEvent passes the message on to CMissionObject.
@@ -438,7 +437,7 @@ bool CRandomMissionObject::UpdatePathObjectives(CMissionPlayer* player, bool* ch
     GetConnectionPosition(system->GetSystemID(), jumpObject, &jumpPosition);
     std::list<NNPathLeg> legs;
     float const noRange = 0.0f;
-    BuildNNPath(system, &position, &jumpPosition, &legs, &noRange);
+    BuildNNPath(system, position, jumpPosition, &legs, noRange);
     constexpr int PATH_TEXT_VARIANTS = 5;
     *changed = BuildPathObjectives(system, &legs, list,
                                     IDS_OBJECTIVE_LANE_TO_JUMPGATE + RandomIndex(PATH_TEXT_VARIANTS),
@@ -540,7 +539,7 @@ void CRandomMissionObject::RejoinPlayer(unsigned int playerID)
     CContentPlayerState* state = FindContentPlayerState(playerID);
     if (PlayerID == playerID)
         PlayerState = state;
-    state->JoinMission(&ControllerID, state->GetPlayerID(), false, 0);
+    state->JoinMission(ControllerID, state->GetPlayerID(), false, 0);
     m_PlayerStateMap.insert(
         std::map<unsigned int, CContentPlayerState*>::value_type(playerID, nullptr))
         .first->second = state;
@@ -557,15 +556,15 @@ void CRandomMissionObject::RejoinPlayer(unsigned int playerID)
 
 // Alone in the group, the player aborts the mission for everybody.
 // Retail: 0x06f4c610
-void CRandomMissionObject::OnPlayerLeftGroup(unsigned int const* playerID)
+void CRandomMissionObject::OnPlayerLeftGroup(unsigned int playerID)
 {
-    std::map<unsigned int, CContentPlayerState*>::iterator entry = m_PlayerStateMap.find(*playerID);
+    std::map<unsigned int, CContentPlayerState*>::iterator entry = m_PlayerStateMap.find(playerID);
     if (entry == m_PlayerStateMap.end())
         return;
     std::vector<unsigned int> members;
     entry->second->GetGroupMembers(&members);
     if (members.size() > 1)
-        pub::Player::RemoveFromGroup(*playerID);
+        pub::Player::RemoveFromGroup(playerID);
     else
         FailMission(RM_FAIL_LEFT_GROUP);
 }
@@ -590,7 +589,7 @@ void CRandomMissionObject::AddGroupMember(unsigned int playerID)
     std::wstring name;
     state->GetName(&name);
     AddPlayerName(name);
-    state->JoinMission(&ControllerID, 0, false, 0);
+    state->JoinMission(ControllerID, 0, false, 0);
     CMissionPlayer* const record = GetOrCreatePlayer(state->GetPlayerID());
     if (record != nullptr)
         record->SendPlaceholderObjective();
@@ -669,7 +668,7 @@ bool CRandomMissionObject::OnStateEvent(CSMEventData const* event, int const& st
         return true;
     }
     case Message::ABORT_MISSION:
-        OnPlayerLeftGroup(&static_cast<pub::Controller::AbortMissionMessage const*>(controller->DataPtr)->PlayerID);
+        OnPlayerLeftGroup(static_cast<pub::Controller::AbortMissionMessage const*>(controller->DataPtr)->PlayerID);
         return true;
     case Message::OBJECT_DESTROYED:
     {

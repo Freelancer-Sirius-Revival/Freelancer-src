@@ -1,8 +1,10 @@
-// What NNNavMapDraw.cpp and NNNavMapZones.cpp share.
+// What the files NNNavMap*.cpp share.
 //
 // Retail: freelancer.exe, Client\nn\NN_NavMap.cpp, class NeuroNetNavMap.
 
 #pragma once
+
+#include "Common/Universe.h"
 
 class CNNNavMap;
 struct IRPDraw;
@@ -25,6 +27,12 @@ extern void* g_NavMapBufferHandles[NAV_MAP_BUFFERS];
 float const NAV_MAP_COLOR_BYTE_SCALE = 255.0f;
 // The depth of the zone shading, terrain, trade lanes and group markers.
 float const NAV_MAP_ZONE_DEPTH = -0.5499999523162842f;
+// The depth of the map in front of the camera, for the point under the cursor.
+double const NAV_MAP_PLANE_DEPTH = -0.55;
+float const NAV_MAP_RAD_TO_DEG = 57.2957763671875f;
+
+// The position of the first object of the system that docks with the base; false without one.
+bool NavMapFindDockingObject(Universe::ISystem const& system, unsigned baseID, Vector* outPos);
 
 // Places the map drawing at this depth.
 void BindMapModelview(CNNNavMap const* map, float depth);

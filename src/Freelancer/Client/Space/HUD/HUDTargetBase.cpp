@@ -172,22 +172,6 @@ namespace
         {CollisionGroup::GROUP_TYPE_STARBOARD_ARM, IDS_PART_STARBOARD_ARM},
     };
 
-    CObject* CObjectOfWatcher(BaseWatcher const& watcher)
-    {
-        CWatchable const* const watched = watcher.Target();
-        if (watched == nullptr)
-        {
-            return nullptr;
-        }
-        IObjRW* const rw = ObjRwFromWatchable(watched);
-        if (rw == nullptr)
-        {
-            return nullptr;
-        }
-        IObjInspectImpl* const impl = static_cast<IObjInspectImpl*>(rw);
-        CBase const* const base = impl;
-        return base->Cobject();
-    }
 
     unsigned char DimChromeByte(unsigned char byte)
     {
@@ -453,30 +437,20 @@ unsigned HUDCollisionGroupTypeIDs(unsigned collisionGroupType)
 
 // Above 0.75 the red pulses with the interface.
 // Retail: 0x0045a1a0
-ColorRGBA8* HUDDamageColor(ColorRGBA8* outColour, float damage)
+ColorRGBA8 HUDDamageColor(float damage)
 {
     if (damage < DAMAGE_LIGHT)
-    {
-        *outColour = g_HUDChromeColorRGBA;
-        return outColour;
-    }
+        return g_HUDChromeColorRGBA;
     if (damage < DAMAGE_MEDIUM)
-    {
-        *outColour = {0xff, 0x80, 0x40, 0xff};
-        return outColour;
-    }
+        return {0xff, 0x80, 0x40, 0xff};
     if (!(damage > DAMAGE_HEAVY))
-    {
-        *outColour = {0xff, 0x40, 0x40, 0xff};
-        return outColour;
-    }
+        return {0xff, 0x40, 0x40, 0xff};
 
     float const phase = NNUIPulsePhaseNorm();
     float const level = NNUIPulseDirection() ? 1.0f - phase : phase;
     unsigned char const red = (unsigned char)(255.0f * level);
     unsigned char const green = (unsigned char)(red * level);
-    *outColour = {red, green, green, 0xff};
-    return outColour;
+    return {red, green, green, 0xff};
 }
 
 // Retail: 0x004c71b0
@@ -512,30 +486,21 @@ int* HUDProjectScreenRect(int* outRect4, Vector const* a, Vector const* b)
     return outRect4;
 }
 
+CObject* CObjectOfObjRW(IObjRW* objRW)
+{
+    CBase const* const base = static_cast<IObjInspectImpl*>(objRW);
+    return base != nullptr ? base->Cobject() : nullptr;
+}
+
 // Retail: 0x00543320
 CShip* HUDShipOfObjRw(IObjRW* objRw)
 {
-    CBase const* const base = static_cast<IObjInspectImpl*>(objRw);
-    return base != nullptr ? ObjectCast<CShip>(base->Cobject(), CObject::CLASS_SHIP) : nullptr;
+    return ObjectCast<CShip>(CObjectOfObjRW(objRw), CObject::CLASS_SHIP);
 }
 
 // Helpers local to this file.
 namespace
 {
-    CObject* HUDCObjectOf(IObjInspectImpl* impl)
-    {
-        if (impl == nullptr)
-        {
-            return nullptr;
-        }
-        CBase* const base = impl;
-        if (base == nullptr)
-        {
-            return nullptr;
-        }
-        return base->Cobject();
-    }
-
     unsigned HUDShipGroupID(CObject const* ship)
     {
         return static_cast<CShip const*>(ship)->GroupID;
@@ -736,8 +701,7 @@ namespace
         {
             return s_CaptionOwnerIDsName;
         }
-        ClientGameobjKind const kind = ClientGameobjKind::SOLAR;
-        for (CClientGameobj* scan = ClientObjDB_GetKindHead(&kind); scan != nullptr;
+        for (CClientGameobj* scan = ClientObjDB_GetKindHead(ClientGameobjKind::SOLAR); scan != nullptr;
              scan = scan->GetListNext())
         {
             unsigned base = 0;
@@ -910,7 +874,7 @@ namespace
             unsigned const nextID = forward ? ring->GetNextTradeRing() : ring->GetPrevTradeRing();
             if (nextID == 0)
                 return ring;
-            CObject* const next = HUDCObjectOf(ClientObjDB_FindObject(nextID, ANY_GAMEOBJ_KIND));
+            CObject* const next = CObjectOfObjRW(ClientObjDB_FindObject(nextID, ANY_GAMEOBJ_KIND));
             if (next == nullptr || !IsObjectClass(next, CObject::CLASS_SOLAR))
                 return nullptr;
             ring = static_cast<CSolar const*>(next);
@@ -1156,7 +1120,7 @@ namespace
     // False for a ship without a group.
     bool IsInPlayerGroup(CClientGameobj* gameobj)
     {
-        CObject* const object = HUDCObjectOf(gameobj);
+        CObject* const object = CObjectOfObjRW(gameobj);
         if (object == nullptr || !IsObjectClass(object, CObject::CLASS_SHIP) ||
             HUDShipGroupID(object) == 0)
         {
@@ -1168,7 +1132,7 @@ namespace
             return false;
         }
         // The player in space is always a ship.
-        CObject* playerShip = HUDCObjectOf(static_cast<IObjInspectImpl*>(playerRw));
+        CObject* playerShip = CObjectOfObjRW(playerRw);
         if (playerShip != nullptr && !IsObjectClass(playerShip, CObject::CLASS_SHIP))
         {
             playerShip = nullptr;
@@ -1179,51 +1143,28 @@ namespace
 
 // A trade request comes first, then the group, then the attitude to the player.
 // Retail: 0x0045a4e0
-void HUDReputationColor(ColorRGBA8* outColour, IObjRW* player, IObjRW* other)
+ColorRGBA8 HUDReputationColor(IObjRW* player, IObjRW* other)
 {
     if (other == nullptr || player == nullptr)
-    {
-        *outColour = g_NNPaletteWhite;
-        return;
-    }
+        return g_NNPaletteWhite;
 
     CClientGameobj* const gameobj = ClientObjDB_FindObject(other->GetID(), ClientGameobjKind::SHIP);
     if (gameobj != nullptr)
     {
         if ((static_cast<CClientShipGameobj*>(gameobj)->GetShipFlags() & SHIP_FLAG_TRADE_REQUEST) != 0)
-        {
-            *outColour = g_NNPalettePurple;
-            return;
-        }
+            return g_NNPalettePurple;
         if (gameobj->IsPlayer() && IsInPlayerGroup(gameobj))
-        {
-            *outColour = g_NNPalettePink;
-            return;
-        }
+            return g_NNPalettePink;
     }
 
     float attitude = 0.0f;
     if (other->GetAttitudeTowards(attitude, player) != 0)
-    {
-        *outColour = g_NNPaletteWhite;
-        return;
-    }
+        return g_NNPaletteWhite;
     if (attitude <= REP_HOSTILE_THRESHOLD)
-    {
-        *outColour = g_NNPaletteRed;
-        return;
-    }
-    if (attitude <= REP_LEANING_HOSTILE_THRESHOLD)
-    {
-        *outColour = g_NNPaletteWhite;
-        return;
-    }
-    if (!(attitude >= REP_FRIEND_THRESHOLD))
-    {
-        *outColour = g_NNPaletteWhite;
-        return;
-    }
-    *outColour = g_NNPaletteGreen;
+        return g_NNPaletteRed;
+    if (attitude >= REP_FRIEND_THRESHOLD)
+        return g_NNPaletteGreen;
+    return g_NNPaletteWhite;
 }
 
 // Retail: 0x0045a6e0
@@ -1348,7 +1289,7 @@ void CHUDTargetBase::OnViewObjectChanged()
 
 CObject* CHUDTargetBase::GetViewCObject() const
 {
-    return CObjectOfWatcher(m_ViewObject);
+    return CObjectOfObjRW(WatchedObject(m_ViewObject));
 }
 
 // Retail: 0x004e6160
@@ -1398,7 +1339,7 @@ namespace
     }
 } // namespace
 
-// The camera looks from the player's ship, or from above with fixedOrbit.
+// The camera looks from the player's ship, or from above with fixedOrbit and without a ship.
 // Retail: 0x004e70e0
 void CHUDTargetBase::SetupViewCamera(bool fixedOrbit, float screenShift)
 {
@@ -1412,13 +1353,9 @@ void CHUDTargetBase::SetupViewCamera(bool fixedOrbit, float screenShift)
 
     float distance = invTanHalfFov * m_ViewRadius * VIEW_DISTANCE_MARGIN;
     Matrix rotation;
-    if (!fixedOrbit)
+    CShip const* const ship = HUDShipOfObjRw(WatchedObject(CHUDItem::m_Target));
+    if (!fixedOrbit && ship != nullptr)
     {
-        CObject* ship = CObjectOfWatcher(CHUDItem::m_Target);
-        if (ship != nullptr && !IsObjectClass(ship, CObject::CLASS_SHIP))
-        {
-            ship = nullptr;
-        }
         rotation = GetDirectionMatrix(ship->GetTransform(), viewed->GetPosition());
 
         CObject* const viewedObject = GetViewCObject();
@@ -1433,10 +1370,8 @@ void CHUDTargetBase::SetupViewCamera(bool fixedOrbit, float screenShift)
         rotation = MultiplyMatrices(viewedXform.rotation, RotationX(-HALF_PI_FLOAT));
     }
 
-    m_ViewCamera.MarkViewDirty();
-    m_ViewCamera.WorldXform.rotation = rotation;
-    m_ViewCamera.WorldXform.translation =
-        TransformPoint(viewedXform, m_ViewCenter) + GetMatrixColumn(rotation, 2) * distance;
+    m_ViewCamera.SetView(rotation, TransformPoint(viewedXform, m_ViewCenter) +
+                                       GetMatrixColumn(rotation, 2) * distance);
     Win3DSetViewport(AsCamera(&m_ViewCamera),
                      __FILE__, __LINE__);
     Win3DApplyCameraPerspective(AsCamera(&m_ViewCamera));
@@ -1506,10 +1441,7 @@ void CHUDTargetBase::ColourGroupParts()
         ColorRGBA8 colour = g_HUDChromeColorRGBA;
         float const damage = 1.0f - group->GetRelativeHealth();
         if (damage > 0.0f)
-        {
-            ColorRGBA8 damaged = {0, 0, 0, 0};
-            colour = *HUDDamageColor(&damaged, damage);
-        }
+            colour = HUDDamageColor(damage);
 
         colour.r = DimChromeByte(colour.r);
         colour.g = DimChromeByte(colour.g);
@@ -1566,10 +1498,7 @@ void CHUDTargetBase::ColourEquipParts()
             }
         }
         else if (damage > 0.0f)
-        {
-            ColorRGBA8 damaged = {0, 0, 0, 0};
-            colour = *HUDDamageColor(&damaged, damage);
-        }
+            colour = HUDDamageColor(damage);
 
         // Guns show whether they are active and not their damage. Turrets that fire on their own
         // show damage.
@@ -1850,7 +1779,7 @@ CEquip* CHUDTargetBase::FindTargetEquip(unsigned short subID)
     {
         return nullptr;
     }
-    CObject* const object = CObjectOfWatcher(CHUDItem::m_Target);
+    CObject* const object = CObjectOfObjRW(WatchedObject(CHUDItem::m_Target));
     if (object == nullptr)
     {
         return nullptr;

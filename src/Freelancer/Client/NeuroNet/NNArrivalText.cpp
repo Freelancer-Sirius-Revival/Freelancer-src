@@ -341,6 +341,17 @@ namespace
     }
 } // namespace
 
+void FormatTwoNames(unsigned formatIDs, unsigned firstIDs, unsigned secondIDs)
+{
+    wchar_t format[ARRIVAL_FORMAT_CHARS];
+    GetIDsStringWWithRawFallback(formatIDs, format, ARRIVAL_FORMAT_CHARS);
+    int const half = g_NNTextScratchCapacity / 2;
+    wchar_t* const second = g_NNTextScratchA + half;
+    GetIDsStringWWithRawFallback(firstIDs, g_NNTextScratchA, half);
+    GetIDsStringWWithRawFallback(secondIDs, second, half);
+    _swprintf(g_NNTextScratchB, format, g_NNTextScratchA, second);
+}
+
 CNNArrivalText::CNNArrivalText()
 {
     g_NNArrivalText = this;
@@ -446,14 +457,7 @@ void CNNArrivalText::ShowBaseArrival(float arrivalTime)
     if (baseIDs == 0 || systemIDs == 0)
         return;
 
-    // Each name gets half of the buffer.
-    wchar_t format[ARRIVAL_FORMAT_CHARS];
-    GetIDsStringWWithRawFallback(IDS_BASE_AND_SYSTEM_FORMAT, format, ARRIVAL_FORMAT_CHARS);
-    int const half = g_NNTextScratchCapacity / 2;
-    wchar_t* const secondHalf = g_NNTextScratchA + half;
-    GetIDsStringWWithRawFallback((unsigned)baseIDs, g_NNTextScratchA, half);
-    GetIDsStringWWithRawFallback((unsigned)systemIDs, secondHalf, half);
-    _swprintf(g_NNTextScratchB, format, g_NNTextScratchA, secondHalf);
+    FormatTwoNames(IDS_BASE_AND_SYSTEM_FORMAT, (unsigned)baseIDs, (unsigned)systemIDs);
     CharUpperW(g_NNTextScratchB);
 
     m_Caption->SetText(g_NNTextScratchB);
@@ -502,21 +506,16 @@ void CNNArrivalText::ShowSystemArrival(bool resetDelay)
         return;
     }
 
-    wchar_t format[ARRIVAL_FORMAT_CHARS];
     if (regionIDs != 0)
     {
-        GetIDsStringWWithRawFallback(IDS_SYSTEM_AND_SPACE_FORMAT, format, ARRIVAL_FORMAT_CHARS);
-        int const half = g_NNTextScratchCapacity / 2;
-        wchar_t* const secondHalf = g_NNTextScratchA + half;
-        GetIDsStringWWithRawFallback((unsigned)(systemIDs + s_ArrivalSystemNameOffset),
-                                     g_NNTextScratchA, half);
-        GetIDsStringWWithRawFallback(regionIDs, secondHalf, half);
-        _swprintf(g_NNTextScratchB, format, g_NNTextScratchA, secondHalf);
+        FormatTwoNames(IDS_SYSTEM_AND_SPACE_FORMAT, (unsigned)(systemIDs + s_ArrivalSystemNameOffset),
+                       regionIDs);
         CharUpperW(g_NNTextScratchB);
         m_Caption->SetText(g_NNTextScratchB);
     }
     else
     {
+        wchar_t format[ARRIVAL_FORMAT_CHARS];
         GetIDsStringWWithRawFallback(IDS_SYSTEM_SENTENCE_FORMAT, format, ARRIVAL_FORMAT_CHARS);
         GetIDsStringWWithRawFallback((unsigned)(systemIDs + s_ArrivalSystemNameOffset),
                                      g_NNTextScratchA, g_NNTextScratchCapacity / 2);
@@ -539,13 +538,7 @@ void CNNArrivalText::ShowNamedArrival(unsigned nameIDs)
     if (nameIDs == 0 || systemIDs == 0)
         return;
 
-    wchar_t format[ARRIVAL_FORMAT_CHARS];
-    GetIDsStringWWithRawFallback(IDS_BASE_AND_SYSTEM_FORMAT, format, ARRIVAL_FORMAT_CHARS);
-    int const half = g_NNTextScratchCapacity / 2;
-    wchar_t* const secondHalf = g_NNTextScratchA + half;
-    GetIDsStringWWithRawFallback(nameIDs, g_NNTextScratchA, half);
-    GetIDsStringWWithRawFallback((unsigned)systemIDs, secondHalf, half);
-    _swprintf(g_NNTextScratchB, format, g_NNTextScratchA, secondHalf);
+    FormatTwoNames(IDS_BASE_AND_SYSTEM_FORMAT, nameIDs, (unsigned)systemIDs);
     CharUpperW(g_NNTextScratchB);
     m_Caption->SetText(g_NNTextScratchB);
     Delay = ARRIVAL_SHOW_DELAY_SECONDS;

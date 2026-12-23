@@ -341,7 +341,7 @@ The Navy Defender's shield goes offline at 15% of its capacity or less. [[CEShie
 
 ## Lights, engine effects, cockpit and camera
 
-On the client, [[CClientGameobj::CreateEquipFX]] creates an effect wrapper for each item. [[CEEngine::CEEngine]] uses `num_exhaust_nozzles = 2` to find `HpEngine01` and `HpEngine02`. The engine wrapper attaches `flame_effect` and either `trail_effect` (NPC) or `trail_effect_player` (player) to each nozzle.
+On the client, [[CClientEquippedObj::CreateEquipFX]] creates an effect wrapper for each item. [[CEEngine::CEEngine]] uses `num_exhaust_nozzles = 2` to find `HpEngine01` and `HpEngine02`. The engine wrapper attaches `flame_effect` and either `trail_effect` (NPC) or `trail_effect_player` (player) to each nozzle.
 
 Each `[Light]` section sets the blinking of its light. Lights with `always_on = false`, including both red `DockingLightRedSmall` lights, start switched off. [Light records](#/guide/engine-and-light-upgrades?section=light-records-in-the-ship-good-and-the-save) documents the replacement of a single light.
 

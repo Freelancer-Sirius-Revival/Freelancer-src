@@ -46,12 +46,17 @@ struct MissionDialog
     void Load(INIReader* reader);
     // False when the player is in another system than the dialog, or when a speaker or target
     // was not found. A dialog without a system does nothing.
-    bool Start(unsigned int const* playerID);
+    bool Start(unsigned int playerID);
 
     unsigned int ControllerID;                    // of the mission
     // Speaker name -> its lines in section order.
     std::map<FixedString<0x30>, std::vector<MissionDialogLine>, MissionDialogSpeakerLess> Speakers;
     CSystemInfo* System;                          // null when absent
+
+private:
+    // The ship or solar of a speaker or target, null when it is not there. "Player" is the player
+    // whose ship has the name, else the player with the id.
+    CContentSpaceObj* FindParticipant(FixedString<0x30> const& name, unsigned int playerID) const;
 };
 
 // By the id of the nickname; of two dialogs with one id the first is kept. Emptied when the
@@ -59,4 +64,4 @@ struct MissionDialog
 extern std::map<unsigned int, MissionDialog> g_MissionDialogs;
 
 // False when there is no such dialog.
-bool __cdecl StartMissionDialog(unsigned int const* dialogID, unsigned int const* playerID);
+bool __cdecl StartMissionDialog(unsigned int dialogID, unsigned int playerID);

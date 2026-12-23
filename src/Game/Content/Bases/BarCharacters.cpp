@@ -349,12 +349,12 @@ void BaseRoomState::AddLock(unsigned int playerID, int placement)
 }
 
 // Retail: 0x06eac240
-bool BaseRoomState::FindCharacter(FixedString<32> const* role, unsigned int playerID,
-                                   BarCharacterList::iterator* outCharacter)
+bool BaseRoomState::FindCharacter(FixedString<32> const& role, unsigned int playerID,
+                                  BarCharacterList::iterator* outCharacter)
 {
     for (BarCharacterList::iterator it = Characters.begin(); it != Characters.end(); ++it)
     {
-        if (_stricmp(role->Data, it->Role.Data) == 0 && playerID == it->PlayerID)
+        if (_stricmp(role.Data, it->Role.Data) == 0 && playerID == it->PlayerID)
         {
             *outCharacter = it;
             return true;
@@ -449,7 +449,7 @@ void BarScene::Release(std::vector<RTCScriptRole> const* keepRoles)
     Characters.clear();
 
     // The room state is gone when the base was unloaded before the scene ended.
-    BaseRoomState* state = Base->FindRoomState(&RoomID);
+    BaseRoomState* state = Base->FindRoomState(RoomID);
     if (state == nullptr)
     {
         Placements.clear();
@@ -531,7 +531,7 @@ int CContentBase::CreateBarScene(CharacterEncounter const* script, unsigned int 
     {
         BarCharacterList::iterator present;
         if (role.Character == nullptr &&
-            (role.Role.Length == 0 || !roomState->FindCharacter(&role.Role, playerID, &present)))
+            (role.Role.Length == 0 || !roomState->FindCharacter(role.Role, playerID, &present)))
         {
             g_Fdump(FDUMP_ERROR,
                     "%s(%d) : *** ERROR: [Char] %s of a scene in room 0x%08x is not in "
@@ -548,7 +548,7 @@ int CContentBase::CreateBarScene(CharacterEncounter const* script, unsigned int 
         BarCharacterList::iterator character;
         bool found = false;
         if (role->Role.Length != 0)
-            found = roomState->FindCharacter(&role->Role, playerID, &character);
+            found = roomState->FindCharacter(role->Role, playerID, &character);
 
         if (found)
         {
@@ -696,7 +696,7 @@ void BaseNpc::ChooseOffer(BarOffer* out, CContentPlayerState* player) const
         BarOfferChoice choice;
         choice.Kind = BAR_OFFER_RUMOR;
         choice.Weight = (float)(int)bestRumor;
-        choices.insert(choices.end(), 1, choice);
+        choices.push_back(choice);
     }
 
     if (choices.empty())
@@ -789,7 +789,7 @@ void BaseNpc::ChooseOffer(BarOffer* out, CContentPlayerState* player) const
             BarRumorChoice choice;
             choice.Rumor = &rumor;
             choice.Weight = (float)(double)(unsigned int)weight;
-            rumorChoices.insert(rumorChoices.end(), choice);
+            rumorChoices.push_back(choice);
         }
         std::vector<BarRumorChoice>::const_iterator rumor = PickWeighted(rumorChoices);
         out->Rumor = (rumor != rumorChoices.end()) ? rumor->Rumor : nullptr;

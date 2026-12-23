@@ -111,11 +111,20 @@ public:
 
     bool OnEvent(unsigned msgID) override;
 
-    Vector* GetAimPoint(Vector* out) const;
+    Vector GetAimPoint() const;
 
     void HideAlerts();
 
 private:
+    // The arrow at the border of the screen that is under the mouse.
+    enum class HoveredArrow
+    {
+        NONE,
+        CONTACT,
+        WAYPOINT,
+        BEST_PATH,
+    };
+
     // False when the point is outside of the screen. outDistance is always set.
     static bool ProjectContact(Vector const* world, float radius, Vector* outScreen,
                                float* outScreenRadius, float* outDistance);
@@ -206,6 +215,9 @@ private:
     bool m_RadiationBlinkOn;
     float m_LagTimer;
     bool m_LagBlinkOn;
+    // Set in Render for the next click. The id belongs to the arrow of a contact.
+    HoveredArrow m_HoveredArrow = HoveredArrow::NONE;
+    unsigned m_HoveredObjectID = 0;
     unsigned short m_PickSubObjID;
     unsigned m_PickID;
     bool m_MissileWarned;
@@ -281,7 +293,7 @@ void HUDTargetableObjectsHideAlertsInLetterbox();
 
 // Violet for a waypoint, white for loot, red for a missile or mine, otherwise the color of the
 // reputation. Returns outColour.
-ColorRGBA8* HUDTargetMarkerColor(ColorRGBA8* outColour, IObjRW* object);
+ColorRGBA8 HUDTargetMarkerColor(IObjRW* object);
 
 // The waypoint of the player or of the route is this object or lies at its position.
 bool HUDIsWaypointObjectID(unsigned objectID);

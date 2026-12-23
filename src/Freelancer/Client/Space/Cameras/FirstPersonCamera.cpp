@@ -132,14 +132,12 @@ void CFirstPersonCamera::Attach(IObjRW* object)
 {
     CHUDCamera::Attach(object);
 
-    CSpaceCamera* const space = SpaceCameraOf(this);
-
     IObjRW* const watched = GameCameraGetTarget(this);
     if (watched != nullptr)
     {
         IObjInspect* const inspect = watched;
 
-        space->WorldXform.rotation = inspect->GetTransform().rotation;
+        Matrix const shipRot = inspect->GetTransform().rotation;
 
         long handle = 0;
         HardpointInfo info;
@@ -154,16 +152,13 @@ void CFirstPersonCamera::Attach(IObjRW* object)
             MatrixSetIdentity(m_CockpitHPOrientation);
         }
 
-        Matrix const head = MultiplyMatrices(space->WorldXform.rotation, m_CockpitHPOrientation);
+        Matrix const head = MultiplyMatrices(shipRot, m_CockpitHPOrientation);
 
         // The hardpoint in the frame of the ship, then the camera part in the frame of the head.
-        Vector const eyeOffset = RotateVector(space->WorldXform.rotation, m_CockpitHPPosition) +
-                                 RotateVector(head, m_HeadPosition);
+        Vector const eyeOffset = RotateVector(shipRot, m_CockpitHPPosition) + RotateVector(head, m_HeadPosition);
 
         m_EyePosition = inspect->GetPosition() + eyeOffset;
-        space->MarkViewDirty();
-        space->WorldXform.rotation = head;
-        space->WorldXform.translation = m_EyePosition;
+        SetView(head, m_EyePosition);
     }
 
     m_JustAttached = true;
@@ -173,8 +168,6 @@ void CFirstPersonCamera::Attach(IObjRW* object)
 // Retail: 0x00517ba0
 void CFirstPersonCamera::Update(float deltaSeconds)
 {
-    CSpaceCamera* const space = SpaceCameraOf(this);
-
     if (GameCameraWatchedShip(this) != nullptr)
     {
         IObjRW* const object = GameCameraGetTarget(this);
@@ -228,9 +221,7 @@ void CFirstPersonCamera::Update(float deltaSeconds)
 
         ApplyShake(&eyeOrientation);
 
-        space->WorldXform.rotation = eyeOrientation;
-        space->WorldXform.translation = m_EyePosition;
-        space->MarkViewDirty();
+        SetView(eyeOrientation, m_EyePosition);
     }
 
     CHUDCamera::Update(deltaSeconds);
@@ -281,11 +272,11 @@ void CFirstPersonCamera::DrawScene(unsigned layerFlags, unsigned unused)
             Vector center;
             const float radius = m_Mesh.GetBoundingSphere(&center);
             bool includeDynamicLights = true;
-            if (SpaceEffectPerfOneMinus() < PERF_OPTION_ON)
+            if (EffectPerfOneMinus() < PERF_OPTION_ON)
                 includeDynamicLights = false;
             float fogFactor = 0.0f;
             CNebulaEffect* const nebula = (ship != nullptr) ? ship->GetNebula(&fogFactor) : nullptr;
-            SpaceApplyObjectLighting(&center, radius, space, nebula, fogFactor, includeDynamicLights);
+            StarSysApplyObjectLighting(&center, radius, space, nebula, fogFactor, includeDynamicLights);
         }
 
         // The cockpit is in front of the world.

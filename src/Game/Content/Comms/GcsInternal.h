@@ -11,10 +11,6 @@
 
 class CContentGuide;
 
-// A formation leader whose space object id is a multiple of this gives orders in combat; its
-// wingmen say nothing on their own.
-constexpr unsigned int GCS_ORDERING_LEADER_ID_DIVISOR = 5;
-
 // Null for a ship without a guide. The ship owns it.
 CContentGuide* GetShipGuide(CContentSpaceObj* ship);
 
@@ -566,16 +562,38 @@ public:
                                unsigned int listener);
 };
 
+// A conversation about an event in a system. The constructor of each class adds the lines. The
+// conversation is cancelled when one of them cannot play.
+class CGcsEventConversation : public CGcsConversation
+{
+public:
+    bool IsValid() override;
+
+protected:
+    explicit CGcsEventConversation(CSystemInfo* system);
+
+    // Takes ownership. A line that cannot play is deleted and cancels the conversation; then
+    // false is returned.
+    bool AddLine(CGcsLine* line);
+    // As AddLine, but without cancelling the conversation.
+    bool AddOptionalLine(CGcsLine* line);
+    void Cancel() { m_Cancelled = true; }
+
+    CSystemInfo* const m_System;
+
+private:
+    bool m_Cancelled;
+};
+
 // A station hails a SpacePop ship. A ship it is not hostile to identifies itself and says what
 // it is doing.
-class CGcsDockHailConversation : public CGcsConversation
+class CGcsDockHailConversation : public CGcsEventConversation
 {
 public:
     explicit CGcsDockHailConversation(CGcsObjectEvent const* event);
     bool IsValid() override;
 
 private:
-    CSystemInfo* m_System;
     unsigned int m_Speaker;               // the station
     unsigned int m_Listener;              // the ship
 };
@@ -583,7 +601,7 @@ private:
 // A ship asks a dock for a terminal and gets the answer. At a jump gate, jump hole or trade
 // lane ring the leader of a formation speaks to its wingmen instead; an airlock gate says
 // nothing.
-class CGcsDockConversation : public CGcsConversation
+class CGcsDockConversation : public CGcsEventConversation
 {
 public:
     explicit CGcsDockConversation(CGcsDockGrantedEvent const* event);
@@ -591,7 +609,6 @@ public:
     bool IsValid() override;
 
 private:
-    CSystemInfo* m_System;
     unsigned int m_Speaker;               // the dock target
     unsigned int m_Listener;              // the ship
     int m_DockIndex;
@@ -603,14 +620,12 @@ private:
 };
 
 // A dock clears a launching ship; an NPC ship acknowledges.
-class CGcsLaunchConversation : public CGcsConversation
+class CGcsLaunchConversation : public CGcsEventConversation
 {
 public:
     explicit CGcsLaunchConversation(CGcsLaunchEvent const* event);
-    bool IsValid() override;
 
 private:
-    CSystemInfo* m_System;
     unsigned int m_Speaker;               // the dock
     unsigned int m_Listener;              // the ship
     TerminalType m_TerminalType;
@@ -619,40 +634,32 @@ private:
 // A SpacePop ship answers a player it is not hostile to; the leader answers for a formation. It
 // says its name and what it is doing, unless it is in combat or was hailed by this player 15
 // seconds ago or less.
-class CGcsPlayerHailConversation : public CGcsConversation
+class CGcsPlayerHailConversation : public CGcsEventConversation
 {
 public:
     explicit CGcsPlayerHailConversation(CGcsPlayerObjectEvent const* event);
-    bool IsValid() override;
 
 private:
-    CSystemInfo* m_System;
     CContentPlayerState* m_Player;
     CContentSpaceObj* m_Object;
 };
 
 // The steps of a scan. The patrol speaks, and a scanned NPC answers.
-class CGcsScanConversation : public CGcsConversation
+class CGcsScanConversation : public CGcsEventConversation
 {
 public:
     explicit CGcsScanConversation(CGcsScanEvent const* event);
-    bool IsValid() override;
 
 private:
-    CSystemInfo* m_System;
     unsigned int m_Speaker;               // the patrol
     unsigned int m_Listener;              // the scanned ship
 };
 
-// The combat events. The first line that cannot play cancels the conversation.
-class CGcsCombatConversation : public CGcsConversation
+// The combat events.
+class CGcsCombatConversation : public CGcsEventConversation
 {
 public:
     explicit CGcsCombatConversation(CGcsCombatEvent const* event);
-    bool IsValid() override;
-
-private:
-    CSystemInfo* m_System;
 
 private:
     // One function per event type.
@@ -666,8 +673,6 @@ private:
     // A offers B its help, or B asks A for help and A comes.
     void AddHelpLines(unsigned int objectA, unsigned int objectB);
     void AddFleeLines(CGcsCombatFleeEvent const* event, unsigned int objectA);
-    // As AddLine; a line that cannot play also cancels the conversation.
-    bool AddLineOrClear(CGcsLine* line);
     // Every NPC wingman of the formation acknowledges.
     void AddFormationAcks(CContentShipBase* ship);
     // The leader reports the enemy, or an NPC wingman asks to attack.
@@ -675,14 +680,12 @@ private:
 };
 
 // An NPC ship near a player talks to its wingmen. The subject depends on the ship's guide.
-class CGcsFidgetConversation : public CGcsConversation
+class CGcsFidgetConversation : public CGcsEventConversation
 {
 public:
     explicit CGcsFidgetConversation(CGcsFidgetEvent const* event);
-    bool IsValid() override;
 
 private:
-    CSystemInfo* m_System;
     CContentSpaceObj* m_Ship;             // an NPC ship
     GcsFidgetKind m_Kind;
 

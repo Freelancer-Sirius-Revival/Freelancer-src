@@ -180,7 +180,7 @@ struct BaseCommodity
 // One base: its mbases.ini data, bar rooms and bar scenes.
 struct CContentBase : public CCommReferrable
 {
-    explicit CContentBase(unsigned int const* baseID);
+    explicit CContentBase(unsigned int baseID);
 
 
     unsigned int BaseID;
@@ -202,7 +202,7 @@ struct CContentBase : public CCommReferrable
     // Reads the [mBase] values and the [BaseFaction] sections.
     void LoadFactions(INIReader* reader);
     // Null when no player has used the room yet.
-    BaseRoomState* FindRoomState(unsigned int const* roomID);
+    BaseRoomState* FindRoomState(unsigned int roomID);
 
     BarCharacterList::iterator AddBarCharacter(BarCharacterDesc const* desc);
     // Drops one use. An unused character is destroyed unless keepRoles has its role.
@@ -239,7 +239,7 @@ private:
 };
 
 // Null for an unknown base.
-CContentBase* FindContentBaseInfo(unsigned int const* baseID);
+CContentBase* FindContentBaseInfo(unsigned int baseID);
 // One record per base of the universe, then missions\mBases.ini.
 void __cdecl BuildContentBases();
 // Rebuilds the table. The [DynBaseInfo] sections of the save hold no state.

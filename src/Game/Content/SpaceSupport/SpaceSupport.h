@@ -22,5 +22,5 @@ struct NNPathLeg;
 
 // BuildNNPath, but legs gets one direct flight when it returns false. Returns the result of
 // BuildNNPath.
-bool __cdecl BuildBestPathLegs(CSystemInfo* system, Vector const* from, Vector const* to,
-                               std::list<NNPathLeg>* legs, float const* range);
+bool __cdecl BuildBestPathLegs(CSystemInfo* system, Vector const& from, Vector const& to,
+                               std::list<NNPathLeg>* legs, float range);

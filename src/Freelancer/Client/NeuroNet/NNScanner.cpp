@@ -104,8 +104,11 @@ void CNNScanner::Update()
     EquipDesc const* selected = nullptr;
     for (EquipDesc const& desc : m_ScannedCargo)
     {
-        bool const isSelected = FillItemRow(&rowCount, desc.ArchID, GetItemFilterMode(&desc),
-                                             desc.Count, 0, 0, false, false, false, true, 0, false);
+        ItemRow row;
+        row.ArchID = desc.ArchID;
+        row.Filter = GetItemFilterMode(&desc);
+        row.Count = desc.Count;
+        bool const isSelected = FillItemRow(&rowCount, row);
         if (selected == nullptr && isSelected)
             selected = &desc;
     }

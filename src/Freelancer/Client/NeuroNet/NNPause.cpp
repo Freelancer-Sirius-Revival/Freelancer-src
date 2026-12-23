@@ -14,7 +14,6 @@
 #include "Interface/Pages/MenuNavState.h"
 #include "NNLoadSave.h"
 #include "GameFlow/LocationController.h"
-#include "GameFlow/NavBar.h"
 #include "NeuroNet/Dialogs/NNConfirm.h"
 #include "Core/Player.h"
 #include "NNModal.h"
@@ -151,8 +150,7 @@ int CNNPause::ChooseButtonActions()
 // Retail: 0x004a6ba0
 bool CNNPause::Create(CWin3D* newParent, void* data)
 {
-    NNMainButtonOnModalOpen();
-    CNavBar::CloseBarService(true);
+    NNCloseOpenPanels();
     NNRolloverHideGlobal();
     MouseSetCursor("arrow", false);
 

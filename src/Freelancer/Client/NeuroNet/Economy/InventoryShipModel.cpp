@@ -23,6 +23,7 @@
 #include <string.h>
 #include <wchar.h>
 
+#include <algorithm>
 #include <vector>
 
 // Retail: 0x004c6140
@@ -169,7 +170,7 @@ namespace
     {
         desc->SetCount(savedCount);
         if (playSound)
-            NNVoiceEnqueue(g_NNInsufficientCargoSpaceID, false);
+            NNVoiceEnqueue(g_NNVoiceInsufficientCargoSpaceID, false);
     }
 } // namespace
 
@@ -353,24 +354,24 @@ namespace
         wchar_t Name[0x40];
     };
 
-    // Whether a is listed after b. Named items come last, sorted by name. The others are sorted by
-    // usable, mission item, class and archetype id.
-    bool IsListedAfter(InventorySortRecord const& a, InventorySortRecord const& b)
+    // Named items come last, sorted by name. The others are sorted by usable, mission item, class and
+    // archetype id.
+    bool IsListedBefore(InventorySortRecord const& a, InventorySortRecord const& b)
     {
         if (a.Named != b.Named)
-            return a.Named;
+            return b.Named;
         if (a.Named)
-            return _wcsicmp(a.Name, b.Name) > 0;
+            return _wcsicmp(a.Name, b.Name) < 0;
         if (a.Usable != b.Usable)
-            return b.Usable;
+            return a.Usable;
         if (a.Desc->Mission != b.Desc->Mission)
-            return b.Desc->Mission;
+            return a.Desc->Mission;
 
         int const classA = a.Arch != nullptr ? (int)a.Arch->GetClassType() : 0;
         int const classB = b.Arch != nullptr ? (int)b.Arch->GetClassType() : 0;
         if (classA != classB)
-            return classA > classB;
-        return a.Desc->ArchID > b.Desc->ArchID;
+            return classA < classB;
+        return a.Desc->ArchID < b.Desc->ArchID;
     }
 } // namespace
 
@@ -414,28 +415,10 @@ void InventoryShipModel::SortFrom(EquipDescList const* source)
         }
     }
 
-    bool sorted = true;
-    do
-    {
-        sorted = true;
-        if (count - 1 <= 0)
-            break;
-        for (int index = 0; index < count - 1; ++index)
-        {
-            InventorySortRecord& a = records[(size_t)index];
-            InventorySortRecord& b = records[(size_t)index + 1];
-            if (!IsListedAfter(a, b))
-                continue;
+    std::stable_sort(records.begin(), records.end(), IsListedBefore);
 
-            InventorySortRecord const swapped = a;
-            a = b;
-            b = swapped;
-            sorted = false;
-        }
-    } while (!sorted);
-
-    for (int index = 0; index < count; ++index)
-        Loadout.Add(*records[(size_t)index].Desc);
+    for (InventorySortRecord const& record : records)
+        Loadout.Add(*record.Desc);
 }
 
 // Retail: 0x004c6e70

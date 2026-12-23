@@ -107,12 +107,11 @@ CGotoGuide::CGotoGuide(CMbGotoGuide const* desc)
     CSystemInfo* system = m_Ship->GetSystem();
     if (system != nullptr)
     {
-        m_TargetID = system->FindObjectIDByName(&m_TargetName, m_Ship->GetControllerID());
+        m_TargetID = system->FindObjectIDByName(m_TargetName, m_Ship->GetControllerID());
         if (m_Path.empty())
         {
             float const pathRange = 1000.0f;
-            Vector const shipPosition = GetShipPosition(m_Ship);
-            BuildNNPath(system, &shipPosition, &m_Destination, &m_Path, &pathRange);
+            BuildNNPath(system, GetShipPosition(m_Ship), m_Destination, &m_Path, pathRange);
         }
     }
     m_Timer = 0.0f;
@@ -183,8 +182,7 @@ void CGotoGuide::SetShip(CContentNpcShip* ship)
     {
         m_Path.clear();
         float const pathRange = 1000.0f;
-        Vector const shipPosition = GetShipPosition(m_Ship);
-        BuildNNPath(system, &shipPosition, &m_Destination, &m_Path, &pathRange);
+        BuildNNPath(system, GetShipPosition(m_Ship), m_Destination, &m_Path, pathRange);
     }
     RegisterGuidedShip(m_Ship);
 }
@@ -197,7 +195,7 @@ void CGotoGuide::RefreshTarget()
     CSystemInfo* system = m_Ship->GetSystem();
     if (system == nullptr)
         return;
-    m_TargetID = system->FindObjectIDByName(&m_TargetName, m_Ship->GetControllerID());
+    m_TargetID = system->FindObjectIDByName(m_TargetName, m_Ship->GetControllerID());
 }
 
 // The state before the current one decides. A leg whose end is reached is taken from the path.
@@ -291,7 +289,7 @@ bool CGotoGuide::IsTargetOnPath(int kind, unsigned int objectID)
     if (system == nullptr)
         return false;
     std::vector<TradeLaneRing> rings;
-    if (!system->GetTradeLaneRingsByRing(&objectID, &rings))
+    if (!system->GetTradeLaneRingsByRing(objectID, &rings))
         return false;
     for (TradeLaneRing const& ring : rings)
     {
@@ -314,10 +312,10 @@ bool CGotoGuide::FindLaneEntryNearTarget()
     if (system == nullptr)
         return false;
     std::vector<TradeLaneRing> rings;
-    if (!system->GetTradeLaneRingsByRing(&leg.ObjectA, &rings))
+    if (!system->GetTradeLaneRingsByRing(leg.ObjectA, &rings))
         return false;
     TradeLaneRing entry;
-    FindEntryRing(&entry, &targetPosition, &rings, nullptr);
+    FindEntryRing(&entry, targetPosition, rings, nullptr);
     float const dx = targetPosition.x - entry.Position.x;
     float const dy = targetPosition.y - entry.Position.y;
     float const dz = targetPosition.z - entry.Position.z;
@@ -514,7 +512,7 @@ void CGotoGuide::HandleTimer(float deltaSeconds, NNPathLeg const& leg, double ap
         }
         if (leg.Kind == NN_PATH_LEG_TRADE_LANE)
         {
-            CContentPlayerState* player = FindContentPlayerStateByShip(&m_TargetID);
+            CContentPlayerState* player = FindContentPlayerStateByShip(m_TargetID);
             if (player == nullptr)
                 break;
             if (IsTargetOnPath((int)player->GetManeuverBehaviorID(), player->GetManeuverTargetID()))
@@ -535,7 +533,7 @@ void CGotoGuide::HandleTimer(float deltaSeconds, NNPathLeg const& leg, double ap
     {
         bool targetAtLaneOrInGroup =
             FindLaneEntryNearTarget() || IsTargetInShipGroup(m_Ship, m_TargetID);
-        if (targetAtLaneOrInGroup && !m_Ship->IsInShipClass(&g_GuideLargeShipsClass))
+        if (targetAtLaneOrInGroup && !m_Ship->IsInShipClass(g_GuideLargeShipsClass))
         {
             m_Timer = 0.0f;
             m_NagCount = 0;
@@ -568,7 +566,7 @@ void CGotoGuide::HandleTimer(float deltaSeconds, NNPathLeg const& leg, double ap
     }
     case GOTO_LEAD_TO_WAYPOINT:
     {
-        CContentPlayerState* player = FindContentPlayerStateByShip(&m_TargetID);
+        CContentPlayerState* player = FindContentPlayerStateByShip(m_TargetID);
         if (!FindLaneEntryNearTarget() && !IsTargetInShipGroup(m_Ship, m_TargetID))
         {
             SetState(GOTO_WAIT_FOR_TARGET);
@@ -597,8 +595,7 @@ void CGotoGuide::HandleTimer(float deltaSeconds, NNPathLeg const& leg, double ap
             {
                 m_Path.clear();
                 float const pathRange = 1000.0f;
-                Vector const shipPosition = GetShipPosition(m_Ship);
-                BuildNNPath(system, &shipPosition, &m_Destination, &m_Path, &pathRange);
+                BuildNNPath(system, GetShipPosition(m_Ship), m_Destination, &m_Path, pathRange);
             }
             SetState(GOTO_APPROACH);
         }
@@ -664,7 +661,7 @@ void CGotoGuide::Start()
         RefHandle<CObjListDirective> newObject;
         CreateObjListDirective(OBJLIST_GUIDE, &newObject.Pointer);
         CObjListGuide* guide = static_cast<CObjListGuide*>(newObject.Pointer);
-        guide->SetGuide(&m_TargetID, &m_FirstPosition, &leg.PointA, GUIDE_POINT_RANGE, m_NoCruise,
+        guide->SetGuide(m_TargetID, m_FirstPosition, leg.PointA, GUIDE_POINT_RANGE, m_NoCruise,
                         m_Cruise, m_StartFollowing, false);
         guide->SetOpPriority((uint32_t)m_Priority);
         KeepAndQueue(newObject, &directives);
@@ -678,7 +675,7 @@ void CGotoGuide::Start()
         RefHandle<CObjListDirective> newObject;
         CreateObjListDirective(OBJLIST_GUIDE, &newObject.Pointer);
         CObjListGuide* guide = static_cast<CObjListGuide*>(newObject.Pointer);
-        guide->SetGuide(&m_TargetID, &m_FirstPosition, &m_Waypoint, GUIDE_POINT_RANGE, m_NoCruise,
+        guide->SetGuide(m_TargetID, m_FirstPosition, m_Waypoint, GUIDE_POINT_RANGE, m_NoCruise,
                         m_Cruise, m_StartFollowing, false);
         KeepAndQueue(newObject, &directives);
         break;
@@ -688,7 +685,7 @@ void CGotoGuide::Start()
         RefHandle<CObjListDirective> newObject;
         CreateObjListDirective(OBJLIST_GUIDE, &newObject.Pointer);
         CObjListGuide* guide = static_cast<CObjListGuide*>(newObject.Pointer);
-        guide->SetGuide(&m_TargetID, &m_FirstPosition, &leg.PointB, GUIDE_POINT_RANGE, m_NoCruise,
+        guide->SetGuide(m_TargetID, m_FirstPosition, leg.PointB, GUIDE_POINT_RANGE, m_NoCruise,
                         m_Cruise, m_StartFollowing, true);
         guide->SetOpPriority((uint32_t)m_Priority);
         KeepAndQueue(newObject, &directives);
@@ -700,13 +697,13 @@ void CGotoGuide::Start()
         if (system == nullptr)
             break;
         std::vector<TradeLaneRing> rings;
-        system->GetTradeLaneRingsByRing(&leg.ObjectB, &rings);
+        system->GetTradeLaneRingsByRing(leg.ObjectB, &rings);
         Vector const shipPosition = GetShipPosition(m_Ship);
         TradeLaneRing entry;
-        FindEntryRing(&entry, &shipPosition, &rings, nullptr);
+        FindEntryRing(&entry, shipPosition, rings, nullptr);
         RefHandle<CObjListDirective> newObject;
         CreateObjListDirective(OBJLIST_DOCK, &newObject.Pointer);
-        static_cast<CObjListDock*>(newObject.Pointer)->SetTarget(&entry.ObjectID, &leg.ObjectB);
+        static_cast<CObjListDock*>(newObject.Pointer)->SetTarget(entry.ObjectID, leg.ObjectB);
         KeepAndQueue(newObject, &directives);
         break;
     }
@@ -715,9 +712,8 @@ void CGotoGuide::Start()
         CSystemInfo* system = m_Ship->GetSystem();
         if (system == nullptr)
             break;
-        Vector const shipPosition = GetShipPosition(m_Ship);
-        BuildPathDirectives(system, &shipPosition, &m_Waypoint, &directives.Items,
-                            &m_Range);
+        BuildPathDirectives(system, GetShipPosition(m_Ship), m_Waypoint, &directives.Items,
+                            m_Range);
         break;
     }
     case GOTO_DESTINATION:
@@ -725,7 +721,7 @@ void CGotoGuide::Start()
         RefHandle<CObjListDirective> newObject;
         CreateObjListDirective(OBJLIST_GUIDE, &newObject.Pointer);
         CObjListGuide* guide = static_cast<CObjListGuide*>(newObject.Pointer);
-        guide->SetGuide(&m_TargetID, &m_FirstPosition, &m_Destination, m_Range, m_NoCruise,
+        guide->SetGuide(m_TargetID, m_FirstPosition, m_Destination, m_Range, m_NoCruise,
                         m_Cruise, m_StartFollowing, false);
         guide->SetOpPriority((uint32_t)m_Priority);
         KeepAndQueue(newObject, &directives);
@@ -744,7 +740,7 @@ CDockGuide::CDockGuide(CMbDockGuide const* desc)
 {
     // Without a system the ship keeps its target id.
     if (m_Ship != nullptr && m_Ship->GetSystem() != nullptr)
-        m_TargetID = m_Ship->GetSystem()->FindObjectIDByName(&m_TargetName, m_Ship->GetControllerID());
+        m_TargetID = m_Ship->GetSystem()->FindObjectIDByName(m_TargetName, m_Ship->GetControllerID());
     Matrix orientation;
     pub::SpaceObj::GetLocation(m_DockTargetID, m_Destination, orientation);
     if (m_Ship == nullptr)
@@ -754,8 +750,7 @@ CDockGuide::CDockGuide(CMbDockGuide const* desc)
         return;
     m_Path.clear();
     float const pathRange = 1000.0f;
-    Vector const shipPosition = GetShipPosition(m_Ship);
-    BuildNNPath(system, &shipPosition, &m_Destination, &m_Path, &pathRange);
+    BuildNNPath(system, GetShipPosition(m_Ship), m_Destination, &m_Path, pathRange);
 }
 
 CDockGuide::CDockGuide(CDockGuide const& other)
@@ -765,7 +760,7 @@ CDockGuide::CDockGuide(CDockGuide const& other)
     , m_Docking(false)
 {
     if (m_Ship != nullptr && m_Ship->GetSystem() != nullptr)
-        m_TargetID = m_Ship->GetSystem()->FindObjectIDByName(&m_TargetName, m_Ship->GetControllerID());
+        m_TargetID = m_Ship->GetSystem()->FindObjectIDByName(m_TargetName, m_Ship->GetControllerID());
     Matrix orientation;
     pub::SpaceObj::GetLocation(m_DockTargetID, m_Destination, orientation);
 }
@@ -780,7 +775,7 @@ CContentGuide* CDockGuide::Clone()
 void CDockGuide::RefreshTarget()
 {
     if (m_Ship != nullptr && m_Ship->GetSystem() != nullptr)
-        m_TargetID = m_Ship->GetSystem()->FindObjectIDByName(&m_TargetName, m_Ship->GetControllerID());
+        m_TargetID = m_Ship->GetSystem()->FindObjectIDByName(m_TargetName, m_Ship->GetControllerID());
     Matrix orientation;
     pub::SpaceObj::GetLocation(m_DockTargetID, m_Destination, orientation);
 }
@@ -910,7 +905,7 @@ void CDockGuide::Start()
         RefHandle<CObjListDirective> newObject;
         CreateObjListDirective(OBJLIST_DOCK, &newObject.Pointer);
         unsigned int const zero = 0;
-        static_cast<CObjListDock*>(newObject.Pointer)->SetTarget(&m_DockTargetID, &zero);
+        static_cast<CObjListDock*>(newObject.Pointer)->SetTarget(m_DockTargetID, zero);
         KeepAndQueue(newObject, &directives);
         m_Ship->SetDirectives(&directives.Items, SCRIPT_PRIORITY_ALWAYS_EXECUTE);
     }

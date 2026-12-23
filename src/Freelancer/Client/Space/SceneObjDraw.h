@@ -15,12 +15,12 @@ class CClientGameobj;
 class CClientEquippedObj;
 
 
-double SpaceEffectPerfOneMinus();
+double EffectPerfOneMinus();
 
 // Sets the ambient light, the fog of nebula (can be null) and the nearby lights. fogFactor is the
 // part of the nebula's ambient colour.
-void SpaceApplyObjectLighting(Vector const* pos3, float radius, ICamera* camera, CNebulaEffect* nebula,
-                              float fogFactor, bool includeDynamicLights);
+void StarSysApplyObjectLighting(Vector const* pos, float radius, ICamera* camera, CNebulaEffect* nebula,
+                                float fogFactor, bool includeDynamicLights);
 
 // value is an environment map name or the bits of a cloak opacity. False when the engine has no
 // IFLAppearance or refuses.
@@ -41,8 +41,8 @@ enum SceneLayer
 };
 
 // Up to maxSlots lights, the longest range first.
-int SpaceCollectNearbyLights(CEngineLight** outSlots, int maxSlots, float const* pos3, float radius,
-                             bool includeDynamicLights);
+int CollectNearbyLights(CEngineLight** outSlots, int maxSlots, float const* pos3, float radius,
+                        bool includeDynamicLights);
 
 // Meters. Distant solars, the star sphere and asteroid bands are drawn up to here ([Space]
 // distant_far_plane).

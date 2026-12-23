@@ -120,9 +120,6 @@ namespace
 
 namespace
 {
-    // For a category outside the key groups.
-    std::vector<KeyRow> const NN_PREFERENCES_EMPTY_ROWS;
-
     // The largest value of the key map's scroll bar. The value is the command in the first row,
     // so the last page ends with the last command.
     int LastFirstKeyRow(std::vector<KeyRow> const& rows)
@@ -184,6 +181,15 @@ namespace
 
     DecompExtended::Registration s_PreferencesKeysRegistration(PREFERENCES_KEYS);
 
+    void StopPreviewSounds()
+    {
+        StopUISoundSlot(UI_SOUND_VOICE_TEST);
+        StopUISoundSlot(UI_SOUND_EFFECTS_TEST);
+        StopUISoundSlot(UI_SOUND_MUSIC_TEST);
+        StopUISoundSlot(UI_SOUND_INTERFACE_TEST);
+        StopUISoundSlot(UI_SOUND_AMBIANCE_TEST);
+    }
+
     void SetPosition3(CWin3D* control, float x, float y, float z)
     {
         Vector position = {x, y, z};
@@ -225,57 +231,25 @@ namespace
         return !DeviceSupportsOption(id);
     }
 
-    void AppendColourDepth(wchar_t (&text)[0x40], bool color32)
+    // The list can hold two heights of one width, for example 1280x720 and 1280x960.
+    bool IsSameMode(PrefVideoMode const& a, PrefVideoMode const& b)
+    {
+        return a.Width == b.Width && a.Height == b.Height && a.Bpp == b.Bpp;
+    }
+
+    PrefVideoMode DisplayedMode()
+    {
+        return {g_Display.Width, g_Display.Height, g_Display.ColorBpp == 32 ? 32 : 16};
+    }
+
+    void AppendColourDepth(wchar_t (&text)[0x40], int bpp)
     {
         // The source of swprintf must be another buffer.
         wchar_t size[0x40];
         wcscpy(size, text);
-        swprintf(text, _countof(text), color32 ? L"%ls x 32" : L"%ls x 16", size);
+        swprintf(text, _countof(text), L"%ls x %d", size, bpp);
     }
 } // namespace
-
-CNNPreferences::CNNPreferences()
-{
-    m_Closed = false; m_InGame = false; m_SeedMode = false; m_SelWidth = 0; m_SelHeight = 0; m_SelColor32 = false;
-    m_BigBox = nullptr; m_Title = nullptr; m_CloseButton = nullptr;
-    for (int index = 0; index < PREF_PAGE_BUTTON_COUNT; ++index)
-    {
-        m_PageButtons[index] = nullptr;
-        m_PageTexts[index] = nullptr;
-    }
-    for (int index = 0; index < PREF_KEY_ROWS; ++index)
-    {
-        m_CommandRows[index] = nullptr; m_KeyRows[index] = nullptr; m_KeyAltRows[index] = nullptr;
-        m_KeyBtnRows[index] = nullptr; m_KeyAltBtnRows[index] = nullptr;
-    }
-    for (int index = 0; index < PREF_OPTION_ROWS; ++index)
-    {
-        m_StaticRows[index] = nullptr; m_OptTitleText[index] = nullptr; m_OptText[index] = nullptr;
-        m_OptToggle[index] = nullptr; m_OptToggleText[index] = nullptr; m_OptScroll[index] = nullptr;
-        m_ScrollTextLeft[index] = nullptr; m_ScrollTextRight[index] = nullptr; m_SmallText[index] = nullptr;
-        m_SmallButton[index] = nullptr; m_SmallButtonText[index] = nullptr; m_Snapshot[index] = 0.0f;
-    }
-    m_KeyScroll = nullptr; m_PrimaryKeyHeading = nullptr; m_SecondaryKeyHeading = nullptr;
-    for (int index = 0; index < KEY_GROUP_COUNT; ++index) { m_GroupButtons[index] = nullptr; m_GroupTexts[index] = nullptr; }
-    m_GroupButtons[3] = nullptr; m_GroupTexts[3] = nullptr; m_SetKeyFrame = nullptr;
-    m_DialogText[0] = m_DialogText[1] = m_DialogText[2] = nullptr;
-    m_OverwriteButton = nullptr; m_DialogCancelButton = nullptr;
-    m_DialogButtonText[0] = m_DialogButtonText[1] = nullptr;
-    m_VideoModeCycle = nullptr; m_VideoTextFrame = nullptr; m_VideoCycleFrame = nullptr; m_VideoModeText = nullptr;
-    m_StaticBar = nullptr; m_CancelButton = nullptr; m_CancelText = nullptr; m_DefaultsButton = nullptr; m_DefaultsText = nullptr;
-    m_CreditsText = nullptr; m_CurPage = PREF_PAGE_KEY_MAP; m_ReqPage = PREF_PAGE_KEY_MAP; m_CurGroup = 0; m_Anim = 0.0;
-    m_Dirty = false; m_Creating = false; m_ConfirmMode = false; m_CursorDrawFlag = false; m_KeyCapture = false; m_VideoConfirm = false;
-    m_CaptureRow = KeyRow();
-    m_CaptureAlt = false; m_ConflictAlt = false; m_Conflict = false; m_ConflictRow = 0; m_ConflictCategory = 0; m_ConflictCommand = 0;
-    m_FlipAngle = 0.0; m_FlipSpeed = 0.0; m_Flipping = false; m_FlipHalf = false; m_ClosingAnim = false;
-    m_CreditsScroll = 0.0; m_CreditsSpeed = 0.0; m_CurWidth = 0; m_CurHeight = 0; m_CurColor32 = false; m_ConfirmCountdown = 0.0; m_ApplyingPreset = false;
-    for (int index = 0; index < PREF_VIDEO_MODE_COUNT; ++index)
-    {
-        m_Modes[index].Width = 0; m_Modes[index].Height = 0; m_Modes[index].Bpp = 0;
-        m_ModeAvail[index] = false; m_CycleIndex[index] = 0;
-    }
-    m_ModeCount = 0; m_BigVram = false;
-}
 
 // Retail: 0x004a9600
 CNNPreferences::~CNNPreferences()
@@ -339,12 +313,14 @@ void CNNPreferences::Update()
             SlidePageColumn(buttons, texts, m_Anim);
             if (m_Anim > 0.0)
             {
-                // The first call starts the page change, the second fills the page and takes the
-                // snapshot for Cancel.
-                EnterInterfacePage();
-                EnterInterfacePage();
+                // A page that the player chose during the slide stays.
+                if (m_CurPage == PREF_PAGE_KEY_MAP)
+                {
+                    StartPageChange(PREF_PAGE_INTERFACE);
+                    ShowCurrentPage();
+                    m_Flipping = false;
+                }
                 SetPosition3(m_BigBox, 0.0f, 0.0f, 0.0f);
-                m_Flipping = false;
                 m_Anim = 1.0;
             }
             else
@@ -396,7 +372,7 @@ void CNNPreferences::Update()
             if (m_FlipAngle >= 180.0)
             {
                 m_FlipAngle = 0.0;
-                EnterPage(m_CurPage);
+                ShowCurrentPage();
                 m_FlipHalf = !m_FlipHalf;
                 m_Flipping = false;
             }
@@ -410,9 +386,9 @@ void CNNPreferences::Update()
             DALib::g_Engine->UpdateInstance(m_BigBox->GetMeshHolder().EngineInstance, 0, 0.0f);
         }
     }
-    else
+    else if (m_Flipping)
     {
-        EnterPage(m_CurPage);
+        ShowCurrentPage();
         m_Flipping = false;
     }
 
@@ -442,7 +418,7 @@ void CNNPreferences::SetRowsHidden(bool hide)
 {
     if (m_CurPage == PREF_PAGE_KEY_MAP)
     {
-        int const commandCount = (int)GetCurGroupRows().size();
+        int const commandCount = (int)CurrentKeyGroup().size();
         for (int index = 0; index < PREF_KEY_ROWS; ++index)
         {
             if (hide)
@@ -490,7 +466,7 @@ void CNNPreferences::SetRowsHidden(bool hide)
         m_KeyScroll->HideAndDeactivate();
         m_StaticRows[PREF_KEY_ROWS]->HideAndDeactivate();
     }
-    else if (m_CurPage == PREF_PAGE_INTERFACE || m_CurPage == PREF_PAGE_VIDEO || m_CurPage == PREF_PAGE_AUDIO)
+    else if (CurrentOptions() != nullptr)
     {
         for (int index = 0; index < PREF_OPTION_ROWS; ++index)
         {
@@ -641,10 +617,8 @@ bool CNNPreferences::HandlePageConfirmation(CWin3D* source)
         {
             if (m_VideoConfirm)
             {
-                m_CurColor32 = m_SelColor32;
                 m_VideoConfirm = false;
-                m_CurWidth = m_SelWidth;
-                m_CurHeight = m_SelHeight;
+                m_CurrentMode = m_SelectedMode;
                 RefreshRows(IDS_RESOLUTION);
             }
             TakeSnapshot();
@@ -667,18 +641,14 @@ bool CNNPreferences::HandleVideoConfirmation(CWin3D* source)
     {
         m_VideoConfirm = false;
         HideVideoConfirmDialog();
-        m_CurWidth = m_SelWidth;
-        m_CurHeight = m_SelHeight;
-        m_CurColor32 = m_SelColor32;
+        m_CurrentMode = m_SelectedMode;
     }
     else if (source == m_DialogCancelButton)
     {
-        TryApplyVideoMode(m_CurWidth, m_CurHeight, m_CurColor32);
+        TryApplyVideoMode(m_CurrentMode);
         m_VideoConfirm = false;
         HideVideoConfirmDialog();
-        m_SelWidth = m_CurWidth;
-        m_SelHeight = m_CurHeight;
-        m_SelColor32 = m_CurColor32;
+        m_SelectedMode = m_CurrentMode;
     }
     else
     {
@@ -696,9 +666,7 @@ bool CNNPreferences::HandleKeyConfirmation(CWin3D* source)
         KeyBindingLookup const& capKey = m_CaptureAlt ? m_CaptureRow.Alt : m_CaptureRow.Primary;
         if (m_Conflict)
         {
-            std::vector<KeyRow> const group = GetCurGroupRows();
-            std::vector<KeyRow> const category = GetCategoryRows(m_ConflictCategory);
-            KeyRow const& row = category[m_ConflictRow];
+            KeyRow const& row = m_KeyGroups[m_ConflictCategory][m_ConflictRow];
             KeyBindingLookup const& rowKey = m_ConflictAlt ? row.Alt : row.Primary;
             UpdateKeyCmdBinding(m_CaptureRow.CommandID, rowKey.VirtualKey, rowKey.Modifiers,
                                 capKey.VirtualKey, capKey.Modifiers);
@@ -718,6 +686,17 @@ bool CNNPreferences::HandleKeyConfirmation(CWin3D* source)
 
     EndKeyCapture();
     return true;
+}
+
+std::vector<PrefOption> const* CNNPreferences::CurrentOptions() const
+{
+    switch (m_CurPage)
+    {
+    case PREF_PAGE_INTERFACE: return &m_InterfaceOptions;
+    case PREF_PAGE_VIDEO:     return &m_VideoOptions;
+    case PREF_PAGE_AUDIO:     return &m_AudioOptions;
+    default:                  return nullptr;
+    }
 }
 
 int CNNPreferences::ResolutionRow() const
@@ -753,8 +732,8 @@ void CNNPreferences::SelectDefaultResolution()
     {
         bpp = 32;
     }
-    m_SelWidth = width;
-    m_SelHeight = height;
+    m_SelectedMode.Width = width;
+    m_SelectedMode.Height = height;
 
     // Without the preset, the first 800x600 mode of any depth is chosen, then the first listed
     // mode.
@@ -786,18 +765,12 @@ void CNNPreferences::SelectDefaultResolution()
 
 void CNNPreferences::HandleSliderChange(CWin3D* source, int value)
 {
-    std::vector<PrefOption> const* options = nullptr;
-    switch (m_CurPage)
-    {
-    case PREF_PAGE_KEY_MAP:
-        if (source == m_KeyScroll)
-            FillKeyRows(value);
+    if (m_CurPage == PREF_PAGE_KEY_MAP && source == m_KeyScroll)
+        FillKeyRows(value);
+
+    std::vector<PrefOption> const* const options = CurrentOptions();
+    if (options == nullptr)
         return;
-    case PREF_PAGE_INTERFACE: options = &m_InterfaceOptions; break;
-    case PREF_PAGE_VIDEO: options = &m_VideoOptions; break;
-    case PREF_PAGE_AUDIO: options = &m_AudioOptions; break;
-    default: return;
-    }
     for (int index = 0; index < PREF_OPTION_ROWS; ++index)
     {
         if (source == m_OptScroll[index])
@@ -980,7 +953,7 @@ bool CNNPreferences::TryBindKey(int vk, unsigned mods)
     m_ConflictAlt = false;
     for (int category = 0; category < KEY_GROUP_COUNT; ++category)
     {
-        std::vector<KeyRow> const rows = GetCategoryRows(category);
+        std::vector<KeyRow> const& rows = m_KeyGroups[category];
         for (unsigned index = 0; index < rows.size(); ++index)
         {
             if (m_ConflictRow != NO_ROW)
@@ -1021,11 +994,7 @@ bool CNNPreferences::TryBindKey(int vk, unsigned mods)
         m_StaticRows[index]->HideAndDeactivate();
     }
     m_KeyBtnRows[0]->HideAndDeactivate();
-    KeyRow row;
-    {
-        std::vector<KeyRow> const rows = GetCategoryRows(m_ConflictCategory);
-        row = rows[m_ConflictRow];
-    }
+    KeyRow const& row = m_KeyGroups[m_ConflictCategory][m_ConflictRow];
     wchar_t name[0x100];
     KeyBindingLookup const& key = m_ConflictAlt ? row.Alt : row.Primary;
     KeyMapFormatBindingName(&key, name, _countof(name));
@@ -1099,49 +1068,27 @@ bool CNNPreferences::KeyEvent(unsigned key, unsigned char* modifiers)
         CancelChanges();
         return true;
     }
-    if (m_CurPage != PREF_PAGE_ESCAPE)
-    {
-        m_ReqPage = PREF_PAGE_ESCAPE;
-        LeaveCurrentPage();
-        if (!m_Dirty)
-            GotoRequestedPage();
-    }
-    StopUISoundSlot(UI_SOUND_VOICE_TEST);
-    StopUISoundSlot(UI_SOUND_EFFECTS_TEST);
-    StopUISoundSlot(UI_SOUND_MUSIC_TEST);
-    StopUISoundSlot(UI_SOUND_INTERFACE_TEST);
-    StopUISoundSlot(UI_SOUND_AMBIANCE_TEST);
+    RequestPage(PREF_PAGE_ESCAPE);
+    StopPreviewSounds();
     return true;
 }
 
-// Retail: 0x004ade00
-std::vector<KeyRow> CNNPreferences::GetCategoryRows(int category) const
-{
-    switch (category)
-    {
-    case 0: return m_KeyGroups[0];
-    case 1: return m_KeyGroups[1];
-    case 2: return m_KeyGroups[2];
-    default: return NN_PREFERENCES_EMPTY_ROWS;
-    }
-}
-
 // Retail: 0x004ae030
-std::vector<KeyRow> CNNPreferences::GetCurGroupRows() const
+std::vector<KeyRow> const& CNNPreferences::CurrentKeyGroup() const
 {
-    return GetCategoryRows(m_CurGroup);
+    return m_KeyGroups[m_CurGroup];
 }
 
 // Retail: 0x004ae260
 void CNNPreferences::SelectGroup(int group)
 {
     m_CurGroup = group;
+    std::vector<KeyRow> const& rows = CurrentKeyGroup();
+    int const count = (int)rows.size();
     m_KeyScroll->SetScrollValue(0);
-    int count = (int)GetCurGroupRows().size();
-    m_KeyScroll->SetScrollRange(0, LastFirstKeyRow(GetCurGroupRows()));
+    m_KeyScroll->SetScrollRange(0, LastFirstKeyRow(rows));
     for (int index = 0; index < PREF_KEY_ROWS; ++index)
     {
-        count = (int)GetCurGroupRows().size();
         if (index < count)
         {
             m_KeyBtnRows[index]->Clickable = true;
@@ -1160,8 +1107,7 @@ void CNNPreferences::SelectGroup(int group)
         }
     }
     FillKeyRows(0);
-    unsigned const rows = (unsigned)GetCurGroupRows().size();
-    if (rows > PREF_KEY_ROWS)
+    if (count > PREF_KEY_ROWS)
         m_KeyScroll->ShowAndActivate();
     else
         m_KeyScroll->HideAndDeactivate();
@@ -1173,21 +1119,33 @@ void CNNPreferences::SelectGroup(int group)
     m_GroupTexts[group]->SetTextColour(g_NNPaletteAmber);
 }
 
-// The first call starts the flip, the second shows the page.
-// Retail: 0x004ae4b0
-void CNNPreferences::EnterKeyMapPage()
+// The page shows its controls when it has rotated into view, in the game in the next frame.
+void CNNPreferences::StartPageChange(PrefPage page)
 {
-    if (m_CurPage == PREF_PAGE_KEY_MAP && !m_Flipping)
+    if (m_CurPage == page)
         return;
-    if (!m_Flipping)
+
+    m_CurPage = page;
+    m_Flipping = true;
+    m_PageTexts[page]->SetTextColour(g_NNPaletteAmber);
+}
+
+void CNNPreferences::ShowCurrentPage()
+{
+    switch (m_CurPage)
     {
-        m_CurPage = PREF_PAGE_KEY_MAP;
-        m_Flipping = true;
-        wchar_t unused[0x40];
-        GetIDsStringWWithRawFallback(IDS_CONTROLS, unused, (int)_countof(unused));
-        m_PageTexts[PREF_PAGE_KEY_MAP]->SetTextColour(g_NNPaletteAmber);
-        return;
+    case PREF_PAGE_KEY_MAP:   ShowKeyMapPage(); break;
+    case PREF_PAGE_INTERFACE: ShowOptionPage(IDS_GENERAL_OPTIONS); break;
+    case PREF_PAGE_VIDEO:     ShowOptionPage(IDS_PERFORMANCE_OPTIONS); break;
+    case PREF_PAGE_AUDIO:     ShowOptionPage(IDS_AUDIO_OPTIONS); break;
+    case PREF_PAGE_CREDITS:   ShowCreditsPage(); break;
+    default:                  break;
     }
+}
+
+// Retail: 0x004ae4b0
+void CNNPreferences::ShowKeyMapPage()
+{
     SelectGroup(0);
     for (int index = 0; index < PREF_KEY_ROWS; ++index)
     {
@@ -1216,20 +1174,10 @@ void CNNPreferences::EnterKeyMapPage()
     m_CreditsText->HideAndDeactivate();
 }
 
-// The first call starts the flip. The second fills the page and takes the snapshot for Cancel,
-// after the old page has rotated out of view.
-void CNNPreferences::EnterOptionPage(PrefPage page, unsigned titleIDs)
+// Also takes the snapshot for Cancel.
+// Retail: 0x004ae650
+void CNNPreferences::ShowOptionPage(unsigned titleIDs)
 {
-    if (!m_Flipping)
-    {
-        if (m_CurPage == page)
-            return;
-        m_CurPage = page;
-        m_Flipping = true;
-        m_PageTexts[page]->SetTextColour(g_NNPaletteAmber);
-        return;
-    }
-
     RefreshRows(REFRESH_ALL_ROWS);
     TakeSnapshot();
     ClearDirty();
@@ -1238,44 +1186,16 @@ void CNNPreferences::EnterOptionPage(PrefPage page, unsigned titleIDs)
     m_DefaultsButton->ShowAndActivate();
     m_DefaultsText->ShowAndActivate();
     m_Title->ShowAndActivate();
-    if (page == PREF_PAGE_VIDEO)
+    if (m_CurPage == PREF_PAGE_VIDEO)
         m_StaticBar->ShowAndActivate();
     m_Title->SetTextIDs(titleIDs);
     SetRowsHidden(false);
 }
 
-// Retail: 0x004ae650
-void CNNPreferences::EnterInterfacePage()
-{
-    EnterOptionPage(PREF_PAGE_INTERFACE, IDS_GENERAL_OPTIONS);
-}
-
-// Retail: 0x004ae770
-void CNNPreferences::EnterVideoPage()
-{
-    EnterOptionPage(PREF_PAGE_VIDEO, IDS_PERFORMANCE_OPTIONS);
-}
-
-// Retail: 0x004ae890
-void CNNPreferences::EnterAudioPage()
-{
-    EnterOptionPage(PREF_PAGE_AUDIO, IDS_AUDIO_OPTIONS);
-}
-
-// The first call starts the flip, the second starts the credits. The Defaults button becomes
-// Replay.
+// Starts the credits. The Defaults button becomes Replay.
 // Retail: 0x004ae9a0
-void CNNPreferences::EnterCreditsPage()
+void CNNPreferences::ShowCreditsPage()
 {
-    if (m_CurPage == PREF_PAGE_CREDITS && !m_Flipping)
-        return;
-    if (!m_Flipping)
-    {
-        m_CurPage = PREF_PAGE_CREDITS;
-        m_Flipping = true;
-        m_PageTexts[PREF_PAGE_CREDITS]->SetTextColour(g_NNPaletteAmber);
-        return;
-    }
     m_DefaultsText->SetTextIDs(IDS_REPLAY);
     m_CreditsScroll = 0.0;
     m_CreditsText->ShowAndActivate();
@@ -1335,32 +1255,7 @@ void CNNPreferences::HideOptionRow(int index)
 }
 
 // Retail: 0x004aebb0
-void CNNPreferences::LeaveInterfacePage()
-{
-    if (m_Dirty)
-    {
-        ShowConfirmDialog(true);
-        return;
-    }
-    for (int index = 0; index < PREF_OPTION_ROWS; ++index)
-    {
-        HideOptionRow(index);
-        m_OptToggle[index]->Clickable = true;
-    }
-    m_VideoModeCycle->HideAndDeactivate();
-    m_VideoTextFrame->HideAndDeactivate();
-    m_VideoCycleFrame->HideAndDeactivate();
-    m_VideoModeText->HideAndDeactivate();
-    m_Title->HideAndDeactivate();
-    m_CancelButton->HideAndDeactivate();
-    m_CancelText->HideAndDeactivate();
-    m_DefaultsButton->HideAndDeactivate();
-    m_DefaultsText->HideAndDeactivate();
-    m_PageTexts[PREF_PAGE_INTERFACE]->SetTextColour(g_NNPaletteCyan);
-}
-
-// Retail: 0x004aeca0
-void CNNPreferences::LeaveVideoPage()
+void CNNPreferences::LeaveOptionPage(PrefPage page)
 {
     if (m_Dirty)
     {
@@ -1369,31 +1264,23 @@ void CNNPreferences::LeaveVideoPage()
     }
     for (int index = 0; index < PREF_OPTION_ROWS; ++index)
         HideOptionRow(index);
-    m_Title->HideAndDeactivate();
-    m_CancelButton->HideAndDeactivate();
-    m_CancelText->HideAndDeactivate();
-    m_DefaultsButton->HideAndDeactivate();
-    m_DefaultsText->HideAndDeactivate();
-    m_StaticBar->HideAndDeactivate();
-    m_PageTexts[PREF_PAGE_VIDEO]->SetTextColour(g_NNPaletteCyan);
-}
-
-// Retail: 0x004aed70
-void CNNPreferences::LeaveAudioPage()
-{
-    if (m_Dirty)
+    if (page == PREF_PAGE_INTERFACE)
     {
-        ShowConfirmDialog(true);
-        return;
+        for (CNNButtonControl* const toggle : m_OptToggle)
+            toggle->Clickable = true;
+        m_VideoModeCycle->HideAndDeactivate();
+        m_VideoTextFrame->HideAndDeactivate();
+        m_VideoCycleFrame->HideAndDeactivate();
+        m_VideoModeText->HideAndDeactivate();
     }
-    for (int index = 0; index < PREF_OPTION_ROWS; ++index)
-        HideOptionRow(index);
+    if (page == PREF_PAGE_VIDEO)
+        m_StaticBar->HideAndDeactivate();
     m_Title->HideAndDeactivate();
     m_CancelButton->HideAndDeactivate();
     m_CancelText->HideAndDeactivate();
     m_DefaultsButton->HideAndDeactivate();
     m_DefaultsText->HideAndDeactivate();
-    m_PageTexts[PREF_PAGE_AUDIO]->SetTextColour(g_NNPaletteCyan);
+    m_PageTexts[page]->SetTextColour(g_NNPaletteCyan);
 }
 
 void CNNPreferences::LeaveCreditsPage()
@@ -1412,23 +1299,10 @@ void CNNPreferences::LeaveCurrentPage()
     switch (m_CurPage)
     {
     case PREF_PAGE_KEY_MAP: LeaveKeyMapPage(); break;
-    case PREF_PAGE_INTERFACE: LeaveInterfacePage(); break;
-    case PREF_PAGE_VIDEO: LeaveVideoPage(); break;
-    case PREF_PAGE_AUDIO: LeaveAudioPage(); break;
+    case PREF_PAGE_INTERFACE:
+    case PREF_PAGE_VIDEO:
+    case PREF_PAGE_AUDIO: LeaveOptionPage(m_CurPage); break;
     case PREF_PAGE_CREDITS: LeaveCreditsPage(); break;
-    default: break;
-    }
-}
-
-void CNNPreferences::EnterPage(PrefPage page)
-{
-    switch (page)
-    {
-    case PREF_PAGE_KEY_MAP: EnterKeyMapPage(); break;
-    case PREF_PAGE_INTERFACE: EnterInterfacePage(); break;
-    case PREF_PAGE_VIDEO: EnterVideoPage(); break;
-    case PREF_PAGE_AUDIO: EnterAudioPage(); break;
-    case PREF_PAGE_CREDITS: EnterCreditsPage(); break;
     default: break;
     }
 }
@@ -1449,7 +1323,7 @@ void CNNPreferences::GotoRequestedPage()
     case PREF_PAGE_VIDEO:
     case PREF_PAGE_AUDIO:
     case PREF_PAGE_CREDITS:
-        EnterPage(m_ReqPage);
+        StartPageChange(m_ReqPage);
         return;
     case PREF_PAGE_CLOSE:
         if (!m_InGame)
@@ -1488,14 +1362,7 @@ void CNNPreferences::GotoRequestedPage()
 
 void CNNPreferences::HideVideoConfirmDialog()
 {
-    m_DialogText[0]->HideAndDeactivate();
-    m_DialogText[1]->HideAndDeactivate();
-    m_DialogText[2]->HideAndDeactivate();
-    m_DialogButtonText[0]->HideAndDeactivate();
-    m_DialogButtonText[1]->HideAndDeactivate();
-    m_OverwriteButton->HideAndDeactivate();
-    m_DialogCancelButton->HideAndDeactivate();
-    m_SetKeyFrame->HideAndDeactivate();
+    HideDialogControls();
     SetRowsHidden(false);
     for (int index = 0; index < PREF_OPTION_ROWS; ++index)
         m_OptText[index]->SetClickable(true);
@@ -1533,9 +1400,8 @@ bool CNNPreferences::FindVideoMode(RenderMode* out, int width, int height, int b
 // Retail: 0x004af230
 void CNNPreferences::LoadKeyList(char const* path)
 {
-    m_KeyGroups[0].clear();
-    m_KeyGroups[1].clear();
-    m_KeyGroups[2].clear();
+    for (std::vector<KeyRow>& group : m_KeyGroups)
+        group.clear();
     INIReader reader;
     if (!reader.Open(path, false))
     {
@@ -1665,15 +1531,13 @@ void CNNPreferences::AddKeyRow(int commandID, int category)
 // Retail: 0x004af900
 void CNNPreferences::FillKeyRows(int first)
 {
-    std::vector<KeyRow> const rows = GetCurGroupRows();
+    std::vector<KeyRow> const& rows = CurrentKeyGroup();
     if ((unsigned)first > (unsigned)((int)rows.size() - PREF_KEY_ROWS))
         return;
     wchar_t name[0x100];
     for (int index = 0; index < PREF_KEY_ROWS; ++index)
     {
-        bool const inRange =
-            (unsigned)(first + index) < (unsigned)GetCurGroupRows().size();
-        if (!inRange)
+        if ((unsigned)(first + index) >= (unsigned)rows.size())
             continue;
         KeyRow const& row = rows[first + index];
         CNNTextControl* const keyText = m_KeyRows[index];
@@ -1719,7 +1583,7 @@ void CNNPreferences::FillKeyRows(int first)
 // Retail: 0x004afb80
 void CNNPreferences::BeginKeyCapture(int row, bool alt)
 {
-    std::vector<KeyRow> const rows = GetCurGroupRows();
+    std::vector<KeyRow> const& rows = CurrentKeyGroup();
     KeyRow const& entry = rows[row];
     if (entry.BindingKind == KEY_BINDING_NONE || !entry.Editable)
         return;
@@ -1856,15 +1720,10 @@ void CNNPreferences::TakeSnapshot()
     // button. Also stops the preview sounds.
     if (m_SeedMode)
         return;
-    PrefOption row = BlankOption();
-    for (int index = 0; index < PREF_OPTION_ROWS; ++index)
+    std::vector<PrefOption> const* const options = CurrentOptions();
+    for (int index = 0; options != nullptr && index < PREF_OPTION_ROWS; ++index)
     {
-        if (m_CurPage == PREF_PAGE_INTERFACE)
-            row = m_InterfaceOptions[index];
-        else if (m_CurPage == PREF_PAGE_VIDEO)
-            row = m_VideoOptions[index];
-        else if (m_CurPage == PREF_PAGE_AUDIO)
-            row = m_AudioOptions[index];
+        PrefOption const& row = (*options)[index];
         if (row.Header)
         {
             m_Snapshot[index] = SNAPSHOT_HEADER_ROW;
@@ -1873,8 +1732,7 @@ void CNNPreferences::TakeSnapshot()
         {
             CUIScroll* const scroll =
                 row.ID == IDS_RESOLUTION ? m_VideoModeCycle : m_OptScroll[index];
-            unsigned const value = (unsigned)(int)scroll->GetValue();
-            m_Snapshot[index] = (float)(long long)value;
+            m_Snapshot[index] = (float)(int)scroll->GetValue();
         }
         else
         {
@@ -1882,11 +1740,7 @@ void CNNPreferences::TakeSnapshot()
             m_Snapshot[index] = (float)on;
         }
     }
-    StopUISoundSlot(UI_SOUND_VOICE_TEST);
-    StopUISoundSlot(UI_SOUND_EFFECTS_TEST);
-    StopUISoundSlot(UI_SOUND_MUSIC_TEST);
-    StopUISoundSlot(UI_SOUND_INTERFACE_TEST);
-    StopUISoundSlot(UI_SOUND_AMBIANCE_TEST);
+    StopPreviewSounds();
 }
 
 // Applies a pending video mode first, so that the player can judge it.
@@ -1898,20 +1752,13 @@ void CNNPreferences::ShowConfirmDialog(bool show)
     m_ConfirmMode = show;
     if (!show)
     {
-        m_DialogText[0]->HideAndDeactivate();
-        m_DialogText[1]->HideAndDeactivate();
-        m_DialogText[2]->HideAndDeactivate();
-        m_DialogButtonText[0]->HideAndDeactivate();
-        m_DialogButtonText[1]->HideAndDeactivate();
-        m_OverwriteButton->HideAndDeactivate();
-        m_DialogCancelButton->HideAndDeactivate();
-        m_SetKeyFrame->HideAndDeactivate();
+        HideDialogControls();
         SetRowsHidden(false);
         return;
     }
-    if (m_CurWidth != m_SelWidth || m_CurHeight != m_SelHeight || m_CurColor32 != m_SelColor32)
+    if (!IsSameMode(m_CurrentMode, m_SelectedMode))
     {
-        if (TryApplyVideoMode(m_SelWidth, m_SelHeight, m_SelColor32))
+        if (TryApplyVideoMode(m_SelectedMode))
         {
             m_VideoConfirm = true;
             wchar_t text[0x40];
@@ -1948,11 +1795,9 @@ void CNNPreferences::CancelChanges()
     {
         if (m_VideoConfirm)
         {
-            TryApplyVideoMode(m_CurWidth, m_CurHeight, m_CurColor32);
-            m_SelColor32 = m_CurColor32;
+            TryApplyVideoMode(m_CurrentMode);
             m_VideoConfirm = false;
-            m_SelWidth = m_CurWidth;
-            m_SelHeight = m_CurHeight;
+            m_SelectedMode = m_CurrentMode;
             RefreshRows(IDS_RESOLUTION);
         }
         Revert(true);
@@ -2089,14 +1934,14 @@ void CNNPreferences::SelectVideoMode(int value, int row)
             match = mode;
     }
     PrefVideoMode const found = m_Modes[match];
-    m_SelWidth = found.Width;
-    m_SelHeight = found.Height;
+    m_SelectedMode.Width = found.Width;
+    m_SelectedMode.Height = found.Height;
     wchar_t text[0x40];
     swprintf(text, _countof(text), L"%d x %d", found.Width, found.Height);
     if (m_BigVram)
     {
-        m_SelColor32 = found.Bpp == 32;
-        AppendColourDepth(text, m_SelColor32);
+        m_SelectedMode.Bpp = found.Bpp;
+        AppendColourDepth(text, found.Bpp);
     }
     if (row >= 0)
     {
@@ -2136,112 +1981,88 @@ void CNNPreferences::SetSliderOption(int id, int value, int row)
     }
 
     wchar_t text[0x40];
-    if (id == IDS_DIALOGUE_VOLUME)
+    switch (id)
     {
+    case IDS_GAMMA:
+        swprintf(text, _countof(text), L"%3.2f", (float)value * 0.01f);
+        if (row >= 0)
+            m_SmallText[row]->SetText(text);
+        break;
+    case IDS_RESOLUTION:
+        if (value < 0)
+            return;
+        SelectVideoMode(value, row);
+        break;
+    case IDS_TOTAL_SOUND_ELEMENTS:
+        swprintf(text, _countof(text), L"%d", value);
+        if (row >= 0)
+            m_SmallText[row]->SetText(text);
+        break;
+    case IDS_DETAIL:
+        ApplyDetailPreset(value);
+        break;
+    case IDS_DIALOGUE_VOLUME:
         if (row >= 0)
             PlayUISoundSlotLooped(UI_SOUND_VOICE_TEST);
-    }
-    else if (id > (int)IDS_DIALOGUE_VOLUME)
+        break;
+    case IDS_SOUND_EFFECTS_VOLUME:
+        if (row >= 0)
+            PlayUISoundSlotLooped(UI_SOUND_EFFECTS_TEST);
+        break;
+    case IDS_INTERFACE_VOLUME:
+        if (row >= 0)
+            PlayUISoundSlotLooped(UI_SOUND_INTERFACE_TEST);
+        break;
+    case IDS_AMBIANCE_VOLUME:
+        if (row >= 0)
+            PlayUISoundSlotLooped(UI_SOUND_AMBIANCE_TEST);
+        break;
+    case IDS_MUSIC_VOLUME:
+        // The preview plays only while no background music plays.
+        if (row >= 0 && !IsClientBackgroundMusicPlaying())
+            PlayUISoundSlotLooped(UI_SOUND_MUSIC_TEST);
+        break;
+    case IDS_DIFFICULTY:
     {
-        if (id == IDS_TOTAL_SOUND_ELEMENTS)
+        // The server is told about a changed difficulty.
+        float const scale = (float)(value * DIFFICULTY_SCALE_PER_LEVEL);
+        if (GetPerfOptionSlot(PERF_SLOT_DIFFICULTY_SCALE) != scale)
         {
-            swprintf(text, _countof(text), L"%d", value);
-            if (row >= 0)
-                m_SmallText[row]->SetText(text);
+            SetPerfOptionValue(option, scale);
+            unsigned const connection = GetPlayerConnectionID();
+            if (g_Server != nullptr && connection != 0)
+                g_Server->ReqDifficultyScale(scale, connection);
         }
-        else if (id == IDS_DETAIL)
-        {
-            ApplyDetailPreset(value);
-        }
-        else if (id == IDS_INTERFACE_VOLUME)
-        {
-            if (row >= 0)
-                PlayUISoundSlotLooped(UI_SOUND_INTERFACE_TEST);
-        }
-        else if (id == IDS_AMBIANCE_VOLUME)
-        {
-            if (row >= 0)
-                PlayUISoundSlotLooped(UI_SOUND_AMBIANCE_TEST);
-        }
+        if (row < 0)
+            break;
+
+        // Another value shows no text.
+        text[0] = 0;
+        if ((unsigned)value <= MAX_DIFFICULTY_LEVEL)
+            GetIDsStringWWithRawFallback(IDS_DIFFICULTY_GOD_MODE + (unsigned)value, text, (int)_countof(text));
+        m_SmallText[row]->SetText(text);
+        break;
     }
-    else
-    {
-        switch (id)
-        {
-        case IDS_GAMMA:
-        {
-            swprintf(text, _countof(text), L"%3.2f", (float)value * 0.01f);
-            if (row >= 0)
-                m_SmallText[row]->SetText(text);
-            break;
-        }
-        case IDS_RESOLUTION:
-            if (value < 0)
-                return;
-            SelectVideoMode(value, row);
-            break;
-        case IDS_SOUND_EFFECTS_VOLUME:
-            if (row >= 0)
-                PlayUISoundSlotLooped(UI_SOUND_EFFECTS_TEST);
-            break;
-        case IDS_MUSIC_VOLUME:
-        {
-            if (row < 0)
-                break;
-
-            // The preview plays only while no background music plays.
-            if (!IsClientBackgroundMusicPlaying())
-                PlayUISoundSlotLooped(UI_SOUND_MUSIC_TEST);
-            break;
-        }
-        case IDS_DIFFICULTY:
-        {
-            // The server is told about a changed difficulty.
-            float const scale = (float)(value * DIFFICULTY_SCALE_PER_LEVEL);
-            if (GetPerfOptionSlot(PERF_SLOT_DIFFICULTY_SCALE) != scale)
-            {
-                SetPerfOptionValue(option, scale);
-                unsigned const connection = GetPlayerConnectionID();
-                if (g_Server != nullptr && connection != 0)
-                    g_Server->ReqDifficultyScale(scale, connection);
-            }
-            if (row < 0)
-                break;
-
-            // Another value shows no text.
-            text[0] = 0;
-            if ((unsigned)value <= MAX_DIFFICULTY_LEVEL)
-                GetIDsStringWWithRawFallback(IDS_DIFFICULTY_GOD_MODE + (unsigned)value, text, (int)_countof(text));
-            m_SmallText[row]->SetText(text);
-            break;
-        }
-        default:
-            break;
-        }
+    default:
+        break;
     }
 
     UpdateDirty(NO_CHANGED_OPTION, NO_CHANGED_VALUE);
 }
 
 // Retail: 0x004b1c00
-bool CNNPreferences::TryApplyVideoMode(int width, int height, bool color32)
+bool CNNPreferences::TryApplyVideoMode(PrefVideoMode wanted)
 {
-    // The list can hold two modes of one width, so the mode is found by width and height.
+    m_CurrentMode = DisplayedMode();
     RenderMode mode = g_Display;
-    m_CurWidth = mode.Width;
-    m_CurHeight = mode.Height;
-    m_CurColor32 = mode.ColorBpp == 32;
-    int const bpp = color32 ? 32 : 16;
     mode.Width = 0;
     mode.Height = 0;
-    mode.ColorBpp = bpp;
+    mode.ColorBpp = wanted.Bpp;
     for (int index = 0; index < PREF_VIDEO_MODE_COUNT; ++index)
     {
-        if (!m_ModeAvail[index])
+        if (!m_ModeAvail[index] || !IsSameMode(m_Modes[index], wanted))
             continue;
-        if (m_Modes[index].Width != width || m_Modes[index].Height != height || m_Modes[index].Bpp != bpp)
-            continue;
-        FindVideoMode(&mode, m_Modes[index].Width, m_Modes[index].Height, OUT_MODE_BPP);
+        FindVideoMode(&mode, wanted.Width, wanted.Height, OUT_MODE_BPP);
         if (!m_InGame)
             ResetGameflowRoomLetterbox();
     }
@@ -2256,16 +2077,8 @@ bool CNNPreferences::TryApplyVideoMode(int width, int height, bool color32)
 // Retail: 0x004b1d20
 void CNNPreferences::SetToggleOption(int id, int value, int row)
 {
-    if (id == IDS_GAMMA || id == IDS_ENVIRONMENT_MAPS)
-    {
-        unsigned long ability = 0;
-        DALib::g_Pipeline->QueryDeviceAbility(
-            id == IDS_GAMMA ? Render::DEVICE_ABILITY_FULLSCREEN_GAMMA
-                            : Render::DEVICE_ABILITY_TEXTURE_CUBEMAPS,
-            &ability);
-        if (ability == 0)
-            return;
-    }
+    if (!DeviceSupportsOption(id))
+        return;
 
     bool const on = value > TOGGLE_ON_THRESHOLD;
     PerfOption* const option = FindPerfOptionByIDs(id);
@@ -2282,7 +2095,7 @@ void CNNPreferences::SetToggleOption(int id, int value, int row)
 
     if (id == IDS_APPLY_RESOLUTION_CHANGE)
     {
-        if (TryApplyVideoMode(m_SelWidth, m_SelHeight, m_SelColor32))
+        if (TryApplyVideoMode(m_SelectedMode))
         {
             m_VideoConfirm = true;
             wchar_t text[0x40];
@@ -2308,24 +2121,18 @@ void CNNPreferences::UpdateDirty(int id, float value)
 {
     if (m_SeedMode)
         return;
-    bool found = m_CurWidth != m_SelWidth || m_CurHeight != m_SelHeight || m_CurColor32 != m_SelColor32;
-    PrefOption row = BlankOption();
-    for (int index = 0; index < PREF_OPTION_ROWS && !found; ++index)
+    bool found = !IsSameMode(m_CurrentMode, m_SelectedMode);
+    std::vector<PrefOption> const* const options = CurrentOptions();
+    for (int index = 0; options != nullptr && index < PREF_OPTION_ROWS && !found; ++index)
     {
-        if (m_CurPage == PREF_PAGE_INTERFACE)
-            row = m_InterfaceOptions[index];
-        else if (m_CurPage == PREF_PAGE_VIDEO)
-            row = m_VideoOptions[index];
-        else if (m_CurPage == PREF_PAGE_AUDIO)
-            row = m_AudioOptions[index];
+        PrefOption const& row = (*options)[index];
         if (row.Header)
             continue;
         if (row.Slider)
         {
             if (row.ID == IDS_RESOLUTION)
                 continue;
-            unsigned const scrollValue = (unsigned)(int)m_OptScroll[index]->GetValue();
-            if ((int)m_Snapshot[index] != (int)(long long)scrollValue)
+            if ((int)m_Snapshot[index] != (int)m_OptScroll[index]->GetValue())
                 found = true;
             continue;
         }
@@ -2368,27 +2175,15 @@ void CNNPreferences::ShowRowTip(int row)
     if (m_CurPage == PREF_PAGE_KEY_MAP)
     {
         int const first = (int)m_KeyScroll->GetValue();
-        int infoIDs = 0;
-        switch (m_CurGroup)
-        {
-        case 0: infoIDs = m_KeyGroups[0][first + row].InfoIDs; break;
-        case 1: infoIDs = m_KeyGroups[1][first + row].InfoIDs; break;
-        case 2: infoIDs = m_KeyGroups[2][first + row].InfoIDs; break;
-        default: break;
-        }
+        int const infoIDs = CurrentKeyGroup()[first + row].InfoIDs;
         if (infoIDs > 0)
             ShowRowTipRecord(infoIDs);
         return;
     }
-    PrefOption entry;
-    if (m_CurPage == PREF_PAGE_INTERFACE)
-        entry = m_InterfaceOptions[row];
-    else if (m_CurPage == PREF_PAGE_VIDEO)
-        entry = m_VideoOptions[row];
-    else if (m_CurPage == PREF_PAGE_AUDIO)
-        entry = m_AudioOptions[row];
-    else
+    std::vector<PrefOption> const* const options = CurrentOptions();
+    if (options == nullptr)
         return;
+    PrefOption const& entry = (*options)[row];
     if (entry.InfoIDs <= 0 || m_KeyCapture || m_VideoConfirm)
         return;
     ShowRowTipRecord(entry.InfoIDs);
@@ -2440,14 +2235,11 @@ void CNNPreferences::ProbeModes()
 
 void CNNPreferences::RevertVideoMode(int row)
 {
-    if (m_CurWidth == m_SelWidth && m_CurHeight == m_SelHeight && m_CurColor32 == m_SelColor32)
+    if (IsSameMode(m_CurrentMode, m_SelectedMode))
         return;
     for (int mode = 0; mode < PREF_VIDEO_MODE_COUNT; ++mode)
     {
-        if (!m_ModeAvail[mode] || m_Modes[mode].Width != m_CurWidth ||
-            m_Modes[mode].Height != m_CurHeight)
-            continue;
-        if (m_CurColor32 != (m_Modes[mode].Bpp == 32))
+        if (!m_ModeAvail[mode] || !IsSameMode(m_Modes[mode], m_CurrentMode))
             continue;
         if (row >= 0)
             m_VideoModeCycle->SetScrollValue(m_CycleIndex[mode]);
@@ -2461,15 +2253,10 @@ void CNNPreferences::Revert(bool apply)
     // With apply, the controls follow.
     if (m_SeedMode)
         return;
-    PrefOption row = BlankOption();
-    for (int index = 0; index < PREF_OPTION_ROWS; ++index)
+    std::vector<PrefOption> const* const options = CurrentOptions();
+    for (int index = 0; options != nullptr && index < PREF_OPTION_ROWS; ++index)
     {
-        if (m_CurPage == PREF_PAGE_INTERFACE)
-            row = m_InterfaceOptions[index];
-        else if (m_CurPage == PREF_PAGE_VIDEO)
-            row = m_VideoOptions[index];
-        else if (m_CurPage == PREF_PAGE_AUDIO)
-            row = m_AudioOptions[index];
+        PrefOption const& row = (*options)[index];
         if (row.Header)
             continue;
         if (row.Slider)
@@ -2479,8 +2266,7 @@ void CNNPreferences::Revert(bool apply)
                 RevertVideoMode(apply ? index : NO_ROW);
                 continue;
             }
-            unsigned const scrollValue = (unsigned)(int)m_OptScroll[index]->GetValue();
-            if ((float)scrollValue == m_Snapshot[index])
+            if ((float)(int)m_OptScroll[index]->GetValue() == m_Snapshot[index])
                 continue;
             int const restored = (int)m_Snapshot[index];
             if (apply)
@@ -2496,11 +2282,7 @@ void CNNPreferences::Revert(bool apply)
         m_OptToggle[index]->SetSecondState(!state);
         SetToggleOption(row.ID, state, apply ? index : NO_ROW);
     }
-    StopUISoundSlot(UI_SOUND_VOICE_TEST);
-    StopUISoundSlot(UI_SOUND_EFFECTS_TEST);
-    StopUISoundSlot(UI_SOUND_MUSIC_TEST);
-    StopUISoundSlot(UI_SOUND_INTERFACE_TEST);
-    StopUISoundSlot(UI_SOUND_AMBIANCE_TEST);
+    StopPreviewSounds();
 }
 
 void CNNPreferences::SetOptionRowGreyed(int index, bool greyed)
@@ -2548,37 +2330,21 @@ void CNNPreferences::MoveVideoModeCycleToRow(int index)
     SetPosition3(m_VideoModeText, 0.0f, y, 0.0f);
     m_VideoModeCycle->SetScrollRange(0, m_ModeCount - 1);
 
-    // The last match wins.
-    wchar_t modeText[0x40];
-    bool found = false;
+    // The last match wins. A mode that the list does not have shows the first position.
+    int cycleValue = 0;
     for (int mode = 0; mode < PREF_VIDEO_MODE_COUNT; ++mode)
     {
-        if (!m_ModeAvail[mode])
-            continue;
-        if (g_Display.Width != m_Modes[mode].Width || g_Display.Height != m_Modes[mode].Height ||
-            g_Display.ColorBpp != m_Modes[mode].Bpp)
-            continue;
-        m_CurWidth = m_Modes[mode].Width;
-        m_CurHeight = m_Modes[mode].Height;
-        m_SelWidth = m_Modes[mode].Width;
-        m_SelHeight = m_Modes[mode].Height;
-        m_SelColor32 = m_Modes[mode].Bpp == 32;
-        swprintf(modeText, _countof(modeText), L"%d x %d", m_Modes[mode].Width, m_Modes[mode].Height);
-        m_VideoModeCycle->SetScrollValue(m_CycleIndex[mode]);
-        found = true;
+        if (m_ModeAvail[mode] && IsSameMode(m_Modes[mode], DisplayedMode()))
+            cycleValue = m_CycleIndex[mode];
     }
-    if (!found)
-    {
-        m_CurWidth = g_Display.Width;
-        m_CurHeight = g_Display.Height;
-        m_SelWidth = g_Display.Width;
-        m_SelHeight = g_Display.Height;
-        m_SelColor32 = g_Display.ColorBpp == 32;
-        swprintf(modeText, _countof(modeText), L"%d x %d", g_Display.Width, g_Display.Height);
-        m_VideoModeCycle->SetScrollValue(0);
-    }
+    m_VideoModeCycle->SetScrollValue(cycleValue);
+
+    m_SelectedMode = DisplayedMode();
+    m_CurrentMode = m_SelectedMode;
+    wchar_t modeText[0x40];
+    swprintf(modeText, _countof(modeText), L"%d x %d", m_SelectedMode.Width, m_SelectedMode.Height);
     if (m_BigVram)
-        AppendColourDepth(modeText, m_SelColor32);
+        AppendColourDepth(modeText, m_SelectedMode.Bpp);
     m_VideoModeText->SetText(modeText);
     m_VideoModeCycle->ShowAndActivate();
     m_VideoTextFrame->ShowAndActivate();
@@ -2594,7 +2360,7 @@ void CNNPreferences::ShowApplyResolutionButton(int index)
     m_SmallButtonText[index]->ShowAndActivate();
     GetIDsStringWWithRawFallback(IDS_APPLY, text, (int)_countof(text));
     m_SmallButtonText[index]->SetText(text);
-    if (m_SelWidth == m_CurWidth && m_SelHeight == m_CurHeight && m_SelColor32 == m_CurColor32)
+    if (IsSameMode(m_SelectedMode, m_CurrentMode))
     {
         m_SmallButtonText[index]->SetTextColour(g_NNPaletteGrey);
         m_SmallButton[index]->SetUseColour(true);
@@ -2663,26 +2429,12 @@ void CNNPreferences::RefreshRows(int id)
         m_OptText[0]->SetWidth(0.215f);
     }
 
-    PrefOption row = BlankOption();
+    std::vector<PrefOption> const* const options = CurrentOptions();
     for (int index = 0; index < PREF_OPTION_ROWS; ++index)
     {
-        bool disabled = false;
         if (!m_SeedMode)
             m_OptToggle[index]->Clickable = true;
-        row.ID = OPTION_FIELD_UNSET;
-        row.Slider = false;
-        row.DisabledInGame = false;
-        row.Header = false;
-        if (m_CurPage == PREF_PAGE_INTERFACE || m_CurPage == PREF_PAGE_VIDEO || m_CurPage == PREF_PAGE_AUDIO)
-        {
-            if (m_CurPage == PREF_PAGE_INTERFACE)
-                row = m_InterfaceOptions[index];
-            else if (m_CurPage == PREF_PAGE_VIDEO)
-                row = m_VideoOptions[index];
-            else
-                row = m_AudioOptions[index];
-            disabled = IsOptionUnavailable(row.ID);
-        }
+        PrefOption const row = options != nullptr ? (*options)[index] : BlankOption();
         int const rowID = row.ID;
         if (id != REFRESH_ALL_ROWS && id != rowID)
             continue;
@@ -2712,7 +2464,7 @@ void CNNPreferences::RefreshRows(int id)
             m_OptTitleText[index]->ShowAndActivate();
             continue;
         }
-        if (disabled)
+        if (IsOptionUnavailable(rowID))
             continue;
 
         SetOptionRowGreyed(index, row.DisabledInGame && m_InGame);
@@ -3206,12 +2958,8 @@ bool CNNPreferences::Create(CWin3D* newParent, void* data)
     }
 
     // A device with little video memory shows 16-bit colour, even in a 32-bit mode.
-    m_SelWidth = 0;
-    m_SelHeight = 0;
-    m_CurWidth = 0;
-    m_CurHeight = 0;
-    m_CurColor32 = g_Display.ColorBpp == 32 && m_BigVram;
-    m_SelColor32 = m_CurColor32;
+    m_CurrentMode = {0, 0, m_BigVram ? DisplayedMode().Bpp : 16};
+    m_SelectedMode = m_CurrentMode;
 
     Vector titlePosition = {-0.09f, 0.0f, 0.0f};
     if (m_InGame)
@@ -3239,8 +2987,8 @@ bool CNNPreferences::Create(CWin3D* newParent, void* data)
     CreateOptionButtons();
     CreateResolutionControl();
     ClearDirty();
-    LeaveAudioPage();
-    LeaveVideoPage();
+    LeaveOptionPage(PREF_PAGE_AUDIO);
+    LeaveOptionPage(PREF_PAGE_VIDEO);
     CreateKeyMapControls();
 
     RenderDisplayList credits;
@@ -3263,9 +3011,9 @@ bool CNNPreferences::Create(CWin3D* newParent, void* data)
     CreateConfirmationDialog();
     SetRowsHidden(false);
     SetRowsHidden(true);
-    LeaveInterfacePage();
+    LeaveOptionPage(PREF_PAGE_INTERFACE);
     if (m_InGame)
-        EnterInterfacePage();
+        StartPageChange(PREF_PAGE_INTERFACE);
 
     SetOffset(0.0f, 0.0f, -1.0f);
     SetPosition(&Placement.translation);

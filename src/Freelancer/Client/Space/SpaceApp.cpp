@@ -111,14 +111,16 @@ namespace
         return base != nullptr ? ObjectCast<CEqObj>(base->Cobject(), objectClass) : nullptr;
     }
 
-    // Retail: 0x00543f00
-    bool GetDockCameraCsys(IObjRW const* port, int portIndex, Transform* csys)
-    {
-        char name[0x40];
-        sprintf_s(name, "%s%c", "HPDockCam", portIndex + 'A');
-        return port->GetHardpoint(name, &csys->translation, &csys->rotation) == 0;
-    }
 } // namespace
+
+// Retail: 0x00543f00
+bool GetDockCameraCsys(IObjRW const* dock, char const* hardpoint, int portIndex, Transform* csys)
+{
+    TransformSetIdentity(*csys);
+    char name[0x40];
+    sprintf_s(name, "%s%c", hardpoint, portIndex + 'A');
+    return dock->GetHardpoint(name, &csys->translation, &csys->rotation) == 0;
+}
 
 // Gives the view back to the player after a launch, and starts the docking view.
 // Retail: 0x0054b230
@@ -132,7 +134,7 @@ void CSpaceApp::UpdateSpaceDocking()
         {
             m_SpaceReady = false;
             if (!m_ScriptCameraLatch)
-                SwitchCameraMode("player", nullptr);
+                SwitchCameraMode(SPACE_CAMERA_PLAYER, nullptr);
         }
     }
     else if (!m_DockingPending)
@@ -186,16 +188,10 @@ void CSpaceApp::BeginDocking(CEqObj* eqObj, IObjRW const* port, int portIndex)
     if ((portType & (OBJ_DOCKING_RING | OBJ_STATION)) != 0)
     {
         Transform dockCsys;
-        TransformSetIdentity(dockCsys);
-        if (GetDockCameraCsys(port, portIndex, &dockCsys))
-        {
+        if (GetDockCameraCsys(port, "HPDockCam", portIndex, &dockCsys))
             SetDockingCameraTransform(&dockCsys);
-        }
     }
-    if (GetHUDStatus()->RearView)
-        HUDPostCommand(USER_REARVIEW_CAMERA_MODE_OFF, false);
-    if (GetHUDStatus()->TurretView)
-        HUDPostCommand(USER_AUTO_TURRET, false);
+    CloseRearAndTurretViews();
     if (!IsLetterboxVisible())
     {
         SetLetterboxTarget(LETTERBOX_AMOUNT_FULL, LETTERBOX_SLIDE_SPEED);
@@ -269,11 +265,11 @@ void CSpaceApp::RestoreViewAfterRear()
         if (status->TurretView)
         {
             if (m_CameraReady)
-                SwitchCameraMode("turret", nullptr);
+                SwitchCameraMode(SPACE_CAMERA_TURRET, nullptr);
         }
         else if (m_CameraReady)
         {
-            SwitchCameraMode("player", nullptr);
+            SwitchCameraMode(SPACE_CAMERA_PLAYER, nullptr);
         }
     }
     GetHUDStatus()->UpdateSpecialModeCaptions();
@@ -295,7 +291,7 @@ bool CSpaceApp::OnEvent(unsigned msgID)
         {
             m_PlayerPreference = SPACE_CAMERA_THIRD_PERSON;
             if (m_CameraReady)
-                SwitchCameraMode("third_person", nullptr);
+                SwitchCameraMode(SPACE_CAMERA_THIRD_PERSON, nullptr);
             SetGameSessionFlags(SESSION_FIRST_PERSON, false);
             return true;
         }
@@ -303,7 +299,7 @@ bool CSpaceApp::OnEvent(unsigned msgID)
         {
             m_PlayerPreference = SPACE_CAMERA_FIRST_PERSON;
             if (m_CameraReady)
-                SwitchCameraMode("first_person", nullptr);
+                SwitchCameraMode(SPACE_CAMERA_FIRST_PERSON, nullptr);
             SetGameSessionFlags(SESSION_FIRST_PERSON, true);
             return true;
         }
@@ -323,7 +319,7 @@ bool CSpaceApp::OnEvent(unsigned msgID)
             if (s_TurretViewSuspendsAutoLevel)
                 SetPlayerAutoLevel(false);
             if (m_CameraReady)
-                SwitchCameraMode("turret", nullptr);
+                SwitchCameraMode(SPACE_CAMERA_TURRET, nullptr);
         }
         else
         {
@@ -331,7 +327,7 @@ bool CSpaceApp::OnEvent(unsigned msgID)
                 SetPlayerAutoLevel(PlayerStart::g_AutoLevel);
             HUDPostCommand(USER_LOOK_ROTATE_CAMERA_RESET, false);
             if (m_CameraReady)
-                SwitchCameraMode("player", nullptr);
+                SwitchCameraMode(SPACE_CAMERA_PLAYER, nullptr);
         }
         GetHUDStatus()->UpdateSpecialModeCaptions();
         return true;
@@ -345,7 +341,7 @@ bool CSpaceApp::OnEvent(unsigned msgID)
         if (GetHUDStatus()->RearView)
         {
             if (m_CameraReady)
-                SwitchCameraMode("rearview", nullptr);
+                SwitchCameraMode(SPACE_CAMERA_REARVIEW, nullptr);
             GetHUDStatus()->UpdateSpecialModeCaptions();
             return true;
         }
@@ -456,10 +452,7 @@ void CSpaceApp::ArmDeathCamera()
         result.Count = 0;
         if (SpatialFill(bucket, &query, &result) != 0)
         {
-            if (GetHUDStatus()->RearView)
-                HUDPostCommand(USER_REARVIEW_CAMERA_MODE_OFF, false);
-            if (GetHUDStatus()->TurretView)
-                HUDPostCommand(USER_AUTO_TURRET, false);
+            CloseRearAndTurretViews();
             death->MaxDriftSpeed = DEATH_CROWDED_MAX_DRIFT_SPEED;
             crowded = true;
         }
@@ -474,14 +467,11 @@ void CSpaceApp::ArmDeathCamera()
 
     death->DriftDamping = 0.5f;
     if (g_SpaceApp.m_ActiveCamera == &g_SpaceApp.m_FirstPerson)
-        SwitchCameraMode("third_person", GetPlayerObjRW());
+        SwitchCameraMode(SPACE_CAMERA_THIRD_PERSON, GetPlayerObjRW());
 
     CSpaceCamera* const listener = static_cast<CSpaceCamera*>(GetClientSoundListenerObject());
     const Transform listenerXform = AsCamera(listener)->GetTransform();
-    CSpaceCamera* const deathBase = death;
-    deathBase->MarkViewDirty();
-    deathBase->WorldXform.rotation = listenerXform.rotation;
-    deathBase->WorldXform.translation = listenerXform.translation;
+    death->SetView(listenerXform);
     death->ShakeOrientation = listenerXform.rotation;
     death->DriftPosition = listenerXform.translation;
     death->RestartShake();
@@ -491,20 +481,17 @@ void CSpaceApp::ArmDeathCamera()
     if (eqObj != nullptr && !eqObj->IsControlExcluded(CONTROL_EXCLUSION_FLIGHT))
         eqObj->SetControlExclusion(CONTROL_EXCLUSION_FLIGHT);
 
-    SwitchCameraMode("death", GetPlayerObjRW());
+    SwitchCameraMode(SPACE_CAMERA_DEATH, GetPlayerObjRW());
 }
 
 // Retail: 0x0054bb50
 void CSpaceApp::SetStaticCameraTransform(const Transform* csys)
 {
     // Stored also without a running space client.
-    CSpaceCamera* const staticObject = &g_SpaceApp.m_Static;
-    staticObject->MarkViewDirty();
-    staticObject->WorldXform.rotation = csys->rotation;
-    staticObject->WorldXform.translation = csys->translation;
+    g_SpaceApp.m_Static.SetView(*csys);
 
     if (g_SpaceApp.m_CameraReady)
-        SwitchCameraMode("static", nullptr);
+        SwitchCameraMode(SPACE_CAMERA_STATIC, nullptr);
 }
 
 // Retail: 0x00548ef0
@@ -773,7 +760,7 @@ bool CSpaceApp::Init(int)
         m_PlayerPreference = SPACE_CAMERA_FIRST_PERSON;
 
     if (m_ActiveCamera == nullptr)
-        SwitchCameraMode("player", nullptr);
+        SwitchCameraMode(SPACE_CAMERA_PLAYER, nullptr);
 
     WaitForServerResponse(GetPlayerLaunchAcknowledgedByte(), 5.0f, 60.0f);
     if (!*GetPlayerLaunchAcknowledgedByte())
@@ -853,7 +840,7 @@ void CSpaceApp::HandleFinishedCamera()
     IObjRW* const player = GetPlayerObjRW();
     if (player != nullptr)
     {
-        SwitchCameraMode("player", player);
+        SwitchCameraMode(SPACE_CAMERA_PLAYER, player);
         m_ScriptCameraLatch = false;
     }
     else if (!m_PlayerLostHandled)

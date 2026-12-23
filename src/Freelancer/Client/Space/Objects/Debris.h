@@ -53,7 +53,7 @@ public:
     bool Find(unsigned const& id) override;
     // At the end of the lifetime the debris explodes or vanishes.
     void Update(float dt) override;
-    unsigned* PickLOD(unsigned* outLOD, CSpaceCamera* camera, unsigned const* cachedLOD) override;
+    LodResult PickLOD(CSpaceCamera* camera, LodResult cached) override;
     void Explode(Vector const* pos) override;
 
     void Init(DebrisArch const* arch);

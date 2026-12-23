@@ -56,8 +56,8 @@ struct SpaceObjPlacement
     Matrix Orientation;
     Vector Position;
 
-    void SetAt(Vector const* atPosition);
-    Vector TransformPoint(Vector const* point) const;
+    void SetAt(Vector const& atPosition);
+    Vector TransformPoint(Vector const& point) const;
 };
 
 class CContentSpaceObj

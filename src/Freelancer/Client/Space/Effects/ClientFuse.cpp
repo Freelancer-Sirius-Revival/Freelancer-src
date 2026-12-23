@@ -621,8 +621,7 @@ void CClientImpulseAction::PushNearbyDebris() const
     if (!(m_Radius > IMPULSE_MINIMUM && m_Force > IMPULSE_MINIMUM))
         return;
 
-    ClientGameobjKind kind = ClientGameobjKind::DEBRIS;
-    CClientGameobj* go = ClientObjDB_GetKindHead(&kind);
+    CClientGameobj* go = ClientObjDB_GetKindHead(ClientGameobjKind::DEBRIS);
     while (go != nullptr)
     {
         CObject* const obj = GetEffectObject(go);

@@ -19,10 +19,6 @@ class CNNButtonControl;
 // The entry for the credits of a trade list.
 constexpr unsigned CREDITS_ARCH_ID = 0;
 
-constexpr unsigned TRADE_ROW_DRAW_LAYER = 0;
-constexpr unsigned TRADE_HOVERED_ROW_DRAW_LAYER = 1;
-constexpr unsigned TRADE_SELECTED_ROW_DRAW_LAYER = 2;
-
 // The selection mark of an entry is kept in EquipDesc::Cached.
 inline bool HasTradeMark(EquipDesc const* item) { return item->Cached != 0; }
 inline void SetTradeMark(EquipDesc* item, bool marked) { item->Cached = marked; }
@@ -51,6 +47,8 @@ public:
     // The info card button stays hidden.
     void Show();
     void SetHighlight(bool on);
+    // The row moves to the draw layer of its state: selected, hovered or neither.
+    void UpdateDrawLayer();
     // newItem must stay valid while the row shows it.
     void SetItem(EquipDesc* newItem);
 
@@ -87,6 +85,10 @@ public:
 
     // With count 0 the entry of the credits is removed. Returns count.
     int SetMoney(int count);
+    // The new entry has no selection mark.
+    void AddItem(EquipDesc const& item);
+    // Returns what is left of the entry, null when it is gone.
+    EquipDesc* RemoveItem(unsigned short id, int count);
     // Fills the list with the player's credits and cargo.
     void Rebuild();
     void Refresh();
@@ -107,6 +109,8 @@ public:
     double CargoVolume;           // of all entries
 
 private:
+    void UpdateScrollRange();
+
     CTradeEquipList(CTradeEquipList const&) = delete;
     CTradeEquipList& operator=(CTradeEquipList const&) = delete;
 };

@@ -45,6 +45,14 @@ struct CSpaceCamera : ICamera
     void GetVelocity(Vector* out3) override;
     bool SetProperty(char const* key, char const* value) override;
 
+    // Places the camera. The next use computes ViewXform again.
+    void SetView(Matrix const& rotation, Vector const& position)
+    {
+        WorldXform.rotation = rotation;
+        WorldXform.translation = position;
+        ViewDirty = true;
+    }
+    void SetView(Transform const& view) { SetView(view.rotation, view.translation); }
     void MarkViewDirty() { ViewDirty = true; }
     // Shifts the view sideways in proportion to the depth: x' = x - shear * z.
     void ShearView(float shear);
@@ -109,6 +117,7 @@ double SpaceCameraHorPlusScale(const CSpaceCamera* cam);
 // The cameras of CSpaceApp.
 enum SpaceCameraMode
 {
+    SPACE_CAMERA_PLAYER = -2,  // only for a switch: first or third person, as the player has chosen
     SPACE_CAMERA_NONE = -1,
     SPACE_CAMERA_FIRST_PERSON = 0,
     SPACE_CAMERA_THIRD_PERSON = 1,

@@ -57,6 +57,7 @@
 #include "X86Math/X86Math.h"
 #include "Resources/StringIDs.h"
 
+#include <algorithm>
 #include <math.h>
 #include <cstdio>
 #include <cstring>
@@ -453,8 +454,7 @@ bool CHUD_Status::Create(CWin3D* newParent, void* data)
 // Retail: 0x004dd730
 int CHUD_Status::FindHardpointRow(char const* hardpoint)
 {
-    // The cache first, matched case-sensitively. strlen runs on every entry, so a null name
-    // with a non-empty cache faults here.
+    // The cache first, matched case-sensitively.
     for (HUDStatusHPRow const& cached : m_HPRowCache)
     {
         if (cached.Hardpoint.compare(0, cached.Hardpoint.size(), hardpoint, std::strlen(hardpoint)) == 0)
@@ -463,10 +463,6 @@ int CHUD_Status::FindHardpointRow(char const* hardpoint)
         }
     }
 
-    if (hardpoint == nullptr)
-    {
-        return 0;
-    }
     unsigned const shipID = GetPlayerShipArchetypeID();
     if (shipID == 0)
     {
@@ -524,8 +520,6 @@ int CHUD_Status::FindHardpointRow(char const* hardpoint)
 // Retail: 0x004dd9e0
 void CHUD_Status::RebuildWeaponList()
 {
-    m_Weapons.erase(m_Weapons.begin(), m_Weapons.end());
-
     std::vector<HUDStatusWeapon> found;
     IObjRW* const player = GetPlayerObjRW();
     if (player != nullptr)
@@ -541,8 +535,8 @@ void CHUD_Status::RebuildWeaponList()
             {
                 Archetype::CEquipmentArchetype* const arch = launcher->GetArch();
                 EquipDesc desc;
-                char const* hardpointName = nullptr;
-                if (launcher->GetEquipDesc(desc))
+                char const* hardpointName = "";
+                if (launcher->GetEquipDesc(desc) && desc.Hardpoint.Value != nullptr)
                 {
                     hardpointName = desc.Hardpoint.Value;
                 }
@@ -559,59 +553,15 @@ void CHUD_Status::RebuildWeaponList()
         }
     }
 
-    int const count = (int)found.size();
-    std::vector<int> order;
-    for (int index = 0; index < count; ++index)
-    {
-        order.insert(order.end(), index);
-    }
-
-    // Highest first.
-    int const last = count - 1;
-    bool sorted = true;
-    do
-    {
-        sorted = true;
-        if (last <= 0)
-        {
-            break;
-        }
-        for (int index = 0; index < last; ++index)
-        {
-            HUDStatusWeapon const& first = found[order[index]];
-            HUDStatusWeapon const& second = found[order[index + 1]];
-            bool swapFlag = false;
-            if (first.SortKey < second.SortKey)
-            {
-                swapFlag = true;
-            }
-            else if (first.SortKey == second.SortKey &&
-                     _stricmp(first.Hardpoint.c_str(), second.Hardpoint.c_str()) < 0)
-            {
-                swapFlag = true;
-            }
-            if (!swapFlag)
-                continue;
-
-            int const swap = order[index];
-            order[index] = order[index + 1];
-            order[index + 1] = swap;
-            sorted = false;
-        }
-    } while (!sorted);
-
-    for (int index = last; index >= 0; --index)
-    {
-        HUDStatusWeapon const& source = found[order[index]];
-        HUDStatusWeapon copy;
-        copy.SubID = source.SubID;
-        copy.AmmoCount = source.AmmoCount;
-        copy.IDsName = source.IDsName;
-        copy.Active = source.Active;
-        copy.Hardpoint = source.Hardpoint.c_str();
-        copy.SortKey = source.SortKey;
-        m_Weapons.push_back(copy);
-    }
+    // In the order of the hardpoint rows.
+    std::stable_sort(found.begin(), found.end(),
+                     [](HUDStatusWeapon const& left, HUDStatusWeapon const& right)
+                     {
+                         if (left.SortKey != right.SortKey)
+                             return left.SortKey < right.SortKey;
+                         return _stricmp(left.Hardpoint.c_str(), right.Hardpoint.c_str()) < 0;
+                     });
+    m_Weapons.swap(found);
 }
 
 // In every frame; the texts change only at the refresh interval.
@@ -1370,8 +1320,7 @@ bool CHUD_Status::IsLootInReach()
         return false;
     }
 
-    ClientGameobjKind kind = ClientGameobjKind::LOOT;
-    CClientGameobj* loot = ClientObjDB_GetKindHead(&kind);
+    CClientGameobj* loot = ClientObjDB_GetKindHead(ClientGameobjKind::LOOT);
     while (loot != nullptr)
     {
         Vector const offset = static_cast<IObjRW*>(loot)->GetPosition() - player->GetPosition();
@@ -1656,8 +1605,7 @@ void CHUD_Status::FireSeekerGuns(SeekerKind kind)
     {
         return;
     }
-    Vector aim;
-    g_HUDTargetableObjects->GetAimPoint(&aim);
+    Vector const aim = g_HUDTargetableObjects->GetAimPoint();
     static_cast<IObjAffect*>(player)->FireWeapons(ids, (unsigned)count, &aim,
                                               (int)GetPlayerConnectionID());
 }
@@ -1671,8 +1619,7 @@ void CHUD_Status::FireWeaponGroup(int group)
     {
         return;
     }
-    Vector aim;
-    g_HUDTargetableObjects->GetAimPoint(&aim);
+    Vector const aim = g_HUDTargetableObjects->GetAimPoint();
     RememberWeaponGroup(group);
     if (group == m_ActiveWeaponGroup)
     {
@@ -1689,7 +1636,34 @@ void CHUD_Status::FireWeaponGroup(int group)
     }
 }
 
-// Loot without volume comes first, then nanobots and batteries, then the highest price.
+// Helpers local to this file.
+namespace
+{
+    struct ValuedLoot
+    {
+        IObjRW* Object;
+        float Value;
+    };
+
+    // Loot without volume has the highest value, then nanobots and batteries, then the price
+    // counts.
+    float TractorValueOf(CObject const* object)
+    {
+        if (object == nullptr || !IsObjectClass(object, CObject::CLASS_LOOT))
+            return 0.0f;
+        Archetype::CEquipmentArchetype const* const contents =
+            static_cast<CLoot const*>(object)->ContentsArch();
+        if (contents->Volume == 0.0f)
+            return ZERO_VOLUME_LOOT_VALUE;
+        unsigned const contentsID = contents->GetID();
+        if (contentsID == g_NanobotArchID || contentsID == g_ShieldBatteryArchID)
+            return REPAIR_LOOT_VALUE;
+        CGoodInfo const* const good = GoodList::FindByID(Arch2Good(contentsID));
+        return good != nullptr ? good->Price : 0.0f;
+    }
+} // namespace
+
+// The most valuable loot first.
 // Retail: 0x004de4c0
 void CHUD_Status::TractorInAllLoot()
 {
@@ -1699,75 +1673,21 @@ void CHUD_Status::TractorInAllLoot()
         return;
     }
 
-    std::vector<IObjRW*> loot;
-    ClientGameobjKind kind = ClientGameobjKind::LOOT;
-    CClientGameobj* item = ClientObjDB_GetKindHead(&kind);
-    while (item != nullptr)
+    // Of the same value, the first in the list of the loot stays first.
+    std::vector<ValuedLoot> found;
+    for (CClientGameobj* item = ClientObjDB_GetKindHead(ClientGameobjKind::LOOT); item != nullptr;
+         item = item->GetListNext())
     {
         Vector const offset = static_cast<IObjRW*>(item)->GetPosition() - player->GetPosition();
         if (LengthSquaredX87(offset) < s_TractorAllRangeSquared)
-        {
-            loot.insert(loot.end(), static_cast<IObjRW*>(item));
-        }
-        item = item->GetListNext();
+            found.push_back({item, TractorValueOf(item->Cobject())});
     }
+    std::stable_sort(found.begin(), found.end(),
+                     [](ValuedLoot const& left, ValuedLoot const& right) { return left.Value > right.Value; });
 
-    int const count = (int)loot.size();
-    unsigned const nanobotArchID = g_NanobotArchID;
-    unsigned const batteryArchID = g_ShieldBatteryArchID;
-    std::vector<float> values;
-    for (int index = 0; index < count; ++index)
-    {
-        float value = 0.0f;
-        CObject const* const object = loot[index]->Cobject();
-        if (object != nullptr && IsObjectClass(object, CObject::CLASS_LOOT))
-        {
-            Archetype::CEquipmentArchetype const* const contents =
-                static_cast<CLoot const*>(object)->ContentsArch();
-            unsigned const contentsID = contents->GetID();
-            if (contents->Volume == 0.0f)
-            {
-                value = ZERO_VOLUME_LOOT_VALUE;
-            }
-            else if (contentsID == nanobotArchID || contentsID == batteryArchID)
-            {
-                value = REPAIR_LOOT_VALUE;
-            }
-            else
-            {
-                CGoodInfo const* const good = GoodList::FindByID(Arch2Good(contentsID));
-                if (good != nullptr)
-                {
-                    value = good->Price;
-                }
-            }
-        }
-        values.push_back(value);
-    }
-
-    int const last = count - 1;
-    bool sorted = true;
-    do
-    {
-        sorted = true;
-        if (last <= 0)
-        {
-            break;
-        }
-        for (int index = 0; index < last; ++index)
-        {
-            if (!(values[index] < values[index + 1]))
-                continue;
-
-            float const higher = values[index + 1];
-            values[index + 1] = values[index];
-            values[index] = higher;
-            IObjRW* const swapped = loot[index];
-            loot[index] = loot[index + 1];
-            loot[index + 1] = swapped;
-            sorted = false;
-        }
-    } while (!sorted);
+    std::vector<IObjRW*> loot;
+    for (ValuedLoot const& entry : found)
+        loot.push_back(entry.Object);
 
     CClientGameobj* const playerObject =
         static_cast<CClientGameobj*>(static_cast<IObjInspectImpl*>(player));
@@ -1929,8 +1849,7 @@ bool CHUD_Status::OnEvent(unsigned msgID)
             return true;
         }
         unsigned short subID = m_Weapons[row].SubID;
-        Vector aim;
-        g_HUDTargetableObjects->GetAimPoint(&aim);
+        Vector const aim = g_HUDTargetableObjects->GetAimPoint();
         static_cast<IObjAffect*>(shooter)->FireWeapons(&subID, 1, &aim,
                                                    (int)GetPlayerConnectionID());
         return true;

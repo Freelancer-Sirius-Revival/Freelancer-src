@@ -167,16 +167,7 @@ void CWinButton::Update()
     Placement.translation = live.translation;
     HolderSetMatrixAndUpdate(&m_MeshHolder, &Placement);
 
-    CWin3D* child = m_ChildHead;
-    while (child != nullptr)
-    {
-        CWin3D* const nextChild = child->GetNextSibling();
-        if (child->HasFlag(WIN3D_ACTIVE))
-            child->Update();
-        else
-            child->UpdateInactive();
-        child = nextChild;
-    }
+    CWin3D::Update();
 }
 
 // The game options hide the button with its children, the visible flag hides only the button.

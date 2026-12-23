@@ -50,7 +50,7 @@ private:
     Vector m_BasePosition;
     bool m_CloseRequested;
     // The materials of the screen that shows the picture.
-    int m_MaterialGroup;
+    int m_MaterialGroup = -1; // -1 without the video screen
     std::string m_VideoTexture;             // the texture in m_VideoMaterial
     SwappedMaterial m_VideoMaterial;        // the screen that shows the picture of the offer
     int m_ScrollOffset;                     // the offer in the first row

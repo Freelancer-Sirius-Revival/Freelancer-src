@@ -326,12 +326,6 @@ namespace
     }
 } // namespace
 
-CObject* CObjectOfObjRW(IObjRW* objRW)
-{
-    CBase const* const base = static_cast<IObjInspectImpl*>(objRW);
-    return base != nullptr ? base->Cobject() : nullptr;
-}
-
 CClientGameobj* ParentSolarObject(CSolar const* solar)
 {
     IDString const& parent = solar->GetParentNickname();
@@ -626,10 +620,9 @@ bool CHUDTargetableObjects::OnEvent(unsigned msgID)
 }
 
 // Retail: 0x004f1da0
-Vector* CHUDTargetableObjects::GetAimPoint(Vector* out) const
+Vector CHUDTargetableObjects::GetAimPoint() const
 {
-    *out = m_AimPoint;
-    return out;
+    return m_AimPoint;
 }
 
 void CHUDTargetableObjects::HideAlerts()
@@ -970,13 +963,6 @@ void CHUDTargetableObjects::PickRayContact(IObjRW* player)
     }
 }
 
-// The object of the arrow at the border of the screen that is under the mouse. PickUnderCursor
-// takes it first. 0 for none.
-unsigned g_HUDPickOverrideID = 0;
-
-// The waypoint whose arrow is under the mouse. PickUnderCursor uses it. Null for none.
-HUDContactRecord const* g_HUDHoverRecord = nullptr;
-
 // Helpers local to this file.
 namespace
 {
@@ -1038,7 +1024,7 @@ void CHUDTargetableObjects::Render(CSpaceCamera* /*camera*/, float /*deltaSecond
     }
 
     // The ray leaves out the player's ship and cloaked ships.
-    g_HUDHoverRecord = nullptr;
+    m_HoveredArrow = HoveredArrow::NONE;
     IObjRW* const player = GetPlayerObjRW();
     CObject* const ignoreObject = ObjectCast<CObject>(CObjectOfObjRW(player), CObject::CLASS_OBJECT);
     int cursorX = 0;
@@ -1397,9 +1383,7 @@ void CHUDTargetableObjects::DrawContactMarkers()
         bool hostile = false;
         if (static_cast<CClientGameobj*>(player)->GetManagerKind() == ClientGameobjKind::SHIP)
         {
-            ColorRGBA8 reputation = {0, 0, 0, 0};
-            HUDReputationColor(&reputation, player, contact);
-            color = reputation;
+            color = HUDReputationColor(player, contact);
             if (GetAttitudeClass(player, contact) == ATTITUDE_HOSTILE)
                 hostile = true;
         }
@@ -1557,7 +1541,6 @@ void CHUDTargetableObjects::DrawPlayerNameLabel(CShip const* ship, Vector const&
 void CHUDTargetableObjects::DrawTargetReticle()
 {
     m_ReticleRangeText->Show();
-    g_HUDPickOverrideID = 0;
     Win3DApplyCamera(AsCamera(Win3DGetCamera()));
     bool targetIsBestPath = false;
     bool targetSeen = false;
@@ -1736,10 +1719,8 @@ void CHUDTargetableObjects::DrawWaypointArrow(HUDContactRecord const* record)
         NNMontageDrawTileAt(m_WaypointArrow, &arrowPos, g_NNPaletteViolet, WAYPOINT_ARROW_TILE_SIZE, MONTAGE_MIRROR_NONE, 0.0f);
     }
 
-    if (!IsCursorOverEdgeArrow(arrowPos, WAYPOINT_ARROW_PICK_SCALE))
-        return;
-    g_HUDHoverRecord = record;
-    g_HUDPickOverrideID = 0;
+    if (IsCursorOverEdgeArrow(arrowPos, WAYPOINT_ARROW_PICK_SCALE))
+        m_HoveredArrow = record->AtWaypoint ? HoveredArrow::WAYPOINT : HoveredArrow::BEST_PATH;
 }
 
 // Helpers local to this file.
@@ -1873,8 +1854,7 @@ void CHUDTargetableObjects::DrawOnScreenTarget(IObjRW* object, HUDContactRecord 
     }
     else
     {
-        ColorRGBA8 marker = {0, 0, 0, 0};
-        color = *HUDTargetMarkerColor(&marker, object);
+        color = HUDTargetMarkerColor(object);
     }
     if (watched)
         color = g_NNPaletteAmber;
@@ -2186,37 +2166,22 @@ void CHUDTargetableObjects::AddLeadMarker(IObjRW* object, IObjRW* player)
 }
 
 // Retail: 0x004eeea0
-ColorRGBA8* HUDTargetMarkerColor(ColorRGBA8* outColour, IObjRW* object)
+ColorRGBA8 HUDTargetMarkerColor(IObjRW* object)
 {
-    ColorRGBA8 color = g_NNPaletteCyan;
     unsigned type = 0;
-    if (object->GetType(type) == 0)
-    {
-        if ((type & OBJ_WAYPOINT) != 0)
-        {
-            color = g_NNPaletteViolet;
-        }
-        else if ((type & OBJ_LOOT) != 0)
-        {
-            color = {0xff, 0xff, 0xff, 0xff};
-        }
-        else if ((type & (OBJ_GUIDED | OBJ_MINE)) != 0)
-        {
-            color = g_NNPaletteRed;
-        }
-        else
-        {
-            IObjRW* const player = GetPlayerObjRW();
-            if (player != nullptr && static_cast<CClientGameobj*>(player)->GetManagerKind() == ClientGameobjKind::SHIP)
-            {
-                ColorRGBA8 reputation = {0, 0, 0, 0};
-                HUDReputationColor(&reputation, player, object);
-                color = reputation;
-            }
-        }
-    }
-    *outColour = color;
-    return outColour;
+    if (object->GetType(type) != 0)
+        return g_NNPaletteCyan;
+    if ((type & OBJ_WAYPOINT) != 0)
+        return g_NNPaletteViolet;
+    if ((type & OBJ_LOOT) != 0)
+        return {0xff, 0xff, 0xff, 0xff};
+    if ((type & (OBJ_GUIDED | OBJ_MINE)) != 0)
+        return g_NNPaletteRed;
+
+    IObjRW* const player = GetPlayerObjRW();
+    if (player != nullptr && static_cast<CClientGameobj*>(player)->GetManagerKind() == ClientGameobjKind::SHIP)
+        return HUDReputationColor(player, object);
+    return g_NNPaletteCyan;
 }
 
 // Also true when the waypoint lies at the same position as the object.

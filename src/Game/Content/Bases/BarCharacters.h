@@ -172,7 +172,7 @@ struct BaseRoomState
     bool HasCharacter(unsigned int playerID, int placement) const;
     void AddLock(unsigned int playerID, int placement);
     // The character of playerID with this role (case-insensitive).
-    bool FindCharacter(FixedString<32> const* role, unsigned int playerID,
+    bool FindCharacter(FixedString<32> const& role, unsigned int playerID,
                        BarCharacterList::iterator* outCharacter);
     int CountCharacters(unsigned int playerID) const;
 };

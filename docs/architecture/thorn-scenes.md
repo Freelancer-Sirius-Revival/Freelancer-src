@@ -104,7 +104,7 @@ Each frame, [[CScriptCamera::Update]] advances the scene by the frame time trunc
 
 :::excerpt CScriptCamera::Update
 from: const int deltaMs
-to: base->MarkViewDirty\(\);
+to: SetView\(
 caption: Update ticks the scene in whole milliseconds and transforms the camera pose by the starting transform.
 :::
 

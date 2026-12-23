@@ -347,7 +347,7 @@ void CHUD_Waypoint::SetWaypoint(Vector const* pos, bool newUser, int newIndex, i
     arch->Companion->Load(0);
 
     CSolar::CreateParms parms;
-    parms.SetDefaults();
+    parms.SetEqObjDefaults();
     parms.NicknameSrc.Clear();
     parms.VisitValue = 0;
     parms.ParentNicknameID = 0;
@@ -481,28 +481,6 @@ IObjRW* CHUD_Waypoint::GetObjectAt(int objectIndex)
     if (objectIndex != 0)
         return nullptr;
     return s_HUDWaypoint->GetWaypointObject();
-}
-
-// AccessoryCount 0 leaves the ids of the accessories undefined.
-// Retail: 0x004f4930
-void CEqObj::CreateParms::SetDefaults()
-{
-    HitPts = HIT_PTS_USE_MAX;
-    ID = 0;
-    ObjDB = nullptr;
-    OwnerPlayer = 0;
-    Pos = {0.0f, 0.0f, 0.0f};
-    Velocity = {0.0f, 0.0f, 0.0f};
-    AngularVelocity = {0.0f, 0.0f, 0.0f};
-    Win3DIdentityRotation3X3(&Orient);
-    DockingBaseID = 0;
-    VibeID = 0xffffffff;
-    SpaceCostume.PartIDs[COSTUME_HEAD] = 0;
-    SpaceCostume.PartIDs[COSTUME_BODY] = 0;
-    SpaceCostume.PartIDs[COSTUME_LEFT_HAND] = 0;
-    SpaceCostume.PartIDs[COSTUME_RIGHT_HAND] = 0;
-    SpaceCostume.AccessoryCount = 0;
-    VoiceID = 0;
 }
 
 // Targets the object of the point, or marks its position when it has none.

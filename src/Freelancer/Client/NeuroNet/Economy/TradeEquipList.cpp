@@ -27,6 +27,9 @@ int g_TradeWidgetNameCounter = 0;
 namespace
 {
     constexpr int INFO_CARD_HIT_PRIORITY = 1000;
+    constexpr unsigned TRADE_ROW_DRAW_LAYER = 0;
+    constexpr unsigned TRADE_HOVERED_ROW_DRAW_LAYER = 1;
+    constexpr unsigned TRADE_SELECTED_ROW_DRAW_LAYER = 2;
     // A list with this number of rows has another scroll bar.
     constexpr int TRANSFER_LIST_ROWS = 4;
 } // namespace
@@ -277,6 +280,22 @@ void CTradeEquipListLine::SetHighlight(bool on)
     InfoFrame->PulseWhileHovered = on;
 }
 
+void CTradeEquipListLine::UpdateDrawLayer()
+{
+    unsigned layer = TRADE_ROW_DRAW_LAYER;
+    if (IconFrame->Selected)
+        layer = TRADE_SELECTED_ROW_DRAW_LAYER;
+    else if (IconFrame->Hovered)
+        layer = TRADE_HOVERED_ROW_DRAW_LAYER;
+    IconFrame->DrawLayer = layer;
+    IconMesh->DrawLayer = layer;
+    InfoFrame->DrawLayer = layer;
+    HealthBar->DrawLayer = layer;
+    ItemCount->DrawLayer = layer;
+    if (InfoCard != nullptr)
+        InfoCard->DrawLayer = layer;
+}
+
 // Retail: 0x004bef00
 void CTradeEquipListLine::SetItem(EquipDesc* newItem)
 {
@@ -314,21 +333,7 @@ void CTradeEquipListLine::SetItem(EquipDesc* newItem)
     bool const selected = HasTradeMark(newItem);
     IconFrame->Selected = selected;
     InfoFrame->Selected = selected;
-
-    unsigned layer;
-    if (selected)
-        layer = TRADE_SELECTED_ROW_DRAW_LAYER;
-    else if (IconFrame->Hovered)
-        layer = TRADE_HOVERED_ROW_DRAW_LAYER;
-    else
-        layer = TRADE_ROW_DRAW_LAYER;
-    IconFrame->DrawLayer = layer;
-    IconMesh->DrawLayer = layer;
-    InfoFrame->DrawLayer = layer;
-    HealthBar->DrawLayer = layer;
-    ItemCount->DrawLayer = layer;
-    if (InfoCard != nullptr)
-        InfoCard->DrawLayer = layer;
+    UpdateDrawLayer();
     InUse = true;
 }
 
@@ -442,6 +447,33 @@ int CTradeEquipList::SetMoney(int count)
     return count;
 }
 
+void CTradeEquipList::UpdateScrollRange()
+{
+    int range = (int)Items.Count() - VisibleRows;
+    if (range < 0)
+        range = 0;
+    ScrollBar->SetScrollRange(0, range);
+}
+
+void CTradeEquipList::AddItem(EquipDesc const& item)
+{
+    EquipDesc copy(item);
+    SetTradeMark(&copy, false);
+    Items.AddEquipmentItem(copy, ArchIsCombinable(copy.ArchID));
+    CargoVolume = Items.GetCargoSpaceOccupied();
+    UpdateScrollRange();
+    Refresh();
+}
+
+EquipDesc* CTradeEquipList::RemoveItem(unsigned short id, int count)
+{
+    Items.RemoveEquipmentItem(id, count);
+    CargoVolume = Items.GetCargoSpaceOccupied();
+    UpdateScrollRange();
+    Refresh();
+    return Items.FindEquipmentItem(id);
+}
+
 // Retail: 0x004bf720
 void CTradeEquipList::Rebuild()
 {
@@ -463,11 +495,7 @@ void CTradeEquipList::Rebuild()
     }
 
     Refresh();
-
-    int range = (int)Items.Count() - VisibleRows;
-    if (range < 0)
-        range = 0;
-    ScrollBar->SetScrollRange(0, range);
+    UpdateScrollRange();
 }
 
 // Retail: 0x004bf850

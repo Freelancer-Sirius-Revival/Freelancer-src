@@ -40,10 +40,9 @@ public:
     void Create(Archetype::CRootArchetype* arch) override = 0;
     void PostCreateInit() override;
     void Update(float dt) override;
-    unsigned* PickLOD(unsigned* outLOD, CSpaceCamera* camera, unsigned const* cachedLOD) override;
+    LodResult PickLOD(CSpaceCamera* camera, LodResult cached) override;
     void PreSubmitDraw() override;
-    unsigned* SubmitDraw(unsigned* outLOD, CSpaceCamera* camera, unsigned cachedLOD, Transform const* xform,
-                      void* extra) override;
+    LodResult SubmitDraw(CSpaceCamera* camera, LodResult cached, Transform const* xform, void* extra) override;
     void ApplyDamageList(DamageList const& damage) override;
     void OnSurfaceCollisionHit(ClientCollisionRecord const* contact, void const* subObjID,
                                CClientGameobj* other, void const* otherSubObjID) override;
@@ -82,6 +81,16 @@ public:
     int ToggleItem(unsigned short const* equipID, bool activate, int sourceClient) override;
     int UseItem(unsigned short equipID, unsigned count, int sourceClient) override;
 
+    // Null when the equipment has no effect.
+    CClientEquip* FindEquipFX(unsigned short equipID);
+
+    void ClearEquipFX();
+
+    void CreateEquipFX(unsigned short equipID);
+
+    // Makes the effects of all equipment again and lights the fuses that the damage calls for.
+    void RebuildEquipFX();
+
 private:
     CCliLauncherFX* FindLauncherFX(unsigned short equipID);
 
@@ -109,3 +118,9 @@ protected:
     static unsigned TargetObjectID(IObjRW* target);
     static void InvokeServerSetTarget(SetTargetInfo const& info);
 };
+
+// Null for an object that cannot have equipment.
+inline CClientEquippedObj* AsEquippedObj(CClientGameobj* go)
+{
+    return go->GetEqObject() != nullptr ? static_cast<CClientEquippedObj*>(go) : nullptr;
+}
