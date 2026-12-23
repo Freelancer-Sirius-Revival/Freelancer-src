@@ -14,6 +14,7 @@
 #include <cstdio>
 #include <list>
 #include <map>
+#include <set>
 #include <vector>
 
 // Stands for the default success or failure text.
@@ -49,7 +50,7 @@ struct Trigger
     bool Repeatable;
     unsigned int ID;
 
-    // InitState, repeatable).
+    // Reads the conditions, the actions and the other keys of the section.
     void Load(INIReader* reader);
 
     // Makes the trigger active again.
@@ -167,10 +168,7 @@ struct CMissionScript : CMissionObject
 
     TriggerMap const& GetTriggerMap() const { return m_TriggerMap; }
     // Does nothing when target is already queued.
-    void AddPendingActivation(unsigned int target, unsigned int source)
-    {
-        m_PendingActivations.insert(std::map<unsigned int, unsigned int>::value_type(target, source));
-    }
+    void AddPendingActivation(unsigned int target) { m_PendingActivations.insert(target); }
     void AddTimer(MissionTimer const& timer) { m_Timers.push_back(timer); }
     void SetNagClamp(bool value) { m_NagClamp = value; }
     MissionNNPath const& GetNNPath() const { return m_NNPath; }
@@ -196,8 +194,8 @@ struct CMissionScript : CMissionObject
 protected:
     TriggerMap m_TriggerMap;
     std::list<TriggerMap::iterator> m_ActiveTriggers;
-    std::map<unsigned int, unsigned int> m_PendingActivations;  // target -> source id
-    std::map<unsigned int, unsigned int> m_InitiallyActive;     // triggers with InitState ACTIVE
+    std::set<unsigned int> m_PendingActivations;
+    std::set<unsigned int> m_InitiallyActive;               // triggers with InitState ACTIVE
     std::list<MissionTimer> m_Timers;
 public:
     // The nags by id, owned.

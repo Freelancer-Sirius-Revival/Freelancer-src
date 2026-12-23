@@ -21,6 +21,7 @@
 #include "Server/SpaceObjInfo.h"
 #include "DACOM/DACOM.h"
 
+#include <algorithm>
 #include <cstdint>
 #include <cstring>
 #include <utility>
@@ -386,13 +387,7 @@ bool CMissionObject::SpawnMissionSolarRecord(MissionSolar* solar)
         pub::SpaceObj::ActivateEquipment(solar->SpaceObjID, &equipInfo);
     }
 
-    std::list<FixedString<0x30>>::iterator markIt = MarkObjNames.begin();
-    for (; markIt != MarkObjNames.end(); ++markIt)
-    {
-        if (std::strcmp(markIt->Data, solar->Nickname.Data) == 0)
-            break;
-    }
-    if (markIt != MarkObjNames.end())
+    if (std::find(MarkObjNames.begin(), MarkObjNames.end(), solar->Nickname.Data) != MarkObjNames.end())
         pub::Player::MarkObj(PlayerID, solar->SpaceObjID, MARK_OBJ_MARK);
 
     system->AddMissionObject(solar->SpaceObjID);

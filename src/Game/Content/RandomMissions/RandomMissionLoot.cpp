@@ -58,6 +58,17 @@ namespace
             candidates->push_back(candidate);
         }
     }
+
+    // Adds the factions that the values of the key name. An unknown faction is left out.
+    void ReadFactionNames(INIReader* reader, std::vector<unsigned int>* factions)
+    {
+        for (unsigned int index = 0; !reader->IsValueEmpty(index); ++index)
+        {
+            unsigned int groupID = NO_AFFILIATION;
+            if (pub::Reputation::GetReputationGroup(groupID, reader->GetValueString(index)) == 0)
+                AppendUnique(factions, groupID);
+        }
+    }
 } // namespace
 
 // Retail: 0x06f56150
@@ -78,7 +89,6 @@ void __cdecl LoadRmBonusLootSection(INIReader* reader)
     record.DifficultyMax = 0.0f;
     record.Weight = 0.0f;
     std::vector<unsigned int> factions;
-    unsigned int groupID = 0;
 
     while (reader->ReadValue())
     {
@@ -97,20 +107,9 @@ void __cdecl LoadRmBonusLootSection(INIReader* reader)
         else if (reader->IsValue("faction"))
         {
             if (_stricmp(reader->GetValueString(0), "all") == 0)
-            {
                 AppendUnique(&factions, RM_BONUS_LOOT_ALL_FACTIONS);
-            }
             else
-            {
-                unsigned int valueIndex = 0;
-                while (!reader->IsValueEmpty(valueIndex))
-                {
-                    pub::Reputation::GetReputationGroup(groupID,
-                                                        reader->GetValueString(valueIndex));
-                    AppendUnique(&factions, groupID);
-                    ++valueIndex;
-                }
-            }
+                ReadFactionNames(reader, &factions);
         }
         else if (reader->IsValue("difficulty_range"))
         {
@@ -247,20 +246,9 @@ void __cdecl LoadKillableSolars(INIReader* reader)
             }
             else if (reader->IsValue("faction"))
             {
-                if (_stricmp(reader->GetValueString(), "all") == 0)
-                {
-                    entry.AnyFaction = true;
-                }
-                else
-                {
-                    entry.AnyFaction = false;
-                    for (unsigned int index = 0; !reader->IsValueEmpty(index); ++index)
-                    {
-                        unsigned int groupID;
-                        pub::Reputation::GetReputationGroup(groupID, reader->GetValueString(index));
-                        AppendUnique(&entry.Factions, groupID);
-                    }
-                }
+                entry.AnyFaction = _stricmp(reader->GetValueString(), "all") == 0;
+                if (!entry.AnyFaction)
+                    ReadFactionNames(reader, &entry.Factions);
             }
             else if (reader->IsValue("archetype"))
             {
@@ -375,7 +363,7 @@ RmKillableSolar* __cdecl PickKillableSolar(unsigned int faction, RmSolarType sol
             continue;
         Candidate candidate;
         candidate.Entry = &entry;
-        candidates.insert(candidates.end(), candidate);
+        candidates.push_back(candidate);
     }
 
     if (candidates.empty())
@@ -401,7 +389,7 @@ void __cdecl LoadVignetteCriticalLoot(INIReader* reader)
             fresh.Name = 0;
             fresh.ArchetypeID = 0;
             fresh.AnyFaction = false;
-            g_RmCriticalLoot.insert(g_RmCriticalLoot.end(), fresh);
+            g_RmCriticalLoot.push_back(fresh);
         }
         RmCriticalLoot* record = &g_RmCriticalLoot.back();
 
@@ -409,20 +397,9 @@ void __cdecl LoadVignetteCriticalLoot(INIReader* reader)
         {
             if (reader->IsValue("faction"))
             {
-                if (_stricmp(reader->GetValueString(), "all") == 0)
-                {
-                    record->AnyFaction = true;
-                }
-                else
-                {
-                    record->AnyFaction = false;
-                    for (unsigned int index = 0; !reader->IsValueEmpty(index); ++index)
-                    {
-                        unsigned int groupID;
-                        pub::Reputation::GetReputationGroup(groupID, reader->GetValueString(index));
-                        AppendUnique(&record->Factions, groupID);
-                    }
-                }
+                record->AnyFaction = _stricmp(reader->GetValueString(), "all") == 0;
+                if (!record->AnyFaction)
+                    ReadFactionNames(reader, &record->Factions);
             }
             else if (reader->IsValue("archetype"))
             {
@@ -460,7 +437,7 @@ RmCriticalLoot* __cdecl PickCriticalLoot(unsigned int faction, RmCriticalLootMod
             continue;
         if (std::find(loot.Types.begin(), loot.Types.end(), type) == loot.Types.end())
             continue;
-        candidates.insert(candidates.end(), &loot);
+        candidates.push_back(&loot);
     }
 
     if (candidates.empty())

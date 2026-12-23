@@ -826,16 +826,7 @@ void CMissionObject::OnNpcShipCreated(void const* messageParms)
         return;
     if (FindContentPlayerState(PlayerID) == nullptr)
         return;
-    bool markObjHit = false;
-    for (FixedString<0x30> const& markedName : MarkObjNames)
-    {
-        if (std::strcmp(npc->Nickname.Data, markedName.Data) == 0)
-        {
-            markObjHit = true;
-            break;
-        }
-    }
-    if (markObjHit)
+    if (std::find(MarkObjNames.begin(), MarkObjNames.end(), npc->Nickname.Data) != MarkObjNames.end())
         pub::Player::MarkObj(PlayerID, npc->SpaceObjID, MARK_OBJ_MARK);
     CMissionShip* ship = FindMissionShip(&npc->Nickname);
     if (ship != nullptr && ship->Jumper)
@@ -1157,27 +1148,16 @@ bool CMissionObject::MarkMissionObject(unsigned int objID, MarkObjMode mode, Fix
         return result;
     if (pub::Player::MarkObj(PlayerState->GetPlayerID(), objID, mode) != 0)
         result = false;
+    std::list<FixedString<0x30>>::iterator const it =
+        std::find(MarkObjNames.begin(), MarkObjNames.end(), name.Data);
     if (mode == MARK_OBJ_UNMARK)
     {
-        std::list<FixedString<0x30>>::iterator it = MarkObjNames.begin();
-        for (; it != MarkObjNames.end(); ++it)
-        {
-            if (std::strcmp(it->Data, name.Data) == 0)
-                break;
-        }
         if (it != MarkObjNames.end())
             MarkObjNames.erase(it);
         return result;
     }
     if (mode != MARK_OBJ_MARK)
         return false;
-
-    std::list<FixedString<0x30>>::iterator it = MarkObjNames.begin();
-    for (; it != MarkObjNames.end(); ++it)
-    {
-        if (std::strcmp(it->Data, name.Data) == 0)
-            break;
-    }
     if (it == MarkObjNames.end())
         MarkObjNames.push_back(name);
     return result;
@@ -1602,11 +1582,5 @@ bool CMissionObject::HasObjectLabel(unsigned int objID, unsigned int const* labe
 // Retail: 0x06f15df0
 bool CMissionObject::IsPlayerDocked(unsigned int playerID)
 {
-    std::vector<unsigned int>::iterator it = DockedPlayerIDs.begin();
-    for (; it != DockedPlayerIDs.end(); ++it)
-    {
-        if (*it == playerID)
-            break;
-    }
-    return it != DockedPlayerIDs.end();
+    return std::find(DockedPlayerIDs.begin(), DockedPlayerIDs.end(), playerID) != DockedPlayerIDs.end();
 }

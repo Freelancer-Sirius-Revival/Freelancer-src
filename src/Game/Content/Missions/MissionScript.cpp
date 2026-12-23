@@ -284,7 +284,6 @@ void Trigger::Load(INIReader* reader)
             CAct* const action = entry.Create(Mission);
             action->Parse(*reader);
             Actions.push_back(action);
-            action->SetTriggerID(ID);
             matched = true;
             break;
         }
@@ -343,8 +342,7 @@ void CMissionScript::LoadTriggerSection(INIReader* reader)
             // The copy shares the condition and the actions.
             m_TriggerMap.insert(TriggerMap::value_type(triggerID, trigger));
             if (trigger.State == TRIGGER_STATE_ACTIVE)
-                m_InitiallyActive.insert(
-                    std::map<unsigned int, unsigned int>::value_type(triggerID, triggerID));
+                m_InitiallyActive.insert(triggerID);
             continue;
         }
         if (reader->IsValue("State"))
@@ -454,8 +452,8 @@ void CMissionScript::DispatchTriggerEvent(Message eventID, void const* eventParm
     // Act_ActTrig queues activations so new triggers do not see the event that created them.
     while (!m_PendingActivations.empty())
     {
-        std::map<unsigned int, unsigned int>::iterator first = m_PendingActivations.begin();
-        unsigned int targetID = first->first;
+        std::set<unsigned int>::iterator const first = m_PendingActivations.begin();
+        unsigned int const targetID = *first;
         m_PendingActivations.erase(first);
         ActivateTrigger(targetID);
     }
@@ -503,7 +501,7 @@ void CMissionScript::SetDesiredMissionState(MissionState state, unsigned int mad
 
 void CMissionScript::ActivateInitialMissionTriggers()
 {
-    for (auto const& [triggerID, value] : m_InitiallyActive)
+    for (unsigned int triggerID : m_InitiallyActive)
         ActivateTrigger(triggerID);
 }
 
@@ -1674,11 +1672,8 @@ void CMissionScript::LoadMissionState(INIReader* reader)
                     m_PendingActivations.clear();
                 }
                 // MISSION_START activates the trigger.
-                unsigned int const firstRead = (unsigned int)reader->GetValueInt(0);
-                unsigned int const secondRead = (unsigned int)reader->GetValueInt(0);
-                m_InitiallyActive.insert(
-                    std::map<unsigned int, unsigned int>::value_type(secondRead, firstRead));
                 unsigned int const triggerID = (unsigned int)reader->GetValueInt(0);
+                m_InitiallyActive.insert(triggerID);
                 for (auto const& [id, trigger] : m_TriggerMap)
                 {
                     if (id == triggerID)

@@ -30,7 +30,10 @@ enum MissionState : int;
 // The value of a REP_* name, from -1 to 1; -2 for any other name.
 float GetRepValueFromName(FixedString<0x40> name);
 
-// Base of the trigger actions. m_TriggerID, the owning trigger, is set after Parse.
+// A value that is a number or a REP_* name.
+float ParseRepValue(INIReader& reader, unsigned int index);
+
+// Base of the trigger actions.
 class CAct
 {
 public:
@@ -40,11 +43,8 @@ public:
     virtual void Parse(INIReader& reader) = 0;
     virtual void Execute() = 0;
 
-    void SetTriggerID(unsigned int id);
-
 protected:
     CMissionScript* m_Mission;
-    unsigned int m_TriggerID;
 };
 
 // Act_ActTrig: activates another trigger of the mission.

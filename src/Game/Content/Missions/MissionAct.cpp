@@ -6,6 +6,7 @@
 #include "MissionAct.h"
 #include "Core/ContentInternal.h"
 #include "Core/ContentPlayerState.h"
+#include "Core/IDLists.h"
 #include "SpaceSupport/GateLocks.h"
 #include "SpaceSupport/DockQueues.h"
 #include "Encounters/Formations.h"
@@ -27,6 +28,7 @@
 #include "Resources/StringIDs.h"
 #include "X86Math/X86Math.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdarg>
 #include <cstdio>
@@ -38,9 +40,6 @@ namespace
 {
     // The mission message Act_Save shows before it saves.
     constexpr unsigned int SAVE_MESSAGE_STRID = 0x762;
-
-    // The longest comm duration in seconds; a longer one, 0 or one below -1 becomes -1.
-    constexpr int MAX_COMM_DURATION_SECONDS = 10;
 } // namespace
 
 // Retail: 0x06ec9530
@@ -63,21 +62,23 @@ float GetRepValueFromName(FixedString<0x40> name)
     return NO_ATTITUDE;
 }
 
+float ParseRepValue(INIReader& reader, unsigned int index)
+{
+    if (IsNumberText(reader.GetValueString(index)))
+        return reader.GetValueFloat(index);
+    FixedString<0x40> name;
+    name = reader.GetIndexedValue(index);
+    return GetRepValueFromName(name);
+}
+
 CAct::CAct(CMissionScript* mission)
     : m_Mission(mission)
-    , m_TriggerID(0)
 {
 }
 
 // Retail: 0x06ec47c0
 CAct::~CAct()
 {
-}
-
-// Retail: 0x06ebf700
-void CAct::SetTriggerID(unsigned int id)
-{
-    m_TriggerID = id;
 }
 
 // Retail: 0x06ec7880
@@ -99,9 +100,7 @@ void CActActTrig::Parse(INIReader& reader)
 void CActActTrig::Execute()
 {
     if (m_Mission != nullptr)
-    {
-        m_Mission->AddPendingActivation(m_TargetTriggerID, m_TriggerID);
-    }
+        m_Mission->AddPendingActivation(m_TargetTriggerID);
 }
 
 // Retail: 0x06ec55c0
@@ -1040,16 +1039,8 @@ void CActDisableFriendlyFire::Execute()
 {
     for (FixedString<0x30> const& label : m_Labels)
     {
-        bool listed = false;
-        for (FixedString<0x30> const& knownLabel : m_Mission->GetFriendlyFireOffLabels())
-        {
-            if (strcmp(knownLabel.Data, label.Data) == 0)
-            {
-                listed = true;
-                break;
-            }
-        }
-        if (!listed)
+        std::list<FixedString<0x30>> const& listed = m_Mission->GetFriendlyFireOffLabels();
+        if (std::find(listed.begin(), listed.end(), label.Data) == listed.end())
             m_Mission->AddFriendlyFireOffLabel(label);
     }
 }
@@ -1437,9 +1428,9 @@ namespace
         char const* Name;
         PilotFleeMode Value;
     };
-    int const FLEE_MODE_NAME_COUNT = 10;
-    FleeModeName const FLEE_MODE_NAMES[FLEE_MODE_NAME_COUNT] = {
-        {"no_flee", PILOT_NO_FLEE}, {"normal_flee", PILOT_NORMAL_FLEE},
+    FleeModeName const FLEE_MODE_NAMES[] = {
+        {"no_flee", PILOT_NO_FLEE},
+        {"normal_flee", PILOT_NORMAL_FLEE},
     };
 } // namespace
 
@@ -1456,13 +1447,11 @@ void CActPilotParams::Parse(INIReader& reader)
 {
     m_Label = reader.GetValueString(0);
     char const* const mode = reader.GetValueString(1);
-    for (int index = 0; index < FLEE_MODE_NAME_COUNT; ++index)
+    for (FleeModeName const& entry : FLEE_MODE_NAMES)
     {
-        if (FLEE_MODE_NAMES[index].Name == nullptr)
-            continue;
-        if (_stricmp(mode, FLEE_MODE_NAMES[index].Name) == 0)
+        if (_stricmp(mode, entry.Name) == 0)
         {
-            m_FleeMode = FLEE_MODE_NAMES[index].Value;
+            m_FleeMode = entry.Value;
             return;
         }
     }
@@ -1920,6 +1909,36 @@ void CActJumper::Execute()
     }
 }
 
+// Helpers local to this file.
+namespace
+{
+    // -1 when the value is no allowed duration.
+    int ParseCommDuration(INIReader& reader, unsigned int index)
+    {
+        // Seconds.
+        constexpr int MAX_COMM_DURATION = 10;
+        int const duration = reader.GetValueInt(index);
+        return duration >= 1 && duration <= MAX_COMM_DURATION ? duration : -1;
+    }
+
+    // Reads the head (or "NO_HEAD"), the body and the accessories.
+    void ParseSpeakerCostume(INIReader& reader, unsigned int index, Costume* costume)
+    {
+        char const* const head = reader.GetValueString(index);
+        costume->PartIDs[COSTUME_HEAD] = 0;
+        if (_stricmp(head, "NO_HEAD") != 0)
+            costume->PartIDs[COSTUME_HEAD] = (unsigned int)pub::GF::GetBodyPart(head, BODYPART_HEAD);
+        costume->PartIDs[COSTUME_BODY] =
+            (unsigned int)pub::GF::GetBodyPart(reader.GetValueString(index + 1), BODYPART_BODY);
+        for (index += 2; !reader.IsValueEmpty(index) && costume->AccessoryCount < COSTUME_ACCESSORY_CAPACITY; ++index)
+        {
+            costume->AccessoryIDs[costume->AccessoryCount] =
+                (unsigned int)pub::GF::GetAccessory(reader.GetValueString(index));
+            ++costume->AccessoryCount;
+        }
+    }
+} // namespace
+
 // Retail: 0x06ec4910
 CActSendComm::CActSendComm(CMissionScript* mission)
     : CAct(mission)
@@ -1942,12 +1961,7 @@ void CActSendComm::Parse(INIReader& reader)
     m_Receiver = reader.GetValueString(1);
     m_TextID = pub::GetNicknameID(reader.GetValueString(2));
     if (!reader.IsValueEmpty(3))
-    {
-        int const value = reader.GetValueInt(3);
-        m_Duration = value;
-        if (value < -1 || value == 0 || value > MAX_COMM_DURATION_SECONDS)
-            m_Duration = -1;
-    }
+        m_Duration = ParseCommDuration(reader, 3);
     if (!reader.IsValueEmpty(4))
     {
         pub::GetVoiceID(m_VoiceID, reader.GetValueString(4));
@@ -1955,21 +1969,7 @@ void CActSendComm::Parse(INIReader& reader)
             m_CaptionIDs = (unsigned int)reader.GetValueInt(5);
         if (!reader.IsValueEmpty(6))
         {
-            if (_stricmp(reader.GetValueString(6), "NO_HEAD") != 0)
-                m_SpeakerCostume.PartIDs[COSTUME_HEAD] =
-                    (unsigned int)pub::GF::GetBodyPart(reader.GetValueString(6), BODYPART_HEAD);
-            else
-                m_SpeakerCostume.PartIDs[COSTUME_HEAD] = 0;
-            m_SpeakerCostume.PartIDs[COSTUME_BODY] =
-                (unsigned int)pub::GF::GetBodyPart(reader.GetValueString(7), BODYPART_BODY);
-            int index = 8;
-            while (!reader.IsValueEmpty(index) && m_SpeakerCostume.AccessoryCount < COSTUME_ACCESSORY_CAPACITY)
-            {
-                m_SpeakerCostume.AccessoryIDs[m_SpeakerCostume.AccessoryCount] =
-                    (unsigned int)pub::GF::GetAccessory(reader.GetValueString(index));
-                ++m_SpeakerCostume.AccessoryCount;
-                ++index;
-            }
+            ParseSpeakerCostume(reader, 6, &m_SpeakerCostume);
             if (_stricmp(m_Receiver.Data, "Player") == 0)
                 m_Mission->AddDialogCostume(&m_SpeakerCostume);
         }
@@ -2033,25 +2033,8 @@ void CActEtherComm::Parse(INIReader& reader)
     m_CaptionIDs = (unsigned int)reader.GetValueInt(1);
     m_Receiver = reader.GetValueString(2);
     m_TextID = pub::GetNicknameID(reader.GetValueString(3));
-    int const value = reader.GetValueInt(4);
-    m_Duration = value;
-    if (value < -1 || value == 0 || value > MAX_COMM_DURATION_SECONDS)
-        m_Duration = -1;
-    if (_stricmp(reader.GetValueString(5), "NO_HEAD") != 0)
-        m_SpeakerCostume.PartIDs[COSTUME_HEAD] =
-            (unsigned int)pub::GF::GetBodyPart(reader.GetValueString(5), BODYPART_HEAD);
-    else
-        m_SpeakerCostume.PartIDs[COSTUME_HEAD] = 0;
-    m_SpeakerCostume.PartIDs[COSTUME_BODY] =
-        (unsigned int)pub::GF::GetBodyPart(reader.GetValueString(6), BODYPART_BODY);
-    int index = 7;
-    while (!reader.IsValueEmpty(index) && m_SpeakerCostume.AccessoryCount < COSTUME_ACCESSORY_CAPACITY)
-    {
-        m_SpeakerCostume.AccessoryIDs[m_SpeakerCostume.AccessoryCount] =
-            (unsigned int)pub::GF::GetAccessory(reader.GetValueString(index));
-        ++m_SpeakerCostume.AccessoryCount;
-        ++index;
-    }
+    m_Duration = ParseCommDuration(reader, 4);
+    ParseSpeakerCostume(reader, 5, &m_SpeakerCostume);
     m_Mission->AddDialogCostume(&m_SpeakerCostume);
 }
 
@@ -2581,32 +2564,18 @@ namespace
             return;
         int rep = -1;
         pub::SpaceObj::GetSolarRep(objID, rep);
-        std::vector<int>::iterator it = script->SolarReps.begin();
-        while (it != script->SolarReps.end() && *it != rep)
-            ++it;
-        if (it == script->SolarReps.end())
-            script->SolarReps.push_back(rep);
-    }
-
-    // A number or a REP_* name.
-    float ParseVibeValue(INIReader& reader, int index)
-    {
-        if (IsNumberText(reader.GetValueString(index)))
-            return reader.GetValueFloat(index);
-        FixedString<0x40> name;
-        name = reader.GetIndexedValue(index);
-        return GetRepValueFromName(name);
+        AppendUnique(&script->SolarReps, rep);
     }
 
     // Value 3 is optional and defaults to value 2.
     void ParseVibeRange(INIReader& reader, float* lo, float* hi)
     {
-        float const first = ParseVibeValue(reader, 2);
+        float const first = ParseRepValue(reader, 2);
         *lo = first;
         *hi = first;
         if (reader.IsValueEmpty(3))
             return;
-        *hi = ParseVibeValue(reader, 3);
+        *hi = ParseRepValue(reader, 3);
     }
 } // namespace
 

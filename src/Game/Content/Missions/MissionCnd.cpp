@@ -174,19 +174,6 @@ namespace
             tickTimer -= deltaSeconds;
         return tickTimer <= 0.0f;
     }
-
-    // Retail: 0x06f1d430
-    bool IsNumericToken(char const* text)
-    {
-        if (text == nullptr)
-            return false;
-        char const first = text[0];
-        if (first == '\0')
-            return false;
-        if (first >= '0' && first <= '9')
-            return true;
-        return first == '-';
-    }
 } // namespace
 
 CCnd::CCnd(CMissionScript* mission)
@@ -2544,16 +2531,7 @@ void CCndWatchVibe::Parse(INIReader& reader)
 {
     m_ObjectA = reader.GetValueString(0);
     m_ObjectB = reader.GetValueString(1);
-    if (IsNumericToken(reader.GetValueString(2)))
-    {
-        m_Value = reader.GetValueFloat(2);
-    }
-    else
-    {
-        FixedString<0x40> repName;
-        repName = reader.GetIndexedValue(2);
-        m_Value = GetRepValueFromName(repName);
-    }
+    m_Value = ParseRepValue(reader, 2);
     if (reader.IsValueEmpty(3))
         return;
     if (_stricmp(reader.GetValueString(3), "lt") == 0)
