@@ -277,7 +277,14 @@ protected:
     void CloseScrollGap(int rowCount);
 
 private:
+    // The parts of CreateControls. base and filterBase move the controls into the own window.
+    void CreateTitle(Vector const& base, bool ownWindow);
     void CreateItemRow(int row, Vector const& base, float priceX);
+    void CreateFilterButtons(Vector const& filterBase);
+    void CreateTradeRouteButton(Vector const& base);
+    void CreateCargoBar(Vector const& filterBase);
+    void CreateShipView(Vector const& base);
+    void CreateShipInfoControls(bool ownWindow);
     void CreateJettisonControls(Vector const& base);
     struct ItemListState;
     void ResyncWithPlayerLoadout(NNTradeMode dealerTradeMode);
