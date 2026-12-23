@@ -1,0 +1,6 @@
+{
+    "general": {
+        "consoleWindow": false,
+        "disconnectDelay": 25000
+    }
+}

@@ -142,6 +142,7 @@ Pictures and clips are in `--out-dir`, else in `[probe] out_dir`, else in `tools
 | `<scenario>.server_console.txt` | FLServer's console log. |
 | `<scenario>.FLSpew.txt` | The lines this run added to the game's log file. |
 | `<scenario>.idle.jsonl` | Results of the connections without login. |
+| `<scenario>.socket.jsonl` | Answers of the server's port (`server_socket`). |
 | `server_user/`, `client_user/` | User folders of a multiplayer run, with the accounts. |
 | `.out/pass_<names>.json` | Results of a pass. |
 
@@ -343,6 +344,9 @@ Only with `--set`: `data_files=off` leaves out all `data_*` entries, `freelancer
 | `mp_connect_loopback` | The client connects to `127.0.0.1` (`false`). `client_report` needs it. |
 | `mp_character` | Character file for the test account, plain text (none: the scenario creates one). `rank` decides which ships the dealer sells. |
 | `mp_admin` | The test account has admin rights (`false`). |
+| `account_file = <src> -> <name>.ini` | Copies a file into the test account's folder on the server. Can repeat. |
+| `server_socket` | TCP port of the server that the runner connects to at `127.0.0.1` once the server runs (none). |
+| `server_socket_line` | `<line>`: a line the runner sends to that port. `<line> -> <pattern>`: sends it once per second until a line of the answer matches. Can repeat, at most 32. |
 | `original_server`, `original_server_libraries_off` | Folder of an original installation whose server runs; libraries to leave out of it. |
 | `server_window` | `shown` starts FLServer's window visible (minimised). |
 | `server_window_capture` | Real seconds between pictures of FLServer's window and its status bar, at most 40 (0, off). |
@@ -487,6 +491,7 @@ guide_not_followed.fail_text_id = 0x44160000
 | `<event>#<n>...`, `<event>#last...` | The n-th or the last such event: `instant_tradelane#2.lane_id`, `idle_connect.refused#2.conn`, `read_value#last.lane_speed.value`. |
 | `....min_count`, `....max_count` | The number of such events. |
 | `server....`, `idle....` | The log of the server, or of the connections without login. |
+| `socket.answer.<first word sent>....` | The answers to `server_socket_line` (`text`). |
 | `net_blocked.allow = <pattern>, ...` | Refused network targets that do not fail the run; both processes, `server.net_blocked.allow` only the server. |
 | `spew.contains`, `spew.lacks`, `spew.once` | A line of the game's log file has the text; none has it; exactly one has it. |
 | `server.spew.contains`, `server.spew.lacks`, `server.spew.once` | The same for the console log of FLServer (`<scenario>.server_console.txt`), which has the lines of its plugins. |
