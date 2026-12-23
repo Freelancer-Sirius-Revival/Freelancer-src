@@ -599,6 +599,8 @@ private:
     bool m_BaseListBuilt;
     int m_BaseListFirstRow;
 
+    unsigned m_DestroyedSolarCount;         // GetDestroyedSolarCount at the last update
+
 private:
     // The parts of Create.
     void CreateSideWindows();

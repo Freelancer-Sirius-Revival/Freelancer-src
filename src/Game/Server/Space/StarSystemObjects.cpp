@@ -612,6 +612,13 @@ CSrvGameObject* CStarSystem::LoadObject(INIReader& reader)
     return wrapper;
 }
 
+void CStarSystem::RecordDestroyedSolar(const CSrvGameObject* obj)
+{
+    const CSolar* const solar = ObjectCast<CSolar>(obj->Cobject(), CObject::CLASS_SOLAR);
+    if (solar != nullptr && !solar->IsDynamic())
+        m_DestroyedSolars.push_back(obj->GetID());
+}
+
 // Ends the trade of the player when it was his present ship.
 // Retail: 0x06d0b160
 void CStarSystem::OnObjectDestroyed(const CSrvGameObject* obj, DestroyType kind)
@@ -644,6 +651,9 @@ void CStarSystem::OnObjectDestroyed(const CSrvGameObject* obj, DestroyType kind)
             view.OnObjectDestroyed(obj, kind);
         }
     }
+
+    if (!SinglePlayer())
+        RecordDestroyedSolar(obj);
 }
 
 // Damages each object in range once, and pushes it once for each part in range. Objects of

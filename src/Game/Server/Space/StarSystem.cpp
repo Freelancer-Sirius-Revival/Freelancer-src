@@ -279,6 +279,7 @@ void CStarSystem::AddPlayer(unsigned int sessionID)
 void CStarSystem::SyncSolarsToPlayer(unsigned int sessionID)
 {
     g_Players.SendSystemID(sessionID, m_SystemInfo->NicknameID);
+    SendDestroyedSolars(sessionID);
 
     const int playerRep = g_Players[sessionID].RepVibe;
 
@@ -355,6 +356,18 @@ void CStarSystem::SyncSolarsToPlayer(unsigned int sessionID)
                 g_ClientInterface->SendServerActivateObject(sessionID, activate);
             }
         }
+    }
+}
+
+// The client has just built every solar of the system file, the destroyed ones included.
+void CStarSystem::SendDestroyedSolars(unsigned int sessionID) const
+{
+    for (const unsigned int solarID : m_DestroyedSolars)
+    {
+        ServerDestroyObjectInfo info;
+        info.ObjectID = solarID;
+        info.DestroyType = DESTROY_VANISH;
+        g_ClientInterface->SendServerDestroyObject(sessionID, info);
     }
 }
 
@@ -863,6 +876,7 @@ void CStarSystem::Unload()
 
     m_Deferred.DeleteAll();
     m_Solars.DeleteAll();
+    m_DestroyedSolars.clear();
     if (m_Spatial != nullptr)
     {
         FreeSpatial(m_Spatial);

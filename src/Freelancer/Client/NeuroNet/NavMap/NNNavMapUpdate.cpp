@@ -1089,6 +1089,13 @@ void CNNNavMap::Update()
 
     UpdateTimers();
 
+    // A solar destroyed while the map is open loses its marker at once.
+    if (m_DestroyedSolarCount != GetDestroyedSolarCount())
+    {
+        m_DestroyedSolarCount = GetDestroyedSolarCount();
+        rebuild = true;
+    }
+
     if (rebuild)
         PlaceItems();
 }

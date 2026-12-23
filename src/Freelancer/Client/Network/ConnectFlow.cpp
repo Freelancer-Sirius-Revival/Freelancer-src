@@ -139,6 +139,7 @@ namespace
         GetPlayerEquipDescList().Clear();
         g_BestPaths.clear();
         ClearPlayerVisitMap();
+        ClearDestroyedSolars();
         StoryStarReset();
         StoryStarSetRankUp(0);
     }

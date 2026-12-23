@@ -7,6 +7,7 @@
 
 #include <list>
 #include <set>
+#include <vector>
 
 #include "Common/Universe.h"
 #include "Common/IObjDB.h"
@@ -357,6 +358,9 @@ private:
     CObjectList m_DockingSolars;
     // Objects that wait for their deletion.
     CObjectList m_Deferred;
+    // Multiplayer: the ids of the destroyed solars of the system file, which every client builds
+    // again when it loads the system. Not in the original.
+    std::vector<unsigned int> m_DestroyedSolars;
 
 public:
     bool Loaded;
@@ -407,6 +411,12 @@ public:
     void AddPlayer(unsigned int sessionID);
     // The parts of AddPlayer, in this order.
     void SyncSolarsToPlayer(unsigned int sessionID);
+    // Removes the destroyed solars of the system file for a player who enters the system. Not in the
+    // original, like the next one.
+    void SendDestroyedSolars(unsigned int sessionID) const;
+    // Adds a destroyed solar of the system file to m_DestroyedSolars. The players in the system
+    // learn of it from their observers.
+    void RecordDestroyedSolar(const CSrvGameObject* obj);
     void SyncShipsToPlayer(CObserver* view, unsigned int sessionID, bool single);
     void SyncLootToPlayer(CObserver* view, unsigned int sessionID, bool single);
 

@@ -497,6 +497,7 @@ CNNNavMap::CNNNavMap()
     m_TradeLaneFrame = 0;
     m_TradeLaneFrameTimer = 0.0f;
     m_LastWaypointCount = -1;
+    m_DestroyedSolarCount = 0;
     m_TradeLaneSegmentCount = 0;
     m_ShadeCacheZoneFilter = -1;
     m_ShadeCacheFilterMode = -1;
@@ -1243,7 +1244,8 @@ void CNNNavMap::BuildUniverseItems()
     BuildJumpLinks();
 }
 
-// m_DebugShowAll shows items that are not discovered, but their info cards stay limited.
+// m_DebugShowAll shows items that are not discovered, but their info cards stay limited. A destroyed
+// solar is never shown.
 void CNNNavMap::RefreshItemVisit(NavMapItem* item)
 {
     if (item->ID == 0)
@@ -1253,6 +1255,8 @@ void CNNNavMap::RefreshItemVisit(NavMapItem* item)
     item->Shown = (item->Visit & VISIT_SHOWN) != 0;
     if (m_DebugShowAll)
         item->Shown = true;
+    if (IsSolarDestroyed(item->ID))
+        item->Shown = false;
 }
 
 // Retail: 0x00491f90

@@ -30,6 +30,7 @@
 #include <windows.h>
 
 #include <map>
+#include <set>
 
 namespace
 {
@@ -89,6 +90,9 @@ namespace
 
     // Systems, objects, zones and factions share one map.
     std::map<unsigned, unsigned char> s_PlayerVisitMap;
+
+    // See MarkSolarDestroyed.
+    std::set<unsigned> s_DestroyedSolars;
 
     // Accessories past the count of source keep their old values.
     void CopyCostume(Costume& out, const Costume& source)
@@ -548,6 +552,26 @@ void MarkFactionMet(unsigned factionID)
 void ClearPlayerVisitMap()
 {
     s_PlayerVisitMap.clear();
+}
+
+void MarkSolarDestroyed(unsigned id)
+{
+    s_DestroyedSolars.insert(id);
+}
+
+bool IsSolarDestroyed(unsigned id)
+{
+    return s_DestroyedSolars.count(id) != 0;
+}
+
+unsigned GetDestroyedSolarCount()
+{
+    return (unsigned)s_DestroyedSolars.size();
+}
+
+void ClearDestroyedSolars()
+{
+    s_DestroyedSolars.clear();
 }
 
 void ClearPlayerShipArchAndHealth()
