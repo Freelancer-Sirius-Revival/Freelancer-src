@@ -60,9 +60,10 @@ namespace
         if (handle != (int)NO_FILE_HANDLE)
         {
             const unsigned long size = fs->GetSize((unsigned long)handle, 0);
-            *out = (char*)(std::malloc(size));
+            *out = (char*)(std::malloc(size + 1));
             unsigned long bytesRead = 0;
             fs->Read((unsigned long)handle, *out, size, &bytesRead, 0);
+            (*out)[bytesRead] = '\0';
             fs->CloseFile((unsigned long)handle);
         }
         return DACOM_CRC::GetCRC32(*out);
