@@ -115,7 +115,7 @@ void IClientImpl::SendServerRepairObject(unsigned int /*clientID*/, const Server
 {
 }
 
-void IClientImpl::SendServerSetStoryCue(const unsigned int& /*clientID*/, const unsigned int& /*cueID*/)
+void IClientImpl::SendServerSetStoryCue(unsigned int /*clientID*/, const unsigned int& /*cueID*/)
 {
 }
 
@@ -732,7 +732,7 @@ void IClientImpl::SendServerCreateMine(unsigned int /*clientID*/, const ServerCr
 
 // The other player's launcher shows its effect also when the object cannot be created.
 // Retail: 0x0053d080
-void IClientImpl::SendServerCreateGuided(const unsigned int& /*clientID*/, const ServerCreateGuidedInfo& info)
+void IClientImpl::SendServerCreateGuided(unsigned int /*clientID*/, const ServerCreateGuidedInfo& info)
 {
     if (!PhySys::AnyActive())
     {
@@ -800,7 +800,7 @@ void IClientImpl::SendServerCreateGuided(const unsigned int& /*clientID*/, const
 }
 
 // Retail: 0x0053cd70
-void IClientImpl::SendServerCreateCounter(const unsigned int& /*clientID*/,
+void IClientImpl::SendServerCreateCounter(unsigned int /*clientID*/,
                                           const ServerCreateProjectileInfo& info)
 {
     if (!PhySys::AnyActive())
@@ -1271,7 +1271,7 @@ void IClientImpl::SendServerSendNNMessage(unsigned int /*clientID*/, unsigned in
 
 // Loads the costume early. Other hints do nothing.
 // Retail: 0x0053de70
-void IClientImpl::SendServerLoadHint(const unsigned int& /*clientID*/, CBaseHint* hint)
+void IClientImpl::SendServerLoadHint(unsigned int /*clientID*/, CBaseHint* hint)
 {
     // hint is null for a kind the receiver does not know.
     if (hint == nullptr)
@@ -1293,7 +1293,7 @@ void IClientImpl::SendServerSetGroupFeelings(unsigned int /*clientID*/, const Se
 }
 
 // Retail: 0x0053bf80
-void IClientImpl::SendServerRequestReturned(const unsigned int& /*clientID*/, unsigned int shipID, int requestType,
+void IClientImpl::SendServerRequestReturned(unsigned int /*clientID*/, unsigned int shipID, int requestType,
                                             int response, int extra)
 {
     CClientGameobj* const go =
@@ -1306,7 +1306,7 @@ void IClientImpl::SendServerRequestReturned(const unsigned int& /*clientID*/, un
 }
 
 // Retail: 0x0053deb0
-void IClientImpl::SendServerRemoteObjectCargoUpdate(const unsigned int& /*clientID*/, unsigned int objectID,
+void IClientImpl::SendServerRemoteObjectCargoUpdate(unsigned int /*clientID*/, unsigned int objectID,
                                                     const EquipDescVector& cargo, unsigned char /*flag*/)
 {
     CClientGameobj* const go = ClientObjDB_FindObject(objectID, ANY_GAMEOBJ_KIND);
@@ -1327,7 +1327,7 @@ void IClientImpl::SendServerRemoteObjectCargoUpdate(const unsigned int& /*client
 // Outside single player the cargo of the object changes here. The player's own list always does;
 // a count of 0 removes the item.
 // Retail: 0x0053df80
-void IClientImpl::SendServerObjectCargoUpdate(const unsigned int& /*clientID*/, unsigned int objectID,
+void IClientImpl::SendServerObjectCargoUpdate(unsigned int /*clientID*/, unsigned int objectID,
                                               const EquipDesc& item)
 {
     EquipDesc const* const desc = &item;
@@ -1373,7 +1373,7 @@ void IClientImpl::SendServerObjectCargoUpdate(const unsigned int& /*clientID*/, 
 
 // Only ships and solars have fuses.
 // Retail: 0x0053e090
-void IClientImpl::SendServerBurnFuse(const unsigned int& /*clientID*/, const ServerBurnFuseInfo& info)
+void IClientImpl::SendServerBurnFuse(unsigned int /*clientID*/, const ServerBurnFuseInfo& info)
 {
     CClientGameobj* const found = ClientObjDB_FindObject(info.ObjectID, ANY_GAMEOBJ_KIND);
     if (found == nullptr || !IsEquippedGameobj(found))
@@ -1392,7 +1392,7 @@ void IClientImpl::SendServerBurnFuse(const unsigned int& /*clientID*/, const Ser
 }
 
 // Retail: 0x0053e100
-void IClientImpl::SendServerSetCamera(const unsigned int& /*clientID*/, const PayloadServerSetCamera& info)
+void IClientImpl::SendServerSetCamera(unsigned int /*clientID*/, const PayloadServerSetCamera& info)
 {
     Transform csys;
     csys.rotation = QuaternionToMatrix(info.Orient);
@@ -1403,7 +1403,7 @@ void IClientImpl::SendServerSetCamera(const unsigned int& /*clientID*/, const Pa
 }
 
 // Retail: 0x0053e170
-void IClientImpl::SendServerRevertCamera(const unsigned int& /*clientID*/)
+void IClientImpl::SendServerRevertCamera(unsigned int /*clientID*/)
 {
     CSpaceApp::RequestCameraMode(SPACE_CAMERA_PLAYER);
 }
@@ -1541,7 +1541,7 @@ void IClientImpl::SendCommonRequestRankLevel(unsigned int /*clientID*/, unsigned
 
 // The idle directive also sets throttle and cruise to 0.
 // Retail: 0x0053db60
-void IClientImpl::SendServerSetDirective(const unsigned int& /*clientID*/, const PayloadServerSetDirective& info)
+void IClientImpl::SendServerSetDirective(unsigned int /*clientID*/, const PayloadServerSetDirective& info)
 {
     IObjRW* const playerObj = GetPlayerObjRW();
     if (playerObj == nullptr)

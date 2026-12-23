@@ -1,6 +1,5 @@
-// The 162 packet classes and their bases. PacketRegistry.cpp registers them; the Dump functions
-// are in PacketDump.cpp. The packets never leave the process, so none has an Encode or a Decode
-// of its own.
+// The 162 packet classes and their bases. The Dump functions are in PacketDump.cpp. The packets
+// never leave the process, so none has an Encode or a Decode of its own.
 //
 // Retail: rpclocal.dll, the CDAPacket classes.
 
@@ -346,11 +345,6 @@ class CServerSetReputationPacket : public CDAPacket
 public:
     CServerSetReputationPacket() : CDAPacket(FLPACKET_SERVER_SETREPUTATION)
     {
-        Wire.MaskNames = SET_REPUTATION_MASK_NAMES;
-        Wire.MaskAffiliation = SET_REPUTATION_MASK_AFFILIATION;
-        Wire.MaskDisplayName = SET_REPUTATION_MASK_DISPLAY_NAME;
-        Wire.MaskRelationsByte = SET_REPUTATION_MASK_RELATIONS_BYTE;
-        Wire.MaskRelationsWord = SET_REPUTATION_MASK_RELATIONS_WORD;
         Wire.Affiliation = NO_AFFILIATION;
     }
     ~CServerSetReputationPacket() override

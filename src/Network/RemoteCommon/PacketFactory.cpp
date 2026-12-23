@@ -1,5 +1,5 @@
-// The packet base of the remote DLLs: Encode and Decode of the header-only packets, the factory
-// instance and constructor, and the packet statistics. Compiled into both remote DLLs, each with
+// The packet base of the remote DLLs: Encode and Decode of the header-only packets, the packet
+// factory and the packet statistics. Compiled into both remote DLLs, each with
 // its own instance and statistics. The shared part is PacketBase.cpp.
 //
 // Retail: RemoteClient.dll and RemoteServer.dll.
@@ -26,13 +26,13 @@ unsigned int CDAPacket::Encode(unsigned char** bufferHolder, unsigned int capaci
 {
     RPCWireStream stream(*this, bufferHolder, capacity);
     stream.PutHeader();
-    return stream.FinishEncodeSuccess(outLength);
+    return stream.FinishEncode(outLength);
 }
 
 unsigned int CDAPacket::Decode(const unsigned char* buffer, unsigned int size, unsigned int* outLength)
 {
-    RPCWireStream stream(*this, const_cast<unsigned char*>(buffer), size);
-    return stream.Finish(outLength, false);
+    RPCWireStream stream(*this, buffer, size);
+    return stream.FinishDecode(outLength);
 }
 
 // The first call creates the factory, without packet types. No reference is added for the caller.
@@ -51,6 +51,36 @@ CPacketFactory::CPacketFactory()
     RPCServerBuildHardpointDictionary();
 }
 
+// Retail: 0x06d95f30 (rpclocal)
+CPacketFactory::~CPacketFactory()
+{
+}
+
+// Retail: 0x06d960a0 (rpclocal), 0x06be14f0 (RemoteServer), 0x06b3b220 (RemoteClient)
+int CPacketFactory::RegisterType(unsigned int packetID, const char* name, PacketFactoryFn factory)
+{
+    const bool added = m_Types.insert({packetID, PacketTypeInfo{factory, name}}).second;
+    return added ? 0 : PACKET_REGISTER_DUPLICATE;
+}
+
+// The packet id is (channel << 16) | opcode.
+// Retail: 0x06d96300 (rpclocal), 0x06be1750 (RemoteServer)
+int CPacketFactory::Allocate(unsigned int channel, unsigned int opcode, CDAPacket** outPacket)
+{
+    if (outPacket == nullptr)
+    {
+        return PACKET_ALLOCATE_NULL_OUT;
+    }
+    const unsigned int packetID =
+        ((channel & RPC_PACKET_WORD_MASK) << RPC_PACKET_CHANNEL_SHIFT) | (opcode & RPC_PACKET_WORD_MASK);
+    std::map<unsigned int, PacketTypeInfo>::const_iterator it = m_Types.find(packetID);
+    if (it == m_Types.end())
+    {
+        return PACKET_ALLOCATE_UNKNOWN_TYPE;
+    }
+    return it->second.Factory(outPacket);
+}
+
 // Creates the record on the first use of a packet id.
 RPCWireStats* RPCFindRemoteWireStats(unsigned int packetID)
 {
@@ -67,7 +97,7 @@ void CPacketFactory::DumpStats(const char* name) const
     {
         RPCWireStats* stats = RPCFindRemoteWireStats(id);
         if (stats->EncodedCount == 0 && stats->DecodedCount == 0) continue;
-        std::fprintf(file, "%s,", info->Name.c_str());
+        std::fprintf(file, "%s,", info.Name.c_str());
         std::fprintf(file, "%u,%u,%u,%u,%f,%f,", stats->DecodedCount,
             stats->DecodedMaximum, stats->DecodedAverage, stats->DecodedBytes,
             stats->ExecTimeTotal, stats->ExecTimeAvg);

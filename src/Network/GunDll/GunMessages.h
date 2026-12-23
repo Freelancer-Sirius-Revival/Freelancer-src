@@ -15,6 +15,7 @@
 #include <windows.h>
 
 #include <cstddef>
+#include <string>
 
 class CXmlDocument;
 struct FXMLNode;
@@ -30,19 +31,17 @@ public:
     // For a received message. The message owns the document.
     CGunMessage(unsigned long typeIn, CXmlDocument* documentIn);
 
-    // Writes the element. GUN_E_BUFFERTOOSMALL when it does not fit.
-    virtual HRESULT __stdcall Serialize(wchar_t* buffer, int maxChars, int* length) = 0;
+    // Appends the element to out.
+    virtual void __stdcall Serialize(std::wstring& out) = 0;
     virtual ~CGunMessage();
     virtual HRESULT __stdcall Parse();
 
-    // Writes the message into the shared buffer and keeps the text as UTF-8. A received message
-    // is written from its document.
+    // Keeps the message as UTF-8 text. A received message is written from its document.
+    // GUN_E_STRINGTOOLONG for a text of more than 0xffff characters.
     HRESULT __stdcall Render();
     // Copies the UTF-8 text with its terminator; size and *length are in bytes.
     // GUN_E_NOTINITIALIZED before the message is ready.
     HRESULT __stdcall GetBytes(char* buffer, unsigned long size, unsigned long* length);
-    // "<Name "
-    HRESULT __stdcall WriteOpenTag(wchar_t* buffer, const char* name, int maxChars, int* length);
 
     bool IsReady() const { return m_Ready != 0; }
     unsigned long GetType() const { return m_Type; }
@@ -69,8 +68,6 @@ public:
     CGunMessageEvent(unsigned long typeIn, CXmlDocument* documentIn);
     ~CGunMessageEvent() override;
     HRESULT __stdcall Parse() override;
-    // "<Name "
-    HRESULT __stdcall WriteEventOpenTag(wchar_t* buffer, const char* name, int maxChars, int* length);
 };
 
 // A message with the header attribute Cx.
@@ -84,7 +81,7 @@ public:
     HRESULT __stdcall Parse() override;
     HRESULT __stdcall SetCx(unsigned long cxIn);
     // "<Name Cx="0x%x" "
-    HRESULT __stdcall WriteCxOpenTag(wchar_t* buffer, const char* name, int maxChars, int* length);
+    void __stdcall WriteCxOpenTag(std::wstring& out, const char* name);
 
 private:
     unsigned long m_Cx;
@@ -101,7 +98,7 @@ public:
     HRESULT __stdcall Parse() override;
     HRESULT __stdcall SetCxHr(unsigned long cxIn, HRESULT hrIn);
     // "<Name Cx="0x%x" HR="0x%x" "
-    HRESULT __stdcall WriteCxHrOpenTag(wchar_t* buffer, const char* name, int maxChars, int* length);
+    void __stdcall WriteCxHrOpenTag(std::wstring& out, const char* name);
 
     unsigned long GetCx() const { return m_Cx; }
     HRESULT GetHR() const { return m_HR; }
@@ -120,7 +117,7 @@ public:
     CGunConnectMsg();
     explicit CGunConnectMsg(CXmlDocument* documentIn);
     ~CGunConnectMsg() override;
-    HRESULT __stdcall Serialize(wchar_t* buffer, int maxChars, int* length) override;
+    void __stdcall Serialize(std::wstring& out) override;
     HRESULT __stdcall Parse() override;
     // Copies the text.
     HRESULT __stdcall Init(unsigned long cxIn, const wchar_t* protoVerIn);
@@ -136,7 +133,7 @@ public:
     CGunConInfoMsg();
     explicit CGunConInfoMsg(CXmlDocument* documentIn);
     ~CGunConInfoMsg() override;
-    HRESULT __stdcall Serialize(wchar_t* buffer, int maxChars, int* length) override;
+    void __stdcall Serialize(std::wstring& out) override;
     HRESULT __stdcall Parse() override;
     // Copies the blobs and the text.
     HRESULT __stdcall Init(unsigned long cxIn, int localeIn, const GunBlob* cdKeyIn, const wchar_t* appGUIDIn,
@@ -156,7 +153,7 @@ public:
     CGunConnectResMsg();
     explicit CGunConnectResMsg(CXmlDocument* documentIn);
     ~CGunConnectResMsg() override;
-    HRESULT __stdcall Serialize(wchar_t* buffer, int maxChars, int* length) override;
+    void __stdcall Serialize(std::wstring& out) override;
     HRESULT __stdcall Parse() override;
     // Copies the key.
     HRESULT __stdcall Init(unsigned long cxIn, HRESULT hrIn, int randomIn, const GunBlob* rsaKeyIn);
@@ -176,7 +173,7 @@ public:
     CGunConInfoResMsg();
     explicit CGunConInfoResMsg(CXmlDocument* documentIn);
     ~CGunConInfoResMsg() override;
-    HRESULT __stdcall Serialize(wchar_t* buffer, int maxChars, int* length) override;
+    void __stdcall Serialize(std::wstring& out) override;
     HRESULT __stdcall Parse() override;
     HRESULT __stdcall Init(unsigned long cxIn, HRESULT hrIn, int timeIn);
 
@@ -193,7 +190,7 @@ public:
     CGunConnectEvMsg();
     explicit CGunConnectEvMsg(CXmlDocument* documentIn);
     ~CGunConnectEvMsg() override;
-    HRESULT __stdcall Serialize(wchar_t* buffer, int maxChars, int* length) override;
+    void __stdcall Serialize(std::wstring& out) override;
     HRESULT __stdcall Parse() override;
     HRESULT __stdcall Init(unsigned long unused, int timeIn);
 
@@ -208,7 +205,7 @@ public:
     CGunDisconnectEvMsg();
     explicit CGunDisconnectEvMsg(CXmlDocument* documentIn);
     ~CGunDisconnectEvMsg() override;
-    HRESULT __stdcall Serialize(wchar_t* buffer, int maxChars, int* length) override;
+    void __stdcall Serialize(std::wstring& out) override;
     HRESULT __stdcall Parse() override;
     HRESULT __stdcall Init(unsigned long unused);
 };
@@ -220,7 +217,7 @@ public:
     CGunConnectFailedEvMsg();
     explicit CGunConnectFailedEvMsg(CXmlDocument* documentIn);
     ~CGunConnectFailedEvMsg() override;
-    HRESULT __stdcall Serialize(wchar_t* buffer, int maxChars, int* length) override;
+    void __stdcall Serialize(std::wstring& out) override;
     HRESULT __stdcall Parse() override;
     HRESULT __stdcall Init(unsigned long unused);
 };
@@ -232,7 +229,7 @@ public:
     CGunHostDataMsg();
     explicit CGunHostDataMsg(CXmlDocument* documentIn);
     ~CGunHostDataMsg() override;
-    HRESULT __stdcall Serialize(wchar_t* buffer, int maxChars, int* length) override;
+    void __stdcall Serialize(std::wstring& out) override;
     HRESULT __stdcall Parse() override;
     // Copies data.
     HRESULT __stdcall Init(unsigned long cxIn, const GunHostData* data);
@@ -248,7 +245,7 @@ public:
     CGunHostDataResMsg();
     explicit CGunHostDataResMsg(CXmlDocument* documentIn);
     ~CGunHostDataResMsg() override;
-    HRESULT __stdcall Serialize(wchar_t* buffer, int maxChars, int* length) override;
+    void __stdcall Serialize(std::wstring& out) override;
     HRESULT __stdcall Parse() override;
     HRESULT __stdcall Init(unsigned long cxIn, HRESULT hrIn);
 };
@@ -260,7 +257,7 @@ public:
     CGunPageMsg();
     explicit CGunPageMsg(CXmlDocument* documentIn);
     ~CGunPageMsg() override;
-    HRESULT __stdcall Serialize(wchar_t* buffer, int maxChars, int* length) override;
+    void __stdcall Serialize(std::wstring& out) override;
     HRESULT __stdcall Parse() override;
     // Copies the text.
     HRESULT __stdcall Init(unsigned long cxIn, int vidIn, int pageNoIn, int numIn, const wchar_t* strIn);
@@ -280,7 +277,7 @@ public:
     CGunPageResMsg();
     explicit CGunPageResMsg(CXmlDocument* documentIn);
     ~CGunPageResMsg() override;
-    HRESULT __stdcall Serialize(wchar_t* buffer, int maxChars, int* length) override;
+    void __stdcall Serialize(std::wstring& out) override;
     HRESULT __stdcall Parse() override;
     // Copies the rows.
     HRESULT __stdcall Init(unsigned long cxIn, HRESULT hrIn, unsigned long rowCountIn, GunRow* const* rowsIn,
@@ -328,7 +325,7 @@ class CGunGenericEventMsg : public CGunMessageEvent
 {
 public:
     CGunGenericEventMsg(unsigned long typeIn, CXmlDocument* documentIn);
-    HRESULT __stdcall Serialize(wchar_t* buffer, int maxChars, int* length) override;
+    void __stdcall Serialize(std::wstring& out) override;
     HRESULT __stdcall Parse() override;
 
 private:
@@ -339,7 +336,7 @@ class CGunGenericCxMsg : public CGunMessageCx
 {
 public:
     CGunGenericCxMsg(unsigned long typeIn, CXmlDocument* documentIn);
-    HRESULT __stdcall Serialize(wchar_t* buffer, int maxChars, int* length) override;
+    void __stdcall Serialize(std::wstring& out) override;
     HRESULT __stdcall Parse() override;
 
 private:
@@ -350,7 +347,7 @@ class CGunGenericCxHrMsg : public CGunMessageCxHr
 {
 public:
     CGunGenericCxHrMsg(unsigned long typeIn, CXmlDocument* documentIn);
-    HRESULT __stdcall Serialize(wchar_t* buffer, int maxChars, int* length) override;
+    void __stdcall Serialize(std::wstring& out) override;
     HRESULT __stdcall Parse() override;
 
 private:

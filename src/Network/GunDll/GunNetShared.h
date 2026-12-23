@@ -57,8 +57,8 @@ static_assert(sizeof(GunLatencyRecord) == 8, "latency record");
 // The two halves of a clock measurement.
 enum GunClockPhase : unsigned char
 {
-    GUN_CLOCK_FIRST_HALF = 1,  // the client stores the time
-    GUN_CLOCK_SECOND_HALF = 2, // the client takes the time since then out of its clock offset
+    GUN_CLOCK_FIRST_HALF = 1,  // the client only passes it on
+    GUN_CLOCK_SECOND_HALF = 2, // the client only passes it on
 };
 
 // The head of a clock record.
@@ -100,6 +100,12 @@ private:
     GunRecordContext* m_Context;
     CGunDP8Client* m_Client;
 };
+
+// The offsets in a received buffer have 16 bits and can wrap.
+inline bool GunIsProgress(unsigned long offset, unsigned long next)
+{
+    return (unsigned short)next > (unsigned short)offset;
+}
 
 // Handles one record of the transport and returns the bytes taken; 0 for an unknown type.
 unsigned long __stdcall GunHandleTransportRecord(const unsigned char* record, CGunDP8Client* client,

@@ -264,12 +264,7 @@ void CClientImpl::SendServerCreateShip(unsigned int clientID, const CShipCreateI
         }
         else
         {
-            if (!RPCFlattenFmtStr(nameA, packet->NameASize, packet->NameA))
-            {
-                packet->Release();
-                return;
-            }
-            if (!RPCFlattenFmtStr(nameB, packet->NameBSize, packet->NameB))
+            if (!packet->NameA.Set(nameA) || !packet->NameB.Set(nameB))
             {
                 packet->Release();
                 return;
@@ -320,7 +315,7 @@ void CClientImpl::SendServerSetAddItem(unsigned int clientID, int addResult, con
 }
 
 // Retail: 0x06b36700
-void CClientImpl::SendServerSetMissionObjectiveState(const unsigned int& clientID,
+void CClientImpl::SendServerSetMissionObjectiveState(unsigned int clientID,
                                                      const ServerMissionObjectiveStateInfo& info)
 {
     CServerSetMissionObjectiveStatePacket* packet = new CServerSetMissionObjectiveStatePacket;
@@ -341,13 +336,13 @@ void CClientImpl::SendServerRequestSpaceScript(unsigned int clientID, const Serv
 }
 
 // Retail: 0x06b36850
-void CClientImpl::SendServerReplaceMissionObjective(const unsigned int& clientID,
+void CClientImpl::SendServerReplaceMissionObjective(unsigned int clientID,
                                                     const ServerReplaceMissionObjectiveInfo& info)
 {
     CServerReplaceMissionObjectivePacket* packet = new CServerReplaceMissionObjectivePacket;
     packet->MissionID = info.MissionID;
     packet->ObjectiveIndex = info.ObjectiveIndex;
-    if (!RPCFlattenFmtStr(info.Text, packet->TextSize, packet->TextData))
+    if (!packet->Text.Set(info.Text))
     {
         packet->Release();
         return;
@@ -356,18 +351,13 @@ void CClientImpl::SendServerReplaceMissionObjective(const unsigned int& clientID
 }
 
 // Retail: 0x06b36ae0
-void CClientImpl::SendServerSetMissionObjectives(const unsigned int& clientID,
+void CClientImpl::SendServerSetMissionObjectives(unsigned int clientID,
                                                  const ServerSetMissionObjectivesInfo& info)
 {
     CServerSetMissionObjectivesPacket* packet = new CServerSetMissionObjectivesPacket;
     packet->MissionID = info.MissionID;
     packet->MissionType = info.MissionType;
-    if (!RPCFlattenFmtStr(info.Title, packet->Title.Size, packet->Title.Data))
-    {
-        packet->Release();
-        return;
-    }
-    if (!RPCFlattenFmtStr(info.Description, packet->Description.Size, packet->Description.Data))
+    if (!packet->Title.Set(info.Title) || !packet->Description.Set(info.Description))
     {
         packet->Release();
         return;
@@ -377,7 +367,7 @@ void CClientImpl::SendServerSetMissionObjectives(const unsigned int& clientID,
         RPCServerMissionObjectiveRecord record;
         const ServerMissionObjectiveEntry& entry = info.Entries[index];
         record.State = (unsigned char)entry.State;
-        if (!RPCFlattenFmtStr(entry.Text, record.Size, record.Data))
+        if (!record.Text.Set(entry.Text))
         {
             packet->Release();
             return;
@@ -471,7 +461,7 @@ void CClientImpl::SendServerAdjustAttitude(unsigned int clientID, const PayloadS
 }
 
 // Retail: 0x06b361f0
-void CClientImpl::SendServerCreateGuided(const unsigned int& clientID, const ServerCreateGuidedInfo& info)
+void CClientImpl::SendServerCreateGuided(unsigned int clientID, const ServerCreateGuidedInfo& info)
 {
     CServerCreateGuidedPacket* packet = new CServerCreateGuidedPacket;
     packet->OwnerPlayer = info.OwnerPlayer;
@@ -487,7 +477,7 @@ void CClientImpl::SendServerCreateGuided(const unsigned int& clientID, const Ser
 }
 
 // Retail: 0x06b35d30
-void CClientImpl::SendServerCreateCounter(const unsigned int& clientID, const ServerCreateProjectileInfo& info)
+void CClientImpl::SendServerCreateCounter(unsigned int clientID, const ServerCreateProjectileInfo& info)
 {
     CServerCreateCounterPacket* packet = new CServerCreateCounterPacket;
     packet->ArchetypeNickname = info.ArchetypeNickname;
@@ -503,19 +493,19 @@ void CClientImpl::SendServerCreateCounter(const unsigned int& clientID, const Se
 }
 
 // Retail: 0x06b36cd0
-void CClientImpl::SendServerSetCash(const unsigned int& clientID, int cash)
+void CClientImpl::SendServerSetCash(unsigned int clientID, int cash)
 {
     SendPacket<CServerSetCashPacket>(clientID, (unsigned int)cash);
 }
 
 // Retail: 0x06b36d10
-void CClientImpl::SendServerSetNumKills(const unsigned int& clientID, int numKills)
+void CClientImpl::SendServerSetNumKills(unsigned int clientID, int numKills)
 {
     SendPacket<CServerSetNumKillsPacket>(clientID, (unsigned int)numKills);
 }
 
 // Retail: 0x06b36d50
-void CClientImpl::SendServerSetMissionSuccesses(const unsigned int& clientID, int numSuccesses)
+void CClientImpl::SendServerSetMissionSuccesses(unsigned int clientID, int numSuccesses)
 {
     SendPacket<CServerSetMissionSuccessesPacket>(clientID, (unsigned int)numSuccesses);
 }
@@ -583,12 +573,7 @@ void CClientImpl::SendServerSetReputation(unsigned int clientID, const ServerSet
     CServerSetReputationPacket* packet = new CServerSetReputationPacket;
     packet->Target = (unsigned int)info.VibeHandle;
     packet->Affiliation = info.Affiliation;
-    if (!RPCFlattenFmtStr(info.NameA, packet->NameA.Size, packet->NameA.Data))
-    {
-        packet->Release();
-        return;
-    }
-    if (!RPCFlattenFmtStr(info.NameB, packet->NameB.Size, packet->NameB.Data))
+    if (!packet->NameA.Set(info.NameA) || !packet->NameB.Set(info.NameB))
     {
         packet->Release();
         return;
@@ -612,7 +597,7 @@ void CClientImpl::SendServerSetGroupFeelings(unsigned int clientID, const Server
 
 // Only the items that are not equipped are sent.
 // Retail: 0x06b37b00
-void CClientImpl::SendServerRemoteObjectCargoUpdate(const unsigned int& clientID, unsigned int objectID,
+void CClientImpl::SendServerRemoteObjectCargoUpdate(unsigned int clientID, unsigned int objectID,
                                                     const EquipDescVector& cargo, unsigned char flag)
 {
     CServerRemoteObjectCargoUpdatePacket* packet = new CServerRemoteObjectCargoUpdatePacket;
@@ -662,10 +647,10 @@ void CClientImpl::SendServerSendNNMessage(unsigned int clientID, unsigned int me
 }
 
 // Retail: 0x06b36a20
-void CClientImpl::SendServerSetMissionMessage(const unsigned int& clientID, const SetMissionMessageInfo& message)
+void CClientImpl::SendServerSetMissionMessage(unsigned int clientID, const SetMissionMessageInfo& message)
 {
     CServerSetMissionMessagePacket* packet = new CServerSetMissionMessagePacket;
-    if (!RPCFlattenFmtStr(message.Text, packet->TextSize, packet->TextData))
+    if (!packet->Text.Set(message.Text))
     {
         packet->Release();
         return;
@@ -682,7 +667,7 @@ void CClientImpl::SendServerMissionSaveA(unsigned int clientID, unsigned long mi
 }
 
 // Retail: 0x06b367a0
-void CClientImpl::SendServerMarkObj(const unsigned int& clientID, unsigned int objectID, MarkObjMode markType)
+void CClientImpl::SendServerMarkObj(unsigned int clientID, unsigned int objectID, MarkObjMode markType)
 {
     CServerMarkObjPacket* packet = new CServerMarkObjPacket;
     packet->ObjectID = objectID;
@@ -691,7 +676,7 @@ void CClientImpl::SendServerMarkObj(const unsigned int& clientID, unsigned int o
 }
 
 // Retail: 0x06b367f0
-void CClientImpl::SendServerCfgInterfaceNotification(const unsigned int& clientID,
+void CClientImpl::SendServerCfgInterfaceNotification(unsigned int clientID,
                                                      const PayloadServerCfgInterfaceNotification& info)
 {
     CServerCfgInterfaceNotificationPacket* packet = new CServerCfgInterfaceNotificationPacket;
@@ -702,13 +687,13 @@ void CClientImpl::SendServerCfgInterfaceNotification(const unsigned int& clientI
 }
 
 // Retail: 0x06b36d90
-void CClientImpl::SendServerSetMissionFailures(const unsigned int& clientID, int numFailures)
+void CClientImpl::SendServerSetMissionFailures(unsigned int clientID, int numFailures)
 {
     SendPacket<CServerSetMissionFailuresPacket>(clientID, (unsigned int)numFailures);
 }
 
 // Retail: 0x06b364a0
-void CClientImpl::SendServerRequestReturned(const unsigned int& clientID, unsigned int shipID, int requestType,
+void CClientImpl::SendServerRequestReturned(unsigned int clientID, unsigned int shipID, int requestType,
                                             int response, int extra)
 {
     CServerRequestReturnedPacket* packet = new CServerRequestReturnedPacket;
@@ -720,7 +705,7 @@ void CClientImpl::SendServerRequestReturned(const unsigned int& clientID, unsign
 }
 
 // Retail: 0x06b37bb0
-void CClientImpl::SendServerObjectCargoUpdate(const unsigned int& clientID, unsigned int objectID,
+void CClientImpl::SendServerObjectCargoUpdate(unsigned int clientID, unsigned int objectID,
                                               const EquipDesc& item)
 {
     CServerObjectCargoUpdatePacket* packet = new CServerObjectCargoUpdatePacket;
@@ -734,7 +719,7 @@ void CClientImpl::SendServerObjectCargoUpdate(const unsigned int& clientID, unsi
 }
 
 // Retail: 0x06b37c30
-void CClientImpl::SendServerBurnFuse(const unsigned int& clientID, const ServerBurnFuseInfo& info)
+void CClientImpl::SendServerBurnFuse(unsigned int clientID, const ServerBurnFuseInfo& info)
 {
     CServerBurnFusePacket* packet = new CServerBurnFusePacket;
     packet->SourceID = info.SourceID;
@@ -748,7 +733,7 @@ void CClientImpl::SendServerBurnFuse(const unsigned int& clientID, const ServerB
 }
 
 // Retail: 0x06b36950
-void CClientImpl::SendServerSetCamera(const unsigned int& clientID, const PayloadServerSetCamera& info)
+void CClientImpl::SendServerSetCamera(unsigned int clientID, const PayloadServerSetCamera& info)
 {
     CServerSetCameraPacket* packet = new CServerSetCameraPacket;
     BitCopy(packet->Position, info.Position);
@@ -759,13 +744,13 @@ void CClientImpl::SendServerSetCamera(const unsigned int& clientID, const Payloa
 }
 
 // Retail: 0x06b369e0
-void CClientImpl::SendServerRevertCamera(const unsigned int& clientID)
+void CClientImpl::SendServerRevertCamera(unsigned int clientID)
 {
     PushToClient(clientID, new CServerRevertCameraPacket);
 }
 
 // Retail: 0x06b36910
-void CClientImpl::SendServerSetStoryCue(const unsigned int& clientID, const unsigned int& cueID)
+void CClientImpl::SendServerSetStoryCue(unsigned int clientID, const unsigned int& cueID)
 {
     SendPacket<CServerSetStoryCuePacket>(clientID, cueID);
 }
@@ -808,7 +793,7 @@ void CClientImpl::SendServerPlaySoundEffect(unsigned int clientID, unsigned int 
 
 // hint must not be null.
 // Retail: 0x06b35e80
-void CClientImpl::SendServerLoadHint(const unsigned int& clientID, CBaseHint* hint)
+void CClientImpl::SendServerLoadHint(unsigned int clientID, CBaseHint* hint)
 {
     CServerLoadHintPacket* packet = new CServerLoadHintPacket;
     unsigned char* serialized = nullptr;
@@ -821,7 +806,7 @@ void CClientImpl::SendServerLoadHint(const unsigned int& clientID, CBaseHint* hi
 
 // Field by field, so that no padding bytes are sent.
 // Retail: 0x06b35f40
-void CClientImpl::SendServerSetDirective(const unsigned int& clientID, const PayloadServerSetDirective& info)
+void CClientImpl::SendServerSetDirective(unsigned int clientID, const PayloadServerSetDirective& info)
 {
     CServerSetDirectivePacket* packet = new CServerSetDirectivePacket;
     packet->SetDirective(info);
@@ -991,12 +976,7 @@ void CClientImpl::SendServerCreateSolar(unsigned int clientID, const CSolarCreat
         FmtStr nameB;
         const wchar_t* displayName = nullptr;
         Reputation::Vibe::GetName(packet->Object.VibeGroupID, nameA, nameB, displayName);
-        if (!RPCFlattenFmtStr(nameA, packet->NameASize, packet->NameA))
-        {
-            packet->Release();
-            return;
-        }
-        if (!RPCFlattenFmtStr(nameB, packet->NameBSize, packet->NameB))
+        if (!packet->NameA.Set(nameA) || !packet->NameB.Set(nameB))
         {
             packet->Release();
             return;

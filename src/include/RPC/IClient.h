@@ -96,16 +96,16 @@ public:
     // Also in IServer, for the other direction.
 
     virtual void SendCommonFireWeapon(unsigned int clientID, const FireWeaponInfo& info) = 0;
-virtual void SendCommonActivateEquip(unsigned int clientID, const ActivateEquipInfo& info) = 0;
-virtual void SendCommonActivateCruise(unsigned int clientID, const ActivateCruiseInfo& info) = 0;
-virtual void SendCommonActivateThrusters(unsigned int clientID, const ActivateThrustersInfo& info) = 0;
-virtual void SendCommonSetTarget(unsigned int clientID, const SetTargetInfo& info) = 0;
-virtual void SendCommonTractorObjects(unsigned int clientID, const TractorObjectsInfo& info) = 0;
-virtual void SendCommonGoTradeLane(unsigned int clientID, const GoTradelaneInfo& info) = 0;
+    virtual void SendCommonActivateEquip(unsigned int clientID, const ActivateEquipInfo& info) = 0;
+    virtual void SendCommonActivateCruise(unsigned int clientID, const ActivateCruiseInfo& info) = 0;
+    virtual void SendCommonActivateThrusters(unsigned int clientID, const ActivateThrustersInfo& info) = 0;
+    virtual void SendCommonSetTarget(unsigned int clientID, const SetTargetInfo& info) = 0;
+    virtual void SendCommonTractorObjects(unsigned int clientID, const TractorObjectsInfo& info) = 0;
+    virtual void SendCommonGoTradeLane(unsigned int clientID, const GoTradelaneInfo& info) = 0;
     // Only shipID is sent. freelancer.exe reads the first two ids of the received packet.
     virtual void SendCommonStopTradeLane(unsigned int clientID, unsigned int shipID,
                                          unsigned int tradelaneRing1, unsigned int tradelaneRing2) = 0;
-virtual void SendCommonJettisonCargo(unsigned int clientID, const JettisonCargoInfo& info) = 0;
+    virtual void SendCommonJettisonCargo(unsigned int clientID, const JettisonCargoInfo& info) = 0;
 
     // Connection.
 
@@ -119,8 +119,8 @@ virtual void SendCommonJettisonCargo(unsigned int clientID, const JettisonCargoI
 
     // status is the result of PlayerDB::Login.
     virtual void SendServerLoginResponse(unsigned int clientID, const unsigned char& status) = 0;
-virtual void SendServerCharacterInfo(unsigned int clientID, const CharacterSet& characters) = 0;
-virtual void SendServerCharSelectVerified(unsigned int clientID, const ServerCharSelectVerifiedInfo& info) = 0;
+    virtual void SendServerCharacterInfo(unsigned int clientID, const CharacterSet& characters) = 0;
+    virtual void SendServerCharSelectVerified(unsigned int clientID, const ServerCharSelectVerifiedInfo& info) = 0;
 
     virtual void Shutdown() = 0;
     // Handles the received messages. Always 1.
@@ -134,12 +134,12 @@ virtual void SendServerCharSelectVerified(unsigned int clientID, const ServerCha
 
     // Player state.
 
-virtual void SendServerSetShipArch(unsigned int clientID, unsigned int shipArchID) = 0;
+    virtual void SendServerSetShipArch(unsigned int clientID, unsigned int shipArchID) = 0;
     virtual void SendServerSetHullStatus(unsigned int clientID, float hullStatus) = 0;
     // The receiver copies the list.
     virtual void SendServerSetCollisionGroups(unsigned int clientID, const std::list<CollisionGroupDesc>& groups) = 0;
-virtual void SendServerSetEquipment(unsigned int clientID, const EquipDescVector& equipment) = 0;
-virtual void SendServerSetCargo(unsigned int clientID, const EquipDescVector& cargo) = 0;
+    virtual void SendServerSetEquipment(unsigned int clientID, const EquipDescVector& equipment) = 0;
+    virtual void SendServerSetCargo(unsigned int clientID, const EquipDescVector& cargo) = 0;
     // addResult is the result of EquipDescList::AddEquipmentItem: 1 when added to an existing
     // item, 0 for a new one.
     virtual void SendServerSetAddItem(unsigned int clientID, int addResult, const EquipDesc& item) = 0;
@@ -148,58 +148,58 @@ virtual void SendServerSetCargo(unsigned int clientID, const EquipDescVector& ca
 
     // Bases and rooms. data is a MarshalBuffer image that the packet copies.
 
-virtual void SendServerSetStartRoom(unsigned int clientID, unsigned int baseID, unsigned int roomID) = 0;
-virtual void SendServerGFDestroyCharacter(unsigned int clientID, unsigned int roomID, unsigned int key) = 0;
+    virtual void SendServerSetStartRoom(unsigned int clientID, unsigned int baseID, unsigned int roomID) = 0;
+    virtual void SendServerGFDestroyCharacter(unsigned int clientID, unsigned int roomID, unsigned int key) = 0;
     // CharacterProperties.
     virtual void SendServerGFUpdateChar(unsigned int clientID, const unsigned char* data, unsigned int size) = 0;
-virtual void SendServerGFCompleteCharList(unsigned int clientID, unsigned int roomID) = 0;
+    virtual void SendServerGFCompleteCharList(unsigned int clientID, unsigned int roomID) = 0;
     // ScriptBehavior.
     virtual void SendServerGFScriptBehavior(unsigned int clientID, const unsigned char* data, unsigned int size) = 0;
-virtual void SendServerGFDestroyScriptBehavior(unsigned int clientID, unsigned int roomID, unsigned int behaviorID) = 0;
-virtual void SendServerGFCompleteScriptBehaviorList(unsigned int clientID, unsigned int roomID) = 0;
+    virtual void SendServerGFDestroyScriptBehavior(unsigned int clientID, unsigned int roomID, unsigned int behaviorID) = 0;
+    virtual void SendServerGFCompleteScriptBehaviorList(unsigned int clientID, unsigned int roomID) = 0;
     // AmbientScriptProperties.
     virtual void SendServerGFUpdateAmbientScript(unsigned int clientID, const unsigned char* data, unsigned int size) = 0;
-virtual void SendServerGFDestroyAmbientScript(unsigned int clientID, unsigned int roomID, unsigned int key) = 0;
-virtual void SendServerGFCompleteAmbientScriptList(unsigned int clientID, unsigned int roomID) = 0;
-virtual void SendServerGFDestroyMissionComputer(unsigned int clientID, unsigned int baseID, unsigned int key) = 0;
+    virtual void SendServerGFDestroyAmbientScript(unsigned int clientID, unsigned int roomID, unsigned int key) = 0;
+    virtual void SendServerGFCompleteAmbientScriptList(unsigned int clientID, unsigned int roomID) = 0;
+    virtual void SendServerGFDestroyMissionComputer(unsigned int clientID, unsigned int baseID, unsigned int key) = 0;
     // MissionVendorProperties.
     virtual void SendServerGFUpdateMissionComputer(unsigned int clientID, const unsigned char* data, unsigned int size) = 0;
-virtual void SendServerGFCompleteMissionComputerList(unsigned int clientID, unsigned int baseID) = 0;
+    virtual void SendServerGFCompleteMissionComputerList(unsigned int clientID, unsigned int baseID) = 0;
     // MissionVendorAcceptance.
     virtual void SendServerGFMissionVendorAcceptance(unsigned int clientID, const unsigned char* data, unsigned int size) = 0;
     // reason is an MVEmptyReason (Pub.h); only its low byte is sent.
     virtual void SendServerGFMissionVendorWhyEmpty(unsigned int clientID, unsigned int reason) = 0;
-virtual void SendServerGFDestroyNewsBroadcast(unsigned int clientID, unsigned int baseID, unsigned int key) = 0;
+    virtual void SendServerGFDestroyNewsBroadcast(unsigned int clientID, unsigned int baseID, unsigned int key) = 0;
     // NewsBroadcastProperties.
     virtual void SendServerGFUpdateNewsBroadcast(unsigned int clientID, const unsigned char* data, unsigned int size) = 0;
-virtual void SendServerGFCompleteNewsBroadcastList(unsigned int clientID, unsigned int baseID) = 0;
+    virtual void SendServerGFCompleteNewsBroadcastList(unsigned int clientID, unsigned int baseID) = 0;
 
     // Space objects.
 
-virtual void SendServerCreateSolar(unsigned int clientID, const CSolarCreateInfo& info) = 0;
-virtual void SendServerCreateShip(unsigned int clientID, const CShipCreateInfo& info) = 0;
-virtual void SendServerCreateLoot(unsigned int clientID, const ServerCreateLootRequest& info) = 0;
-virtual void SendServerCreateMine(unsigned int clientID, const ServerCreateProjectileInfo& info) = 0;
-virtual void SendServerCreateGuided(const unsigned int& clientID, const ServerCreateGuidedInfo& info) = 0;
-    virtual void SendServerCreateCounter(const unsigned int& clientID, const ServerCreateProjectileInfo& info) = 0;
-virtual void SendServerExplodeAsteroidMine(unsigned int clientID, const MineExplosion& info) = 0;
+    virtual void SendServerCreateSolar(unsigned int clientID, const CSolarCreateInfo& info) = 0;
+    virtual void SendServerCreateShip(unsigned int clientID, const CShipCreateInfo& info) = 0;
+    virtual void SendServerCreateLoot(unsigned int clientID, const ServerCreateLootRequest& info) = 0;
+    virtual void SendServerCreateMine(unsigned int clientID, const ServerCreateProjectileInfo& info) = 0;
+    virtual void SendServerCreateGuided(unsigned int clientID, const ServerCreateGuidedInfo& info) = 0;
+    virtual void SendServerCreateCounter(unsigned int clientID, const ServerCreateProjectileInfo& info) = 0;
+    virtual void SendServerExplodeAsteroidMine(unsigned int clientID, const MineExplosion& info) = 0;
     // Nothing sends it and freelancer.exe ignores it.
     virtual void SendServerSetGuidedTarget(unsigned int clientID, unsigned int guidedID, unsigned int targetID,
                                            unsigned short targetSubObjID) = 0;
-virtual void SendCommonUpdateObject(unsigned int clientID, const CommonUpdateObjectInfo& info) = 0;
-virtual void SendServerDestroyObject(unsigned int clientID, const ServerDestroyObjectInfo& info) = 0;
-virtual void SendServerActivateObject(unsigned int clientID, const PayloadServerActivateObject& info) = 0;
-virtual void SendServerSystemSwitchOut(unsigned int clientID, const ServerSystemSwitchOutInfo& info) = 0;
-virtual void SendServerSystemSwitchIn(unsigned int clientID, const PayloadServerSystemSwitchIn& info) = 0;
-virtual void SendServerLand(unsigned int clientID, const ServerLandInfo& info) = 0;
-virtual void SendServerLaunch(unsigned int clientID, const ServerLaunchInfo& info) = 0;
+    virtual void SendCommonUpdateObject(unsigned int clientID, const CommonUpdateObjectInfo& info) = 0;
+    virtual void SendServerDestroyObject(unsigned int clientID, const ServerDestroyObjectInfo& info) = 0;
+    virtual void SendServerActivateObject(unsigned int clientID, const PayloadServerActivateObject& info) = 0;
+    virtual void SendServerSystemSwitchOut(unsigned int clientID, const ServerSystemSwitchOutInfo& info) = 0;
+    virtual void SendServerSystemSwitchIn(unsigned int clientID, const PayloadServerSystemSwitchIn& info) = 0;
+    virtual void SendServerLand(unsigned int clientID, const ServerLandInfo& info) = 0;
+    virtual void SendServerLaunch(unsigned int clientID, const ServerLaunchInfo& info) = 0;
     // shipID is the new ship.
     virtual void SendServerRequestCreateShipResp(unsigned int clientID, bool success, unsigned int shipID) = 0;
-virtual void SendServerRequestSpaceScript(unsigned int clientID, const ServerRequestSpaceScriptInfo& info) = 0;
+    virtual void SendServerRequestSpaceScript(unsigned int clientID, const ServerRequestSpaceScriptInfo& info) = 0;
     virtual void SendServerDamageObject(unsigned int clientID, unsigned int objectID, const DamageList& damage) = 0;
-virtual void SendServerItemTractored(unsigned int clientID, const PayloadServerItemTractored& info) = 0;
-virtual void SendServerUseItem(unsigned int clientID, const PayloadServerUseItem& info) = 0;
-virtual void SendServerSetReputation(unsigned int clientID, const ServerSetReputationInfo& info) = 0;
+    virtual void SendServerItemTractored(unsigned int clientID, const PayloadServerItemTractored& info) = 0;
+    virtual void SendServerUseItem(unsigned int clientID, const PayloadServerUseItem& info) = 0;
+    virtual void SendServerSetReputation(unsigned int clientID, const ServerSetReputationInfo& info) = 0;
     virtual void SendServerAdjustAttitude(unsigned int clientID, const PayloadServerAdjustAttitude& info) = 0;
     // textIDs has textCount elements. captionIDs is the name line of the comm window,
     // permutationIDs the string with the order of the texts ("0, 1, 2", resources.dll
@@ -208,47 +208,47 @@ virtual void SendServerSetReputation(unsigned int clientID, const ServerSetReput
                                     unsigned int voiceID, Costume commCostume, unsigned int captionIDs,
                                     const unsigned int* textIDs, int textCount, unsigned int permutationIDs,
                                     float duration, bool receiverIsOwnShip) = 0;
-virtual void SendServerSendNNMessage(unsigned int clientID, unsigned int messageID) = 0;
+    virtual void SendServerSendNNMessage(unsigned int clientID, unsigned int messageID) = 0;
 
     // Missions.
 
-virtual void SendServerSetMissionMessage(const unsigned int& clientID, const SetMissionMessageInfo& message) = 0;
-virtual void SendServerReplaceMissionObjective(const unsigned int& clientID,
+    virtual void SendServerSetMissionMessage(unsigned int clientID, const SetMissionMessageInfo& message) = 0;
+    virtual void SendServerReplaceMissionObjective(unsigned int clientID,
                                                    const ServerReplaceMissionObjectiveInfo& info) = 0;
-virtual void SendServerSetMissionObjectives(const unsigned int& clientID,
+    virtual void SendServerSetMissionObjectives(unsigned int clientID,
                                                 const ServerSetMissionObjectivesInfo& info) = 0;
-virtual void SendServerSetMissionObjectiveState(const unsigned int& clientID,
+    virtual void SendServerSetMissionObjectiveState(unsigned int clientID,
                                                     const ServerMissionObjectiveStateInfo& info) = 0;
     // freelancer.exe passes both arguments to IServer::MissionSaveB.
     virtual void SendServerMissionSaveA(unsigned int clientID, unsigned long missionID) = 0;
-    virtual void SendServerMarkObj(const unsigned int& clientID, unsigned int objectID,
+    virtual void SendServerMarkObj(unsigned int clientID, unsigned int objectID,
                                    MarkObjMode markType) = 0;
-virtual void SendServerCfgInterfaceNotification(const unsigned int& clientID,
+    virtual void SendServerCfgInterfaceNotification(unsigned int clientID,
                                                     const PayloadServerCfgInterfaceNotification& info) = 0;
 
     // Player statistics.
 
-virtual void SendServerSetCash(const unsigned int& clientID, int cash) = 0;
-virtual void SendServerSetNumKills(const unsigned int& clientID, int numKills) = 0;
-virtual void SendServerSetMissionSuccesses(const unsigned int& clientID, int numSuccesses) = 0;
-virtual void SendServerSetMissionFailures(const unsigned int& clientID, int numFailures) = 0;
+    virtual void SendServerSetCash(unsigned int clientID, int cash) = 0;
+    virtual void SendServerSetNumKills(unsigned int clientID, int numKills) = 0;
+    virtual void SendServerSetMissionSuccesses(unsigned int clientID, int numSuccesses) = 0;
+    virtual void SendServerSetMissionFailures(unsigned int clientID, int numFailures) = 0;
     // Calls Serialize and CleanUp of the hint. In single player freelancer.exe gets null for any
     // kind but LOAD_HINT_KIND_COSTUME.
-    virtual void SendServerLoadHint(const unsigned int& clientID, CBaseHint* hint) = 0;
-virtual void SendServerSetGroupFeelings(unsigned int clientID, const ServerSetGroupFeelingsInfo& info) = 0;
+    virtual void SendServerLoadHint(unsigned int clientID, CBaseHint* hint) = 0;
+    virtual void SendServerSetGroupFeelings(unsigned int clientID, const ServerSetGroupFeelingsInfo& info) = 0;
     // Only the low byte of each of the last three is sent.
-    virtual void SendServerRequestReturned(const unsigned int& clientID, unsigned int shipID, int requestType,
+    virtual void SendServerRequestReturned(unsigned int clientID, unsigned int shipID, int requestType,
                                            int response, int extra) = 0;
-virtual void SendServerRepairObject(unsigned int clientID, const ServerRepairObjectInfo& info) = 0;
+    virtual void SendServerRepairObject(unsigned int clientID, const ServerRepairObjectInfo& info) = 0;
     // The meaning of flag is not known: Server.dll passes 1, freelancer.exe does not read it.
-    virtual void SendServerRemoteObjectCargoUpdate(const unsigned int& clientID, unsigned int objectID,
+    virtual void SendServerRemoteObjectCargoUpdate(unsigned int clientID, unsigned int objectID,
                                                    const EquipDescVector& cargo, unsigned char flag) = 0;
-virtual void SendServerObjectCargoUpdate(const unsigned int& clientID, unsigned int objectID,
+    virtual void SendServerObjectCargoUpdate(unsigned int clientID, unsigned int objectID,
                                              const EquipDesc& item) = 0;
-virtual void SendServerBurnFuse(const unsigned int& clientID, const ServerBurnFuseInfo& info) = 0;
-virtual void SendServerSetCamera(const unsigned int& clientID, const PayloadServerSetCamera& info) = 0;
-virtual void SendServerRevertCamera(const unsigned int& clientID) = 0;
-    virtual void SendServerSetStoryCue(const unsigned int& clientID, const unsigned int& cueID) = 0;
+    virtual void SendServerBurnFuse(unsigned int clientID, const ServerBurnFuseInfo& info) = 0;
+    virtual void SendServerSetCamera(unsigned int clientID, const PayloadServerSetCamera& info) = 0;
+    virtual void SendServerRevertCamera(unsigned int clientID) = 0;
+    virtual void SendServerSetStoryCue(unsigned int clientID, const unsigned int& cueID) = 0;
 
     // Byte blocks.
 
@@ -272,20 +272,20 @@ virtual void SendServerRevertCamera(const unsigned int& clientID) = 0;
     // Takes over data.
     virtual void SendCommonRequestRankLevel(unsigned int clientID, unsigned char* data, unsigned int size) = 0;
 
-    virtual void SendServerSetDirective(const unsigned int& clientID, const PayloadServerSetDirective& info) = 0;
+    virtual void SendServerSetDirective(unsigned int clientID, const PayloadServerSetDirective& info) = 0;
 
     // PLAYER_TRADE: named after the method of IServerImpl that sends the same message.
 
-virtual void SendCommonPlayerTradeInitiateTrade(unsigned int clientID, unsigned int shipID) = 0;
-virtual void SendCommonPlayerTradeTerminateTrade(unsigned int clientID, int reason) = 0;
+    virtual void SendCommonPlayerTradeInitiateTrade(unsigned int clientID, unsigned int shipID) = 0;
+    virtual void SendCommonPlayerTradeTerminateTrade(unsigned int clientID, int reason) = 0;
     virtual void SendCommonPlayerTradeAcceptTrade(unsigned int clientID, unsigned int shipID, bool accepted) = 0;
-virtual void SendCommonPlayerTradeSetTradeMoney(unsigned int clientID, unsigned int shipID, unsigned long money) = 0;
-virtual void SendCommonPlayerTradeAddTradeEquip(unsigned int clientID, unsigned int shipID, const EquipDesc& item) = 0;
-virtual void SendCommonPlayerTradeDelTradeEquip(unsigned int clientID, unsigned int shipID, const EquipDesc& item) = 0;
-virtual void SendCommonPlayerTradeRequestTrade(unsigned int clientID, unsigned int shipID) = 0;
-virtual void SendCommonPlayerTradeStopTradeRequest(unsigned int clientID, unsigned int shipID) = 0;
+    virtual void SendCommonPlayerTradeSetTradeMoney(unsigned int clientID, unsigned int shipID, unsigned long money) = 0;
+    virtual void SendCommonPlayerTradeAddTradeEquip(unsigned int clientID, unsigned int shipID, const EquipDesc& item) = 0;
+    virtual void SendCommonPlayerTradeDelTradeEquip(unsigned int clientID, unsigned int shipID, const EquipDesc& item) = 0;
+    virtual void SendCommonPlayerTradeRequestTrade(unsigned int clientID, unsigned int shipID) = 0;
+    virtual void SendCommonPlayerTradeStopTradeRequest(unsigned int clientID, unsigned int shipID) = 0;
 
-virtual void SendServerScanNotify(unsigned int clientID, unsigned int scannerID, unsigned int goodID) = 0;
+    virtual void SendServerScanNotify(unsigned int clientID, unsigned int scannerID, unsigned int goodID) = 0;
 
     // PLAYERLIST.
 
@@ -316,8 +316,8 @@ virtual void SendServerScanNotify(unsigned int clientID, unsigned int scannerID,
     virtual void SendServerSetMusic(unsigned int clientID, unsigned int spaceMusic, unsigned int dangerMusic,
                                     unsigned int battleMusic, unsigned int overrideMusic, bool flag,
                                     float fade) = 0;
-virtual void SendServerCancelMusic(unsigned int clientID) = 0;
-virtual void SendServerPlaySoundEffect(unsigned int clientID, unsigned int soundID) = 0;
+    virtual void SendServerCancelMusic(unsigned int clientID) = 0;
+    virtual void SendServerPlaySoundEffect(unsigned int clientID, unsigned int soundID) = 0;
     // Writes the packet statistics to a CSV file.
     virtual void DumpPacketStats(const char* name) = 0;
 };

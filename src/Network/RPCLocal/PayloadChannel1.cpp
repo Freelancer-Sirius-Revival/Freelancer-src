@@ -1,8 +1,10 @@
 ﻿// The 21 channel-1 (common) packet types, filled and delivered. Channel 1 travels in both
+// directions.
 // Each type has a Fill function (PayloadChannel1Internal.h) and two Deliver functions: one calls
 // the real client, the other (...ToServer) the real server. The two tables at the end list them.
 //
 // Retail: rpclocal.dll, the channel-1 cases of IServerImpl::HandlePacket and of
+// Network\FLServerPacketHandler.cpp.
 
 #include "PayloadChannel1Internal.h"
 #include "CodecInternal.h"

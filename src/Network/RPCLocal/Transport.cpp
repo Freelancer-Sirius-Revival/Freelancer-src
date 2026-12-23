@@ -1,5 +1,5 @@
-// The transport of rpclocal: its part of CDAPacket and CPacketFactory (the shared part is
-// RemoteCommon/PacketBase.cpp), the packet queues and the session.
+// The transport of rpclocal: its part of CDAPacket (the shared part is RemoteCommon/PacketBase.cpp),
+// the packet queues and the session.
 //
 // Retail: rpclocal.dll.
 
@@ -10,8 +10,6 @@
 
 #include <new>
 #include <ostream>
-#include <cstring>
-#include <cstdio>
 
 // The packets are passed as pointers, so nothing encodes or decodes them.
 // Retail: 0x06da13d0
@@ -26,10 +24,6 @@ unsigned int CDAPacket::Decode(const unsigned char*, unsigned int, unsigned int*
 {
     *outLength = 0;
     return 0;
-}
-
-CPacketFactory::CPacketFactory()
-{
 }
 
 // Variables local to this file.
@@ -47,33 +41,6 @@ void RPCEndSession()
 {
     delete s_Session.Connection;
     s_Session = LocalSession();
-}
-
-// Retail: 0x06d95e50
-CPacketFactory* RPCGetPacketFactory()
-{
-    if (s_Session.Factory == nullptr)
-    {
-        s_Session.Factory = new CPacketFactory();
-    }
-    return s_Session.Factory;
-}
-
-// Writes only the header line: without Encode and Decode there are no counts. Does nothing when
-// the file cannot be opened.
-// Retail: 0x06d961b0
-void CPacketFactory::DumpStats(const char* name) const
-{
-    FILE* file = fopen(name, "w");
-    if (file == nullptr)
-    {
-        return;
-    }
-    fprintf(file,
-            "Packet Name,In Count,In Max Size,In Avg Size,In Total Bytes,"
-            "Exec Time Total,Exec Time Avg,"
-            "Out Count,Out Max Size,Out Avg Size,Out Total Bytes\n\n");
-    fclose(file);
 }
 
 // Helpers local to this file.

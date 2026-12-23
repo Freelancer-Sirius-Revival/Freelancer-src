@@ -58,17 +58,16 @@ public:
     unsigned char DockPort;     // the receiver sign-extends it
 };
 
-// 0x45. Type starts uninitialised. Wire: Type, TextSize, TextSize bytes of a flattened FmtStr.
+// 0x45. Type starts uninitialised. Wire: Type, Text.
 class CServerSetMissionMessagePacket : public CDAPacket
 {
 public:
-    CServerSetMissionMessagePacket() : CDAPacket(FLPACKET_SERVER_SET_MISSION_MESSAGE), TextSize(0) {}
+    CServerSetMissionMessagePacket() : CDAPacket(FLPACKET_SERVER_SET_MISSION_MESSAGE) {}
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
-    unsigned int TextSize;
-    std::unique_ptr<unsigned char[]> TextData;
+    RPCFlatText Text;
     unsigned int Type;            // MissionMessageType
 };
 
@@ -331,10 +330,8 @@ public:
     RPCServerCreateObjectFields Object;
     unsigned char Destructible;
     unsigned char MarkedBy;
-    unsigned int NameASize;       // flattened FmtStr, the first name of Reputation::Vibe::GetName
-    std::unique_ptr<unsigned char[]> NameA;
-    unsigned int NameBSize;       // flattened FmtStr, the second name
-    std::unique_ptr<unsigned char[]> NameB;
+    RPCFlatText NameA;            // the two names of Reputation::Vibe::GetName
+    RPCFlatText NameB;
     unsigned int Affiliation;     // Reputation::Vibe::GetAffiliation
     float Attitude;               // Reputation::Vibe::AttitudeTowards
 };

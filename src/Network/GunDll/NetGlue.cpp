@@ -192,19 +192,8 @@ HRESULT __stdcall CNetClientGlue::Create(const GunComInit* comInit, const char* 
 // Closes the client at once; a running connect is cancelled. While Pump runs the rest waits until
 // it is done. Otherwise the transport queue is emptied, which reports the end to the sink and
 // returns the received buffers, and the glue deletes itself.
-// Retail: 0x10008340
-HRESULT CNetClientGlue::Close(bool fromTransport)
+void CNetClientGlue::Destroy()
 {
-    HRESULT result = S_OK;
-    if (m_Closed)
-        return result;
-    if (!fromTransport && m_Client != nullptr)
-        result = m_Client->Close(0);
-    if (m_Pumping)
-    {
-        m_CloseRequested = true;
-        return result;
-    }
     m_Closed = true;
     if (m_Queue != nullptr)
     {
@@ -220,6 +209,22 @@ HRESULT CNetClientGlue::Close(bool fromTransport)
         m_Client = nullptr;
     }
     GunFree(this);
+}
+
+// Retail: 0x10008340
+HRESULT CNetClientGlue::Close(bool fromTransport)
+{
+    HRESULT result = S_OK;
+    if (m_Closed)
+        return result;
+    if (!fromTransport && m_Client != nullptr)
+        result = m_Client->Close(0);
+    if (m_Pumping)
+    {
+        m_CloseRequested = true;
+        return result;
+    }
+    Destroy();
     return result;
 }
 
@@ -237,21 +242,7 @@ HRESULT CNetClientGlue::Pump()
     if (!m_CloseRequested)
         return S_OK;
 
-    m_Closed = true;
-    if (m_Queue != nullptr)
-    {
-        while (m_Queue->Pop(&m_QueueHandler) >= 0)
-        {
-        }
-        m_Queue->Release();
-        m_Queue = nullptr;
-    }
-    if (m_Client != nullptr)
-    {
-        m_Client->Destroy();
-        m_Client = nullptr;
-    }
-    GunFree(this);
+    Destroy();
     return S_OK;
 }
 

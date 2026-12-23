@@ -13,6 +13,7 @@
 #include <list>
 #include <memory>
 #include <new>
+#include <type_traits>
 #include <vector>
 
 struct FmtStr;
@@ -67,27 +68,25 @@ inline void RPCWireRecord(unsigned int packetID, unsigned int length, bool encod
     }
 }
 
+// Reads or writes the fields of one packet. After an error every further Put and Get does nothing
+// and Finish returns the first error, so a codec lists its fields without a test for each. A loop
+// over a received count must end when Failed is true.
 class RPCWireStream
 {
 public:
-    RPCWireStream(CDAPacket& packet, void* buffer, unsigned int capacity)
+    // For Decode.
+    RPCWireStream(CDAPacket& packet, const unsigned char* buffer, unsigned int size)
         : m_Packet(packet)
     {
         m_Packet.MarshalCursor = 0;
-        m_Packet.MarshalLimit = capacity;
-        m_Packet.SetMarshalBuffer(static_cast<unsigned char*>(buffer));
+        m_Packet.MarshalLimit = size;
+        m_Packet.SetMarshalBuffer(const_cast<unsigned char*>(buffer));
         m_Packet.MarshalError = 0;
     }
 
     // For Encode.
     RPCWireStream(CDAPacket& packet, unsigned char** bufferHolder, unsigned int capacity)
-        : m_Packet(packet)
-    {
-        m_Packet.MarshalLimit = capacity;
-        m_Packet.SetMarshalBuffer(*bufferHolder);
-        m_Packet.MarshalCursor = 0;
-        m_Packet.MarshalError = 0;
-    }
+        : RPCWireStream(packet, *bufferHolder, capacity) {}
 
     // The caller must have room for the header; it is not tested.
     void PutHeader()
@@ -99,114 +98,153 @@ public:
         std::memcpy(destination, &header, sizeof(header));
         m_Packet.MarshalCursor = RPC_HEADER_SIZE;
         m_Packet.MarshalPtr = destination + RPC_HEADER_SIZE;
-        m_Packet.MarshalError = 0;
     }
 
-    // The cursor is not moved back after a failure.
-    bool Put(const void* value, unsigned int width)
+    // Writes sizeof(T) bytes: the type of the value is the format of the field.
+    template<typename T>
+    void Put(const T& value)
     {
-        if (!Advance(width, PACKET_ENCODE_OVERFLOW)) return false;
-        unsigned char* const destination = m_Packet.MarshalPtr;
-        if (width != 0) std::memcpy(destination, value, width);
-        m_Packet.MarshalPtr = destination + width;
-        return true;
+        static_assert(std::is_trivially_copyable_v<T> && !std::is_pointer_v<T>);
+        PutBytes(&value, sizeof(T));
     }
 
-    // PLAYER_TRADE and POP_UP_DIALOG count bytes apart from the copy: Reserve counts, the other
-    // three move the data.
-    bool Reserve(unsigned int width, unsigned int error) { return Advance(width, error); }
-    void PutUncounted(const void* value, unsigned int width)
+    void PutBytes(const void* data, unsigned int size)
     {
-        if (width != 0) std::memcpy(m_Packet.MarshalBuffer(), value, width);
-        m_Packet.MarshalPtr += width;
+        if (Reserve(size, PACKET_ENCODE_OVERFLOW))
+            PutUncounted(data, size);
     }
-    void GetUncounted(void* value, unsigned int width)
+
+    // After an error value stays as it is.
+    template<typename T>
+    void Get(T& value)
     {
-        std::memcpy(value, m_Packet.MarshalBuffer(), width);
-        m_Packet.MarshalPtr += width;
+        static_assert(std::is_trivially_copyable_v<T> && !std::is_pointer_v<T>);
+        GetBytes(&value, sizeof(T));
     }
 
-    bool Get(void* value, unsigned int width)
+    // Returns 0 after an error.
+    template<typename T>
+    T Read()
     {
-        if (!Advance(width, PACKET_DECODE_OVERRUN)) return false;
-        if (width != 0) std::memcpy(value, m_Packet.MarshalBuffer(), width);
-        m_Packet.MarshalPtr += width;
-        return true;
+        T value{};
+        Get(value);
+        return value;
     }
 
-    void CommitReadPointer(unsigned int width) { m_Packet.MarshalPtr += width; }
+    void GetBytes(void* data, unsigned int size)
+    {
+        if (Reserve(size, PACKET_DECODE_OVERRUN))
+            GetUncounted(data, size);
+    }
 
-    // Only a successful packet sets *outLength and counts in the statistics.
+    // PLAYER_TRADE and POP_UP_DIALOG count bytes apart from the copy: Reserve counts, the
+    // Uncounted functions and Skip move in the buffer. Reserve returns false after an error, also
+    // an earlier one. The count moves even then, and one that wraps past 2^32 is an error.
+    bool Reserve(unsigned int size, unsigned int error)
+    {
+        const unsigned int cursor = m_Packet.MarshalCursor + size;
+        if (cursor < size || cursor > m_Packet.MarshalLimit) Fail(error);
+        m_Packet.MarshalCursor = cursor;
+        return !Failed();
+    }
+    void PutUncounted(const void* data, unsigned int size)
+    {
+        if (size != 0) std::memcpy(m_Packet.MarshalBuffer(), data, size);
+        m_Packet.MarshalPtr += size;
+    }
+    void GetUncounted(void* data, unsigned int size)
+    {
+        if (size != 0) std::memcpy(data, m_Packet.MarshalBuffer(), size);
+        m_Packet.MarshalPtr += size;
+    }
+    void Skip(unsigned int size) { m_Packet.MarshalPtr += size; }
+
+    // Only the first error counts.
+    void Fail(unsigned int error)
+    {
+        if (m_Packet.MarshalError == 0) m_Packet.MarshalError = error;
+    }
+    bool Failed() const { return m_Packet.MarshalError != 0; }
+
+    // True when size more bytes are in the received block. The comparison with the room left
+    // cannot wrap for a size near 2^32.
+    bool Fits(unsigned int size) const
+    {
+        return !Failed() && size <= m_Packet.MarshalLimit - m_Packet.MarshalCursor;
+    }
+
+    // Return 0 or the first error. Only a successful packet sets *outLength and counts in the
+    // statistics.
+    unsigned int FinishEncode(unsigned int* outLength) { return Finish(outLength, true); }
+    unsigned int FinishDecode(unsigned int* outLength) { return Finish(outLength, false); }
+
+private:
     unsigned int Finish(unsigned int* outLength, bool encode)
     {
-        if (m_Packet.MarshalError != 0) return m_Packet.MarshalError;
+        if (Failed()) return m_Packet.MarshalError;
         *outLength = m_Packet.MarshalCursor;
         RPCWireRecord(m_Packet.PacketID, m_Packet.MarshalCursor, encode);
         return 0;
     }
 
-    // Clears MarshalError first.
-    unsigned int FinishEncodeSuccess(unsigned int* outLength)
-    {
-        m_Packet.MarshalError = 0;
-        return Finish(outLength, true);
-    }
-
-private:
-    // A sum that wraps past 2^32 also fails. The cursor moves even on a failure.
-    bool Advance(unsigned int width, unsigned int error)
-    {
-        const unsigned int cursor = m_Packet.MarshalCursor + width;
-        if (cursor < width || cursor > m_Packet.MarshalLimit) m_Packet.MarshalError = error;
-        m_Packet.MarshalCursor = cursor;
-        return m_Packet.MarshalError == 0;
-    }
-
     CDAPacket& m_Packet;
 };
-
-// True when size more bytes are in the received block, without moving the cursor. The comparison
-// with the room left cannot wrap for a size near 2^32.
-inline bool RPCWireFits(const CDAPacket& packet, unsigned int size)
-{
-    return packet.MarshalCursor <= packet.MarshalLimit &&
-        size <= packet.MarshalLimit - packet.MarshalCursor;
-}
 
 // The decoders refuse a longer hardpoint name. Stock names have at most 30 characters; the
 // receivers keep each name for the life of the process (StringAlloc).
 const unsigned int RPC_HARDPOINT_MAX_SIZE = 0x100;
 
-// Reads count elements into a new block. The room is tested before the allocation; without room
-// data stays as it was. PACKET_NO_MEMORY leaves MarshalError at zero.
+// Reads count elements into a new block. The room is tested before the allocation; without room or
+// memory data has no new content.
 template<typename T>
-inline unsigned int RPCWireDecodeBlock(CDAPacket& packet, RPCWireStream& stream,
-    unsigned int count, std::unique_ptr<T[]>& data)
+inline void RPCWireDecodeBlock(RPCWireStream& stream, unsigned int count, std::unique_ptr<T[]>& data)
 {
-    if (count > UINT_MAX / sizeof(T) || !RPCWireFits(packet, count * sizeof(T)))
+    if (count > UINT_MAX / sizeof(T) || !stream.Fits(count * sizeof(T)))
     {
-        packet.MarshalError = PACKET_DECODE_OVERRUN;
-        return packet.MarshalError;
+        stream.Fail(PACKET_DECODE_OVERRUN);
+        return;
     }
     data.reset(new (std::nothrow) T[count]);
-    if (data == nullptr) return PACKET_NO_MEMORY;
-    if (!stream.Get(data.get(), count * sizeof(T))) return packet.MarshalError;
-    return 0;
+    if (data == nullptr)
+    {
+        stream.Fail(PACKET_NO_MEMORY);
+        return;
+    }
+    stream.GetBytes(data.get(), count * sizeof(T));
 }
 
 // As RPCWireDecodeBlock. The caller must bound count.
 template<typename T>
-inline unsigned int RPCWireDecodeArray(CDAPacket& packet, RPCWireStream& stream,
-    unsigned int count, std::vector<T>& values)
+inline void RPCWireDecodeArray(RPCWireStream& stream, unsigned int count, std::vector<T>& values)
 {
-    if (count > UINT_MAX / sizeof(T) || !RPCWireFits(packet, count * sizeof(T)))
+    if (count > UINT_MAX / sizeof(T) || !stream.Fits(count * sizeof(T)))
     {
-        packet.MarshalError = PACKET_DECODE_OVERRUN;
-        return packet.MarshalError;
+        stream.Fail(PACKET_DECODE_OVERRUN);
+        return;
     }
     values.resize(count);
-    if (!stream.Get(values.data(), count * sizeof(T))) return packet.MarshalError;
-    return 0;
+    stream.GetBytes(values.data(), count * sizeof(T));
+}
+
+// Reads length characters into a new block and adds a terminator.
+inline void RPCWireDecodeDisplayName(RPCWireStream& stream, unsigned int length,
+    std::unique_ptr<wchar_t[]>& name)
+{
+    const unsigned int size = length * sizeof(wchar_t);
+    // Tested before the allocation.
+    if (!stream.Fits(size))
+    {
+        stream.Fail(PACKET_DECODE_OVERRUN);
+        return;
+    }
+    name.reset(new (std::nothrow) wchar_t[length + 1]);
+    if (name == nullptr)
+    {
+        stream.Fail(PACKET_NO_MEMORY);
+        return;
+    }
+    stream.GetBytes(name.get(), size);
+    name[length] = L'\0';
 }
 
 // False without memory; data is then null.
@@ -221,40 +259,42 @@ inline bool RPCWireCopyBlock(std::unique_ptr<T[]>& data, const void* source, uns
 
 // size includes the terminator. The receivers read the name as a C string, so a name whose last
 // byte is not 0 fails.
-unsigned int RPCWireDecodeHardpoint(CDAPacket& packet, RPCWireStream& stream,
-    unsigned int size, std::unique_ptr<char[]>& hardpoint);
+void RPCWireDecodeHardpoint(RPCWireStream& stream, unsigned int size,
+    std::unique_ptr<char[]>& hardpoint);
 
-unsigned int RPCWireDecodeOwnedBlock(CDAPacket& packet, RPCWireStream& stream,
-    unsigned int& blockSize, std::unique_ptr<unsigned char[]>& data);
-unsigned int RPCGetFlattenedFmtStrSize(const FmtStr& text);
-// False without memory; data is then null.
-bool RPCFlattenFmtStr(const FmtStr& text, unsigned int& size, std::unique_ptr<unsigned char[]>& data);
-// True when FmtStr::Unflatten reads only inside size bytes at data. A null data is true: nothing
-// is read then.
-bool RPCFlatFmtStrFits(const unsigned char* data, unsigned int size);
-unsigned int RPCWireEncodeCollisionGroups(RPCWireStream& stream,
+// Reads the size and the block.
+void RPCWireDecodeOwnedBlock(RPCWireStream& stream, unsigned int& blockSize,
+    std::unique_ptr<unsigned char[]>& data);
+
+// A FmtStr in the flat form of FmtStr::Flatten.
+struct RPCFlatText
+{
+    unsigned int Size = 0;
+    std::unique_ptr<unsigned char[]> Data; // null before Set and when the packet carries no text
+
+    // False without memory; the packet must then not be sent.
+    bool Set(const FmtStr& text);
+    // False when Data is too short for its content. FmtStr::Unflatten does not test the size, so a
+    // receiver drops a packet whose text does not fit. True without Data.
+    bool Fits() const;
+    // An empty text without Data or with a Size of 0.
+    void Get(FmtStr& outText) const;
+};
+
+// Wire: Size, then Size bytes.
+void RPCWirePutText(RPCWireStream& stream, const RPCFlatText& text);
+void RPCWireGetText(RPCWireStream& stream, RPCFlatText& text);
+
+// A value from -1 to 1 as a signed byte: times 127, truncated.
+void RPCWirePutUnit(RPCWireStream& stream, float value);
+void RPCWireGetUnit(RPCWireStream& stream, float& value);
+// x, y, z and w as one such byte each.
+void RPCWirePutOrientation(RPCWireStream& stream, const Quaternion& orientation);
+void RPCWireGetOrientation(RPCWireStream& stream, Quaternion& orientation);
+
+void RPCWireEncodeCollisionGroups(RPCWireStream& stream,
     const std::list<CollisionGroupDesc>& groups);
-unsigned int RPCWireDecodeCollisionGroups(CDAPacket& packet, RPCWireStream& stream,
-    std::list<CollisionGroupDesc>& groups);
-
-template<typename T>
-inline unsigned int RPCWireEncodeScalar(CDAPacket& packet, const T& value,
-    unsigned char** bufferHolder, unsigned int capacity, unsigned int* outLength)
-{
-    RPCWireStream stream(packet, bufferHolder, capacity);
-    stream.PutHeader();
-    if (!stream.Put(&value, sizeof(T))) return PACKET_ENCODE_OVERFLOW;
-    return stream.FinishEncodeSuccess(outLength);
-}
-
-template<typename T>
-inline unsigned int RPCWireDecodeScalar(CDAPacket& packet, T& value,
-    const unsigned char* buffer, unsigned int size, unsigned int* outLength)
-{
-    RPCWireStream stream(packet, const_cast<unsigned char*>(buffer), size);
-    stream.Get(&value, sizeof(T));
-    return stream.Finish(outLength, false);
-}
+void RPCWireDecodeCollisionGroups(RPCWireStream& stream, std::list<CollisionGroupDesc>& groups);
 
 template<unsigned int id, typename T, bool zeroInitialValue = true>
 class CScalarPacket : public CDAPacket
@@ -271,22 +311,20 @@ public:
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
         unsigned int* outLength) override
     {
-        return RPCWireEncodeScalar(*this, Value, bufferHolder, capacity, outLength);
+        RPCWireStream stream(*this, bufferHolder, capacity);
+        stream.PutHeader();
+        stream.Put(Value);
+        return stream.FinishEncode(outLength);
     }
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override
     {
-        return RPCWireDecodeScalar(*this, Value, buffer, size, outLength);
+        RPCWireStream stream(*this, buffer, size);
+        stream.Get(Value);
+        return stream.FinishDecode(outLength);
     }
     T Value;
 };
-
-unsigned int RPCWireEncodeDwords(CDAPacket& packet, const unsigned int* const* fields,
-    unsigned int fieldCount, unsigned char** bufferHolder, unsigned int capacity,
-    unsigned int* outLength);
-unsigned int RPCWireDecodeDwords(CDAPacket& packet, unsigned int* const* fields,
-    unsigned int fieldCount, const unsigned char* buffer, unsigned int size,
-    unsigned int* outLength);
 
 template<unsigned int id, bool zeroFields = false>
 class CDwordPairPacket : public CDAPacket
@@ -304,14 +342,19 @@ public:
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
         unsigned int* outLength) override
     {
-        const unsigned int* fields[2] = { &First, &Second };
-        return RPCWireEncodeDwords(*this, fields, 2u, bufferHolder, capacity, outLength);
+        RPCWireStream stream(*this, bufferHolder, capacity);
+        stream.PutHeader();
+        stream.Put(First);
+        stream.Put(Second);
+        return stream.FinishEncode(outLength);
     }
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override
     {
-        unsigned int* fields[2] = { &First, &Second };
-        return RPCWireDecodeDwords(*this, fields, 2u, buffer, size, outLength);
+        RPCWireStream stream(*this, buffer, size);
+        stream.Get(First);
+        stream.Get(Second);
+        return stream.FinishDecode(outLength);
     }
     // In wire order. The meaning depends on the packet id.
     unsigned int First;
@@ -335,14 +378,21 @@ public:
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
         unsigned int* outLength) override
     {
-        const unsigned int* fields[3] = { &First, &Second, &Third };
-        return RPCWireEncodeDwords(*this, fields, 3u, bufferHolder, capacity, outLength);
+        RPCWireStream stream(*this, bufferHolder, capacity);
+        stream.PutHeader();
+        stream.Put(First);
+        stream.Put(Second);
+        stream.Put(Third);
+        return stream.FinishEncode(outLength);
     }
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override
     {
-        unsigned int* fields[3] = { &First, &Second, &Third };
-        return RPCWireDecodeDwords(*this, fields, 3u, buffer, size, outLength);
+        RPCWireStream stream(*this, buffer, size);
+        stream.Get(First);
+        stream.Get(Second);
+        stream.Get(Third);
+        return stream.FinishDecode(outLength);
     }
     // In wire order. The meaning depends on the packet id.
     unsigned int First;
@@ -365,14 +415,23 @@ public:
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
         unsigned int* outLength) override
     {
-        const unsigned int* fields[4] = { &First, &Second, &Third, &Fourth };
-        return RPCWireEncodeDwords(*this, fields, 4u, bufferHolder, capacity, outLength);
+        RPCWireStream stream(*this, bufferHolder, capacity);
+        stream.PutHeader();
+        stream.Put(First);
+        stream.Put(Second);
+        stream.Put(Third);
+        stream.Put(Fourth);
+        return stream.FinishEncode(outLength);
     }
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override
     {
-        unsigned int* fields[4] = { &First, &Second, &Third, &Fourth };
-        return RPCWireDecodeDwords(*this, fields, 4u, buffer, size, outLength);
+        RPCWireStream stream(*this, buffer, size);
+        stream.Get(First);
+        stream.Get(Second);
+        stream.Get(Third);
+        stream.Get(Fourth);
+        return stream.FinishDecode(outLength);
     }
     // In wire order. The meaning depends on the packet id.
     unsigned int First;

@@ -1,28 +1,23 @@
-// Formatting with a size limit, and the replacement of '"', '&', '<' and '>' by entities. Names
-// are written as they are.
+// The writers of the parts of an element. They append to out. A name is written as it is; in a value
+// '"', '&', '<' and '>' become entities.
 //
 // Retail: gundll.dll, the XML writer primitives.
 
 #pragma once
 
-#include <windows.h>
+#include <string>
 
-class CXmlDocument;
+void GunXMLAppend(std::wstring& out, const wchar_t* format, ...);
 
-// Formats that several writers use.
-inline const wchar_t XML_FORMAT_OPEN[] = L"<%hs ";
-inline const wchar_t XML_FORMAT_STRING_ATTR[] = L"%hs=\"%ls\" ";
-inline const wchar_t XML_FORMAT_EMPTY_END[] = L"/>";
-inline const wchar_t XML_FORMAT_CLOSE[] = L"</%hs> ";
-inline const wchar_t XML_FORMAT_TAG_END[] = L">";
+// <name and a space
+void GunXMLAppendOpen(std::wstring& out, const char* name);
+// name="value" and a space. A null value is written as (null).
+void GunXMLAppendAttr(std::wstring& out, const char* name, const wchar_t* value);
+void GunXMLAppendAttr(std::wstring& out, const char* name, int value);
+// </name> and a space
+void GunXMLAppendClose(std::wstring& out, const char* name);
 
-// maxChars and *length are in characters. GUN_E_BUFFERTOOSMALL when the text does not fit.
-HRESULT __cdecl GunXMLPrintf(wchar_t* buffer, int maxChars, int* length, const wchar_t* format, ...);
-
-// *escaped is text itself when there is nothing to replace, otherwise a new text that the caller
-// frees. null for null.
-HRESULT __stdcall GunXMLEscape(const wchar_t* text, wchar_t** escaped);
-
-// With escaped null only the length is computed. length is in characters and can be null.
-HRESULT __stdcall GunXMLEscapeTree(CXmlDocument* document, const wchar_t* text, wchar_t** escaped,
-                                   unsigned long* length);
+// Closes an element without children, behind its attributes.
+inline const wchar_t XML_EMPTY_END[] = L"/>";
+// Ends the open tag of an element with children.
+inline const wchar_t XML_TAG_END[] = L">";

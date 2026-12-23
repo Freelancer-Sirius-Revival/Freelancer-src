@@ -34,7 +34,7 @@ CGunWrapper::CGunWrapper(const char* dllPath, GUID& guid, const char* serverName
     m_Connection = nullptr;
     m_Host = nullptr;
     m_Browser = nullptr;
-    m_ServerName = _strdup(serverNameIn);
+    m_ServerName = serverNameIn;
     m_Port = portIn;
     m_Status = IGunConnection::STATUS_NONE;
     m_RetryTime = 0;
@@ -84,7 +84,6 @@ CGunWrapper::~CGunWrapper()
         }
         FreeLibrary(m_Module);
     }
-    free(m_ServerName);
 }
 
 // Retail: 0x065c5b40
@@ -120,7 +119,7 @@ void CGunWrapper::Update()
     if (timeGetTime() <= m_RetryTime)
         return;
 
-    m_Connection->Connect(m_ServerName, (unsigned short)m_Port);
+    m_Connection->Connect(m_ServerName.c_str(), (unsigned short)m_Port);
     m_Connection->GetStatus(&current);
     if ((int)current == IGunConnection::STATUS_FAILED)
         m_RetryTime = timeGetTime() + RECONNECT_DELAY_MS;

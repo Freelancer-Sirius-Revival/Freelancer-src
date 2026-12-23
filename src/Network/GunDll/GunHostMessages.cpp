@@ -14,10 +14,6 @@
 // Constants local to this file.
 namespace
 {
-    // %hs is the name of an attribute.
-    const wchar_t FORMAT_PAGE[] = L"%hs=\"%d\" %hs=\"%d\" %hs=\"%d\" %hs=\"%ls\" />";
-    const wchar_t FORMAT_PAGE_RES[] = L"%hs=\"%d\" %hs=\"%d\" %hs=\"%d\" %hs=\"%d\" >";
-
     const char ELEMENT_HOST_DATA[] = "HostData";
     const char ELEMENT_HOST_DATA_RES[] = "HostDataRes";
     const char ELEMENT_PAGE[] = "Page";
@@ -43,7 +39,7 @@ CGunHostDataMsg::CGunHostDataMsg(CXmlDocument* documentIn)
 // Retail: 0x100193e0
 CGunHostDataMsg::~CGunHostDataMsg()
 {
-    GunFreeHostData(GetDocument() != nullptr, m_HostData);
+    GunFreeHostData(m_HostData);
 }
 
 // Retail: 0x100192c0
@@ -64,7 +60,7 @@ HRESULT __stdcall CGunHostDataMsg::Init(unsigned long cxIn, const GunHostData* d
         }
     }
     if (copy != nullptr)
-        GunFreeHostData(GetDocument() != nullptr, copy);
+        GunFreeHostData(copy);
     return result;
 }
 
@@ -90,37 +86,17 @@ HRESULT __stdcall CGunHostDataMsg::Parse()
         }
     }
     if (value != nullptr)
-        GunFreeHostData(GetDocument() != nullptr, value);
+        GunFreeHostData(value);
     return result;
 }
 
 // Retail: 0x10019440
-HRESULT __stdcall CGunHostDataMsg::Serialize(wchar_t* buffer, int maxChars, int* length)
+void __stdcall CGunHostDataMsg::Serialize(std::wstring& out)
 {
-    int written = 0;
-    HRESULT result = WriteCxOpenTag(buffer, ELEMENT_HOST_DATA, maxChars, &written);
-    if (result < 0)
-        return result;
-    int total = written;
-    maxChars -= written;
-    buffer += written;
-    result = GunXMLPrintf(buffer, maxChars, &written, XML_FORMAT_TAG_END);
-    if (result < 0)
-        return result;
-    buffer += written;
-    maxChars -= written;
-    total += written;
-    result = GunWriteHostData(buffer, maxChars, &written, GUN_ATTR_HOST_DATA, m_HostData);
-    if (result < 0)
-        return result;
-    maxChars -= written;
-    buffer += written;
-    total += written;
-    result = GunXMLPrintf(buffer, maxChars, &written, XML_FORMAT_CLOSE, ELEMENT_HOST_DATA);
-    if (result < 0)
-        return result;
-    *length = total + written;
-    return result;
+    WriteCxOpenTag(out, ELEMENT_HOST_DATA);
+    out += XML_TAG_END;
+    GunWriteHostData(out, GUN_ATTR_HOST_DATA, m_HostData);
+    GunXMLAppendClose(out, ELEMENT_HOST_DATA);
 }
 
 // Retail: 0x100194f0
@@ -160,19 +136,10 @@ HRESULT __stdcall CGunHostDataResMsg::Parse()
 }
 
 // Retail: 0x100195c0
-HRESULT __stdcall CGunHostDataResMsg::Serialize(wchar_t* buffer, int maxChars, int* length)
+void __stdcall CGunHostDataResMsg::Serialize(std::wstring& out)
 {
-    int written = 0;
-    HRESULT result = WriteCxHrOpenTag(buffer, ELEMENT_HOST_DATA_RES, maxChars, &written);
-    if (result < 0)
-        return result;
-    const int total = written;
-    int tail = 0;
-    result = GunXMLPrintf(buffer + written, maxChars - written, &tail, XML_FORMAT_EMPTY_END);
-    if (result < 0)
-        return result;
-    *length = total + tail;
-    return result;
+    WriteCxHrOpenTag(out, ELEMENT_HOST_DATA_RES);
+    out += XML_EMPTY_END;
 }
 
 // Page and PageRes
@@ -258,28 +225,14 @@ HRESULT __stdcall CGunPageMsg::Parse()
 }
 
 // Retail: 0x10019b80
-HRESULT __stdcall CGunPageMsg::Serialize(wchar_t* buffer, int maxChars, int* length)
+void __stdcall CGunPageMsg::Serialize(std::wstring& out)
 {
-    wchar_t* escaped = nullptr;
-    int written = 0;
-    HRESULT result = WriteCxOpenTag(buffer, ELEMENT_PAGE, maxChars, &written);
-    if (result >= 0)
-    {
-        const int total = written;
-        buffer += written;
-        maxChars -= written;
-        result = GunXMLEscape(m_Str, &escaped);
-        if (result >= 0)
-        {
-            result = GunXMLPrintf(buffer, maxChars, &written, FORMAT_PAGE, GUN_ATTR_VID, m_Vid, GUN_ATTR_PAGE_NO, m_PageNo,
-                                  GUN_ATTR_NUM, m_Num, GUN_ATTR_STR, escaped);
-            if (result >= 0)
-                *length = total + written;
-        }
-    }
-    if (escaped != m_Str)
-        GunFree(escaped);
-    return result;
+    WriteCxOpenTag(out, ELEMENT_PAGE);
+    GunXMLAppendAttr(out, GUN_ATTR_VID, m_Vid);
+    GunXMLAppendAttr(out, GUN_ATTR_PAGE_NO, m_PageNo);
+    GunXMLAppendAttr(out, GUN_ATTR_NUM, m_Num);
+    GunXMLAppendAttr(out, GUN_ATTR_STR, m_Str);
+    out += XML_EMPTY_END;
 }
 
 // Retail: 0x1001a520
@@ -307,7 +260,7 @@ CGunPageResMsg::CGunPageResMsg(CXmlDocument* documentIn)
 // Retail: 0x1001a790
 CGunPageResMsg::~CGunPageResMsg()
 {
-    GunFreeRowList(GetDocument() != nullptr, m_Rows, m_RowCount);
+    GunFreeRowList(m_Rows, m_RowCount);
 }
 
 // Retail: 0x1001a5a0
@@ -333,7 +286,7 @@ HRESULT __stdcall CGunPageResMsg::Init(unsigned long cxIn, HRESULT hrIn, unsigne
         }
     }
     if (copy != nullptr)
-        GunFreeRowList(GetDocument() != nullptr, copy, rowCountIn);
+        GunFreeRowList(copy, rowCountIn);
     return result;
 }
 
@@ -374,36 +327,19 @@ HRESULT __stdcall CGunPageResMsg::Parse()
 
 Failed:
     if (rowsValue != nullptr)
-        GunFreeRowList(GetDocument() != nullptr, rowsValue, countValue);
+        GunFreeRowList(rowsValue, countValue);
     return result;
 }
 
 // Retail: 0x1001a7f0
-HRESULT __stdcall CGunPageResMsg::Serialize(wchar_t* buffer, int maxChars, int* length)
+void __stdcall CGunPageResMsg::Serialize(std::wstring& out)
 {
-    int written = 0;
-    HRESULT result = WriteCxHrOpenTag(buffer, ELEMENT_PAGE_RES, maxChars, &written);
-    if (result < 0)
-        return result;
-    int total = written;
-    maxChars -= written;
-    buffer += written;
-    result = GunXMLPrintf(buffer, maxChars, &written, FORMAT_PAGE_RES, GUN_ATTR_CNT, m_RowCount, GUN_ATTR_VID, m_Vid,
-                          GUN_ATTR_V_IDX, m_VIdx, GUN_ATTR_V_TOTAL, m_VTotal);
-    if (result < 0)
-        return result;
-    buffer += written;
-    maxChars -= written;
-    total += written;
-    result = GunWriteRowList(buffer, maxChars, &written, GUN_ATTR_ROW, m_Rows, m_RowCount);
-    if (result < 0)
-        return result;
-    buffer += written;
-    maxChars -= written;
-    total += written;
-    result = GunXMLPrintf(buffer, maxChars, &written, XML_FORMAT_CLOSE, ELEMENT_PAGE_RES);
-    if (result < 0)
-        return result;
-    *length = total + written;
-    return result;
+    WriteCxHrOpenTag(out, ELEMENT_PAGE_RES);
+    GunXMLAppendAttr(out, GUN_ATTR_CNT, (int)m_RowCount);
+    GunXMLAppendAttr(out, GUN_ATTR_VID, m_Vid);
+    GunXMLAppendAttr(out, GUN_ATTR_V_IDX, m_VIdx);
+    GunXMLAppendAttr(out, GUN_ATTR_V_TOTAL, m_VTotal);
+    out += XML_TAG_END;
+    GunWriteRowList(out, GUN_ATTR_ROW, m_Rows, m_RowCount);
+    GunXMLAppendClose(out, ELEMENT_PAGE_RES);
 }

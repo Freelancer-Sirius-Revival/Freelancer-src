@@ -41,65 +41,56 @@ unsigned int CServerEquipListPacketBase::Encode(unsigned char** bufferHolder,
 {
     RPCWireStream stream(*this, bufferHolder, capacity);
     stream.PutHeader();
-    const unsigned int result = EncodeEquipment(stream);
-    if (result != 0) return result;
-    return stream.FinishEncodeSuccess(outLength);
+    EncodeEquipment(stream);
+    return stream.FinishEncode(outLength);
 }
 
 // Retail: 0x06bdc660 (RemoteServer), 0x06b3c440 (RemoteClient)
 unsigned int CServerEquipListPacketBase::Decode(const unsigned char* buffer,
     unsigned int size, unsigned int* outLength)
 {
-    RPCWireStream stream(*this, const_cast<unsigned char*>(buffer), size);
-    const unsigned int result = DecodeEquipment(stream);
-    if (result != 0) return result;
-    return stream.Finish(outLength, false);
+    RPCWireStream stream(*this, buffer, size);
+    DecodeEquipment(stream);
+    return stream.FinishDecode(outLength);
 }
 
 // Wire: u16 count, then per record Count, Health, ArchID, u16 ID, byte Equipped, byte Mission,
 // u16 HardpointSize and HardpointSize bytes. The count is cut to 16 bits, but every record goes
 // out.
 // Retail: 0x06becfb0
-unsigned int CServerEquipListPacketBase::EncodeEquipment(RPCWireStream& stream)
+void CServerEquipListPacketBase::EncodeEquipment(RPCWireStream& stream)
 {
     const unsigned short count = (unsigned short)Equipment.size();
-    if (!stream.Put(&count, 2)) return PACKET_ENCODE_OVERFLOW;
-    if (count == 0) return 0;
+    stream.Put(count);
+    if (count == 0) return;
     for (const RPCEquipWireRecord& record : Equipment)
     {
-        if (!stream.Put(&record.Count, 4)) return PACKET_ENCODE_OVERFLOW;
-        if (!stream.Put(&record.Health, sizeof(record.Health))) return PACKET_ENCODE_OVERFLOW;
-        if (!stream.Put(&record.ArchID, 4)) return PACKET_ENCODE_OVERFLOW;
-        if (!stream.Put(&record.ID, 2)) return PACKET_ENCODE_OVERFLOW;
-        if (!stream.Put(&record.Equipped, 1)) return PACKET_ENCODE_OVERFLOW;
-        if (!stream.Put(&record.Mission, 1)) return PACKET_ENCODE_OVERFLOW;
-        if (!stream.Put(&record.HardpointSize, 2)) return PACKET_ENCODE_OVERFLOW;
-        if (!stream.Put(record.Hardpoint.get(), record.HardpointSize)) return PACKET_ENCODE_OVERFLOW;
+        stream.Put(record.Count);
+        stream.Put(record.Health);
+        stream.Put(record.ArchID);
+        stream.Put(record.ID);
+        stream.Put(record.Equipped);
+        stream.Put(record.Mission);
+        stream.Put(record.HardpointSize);
+        stream.PutBytes(record.Hardpoint.get(), record.HardpointSize);
     }
-    return 0;
 }
 
 // Appends to Equipment.
 // Retail: 0x06bed1f0 (RemoteServer), 0x06b4fb10 (RemoteClient)
-unsigned int CServerEquipListPacketBase::DecodeEquipment(RPCWireStream& stream)
+void CServerEquipListPacketBase::DecodeEquipment(RPCWireStream& stream)
 {
-    unsigned short count;
-    if (!stream.Get(&count, 2)) return MarshalError;
-    if (count == 0) return 0;
-    for (unsigned short index = 0; index < count; ++index)
+    const unsigned short count = stream.Read<unsigned short>();
+    for (unsigned short index = 0; index < count && !stream.Failed(); ++index)
     {
-        Equipment.emplace_back();
-        RPCEquipWireRecord& record = Equipment.back();
-        if (!stream.Get(&record.Count, 4)) return MarshalError;
-        if (!stream.Get(&record.Health, 4)) return MarshalError;
-        if (!stream.Get(&record.ArchID, 4)) return MarshalError;
-        if (!stream.Get(&record.ID, 2)) return MarshalError;
-        if (!stream.Get(&record.Equipped, 1)) return MarshalError;
-        if (!stream.Get(&record.Mission, 1)) return MarshalError;
-        if (!stream.Get(&record.HardpointSize, 2)) return MarshalError;
-        const unsigned int result =
-            RPCWireDecodeHardpoint(*this, stream, record.HardpointSize, record.Hardpoint);
-        if (result != 0) return result;
+        RPCEquipWireRecord& record = Equipment.emplace_back();
+        stream.Get(record.Count);
+        stream.Get(record.Health);
+        stream.Get(record.ArchID);
+        stream.Get(record.ID);
+        stream.Get(record.Equipped);
+        stream.Get(record.Mission);
+        stream.Get(record.HardpointSize);
+        RPCWireDecodeHardpoint(stream, record.HardpointSize, record.Hardpoint);
     }
-    return 0;
 }

@@ -10,22 +10,6 @@
 #include "XMLWriter.h"
 #include "GunDll/Protocol.h"
 
-#include <stdio.h>
-#include <string.h>
-#include <wchar.h>
-
-// Constants local to this file.
-namespace
-{
-    // The tree writer's characters per format, without the inserted texts.
-    const wchar_t XML_TREE_END[] = L"</%hs>";
-    const int XML_TREE_OPEN_LENGTH = 2;
-    const int XML_TREE_ATTR_LENGTH = 4;
-    const int XML_TREE_EMPTY_LENGTH = 2;
-    const int XML_TREE_CLOSE_LENGTH = 1;
-    const int XML_TREE_END_LENGTH = 3;
-} // namespace
-
 // Nodes and the document
 
 // Retail: 0x1001d100
@@ -279,108 +263,30 @@ HRESULT __stdcall CXmlDocument::GetChildByName(FXMLNode* node, const char* name,
     return GUN_E_XML_NOTFOUND;
 }
 
-// A null buffer asks for the length. Texts of elements are left out, attributes are kept.
 // Retail: 0x1001d620
-HRESULT __stdcall CXmlDocument::Serialize(wchar_t* buffer, int maxChars, int* length)
+void __stdcall CXmlDocument::Serialize(std::wstring& out)
 {
-    if (buffer == nullptr)
-    {
-        *length = MeasureNode(this, m_Root);
-        return S_OK;
-    }
-    int written = 0;
-    const HRESULT result = WriteNode(this, m_Root, buffer, maxChars, &written);
-    if (result >= 0)
-        *length = written;
-    return result;
-}
-
-// Retail: 0x1001d680
-int __stdcall CXmlDocument::MeasureNode(CXmlDocument* document, FXMLNode* node)
-{
-    int size = (int)strlen(node->Name) + XML_TREE_OPEN_LENGTH;
-    for (unsigned long index = 0; index < node->AttrCount; ++index)
-    {
-        unsigned long valueLength;
-        GunXMLEscapeTree(document, node->Values[index], nullptr, &valueLength);
-        size += (int)strlen(node->Names[index]) + XML_TREE_ATTR_LENGTH + (int)valueLength;
-    }
-    if (node->FirstChild == nullptr)
-    {
-        size += XML_TREE_EMPTY_LENGTH;
-    }
-    else
-    {
-        size += XML_TREE_CLOSE_LENGTH;
-        size += MeasureNode(document, node->FirstChild);
-        size += (int)strlen(node->Name) + XML_TREE_END_LENGTH;
-    }
-    if (node->Next != nullptr)
-        size += MeasureNode(document, node->Next);
-    return size;
+    WriteNode(m_Root, out);
 }
 
 // Retail: 0x1001d740
-HRESULT __stdcall CXmlDocument::WriteNode(CXmlDocument* document, FXMLNode* node, wchar_t* buffer, int maxChars,
-                                          int* length)
+void CXmlDocument::WriteNode(const FXMLNode* node, std::wstring& out)
 {
-    HRESULT result = S_OK;
-    wchar_t* escaped = nullptr;
-    if (maxChars <= 0)
-        return GUN_E_BUFFERTOOSMALL;
-    int written = _snwprintf(buffer, maxChars, XML_FORMAT_OPEN, node->Name);
-    if (written < 0)
-        return GUN_E_BUFFERTOOSMALL;
-    int left = maxChars - written;
-    wchar_t* out = buffer + written;
+    GunXMLAppendOpen(out, node->Name);
     for (unsigned long index = 0; index < node->AttrCount; ++index)
-    {
-        result = GunXMLEscapeTree(document, node->Values[index], &escaped, nullptr);
-        if (result < 0)
-            return result;
-        written = _snwprintf(out, left, XML_FORMAT_STRING_ATTR, node->Names[index], escaped);
-        if (node->Values[index] != escaped)
-            GunFree(escaped);
-        escaped = nullptr;
-        if (written < 0)
-            return GUN_E_BUFFERTOOSMALL;
-        left -= written;
-        out += written;
-    }
+        GunXMLAppendAttr(out, node->Names[index], node->Values[index]);
     if (node->FirstChild == nullptr)
     {
-        written = _snwprintf(out, left, XML_FORMAT_EMPTY_END);
-        if (written < 0)
-            return GUN_E_BUFFERTOOSMALL;
+        out += XML_EMPTY_END;
     }
     else
     {
-        written = _snwprintf(out, left, XML_FORMAT_TAG_END);
-        if (written < 0)
-            return GUN_E_BUFFERTOOSMALL;
-        out += written;
-        left -= written;
-        int childLength = 0;
-        result = WriteNode(document, node->FirstChild, out, maxChars - (int)(out - buffer), &childLength);
-        if (result < 0)
-            return result;
-        left -= childLength;
-        out += childLength;
-        written = _snwprintf(out, left, XML_TREE_END, node->Name);
-        if (written < 0)
-            return GUN_E_BUFFERTOOSMALL;
+        out += XML_TAG_END;
+        WriteNode(node->FirstChild, out);
+        GunXMLAppend(out, L"</%hs>", node->Name);
     }
-    out += written;
     if (node->Next != nullptr)
-    {
-        int siblingLength = 0;
-        result = WriteNode(document, node->Next, out, maxChars - (int)(out - buffer), &siblingLength);
-        if (result < 0)
-            return result;
-        out += siblingLength;
-    }
-    *length = (int)(out - buffer);
-    return result;
+        WriteNode(node->Next, out);
 }
 
 // Retail: 0x1001d970

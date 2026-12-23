@@ -5,118 +5,132 @@
 #include "RPCWireStream.h"
 #include "Common/FmtStr.h"
 
-// Retail: 0x06b347e0
-unsigned int RPCGetFlattenedFmtStrSize(const FmtStr& text)
+// Helpers local to this file.
+namespace
 {
-    unsigned int size = sizeof(FmtStrFlat);
-    for (const FmtStr::Val* node = text.GetHead(); node != nullptr; node = node->Next)
+    // Retail: 0x06b347e0
+    unsigned int RPCGetFlattenedFmtStrSize(const FmtStr& text)
     {
-        size += node->GetFlattenedSize();
+        unsigned int size = sizeof(FmtStrFlat);
+        for (const FmtStr::Val* node = text.GetHead(); node != nullptr; node = node->Next)
+        {
+            size += node->GetFlattenedSize();
+        }
+        return size;
     }
-    return size;
-}
+} // namespace
 
-bool RPCFlattenFmtStr(const FmtStr& text, unsigned int& size, std::unique_ptr<unsigned char[]>& data)
+bool RPCFlatText::Set(const FmtStr& text)
 {
-    size = RPCGetFlattenedFmtStrSize(text);
-    data.reset(new (std::nothrow) unsigned char[size]);
-    if (data == nullptr)
-    {
+    Size = RPCGetFlattenedFmtStrSize(text);
+    Data.reset(new (std::nothrow) unsigned char[Size]);
+    if (Data == nullptr)
         return false;
-    }
-    text.Flatten(data.get(), size);
+    text.Flatten(Data.get(), Size);
     return true;
 }
 
-bool RPCFlatFmtStrFits(const unsigned char* data, unsigned int size)
+bool RPCFlatText::Fits() const
 {
-    return data == nullptr || FmtStrFlatSize(data, size) != 0;
+    return Data == nullptr || FmtStrFlatSize(Data.get(), Size) != 0;
+}
+
+void RPCFlatText::Get(FmtStr& outText) const
+{
+    outText.Unflatten(Size != 0 ? Data.get() : nullptr, Size);
+}
+
+void RPCWirePutText(RPCWireStream& stream, const RPCFlatText& text)
+{
+    stream.Put(text.Size);
+    stream.PutBytes(text.Data.get(), text.Size);
+}
+
+void RPCWireGetText(RPCWireStream& stream, RPCFlatText& text)
+{
+    RPCWireDecodeOwnedBlock(stream, text.Size, text.Data);
 }
 
 // The count is cut to 16 bits, but every group goes out, unless the cut count is 0.
 // Retail: 0x06bda4e0 (RemoteServer), 0x06b3a180 (RemoteClient)
-unsigned int RPCWireEncodeCollisionGroups(RPCWireStream& stream,
+void RPCWireEncodeCollisionGroups(RPCWireStream& stream,
     const std::list<CollisionGroupDesc>& groups)
 {
     const unsigned short count = (unsigned short)groups.size();
-    if (!stream.Put(&count, sizeof(count))) return PACKET_ENCODE_OVERFLOW;
+    stream.Put(count);
     if (count == 0)
-        return 0;
+        return;
     for (const CollisionGroupDesc& group : groups)
     {
-        if (!stream.Put(&group.ID, sizeof(group.ID))) return PACKET_ENCODE_OVERFLOW;
-        if (!stream.Put(&group.Health, sizeof(group.Health))) return PACKET_ENCODE_OVERFLOW;
+        stream.Put(group.ID);
+        stream.Put(group.Health);
     }
-    return 0;
 }
 
 // Retail: 0x06bda590 (RemoteServer), 0x06b3a230 (RemoteClient)
-unsigned int RPCWireDecodeCollisionGroups(CDAPacket& packet, RPCWireStream& stream,
-    std::list<CollisionGroupDesc>& groups)
+void RPCWireDecodeCollisionGroups(RPCWireStream& stream, std::list<CollisionGroupDesc>& groups)
 {
     groups.clear();
-    unsigned short count;
-    if (!stream.Get(&count, sizeof(count))) return packet.MarshalError;
-    for (unsigned int index = 0; index < count; ++index)
+    const unsigned short count = stream.Read<unsigned short>();
+    for (unsigned int index = 0; index < count && !stream.Failed(); ++index)
     {
-        groups.emplace_back();
-        CollisionGroupDesc& group = groups.back();
-        if (!stream.Get(&group.ID, sizeof(group.ID))) return packet.MarshalError;
-        if (!stream.Get(&group.Health, sizeof(group.Health))) return packet.MarshalError;
+        CollisionGroupDesc& group = groups.emplace_back();
+        stream.Get(group.ID);
+        stream.Get(group.Health);
     }
-    return 0;
 }
 
-unsigned int RPCWireEncodeDwords(CDAPacket& packet, const unsigned int* const* fields,
-    unsigned int fieldCount, unsigned char** bufferHolder, unsigned int capacity,
-    unsigned int* outLength)
-{
-    RPCWireStream stream(packet, bufferHolder, capacity);
-    stream.PutHeader();
-    for (unsigned int index = 0; index < fieldCount; ++index)
-    {
-        if (!stream.Put(fields[index], sizeof(*fields[index]))) return PACKET_ENCODE_OVERFLOW;
-    }
-    return stream.FinishEncodeSuccess(outLength);
-}
-
-unsigned int RPCWireDecodeDwords(CDAPacket& packet, unsigned int* const* fields,
-    unsigned int fieldCount, const unsigned char* buffer, unsigned int size,
-    unsigned int* outLength)
-{
-    RPCWireStream stream(packet, const_cast<unsigned char*>(buffer), size);
-    for (unsigned int index = 0; index < fieldCount; ++index)
-    {
-        if (!stream.Get(fields[index], sizeof(*fields[index]))) return packet.MarshalError;
-    }
-    return stream.Finish(outLength, false);
-}
-
-// Without memory the block stays unread and blockSize becomes 0.
 // Retail: 0x06bec240 (RemoteServer), 0x06b4eb30 (RemoteClient)
-unsigned int RPCWireDecodeOwnedBlock(CDAPacket& packet, RPCWireStream& stream,
-    unsigned int& blockSize, std::unique_ptr<unsigned char[]>& data)
+void RPCWireDecodeOwnedBlock(RPCWireStream& stream, unsigned int& blockSize,
+    std::unique_ptr<unsigned char[]>& data)
 {
-    if (!stream.Get(&blockSize, sizeof(blockSize))) return packet.MarshalError;
-    const unsigned int result = RPCWireDecodeBlock(packet, stream, blockSize, data);
-    if (result == PACKET_NO_MEMORY) blockSize = 0;
-    return result;
+    stream.Get(blockSize);
+    RPCWireDecodeBlock(stream, blockSize, data);
 }
 
-unsigned int RPCWireDecodeHardpoint(CDAPacket& packet, RPCWireStream& stream,
-    unsigned int size, std::unique_ptr<char[]>& hardpoint)
+void RPCWireDecodeHardpoint(RPCWireStream& stream, unsigned int size,
+    std::unique_ptr<char[]>& hardpoint)
 {
     if (size > RPC_HARDPOINT_MAX_SIZE)
     {
-        packet.MarshalError = PACKET_DECODE_OVERRUN;
-        return packet.MarshalError;
+        stream.Fail(PACKET_DECODE_OVERRUN);
+        return;
     }
-    const unsigned int result = RPCWireDecodeBlock(packet, stream, size, hardpoint);
-    if (result != 0) return result;
-    if (size != 0 && hardpoint[size - 1] != '\0')
-    {
-        packet.MarshalError = PACKET_DECODE_OVERRUN;
-        return packet.MarshalError;
-    }
-    return 0;
+    RPCWireDecodeBlock(stream, size, hardpoint);
+    if (!stream.Failed() && size != 0 && hardpoint[size - 1] != '\0')
+        stream.Fail(PACKET_DECODE_OVERRUN);
+}
+
+// Constants local to this file.
+namespace
+{
+    const double RPC_UNIT_SCALE = 127.0;
+    const double RPC_UNIT_INVERSE_SCALE = 1.0 / 127.0;
+} // namespace
+
+void RPCWirePutUnit(RPCWireStream& stream, float value)
+{
+    stream.Put((signed char)(__int64)(value * RPC_UNIT_SCALE));
+}
+
+void RPCWireGetUnit(RPCWireStream& stream, float& value)
+{
+    const signed char encoded = stream.Read<signed char>();
+    value = (float)(encoded * RPC_UNIT_INVERSE_SCALE);
+}
+
+void RPCWirePutOrientation(RPCWireStream& stream, const Quaternion& orientation)
+{
+    RPCWirePutUnit(stream, orientation.x);
+    RPCWirePutUnit(stream, orientation.y);
+    RPCWirePutUnit(stream, orientation.z);
+    RPCWirePutUnit(stream, orientation.w);
+}
+
+void RPCWireGetOrientation(RPCWireStream& stream, Quaternion& orientation)
+{
+    RPCWireGetUnit(stream, orientation.x);
+    RPCWireGetUnit(stream, orientation.y);
+    RPCWireGetUnit(stream, orientation.z);
+    RPCWireGetUnit(stream, orientation.w);
 }

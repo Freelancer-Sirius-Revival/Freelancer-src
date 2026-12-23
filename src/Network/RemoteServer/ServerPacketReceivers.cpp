@@ -91,11 +91,8 @@ namespace
 {
     void HandleServerCreateShip(const CServerCreateShipPacket& packet, IClient* client)
     {
-        // Unflatten does not test the size of the block. A packet whose block is too short for
-        // its FmtStr is dropped. A block of 0 bytes means no name.
-        if (!SinglePlayer() &&
-            ((packet.NameASize != 0 && !RPCFlatFmtStrFits(packet.NameA.get(), packet.NameASize)) ||
-             (packet.NameBSize != 0 && !RPCFlatFmtStrFits(packet.NameB.get(), packet.NameBSize))))
+        if (!SinglePlayer() && ((packet.NameA.Size != 0 && !packet.NameA.Fits()) ||
+                                (packet.NameB.Size != 0 && !packet.NameB.Fits())))
         {
             return;
         }
@@ -114,8 +111,8 @@ namespace
         {
             FmtStr nameA;
             FmtStr nameB;
-            nameA.Unflatten(packet.NameASize != 0 ? packet.NameA.get() : nullptr, packet.NameASize);
-            nameB.Unflatten(packet.NameBSize != 0 ? packet.NameB.get() : nullptr, packet.NameBSize);
+            packet.NameA.Get(nameA);
+            packet.NameB.Get(nameB);
             const int& group = packet.Object.VibeGroupID;
             Reputation::Vibe::EnsureExists(group);
             Reputation::Vibe::SetName(group, nameA, nameB, packet.DisplayName.get());
@@ -173,8 +170,8 @@ namespace
         info.VibeHandle = (int)packet.Target;
         info.Affiliation = packet.Affiliation;
         BitCopy(info.Attitude, packet.Attitude);
-        info.NameA.Unflatten(packet.NameA.Data.get(), packet.NameA.Size);
-        info.NameB.Unflatten(packet.NameB.Data.get(), packet.NameB.Size);
+        packet.NameA.Get(info.NameA);
+        packet.NameB.Get(info.NameB);
         if (packet.DisplayName != nullptr)
         {
             wcsncpy_s(info.DisplayName, packet.DisplayName.get(), _TRUNCATE);
@@ -246,30 +243,18 @@ namespace
     {
         // The number of records is Count; the decoder refuses anything else. Without memory for
         // the entries the packet is dropped.
-        // Unflatten does not test the size of the block, so a packet with a block that is too
-        // short for its FmtStr is dropped too.
-        if (!RPCFlatFmtStrFits(packet.Title.Data.get(), packet.Title.Size) ||
-            !RPCFlatFmtStrFits(packet.Description.Data.get(), packet.Description.Size))
-        {
+        if (!packet.Title.Fits() || !packet.Description.Fits())
             return;
-        }
-        bool textsFit = true;
         for (const RPCServerMissionObjectiveRecord& record : packet.Objectives)
         {
-            if (!RPCFlatFmtStrFits(record.Data.get(), record.Size))
-            {
-                textsFit = false;
-            }
-        }
-        if (!textsFit)
-        {
-            return;
+            if (!record.Text.Fits())
+                return;
         }
         ServerSetMissionObjectivesInfo info;
         info.MissionID = packet.MissionID;
         info.Entries = nullptr;
-        info.Title.Unflatten(packet.Title.Data.get(), packet.Title.Size);
-        info.Description.Unflatten(packet.Description.Data.get(), packet.Description.Size);
+        packet.Title.Get(info.Title);
+        packet.Description.Get(info.Description);
         info.MissionType = (unsigned char)packet.MissionType;
         info.Count = packet.Count;
         std::unique_ptr<ServerMissionObjectiveEntry[]> entries;
@@ -285,7 +270,7 @@ namespace
             {
                 const RPCServerMissionObjectiveRecord* record = packet.ObjectiveAt(index);
                 info.Entries[index].State = record->State;
-                info.Entries[index].Text.Unflatten(record->Data.get(), record->Size);
+                record->Text.Get(info.Entries[index].Text);
             }
         }
         client->SendServerSetMissionObjectives(LOCAL_CLIENT_ID, info);
@@ -293,13 +278,8 @@ namespace
 
     void HandleServerCreateSolar(const CServerCreateSolarPacket& packet, IClient* client)
     {
-        // Unflatten does not test the size of the block. A packet whose block is too short for
-        // its FmtStr is dropped.
-        if (!SinglePlayer() && (!RPCFlatFmtStrFits(packet.NameA.get(), packet.NameASize) ||
-                                !RPCFlatFmtStrFits(packet.NameB.get(), packet.NameBSize)))
-        {
+        if (!SinglePlayer() && (!packet.NameA.Fits() || !packet.NameB.Fits()))
             return;
-        }
         CSolarCreateInfo createInfo;
         RPCServerCreateObjectRead(&packet.Object, &createInfo);
         createInfo.Destructible = packet.Destructible != 0;
@@ -308,8 +288,8 @@ namespace
         {
             FmtStr nameA;
             FmtStr nameB;
-            nameA.Unflatten(packet.NameA.get(), packet.NameASize);
-            nameB.Unflatten(packet.NameB.get(), packet.NameBSize);
+            packet.NameA.Get(nameA);
+            packet.NameB.Get(nameB);
             Reputation::Vibe::EnsureExists(packet.Object.VibeGroupID);
             Reputation::Vibe::SetName(packet.Object.VibeGroupID, nameA, nameB, nullptr);
             Reputation::Vibe::SetAffiliation(packet.Object.VibeGroupID, packet.Affiliation, false);
@@ -574,15 +554,13 @@ namespace
     void HandleServerReplaceMissionObjective(const CServerReplaceMissionObjectivePacket& packet,
                                              IClient* client)
     {
-        // Unflatten does not test the size of the block. A packet whose block is too
-        // short for its FmtStr is dropped.
-        if (!RPCFlatFmtStrFits(packet.TextData.get(), packet.TextSize))
+        if (!packet.Text.Fits())
             return;
         ServerReplaceMissionObjectiveInfo info;
         info.MissionID = packet.MissionID;
         info.ObjectiveType = 0;
         info.ObjectiveIndex = (unsigned char)packet.ObjectiveIndex;
-        info.Text.Unflatten(packet.TextData.get(), packet.TextSize);
+        packet.Text.Get(info.Text);
         client->SendServerReplaceMissionObjective(LOCAL_CLIENT_ID, info);
     }
 
@@ -652,12 +630,10 @@ namespace
 
     void HandleServerSetMissionMessage(const CServerSetMissionMessagePacket& packet, IClient* client)
     {
-        // Unflatten does not test the size of the block. A packet whose block is too
-        // short for its FmtStr is dropped.
-        if (!RPCFlatFmtStrFits(packet.TextData.get(), packet.TextSize))
+        if (!packet.Text.Fits())
             return;
         SetMissionMessageInfo info;
-        info.Text.Unflatten(packet.TextData.get(), packet.TextSize);
+        packet.Text.Get(info.Text);
         info.Type = packet.Type;
         client->SendServerSetMissionMessage(LOCAL_CLIENT_ID, info);
     }
@@ -819,15 +795,12 @@ namespace
 
     void HandleCommonPopUpDialog(const CPopUpDialogPacket& packet, IClient* client)
     {
-        // Unflatten does not test the size of the block. A packet whose block is too short for
-        // its FmtStr is dropped.
-        if (!RPCFlatFmtStrFits(packet.TitleData.get(), packet.TitleSize) ||
-            !RPCFlatFmtStrFits(packet.TextData.get(), packet.TextSize))
+        if (!packet.Title.Fits() || !packet.Text.Fits())
             return;
         FmtStr title;
         FmtStr text;
-        title.Unflatten(packet.TitleData.get(), packet.TitleSize);
-        text.Unflatten(packet.TextData.get(), packet.TextSize);
+        packet.Title.Get(title);
+        packet.Text.Get(text);
         client->SendCommonPopUpDialog(LOCAL_CLIENT_ID, title, text, packet.Buttons);
     }
 

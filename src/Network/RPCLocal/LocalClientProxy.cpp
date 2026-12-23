@@ -21,10 +21,6 @@
 // Variables local to this file.
 namespace
 {
-    // The interfaces of the real client. Startup puts them into the session; Shutdown clears only
-    // these two.
-    IClient* s_CachedRealClient = nullptr;
-    IChatClient* s_CachedRealChatClient = nullptr;
     HMODULE s_RealClientModule = nullptr;
 } // namespace
 
@@ -32,7 +28,7 @@ class CLocalClientProxy : public IClient, public IChatClient
 {
 public:
     // Retail: 0x06d8ee90
-    CLocalClientProxy() : m_PacketFactory(nullptr)
+    CLocalClientProxy()
     {
     }
 
@@ -120,9 +116,7 @@ public:
         }
     }
 
-    // Loads the client module and starts the real client, then registers channel 2 and channel 1
-    // in the packet factory. If the module cannot be loaded, the interfaces keep their old
-    // values.
+    // Loads the client module and starts the real client.
     // Retail: 0x06d8eed0
     bool Startup(unsigned int maxPlayers, unsigned int port) override
     {
@@ -130,36 +124,25 @@ public:
         typedef IChatClient* (__cdecl *GetChatClientInterfaceFn)();
 
         LocalSession& session = RPCSession();
+        IClient* client = nullptr;
+        IChatClient* chatClient = nullptr;
         s_RealClientModule = LoadLibraryA(session.CallerModulePath);
         if (s_RealClientModule != nullptr)
         {
             GetClientInterfaceFn getClient =
                 (GetClientInterfaceFn)GetProcAddress(s_RealClientModule, "GetClientInterface");
-            s_CachedRealClient = getClient();
+            client = getClient();
             GetChatClientInterfaceFn getChat =
                 (GetChatClientInterfaceFn)GetProcAddress(s_RealClientModule, "GetChatClientInterface");
-            s_CachedRealChatClient = getChat();
+            chatClient = getChat();
         }
-        if (s_CachedRealClient == nullptr)
+        if (client == nullptr)
         {
             return false;
         }
-        session.RealChatClient = s_CachedRealChatClient;
-        session.RealClient = s_CachedRealClient;
-        if (!session.RealClient->Startup(maxPlayers, port))
-        {
-            return false;
-        }
-        m_PacketFactory = RPCGetPacketFactory();
-        if (RPCRegisterServerPackets(m_PacketFactory) != REGISTER_OK)
-        {
-            return false;
-        }
-        if (RPCRegisterCommonPackets(m_PacketFactory) != REGISTER_OK)
-        {
-            return false;
-        }
-        return true;
+        session.RealClient = client;
+        session.RealChatClient = chatClient;
+        return client->Startup(maxPlayers, port);
     }
 
     // Nothing to do; CONNECTRESPONSE goes to the real client.
@@ -192,14 +175,12 @@ public:
     // Retail: 0x06d8ef80
     void Shutdown() override
     {
-        s_CachedRealClient->Shutdown();
+        RPCSession().RealClient->Shutdown();
         if (s_RealClientModule != nullptr)
         {
             FreeLibrary(s_RealClientModule);
             s_RealClientModule = nullptr;
-            s_CachedRealChatClient = nullptr;
         }
-        s_CachedRealClient = nullptr;
     }
 
     // The client pump. The first call after Connect sends CONNECTRESPONSE; every call while
@@ -445,13 +426,13 @@ public:
     }
 
     // Retail: 0x06d8a730
-    void SendServerCreateGuided(const unsigned int& clientID, const ServerCreateGuidedInfo& info) override
+    void SendServerCreateGuided(unsigned int clientID, const ServerCreateGuidedInfo& info) override
     {
         SendToClient<CServerCreateGuidedPacket>(clientID, info);
     }
 
     // Retail: 0x06d8a270
-    void SendServerCreateCounter(const unsigned int& clientID,
+    void SendServerCreateCounter(unsigned int clientID,
                                  const ServerCreateProjectileInfo& info) override
     {
         SendToClient<CServerCreateCounterPacket>(clientID, info);
@@ -572,27 +553,27 @@ public:
     }
 
     // Retail: 0x06d8af60
-    void SendServerSetMissionMessage(const unsigned int& clientID, const SetMissionMessageInfo& message) override
+    void SendServerSetMissionMessage(unsigned int clientID, const SetMissionMessageInfo& message) override
     {
         SendToClient<CServerSetMissionMessagePacket>(clientID, message);
     }
 
     // Retail: 0x06d8ad90
-    void SendServerReplaceMissionObjective(const unsigned int& clientID,
+    void SendServerReplaceMissionObjective(unsigned int clientID,
                                            const ServerReplaceMissionObjectiveInfo& info) override
     {
         SendToClient<CServerReplaceMissionObjectivePacket>(clientID, info);
     }
 
     // Retail: 0x06d8b020
-    void SendServerSetMissionObjectives(const unsigned int& clientID,
+    void SendServerSetMissionObjectives(unsigned int clientID,
                                         const ServerSetMissionObjectivesInfo& info) override
     {
         SendToClient<CServerSetMissionObjectivesPacket>(clientID, info);
     }
 
     // Retail: 0x06d8ac40
-    void SendServerSetMissionObjectiveState(const unsigned int& clientID,
+    void SendServerSetMissionObjectiveState(unsigned int clientID,
                                             const ServerMissionObjectiveStateInfo& info) override
     {
         SendToClient<CServerSetMissionObjectiveStatePacket>(clientID, info);
@@ -605,44 +586,44 @@ public:
     }
 
     // Retail: 0x06d8ace0
-    void SendServerMarkObj(const unsigned int& clientID, unsigned int objectID, MarkObjMode markType) override
+    void SendServerMarkObj(unsigned int clientID, unsigned int objectID, MarkObjMode markType) override
     {
         SendToClient<CServerMarkObjPacket>(clientID, objectID, markType);
     }
 
     // Retail: 0x06d8ad30
-    void SendServerCfgInterfaceNotification(const unsigned int& clientID,
+    void SendServerCfgInterfaceNotification(unsigned int clientID,
                                             const PayloadServerCfgInterfaceNotification& info) override
     {
         SendToClient<CServerCfgInterfaceNotificationPacket>(clientID, info);
     }
 
     // Retail: 0x06d8b210
-    void SendServerSetCash(const unsigned int& clientID, int cash) override
+    void SendServerSetCash(unsigned int clientID, int cash) override
     {
         SendToClient<CServerSetCashPacket>(clientID, (unsigned int)cash);
     }
 
     // Retail: 0x06d8b250
-    void SendServerSetNumKills(const unsigned int& clientID, int numKills) override
+    void SendServerSetNumKills(unsigned int clientID, int numKills) override
     {
         SendToClient<CServerSetNumKillsPacket>(clientID, (unsigned int)numKills);
     }
 
     // Retail: 0x06d8b290
-    void SendServerSetMissionSuccesses(const unsigned int& clientID, int numSuccesses) override
+    void SendServerSetMissionSuccesses(unsigned int clientID, int numSuccesses) override
     {
         SendToClient<CServerSetMissionSuccessesPacket>(clientID, (unsigned int)numSuccesses);
     }
 
     // Retail: 0x06d8b2d0
-    void SendServerSetMissionFailures(const unsigned int& clientID, int numFailures) override
+    void SendServerSetMissionFailures(unsigned int clientID, int numFailures) override
     {
         SendToClient<CServerSetMissionFailuresPacket>(clientID, (unsigned int)numFailures);
     }
 
     // Retail: 0x06d8a3c0
-    void SendServerLoadHint(const unsigned int& clientID, CBaseHint* hint) override
+    void SendServerLoadHint(unsigned int clientID, CBaseHint* hint) override
     {
         SendToClient<CServerLoadHintPacket>(clientID, hint);
     }
@@ -654,7 +635,7 @@ public:
     }
 
     // Retail: 0x06d8a9e0
-    void SendServerRequestReturned(const unsigned int& clientID, unsigned int shipID, int requestType,
+    void SendServerRequestReturned(unsigned int clientID, unsigned int shipID, int requestType,
                                    int response, int extra) override
     {
         SendToClient<CServerRequestReturnedPacket>(clientID, shipID, requestType, response, extra);
@@ -668,39 +649,39 @@ public:
 
     // Only the items that are not equipped are sent.
     // Retail: 0x06d8c040
-    void SendServerRemoteObjectCargoUpdate(const unsigned int& clientID, unsigned int objectID,
+    void SendServerRemoteObjectCargoUpdate(unsigned int clientID, unsigned int objectID,
                                            const EquipDescVector& cargo, unsigned char flag) override
     {
         SendToClient<CServerRemoteObjectCargoUpdatePacket>(clientID, objectID, cargo, flag);
     }
 
     // Retail: 0x06d8c0f0
-    void SendServerObjectCargoUpdate(const unsigned int& clientID, unsigned int objectID,
+    void SendServerObjectCargoUpdate(unsigned int clientID, unsigned int objectID,
                                      const EquipDesc& item) override
     {
         SendToClient<CServerObjectCargoUpdatePacket>(clientID, objectID, item);
     }
 
     // Retail: 0x06d8c170
-    void SendServerBurnFuse(const unsigned int& clientID, const ServerBurnFuseInfo& info) override
+    void SendServerBurnFuse(unsigned int clientID, const ServerBurnFuseInfo& info) override
     {
         SendToClient<CServerBurnFusePacket>(clientID, info);
     }
 
     // Retail: 0x06d8ae90
-    void SendServerSetCamera(const unsigned int& clientID, const PayloadServerSetCamera& info) override
+    void SendServerSetCamera(unsigned int clientID, const PayloadServerSetCamera& info) override
     {
         SendToClient<CServerSetCameraPacket>(clientID, info);
     }
 
     // Retail: 0x06d8af20
-    void SendServerRevertCamera(const unsigned int& clientID) override
+    void SendServerRevertCamera(unsigned int clientID) override
     {
         SendToClient<CServerRevertCameraPacket>(clientID);
     }
 
     // Retail: 0x06d8ae50
-    void SendServerSetStoryCue(const unsigned int& clientID, const unsigned int& cueID) override
+    void SendServerSetStoryCue(unsigned int clientID, const unsigned int& cueID) override
     {
         SendToClient<CServerSetStoryCuePacket>(clientID, cueID);
     }
@@ -765,7 +746,7 @@ public:
     }
 
     // Retail: 0x06d8a480
-    void SendServerSetDirective(const unsigned int& clientID, const PayloadServerSetDirective& info) override
+    void SendServerSetDirective(unsigned int clientID, const PayloadServerSetDirective& info) override
     {
         SendToClient<CServerSetDirectivePacket>(clientID, info);
     }
@@ -926,11 +907,11 @@ public:
         SendToClient<CServerPlaySoundEffectPacket>(clientID, soundID);
     }
 
+    // The local packets are not encoded, so there is nothing to count.
     // Retail: 0x06d8f480
     void DumpPacketStats(const char* name) override
     {
-        CPacketFactory* const factory = RPCGetPacketFactory();
-        factory->DumpStats(name);
+        (void)name;
     }
 
     // Both ids are sent whole. PushToClient does not read the client id.
@@ -941,10 +922,6 @@ public:
         SendToClient<CCommonChatMsgPacket>((unsigned int)targetID.GetPlayerID(), ClientBound{},
                                            targetID, senderID, (unsigned int)size, data);
     }
-
-private:
-    // Set by Startup, without a reference: after IServerImpl::Shutdown it is dangling.
-    CPacketFactory* m_PacketFactory;
 };
 
 // Exported as the data name `Client`.

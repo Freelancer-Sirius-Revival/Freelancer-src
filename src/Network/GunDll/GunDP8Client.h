@@ -201,10 +201,7 @@ private:
     CGunQueue* m_Queue;
     GunEndpointList m_Endpoints;
     unsigned long m_RoundTrip;               // averaged, in ms
-    double m_ClockOffset;
     void* m_Glue;
     GunRecordContext m_RecordContext;
     unsigned long m_LocalPlayerID;
-    bool m_ClockPending;                    // between the two halves of a measurement
-    double m_ClockStart;                     // the time of the first half
 };

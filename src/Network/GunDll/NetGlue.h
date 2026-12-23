@@ -188,6 +188,9 @@ public:
     virtual HRESULT Pump();
 
 private:
+    // Empties the queue and deletes the client and this object.
+    void Destroy();
+
     CNetSinkBase* m_Sink;
     CGunQueue* m_Queue;
     bool m_Pumping;

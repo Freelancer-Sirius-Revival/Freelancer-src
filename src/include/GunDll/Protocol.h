@@ -431,6 +431,7 @@ inline constexpr char GUN_ATTR_ROW_COLUMN[] = "A";         // the name the write
 
 // Host properties (item 0 is the session, items 1..n players).
 inline constexpr char GUN_PROP_G_NAME[] = "GName";         // the session name (CreateSession)
+inline constexpr char GUN_PROP_GAME_OPTS[] = "GameOpts";   // the ports and options of FLServer
 inline constexpr char GUN_PROP_GAME_V[] = "GameV";         // IGunConnection::Initialize argument 2
 inline constexpr char GUN_PROP_LOCALE[] = "Locale";        // IGunConnection::Initialize argument 3
 inline constexpr char GUN_PROP_NUM_P[] = "NumP";           // number of players, added when sent

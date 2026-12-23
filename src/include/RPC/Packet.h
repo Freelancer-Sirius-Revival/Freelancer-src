@@ -1,9 +1,8 @@
-// The RPC packet base and the packet-type registry, shared by rpclocal.dll, RemoteClient.dll and
-// RemoteServer.dll.
+// The RPC packet base, shared by rpclocal.dll, RemoteClient.dll and RemoteServer.dll, and the
+// packet-type registry of the two remote DLLs.
 //
 // Each of them compiles its own copy: PacketBase.cpp (RemoteCommon) for the common part, and
-// RPCLocal/Transport.cpp or RemoteCommon/PacketFactory.cpp for the factory constructor, Encode,
-// Decode and DumpStats.
+// RPCLocal/Transport.cpp or RemoteCommon/PacketFactory.cpp for Encode and Decode.
 //
 // Retail: rpclocal.dll, RemoteClient.dll and RemoteServer.dll.
 
@@ -319,11 +318,10 @@ public:
     void SetMarshalBuffer(unsigned char* buffer) { MarshalPtr = buffer; }
 
 protected:
-    // The block of CREATESHIP and CREATESOLAR after the header (ServerChannelCodecs.cpp). Both
-    // return 0 or an error (PACKET_*).
-    unsigned int EncodeCreateObject(RPCWireStream& stream,
-                                    const RPCServerCreateObjectFields& fields);
-    unsigned int DecodeCreateObject(RPCWireStream& stream, RPCServerCreateObjectFields& fields);
+    // The block of CREATESHIP and CREATESOLAR after the header (ServerChannelCodecs.cpp). A
+    // failure stays in the stream.
+    void EncodeCreateObject(RPCWireStream& stream, const RPCServerCreateObjectFields& fields);
+    void DecodeCreateObject(RPCWireStream& stream, RPCServerCreateObjectFields& fields);
 
 public:
     unsigned int PacketID;
@@ -397,7 +395,7 @@ public:
     void DumpStats(const char* name) const;
 
 private:
-    std::map<unsigned int, PacketTypeInfo*> m_Types;
+    std::map<unsigned int, PacketTypeInfo> m_Types;
 };
 
 // The factory of a remote DLL, created on the first call. The caller gets no reference.

@@ -120,12 +120,7 @@ void CClientImpl::SendCommonPopUpDialog(unsigned int clientID, const FmtStr& tit
 {
     CPopUpDialogPacket* packet = new CPopUpDialogPacket;
     // Without memory for a text the dialog is not sent.
-    if (!RPCFlattenFmtStr(title, packet->TitleSize, packet->TitleData))
-    {
-        packet->Release();
-        return;
-    }
-    if (!RPCFlattenFmtStr(text, packet->TextSize, packet->TextData))
+    if (!packet->Title.Set(title) || !packet->Text.Set(text))
     {
         packet->Release();
         return;

@@ -32,7 +32,6 @@ namespace
 {
     HMODULE s_ClientModule = nullptr;
     IClient* s_LoadedClient = nullptr;
-    IChatClient* s_LoadedChatClient = nullptr;
     IClient* s_StartupClient = nullptr;
 
     // In bytes.
@@ -54,7 +53,6 @@ namespace
     DecompExtended::Registration s_PacketKeysRegistration(PACKET_KEYS);
 
     typedef IClient* (__cdecl* GetClientInterfaceFn)();
-    typedef IChatClient* (__cdecl* GetChatClientInterfaceFn)();
 
     // Retail: 0x06bd1000
     IClient* LoadClientModule(const char* modulePath)
@@ -62,13 +60,10 @@ namespace
         s_ClientModule = LoadLibraryA(modulePath);
         if (s_ClientModule == nullptr)
             return s_LoadedClient;
-        // Another host program may not export both.
+        // Another host program may not export it.
         GetClientInterfaceFn clientGetter = reinterpret_cast<GetClientInterfaceFn>(GetProcAddress(s_ClientModule, "GetClientInterface"));
         if (clientGetter != nullptr)
             s_LoadedClient = clientGetter();
-        GetChatClientInterfaceFn chatGetter = reinterpret_cast<GetChatClientInterfaceFn>(GetProcAddress(s_ClientModule, "GetChatClientInterface"));
-        if (chatGetter != nullptr)
-            s_LoadedChatClient = chatGetter();
         return s_LoadedClient;
     }
 
@@ -80,7 +75,6 @@ namespace
         FreeLibrary(s_ClientModule);
         s_ClientModule = nullptr;
         s_LoadedClient = nullptr;
-        s_LoadedChatClient = nullptr;
     }
 } // namespace
 
@@ -100,6 +94,8 @@ struct CRemoteServerImpl final : IServerImpl
 
 private:
     CRemoteServerConnection* m_Connection = nullptr;
+    // Null before Startup.
+    CPacketFactory* m_PacketFactory = nullptr;
 };
 
 extern "C" __declspec(dllexport) CRemoteServerImpl g_Server;

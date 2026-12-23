@@ -48,12 +48,6 @@ namespace
     constexpr double CLOCK_CHECK_INTERVAL = 1.0;
     // In seconds, against timeGetTime.
     constexpr double CLOCK_MAX_DRIFT = 0.5;
-
-    // The offsets in a received buffer have 16 bits and can wrap.
-    bool IsProgress(unsigned long offset, unsigned long next)
-    {
-        return (unsigned short)next > (unsigned short)offset;
-    }
 } // namespace
 
 // Retail: 0x10033230
@@ -278,7 +272,7 @@ void __stdcall GunStripTransportRecords(const unsigned char** data, unsigned lon
             const unsigned long next = offset + GunHandleTransportRecord(record, client, context, time);
             // A record can have the length 0, or a length that wraps the 16-bit offset. The rest
             // of the data is then skipped.
-            if (!IsProgress(offset, next))
+            if (!GunIsProgress(offset, next))
             {
                 all = true;
                 break;
@@ -357,7 +351,7 @@ void __stdcall CGunRecordReader::Dispatch(CGunRecordSink* sink, unsigned long ti
                                    (unsigned short)((unsigned short)m_Size - (unsigned short)offset),
                                    time);
         // Stops at a record without a length or with one that wraps the offset.
-        if (!IsProgress(offset, offset + taken))
+        if (!GunIsProgress(offset, offset + taken))
             break;
         offset += taken;
         low = (unsigned short)offset;

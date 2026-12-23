@@ -26,14 +26,6 @@ unsigned long CDPServer::s_LastMsgReceivedTime = timeGetTime();
 // Types and helpers local to this file.
 namespace
 {
-    enum MsgType : unsigned long
-    {
-        MSG_RECEIVE = 0,
-        MSG_PLAYER_CREATED = 1,
-        MSG_CONNECT_ABORTED = 2,
-        MSG_PLAYER_DESTROYED = 3,
-    };
-
     // Every proxy that exists.
     std::list<CDPClientProxy*> s_ClientProxies;
     CRITICAL_SECTION s_ClientProxiesCs;
@@ -536,7 +528,7 @@ long __stdcall CDPServer::HandleDPServerMsg(void* userContext, unsigned long mes
         CDPClientProxy* const proxy = static_cast<CDPClientProxy*>(msg->pvPlayerContext);
         proxy->m_PlayerID = msg->dpnidPlayer;
         CDPMessage* const message = new CDPMessage();
-        message->Type = MSG_PLAYER_CREATED;
+        message->Type = SERVER_MSG_PLAYER_CREATED;
         message->Owner = proxy;
         self->m_IncomingMsgs.Add(message);
         break;
@@ -550,7 +542,7 @@ long __stdcall CDPServer::HandleDPServerMsg(void* userContext, unsigned long mes
             return 0;
         }
         CDPMessage* const message = new CDPMessage();
-        message->Type = MSG_PLAYER_DESTROYED;
+        message->Type = SERVER_MSG_PLAYER_DESTROYED;
         message->Owner = msg->pvPlayerContext;
         self->m_IncomingMsgs.Add(message);
         break;
@@ -588,7 +580,7 @@ long __stdcall CDPServer::HandleDPServerMsg(void* userContext, unsigned long mes
             break;
 
         CDPMessage* const message = new CDPMessage();
-        message->Type = MSG_CONNECT_ABORTED;
+        message->Type = SERVER_MSG_CONNECT_ABORTED;
         message->Owner = msg->pvPlayerContext;
         self->m_IncomingMsgs.Add(message);
         break;
@@ -652,7 +644,7 @@ void CDPServer::DispatchMsgs()
         CDPClientProxy* const proxy = static_cast<CDPClientProxy*>(msg->Owner);
         switch (msg->Type)
         {
-        case MSG_RECEIVE:
+        case SERVER_MSG_RECEIVE:
         {
             if (msg->Size == PING_MESSAGE_SIZE)
             {
@@ -670,14 +662,14 @@ void CDPServer::DispatchMsgs()
                 m_Server->ReturnBuffer(msg->ReceiveBufferHandle, 0);
             break;
         }
-        case MSG_PLAYER_CREATED:
+        case SERVER_MSG_PLAYER_CREATED:
             proxy->OnConnect(0);
             s_ConnectionGate.Created(proxy);
             break;
-        case MSG_CONNECT_ABORTED:
+        case SERVER_MSG_CONNECT_ABORTED:
             DeleteProxy(proxy);
             break;
-        case MSG_PLAYER_DESTROYED:
+        case SERVER_MSG_PLAYER_DESTROYED:
             proxy->OnDisconnect();
             DeleteProxy(proxy);
             break;

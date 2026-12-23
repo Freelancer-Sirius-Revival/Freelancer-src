@@ -172,39 +172,30 @@ public:
     unsigned short State;
 };
 
-// 0x34. Wire: dword, dword, TextSize, TextSize bytes of a flattened FmtStr.
+// 0x34. Wire: dword, dword, Text.
 class CServerReplaceMissionObjectivePacket : public CDAPacket
 {
 public:
     CServerReplaceMissionObjectivePacket()
-        : CDAPacket(FLPACKET_SERVER_REPLACEMISSIONOBJECTIVE), TextSize(0) {}
+        : CDAPacket(FLPACKET_SERVER_REPLACEMISSIONOBJECTIVE) {}
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
     unsigned int MissionID;
     unsigned int ObjectiveIndex;       // sent as a dword, but only a byte is used
-    unsigned int TextSize;
-    std::unique_ptr<unsigned char[]> TextData;
-};
-
-// A flattened FmtStr.
-struct RPCServerFlatTextBlock
-{
-    unsigned int Size = 0;
-    std::unique_ptr<unsigned char[]> Data;
+    RPCFlatText Text;
 };
 
 // One objective of 0x35.
 struct RPCServerMissionObjectiveRecord
 {
     unsigned char State = 0;
-    unsigned int Size = 0;
-    std::unique_ptr<unsigned char[]> Data;  // a flattened FmtStr
+    RPCFlatText Text;
 };
 
-// 0x35. Wire: MissionID, Count, MissionType, the title block, the description block, then per
-// record byte State, dword Size, Size bytes.
+// 0x35. Wire: MissionID, Count, MissionType, Title, Description, then per record byte State and
+// Text.
 class CServerSetMissionObjectivesPacket : public CDAPacket
 {
 public:
@@ -218,8 +209,8 @@ public:
     const RPCServerMissionObjectiveRecord* ObjectiveAt(unsigned int index) const;
     unsigned int MissionID;
     unsigned int MissionType;       // sent as a dword, but only a byte is used
-    RPCServerFlatTextBlock Title;
-    RPCServerFlatTextBlock Description;
+    RPCFlatText Title;
+    RPCFlatText Description;
     unsigned int Count;
     std::list<RPCServerMissionObjectiveRecord> Objectives;
 };
@@ -285,18 +276,19 @@ public:
 // The fields are those of ServerLootDesc (CreateInfo.h).
 struct RPCServerLootRecord
 {
-    unsigned int LootID;
-    unsigned int ContentsNickname;  // sent as a small id (u16)
-    float ContentsHitPts;
-    unsigned short Units;           // low word of ServerLootDesc::Units
-    unsigned int ContainerNickname; // sent as a small id (u16)
-    float HitPts;
-    unsigned int NameOverride;
-    Vector Position;
-    Vector Velocity;
-    Quaternion Orientation;         // the sender swaps x and y
-    unsigned char MarkedBy;
-    unsigned char Temporary;
+    unsigned int LootID = 0;
+    unsigned int ContentsNickname = 0;  // sent as a small id (u16)
+    float ContentsHitPts = 0.0f;
+    unsigned short Units = 0;           // low word of ServerLootDesc::Units
+    unsigned int ContainerNickname = 0; // sent as a small id (u16)
+    float HitPts = 0.0f;
+    unsigned int NameOverride = 0;
+    // Velocity and Orientation keep these values in multiplayer.
+    Vector Position = {0.0f, 0.0f, 0.0f};
+    Vector Velocity = {0.0f, 0.0f, 0.0f};
+    Quaternion Orientation = {1.0f, 0.0f, 0.0f, 0.0f}; // w first; the sender swaps x and y
+    unsigned char MarkedBy = 0;
+    unsigned char Temporary = 0;
 };
 
 // 0x28. Wire: OwnerID, byte Kind, byte count, then per record LootID, u16 small id of
@@ -332,14 +324,9 @@ public:
     void Dump(std::ostream& out) const override;
     // Copies the terminator too.
     void SetDisplayName(const wchar_t* source, unsigned int length);
-    RPCServerFlatTextBlock NameA;
-    RPCServerFlatTextBlock NameB;
+    RPCFlatText NameA;
+    RPCFlatText NameB;
     float Attitude;
-    unsigned int MaskAffiliation;
-    unsigned int MaskNames;
-    unsigned int MaskDisplayName;
-    unsigned int MaskRelationsByte;
-    unsigned int MaskRelationsWord;
     std::list< ::Reputation::Relation> Relations;
     unsigned char Flags;
     unsigned int Target;            // ServerSetReputationInfo::VibeHandle
