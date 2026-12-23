@@ -27,7 +27,6 @@ void __stdcall SendChat(ClientId client, ClientId clientTo, uint size, void* rdl
 extern FARPROC g_OldShipDestroyed;
 extern FARPROC g_OldNonGunWeaponHitsBase;
 extern FARPROC g_OldDamageHit, g_OldDamageHit2;
-extern FARPROC g_OldDisconnectPacketSent;
 extern FARPROC g_OldGuidedHit;
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -90,14 +89,6 @@ PatchInfo piRemoteClientDLL = { "remoteclient.dll",
 	                                 { 0, 0, 0, 0 } // terminate
 	                             } };
 
-PatchInfo piDaLibDLL = { "dalib.dll",
-	                      0x65C0000,
-	                      {
-	                          { 0x65C4BEC, &Naked__DisconnectPacketSent, 4, &g_OldDisconnectPacketSent, false },
-
-	                          { 0, 0, 0, 0 } // terminate
-	                      } };
-
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 bool Patch(PatchInfo& pi)
@@ -153,13 +144,10 @@ bool RestorePatch(PatchInfo& pi)
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 #if FLHOOK_PORT_FULL
-CDPClientProxy** clientProxyArray;
-CDPServer* cdpSrv;
 IClientImpl* FakeClient;
 IClientImpl* HookClient;
 char* OldClient;
 _CRCAntiCheat CRCAntiCheat;
-char* g_FLServerDataPtr;
 _GetShipInspect GetShipInspect;
 #endif
 std::array<CLIENT_INFO, MaxClientId + 1> ClientInfo;
@@ -268,13 +256,9 @@ install the callback hooks
 
 bool InitHookExports()
 {
-#if FLHOOK_PORT_FULL
-	// init critial sections
-	InitializeCriticalSection(&csIPResolve);
-	DWORD dwId;
-	DWORD dwParam[34]; // else release version crashes, dont ask me why...
-	hThreadResolver = CreateThread(0, 0, (LPTHREAD_START_ROUTINE)ThreadResolver, &dwParam, 0, &dwId);
+	StartResolver();
 
+#if FLHOOK_PORT_FULL
 	GetShipInspect = (_GetShipInspect)SRV_ADDR(ADDR_SRV_GETINSPECT);
 
 	// install IServerImpl callbacks in remoteclient.dll
@@ -293,7 +277,6 @@ bool InitHookExports()
 	Patch(piCommonDLL);
 	Patch(piServerDLL);
 	Patch(piRemoteClientDLL);
-	Patch(piDaLibDLL);
 
 	DetourSendComm();
 
@@ -328,23 +311,6 @@ bool InitHookExports()
 	// crc anti-cheat
 	CRCAntiCheat = (_CRCAntiCheat)((char*)hModServer + ADDR_CRCANTICHEAT);
 
-	// get CDPServer
-	pAddress = DALIB_ADDR(ADDR_CDPSERVER);
-	ReadProcMem(pAddress, &cdpSrv, 4);
-
-	// read g_FLServerDataPtr(used for serverload calc)
-	pAddress = FLSERVER_ADDR(ADDR_DATAPTR);
-	ReadProcMem(pAddress, &g_FLServerDataPtr, 4);
-
-	// some setting relate hooks
-	HookRehashed();
-
-	// get client proxy array, used to retrieve player pings/ips
-	pAddress = (char*)hModRemoteClient + ADDR_CPLIST;
-	char* szTemp;
-	ReadProcMem(pAddress, &szTemp, 4);
-	szTemp += 0x10;
-	memcpy(&clientProxyArray, &szTemp, 4);
 #endif
 
 	// init variables
@@ -393,6 +359,11 @@ uninstall the callback hooks
 
 void UnloadHookExports()
 {
+	// reset npc spawn setting
+	Hk::Admin::ChangeNPCSpawn(false);
+
+	StopResolver();
+
 #if FLHOOK_PORT_FULL
 	char* pAddress;
 
@@ -408,16 +379,12 @@ void UnloadHookExports()
 		}
 	}
 
-	// reset npc spawn setting
-	Hk::Admin::ChangeNPCSpawn(false);
-
 	// restore other hooks
 	RestorePatch(piFLServerEXE);
 	RestorePatch(piContentDLL);
 	RestorePatch(piCommonDLL);
 	RestorePatch(piServerDLL);
 	RestorePatch(piRemoteClientDLL);
-	RestorePatch(piDaLibDLL);
 
 	UnDetourSendComm();
 
@@ -481,42 +448,6 @@ void HookRehashed()
 		char szOld[] = { '\x74' };
 		pAddress = SRV_ADDR(ADDR_ANTIdIEMSG);
 		WriteProcMem(pAddress, szOld, 1);
-	}
-
-	// charfile encyption(doesn't get disabled when unloading FLHook)
-	if (FLHookConfig::i()->general.disableCharfileEncryption)
-	{
-		char szBuf[] = { '\x14', '\xB3' };
-		pAddress = SRV_ADDR(ADDR_DISCFENCR);
-		WriteProcMem(pAddress, szBuf, 2);
-		pAddress = SRV_ADDR(ADDR_DISCFENCR2);
-		WriteProcMem(pAddress, szBuf, 2);
-	}
-	else
-	{
-		char szBuf[] = { '\xE4', '\xB4' };
-		pAddress = SRV_ADDR(ADDR_DISCFENCR);
-		WriteProcMem(pAddress, szBuf, 2);
-		pAddress = SRV_ADDR(ADDR_DISCFENCR2);
-		WriteProcMem(pAddress, szBuf, 2);
-	}
-
-	// maximum group size
-	if (FLHookConfig::i()->general.maxGroupSize > 0)
-	{
-		char cNewGroupSize = FLHookConfig::i()->general.maxGroupSize & 0xFF;
-		pAddress = SRV_ADDR(ADDR_SRV_MAXGROUPSIZE);
-		WriteProcMem(pAddress, &cNewGroupSize, 1);
-		pAddress = SRV_ADDR(ADDR_SRV_MAXGROUPSIZE2);
-		WriteProcMem(pAddress, &cNewGroupSize, 1);
-	}
-	else
-	{ // default
-		char cNewGroupSize = 8;
-		pAddress = SRV_ADDR(ADDR_SRV_MAXGROUPSIZE);
-		WriteProcMem(pAddress, &cNewGroupSize, 1);
-		pAddress = SRV_ADDR(ADDR_SRV_MAXGROUPSIZE2);
-		WriteProcMem(pAddress, &cNewGroupSize, 1);
 	}
 #endif
 }

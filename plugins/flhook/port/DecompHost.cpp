@@ -59,12 +59,28 @@ namespace
 		return DECOMP_CONTINUE;
 	}
 
+	int __cdecl OnConnectionLost(void*, void* args)
+	{
+		auto* lost = static_cast<DecompServerConnectionLostArgs*>(args);
+		lost->DelayMs = DisconnectPacketSent(lost->ClientID);
+		return DECOMP_CONTINUE;
+	}
+
+	// FLHook's check after a login, behind its other login handlers.
+	int __cdecl OnLoginTempBan(void*, void* args)
+	{
+		const auto* call = static_cast<DecompServerCallArgs*>(args);
+		if (!call->Skipped)
+			IServerImplHook::Login_TempBan(call->ClientID);
+		return DECOMP_CONTINUE;
+	}
+
 	// The context that marks a hook function's AFTER registration.
 	void* const AFTER = reinterpret_cast<void*>(1);
 
-	bool Register(unsigned int hook, DecompHookStep step, DecompHookFn fn, void* context = nullptr)
+	bool Register(unsigned int hook, DecompHookStep step, DecompHookFn fn, void* context = nullptr, int priority = 0)
 	{
-		return DecompApi::g_Host->RegisterHook(DecompApi::g_Host->Plugin, hook, step, 0, fn, context) != 0;
+		return DecompApi::g_Host->RegisterHook(DecompApi::g_Host->Plugin, hook, step, priority, fn, context) != 0;
 	}
 } // namespace
 
@@ -82,7 +98,9 @@ int __cdecl DecompPluginAttach(const DecompPluginHost* host)
 	    Register(DECOMP_SERVER_SUBMIT_CHAT, DECOMP_HOOK_BEFORE, OnSubmitChatBefore) &&
 	    Register(DECOMP_SERVER_SUBMIT_CHAT, DECOMP_HOOK_AFTER, OnSubmitChatAfter) &&
 	    Register(DECOMP_SERVER_CHAT_DELIVER, DECOMP_HOOK_BEFORE, OnChatDeliver) &&
-	    Register(DECOMP_SERVER_CONNECT, DECOMP_HOOK_BEFORE, OnConnect) && Register(DECOMP_SERVER_CONNECT, DECOMP_HOOK_AFTER, OnConnect, AFTER);
+	    Register(DECOMP_SERVER_CONNECT, DECOMP_HOOK_BEFORE, OnConnect) && Register(DECOMP_SERVER_CONNECT, DECOMP_HOOK_AFTER, OnConnect, AFTER) &&
+	    Register(DECOMP_SERVER_LOGIN, DECOMP_HOOK_AFTER, OnLoginTempBan, AFTER, 100) &&
+	    Register(DECOMP_SERVER_CONNECTION_LOST, DECOMP_HOOK_BEFORE, OnConnectionLost);
 	if (!registered)
 	{
 		DecompApi::Log("a server hook could not be registered; FLHook does not start");

@@ -1,7 +1,5 @@
 #include "Global.hpp"
-#if FLHOOK_PORT_FULL
 #include "Features/TempBan.hpp"
-#endif
 
 
 namespace Hk::Player
@@ -199,8 +197,6 @@ namespace Hk::Player
 	}
 #endif
 
-#if FLHOOK_PORT_FULL
-
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 	cpp::result<void, Error> Kick(const std::variant<uint, std::wstring>& player)
@@ -211,12 +207,11 @@ namespace Hk::Player
 			return cpp::fail(Error::PlayerNotLoggedIn);
 
 		CAccount* acc = Players.FindAccountFromClientID(client);
+		if (!acc)
+			return cpp::fail(Error::CannotGetAccount);
 		acc->ForceLogout();
 		return {};
 	}
-#endif
-
-#if FLHOOK_PORT_FULL
 
 	cpp::result<void, Error> KickReason(const std::variant<uint, std::wstring>& player, const std::wstring& wscReason)
 	{
@@ -228,13 +223,10 @@ namespace Hk::Player
 		if (wscReason.length())
 			MsgAndKick(client, wscReason, FLHookConfig::i()->messages.msgStyle.kickMsgPeriod);
 		else
-			Players.FindAccountFromClientID(client)->ForceLogout();
+			return Kick(client);
 
 		return {};
 	}
-#endif
-
-#if FLHOOK_PORT_FULL
 
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -248,13 +240,11 @@ namespace Hk::Player
 		if (id.has_error())
 			return cpp::fail(id.error());
 
-		st6::wstring flStr((ushort*)id.value().c_str());
-		Players.BanAccount(flStr, bBan);
+		CaseInsensitiveWString flStr(id.value().c_str());
+		if (!Players.BanAccount(flStr, bBan))
+			return cpp::fail(Error::CannotGetAccount);
 		return {};
 	}
-#endif
-
-#if FLHOOK_PORT_FULL
 
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -283,7 +273,6 @@ namespace Hk::Player
 
 		return {};
 	}
-#endif
 
 #if FLHOOK_PORT_FULL
 
@@ -722,8 +711,6 @@ namespace Hk::Player
 	}
 #endif
 
-#if FLHOOK_PORT_FULL
-
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 	cpp::result<void, Error> MsgAndKick(ClientId client, const std::wstring& wscReason, uint iIntervall)
@@ -737,7 +724,6 @@ namespace Hk::Player
 
 		return {};
 	}
-#endif
 
 #if FLHOOK_PORT_FULL
 
@@ -762,8 +748,6 @@ namespace Hk::Player
 	}
 #endif
 
-#if FLHOOK_PORT_FULL
-
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 	cpp::result<bool, Error> GetReservedSlot(const std::variant<uint, std::wstring>& player)
@@ -774,7 +758,7 @@ namespace Hk::Player
 		if (client != UINT_MAX)
 			acc = Players.FindAccountFromClientID(client);
 		else
-			acc = player.index() ? Hk::Client::GetAccountByCharName(std::get<std::wstring>(player)).value() : nullptr;
+			acc = player.index() ? Hk::Client::GetAccountByCharName(std::get<std::wstring>(player)).value_or(nullptr) : nullptr;
 
 		if (!acc)
 			return cpp::fail(Error::CharacterDoesNotExist);
@@ -784,9 +768,6 @@ namespace Hk::Player
 
 		return IniGetB(scUserFile, "Settings", "ReservedSlot", false);
 	}
-#endif
-
-#if FLHOOK_PORT_FULL
 
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -797,6 +778,8 @@ namespace Hk::Player
 			return cpp::fail(Error::CharacterDoesNotExist);
 
 		const auto dir = Hk::Client::GetAccountDirName(acc.value());
+		if (dir.empty())
+			return cpp::fail(Error::CannotGetAccount);
 		std::string scUserFile = CoreGlobals::c()->accPath + wstos(dir) + "\\flhookuser.ini";
 
 		if (bReservedSlot)
@@ -806,7 +789,6 @@ namespace Hk::Player
 
 		return {};
 	}
-#endif
 
 #if FLHOOK_PORT_FULL
 
@@ -1612,15 +1594,12 @@ namespace Hk::Player
 	}
 #endif
 
-#if FLHOOK_PORT_FULL
-
 	void DelayedKick(ClientId client, uint secs)
 	{
-		mstime kick_time = Hk::Time::GetUnixMiliseconds() + (secs * 1000);
+		mstime kick_time = Hk::Time::GetUnixMiliseconds() + (static_cast<mstime>(secs) * 1000);
 		if (!ClientInfo[client].tmKickTime || ClientInfo[client].tmKickTime > kick_time)
 			ClientInfo[client].tmKickTime = kick_time;
 	}
-#endif
 
 #if FLHOOK_PORT_FULL
 

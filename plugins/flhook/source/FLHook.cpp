@@ -2,6 +2,8 @@
 #include "CConsole.h"
 #include "DecompApi.hpp"
 
+#include <WS2tcpip.h>
+
 // structs
 struct SOCKET_CONNECTION
 {
@@ -59,10 +61,9 @@ void __stdcall ReadConsoleEvents()
 		cmd.resize(1024);
 		if (ReadConsole(hConsoleIn, cmd.data(), cmd.size(), &dwBytesRead, nullptr))
 		{
-			if (cmd[cmd.length() - 1] == '\n')
-				cmd = cmd.substr(0, cmd.length() - 1);
-			if (cmd[cmd.length() - 1] == '\r')
-				cmd = cmd.substr(0, cmd.length() - 1);
+			cmd.resize(dwBytesRead);
+			while (cmd.ends_with('\n') || cmd.ends_with('\r'))
+				cmd.pop_back();
 
 			std::wstring wscCmd = stows(cmd);
 			EnterCriticalSection(&cs);
@@ -71,6 +72,8 @@ void __stdcall ReadConsoleEvents()
 			lstConsoleCmds.push_back(pwscCmd);
 			LeaveCriticalSection(&cs);
 		}
+		else
+			Sleep(100); // no console input
 	}
 }
 
@@ -211,12 +214,16 @@ bool FLHookInit()
 		{ // listen to socket
 			WSADATA wsa;
 			WSAStartup(MAKEWORD(2, 0), &wsa);
+			in_addr bindAddress;
+			if (inet_pton(AF_INET, config->socket.bindAddress.c_str(), &bindAddress) != 1)
+				throw std::runtime_error("socket: bindAddress is not an IPv4 address");
 			if (config->socket.port > 0)
 			{
 				sListen = socket(AF_INET, SOCK_STREAM, 0);
 				sockaddr_in adr;
 				memset(&adr, 0, sizeof(adr));
 				adr.sin_family = AF_INET;
+				adr.sin_addr = bindAddress;
 				adr.sin_port = htons(config->socket.port);
 				if (::bind(sListen, (sockaddr*)&adr, sizeof(adr)) != 0)
 					throw std::runtime_error("ascii: socket-bind failed, port already in use?");
@@ -233,6 +240,7 @@ bool FLHookInit()
 				sockaddr_in adr;
 				memset(&adr, 0, sizeof(adr));
 				adr.sin_family = AF_INET;
+				adr.sin_addr = bindAddress;
 				adr.sin_port = htons(config->socket.wPort);
 				if (::bind(sWListen, (sockaddr*)&adr, sizeof(adr)) != 0)
 					throw std::runtime_error("unicode: socket-bind failed, port already in use?");
@@ -249,6 +257,7 @@ bool FLHookInit()
 				sockaddr_in adr;
 				memset(&adr, 0, sizeof(adr));
 				adr.sin_family = AF_INET;
+				adr.sin_addr = bindAddress;
 				adr.sin_port = htons(config->socket.ePort);
 				if (::bind(sEListen, (sockaddr*)&adr, sizeof(adr)) != 0)
 					throw std::runtime_error("encrypted: socket-bind failed, port already in use?");
@@ -265,6 +274,7 @@ bool FLHookInit()
 				sockaddr_in adr;
 				memset(&adr, 0, sizeof(adr));
 				adr.sin_family = AF_INET;
+				adr.sin_addr = bindAddress;
 				adr.sin_port = htons(config->socket.eWPort);
 				if (::bind(sEWListen, (sockaddr*)&adr, sizeof(adr)) != 0)
 					throw std::runtime_error("encrypted-unicode: socket-bind failed, port already in use?");
@@ -348,7 +358,7 @@ void FLHookUnload()
 	// free blowfish encryption data
 	if (const FLHookConfig* config = FLHookConfig::i(); config->socket.bfCTX)
 	{
-		ZeroMemory(config->socket.bfCTX, sizeof(config->socket.bfCTX));
+		ZeroMemory(config->socket.bfCTX, sizeof(BLOWFISH_CTX));
 		free(config->socket.bfCTX);
 	}
 
@@ -475,18 +485,16 @@ void ProcessPendingCommands()
 	TRY_HOOK
 	{
 		// check for new console commands
+		// Decomp port: the lock is not held while a command runs.
+		std::list<std::wstring*> lstCmds;
 		EnterCriticalSection(&cs);
-		while (!lstConsoleCmds.empty())
-		{
-			std::wstring* pwscCmd = lstConsoleCmds.front();
-			lstConsoleCmds.pop_front();
-			if (pwscCmd)
-			{
-				AdminConsole.ExecuteCommandString(Trim(*pwscCmd));
-				delete pwscCmd;
-			}
-		}
+		lstCmds.swap(lstConsoleCmds);
 		LeaveCriticalSection(&cs);
+		for (const std::wstring* pwscCmd : lstCmds)
+		{
+			AdminConsole.ExecuteCommandString(Trim(*pwscCmd));
+			delete pwscCmd;
+		}
 
 		if (sListen != INVALID_SOCKET)
 		{ // check for new ascii socket connections
@@ -504,7 +512,7 @@ void ProcessPendingCommands()
 				SOCKET_CONNECTION* sc = new SOCKET_CONNECTION;
 				sc->csock.s = s;
 				sc->csock.sIP = (std::string)inet_ntoa(adr.sin_addr);
-				sc->csock.iPort = adr.sin_port;
+				sc->csock.iPort = ntohs(adr.sin_port);
 				sc->csock.bUnicode = false;
 				sc->csock.bEncrypted = false;
 				sc->wscPending = L"";
@@ -530,7 +538,7 @@ void ProcessPendingCommands()
 				SOCKET_CONNECTION* sc = new SOCKET_CONNECTION;
 				sc->csock.s = s;
 				sc->csock.sIP = (std::string)inet_ntoa(adr.sin_addr);
-				sc->csock.iPort = adr.sin_port;
+				sc->csock.iPort = ntohs(adr.sin_port);
 				sc->csock.bUnicode = true;
 				sc->wscPending = L"";
 				sc->csock.bEncrypted = false;
@@ -556,7 +564,7 @@ void ProcessPendingCommands()
 				SOCKET_CONNECTION* sc = new SOCKET_CONNECTION;
 				sc->csock.s = s;
 				sc->csock.sIP = (std::string)inet_ntoa(adr.sin_addr);
-				sc->csock.iPort = adr.sin_port;
+				sc->csock.iPort = ntohs(adr.sin_port);
 				sc->csock.bUnicode = false;
 				sc->wscPending = L"";
 				sc->csock.bEncrypted = true;
@@ -583,7 +591,7 @@ void ProcessPendingCommands()
 				SOCKET_CONNECTION* sc = new SOCKET_CONNECTION;
 				sc->csock.s = s;
 				sc->csock.sIP = (std::string)inet_ntoa(adr.sin_addr);
-				sc->csock.iPort = adr.sin_port;
+				sc->csock.iPort = ntohs(adr.sin_port);
 				sc->csock.bUnicode = true;
 				sc->wscPending = L"";
 				sc->csock.bEncrypted = true;

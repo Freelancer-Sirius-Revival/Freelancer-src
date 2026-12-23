@@ -1,9 +1,20 @@
 #pragma once
 
+// Decomp port: the visible window of this process that is not FLHook's console.
 inline HWND GetFLServerHwnd()
 {
-	const auto* unkThis = (void*)0x00426C58;
-	return *(HWND*)(*((DWORD*)unkThis + 8) + 32);
+	HWND found = nullptr;
+	EnumWindows(
+	    [](HWND window, LPARAM result) -> BOOL {
+		    DWORD process = 0;
+		    GetWindowThreadProcessId(window, &process);
+		    if (process != GetCurrentProcessId() || !IsWindowVisible(window) || GetWindow(window, GW_OWNER) || window == GetConsoleWindow())
+			    return TRUE;
+		    *reinterpret_cast<HWND*>(result) = window;
+		    return FALSE;
+	    },
+	    reinterpret_cast<LPARAM>(&found));
+	return found;
 }
 
 inline void SwapBytes(void* ptr, uint iLen)

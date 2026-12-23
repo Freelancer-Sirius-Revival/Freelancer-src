@@ -17,6 +17,8 @@ namespace
 	}
 } // namespace
 
+// Players, cargo, market and movement.
+
 namespace Hk::Player
 {
 	cpp::result<const uint, Error> GetCash(const std::variant<uint, std::wstring>&)
@@ -37,21 +39,58 @@ namespace Hk::Player
 		return cpp::fail(Error::UnknownError);
 	}
 
-	cpp::result<void, Error> Kick(const std::variant<uint, std::wstring>&)
+	cpp::result<void, Error> AdjustCash(const std::variant<uint, std::wstring>&, int)
 	{
-		NotPorted("Hk::Player::Kick");
+		NotPorted("Hk::Player::AdjustCash");
 		return cpp::fail(Error::UnknownError);
 	}
 
-	cpp::result<void, Error> Ban(const std::variant<uint, std::wstring>&, bool)
+	cpp::result<void, Error> Beam(const std::variant<uint, std::wstring>&, const std::variant<uint, std::wstring>&)
 	{
-		NotPorted("Hk::Player::Ban");
+		NotPorted("Hk::Player::Beam");
 		return cpp::fail(Error::UnknownError);
 	}
 
-	void SaveChar(ClientId)
+	cpp::result<const std::list<CARGO_INFO>, Error> EnumCargo(const std::variant<uint, std::wstring>&, int&)
 	{
-		NotPorted("Hk::Player::SaveChar");
+		NotPorted("Hk::Player::EnumCargo");
+		return cpp::fail(Error::UnknownError);
+	}
+
+	cpp::result<void, Error> RemoveCargo(const std::variant<uint, std::wstring>&, ushort, int)
+	{
+		NotPorted("Hk::Player::RemoveCargo");
+		return cpp::fail(Error::UnknownError);
+	}
+
+	cpp::result<void, Error> AddCargo(const std::variant<uint, std::wstring>&, const std::wstring&, int, bool)
+	{
+		NotPorted("Hk::Player::AddCargo");
+		return cpp::fail(Error::UnknownError);
+	}
+
+	cpp::result<void, Error> Kill(const std::variant<uint, std::wstring>&)
+	{
+		NotPorted("Hk::Player::Kill");
+		return cpp::fail(Error::UnknownError);
+	}
+
+	cpp::result<void, Error> ResetRep(const std::variant<uint, std::wstring>&)
+	{
+		NotPorted("Hk::Player::ResetRep");
+		return cpp::fail(Error::UnknownError);
+	}
+
+	cpp::result<void, Error> SetRep(const std::variant<uint, std::wstring>&, const std::wstring&, float)
+	{
+		NotPorted("Hk::Player::SetRep");
+		return cpp::fail(Error::UnknownError);
+	}
+
+	cpp::result<float, Error> GetRep(const std::variant<uint, std::wstring>&, const std::variant<uint, std::wstring>&)
+	{
+		NotPorted("Hk::Player::GetRep");
+		return cpp::fail(Error::UnknownError);
 	}
 
 	cpp::result<std::vector<GroupMember>, Error> GetGroupMembers(const std::variant<uint, std::wstring>&)
@@ -71,24 +110,55 @@ namespace Hk::Player
 		NotPorted("Hk::Player::GetTargetClientID");
 		return cpp::fail(Error::UnknownError);
 	}
+
+	void RelocateClient(ClientId, Vector, const Matrix&)
+	{
+		NotPorted("Hk::Player::RelocateClient");
+	}
 } // namespace Hk::Player
 
-namespace Hk::Admin
+namespace Hk::Solar
 {
-	// The connect event and the cheater log name the player's address; the plugin interface has
-	// no function for it yet.
-	std::wstring GetPlayerIP(ClientId)
+	cpp::result<Universe::IBase*, Error> GetBaseByWildcard(const std::wstring&)
 	{
-		NotPorted("Hk::Admin::GetPlayerIP");
-		return L"";
+		NotPorted("Hk::Solar::GetBaseByWildcard");
+		return cpp::fail(Error::UnknownError);
+	}
+} // namespace Hk::Solar
+
+// Characters.
+
+namespace Hk::Player
+{
+	cpp::result<void, Error> SaveChar(const std::variant<uint, std::wstring>&)
+	{
+		NotPorted("Hk::Player::SaveChar");
+		return cpp::fail(Error::UnknownError);
 	}
 
-	std::list<PlayerInfo> GetPlayers()
+	cpp::result<void, Error> Rename(const std::variant<uint, std::wstring>&, const std::wstring&, bool)
 	{
-		NotPorted("Hk::Admin::GetPlayers");
-		return {};
+		NotPorted("Hk::Player::Rename");
+		return cpp::fail(Error::UnknownError);
 	}
-} // namespace Hk::Admin
+
+	cpp::result<std::list<std::wstring>, Error> ReadCharFile(const std::variant<uint, std::wstring>&)
+	{
+		NotPorted("Hk::Player::ReadCharFile");
+		return cpp::fail(Error::UnknownError);
+	}
+
+	cpp::result<void, Error> WriteCharFile(const std::variant<uint, std::wstring>&, std::wstring)
+	{
+		NotPorted("Hk::Player::WriteCharFile");
+		return cpp::fail(Error::UnknownError);
+	}
+
+	void SaveChar(ClientId)
+	{
+		NotPorted("Hk::Player::SaveChar");
+	}
+} // namespace Hk::Player
 
 namespace Hk::Ini
 {
@@ -96,9 +166,3 @@ namespace Hk::Ini
 	{
 	}
 } // namespace Hk::Ini
-
-// The admin commands of the console and of a socket.
-void CCmds::ExecuteCommandString(const std::wstring&)
-{
-	Print("ERR admin commands not ported yet");
-}

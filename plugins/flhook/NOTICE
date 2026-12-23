@@ -55,14 +55,23 @@ include/Tools/Deps.hpp
   - magic_enum_iostream.hpp included (newer magic_enum has the stream operators there).
 include/FLHook.hpp
   - disableCharfileEncryption is a std::optional<bool> (see Serializer.hpp).
-  - DataManager and the externs of FLServer's addresses (cdpSrv to OldClient) behind the switch.
+  - DataManager and the externs of FLServer's addresses (GetShipInspect to OldClient) behind the switch;
+    cdpSrv, g_FLServerDataPtr and clientProxyArray removed.
+  - New setting Socket::bindAddress (default 0.0.0.0, every address): the address the sockets listen on.
+  - CmdRehash declared. Bug fix: CSocket left its rights, socket and encryption members unset.
+include/Features/TempBan.hpp
+  - #pragma once.
+include/Tools/Utils.hpp
+  - GetFLServerHwnd looks for the window of the process instead of reading FLServer's memory.
   - New setting General::consoleWindow (default true): false opens no console window.
 source/Settings.cpp
-  - consoleWindow added to the reflected fields of General.
+  - consoleWindow added to the reflected fields of General, bindAddress to those of Socket.
+  - Bug fix: tempBansEnabled was not reflected, so FLHook.json could not switch it.
 source/Global.hpp
   - New declarations: FLHookInit_Plugins, the IServerImplHook handlers of the decomp's hooks
     (Startup_Before/After, Shutdown, Update_Before/After, OnConnect_Before/After,
-    SubmitChat_Before/After) and IChatHook::Deliver.
+    SubmitChat_Before/After), Login_TempBan, IChatHook::Deliver, StartResolver and StopResolver;
+    DisconnectPacketSent returns the delay. The addresses of the ported parts removed.
 source/FLHook.cpp
   - Removed: DllMain, the st6 allocator definitions, the exception filter, the loading of the
     plugin libraries and pcre2, DataManager, character and personality loading, the patching of
@@ -73,6 +82,11 @@ source/FLHook.cpp
     DLL itself (the server does).
   - Bug fix: two catch (char*) blocks caught nothing, since LoadSettings and InitHookExports throw
     std::runtime_error; they catch std::runtime_error.
+  - The sockets bind to bindAddress.
+  - The lock of the console's command list is not held while a command runs; the console thread waits
+    100 ms when there is no input and takes only the characters it has read.
+  - Bug fix: the encryption context was cleared with the size of a pointer.
+  - Bug fix: the log named the port of a socket connection with its two bytes swapped.
 source/Tools/Console.cpp
   - Every console line is also written to the server's log (DecompApi::Log).
 source/Hooks/ServerHooks.cpp (see Source)
@@ -80,15 +94,18 @@ source/Hooks/ServerHooks.cpp (see Source)
   - The memory-patched IServerImpl wrappers replaced by the handlers of the decomp's hooks;
     SubmitChat keeps a stack of the lines in progress so that its after-hooks match its
     before-hooks; a line FLHook handled itself runs no after-hooks of FLHook's plugins.
-  - Timers other than ProcessPendingCommands behind the switch (kick, NPC and F1 checks, temporary
-    bans, the resolver).
-  - The server load and player count of Update set to 0 (no FLServer data pointer).
+  - The server load and player count of Update come from the server (GetFrameTime, NextPlayer).
+  - Login_TempBan: the temporary ban check of the fork's Login hook, with an entry in the kick log.
+  - OnConnect does not refuse a client id of a delayed disconnect: the server does not give it away.
+  - Bug fix: a chat line of a player without a character read the value of an error.
+  - An in-game admin command needs the name of the account's folder; without it the path would name
+    one file for all accounts.
   - SubmitChat__Inner takes the line's text from the hook (null for non-text lines, which pass);
     a command line the server knows (DecompServerApi::IsChatCommand) counts as found, so
     suppressInvalidCommands does not drop the server's own commands.
   - Bug fix: an empty chat line read buffer[0] of an empty string.
   - OnConnect kicks a refused client through ForceClientLogout.
-  - The mail and temporary ban includes removed.
+  - The mail include removed.
 source/HkIChatServer.cpp
   - The asm hook of IChat::SendChat replaced by IChatHook::Deliver, the decomp's CHAT_DELIVER hook;
     the RDL is turned into text through Common.dll's CBinaryRDLReader.
@@ -108,12 +125,36 @@ source/Helpers/Client.cpp
     switch.
   - GetCharFileName and GetItemsForSale ask the server (GetCharacterFileName, GetGoodsForSale) instead
     of calling and patching Server.dll. GetCharFileName returns the name without the zeros behind it.
+  - GetAccountDirName works out the name of the folder of an account that has not logged in yet.
+  - Bug fix: GetCharacterNameByID returned a null name for a player without a character.
 source/Helpers/Player.cpp
-  - Everything but GetSystem behind the switch.
+  - Everything but GetSystem, Kick, KickReason, MsgAndKick, DelayedKick, Ban, TempBan,
+    GetReservedSlot and SetReservedSlot behind the switch. These check for a missing account.
+source/Helpers/Admin.cpp
+  - GetPlayerIP, GetPlayerInfo, GetPlayers and GetConnectionStats ask the server (GetConnection) instead
+    of DirectPlay and RemoteClient's memory.
+  - ChangeNPCSpawn sets the server's [SpacePop] random_encounters instead of patching Content.dll.
+    Bug fix: it did not set disableNpcs, so serverinfo always answered npcspawn=enabled.
+  - The rights functions fail for an account without a folder name.
+  - The fuse and equipment object functions behind the switch.
 source/Helpers/Math.cpp
   - MatrixToQuaternion to MatrixToEuler behind the switch.
 source/Features/Timers.cpp
-  - The temporary ban include and the timer functions after CTimer::stop behind the switch.
+  - The timers walk the players by client id, since a kick empties the player's place at once.
+  - The end of a delayed disconnect removed: the server ends it itself (HkIEngineDisconnect.cpp).
+  - The idle time in a base also starts for a player who docked before the setting was switched on.
+  - The resolver thread stops with FLHook, starts Winsock itself and checks the results of its calls;
+    the results are handled outside its lock.
+  - Bug fix: a host name that matched several bans kicked the player once for each.
+source/Features/TempBan.cpp
+  - Bug fix: the duration overflowed 32 bits after 71582 minutes.
+  - Bug fix: a ban that was over refused the login until the next check, up to 15 seconds.
+  - Bug fix: the value of the account id was read without a check for an error.
+source/HkIEngineDisconnect.cpp
+  - The asm hook replaced: DisconnectPacketSent answers the server's CONNECTION_LOST hook with the
+    delay in milliseconds.
+source/CInGame.cpp
+  - Bug fix: an answer longer than 1023 characters wrote past the end of the buffer.
 source/Features/UserCommands.cpp
   - Mail commands and their table rows behind the switch; player database names to the decomp's.
   - Invite_Player submits /i through the host, past FLHook's own chat hook as the original did.
@@ -123,13 +164,20 @@ source/Features/PluginManager.cpp
 include/Tools/Serialization/Serializer.hpp
   - std::optional<bool>: a setting that the file may leave out and that is not written while empty.
 source/CCmds.cpp
-  - The admin commands (CmdGetCash to CmdHelp) and ExecuteCommandString behind the switch; the
-    stub answers that admin commands are not ported yet.
+  - New command rehash (right settings): FLHook's documentation names the right, the fork has no command.
+  - The decomp's names for the player database and the base; shutdown walks the players by client id.
+  - Bug fix: shutdown accepted any right instead of superadmin.
+  - Bug fix: tempban answered before it checked the right, and kicked the player a second time.
+  - Bug fix: enumcargo went on after an error, move worked for a player in a base.
+  - Bug fix: a command with capital letters and "!" or "?" failed with an exception.
+  - Bug fix: isonserver answered without a line break, getreservedslot answered OK twice.
   - Bug fix: ArgCharname (the "target" argument) returned nothing when the admin's target was a
     player, and read the value of the error when it was not (two inverted has_error checks).
 source/Tools.cpp, source/HkInit.cpp
   - INI_Reader method names to the decomp's; GetUserDataPath from the decomp's Common.dll.
 source/HkInit.cpp
+  - The patch of DALib.dll, the proxy list, the data pointer and the encryption and group size patches
+    removed. The resolver is started and stopped with FLHook.
   - The memory patches and the addresses of FLServer, Server.dll and RemoteClient.dll behind the
     switch (InitHookExports' patch part, the refire and undock patches, PatchClientImpl, the
     restore part of UnloadHookExports).

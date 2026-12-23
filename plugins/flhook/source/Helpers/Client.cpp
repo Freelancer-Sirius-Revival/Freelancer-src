@@ -159,7 +159,10 @@ namespace Hk::Client
 		if (!IsValidClientID(client))
 			return cpp::fail(Error::InvalidClientId);
 
-		return reinterpret_cast<const wchar_t*>(Players.GetActiveCharacterName(client));
+		const auto* name = reinterpret_cast<const wchar_t*>(Players.GetActiveCharacterName(client));
+		if (!name)
+			return cpp::fail(Error::CharacterNotSelected);
+		return name;
 	}
 
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -228,8 +231,15 @@ namespace Hk::Client
 	// Decomp port: the account's folder name, the last part of the folder the server keeps for it.
 	std::wstring GetAccountDirName(const CAccount* acc)
 	{
-		if (!acc || acc->DirectoryPath.empty())
+		if (!acc)
 			return L"";
+		// The server keeps the folder only after a login; its name is the hash of the account's name.
+		if (acc->DirectoryPath.empty())
+		{
+			std::array<char, MAX_PATH> dirName {};
+			DecompApi::Server().GetCharacterFileName(acc->Name.c_str(), dirName.data(), dirName.size());
+			return stows(dirName.data());
+		}
 
 		std::string dir = acc->DirectoryPath;
 		while (!dir.empty() && (dir.back() == '\\' || dir.back() == '/'))

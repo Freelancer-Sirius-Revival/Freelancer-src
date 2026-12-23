@@ -2,42 +2,22 @@
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-int __stdcall DisconnectPacketSent(ClientId client)
+// Decomp port: the server asks this when the connection of a client is gone (CONNECTION_LOST). It
+// keeps the player and its client id for the returned time in milliseconds and then logs the player
+// out itself, so FLHook has no timer for it.
+uint DisconnectPacketSent(ClientId client)
 {
 	TRY_HOOK
 	{
 		uint ship = 0;
 		pub::Player::GetShip(client, ship);
-		if (FLHookConfig::i()->general.disconnectDelay && ship)
+		if (const uint delay = FLHookConfig::i()->general.disconnectDelay; delay && ship)
 		{ // in space
-			ClientInfo[client].tmF1TimeDisconnect = Hk::Time::GetUnixMiliseconds() + FLHookConfig::i()->general.disconnectDelay;
-			return 0; // don't pass on
+			ClientInfo[client].tmF1TimeDisconnect = Hk::Time::GetUnixMiliseconds() + delay;
+			return delay;
 		}
 	}
 	CATCH_HOOK({})
 
-	return 1; // pass on
-}
-
-///////////////////////////////////////////////////////////////////////////////////////////////////////////////
-
-FARPROC g_OldDisconnectPacketSent;
-
-__declspec(naked) void Naked__DisconnectPacketSent()
-{
-	__asm {
-        pushad 
-        mov eax, [esi+0x68]
-        push eax
-        call DisconnectPacketSent
-        cmp eax, 0
-        jz suppress
-        popad
-        jmp [g_OldDisconnectPacketSent]
-suppress:
-        popad
-        mov eax, [hModDaLib]
-        add eax, ADDR_DALIB_DISC_SUPPRESS
-        jmp eax
-	}
+	return 0;
 }
