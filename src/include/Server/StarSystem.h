@@ -156,6 +156,10 @@ private:
     void QueuePositionUpdate(unsigned int playerID, SystemTrackedObject* record, TrackedList& pending);
     void SendPositionUpdate(unsigned int playerID, SystemTrackedObject* record);
     void RetryPendingDamage(unsigned int playerID);
+    // Follows the object. true when the client has to create it now; it counts as created then.
+    bool TrackAndShow(CSrvGameObject* obj);
+    // Stops following the object. true when the client knows it.
+    bool Untrack(unsigned int objID);
     // Damaged objects that the player did not see. Update sends their damage when they come into
     // range.
     std::set<unsigned int> m_PendingDamageIDs;

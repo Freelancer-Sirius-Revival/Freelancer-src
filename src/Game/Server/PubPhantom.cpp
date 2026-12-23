@@ -50,22 +50,11 @@ public:
     void Added(CObject* obj) override;
     void Deleted(CObject* obj) override;
 
-    void CreatePhysics(PhySys::PhantomParms const& parms, Vector const& size)
-    {
-        PhySys::CreatePhantom(parms, size, PhyHandle);
-    }
-    void CreatePhysics(PhySys::PhantomParms const& parms, float radius)
-    {
-        PhySys::CreatePhantom(parms, radius, PhyHandle);
-    }
-
-
     std::list<unsigned int> Entered;
     std::list<unsigned int> Left;
     unsigned int TypeMask = 0;
     void* PhyHandle = nullptr;
     unsigned int SystemID = 0;
-private:
 };
 
 // Retail: 0x06cffed0
@@ -97,6 +86,42 @@ std::list<CServerPhantom*>::iterator FindPhantom(void* handle)
     return it;
 }
 
+// Also clears the list.
+void DispatchPhantomEvents(CServerPhantom* phantom, std::list<unsigned int>& objectIDs,
+                           pub::Controller::Message message)
+{
+    for (unsigned int objectID : objectIDs)
+    {
+        pub::Controller::PhantomMessage event;
+        event.ObjectID = objectID;
+        event.Phantom = phantom;
+        event.SystemID = phantom->SystemID;
+        Server_ControllerDispatch(0, message, &event);
+    }
+    objectIDs.clear();
+}
+
+// The shape is the size of a box or the radius of a sphere.
+template <typename Shape>
+void* AddPhantom(unsigned int systemID, Shape const& shape, Vector const& pos, Matrix const& orient,
+                 unsigned int typeMask)
+{
+    CServerPhantom* const phantom = new CServerPhantom();
+    phantom->TypeMask = typeMask;
+    phantom->SystemID = systemID;
+
+    PhySys::PhantomParms parms;
+    memset(&parms, 0, sizeof(parms));
+    parms.SystemID = systemID;
+    parms.PhysicalUnmoveable = 1;
+    parms.Position = pos;
+    parms.Orientation = orient;
+    parms.Listener = phantom;
+    PhySys::CreatePhantom(parms, shape, phantom->PhyHandle);
+    s_Phantoms.push_back(phantom);
+    return phantom;
+}
+
 } // namespace
 
 // Sends PHANTOM_ENTER and PHANTOM_EXIT for the objects since the last call.
@@ -106,24 +131,8 @@ void Server_PumpPhantomEvents()
     s_PhantomPumpBusy = true;
     for (CServerPhantom* phantom : s_Phantoms)
     {
-        for (unsigned int objectID : phantom->Entered)
-        {
-            pub::Controller::PhantomMessage event;
-            event.ObjectID = objectID;
-            event.Phantom = phantom;
-            event.SystemID = phantom->SystemID;
-            Server_ControllerDispatch(0, pub::Controller::Message::PHANTOM_ENTER, &event);
-        }
-        phantom->Entered.clear();
-        for (unsigned int objectID : phantom->Left)
-        {
-            pub::Controller::PhantomMessage event;
-            event.ObjectID = objectID;
-            event.Phantom = phantom;
-            event.SystemID = phantom->SystemID;
-            Server_ControllerDispatch(0, pub::Controller::Message::PHANTOM_EXIT, &event);
-        }
-        phantom->Left.clear();
+        DispatchPhantomEvents(phantom, phantom->Entered, pub::Controller::Message::PHANTOM_ENTER);
+        DispatchPhantomEvents(phantom, phantom->Left, pub::Controller::Message::PHANTOM_EXIT);
     }
     s_PhantomPumpBusy = false;
 }
@@ -145,19 +154,7 @@ SERVER_API int __cdecl Create(unsigned int systemID, const Vector& size, const V
     if (!(size.z > 0.0f)) return PUB_RESULT_INVALID_ARGUMENT;
     if (!IsSetID(systemID)) return PUB_RESULT_INVALID_ARGUMENT;
 
-    CServerPhantom* const phantom = new CServerPhantom();
-    PhySys::PhantomParms parms;
-    memset(&parms, 0, sizeof(parms));
-    parms.SystemID = systemID;
-    parms.PhysicalUnmoveable = 1;
-    parms.Position = pos;
-    parms.Orientation = orient;
-    parms.Listener = phantom;
-    phantom->TypeMask = typeMask;
-    phantom->SystemID = systemID;
-    phantom->CreatePhysics(parms, size);
-    outHandle = phantom;
-    s_Phantoms.push_back(phantom);
+    outHandle = AddPhantom(systemID, size, pos, orient, typeMask);
     return 0;
 }
 
@@ -170,19 +167,9 @@ SERVER_API int __cdecl Create(unsigned int systemID, float radius, const Vector&
     if (!(radius > 0.0f)) return PUB_RESULT_INVALID_ARGUMENT;
     if (!IsSetID(systemID)) return PUB_RESULT_INVALID_ARGUMENT;
 
-    CServerPhantom* const phantom = new CServerPhantom();
-    PhySys::PhantomParms parms;
-    memset(&parms, 0, sizeof(parms));
-    parms.SystemID = systemID;
-    parms.PhysicalUnmoveable = 1;
-    parms.Position = center;
-    MatrixSetIdentity(parms.Orientation);
-    parms.Listener = phantom;
-    phantom->TypeMask = typeMask;
-    phantom->SystemID = systemID;
-    phantom->CreatePhysics(parms, radius);
-    outHandle = phantom;
-    s_Phantoms.push_back(phantom);
+    Matrix identity;
+    MatrixSetIdentity(identity);
+    outHandle = AddPhantom(systemID, radius, center, identity, typeMask);
     return 0;
 }
 

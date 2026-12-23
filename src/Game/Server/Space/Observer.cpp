@@ -348,6 +348,19 @@ void CObserver::SendObjectUpdate(CommonUpdateObjectInfo const* rec)
     }
 }
 
+// Helpers local to this file.
+namespace
+{
+    bool IsDeadBeforeCreation(CSrvGameObject* obj, char const* kind)
+    {
+        if (!obj->IsDestroyed())
+            return false;
+        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s(%d) 'dead' before creation packet sent.",
+              __FILE__, __LINE__, kind, obj->GetID());
+        return true;
+    }
+} // namespace
+
 // These tell the client to create an object.
 
 // In multiplayer the ship is only added; Update creates it on the client when it is near.
@@ -363,12 +376,8 @@ void CObserver::CreateShipForPlayer(CShipCreateInfo* info, CSrvGameObject* obj)
     if (m_ShipGone)
         return;
 
-    if (obj->IsDestroyed())
-    {
-        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Ship(%d) 'dead' before creation packet sent.",
-              __FILE__, __LINE__, obj->GetID());
+    if (IsDeadBeforeCreation(obj, "Ship"))
         return;
-    }
 
     AddTrackedObject(obj);
 
@@ -464,37 +473,21 @@ void CObserver::DamageObject(unsigned int objID, DamageList* primaryRecord,
     if (obj == nullptr)
         return;
 
-    CObject* const raw = obj->Cobj();
-    CSimple* solar = nullptr;
-    if (raw != nullptr && IsObjectClass(raw, CObject::CLASS_SOLAR))
-    {
-        solar = obj->Csimple();
-    }
+    CSimple* const solar = ObjectCast<CSimple>(obj->Cobj(), CObject::CLASS_SOLAR);
 
     // The state of a trade lane ring matters at any distance.
-    bool send = IsObjectVisible(obj);
-    DamageList* record = primaryRecord;
-    if (!send && solar != nullptr && (solar->GetType() & OBJ_TRADELANE_RING) != 0)
-        send = true;
-
-    if (!send)
+    if (IsObjectVisible(obj) || (solar != nullptr && (solar->GetType() & OBJ_TRADELANE_RING) != 0))
     {
-        if (SinglePlayer())
-            return;
-        if (solar == nullptr)
-            return;
-        if (deferredRecord->Count != 0)
-        {
-            record = deferredRecord;
-        }
-        else
-        {
-            m_PendingDamageIDs.insert(objID);
-            return;
-        }
+        g_ClientInterface->SendServerDamageObject(m_PlayerID, objID, *primaryRecord);
+        return;
     }
 
-    g_ClientInterface->SendServerDamageObject(m_PlayerID, objID, *record);
+    if (solar == nullptr)
+        return;
+    if (deferredRecord->Count != 0)
+        g_ClientInterface->SendServerDamageObject(m_PlayerID, objID, *deferredRecord);
+    else
+        m_PendingDamageIDs.insert(objID);
 }
 
 // In multiplayer the player must see both ships.
@@ -521,25 +514,10 @@ void CObserver::SendComm(unsigned int senderID, unsigned int receiverID, unsigne
 // Retail: 0x06cf6bc0
 void CObserver::CreateCounterForPlayer(ServerCreateProjectileInfo const* payload, CSrvGameObject* obj)
 {
-    if (m_ShipGone)
+    if (m_ShipGone || IsDeadBeforeCreation(obj, "CounterMeasure"))
         return;
-
-    if (obj->IsDestroyed())
-    {
-        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: CounterMeasure(%d) 'dead' before creation packet sent.",
-              __FILE__, __LINE__, obj->GetID());
-        return;
-    }
-
-    SystemTrackedObject* const record = AddTrackedObject(obj);
-
-    if (!SinglePlayer() && !ShouldBeVisible(obj))
-        return;
-
-    record->CreatedOnClient = true;
-
-    g_ClientInterface->SendServerCreateCounter(
-        m_PlayerID, *payload);
+    if (TrackAndShow(obj))
+        g_ClientInterface->SendServerCreateCounter(m_PlayerID, *payload);
 }
 
 // For all loot in [first, last). In multiplayer Update creates it later.
@@ -584,43 +562,17 @@ void CObserver::CreateGuidedForPlayer(ServerCreateGuidedInfo const* payload, CSr
     if (first == nullptr || first == last)
         return;
 
-    CSrvGameObject* const obj = *first;
-
-    SystemTrackedObject* const record =
-        AddTrackedObject(obj);
-
-    if (!SinglePlayer() && !ShouldBeVisible(obj))
-        return;
-
-    record->CreatedOnClient = true;
-
-    g_ClientInterface->SendServerCreateGuided(
-        m_PlayerID, *payload);
+    if (TrackAndShow(*first))
+        g_ClientInterface->SendServerCreateGuided(m_PlayerID, *payload);
 }
 
 // Retail: 0x06cf6d60
 void CObserver::CreateMineForPlayer(ServerCreateProjectileInfo const* payload, CSrvGameObject* obj)
 {
-    if (m_ShipGone)
+    if (m_ShipGone || IsDeadBeforeCreation(obj, "Mine"))
         return;
-
-    if (obj->IsDestroyed())
-    {
-        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Mine(%d) 'dead' before creation packet sent.",
-              __FILE__, __LINE__, obj->GetID());
-        return;
-    }
-
-    SystemTrackedObject* const record =
-        AddTrackedObject(obj);
-
-    if (!SinglePlayer() && !ShouldBeVisible(obj))
-        return;
-
-    record->CreatedOnClient = true;
-
-    g_ClientInterface->SendServerCreateMine(
-        m_PlayerID, *payload);
+    if (TrackAndShow(obj))
+        g_ClientInterface->SendServerCreateMine(m_PlayerID, *payload);
 }
 
 // Retail: 0x06cf6df0
@@ -640,18 +592,7 @@ void CObserver::SendMineExplosion(MineExplosion* rec)
 // Retail: 0x06cf6e60
 void CObserver::OnObjectLeftSystem(unsigned int const* objID, unsigned int const* destination)
 {
-    bool wasCreatedOnClient = false;
-    for (std::list<SystemTrackedObject*>::iterator node = m_Tracked.begin();
-         node != m_Tracked.end(); ++node)
-    {
-        SystemTrackedObject* const record = *node;
-        if (record->Object->GetID() != *objID)
-            continue;
-        wasCreatedOnClient = record->CreatedOnClient;
-        delete record;
-        m_Tracked.erase(node);
-        break;
-    }
+    bool const wasCreatedOnClient = Untrack(*objID);
 
     m_PendingDamageIDs.clear();
 
@@ -671,18 +612,7 @@ void CObserver::OnObjectLeftSystem(unsigned int const* objID, unsigned int const
 void CObserver::OnObjectLanded(unsigned int const* objID, unsigned int const* dockTargetID,
                                 unsigned int const* baseID)
 {
-    bool wasCreatedOnClient = false;
-    for (std::list<SystemTrackedObject*>::iterator node = m_Tracked.begin();
-         node != m_Tracked.end(); ++node)
-    {
-        SystemTrackedObject* const record = *node;
-        if (record->Object->GetID() != *objID)
-            continue;
-        wasCreatedOnClient = record->CreatedOnClient;
-        delete record;
-        m_Tracked.erase(node);
-        break;
-    }
+    bool const wasCreatedOnClient = Untrack(*objID);
 
     ServerLandInfo wire;
     wire.ShipID = *objID;
@@ -716,6 +646,26 @@ void CObserver::SendGroupChange(unsigned int objID)
         return;
     unsigned int const groupID = static_cast<CShip const*>(cobj)->GroupID;
     g_ClientInterface->SendServerMiscObjUpdateObjectGroup(m_PlayerID, objID, groupID);
+}
+
+bool CObserver::TrackAndShow(CSrvGameObject* obj)
+{
+    SystemTrackedObject* const record = AddTrackedObject(obj);
+    if (!ShouldBeVisible(obj))
+        return false;
+    record->CreatedOnClient = true;
+    return true;
+}
+
+bool CObserver::Untrack(unsigned int objID)
+{
+    TrackedList::iterator const node = FindByID(objID);
+    if (node == m_Tracked.end())
+        return false;
+    bool const wasCreatedOnClient = (*node)->CreatedOnClient;
+    delete *node;
+    m_Tracked.erase(node);
+    return wasCreatedOnClient;
 }
 
 // Always adds a new entry.
