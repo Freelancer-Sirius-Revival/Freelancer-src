@@ -204,14 +204,13 @@ void IClientImpl::SendServerGFDestroyCharacter(unsigned int /*clientID*/, unsign
 
 namespace
 {
+    // The caller owns the record: some record types cannot be copied.
     template <typename RecordType>
-    RecordType ReadRecord(const unsigned char* data, unsigned int size)
+    void ReadRecord(const unsigned char* data, unsigned int size, RecordType* outRecord)
     {
         MarshalBuffer buffer;
         buffer.UseReadBuffer(data, (int)size);
-        RecordType record;
-        record.Unmarshal(&buffer);
-        return record;
+        outRecord->Unmarshal(&buffer);
     }
 } // namespace
 
@@ -220,7 +219,8 @@ namespace
 void IClientImpl::SendServerGFUpdateChar(unsigned int /*clientID*/, const unsigned char* data,
                                          unsigned int size)
 {
-    CharacterProperties const properties = ReadRecord<CharacterProperties>(data, size);
+    CharacterProperties properties;
+    ReadRecord(data, size, &properties);
     UpsertClientLocationRoomCharacter(properties);
 }
 
@@ -236,7 +236,8 @@ void IClientImpl::SendServerGFCompleteCharList(unsigned int /*clientID*/, unsign
 void IClientImpl::SendServerGFScriptBehavior(unsigned int /*clientID*/, const unsigned char* data,
                                              unsigned int size)
 {
-    ScriptBehavior const behavior = ReadRecord<ScriptBehavior>(data, size);
+    ScriptBehavior behavior;
+    ReadRecord(data, size, &behavior);
     UpsertClientLocationRoomScriptBehavior(behavior);
 }
 
@@ -260,7 +261,8 @@ void IClientImpl::SendServerGFCompleteScriptBehaviorList(unsigned int /*clientID
 void IClientImpl::SendServerGFUpdateAmbientScript(unsigned int /*clientID*/, const unsigned char* data,
                                                   unsigned int size)
 {
-    AmbientScriptProperties const properties = ReadRecord<AmbientScriptProperties>(data, size);
+    AmbientScriptProperties properties;
+    ReadRecord(data, size, &properties);
     UpsertClientLocationRoomAmbientScript(properties);
 }
 
@@ -293,7 +295,8 @@ void IClientImpl::SendServerGFDestroyMissionComputer(unsigned int /*clientID*/, 
 void IClientImpl::SendServerGFUpdateMissionComputer(unsigned int /*clientID*/, const unsigned char* data,
                                                     unsigned int size)
 {
-    MissionVendorProperties const properties = ReadRecord<MissionVendorProperties>(data, size);
+    MissionVendorProperties properties;
+    ReadRecord(data, size, &properties);
     UpsertClientLocationBaseMissionOffer(properties);
 }
 
@@ -309,7 +312,8 @@ void IClientImpl::SendServerGFCompleteMissionComputerList(unsigned int /*clientI
 void IClientImpl::SendServerGFMissionVendorAcceptance(unsigned int /*clientID*/, const unsigned char* data,
                                                       unsigned int size)
 {
-    MissionVendorAcceptanceInfo const acceptance = ReadRecord<MissionVendorAcceptanceInfo>(data, size);
+    MissionVendorAcceptanceInfo acceptance;
+    ReadRecord(data, size, &acceptance);
     CNNMissionVendor::OnAcceptResult(acceptance);
 }
 
@@ -334,7 +338,8 @@ void IClientImpl::SendServerGFDestroyNewsBroadcast(unsigned int /*clientID*/, un
 void IClientImpl::SendServerGFUpdateNewsBroadcast(unsigned int /*clientID*/, const unsigned char* data,
                                                   unsigned int size)
 {
-    NewsBroadcastProperties const properties = ReadRecord<NewsBroadcastProperties>(data, size);
+    NewsBroadcastProperties properties;
+    ReadRecord(data, size, &properties);
     UpsertClientLocationBaseNews(properties);
 }
 
