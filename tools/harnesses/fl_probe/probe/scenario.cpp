@@ -279,6 +279,8 @@ void ApplyProbeSetting(ProbeConfig& cfg, const std::string& key, const std::stri
         cfg.missileTestInterval = std::atof(val.c_str());
     } else if (key == "missile_test_delay") {
         cfg.missileTestDelay = std::atof(val.c_str());
+    } else if (key == "missile_test_object") {
+        cfg.missileTestObject = val;
     } else if (key == "missile_test_loadout") {
         cfg.missileTestLoadout = val;
     } else if (key == "missile_test_hardpoint") {

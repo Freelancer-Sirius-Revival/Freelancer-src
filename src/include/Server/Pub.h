@@ -30,6 +30,7 @@ struct NewsBroadcastDescription; // BaseProperties.h (pub::GF::NewsBroadcastCrea
 struct MissionVendorOfferDescription; // BaseProperties.h (pub::GF::MissionVendorOfferCreate)
 struct EquipDescVector; // EquipDesc.h (pub::GetLoadout / pub::Player::SetShipAndLoadout)
 struct IObjDB;  // IObjDB.h
+struct DecompServerCallSignArgs;  // Decomp/PluginServer.h (pub::Player::ChangeCallSign)
 namespace pub { namespace AI { class Personality; } }  // Personality.h
 class Transform;
 struct IFileSystem;  // ReadFile.h (pub::GetDataPath)
@@ -636,6 +637,8 @@ namespace Player
     };
 
     SERVER_API int __cdecl GetRep(const unsigned int& playerID, int& outRep);
+    // Lets the plugins of the server change how NPCs call a player. Decomp-only.
+    SERVER_API void __cdecl ChangeCallSign(DecompServerCallSignArgs& callSign);
     SERVER_API int __cdecl SendNNMessage(unsigned int playerID, unsigned int messageID);
     SERVER_API int __cdecl ForceLand(unsigned int playerID, unsigned int baseID);
     SERVER_API int __cdecl RevertCamera(unsigned int playerID);

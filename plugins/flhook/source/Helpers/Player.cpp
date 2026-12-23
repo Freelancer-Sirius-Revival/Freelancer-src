@@ -809,13 +809,6 @@ namespace Hk::Player
 		return system;
 	}
 
-#if FLHOOK_PORT_FULL
-
-	CShip* CShipFromShipDestroyed(const DWORD** ecx)
-	{
-		return reinterpret_cast<CShip*>((*ecx)[4]); // NOLINT(performance-no-int-to-ptr)
-	}
-#endif
 
 	/// Return true if this player is within the specified distance of any other player.
 	bool IsInRange(ClientId client, float fDistance)

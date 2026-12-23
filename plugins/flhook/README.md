@@ -10,9 +10,9 @@ The port exists only for feature parity with HD Edition and is no sign of furthe
 server extensions belong in a framework that is better integrated into the open-source game. FLHook
 says so at every start, in its console and in the log.
 
-So far it has FLHook's start, its settings and logs, its user commands with `/help`, its admin
-commands, timers and temporary bans, and the `afk` plugin. The rest is not ported yet (see "Not
-ported").
+It has FLHook's start, its settings and logs, its user commands with `/help`, its admin commands,
+timers, temporary bans and mail, its events of players, damage, death and docking, and the `afk`
+plugin. The other plugins are not ported yet (see "Not ported").
 
 ## What runs
 
@@ -44,6 +44,17 @@ ported").
   random NPC encounters appear; `[SpacePop] random_encounters`).
 - Temporary bans (`tempban <player> <minutes>`): the account is refused at the login until the time is
   over. They end with the server.
+- Player events: FLHook and its plugins see 26 calls of a client (login, character, base, launch,
+  jump, target, equipment, cruise, trade lane, cargo, trade) before and after the server, and can
+  refuse them. FLHook's event lines (`login`, `baseenter`, `launch`, `kill` and others) come from
+  them; with `debugMode` they are in the log too.
+- Damage: no damage from or to a player in the first `antiDockKill` milliseconds after a launch,
+  none between players in `noPVPSystems`, `changeCruiseDisruptorBehaviour`,
+  `torpMissileBaseDamageMultiplier`, and the `basedestroy` event.
+- Death: FLHook's death message replaces the server's while `dieMsg` is on.
+- Docking: `dockingMessages` tells the players within 15 km when a ship may dock.
+- Call signs: NPCs call each player by a random formation and numbers and by the player's faction
+  (`callsign` section).
 - The helpers for FLHook's plugins that read and change players: money, cargo, equipment, reputation,
   rank, ship value, groups, targets, beam, kill, and those for ships, bases and coordinates. Money,
   rank and value also work for a character who is offline.
@@ -106,20 +117,22 @@ The port compiles with C++20 and the decomp's compiler settings (`src/Directory.
 - `port/GameTypes.hpp` replaces the four headers of FLHook's SDK with the decomp's headers and
   gives the decomp's types the names FLHook uses (`Players`, `CHAT_ID`, `INI_Reader`).
 - `port/DecompHost.cpp` holds the plugin's exports and registers FLHook's handlers for the hooks
-  `STARTUP_COMPLETE`, `UPDATE`, `SUBMIT_CHAT`, `CHAT_DELIVER`, `CONNECT`, `LOGIN`, `CONNECTION_LOST`
-  and `CHARACTER_SAVE`.
+  `STARTUP_COMPLETE`, `UPDATE`, `SUBMIT_CHAT`, `CHAT_DELIVER`, `CONNECT`, `CONNECTION_LOST` and
+  `CHARACTER_SAVE`, for the calls of a client (`LOGIN` to `TERMINATE_TRADE`), and for `DAMAGE_ENTRY`,
+  `EXPLOSION_HIT`, `SHIP_DESTROYED`, `DOCK` and `CALL_SIGN`.
 - `port/DecompApi.cpp` wraps the host's functions for FLHook's helpers (chat, RDL, log).
 - `port/CharacterText.cpp` reads and writes the text of character files through the server.
 - `source/Hooks/ServerHooks.cpp` holds FLHook's handlers of those hooks, taken from
-  `HkClientServerInterface.cpp`.
-- Code that is not ported stays in FLHook's files inside `#if FLHOOK_PORT_FULL`, which is never
-  defined.
+  `HkClientServerInterface.cpp`; `source/Hooks/ServerCalls.cpp` those of a client's calls;
+  `HkIEngine*.cpp` and `source/Hooks/SendComm.cpp` those of damage, death, docking and call signs.
+- `NOTICE` lists the changes to each of FLHook's files, with the parts that were removed.
 
 ## Not ported
 
 - FLHook's plugins other than `afk`.
-- The death messages, the cheat detection that reads FLServer's memory.
-- All hooks but the eight above: no character, launch, dock, damage or death events reach FLHook or
-  its plugins, and no `Startup` plugin hook (its argument is FLServer's start-up structure).
-- FLHook's memory patches of the original DLLs; the settings that only had a patch, among them the
-  death-message switch, do nothing.
+- The cheat detection that reads FLServer's memory.
+- The plugin hooks no plugin of HD Edition uses: `Startup` (its argument is FLServer's start-up
+  structure), the other 44 calls of a client, the calls to a client, `CShip` creation and
+  removal, `UpdateTime`, `ElapseTime`, `LaunchPosition` and `DamageHit`.
+- FLHook's memory patches of the original DLLs. The undocking lines of a station reach only players
+  who can see it, as in the original game.

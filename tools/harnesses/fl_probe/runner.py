@@ -576,7 +576,7 @@ FREELANCER_INI_KEYS = ("freelancer_ini", "freelancer_ini_client", "freelancer_in
 # The server's own freelancer.ini in the staged bin folder; the probe in FLServer opens it in place
 # of freelancer.ini (FL_PROBE_FREELANCER_INI).
 SERVER_FREELANCER_INI = "fl_probe_server.ini"
-SPEW_KEYS = ("spew.contains", "spew.lacks", "spew.once")
+SPEW_KEYS = ("spew.contains", "spew.lacks", "spew.once", "spew.order")
 
 
 def parse_ini_line(spec: str) -> tuple[str, str, str, str]:
@@ -1111,15 +1111,21 @@ def check_expectations(
 def check_spew(spew_file: Path, checks: list[tuple[str, str]]) -> list[dict[str, Any]]:
     """Evaluate `spew.contains = <pattern>` (some line of the run's FLSpew.txt matches),
     `spew.lacks = <pattern>` (no line matches) and `spew.once = <pattern>` (exactly one line
-    matches). A pattern matches a line that contains it, with `*` for any text and `?` for one
+    matches). `spew.order = <pattern>`: a line behind the one of the `spew.order` before it
+    matches. A pattern matches a line that contains it, with `*` for any text and `?` for one
     character, case ignored."""
     lines = (spew_file.read_text(encoding="latin1", errors="replace").splitlines()
              if spew_file.is_file() else [])
     results: list[dict[str, Any]] = []
+    order_start = 0
     for key, pattern in checks:
         glob = f"*{pattern.lower().replace('[', '[[]')}*"
-        hits = [line for line in lines if fnmatch.fnmatchcase(line.lower(), glob)]
-        if key == "spew.contains":
+        first = order_start if key == "spew.order" else 0
+        numbers = [i for i in range(first, len(lines)) if fnmatch.fnmatchcase(lines[i].lower(), glob)]
+        hits = [lines[i] for i in numbers]
+        if key == "spew.order" and numbers:
+            order_start = numbers[0] + 1
+        if key in ("spew.contains", "spew.order"):
             ok = bool(hits)
         elif key == "spew.once":
             ok = len(hits) == 1

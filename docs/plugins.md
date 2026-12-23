@@ -200,6 +200,17 @@ the fields of this table. `Info` points to a record of `Server/IServerTypes.h`.
 | `DECOMP_SERVER_INITIATE_TRADE` | ObjectID the other client. |
 | `DECOMP_SERVER_TERMINATE_TRADE` | Value TradeEndReason. |
 
+The hooks of damage, death, docking and call signs run for objects of players and of NPCs.
+`Damage` points to a `DamageList` (`Common/DamageList.h`) that is valid only during the call.
+
+| Hook id | Step | When | Can refuse |
+|---|---|---|---|
+| `DECOMP_SERVER_DAMAGE_ENTRY` | `BEFORE`, `AFTER` | A hit or an explosion lowers the hull or a shield of a ship or solar. A `BEFORE` hook may change `HitPts`. `AFTER` does not run for refused damage. Payload `DecompServerDamageArgs`. | yes: this damage is left out |
+| `DECOMP_SERVER_EXPLOSION_HIT` | `BEFORE` | An explosion (missile, mine, cruise disruptor) reaches a ship or solar. A hook may change the cause. Payload `DecompServerDamageArgs` without the fields of a part. | yes: it does no damage there |
+| `DECOMP_SERVER_SHIP_DESTROYED` | `BEFORE` | A ship explodes or is removed. `Damage` is null when no damage destroys it. `HideDeathMessage` keeps the server from telling the players of the death. Payload `DecompServerShipDestroyedArgs`. | no |
+| `DECOMP_SERVER_DOCK` | `BEFORE`, `AFTER` | A dock answers a ship that wants to dock. Payload `DecompServerDockArgs`. | no |
+| `DECOMP_SERVER_CALL_SIGN` | `BEFORE` | An NPC line needs the formation, a number or the faction of a player. A hook may change them for this line. Payload `DecompServerCallSignArgs`. | no |
+
 ## Multiplayer
 
 The console changes the game's state in single player. A multiplayer session must not inherit

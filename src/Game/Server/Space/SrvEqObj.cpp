@@ -36,6 +36,7 @@
 #include <vector>
 #include <list>
 #include "../ServerInternal.h"
+#include "../ServerPluginEvents.h"
 #include "Common/DecompExtended.h"
 
 // Constants local to this file.
@@ -835,6 +836,8 @@ bool CSrvEqObj::Update(float dt)
 // Retail: 0x06ce8080
 bool CSrvEqObj::Destroy(DestroyType kind, unsigned int objID)
 {
+    bool const hideDeathMessage = ServerPluginsShipDestroyed(*this, kind, objID);
+
     if (!m_DeathFuseLit)
     {
         m_DeathFuseLit = true;
@@ -875,7 +878,8 @@ bool CSrvEqObj::Destroy(DestroyType kind, unsigned int objID)
         else if (!SinglePlayer() && kind == DESTROY_FUSE && IsPlayer())
         {
             // All players are told.
-            Server_BroadcastGroupControl(BaseGroupMessage::PLAYER_DIED, OwnerPlayer());
+            if (!hideDeathMessage)
+                Server_BroadcastGroupControl(BaseGroupMessage::PLAYER_DIED, OwnerPlayer());
             ++g_ServerStats.PlayerDeathCount;
         }
     }

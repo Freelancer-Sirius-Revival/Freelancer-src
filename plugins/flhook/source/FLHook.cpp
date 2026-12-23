@@ -13,14 +13,7 @@ struct SOCKET_CONNECTION
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-HANDLE hProcFL = 0;
-HMODULE hModServer = 0;
-HMODULE hModCommon = 0;
-HMODULE hModRemoteClient = 0;
 HMODULE hMe = 0;
-HMODULE hModDPNet = 0;
-HMODULE hModDaLib = 0;
-HMODULE hModContent = 0;
 HANDLE hConsoleThread;
 
 HANDLE hConsoleIn;
@@ -101,8 +94,6 @@ init
 void FLHookInit_Pre()
 {
 	InitializeCriticalSection(&cs);
-	hProcFL = GetModuleHandle(0);
-
 	// create log dirs
 	CreateDirectoryA("./logs/", NULL);
 	CreateDirectoryA("./logs/debug", NULL);
@@ -475,6 +466,9 @@ void ProcessEvent(std::wstring text)
 	// _vsnwprintf_s, so every call site that had been converted to std::format-style
 	// {} placeholders broadcast its raw format string instead of the event.
 	CallPluginsBefore(HookedCall::FLHook__ProcessEvent, text);
+
+	// Decomp port: with debugMode the events are in the log too.
+	AddLog(LogType::Normal, LogLevel::Debug, "event: " + wstos(text));
 
 	for (auto& socket : lstSockets)
 	{

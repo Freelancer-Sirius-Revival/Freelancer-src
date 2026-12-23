@@ -34,6 +34,7 @@ namespace probe {
 // missile_test_target_speed along the ship's y axis; IServerImpl::SetTarget locks every gun of
 // the ship on it and IServerImpl::FireWeapon fires all of them at a point straight ahead, as a
 // client's fire request does (only a seeking munition leaves a launcher on a client's shot).
+// With missile_test_object the target is the object of that nickname instead of a crate.
 
 namespace {
 
@@ -606,7 +607,7 @@ void LaunchTestMissile(unsigned int playerId, unsigned int ship, unsigned int sy
         WriteLogLine("\"event\":\"missile_launch\",\"ok\":false,\"detail\":\"exports\"");
         return;
     }
-    if (g_MissileTestTarget != 0) {
+    if (g_MissileTestTarget != 0 && g_Config.missileTestObject.empty()) {
         destroyObject(g_MissileTestTarget, 0);  // DESTROY_VANISH
         g_MissileTestTarget = 0;
     }
@@ -631,7 +632,14 @@ void LaunchTestMissile(unsigned int playerId, unsigned int ship, unsigned int sy
         crate.velocity[axis] = static_cast<float>(g_Config.missileTestTargetSpeed * up[axis]);
     }
     unsigned int crateId = 0;
-    const int lootResult = createLoot(crateId, crate);
+    int lootResult = 0;
+    if (g_Config.missileTestObject.empty()) {
+        lootResult = createLoot(crateId, crate);
+    } else {
+        const auto createId = reinterpret_cast<FnCreateIdProbe>(
+            GetProcAddress(GetModuleHandleA("common.dll"), "?CreateID@@YAIPBD@Z"));
+        crateId = createId != nullptr ? createId(g_Config.missileTestObject.c_str()) : 0;
+    }
     g_MissileTestTarget = lootResult == 0 ? crateId : 0;
 
     // Every equipment id up to 255 locks on the crate and fires; of the fired ones only a missile

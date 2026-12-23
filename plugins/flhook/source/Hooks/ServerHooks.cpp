@@ -4,7 +4,7 @@
 
 #include "Global.hpp"
 #include "DecompApi.hpp"
-#include "Features/TempBan.hpp"
+#include "Features/Mail.hpp"
 #include "RemoteClient/RemoteClient.h"
 
 #include <random>
@@ -298,20 +298,6 @@ void OnConnect__InnerAfter(ClientId client)
 	CATCH_HOOK({})
 }
 
-// Decomp port: from the fork's IServerImplHook::Login, behind Login__InnerAfter.
-void Login_TempBan(ClientId client)
-{
-	TRY_HOOK
-	{
-		if (TempBanManager::i()->CheckIfTempBanned(client))
-		{
-			AddKickLog(client, "Temporary ban");
-			Hk::Player::Kick(client);
-		}
-	}
-	CATCH_HOOK({})
-}
-
 void Shutdown__InnerAfter()
 {
 	FLHookShutdown();
@@ -329,6 +315,9 @@ void Startup__Inner()
 
 void Startup__InnerAfter()
 {
+	// Clean up any mail to chars that no longer exist
+	MailManager::i()->CleanUpOldMail();
+
 	Console::ConInfo("FLHook Ready");
 	Console::ConInfo("This port of FLHook exists only for feature parity and is no sign of further work on FLHook. "
 	                 "For new server extensions use a framework that is better integrated into the open-source game.");

@@ -43,6 +43,6 @@ void ServerPluginsSetFrameTime(unsigned int milliseconds)
 unsigned int ServerPluginsLogoutDelay(unsigned int clientID)
 {
     DecompServerConnectionLostArgs args = {sizeof(args), clientID, 0};
-    ServerPluginsConnectionLost(args);
+    ServerPluginsRunHooks(DECOMP_SERVER_CONNECTION_LOST, DECOMP_HOOK_BEFORE, &args);
     return (std::min)(args.DelayMs, MAX_LOGOUT_DELAY_MS);
 }

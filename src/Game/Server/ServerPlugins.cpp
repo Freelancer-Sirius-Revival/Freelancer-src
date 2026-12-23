@@ -64,7 +64,8 @@ namespace
     bool Run(DecompServerHook hookID, DecompHookStep step, void* args)
     {
         bool const refusable = hookID == DECOMP_SERVER_SUBMIT_CHAT ||
-                               (hookID >= DECOMP_SERVER_LOGIN && hookID <= DECOMP_SERVER_TERMINATE_TRADE);
+                               (hookID >= DECOMP_SERVER_LOGIN && hookID <= DECOMP_SERVER_TERMINATE_TRADE) ||
+                               hookID == DECOMP_SERVER_DAMAGE_ENTRY || hookID == DECOMP_SERVER_EXPLOSION_HIT;
         return PluginHost::RunHooks(s_Host, (unsigned int)hookID, step, args, refusable) ==
                DECOMP_SKIP;
     }
@@ -250,21 +251,14 @@ void ServerPluginsConnect(unsigned int clientID, DecompHookStep step)
     Run(DECOMP_SERVER_CONNECT, step, &args);
 }
 
-void ServerPluginsConnectionLost(DecompServerConnectionLostArgs& args)
+bool ServerPluginsRunHooks(DecompServerHook hookID, DecompHookStep step, void* args)
 {
-    if (HasHook(DECOMP_SERVER_CONNECTION_LOST, DECOMP_HOOK_BEFORE))
-        Run(DECOMP_SERVER_CONNECTION_LOST, DECOMP_HOOK_BEFORE, &args);
+    return HasHook(hookID, step) && Run(hookID, step, args);
 }
 
 bool ServerPluginsClientCall(DecompServerHook hookID, DecompHookStep step, DecompServerCallArgs& args)
 {
-    return HasHook(hookID, step) && Run(hookID, step, &args);
-}
-
-void ServerPluginsRunHooks(DecompServerHook hookID, DecompHookStep step, void* args)
-{
-    if (HasHook(hookID, step))
-        Run(hookID, step, args);
+    return ServerPluginsRunHooks(hookID, step, &args);
 }
 
 bool ServerPluginsSubmitChatBefore(ServerPluginsChatLine& line, ChatID sender, unsigned long size,

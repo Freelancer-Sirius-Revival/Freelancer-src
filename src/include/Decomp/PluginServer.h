@@ -95,6 +95,21 @@ typedef enum DecompServerHook
     DECOMP_SERVER_INITIATE_TRADE = 30,
     /* Value TradeEndReason. */
     DECOMP_SERVER_TERMINATE_TRADE = 31,
+    /* BEFORE, refusable: a hit is about to lower the hull or a shield of a ship or solar. SKIP
+     * leaves this damage out. A hook may change HitPts. AFTER: the damage is in the damage list.
+     * Payload DecompServerDamageArgs. */
+    DECOMP_SERVER_DAMAGE_ENTRY = 32,
+    /* BEFORE, refusable: an explosion reaches a ship or solar. SKIP: it does no damage there. A
+     * hook may change the cause in Damage. Payload DecompServerDamageArgs without the fields of a
+     * part. */
+    DECOMP_SERVER_EXPLOSION_HIT = 33,
+    /* BEFORE: a ship is about to be destroyed or removed. Payload DecompServerShipDestroyedArgs. */
+    DECOMP_SERVER_SHIP_DESTROYED = 34,
+    /* BEFORE and AFTER: a dock answers the request of a ship. Payload DecompServerDockArgs. */
+    DECOMP_SERVER_DOCK = 35,
+    /* BEFORE: an NPC is about to speak the call sign of a player. A hook may change it. Payload
+     * DecompServerCallSignArgs. */
+    DECOMP_SERVER_CALL_SIGN = 36,
     /* BEFORE: the server has written a character file or save, except for the lines that the
      * plugins add at its end. The previous file is still there. Payload
      * DecompServerCharacterSaveArgs. */
@@ -170,6 +185,64 @@ typedef struct DecompServerCallArgs
     /* AFTER: 1 when a BEFORE hook refused the call. */
     int Skipped;
 } DecompServerCallArgs;
+
+typedef struct DecompServerDamageArgs
+{
+    unsigned int Size;
+    /* The ship or solar, and its player or 0. */
+    unsigned int ObjectID;
+    unsigned int ClientID;
+    /* The DamageList of Common/DamageList.h, only valid during the call. EXPLOSION_HIT: writable. */
+    void* Damage;
+    /* The part: 1 is the hull, else the id of a shield. */
+    unsigned int SubObjectID;
+    /* The hit points of the part before and after this damage. HitPts is writable in BEFORE. */
+    float PreviousHitPts;
+    float HitPts;
+} DecompServerDamageArgs;
+
+typedef struct DecompServerShipDestroyedArgs
+{
+    unsigned int Size;
+    /* The ship, and its player or 0. */
+    unsigned int ObjectID;
+    unsigned int ClientID;
+    /* 0 the ship vanishes, 1 it explodes. */
+    unsigned int Kind;
+    /* The object that destroys it, or 0. */
+    unsigned int KillerID;
+    /* The DamageList of Common/DamageList.h that destroys the ship, only valid during the call;
+     * null when a fuse or a call of the server destroys it. */
+    const void* Damage;
+    /* Writable. 1: the server does not tell the players that this player has died. */
+    int HideDeathMessage;
+} DecompServerShipDestroyedArgs;
+
+typedef struct DecompServerDockArgs
+{
+    unsigned int Size;
+    unsigned int ShipID;
+    unsigned int TargetID;
+    /* -1 without a port. */
+    int DockPort;
+    /* DockHostResponse of Server/Pub.h; 4: the ship may dock. */
+    int Response;
+} DecompServerDockArgs;
+
+#define DECOMP_FACTION_NAME_CHARS 64
+
+typedef struct DecompServerCallSignArgs
+{
+    unsigned int Size;
+    unsigned int ClientID;
+    /* The number of the formation name, 1 to 29, and the two numbers after it. A negative Number
+     * stands for the number of the player. */
+    int Formation;
+    int Number;
+    int SecondNumber;
+    /* The nickname of a faction, "player", or empty for the faction of the player. */
+    char Faction[DECOMP_FACTION_NAME_CHARS];
+} DecompServerCallSignArgs;
 
 typedef struct DecompServerCharacterSaveArgs
 {

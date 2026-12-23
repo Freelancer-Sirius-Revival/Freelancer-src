@@ -1,0 +1,11 @@
+{
+    "general": {
+        "consoleWindow": false,
+        "debugMode": true
+    },
+    "callsign": {
+        "allowedFormations": [
+            29
+        ]
+    }
+}

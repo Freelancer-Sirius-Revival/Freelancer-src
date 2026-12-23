@@ -1,0 +1,9 @@
+{
+    "general": {
+        "consoleWindow": false,
+        "debugMode": true
+    },
+    "messages": {
+        "dieMsg": false
+    }
+}
