@@ -11,10 +11,8 @@ server extensions belong in a framework that is better integrated into the open-
 says so at every start, in its console and in the log.
 
 It has FLHook's start, its settings and logs, its user commands with `/help`, its admin commands,
-timers, temporary bans and mail, its events of players, damage, death and docking, and the plugins
-`afk`, `betting`, `bountyhunt`, `kill_tracker`, `mark`, `message`, `sound_manager` and `stats`. The
-other plugins are not ported yet (see "Not
-ported").
+timers, temporary bans and mail, its events of players, damage, death and docking, and its plugins
+(see "Plugins").
 
 ## What runs
 
@@ -60,32 +58,6 @@ ported").
 - The helpers for FLHook's plugins that read and change players: money, cargo, equipment, reputation,
   rank, ship value, groups, targets, beam, kill, and those for ships, bases and coordinates. Money,
   rank and value also work for a character who is offline.
-- `afk.dll`: `/afk` and `/back`; a player away gets back with the next chat line.
-- `mark.dll` (`config/mark.json`): `/mark` and `/unmark` put the target into the important contacts and
-  take it out, `/unmarkall` takes out all, `/groupmark` and `/groupunmark` do it for the group,
-  `/ignoregroupmarks` refuses the marks of others. Marks stay after a launch or jump, until the object
-  is gone. `/automark` only keeps its setting, as in the fork: no code there marks ships on its own.
-- `message.dll` (`config/message.json`): private messages `/pm`, `/pm$`, `/r` (last sender), `/t` (last
-  target), `/lastpm`, `/fm <tag>`; a message to a character that is offline becomes mail. `/me`, `/do`,
-  `/time`, `/set chattime`. Preset messages `/setmsg`, `/showmsgs`, `/0` to `/9` when `enableSetMessage` is
-  true. Banners, and `swearWords`: such a line is dropped, the third one gives a temporary ban.
-- `sound_manager.dll` (`config/sound_manager.json`): plays one of `sounds` to a player who logs in.
-- `stats.dll` (`config/stats.json`): writes the players (name, rank, group, ship, system) and the server
-  load to `EXPORTS/stats.json` when one selects a character, launches or leaves.
-- `kill_tracker.dll`: counts the players a character has destroyed (`num_kills` of the character
-  file) and tells the system about kill streaks and milestones. `/kills [player]`. Settings:
-  `config/killtracker.json`; the kills of NPC ships and the message about the most damage are off by
-  default.
-- `bountyhunt.dll`: `/bountyhunt <player> <credits> [minutes]` and `/bountyhuntid <id> <credits>
-  [minutes]` offer credits for destroying a player. The killer gets them, the victim when the time is
-  over, the initiator when the victim leaves the game or the server ends. Settings:
-  `config/bountyhunt.json`.
-- `betting.dll`: `/duel <credits>` to the targeted player and `/acceptduel`; `/ffa <credits>` for
-  everyone in the system and `/acceptffa`; `/cancel`. The last one who is not destroyed, does not dock
-  and does not leave wins. The loser of a duel pays at its end, at most what he has then. No settings.
-- `bountyhunt.dll` and `betting.dll` learn about a death only with `dieMsg` of `FLHook.json` on (the
-  default). They load only with the server and may not be unloaded. If the server crashes, open
-  bounties and pots are lost.
 - Only plugins compiled for this port load. FLHook refuses each DLL in `plugins/` that imports
   `FLHook.dll`, with an `ERR` line.
 - `maxGroupSize` of `FLHook.json` replaces `[Group] max_members` of `decomp_extended.ini` while
@@ -99,6 +71,32 @@ ported").
   the old character stays.
 - Mail: `/maillist`, `/mailread`, `/maildel`, in the SQLite database `mail.sqlite` in the server's
   user folder (`My Games/Freelancer`).
+
+## Plugins
+
+FLHook loads every DLL in `bin/plugins/`. A plugin with settings writes its file `config/<name>.json`
+with the default values at its first start.
+
+| Plugin | What it does | Commands |
+|---|---|---|
+| `afk` | A player who is away gets back with the next chat line. | `/afk`, `/back` |
+| `autobuy` | At each landing it repairs the ship and fills up nanobots, shield batteries and ammunition, as far as the base sells them. Every player switches it on for their character. | `/autobuy <type> on\|off`, `/autobuy info` |
+| `betting` | Duels and free-for-alls for credits. The last one who is not destroyed, does not dock and does not leave wins. The loser of a duel pays at its end, at most what is left then. | `/duel <credits>` to the targeted player, `/acceptduel`, `/ffa <credits>` to everyone in the system, `/acceptffa`, `/cancel` |
+| `bountyhunt` | Credits for destroying a player. The killer gets them, the victim when the time is over, the initiator when the victim leaves the game or the server ends. | `/bountyhunt <player> <credits> [minutes]`, `/bountyhuntid <id> <credits> [minutes]` |
+| `condata` | Ping, packet loss and lag of every player. It can kick and ban for an hour above a limit; all limits are off by default. | `/ping`; admin: `getstats`, `kick` |
+| `crash_catcher` | Saves a character 60 seconds after it jettisons or tractors cargo, and sets two distances of NPCs. The crashes it caught in the original game are fixed in the decomp. | none |
+| `kill_tracker` | Counts the players a character has destroyed (`num_kills` of the character file) and tells the system about kill streaks and milestones. The kills of NPC ships and the message about the most damage are off by default. | `/kills [player]` |
+| `mark` | Puts targets into the important contacts, for the player or the group. Marks stay after a launch or jump, until the object is gone. | `/mark`, `/unmark`, `/unmarkall`, `/groupmark`, `/groupunmark`, `/ignoregroupmarks on\|off` |
+| `message` | Private messages; one to a character that is offline becomes mail. Preset messages (`enableSetMessage`), banners, time stamps. A line with a word of `swearWords` is dropped, the third one gives a temporary ban. | `/pm <player>`, `/pm$ <id>`, `/r` (last sender), `/t` (last target), `/lastpm`, `/fm <tag>`, `/me`, `/do`, `/time`, `/set chattime on\|off`, `/setmsg`, `/showmsgs`, `/0` to `/9` |
+| `sound_manager` | Plays one of `sounds` to a player who logs in. | none |
+| `stats` | Writes the players (name, rank, group, ship, system) and the server load to `EXPORTS/stats.json` when a player selects a character, launches or leaves. | none |
+
+- The settings of `crash_catcher` are in `config/crashcatcher.json`, those of `kill_tracker` in
+  `config/killtracker.json`. `afk` and `betting` have none.
+- `bountyhunt` and `betting` learn about a death only with `dieMsg` of `FLHook.json` on (the default).
+  They load only with the server and may not be unloaded. If the server crashes, open bounties and
+  pots are lost.
+- `/automark` of `mark` only keeps its setting, as in the fork: no code there marks ships on its own.
 
 ## Turning it on
 
@@ -156,8 +154,8 @@ The port compiles with C++20 and the decomp's compiler settings (`src/Directory.
 
 ## Not ported
 
-- FLHook's plugins other than `afk`, `betting`, `bountyhunt`, `kill_tracker`, `mark`, `message`,
-  `sound_manager` and `stats`.
+- FLHook's plugins other than `afk`, `autobuy`, `betting`, `bountyhunt`, `condata`, `crash_catcher`,
+  `kill_tracker`, `mark`, `message`, `sound_manager` and `stats`.
 - The cheat detection that reads FLServer's memory.
 - The plugin hooks no plugin of HD Edition uses: `Startup` (its argument is FLServer's start-up
   structure), the other 44 calls of a client, the calls to a client, `CShip` creation and

@@ -1,0 +1,10 @@
+{
+    "general": {
+        "consoleWindow": false,
+        "debugMode": true
+    },
+    "plugins": {
+        "loadAllPlugins": false,
+        "plugins": ["crash_catcher.dll"]
+    }
+}

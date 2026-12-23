@@ -62,12 +62,14 @@ include/FLHook.hpp
   - DataManager (the light archetypes) and the externs of FLServer's addresses removed.
   - g_NonGunHitsBase and g_LastHitPts removed (see HkIEngineDamage.cpp).
   - New setting Socket::bindAddress (default 0.0.0.0, every address): the address the sockets listen on.
+  - CoreGlobals::allBases removed: autobuy reads the market of the one base from the server.
   - CmdRehash declared. Bug fix: CSocket left its rights, socket and encryption members unset.
 include/Features/TempBan.hpp
   - #pragma once.
 include/Tools/Utils.hpp
   - GetFLServerHwnd looks for the window of the process instead of reading FLServer's memory.
 include/Tools/Structs.hpp
+  - BaseInfo and DataMarketItem removed with CoreGlobals::allBases.
   - HookEntry, PatchInfoEntry and PatchInfo (tables of memory patches) removed.
   - New setting General::consoleWindow (default true): false opens no console window.
 source/Settings.cpp
@@ -385,5 +387,52 @@ plugins/betting/Betting.cpp, Betting.h
   - Bug fix: a pot above 32 bits took the winner's credits. A full pot takes no more players.
   - Bug fix: /acceptduel and /acceptffa in a base, and players in the character menu, read the value of
     an error.
-plugins/condata/Condata.cpp, plugins/misc_commands/MiscCommands.cpp (not compiled yet)
+plugins/misc_commands/MiscCommands.cpp (not compiled yet)
   - The callers of GetInspect and LightFuse follow the changed helpers.
+plugins/autobuy/Autobuy.cpp, Autobuy.h
+  - The decomp's names for ship, equipment, launcher, base and INI functions.
+  - The goods for sale come from the server (GetItemsForSale) and the reputation a good needs from the
+    market of the base, not from CoreGlobals::allBases.
+  - The repair goes through SetEquip and the server's requests for money, collision groups and hull,
+    not through copied lists; the client's equipment packet is the server's.
+  - A purchase is one function (BuyItem).
+  - Bug fix: the player pays for the units that are on board afterwards. FLHook took the money for the
+    number it asked for, also when the server refused the goods.
+  - Bug fix: each purchase tests the player's money again. FLHook tested all of them against the money
+    before the first purchase.
+  - Bug fix: a player with more ammunition than the limit bought about 4 billion units; ammunition in
+    several stacks counted only once; two launchers with one ammunition bought it twice.
+  - Bug fix: only the landing buys and repairs. A client that reported its base again bought again.
+  - Bug fix: the settings of a character stayed for the next character of the same client.
+  - Bug fix: the values of errors (affiliation, reputation, money, file name) were read without a check.
+  - Bug fix: one missing file of ammoIniPaths left out the files after it; a rehash kept old limits.
+plugins/condata/Condata.cpp
+  - The decomp's names for the player database; the send queue and saturation of getstats come from
+    the server (GetConnection), not from DirectPlay.
+  - The loop over the client ids above the player limit removed: the server has no such ids.
+  - The kick command no longer logs the player out a second time; ForceLogout has done it.
+  - Bug fix: ClearConData changed a copy, so a client got the averages of the one before with its id.
+  - Bug fix: with kickThreshold 0 nobody was kicked while a server frame took less than 1 ms.
+  - Bug fix: a player above two limits was kicked and banned twice.
+  - Bug fix: pingKickFrame 0 and lossKickFrame below 4 divided by zero.
+  - Bug fix: kick did not check the right kickban.
+plugins/crash_catcher/CrashCatcher.cpp, CrashCatcher.h
+  - All patches of the original DLLs removed, with their exception handlers. The decomp's own code at
+    these places (docs/crash_offsets.md):
+    engbase.dll 124bd, GetRoot hook of server.dll: GetInstanceParent and GetRoot, fixed.
+    engbase.dll 11a6d: GetInstanceUserData.
+    content.dll c608d: PlaceCruising, fixed.
+    content.dll c458f: SetLeaderGuideTargets, fixed.
+    content.dll 47bc4: CGcsFidgetConversation, fixed.
+    content.dll eb4b5: UpdatePlayerObjectives, fixed.
+    content.dll d8e14: RemoveTradeLaneShip, fixed.
+    content.dll c71ae: ResetFormationState, fixed.
+    server.dll 1b221 (switched off in the fork): EnumerateConnections, fixed.
+    RequestBestPath: the server tests the length of the request.
+    FLServer.exe 1b0a0: the correction of a negative or long frame time removed, not replaced.
+  - npcVisibilityDistance and npcPersistDistance set the server's [Visibility] npc_view_distance and
+    [NpcLife] persist_distance_mp from the first timer on, when Content.dll is loaded; 0 leaves the
+    server's value.
+  - npcSpawnDistance stays in the file without an effect, as in the fork.
+  - The time of the save belongs to the character: another character with the same client id is not
+    saved.

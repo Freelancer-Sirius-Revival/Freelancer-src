@@ -220,6 +220,7 @@ struct Character {
     unsigned baseID = 0;
     unsigned systemID = 0;
     unsigned locationID = 0;
+    EquipDescList equipment;     // with the cargo
 };
 
 struct Session {
@@ -244,6 +245,7 @@ struct Session {
     unsigned lastInviter = 0;
     unsigned lastTrader = 0;     // the player of the last trade request
     std::map<unsigned, Player> players;
+    EquipDescList equipment;     // of the character when it was selected, with the cargo
 };
 
 Session g_Session;
@@ -394,6 +396,7 @@ public:
             character.baseID = info.BaseID;
             character.systemID = info.SystemID;
             character.locationID = info.LocationID;
+            character.equipment = info.Equipment;
             names += (names.empty() ? "\"" : ",\"") + JsonEscape(ToUtf8(info.Name.c_str())) + "\"";
             g_Session.characters.push_back(character);
         }
@@ -1003,6 +1006,7 @@ void SelectCharacter(const Step& step) {
     g_Session.characterName = selected.name;
     g_Session.baseID = selected.baseID;
     g_Session.locationID = selected.locationID;
+    g_Session.equipment = selected.equipment;
     g_Session.baseEntered = false;
     Log("selected", "", "", "", ",\"name\":\"" + JsonEscape(ToUtf8(selected.name.c_str())) +
                                     Format("\",\"base\":%u,\"system\":%u", selected.baseID, selected.systemID));
@@ -1158,6 +1162,23 @@ void SetTarget(const Step& step) {
     info.TargetObjectID = target;
     info.TargetSubObjID = SUBOBJ_ID_NONE;
     g_Server->SetTarget(g_Session.clientID, info);
+}
+
+// Asks the server to jettison cargo of the own ship.
+void Jettison(const Step& step) {
+    if (!g_Ship.active) {
+        Fail("the player is not in space");
+    }
+    const std::string item = Get(step, "item");
+    const EquipDesc* const cargo = g_Session.equipment.TraverseEquipmentType(CreateID(item.c_str()), nullptr);
+    if (cargo == nullptr) {
+        Fail("the ship has no " + item);
+    }
+    JettisonCargoInfo info = {};
+    info.ObjectID = g_Ship.id;
+    info.ItemID = cargo->ID;
+    info.Count = static_cast<unsigned>(GetNumber(step, "count", 1));
+    g_Server->JettisonCargo(g_Session.clientID, info);
 }
 
 // Reports hits on the ship of a player, as the client of the shooter does for its projectiles.
@@ -1368,6 +1389,7 @@ void RunStep(Program& program, const Step& step) {
         {"group_leave", GroupLeave},           {"trade_request", TradeRequest}, {"trade_start", TradeStart},
         {"trade_money", TradeMoney},           {"trade_accept", TradeAccept},   {"trade_cancel", TradeCancel},
         {"character_menu", CharacterMenu},     {"wait", Wait},
+        {"jettison", Jettison},
     };
     if (step.action == "login") {
         Login(program, step);

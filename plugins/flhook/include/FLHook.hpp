@@ -698,8 +698,6 @@ struct DLL CoreGlobals : Singleton<CoreGlobals>
 	uint playerCount;
 	bool disableNpcs;
 
-	std::list<BaseInfo> allBases;
-
 	bool flhookReady;
 };
 

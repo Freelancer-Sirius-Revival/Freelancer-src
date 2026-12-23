@@ -156,21 +156,6 @@ struct BaseHealth
 	float maxHealth;
 };
 
-struct DataMarketItem
-{
-	uint iArchId;
-	float fRep;
-};
-
-struct BaseInfo
-{
-	uint baseId;
-	std::string scBasename;
-	uint iObjectId;
-	bool bDestroyed;
-	std::list<DataMarketItem> lstMarketMisc;
-};
-
 struct GroupMember
 {
 	ClientId client;

@@ -15,8 +15,15 @@ namespace Plugins::CrashCatcher
 		float npcVisibilityDistance = 6500.f;
 		//! Sets the distnace at which NPCs will despawn, a value of 0 will disable this override.
 		float npcPersistDistance = 6500.f;
-		//! Sets the distance at which NPCs will spawn, a value of 0 will disable this override.
+		//! Has no effect, as in the fork: content.dll had read the distance before the plugin changed it.
 		float npcSpawnDistance = 6500.f;
+	};
+
+	//! A character that is saved some time after a tractor or jettison request
+	struct PendingSave
+	{
+		uint time = 0;
+		std::wstring character;
 	};
 
 	//! Global data for this plugin
@@ -24,21 +31,10 @@ namespace Plugins::CrashCatcher
 	{
 		ReturnCode returncode = ReturnCode::Default;
 
-		bool bPatchInstalled = false;
-		FARPROC fpOldTimingSeconds = 0;
+		Config config;
+		// The distances have to be set. Content.dll, which owns one of them, is loaded after the plugins.
+		bool distancesPending = false;
 
-		HMODULE hModServerAC;
-		HMODULE hEngBase;
-		HMODULE hModContentAC;
-
-		std::map<uint, mstime> mapSaveTimes;
-	};
-
-#define LOG_EXCEPTION_INTERNAL()                               \
-	{                                                          \
-		AddLogInternal("ERROR Exception in %s", __FUNCTION__); \
-		AddExceptionInfoLog();                                 \
+		std::map<ClientId, PendingSave> mapSaveTimes;
 	};
 } // namespace Plugins::CrashCatcher
-
-IMPORT struct CObject* __cdecl GetRoot(struct CObject const*);

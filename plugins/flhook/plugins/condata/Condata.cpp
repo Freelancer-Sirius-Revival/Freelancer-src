@@ -27,6 +27,7 @@
 
 #include "Condata.h"
 #include "Features/TempBan.hpp"
+#include "DecompApi.hpp"
 
 #define PRINT_ERROR()                                                        \
 	{                                                                        \
@@ -47,7 +48,7 @@ namespace Plugins::ConData
 	 */
 	void ClearConData(ClientId client)
 	{
-		auto con = global->connections[client];
+		auto& con = global->connections[client];
 		con.averageLoss = 0;
 		con.averagePing = 0;
 		con.lastLoss = 0;
@@ -74,68 +75,54 @@ namespace Plugins::ConData
 		ClearConData(client);
 	}
 
+	// Decomp port: the kick empties the player's place at once, so the data is cleared before it and the other limits
+	// are not tested any more.
+	void KickClient(ClientId client, const std::string& logReason, const std::wstring& reason)
+	{
+		AddKickLog(client, logReason);
+		ClearConData(client);
+		TempBanManager::i()->AddTempBan(client, 60, reason);
+	}
+
 	/** @ingroup Condata
 	 * @brief Hook on TimerCheckKick. Checks clients's connections against a threshold and kicks them if they are above it.
 	 */
 	void TimerCheckKick()
 	{
-		if (CoreGlobals::c()->serverLoadInMs > global->config->kickThreshold)
+		// Decomp port: without a threshold the limits count at any load. A frame of the server often takes less than 1 ms.
+		if (global->config->kickThreshold && CoreGlobals::c()->serverLoadInMs <= global->config->kickThreshold)
+			return;
+
+		// for all players
+		PlayerData* playerData = nullptr;
+		while ((playerData = Players.TraverseActive(playerData)))
 		{
-			// for all players
-			struct PlayerData* playerData = nullptr;
-			while ((playerData = Players.traverse_active(playerData)))
-			{
-				ClientId client = playerData->iOnlineId;
-				if (client < 1 || client > MaxClientId)
-					continue;
+			ClientId client = playerData->ClientID;
+			if (client < 1 || client > MaxClientId)
+				continue;
 
-				auto& con = global->connections[client];
+			const auto& con = global->connections[client];
 
-				if (global->config->lossKick && con.averageLoss > global->config->lossKick)
-				{
-					con.lossList.clear();
-					AddKickLog(client, "High loss");
-					TempBanManager::i()->AddTempBan(client, 60, L"High loss");
-				}
-
-				if (global->config->pingKick && con.averagePing > (global->config->pingKick))
-				{
-					con.pingList.clear();
-					AddKickLog(client, "High ping");
-					TempBanManager::i()->AddTempBan(client, 60, L"High ping");
-				}
-
-				if (global->config->fluctKick && con.pingFluctuation > (global->config->fluctKick))
-				{
-					con.pingList.clear();
-					AddKickLog(client, "High fluct");
-					TempBanManager::i()->AddTempBan(client, 60, L"High ping fluctuation");
-				}
-
-				if (global->config->lagKick && con.lags > (global->config->lagKick))
-				{
-					con.objUpdateIntervalsList.clear();
-
-					AddKickLog(client, "High Lag");
-					TempBanManager::i()->AddTempBan(client, 60, L"High lag");
-				}
-			}
+			if (global->config->lossKick && con.averageLoss > global->config->lossKick)
+				KickClient(client, "High loss", L"High loss");
+			else if (global->config->pingKick && con.averagePing > global->config->pingKick)
+				KickClient(client, "High ping", L"High ping");
+			else if (global->config->fluctKick && con.pingFluctuation > global->config->fluctKick)
+				KickClient(client, "High fluct", L"High ping fluctuation");
+			else if (global->config->lagKick && con.lags > global->config->lagKick)
+				KickClient(client, "High Lag", L"High lag");
 		}
+	}
 
-		// Are there accounts connected with client Ids greater than max player
-		// count? If so, kick them as FLServer is buggy and will use high client Ids
-		// but will not allow character selection on them.
-		for (uint client = Players.GetMaxPlayerCount() + 1; client <= MaxClientId; client++)
-		{
-			if (Players[client].iOnlineId)
-			{
-				if (CAccount* acc = Players.FindAccountFromClientID(client))
-				{
-					acc->ForceLogout();
-					Players.logout(client);
-				}
-			}
-		}
+	// Decomp port: the number of values of an average, at least one.
+	uint PingFrame()
+	{
+		return std::max(global->config->pingKickFrame, 1u);
+	}
+
+	uint LossFrame()
+	{
+		return std::max(global->config->lossKickFrame / LossInterval, 1u);
 	}
 
 	/** @ingroup Condata
@@ -144,19 +131,22 @@ namespace Plugins::ConData
 	void TimerUpdatePingData()
 	{
 		// for all players
-		struct PlayerData* playerData = nullptr;
-		while ((playerData = Players.traverse_active(playerData)))
+		PlayerData* playerData = nullptr;
+		while ((playerData = Players.TraverseActive(playerData)))
 		{
-			ClientId client = playerData->iOnlineId;
+			ClientId client = playerData->ClientID;
+			if (client < 1 || client > MaxClientId || ClientInfo[client].tmF1TimeDisconnect)
+				continue;
+
 			const auto connectionInfo = Hk::Admin::GetConnectionStats(client);
-			if (client < 1 || client > MaxClientId || ClientInfo[client].tmF1TimeDisconnect || connectionInfo.has_error())
+			if (connectionInfo.has_error())
 				continue;
 
 			auto& con = global->connections[client];
 
 			///////////////////////////////////////////////////////////////
 			// update ping data
-			if (con.pingList.size() >= global->config->pingKickFrame)
+			if (con.pingList.size() >= PingFrame())
 			{
 				// calculate average ping and ping fluctuation
 				unsigned int lastPing = 0;
@@ -177,7 +167,7 @@ namespace Plugins::ConData
 			}
 
 			// remove old pingdata
-			while (con.pingList.size() >= global->config->pingKickFrame)
+			while (con.pingList.size() >= PingFrame())
 				con.pingList.pop_back();
 
 			con.pingList.push_front(connectionInfo->dwRoundTripLatencyMS);
@@ -192,9 +182,9 @@ namespace Plugins::ConData
 		// for all players
 		float lossPercentage;
 		PlayerData* playerData = nullptr;
-		while ((playerData = Players.traverse_active(playerData)))
+		while ((playerData = Players.TraverseActive(playerData)))
 		{
-			ClientId client = playerData->iOnlineId;
+			ClientId client = playerData->ClientID;
 			if (client < 1 || client > MaxClientId)
 				continue;
 
@@ -210,7 +200,7 @@ namespace Plugins::ConData
 
 			///////////////////////////////////////////////////////////////
 			// update loss data
-			if (con.lossList.size() >= (global->config->lossKickFrame / LossInterval))
+			if (con.lossList.size() >= LossFrame())
 			{
 				// calculate average loss
 				con.averageLoss = 0;
@@ -221,7 +211,7 @@ namespace Plugins::ConData
 			}
 
 			// remove old lossdata
-			while (con.lossList.size() >= (global->config->lossKickFrame / LossInterval))
+			while (con.lossList.size() >= LossFrame())
 				con.lossList.pop_back();
 
 			// sum of Drops = Drops guaranteed + drops non-guaranteed
@@ -258,18 +248,18 @@ namespace Plugins::ConData
 	/** @ingroup Condata
 	 * @brief Hook on SPObjUpdate. Updates timestamps for lag detection.
 	 */
-	void SPObjUpdate(struct SSPObjUpdateInfo const& ui, ClientId& client)
+	void SPObjUpdate(SSPObjUpdateInfo const& ui, ClientId& client)
 	{
 		// lag detection
 		if (const auto ship = Hk::Player::GetShip(client); ship.has_error())
 			return; // ??? 8[
 
 		const mstime timeNow = Hk::Time::GetUnixMiliseconds();
-		const auto timestamp = static_cast<mstime>(ui.dTimestamp * 1000);
+		const auto timestamp = static_cast<mstime>(ui.Timestamp * 1000);
 
 		auto& con = global->connections[client];
 
-		if (global->config->lagDetectionFrame && con.lastObjUpdate && (Hk::Client::GetEngineState(client) != ES_TRADELANE) && (ui.cState != 7))
+		if (global->config->lagDetectionFrame && con.lastObjUpdate && (Hk::Client::GetEngineState(client) != ES_TRADELANE) && (ui.State != 7))
 		{
 			const auto timeDiff = static_cast<uint>(timeNow - con.lastObjUpdate);
 			const auto timestampDiff = static_cast<uint>(timestamp - con.lastObjTimestamp);
@@ -334,7 +324,7 @@ namespace Plugins::ConData
 		const auto& con = global->connections[clientTarget];
 
 		response += L": ";
-		if (con.pingList.size() < global->config->pingKickFrame)
+		if (con.pingList.size() < PingFrame())
 			response += L"n/a Fluct: n/a ";
 		else
 		{
@@ -358,7 +348,7 @@ namespace Plugins::ConData
 		}
 
 		response += L"Loss: ";
-		if (con.lossList.size() < (global->config->lossKickFrame / LossInterval))
+		if (con.lossList.size() < LossFrame())
 			response += L"n/a ";
 		else
 		{
@@ -424,23 +414,24 @@ namespace Plugins::ConData
 	{
 		if (command == L"getstats")
 		{
-			struct PlayerData* playerData = nullptr;
-			while ((playerData = Players.traverse_active(playerData)))
+			PlayerData* playerData = nullptr;
+			while ((playerData = Players.TraverseActive(playerData)))
 			{
-				ClientId client = playerData->iOnlineId;
-				if (Hk::Client::IsInCharSelectMenu(client))
+				ClientId client = playerData->ClientID;
+				if (client < 1 || client > MaxClientId || Hk::Client::IsInCharSelectMenu(client))
 					continue;
 
-				CDPClientProxy* cdpClient = clientProxyArray[client - 1];
-				if (!cdpClient)
+				DecompConnectionInfo connection;
+				const auto charName = Hk::Client::GetCharacterNameByID(client);
+				if (!DecompApi::GetConnection(client, connection) || charName.has_error())
 					continue;
 
-				auto& con = global->connections[client];
+				const auto& con = global->connections[client];
 
-				auto saturation = static_cast<int>(cdpClient->GetLinkSaturation() * 100);
-				int txqueue = cdpClient->GetSendQSize();
+				auto saturation = static_cast<int>(connection.LinkSaturation * 100);
+				uint txqueue = connection.QueuedMessages;
 				classptr->Print(wstos(std::format(L"charname={} clientid={} loss={} lag={} pingfluct={} saturation={} txqueue={}\n",
-				    Hk::Client::GetCharacterNameByID(client).value(),
+				    charName.value(),
 				    client,
 				    con.averageLoss,
 				    con.lags,
@@ -454,6 +445,10 @@ namespace Plugins::ConData
 		}
 		else if (command == L"kick")
 		{
+			// Decomp port: FLHook's own command answers without the right.
+			if (!(classptr->rights & RIGHT_KICKBAN))
+				return false;
+
 			// Find by charname. If this fails, fall through to default behaviour.
 			const auto acc = Hk::Client::GetAccountByCharName(classptr->ArgCharname(1));
 			if (acc.has_error())
@@ -463,13 +458,6 @@ namespace Plugins::ConData
 			global->returncode = ReturnCode::SkipAll;
 			acc.value()->ForceLogout();
 			classptr->Print("OK");
-
-			// If the client is still active then force the disconnect.
-			if (const auto client = Hk::Client::GetClientIdFromAccount(acc.value()); client.has_value())
-			{
-				classptr->Print(std::format("Forcing logout on client={}", client.value()));
-				Players.logout(client.value());
-			}
 			return true;
 		}
 
@@ -491,13 +479,13 @@ namespace Plugins::ConData
 		global->config = std::make_unique<Config>(config);
 
 		// check for logged in players and reset their connection data
-		struct PlayerData* playerData = nullptr;
-		while ((playerData = Players.traverse_active(playerData)))
+		PlayerData* playerData = nullptr;
+		while ((playerData = Players.TraverseActive(playerData)))
 		{
-			if (ClientId client = playerData->iOnlineId; client < 1 || client > MaxClientId)
+			if (ClientId client = playerData->ClientID; client < 1 || client > MaxClientId)
 				continue;
 
-			ClearConData(playerData->iOnlineId);
+			ClearConData(playerData->ClientID);
 		}
 	}
 
