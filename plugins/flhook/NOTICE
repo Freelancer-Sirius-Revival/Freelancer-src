@@ -55,6 +55,7 @@ include/Tools/Hk.hpp
   - New functions: Hk::Player::GetFreeCash and PayCash, Hk::Message::IsIgnored.
 include/Tools/Enums.hpp, source/Features/Error.cpp
   - New error NotEnoughCargoSpace.
+  - Bug fix: four errors had no text, and three texts were garbled ("Invalid id std::string").
 include/Tools/Deps.hpp
   - The jpcre2 include and the pcre2 library pragmas removed.
   - magic_enum_iostream.hpp included (newer magic_enum has the stream operators there).
@@ -69,6 +70,7 @@ include/Features/TempBan.hpp
   - #pragma once.
 include/Tools/Utils.hpp
   - GetFLServerHwnd looks for the window of the process instead of reading FLServer's memory.
+  - Bug fix: with a multibyte code page wstos read past the end of its buffer.
 include/Tools/Structs.hpp
   - BaseInfo and DataMarketItem removed with CoreGlobals::allBases.
   - HookEntry, PatchInfoEntry and PatchInfo (tables of memory patches) removed.
@@ -78,6 +80,7 @@ source/Settings.cpp
   - Bug fix: tempBansEnabled was not reflected, so FLHook.json could not switch it.
   - Bug fix: the default noBeamBases has nicknames in square brackets, which matched no base, so /beam
     went there; the brackets are left out for the comparison.
+  - Bug fix: noPVPSystems had no effect before a rehash, since the server had not read its systems yet.
 source/Global.hpp
   - New declarations: FLHookInit_Plugins, the IServerImplHook handlers of the decomp's hooks
     (Startup_Before/After, Shutdown, Update_Before/After, OnConnect_Before/After,
@@ -103,19 +106,21 @@ source/FLHook.cpp
     100 ms when there is no input and takes only the characters it has read.
   - Bug fix: the encryption context was cleared with the size of a pointer.
   - Bug fix: the log named the port of a socket connection with its two bytes swapped.
+  - One function accepts the connections of the four ports. Bug fix: a connection that was gone before it was
+    accepted stayed in the list, and one to an encrypted port without encryptionKey raised an exception.
   - ProcessEvent also writes the event line to FLHook's log with debugMode.
 source/Tools/Console.cpp
   - Every console line is also written to the server's log (DecompApi::Log).
+source/Exceptions.cpp
+  - Bug fix: for an exception thrown again, or one from outside a module, the log had no call stack.
 source/Features/Logging.cpp
+  - Bug fix: FLHook did not start with an invalid FLHook.json, because the log file was not open yet.
   - Bug fix: AddCheaterLog and AddKickLog read the value of an error for a player without a character
     or an account.
 include/Tools/Macros.hpp, include/Tools/Typedefs.hpp
   - The macros and types for addresses in FLServer and its DLLs removed.
 source/Hooks/ServerHooks.cpp (see Source)
-source/Exceptions.cpp
-  - Bug fix: for an exception thrown again, or one from outside a module, the log had no call stack.
   - The notice about the purpose of the port behind "FLHook Ready".
-  - Bug fix: FLHook did not start with an invalid FLHook.json, because the log file was not open yet.
   - The memory-patched IServerImpl wrappers replaced by the handlers of the decomp's hooks;
     SubmitChat keeps a stack of the lines in progress so that its after-hooks match its
     before-hooks; a line FLHook handled itself runs no after-hooks of FLHook's plugins.
@@ -130,13 +135,13 @@ source/Exceptions.cpp
   - Bug fix: an empty chat line read buffer[0] of an empty string.
   - Bug fix: the chat line "/" read a character behind the end of the string.
   - OnConnect kicks a refused client through ForceClientLogout.
+  - Bug fix: an exception in the timer of one plugin stopped the timers after it.
 source/Hooks/ServerCalls.cpp (see Source)
   - One table (ClientCalls) of the 26 calls with a hook; each row has the steps of the fork's wrapper
     in the same order: plugins BEFORE, inner function, server, inner function, plugins AFTER. A call
     that an inner function refuses ends there, without the AFTER steps, as in the fork.
   - With debugMode each call but SPObjUpdate writes one line to the log.
   - Plugins get the decomp's record types; TerminateTrade's argument is 1 for accepted, else 0.
-  - Bug fix: an exception in the timer of one plugin stopped the timers after it.
   - A temporary ban also writes an entry to the kick log.
   - Bug fix: every reason but 0 counted as an accepted trade, a cancelled one too, and saved both
     characters. Only TradeEndReason COMPLETED does.
@@ -189,19 +194,19 @@ source/HkIChatServer.cpp
     its own commands (/echo, /invite and the others), and read past the end of a message shorter
     than the sender's name. Only the sender's own line is reformatted or ignored now.
   - Bug fix: a plugin of IChat__SendChat could not drop a message, its return code was ignored.
+  - Bug fix: /ignore did not count for the universe chat.
 source/Helpers/Message.cpp
   - Msg, MsgS and MsgU submit through the host (DecompApi::SubmitChat); FMsgEncodeXML encodes
     through the host's RdlFromXml; FMsgSendChat sends through the host's SendChat.
   - INI_Reader method names to the decomp's (Open, ReadHeader and the others).
   - Bug fix: GetWStringFromIdS read past the list of string DLLs for an id of a DLL not loaded.
-  - Bug fix: /ignore did not count for the universe chat.
+  - One function (IsIgnored) for the lists of /ignore. Bug fix: one entry with the flag p stopped the private
+    messages of everybody, and it stopped the other messages of its player too.
 source/Helpers/Client.cpp
   - Player database and account names to the decomp's (TraverseActive, ClientID, SystemID, Name);
     GetAccountDirName asks the server for the folder name (GetCharacterFileName).
   - LockAccountAccess without a kick sets the account's Locked flag instead of patching Server.dll.
   - GetInspect removed; its callers use GetShip.
-  - One function (IsIgnored) for the lists of /ignore. Bug fix: one entry with the flag p stopped the private
-    messages of everybody, and it stopped the other messages of its player too.
   - GetEqType reads the archetype's class and fields instead of comparing virtual table addresses.
   - GetClientIdByShip searches the server's player list.
   - Bug fix: GetCharacterNameByID read a null name for a client without a character.
@@ -239,6 +244,10 @@ source/Helpers/Player.cpp
     file outside the account's folder.
   - Bug fix: Rename of an unknown character and GetReservedSlot of one read the value of an error;
     Rename of a player without a selected character read a null name.
+  - New: GetFreeCash, and PayCash, which tells the player and the log what is lost above max_cash.
+source/Helpers/Time.cpp
+  - Bug fix: GetUnixMiliseconds gave 32 bits, which start again at 0 every 49.7 days. A temporary ban
+    or kick across that moment came too early or up to 49 days too late. It gives 64 bits.
 source/Helpers/Ini.cpp
   - The asm hook of the character save replaced by CharacterSave, the decomp's CHARACTER_SAVE hook:
     the server writes the [flhook] section with the file, which is not opened again.
@@ -247,10 +256,6 @@ source/Helpers/Ini.cpp
   - GetFromPlayerFile and WriteToPlayerFile use port/CharacterText.cpp.
   - Bug fix: a line break in a value added lines to the character file. Control characters are
     dropped, and a line ends after 1000 characters.
-  - New: GetFreeCash, and PayCash, which tells the player and the log what is lost above max_cash.
-source/Helpers/Time.cpp
-  - Bug fix: GetUnixMiliseconds gave 32 bits, which start again at 0 every 49.7 days. A temporary ban
-    or kick across that moment came too early or up to 49 days too late. It gives 64 bits.
   - Bug fix: a value lost everything after a semicolon when it was read.
   - Bug fix: GetFromPlayerFile and WriteToPlayerFile of a character that is not in the game looked
     for the file outside the account's folder.
@@ -258,6 +263,7 @@ source/Features/Mail.cpp
   - Bug fix: GetUnreadMail counted the mail that has been read too.
   - Bug fix: CleanUpOldMail deleted nothing, because PurgeAllMail refuses unknown names.
   - Bug fix: mail to a name typed in other capital letters than the character's was never found.
+  - Bug fix: CleanUpOldMail deleted the mail of a character whose name has letters outside the code page.
 source/Helpers/Math.cpp
   - Matrix elements to the decomp's; the map scale from the decomp's Universe.
   - Distance3DByShip tests the result of the location calls, not a position of 0, 0, 0.
@@ -294,14 +300,14 @@ source/Features/UserCommands.cpp
   - A user command of a player without a selected character is not run: the commands read its name.
   - Player database names to the decomp's.
   - Invite_Player submits /i through the host, past FLHook's own chat hook as the original did.
+  - Bug fix: /givecash lost what the receiver could not hold. It refuses the amount.
+  - Bug fix: /ignorelist showed "%s" instead of the names and flags.
 source/Features/PluginManager.cpp
   - A plugin DLL that imports FLHook.dll (compiled for another FLHook) is refused with an ERR
     line before it is loaded.
 include/Tools/Serialization/Serializer.hpp
   - std::optional<bool>: a setting that the file may leave out and that is not written while empty.
   - Bug fix: a letter such as "ä" made the save fail after the file had been emptied (rename lost all
-  - Bug fix: /givecash lost what the receiver could not hold. It refuses the amount.
-  - Bug fix: /ignorelist showed "%s" instead of the names and flags.
     its tags that way), and such letters of a JSON file appeared wrong in the game. Texts are UTF-8 now.
   - Bug fix: a file that is no valid JSON was overwritten with the default settings. It stays now, and
     the first save after it keeps a copy, <file>.unreadable.
@@ -367,8 +373,8 @@ plugins/mark/Mark.cpp, Mark.h, Functions.cpp, Timers.cpp, UserCommands.cpp
   - Bug fix: JumpInComplete and LaunchComplete did nothing for a player's ship (inverted test), so no mark
     was set again after a launch or jump. RestoreMarks is the one function for both.
   - Bug fix: marks of the character played before stayed with the client.
-  - Bug fix: the timers asked GetLocation for IdType::Ship, which it refuses, and read the value of the
-    error; objects that are gone are removed.
+  - Bug fix: the timers read the value of an error for an object without a position. Objects that are
+    gone are removed.
   - Bug fix: /groupmark and /groupunmark without a target, and /mark of an object that is gone, read the
     value of an error. /groupmark left out the members when the caller's own ship was marked, not the
     member whose ship it is.
@@ -394,6 +400,7 @@ plugins/bountyhunt/BountyHunt.cpp, BountyHunt.h
   - Bug fix: a player who is not online read the value of an error.
   - Bug fix: "You already have a bounty" compared client ids, which another player can have later.
   - Bug fix: the list of bounties showed a wrong number of minutes.
+  - Bug fix: a payment above max_cash was lost without a message (Hk::Player::PayCash).
 plugins/betting/Betting.cpp, Betting.h
   - A duel and a contestant keep the names of the characters.
   - The plugin may not be unloaded, since the pots are only in memory. When the server ends, the
@@ -403,10 +410,10 @@ plugins/betting/Betting.cpp, Betting.h
   - Bug fix: the pot of a Free-For-All that nobody else had entered was lost. The creator gets it back.
   - Bug fix: /ffa charged a player who was alone in the system.
   - Bug fix: a player who left kept his place in a Free-For-All for the next player with his client id;
-  - Bug fix: a payment above max_cash was lost without a message (Hk::Player::PayCash).
     another character ends the bets too.
   - Bug fix: only the first Free-For-All of a player was handled when he lost.
   - Bug fix: a pot above 32 bits took the winner's credits. A full pot takes no more players.
+  - Bug fix: a payment above max_cash was lost without a message (Hk::Player::PayCash).
   - Bug fix: /acceptduel and /acceptffa in a base, and players in the character menu, read the value of
     an error.
 plugins/autobuy/Autobuy.cpp, Autobuy.h
@@ -416,7 +423,6 @@ plugins/autobuy/Autobuy.cpp, Autobuy.h
   - The repair goes through SetEquip and the server's requests for money, collision groups and hull,
     not through copied lists; the client's equipment packet is the server's.
   - A purchase is one function (BuyItem).
-  - Bug fix: a payment above max_cash was lost without a message (Hk::Player::PayCash).
   - Bug fix: the player pays for the units that are on board afterwards. FLHook took the money for the
     number it asked for, also when the server refused the goods.
   - Bug fix: each purchase tests the player's money again. FLHook tested all of them against the money
@@ -508,6 +514,6 @@ plugins/rename/Rename.cpp, Rename.h
   - Bug fix: setaccmovecode found no character file; its admin commands accepted any right.
   - Bug fix: the hook of a deleted character read its argument as another type.
   - Bug fix: the plugin answered for every admin command of other plugins.
-  - Bug fix: three usage texts named commands that do not exist.
   - Bug fix: /rename took names that asciiCharNameOnly refuses at the creation.
   - Bug fix: /movechar wrote the time of the last rename in a form that renameTimeLimit could not read.
+  - Bug fix: three usage texts named commands that do not exist.
