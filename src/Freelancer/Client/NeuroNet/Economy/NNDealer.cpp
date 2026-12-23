@@ -1463,11 +1463,13 @@ void CNNDealer::RefreshMarketList()
         int const stock = entry->Stock;
 
         unsigned const archID = Good2Arch(entry->Info.GoodID);
-        NNItemFilter const filter = MarketGoodFilter(archID);
-
-        int const price = GetMarketPackagePrice(entry->Info.GoodID);
-        bool const rowSelected =
-            FillItemRow(&counter, archID, filter, stock, price, 0, false, false, false, entry->CanBuy, 0, false);
+        ItemRow row;
+        row.ArchID = archID;
+        row.Filter = MarketGoodFilter(archID);
+        row.Count = stock;
+        row.Price = GetMarketPackagePrice(entry->Info.GoodID);
+        row.Usable = entry->CanBuy;
+        bool const rowSelected = FillItemRow(&counter, row);
 
         if (selected == nullptr && rowSelected)
             selected = entry;

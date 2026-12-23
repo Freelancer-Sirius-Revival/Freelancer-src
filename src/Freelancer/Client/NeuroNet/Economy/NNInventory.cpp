@@ -176,8 +176,6 @@ namespace
 // The filter of the player's own inventory when it opens again.
 NNItemFilter g_NNInventoryLastMode = NN_FILTER_WEAPONS;
 
-unsigned g_NNInsufficientCargoSpaceID = CreateID("insufficient_cargo_space");
-
 unsigned g_NanobotArchID = CreateID("ge_s_repair_01");
 unsigned g_ShieldBatteryArchID = CreateID("ge_s_battery_01");
 
@@ -2100,7 +2098,7 @@ void CNNInventory::ToggleEquip(EquipDesc* item, bool state)
         {
             if (m_DealerMode)
             {
-                if (static_cast<CNNDealer*>(this)->TradeMode != TRADE_MODE_SHIP)
+                if (!IsShipDealer())
                     return;
                 m_Ship.RefreshView();
                 return;
@@ -2364,14 +2362,13 @@ void CNNInventory::SetItemMesh(unsigned row, CGoodInfo const* good, bool selecte
 
 // Rows outside of the page are only counted. Returns whether the row is the selected one.
 // Retail: 0x0047c740
-bool CNNInventory::FillItemRow(int* counter, unsigned archID, NNItemFilter filterMode, int count,
-                              int price, int health, bool showToggle, bool equipped, bool mission,
-                              bool usable, int emptyIDs, bool alwaysShowCount)
+bool CNNInventory::FillItemRow(int* counter, ItemRow const& item)
 {
-    if (archID == 0 && emptyIDs == 0)
+    unsigned const archID = item.ArchID;
+    if (archID == 0 && item.EmptyIDs == 0)
         return false;
 
-    if (filterMode != m_Mode && filterMode != NN_FILTER_ALL)
+    if (item.Filter != m_Mode && item.Filter != NN_FILTER_ALL)
         return false;
 
     bool const selected = *counter == m_SelectedIndex;
@@ -2387,14 +2384,14 @@ bool CNNInventory::FillItemRow(int* counter, unsigned archID, NNItemFilter filte
     else if (transfer)
     {
         panel->m_TransferItemArchID = archID;
-        panel->m_TransferItemMaxCount = count;
-        panel->m_TransferItemUnitPrice = price;
+        panel->m_TransferItemMaxCount = item.Count;
+        panel->m_TransferItemUnitPrice = item.Price;
     }
 
     CGoodInfo const* good = nullptr;
     if (archID != 0)
         good = GoodList::FindByArchetype(archID);
-    if (good == nullptr && emptyIDs == 0)
+    if (good == nullptr && item.EmptyIDs == 0)
         return false;
 
     unsigned const row = (unsigned)(*counter - m_FirstRow);
@@ -2405,11 +2402,10 @@ bool CNNInventory::FillItemRow(int* counter, unsigned archID, NNItemFilter filte
         CWinControl* const quantityText = m_ItemQuantity[row];
         if (quantityText != nullptr)
         {
-            int shown = count;
-            if (m_DealerMode && (static_cast<CNNDealer*>(this)->TradeMode != TRADE_MODE_SHIP ||
-                                      (good != nullptr && !good->Combinable)))
+            int shown = item.Count;
+            if (m_DealerMode && (!IsShipDealer() || (good != nullptr && !good->Combinable)))
                 shown = 0;
-            if (shown > 0 || alwaysShowCount)
+            if (shown > 0 || item.AlwaysShowCount)
             {
                 swprintf(m_TextScratch, _countof(m_TextScratch), L"%d", shown);
                 quantityText->SetText(m_TextScratch);
@@ -2425,9 +2421,9 @@ bool CNNInventory::FillItemRow(int* counter, unsigned archID, NNItemFilter filte
                 quantityText->SetVisible(archID == g_NanobotArchID || archID == g_ShieldBatteryArchID ||
                                          m_DealerMode);
             }
-            if (emptyIDs != 0)
+            if (item.EmptyIDs != 0)
             {
-                quantityText->SetTextIDs(emptyIDs);
+                quantityText->SetTextIDs(item.EmptyIDs);
                 quantityText->Show();
                 quantityText->SetLit(selected);
             }
@@ -2437,11 +2433,11 @@ bool CNNInventory::FillItemRow(int* counter, unsigned archID, NNItemFilter filte
             }
         }
 
-        SetItemPrice(row, price, mission, selected, transfer);
+        SetItemPrice(row, item.Price, item.Mission, selected, transfer);
 
         if (m_CargoMissionText[row] != nullptr)
         {
-            if (mission)
+            if (item.Mission)
                 m_CargoMissionText[row]->SetTextIDs(IDS_MISSION_CARGO);
             else
                 m_CargoMissionText[row]->SetText(L"");
@@ -2449,12 +2445,12 @@ bool CNNInventory::FillItemRow(int* counter, unsigned archID, NNItemFilter filte
 
         if (m_ItemDamage[row] != nullptr)
         {
-            m_ItemDamage[row]->SetBarFill(FULL_HEALTH_PERCENT, health);
-            ColorRGBA8 const colour = CCargoBarControl::HealthColour(health);
+            m_ItemDamage[row]->SetBarFill(FULL_HEALTH_PERCENT, item.Health);
+            ColorRGBA8 const colour = CCargoBarControl::HealthColour(item.Health);
             m_ItemDamage[row]->SetBarColour(colour);
             if (transfer)
             {
-                m_TransferItemDamage->SetBarFill(FULL_HEALTH_PERCENT, health);
+                m_TransferItemDamage->SetBarFill(FULL_HEALTH_PERCENT, item.Health);
                 m_TransferItemDamage->SetBarColour(colour);
             }
         }
@@ -2462,12 +2458,12 @@ bool CNNInventory::FillItemRow(int* counter, unsigned archID, NNItemFilter filte
         // A weapon that is not mounted needs a free hardpoint.
         if (m_EquipToggle[row] != nullptr)
         {
-            bool toggle = showToggle;
+            bool toggle = item.ShowToggle;
             if (!s_MountToggle || archID == g_NanobotArchID || archID == g_ShieldBatteryArchID)
             {
                 toggle = false;
             }
-            else if (!equipped && (m_Mode == NN_FILTER_WEAPONS || m_Mode == NN_FILTER_EQUIPMENT))
+            else if (!item.Equipped && (m_Mode == NN_FILTER_WEAPONS || m_Mode == NN_FILTER_EQUIPMENT))
             {
                 if (good == nullptr)
                     toggle = false;
@@ -2476,7 +2472,7 @@ bool CNNInventory::FillItemRow(int* counter, unsigned archID, NNItemFilter filte
             }
             m_EquipToggle[row]->SetVisible(toggle);
             if (toggle)
-                m_EquipToggle[row]->SetSecondState(equipped);
+                m_EquipToggle[row]->SetSecondState(item.Equipped);
         }
 
         if (m_ItemGoodDeal[row] != nullptr && good != nullptr)
@@ -2490,7 +2486,7 @@ bool CNNInventory::FillItemRow(int* counter, unsigned archID, NNItemFilter filte
         if (m_ItemButton[row] != nullptr && m_ItemView[row] != nullptr && m_ItemName[row] != nullptr &&
             m_ItemPrice[row] != nullptr && m_ItemQuantity[row] != nullptr)
         {
-            bool grey = !usable && !selected;
+            bool grey = !item.Usable && !selected;
             ColorRGBA8 const dark = {0x80, 0x80, 0x80, 0xff};
             m_ItemButton[row]->SetColourOverride(dark, grey);
             m_ItemView[row]->SetColourOverride(dark, grey);
@@ -2499,7 +2495,7 @@ bool CNNInventory::FillItemRow(int* counter, unsigned archID, NNItemFilter filte
             if (archID == 0)
                 grey = true;
             m_ItemName[row]->SetColourOverride(light, grey);
-            if (emptyIDs != 0)
+            if (item.EmptyIDs != 0)
                 grey = true;
             m_ItemQuantity[row]->SetColourOverride(light, grey);
         }
@@ -2915,7 +2911,7 @@ void CNNInventory::UpdateRowVisibility(int count)
                 m_EquipToggle[row]->Hide();
             if (m_DealerMode)
             {
-                if (static_cast<CNNDealer*>(this)->TradeMode != TRADE_MODE_SHIP)
+                if (!IsShipDealer())
                     m_EquipToggle[row]->Disable();
             }
             else if (!IsPlayerDocked())
@@ -3097,7 +3093,7 @@ int CNNInventory::ItemSalePrice(ItemListState const& rows, EquipDesc const& item
         return adjusted;
     if (type == TRANSACTION_BUY_AND_SELL && m_SavedLoadout.FindEquipmentItem(item.ID) != nullptr)
         return UsedItemPrice(price, item.Health, rows.ShipTrade);
-    if (m_DealerMode && static_cast<CNNDealer*>(this)->TradeMode == TRADE_MODE_SHIP)
+    if (IsShipDealer())
     {
         CNNInventory* const partner = static_cast<CNNDealer*>(this)->Inventory;
         if (partner != nullptr && partner->m_SavedLoadout.FindEquipmentItem(item.ID) != nullptr)
@@ -3116,14 +3112,10 @@ void CNNInventory::AddHardpointRows(ItemListState& rows)
         if (entry == nullptr)
             continue;
 
-        unsigned archID = 0;
-        int price = 0;
-        int health = 0;
-        bool showToggle = false;
-        bool equipped = false;
-        bool mission = false;
-        NNItemFilter const rowMode =
-            (entry->Group == SHIP_VIEW_HP_EQUIPMENT) ? NN_FILTER_EQUIPMENT : NN_FILTER_WEAPONS;
+        ItemRow row;
+        row.Filter = (entry->Group == SHIP_VIEW_HP_EQUIPMENT) ? NN_FILTER_EQUIPMENT : NN_FILTER_WEAPONS;
+        row.Count = 1;
+        row.EmptyIDs = entry->IDs;
 
         CacheString hardpoint;
         hardpoint.Value = StringAlloc(entry->Name.c_str(), false);
@@ -3131,30 +3123,28 @@ void CNNInventory::AddHardpointRows(ItemListState& rows)
         CGoodInfo const* good = nullptr;
         if (item != nullptr)
         {
-            mission = item->Mission;
-            archID = item->ArchID;
-            showToggle = true;
-            equipped = true;
-            health = (int)(item->Health * 100.0);
-            good = GoodList::FindByArchetype(archID);
+            row.ArchID = item->ArchID;
+            row.Health = (int)(item->Health * 100.0);
+            row.ShowToggle = true;
+            row.Equipped = true;
+            row.Mission = item->Mission;
+            good = GoodList::FindByArchetype(row.ArchID);
 
-            if ((rowMode == m_Mode || rows.AllFilters) && rows.Count == m_HoverIndex && rows.Hovered == nullptr)
+            if ((row.Filter == m_Mode || rows.AllFilters) && rows.Count == m_HoverIndex && rows.Hovered == nullptr)
                 rows.Hovered = item;
 
-            price = ItemSalePrice(rows, *item, good, rowMode);
+            row.Price = ItemSalePrice(rows, *item, good, row.Filter);
             if (m_FocusEquipID != SUBOBJ_ID_NONE && item->ID == m_FocusEquipID)
                 rows.FocusIndex = rows.Count;
         }
 
-        bool const selected = FillItemRow(&rows.Count, archID, rowMode, 1, price, health,
-                                           showToggle, equipped, mission, true, entry->IDs, false);
-
+        bool const selected = FillItemRow(&rows.Count, row);
         if (rows.Selected != nullptr || !selected)
             continue;
 
         rows.Selected = item;
         rows.SelectedGood = good;
-        if (archID == 0)
+        if (row.ArchID == 0)
             rows.EmptySlotClass = entry->ClassValue;
     }
 }
@@ -3165,42 +3155,42 @@ void CNNInventory::AddLoadoutRows(ItemListState& rows)
     for (EquipDesc const& item : *list)
     {
         CGoodInfo const* const good = GoodList::FindByArchetype(item.ArchID);
-        NNItemFilter filter = NNItemFilterMode(item.ArchID);
-        int const price = ItemSalePrice(rows, item, good, filter);
-        int const health = (int)(item.Health * 100.0);
-        bool showToggle = false;
-        bool equipped = false;
-        if (good != nullptr && filter != NN_FILTER_AMMO && filter != NN_FILTER_COMMODITY)
+        ItemRow row;
+        row.ArchID = item.ArchID;
+        row.Filter = NNItemFilterMode(item.ArchID);
+        row.Count = item.Count;
+        row.Price = ItemSalePrice(rows, item, good, row.Filter);
+        row.Health = (int)(item.Health * 100.0);
+        row.Mission = item.Mission;
+        if (good != nullptr && row.Filter != NN_FILTER_AMMO && row.Filter != NN_FILTER_COMMODITY)
         {
-            equipped = item.Equipped;
-            showToggle = true;
+            row.ShowToggle = true;
+            row.Equipped = item.Equipped;
         }
 
         if (rows.AllFilters)
-            filter = NN_FILTER_ALL;
+            row.Filter = NN_FILTER_ALL;
 
-        if ((filter == NN_FILTER_WEAPONS || filter == NN_FILTER_EQUIPMENT) && equipped)
+        if ((row.Filter == NN_FILTER_WEAPONS || row.Filter == NN_FILTER_EQUIPMENT) && row.Equipped)
             continue;
 
         if (m_FocusEquipID != SUBOBJ_ID_NONE && item.ID == m_FocusEquipID)
             rows.FocusIndex = rows.Count;
 
-        bool usable = true;
-        if (!equipped && !m_DealerMode && good != nullptr &&
+        if (!row.Equipped && !m_DealerMode && good != nullptr &&
             (m_Mode == NN_FILTER_WEAPONS || m_Mode == NN_FILTER_EQUIPMENT))
         {
-            usable = m_Ship.ShipView->FindHardpointForGood(good->ID, true) != nullptr;
+            row.Usable = m_Ship.ShipView->FindHardpointForGood(good->ID, true) != nullptr;
         }
         else if (m_Mode == NN_FILTER_AMMO)
         {
-            usable = NNListHasLauncherFor(list, item.ArchID);
+            row.Usable = NNListHasLauncherFor(list, item.ArchID);
         }
 
-        if ((filter == m_Mode || rows.AllFilters) && rows.Count == m_HoverIndex && rows.Hovered == nullptr)
+        if ((row.Filter == m_Mode || rows.AllFilters) && rows.Count == m_HoverIndex && rows.Hovered == nullptr)
             rows.Hovered = &item;
 
-        bool const selected = FillItemRow(&rows.Count, item.ArchID, filter, item.Count, price, health,
-                                          showToggle, equipped, item.Mission, usable, 0, false);
+        bool const selected = FillItemRow(&rows.Count, row);
         if (rows.Selected == nullptr && selected)
         {
             rows.Selected = &item;
@@ -3239,8 +3229,13 @@ void CNNInventory::AddMissingAmmoRows(ItemListState& rows)
         if ((m_Mode == NN_FILTER_AMMO || rows.AllFilters) && rows.Count == m_HoverIndex && rows.Hovered == nullptr)
             rows.Hovered = &item;
 
-        bool const selected = FillItemRow(&rows.Count, ammoID, NN_FILTER_AMMO, 0, 0, FULL_HEALTH_PERCENT, false, false,
-                                           false, false, 0, true);
+        ItemRow row;
+        row.ArchID = ammoID;
+        row.Filter = NN_FILTER_AMMO;
+        row.Health = FULL_HEALTH_PERCENT;
+        row.Usable = false;
+        row.AlwaysShowCount = true;
+        bool const selected = FillItemRow(&rows.Count, row);
 
         rows.ListedAmmo.push_back(ammoID);
 
@@ -3378,7 +3373,7 @@ void CNNInventory::RefreshItemList(bool resync)
         rows.Market = GetClientLocationBaseMarket(baseID);
 
     // A ship dealer lists everything, and both of its windows show trade-in prices.
-    rows.AllFilters = m_DealerMode && static_cast<CNNDealer*>(this)->TradeMode == TRADE_MODE_SHIP;
+    rows.AllFilters = IsShipDealer();
     rows.ShipTrade = rows.AllFilters || dealerTradeMode == TRADE_MODE_SHIP;
 
     if (!m_DealerMode)
@@ -3428,9 +3423,7 @@ EquipDesc* CNNInventory::GetSelectedItem()
     if (m_SelectedItem != nullptr)
         return m_SelectedItem;
 
-    bool allModes = false;
-    if (m_DealerMode && static_cast<CNNDealer*>(this)->TradeMode == TRADE_MODE_SHIP)
-        allModes = true;
+    bool const allModes = IsShipDealer();
 
     int counter = 0;
     if (!m_DealerMode)

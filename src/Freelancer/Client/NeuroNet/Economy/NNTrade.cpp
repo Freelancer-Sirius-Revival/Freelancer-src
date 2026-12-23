@@ -73,7 +73,6 @@ namespace
 
 namespace
 {
-    unsigned const INSUFFICIENT_CARGO_SPACE_VOICE_ID = CreateID("insufficient_cargo_space");
 
     float s_NNTradeOffsetX = 0.0f;
     float s_NNTradeOffsetY = -0.257f;
@@ -924,7 +923,7 @@ void CNNTrade::SetMode(NNTradePanel newMode)
     if (previous == TRADE_PANEL_QUANTITY_RECHECK)
     {
         if (m_QuantityBar->GetValue() > most)
-            NNVoiceEnqueue(INSUFFICIENT_CARGO_SPACE_VOICE_ID, false);
+            NNVoiceEnqueue(g_NNVoiceInsufficientCargoSpaceID, false);
     }
     else
     {
@@ -938,7 +937,7 @@ void CNNTrade::SetMode(NNTradePanel newMode)
 
     if (most >= 1)
         return;
-    NNVoiceEnqueue(INSUFFICIENT_CARGO_SPACE_VOICE_ID, false);
+    NNVoiceEnqueue(g_NNVoiceInsufficientCargoSpaceID, false);
     CloseQuantityPanel(m_SelectedItem);
 }
 
