@@ -315,7 +315,7 @@ Content creates a ship that launches from an object through the launch queue of 
 
 `PlaceLaunchedShip` places the ship with its `HpMount` on the port's hardpoint, turned 180 degrees about the hardpoint's Y axis except at a mooring. At a docking ring it places the ship 10–20 km above the hardpoint until the launch action moves it. Content puts a Launch directive first in the ship's directive list, except for a ship that never expires at a mooring, adds the ship to the docking list so that the port stays taken, and queues the launch radio line of the launch object.
 
-:::excerpt LaunchQueuedShips
+:::excerpt StartLaunch
 from: if \(\(targetType & OBJ_STATION\) == 0\)
 to: pub::SpaceObj::Launch\(shipID
 caption: Only a launch object that is not a station gets a server launch with CLaunchAction.
