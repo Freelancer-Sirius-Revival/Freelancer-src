@@ -509,3 +509,5 @@ plugins/rename/Rename.cpp, Rename.h
   - Bug fix: the hook of a deleted character read its argument as another type.
   - Bug fix: the plugin answered for every admin command of other plugins.
   - Bug fix: three usage texts named commands that do not exist.
+  - Bug fix: /rename took names that asciiCharNameOnly refuses at the creation.
+  - Bug fix: /movechar wrote the time of the last rename in a form that renameTimeLimit could not read.

@@ -44,6 +44,13 @@
 namespace Plugins::Rename
 {
 	const auto global = std::make_unique<Global>();
+
+	// Whether asciiCharNameOnly refuses the name.
+	bool HasOtherLetters(const std::wstring& name)
+	{
+		return std::ranges::any_of(name, [](const wchar_t ch) { return (ch & 0xFF80) != 0; });
+	}
+
 	void LoadSettings()
 	{
 		global->tagList = Serializer::JsonToObject<TagList>();
@@ -81,7 +88,7 @@ namespace Plugins::Rename
 			}
 		}
 
-		if (global->config->asciiCharNameOnly && std::ranges::any_of(charName, [](const wchar_t ch) { return (ch & 0xFF80) != 0; }))
+		if (global->config->asciiCharNameOnly && HasOtherLetters(charName))
 			refuse();
 	}
 
@@ -363,10 +370,10 @@ namespace Plugins::Rename
 		// Delete the move code
 		::DeleteFileA(codeFile.c_str());
 
-		if (const std::wstring oldCharRenameLimit = IniGetWS(RenameIni(oldAcc.value()), "General", wstos(o.movingCharName), L"");
+		if (const std::string oldCharRenameLimit = IniGetS(RenameIni(oldAcc.value()), "General", wstos(o.movingCharName), "");
 		    !oldCharRenameLimit.empty())
 		{
-			IniWriteW(RenameIni(acc.value()), "General", wstos(o.movingCharName), oldCharRenameLimit);
+			IniWrite(RenameIni(acc.value()), "General", wstos(o.movingCharName), oldCharRenameLimit);
 			IniDelete(RenameIni(oldAcc.value()), "General", wstos(o.movingCharName));
 		}
 
@@ -483,6 +490,12 @@ namespace Plugins::Rename
 		if (newCharName.length() < MinCharacterNameLength)
 		{
 			PrintUserCmdText(client, L"ERR Name too short");
+			return;
+		}
+
+		if (global->config->asciiCharNameOnly && HasOtherLetters(newCharName))
+		{
+			PrintUserCmdText(client, L"ERR Only ASCII characters are allowed in a name");
 			return;
 		}
 
