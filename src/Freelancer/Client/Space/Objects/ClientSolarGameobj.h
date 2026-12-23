@@ -32,6 +32,9 @@ public:
     // Reads the client keys of an [Object] section: ring, voice, jump_effect and star.
     void ReadINI(INIReader& reader);
 
+    // A trade lane ring also shows its activation.
+    void TradeLaneSolarActivate(bool activate, unsigned shipID);
+
     // Null for a solar that is no star.
     CStarSphere* StarSphere;
     // False while the trade lane is disrupted.

@@ -570,11 +570,11 @@ namespace
             return nullptr;
         }
         CClientGameobj* const owner = ClientObjDB_FindObject(ownerID, ANY_GAMEOBJ_KIND);
-        if (owner == nullptr)
+        if (owner == nullptr || AsEquippedObj(owner) == nullptr)
         {
             return nullptr;
         }
-        CClientEquip* const wrapper = owner->FindEquipFX(subObjID);
+        CClientEquip* const wrapper = AsEquippedObj(owner)->FindEquipFX(subObjID);
         if (wrapper == nullptr || CELauncher::Cast(wrapper->GetEquip()) == nullptr)
         {
             return nullptr;
@@ -1195,9 +1195,9 @@ void IClientImpl::SendServerDamageObject(unsigned int /*clientID*/, unsigned int
 void IClientImpl::SendServerItemTractored(unsigned int /*clientID*/, const PayloadServerItemTractored& info)
 {
     CClientGameobj* const tractoring = ClientObjDB_FindObject(info.ShipID, ANY_GAMEOBJ_KIND);
-    if (tractoring != nullptr)
+    if (tractoring != nullptr && AsEquippedObj(tractoring) != nullptr)
     {
-        CClientEquip* const wrapper = tractoring->FindEquipFX(info.TractorEquipID);
+        CClientEquip* const wrapper = AsEquippedObj(tractoring)->FindEquipFX(info.TractorEquipID);
         if (wrapper != nullptr)
         {
             CliTractorEquipFXDropLoot(wrapper, info.LootID,

@@ -81,6 +81,16 @@ public:
     int ToggleItem(unsigned short const* equipID, bool activate, int sourceClient) override;
     int UseItem(unsigned short equipID, unsigned count, int sourceClient) override;
 
+    // Null when the equipment has no effect.
+    CClientEquip* FindEquipFX(unsigned short equipID);
+
+    void ClearEquipFX();
+
+    void CreateEquipFX(unsigned short equipID);
+
+    // Makes the effects of all equipment again and lights the fuses that the damage calls for.
+    void RebuildEquipFX();
+
 private:
     CCliLauncherFX* FindLauncherFX(unsigned short equipID);
 
@@ -108,3 +118,9 @@ protected:
     static unsigned TargetObjectID(IObjRW* target);
     static void InvokeServerSetTarget(SetTargetInfo const& info);
 };
+
+// Null for an object that cannot have equipment.
+inline CClientEquippedObj* AsEquippedObj(CClientGameobj* go)
+{
+    return go->GetEqObject() != nullptr ? static_cast<CClientEquippedObj*>(go) : nullptr;
+}

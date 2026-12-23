@@ -304,22 +304,6 @@ protected:
     };
 
 public:
-    // Only for a CClientEquippedObj. Null when the equipment has no effect.
-    CClientEquip* FindEquipFX(unsigned short equipID);
-
-    // Only for a CClientEquippedObj.
-    void ClearEquipFX();
-
-    // Only for a CClientEquippedObj.
-    void CreateEquipFX(unsigned short equipID);
-
-    // Only for a CClientEquippedObj. Makes the effects of all equipment again and lights the
-    // fuses that the damage calls for.
-    void RebuildEquipFX();
-
-    // Only for a solar. A trade lane ring also shows its activation.
-    void TradeLaneSolarActivate(bool activate, unsigned shipID);
-
     // Makes the object and its engine instance. The caller opens the object.
     void CreateOfClass(CObject::Class objectClass, Archetype::CRootArchetype* arch);
 };
