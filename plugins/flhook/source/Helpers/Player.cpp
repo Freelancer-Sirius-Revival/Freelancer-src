@@ -20,6 +20,11 @@ namespace Hk::Player
 			return atof(value);
 		}
 
+		int64_t MaxCash()
+		{
+			return static_cast<int64_t>(ServerSetting("Economy", "max_cash", 999999999.0));
+		}
+
 		cpp::result<ClientId, Error> SelectedClient(const std::variant<uint, std::wstring>& player)
 		{
 			const ClientId client = Hk::Client::ExtractClientID(player);
@@ -106,8 +111,7 @@ namespace Hk::Player
 		if (text.has_error())
 			return cpp::fail(text.error());
 
-		const auto maxCash = static_cast<int64_t>(ServerSetting("Economy", "max_cash", 999999999.0));
-		const int64_t newCash = std::clamp<int64_t>(static_cast<int64_t>(cash.value()) + iAmount, 0, maxCash);
+		const int64_t newCash = std::clamp<int64_t>(static_cast<int64_t>(cash.value()) + iAmount, 0, MaxCash());
 		CharacterText::SetValue(text.value(), "Player", "money", std::to_string(newCash));
 		return CharacterText::Write(player, text.value());
 	}
@@ -120,6 +124,33 @@ namespace Hk::Player
 	cpp::result<void, Error> RemoveCash(const std::variant<uint, std::wstring>& player, uint uAmount)
 	{
 		return AdjustCash(player, -static_cast<int>(uAmount));
+	}
+
+	cpp::result<const uint, Error> GetFreeCash(const std::variant<uint, std::wstring>& player)
+	{
+		const auto cash = GetCash(player);
+		if (cash.has_error())
+			return cpp::fail(cash.error());
+		return static_cast<uint>(std::max<int64_t>(MaxCash() - cash.value(), 0));
+	}
+
+	cpp::result<const uint, Error> PayCash(const std::wstring& character, uint amount)
+	{
+		const auto freeCash = GetFreeCash(character);
+		if (freeCash.has_error())
+			return cpp::fail(freeCash.error());
+
+		const uint paid = std::min(amount, freeCash.value());
+		if (const auto payment = AddCash(character, paid); payment.has_error())
+			return cpp::fail(payment.error());
+
+		if (const uint lost = amount - paid)
+		{
+			if (const auto client = Hk::Client::GetClientIdFromCharName(character); client.has_value())
+				PrintUserCmdText(client.value(), std::format(L"You have reached the limit of {} credits. {} of {} credits are lost.", MaxCash(), lost, amount));
+			AddLog(LogType::Normal, LogLevel::Info, std::format("{} got {} of {} credits. The rest is lost because of the limit of {} credits.", wstos(character), paid, amount, MaxCash()));
+		}
+		return paid;
 	}
 
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////

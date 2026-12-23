@@ -202,6 +202,17 @@ namespace Hk
 		DLL cpp::result<void, Error> Ban(const std::variant<uint, std::wstring>& player, bool bBan);
 		DLL cpp::result<void, Error> TempBan(const std::variant<uint, std::wstring>& player, uint duration);
 		DLL cpp::result<void, Error> Beam(const std::variant<uint, std::wstring>& player, const std::variant<uint, std::wstring>& base);
+
+		/**
+		 * The credits a character can take before he has [Economy] max_cash. The server drops what is above it.
+		 */
+		DLL cpp::result<const uint, Error> GetFreeCash(const std::variant<uint, std::wstring>& player);
+
+		/**
+		 * Gives a character, who may be offline, what he can take of the amount. The player and the log are told about the rest, which is lost.
+		 * @returns On success : the credits he got
+		 */
+		DLL cpp::result<const uint, Error> PayCash(const std::wstring& character, uint amount);
 		DLL cpp::result<void, Error> SaveChar(const std::variant<uint, std::wstring>& player);
 		DLL cpp::result<const std::list<CARGO_INFO>, Error> EnumCargo(const std::variant<uint, std::wstring>& player, int& iRemainingHoldSize);
 		DLL cpp::result<void, Error> RemoveCargo(const std::variant<uint, std::wstring>& player, ushort cargoId, int count);

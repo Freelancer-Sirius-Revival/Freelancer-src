@@ -52,6 +52,7 @@ include/Tools/Hk.hpp
   - CShipFromShipDestroyed removed.
   - LightFuse takes the ship's id, the fuse's nickname and the delay.
   - InstantDock declared. New function Hk::Player::MoveToAccount.
+  - New functions: Hk::Player::GetFreeCash and PayCash, Hk::Message::IsIgnored.
 include/Tools/Enums.hpp, source/Features/Error.cpp
   - New error NotEnoughCargoSpace.
 include/Tools/Deps.hpp
@@ -243,15 +244,15 @@ source/Helpers/Ini.cpp
   - GetFromPlayerFile and WriteToPlayerFile use port/CharacterText.cpp.
   - Bug fix: a line break in a value added lines to the character file. Control characters are
     dropped, and a line ends after 1000 characters.
+  - New: GetFreeCash, and PayCash, which tells the player and the log what is lost above max_cash.
+source/Helpers/Time.cpp
+  - Bug fix: GetUnixMiliseconds gave 32 bits, which start again at 0 every 49.7 days. A temporary ban
+    or kick across that moment came too early or up to 49 days too late. It gives 64 bits.
   - Bug fix: a value lost everything after a semicolon when it was read.
   - Bug fix: GetFromPlayerFile and WriteToPlayerFile of a character that is not in the game looked
     for the file outside the account's folder.
 source/Features/Mail.cpp
   - Bug fix: GetUnreadMail counted the mail that has been read too.
-  - New: GetFreeCash, and PayCash, which tells the player and the log what is lost above max_cash.
-source/Helpers/Time.cpp
-  - Bug fix: GetUnixMiliseconds gave 32 bits, which start again at 0 every 49.7 days. A temporary ban
-    or kick across that moment came too early or up to 49 days too late. It gives 64 bits.
   - Bug fix: CleanUpOldMail deleted nothing, because PurgeAllMail refuses unknown names.
   - Bug fix: mail to a name typed in other capital letters than the character's was never found.
 source/Helpers/Math.cpp
@@ -299,6 +300,8 @@ include/Tools/Serialization/Serializer.hpp
     its tags that way), and such letters of a JSON file appeared wrong in the game. Texts are UTF-8 now.
   - Bug fix: a file that is no valid JSON was overwritten with the default settings. It stays now, and
     the first save after it keeps a copy, <file>.unreadable.
+  - Bug fix: /givecash lost what the receiver could not hold. It refuses the amount.
+  - Bug fix: /ignorelist showed "%s" instead of the names and flags.
   - A save writes <file>.tmp first and then replaces the file.
 source/CCmds.cpp
   - New command rehash (right settings): FLHook's documentation names the right, the fork has no command.
@@ -397,6 +400,7 @@ plugins/betting/Betting.cpp, Betting.h
   - Bug fix: the pot of a Free-For-All that nobody else had entered was lost. The creator gets it back.
   - Bug fix: /ffa charged a player who was alone in the system.
   - Bug fix: a player who left kept his place in a Free-For-All for the next player with his client id;
+  - Bug fix: a payment above max_cash was lost without a message (Hk::Player::PayCash).
     another character ends the bets too.
   - Bug fix: only the first Free-For-All of a player was handled when he lost.
   - Bug fix: a pot above 32 bits took the winner's credits. A full pot takes no more players.
@@ -409,6 +413,7 @@ plugins/autobuy/Autobuy.cpp, Autobuy.h
   - The repair goes through SetEquip and the server's requests for money, collision groups and hull,
     not through copied lists; the client's equipment packet is the server's.
   - A purchase is one function (BuyItem).
+  - Bug fix: a payment above max_cash was lost without a message (Hk::Player::PayCash).
   - Bug fix: the player pays for the units that are on board afterwards. FLHook took the money for the
     number it asked for, also when the server refused the goods.
   - Bug fix: each purchase tests the player's money again. FLHook tested all of them against the money

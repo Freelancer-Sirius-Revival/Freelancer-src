@@ -680,6 +680,20 @@ void UserCmdGiveCash(ClientId& client, const std::wstring& param)
 		return;
 	}
 
+	// Decomp port: the server drops what is above its limit, so the credits were lost.
+	const auto freeCash = Hk::Player::GetFreeCash(targetPlayer.value());
+	if (freeCash.has_error())
+	{
+		PrintUserCmdText(client, Hk::Err::ErrGetText(freeCash.error()));
+		return;
+	}
+
+	if (freeCash.value() < cash)
+	{
+		PrintUserCmdText(client, L"Err: The player cannot have that many credits. Your credits are unchanged.");
+		return;
+	}
+
 	const auto removal = Hk::Player::RemoveCash(client, cash);
 
 	if (removal.has_error())
@@ -692,6 +706,7 @@ void UserCmdGiveCash(ClientId& client, const std::wstring& param)
 
 	if (addition.has_error())
 	{
+		Hk::Player::AddCash(client, cash);
 		PrintUserCmdText(client, Hk::Err::ErrGetText(addition.error()));
 		return;
 	}
