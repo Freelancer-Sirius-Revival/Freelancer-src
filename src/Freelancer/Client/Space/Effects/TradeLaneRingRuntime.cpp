@@ -734,23 +734,7 @@ bool TradeLaneStartCommand(CClientGameobj* entranceRing, CClientGameobj* secondR
     if (midLane)
         shipGameobj->AddTradeLaneOneshotFlags(TRADE_LANE_PLAYED_ENTER);
 
-    TradeLaneRingRuntime* const current = shipGameobj->TradeLaneRing;
-    if (current != nullptr)
-    {
-        if (current == newRing)
-        {
-            if ((shipGameobj->GetTradeLaneShipFlags() & TRADE_LANE_FLAG_RIDING) != 0)
-                newRing->PlayTravelEffect(ship);
-            return true;
-        }
-        current->RemoveShip(ship);
-    }
-
-    shipGameobj->TradeLaneRing = newRing;
-    shipGameobj->ClearTradeLaneOneshotFlags(TRADE_LANE_PLAYED_SPLASH | TRADE_LANE_PLAYED_EXIT);
-    if ((shipGameobj->GetTradeLaneShipFlags() & TRADE_LANE_FLAG_RIDING) != 0)
-        newRing->PlayTravelEffect(ship);
-    newRing->ShipIDs.push_back(ship->GetID());
+    newRing->AssignShipToRing(ship);
     return true;
 }
 
