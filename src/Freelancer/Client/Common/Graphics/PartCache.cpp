@@ -149,41 +149,37 @@ void PartCacheEntry::BuildFromWire(IVMeshWire* wire, Transform const* xform)
     }
 }
 
-// Called twice: the first call counts the indices, the second one stores them and each used vertex
-// once.
+// The entry stays empty when a group has no edges. The edges of a group are sorted by their angle.
 // Retail: 0x00406230
-unsigned PartCacheEntry::BuildFromMesh(IMeshRead* mesh, Transform const* xform, unsigned indexCount)
+void PartCacheEntry::BuildFromMesh(IMeshRead* mesh, Transform const* xform)
 {
-    std::vector<unsigned short> remap;
-    unsigned acceptedIndices = 0;
+    int groupCount = 0;
+    mesh->GetFaceGroupCount(&groupCount);
+    if (groupCount <= 0)
+        return;
+
+    // All groups share the positions.
     MeshStreamView positions = {};
+    mesh->OpenFaceGroup(0);
+    mesh->OpenFaceGroupChannels(MESH_CHANNEL_EDGE_INDICES);
+    mesh->GetFaceGroupData(MESH_CHANNEL_EDGE_INDICES, &positions);
+    mesh->CloseFaceGroup();
 
-    bool const fill = indexCount != 0;
-    if (fill)
+    // The new index of each mesh vertex.
+    std::vector<unsigned short> remap(positions.Count, REMAP_UNUSED);
+
+    for (int groupIndex = 0; groupIndex < groupCount; ++groupIndex)
     {
-        m_Indices.reserve(indexCount);
-        mesh->OpenFaceGroup(0);
-        mesh->OpenFaceGroupChannels(MESH_CHANNEL_EDGE_INDICES);
-
-        mesh->GetFaceGroupData(MESH_CHANNEL_EDGE_INDICES, &positions);
-        mesh->CloseFaceGroup();
-        remap.assign(positions.Count, REMAP_UNUSED);
-    }
-
-    int groupCountCell = 0;
-    mesh->GetFaceGroupCount(&groupCountCell);
-    unsigned const groupCount = (unsigned)groupCountCell;
-
-    for (unsigned groupIndex = 0; groupIndex < groupCount; ++groupIndex)
-    {
-        if (mesh->OpenFaceGroup((int)groupIndex) < 0)
+        if (mesh->OpenFaceGroup(groupIndex) < 0)
             continue;
 
         if (mesh->OpenFaceGroupChannels(MESH_CHANNEL_EDGE_INDICES | MESH_CHANNEL_EDGE_ANGLES) ==
             GR_NOT_FOUND)
         {
             mesh->CloseFaceGroup();
-            return 0;
+            m_Vertices.clear();
+            m_Indices.clear();
+            return;
         }
         mesh->LockFaceGroupChannels(MESH_CHANNEL_EDGE_INDICES | MESH_CHANNEL_EDGE_ANGLES);
 
@@ -201,33 +197,23 @@ unsigned PartCacheEntry::BuildFromMesh(IMeshRead* mesh, Transform const* xform, 
             if (angle <= WIRE_EDGE_MIN_ANGLE)
                 break;
 
-            acceptedIndices += 2;
-
-            if (!fill)
-                continue;
-
             for (unsigned end = 0; end < 2; ++end)
             {
                 unsigned const rawIndex = rawIndices.Data[pair * 2 + end];
-                unsigned short mapped = remap[rawIndex];
-                if (mapped == REMAP_UNUSED)
+                if (remap[rawIndex] == REMAP_UNUSED)
                 {
-                    mapped = (unsigned short)m_Vertices.size();
-                    remap[rawIndex] = mapped;
+                    remap[rawIndex] = (unsigned short)m_Vertices.size();
 
                     Vector source;
                     std::memcpy(&source, positions.Element(rawIndex), sizeof(source));
                     AddVertex(source, *xform);
                 }
-
-                m_Indices.push_back(mapped);
+                m_Indices.push_back(remap[rawIndex]);
             }
         }
 
         mesh->CloseFaceGroup();
     }
-
-    return acceptedIndices;
 }
 
 // The mesh edges are used only when the instance has no wire data.
@@ -247,15 +233,7 @@ void PartCacheEntry::Build(InstanceIndex instance, unsigned tag)
 
     PartComHolder mesh;
     if (engine->QueryInstance(instance, IID_IMeshRead, reinterpret_cast<void**>(&mesh.Ptr)) >= 0)
-        BuildFromMeshEdges(static_cast<IMeshRead*>(mesh.Ptr), &transform);
-}
-
-// Retail: 0x00406200
-void PartCacheEntry::BuildFromMeshEdges(IMeshRead* mesh, Transform const* xform)
-{
-    unsigned const indexCount = BuildFromMesh(mesh, xform, 0);
-    if (indexCount != 0)
-        BuildFromMesh(mesh, xform, indexCount);
+        BuildFromMesh(static_cast<IMeshRead*>(mesh.Ptr), &transform);
 }
 
 PartCacheEntry* PartCache::FindRecord(InstanceIndex instance)
