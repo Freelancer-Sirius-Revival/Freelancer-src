@@ -1348,10 +1348,12 @@ void IServerImpl::AcceptTrade(unsigned int sessionID, bool accepted)
 
     CSrvGameObject* scratchObj = nullptr;
     CStarSystem* shipSystem = nullptr;
-    if (!Server_FindObject(ownShip->GetID(), scratchObj, shipSystem))
-        shipSystem = nullptr;
-    shipSystem->SendRemoteCargoUpdate(ownObj);
-    shipSystem->SendRemoteCargoUpdate(partnerObj);
+    // a ship during a jump is in no system
+    if (Server_FindObject(ownShip->GetID(), scratchObj, shipSystem) && shipSystem != nullptr)
+    {
+        shipSystem->SendRemoteCargoUpdate(ownObj);
+        shipSystem->SendRemoteCargoUpdate(partnerObj);
+    }
 
     TerminateTrade(sessionID, TRADE_END_COMPLETED);
 }
