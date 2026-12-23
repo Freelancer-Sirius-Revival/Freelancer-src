@@ -122,9 +122,9 @@ protected:
 
     // One machine per offer.
     void CreateRuntimeMachines();
+    // Moves the first pending machine to the starting ones and tells it to start.
+    void StartNextMachine();
 
-    // Holds a reference.
-    RmRef<CRandomMissionData> m_MissionData;
     CSystemInfo* m_DestSystem = nullptr;
     MissionOwnedObjectiveList m_Objectives;
     std::vector<unsigned int> m_PendingMachines;          // not started yet

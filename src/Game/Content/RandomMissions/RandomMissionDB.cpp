@@ -70,6 +70,17 @@ namespace
     DecompExtended::Registration s_RandomMissionDbKeysRegistration(RANDOM_MISSION_DB_KEYS);
 } // namespace
 
+// NaN gives the maximum.
+float __cdecl ClampRmDifficulty(double value)
+{
+    double const low = (0.0 > value) ? 0.0 : value;
+    if (!(low < (double)g_RmMaxDifficulty))
+        return g_RmMaxDifficulty;
+    if (0.0 > value)
+        return 0.0f;
+    return (float)value;
+}
+
 // [RankDiffDB] rank_diff = <stage name>, <difficulty>.
 // Retail: 0x06f4a9f0
 void __cdecl LoadRankDifficulties(INIReader* reader)
@@ -101,15 +112,7 @@ void __cdecl LoadRankDifficulties(INIReader* reader)
                 continue;
             }
 
-            float const value = reader->GetValueFloat(1);
-            float const floor = (value < 0.0f) ? 0.0f : value;
-            if (!(floor < g_RmMaxDifficulty))
-                record.Difficulty = g_RmMaxDifficulty;
-            else if (value < 0.0f)
-                record.Difficulty = 0.0f;
-            else
-                record.Difficulty = value;
-
+            record.Difficulty = ClampRmDifficulty(reader->GetValueFloat(1));
             s_RankDifficulties.push_back(record);
         }
     }
@@ -156,16 +159,6 @@ float GetRmStageDifficulty(int stage)
 
 namespace
 {
-    float ClampRmDifficulty(double value)
-    {
-        double const low = (0.0 > value) ? 0.0 : value;
-        if (!(low < (double)g_RmMaxDifficulty))
-            return g_RmMaxDifficulty;
-        if (0.0 > value)
-            return 0.0f;
-        return (float)value;
-    }
-
     // The cosine makes easy missions more likely.
     float DrawRmDifficulty(float low, float high)
     {
@@ -255,19 +248,6 @@ RmNamedValue const RM_SOLAR_TYPES[4] = {
 // Helpers local to this file.
 namespace
 {
-    // *outType stays as it is for an unknown name.
-    void LookupSolarType(char const* name, RmSolarType* outType)
-    {
-        for (RmNamedValue const& entry : RM_SOLAR_TYPES)
-        {
-            if (entry.Name != nullptr && _stricmp(name, entry.Name) == 0)
-            {
-                *outType = (RmSolarType)entry.Value;
-                return;
-            }
-        }
-    }
-
     bool s_RmShipMissionPropertiesLoaded = false;
 
     std::map<unsigned int, RmSolarFormation> s_RmSolarFormations;
@@ -458,7 +438,7 @@ void __cdecl LoadSolarFormations(INIReader* reader)
                 else if (_stricmp(reader->GetValueString(0), "optional") == 0)
                     mandatory = false;
 
-                LookupSolarType(reader->GetValueString(1), &solarType);
+                FindRmNamedValue(RM_SOLAR_TYPES, reader->GetValueString(1), &solarType);
 
                 slot.Position = reader->GetVector(2);
 

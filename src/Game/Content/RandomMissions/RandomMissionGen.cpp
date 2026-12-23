@@ -31,6 +31,7 @@
 #include "Resources/StringIDs.h"
 #include "Common/WeightedVector.h"
 #include "Common/DecompExtended.h"
+#include "Decomp/TextOrEmpty.h"
 #include "Decomp/MsvcrtCompat.h"
 #include "DACOM/DACOM.h"
 
@@ -638,17 +639,10 @@ void CRmOfferText::Parse(INIReader* reader)
             ++index;
             while (!reader->IsValueEmpty(index))
             {
-                char const* name = reader->GetValueString(index);
-                int row = 0;
-                for (; row < RM_TEXT_PARAM_NAME_COUNT; ++row)
-                {
-                    if (RM_TEXT_PARAM_NAMES[row].Name != nullptr &&
-                        _stricmp(name, RM_TEXT_PARAM_NAMES[row].Name) == 0)
-                        break;
-                }
-                if (row == RM_TEXT_PARAM_NAME_COUNT)
+                RmTextParam param = RM_TEXT_PARAM_NONE;
+                if (!FindRmNamedValue(RM_TEXT_PARAM_NAMES, reader->GetValueString(index), &param))
                     break;
-                entry->Params.push_back((RmTextParam)RM_TEXT_PARAM_NAMES[row].Value);
+                entry->Params.push_back(param);
                 ++index;
             }
             newEntry = true;
@@ -709,47 +703,37 @@ void CRmOfferText::Build(bool offerGroupSingular, bool hostileGroupSingular, Fmt
     }
 }
 
-// A second line for an objective replaces the values of the first. An unknown name makes an
-// entry that BuildObjectives drops.
+// Constants local to this file.
+namespace
+{
+    RmNamedValue const OBJECTIVE_NAMES[] = {
+        {"guide_to_main_battle", RM_OBJ_GUIDE_TO_MAIN_BATTLE},
+        {"guide_to_pre_battle", RM_OBJ_GUIDE_TO_PRE_BATTLE},
+        {"guide_to_main_from_pre", RM_OBJ_GUIDE_TO_MAIN_FROM_PRE},
+        {"kill_big_solar", RM_OBJ_KILL_BIG_SOLAR},
+        {"kill_other_solars", RM_OBJ_KILL_OTHER_SOLARS},
+        {"pb_kill_ships", RM_OBJ_PB_KILL_SHIPS},
+        {"pb_kill_big_ships", RM_OBJ_PB_KILL_BIG_SHIPS},
+        {"pb_dont_kill_ships", RM_OBJ_PB_DONT_KILL_SHIPS},
+        {"mb_kill_ships", RM_OBJ_MB_KILL_SHIPS},
+        {"mb_kill_big_ships", RM_OBJ_MB_KILL_BIG_SHIPS},
+        {"mb_dont_kill_ships", RM_OBJ_MB_DONT_KILL_SHIPS},
+        {"return_to_battle", RM_OBJ_RETURN_TO_BATTLE},
+        {"destroy_loot", RM_OBJ_DESTROY_LOOT},
+        {"tractor_loot", RM_OBJ_TRACTOR_LOOT},
+        {"return_loot", RM_OBJ_RETURN_LOOT},
+        {"jettison_loot", RM_OBJ_JETTISON_LOOT},
+    };
+} // namespace
+
+// A second line for an objective replaces the values of the first. A line with an unknown name has
+// no effect.
 // Retail: 0x06f99560
 void CRmObjectiveText::Parse(INIReader* reader, unsigned int index)
 {
-    char const* name = reader->GetValueString(index);
     int objective = 0;
-    if (_stricmp(name, "guide_to_main_battle") == 0)
-        objective = RM_OBJ_GUIDE_TO_MAIN_BATTLE;
-    else if (_stricmp(name, "guide_to_pre_battle") == 0)
-        objective = RM_OBJ_GUIDE_TO_PRE_BATTLE;
-    else if (_stricmp(name, "guide_to_main_from_pre") == 0)
-        objective = RM_OBJ_GUIDE_TO_MAIN_FROM_PRE;
-    else if (_stricmp(name, "kill_big_solar") == 0)
-        objective = RM_OBJ_KILL_BIG_SOLAR;
-    else if (_stricmp(name, "kill_other_solars") == 0)
-        objective = RM_OBJ_KILL_OTHER_SOLARS;
-    else if (_stricmp(name, "pb_kill_ships") == 0)
-        objective = RM_OBJ_PB_KILL_SHIPS;
-    else if (_stricmp(name, "pb_kill_big_ships") == 0)
-        objective = RM_OBJ_PB_KILL_BIG_SHIPS;
-    else if (_stricmp(name, "pb_dont_kill_ships") == 0)
-        objective = RM_OBJ_PB_DONT_KILL_SHIPS;
-    else if (_stricmp(name, "mb_kill_ships") == 0)
-        objective = RM_OBJ_MB_KILL_SHIPS;
-    else if (_stricmp(name, "mb_kill_big_ships") == 0)
-        objective = RM_OBJ_MB_KILL_BIG_SHIPS;
-    else if (_stricmp(name, "mb_dont_kill_ships") == 0)
-        objective = RM_OBJ_MB_DONT_KILL_SHIPS;
-    else if (_stricmp(name, "return_to_battle") == 0)
-        objective = RM_OBJ_RETURN_TO_BATTLE;
-    else if (_stricmp(name, "destroy_loot") == 0)
-        objective = RM_OBJ_DESTROY_LOOT;
-    else if (_stricmp(name, "tractor_loot") == 0)
-        objective = RM_OBJ_TRACTOR_LOOT;
-    else if (_stricmp(name, "return_loot") == 0)
-        objective = RM_OBJ_RETURN_LOOT;
-    else if (_stricmp(name, "jettison_loot") == 0)
-        objective = RM_OBJ_JETTISON_LOOT;
-    else
-        objective = (int)reinterpret_cast<intptr_t>(this);
+    if (!FindRmNamedValue(OBJECTIVE_NAMES, reader->GetValueString(index), &objective))
+        return;
 
     std::pair<std::map<int, CRmParamText>::iterator, bool> inserted =
         Texts.insert(std::make_pair(objective, CRmParamText()));
@@ -758,9 +742,8 @@ void CRmObjectiveText::Parse(INIReader* reader, unsigned int index)
 
 RmCommLine::RmCommLine()
     : Speaker(RM_TARGET_BASE)
-    , Length(0)
 {
-    Text[0] = '\0';
+    Text.Clear();
 }
 
 RmCommSequence::RmCommSequence()
@@ -779,26 +762,8 @@ void RmCommSequence::Parse(INIReader* reader)
     // The longest delay of the RM_COMM_GLOBAL_* triggers, in seconds.
     constexpr float MAX_GLOBAL_DELAY = 5.0f;
 
-    char const* triggerName = reader->GetValueString(0);
-    for (int row = 0; row < RM_COMM_TRIGGER_NAME_COUNT; ++row)
-    {
-        if (RM_COMM_TRIGGER_NAMES[row].Name != nullptr &&
-            _stricmp(triggerName, RM_COMM_TRIGGER_NAMES[row].Name) == 0)
-        {
-            Trigger = (RmCommTrigger)RM_COMM_TRIGGER_NAMES[row].Value;
-            break;
-        }
-    }
-    char const* targetName = reader->GetValueString(1);
-    for (int row = 0; row < RM_COMM_TARGET_NAME_COUNT; ++row)
-    {
-        if (RM_COMM_TARGET_NAMES[row].Name != nullptr &&
-            _stricmp(targetName, RM_COMM_TARGET_NAMES[row].Name) == 0)
-        {
-            Target = (RmCommTarget)RM_COMM_TARGET_NAMES[row].Value;
-            break;
-        }
-    }
+    FindRmNamedValue(RM_COMM_TRIGGER_NAMES, reader->GetValueString(0), &Trigger);
+    FindRmNamedValue(RM_COMM_TARGET_NAMES, reader->GetValueString(1), &Target);
     reader->GetValueFloat(2); // the call reports a missing value
     MinDelay = reader->GetValueFloat(3);
     MaxDelay = reader->GetValueFloat(4);
@@ -818,33 +783,10 @@ void RmCommSequence::Parse(INIReader* reader)
     {
         Lines.insert(Lines.end(), RmCommLine());
         RmCommLine& line = Lines.back();
-        char const* speakerName = reader->GetValueString(index);
+        FindRmNamedValue(RM_COMM_TARGET_NAMES, reader->GetValueString(index), &line.Speaker);
         ++index;
-        for (int row = 0; row < RM_COMM_TARGET_NAME_COUNT; ++row)
-        {
-            if (RM_COMM_TARGET_NAMES[row].Name != nullptr &&
-                _stricmp(speakerName, RM_COMM_TARGET_NAMES[row].Name) == 0)
-            {
-                line.Speaker = (RmCommTarget)RM_COMM_TARGET_NAMES[row].Value;
-                break;
-            }
-        }
-        char const* lineText = reader->GetValueString(index);
+        line.Text = reader->GetValueString(index);
         ++index;
-        if (lineText == nullptr)
-        {
-            line.Length = 0;
-            line.Text[0] = '\0';
-        }
-        else
-        {
-            unsigned int length = (unsigned int)strlen(lineText);
-            if (length >= sizeof(line.Text))
-                length = sizeof(line.Text) - 1;
-            memcpy(line.Text, lineText, length);
-            line.Text[length] = '\0';
-            line.Length = length;
-        }
     }
 }
 
@@ -1045,23 +987,8 @@ void CRmTreePath::Load(INIReader* reader)
     if (!reader->IsValue("tree_path"))
         return;
     Bits.clear();
-
-    char text[0x400];
-    unsigned int length = 0;
-    if (reader->IsValue("tree_path"))
-    {
-        char const* value = reader->GetValueString(0);
-        if (value != nullptr)
-        {
-            length = (unsigned int)strlen(value);
-            if (length >= sizeof(text))
-                length = sizeof(text) - 1;
-            memcpy(text, value, length);
-            text[length] = '\0';
-        }
-    }
-    for (unsigned int index = 0; index < length; ++index)
-        Bits.push_back(text[index] == 'T');
+    for (char const* bit = TextOrEmpty(reader->GetValueString(0)); *bit != '\0'; ++bit)
+        Bits.push_back(*bit == 'T');
 }
 
 CRmPathFilter::CRmPathFilter()
@@ -1112,7 +1039,6 @@ bool CRmPathFilter::ApplyNode(CRmVignetteNode const* node, bool bit)
         m_LootItem = true;
         return true;
     }
-    nickname.IsEmpty();
     return false;
 }
 
@@ -1210,7 +1136,6 @@ bool CRmDestroySolarsFilter::ApplyNode(CRmVignetteNode const* node, bool bit)
     }
     if (nickname.ID == CreateID("branch"))
         return true;
-    nickname.IsEmpty();
     return false;
 }
 
@@ -1320,7 +1245,6 @@ bool CRmAssassinateFilter::ApplyNode(CRmVignetteNode const* node, bool bit)
     }
     if (nickname.ID == CreateID("branch"))
         return true;
-    nickname.IsEmpty();
     return false;
 }
 
@@ -2224,12 +2148,7 @@ namespace
 
                     std::sprintf(s_RmVignetteSolarName, "Vignette_solar_%X", s_RmVignetteSolarCounter);
                     ++s_RmVignetteSolarCounter;
-                    unsigned int length = (unsigned int)std::strlen(s_RmVignetteSolarName);
-                    if (length > sizeof(solar.Nickname.Data) - 1)
-                        length = sizeof(solar.Nickname.Data) - 1;
-                    std::memcpy(solar.Nickname.Data, s_RmVignetteSolarName, length);
-                    solar.Nickname.Data[length] = '\0';
-                    solar.Nickname.Length = length;
+                    solar.Nickname = s_RmVignetteSolarName;
 
                     solar.Faction = enemyGroup;
                     solar.Orientation = slot->Orientation;
@@ -2970,12 +2889,6 @@ void CRandomMissionGenerator::BuildObjectives(RmOfferQuery const* query, CRmOffe
             break;
         }
 
-        // The objective has an unknown name in VignetteParams.ini.
-        if (map == nullptr)
-        {
-            delete objective;
-            continue;
-        }
         if (!map->Objectives.insert(std::make_pair(key, objective)).second)
             delete objective;
     }
@@ -3011,7 +2924,7 @@ void CRandomMissionGenerator::BuildCommSequences(CRmTreePath const* path, RmRef<
                 CRmLine* const line = new CRmLine();
                 line->TargetKind = sequence.Target;
                 line->SpeakerKind = commLine.Speaker;
-                line->SetText(commLine.Text);
+                line->SetText(commLine.Text.Data);
                 CGcsLine* const appended = line;
                 conversation.AppendLine(appended);
             }

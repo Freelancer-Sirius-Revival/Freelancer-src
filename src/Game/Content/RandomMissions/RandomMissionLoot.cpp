@@ -239,16 +239,7 @@ void __cdecl LoadKillableSolars(INIReader* reader)
             else if (reader->IsValue("solar_type"))
             {
                 // An unknown name leaves the type unset.
-                char const* value = reader->GetValueString();
-                for (unsigned int index = 0; index < _countof(RM_SOLAR_TYPES); ++index)
-                {
-                    if (RM_SOLAR_TYPES[index].Name != nullptr &&
-                        _stricmp(value, RM_SOLAR_TYPES[index].Name) == 0)
-                    {
-                        entry.SolarType = (RmSolarType)RM_SOLAR_TYPES[index].Value;
-                        break;
-                    }
-                }
+                FindRmNamedValue(RM_SOLAR_TYPES, reader->GetValueString(), &entry.SolarType);
             }
             else if (reader->IsValue("string_id"))
             {

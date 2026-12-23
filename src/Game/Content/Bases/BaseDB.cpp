@@ -25,14 +25,6 @@ namespace
 {
     // By base id.
     std::map<unsigned int, CContentBase> s_ContentBases;
-
-    float ClampMissionDifficulty(float value)
-    {
-        float low = (value < 0.0f) ? 0.0f : value;
-        if (!(low < g_RmMaxDifficulty))
-            return g_RmMaxDifficulty;
-        return (value < 0.0f) ? 0.0f : value;
-    }
 } // namespace
 
 // Retail: 0x06ea7f60
@@ -48,8 +40,8 @@ bool __cdecl LoadBaseNpc(IDString* outNickname, BaseNpc* npc, INIReader* reader,
         {
             BaseNpcMission mission;
             mission.Type = reader->GetValueString(0);
-            mission.MinDifficulty = ClampMissionDifficulty(reader->GetValueFloat(1));
-            mission.MaxDifficulty = ClampMissionDifficulty(reader->GetValueFloat(2));
+            mission.MinDifficulty = ClampRmDifficulty(reader->GetValueFloat(1));
+            mission.MaxDifficulty = ClampRmDifficulty(reader->GetValueFloat(2));
             npc->Missions.push_back(mission);
         }
         else if (reader->IsValue("bribe"))

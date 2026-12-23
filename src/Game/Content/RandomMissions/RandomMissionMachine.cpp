@@ -2009,7 +2009,7 @@ void CRmVignetteMachine::Shutdown()
         CContentNpcShip* const ship = record->NpcShip;
         ship->Longevity = RELEASED_SHIP_LONGEVITY;
         pub::AI::SubmitState(ship->SpaceObjID, &zoneParams);
-        if (ship->GetFormationSlot() == 0 || ship->GetFormationID() == NO_FORMATION_ID)
+        if (!ship->IsFormationWingman())
         {
             CGuideDesc desc(GUIDE_TYPE_WANDER, ship);
             ship->SetGuideFromDesc(&desc, true);

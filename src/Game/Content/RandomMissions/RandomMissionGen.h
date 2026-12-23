@@ -139,8 +139,7 @@ struct CRmObjectiveText
 struct RmCommLine
 {
     RmCommTarget Speaker;
-    unsigned int Length;
-    char Text[0x40];
+    FixedString<0x40> Text;
 
     RmCommLine();
 };

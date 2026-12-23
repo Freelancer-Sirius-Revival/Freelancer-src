@@ -136,17 +136,8 @@ void CRmParamText::Parse(INIReader* reader, unsigned int index)
     RmTextParam param = RM_TEXT_PARAM_NONE;
     while (!reader->IsValueEmpty(valueIndex))
     {
-        char const* name = reader->GetValueString(valueIndex);
+        FindRmNamedValue(RM_TEXT_PARAM_NAMES, reader->GetValueString(valueIndex), &param);
         ++valueIndex;
-        for (int row = 0; row < RM_TEXT_PARAM_NAME_COUNT; ++row)
-        {
-            if (RM_TEXT_PARAM_NAMES[row].Name != nullptr &&
-                _stricmp(name, RM_TEXT_PARAM_NAMES[row].Name) == 0)
-            {
-                param = (RmTextParam)RM_TEXT_PARAM_NAMES[row].Value;
-                break;
-            }
-        }
         m_Params.insert(m_Params.end(), param);
     }
 }

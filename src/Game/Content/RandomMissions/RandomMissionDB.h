@@ -76,11 +76,29 @@ struct RmNamedValue
     int Value;
 };
 
+// Finds a name of an ini file in the table, whatever its case. False for an unknown name; *out then
+// stays as it is.
+template <typename EnumType, int count>
+bool FindRmNamedValue(RmNamedValue const (&table)[count], char const* name, EnumType* out)
+{
+    for (RmNamedValue const& entry : table)
+    {
+        if (_stricmp(name, entry.Name) == 0)
+        {
+            *out = (EnumType)entry.Value;
+            return true;
+        }
+    }
+    return false;
+}
+
 extern RmNamedValue const RM_SOLAR_TYPES[4];
 
 // The highest difficulty ([RandomMission] max_difficulty of decomp_extended.ini). Higher values
 // of the tables and of mbases.ini are cut to it; offers and bonus loot above it are dropped.
 extern float g_RmMaxDifficulty;
+// The value within 0 and g_RmMaxDifficulty.
+float __cdecl ClampRmDifficulty(double value);
 
 constexpr float RM_DIFFICULTY_STEP = 1.3689f;
 
