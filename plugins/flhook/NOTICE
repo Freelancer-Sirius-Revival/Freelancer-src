@@ -335,5 +335,19 @@ plugins/message/Message.cpp
   - Bug fix: /pm to an offline character answered "saved" when the mail was refused (too long).
   - Bug fix: a private message of the console was kept as one from client 0.
   - Bug fix: /me and /do read the system of a player without one.
+plugins/mark/Mark.cpp, Mark.h, Functions.cpp, Timers.cpp, UserCommands.cpp
+  - Names of the decomp (TraverseActive, ClientID, SystemID, g_LootUnseenRadius).
+  - The settings per character are in the section [flhook] of the character file (mark.automark,
+    mark.automarkradius, mark.ignoregroupmarks) instead of flhookuser.ini.
+  - LoadUserCharSettings is registered AFTER: FLHook raises LoadCharacterSettings only then.
+  - Bug fix: the settings were written with other names than they were read with, so none was kept.
+  - Bug fix: JumpInComplete and LaunchComplete did nothing for a player's ship (inverted test), so no mark
+    was set again after a launch or jump. RestoreMarks is the one function for both.
+  - Bug fix: marks of the character played before stayed with the client.
+  - Bug fix: the timers asked GetLocation for IdType::Ship, which it refuses, and read the value of the
+    error; objects that are gone are removed.
+  - Bug fix: /groupmark and /groupunmark without a target, and /mark of an object that is gone, read the
+    value of an error. /groupmark left out the members when the caller's own ship was marked, not the
+    member whose ship it is.
 plugins/condata/Condata.cpp, plugins/misc_commands/MiscCommands.cpp (not compiled yet)
   - The callers of GetInspect and LightFuse follow the changed helpers.

@@ -10,9 +10,12 @@ namespace Plugins::Mark
 		if (!iObject)
 			return 1;
 
-		SystemId iSystemId = Hk::Player::GetSystem(client).value();
-		SystemId iObjectSystemId = Hk::Solar::GetSystemBySpaceId(iObject).value();
-		if (iSystemId == iObjectSystemId)
+		const auto system = Hk::Player::GetSystem(client);
+		const auto objectSystem = Hk::Solar::GetSystemBySpaceId(iObject);
+		if (system.has_error() || objectSystem.has_error())
+			return 1;
+
+		if (system.value() == objectSystem.value())
 		{
 			for (uint i = 0; i < global->Mark[client].MarkedObjects.size(); i++)
 			{

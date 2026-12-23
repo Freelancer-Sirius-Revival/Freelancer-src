@@ -1,4 +1,5 @@
 #include "Mark.h"
+#include "Common/Constants.h"
 
 namespace Plugins::Mark
 {
@@ -10,14 +11,21 @@ namespace Plugins::Mark
 				return;
 
 			PlayerData* playerData = nullptr;
-			while ((playerData = Players.traverse_active(playerData)))
+			while ((playerData = Players.TraverseActive(playerData)))
 			{
-				uint client = playerData->iOnlineId;
+				uint client = playerData->ClientID;
 				auto ship = Hk::Player::GetShip(client);
 				if (ship.has_error() || global->Mark[client].AutoMarkRadius <= 0.0f) // docked or does not want any marking
 					continue;
 
-				auto [clientPosition, _] = Hk::Solar::GetLocation(ship.value(), IdType::Ship).value();
+				// Decomp port: GetLocation has no case for IdType::Ship; IdType::Solar takes every object in space.
+				const auto clientLocation = Hk::Solar::GetLocation(ship.value(), IdType::Solar);
+				if (clientLocation.has_error())
+					continue;
+				const Vector clientPosition = clientLocation.value().first;
+
+				// Decomp port: a lost object has no position.
+				std::erase_if(global->Mark[client].AutoMarkedObjects, [](uint object) { return pub::SpaceObj::ExistsAndAlive(object) != 0; });
 
 				for (uint i = 0; i < global->Mark[client].AutoMarkedObjects.size(); i++)
 				{
@@ -79,18 +87,23 @@ namespace Plugins::Mark
 		{
 			if (tmTimeNow - mark->time > 50)
 			{
-				auto [itemPosition, _] = Hk::Solar::GetLocation(mark->iObj, IdType::Solar).value();
-
-				SystemId iItemSystem = Hk::Solar::GetSystemBySpaceId(mark->iObj).value();
+				const auto itemLocation = Hk::Solar::GetLocation(mark->iObj, IdType::Solar);
+				const auto itemSystem = Hk::Solar::GetSystemBySpaceId(mark->iObj);
+				if (itemLocation.has_error() || itemSystem.has_error())
+				{
+					mark = global->DelayedMarks.erase(mark);
+					continue;
+				}
 				// for all players
 				PlayerData* playerData = nullptr;
-				while ((playerData = Players.traverse_active(playerData)))
+				while ((playerData = Players.TraverseActive(playerData)))
 				{
-					ClientId client = playerData->iOnlineId;
-					if (Players[client].systemId == iItemSystem)
+					ClientId client = playerData->ClientID;
+					if (Players[client].SystemID == itemSystem.value())
 					{
-						auto [playerPosition, _] = Hk::Solar::GetLocation(Players[client].shipId, IdType::Ship).value();
-						if (Hk::Math::Distance3D(playerPosition, itemPosition) <= LOOT_UNSEEN_RADIUS)
+						const auto playerLocation = Hk::Solar::GetLocation(client, IdType::Client);
+						if (playerLocation.has_value() &&
+						    Hk::Math::Distance3D(playerLocation.value().first, itemLocation.value().first) <= g_LootUnseenRadius)
 						{
 							MarkObject(client, mark->iObj);
 						}

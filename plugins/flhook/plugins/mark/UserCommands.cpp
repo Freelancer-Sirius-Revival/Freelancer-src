@@ -59,12 +59,12 @@ namespace Plugins::Mark
 	void UserCmd_MarkObjGroup(ClientId& client, const std::wstring& wscParam)
 	{
 		auto target = Hk::Player::GetTarget(client);
-		char err = MarkObject(client, target.value());
 		if (target.has_error())
 		{
 			PrintUserCmdText(client, Hk::Err::ErrGetText(target.error()));
 			return;
 		}
+		MarkObject(client, target.value());
 
 		const auto lstMembers = Hk::Player::GetGroupMembers(client);
 
@@ -78,8 +78,8 @@ namespace Plugins::Mark
 			if (global->Mark[groupClient].IgnoreGroupMark)
 				continue;
 
-			uint iClientShip = Hk::Player::GetShip(client).value();
-			if (iClientShip == target)
+			// Decomp port: the member's own ship, not the ship of the player who marks.
+			if (const auto memberShip = Hk::Player::GetShip(groupClient); memberShip.has_value() && memberShip.value() == target.value())
 				continue;
 
 			MarkObject(groupClient, target.value());
@@ -89,12 +89,13 @@ namespace Plugins::Mark
 	void UserCmd_UnMarkObjGroup(ClientId& client, const std::wstring& wscParam)
 	{
 		auto target = Hk::Player::GetTarget(client);
-		char err = UnMarkObject(client, target.value());
 		if (target.has_error())
 		{
 			PrintUserCmdText(client, Hk::Err::ErrGetText(target.error()));
 			return;
 		}
+		UnMarkObject(client, target.value());
+
 		const auto lstMembers = Hk::Player::GetGroupMembers(client);
 		if (lstMembers.has_error())
 		{
@@ -116,33 +117,18 @@ namespace Plugins::Mark
 
 		const auto param = ViewToWString(wscParam);
 
+		// Decomp port: both commands keep their settings in the character file.
 		if (ToLower(param) == L"off")
 		{
 			global->Mark[client].IgnoreGroupMark = false;
-			CAccount const* acc = Players.FindAccountFromClientID(client);
-			const auto fileName = Hk::Client::GetCharFileName(client);
-			const auto dir = Hk::Client::GetAccountDirName(acc);
-			if (fileName.has_value())
-			{
-				std::string scUserFile = CoreGlobals::c()->accPath + wstos(dir) + "\\flhookuser.ini";
-				std::string scSection = "general_" + wstos(fileName.value());
-				IniWrite(scUserFile, scSection, "automarkenabled", "no");
-				PrintUserCmdText(client, L"Accepting marks from the group");
-			}
+			Hk::Ini::SetCharacterIni(client, SettingIgnoreGroupMarks, L"false");
+			PrintUserCmdText(client, L"Accepting marks from the group");
 		}
 		else if (ToLower(param) == L"on")
 		{
 			global->Mark[client].IgnoreGroupMark = true;
-			CAccount const* acc = Players.FindAccountFromClientID(client);
-			const auto fileName = Hk::Client::GetCharFileName(client);
-			const auto dir = Hk::Client::GetAccountDirName(acc);
-			if (fileName.has_value())
-			{
-				std::string scUserFile = CoreGlobals::c()->accPath + wstos(dir) + "\\flhookuser.ini";
-				std::string scSection = "general_" + wstos(fileName.value());
-				IniWrite(scUserFile, scSection, "automarkenabled", "yes");
-				PrintUserCmdText(client, L"Ignoring marks from the group");
-			}
+			Hk::Ini::SetCharacterIni(client, SettingIgnoreGroupMarks, L"true");
+			PrintUserCmdText(client, L"Ignoring marks from the group");
 		}
 		else
 		{
@@ -178,77 +164,28 @@ namespace Plugins::Mark
 			fRadius = ToFloat(wscRadius);
 		}
 
-		// I think this section could be done better, but I can't think of it now..
-		if (!global->Mark[client].MarkEverything)
+		auto& info = global->Mark[client];
+		const bool enable = wscEnabled == L"on";
+		if (wscRadius.length())
+		{
+			info.AutoMarkRadius = fRadius * 1000;
+			Hk::Ini::SetCharacterIni(client, SettingAutoMarkRadius, std::to_wstring(info.AutoMarkRadius));
+		}
+
+		if (info.MarkEverything == enable)
 		{
 			if (wscRadius.length())
-				global->Mark[client].AutoMarkRadius = fRadius * 1000;
-			if (wscEnabled == L"on") // AutoMark is being enabled
-			{
-				global->Mark[client].MarkEverything = true;
-				CAccount const* acc = Players.FindAccountFromClientID(client);
-				const auto fileName = Hk::Client::GetCharFileName(client);
-				const auto dir = Hk::Client::GetAccountDirName(acc);
-				if (fileName.has_value())
-				{
-					std::string scUserFile = CoreGlobals::c()->accPath + wstos(dir) + "\\flhookuser.ini";
-					std::string scSection = "general_" + wstos(fileName.value());
-					IniWrite(scUserFile, scSection, "automark", "yes");
-					if (wscRadius.length())
-						IniWrite(scUserFile, scSection, "automarkradius", std::to_string(global->Mark[client].AutoMarkRadius));
-				}
-				PrintUserCmdText(client, std::format(L"Automarking turned on within a {:.2f} KM radius", global->Mark[client].AutoMarkRadius / 1000));
-			}
-			else if (wscRadius.length())
-			{
-				CAccount const* acc = Players.FindAccountFromClientID(client);
-				const auto fileName = Hk::Client::GetCharFileName(client);
-				const auto dir = Hk::Client::GetAccountDirName(acc);
-				if (fileName.has_value())
-				{
-					std::string scUserFile = CoreGlobals::c()->accPath + wstos(dir) + "\\flhookuser.ini";
-					std::string scSection = "general_" + wstos(fileName.value());
-					IniWrite(scUserFile, scSection, "automarkradius", std::to_string(global->Mark[client].AutoMarkRadius));
-				}
 				PrintUserCmdText(client, std::format(L"Radius changed to {:.2f} KMs", fRadius));
-			}
+			return;
 		}
+
+		info.MarkEverything = enable;
+		Hk::Ini::SetCharacterIni(client, SettingAutoMark, enable ? L"true" : L"false");
+		if (enable)
+			PrintUserCmdText(client, std::format(L"Automarking turned on within a {:.2f} KM radius", info.AutoMarkRadius / 1000));
+		else if (wscRadius.length())
+			PrintUserCmdText(client, std::format(L"Automarking turned off; radius changed to {:.2f} KMs", info.AutoMarkRadius / 1000));
 		else
-		{
-			if (wscRadius.length())
-				global->Mark[client].AutoMarkRadius = fRadius * 1000;
-			if (wscEnabled == L"off") // AutoMark is being disabled
-			{
-				global->Mark[client].MarkEverything = false;
-				CAccount const* acc = Players.FindAccountFromClientID(client);
-				const auto fileName = Hk::Client::GetCharFileName(client);
-				const auto dir = Hk::Client::GetAccountDirName(acc);
-				if (fileName.has_value())
-				{
-					std::string scUserFile = CoreGlobals::c()->accPath + wstos(dir) + "\\flhookuser.ini";
-					std::string scSection = "general_" + wstos(fileName.value());
-					IniWrite(scUserFile, scSection, "automark", "no");
-					if (wscRadius.length())
-						IniWrite(scUserFile, scSection, "automarkradius", std::to_string(global->Mark[client].AutoMarkRadius));
-				}
-				if (wscRadius.length())
-					PrintUserCmdText(client, std::format(L"Automarking turned off; radius changed to {:.2f} KMs", global->Mark[client].AutoMarkRadius / 1000));
-				else
-					PrintUserCmdText(client, L"Automarking turned off");
-			}
-			else if (wscRadius.length())
-			{
-				CAccount const* acc = Players.FindAccountFromClientID(client);
-				const auto fileName = Hk::Client::GetCharFileName(client);
-				const auto dir = Hk::Client::GetAccountDirName(acc);
-				if (fileName.has_value())
-				{
-					std::string scUserFile = CoreGlobals::c()->accPath + wstos(dir) + "\\flhookuser.ini";
-					std::string scSection = "general_" + wstos(fileName.value());
-					IniWrite(scUserFile, scSection, "automarkradius", std::to_string(global->Mark[client].AutoMarkRadius));
-				}
-				PrintUserCmdText(client, std::format(L"Radius changed to {:.2f} KMs", fRadius));
-			}
-		}
+			PrintUserCmdText(client, L"Automarking turned off");
 	}
-}
+} // namespace Plugins::Mark
