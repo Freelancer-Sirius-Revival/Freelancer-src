@@ -26,8 +26,6 @@ public:
 
 protected:
     CClientMeshHolder m_MeshHolder;
-    unsigned char m_DrawFlags;
-    ColorRGBA8 m_TintRGBA;
 
 private:
     CWinObject(CWinObject const&) = delete;

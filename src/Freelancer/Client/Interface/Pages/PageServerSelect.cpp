@@ -324,8 +324,6 @@ CPageServerSelect::CPageServerSelect()
     , m_GraySkull(nullptr)
     , m_BlueLock(nullptr)
     , m_BlueSkull(nullptr)
-    , m_ServerConnectImage(nullptr)
-    , m_ServerNoConnectImage(nullptr)
     , m_ListRequested(false)
     , m_SortColumn(SERVER_COLUMN_KNOWN_LOGIN)
     , m_Ascending{true, true, true, true, true, true, true, true}
@@ -361,8 +359,6 @@ void CPageServerSelect::Destroy()
         m_ServerTable->GetDeviceTRC()->DestroyImage(m_GraySkull);
         m_ServerTable->GetDeviceTRC()->DestroyImage(m_BlueLock);
         m_ServerTable->GetDeviceTRC()->DestroyImage(m_BlueSkull);
-        m_Refresh->GetDeviceTRC()->DestroyImage(m_ServerConnectImage);
-        m_Refresh->GetDeviceTRC()->DestroyImage(m_ServerNoConnectImage);
     }
     UIPage::CMasterWin::Destroy();
 
@@ -437,10 +433,6 @@ bool CPageServerSelect::Create(CWin3D* newParent, void* /*Payload*/)
         m_ServerTable->GetDeviceTRC()->CreateImage("interface\\intro\\images\\BlueLocked.bmp");
     m_BlueSkull =
         m_ServerTable->GetDeviceTRC()->CreateImage("interface\\intro\\images\\BlueSkull.bmp");
-    m_ServerConnectImage =
-        m_Refresh->GetDeviceTRC()->CreateImage("interface\\intro\\images\\MULTI_ServerConnect.bmp");
-    m_ServerNoConnectImage = m_Refresh->GetDeviceTRC()->CreateImage(
-        "interface\\intro\\images\\MULTI_ServerNoConnect.bmp");
 
     m_Connect->GetToolTipHoverInfo()->IDsAlt = IDS_TIP_CONNECT_TO_SERVER;
     m_MainMenu->GetToolTipHoverInfo()->IDsAlt = IDS_TIP_BACK_TO_MAIN_MENU;

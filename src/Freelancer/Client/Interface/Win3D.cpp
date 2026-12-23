@@ -59,9 +59,6 @@ namespace
     // Updated by USER_MOVE.
     Vector s_MouseRay = {0.0f, 0.0f, -1.0f};
 
-    // Win3DDrawAll draws nothing while it is positive. Nothing sets it.
-    int s_DrawSuppressCount = 0;
-
     // [Hud] other_buttons_through_windows.
     bool s_OtherButtonsThroughWindows = false;
 
@@ -926,9 +923,6 @@ void Win3DEndDraw()
 // Retail: 0x0059e300
 void Win3DDrawAll()
 {
-    if (s_DrawSuppressCount > 0)
-        return;
-
     // Decomp-only: see Win3DUpdateAll.
     WidescreenHUDShiftScope const baseScope(0.0f, false);
 

@@ -130,8 +130,6 @@ private:
     CTextRenderContext::CTextImage* m_BlueLock;
     CTextRenderContext::CTextImage* m_BlueSkull;
     // Loaded but not drawn.
-    CTextRenderContext::CTextImage* m_ServerConnectImage;
-    CTextRenderContext::CTextImage* m_ServerNoConnectImage;
     bool m_ListRequested;            // g_LoginMgr has accepted the request for the list
     unsigned m_SortColumn;
     bool m_Ascending[SERVER_COLUMN_COUNT];

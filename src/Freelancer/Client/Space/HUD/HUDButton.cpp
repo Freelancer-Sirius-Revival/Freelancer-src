@@ -14,7 +14,6 @@
 #include "Interface/EventHandler.h"
 #include "Common/Mouse.h"
 #include "Space/Cameras/SpaceCamera.h"
-#include "Interface/Win3DEngineSubmit.h"
 #include "Common/Graphics/OpenGL.h"
 
 #include "DALib/DALib.h"
@@ -190,14 +189,7 @@ void CWinButton::Draw()
         return;
 
     if (HasFlag(WIN3D_VISIBLE))
-    {
         m_MeshHolder.SubmitWin3DEngineInstance(Win3DGetCamera(), false, 1.0f, 0);
-        if ((m_DrawFlags & 1) != 0)
-        {
-            SubmitWin3DTintedEngineInstanceWrapped(Win3DGetCamera(), m_MeshHolder.EngineInstance, true,
-                                                   m_TintRGBA, true, 1.0f, 0);
-        }
-    }
 
     if (m_ChildHead != nullptr)
         DrawChildren();
