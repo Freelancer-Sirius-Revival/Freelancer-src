@@ -200,7 +200,7 @@ namespace
             MissionRTC node;
             node.Path = "missions\\m01a\\M001a_s006x_Li01_02_nrml.ini";
             StartRTCScript(&node);
-            AddRTCScript(node);
+            AddRTCScript(std::move(node));
             return;
         }
         if (messageID == Message::PLAYER_SAVE)

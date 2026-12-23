@@ -1404,7 +1404,7 @@ void CActAddRTC::Execute()
     record.Path = m_Path;
     record.Repeatable = m_Repeatable;
     m_Mission->StartRTCScript(&record);
-    m_Mission->AddRTCScript(record);
+    m_Mission->AddRTCScript(std::move(record));
 }
 
 // Types and helpers local to this file.

@@ -1995,7 +1995,7 @@ bool CCndRTCDone::Matches(pub::Controller::Message /*eventID*/, void const* even
     std::list<MissionRTC>::const_iterator it = m_Mission->GetRTCScripts().begin();
     while (it != m_Mission->GetRTCScripts().end())
     {
-        CharacterEncounter* script = it->Encounter;
+        CharacterEncounter const* const script = it->Encounter.get();
         if (script != nullptr && rtcDone->RtcID == script->SequenceID &&
             _stricmp(it->Path.Data, m_RTCFile.Data) == 0)
         {
