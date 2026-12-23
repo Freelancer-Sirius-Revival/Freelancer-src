@@ -38,24 +38,28 @@ namespace AlchemyImpl
     // The "1.11_IMaterial" interface. It is shorter than the IMaterial of FLMaterials.
     struct IALMaterial : IDAComponent
     {
-        virtual Genresult DACOM_API Initialize(void* outer) = 0;
-        virtual Genresult DACOM_API LoadFromFileSystem(void* fileSystem) = 0;
-        virtual Genresult DACOM_API SaveProperties(void* fileSystem) = 0;
-        virtual Genresult DACOM_API ApplyVerify(void* context, void* extra) = 0;
-        virtual Genresult DACOM_API ResolveTextures(void* delta) = 0;
-        virtual Genresult DACOM_API Bind(void* context) = 0;
-        virtual Genresult DACOM_API Teardown(void* context) = 0;
-        virtual Genresult DACOM_API Submit(void* context, void* primType, void* start, void* count,
-                                           void* ibStart, void* indexSpan, void* flags) = 0;
-        virtual Genresult DACOM_API SetName(void* name) = 0;
-        virtual Genresult DACOM_API GetName(void* out, void* size) = 0;
-        virtual Genresult DACOM_API CopyClassName(void* out, void* size) = 0;
+        virtual Genresult DACOM_API Initialize(IDAComponent* outer) = 0;
+        virtual Genresult DACOM_API LoadFromFileSystem(IFileSystem* fileSystem) = 0;
+        virtual Genresult DACOM_API SaveProperties(IFileSystem* fileSystem) = 0;
+        virtual Genresult DACOM_API ApplyVerify(void* context, float extra) = 0;
+        virtual Genresult DACOM_API ResolveTextures(float delta) = 0;
+        virtual Genresult DACOM_API Bind(MaterialSubmitContext* context) = 0;
+        virtual Genresult DACOM_API Teardown(MaterialSubmitContext* context) = 0;
+        virtual Genresult DACOM_API Submit(MaterialSubmitContext* context, unsigned long primType,
+                                           unsigned long start, unsigned long count, unsigned long ibStart,
+                                           unsigned long indexSpan, unsigned long flags) = 0;
+        virtual Genresult DACOM_API SetName(const char* name) = 0;
+        virtual Genresult DACOM_API GetName(char* out, unsigned long size) = 0;
+        virtual Genresult DACOM_API CopyClassName(char* out, unsigned long size) = 0;
         virtual Genresult DACOM_API GetPassCount(unsigned long* out) = 0;
         virtual Genresult DACOM_API GetRenderFlags(unsigned long* out) = 0;
         virtual Genresult DACOM_API GetParameterCount(unsigned long* out) = 0;
-        virtual Genresult DACOM_API GetParameterDescriptor(void* index, void* outDesc) = 0;
-        virtual Genresult DACOM_API GetParameterValue(void* index, void* outDesc) = 0;
-        virtual Genresult DACOM_API SetParameterValue(void* index, void* value) = 0;
+        virtual Genresult DACOM_API GetParameterDescriptor(unsigned long index,
+                                                           ShadingPropertyRecord* outDesc) = 0;
+        virtual Genresult DACOM_API GetParameterValue(unsigned long index,
+                                                      ShadingPropertyValue* outDesc) = 0;
+        virtual Genresult DACOM_API SetParameterValue(unsigned long index,
+                                                      const ShadingPropertyValue* value) = 0;
         virtual const char* __thiscall GetClassName() = 0;
     };
 
@@ -66,24 +70,26 @@ namespace AlchemyImpl
 
         IDAComponent* FindInterface(const char* iid);
 
-        Genresult DACOM_API Initialize(void* outer) override;
-        Genresult DACOM_API LoadFromFileSystem(void* fileSystem) override;
-        Genresult DACOM_API SaveProperties(void* fileSystem) override;
-        Genresult DACOM_API ApplyVerify(void* context, void* extra) override;
-        Genresult DACOM_API ResolveTextures(void* delta) override;
-        Genresult DACOM_API Bind(void* context) override;
-        Genresult DACOM_API Teardown(void* context) override;
-        Genresult DACOM_API Submit(void* context, void* primType, void* start, void* count,
-                                   void* ibStart, void* indexSpan, void* flags) override;
-        Genresult DACOM_API SetName(void* name) override;
-        Genresult DACOM_API GetName(void* out, void* size) override;
-        Genresult DACOM_API CopyClassName(void* out, void* size) override;
+        Genresult DACOM_API Initialize(IDAComponent* outer) override;
+        Genresult DACOM_API LoadFromFileSystem(IFileSystem* fileSystem) override;
+        Genresult DACOM_API SaveProperties(IFileSystem* fileSystem) override;
+        Genresult DACOM_API ApplyVerify(void* context, float extra) override;
+        Genresult DACOM_API ResolveTextures(float delta) override;
+        Genresult DACOM_API Bind(MaterialSubmitContext* context) override;
+        Genresult DACOM_API Teardown(MaterialSubmitContext* context) override;
+        Genresult DACOM_API Submit(MaterialSubmitContext* context, unsigned long primType,
+                                   unsigned long start, unsigned long count, unsigned long ibStart,
+                                   unsigned long indexSpan, unsigned long flags) override;
+        Genresult DACOM_API SetName(const char* name) override;
+        Genresult DACOM_API GetName(char* out, unsigned long size) override;
+        Genresult DACOM_API CopyClassName(char* out, unsigned long size) override;
         Genresult DACOM_API GetPassCount(unsigned long* out) override;
         Genresult DACOM_API GetRenderFlags(unsigned long* out) override;
         Genresult DACOM_API GetParameterCount(unsigned long* out) override;
-        Genresult DACOM_API GetParameterDescriptor(void* index, void* outDesc) override;
-        Genresult DACOM_API GetParameterValue(void* index, void* outDesc) override;
-        Genresult DACOM_API SetParameterValue(void* index, void* value) override;
+        Genresult DACOM_API GetParameterDescriptor(unsigned long index,
+                                                   ShadingPropertyRecord* outDesc) override;
+        Genresult DACOM_API GetParameterValue(unsigned long index, ShadingPropertyValue* outDesc) override;
+        Genresult DACOM_API SetParameterValue(unsigned long index, const ShadingPropertyValue* value) override;
         const char* __thiscall GetClassName() override;
 
         // Sets the render states that BeginDraw sets.
