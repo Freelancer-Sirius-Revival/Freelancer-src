@@ -7,28 +7,13 @@
 #include "Common/Exports.h"
 #include "AI/Behavior.h"
 
-#include <cstddef>
-
 class CCruiseBehavior : public CBehavior  // retail: CruiseBehavior
 {
 public:
-    CCruiseBehavior();
-    ~CCruiseBehavior() override;
-
-    bool SetContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* sys);
-
-    void Engage();
-
-    void Disengage();
-
-    int SetModeFromFlags();
-
-    int Update();
-
-    int OnUpdate() override { return Update(); }
-
-    void OnEngage() override { Engage(); }
-    void OnDisengage() override { Disengage(); }
-    int OnEvaluateReadiness(float) override { return SetModeFromFlags(); }
+    bool SetContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* sys) override;
+    void OnEngage() override;
+    void OnDisengage() override;
+    int OnEvaluateReadiness(float) override { return BEHAVIOR_READINESS_WEIGHTED; }
     EvaluateResult Evaluate(unsigned int) override { return EVAL_AVAILABLE; }
+    int OnUpdate() override;
 };

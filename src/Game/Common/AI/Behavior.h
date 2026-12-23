@@ -101,6 +101,7 @@ public:
     virtual void OnDisengage();
     virtual int OnEvaluateReadiness(float elapsedTime) = 0;
     virtual EvaluateResult Evaluate(unsigned int context) { (void)context; return EVAL_UNAVAILABLE; }
+    // The work of one update. Callers use Run.
     virtual int OnUpdate() = 0;
     virtual void PostUpdate() {}
     virtual int GetStatus();
@@ -124,6 +125,9 @@ public:
     virtual IObjRW* GetDockTarget() { return nullptr; }
 
     CBehavior();
+
+    // Calls OnUpdate and keeps its result for GetStatus.
+    int Run() { return m_UpdateResult = OnUpdate(); }
 
     CBehavior(CBehavior const&) = delete;
     CBehavior& operator=(CBehavior const&) = delete;

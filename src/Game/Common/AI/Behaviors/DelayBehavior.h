@@ -8,41 +8,21 @@
 #include "AI/Behavior.h"
 #include "AI/Ideas/Idea.h"
 
-#include <cstddef>
-
 class CDelayBehavior : public CBehavior  // retail: DelayBehavior
 {
 public:
-    CDelayBehavior();
-    ~CDelayBehavior() override;
-
-    bool SetContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* sys);
-
-    void ResetTickState();
-
-    void Disengage();
-
-    int SetModeFromFlags();
-
+    bool SetContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* sys) override;
+    void OnEngage() override;
+    int OnEvaluateReadiness(float) override { return BEHAVIOR_READINESS_WEIGHTED; }
     // Reports the end of the delay once.
-    int Update();
-
-    int OnUpdate() override { return Update(); }
-
-    bool ApplyDirective(pub::AI::CDirectiveDelayOp const* op);
-
-    void OnEngage() override { ResetTickState(); }
-    void OnDisengage() override { Disengage(); }
-    int OnEvaluateReadiness(float) override { return SetModeFromFlags(); }
-    bool OnApplyDirective(pub::AI::CBaseOp const* directiveOp) override
-    { return ApplyDirective(static_cast<pub::AI::CDirectiveDelayOp const*>(directiveOp)); }
-
-public:
+    int OnUpdate() override;
+    // directiveOp is a CDirectiveDelayOp.
+    bool OnApplyDirective(pub::AI::CBaseOp const* directiveOp) override;
 
 private:
     CIdleIdea m_Idle;
     // In seconds.
-    float m_DelayDuration;
+    float m_DelayDuration = 0.0f;
     // In seconds. Far below 0 after the end of the delay.
-    float m_DelayElapsed;
+    float m_DelayElapsed = 0.0f;
 };

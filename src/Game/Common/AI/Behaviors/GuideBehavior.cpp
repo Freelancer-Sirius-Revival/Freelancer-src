@@ -380,7 +380,7 @@ int CGuideBehavior::Update()
         if (m_EscortFollowing)
         {
             m_FollowDelegate->SetDeltaTime(m_DeltaTime);
-            m_FollowDelegate->OnUpdate();
+            m_FollowDelegate->Run();
         }
         else
         {
@@ -403,7 +403,7 @@ int CGuideBehavior::Update()
         else
         {
             m_GotoDelegate->SetDeltaTime(m_DeltaTime);
-            if (m_GotoDelegate->OnUpdate() == BEHAVIOR_UPDATE_FINISHED)
+            if (m_GotoDelegate->Run() == BEHAVIOR_UPDATE_FINISHED)
                 skipRadialTermination = true;
         }
     }

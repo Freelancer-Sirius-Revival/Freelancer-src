@@ -7,17 +7,6 @@
 #include "CruiseBehavior.h"
 #include "Common/SystemManager.h"
 
-// Retail: 0x062ce360
-CCruiseBehavior::CCruiseBehavior()
-    : CBehavior()
-{
-}
-
-// Retail: 0x062c7090
-CCruiseBehavior::~CCruiseBehavior()
-{
-}
-
 // Retail: 0x062cf3e0
 bool CCruiseBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* sys)
 {
@@ -25,28 +14,21 @@ bool CCruiseBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, Syste
 }
 
 // Retail: 0x062ce380
-void CCruiseBehavior::Engage()
+void CCruiseBehavior::OnEngage()
 {
     CBehavior::OnEngage();
     m_SysMgr->Thrust.EngageCruise(true);
 }
 
 // Retail: 0x062ce3a0
-void CCruiseBehavior::Disengage()
+void CCruiseBehavior::OnDisengage()
 {
     m_SysMgr->Thrust.EngageCruise(false);
     CBehavior::OnDisengage();
 }
 
-// Retail: 0x062ce3c0
-int CCruiseBehavior::SetModeFromFlags()
-{
-    return BEHAVIOR_READINESS_WEIGHTED;
-}
-
 // Retail: 0x062ce3e0
-int CCruiseBehavior::Update()
+int CCruiseBehavior::OnUpdate()
 {
-    m_UpdateResult = (m_OwnerContext != nullptr) ? BEHAVIOR_UPDATE_RUNNING : BEHAVIOR_UPDATE_ABORTED;
-    return m_UpdateResult;
+    return (m_OwnerContext != nullptr) ? BEHAVIOR_UPDATE_RUNNING : BEHAVIOR_UPDATE_ABORTED;
 }

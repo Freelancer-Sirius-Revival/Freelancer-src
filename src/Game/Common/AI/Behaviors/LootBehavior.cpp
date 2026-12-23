@@ -356,7 +356,7 @@ int CLootBehavior::OnUpdate()
         m_Move.Commit();
         m_Face.SetWatchObject(loot);
         if (m_Face.Update(m_DeltaTime) == IDEA_RESULT_DONE && TractorActivate(sys, loot))
-            return BEHAVIOR_UPDATE_FINISHED;
+            return m_UpdateResult;
     }
     else
     {

@@ -774,7 +774,7 @@ void IBehaviorManager::InsertNotification(IObjRW* target, FormationNotification 
     case FORMATION_NOTIFY_UPDATE_FORMATION:
         if (mgr->m_CurrentBehaviorIndex == BEHAVIOR_FORMATION && mgr->m_BehaviorDispatchTable[BEHAVIOR_FORMATION] != nullptr)
         {
-            mgr->m_BehaviorDispatchTable[BEHAVIOR_FORMATION]->OnUpdate();
+            mgr->m_BehaviorDispatchTable[BEHAVIOR_FORMATION]->Run();
         }
         [[fallthrough]];
     case FORMATION_NOTIFY_CLEAR_ATTACK:
@@ -1160,7 +1160,7 @@ void IBehaviorManager::TickCurrentBehavior(bool reevaluate)
     if (m_BehaviorDeltaTime >= BEHAVIOR_TICK_PERIOD || m_BehaviorDirty != 0 || reevaluate)
     {
         tickBehavior->SetDeltaTime(m_BehaviorDeltaTime);
-        tickBehavior->OnUpdate();
+        tickBehavior->Run();
         m_BehaviorDeltaTime = 0.0f;
         m_BehaviorDirty = 0;
     }

@@ -895,7 +895,7 @@ int CDockBehavior::UpdateApproachTail()
     {
         CBehavior* const pilot = m_GotoPilot;
         pilot->SetDeltaTime(m_DeltaTime);
-        if (pilot->OnUpdate() != BEHAVIOR_UPDATE_FINISHED)
+        if (pilot->Run() != BEHAVIOR_UPDATE_FINISHED)
             return m_UpdateResult;
 
         if ((m_TargetType & (OBJ_JUMP_GATE | OBJ_TRADELANE_RING)) != 0)
