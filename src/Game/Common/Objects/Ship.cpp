@@ -284,15 +284,17 @@ CEquip* CShip::AllocEquip(unsigned short equipID, Archetype::CEquipmentArchetype
     return CEqObj::AllocEquip(equipID, arch, missionFlag);
 }
 
+CEEngine* CShip::GetEngine() const
+{
+    return CEEngine::Cast(const_cast<CEquip*>(GetEquipManager().FindFirst(EQUIP_TYPE_ENGINE)));
+}
+
 // Also true while the engine charges.
 // Retail: 0x062b1760
 bool CShip::IsCruiseActive() const
 {
-    CEquip* equip = const_cast<CEquip*>(GetEquipManager().FindFirst(EQUIP_TYPE_ENGINE));
-    CEEngine* engine = CEEngine::Cast(equip);
-    if (engine == nullptr)
-        return false;
-    return engine->IsCruiseEngaged();
+    CEEngine const* const engine = GetEngine();
+    return engine != nullptr && engine->IsCruiseEngaged();
 }
 
 // Retail: 0x062b1790
@@ -858,14 +860,9 @@ void CShip::AirlockIn(Vector const& pos, Matrix const& orient)
 {
     // Moves the attached objects, too.
     m_Throttle = 1.0f;
-    CEquip* engineEquip = const_cast<CEquip*>(GetEquipManager().FindFirst(EQUIP_TYPE_ENGINE));
-    if (engineEquip != nullptr)
-    {
-        if (!engineEquip->IsActive())
-        {
-            engineEquip->Activate(true);
-        }
-    }
+    CEEngine* const engine = GetEngine();
+    if (engine != nullptr && !engine->IsActive())
+        engine->Activate(true);
     BeamObject(pos, orient, false);
 }
 
@@ -924,47 +921,35 @@ void CShip::CollectForceComponents(float throttleVal, ThrustEquipType thrustType
     outThrust = 0.0f;
     outLinearDrag = 0.0f;
 
-    if (thrustType == THRUST_EQUIP_ENGINE)
+    CEEngine* const engine = GetEngine();
+    if (thrustType == THRUST_EQUIP_ENGINE || thrustType == THRUST_EQUIP_THRUSTER)
     {
-        CEEngine* const engine = CEEngine::Cast(const_cast<CEquip*>(GetEquipManager().FindFirst(EQUIP_TYPE_ENGINE)));
         if (engine != nullptr)
         {
-            outThrust = (float)((double)(engine->GetThrust(throttleVal)) + outThrust);
-            outLinearDrag = (float)((double)(engine->GetLinearDrag()) + outLinearDrag);
-        }
-    }
-    else if (thrustType == THRUST_EQUIP_THRUSTER)
-    {
-        CEEngine* const engine = CEEngine::Cast(const_cast<CEquip*>(GetEquipManager().FindFirst(EQUIP_TYPE_ENGINE)));
-        if (engine != nullptr)
-        {
-            outThrust = (float)((double)(engine->GetThrust(throttleVal)) + outThrust);
-            outLinearDrag = (float)((double)(engine->GetLinearDrag()) + outLinearDrag);
-        }
-
-        EquipTraverser trav(EQUIP_TYPE_THRUSTER);
-        for (CEThruster const* thruster = CEThruster::Cast(GetEquipManager().Traverse(trav));
-             thruster != nullptr;
-             thruster = CEThruster::Cast(GetEquipManager().Traverse(trav)))
-        {
-            outThrust = (float)((double)(thruster->GetThrust()) + outThrust);
+            outThrust = engine->GetThrust(throttleVal);
+            outLinearDrag = engine->GetLinearDrag();
         }
     }
     else if (thrustType == THRUST_EQUIP_CRUISE)
     {
-        CEEngine* const engine = CEEngine::Cast(const_cast<CEquip*>(GetEquipManager().FindFirst(EQUIP_TYPE_ENGINE)));
         if (engine != nullptr)
         {
-            outThrust = (float)((double)(engine->GetCruiseThrust(throttleVal)) + outThrust);
-            outLinearDrag = (float)((double)(engine->GetCruiseDrag()) + outLinearDrag);
+            outThrust = engine->GetCruiseThrust(throttleVal);
+            outLinearDrag = (float)engine->GetCruiseDrag();
         }
     }
     else if (thrustType == THRUST_EQUIP_TRADELANE)
     {
-        outThrust = (float)((double)throttleVal * shipArch->NudgeForce + outThrust);
-        CEEngine* const engine = CEEngine::Cast(const_cast<CEquip*>(GetEquipManager().FindFirst(EQUIP_TYPE_ENGINE)));
+        outThrust = throttleVal * shipArch->NudgeForce;
         if (engine != nullptr)
-            outLinearDrag = (float)((double)(engine->GetLinearDrag()) + outLinearDrag);
+            outLinearDrag = engine->GetLinearDrag();
+    }
+
+    if (thrustType == THRUST_EQUIP_THRUSTER)
+    {
+        EquipTraverser trav(EQUIP_TYPE_THRUSTER);
+        while (CEThruster const* const thruster = CEThruster::Cast(GetEquipManager().Traverse(trav)))
+            outThrust += thruster->GetThrust();
     }
 
     outLinearDrag = (float)((double)shipArch->LinearDrag + outLinearDrag);
@@ -995,7 +980,7 @@ double CShip::GetLinearDrag() const
     Archetype::CShipArchetype const* const shipArch = Shiparch();
     float totalDrag = shipArch->LinearDrag;
 
-    CEEngine* const engine = CEEngine::Cast(const_cast<CEquip*>(GetEquipManager().FindFirst(EQUIP_TYPE_ENGINE)));
+    CEEngine* const engine = GetEngine();
     if (engine != nullptr && engine->IsActive())
     {
         if (engine->IsCruiseEngaged())
@@ -1489,12 +1474,7 @@ bool CShip::CheckFormationFollowerStatus(float maxDistance)
 void CShip::FlushAnimations()
 {
     AnimDB::Rem(m_BayAnim.Index);
-    if (m_BayAnim.Index != NO_ANIM_SCRIPT)
-    {
-        DALib::g_Anim->StopPlayback(m_BayAnim.Index);
-        DALib::g_Anim->DestroyScript(m_BayAnim.Index);
-        m_BayAnim.Index = NO_ANIM_SCRIPT;
-    }
+    m_BayAnim.Release();
 
     CEqObj::FlushAnimations();
 }
@@ -1567,8 +1547,7 @@ int CShip::Update(float dt, unsigned flags)
         Archetype::CShipArchetype const* const shipArch = Shiparch();
         float drag = shipArch->LinearDrag;
 
-        CEEngine* const engine =
-            CEEngine::Cast(const_cast<CEquip*>(GetEquipManager().FindFirst(EQUIP_TYPE_ENGINE)));
+        CEEngine* const engine = GetEngine();
         if (engine != nullptr && engine->IsActive())
         {
             double const engineDrag = engine->IsCruiseEngaged() ? engine->GetCruiseDrag()
@@ -1717,11 +1696,9 @@ void CShip::SetThrottle(float throttleValue)
 {
     m_Throttle = throttleValue;
 
-    CEquip* engineEquip = const_cast<CEquip*>(GetEquipManager().FindFirst(EQUIP_TYPE_ENGINE));
-    if (engineEquip != nullptr && !engineEquip->IsActive())
-    {
-        engineEquip->Activate(true);
-    }
+    CEEngine* const engine = GetEngine();
+    if (engine != nullptr && !engine->IsActive())
+        engine->Activate(true);
 }
 
 // Retail: 0x062b1730
@@ -1881,19 +1858,6 @@ void CShip::RecalculateFormationSpeed()
 // Helpers local to this file.
 namespace
 {
-    bool IsHostileEqObj(IObjRW* object, int myVibe)
-    {
-        CObject const* const obj = object->Cobject();
-        if (obj == nullptr || !IsObjectClass(obj, CObject::CLASS_EQ_OBJ))
-            return false;
-        int const theirVibe = static_cast<CEqObj const*>(obj)->GetVibe();
-        int const ownVibe = myVibe;
-        float attitude = 0.0f;
-        if (Reputation::Vibe::AttitudeTowards(theirVibe, ownVibe, attitude) != VIBE_RESULT_OK)
-            return false;
-        return attitude <= s_HostileAttitude;
-    }
-
     double RoundedDistance(Vector const& to, Vector const& from)
     {
         float const x = (float)((double)to.x - from.x);
@@ -1915,7 +1879,7 @@ namespace
 IObjRW* CShip::HostileScanCandidate(BaseWatcher const& entry)
 {
     IObjRW* const candidate = WatchedObject(entry);
-    if (candidate == nullptr || !IsHostileEqObj(candidate, GetVibe()) || candidate->IsDying())
+    if (candidate == nullptr || !IsEnemy(candidate) || candidate->IsDying())
         return nullptr;
     return candidate;
 }
@@ -1929,7 +1893,7 @@ IObjRW* CShip::NextEnemy()
     float currentDist = ENEMY_SEARCH_NEAR;
 
     IObjRW* const targetObj = m_Target.Get();
-    if (targetObj != nullptr && IsHostileEqObj(targetObj, GetVibe()))
+    if (targetObj != nullptr && IsEnemy(targetObj))
         currentDist = (float)(RoundedDistance(m_Target.Get()->GetPosition(), m_Transform.translation));
 
     CEScanner const* const scanner =
@@ -1980,7 +1944,7 @@ IObjRW* CShip::PreviousEnemy()
     float currentDist = ENEMY_SEARCH_FAR;
 
     IObjRW* const targetObj = m_Target.Get();
-    if (targetObj != nullptr && IsHostileEqObj(targetObj, GetVibe()))
+    if (targetObj != nullptr && IsEnemy(targetObj))
         currentDist = (float)(RoundedDistance(m_Target.Get()->GetPosition(), m_Transform.translation));
 
     CEScanner const* const scanner =
