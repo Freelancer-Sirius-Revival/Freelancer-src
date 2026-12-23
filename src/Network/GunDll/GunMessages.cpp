@@ -15,22 +15,11 @@
 #include <string.h>
 #include <wchar.h>
 
-// Helpers local to this file.
+// Constants and helpers local to this file.
 namespace
 {
-    // The size of the shared buffer in characters, and the bytes per character that are reserved
-    // first for the UTF-8 text.
-    const int SERIAL_CHARS = 0xffff;
-    constexpr int SERIAL_UTF8_BYTES_PER_CHAR = 2;
-
-    // All messages are written into one buffer, protected by a spin lock.
-    volatile LONG s_SerialLock = 0;
-    DWORD s_SerialOwner = 0;
-    wchar_t s_SerialBuffer[SERIAL_CHARS + 1];
-
-    // %hs is the name of an attribute.
-    const wchar_t FORMAT_CX[] = L"%hs=\"0x%x\" ";
-    const wchar_t FORMAT_CX_HR[] = L"%hs=\"0x%x\" %hs=\"0x%x\" ";
+    // The longest text of a message in characters.
+    const size_t MESSAGE_MAX_CHARS = 0xffff;
 
     const char* ElementOf(unsigned long type)
     {
@@ -38,8 +27,6 @@ namespace
         return gunMessageClass != nullptr ? gunMessageClass->Element : "";
     }
 } // namespace
-
-
 
 // Base classes
 
@@ -50,8 +37,8 @@ CGunMessage::CGunMessage(unsigned long typeIn)
     m_Type = typeIn;
     m_Document = nullptr;
     m_Text = nullptr;
-    m_TextLength = 0;
     m_TextCapacity = 0;
+    m_TextLength = 0;
 }
 
 // Retail: 0x1001c3a0
@@ -61,8 +48,8 @@ CGunMessage::CGunMessage(unsigned long typeIn, CXmlDocument* documentIn)
     m_Ready = 0;
     m_Document = documentIn;
     m_Text = nullptr;
-    m_TextLength = 0;
     m_TextCapacity = 0;
+    m_TextLength = 0;
 }
 
 // Retail: 0x1001c420
@@ -82,62 +69,23 @@ HRESULT __stdcall CGunMessage::Parse()
     return S_OK;
 }
 
-// Only GUN_E_BUFFERTOOSMALL stops the function; after any other error the text is used as it is.
 // Retail: 0x1001c490
 HRESULT __stdcall CGunMessage::Render()
 {
-    int chars = 0;
-    char* utf8 = nullptr;
-    int written = 0;
-    HRESULT result;
-    while (InterlockedExchange(&s_SerialLock, 1) == 1)
-        Sleep(0);
-    s_SerialOwner = GetCurrentThreadId();
+    std::wstring text;
     if (m_Document != nullptr)
-        result = m_Document->Serialize(s_SerialBuffer, SERIAL_CHARS, &chars);
+        m_Document->Serialize(text);
     else
-        result = Serialize(s_SerialBuffer, SERIAL_CHARS, &chars);
-    if (result == GUN_E_BUFFERTOOSMALL)
-    {
-        result = GUN_E_STRINGTOOLONG;
-    }
-    else
-    {
-        int size = chars * SERIAL_UTF8_BYTES_PER_CHAR;
-        s_SerialBuffer[SERIAL_CHARS] = 0;
-        utf8 = static_cast<char*>(GunAlloc(size));
-        if (utf8 == nullptr)
-        {
-            result = E_OUTOFMEMORY;
-        }
-        else
-        {
-            result = GunWideToUTF8(s_SerialBuffer, utf8, size, &written);
-            bool store = true;
-            if (result == GUN_E_BUFFERTOOSMALL)
-            {
-                GunFree(utf8);
-                utf8 = nullptr;
-                result = GunWideToUTF8Alloc(s_SerialBuffer, &utf8, &written);
-                if (result < 0)
-                    store = false;
-                else
-                    size = written;
-            }
-            if (store)
-            {
-                m_Text = utf8;
-                utf8 = nullptr;
-                m_TextLength = written;
-                m_TextCapacity = size;
-            }
-        }
-    }
-    s_SerialOwner = 0;
-    InterlockedExchange(&s_SerialLock, 0);
-    if (utf8 != nullptr)
-        GunFree(utf8);
-    return result;
+        Serialize(text);
+    if (text.size() > MESSAGE_MAX_CHARS)
+        return GUN_E_STRINGTOOLONG;
+    int length = 0;
+    const HRESULT result = GunWideToUTF8Alloc(text.c_str(), &m_Text, &length);
+    if (result < 0)
+        return result;
+    m_TextCapacity = length;
+    m_TextLength = length;
+    return S_OK;
 }
 
 // The text is kept, also when the buffer is too small.
@@ -158,16 +106,6 @@ HRESULT __stdcall CGunMessage::GetBytes(char* buffer, unsigned long size, unsign
     memcpy(buffer, m_Text, m_TextLength);
     *length = m_TextLength;
     return result;
-}
-
-// Retail: 0x1001c6a0
-HRESULT __stdcall CGunMessage::WriteOpenTag(wchar_t* buffer, const char* name, int maxChars, int* length)
-{
-    const int written = _snwprintf(buffer, maxChars, XML_FORMAT_OPEN, name);
-    if (written < 0)
-        return GUN_E_BUFFERTOOSMALL;
-    *length = written;
-    return S_OK;
 }
 
 // Retail: 0x1001c9a0
@@ -191,17 +129,6 @@ CGunMessageEvent::~CGunMessageEvent()
 HRESULT __stdcall CGunMessageEvent::Parse()
 {
     return CGunMessage::Parse();
-}
-
-
-// Retail: 0x1001ca30
-HRESULT __stdcall CGunMessageEvent::WriteEventOpenTag(wchar_t* buffer, const char* name, int maxChars, int* length)
-{
-    int written = 0;
-    const HRESULT result = WriteOpenTag(buffer, name, maxChars, &written);
-    if (result >= 0)
-        *length = written;
-    return result;
 }
 
 // Retail: 0x1001c6e0
@@ -240,17 +167,10 @@ HRESULT __stdcall CGunMessageCx::SetCx(unsigned long cxIn)
 }
 
 // Retail: 0x1001c7a0
-HRESULT __stdcall CGunMessageCx::WriteCxOpenTag(wchar_t* buffer, const char* name, int maxChars, int* length)
+void __stdcall CGunMessageCx::WriteCxOpenTag(std::wstring& out, const char* name)
 {
-    int written = 0;
-    const HRESULT result = WriteOpenTag(buffer, name, maxChars, &written);
-    if (result < 0)
-        return result;
-    const int header = _snwprintf(buffer + written, maxChars - written, FORMAT_CX, GUN_ATTR_CX, m_Cx);
-    if (header < 0)
-        return GUN_E_BUFFERTOOSMALL;
-    *length = written + header;
-    return result;
+    GunXMLAppendOpen(out, name);
+    GunXMLAppend(out, L"%hs=\"0x%x\" ", GUN_ATTR_CX, m_Cx);
 }
 
 // Retail: 0x1001c820
@@ -295,17 +215,10 @@ HRESULT __stdcall CGunMessageCxHr::SetCxHr(unsigned long cxIn, HRESULT hrIn)
 }
 
 // Retail: 0x1001c920
-HRESULT __stdcall CGunMessageCxHr::WriteCxHrOpenTag(wchar_t* buffer, const char* name, int maxChars, int* length)
+void __stdcall CGunMessageCxHr::WriteCxHrOpenTag(std::wstring& out, const char* name)
 {
-    int written = 0;
-    const HRESULT result = WriteOpenTag(buffer, name, maxChars, &written);
-    if (result < 0)
-        return result;
-    const int header = _snwprintf(buffer + written, maxChars - written, FORMAT_CX_HR, GUN_ATTR_CX, m_Cx, GUN_ATTR_HR, m_HR);
-    if (header < 0)
-        return GUN_E_BUFFERTOOSMALL;
-    *length = written + header;
-    return result;
+    GunXMLAppendOpen(out, name);
+    GunXMLAppend(out, L"%hs=\"0x%x\" %hs=\"0x%x\" ", GUN_ATTR_CX, m_Cx, GUN_ATTR_HR, m_HR);
 }
 
 // Generic messages. Parse and Serialize know only the header; Render writes the whole received
@@ -324,17 +237,10 @@ HRESULT __stdcall CGunGenericEventMsg::Parse()
     return CGunMessageEvent::Parse();
 }
 
-HRESULT __stdcall CGunGenericEventMsg::Serialize(wchar_t* buffer, int maxChars, int* length)
+void __stdcall CGunGenericEventMsg::Serialize(std::wstring& out)
 {
-    int written = 0;
-    HRESULT result = WriteEventOpenTag(buffer, ElementOf(GetType()), maxChars, &written);
-    if (result < 0)
-        return result;
-    int tail = 0;
-    result = GunXMLPrintf(buffer + written, maxChars - written, &tail, XML_FORMAT_EMPTY_END);
-    if (result >= 0)
-        *length = written + tail;
-    return result;
+    GunXMLAppendOpen(out, ElementOf(GetType()));
+    out += XML_EMPTY_END;
 }
 
 CGunGenericCxMsg::CGunGenericCxMsg(unsigned long typeIn, CXmlDocument* documentIn)
@@ -350,17 +256,10 @@ HRESULT __stdcall CGunGenericCxMsg::Parse()
     return CGunMessageCx::Parse();
 }
 
-HRESULT __stdcall CGunGenericCxMsg::Serialize(wchar_t* buffer, int maxChars, int* length)
+void __stdcall CGunGenericCxMsg::Serialize(std::wstring& out)
 {
-    int written = 0;
-    HRESULT result = WriteCxOpenTag(buffer, ElementOf(GetType()), maxChars, &written);
-    if (result < 0)
-        return result;
-    int tail = 0;
-    result = GunXMLPrintf(buffer + written, maxChars - written, &tail, XML_FORMAT_EMPTY_END);
-    if (result >= 0)
-        *length = written + tail;
-    return result;
+    WriteCxOpenTag(out, ElementOf(GetType()));
+    out += XML_EMPTY_END;
 }
 
 CGunGenericCxHrMsg::CGunGenericCxHrMsg(unsigned long typeIn, CXmlDocument* documentIn)
@@ -376,15 +275,8 @@ HRESULT __stdcall CGunGenericCxHrMsg::Parse()
     return CGunMessageCxHr::Parse();
 }
 
-HRESULT __stdcall CGunGenericCxHrMsg::Serialize(wchar_t* buffer, int maxChars, int* length)
+void __stdcall CGunGenericCxHrMsg::Serialize(std::wstring& out)
 {
-    int written = 0;
-    HRESULT result = WriteCxHrOpenTag(buffer, ElementOf(GetType()), maxChars, &written);
-    if (result < 0)
-        return result;
-    int tail = 0;
-    result = GunXMLPrintf(buffer + written, maxChars - written, &tail, XML_FORMAT_EMPTY_END);
-    if (result >= 0)
-        *length = written + tail;
-    return result;
+    WriteCxHrOpenTag(out, ElementOf(GetType()));
+    out += XML_EMPTY_END;
 }

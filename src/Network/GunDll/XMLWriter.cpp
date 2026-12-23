@@ -1,41 +1,27 @@
-// Formatting with a size limit, and the entities.
+// Formatting and the entities.
 //
 // Retail: gundll.dll, the XML writer primitives.
 
 #include "XMLWriter.h"
 
-#include "GunMemory.h"
-#include "GunDll/Protocol.h"
-
 #include <stdarg.h>
 #include <stdio.h>
-#include <wchar.h>
 
 // Helpers local to this file.
 namespace
 {
-    // Constants local to this file.
-
-    // The longest entity has six characters.
-    constexpr unsigned long ENTITY_EXTRA_CHARS = 5;
-
-    const wchar_t ENTITY_QUOT[] = L"&quot;";
-    const wchar_t ENTITY_AMP[] = L"&amp;";
-    const wchar_t ENTITY_LT[] = L"&lt;";
-    const wchar_t ENTITY_GT[] = L"&gt;";
-
     const wchar_t* EntityOf(wchar_t character)
     {
         switch (character)
         {
         case L'"':
-            return ENTITY_QUOT;
+            return L"&quot;";
         case L'&':
-            return ENTITY_AMP;
+            return L"&amp;";
         case L'<':
-            return ENTITY_LT;
+            return L"&lt;";
         case L'>':
-            return ENTITY_GT;
+            return L"&gt;";
         default:
             return nullptr;
         }
@@ -43,118 +29,47 @@ namespace
 } // namespace
 
 // Retail: 0x1001c660
-HRESULT __cdecl GunXMLPrintf(wchar_t* buffer, int maxChars, int* length, const wchar_t* format, ...)
+void GunXMLAppend(std::wstring& out, const wchar_t* format, ...)
 {
     va_list arguments;
     va_start(arguments, format);
-    const int written = _vsnwprintf(buffer, maxChars, format, arguments);
+    const int length = _vscwprintf(format, arguments);
+    const size_t start = out.size();
+    if (length > 0)
+    {
+        out.resize(start + length);
+        _vsnwprintf(&out[start], length, format, arguments);
+    }
     va_end(arguments);
-    if (written < 0)
-        return GUN_E_BUFFERTOOSMALL;
-    *length = written;
-    return S_OK;
 }
 
-// Returns text itself when there is nothing to replace.
-// Retail: 0x1002af80
-HRESULT __stdcall GunXMLEscape(const wchar_t* text, wchar_t** escaped)
+void GunXMLAppendOpen(std::wstring& out, const char* name)
 {
-    if (text == nullptr)
-    {
-        *escaped = nullptr;
-        return S_OK;
-    }
-    unsigned long specials = 0;
-    unsigned long length = 0;
-    for (; text[length] != 0; ++length)
-    {
-        if (EntityOf(text[length]) != nullptr)
-            ++specials;
-    }
-    if (specials == 0)
-    {
-        *escaped = const_cast<wchar_t*>(text);
-        return S_OK;
-    }
-    wchar_t* const out = static_cast<wchar_t*>(GunAlloc((length + specials * ENTITY_EXTRA_CHARS + 1) * sizeof(wchar_t)));
-    if (out == nullptr)
-        return E_OUTOFMEMORY;
-    unsigned long written = 0;
-    for (unsigned long index = 0; index < length; ++index)
-    {
-        const wchar_t* const entity = EntityOf(text[index]);
-        if (entity != nullptr)
-        {
-            wcscpy(&out[written], entity);
-            written += (unsigned long)wcslen(entity);
-        }
-        else
-        {
-            out[written++] = text[index];
-        }
-    }
-    out[written] = 0;
-    *escaped = out;
-    return S_OK;
+    GunXMLAppend(out, L"<%hs ", name);
 }
 
-// escaped must not be null when text is.
-// Retail: 0x1001dae0
-HRESULT __stdcall GunXMLEscapeTree(CXmlDocument* document, const wchar_t* text, wchar_t** escaped,
-                                   unsigned long* lengthOut)
+void GunXMLAppendAttr(std::wstring& out, const char* name, const wchar_t* value)
 {
-    (void)document;
-    wchar_t* out = nullptr;
-    if (text == nullptr)
+    if (value == nullptr)
+        value = L"(null)";
+    GunXMLAppend(out, L"%hs=\"", name);
+    for (; *value != 0; ++value)
     {
-        *escaped = nullptr;
-        return S_OK;
-    }
-    unsigned long specials = 0;
-    unsigned long length = 0;
-    for (; text[length] != 0; ++length)
-    {
-        if (EntityOf(text[length]) != nullptr)
-            ++specials;
-    }
-    if (specials == 0)
-    {
-        if (escaped != nullptr)
-            *escaped = const_cast<wchar_t*>(text);
-        if (lengthOut != nullptr)
-            *lengthOut = (unsigned long)wcslen(text);
-        return S_OK;
-    }
-    if (escaped != nullptr)
-    {
-        out = static_cast<wchar_t*>(GunAlloc((length + specials * ENTITY_EXTRA_CHARS + 1) * sizeof(wchar_t)));
-        if (out == nullptr)
-            return E_OUTOFMEMORY;
-    }
-    unsigned long written = 0;
-    for (unsigned long index = 0; index < length; ++index)
-    {
-        const wchar_t* const entity = EntityOf(text[index]);
+        const wchar_t* const entity = EntityOf(*value);
         if (entity != nullptr)
-        {
-            const unsigned long entityLength = (unsigned long)wcslen(entity);
-            if (escaped != nullptr)
-                wcsncpy(&out[written], entity, entityLength);
-            written += entityLength;
-        }
+            out += entity;
         else
-        {
-            if (escaped != nullptr)
-                out[written] = text[index];
-            ++written;
-        }
+            out += *value;
     }
-    if (escaped != nullptr)
-    {
-        out[written] = 0;
-        *escaped = out;
-    }
-    if (lengthOut != nullptr)
-        *lengthOut = written;
-    return S_OK;
+    out += L"\" ";
+}
+
+void GunXMLAppendAttr(std::wstring& out, const char* name, int value)
+{
+    GunXMLAppend(out, L"%hs=\"%d\" ", name, value);
+}
+
+void GunXMLAppendClose(std::wstring& out, const char* name)
+{
+    GunXMLAppend(out, L"</%hs> ", name);
 }

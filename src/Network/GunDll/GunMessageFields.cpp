@@ -19,77 +19,29 @@
 // Types and helpers local to this file.
 namespace
 {
-    const wchar_t FORMAT_BLOB[] = L"<%hs %hs=\"%hs\"/>";
-
     constexpr unsigned long BLOB_TEXT_CHARS_PER_BYTE = 2;
     constexpr unsigned long BLOB_TEXT_SLACK = 4;
     const wchar_t FORMAT_LIST_OPEN[] = L"<%hs >";
-    const wchar_t FORMAT_ITEM_OPEN[] = L"<%hs %hs=\"%d\" ";
-    const wchar_t FORMAT_NUM[] = L"<%hs %hs=\"%d\" />";
-    const char EMPTY_CODED[] = "";
-
-    // Shared by the visitors that write the host data.
-    struct WriteContext
-    {
-        int MaxChars;       // still free
-        int Written;
-        wchar_t* Buffer;    // null after a failure
-    };
 
     // Name="value"
     // Retail: 0x1002d890
-    bool __stdcall WriteHostProperty(GunAttribute* attribute, GunAttributeTable::Node* node, void* contextIn)
+    bool __stdcall WriteHostProperty(GunAttribute* attribute, GunAttributeTable::Node* node, void* outIn)
     {
         (void)node;
-        WriteContext* const context = static_cast<WriteContext*>(contextIn);
-        wchar_t* escaped = nullptr;
-        if (GunXMLEscape(attribute->Value, &escaped) < 0)
-        {
-            context->Buffer = nullptr;
-            return false;
-        }
-        const int written = _snwprintf(context->Buffer, context->MaxChars, XML_FORMAT_STRING_ATTR, attribute->Name, escaped);
-        if (attribute->Value != escaped)
-            GunFree(escaped);
-        if (written < 0)
-        {
-            context->Buffer = nullptr;
-            return false;
-        }
-        context->Written += written;
-        context->MaxChars -= written;
-        context->Buffer += written;
+        GunXMLAppendAttr(*static_cast<std::wstring*>(outIn), attribute->Name, attribute->Value);
         return true;
     }
 
     // <Item ItemId="id" properties.../>
     // Retail: 0x1002d790
-    bool __stdcall WriteHostItem(GunAttributeTable* item, GunItemList::Node* node, void* contextIn)
+    bool __stdcall WriteHostItem(GunAttributeTable* item, GunItemList::Node* node, void* outIn)
     {
         (void)node;
-        WriteContext* const context = static_cast<WriteContext*>(contextIn);
-        int written = _snwprintf(context->Buffer, context->MaxChars, FORMAT_ITEM_OPEN, GUN_ATTR_ITEM, GUN_ATTR_ITEM_ID,
-                                 item->ID);
-        if (written < 0)
-        {
-            context->Buffer = nullptr;
-            return false;
-        }
-        context->Written += written;
-        context->MaxChars -= written;
-        context->Buffer += written;
-        item->ForEach(WriteHostProperty, context);
-        if (context->Buffer == nullptr)
-            return false;
-        written = _snwprintf(context->Buffer, context->MaxChars, XML_FORMAT_EMPTY_END);
-        if (written < 0)
-        {
-            context->Buffer = nullptr;
-            return false;
-        }
-        context->Written += written;
-        context->MaxChars -= written;
-        context->Buffer += written;
+        std::wstring& out = *static_cast<std::wstring*>(outIn);
+        GunXMLAppendOpen(out, GUN_ATTR_ITEM);
+        GunXMLAppendAttr(out, GUN_ATTR_ITEM_ID, (int)item->ID);
+        item->ForEach(WriteHostProperty, &out);
+        out += XML_EMPTY_END;
         return true;
     }
 } // namespace
@@ -97,23 +49,15 @@ namespace
 // Blobs
 
 // Retail: 0x1002e090
-HRESULT __stdcall GunWriteBlob(wchar_t* buffer, int maxChars, int* length, const char* childName,
-                               const GunBlob* blob)
+void __stdcall GunWriteBlob(std::wstring& out, const char* childName, const GunBlob* blob)
 {
-    HRESULT result = S_OK;
-    const char* coded = EMPTY_CODED;
+    std::string coded;
     if (blob != nullptr)
     {
-        const unsigned long byteCount = blob->Length;
-        const int size = (int)(byteCount * BLOB_TEXT_CHARS_PER_BYTE + BLOB_TEXT_SLACK);
-        char* const text = static_cast<char*>(_alloca((size + 3) & ~3));
-        result = GunEncodeText(text, size, blob->Bytes, byteCount);
-        if (result < 0)
-            return result;
-        coded = text;
+        coded.resize(blob->Length * BLOB_TEXT_CHARS_PER_BYTE + BLOB_TEXT_SLACK);
+        GunEncodeText(&coded[0], (int)coded.size(), blob->Bytes, blob->Length);
     }
-    *length = _snwprintf(buffer, maxChars, FORMAT_BLOB, childName, GUN_ATTR_VAL, coded);
-    return result;
+    GunXMLAppend(out, L"<%hs %hs=\"%hs\"/>", childName, GUN_ATTR_VAL, coded.c_str());
 }
 
 // Decoded on the heap, because a server can send a value that is too large for the stack.
@@ -392,81 +336,36 @@ HRESULT __stdcall GunCopyRowList(GunRow*** copy, GunRow* const* rows, unsigned l
 
 // All columns have the same attribute name; the reader goes by their order.
 // Retail: 0x1002dcf0
-HRESULT __stdcall GunWriteRow(wchar_t* buffer, int maxChars, int* length, const char* childName,
-                              const GunRow* row)
+void __stdcall GunWriteRow(std::wstring& out, const char* childName, const GunRow* row)
 {
-    HRESULT result = S_OK;
     if (row == nullptr)
-    {
-        *length = 0;
-        return result;
-    }
-    int written = _snwprintf(buffer, maxChars, XML_FORMAT_OPEN, childName);
-    if (written < 0)
-        return GUN_E_BUFFERTOOSMALL;
-    maxChars -= written;
-    int total = written;
-    buffer += written;
+        return;
+    GunXMLAppendOpen(out, childName);
     for (unsigned long index = 0; index < row->ColumnCount; ++index)
-    {
-        wchar_t* escaped = nullptr;
-        result = GunXMLEscape(row->Columns[index], &escaped);
-        if (result < 0)
-            return result;
-        written = _snwprintf(buffer, maxChars, XML_FORMAT_STRING_ATTR, GUN_ATTR_ROW_COLUMN, escaped);
-        if (row->Columns[index] != escaped)
-            GunFree(escaped);
-        if (written < 0)
-            return GUN_E_BUFFERTOOSMALL;
-        total += written;
-        maxChars -= written;
-        buffer += written;
-    }
-    written = _snwprintf(buffer, maxChars, XML_FORMAT_EMPTY_END);
-    if (written < 0)
-        return GUN_E_BUFFERTOOSMALL;
-    *length = total + written;
-    return result;
+        GunXMLAppendAttr(out, GUN_ATTR_ROW_COLUMN, row->Columns[index]);
+    out += XML_EMPTY_END;
 }
 
 // Retail: 0x1002d920
-HRESULT __stdcall GunWriteRowList(wchar_t* buffer, int maxChars, int* length, const char* childName,
-                                  GunRow* const* rows, unsigned long count)
+void __stdcall GunWriteRowList(std::wstring& out, const char* childName, GunRow* const* rows,
+                               unsigned long count)
 {
-    HRESULT result = S_OK;
-    int total = 0;
     for (unsigned long index = 0; index < count; ++index)
-    {
-        int written = 0;
-        result = GunWriteRow(buffer, maxChars, &written, childName, rows[index]);
-        if (result < 0)
-            return result;
-        total += written;
-        maxChars -= written;
-        buffer += written;
-    }
-    *length = total;
-    return result;
+        GunWriteRow(out, childName, rows[index]);
 }
 
 // Number lists
 
 // Retail: 0x1002b470
-HRESULT __stdcall GunWriteNumList(wchar_t* buffer, int maxChars, int* length, const char* childName,
-                                  const int* numbers, unsigned long count)
+void __stdcall GunWriteNumList(std::wstring& out, const char* childName, const int* numbers,
+                               unsigned long count)
 {
-    int total = 0;
     for (unsigned long index = 0; index < count; ++index)
     {
-        const int written = _snwprintf(buffer, maxChars, FORMAT_NUM, childName, GUN_ATTR_NUM, numbers[index]);
-        if (written < 0)
-            return GUN_E_BUFFERTOOSMALL;
-        total += written;
-        maxChars -= written;
-        buffer += written;
+        GunXMLAppendOpen(out, childName);
+        GunXMLAppendAttr(out, GUN_ATTR_NUM, numbers[index]);
+        out += XML_EMPTY_END;
     }
-    *length = total;
-    return S_OK;
 }
 
 // Retail: 0x1002b4f0
@@ -583,72 +482,25 @@ void GunHostData::Free()
 }
 
 // Retail: 0x1002c860
-HRESULT __stdcall GunWriteHostItemTable(wchar_t* buffer, int maxChars, int* length, const char* childName,
-                                        GunItemList* items)
+void __stdcall GunWriteHostItemTable(std::wstring& out, const char* childName, GunItemList* items)
 {
-    const int written = _snwprintf(buffer, maxChars, FORMAT_LIST_OPEN, childName);
-    if (written < 0)
-        return GUN_E_BUFFERTOOSMALL;
-    WriteContext context = {maxChars - written, written, buffer + written};
+    GunXMLAppend(out, FORMAT_LIST_OPEN, childName);
     if (items != nullptr)
-    {
-        items->ForEach(WriteHostItem, &context);
-        if (context.Buffer == nullptr)
-            return GUN_E_BUFFERTOOSMALL;
-    }
-    const int closing = _snwprintf(context.Buffer, context.MaxChars, XML_FORMAT_CLOSE, childName);
-    if (closing < 0)
-        return GUN_E_BUFFERTOOSMALL;
-    *length = context.Written + closing;
-    return S_OK;
+        items->ForEach(WriteHostItem, &out);
+    GunXMLAppendClose(out, childName);
 }
 
 // New, Mod and Del are always written, also when they are empty.
 // Retail: 0x1002d0b0
-HRESULT __stdcall GunWriteHostData(wchar_t* buffer, int maxChars, int* length, const char* childName,
-                                   const GunHostData* hostData)
+void __stdcall GunWriteHostData(std::wstring& out, const char* childName, const GunHostData* hostData)
 {
-    int written = _snwprintf(buffer, maxChars, FORMAT_LIST_OPEN, childName);
-    if (written < 0)
-        return GUN_E_BUFFERTOOSMALL;
-    wchar_t* out = buffer + written;
-    maxChars -= written;
-    int total = written;
-    HRESULT result = GunWriteHostItemTable(out, maxChars, &written, GUN_ATTR_NEW, hostData->NewItems);
-    if (result < 0)
-        return result;
-    maxChars -= written;
-    out += written;
-    total += written;
-    result = GunWriteHostItemTable(out, maxChars, &written, GUN_ATTR_MOD, hostData->Mod);
-    if (result < 0)
-        return result;
-    maxChars -= written;
-    out += written;
-    total += written;
-    written = _snwprintf(out, maxChars, FORMAT_LIST_OPEN, GUN_ATTR_DEL);
-    if (written < 0)
-        return GUN_E_BUFFERTOOSMALL;
-    maxChars -= written;
-    out += written;
-    total += written;
-    result = GunWriteNumList(out, maxChars, &written, GUN_ATTR_ITEM, hostData->Del, hostData->DelCount);
-    if (result < 0)
-        return result;
-    maxChars -= written;
-    out += written;
-    total += written;
-    written = _snwprintf(out, maxChars, XML_FORMAT_CLOSE, GUN_ATTR_DEL);
-    if (written < 0)
-        return GUN_E_BUFFERTOOSMALL;
-    maxChars -= written;
-    out += written;
-    total += written;
-    written = _snwprintf(out, maxChars, XML_FORMAT_CLOSE, childName);
-    if (written < 0)
-        return GUN_E_BUFFERTOOSMALL;
-    *length = total + written;
-    return result;
+    GunXMLAppend(out, FORMAT_LIST_OPEN, childName);
+    GunWriteHostItemTable(out, GUN_ATTR_NEW, hostData->NewItems);
+    GunWriteHostItemTable(out, GUN_ATTR_MOD, hostData->Mod);
+    GunXMLAppend(out, FORMAT_LIST_OPEN, GUN_ATTR_DEL);
+    GunWriteNumList(out, GUN_ATTR_ITEM, hostData->Del, hostData->DelCount);
+    GunXMLAppendClose(out, GUN_ATTR_DEL);
+    GunXMLAppendClose(out, childName);
 }
 
 // ItemId is the id of the item; all other attributes are its properties.

@@ -10,6 +10,8 @@
 
 #include <windows.h>
 
+#include <string>
+
 // Name, Names and Values point into the text of the document. The two arrays end with a null
 // entry.
 struct FXMLNode
@@ -62,8 +64,8 @@ public:
     virtual HRESULT __stdcall GetChild(FXMLNode* node, unsigned long index, FXMLNode** child);
     // The first child with this name, without regard to case. GUN_E_XML_NOTFOUND without one.
     virtual HRESULT __stdcall GetChildByName(FXMLNode* node, const char* name, FXMLNode** child);
-    // With a null buffer only *length is computed.
-    virtual HRESULT __stdcall Serialize(wchar_t* buffer, int maxChars, int* length);
+    // Appends the whole document to out. Texts of elements are left out, attributes are kept.
+    virtual void __stdcall Serialize(std::wstring& out);
 
     // The document owns text from now on.
     static HRESULT __stdcall SetText(CXmlDocument* document, wchar_t* text);
@@ -86,11 +88,8 @@ private:
     // two arrays are freed.
     static HRESULT __stdcall AddNode(CXmlDocument* document, FXMLNode** node, FXMLNode* parent, char* name,
                                      unsigned long attrCount, char** names, wchar_t** values);
-    // In characters, for node and its following siblings.
-    static int __stdcall MeasureNode(CXmlDocument* document, FXMLNode* node);
-    // Writes node and its following siblings.
-    static HRESULT __stdcall WriteNode(CXmlDocument* document, FXMLNode* node, wchar_t* buffer, int maxChars,
-                                       int* length);
+    // Appends node and its following siblings.
+    static void WriteNode(const FXMLNode* node, std::wstring& out);
 };
 
 // document can be null. Always S_OK.

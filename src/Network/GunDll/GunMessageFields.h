@@ -2,8 +2,7 @@
 // data.
 //
 // Readers get the document and a node (null: the root element). Their texts point into the
-// document unless a copy is mentioned. Writers get a buffer of maxChars characters and return the
-// characters written in *length.
+// document unless a copy is mentioned. Writers append to out.
 //
 // Retail: gundll.dll, rows, the host data object and the field helpers.
 
@@ -13,15 +12,16 @@
 
 #include <windows.h>
 
+#include <string>
+
 class CXmlDocument;
 struct FXMLNode;
 struct GunBlob;
 
 // Blobs: <Name Val="..."/>
 
-// A null blob gives Val="". When the text does not fit, *length is -1 and the result still S_OK.
-HRESULT __stdcall GunWriteBlob(wchar_t* buffer, int maxChars, int* length, const char* childName,
-                               const GunBlob* blob);
+// A null blob gives Val="".
+void __stdcall GunWriteBlob(std::wstring& out, const char* childName, const GunBlob* blob);
 // Reads the first attribute of the child childName, whatever its name. GUN_E_XML_NOTFOUND without
 // the child, GUN_E_XML_BADINDEX without an attribute. The caller frees *blob.
 HRESULT __stdcall GunReadBlob(CXmlDocument* document, FXMLNode* node, const char* childName, GunBlob** blob);
@@ -78,15 +78,14 @@ HRESULT __stdcall GunFreeRowList(bool fromDocument, GunRow** rows, unsigned long
 // null for no rows.
 HRESULT __stdcall GunCopyRowList(GunRow*** copy, GunRow* const* rows, unsigned long count);
 // <childName A="..." A="..." .../>; nothing for a null row.
-HRESULT __stdcall GunWriteRow(wchar_t* buffer, int maxChars, int* length, const char* childName,
-                              const GunRow* row);
-HRESULT __stdcall GunWriteRowList(wchar_t* buffer, int maxChars, int* length, const char* childName,
-                                  GunRow* const* rows, unsigned long count);
+void __stdcall GunWriteRow(std::wstring& out, const char* childName, const GunRow* row);
+void __stdcall GunWriteRowList(std::wstring& out, const char* childName, GunRow* const* rows,
+                               unsigned long count);
 
 // Number lists: <Name Num="%d" />
 
-HRESULT __stdcall GunWriteNumList(wchar_t* buffer, int maxChars, int* length, const char* childName,
-                                  const int* numbers, unsigned long count);
+void __stdcall GunWriteNumList(std::wstring& out, const char* childName, const int* numbers,
+                               unsigned long count);
 // One number per child childName; its attribute Num is required. Without a child *numbers is null
 // and *count 0.
 HRESULT __stdcall GunReadNumList(CXmlDocument* document, FXMLNode* parent, const char* childName, int** numbers,
@@ -122,11 +121,9 @@ struct GunHostData
 
 // <childName ><New >items</New> <Mod >items</Mod> <Del >ids</Del> </childName> . hostData must
 // not be null.
-HRESULT __stdcall GunWriteHostData(wchar_t* buffer, int maxChars, int* length, const char* childName,
-                                   const GunHostData* hostData);
+void __stdcall GunWriteHostData(std::wstring& out, const char* childName, const GunHostData* hostData);
 // <childName >items</childName> ; items can be null.
-HRESULT __stdcall GunWriteHostItemTable(wchar_t* buffer, int maxChars, int* length, const char* childName,
-                                        GunItemList* items);
+void __stdcall GunWriteHostItemTable(std::wstring& out, const char* childName, GunItemList* items);
 // The children New, Mod and Del are required.
 HRESULT __stdcall GunReadHostData(CXmlDocument* document, FXMLNode* parent, const char* childName,
                                   GunHostData** hostData);
