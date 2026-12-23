@@ -45,5 +45,7 @@ namespace Archetype
     // null. Returns the farthest range, or NO_LOD_PICK without a model.
     float ComputeLODPick(long engineIndex, LODNode* lodHead, float const* blendSource, bool solarOrShip);
 
-    void CopyLODChain(LODNode** destSlot, LODNode* source);
+    // Empties the list of a copy. The copy does not get the ranges of source. A list that is also
+    // the one of source is not freed.
+    void ResetLODChain(LODNode** slot, LODNode* source);
 }
