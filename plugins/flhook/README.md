@@ -83,11 +83,15 @@ with the default values at its first start.
 | `autobuy` | At each landing it repairs the ship and fills up nanobots, shield batteries and ammunition, as far as the base sells them. Every player switches it on for their character. | `/autobuy <type> on\|off`, `/autobuy info` |
 | `betting` | Duels and free-for-alls for credits. The last one who is not destroyed, does not dock and does not leave wins. The loser of a duel pays at its end, at most what is left then. | `/duel <credits>` to the targeted player, `/acceptduel`, `/ffa <credits>` to everyone in the system, `/acceptffa`, `/cancel` |
 | `bountyhunt` | Credits for destroying a player. The killer gets them, the victim when the time is over, the initiator when the victim leaves the game or the server ends. | `/bountyhunt <player> <credits> [minutes]`, `/bountyhuntid <id> <credits> [minutes]` |
+| `cash_manager` | A bank for each account. With the identifier and the password of a bank another account can withdraw from it. The banks are in `banks.sqlite` in the server's user folder. | `/bank deposit`, `withdraw`, `transfer`, `identifier`, `password`, `info`, `transactions`; `/bank` alone explains them |
 | `condata` | Ping, packet loss and lag of every player. It can kick and ban for an hour above a limit; all limits are off by default. | `/ping`; admin: `getstats`, `kick` |
 | `crash_catcher` | Saves a character 60 seconds after it jettisons or tractors cargo, and sets two distances of NPCs. The crashes it caught in the original game are fixed in the decomp. | none |
 | `kill_tracker` | Counts the players a character has destroyed (`num_kills` of the character file) and tells the system about kill streaks and milestones. The kills of NPC ships and the message about the most damage are off by default. | `/kills [player]` |
 | `mark` | Puts targets into the important contacts, for the player or the group. Marks stay after a launch or jump, until the object is gone. | `/mark`, `/unmark`, `/unmarkall`, `/groupmark`, `/groupunmark`, `/ignoregroupmarks on\|off` |
 | `message` | Private messages; one to a character that is offline becomes mail. Preset messages (`enableSetMessage`), banners, time stamps. A line with a word of `swearWords` is dropped, the third one gives a temporary ban. | `/pm <player>`, `/pm$ <id>`, `/r` (last sender), `/t` (last target), `/lastpm`, `/fm <tag>`, `/me`, `/do`, `/time`, `/set chattime on\|off`, `/setmsg`, `/showmsgs`, `/0` to `/9` |
+| `misc_commands` | Small commands: position, a stuck ship, lights, shields, a lower reputation for a price, dice and coin, ship value. | `/pos`, `/stuck`, `/togglelights`, `/shields`, `/droprep`, `/dice [sides]`, `/coin`, `/value`; admin (superadmin): `smiteall [die]` |
+| `rename` | Renames a character, moves one from another account, and protects name tags. Each part is off by default and has a price. The player is disconnected for a rename or a move. | `/rename <name> [password]`, `/movecode <code>`, `/movechar <name> <code>`, `/maketag`, `/droptag`, `/tagpass`; admin (superadmin): `setaccmovecode`, `showtags`, `addtag`, `droptag` |
+| `restarts` | Replaces the player's character by the template `config/restarts/<name>.fl`, a character file. Name and money stay. The player must be in a base and is disconnected. | `/showrestarts`, `/restart <name>` |
 | `sound_manager` | Plays one of `sounds` to a player who logs in. | none |
 | `stats` | Writes the players (name, rank, group, ship, system) and the server load to `EXPORTS/stats.json` when a player selects a character, launches or leaves. | none |
 
@@ -96,6 +100,16 @@ with the default values at its first start.
 - `bountyhunt` and `betting` learn about a death only with `dieMsg` of `FLHook.json` on (the default).
   They load only with the server and may not be unloaded. If the server crashes, open bounties and
   pots are lost.
+- `cash_manager`: `transferFee`, `minimumTransfer`, `maximumTransfer`, `cashThreshold` (no withdrawal with
+  a ship value above it), `depositSurplusOnDock` (stores the credits above it in the bank), `minimumTime`
+  (seconds online before a character can use the bank), `blockedSystems`. `cheatDetection` has no
+  effect, as in HD Edition. If the server crashes during a deposit or withdrawal, bank and character can
+  differ by the amount.
+- `rename`: `enableRename`, `enableMoveChar` and `enableTagProtection` turn on its three parts. The tags are
+  in `Accts/MultiPlayer/tags.json` in the server's user folder.
+- `restarts`: `maxCash` (1000000) and `maxRank` (5), above which nobody can restart; `availableRestarts`, the
+  names and prices; `enableRestartCost` (`false`). A template that is not in the list costs nothing.
+- `misc_commands`: `repDropCost` (0) is the price of `/droprep`.
 - `/automark` of `mark` only keeps its setting, as in the fork: no code there marks ships on its own.
 
 ## Turning it on
@@ -154,8 +168,6 @@ The port compiles with C++20 and the decomp's compiler settings (`src/Directory.
 
 ## Not ported
 
-- FLHook's plugins other than `afk`, `autobuy`, `betting`, `bountyhunt`, `condata`, `crash_catcher`,
-  `kill_tracker`, `mark`, `message`, `sound_manager` and `stats`.
 - The cheat detection that reads FLServer's memory.
 - The plugin hooks no plugin of HD Edition uses: `Startup` (its argument is FLServer's start-up
   structure), the other 44 calls of a client, the calls to a client, `CShip` creation and

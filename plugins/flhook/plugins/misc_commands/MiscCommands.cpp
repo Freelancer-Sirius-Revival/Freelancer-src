@@ -75,26 +75,27 @@ namespace Plugins::MiscCommands
 
 	const std::vector<Timer> timers = {{OneSecondTimer, 1}};
 
-	static void SetLights(ClientId client, bool lightsStatus)
+	// Decomp port: returns whether the ship has such lights.
+	static bool SetLights(ClientId client, bool lightsStatus)
 	{
 		auto ship = Hk::Player::GetShip(client);
 		if (ship.has_error())
 		{
 			PrintUserCmdText(client, L"ERR Not in space");
-			return;
+			return false;
 		}
 
 		bool bLights = false;
-		for (st6::list<EquipDesc> const& eqLst = Players[client].equipDescList.equip; const auto& eq : eqLst)
+		for (const auto& eqLst = Players[client].Equipment; const auto& eq : eqLst)
 		{
-			std::string hp = ToLower(eq.szHardPoint.value);
+			std::string hp = ToLower(std::string(eq.Hardpoint.Value ? eq.Hardpoint.Value : ""));
 			if (hp.find("dock") != std::string::npos)
 			{
 				XActivateEquip ActivateEq;
-				ActivateEq.bActivate = lightsStatus;
-				ActivateEq.iSpaceId = ship.value();
-				ActivateEq.sId = eq.sId;
-				Server.ActivateEquip(client, ActivateEq);
+				ActivateEq.Activate = lightsStatus;
+				ActivateEq.ObjectID = ship.value();
+				ActivateEq.EquipID = eq.ID;
+				g_Server.ActivateEquip(client, ActivateEq);
 				bLights = true;
 			}
 		}
@@ -103,6 +104,7 @@ namespace Plugins::MiscCommands
 			PrintUserCmdText(client, std::format(L" Lights {}", lightsStatus ? L"on" : L"off"));
 		else
 			PrintUserCmdText(client, L"Light control not available");
+		return bLights;
 	}
 
 	/** @ingroup MiscCommands
@@ -117,12 +119,18 @@ namespace Plugins::MiscCommands
 			return;
 		}
 
-		auto [pos, rot] = Hk::Solar::GetLocation(playerInfo.value().ship, IdType::Ship).value();
+		const auto location = Hk::Solar::GetLocation(playerInfo.value().ship, IdType::Ship);
+		if (location.has_error())
+		{
+			PrintUserCmdText(client, L"ERR Not in space");
+			return;
+		}
+		const auto& [pos, rot] = location.value();
 
 		Vector erot = Hk::Math::MatrixToEuler(rot);
 
 		wchar_t buf[100];
-		_snwprintf_s(buf, sizeof(buf), L"Position %0.0f %0.0f %0.0f Orient %0.0f %0.0f %0.0f", pos.x, pos.y, pos.z, erot.x, erot.y, erot.z);
+		swprintf_s(buf, L"Position %0.0f %0.0f %0.0f Orient %0.0f %0.0f %0.0f", pos.x, pos.y, pos.z, erot.x, erot.y, erot.z);
 		PrintUserCmdText(client, buf);
 	}
 
@@ -144,16 +152,25 @@ namespace Plugins::MiscCommands
 		if (motion.has_error())
 		{
 			Console::ConWarn(wstos(Hk::Err::ErrGetText(motion.error())));
+			PrintUserCmdText(client, L"ERR Not in space");
+			return;
 		}
 		const auto& [dir1, dir2] = motion.value();
 
-		if (dir1.x > 5 || dir1.y > 5 || dir1.z > 5)
+		// Bug fix: a ship that moved in a negative direction counted as stationary.
+		if (std::abs(dir1.x) > 5 || std::abs(dir1.y) > 5 || std::abs(dir1.z) > 5)
 		{
 			PrintUserCmdText(client, L"ERR Ship is moving");
 			return;
 		}
 
-		auto [pos, rot] = Hk::Solar::GetLocation(playerInfo.value().ship, IdType::Ship).value();
+		const auto location = Hk::Solar::GetLocation(playerInfo.value().ship, IdType::Ship);
+		if (location.has_error())
+		{
+			PrintUserCmdText(client, L"ERR Not in space");
+			return;
+		}
+		auto [pos, rot] = location.value();
 		pos.x += 15;
 		pos.y += 15;
 		pos.z += 15;
@@ -191,7 +208,7 @@ namespace Plugins::MiscCommands
 			return;
 		}
 
-		if (global->config->repDropCost > 0 && iCash < global->config->repDropCost)
+		if (global->config->repDropCost > 0 && iCash.value() < global->config->repDropCost)
 		{
 			PrintUserCmdText(client, L"ERR Insufficient credits");
 			return;
@@ -203,7 +220,12 @@ namespace Plugins::MiscCommands
 			return;
 		}
 
-		Hk::Player::SetRep(client, repGroupNick.value(), 0.599f);
+		// Decomp port: only a drop that worked costs money.
+		if (const auto result = Hk::Player::SetRep(client, repGroupNick.value(), 0.599f); result.has_error())
+		{
+			PrintUserCmdText(client, std::format(L"ERR {}", Hk::Err::ErrGetText(result.error())));
+			return;
+		}
 		PrintUserCmdText(client, L"OK Reputation dropped, logout for change to take effect.");
 
 		// Remove cash if we're charging for it.
@@ -264,8 +286,9 @@ namespace Plugins::MiscCommands
 	 */
 	void UserCmdLights(ClientId& client, [[maybe_unused]] const std::wstring& param)
 	{
-		global->mapInfo[client].lightsOn = !global->mapInfo[client].lightsOn;
-		SetLights(client, global->mapInfo[client].lightsOn);
+		// Bug fix: the state changed also when no light was switched.
+		if (const bool lightsOn = !global->mapInfo[client].lightsOn; SetLights(client, lightsOn))
+			global->mapInfo[client].lightsOn = lightsOn;
 	}
 
 	/** @ingroup MiscCommands
@@ -294,7 +317,8 @@ namespace Plugins::MiscCommands
 	//! Smite all players in radar range
 	void AdminCmdSmiteAll(CCmds* cmds)
 	{
-		if (!(cmds->rights & RIGHT_SUPERADMIN))
+		// Bug fix: any right was enough.
+		if (cmds->rights != RIGHT_SUPERADMIN)
 		{
 			cmds->Print("ERR No permission");
 			return;
@@ -309,30 +333,45 @@ namespace Plugins::MiscCommands
 
 		const bool bKillAll = cmds->ArgStr(1) == L"die";
 
-		const auto& [fromShipPos, _] = Hk::Solar::GetLocation(playerInfo.value().ship, IdType::Ship).value();
+		const auto fromLocation = Hk::Solar::GetLocation(playerInfo.value().ship, IdType::Ship);
+		if (fromLocation.has_error())
+		{
+			cmds->Print("ERR Not in space");
+			return;
+		}
+		const Vector fromShipPos = fromLocation.value().first;
 
-		pub::Audio::Tryptich music;
-		music.iDunno = 0;
-		music.iDunno2 = 0;
-		music.iDunno3 = 0;
-		music.iMusicId = global->smiteMusicHash;
+		pub::Audio::Tryptich music {};
+		music.SpaceMusic = 0;
+		music.DangerMusic = 0;
+		music.BattleMusic = 0;
+		music.OverrideMusic = global->smiteMusicHash;
+		music.FadeBits = std::bit_cast<uint>(-1.0f);
 		pub::Audio::SetMusic(playerInfo.value().client, music);
 
 		// For all players in system...
 		PlayerData* playerData = nullptr;
-		while ((playerData = Players.traverse_active(playerData)))
+		while ((playerData = Players.TraverseActive(playerData)))
 		{
 			// Get the this player's current system and location in the system.
-			ClientId client = playerData->iOnlineId;
+			ClientId client = playerData->ClientID;
 			if (client == playerInfo.value().client)
 				continue;
 
-			if (playerInfo.value().iSystem != Hk::Player::GetSystem(client).value())
+			// Bug fix: a player in the character menu or in a base ended the command with an exception.
+			const auto systemId = Hk::Player::GetSystem(client);
+			if (systemId.has_error() || playerInfo.value().iSystem != systemId.value())
 				continue;
 
-			uint ship = Hk::Player::GetShip(client).value();
+			const auto shipId = Hk::Player::GetShip(client);
+			if (shipId.has_error())
+				continue;
+			const uint ship = shipId.value();
 
-			const auto& [playerPosition, _] = Hk::Solar::GetLocation(ship, IdType::Ship).value();
+			const auto location = Hk::Solar::GetLocation(ship, IdType::Ship);
+			if (location.has_error())
+				continue;
+			const Vector playerPosition = location.value().first;
 			// Is player within scanner range (15K) of the sending char.
 			if (Hk::Math::Distance3D(playerPosition, fromShipPos) > 14999)
 				continue;

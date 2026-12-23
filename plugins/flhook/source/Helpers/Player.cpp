@@ -1036,6 +1036,11 @@ namespace Hk::Player
 		return static_cast<uint>(std::clamp(fValue, 0.0, static_cast<double>(UINT_MAX)));
 	}
 
+	uint GetMaxCharacters()
+	{
+		return static_cast<uint>(ServerSetting("Accounts", "max_characters", 5));
+	}
+
 	void SaveChar(ClientId client)
 	{
 		SaveChar(std::variant<uint, std::wstring>(client));
