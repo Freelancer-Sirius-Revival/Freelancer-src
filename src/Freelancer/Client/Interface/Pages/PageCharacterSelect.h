@@ -13,6 +13,8 @@
 #include "Interface/UIPage/UIPage.h"
 #include "Interface/UIPage/UIPageDesc.h"
 
+#include <array>
+
 enum MenuState : int;
 class CUIFastTable;
 class CUIRichTextWin;
@@ -150,17 +152,20 @@ private:
     void FillRow(unsigned row, CharacterSet::CharacterInfo const* character);
     void SelectClickedRow();
     void DeleteSelectedCharacter();
-    void DisableToolTips();
     // Load and Delete need a selected character, New a free place in the account.
     void UpdateButtons();
     // Shows the server's message again when it has changed.
     void RefreshMotd();
-    // Starts the movement out. The caller sets m_LeaveDirection.
-    void BeginLeave();
+    // Starts the movement out and disables the buttons.
+    void BeginLeave(CharacterSelectLeave direction);
     void SlideIn();
     void SlideOut();
     void FinishLeave();
-    void SetButtonOffset(Vector const& offset);
+    std::array<CUITextMsgButton*, 5> GetButtons() const;
+    // While the page moves, its texts are hidden and nothing has a tool tip.
+    void SetMoving(bool moving);
+    // slideT is 0 for the positions at rest.
+    void PlaceControls(double slideT);
 
     CPageCharacterSelect(CPageCharacterSelect const&) = delete;
     CPageCharacterSelect& operator=(CPageCharacterSelect const&) = delete;

@@ -13,6 +13,8 @@
 #include "Interface/UIPage/UIPage.h"
 #include "Interface/UIPage/UIPageDesc.h"
 
+#include <array>
+
 enum MenuState : int;
 class CUIFastTable;
 class CUIRichTextWin;
@@ -156,8 +158,8 @@ private:
     void ShowServerDetails(ServerInfo const* server, bool newServer);
     // The legend never has one.
     void SetToolTipsEnabled(bool enabled);
-    // Starts the movement out. The caller sets m_LeaveDirection.
-    void BeginLeave();
+    // Starts the movement out and disables the buttons.
+    void BeginLeave(ServerSelectLeave direction);
     // Asks for the password if the server needs one. False for a server of another version, when
     // the player cancels, or when the connection fails.
     bool ConnectToServer(ServerInfo const* server);
@@ -168,7 +170,11 @@ private:
     void UpdateServerList();
     void SlideIn();
     void SlideOut();
-    void PlaceSlidingControls();
+    std::array<CUITextMsgButton*, 4> GetButtons() const;
+    // While the page moves, its texts are hidden and nothing has a tool tip.
+    void SetMoving(bool moving);
+    // slideT is 0 for the positions at rest.
+    void PlaceControls(double slideT);
 
     CPageServerSelect(CPageServerSelect const&) = delete;
     CPageServerSelect& operator=(CPageServerSelect const&) = delete;

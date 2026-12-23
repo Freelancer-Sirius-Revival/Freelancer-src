@@ -40,7 +40,6 @@ public:
     bool ProcessMessage(unsigned msg, unsigned command, unsigned extra) override;
     bool OnEvent(unsigned msgID) override;
 
-    void SetToolTipsEnabled(bool enabled);
 
     UIPageDesc const& GetDesc() const { return m_Desc; }
     UIPageDesc& GetDesc() { return m_Desc; }
@@ -61,6 +60,10 @@ private:
     CWin3D* m_AccountBox;             // "AccountBoxShort"
     RenderDisplayList m_ExplainText;
 
+    // While the page moves, its texts are hidden and nothing has a tool tip.
+    void SetMoving(bool moving);
+    // slideT is 0 for the positions at rest.
+    void PlaceControls(double slideT);
     // Starts the movement out and disables the controls.
     void BeginLeave(AccountSelectLeave direction);
     // Leaves to the server page when the key is valid, otherwise shows an error. Always returns

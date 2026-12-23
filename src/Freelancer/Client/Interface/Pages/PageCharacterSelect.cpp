@@ -253,6 +253,14 @@ bool CPageCharacterSelect::Create(CWin3D* newParent, void* /*Payload*/)
 
     RegisterEvent(USER_CANCEL);
 
+    m_LoadCharacter->GetToolTipHoverInfo()->IDsAlt = IDS_TIP_LOAD_SELECTED_CHARACTER;
+    m_NewCharacter->GetToolTipHoverInfo()->IDsAlt = IDS_TIP_CREATE_NEW_CHARACTER;
+    m_DeleteCharacter->GetToolTipHoverInfo()->IDsAlt = IDS_TIP_DELETE_SELECTED_CHARACTER;
+    m_Back->GetToolTipHoverInfo()->IDsAlt = IDS_TIP_SELECT_ANOTHER_SERVER;
+    m_MainMenu->GetToolTipHoverInfo()->IDsAlt = IDS_TIP_BACK_TO_MAIN_MENU;
+    m_ServerDetails->GetToolTipHoverInfo()->IDsAlt = IDS_TIP_SERVER_DESCRIPTION;
+    m_Motd->GetToolTipHoverInfo()->IDsAlt = IDS_TIP_SERVER_NEWS;
+
     m_CharacterTable->SetTipMode(TABLE_TIP_CELL);
     m_CharacterTable->SetToolTipEnabled(true);
     m_UpPip = m_CharacterTable->GetDeviceTRC()->CreateImage("interface\\intro\\images\\uppip.bmp");
@@ -327,16 +335,7 @@ bool CPageCharacterSelect::Create(CWin3D* newParent, void* /*Payload*/)
     m_Leaving = false;
     m_LeaveDirection = CHAR_SELECT_LEAVE_BACK;
 
-    m_LoadCharacter->SetSkipUpload(true);
-    m_NewCharacter->SetSkipUpload(true);
-    m_DeleteCharacter->SetSkipUpload(true);
-    m_Back->SetSkipUpload(true);
-    m_MainMenu->SetSkipUpload(true);
-    m_ServerDetails->HideAndDeactivate();
-    m_Motd->HideAndDeactivate();
-    m_Title->HideAndDeactivate();
-    m_CharacterTable->HideAndDeactivate();
-    m_CharacterScroll->HideAndDeactivate();
+    SetMoving(true);
 
     m_CharacterBoxHome = m_CharacterBox->Placement.translation;
     m_MotdBoxHome = m_MotdBox->Placement.translation;
@@ -435,10 +434,7 @@ void CPageCharacterSelect::RebuildTable()
     m_CharacterScroll->SetPage((float)visibleRows);
     m_CharacterScroll->SetStep(1.0f);
     m_FirstVisible = (int)m_CharacterScroll->GetValue();
-    if (characterCount > visibleRows)
-        m_CharacterScroll->ShowAndActivate();
-    else
-        m_CharacterScroll->HideAndDeactivate();
+    m_CharacterScroll->SetShown(characterCount > visibleRows);
 
     std::vector<CharacterSet::CharacterInfo*> characters((size_t)characterCount);
     for (int index = 0; index < characterCount; ++index)
@@ -535,8 +531,7 @@ bool CPageCharacterSelect::ProcessMessage(unsigned msg, unsigned value, unsigned
             return false;
         }
 
-        BeginLeave();
-        m_LeaveDirection = direction;
+        BeginLeave(direction);
         return true;
     }
 
@@ -585,8 +580,7 @@ bool CPageCharacterSelect::ProcessMessage(unsigned msg, unsigned value, unsigned
     {
         if ((uintptr_t)value != reinterpret_cast<uintptr_t>(m_CharacterTable))
             return false;
-        BeginLeave();
-        m_LeaveDirection = CHAR_SELECT_LEAVE_LOAD;
+        BeginLeave(CHAR_SELECT_LEAVE_LOAD);
         return true;
     }
 
@@ -674,18 +668,6 @@ void CPageCharacterSelect::DeleteSelectedCharacter()
     }
 }
 
-// Retail: 0x0056a150
-void CPageCharacterSelect::DisableToolTips()
-{
-    m_LoadCharacter->SetToolTipEnabled(false);
-    m_NewCharacter->SetToolTipEnabled(false);
-    m_DeleteCharacter->SetToolTipEnabled(false);
-    m_Back->SetToolTipEnabled(false);
-    m_MainMenu->SetToolTipEnabled(false);
-    m_ServerDetails->SetToolTipEnabled(false);
-    m_Motd->SetToolTipEnabled(false);
-}
-
 // Retail: 0x0056a230
 void CPageCharacterSelect::UpdateButtons()
 {
@@ -761,51 +743,14 @@ void CPageCharacterSelect::SlideIn()
 
     if (m_SlideT < 0.0)
     {
-        Vector const along = {(float)m_SlideT, 0.0f, 0.0f};
-        Vector const up = {0.0f, (float)m_SlideT, 0.0f};
-        SetButtonOffset(along);
-        Vector const characterBox = m_CharacterBoxHome - along * BOX_SLIDE_FACTOR;
-        m_CharacterBox->SetPosition(&characterBox);
-        Vector const motdBox = m_MotdBoxHome + up;
-        m_MotdBox->SetPosition(&motdBox);
-        Vector const detailsBox = m_DetailsBoxHome + along * BOX_SLIDE_FACTOR;
-        m_ServerDetailsBox->SetPosition(&detailsBox);
+        PlaceControls(m_SlideT);
     }
     else if (m_SlideT > 0.0)
     {
-        Vector const zeroOffset = {0.0f, 0.0f, 0.0f};
-        SetButtonOffset(zeroOffset);
-        m_CharacterBox->SetPosition(&m_CharacterBoxHome);
-        m_MotdBox->SetPosition(&m_MotdBoxHome);
-        m_ServerDetailsBox->SetPosition(&m_DetailsBoxHome);
-        m_LoadCharacter->SetSkipUpload(false);
-        m_NewCharacter->SetSkipUpload(false);
-        m_DeleteCharacter->SetSkipUpload(false);
-        m_Back->SetSkipUpload(false);
-        m_MainMenu->SetSkipUpload(false);
-        m_ServerDetails->ShowAndActivate();
-        m_Motd->ShowAndActivate();
-        m_Title->ShowAndActivate();
-        m_CharacterTable->ShowAndActivate();
+        PlaceControls(0.0);
+        SetMoving(false);
         int const count = (int)g_LoginMgr.Characters.Count();
-        if (count > (int)m_CharacterTable->GetRowEdges().size() - 1)
-            m_CharacterScroll->ShowAndActivate();
-        else
-            m_CharacterScroll->HideAndDeactivate();
-        m_LoadCharacter->SetToolTipEnabled(true);
-        m_LoadCharacter->GetToolTipHoverInfo()->IDsAlt = IDS_TIP_LOAD_SELECTED_CHARACTER;
-        m_NewCharacter->SetToolTipEnabled(true);
-        m_NewCharacter->GetToolTipHoverInfo()->IDsAlt = IDS_TIP_CREATE_NEW_CHARACTER;
-        m_DeleteCharacter->SetToolTipEnabled(true);
-        m_DeleteCharacter->GetToolTipHoverInfo()->IDsAlt = IDS_TIP_DELETE_SELECTED_CHARACTER;
-        m_Back->SetToolTipEnabled(true);
-        m_Back->GetToolTipHoverInfo()->IDsAlt = IDS_TIP_SELECT_ANOTHER_SERVER;
-        m_MainMenu->SetToolTipEnabled(true);
-        m_MainMenu->GetToolTipHoverInfo()->IDsAlt = IDS_TIP_BACK_TO_MAIN_MENU;
-        m_ServerDetails->SetToolTipEnabled(true);
-        m_ServerDetails->GetToolTipHoverInfo()->IDsAlt = IDS_TIP_SERVER_DESCRIPTION;
-        m_Motd->SetToolTipEnabled(true);
-        m_Motd->GetToolTipHoverInfo()->IDsAlt = IDS_TIP_SERVER_NEWS;
+        m_CharacterScroll->SetShown(count > (int)m_CharacterTable->GetRowEdges().size() - 1);
         m_SlideT = SLIDE_SETTLED;
     }
 
@@ -822,35 +767,13 @@ void CPageCharacterSelect::SlideOut()
         return;
     }
 
-    Vector const along = {(float)m_SlideT, 0.0f, 0.0f};
-    float const negated = (float)(-m_SlideT);
-    SetButtonOffset(along);
-    float const out[3] = {negated * BOX_SLIDE_FACTOR, 0.0f, 0.0f};
-    Vector position = {out[0] + m_CharacterBoxHome.x, out[1] + m_CharacterBoxHome.y,
-                       out[2] + m_CharacterBoxHome.z};
-    m_CharacterBox->SetPosition(&position);
-    position.x = m_MotdBoxHome.x;
-    position.y = along.x + m_MotdBoxHome.y;
-    position.z = m_MotdBoxHome.z;
-    m_MotdBox->SetPosition(&position);
-    float const right[3] = {along.x * BOX_SLIDE_FACTOR, along.y * BOX_SLIDE_FACTOR,
-                            along.z * BOX_SLIDE_FACTOR};
-    position.x = right[0] + m_DetailsBoxHome.x;
-    position.y = right[1] + m_DetailsBoxHome.y;
-    position.z = right[2] + m_DetailsBoxHome.z;
-    m_ServerDetailsBox->SetPosition(&position);
+    PlaceControls(m_SlideT);
 }
 
 void CPageCharacterSelect::FinishLeave()
 {
-    m_LoadCharacter->HideAndDeactivate();
-    m_NewCharacter->HideAndDeactivate();
-    m_DeleteCharacter->HideAndDeactivate();
-    m_Back->HideAndDeactivate();
-    m_MainMenu->HideAndDeactivate();
-    m_ServerDetails->HideAndDeactivate();
-    m_Motd->HideAndDeactivate();
-    m_Title->HideAndDeactivate();
+    for (CUITextMsgButton* button : GetButtons())
+        button->HideAndDeactivate();
     m_CharacterBox->HideAndDeactivate();
     m_MotdBox->HideAndDeactivate();
     m_ServerDetailsBox->HideAndDeactivate();
@@ -875,13 +798,40 @@ void CPageCharacterSelect::FinishLeave()
     }
 }
 
-void CPageCharacterSelect::SetButtonOffset(Vector const& offset)
+std::array<CUITextMsgButton*, 5> CPageCharacterSelect::GetButtons() const
 {
-    m_LoadCharacter->SetOwnOffset(offset);
-    m_NewCharacter->SetOwnOffset(offset);
-    m_DeleteCharacter->SetOwnOffset(offset);
-    m_Back->SetOwnOffset(offset);
-    m_MainMenu->SetOwnOffset(offset);
+    return {m_LoadCharacter, m_NewCharacter, m_DeleteCharacter, m_Back, m_MainMenu};
+}
+
+void CPageCharacterSelect::SetMoving(bool moving)
+{
+    m_ServerDetails->SetShown(!moving);
+    m_Motd->SetShown(!moving);
+    m_Title->SetShown(!moving);
+    m_CharacterTable->SetShown(!moving);
+    if (moving)
+        m_CharacterScroll->HideAndDeactivate();
+    for (CUITextMsgButton* button : GetButtons())
+    {
+        button->SetSkipUpload(moving);
+        button->SetToolTipEnabled(!moving);
+    }
+    m_ServerDetails->SetToolTipEnabled(!moving);
+    m_Motd->SetToolTipEnabled(!moving);
+}
+
+void CPageCharacterSelect::PlaceControls(double slideT)
+{
+    Vector const along = {(float)slideT, 0.0f, 0.0f};
+    Vector const up = {0.0f, (float)slideT, 0.0f};
+    for (CUITextMsgButton* button : GetButtons())
+        button->SetOwnOffset(along);
+    Vector const characterBox = m_CharacterBoxHome - along * BOX_SLIDE_FACTOR;
+    m_CharacterBox->SetPosition(&characterBox);
+    Vector const motdBox = m_MotdBoxHome + up;
+    m_MotdBox->SetPosition(&motdBox);
+    Vector const detailsBox = m_DetailsBoxHome + along * BOX_SLIDE_FACTOR;
+    m_ServerDetailsBox->SetPosition(&detailsBox);
 }
 
 // Retail: 0x0056abb0
@@ -902,27 +852,15 @@ void CPageCharacterSelect::RefreshMotd()
 }
 
 // Retail: 0x0056ad40
-void CPageCharacterSelect::BeginLeave()
+void CPageCharacterSelect::BeginLeave(CharacterSelectLeave direction)
 {
+    m_LeaveDirection = direction;
     m_Leaving = true;
     m_SlideT = 0.0;
-    m_LoadCharacter->SetInteractive(false);
-    m_NewCharacter->SetInteractive(false);
-    m_DeleteCharacter->SetInteractive(false);
-    m_Back->SetInteractive(false);
-    m_MainMenu->SetInteractive(false);
-    m_LoadCharacter->SetSkipUpload(true);
-    m_NewCharacter->SetSkipUpload(true);
-    m_DeleteCharacter->SetSkipUpload(true);
-    m_Back->SetSkipUpload(true);
-    m_MainMenu->SetSkipUpload(true);
-    m_ServerDetails->HideAndDeactivate();
-    m_Motd->HideAndDeactivate();
-    m_Title->HideAndDeactivate();
-    m_CharacterTable->HideAndDeactivate();
-    m_CharacterScroll->HideAndDeactivate();
+    for (CUITextMsgButton* button : GetButtons())
+        button->SetInteractive(false);
+    SetMoving(true);
     PlayUISoundSlot(UI_SOUND_MOTION_SWISH);
-    DisableToolTips();
 }
 
 CPageCharacterSelect& GetPageCharacterSelect()

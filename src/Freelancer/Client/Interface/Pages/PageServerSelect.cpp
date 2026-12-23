@@ -396,17 +396,7 @@ bool CPageServerSelect::Create(CWin3D* newParent, void* /*Payload*/)
     m_SlideT = SLIDE_IN_START;
     m_Leaving = false;
     m_LeaveDirection = SERVER_SELECT_LEAVE_NONE;
-    m_ServerTable->HideAndDeactivate();
-    m_ServerScroll->HideAndDeactivate();
-    m_Legend->HideAndDeactivate();
-    m_ServerDetails->HideAndDeactivate();
-    m_Title->HideAndDeactivate();
-    m_SubTitle->HideAndDeactivate();
-    m_ListServerStatus->HideAndDeactivate();
-    m_Connect->SetSkipUpload(true);
-    m_MainMenu->SetSkipUpload(true);
-    m_SetFilter->SetSkipUpload(true);
-    m_Refresh->SetSkipUpload(true);
+    SetMoving(true);
     m_InfoBoxHome = m_ServerInfoBox->Placement.translation;
     m_SelectBoxHome = m_ServerSelectBox->Placement.translation;
     return true;
@@ -518,10 +508,7 @@ void CPageServerSelect::RebuildTable()
     m_ServerScroll->SetPage((float)visibleRows);
     m_ServerScroll->SetStep(1.0f);
     m_FirstVisible = (int)m_ServerScroll->GetValue();
-    if (serverCount > visibleRows && !m_Leaving)
-        m_ServerScroll->ShowAndActivate();
-    else
-        m_ServerScroll->HideAndDeactivate();
+    m_ServerScroll->SetShown(serverCount > visibleRows && !m_Leaving);
 
     int row = 1;
     for (int index = m_FirstVisible; index < serverCount; ++index, ++row)
@@ -612,8 +599,7 @@ bool CPageServerSelect::ProcessMessage(unsigned msg, unsigned value, unsigned ex
         PlayOrRewindUISoundSlot(UI_SOUND_SELECT_ITEM);
         if (value == SERVER_CMD_MAIN_MENU)
         {
-            BeginLeave();
-            m_LeaveDirection = SERVER_SELECT_LEAVE_BACK;
+            BeginLeave(SERVER_SELECT_LEAVE_BACK);
             return false;
         }
         if (value == SERVER_CMD_SET_FILTER)
@@ -731,8 +717,7 @@ void CPageServerSelect::ConnectToSelectedServer()
         return;
     if (!ConnectToServer(server))
         return;
-    BeginLeave();
-    m_LeaveDirection = SERVER_SELECT_LEAVE_CONNECT;
+    BeginLeave(SERVER_SELECT_LEAVE_CONNECT);
 }
 
 ServerInfo const* CPageServerSelect::GetSelectedServer()
@@ -805,28 +790,15 @@ void CPageServerSelect::SetToolTipsEnabled(bool enabled)
 }
 
 // Retail: 0x00571fc0
-void CPageServerSelect::BeginLeave()
+void CPageServerSelect::BeginLeave(ServerSelectLeave direction)
 {
+    m_LeaveDirection = direction;
     m_Leaving = true;
     m_SlideT = 0.0;
-    m_ServerTable->HideAndDeactivate();
-    m_ServerScroll->HideAndDeactivate();
-    m_Legend->HideAndDeactivate();
-    m_ServerDetails->HideAndDeactivate();
-    m_Title->HideAndDeactivate();
-    m_SubTitle->HideAndDeactivate();
-    m_ListServerStatus->HideAndDeactivate();
-    m_Version->HideAndDeactivate();
-    m_Connect->SetInteractive(false);
-    m_MainMenu->SetInteractive(false);
-    m_SetFilter->SetInteractive(false);
-    m_Refresh->SetInteractive(false);
-    m_Connect->SetSkipUpload(true);
-    m_MainMenu->SetSkipUpload(true);
-    m_SetFilter->SetSkipUpload(true);
-    m_Refresh->SetSkipUpload(true);
+    for (CUITextMsgButton* button : GetButtons())
+        button->SetInteractive(false);
+    SetMoving(true);
     PlayUISoundSlot(UI_SOUND_MOTION_SWISH);
-    SetToolTipsEnabled(false);
 }
 
 // Retail: 0x00572100
@@ -912,29 +884,12 @@ void CPageServerSelect::SlideIn()
 
     if (m_SlideT <= 0.0)
     {
-        PlaceSlidingControls();
+        PlaceControls(m_SlideT);
     }
     else
     {
-        Vector zeroOffset = {0.0f, 0.0f, 0.0f};
-        m_MainMenu->SetOwnOffset(zeroOffset);
-        m_SetFilter->SetOwnOffset(zeroOffset);
-        m_Connect->SetOwnOffset(zeroOffset);
-        m_Refresh->SetOwnOffset(zeroOffset);
-        m_ServerInfoBox->SetPosition(&m_InfoBoxHome);
-        m_ServerSelectBox->SetPosition(&m_SelectBoxHome);
-        m_ServerTable->ShowAndActivate();
-        m_Legend->ShowAndActivate();
-        m_ServerDetails->ShowAndActivate();
-        m_Title->ShowAndActivate();
-        m_SubTitle->ShowAndActivate();
-        m_ListServerStatus->ShowAndActivate();
-        m_Version->ShowAndActivate();
-        m_Connect->SetSkipUpload(false);
-        m_MainMenu->SetSkipUpload(false);
-        m_SetFilter->SetSkipUpload(false);
-        m_Refresh->SetSkipUpload(false);
-        SetToolTipsEnabled(true);
+        PlaceControls(0.0);
+        SetMoving(false);
         m_SlideT = SLIDE_SETTLED;
     }
 
@@ -945,18 +900,15 @@ void CPageServerSelect::SlideIn()
 void CPageServerSelect::SlideOut()
 {
     m_SlideT = m_SlideT - GetClientFrameTimeCapped() * SLIDE_SPEED;
-    PlaceSlidingControls();
+    PlaceControls(m_SlideT);
 
     if (!(m_SlideT <= SLIDE_OUT_HIDDEN))
         return;
 
-    m_MainMenu->HideAndDeactivate();
-    m_SetFilter->HideAndDeactivate();
-    m_Connect->HideAndDeactivate();
-    m_Refresh->HideAndDeactivate();
+    for (CUITextMsgButton* button : GetButtons())
+        button->HideAndDeactivate();
     m_ServerInfoBox->HideAndDeactivate();
     m_ServerSelectBox->HideAndDeactivate();
-    m_Version->HideAndDeactivate();
     if (m_LeaveDirection == SERVER_SELECT_LEAVE_CONNECT)
     {
         Result = MENU_STATE_LOGIN;
@@ -969,10 +921,32 @@ void CPageServerSelect::SlideOut()
     m_Leaving = false;
 }
 
-void CPageServerSelect::PlaceSlidingControls()
+std::array<CUITextMsgButton*, 4> CPageServerSelect::GetButtons() const
 {
-    Vector right = {(float)m_SlideT, 0.0f, 0.0f};
-    Vector left = {(float)(-m_SlideT), 0.0f, 0.0f};
+    return {m_Connect, m_MainMenu, m_SetFilter, m_Refresh};
+}
+
+void CPageServerSelect::SetMoving(bool moving)
+{
+    m_ServerTable->SetShown(!moving);
+    m_Legend->SetShown(!moving);
+    m_ServerDetails->SetShown(!moving);
+    m_Title->SetShown(!moving);
+    m_SubTitle->SetShown(!moving);
+    m_ListServerStatus->SetShown(!moving);
+    m_Version->SetShown(!moving);
+    // RebuildTable shows it when the list is long enough.
+    if (moving)
+        m_ServerScroll->HideAndDeactivate();
+    for (CUITextMsgButton* button : GetButtons())
+        button->SetSkipUpload(moving);
+    SetToolTipsEnabled(!moving);
+}
+
+void CPageServerSelect::PlaceControls(double slideT)
+{
+    Vector const right = {(float)slideT, 0.0f, 0.0f};
+    Vector const left = {(float)(-slideT), 0.0f, 0.0f};
     m_MainMenu->SetOwnOffset(right);
     m_SetFilter->SetOwnOffset(right);
     m_Connect->SetOwnOffset(left);

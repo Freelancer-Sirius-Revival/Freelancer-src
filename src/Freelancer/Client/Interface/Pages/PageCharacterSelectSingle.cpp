@@ -275,7 +275,7 @@ bool CPageCharacterSelectSingle::Create(CWin3D* newParent, void* /*Payload*/)
 
     ShowDetails(nullptr);
 
-    HideControls();
+    SetMoving(true);
 
     LoadIDs(m_MoneyLabelText, IDS_CREDITS_COLON);
     LoadIDs(m_RankLabelText, IDS_CHARACTER_LEVEL);
@@ -307,10 +307,7 @@ bool CPageCharacterSelectSingle::Create(CWin3D* newParent, void* /*Payload*/)
 // Retail: 0x0056bd10
 void CPageCharacterSelectSingle::UpdateScrollVisibility()
 {
-    if (m_CharSelDesc->ItemCount - VISIBLE_SAVE_ROWS >= 1)
-        m_CharScroll->ShowAndActivate();
-    else
-        m_CharScroll->HideAndDeactivate();
+    m_CharScroll->SetShown(m_CharSelDesc->ItemCount > VISIBLE_SAVE_ROWS);
 }
 
 // Retail: 0x0056bd40
@@ -332,10 +329,8 @@ void CPageCharacterSelectSingle::ShowDetails(CharacterSet::CharacterInfo const* 
         m_CharacterLocation->ClearContent();
         m_CharacterLocation->AppendStyle(TEXT_STYLE_PAGE_LABEL);
         m_CharacterLocation->AppendContent(dash);
-        m_LoadCharacter->Flags &= ~WIN3D_ACTIVE;
-        m_DeleteCharacter->Flags &= ~WIN3D_ACTIVE;
-        m_LoadCharacter->SetInteractive(false);
-        m_DeleteCharacter->SetInteractive(false);
+        m_LoadCharacter->SetEnabled(false);
+        m_DeleteCharacter->SetEnabled(false);
         return;
     }
 
@@ -390,29 +385,30 @@ void CPageCharacterSelectSingle::ShowDetails(CharacterSet::CharacterInfo const* 
         m_CharacterLocation->AppendContent(locationText);
     }
 
-    m_LoadCharacter->Flags |= WIN3D_ACTIVE;
-    m_DeleteCharacter->Flags |= WIN3D_ACTIVE;
-    m_LoadCharacter->SetInteractive(true);
-    m_DeleteCharacter->SetInteractive(true);
+    m_LoadCharacter->SetEnabled(true);
+    m_DeleteCharacter->SetEnabled(true);
 }
 
-void CPageCharacterSelectSingle::HideControls()
+void CPageCharacterSelectSingle::SetMoving(bool moving)
 {
-    m_CharacterMoney->HideAndDeactivate();
-    m_CharacterRank->HideAndDeactivate();
-    m_CharacterLocation->HideAndDeactivate();
-    m_CharacterShip->HideAndDeactivate();
-    m_LoadCharacter->HideAndDeactivate();
-    m_DeleteCharacter->HideAndDeactivate();
-    m_MainMenu->HideAndDeactivate();
-    m_CharScroll->HideAndDeactivate();
-    m_CharSelDesc->HideAndDeactivate();
-    m_CharSelTime->HideAndDeactivate();
-    m_MoneyLabel->HideAndDeactivate();
-    m_RankLabel->HideAndDeactivate();
-    m_LocationLabel->HideAndDeactivate();
-    m_ShipLabel->HideAndDeactivate();
-    m_ScreenTitle->HideAndDeactivate();
+    CWin3D* const controls[] = {m_CharacterMoney, m_CharacterRank, m_CharacterLocation,
+                                m_CharacterShip,  m_LoadCharacter, m_DeleteCharacter,
+                                m_MainMenu,       m_CharSelDesc,   m_CharSelTime,
+                                m_MoneyLabel,     m_RankLabel,     m_LocationLabel,
+                                m_ShipLabel,      m_ScreenTitle};
+    for (CWin3D* control : controls)
+        control->SetShown(!moving);
+    if (moving)
+        m_CharScroll->HideAndDeactivate();
+    else
+        UpdateScrollVisibility();
+    ShowButtonImages(moving);
+}
+
+void CPageCharacterSelectSingle::ShowButtonImages(bool show)
+{
+    for (CWin3D* image : m_ButtonImages)
+        image->SetShown(show);
 }
 
 void CPageCharacterSelectSingle::SetControlsActive(bool active)
@@ -420,20 +416,14 @@ void CPageCharacterSelectSingle::SetControlsActive(bool active)
     m_CharScroll->AssignFlag(WIN3D_ACTIVE, active);
     m_CharSelDesc->AssignFlag(WIN3D_ACTIVE, active);
     m_CharSelTime->AssignFlag(WIN3D_ACTIVE, active);
-    m_MainMenu->AssignFlag(WIN3D_ACTIVE, active);
-    m_LoadCharacter->AssignFlag(WIN3D_ACTIVE, active);
-    m_DeleteCharacter->AssignFlag(WIN3D_ACTIVE, active);
-    m_MainMenu->SetInteractive(active);
-    m_LoadCharacter->SetInteractive(active);
-    m_DeleteCharacter->SetInteractive(active);
+    m_MainMenu->SetEnabled(active);
+    m_LoadCharacter->SetEnabled(active);
+    m_DeleteCharacter->SetEnabled(active);
 }
 
 void CPageCharacterSelectSingle::BeginLeave(CharacterSelectSingleLeave direction)
 {
-    HideControls();
-    m_ButtonImages[0]->ShowAndActivate();
-    m_ButtonImages[1]->ShowAndActivate();
-    m_ButtonImages[2]->ShowAndActivate();
+    SetMoving(true);
     m_CharSelDesc->Selectable = false;
     m_CharSelTime->Selectable = false;
     m_LoadCharacter->SetInteractive(false);
@@ -666,24 +656,7 @@ void CPageCharacterSelectSingle::Update()
             Vector const home = {0.0f, 0.0f, 0.0f};
             m_BigBox->SetPosition(&home);
             m_SmallBox->SetPosition(&home);
-            m_CharacterMoney->ShowAndActivate();
-            m_CharacterRank->ShowAndActivate();
-            m_CharacterLocation->ShowAndActivate();
-            m_CharacterShip->ShowAndActivate();
-            m_LoadCharacter->ShowAndActivate();
-            m_DeleteCharacter->ShowAndActivate();
-            m_MainMenu->ShowAndActivate();
-            UpdateScrollVisibility();
-            m_CharSelDesc->ShowAndActivate();
-            m_CharSelTime->ShowAndActivate();
-            m_MoneyLabel->ShowAndActivate();
-            m_RankLabel->ShowAndActivate();
-            m_LocationLabel->ShowAndActivate();
-            m_ShipLabel->ShowAndActivate();
-            m_ScreenTitle->ShowAndActivate();
-            m_ButtonImages[0]->HideAndDeactivate();
-            m_ButtonImages[1]->HideAndDeactivate();
-            m_ButtonImages[2]->HideAndDeactivate();
+            SetMoving(false);
             m_SlideT = SLIDE_SETTLED;
         }
         else
@@ -702,9 +675,7 @@ void CPageCharacterSelectSingle::Update()
 
         if (m_SlideT < SLIDE_OUT_HIDDEN)
         {
-            m_ButtonImages[0]->HideAndDeactivate();
-            m_ButtonImages[1]->HideAndDeactivate();
-            m_ButtonImages[2]->HideAndDeactivate();
+            ShowButtonImages(false);
             m_Leaving = false;
             if (m_LeaveDirection == CHAR_SELECT_SINGLE_LEAVE_LOAD)
                 m_LoadRequested = true;

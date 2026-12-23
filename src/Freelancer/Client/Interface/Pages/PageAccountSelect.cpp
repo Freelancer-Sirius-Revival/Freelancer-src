@@ -130,10 +130,7 @@ bool CPageAccountSelect::Create(CWin3D* newParent, void* /*Payload*/)
     m_SlideT = SLIDE_IN_START;
     m_Leaving = false;
     m_LeaveDirection = ACCOUNT_SELECT_LEAVE_NONE;
-    m_Back->SetSkipUpload(true);
-    m_SelectServer->SetSkipUpload(true);
-    m_AccountID->HideAndDeactivate();
-    m_Explain->HideAndDeactivate();
+    SetMoving(true);
     m_BoxHome = m_AccountBox->Placement.translation;
     return true;
 }
@@ -162,28 +159,12 @@ void CPageAccountSelect::Update()
 
         if (m_SlideT < 0.0)
         {
-            float const t = (float)m_SlideT;
-            Vector backOffset = {t, 0.0f, 0.0f};
-            Vector serverOffset = {(float)(-m_SlideT), 0.0f, 0.0f};
-            Vector const lift = {0.0f, t, 0.0f};
-            m_Back->SetOwnOffset(backOffset);
-            m_SelectServer->SetOwnOffset(serverOffset);
-            Vector const boxPosition = m_BoxHome + lift;
-            m_AccountBox->SetPosition(&boxPosition);
+            PlaceControls(m_SlideT);
         }
         else
         {
-            Vector zeroOffset = {0.0f, 0.0f, 0.0f};
-            m_Back->SetOwnOffset(zeroOffset);
-            m_SelectServer->SetOwnOffset(zeroOffset);
-            m_AccountBox->SetPosition(&m_BoxHome);
-            m_Explain->ShowAndActivate();
-            m_AccountID->ShowAndActivate();
-            m_Back->SetSkipUpload(false);
-            m_SelectServer->SetSkipUpload(false);
-            m_AccountID->SetToolTipEnabled(true);
-            m_SelectServer->SetToolTipEnabled(true);
-            m_Back->SetToolTipEnabled(true);
+            PlaceControls(0.0);
+            SetMoving(false);
             m_SlideT = SLIDE_SETTLED;
         }
 
@@ -194,20 +175,12 @@ void CPageAccountSelect::Update()
     if (m_Leaving && m_LeaveDirection != ACCOUNT_SELECT_LEAVE_NONE)
     {
         m_SlideT = m_SlideT - GetClientFrameTimeCapped() * SLIDE_SPEED;
-        float const t = (float)m_SlideT;
-        Vector backOffset = {t, 0.0f, 0.0f};
-        Vector serverOffset = {(float)(-m_SlideT), 0.0f, 0.0f};
-        m_Back->SetOwnOffset(backOffset);
-        m_SelectServer->SetOwnOffset(serverOffset);
-        Vector boxPosition = {m_BoxHome.x, t + m_BoxHome.y, m_BoxHome.z};
-        m_AccountBox->SetPosition(&boxPosition);
+        PlaceControls(m_SlideT);
 
         if (m_SlideT <= SLIDE_OUT_HIDDEN)
         {
             m_Back->HideAndDeactivate();
-            m_Explain->HideAndDeactivate();
             m_SelectServer->HideAndDeactivate();
-            m_AccountID->HideAndDeactivate();
             m_AccountBox->HideAndDeactivate();
             if (m_LeaveDirection == ACCOUNT_SELECT_LEAVE_SERVER_SELECT)
                 Result = MENU_STATE_SERVER_SELECT;
@@ -276,11 +249,23 @@ bool CPageAccountSelect::OnEvent(unsigned msgID)
 }
 
 // Retail: 0x00573370
-void CPageAccountSelect::SetToolTipsEnabled(bool enabled)
+void CPageAccountSelect::SetMoving(bool moving)
 {
-    m_AccountID->SetToolTipEnabled(enabled);
-    m_SelectServer->SetToolTipEnabled(enabled);
-    m_Back->SetToolTipEnabled(enabled);
+    m_AccountID->SetShown(!moving);
+    m_Explain->SetShown(!moving);
+    m_Back->SetSkipUpload(moving);
+    m_SelectServer->SetSkipUpload(moving);
+    m_AccountID->SetToolTipEnabled(!moving);
+    m_SelectServer->SetToolTipEnabled(!moving);
+    m_Back->SetToolTipEnabled(!moving);
+}
+
+void CPageAccountSelect::PlaceControls(double slideT)
+{
+    m_Back->SetOwnOffset({(float)slideT, 0.0f, 0.0f});
+    m_SelectServer->SetOwnOffset({(float)(-slideT), 0.0f, 0.0f});
+    Vector const boxPosition = {m_BoxHome.x, (float)slideT + m_BoxHome.y, m_BoxHome.z};
+    m_AccountBox->SetPosition(&boxPosition);
 }
 
 void CPageAccountSelect::BeginLeave(AccountSelectLeave direction)
@@ -289,12 +274,8 @@ void CPageAccountSelect::BeginLeave(AccountSelectLeave direction)
     m_SlideT = 0.0;
     m_Back->SetInteractive(false);
     m_SelectServer->SetInteractive(false);
-    m_Back->SetSkipUpload(true);
-    m_SelectServer->SetSkipUpload(true);
-    m_AccountID->HideAndDeactivate();
-    m_Explain->HideAndDeactivate();
+    SetMoving(true);
     PlayUISoundSlot(UI_SOUND_MOTION_SWISH);
-    SetToolTipsEnabled(false);
     m_LeaveDirection = direction;
 }
 
