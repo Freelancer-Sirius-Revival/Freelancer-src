@@ -27,7 +27,7 @@ namespace
     // Retail: 0x06611190
     EngineInstance* AnimEngineFindInstanceByName(EngineInstance* from, const char* name)
     {
-        ArchetypeName out;
+        NameKey out;
         const char* text = g_AnimEngine->GetInstanceName(&out, ToIndex(from))->Name;
         if (text == nullptr)
             text = "";
@@ -429,7 +429,7 @@ namespace
             EngineInstance* parent = InstanceFromIndex(g_AnimEngine->GetInstanceParent(ToIndex(inst)));
             if (parent == nullptr)
                 return false;
-            ArchetypeName nameOut;
+            NameKey nameOut;
             if (track->ParentCRC != g_AnimEngine->GetInstanceName(&nameOut, ToIndex(parent))->CRC)
                 return false;
             out->Kind = BIND_KIND_JOINT;

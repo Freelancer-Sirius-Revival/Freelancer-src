@@ -15,6 +15,9 @@ private:
     HardpointMap m_Archetypes;
     IEngine* m_Engine = nullptr;
 
+    // The first hardpoint with the CRC, or null.
+    HardpointRecord* FindRecord(ArchetypeIndex archetype, unsigned long crc);
+
 public:
     // IHardpoint, IEngineComponent and IAggregateComponent.
     IDAComponent* FindInterface(const char* iid);
