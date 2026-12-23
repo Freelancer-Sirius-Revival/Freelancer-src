@@ -12,6 +12,7 @@
 #include "Common/Object.h"
 #include "Common/Csys.h"
 #include "Common/Fuse.h"
+#include "Common/Hierarchy.h"
 #include "Common/IObjInspectImpl.h"
 #include "Common/INIReader.h"
 #include "Common/CmnMisc.h"
@@ -526,18 +527,14 @@ bool CEGun::Update(float dt, unsigned flags)
 
 void CEGun::BindTurretJoints(long root)
 {
-    const InstanceIndex rootInst = root;
     if (InstanceRelative(root)->Type == JOINT_TYPE_REV)
         m_Yaw.Bind(this, root);
 
-    long child = DALib::g_Engine->GetRelatedInstance(
-        rootInst, RELATED_CHILDREN, INVALID_INSTANCE_INDEX);
-    while (child != INVALID_INSTANCE_INDEX)
+    for (long child = NextChildInstance(root); child != INVALID_INSTANCE_INDEX; child = NextChildInstance(root, child))
     {
         EngineJointBlock const* const childRel = InstanceRelative(child);
         if (childRel != nullptr && childRel->Type == JOINT_TYPE_REV)
             m_Pitch.Bind(this, child);
-        child = DALib::g_Engine->GetRelatedInstance(rootInst, RELATED_CHILDREN, child);
     }
 }
 

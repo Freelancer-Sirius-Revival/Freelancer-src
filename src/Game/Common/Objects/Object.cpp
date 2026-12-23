@@ -447,9 +447,7 @@ namespace
     // Retail: 0x062ad6f0
     void CollectHierarchyObjects(CObject* parent, long inst, CheapSet<CObject*, std::less<CObject*>>& set)
     {
-        InstanceIndex child = DALib::g_Engine->GetRelatedInstance(
-            inst, RELATED_CHILDREN, INVALID_INSTANCE_INDEX);
-        while (child != INVALID_INSTANCE_INDEX)
+        for (long child = NextChildInstance(inst); child != INVALID_INSTANCE_INDEX; child = NextChildInstance(inst, child))
         {
             CObject* const obj = static_cast<CObject*>(DALib::g_Engine->GetInstanceUserData(child));
             if (obj == parent)
@@ -461,7 +459,6 @@ namespace
                 set.Insert(obj);
                 CollectHierarchyObjects(obj, obj->GetIndex(), set);
             }
-            child = DALib::g_Engine->GetRelatedInstance(inst, RELATED_CHILDREN, child);
         }
     }
 } // namespace

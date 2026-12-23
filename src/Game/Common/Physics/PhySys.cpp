@@ -65,8 +65,7 @@ namespace CmnPhySys
         Transform const* const parentTransform =
             engine->GetInstanceTransform(instance);
 
-        for (long child = PhySys_RelatedInstance(instance, RELATED_CHILDREN, INVALID_INSTANCE_INDEX); child != INVALID_INSTANCE_INDEX;
-             child = PhySys_RelatedInstance(instance, RELATED_CHILDREN,child))
+        for (long child = NextChildInstance(instance); child != INVALID_INSTANCE_INDEX; child = NextChildInstance(instance, child))
         {
             if (PhySys_InstanceObject(child) != object)
                 continue;

@@ -6,6 +6,7 @@
 
 #include "Exports.h"
 #include "Csys.h"
+#include "EngBase/IEngineInstance.h"
 
 #include <vector>
 
@@ -28,6 +29,9 @@ COMMON_API bool __cdecl HardpointPosition(long instance, char const* hpName, Vec
 // In the space of the part that carries the hardpoint.
 // retail: HardpointPositionA
 COMMON_API bool __cdecl HardpointPositionLocal(long instance, char const* hpName, Vector* outPos, Matrix* outOrient);
+// The next child of instance after previous, or its first child. INVALID_INSTANCE_INDEX after the last
+// one.
+COMMON_API long __cdecl NextChildInstance(long instance, long previous = INVALID_INSTANCE_INDEX);
 // The root first, then each child with its children.
 COMMON_API void __cdecl CompoundInstanceAnalyze(long instance, void (__cdecl* callback)(long, void*), void* context);
 COMMON_API int __cdecl CompoundInstanceCount(long instance);

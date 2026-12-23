@@ -156,9 +156,7 @@ static std::pair<typename std::vector<T>::iterator, bool> InsertUnique(std::vect
 // Retail: 0x0627e3b0
 static void CollectInstanceChildren(CObject* obj, long instanceID, std::vector<CObject*>& objs)
 {
-    InstanceIndex child = DALib::g_Engine->GetRelatedInstance(
-        instanceID, RELATED_CHILDREN, INVALID_INSTANCE_INDEX);
-    while (child != INVALID_INSTANCE_INDEX)
+    for (long child = NextChildInstance(instanceID); child != INVALID_INSTANCE_INDEX; child = NextChildInstance(instanceID, child))
     {
         CObject* const childObj = static_cast<CObject*>(DALib::g_Engine->GetInstanceUserData(child));
         if (childObj != nullptr && childObj != obj)
@@ -170,7 +168,6 @@ static void CollectInstanceChildren(CObject* obj, long instanceID, std::vector<C
         {
             CollectInstanceChildren(obj, child, objs);
         }
-        child = DALib::g_Engine->GetRelatedInstance(instanceID, RELATED_CHILDREN, child);
     }
 }
 
