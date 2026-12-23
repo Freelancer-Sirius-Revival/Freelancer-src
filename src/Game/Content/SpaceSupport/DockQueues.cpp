@@ -1075,15 +1075,15 @@ bool __cdecl CanUseDockTarget(std::vector<unsigned int> const& classIDs, int shi
     float attitude = 1.0f;
     if (shipRep != -1)
     {
-        int targetRep = (int)reinterpret_cast<uintptr_t>(&shipRep);
+        int targetRep = -1;
         pub::SpaceObj::GetRep(dockTargetID, targetRep);
         pub::Reputation::GetAttitude(targetRep, shipRep, attitude);
     }
     else if (group != NO_AFFILIATION)
     {
-        int targetRep = (int)reinterpret_cast<uintptr_t>(&group);
+        int targetRep = -1;
         pub::SpaceObj::GetRep(dockTargetID, targetRep);
-        unsigned int affiliation = (unsigned int)reinterpret_cast<uintptr_t>(&shipID);
+        unsigned int affiliation = NO_AFFILIATION;
         pub::Reputation::GetAffiliation(targetRep, affiliation);
         if (affiliation != NO_AFFILIATION)
             pub::Reputation::GetReputation(affiliation, group, attitude);
