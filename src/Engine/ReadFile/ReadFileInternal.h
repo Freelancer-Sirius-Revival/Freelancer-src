@@ -374,7 +374,8 @@ public:
 
     DosOpenFile* FindOpenFile(unsigned long handle);
 
-    bool DropMapToken(unsigned long token);
+    // The end of m_MapTokens for an unknown token.
+    std::list<DosMapToken>::iterator FindMapToken(unsigned long token);
 
     void ReleaseOpenFile(DosOpenFile* open);
 
@@ -419,7 +420,7 @@ protected:
     // Not 0 when the instance is a file rather than a folder; it cannot open others then.
     unsigned long m_FileInstance;
     std::map<unsigned long, DosOpenFile*> m_OpenFiles;
-    std::vector<DosMapToken*> m_MapTokens;
+    std::list<DosMapToken> m_MapTokens; // each token is the address of an entry
 };
 
 class CDosFileSystem final : public CFileSystemBase
