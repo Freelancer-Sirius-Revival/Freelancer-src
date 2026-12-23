@@ -1,0 +1,8 @@
+{
+    "enableMoveChar": true,
+    "enableRename": true,
+    "enableTagProtection": true,
+    "makeTagCost": 1000,
+    "moveCost": 200,
+    "renameCost": 300
+}
