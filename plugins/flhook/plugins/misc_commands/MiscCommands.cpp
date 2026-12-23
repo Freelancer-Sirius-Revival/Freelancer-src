@@ -85,16 +85,16 @@ namespace Plugins::MiscCommands
 		}
 
 		bool bLights = false;
-		for (st6::list<EquipDesc> const& eqLst = Players[client].equipDescList.equip; const auto& eq : eqLst)
+		for (const auto& eqLst = Players[client].Equipment; const auto& eq : eqLst)
 		{
-			std::string hp = ToLower(eq.szHardPoint.value);
+			std::string hp = ToLower(std::string(eq.Hardpoint.Value ? eq.Hardpoint.Value : ""));
 			if (hp.find("dock") != std::string::npos)
 			{
 				XActivateEquip ActivateEq;
-				ActivateEq.bActivate = lightsStatus;
-				ActivateEq.iSpaceId = ship.value();
-				ActivateEq.sId = eq.sId;
-				Server.ActivateEquip(client, ActivateEq);
+				ActivateEq.Activate = lightsStatus;
+				ActivateEq.ObjectID = ship.value();
+				ActivateEq.EquipID = eq.ID;
+				g_Server.ActivateEquip(client, ActivateEq);
 				bLights = true;
 			}
 		}
@@ -312,18 +312,18 @@ namespace Plugins::MiscCommands
 		const auto& [fromShipPos, _] = Hk::Solar::GetLocation(playerInfo.value().ship, IdType::Ship).value();
 
 		pub::Audio::Tryptich music;
-		music.iDunno = 0;
-		music.iDunno2 = 0;
-		music.iDunno3 = 0;
-		music.iMusicId = global->smiteMusicHash;
+		music.SpaceMusic = 0;
+		music.DangerMusic = 0;
+		music.BattleMusic = 0;
+		music.OverrideMusic = global->smiteMusicHash;
 		pub::Audio::SetMusic(playerInfo.value().client, music);
 
 		// For all players in system...
 		PlayerData* playerData = nullptr;
-		while ((playerData = Players.traverse_active(playerData)))
+		while ((playerData = Players.TraverseActive(playerData)))
 		{
 			// Get the this player's current system and location in the system.
-			ClientId client = playerData->iOnlineId;
+			ClientId client = playerData->ClientID;
 			if (client == playerInfo.value().client)
 				continue;
 
