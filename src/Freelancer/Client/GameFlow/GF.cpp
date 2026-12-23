@@ -398,56 +398,7 @@ namespace
     }
 
     CGF s_Gameflow;
-
-    struct EngineInstanceCache
-    {
-        static const int CAPACITY = 256;
-
-        // Retail: 0x00434920
-        EngineInstanceCache()
-        {
-            for (int index = 0; index < CAPACITY; ++index)
-            {
-                Handles[index] = INVALID_ARCHETYPE_INDEX;
-                Entries[index] = nullptr;
-            }
-            Count = 0;
-        }
-
-        // Retail: 0x00434950
-        ~EngineInstanceCache()
-        {
-            Reset();
-        }
-
-        // Retail: 0x004348b0
-        void Reset()
-        {
-            for (int index = 0; index < Count; ++index)
-            {
-                Archetype::ReleaseMaterialEntrySlot(&Entries[index]);
-                DALib::g_Engine->ReleaseHandle(Handles[index]);
-            }
-            for (int index = 0; index < CAPACITY; ++index)
-            {
-                Handles[index] = INVALID_ARCHETYPE_INDEX;
-                Entries[index] = nullptr;
-            }
-            Count = 0;
-        }
-
-        ArchetypeIndex Handles[CAPACITY];
-        Archetype::CliMaterialEntry* Entries[CAPACITY];
-        int Count;
-    };
-
-    EngineInstanceCache s_EngineInstanceCache;
 } // namespace
-
-void ResetEngineInstanceCache()
-{
-    s_EngineInstanceCache.Reset();
-}
 
 // Retail: 0x00437420
 IEnvironment* GetGameflowState()
@@ -469,7 +420,6 @@ bool ShutdownGameflow()
     CharacterInfoDB::Shutdown();
     ClearClientLocationMaps();
     ClearRoomObjectList();
-    ResetEngineInstanceCache();
     return ReportLeakedHotspots();
 }
 
@@ -550,7 +500,6 @@ void LeaveGameflowBase()
     StopAllClientSounds();
     UnloadClientSoundArchesByCategory(SOUND_PERSIST_GAMEFLOW);
     ReleaseFlashlightTextures();
-    ResetEngineInstanceCache();
     SetPlayerBaseID(0);
     SetPlayerLocationID(0);
 }

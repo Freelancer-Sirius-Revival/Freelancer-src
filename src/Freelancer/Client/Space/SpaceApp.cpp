@@ -914,8 +914,6 @@ void CSpaceApp::Destroy()
 
     UnregisterAllEvents();
 
-    ResetEngineInstanceCache();
-
     CharacterInfoDB::ResetScripts();
 
     InstallCamera(nullptr, false);
