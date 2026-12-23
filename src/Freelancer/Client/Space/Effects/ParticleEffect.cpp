@@ -3,6 +3,7 @@
 #include "ParticleEffect.h"
 
 #include "CliLauncher.h"
+#include "Common/Graphics/VisEffectArch.h"
 #include "Space/Objects/GameObj.h"
 #include "EffectBase.h"
 #include "EffectTypes.h"
@@ -341,27 +342,14 @@ bool CParticleEffect::UpdateVisibility(float dt, CSpaceCamera* cam)
         camIface->GetViewTransform();
     Vector const viewPos = TransformPoint(*viewXform, worldPos);
 
-    // Behind the camera.
-    float const negZ = -viewPos.z;
-    float const farEdge = negZ + radius;
-    if (!(camIface->GetZNear() < farEdge))
-        return (m_ParticleFlags & PARTICLE_FLAG_VISIBLE) != 0;
-
-    // Too far away. The limit is pbubble far at the performance level 0 and pbubble near at 1.
-    EffectTypeInfo const* const typeInfo =
-        EffectTypeInfoByIndex((int)EffectTypeID);
-    float const nearDistance = negZ - radius;
-    float const pbubbleNear = typeInfo->PbubbleNear * g_EffectDistanceScale;
-    float const pbubbleFar = typeInfo->PbubbleFar * g_EffectDistanceScale;
-    float const threshold =
-        (pbubbleFar - pbubbleNear) * (1.0f - GetPerfGenericEffectPerf()) + pbubbleNear;
-    if (!(threshold > nearDistance))
+    if (IsBehindCamera(camIface, viewPos, radius) ||
+        IsTooFar(viewPos, radius, GetPerfGenericEffectPerf()))
         return (m_ParticleFlags & PARTICLE_FLAG_VISIBLE) != 0;
 
     // Too small on the screen.
     if (GetGameOption(GAME_OPT_ALCHEMY_LOD) != 0)
     {
-        if (!EffectTypeLODBlend((int)EffectTypeID, camIface, negZ,
+        if (!EffectTypeLODBlend((int)EffectTypeID, camIface, -viewPos.z,
                                 &m_LOD))
         {
             m_LOD = 0.0f;
@@ -369,10 +357,7 @@ bool CParticleEffect::UpdateVisibility(float dt, CSpaceCamera* cam)
         }
     }
 
-    // The sides of the view.
-    float const distX = fabsf(viewPos.x) * cam->PlaneX.x + viewPos.z * cam->PlaneX.z;
-    float const distY = fabsf(viewPos.y) * cam->PlaneY.y + viewPos.z * cam->PlaneY.z;
-    if (distX <= radius && distY <= radius)
+    if (!IsBesideView(cam, viewPos, radius))
         m_ParticleFlags |= PARTICLE_FLAG_VISIBLE;
     else
         m_ParticleFlags &= ~PARTICLE_FLAG_VISIBLE;
@@ -588,31 +573,15 @@ CCameraParticles::CCameraParticles() : CEffectBase(EFT_CODE_PROJ_EFFECT)
     m_Timer = CAMERA_PARTICLES_FADE_TIME + CAMERA_PARTICLES_FADE_TIME;
 }
 
-namespace
-{
-    // Retail: 0x00513480
-    CGameLight* CreateEffectGameLight()
-    {
-        void* const mem = GameLightHeapAlloc(sizeof(CGameLight));
-        if (mem == nullptr)
-            return nullptr;
-        return GameLightConstruct(static_cast<CGameLight*>(mem));
-    }
-} // namespace
-
 CEffectBase* CStandardCliEffectFactory::CreateParticle() const { return new CParticleEffect(0); }
 ISoundSource* CStandardCliEffectFactory::CreateSound() const { return CreateClientSoundSource3D(); }
-CGameLight* CStandardCliEffectFactory::CreateLight() const { return CreateEffectGameLight(); }
 CEffectBase* CJumpCliEffectFactory::CreateParticle() const { return new CJumpParticleEffect(); }
 CEffectBase* CCameraCliEffectFactory::CreateParticle() const { return new CCameraParticles(); }
 ISoundSource* CCameraCliEffectFactory::CreateSound() const { return CreateClientSoundSource(); }
 CEffectBase* CTunnelCliEffectFactory::CreateParticle() const { return new CParticleTunnel(); }
 
 ISoundSource* CJumpCliEffectFactory::CreateSound() const { return CreateClientSoundSource3D(); }
-CGameLight* CJumpCliEffectFactory::CreateLight() const { return CreateEffectGameLight(); }
-CGameLight* CCameraCliEffectFactory::CreateLight() const { return CreateEffectGameLight(); }
 ISoundSource* CTunnelCliEffectFactory::CreateSound() const { return CreateClientSoundSource(); }
-CGameLight* CTunnelCliEffectFactory::CreateLight() const { return CreateEffectGameLight(); }
 
 CStandardCliEffectFactory const CLI_EFFECT_FACTORY_STANDARD;
 CJumpCliEffectFactory const CLI_EFFECT_FACTORY_JUMP;
@@ -654,7 +623,7 @@ namespace
         }
         if (sound != nullptr)
         {
-            sound->SetLooping((effectArch->Flags & EFFECT_ARCH_FLAG_LOOPING) != 0);
+            sound->SetLooping(effectArch->Looping);
             if (effectArch->SndEffect == nullptr ||
                 !sound->Start(effectArch->SndEffect, 0))
             {
@@ -684,14 +653,25 @@ namespace
         }
     }
 
-    void ReleaseParts(CEffectBase* particle, ISoundSource* sound, CGameLight* light)
+    // The started parts go into companionOut and the list of listOwner, both can be null. The
+    // references of the caller are released. False when no part runs.
+    bool HandOverParts(EffectArch* effectArch, CEffectBase* particle, ISoundSource* sound,
+                       CGameLight* light, CClientGameobj* listOwner, EffectCompanion* companionOut)
     {
-        if (particle != nullptr)
-            particle->Release();
-        if (sound != nullptr)
-            sound->Release();
-        if (light != nullptr)
-            light->Release();
+        EffectCompanion parts;
+        parts.EffectArchetype = effectArch;
+        parts.Sound = sound;
+        parts.Effect = particle;
+        parts.Light = light;
+
+        bool const alive = CreateEffectCompanionAlive(&parts);
+        if (alive && companionOut != nullptr)
+            companionOut->Init(effectArch, particle, sound, light);
+        if (alive && listOwner != nullptr)
+            listOwner->InsertEffect(&parts);
+
+        parts.Clear();
+        return alive;
     }
 } // namespace
 
@@ -707,7 +687,7 @@ void CCliEffectFactory::CreateParts(EffectArch const* effectArch, CEffectBase*& 
     if (effectArch->SndEffect != nullptr)
         outSound = CreateSound();
     if (effectArch->LgtRadius > 0.0f)
-        outLight = CreateLight();
+        outLight = new CGameLight;
 }
 
 bool CliCreateEffectOneShot(EffectArch* effectArch, CClientGameobj* listOwner,
@@ -740,26 +720,7 @@ bool CCliEffectFactory::CreateEffectOneShotOn(EffectArch* effectArch, CClientGam
 
     StartParts(effectArch, particle, sound, light);
 
-    EffectCompanion localCompanion;
-    localCompanion.EffectArchetype = effectArch;
-    localCompanion.Sound = sound;
-    localCompanion.Effect = particle;
-    localCompanion.Light = light;
-
-    if (!CreateEffectCompanionAlive(&localCompanion))
-    {
-        ReleaseParts(particle, sound, light);
-        return false;
-    }
-
-    if (companionOut != nullptr)
-        companionOut->Init(effectArch, particle, sound, light);
-
-    if (listOwner != nullptr)
-        listOwner->InsertEffect(&localCompanion);
-
-    ReleaseParts(particle, sound, light);
-    return true;
+    return HandOverParts(effectArch, particle, sound, light, listOwner, companionOut);
 }
 
 bool CliCreateEffectWorldOneShot(EffectArch* effectArch, Transform const* localXform,
@@ -813,23 +774,7 @@ bool CCliEffectFactory::CreateEffectWorldOneShotOn(EffectArch* effectArch,
 
     StartParts(effectArch, particle, sound, light);
 
-    EffectCompanion localCompanion;
-    localCompanion.EffectArchetype = effectArch;
-    localCompanion.Sound = sound;
-    localCompanion.Effect = particle;
-    localCompanion.Light = light;
-
-    if (!CreateEffectCompanionAlive(&localCompanion))
-    {
-        ReleaseParts(particle, sound, light);
-        return false;
-    }
-
-    if (companionOut != nullptr)
-        companionOut->Init(effectArch, particle, sound, light);
-
-    ReleaseParts(particle, sound, light);
-    return true;
+    return HandOverParts(effectArch, particle, sound, light, nullptr, companionOut);
 }
 
 // Retail: 0x00514070

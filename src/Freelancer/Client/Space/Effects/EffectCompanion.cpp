@@ -11,7 +11,7 @@
 #include "Space/Objects/GameObj.h"
 #include "CliLauncher.h"
 #include "Common/Graphics/GameLight.h"
-#include "Common/Graphics/VisEffectArch.h"
+#include "Common/Graphics/EffectArch.h"
 #include "Common/Hierarchy.h"
 #include "SoundManager/SoundManager.h"
 
@@ -181,8 +181,7 @@ void CliEffectCompanionArmStop(EffectCompanion* companion)
     }
     if (companion->Light != nullptr)
     {
-        CGameLight* const light = companion->Light;
-        light->AnimDetach();
-        GameLightVirtualDisable(companion->Light);
+        companion->Light->AnimDetach();
+        companion->Light->Disable();
     }
 }

@@ -1,10 +1,10 @@
-// A rock of a [DynamicAsteroids] section. CliDynamicAsteroid (CliAsteroid.h) places the rocks.
+// A rock of a [DynamicAsteroids] section. CliDynamicAsteroid places the rocks.
 //
 // Retail: freelancer.exe, Client\Space\CliAsteroid.cpp.
 
 #pragma once
 
-#include "CliAsteroid.h"
+#include "CliDynamicAsteroid.h"
 #include "Space/Objects/GameObj.h"
 #include "Common/FLIDMaker.h"
 

@@ -43,9 +43,9 @@ struct EngineCharacterBodyDesc
     void* CreateDeformable();
 
 private:
-    DeformPartTable m_Table;
     static const int PART_CAPACITY = 8;
-    DeformPartDesc m_Entry[PART_CAPACITY];
+    DeformPartTable m_Table;
+    DeformPartDesc m_Entry[PART_CAPACITY] = {};
     EngineCharacterPartPath m_Part[PART_CAPACITY];
 
     EngineCharacterBodyDesc(EngineCharacterBodyDesc const&) = delete;

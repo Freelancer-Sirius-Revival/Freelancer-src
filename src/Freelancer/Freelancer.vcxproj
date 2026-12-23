@@ -162,6 +162,10 @@
     <ClInclude Include="Client\Space\Effects\EffectTypeBucket.h" />
     <ClInclude Include="Client\Space\Effects\TradeLaneRingRuntime.h" />
     <ClInclude Include="Client\Space\Environment\CliAsteroid.h" />
+    <ClInclude Include="Client\Space\Environment\AsteroidBand.h" />
+    <ClInclude Include="Client\Space\Environment\AsteroidBillboardBlock.h" />
+    <ClInclude Include="Client\Space\Environment\AsteroidMesh.h" />
+    <ClInclude Include="Client\Space\Environment\CliDynamicAsteroid.h" />
     <ClInclude Include="Client\Space\Environment\CliAsteroidInternal.h" />
     <ClInclude Include="Client\Space\Environment\CliDynamicAsteroidGameobj.h" />
     <ClInclude Include="Client\Space\Environment\CliAsteroidMed.h" />
@@ -230,11 +234,14 @@
     <ClInclude Include="Client\Common\Audio\ClientSoundArch.h" />
     <ClInclude Include="Client\Common\Graphics\EngineLight.h" />
     <ClInclude Include="Client\Common\Graphics\GameLight.h" />
+    <ClInclude Include="Client\Common\Graphics\LightGrid.h" />
     <ClInclude Include="Client\Common\Graphics\GraphLibrary.h" />
     <ClInclude Include="Client\Common\MiscUtil.h" />
     <ClInclude Include="Client\Common\Graphics\ShapeDB.h" />
     <ClInclude Include="Client\Space\Environment\TexturePanels.h" />
+    <ClInclude Include="Client\Common\Graphics\ALELib.h" />
     <ClInclude Include="Client\Common\Graphics\VisEffectArch.h" />
+    <ClInclude Include="Client\Common\Graphics\EffectArch.h" />
     <ClInclude Include="Client\Space\HUD\HUD.h" />
     <ClInclude Include="Client\Interface\EventHandler.h" />
     <ClInclude Include="Client\Space\HUD\HUDComm.h" />
@@ -296,6 +303,12 @@
     <ClInclude Include="Client\Space\Cameras\ThirdPersonCamera.h" />
     <ClInclude Include="Client\Space\Cameras\TurretCamera.h" />
     <ClInclude Include="Client\Space\Effects\ClientEquipFX.h" />
+    <ClInclude Include="Client\Space\Effects\CliLightEquipFX.h" />
+    <ClInclude Include="Client\Space\Effects\CliShieldEquipFX.h" />
+    <ClInclude Include="Client\Space\Effects\CliThrusterEquipFX.h" />
+    <ClInclude Include="Client\Space\Effects\CliEngineEquipFX.h" />
+    <ClInclude Include="Client\Space\Effects\CliTradeLaneEquipFX.h" />
+    <ClInclude Include="Client\Space\Effects\CliTractorEquipFX.h" />
     <ClInclude Include="Client\Space\Effects\ClientFuse.h" />
     <ClInclude Include="Client\Space\Environment\NebulaEffect.h" />
     <ClInclude Include="Client\Space\Environment\NebulaEffectInternal.h" />
@@ -393,6 +406,12 @@
     <ClCompile Include="Client\Space\ActionLand.cpp" />
     <ClCompile Include="Client\Core\Player.cpp" />
     <ClCompile Include="Client\Space\Effects\ClientEquipFX.cpp" />
+    <ClCompile Include="Client\Space\Effects\CliLightEquipFX.cpp" />
+    <ClCompile Include="Client\Space\Effects\CliShieldEquipFX.cpp" />
+    <ClCompile Include="Client\Space\Effects\CliThrusterEquipFX.cpp" />
+    <ClCompile Include="Client\Space\Effects\CliEngineEquipFX.cpp" />
+    <ClCompile Include="Client\Space\Effects\CliTradeLaneEquipFX.cpp" />
+    <ClCompile Include="Client\Space\Effects\CliTractorEquipFX.cpp" />
     <ClCompile Include="Client\Space\Effects\ClientFuse.cpp" />
     <ClCompile Include="Client\Space\Effects\TradeLaneRingRuntime.cpp" />
     <ClCompile Include="Client\Space\Effects\EffectBase.cpp" />
@@ -420,9 +439,12 @@
     <ClCompile Include="Client\Common\Graphics\OpenGL.cpp" />
     <ClCompile Include="Client\Space\Environment\CliAsteroid.cpp" />
     <ClCompile Include="Client\Space\Environment\AsteroidBand.cpp" />
+    <ClCompile Include="Client\Space\Environment\AsteroidMesh.cpp" />
+    <ClCompile Include="Client\Space\Environment\CliDynamicAsteroid.cpp" />
     <ClCompile Include="Client\Space\Environment\CliDynamicAsteroidGameobj.cpp" />
     <ClCompile Include="Client\Space\Environment\CliAsteroidMed.cpp" />
     <ClCompile Include="Client\Space\Environment\AsteroidBillboardBatch.cpp" />
+    <ClCompile Include="Client\Space\Environment\AsteroidBillboardBlock.cpp" />
     <ClCompile Include="Client\Space\Environment\NebulaEffect.cpp" />
     <ClCompile Include="Client\Space\Environment\NebulaClouds.cpp" />
     <ClCompile Include="Client\Space\Environment\TexturePanels.cpp" />
@@ -465,6 +487,7 @@
     <ClCompile Include="Client\Common\Audio\ClientSoundArch.cpp" />
     <ClCompile Include="Client\Common\Graphics\EngineLight.cpp" />
     <ClCompile Include="Client\Common\Graphics\GameLight.cpp" />
+    <ClCompile Include="Client\Common\Graphics\LightGrid.cpp" />
     <ClCompile Include="Client\Common\Graphics\GraphLibrary.cpp" />
     <ClCompile Include="Client\Common\MiscUtil.cpp" />
     <ClCompile Include="Client\Common\Graphics\ShapeDB.cpp" />
@@ -497,8 +520,10 @@
     <!-- Static-init order (retail XC table): the material cache (MaterialLib.cpp, slot
          0x0060f0bc) is built before the VisEffect map (VisEffectArch.cpp, slot 0x0060f19c), so
          ~FVisEffectArch (FUN_0042edb0) still finds it at exit. MSVC runs .CRT$XCU in link order,
-         which is this order: keep VisEffectArch.cpp after MaterialLib.cpp. -->
+         which is this order: keep VisEffectArch.cpp after MaterialLib.cpp and ALELib.cpp. -->
+    <ClCompile Include="Client\Common\Graphics\ALELib.cpp" />
     <ClCompile Include="Client\Common\Graphics\VisEffectArch.cpp" />
+    <ClCompile Include="Client\Common\Graphics\EffectArch.cpp" />
     <ClCompile Include="Client\Common\Graphics\MeshHolder.cpp" />
     <ClCompile Include="Client\Common\Graphics\EngineCharacter.cpp" />
     <ClCompile Include="Client\Space\HUD\HUDButton.cpp" />

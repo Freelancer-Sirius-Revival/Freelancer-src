@@ -12,7 +12,7 @@
 
 class INIReader;
 
-// A section [BeamSpear] or [BeamBolt].
+// A section [BeamSpear] or [BeamBolt]. The members have the names of the keys.
 struct BeamEffectArch
 {
     // The section, which decides about the shape.
@@ -36,41 +36,30 @@ struct BeamEffectArch
         TRAIL_TEXTURE_THIN = 1,
     };
 
-    char* Nickname;            // from StringAlloc
-    SegmentModeType SegmentMode;
-    HeadTexture UVModeV;       // head_texture
-    TrailTexture UVModeU;      // trail_texture
-    ColorRGB ColorCore;        // tip_color
-    ColorRGB ColorMid;         // tail_color
-    ColorRGB ColorOuter;       // core_color
-    ColorRGB ColorBand1;       // sec_core_color
-    ColorRGB ColorTip;         // outter_color
-    ColorRGB ColorBand2;       // sec_outter_color
-    float IntensityScale0;     // head_brightness
-    float IntensityScale1;     // trail_brightness
-    float Radius0;             // tip_length
-    float Radius1;             // tail_length
-    float RadiusMid;           // core_length
-    float RadiusNear;          // core_width
-    float SecCoreWidth;        // sec_core_width
-    float RadiusTip;           // head_width
-    float RadiusNearAlt;       // flash_size
+    char* Nickname = nullptr;  // from StringAlloc
+    SegmentModeType SegmentMode = SEGMENT_SPEAR;
+    HeadTexture HeadTextureKind = HEAD_TEXTURE_STAR;
+    TrailTexture TrailTextureKind = TRAIL_TEXTURE_WIDE;
+    ColorRGB TipColor = {1.0f, 1.0f, 1.0f};
+    ColorRGB TailColor = {1.0f, 1.0f, 1.0f};
+    ColorRGB CoreColor = {1.0f, 1.0f, 1.0f};
+    ColorRGB SecCoreColor = {1.0f, 1.0f, 1.0f};
+    ColorRGB OuterColor = {1.0f, 1.0f, 1.0f};    // outter_color
+    ColorRGB SecOuterColor = {1.0f, 1.0f, 1.0f}; // sec_outter_color
+    float HeadBrightness = 1.0f;
+    float TrailBrightness = 1.0f;
+    float TipLength = 1.0f;
+    float TailLength = 1.0f;
+    float CoreLength = 1.0f;
+    float CoreWidth = 1.0f;
+    float SecCoreWidth = 1.0f;
+    float HeadWidth = 1.0f;
+    float FlashSize = 1.0f;
 
-    // All numbers 1.
-    void InitDefaults();
     // The lengths are at least core_width, the brightness is between 0.01 and 1.
     void Clamp();
     // False for an unknown key.
     bool ParseValue(INIReader* reader);
-};
-
-// CBeamEffect::m_BeamFlags
-enum BeamEffectFlag
-{
-    BEAM_FLAG_VISIBLE = 0x1,
-    BEAM_FLAG_HIT = 0x2,         // the shot hit something
-    BEAM_FLAG_HIT_PLAYER = 0x4,   // the shot hit the player
-    BEAM_FLAG_USE_LOOK_DIR = 0x8   // a shot of the player
 };
 
 struct CBeamEffect : CEffectBase
@@ -87,8 +76,9 @@ struct CBeamEffect : CEffectBase
 
 private:
     BeamEffectArch* m_Arch;         // not owned
-    // BeamEffectFlag
-    unsigned char m_BeamFlags;
+    bool m_Visible;
+    bool m_Hit;                      // the shot hit something
+    bool m_UseLookDir;               // a shot of the player
     float m_CullRadius;              // metres, for the visibility test
     float m_Age;                     // seconds, BEAM_AGE_NOT_STARTED before the first tick
     float m_FadeTimeLeft;            // seconds, BEAM_NO_FADE while the beam does not end
@@ -103,15 +93,9 @@ public:
 
     void SetProgressFromSpeed(float speed);
 
-    void SetHitFlags(bool hit, bool hitPlayer);
+    void SetHit();
 
-    void SetUseLookDir(bool useLookDir)
-    {
-        if (useLookDir)
-            m_BeamFlags |= BEAM_FLAG_USE_LOOK_DIR;
-        else
-            m_BeamFlags &= ~BEAM_FLAG_USE_LOOK_DIR;
-    }
+    void SetUseLookDir(bool useLookDir) { m_UseLookDir = useLookDir; }
 };
 
 struct EffectArch;

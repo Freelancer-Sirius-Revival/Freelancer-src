@@ -1,4 +1,4 @@
-// CGameLight, the animations of fx\lightanim.ini, and the grid of the lights.
+// CGameLight and the animations of fx\lightanim.ini.
 //
 // Retail: freelancer.exe, Client\space\gamelit.cpp.
 
@@ -16,28 +16,12 @@
 
 #include <stdlib.h>
 #include <string.h>
-#include <new>
 
 namespace
 {
     // The lights that are on, linked by m_ListNext and m_ListPrev.
     CGameLight* s_GameLightHead = nullptr;
     CGameLight* s_GameLightTail = nullptr;
-
-    void GameLightCallDestroy(CGameLight* light)
-    {
-        delete light;
-    }
-
-    bool GameLightCallEnable(CGameLight* light)
-    {
-        return light->Enable();
-    }
-
-    void GameLightCallDisable(CGameLight* light)
-    {
-        light->Disable();
-    }
 } // namespace
 
 CEngineLight* EngineLightGameListHead()
@@ -99,7 +83,7 @@ void CGameLight::Disable()
     m_ListNext = nullptr;
     int const remaining = --m_RefCount;
     if (remaining <= 0)
-        GameLightCallDestroy(this);
+        delete this;
 }
 
 // Retail: 0x005377a0
@@ -145,11 +129,6 @@ namespace
 } // namespace
 
 // Retail: 0x005374e0
-CGameLight* GameLightConstruct(CGameLight* light)
-{
-    return ::new (light) CGameLight;
-}
-
 CGameLight::CGameLight() : CEngineLight(LIGHT_NONE)
 {
     // m_ListNext and m_ListPrev are set by Enable.
@@ -167,10 +146,9 @@ CGameLight::CGameLight() : CEngineLight(LIGHT_NONE)
 // Retail: 0x00537af0
 CGameLight* CGameLight::CreatePoint(Vector const* pos3, unsigned char const rgb[3], float range)
 {
-    void* const mem = s_GameLightHeap.Malloc();
-    if (mem == nullptr)
+    CGameLight* const light = new CGameLight;
+    if (light == nullptr)
         return nullptr;
-    CGameLight* const light = GameLightConstruct(static_cast<CGameLight*>(mem));
     light->SetType(LIGHT_POINT, true);
     light->SetPosition(pos3);
     light->SetColorBytes(rgb);
@@ -448,20 +426,20 @@ void CGameLight::LeaveSystem()
                 light->m_Anim.Keys = nullptr;
                 light->m_Anim.Def = nullptr;
             }
-            GameLightCallDisable(light);
+            light->Disable();
             int const afterDetach = --light->m_RefCount;
             if (afterDetach <= 0)
             {
-                GameLightCallDestroy(light);
+                delete light;
                 light = next;
                 continue;
             }
         }
-        GameLightCallDisable(light);
+        light->Disable();
         int const remaining = --light->m_RefCount;
         if (remaining <= 0)
         {
-            GameLightCallDestroy(light);
+            delete light;
             light = next;
             continue;
         }
@@ -497,7 +475,7 @@ void CGameLight::LeaveSystem()
         }
         light->m_ListPrev = nullptr;
         light->m_ListNext = nullptr;
-        GameLightCallEnable(light);
+        light->Enable();
         light = next;
     }
 }
@@ -511,7 +489,7 @@ void CGameLight::ReleaseAll()
         CGameLight* const next = light->m_ListNext;
         int const remaining = --light->m_RefCount;
         if (remaining <= 0)
-            GameLightCallDestroy(light);
+            delete light;
         light = next;
     }
 }
@@ -535,14 +513,6 @@ void CGameLight::DetachInstance(long instance)
         }
         light = next;
     }
-}
-
-// Retail: 0x00537a90
-void* GameLightHeapAlloc(size_t size)
-{
-    if (size != sizeof(CGameLight))
-        return malloc(size);
-    return s_GameLightHeap.Malloc();
 }
 
 // Retail: 0x00537ab0
@@ -606,219 +576,17 @@ CGameLight::~CGameLight()
         def->KeyBuffers.Append(static_cast<void*>(m_Anim.Keys));
 }
 
+// A derived class can be larger than the blocks of the heap.
+// Retail: 0x00537a90
+void* CGameLight::operator new(size_t size) noexcept
+{
+    if (size != sizeof(CGameLight))
+        return malloc(size);
+    return s_GameLightHeap.Malloc();
+}
+
 // Retail: 0x005375a0
 void CGameLight::operator delete(void* memory)
 {
     s_GameLightHeap.Free(memory);
-}
-
-LightGridNode g_LightGridRoot = {};
-
-namespace
-{
-    int const LIGHT_GRID_POOL_SIZE = 256;
-
-    LightGridPayload s_LightPayloadPool[LIGHT_GRID_POOL_SIZE] = {};
-    LightGridPayload* s_LightPayloadFree = nullptr;
-
-    LightGridNode s_LightTreePool[LIGHT_GRID_POOL_SIZE] = {};
-    LightGridNode* s_LightTreeFree = nullptr;
-
-    // Empty the tree and put all nodes into the free lists.
-    void LightGridResetPools(int rootHalfSize)
-    {
-        g_LightGridRoot.Child[0] = nullptr;
-        g_LightGridRoot.Child[1] = nullptr;
-        g_LightGridRoot.Child[2] = nullptr;
-        g_LightGridRoot.Child[3] = nullptr;
-        g_LightGridRoot.Payload = nullptr;
-        g_LightGridRoot.CellX = 0;
-        g_LightGridRoot.CellZ = 0;
-        g_LightGridRoot.HalfSize = rootHalfSize;
-
-        LightGridPayload* payloadPrev = nullptr;
-        for (int i = 0; i < LIGHT_GRID_POOL_SIZE; ++i)
-        {
-            s_LightPayloadPool[i].Next = payloadPrev;
-            payloadPrev = &s_LightPayloadPool[i];
-        }
-        s_LightPayloadFree = payloadPrev;
-
-        LightGridNode* treePrev = nullptr;
-        for (int i = 0; i < LIGHT_GRID_POOL_SIZE; ++i)
-        {
-            s_LightTreePool[i].Child[0] = treePrev;
-            treePrev = &s_LightTreePool[i];
-        }
-        s_LightTreeFree = treePrev;
-    }
-
-    // The side of the grid in units, before and after the first LightGridRebuild.
-    int const LIGHT_GRID_INITIAL_EXTENT = 36000;
-    int const LIGHT_GRID_EXTENT = 200000;
-
-    int s_LightGridExtent = 0;
-
-    LightGridNode* LightGridAllocTreeNode()
-    {
-        LightGridNode* node = s_LightTreeFree;
-        if (node == nullptr)
-            return nullptr;
-        s_LightTreeFree = node->Child[0];
-        node->Child[0] = nullptr;
-        node->Child[1] = nullptr;
-        node->Child[2] = nullptr;
-        node->Child[3] = nullptr;
-        node->Payload = nullptr;
-        return node;
-    }
-
-    LightGridPayload* LightGridAllocPayload()
-    {
-        LightGridPayload* node = s_LightPayloadFree;
-        if (node == nullptr)
-            return nullptr;
-        s_LightPayloadFree = node->Next;
-        return node;
-    }
-
-    // The user of the grid must remove duplicates.
-    // Retail: 0x00537d20
-    void LightGridInsert(LightGridNode* node, LightGridPayload const* record)
-    {
-        if (node == nullptr || record == nullptr)
-            return;
-
-        int radius = record->Range;
-        LightGridNode* cur = node;
-        while (radius <= cur->HalfSize)
-        {
-            int relX = record->Ix - cur->CellX;
-            int relZ = record->Iz - cur->CellZ;
-
-            if (relX < radius)
-            {
-                if (relZ < radius)
-                {
-                    LightGridNode* child = cur->Child[LIGHT_GRID_MINUS_X_MINUS_Z];
-                    if (child == nullptr)
-                    {
-                        child = LightGridAllocTreeNode();
-                        if (child == nullptr)
-                            goto AfterChild1;
-                        int half = cur->HalfSize / 2;
-                        child->HalfSize = half;
-                        child->CellX = cur->CellX - half;
-                        child->CellZ = cur->CellZ - half;
-                        cur->Child[LIGHT_GRID_MINUS_X_MINUS_Z] = child;
-                    }
-                    LightGridInsert(child, record);
-                }
-            AfterChild1:
-                if (-relZ < radius)
-                {
-                    LightGridNode* child = cur->Child[LIGHT_GRID_MINUS_X_PLUS_Z];
-                    if (child == nullptr)
-                    {
-                        child = LightGridAllocTreeNode();
-                        if (child == nullptr)
-                            goto AfterChild3;
-                        int half = cur->HalfSize / 2;
-                        child->HalfSize = half;
-                        child->CellX = cur->CellX - half;
-                        child->CellZ = cur->CellZ + half;
-                        cur->Child[LIGHT_GRID_MINUS_X_PLUS_Z] = child;
-                    }
-                    LightGridInsert(child, record);
-                }
-            }
-        AfterChild3:
-            if (radius <= -relX)
-                return;
-            if (relZ < radius)
-            {
-                LightGridNode* child = cur->Child[LIGHT_GRID_PLUS_X_MINUS_Z];
-                if (child == nullptr)
-                {
-                    child = LightGridAllocTreeNode();
-                    if (child == nullptr)
-                        goto AfterChild0;
-                    int half = cur->HalfSize / 2;
-                    child->HalfSize = half;
-                    child->CellX = cur->CellX + half;
-                    child->CellZ = cur->CellZ - half;
-                    cur->Child[LIGHT_GRID_PLUS_X_MINUS_Z] = child;
-                }
-                LightGridInsert(child, record);
-            }
-        AfterChild0:
-            if (radius <= -relZ)
-                return;
-            {
-                LightGridNode* child = cur->Child[LIGHT_GRID_PLUS_X_PLUS_Z];
-                if (child == nullptr)
-                {
-                    child = LightGridAllocTreeNode();
-                    if (child == nullptr)
-                        return;
-                    int half = cur->HalfSize / 2;
-                    child->HalfSize = half;
-                    child->CellX = cur->CellX + half;
-                    child->CellZ = cur->CellZ + half;
-                    cur->Child[LIGHT_GRID_PLUS_X_PLUS_Z] = child;
-                }
-                radius = record->Range;
-                cur = child;
-            }
-        }
-
-        LightGridPayload* payload = LightGridAllocPayload();
-        if (payload == nullptr)
-            return;
-        payload->Next = cur->Payload;
-        payload->Light = record->Light;
-        payload->Ix = record->Ix;
-        payload->Iz = record->Iz;
-        payload->Range = record->Range;
-        cur->Payload = payload;
-    }
-
-    // Retail: 0x00537c30
-    void LightGridRebuildImpl()
-    {
-        s_LightGridExtent = LIGHT_GRID_EXTENT;
-        LightGridResetPools(LIGHT_GRID_EXTENT / 2);
-
-        for (CEngineLight* light = EngineLightGameListHead(); light != nullptr;
-             light = EngineLightGameListNext(light))
-        {
-            if ((light->GetFlags() & LIGHT_FLAG_ENABLED) == 0)
-                continue;
-            LightGridPayload record;
-            record.Light = light;
-            record.Ix = (int)light->GetPosition().x;
-            record.Iz = (int)light->GetPosition().z;
-            record.Range = (int)light->GetD3d().Range;
-            LightGridInsert(&g_LightGridRoot, &record);
-        }
-    }
-} // namespace
-
-// Retail: 0x00537ba0
-bool LightGridStaticInit()
-{
-    s_LightGridExtent = LIGHT_GRID_INITIAL_EXTENT;
-    LightGridResetPools(LIGHT_GRID_INITIAL_EXTENT / 2);
-    return true;
-}
-
-void LightGridRebuild()
-{
-    LightGridRebuildImpl();
-}
-
-// Retail: 0x005382f0
-void LightGridReset()
-{
-    LightGridResetPools(s_LightGridExtent / 2);
 }

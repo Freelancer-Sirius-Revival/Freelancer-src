@@ -84,6 +84,8 @@ struct CGameLight : CEngineLight
     bool Enable() override;
     void Disable() override;
     virtual void Tick(float dt);
+    // Null without memory.
+    static void* operator new(size_t size) noexcept;
     static void operator delete(void* memory);
 
     static CGameLight* CreatePoint(Vector const* pos3, unsigned char const rgb[3], float range);
@@ -142,14 +144,6 @@ public:
     void AttachLocalXform(int engineIndex, Transform const* localXform);
 };
 
-inline void GameLightVirtualDisable(CGameLight* light)
-{
-    light->Disable();
-}
-
-CGameLight* GameLightConstruct(CGameLight* light);
-
-
 // Null when there is no such animation.
 Light::CAnimationArch* GameLightFindAnimByName(char const* name);
 
@@ -157,45 +151,5 @@ Light::CAnimationArch* GameLightFindAnimByName(char const* name);
 // Move and animate all lights that are on.
 void GameLightTickAll(float dt);
 
-// Memory for a CGameLight.
-void* GameLightHeapAlloc(size_t size);
-
+// Gives the unused memory of the lights back.
 void GameLightHeapShrink();
-
-// The light grid, a quadtree over X and Z with the lights that are on. A light is in every cell
-// that it reaches.
-struct LightGridPayload
-{
-    LightGridPayload* Next;
-    CEngineLight* Light;
-    int Ix;
-    int Iz;
-    int Range;
-};
-
-enum LightGridQuadrant
-{
-    LIGHT_GRID_PLUS_X_MINUS_Z = 0,
-    LIGHT_GRID_MINUS_X_MINUS_Z = 1,
-    LIGHT_GRID_PLUS_X_PLUS_Z = 2,
-    LIGHT_GRID_MINUS_X_PLUS_Z = 3,
-    LIGHT_GRID_QUADRANT_COUNT = 4
-};
-
-struct LightGridNode
-{
-    LightGridNode* Child[LIGHT_GRID_QUADRANT_COUNT];
-    LightGridPayload* Payload;
-    int CellX;
-    int CellZ;
-    int HalfSize;
-};
-
-extern LightGridNode g_LightGridRoot;
-
-bool LightGridStaticInit();
-
-// Call this after the lights have moved.
-void LightGridRebuild();
-// Remove all lights.
-void LightGridReset();

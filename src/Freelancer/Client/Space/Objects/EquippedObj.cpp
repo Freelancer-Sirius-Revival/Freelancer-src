@@ -16,7 +16,12 @@
 #include "Space/Effects/CliLauncher.h"
 #include "Interface/EventHandler.h"
 #include "Debris.h"
-#include "Space/Effects/ClientEquipFX.h"
+#include "Space/Effects/CliEngineEquipFX.h"
+#include "Space/Effects/CliLightEquipFX.h"
+#include "Space/Effects/CliShieldEquipFX.h"
+#include "Space/Effects/CliThrusterEquipFX.h"
+#include "Space/Effects/CliTractorEquipFX.h"
+#include "Space/Effects/CliTradeLaneEquipFX.h"
 #include "Space/Effects/Action_Explode.h"
 #include "Space/Effects/ClientFuse.h"
 #include "ClientObjDB.h"
@@ -227,10 +232,185 @@ void CClientEquippedObj::SpawnPartDebris(CObject* partObject, IDString const* de
           __FILE__, __LINE__, explosion->GetLogString());
 }
 
+
+// Retail: 0x00533080
+void CClientEquippedObj::ClearEquipFX()
+{
+    for (CClientEquip*& wrapper : EquipFX)
+    {
+        delete wrapper;
+        wrapper = nullptr;
+    }
+    EquipFX.clear();
+}
+
+// Retail: 0x00533160
+void CClientEquippedObj::CreateEquipFX(unsigned short equipID)
+{
+    CEqObj* eq = GetEqObject();
+    if (eq == nullptr)
+        return;
+    CEquip* equip = eq->GetEquipManager().FindByID(equipID);
+    if (equip == nullptr)
+        return;
+    unsigned const type = equip->GetType();
+    CClientEquip* wrapper = nullptr;
+
+    if (type == (unsigned)EQUIP_TYPE_LIGHT)
+        wrapper = new CCliLightEquipFX(equip, this);
+    else if (type == (unsigned)EQUIP_TYPE_GUN)
+        wrapper = new CCliGunFX(equip, this);
+    else if (type == (unsigned)EQUIP_TYPE_ATTACHED_FX)
+        wrapper = new CCliAttachedFXEquipFX(equip, this);
+    else if (type == (unsigned)EQUIP_TYPE_ENGINE)
+        wrapper = new CCliEngineEquipFX(equip, this);
+    else if (type == (unsigned)EQUIP_TYPE_SHIELD_GEN)
+        wrapper = new CCliShieldGenEquipFX(equip, this);
+    else if (type == (unsigned)EQUIP_TYPE_THRUSTER)
+        wrapper = new CCliThrusterEquipFX(equip, this);
+    else if (type == (unsigned)EQUIP_TYPE_TRACTOR)
+        wrapper = new CCliTractorEquipFX(equip, this);
+    else if (type == (unsigned)EQUIP_TYPE_MINE_DROPPER)
+        wrapper = new CCliMineDropperFX(equip, this);
+    else if (type == (unsigned)EQUIP_TYPE_CM_DROPPER)
+        wrapper = new CCliCmDropperFX(equip, this);
+    else if (type == (unsigned)EQUIP_TYPE_SHIELD)
+        wrapper = new CCliShieldEquipFX(equip, this);
+    else if (type == (unsigned)EQUIP_TYPE_CLOAK)
+        wrapper = new CCliCloakEquipFX(equip, this);
+    else if (type == (unsigned)EQUIP_TYPE_REPAIR_DROID)
+        wrapper = new CCliRepairDroidEquipFX(equip, this);
+    else if (type == (unsigned)EQUIP_TYPE_INTERNAL_FX)
+        wrapper = new CCliInternalFXEquipFX(equip, this);
+    else if (type == (unsigned)EQUIP_TYPE_TRADE_LANE)
+        wrapper = new CCliTradeLaneEquipFX(equip, this);
+    else
+    {
+        return;
+    }
+    EquipFX.push_back(wrapper);
+}
+
+// Helpers local to this file.
+namespace
+{
+    void EquippedObjResolveExplosion(CClientGameobj* host)
+    {
+        if (host == nullptr)
+            return;
+        CObject* obj = host->GetObject();
+        if (obj == nullptr)
+            return;
+        Archetype::CRootArchetype* arch = obj->GetArchetype();
+        if (arch == nullptr || arch->ExplosionArch.IsEmpty())
+            return;
+        Archetype::Explosion* expl = Archetype::GetExplosion(arch->ExplosionArch);
+        host->SetExplosionArch(expl);
+        ExplosionArchAddRef(expl);
+    }
+
+    void EquippedObjScanFuseIgnitions(CClientEquippedObj* host)
+    {
+        // Lights the fuses whose hit point limit is reached, and loads the archetypes of all fuses.
+        CObject* const obj = host->GetEqObject();
+        Archetype::CEqObjArchetype const* const eqArch =
+            static_cast<Archetype::CEqObjArchetype const*>(obj->GetArchetype());
+        for (Archetype::GroupFuse const& node : eqArch->Fuses)
+        {
+            if (static_cast<CSimple*>(obj)->GetHitPts() <= node.HitPointThreshold)
+            {
+                host->LightFuse(0, &node.Fuse, SUBOBJ_ID_ROOT, node.StartOffset, FUSE_KEEP_LIFETIME);
+            }
+            CClientFuse* proto = ClientFuseDB::Find(node.Fuse.ID);
+            if (proto != nullptr)
+                proto->Load();
+        }
+
+        CEqObj* eq = static_cast<CEqObj*>(obj);
+        ArchGrpTraverser trav;
+        while (ArchGroup* group = eq->GetArchGroups().Traverse(trav))
+        {
+            for (Archetype::GroupFuse const& node : group->FuseIgnitions())
+            {
+                if (group->GetHitPoints() <= node.HitPointThreshold)
+                {
+                    host->LightFuse(0, &node.Fuse, group->GetID(), node.StartOffset, FUSE_KEEP_LIFETIME);
+                }
+                CClientFuse* proto = ClientFuseDB::Find(node.Fuse.ID);
+                if (proto != nullptr)
+                    proto->Load();
+            }
+        }
+    }
+} // namespace
+
+// Retail: 0x00533e10
+void CClientEquippedObj::RebuildEquipFX()
+{
+    ClearEquipFX();
+    CEqObj* eq = GetEqObject();
+    EquipTraverser walk;
+    while (CEquip* equip = eq->GetEquipManager().Traverse(walk))
+    {
+        CreateEquipFX(equip->GetID());
+    }
+    EquippedObjScanFuseIgnitions(this);
+    EquippedObjResolveExplosion(this);
+}
+
+// Retail: 0x00533100
+CClientEquip* CClientEquippedObj::FindEquipFX(unsigned short equipID)
+{
+    CEqObj* const eq = GetEqObject();
+    if (eq == nullptr)
+        return nullptr;
+    CEquip const* const equip = eq->GetEquipManager().FindByID(equipID);
+    for (CClientEquip* const wrapper : EquipFX)
+    {
+        if (wrapper->GetEquip() == equip)
+            return wrapper;
+    }
+    return nullptr;
+}
+
 // Retail: 0x00533e10
 void CClientEquippedObj::PostCreateInit()
 {
     RebuildEquipFX();
+}
+
+// A fuse that burns already is lit again. Only a new copy gets random actions and overrideLifetime.
+// Retail: 0x00534240
+bool CClientEquippedObj::LightFuse(unsigned sourceID, IDString const* fuseNickname,
+                                   unsigned short subObjID, float atT, float overrideLifetime)
+{
+    IDString const& fuseID = *fuseNickname;
+
+    for (CClientFuse& fuse : Fuses)
+    {
+        if (fuse.Name().ID == fuseID.ID)
+        {
+            fuse.IgniteAt(sourceID, subObjID, atT);
+            return true;
+        }
+    }
+
+    CClientFuse* proto = ClientFuseDB::Find(fuseID.ID);
+    if (proto == nullptr)
+    {
+        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Fuse(%s) not found in FuseDB. Aborting.",
+              __FILE__, __LINE__,
+              fuseID.GetLogString());
+        return false;
+    }
+
+    CClientFuse& live = Fuses.emplace_back(*proto);
+    live.BindHost(this);
+    live.RandomizeActions();
+    if (overrideLifetime != FUSE_KEEP_LIFETIME)
+        live.OverrideLifetime(overrideLifetime);
+    live.IgniteAt(sourceID, subObjID, atT);
+    return true;
 }
 
 // Removes the effects that have ended, then burns the fuses.
@@ -369,7 +549,7 @@ void CClientEquippedObj::OnSurfaceCollisionHit(ClientCollisionRecord const* cont
         CClientEquip* const wrapper = FindEquipFX(subObj);
         if (wrapper != nullptr && wrapper->GetEquip()->GetType() == EQUIP_TYPE_SHIELD)
         {
-            CliShieldEquipFXCollisionHit(wrapper, contact, other, otherSubObjID);
+            static_cast<CCliShieldEquipFX*>(wrapper)->OnCollisionHit(contact, other, otherSubObjID);
             return;
         }
     }
@@ -387,7 +567,7 @@ void CClientEquippedObj::OnMunitionHit(ClientCollisionRecord const* contact, voi
         CClientEquip* const wrapper = FindEquipFX(subObj);
         if (wrapper != nullptr && wrapper->GetEquip()->GetType() == EQUIP_TYPE_SHIELD)
         {
-            CliShieldEquipFXMunitionHit(wrapper, contact, munition);
+            static_cast<CCliShieldEquipFX*>(wrapper)->OnMunitionHit(contact, munition);
             return;
         }
     }

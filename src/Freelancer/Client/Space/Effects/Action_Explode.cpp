@@ -18,7 +18,7 @@
 #include "ParticleEffect.h"
 #include "Space/PlayerBehavior.h"
 #include "Space/Environment/StarSys.h"
-#include "Common/Graphics/VisEffectArch.h"
+#include "Common/Graphics/EffectArch.h"
 #include "X86Math/X86Math.h"
 
 #include <cmath>

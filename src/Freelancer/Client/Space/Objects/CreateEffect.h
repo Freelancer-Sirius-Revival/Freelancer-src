@@ -4,7 +4,7 @@
 
 #pragma once
 
-#include "Common/Graphics/VisEffectArch.h"
+#include "Common/Graphics/EffectArch.h"
 
 class CClientGameobj;
 class Transform;

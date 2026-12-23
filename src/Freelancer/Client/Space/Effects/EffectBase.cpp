@@ -13,7 +13,7 @@
 #include "EffectVertexBatch.h"
 #include "Common/Graphics/FLFXMesh.h"
 #include "Space/Cameras/SpaceCamera.h"
-#include "Common/Graphics/VisEffectArch.h"
+#include "Common/Graphics/EffectArch.h"
 #include "Common/Graphics/ShapeDB.h"
 
 #include "DALib/DALib.h"
@@ -225,6 +225,27 @@ void CEffectBase::Kill()
     }
 
     EffectFlags = (unsigned char)(EffectFlags | EFFECT_FLAG_DEACTIVATED);
+}
+
+bool CEffectBase::IsBehindCamera(ICamera* camera, Vector const& viewPos, float radius)
+{
+    return !(camera->GetZNear() < -viewPos.z + radius);
+}
+
+bool CEffectBase::IsTooFar(Vector const& viewPos, float radius, float perf) const
+{
+    EffectTypeInfo const* const typeInfo = EffectTypeInfoByIndex((int)EffectTypeID);
+    float const pbubbleNear = typeInfo->PbubbleNear * g_EffectDistanceScale;
+    float const pbubbleFar = typeInfo->PbubbleFar * g_EffectDistanceScale;
+    float const limit = (pbubbleFar - pbubbleNear) * (1.0f - perf) + pbubbleNear;
+    return !(limit > -viewPos.z - radius);
+}
+
+bool CEffectBase::IsBesideView(CSpaceCamera* cam, Vector const& viewPos, float radius)
+{
+    float const distX = fabsf(viewPos.x) * cam->PlaneX.x + viewPos.z * cam->PlaneX.z;
+    float const distY = fabsf(viewPos.y) * cam->PlaneY.y + viewPos.z * cam->PlaneY.z;
+    return !(distX <= radius) || !(distY <= radius);
 }
 
 // Retail: 0x004f7ef0

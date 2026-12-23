@@ -1,0 +1,32 @@
+// The effect of a tractor beam equipment. CliTractorBeam.h has the beam.
+//
+// Retail: freelancer.exe (the source file name is not known).
+
+#pragma once
+
+#include "ClientEquipFX.h"
+#include "EffectBase.h"
+
+namespace Archetype
+{
+    struct ISound;
+}
+
+// The tractor beam.
+struct CCliTractorEquipFX : CClientEquip
+{
+    CCliTractorEquipFX(CEquip* equip, CClientGameobj* host);
+    ~CCliTractorEquipFX() override;
+    void Notify(Event code, void* param) override;
+    // Adds a new beam to the effects of the host.
+    bool StartBeam();
+    void DropLoot(unsigned lootID, int units);
+
+private:
+    EffectCompanion m_BeamCompanion = {}; // the beam
+    // operating_effect while the tractor works
+    EffectCompanion m_OperatingCompanion = {};
+    EffectArch* m_OperatingEffect; // holds a reference
+    // tractor_complete_snd, holds a reference
+    Archetype::ISound* m_CompleteSound;
+};

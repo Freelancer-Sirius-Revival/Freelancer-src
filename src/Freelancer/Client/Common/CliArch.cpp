@@ -17,7 +17,7 @@
 #include "EngBase/EngBase.h"
 #include "RendComp/RendComp.h"
 #include "Shading/Shading.h"
-#include "Common/Graphics/VisEffectArch.h"
+#include "Common/Graphics/EffectArch.h"
 
 #include <cstddef>
 #include <cmath>

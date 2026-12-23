@@ -5,7 +5,7 @@
 
 #include "BeamEffect.h"
 #include "EffectBase.h"
-#include "Common/Graphics/VisEffectArch.h"
+#include "Common/Graphics/EffectArch.h"
 #include "X86Math/X86Math.h"
 
 #include "Alchemy/Alchemy.h"
@@ -139,7 +139,6 @@ struct CCliEffectFactory
 {
     virtual CEffectBase* CreateParticle() const = 0;
     virtual ISoundSource* CreateSound() const = 0;
-    virtual CGameLight* CreateLight() const = 0;
 
     // Like CliCreateEffectOneShot.
     bool CreateEffectOneShotOn(EffectArch* effectArch, CClientGameobj* listOwner, int engineIndex,
@@ -166,28 +165,24 @@ struct CStandardCliEffectFactory : CCliEffectFactory
 {
     CEffectBase* CreateParticle() const override;
     ISoundSource* CreateSound() const override;
-    CGameLight* CreateLight() const override;
 };
 
 struct CJumpCliEffectFactory : CCliEffectFactory
 {
     CEffectBase* CreateParticle() const override;
     ISoundSource* CreateSound() const override;
-    CGameLight* CreateLight() const override;
 };
 
 struct CCameraCliEffectFactory : CCliEffectFactory
 {
     CEffectBase* CreateParticle() const override;
     ISoundSource* CreateSound() const override;
-    CGameLight* CreateLight() const override;
 };
 
 struct CTunnelCliEffectFactory : CCliEffectFactory
 {
     CEffectBase* CreateParticle() const override;
     ISoundSource* CreateSound() const override;
-    CGameLight* CreateLight() const override;
 };
 
 extern CStandardCliEffectFactory const CLI_EFFECT_FACTORY_STANDARD;

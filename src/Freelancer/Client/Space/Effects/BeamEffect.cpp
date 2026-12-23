@@ -13,6 +13,7 @@
 #include "Space/HUD/HUDTarget.h"
 #include "Core/PerfOptions.h"
 #include "Common/Graphics/ShapeDB.h"
+#include "Common/Graphics/EffectArch.h"
 #include "Common/Graphics/VisEffectArch.h"
 
 #include "DALib/DALib.h"
@@ -62,7 +63,7 @@ namespace
     // The part of the texture for the head.
     void GetHeadTextureSpan(BeamEffectArch const* arch, float& outV0, float& outV1)
     {
-        if (arch->UVModeV == BeamEffectArch::HEAD_TEXTURE_BALL)
+        if (arch->HeadTextureKind == BeamEffectArch::HEAD_TEXTURE_BALL)
         {
             outV0 = 0.0f;
             outV1 = HALF;
@@ -77,7 +78,7 @@ namespace
     // The part of the texture for the trail.
     void GetTrailTextureSpan(BeamEffectArch const* arch, float& outV0, float& outV1)
     {
-        if (arch->UVModeU == BeamEffectArch::TRAIL_TEXTURE_THIN)
+        if (arch->TrailTextureKind == BeamEffectArch::TRAIL_TEXTURE_THIN)
         {
             outV0 = 0.0f;
             outV1 = UV_U_ALT1;
@@ -108,7 +109,9 @@ void EffectVertexBatch::SetColorScaled(float scale, float r, float g, float b)
 CBeamEffect::CBeamEffect(unsigned typeID) : CEffectBase(typeID)
 {
     m_Arch = nullptr;
-    m_BeamFlags = 0;
+    m_Visible = false;
+    m_Hit = false;
+    m_UseLookDir = false;
     m_CullRadius = BEAM_CULL_RADIUS;
     m_Age = BEAM_AGE_NOT_STARTED;
     m_FadeTimeLeft = BEAM_NO_FADE;
@@ -172,7 +175,7 @@ float CBeamEffect::GetWorldPos(Vector* out)
 // Retail: 0x004f97a0
 void CBeamEffect::Kill()
 {
-    if ((m_BeamFlags & BEAM_FLAG_HIT) != 0)
+    if (m_Hit)
     {
         LinkToTypeList();
         FreezeToWorld();
@@ -193,14 +196,14 @@ void CBeamEffect::Kill()
 bool CBeamEffect::UpdateVisibility(float dt, CSpaceCamera* cam)
 {
     if (g_BeamEffectTexture == nullptr)
-        return (m_BeamFlags & BEAM_FLAG_VISIBLE) != 0;
+        return m_Visible;
 
     // The detail of the effects is too low for the priority of beams.
     float const perf = GetPerfGenericEffectPerf();
     if (!(Priority >= perf))
     {
         CEffectBase::Kill();
-        return (m_BeamFlags & BEAM_FLAG_VISIBLE) != 0;
+        return m_Visible;
     }
 
     Vector worldPos;
@@ -211,33 +214,12 @@ bool CBeamEffect::UpdateVisibility(float dt, CSpaceCamera* cam)
         camIface->GetViewTransform();
     Vector const viewPos = TransformPoint(*viewXform, worldPos);
 
-    // Behind the camera.
-    float const negZ = -viewPos.z;
-    float const farEdge = negZ + radius;
-    if (!(camIface->GetZNear() < farEdge))
-        return (m_BeamFlags & BEAM_FLAG_VISIBLE) != 0;
-
     // With a lower detail beams are visible less far.
-    EffectTypeInfo const* const typeInfo =
-        EffectTypeInfoByIndex((int)EffectTypeID);
-    float const nearDistance = negZ - radius;
-    float const pbubbleNear = typeInfo->PbubbleNear * g_EffectDistanceScale;
-    float const pbubbleFar = typeInfo->PbubbleFar * g_EffectDistanceScale;
-    float const threshold = (pbubbleFar - pbubbleNear) * (1.0f - perf) + pbubbleNear;
-    if (!(threshold > nearDistance))
-        return (m_BeamFlags & BEAM_FLAG_VISIBLE) != 0;
+    if (IsBehindCamera(camIface, viewPos, radius) || IsTooFar(viewPos, radius, perf))
+        return m_Visible;
 
-    // Outside the view to the side.
-    float const distX = fabsf(viewPos.x) * cam->PlaneX.x + viewPos.z * cam->PlaneX.z;
-    float const distY = fabsf(viewPos.y) * cam->PlaneY.y + viewPos.z * cam->PlaneY.z;
-    if (!(distX <= radius) || !(distY <= radius))
-    {
-        m_BeamFlags = (unsigned char)(m_BeamFlags & ~BEAM_FLAG_VISIBLE);
-        return (m_BeamFlags & BEAM_FLAG_VISIBLE) != 0;
-    }
-
-    m_BeamFlags = (unsigned char)(m_BeamFlags | BEAM_FLAG_VISIBLE);
-    return (m_BeamFlags & BEAM_FLAG_VISIBLE) != 0;
+    m_Visible = !IsBesideView(cam, viewPos, radius);
+    return m_Visible;
 }
 
 // Before BuildGeometry, so that a beam that has ended is not drawn.
@@ -271,7 +253,7 @@ bool CBeamEffect::TickDraw(float dt, CSpaceCamera* cam)
 // Retail: 0x004fa0a0
 bool CBeamEffect::BuildGeometry(CSpaceCamera* cam)
 {
-    m_BeamFlags = (unsigned char)(m_BeamFlags & ~BEAM_FLAG_VISIBLE);
+    m_Visible = false;
     if (!BeamGeometryOptionEnabled())
         return false;
 
@@ -296,7 +278,7 @@ bool CBeamEffect::BuildGeometry(CSpaceCamera* cam)
 
     BeamEffectArch* const arch = this->m_Arch;
 
-    if ((m_BeamFlags & BEAM_FLAG_HIT) != 0)
+    if (m_Hit)
     {
         BuildSingleSegment(useXform, 0.0f, intensity);
         return true;
@@ -321,20 +303,20 @@ void CBeamEffect::BuildSingleSegment(Transform const* worldXform, float t, float
     BeamEffectArch* const arch = this->m_Arch;
     EffectVertexBatch* const batch = &g_EffectVertexBatch;
 
-    float nearR = arch->RadiusNear;
-    if (t == 0.0f && (m_BeamFlags & BEAM_FLAG_USE_LOOK_DIR) != 0)
+    float nearR = arch->CoreWidth;
+    if (t == 0.0f && m_UseLookDir)
     {
         if (!IsFirstPersonCameraCurrent())
-            nearR = arch->RadiusNearAlt;
+            nearR = arch->FlashSize;
     }
 
-    float tipR = arch->RadiusTip;
+    float tipR = arch->HeadWidth;
     if (tipR < nearR)
         tipR = nearR;
 
     // How far the beam reaches behind and in front of the origin.
-    float const behind = (arch->Radius0 - nearR) * t + nearR;
-    float const inFront = (arch->Radius1 - nearR) * t + nearR;
+    float const behind = (arch->TipLength - nearR) * t + nearR;
+    float const inFront = (arch->TailLength - nearR) * t + nearR;
 
     // The beam lies along z.
     auto const append = [&](float x, float y, float z)
@@ -351,16 +333,16 @@ void CBeamEffect::BuildSingleSegment(Transform const* worldXform, float t, float
     float uvU1;
     GetTrailTextureSpan(arch, uvU0, uvU1);
 
-    float const scale0 = intensity * arch->IntensityScale0;
-    float const scale1 = intensity * arch->IntensityScale1;
+    float const scale0 = intensity * arch->HeadBrightness;
+    float const scale1 = intensity * arch->TrailBrightness;
 
     // The head: a cross of four points around the origin.
-    batch->SetColorScaled(scale0, arch->ColorOuter.r, arch->ColorOuter.g, arch->ColorOuter.b);
+    batch->SetColorScaled(scale0, arch->CoreColor.r, arch->CoreColor.g, arch->CoreColor.b);
     batch->SetU(UV_CORE);
     batch->SetV(uvVMid);
     unsigned short const i0 = append(0.0f, 0.0f, 0.0f);
 
-    batch->SetColorScaled(scale0, arch->ColorTip.r, arch->ColorTip.g, arch->ColorTip.b);
+    batch->SetColorScaled(scale0, arch->OuterColor.r, arch->OuterColor.g, arch->OuterColor.b);
     batch->SetU(HALF);
     batch->SetV(uvV0);
     unsigned short const i1 = append(tipR, 0.0f, 0.0f);
@@ -376,22 +358,22 @@ void CBeamEffect::BuildSingleSegment(Transform const* worldXform, float t, float
     unsigned short const i4 = append(0.0f, -tipR, 0.0f);
 
     // The trail: from the ends of the beam to a cross around the origin.
-    batch->SetColorScaled(scale1, arch->ColorOuter.r, arch->ColorOuter.g, arch->ColorOuter.b);
+    batch->SetColorScaled(scale1, arch->CoreColor.r, arch->CoreColor.g, arch->CoreColor.b);
     batch->SetU(0.0f);
     batch->SetV(uvU0);
     unsigned short const a0 = append(0.0f, 0.0f, 0.0f);
 
-    batch->SetColorScaled(scale1, arch->ColorCore.r, arch->ColorCore.g, arch->ColorCore.b);
+    batch->SetColorScaled(scale1, arch->TipColor.r, arch->TipColor.g, arch->TipColor.b);
     batch->SetU(UV_MID);
     batch->SetV(uvU1);
     unsigned short const a1 = append(0.0f, 0.0f, -behind);
 
-    batch->SetColorScaled(scale1, arch->ColorMid.r, arch->ColorMid.g, arch->ColorMid.b);
+    batch->SetColorScaled(scale1, arch->TailColor.r, arch->TailColor.g, arch->TailColor.b);
     batch->SetU(UV_MID);
     batch->SetV(uvU1);
     unsigned short const a2 = append(0.0f, 0.0f, inFront);
 
-    batch->SetColorScaled(scale1, arch->ColorTip.r, arch->ColorTip.g, arch->ColorTip.b);
+    batch->SetColorScaled(scale1, arch->OuterColor.r, arch->OuterColor.g, arch->OuterColor.b);
     batch->SetU(UV_MID);
     batch->SetV(uvU0);
     unsigned short const a3 = append(nearR, 0.0f, 0.0f);
@@ -422,18 +404,18 @@ void CBeamEffect::BuildMultiSegment(Transform const* worldXform, float t, float 
     EffectVertexBatch* const batch = &g_EffectVertexBatch;
 
     // In the first frame flash_size is the width. The head is at least as wide as the core.
-    float nearR = arch->RadiusNear;
+    float nearR = arch->CoreWidth;
     if (t == 0.0f)
-        nearR = arch->RadiusNearAlt;
-    float tipR = arch->RadiusTip;
+        nearR = arch->FlashSize;
+    float tipR = arch->HeadWidth;
     if (tipR < nearR)
         tipR = nearR;
 
     // How far the tube reaches behind the origin, how far beyond the middle, and the place of the
     // middle.
-    float const behind = std::max<float>(arch->Radius0 - nearR, 0.0f) * t + nearR;
-    float const inFront = std::max<float>(arch->Radius1 - nearR, 0.0f) * t + nearR;
-    float const mid = std::max<float>(arch->RadiusMid, 0.0f) * t;
+    float const behind = std::max<float>(arch->TipLength - nearR, 0.0f) * t + nearR;
+    float const inFront = std::max<float>(arch->TailLength - nearR, 0.0f) * t + nearR;
+    float const mid = std::max<float>(arch->CoreLength, 0.0f) * t;
 
     auto const append = [&](float x, float y, float z)
     {
@@ -449,16 +431,16 @@ void CBeamEffect::BuildMultiSegment(Transform const* worldXform, float t, float 
     float uvU1;
     GetTrailTextureSpan(arch, uvU0, uvU1);
 
-    float const scale0 = intensity * arch->IntensityScale0;
-    float const scale1 = intensity * arch->IntensityScale1;
+    float const scale0 = intensity * arch->HeadBrightness;
+    float const scale1 = intensity * arch->TrailBrightness;
 
     // The head.
-    batch->SetColorScaled(scale0, arch->ColorOuter.r, arch->ColorOuter.g, arch->ColorOuter.b);
+    batch->SetColorScaled(scale0, arch->CoreColor.r, arch->CoreColor.g, arch->CoreColor.b);
     batch->SetU(UV_CORE);
     batch->SetV(uvVMid);
     unsigned short const i0 = append(0.0f, 0.0f, 0.0f);
 
-    batch->SetColorScaled(scale0, arch->ColorTip.r, arch->ColorTip.g, arch->ColorTip.b);
+    batch->SetColorScaled(scale0, arch->OuterColor.r, arch->OuterColor.g, arch->OuterColor.b);
     batch->SetU(HALF);
     batch->SetV(uvV0);
     unsigned short const i1 = append(tipR, 0.0f, 0.0f);
@@ -473,18 +455,18 @@ void CBeamEffect::BuildMultiSegment(Transform const* worldXform, float t, float 
     unsigned short const i4 = append(0.0f, -tipR, 0.0f);
 
     // The end behind the origin.
-    batch->SetColorScaled(scale1, arch->ColorOuter.r, arch->ColorOuter.g, arch->ColorOuter.b);
+    batch->SetColorScaled(scale1, arch->CoreColor.r, arch->CoreColor.g, arch->CoreColor.b);
     batch->SetU(0.0f);
     batch->SetV(uvU1);
     unsigned short const a0 = append(0.0f, 0.0f, 0.0f);
 
-    batch->SetColorScaled(scale1, arch->ColorCore.r, arch->ColorCore.g, arch->ColorCore.b);
+    batch->SetColorScaled(scale1, arch->TipColor.r, arch->TipColor.g, arch->TipColor.b);
     batch->SetU(UV_MID);
     batch->SetV(uvU0);
     unsigned short const a1 = append(0.0f, 0.0f, -behind);
 
     // The ring around the origin.
-    batch->SetColorScaled(scale1, arch->ColorTip.r, arch->ColorTip.g, arch->ColorTip.b);
+    batch->SetColorScaled(scale1, arch->OuterColor.r, arch->OuterColor.g, arch->OuterColor.b);
     batch->SetU(UV_MID);
     batch->SetV(uvU1);
     unsigned short const a2 = append(nearR, 0.0f, 0.0f);
@@ -493,20 +475,20 @@ void CBeamEffect::BuildMultiSegment(Transform const* worldXform, float t, float 
     unsigned short const b2 = append(0.0f, -nearR, 0.0f);
 
     // The middle of the ring at the front.
-    batch->SetColorScaled(scale1, arch->ColorBand1.r, arch->ColorBand1.g, arch->ColorBand1.b);
+    batch->SetColorScaled(scale1, arch->SecCoreColor.r, arch->SecCoreColor.g, arch->SecCoreColor.b);
     batch->SetU(0.0f);
     batch->SetV(uvU0);
     unsigned short const b3 = append(0.0f, 0.0f, mid);
 
     // The front end.
-    batch->SetColorScaled(scale1, arch->ColorMid.r, arch->ColorMid.g, arch->ColorMid.b);
+    batch->SetColorScaled(scale1, arch->TailColor.r, arch->TailColor.g, arch->TailColor.b);
     batch->SetU(UV_MID);
     batch->SetV(uvU1);
     unsigned short const b4 = append(0.0f, 0.0f, mid + inFront);
 
     // The ring at the front.
-    batch->SetColor(scale1 * arch->ColorBand2.r, scale1 * arch->ColorBand2.g,
-                    scale1 * arch->ColorBand2.b);
+    batch->SetColor(scale1 * arch->SecOuterColor.r, scale1 * arch->SecOuterColor.g,
+                    scale1 * arch->SecOuterColor.b);
     batch->SetV(uvU0);
     batch->SetU(UV_MID);
     unsigned short const c0 = append(nearR, 0.0f, mid);
@@ -543,17 +525,14 @@ void CBeamEffect::SetProgressFromSpeed(float speed)
     if (arch != nullptr)
     {
         m_ExtendTime =
-            (arch->RadiusMid + arch->Radius1 + PROGRESS_LENGTH_PAD) / speed;
+            (arch->CoreLength + arch->TailLength + PROGRESS_LENGTH_PAD) / speed;
         return;
     }
     m_ExtendTime = PROGRESS_FALLBACK / speed;
 }
 
 // Retail: 0x004fc8f0
-void CBeamEffect::SetHitFlags(bool hit, bool hitPlayer)
+void CBeamEffect::SetHit()
 {
-    unsigned char flags = m_BeamFlags;
-    flags = (unsigned char)(((((hit ? 1u : 0u) << 1) ^ flags) & BEAM_FLAG_HIT) ^ flags);
-    flags = (unsigned char)(((((hitPlayer ? 1u : 0u) << 2) ^ flags) & BEAM_FLAG_HIT_PLAYER) ^ flags);
-    m_BeamFlags = flags;
+    m_Hit = true;
 }

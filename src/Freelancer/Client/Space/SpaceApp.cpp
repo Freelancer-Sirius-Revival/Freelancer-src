@@ -26,6 +26,7 @@
 #include "CockpitLoad.h"
 #include "Space/Effects/EffectTypeBucket.h"
 #include "Common/Graphics/GameLight.h"
+#include "Common/Graphics/LightGrid.h"
 #include "Common/Graphics/FadeToBlack.h"
 #include "Core/GameOptions.h"
 #include "Interface/EventHandler.h"

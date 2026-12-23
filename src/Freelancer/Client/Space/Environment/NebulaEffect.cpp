@@ -259,7 +259,7 @@ void CNebulaEffect::AmbientTick(Vector const* camPos3)
         dir = Normalize(dir);
         light->SetDirection(&dir);
         if ((light->GetFlags() & LIGHT_FLAG_ENABLED) != 0)
-            GameLightVirtualDisable(gLight);
+            light->Disable();
         return;
     }
 
@@ -564,10 +564,7 @@ void CNebulaEffect::CreateDynamicLight()
     if (!(period > 0.0f))
         return;
 
-    void* mem = GameLightHeapAlloc(sizeof(CGameLight));
-    CGameLight* light = nullptr;
-    if (mem != nullptr)
-        light = GameLightConstruct(static_cast<CGameLight*>(mem));
+    CGameLight* const light = new CGameLight;
     m_DynamicLight = light;
     light->SetType(LIGHT_DIRECTIONAL, false);
     Vector zero = {0.0f, 0.0f, 0.0f};
@@ -586,7 +583,7 @@ void CNebulaEffect::CreateDynamicLight()
     }
     else if ((light->GetFlags() & LIGHT_FLAG_ENABLED) != 0)
     {
-        GameLightVirtualDisable(light);
+        light->Disable();
     }
 }
 
@@ -1368,7 +1365,7 @@ void CNebulaEffect::Update(CSpaceCamera* camera, float dt)
         m_FogEnd = m_FogStart + m_FogDistance;
         CGameLight* const light = m_DynamicLight;
         if (light != nullptr && (light->GetFlags() & LIGHT_FLAG_ENABLED) != 0)
-            GameLightVirtualDisable(light);
+            light->Disable();
     }
 
     if (depth < CLOUDS_UPDATE_OUTSIDE_RANGE)
@@ -1685,7 +1682,7 @@ void CNebulaEffect::Shutdown()
     if (ambient != nullptr)
     {
         if ((ambient->GetFlags() & LIGHT_FLAG_ENABLED) != 0)
-            GameLightVirtualDisable(ambient);
+            ambient->Disable();
         m_DynamicLight->Release();
     }
 

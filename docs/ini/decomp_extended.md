@@ -414,7 +414,7 @@ Declared in [NNDealer.cpp](../../src/Freelancer/Client/NeuroNet/Economy/NNDealer
 
 ## `[EquipmentLights]`
 
-Declared in [ClientEquipFX.cpp](../../src/Freelancer/Client/Space/Effects/ClientEquipFX.cpp).
+Declared in [CliLightEquipFX.cpp](../../src/Freelancer/Client/Space/Effects/CliLightEquipFX.cpp).
 
 | Key | Type | Default | Unit | Range | Read by | Description |
 |---|---|---|---|---|---|---|

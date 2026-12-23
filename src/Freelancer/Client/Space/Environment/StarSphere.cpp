@@ -57,7 +57,6 @@ namespace
     // Up to this level only the rim has samples, above it also the interior ring.
     constexpr int CORONA_RIM_ONLY_MAX_LOD = 2;
     constexpr int CORONA_INTERIOR_LOD = CORONA_RIM_ONLY_MAX_LOD + 1;
-    constexpr int CORONA_LAST_INTERIOR_SLOT = CORONA_SAMPLES_PER_RING - 1;
     // In pixels, at least.
     constexpr float CORONA_MIN_SCREEN_MARGIN = 50.0f;
     // How much the centre counts for the visible share of the corona, without and with the interior
@@ -285,16 +284,16 @@ namespace
     // Retail: 0x00512460
     void SunCoronaSlot::ApproachAlpha(float occlusion, float stepUp, float stepDown, float alphaScale)
     {
-        Touched = true;
         float target = (1.0f - occlusion) * alphaScale;
         Alpha = std::clamp(ApproachFloat(Alpha, target, stepUp, stepDown), 0.0f, 1.0f);
     }
 
     void SunEffectBody::FadeSlotsToZero(float stepUp, float stepDown)
     {
-        for (SunCoronaSlot& slot : m_Slots)
+        m_Centre.ApproachAlpha(1.0f, stepUp, stepDown, 1.0f);
+        for (SunCoronaSlot& slot : m_Rim)
             slot.ApproachAlpha(1.0f, stepUp, stepDown, 1.0f);
-        for (SunCoronaSlot& slot : m_InteriorSlots)
+        for (SunCoronaSlot& slot : m_Interior)
             slot.ApproachAlpha(1.0f, stepUp, stepDown, 1.0f);
     }
 
@@ -303,17 +302,17 @@ namespace
     float SunEffectBody::ComputeCoronaFactor()
     {
         int const lod = m_LOD;
-        float const center = m_Slots[0].Alpha;
+        float const center = m_Centre.Alpha;
         if (lod == 0)
             return center;
         float sum = 0.0f;
-        for (int i = 1; i < CORONA_SLOT_COUNT; ++i)
-            sum += m_Slots[i].Alpha;
+        for (SunCoronaSlot const& slot : m_Rim)
+            sum += slot.Alpha;
         if (lod < CORONA_INTERIOR_LOD)
             return center * CORONA_CENTRE_WEIGHT +
                    sum * (1.0f / CORONA_SAMPLES_PER_RING) * CORONA_RIM_WEIGHT;
-        for (int i = 0; i < CORONA_SAMPLES_PER_RING; ++i)
-            sum += m_InteriorSlots[i].Alpha;
+        for (SunCoronaSlot const& slot : m_Interior)
+            sum += slot.Alpha;
         return center * CORONA_CENTRE_WEIGHT_INTERIOR +
                sum * (1.0f / (2 * CORONA_SAMPLES_PER_RING)) * CORONA_RINGS_WEIGHT_INTERIOR;
     }
@@ -344,29 +343,12 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
     // [Sun] hidden_by_asteroid_field
     if (!s_SunHiddenByAsteroidField)
         return 0.0f;
-    struct AsteroidHitCtx
+    for (CliAsteroid* const field : GetAsteroidFields())
     {
-        float const* From;
-        float const* To;
-        bool Hit;
-    };
-    AsteroidHitCtx ctx = {&camPos.x, &sunPos.x, false};
-    CliAsteroidForEach(
-        [](CliAsteroid* field, void* raw) {
-            AsteroidHitCtx* hitCtx = static_cast<AsteroidHitCtx*>(raw);
-            if (hitCtx->Hit)
-                return;
-            Vector start{};
-            start = {hitCtx->From[0], hitCtx->From[1], hitCtx->From[2]};
-            Vector end{};
-            end = {hitCtx->To[0], hitCtx->To[1], hitCtx->To[2]};
-            Vector hit{};
-            if (field->Zone->Intersect(start, end, hit))
-                hitCtx->Hit = true;
-        },
-        &ctx);
-    if (ctx.Hit)
-        return 1.0f;
+        Vector hit{};
+        if (field->Zone->Intersect(camPos, sunPos, hit))
+            return 1.0f;
+    }
     return 0.0f;
 }
 
@@ -470,68 +452,45 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
         m_LOD = std::min<int>(std::max<int>(lod - m_LODReduction, 0), m_MaxLOD);
     }
 
-    // Samples without a ray take values between their neighbours.
+namespace
+{
+    // Samples without a ray take values between their neighbours. Every pass halves the distance
+    // between known samples.
+    void FillSkippedSamplesOfRing(SunCoronaSlot (&ring)[CORONA_SAMPLES_PER_RING], int stride)
+    {
+        for (; stride > 1; stride /= 2)
+        {
+            for (int i = 0; i < CORONA_SAMPLES_PER_RING; i += stride)
+            {
+                int const neighbour = (i + stride) % CORONA_SAMPLES_PER_RING;
+                ring[i + stride / 2].Alpha = CoronaBlendPair(ring[i].Alpha, ring[neighbour].Alpha);
+            }
+        }
+    }
+} // namespace
+
     void SunEffectBody::FillSkippedSamples(int rimStride, int interiorStride)
     {
         // At level 0 only the centre has a ray.
-        int const lodPost = m_LOD;
-        if (lodPost == 0)
+        if (m_LOD == 0)
         {
-            float const mainValue = m_Slots[0].Alpha;
-            for (int i = 1; i < CORONA_SLOT_COUNT; ++i)
-                m_Slots[i].Alpha = mainValue;
+            for (SunCoronaSlot& slot : m_Rim)
+                slot.Alpha = m_Centre.Alpha;
             return;
         }
-        if (lodPost < 0 || lodPost > 4)
+        if (m_LOD < 0 || m_LOD > 4)
             return;
 
-        // Every pass halves the distance between known samples.
-        if (rimStride > 1)
-        {
-            int stride = rimStride;
-            do
-            {
-                int const half = stride / 2;
-                for (int i = 1; i < CORONA_SLOT_COUNT;)
-                {
-                    int const next = i + stride;
-                    int const neighbourSlot =
-                        next > CORONA_SAMPLES_PER_RING ? next - CORONA_SAMPLES_PER_RING : next;
-                    float const neighbour = m_Slots[neighbourSlot].Alpha;
-                    m_Slots[i + half].Alpha = CoronaBlendPair(m_Slots[i].Alpha, neighbour);
-                    i = next;
-                }
-                stride = half;
-            } while (stride > 1);
-        }
+        FillSkippedSamplesOfRing(m_Rim, rimStride);
 
         if (m_LOD == 2)
         {
-            for (int j = 0; j < CORONA_SAMPLES_PER_RING; j += 2)
-                m_InteriorSlots[j].Alpha = (m_Slots[j + 1].Alpha + m_Slots[0].Alpha) * 0.5f;
+            for (int i = 0; i < CORONA_SAMPLES_PER_RING; i += 2)
+                m_Interior[i].Alpha = (m_Rim[i].Alpha + m_Centre.Alpha) * 0.5f;
         }
 
-        // The interior ring is filled in the same way.
-        if (m_LOD <= CORONA_RIM_ONLY_MAX_LOD)
-            return;
-        if (interiorStride <= 1)
-            return;
-        int stride = interiorStride;
-        do
-        {
-            int const half = stride / 2;
-            for (int i = 0; i < CORONA_SAMPLES_PER_RING;)
-            {
-                int const next = i + stride;
-                int const neighbourSlot =
-                    next > CORONA_LAST_INTERIOR_SLOT ? next - CORONA_SAMPLES_PER_RING : next;
-                float const neighbour = m_InteriorSlots[neighbourSlot].Alpha;
-                m_InteriorSlots[i + half].Alpha =
-                    CoronaBlendPair(m_InteriorSlots[i].Alpha, neighbour);
-                i = next;
-            }
-            stride = half;
-        } while (stride > 1);
+        if (m_LOD > CORONA_RIM_ONLY_MAX_LOD)
+            FillSkippedSamplesOfRing(m_Interior, interiorStride);
     }
 
     // One ray for every sample that the level of detail uses.
@@ -547,13 +506,6 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
         float const screenX = sphere->GetScreenX();
         float const screenY = sphere->GetScreenY();
         float const pixelScale = sphere->GetPixelScale();
-
-        for (int i = 0; i < CORONA_SAMPLES_PER_RING; ++i)
-        {
-            m_Slots[i].Touched = false;
-            m_InteriorSlots[i].Touched = false;
-        }
-        m_Slots[CORONA_SAMPLES_PER_RING].Touched = false;
 
         ChooseLOD(pixelScale);
 
@@ -571,27 +523,27 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
                                 SunSampleRayBlocked(sphere, cam, camPos, dist, sx, sy);
             slot.ApproachAlpha(hidden ? 1.0f : 0.0f, stepUp, stepDown, visibleAlpha);
         };
-        sampleSlot(m_Slots[0], pixelScale, 1.0f);
+        sampleSlot(m_Centre, pixelScale, 1.0f);
 
         int rimStride = 0;
         int interiorStride = 0;
         GetCoronaStrides(m_LOD, rimStride, interiorStride);
 
         // A hidden sample nearer to the centre halves the visibility of its outer neighbour.
-        float const centreFactor = (m_Slots[0].Alpha + 1.0f) * 0.5f;
+        float const centreFactor = (m_Centre.Alpha + 1.0f) * 0.5f;
         if (m_LOD >= CORONA_INTERIOR_LOD)
         {
             for (int i = 0; i < CORONA_SAMPLES_PER_RING; i += interiorStride)
-                sampleSlot(m_InteriorSlots[i], pixelScale * m_InteriorRayTween, centreFactor);
+                sampleSlot(m_Interior[i], pixelScale * m_InteriorRayTween, centreFactor);
         }
         if (m_LOD > 0)
         {
-            for (int i = 1; i < CORONA_SLOT_COUNT; i += rimStride)
+            for (int i = 0; i < CORONA_SAMPLES_PER_RING; i += rimStride)
             {
                 float const factor = m_LOD >= CORONA_INTERIOR_LOD
-                                         ? (m_InteriorSlots[i - 1].Alpha + 1.0f) * 0.5f
+                                         ? (m_Interior[i].Alpha + 1.0f) * 0.5f
                                          : centreFactor;
-                sampleSlot(m_Slots[i], pixelScale, factor);
+                sampleSlot(m_Rim[i], pixelScale, factor);
             }
         }
 
@@ -644,16 +596,15 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
         ColorRGB const* const centerRGB = &m_InnerColor;
         ColorRGB const* const midRGB = &m_InteriorColor;
         ColorRGB const* const outerRGB = &m_OuterColor;
-        SunCoronaSlot const* const centre = &m_Slots[0];
 
         if (lod < CORONA_INTERIOR_LOD)
         {
             Win3DBindTexture(shape->GetGPUHandle(0));
             Win3DBegin(WIN3D_TRIANGLE_FAN);
-            centre->EmitVertex(cx, cy, scale, centerRGB, intensityMul);
-            for (int index = 1; index < CORONA_SLOT_COUNT; ++index)
-                m_Slots[index].EmitVertex(cx, cy, scale, outerRGB, intensityMul);
-            m_Slots[1].EmitVertex(cx, cy, scale, outerRGB, intensityMul);
+            m_Centre.EmitVertex(cx, cy, scale, centerRGB, intensityMul);
+            for (SunCoronaSlot const& slot : m_Rim)
+                slot.EmitVertex(cx, cy, scale, outerRGB, intensityMul);
+            m_Rim[0].EmitVertex(cx, cy, scale, outerRGB, intensityMul);
             Win3DEnd();
         }
         else
@@ -664,59 +615,52 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
             Win3DBegin(WIN3D_TRIANGLES);
             for (int index = 0; index < CORONA_SAMPLES_PER_RING; ++index)
             {
-                int const local = index + 1;
-                int const slotA = (local <= CORONA_LAST_INTERIOR_SLOT) ? local : local - CORONA_SAMPLES_PER_RING;
-                int const slotB = (local <= CORONA_SAMPLES_PER_RING) ? local : local - CORONA_SAMPLES_PER_RING;
-                int const slotC = (local + 1 <= CORONA_SAMPLES_PER_RING)
-                                      ? local + 1
-                                      : local + 1 - CORONA_SAMPLES_PER_RING;
-                SunCoronaSlot const* const mid = &m_InteriorSlots[index];
-                SunCoronaSlot const* const midA = &m_InteriorSlots[slotA];
-                SunCoronaSlot const* const ringB = &m_Slots[slotB];
-                SunCoronaSlot const* const ringC = &m_Slots[slotC];
-                bool* const edgeFlag = &m_EdgeFlags[index];
+                int const next = (index + 1) % CORONA_SAMPLES_PER_RING;
+                SunCoronaSlot const& interior = m_Interior[index];
+                SunCoronaSlot const& nextInterior = m_Interior[next];
+                SunCoronaSlot const& rim = m_Rim[index];
+                SunCoronaSlot const& nextRim = m_Rim[next];
+                bool& edgeFlag = m_EdgeFlags[index];
 
                 // The diagonal follows the border between visible and hidden samples, so the border
                 // looks round. Without a border the diagonal stays.
-                CoronaAlphaBand const bandMid = CoronaAlphaSignBand(mid->Alpha);
-                CoronaAlphaBand const bandMidA = CoronaAlphaSignBand(midA->Alpha);
-                CoronaAlphaBand first = bandMid;
-                CoronaAlphaBand second = bandMidA;
-                if (bandMid == bandMidA)
+                CoronaAlphaBand first = CoronaAlphaSignBand(interior.Alpha);
+                CoronaAlphaBand second = CoronaAlphaSignBand(nextInterior.Alpha);
+                if (first == second)
                 {
-                    first = CoronaAlphaSignBand(ringB->Alpha);
-                    second = CoronaAlphaSignBand(ringC->Alpha);
+                    first = CoronaAlphaSignBand(rim.Alpha);
+                    second = CoronaAlphaSignBand(nextRim.Alpha);
                 }
                 if (first != second)
                 {
                     if (first == CORONA_ALPHA_OPAQUE)
-                        *edgeFlag = false;
+                        edgeFlag = false;
                     else if (first == CORONA_ALPHA_CLEAR)
-                        *edgeFlag = true;
+                        edgeFlag = true;
                     else if (second == CORONA_ALPHA_OPAQUE)
-                        *edgeFlag = true;
+                        edgeFlag = true;
                     else if (second == CORONA_ALPHA_CLEAR)
-                        *edgeFlag = false;
+                        edgeFlag = false;
                 }
 
                 // The interior ring has the middle colour, the rim the outer one.
-                if (!*edgeFlag)
+                if (!edgeFlag)
                 {
-                    midA->EmitVertex(cx, cy, scale, midRGB, intensityMul);
-                    mid->EmitVertex(cx, cy, scale, midRGB, intensityMul);
-                    ringB->EmitVertex(cx, cy, scale, outerRGB, intensityMul);
-                    midA->EmitVertex(cx, cy, scale, midRGB, intensityMul);
-                    ringB->EmitVertex(cx, cy, scale, outerRGB, intensityMul);
-                    ringC->EmitVertex(cx, cy, scale, outerRGB, intensityMul);
+                    nextInterior.EmitVertex(cx, cy, scale, midRGB, intensityMul);
+                    interior.EmitVertex(cx, cy, scale, midRGB, intensityMul);
+                    rim.EmitVertex(cx, cy, scale, outerRGB, intensityMul);
+                    nextInterior.EmitVertex(cx, cy, scale, midRGB, intensityMul);
+                    rim.EmitVertex(cx, cy, scale, outerRGB, intensityMul);
+                    nextRim.EmitVertex(cx, cy, scale, outerRGB, intensityMul);
                 }
                 else
                 {
-                    midA->EmitVertex(cx, cy, scale, midRGB, intensityMul);
-                    mid->EmitVertex(cx, cy, scale, midRGB, intensityMul);
-                    ringC->EmitVertex(cx, cy, scale, outerRGB, intensityMul);
-                    mid->EmitVertex(cx, cy, scale, midRGB, intensityMul);
-                    ringB->EmitVertex(cx, cy, scale, outerRGB, intensityMul);
-                    ringC->EmitVertex(cx, cy, scale, outerRGB, intensityMul);
+                    nextInterior.EmitVertex(cx, cy, scale, midRGB, intensityMul);
+                    interior.EmitVertex(cx, cy, scale, midRGB, intensityMul);
+                    nextRim.EmitVertex(cx, cy, scale, outerRGB, intensityMul);
+                    interior.EmitVertex(cx, cy, scale, midRGB, intensityMul);
+                    rim.EmitVertex(cx, cy, scale, outerRGB, intensityMul);
+                    nextRim.EmitVertex(cx, cy, scale, outerRGB, intensityMul);
                 }
             }
             Win3DEnd();
@@ -724,10 +668,10 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
             // The interior ring and the centre.
             Win3DBindTexture((*shapeSlot)->GetGPUHandle(0));
             Win3DBegin(WIN3D_TRIANGLE_FAN);
-            centre->EmitVertex(cx, cy, scale, centerRGB, intensityMul);
-            for (int fan = 0; fan < CORONA_SAMPLES_PER_RING; ++fan)
-                m_InteriorSlots[fan].EmitVertex(cx, cy, scale, midRGB, intensityMul);
-            m_InteriorSlots[0].EmitVertex(cx, cy, scale, midRGB, intensityMul);
+            m_Centre.EmitVertex(cx, cy, scale, centerRGB, intensityMul);
+            for (SunCoronaSlot const& slot : m_Interior)
+                slot.EmitVertex(cx, cy, scale, midRGB, intensityMul);
+            m_Interior[0].EmitVertex(cx, cy, scale, midRGB, intensityMul);
             Win3DEnd();
         }
     }
@@ -789,12 +733,13 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
     // Retail: 0x00510990
     float SpineIntensityFromCorona(int spineIndex, int spineCount, CStarSphere* sphere)
     {
-        // The first of 2, 4 or 6 spines also reads slot 0, the centre.
+        // The rim samples are numbered from 1. Number 0, which the first of 2, 4 or 6 spines also
+        // reads, is the centre.
         SunEffectBody const* const body = sphere->GetSunBody();
-        auto const rim = [body](int slot)
+        auto const rim = [body](int number)
         {
-            return body->GetSlot(slot > CORONA_SAMPLES_PER_RING ? slot - CORONA_SAMPLES_PER_RING
-                                                                : slot).Alpha;
+            return number == 0 ? body->GetCentre().Alpha
+                               : body->GetRimSlot((number - 1) % CORONA_SAMPLES_PER_RING).Alpha;
         };
         auto const interior = [body](int slot)
         {
@@ -886,7 +831,7 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
             };
             Section const sections[] = {
                 {0.0f, shape->u0, spine.InnerColor, 0.0f},
-                sectionAt(innerRadius, alpha * body->GetSlot(0).Alpha),
+                sectionAt(innerRadius, alpha * body->GetCentre().Alpha),
                 sectionAt(outerRadius, alpha),
                 {length, shape->u1, spine.OuterColor, alpha},
             };
@@ -1431,33 +1376,28 @@ StarSectionLoadResult StarSpines::LoadFromINI(char const* iniPath, char const* n
 // Retail: 0x0050d930
 void SunEffectBody::BakeCorona()
 {
-    SunCoronaSlot* const centre = &m_Slots[0];
-    centre->u = 0.5f;
-    centre->v = 0.5f;
-    centre->x = 0.0f;
-    centre->y = 0.0f;
-    for (int i = 1; i < CORONA_SLOT_COUNT; ++i)
-    {
-        float const angle = (float)(i - 1) * (TWO_PI_FLOAT / CORONA_SAMPLES_PER_RING);
-        float const c = cosf(angle);
-        float const s = sinf(angle);
-        SunCoronaSlot* const rim = &m_Slots[i];
-        rim->x = c;
-        rim->y = -s;
-        rim->u = (c + 1.0f) * 0.5f;
-        rim->v = 0.5f - s * 0.5f;
-    }
-    // Interior sample i belongs to rim sample i + 1.
+    m_Centre.u = 0.5f;
+    m_Centre.v = 0.5f;
+    m_Centre.x = 0.0f;
+    m_Centre.y = 0.0f;
     float const tween = m_InteriorTween;
     float const oneMinus = 1.0f - tween;
     for (int i = 0; i < CORONA_SAMPLES_PER_RING; ++i)
     {
-        SunCoronaSlot* const interior = &m_InteriorSlots[i];
-        SunCoronaSlot const* const rim = &m_Slots[i + 1];
-        interior->x = oneMinus * centre->x + tween * rim->x;
-        interior->y = oneMinus * centre->y + tween * rim->y;
-        interior->u = oneMinus * centre->u + tween * rim->u;
-        interior->v = oneMinus * centre->v + tween * rim->v;
+        float const angle = (float)i * (TWO_PI_FLOAT / CORONA_SAMPLES_PER_RING);
+        float const c = cosf(angle);
+        float const s = sinf(angle);
+        SunCoronaSlot& rim = m_Rim[i];
+        rim.x = c;
+        rim.y = -s;
+        rim.u = (c + 1.0f) * 0.5f;
+        rim.v = 0.5f - s * 0.5f;
+
+        SunCoronaSlot& interior = m_Interior[i];
+        interior.x = oneMinus * m_Centre.x + tween * rim.x;
+        interior.y = oneMinus * m_Centre.y + tween * rim.y;
+        interior.u = oneMinus * m_Centre.u + tween * rim.u;
+        interior.v = oneMinus * m_Centre.v + tween * rim.v;
     }
 }
 

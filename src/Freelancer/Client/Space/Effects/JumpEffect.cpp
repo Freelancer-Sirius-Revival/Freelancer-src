@@ -16,7 +16,7 @@
 #include "Core/Globals.h"
 #include "ParticleEffect.h"
 #include "Space/PlayerBehavior.h"
-#include "Common/Graphics/VisEffectArch.h"
+#include "Common/Graphics/EffectArch.h"
 
 #include "DACOM/DACOM.h"
 #include "SoundManager/SoundManager.h"

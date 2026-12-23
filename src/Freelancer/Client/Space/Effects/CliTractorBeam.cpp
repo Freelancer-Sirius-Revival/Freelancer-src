@@ -59,9 +59,8 @@ namespace
 // Retail: 0x005133b0
 float CCliTractorBeam::GetWorldPos(Vector* out)
 {
-    CCliTractorBeam* const self = this;
     // The radius is max_length.
-    CETractor* const tractor = BeamTractor(self);
+    CETractor* const tractor = BeamTractor(this);
     Vector const source = tractor->GetSourcePos();
     *out = source;
     return tractor->TractorArch()->MaxLength;
@@ -70,25 +69,23 @@ float CCliTractorBeam::GetWorldPos(Vector* out)
 // Retail: 0x005133f0
 bool CCliTractorBeam::UpdateVisibility(float dt, CSpaceCamera* cam)
 {
-    CCliTractorBeam* const self = this;
-    return self->InCameraView(cam);
+    return InCameraView(cam);
 }
 
 // A beam to every piece of loot, with sparks when it reaches the loot.
 // Retail: 0x00512da0
 bool CCliTractorBeam::BuildGeometry(CSpaceCamera* cam)
 {
-    CCliTractorBeam* const self = this;
-    CETractor* const tractor = BeamTractor(self);
+    CETractor* const tractor = BeamTractor(this);
     if (!tractor->IsFunctioning())
         return false;
 
     Vector const source = tractor->GetSourcePos();
     Win3DFuzzyLine line = {};
-    line.Color.r = self->m_Color.r;
-    line.Color.g = self->m_Color.g;
-    line.Color.b = self->m_Color.b;
-    line.Texture = self->m_LineShape->Texture;
+    line.Color.r = m_Color.r;
+    line.Color.g = m_Color.g;
+    line.Color.b = m_Color.b;
+    line.Texture = m_LineShape->Texture;
     line.JitterScale = LINE_JITTER_SCALE;
     const Vector* const eye = AsCamera(cam)->GetPosition();
     line.EyePos = *eye;

@@ -59,7 +59,7 @@
 #include "Space/Environment/StarSys.h"
 #include "Space/Environment/TexturePanels.h"
 #include "Space/Effects/TradeLaneRingRuntime.h"
-#include "Common/Graphics/VisEffectArch.h"
+#include "Common/Graphics/EffectArch.h"
 #include "Common/Graphics/GameLight.h"
 #include "X86Math/X86Math.h"
 
@@ -233,12 +233,11 @@ void CClientBeamGameobj::OnCollision(ClientCollisionRecord const* contact, void 
         return;
     other->OnMunitionHit(contact, otherSubObjID, this);
     ReportCollisionToServer(contact, subObjID, other, otherSubObjID);
-    bool const otherIsPlayer = static_cast<IObjRW*>(other) == GetPlayerObjRW();
     CBeam* const beamObj = ObjectCast<CBeam>(m_Object, CObject::CLASS_BEAM);
     beamObj->SetVelocity({0.0f, 0.0f, 0.0f});
     if (m_BeamAlloc != nullptr)
     {
-        m_BeamAlloc->SetHitFlags(true, otherIsPlayer);
+        m_BeamAlloc->SetHit();
         m_BeamAlloc->Release();
         m_BeamAlloc = nullptr;
     }

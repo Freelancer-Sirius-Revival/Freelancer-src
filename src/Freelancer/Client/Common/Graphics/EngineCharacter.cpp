@@ -44,86 +44,29 @@ namespace
 // Retail: 0x004c9f00
 EngineCharacterBodyDesc::EngineCharacterBodyDesc(Costume const& source)
 {
-    for (int index = 0; index < PART_CAPACITY; ++index)
-    {
-        m_Entry[index].LODCount = 0;
-        m_Entry[index].LODs = nullptr;
-        m_Entry[index].UnusedZero = 0;
-        m_Entry[index].Path = nullptr;
-        m_Entry[index].Flags = 0;
-        m_Entry[index].LODLimit = DEFORM_SKIN_ALL_LODS;
-    }
-    for (int index = 0; index < PART_CAPACITY; ++index)
-    {
-        m_Part[index].Path.Length = 0;
-        m_Part[index].Path.Data[0] = '\0';
-    }
+    for (DeformPartDesc& entry : m_Entry)
+        entry.LODLimit = DEFORM_SKIN_ALL_LODS;
+    for (EngineCharacterPartPath& part : m_Part)
+        EmptyName(part.Path);
     m_Table.Count = 0;
     m_Table.Entries = &m_Entry[0];
 
-    unsigned long const bodyID = source.PartIDs[COSTUME_BODY];
-    CostumeDescriptions const* descs = GetCostumeDescriptions();
-    if (bodyID != 0)
+    struct PartKind
     {
-        char const* path = nullptr;
-        Bodypart const* const found = descs->FindBodypart(BODYPART_BODY, bodyID);
-        if (found != nullptr)
-            path = CStrOrEmpty(found->Mesh);
-        int const old = m_Table.Count;
-        if (old < PART_CAPACITY)
-        {
-            m_Table.Count = old + 1;
-            int slot = old;
-            if (old != 0)
-            {
-                ShiftPartsUp();
-                slot = 0;
-            }
-            SetPart(slot, BODYPART_BODY, path);
-        }
-    }
-
-    unsigned long const headID = source.PartIDs[COSTUME_HEAD];
-    descs = GetCostumeDescriptions();
-    if (headID != 0)
+        int CostumePart;
+        int Type;
+    };
+    PartKind const kinds[] = {{COSTUME_BODY, BODYPART_BODY},
+                              {COSTUME_HEAD, BODYPART_HEAD},
+                              {COSTUME_LEFT_HAND, BODYPART_LEFT_HAND},
+                              {COSTUME_RIGHT_HAND, BODYPART_RIGHT_HAND}};
+    for (PartKind const& kind : kinds)
     {
-        char const* path = nullptr;
-        Bodypart const* const found = descs->FindBodypart(BODYPART_HEAD, headID);
-        if (found != nullptr)
-            path = CStrOrEmpty(found->Mesh);
-        int const old = m_Table.Count;
-        if (old < PART_CAPACITY)
-        {
-            m_Table.Count = old + 1;
-            SetPart(old, BODYPART_HEAD, path);
-        }
-    }
-
-    unsigned long const leftHandID = source.PartIDs[COSTUME_LEFT_HAND];
-    descs = GetCostumeDescriptions();
-    if (leftHandID != 0)
-    {
-        char const* path = nullptr;
-        Bodypart const* const found = descs->FindBodypart(BODYPART_LEFT_HAND, leftHandID);
-        if (found != nullptr)
-            path = CStrOrEmpty(found->Mesh);
-        AddPart(BODYPART_LEFT_HAND, path);
-    }
-
-    unsigned long const rightHandID = source.PartIDs[COSTUME_RIGHT_HAND];
-    descs = GetCostumeDescriptions();
-    if (rightHandID == 0)
-        return;
-
-    char const* path = nullptr;
-    Bodypart const* const found = descs->FindBodypart(BODYPART_RIGHT_HAND, rightHandID);
-    if (found != nullptr)
-        path = CStrOrEmpty(found->Mesh);
-    int const old = m_Table.Count;
-    if (old < PART_CAPACITY)
-    {
-        m_Table.Count = old + 1;
-        SetPart(old, BODYPART_RIGHT_HAND, path);
+        unsigned long const id = source.PartIDs[kind.CostumePart];
+        if (id == 0)
+            continue;
+        Bodypart const* const found = GetCostumeDescriptions()->FindBodypart(kind.Type, id);
+        AddPart(kind.Type, found != nullptr ? CStrOrEmpty(found->Mesh) : nullptr);
     }
 }
 

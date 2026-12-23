@@ -327,6 +327,24 @@
     <ClCompile Include="Client\Space\Effects\ClientEquipFX.cpp">
       <Filter>Space\Effects</Filter>
     </ClCompile>
+    <ClCompile Include="Client\Space\Effects\CliLightEquipFX.cpp">
+      <Filter>Space\Effects</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Space\Effects\CliShieldEquipFX.cpp">
+      <Filter>Space\Effects</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Space\Effects\CliThrusterEquipFX.cpp">
+      <Filter>Space\Effects</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Space\Effects\CliEngineEquipFX.cpp">
+      <Filter>Space\Effects</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Space\Effects\CliTradeLaneEquipFX.cpp">
+      <Filter>Space\Effects</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Space\Effects\CliTractorEquipFX.cpp">
+      <Filter>Space\Effects</Filter>
+    </ClCompile>
     <ClCompile Include="Client\Space\Effects\ClientFuse.cpp">
       <Filter>Space\Effects</Filter>
     </ClCompile>
@@ -408,6 +426,12 @@
     <ClCompile Include="Client\Space\Environment\AsteroidBand.cpp">
       <Filter>Space\Environment</Filter>
     </ClCompile>
+    <ClCompile Include="Client\Space\Environment\AsteroidMesh.cpp">
+      <Filter>Space\Environment</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Space\Environment\CliDynamicAsteroid.cpp">
+      <Filter>Space\Environment</Filter>
+    </ClCompile>
     <ClCompile Include="Client\Space\Environment\CliDynamicAsteroidGameobj.cpp">
       <Filter>Space\Environment</Filter>
     </ClCompile>
@@ -415,6 +439,9 @@
       <Filter>Space\Environment</Filter>
     </ClCompile>
     <ClCompile Include="Client\Space\Environment\AsteroidBillboardBatch.cpp">
+      <Filter>Space\Environment</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Space\Environment\AsteroidBillboardBlock.cpp">
       <Filter>Space\Environment</Filter>
     </ClCompile>
     <ClCompile Include="Client\Space\Environment\NebulaEffect.cpp">
@@ -543,6 +570,9 @@
     <ClCompile Include="Client\Common\Graphics\GameLight.cpp">
       <Filter>Common\Graphics</Filter>
     </ClCompile>
+    <ClCompile Include="Client\Common\Graphics\LightGrid.cpp">
+      <Filter>Common\Graphics</Filter>
+    </ClCompile>
     <ClCompile Include="Client\Common\Graphics\GraphLibrary.cpp">
       <Filter>Common\Graphics</Filter>
     </ClCompile>
@@ -627,7 +657,13 @@
     <ClCompile Include="Client\Common\Graphics\MaterialLib.cpp">
       <Filter>Common\Graphics</Filter>
     </ClCompile>
+    <ClCompile Include="Client\Common\Graphics\ALELib.cpp">
+      <Filter>Common\Graphics</Filter>
+    </ClCompile>
     <ClCompile Include="Client\Common\Graphics\VisEffectArch.cpp">
+      <Filter>Common\Graphics</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Common\Graphics\EffectArch.cpp">
       <Filter>Common\Graphics</Filter>
     </ClCompile>
     <ClCompile Include="Client\Common\Graphics\MeshHolder.cpp">
@@ -1151,6 +1187,18 @@
     <ClInclude Include="Client\Space\Environment\CliAsteroid.h">
       <Filter>Space\Environment</Filter>
     </ClInclude>
+    <ClInclude Include="Client\Space\Environment\AsteroidBand.h">
+      <Filter>Space\Environment</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Space\Environment\AsteroidBillboardBlock.h">
+      <Filter>Space\Environment</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Space\Environment\AsteroidMesh.h">
+      <Filter>Space\Environment</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Space\Environment\CliDynamicAsteroid.h">
+      <Filter>Space\Environment</Filter>
+    </ClInclude>
     <ClInclude Include="Client\Space\Environment\CliAsteroidInternal.h">
       <Filter>Space\Environment</Filter>
     </ClInclude>
@@ -1355,6 +1403,9 @@
     <ClInclude Include="Client\Common\Graphics\GameLight.h">
       <Filter>Common\Graphics</Filter>
     </ClInclude>
+    <ClInclude Include="Client\Common\Graphics\LightGrid.h">
+      <Filter>Common\Graphics</Filter>
+    </ClInclude>
     <ClInclude Include="Client\Common\Graphics\GraphLibrary.h">
       <Filter>Common\Graphics</Filter>
     </ClInclude>
@@ -1367,7 +1418,13 @@
     <ClInclude Include="Client\Space\Environment\TexturePanels.h">
       <Filter>Space\Environment</Filter>
     </ClInclude>
+    <ClInclude Include="Client\Common\Graphics\ALELib.h">
+      <Filter>Common\Graphics</Filter>
+    </ClInclude>
     <ClInclude Include="Client\Common\Graphics\VisEffectArch.h">
+      <Filter>Common\Graphics</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Common\Graphics\EffectArch.h">
       <Filter>Common\Graphics</Filter>
     </ClInclude>
     <ClInclude Include="Client\Space\HUD\HUD.h">
@@ -1551,6 +1608,24 @@
       <Filter>Space\Cameras</Filter>
     </ClInclude>
     <ClInclude Include="Client\Space\Effects\ClientEquipFX.h">
+      <Filter>Space\Effects</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Space\Effects\CliLightEquipFX.h">
+      <Filter>Space\Effects</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Space\Effects\CliShieldEquipFX.h">
+      <Filter>Space\Effects</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Space\Effects\CliThrusterEquipFX.h">
+      <Filter>Space\Effects</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Space\Effects\CliEngineEquipFX.h">
+      <Filter>Space\Effects</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Space\Effects\CliTradeLaneEquipFX.h">
+      <Filter>Space\Effects</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Space\Effects\CliTractorEquipFX.h">
       <Filter>Space\Effects</Filter>
     </ClInclude>
     <ClInclude Include="Client\Space\Effects\ClientFuse.h">

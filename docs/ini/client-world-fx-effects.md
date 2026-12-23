@@ -6,7 +6,7 @@ This page documents the client effect files: effect archetypes (`[Effect]`, `[Vi
 
 | `[Data]` key | Read by | When |
 |---|---|---|
-| `effects` (repeatable) | `EffectArchLoadINI(path, false)` ([VisEffectArch.cpp](../../src/Freelancer/Client/Common/Graphics/VisEffectArch.cpp)) via `LoadClientDataValue` ([DataConfigProgress.cpp](../../src/Freelancer/Client/Core/DataConfigProgress.cpp)) | Client startup, in the order the keys appear in `[Data]`. |
+| `effects` (repeatable) | `EffectArchLoadINI(path, false)` ([EffectArch.cpp](../../src/Freelancer/Client/Common/Graphics/EffectArch.cpp)) via `LoadClientDataValue` ([DataConfigProgress.cpp](../../src/Freelancer/Client/Core/DataConfigProgress.cpp)) | Client startup, in the order the keys appear in `[Data]`. |
 | `effect_shapes` | queued, loaded into the effect shape library (format in [client-audio-misc.md](client-audio-misc.md#5-shape-databases-texture-and-shape)) | End of engine initialisation; the shape names of gate tunnel layers are looked up there. |
 | `gate_tunnels` | `CGateTunnel::LoadINI` ([GateTunnel.cpp](../../src/Freelancer/Client/Space/Effects/GateTunnel.cpp)); the value is captured by `DisplaySettings::LoadStartupConfig` ([Config.cpp](../../src/Freelancer/Client/Core/Config.cpp)) | At every system load of the player (space entry), before the system file is read ([SpaceApp.cpp](../../src/Freelancer/Client/Space/SpaceApp.cpp)). |
 | `jump_effect` | `JumpEffectINILoad` ([JumpEffect.cpp](../../src/Freelancer/Client/Space/Effects/JumpEffect.cpp)); value captured as above | Each time a system is entered, before the system file is read. |
@@ -29,7 +29,7 @@ The loaders silently skip files they cannot open. See [notation](client-world-fx
 
 ### 1.1 `[Effect]`
 
-`EffectArch::ParseValue` in [VisEffectArch.cpp](../../src/Freelancer/Client/Common/Graphics/VisEffectArch.cpp). The registry is keyed by `nickname`. A nickname that already exists logs "[Effect] nickname = %s value is not unique. Aborted second version." and the second section is discarded (the reload/merge path is never selected by the data loader). Unknown keys are ignored without a message. `nickname` has no special position, but an effect without one is registered under id 0.
+`EffectArch::ParseValue` in [EffectArch.cpp](../../src/Freelancer/Client/Common/Graphics/EffectArch.cpp). The registry is keyed by `nickname`. A nickname that already exists logs "[Effect] nickname = %s value is not unique. Aborted second version." and the second section is discarded (the reload/merge path is never selected by the data loader). Unknown keys are ignored without a message. `nickname` has no special position, but an effect without one is registered under id 0.
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|

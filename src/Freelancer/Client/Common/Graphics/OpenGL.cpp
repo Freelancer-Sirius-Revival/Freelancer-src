@@ -86,7 +86,6 @@ namespace
     int           s_PrimitiveMode = NO_PRIMITIVE_MODE;
     int           s_VertexCount = 0;
     int           s_IndexCount = 0;
-    bool          s_BufferLocked = false;
 
     unsigned long s_CurrentColour = 0;
     float         s_CurrentU = 0.0f;
@@ -230,7 +229,6 @@ void Win3DResetState()
     s_DestBlend = WIN3D_BLEND_ONE;
     s_PrimitiveMode = NO_PRIMITIVE_MODE;
     s_VertexCount = 0;
-    s_BufferLocked = false;
     s_IndexCount = 0;
     TransformSetIdentity(g_Win3DModelview);
     s_AlphaBlendEnable = 0;
@@ -271,10 +269,7 @@ void Win3DBegin(int primitiveMode)
 {
     s_PrimitiveMode = primitiveMode;
     s_IndexCount = 0;
-
-    // A locked buffer keeps its vertices for several index runs.
-    if (!s_BufferLocked)
-        s_VertexCount = 0;
+    s_VertexCount = 0;
 }
 
 // Retail: 0x00421cc0
@@ -841,12 +836,7 @@ void Win3DEnd()
             break;
 
         case WIN3D_LINES:
-            // The vertices of a locked buffer are not in drawing order.
-            if (!s_BufferLocked)
-                pipe->DrawPrimitive(D3DPT_LINELIST, WIN3D_FVF, s_Vertices, vertexCount, nullptr);
-            else
-                pipe->DrawIndexedPrimitiveUp(D3DPT_LINELIST, WIN3D_FVF, s_Vertices, vertexCount, s_Indices,
-                                             (unsigned)s_IndexCount, 0);
+            pipe->DrawPrimitive(D3DPT_LINELIST, WIN3D_FVF, s_Vertices, vertexCount, nullptr);
             break;
 
         case WIN3D_LINE_STRIP:
@@ -854,11 +844,7 @@ void Win3DEnd()
             break;
 
         case WIN3D_TRIANGLES:
-            if (!s_BufferLocked)
-                pipe->DrawPrimitive(D3DPT_TRIANGLELIST, WIN3D_FVF, s_Vertices, vertexCount, nullptr);
-            else
-                pipe->DrawIndexedPrimitiveUp(D3DPT_TRIANGLELIST, WIN3D_FVF, s_Vertices, vertexCount, s_Indices,
-                                             (unsigned)s_IndexCount, 0);
+            pipe->DrawPrimitive(D3DPT_TRIANGLELIST, WIN3D_FVF, s_Vertices, vertexCount, nullptr);
             break;
 
         case WIN3D_TRIANGLE_STRIP:
@@ -898,7 +884,6 @@ void Win3DEnd()
     s_PrimitiveMode = NO_PRIMITIVE_MODE;
     s_VertexCount = 0;
     s_IndexCount = 0;
-    s_BufferLocked = false;
     s_TextureBound = 0;
     s_BoundTexture = nullptr;
 

@@ -18,7 +18,7 @@
 #include "Common/Audio/ClientSoundArch.h"
 #include "Common/Audio/SoundConfig.h"
 #include "Common/Graphics/ShapeDB.h"
-#include "Common/Graphics/VisEffectArch.h"
+#include "Common/Graphics/EffectArch.h"
 #include "Common/Audio/Voice.h"
 
 #include <stdlib.h>

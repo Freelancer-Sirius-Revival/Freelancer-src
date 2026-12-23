@@ -122,7 +122,7 @@ MinSpecLOD = 1
 | `trail_effect` | id (`str[0]`) | empty | Engine trail for non-player ships. |
 | `trail_effect_player` | id (`str[0]`) | empty | Trail for the player's ship. |
 | `cruise_disrupt_effect` | id (`str[0]`) | empty | Effect when cruise is disrupted. |
-| `inside_sound_cone` | int | 0 | Inner DirectSound cone angle in degrees, at most 360, of the rumble, character and cruise start/loop/stop sounds. Inside it they play at full volume ([ClientEquipFX.cpp](../../src/Freelancer/Client/Space/Effects/ClientEquipFX.cpp), [SoundManager.cpp](../../src/Engine/SoundManager/SoundManager.cpp)). |
+| `inside_sound_cone` | int | 0 | Inner DirectSound cone angle in degrees, at most 360, of the rumble, character and cruise start/loop/stop sounds. Inside it they play at full volume ([CliEngineEquipFX.cpp](../../src/Freelancer/Client/Space/Effects/CliEngineEquipFX.cpp), [SoundManager.cpp](../../src/Engine/SoundManager/SoundManager.cpp)). |
 | `outside_sound_cone` | int | 360 | Outer cone angle in degrees, at most 360. Between the inner and outer angle the volume falls to `outside_cone_attenuation`. |
 | `outside_cone_attenuation` | float | 0 | Volume in dB outside the outer cone, clamped to `-100..0`. |
 | `rumble_sound` | id (`str`) | empty | Looping sound that plays while the ship moves faster than 0.001 m/s outside cruise and trade lanes (`CCliEngineEquipFX::UpdateSound`). |
@@ -176,7 +176,7 @@ MinSpecLOD = 1
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `color` | float x3 | `0, 0, 0` | Colour of the bulb sprite at full blink brightness ([ClientEquipFX.cpp](../../src/Freelancer/Client/Space/Effects/ClientEquipFX.cpp)). With `intensity` above 0 it is also the colour of the light source. While `glow_color` is still all zero, `color` also sets it. |
+| `color` | float x3 | `0, 0, 0` | Colour of the bulb sprite at full blink brightness ([CliLightEquipFX.cpp](../../src/Freelancer/Client/Space/Effects/CliLightEquipFX.cpp)). With `intensity` above 0 it is also the colour of the light source. While `glow_color` is still all zero, `color` also sets it. |
 | `glow_color` | float x3 | `0, 0, 0` | Colour of the glow sprite, multiplied by the blink brightness and by the `flare_cone` fade (`CCliEquipLight::DrawFlare`). |
 | `min_color` | float x3 | `0, 0, 0` | Colour at the dimmest point of a blink. |
 | `avg_delay` | float | 0 | Blink period in seconds, randomised per light to 0.9..1.1 times the value. 0 or less: the sprites do not blink. |
@@ -240,7 +240,7 @@ MinSpecLOD = 1
 | `secs_before_splash` | float | 1.0 | A ring that has a next ring plays the splash effect on a riding ship when its time to the ring falls below this many seconds. |
 | `activation_start` | float | 600 | Outer ship distance of the ring glow, sorted with `activation_end`. No effect: `TradeLaneRingRuntime::FindOrCreate` passes fade rate 0 to `SetGlowRange`, so `UpdateGlow` never moves the glow from 0. The original does the same. |
 | `activation_end` | float | 300 | Inner ship distance of the ring glow. No effect, see `activation_start`. |
-| `spin_max` | float | 50 | Spin speed of the ring joints in degrees per second, the start value and the upper limit ([ClientEquipFX.cpp](../../src/Freelancer/Client/Space/Effects/ClientEquipFX.cpp)). |
+| `spin_max` | float | 50 | Spin speed of the ring joints in degrees per second, the start value and the upper limit ([CliTradeLaneEquipFX.cpp](../../src/Freelancer/Client/Space/Effects/CliTradeLaneEquipFX.cpp)). |
 | `spin_accel` | float | 25 | Change of the ring spin speed in degrees per second squared. `CCliTradeLaneEquipFX::Update` lowers the speed towards 0 while the lane is disrupted and raises it back to `spin_max` otherwise. |
 
 ## 16. `[Munition]`, `[Mine]`, `[CounterMeasure]`

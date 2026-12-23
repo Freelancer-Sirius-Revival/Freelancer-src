@@ -13,6 +13,7 @@
 struct EffectArch;
 struct VisEffectArch;
 struct CSpaceCamera;
+struct ICamera;
 struct CGameLight;
 struct ISoundSource;
 class CClientGameobj;
@@ -72,6 +73,12 @@ struct CEffectBase
     void FreezeToWorld();
     // True when a part of the effect is in view.
     bool InCameraView(CSpaceCamera* cam);
+
+    // The parts of UpdateVisibility. viewPos: the centre of the effect in the space of the camera.
+    static bool IsBehindCamera(ICamera* camera, Vector const& viewPos, float radius);
+    // perf (GetPerfGenericEffectPerf): 0 gives the limit pbubble far, 1 gives pbubble near.
+    bool IsTooFar(Vector const& viewPos, float radius, float perf) const;
+    static bool IsBesideView(CSpaceCamera* cam, Vector const& viewPos, float radius);
 
     // At the owner while attached.
     void GetWorldTransform(Transform* out) const;
