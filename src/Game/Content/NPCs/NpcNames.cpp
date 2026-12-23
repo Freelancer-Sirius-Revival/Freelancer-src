@@ -85,8 +85,7 @@ CNpcNameReputation::~CNpcNameReputation()
         RollNpcNameValue(&first, &second, &unused);
     }
 
-    unsigned int affiliation = GetAffiliation();
-    FactionNames* names = GetFactionNames(&affiliation);
+    FactionNames* names = GetFactionNames(GetAffiliation());
     if (pilotFirst != 1 || pilotLast != 1)
         names->ReleasePilotName(pilotFirst, pilotLast, false);
     if (largeShipName != 1)
@@ -129,7 +128,7 @@ bool CNpcNameReputation::RollNameValue(int* out) const
 // Retail: 0x06f319b0
 bool __cdecl PickNpcNameGender(unsigned int affiliation, NpcNameParams* params)
 {
-    return GetFactionProps(&affiliation)->PickGender(&params->Gender);
+    return GetFactionProps(affiliation)->PickGender(&params->Gender);
 }
 
 // Reserves the names it uses. The first string names the formation, the second the pilot or ship.
@@ -138,7 +137,7 @@ bool __cdecl BuildNpcName(unsigned int affiliation, NpcNameRequest const* reques
                           NpcNameParams* out, bool namedLeader)
 {
     out->Affiliation = affiliation;
-    FactionNames* names = GetFactionNames(&affiliation);
+    FactionNames* names = GetFactionNames(affiliation);
 
     if (request->NameIndex != 0)
     {
@@ -182,7 +181,7 @@ bool __cdecl BuildNpcName(unsigned int affiliation, NpcNameRequest const* reques
             int pilotLast = 0;
             if (out->Second.GetMadLibID() != NPC_NAME_ESCORT)
             {
-                out->Second.AppendString(names->GetRankDesig(&request->RankLevel));
+                out->Second.AppendString(names->GetRankDesig(request->RankLevel));
                 names->PickPilotName(&pilotFirst, &pilotLast, out->Gender, true);
                 out->Second.AppendString((unsigned int)pilotFirst);
                 out->Second.AppendString((unsigned int)pilotLast);
@@ -190,7 +189,7 @@ bool __cdecl BuildNpcName(unsigned int affiliation, NpcNameRequest const* reques
             }
             out->Second.AppendString(NPC_NAME_ESCORT_WORD);
             out->Second.AppendInt((unsigned int)request->EscortNumber);
-            out->Second.AppendString(names->GetRankDesig(&request->RankLevel));
+            out->Second.AppendString(names->GetRankDesig(request->RankLevel));
             names->PickPilotName(nullptr, &pilotLast, out->Gender, true);
             out->Second.AppendString((unsigned int)pilotLast);
             return true;
@@ -224,7 +223,7 @@ bool __cdecl BuildNpcName(unsigned int affiliation, NpcNameRequest const* reques
     if (request->RankLevel != 0)
     {
         out->Second.BeginMadLib(NPC_NAME_RANKED_PILOT);
-        out->Second.AppendString(names->GetRankDesig(&request->RankLevel));
+        out->Second.AppendString(names->GetRankDesig(request->RankLevel));
     }
     else
     {

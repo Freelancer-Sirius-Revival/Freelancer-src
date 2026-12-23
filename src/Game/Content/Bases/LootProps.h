@@ -45,7 +45,7 @@ FLootProps* __cdecl FindDefaultCommodityLootProps();
 // "default_equipment", or null.
 FLootProps* __cdecl FindDefaultEquipmentLootProps();
 // Null for an unknown nickname.
-FLootProps* __cdecl FindLootProps(unsigned int const* nickname);
+FLootProps* __cdecl FindLootProps(unsigned int nickname);
 
-// Appends every [PhantomLoot] whose toughness range holds *toughness, both ends included.
-void __cdecl CollectPhantomLoot(int const* toughness, std::vector<PhantomLoot const*>* out);
+// Appends every [PhantomLoot] whose toughness range holds toughness, both ends included.
+void __cdecl CollectPhantomLoot(int toughness, std::vector<PhantomLoot const*>* out);

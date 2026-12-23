@@ -22,7 +22,7 @@ void HandleTradelaneRequest(pub::Controller::TradelaneRequestMessage const* requ
     DockHostResponse response = DOCK_HOST_RESPONSE_NO_TERMINAL;
     if ((ringType & OBJ_TRADELANE_RING) != 0)
     {
-        CContentPlayerState* player = FindContentPlayerStateByShip(&request->ShipID);
+        CContentPlayerState* player = FindContentPlayerStateByShip(request->ShipID);
         if (player != nullptr &&
             player->CheckTradelaneRoute(request->RingID, request->EndRingID) != TRADELANE_ROUTE_ALLOWED)
         {
@@ -32,7 +32,7 @@ void HandleTradelaneRequest(pub::Controller::TradelaneRequestMessage const* requ
         {
             response = DOCK_HOST_RESPONSE_PROCEED;
             CGcsDockGrantedEvent event;
-            event.System = FindSystemInfo(&request->SystemID);
+            event.System = FindSystemInfo(request->SystemID);
             event.Speaker = request->RingID;
             event.Listener = request->ShipID;
             event.DockIndex = -1;

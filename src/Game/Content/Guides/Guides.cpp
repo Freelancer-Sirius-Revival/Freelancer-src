@@ -327,7 +327,7 @@ void CTargetGuide::IssueDockDirective()
     CreateObjListDirective(OBJLIST_DOCK, &directive.Pointer);
     unsigned int const zero = 0;
     CObjListDock* dock = static_cast<CObjListDock*>(directive.Pointer);
-    dock->SetTarget(&m_DestinationID, &zero);
+    dock->SetTarget(m_DestinationID, zero);
     dock->Op.Priority = pub::AI::DIR_PRI_LOW;
     IssueOnlyDirective(m_Ship, directive);
 }
@@ -360,16 +360,14 @@ bool CTargetGuide::RequestFleeDestination(pub::AI::CContentCallback::FleeDestina
     float const range = 2500.0f;
     if (originDistanceSq < destinationDistanceSq)
     {
-        Vector const shipPosition = GetShipPosition(m_Ship);
-        BuildPathDirectives(m_Ship->GetSystem(), &shipPosition, &originPosition,
-                            &directives.Items, &range);
+        BuildPathDirectives(m_Ship->GetSystem(), GetShipPosition(m_Ship), originPosition,
+                            &directives.Items, range);
         SwapTargets();
     }
     else
     {
-        Vector const shipPosition = GetShipPosition(m_Ship);
-        BuildPathDirectives(m_Ship->GetSystem(), &shipPosition, &destinationPosition,
-                            &directives.Items, &range);
+        BuildPathDirectives(m_Ship->GetSystem(), GetShipPosition(m_Ship), destinationPosition,
+                            &directives.Items, range);
     }
     if (directives.Items.empty())
         return false;
@@ -472,8 +470,7 @@ GuideRouteStatus CTradeRoute::Update(std::list<CObjListDirective*>* out)
         {
         case TRADE_ROUTE_START:
         {
-            Vector const shipPosition = GetShipPosition(m_Ship);
-            BuildPathDirectives(m_Ship->GetSystem(), &shipPosition, &m_Center, out, &m_Range);
+            BuildPathDirectives(m_Ship->GetSystem(), GetShipPosition(m_Ship), m_Center, out, m_Range);
             if (out->empty())
             {
                 m_State = TRADE_ROUTE_DONE;
@@ -494,7 +491,7 @@ GuideRouteStatus CTradeRoute::Update(std::list<CObjListDirective*>* out)
                 from = static_cast<CObjListGotoVec*>(active)->Op.Destination;
             else
                 from = GetShipPosition(m_Ship);
-            BuildPathDirectives(m_Ship->GetSystem(), &from, &m_Center, out, &m_Range);
+            BuildPathDirectives(m_Ship->GetSystem(), from, m_Center, out, m_Range);
             if (out->empty())
             {
                 m_State = TRADE_ROUTE_DONE;
@@ -614,7 +611,7 @@ void CTradeGuide::Start()
             unsigned int const shipID = m_Ship->SpaceObjID;
             unsigned int dockTarget;
             int dockIndex;
-            if (GetShipDockingTarget(&shipID, &dockTarget, &dockIndex, nullptr))
+            if (GetShipDockingTarget(shipID, &dockTarget, &dockIndex, nullptr))
             {
                 IssueDelayDirective();
                 m_State = TRADE_GUIDE_LAUNCH;
@@ -698,7 +695,7 @@ bool CTradeGuide::RequestFleeDestination(pub::AI::CContentCallback::FleeDestinat
     Matrix orientation;
     pub::SpaceObj::GetLocation(m_DestinationID, targetPosition, orientation);
     float const range = 1500.0f;
-    BuildNNPath(m_Ship->GetSystem(), &shipPosition, &targetPosition, &legs, &range);
+    BuildNNPath(m_Ship->GetSystem(), shipPosition, targetPosition, &legs, range);
 
     if (legs.empty() || legs.front().Kind == NN_PATH_LEG_FLIGHT)
     {
@@ -786,7 +783,7 @@ void CWanderGuide::Start()
         CreateObjListDirective(OBJLIST_GOTO_VEC, &newObject.Pointer);
         Vector const destination = Add(shipPosition, away);
         CObjListGotoVec* objListGotoVec = static_cast<CObjListGotoVec*>(newObject.Pointer);
-        objListGotoVec->SetDestination(&destination, WANDER_OBSTACLE_ARRIVAL_RANGE, -1.0f, 0,
+        objListGotoVec->SetDestination(destination, WANDER_OBSTACLE_ARRIVAL_RANGE, -1.0f, 0,
                                        false, false);
         objListGotoVec->Op.GotoCruise = 0;
         objListGotoVec->Op.GotoNoCruise = 1;
@@ -802,7 +799,7 @@ void CWanderGuide::Start()
     center.y = m_Height;
     center.z = shipPosition.z;
     Vector points[WANDER_POINT_COUNT];
-    PickPointsAround(&center, &m_MinRange, m_MaxRange, points);
+    PickPointsAround(center, m_MinRange, m_MaxRange, points);
 
     std::vector<int> used;
     used.reserve(WANDER_POINT_COUNT);
@@ -832,7 +829,7 @@ void CWanderGuide::Start()
         if (m_Zone != nullptr &&
             !(pub::Zone::ClassifyPoint(*m_Zone, points[index]) < WANDER_ZONE_EDGE))
             continue;
-        if (IsSegmentClear(&shipPosition, &points[index], m_Ship->GetSystem()))
+        if (IsSegmentClear(shipPosition, points[index], m_Ship->GetSystem()))
         {
             found = true;
             destination = points[index];
@@ -845,7 +842,7 @@ void CWanderGuide::Start()
         RefHandle<CObjListDirective> newObject;
         CreateObjListDirective(OBJLIST_GOTO_VEC, &newObject.Pointer);
         CObjListGotoVec* objListGotoVec = static_cast<CObjListGotoVec*>(newObject.Pointer);
-        objListGotoVec->SetDestination(&destination, WANDER_POINT_ARRIVAL_RANGE, -1.0f, 0,
+        objListGotoVec->SetDestination(destination, WANDER_POINT_ARRIVAL_RANGE, -1.0f, 0,
                                        false, false);
         objListGotoVec->Op.GotoCruise = 0;
         objListGotoVec->Op.GotoNoCruise = 1;
@@ -906,7 +903,7 @@ void CWanderGuide::Start()
             RefHandle<CObjListDirective> newObject;
             CreateObjListDirective(OBJLIST_GOTO_VEC, &newObject.Pointer);
             CObjListGotoVec* objListGotoVec = static_cast<CObjListGotoVec*>(newObject.Pointer);
-            objListGotoVec->SetDestination(&target, WANDER_ZONE_ARRIVAL_RANGE, -1.0f, 0, false,
+            objListGotoVec->SetDestination(target, WANDER_ZONE_ARRIVAL_RANGE, -1.0f, 0, false,
                                            false);
             objListGotoVec->Op.GotoCruise = 0;
             objListGotoVec->Op.GotoNoCruise = 1;
@@ -920,26 +917,25 @@ void CWanderGuide::Start()
 }
 
 // Retail: 0x06f06260
-void CGuideDesc::SetTargets(unsigned int const* originID, unsigned int const* destinationID,
-                            int const* rep)
+void CGuideDesc::SetTargets(unsigned int originID, unsigned int destinationID, int rep)
 {
-    OriginID = *originID;
-    DestinationID = *destinationID;
+    OriginID = originID;
+    DestinationID = destinationID;
     OriginBase = FindTargetBase(originID, rep);
     DestinationBase = FindTargetBase(destinationID, rep);
 }
 
 // Retail: 0x06f06300
-CContentBase* CGuideDesc::FindTargetBase(unsigned int const* objectID, int const* rep)
+CContentBase* CGuideDesc::FindTargetBase(unsigned int objectID, int rep)
 {
     unsigned int baseID = 0;
     unsigned int objectType;
-    pub::SpaceObj::GetType(*objectID, objectType);
+    pub::SpaceObj::GetType(objectID, objectType);
     if ((objectType & OBJ_JUMP_GATE) != 0)
     {
         unsigned int systemID;
         unsigned int jumpTarget;
-        pub::SpaceObj::GetJumpTarget(*objectID, systemID, jumpTarget);
+        pub::SpaceObj::GetJumpTarget(objectID, systemID, jumpTarget);
         unsigned int const MAX_BASES = 20;
         unsigned int bases[MAX_BASES];
         unsigned int count = 0;
@@ -951,7 +947,7 @@ CContentBase* CGuideDesc::FindTargetBase(unsigned int const* objectID, int const
         while (!candidates.empty() && baseID == 0)
         {
             int const pick = RandomIndex((int)candidates.size());
-            if (IsBaseOfAffiliation(rep, &candidates[(size_t)pick]))
+            if (IsBaseOfAffiliation(rep, candidates[(size_t)pick]))
                 baseID = candidates[(size_t)pick];
             else
                 candidates.erase(candidates.begin() + pick);
@@ -959,7 +955,7 @@ CContentBase* CGuideDesc::FindTargetBase(unsigned int const* objectID, int const
     }
     else
     {
-        pub::SpaceObj::GetDockingTarget(*objectID, baseID);
+        pub::SpaceObj::GetDockingTarget(objectID, baseID);
     }
-    return FindContentBaseInfo(&baseID);
+    return FindContentBaseInfo(baseID);
 }

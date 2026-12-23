@@ -122,11 +122,10 @@ int __cdecl PickVoiceLine(char const* name, char const* suffix, unsigned int voi
                           FixedString<0x40>* out)
 {
     int result = GCS_NAME_NO_VOICE;
-    VoiceProperties* const voice = FindVoiceProperties(&voiceID);
+    VoiceProperties* const voice = FindVoiceProperties(voiceID);
     if (voice != nullptr)
     {
-        unsigned int const nameID = pub::GetNicknameID(name);
-        int const count = voice->GetPermutationCount(&nameID);
+        int const count = voice->GetPermutationCount(pub::GetNicknameID(name));
         if (count > 0)
         {
             float const countFloat = (float)count;
@@ -156,7 +155,7 @@ FixedString<0x40> __cdecl MakeVoiceLineName(char const* name, char const* suffix
 // Retail: 0x06eeb110
 int __cdecl GetBaseMsgIDPrefix(unsigned int baseID, FixedString<0x40>* out)
 {
-    CContentBase* const base = FindContentBaseInfo(&baseID);
+    CContentBase* const base = FindContentBaseInfo(baseID);
     if (base == nullptr)
         return GCS_NAME_NO_RECORD;
     *out = base->GetMsgIDPrefix().Data;
@@ -166,7 +165,7 @@ int __cdecl GetBaseMsgIDPrefix(unsigned int baseID, FixedString<0x40>* out)
 // Retail: 0x06eeb190
 int __cdecl GetFactionMsgIDPrefix(unsigned int factionID, FixedString<0x40>* out)
 {
-    CFactionProps* const props = GetFactionProps(&factionID);
+    CFactionProps* const props = GetFactionProps(factionID);
     if (props == nullptr)
         return GCS_NAME_NO_RECORD;
     *out = props->GetMsgIDPrefix().Data;
@@ -204,8 +203,7 @@ FixedString<0x40> __cdecl MakeObjectReferenceName(GcsObjectReference kind, CCont
             return result;
         }
         result = name;
-        unsigned int affiliation = object->ReputationHandle->GetAffiliation();
-        CFactionProps* const props = GetFactionProps(&affiliation);
+        CFactionProps* const props = GetFactionProps(object->ReputationHandle->GetAffiliation());
         if (props == nullptr)
         {
             result.Clear();
@@ -253,8 +251,7 @@ FixedString<0x40> __cdecl MakeObjectReferenceName(GcsObjectReference kind, CCont
             FormatTString64(&result, "gcs_misc_number_%d", s_PlayerNumber);
             return result;
         }
-        unsigned int shipID = object->SpaceObjID;
-        CContentPlayerState* const player = FindContentPlayerStateByShip(&shipID);
+        CContentPlayerState* const player = FindContentPlayerStateByShip(object->SpaceObjID);
         FormatTString64(&result, "gcs_misc_number_%d", (player->GetPlayerID() - 1) % PLAYER_CALL_SIGN_NUMBER_COUNT + 1);
         return result;
     }
@@ -297,7 +294,7 @@ FixedString<0x40> __cdecl MakeObjectLocationName(unsigned int spaceObjID)
         return result;
     }
 
-    CContentBase* const base = FindContentBaseInfo(&baseID);
+    CContentBase* const base = FindContentBaseInfo(baseID);
     if (base != nullptr)
         result = base->GetMsgIDPrefix().Data;
     result.Append(s_BaseNameSeparator);
@@ -430,12 +427,12 @@ void CGcsLine::Play()
         commCostume.PartIDs[COSTUME_RIGHT_HAND] = 0;
         commCostume.AccessoryCount = 0;
         pub::GF::GetCostumeByID(CostumeID, commCostume);
-        SendSpaceComm(Speaker, Listener, texts, &textCount, VoiceID, CaptionIDs,
+        SendSpaceComm(Speaker, Listener, texts, textCount, VoiceID, CaptionIDs,
                       &commCostume, PermutationIDs, 0.5f, true);
     }
     else
     {
-        SendSpaceComm(Speaker, Listener, texts, &textCount, VoiceID, CaptionIDs,
+        SendSpaceComm(Speaker, Listener, texts, textCount, VoiceID, CaptionIDs,
                       nullptr, PermutationIDs, 0.5f, true);
     }
 
@@ -468,7 +465,7 @@ float CGcsLine::GetDuration()
     float sum = 0.0f;
     for (unsigned int const& textID : TextIDs)
     {
-        float const duration = FindVoiceLineDuration(&voice, &textID);
+        float const duration = FindVoiceLineDuration(voice, textID);
         if (duration == -1.0f)
             return UNKNOWN_LINE_DURATION;
         sum = (float)((double)duration + (double)sum);
@@ -479,7 +476,7 @@ float CGcsLine::GetDuration()
 bool CGcsLine::HasVoiceRoles(unsigned int roles)
 {
     pub::SpaceObj::GetVoiceID(Speaker, VoiceID);
-    VoiceProperties* const voice = FindVoiceProperties(&VoiceID);
+    VoiceProperties* const voice = FindVoiceProperties(VoiceID);
     if (voice == nullptr || !voice->SupportsRoles(roles))
     {
         System = nullptr;
@@ -585,8 +582,7 @@ void CGcsPlayerListLine::Play()
             continue;
         }
         System = lastState->GetSystemRecord();
-        int const textCount = (int)TextIDs.size();
-        SendSpaceComm(Speaker, lastState->GetShipID(), texts, &textCount, VoiceID,
+        SendSpaceComm(Speaker, lastState->GetShipID(), texts, (int)TextIDs.size(), VoiceID,
                       CaptionIDs, commCostumePtr, PermutationIDs, 0.0f, false);
     }
 
@@ -607,7 +603,7 @@ bool CGcsPlayerListLine::IsDone(pub::Controller::CommCompleteMessage const* done
 {
     for (unsigned int playerID : m_PlayerIDs)
     {
-        CContentPlayerState* const state = FindContentPlayerStateByShip(&done->ListenerID);
+        CContentPlayerState* const state = FindContentPlayerStateByShip(done->ListenerID);
         if (state != nullptr && state->GetPlayerID() == playerID && Speaker == done->SpeakerID &&
             TextIDs.back() == done->LastTextID)
             return true;

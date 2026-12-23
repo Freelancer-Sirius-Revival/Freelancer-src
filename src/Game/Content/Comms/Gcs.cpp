@@ -338,8 +338,8 @@ void CGcsHandlerSet::HandleMessage(pub::Controller::Message messageID, void cons
     pub::Controller::HailMessage const* hail =
         static_cast<pub::Controller::HailMessage const*>(parms);
     CGcsPlayerObjectEvent event;
-    event.System = FindSystemInfo(&hail->SystemID);
-    event.Player = FindContentPlayerStateByShip(&hail->ShipID);
+    event.System = FindSystemInfo(hail->SystemID);
+    event.Player = FindContentPlayerStateByShip(hail->ShipID);
     // The system id comes from the client and can be unknown.
     if (event.System == nullptr)
         return;
@@ -363,7 +363,7 @@ void CGcsHandlerSet::AddHandler(GcsHandlerType type)
 CGcsDockHailHandler::~CGcsDockHailHandler()
 {
     unsigned int const allSystems = 0;
-    OnSystemUnloaded(&allSystems);
+    OnSystemUnloaded(allSystems);
 }
 
 // Retail: 0x06ea1450
@@ -399,10 +399,10 @@ void CGcsDockHailHandler::HandleMessage(pub::Controller::Message messageID, void
         return;
     }
     case Message::SYSTEM_LOADED:
-        OnSystemLoaded(static_cast<unsigned int const*>(parms));
+        OnSystemLoaded(*static_cast<unsigned int const*>(parms));
         return;
     case Message::SYSTEM_UNLOADED:
-        OnSystemUnloaded(static_cast<unsigned int const*>(parms));
+        OnSystemUnloaded(*static_cast<unsigned int const*>(parms));
         return;
     case Message::PHANTOM_ENTER:
         break;
@@ -432,7 +432,7 @@ void CGcsDockHailHandler::HandleMessage(pub::Controller::Message messageID, void
     // Only SpacePop ships that fly alone or lead a formation are hailed. The entry above is
     // made for every ship.
     CGcsDockHailEvent event;
-    event.System = FindSystemInfo(&touch->SystemID);
+    event.System = FindSystemInfo(touch->SystemID);
     if (event.System == nullptr)
         return;
     CContentSpaceObj* const object = event.System->FindSpaceObj(touch->ObjectID);
@@ -450,13 +450,13 @@ void CGcsDockHailHandler::HandleMessage(pub::Controller::Message messageID, void
 
 // The solar needs a docking base with a voice.
 // Retail: 0x06ee9e20
-void CGcsDockHailHandler::OnSystemLoaded(unsigned int const* systemID)
+void CGcsDockHailHandler::OnSystemLoaded(unsigned int systemID)
 {
     unsigned int const MAX_HAIL_TARGETS = 64;
     unsigned int objects[MAX_HAIL_TARGETS];
     unsigned int count = 0;
     Vector center = {0.0f, 0.0f, 0.0f};
-    pub::System::ScanObjects(*systemID, objects, MAX_HAIL_TARGETS, center, -1.0f,
+    pub::System::ScanObjects(systemID, objects, MAX_HAIL_TARGETS, center, -1.0f,
                              OBJ_STATION | OBJ_CAPITAL, count);
 
     for (unsigned int index = 0; index < count; ++index)
@@ -467,7 +467,7 @@ void CGcsDockHailHandler::OnSystemLoaded(unsigned int const* systemID)
             continue;
         unsigned int baseID = 0;
         pub::SpaceObj::GetDockingTarget(objects[index], baseID);
-        CContentBase* const base = FindContentBaseInfo(&baseID);
+        CContentBase* const base = FindContentBaseInfo(baseID);
         if (base == nullptr || !base->HasVoiceInfo())
             continue;
 
@@ -475,21 +475,21 @@ void CGcsDockHailHandler::OnSystemLoaded(unsigned int const* systemID)
         Matrix orientation;
         pub::SpaceObj::GetLocation(objects[index], position, orientation);
         void* phantom = nullptr;
-        pub::Phantom::Create(*systemID, DOCK_HAIL_RANGE, position, OBJ_SHIP_MASK, phantom);
+        pub::Phantom::Create(systemID, DOCK_HAIL_RANGE, position, OBJ_SHIP_MASK, phantom);
         pub::Phantom::SetActive(phantom, true);
 
-        m_Phantoms[*systemID].insert(std::make_pair(phantom, 0u)).first->second = objects[index];
+        m_Phantoms[systemID].insert(std::make_pair(phantom, 0u)).first->second = objects[index];
     }
 }
 
 // System id 0 stands for every system.
 // Retail: 0x06eea080
-void CGcsDockHailHandler::OnSystemUnloaded(unsigned int const* systemID)
+void CGcsDockHailHandler::OnSystemUnloaded(unsigned int systemID)
 {
-    if (*systemID != 0)
+    if (systemID != 0)
     {
         std::map<unsigned int, std::map<void*, unsigned int>>::iterator systemIt =
-            m_Phantoms.find(*systemID);
+            m_Phantoms.find(systemID);
         if (systemIt == m_Phantoms.end())
             return;
         std::map<void*, unsigned int>::iterator it = systemIt->second.begin();
@@ -536,7 +536,7 @@ namespace
 
     void QueueCombatStateReport(pub::Controller::CombatStateMessage const* msg)
     {
-        CSystemInfo* const system = FindSystemInfo(&msg->SystemID);
+        CSystemInfo* const system = FindSystemInfo(msg->SystemID);
         switch (msg->Type)
         {
         case pub::AI::CContentCallback::CSN_ENGAGE:
@@ -602,7 +602,7 @@ void CGcsCombatHandler::HandleMessage(pub::Controller::Message messageID, void c
         // A ship is dying: its side speaks, and the explosion waits for the first line.
         DeathFuseLitMessage* const fuse =
             static_cast<DeathFuseLitMessage*>(const_cast<void*>(parms));
-        CSystemInfo* const system = FindSystemInfo(&fuse->SystemID);
+        CSystemInfo* const system = FindSystemInfo(fuse->SystemID);
         if (system->FindShip(fuse->ObjID) == nullptr)
             return;
         QueueKillReport(system, 0, fuse->ObjID, 0, fuse->ObjID, &fuse->Lifetime);
@@ -618,7 +618,7 @@ void CGcsCombatHandler::HandleMessage(pub::Controller::Message messageID, void c
         DamageCause const kind = damaged->Cause;
         if (kind < DamageCause::GUN || (kind > DamageCause::MISSILE_TORPEDO && kind != DamageCause::MINE))
             return;
-        CSystemInfo* const system = FindSystemInfo(&damaged->SystemID);
+        CSystemInfo* const system = FindSystemInfo(damaged->SystemID);
         unsigned int victimType = 0;
         if (pub::SpaceObj::GetType(damaged->ObjID, victimType) != 0)
             return;
@@ -648,7 +648,7 @@ void CGcsCombatHandler::HandleMessage(pub::Controller::Message messageID, void c
             static_cast<ObjectDestroyedMessage const*>(parms);
         if (destroyed->Kind != DESTROY_FUSE)
             return;
-        CSystemInfo* const system = FindSystemInfo(&destroyed->SystemID);
+        CSystemInfo* const system = FindSystemInfo(destroyed->SystemID);
         CContentSpaceObj* const killer = system->FindShip(destroyed->KillerID);
         CContentSpaceObj* const victim = system->FindShip(destroyed->ObjID);
         if (killer == nullptr)
@@ -657,8 +657,8 @@ void CGcsCombatHandler::HandleMessage(pub::Controller::Message messageID, void c
         {
             unsigned int killerID = killer->SpaceObjID;
             unsigned int victimID = victim->SpaceObjID;
-            if (FindContentPlayerStateByShip(&killerID) != nullptr &&
-                FindContentPlayerStateByShip(&victimID) == nullptr)
+            if (FindContentPlayerStateByShip(killerID) != nullptr &&
+                FindContentPlayerStateByShip(victimID) == nullptr)
             {
                 float feelings = 0.0f;
                 unsigned int const victimGroup = victim->ReputationHandle->GetAffiliation();
@@ -679,7 +679,7 @@ void CGcsCombatHandler::HandleMessage(pub::Controller::Message messageID, void c
     {
         pub::Controller::NpcShipSystemMessage const* const msg =
             static_cast<pub::Controller::NpcShipSystemMessage const*>(parms);
-        CSystemInfo* const system = FindSystemInfo(&msg->SystemID);
+        CSystemInfo* const system = FindSystemInfo(msg->SystemID);
         if (!IsGcsCommAllowed(GCS_EVENT_DRIFT, system, msg->ShipID, 0))
             return;
         RecordGcsComm(GCS_EVENT_DRIFT, system, msg->ShipID, 0);
@@ -698,7 +698,7 @@ void CGcsCombatHandler::HandleMessage(pub::Controller::Message messageID, void c
             static_cast<pub::Controller::ObjectPairMessage const*>(parms);
         GcsEventType const type =
             messageID == Message::NPC_TURNED_HOSTILE ? GCS_EVENT_HELP : GCS_EVENT_IN_SIGHTS;
-        CSystemInfo* const system = FindSystemInfo(&msg->SystemID);
+        CSystemInfo* const system = FindSystemInfo(msg->SystemID);
         if (!IsGcsCommAllowed(type, system, msg->ObjectID, msg->OtherID))
             return;
         RecordGcsComm(type, system, msg->ObjectID, msg->OtherID);
@@ -714,7 +714,7 @@ void CGcsCombatHandler::HandleMessage(pub::Controller::Message messageID, void c
     {
         pub::Controller::FleeRequestMessage const* const msg =
             static_cast<pub::Controller::FleeRequestMessage const*>(parms);
-        CSystemInfo* const system = FindSystemInfo(&msg->SystemID);
+        CSystemInfo* const system = FindSystemInfo(msg->SystemID);
         if (!IsGcsCommAllowed(GCS_EVENT_FLEE, system, msg->ShipID, 0))
             return;
         RecordGcsComm(GCS_EVENT_FLEE, system, msg->ShipID, 0);
@@ -734,7 +734,7 @@ void CGcsCombatHandler::HandleMessage(pub::Controller::Message messageID, void c
             static_cast<pub::Controller::DamageReputationMessage const*>(parms);
         if (msg->Provoked)
             return;
-        CSystemInfo* const system = FindSystemInfo(&msg->SystemID);
+        CSystemInfo* const system = FindSystemInfo(msg->SystemID);
         if (!IsGcsCommAllowed(GCS_EVENT_FRIENDLY_FIRE, system, msg->AttackerID, msg->VictimID))
             return;
         RecordGcsComm(GCS_EVENT_FRIENDLY_FIRE, system, msg->AttackerID, msg->VictimID);
@@ -999,7 +999,7 @@ bool __cdecl IsGcsCommAllowed(GcsEventType category, CSystemInfo* system, unsign
         }
         else if (static_cast<CContentShipBase*>(speakerObject)->IsNpcShip())
             return false;
-        if (FindContentPlayerStateByShip(&listener) != nullptr)
+        if (FindContentPlayerStateByShip(listener) != nullptr)
             return true;
     }
 
@@ -1031,7 +1031,7 @@ bool __cdecl IsGcsCommAllowed(GcsEventType category, CSystemInfo* system, unsign
         float const minInterval = interval != s_GcsCategoryIntervals.end()
                                       ? interval->second
                                       : (float)s_GcsDefaultInterval;
-        double const since = GetContentTimeDistance(&now, &recentTime);
+        double const since = GetContentTimeDistance(now, recentTime);
         if ((double)minInterval > since)
             return false;
     }

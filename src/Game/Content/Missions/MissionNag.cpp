@@ -36,7 +36,7 @@ namespace
 namespace
 {
     // Null when the speaker has no [NPC] section.
-    MsnNpc* FindNagSpeakerNpc(CMissionScript* mission, FixedString<0x30> const* speaker)
+    MsnNpc* FindNagSpeakerNpc(CMissionScript* mission, FixedString<0x30> const& speaker)
     {
         CMissionShip* const slot = mission->FindMissionShip(speaker);
         if (slot == nullptr)
@@ -129,7 +129,7 @@ void CMissionNag::Say(char const* name)
         return;
     LineID = pub::GetNicknameID(line.Data);
     CContentPlayerState* const state = FindContentPlayerState(PlayerID);
-    CSystemInfo* const system = FindSystemInfo(&SystemID);
+    CSystemInfo* const system = FindSystemInfo(SystemID);
     if (system == nullptr || state == nullptr)
         return;
     if (!IsSetID(state->GetShipID()))
@@ -154,7 +154,7 @@ bool CMissionNagGreet::HandleMessage(pub::Controller::Message /*messageID*/, voi
 {
     pub::Controller::LaunchCompleteMessage const* launch =
         static_cast<pub::Controller::LaunchCompleteMessage const*>(messageParms);
-    CSystemInfo* const system = FindSystemInfo(&SystemID);
+    CSystemInfo* const system = FindSystemInfo(SystemID);
     CContentPlayerState* const state = FindContentPlayerState(PlayerID);
     if (!IsSetID(SpeakerID) || system == nullptr || state == nullptr)
         return true;
@@ -216,7 +216,7 @@ void CMissionNagDist::Say(char const* name)
 {
     CContentPlayerState* const state = FindContentPlayerState(PlayerID);
     CContentNpcShip* const npc =
-        IsSetID(SpeakerID) ? Mission->FindNpcByID(&SpeakerID) : nullptr;
+        IsSetID(SpeakerID) ? Mission->FindNpcByID(SpeakerID) : nullptr;
     CContentPlayerShip* const ship = state != nullptr ? state->GetShipObject() : nullptr;
     bool const sameGroup = npc != nullptr && ship != nullptr &&
                             npc->GetFormationID() == ship->GetFormationID() && npc->GetFormationID() != NO_FORMATION_ID;
@@ -249,7 +249,7 @@ void CMissionNagDist::StartTimer()
 bool CMissionNagDist::HandleMessage(pub::Controller::Message messageID, void const* messageParms)
 {
     using pub::Controller::Message;
-    CSystemInfo* const system = FindSystemInfo(&SystemID);
+    CSystemInfo* const system = FindSystemInfo(SystemID);
     if (system == nullptr)
         return true;
     CContentPlayerState* const state = FindContentPlayerState(PlayerID);
@@ -492,8 +492,8 @@ void CActNagGreet::Execute()
     std::unique_ptr<CMissionNagGreet> nag = std::make_unique<CMissionNagGreet>();
     MsnNpc* npc = nullptr;
     if (_stricmp(m_Speaker.Data, "none") != 0)
-        npc = FindNagSpeakerNpc(m_Mission, &m_Speaker);
-    nag->SpeakerID = m_Mission->GetLabelObjectID(&m_Speaker);
+        npc = FindNagSpeakerNpc(m_Mission, m_Speaker);
+    nag->SpeakerID = m_Mission->GetLabelObjectID(m_Speaker);
     nag->FillSpeaker(m_Mission, npc);
     m_Mission->Nags.try_emplace(m_NagID, std::move(nag));
 }
@@ -547,15 +547,15 @@ void CActNagDistLeaving::Execute()
         return;
     MsnNpc* npc = nullptr;
     if (_stricmp(m_Speaker.Data, "none") != 0)
-        npc = FindNagSpeakerNpc(m_Mission, &m_Speaker);
+        npc = FindNagSpeakerNpc(m_Mission, m_Speaker);
     std::unique_ptr<CMissionNagDist> nag = std::make_unique<CMissionNagDist>();
-    nag->SpeakerID = _stricmp(m_Speaker.Data, "none") != 0 ? m_Mission->GetLabelObjectID(&m_Speaker) : 0;
+    nag->SpeakerID = _stricmp(m_Speaker.Data, "none") != 0 ? m_Mission->GetLabelObjectID(m_Speaker) : 0;
     nag->FillSpeaker(m_Mission, npc);
     nag->Mission = m_Mission;
     unsigned int targetObjectID = 0;
     if (m_Target.Length != 0 && _stricmp(m_Target.Data, "position") != 0)
     {
-        targetObjectID = m_Mission->GetLabelObjectID(&m_Target);
+        targetObjectID = m_Mission->GetLabelObjectID(m_Target);
     }
     else
     {
@@ -626,9 +626,9 @@ void CActNagDistTowards::Execute()
         return;
     MsnNpc* npc = nullptr;
     if (_stricmp(m_Speaker.Data, "none") != 0)
-        npc = FindNagSpeakerNpc(m_Mission, &m_Speaker);
+        npc = FindNagSpeakerNpc(m_Mission, m_Speaker);
     std::unique_ptr<CMissionNagDist> nag = std::make_unique<CMissionNagDist>();
-    nag->SpeakerID = _stricmp(m_Speaker.Data, "none") != 0 ? m_Mission->GetLabelObjectID(&m_Speaker) : 0;
+    nag->SpeakerID = _stricmp(m_Speaker.Data, "none") != 0 ? m_Mission->GetLabelObjectID(m_Speaker) : 0;
     nag->FillSpeaker(m_Mission, npc);
     nag->Mission = m_Mission;
     nag->NagInCombat = m_NagInCombat;
@@ -636,7 +636,7 @@ void CActNagDistTowards::Execute()
     nag->PositionMode = true;
     if (m_Target.Length != 0)
     {
-        nag->TargetID = m_Mission->GetLabelObjectID(&m_Target);
+        nag->TargetID = m_Mission->GetLabelObjectID(m_Target);
         Matrix orientation;
         nag->FetchTargetPosition(orientation);
     }

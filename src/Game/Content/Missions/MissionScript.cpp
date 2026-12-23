@@ -498,11 +498,11 @@ namespace
 
 // The character stays in the room without a behaviour until the scene is released.
 // Retail: 0x06eba430
-void CMissionScript::RemoveRTC(FixedString<0x80> const* path)
+void CMissionScript::RemoveRTC(FixedString<0x80> const& path)
 {
     for (MissionRTC& script : m_RTCScripts)
     {
-        if (strcmp(script.Path.Data, path->Data) != 0)
+        if (strcmp(script.Path.Data, path.Data) != 0)
             continue;
         CContentPlayerState* const player = GetPlayerState();
         if (player == nullptr)
@@ -511,12 +511,11 @@ void CMissionScript::RemoveRTC(FixedString<0x80> const* path)
         CContentBase* const base = player->GetBaseRecord();
         if (base != nullptr)
         {
-            BaseRoomState* const room = base->FindRoomState(&m_CurrentLocationID);
+            BaseRoomState* const room = base->FindRoomState(m_CurrentLocationID);
             if (room != nullptr && script.Encounter != nullptr)
             {
                 BarCharacterList::iterator character;
-                if (room->FindCharacter(GetFirstRTCRole(*script.Encounter), PlayerID,
-                                        &character))
+                if (room->FindCharacter(*GetFirstRTCRole(*script.Encounter), PlayerID, &character))
                 {
                     character->SetBehavior((unsigned long)(-1));
                 }
@@ -528,7 +527,7 @@ void CMissionScript::RemoveRTC(FixedString<0x80> const* path)
 
 // The ship keeps its orientation. Skipped while the player is between two systems.
 // Retail: 0x06ebb540
-void CMissionScript::MovePlayer(Vector const* position, float radiusSq)
+void CMissionScript::MovePlayer(Vector const& position, float radiusSq)
 {
     CContentPlayerState* const player = GetPlayerState();
     if (player == nullptr)
@@ -539,9 +538,9 @@ void CMissionScript::MovePlayer(Vector const* position, float radiusSq)
         return;
     Vector shipPosition;
     ship->GetPosition(&shipPosition);
-    float const deltaX = shipPosition.x - position->x;
-    float const deltaY = shipPosition.y - position->y;
-    float const deltaZ = shipPosition.z - position->z;
+    float const deltaX = shipPosition.x - position.x;
+    float const deltaY = shipPosition.y - position.y;
+    float const deltaZ = shipPosition.z - position.z;
     double const distanceSq = (double)deltaY * deltaY
                               + (double)deltaZ * deltaZ
                               + (double)deltaX * deltaX;
@@ -551,13 +550,11 @@ void CMissionScript::MovePlayer(Vector const* position, float radiusSq)
     Matrix currentOrientation;
     pub::SpaceObj::GetLocation(ship->SpaceObjID, currentPosition, currentOrientation);
     unsigned int const systemID = system->GetSystemID();
-    unsigned int const shipID = ship->SpaceObjID;
-    RelocateShip(&shipID, &systemID, position, &currentOrientation);
+    RelocateShip(ship->SpaceObjID, systemID, position, currentOrientation);
 }
 
 // Retail: 0x06eb75a0
-CMissionScript::CMissionScript(unsigned int const* controllerID,
-                               CStoryMissionCreateParms const* parms)
+CMissionScript::CMissionScript(unsigned int controllerID, CStoryMissionCreateParms const* parms)
     : CMissionObject(controllerID, parms)
     , m_StoryEvents(parms->StoryEvents)
     , m_PreviousMissionState(MISSION_STATE_NO_STATE)
@@ -822,7 +819,7 @@ void CMissionScript::LoadMission(INIReader* reader)
                 continue;
             FixedString<0x30> speaker;
             speaker = reader->GetValueString(0);
-            Costume* const speakerCostume = GetMissionCostume(&speaker);
+            Costume* const speakerCostume = GetMissionCostume(speaker);
             if (speakerCostume == nullptr)
                 continue;
             AddDialogCostume(speakerCostume);
@@ -965,7 +962,7 @@ void CMissionScript::HandleMissionMessage(Message messageID, void const* message
         LootAcquiredMessage const* const acquired =
             static_cast<LootAcquiredMessage const*>(messageParms);
         DispatchTriggerEvent(messageID, messageParms);
-        MissionLoot* found = FindLootByID(&acquired->LootID);
+        MissionLoot* found = FindLootByID(acquired->LootID);
         if (found != nullptr)
             found->SubObjID = acquired->SubObjID;
         break;
@@ -1148,7 +1145,7 @@ void CMissionScript::OnBaseEnter(pub::Controller::BaseMessage const* baseEnter)
 // Retail: 0x06eb9ef0
 void CMissionScript::OnBaseExit(pub::Controller::BaseMessage const* baseExit)
 {
-    CContentBase* base = FindContentBaseInfo(&baseExit->BaseID);
+    CContentBase* base = FindContentBaseInfo(baseExit->BaseID);
     if (base != nullptr)
     {
         std::list<MissionRTC>::iterator it = m_RTCScripts.begin();
@@ -1190,11 +1187,11 @@ void CMissionScript::OnCharacterSelect(pub::Controller::BarCharacterSelectMessag
         CContentBase* const base = player->GetBaseRecord();
         if (base == nullptr)
             continue;
-        BaseRoomState* const room = base->FindRoomState(&m_CurrentLocationID);
+        BaseRoomState* const room = base->FindRoomState(m_CurrentLocationID);
         if (room == nullptr)
             continue;
         BarCharacterList::iterator character;
-        if (!room->FindCharacter(GetFirstRTCRole(*script.Encounter), PlayerID, &character))
+        if (!room->FindCharacter(*GetFirstRTCRole(*script.Encounter), PlayerID, &character))
             continue;
         if (character->CharacterID != select->CharacterID)
             continue;
@@ -1310,7 +1307,7 @@ void CMissionScript::OnObjectDestroyed(ObjectDestroyedMessage const* destroyed)
     std::list<FixedString<0x30>>::iterator it = m_FriendlyFireOffLabels.begin();
     for (; it != m_FriendlyFireOffLabels.end(); ++it)
     {
-        if (GetLabelObjectID(&*it) == destroyed->ObjID)
+        if (GetLabelObjectID(*it) == destroyed->ObjID)
         {
             m_FriendlyFireOffLabels.erase(it);
             break;
@@ -1385,7 +1382,7 @@ void CMissionScript::CheckFriendlyFire(pub::Controller::DamageReputationMessage 
         return;
     for (FixedString<0x30> const& label : m_FriendlyFireOffLabels)
     {
-        if (GetLabelObjectID(&label) == reputation->VictimID)
+        if (GetLabelObjectID(label) == reputation->VictimID)
             return;
     }
     int victimRep = 0;

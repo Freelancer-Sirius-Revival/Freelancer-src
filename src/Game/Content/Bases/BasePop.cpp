@@ -140,7 +140,7 @@ namespace
                                 std::vector<BarCharacterList::iterator>* out)
     {
         int present = 0;
-        BaseRoomState* roomState = base->FindRoomState(&roomID);
+        BaseRoomState* roomState = base->FindRoomState(roomID);
         if (roomState != nullptr)
             present = roomState->CountCharacters(player->GetPlayerID());
         int wanted = base->GetRoomDensity(roomID) - present;
@@ -219,7 +219,7 @@ namespace
 
             // Skips placements where the player already has a character or a reservation.
             unsigned int roomID = msg->LocationID;
-            BaseRoomState* roomState = base->FindRoomState(&roomID);
+            BaseRoomState* roomState = base->FindRoomState(roomID);
             if (roomState != nullptr)
             {
                 std::vector<int>::iterator placement = placements.begin();

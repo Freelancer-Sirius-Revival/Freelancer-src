@@ -126,17 +126,17 @@ FLootProps* __cdecl FindDefaultEquipmentLootProps()
 }
 
 // Retail: 0x06f05060
-FLootProps* __cdecl FindLootProps(unsigned int const* nickname)
+FLootProps* __cdecl FindLootProps(unsigned int nickname)
 {
-    return FindLootPropsByID(*nickname);
+    return FindLootPropsByID(nickname);
 }
 
 // Retail: 0x06f05440
-void __cdecl CollectPhantomLoot(int const* toughness, std::vector<PhantomLoot const*>* out)
+void __cdecl CollectPhantomLoot(int toughness, std::vector<PhantomLoot const*>* out)
 {
     for (PhantomLoot const& loot : s_PhantomLoots)
     {
-        if (loot.ToughnessMin > *toughness || loot.ToughnessMax < *toughness)
+        if (loot.ToughnessMin > toughness || loot.ToughnessMax < toughness)
             continue;
         out->push_back(&loot);
     }

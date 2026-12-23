@@ -128,9 +128,9 @@ PatrolPath::PatrolPath(ZonePathLabel* const* first, ZonePathLabel* const* last,
         Vector startClosest;
         Vector endClosest;
         float const startDistance = (float)DistanceSquaredToSegment(
-            &firstStep->Start, &secondStep->Start, &secondStep->End, &startClosest);
+            firstStep->Start, secondStep->Start, secondStep->End, &startClosest);
         double const endDistance = DistanceSquaredToSegment(
-            &firstStep->End, &secondStep->Start, &secondStep->End, &endClosest);
+            firstStep->End, secondStep->Start, secondStep->End, &endClosest);
         Vector const nearObject = ((double)startDistance < endDistance)
             ? firstStep->Start : firstStep->End;
 
@@ -210,15 +210,15 @@ PatrolPath::PatrolPath(ZonePathLabel* const* first, ZonePathLabel* const* last,
 
 // An object can be near several points.
 // Retail: 0x06f378c0
-bool PatrolPath::RegisterObject(unsigned int objectID, Vector const* position)
+bool PatrolPath::RegisterObject(unsigned int objectID, Vector const& position)
 {
     bool registered = false;
     for (unsigned int index = 0; index < Points.size(); ++index)
     {
         Vector offset;
-        offset.x = Points[index].x - position->x;
-        offset.y = Points[index].y - position->y;
-        offset.z = Points[index].z - position->z;
+        offset.x = Points[index].x - position.x;
+        offset.y = Points[index].y - position.y;
+        offset.z = Points[index].z - position.z;
         double const distanceSquared = (double)offset.z * offset.z
                                      + (double)offset.y * offset.y
                                      + (double)offset.x * offset.x;
@@ -281,11 +281,11 @@ void PatrolPath::FindObjectsInRange(std::vector<PatrolPathObject>* out, int firs
 }
 
 // Retail: 0x06f37d30
-void PatrolPath::GetObjectPointIndices(unsigned int const* objectID, std::vector<int>* out)
+void PatrolPath::GetObjectPointIndices(unsigned int objectID, std::vector<int>* out)
 {
     out->clear();
 
-    std::vector<PatrolPathObject>::iterator found = FindPathObject(&Objects, *objectID);
+    std::vector<PatrolPathObject>::iterator found = FindPathObject(&Objects, objectID);
     if (found == Objects.end())
         return;
     if (&found->PointIndices == out)

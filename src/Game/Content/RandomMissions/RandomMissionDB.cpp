@@ -224,7 +224,7 @@ void __cdecl RegisterRmDestSystem(unsigned int systemID)
             return;
     }
     g_RmDestSystems.push_back(systemID);
-    FindSystemInfo(&systemID)->Load(false);
+    FindSystemInfo(systemID)->Load(false);
 }
 
 // Retail: 0x06f4d650
@@ -233,7 +233,7 @@ void __cdecl ReleaseRmDestSystems()
     std::list<unsigned int>::iterator it = g_RmDestSystems.begin();
     while (it != g_RmDestSystems.end())
     {
-        FindSystemInfo(&*it)->Unload();
+        FindSystemInfo(*it)->Unload();
         it = g_RmDestSystems.erase(it);
     }
 }
@@ -310,10 +310,10 @@ void __cdecl ClearShipClasses()
 }
 
 // Retail: 0x06f58080
-std::vector<unsigned int>* __cdecl FindShipClass(unsigned int const* shipClassID)
+std::vector<unsigned int>* __cdecl FindShipClass(unsigned int shipClassID)
 {
     std::map<unsigned int, std::vector<unsigned int>>::iterator it =
-        g_RmShipClasses.find(*shipClassID);
+        g_RmShipClasses.find(shipClassID);
     if (it == g_RmShipClasses.end())
         return nullptr;
     return &it->second;

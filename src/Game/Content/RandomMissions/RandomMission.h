@@ -163,19 +163,19 @@ private:
     bool IsRouteBlocked(unsigned int fromSystem, unsigned int toSystem, unsigned int playerID);
     // 0 when there is none.
     unsigned int PickObjectiveZone(unsigned int playerID, CSystemInfo* system,
-                                   Vector const* position, float range);
+                                   Vector const& position, float range);
     // Zones near the position, along the trade lanes and behind the jumps.
     void CollectZonesInRange(unsigned int playerID, CSystemInfo* system,
-                             Vector const* position, float range,
+                             Vector const& position, float range,
                              std::vector<unsigned int>* outZones);
     void CollectZonesAlongTradeLanes(unsigned int playerID, CSystemInfo* system,
-                                     Vector const* position, float range,
+                                     Vector const& position, float range,
                                      std::vector<unsigned int>* outZones);
     void CollectZonesThroughJumps(unsigned int playerID, CSystemInfo* system,
-                                  Vector const* position, float range,
+                                  Vector const& position, float range,
                                   std::vector<unsigned int>* outZones);
     // A random faction of the system that is hostile to offerGroup, or NO_AFFILIATION.
-    unsigned int PickEnemyGroup(CSystemInfo* system, Vector const* position, int offerGroup);
+    unsigned int PickEnemyGroup(CSystemInfo* system, Vector const& position, int offerGroup);
 };
 
 // missionType is not used. Always true; *outLoader is null when there is no memory.

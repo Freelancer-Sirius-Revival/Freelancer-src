@@ -95,7 +95,7 @@ CGcsLaunchConversation::CGcsLaunchConversation(CGcsLaunchEvent const* event)
     m_Lines.reserve(2);
     if (!AddLine(new CGcsLineLaunchClearance(m_System, m_Speaker, m_Listener, m_TerminalType)))
         return;
-    if (FindContentPlayerStateByShip(&m_Listener) != nullptr)
+    if (FindContentPlayerStateByShip(m_Listener) != nullptr)
         return;
     AddLine(new CGcsLineAck(m_System, m_Listener, m_Speaker));
 }
@@ -142,7 +142,7 @@ CGcsPlayerHailConversation::CGcsPlayerHailConversation(CGcsPlayerObjectEvent con
         {
             double const now = GetContentGameTime();
             double const lastHail = ship->GetLastHailTime();
-            blowOff = GetContentTimeDistance(&lastHail, &now) < HAIL_REPEAT_SECONDS;
+            blowOff = GetContentTimeDistance(lastHail, now) < HAIL_REPEAT_SECONDS;
         }
         ship->SetLastHailPlayer(m_Player);
         if (blowOff)
@@ -525,8 +525,7 @@ void CGcsCombatConversation::AddFormationAcks(CContentShipBase* ship)
     CollectFormationMembers(&members, ship->GetFormationID());
     for (std::size_t index = 1; index < members.size(); ++index)
     {
-        unsigned int memberID = members[index]->SpaceObjID;
-        if (FindContentPlayerStateByShip(&memberID) != nullptr)
+        if (FindContentPlayerStateByShip(members[index]->SpaceObjID) != nullptr)
             continue;
         if (!AddLine(new CGcsLineAck(m_System, members[index]->SpaceObjID, ship->SpaceObjID)))
             return;
@@ -545,8 +544,7 @@ bool CGcsCombatConversation::AddEnemySightedLine(CContentShipBase* ship)
     CContentShipBase* asker = nullptr;
     for (std::size_t index = 1; index < members.size() && asker == nullptr; ++index)
     {
-        unsigned int memberID = members[index]->SpaceObjID;
-        if (FindContentPlayerStateByShip(&memberID) == nullptr)
+        if (FindContentPlayerStateByShip(members[index]->SpaceObjID) == nullptr)
             asker = members[index];
     }
     CGcsLine* line = nullptr;
@@ -579,7 +577,7 @@ CGcsScanConversation::CGcsScanConversation(CGcsScanEvent const* event)
     case GCS_EVENT_SCAN_JETTISONED:
     {
         // A player does not answer.
-        if (FindContentPlayerStateByShip(&m_Listener) != nullptr)
+        if (FindContentPlayerStateByShip(m_Listener) != nullptr)
         {
             line = new CGcsLineScanHappy(m_System, m_Speaker, m_Listener);
             break;
@@ -592,7 +590,7 @@ CGcsScanConversation::CGcsScanConversation(CGcsScanEvent const* event)
     }
     case GCS_EVENT_SCAN_RESPONSE:
         // The scanned ship is the speaker of this line. A player does not answer.
-        if (FindContentPlayerStateByShip(&m_Listener) != nullptr)
+        if (FindContentPlayerStateByShip(m_Listener) != nullptr)
             break;
         line = new CGcsLineScanRefuse(m_System, m_Listener, m_Speaker);
         break;

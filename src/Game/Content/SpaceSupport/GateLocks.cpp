@@ -79,16 +79,16 @@ void CollectContentGateLocks(unsigned int playerID, std::vector<unsigned int>& o
 }
 
 // Retail: 0x06f6ce90
-bool IsContentGateLocked(unsigned int const* playerID, unsigned int const* gateID)
+bool IsContentGateLocked(unsigned int playerID, unsigned int gateID)
 {
     for (int gateIndex = 0; gateIndex < (int)s_ContentGateLocks.size(); ++gateIndex)
     {
         GateLock const& gate = s_ContentGateLocks[gateIndex];
-        if (gate.GateID != *gateID)
+        if (gate.GateID != gateID)
             continue;
         if (Contains(gate.PlayerIDs, EVERY_PLAYER))
             return true;
-        return Contains(gate.PlayerIDs, *playerID);
+        return Contains(gate.PlayerIDs, playerID);
     }
     return false;
 }
@@ -101,25 +101,25 @@ namespace
 } // namespace
 
 // Retail: 0x06f6d1c0
-void RegisterContentNpcGateLock(unsigned int const* gateID)
+void RegisterContentNpcGateLock(unsigned int gateID)
 {
-    if (!Contains(s_ContentNpcGateLocks, *gateID))
-        s_ContentNpcGateLocks.push_back(*gateID);
+    if (!Contains(s_ContentNpcGateLocks, gateID))
+        s_ContentNpcGateLocks.push_back(gateID);
 }
 
 // Retail: 0x06f6d280
-bool IsContentNpcGateLocked(unsigned int const* gateID)
+bool IsContentNpcGateLocked(unsigned int gateID)
 {
-    return Contains(s_ContentNpcGateLocks, *gateID);
+    return Contains(s_ContentNpcGateLocks, gateID);
 }
 
 // Retail: 0x06f6d220
-void RemoveContentNpcGateLock(unsigned int const* gateID)
+void RemoveContentNpcGateLock(unsigned int gateID)
 {
     for (std::vector<unsigned int>::iterator it = s_ContentNpcGateLocks.begin();
          it != s_ContentNpcGateLocks.end(); ++it)
     {
-        if (*it == *gateID)
+        if (*it == gateID)
         {
             s_ContentNpcGateLocks.erase(it);
             return;
@@ -154,16 +154,16 @@ namespace
 } // namespace
 
 // Retail: 0x06f6d5d0
-void UnregisterContentGateLock(unsigned int const* playerID, unsigned int const* gateID)
+void UnregisterContentGateLock(unsigned int playerID, unsigned int gateID)
 {
     constexpr unsigned int EVERY_GATE = 0;
 
-    if (*playerID == EVERY_PLAYER)
+    if (playerID == EVERY_PLAYER)
     {
         for (std::vector<GateLock>::iterator it = s_ContentGateLocks.begin();
              it != s_ContentGateLocks.end(); ++it)
         {
-            if (it->GateID == *gateID)
+            if (it->GateID == gateID)
             {
                 it->PlayerIDs.clear();
                 s_ContentGateLocks.erase(it);
@@ -173,12 +173,12 @@ void UnregisterContentGateLock(unsigned int const* playerID, unsigned int const*
         return;
     }
 
-    if (*gateID == EVERY_GATE)
+    if (gateID == EVERY_GATE)
     {
         std::vector<GateLock>::iterator it = s_ContentGateLocks.begin();
         while (it != s_ContentGateLocks.end())
         {
-            if (DropPlayerFromLock(&*it, *playerID))
+            if (DropPlayerFromLock(&*it, playerID))
                 it = s_ContentGateLocks.erase(it);
             else
                 ++it;
@@ -189,9 +189,9 @@ void UnregisterContentGateLock(unsigned int const* playerID, unsigned int const*
     for (std::vector<GateLock>::iterator it = s_ContentGateLocks.begin();
          it != s_ContentGateLocks.end(); ++it)
     {
-        if (it->GateID != *gateID)
+        if (it->GateID != gateID)
             continue;
-        if (DropPlayerFromLock(&*it, *playerID))
+        if (DropPlayerFromLock(&*it, playerID))
             s_ContentGateLocks.erase(it);
         return;
     }
@@ -203,18 +203,18 @@ bool IsGateLockedForShip(unsigned int shipID, unsigned int gateID)
     if (shipID == 0)
         return false;
 
-    CContentPlayerState* player = FindContentPlayerStateByShip(&shipID);
+    CContentPlayerState* player = FindContentPlayerStateByShip(shipID);
     if (player != nullptr)
     {
         unsigned int const playerID = s_PlayerGateLocks ? player->GetPlayerID() : EVERY_PLAYER;
-        return IsContentGateLocked(&playerID, &gateID);
+        return IsContentGateLocked(playerID, gateID);
     }
 
     unsigned int systemID = 0;
     pub::SpaceObj::GetSystem(gateID, systemID);
     if (!IsSetID(systemID))
         return false;
-    CSystemInfo* system = FindSystemInfo(&systemID);
+    CSystemInfo* system = FindSystemInfo(systemID);
     if (system == nullptr)
         return false;
     CContentSpaceObj* object = system->FindShip(shipID);
@@ -240,8 +240,7 @@ void LoadContentGateLocks(INIReader* reader)
             }
             else if (reader->IsValue("npc_locked_gate"))
             {
-                unsigned int gateID = (unsigned int)reader->GetValueInt(0);
-                RegisterContentNpcGateLock(&gateID);
+                RegisterContentNpcGateLock((unsigned int)reader->GetValueInt(0));
             }
         }
     }

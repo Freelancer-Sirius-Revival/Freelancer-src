@@ -35,7 +35,7 @@ namespace
     {
         if (ship.RandomName)
         {
-            VoiceProperties* const voice = npc.Voice != 0 ? FindVoiceProperties(&npc.Voice) : nullptr;
+            VoiceProperties* const voice = npc.Voice != 0 ? FindVoiceProperties(npc.Voice) : nullptr;
             if (voice != nullptr && voice->SupportsRoles(VOICE_GENDER_MALE))
                 name.Gender = GENDER_MALE;
             else if (voice != nullptr && voice->SupportsRoles(VOICE_GENDER_FEMALE))
@@ -70,7 +70,7 @@ namespace
         if (!needsCostume && !needsVoice)
             return;
 
-        CFactionProps* faction = GetFactionProps(&npc.Affiliation);
+        CFactionProps* faction = GetFactionProps(npc.Affiliation);
         if (faction == nullptr)
             return;
         if (needsCostume)
@@ -101,7 +101,7 @@ void CMissionObject::ResolveShipPlacement(MissionShipGroup const& group, float r
                 anchorObject = PlayerState->GetShipObject();
         }
         else
-            anchorObject = FindNpcByName(&group.RelPosObj);
+            anchorObject = FindNpcByName(group.RelPosObj);
 
         if (anchorObject != nullptr)
         {
@@ -110,7 +110,7 @@ void CMissionObject::ResolveShipPlacement(MissionShipGroup const& group, float r
         }
 
         if (!group.OrientationFlag)
-            PlaceFacingAnchor(&anchor, &group.RelPosHeading, &group.RelPosRange, &placement);
+            PlaceFacingAnchor(anchor, group.RelPosHeading, group.RelPosRange, &placement);
         else
         {
             // rel_pos leaves the rotation at identity.
@@ -181,7 +181,7 @@ void CMissionObject::SpawnMissionShipGroup(MissionShipGroup* group)
         }
         MsnNpc const& npc = npcIt->second;
         // A ship reads the [FactionProps] of its faction when it is created.
-        if (GetFactionProps(&npc.Affiliation) == nullptr)
+        if (GetFactionProps(npc.Affiliation) == nullptr)
         {
             g_Fdump(FDUMP_ERROR,
                     "%s(%d) : *** ERROR: The affiliation 0x%08x of [NPC] 0x%08x has no "
@@ -194,10 +194,10 @@ void CMissionObject::SpawnMissionShipGroup(MissionShipGroup* group)
         params.Nickname = ship.Nickname.Data;
 
         // A mission's npc_ship_file takes precedence over npcships.ini.
-        NpcShipArch* const arch = FindNpcShipArch(&npc.NpcShipArch.ID, &NpcShipArchs);
+        NpcShipArch* const arch = FindNpcShipArch(npc.NpcShipArch.ID, &NpcShipArchs);
         if (arch != nullptr)
             ApplyNpcShipArch(&params, arch, nullptr, nullptr);
-        else if (!ApplyNpcShipArchByID(&params, &npc.NpcShipArch.ID, nullptr, nullptr))
+        else if (!ApplyNpcShipArchByID(&params, npc.NpcShipArch.ID, nullptr, nullptr))
         {
             blocks.pop_back();
             continue;
@@ -229,7 +229,7 @@ void CMissionObject::SpawnMissionShipGroup(MissionShipGroup* group)
         params.HitPoints = ship.HitPoints;
 
         // NPC_SHIP_CREATED reads the flag from the first ship with this nickname.
-        CMissionShip* const named = FindMissionShip(&params.Nickname);
+        CMissionShip* const named = FindMissionShip(params.Nickname);
         if (named != nullptr)
             named->Jumper = ship.Jumper;
         SetInitialShipOrders(ship, params);
@@ -238,22 +238,22 @@ void CMissionObject::SpawnMissionShipGroup(MissionShipGroup* group)
     bool missingFormation = false;
     if (!group->Formation.IsEmpty())
     {
-        Formation* const formation = FindFormation(&group->Formation.ID);
+        Formation* const formation = FindFormation(group->Formation.ID);
         if (formation != nullptr)
-            PlaceFormationBlocks(&blocks, formation, &formationOrigin);
+            PlaceFormationBlocks(&blocks, formation, formationOrigin);
         else
             missingFormation = true;
     }
 
     unsigned int dockTarget = group->ArrivalObjID;
     if (group->ArrivalObj.Length != 0)
-        dockTarget = GetSolarID(&group->ArrivalObj);
+        dockTarget = GetSolarID(group->ArrivalObj);
 
     CSystemInfo* system = group->System;
     if (system == nullptr && GetPlayerState() != nullptr)
         system = PlayerState->GetSystemRecord();
     if (system != nullptr && !missingFormation)
-        system->CreateNpcShips(&blocks, dockTarget, nullptr);
+        system->CreateNpcShips(blocks, dockTarget, nullptr);
 }
 
 // Spawns in the player's system and applies the saved flags of this nickname.
@@ -324,7 +324,7 @@ bool CMissionObject::SpawnMissionSolarRecord(MissionSolar* solar)
 
     if (!IsSetID(solar->SpaceCostume.PartIDs[COSTUME_HEAD]) || !IsSetID(solar->VoiceID))
     {
-        CFactionProps* faction = GetFactionProps(&solar->Faction);
+        CFactionProps* faction = GetFactionProps(solar->Faction);
         if (faction != nullptr)
         {
             CostumeGender picked;
@@ -412,7 +412,7 @@ void CMissionObject::SpawnMissionLoot(MissionLoot* loot)
     int result;
     if (loot->RelPos)
     {
-        unsigned int const anchor = GetLabelObjectID(&loot->RelPosObj);
+        unsigned int const anchor = GetLabelObjectID(loot->RelPosObj);
         if (!IsSetID(anchor))
             return;
         Vector anchorPosition;
@@ -444,12 +444,12 @@ void CMissionObject::SpawnMissionLoot(MissionLoot* loot)
 }
 
 // Retail: 0x06f171e0
-bool CMissionObject::SpawnMissionSolar(FixedString<0x30> const* name, Transform const* placement)
+bool CMissionObject::SpawnMissionSolar(FixedString<0x30> const& name, Transform const* placement)
 {
     bool result = false;
     for (MissionSolar& solar : MissionSolars)
     {
-        if (_stricmp(solar.Nickname.Data, name->Data) != 0)
+        if (_stricmp(solar.Nickname.Data, name.Data) != 0)
             continue;
         Vector const savedPosition = solar.Position;
         Matrix const savedOrientation = solar.Orientation;

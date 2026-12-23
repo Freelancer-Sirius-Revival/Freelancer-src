@@ -41,7 +41,7 @@ void MissionDialog::Load(INIReader* reader)
         {
             unsigned int systemID;
             pub::GetSystemID(systemID, reader->GetValueString(0));
-            System = FindSystemInfo(&systemID);
+            System = FindSystemInfo(systemID);
         }
     }
 }
@@ -49,10 +49,10 @@ void MissionDialog::Load(INIReader* reader)
 CContentSpaceObj* MissionDialog::FindParticipant(FixedString<0x30> const& name,
                                                  unsigned int playerID) const
 {
-    unsigned int const objectID = System->FindObjectIDByName(&name, ControllerID);
+    unsigned int const objectID = System->FindObjectIDByName(name, ControllerID);
     if (name == "Player")
     {
-        CContentPlayerState* player = FindContentPlayerStateByShip(&objectID);
+        CContentPlayerState* player = FindContentPlayerStateByShip(objectID);
         if (player == nullptr)
             player = FindContentPlayerState(playerID);
         return player != nullptr ? player->GetShipObject() : nullptr;
@@ -63,10 +63,10 @@ CContentSpaceObj* MissionDialog::FindParticipant(FixedString<0x30> const& name,
 // The lines are queued even when a target is missing. The last line marked First with a found
 // target is the opening comm.
 // Retail: 0x06ef2610
-bool MissionDialog::Start(unsigned int const* playerID)
+bool MissionDialog::Start(unsigned int playerID)
 {
     bool result = true;
-    CContentPlayerState* playerState = FindContentPlayerState(*playerID);
+    CContentPlayerState* playerState = FindContentPlayerState(playerID);
     if (playerState != nullptr)
     {
         CSystemInfo* playerSystem = playerState->GetSystemRecord();
@@ -85,7 +85,7 @@ bool MissionDialog::Start(unsigned int const* playerID)
         for (MissionDialogLine& line : lines)
         {
             // Without a target the line keeps its old target id.
-            CContentSpaceObj const* const target = FindParticipant(line.Target, *playerID);
+            CContentSpaceObj const* const target = FindParticipant(line.Target, playerID);
             if (target == nullptr)
             {
                 result = false;
@@ -95,7 +95,7 @@ bool MissionDialog::Start(unsigned int const* playerID)
                 line.Comm.TargetID = target->SpaceObjID;
                 if (line.First)
                 {
-                    speaker = FindParticipant(line.Speaker, *playerID);
+                    speaker = FindParticipant(line.Speaker, playerID);
                     if (speaker == nullptr)
                         result = false;
                     targetID = line.Comm.TargetID;
@@ -105,7 +105,7 @@ bool MissionDialog::Start(unsigned int const* playerID)
             comms.push_back(line.Comm);
         }
 
-        CContentSpaceObj* const owner = FindParticipant(speakerName, *playerID);
+        CContentSpaceObj* const owner = FindParticipant(speakerName, playerID);
         if (owner != nullptr)
             owner->PendingComms = comms;
         else
@@ -129,9 +129,9 @@ bool MissionDialog::Start(unsigned int const* playerID)
 }
 
 // Retail: 0x06ef2a10
-bool __cdecl StartMissionDialog(unsigned int const* dialogID, unsigned int const* playerID)
+bool __cdecl StartMissionDialog(unsigned int dialogID, unsigned int playerID)
 {
-    std::map<unsigned int, MissionDialog>::iterator it = g_MissionDialogs.find(*dialogID);
+    std::map<unsigned int, MissionDialog>::iterator it = g_MissionDialogs.find(dialogID);
     if (it == g_MissionDialogs.end())
         return false;
     return it->second.Start(playerID);

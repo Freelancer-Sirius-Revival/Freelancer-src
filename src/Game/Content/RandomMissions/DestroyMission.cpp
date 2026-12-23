@@ -66,10 +66,10 @@ namespace
 
 // The mission data must have an offer.
 // Retail: 0x06eef3d0
-CDestroyMission::CDestroyMission(unsigned int const* controllerID, CRandomMissionData* data)
+CDestroyMission::CDestroyMission(unsigned int controllerID, CRandomMissionData* data)
     : CRandomMissionObject(controllerID, data)
 {
-    m_DestSystem = FindSystemInfo(&m_Data->DestSys);
+    m_DestSystem = FindSystemInfo(m_Data->DestSys);
     MissionType = m_Data->Offers.front()->Type;
     CSMEventData const enter(SMET_ENTER);
     CStateMachineGroup::Process(&enter);
@@ -366,5 +366,5 @@ IDLL* CreateDestroyMission(char const* /*Name*/, unsigned int controllerID, void
 {
     pub::Controller::CCreateParms* base =
         const_cast<pub::Controller::CCreateParms*>(static_cast<pub::Controller::CCreateParms const*>(parms));
-    return new (std::nothrow) CDestroyMission(&controllerID, static_cast<CRandomMissionData*>(base));
+    return new (std::nothrow) CDestroyMission(controllerID, static_cast<CRandomMissionData*>(base));
 }

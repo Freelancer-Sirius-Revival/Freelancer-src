@@ -26,11 +26,11 @@ struct CSystemInfo;
 
 // A random formation whose mandatory slot types are all in spawnTypes and that has a slot for
 // each type of spawnTypes. Null for none.
-RmSolarFormation* __cdecl PickSolarFormation(std::vector<RmSolarType> const* spawnTypes);
+RmSolarFormation* __cdecl PickSolarFormation(std::vector<RmSolarType> const& spawnTypes);
 
 // The smallest named zone at the position. Without one the number of the nav map cell (row +
 // column * 8 + 1).
-unsigned int __cdecl GetRmZoneAtPosition(CSystemInfo const* system, Vector const* position);
+unsigned int __cdecl GetRmZoneAtPosition(CSystemInfo const* system, Vector const& position);
 
 extern std::map<int, std::vector<float>> g_RmNpcRankToDifficulty;
 
@@ -270,7 +270,7 @@ bool __cdecl BuildRmShips(RmShipGroup* group, unsigned int groupID, RmShipSize s
 
 // Adds a group of the offering faction when friendly is set, else of the hostile faction.
 bool __cdecl BuildRmShipGroup(RmOfferQuery const* query, CRmShipComponent* component,
-                              RmShipBlock const* block, Vector const* position,
+                              RmShipBlock const* block, Vector const& position,
                               bool friendly, NpcNameParams* targetName);
 
 // A path filter collects what the nodes of a path ask for and creates the offer.
@@ -327,7 +327,7 @@ public:
     // Fills the formation's slots until the difficulty is used up.
     void SpawnSolars(RmOfferQuery const* query, unsigned int enemyGroup, float difficulty,
                      RmSolarFormation* formation,
-                     std::vector<std::pair<RmKillableSolar*, float>> const* entries,
+                     std::vector<std::pair<RmKillableSolar*, float>> const& entries,
                      std::list<RmSolarSpawn>* outSolars) const;
 };
 
@@ -394,7 +394,7 @@ public:
     bool FillDefensiveSolars(RmOfferQuery const* query, CRmSolarComponent* solars) const;
     void SpawnSolars(RmOfferQuery const* query, unsigned int enemyGroup, float difficulty,
                      RmSolarFormation* formation,
-                     std::vector<std::pair<RmKillableSolar*, float>> const* entries,
+                     std::vector<std::pair<RmKillableSolar*, float>> const& entries,
                      std::list<RmSolarSpawn>* outSolars) const;
 };
 
@@ -441,7 +441,7 @@ public:
                             CRmTreePath* outPath);
 
     void Link();
-    void DisableChildren(std::vector<unsigned int> const* childIDs);
+    void DisableChildren(std::vector<unsigned int> const& childIDs);
     void PropagateDifficultyWindows(unsigned int nodeID);
 
     unsigned int PickOfferNode(RmOfferQuery const* query);

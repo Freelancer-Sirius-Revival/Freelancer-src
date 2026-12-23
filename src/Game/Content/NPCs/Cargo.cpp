@@ -75,7 +75,7 @@ FeelingMask __cdecl GetVibeFeelingMask(unsigned int group, int vibeHandle)
 
 // Retail: 0x06f35190
 void __cdecl GetHostileFactionShares(WeightedVector<unsigned int> const* factions,
-                                     unsigned int const* group, float* outHostileFrom,
+                                     unsigned int group, float* outHostileFrom,
                                      float* outHostileTo)
 {
     if (factions->Items.empty())
@@ -90,11 +90,11 @@ void __cdecl GetHostileFactionShares(WeightedVector<unsigned int> const* faction
     for (auto const& [factionID, weight] : factions->Items)
     {
         float feeling = 0.0f;
-        pub::Reputation::GetReputation(*group, factionID, feeling);
+        pub::Reputation::GetReputation(group, factionID, feeling);
         if ((GetFeelingMask(feeling) & FEELING_HOSTILE) != 0)
             hostileFrom = hostileFrom + weight;
         float back = 0.0f;
-        pub::Reputation::GetReputation(factionID, *group, back);
+        pub::Reputation::GetReputation(factionID, group, back);
         if ((GetFeelingMask(back) & FEELING_HOSTILE) != 0)
             hostileTo = hostileTo + weight;
         total = total + weight;
@@ -105,18 +105,18 @@ void __cdecl GetHostileFactionShares(WeightedVector<unsigned int> const* faction
 }
 
 // Retail: 0x06f35310
-void __cdecl GetNpcArchFactions(std::vector<unsigned int> const* npcArchs,
+void __cdecl GetNpcArchFactions(std::vector<unsigned int> const& npcArchs,
                                 std::vector<unsigned int>* out)
 {
     std::vector<unsigned int>* const groups = GetFactionGroups();
     out->clear();
     for (unsigned int group : *groups)
     {
-        CFactionProps* const props = GetFactionProps(&group);
+        CFactionProps* const props = GetFactionProps(group);
         if (props == nullptr)
             continue;
         bool all = true;
-        for (unsigned int archID : *npcArchs)
+        for (unsigned int archID : npcArchs)
         {
             if (!Contains(props->NpcShips, archID))
             {
@@ -130,18 +130,18 @@ void __cdecl GetNpcArchFactions(std::vector<unsigned int> const* npcArchs,
 }
 
 // Retail: 0x06f35400
-void __cdecl GetNpcClassFactions(std::vector<unsigned int> const* classIDs,
+void __cdecl GetNpcClassFactions(std::vector<unsigned int> const& classIDs,
                                  std::vector<unsigned int>* out)
 {
     std::vector<unsigned int>* const groups = GetFactionGroups();
     out->clear();
     for (unsigned int group : *groups)
     {
-        CFactionProps* const props = GetFactionProps(&group);
+        CFactionProps* const props = GetFactionProps(group);
         for (unsigned int archID : props->NpcShips)
         {
-            NpcShipArch* const arch = FindNpcShipArch(&archID, &g_NpcShipArchs);
-            bool const shared = !IntersectIDs(*classIDs, arch->NpcClasses).empty();
+            NpcShipArch* const arch = FindNpcShipArch(archID, &g_NpcShipArchs);
+            bool const shared = !IntersectIDs(classIDs, arch->NpcClasses).empty();
             if (shared)
             {
                 AppendUnique(out, group);
@@ -158,10 +158,10 @@ void __cdecl GetShipLineFactions(EncounterShip const* ship, std::vector<unsigned
     out->clear();
     for (unsigned int group : *groups)
     {
-        CFactionProps* const props = GetFactionProps(&group);
+        CFactionProps* const props = GetFactionProps(group);
         for (unsigned int archID : props->NpcShips)
         {
-            NpcShipArch* const arch = FindNpcShipArch(&archID, &g_NpcShipArchs);
+            NpcShipArch* const arch = FindNpcShipArch(archID, &g_NpcShipArchs);
             if (NpcArchFitsShipLine(ship, arch))
             {
                 AppendUnique(out, group);
@@ -176,7 +176,7 @@ bool __cdecl NpcArchFitsShipLine(EncounterShip const* ship, NpcShipArch const* a
 {
     for (unsigned int classID : ship->ShipClasses)
     {
-        std::vector<unsigned int>* const members = FindShipClass(&classID);
+        std::vector<unsigned int>* const members = FindShipClass(classID);
         if (members == nullptr)
         {
             if (Contains(arch->NpcClasses, classID))
@@ -204,17 +204,17 @@ bool __cdecl NpcArchFitsShipLine(EncounterShip const* ship, NpcShipArch const* a
 }
 
 // Retail: 0x06f35740
-bool __cdecl FactionHasNpcClass(unsigned int group, std::vector<unsigned int> const* classIDs)
+bool __cdecl FactionHasNpcClass(unsigned int group, std::vector<unsigned int> const& classIDs)
 {
     bool result = false;
-    CFactionProps* const props = GetFactionProps(&group);
+    CFactionProps* const props = GetFactionProps(group);
     if (props == nullptr)
         return result;
     for (unsigned int archID : props->NpcShips)
     {
-        for (unsigned int classID : *classIDs)
+        for (unsigned int classID : classIDs)
         {
-            NpcShipArch* const arch = FindNpcShipArch(&archID, &g_NpcShipArchs);
+            NpcShipArch* const arch = FindNpcShipArch(archID, &g_NpcShipArchs);
             if (arch != nullptr && Contains(arch->NpcClasses, classID))
             {
                 result = true;
@@ -230,10 +230,10 @@ void __cdecl GetFactionShipLineArchs(unsigned int group, EncounterShip const* sh
                                      std::list<NpcShipArch*>* out)
 {
     out->clear();
-    CFactionProps* const props = GetFactionProps(&group);
+    CFactionProps* const props = GetFactionProps(group);
     for (unsigned int archID : props->NpcShips)
     {
-        NpcShipArch* const arch = FindNpcShipArch(&archID, &g_NpcShipArchs);
+        NpcShipArch* const arch = FindNpcShipArch(archID, &g_NpcShipArchs);
         if (NpcArchFitsShipLine(ship, arch))
             out->push_back(arch);
     }
@@ -247,13 +247,13 @@ NpcShipArch* __cdecl PickFactionShipLineArch(unsigned int group, EncounterShip c
 {
     std::list<NpcShipArch*> candidates;
     NpcShipArch* closest = nullptr;
-    if (GetFactionProps(&group) != nullptr)
+    if (GetFactionProps(group) != nullptr)
     {
         candidates.clear();
-        CFactionProps* const props = GetFactionProps(&group);
+        CFactionProps* const props = GetFactionProps(group);
         for (unsigned int archID : props->NpcShips)
         {
-            NpcShipArch* const arch = FindNpcShipArch(&archID, &g_NpcShipArchs);
+            NpcShipArch* const arch = FindNpcShipArch(archID, &g_NpcShipArchs);
             if (NpcArchFitsShipLine(ship, arch))
                 candidates.push_back(arch);
         }
@@ -295,10 +295,10 @@ NpcShipArch* __cdecl PickFactionShipLineArch(unsigned int group, EncounterShip c
 }
 
 // Retail: 0x06f36cf0
-CargoPick::CargoPick(BaseCommodity const* entry, float const* weight)
+CargoPick::CargoPick(BaseCommodity const* entry, float weight)
     : GoodID(entry->GoodID)
     , Count(entry->Count)
-    , Weight(*weight)
+    , Weight(weight)
 {
 }
 
@@ -389,18 +389,17 @@ void __cdecl FitCargoToHold(unsigned int shipArchID, std::vector<CargoPick>* car
 }
 
 // Retail: 0x06f35db0
-void __cdecl FilterCargoPicks(std::vector<unsigned int> const* goods,
-                              std::vector<BaseCommodity> const* market,
+void __cdecl FilterCargoPicks(std::vector<unsigned int> const& goods,
+                              std::vector<BaseCommodity> const& market,
                               std::vector<CargoPick>* out)
 {
-    for (unsigned int good : *goods)
+    for (unsigned int good : goods)
     {
-        for (BaseCommodity const& entry : *market)
+        for (BaseCommodity const& entry : market)
         {
             if (entry.GoodID != good)
                 continue;
-            float const weight = CargoWeightOf(entry.Count);
-            CargoPick const pick(&entry, &weight);
+            CargoPick const pick(&entry, CargoWeightOf(entry.Count));
             out->insert(out->end(), 1, pick);
         }
     }
@@ -408,24 +407,24 @@ void __cdecl FilterCargoPicks(std::vector<unsigned int> const* goods,
 
 // The last pick when the weights add up to 0. picks must not be empty.
 // Retail: 0x06f36c60
-CargoPick const* __cdecl PickWeightedCargo(std::vector<CargoPick> const* picks)
+CargoPick const* __cdecl PickWeightedCargo(std::vector<CargoPick> const& picks)
 {
     double sum = 0.0;
-    for (CargoPick const& pick : *picks)
+    for (CargoPick const& pick : picks)
         sum += pick.Weight;
     float const total = (float)sum;
-    if (picks->empty() || total == 0.0f)
-        return &picks->back();
+    if (picks.empty() || total == 0.0f)
+        return &picks.back();
 
     float const roll = (float)((double)rand() * 3.0517578125e-05f * total);
     double running = 0.0;
-    for (CargoPick const& pick : *picks)
+    for (CargoPick const& pick : picks)
     {
         running += pick.Weight;
         if (roll <= running)
             return &pick;
     }
-    return &picks->back();
+    return &picks.back();
 }
 
 // Only the good for the outbound trip fills the hold; the guide keeps the one for the way back.
@@ -446,7 +445,7 @@ void __cdecl GenerateCargo(ContentNpcShipParams* params, std::vector<CargoPick>*
     {
         ++attempt;
         unsigned int faction = params->ReputationHandle->GetAffiliation();
-        CFactionProps* const props = GetFactionProps(&faction);
+        CFactionProps* const props = GetFactionProps(faction);
         // A ship without a reputation belongs to no faction.
         if (props == nullptr)
             return;
@@ -459,7 +458,7 @@ void __cdecl GenerateCargo(ContentNpcShipParams* params, std::vector<CargoPick>*
             std::vector<BaseCommodity> fromSale;
             fromBase->GetCommoditiesForSale(&fromSale);
             std::vector<CargoPick> fromSalePicks;
-            FilterCargoPicks(&props->MarketGoods, &fromSale, &fromSalePicks);
+            FilterCargoPicks(props->MarketGoods, fromSale, &fromSalePicks);
             std::vector<BaseCommodity> toDemand;
             if (toBase != nullptr)
                 toBase->GetCommoditiesInDemand(&toDemand);
@@ -468,20 +467,20 @@ void __cdecl GenerateCargo(ContentNpcShipParams* params, std::vector<CargoPick>*
             if (!trade.empty())
             {
                 picked = true;
-                good = PickWeightedCargo(&trade)->GoodID;
+                good = PickWeightedCargo(trade)->GoodID;
             }
             else
             {
                 std::vector<BaseCommodity> fromDemand;
                 fromBase->GetCommoditiesInDemand(&fromDemand);
                 std::vector<CargoPick> fromDemandPicks;
-                FilterCargoPicks(&props->MarketGoods, &fromDemand, &fromDemandPicks);
+                FilterCargoPicks(props->MarketGoods, fromDemand, &fromDemandPicks);
                 std::vector<CargoPick> resale;
                 MatchCargoPicks(toDemand, fromDemandPicks, &resale);
                 if (!resale.empty())
                 {
                     picked = true;
-                    good = PickWeightedCargo(&resale)->GoodID;
+                    good = PickWeightedCargo(resale)->GoodID;
                 }
                 else
                 {
@@ -491,11 +490,11 @@ void __cdecl GenerateCargo(ContentNpcShipParams* params, std::vector<CargoPick>*
                     if (toBase != nullptr)
                     {
                         toBase->GetCommoditiesForSale(&toSale);
-                        FilterCargoPicks(&props->MarketGoods, &toSale, &toSalePicks);
+                        FilterCargoPicks(props->MarketGoods, toSale, &toSalePicks);
                         if (!toSalePicks.empty())
                         {
                             picked = true;
-                            returnGood = PickWeightedCargo(&toSalePicks)->GoodID;
+                            returnGood = PickWeightedCargo(toSalePicks)->GoodID;
                             returnPicked = true;
                         }
                     }
@@ -504,12 +503,12 @@ void __cdecl GenerateCargo(ContentNpcShipParams* params, std::vector<CargoPick>*
                         if (!fromSalePicks.empty())
                         {
                             picked = true;
-                            good = PickWeightedCargo(&fromSalePicks)->GoodID;
+                            good = PickWeightedCargo(fromSalePicks)->GoodID;
                         }
                         else if (!fromDemandPicks.empty())
                         {
                             picked = true;
-                            good = PickWeightedCargo(&fromDemandPicks)->GoodID;
+                            good = PickWeightedCargo(fromDemandPicks)->GoodID;
                         }
                     }
                 }
@@ -520,22 +519,22 @@ void __cdecl GenerateCargo(ContentNpcShipParams* params, std::vector<CargoPick>*
             std::vector<BaseCommodity> toSale;
             toBase->GetCommoditiesForSale(&toSale);
             std::vector<CargoPick> toSalePicks;
-            FilterCargoPicks(&props->MarketGoods, &toSale, &toSalePicks);
+            FilterCargoPicks(props->MarketGoods, toSale, &toSalePicks);
             if (!toSalePicks.empty())
             {
                 picked = true;
-                returnGood = PickWeightedCargo(&toSalePicks)->GoodID;
+                returnGood = PickWeightedCargo(toSalePicks)->GoodID;
             }
             else
             {
                 std::vector<BaseCommodity> toDemand;
                 toBase->GetCommoditiesInDemand(&toDemand);
                 std::vector<CargoPick> toDemandPicks;
-                FilterCargoPicks(&props->MarketGoods, &toDemand, &toDemandPicks);
+                FilterCargoPicks(props->MarketGoods, toDemand, &toDemandPicks);
                 if (!toDemandPicks.empty())
                 {
                     picked = true;
-                    good = PickWeightedCargo(&toDemandPicks)->GoodID;
+                    good = PickWeightedCargo(toDemandPicks)->GoodID;
                 }
             }
         }

@@ -224,9 +224,9 @@ CFactionProps::CFactionProps()
 }
 
 // Retail: 0x06f4f3d0
-bool CFactionProps::GetFormation(unsigned int const* key, unsigned int* out) const
+bool CFactionProps::GetFormation(unsigned int key, unsigned int* out) const
 {
-    std::map<unsigned int, unsigned int>::const_iterator it = Formations.find(*key);
+    std::map<unsigned int, unsigned int>::const_iterator it = Formations.find(key);
     if (it == Formations.end())
         return false;
     *out = it->second;
@@ -270,7 +270,7 @@ bool CFactionProps::PickVoice(unsigned int roles, unsigned int* out) const
         if (count != 1)
             pick = RandomIndex(count);
 
-        VoiceProperties* props = FindVoiceProperties(&candidates[pick]);
+        VoiceProperties* props = FindVoiceProperties(candidates[pick]);
         if (props != nullptr && props->SupportsRoles(roles))
         {
             *out = candidates[pick];
@@ -287,7 +287,7 @@ bool CFactionProps::PickGender(CostumeGender* out) const
     unsigned int maleCount = 0;
     for (unsigned int voice : Voices)
     {
-        VoiceProperties* props = FindVoiceProperties(&voice);
+        VoiceProperties* props = FindVoiceProperties(voice);
         if (props != nullptr && props->SupportsRoles(VOICE_GENDER_MALE))
             ++maleCount;
     }
@@ -425,11 +425,11 @@ unsigned int FactionNames::GetNameID(int index) const
 }
 
 // Retail: 0x06f52200
-unsigned int FactionNames::GetRankDesig(int const* level) const
+unsigned int FactionNames::GetRankDesig(int level) const
 {
-    if (*level < m_RankThreshold[0])
+    if (level < m_RankThreshold[0])
         return m_RankDesig[0];
-    if (*level < m_RankThreshold[1])
+    if (level < m_RankThreshold[1])
         return m_RankDesig[1];
     return m_RankDesig[2];
 }
@@ -688,17 +688,17 @@ void __cdecl HandleFactionNameTimer(pub::Controller::TimerExpired const* timer)
     unsigned int const group = timer->UserData;
     if (timer->TimerID == FACTION_NAME_MSG_PILOT)
     {
-        FactionNames* names = GetFactionNames(&group);
+        FactionNames* names = GetFactionNames(group);
         names->ReleaseFirstPendingPilotName();
     }
     else if (timer->TimerID == FACTION_NAME_MSG_LARGE_SHIP)
     {
-        FactionNames* names = GetFactionNames(&group);
+        FactionNames* names = GetFactionNames(group);
         names->ReleaseFirstPendingLargeShipName();
     }
     else if (timer->TimerID == FACTION_NAME_MSG_FORMATION)
     {
-        FactionNames* names = GetFactionNames(&group);
+        FactionNames* names = GetFactionNames(group);
         names->ReleaseFirstPendingFormationDesig();
     }
 }
@@ -757,7 +757,7 @@ void __cdecl CFactionProps::LoadFactionProps(INIReader* reader)
                 // An unknown formation is left out; the ships then fly without one.
                 unsigned int const key = CreateID(reader->GetValueString(0));
                 unsigned int const value = CreateID(reader->GetValueString(1));
-                if (FindFormation(&value) == nullptr)
+                if (FindFormation(value) == nullptr)
                 {
                     g_Fdump(FDUMP_ERROR,
                             "%s(%d) : *** ERROR: %s: [FactionProps] %s names formation %s, which "
@@ -777,7 +777,7 @@ void __cdecl CFactionProps::LoadFactionProps(INIReader* reader)
             {
                 // An unknown ship is left out.
                 unsigned int const arch = CreateID(reader->GetValueString());
-                if (FindNpcShipArch(&arch, &g_NpcShipArchs) == nullptr)
+                if (FindNpcShipArch(arch, &g_NpcShipArchs) == nullptr)
                 {
                     g_Fdump(FDUMP_ERROR,
                             "%s(%d) : *** ERROR: %s: [FactionProps] %s names npc_ship %s, which "
@@ -1011,18 +1011,18 @@ void __cdecl UnloadFactionEmpathy()
 }
 
 // Retail: 0x06f50650
-CFactionProps* __cdecl GetFactionProps(unsigned int const* group)
+CFactionProps* __cdecl GetFactionProps(unsigned int group)
 {
-    FactionPropsMap::iterator it = g_FactionProps.find(*group);
+    FactionPropsMap::iterator it = g_FactionProps.find(group);
     if (it == g_FactionProps.end())
         return nullptr;
     return &it->second;
 }
 
 // Retail: 0x06f51370
-FactionNames* __cdecl GetFactionNames(unsigned int const* group)
+FactionNames* __cdecl GetFactionNames(unsigned int group)
 {
-    FactionNamesMap::iterator it = g_FactionNames.find(*group);
+    FactionNamesMap::iterator it = g_FactionNames.find(group);
     if (it == g_FactionNames.end())
         return nullptr;
     return &it->second;

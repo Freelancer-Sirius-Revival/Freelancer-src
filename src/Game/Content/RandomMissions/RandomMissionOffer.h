@@ -349,6 +349,6 @@ private:
     // Gives the name back to the faction unless a ship carries it.
     void ReleaseTargetName();
     // *outLoot is the last critical loot found. Stops at a ship when more than one was found.
-    void CountCriticalLoot(std::vector<RmShipGroup> const* groups,
+    void CountCriticalLoot(std::vector<RmShipGroup> const& groups,
                            RmCriticalLoot const** outLoot, int* outCount) const;
 };

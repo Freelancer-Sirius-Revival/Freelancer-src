@@ -56,7 +56,7 @@ namespace
     }
 
     // 0 when the ship has no system.
-    unsigned int FindTargetID(CContentShipBase* ship, FixedString<0x30> const* name)
+    unsigned int FindTargetID(CContentShipBase* ship, FixedString<0x30> const& name)
     {
         CSystemInfo* system = ship->GetSystem();
         if (system == nullptr)
@@ -66,7 +66,7 @@ namespace
 
     // Without the object *outID is 0 and the ship goes on to its next directive, which can delete
     // the present one.
-    bool FindTargetOrAdvance(CContentShipBase* ship, FixedString<0x30> const* name,
+    bool FindTargetOrAdvance(CContentShipBase* ship, FixedString<0x30> const& name,
                              unsigned int* outID)
     {
         *outID = FindTargetID(ship, name);
@@ -366,9 +366,9 @@ ObjListDirectiveType CObjListIdle::GetType()
 namespace
 {
     bool ExecuteGotoToObject(CContentShipBase* ship, pub::AI::CDirectiveGotoOp* op,
-                             FixedString<0x30> const* objectName)
+                             FixedString<0x30> const& objectName)
     {
-        if (objectName->Length != 0 && !FindTargetOrAdvance(ship, objectName, &op->TetherObjectID))
+        if (objectName.Length != 0 && !FindTargetOrAdvance(ship, objectName, &op->TetherObjectID))
             return true;
         DefaultPriority(op, ship);
         MuteNpcShip(ship);
@@ -388,11 +388,11 @@ bool CObjListGotoShip::Execute(CContentShipBase* ship)
     if (m_TargetName.Length != 0)
     {
         unsigned int targetID = 0;
-        if (!FindTargetOrAdvance(ship, &m_TargetName, &targetID))
+        if (!FindTargetOrAdvance(ship, m_TargetName, &targetID))
             return true;
         Op.TargetID = (int32_t)targetID;
     }
-    if (m_ObjectName.Length != 0 && !FindTargetOrAdvance(ship, &m_ObjectName, &Op.TetherObjectID))
+    if (m_ObjectName.Length != 0 && !FindTargetOrAdvance(ship, m_ObjectName, &Op.TetherObjectID))
         return true;
     DefaultPriority(&Op, ship);
     MuteNpcShip(ship);
@@ -420,10 +420,10 @@ ObjListDirectiveType CObjListGotoShip::GetType()
 }
 
 // Retail: 0x06f26150
-void CObjListGotoShip::SetTarget(unsigned int const* targetID, float range, float maxSpeed)
+void CObjListGotoShip::SetTarget(unsigned int targetID, float range, float maxSpeed)
 {
     Op.GotoKind = GOTO_KIND_OBJECT;
-    Op.TargetID = (int32_t)(*targetID);
+    Op.TargetID = (int32_t)(targetID);
     Op.FlyThrough = 0;
     Op.ArrivalRange = range;
     Op.MaxSpeed = maxSpeed;
@@ -437,7 +437,7 @@ CObjListGotoSpline::CObjListGotoSpline()
 // Retail: 0x06f263a0
 bool CObjListGotoSpline::Execute(CContentShipBase* ship)
 {
-    return ExecuteGotoToObject(ship, &m_Op, &m_ObjectName);
+    return ExecuteGotoToObject(ship, &m_Op, m_ObjectName);
 }
 
 // Values 1 to 12 are the spline points P0 to P3.
@@ -474,7 +474,7 @@ CObjListGotoVec::CObjListGotoVec()
 // Retail: 0x06f263a0
 bool CObjListGotoVec::Execute(CContentShipBase* ship)
 {
-    return ExecuteGotoToObject(ship, &Op, &m_ObjectName);
+    return ExecuteGotoToObject(ship, &Op, m_ObjectName);
 }
 
 // The point and the arrival range are read as ints.
@@ -501,11 +501,11 @@ ObjListDirectiveType CObjListGotoVec::GetType()
 }
 
 // Retail: 0x06f26460
-void CObjListGotoVec::SetDestination(Vector const* destination, float range, float maxSpeed,
+void CObjListGotoVec::SetDestination(Vector const& destination, float range, float maxSpeed,
                                      unsigned int objectID, bool noCruise, bool cruise)
 {
     Op.GotoKind = GOTO_KIND_POINT;
-    Op.Destination = *destination;
+    Op.Destination = destination;
     Op.ArrivalRange = range;
     Op.MaxSpeed = maxSpeed;
     Op.FlyThrough = 0;
@@ -523,7 +523,7 @@ CObjListTrail::CObjListTrail()
 // Retail: 0x06f27520
 bool CObjListTrail::Execute(CContentShipBase* ship)
 {
-    if (m_TargetName.Length != 0 && !FindTargetOrAdvance(ship, &m_TargetName, &m_Op.TargetID))
+    if (m_TargetName.Length != 0 && !FindTargetOrAdvance(ship, m_TargetName, &m_Op.TargetID))
         return true;
     DefaultPriority(&m_Op, ship);
     if (s_TrailAsFollow)
@@ -551,9 +551,9 @@ ObjListDirectiveType CObjListTrail::GetType()
 }
 
 // Retail: 0x06f275b0
-void CObjListTrail::SetTarget(unsigned int const* targetID, float distance)
+void CObjListTrail::SetTarget(unsigned int targetID, float distance)
 {
-    m_Op.TargetID = *targetID;
+    m_Op.TargetID = targetID;
     m_Op.TrailDistance = distance;
 }
 
@@ -565,7 +565,7 @@ CObjListFollow::CObjListFollow()
 // Retail: 0x06f27340
 bool CObjListFollow::Execute(CContentShipBase* ship)
 {
-    if (m_TargetName.Length != 0 && !FindTargetOrAdvance(ship, &m_TargetName, &m_Op.TargetID))
+    if (m_TargetName.Length != 0 && !FindTargetOrAdvance(ship, m_TargetName, &m_Op.TargetID))
         return true;
     DefaultPriority(&m_Op, ship);
     MuteNpcShip(ship);
@@ -604,7 +604,7 @@ CObjListGuide::CObjListGuide()
 // Retail: 0x06f266a0
 bool CObjListGuide::Execute(CContentShipBase* ship)
 {
-    if (m_TargetName.Length != 0 && !FindTargetOrAdvance(ship, &m_TargetName, &m_Op.GotoParams.TetherObjectID))
+    if (m_TargetName.Length != 0 && !FindTargetOrAdvance(ship, m_TargetName, &m_Op.GotoParams.TetherObjectID))
         return true;
     m_Op.FollowParams.TargetID = m_Op.GotoParams.TetherObjectID;
     DefaultPriority(&m_Op, ship);
@@ -632,23 +632,23 @@ ObjListDirectiveType CObjListGuide::GetType()
 }
 
 // Retail: 0x06f26770
-void CObjListGuide::SetGuide(unsigned int const* targetID, Vector const* followOffset,
-                             Vector const* destination, float range, bool noCruise,
+void CObjListGuide::SetGuide(unsigned int targetID, Vector const& followOffset,
+                             Vector const& destination, float range, bool noCruise,
                              bool cruise, bool startFollowing, bool flyThrough)
 {
     m_Op.GotoParams.GotoKind = GOTO_KIND_POINT;
-    m_Op.GotoParams.Destination = *destination;
+    m_Op.GotoParams.Destination = destination;
     m_Op.GotoParams.FlyThrough = flyThrough ? 1 : 0;
     m_Op.GotoParams.ArrivalRange = range;
-    m_Op.GotoParams.TetherObjectID = *targetID;
+    m_Op.GotoParams.TetherObjectID = targetID;
     m_Op.GotoParams.GotoNoCruise = noCruise ? 1 : 0;
     m_Op.GotoParams.GotoCruise = cruise ? 1 : 0;
     m_Op.GotoParams.TetherNearRange = GUIDE_TETHER_NEAR_RANGE;
     m_Op.GotoParams.TetherFarRange = GUIDE_TETHER_FAR_RANGE;
-    m_Op.FollowParams.TargetID = *targetID;
-    m_Op.FollowParams.FollowOffsetX = followOffset->x;
-    m_Op.FollowParams.FollowOffsetY = followOffset->y;
-    m_Op.FollowParams.FollowOffsetZ = followOffset->z;
+    m_Op.FollowParams.TargetID = targetID;
+    m_Op.FollowParams.FollowOffsetX = followOffset.x;
+    m_Op.FollowParams.FollowOffsetY = followOffset.y;
+    m_Op.FollowParams.FollowOffsetZ = followOffset.z;
     m_Op.StartFollowing = startFollowing ? 1 : 0;
 }
 
@@ -661,10 +661,10 @@ CObjListGuideShip::CObjListGuideShip()
 // Retail: 0x06f26a90
 bool CObjListGuideShip::Execute(CContentShipBase* ship)
 {
-    if (!FindTargetOrAdvance(ship, &m_TargetName, &m_Op.GotoParams.TetherObjectID))
+    if (!FindTargetOrAdvance(ship, m_TargetName, &m_Op.GotoParams.TetherObjectID))
         return true;
     unsigned int objectID = 0;
-    if (!FindTargetOrAdvance(ship, &m_ObjectName, &objectID))
+    if (!FindTargetOrAdvance(ship, m_ObjectName, &objectID))
         return true;
     m_Op.GotoParams.TargetID = (int32_t)objectID;
     m_Op.FollowParams.TargetID = m_Op.GotoParams.TetherObjectID;
@@ -698,7 +698,7 @@ CObjListFace::CObjListFace()
 bool CObjListFace::Execute(CContentShipBase* ship)
 {
     if (m_Op.Mode == FACE_KIND_OBJECT && m_TargetName.Length != 0 &&
-        !FindTargetOrAdvance(ship, &m_TargetName, &m_Op.TargetID))
+        !FindTargetOrAdvance(ship, m_TargetName, &m_Op.TargetID))
     {
         return true;
     }
@@ -778,8 +778,7 @@ ObjListDirectiveType CObjListSetLifeTime::GetType()
 // Retail: 0x06f28260
 bool CObjListSetPriority::Execute(CContentShipBase* ship)
 {
-    int const priority = m_Priority;
-    ship->SetPriority(&priority);
+    ship->SetPriority(m_Priority);
     ship->AdvanceDirective();
     return true;
 }
@@ -806,9 +805,9 @@ ObjListDirectiveType CObjListSetPriority::GetType()
 namespace
 {
     bool ExecuteZone(CContentShipBase* ship, pub::AI::CSetZoneBehaviorParams* op,
-                     FixedString<0x30> const* objectName)
+                     FixedString<0x30> const& objectName)
     {
-        if (objectName->Length != 0 && !FindTargetOrAdvance(ship, objectName, &op->TargetID))
+        if (objectName.Length != 0 && !FindTargetOrAdvance(ship, objectName, &op->TargetID))
             return true;
         DefaultPriority(op, ship);
         pub::AI::SubmitState(ship->SpaceObjID, op);
@@ -859,7 +858,7 @@ CObjListStayInRange::CObjListStayInRange()
 // Retail: 0x06f27cb0
 bool CObjListStayInRange::Execute(CContentShipBase* ship)
 {
-    return ExecuteZone(ship, &m_Op, &m_ObjectName);
+    return ExecuteZone(ship, &m_Op, m_ObjectName);
 }
 
 // Retail: 0x06f27df0
@@ -876,9 +875,9 @@ ObjListDirectiveType CObjListStayInRange::GetType()
 }
 
 // Retail: 0x06f27db0
-void CObjListStayInRange::SetSphere(Vector const* center, float radius)
+void CObjListStayInRange::SetSphere(Vector const& center, float radius)
 {
-    m_Op.TargetPoint = *center;
+    m_Op.TargetPoint = center;
     m_Op.Radius = radius;
     m_Op.Mode = pub::AI::CSetZoneBehaviorParams::ZONE_SPHERE;
     m_Op.ZoneInvertMode = pub::AI::CSetZoneBehaviorParams::INVERT_NORMAL;
@@ -892,7 +891,7 @@ CObjListStayOutOfRange::CObjListStayOutOfRange()
 // Retail: 0x06f27fa0
 bool CObjListStayOutOfRange::Execute(CContentShipBase* ship)
 {
-    return ExecuteZone(ship, &m_Op, &m_ObjectName);
+    return ExecuteZone(ship, &m_Op, m_ObjectName);
 }
 
 // Retail: 0x06f280a0
@@ -937,8 +936,7 @@ bool CObjListMakeNewFormation::Execute(CContentShipBase* ship)
 void CObjListMakeNewFormation::Parse(INIReader* reader)
 {
     m_AddFollowers = false;
-    unsigned int formationID = CreateID(reader->GetValueString(0));
-    m_Formation = FindFormation(&formationID);
+    m_Formation = FindFormation(CreateID(reader->GetValueString(0)));
     if (m_Formation == nullptr)
         return;
     for (unsigned int index = 1; !reader->IsValueEmpty(index); ++index)
@@ -1012,8 +1010,7 @@ bool CObjListFollowPlayer::Execute(CContentShipBase* ship)
 // Retail: 0x06f28ae0
 void CObjListFollowPlayer::Parse(INIReader* reader)
 {
-    unsigned int formationID = CreateID(reader->GetValueString(0));
-    m_Formation = FindFormation(&formationID);
+    m_Formation = FindFormation(CreateID(reader->GetValueString(0)));
     if (m_Formation == nullptr || m_Formation->Slots.empty())
         return;
     int last = (int)m_Formation->Slots.size() + 1;
@@ -1077,7 +1074,7 @@ bool CObjListDock::Execute(CContentShipBase* ship)
     if (m_ObjectName.Length != 0)
     {
         unsigned int objectID = 0;
-        if (!FindTargetOrAdvance(ship, &m_ObjectName, &objectID))
+        if (!FindTargetOrAdvance(ship, m_ObjectName, &objectID))
             return true;
         Op.TetherObjectID = (int32_t)objectID;
     }
@@ -1112,10 +1109,10 @@ ObjListDirectiveType CObjListDock::GetType()
 }
 
 // Retail: 0x06f276f0
-void CObjListDock::SetTarget(unsigned int const* dockObjectID, unsigned int const* nextRingID)
+void CObjListDock::SetTarget(unsigned int dockObjectID, unsigned int nextRingID)
 {
-    Op.DockObjectID = *dockObjectID;
-    Op.NextRingID = *nextRingID;
+    Op.DockObjectID = dockObjectID;
+    Op.NextRingID = nextRingID;
 }
 
 // Retail: 0x06f27830
@@ -1145,11 +1142,11 @@ ObjListDirectiveType CObjListInstantTradelane::GetType()
 }
 
 // Retail: 0x06f27870
-void CObjListInstantTradelane::SetLane(unsigned int const* tradeLaneID, float offset,
-                                       unsigned int const* nextRingID)
+void CObjListInstantTradelane::SetLane(unsigned int tradeLaneID, float offset,
+                                       unsigned int nextRingID)
 {
-    Op.TradeLaneID = *tradeLaneID;
-    Op.NextRingID = *nextRingID;
+    Op.TradeLaneID = tradeLaneID;
+    Op.NextRingID = nextRingID;
     Op.SpawnOffset = offset;
 }
 
@@ -1159,7 +1156,7 @@ bool CObjListLaunch::Execute(CContentShipBase* ship)
     if (m_Op.DockPortIndex == pub::AI::NO_DOCK_PORT || m_Op.LaunchObjectID == 0)
     {
         unsigned int shipID = ship->SpaceObjID;
-        if (!GetShipDockingTarget(&shipID, &m_Op.LaunchObjectID, &m_Op.DockPortIndex, &m_Op.TerminalType))
+        if (!GetShipDockingTarget(shipID, &m_Op.LaunchObjectID, &m_Op.DockPortIndex, &m_Op.TerminalType))
             return false;
     }
     DefaultPriority(&m_Op, ship);
@@ -1198,10 +1195,10 @@ ObjListDirectiveType CObjListLaunch::GetType()
 }
 
 // Retail: 0x06f27a10
-void CObjListLaunch::SetLaunch(unsigned int const* launchObjectID, int dockIndex,
+void CObjListLaunch::SetLaunch(unsigned int launchObjectID, int dockIndex,
                                TerminalType terminalType)
 {
-    m_Op.LaunchObjectID = *launchObjectID;
+    m_Op.LaunchObjectID = launchObjectID;
     m_Op.DockPortIndex = dockIndex;
     m_Op.TerminalType = terminalType;
 }
@@ -1218,12 +1215,12 @@ bool CObjListWaitForPlayerManeuver::Execute(CContentShipBase* ship)
 {
     FixedString<0x30> playerName;
     playerName = "Player";
-    unsigned int playerID = FindTargetID(ship, &playerName);
+    unsigned int playerID = FindTargetID(ship, playerName);
     if (playerID == 0)
         return true;
     if (pub::AI::GetBehaviorID(playerID) == BEHAVIOR_FORMATION)
     {
-        CContentPlayerShip* playerShip = FindContentPlayerStateByShip(&playerID)->GetShipObject();
+        CContentPlayerShip* playerShip = FindContentPlayerStateByShip(playerID)->GetShipObject();
         if (playerShip != nullptr && ship->GetFormationID() == playerShip->GetFormationID())
         {
             ship->AdvanceDirective();

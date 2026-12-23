@@ -402,7 +402,7 @@ void CRmVignetteOffer::ReleaseTargetName()
     if (found && keep)
         return;
 
-    FactionNames* const names = GetFactionNames(&TargetName.Affiliation);
+    FactionNames* const names = GetFactionNames(TargetName.Affiliation);
     int pilotFirst = 0;
     int pilotLast = 0;
     GetSecondNameValues(&TargetName.First, &TargetName.Second, &pilotFirst, &pilotLast);
@@ -426,11 +426,11 @@ void CRmVignetteOffer::ReleaseTargetName()
 }
 
 // Retail: 0x06f89650
-void CRmVignetteOffer::CountCriticalLoot(std::vector<RmShipGroup> const* groups,
+void CRmVignetteOffer::CountCriticalLoot(std::vector<RmShipGroup> const& groups,
                                          RmCriticalLoot const** outLoot,
                                          int* outCount) const
 {
-    for (RmShipGroup const& group : *groups)
+    for (RmShipGroup const& group : groups)
     {
         for (CRmShipSpawn const& ship : group.Ships)
         {
@@ -495,10 +495,10 @@ bool CRmVignetteOffer::GetTextParam(RmTextParam param, FmtStr* out)
     {
         RmCriticalLoot const* loot = nullptr;
         int count = 0;
-        CountCriticalLoot(&TargetShips.Groups, &loot, &count);
+        CountCriticalLoot(TargetShips.Groups, &loot, &count);
         if (count <= 1)
         {
-            CountCriticalLoot(&Ships.Groups, &loot, &count);
+            CountCriticalLoot(Ships.Groups, &loot, &count);
             if (count <= 1)
             {
                 for (RmSolarSpawn const& solar : Solars.Solars)
@@ -535,7 +535,7 @@ bool CRmVignetteOffer::GetTextParam(RmTextParam param, FmtStr* out)
         GetSecondNameThirdValue(&TargetName.First, &TargetName.Second, &largeShipName);
         if (largeShipName == 0)
             return false;
-        FactionNames* const names = GetFactionNames(&TargetName.Affiliation);
+        FactionNames* const names = GetFactionNames(TargetName.Affiliation);
         out->AppendString((unsigned int)names->GetLargeShipDesig());
         out->AppendString((unsigned int)second);
         return true;
@@ -549,7 +549,7 @@ bool CRmVignetteOffer::GetTextParam(RmTextParam param, FmtStr* out)
             position = Ships.Position;
         else
             position = Solars.Position;
-        unsigned int const zone = GetRmZoneAtPosition(MissionSystem, &position);
+        unsigned int const zone = GetRmZoneAtPosition(MissionSystem, position);
         out->AppendZoneID(zone);
         return true;
     }

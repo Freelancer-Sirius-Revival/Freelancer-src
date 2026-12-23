@@ -46,7 +46,7 @@ struct MissionDialog
     void Load(INIReader* reader);
     // False when the player is in another system than the dialog, or when a speaker or target
     // was not found. A dialog without a system does nothing.
-    bool Start(unsigned int const* playerID);
+    bool Start(unsigned int playerID);
 
     unsigned int ControllerID;                    // of the mission
     // Speaker name -> its lines in section order.
@@ -64,4 +64,4 @@ private:
 extern std::map<unsigned int, MissionDialog> g_MissionDialogs;
 
 // False when there is no such dialog.
-bool __cdecl StartMissionDialog(unsigned int const* dialogID, unsigned int const* playerID);
+bool __cdecl StartMissionDialog(unsigned int dialogID, unsigned int playerID);

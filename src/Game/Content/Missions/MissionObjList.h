@@ -69,8 +69,8 @@ public:
     bool Execute(CContentShipBase* ship) override;
     void Parse(INIReader* reader) override;
     ObjListDirectiveType GetType() override;
-    // Goes to the object *targetID without flying through it.
-    void SetTarget(unsigned int const* targetID, float range, float maxSpeed);
+    // Goes to the object targetID without flying through it.
+    void SetTarget(unsigned int targetID, float range, float maxSpeed);
 
     int GetFailTextID() const override { return m_FailTextID; }
 
@@ -110,7 +110,7 @@ public:
     ObjListDirectiveType GetType() override;
     // Goes to the point without flying through it. The object becomes the tether object when
     // the id is set.
-    void SetDestination(Vector const* destination, float range, float maxSpeed,
+    void SetDestination(Vector const& destination, float range, float maxSpeed,
                         unsigned int objectID, bool noCruise, bool cruise);
 
     int GetFailTextID() const override { return m_FailTextID; }
@@ -129,7 +129,7 @@ public:
     bool Execute(CContentShipBase* ship) override;
     void Parse(INIReader* reader) override;
     ObjListDirectiveType GetType() override;
-    void SetTarget(unsigned int const* targetID, float distance);
+    void SetTarget(unsigned int targetID, float distance);
 
     void SetOpPriority(uint32_t priority) { m_Op.Priority = priority; }
 
@@ -163,8 +163,8 @@ public:
     bool Execute(CContentShipBase* ship) override;
     void Parse(INIReader* reader) override;
     ObjListDirectiveType GetType() override;
-    void SetGuide(unsigned int const* targetID, Vector const* followOffset,
-                  Vector const* destination, float range, bool noCruise, bool cruise,
+    void SetGuide(unsigned int targetID, Vector const& followOffset,
+                  Vector const& destination, float range, bool noCruise, bool cruise,
                   bool startFollowing, bool flyThrough);
 
     void SetOpPriority(uint32_t priority) { m_Op.Priority = priority; }
@@ -242,7 +242,7 @@ public:
     void Parse(INIReader* reader) override;
     ObjListDirectiveType GetType() override;
     // The ship stays inside the sphere.
-    void SetSphere(Vector const* center, float radius);
+    void SetSphere(Vector const& center, float radius);
 
 private:
     pub::AI::CSetZoneBehaviorParams m_Op;
@@ -313,7 +313,7 @@ public:
     bool Execute(CContentShipBase* ship) override;
     void Parse(INIReader* reader) override;
     ObjListDirectiveType GetType() override;
-    void SetTarget(unsigned int const* dockObjectID, unsigned int const* nextRingID);
+    void SetTarget(unsigned int dockObjectID, unsigned int nextRingID);
 
     pub::AI::CDirectiveDockOp Op;
 private:
@@ -328,8 +328,7 @@ public:
     void Parse(INIReader* reader) override;
     // Returns OBJLIST_DOCK.
     ObjListDirectiveType GetType() override;
-    void SetLane(unsigned int const* tradeLaneID, float offset,
-                 unsigned int const* nextRingID);
+    void SetLane(unsigned int tradeLaneID, float offset, unsigned int nextRingID);
 
 
     pub::AI::CDirectiveInstantTradelaneOp Op;
@@ -342,7 +341,7 @@ public:
     bool Execute(CContentShipBase* ship) override;
     void Parse(INIReader* reader) override;
     ObjListDirectiveType GetType() override;
-    void SetLaunch(unsigned int const* launchObjectID, int dockIndex, TerminalType terminalType);
+    void SetLaunch(unsigned int launchObjectID, int dockIndex, TerminalType terminalType);
 
     void SetOpPriority(uint32_t priority) { m_Op.Priority = priority; }
 

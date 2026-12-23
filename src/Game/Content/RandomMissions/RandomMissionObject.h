@@ -21,7 +21,7 @@ struct CSystemInfo;
 class CRandomMissionObject : public CMissionObject, public CStateMachineGroup
 {
 public:
-    CRandomMissionObject(unsigned int const* controllerID, CRandomMissionData* data);
+    CRandomMissionObject(unsigned int controllerID, CRandomMissionData* data);
     ~CRandomMissionObject() override;
 
     CMissionPlayer* GetOrCreatePlayer(unsigned int playerID) override;
@@ -64,7 +64,7 @@ protected:
     // After a load.
     void RejoinPlayer(unsigned int playerID);
     // ABORT_MISSION.
-    void OnPlayerLeftGroup(unsigned int const* playerID);
+    void OnPlayerLeftGroup(unsigned int playerID);
     void AddGroupMember(unsigned int playerID);
     // Whether the player's reputation with the group was changed before. Also true for a player
     // whose name comes later.
@@ -102,7 +102,7 @@ enum DestroyMissionState
 class CDestroyMission : public CRandomMissionObject
 {
 public:
-    CDestroyMission(unsigned int const* controllerID, CRandomMissionData* data);
+    CDestroyMission(unsigned int controllerID, CRandomMissionData* data);
     ~CDestroyMission() override;
 
     // The system of the first running machine, else the destination system.

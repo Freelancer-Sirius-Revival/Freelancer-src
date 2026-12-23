@@ -146,9 +146,9 @@ void __cdecl ClearFormations()
 }
 
 // Retail: 0x06efd1a0
-Formation* __cdecl FindFormation(unsigned int const* formationID)
+Formation* __cdecl FindFormation(unsigned int formationID)
 {
-    std::map<unsigned int, Formation>::iterator it = g_Formations.find(*formationID);
+    std::map<unsigned int, Formation>::iterator it = g_Formations.find(formationID);
     if (it == g_Formations.end())
         return nullptr;
     return &it->second;

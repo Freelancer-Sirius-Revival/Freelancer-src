@@ -383,7 +383,7 @@ public:
     // Shows the reward. Players near the mission area get a timer for it.
     void OnSucceeded() override;
     // Also takes the critical loot from the players.
-    virtual void UnmarkObjects(std::vector<CContentPlayerState*> const* players);
+    virtual void UnmarkObjects(std::vector<CContentPlayerState*> const& players);
 
 protected:
     bool OnStateEvent(CSMEventData const* event, int const& state) override;
@@ -422,9 +422,9 @@ private:
     // once is removed.
     CRmTriggerFiredMessage const* TakeFiredTrigger(CSMEventData const* event, unsigned int cookie);
     // Until the state changes, watches for a player who comes within radius of center.
-    void WatchApproach(unsigned int cookie, Vector const* center, float radius);
+    void WatchApproach(unsigned int cookie, Vector const& center, float radius);
     // Until the state changes, watches for the players leaving the combat area around center.
-    void WatchLeave(unsigned int cookie, Vector const* center);
+    void WatchLeave(unsigned int cookie, Vector const& center);
     // The holder drops the loot.
     void SendDropLoot(CRmLootRecord* record);
 

@@ -135,8 +135,8 @@ bool g_BaseMissionTypesInSinglePlayer = true;
 bool g_BaseMissionTypesInMultiplayer = true;
 
 // Retail: 0x06ea8f80
-CContentBase::CContentBase(unsigned int const* baseID)
-    : BaseID(*baseID)
+CContentBase::CContentBase(unsigned int baseID)
+    : BaseID(baseID)
 {
 }
 
@@ -369,18 +369,18 @@ void CContentBase::Unload()
 }
 
 // Retail: 0x06eac110
-BaseRoomState* CContentBase::FindRoomState(unsigned int const* roomID)
+BaseRoomState* CContentBase::FindRoomState(unsigned int roomID)
 {
-    std::map<unsigned int, BaseRoomState>::iterator it = RoomStates.find(*roomID);
+    std::map<unsigned int, BaseRoomState>::iterator it = RoomStates.find(roomID);
     if (it == RoomStates.end())
         return nullptr;
     return &it->second;
 }
 
 // Retail: 0x06eac0c0
-CContentBase* FindContentBaseInfo(unsigned int const* baseID)
+CContentBase* FindContentBaseInfo(unsigned int baseID)
 {
-    std::map<unsigned int, CContentBase>::iterator it = s_ContentBases.find(*baseID);
+    std::map<unsigned int, CContentBase>::iterator it = s_ContentBases.find(baseID);
     if (it == s_ContentBases.end())
         return nullptr;
     return &it->second;
@@ -404,7 +404,7 @@ void __cdecl BuildContentBases()
     unsigned int baseID = 0;
     while (pub::NextBaseID(baseID))
     {
-        CContentBase base(&baseID);
+        CContentBase base(baseID);
         s_ContentBases.insert(std::pair<unsigned int const, CContentBase>(baseID, base));
     }
 
@@ -489,7 +489,7 @@ CSystemInfo* CContentBase::GetSystemInfo() const
     unsigned int systemID;
     if (pub::GetSystem(systemID, BaseID) != 0)
         return nullptr;
-    return FindSystemInfo(&systemID);
+    return FindSystemInfo(systemID);
 }
 
 // Types and helpers local to this file.
@@ -527,7 +527,7 @@ unsigned int CContentBase::FindDockObject(Vector* outPosition) const
     unsigned int systemID;
     CSystemInfo* system = nullptr;
     if (pub::GetSystem(systemID, BaseID) == 0)
-        system = FindSystemInfo(&systemID);
+        system = FindSystemInfo(systemID);
     if (system == nullptr)
         return nickname;
     pub::System::EnumerateObjects(system->GetSystemID(), finder);

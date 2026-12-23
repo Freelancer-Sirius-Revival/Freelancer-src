@@ -56,16 +56,16 @@ public:
     int GetReputationRank() const;
     unsigned int GetCargoHoldSize() const;
     unsigned int GetCargoSpaceOccupied() const;
-    void AddDamage(unsigned int const* attackerID, float amount);
+    void AddDamage(unsigned int attackerID, float amount);
     void GetTopDamagers(unsigned int* outTopPlayer, unsigned int* outTopAny) const;
-    bool HasClassID(unsigned int const* classID) const;
+    bool HasClassID(unsigned int classID) const;
     // True when the ship has a class of the ship class.
-    bool IsInShipClass(unsigned int const* shipClassID) const;
+    bool IsInShipClass(unsigned int shipClassID) const;
     CContentShipBase* GetFormationLeader();
     void SetFormation(unsigned int formationID, unsigned int formationSlot,
                       Formation* formation);
     // The rings where the ship enters the lane and where the lane ends in its direction.
-    void SetTradeLaneRings(unsigned int const* entryRing, unsigned int const* endRing);
+    void SetTradeLaneRings(unsigned int entryRing, unsigned int endRing);
     bool IsInTradeLane() const;
     void GetTradeLaneRings(unsigned int* entryRing, unsigned int* endRing) const;
     void CancelDirectives();
@@ -81,7 +81,7 @@ public:
     bool HasNoDirectives() const;
     bool SubmitDirective(pub::AI::CBaseOp* op);
     int GetPriority() const;
-    void SetPriority(int const* priority);
+    void SetPriority(int priority);
 
     bool IsScanTarget() const { return m_ScanTarget; }
     void MarkScanTarget() { m_ScanTarget = true; }

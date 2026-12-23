@@ -68,7 +68,7 @@ std::list<DockQueueEntry>::iterator __cdecl FindDockQueueEntry(std::list<DockQue
 void __cdecl CancelDockingBehindLeader(CContentShipBase* ship, unsigned int formationID);
 
 // False when the ship is not docking.
-bool __cdecl GetShipDockingTarget(unsigned int const* shipID, unsigned int* dockTargetID,
+bool __cdecl GetShipDockingTarget(unsigned int shipID, unsigned int* dockTargetID,
                                   int* dockIndex, TerminalType* outTerminalType);
 
 // Switches the docking lights of the ship, or with formation those of its whole formation.
@@ -86,36 +86,36 @@ void __cdecl FinishDocking(std::list<DockQueueEntry>::iterator* it);
 
 // On DOCK_HOST_RESPONSE_PROCEED the ship is in g_DockingShips. DOCK_HOST_RESPONSE_NO_TERMINAL
 // also stands for an unknown ship.
-DockHostResponse __cdecl TryStartDocking(unsigned int systemID, unsigned int const* shipID,
-                            unsigned int const* dockTargetID, int* dockIndex, bool noTimeout);
+DockHostResponse __cdecl TryStartDocking(unsigned int systemID, unsigned int shipID,
+                            unsigned int dockTargetID, int* dockIndex, bool noTimeout);
 
 // Tests the gate locks, the permission of the player and the attitude of the target, then
 // chooses a terminal. A moving target is busy.
-DockHostResponse __cdecl CheckDockPermission(std::vector<unsigned int> const* classIDs, int const* shipRep,
-                                unsigned int const* shipID, Vector const* position,
-                                unsigned int const* dockTargetID, int* dockIndex);
+DockHostResponse __cdecl CheckDockPermission(std::vector<unsigned int> const& classIDs, int shipRep,
+                                unsigned int shipID, Vector const* position,
+                                unsigned int dockTargetID, int* dockIndex);
 
 // The free terminal nearest to position, or a random one without a position.
-DockHostResponse __cdecl ChooseDockTerminal(std::vector<unsigned int> const* classIDs,
-                               unsigned int const* dockTargetID, Vector const* position,
+DockHostResponse __cdecl ChooseDockTerminal(std::vector<unsigned int> const& classIDs,
+                               unsigned int dockTargetID, Vector const* position,
                                int* dockIndex);
 
-bool __cdecl IsShipAtDockPoint(unsigned int systemID, unsigned int const* shipID,
-                               unsigned int const* dockTargetID, int const* dockIndex);
+bool __cdecl IsShipAtDockPoint(unsigned int systemID, unsigned int shipID,
+                               unsigned int dockTargetID, int dockIndex);
 
 // TERM_NONE when the ship cannot dock there.
-TerminalType __cdecl GetDockTypeForClasses(unsigned int const* dockTargetID,
-                                  std::vector<unsigned int> const* classIDs);
+TerminalType __cdecl GetDockTypeForClasses(unsigned int dockTargetID,
+                                  std::vector<unsigned int> const& classIDs);
 
 // Breaks up the formation of a leader who docks. The NPCs take his directives and a copy of his
 // guide. The players leave the formation with either flag; with redirectPlayers they are also
 // told to dock.
-void __cdecl BreakFormationAtDock(unsigned int const* systemID, unsigned int const* shipID,
+void __cdecl BreakFormationAtDock(unsigned int systemID, unsigned int shipID,
                                   bool redirectPlayers, bool releasePlayers);
 
 // Tells the other ships of the formation to dock behind the ship.
-void __cdecl DockFormationFollowers(unsigned int const* systemID, unsigned int const* shipID,
-                                    unsigned int const* dockTargetID, int const* dockIndex);
+void __cdecl DockFormationFollowers(unsigned int systemID, unsigned int shipID,
+                                    unsigned int dockTargetID, int dockIndex);
 
 // Never frees an occupied terminal of the list.
 void __cdecl MarkDockTerminal(unsigned int dockTargetID, int dockIndex, bool occupied);
@@ -129,16 +129,16 @@ bool __cdecl IsPlayerInShipFormation(CSystemInfo* system, unsigned int shipID);
 DockHostResponse HandleDockRequest(pub::Controller::DockRequestMessage const* request);
 
 // The players for whom the gate is locked leave the ship's formation.
-void __cdecl DropPlayersLockedOutOfGate(unsigned int const* shipID, unsigned int const* dockTargetID);
+void __cdecl DropPlayersLockedOutOfGate(unsigned int shipID, unsigned int dockTargetID);
 
 // True when the faction is at the base of the object. False for an object without a base.
-bool __cdecl IsGroupAtDockBase(unsigned int const* group, unsigned int const* objectID);
+bool __cdecl IsGroupAtDockBase(unsigned int group, unsigned int objectID);
 
 // False for a locked gate, a hostile target or a target without a fitting terminal. Without a
-// reputation (-1) the attitude is that of the target's faction towards *group.
-bool __cdecl CanUseDockTarget(std::vector<unsigned int> const* classIDs, int const* shipRep,
-                              unsigned int const* group, unsigned int const* shipID,
-                              unsigned int const* dockTargetID);
+// reputation (-1) the attitude is that of the target's faction towards group.
+bool __cdecl CanUseDockTarget(std::vector<unsigned int> const& classIDs, int shipRep,
+                              unsigned int group, unsigned int shipID,
+                              unsigned int dockTargetID);
 
 // Sends the changed terminal states to the dock targets and tells the controllers about newly
 // occupied ones. Empties g_DockTerminals.

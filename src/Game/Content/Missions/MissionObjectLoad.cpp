@@ -329,7 +329,7 @@ namespace
                 unsigned int systemID;
                 if (pub::GetSystemID(systemID, reader->GetValueString(0)) == 0)
                 {
-                    CSystemInfo* system = FindSystemInfo(&systemID);
+                    CSystemInfo* system = FindSystemInfo(systemID);
                     if (system != nullptr)
                         group->System = system;
                 }

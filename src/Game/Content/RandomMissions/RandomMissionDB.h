@@ -122,7 +122,7 @@ extern std::map<unsigned int, std::vector<unsigned int>> g_RmShipClasses;
 
 void __cdecl LoadShipClasses(INIReader* reader);
 void __cdecl ClearShipClasses();
-std::vector<unsigned int>* __cdecl FindShipClass(unsigned int const* shipClassID);
+std::vector<unsigned int>* __cdecl FindShipClass(unsigned int shipClassID);
 bool __cdecl FindShipClassByMembers(unsigned int* outShipClassID,
                                     std::vector<unsigned int> const& members);
 

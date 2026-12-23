@@ -103,9 +103,9 @@ void __cdecl ClearNpcShipArchs()
 }
 
 // Retail: 0x06f32480
-NpcShipArch* __cdecl FindNpcShipArch(unsigned int const* id, NpcShipArchMap* map)
+NpcShipArch* __cdecl FindNpcShipArch(unsigned int id, NpcShipArchMap* map)
 {
-    NpcShipArchMap::iterator it = map->find(*id);
+    NpcShipArchMap::iterator it = map->find(id);
     if (it == map->end())
         return nullptr;
     return &it->second;

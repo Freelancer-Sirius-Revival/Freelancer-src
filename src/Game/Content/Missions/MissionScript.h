@@ -93,7 +93,7 @@ struct MissionAmbientScene
 
 struct CMissionScript : CMissionObject
 {
-    CMissionScript(unsigned int const* controllerID, CStoryMissionCreateParms const* parms);
+    CMissionScript(unsigned int controllerID, CStoryMissionCreateParms const* parms);
     ~CMissionScript() override;
 
     // Runs the timer only while the NN path is idle.
@@ -249,10 +249,10 @@ public:
 
     // Marks the scripts with this path as finished, and ends the behaviour of the script's bar
     // character when the player is in the same room.
-    void RemoveRTC(FixedString<0x80> const* path);
+    void RemoveRTC(FixedString<0x80> const& path);
 
     // Does nothing when the ship is closer than the square root of radiusSq.
-    void MovePlayer(Vector const* position, float radiusSq);
+    void MovePlayer(Vector const& position, float radiusSq);
 
     void TickTimers(float deltaSeconds);
 

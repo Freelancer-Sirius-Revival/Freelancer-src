@@ -29,9 +29,9 @@
 // Helpers local to this file.
 namespace
 {
-    void CopyRotation(Matrix* dest, Matrix const* source)
+    void CopyRotation(Matrix* dest, Matrix const& source)
     {
-        *dest = *source;
+        *dest = source;
     }
 
     int ReadHitPoints(CContentNpcShip const* npc)
@@ -79,7 +79,7 @@ namespace
         out->translation = position;
         Matrix orientation;
         npc->GetOrientation(&orientation);
-        CopyRotation(&out->rotation, &orientation);
+        CopyRotation(&out->rotation, orientation);
     }
 
     void ReadGroupPlacement(CContentNpcShip const* npc, MissionShipGroup* group)
@@ -87,17 +87,17 @@ namespace
         npc->GetPosition(&group->Position);
         Matrix orientation;
         npc->GetOrientation(&orientation);
-        CopyRotation(&group->Orientation, &orientation);
+        CopyRotation(&group->Orientation, orientation);
     }
 
-    void PrintOrientation(FILE* file, Matrix const* rotation)
+    void PrintOrientation(FILE* file, Matrix const& rotation)
     {
         std::fprintf(file, "orientation = %f,%f,%f, %f,%f,%f, %f,%f,%f\n",
-                     (double)rotation->e[0][0], (double)rotation->e[0][1],
-                     (double)rotation->e[0][2], (double)rotation->e[1][0],
-                     (double)rotation->e[1][1], (double)rotation->e[1][2],
-                     (double)rotation->e[2][0], (double)rotation->e[2][1],
-                     (double)rotation->e[2][2]);
+                     (double)rotation.e[0][0], (double)rotation.e[0][1],
+                     (double)rotation.e[0][2], (double)rotation.e[1][0],
+                     (double)rotation.e[1][1], (double)rotation.e[1][2],
+                     (double)rotation.e[2][0], (double)rotation.e[2][1],
+                     (double)rotation.e[2][2]);
     }
 
     // Only the goto and dock guides of a [MetaBehavior] have a line. A ship without a guide
@@ -140,15 +140,15 @@ MissionRandEncRespawn::MissionRandEncRespawn()
 }
 
 // Retail: 0x06f15790
-MissionShipGroup* CMissionObject::FindMissionShipGroup(FixedString<0x30> const* nickname)
+MissionShipGroup* CMissionObject::FindMissionShipGroup(FixedString<0x30> const& nickname)
 {
     for (MissionShipGroup& group : MissionShips)
     {
-        if (_stricmp(group.Nickname.Data, nickname->Data) == 0)
+        if (_stricmp(group.Nickname.Data, nickname.Data) == 0)
             return &group;
         for (CMissionShip& ship : group.Ships)
         {
-            if (_stricmp(ship.Nickname.Data, nickname->Data) == 0)
+            if (_stricmp(ship.Nickname.Data, nickname.Data) == 0)
                 return &group;
         }
     }
@@ -158,8 +158,8 @@ MissionShipGroup* CMissionObject::FindMissionShipGroup(FixedString<0x30> const* 
 // Retail: 0x06f22f50
 bool CMissionObject::IsShipBeforeInFormation(CMissionShip const* a, CMissionShip const* b)
 {
-    CContentNpcShip* npcA = FindNpcByName(&a->Nickname);
-    CContentNpcShip* npcB = FindNpcByName(&b->Nickname);
+    CContentNpcShip* npcA = FindNpcByName(a->Nickname);
+    CContentNpcShip* npcB = FindNpcByName(b->Nickname);
     if (npcA == nullptr || npcB == nullptr)
         return false;
     return (int)npcA->GetFormationSlot() < (int)npcB->GetFormationSlot();
@@ -207,7 +207,7 @@ void CMissionObject::SaveShipPlacement(MissionShipGroup& group, CContentNpcShip*
 
 void CMissionObject::SnapshotSingleShip(CContentNpcShip* npc, CSystemInfo* playerSystem)
 {
-    MissionShipGroup* group = FindMissionShipGroup(&npc->Nickname);
+    MissionShipGroup* group = FindMissionShipGroup(npc->Nickname);
     if (group == nullptr)
         return;
     RespawnShips.push_back(*group);
@@ -215,13 +215,13 @@ void CMissionObject::SnapshotSingleShip(CContentNpcShip* npc, CSystemInfo* playe
     CSystemInfo* npcSystem = npc->GetSystem();
     if (npc->GetFormation() != nullptr)
         copy.Formation = npc->GetFormation()->Nickname;
-    CMissionShip* ship = FindMissionShip(&npc->Nickname);
+    CMissionShip* ship = FindMissionShip(npc->Nickname);
     ship->Priority = npc->GetPriority();
     ship->HitPoints = ReadHitPoints(npc);
     SaveShipPlacement(copy, npc, npcSystem, playerSystem, ship->Jumper);
 
     copy.Ships.clear();
-    CMissionShip* savedShip = FindMissionShip(&npc->Nickname);
+    CMissionShip* savedShip = FindMissionShip(npc->Nickname);
     if (savedShip == nullptr)
         return;
     savedShip->HitPoints = ReadHitPoints(npc);
@@ -295,7 +295,7 @@ void CMissionObject::SnapshotFormation(FormationNpcs const& formationNpcs, unsig
         CContentNpcShip* npc = it->second;
         if (npc->HasLabel(ID_MISSION_RANDOM_ENCOUNTER))
             break;
-        CMissionShip* ship = FindMissionShip(&npc->Nickname);
+        CMissionShip* ship = FindMissionShip(npc->Nickname);
         if (ship == nullptr)
             continue;
         ship->Priority = npc->GetPriority();
@@ -306,7 +306,7 @@ void CMissionObject::SnapshotFormation(FormationNpcs const& formationNpcs, unsig
             continue;
         }
         // Without a record of the leader the group stays empty.
-        group = FindMissionShipGroup(&npc->Nickname);
+        group = FindMissionShipGroup(npc->Nickname);
         if (group == nullptr)
         {
             break;
@@ -558,11 +558,11 @@ void CMissionObject::ApplyVibeInfos()
         int repA = -1;
         int repB = -1;
         if (vibe.ObjectA.Length != 0)
-            pub::SpaceObj::GetRep(GetLabelObjectID(&vibe.ObjectA), repA);
+            pub::SpaceObj::GetRep(GetLabelObjectID(vibe.ObjectA), repA);
         else
             repA = vibe.RepA;
         if (vibe.ObjectB.Length != 0)
-            pub::SpaceObj::GetRep(GetLabelObjectID(&vibe.ObjectB), repB);
+            pub::SpaceObj::GetRep(GetLabelObjectID(vibe.ObjectB), repB);
         else
             repB = vibe.RepB;
         pub::Reputation::SetAttitude(repA, repB, vibe.Attitude);
@@ -603,7 +603,7 @@ void CMissionObject::SaveMission(FILE* file)
             std::fprintf(file, "position = %f, %f, %f\n", (double)group.Position.x,
                          (double)group.Position.y,
                          (double)group.Position.z);
-            PrintOrientation(file, &group.Orientation);
+            PrintOrientation(file, group.Orientation);
         }
         else
         {
@@ -623,7 +623,7 @@ void CMissionObject::SaveMission(FILE* file)
                      (double)record.Placement.translation.x,
                      (double)record.Placement.translation.y,
                      (double)record.Placement.translation.z);
-        PrintOrientation(file, &record.Placement.rotation);
+        PrintOrientation(file, record.Placement.rotation);
         std::fprintf(file, "num_ships = %d\n", record.Count);
         std::fprintf(file, "ol_priority = %d\n", record.Priority);
         std::fprintf(file, "hit_pts = %d\n", record.HitPoints);

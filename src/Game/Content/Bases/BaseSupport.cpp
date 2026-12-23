@@ -185,8 +185,7 @@ namespace
         CContentBase* base = state->GetBaseRecord();
         if (base == nullptr)
             return;
-        unsigned int roomID = state->GetLocationID();
-        BaseRoomState* room = base->FindRoomState(&roomID);
+        BaseRoomState* room = base->FindRoomState(state->GetLocationID());
         if (room == nullptr)
             return;
         for (BarCharacterList::iterator it = room->Characters.begin();
@@ -199,8 +198,7 @@ namespace
     void __cdecl OnRumorTold(CContentPlayerState* state, BarCharacterList::iterator teller)
     {
         CContentBase* base = state->GetBaseRecord();
-        unsigned int roomID = state->GetLocationID();
-        BaseRoomState* room = base->FindRoomState(&roomID);
+        BaseRoomState* room = base->FindRoomState(state->GetLocationID());
         if (room == nullptr)
             return;
         int const rumorID = teller->Offer.Rumor->IDs[0];
@@ -222,7 +220,7 @@ namespace
     void CBaseSupport::OnBaseEnter(pub::Controller::BaseMessage const* msg)
     {
         CContentPlayerState* state = FindContentPlayerState(msg->PlayerID);
-        CContentBase* base = FindContentBaseInfo(&msg->BaseID);
+        CContentBase* base = FindContentBaseInfo(msg->BaseID);
         if (state == nullptr || base == nullptr)
             return;
         unsigned int shipID = 0;
@@ -309,8 +307,7 @@ namespace
             CContentBase* base = state->GetBaseRecord();
             if (base == nullptr)
                 return;
-            unsigned int roomID = state->GetLocationID();
-            BaseRoomState* room = base->FindRoomState(&roomID);
+            BaseRoomState* room = base->FindRoomState(state->GetLocationID());
             if (room == nullptr)
                 return;
             for (BarCharacterList::iterator it = room->Characters.begin();
@@ -344,7 +341,7 @@ namespace
         {
             pub::Controller::BaseMessage const* msg =
                 static_cast<pub::Controller::BaseMessage const*>(parms);
-            CContentBase* base = FindContentBaseInfo(&msg->BaseID);
+            CContentBase* base = FindContentBaseInfo(msg->BaseID);
             std::map<unsigned int, BaseVisit>::iterator visit = g_BaseVisits.find(msg->PlayerID);
             if (visit != g_BaseVisits.end())
             {

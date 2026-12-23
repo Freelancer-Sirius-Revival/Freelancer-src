@@ -471,9 +471,9 @@ public:
     // For a ship that launches or appears near a station.
     static constexpr int LAUNCH_HAIL_SUPPRESS_SECONDS = 30;
 
-    void OnSystemLoaded(unsigned int const* systemID);
-    // *systemID 0 stands for every system.
-    void OnSystemUnloaded(unsigned int const* systemID);
+    void OnSystemLoaded(unsigned int systemID);
+    // 0 stands for every system.
+    void OnSystemUnloaded(unsigned int systemID);
 
 private:
     // System id -> phantom -> space object id of the solar.

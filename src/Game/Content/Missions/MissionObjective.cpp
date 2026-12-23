@@ -99,10 +99,9 @@ namespace
             pub::GetSystemID(systemID, text.Data);
     }
 
-    void SavePosition(FILE* file, Vector const* in, char const* format)
+    void SavePosition(FILE* file, Vector const& in, char const* format)
     {
-        fprintf(file, format, (double)in->x, (double)in->y,
-                (double)in->z);
+        fprintf(file, format, (double)in.x, (double)in.y, (double)in.z);
     }
 } // namespace
 
@@ -207,7 +206,7 @@ void CNNObjectiveNavMarker::Save(FILE* file)
     fprintf(file, "%u, ", m_Marker.SystemID);
     fprintf(file, "%d, ", IDs);
     fprintf(file, "%d, ", m_Marker.TextIDs);
-    SavePosition(file, &m_Marker.Position, "%f, %f, %f");
+    SavePosition(file, m_Marker.Position, "%f, %f, %f");
 }
 
 // Retail: 0x06f1ac50
@@ -282,14 +281,14 @@ void CNNObjectiveRepInst::Save(FILE* file)
     fprintf(file, "%u, ", m_Marker.SystemID);
     fprintf(file, "%d, ", IDs);
     fprintf(file, "%d, ", m_Marker.TextIDs);
-    SavePosition(file, &m_Marker.Position, "%f, %f, %f, ");
+    SavePosition(file, m_Marker.Position, "%f, %f, %f, ");
     fprintf(file, "%s", m_Label.Data);
 }
 
 // Retail: 0x06f1aee0
 bool CNNObjectiveRepInst::BuildDescription()
 {
-    unsigned int objID = Mission->GetLabelObjectID(&m_Label);
+    unsigned int objID = Mission->GetLabelObjectID(m_Label);
     int rep = -1;
     if (IsSetID(objID) && pub::SpaceObj::GetRep(objID, rep) != 0)
         rep = -1;

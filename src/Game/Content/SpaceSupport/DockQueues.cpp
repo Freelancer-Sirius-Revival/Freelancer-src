@@ -65,20 +65,20 @@ namespace
 
     DecompExtended::Registration s_DockingKeysRegistration(DOCKING_KEYS);
 
-    bool DoesTerminalFitClasses(TerminalType terminalType, std::vector<unsigned int> const* classIDs)
+    bool DoesTerminalFitClasses(TerminalType terminalType, std::vector<unsigned int> const& classIDs)
     {
         switch (terminalType)
         {
         case TERM_BERTH:
         case TERM_PAD:
         case TERM_RING:
-            return Contains(*classIDs, ID_CAN_USE_BERTHS);
+            return Contains(classIDs, ID_CAN_USE_BERTHS);
         case TERM_MOOR_SMALL:
-            return Contains(*classIDs, ID_CAN_USE_SMALL_MOORS);
+            return Contains(classIDs, ID_CAN_USE_SMALL_MOORS);
         case TERM_MOOR_MEDIUM:
-            return Contains(*classIDs, ID_CAN_USE_MEDIUM_MOORS);
+            return Contains(classIDs, ID_CAN_USE_MEDIUM_MOORS);
         case TERM_MOOR_LARGE:
-            return Contains(*classIDs, ID_CAN_USE_LARGE_MOORS);
+            return Contains(classIDs, ID_CAN_USE_LARGE_MOORS);
         case TERM_JUMP:
         case TERM_AIRLOCK:
             return true;
@@ -193,12 +193,12 @@ void __cdecl CancelDockingBehindLeader(CContentShipBase* ship, unsigned int form
 }
 
 // Retail: 0x06f6eca0
-bool __cdecl GetShipDockingTarget(unsigned int const* shipID, unsigned int* dockTargetID,
+bool __cdecl GetShipDockingTarget(unsigned int shipID, unsigned int* dockTargetID,
                                   int* dockIndex, TerminalType* outTerminalType)
 {
     for (DockQueueEntry const& entry : g_DockingShips)
     {
-        if (entry.ShipID != *shipID)
+        if (entry.ShipID != shipID)
             continue;
         *dockIndex = entry.DockIndex;
         *dockTargetID = entry.DockTargetID;
@@ -253,7 +253,7 @@ void __cdecl CancelShipDocking(unsigned int shipID, unsigned int passThrough, bo
             continue;
         }
         if (system == nullptr)
-            system = FindSystemInfo(&it->SystemID);
+            system = FindSystemInfo(it->SystemID);
         SetDockEquipment(it->ShipID, false, true, system);
         it = g_DockWaitingShips.erase(it);
     }
@@ -270,7 +270,7 @@ void __cdecl CancelShipDocking(unsigned int shipID, unsigned int passThrough, bo
                 continue;
             }
             if (system == nullptr)
-                system = FindSystemInfo(&it->SystemID);
+                system = FindSystemInfo(it->SystemID);
             FinishDocking(&it);
         }
     }
@@ -307,9 +307,9 @@ void __cdecl UpdateDockQueues()
         if (!entry.NoTimeout && !entry.FinishOnClear)
         {
             double now = GetContentGameTime();
-            if (GetContentTimeDistance(&now, &entry.Time) > DOCKING_TIMEOUT_SECONDS)
+            if (GetContentTimeDistance(now, entry.Time) > DOCKING_TIMEOUT_SECONDS)
             {
-                CSystemInfo* system = FindSystemInfo(&entry.SystemID);
+                CSystemInfo* system = FindSystemInfo(entry.SystemID);
                 CContentShipBase* ship =
                     static_cast<CContentShipBase*>(system->FindShip(entry.ShipID));
                 if (ship == nullptr)
@@ -337,7 +337,7 @@ void __cdecl UpdateDockQueues()
             }
         }
 
-        if (IsShipAtDockPoint(entry.SystemID, &entry.ShipID, &entry.DockTargetID, &entry.DockIndex))
+        if (IsShipAtDockPoint(entry.SystemID, entry.ShipID, entry.DockTargetID, entry.DockIndex))
         {
             MarkDockTerminal(entry.DockTargetID, entry.DockIndex, true);
             ++it;
@@ -391,13 +391,13 @@ void __cdecl FinishDocking(std::list<DockQueueEntry>::iterator* it)
         {
             if ((targetType & OBJ_DOCKING_RING) != 0)
                 dockIndex = wait->FinishOnClear ? RING_LAUNCH_TERMINAL : RING_DOCK_TERMINAL;
-            response = TryStartDocking(wait->SystemID, &wait->ShipID, &wait->DockTargetID,
+            response = TryStartDocking(wait->SystemID, wait->ShipID, wait->DockTargetID,
                                        &dockIndex, wait->NoTimeout);
             if (response == DOCK_HOST_RESPONSE_PROCEED)
             {
                 // The radio message of a granted dock.
                 CGcsDockGrantedEvent event;
-                event.System = FindSystemInfo(&wait->SystemID);
+                event.System = FindSystemInfo(wait->SystemID);
                 if (dockIndex != -1)
                 {
                     pub::SpaceObj::TerminalInfo info;
@@ -408,7 +408,7 @@ void __cdecl FinishDocking(std::list<DockQueueEntry>::iterator* it)
                 {
                     CContentShipBase* ship =
                         static_cast<CContentShipBase*>(event.System->FindShip(wait->ShipID));
-                    event.DockType = GetDockTypeForClasses(&wait->DockTargetID, &ship->GetClassIDs());
+                    event.DockType = GetDockTypeForClasses(wait->DockTargetID, ship->GetClassIDs());
                 }
                 event.Speaker = wait->DockTargetID;
                 event.Listener = wait->ShipID;
@@ -420,11 +420,11 @@ void __cdecl FinishDocking(std::list<DockQueueEntry>::iterator* it)
                 pub::SpaceObj::GetType(wait->DockTargetID, dockTargetType);
                 pub::SpaceObj::Dock(wait->ShipID, wait->DockTargetID, dockIndex, DOCK_HOST_RESPONSE_PROCEED);
                 if ((dockTargetType & (OBJ_JUMP_GATE | OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE)) == 0)
-                    BreakFormationAtDock(&wait->SystemID, &wait->ShipID, false, true);
+                    BreakFormationAtDock(wait->SystemID, wait->ShipID, false, true);
                 else
                 {
-                    DockFormationFollowers(&wait->SystemID, &wait->ShipID, &wait->DockTargetID,
-                                           &dockIndex);
+                    DockFormationFollowers(wait->SystemID, wait->ShipID, wait->DockTargetID,
+                                           dockIndex);
                 }
                 wait = g_DockWaitingShips.erase(wait);
                 continue;
@@ -451,18 +451,18 @@ void __cdecl FinishDocking(std::list<DockQueueEntry>::iterator* it)
 }
 
 // Retail: 0x06f6d820
-DockHostResponse __cdecl TryStartDocking(unsigned int systemID, unsigned int const* shipID,
-                            unsigned int const* dockTargetID, int* dockIndex, bool noTimeout)
+DockHostResponse __cdecl TryStartDocking(unsigned int systemID, unsigned int shipID,
+                            unsigned int dockTargetID, int* dockIndex, bool noTimeout)
 {
-    CSystemInfo* system = FindSystemInfo(&systemID);
-    CContentShipBase* ship = static_cast<CContentShipBase*>(system->FindShip(*shipID));
+    CSystemInfo* system = FindSystemInfo(systemID);
+    CContentShipBase* ship = static_cast<CContentShipBase*>(system->FindShip(shipID));
     if (ship == nullptr)
         return DOCK_HOST_RESPONSE_NO_TERMINAL;
 
     Vector position;
     ship->GetPosition(&position);
     int shipRep = ship->ReputationHandle->GetReputation();
-    DockHostResponse response = CheckDockPermission(&ship->GetClassIDs(), &shipRep, shipID, &position,
+    DockHostResponse response = CheckDockPermission(ship->GetClassIDs(), shipRep, shipID, &position,
                                        dockTargetID, dockIndex);
     if (response != DOCK_HOST_RESPONSE_PROCEED)
         return response;
@@ -471,7 +471,7 @@ DockHostResponse __cdecl TryStartDocking(unsigned int systemID, unsigned int con
     entry.Time = GetContentGameTime();
     entry.SystemID = systemID;
     entry.ShipID = ship->SpaceObjID;
-    entry.DockTargetID = *dockTargetID;
+    entry.DockTargetID = dockTargetID;
     entry.DockIndex = *dockIndex;
     entry.FinishOnClear = false;
     entry.NoTimeout = noTimeout;
@@ -482,16 +482,16 @@ DockHostResponse __cdecl TryStartDocking(unsigned int systemID, unsigned int con
 // Before it chooses a terminal, it takes the players for whom the gate is locked out of the
 // formation. *dockIndex gets the chosen terminal, or -1 after a refusal.
 // Retail: 0x06f6c920
-DockHostResponse __cdecl CheckDockPermission(std::vector<unsigned int> const* classIDs, int const* shipRep,
-                                unsigned int const* shipID, Vector const* position,
-                                unsigned int const* dockTargetID, int* dockIndex)
+DockHostResponse __cdecl CheckDockPermission(std::vector<unsigned int> const& classIDs, int shipRep,
+                                unsigned int shipID, Vector const* position,
+                                unsigned int dockTargetID, int* dockIndex)
 {
     CContentPlayerState* player = FindContentPlayerStateByShip(shipID);
     bool playerMayDock = true;
     if (player != nullptr)
-        playerMayDock = player->CanDockAt(*dockTargetID);
+        playerMayDock = player->CanDockAt(dockTargetID);
 
-    if (IsGateLockedForShip(*shipID, *dockTargetID) || (player != nullptr && !playerMayDock))
+    if (IsGateLockedForShip(shipID, dockTargetID) || (player != nullptr && !playerMayDock))
     {
         if (player != nullptr)
         {
@@ -512,15 +512,15 @@ DockHostResponse __cdecl CheckDockPermission(std::vector<unsigned int> const* cl
     if (s_JumpHolesIgnoreReputation)
         anyAttitudeTypes |= OBJ_JUMP_HOLE;
     unsigned int targetType = 0;
-    pub::SpaceObj::GetType(*dockTargetID, targetType);
+    pub::SpaceObj::GetType(dockTargetID, targetType);
     if ((targetType & anyAttitudeTypes) == 0)
     {
         float attitude = 1.0f;
-        if (*shipRep != -1)
+        if (shipRep != -1)
         {
             int targetRep = 0;
-            pub::SpaceObj::GetRep(*dockTargetID, targetRep);
-            pub::Reputation::GetAttitude(targetRep, *shipRep, attitude);
+            pub::SpaceObj::GetRep(dockTargetID, targetRep);
+            pub::Reputation::GetAttitude(targetRep, shipRep, attitude);
         }
         if (!(attitude > g_DockHostileAttitude))
         {
@@ -538,11 +538,11 @@ DockHostResponse __cdecl CheckDockPermission(std::vector<unsigned int> const* cl
         return response;
 
     pub::SpaceObj::TerminalInfo info;
-    pub::SpaceObj::GetTerminalInfo(*dockTargetID, *dockIndex, info);
+    pub::SpaceObj::GetTerminalInfo(dockTargetID, *dockIndex, info);
     constexpr double MOVING_TARGET_SPEED = 0.01;
     Vector linear;
     Vector angular;
-    if (pub::SpaceObj::GetMotion(*dockTargetID, linear, angular) != 0)
+    if (pub::SpaceObj::GetMotion(dockTargetID, linear, angular) != 0)
         return DOCK_HOST_RESPONSE_PROCEED;
     double linearSpeed = std::sqrt((double)linear.y * linear.y +
                                    (double)linear.z * linear.z +
@@ -560,8 +560,8 @@ DockHostResponse __cdecl CheckDockPermission(std::vector<unsigned int> const* cl
 // An index of -1 stands for any terminal: the nearest free one, or a random one without a
 // position. *dockIndex is -1 after a refusal. Does not call rand for a single candidate.
 // Retail: 0x06f6c580
-DockHostResponse __cdecl ChooseDockTerminal(std::vector<unsigned int> const* classIDs,
-                               unsigned int const* dockTargetID, Vector const* position,
+DockHostResponse __cdecl ChooseDockTerminal(std::vector<unsigned int> const& classIDs,
+                               unsigned int dockTargetID, Vector const* position,
                                int* dockIndex)
 {
     std::list<int> candidates;
@@ -570,7 +570,7 @@ DockHostResponse __cdecl ChooseDockTerminal(std::vector<unsigned int> const* cla
     if (*dockIndex == -1)
     {
         int index = 0;
-        if (pub::SpaceObj::GetTerminalInfo(*dockTargetID, 0, info) != 0)
+        if (pub::SpaceObj::GetTerminalInfo(dockTargetID, 0, info) != 0)
         {
             *dockIndex = -1;
             return DOCK_HOST_RESPONSE_NO_TERMINAL;
@@ -581,11 +581,11 @@ DockHostResponse __cdecl ChooseDockTerminal(std::vector<unsigned int> const* cla
             if (DoesTerminalFitClasses(info.Type, classIDs))
             {
                 anyFits = true;
-                if (!IsDockTerminalInUse(*dockTargetID, index))
+                if (!IsDockTerminalInUse(dockTargetID, index))
                     candidates.push_back(index);
             }
             ++index;
-        } while (pub::SpaceObj::GetTerminalInfo(*dockTargetID, index, info) == 0);
+        } while (pub::SpaceObj::GetTerminalInfo(dockTargetID, index, info) == 0);
         if (!anyFits)
         {
             *dockIndex = -1;
@@ -594,7 +594,7 @@ DockHostResponse __cdecl ChooseDockTerminal(std::vector<unsigned int> const* cla
     }
     else
     {
-        if (pub::SpaceObj::GetTerminalInfo(*dockTargetID, *dockIndex, info) != 0)
+        if (pub::SpaceObj::GetTerminalInfo(dockTargetID, *dockIndex, info) != 0)
         {
             *dockIndex = -1;
             return DOCK_HOST_RESPONSE_NO_TERMINAL;
@@ -604,7 +604,7 @@ DockHostResponse __cdecl ChooseDockTerminal(std::vector<unsigned int> const* cla
             *dockIndex = -1;
             return DOCK_HOST_RESPONSE_NO_FITTING_TERMINAL;
         }
-        if (!IsDockTerminalInUse(*dockTargetID, *dockIndex))
+        if (!IsDockTerminalInUse(dockTargetID, *dockIndex))
             candidates.push_back(*dockIndex);
     }
 
@@ -623,8 +623,8 @@ DockHostResponse __cdecl ChooseDockTerminal(std::vector<unsigned int> const* cla
         Vector work = {0.0f, 0.0f, 0.0f};
         for (int candidate : candidates)
         {
-            pub::SpaceObj::GetTerminalInfo(*dockTargetID, candidate, info);
-            pub::SpaceObj::GetHardpoint(*dockTargetID, info.Name, &work, nullptr);
+            pub::SpaceObj::GetTerminalInfo(dockTargetID, candidate, info);
+            pub::SpaceObj::GetHardpoint(dockTargetID, info.Name, &work, nullptr);
             work.x = work.x - position->x;
             work.y = work.y - position->y;
             work.z = work.z - position->z;
@@ -655,8 +655,8 @@ DockHostResponse __cdecl ChooseDockTerminal(std::vector<unsigned int> const* cla
 // At a TERM_RING terminal the ship can also be on the segment from the hardpoint to 5000 m
 // behind it.
 // Retail: 0x06f6bdd0
-bool __cdecl IsShipAtDockPoint(unsigned int systemID, unsigned int const* shipID,
-                               unsigned int const* dockTargetID, int const* dockIndex)
+bool __cdecl IsShipAtDockPoint(unsigned int systemID, unsigned int shipID,
+                               unsigned int dockTargetID, int dockIndex)
 {
     // Squared metres: 200 m, 2500 m, 500 m.
     constexpr float BERTH_DOCK_DISTANCE_SQUARED = 40000.0f;
@@ -670,18 +670,18 @@ bool __cdecl IsShipAtDockPoint(unsigned int systemID, unsigned int const* shipID
     constexpr float RING_RADIUS_FACTOR = 1.85f;
 
     pub::SpaceObj::TerminalInfo info;
-    if (pub::SpaceObj::GetTerminalInfo(*dockTargetID, *dockIndex, info) != 0)
+    if (pub::SpaceObj::GetTerminalInfo(dockTargetID, dockIndex, info) != 0)
         return false;
     Vector hardpoint;
     Matrix hardpointOrientation;
-    if (pub::SpaceObj::GetHardpoint(*dockTargetID, info.Name, &hardpoint, &hardpointOrientation) != 0)
+    if (pub::SpaceObj::GetHardpoint(dockTargetID, info.Name, &hardpoint, &hardpointOrientation) != 0)
         return false;
-    CSystemInfo* system = FindSystemInfo(&systemID);
-    if (system->FindShip(*shipID) == nullptr)
+    CSystemInfo* system = FindSystemInfo(systemID);
+    if (system->FindShip(shipID) == nullptr)
         return false;
     Vector shipPosition;
     Matrix shipOrientation;
-    if (pub::SpaceObj::GetLocation(*shipID, shipPosition, shipOrientation) != 0)
+    if (pub::SpaceObj::GetLocation(shipID, shipPosition, shipOrientation) != 0)
         return false;
 
     switch (info.Type)
@@ -725,7 +725,7 @@ bool __cdecl IsShipAtDockPoint(unsigned int systemID, unsigned int const* shipID
 
     float radius = 0.0f;
     Vector center;
-    pub::SpaceObj::GetRadius(*dockTargetID, radius, center);
+    pub::SpaceObj::GetRadius(dockTargetID, radius, center);
     double const deltaX = (double)shipPosition.x - hardpoint.x;
     double const deltaY = (double)shipPosition.y - hardpoint.y;
     double const deltaZ = (double)shipPosition.z - hardpoint.z;
@@ -735,48 +735,48 @@ bool __cdecl IsShipAtDockPoint(unsigned int systemID, unsigned int const* shipID
 }
 
 // Retail: 0x06f6e420
-TerminalType __cdecl GetDockTypeForClasses(unsigned int const* dockTargetID,
-                                  std::vector<unsigned int> const* classIDs)
+TerminalType __cdecl GetDockTypeForClasses(unsigned int dockTargetID,
+                                  std::vector<unsigned int> const& classIDs)
 {
     unsigned int targetType = 0;
-    pub::SpaceObj::GetType(*dockTargetID, targetType);
+    pub::SpaceObj::GetType(dockTargetID, targetType);
     if ((targetType & (OBJ_JUMP_GATE | OBJ_JUMP_HOLE)) != 0)
         return TERM_JUMP;
     if ((targetType & OBJ_AIRLOCK_GATE) != 0)
         return TERM_AIRLOCK;
     if ((targetType & OBJ_DOCKING_RING) != 0)
-        return Contains(*classIDs, ID_CAN_USE_BERTHS) ? TERM_RING : TERM_NONE;
-    if (Contains(*classIDs, ID_CAN_USE_BERTHS))
+        return Contains(classIDs, ID_CAN_USE_BERTHS) ? TERM_RING : TERM_NONE;
+    if (Contains(classIDs, ID_CAN_USE_BERTHS))
         return TERM_BERTH;
-    if (Contains(*classIDs, ID_CAN_USE_SMALL_MOORS))
+    if (Contains(classIDs, ID_CAN_USE_SMALL_MOORS))
         return TERM_MOOR_SMALL;
-    if (Contains(*classIDs, ID_CAN_USE_MEDIUM_MOORS))
+    if (Contains(classIDs, ID_CAN_USE_MEDIUM_MOORS))
         return TERM_MOOR_MEDIUM;
-    return Contains(*classIDs, ID_CAN_USE_LARGE_MOORS) ? TERM_MOOR_LARGE : TERM_NONE;
+    return Contains(classIDs, ID_CAN_USE_LARGE_MOORS) ? TERM_MOOR_LARGE : TERM_NONE;
 }
 
 // The first member is the leader.
 // Retail: 0x06f6dd80
-void __cdecl DockFormationFollowers(unsigned int const* systemID, unsigned int const* shipID,
-                                    unsigned int const* dockTargetID, int const* dockIndex)
+void __cdecl DockFormationFollowers(unsigned int systemID, unsigned int shipID,
+                                    unsigned int dockTargetID, int dockIndex)
 {
     CSystemInfo* system = FindSystemInfo(systemID);
-    CContentShipBase* ship = static_cast<CContentShipBase*>(system->FindShip(*shipID));
+    CContentShipBase* ship = static_cast<CContentShipBase*>(system->FindShip(shipID));
     std::vector<CContentShipBase*> members;
     CollectFormationMembers(&members, ship->GetFormationID());
     for (int index = 1; index < (int)members.size(); ++index)
     {
         DockQueueEntry entry;
         entry.Time = GetContentGameTime();
-        entry.SystemID = *systemID;
+        entry.SystemID = systemID;
         entry.ShipID = members[index]->SpaceObjID;
-        entry.DockTargetID = *dockTargetID;
-        entry.DockIndex = *dockIndex;
+        entry.DockTargetID = dockTargetID;
+        entry.DockIndex = dockIndex;
         entry.FinishOnClear = false;
         entry.NoTimeout = false;
         g_DockingShips.push_back(entry);
         unsigned int memberID = members[index]->SpaceObjID;
-        pub::SpaceObj::Dock(memberID, *dockTargetID, *dockIndex, DOCK_HOST_RESPONSE_PROCEED);
+        pub::SpaceObj::Dock(memberID, dockTargetID, dockIndex, DOCK_HOST_RESPONSE_PROCEED);
     }
 }
 
@@ -784,15 +784,14 @@ void __cdecl DockFormationFollowers(unsigned int const* systemID, unsigned int c
 // Retail: 0x06f6df00
 bool __cdecl IsPlayerInShipFormation(CSystemInfo* system, unsigned int shipID)
 {
-    if (FindContentPlayerStateByShip(&shipID) != nullptr)
+    if (FindContentPlayerStateByShip(shipID) != nullptr)
         return true;
     std::vector<CContentShipBase*> members;
     CContentShipBase* ship = static_cast<CContentShipBase*>(system->FindShip(shipID));
     CollectFormationMembers(&members, ship->GetFormationID());
     for (CContentShipBase* member : members)
     {
-        unsigned int memberID = member->SpaceObjID;
-        if (FindContentPlayerStateByShip(&memberID) != nullptr)
+        if (FindContentPlayerStateByShip(member->SpaceObjID) != nullptr)
             return true;
     }
     return false;
@@ -840,10 +839,10 @@ DockHostResponse HandleDockRequest(pub::Controller::DockRequestMessage const* re
     unsigned int targetType = 0;
     pub::SpaceObj::GetType(request->DockTargetID, targetType);
     int dockIndex = (targetType & OBJ_DOCKING_RING) != 0 ? RING_DOCK_TERMINAL : -1;
-    DockHostResponse const response = TryStartDocking(request->SystemID, &request->ShipID,
-                                         &request->DockTargetID, &dockIndex,
+    DockHostResponse const response = TryStartDocking(request->SystemID, request->ShipID,
+                                         request->DockTargetID, &dockIndex,
                                          request->NoTimeout);
-    CSystemInfo* system = FindSystemInfo(&request->SystemID);
+    CSystemInfo* system = FindSystemInfo(request->SystemID);
 
     if (response != DOCK_HOST_RESPONSE_NO_TERMINAL)
     {
@@ -859,7 +858,7 @@ DockHostResponse HandleDockRequest(pub::Controller::DockRequestMessage const* re
         {
             CContentShipBase* ship =
                 static_cast<CContentShipBase*>(system->FindShip(request->ShipID));
-            event.DockType = GetDockTypeForClasses(&request->DockTargetID, &ship->GetClassIDs());
+            event.DockType = GetDockTypeForClasses(request->DockTargetID, ship->GetClassIDs());
         }
         event.Speaker = request->DockTargetID;
         event.Listener = request->ShipID;
@@ -876,14 +875,13 @@ DockHostResponse HandleDockRequest(pub::Controller::DockRequestMessage const* re
                             DOCK_HOST_RESPONSE_PROCEED);
         if ((dockTargetType & (OBJ_JUMP_GATE | OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE)) != 0)
         {
-            DockFormationFollowers(&request->SystemID, &request->ShipID, &request->DockTargetID,
-                                   &dockIndex);
+            DockFormationFollowers(request->SystemID, request->ShipID, request->DockTargetID,
+                                   dockIndex);
         }
         else
         {
             bool const releasePlayers = (dockTargetType & (OBJ_DOCKING_RING | OBJ_STATION)) != 0;
-            BreakFormationAtDock(&request->SystemID, &request->ShipID, false,
-                                 releasePlayers);
+            BreakFormationAtDock(request->SystemID, request->ShipID, false, releasePlayers);
         }
         return response;
     }
@@ -899,7 +897,7 @@ DockHostResponse HandleDockRequest(pub::Controller::DockRequestMessage const* re
         entry.FinishOnClear = false;
         entry.NoTimeout = false;
 
-        bool behindPlayers = FindContentPlayerStateByShip(&entry.ShipID) != nullptr ||
+        bool behindPlayers = FindContentPlayerStateByShip(entry.ShipID) != nullptr ||
                               IsPlayerInShipFormation(system, entry.ShipID);
         if (!behindPlayers)
         {
@@ -914,7 +912,7 @@ DockHostResponse HandleDockRequest(pub::Controller::DockRequestMessage const* re
         {
             position = g_DockWaitingShips.begin();
             while (position != g_DockWaitingShips.end() &&
-                   FindContentPlayerStateByShip(&position->ShipID) != nullptr)
+                   FindContentPlayerStateByShip(position->ShipID) != nullptr)
                 ++position;
         }
         g_DockWaitingShips.insert(position, entry);
@@ -933,14 +931,14 @@ DockHostResponse HandleDockRequest(pub::Controller::DockRequestMessage const* re
 
 // Only an NPC leader has a guide to copy.
 // Retail: 0x06f6d920
-void __cdecl BreakFormationAtDock(unsigned int const* systemID, unsigned int const* shipID,
+void __cdecl BreakFormationAtDock(unsigned int systemID, unsigned int shipID,
                                   bool redirectPlayers, bool releasePlayers)
 {
     std::vector<CContentShipBase*> members;
     CSystemInfo* system = FindSystemInfo(systemID);
     if (system == nullptr)
         return;
-    CContentShipBase* leader = static_cast<CContentShipBase*>(system->FindShip(*shipID));
+    CContentShipBase* leader = static_cast<CContentShipBase*>(system->FindShip(shipID));
     if (leader == nullptr)
         return;
     if (leader->IsFormationWingman())
@@ -960,7 +958,7 @@ void __cdecl BreakFormationAtDock(unsigned int const* systemID, unsigned int con
             continue;
         }
         unsigned int memberID = members[index]->SpaceObjID;
-        CContentPlayerState* const playerState = FindContentPlayerStateByShip(&memberID);
+        CContentPlayerState* const playerState = FindContentPlayerStateByShip(memberID);
         if (playerState == nullptr)
         {
             g_Fdump(FDUMP_WARNING,
@@ -1030,16 +1028,16 @@ void __cdecl BreakFormationAtDock(unsigned int const* systemID, unsigned int con
 }
 
 // Retail: 0x06f6d040
-void __cdecl DropPlayersLockedOutOfGate(unsigned int const* shipID, unsigned int const* dockTargetID)
+void __cdecl DropPlayersLockedOutOfGate(unsigned int shipID, unsigned int dockTargetID)
 {
-    if (!IsSetID(*shipID))
+    if (!IsSetID(shipID))
         return;
     unsigned int systemID = 0;
-    pub::SpaceObj::GetSystem(*shipID, systemID);
-    CSystemInfo* system = FindSystemInfo(&systemID);
+    pub::SpaceObj::GetSystem(shipID, systemID);
+    CSystemInfo* system = FindSystemInfo(systemID);
     if (system == nullptr)
         return;
-    CContentShipBase* ship = static_cast<CContentShipBase*>(system->FindShip(*shipID));
+    CContentShipBase* ship = static_cast<CContentShipBase*>(system->FindShip(shipID));
     if (ship == nullptr || ship->GetFormationID() == NO_FORMATION_ID)
         return;
 
@@ -1047,57 +1045,55 @@ void __cdecl DropPlayersLockedOutOfGate(unsigned int const* shipID, unsigned int
     CollectFormationMembers(&members, ship->GetFormationID());
     for (int index = 0; index < (int)members.size(); ++index)
     {
-        unsigned int memberID = members[index]->SpaceObjID;
-        CContentPlayerState* player = FindContentPlayerStateByShip(&memberID);
+        CContentPlayerState* player = FindContentPlayerStateByShip(members[index]->SpaceObjID);
         if (player == nullptr)
             continue;
-        unsigned int const playerID = player->GetPlayerID();
-        if (IsContentGateLocked(&playerID, dockTargetID))
+        if (IsContentGateLocked(player->GetPlayerID(), dockTargetID))
             RemoveFromFormation(members[index]);
     }
 }
 
 // Retail: 0x06f6cb20
-bool __cdecl IsGroupAtDockBase(unsigned int const* group, unsigned int const* objectID)
+bool __cdecl IsGroupAtDockBase(unsigned int group, unsigned int objectID)
 {
     unsigned int baseID = 0;
-    pub::SpaceObj::GetDockingTarget(*objectID, baseID);
+    pub::SpaceObj::GetDockingTarget(objectID, baseID);
     if (baseID == 0)
         return false;
-    CContentBase* base = FindContentBaseInfo(&baseID);
-    return base != nullptr && base->FindFaction(*group) != nullptr;
+    CContentBase* base = FindContentBaseInfo(baseID);
+    return base != nullptr && base->FindFaction(group) != nullptr;
 }
 
 // Retail: 0x06f6cb90
-bool __cdecl CanUseDockTarget(std::vector<unsigned int> const* classIDs, int const* shipRep,
-                              unsigned int const* group, unsigned int const* shipID,
-                              unsigned int const* dockTargetID)
+bool __cdecl CanUseDockTarget(std::vector<unsigned int> const& classIDs, int shipRep,
+                              unsigned int group, unsigned int shipID,
+                              unsigned int dockTargetID)
 {
-    if (IsGateLockedForShip(*shipID, *dockTargetID))
+    if (IsGateLockedForShip(shipID, dockTargetID))
         return false;
 
     float attitude = 1.0f;
-    if (*shipRep != -1)
+    if (shipRep != -1)
     {
-        int targetRep = (int)reinterpret_cast<uintptr_t>(shipRep);
-        pub::SpaceObj::GetRep(*dockTargetID, targetRep);
-        pub::Reputation::GetAttitude(targetRep, *shipRep, attitude);
+        int targetRep = (int)reinterpret_cast<uintptr_t>(&shipRep);
+        pub::SpaceObj::GetRep(dockTargetID, targetRep);
+        pub::Reputation::GetAttitude(targetRep, shipRep, attitude);
     }
-    else if (*group != NO_AFFILIATION)
+    else if (group != NO_AFFILIATION)
     {
-        int targetRep = (int)reinterpret_cast<uintptr_t>(group);
-        pub::SpaceObj::GetRep(*dockTargetID, targetRep);
-        unsigned int affiliation = (unsigned int)reinterpret_cast<uintptr_t>(shipID);
+        int targetRep = (int)reinterpret_cast<uintptr_t>(&group);
+        pub::SpaceObj::GetRep(dockTargetID, targetRep);
+        unsigned int affiliation = (unsigned int)reinterpret_cast<uintptr_t>(&shipID);
         pub::Reputation::GetAffiliation(targetRep, affiliation);
         if (affiliation != NO_AFFILIATION)
-            pub::Reputation::GetReputation(affiliation, *group, attitude);
+            pub::Reputation::GetReputation(affiliation, group, attitude);
     }
     if (!(attitude > g_DockHostileAttitude))
         return false;
 
     pub::SpaceObj::TerminalInfo info;
     int index = 0;
-    if (pub::SpaceObj::GetTerminalInfo(*dockTargetID, index, info) != 0)
+    if (pub::SpaceObj::GetTerminalInfo(dockTargetID, index, info) != 0)
         return false;
     for (;;)
     {
@@ -1112,7 +1108,7 @@ bool __cdecl CanUseDockTarget(std::vector<unsigned int> const* classIDs, int con
             break;
         }
         ++index;
-        if (pub::SpaceObj::GetTerminalInfo(*dockTargetID, index, info) != 0)
+        if (pub::SpaceObj::GetTerminalInfo(dockTargetID, index, info) != 0)
             return false;
     }
 }
