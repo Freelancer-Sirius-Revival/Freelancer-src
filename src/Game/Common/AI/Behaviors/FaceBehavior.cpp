@@ -107,7 +107,7 @@ void CFaceBehavior::OnDisengage()
 BehaviorReadiness CFaceBehavior::EvaluateAutonomousReadiness()
 {
     SystemManager* const sys = m_SysMgr;
-    if (sys->FormationLeaders.FollowerDirectiveGateA())
+    if (sys->FormationLeaders.MustHoldFormation())
         return BEHAVIOR_READINESS_NOT_READY;
 
     PathfindManager* const pathfind = m_BehaviorMgr->GetPathfind();

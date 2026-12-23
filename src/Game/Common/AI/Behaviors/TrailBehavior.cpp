@@ -170,7 +170,7 @@ int CTrailBehavior::OnEvaluateReadiness(float elapsedTime)
     SystemManager* const sys = m_SysMgr;
     BehaviorReadiness result = BEHAVIOR_READINESS_NOT_READY;
 
-    if (!sys->FormationLeaders.FollowerDirectiveGateA())
+    if (!sys->FormationLeaders.MustHoldFormation())
     {
         IObjRW* const leader = sys->Targeting.GetTarget();
         if (leader != nullptr)

@@ -532,7 +532,7 @@ public:
     // Null for none.
     IObjRW* GetFollowLeader() const;
 
-    bool FollowerDirectiveGateA() const;
+    bool MustHoldFormation() const;
     bool IsWithinFormationExitTime() const;
 
     void SetForceAttackFormation(unsigned char value);
@@ -558,6 +558,8 @@ public:
 
 private:
     void ClearLeaderStateBytes();
+    // Drops the orders of the old leader, unless the watched one stays.
+    void ForgetOldLeader(BaseWatcher const& leaderWatcher, IObjRW* newLeader);
 };
 
 class SystemManager

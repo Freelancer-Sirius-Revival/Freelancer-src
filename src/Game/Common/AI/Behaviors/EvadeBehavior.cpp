@@ -247,7 +247,7 @@ int CEvadeBehavior::OnEvaluateReadiness(float elapsedTime)
     {
         return BEHAVIOR_READINESS_SELECT;
     }
-    if (sys->FormationLeaders.FollowerDirectiveGateA())
+    if (sys->FormationLeaders.MustHoldFormation())
     {
         return BEHAVIOR_READINESS_NOT_READY;
     }

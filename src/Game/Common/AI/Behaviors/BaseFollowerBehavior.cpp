@@ -303,7 +303,7 @@ int CBaseFollowerBehavior::OnUpdate()
         }
     }
 
-    if ((!rec->FollowerDirectiveGateA() || rec->IsWithinFormationExitTime()) &&
+    if ((!rec->MustHoldFormation() || rec->IsWithinFormationExitTime()) &&
         rec->IsWithinFormationExitTime() &&
         sys->PersonalityData.JobParams.ForceAttackFormation != 0)
     {

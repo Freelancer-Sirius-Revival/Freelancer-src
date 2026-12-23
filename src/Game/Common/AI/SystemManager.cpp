@@ -198,11 +198,5 @@ void SystemManager::Update(float dt)
 
     LeaderParamsBorrowed = 0;
     PersonalityData.FormationParams.LeaderMakesMeTougher = 0;
-    (void)GunGroups.RefreshFromPersonality();
-    (void)Timers.RefreshTimerThresholdsFromPersonality();
-    (void)this->Repair.RefreshFromPersonality();
-
-    SystemManager* const stateOwner = FormationLeaders.GetOwner();
-    if (stateOwner != nullptr)
-        FormationLeaders.SetForceAttackFormation(stateOwner->PersonalityData.JobParams.ForceAttackFormation);
+    NotifyPersonalityChanged();
 }

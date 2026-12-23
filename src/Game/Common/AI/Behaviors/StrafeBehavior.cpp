@@ -134,7 +134,7 @@ int CStrafeBehavior::OnEvaluateReadiness(float elapsedTime)
     (void)elapsedTime;
     SystemManager* const sys = m_SysMgr;
     BehaviorReadiness result = BEHAVIOR_READINESS_NOT_READY;
-    if (!sys->FormationLeaders.FollowerDirectiveGateA())
+    if (!sys->FormationLeaders.MustHoldFormation())
     {
         IObjRW* const target = sys->Targeting.GetTarget();
         if (target != nullptr &&

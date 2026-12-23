@@ -211,7 +211,7 @@ int CBuzzBehavior::EvaluateReadiness()
     }
     else
     {
-        if (!m_SysMgr->FormationLeaders.FollowerDirectiveGateA())
+        if (!m_SysMgr->FormationLeaders.MustHoldFormation())
         {
             IObjRW* const target = m_SysMgr->Targeting.GetTarget();
             if (target != nullptr && (GetObjectTypeOrZero(target) & s_BuzzTargetTypes) != 0)
