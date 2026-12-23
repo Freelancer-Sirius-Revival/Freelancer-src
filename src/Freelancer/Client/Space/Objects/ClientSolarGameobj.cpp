@@ -373,7 +373,7 @@ void CClientSolarGameobj::Notify(Event code, void* param)
         if (state == INotify::GATE_STATE_OPENING)
         {
             SolarDoorSound(this, true);
-            if ((GetTypeBits() & OBJ_JUMP_GATE) != 0 || (GetTypeBits() & OBJ_JUMP_HOLE) != 0)
+            if ((GetTypeBits() & (OBJ_JUMP_GATE | OBJ_JUMP_HOLE)) != 0)
             {
                 if (GateEffect == nullptr)
                     GateEffect = new (std::nothrow) JumpGateEffect(this);
@@ -382,7 +382,7 @@ void CClientSolarGameobj::Notify(Event code, void* param)
         else if (state == INotify::GATE_STATE_CLOSING)
         {
             SolarDoorSound(this, false);
-            if ((GetTypeBits() & OBJ_JUMP_GATE) != 0 || (GetTypeBits() & OBJ_JUMP_HOLE) != 0)
+            if ((GetTypeBits() & (OBJ_JUMP_GATE | OBJ_JUMP_HOLE)) != 0)
             {
                 if (GateEffect != nullptr)
                     GateEffect->Fire();
@@ -390,7 +390,7 @@ void CClientSolarGameobj::Notify(Event code, void* param)
         }
         else if (state == INotify::GATE_STATE_CLOSED)
         {
-            if ((GetTypeBits() & OBJ_JUMP_GATE) != 0 || (GetTypeBits() & OBJ_JUMP_HOLE) != 0)
+            if ((GetTypeBits() & (OBJ_JUMP_GATE | OBJ_JUMP_HOLE)) != 0)
             {
                 delete GateEffect;
                 GateEffect = nullptr;

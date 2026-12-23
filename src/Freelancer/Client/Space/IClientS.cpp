@@ -276,6 +276,32 @@ void IClientImpl::SendCommonJettisonCargo(unsigned int /*clientID*/, const Jetti
 // Helpers local to this file.
 namespace
 {
+    // Solars and ships have the same fields for the costume in different records.
+    template <typename T>
+    void CopyCostume(Costume& out, T const& info)
+    {
+        out.PartIDs[COSTUME_HEAD] = info.CostumeHead;
+        out.PartIDs[COSTUME_BODY] = info.CostumeBody;
+        out.PartIDs[COSTUME_LEFT_HAND] = info.CostumeLeftHand;
+        out.PartIDs[COSTUME_RIGHT_HAND] = info.CostumeRightHand;
+        out.AccessoryCount = info.CostumeAccessoryCount;
+        if (info.CostumeAccessoryCount > (int)COSTUME_ACCESSORY_CAPACITY)
+            out.AccessoryCount = COSTUME_ACCESSORY_CAPACITY;
+        for (int index = 0; index < (int)out.AccessoryCount; ++index)
+            out.AccessoryIDs[index] = info.CostumeAccessory[index];
+    }
+
+    // Loads the parts of the archetypes that only the client has. equipment is null for an object
+    // without equipment. The caller registers the object afterwards.
+    void FinishCreate(CClientGameobj* go, EquipDescVector const* equipment)
+    {
+        go->GetObject()->GetArchetype()->Companion->Load(1);
+        if (equipment != nullptr)
+            Archetype::LoadMountedEquipmentCompanions(equipment, 1);
+        Archetype::HookUpInstanceTreeMaterials(go->GetIndex());
+        go->PostCreateInit();
+    }
+
     // Fills go with a solar of its own. dockWith and dock base are the same base.
     bool MultiplayerCreateSolar(CClientSolarGameobj* go, CSolarCreateInfo const* info,
                                 EquipDescVector const& equipment)
@@ -318,18 +344,8 @@ namespace
         parms.Orient = QuaternionToMatrix(info->Orientation);
 
         parms.VibeID = (unsigned)info->VibeGroupID;
-        parms.SpaceCostume.PartIDs[COSTUME_HEAD] = info->CostumeHead;
         parms.VoiceID = info->VoiceID;
-        parms.SpaceCostume.PartIDs[COSTUME_BODY] = info->CostumeBody;
-        parms.SpaceCostume.PartIDs[COSTUME_LEFT_HAND] = info->CostumeLeftHand;
-        parms.SpaceCostume.PartIDs[COSTUME_RIGHT_HAND] = info->CostumeRightHand;
-        parms.SpaceCostume.AccessoryCount = info->CostumeAccessoryCount;
-        if (info->CostumeAccessoryCount > (int)COSTUME_ACCESSORY_CAPACITY)
-            parms.SpaceCostume.AccessoryCount = COSTUME_ACCESSORY_CAPACITY;
-        for (int index = 0; index < (int)parms.SpaceCostume.AccessoryCount; ++index)
-        {
-            parms.SpaceCostume.AccessoryIDs[index] = info->CostumeAccessory[index];
-        }
+        CopyCostume(parms.SpaceCostume, *info);
 
         parms.Equipment = equipment;
         parms.ArchGroupDescs = info->CollisionGroups;
@@ -375,14 +391,10 @@ void IClientImpl::SendServerCreateSolar(unsigned int /*clientID*/, const CSolarC
         }
     }
 
-    CObject* const obj = ObjectCast<CObject>(go->GetObject(), CObject::CLASS_SOLAR);
-    obj->GetArchetype()->Companion->Load(1);
-    Archetype::LoadMountedEquipmentCompanions(&equipment, 1);
-    Archetype::HookUpInstanceTreeMaterials(obj->GetIndex());
-    go->PostCreateInit();
+    FinishCreate(go, &equipment);
     go->SetWatchListed((int)GetPlayerConnectionID(), info.MarkedBy);
     ClientObjDB_RegisterGameobj(go, false);
-    obj->EnableCollisionsR(true);
+    go->GetObject()->EnableCollisionsR(true);
 
     IObjRW* const player = GetPlayerObjRW();
     if (SinglePlayer() || player == nullptr)
@@ -468,17 +480,7 @@ namespace
         parms.VibeID = (unsigned)info->VibeGroupID;
         parms.VoiceID = info->VoiceID;
         parms.Rank = info->ReputationRank;
-        parms.SpaceCostume.PartIDs[COSTUME_HEAD] = info->CostumeHead;
-        parms.SpaceCostume.PartIDs[COSTUME_BODY] = info->CostumeBody;
-        parms.SpaceCostume.PartIDs[COSTUME_LEFT_HAND] = info->CostumeLeftHand;
-        parms.SpaceCostume.PartIDs[COSTUME_RIGHT_HAND] = info->CostumeRightHand;
-        parms.SpaceCostume.AccessoryCount = info->CostumeAccessoryCount;
-        if (info->CostumeAccessoryCount > (int)COSTUME_ACCESSORY_CAPACITY)
-            parms.SpaceCostume.AccessoryCount = COSTUME_ACCESSORY_CAPACITY;
-        for (int index = 0; index < (int)parms.SpaceCostume.AccessoryCount; ++index)
-        {
-            parms.SpaceCostume.AccessoryIDs[index] = info->CostumeAccessory[index];
-        }
+        CopyCostume(parms.SpaceCostume, *info);
 
         parms.Equipment = equipment;
         parms.ArchGroupDescs = info->CollisionGroups;
@@ -531,11 +533,7 @@ void IClientImpl::SendServerCreateShip(unsigned int /*clientID*/, const CShipCre
         }
     }
 
-    CObject* const obj = ObjectCast<CObject>(go->GetObject(), CObject::CLASS_SHIP);
-    obj->GetArchetype()->Companion->Load(1);
-    Archetype::LoadMountedEquipmentCompanions(&equipment, 1);
-    Archetype::HookUpInstanceTreeMaterials(obj->GetIndex());
-    go->PostCreateInit();
+    FinishCreate(go, &equipment);
     go->SetWatchListed((int)GetPlayerConnectionID(), info.MarkedBy);
     ClientObjDB_RegisterGameobj(go, false);
 
@@ -628,10 +626,7 @@ namespace
         }
         if (go != nullptr)
         {
-            CObject* const obj = ObjectCast<CObject>(go->GetObject(), mask);
-            obj->GetArchetype()->Companion->Load(1);
-            Archetype::HookUpInstanceTreeMaterials(obj->GetIndex());
-            go->PostCreateInit();
+            FinishCreate(go, nullptr);
             ClientObjDB_RegisterGameobj(go, false);
         }
 
@@ -709,10 +704,7 @@ void IClientImpl::SendServerCreateLoot(unsigned int /*clientID*/, const ServerCr
             PhySys::RCBegin(loot, desc->Position, desc->Velocity, desc->Orientation, noSpin);
         }
 
-        CObject* const obj = ObjectCast<CObject>(go->GetObject(), CObject::CLASS_LOOT);
-        obj->GetArchetype()->Companion->Load(1);
-        Archetype::HookUpInstanceTreeMaterials(go->GetIndex());
-        go->PostCreateInit();
+        FinishCreate(go, nullptr);
         go->SetWatchListed((int)GetPlayerConnectionID(), desc->MarkedBy);
         ClientObjDB_RegisterGameobj(go, false);
     }
@@ -788,10 +780,7 @@ void IClientImpl::SendServerCreateGuided(const unsigned int& /*clientID*/, const
     }
     if (go != nullptr)
     {
-        CObject* const obj = ObjectCast<CObject>(go->GetObject(), CObject::CLASS_GUIDED);
-        obj->GetArchetype()->Companion->Load(1);
-        Archetype::HookUpInstanceTreeMaterials(go->GetIndex());
-        go->PostCreateInit();
+        FinishCreate(go, nullptr);
         ClientObjDB_RegisterGameobj(go, false);
     }
 
@@ -951,15 +940,14 @@ void IClientImpl::SendServerSystemSwitchOut(unsigned int /*clientID*/, const Ser
         IBehaviorManager* const behavior = playerEq->GetBehaviorInterface();
         if (behavior != nullptr)
         {
-            unsigned int block[3];
-            block[0] = info.GateID;
-            block[2] = info.ShipID;
-            unsigned gateType = 0;
-            gate->GetType(gateType);
-            block[1] = gateType;
+            BehaviorLeftSystemEvent departure;
+            departure.GateID = info.GateID;
+            departure.GateType = 0;
+            gate->GetType(departure.GateType);
+            departure.ShipID = info.ShipID;
             BehaviorManagerEvent event;
             event.EventType = BehaviorManagerEvent::EVENT_OBJECT_LEFT_SYSTEM;
-            event.Data = block;
+            event.Data = &departure;
             behavior->OnEvent(&event);
         }
     }
@@ -974,7 +962,7 @@ void IClientImpl::SendServerSystemSwitchOut(unsigned int /*clientID*/, const Ser
 
     unsigned type = 0;
     gate->GetType(type);
-    if ((type & OBJ_JUMP_GATE) != 0 || (type & OBJ_JUMP_HOLE) != 0)
+    if ((type & (OBJ_JUMP_GATE | OBJ_JUMP_HOLE)) != 0)
     {
         ship->BeginJumpOut(gate);
     }
@@ -997,7 +985,7 @@ void IClientImpl::SendServerSystemSwitchIn(unsigned int /*clientID*/, const Payl
     Matrix orient = QuaternionToMatrix(info.Orientation);
 
     // Out of the jump gate or hole, else out of the airlock.
-    if ((info.JumpObjTypeBits & OBJ_JUMP_GATE) != 0 || (info.JumpObjTypeBits & OBJ_JUMP_HOLE) != 0)
+    if ((info.JumpObjTypeBits & (OBJ_JUMP_GATE | OBJ_JUMP_HOLE)) != 0)
     {
         ship->BeginJumpIn(&info.Position, &orient);
     }
@@ -1260,13 +1248,7 @@ void IClientImpl::SendServerUseItem(unsigned int /*clientID*/, const PayloadServ
     {
         return;
     }
-    int const count = (int)info.Count;
-    if (desc->Count > count)
-    {
-        RemovePlayerEquip(desc->ID, count);
-        return;
-    }
-    RemovePlayerEquip(desc->ID, count);
+    RemovePlayerEquip(desc->ID, (int)info.Count);
 }
 
 // Comm, reputation and cargo
