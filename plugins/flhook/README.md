@@ -19,6 +19,8 @@ timers, temporary bans and mail, its events of players, damage, death and dockin
 - FLHook starts when the server attaches the plugin. It reads `FLHook.json` beside the EXE (and
   writes it with every setting the first time), writes its logs under `logs/`, and loads every DLL
   in `plugins/`.
+- A JSON file that cannot be read counts as missing, with an `ERR` line in the log. It stays as it is; the
+  first save of the file keeps a copy, `<file>.unreadable`.
 - Its console window opens as in HD Edition. `"consoleWindow": false` in the `general` section of
   `FLHook.json` keeps it closed. Each console line also goes to the server's log
   (`FLSpew.txt`, `Plugin flhook: <line>`).
@@ -82,7 +84,7 @@ with the default values at its first start.
 | `afk` | A player who is away gets back with the next chat line. | `/afk`, `/back` |
 | `autobuy` | At each landing it repairs the ship and fills up nanobots, shield batteries and ammunition, as far as the base sells them. Every player switches it on for their character. | `/autobuy <type> on\|off`, `/autobuy info` |
 | `betting` | Duels and free-for-alls for credits. The last one who is not destroyed, does not dock and does not leave wins. The loser of a duel pays at its end, at most what is left then. | `/duel <credits>` to the targeted player, `/acceptduel`, `/ffa <credits>` to everyone in the system, `/acceptffa`, `/cancel` |
-| `bountyhunt` | Credits for destroying a player. The killer gets them, the victim when the time is over, the initiator when the victim leaves the game or the server ends. | `/bountyhunt <player> <credits> [minutes]`, `/bountyhuntid <id> <credits> [minutes]` |
+| `bountyhunt` | Credits for destroying a player. The killer gets them, the victim when the time is over, the initiator when the victim leaves the game or the server ends. The credits go to the name of the character: after a rename or deletion they are lost, and the log names the amount. | `/bountyhunt <player> <credits> [minutes]`, `/bountyhuntid <id> <credits> [minutes]` |
 | `cash_manager` | A bank for each account. With the identifier and the password of a bank another account can withdraw from it. The banks are in `banks.sqlite` in the server's user folder. | `/bank deposit`, `withdraw`, `transfer`, `identifier`, `password`, `info`, `transactions`; `/bank` alone explains them |
 | `condata` | Ping, packet loss and lag of every player. It can kick and ban for an hour above a limit; all limits are off by default. Its `kick` replaces FLHook's: it takes effect at once and tells the player no reason. | `/ping`; admin: `getstats`, `kick` |
 | `crash_catcher` | Saves a character 60 seconds after it jettisons or tractors cargo, and sets two distances of NPCs. The crashes it caught in the original game are fixed in the decomp. | none |
@@ -98,6 +100,8 @@ with the default values at its first start.
 - The settings of `crash_catcher` are in `config/crashcatcher.json`, those of `kill_tracker` in
   `config/killtracker.json`. `afk` and `betting` have none.
 - `bountyhunt` and `betting` learn about a death only with `dieMsg` of `FLHook.json` on (the default).
+  A payment above `[Economy] max_cash` of `decomp_extended.ini` is cut to that limit; the player and the
+  log are told what is lost.
   They load only with the server and may not be unloaded. If the server crashes, open bounties and
   pots are lost.
 - `cash_manager`: `transferFee`, `minimumTransfer`, `maximumTransfer`, `cashThreshold` (no withdrawal with

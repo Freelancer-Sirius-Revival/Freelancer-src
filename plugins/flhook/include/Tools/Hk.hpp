@@ -23,7 +23,7 @@ namespace Hk
 	namespace Time
 	{
 		DLL uint GetUnixSeconds();
-		DLL uint GetUnixMiliseconds();
+		DLL mstime GetUnixMiliseconds();
 
 		template<typename T>
 		std::chrono::microseconds ToMicroseconds(T duration)
@@ -183,6 +183,11 @@ namespace Hk
 		DLL void LoadStringDLLs();
 		DLL void UnloadStringDLLs();
 		DLL cpp::result<void, Error> FormatSendChat(uint iToClientId, const std::wstring& wscSender, const std::wstring& text, const std::wstring& textColor);
+		/**
+		 * Whether an entry of the receiver's /ignore list fits the sender.
+		 * @param privateChat an entry with the flag p counts only for private chat
+		 */
+		DLL bool IsIgnored(ClientId receiver, const std::wstring& sender, bool privateChat);
 		DLL void SendGroupChat(uint iFromClientId, const std::wstring& text);
 		DLL void SendLocalSystemChat(uint iFromClientId, const std::wstring& text);
 		DLL cpp::result<void, Error> SendPrivateChat(uint iFromClientId, uint iToClientId, const std::wstring& text);
@@ -197,6 +202,17 @@ namespace Hk
 		DLL cpp::result<void, Error> AddCash(const std::variant<uint, std::wstring>& player, uint uAmount);
 		DLL cpp::result<void, Error> RemoveCash(const std::variant<uint, std::wstring>& player, uint uAmount);
 		DLL cpp::result<void, Error> AdjustCash(const std::variant<uint, std::wstring>& player, int iAmount);
+
+		/**
+		 * The credits a character can take before he has [Economy] max_cash. The server drops what is above it.
+		 */
+		DLL cpp::result<const uint, Error> GetFreeCash(const std::variant<uint, std::wstring>& player);
+
+		/**
+		 * Gives a character, who may be offline, what he can take of the amount. The player and the log are told about the rest, which is lost.
+		 * @returns On success : the credits he got
+		 */
+		DLL cpp::result<const uint, Error> PayCash(const std::wstring& character, uint amount);
 		DLL cpp::result<void, Error> Kick(const std::variant<uint, std::wstring>& player);
 		DLL cpp::result<void, Error> KickReason(const std::variant<uint, std::wstring>& player, const std::wstring& wscReason);
 		DLL cpp::result<void, Error> Ban(const std::variant<uint, std::wstring>& player, bool bBan);

@@ -125,7 +125,7 @@ void AddExceptionInfoLog(SEHException* ex)
 				GetModuleFileName(hModExc, szModName, sizeof(szModName));
 			}
 			AddLog(LogType::Normal, LogLevel::Debug, std::format("Code={:X} Offset={:X} Module=\"{}\"", iCode, iOffset, szModName));
-			if (iCode == 0xE06D7363 && exception->NumberParameters == 3) // C++ exception
+			if (iCode == 0xE06D7363 && exception->NumberParameters == 3 && exception->ExceptionInformation[2]) // C++ exception
 			{
 				const auto* info = reinterpret_cast<const msvc__ThrowInfo*>(exception->ExceptionInformation[2]);
 				const auto* typeArr = &info->pCatchableTypeArray->arrayOfCatchableTypes;
@@ -152,9 +152,10 @@ void AddExceptionInfoLog(SEHException* ex)
 						GetModuleFileName(hModExc, szModName, sizeof(szModName));
 					}
 				}
+				const char* szModFile = strrchr(szModName, '\\');
 				AddLog(LogType::Normal,
 				    LogLevel::Debug,
-				    std::format("Name=\"{}\" Message=\"{}\" Offset=0x{:08X} Module=\"{}\"", szName, szMessage, iOffset, strrchr(szModName, '\\') + 1));
+				    std::format("Name=\"{}\" Message=\"{}\" Offset=0x{:08X} Module=\"{}\"", szName, szMessage, iOffset, szModFile ? szModFile + 1 : szModName));
 			}
 
 			void* callers[62];

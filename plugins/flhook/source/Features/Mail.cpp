@@ -304,11 +304,20 @@ void MailManager::CleanUpOldMail()
 			names.emplace_back(getAllUniqueCharacterNames.getColumn(0).getString());
 		}
 
+		// Decomp port: the names in the table are in the code page of Windows. The characters' names are compared in the
+		// same form, since the server does not find one whose letters the code page does not have.
+		std::set<std::wstring> characters;
+		for (const auto& [accountName, account] : Players.GetAccountNameMap())
+		{
+			for (const auto& character : account->Characters)
+				characters.insert(ToLower(stows(wstos(character.c_str()))));
+		}
+
 		for (const auto& name : names)
 		{
 			// Bug fix: PurgeAllMail refuses the name of a character that does not exist, so nothing was
 			// deleted.
-			if (Hk::Client::GetAccountByCharName(stows(name)).has_error())
+			if (!characters.contains(ToLower(stows(name))))
 			{
 				SQLite::Statement deleteMail(db, "DELETE FROM items WHERE characterName = ? COLLATE NOCASE;");
 				deleteMail.bind(1, name);

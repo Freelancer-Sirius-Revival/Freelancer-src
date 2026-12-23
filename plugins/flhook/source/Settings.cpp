@@ -28,9 +28,8 @@ void LoadSettings()
 	config.general.noPVPSystemsHashed.clear();
 	for (const auto& system : config.general.noPVPSystems)
 	{
-		uint systemId;
-		pub::GetSystemID(systemId, system.c_str());
-		config.general.noPVPSystemsHashed.emplace_back(systemId);
+		// Bug fix: the server has not read its systems yet, so GetSystemID found none before a rehash.
+		config.general.noPVPSystemsHashed.emplace_back(CreateID(system.c_str()));
 	}
 
 	// No Beam Bases

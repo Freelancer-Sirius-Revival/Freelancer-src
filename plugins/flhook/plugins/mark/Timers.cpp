@@ -18,7 +18,6 @@ namespace Plugins::Mark
 				if (ship.has_error() || global->Mark[client].AutoMarkRadius <= 0.0f) // docked or does not want any marking
 					continue;
 
-				// Decomp port: GetLocation has no case for IdType::Ship; IdType::Solar takes every object in space.
 				const auto clientLocation = Hk::Solar::GetLocation(ship.value(), IdType::Solar);
 				if (clientLocation.has_error())
 					continue;

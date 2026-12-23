@@ -33,21 +33,21 @@ namespace Plugins::Betting
 	const std::unique_ptr<Global> global = std::make_unique<Global>();
 
 	/** @ingroup Betting
-	 * @brief Pays credits to a character, who may be offline. A failure goes to the console and the log.
+	 * @brief Pays credits to a character, who may be offline. Returns the credits he got. A failure goes to the console and the log.
 	 */
-	bool Pay(const std::wstring& character, uint amount)
+	std::optional<uint> Pay(const std::wstring& character, uint amount)
 	{
-		const auto payment = Hk::Player::AddCash(character, amount);
+		const auto payment = Hk::Player::PayCash(character, amount);
 		if (payment.has_error())
 		{
 			Console::ConWarn(std::format("betting: {} did not get {} credits: {}", wstos(character), amount, wstos(Hk::Err::ErrGetText(payment.error()))));
-			return false;
+			return std::nullopt;
 		}
-		return true;
+		return payment.value();
 	}
 
 	/** @ingroup Betting
-	 * @brief Moves credits from one character to another, at most what the payer has. Returns the credits moved.
+	 * @brief Moves credits from one character to another, at most what the payer has. Returns the credits the receiver got.
 	 */
 	uint TransferCash(const std::wstring& payer, const std::wstring& receiver, uint amount)
 	{
@@ -65,12 +65,10 @@ namespace Plugins::Betting
 			return 0;
 		}
 
-		if (!Pay(receiver, amount))
-		{
-			Pay(payer, amount);
-			return 0;
-		}
-		return amount;
+		if (const auto paid = Pay(receiver, amount))
+			return *paid;
+		Pay(payer, amount);
+		return 0;
 	}
 
 	/** @ingroup Betting
@@ -97,8 +95,8 @@ namespace Plugins::Betting
 		{
 			// Announce and pay winner
 			const auto& [winnerId, winner] = remaining.front();
-			if (Pay(winner, freeForAll.pot))
-				PrintLocalUserCmdText(winnerId, winner + L" has won the FFA and receives " + std::to_wstring(freeForAll.pot) + L" credits.", 100000);
+			if (const auto paid = Pay(winner, freeForAll.pot))
+				PrintLocalUserCmdText(winnerId, winner + L" has won the FFA and receives " + std::to_wstring(*paid) + L" credits.", 100000);
 			return true;
 		}
 
@@ -111,8 +109,8 @@ namespace Plugins::Betting
 		}
 
 		// Decomp port: only the creator had entered. He gets his credits back.
-		if (Pay(loser.second, freeForAll.pot))
-			PrintUserCmdText(loser.first, std::to_wstring(freeForAll.pot) + L" credits have been returned to your Neural Net account.");
+		if (const auto paid = Pay(loser.second, freeForAll.pot))
+			PrintUserCmdText(loser.first, std::to_wstring(*paid) + L" credits have been returned to your Neural Net account.");
 		return true;
 	}
 

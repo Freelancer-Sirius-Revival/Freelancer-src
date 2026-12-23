@@ -106,8 +106,10 @@ void AddLog(LogType LogType, LogLevel lvl, const std::string& str)
 					break;
 				default: ;
 			}
-			
-			FLHookLog->log(level, str);
+
+			// Decomp port: FLHook.json is read before the log files are open.
+			if (FLHookLog)
+				FLHookLog->log(level, str);
 			break;
 		default:
 			break;

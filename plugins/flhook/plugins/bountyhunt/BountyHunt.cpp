@@ -38,17 +38,17 @@ namespace Plugins::BountyHunt
 	const std::unique_ptr<Global> global = std::make_unique<Global>();
 
 	/** @ingroup BountyHunt
-	 * @brief Pays credits to a character, who may be offline. A failure goes to the console and the log.
+	 * @brief Pays credits to a character, who may be offline. Returns the credits he got. A failure goes to the console and the log.
 	 */
-	bool Pay(const std::wstring& character, int cash)
+	std::optional<uint> Pay(const std::wstring& character, uint cash)
 	{
-		const auto payment = Hk::Player::AddCash(character, cash);
+		const auto payment = Hk::Player::PayCash(character, cash);
 		if (payment.has_error())
 		{
 			Console::ConWarn(std::format("bountyhunt: {} did not get {} credits: {}", wstos(character), cash, wstos(Hk::Err::ErrGetText(payment.error()))));
-			return false;
+			return std::nullopt;
 		}
-		return true;
+		return payment.value();
 	}
 
 	/** @ingroup BountyHunt
@@ -224,8 +224,8 @@ namespace Plugins::BountyHunt
 		const mstime now = Hk::Time::GetUnixMiliseconds();
 		for (const auto& bounty : TakeBounties([now](const BountyHunt& bh) { return bh.end < now; }))
 		{
-			if (Pay(bounty.target, bounty.cash))
-				Hk::Message::MsgU(bounty.target + L" was not hunted down and earned " + std::to_wstring(bounty.cash) + L" credits.");
+			if (const auto paid = Pay(bounty.target, bounty.cash))
+				Hk::Message::MsgU(bounty.target + L" was not hunted down and earned " + std::to_wstring(*paid) + L" credits.");
 			else
 				Pay(bounty.initiator, bounty.cash);
 		}
@@ -250,8 +250,9 @@ namespace Plugins::BountyHunt
 		const auto winner = Hk::Client::GetCharacterNameByID(killer);
 		for (const auto& bounty : TakeBounties([client](const BountyHunt& bh) { return bh.targetId == client; }))
 		{
-			if (winner.has_value() && Pay(winner.value(), bounty.cash))
-				Hk::Message::MsgU(winner.value() + L" has killed " + bounty.target + L" and earned " + std::to_wstring(bounty.cash) + L" credits.");
+			const auto paid = winner.has_value() ? Pay(winner.value(), bounty.cash) : std::nullopt;
+			if (paid)
+				Hk::Message::MsgU(winner.value() + L" has killed " + bounty.target + L" and earned " + std::to_wstring(*paid) + L" credits.");
 			else
 				Pay(bounty.initiator, bounty.cash);
 		}

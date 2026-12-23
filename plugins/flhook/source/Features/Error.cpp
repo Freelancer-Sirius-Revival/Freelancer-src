@@ -8,17 +8,17 @@ namespace Hk::Err
 		std::wstring text;
 	};
 
-	const std::array<ErrorInfo, 31> Errors = {{
+	const std::array<ErrorInfo, 35> Errors = {{
 	    {Error::PlayerNotLoggedIn, L"Player not logged in"},
 	    {Error::CharacterDoesNotExist, L"Char does not exist"},
 	    {Error::CouldNotDecodeCharFile, L"Could not decode charfile"},
-	    {Error::CouldNotEncodeCharFile, L"Coult not encode charfile"},
+	    {Error::CouldNotEncodeCharFile, L"Could not encode charfile"},
 	    {Error::NoTargetSelected, L"No target selected"},
 	    {Error::TargetIsNotPlayer, L"Target is not a player"},
 	    {Error::PlayerNotDocked, L"Player in space"},
 	    {Error::UnknownError, L"Unknown error"},
 	    {Error::InvalidClientId, L"Invalid client id"},
-	    {Error::InvalidIdString, L"Invalid id std::string"},
+	    {Error::InvalidIdString, L"Invalid id string"},
 	    {Error::InvalidSystem, L"Invalid system"},
 	    {Error::PlayerNotInSpace, L"Player not in space"},
 	    {Error::NoAdmin, L"Player is no admin"},
@@ -30,7 +30,7 @@ namespace Hk::Err
 	    {Error::CharacterNameTooShort, L"Charname is too short"},
 	    {Error::AmbiguousShortcut, L"Ambiguous shortcut"},
 	    {Error::NoMatchingPlayer, L"No matching player"},
-	    {Error::InvalidShortcutString, L"Invalid shortcut std::string"},
+	    {Error::InvalidShortcutString, L"Invalid shortcut string"},
 	    {Error::MpNewCharacterFileNotFoundOrInvalid, L"mpnewcharacter.fl not found or invalid"},
 	    {Error::InvalidRepGroup, L"Invalid reputation group"},
 	    {Error::PluginCannotBeLoaded, L"Plugin cannot be unloaded"},
@@ -40,6 +40,10 @@ namespace Hk::Err
 	    {Error::InvalidBase, L"Invalid base provided"},
 	    {Error::InvalidBaseName, L"Invalid Base name"},
 	    {Error::NotEnoughCargoSpace, L"Not enough cargo space"},
+	    {Error::NicknameNotFound, L"Nickname not found"},
+	    {Error::CannotGetAccount, L"Account not found"},
+	    {Error::InvalidShip, L"Invalid ship"},
+	    {Error::InvalidGroupId, L"Invalid group id"},
 	}};
 
 	std::wstring ErrGetText(Error Err)

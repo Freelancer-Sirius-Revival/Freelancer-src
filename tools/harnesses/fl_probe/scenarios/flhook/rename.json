@@ -1,4 +1,5 @@
 {
+    "asciiCharNameOnly": true,
     "enableMoveChar": true,
     "enableRename": true,
     "enableTagProtection": true,

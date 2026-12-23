@@ -334,7 +334,8 @@ inline std::wstring stows(const std::string& text)
 
 inline std::string wstos(const std::wstring& text)
 {
-	uint iLen = (uint)text.length() + 1;
+	// Decomp port: a character of a multibyte code page takes more than one byte.
+	const int iLen = WideCharToMultiByte(CP_ACP, 0, text.c_str(), -1, nullptr, 0, nullptr, nullptr);
 	auto szBuf = new char[iLen];
 	WideCharToMultiByte(CP_ACP, 0, text.c_str(), -1, szBuf, iLen, 0, 0);
 	std::string scRet = szBuf;
