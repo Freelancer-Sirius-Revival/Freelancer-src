@@ -330,9 +330,8 @@ namespace Archetype
         int LoadCount;                      // the number of Load and AddRef calls
         long EngineIndex;                   // -1 while it is not loaded
         int AnimIndex;
-        // The contents of the .sur file. The pad keeps the size at 0x14 bytes.
+        // The contents of the .sur file.
         std::map<unsigned int, PhyArch::Part> PhyParts;
-        unsigned char PhyPartsPad[0x14 - sizeof(std::map<unsigned int, PhyArch::Part>)];
 
     protected:
         // Reads the .sur file again. False if the mesh is not loaded.

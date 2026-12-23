@@ -11,12 +11,33 @@
 #include "EngBase/EngBase.h"
 #include "DACOM/CallDacomStricmp.h"
 
+#include <cstddef>
+
 namespace Archetype
 {
     namespace CmnArchetype
     {
         // The key of the engine's archetype functions.
         typedef NameKey EngineArchetypeName;
+
+        // A name in the INI files and what it stands for.
+        struct NamedValue
+        {
+            char const* Name;
+            unsigned Value;
+        };
+
+        // Null for an unknown name. Upper and lower case are the same.
+        template <std::size_t COUNT>
+        NamedValue const* FindNamedValue(NamedValue const (&table)[COUNT], char const* name)
+        {
+            for (NamedValue const& entry : table)
+            {
+                if (CallDacomStricmp(name, entry.Name) == 0)
+                    return &entry;
+            }
+            return nullptr;
+        }
 
         CEquipmentArchetype* LookupLootAppearance(char const* name);
 
