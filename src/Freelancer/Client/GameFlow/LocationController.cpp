@@ -40,6 +40,7 @@
 #include "Common/Universe.h"
 #include "DACOM/DACOM.h"
 
+#include <initializer_list>
 #include <list>
 #include <map>
 #include <stdarg.h>
@@ -103,8 +104,7 @@ namespace
 
     unsigned s_LocationCurrentBase = 0;
     unsigned s_LocationCurrentRoom = 0;
-    // The entries of the current location; null while there is none.
-    LocationBaseEntry* s_LocationCurrentBaseEntry = nullptr;
+    // The entry of the current room; null while there is none.
     LocationRoomEntry* s_LocationCurrentRoomEntry = nullptr;
     // The queued change and its time in seconds.
     unsigned s_LocationPendingRoom = 0;
@@ -310,6 +310,31 @@ namespace
         return nullptr;
     }
 
+    // Waits until the server has set every flag. Without an answer the player leaves the game
+    // (single player) or the server, and the result is false.
+    bool WaitForServerLists(std::initializer_list<bool*> completeFlags)
+    {
+        for (bool* const complete : completeFlags)
+        {
+            if (WaitForServerResponse(complete, SERVER_WAIT_DIALOG_SECONDS,
+                                      SERVER_WAIT_LIMIT_SECONDS) != SERVER_WAIT_ANSWERED)
+            {
+                g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", __FILE__, __LINE__,
+                      "Synchronization failed\n");
+                *complete = false;
+            }
+            if (*complete)
+                continue;
+
+            if (SinglePlayer())
+                SetClientQuitRequested(true);
+            else
+                g_ServerDisconnected = true;
+            return false;
+        }
+        return true;
+    }
+
     // Loads a room that is not loaded yet. Waits until the server has sent its characters,
     // behaviours and ambient scripts.
     // Retail: 0x00439d80
@@ -322,33 +347,12 @@ namespace
         if (server != nullptr)
             server->LocationInfoRequest(locationID, GetPlayerConnectionID(), true);
         entry->Runtime = CRoomRuntime::Create(entry->Room);
-        // Without an answer the player leaves the game (single player) or the server.
-        if (!s_LocationNoServerNotify)
+        if (!s_LocationNoServerNotify &&
+            !WaitForServerLists({&entry->State->Characters.Complete,
+                                 &entry->State->ScriptBehaviors.Complete,
+                                 &entry->State->AmbientScripts.Complete}))
         {
-            bool* const syncFlags[3] = {
-                &entry->State->Characters.Complete,
-                &entry->State->ScriptBehaviors.Complete,
-                &entry->State->AmbientScripts.Complete,
-            };
-            for (int syncIndex = 0; syncIndex < 3; ++syncIndex)
-            {
-                bool* const flag = syncFlags[syncIndex];
-                if (WaitForServerResponse(flag, SERVER_WAIT_DIALOG_SECONDS,
-                                          SERVER_WAIT_LIMIT_SECONDS) != SERVER_WAIT_ANSWERED)
-                {
-                    g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", __FILE__, __LINE__,
-                          "Synchronization failed\n");
-                    *flag = false;
-                }
-                if (*flag)
-                    continue;
-
-                if (SinglePlayer())
-                    SetClientQuitRequested(true);
-                else
-                    g_ServerDisconnected = true;
-                return;
-            }
+            return;
         }
         entry->Runtime->PlayScenes();
         CNavBar::Ensure();
@@ -375,29 +379,8 @@ namespace
         if (server != nullptr)
             server->BaseInfoRequest(baseID, GetPlayerConnectionID(), true);
 
-        bool* const syncFlags[2] = {
-            &entry->Runtime->MissionOffers.Complete,
-            &entry->Runtime->News.Complete,
-        };
-        for (int syncIndex = 0; syncIndex < 2; ++syncIndex)
-        {
-            bool* const flag = syncFlags[syncIndex];
-            if (WaitForServerResponse(flag, SERVER_WAIT_DIALOG_SECONDS,
-                                      SERVER_WAIT_LIMIT_SECONDS) != SERVER_WAIT_ANSWERED)
-            {
-                g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", __FILE__, __LINE__,
-                      "Synchronization failed\n");
-                *flag = false;
-            }
-            if (*flag)
-                continue;
-
-            if (SinglePlayer())
-                SetClientQuitRequested(true);
-            else
-                g_ServerDisconnected = true;
+        if (!WaitForServerLists({&entry->Runtime->MissionOffers.Complete, &entry->Runtime->News.Complete}))
             return;
-        }
 
         // One random number is drawn when there is news, although nothing uses it.
         MetaNode<NewsBroadcastProperties>* firstNews = nullptr;
@@ -741,52 +724,38 @@ namespace
         static_cast<CNNInventory*>(inventory)->LocationLeft();
     }
 
-    // Used when the base changes too.
+    // Leaves the current room, if there is one. The last user unloads it.
     // Retail: 0x0043b970
-    void LeaveClientLocationRoom(unsigned location)
+    void LeaveCurrentRoom()
     {
+        unsigned const location = s_LocationCurrentRoom;
+        if (!IsSetID(location))
+            return;
         NNArrivalTextDestroy();
-        unsigned const current = s_LocationCurrentRoom;
-        LocationRoomEntry* const entry = FindLocationRoomEntry(current);
+        LocationRoomEntry* const entry = FindLocationRoomEntry(location);
         entry->RefCount -= 1;
         if (entry->RefCount == 0)
-        {
-            LocationRoomEntry* const again = FindLocationRoomEntry(current);
-            IServer* const server = GetLocationServer();
-            if (server != nullptr)
-                server->LocationInfoRequest(current, GetPlayerConnectionID(), false);
-            if (again->Runtime != nullptr)
-                DestroyRoomRuntime(again->Runtime);
-            again->Runtime = nullptr;
-            delete again->State;
-            again->State = nullptr;
-        }
+            UnloadClientLocationRoomState(location);
         IServer* const server = GetLocationServer();
         if (server != nullptr)
             server->LocationExit(location, GetPlayerConnectionID());
         s_LocationCurrentRoom = 0;
-        s_LocationCurrentBaseEntry = nullptr;
         s_LocationCurrentRoomEntry = nullptr;
         NotifyInventoryLocationLeft();
     }
 
-    // The last user unloads the room.
-    // Retail: 0x00439690
-    void ReleaseClientLocationRoom(unsigned location)
+    // The last user unloads the base.
+    void LeaveBase(unsigned baseID)
     {
-        LocationRoomEntry* const entry = FindLocationRoomEntry(location);
+        LocationBaseEntry* const entry = FindLocationBaseEntry(baseID);
         entry->RefCount -= 1;
-        if (entry->RefCount != 0)
-            return;
-        LocationRoomEntry* const again = FindLocationRoomEntry(location);
+        if (entry->RefCount == 0)
+            UnloadLocationBase(baseID);
         IServer* const server = GetLocationServer();
         if (server != nullptr)
-            server->LocationInfoRequest(location, GetPlayerConnectionID(), false);
-        if (again->Runtime != nullptr)
-            DestroyRoomRuntime(again->Runtime);
-        again->Runtime = nullptr;
-        delete again->State;
-        again->State = nullptr;
+            server->BaseExit(baseID, GetPlayerConnectionID());
+        s_LocationCurrentBase = 0;
+        CNavBar::DestroyBar();
     }
 
     // The base of a room; 0 for no or an unknown room.
@@ -813,7 +782,6 @@ void ResetClientLocationController()
 {
     s_LocationCurrentBase = 0;
     s_LocationCurrentRoom = 0;
-    s_LocationCurrentBaseEntry = nullptr;
     s_LocationCurrentRoomEntry = nullptr;
     s_LocationPendingRoom = 0;
     s_LocationPendingAudio = false;
@@ -864,15 +832,7 @@ void QueueClientLocationChange(unsigned location, float delay, bool withAudio)
 // Retail: 0x0043b290
 void EnterClientLocationBase(unsigned baseID)
 {
-    s_LocationCurrentBase = baseID;
-    IServer* const server = GetLocationServer();
-    if (server != nullptr)
-        server->BaseEnter(baseID, GetPlayerConnectionID());
-
-    LocationBaseEntry* const entry = FindEnteredBaseEntry(baseID);
-    if (entry->RefCount == 0)
-        LoadLocationBase(entry, baseID);
-    entry->RefCount += 1;
+    SetClientLocationBase(baseID);
 
     unsigned startLocation = FindLocationBaseEntry(baseID)->Runtime->StartLocationID;
     if (startLocation == 0)
@@ -918,66 +878,18 @@ void ChangeClientLocation(unsigned location)
     unsigned const oldBase = LocationBaseOf(s_LocationCurrentRoom);
     unsigned const newBase = LocationBaseOf(location);
 
+    LeaveCurrentRoom();
     if (oldBase != 0 && newBase != 0 && oldBase != newBase)
     {
-        if (IsSetID(s_LocationCurrentRoom))
-            LeaveClientLocationRoom(s_LocationCurrentRoom);
-        LocationBaseEntry* const oldEntry = FindLocationBaseEntry(oldBase);
-        oldEntry->RefCount -= 1;
-        if (oldEntry->RefCount == 0)
-            UnloadLocationBase(oldBase);
-        IServer* server = GetLocationServer();
-        if (server != nullptr)
-            server->BaseExit(oldBase, GetPlayerConnectionID());
-        s_LocationCurrentBase = 0;
-        CNavBar::DestroyBar();
-        s_LocationCurrentBase = newBase;
-        server = GetLocationServer();
-        if (server != nullptr)
-            server->BaseEnter(newBase, GetPlayerConnectionID());
-        LocationBaseEntry* const newEntry = FindLocationBaseEntry(newBase);
-        if (newEntry->RefCount == 0)
-            LoadLocationBase(newEntry, newBase);
-        newEntry->RefCount += 1;
+        LeaveBase(oldBase);
+        SetClientLocationBase(newBase);
         SetPlayerBaseID(newBase);
         SetPlayerLocationID(location);
         SetGameflowLocationBase(newBase);
     }
-    else if (IsSetID(s_LocationCurrentRoom))
-    {
-        unsigned const current = s_LocationCurrentRoom;
-        NNArrivalTextDestroy();
-        ReleaseClientLocationRoom(s_LocationCurrentRoom);
-        IServer* const server = GetLocationServer();
-        if (server != nullptr)
-            server->LocationExit(current, GetPlayerConnectionID());
-        s_LocationCurrentRoom = 0;
-        s_LocationCurrentBaseEntry = nullptr;
-        s_LocationCurrentRoomEntry = nullptr;
-        NotifyInventoryLocationLeft();
-    }
 
     s_LocationCurrentRoom = location;
-    if (location != 0)
-    {
-        RoomData* const room = BaseDataListGet()->GetUnloadedRoomData(location);
-        if (room != nullptr)
-        {
-            s_LocationCurrentBaseEntry = FindLocationBaseEntry(room->BaseID);
-        }
-        else
-        {
-            g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Could not find location %d\n",
-                  __FILE__, __LINE__, location);
-            s_LocationCurrentBaseEntry = nullptr;
-        }
-        s_LocationCurrentRoomEntry = FindLocationRoomEntry(s_LocationCurrentRoom);
-    }
-    else
-    {
-        s_LocationCurrentBaseEntry = nullptr;
-        s_LocationCurrentRoomEntry = nullptr;
-    }
+    s_LocationCurrentRoomEntry = location != 0 ? FindLocationRoomEntry(location) : nullptr;
     // The queued room itself stays, because TickClientLocationController still needs it.
     s_LocationPendingElapsed = 0.0f;
     s_LocationPendingDelay = 0.0f;
@@ -1007,32 +919,8 @@ void LeaveClientLocationBase()
     if (!IsSetID(base))
         return;
 
-    unsigned const current = s_LocationCurrentRoom;
-    if (IsSetID(current))
-    {
-        NNArrivalTextDestroy();
-        LocationRoomEntry* const roomEntry = FindLocationRoomEntry(s_LocationCurrentRoom);
-        roomEntry->RefCount -= 1;
-        if (roomEntry->RefCount == 0)
-            UnloadClientLocationRoomState(s_LocationCurrentRoom);
-        IServer* const server = GetLocationServer();
-        if (server != nullptr)
-            server->LocationExit(current, GetPlayerConnectionID());
-        s_LocationCurrentRoom = 0;
-        s_LocationCurrentBaseEntry = nullptr;
-        s_LocationCurrentRoomEntry = nullptr;
-        NotifyInventoryLocationLeft();
-    }
-
-    LocationBaseEntry* const entry = FindLocationBaseEntry(base);
-    entry->RefCount -= 1;
-    if (entry->RefCount == 0)
-        UnloadLocationBase(base);
-    IServer* const server = GetLocationServer();
-    if (server != nullptr)
-        server->BaseExit(base, GetPlayerConnectionID());
-    s_LocationCurrentBase = 0;
-    CNavBar::DestroyBar();
+    LeaveCurrentRoom();
+    LeaveBase(base);
 }
 
 // Retail: 0x0043bbc0
