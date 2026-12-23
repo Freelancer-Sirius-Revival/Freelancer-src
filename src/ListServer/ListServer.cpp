@@ -157,6 +157,12 @@ void ListServer::HandleGone(const TransportEvent& event)
     m_Connections.erase(found);
 }
 
+void ListServer::CountMalformed(ClientConnection& connection)
+{
+    ++connection.Malformed;
+    ++m_Malformed;
+}
+
 // Every message counts for the rate limit, also a malformed one.
 void ListServer::HandleReceived(ClientConnection& connection, const std::string& data)
 {
@@ -183,8 +189,7 @@ void ListServer::HandleReceived(ClientConnection& connection, const std::string&
     if (size < MIN_MESSAGE_BYTES || data[size - 1] != 0 || memchr(data.data(), 0, size - 1) != nullptr || !IsUTF8(data.data(), size - 1) ||
         !ParseXML(data.data(), size - 1, &document, &error))
     {
-        ++connection.Malformed;
-        ++m_Malformed;
+        CountMalformed(connection);
         return;
     }
     const std::string& name = document.Elements[0].Name;
@@ -230,8 +235,7 @@ void ListServer::HandleConnect(ClientConnection& connection, const XMLMessage& d
     unsigned long cx = 0;
     if (cxText == nullptr || !ParseHex(*cxText, &cx))
     {
-        ++connection.Malformed;
-        ++m_Malformed;
+        CountMalformed(connection);
         return;
     }
     const std::string text = Format("<%s %s=\"0x%lx\" %s=\"0x0\" %s=\"%ld\" ><%s %s=\"", ELEMENT_CONNECT_RES, GUN_ATTR_CX, cx,
@@ -256,8 +260,7 @@ void ListServer::HandleConInfo(ClientConnection& connection, const XMLMessage& d
     if (cxText == nullptr || !ParseHex(*cxText, &cx) || cdKeyText == nullptr || !Decode64(*cdKeyText, MAX_CD_KEY_BYTES, &cdKey) ||
         wrappedText == nullptr || !Decode64(*wrappedText, WRAPPED_KEY_BYTES, &wrappedKey))
     {
-        ++connection.Malformed;
-        ++m_Malformed;
+        CountMalformed(connection);
         return;
     }
     const char* why = nullptr;
@@ -322,6 +325,135 @@ bool ListServer::ReadSessionItem(const XMLMessage& document, int list, bool* fou
     return true;
 }
 
+// False with a reason for a malformed list.
+bool ListServer::ReadHostDataLists(const XMLMessage& document, int data, HostDataLists* lists, const char** why) const
+{
+    if (!ReadSessionItem(document, FindChild(document, data, GUN_ATTR_NEW), &lists->HasNew, &lists->NewProperties, why) ||
+        !ReadSessionItem(document, FindChild(document, data, GUN_ATTR_MOD), &lists->HasMod, &lists->ModProperties, why))
+        return false;
+
+    const int del = FindChild(document, data, GUN_ATTR_DEL);
+    if (del < 0)
+        return true;
+    for (size_t index = 0; index < document.Elements.size(); ++index)
+    {
+        const XMLElement& item = document.Elements[index];
+        if (item.Parent != del || !NameEquals(item.Name, GUN_ATTR_ITEM))
+            continue;
+        const std::string* const numText = FindAttribute(document, (int)index, GUN_ATTR_NUM);
+        long id = 0;
+        if (numText == nullptr || !ParseInt(*numText, &id))
+        {
+            *why = "a deleted item without Num";
+            return false;
+        }
+        if (id == 0)
+            lists->Deleted = true;
+    }
+    return true;
+}
+
+// New replaces item 0, Mod changes it (an empty value removes a property), Del of item 0 removes
+// it. *exists tells whether the connection has an entry, before and after. False with a reason
+// when the result is not allowed.
+bool ListServer::MergeHostData(const HostDataLists& lists, std::vector<HostProperty>* properties, bool* exists, const char** why) const
+{
+    if (lists.HasNew)
+    {
+        *properties = lists.NewProperties;
+        *exists = true;
+    }
+    if (lists.HasMod && *exists)
+    {
+        for (const HostProperty& property : lists.ModProperties)
+        {
+            auto at = properties->begin();
+            while (at != properties->end() && !NameEquals(at->Name, property.Name.c_str()))
+                ++at;
+            if (property.Value.empty() && at != properties->end())
+                properties->erase(at);
+            else if (!property.Value.empty() && at != properties->end())
+                at->Value = property.Value;
+            else if (!property.Value.empty())
+                properties->push_back(property);
+        }
+    }
+    if (lists.Deleted)
+        *exists = false;
+    if (!*exists)
+        return true;
+
+    const std::string* const gameOpts = FindProperty(*properties, GUN_PROP_GAME_OPTS);
+    if (properties->size() > m_Settings.MaxProperties)
+        *why = "more properties than max_properties";
+    else if (gameOpts != nullptr && !IsPrintableASCII(*gameOpts))
+        *why = "GameOpts is not printable ASCII";
+    return *why == nullptr;
+}
+
+// A changed identity counts as a new registration.
+void ListServer::ChangeEntry(ClientConnection& connection, HostEntry& entry, const std::vector<HostProperty>& properties)
+{
+    unsigned long changed = 0;
+    for (const HostProperty& property : properties)
+    {
+        const std::string* const old = FindProperty(entry.Properties, property.Name.c_str());
+        changed += old == nullptr || *old != property.Value;
+    }
+    for (const HostProperty& property : entry.Properties)
+        changed += FindProperty(properties, property.Name.c_str()) == nullptr;
+    entry.Properties = properties;
+    if (changed != 0)
+        LogEvent("entry %llu changed by connection %lu (%lu properties)", connection.Entry, connection.Number, changed);
+
+    const std::string* const gameOpts = FindProperty(properties, GUN_PROP_GAME_OPTS);
+    ServerIdentity identity;
+    const bool hasIdentity = gameOpts != nullptr && ServerIdentityOf(*gameOpts, &identity);
+    if (hasIdentity != entry.Identified || (hasIdentity && !(identity == entry.Identity)))
+    {
+        m_Identities.Detach(entry);
+        entry.Identified = hasIdentity;
+        entry.Identity = identity;
+        m_Identities.Attach(entry, connection.Number);
+    }
+}
+
+HRESULT ListServer::RegisterEntry(ClientConnection& connection, const std::vector<HostProperty>& properties)
+{
+    if (!IsIPv4(connection.Address.c_str()))
+    {
+        Notice(connection, "connection %lu: HostData refused: the address %s is not IPv4", connection.Number, connection.Address.c_str());
+        return HOSTDATA_INVALID;
+    }
+    const auto addressEntries = m_AddressEntries.find(connection.Address);
+    if ((addressEntries != m_AddressEntries.end() ? addressEntries->second : 0) >= m_Settings.MaxEntriesPerAddress)
+    {
+        Notice(connection, "connection %lu: HostData refused: limit max_entries_per_address", connection.Number);
+        return HOSTDATA_LIMIT;
+    }
+    if (m_Entries.size() >= m_Settings.MaxEntries)
+    {
+        Notice(connection, "connection %lu: HostData refused: limit max_entries", connection.Number);
+        return HOSTDATA_LIMIT;
+    }
+
+    const std::string* const name = FindProperty(properties, GUN_PROP_G_NAME);
+    const std::string* const gameOpts = FindProperty(properties, GUN_PROP_GAME_OPTS);
+    HostEntry& entry = m_Entries[m_NextSerial];
+    entry.Serial = m_NextSerial++;
+    entry.Address = connection.Address;
+    entry.Properties = properties;
+    entry.Identified = gameOpts != nullptr && ServerIdentityOf(*gameOpts, &entry.Identity);
+    connection.Entry = entry.Serial;
+    ++m_AddressEntries[connection.Address];
+    ++m_Registered;
+    LogEvent("entry %llu registered by connection %lu (%s): name %s, GameOpts %s", entry.Serial, connection.Number,
+             connection.Address.c_str(), QuoteForLog(name != nullptr ? *name : std::string()).c_str(),
+             QuoteForLog(gameOpts != nullptr ? *gameOpts : std::string()).c_str());
+    m_Identities.Attach(entry, connection.Number);
+    return S_OK;
+}
+
 // <HostData Cx><HostData><New/><Mod/><Del/></HostData></HostData>: makes, changes or removes the
 // connection's entry, all or nothing, and answers HostDataRes. The client does not read its HR.
 void ListServer::HandleHostData(ClientConnection& connection, const XMLMessage& document)
@@ -331,155 +463,39 @@ void ListServer::HandleHostData(ClientConnection& connection, const XMLMessage& 
     unsigned long cx = 0;
     if (cxText == nullptr || !ParseHex(*cxText, &cx) || data < 0)
     {
-        ++connection.Malformed;
-        ++m_Malformed;
+        CountMalformed(connection);
         return;
     }
     connection.LastActivity = GetTickCount();
 
-    const char* why = nullptr;
-    HRESULT hr = HOSTDATA_INVALID;
-    bool newFound = false;
-    bool modFound = false;
-    bool deleted = false;
-    std::vector<HostProperty> newProperties;
-    std::vector<HostProperty> modProperties;
-    if (ReadSessionItem(document, FindChild(document, data, GUN_ATTR_NEW), &newFound, &newProperties, &why) &&
-        ReadSessionItem(document, FindChild(document, data, GUN_ATTR_MOD), &modFound, &modProperties, &why))
-    {
-        const int del = FindChild(document, data, GUN_ATTR_DEL);
-        for (size_t index = 0; del >= 0 && index < document.Elements.size() && why == nullptr; ++index)
-        {
-            const XMLElement& item = document.Elements[index];
-            if (item.Parent != del || !NameEquals(item.Name, GUN_ATTR_ITEM))
-                continue;
-            const std::string* const numText = FindAttribute(document, (int)index, GUN_ATTR_NUM);
-            long id = 0;
-            if (numText == nullptr || !ParseInt(*numText, &id))
-                why = "a deleted item without Num";
-            else if (id == 0)
-                deleted = true;
-        }
-    }
-
-    // New replaces item 0, Mod changes it (an empty value removes a property), Del of item 0
-    // removes it.
     const auto current = connection.Entry != 0 ? m_Entries.find(connection.Entry) : m_Entries.end();
-    bool exists = current != m_Entries.end();
-    std::vector<HostProperty> result = exists ? current->second.Properties : std::vector<HostProperty>();
-    if (why == nullptr)
+    const bool registered = current != m_Entries.end();
+    bool exists = registered;
+    std::vector<HostProperty> properties;
+    if (registered)
+        properties = current->second.Properties;
+    HostDataLists lists;
+    const char* why = nullptr;
+    HRESULT hr = S_OK;
+    if (!ReadHostDataLists(document, data, &lists, &why) || !MergeHostData(lists, &properties, &exists, &why))
     {
-        if (newFound)
-        {
-            result = newProperties;
-            exists = true;
-        }
-        if (modFound && exists)
-        {
-            for (const HostProperty& property : modProperties)
-            {
-                auto at = result.begin();
-                while (at != result.end() && !NameEquals(at->Name, property.Name.c_str()))
-                    ++at;
-                if (property.Value.empty() && at != result.end())
-                    result.erase(at);
-                else if (!property.Value.empty() && at != result.end())
-                    at->Value = property.Value;
-                else if (!property.Value.empty())
-                    result.push_back(property);
-            }
-        }
-        if (deleted)
-            exists = false;
-        const std::string* const gameOpts = FindProperty(result, "GameOpts");
-        if (exists && result.size() > m_Settings.MaxProperties)
-            why = "more properties than max_properties";
-        else if (exists && gameOpts != nullptr && !IsPrintableASCII(*gameOpts))
-            why = "GameOpts is not printable ASCII";
-    }
-
-    if (why != nullptr)
-    {
-        ++m_HostDataRefused;
         Notice(connection, "connection %lu: HostData refused: %s", connection.Number, why);
+        hr = HOSTDATA_INVALID;
     }
-    else if (!exists && current != m_Entries.end())
+    else if (registered && !exists)
     {
         RemoveEntry(connection, "removed by its host");
-        hr = S_OK;
     }
-    else if (exists && current != m_Entries.end())
+    else if (registered)
     {
-        unsigned long changed = 0;
-        const std::vector<HostProperty>& before = current->second.Properties;
-        for (const HostProperty& property : result)
-        {
-            const std::string* const old = FindProperty(before, property.Name.c_str());
-            changed += old == nullptr || *old != property.Value;
-        }
-        for (const HostProperty& property : before)
-            changed += FindProperty(result, property.Name.c_str()) == nullptr;
-        HostEntry& entry = current->second;
-        entry.Properties = result;
-        if (changed != 0)
-            LogEvent("entry %llu changed by connection %lu (%lu properties)", connection.Entry, connection.Number, changed);
-        // A changed identity counts as a new registration.
-        const std::string* const gameOpts = FindProperty(result, "GameOpts");
-        ServerIdentity identity;
-        const bool hasIdentity = gameOpts != nullptr && ServerIdentityOf(*gameOpts, &identity);
-        if (hasIdentity != entry.Identified || (hasIdentity && !(identity == entry.Identity)))
-        {
-            m_Identities.Detach(entry);
-            entry.Identified = hasIdentity;
-            entry.Identity = identity;
-            m_Identities.Attach(entry, connection.Number);
-        }
-        hr = S_OK;
+        ChangeEntry(connection, current->second, properties);
     }
     else if (exists)
     {
-        unsigned long& addressEntries = m_AddressEntries[connection.Address];
-        if (!IsIPv4(connection.Address.c_str()))
-        {
-            Notice(connection, "connection %lu: HostData refused: the address %s is not IPv4", connection.Number, connection.Address.c_str());
-        }
-        else if (addressEntries >= m_Settings.MaxEntriesPerAddress)
-        {
-            Notice(connection, "connection %lu: HostData refused: limit max_entries_per_address", connection.Number);
-            hr = HOSTDATA_LIMIT;
-        }
-        else if (m_Entries.size() >= m_Settings.MaxEntries)
-        {
-            Notice(connection, "connection %lu: HostData refused: limit max_entries", connection.Number);
-            hr = HOSTDATA_LIMIT;
-        }
-        else
-        {
-            const std::string* const name = FindProperty(result, GUN_PROP_G_NAME);
-            const std::string* const gameOpts = FindProperty(result, "GameOpts");
-            HostEntry& entry = m_Entries[m_NextSerial];
-            entry.Serial = m_NextSerial++;
-            entry.Address = connection.Address;
-            entry.Properties = result;
-            entry.Identified = gameOpts != nullptr && ServerIdentityOf(*gameOpts, &entry.Identity);
-            connection.Entry = entry.Serial;
-            ++addressEntries;
-            ++m_Registered;
-            LogEvent("entry %llu registered by connection %lu (%s): name %s, GameOpts %s", entry.Serial, connection.Number,
-                     connection.Address.c_str(), QuoteForLog(name != nullptr ? *name : std::string()).c_str(),
-                     QuoteForLog(gameOpts != nullptr ? *gameOpts : std::string()).c_str());
-            m_Identities.Attach(entry, connection.Number);
-            hr = S_OK;
-        }
-        if (addressEntries == 0)
-            m_AddressEntries.erase(connection.Address);
-        if (hr != S_OK)
-            ++m_HostDataRefused;
+        hr = RegisterEntry(connection, properties);
     }
-    else
-    {
-        hr = S_OK;
-    }
+    if (hr != S_OK)
+        ++m_HostDataRefused;
     m_Transport->Send(connection.Player, Format("<%s %s=\"0x%lx\" %s=\"0x%lx\" />", ELEMENT_HOST_DATA_RES, GUN_ATTR_CX, cx,
                                                 GUN_ATTR_HR, (unsigned long)hr));
 }
@@ -488,7 +504,7 @@ void ListServer::HandleHostData(ClientConnection& connection, const XMLMessage& 
 // 5; every row has all six.
 void ListServer::AppendRow(std::string* out, const HostEntry& entry) const
 {
-    static const char* const COLUMNS[] = {GUN_PROP_G_NAME, "GameDesc", GUN_PROP_GAME_V, "GameOpts"};
+    static const char* const COLUMNS[] = {GUN_PROP_G_NAME, "GameDesc", GUN_PROP_GAME_V, GUN_PROP_GAME_OPTS};
     *out += Format("<%s %s=\"%llu\" ", GUN_ATTR_ROW, GUN_ATTR_ROW_COLUMN, entry.Serial);
     for (const char* column : COLUMNS)
     {
@@ -517,8 +533,7 @@ void ListServer::HandlePage(ClientConnection& connection, const XMLMessage& docu
     if (cxText == nullptr || !ParseHex(*cxText, &cx) || (pageText != nullptr && !ParseInt(*pageText, &pageNo)) ||
         (vidText != nullptr && !ParseInt(*vidText, &vid)))
     {
-        ++connection.Malformed;
-        ++m_Malformed;
+        CountMalformed(connection);
         return;
     }
     connection.LastActivity = GetTickCount();
