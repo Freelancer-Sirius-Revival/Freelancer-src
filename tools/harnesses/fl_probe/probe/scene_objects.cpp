@@ -1251,12 +1251,14 @@ void PatchActiveCamera() {
 
 PopSphereAccess g_PopSpheres;
 
+// A game that is loaded loads Content.dll again, which can come to another address.
 void ResolvePopSpheres(HMODULE content) {
     PopSphereAccess& p = g_PopSpheres;
-    if (p.resolved) {
+    if (p.content == content) {
         return;
     }
-    p.resolved = true;
+    p = PopSphereAccess();
+    p.content = content;
     HANDLE symHandle = reinterpret_cast<HANDLE>(static_cast<uintptr_t>(0x0F1F1F7F));
     if (!SymInitialize(symHandle, GetExeDir().c_str(), FALSE)) {
         return;

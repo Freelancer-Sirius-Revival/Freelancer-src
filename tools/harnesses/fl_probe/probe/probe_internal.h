@@ -1996,7 +1996,7 @@ void RestoreSceneCamera();
 void PatchActiveCamera();
 
 struct PopSphereAccess {
-    bool resolved = false;
+    HMODULE content = nullptr;  // the Content.dll of the addresses
     uintptr_t add = 0;
     uintptr_t remove = 0;
     int params = 0;  // 5 with the systemID parameter, 4 without
