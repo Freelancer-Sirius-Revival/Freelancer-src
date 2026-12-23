@@ -354,8 +354,7 @@ CClientGameobj* CHUDTargetableObjects::FindPickableNearCursor()
 {
     CClientGameobj* best = nullptr;
     float bestDistance = NO_PICKABLE_DISTANCE;
-    ClientGameobjKind const kind = ClientGameobjKind::SOLAR;
-    for (CClientGameobj* gameobj = ClientObjDB_GetKindHead(&kind); gameobj != nullptr;
+    for (CClientGameobj* gameobj = ClientObjDB_GetKindHead(ClientGameobjKind::SOLAR); gameobj != nullptr;
          gameobj = gameobj->GetListNext())
     {
         IObjRW* const object = gameobj;

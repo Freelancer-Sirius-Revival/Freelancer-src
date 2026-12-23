@@ -1369,8 +1369,7 @@ bool CHUD_Status::IsLootInReach()
         return false;
     }
 
-    ClientGameobjKind kind = ClientGameobjKind::LOOT;
-    CClientGameobj* loot = ClientObjDB_GetKindHead(&kind);
+    CClientGameobj* loot = ClientObjDB_GetKindHead(ClientGameobjKind::LOOT);
     while (loot != nullptr)
     {
         Vector const offset = static_cast<IObjRW*>(loot)->GetPosition() - player->GetPosition();
@@ -1699,8 +1698,7 @@ void CHUD_Status::TractorInAllLoot()
     }
 
     std::vector<IObjRW*> loot;
-    ClientGameobjKind kind = ClientGameobjKind::LOOT;
-    CClientGameobj* item = ClientObjDB_GetKindHead(&kind);
+    CClientGameobj* item = ClientObjDB_GetKindHead(ClientGameobjKind::LOOT);
     while (item != nullptr)
     {
         Vector const offset = static_cast<IObjRW*>(item)->GetPosition() - player->GetPosition();

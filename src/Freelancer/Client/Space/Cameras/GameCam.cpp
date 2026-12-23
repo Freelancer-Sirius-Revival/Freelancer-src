@@ -602,8 +602,8 @@ namespace
         if (scanner != nullptr)
             radarRange = static_cast<CEScanner*>(scanner)->GetRadarRange();
 
-        ClientGameobjKind kind = ClientGameobjKind::SHIP;
-        for (CClientGameobj* go = ClientObjDB_GetKindHead(&kind); go != nullptr; go = go->GetListNext())
+        for (CClientGameobj* go = ClientObjDB_GetKindHead(ClientGameobjKind::SHIP); go != nullptr;
+             go = go->GetListNext())
         {
             if (go->HasCheckedFaction())
                 continue;

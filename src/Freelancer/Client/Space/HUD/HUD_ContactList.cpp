@@ -1372,8 +1372,7 @@ void CHUD_ContactList::AddShipContacts(IObjRW* player, Vector const& playerPos, 
     {
         return;
     }
-    ClientGameobjKind const shipKind = ClientGameobjKind::SHIP;
-    for (CClientGameobj* gameobj = ClientObjDB_GetKindHead(&shipKind); gameobj != nullptr;
+    for (CClientGameobj* gameobj = ClientObjDB_GetKindHead(ClientGameobjKind::SHIP); gameobj != nullptr;
          gameobj = gameobj->GetListNext())
     {
         CShip const* const ship = AsShip(gameobj->Cobject());
@@ -1450,8 +1449,7 @@ void CHUD_ContactList::AddLootContacts(Vector const& playerPos, bool limited, fl
     {
         return;
     }
-    ClientGameobjKind const lootKind = ClientGameobjKind::LOOT;
-    for (CClientGameobj* gameobj = ClientObjDB_GetKindHead(&lootKind); gameobj != nullptr;
+    for (CClientGameobj* gameobj = ClientObjDB_GetKindHead(ClientGameobjKind::LOOT); gameobj != nullptr;
          gameobj = gameobj->GetListNext())
     {
         if (gameobj->GetID() == excludeID)

@@ -730,7 +730,7 @@ namespace
     // Retail: 0x0051f7d0
     void EnqueueByManagerKind(ClientGameobjKind managerKind, CSpaceCamera* cam)
     {
-        CClientGameobj* go = ClientObjDB_GetKindHead(&managerKind);
+        CClientGameobj* go = ClientObjDB_GetKindHead(managerKind);
         for (; go != nullptr; go = go->GetListNext())
             EnqueueObject(go, cam);
     }

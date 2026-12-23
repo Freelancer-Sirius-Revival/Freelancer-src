@@ -47,7 +47,8 @@ void ClientObjDB_ClearExcept(std::list<CClientGameobj*> const* keep);
 // Fills the partition after the load of a system.
 void ClientObjDB_RebuildSpatial();
 
-CClientGameobj* ClientObjDB_GetKindHead(ClientGameobjKind const* kind);
+// The first object of the kind. GetListNext gives the others.
+CClientGameobj* ClientObjDB_GetKindHead(ClientGameobjKind kind);
 // Walk over the large solars. *it is the position. Null at the end.
 CClientGameobj* ClientObjDB_LargeSolarFirst(size_t* it);
 CClientGameobj* ClientObjDB_LargeSolarNext(size_t* it);
@@ -63,6 +64,5 @@ CClientGameobj* ClientObjDB_FindObject(unsigned objectID, ClientGameobjKind kind
 // Searches all kinds that can be found by id.
 constexpr ClientGameobjKind ANY_GAMEOBJ_KIND = ClientGameobjKind::NONE;
 
-// ANY_GAMEOBJ_KIND searches ships and solars for the vibe. With another kind vibeID is an object
-// id.
-CClientGameobj* ClientObjDB_FindEqObjByVibeID(unsigned vibeID, ClientGameobjKind kind);
+// The ship or solar with this vibe. Null for the id 0.
+CClientGameobj* ClientObjDB_FindEqObjByVibeID(unsigned vibeID);

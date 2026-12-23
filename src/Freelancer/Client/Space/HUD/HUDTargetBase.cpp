@@ -736,8 +736,7 @@ namespace
         {
             return s_CaptionOwnerIDsName;
         }
-        ClientGameobjKind const kind = ClientGameobjKind::SOLAR;
-        for (CClientGameobj* scan = ClientObjDB_GetKindHead(&kind); scan != nullptr;
+        for (CClientGameobj* scan = ClientObjDB_GetKindHead(ClientGameobjKind::SOLAR); scan != nullptr;
              scan = scan->GetListNext())
         {
             unsigned base = 0;
