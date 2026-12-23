@@ -141,19 +141,9 @@ namespace
         CharacterID found;
         if (g_LoginMgr.RequestCharacterInfo() != SERVER_WAIT_ANSWERED)
             return found;
-        MetaNode<CharacterSet::CharacterInfo>* node = nullptr;
-        int count = 0;
-        while (g_LoginMgr.Characters.Traverse(node, true))
-            ++count;
-        for (int index = 0; index < count; ++index)
-        {
-            CharacterSet::CharacterInfo* const info = g_LoginMgr.CharacterAt(index);
-            if (info->IsAutoSave != 0)
-            {
-                found = info->ID;
-                break;
-            }
-        }
+        CharacterSet::CharacterInfo const* const autosave = g_LoginMgr.FindAutoSaveCharacter();
+        if (autosave != nullptr)
+            found = autosave->ID;
         return found;
     }
 
