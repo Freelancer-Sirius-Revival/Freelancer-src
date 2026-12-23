@@ -221,9 +221,7 @@ int CGotoBehavior::RunTick()
 
     AITarget* const self = &m_SysMgr->SelfTarget;
 
-    self->RefreshPos();
-
-    m_ActiveTargetPos = self->CachedPos;
+    m_ActiveTargetPos = self->Position();
 
     float const throttle = ChooseThrottle(self);
     float clearance = 0.0f;
@@ -307,15 +305,14 @@ bool CGotoBehavior::SteerTowardPoint(AITarget* self, float clearance)
 
     Vector const dir = NegatedColumn2(self->Iface->GetTransform().rotation);
 
-    self->RefreshPos();
-
     // The rounding of x and y before the sum reaches the physics.
     float const scaledX = dir.x * GOTO_LOOK_AHEAD_DISTANCE;
     float const scaledY = dir.y * GOTO_LOOK_AHEAD_DISTANCE;
+    Vector const& ownPos = self->Position();
     Vector const ahead{
-        scaledX + self->CachedPos.x,
-        scaledY + self->CachedPos.y,
-        (float)((double)dir.z * GOTO_LOOK_AHEAD_DISTANCE + self->CachedPos.z) };
+        scaledX + ownPos.x,
+        scaledY + ownPos.y,
+        (float)((double)dir.z * GOTO_LOOK_AHEAD_DISTANCE + ownPos.z) };
 
     Vector const& steer = m_SteerAxis;
     if (LengthSquaredX87(steer) > 0.0)

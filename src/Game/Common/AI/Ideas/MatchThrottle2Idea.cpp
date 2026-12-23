@@ -202,15 +202,14 @@ Vector CMatchThrottle2Idea::ComputeAimVector(IObjRW* watched, float distance)
         }
         else
         {
-            nav->RefreshPos();
-            float const ownRadius = nav->CachedRadius;
+            float const ownRadius = nav->Radius();
             float const standoff = (float)(
                 ((double)Behavior_GetObjectExtent(watched) + ownRadius) + m_Distance);
-            nav->RefreshPos();
+            Vector const& ownPos = nav->Position();
             Vector away;
-            away.z = nav->CachedPos.z - watchedCenter.z;
-            away.y = nav->CachedPos.y - watchedCenter.y;
-            away.x = nav->CachedPos.x - watchedCenter.x;
+            away.z = ownPos.z - watchedCenter.z;
+            away.y = ownPos.y - watchedCenter.y;
+            away.x = ownPos.x - watchedCenter.x;
             Vector awayDir;
             VecNormalize3(&away, &awayDir);
             // The rounding of each step reaches the physics.
@@ -220,19 +219,18 @@ Vector CMatchThrottle2Idea::ComputeAimVector(IObjRW* watched, float distance)
             aim.x = aim.x + watchedCenter.x;
             aim.y = aim.y + watchedCenter.y;
             aim.z = aim.z + watchedCenter.z;
-            nav->RefreshPos();
-            aim.x = aim.x - nav->CachedPos.x;
-            aim.y = aim.y - nav->CachedPos.y;
-            aim.z = aim.z - nav->CachedPos.z;
+            aim.x = aim.x - ownPos.x;
+            aim.y = aim.y - ownPos.y;
+            aim.z = aim.z - ownPos.z;
         }
         m_Position = watchedCenter;
         return aim;
     }
 
-    nav->RefreshPos();
-    aim.x = m_Position.x - nav->CachedPos.x;
-    aim.y = m_Position.y - nav->CachedPos.y;
-    aim.z = m_Position.z - nav->CachedPos.z;
+    Vector const& ownPos = nav->Position();
+    aim.x = m_Position.x - ownPos.x;
+    aim.y = m_Position.y - ownPos.y;
+    aim.z = m_Position.z - ownPos.z;
     return aim;
 }
 
@@ -278,12 +276,12 @@ int CMatchThrottle2Idea::Update(float deltaTime)
     SystemManager* const sys = m_SysMgr;
     AITarget* const nav = &m_SysMgr->SelfTarget;
 
-    nav->RefreshPos();
     Vector const& watchedPos = watched->GetPosition();
+    Vector const& ownPos = nav->Position();
     Vector delta;
-    delta.z = nav->CachedPos.z - watchedPos.z;
-    delta.y = nav->CachedPos.y - watchedPos.y;
-    delta.x = nav->CachedPos.x - watchedPos.x;
+    delta.z = ownPos.z - watchedPos.z;
+    delta.y = ownPos.y - watchedPos.y;
+    delta.x = ownPos.x - watchedPos.x;
 
     // An estimate, less than 0.2% too low.
     double const distSq = ((double)delta.x * delta.x + (double)delta.y * delta.y) +

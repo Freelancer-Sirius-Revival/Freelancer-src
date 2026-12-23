@@ -321,8 +321,6 @@ double TargetManager::GetHostilePowerRatio()
     IObjRW* const self = m_Owner->OwnerObject();
     float own = (float)(self->GetToughness());
 
-    m_Owner->SelfTarget.RefreshPos();
-
     std::vector<AITarget>& list = GetAITargetList(m_Owner)->BuildAITargetList();
     for (AITarget& target : list)
     {
@@ -504,11 +502,11 @@ AITarget* TargetManager::SelectAttackCandidate(
                 continue;
 
             Vector const ownerPos = m_Owner->OwnerObject()->GetPosition();
-            cand->RefreshPos();
 
-            double const dx = (double)cand->CachedPos.x - ownerPos.x;
-            double const dy = (double)cand->CachedPos.y - ownerPos.y;
-            double const dz = (double)cand->CachedPos.z - ownerPos.z;
+            Vector const& candidatePos = cand->Position();
+            double const dx = (double)candidatePos.x - ownerPos.x;
+            double const dy = (double)candidatePos.y - ownerPos.y;
+            double const dz = (double)candidatePos.z - ownerPos.z;
             double const dist = CmnAiSteer::InlineFastLength((dz * dz + dy * dy) + dx * dx);
 
             if (dist <= (double)pref.Range)
@@ -828,12 +826,7 @@ bool TargetManager::IsAttackCandidate(AITarget* cand, CandidateScan const& scan,
     {
         return true;
     }
-    if (cand->PosValid == 0)
-    {
-        cand->Iface->GetPhysicalRadius(cand->CachedRadius, cand->CachedPos);
-        cand->PosValid = 1;
-    }
-    return scan.Probe->UserZoneContainsPoint(&cand->CachedPos);
+    return scan.Probe->UserZoneContainsPoint(&cand->Position());
 }
 
 // With ForceAttackFormation the followers get the target too, or a follower takes the one of its

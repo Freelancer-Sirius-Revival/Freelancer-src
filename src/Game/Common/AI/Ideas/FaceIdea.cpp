@@ -170,12 +170,10 @@ void CFaceIdea::ApplyTurnThrottleLimit(Vector& steerVector, Matrix const& thrott
     if (leadTarget != nullptr && GetIfaceSpeed(leadTarget) > LEAD_MIN_TARGET_SPEED)
     {
         // The angle between the target now and in one second.
-        sys->SelfTarget.RefreshPos();
         Vector targetPos{};
         GetIfacePositionOrZero(&targetPos, leadTarget);
         Vector const directDelta = Sub(targetPos, CachedIfacePosition(sys));
 
-        sys->SelfTarget.RefreshPos();
         Vector updatedPos{};
         GetIfacePositionOrZero(&updatedPos, leadTarget);
         Vector const targetVelocity = leadTarget->GetVelocity();
@@ -245,7 +243,6 @@ int CFaceIdea::Update(float /*deltaTime*/)
             return IDEA_RESULT_FAILED;
 
         bool const gate = sys->Thrust.CheckSteeringGate();
-        sys->SelfTarget.RefreshPos();
 
         Vector targetPos{};
         GetIfacePositionOrZero(&targetPos, WatchedObject(m_Watcher));
@@ -257,7 +254,6 @@ int CFaceIdea::Update(float /*deltaTime*/)
     case FACE_TARGET_POINT:
     {
         bool const gate = sys->Thrust.CheckSteeringGate();
-        sys->SelfTarget.RefreshPos();
         Vector const relDir = Sub(m_Position, CachedIfacePosition(sys));
         BuildAimFrame(workingFrame, relDir, gate);
         break;
@@ -306,7 +302,6 @@ int CFaceIdea::Update(float /*deltaTime*/)
     if ((pathfind->GetAvoid().Kind & AVOID_RECORD_POINT) != 0)
     {
         bool const gate = sys->Thrust.CheckSteeringGate();
-        sys->SelfTarget.RefreshPos();
         Vector const recomputeDir = Sub(pathfind->GetAvoid().TargetPoint, CachedIfacePosition(sys));
         BuildAimFrame(throttleFrame, recomputeDir, gate);
     }

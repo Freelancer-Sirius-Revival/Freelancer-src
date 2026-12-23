@@ -36,13 +36,10 @@ namespace
     // The distance between the two spheres, at least 0.
     double ComputeCachedRadialClearance(AITarget* elem, AITarget* target)
     {
-        target->RefreshPos();
-        Vector const targetPos = target->CachedPos;
-        target->RefreshPos();
-        float const targetRadius = target->CachedRadius;
+        Vector const targetPos = target->Position();
+        float const targetRadius = target->Radius();
 
-        elem->RefreshPos();
-        Vector const& elemPos = elem->CachedPos;
+        Vector const& elemPos = elem->Position();
 
         double const dx = (double)elemPos.x - targetPos.x;
         double const dy = (double)elemPos.y - targetPos.y;
@@ -50,8 +47,7 @@ namespace
         double const distSq = (dz * dz + dy * dy) + dx * dx;
         float const dist = (float)InlineFastLength(distSq);
 
-        elem->RefreshPos();
-        double const clearance = dist - ((double)elem->CachedRadius + targetRadius);
+        double const clearance = dist - ((double)elem->Radius() + targetRadius);
         if (clearance < 0.0)
             return 0.0;
         return clearance;
@@ -75,9 +71,7 @@ double EstimateLeadInterceptDistance(AITarget* self, IObjInspect const* target)
     dir.y = (float)(dir.y * invLen);
     dir.z = (float)(dir.z * invLen);
 
-    self->RefreshPos();
-
-    float const radius = self->CachedRadius;
+    float const radius = self->Radius();
     Vector const offset{ dir.x * radius, dir.y * radius, dir.z * radius };
     Vector const rayOrigin{ elemPos.x + offset.x, elemPos.y + offset.y, elemPos.z + offset.z };
 
@@ -155,8 +149,7 @@ double GetInterceptClearanceOfIface(AITarget* elem, IObjInspect const* targetIfa
     Vector targetPos{};
     targetIface->GetPhysicalRadius(targetRadius, targetPos);
 
-    elem->RefreshPos();
-    Vector const& elemPos = elem->CachedPos;
+    Vector const& elemPos = elem->Position();
 
     double const dx = (double)elemPos.x - targetPos.x;
     double const dy = (double)elemPos.y - targetPos.y;
@@ -164,9 +157,7 @@ double GetInterceptClearanceOfIface(AITarget* elem, IObjInspect const* targetIfa
     double const distSq = (dz * dz + dy * dy) + dx * dx;
     float const dist = (float)InlineFastLength(distSq);
 
-    elem->RefreshPos();
-
-    double const clearance = dist - ((double)elem->CachedRadius + targetRadius);
+    double const clearance = dist - ((double)elem->Radius() + targetRadius);
     if (clearance < 0.0)
         return 0.0;
     return clearance;
@@ -247,8 +238,7 @@ bool IsAlignedAndOutsideHeadingCone(AITarget* elem, IObjInspect const* targetIfa
         }
     }
 
-    elem->RefreshPos();
-    Vector const& elemCentre = elem->CachedPos;
+    Vector const& elemCentre = elem->Position();
 
     Vector dir{ elemCentre.x - targetCentre.x,
                 elemCentre.y - targetCentre.y,
@@ -287,15 +277,13 @@ bool IsAlignedAndOutsideHeadingCone(AITarget* elem, IObjInspect const* targetIfa
 // Retail: 0x062e4ea0
 double GetSignedRadialClearanceToPoint(AITarget* elem, Vector const& point)
 {
-    elem->RefreshPos();
-    Vector const& elemPos = elem->CachedPos;
+    Vector const& elemPos = elem->Position();
     double const dx = (double)elemPos.x - point.x;
     double const dy = (double)elemPos.y - point.y;
     double const dz = (double)elemPos.z - point.z;
     float const dist = (float)std::sqrt((dx * dx + dz * dz) + dy * dy);
 
-    elem->RefreshPos();
-    return (double)dist - elem->CachedRadius;
+    return (double)dist - elem->Radius();
 }
 
 // Whether target looks in the same half of space as reference and is outside the cone ahead of it.
@@ -306,13 +294,12 @@ bool IsTargetCoAlignedAndBehind(AITarget* target, AITarget* reference, float cos
     Vector const targetZ = MatrixColumn2(target->Iface->GetTransform().rotation);
     float const headingDot = (float)DotZyx(referenceZ, targetZ);
 
-    reference->RefreshPos();
-    target->RefreshPos();
-
+    Vector const& targetPos = target->Position();
+    Vector const& referencePos = reference->Position();
     Vector direction;
-    direction.x = target->CachedPos.x - reference->CachedPos.x;
-    direction.y = target->CachedPos.y - reference->CachedPos.y;
-    direction.z = target->CachedPos.z - reference->CachedPos.z;
+    direction.x = targetPos.x - referencePos.x;
+    direction.y = targetPos.y - referencePos.y;
+    direction.z = targetPos.z - referencePos.z;
 
     double const length = std::sqrt(((double)direction.z * direction.z +
                                      (double)direction.y * direction.y) +

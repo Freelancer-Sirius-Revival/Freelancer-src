@@ -153,11 +153,11 @@ EvaluateResult CFormationBehavior::Evaluate(unsigned int context)
     }
 
     SystemManager* const sys = m_SysMgr;
-    sys->SelfTarget.RefreshPos();
     Vector const& targetPos = target->GetPosition();
-    double const dx = (double)targetPos.x - sys->SelfTarget.CachedPos.x;
-    double const dy = (double)targetPos.y - sys->SelfTarget.CachedPos.y;
-    double const dz = (double)targetPos.z - sys->SelfTarget.CachedPos.z;
+    Vector const& ownPos = sys->SelfTarget.Position();
+    double const dx = (double)targetPos.x - ownPos.x;
+    double const dy = (double)targetPos.y - ownPos.y;
+    double const dz = (double)targetPos.z - ownPos.z;
     double const distSq = (dx * dx + dz * dz) + dy * dy;
     if (!(distSq <= s_FormationJoinRangeSq))
         return EVAL_UNAVAILABLE;
@@ -261,9 +261,7 @@ void CFormationBehavior::UpdateFollowerSteering()
                             + (double)ownBackward.x * leaderBackward.x;
         if (facing > 0.0)
         {
-            m_SysMgr->SelfTarget.RefreshPos();
-
-            double const reach = (double)m_SysMgr->SelfTarget.CachedRadius + standoff;
+            double const reach = (double)m_SysMgr->SelfTarget.Radius() + standoff;
             if (!(reach < 0.0))
                 clearance = reach;
         }

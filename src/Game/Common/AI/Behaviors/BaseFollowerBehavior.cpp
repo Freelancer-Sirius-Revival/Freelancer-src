@@ -174,10 +174,10 @@ bool CBaseFollowerBehavior::UpdateTradeLaneOrder(IObjRW* owner, FollowerDirectiv
     bool joinNow = (order.MidLane == 1);
     if (!joinNow)
     {
-        sys->SelfTarget.RefreshPos();
-        double const dx = (double)sys->SelfTarget.CachedPos.x - ringCenter.x;
-        double const dy = (double)sys->SelfTarget.CachedPos.y - ringCenter.y;
-        double const dz = (double)sys->SelfTarget.CachedPos.z - ringCenter.z;
+        Vector const& ownPos = sys->SelfTarget.Position();
+        double const dx = (double)ownPos.x - ringCenter.x;
+        double const dy = (double)ownPos.y - ringCenter.y;
+        double const dz = (double)ownPos.z - ringCenter.z;
         double const distance = std::sqrt((dz * dz + dx * dx) + dy * dy);
         joinNow = (distance < ringRadius);
     }
@@ -329,12 +329,12 @@ void CBaseFollowerBehavior::UpdateFormationExit(float delta)
     case FORMATION_EXIT_BREAK_AWAY_FROM_CENTER:
     {
         IObjRW* const leader = WatchedObject(m_LeadWatcher);
-        sys->SelfTarget.RefreshPos();
         Vector leaderPos{ 0.0f, 0.0f, 0.0f };
         GetIfacePositionOrZero(&leaderPos, leader);
-        Vector const away{ sys->SelfTarget.CachedPos.x - leaderPos.x,
-                           sys->SelfTarget.CachedPos.y - leaderPos.y,
-                           sys->SelfTarget.CachedPos.z - leaderPos.z };
+        Vector const& ownPos = sys->SelfTarget.Position();
+        Vector const away{ ownPos.x - leaderPos.x,
+                           ownPos.y - leaderPos.y,
+                           ownPos.z - leaderPos.z };
         m_Face.SetDirection(away);
         m_Face.SetTurnThrottle(params.FormationExitTopTurnBreakAwayThrottle);
         (void)m_Face.Update(delta);

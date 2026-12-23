@@ -23,16 +23,28 @@ void AITarget::Init(IObjInspect const* newAttitudeRef, IObjInspect const* newIfa
     Iface = const_cast<IObjInspect*>(newIface);
     AttitudeValid = 0;
     FlagsValid = 0;
-    PosValid = 0;
+    m_PositionValid = false;
 }
 
 // Retail: 0x062c47c0
-void AITarget::RefreshPos()
+void AITarget::ReadPosition()
 {
-    if (PosValid != 0)
+    if (m_PositionValid)
         return;
-    PosValid = 1;
-    Iface->GetPhysicalRadius(CachedRadius, CachedPos);
+    m_PositionValid = true;
+    Iface->GetPhysicalRadius(m_Radius, m_Position);
+}
+
+Vector const& AITarget::Position()
+{
+    ReadPosition();
+    return m_Position;
+}
+
+float AITarget::Radius()
+{
+    ReadPosition();
+    return m_Radius;
 }
 
 // Retail: 0x062ca1b0
@@ -78,9 +90,7 @@ void AITarget::GetCachedAttitudes(float* outAttitude, float* outReverseAttitude)
 // Retail: 0x062e6070
 float GetAITargetEffectiveRadius(AITarget* target)
 {
-    target->RefreshPos();
-
-    float const radius = target->CachedRadius;
+    float const radius = target->Radius();
 
     float atmosphereRange = 0.0f;
     target->Iface->GetAtmosphereRange(atmosphereRange);
@@ -236,12 +246,11 @@ float SystemManagerTimerTable::GetClosestTrailingShipDistance()
             continue;
         }
 
-        ownerElem->RefreshPos();
-        target.RefreshPos();
-
-        double const dx = (double)target.CachedPos.x - ownerElem->CachedPos.x;
-        double const dy = (double)target.CachedPos.y - ownerElem->CachedPos.y;
-        double const dz = (double)target.CachedPos.z - ownerElem->CachedPos.z;
+        Vector const& targetPos = target.Position();
+        Vector const& ownPos = ownerElem->Position();
+        double const dx = (double)targetPos.x - ownPos.x;
+        double const dy = (double)targetPos.y - ownPos.y;
+        double const dz = (double)targetPos.z - ownPos.z;
         double const distanceSq = (dz * dz + dy * dy) + dx * dx;
         double const distance = CmnAiSteer::InlineFastLength(distanceSq);
 
@@ -291,9 +300,7 @@ IObjInspect* SystemManagerTimerTable::FindClosestHostileTarget(float maxClearanc
             }
         }
 
-        target.RefreshPos();
-
-        double const distance = Distance3(&ownerPosition, &target.CachedPos);
+        double const distance = Distance3(&ownerPosition, &target.Position());
         if (distance < bestDistance)
         {
             bestDistance = (float)distance;

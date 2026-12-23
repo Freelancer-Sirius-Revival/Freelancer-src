@@ -152,10 +152,10 @@ void CLargeShipBehavior::ChooseAvoidanceGoal(SystemManager* sys, std::vector<AIT
             continue;
 
         ++nearbyCount;
-        candidate.RefreshPos();
-        nearbyCentre.x += candidate.CachedPos.x;
-        nearbyCentre.y += candidate.CachedPos.y;
-        nearbyCentre.z += candidate.CachedPos.z;
+        Vector const& candidatePos = candidate.Position();
+        nearbyCentre.x += candidatePos.x;
+        nearbyCentre.y += candidatePos.y;
+        nearbyCentre.z += candidatePos.z;
     }
 
     if (nearbyCount > 1)
@@ -228,20 +228,20 @@ bool CLargeShipBehavior::CheckAvoidancePath(SystemManager* sys, std::vector<AITa
         rayDir.y = (float)(rayDir.y * rayInv);
         rayDir.z = (float)(rayDir.z * rayInv);
 
-        candidate.RefreshPos();
-        float const limit = candidate.CachedRadius + OBSTACLE_CLEARANCE;
+        float const limit = candidate.Radius() + OBSTACLE_CLEARANCE;
         float hit = 0.0f;
 
-        double const dx = (double)selfPos.x - candidate.CachedPos.x;
-        double const dy = (double)selfPos.y - candidate.CachedPos.y;
-        double const dz = (double)selfPos.z - candidate.CachedPos.z;
+        Vector const& candidatePos = candidate.Position();
+        double const dx = (double)selfPos.x - candidatePos.x;
+        double const dy = (double)selfPos.y - candidatePos.y;
+        double const dz = (double)selfPos.z - candidatePos.z;
         if (CmnAiSteer::InlineFastLength((dz * dz + dy * dy) + dx * dx) < limit)
         {
             blocked = true;
             continue;
         }
 
-        if (!RaySphereIntersect(selfPos, rayDir, candidate.CachedPos, limit, &hit))
+        if (!RaySphereIntersect(selfPos, rayDir, candidatePos, limit, &hit))
             continue;
         if (bestHit == 0.0f || hit < bestHit)
             bestHit = hit;
@@ -323,8 +323,7 @@ int CLargeShipBehavior::Update()
 
     if ((target.GetFlags() & (OBJ_STATION | OBJ_CRUISER | OBJ_CAPITAL)) != 0)
     {
-        target.RefreshPos();
-        Vector const threatPos = target.CachedPos;
+        Vector const threatPos = target.Position();
         SteerTo(threatPos, LARGE_TARGET_ARRIVAL_RANGE);
         m_UpdateResult = BEHAVIOR_UPDATE_RUNNING;
         return BEHAVIOR_UPDATE_RUNNING;

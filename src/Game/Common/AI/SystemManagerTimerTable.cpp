@@ -320,14 +320,13 @@ void SystemManagerTimerTable::UpdateCandidateScan(float /*deltaTime*/)
 
         SystemManager* const owner = this->m_Owner;
 
-        owner->SelfTarget.RefreshPos();
-
         Vector const& candidatePos = candidate->GetPosition();
+        Vector const& ownPos = owner->SelfTarget.Position();
         Vector delta;
         Vec3Assign(&delta,
-            owner->SelfTarget.CachedPos.x - candidatePos.x,
-            owner->SelfTarget.CachedPos.y - candidatePos.y,
-            owner->SelfTarget.CachedPos.z - candidatePos.z);
+            ownPos.x - candidatePos.x,
+            ownPos.y - candidatePos.y,
+            ownPos.z - candidatePos.z);
 
         Vector const candidateVelocity = candidate->GetVelocity();
         double const along = ((double)delta.z * candidateVelocity.z +
@@ -432,8 +431,7 @@ IObjInspect* SystemManagerTimerTable::FindClosestObstacleToAvoid(unsigned exclud
         return nullptr;
 
     Transform const& ownerXform = ownerElem->Iface->GetTransform();
-    ownerElem->RefreshPos();
-    float const ownerRadiusScaled = ownerElem->CachedRadius * AI_OBSTACLE_RADIUS_SCALE;
+    float const ownerRadiusScaled = ownerElem->Radius() * AI_OBSTACLE_RADIUS_SCALE;
 
     Vector heading{ 0.0f, 0.0f, 0.0f };
     GetNegatedIfaceDirection(&heading, sys->OwnerObject());
@@ -504,10 +502,8 @@ IObjInspect* SystemManagerTimerTable::FindClosestObstacleToAvoid(unsigned exclud
         if ((candidate.GetFlags() & typeMask) == 0)
             continue;
 
-        candidate.RefreshPos();
-
         // Behind the ship.
-        Vector const toCandidate = Sub(candidate.CachedPos, ownerXform.translation);
+        Vector const toCandidate = Sub(candidate.Position(), ownerXform.translation);
         double const aheadDot =
             ((double)heading.x * toCandidate.x + (double)heading.z * toCandidate.z) +
             (double)heading.y * toCandidate.y;
@@ -534,8 +530,7 @@ IObjInspect* SystemManagerTimerTable::FindClosestObstacleToAvoid(unsigned exclud
         if ((candidate.GetFlags() & AVOID_SCAN_TYPE_MASK) == 0)
             continue;
 
-        candidate.RefreshPos();
-        if (candidate.CachedRadius > MAX_DODGED_RADIUS)
+        if (candidate.Radius() > MAX_DODGED_RADIUS)
             continue;
 
         float effectiveTime = lookAheadTime;
@@ -555,8 +550,7 @@ IObjInspect* SystemManagerTimerTable::FindClosestObstacleToAvoid(unsigned exclud
             }
         }
 
-        candidate.RefreshPos();
-        Vector const candidatePos = candidate.CachedPos;
+        Vector const candidatePos = candidate.Position();
         Vector const candidateVelocity = candidate.Iface->GetVelocity();
         float const ownerTravel = effectiveTime * speed;
         float const candidateTravel =
@@ -639,15 +633,15 @@ bool SystemManagerTimerTable::HasHostileInMineCone(float maxAngle, float maxRang
         if ((target.GetFlags() & OBJ_SHIP_MASK) == 0)
             continue;
 
-        target.RefreshPos();
         AITarget* const own = &m_Owner->SelfTarget;
-        own->RefreshPos();
 
         // From the other ship to this one.
+        Vector const& ownPos = own->Position();
+        Vector const& targetPos = target.Position();
         Vector d;
-        d.x = own->CachedPos.x - target.CachedPos.x;
-        d.y = own->CachedPos.y - target.CachedPos.y;
-        d.z = own->CachedPos.z - target.CachedPos.z;
+        d.x = ownPos.x - targetPos.x;
+        d.y = ownPos.y - targetPos.y;
+        d.z = ownPos.z - targetPos.z;
 
         Matrix const& ownRotA = own->Iface->GetTransform().rotation;
         Vector const ownFwdA{ -ownRotA.e[0][2], -ownRotA.e[1][2], -ownRotA.e[2][2] };

@@ -144,8 +144,7 @@ int CSplineMoveIdea::Update(float deltaTime)
 
     AITarget* const self = &m_SysMgr->SelfTarget;
 
-    self->RefreshPos();
-    Vector const shipPos = self->CachedPos;
+    Vector const shipPos = self->Position();
 
     float const shipT = m_Spline->GetTFromPoint(shipPos, m_PersistedT, m_StepNumerator / m_SplineLength);
     m_PersistedT = shipT;
@@ -177,9 +176,8 @@ int CSplineMoveIdea::Update(float deltaTime)
     bool const wide = m_WideMode;
     double throttle = 1.0f;
 
-    self->RefreshPos();
     float const lookaheadRadiusBonus = wide ? WIDE_LOOKAHEAD_MARGIN : LOOKAHEAD_MARGIN;
-    float const farT = (float)(((double)self->CachedRadius + lookaheadRadiusBonus) /
+    float const farT = (float)(((double)self->Radius() + lookaheadRadiusBonus) /
                                m_SplineLength + lookaheadT);
     Vector const farPoint = m_Spline->CalculateSplineVector(farT);
 

@@ -239,8 +239,6 @@ void CDodgeIdea::DrawNextManeuver(SystemManager* sys, PathfindManager* pathfind)
         return;
     }
 
-    sys->SelfTarget.RefreshPos();
-
     switch (m_DodgeStyle)
     {
     case DODGE_STYLE_WAGGLE:
@@ -398,7 +396,6 @@ int CDodgeIdea::Update(float deltaTime)
 
     if (pathfind->GetAvoid().Kind == AVOID_RECORD_POINT)
     {
-        sys->SelfTarget.RefreshPos();
         Vector const recomputeDir = Sub(pathfind->GetAvoid().TargetPoint, CachedIfacePosition(sys));
         BuildOrientationBasis(m_WorkingFrame, *IfaceOrientation(sys), recomputeDir, nullptr);
     }

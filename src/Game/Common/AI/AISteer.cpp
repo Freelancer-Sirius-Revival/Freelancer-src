@@ -767,8 +767,7 @@ namespace CmnAiSteer
 {
     Vector CachedIfacePosition(SystemManager* sys)
     {
-        sys->SelfTarget.RefreshPos();
-        return sys->SelfTarget.CachedPos;
+        return sys->SelfTarget.Position();
     }
 
     Matrix const* IfaceOrientation(SystemManager* sys)
