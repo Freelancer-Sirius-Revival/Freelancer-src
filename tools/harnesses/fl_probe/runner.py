@@ -577,6 +577,8 @@ FREELANCER_INI_KEYS = ("freelancer_ini", "freelancer_ini_client", "freelancer_in
 # of freelancer.ini (FL_PROBE_FREELANCER_INI).
 SERVER_FREELANCER_INI = "fl_probe_server.ini"
 SPEW_KEYS = ("spew.contains", "spew.lacks", "spew.once", "spew.order")
+# `second.save.<...>`: lines of the second player's character file at the end of the run.
+SAVE_KEYS = {"save.contains": "spew.contains", "save.lacks": "spew.lacks"}
 
 
 def parse_ini_line(spec: str) -> tuple[str, str, str, str]:
@@ -2386,6 +2388,7 @@ class SecondPlayer:
         if not 1 <= len(self.name) <= 23:
             raise ValueError(f"second_name must have 1 to 23 letters: {self.name!r}")
         self.admin = parse_flag(probe_meta, "second_admin")
+        self.until_shutdown = parse_flag(probe_meta, "second_until_shutdown")
         self.character: Path | None = None
         character = probe_meta.get("second_character", "").strip()
         if character:
@@ -2438,9 +2441,15 @@ class SecondPlayer:
                                          creationflags=subprocess.CREATE_NO_WINDOW)
 
     def finish(self) -> None:
-        """Ends the program (its standard input closes) and waits for it; kills it after 15 s."""
+        """Ends the program (its standard input closes) and waits for it; kills it after 15 s. With
+        second_until_shutdown the server is gone already and the steps end by themselves."""
         if self.proc is None:
             return
+        if self.until_shutdown:
+            try:
+                self.proc.wait(timeout=15)
+            except subprocess.TimeoutExpired:
+                pass
         try:
             self.proc.stdin.close()
         except OSError:
@@ -2458,7 +2467,12 @@ class SecondPlayer:
         events = read_probe_events_partial(self.log_path) if self.log_path.is_file() else []
         probe_events = read_probe_events_partial(self.probe_log_path) if self.probe_log_path.is_file() else []
         guard = net_guard_result(probe_events, net_allow)
-        expect_results = check_expectations(events, checks)
+        expect_results = check_expectations(events, [(k, v) for k, v in checks if k not in SAVE_KEYS])
+        saves = sorted((self.log_path.parent / "server_user").rglob(f"{server_account_dir_name(self.name)}.fl"))
+        for key, pattern in checks:
+            if key in SAVE_KEYS:
+                found = check_spew(saves[0] if saves else Path("no save"), [(SAVE_KEYS[key], pattern)])[0]
+                expect_results.append(dict(found, key=key))
         summary = next((ev for ev in events if ev.get("event") == "summary"), None)
         return {
             "log": str(self.log_path),
@@ -3290,6 +3304,8 @@ def _run_scenario(
             idle.finish()
         if server_lines is not None:
             server_lines.finish()
+        if second is not None and second.until_shutdown and server is not None:
+            server.stop()
         if second is not None:
             second.finish()
         if server is not None:

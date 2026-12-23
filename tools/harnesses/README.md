@@ -361,6 +361,7 @@ Only with `--set`: `data_files=off` leaves out all `data_*` entries, `freelancer
 | `second_character` | A prepared character for the second player's account, a file as for `mp_character`. Without it the account is empty and `select_character` creates a character. |
 | `second_name` | Name of the second player's character (`fl_probe_second`). |
 | `second_admin` | The second player's account has admin rights (`false`). |
+| `second_until_shutdown` | The server closes while the second player is still in the game (`false`). Its last step waits for the event `closed`. |
 | `run_permission_wait` | `false`: client and server do not wait for each other's frame (`true`). |
 | `server_busy_ms` | Milliseconds of extra work in every other server frame (0). |
 | `hold_updates` | The client drops position reports until this many seconds after the last one sent (0, off). |
@@ -576,6 +577,7 @@ guide_not_followed.fail_text_id = 0x44160000
 | `spew.contains`, `spew.lacks`, `spew.once` | A line of the game's log file has the text; none has it; exactly one has it. |
 | `spew.order` | A line has the text, behind the line of the `spew.order` check before it. |
 | `server.spew.contains`, `server.spew.lacks`, `server.spew.once`, `server.spew.order` | The same for the console log of FLServer (`<scenario>.server_console.txt`), which has the lines of its plugins. |
+| `second.save.contains`, `second.save.lacks` | A line of the second player's character file on the server at the end of the run has the text; none has it. |
 | `exit_code` | The game's exit code (0). With this key the game may end before its first 3D frame. |
 
 - Numbers are decimal or `0x` hex. `>=`, `<=`, `>` and `<` before a number compare with it. Other values are text without case; `*` is any text, `?` one character.
