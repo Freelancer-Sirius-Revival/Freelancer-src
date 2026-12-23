@@ -99,6 +99,8 @@ private:
 private:
     void CreateShipRow(int row, ShipOffer const& offer);
     void CreateCurrentShipControls();
+    void CreatePreviewControls();
+    void CreateWelcomeControls();
     void CloseWindow();
     int FindRow(CWinControl const* sender) const;
     // Sets m_Selected and lights its frames.
