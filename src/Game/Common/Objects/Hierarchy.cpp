@@ -313,9 +313,7 @@ bool __cdecl HardpointPositionLocal(long instance, char const* hpName, Vector* o
         return false;
     }
 
-    NameKey key;
-    key.Name = hpName;
-    key.CRC = DACOM_CRC::GetCRC32(hpName);
+    NameKey const key = MakeNameKey(hpName);
     HardpointInfo info;
     if (!DALib::g_Hardpoint->GetHardpoint(instance, &key, &info))
         return false;
@@ -339,9 +337,7 @@ namespace
         if (part == INVALID_ARCHETYPE_INDEX)
             return false;
 
-        NameKey query;
-        query.Name = name;
-        query.CRC = DACOM_CRC::GetCRC32(name);
+        NameKey const query = MakeNameKey(name);
 
         bool const found = DALib::g_Hardpoint->GetHardpoint(part, &query, outInfo);
 
@@ -521,9 +517,7 @@ void CHardpointSummary::FillHardpointNameCallback(char const* name, void* contex
     entry.Name = name;
     entry.Instance = fill->Instance;
 
-    NameKey query;
-    query.Name = name;
-    query.CRC = DACOM_CRC::GetCRC32(name);
+    NameKey const query = MakeNameKey(name);
     HardpointInfo found;
     if (DALib::g_Hardpoint->GetHardpoint(fill->Part, &query, &found))
         entry.Info = found;

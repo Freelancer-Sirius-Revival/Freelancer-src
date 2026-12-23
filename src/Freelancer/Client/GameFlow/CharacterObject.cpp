@@ -421,12 +421,8 @@ void CCharacterObject::ConnectAccessory(int index, Accessory const& accessory)
     if (characterIndex == NO_HARDPOINT || accessoryIndex == NO_HARDPOINT)
         return;
 
-    NameKey accessoryKey;
-    accessoryKey.Name = accessoryHP;
-    accessoryKey.CRC = DACOM_CRC::GetCRC32(accessoryHP);
-    NameKey characterKey;
-    characterKey.Name = characterHP;
-    characterKey.CRC = DACOM_CRC::GetCRC32(characterHP);
+    NameKey const accessoryKey = MakeNameKey(accessoryHP);
+    NameKey const characterKey = MakeNameKey(characterHP);
     const InstanceIndex accessoryPart = m_AccessoryHardpoints[index].GetInstance(accessoryIndex);
     const InstanceIndex characterPart =
         m_Hardpoints.GetInstance(characterIndex);

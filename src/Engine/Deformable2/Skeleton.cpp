@@ -73,9 +73,7 @@ bool Skeleton::Load(const char* name, IFileSystem* fs)
                     fs->OpenNode(PARENT_NODE);
                 if (read)
                 {
-                    NameKey boneName;
-                    boneName.Name = findData.cFileName;
-                    boneName.CRC = DACOM_CRC::GetCRC32(findData.cFileName);
+                    NameKey boneName = MakeNameKey(findData.cFileName);
                     bone->Archetype = (int)((ptrdiff_t)(
                         g_Engine->CreateArchetypeHandle(&boneName, child)));
                     BoneCount += 1;
@@ -90,9 +88,7 @@ bool Skeleton::Load(const char* name, IFileSystem* fs)
     IDAComponent* saved = nullptr;
     g_Engine->GetSearchPath(&saved);
     g_Engine->SetFilesystem(fs);
-    NameKey skelName;
-    skelName.Name = name;
-    skelName.CRC = DACOM_CRC::GetCRC32(name);
+    NameKey skelName = MakeNameKey(name);
     EngineHandle = g_Engine->CreateArchetypeHandle(&skelName, fs);
     g_Engine->SetFilesystem(saved);
     saved->Release();

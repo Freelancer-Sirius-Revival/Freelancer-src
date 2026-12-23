@@ -324,9 +324,7 @@ bool CNNTrade::GetHardpointTransform(char const* name, Transform* outXform)
     {
         const ArchetypeIndex archetype = DALib::g_Engine->GetInstanceArchetype(m_MeshHolder.EngineInstance);
         DALib::g_Engine->ReleaseHandle(archetype);
-        NameKey key;
-        key.Name = name;
-        key.CRC = DACOM_CRC::GetCRC32(name);
+        NameKey const key = MakeNameKey(name);
         HardpointInfo hardpoint;
         if (DALib::g_Hardpoint->GetHardpoint(archetype, &key, &hardpoint))
         {

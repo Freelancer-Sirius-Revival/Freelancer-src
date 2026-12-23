@@ -41,9 +41,7 @@ namespace
     void* FindLibraryTexture(ITextureLibrary2* library, char const* name)
     {
         void* texture = nullptr;
-        NameKey query;
-        query.Name = name;
-        query.CRC = DACOM_CRC::GetCRC32(name);
+        NameKey const query = MakeNameKey(name);
         if (library->FindTextureByCRC(&query, &texture) != GR_OK)
         {
             g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: '%s'\n\nmissing texture (%s)",
@@ -97,9 +95,7 @@ bool TextureRef::Load(char const* name)
         Texture = nullptr;
     }
 
-    NameKey query;
-    query.Name = name;
-    query.CRC = DACOM_CRC::GetCRC32(name);
+    NameKey const query = MakeNameKey(name);
     if (DALib::g_TextureLib->FindTextureByCRC(&query, &Texture) != GR_OK)
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: texture (%s) is not defined", __FILE__, __LINE__,

@@ -510,9 +510,7 @@ namespace Archetype
         if (s_BeamArchIndex != INVALID_ARCHETYPE_INDEX)
             return;
 
-        EngineArchetypeName name;
-        name.Name = "BEAM_ARCH";
-        name.CRC = DACOM_CRC::GetCRC32("BEAM_ARCH");
+        NameKey name = MakeNameKey("BEAM_ARCH");
         s_BeamArchIndex = (long)DALib::g_Engine->CreateCompoundArchetype(&name);
     }
 

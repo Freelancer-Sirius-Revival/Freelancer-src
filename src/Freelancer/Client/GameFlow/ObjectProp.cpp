@@ -320,12 +320,8 @@ void CObjectProp::AttachEquipment(EquipDesc const* item, CHardpointSummary* summ
     long const parent = summary->FindNameInstance(hpName);
     if (parent == -1)
         return;
-    NameKey childKey;
-    childKey.Name = hpChild;
-    childKey.CRC = DACOM_CRC::GetCRC32(hpChild);
-    NameKey parentKey;
-    parentKey.Name = hpName;
-    parentKey.CRC = DACOM_CRC::GetCRC32(hpName);
+    NameKey const childKey = MakeNameKey(hpChild);
+    NameKey const parentKey = MakeNameKey(hpName);
     DALib::g_Hardpoint->ConnectHardpoints(parent, &parentKey, child,
                                         &childKey);
 }

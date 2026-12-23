@@ -723,9 +723,7 @@ Genresult DACOM_API CSinglePassMaterial::ApplyVerify(void* /*context*/, float /*
     const Genresult queryResult = m_Pipeline->QueryInterface(IID_IMatAnimLibrary, (void**)&animationLibrary);
     if (queryResult >= 0)
     {
-        NameKey query;
-        query.Name = m_InstanceName;
-        query.CRC = DACOM_CRC::GetCRC32(m_InstanceName);
+        NameKey const query = MakeNameKey(m_InstanceName);
         if (m_MatAnim != nullptr)
         {
             m_MatAnim->Release();
@@ -1818,9 +1816,7 @@ Genresult __thiscall CMaterial::Setup()
         bool suppressNotice = true;
         if (block->Name != nullptr)
         {
-            NameKey query;
-            query.Name = block->Name;
-            query.CRC = DACOM_CRC::GetCRC32(block->Name);
+            NameKey const query = MakeNameKey(block->Name);
             if (library->FindTextureByCRC(&query, &record) >= 0)
             {
                 int frameCount;

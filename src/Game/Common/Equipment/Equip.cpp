@@ -518,9 +518,7 @@ bool CExternalEquip::GetHardPointInfo(HardpointInfo& info) const
 
     ArchetypeIndex handle = DALib::g_Engine->GetInstanceArchetype(GetParentConnector(false));
 
-    NameKey key;
-    key.Name = m_HardpointName.Value;
-    key.CRC = DACOM_CRC::GetCRC32(m_HardpointName.Value);
+    NameKey const key = MakeNameKey(m_HardpointName.Value);
     const bool hit = DALib::g_Hardpoint->GetHardpoint(handle, &key, &info);
 
     DALib::g_Engine->ReleaseHandle(handle);

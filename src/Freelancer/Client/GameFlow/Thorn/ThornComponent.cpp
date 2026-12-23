@@ -284,12 +284,8 @@ void CThornComponent::ConnectEntityHardpoints(int indexA, char const* hpA, int i
     summaryA.AnalyzeInstance(entityA->GetEngineInstance());
     summaryB.AnalyzeInstance(entityB->GetEngineInstance());
 
-    NameKey keyA;
-    keyA.Name = hpA;
-    keyA.CRC = DACOM_CRC::GetCRC32(hpA);
-    NameKey keyB;
-    keyB.Name = hpB;
-    keyB.CRC = DACOM_CRC::GetCRC32(hpB);
+    NameKey const keyA = MakeNameKey(hpA);
+    NameKey const keyB = MakeNameKey(hpB);
 
     long const instanceA = summaryA.FindNameInstance(hpA);
     long const instanceB = summaryB.FindNameInstance(hpB);
