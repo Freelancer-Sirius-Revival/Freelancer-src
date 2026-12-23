@@ -50,6 +50,12 @@ are not compiled.
 
 include/Tools/Hk.hpp
   - The st6 declarations and the four SDK includes replaced by port/GameTypes.hpp.
+  - Removed: GetInspect, PlayerRecalculateCRC, AntiCheat, GetFuseFromID, UnLightFuse, GetEqObjFromObjRW
+    (addresses of the original DLLs, no callers left).
+  - LightFuse takes the ship's id, the fuse's nickname and the delay.
+  - InstantDock declared.
+include/Tools/Enums.hpp, source/Features/Error.cpp
+  - New error NotEnoughCargoSpace.
 include/Tools/Deps.hpp
   - The SQLite and jpcre2 includes and the pcre2 library pragmas behind the switch.
   - magic_enum_iostream.hpp included (newer magic_enum has the stream operators there).
@@ -59,6 +65,8 @@ include/FLHook.hpp
   - New setting General::consoleWindow (default true): false opens no console window.
 source/Settings.cpp
   - consoleWindow added to the reflected fields of General.
+  - Bug fix: the default noBeamBases has nicknames in square brackets, which matched no base, so /beam
+    went there; the brackets are left out for the comparison.
 source/Global.hpp
   - New declarations: FLHookInit_Plugins, the IServerImplHook handlers of the decomp's hooks
     (Startup_Before/After, Shutdown, Update_Before/After, OnConnect_Before/After,
@@ -104,14 +112,42 @@ source/Helpers/Message.cpp
 source/Helpers/Client.cpp
   - Player database and account names to the decomp's (TraverseActive, ClientID, SystemID, Name);
     GetAccountDirName takes the folder name from the account's DirectoryPath.
-  - LockAccountAccess, GetInspect and GetEqType (memory addresses of the original DLLs) behind the
-    switch.
+  - LockAccountAccess (memory addresses of the original DLLs) behind the switch.
+  - GetInspect removed; its callers use GetShip.
+  - GetEqType reads the archetype's class and fields instead of comparing virtual table addresses.
+  - GetClientIdByShip searches the server's player list.
+  - Bug fix: GetCharacterNameByID read a null name for a client without a character.
+  - Bug fix: GetBaseNickByID and GetSystemNickByID returned zeros behind the nickname and no error for
+    an unknown id.
   - GetCharFileName and GetItemsForSale ask the server (GetCharacterFileName, GetGoodsForSale) instead
     of calling and patching Server.dll. GetCharFileName returns the name without the zeros behind it.
 source/Helpers/Player.cpp
-  - Everything but GetSystem behind the switch.
+  - Behind the switch: kick, ban, saving, renaming, creating and deleting characters, the reserved slot,
+    the character file functions, GetOnlineTime, CShipFromShipDestroyed.
+  - Removed: AntiCheat and PlayerRecalculateCRC (no callers).
+  - Player data comes from the server's player list and pub functions instead of FLServer's memory.
+  - GetRank and GetShipValue of a player who is online use the live data, not his last save.
+  - AdjustCash of an offline character writes only his character file (no list of money fixes).
+  - AddCargo refuses cargo that does not fit into the hold.
+  - AddEquip and SetEquip go through the server (DecompServerApi::AddEquipment, SetEquipment) and only on
+    a base; the item counts as owned in the server's cheat test.
+  - AddToGroup refuses a full group and a player who is in a group.
+  - Beam ends a trade and lands the player with ForceLand; the base exit, base enter and second character
+    selection of FLHook are gone.
+  - InstantDock takes the first port that lands a ship instead of port 1, and has an error for an object
+    without one.
 source/Helpers/Math.cpp
-  - MatrixToQuaternion to MatrixToEuler behind the switch.
+  - Matrix elements to the decomp's; the map scale from the decomp's Universe.
+  - Distance3DByShip tests the result of the location calls, not a position of 0, 0, 0.
+source/Helpers/Solar.cpp
+  - Prices, affiliation and locations through the decomp's functions, with an error for unknown ids.
+  - Bug fix: GetBaseByWildcard gave /beam a story base of the same name for "Planet Manhattan", where
+    nobody may go. A name no longer finds the bases of noBeamBases.
+  - GetAffiliation takes a base or its object and loads the system of the base.
+source/Helpers/Admin.cpp
+  - Everything but GetBaseStatus and LightFuse behind the switch.
+  - GetBaseStatus loads the system of the base and has an error for a base without an object in space.
+  - LightFuse through pub::SpaceObj::LightFuse, which burns the fuse for its own lifetime.
 source/Features/Timers.cpp
   - The temporary ban include and the timer functions after CTimer::stop behind the switch.
 source/Features/UserCommands.cpp
@@ -139,3 +175,5 @@ source/HkInit.cpp
   - DamageList::inflictorPlayerId to the decomp's InflictorOwner.
 plugins/afk/Afk.cpp
   - Bug fix: /back removed the first away player from the list instead of the caller.
+plugins/condata/Condata.cpp, plugins/misc_commands/MiscCommands.cpp (not compiled yet)
+  - The callers of GetInspect and LightFuse follow the changed helpers.

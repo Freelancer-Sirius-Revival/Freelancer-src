@@ -4,7 +4,7 @@ namespace Hk::Solar
 {
 	cpp::result<const SystemId, Error> GetSystemBySpaceId(uint spaceObjId)
 	{
-		uint system;
+		uint system = 0;
 		pub::SpaceObj::GetSystem(spaceObjId, system);
 		if (!system)
 			return cpp::fail(Error::InvalidSystem);
@@ -27,9 +27,9 @@ namespace Hk::Solar
 			case IdType::Solar: {
 				Vector pos;
 				Matrix rot;
-				pub::SpaceObj::GetLocation(id, pos, rot);
+				if (pub::SpaceObj::GetLocation(id, pos, rot) != 0)
+					return cpp::fail(Error::InvalidSpaceObjId);
 				return std::make_pair(pos, rot);
-				break;
 			}
 			default:
 				return cpp::fail(Error::InvalidIdType);
@@ -38,13 +38,13 @@ namespace Hk::Solar
 
 	cpp::result<float, Error> GetMass(uint spaceObjId)
 	{
-		uint system;
+		uint system = 0;
 		pub::SpaceObj::GetSystem(spaceObjId, system);
 		if (!system)
 		{
 			return cpp::fail(Error::InvalidSpaceObjId);
 		}
-		float mass;
+		float mass = 0.0f;
 		pub::SpaceObj::GetMass(spaceObjId, mass);
 
 		return mass;
@@ -52,7 +52,7 @@ namespace Hk::Solar
 
 	cpp::result<std::pair<Vector, Vector>, Error> GetMotion(uint spaceObjId)
 	{
-		uint system;
+		uint system = 0;
 		pub::SpaceObj::GetSystem(spaceObjId, system);
 		if (!system)
 		{
@@ -66,7 +66,7 @@ namespace Hk::Solar
 
 	cpp::result<uint, Error> GetType(uint spaceObjId)
 	{
-		uint system;
+		uint system = 0;
 		pub::SpaceObj::GetSystem(spaceObjId, system);
 		if (!system)
 		{
@@ -77,17 +77,24 @@ namespace Hk::Solar
 		return type;
 	}
 
+	// Decomp port: a name does not find the bases of the story in noBeamBases, some of which come before the
+	// base in the game with the same name. Their nicknames do.
 	cpp::result<Universe::IBase*, Error> GetBaseByWildcard(const std::wstring& targetBaseName) 
 	{
+		const auto nameOf = [](const Universe::IBase* base) {
+			const auto& hidden = FLHookConfig::c()->general.noBeamBasesHashed;
+			const bool isHidden = std::ranges::find(hidden, base->NicknameID) != hidden.end();
+			return isHidden ? std::wstring() : ToLower(Hk::Message::GetWStringFromIdS(base->StridName));
+		};
+
 		// Search for an exact match at the start of the name
 		Universe::IBase* baseinfo = Universe::GetFirstBase();
 		while (baseinfo)
 		{
 			char baseNickname[1024] = "";
-			pub::GetBaseNickname(baseNickname, sizeof(baseNickname), baseinfo->baseId);
+			pub::GetBaseNickname(baseNickname, sizeof(baseNickname), baseinfo->NicknameID);
 
-			if (std::wstring basename = Hk::Message::GetWStringFromIdS(baseinfo->baseIdS);
-			    ToLower(stows(baseNickname)) == ToLower(targetBaseName) || ToLower(basename).find(ToLower(targetBaseName)) == 0)
+			if (ToLower(stows(baseNickname)) == ToLower(targetBaseName) || nameOf(baseinfo).find(ToLower(targetBaseName)) == 0)
 			{
 				return baseinfo;
 			}
@@ -98,7 +105,7 @@ namespace Hk::Solar
 		baseinfo = Universe::GetFirstBase();
 		while (baseinfo)
 		{
-			if (std::wstring basename = Hk::Message::GetWStringFromIdS(baseinfo->baseIdS); ToLower(basename).find(ToLower(targetBaseName)) != -1)
+			if (nameOf(baseinfo).find(ToLower(targetBaseName)) != std::wstring::npos)
 			{
 				return baseinfo;
 			}
@@ -109,14 +116,24 @@ namespace Hk::Solar
 
 	cpp::result<uint, Error> GetAffiliation(BaseId solarId)
 	{
-		int solarRep;
-		pub::SpaceObj::GetSolarRep(solarId, solarRep);
-		if (solarRep == -1)
+		// Decomp port: a base has the affiliation of its object in space. Callers pass either id.
+		const auto* base = Universe::GetFirstBase();
+		while (base && base->NicknameID != solarId && base->SpaceObjectID != solarId)
+			base = Universe::GetNextBase();
+		const uint spaceObjId = base ? base->SpaceObjectID : solarId;
+
+		// The affiliations of a system's objects are there once the system is loaded. FLHook loaded all systems
+		// at the start.
+		if (base)
+			pub::System::LoadSystem(base->SystemID);
+
+		int solarRep = -1;
+		if (pub::SpaceObj::GetSolarRep(spaceObjId, solarRep) != 0)
 		{
 			return cpp::fail(Error::InvalidBase);
 		}
 
-		uint baseAff;
+		uint baseAff = UINT_MAX;
 	    pub::Reputation::GetAffiliation(solarRep, baseAff);
 		if (baseAff == UINT_MAX)
 		{
@@ -127,7 +144,7 @@ namespace Hk::Solar
 
 	cpp::result<float, Error> GetCommodityPrice(BaseId baseId, GoodId goodId)
 	{
-		float nomPrice;
+		float nomPrice = 0.0f;
 		pub::Market::GetNominalPrice(goodId, nomPrice);
 		if (nomPrice == 0.0f)
 		{
@@ -135,8 +152,7 @@ namespace Hk::Solar
 		}
 
 		float price;
-		pub::Market::GetPrice(baseId, goodId, price);
-		if (price == -1)
+		if (pub::Market::GetPrice(baseId, goodId, price) != 0)
 		{
 			return cpp::fail(Error::InvalidBase);
 		}
