@@ -326,7 +326,7 @@ Each block appends a flashlight group (`Mode` 1 for `FlashlightSet`, 2 for `Flas
 
 ## 6. Costumes: `bodyparts` and `costumes`
 
-Read in [CostumeDescriptions.cpp](../../src/Game/Common/Reputation/CostumeDescriptions.cpp).
+Read in [CostumeDescriptions.cpp](../../src/Game/Common/Bases/CostumeDescriptions.cpp).
 
 ### 6.1 `[Data] bodyparts` (`CostumeDescriptions::LoadBodyparts`)
 
