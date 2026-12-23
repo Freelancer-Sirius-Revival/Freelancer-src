@@ -11,16 +11,30 @@
 
 #include <stddef.h>
 #include <stdint.h>
+#include <vector>
 
 struct CGoodInfo;
 class CRichTextWin;
 class CShipViewControl;
 
-enum ShipTraderRowStatus
+enum ShipOfferStatus
 {
-    SHIP_ROW_BUYABLE = 0,
-    SHIP_ROW_RANK_TOO_LOW = 1,
-    SHIP_ROW_REPUTATION_TOO_LOW = 2
+    SHIP_OFFER_BUYABLE = 0,
+    SHIP_OFFER_RANK_TOO_LOW = 1,
+    SHIP_OFFER_REPUTATION_TOO_LOW = 2
+};
+
+struct ShipOffer
+{
+    unsigned GoodID;
+    CGoodInfo const* Package;   // null when the ship is unknown
+    int Price;                  // with the addons
+    int NameIDs;
+    int ShipClass;
+    char const* MeshPath;       // "" without an icon
+    int RequiredLevel;
+    ShipOfferStatus Status;
+    int MarketIndex;            // the position in the list of ships that the base sells
 };
 
 // Create fails when the base sells no ship.
@@ -56,6 +70,7 @@ private:
     CWinControl* m_ShipMeshes[MAX_SHIP_ROWS];
     CWinControl* m_ShipNames[MAX_SHIP_ROWS];
     CWinControl* m_ShipPrices[MAX_SHIP_ROWS];
+    CWinControl* m_ShipClassTexts[MAX_SHIP_ROWS];
     CShipViewControl* m_ShipView;
     CRichTextWin* m_InfoFacts;
     CRichTextWin* m_InfoStats;
@@ -70,10 +85,7 @@ private:
     CWinControl* m_WelcomeHelp;
     CWinControl* m_ErrorHelp;
     int m_PlayerWorth;                  // credits and the value of ship and loadout
-    int m_RowPrices[MAX_SHIP_ROWS];               // with the addons
-    CGoodInfo const* m_RowPackages[MAX_SHIP_ROWS];  // null when the ship is unknown
-    unsigned m_RowGoodIDs[MAX_SHIP_ROWS];
-    int m_RowCount;                     // at most MAX_SHIP_ROWS
+    std::vector<ShipOffer> m_Offers;    // by row, at most MAX_SHIP_ROWS
     int m_Selected;                     // can be CURRENT_SHIP_ROW
     int m_Hovered;
     CWinControl* m_CurrentShipButton;   // null without a ship
@@ -81,18 +93,11 @@ private:
     CWinControl* m_CurrentShipMesh;
     bool m_DragStart;
     int m_CurrentShipClass;
-    int m_RowShipClasses[MAX_SHIP_ROWS];
     float m_BaseFeeling;                // -1 to 1
-    ShipTraderRowStatus m_RowStatus[MAX_SHIP_ROWS];
-    int m_RowRequiredLevels[MAX_SHIP_ROWS];
-    int m_RowIndices[MAX_SHIP_ROWS];              // the position in the list of ships that the base sells
     int m_RankLevel;                    // at the latest RefreshRows
-    char const* m_RowMeshPaths[MAX_SHIP_ROWS];    // "" without an icon
-    int m_RowNameIDs[MAX_SHIP_ROWS];
-    CWinControl* m_RowClassTexts[MAX_SHIP_ROWS];
 
 private:
-    void CreateShipRow(int row, ClientMarket const* market, unsigned goodID);
+    void CreateShipRow(int row, ShipOffer const& offer);
     void CreateCurrentShipControls();
     void CloseWindow();
     int FindRow(CWinControl const* sender) const;
