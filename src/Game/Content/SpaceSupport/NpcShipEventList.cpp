@@ -27,7 +27,6 @@
 
 #include <cstring>
 
-
 NpcShipEventList g_NpcShipEvents;
 
 // Constants local to this file.
@@ -47,6 +46,16 @@ namespace
         while (it != events.end() && it->Ship->SpaceObjID != ship->SpaceObjID)
             ++it;
         return it;
+    }
+
+    // Replaces the timer of the event.
+    void StartEventTimer(NpcShipEvent* event, float delay)
+    {
+        event->TimerID = g_ContentNextUniqueID++;
+        pub::Controller::TimerExpired timer;
+        timer.TimerID = event->TimerID;
+        timer.UserData = 0;
+        pub::SetTimer(g_SpaceSupportControllerID, timer, delay);
     }
 } // namespace
 
@@ -125,20 +134,22 @@ void NpcShipEventList::HandleMessage(pub::Controller::Message msgID, void const*
     }
 }
 
-// Retail: 0x06f68570
-void NpcShipEventList::SetCommLine(CContentNpcShip* ship, unsigned int commLineID)
+// The record of the ship; a new one is empty.
+NpcShipEvent& NpcShipEventList::FindOrAddEvent(CContentNpcShip* ship)
 {
     std::list<NpcShipEvent>::iterator found = FindShipEvent(m_Events, ship);
     if (found != m_Events.end())
-    {
-        found->CommLineID = commLineID;
-        return;
-    }
+        return *found;
     NpcShipEvent event = NpcShipEvent();
     event.Ship = ship;
-    event.CommLineID = commLineID;
-    event.TimerID = 0;
     m_Events.push_back(event);
+    return m_Events.back();
+}
+
+// Retail: 0x06f68570
+void NpcShipEventList::SetCommLine(CContentNpcShip* ship, unsigned int commLineID)
+{
+    FindOrAddEvent(ship).CommLineID = commLineID;
 }
 
 // The timer still runs, but its message has no effect.
@@ -162,32 +173,13 @@ void NpcShipEventList::EndRepeat(CContentShipBase const* ship)
 // Retail: 0x06f68630
 void NpcShipEventList::StartTimer(CContentNpcShip* ship, float delay)
 {
-    unsigned int id = g_ContentNextUniqueID++;
     ship->SetCommMuted(true);
     ship->SetCommLinesLeft(NPC_COMM_LINE_LIMIT);
-
-    std::list<NpcShipEvent>::iterator found = FindShipEvent(m_Events, ship);
-    if (found != m_Events.end())
-    {
-        found->TimerID = id;
-        found->Kind = NPC_SHIP_EVENT_UNMUTE_COMM;
-    }
-    else
-    {
-        NpcShipEvent event = NpcShipEvent();
-        event.Ship = ship;
-        event.CommLineID = 0;
-        event.TimerID = id;
-        event.Kind = NPC_SHIP_EVENT_UNMUTE_COMM;
-        m_Events.push_back(event);
-    }
-
-    pub::Controller::TimerExpired timer;
-    timer.TimerID = id;
-    timer.UserData = 0;
+    NpcShipEvent& event = FindOrAddEvent(ship);
+    event.Kind = NPC_SHIP_EVENT_UNMUTE_COMM;
     m_LastLeadProgress = {};
     m_LastTetherStatus = {};
-    pub::SetTimer(g_SpaceSupportControllerID, timer, delay);
+    StartEventTimer(&event, delay);
 }
 
 // Retail: 0x06f68710
@@ -195,36 +187,14 @@ void NpcShipEventList::QueueLeadEvent(CContentNpcShip* ship, unsigned int object
                                       pub::AI::CContentCallback::LeadProgressType progress,
                                       float value, Vector const& position)
 {
-    unsigned int id = g_ContentNextUniqueID++;
-    std::list<NpcShipEvent>::iterator found = FindShipEvent(m_Events, ship);
-    if (found != m_Events.end())
-    {
-        found->ObjectID = objectID;
-        found->Kind = NPC_SHIP_EVENT_LEAD;
-        found->TimerID = id;
-        found->LeadProgress = progress;
-        found->Value = value;
-        found->Position = position;
-    }
-    else
-    {
-        NpcShipEvent event = NpcShipEvent();
-        event.Ship = ship;
-        event.CommLineID = 0;
-        event.TimerID = id;
-        event.ObjectID = objectID;
-        event.LeadProgress = progress;
-        event.Value = value;
-        event.Position = position;
-        event.Kind = NPC_SHIP_EVENT_LEAD;
-        m_Events.push_back(event);
-    }
-
-    pub::Controller::TimerExpired timer;
-    timer.TimerID = id;
-    timer.UserData = 0;
-    pub::SetTimer(g_SpaceSupportControllerID, timer, EVENT_REPEAT_SECONDS);
+    NpcShipEvent& event = FindOrAddEvent(ship);
+    event.Kind = NPC_SHIP_EVENT_LEAD;
+    event.ObjectID = objectID;
+    event.LeadProgress = progress;
+    event.Value = value;
+    event.Position = position;
     m_LastLeadProgress = progress;
+    StartEventTimer(&event, EVENT_REPEAT_SECONDS);
 }
 
 // Retail: 0x06f68840
@@ -232,32 +202,11 @@ void NpcShipEventList::QueueTetherEvent(CContentNpcShip* ship, unsigned int obje
                                         pub::AI::CContentCallback::TetherStatusType status,
                                         Vector const& position)
 {
-    unsigned int id = g_ContentNextUniqueID++;
-    std::list<NpcShipEvent>::iterator found = FindShipEvent(m_Events, ship);
-    if (found != m_Events.end())
-    {
-        found->Kind = NPC_SHIP_EVENT_TETHER;
-        found->ObjectID = objectID;
-        found->TimerID = id;
-        found->TetherStatus = status;
-        found->Position = position;
-    }
-    else
-    {
-        NpcShipEvent event = NpcShipEvent();
-        event.Ship = ship;
-        event.CommLineID = 0;
-        event.TimerID = id;
-        event.ObjectID = objectID;
-        event.TetherStatus = status;
-        event.Position = position;
-        event.Kind = NPC_SHIP_EVENT_TETHER;
-        m_Events.push_back(event);
-    }
-
-    pub::Controller::TimerExpired timer;
-    timer.TimerID = id;
-    timer.UserData = 0;
-    pub::SetTimer(g_SpaceSupportControllerID, timer, EVENT_REPEAT_SECONDS);
+    NpcShipEvent& event = FindOrAddEvent(ship);
+    event.Kind = NPC_SHIP_EVENT_TETHER;
+    event.ObjectID = objectID;
+    event.TetherStatus = status;
+    event.Position = position;
     m_LastTetherStatus = status;
+    StartEventTimer(&event, EVENT_REPEAT_SECONDS);
 }

@@ -70,6 +70,8 @@ public:
     }
 
 private:
+    NpcShipEvent& FindOrAddEvent(CContentNpcShip* ship);
+
     std::list<NpcShipEvent> m_Events;
     pub::AI::CContentCallback::LeadProgressType m_LastLeadProgress = {};
     pub::AI::CContentCallback::TetherStatusType m_LastTetherStatus = {};
