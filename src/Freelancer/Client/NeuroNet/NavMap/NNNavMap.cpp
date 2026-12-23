@@ -1128,7 +1128,8 @@ unsigned char NavMapKnownVisit(unsigned id, unsigned char own)
     return (unsigned char)(GetPlayerVisitFlags(id) | own);
 }
 
-// m_DebugShowAll shows items that are not discovered, but their info cards stay limited.
+// m_DebugShowAll shows items that are not discovered, but their info cards stay limited. A destroyed
+// solar is never shown.
 void CNNNavMap::RefreshItemVisit(NavMapItem* item)
 {
     if (item->ID == 0)
@@ -1138,6 +1139,8 @@ void CNNNavMap::RefreshItemVisit(NavMapItem* item)
     item->Shown = (item->Visit & VISIT_SHOWN) != 0;
     if (m_DebugShowAll)
         item->Shown = true;
+    if (IsSolarDestroyed((WorldObjectID)item->ID))
+        item->Shown = false;
 }
 
 std::string NavMapMarkerMeshPath(const char* meshName)

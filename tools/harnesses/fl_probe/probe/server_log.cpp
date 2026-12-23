@@ -318,14 +318,14 @@ bool ReadShipParts(const unsigned int id, const float hullMax, float& parts, flo
         }
         a.resolved = true;
         a.findFirst = reinterpret_cast<void*(__cdecl*)(int)>(
-            GetProcAddress(common, "?FindFirst@CObject@@SAPAU1@W4Class@1@@Z"));
-        a.findNext = reinterpret_cast<void*(__cdecl*)()>(GetProcAddress(common, "?FindNext@CObject@@SAPAU1@XZ"));
+            FindExport(common, "?FindFirst@CObject@@SAPAU1@W4Class@1@@Z"));
+        a.findNext = reinterpret_cast<void*(__cdecl*)()>(FindExport(common, "?FindNext@CObject@@SAPAU1@XZ"));
         a.total = reinterpret_cast<ShipPartsAccess::FnObjectHitPts>(
-            GetProcAddress(common, "?GetTotalHitPts@CEqObj@@UBEMXZ"));
+            FindExport(common, "?GetTotalHitPts@CEqObj@@UBEMXZ"));
         a.totalMax = reinterpret_cast<ShipPartsAccess::FnObjectHitPts>(
-            GetProcAddress(common, "?GetTotalMaxHitPts@CEqObj@@UBEMXZ"));
+            FindExport(common, "?GetTotalMaxHitPts@CEqObj@@UBEMXZ"));
         a.hull = reinterpret_cast<ShipPartsAccess::FnObjectHitPts>(
-            GetProcAddress(common, "?GetHitPts@CSimple@@QBEMXZ"));
+            FindExport(common, "?GetHitPts@CSimple@@QBEMXZ"));
     }
     if (a.findFirst == nullptr || a.findNext == nullptr || a.total == nullptr || a.totalMax == nullptr ||
         a.hull == nullptr) {
@@ -1334,6 +1334,7 @@ void ServerSideTick() {
         SolarSpawnTick();
         if (g_ProbeRole == "server") {
             KeepFdumpHooked();
+            DestroySolarsTick();
         }
         WatchObjectsTick();
     }

@@ -829,12 +829,17 @@ void IClientImpl::SendCommonUpdateObject(GameClientID /*clientID*/, const Common
 
 // FLPACKET_SERVER_DESTROYOBJECT.
 // The player's ship starts the death camera. Outside single player an object that vanishes is
-// deleted here.
+// deleted here, and the nav map is told about a destroyed solar of the system file.
 // Retail: 0x0053bc80
 void IClientImpl::SendServerDestroyObject(GameClientID /*clientID*/, const ServerDestroyObjectInfo& info)
 {
     const unsigned int destroyType = info.DestroyType;
     CClientGameobj* const go = ClientObjDB_FindObject(info.ObjectID, ANY_GAMEOBJ_KIND);
+    // Objects that the server creates while it runs, such as ships and loot, have no static id.
+    if (!SinglePlayer() && ((unsigned int)info.ObjectID & FLIDMaker::STATIC_ID_FLAG) != 0)
+    {
+        MarkSolarDestroyed(info.ObjectID);
+    }
     if (go == nullptr)
     {
         return;

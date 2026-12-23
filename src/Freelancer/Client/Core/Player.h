@@ -84,6 +84,15 @@ void SetPlayerVisitFlags(unsigned id, unsigned char flags, bool notifyServer);
 // Does nothing for NO_AFFILIATION.
 void MarkFactionMet(ReputationGroupID factionID);
 void ClearPlayerVisitMap();
+
+// Multiplayer: the solars of the system files that the server has reported as destroyed. The nav
+// map leaves them out. The server sends those of a system whenever the player enters it; the list
+// is emptied together with the visit map. Not in the original.
+void MarkSolarDestroyed(WorldObjectID id);
+bool IsSolarDestroyed(WorldObjectID id);
+unsigned GetDestroyedSolarCount();
+void ClearDestroyedSolars();
+
 // Sets only these two values; the model and the collision groups stay.
 void ClearPlayerShipArchAndHealth();
 void SetPlayerCollisionGroupHealth(unsigned short id, float health);
