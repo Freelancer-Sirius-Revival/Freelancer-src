@@ -12,6 +12,7 @@
 #include "Common/Universe.h"
 #include "Resources/StringIDs.h"
 
+#include <algorithm>
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
@@ -223,29 +224,13 @@ void CNNNavMap::BuildMapZones()
     }
 
     // Object zones are sorted by their type.
-    int const first = passStart[PASS_OBJECT_ZONES];
-    int const last = passStart[PASS_EXCLUSIONS] - 1;
-    for (;;)
-    {
-        if (first >= last)
-            break;
-        bool sorted = true;
-        for (int index = first; index < last; ++index)
-        {
-            Universe::IZone const* const right = m_MapZones[index + 1];
-            Universe::IZone const* const left = m_MapZones[index];
-            unsigned long const rightKey = right->GetProperties() & Universe::ZONE_PROP_OBJECT_ZONE;
-            unsigned long const leftKey = left->GetProperties() & Universe::ZONE_PROP_OBJECT_ZONE;
-            if (leftKey > rightKey)
-            {
-                m_MapZones[index] = right;
-                m_MapZones[index + 1] = left;
-                sorted = false;
-            }
-        }
-        if (sorted)
-            break;
-    }
+    std::stable_sort(m_MapZones.begin() + passStart[PASS_OBJECT_ZONES],
+                     m_MapZones.begin() + passStart[PASS_EXCLUSIONS],
+                     [](Universe::IZone const* a, Universe::IZone const* b)
+                     {
+                         return (a->GetProperties() & Universe::ZONE_PROP_OBJECT_ZONE) <
+                                (b->GetProperties() & Universe::ZONE_PROP_OBJECT_ZONE);
+                     });
 }
 
 // Retail: 0x00498a80

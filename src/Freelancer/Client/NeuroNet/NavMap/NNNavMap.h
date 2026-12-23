@@ -127,8 +127,8 @@ struct NavMapBaseEntry
 {
     unsigned SystemID;
     Vector Pos;        // not scaled
-    int BaseIndex;  // in m_BaseNames
-    int SystemIndex;  // in m_SystemNames
+    std::wstring BaseName;
+    std::wstring SystemName;
 };
 
 struct NavMapJumpLink
@@ -564,9 +564,6 @@ private:
     CWinControl* m_SystemTitleText;
     bool m_BaseListByBase;                  // sorted by base, not by system
     std::vector<NavMapBaseEntry> m_BaseEntries;
-    // Indexed by NavMapBaseEntry::BaseIndex and SystemIndex.
-    std::vector<std::wstring> m_BaseNames;
-    std::vector<std::wstring> m_SystemNames;
     bool m_BaseListBuilt;
     int m_BaseListFirstRow;
 

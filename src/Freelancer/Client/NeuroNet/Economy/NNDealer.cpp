@@ -47,6 +47,7 @@
 #include "Resources/StringIDs.h"
 #include "Decomp/DecompStrings.h"
 
+#include <algorithm>
 #include <climits>
 #include <list>
 #include <stdio.h>
@@ -1553,63 +1554,40 @@ namespace
 struct NNDealerNameSortRecord
 {
     ClientMarketGood const* Entry;
-    int NameIndex;
+    wchar_t Name[SORT_NAME_LENGTH];
 };
 
 // Retail: 0x00482f10
 void CNNDealer::SortMarketGoodsByName(std::list<ClientMarketGood const*>* goods)
 {
-    int const count = (int)goods->size();
-    std::vector<NNDealerNameSortRecord> records((size_t)count);
-    std::vector<wchar_t> names((size_t)count * SORT_NAME_LENGTH);
-
-    int index = 0;
-    for (std::list<ClientMarketGood const*>::iterator it = goods->begin(); it != goods->end();
-         ++it, ++index)
+    std::vector<NNDealerNameSortRecord> records;
+    records.reserve(goods->size());
+    for (ClientMarketGood const* const entry : *goods)
     {
-        ClientMarketGood const* const entry = *it;
-        records[index].Entry = entry;
-        records[index].NameIndex = index;
         NNDealerSetCanBuy(entry, CanBuyGood(entry->Info.GoodID));
+
+        NNDealerNameSortRecord record;
+        record.Entry = entry;
+        record.Name[0] = L'\0';
         Archetype::CEquipmentArchetype const* const equip =
             Archetype::GetEquipment(Good2Arch(entry->Info.GoodID));
-        wchar_t* const name = &names[(size_t)index * SORT_NAME_LENGTH];
-        if (equip == nullptr)
-            name[0] = L'\0';
-        else
-            GetIDsStringWWithRawFallback((unsigned)equip->IDsName, name, SORT_NAME_LENGTH);
+        if (equip != nullptr)
+            GetIDsStringWWithRawFallback((unsigned)equip->IDsName, record.Name, SORT_NAME_LENGTH);
+        records.push_back(record);
     }
 
-    bool sorted = false;
-    while (!sorted)
-    {
-        sorted = true;
-        for (int pair = 0; pair < count - 1; ++pair)
-        {
-            NNDealerNameSortRecord& a = records[pair];
-            NNDealerNameSortRecord& b = records[pair + 1];
-            bool const canBuyA = a.Entry->CanBuy;
-            bool const canBuyB = b.Entry->CanBuy;
-            bool swap = false;
-            if (!canBuyA && canBuyB)
-                swap = true;
-            else if (canBuyA == canBuyB &&
-                     _wcsicmp(&names[(size_t)a.NameIndex * SORT_NAME_LENGTH],
-                              &names[(size_t)b.NameIndex * SORT_NAME_LENGTH]) > 0)
-                swap = true;
-            if (!swap)
-                continue;
-
-            NNDealerNameSortRecord const saved = a;
-            a = b;
-            b = saved;
-            sorted = false;
-        }
-    }
+    // What the player can buy comes first.
+    std::stable_sort(records.begin(), records.end(),
+                     [](NNDealerNameSortRecord const& a, NNDealerNameSortRecord const& b)
+                     {
+                         if (a.Entry->CanBuy != b.Entry->CanBuy)
+                             return a.Entry->CanBuy;
+                         return _wcsicmp(a.Name, b.Name) < 0;
+                     });
 
     goods->clear();
-    for (int out = 0; out < count; ++out)
-        goods->push_back(records[out].Entry);
+    for (NNDealerNameSortRecord const& record : records)
+        goods->push_back(record.Entry);
 }
 
 struct NNDealerEquipSortRecord
@@ -1646,36 +1624,32 @@ namespace
         return false;
     }
 
-    // Whether a is listed after b: what the player can buy first, then by class, special equipment
-    // last in its class, then by price.
-    bool IsListedAfter(NNDealerEquipSortRecord const& a, NNDealerEquipSortRecord const& b)
+    // What the player can buy first, then by class, special equipment last in its class, then by
+    // price.
+    bool IsListedBefore(NNDealerEquipSortRecord const& a, NNDealerEquipSortRecord const& b)
     {
         if (a.Entry->CanBuy != b.Entry->CanBuy)
-            return b.Entry->CanBuy;
+            return a.Entry->CanBuy;
         if (a.ClassValue != b.ClassValue)
-            return a.ClassValue > b.ClassValue;
+            return a.ClassValue < b.ClassValue;
         if (a.Special != b.Special)
-            return a.Special;
-        return a.Price > b.Price;
+            return b.Special;
+        return a.Price < b.Price;
     }
 } // namespace
 
 // Retail: 0x00483230
 void CNNDealer::SortEquipmentMarketGoods(std::list<ClientMarketGood const*>* goods)
 {
-    int const count = (int)goods->size();
-    std::vector<NNDealerEquipSortRecord> records((size_t)count);
-
-    int index = 0;
-    for (std::list<ClientMarketGood const*>::iterator it = goods->begin(); it != goods->end();
-         ++it, ++index)
+    std::vector<NNDealerEquipSortRecord> records;
+    records.reserve(goods->size());
+    for (ClientMarketGood const* const entry : *goods)
     {
-        ClientMarketGood const* const entry = *it;
-        bool special = false;
-        int classValue = 0;
-
-        int const packagePrice = GetMarketPackagePrice(entry->Info.GoodID);
-        float const price = (float)(unsigned)packagePrice;
+        NNDealerEquipSortRecord record;
+        record.Entry = entry;
+        record.ClassValue = 0;
+        record.Special = false;
+        record.Price = (float)(unsigned)GetMarketPackagePrice(entry->Info.GoodID);
 
         NNDealerSetCanBuy(entry, CanBuyGood(entry->Info.GoodID));
 
@@ -1683,37 +1657,17 @@ void CNNDealer::SortEquipmentMarketGoods(std::list<ClientMarketGood const*>* goo
             Archetype::GetEquipment(Good2Arch(entry->Info.GoodID));
         if (equip != nullptr)
         {
-            classValue = (int)equip->GetClassType();
-            special = IsSpecialEquipment(equip, classValue);
+            record.ClassValue = (int)equip->GetClassType();
+            record.Special = IsSpecialEquipment(equip, record.ClassValue);
         }
-
-        records[index].Entry = entry;
-        records[index].ClassValue = classValue;
-        records[index].Special = special;
-        records[index].Price = price;
+        records.push_back(record);
     }
 
-    bool sorted = false;
-    while (!sorted)
-    {
-        sorted = true;
-        for (int pair = 0; pair < count - 1; ++pair)
-        {
-            NNDealerEquipSortRecord& a = records[pair];
-            NNDealerEquipSortRecord& b = records[pair + 1];
-            if (!IsListedAfter(a, b))
-                continue;
-
-            NNDealerEquipSortRecord const saved = a;
-            a = b;
-            b = saved;
-            sorted = false;
-        }
-    }
+    std::stable_sort(records.begin(), records.end(), IsListedBefore);
 
     goods->clear();
-    for (int out = 0; out < count; ++out)
-        goods->push_back(records[out].Entry);
+    for (NNDealerEquipSortRecord const& record : records)
+        goods->push_back(record.Entry);
 }
 
 // Finds the free hardpoint on the partner's ship for the selected good.

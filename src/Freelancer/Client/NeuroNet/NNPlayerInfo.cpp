@@ -43,6 +43,7 @@
 #include "Common/FixedString.h"
 #include "Resources/StringIDs.h"
 
+#include <algorithm>
 #include <stdio.h>
 #include <string.h>
 #include <wchar.h>
@@ -165,7 +166,6 @@ CNNPlayerInfo::CNNPlayerInfo()
     , m_FactionInfoCard(nullptr)
     , m_CloseInfocardButton(nullptr)
     , m_CloseInfocardText(nullptr)
-    , m_FactionCount(0)
     , m_FirstRow(0)
     , m_StatsRequestTimer(0.0f)
 {
@@ -363,7 +363,6 @@ bool CNNPlayerInfo::Create(CWin3D* newParent, void* data)
     CreateStatRows();
 
     m_Scroll->SetScrollRange(0, -1);
-    m_FactionCount = 0;
     SetOffset(0.0f, 0.0f, 0.0f);
     SetPosition(&Placement.translation);
     m_StatsRequestTimer = (float)STATS_REQUEST_INTERVAL_SECONDS;
@@ -431,7 +430,7 @@ bool CNNPlayerInfo::ProcessMessage(unsigned msg, unsigned value, unsigned extra)
 void CNNPlayerInfo::UpdateFactionRow(int row, unsigned affiliation)
 {
     int const index = m_FirstRow + row;
-    if (index >= m_FactionCount)
+    if (index >= (int)m_Factions.size())
     {
         m_FactionNames[row]->HideAndDeactivate();
         m_FactionFrames[row]->HideAndDeactivate();
@@ -444,7 +443,7 @@ void CNNPlayerInfo::UpdateFactionRow(int row, unsigned affiliation)
     m_UnfriendlyBars[row]->ShowAndActivate();
     m_FriendlyBars[row]->ShowAndActivate();
 
-    NNPlayerInfoFaction const& faction = m_Factions.data()[index];
+    NNPlayerInfoFaction const& faction = m_Factions[index];
 
     m_FactionNames[row]->SetTextIDs(Reputation::GetName(faction.GroupID));
 
@@ -486,9 +485,9 @@ void CNNPlayerInfo::Draw()
     for (int row = 0; row < FACTION_ROWS; ++row)
     {
         int const index = m_FirstRow + row;
-        if (index >= m_FactionCount)
+        if (index >= (int)m_Factions.size())
             continue;
-        NNPlayerInfoFaction const& faction = m_Factions.data()[index];
+        NNPlayerInfoFaction const& faction = m_Factions[index];
 
         CWinControl* bar = nullptr;
         if (faction.Attitude < 0.0f)
@@ -528,30 +527,16 @@ void CNNPlayerInfo::SortFactions()
 {
     unsigned const affiliation = PlayerAffiliation();
 
-    // Equal attitudes keep their order.
-    bool sorted = false;
-    while (!sorted)
+    // The worst attitude comes first and the player's own faction last. Equal attitudes keep their
+    // order.
+    auto const sortKey = [affiliation](NNPlayerInfoFaction const& faction)
     {
-        sorted = true;
-        for (int pair = 0; pair < m_FactionCount - 1; ++pair)
-        {
-            NNPlayerInfoFaction* const first = &m_Factions.data()[pair];
-            NNPlayerInfoFaction* const second = &m_Factions.data()[pair + 1];
-            double firstKey = first->Attitude;
-            double secondKey = second->Attitude;
-            if (first->GroupID == affiliation)
-                firstKey += OWN_FACTION_SORT_BONUS;
-            if (second->GroupID == affiliation)
-                secondKey += OWN_FACTION_SORT_BONUS;
-            if (!(firstKey > secondKey))
-                continue;
-
-            NNPlayerInfoFaction const saved = *first;
-            *first = *second;
-            *second = saved;
-            sorted = false;
-        }
-    }
+        double const attitude = faction.Attitude;
+        return faction.GroupID == affiliation ? attitude + OWN_FACTION_SORT_BONUS : attitude;
+    };
+    std::stable_sort(m_Factions.begin(), m_Factions.end(),
+                     [&sortKey](NNPlayerInfoFaction const& a, NNPlayerInfoFaction const& b)
+                     { return sortKey(a) < sortKey(b); });
 }
 
 // Retail: 0x004a8820
@@ -617,7 +602,6 @@ void CNNPlayerInfo::OnPlayerStats(PlayerStatsHeader const* stats,
 
     // The factions that the player has met, without those of the story.
     m_Factions.clear();
-    m_FactionCount = 0;
     for (int entry = 0; entry < stats->ReputationCount; ++entry)
     {
         Reputation::Relation const& rep = reputations[entry];
@@ -629,20 +613,19 @@ void CNNPlayerInfo::OnPlayerStats(PlayerStatsHeader const* stats,
         faction.GroupID = rep.GroupID;
         faction.Attitude = rep.Feeling;
         m_Factions.push_back(faction);
-        ++m_FactionCount;
     }
 
     SortFactions();
-    m_Scroll->SetScrollRange(0, m_FactionCount - 1);
+    m_Scroll->SetScrollRange(0, (int)m_Factions.size() - 1);
 }
 
 // Retail: 0x004a8e80
 void CNNPlayerInfo::ShowFactionInfocard(int row)
 {
     // A new reply can have shortened the list since the last Draw.
-    if (row < 0 || row >= m_FactionCount)
+    if (row < 0 || row >= (int)m_Factions.size())
         return;
-    unsigned const groupID = m_Factions.data()[row].GroupID;
+    unsigned const groupID = m_Factions[row].GroupID;
     unsigned const infoCard = Reputation::GetInfoCard(groupID);
     if (infoCard == 0)
         return;

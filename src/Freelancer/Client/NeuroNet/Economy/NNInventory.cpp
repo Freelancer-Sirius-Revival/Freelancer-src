@@ -563,28 +563,6 @@ namespace
         unsigned short ID;
         float Price;
     };
-
-    void SortByPriceDescending(std::vector<TransferRecord>& records)
-    {
-        int const last = (int)records.size() - 1;
-        bool sorted = false;
-        while (!sorted)
-        {
-            sorted = true;
-            for (int index = 0; index < last; ++index)
-            {
-                TransferRecord& a = records[(size_t)index];
-                TransferRecord& b = records[(size_t)index + 1];
-                if (!(a.Price < b.Price))
-                    continue;
-
-                TransferRecord const swapped = a;
-                a = b;
-                b = swapped;
-                sorted = false;
-            }
-        }
-    }
 } // namespace
 
 // Moves desc to the ship of this window: onto a free hardpoint, else into the hold. Of a stack that
@@ -685,7 +663,8 @@ void CNNInventory::TransferEquipmentFromDealer()
         record.Price = price == 0.0f ? UNPRICED_TRANSFER_PRICE : price;
     }
 
-    SortByPriceDescending(records);
+    std::stable_sort(records.begin(), records.end(),
+                     [](TransferRecord const& a, TransferRecord const& b) { return a.Price > b.Price; });
 
     for (int index = 0; index < count; ++index)
     {

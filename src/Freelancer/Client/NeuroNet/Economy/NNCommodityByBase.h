@@ -5,14 +5,12 @@
 
 #pragma once
 
-// The window and the info card of the inventory share the rows and the two name tables. The key is
-// SpaceObjectID, as in the visit flags of the player.
+// The window and the info card of the inventory share the rows.
 
 #include "Common/RenderDisplayList.h"
 #include "Interface/EventHandler.h"
 #include "Interface/WinControl.h"
 
-#include <map>
 #include <stddef.h>
 #include <string>
 #include <vector>
@@ -24,11 +22,11 @@ struct CommodityByBaseRow
     unsigned SpaceObjectID;
     int Price;              // in credits
     bool BaseSells;
+    std::wstring BaseName;
+    std::wstring SystemName;
 };
 
 extern std::vector<CommodityByBaseRow> g_CommodityByBaseRows;
-extern std::map<unsigned, std::wstring> g_CommodityByBaseBaseNames;
-extern std::map<unsigned, std::wstring> g_CommodityByBaseSystemNames;
 
 // False for 0 and for the names in [Market] hidden_base_name_ids.
 bool IsCommodityByBaseListedName(int ids);

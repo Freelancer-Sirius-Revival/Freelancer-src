@@ -44,6 +44,7 @@
 #include "Space/PlayerSpawn.h"
 #include "Common/Solar.h"
 
+#include <algorithm>
 #include <list>
 #include <stdio.h>
 #include <stdlib.h>
@@ -222,7 +223,7 @@ namespace
     struct NNHelpNameSortRecord
     {
         ClientMarketGood const* Entry;
-        int NameIndex;
+        wchar_t Name[64];
     };
 
     void AppendShipsForSale(RenderDisplayList& card, ClientMarket& market)
@@ -566,49 +567,27 @@ namespace
 // Retail: 0x00475dd0
 void NNHelpSortGoodsByName(std::list<ClientMarketGood const*>* goods)
 {
-    int const count = (int)goods->size();
-    std::vector<NNHelpNameSortRecord> records((size_t)count);
-    constexpr int NAME_CHARS = 64;
-    std::vector<wchar_t> names((size_t)count * NAME_CHARS);
-
-    int index = 0;
-    for (std::list<ClientMarketGood const*>::iterator it = goods->begin(); it != goods->end();
-         ++it, ++index)
+    std::vector<NNHelpNameSortRecord> records;
+    records.reserve(goods->size());
+    for (ClientMarketGood const* const entry : *goods)
     {
-        ClientMarketGood const* const entry = *it;
-        records[index].Entry = entry;
-        records[index].NameIndex = index;
+        NNHelpNameSortRecord record;
+        record.Entry = entry;
+        record.Name[0] = L'\0';
         Archetype::CEquipmentArchetype const* const equip =
             Archetype::GetEquipment(Good2Arch(entry->Info.GoodID));
-        wchar_t* const name = &names[(size_t)index * NAME_CHARS];
-        if (equip == nullptr)
-            name[0] = L'\0';
-        else
-            GetIDsStringWWithRawFallback((unsigned)equip->IDsName, name, NAME_CHARS);
+        if (equip != nullptr)
+            GetIDsStringWWithRawFallback((unsigned)equip->IDsName, record.Name, (int)_countof(record.Name));
+        records.push_back(record);
     }
 
-    bool sorted = false;
-    while (!sorted)
-    {
-        sorted = true;
-        for (int pair = 0; pair < count - 1; ++pair)
-        {
-            NNHelpNameSortRecord& a = records[pair];
-            NNHelpNameSortRecord& b = records[pair + 1];
-            if (_wcsicmp(&names[(size_t)a.NameIndex * NAME_CHARS],
-                         &names[(size_t)b.NameIndex * NAME_CHARS]) <= 0)
-                continue;
-
-            NNHelpNameSortRecord const saved = a;
-            a = b;
-            b = saved;
-            sorted = false;
-        }
-    }
+    std::stable_sort(records.begin(), records.end(),
+                     [](NNHelpNameSortRecord const& a, NNHelpNameSortRecord const& b)
+                     { return _wcsicmp(a.Name, b.Name) < 0; });
 
     goods->clear();
-    for (int out = 0; out < count; ++out)
-        goods->push_back(records[out].Entry);
+    for (NNHelpNameSortRecord const& record : records)
+        goods->push_back(record.Entry);
 }
 
 // All lists use one market, because its prices vary at random.

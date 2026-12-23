@@ -39,6 +39,7 @@
 #include "Core/DeveloperSwitches.h"
 #include "Common/RenderDisplayList.h"
 
+#include <algorithm>
 #include <limits.h>
 #include <stdint.h>
 #include <string.h>
@@ -1024,11 +1025,7 @@ void CNNNavMap::BuildBaseList()
         return;
     m_BaseListBuilt = true;
     m_BaseEntries.clear();
-    m_BaseNames.clear();
-    m_SystemNames.clear();
 
-    int baseIndex = 0;
-    int systemIndex = -1;
     for (Universe::ISystem* system = Universe::GetFirstSystem(); system != nullptr;
          system = Universe::GetNextSystem())
     {
@@ -1039,8 +1036,7 @@ void CNNNavMap::BuildBaseList()
 
         GetIDsStringWWithRawFallback((unsigned)system->GetStridName(), g_NNTextScratchB,
                                      g_NNTextScratchCapacity);
-        m_SystemNames.push_back(std::wstring(g_NNTextScratchB));
-        ++systemIndex;
+        std::wstring const systemName = g_NNTextScratchB;
 
         Universe::SystemObject object;
         unsigned const count = (unsigned)system->GetObjectCount();
@@ -1058,14 +1054,11 @@ void CNNNavMap::BuildBaseList()
             NavMapBaseEntry entry;
             entry.SystemID = system->GetID();
             entry.Pos = object.Pos;
-            entry.BaseIndex = baseIndex;
-            entry.SystemIndex = systemIndex;
-            ++baseIndex;
-            m_BaseEntries.push_back(entry);
-
             GetIDsStringWWithRawFallback((unsigned)object.IDsName, g_NNTextScratchB,
                                          g_NNTextScratchCapacity);
-            m_BaseNames.push_back(std::wstring(g_NNTextScratchB));
+            entry.BaseName = g_NNTextScratchB;
+            entry.SystemName = systemName;
+            m_BaseEntries.push_back(entry);
         }
     }
     SortBaseList(true);
@@ -1075,42 +1068,17 @@ void CNNNavMap::BuildBaseList()
 void CNNNavMap::SortBaseList(bool byBase)
 {
     m_BaseListByBase = byBase;
-    int const last = (int)m_BaseEntries.size() - 1;
-    bool sorted = false;
-    do
-    {
-        sorted = true;
-        if (last <= 0)
-            return;
-        for (int index = 0; index < last; ++index)
-        {
-            NavMapBaseEntry& first = m_BaseEntries[index];
-            NavMapBaseEntry& second = m_BaseEntries[index + 1];
-            int order = 0;
-            if (byBase)
-            {
-                order = _wcsicmp(m_BaseNames[first.BaseIndex].c_str(),
-                                 m_BaseNames[second.BaseIndex].c_str());
-            }
-            else
-            {
-                order = _wcsicmp(m_SystemNames[first.SystemIndex].c_str(),
-                                 m_SystemNames[second.SystemIndex].c_str());
-                if (order == 0)
-                {
-                    order = _wcsicmp(m_BaseNames[first.BaseIndex].c_str(),
-                                     m_BaseNames[second.BaseIndex].c_str());
-                }
-            }
-            if (order <= 0)
-                continue;
-
-            NavMapBaseEntry const swap = first;
-            first = second;
-            second = swap;
-            sorted = false;
-        }
-    } while (!sorted);
+    std::stable_sort(m_BaseEntries.begin(), m_BaseEntries.end(),
+                     [byBase](NavMapBaseEntry const& a, NavMapBaseEntry const& b)
+                     {
+                         if (!byBase)
+                         {
+                             int const order = _wcsicmp(a.SystemName.c_str(), b.SystemName.c_str());
+                             if (order != 0)
+                                 return order < 0;
+                         }
+                         return _wcsicmp(a.BaseName.c_str(), b.BaseName.c_str()) < 0;
+                     });
 }
 
 // Retail: 0x004a2930
@@ -1131,8 +1099,8 @@ void CNNNavMap::RefreshBaseList()
         baseText->ShowAndActivate();
         systemText->ShowAndActivate();
         NavMapBaseEntry const* const entry = m_BaseEntries.data() + index;
-        baseText->SetText(m_BaseNames[entry->BaseIndex].c_str());
-        systemText->SetText(m_SystemNames[entry->SystemIndex].c_str());
+        baseText->SetText(entry->BaseName.c_str());
+        systemText->SetText(entry->SystemName.c_str());
     }
 
     // The scroll range is two larger than the number of hidden rows.
