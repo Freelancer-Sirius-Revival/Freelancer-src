@@ -15,7 +15,9 @@ bool IChatHook::Deliver(const DecompServerChatDeliverArgs& args)
 	uint clientTo = args.Partner;
 	uint size = args.DataSize;
 	void* rdl = const_cast<void*>(args.Data);
-	CallPluginsBefore(HookedCall::IChat__SendChat, client, clientTo, size, rdl);
+	// Decomp port: a plugin can drop the message.
+	if (CallPluginsBefore(HookedCall::IChat__SendChat, client, clientTo, size, rdl))
+		return true;
 
 	TRY_HOOK
 	{

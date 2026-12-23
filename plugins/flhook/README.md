@@ -11,8 +11,9 @@ server extensions belong in a framework that is better integrated into the open-
 says so at every start, in its console and in the log.
 
 It has FLHook's start, its settings and logs, its user commands with `/help`, its admin commands,
-timers, temporary bans and mail, its events of players, damage, death and docking, and the `afk`
-plugin. The other plugins are not ported yet (see "Not ported").
+timers, temporary bans and mail, its events of players, damage, death and docking, and the plugins
+`afk`, `mark`, `message`, `sound_manager` and `stats`. The other plugins are not ported yet (see "Not
+ported").
 
 ## What runs
 
@@ -59,6 +60,17 @@ plugin. The other plugins are not ported yet (see "Not ported").
   rank, ship value, groups, targets, beam, kill, and those for ships, bases and coordinates. Money,
   rank and value also work for a character who is offline.
 - `afk.dll`: `/afk` and `/back`; a player away gets back with the next chat line.
+- `mark.dll` (`config/mark.json`): `/mark` and `/unmark` put the target into the important contacts and
+  take it out, `/unmarkall` takes out all, `/groupmark` and `/groupunmark` do it for the group,
+  `/ignoregroupmarks` refuses the marks of others. Marks stay after a launch or jump, until the object
+  is gone. `/automark` only keeps its setting, as in the fork: no code there marks ships on its own.
+- `message.dll` (`config/message.json`): private messages `/pm`, `/pm$`, `/r` (last sender), `/t` (last
+  target), `/lastpm`, `/fm <tag>`; a message to a character that is offline becomes mail. `/me`, `/do`,
+  `/time`, `/set chattime`. Preset messages `/setmsg`, `/showmsgs`, `/0` to `/9` when `enableSetMessage` is
+  true. Banners, and `swearWords`: such a line is dropped, the third one gives a temporary ban.
+- `sound_manager.dll` (`config/sound_manager.json`): plays one of `sounds` to a player who logs in.
+- `stats.dll` (`config/stats.json`): writes the players (name, rank, group, ship, system) and the server
+  load to `EXPORTS/stats.json` when one selects a character, launches or leaves.
 - Only plugins compiled for this port load. FLHook refuses each DLL in `plugins/` that imports
   `FLHook.dll`, with an `ERR` line.
 - `maxGroupSize` of `FLHook.json` replaces `[Group] max_members` of `decomp_extended.ini` while
@@ -98,7 +110,7 @@ Then open `plugins/flhook/FLHook.sln` and build Release|x86, or:
 MSBuild plugins/flhook/FLHook.sln -p:Configuration=Release -p:Platform=x86
 ```
 
-Output: `bin/flhook_server.dll` and `bin/plugins/afk.dll`.
+Output: `bin/flhook_server.dll` and the plugins in `bin/plugins/`.
 
 The libraries (nlohmann-json, refl-cpp, magic-enum, spdlog with fmt, SQLiteCpp with SQLite) come from vcpkg in manifest
 mode (`vcpkg.json`). The first build runs `vcpkg_install.cmd`, which uses the vcpkg that Visual
@@ -129,7 +141,7 @@ The port compiles with C++20 and the decomp's compiler settings (`src/Directory.
 
 ## Not ported
 
-- FLHook's plugins other than `afk`.
+- FLHook's plugins other than those above.
 - The cheat detection that reads FLServer's memory.
 - The plugin hooks no plugin of HD Edition uses: `Startup` (its argument is FLServer's start-up
   structure), the other 44 calls of a client, the calls to a client, `CShip` creation and

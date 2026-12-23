@@ -41,6 +41,11 @@ namespace Plugins::Mark
 		float AutoMarkRadiusInM = 2000;
 	};
 
+	// Decomp port: the names of the settings in the character file.
+	const std::wstring SettingAutoMark = L"mark.automark";
+	const std::wstring SettingAutoMarkRadius = L"mark.automarkradius";
+	const std::wstring SettingIgnoreGroupMarks = L"mark.ignoregroupmarks";
+
 	// Functions
 	char MarkObject(ClientId client, uint iObject);
 	void UnMarkAllObjects(ClientId client);

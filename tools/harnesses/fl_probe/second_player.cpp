@@ -39,6 +39,8 @@
 //   popup          buttons
 //   trade          kind = requested | started | ended | accepted | not_accepted | money |
 //                  request_stopped, player, value
+//   mark           kind = set | cleared, player (of a ship), object: a mark on an object in space
+//   sound          sound: the id of a sound effect
 //   closed         kind = server | helper
 //   data_loaded    the game data have been read
 //   fatal          text: a fatal error of the game modules, which ends the program
@@ -68,6 +70,7 @@
 #include "Server/CreateInfo.h"
 #include "Server/GroupChat.h"
 #include "Server/IServer.h"
+#include "Server/Pub.h"
 
 #include <cmath>
 #include <cstdarg>
@@ -473,6 +476,16 @@ public:
 
     void SendCommonPopUpDialog(unsigned int, const FmtStr&, const FmtStr&, unsigned int buttons) override {
         Log("popup", "", "", "", Format(",\"buttons\":%u", buttons));
+    }
+
+    void SendServerMarkObj(const unsigned int&, unsigned int objectID, MarkObjMode markType) override {
+        const unsigned owner = OwnerOfShip(objectID);
+        Log("mark", markType == MARK_OBJ_UNMARK ? "cleared" : "set", owner != 0 ? PlayerName(owner) : "", "",
+            Format(",\"object\":%u", objectID));
+    }
+
+    void SendServerPlaySoundEffect(unsigned int, unsigned int soundID) override {
+        Log("sound", "", "", "", Format(",\"sound\":%u", soundID));
     }
 
     // The trade messages name the ship of the player.

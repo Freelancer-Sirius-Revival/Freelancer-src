@@ -21,7 +21,5 @@ namespace Plugins::Stats
 		ReturnCode returncode = ReturnCode::Default;
 
 		FileName jsonFileName;
-		//! A map containing a shipId and the user friendly name
-		std::map<ShipId, std::wstring> Ships;
 	};
 } // namespace Plugins::Stats
