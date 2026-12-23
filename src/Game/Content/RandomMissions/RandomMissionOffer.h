@@ -99,6 +99,8 @@ inline void RmRefRelease(CRmOffer* object)
     object->Release();
 }
 
+class CRmObjective;
+
 // Objectives by RmObjectiveKey. The map owns them.
 class CRmObjectiveMap
 {
@@ -108,7 +110,7 @@ public:
     CRmObjectiveMap& operator=(CRmObjectiveMap const&) = delete;
     virtual ~CRmObjectiveMap();
 
-    std::map<int, CRmParamText*> Objectives;
+    std::map<int, CRmObjective*> Objectives;
 };
 
 // The comm sequences of VignetteParams.ini as conversations: one conversation per sequence, one

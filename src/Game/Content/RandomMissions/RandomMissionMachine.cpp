@@ -1964,6 +1964,11 @@ std::vector<CRmObjective*>::iterator CRmRuntimeMachine::FindObjective(int key)
     return it;
 }
 
+bool CRmRuntimeMachine::HasObjective(int key)
+{
+    return FindObjective(key) != m_ActiveObjectives.end();
+}
+
 CRmVignetteMachine::CRmVignetteMachine(CRmVignetteOffer* offer)
     : CRmRuntimeMachine(offer)
     , m_VignetteOffer(offer)

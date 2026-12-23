@@ -2825,7 +2825,7 @@ void CRandomMissionGenerator::BuildObjectives(RmOfferQuery const* query, CRmOffe
     for (auto const& [textKey, text] : texts->Texts)
     {
         int key = textKey;
-        CRmParamText* objective = nullptr;
+        CRmObjective* objective = nullptr;
         if (key == RM_OBJ_GUIDE_TO_MAIN_BATTLE || key == RM_OBJ_GUIDE_TO_PRE_BATTLE ||
             key == RM_OBJ_GUIDE_TO_MAIN_FROM_PRE)
         {

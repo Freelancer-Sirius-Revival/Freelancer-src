@@ -317,6 +317,7 @@ protected:
     // The objective is not freed. False without an objective of this key.
     bool RemoveObjective(int key);
     std::vector<CRmObjective*>::iterator FindObjective(int key);
+    bool HasObjective(int key);
 
     // The place of the entry in m_Objectives, which has a path objective in front when there is
     // a path.
@@ -407,12 +408,20 @@ private:
     // Removes the kill objective once no target ship of this kind is left.
     void OnFlaggedShipsLost(unsigned int objectID);
     bool HasTargetObjectives();
+    bool HasLootObjective();
     void SendSystemConversations(unsigned int playerID, unsigned int systemID);
     // Adds or extends the kill objective for the targets of a spawned group.
     void MarkGroupTargets(CRmRecordList* members, CRmObjectiveMap* map);
     bool IsMissionPlayer(unsigned int playerID);
     // Removes the countdown when nothing else is active. False while another objective is.
     bool DropLoneCountdown();
+    // The fired message of the trigger with this cookie, else null. A trigger that fires only
+    // once is removed.
+    CRmTriggerFiredMessage const* TakeFiredTrigger(CSMEventData const* event, unsigned int cookie);
+    // Until the state changes, watches for a player who comes within radius of center.
+    void WatchApproach(unsigned int cookie, Vector const* center, float radius);
+    // Until the state changes, watches for the players leaving the combat area around center.
+    void WatchLeave(unsigned int cookie, Vector const* center);
     // The holder drops the loot.
     void SendDropLoot(CRmLootRecord* record);
 
@@ -423,7 +432,7 @@ private:
     void OnReenteredCombatArea(CRmTriggerFiredMessage const* fired, unsigned int leaveCookie);
     void OnReturnCountdownOver(CRmTriggerFiredMessage const* fired);
     void OnReturnCountdownTick();
-    void OnTargetBattleOver(CRmTriggerFiredMessage const* fired);
+    void OnTargetBattleOver();
     // The ships of the target battle fly to the main battle.
     void SendShipsToMainBattle();
     void OnSolarDestroyedOnApproach(unsigned int solarID);
