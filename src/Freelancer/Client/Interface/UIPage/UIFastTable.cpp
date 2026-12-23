@@ -1071,35 +1071,20 @@ bool CUIFastTable::MouseEvent(Win3DMouseEvent const* event)
             return true;
 
         unsigned const row = m_HoveredRow;
-        if (row >= m_RowEdges.size() || !m_Rows[row].Selectable || !m_Rows[row].Hoverable)
-            return true;
-
-        bool const changed = !(m_Selected && m_SelectedRow == row);
-        m_SelectedRow = row;
-        m_Selected = true;
-        unsigned const self = (unsigned)reinterpret_cast<uintptr_t>(this);
-        if (m_Parent != nullptr && changed)
-            m_Parent->ProcessMessage(WIN_MSG_SELECTION_CHANGED, self, row);
-        if (m_Parent != nullptr)
-            m_Parent->ProcessMessage(WIN_MSG_DOUBLE_CLICK, self, row);
+        if (SelectRow(row) && m_Parent != nullptr)
+        {
+            m_Parent->ProcessMessage(WIN_MSG_DOUBLE_CLICK,
+                                     (unsigned)reinterpret_cast<uintptr_t>(this), row);
+        }
         return true;
     }
 
     if (event->Action == WIN3D_MOUSE_PRESS)
     {
-        unsigned const self = (unsigned)reinterpret_cast<uintptr_t>(this);
         if (m_Hovered)
         {
-            unsigned const row = m_HoveredRow;
-            if (row < m_RowEdges.size() && m_Rows[row].Selectable && m_Rows[row].Hoverable)
-            {
-                bool const changed = !(m_Selected && m_SelectedRow == row);
-                m_SelectedRow = row;
-                m_Selected = true;
-                if (m_Parent != nullptr && changed)
-                    m_Parent->ProcessMessage(WIN_MSG_SELECTION_CHANGED, self, row);
+            if (SelectRow(m_HoveredRow))
                 return true;
-            }
         }
         else if (m_DragArmed)
         {
@@ -1108,7 +1093,7 @@ bool CUIFastTable::MouseEvent(Win3DMouseEvent const* event)
             return true;
         }
         if (m_Parent != nullptr)
-            m_Parent->ProcessMessage(WIN_MSG_PRESS, self,
+            m_Parent->ProcessMessage(WIN_MSG_PRESS, (unsigned)reinterpret_cast<uintptr_t>(this),
                                      (m_HoverRow << PRESS_ROW_SHIFT) | m_HoverColumn);
         return true;
     }
