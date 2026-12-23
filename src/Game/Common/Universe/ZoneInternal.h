@@ -10,6 +10,7 @@
 #include "Common/Csys.h"
 #include "Common/CmnMisc.h"
 #include "Common/Geometry.h"
+#include "Math/VectorX87.h"
 #include "X86Math/X86Math.h"
 
 #include "DALib/DALib.h"
@@ -110,30 +111,6 @@ public:
     double SignedDistance(Vector const& point) const;
 };
 
-inline Vector MakeVector(float x, float y, float z)
-{
-    Vector result;
-    result.x = x;
-    result.y = y;
-    result.z = z;
-    return result;
-}
-
-inline Vector Vec3Sub(Vector const& a, Vector const& b)
-{
-    return MakeVector(a.x - b.x, a.y - b.y, a.z - b.z);
-}
-
-inline Vector Vec3Add(Vector const& a, Vector const& b)
-{
-    return MakeVector(a.x + b.x, a.y + b.y, a.z + b.z);
-}
-
-inline Vector Vec3Scale(Vector const& v, float s)
-{
-    return MakeVector(s * v.x, s * v.y, s * v.z);
-}
-
 inline double VecLength(Vector const& v)
 {
     return sqrt(((double)v.x * v.x + (double)v.y * v.y) + (double)v.z * v.z);
@@ -142,13 +119,6 @@ inline double VecLength(Vector const& v)
 inline double VecLengthSq(Vector const& v)
 {
     return ((double)v.x * v.x + (double)v.y * v.y) + (double)v.z * v.z;
-}
-
-inline void VecScaleInPlace(Vector& v, float s)
-{
-    v.x = s * v.x;
-    v.y = s * v.y;
-    v.z = s * v.z;
 }
 
 // dim has half of the size.

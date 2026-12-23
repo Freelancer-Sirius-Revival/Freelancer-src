@@ -5,6 +5,7 @@
 // Retail: Common.dll, class CDeadReckonedVector.
 
 #include "Common/DeadReckonedVector.h"
+#include "Math/VectorX87.h"
 
 #include <cmath>
 
@@ -24,35 +25,6 @@ namespace
 // Helpers local to this file.
 namespace
 {
-    // Retail: 0x0628b030
-    inline Vector MakeVector(float x, float y, float z)
-    {
-        Vector result;
-        result.x = x;
-        result.y = y;
-        result.z = z;
-        return result;
-    }
-
-    // Rounds once per component.
-    inline Vector ScaleByDouble(Vector const& v, double s)
-    {
-        return MakeVector((float)(v.x * s), (float)(v.y * s),
-                          (float)(v.z * s));
-    }
-
-    // Retail: 0x06288800
-    inline Vector VecSub(Vector const& a, Vector const& b)
-    {
-        return MakeVector(a.x - b.x, a.y - b.y, a.z - b.z);
-    }
-
-    // Retail: 0x062887d0
-    inline Vector VecAdd(Vector const& a, Vector const& b)
-    {
-        return MakeVector(a.x + b.x, a.y + b.y, a.z + b.z);
-    }
-
     inline double LengthXZY(Vector const& v)
     {
         double const x = v.x;
@@ -68,7 +40,7 @@ CDeadReckonedVector::CDeadReckonedVector()
 {
     for (int index = 0; index < 3; ++index)
     {
-        m_Samples[index] = MakeVector(0.0f, 0.0f, 0.0f);
+        m_Samples[index] = {0.0f, 0.0f, 0.0f};
         m_Timestamps[index] = 0.0;
     }
     Reset();
@@ -83,15 +55,15 @@ CDeadReckonedVector::~CDeadReckonedVector()
 // Retail: 0x06290a20
 void CDeadReckonedVector::Reset()
 {
-    m_BasePosition = MakeVector(0.0f, 0.0f, 0.0f);
-    m_BlendBasePosition = MakeVector(0.0f, 0.0f, 0.0f);
-    m_ProjectedPosition = MakeVector(0.0f, 0.0f, 0.0f);
-    m_TrackedPosition = MakeVector(0.0f, 0.0f, 0.0f);
-    m_Velocity = MakeVector(0.0f, 0.0f, 0.0f);
-    m_BlendVelocity = MakeVector(0.0f, 0.0f, 0.0f);
-    m_ConvergedVelocity = MakeVector(0.0f, 0.0f, 0.0f);
-    m_Acceleration = MakeVector(0.0f, 0.0f, 0.0f);
-    m_BlendAcceleration = MakeVector(0.0f, 0.0f, 0.0f);
+    m_BasePosition = {0.0f, 0.0f, 0.0f};
+    m_BlendBasePosition = {0.0f, 0.0f, 0.0f};
+    m_ProjectedPosition = {0.0f, 0.0f, 0.0f};
+    m_TrackedPosition = {0.0f, 0.0f, 0.0f};
+    m_Velocity = {0.0f, 0.0f, 0.0f};
+    m_BlendVelocity = {0.0f, 0.0f, 0.0f};
+    m_ConvergedVelocity = {0.0f, 0.0f, 0.0f};
+    m_Acceleration = {0.0f, 0.0f, 0.0f};
+    m_BlendAcceleration = {0.0f, 0.0f, 0.0f};
     m_SampleCount = 0;
     m_ConvergeWindow = 0.0;
     m_ElapsedTime = 0.0;
@@ -148,8 +120,8 @@ void CDeadReckonedVector::AddSample(Vector const& pos, double timestamp)
     Vector const p1 = m_Samples[1];
     Vector const p2 = m_Samples[2];
 
-    Vector d1 = VecSub(p1, p0);
-    Vector d2 = VecSub(p1, p2);
+    Vector d1 = p1 - p0;
+    Vector d2 = p1 - p2;
     double const len1 = LengthXZY(d1);
     double const len2 = LengthXZY(d2);
 
@@ -189,14 +161,14 @@ void CDeadReckonedVector::AddSample(Vector const& pos, double timestamp)
             Vector const p1Term = ScaleByDouble(p1, coefP1);
             double const coefP0 = 1.0 / span + invDt01;
             Vector const p0Term = ScaleByDouble(p0, coefP0);
-            Vector const outer = VecSub(p2Term, p1Term);
-            m_Velocity = VecAdd(p0Term, outer);
+            Vector const outer = p2Term - p1Term;
+            m_Velocity = p0Term + outer;
 
             Vector const p2Acc = ScaleByDouble(p2, invSpanDt12 + invSpanDt12);
             Vector const p1Acc = ScaleByDouble(p1, 2.0 / (dt12 * dt01));
             Vector const p0Acc = ScaleByDouble(p0, 2.0 / (span * dt01));
-            Vector const outerAcc = VecSub(p2Acc, p1Acc);
-            m_Acceleration = VecAdd(p0Acc, outerAcc);
+            Vector const outerAcc = p2Acc - p1Acc;
+            m_Acceleration = p0Acc + outerAcc;
 
             quadraticFit = true;
         }
@@ -206,14 +178,14 @@ void CDeadReckonedVector::AddSample(Vector const& pos, double timestamp)
     {
         if (dt01 == 0.0)
         {
-            m_Velocity = MakeVector(0.0f, 0.0f, 0.0f);
+            m_Velocity = {0.0f, 0.0f, 0.0f};
         }
         else
         {
-            Vector const secant = VecSub(p0, p1);
+            Vector const secant = p0 - p1;
             m_Velocity = ScaleByDouble(secant, 1.0 / dt01);
         }
-        m_Acceleration = MakeVector(0.0f, 0.0f, 0.0f);
+        m_Acceleration = {0.0f, 0.0f, 0.0f};
         if (m_ConvergeWindow > m_MaxCorrectiveTime)
         {
             m_ConvergeWindow = m_MaxCorrectiveTime;
@@ -227,19 +199,18 @@ void CDeadReckonedVector::AddSample(Vector const& pos, double timestamp)
         double const window = m_ConvergeWindow;
 
         // The point on the first curve after window seconds.
-        Vector const halfAcc = MakeVector(m_Acceleration.x * 0.5f, m_Acceleration.y * 0.5f,
-                                          m_Acceleration.z * 0.5f);
+        Vector const halfAcc = m_Acceleration * 0.5f;
         Vector const halfAccW = ScaleByDouble(halfAcc, window);
         Vector const accTerm = ScaleByDouble(halfAccW, window);
         Vector const velTerm = ScaleByDouble(m_Velocity, window);
-        Vector const anchored = VecAdd(velTerm, m_BasePosition);
-        Vector const target = VecAdd(accTerm, anchored);
-        Vector const offset = VecSub(target, oldProjected);
+        Vector const anchored = velTerm + m_BasePosition;
+        Vector const target = accTerm + anchored;
+        Vector const offset = target - oldProjected;
 
         if (nearStraight)
         {
             m_BlendVelocity = ScaleByDouble(offset, 1.0 / window);
-            m_BlendAcceleration = MakeVector(0.0f, 0.0f, 0.0f);
+            m_BlendAcceleration = {0.0f, 0.0f, 0.0f};
         }
         else
         {
@@ -251,8 +222,8 @@ void CDeadReckonedVector::AddSample(Vector const& pos, double timestamp)
             Vector const p1K3 = ScaleByDouble(p1, k3);
             Vector const oldK1 = ScaleByDouble(oldProjected, k1);
             Vector const targetK2 = ScaleByDouble(target, k2);
-            Vector const mixed = VecSub(oldK1, p1K3);
-            m_BlendVelocity = VecAdd(targetK2, mixed);
+            Vector const mixed = oldK1 - p1K3;
+            m_BlendVelocity = targetK2 + mixed;
 
             // The rounding differs per component.
             double const l3 = 2.0 / (spanT * (spanT + window));
@@ -294,9 +265,8 @@ void CDeadReckonedVector::Doit(double dt)
     if (m_SampleCount == 0)
     {
         float const t = (float)elapsed;
-        Vector const drift = MakeVector(m_ConvergedVelocity.x * t, m_ConvergedVelocity.y * t,
-                                        m_ConvergedVelocity.z * t);
-        m_ProjectedPosition = VecAdd(m_Samples[0], drift);
+        Vector const drift = m_ConvergedVelocity * t;
+        m_ProjectedPosition = m_Samples[0] + drift;
         return;
     }
 
@@ -305,33 +275,28 @@ void CDeadReckonedVector::Doit(double dt)
     float const elapsed2f = (float)elapsed2;
 
     {
-        Vector const halfAcc = MakeVector(m_Acceleration.x * 0.5f, m_Acceleration.y * 0.5f,
-                                          m_Acceleration.z * 0.5f);
+        Vector const halfAcc = m_Acceleration * 0.5f;
         Vector const accTerm = ScaleByDouble(halfAcc, elapsed2);
         Vector const velTerm = ScaleByDouble(m_Velocity, elapsed);
-        Vector const anchored = VecAdd(m_BasePosition, velTerm);
-        m_TrackedPosition = VecAdd(accTerm, anchored);
+        Vector const anchored = m_BasePosition + velTerm;
+        m_TrackedPosition = accTerm + anchored;
     }
 
     if (!blending)
     {
         m_ProjectedPosition = m_TrackedPosition;
-        Vector const halfAcc = MakeVector(m_Acceleration.x * 0.5f, m_Acceleration.y * 0.5f,
-                                          m_Acceleration.z * 0.5f);
-        Vector const accTerm = MakeVector(halfAcc.x * elapsed2f, halfAcc.y * elapsed2f,
-                                          halfAcc.z * elapsed2f);
-        m_ConvergedVelocity = VecAdd(accTerm, m_Velocity);
+        Vector const halfAcc = m_Acceleration * 0.5f;
+        Vector const accTerm = halfAcc * elapsed2f;
+        m_ConvergedVelocity = accTerm + m_Velocity;
         return;
     }
 
-    Vector const halfAcc2 = MakeVector(m_BlendAcceleration.x * 0.5f, m_BlendAcceleration.y * 0.5f,
-                                       m_BlendAcceleration.z * 0.5f);
-    Vector const accTerm2 = MakeVector(halfAcc2.x * elapsed2f, halfAcc2.y * elapsed2f,
-                                       halfAcc2.z * elapsed2f);
+    Vector const halfAcc2 = m_BlendAcceleration * 0.5f;
+    Vector const accTerm2 = halfAcc2 * elapsed2f;
     Vector const velTerm2 = ScaleByDouble(m_BlendVelocity, m_ElapsedTime);
-    Vector const anchored2 = VecAdd(velTerm2, m_BlendBasePosition);
-    m_ProjectedPosition = VecAdd(accTerm2, anchored2);
-    m_ConvergedVelocity = VecAdd(accTerm2, m_BlendVelocity);
+    Vector const anchored2 = velTerm2 + m_BlendBasePosition;
+    m_ProjectedPosition = accTerm2 + anchored2;
+    m_ConvergedVelocity = accTerm2 + m_BlendVelocity;
 }
 
 // Retail: 0x062917b0
@@ -352,9 +317,7 @@ Vector CDeadReckonedVector::ProjectVelocity(double dt)
     float const px = (float)(ax * dt);
     float const py = (float)(ay * dt);
     double const pz = (dt * hz) * dt;
-    return MakeVector(px + m_Velocity.x,
-                      py + m_Velocity.y,
-                      (float)(pz + m_Velocity.z));
+    return {px + m_Velocity.x, py + m_Velocity.y, (float)(pz + m_Velocity.z)};
 }
 
 // Retail: 0x06291790

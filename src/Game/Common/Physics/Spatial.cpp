@@ -46,61 +46,6 @@ namespace
         return ((double)a.z * b.z + (double)a.y * b.y) + (double)a.x * b.x;
     }
 
-    // Retail: 0x06288800
-    Vector Subtract(Vector const& a, Vector const& b)
-    {
-        Vector out;
-        out.x = a.x - b.x;
-        out.y = a.y - b.y;
-        out.z = a.z - b.z;
-        return out;
-    }
-
-    // Retail: 0x062887d0
-    Vector AddVectors(Vector const& a, Vector const& b)
-    {
-        Vector out;
-        out.x = a.x + b.x;
-        out.y = a.y + b.y;
-        out.z = a.z + b.z;
-        return out;
-    }
-
-    // Retail: 0x06288830
-    Vector Scale(Vector const& v, float s)
-    {
-        Vector out;
-        out.x = s * v.x;
-        out.y = s * v.y;
-        out.z = s * v.z;
-        return out;
-    }
-
-    // Retail: 0x062887a0
-    void Accumulate(Vector& sum, Vector const& v)
-    {
-        sum.x = v.x + sum.x;
-        sum.y = v.y + sum.y;
-        sum.z = v.z + sum.z;
-    }
-
-    // Retail: 0x062e25c0
-    void ScaleInPlace(Vector& v, float s)
-    {
-        v.x = s * v.x;
-        v.y = s * v.y;
-        v.z = s * v.z;
-    }
-
-    // Retail: 0x062dc410
-    void DivideByLength(Vector& v, float len)
-    {
-        double const inv = 1.0 / (double)len;
-        v.x = (float)(inv * v.x);
-        v.y = (float)(inv * v.y);
-        v.z = (float)(inv * v.z);
-    }
-
     // Retail: 0x06330960
     Vector DivideByScalar(Vector const& in, float s)
     {
@@ -284,14 +229,14 @@ namespace
         Vector centroid = {0.0f, 0.0f, 0.0f};
         for (int index = 0; index < count; ++index)
         {
-            Accumulate(centroid, entries[index].Position);
+            centroid += entries[index].Position;
         }
-        ScaleInPlace(centroid, (float)(1.0 / (double)count));
+        centroid *= (float)(1.0 / (double)count);
 
         Vector direction;
         if (count == 2)
         {
-            Vector delta = Subtract(entries[0].Position, centroid);
+            Vector delta = entries[0].Position - centroid;
             NormalizeX87(delta);
             direction = delta;
         }
@@ -300,22 +245,22 @@ namespace
             Vector sum = {0.0f, 0.0f, 0.0f};
             for (int index = 0; index < count; ++index)
             {
-                Vector const delta = Subtract(entries[index].Position, centroid);
+                Vector const delta = entries[index].Position - centroid;
                 double const len = LengthX87(delta);
                 if (len > MIN_CENTROID_OFFSET)
                 {
-                    Accumulate(sum, Scale(delta, (float)(1.0 / len)));
+                    sum += delta * (float)(1.0 / len);
                 }
             }
             double const sumLen = LengthX87(sum);
             if (sumLen > MIN_MEAN_DIRECTION_LENGTH)
             {
-                ScaleInPlace(sum, (float)(1.0 / sumLen));
+                sum *= (float)(1.0 / sumLen);
                 direction = sum;
             }
             else
             {
-                Vector delta = Subtract(entries[0].Position, centroid);
+                Vector delta = entries[0].Position - centroid;
                 NormalizeX87(delta);
                 direction = delta;
             }
@@ -342,7 +287,7 @@ namespace
             SpatialEntry const& a = entries[first - 1];
             for (int second = first; second < count; ++second)
             {
-                Vector const delta = Subtract(entries[second].Position, a.Position);
+                Vector const delta = entries[second].Position - a.Position;
                 double const distSq = ((double)delta.y * delta.y + (double)delta.z * delta.z) +
                                       (double)delta.x * delta.x;
                 if (!(distSq > MIN_EDGE_LENGTH_SQ))
@@ -350,7 +295,7 @@ namespace
                     continue;
                 }
                 float const push = (float)((double)a.Radius + (double)SPLIT_PLANE_MARGIN);
-                Vector const point = AddVectors(a.Position, Scale(Normal, push));
+                Vector const point = a.Position + (Normal * push);
                 Build(point, delta);
 
                 SpatialSplit candidate;
@@ -674,7 +619,7 @@ namespace
         {
             return true;
         }
-        DivideByLength(delta, dist);
+        delta /= dist;
         double const proj = DotZyx(ray->Direction, delta);
         if (proj < 0.0)
         {
@@ -925,7 +870,7 @@ SpatialPlane CBspPartition::SplitEntries(std::vector<SpatialEntry> const& entrie
     Vector sum = {0.0f, 0.0f, 0.0f};
     for (int index = 0; index < count; ++index)
     {
-        Accumulate(sum, entries[index].Position);
+        sum += entries[index].Position;
     }
     Vector const centroid = DivideByScalar(sum, (float)count);
 
@@ -935,7 +880,7 @@ SpatialPlane CBspPartition::SplitEntries(std::vector<SpatialEntry> const& entrie
     memset(&best, 0, sizeof(best));
     for (int index = 0; index < count; ++index)
     {
-        Vector const delta = Subtract(entries[index].Position, centroid);
+        Vector const delta = entries[index].Position - centroid;
         double const distSq = ((double)delta.y * delta.y + (double)delta.z * delta.z) +
                               (double)delta.x * delta.x;
         if (distSq < MIN_SPLIT_OFFSET_SQ)
@@ -1053,7 +998,7 @@ void CBspPartition::Build(SpatialNode* node, std::vector<SpatialEntry> const& en
     Vector sum = {0.0f, 0.0f, 0.0f};
     for (int index = 0; index < count; ++index)
     {
-        Accumulate(sum, entries[index].Position);
+        sum += entries[index].Position;
     }
     Vector const centroid = DivideByScalar(sum, (float)count);
 
@@ -1063,7 +1008,7 @@ void CBspPartition::Build(SpatialNode* node, std::vector<SpatialEntry> const& en
     memset(&best, 0, sizeof(best));
     for (int index = 0; index < count; ++index)
     {
-        Vector const delta = Subtract(entries[index].Position, centroid);
+        Vector const delta = entries[index].Position - centroid;
         if (LengthSquaredX87(delta) < MIN_SPLIT_OFFSET_SQ)
         {
             continue;
@@ -1173,7 +1118,7 @@ int CBspPartition::QuerySphere(Geometry::Sphere const* sphere, SpatialQueryResul
                 {
                     break;
                 }
-                Vector const delta = Subtract(slot.Position, sphere->center);
+                Vector const delta = slot.Position - sphere->center;
                 double const reach = (double)slot.Radius + sphere->radius;
                 double const distSq = ((double)delta.x * delta.x + (double)delta.y * delta.y) +
                                       (double)delta.z * delta.z;
@@ -1269,7 +1214,7 @@ int CBspPartition::QueryRay(SpatialRay const* ray, SpatialQueryResult* result)
             {
                 break;
             }
-            Vector const delta = Subtract(slot.Position, ray->Origin);
+            Vector const delta = slot.Position - ray->Origin;
             if (RayHitsEntry(ray, slot, delta, LengthX87(delta)))
             {
                 result->Append(slot.Object);
@@ -1300,7 +1245,7 @@ int CBspPartition::QueryRay(SpatialRay const* ray, SpatialQueryResult* result)
         SpatialRay nearRay;
         nearRay.Origin = ray->Origin;
         nearRay.Direction = ray->Direction;
-        Vector const toHit = Subtract(hit, ray->Origin);
+        Vector const toHit = hit - ray->Origin;
         nearRay.Length = (float)(std::sqrt(((double)toHit.z * toHit.z +
                                                     (double)toHit.x * toHit.x) +
                                                    (double)toHit.y * toHit.y));
@@ -1333,7 +1278,7 @@ void CBspPartition::QueryRayNode(SpatialNode* node, SpatialRay const* ray, Spati
                 {
                     return;
                 }
-                Vector const delta = Subtract(slot.Position, ray->Origin);
+                Vector const delta = slot.Position - ray->Origin;
                 double const dist = std::sqrt(((double)delta.y * delta.y + (double)delta.z * delta.z) +
                                               (double)delta.x * delta.x);
                 if (RayHitsEntry(ray, slot, delta, dist))
@@ -1380,7 +1325,7 @@ void CBspPartition::QueryRayNode(SpatialNode* node, SpatialRay const* ray, Spati
             continue;
         }
 
-        Vector const hit = AddVectors(ray->Origin, Scale(ray->Direction, t));
+        Vector const hit = ray->Origin + (ray->Direction * t);
         int const other = side ^ BSP_OPPOSITE_SIDE_MASK;
         SpatialNode* const nearChild = node->Children[side].get();
         if (nearChild != nullptr)

@@ -420,18 +420,6 @@ float __cdecl PhySys::GetRadiusR(CObject const* object, bool includeChildren, Ve
 // Helpers local to this file.
 namespace
 {
-    // Retail: 0x06284f70
-    Matrix PhySys_Transpose(Matrix const& m)
-    {
-        Matrix out;
-        for (int row = 0; row < 3; ++row)
-        {
-            for (int column = 0; column < 3; ++column)
-                out.e[row][column] = m.e[column][row];
-        }
-        return out;
-    }
-
     // Takes the phantoms and the jointed parts along.
     // Retail: 0x06284fc0
     void PhySys_BeamObject(CObject* object, Transform const* newXform, bool optimize)
@@ -451,7 +439,7 @@ namespace
 
         if (!object->Phantoms.empty())
         {
-            Matrix const invRotation = PhySys_Transpose(object->GetOrientation());
+            Matrix const invRotation = Transpose(object->GetOrientation());
             for (void* phantom : object->Phantoms)
             {
                 Vector phantomPosition;
@@ -529,7 +517,7 @@ void __cdecl PhySys::BeamR(CObject* object, Vector const& pos, Matrix const& ori
 
     Vector const rotated = InverseRotateVector(object->GetOrientation(), object->GetPosition());
     Transform invXform;
-    invXform.rotation = PhySys_Transpose(object->GetOrientation());
+    invXform.rotation = Transpose(object->GetOrientation());
     invXform.translation.x = -rotated.x;
     invXform.translation.y = -rotated.y;
     invXform.translation.z = -rotated.z;
