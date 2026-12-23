@@ -92,24 +92,9 @@ FmtStr::Val::Val(const Val& other)
 FmtStr::Val::~Val()
 {
     if (TypeTag == FmtStr::TAG_FMT_STR)
-    {
-        if (Subtree != nullptr)
-        {
-            Val* child = Subtree->m_Head;
-            while (child != nullptr)
-            {
-                Val* nextChild = child->Next;
-                delete child;
-                child = nextChild;
-            }
-            Subtree->m_Head = nullptr;
-            delete Subtree;
-        }
-    }
+        delete Subtree;
     else if (TypeTag == FmtStr::TAG_NAV_MARKER)
-    {
         delete Marker;
-    }
 }
 
 // Next is copied too. Nested strings and markers are copied.
@@ -121,19 +106,10 @@ FmtStr::Val const& FmtStr::Val::operator=(const Val& other)
     TypeTag = other.TypeTag;
     Flags = other.Flags;
 
-    if (TypeTag == FmtStr::TAG_FMT_STR)
-    {
-        FmtStr* const newSub = new (std::nothrow) FmtStr();
-        if (newSub != nullptr)
-            *newSub = *other.Subtree;
-        Subtree = newSub;
-    }
-    else if (TypeTag == FmtStr::TAG_NAV_MARKER)
-    {
-        NavMarker* const newBlock = new (std::nothrow) NavMarker;
-        *newBlock = *other.Marker;
-        Marker = newBlock;
-    }
+    if (TypeTag == FmtStr::TAG_FMT_STR && other.Subtree != nullptr)
+        Subtree = new FmtStr(*other.Subtree);
+    else if (TypeTag == FmtStr::TAG_NAV_MARKER && other.Marker != nullptr)
+        Marker = new NavMarker(*other.Marker);
     return *this;
 }
 
@@ -172,24 +148,7 @@ bool FmtStr::Val::operator==(const Val& other) const
     if (TypeTag != FmtStr::TAG_FMT_STR)
         return Value == other.Value;
 
-    FmtStr const* thisSub = Subtree;
-    FmtStr const* otherSub = other.Subtree;
-    if (thisSub->m_MadLibID != otherSub->m_MadLibID)
-    {
-        return false;
-    }
-    Val* a = thisSub->m_Head;
-    Val* b = otherSub->m_Head;
-    while (a != nullptr && b != nullptr)
-    {
-        if (!(*a == *b))
-        {
-            return false;
-        }
-        a = a->Next;
-        b = b->Next;
-    }
-    return a == nullptr && b == nullptr;
+    return *Subtree == *other.Subtree;
 }
 
 // Retail: 0x062fd560
@@ -214,22 +173,13 @@ int FmtStr::Val::InitFromVoid(const void* src)
 
     if (tag == FmtStr::TAG_FMT_STR)
     {
-        FmtStr* sub = new (std::nothrow) FmtStr();
-        Subtree = sub;
-        if (sub == nullptr)
-        {
-            FmtStr scratch;
-            return scratch.Unflatten((void*)&rec->Subtree, 0) + FMT_VAL_HEADER_BYTES;
-        }
-        int const consumed = sub->Unflatten((void*)&rec->Subtree, 0);
-        return consumed + FMT_VAL_HEADER_BYTES;
+        Subtree = new FmtStr();
+        return Subtree->Unflatten((void*)&rec->Subtree, 0) + FMT_VAL_HEADER_BYTES;
     }
     if (tag == FmtStr::TAG_NAV_MARKER)
     {
-        NavMarker* block = new (std::nothrow) NavMarker;
-        if (block != nullptr)
-            std::memcpy(block, &rec->Marker, sizeof(NavMarker));
-        Marker = block;
+        Marker = new NavMarker;
+        std::memcpy(Marker, &rec->Marker, sizeof(NavMarker));
         return sizeof(FmtValFlat);
     }
     Value = rec->Value;
@@ -239,32 +189,13 @@ int FmtStr::Val::InitFromVoid(const void* src)
 // Retail: 0x0630d460
 unsigned int FmtStr::Val::Flatten(void* dest, unsigned int maxSize) const
 {
-    unsigned char* p = static_cast<unsigned char*>(dest);
     FmtValFlat* const rec = static_cast<FmtValFlat*>(dest);
     rec->TypeTag = TypeTag;
     rec->Flags = Flags;
 
     if (TypeTag == FmtStr::TAG_FMT_STR)
-    {
-        FmtStr const* sub = Subtree;
-        rec->Subtree.MadLibID = sub->m_MadLibID;
-        unsigned int nodeCount = 0;
-        for (Val* v = sub->m_Head; v != nullptr; v = v->Next)
-        {
-            nodeCount++;
-        }
-        unsigned short childCount = (unsigned short)nodeCount;
-        rec->Subtree.NodeCount = childCount;
-        unsigned char* cur = p + FMT_VAL_HEADER_BYTES + sizeof(FmtStrFlat);
-        unsigned int remaining = maxSize - sizeof(FmtStrFlat);
-        for (Val* v = sub->m_Head; v != nullptr; v = v->Next)
-        {
-            unsigned int written = v->Flatten(cur, remaining);
-            cur += written;
-            remaining -= written;
-        }
-        return (unsigned int)(cur - p);
-    }
+        return Subtree->Flatten(&rec->Subtree, maxSize) + FMT_VAL_HEADER_BYTES;
+
     if (TypeTag == FmtStr::TAG_NAV_MARKER)
     {
         std::memcpy(&rec->Marker, Marker, sizeof(NavMarker));
@@ -303,15 +234,9 @@ void FmtStr::LinkTail(Val* node)
 
 void FmtStr::AppendValueNode(unsigned short tag, unsigned int value, ValueKind kind)
 {
-    unsigned char& counter = m_ValueIndex[kind];
-    FmtStr::Val* const node = static_cast<FmtStr::Val*>(malloc(sizeof(FmtStr::Val)));
-    if (node == nullptr)
-        return;
-    node->Flags = counter;
-    ++counter;
+    Val* const node = new Val(tag, nullptr, m_ValueIndex[kind]);
     node->Value = value;
-    node->Next = nullptr;
-    node->TypeTag = tag;
+    ++m_ValueIndex[kind];
     LinkTail(node);
 }
 
@@ -319,34 +244,11 @@ void FmtStr::AppendValueNode(unsigned short tag, unsigned int value, ValueKind k
 void FmtStr::CopyChain(Val const* src)
 {
     Destroy();
-    FmtStr::Val** link = &m_Head;
-    for (FmtStr::Val const* cur = src; cur != nullptr; cur = cur->Next)
+    Val** link = &m_Head;
+    for (Val const* source = src; source != nullptr; source = source->Next)
     {
-        FmtStr::Val* const node = static_cast<FmtStr::Val*>(malloc(sizeof(FmtStr::Val)));
-        *link = node;
-        if (node == nullptr)
-            return;
-        node->Next = cur->Next;
-        node->Value = cur->Value;
-        node->TypeTag = cur->TypeTag;
-        node->Flags = cur->Flags;
-        if (node->TypeTag == FmtStr::TAG_FMT_STR)
-        {
-            FmtStr* const sub = new (std::nothrow) FmtStr();
-            if (sub != nullptr && cur->Subtree != nullptr)
-                *sub = *cur->Subtree;
-            node->Subtree = sub;
-        }
-        else if (node->TypeTag == FmtStr::TAG_NAV_MARKER)
-        {
-            FmtStr::NavMarker* block = nullptr;
-            if (cur->Marker != nullptr)
-                block = new (std::nothrow) FmtStr::NavMarker;
-            if (block != nullptr)
-                *block = *cur->Marker;
-            node->Marker = block;
-        }
-        link = &node->Next;
+        *link = new Val(*source);
+        link = &(*link)->Next;
     }
 }
 
@@ -409,24 +311,12 @@ bool FmtStr::operator==(const FmtStr& other) const
 // Retail: 0x0630e270
 void FmtStr::Destroy()
 {
-    Val* current = m_Head;
-    while (current != nullptr)
+    while (m_Head != nullptr)
     {
-        Val* next = current->Next;
-        if (current->TypeTag == FmtStr::TAG_FMT_STR && current->Subtree != nullptr)
-        {
-            FmtStr* subTree = current->Subtree;
-            subTree->Destroy();
-            delete subTree;
-        }
-        else if (current->TypeTag == FmtStr::TAG_NAV_MARKER)
-        {
-            delete current->Marker;
-        }
-        free(current);
-        current = next;
+        Val* const next = m_Head->Next;
+        delete m_Head;
+        m_Head = next;
     }
-    m_Head = nullptr;
 }
 
 // Retail: 0x06309b30
@@ -447,35 +337,15 @@ void FmtStr::Append(Val* node)
 // Retail: 0x0630dc50
 void FmtStr::AppendFmtStr(const FmtStr& other)
 {
-    Val* const node = static_cast<Val*>(malloc(sizeof(Val)));
-    if (node == nullptr)
-        return;
-    FmtStr* const sub = new (std::nothrow) FmtStr();
-    if (sub != nullptr)
-        *sub = other;
-    node->Flags = m_ValueIndex[KIND_FMT_STR];
+    LinkTail(new Val(TAG_FMT_STR, new FmtStr(other), m_ValueIndex[KIND_FMT_STR]));
     ++m_ValueIndex[KIND_FMT_STR];
-    node->Subtree = sub;
-    node->Next = nullptr;
-    node->TypeTag = FmtStr::TAG_FMT_STR;
-    LinkTail(node);
 }
 
 // Retail: 0x0630d8e0
 void FmtStr::AppendNavMarker(const NavMarker& marker)
 {
-    Val* const node = static_cast<Val*>(malloc(sizeof(Val)));
-    if (node == nullptr)
-        return;
-    NavMarker* const block = new (std::nothrow) NavMarker;
-    if (block != nullptr)
-        *block = marker;
-    node->Flags = m_ValueIndex[KIND_NAV_MARKER];
+    LinkTail(new Val(TAG_NAV_MARKER, new NavMarker(marker), m_ValueIndex[KIND_NAV_MARKER]));
     ++m_ValueIndex[KIND_NAV_MARKER];
-    node->Next = nullptr;
-    node->Marker = block;
-    node->TypeTag = FmtStr::TAG_NAV_MARKER;
-    LinkTail(node);
 }
 
 // Reads one value in packed form. It keeps its running number, and the counter of its kind does not
@@ -483,12 +353,8 @@ void FmtStr::AppendNavMarker(const NavMarker& marker)
 // Retail: 0x0630d870
 int FmtStr::AppendVoid(void* data)
 {
-    Val* const node = static_cast<Val*>(malloc(sizeof(Val)));
-    if (node == nullptr)
-        return (int)(std::uintptr_t)data;
-    node->Next = nullptr;
-    int const consumed = node->InitFromVoid(data);
-    LinkTail(node);
+    int consumed = 0;
+    LinkTail(new Val(data, consumed));
     return consumed;
 }
 
@@ -575,26 +441,7 @@ int FmtStr::Flatten(void* dest, unsigned int maxSize) const
     unsigned int remaining = maxSize - sizeof(FmtStrFlat);
     for (Val const* v = m_Head; v != nullptr; v = v->Next)
     {
-        FmtValFlat* const rec = reinterpret_cast<FmtValFlat*>(cursor);
-        rec->TypeTag = v->TypeTag;
-        rec->Flags = v->Flags;
-
-        unsigned int written;
-        if (v->TypeTag == FmtStr::TAG_FMT_STR)
-        {
-            written = v->Subtree->Flatten(&rec->Subtree, remaining) + FMT_VAL_HEADER_BYTES;
-
-        }
-        else if (v->TypeTag == FmtStr::TAG_NAV_MARKER)
-        {
-            std::memcpy(&rec->Marker, v->Marker, sizeof(NavMarker));
-            written = sizeof(FmtValFlat);
-        }
-        else
-        {
-            rec->Value = v->Value;
-            written = FMT_VAL_SIMPLE_BYTES;
-        }
+        unsigned int const written = v->Flatten(cursor, remaining);
         cursor += written;
         remaining -= written;
     }
@@ -622,13 +469,10 @@ int FmtStr::Unflatten(void* src, unsigned int size)
     Val** link = &m_Head;
     for (unsigned int index = 0; index < nodeCount; ++index)
     {
-        Val* const node = static_cast<Val*>(malloc(sizeof(Val)));
-        if (node == nullptr)
-            break;
-        node->Next = nullptr;
-        cursor += node->InitFromVoid(cursor);
-        *link = node;
-        link = &node->Next;
+        int consumed = 0;
+        *link = new Val(cursor, consumed);
+        cursor += consumed;
+        link = &(*link)->Next;
     }
     return (int)(cursor - base);
 }
