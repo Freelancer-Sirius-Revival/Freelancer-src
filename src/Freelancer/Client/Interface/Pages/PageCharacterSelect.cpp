@@ -337,8 +337,6 @@ bool CPageCharacterSelect::Create(CWin3D* newParent, void* /*Payload*/)
     m_CharacterTable->SetBorders(false, false, false, true);
     m_CharacterTable->SetRowHighlights(false);
 
-    m_CharacterScroll->SetArrowColors(chromeColor, chromeColor);
-    m_CharacterScroll->SetBarColors(chromeColor, chromeColor);
     m_CharacterScroll->SetRange(
         0.0f,
         (float)(unsigned)(m_CharacterTable->GetRowEdges().size() - 1));

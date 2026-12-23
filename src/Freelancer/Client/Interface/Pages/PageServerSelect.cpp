@@ -487,8 +487,6 @@ bool CPageServerSelect::Create(CWin3D* newParent, void* /*Payload*/)
     m_ServerTable->SetRowHighlights(false);
     m_ServerTable->SetCellMargins(2, 2);
 
-    m_ServerScroll->SetArrowColors(chromeColor, chromeColor);
-    m_ServerScroll->SetBarColors(chromeColor, chromeColor);
     m_ServerScroll->SetRange(
         0.0f, (float)(unsigned)(m_ServerTable->GetRowEdges().size() - 1));
     m_ServerScroll->SetPage(

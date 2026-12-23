@@ -247,9 +247,6 @@ bool CPageCharacterSelectSingle::Create(CWin3D* newParent, void* /*Payload*/)
 
     RegisterEvent(USER_CANCEL);
 
-    ColorRGBA8 const chromeColor = g_HUDChromeColorRGBA;
-    m_CharScroll->SetArrowColors(chromeColor, chromeColor);
-    m_CharScroll->SetBarColors(chromeColor, chromeColor);
     m_CharScroll->SetPage((float)VISIBLE_SAVE_ROWS);
     m_CharScroll->SetStep(1.0f);
 
