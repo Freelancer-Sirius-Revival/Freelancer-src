@@ -70,20 +70,18 @@ namespace
 // Retail: 0x004fd9d0
 CCliEquipLight::CCliEquipLight(bool lightSource) : CEffectBase(EFT_FLASHLIGHT)
 {
-    CCliEquipLight* const self = this;
-    self->m_LightSource = lightSource;
-    self->m_EngineLight = nullptr;
+    m_LightSource = lightSource;
+    m_EngineLight = nullptr;
 }
 
 // Retail: 0x004fd920
 CCliEquipLight::~CCliEquipLight()
 {
-    CCliEquipLight* const self = this;
-    if (self->m_EngineLight != nullptr)
+    if (m_EngineLight != nullptr)
     {
-        self->m_EngineLight->Disable();
-        self->m_EngineLight->Release();
-        self->m_EngineLight = nullptr;
+        m_EngineLight->Disable();
+        m_EngineLight->Release();
+        m_EngineLight = nullptr;
     }
 }
 
@@ -202,12 +200,11 @@ bool CCliEquipLight::DrawFlare(CSpaceCamera* cam)
 // Retail: 0x004fe040
 float CCliEquipLight::GetWorldPos(Vector* out)
 {
-    CCliEquipLight* const self = this;
     Transform world;
-    self->GetWorldTransform(&world);
+    GetWorldTransform(&world);
     *out = world.translation;
     Archetype::CCliEQLightArchetype const* const view =
-        static_cast<Archetype::CCliEQLightArchetype const*>(self->m_Companion);
+        static_cast<Archetype::CCliEQLightArchetype const*>(m_Companion);
     if (view->BulbSize < view->GlowSize)
         return view->GlowSize;
     return view->BulbSize;
@@ -216,53 +213,49 @@ float CCliEquipLight::GetWorldPos(Vector* out)
 // Retail: 0x004fd990
 bool CCliEquipLight::IsAlive()
 {
-    CCliEquipLight* const self = this;
-    return (self->EffectFlags & EFFECT_FLAG_LIVE) != 0;
+    return (EffectFlags & EFFECT_FLAG_LIVE) != 0;
 }
 
 // The owner must set EFFECT_FLAG_LIVE again before the next frame.
 // Retail: 0x004fdcf0
 bool CCliEquipLight::UpdateVisibility(float /*Dt*/, CSpaceCamera* /*Cam*/)
 {
-    CCliEquipLight* const self = this;
-    unsigned char const flags = self->EffectFlags;
-    self->EffectFlags = (unsigned char)(flags & ~EFFECT_FLAG_LIVE);
+    unsigned char const flags = EffectFlags;
+    EffectFlags = (unsigned char)(flags & ~EFFECT_FLAG_LIVE);
     return (flags & EFFECT_FLAG_LIVE) != 0;
 }
 
 // Retail: 0x004fdd00
 bool CCliEquipLight::TickDraw(float dt, CSpaceCamera* cam)
 {
-    CCliEquipLight* const self = this;
-    if (self->m_BlinkRate == 0.0f)
+    if (m_BlinkRate == 0.0f)
         return true;
 
-    self->m_BlinkPhase += dt * self->m_BlinkRate;
-    self->m_BlinkPhase -= floorf(self->m_BlinkPhase);
+    m_BlinkPhase += dt * m_BlinkRate;
+    m_BlinkPhase -= floorf(m_BlinkPhase);
 
     // Dark for the rest of the period.
-    if (self->m_BlinkPhase > self->m_BlinkDuty)
+    if (m_BlinkPhase > m_BlinkDuty)
     {
-        self->m_BlinkBrightness = 0.0f;
+        m_BlinkBrightness = 0.0f;
         return true;
     }
 
     // Rises to 1 and falls back to 0.
-    float const wave = BLINK_PEAK / self->m_BlinkDuty * self->m_BlinkPhase;
-    self->m_BlinkBrightness = wave > 1.0f ? BLINK_PEAK - wave : wave;
+    float const wave = BLINK_PEAK / m_BlinkDuty * m_BlinkPhase;
+    m_BlinkBrightness = wave > 1.0f ? BLINK_PEAK - wave : wave;
     return true;
 }
 
 // Retail: 0x004fdfe0
 bool CCliEquipLight::BuildGeometry(CSpaceCamera* cam)
 {
-    CCliEquipLight* const self = this;
     if (GetGameOption(GAME_OPT_FLASHLIGHTS) == 0)
         return false;
-    if (self->m_BlinkBrightness < 0.0f)
+    if (m_BlinkBrightness < 0.0f)
         return false;
     if (GetGameOption(GAME_OPT_FLASHLIGHTS) == 1)
-        return self->DrawFlare(cam);
+        return DrawFlare(cam);
     return true;
 }
 
