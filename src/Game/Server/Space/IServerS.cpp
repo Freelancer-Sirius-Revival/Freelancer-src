@@ -1160,17 +1160,7 @@ void Server_LandPlayer(unsigned int baseID, unsigned int sessionID)
 void IServerImpl::InitiateTrade(unsigned int sessionID, unsigned int targetID)
 {
     PlayerSlot* const target = PlayerDB_GetPlayer(targetID);
-    if (!target)
-    {
-        TerminateTrade(sessionID, TRADE_END_INVALID_REQUEST);
-        return;
-    }
-    if (target->TradeRequestPartner != sessionID)
-    {
-        TerminateTrade(sessionID, TRADE_END_INVALID_REQUEST);
-        return;
-    }
-    if (sessionID == targetID)
+    if (!target || target->TradeRequestPartner != sessionID || sessionID == targetID)
     {
         TerminateTrade(sessionID, TRADE_END_INVALID_REQUEST);
         return;
@@ -1230,6 +1220,58 @@ void IServerImpl::TerminateTrade(unsigned int sessionID, TradeEndReason reason)
     g_ClientInterface->SendCommonPlayerTradeTerminateTrade(sessionID, reason);
 }
 
+// Helpers local to this file.
+namespace
+{
+    // null for an object that is no ship.
+    CShip* TradeShipOf(CSrvGameObject* obj)
+    {
+        return obj != nullptr ? ObjectCast<CShip>(static_cast<CBase*>(obj)->Cobject(), CObject::CLASS_SHIP) : nullptr;
+    }
+
+    bool CanPay(PlayerSlot const& player, CPlayerTradeOffer& offer)
+    {
+        return offer.GetMoneyOffered() <= (unsigned long)player.GetCash();
+    }
+
+    // Whether the player still has everything in the offer.
+    bool HasOfferedItems(PlayerSlot& player, std::list<EquipDesc> const& items)
+    {
+        EquipDescList cargo(player.GetEquipment());
+        for (EquipDesc const& item : items)
+        {
+            EquipDesc const* const hit = cargo.FindMatchingCargo(item.ArchID, item.Count, item.Health);
+            if (hit == nullptr)
+                return false;
+            cargo.RemoveEquipmentItem(hit->ID, item.Count);
+        }
+        return true;
+    }
+
+    // The free space after the trade. false when the player has no ship.
+    bool GetFreeHoldAfterTrade(PlayerSlot& player, int givenVolume, int receivedVolume, int& outFree)
+    {
+        // Freelancer 1.1 crashes when one side has no ship in space.
+        Archetype::CShipArchetype* const shipArch = Archetype::GetShip(player.GetShipArchetype());
+        if (shipArch == nullptr)
+            return false;
+        float const hold = (float)(int)shipArch->HoldSize;
+        outFree = (int)((double)hold - (double)player.GetEquipment().GetCargoSpaceOccupied())
+                  - receivedVolume + givenVolume;
+        return true;
+    }
+
+    void MoveOfferedItems(PlayerSlot& from, PlayerSlot& to, std::list<EquipDesc> const& items)
+    {
+        for (EquipDesc const& item : items)
+        {
+            from.RemoveCargo(item.ArchID, item.Count, item.Health, true);
+            to.AddEquipment(item.ArchID, EquipDesc::CARGO_BAY_HP_NAME, item.Count, item.Health,
+                            /*equipped*/false, /*bMission*/false, /*bNotify*/true);
+        }
+    }
+} // namespace
+
 // When both have accepted, the money, the cargo and the free space of both are tested before
 // anything is exchanged.
 // Retail: 0x06cf1a40
@@ -1251,12 +1293,7 @@ void IServerImpl::AcceptTrade(unsigned int sessionID, bool accepted)
     if (!partnerOffer->GetAccepted()) return;
     if (!offer->GetAccepted()) return;
 
-    if (offer->GetMoneyOffered() > (unsigned long)own.GetCash())
-    {
-        TerminateTrade(sessionID, TRADE_END_VALIDATION_FAILED);
-        return;
-    }
-    if (partnerOffer->GetMoneyOffered() > (unsigned long)partner.GetCash())
+    if (!CanPay(own, *offer) || !CanPay(partner, *partnerOffer))
     {
         TerminateTrade(sessionID, TRADE_END_VALIDATION_FAILED);
         return;
@@ -1266,70 +1303,32 @@ void IServerImpl::AcceptTrade(unsigned int sessionID, bool accepted)
     CSrvGameObject* const partnerObj = Server_LookupGameObject(partner.ShipObjectID);
     AntiCheat::MeasureTradeDistance(sessionID, ownObj, partnerObj);
 
-    CBase* const ownBase = ownObj;
-    CShip* const ownShip =
-        (ownBase != nullptr) ? ObjectCast<CShip>(ownBase->Cobject(), CObject::CLASS_SHIP) : nullptr;
-    CBase* const partnerBase = partnerObj;
-    CShip* const partnerShip = (partnerBase != nullptr)
-                                   ? ObjectCast<CShip>(partnerBase->Cobject(), CObject::CLASS_SHIP)
-                                   : nullptr;
-
     std::list<EquipDesc> const& ownItems = offer->GetList().GetItems();
     std::list<EquipDesc> const& partnerItems = partnerOffer->GetList().GetItems();
-    std::list<EquipDesc>::const_iterator it;
-
-    EquipDescList ownCargo(own.GetEquipment());
-    for (it = ownItems.begin(); it != ownItems.end(); ++it)
-    {
-        EquipDesc const* const hit = ownCargo.FindMatchingCargo(it->ArchID, it->Count, it->Health);
-        if (hit == nullptr)
-        {
-            TerminateTrade(sessionID, TRADE_END_VALIDATION_FAILED);
-            return;
-        }
-        ownCargo.RemoveEquipmentItem(hit->ID, it->Count);
-    }
-
-    EquipDescList partnerCargo(partner.GetEquipment());
-    for (it = partnerItems.begin(); it != partnerItems.end(); ++it)
-    {
-        EquipDesc const* const hit = partnerCargo.FindMatchingCargo(it->ArchID, it->Count, it->Health);
-        if (hit == nullptr)
-        {
-            TerminateTrade(sessionID, TRADE_END_VALIDATION_FAILED);
-            return;
-        }
-        partnerCargo.RemoveEquipmentItem(hit->ID, it->Count);
-    }
-
-    int const ownOfferVolume = (int)offer->GetList().GetCargoSpaceOccupied();
-    int const partnerOfferVolume = (int)partnerOffer->GetList().GetCargoSpaceOccupied();
-    // Freelancer 1.1 crashes when one side has no ship in space.
-    Archetype::CShipArchetype* const ownShipArch = Archetype::GetShip(own.GetShipArchetype());
-    if (ownShipArch == nullptr)
+    if (!HasOfferedItems(own, ownItems) || !HasOfferedItems(partner, partnerItems))
     {
         TerminateTrade(sessionID, TRADE_END_VALIDATION_FAILED);
         return;
     }
-    float const ownHold = (float)(int)ownShipArch->HoldSize;
-    int const ownFree = (int)((double)ownHold -
-                                         (double)own.GetEquipment().GetCargoSpaceOccupied())
-                        - partnerOfferVolume + ownOfferVolume;
-    Archetype::CShipArchetype* const partnerShipArch = Archetype::GetShip(partner.GetShipArchetype());
-    if (partnerShipArch == nullptr)
+
+    int const ownVolume = (int)offer->GetList().GetCargoSpaceOccupied();
+    int const partnerVolume = (int)partnerOffer->GetList().GetCargoSpaceOccupied();
+    int ownFree;
+    int partnerFree;
+    if (!GetFreeHoldAfterTrade(own, ownVolume, partnerVolume, ownFree) ||
+        !GetFreeHoldAfterTrade(partner, partnerVolume, ownVolume, partnerFree))
     {
         TerminateTrade(sessionID, TRADE_END_VALIDATION_FAILED);
         return;
     }
-    float const partnerHold = (float)(int)partnerShipArch->HoldSize;
-    int const partnerFree = (int)((double)partnerHold -
-                                             (double)partner.GetEquipment().GetCargoSpaceOccupied())
-                            - ownOfferVolume + partnerOfferVolume;
     if (ownFree < 0 || partnerFree < 0)
     {
         TerminateTrade(sessionID, TRADE_END_INSUFFICIENT_SPACE);
         return;
     }
+
+    CShip* const ownShip = TradeShipOf(ownObj);
+    CShip* const partnerShip = TradeShipOf(partnerObj);
     if (ownShip == nullptr || partnerShip == nullptr)
     {
         TerminateTrade(sessionID, TRADE_END_VALIDATION_FAILED);
@@ -1341,20 +1340,8 @@ void IServerImpl::AcceptTrade(unsigned int sessionID, bool accepted)
     partner.AdjustCash((int)(offer->GetMoneyOffered() - partnerOffer->GetMoneyOffered()),
                         true);
 
-    for (it = ownItems.begin(); it != ownItems.end(); ++it)
-    {
-        own.RemoveCargo(it->ArchID, it->Count, it->Health, true);
-        partner.AddEquipment(it->ArchID, EquipDesc::CARGO_BAY_HP_NAME, it->Count,
-                              it->Health, /*equipped*/false, /*bMission*/false,
-                              /*bNotify*/true);
-    }
-    for (it = partnerItems.begin(); it != partnerItems.end(); ++it)
-    {
-        partner.RemoveCargo(it->ArchID, it->Count, it->Health, true);
-        own.AddEquipment(it->ArchID, EquipDesc::CARGO_BAY_HP_NAME, it->Count,
-                          it->Health, /*equipped*/false, /*bMission*/false,
-                          /*bNotify*/true);
-    }
+    MoveOfferedItems(own, partner, ownItems);
+    MoveOfferedItems(partner, own, partnerItems);
 
     ownShip->SyncCargo(own.GetEquipment());
     partnerShip->SyncCargo(partner.GetEquipment());
@@ -1369,23 +1356,36 @@ void IServerImpl::AcceptTrade(unsigned int sessionID, bool accepted)
     TerminateTrade(sessionID, TRADE_END_COMPLETED);
 }
 
+// Helpers local to this file.
+namespace
+{
+    // The offer of the player, with both acceptances taken back. Without a trade the player is
+    // told that it has ended, and the result is null.
+    CPlayerTradeOffer* OpenOfferForChange(unsigned int sessionID)
+    {
+        PlayerSlot* const player = PlayerDB_GetPlayer(sessionID);
+        if (!player) return nullptr;
+        CPlayerTradeOffer* const offer = player->TradeOffer;
+        if (offer == nullptr)
+        {
+            g_Server.TerminateTrade(sessionID, TRADE_END_INVALID_REQUEST);
+            return nullptr;
+        }
+        CPlayerTradeOffer* const partnerOffer = offer->GetTargetOffer();
+        if (partnerOffer != nullptr)
+            partnerOffer->SetAccepted(false);
+        offer->SetAccepted(false);
+        return offer;
+    }
+} // namespace
+
 // Takes back both acceptances.
 // Retail: 0x06cf2010
 void IServerImpl::SetTradeMoney(unsigned int sessionID, unsigned long money)
 {
-    PlayerSlot* const player = PlayerDB_GetPlayer(sessionID);
-    if (!player) return;
-    CPlayerTradeOffer* const offer = player->TradeOffer;
-    if (offer == nullptr)
-    {
-        TerminateTrade(sessionID, TRADE_END_INVALID_REQUEST);
-        return;
-    }
-    CPlayerTradeOffer* const partnerOffer = offer->GetTargetOffer();
-    if (partnerOffer != nullptr)
-        partnerOffer->SetAccepted(false);
+    CPlayerTradeOffer* const offer = OpenOfferForChange(sessionID);
+    if (offer == nullptr) return;
     offer->SetMoneyOffered(money);
-    offer->SetAccepted(false);
     g_ClientInterface->SendCommonPlayerTradeSetTradeMoney(
         sessionID, g_Players[sessionID].ShipObjectID, money);
     g_ClientInterface->SendCommonPlayerTradeSetTradeMoney(
@@ -1396,19 +1396,9 @@ void IServerImpl::SetTradeMoney(unsigned int sessionID, unsigned long money)
 // Retail: 0x06cf20e0
 void IServerImpl::AddTradeEquip(unsigned int sessionID, const EquipDesc& equip)
 {
-    PlayerSlot* const player = PlayerDB_GetPlayer(sessionID);
-    if (!player) return;
-    CPlayerTradeOffer* const offer = player->TradeOffer;
-    if (offer == nullptr)
-    {
-        TerminateTrade(sessionID, TRADE_END_INVALID_REQUEST);
-        return;
-    }
-    CPlayerTradeOffer* const partnerOffer = offer->GetTargetOffer();
-    if (partnerOffer != nullptr)
-        partnerOffer->SetAccepted(false);
+    CPlayerTradeOffer* const offer = OpenOfferForChange(sessionID);
+    if (offer == nullptr) return;
     offer->GetList().AddEquipmentItem(equip, ArchIsCombinable(equip.ArchID));
-    offer->SetAccepted(false);
     g_ClientInterface->SendCommonPlayerTradeAddTradeEquip(
         sessionID, g_Players[sessionID].ShipObjectID, equip);
     g_ClientInterface->SendCommonPlayerTradeAddTradeEquip(
@@ -1419,22 +1409,12 @@ void IServerImpl::AddTradeEquip(unsigned int sessionID, const EquipDesc& equip)
 // Retail: 0x06cf21c0
 void IServerImpl::DelTradeEquip(unsigned int sessionID, const EquipDesc& equip)
 {
-    PlayerSlot* const player = PlayerDB_GetPlayer(sessionID);
-    if (!player) return;
-    CPlayerTradeOffer* const offer = player->TradeOffer;
-    if (offer == nullptr)
-    {
-        TerminateTrade(sessionID, TRADE_END_INVALID_REQUEST);
-        return;
-    }
-    CPlayerTradeOffer* const partnerOffer = offer->GetTargetOffer();
-    if (partnerOffer != nullptr)
-        partnerOffer->SetAccepted(false);
+    CPlayerTradeOffer* const offer = OpenOfferForChange(sessionID);
+    if (offer == nullptr) return;
     EquipDescList& list = offer->GetList();
     EquipDesc const* const hit = list.FindMatchingCargo(equip.ArchID, equip.Count, equip.Health);
     if (hit != nullptr)
         list.RemoveEquipmentItem(hit->ID, equip.Count);
-    offer->SetAccepted(false);
     g_ClientInterface->SendCommonPlayerTradeDelTradeEquip(
         sessionID, g_Players[sessionID].ShipObjectID, equip);
     g_ClientInterface->SendCommonPlayerTradeDelTradeEquip(
