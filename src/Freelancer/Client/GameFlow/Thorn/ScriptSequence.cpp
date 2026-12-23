@@ -185,6 +185,8 @@ GFScriptSequence::~GFScriptSequence()
     m_DialogDescription.Destroy();
     delete m_OfferDialog;
     m_OfferDialog = nullptr;
+    delete m_InfoDialog;
+    m_InfoDialog = nullptr;
     MallocStrfree(&m_Name);
     for (Prop& prop : m_Props)
     {
