@@ -118,7 +118,7 @@ MinSpecLOD = 1
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `flame_effect` | id (`str[0]`) | empty | Effect started at each exhaust nozzle hardpoint of the engine. `CCliEngineEquipFX` sets its intensity from the throttle and the cruise charge ([ClientEquipFX.cpp](../../src/Freelancer/Client/Space/Effects/ClientEquipFX.cpp)). |
+| `flame_effect` | id (`str[0]`) | empty | Effect started at each exhaust nozzle hardpoint of the engine. `CCliEngineEquipFX` sets its intensity from the throttle and the cruise charge ([CliEngineEquipFX.cpp](../../src/Freelancer/Client/Space/Effects/CliEngineEquipFX.cpp)). |
 | `trail_effect` | id (`str[0]`) | empty | Engine trail for non-player ships. |
 | `trail_effect_player` | id (`str[0]`) | empty | Trail for the player's ship. |
 | `cruise_disrupt_effect` | id (`str[0]`) | empty | Effect when cruise is disrupted. |
