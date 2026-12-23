@@ -72,7 +72,6 @@ public:
     void MarkLoaded() { m_PlaybackState = THORN_PLAYBACK_LOADED; }
     void FinalizeLoad(int durationMs);
 
-    CThornEntity** FindEntityEntry(int index);
     CThornEntity* EntityAt(int index);
     const CThornEntity* EntityAt(int index) const;
 

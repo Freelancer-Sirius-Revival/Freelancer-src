@@ -30,8 +30,9 @@ public:
     // here and returns false.
     virtual bool Start(ThornScene& scene, int timeMs) = 0;
     virtual void Stop(ThornScene& scene) {}
-    // Updates the target, then tests the end time, so the last tick is applied too.
-    virtual bool StillRunning(int timeMs, ThornScene& scene);
+    // Called in each tick of an active event.
+    virtual void Update(int timeMs, ThornScene& scene) {}
+    bool IsRunningAt(int timeMs) const;
 
     // The pointers belong to the scene.
     void BindSceneAxes(ThornCsys* parentCsys, const unsigned int* upAxis, const unsigned int* frontAxis);
@@ -111,7 +112,6 @@ public:
     ThornEventDesc* GetDesc() override { return &m_Desc; }
     void ApplyDesc(const ThornEventDesc* desc) override;
     bool Start(ThornScene& scene, int timeMs) override;
-    bool StillRunning(int timeMs, ThornScene& scene) override;
 
 private:
     ThornEventDesc m_Desc;
@@ -138,7 +138,7 @@ public:
     ~CThornLightPropEvent() override { ReleaseCurve(); }
     ThornEventDesc* GetDesc() override { return &m_Desc; }
     void ApplyDesc(const ThornEventDesc* desc) override;
-    bool StillRunning(int timeMs, ThornScene& scene) override;
+    void Update(int timeMs, ThornScene& scene) override;
 
 protected:
     void Capture(ThornScene& scene) override;
@@ -155,7 +155,7 @@ public:
     ~CThornCameraPropEvent() override;
     ThornEventDesc* GetDesc() override { return &m_Desc; }
     void ApplyDesc(const ThornEventDesc* desc) override;
-    bool StillRunning(int timeMs, ThornScene& scene) override;
+    void Update(int timeMs, ThornScene& scene) override;
 
 protected:
     void Capture(ThornScene& scene) override;
@@ -174,7 +174,7 @@ public:
     ThornEventDesc* GetDesc() override;
     void ApplyDesc(const ThornEventDesc* desc) override;
     bool Start(ThornScene& scene, int timeMs) override;
-    bool StillRunning(int timeMs, ThornScene& scene) override;
+    void Update(int timeMs, ThornScene& scene) override;
 
     // From start to end of the path, without an offset, up Y, front -Z.
     static void SetPayloadDefaults(ThornPathEventDesc& desc);
@@ -195,7 +195,7 @@ public:
     ~CThornSpatialPropEvent() override;
     ThornEventDesc* GetDesc() override { return &m_Desc; }
     void ApplyDesc(const ThornEventDesc* desc) override;
-    bool StillRunning(int timeMs, ThornScene& scene) override;
+    void Update(int timeMs, ThornScene& scene) override;
 
     // Nothing to animate: no mask, identity orientation, no target part.
     static void SetPayloadDefaults(ThornSpatialEventDesc& desc);
@@ -221,7 +221,7 @@ public:
     ThornEventDesc* GetDesc() override { return &m_Desc; }
     void ApplyDesc(const ThornEventDesc* desc) override;
     bool Start(ThornScene& scene, int timeMs) override;
-    bool StillRunning(int timeMs, ThornScene& scene) override;
+    void Update(int timeMs, ThornScene& scene) override;
 
     // No offset, the root of the secondary, up Y, front -Z.
     static void SetPayloadDefaults(ThornAttachEventDesc& desc);
@@ -278,14 +278,14 @@ public:
     void ApplyDesc(const ThornEventDesc* desc) override;
     bool Start(ThornScene& scene, int timeMs) override;
     void Stop(ThornScene& scene) override;
-    bool StillRunning(int timeMs, ThornScene& scene) override;
+    void Update(int timeMs, ThornScene& scene) override;
 
     // No names, up Y, front -Z, damping and transition 1. Key is not changed.
     static void SetPayloadDefaults(ThornStartIkDesc& desc);
 
 private:
     // The pose of the end effector and the position of the secondary.
-    void BuildIkPose(CThornCompoundEntity* primary, CThornEntity** secondaryEntry, Vector* pos,
+    void BuildIkPose(CThornCompoundEntity* primary, CThornEntity* secondary, Vector* pos,
                      Matrix* orient);
 
     ThornStartIkDesc m_Desc;
@@ -328,7 +328,7 @@ public:
     ~CThornPsysPropEvent() override { ReleaseCurve(); }
     ThornEventDesc* GetDesc() override { return &m_Desc; }
     void ApplyDesc(const ThornEventDesc* desc) override;
-    bool StillRunning(int timeMs, ThornScene& scene) override;
+    void Update(int timeMs, ThornScene& scene) override;
 
 protected:
     void Capture(ThornScene& scene) override;
@@ -345,7 +345,7 @@ public:
     ~CThornAudioPropEvent() override;
     ThornEventDesc* GetDesc() override { return &m_Desc; }
     void ApplyDesc(const ThornEventDesc* desc) override;
-    bool StillRunning(int timeMs, ThornScene& scene) override;
+    void Update(int timeMs, ThornScene& scene) override;
 
     // Cone angles of 360 degrees, distances 50 and 1000, the rest 0.
     static void SetPayloadDefaults(ThornAudioPropEventDesc& desc);
@@ -365,7 +365,7 @@ public:
     ~CThornFogPropEvent() override { ReleaseCurve(); }
     ThornEventDesc* GetDesc() override { return &m_Desc; }
     void ApplyDesc(const ThornEventDesc* desc) override;
-    bool StillRunning(int timeMs, ThornScene& scene) override;
+    void Update(int timeMs, ThornScene& scene) override;
 
 protected:
     void Capture(ThornScene& scene) override;
@@ -382,7 +382,7 @@ public:
     ~CThornReverbPropEvent() override { ReleaseCurve(); }
     ThornEventDesc* GetDesc() override { return &m_Desc; }
     void ApplyDesc(const ThornEventDesc* desc) override;
-    bool StillRunning(int timeMs, ThornScene& scene) override;
+    void Update(int timeMs, ThornScene& scene) override;
 
 protected:
     void Capture(ThornScene& scene) override;
@@ -399,7 +399,7 @@ public:
     ~CThornFloorHeightEvent() override { ReleaseCurve(); }
     ThornEventDesc* GetDesc() override { return &m_Desc; }
     void ApplyDesc(const ThornEventDesc* desc) override;
-    bool StillRunning(int timeMs, ThornScene& scene) override;
+    void Update(int timeMs, ThornScene& scene) override;
 
 protected:
     void Capture(ThornScene& scene) override;
