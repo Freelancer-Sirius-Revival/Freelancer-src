@@ -234,7 +234,7 @@ On `LOCATION_ENTER` [[CBasePop::HandleMessage]] fills the room with characters o
 
 :::excerpt SpawnBasePopCharacters
 from: while \(!factions.empty\(\) && wanted > 0
-to: factions.erase\(factions.begin\(\) \+ \(picked - factions.data\(\)\)\);
+to: factions.erase\(faction\);
 caption: One faction by weight, one of its NPCs and one placement for each bar visitor
 :::
 
@@ -263,7 +263,7 @@ recipe: tools/harnesses/fl_probe/scenarios/scene_bar_density.ini
 
 :::excerpt BaseNpc::ChooseOffer
 from: unsigned int bestRumor = 0;
-to: std::vector<BarOfferChoice>::const_iterator chosen = PickWeighted\(choices\);
+to: PickByWeight\(choices, &BarOfferChoice::Weight\);
 caption: The rumour candidate takes the weight of the strongest rumour.
 :::
 

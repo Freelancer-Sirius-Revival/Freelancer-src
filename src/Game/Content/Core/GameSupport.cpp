@@ -220,10 +220,12 @@ namespace
                         lockedGates.end())
                     {
                         failed = true;
-                        break;
                     }
                     if (failed)
+                    {
+                        system->Unload();
                         break;
+                    }
                 }
             }
 
