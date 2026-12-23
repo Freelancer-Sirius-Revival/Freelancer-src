@@ -386,9 +386,9 @@ public:
     MissionJumper* FindJumperNpc(FixedString<0x30> const& nickname);
     // Removes the object from every table of the mission, then tests whether the death of a
     // player fails the mission.
-    void OnObjectDestroyed(ObjectDestroyedMessage const* destroyed);
+    void OnObjectDestroyed(ObjectDestroyedMessage const& destroyed);
     // The objectives are renumbered when a visible rep_inst objective names the new leader.
-    void OnFormationLeaderChanged(pub::Controller::FormationLeaderChangedMessage const* changed);
+    void OnFormationLeaderChanged(pub::Controller::FormationLeaderChangedMessage const& changed);
     // Marks the NPC and adds it to the jumpers, its random encounter and LabelObjects.
     void OnNpcShipCreated(void const* messageParms);
     // Takes the jumpers out of the system when the player's ship jumps, or the one NPC that
@@ -417,7 +417,7 @@ public:
     bool IsShipBeforeInFormation(CMissionShip const* a, CMissionShip const* b);
     // Places the jumpers that jumped alone next to the object the player arrives at. The others
     // wait for the timer.
-    void PlaceJumpersAtLaunch(pub::Controller::SystemEnterMessage const* systemEnter);
+    void PlaceJumpersAtLaunch(pub::Controller::SystemEnterMessage const& systemEnter);
     // An arm without ships is removed.
     void RemoveRandEncMember(unsigned int objID);
     // The NPC itself is not deleted.
@@ -474,6 +474,20 @@ private:
     void LoadSavedWing(INIReader* reader, std::vector<CMissionShip>& pendingShips);
 
     void LoadMissionHeaderValues(INIReader* reader);
+
+    // Appends the state of the mission to the save, except while TriggerSavePending is set.
+    void OnPlayerSave(pub::Controller::PlayerSaveMessage const& save);
+    void OnPlayerLoad(pub::Controller::PlayerLoadMessage const& load);
+    // Spawns the solars of RespawnSolars.
+    void OnPlayerLaunch(pub::Controller::PlayerLaunchMessage const& launch);
+    // The player has logged out or left the group.
+    void OnPlayerLeft(unsigned int playerID);
+    void OnGroupMemberJoined(unsigned int playerID);
+    void OnAbortMission(pub::Controller::AbortMissionMessage const& abort);
+    void OnDockEvent(pub::Controller::DockEventMessage const& dock);
+    // Respawns the ships that SnapshotMissionObjects has recorded and restores the attitudes.
+    void OnSpaceEnter(pub::Controller::SpaceEnterMessage const& spaceEnter);
+    void OnSpaceExit(pub::Controller::SpaceExitMessage const& spaceExit);
 
 public:
     unsigned int ControllerID;
