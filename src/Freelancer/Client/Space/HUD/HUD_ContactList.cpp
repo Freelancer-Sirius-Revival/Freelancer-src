@@ -208,40 +208,6 @@ namespace
     float const NAME_ROW_OFFSET = 0.015f;
     float const ICON_ROW_TOP = 0.00100000016f;
 
-    CWatchable const* WatchableOf(IObjRW* obj)
-    {
-        return obj;
-    }
-
-    CObject* InlineCObjectOf(IObjRW* rw)
-    {
-        if (rw == nullptr)
-        {
-            return nullptr;
-        }
-        IObjInspectImpl* const impl = static_cast<IObjInspectImpl*>(rw);
-        CBase* const base = impl;
-        return base->Cobject();
-    }
-
-    CShip const* AsShip(CObject const* object)
-    {
-        if (object == nullptr || !IsObjectClass(object, CObject::CLASS_SHIP))
-        {
-            return nullptr;
-        }
-        return static_cast<CShip const*>(object);
-    }
-
-    CSimple const* AsSimple(CObject const* object)
-    {
-        if (object == nullptr || !IsObjectClass(object, CObject::CLASS_SIMPLE))
-        {
-            return nullptr;
-        }
-        return static_cast<CSimple const*>(object);
-    }
-
     bool IsNomadEqObj(CObject const* object)
     {
         if (!IsObjectClass(object, CObject::CLASS_EQ_OBJ))
@@ -259,7 +225,7 @@ namespace
         if (group != 0)
         {
             IObjRW* const player = GetPlayerObjRW();
-            CShip const* const playerShip = player != nullptr ? AsShip(InlineCObjectOf(player)) : nullptr;
+            CShip const* const playerShip = HUDShipOfObjRw(player);
             if (playerShip != nullptr && playerShip->GroupID == group)
             {
                 return CONTACT_GROUP_MEMBER;
@@ -470,7 +436,7 @@ namespace
         {
             return 0;
         }
-        CShip const* const ship = AsShip(player->Cobject());
+        CShip const* const ship = HUDShipOfObjRw(player);
         if (ship == nullptr)
         {
             return 0;
@@ -663,7 +629,7 @@ HUDContactEntry::HUDContactEntry(ContactKind kind, IObjRW* obj, int index)
     , Index(index)
     , WatchListed(false)
 {
-    Watcher.Set(WatchableOf(obj));
+    Watcher.Set(obj);
 
     IObjRW* const watched = Object();
     if (watched != nullptr)
@@ -741,7 +707,7 @@ CHUD_ContactList::CHUD_ContactList(INIReader& /*reader*/)
     IObjRW* const player = GetPlayerObjRW();
     if (player != nullptr)
     {
-        CShip const* const ship = AsShip(player->Cobject());
+        CShip const* const ship = HUDShipOfObjRw(player);
         if (ship != nullptr)
             m_Scanner = const_cast<CEquip*>(ship->GetEquipManager().FindFirst(EQUIP_TYPE_SCANNER));
     }
@@ -1044,7 +1010,7 @@ bool CHUD_ContactList::OnEvent(unsigned msgID)
     {
         return false;
     }
-    CShip const* const ship = AsShip(InlineCObjectOf(player));
+    CShip const* const ship = HUDShipOfObjRw(player);
     if (ship == nullptr)
     {
         return false;
@@ -1176,7 +1142,7 @@ void CHUD_ContactList::RebuildContacts()
     {
         return;
     }
-    CShip const* const playerShip = AsShip(InlineCObjectOf(player));
+    CShip const* const playerShip = HUDShipOfObjRw(player);
     if (playerShip == nullptr)
     {
         return;
@@ -1195,7 +1161,7 @@ void CHUD_ContactList::RebuildContacts()
         IObjRW* const target = playerShip->GetTarget();
         if (target != nullptr)
         {
-            CSimple const* const targetSimple = AsSimple(target->Cobject());
+            CSimple const* const targetSimple = ObjectCast<CSimple>(target->Cobject(), CObject::CLASS_SIMPLE);
             s_ContactTargetID = targetSimple->GetID();
         }
         excludeID = FirstBestPathObjectID();
@@ -1255,7 +1221,7 @@ void CHUD_ContactList::AddUnlistedTarget(CShip const* playerShip)
     {
         return;
     }
-    CSimple const* const simple = AsSimple(target->Cobject());
+    CSimple const* const simple = ObjectCast<CSimple>(target->Cobject(), CObject::CLASS_SIMPLE);
     ContactKind const kind = ClassifyContact(simple);
     if (kind == CONTACT_NONE)
     {
@@ -1287,7 +1253,7 @@ void CHUD_ContactList::AddLeaderAndFollowers(CShip const* playerShip)
     {
         return;
     }
-    CShip const* const leaderShip = AsShip(leader->Cobject());
+    CShip const* const leaderShip = HUDShipOfObjRw(leader);
     if (leaderShip == nullptr)
     {
         return;
@@ -1330,7 +1296,7 @@ void CHUD_ContactList::AddShipByID(unsigned shipID)
     {
         return;
     }
-    CShip const* const ship = AsShip(gameobj->Cobject());
+    CShip const* const ship = HUDShipOfObjRw(gameobj);
     if (ship != nullptr)
     {
         AddShipEntry(ship, gameobj);
@@ -1349,7 +1315,7 @@ void CHUD_ContactList::AddShipContacts(IObjRW* player, Vector const& playerPos, 
     for (CClientGameobj* gameobj = ClientObjDB_GetKindHead(ClientGameobjKind::SHIP); gameobj != nullptr;
          gameobj = gameobj->GetListNext())
     {
-        CShip const* const ship = AsShip(gameobj->Cobject());
+        CShip const* const ship = HUDShipOfObjRw(gameobj);
         if (ship == nullptr)
         {
             continue;
@@ -1469,7 +1435,7 @@ void CHUD_ContactList::AddLargeSolars(Vector const& playerPos, bool limited, flo
     for (CClientGameobj* gameobj = ClientObjDB_LargeSolarFirst(&largeIt); gameobj != nullptr;
          gameobj = ClientObjDB_LargeSolarNext(&largeIt))
     {
-        CObject* const object = InlineCObjectOf(gameobj);
+        CObject* const object = CObjectOfObjRW(gameobj);
         CEqObj const* eqObj = nullptr;
         CSolar const* solar = nullptr;
         if (object != nullptr && IsObjectClass(object, CObject::CLASS_EQ_OBJ))
@@ -1539,7 +1505,7 @@ void CHUD_ContactList::AddNearbySolars(Vector const& playerPos, bool limited, fl
             }
             eqObj = static_cast<CEqObj const*>(object);
         }
-        CSimple const* const simple = AsSimple(object);
+        CSimple const* const simple = ObjectCast<CSimple>(object, CObject::CLASS_SIMPLE);
         if (simple == nullptr)
         {
             continue;
@@ -1690,7 +1656,7 @@ void CHUD_ContactList::AddWatchListContacts(unsigned excludeID)
             deadWatcher = true;
             continue;
         }
-        CSimple const* const simple = AsSimple(watched->Cobject());
+        CSimple const* const simple = ObjectCast<CSimple>(watched->Cobject(), CObject::CLASS_SIMPLE);
         if (simple == nullptr || simple->GetID() == excludeID)
         {
             continue;
@@ -1918,7 +1884,7 @@ bool CHUD_ContactList::RefreshRow(int row, HUDContactEntry& entry, IObjRW* playe
         if (colour.r == g_NNPaletteWhite.r && colour.g == g_NNPaletteWhite.g &&
             colour.b == g_NNPaletteWhite.b)
         {
-            CShip const* const ship = AsShip(obj->Cobject());
+            CShip const* const ship = HUDShipOfObjRw(obj);
             if (ship != nullptr && !ship->IsPlayer())
             {
                 int const vibe = (int)ship->GetVibe();
@@ -2109,7 +2075,7 @@ bool CHUD_ContactList::SetRowName(int row, HUDContactEntry const& entry, IObjRW*
     }
 
     CObject const* const object = obj->Cobject();
-    CShip const* const ship = AsShip(object);
+    CShip const* const ship = ObjectCast<CShip>(object, CObject::CLASS_SHIP);
     if (ship != nullptr)
     {
         bool const named = (!ship->IsPlayer() && !entry.WatchListed)
@@ -2127,7 +2093,7 @@ bool CHUD_ContactList::SetRowName(int row, HUDContactEntry const& entry, IObjRW*
     {
         return false;
     }
-    CSimple const* const simple = AsSimple(object);
+    CSimple const* const simple = ObjectCast<CSimple>(object, CObject::CLASS_SIMPLE);
     if (simple == nullptr)
     {
         wcscat(name, L"???");

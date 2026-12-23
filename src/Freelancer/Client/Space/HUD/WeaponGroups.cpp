@@ -3,6 +3,7 @@
 // Retail: freelancer.exe, the weapon groups object.
 
 #include "WeaponGroups.h"
+#include "HUDTargetBase.h"
 
 #include "HUD.h"
 #include "Network/LoginMgr.h"
@@ -82,22 +83,7 @@ void WeaponGroups::DeleteGroups()
 
 CObject* WeaponGroups::GetShipObject() const
 {
-    CWatchable const* const watched = m_Ship.Target();
-    if (watched == nullptr)
-    {
-        return nullptr;
-    }
-    IObjRW* const rw = ObjRwFromWatchable(watched);
-    if (rw == nullptr)
-    {
-        return nullptr;
-    }
-    CBase* const base = static_cast<IObjInspectImpl*>(rw);
-    if (base == nullptr)
-    {
-        return nullptr;
-    }
-    return base->Cobject();
+    return CObjectOfObjRW(WatchedObject(m_Ship));
 }
 
 // Retail: 0x004f5520

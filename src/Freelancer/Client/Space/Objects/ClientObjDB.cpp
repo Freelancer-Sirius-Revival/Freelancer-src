@@ -255,22 +255,6 @@ namespace
 
     std::list<RemotePhysBlock> s_RemotePhysBlocks;
 
-    CSimple* NarrowSimple(CClientGameobj* go)
-    {
-        CObject* const obj = go->GetObject();
-        if (obj == nullptr || !IsObjectClass(obj, CObject::CLASS_SIMPLE))
-            return nullptr;
-        return static_cast<CSimple*>(obj);
-    }
-
-    CShip* NarrowShip(CClientGameobj* go)
-    {
-        CObject* const obj = go->GetObject();
-        if (obj == nullptr || !IsObjectClass(obj, CObject::CLASS_SHIP))
-            return nullptr;
-        return static_cast<CShip*>(obj);
-    }
-
     CFIObjDB s_ClientObjDB = {};
 
     // The order in which the lists are updated, reaped and cleared.
@@ -367,7 +351,7 @@ IObjDB* GetClientObjDB()
 // Retail: 0x00540c30
 void ClientObjDB_RegisterGameobj(CClientGameobj* go, bool remotePhysics)
 {
-    CSimple* const simple = NarrowSimple(go);
+    CSimple* const simple = ObjectCast<CSimple>(go->GetObject(), CObject::CLASS_SIMPLE);
 
     ClientGameobjKind const kind = go->GetManagerKind();
     if (kind == ClientGameobjKind::SOLAR)
@@ -403,14 +387,14 @@ void ClientObjDB_RegisterGameobj(CClientGameobj* go, bool remotePhysics)
     if (!remotePhysics)
         return;
 
-    s_RemotePhysBlocks.emplace_back().Ship = NarrowShip(go);
+    s_RemotePhysBlocks.emplace_back().Ship = ObjectCast<CShip>(go->GetObject(), CObject::CLASS_SHIP);
 }
 
 // The caller still owns the object.
 // Retail: 0x00541040
 void ClientObjDB_Unregister(CClientGameobj* go)
 {
-    CShip* const ship = NarrowShip(go);
+    CShip* const ship = ObjectCast<CShip>(go->GetObject(), CObject::CLASS_SHIP);
     std::list<RemotePhysBlock>::iterator const block =
         std::find_if(s_RemotePhysBlocks.begin(), s_RemotePhysBlocks.end(),
                      [ship](RemotePhysBlock const& entry) { return entry.Ship == ship; });
@@ -877,7 +861,8 @@ void ClientObjDB_ClearExcept(std::list<CClientGameobj*> const* keep)
                 return true;
             for (CClientGameobj* const keepGo : *keep)
             {
-                CShip* const keepShip = keepGo != nullptr ? NarrowShip(keepGo) : nullptr;
+                CShip* const keepShip =
+                    keepGo != nullptr ? ObjectCast<CShip>(keepGo->GetObject(), CObject::CLASS_SHIP) : nullptr;
                 if (keepShip == block.Ship)
                     return false;
             }

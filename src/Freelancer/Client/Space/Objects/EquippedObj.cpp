@@ -266,24 +266,12 @@ LodResult CClientEquippedObj::PickLOD(CSpaceCamera* camera, LodResult cached)
     return CClientGameobj::PickLOD(camera, cached);
 }
 
-// Helpers local to this file.
-namespace
-{
-    CEqObj* EquippedObjEqObj(CClientEquippedObj* self)
-    {
-        CObject* const obj = self->GetObject();
-        if (obj == nullptr || !IsObjectClass(obj, CObject::CLASS_EQ_OBJ))
-            return nullptr;
-        return static_cast<CEqObj*>(obj);
-    }
-} // namespace
-
 // A cloaked object gets an opacity. It is removed when the cloak drops.
 // Retail: 0x00533780
 LodResult CClientEquippedObj::SubmitDraw(CSpaceCamera* camera, LodResult cached, Transform const* xform,
                                          void* extra)
 {
-    CEqObj* const eqObj = EquippedObjEqObj(this);
+    CEqObj* const eqObj = GetEqObject();
     float const fade = eqObj->GetCloakPercentage();
     if (fade > 0.0f)
     {
@@ -293,7 +281,7 @@ LodResult CClientEquippedObj::SubmitDraw(CSpaceCamera* camera, LodResult cached,
         long const inst = GetIndex();
         SetAppearanceInstanceValue((intptr_t)inst, AsOpaqueDword(opacity));
 
-        CEqObj* const again = EquippedObjEqObj(this);
+        CEqObj* const again = GetEqObject();
         if (again != nullptr)
         {
             Archetype::CEqObjArchetype* const arch = again->Eqobjarch();
@@ -792,10 +780,7 @@ namespace
     // Null when the target is not loot.
     CLoot* TractorLootOf(IObjRW* target)
     {
-        CObject* const obj = const_cast<CObject*>(target->Cobject());
-        if (obj == nullptr || !IsObjectClass(obj, CObject::CLASS_LOOT))
-            return nullptr;
-        return static_cast<CLoot*>(obj);
+        return ObjectCast<CLoot>(const_cast<CObject*>(target->Cobject()), CObject::CLASS_LOOT);
     }
 } // namespace
 

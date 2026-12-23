@@ -113,6 +113,9 @@ ColorRGBA8 HUDDamageColor(float damage);
 // 0. Returns outRect4.
 int* HUDProjectScreenRect(int* outRect4, Vector const* a, Vector const* b);
 
+// Null for null.
+CObject* CObjectOfObjRW(IObjRW* objRW);
+
 CShip* HUDShipOfObjRw(IObjRW* objRw);
 
 // White, purple for a player who asks for a trade, pink for a member of the player's group, red

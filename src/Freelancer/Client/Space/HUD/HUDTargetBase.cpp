@@ -172,22 +172,6 @@ namespace
         {CollisionGroup::GROUP_TYPE_STARBOARD_ARM, IDS_PART_STARBOARD_ARM},
     };
 
-    CObject* CObjectOfWatcher(BaseWatcher const& watcher)
-    {
-        CWatchable const* const watched = watcher.Target();
-        if (watched == nullptr)
-        {
-            return nullptr;
-        }
-        IObjRW* const rw = ObjRwFromWatchable(watched);
-        if (rw == nullptr)
-        {
-            return nullptr;
-        }
-        IObjInspectImpl* const impl = static_cast<IObjInspectImpl*>(rw);
-        CBase const* const base = impl;
-        return base->Cobject();
-    }
 
     unsigned char DimChromeByte(unsigned char byte)
     {
@@ -502,30 +486,21 @@ int* HUDProjectScreenRect(int* outRect4, Vector const* a, Vector const* b)
     return outRect4;
 }
 
+CObject* CObjectOfObjRW(IObjRW* objRW)
+{
+    CBase const* const base = static_cast<IObjInspectImpl*>(objRW);
+    return base != nullptr ? base->Cobject() : nullptr;
+}
+
 // Retail: 0x00543320
 CShip* HUDShipOfObjRw(IObjRW* objRw)
 {
-    CBase const* const base = static_cast<IObjInspectImpl*>(objRw);
-    return base != nullptr ? ObjectCast<CShip>(base->Cobject(), CObject::CLASS_SHIP) : nullptr;
+    return ObjectCast<CShip>(CObjectOfObjRW(objRw), CObject::CLASS_SHIP);
 }
 
 // Helpers local to this file.
 namespace
 {
-    CObject* HUDCObjectOf(IObjInspectImpl* impl)
-    {
-        if (impl == nullptr)
-        {
-            return nullptr;
-        }
-        CBase* const base = impl;
-        if (base == nullptr)
-        {
-            return nullptr;
-        }
-        return base->Cobject();
-    }
-
     unsigned HUDShipGroupID(CObject const* ship)
     {
         return static_cast<CShip const*>(ship)->GroupID;
@@ -899,7 +874,7 @@ namespace
             unsigned const nextID = forward ? ring->GetNextTradeRing() : ring->GetPrevTradeRing();
             if (nextID == 0)
                 return ring;
-            CObject* const next = HUDCObjectOf(ClientObjDB_FindObject(nextID, ANY_GAMEOBJ_KIND));
+            CObject* const next = CObjectOfObjRW(ClientObjDB_FindObject(nextID, ANY_GAMEOBJ_KIND));
             if (next == nullptr || !IsObjectClass(next, CObject::CLASS_SOLAR))
                 return nullptr;
             ring = static_cast<CSolar const*>(next);
@@ -1145,7 +1120,7 @@ namespace
     // False for a ship without a group.
     bool IsInPlayerGroup(CClientGameobj* gameobj)
     {
-        CObject* const object = HUDCObjectOf(gameobj);
+        CObject* const object = CObjectOfObjRW(gameobj);
         if (object == nullptr || !IsObjectClass(object, CObject::CLASS_SHIP) ||
             HUDShipGroupID(object) == 0)
         {
@@ -1157,7 +1132,7 @@ namespace
             return false;
         }
         // The player in space is always a ship.
-        CObject* playerShip = HUDCObjectOf(static_cast<IObjInspectImpl*>(playerRw));
+        CObject* playerShip = CObjectOfObjRW(playerRw);
         if (playerShip != nullptr && !IsObjectClass(playerShip, CObject::CLASS_SHIP))
         {
             playerShip = nullptr;
@@ -1314,7 +1289,7 @@ void CHUDTargetBase::OnViewObjectChanged()
 
 CObject* CHUDTargetBase::GetViewCObject() const
 {
-    return CObjectOfWatcher(m_ViewObject);
+    return CObjectOfObjRW(WatchedObject(m_ViewObject));
 }
 
 // Retail: 0x004e6160
@@ -1380,11 +1355,7 @@ void CHUDTargetBase::SetupViewCamera(bool fixedOrbit, float screenShift)
     Matrix rotation;
     if (!fixedOrbit)
     {
-        CObject* ship = CObjectOfWatcher(CHUDItem::m_Target);
-        if (ship != nullptr && !IsObjectClass(ship, CObject::CLASS_SHIP))
-        {
-            ship = nullptr;
-        }
+        CShip const* const ship = HUDShipOfObjRw(WatchedObject(CHUDItem::m_Target));
         rotation = GetDirectionMatrix(ship->GetTransform(), viewed->GetPosition());
 
         CObject* const viewedObject = GetViewCObject();
@@ -1808,7 +1779,7 @@ CEquip* CHUDTargetBase::FindTargetEquip(unsigned short subID)
     {
         return nullptr;
     }
-    CObject* const object = CObjectOfWatcher(CHUDItem::m_Target);
+    CObject* const object = CObjectOfObjRW(WatchedObject(CHUDItem::m_Target));
     if (object == nullptr)
     {
         return nullptr;

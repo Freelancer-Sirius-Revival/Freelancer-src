@@ -326,12 +326,6 @@ namespace
     }
 } // namespace
 
-CObject* CObjectOfObjRW(IObjRW* objRW)
-{
-    CBase const* const base = static_cast<IObjInspectImpl*>(objRW);
-    return base != nullptr ? base->Cobject() : nullptr;
-}
-
 CClientGameobj* ParentSolarObject(CSolar const* solar)
 {
     IDString const& parent = solar->GetParentNickname();

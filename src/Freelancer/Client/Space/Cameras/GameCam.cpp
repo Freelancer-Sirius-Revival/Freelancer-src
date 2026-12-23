@@ -256,12 +256,7 @@ IObjRW* GameCameraGetTarget(const CGameCamera* cam)
 CEqObj* GameCameraShipOf(IObjRW* object)
 {
     CBase* const base = static_cast<IObjInspectImpl*>(object);
-    if (base == nullptr)
-        return nullptr;
-    CEqObj* const eqObj = static_cast<CEqObj*>(base->Cobject());
-    if (eqObj == nullptr || !IsObjectClass(eqObj, CObject::CLASS_SHIP))
-        return nullptr;
-    return eqObj;
+    return base != nullptr ? ObjectCast<CEqObj>(base->Cobject(), CObject::CLASS_SHIP) : nullptr;
 }
 
 CEqObj* GameCameraWatchedShip(const CGameCamera* cam)
