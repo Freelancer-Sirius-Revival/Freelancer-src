@@ -39,7 +39,7 @@ CGunHostDataMsg::CGunHostDataMsg(CXmlDocument* documentIn)
 // Retail: 0x100193e0
 CGunHostDataMsg::~CGunHostDataMsg()
 {
-    GunFreeHostData(GetDocument() != nullptr, m_HostData);
+    GunFreeHostData(m_HostData);
 }
 
 // Retail: 0x100192c0
@@ -60,7 +60,7 @@ HRESULT __stdcall CGunHostDataMsg::Init(unsigned long cxIn, const GunHostData* d
         }
     }
     if (copy != nullptr)
-        GunFreeHostData(GetDocument() != nullptr, copy);
+        GunFreeHostData(copy);
     return result;
 }
 
@@ -86,7 +86,7 @@ HRESULT __stdcall CGunHostDataMsg::Parse()
         }
     }
     if (value != nullptr)
-        GunFreeHostData(GetDocument() != nullptr, value);
+        GunFreeHostData(value);
     return result;
 }
 
@@ -260,7 +260,7 @@ CGunPageResMsg::CGunPageResMsg(CXmlDocument* documentIn)
 // Retail: 0x1001a790
 CGunPageResMsg::~CGunPageResMsg()
 {
-    GunFreeRowList(GetDocument() != nullptr, m_Rows, m_RowCount);
+    GunFreeRowList(m_Rows, m_RowCount);
 }
 
 // Retail: 0x1001a5a0
@@ -286,7 +286,7 @@ HRESULT __stdcall CGunPageResMsg::Init(unsigned long cxIn, HRESULT hrIn, unsigne
         }
     }
     if (copy != nullptr)
-        GunFreeRowList(GetDocument() != nullptr, copy, rowCountIn);
+        GunFreeRowList(copy, rowCountIn);
     return result;
 }
 
@@ -327,7 +327,7 @@ HRESULT __stdcall CGunPageResMsg::Parse()
 
 Failed:
     if (rowsValue != nullptr)
-        GunFreeRowList(GetDocument() != nullptr, rowsValue, countValue);
+        GunFreeRowList(rowsValue, countValue);
     return result;
 }
 

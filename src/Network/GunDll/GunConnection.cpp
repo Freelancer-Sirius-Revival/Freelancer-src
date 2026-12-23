@@ -459,6 +459,23 @@ HRESULT __stdcall CGunConnection::EncryptString(GunBlob** blob, const wchar_t* t
     return result;
 }
 
+void CGunConnection::ReleaseSink(CNetSinkBase* sink)
+{
+    if (m_Sink == nullptr || sink != m_Sink)
+        return;
+    delete sink;
+    m_Sink = nullptr;
+}
+
+void CGunConnection::PostGunMessage(CGunMessage* message)
+{
+    if (message == nullptr)
+        return;
+    const Gun2::GUNQueueMessage item = GunQueueItem(GUN_QUEUE_FLAG_KEEP_BODY, GUN_QUEUE_ITEM_MESSAGE, 0, 0, message);
+    if (m_EventQueue->Post(&item) < 0)
+        delete message;
+}
+
 // The Cx of Connect is the address of this object.
 // Retail: 0x10006ee0
 HRESULT __stdcall CGunConnection::OnTransportEvent(const GunTransportEvent* event)
@@ -483,17 +500,8 @@ HRESULT __stdcall CGunConnection::OnTransportEvent(const GunTransportEvent* even
         CGunConnectFailedEvMsg* const failed = new (std::nothrow) CGunConnectFailedEvMsg;
         if (failed != nullptr)
             failed->Init(0);
-        if (m_Sink != nullptr && eventSink == m_Sink)
-        {
-            delete eventSink;
-            m_Sink = nullptr;
-        }
-        if (failed != nullptr)
-        {
-            const Gun2::GUNQueueMessage item = GunQueueItem(GUN_QUEUE_FLAG_KEEP_BODY, GUN_QUEUE_ITEM_MESSAGE, 0, 0, failed);
-            if (m_EventQueue->Post(&item) < 0)
-                delete failed;
-        }
+        ReleaseSink(eventSink);
+        PostGunMessage(failed);
         m_LastError = event->Result;
         m_Status = IGunConnection::STATUS_FAILED;
         break;
@@ -504,17 +512,8 @@ HRESULT __stdcall CGunConnection::OnTransportEvent(const GunTransportEvent* even
         CGunDisconnectEvMsg* const disconnected = new (std::nothrow) CGunDisconnectEvMsg;
         if (disconnected != nullptr)
             disconnected->Init(0);
-        if (m_Sink != nullptr && eventSink == m_Sink)
-        {
-            delete eventSink;
-            m_Sink = nullptr;
-        }
-        if (disconnected != nullptr)
-        {
-            const Gun2::GUNQueueMessage item = GunQueueItem(GUN_QUEUE_FLAG_KEEP_BODY, GUN_QUEUE_ITEM_MESSAGE, 0, 0, disconnected);
-            if (m_EventQueue->Post(&item) < 0)
-                delete disconnected;
-        }
+        ReleaseSink(eventSink);
+        PostGunMessage(disconnected);
         m_Status = IGunConnection::STATUS_DISCONNECTED;
         break;
     }

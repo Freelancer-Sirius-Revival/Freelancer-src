@@ -120,8 +120,8 @@ CGunConInfoMsg::CGunConInfoMsg(CXmlDocument* documentIn)
 // Retail: 0x1000d3e0
 CGunConInfoMsg::~CGunConInfoMsg()
 {
-    GunFreeBlob(GetDocument() != nullptr, m_CDKey);
-    GunFreeBlob(GetDocument() != nullptr, m_Random);
+    GunFreeBlob(m_CDKey);
+    GunFreeBlob(m_Random);
     if (GetDocument() == nullptr)
         GunFree(m_AppGUID);
 }
@@ -159,11 +159,11 @@ HRESULT __stdcall CGunConInfoMsg::Init(unsigned long cxIn, int localeIn, const G
 
 Failed:
     if (keyCopy != nullptr)
-        GunFreeBlob(GetDocument() != nullptr, keyCopy);
+        GunFreeBlob(keyCopy);
     if (guidCopy != nullptr)
         GunFree(guidCopy);
     if (randomCopy != nullptr)
-        GunFreeBlob(GetDocument() != nullptr, randomCopy);
+        GunFreeBlob(randomCopy);
     return result;
 }
 
@@ -202,9 +202,9 @@ HRESULT __stdcall CGunConInfoMsg::Parse()
 
 Failed:
     if (keyValue != nullptr)
-        GunFreeBlob(GetDocument() != nullptr, keyValue);
+        GunFreeBlob(keyValue);
     if (randomValue != nullptr)
-        GunFreeBlob(GetDocument() != nullptr, randomValue);
+        GunFreeBlob(randomValue);
     return result;
 }
 
@@ -241,7 +241,7 @@ CGunConnectResMsg::CGunConnectResMsg(CXmlDocument* documentIn)
 // Retail: 0x1000cff0
 CGunConnectResMsg::~CGunConnectResMsg()
 {
-    GunFreeBlob(GetDocument() != nullptr, m_RsaKey);
+    GunFreeBlob(m_RsaKey);
 }
 
 // Retail: 0x1000ce80
@@ -263,7 +263,7 @@ HRESULT __stdcall CGunConnectResMsg::Init(unsigned long cxIn, HRESULT hrIn, int 
         }
     }
     if (keyCopy != nullptr)
-        GunFreeBlob(GetDocument() != nullptr, keyCopy);
+        GunFreeBlob(keyCopy);
     return result;
 }
 
@@ -291,7 +291,7 @@ HRESULT __stdcall CGunConnectResMsg::Parse()
 
 Failed:
     if (keyValue != nullptr)
-        GunFreeBlob(GetDocument() != nullptr, keyValue);
+        GunFreeBlob(keyValue);
     return result;
 }
 

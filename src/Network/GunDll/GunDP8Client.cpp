@@ -50,12 +50,6 @@ namespace
 
     const char GUN_EVENT_SOURCE[] = "GunService";
     constexpr DWORD GUN_EVENT_CREATE_FAILED = 0xc0000008;
-
-    // The offsets in a received buffer have 16 bits and can wrap.
-    bool IsProgress(unsigned long offset, unsigned long next)
-    {
-        return (unsigned short)next > (unsigned short)offset;
-    }
 } // namespace
 
 // Retail: 0x10030fd0
@@ -100,10 +94,7 @@ CGunDP8Client::CGunDP8Client(CGunAllocator* newAllocator, CGunNetCallbacks* newC
     m_Queue = newQueue;
     m_Endpoints.Init((unsigned char)reinterpret_cast<uintptr_t>(newAllocator));
     m_RoundTrip = 0;
-    m_ClockOffset = 0.0;
     m_LocalPlayerID = 0;
-    m_ClockPending = false;
-    m_ClockStart = 0.0;
     m_RecordContext.Kind = GUN_RECORD_CONTEXT_CLIENT;
     m_RecordContext.Client = this;
     m_Allocator->AddRef();
@@ -210,7 +201,7 @@ void CGunDP8Client::HandleReceive(const void* body, unsigned long context)
                                                receive->dpnidSender);
             // A record can have the length 0, or a length that wraps the 16-bit offset. The rest
             // of the buffer is then dropped.
-            if (!IsProgress(offset, offset + taken))
+            if (!GunIsProgress(offset, offset + taken))
                 break;
             offset += taken;
         } while ((unsigned short)offset < (unsigned short)size);
@@ -542,22 +533,10 @@ void CGunDP8Client::OnCreatePlayer(const void* message)
     m_LocalPlayerID = static_cast<const DPNMSG_CREATE_PLAYER*>(message)->dpnidPlayer;
 }
 
-// The first half stores the time; the second takes the time since then out of the clock offset.
 // The data of the record goes to the glue.
 // Retail: 0x100309b0
 void CGunDP8Client::OnClockRecord(const GunClockRecord* record)
 {
-    if (record->Phase == GUN_CLOCK_FIRST_HALF)
-    {
-        m_ClockStart = GunClockNow();
-        m_ClockPending = true;
-    }
-    else if (record->Phase == GUN_CLOCK_SECOND_HALF)
-    {
-        const double now = GunClockNow();
-        m_ClockPending = false;
-        m_ClockOffset = m_ClockOffset - (now - m_ClockStart);
-    }
     const unsigned char* const head = reinterpret_cast<const unsigned char*>(record);
     const unsigned char* const data = head + record->Offset + sizeof(GunClockRecord);
     CGunRecordReader* reader = nullptr;

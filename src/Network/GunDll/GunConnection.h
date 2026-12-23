@@ -110,6 +110,11 @@ public:
     HRESULT __stdcall OnConInfoRes(CGunConInfoResMsg* message);
 
 private:
+    // Deletes sink if it is the current one.
+    void ReleaseSink(CNetSinkBase* sink);
+    // Queues message for the reader. Deletes it when the queue refuses it; null is ignored.
+    void PostGunMessage(CGunMessage* message);
+
     volatile long m_RefCount;
     bool m_Initialized;
     CGunAllocator* m_Allocator;                    // of the event queue

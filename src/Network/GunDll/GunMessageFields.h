@@ -27,8 +27,7 @@ void __stdcall GunWriteBlob(std::wstring& out, const char* childName, const GunB
 HRESULT __stdcall GunReadBlob(CXmlDocument* document, FXMLNode* node, const char* childName, GunBlob** blob);
 // null gives null.
 HRESULT __stdcall GunCopyBlob(GunBlob** copy, const GunBlob* blob);
-// fromDocument has no effect.
-HRESULT __stdcall GunFreeBlob(bool fromDocument, GunBlob* blob);
+HRESULT __stdcall GunFreeBlob(GunBlob* blob);
 
 // Rows. A row is one block: the count, the column pointers, a GunRowTail and the texts.
 
@@ -73,8 +72,8 @@ HRESULT __stdcall GunReadRow(CXmlDocument* document, FXMLNode* node, GunRow** ro
 // One row per child childName. Without one *rows is null and *count 0.
 HRESULT __stdcall GunReadRowList(CXmlDocument* document, FXMLNode* parent, const char* childName,
                                  GunRow*** rows, unsigned long* count);
-// Frees the array too. fromDocument has no effect.
-HRESULT __stdcall GunFreeRowList(bool fromDocument, GunRow** rows, unsigned long count);
+// Frees the array too.
+HRESULT __stdcall GunFreeRowList(GunRow** rows, unsigned long count);
 // null for no rows.
 HRESULT __stdcall GunCopyRowList(GunRow*** copy, GunRow* const* rows, unsigned long count);
 // <childName A="..." A="..." .../>; nothing for a null row.
@@ -92,8 +91,7 @@ HRESULT __stdcall GunReadNumList(CXmlDocument* document, FXMLNode* parent, const
                                  unsigned long* count);
 // null for no numbers. Without memory the result is S_OK and *copy is not written.
 HRESULT __stdcall GunCopyNumList(int** copy, const int* numbers, unsigned long count);
-// fromDocument and count have no effect.
-HRESULT __stdcall GunFreeNumList(bool fromDocument, int* numbers, unsigned long count);
+HRESULT __stdcall GunFreeNumList(int* numbers);
 
 // Host data
 
@@ -133,5 +131,5 @@ HRESULT __stdcall GunReadHostItemTable(CXmlDocument* document, FXMLNode* node, G
 HRESULT __stdcall GunCopyHostData(GunHostData** copy, const GunHostData* hostData);
 // null gives null.
 HRESULT __stdcall GunCopyHostItemTable(GunItemList** copy, GunItemList* items);
-// hostData can be null. fromDocument has no effect.
-HRESULT __stdcall GunFreeHostData(bool fromDocument, GunHostData* hostData);
+// hostData can be null.
+HRESULT __stdcall GunFreeHostData(GunHostData* hostData);
