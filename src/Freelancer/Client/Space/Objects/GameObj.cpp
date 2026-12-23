@@ -151,7 +151,7 @@ CClientGameobj::CClientGameobj(ClientGameobjKind kind)
 {
     m_ManagerKind = kind;
 
-    m_Flags = (unsigned char)(m_Flags & 0xf0);
+    m_Flags = 0;
     m_NebulaUpdateTimer = 0.0f;
     m_CurrentNebula = nullptr;
     m_NebulaFogFactor = 0.0f;
