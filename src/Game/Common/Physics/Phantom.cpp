@@ -361,22 +361,6 @@ void __cdecl PhySys::SetCollisionStatePhantom(void* handle, bool enable)
 // Helpers local to this file.
 namespace
 {
-    // Retail: 0x0628bdf0
-    void PhySys_Vec3Copy(Vector& dst, Vector const& src)
-    {
-        dst.x = src.x;
-        dst.y = src.y;
-        dst.z = src.z;
-    }
-
-    // Retail: 0x0628be10
-    void PhySys_Vec3Scale(Vector& dst, Vector const& src, float scale)
-    {
-        dst.x = src.x * scale;
-        dst.y = src.y * scale;
-        dst.z = src.z * scale;
-    }
-
     // Retail: 0x0628be40
     double PhySys_Vec3Dot(Vector const& a, Vector const& b)
     {
@@ -399,17 +383,6 @@ void CmnPhySys::PhySys_Vec3AddMul(Vector& dst, Vector const& a, Vector const& b,
 // Helpers local to this file.
 namespace
 {
-    // Retail: 0x0628bea0
-    void PhySys_Vec3Sub(Vector& dst, Vector const& a, Vector const& b)
-    {
-        float const rx = a.x - b.x;
-        float const ry = a.y - b.y;
-        float const rz = a.z - b.z;
-        dst.x = rx;
-        dst.y = ry;
-        dst.z = rz;
-    }
-
     // dst can be a or b.
     // Retail: 0x0628bed0
     void PhySys_Vec3Cross(Vector& dst, Vector const& a, Vector const& b)
@@ -526,10 +499,8 @@ namespace
             PhySys_SlotPointToWorld(slot, ledge->GetPoint(edge), a);
             PhySys_SlotPointToWorld(slot, ledge->GetPoint(edge->GetOppositeEdge()), b);
 
-            Vector aMinusQuery;
-            PhySys_Vec3Sub(aMinusQuery, a, queryPos);
-            Vector dir;
-            PhySys_Vec3Sub(dir, b, a);
+            Vector const aMinusQuery = a - queryPos;
+            Vector const dir = b - a;
 
             float const numF = (float)(PhySys_Vec3Dot(aMinusQuery, dir));
             double const t = -((double)numF / PhySys_Vec3Dot(dir, dir));
@@ -560,10 +531,8 @@ namespace
             PhySys_SlotPointToWorld(slot, ledge->GetPoint(tri->GetEdge(1)), v1);
             PhySys_SlotPointToWorld(slot, ledge->GetPoint(tri->GetEdge(2)), v2);
 
-            Vector edge0;  // v1 - v0
-            Vector edge1;  // v2 - v0
-            PhySys_Vec3AddMul(edge0, v1, v0, -1.0f);
-            PhySys_Vec3AddMul(edge1, v2, v0, -1.0f);
+            Vector const edge0 = v1 - v0;
+            Vector const edge1 = v2 - v0;
 
             Vector normal;
             PhySys_Vec3CrossNormalize(normal, edge1, edge0);
@@ -577,8 +546,7 @@ namespace
 
             float const invDenom = (float)(1.0 / denom);
 
-            Vector queryMinusV0;
-            PhySys_Vec3AddMul(queryMinusV0, queryPos, v0, -1.0f);
+            Vector const queryMinusV0 = queryPos - v0;
 
             // The weights of v1 and v2.
             float const b1 = (float)(PhySys_Vec3Dot(queryMinusV0, tangent) * invDenom);
@@ -587,7 +555,7 @@ namespace
             float const b2 = (float)(PhySys_Vec3Dot(normal, crossQE0) * invDenom);
 
             // The query point projected onto the face.
-            PhySys_Vec3Scale(out, v0, (float)((1.0 - b1) - b2));
+            out = v0 * (float)((1.0 - b1) - b2);
             PhySys_Vec3AddMul(out, out, v1, b1);
             PhySys_Vec3AddMul(out, out, v2, b2);
 
@@ -606,21 +574,17 @@ namespace
             PhySys_ClosestPointOnSegment(out, v0, v2, candV0V2);
             PhySys_ClosestPointOnSegment(out, v1, v2, candV1V2);
 
-            Vector delta;
-            PhySys_Vec3AddMul(delta, out, candV0V1, -1.0f);
-            float const d1 = (float)(LengthSquaredX87(delta));
-            PhySys_Vec3AddMul(delta, out, candV0V2, -1.0f);
-            float const d2 = (float)(LengthSquaredX87(delta));
-            PhySys_Vec3AddMul(delta, out, candV1V2, -1.0f);
-            double const d3 = LengthSquaredX87(delta);
+            float const d1 = (float)LengthSquaredX87(out - candV0V1);
+            float const d2 = (float)LengthSquaredX87(out - candV0V2);
+            double const d3 = LengthSquaredX87(out - candV1V2);
 
             // Only NaN gets to the last branch.
             if (d1 <= d2 && d1 <= d3)
-                PhySys_Vec3Copy(out, candV0V1);
+                out = candV0V1;
             else if (d2 <= d1 && d2 <= d3)
-                PhySys_Vec3Copy(out, candV0V2);
+                out = candV0V2;
             else if (d3 <= d1)
-                PhySys_Vec3Copy(out, candV1V2);
+                out = candV1V2;
             else
                 IVP_CoreTrap();
             break;
@@ -635,10 +599,9 @@ namespace
             center.y = core->MWorldFCore.vv.k[1];
             center.z = core->MWorldFCore.vv.k[2];
 
-            PhySys_Vec3Copy(out, center);
+            out = center;
 
-            Vector dir;
-            PhySys_Vec3Sub(dir, out, queryPos);
+            Vector dir = out - queryPos;
             PhySys_Vec3Normize(dir);
 
             float const radius = object->get_upper_limit_radius();

@@ -177,8 +177,7 @@ bool CSrvShip::ApplyDamageRatio(float ratio, DamageList& damage)
     {
         EquipTraverser walk(EQUIP_MASK_ATTACHED_NO_SHIELD);
         EquipManager& equipment = static_cast<CEqObj*>(raw)->GetEquipManager();
-        for (CEquip* equip = equipment.Traverse(walk); equip != nullptr;
-             equip = equipment.Traverse(walk))
+        while (CEquip* equip = equipment.Traverse(walk))
         {
             if (DamageEquip(equip, equip->GetMaxHitPoints() * ratio, damage))
                 anyDestroyed = true;
@@ -189,8 +188,7 @@ bool CSrvShip::ApplyDamageRatio(float ratio, DamageList& damage)
     {
         ArchGrpTraverser walk;
         ArchGroupManager& groups = static_cast<CEqObj*>(raw)->GetArchGroups();
-        for (ArchGroup* group = groups.Traverse(walk); group != nullptr;
-             group = groups.Traverse(walk))
+        while (ArchGroup* group = groups.Traverse(walk))
         {
             if (DamageGroup(group, (float)(group->GetMaxHitPoints() * ratio), damage))
                 anyDestroyed = true;
@@ -706,8 +704,7 @@ int CSrvShip::ToggleThrusters(bool activate, int sourceClient)
         }
 
         EquipTraverser walk(EQUIP_TYPE_THRUSTER);
-        for (CEquip* thruster = raw->GetEquipManager().Traverse(walk); thruster != nullptr;
-             thruster = raw->GetEquipManager().Traverse(walk))
+        while (CEquip* thruster = raw->GetEquipManager().Traverse(walk))
         {
             if (thruster->IsActive() != activate)
             {

@@ -88,10 +88,10 @@ enum EquipType
 constexpr int NO_ANIM_SCRIPT = -1;
 
 // Owns a playback of DALib::g_Anim. Release and the destructor stop it and destroy the script.
-// AnimDB::Rem must be called before, if the script was added there.
+// AnimDB::Rem must be called before, if the script was added there; Stop does both.
 struct AnimScriptRef
 {
-    int Index;
+    int Index;                          // NO_ANIM_SCRIPT for none
 
     AnimScriptRef()
         : Index(NO_ANIM_SCRIPT)
@@ -100,6 +100,12 @@ struct AnimScriptRef
     AnimScriptRef& operator=(AnimScriptRef const&) = delete;
     ~AnimScriptRef();
 
+    // Gets the animation from the script of the object's archetype. False if the script has none of
+    // this name.
+    bool Open(CObject const& object, char const* animName);
+    // Plays from the present position. PLAY_FLAG_LOOP, PLAY_FLAG_REVERSE or 0. AnimDB advances it.
+    void Play(unsigned flags) const;
+    void Stop();
     void Release();
 };
 
@@ -386,7 +392,7 @@ private:
     float m_HitPts;
 
 protected:
-    int m_Fate;                         // a DamageEntry::SubObjFate, DESTROYED at the start
+    DamageEntry::SubObjFate m_Fate;     // DESTROYED at the start
 
 private:
     // Filled by the first GetCenterOfMass or GetRadius.

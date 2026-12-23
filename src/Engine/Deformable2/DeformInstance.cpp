@@ -82,12 +82,8 @@ namespace
             return;
         }
         pair->Second = boneInst;
-        NameKey keyA;
-        keyA.Name = name;
-        keyA.CRC = DACOM_CRC::GetCRC32(name);
-        NameKey keyB;
-        keyB.Name = name;
-        keyB.CRC = DACOM_CRC::GetCRC32(name);
+        NameKey const keyA = MakeNameKey(name);
+        NameKey const keyB = MakeNameKey(name);
         if (ctx->Hardpoint->ConnectHardpoints(pair->First, &keyA, pair->Second, &keyB) == 0)
             return;
 

@@ -87,28 +87,18 @@ bool __cdecl HardpointPosition(long instance, char const* hpName, Vector* outPos
     return true;
 }
 
-// Helpers local to this file.
-namespace
+long __cdecl NextChildInstance(long instance, long previous)
 {
-    // -1 gives the first child. Returns -1 after the last one.
-    long NextChildInstance(long instance, long previous)
-    {
-        return DALib::g_Engine->GetRelatedInstance(instance, RELATED_CHILDREN, previous);
-    }
-} // namespace
+    return DALib::g_Engine->GetRelatedInstance(instance, RELATED_CHILDREN, previous);
+}
 
 // The instance first, then the tree of each child.
 // Retail: 0x063034f0
 void __cdecl CompoundInstanceAnalyze(long instance, void (__cdecl* callback)(long, void*), void* context)
 {
     callback(instance, context);
-    long child = INVALID_INSTANCE_INDEX;
-    do
-    {
-        child = NextChildInstance(instance, child);
-        if (child != INVALID_INSTANCE_INDEX)
-            CompoundInstanceAnalyze(child, callback, context);
-    } while (child != INVALID_INSTANCE_INDEX);
+    for (long child = NextChildInstance(instance); child != INVALID_INSTANCE_INDEX; child = NextChildInstance(instance, child))
+        CompoundInstanceAnalyze(child, callback, context);
 }
 
 // Helpers local to this file.
@@ -126,13 +116,8 @@ namespace
 int __cdecl CompoundInstanceCount(long instance)
 {
     int count = 1;
-    long child = INVALID_INSTANCE_INDEX;
-    do
-    {
-        child = NextChildInstance(instance, child);
-        if (child != INVALID_INSTANCE_INDEX)
-            CompoundInstanceAnalyze(child, CompoundInstanceCountAnalyzeCallback, &count);
-    } while (child != INVALID_INSTANCE_INDEX);
+    for (long child = NextChildInstance(instance); child != INVALID_INSTANCE_INDEX; child = NextChildInstance(instance, child))
+        CompoundInstanceAnalyze(child, CompoundInstanceCountAnalyzeCallback, &count);
     return count;
 }
 
@@ -192,26 +177,19 @@ long __cdecl CompoundInstanceFindFirstName(long instance, char const* name)
 // Retail: 0x0630e750
 long __cdecl FindChild(long instance, char const* name)
 {
-    long found = INVALID_INSTANCE_INDEX;
-    long child = DALib::g_Engine->GetRelatedInstance(
-        instance, RELATED_CHILDREN, INVALID_INSTANCE_INDEX);
-    if (child == INVALID_INSTANCE_INDEX)
-        return found;
-
-    do
+    for (long child = NextChildInstance(instance); child != INVALID_INSTANCE_INDEX; child = NextChildInstance(instance, child))
     {
-        if (found != INVALID_INSTANCE_INDEX)
-            return found;
         NameKey info = {nullptr, 0};
         char const* childName = DALib::g_Engine->GetInstanceName(&info, child)->Name;
         if (childName == nullptr)
             childName = "";
         if (_stricmp(childName, name) == 0)
             return child;
-        found = FindChild(child, name);
-        child = DALib::g_Engine->GetRelatedInstance(instance, RELATED_CHILDREN, child);
-    } while (child != INVALID_INSTANCE_INDEX);
-    return found;
+        long const found = FindChild(child, name);
+        if (found != INVALID_INSTANCE_INDEX)
+            return found;
+    }
+    return INVALID_INSTANCE_INDEX;
 }
 
 // The user data of an instance is its CObject.
@@ -335,9 +313,7 @@ bool __cdecl HardpointPositionLocal(long instance, char const* hpName, Vector* o
         return false;
     }
 
-    NameKey key;
-    key.Name = hpName;
-    key.CRC = DACOM_CRC::GetCRC32(hpName);
+    NameKey const key = MakeNameKey(hpName);
     HardpointInfo info;
     if (!DALib::g_Hardpoint->GetHardpoint(instance, &key, &info))
         return false;
@@ -361,9 +337,7 @@ namespace
         if (part == INVALID_ARCHETYPE_INDEX)
             return false;
 
-        NameKey query;
-        query.Name = name;
-        query.CRC = DACOM_CRC::GetCRC32(name);
+        NameKey const query = MakeNameKey(name);
 
         bool const found = DALib::g_Hardpoint->GetHardpoint(part, &query, outInfo);
 
@@ -543,9 +517,7 @@ void CHardpointSummary::FillHardpointNameCallback(char const* name, void* contex
     entry.Name = name;
     entry.Instance = fill->Instance;
 
-    NameKey query;
-    query.Name = name;
-    query.CRC = DACOM_CRC::GetCRC32(name);
+    NameKey const query = MakeNameKey(name);
     HardpointInfo found;
     if (DALib::g_Hardpoint->GetHardpoint(fill->Part, &query, &found))
         entry.Info = found;

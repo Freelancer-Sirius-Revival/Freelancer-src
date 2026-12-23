@@ -54,7 +54,7 @@ private:
     LaneRingTransform m_LegEndXform;   // RingID becomes 0 after the final crossing
     BaseWatcher m_LegEndRing;
 
-    enum
+    enum LaneState
     {
         LANE_STOPPED = 0,
         LANE_SPIN_UP = 1,   // accelerate from the ship's approach speed
@@ -63,7 +63,7 @@ private:
         LANE_LEAVING = 4,   // brake by time along the ship's own heading
         LANE_DONE = 5,
     };
-    unsigned int m_LaneState;
+    LaneState m_LaneState;
     bool m_TurnOnExit;
     bool m_Forward;  // next_ring and HpRightLane, otherwise prev_ring and HpLeftLane
 

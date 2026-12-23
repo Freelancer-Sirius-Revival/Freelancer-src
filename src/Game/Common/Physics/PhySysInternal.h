@@ -14,6 +14,7 @@
 #include "Common/CmnMisc.h"
 #include "Server/Pub.h"
 #include "Common/Csys.h"
+#include "Common/Hierarchy.h"
 
 #include "DACOM/DACOM.h"
 #include "DALib/DALib.h"

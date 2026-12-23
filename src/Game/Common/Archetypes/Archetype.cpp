@@ -512,9 +512,7 @@ namespace Archetype
 
         char pathBuf[0x100];
         filesys->GetFileSysPath(pathBuf, sizeof(pathBuf));
-        EngineArchetypeName name;
-        name.Name = pathBuf;
-        name.CRC = DACOM_CRC::GetCRC32(pathBuf);
+        NameKey name = MakeNameKey(pathBuf);
         *engineIndex = DALib::g_Engine->FindArchetype(&name);
         if (*engineIndex == INVALID_ARCHETYPE_INDEX)
         {
@@ -529,9 +527,7 @@ namespace Archetype
     {
         if (engineIndex != nullptr && animIndex == nullptr)
         {
-            EngineArchetypeName name;
-            name.Name = path;
-            name.CRC = DACOM_CRC::GetCRC32(path);
+            NameKey name = MakeNameKey(path);
             *engineIndex = DALib::g_Engine->FindArchetype(&name);
             if (*engineIndex != INVALID_ARCHETYPE_INDEX)
                 return true;

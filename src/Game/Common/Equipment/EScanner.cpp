@@ -45,7 +45,6 @@ namespace
     // A scanner on a solar that does not move leaves out the solars and the asteroids.
     constexpr unsigned SCAN_TYPES = OBJ_SOLAR_NO_WAYPOINT_MASK | OBJ_SHIP_MASK | OBJ_GUIDED |
                                     OBJ_MINE | OBJ_LOOT | OBJ_ASTEROID;
-    constexpr unsigned STATIC_SOLAR_SCAN_TYPES = OBJ_SHIP_MASK | OBJ_GUIDED | OBJ_MINE | OBJ_LOOT;
 
     bool s_AlwaysScan = false;
 
@@ -127,8 +126,6 @@ int ScanList::AddInRange(Vector const& pos, float range, IObjDB* db, unsigned ty
             sphere.center = pos;
             sphere.radius = range;
             SpatialQueryResult query;
-            query.Capacity = sizeof(query.Items) / sizeof(query.Items[0]);
-            query.Count = 0;
 
             if (bucket->QuerySphere(&sphere, &query) != 0)
             {
@@ -217,13 +214,7 @@ void CEScanner::ScanForTypes(unsigned typeMask)
 
     unsigned const newTypes = effectiveMask & ~CachedTypeMask;
 
-    double const interference = m_Owner->GetScannerInterference();
-    float const range = (float)((SCANNER_ONE - interference) * ScannerArch()->RadarRange);
-
-    Vector const& ownerPos = m_Owner->GetPosition();
-
-    Scans.AddInRange(ownerPos, range, m_Owner->GetObjectDatabase(), newTypes, this);
-
+    Scans.AddInRange(m_Owner->GetPosition(), GetRadarRange(), m_Owner->GetObjectDatabase(), newTypes, this);
     CachedTypeMask |= newTypes;
 }
 
@@ -234,42 +225,13 @@ void CEScanner::ClearCache()
     CachedTypeMask = 0;
 }
 
-// The list is made new in every tick. The volatile read takes the value from memory, not the
-// compile-time constant.
+// The list is made new in every tick.
 // Retail: 0x0629f6f0
 bool CEScanner::Update(float dt, unsigned flags)
 {
-    Scans.Reset();
-    CachedTypeMask = 0;
-
-    if (!IsFunctioning())
-        goto Done;
-
-    if (!s_AlwaysScan &&
-        (flags & *reinterpret_cast<unsigned int const volatile*>(&CObject::NO_SCANNER)) != 0)
-        goto Done;
-
-    if (m_Owner->GetObjectDatabase() == nullptr)
-        goto Done;
-
-    {
-        unsigned effectiveMask = SCAN_TYPES;
-        if (OwnerIsStaticSolar(m_Owner))
-            effectiveMask = STATIC_SOLAR_SCAN_TYPES;
-
-        unsigned newTypes = effectiveMask & ~CachedTypeMask;
-
-        double const interference = m_Owner->GetScannerInterference();
-        float const range = (float)((SCANNER_ONE - interference) * ScannerArch()->RadarRange);
-
-        Vector const& ownerPos = m_Owner->GetPosition();
-
-        Scans.AddInRange(ownerPos, range, m_Owner->GetObjectDatabase(), newTypes, this);
-
-        CachedTypeMask |= newTypes;
-    }
-
-Done:
+    ClearCache();
+    if (s_AlwaysScan || (flags & CObject::NO_SCANNER) == 0)
+        ScanForTypes(SCAN_TYPES);
     return CEquip::Update(dt, flags);
 }
 
@@ -342,13 +304,11 @@ CEScanner::ScanResult CEScanner::ScanCargo(CEqObj* target)
     m_Owner->SetPower((float)((double)(m_Owner->GetPower()) - threshold));
 
     EquipTraverser walk((int)ALL_EQUIP_TYPES);
-    CEquip* equip = target->GetEquipManager().Traverse(walk);
-    while (equip != nullptr)
+    while (CEquip* equip = target->GetEquipManager().Traverse(walk))
     {
         EquipDesc desc;
         if (equip->GetEquipDesc(desc))
             ScannedCargo.Add(desc);
-        equip = target->GetEquipManager().Traverse(walk);
     }
 
     return SCAN_COMPLETE;

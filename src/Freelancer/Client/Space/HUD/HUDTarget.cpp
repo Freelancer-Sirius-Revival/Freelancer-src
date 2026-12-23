@@ -2005,23 +2005,19 @@ int CHUDTarget::RebuildSubTargets(std::map<unsigned short, long>* map)
     {
         CEqObj* const eqObj = static_cast<CEqObj*>(object);
         ArchGrpTraverser groupWalk;
-        ArchGroup* group = eqObj->GetArchGroups().Traverse(groupWalk);
-        while (group != nullptr)
+        while (ArchGroup* group = eqObj->GetArchGroups().Traverse(groupWalk))
         {
             (*map)[group->GetID()] = group->GetRootIndex();
-            group = eqObj->GetArchGroups().Traverse(groupWalk);
         }
 
         EquipTraverser equipWalk(ATTACHED_NO_SHIELD_MASK);
-        CEquip* equip = eqObj->GetEquipManager().Traverse(equipWalk);
-        while (equip != nullptr)
+        while (CEquip* equip = eqObj->GetEquipManager().Traverse(equipWalk))
         {
             CAttachedEquip* const attached = static_cast<CAttachedEquip*>(equip);
             if (attached->IsConnected() && equip->EquipArch()->IDsName != 0)
             {
                 (*map)[equip->GetID()] = attached->GetRootIndex();
             }
-            equip = eqObj->GetEquipManager().Traverse(equipWalk);
         }
     }
     return (int)map->size();

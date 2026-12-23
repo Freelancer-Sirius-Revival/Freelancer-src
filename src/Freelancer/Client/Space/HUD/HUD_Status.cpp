@@ -530,8 +530,7 @@ void CHUD_Status::RebuildWeaponList()
         {
             CEqObj* const owner = static_cast<CEqObj*>(object);
             EquipTraverser walk(EQUIP_TYPE_MINE_DROPPER | EQUIP_TYPE_CM_DROPPER | EQUIP_TYPE_GUN);
-            CELauncher* launcher = CELauncher::Cast(owner->GetEquipManager().Traverse(walk));
-            while (launcher != nullptr)
+            while (CELauncher* launcher = CELauncher::Cast(owner->GetEquipManager().Traverse(walk)))
             {
                 Archetype::CEquipmentArchetype* const arch = launcher->GetArch();
                 EquipDesc desc;
@@ -548,7 +547,6 @@ void CHUD_Status::RebuildWeaponList()
                 row.AmmoCount = launcher->GetAmmoCount();
                 row.Hardpoint.assign(hardpointName, std::strlen(hardpointName));
                 found.insert(found.end(), row);
-                launcher = CELauncher::Cast(owner->GetEquipManager().Traverse(walk));
             }
         }
     }
@@ -1490,8 +1488,7 @@ namespace
             return false;
         }
         EquipTraverser walk(EQUIP_TYPE_SHIELD);
-        CEquip* shield = ship->GetEquipManager().Traverse(walk);
-        while (shield != nullptr)
+        while (CEquip* shield = ship->GetEquipManager().Traverse(walk))
         {
             if (shield->GetRelativeHealth() < 1.0f && shield->GetMaxHitPoints() > 0.0f)
             {
@@ -1500,7 +1497,6 @@ namespace
                     (int)GetPlayerConnectionID());
                 return true;
             }
-            shield = ship->GetEquipManager().Traverse(walk);
         }
         return false;
     }
@@ -1566,12 +1562,7 @@ void CHUD_Status::FireSeekerGuns(SeekerKind kind)
     unsigned short ids[26];
     int count = 0;
     EquipTraverser walk(EQUIP_TYPE_GUN);
-    CEGun* gun = CEGun::Cast(ship->GetEquipManager().Traverse(walk));
-    if (gun == nullptr)
-    {
-        return;
-    }
-    while (gun != nullptr)
+    while (CEGun* gun = CEGun::Cast(ship->GetEquipManager().Traverse(walk)))
     {
         if (gun->MunitionArch()->Seeker != 0)
         {
@@ -1598,7 +1589,6 @@ void CHUD_Status::FireSeekerGuns(SeekerKind kind)
                 ++count;
             }
         }
-        gun = CEGun::Cast(ship->GetEquipManager().Traverse(walk));
     }
 
     if (count == 0)

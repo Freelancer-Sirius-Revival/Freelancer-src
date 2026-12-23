@@ -12,6 +12,7 @@
 #include "Common/Object.h"
 #include "Common/Csys.h"
 #include "Common/Fuse.h"
+#include "Common/Hierarchy.h"
 #include "Common/IObjInspectImpl.h"
 #include "Common/INIReader.h"
 #include "Common/CmnMisc.h"
@@ -109,44 +110,30 @@ bool CEGun::CJointChannel::IsWithin(float threshold) const
     return AbsDelta() < threshold;
 }
 
-// Helpers local to this file.
-namespace
+// The yaw joint turns the other way round, so the yaw is negated.
+void CEGun::ComputeAimAngles(Vector const& dir, float& outYaw, float& outPitch) const
 {
-    // The angles that the joints need, for the lead position of the target or for storedRel, a
-    // direction from the turret. The yaw joint turns the other way round, so the yaw is negated.
-    void ComputeAimAngles(CEGun const& gun, float& outYaw, float& outPitch, bool useLead,
-                          Vector const& storedRel)
-    {
-        Vector dir;
-        if (useLead)
-        {
-            Vector lead = {0.0f, 0.0f, 0.0f};
-            gun.ComputeTgtLeadPosition(lead);
-            Vector origin = gun.GetTurretOrigin();
-            dir.x = lead.x - origin.x;
-            dir.y = lead.y - origin.y;
-            dir.z = lead.z - origin.z;
-        }
-        else
-        {
-            dir = storedRel;
-        }
+    DecomposeJointMotion(dir, outYaw, outPitch);
+    outYaw = -outYaw;
+}
 
-        long const connector = gun.GetParentConnector(false);
-        const Matrix* const ori = DALib::g_Engine->GetInstanceOrientation(
-            connector);
-        Matrix connectorOri(ori->e[0][0], ori->e[0][1], ori->e[0][2], ori->e[1][0], ori->e[1][1], ori->e[1][2], ori->e[2][0], ori->e[2][1], ori->e[2][2]);
-        Matrix const combined = MultiplyMatrices(connectorOri, gun.GetTurretFrame());
-        Matrix inv(combined.e[0][0], combined.e[1][0], combined.e[2][0],
-                   combined.e[0][1], combined.e[1][1], combined.e[2][1],
-                   combined.e[0][2], combined.e[1][2], combined.e[2][2]);
-        Vector const local = RotateVector(inv, dir);
-        // Each angle is rounded to float once.
-        outYaw = -X87Atan2F((double)local.x, -(double)local.z);
-        double const horiz = sqrt((double)local.z * local.z + (double)local.x * local.x);
-        outPitch = X87AtanF((double)local.y / horiz);
-    }
-} // namespace
+// Relative to the origin of the turret. Without a lead position the direction to the world origin.
+Vector CEGun::GetTgtLeadDirection() const
+{
+    Vector lead = {0.0f, 0.0f, 0.0f};
+    ComputeTgtLeadPosition(lead);
+    return lead - GetTurretOrigin();
+}
+
+bool CEGun::CJointChannel::AimAt(float angle)
+{
+    bool const moves = m_EngineIndex != INVALID_INSTANCE_INDEX &&
+                       (double)SEE_TARGET_ANGLE * JOINT_MOVE_ANGLE_FACTOR < fabs((double)angle - m_Current);
+    if (moves)
+        AnimDB::Add(this);
+    m_Desired = angle;
+    return moves;
+}
 
 CEGun::CJointChannel::CJointChannel()
     : m_Owner(nullptr)
@@ -420,22 +407,15 @@ bool CEGun::SetTarget(CSimple* target, unsigned short subID)
     m_LockElapsed = 0.0f;
     m_LockWatcher.Set(EncodeLockWatchable(target));
     m_LockSubID = subID;
-    if (!((m_Yaw.GetEngineIndex() != INVALID_INSTANCE_INDEX ||
-         m_Pitch.GetEngineIndex() != INVALID_INSTANCE_INDEX) &&
-        DecodeLockWatchable(m_LockWatcher.Target()) != nullptr && TARGET_POINT_VALID_TIME < m_TargetPointAge))
+    if (!(IsMovable() && DecodeLockWatchable(m_LockWatcher.Target()) != nullptr &&
+          TARGET_POINT_VALID_TIME < m_TargetPointAge))
         return true;
 
     float yawRad = 0.0f;
     float pitchRad = 0.0f;
-    ComputeAimAngles(*this, yawRad, pitchRad, true, m_TargetPoint);
-    if (m_Yaw.GetEngineIndex() != INVALID_INSTANCE_INDEX &&
-        (double)SEE_TARGET_ANGLE * JOINT_MOVE_ANGLE_FACTOR < fabs((double)yawRad - m_Yaw.GetCurrent()))
-        AnimDB::Add(&m_Yaw);
-    m_Yaw.SetDesired(yawRad);
-    if (m_Pitch.GetEngineIndex() != INVALID_INSTANCE_INDEX &&
-        (double)SEE_TARGET_ANGLE * JOINT_MOVE_ANGLE_FACTOR < fabs((double)pitchRad - m_Pitch.GetCurrent()))
-        AnimDB::Add(&m_Pitch);
-    m_Pitch.SetDesired(pitchRad);
+    ComputeAimAngles(GetTgtLeadDirection(), yawRad, pitchRad);
+    m_Yaw.AimAt(yawRad);
+    m_Pitch.AimAt(pitchRad);
     return true;
 }
 
@@ -449,10 +429,7 @@ void CEGun::GetTarget(CSimple*& outTarget, unsigned short& outSubID) const
 // Retail: 0x06298470
 void CEGun::SetTargetPoint(Vector const& point)
 {
-    Vector origin = GetTurretOrigin();
-    m_TargetPoint.x = point.x - origin.x;
-    m_TargetPoint.y = point.y - origin.y;
-    m_TargetPoint.z = point.z - origin.z;
+    m_TargetPoint = point - GetTurretOrigin();
     m_TargetPointAge = 0.0f;
 }
 
@@ -463,8 +440,7 @@ bool CEGun::Update(float dt, unsigned flags)
     if (!CELauncher::Update(dt, flags))
         return false;
 
-    if (m_Yaw.GetEngineIndex() != INVALID_INSTANCE_INDEX ||
-        m_Pitch.GetEngineIndex() != INVALID_INSTANCE_INDEX)
+    if (IsMovable())
     {
         double const newAge = (double)dt + m_TargetPointAge;
         m_TargetPointAge = (float)newAge;
@@ -472,24 +448,16 @@ bool CEGun::Update(float dt, unsigned flags)
         float pitchRad = 0.0f;
         if (newAge < TARGET_POINT_VALID_TIME)
         {
-            ComputeAimAngles(*this, yawRad, pitchRad, false, m_TargetPoint);
+            ComputeAimAngles(m_TargetPoint, yawRad, pitchRad);
         }
         else if (DecodeLockWatchable(m_LockWatcher.Target()) != nullptr)
         {
-            ComputeAimAngles(*this, yawRad, pitchRad, true, m_TargetPoint);
+            ComputeAimAngles(GetTgtLeadDirection(), yawRad, pitchRad);
         }
-        if (m_Yaw.GetEngineIndex() != INVALID_INSTANCE_INDEX &&
-            (double)SEE_TARGET_ANGLE * JOINT_MOVE_ANGLE_FACTOR < fabs((double)yawRad - m_Yaw.GetCurrent()))
-            AnimDB::Add(&m_Yaw);
-        else
+        if (!m_Yaw.AimAt(yawRad))
             m_Yaw.SetSettled();
-        m_Yaw.SetDesired(yawRad);
-        if (m_Pitch.GetEngineIndex() != INVALID_INSTANCE_INDEX &&
-            (double)SEE_TARGET_ANGLE * JOINT_MOVE_ANGLE_FACTOR < fabs((double)pitchRad - m_Pitch.GetCurrent()))
-            AnimDB::Add(&m_Pitch);
-        else
+        if (!m_Pitch.AimAt(pitchRad))
             m_Pitch.SetSettled();
-        m_Pitch.SetDesired(pitchRad);
     }
 
     if (DecodeLockWatchable(m_LockWatcher.Target()) == nullptr)
@@ -498,9 +466,7 @@ bool CEGun::Update(float dt, unsigned flags)
         return true;
 
     bool increment = false;
-    if ((m_Yaw.GetEngineIndex() == INVALID_INSTANCE_INDEX &&
-         m_Pitch.GetEngineIndex() == INVALID_INSTANCE_INDEX) ||
-        !(TARGET_POINT_VALID_TIME < m_TargetPointAge))
+    if (!IsMovable() || !(TARGET_POINT_VALID_TIME < m_TargetPointAge))
     {
         Vector lead;
         if (ComputeTgtLeadPosition(lead) && CanSeeTargetPoint(lead, SEE_TARGET_ANGLE))
@@ -526,18 +492,14 @@ bool CEGun::Update(float dt, unsigned flags)
 
 void CEGun::BindTurretJoints(long root)
 {
-    const InstanceIndex rootInst = root;
     if (InstanceRelative(root)->Type == JOINT_TYPE_REV)
         m_Yaw.Bind(this, root);
 
-    long child = DALib::g_Engine->GetRelatedInstance(
-        rootInst, RELATED_CHILDREN, INVALID_INSTANCE_INDEX);
-    while (child != INVALID_INSTANCE_INDEX)
+    for (long child = NextChildInstance(root); child != INVALID_INSTANCE_INDEX; child = NextChildInstance(root, child))
     {
         EngineJointBlock const* const childRel = InstanceRelative(child);
         if (childRel != nullptr && childRel->Type == JOINT_TYPE_REV)
             m_Pitch.Bind(this, child);
-        child = DALib::g_Engine->GetRelatedInstance(rootInst, RELATED_CHILDREN, child);
     }
 }
 
@@ -728,7 +690,7 @@ bool CEGun::CanSeeTargetObject(float angle) const
         return false;
 
     // A turret with a target object answers from its joints.
-    if ((m_Pitch.GetEngineIndex() != INVALID_INSTANCE_INDEX || m_Yaw.GetEngineIndex() != INVALID_INSTANCE_INDEX) &&
+    if (IsMovable() &&
         TARGET_POINT_VALID_TIME < m_TargetPointAge)
     {
         if (!m_Yaw.IsWithin(angle))

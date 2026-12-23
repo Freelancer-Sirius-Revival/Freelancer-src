@@ -94,7 +94,7 @@ CEqObj::~CEqObj()
     PhySys::SetCollisionState(this, false);
 
     EquipTraverser trav;
-    for (CEquip* item = m_EquipManager.Traverse(trav); item != nullptr; item = m_EquipManager.Traverse(trav))
+    while (CEquip* item = m_EquipManager.Traverse(trav))
         item->DisableController();
 
     if (m_BehaviorMgr != nullptr)
@@ -193,8 +193,7 @@ bool CEqObj::AddCargoItem(EquipDesc const& desc)
 bool CEqObj::SyncCargo(EquipDescList const& list)
 {
     EquipTraverser trav(EQUIP_TYPE_CARGO);
-    CEquip* item = m_EquipManager.Traverse(trav);
-    while (item != nullptr)
+    while (CEquip* item = m_EquipManager.Traverse(trav))
     {
         EquipDesc const* const desc = list.FindEquipmentItem(item->GetID());
         CECargo* const cargo = static_cast<CECargo*>(item);
@@ -207,7 +206,6 @@ bool CEqObj::SyncCargo(EquipDescList const& list)
         {
             cargo->SetCount(0);
         }
-        item = m_EquipManager.Traverse(trav);
     }
 
     for (EquipDesc const& desc : list)
@@ -360,8 +358,7 @@ void CEqObj::ClearArchGroups()
 void CEqObj::GetCollisionGroupDescription(std::list<CollisionGroupDesc>& outDescs) const
 {
     ArchGrpTraverser traverser;
-    for (ArchGroup const* group = m_ArchGroups.Traverse(traverser); group != nullptr;
-         group = m_ArchGroups.Traverse(traverser))
+    while (ArchGroup const* group = m_ArchGroups.Traverse(traverser))
     {
         CollisionGroupDesc desc;
         group->GetCollisionGroupDesc(desc);
@@ -377,8 +374,7 @@ void CEqObj::GetEquipDescList(EquipDescVector& outList) const
     outList.Reserve(outList.Count() + m_EquipManager.GetInternalCount() + m_EquipManager.GetExternalCount());
 
     EquipTraverser walk;
-    for (CEquip const* eq = m_EquipManager.Traverse(walk); eq != nullptr;
-         eq = m_EquipManager.Traverse(walk))
+    while (CEquip const* eq = m_EquipManager.Traverse(walk))
     {
         if (eq->GetEquipDesc(desc))
             outList.Add(desc);
@@ -448,8 +444,7 @@ void CEqObj::Init(CreateParms const& parms)
 
     m_MaxPower = 0.0f;
     EquipTraverser powerWalk(EQUIP_TYPE_POWER);
-    for (CEquip* powerEquip = m_EquipManager.Traverse(powerWalk); powerEquip != nullptr;
-         powerEquip = m_EquipManager.Traverse(powerWalk))
+    while (CEquip* powerEquip = m_EquipManager.Traverse(powerWalk))
     {
         float const add = powerEquip->IsDestroyed()
                               ? 0.0f
@@ -559,8 +554,7 @@ void CEqObj::Disconnect(IObjRW* watcher)
 void CEqObj::UnmakePhysical()
 {
     EquipTraverser trav(EQUIP_TYPE_SHIELD);
-    for (CEShield* shield = CEShield::Cast(m_EquipManager.Traverse(trav)); shield != nullptr;
-         shield = CEShield::Cast(m_EquipManager.Traverse(trav)))
+    while (CEShield* shield = CEShield::Cast(m_EquipManager.Traverse(trav)))
     {
         shield->DestroyIntruderChecker();
     }
@@ -573,8 +567,7 @@ void CEqObj::RemakePhysical(PhySys::CreateParms const& parms, float radius)
 {
     CObject::RemakePhysical(parms, radius);
     EquipTraverser trav(EQUIP_TYPE_SHIELD);
-    for (CEShield* shield = CEShield::Cast(m_EquipManager.Traverse(trav)); shield != nullptr;
-         shield = CEShield::Cast(m_EquipManager.Traverse(trav)))
+    while (CEShield* shield = CEShield::Cast(m_EquipManager.Traverse(trav)))
     {
         shield->AttachIntruderChecker();
     }
@@ -596,11 +589,9 @@ int CEqObj::Update(float dt, unsigned flags)
     // All but lights, effects, cargo and trade lane equipment.
     EquipTraverser trav((int)~(EQUIP_TYPE_LIGHT | EQUIP_TYPE_ATTACHED_FX | EQUIP_TYPE_CARGO |
                                 EQUIP_TYPE_INTERNAL_FX | EQUIP_TYPE_TRADE_LANE));
-    CEquip* item = m_EquipManager.Traverse(trav);
-    while (item != nullptr)
+    while (CEquip* item = m_EquipManager.Traverse(trav))
     {
         item->Update(dt, flags);
-        item = m_EquipManager.Traverse(trav);
     }
 
     if (m_BehaviorMgr != nullptr && !weaponsOfflineDestroyed && (flags & NO_BEHAVIOR) == 0 &&
@@ -797,7 +788,7 @@ IBehaviorManager* CEqObj::CreateBehaviorInterface(IObjRW* owner, int graphID)
 void CEqObj::EnableControllers()
 {
     EquipTraverser trav;
-    for (CEquip* eq = m_EquipManager.Traverse(trav); eq != nullptr; eq = m_EquipManager.Traverse(trav))
+    while (CEquip* eq = m_EquipManager.Traverse(trav))
         eq->EnableController();
 }
 
@@ -805,7 +796,7 @@ void CEqObj::EnableControllers()
 void CEqObj::DisableControllers()
 {
     EquipTraverser trav;
-    for (CEquip* eq = m_EquipManager.Traverse(trav); eq != nullptr; eq = m_EquipManager.Traverse(trav))
+    while (CEquip* eq = m_EquipManager.Traverse(trav))
         eq->DisableController();
 }
 
@@ -874,102 +865,107 @@ bool CEqObj::GetExplosionDmgBoundingSphere(float& outRadius, Vector& outCenter) 
     return true;
 }
 
-// The result is in the space of the object.
-// Retail: 0x062abde0
-void CEqObj::ComputeExplosionDmgBoundingSphere(float& outRadius, Vector& outCenter) const
+// The sphere starts at the middle of the box around all spheres and grows until it covers each one.
+// Damage depends on this rounding.
+void CEqObj::ComputePartBoundingSphere(long rootInstance, Transform const& rootXform, unsigned short subObjID,
+                                       float& outRadius, Vector& outCenter) const
 {
-    // As ArchGroup::GetBoundingSphere, for the parts of the root group. Damage depends on this
-    // rounding.
+    float rootExtent = 0.0f;
+    Vector rootLocal = {0.0f, 0.0f, 0.0f};
+    DALib::g_Engine->GetInstanceExtent(rootInstance, INSTANCE_EXTENT_SELF, &rootExtent, &rootLocal);
+    Vector const rootCenter = TransformPoint(rootXform, rootLocal);
 
-    Transform const& xform = GetTransform();
-    const InstanceIndex instance = m_EngineInstanceID;
+    float minX = rootCenter.x - rootExtent;
+    float maxX = rootCenter.x + rootExtent;
+    float minY = rootCenter.y - rootExtent;
+    float maxY = rootCenter.y + rootExtent;
+    float minZ = rootCenter.z - rootExtent;
+    float maxZ = rootCenter.z + rootExtent;
 
-    float rootRadius;
-    Vector rootLocal;
-    DALib::g_Engine->GetInstanceExtent(instance, INSTANCE_EXTENT_SELF, &rootRadius, &rootLocal);
-    Vector const rootWorld = TransformPoint(xform, rootLocal);
-    float minX = rootWorld.x - rootRadius;
-    float maxX = rootWorld.x + rootRadius;
-    float minY = rootWorld.y - rootRadius;
-    float maxY = rootWorld.y + rootRadius;
-    float minZ = rootWorld.z - rootRadius;
-    float maxZ = rootWorld.z + rootRadius;
+    std::vector<Geometry::Sphere> childSpheres;
 
-    std::vector<Geometry::Sphere> children;
     for (InstanceIndex child = DALib::g_Engine->GetRelatedInstance(
-             instance, RELATED_DESCENDANTS, INVALID_INSTANCE_INDEX);
+             rootInstance, RELATED_DESCENDANTS, INVALID_INSTANCE_INDEX);
          child != INVALID_INSTANCE_INDEX;
-         child = DALib::g_Engine->GetRelatedInstance(instance, RELATED_DESCENDANTS, child))
+         child = DALib::g_Engine->GetRelatedInstance(rootInstance, RELATED_DESCENDANTS, child))
     {
-        if (InstToSubobjID(child) != SUBOBJ_ID_ROOT)
+        if (InstToSubobjID(child) != subObjID)
             continue;
 
-        float childRadius;
+        float childExtent = 0.0f;
         Vector childLocal;
-        DALib::g_Engine->GetInstanceExtent(child, INSTANCE_EXTENT_SELF, &childRadius, &childLocal);
-        Transform const& childXform =
-            *DALib::g_Engine->GetInstanceTransform(child);
-        Geometry::Sphere sphere;
-        sphere.center = TransformPoint(childXform, childLocal);
-        sphere.radius = childRadius;
-        children.push_back(sphere);
+        DALib::g_Engine->GetInstanceExtent(child, INSTANCE_EXTENT_SELF, &childExtent, &childLocal);
 
-        double const lowX = (double)sphere.center.x - sphere.radius;
-        if (!(minX < lowX))
-            minX = (float)lowX;
-        double const highX = (double)sphere.center.x + sphere.radius;
-        if (!(maxX > highX))
-            maxX = (float)highX;
-        double const lowY = (double)sphere.center.y - sphere.radius;
-        if (!(minY < lowY))
-            minY = (float)lowY;
-        double const highY = (double)sphere.center.y + sphere.radius;
-        if (!(maxY > highY))
-            maxY = (float)highY;
-        double const lowZ = (double)sphere.center.z - sphere.radius;
-        if (!(minZ < lowZ))
-            minZ = (float)lowZ;
-        double const highZ = (double)sphere.center.z + sphere.radius;
-        if (!(maxZ > highZ))
-            maxZ = (float)highZ;
+        Vector const childCenter = TransformPoint(*DALib::g_Engine->GetInstanceTransform(child), childLocal);
+
+        Geometry::Sphere sphere;
+        sphere.center = childCenter;
+        sphere.radius = childExtent;
+        childSpheres.push_back(sphere);
+
+        // The sums are rounded to float only where they are stored.
+        double const candMinX = (double)childCenter.x - childExtent;
+        if (!(minX < candMinX))
+            minX = (float)candMinX;
+        double const candMaxX = (double)childCenter.x + childExtent;
+        if (!(maxX > candMaxX))
+            maxX = (float)candMaxX;
+        double const candMinY = (double)childCenter.y - childExtent;
+        if (!(minY < candMinY))
+            minY = (float)candMinY;
+        double const candMaxY = (double)childCenter.y + childExtent;
+        if (!(maxY > candMaxY))
+            maxY = (float)candMaxY;
+        double const candMinZ = (double)childCenter.z - childExtent;
+        if (!(minZ < candMinZ))
+            minZ = (float)candMinZ;
+        double const candMaxZ = (double)childCenter.z + childExtent;
+        if (!(maxZ > candMaxZ))
+            maxZ = (float)candMaxZ;
     }
 
-    double const sumX = (double)maxX + minX;
-    double const sumY = (double)maxY + minY;
+    // Only the z sum is rounded before it is halved.
+    outCenter.x = (float)(((double)maxX + minX) * 0.5);
+    outCenter.y = (float)(((double)maxY + minY) * 0.5);
     float const sumZ = (float)((double)maxZ + minZ);
-    outCenter.x = (float)(sumX * 0.5f);
-    outCenter.y = (float)(sumY * 0.5f);
-    outCenter.z = (float)((double)sumZ * 0.5f);
+    outCenter.z = (float)((double)sumZ * 0.5);
 
-    double const widthX = (double)maxX - minX;
-    float const widthY = (float)((double)maxY - minY);
-    float const widthZ = (float)((double)maxZ - minZ);
-    double const bestXY = (widthX > widthY) ? widthX : (double)widthY;
-    double const widest = (bestXY > widthZ) ? bestXY : (double)widthZ;
-    double const half = widest * 0.5f;
-    outRadius = (float)half;
+    // spanX is not rounded.
+    double const spanX = (double)maxX - minX;
+    float const spanY = (float)((double)maxY - minY);
+    float const spanZ = (float)((double)maxZ - minZ);
+    double maxSpan = (spanX > spanY) ? spanX : (double)spanY;
+    if (!(maxSpan > spanZ))
+        maxSpan = spanZ;
+    double const halfSpan = maxSpan * 0.5;
+    outRadius = (float)halfSpan;
 
-    // Grows until all spheres are inside.
     {
-        double const dx = (double)outCenter.x - rootWorld.x;
-        double const dy = (double)outCenter.y - rootWorld.y;
-        double const dz = (double)outCenter.z - rootWorld.z;
-        double const reach = std::sqrt((dz * dz + dy * dy) + dx * dx) + rootRadius;
-        if (reach > half)
+        double const dx = (double)outCenter.x - rootCenter.x;
+        double const dy = (double)outCenter.y - rootCenter.y;
+        double const dz = (double)outCenter.z - rootCenter.z;
+        double const reach = std::sqrt((dz * dz + dy * dy) + dx * dx) + rootExtent;
+        if (reach > halfSpan)
             outRadius = (float)reach;
     }
 
-    for (Geometry::Sphere const& child : children)
+    for (Geometry::Sphere const& sphere : childSpheres)
     {
-        double const dx = (double)child.center.x - outCenter.x;
-        double const dy = (double)child.center.y - outCenter.y;
-        double const dz = (double)child.center.z - outCenter.z;
-        double const reach = std::sqrt((dz * dz + dy * dy) + dx * dx) + child.radius;
+        double const dx = (double)sphere.center.x - outCenter.x;
+        double const dy = (double)sphere.center.y - outCenter.y;
+        double const dz = (double)sphere.center.z - outCenter.z;
+        double const reach = std::sqrt((dz * dz + dy * dy) + dx * dx) + sphere.radius;
         if (reach > outRadius)
             outRadius = (float)reach;
     }
 
-    outCenter = InverseTransformPoint(xform, outCenter);
+    outCenter = InverseTransformPoint(rootXform, outCenter);
+}
+
+// Retail: 0x062abde0
+void CEqObj::ComputeExplosionDmgBoundingSphere(float& outRadius, Vector& outCenter) const
+{
+    ComputePartBoundingSphere(m_EngineInstanceID, GetTransform(), SUBOBJ_ID_ROOT, outRadius, outCenter);
 }
 
 // Retail: 0x062ac230
@@ -1067,14 +1063,13 @@ float CEqObj::GetTotalHitPts() const
     float total = GetHitPts();
 
     EquipTraverser trav(TotalHitPointsMask());
-    for (CEquip const* eq = m_EquipManager.Traverse(trav); eq != nullptr; eq = m_EquipManager.Traverse(trav))
+    while (CEquip const* eq = m_EquipManager.Traverse(trav))
         total += eq->GetHitPoints();
 
     ArchGrpTraverser groupTrav;
-    for (ArchGroup const* group = m_ArchGroups.Traverse(groupTrav); group != nullptr;
-         group = m_ArchGroups.Traverse(groupTrav))
+    while (ArchGroup const* group = m_ArchGroups.Traverse(groupTrav))
     {
-        if (group->GetState() != ArchGroup::STATE_KILLED && group->GetState() != ArchGroup::STATE_DESTROYED)
+        if (!group->IsDead())
             total += group->GetHitPoints();
     }
     return total;
@@ -1087,14 +1082,13 @@ float CEqObj::GetTotalMaxHitPts() const
     float total = GetMaxHitPts();
 
     EquipTraverser trav(TotalHitPointsMask());
-    for (CEquip const* eq = m_EquipManager.Traverse(trav); eq != nullptr; eq = m_EquipManager.Traverse(trav))
+    while (CEquip const* eq = m_EquipManager.Traverse(trav))
         total += eq->GetMaxHitPoints();
 
     ArchGrpTraverser groupTrav;
-    for (ArchGroup const* group = m_ArchGroups.Traverse(groupTrav); group != nullptr;
-         group = m_ArchGroups.Traverse(groupTrav))
+    while (ArchGroup const* group = m_ArchGroups.Traverse(groupTrav))
     {
-        if (group->GetState() != ArchGroup::STATE_KILLED && group->GetState() != ArchGroup::STATE_DESTROYED)
+        if (!group->IsDead())
             total = (float)(total + group->GetMaxHitPoints());
     }
     return total;
@@ -1107,17 +1101,16 @@ float CEqObj::GetTotalRelativeHealth() const
     float maximum = GetMaxHitPts();
 
     EquipTraverser trav(TotalHitPointsMask());
-    for (CEquip const* eq = m_EquipManager.Traverse(trav); eq != nullptr; eq = m_EquipManager.Traverse(trav))
+    while (CEquip const* eq = m_EquipManager.Traverse(trav))
     {
         hit += eq->GetHitPoints();
         maximum += eq->GetMaxHitPoints();
     }
 
     ArchGrpTraverser groupTrav;
-    for (ArchGroup const* group = m_ArchGroups.Traverse(groupTrav); group != nullptr;
-         group = m_ArchGroups.Traverse(groupTrav))
+    while (ArchGroup const* group = m_ArchGroups.Traverse(groupTrav))
     {
-        if (group->GetState() != ArchGroup::STATE_KILLED && group->GetState() != ArchGroup::STATE_DESTROYED)
+        if (!group->IsDead())
         {
             hit += group->GetHitPoints();
             maximum = (float)(maximum + group->GetMaxHitPoints());
@@ -1297,11 +1290,9 @@ void CEqObj::DestroyEquipment(DamageList const& damage, bool allowSeparation)
         else if (SubObjectID::IsArchGroupID(entry.SubObjID))
         {
             EquipTraverser walk;
-            CEquip* item = m_EquipManager.Traverse(walk);
-            while (item != nullptr)
+            while (CEquip* item = m_EquipManager.Traverse(walk))
             {
                 item->NotifyArchGroupDestroyed(entry.SubObjID);
-                item = m_EquipManager.Traverse(walk);
             }
         }
     }

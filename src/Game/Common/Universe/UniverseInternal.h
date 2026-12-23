@@ -57,6 +57,8 @@ namespace CmnUniverse
     private:
         // Builds the tree at the first call.
         ISpatialPartition* BuildZoneTree() const;
+        template <typename Accept>
+        Universe::IZone const* FindSmallestZone(Vector const& point, float queryRadius, Accept accept) const;
     };
 
     // A base.

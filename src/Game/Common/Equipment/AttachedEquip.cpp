@@ -39,8 +39,8 @@ using namespace CmnCequip;
 // Constants local to this file.
 namespace
 {
-    const int FATE_STAY = (int)DamageEntry::SubObjFate::DESTROYED;
-    const int FATE_DEBRIS = (int)DamageEntry::SubObjFate::SEPARATED;
+    constexpr DamageEntry::SubObjFate FATE_STAY = DamageEntry::SubObjFate::DESTROYED;
+    constexpr DamageEntry::SubObjFate FATE_DEBRIS = DamageEntry::SubObjFate::SEPARATED;
 } // namespace
 
 CAttachedEquip::CAttachedEquip(unsigned typeBits, CEqObj* ownerObj, unsigned short equipID,
@@ -101,7 +101,7 @@ void CAttachedEquip::SetHitPoints(float hit)
 // Retail: 0x063275d0
 void CAttachedEquip::SetFate(DamageEntry::SubObjFate fateValue)
 {
-    m_Fate = (int)fateValue;
+    m_Fate = fateValue;
 }
 
 // Retail: 0x06293270
@@ -150,12 +150,8 @@ void CAttachedEquip::Disconnect()
             ComputeExplosiveImpulses(GetRootIndex(), parentPush, childPush, point);
             Archetype::CAttachedEquipmentArchetype const* attachedArch =
                 static_cast<Archetype::CAttachedEquipmentArchetype const*>(m_Arch);
-            parentPush.x = parentPush.x * attachedArch->ParentImpulse;
-            parentPush.y = parentPush.y * attachedArch->ParentImpulse;
-            parentPush.z = parentPush.z * attachedArch->ParentImpulse;
-            childPush.x = childPush.x * attachedArch->ChildImpulse;
-            childPush.y = childPush.y * attachedArch->ChildImpulse;
-            childPush.z = childPush.z * attachedArch->ChildImpulse;
+            parentPush *= attachedArch->ParentImpulse;
+            childPush *= attachedArch->ChildImpulse;
             m_Debris = m_Attachment->Disconnect(this, true);
             if (m_Debris != nullptr)
             {
@@ -170,9 +166,9 @@ void CAttachedEquip::Disconnect()
         {
             m_Owner->Notify(INotify::EQUIP_DETACHED_IN_PLACE, this);
             m_Attachment->Disconnect(this, false);
-            if (m_Fate != (int)DamageEntry::SubObjFate::DISAPPEAR &&
-                m_Fate != (int)DamageEntry::SubObjFate::LOOT &&
-                m_Fate != (int)DamageEntry::SubObjFate::FUSE_LOOT)
+            if (m_Fate != DamageEntry::SubObjFate::DISAPPEAR &&
+                m_Fate != DamageEntry::SubObjFate::LOOT &&
+                m_Fate != DamageEntry::SubObjFate::FUSE_LOOT)
                 g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", __FILE__, __LINE__,
                       "Disconnecting equipment with FATE_UNKNOWN, using FATE_DISAPPEAR");
         }

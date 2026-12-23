@@ -327,9 +327,7 @@ void CStarSystem::SyncSolarsToPlayer(unsigned int sessionID)
             g_ClientInterface->SendServerSetReputation(sessionID, rep);
 
             EquipTraverser walk(EQUIP_TYPE_GUN);
-            for (CEquip* equip = solar->GetEquipManager().Traverse(walk);
-                 equip != nullptr;
-                 equip = solar->GetEquipManager().Traverse(walk))
+            while (CEquip* equip = solar->GetEquipManager().Traverse(walk))
             {
                 if (!equip->IsFunctioning())
                     continue;
@@ -577,8 +575,6 @@ unsigned int CStarSystem::ScanObjects(unsigned int* outIDs, unsigned int maxCoun
     sphere.center = *pos;
     sphere.radius = radius;
     SpatialQueryResult found;
-    found.Capacity = (unsigned)_countof(found.Items);
-    found.Count = 0;
     bucket->QuerySphere(&sphere, &found);
 
     for (unsigned int index = 0; index < found.Count; ++index)
@@ -642,8 +638,6 @@ void CStarSystem::UpdateNearShips(float step)
         return;
 
     SpatialQueryResult scan;
-    scan.Capacity = (unsigned)_countof(scan.Items);
-    scan.Count = 0;
 
     for (CObserver& view : m_Players)
     {

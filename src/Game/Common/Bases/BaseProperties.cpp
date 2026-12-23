@@ -458,34 +458,6 @@ void CharacterProperties::Unmarshal(MarshalBuffer* buf)
     VoiceID = scratch;
 }
 
-// Retail: 0x06274130
-AmbientScriptInfo::AmbientScriptInfo()
-    : Type(0)
-    , Path(nullptr)
-    , Priority(0)
-{
-}
-
-// Retail: 0x06274140
-AmbientScriptInfo::~AmbientScriptInfo()
-{
-    MallocStrfree(&Path);
-}
-
-// Retail: 0x062ee230
-void AmbientScriptInfo::Clear()
-{
-    Type = 0;
-    Path = nullptr;
-    Priority = 0;
-}
-
-// Retail: 0x06274140
-void AmbientScriptInfo::Destroy()
-{
-    MallocStrfree(&Path);
-}
-
 // Retail: 0x0631b7a0
 AmbientScriptProperties::AmbientScriptProperties()
     : Key((int)NO_BASE_DB_HANDLE)

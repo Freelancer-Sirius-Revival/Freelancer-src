@@ -658,9 +658,7 @@ Genresult __thiscall CEyeMaterialImpl::Setup()
         row->SingleFrame = true;
         if (row->Name != nullptr)
         {
-            NameKey query;
-            query.Name = row->Name;
-            query.CRC = DACOM_CRC::GetCRC32(row->Name);
+            NameKey const query = MakeNameKey(row->Name);
             void* texture;
             if (library->FindTextureByCRC(&query, &texture) < 0)
             {

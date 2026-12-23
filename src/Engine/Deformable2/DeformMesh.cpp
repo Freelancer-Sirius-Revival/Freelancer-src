@@ -52,9 +52,7 @@ CDeformMesh* LoadDeformMesh(FLODHolder* holder, IFileSystem* meshFs, const char*
     else
     {
         mesh->Release();
-        NameKey archName;
-        archName.Name = name;
-        archName.CRC = DACOM_CRC::GetCRC32(name);
+        NameKey archName = MakeNameKey(name);
         ArchetypeIndex handle = g_Engine->CreateArchetypeHandle(&archName, meshFs);
         IVMeshPart* meshPart = nullptr;
         if (g_Engine->QueryEngineComponent(handle, IID_IVMeshLibrary,

@@ -1307,23 +1307,19 @@ void CHUDTargetBase::HideGroupAndEquipParts()
     CEqObj* const eqObj = static_cast<CEqObj*>(object);
 
     ArchGrpTraverser groupWalk;
-    ArchGroup* group = eqObj->GetArchGroups().Traverse(groupWalk);
-    while (group != nullptr)
+    while (ArchGroup* group = eqObj->GetArchGroups().Traverse(groupWalk))
     {
         m_PartCache.MarkHidden(group->GetRootIndex(), false);
-        group = eqObj->GetArchGroups().Traverse(groupWalk);
     }
 
     EquipTraverser equipWalk(ATTACHED_EQUIP_MASK);
-    CEquip* equip = eqObj->GetEquipManager().Traverse(equipWalk);
-    while (equip != nullptr)
+    while (CEquip* equip = eqObj->GetEquipManager().Traverse(equipWalk))
     {
         long const root = static_cast<CAttachedEquip*>(equip)->GetRootIndex();
         if (root != INVALID_INSTANCE_INDEX)
         {
             m_PartCache.MarkHidden(root, true);
         }
-        equip = eqObj->GetEquipManager().Traverse(equipWalk);
     }
 }
 
@@ -1435,8 +1431,7 @@ void CHUDTargetBase::ColourGroupParts()
     CEqObj* const eqObj = static_cast<CEqObj*>(object);
 
     ArchGrpTraverser groupWalk;
-    ArchGroup* group = eqObj->GetArchGroups().Traverse(groupWalk);
-    while (group != nullptr)
+    while (ArchGroup* group = eqObj->GetArchGroups().Traverse(groupWalk))
     {
         ColorRGBA8 colour = g_HUDChromeColorRGBA;
         float const damage = 1.0f - group->GetRelativeHealth();
@@ -1458,7 +1453,6 @@ void CHUDTargetBase::ColourGroupParts()
 
         m_PartCache.ActivatePart(group->GetRootIndex(), false,
                                PackPartTag(colour));
-        group = eqObj->GetArchGroups().Traverse(groupWalk);
     }
 }
 
@@ -1477,8 +1471,7 @@ void CHUDTargetBase::ColourEquipParts()
     CEqObj* const eqObj = static_cast<CEqObj*>(object);
 
     EquipTraverser equipWalk(ATTACHED_EQUIP_MASK);
-    CEquip* equip = eqObj->GetEquipManager().Traverse(equipWalk);
-    while (equip != nullptr)
+    while (CEquip* equip = eqObj->GetEquipManager().Traverse(equipWalk))
     {
         ColorRGBA8 colour = g_NNPaletteBlue;
         float const damage = 1.0f - equip->GetRelativeHealth();
@@ -1527,7 +1520,6 @@ void CHUDTargetBase::ColourEquipParts()
         {
             m_PartCache.ActivatePart(root, true, PackPartTag(colour));
         }
-        equip = eqObj->GetEquipManager().Traverse(equipWalk);
     }
 }
 
@@ -1629,8 +1621,7 @@ unsigned CHUDTargetBase::PickSubTarget(int x, int y, unsigned short* outSubID, i
     unsigned result = 0;
 
     EquipTraverser equipWalk(ATTACHED_NO_SHIELD_MASK);
-    CEquip* equip = eqObj->GetEquipManager().Traverse(equipWalk);
-    while (equip != nullptr)
+    while (CEquip* equip = eqObj->GetEquipManager().Traverse(equipWalk))
     {
         CAttachedEquip* const attached = static_cast<CAttachedEquip*>(equip);
         if (attached->IsConnected() &&
@@ -1641,12 +1632,10 @@ unsigned CHUDTargetBase::PickSubTarget(int x, int y, unsigned short* outSubID, i
             CELauncher* const launcher = CELauncher::Cast(equip);
             *outCount = (launcher != nullptr) ? launcher->GetAmmoCount() : 1;
         }
-        equip = eqObj->GetEquipManager().Traverse(equipWalk);
     }
 
     ArchGrpTraverser groupWalk;
-    ArchGroup* group = eqObj->GetArchGroups().Traverse(groupWalk);
-    while (group != nullptr)
+    while (ArchGroup* group = eqObj->GetArchGroups().Traverse(groupWalk))
     {
         if (group->GetRootIndex() != INVALID_INSTANCE_INDEX &&
             pick.Test(group->GetRootIndex(), SUB_TARGET_PICK_SLACK))
@@ -1655,7 +1644,6 @@ unsigned CHUDTargetBase::PickSubTarget(int x, int y, unsigned short* outSubID, i
             result = HUDCollisionGroupTypeIDs(group->GetCollisionGroupType());
             *outCount = 1;
         }
-        group = eqObj->GetArchGroups().Traverse(groupWalk);
     }
     return result;
 }

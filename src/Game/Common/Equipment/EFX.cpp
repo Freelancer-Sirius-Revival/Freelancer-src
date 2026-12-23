@@ -104,36 +104,21 @@ CEInternalFX::CEInternalFX(CEqObj* ownerObj, unsigned short equipID,
     if (animName[0] == '\0')
         return;
 
-    m_Anim.Index = DALib::g_Anim->PlayScript(AsOpaqueDword(ownerObj->GetArchetype()->GetScriptIndex()),
-                                         ownerObj->GetIndex(),
-                                         animName, nullptr, nullptr);
-    if (m_Anim.Index == NO_ANIM_SCRIPT)
-        return;
-
-    DALib::g_Anim->EvalPlayback(m_Anim.Index, PLAY_FLAG_LOOP, CHANNEL_TIME_RESUME, 1.0f,
-                               0.0f, 1.0f, 1.0f, nullptr);
-    AnimDB::Add(m_Anim.Index);
+    if (m_Anim.Open(*ownerObj, animName))
+        m_Anim.Play(PLAY_FLAG_LOOP);
 }
 
 // Retail: 0x0629fda0
 CEInternalFX::~CEInternalFX()
 {
-    if (m_Anim.Index != NO_ANIM_SCRIPT)
-    {
-        AnimDB::Rem(m_Anim.Index);
-        m_Anim.Release();
-    }
+    m_Anim.Stop();
     CEquip::Destroy();
 }
 
 // Retail: 0x0629fe70
 void CEInternalFX::Destroy()
 {
-    if (m_Anim.Index != NO_ANIM_SCRIPT)
-    {
-        AnimDB::Rem(m_Anim.Index);
-        m_Anim.Release();
-    }
+    m_Anim.Stop();
     CEquip::Destroy();
 }
 

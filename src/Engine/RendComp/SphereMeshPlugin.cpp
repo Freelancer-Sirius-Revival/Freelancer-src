@@ -247,9 +247,7 @@ public:
         for (size_t index = 0; index < m_Materials.size(); ++index)
         {
             IMaterial* previous = m_Materials[index];
-            NameKey query;
-            query.Name = m_MaterialNames[index].c_str();
-            query.CRC = DACOM_CRC::GetCRC32(query.Name);
+            NameKey const query = MakeNameKey(m_MaterialNames[index].c_str());
             if (m_Library->FindMaterialByCRC(&query, &m_Materials[index]) != 0)
             {
                 m_Materials[index] = nullptr;

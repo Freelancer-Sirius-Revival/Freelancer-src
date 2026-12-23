@@ -159,13 +159,13 @@ namespace
         setpoint.ExtractFromName(name);
         if (!setpoint.Valid)
             return CHARACTER_ROLE_NONE;
-        if (_stricmp(setpoint.Segment, "bartender") == 0)
+        if (_stricmp(setpoint.Segment.c_str(), "bartender") == 0)
             return CHARACTER_ROLE_BARTENDER;
-        if (_stricmp(setpoint.Segment, "trader") == 0)
+        if (_stricmp(setpoint.Segment.c_str(), "trader") == 0)
             return CHARACTER_ROLE_TRADER;
-        if (_stricmp(setpoint.Segment, "shipdealer") == 0)
+        if (_stricmp(setpoint.Segment.c_str(), "shipdealer") == 0)
             return CHARACTER_ROLE_SHIP_DEALER;
-        if (_stricmp(setpoint.Segment, "equipment") == 0)
+        if (_stricmp(setpoint.Segment.c_str(), "equipment") == 0)
             return CHARACTER_ROLE_EQUIPMENT_DEALER;
         return CHARACTER_ROLE_NONE;
     }
@@ -421,12 +421,8 @@ void CCharacterObject::ConnectAccessory(int index, Accessory const& accessory)
     if (characterIndex == NO_HARDPOINT || accessoryIndex == NO_HARDPOINT)
         return;
 
-    NameKey accessoryKey;
-    accessoryKey.Name = accessoryHP;
-    accessoryKey.CRC = DACOM_CRC::GetCRC32(accessoryHP);
-    NameKey characterKey;
-    characterKey.Name = characterHP;
-    characterKey.CRC = DACOM_CRC::GetCRC32(characterHP);
+    NameKey const accessoryKey = MakeNameKey(accessoryHP);
+    NameKey const characterKey = MakeNameKey(characterHP);
     const InstanceIndex accessoryPart = m_AccessoryHardpoints[index].GetInstance(accessoryIndex);
     const InstanceIndex characterPart =
         m_Hardpoints.GetInstance(characterIndex);
@@ -445,7 +441,7 @@ void CCharacterObject::Load(CharacterDesc const& desc)
     m_Role = CHARACTER_ROLE_NONE;
 
     if (m_Placement != nullptr)
-        m_Role = RoleFromPlacementName(m_Placement->Name);
+        m_Role = RoleFromPlacementName(m_Placement->Name.c_str());
 
     // The order of the parts in a costume differs from that of BodypartType.
     CostumeDescriptions const* const descs = GetCostumeDescriptions();
@@ -783,7 +779,7 @@ GFScriptSequence* CCharacterObject::CreateOwnScript(char const* scriptName, bool
     if (m_Placement != nullptr)
     {
         Csys const placementFrame = m_Placement->Frame;
-        placementName = m_Placement->Name;
+        placementName = m_Placement->Name.c_str();
         frame = placementFrame * scriptFrame.GetInverse();
     }
 
@@ -1136,7 +1132,7 @@ void StartCharacterBehaviorScript(CCharacterObject* character, CRoomRuntime* roo
                                   GFScriptSequence::StopCallback callback, void* context)
 {
     unsigned const roomID = (room != nullptr) ? room->GetRoomID() : 0;
-    char const* const placementName = (placement != nullptr) ? placement->Name : nullptr;
+    char const* const placementName = (placement != nullptr) ? placement->Name.c_str() : nullptr;
     MetaNode<ScriptBehavior>* const node =
         FindBehaviorNode(GetClientLocationRoomScriptBehaviors(roomID), behaviorKey);
     if (node == nullptr)
@@ -1213,7 +1209,7 @@ void PlacePlayerAtSetpoint(char const* setpointName)
     SetpointInfo const* found = nullptr;
     for (SetpointInfo const* const setpoint : room->Setpoints)
     {
-        if (_stricmp(setpoint->Name, setpointName) == 0)
+        if (_stricmp(setpoint->Name.c_str(), setpointName) == 0)
         {
             found = setpoint;
             break;

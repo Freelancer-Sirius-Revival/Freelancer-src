@@ -478,8 +478,6 @@ namespace
         query.center = playerPos;
         query.radius = NAMED_ZONE_QUERY_RADIUS;
         SpatialQueryResult result;
-        result.Capacity = _countof(result.Items);
-        result.Count = 0;
         std::set<unsigned> inside;
         if (SpatialFill(system->GetZoneTree(), &query, &result) != 0)
         {
@@ -520,8 +518,6 @@ namespace
         query.center = playerPos;
         query.radius = SOLAR_QUERY_RADIUS;
         SpatialQueryResult result;
-        result.Capacity = _countof(result.Items);
-        result.Count = 0;
         if (bucket == nullptr || SpatialFill(bucket, &query, &result) == 0)
             return;
 
@@ -570,8 +566,6 @@ namespace
         query.center = playerPos;
         query.radius = ZONE_QUERY_RADIUS;
         SpatialQueryResult result;
-        result.Capacity = _countof(result.Items);
-        result.Count = 0;
         if (SpatialFill(zones, &query, &result) == 0)
             return;
 
@@ -680,11 +674,9 @@ namespace
     void AimGuns(CEqObj* ship, Vector const& aim)
     {
         EquipTraverser walk(EQUIP_TYPE_GUN);
-        CEGun* gun = CEGun::Cast(ship->GetEquipManager().Traverse(walk));
-        while (gun != nullptr)
+        while (CEGun* gun = CEGun::Cast(ship->GetEquipManager().Traverse(walk)))
         {
             gun->SetTargetPoint(aim);
-            gun = CEGun::Cast(ship->GetEquipManager().Traverse(walk));
         }
     }
 
@@ -712,8 +704,7 @@ namespace
         std::unique_ptr<unsigned short[]> hardpointIDs(new unsigned short[gunCount]);
         unsigned count = 0;
         EquipTraverser walk(EQUIP_TYPE_GUN);
-        CEGun* gun = CEGun::Cast(ship->GetEquipManager().Traverse(walk));
-        while (gun != nullptr)
+        while (CEGun* gun = CEGun::Cast(ship->GetEquipManager().Traverse(walk)))
         {
             if ((s_HeldFireLaunchesMissiles || gun->MunitionArch()->Seeker == 0) &&
                 gun->IsActive())
@@ -721,7 +712,6 @@ namespace
                 hardpointIDs[count] = gun->GetID();
                 ++count;
             }
-            gun = CEGun::Cast(ship->GetEquipManager().Traverse(walk));
         }
         if (count != 0)
             firing->FireWeapons(hardpointIDs.get(), count, &aim,

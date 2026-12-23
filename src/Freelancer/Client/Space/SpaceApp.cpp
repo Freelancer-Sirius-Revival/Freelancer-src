@@ -449,8 +449,6 @@ void CSpaceApp::ArmDeathCamera()
         query.center = *cameraPos;
         query.radius = DEATH_CROWDED_RADIUS;
         SpatialQueryResult result;
-        result.Capacity = _countof(result.Items);
-        result.Count = 0;
         if (SpatialFill(bucket, &query, &result) != 0)
         {
             CloseRearAndTurretViews();

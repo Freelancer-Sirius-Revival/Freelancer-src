@@ -334,36 +334,25 @@ void AsteroidCube::Init(Vector const& posIn, unsigned long cubeIDValue,
     }
 }
 
-// The caller owns the list.
 // Retail: 0x062a65c0
-AsteroidMarker* AsteroidCube::GetChanges()
+void AsteroidCube::AppendChanges(std::vector<AsteroidMarker>& changes) const
 {
     // Only new and far cubes have changed.
-    if (Empty)
-        return nullptr;
+    if (Empty || (State != CUBE_STATE_ACTIVE && State != CUBE_STATE_FAR))
+        return;
 
-    AsteroidMarker* head = nullptr;
-    if (State != CUBE_STATE_ACTIVE && State != CUBE_STATE_FAR)
-        return head;
-
-    AsteroidMarker* prev = nullptr;
     for (CObject* asteroid : Asteroids)
     {
         CAsteroid* const rock = static_cast<CAsteroid*>(asteroid);
-        AsteroidMarker* marker = new AsteroidMarker();
-        marker->CubeID = CubeID;
-        marker->AsteroidID = rock->GetAsteroidID();
-        marker->ObjID = rock->GetID();
-        marker->CubeActive = (State == CUBE_STATE_ACTIVE);
-        marker->Mine = rock->IsMine();
-        marker->InstantKill = rock->IsInstantKill();
-        if (head == nullptr)
-            head = marker;
-        else
-            prev->Next = marker;
-        prev = marker;
+        AsteroidMarker marker;
+        marker.CubeID = CubeID;
+        marker.AsteroidID = rock->GetAsteroidID();
+        marker.ObjID = rock->GetID();
+        marker.CubeActive = (State == CUBE_STATE_ACTIVE);
+        marker.Mine = rock->IsMine();
+        marker.InstantKill = rock->IsInstantKill();
+        changes.push_back(marker);
     }
-    return head;
 }
 
 // Leaves outID as it is if the offset is too large.

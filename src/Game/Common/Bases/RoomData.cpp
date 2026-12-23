@@ -5,6 +5,7 @@
 #include "Common/RoomData.h"
 #include "Archetypes/GoodsInternal.h"
 #include "Decomp/MsvcrtCompat.h"
+#include "Decomp/TextOrEmpty.h"
 #include "Core/MsvcrtAtof.h"
 #include "Thorn/Thorn.h"
 #include "Common/Fuse.h"
@@ -21,10 +22,10 @@
 
 #include <cmath>
 #include <cstring>
+#include <string>
 #include <vector>
 
 using CmnGoods::PATH_CHARS;
-using CmnGoods::MallocCopy;
 
 // Constants local to this file.
 namespace
@@ -76,14 +77,12 @@ void FlashLightSetInfo::ReadFlashLightKeys(INIReader& reader, bool acceptNumLigh
         else if (reader.IsValue("hardpoint"))
         {
             // A hardpoint and a setpoint take one slot each.
-            MallocStrcpy(const_cast<char**>(&m_HardpointNames[m_NumLights]),
-                          reader.GetValueString());
+            m_HardpointNames[m_NumLights] = reader.GetValueString();
             m_NumLights += 1;
         }
         else if (reader.IsValue("setpoint"))
         {
-            MallocStrcpy(const_cast<char**>(&m_SetpointNames[m_NumLights]),
-                          reader.GetValueString());
+            m_SetpointNames[m_NumLights] = reader.GetValueString();
             m_NumLights += 1;
         }
         else if (acceptNumLights && reader.IsValue("numlights"))
@@ -112,13 +111,10 @@ namespace
     }
 
     template <class RecordType>
-    void PurgeRoomRecords(std::vector<RecordType*>& records)
+    void DeleteRoomRecords(std::vector<RecordType*>& records)
     {
-        size_t index = 0;
-        for (; index < records.size(); ++index)
-        {
-            delete records[index];
-        }
+        for (RecordType* record : records)
+            delete record;
         records.clear();
     }
 } // namespace
@@ -128,13 +124,20 @@ RoomData::RoomData()
 {
     Music.Clear();
     Ambient.Clear();
-    Clear();
 }
 
 // Retail: 0x06274300
 RoomData::~RoomData()
 {
-    Destroy();
+    DeleteRoomRecords(Cameras);
+    DeleteRoomRecords(Lights);
+    DeleteRoomRecords(Props);
+    DeleteRoomRecords(Setpoints);
+    DeleteRoomRecords(CharacterPlacements);
+    DeleteRoomRecords(ShipPlacements);
+    DeleteRoomRecords(Hotspots);
+    DeleteRoomRecords(FlashLightSets);
+    DeleteRoomRecords(AmbientScripts);
 }
 
 // Helpers local to this file.
@@ -283,7 +286,7 @@ void RoomData::ReadSetScript(char const* relPath)
         if (!setpoint->Props.Valid)
             continue;
         CharPlaceInfo* const place = AppendRoomRecord(CharacterPlacements);
-        MallocStrcpy(const_cast<char**>(&place->Name), setpoint->Name);
+        place->Name = setpoint->Name;
         place->Frame = setpoint->Frame;
         place->CharType = setpoint->Props.CharType;
         place->Posture = setpoint->Props.Posture;
@@ -407,7 +410,7 @@ void RoomData::ReadFromINI(char const* relPath)
 void RoomData::Load()
 {
     if (!Loaded)
-        ReadFromINI(FilePath);
+        ReadFromINI(FilePath.c_str());
     Loaded = true;
 }
 
@@ -415,12 +418,12 @@ void RoomData::Load()
 // Retail: 0x06275bb0
 void RoomData::SetupCamera()
 {
-    Camera.Clear();
+    Camera = RoomCameraInfo();
 
-    if (CameraName == nullptr)
+    if (CameraName.empty())
         return;
 
-    if (CallDacomStricmp(CameraName, "debug_detailtest") == 0)
+    if (CallDacomStricmp(CameraName.c_str(), "debug_detailtest") == 0)
     {
         Camera.Frame.Pos.x = -1.002f;
         Camera.Frame.Pos.y = 1.418f;
@@ -437,7 +440,7 @@ void RoomData::SetupCamera()
         return;
     }
 
-    if (CallDacomStricmp(CameraName, "debug_straight_up") == 0)
+    if (CallDacomStricmp(CameraName.c_str(), "debug_straight_up") == 0)
     {
         Camera.Frame.Orient.e[0][0] = 1.0f;
         Camera.Frame.Orient.e[0][1] = 0.0f;
@@ -451,7 +454,7 @@ void RoomData::SetupCamera()
         return;
     }
 
-    if (CallDacomStricmp(CameraName, "debug_anim") == 0)
+    if (CallDacomStricmp(CameraName.c_str(), "debug_anim") == 0)
     {
         Camera.Frame.Pos.x = -2.816f;
         Camera.Frame.Pos.y = 1.19f;
@@ -470,7 +473,7 @@ void RoomData::SetupCamera()
 
     for (RoomCameraInfo const* candidate : Cameras)
     {
-        if (CallDacomStricmp(CameraName, candidate->Name) == 0)
+        if (CallDacomStricmp(CameraName.c_str(), candidate->Name.c_str()) == 0)
         {
             Camera = *candidate;
             return;
@@ -484,72 +487,9 @@ void RoomData::Init(unsigned newBaseID, unsigned newRoomID,
 {
     BaseID = newBaseID;
     RoomID = newRoomID;
-    MallocStrcpy(&Nickname, newNickname);
-    MallocStrcpy(&FilePath, newFile);
+    Nickname = newNickname;
+    FilePath = newFile;
     Loaded = false;
-}
-
-// Retail: 0x06274540
-void RoomData::Clear()
-{
-    BaseID = 0;
-    RoomID = 0;
-    Nickname = nullptr;
-    FilePath = nullptr;
-    for (int slot = 0; slot < ANIMATION_SLOTS; ++slot)
-    {
-        Animations[slot] = nullptr;
-        AnimationLoop[slot] = false;
-    }
-    AnimationCount = 0;
-    GoodscartScript = nullptr;
-    GoodscartPriorityID = 0;
-    Music.Clear();
-    MusicLoop = true;
-    Ambient.Clear();
-    AmbientColor = {1.0f, 1.0f, 1.0f};
-    GlareLightPosition = {0.0f, 0.0f, 0.0f};
-    GlareLightDirection = {0.0f, 1.0f, 0.0f};
-    AmbientLoop = true;
-    ShadowLight = false;
-    GlareLight = false;
-    GlareLightWorldSpaceDir = true;
-    GlareLightColor = {0.0f, 0.0f, 0.0f};
-    CameraName = nullptr;
-    Camera.Clear();
-    Cameras.clear();
-    Lights.clear();
-    Props.clear();
-    Setpoints.clear();
-    CharacterPlacements.clear();
-    ShipPlacements.clear();
-    Hotspots.clear();
-    FlashLightSets.clear();
-    AmbientScripts.clear();
-}
-
-// Retail: 0x062748d0
-void RoomData::Destroy()
-{
-    MallocStrfree(&Nickname);
-    MallocStrfree(&FilePath);
-    for (int slot = 0; slot < AnimationCount; ++slot)
-        MallocStrfree(&Animations[slot]);
-    MallocStrfree(&GoodscartScript);
-    Music.Clear();
-    Ambient.Clear();
-    MallocStrfree(&CameraName);
-    Camera.Destroy();
-    PurgeRoomRecords(Cameras);
-    PurgeRoomRecords(Lights);
-    PurgeRoomRecords(Props);
-    PurgeRoomRecords(Setpoints);
-    PurgeRoomRecords(CharacterPlacements);
-    PurgeRoomRecords(ShipPlacements);
-    PurgeRoomRecords(Hotspots);
-    PurgeRoomRecords(FlashLightSets);
-    PurgeRoomRecords(AmbientScripts);
-    Clear();
 }
 
 // Retail: 0x06277c70
@@ -588,7 +528,7 @@ void RoomData::EnumerateCharacterPlacementINI(
     void(__cdecl* callback)(int, INIReader*, void*), void* context) const
 {
     char fullPath[PATH_CHARS];
-    GetFileSysPath(fullPath, FilePath, DALib::g_DataFileSystem);
+    GetFileSysPath(fullPath, FilePath.c_str(), DALib::g_DataFileSystem);
 
     INIReader reader;
     if (!reader.Open(fullPath, false))
@@ -629,7 +569,7 @@ void RoomData::ReadRoomInfoBlock(INIReader* reader)
                   __FILE__, __LINE__, reader->GetFileName());
         }
         else if ((reader->IsValue("animation") || reader->IsValue("animation_oneshot")) &&
-                 AnimationCount >= ANIMATION_SLOTS)
+                 Animations.size() >= ANIMATION_SLOTS)
         {
             g_Fdump(FDUMP_ERROR,
                   "%s(%d) : *** ERROR: %s: [Room] block has more than %d animation lines; %s is "
@@ -639,15 +579,11 @@ void RoomData::ReadRoomInfoBlock(INIReader* reader)
         }
         else if (reader->IsValue("animation"))
         {
-            MallocStrcpy(&Animations[AnimationCount], reader->GetValueString());
-            AnimationLoop[AnimationCount] = true;
-            ++AnimationCount;
+            Animations.push_back({reader->GetValueString(), true});
         }
         else if (reader->IsValue("animation_oneshot"))
         {
-            MallocStrcpy(&Animations[AnimationCount], reader->GetValueString());
-            AnimationLoop[AnimationCount] = false;
-            ++AnimationCount;
+            Animations.push_back({reader->GetValueString(), false});
         }
         else if (reader->IsValue("background_script"))
         {
@@ -667,7 +603,7 @@ void RoomData::ReadRoomInfoBlock(INIReader* reader)
         }
         else if (reader->IsValue("goodscart_script"))
         {
-            MallocStrcpy(&GoodscartScript, reader->GetValueString());
+            GoodscartScript = reader->GetValueString();
             GoodscartPriorityID = 0;
             if (!reader->IsValueEmpty(1))
                 GoodscartPriorityID = CreateID(reader->GetValueString(1));
@@ -779,7 +715,7 @@ void RoomData::ReadAmbientScript(INIReader* reader)
 
     AmbientScriptInfo* const script = AppendRoomRecord(AmbientScripts);
     script->Type = type;
-    MallocStrcpy(&script->Path, scriptPath);
+    script->Path = scriptPath;
     script->Priority = priority;
 }
 
@@ -789,7 +725,7 @@ void RoomData::ReadCameraBlock(INIReader* reader)
     while (reader->ReadValue())
     {
         if (reader->IsValue("name"))
-            MallocStrcpy(&CameraName, reader->GetValueString());
+            CameraName = reader->GetValueString();
         else if (reader->IsValue("index"))
             g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: index is obsolete in %s, use a camera name\n",
                   __FILE__, __LINE__, reader->GetFileName());
@@ -833,14 +769,14 @@ void RoomData::ReadSoundBlock(INIReader* reader)
 // Retail: 0x06276540
 void RoomData::ReadCharacterPlacementBlock(INIReader* reader)
 {
-    char* name = nullptr;
-    char* startScript = nullptr;
+    std::string name;
+    std::string startScript;
     while (reader->ReadValue())
     {
         if (reader->IsValue("name"))
-            MallocStrcpy(&name, reader->GetValueString());
+            name = reader->GetValueString();
         else if (reader->IsValue("start_script"))
-            MallocStrcpy(&startScript, reader->GetValueString());
+            startScript = reader->GetValueString();
         else if (reader->IsValue("zoom_in"))
             g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: zoom_in in file %s is obsolete\n",
                   __FILE__, __LINE__, reader->GetFileName());
@@ -849,31 +785,21 @@ void RoomData::ReadCharacterPlacementBlock(INIReader* reader)
                   __FILE__, __LINE__, reader->GetFileName());
     }
 
-    if (name == nullptr)
+    if (name.empty())
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: [CharacterPlacement] in file %s did not supply name\n",
               __FILE__, __LINE__, reader->GetFileName());
-        MallocStrfree(&startScript);
         return;
     }
 
-    CharPlaceInfo* found = nullptr;
-    for (CharPlaceInfo* placement : CharacterPlacements)
-    {
-        if (CallDacomStricmp(name, placement->Name) == 0)
-            found = placement;
-    }
-
+    CharPlaceInfo* const found = FindCharacterPlacement(name.c_str());
     if (found != nullptr)
-        MallocStrcpy(const_cast<char**>(&found->StartScript), startScript);
+        found->StartScript = startScript;
     else
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: [CharacterPlacement] in file %s refers to setpoint %s which does "
               "not exist\n",
-              __FILE__, __LINE__, reader->GetFileName(), name);
-
-    MallocStrfree(&name);
-    MallocStrfree(&startScript);
+              __FILE__, __LINE__, reader->GetFileName(), name.c_str());
 }
 
 // "name" is a setpoint that gives the nickname and the frame. An empty block adds a placement too.
@@ -887,26 +813,11 @@ void RoomData::ReadPlayerShipPlacementBlock(INIReader* reader)
     while (reader->ReadValue())
     {
         if (reader->IsValue("name"))
-        {
-            char const* const fileName = reader->GetFileName();
-            char const* const setpointName = reader->GetValueString();
-            SetpointInfo const* const setpoint = FindSetpoint(setpointName, fileName);
-            if (setpoint != nullptr)
-            {
-                if (place->Nickname == nullptr)
-                    MallocStrcpy(const_cast<char**>(&place->Nickname), setpoint->Name);
-                place->Frame = setpoint->Frame;
-            }
-        }
+            ApplySetpoint(reader->GetValueString(), &place->Nickname, &place->Frame, reader->GetFileName());
         else if (reader->IsValue("landing_script"))
-        {
-            MallocStrcpy(const_cast<char**>(&place->LandingScript), reader->GetValueString());
-        }
+            place->LandingScript = reader->GetValueString();
         else if (reader->IsValue("launching_script"))
-        {
-            MallocStrcpy(const_cast<char**>(&place->LaunchingScript),
-                          reader->GetValueString());
-        }
+            place->LaunchingScript = reader->GetValueString();
     }
 }
 
@@ -920,17 +831,7 @@ void RoomData::ReadForSaleShipPlacementBlock(INIReader* reader)
     while (reader->ReadValue())
     {
         if (reader->IsValue("name"))
-        {
-            char const* const fileName = reader->GetFileName();
-            char const* const setpointName = reader->GetValueString();
-            SetpointInfo const* const setpoint = FindSetpoint(setpointName, fileName);
-            if (setpoint != nullptr)
-            {
-                if (place->Nickname == nullptr)
-                    MallocStrcpy(const_cast<char**>(&place->Nickname), setpoint->Name);
-                place->Frame = setpoint->Frame;
-            }
-        }
+            ApplySetpoint(reader->GetValueString(), &place->Nickname, &place->Frame, reader->GetFileName());
     }
 }
 
@@ -952,14 +853,13 @@ void RoomData::ReadHotspotBlock(INIReader* reader)
     while (reader->ReadValue())
     {
         if (reader->IsValue("name"))
-            button.Name = MallocCopy(reader->GetValueString());
+            button.Name = reader->GetValueString();
         else if (reader->IsValue("behavior"))
         {
-            char const* text = MallocCopy(reader->GetValueString());
+            std::string text = reader->GetValueString();
             button.Behavior = (int)SelectOptionFromString(
-                const_cast<char*>(text), EXIT_DOOR_BEHAVIORS,
+                text.data(), EXIT_DOOR_BEHAVIORS,
                 (int)(sizeof(EXIT_DOOR_BEHAVIORS) / sizeof(EXIT_DOOR_BEHAVIORS[0])));
-            MallocStrfree(const_cast<char**>(&text));
         }
         else if (reader->IsValue("zoom_in"))
             g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: zoom_in is obsolete in ini file %s\n",
@@ -968,21 +868,21 @@ void RoomData::ReadHotspotBlock(INIReader* reader)
             g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: zoom_out is obsolete in ini file %s\n",
                   __FILE__, __LINE__, reader->GetFileName());
         else if (reader->IsValue("room_switch"))
-            button.RoomSwitch = MallocCopy(reader->GetValueString());
+            button.RoomSwitch = reader->GetValueString();
         else if (reader->IsValue("virtual_room"))
-            button.VirtualRoom = MallocCopy(reader->GetValueString());
+            button.VirtualRoom = reader->GetValueString();
         else if (reader->IsValue("set_virtual_room"))
-            button.TargetVirtualRoom = MallocCopy(reader->GetValueString());
+            button.TargetVirtualRoom = reader->GetValueString();
         // Through 64 bits, so that a value with the highest bit is kept.
         else if (reader->IsValue("state_read"))
             button.StateRead |= (unsigned int)(__int64)reader->ValueNum(0);
         else if (reader->IsValue("state_transition"))
         {
-            for (int slot = 0; slot < (int)_countof(button.StateTransition); ++slot)
+            for (std::string& transition : button.StateTransition)
             {
-                if (button.StateTransition[slot] == nullptr)
+                if (transition.empty())
                 {
-                    button.StateTransition[slot] = MallocCopy(reader->GetValueString());
+                    transition = reader->GetValueString();
                     break;
                 }
             }
@@ -1025,8 +925,8 @@ void RoomData::AddSetScriptProp(char const* templateObject, char const* name, Pe
                                    unsigned long priorityID, bool runningLights)
 {
     RoomPropInfo* const prop = AppendRoomRecord(Props);
-    MallocStrcpy(const_cast<char**>(&prop->TemplateName), templateObject);
-    MallocStrcpy(const_cast<char**>(&prop->Name), name);
+    prop->TemplateName = TextOrEmpty(templateObject);
+    prop->Name = TextOrEmpty(name);
     prop->Category = category;
     prop->Frame = frame;
     prop->LitAmbient = litAmbient;
@@ -1036,7 +936,7 @@ void RoomData::AddSetScriptProp(char const* templateObject, char const* name, Pe
     prop->LightGroup = lightGroup;
     prop->Layer = (unsigned char)layer;
     prop->RenderType = renderType;
-    MallocStrcpy(const_cast<char**>(&prop->Loadout), loadout);
+    prop->Loadout = loadout;
     prop->PriorityID = priorityID;
     prop->RunningLights = runningLights;
 }
@@ -1046,7 +946,7 @@ void RoomData::AddSetScriptCamera(Csys const& frame, char const* name,
                                   ThornCameraProperties const* camProps)
 {
     RoomCameraInfo* const info = AppendRoomRecord(Cameras);
-    MallocStrcpy(const_cast<char**>(&info->Name), name);
+    info->Name = name;
     info->Frame = frame;
     info->Fov = camProps->Fovh;
     info->NearPlane = camProps->NearPlane;
@@ -1057,7 +957,7 @@ void RoomData::AddSetScriptCamera(Csys const& frame, char const* name,
 void RoomData::AddSetScriptSetpoint(Csys const& frame, char const* name)
 {
     SetpointInfo* const setpoint = AppendRoomRecord(Setpoints);
-    MallocStrcpy(const_cast<char**>(&setpoint->Name), name);
+    setpoint->Name = name;
     setpoint->Frame = frame;
     setpoint->Props.ExtractFromName(name);
 }
@@ -1065,7 +965,7 @@ void RoomData::AddSetScriptSetpoint(Csys const& frame, char const* name)
 // Retail: 0x06275f30
 void RoomData::UnsetupCamera()
 {
-    Camera.Destroy();
+    Camera = RoomCameraInfo();
 }
 
 // Retail: 0x06275fa0
@@ -1074,14 +974,14 @@ RoomCameraInfo const* RoomData::FindCamera(char const* name, char const* scriptN
     RoomCameraInfo const* found = nullptr;
     for (RoomCameraInfo* camera : Cameras)
     {
-        if (CallDacomStricmp(name, camera->Name) == 0)
+        if (CallDacomStricmp(name, camera->Name.c_str()) == 0)
             found = camera;
     }
     if (found == nullptr)
         g_Fdump(FDUMP_WARNING,
               "%s(%d) : *** WARNING: script %s calls for camera %s which does not exist in room "
               ".ini = %s\n",
-              __FILE__, __LINE__, scriptName, name, FilePath);
+              __FILE__, __LINE__, scriptName, name, FilePath.c_str());
     return found;
 }
 
@@ -1095,7 +995,7 @@ RoomCameraInfo const* RoomData::FindCameraGeneric(char const* pattern, char cons
     for (RoomCameraInfo* camera : Cameras)
     {
         char candidate[0x400];
-        MakeSetpointNameGeneric(camera->Name, candidate);
+        MakeSetpointNameGeneric(camera->Name.c_str(), candidate);
         if (CallDacomStricmp(generic, candidate) == 0)
             found = camera;
     }
@@ -1103,7 +1003,7 @@ RoomCameraInfo const* RoomData::FindCameraGeneric(char const* pattern, char cons
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: script %s calls for a camera name matching */%s/*, but none "
               "exist in room .ini = %s\n",
-              __FILE__, __LINE__, scriptName, generic, FilePath);
+              __FILE__, __LINE__, scriptName, generic, FilePath.c_str());
     return found;
 }
 
@@ -1113,14 +1013,14 @@ SetpointInfo const* RoomData::FindSetpoint(char const* name, char const* scriptN
     SetpointInfo const* found = nullptr;
     for (SetpointInfo* setpoint : Setpoints)
     {
-        if (CallDacomStricmp(name, setpoint->Name) == 0)
+        if (CallDacomStricmp(name, setpoint->Name.c_str()) == 0)
             found = setpoint;
     }
     if (found == nullptr)
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: script %s calls for setpoint %s which does not exist in room "
               ".ini = %s\n",
-              __FILE__, __LINE__, scriptName, name, FilePath);
+              __FILE__, __LINE__, scriptName, name, FilePath.c_str());
     return found;
 }
 
@@ -1134,7 +1034,7 @@ SetpointInfo const* RoomData::FindSetpointGeneric(char const* pattern, char cons
     for (SetpointInfo* setpoint : Setpoints)
     {
         char candidate[0x400];
-        MakeSetpointNameGeneric(setpoint->Name, candidate);
+        MakeSetpointNameGeneric(setpoint->Name.c_str(), candidate);
         if (CallDacomStricmp(generic, candidate) == 0)
             found = setpoint;
     }
@@ -1142,7 +1042,7 @@ SetpointInfo const* RoomData::FindSetpointGeneric(char const* pattern, char cons
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: script %s calls for setpoint %s which does not exist in room "
               ".ini = %s\n",
-              __FILE__, __LINE__, scriptName, pattern, FilePath);
+              __FILE__, __LINE__, scriptName, pattern, FilePath.c_str());
     return found;
 }
 
@@ -1153,21 +1053,21 @@ CharPlaceInfo* RoomData::FindCharacterPlacement(char const* name)
     CharPlaceInfo* found = nullptr;
     for (CharPlaceInfo* placement : CharacterPlacements)
     {
-        if (CallDacomStricmp(name, placement->Name) == 0)
+        if (CallDacomStricmp(name, placement->Name.c_str()) == 0)
             found = placement;
     }
     return found;
 }
 
 // Retail: 0x06276420
-SetpointInfo const* RoomData::ApplySetpoint(char const* name, char** outName,
+SetpointInfo const* RoomData::ApplySetpoint(char const* name, std::string* outName,
                                              Csys* outFrame, char const* scriptName)
 {
     SetpointInfo const* const setpoint = FindSetpoint(name, scriptName);
     if (setpoint == nullptr)
         return nullptr;
-    if (outName != nullptr && *outName == nullptr)
-        MallocStrcpy(outName, setpoint->Name);
+    if (outName != nullptr && outName->empty())
+        *outName = setpoint->Name;
     *outFrame = setpoint->Frame;
     return setpoint;
 }

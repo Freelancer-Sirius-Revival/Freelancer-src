@@ -1168,8 +1168,6 @@ namespace
             Vector const* const camPos = AsCamera(cam)->GetPosition();
             query.center = {camPos->x, camPos->y, camPos->z};
             SpatialQueryResult result;
-            result.Capacity = _countof(result.Items);
-            result.Count = 0;
             if (SpatialFill(bucket, &query, &result) != 0 && result.Count != 0)
             {
                 for (unsigned index = 0; index < result.Count; ++index)

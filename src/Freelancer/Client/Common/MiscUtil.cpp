@@ -481,9 +481,7 @@ InstanceIndex MiscUtilLoadEngineInstance(char const* file, AnimScriptSet* script
                                          long* outHandle)
 {
     InstanceIndex instance = INVALID_INSTANCE_INDEX;
-    NameKey key;
-    key.Name = file;
-    key.CRC = DACOM_CRC::GetCRC32(file);
+    NameKey key = MakeNameKey(file);
     const ArchetypeIndex found = DALib::g_Engine->FindArchetype(&key);
 
     if (found != INVALID_ARCHETYPE_INDEX)

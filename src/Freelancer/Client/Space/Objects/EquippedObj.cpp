@@ -134,8 +134,7 @@ CClientEquippedObj::~CClientEquippedObj()
             proto->UnLoad();
     }
     ArchGrpTraverser groupCursor;
-    ArchGroup* group = eqObj->GetArchGroups().Traverse(groupCursor);
-    while (group != nullptr)
+    while (ArchGroup* group = eqObj->GetArchGroups().Traverse(groupCursor))
     {
         for (Archetype::GroupFuse const& fuse : group->FuseIgnitions())
         {
@@ -143,7 +142,6 @@ CClientEquippedObj::~CClientEquippedObj()
             if (proto != nullptr)
                 proto->UnLoad();
         }
-        group = eqObj->GetArchGroups().Traverse(groupCursor);
     }
 
     m_SubTargets.clear();
@@ -785,8 +783,7 @@ bool CClientEquippedObj::HandleEquipMsg(SpaceCommand const* command)
     case ACTIVATE_SUB_OP_EXCLUSIVE:
     {
         EquipTraverser trav((int)equip->GetType());
-        CEquip* walk = ship->GetEquipManager().Traverse(trav);
-        while (walk != nullptr)
+        while (CEquip* walk = ship->GetEquipManager().Traverse(trav))
         {
             unsigned short walkID = walk->GetID();
             if (walk == equip)
@@ -798,7 +795,6 @@ bool CClientEquippedObj::HandleEquipMsg(SpaceCommand const* command)
             {
                 ToggleItem(&walkID, false, playerID);
             }
-            walk = ship->GetEquipManager().Traverse(trav);
         }
         return false;
     }
@@ -806,8 +802,7 @@ bool CClientEquippedObj::HandleEquipMsg(SpaceCommand const* command)
     {
         bool const want = equip->IsActive();
         EquipTraverser trav((int)equip->GetType());
-        CEquip* walk = ship->GetEquipManager().Traverse(trav);
-        while (walk != nullptr)
+        while (CEquip* walk = ship->GetEquipManager().Traverse(trav))
         {
             bool const cur = walk->IsActive();
             if (cur != want)
@@ -815,7 +810,6 @@ bool CClientEquippedObj::HandleEquipMsg(SpaceCommand const* command)
                 unsigned short walkID = walk->GetID();
                 ToggleItem(&walkID, want, playerID);
             }
-            walk = ship->GetEquipManager().Traverse(trav);
         }
         return false;
     }

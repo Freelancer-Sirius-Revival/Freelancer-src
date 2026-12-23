@@ -81,8 +81,7 @@ void CECargo::Init(float healthFrac, unsigned stackCount, CacheString const& har
         return;
 
     EquipTraverser walk(EQUIP_TYPE_CARGO_POD);
-    CECargoPod* pod = CECargoPod::Cast(m_Owner->GetEquipManager().Traverse(walk));
-    while (pod != nullptr)
+    while (CECargoPod* const pod = CECargoPod::Cast(m_Owner->GetEquipManager().Traverse(walk)))
     {
         if (pod->IsConnected() && CallDacomStricmp(pod->GetParentHPName().Value, hp) == 0)
         {
@@ -90,7 +89,6 @@ void CECargo::Init(float healthFrac, unsigned stackCount, CacheString const& har
             pod->FillPod(this);
             break;
         }
-        pod = CECargoPod::Cast(m_Owner->GetEquipManager().Traverse(walk));
     }
 
     if (m_CargoPod != nullptr)

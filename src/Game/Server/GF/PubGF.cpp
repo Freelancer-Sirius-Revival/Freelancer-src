@@ -191,7 +191,7 @@ SERVER_API int __cdecl GetCharacterPlacementByName(unsigned int locationID, cons
     for (unsigned int i = 0; i < room->CharacterPlacements.size(); i++)
     {
         CharPlaceInfo* placement = room->CharacterPlacements[i];
-        if (placement->Name && _stricmp(placement->Name, name) == 0)
+        if (_stricmp(placement->Name.c_str(), name) == 0)
         {
             outIndex = (int)i;
             return 0;
@@ -201,14 +201,14 @@ SERVER_API int __cdecl GetCharacterPlacementByName(unsigned int locationID, cons
     return -3;
 }
 
-// Can be null. "" for an unknown room.
+// "" for an unknown room.
 // Retail: 0x06d18140
 SERVER_API const char* __cdecl GetCharacterPlacementName(unsigned int locationID, int index)
 {
     RoomEntry* entry = GetBaseDB()->FindLocation(locationID);
     if (!entry) return "";
     RoomData* room = entry->Data;
-    return room->CharacterPlacements[index]->Name;
+    return room->CharacterPlacements[index]->Name.c_str();
 }
 
 // SETPOINT_CHAR_NPC for an unknown room.
@@ -280,9 +280,8 @@ SERVER_API bool __cdecl GetCharacterPlacementProperties(unsigned int locationID,
     if (!entry) return false;
     RoomData* room = entry->Data;
     CharPlaceInfo* placement = room->CharacterPlacements[index];
-    if (!placement->Name) return false;
-    outProps->ExtractFromName(placement->Name);
-    return outProps->Valid != 0;
+    outProps->ExtractFromName(placement->Name.c_str());
+    return outProps->Valid;
 }
 
 // Retail: 0x06d18300

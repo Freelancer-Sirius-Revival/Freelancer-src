@@ -422,7 +422,7 @@ CRoomRuntime::~CRoomRuntime()
     m_RoomLightCount = 0;
     m_FrameLightCount = 0;
 
-    for (int animIndex = 0; animIndex < m_Room->AnimationCount; ++animIndex)
+    for (int animIndex = 0; animIndex < (int)m_Room->Animations.size(); ++animIndex)
         AnimScriptSetStopPlayback(&m_AnimationPlaybacks[animIndex]);
 
     m_Scripts.Destroy();
@@ -526,7 +526,7 @@ RoomCameraInfo const* CRoomRuntime::FindRoomDataCamera(char const* cameraName)
     for (int index = 0; index < count; ++index)
     {
         RoomCameraInfo const* const info = cameras[index];
-        if (_stricmp(cameraName, info->Name) == 0)
+        if (_stricmp(cameraName, info->Name.c_str()) == 0)
             return info;
     }
     return nullptr;
@@ -815,8 +815,8 @@ CCharacterObject* CRoomRuntime::FindCharacterByName(char const* name)
         if (placement == nullptr)
             continue;
         SetpointProperties setpoint;
-        setpoint.ExtractFromName(placement->Name);
-        if (setpoint.Valid && _stricmp(setpoint.Segment, name) == 0)
+        setpoint.ExtractFromName(placement->Name.c_str());
+        if (setpoint.Valid && _stricmp(setpoint.Segment.c_str(), name) == 0)
             return character;
     }
     return nullptr;
@@ -1061,7 +1061,7 @@ void CRoomRuntime::StartScenes()
     {
         AmbientScriptInfo const& record = *room->AmbientScripts[recordIndex];
         if (RtcSlider::IsEnabled((unsigned long)record.Priority))
-            AddSceneScript(record.Type, record.Path, true);
+            AddSceneScript(record.Type, record.Path.c_str(), true);
     }
 
     MirrorPropertyBucket<AmbientScriptProperties>* const scripts =
@@ -1091,10 +1091,10 @@ void CRoomRuntime::StartScenes()
     if (m_ShipPads.PlayLanding())
         m_SceneFlags[ROOM_ENTRY_SCRIPT_STARTED] = true;
 
-    if (GFObjectShip() != nullptr && room->GoodscartScript != nullptr &&
+    if (GFObjectShip() != nullptr && !room->GoodscartScript.empty() &&
         RtcSlider::IsEnabled((unsigned long)room->GoodscartPriorityID))
     {
-        PlayGoodscartScript(this, room->GoodscartScript);
+        PlayGoodscartScript(this, room->GoodscartScript.c_str());
         m_SceneFlags[ROOM_ENTRY_SCRIPT_STARTED] = true;
     }
 
@@ -1105,11 +1105,10 @@ void CRoomRuntime::StartScenes()
             continue;
         if (character->GetPlacementIndex() == -1)
             continue;
-        char const* const startScript =
-            m_Placements[character->GetPlacementIndex()].Info->StartScript;
-        if (startScript == nullptr || startScript[0] == '\0')
+        std::string const& startScript = m_Placements[character->GetPlacementIndex()].Info->StartScript;
+        if (startScript.empty())
             continue;
-        PlayPlacementScript(this, character, startScript);
+        PlayPlacementScript(this, character, startScript.c_str());
         m_SceneFlags[ROOM_ENTRY_SCRIPT_STARTED] = true;
     }
 
@@ -1202,7 +1201,8 @@ void RoomShipPad::CreatePlayerShip()
     desc.Orient = Place->Frame.Orient;
     desc.Shadow = true;
     desc.FloorHeight = Place->Frame.Pos.y;
-    MallocStrcpy(&desc.LaunchScript, Place->LaunchingScript);
+    if (!Place->LaunchingScript.empty())
+        MallocStrcpy(&desc.LaunchScript, Place->LaunchingScript.c_str());
     desc.Ship = Archetype::GetShip(GetPlayerShipArchetypeID());
     if (desc.Ship == nullptr)
     {
@@ -1322,7 +1322,7 @@ bool RoomShipPadTable::HasLandingScript() const
 {
     if (PlayerPad == -1)
         return false;
-    return Pads[PlayerPad].Place->LandingScript != nullptr;
+    return !Pads[PlayerPad].Place->LandingScript.empty();
 }
 
 // Retail: 0x00448a20
@@ -1333,12 +1333,11 @@ bool RoomShipPadTable::PlayLanding()
     if (PlayerPad == -1)
         return false;
     RoomShipPad const& pad = Pads[PlayerPad];
-    char const* const script = pad.Place->LandingScript;
-    if (script == nullptr)
+    if (pad.Place->LandingScript.empty())
         return false;
     if (pad.Ship == nullptr)
         return false;
-    pad.Ship->PlayLandingScript(script);
+    pad.Ship->PlayLandingScript(pad.Place->LandingScript.c_str());
     return true;
 }
 
@@ -1359,9 +1358,9 @@ void ClearRoomObjectList()
 void CRoomRuntime::StartAnimations()
 {
     RoomData* room = this->m_Room;
-    for (int index = 0; index < room->AnimationCount; ++index)
+    for (int index = 0; index < (int)room->Animations.size(); ++index)
     {
-        char const* name = room->Animations[index];
+        char const* const name = room->Animations[index].Name.c_str();
         int const script = m_Scripts.Find(name);
         if (script == -1)
         {
@@ -1371,7 +1370,7 @@ void CRoomRuntime::StartAnimations()
         }
         unsigned long const playback = m_Scripts.Play(m_MainInstance, script);
         m_AnimationPlaybacks[index] = playback;
-        unsigned long const flags = room->AnimationLoop[index] ? LOOP_FLAG_LOOP : 0u;
+        unsigned long const flags = room->Animations[index].Loop ? LOOP_FLAG_LOOP : 0u;
         DALib::g_Anim->EvalPlayback(playback, flags, CHANNEL_TIME_RESUME, 1.0f,
                                    0.0f, 1.0f, 1.0f, nullptr);
     }

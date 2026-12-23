@@ -615,18 +615,17 @@ void CliAsteroid::Update(CSpaceCamera* cam, float dt)
     {
         CliAsteroidCubeMap& cubes = m_Cubes;
 
-        for (CmnAsteroid::AsteroidMarker* event = m_CmnField->GetChanges();
-             event != nullptr; event = event->Next)
+        for (CmnAsteroid::AsteroidMarker const& event : m_CmnField->GetChanges())
         {
-            CliAsteroidCubeMap::iterator it = cubes.find(event->CubeID);
+            CliAsteroidCubeMap::iterator it = cubes.find(event.CubeID);
             if (it == cubes.end())
             {
                 it = cubes.insert(std::pair<unsigned long const, CliAsteroidCube>(
-                                      event->CubeID, CliAsteroidCube()))
+                                      event.CubeID, CliAsteroidCube()))
                          .first;
                 CliAsteroidCube& value = it->second;
                 // The place of the cube.
-                CmnAsteroid::AsteroidCube* const cube = m_CmnField->FindCube(event->CubeID);
+                CmnAsteroid::AsteroidCube* const cube = m_CmnField->FindCube(event.CubeID);
                 if (cube != nullptr)
                 {
                     value.CubeID = cube->GetID();
@@ -640,7 +639,7 @@ void CliAsteroid::Update(CSpaceCamera* cam, float dt)
                           "no cmn cube found");
                 }
             }
-            it->second.ApplyEvent(event);
+            it->second.ApplyEvent(&event);
         }
 
         CliAsteroidCubeMap::iterator cubeIt = cubes.begin();

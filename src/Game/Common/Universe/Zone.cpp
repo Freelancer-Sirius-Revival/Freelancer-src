@@ -46,10 +46,8 @@ namespace
     // Retail: 0x06334ac0
     bool ClipSegmentSphere(Geometry::Sphere const& sphere, ZoneSegment const& segment, Vector& out)
     {
-        Vector const d = MakeVector(segment.End.x - segment.Start.x, segment.End.y - segment.Start.y,
-                                    segment.End.z - segment.Start.z);
-        Vector const f = MakeVector(segment.Start.x - sphere.center.x, segment.Start.y - sphere.center.y,
-                                    segment.Start.z - sphere.center.z);
+        Vector const d = segment.End - segment.Start;
+        Vector const f = segment.Start - sphere.center;
         float const a = (float)(((double)d.z * d.z + (double)d.y * d.y) + (double)d.x * d.x);
         double const b = ((double)d.z * f.z + (double)d.y * f.y) + (double)f.x * d.x;
         double const c0 = ((double)f.z * f.z + (double)f.y * f.y) + (double)f.x * f.x;
@@ -96,10 +94,9 @@ namespace
     // Retail: 0x06334d10
     bool ClipSegmentEllipsoid(ZoneFrame const& ellipsoid, ZoneSegment const& segment, Vector& out)
     {
-        Vector const startRel = Vec3Sub(segment.Start, ellipsoid.xform.translation);
+        Vector const startRel = segment.Start - ellipsoid.xform.translation;
         Vector const localStart = InverseRotateVector(ellipsoid.xform.rotation, startRel);
-        Vector const endRel = MakeVector(segment.End.x - ellipsoid.xform.translation.x, segment.End.y - ellipsoid.xform.translation.y,
-                                         segment.End.z - ellipsoid.xform.translation.z);
+        Vector const endRel = segment.End - ellipsoid.xform.translation;
         Vector const localEnd = InverseRotateVector(ellipsoid.xform.rotation, endRel);
 
         double const invX = 1.0 / ellipsoid.dim[0];
@@ -108,21 +105,20 @@ namespace
         float const invZF = (float)invZ;
 
         ZoneSegment unit;
-        unit.Start = MakeVector((float)(localStart.x * invX), (float)(localStart.y * invY),
-                                (float)(localStart.z * invZ));
-        unit.End = MakeVector((float)(localEnd.x * invX), (float)(invY * localEnd.y),
-                              (float)((double)invZF * localEnd.z));
+        unit.Start = {(float)(localStart.x * invX), (float)(localStart.y * invY), (float)(localStart.z * invZ)};
+        unit.End = {(float)(localEnd.x * invX), (float)(invY * localEnd.y),
+                    (float)((double)invZF * localEnd.z)};
 
         Geometry::Sphere unitSphere;
-        unitSphere.center = MakeVector(0.0f, 0.0f, 0.0f);
+        unitSphere.center = {0.0f, 0.0f, 0.0f};
         unitSphere.radius = 1.0f;
 
         bool const hit = ClipSegmentSphere(unitSphere, unit, out);
         if (hit)
         {
-            out = MakeVector(out.x * ellipsoid.dim[0], ellipsoid.dim[1] * out.y, out.z * ellipsoid.dim[2]);
+            out = {out.x * ellipsoid.dim[0], ellipsoid.dim[1] * out.y, out.z * ellipsoid.dim[2]};
             out = RotateVector(ellipsoid.xform.rotation, out);
-            out = MakeVector(ellipsoid.xform.translation.x + out.x, ellipsoid.xform.translation.y + out.y, ellipsoid.xform.translation.z + out.z);
+            out = ellipsoid.xform.translation + out;
         }
         return hit;
     }
@@ -192,11 +188,9 @@ namespace
     // Retail: 0x06334f30
     bool ClipSegmentCylinder(ZoneFrame const& cylinder, ZoneSegment const& segment, Vector& out)
     {
-        Vector const startRel = MakeVector(segment.Start.x - cylinder.xform.translation.x, segment.Start.y - cylinder.xform.translation.y,
-                                           segment.Start.z - cylinder.xform.translation.z);
+        Vector const startRel = segment.Start - cylinder.xform.translation;
         Vector const localStart = InverseRotateVector(cylinder.xform.rotation, startRel);
-        Vector const endRel = MakeVector(segment.End.x - cylinder.xform.translation.x, segment.End.y - cylinder.xform.translation.y,
-                                         segment.End.z - cylinder.xform.translation.z);
+        Vector const endRel = segment.End - cylinder.xform.translation;
         Vector const localEnd = InverseRotateVector(cylinder.xform.rotation, endRel);
 
         float const halfH = (float)((double)(cylinder.dim[1]) * 0.5);
@@ -215,8 +209,7 @@ namespace
         ClipSideWall(a, b, disc, localStart, localEnd, halfH, tBest);
 
         // The caps.
-        Vector const along = MakeVector(segment.End.x - segment.Start.x, segment.End.y - segment.Start.y,
-                                        segment.End.z - segment.Start.z);
+        Vector const along = segment.End - segment.Start;
         Vector const localDir = InverseRotateVector(cylinder.xform.rotation, along);
         double const radiusSq = radius * radius;
 
@@ -243,11 +236,9 @@ namespace
     // Retail: 0x06335440
     bool ClipSegmentRing(ZoneFrame const& ring, ZoneSegment const& segment, Vector& out)
     {
-        Vector const startRel = MakeVector(segment.Start.x - ring.xform.translation.x, segment.Start.y - ring.xform.translation.y,
-                                           segment.Start.z - ring.xform.translation.z);
+        Vector const startRel = segment.Start - ring.xform.translation;
         Vector const localStart = InverseRotateVector(ring.xform.rotation, startRel);
-        Vector const endRel = MakeVector(segment.End.x - ring.xform.translation.x, segment.End.y - ring.xform.translation.y,
-                                         segment.End.z - ring.xform.translation.z);
+        Vector const endRel = segment.End - ring.xform.translation;
         Vector const localEnd = InverseRotateVector(ring.xform.rotation, endRel);
 
         float const halfH = (float)((double)(ring.dim[2]) * 0.5);
@@ -268,8 +259,7 @@ namespace
         double const innerDisc = b * b - ((c0 - inner * inner) * a) * 4.0f;
         ClipSideWall(a, b, innerDisc, localStart, localEnd, halfH, tBest);
 
-        Vector const along = MakeVector(segment.End.x - segment.Start.x, segment.End.y - segment.Start.y,
-                                        segment.End.z - segment.Start.z);
+        Vector const along = segment.End - segment.Start;
         Vector const localDir = InverseRotateVector(ring.xform.rotation, along);
         double const outerSq = outer * outer;
         double const innerSq = inner * inner;
@@ -295,21 +285,18 @@ namespace
 
     Vector BoxFacePoint(Vector const& localStart, Vector const& localEnd, float t)
     {
-        Vector const q = MakeVector(localEnd.x - localStart.x, localEnd.y - localStart.y,
-                                    localEnd.z - localStart.z);
-        Vector const scaled = MakeVector(q.x * t, q.y * t, q.z * t);
-        return MakeVector(localStart.x + scaled.x, localStart.y + scaled.y, localStart.z + scaled.z);
+        Vector const q = localEnd - localStart;
+        Vector const scaled = q * t;
+        return localStart + scaled;
     }
 
     // dim is the whole size.
     // Retail: 0x06335b10
     bool ClipSegmentBox(ZoneFrame const& box, ZoneSegment const& segment, Vector& out)
     {
-        Vector const startRel = MakeVector(segment.Start.x - box.xform.translation.x, segment.Start.y - box.xform.translation.y,
-                                           segment.Start.z - box.xform.translation.z);
+        Vector const startRel = segment.Start - box.xform.translation;
         Vector const localStart = InverseRotateVector(box.xform.rotation, startRel);
-        Vector const endRel = MakeVector(segment.End.x - box.xform.translation.x, segment.End.y - box.xform.translation.y,
-                                         segment.End.z - box.xform.translation.z);
+        Vector const endRel = segment.End - box.xform.translation;
         Vector const localEnd = InverseRotateVector(box.xform.rotation, endRel);
 
         // For a start inside the box out is the start.
@@ -324,8 +311,7 @@ namespace
             return true;
         }
 
-        Vector const along = MakeVector(segment.End.x - segment.Start.x, segment.End.y - segment.Start.y,
-                                        segment.End.z - segment.Start.z);
+        Vector const along = segment.End - segment.Start;
         Vector const localDir = InverseRotateVector(box.xform.rotation, along);
         float tBest = NO_HIT_T;
 
@@ -389,12 +375,10 @@ namespace
                 float const roundedT = (float)t;
                 if (t < tBest)
                 {
-                    Vector const q = MakeVector(localEnd.x - localStart.x,
-                                                localEnd.y - localStart.y,
-                                                localEnd.z - localStart.z);
-                    Vector const p = MakeVector((float)(localStart.x + (double)q.x * roundedT),
-                                                (float)(localStart.y + (double)q.y * roundedT),
-                                                (float)(localStart.z + (double)q.z * roundedT));
+                    Vector const q = localEnd - localStart;
+                    Vector const p = {(float)(localStart.x + (double)q.x * roundedT),
+                                      (float)(localStart.y + (double)q.y * roundedT),
+                                      (float)(localStart.z + (double)q.z * roundedT)};
                     if (halfXF > fabs(p.x) && halfYF > fabs(p.y))
                         tBest = roundedT;
                 }
@@ -409,9 +393,7 @@ namespace
                 float const roundedT = (float)t;
                 if (t < tBest)
                 {
-                    Vector const q = MakeVector(localEnd.x - localStart.x,
-                                                localEnd.y - localStart.y,
-                                                localEnd.z - localStart.z);
+                    Vector const q = localEnd - localStart;
                     float const hitX = (float)(localStart.x + (double)q.x * roundedT);
                     double const hitY = (double)localStart.y + (double)q.y * roundedT;
                     if (halfXF > fabs(hitX) && halfYF > fabs(hitY))
@@ -434,7 +416,7 @@ CZone::CZone()
     TransformSetIdentity(m_Transform);
     m_Shape = Universe::ZONE_SHAPE_INVALID;
     m_PropertyFlags = 0;
-    m_Size = MakeVector(0.0f, 0.0f, 0.0f);
+    m_Size = {0.0f, 0.0f, 0.0f};
     m_EdgeFraction = 0.0f;
     m_DragModifier = 1.0f;
     m_Damage = 0.0f;
@@ -442,7 +424,7 @@ CZone::CZone()
     m_MusicID = 0;
     m_Spacedust.Clear();
     m_SpacedustMaxParticles = 0;
-    m_FogColor = MakeVector(1.0f, 1.0f, 1.0f);
+    m_FogColor = {1.0f, 1.0f, 1.0f};
     m_PathLabel = false;
     m_Visit = VISIT_ZONE;
     m_IDsName = 0;
@@ -618,6 +600,20 @@ float CZone::GetRadius() const
     return m_CachedRadius;
 }
 
+Vector CZone::ToLocal(Vector const& point) const
+{
+    return InverseRotateVector(m_Transform.rotation, point - m_Transform.translation);
+}
+
+ZoneFrame CZone::HalfSizeFrame() const
+{
+    ZoneFrame frame = GetZoneFrame(*this);
+    frame.dim[0] = m_Size.x * 0.5f;
+    frame.dim[1] = m_Size.y * 0.5f;
+    frame.dim[2] = m_Size.z * 0.5f;
+    return frame;
+}
+
 // A point near the centre is always inside.
 // Retail: 0x06339220
 bool CZone::InZone(Vector const& point, float margin) const
@@ -644,8 +640,7 @@ bool CZone::InZone(Vector const& point, float margin) const
     {
         float const length = (float)(sqrt((double)distSqF));
         double const inv = 1.0 / length;
-        Vector const dir = MakeVector((float)(dx * inv), (float)(dy * inv),
-                                      (float)(dz * inv));
+        Vector const dir = {(float)(dx * inv), (float)(dy * inv), (float)(dz * inv)};
         if (!((GetRadiusAlong(dir) + margin) >= length))
             return false;
         return true;
@@ -654,15 +649,11 @@ bool CZone::InZone(Vector const& point, float margin) const
     case Universe::ZONE_SHAPE_BOX:
     {
         // The squared distance to the surface, negative inside.
-        ZoneFrame frame = GetZoneFrame(*this);
-        frame.dim[0] = m_Size.x * 0.5f;
-        frame.dim[1] = m_Size.y * 0.5f;
-        frame.dim[2] = m_Size.z * 0.5f;
-        Vector const delta = Vec3Sub(point, frame.xform.translation);
-        Vector const local = InverseRotateVector(frame.xform.rotation, delta);
+        ZoneFrame frame = HalfSizeFrame();
+        Vector const local = ToLocal(point);
         Vector clamped;
         bool const outside = ClampToBoxSurface(frame, local, clamped);
-        Vector const diff = MakeVector(local.x - clamped.x, local.y - clamped.y, local.z - clamped.z);
+        Vector const diff = local - clamped;
         double value = ((double)diff.x * diff.x + (double)diff.y * diff.y) +
                        (double)diff.z * diff.z;
         if (!outside)
@@ -674,15 +665,13 @@ bool CZone::InZone(Vector const& point, float margin) const
 
     case Universe::ZONE_SHAPE_CYLINDER:
     {
-        Vector const delta = Vec3Sub(point, m_Transform.translation);
-        Vector const local = InverseRotateVector(m_Transform.rotation, delta);
+        Vector const local = ToLocal(point);
         return IsInCylinder(m_Size, local, fabs((double)local.y), margin);
     }
 
     case Universe::ZONE_SHAPE_RING:
     {
-        Vector const delta = Vec3Sub(point, m_Transform.translation);
-        Vector const local = InverseRotateVector(m_Transform.rotation, delta);
+        Vector const local = ToLocal(point);
         return IsInRing(m_Size, local, fabs((double)local.y), margin);
     }
 
@@ -720,8 +709,7 @@ bool CZone::InZoneXZ(Vector const& point, float margin) const
     {
         float const length = (float)(sqrt((double)distSqF));
         double const inv = 1.0 / length;
-        Vector const dir = MakeVector((float)(dx * inv), (float)(dy * inv),
-                                      (float)(inv * dz));
+        Vector const dir = {(float)(dx * inv), (float)(dy * inv), (float)(inv * dz)};
         if (!((GetRadiusAlong(dir) + margin) >= length))
             return false;
         return true;
@@ -729,16 +717,12 @@ bool CZone::InZoneXZ(Vector const& point, float margin) const
 
     case Universe::ZONE_SHAPE_BOX:
     {
-        ZoneFrame frame = GetZoneFrame(*this);
+        ZoneFrame frame = HalfSizeFrame();
         frame.xform.translation.y = 0.0f;
-        frame.dim[0] = m_Size.x * 0.5f;
-        frame.dim[1] = m_Size.y * 0.5f;
-        frame.dim[2] = m_Size.z * 0.5f;
-        Vector const delta = Vec3Sub(point, frame.xform.translation);
-        Vector const local = InverseRotateVector(frame.xform.rotation, delta);
+        Vector const local = InverseRotateVector(frame.xform.rotation, point - frame.xform.translation);
         Vector clamped;
         bool const outside = ClampToBoxSurface(frame, local, clamped);
-        Vector const diff = MakeVector(local.x - clamped.x, local.y - clamped.y, local.z - clamped.z);
+        Vector const diff = local - clamped;
         double value = ((double)diff.y * diff.y + (double)diff.z * diff.z) +
                        (double)diff.x * diff.x;
         if (!outside)
@@ -750,15 +734,13 @@ bool CZone::InZoneXZ(Vector const& point, float margin) const
 
     case Universe::ZONE_SHAPE_CYLINDER:
     {
-        Vector const delta = Vec3Sub(point, m_Transform.translation);
-        Vector const local = InverseRotateVector(m_Transform.rotation, delta);
+        Vector const local = ToLocal(point);
         return IsInCylinder(m_Size, local, 0.0, margin);
     }
 
     case Universe::ZONE_SHAPE_RING:
     {
-        Vector const delta = Vec3Sub(point, m_Transform.translation);
-        Vector const local = InverseRotateVector(m_Transform.rotation, delta);
+        Vector const local = ToLocal(point);
         return IsInRing(m_Size, local, 0.0, margin);
     }
 
@@ -780,7 +762,7 @@ double CZone::GetDistance(Vector const& point) const
     {
     case Universe::ZONE_SHAPE_SPHERE:
     {
-        Vector const delta = Vec3Sub(point, m_Transform.translation);
+        Vector const delta = point - m_Transform.translation;
         return sqrt(((double)delta.z * delta.z + (double)delta.y * delta.y) +
                     (double)delta.x * delta.x) -
                m_Size.x;
@@ -789,26 +771,17 @@ double CZone::GetDistance(Vector const& point) const
     case Universe::ZONE_SHAPE_CYLINDER:
     case Universe::ZONE_SHAPE_BOX:
     {
-        ZoneFrame frame = GetZoneFrame(*this);
+        ZoneFrame frame = HalfSizeFrame();
         if (m_Shape == Universe::ZONE_SHAPE_CYLINDER)
         {
             frame.dim[0] = m_Size.x;
-            frame.dim[1] = (float)((double)m_Size.y * 0.5);
             frame.dim[2] = m_Size.x;
         }
-        else
-        {
-            Vector const half = Vec3Scale(m_Size, 0.5f);
-            frame.dim[0] = half.x;
-            frame.dim[1] = half.y;
-            frame.dim[2] = half.z;
-        }
 
-        Vector const delta = Vec3Sub(point, frame.xform.translation);
-        Vector const local = InverseRotateVector(frame.xform.rotation, delta);
+        Vector const local = ToLocal(point);
         Vector clamped;
         bool const outside = ClampToBoxSurface(frame, local, clamped);
-        Vector const diff = Vec3Sub(local, clamped);
+        Vector const diff = local - clamped;
 
         double value = VecLengthSq(diff);
         if (!outside)
@@ -823,12 +796,12 @@ double CZone::GetDistance(Vector const& point) const
         ZoneEllipsoid ellipsoid;
         ellipsoid.SetFrame(m_Transform.rotation, m_Transform.translation);
         ellipsoid.SetRadii(m_Size);
-        Vector delta = Vec3Sub(point, ellipsoid.GetPos());
+        Vector delta = point - ellipsoid.GetPos();
         double const length = VecLength(delta);
         float const lengthF = (float)length;
         if (length < NEAR_CENTRE_LENGTH)
             return -ellipsoid.MinRadius();
-        VecScaleInPlace(delta, (float)(1.0 / lengthF));
+        delta *= (float)(1.0 / lengthF);
         Vector const local = InverseRotateVector(ellipsoid.GetOrientation(), delta);
         return lengthF - ellipsoid.RadiusAlong(local);
     }
@@ -836,7 +809,7 @@ double CZone::GetDistance(Vector const& point) const
     default:
     {
         Vector const surface = GetSurfacePoint(point);
-        Vector const delta = Vec3Sub(surface, m_Transform.translation);
+        Vector const delta = surface - m_Transform.translation;
         float const length = (float)(sqrt(((double)delta.z * delta.z +
                                                       (double)delta.y * delta.y) +
                                                      (double)delta.x * delta.x));
@@ -904,12 +877,8 @@ Vector CZone::GetSurfacePoint(Vector const& point) const
 {
     if (m_Shape == Universe::ZONE_SHAPE_BOX)
     {
-        ZoneFrame frame = GetZoneFrame(*this);
-        frame.dim[0] = m_Size.x * 0.5f;
-        frame.dim[1] = m_Size.y * 0.5f;
-        frame.dim[2] = m_Size.z * 0.5f;
-        Vector const delta = Vec3Sub(point, frame.xform.translation);
-        Vector const local = InverseRotateVector(frame.xform.rotation, delta);
+        ZoneFrame frame = HalfSizeFrame();
+        Vector const local = ToLocal(point);
         Vector clamped;
         ClampToBoxSurface(frame, local, clamped);
         return TransformPoint(frame.xform, clamped);
@@ -917,40 +886,35 @@ Vector CZone::GetSurfacePoint(Vector const& point) const
 
     if (m_Shape == Universe::ZONE_SHAPE_RING)
     {
-        Vector const delta = Vec3Sub(point, m_Transform.translation);
-        Vector const local = InverseRotateVector(m_Transform.rotation, delta);
-        Vector rim = MakeVector(local.x, 0.0f, local.z);
+        Vector const local = ToLocal(point);
+        Vector rim = {local.x, 0.0f, local.z};
         float const midRadius = (float)(((double)m_Size.y + m_Size.x) * 0.5);
         double const scale = midRadius / VecLength(rim);
-        rim = MakeVector((float)(rim.x * scale), (float)(0.0f * scale),
-                         (float)(rim.z * scale));
-        Vector tube = Vec3Sub(local, rim);
+        rim = {(float)(rim.x * scale), (float)(0.0f * scale), (float)(rim.z * scale)};
+        Vector tube = local - rim;
         double const tubeLength = VecLength(tube);
         if (!(tubeLength < MIN_DIRECTION_LENGTH))
         {
             double const inv = 1.0 / tubeLength;
-            tube = MakeVector((float)(tube.x * inv), (float)(tube.y * inv),
-                              (float)(inv * tube.z));
+            tube = {(float)(tube.x * inv), (float)(tube.y * inv), (float)(inv * tube.z)};
         }
         double const surface = RingSurfaceScale(m_Size, tube);
-        Vector const offset = MakeVector((float)(tube.x * surface), (float)(tube.y * surface),
-                                         (float)(tube.z * surface));
-        Vector const localSurface = Vec3Add(rim, offset);
+        Vector const offset = {(float)(tube.x * surface), (float)(tube.y * surface), (float)(tube.z * surface)};
+        Vector const localSurface = rim + offset;
         Vector const world = RotateVector(m_Transform.rotation, localSurface);
-        return Vec3Add(m_Transform.translation, world);
+        return m_Transform.translation + world;
     }
 
     // A point near the centre gives the centre.
-    Vector delta = Vec3Sub(point, m_Transform.translation);
+    Vector delta = point - m_Transform.translation;
     double const length = VecLength(delta);
     if (length < MIN_DIRECTION_LENGTH)
         return m_Transform.translation;
     double const inv = 1.0 / length;
-    delta = MakeVector((float)(delta.x * inv), (float)(delta.y * inv),
-                       (float)(delta.z * inv));
+    delta = {(float)(delta.x * inv), (float)(delta.y * inv), (float)(delta.z * inv)};
     float const radius = (float)GetRadiusAlong(delta);
-    Vector const offset = Vec3Scale(delta, radius);
-    return Vec3Add(offset, m_Transform.translation);
+    Vector const offset = delta * radius;
+    return offset + m_Transform.translation;
 }
 
 // Retail: 0x0633a6e0
@@ -963,34 +927,31 @@ double CZone::ClassifyPoint(Vector const& point) const
     double radius = 0.0;
     if (m_Shape == Universe::ZONE_SHAPE_RING)
     {
-        Vector const delta = Vec3Sub(point, m_Transform.translation);
-        Vector const local = InverseRotateVector(m_Transform.rotation, delta);
+        Vector const local = ToLocal(point);
         double const midRadius = ((double)m_Size.y + m_Size.x) * 0.5;
         double const scale = midRadius / sqrt((double)local.z * local.z +
                                               (double)local.x * local.x);
         float const rimX = (float)(scale * local.x);
         float const rimY = (float)(0.0f * scale);
         double const rimZ = local.z * scale;
-        Vector tube = MakeVector(local.x - rimX, local.y - rimY,
-                                 (float)((double)local.z - rimZ));
+        Vector tube = {local.x - rimX, local.y - rimY, (float)((double)local.z - rimZ)};
         double const tubeLength = sqrt(((double)tube.y * tube.y + (double)tube.z * tube.z) +
                                        (double)tube.x * tube.x);
         lengthF = (float)tubeLength;
         if (!(tubeLength < MIN_DIRECTION_LENGTH))
-            VecScaleInPlace(tube, (float)(1.0 / tubeLength));
+            tube *= (float)(1.0 / tubeLength);
         radius = RingSurfaceScale(m_Size, tube);
     }
     else
     {
-        Vector delta = Vec3Sub(point, m_Transform.translation);
+        Vector delta = point - m_Transform.translation;
         double const length = sqrt(((double)delta.y * delta.y + (double)delta.z * delta.z) +
                                    (double)delta.x * delta.x);
         lengthF = (float)length;
         if (length < MIN_DIRECTION_LENGTH)
             return 0.0;
         double const inv = 1.0 / lengthF;
-        delta = MakeVector((float)(delta.x * inv), (float)(delta.y * inv),
-                           (float)(delta.z * inv));
+        delta = {(float)(delta.x * inv), (float)(delta.y * inv), (float)(delta.z * inv)};
         radius = GetRadiusAlong(delta);
     }
 
@@ -1003,15 +964,11 @@ double CZone::ClassifyPoint(Vector const& point) const
 // divided by the squared radius.
 double CZone::ClassifyBox(Vector const& point) const
 {
-    ZoneFrame frame = GetZoneFrame(*this);
-    frame.dim[0] = m_Size.x * 0.5f;
-    frame.dim[1] = m_Size.y * 0.5f;
-    frame.dim[2] = m_Size.z * 0.5f;
-    Vector const delta = Vec3Sub(point, frame.xform.translation);
-    Vector const local = InverseRotateVector(frame.xform.rotation, delta);
+    ZoneFrame frame = HalfSizeFrame();
+    Vector const local = ToLocal(point);
     Vector clamped;
     bool const outside = ClampToBoxSurface(frame, local, clamped);
-    Vector const diff = Vec3Sub(local, clamped);
+    Vector const diff = local - clamped;
     double value = ((double)diff.y * diff.y + (double)diff.z * diff.z) +
                    (double)diff.x * diff.x;
     if (!outside)

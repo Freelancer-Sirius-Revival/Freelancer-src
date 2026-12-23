@@ -320,9 +320,7 @@ namespace
             return;
         }
 
-        NameKey crcStruct;
-        crcStruct.Name = name;
-        crcStruct.CRC = DACOM_CRC::GetCRC32(name);
+        NameKey const crcStruct = MakeNameKey(name);
         materials->RemoveMaterial(0, &crcStruct);
     }
 

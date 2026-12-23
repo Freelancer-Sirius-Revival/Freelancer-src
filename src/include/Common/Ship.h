@@ -223,6 +223,8 @@ public:
     virtual void EnableControllers();  // retail: enable_controllers
 
 private:
+    // Null without one.
+    CEEngine* GetEngine() const;
     // retail: get_time_to_accelerate
     float GetTimeToAccelerate(float forceOverMass, float mass, float drag,
                                  float fromSpeed, float toSpeed) const;

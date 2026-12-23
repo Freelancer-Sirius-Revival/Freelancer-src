@@ -123,14 +123,14 @@ namespace
         bodyTemplate.RotInertiaClampFactor = 0.0f;
     }
 
-    void PhySys_FillTemplateDamping(IVP_RealObjectConstructionTemplate& bodyTemplate,
-                                    PhySys::CreateParms const& parms)
+    void PhySys_FillTemplateMassAndDamping(IVP_RealObjectConstructionTemplate& bodyTemplate, float mass,
+                                           float linearDamping, Vector const& angularDamping)
     {
-        bodyTemplate.MassInput = parms.Mass;
-        bodyTemplate.SpeedDampInput = parms.LinearDamping;
-        bodyTemplate.RotSpeedDampInputX = parms.AngularDamping.x;
-        bodyTemplate.RotSpeedDampInputY = parms.AngularDamping.y;
-        bodyTemplate.RotSpeedDampInputZ = parms.AngularDamping.z;
+        bodyTemplate.MassInput = mass;
+        bodyTemplate.SpeedDampInput = linearDamping;
+        bodyTemplate.RotSpeedDampInputX = angularDamping.x;
+        bodyTemplate.RotSpeedDampInputY = angularDamping.y;
+        bodyTemplate.RotSpeedDampInputZ = angularDamping.z;
     }
 
     // retail: BuildPartIVP_Real
@@ -150,7 +150,7 @@ namespace
 
         IVP_RealObjectConstructionTemplate bodyTemplate;
         bodyTemplate.set_short_name(parms.Name);
-        PhySys_FillTemplateDamping(bodyTemplate, parms);
+        PhySys_FillTemplateMassAndDamping(bodyTemplate, parms.Mass, parms.LinearDamping, parms.AngularDamping);
         bodyTemplate.FlagsHi = parms.PhysicalUnmoveable;
 
         // In multiplayer the centre of mass is the origin of the object.
@@ -217,8 +217,7 @@ namespace
             PhySys_AppendPart(owner, partID, instance);
         }
 
-        for (long child = PhySys_RelatedInstance(instance, RELATED_CHILDREN, INVALID_INSTANCE_INDEX); child != INVALID_INSTANCE_INDEX;
-             child = PhySys_RelatedInstance(instance, RELATED_CHILDREN,child))
+        for (long child = NextChildInstance(instance); child != INVALID_INSTANCE_INDEX; child = NextChildInstance(instance, child))
         {
             PhySys_BuildInstanceIVP_Real(recursionOwner, child, parms);
         }
@@ -257,21 +256,16 @@ void __cdecl PhySys::BuildIVPReal(CObject* object, CreateParms const& parms)
     {
         childParms.Mass = g_GolemChildMass;
         childParms.LinearDamping = g_GolemChildLinearDamp;
-        childParms.AngularDamping.x = g_GolemChildAngularDamp.x;
-        childParms.AngularDamping.y = g_GolemChildAngularDamp.y;
-        childParms.AngularDamping.z = g_GolemChildAngularDamp.z;
+        childParms.AngularDamping = g_GolemChildAngularDamp;
     }
     else if (parms.Type == PhySys::ANIM_TECHNIQUE_MERGED)
     {
         childParms.Mass = 1.0f;
         childParms.LinearDamping = g_DefaultLinearDamping;
-        childParms.AngularDamping.x = g_DefaultAngularDamping.x;
-        childParms.AngularDamping.y = g_DefaultAngularDamping.y;
-        childParms.AngularDamping.z = g_DefaultAngularDamping.z;
+        childParms.AngularDamping = g_DefaultAngularDamping;
     }
 
-    for (long child = PhySys_RelatedInstance(instance, RELATED_CHILDREN, INVALID_INSTANCE_INDEX); child != INVALID_INSTANCE_INDEX;
-         child = PhySys_RelatedInstance(instance, RELATED_CHILDREN,child))
+    for (long child = NextChildInstance(instance); child != INVALID_INSTANCE_INDEX; child = NextChildInstance(instance, child))
     {
         PhySys_BuildInstanceIVP_Real(object, child, childParms);
     }
@@ -287,12 +281,8 @@ void __cdecl PhySys::BuildIVPSphere(CObject* object, float radius, CreateParms c
     IVP_RealObjectConstructionTemplate bodyTemplate;
     bodyTemplate.set_short_name(parms.Name);
 
-    bodyTemplate.MassInput = parms.Mass;
     bodyTemplate.FlagsHi = parms.PhysicalUnmoveable;
-    bodyTemplate.SpeedDampInput = parms.LinearDamping;
-    bodyTemplate.RotSpeedDampInputX = parms.AngularDamping.x;
-    bodyTemplate.RotSpeedDampInputY = parms.AngularDamping.y;
-    bodyTemplate.RotSpeedDampInputZ = parms.AngularDamping.z;
+    PhySys_FillTemplateMassAndDamping(bodyTemplate, parms.Mass, parms.LinearDamping, parms.AngularDamping);
 
     // The system must exist, see PhySys_FindSystem.
     CPhysicalSystem& system = PhySys_FindSystem(parms.SystemID);
@@ -375,8 +365,7 @@ namespace
         if (objID == INVALID_INSTANCE_INDEX)
             return;
 
-        for (long childID = PhySys_RelatedInstance(objID, RELATED_CHILDREN, INVALID_INSTANCE_INDEX); childID != INVALID_INSTANCE_INDEX;
-             childID = PhySys_RelatedInstance(objID, RELATED_CHILDREN,childID))
+        for (long childID = NextChildInstance(objID); childID != INVALID_INSTANCE_INDEX; childID = NextChildInstance(objID, childID))
         {
             CObject* const childObject = PhySys_InstanceObject(childID);
             if (childObject != nullptr && childObject != prevRef)
@@ -393,26 +382,9 @@ namespace
 
     // Links the objects below container to newParent.
     // Retail: 0x06284bc0
-    void PhySys_LinkAllDirectChildren(CObject* newParent, CObject* container)
+    void PhySys_LinkObjectsBelow(CObject* newParent, CObject* container)
     {
-        long const objID = container->GetIndex();
-        if (objID == INVALID_INSTANCE_INDEX)
-            return;
-
-        for (long childID = PhySys_RelatedInstance(objID, RELATED_CHILDREN, INVALID_INSTANCE_INDEX); childID != INVALID_INSTANCE_INDEX;
-             childID = PhySys_RelatedInstance(objID, RELATED_CHILDREN,childID))
-        {
-            CObject* const childObject = PhySys_InstanceObject(childID);
-            if (childObject != nullptr && childObject != container)
-            {
-                PhySys_LinkBodies(newParent, childObject);
-                PhySys_ReparentSubtree(childID, newParent, childObject);
-            }
-            else
-            {
-                PhySys_ReparentSubtree(childID, newParent, container);
-            }
-        }
+        PhySys_ReparentSubtree(container->GetIndex(), newParent, container);
     }
 
     // Saves the collision state of each object below objID, switches its collisions off and
@@ -423,8 +395,7 @@ namespace
         if (objID == INVALID_INSTANCE_INDEX)
             return;
 
-        for (long childID = PhySys_RelatedInstance(objID, RELATED_CHILDREN, INVALID_INSTANCE_INDEX); childID != INVALID_INSTANCE_INDEX;
-             childID = PhySys_RelatedInstance(objID, RELATED_CHILDREN,childID))
+        for (long childID = NextChildInstance(objID); childID != INVALID_INSTANCE_INDEX; childID = NextChildInstance(objID, childID))
         {
             CObject* const childObject = PhySys_InstanceObject(childID);
             if (childObject != nullptr && childObject != ref)
@@ -468,25 +439,7 @@ void __cdecl PhySys::Attach(CObject* parent, CObject* child)
     PhySys_DisableCollisionsAndDetachSubtree(child->GetIndex(), child, saveList);
 
     PhySys_LinkBodies(parent, child);
-
-    long const childID = child->GetIndex();
-    if (childID != INVALID_INSTANCE_INDEX)
-    {
-        for (long belowID = PhySys_RelatedInstance(childID, RELATED_CHILDREN, INVALID_INSTANCE_INDEX); belowID != INVALID_INSTANCE_INDEX;
-             belowID = PhySys_RelatedInstance(childID, RELATED_CHILDREN,belowID))
-        {
-            CObject* const belowObject = PhySys_InstanceObject(belowID);
-            if (belowObject != nullptr && belowObject != child)
-            {
-                PhySys_LinkBodies(parent, belowObject);
-                PhySys_ReparentSubtree(belowID, parent, belowObject);
-            }
-            else
-            {
-                PhySys_ReparentSubtree(belowID, parent, child);
-            }
-        }
-    }
+    PhySys_LinkObjectsBelow(parent, child);
 
     PhySys_RestoreCollisionStates(saveList);
 }
@@ -501,25 +454,7 @@ void __cdecl PhySys::Detach(CObject* object, DetachParms const& parms)
         PhySys_DisableCollisionsAndDetachSubtree(object->GetIndex(), object, saveList);
 
         PhySys_DetachBody(object, parms);
-
-        long const objID = object->GetIndex();
-        if (objID != INVALID_INSTANCE_INDEX)
-        {
-            for (long belowID = PhySys_RelatedInstance(objID, RELATED_CHILDREN, INVALID_INSTANCE_INDEX); belowID != INVALID_INSTANCE_INDEX;
-                 belowID = PhySys_RelatedInstance(objID, RELATED_CHILDREN,belowID))
-            {
-                CObject* const belowObject = PhySys_InstanceObject(belowID);
-                if (belowObject != nullptr && belowObject != object)
-                {
-                    PhySys_LinkBodies(object, belowObject);
-                    PhySys_ReparentSubtree(belowID, object, belowObject);
-                }
-                else
-                {
-                    PhySys_ReparentSubtree(belowID, object, object);
-                }
-            }
-        }
+        PhySys_LinkObjectsBelow(object, object);
 
         PhySys_RestoreCollisionStates(saveList);
         object->PhysicsControlMode = PhySys::ANIM_TECHNIQUE_NONE;
@@ -564,12 +499,8 @@ void __cdecl PhySys::DeactivatePhysics(CObject* object)
     delete manager;
     object->CollisionStateMgr = nullptr;
 
-    IVP_Real_Object* const body = object->BodyPtr;
-    if (body != nullptr)
-    {
-        object->ClearBody();
-        PhySys_DeleteBody(body);
-    }
+    if (object->BodyPtr != nullptr)
+        PhySys_ReleaseBody(object);
 
     IVP_SurfaceManager* const surfaceManager = object->SurfaceManager;
     delete surfaceManager;
@@ -583,8 +514,7 @@ namespace
     // Retail: 0x06285490
     void PhySys_DeactivatePhysicsSelfLoop(CObject* object, long instance)
     {
-        for (long child = PhySys_RelatedInstance(instance, RELATED_CHILDREN, INVALID_INSTANCE_INDEX); child != INVALID_INSTANCE_INDEX;
-             child = PhySys_RelatedInstance(instance, RELATED_CHILDREN,child))
+        for (long child = NextChildInstance(instance); child != INVALID_INSTANCE_INDEX; child = NextChildInstance(instance, child))
         {
             CObject* const childObject = PhySys_InstanceObject(child);
             if (childObject != object)
@@ -605,17 +535,7 @@ namespace
 void __cdecl PhySys::DeactivatePhysicsR(CObject* object)
 {
     DeactivatePhysics(object);
-
-    long const instance = object->GetIndex();
-    for (long child = PhySys_RelatedInstance(instance, RELATED_CHILDREN, INVALID_INSTANCE_INDEX); child != INVALID_INSTANCE_INDEX;
-         child = PhySys_RelatedInstance(instance, RELATED_CHILDREN,child))
-    {
-        CObject* const childObject = PhySys_InstanceObject(child);
-        if (childObject == object)
-            PhySys_DeactivatePhysicsSelfLoop(childObject, child);
-        else
-            DeactivatePhysicsR(childObject);
-    }
+    PhySys_DeactivatePhysicsSelfLoop(object, object->GetIndex());
 }
 
 // Helpers local to this file.
@@ -629,7 +549,7 @@ namespace
     {
         IVP_RealObjectConstructionTemplate bodyTemplate;
         bodyTemplate.set_short_name(parms.Name);
-        PhySys_FillTemplateDamping(bodyTemplate, parms);
+        PhySys_FillTemplateMassAndDamping(bodyTemplate, parms.Mass, parms.LinearDamping, parms.AngularDamping);
         if (parms.InertiaSet != 0)
             PhySys_FillTemplateInertia(bodyTemplate, parms.Inertia);
 
@@ -649,8 +569,7 @@ namespace
         }
 
         long const instance = object->GetIndex();
-        for (long child = PhySys_RelatedInstance(instance, RELATED_CHILDREN, INVALID_INSTANCE_INDEX); child != INVALID_INSTANCE_INDEX;
-             child = PhySys_RelatedInstance(instance, RELATED_CHILDREN,child))
+        for (long child = NextChildInstance(instance); child != INVALID_INSTANCE_INDEX; child = NextChildInstance(instance, child))
         {
             PhySys_ReMakeInstance(object, child, parms);
         }
@@ -671,8 +590,7 @@ namespace
             return;
         }
 
-        for (long below = PhySys_RelatedInstance(instance, RELATED_CHILDREN, INVALID_INSTANCE_INDEX); below != INVALID_INSTANCE_INDEX;
-             below = PhySys_RelatedInstance(instance, RELATED_CHILDREN,below))
+        for (long below = NextChildInstance(instance); below != INVALID_INSTANCE_INDEX; below = NextChildInstance(instance, below))
         {
             PhySys_ReMakeInstance(owner, below, parms);
         }
@@ -698,8 +616,7 @@ namespace
         CObject* const owning = PhySys_InstanceObject(instance);
         if (owning == nullptr || owning == owner)
         {
-            for (long child = PhySys_RelatedInstance(instance, RELATED_CHILDREN, INVALID_INSTANCE_INDEX); child != INVALID_INSTANCE_INDEX;
-                 child = PhySys_RelatedInstance(instance, RELATED_CHILDREN,child))
+            for (long child = NextChildInstance(instance); child != INVALID_INSTANCE_INDEX; child = NextChildInstance(instance, child))
             {
                 PhySys_UnMakePhysicalWalk(owner, child);
             }
@@ -710,8 +627,7 @@ namespace
 
         if (owning->GetIndex() == INVALID_INSTANCE_INDEX)
             return;
-        for (long child = PhySys_RelatedInstance(owning->GetIndex(), RELATED_CHILDREN, INVALID_INSTANCE_INDEX); child != INVALID_INSTANCE_INDEX;
-             child = PhySys_RelatedInstance(owning->GetIndex(), RELATED_CHILDREN,child))
+        for (long child = NextChildInstance(owning->GetIndex()); child != INVALID_INSTANCE_INDEX; child = NextChildInstance(owning->GetIndex(), child))
         {
             PhySys_UnMakePhysicalWalk(owning, child);
         }
@@ -726,21 +642,9 @@ void __cdecl PhySys::UnMakePhysicalR(CObject* object)
 
     if (object->GetIndex() == INVALID_INSTANCE_INDEX)
         return;
-    for (long child = PhySys_RelatedInstance(object->GetIndex(), RELATED_CHILDREN, INVALID_INSTANCE_INDEX); child != INVALID_INSTANCE_INDEX;
-         child = PhySys_RelatedInstance(object->GetIndex(), RELATED_CHILDREN,child))
+    for (long child = NextChildInstance(object->GetIndex()); child != INVALID_INSTANCE_INDEX; child = NextChildInstance(object->GetIndex(), child))
     {
-        CObject* const owning = PhySys_InstanceObject(child);
-        if (owning != nullptr && owning != object)
-        {
-            PhySys::UnMakePhysicalR(owning);
-            continue;
-        }
-
-        for (long grandchild = PhySys_RelatedInstance(child, RELATED_CHILDREN, INVALID_INSTANCE_INDEX); grandchild != INVALID_INSTANCE_INDEX;
-             grandchild = PhySys_RelatedInstance(child, RELATED_CHILDREN,grandchild))
-        {
-            PhySys_UnMakePhysicalWalk(object, grandchild);
-        }
+        PhySys_UnMakePhysicalWalk(object, child);
     }
 }
 
@@ -769,11 +673,7 @@ namespace
         newObject->CollisionStateMgr = new PhySys::CPhyCollisionStateManager(newObject);
 
         IVP_RealObjectConstructionTemplate bodyTemplate;
-        bodyTemplate.MassInput = parms.Mass;
-        bodyTemplate.SpeedDampInput = parms.LinearDamping;
-        bodyTemplate.RotSpeedDampInputX = parms.AngularDamping.x;
-        bodyTemplate.RotSpeedDampInputY = parms.AngularDamping.y;
-        bodyTemplate.RotSpeedDampInputZ = parms.AngularDamping.z;
+        PhySys_FillTemplateMassAndDamping(bodyTemplate, parms.Mass, parms.LinearDamping, parms.AngularDamping);
         bodyTemplate.set_short_name(parms.Name);
         if (parms.InertiaSet != 0)
             PhySys_FillTemplateInertia(bodyTemplate, parms.Inertia);
@@ -804,7 +704,7 @@ namespace
             }
         }
 
-        PhySys_LinkAllDirectChildren(newObject, newObject);
+        PhySys_LinkObjectsBelow(newObject, newObject);
 
         if (PhySys::GetCollisionState(owner) && newObject->BodyPtr != nullptr)
             newObject->CollisionStateMgr->EnableCollisions(true, true);

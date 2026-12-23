@@ -468,8 +468,6 @@ Universe::IZone const* NavMapZoneAt(Universe::ISystem const* system, Vector cons
     query.center = {pos->x, pos->y, pos->z};
     query.radius = 0.1f;
     SpatialQueryResult result;
-    result.Capacity = (unsigned)_countof(result.Items);
-    result.Count = 0;
     if (SpatialFill(tree, &query, &result) == 0)
         return nullptr;
 

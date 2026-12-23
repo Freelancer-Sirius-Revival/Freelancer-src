@@ -935,8 +935,6 @@ IObjRW* PathfindManager::FindDeflectionObstacle(Vector const& ship, Vector const
         return nullptr;
 
     SpatialQueryResult nearby;
-    nearby.Count = 0;
-    nearby.Capacity = (unsigned)(sizeof(nearby.Items) / sizeof(nearby.Items[0]));
     ISpatialPartition* const bucket = m_Owner->GetObjectDB()->GetBucket(CELESTIAL_BODY_MASK);
     if (bucket != nullptr)
     {

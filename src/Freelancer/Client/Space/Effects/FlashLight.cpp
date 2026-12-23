@@ -261,13 +261,10 @@ void LoadFlashlightTextures()
     // The two records keep their textures, so the group can go.
     int const group = MiscUtilLoadTextureLibrary("fx\\efx.txm");
 
-    NameKey query;
-    query.Name = "bulb";
-    query.CRC = DACOM_CRC::GetCRC32("bulb");
+    NameKey query = MakeNameKey("bulb");
     DALib::g_TextureLib->FindTextureByCRC(&query, &g_FlashlightBulbTexture);
 
-    query.Name = "shine";
-    query.CRC = DACOM_CRC::GetCRC32("shine");
+    query = MakeNameKey("shine");
     DALib::g_TextureLib->FindTextureByCRC(&query, &g_FlashlightShineTexture);
 
     DALib::g_TextureLib->GarbageCollect(group);

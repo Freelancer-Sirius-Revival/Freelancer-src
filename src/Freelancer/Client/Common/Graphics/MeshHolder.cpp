@@ -263,9 +263,7 @@ void CClientMeshHolder::SetColor(ColorRGBA8 const& colour)
 bool CClientMeshHolder::LoadFromPath(char const* relPath, char const* materialPath,
                                      bool registerCache)
 {
-    NameKey name = {};
-    name.Name = relPath;
-    name.CRC = DACOM_CRC::GetCRC32(relPath);
+    NameKey name = MakeNameKey(relPath);
     const ArchetypeIndex found = DALib::g_Engine->FindArchetype(&name);
     if (found != INVALID_ARCHETYPE_INDEX)
     {
@@ -318,9 +316,7 @@ bool CClientMeshHolder::LoadFromPath(char const* relPath, char const* materialPa
 // Retail: 0x0059e980
 bool Win3DModelCachePreload(char const* path, char const* auxPath)
 {
-    NameKey name = {};
-    name.Name = path;
-    name.CRC = DACOM_CRC::GetCRC32(path);
+    NameKey name = MakeNameKey(path);
     const ArchetypeIndex found = DALib::g_Engine->FindArchetype(&name);
     if (found != INVALID_ARCHETYPE_INDEX)
     {

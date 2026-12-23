@@ -6,7 +6,6 @@
 #include "PhySysInternal.h"
 #include "Common/RemotePhysics.h"
 #include "Common/PhyCollisionStateManager.h"
-#include "Decomp/BitCast.h"
 #include "ivp_utility/ivp_core_trap.h"
 #include "X86Math/X86Math.h"
 
@@ -15,8 +14,6 @@ using namespace CmnPhySys;
 // Constants local to this file.
 namespace
 {
-    constexpr uint32_t HULL_FLAG_MASK = 0xffu;
-    constexpr uint32_t USE_HULL = 1u;
     // In metres.
     constexpr double MIN_BEAM_TRACE_LENGTH = 0.0001;
 } // namespace
@@ -312,13 +309,12 @@ namespace
     }
 
     float PhySys_GetChildrenRadius(Vector const& center, CObject const* owner, long instance,
-                                   bool includeChildren, uint32_t useHullSlot);
+                                   bool includeChildren, bool useHull);
 
-    // The low byte of useHullSlot is the hull flag, and all its bits are the first value of the
-    // radius. An object that sets no radius, such as a phantom, keeps this value: almost 0 for the
-    // first object, the bits of an address for its children.
+    // useHull: the body of a merged object counts. A body without a radius of its own, such as a
+    // phantom, has the radius 0.
     // Retail: 0x06284390
-    float PhySys_GetRadius(CObject const* object, bool includeChildren, uint32_t useHullSlot, Vector& outCenter)
+    float PhySys_GetRadius(CObject const* object, bool includeChildren, bool useHull, Vector& outCenter)
     {
         if (object->BodyPtr == nullptr)
         {
@@ -326,40 +322,30 @@ namespace
             return 0.0f;
         }
 
-        float radius;
-        BitCopy(radius, useHullSlot);
-        uint32_t objectSlot = (uint32_t)(uintptr_t)object; // hull flag of the children
+        float radius = 0.0f;
+        bool childrenUseHull = false;
         switch (object->PhysicsControlMode)
         {
         case PhySys::ANIM_TECHNIQUE_NONE:
             if (!object->Phantoms.empty())
             {
                 PhySys_GetBodyRadius(object, &radius);
-                objectSlot = (objectSlot & ~HULL_FLAG_MASK) | USE_HULL;
+                childrenUseHull = true;
             }
             else
             {
                 radius = object->BodyPtr->get_upper_limit_radius();
-                objectSlot &= ~HULL_FLAG_MASK;
             }
             break;
         case PhySys::ANIM_TECHNIQUE_GOLEM:
             if (includeChildren)
                 radius = object->BodyPtr->get_upper_limit_radius();
-            else
-                radius = 0.0f;
-            objectSlot &= ~HULL_FLAG_MASK;
             break;
         case PhySys::ANIM_TECHNIQUE_MERGED:
-            if ((uint8_t)useHullSlot != 0)
+            if (useHull)
             {
                 PhySys_GetBodyRadius(object, &radius);
-                objectSlot = (objectSlot & ~HULL_FLAG_MASK) | USE_HULL;
-            }
-            else
-            {
-                radius = 0.0f;
-                objectSlot &= ~HULL_FLAG_MASK;
+                childrenUseHull = true;
             }
             break;
         default:
@@ -370,11 +356,11 @@ namespace
 
         outCenter = PhySys::GetCenterOfMass(object);
 
-        if (!includeChildren && (uint8_t)objectSlot == 0)
+        if (!includeChildren && !childrenUseHull)
             return radius;
 
         float const childRadius = PhySys_GetChildrenRadius(outCenter, object, object->GetIndex(),
-                                                           includeChildren, objectSlot);
+                                                           includeChildren, childrenUseHull);
         if (childRadius > radius)
             return childRadius;
         return radius;
@@ -383,22 +369,21 @@ namespace
     // The largest reach of a child, measured from center.
     // Retail: 0x06284480
     float PhySys_GetChildrenRadius(Vector const& center, CObject const* owner, long instance,
-                                   bool includeChildren, uint32_t useHullSlot)
+                                   bool includeChildren, bool useHull)
     {
         float maximum = 0.0f;
-        for (long child = PhySys_RelatedInstance(instance, RELATED_CHILDREN, INVALID_INSTANCE_INDEX); child != INVALID_INSTANCE_INDEX;
-             child = PhySys_RelatedInstance(instance, RELATED_CHILDREN,child))
+        for (long child = NextChildInstance(instance); child != INVALID_INSTANCE_INDEX; child = NextChildInstance(instance, child))
         {
             CObject const* const childObject = PhySys_InstanceObject(child);
             double candidate;
             if (childObject == owner)
             {
-                candidate = PhySys_GetChildrenRadius(center, owner, child, includeChildren, useHullSlot);
+                candidate = PhySys_GetChildrenRadius(center, owner, child, includeChildren, useHull);
             }
             else
             {
                 Vector childCenter;
-                float const childRadius = PhySys_GetRadius(childObject, includeChildren, useHullSlot, childCenter);
+                float const childRadius = PhySys_GetRadius(childObject, includeChildren, useHull, childCenter);
                 double const dx = (double)childCenter.x - center.x;
                 double const dy = (double)childCenter.y - center.y;
                 double const dz = (double)childCenter.z - center.z;
@@ -415,24 +400,12 @@ namespace
 // Retail: 0x06284370
 float __cdecl PhySys::GetRadiusR(CObject const* object, bool includeChildren, Vector& outCenter)
 {
-    return PhySys_GetRadius(object, includeChildren, USE_HULL, outCenter);
+    return PhySys_GetRadius(object, includeChildren, true, outCenter);
 }
 
 // Helpers local to this file.
 namespace
 {
-    // Retail: 0x06284f70
-    Matrix PhySys_Transpose(Matrix const& m)
-    {
-        Matrix out;
-        for (int row = 0; row < 3; ++row)
-        {
-            for (int column = 0; column < 3; ++column)
-                out.e[row][column] = m.e[column][row];
-        }
-        return out;
-    }
-
     // Takes the phantoms and the jointed parts along.
     // Retail: 0x06284fc0
     void PhySys_BeamObject(CObject* object, Transform const* newXform, bool optimize)
@@ -452,7 +425,7 @@ namespace
 
         if (!object->Phantoms.empty())
         {
-            Matrix const invRotation = PhySys_Transpose(object->GetOrientation());
+            Matrix const invRotation = Transpose(object->GetOrientation());
             for (void* phantom : object->Phantoms)
             {
                 Vector phantomPosition;
@@ -484,8 +457,7 @@ namespace
     void PhySys_BeamR_Children(CObject* object, long instance, Transform const* newXform,
                                Transform const* invXform, bool optimize)
     {
-        for (long childInstance = PhySys_RelatedInstance(instance, RELATED_CHILDREN, INVALID_INSTANCE_INDEX); childInstance != INVALID_INSTANCE_INDEX;
-             childInstance = PhySys_RelatedInstance(instance, RELATED_CHILDREN,childInstance))
+        for (long childInstance = NextChildInstance(instance); childInstance != INVALID_INSTANCE_INDEX; childInstance = NextChildInstance(instance, childInstance))
         {
             CObject* const childObject = PhySys_InstanceObject(childInstance);
             if (childObject == object)
@@ -531,7 +503,7 @@ void __cdecl PhySys::BeamR(CObject* object, Vector const& pos, Matrix const& ori
 
     Vector const rotated = InverseRotateVector(object->GetOrientation(), object->GetPosition());
     Transform invXform;
-    invXform.rotation = PhySys_Transpose(object->GetOrientation());
+    invXform.rotation = Transpose(object->GetOrientation());
     invXform.translation.x = -rotated.x;
     invXform.translation.y = -rotated.y;
     invXform.translation.z = -rotated.z;

@@ -68,8 +68,7 @@ namespace
         ship->OpenBay();
         // An open bay keeps the shield up.
         EquipTraverser walk(EQUIP_TYPE_SHIELD);
-        for (CEquip* equip = ship->GetEquipManager().Traverse(walk); equip != nullptr;
-             equip = ship->GetEquipManager().Traverse(walk))
+        while (CEquip* equip = ship->GetEquipManager().Traverse(walk))
         {
             equip->Activate(true);
         }

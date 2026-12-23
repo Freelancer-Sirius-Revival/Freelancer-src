@@ -1478,8 +1478,6 @@ void CHUD_ContactList::AddNearbySolars(Vector const& playerPos, bool limited, fl
     query.center = playerPos;
     query.radius = s_SolarQueryRadius;
     SpatialQueryResult result;
-    result.Capacity = (unsigned)_countof(result.Items);
-    result.Count = 0;
     if (spatial == nullptr || SpatialFill(spatial, &query, &result) == 0)
     {
         return;

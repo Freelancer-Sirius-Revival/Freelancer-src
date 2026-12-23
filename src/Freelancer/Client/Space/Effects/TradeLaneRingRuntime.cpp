@@ -858,7 +858,7 @@ namespace
             return;
         EquipManager& equipment = eqObj->GetEquipManager();
         EquipTraverser walk(EQUIP_TYPE_LIGHT);
-        for (CEquip* equip = equipment.Traverse(walk); equip != nullptr; equip = equipment.Traverse(walk))
+        while (CEquip* equip = equipment.Traverse(walk))
         {
             CELightEquip* const light = CELightEquip::Cast(equip);
             if (light != nullptr)

@@ -116,12 +116,8 @@ void ArchGroup::AttachDamageObjs(CObject* target, Archetype::DamageObjInfoList c
         simple->CreateInstance(obj);
         obj->Open(simple);
 
-        NameKey childKey;
-        childKey.Name = "DpConnect";
-        childKey.CRC = DACOM_CRC::GetCRC32("DpConnect");
-        NameKey parentKey;
-        parentKey.Name = info.Hardpoint.Value;
-        parentKey.CRC = DACOM_CRC::GetCRC32(info.Hardpoint.Value);
+        NameKey const childKey = MakeNameKey("DpConnect");
+        NameKey const parentKey = MakeNameKey(info.Hardpoint.Value);
         if (DALib::g_Hardpoint->ConnectHardpoints(handle, &parentKey,
                                                 obj->GetIndex(), &childKey) == 0)
         {
@@ -178,12 +174,8 @@ void ArchGroup::Destroy()
             Vector childPush;
             Vector point;
             ComputeExplosiveImpulses(m_RootIndex, parentPush, childPush, point);
-            parentPush.x = parentPush.x * m_Arch->ParentImpulse;
-            parentPush.y = parentPush.y * m_Arch->ParentImpulse;
-            parentPush.z = parentPush.z * m_Arch->ParentImpulse;
-            childPush.x = childPush.x * m_Arch->ChildImpulse;
-            childPush.y = childPush.y * m_Arch->ChildImpulse;
-            childPush.z = childPush.z * m_Arch->ChildImpulse;
+            parentPush *= m_Arch->ParentImpulse;
+            childPush *= m_Arch->ChildImpulse;
 
             // The id of the owner in base 24 is the collision group of the debris.
             PhySys::DetachParms parms;
@@ -283,111 +275,9 @@ bool ArchGroup::GetVelocity(Vector& out) const
 // Retail: 0x062a07a0
 void ArchGroup::GetBoundingSphere(float& outRadius, Vector& outCenter) const
 {
-    // The sphere starts at the middle of the box around all spheres and grows until it covers each
-    // one.
-
     long const rootInst = (m_State == STATE_DESTROYED) ? INVALID_INSTANCE_INDEX : m_RootIndex;
-
-    float rootExtent = 0.0f;
-    Vector rootLocal = { 0.0f, 0.0f, 0.0f };
-    DALib::g_Engine->GetInstanceExtent(rootInst, INSTANCE_EXTENT_SELF, &rootExtent, &rootLocal);
-
-    Transform const rootXform =
-        *DALib::g_Engine->GetInstanceTransform(rootInst);
-
-    Vector const rootCenter = TransformPoint(rootXform, rootLocal);
-
-    float minX = (float)((double)rootCenter.x - rootExtent);
-    float maxX = (float)((double)rootCenter.x + rootExtent);
-    float minY = (float)((double)rootCenter.y - rootExtent);
-    float maxY = (float)((double)rootCenter.y + rootExtent);
-    float minZ = (float)((double)rootCenter.z - rootExtent);
-    float maxZ = (float)((double)rootCenter.z + rootExtent);
-
-    std::vector<Geometry::Sphere> childSpheres;
-
-    for (InstanceIndex child = DALib::g_Engine->GetRelatedInstance(
-             rootInst, RELATED_DESCENDANTS, INVALID_INSTANCE_INDEX);
-         child != INVALID_INSTANCE_INDEX;
-         child = DALib::g_Engine->GetRelatedInstance(rootInst, RELATED_DESCENDANTS, child))
-    {
-        if (m_Owner->InstToSubobjID(child) != m_Arch->ID)
-            continue;
-
-        float childExtent = 0.0f;
-        Vector childLocal;
-        DALib::g_Engine->GetInstanceExtent(child, INSTANCE_EXTENT_SELF, &childExtent, &childLocal);
-
-        Transform const* const childXform =
-            DALib::g_Engine->GetInstanceTransform(child);
-        Vector const childCenter = TransformPoint(*childXform, childLocal);
-
-        Geometry::Sphere entry;
-        entry.center = childCenter;
-        entry.radius = childExtent;
-        childSpheres.push_back(entry);
-
-        // The sums are rounded to float only where they are stored.
-        double const candMinX = (double)childCenter.x - childExtent;
-        if (!(minX < candMinX))
-            minX = (float)candMinX;
-        double const candMaxX = (double)childCenter.x + childExtent;
-        if (!(maxX > candMaxX))
-            maxX = (float)candMaxX;
-        double const candMinY = (double)childCenter.y - childExtent;
-        if (!(minY < candMinY))
-            minY = (float)candMinY;
-        double const candMaxY = (double)childCenter.y + childExtent;
-        if (!(maxY > candMaxY))
-            maxY = (float)candMaxY;
-        double const candMinZ = (double)childCenter.z - childExtent;
-        if (!(minZ < candMinZ))
-            minZ = (float)candMinZ;
-        double const candMaxZ = (double)childCenter.z + childExtent;
-        if (!(maxZ > candMaxZ))
-            maxZ = (float)candMaxZ;
-    }
-
-    // Only the z sum is rounded before it is halved.
-    outCenter.x = (float)(((double)maxX + minX) * 0.5);
-    outCenter.y = (float)(((double)maxY + minY) * 0.5);
-    float const sumZ = (float)((double)maxZ + minZ);
-    outCenter.z = (float)((double)sumZ * 0.5);
-
-    // spanX is not rounded.
-    double const spanX = (double)maxX - minX;
-    float const spanY = (float)((double)maxY - minY);
-    float const spanZ = (float)((double)maxZ - minZ);
-    double maxSpan = (spanX > spanY) ? spanX : (double)spanY;
-    if (!(maxSpan > spanZ))
-        maxSpan = spanZ;
-    double const halfSpan = maxSpan * 0.5;
-    outRadius = (float)halfSpan;
-
-    {
-        double const dx = (double)outCenter.x - rootCenter.x;
-        double const dy = (double)outCenter.y - rootCenter.y;
-        double const dz = (double)outCenter.z - rootCenter.z;
-        double const reach = std::sqrt((dz * dz + dy * dy) + dx * dx) + rootExtent;
-        if (reach > halfSpan)
-            outRadius = (float)reach;
-    }
-
-    for (Geometry::Sphere const& sphere : childSpheres)
-    {
-        double const dx = (double)sphere.center.x - outCenter.x;
-        double const dy = (double)sphere.center.y - outCenter.y;
-        double const dz = (double)sphere.center.z - outCenter.z;
-        double const reach = std::sqrt((dz * dz + dy * dy) + dx * dx) + sphere.radius;
-        if (reach > outRadius)
-            outRadius = (float)reach;
-    }
-
-    Vector const parentCenter = { outCenter.x, outCenter.y, outCenter.z };
-    Vector const localCenter = InverseTransformPoint(rootXform, parentCenter);
-    outCenter.x = localCenter.x;
-    outCenter.y = localCenter.y;
-    outCenter.z = localCenter.z;
+    m_Owner->ComputePartBoundingSphere(rootInst, *DALib::g_Engine->GetInstanceTransform(rootInst), m_Arch->ID,
+                                       outRadius, outCenter);
 }
 
 // Retail: 0x062a0360
@@ -608,9 +498,9 @@ int ArchGroupManager::NumLiving() const
 {
     int livingCount = 0;
     ArchGrpTraverser traverser;
-    for (ArchGroup const* group = Traverse(traverser); group != nullptr; group = Traverse(traverser))
+    while (ArchGroup const* group = Traverse(traverser))
     {
-        if (group->m_State != ArchGroup::STATE_KILLED && group->m_State != ArchGroup::STATE_DESTROYED)
+        if (!group->IsDead())
             ++livingCount;
     }
     return livingCount;
@@ -644,8 +534,7 @@ bool ArchGroupManager::DestroyDeadGroups()
         if (group->m_State != ArchGroup::STATE_KILLED)
             continue;
         m_Owner->FlushAnimations();
-        DestroyLowerGroups(*group);
-        group->Destroy();
+        DestroyDeadGroup(*group);
     }
     return true;
 }
@@ -663,21 +552,12 @@ bool ArchGroupManager::DestroyGroups(DamageList const& list)
         if (found == m_Groups.end())
             continue;
         ArchGroup* const group = found->second;
-        if (group == nullptr || group->m_State == ArchGroup::STATE_KILLED || group->m_State == ArchGroup::STATE_DESTROYED)
+        if (group == nullptr || group->IsDead())
             continue;
         group->Kill(entry.Fate);
     }
 
-    for (std::map<unsigned short, ArchGroup*>::iterator it = m_Groups.begin(); it != m_Groups.end(); ++it)
-    {
-        ArchGroup* const group = it->second;
-        if (group->m_State != ArchGroup::STATE_KILLED)
-            continue;
-        m_Owner->FlushAnimations();
-        DestroyLowerGroups(*group);
-        group->Destroy();
-    }
-    return true;
+    return DestroyDeadGroups();
 }
 
 // Retail: 0x062a1c10
@@ -696,10 +576,9 @@ void ArchGroupManager::DestroyLowerGroups(ArchGroup const& deadGroup)
         ArchGroup* const entry = it->second;
         if (deadGroup.GetID() != entry->GetID() && deadGroup.IsInstInGroup(entry->GetRootIndex()))
         {
-            if (entry->m_State == ArchGroup::STATE_KILLED || entry->m_State == ArchGroup::STATE_DESTROYED)
+            if (entry->IsDead())
             {
-                DestroyLowerGroups(*entry);
-                entry->Destroy();
+                DestroyDeadGroup(*entry);
             }
             else
             {
@@ -761,7 +640,7 @@ ArchGroup* ArchGroupManager::FindByName(CacheString const& name)
          it != m_Groups.end() && result == nullptr; ++it)
     {
         ArchGroup* const group = it->second;
-        if (group->Name().Value == name.Value && group->m_State != ArchGroup::STATE_KILLED && group->m_State != ArchGroup::STATE_DESTROYED)
+        if (group->Name().Value == name.Value && !group->IsDead())
             result = group;
     }
     return result;

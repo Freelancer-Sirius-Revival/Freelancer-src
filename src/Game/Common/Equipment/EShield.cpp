@@ -163,7 +163,7 @@ CEShield::CEShield(CEqObj* ownerObj, unsigned short equipID, Archetype::CShieldA
     m_IntruderChecker = nullptr;
 
     // A shield disappears when it is disconnected.
-    m_Fate = (int)DamageEntry::SubObjFate::DISAPPEAR;
+    m_Fate = DamageEntry::SubObjFate::DISAPPEAR;
 
     Activate(true);
 }

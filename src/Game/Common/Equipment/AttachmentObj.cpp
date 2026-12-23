@@ -123,9 +123,7 @@ namespace
             return nullptr;
         }
 
-        NameKey parentKey;
-        parentKey.Name = parentHP;
-        parentKey.CRC = DACOM_CRC::GetCRC32(parentHP);
+        NameKey const parentKey = MakeNameKey(parentHP);
         HardpointInfo parentData;
         if (!DALib::g_Hardpoint->GetHardpoint(parentHandle, &parentKey, &parentData))
         {
@@ -136,9 +134,7 @@ namespace
         ArchetypeIndex const childHandle = DALib::g_Engine->GetInstanceArchetype(childInst);
         if (childHandle != INVALID_ARCHETYPE_INDEX)
         {
-            NameKey childKey;
-            childKey.Name = childHP;
-            childKey.CRC = DACOM_CRC::GetCRC32(childHP);
+            NameKey const childKey = MakeNameKey(childHP);
             HardpointInfo childData;
             if (DALib::g_Hardpoint->GetHardpoint(childHandle, &childKey, &childData))
             {
@@ -148,12 +144,8 @@ namespace
                 }
                 else
                 {
-                    NameKey childConnectKey;
-                    childConnectKey.Name = childHP;
-                    childConnectKey.CRC = DACOM_CRC::GetCRC32(childHP);
-                    NameKey parentConnectKey;
-                    parentConnectKey.Name = parentHP;
-                    parentConnectKey.CRC = DACOM_CRC::GetCRC32(parentHP);
+                    NameKey const childConnectKey = MakeNameKey(childHP);
+                    NameKey const parentConnectKey = MakeNameKey(parentHP);
                     DALib::g_Hardpoint->ConnectHardpoints(parentInst, &parentConnectKey,
                                                         childInst, &childConnectKey);
                 }

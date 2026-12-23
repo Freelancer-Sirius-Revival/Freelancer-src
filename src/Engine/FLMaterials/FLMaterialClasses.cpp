@@ -1564,9 +1564,7 @@ Genresult DACOM_API CHUDAnimMaterial::ResolveTextures(float delta)
         if (m_MatAnim == nullptr)
         {
             const char* name = m_InstanceName;
-            NameKey crcStruct;
-            crcStruct.Name = name;
-            crcStruct.CRC = DACOM_CRC::GetCRC32(name);
+            NameKey const crcStruct = MakeNameKey(name);
             (static_cast<IMatAnimLibrary*>(animLib.Object))->CreateAnimationInstance(-1, &crcStruct, &m_MatAnim);
         }
     }

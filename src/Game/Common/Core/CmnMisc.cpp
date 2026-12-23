@@ -1116,7 +1116,8 @@ namespace
 // Directions from the joint between the instance and its parent. The physics uses them: the order
 // of the sums decides the last bit.
 // Retail: 0x062aa680
-void __cdecl ComputeExplosiveImpulses(long engineHandle, Vector& outLinear, Vector& outAngular1, Vector& outAngular2)
+void __cdecl ComputeExplosiveImpulses(long engineHandle, Vector& outParentPush, Vector& outChildPush,
+                                      Vector& outPoint)
 {
     const InstanceIndex instance = engineHandle;
     const InstanceIndex parent = DALib::g_Engine->GetInstanceParent(instance);
@@ -1124,53 +1125,33 @@ void __cdecl ComputeExplosiveImpulses(long engineHandle, Vector& outLinear, Vect
     // A part without a parent gets no push.
     if (relative == nullptr)
     {
-        outLinear = {0.0f, 0.0f, 0.0f};
-        outAngular1 = {0.0f, 0.0f, 0.0f};
-        outAngular2 = *DALib::g_Engine->GetInstancePosition(instance);
+        outParentPush = {0.0f, 0.0f, 0.0f};
+        outChildPush = {0.0f, 0.0f, 0.0f};
+        outPoint = *DALib::g_Engine->GetInstancePosition(instance);
         return;
     }
     int const type = (int)relative->Type;
     if (type > JOINT_TYPE_FIX && type <= JOINT_TYPE_SPHERE)
     {
         Matrix const* const orient = DALib::g_Engine->GetInstanceOrientation(instance);
-        Vector local = RotateVector(*orient, relative->ChildPos);
-        outAngular2.x = local.x;
-        outAngular2.y = local.y;
-        outAngular2.z = local.z;
-        const Vector* pos = DALib::g_Engine->GetInstancePosition(instance);
-        outAngular2.x = pos->x + outAngular2.x;
-        outAngular2.y = pos->y + outAngular2.y;
-        outAngular2.z = pos->z + outAngular2.z;
+        Vector const arm = RotateVector(*orient, relative->ChildPos);
+        outPoint = *DALib::g_Engine->GetInstancePosition(instance) + arm;
 
         Matrix const* const parentOrient = DALib::g_Engine->GetInstanceOrientation(parent);
-        local = RotateVector(*parentOrient, relative->ParentPos);
-        outAngular1.x = local.x;
-        outAngular1.y = local.y;
-        outAngular1.z = local.z;
-        NormalizeExplosionVector(outAngular1);
+        outChildPush = RotateVector(*parentOrient, relative->ParentPos);
+        NormalizeExplosionVector(outChildPush);
 
-        pos = DALib::g_Engine->GetInstancePosition(instance);
-        outLinear.x = outAngular2.x - pos->x;
-        outLinear.y = outAngular2.y - pos->y;
-        outLinear.z = outAngular2.z - pos->z;
-        NormalizeExplosionVector(outLinear);
+        outParentPush = outPoint - *DALib::g_Engine->GetInstancePosition(instance);
+        NormalizeExplosionVector(outParentPush);
         return;
     }
 
-    const Vector* const pos = DALib::g_Engine->GetInstancePosition(instance);
-    outAngular2.x = pos->x;
-    outAngular2.y = pos->y;
-    outAngular2.z = pos->z;
+    outPoint = *DALib::g_Engine->GetInstancePosition(instance);
 
     // The child position with the orientation of the parent.
     Matrix const* const parentOrient = DALib::g_Engine->GetInstanceOrientation(parent);
-    Vector const local = RotateVector(*parentOrient, relative->ChildPos);
-    outAngular1.x = local.x;
-    outAngular1.y = local.y;
-    outAngular1.z = local.z;
-    NormalizeExplosionVector(outAngular1);
+    outChildPush = RotateVector(*parentOrient, relative->ChildPos);
+    NormalizeExplosionVector(outChildPush);
 
-    outLinear.x = -outAngular1.x;
-    outLinear.y = -outAngular1.y;
-    outLinear.z = -outAngular1.z;
+    outParentPush = -outChildPush;
 }

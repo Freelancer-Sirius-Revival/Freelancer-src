@@ -27,48 +27,9 @@ namespace
     constexpr double PARALLEL_DOT_LIMIT = 0.98;
 } // namespace
 
-// Helpers local to this file.
-namespace
-{
-    void CopyVector(Vector& dst, Vector const& src)
-    {
-        dst.x = src.x;
-        dst.y = src.y;
-        dst.z = src.z;
-    }
-
-    void CopyMatrix(Matrix& dst, Matrix const& src)
-    {
-        unsigned row = 0;
-        for (; row < 3; ++row)
-        {
-            unsigned col = 0;
-            for (; col < 3; ++col)
-                dst.e[row][col] = src.e[row][col];
-        }
-    }
-
-    void TransposeMatrix(Matrix& dst, Matrix const& src)
-    {
-        unsigned row = 0;
-        for (; row < 3; ++row)
-        {
-            unsigned col = 0;
-            for (; col < 3; ++col)
-                dst.e[row][col] = src.e[col][row];
-        }
-    }
-
-} // namespace
-
 void CsysFromPosOrient(Csys& out, Vector const& pos, Matrix const& orient)
 {
-    out.Pos.x = pos.x;
-    out.Pos.y = pos.y;
-    out.Pos.z = pos.z;
-    unsigned cell = 0;
-    for (; cell < 9; ++cell)
-        out.Orient.e[cell / 3][cell % 3] = orient.e[cell / 3][cell % 3];
+    out.Init(pos, orient);
 }
 
 Csys::Csys()
@@ -83,33 +44,28 @@ void Csys::SetIdentity()
 
 void Csys::Init(Vector const& newPos, Matrix const& newOrient)
 {
-    CopyVector(Pos, newPos);
-    CopyMatrix(Orient, newOrient);
+    Pos = newPos;
+    Orient = newOrient;
 }
 
 Transform Csys::GetTransform() const
 {
     Transform out;
-    CopyMatrix(out.rotation, Orient);
-    CopyVector(out.translation, Pos);
+    out.rotation = Orient;
+    out.translation = Pos;
     return out;
 }
 
 void Csys::SetTransform(Transform const& xform)
 {
-    CopyVector(Pos, xform.translation);
-    CopyMatrix(Orient, xform.rotation);
+    Pos = xform.translation;
+    Orient = xform.rotation;
 }
 
 // Retail: 0x06307490
 Vector Csys::TransFromFrame(Vector const& local) const
 {
-    Vector const rotated = RotateVector(Orient, local);
-    Vector out;
-    out.x = rotated.x + Pos.x;
-    out.y = rotated.y + Pos.y;
-    out.z = rotated.z + Pos.z;
-    return out;
+    return RotateVector(Orient, local) + Pos;
 }
 
 // Retail: 0x06307500
@@ -130,19 +86,13 @@ Csys Csys::TransFromFrame(Csys const& local) const
 // Retail: 0x06307610
 Vector Csys::TransToFrame(Vector const& world) const
 {
-    Vector delta;
-    delta.x = world.x - Pos.x;
-    delta.y = world.y - Pos.y;
-    delta.z = world.z - Pos.z;
-    return InverseRotateVector(Orient, delta);
+    return InverseRotateVector(Orient, world - Pos);
 }
 
 // Retail: 0x06307680
 Matrix Csys::TransToFrame(Matrix const& world) const
 {
-    Matrix transposed;
-    TransposeMatrix(transposed, Orient);
-    return MultiplyMatrices(transposed, world);
+    return MultiplyMatrices(Transpose(Orient), world);
 }
 
 // Retail: 0x06307710
@@ -159,10 +109,8 @@ Csys Csys::GetInverse() const
 {
     Vector const back = InverseRotateVector(Orient, Pos);
     Csys out;
-    out.Pos.x = -back.x;
-    out.Pos.y = -back.y;
-    out.Pos.z = -back.z;
-    TransposeMatrix(out.Orient, Orient);
+    out.Pos = -back;
+    out.Orient = Transpose(Orient);
     return out;
 }
 
@@ -356,7 +304,6 @@ Matrix __cdecl RotateMatrix(Vector const& anglesDegrees)
 
     Matrix accum;
     MatrixSetIdentity(accum);
-    Matrix tmp;
 
     if (fabs((double)anglesDegrees.y) > ANGLE_EPSILON)
     {
@@ -367,8 +314,7 @@ Matrix __cdecl RotateMatrix(Vector const& anglesDegrees)
         rot.e[0][0] = cos;  rot.e[0][1] = 0.0f; rot.e[0][2] = sin;
         rot.e[1][0] = 0.0f; rot.e[1][1] = 1.0f; rot.e[1][2] = 0.0f;
         rot.e[2][0] = -sin; rot.e[2][1] = 0.0f; rot.e[2][2] = cos;
-        tmp = MultiplyMatrices(accum, rot);
-        CopyMatrix(accum, tmp);
+        accum = MultiplyMatrices(accum, rot);
     }
 
     if (fabs((double)anglesDegrees.x) > ANGLE_EPSILON)
@@ -381,8 +327,7 @@ Matrix __cdecl RotateMatrix(Vector const& anglesDegrees)
         rot.e[0][0] = 1.0f; rot.e[0][1] = 0.0f; rot.e[0][2] = 0.0f;
         rot.e[1][0] = 0.0f; rot.e[1][1] = cos;  rot.e[1][2] = -sin;
         rot.e[2][0] = 0.0f; rot.e[2][1] = sin;  rot.e[2][2] = cos;
-        tmp = MultiplyMatrices(accum, rot);
-        CopyMatrix(accum, tmp);
+        accum = MultiplyMatrices(accum, rot);
     }
 
     if (fabs((double)anglesDegrees.z) > ANGLE_EPSILON)
@@ -394,8 +339,7 @@ Matrix __cdecl RotateMatrix(Vector const& anglesDegrees)
         rot.e[0][0] = cos;  rot.e[0][1] = -sin; rot.e[0][2] = 0.0f;
         rot.e[1][0] = sin;  rot.e[1][1] = cos;  rot.e[1][2] = 0.0f;
         rot.e[2][0] = 0.0f; rot.e[2][1] = 0.0f; rot.e[2][2] = 1.0f;
-        tmp = MultiplyMatrices(accum, rot);
-        CopyMatrix(accum, tmp);
+        accum = MultiplyMatrices(accum, rot);
     }
 
     return accum;

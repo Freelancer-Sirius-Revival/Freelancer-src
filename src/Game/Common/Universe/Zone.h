@@ -4,6 +4,7 @@
 
 #pragma once
 
+#include "Common/Geometry.h"
 #include "Common/Universe.h"
 
 class INIReader;
@@ -59,5 +60,9 @@ private:
     // A copy would release the mesh handle and the loot record a second time.
     CZone(CZone const& other) = default;
 
+    // The point in the frame of the zone.
+    Vector ToLocal(Vector const& point) const;
+    // The frame of the zone with half of the size.
+    ZoneFrame HalfSizeFrame() const;
     double ClassifyBox(Vector const& point) const;
 };

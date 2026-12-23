@@ -114,7 +114,7 @@ namespace CmnAsteroid
         int ArchCubeSize;
     };
 
-    // An asteroid of a changed cube. The markers are a list; deleting one deletes all that follow.
+    // An asteroid of a changed cube.
     struct AsteroidMarker  // retail: asteroid_marker
     {
         AsteroidMarker()
@@ -124,12 +124,7 @@ namespace CmnAsteroid
             , CubeActive(false)
             , Mine(false)
             , InstantKill(false)
-            , Next(nullptr)
         {
-        }
-        ~AsteroidMarker()
-        {
-            delete Next;
         }
 
         unsigned long CubeID;
@@ -138,7 +133,6 @@ namespace CmnAsteroid
         bool CubeActive;           // the cube is new
         bool Mine;
         bool InstantKill;
-        AsteroidMarker* Next;
     };
 
     // A cube of a field. It owns its asteroids.
@@ -160,8 +154,8 @@ namespace CmnAsteroid
         // retail: init
         void Init(Vector const& pos, unsigned long cubeIDValue, AsteroidCubeArch* cubeArch, AxisRotations const& rot, float freq);
 
-        // The markers of a new or a FAR cube, null for others. The caller owns them.
-        AsteroidMarker* GetChanges();  // retail: get_changes
+        // Adds a marker per asteroid, if the cube is new or far.
+        void AppendChanges(std::vector<AsteroidMarker>& changes) const;  // retail: get_changes
 
         unsigned long CubeID;
         AsteroidField* Owner;
@@ -221,7 +215,7 @@ namespace CmnAsteroid
         // Deletes the FAR cubes and the markers. The other cubes become UNKNOWN.
         void FlushChanges();  // retail: flush_changes
         // The markers of all changed cubes. The field owns them until FlushChanges.
-        AsteroidMarker* GetChanges();  // retail: get_changes
+        std::vector<AsteroidMarker> const& GetChanges();  // retail: get_changes
 
         int GetCubeSize();  // retail: get_cube_size
         void SetCubeSize(int size);  // retail: set_cube_size
@@ -245,7 +239,7 @@ namespace CmnAsteroid
         // Null until SetZone.
         Universe::IZone* m_Zone;
         // Owned.
-        AsteroidMarker* m_Changes;
+        std::vector<AsteroidMarker> m_Changes;
         // Owned.
         Exclusion::CAsteroidExclusionZoneMgr* m_ExclusionMgr;
         unsigned m_SystemID;

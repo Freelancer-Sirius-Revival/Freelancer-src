@@ -9,124 +9,7 @@
 
 #include <cstdio>
 #include <cstring>
-
-// Constants local to this file.
-namespace
-{
-    // The defaults of a room camera.
-    constexpr float DEFAULT_CAMERA_FOV = 35.0f;
-    constexpr float DEFAULT_CAMERA_NEAR_PLANE = 0.25f;
-    constexpr float DEFAULT_CAMERA_FAR_PLANE = 1000000.0f;
-} // namespace
-
-// Retail: 0x06273230
-RoomCameraInfo::RoomCameraInfo()
-    : Name(nullptr)
-    , Fov(DEFAULT_CAMERA_FOV)
-    , NearPlane(DEFAULT_CAMERA_NEAR_PLANE)
-    , FarPlane(DEFAULT_CAMERA_FAR_PLANE)
-{
-    Frame.SetIdentity();
-}
-
-// Retail: 0x06273300
-RoomCameraInfo::~RoomCameraInfo()
-{
-    Destroy();
-}
-
-// Retail: 0x06273370
-RoomCameraInfo& RoomCameraInfo::operator=(RoomCameraInfo const& other)
-{
-    Destroy();
-    MallocStrcpy(const_cast<char**>(&Name), other.Name);
-    Frame = other.Frame;
-    Fov = other.Fov;
-    NearPlane = other.NearPlane;
-    FarPlane = other.FarPlane;
-    return *this;
-}
-
-// Retail: 0x062732a0
-void RoomCameraInfo::Clear()
-{
-    Name = nullptr;
-    Frame.SetIdentity();
-    Fov = DEFAULT_CAMERA_FOV;
-    NearPlane = DEFAULT_CAMERA_NEAR_PLANE;
-    FarPlane = DEFAULT_CAMERA_FAR_PLANE;
-}
-
-// Retail: 0x06273300
-void RoomCameraInfo::Destroy()
-{
-    MallocStrfree(const_cast<char**>(&Name));
-    Clear();
-}
-
-// Retail: 0x0627b190
-SetpointProperties::SetpointProperties()
-    : Valid(0)
-    , ZoneScript(0)
-    , CharType(SETPOINT_CHAR_NONE)
-    , Segment(nullptr)
-    , Zone(-1)
-    , Posture(SETPOINT_POSTURE_UNSET)
-{
-    NameBuffer[0] = '\0';
-}
-
-// Retail: 0x0627b1d0
-SetpointProperties::~SetpointProperties()
-{
-    Destroy();
-}
-
-// Retail: 0x0627b200
-SetpointProperties::SetpointProperties(SetpointProperties const& other)
-    : Valid(other.Valid)
-    , ZoneScript(other.ZoneScript)
-    , CharType(other.CharType)
-    , Segment(nullptr)
-{
-    MallocStrcpy(const_cast<char**>(&Segment), other.Segment);
-    Zone = other.Zone;
-    strcpy(NameBuffer, other.NameBuffer);
-    Posture = other.Posture;
-}
-
-// Shares Segment with other and does not free the earlier one.
-// Retail: 0x06261270
-SetpointProperties& SetpointProperties::operator=(SetpointProperties const& other)
-{
-    Valid = other.Valid;
-    ZoneScript = other.ZoneScript;
-    CharType = other.CharType;
-    Segment = other.Segment;
-    Zone = other.Zone;
-    memcpy(NameBuffer, other.NameBuffer, sizeof(NameBuffer));
-    Posture = other.Posture;
-    return *this;
-}
-
-// Retail: 0x0627b1b0
-void SetpointProperties::Clear()
-{
-    Valid = 0;
-    ZoneScript = 0;
-    CharType = SETPOINT_CHAR_NONE;
-    Segment = nullptr;
-    Zone = -1;
-    NameBuffer[0] = '\0';
-    Posture = SETPOINT_POSTURE_UNSET;
-}
-
-// Retail: 0x0627b1d0
-void SetpointProperties::Destroy()
-{
-    MallocStrfree(const_cast<char**>(&Segment));
-    Clear();
-}
+#include <string>
 
 // Retail: 0x0627b250
 void SetpointProperties::SetSegment(char const* newSegment)
@@ -154,13 +37,11 @@ namespace
 // Retail: 0x0627b2b0
 void SetpointProperties::ExtractFromName(char const* fullName)
 {
-    char* work = nullptr;
-    MallocStrcpy(&work, fullName);
-    size_t length = strlen(work);
-    for (size_t index = 0; index < length; ++index)
-        work[index] = (char)tolower((unsigned char)work[index]);
+    std::string work = fullName;
+    for (char& character : work)
+        character = (char)tolower((unsigned char)character);
 
-    char* prefixToken = strtok(work, "/");
+    char* prefixToken = strtok(work.data(), "/");
     char* charTypeToken = strtok(nullptr, "/");
     char* segmentToken = strtok(nullptr, "/");
     char* zoneToken = strtok(nullptr, "/");
@@ -170,8 +51,7 @@ void SetpointProperties::ExtractFromName(char const* fullName)
     // An empty name has no prefix.
     if (prefixToken == nullptr || (strcmp(prefixToken, "zs") != 0 && strcmp(prefixToken, "zg") != 0))
     {
-        Valid = 0;
-        MallocStrfree(&work);
+        Valid = false;
         return;
     }
 
@@ -180,14 +60,13 @@ void SetpointProperties::ExtractFromName(char const* fullName)
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: setpoint name %s does not match naming convention\n",
               __FILE__, __LINE__, fullName);
-        Valid = 0;
-        MallocStrfree(&work);
+        Valid = false;
         return;
     }
 
     if (postureToken == nullptr)
         postureToken = "";
-    Valid = 1;
+    Valid = true;
     ZoneScript = strcmp(prefixToken, "zs") == 0 ? 1 : 0;
 
     if (strcmp(charTypeToken, "pc") == 0)
@@ -203,7 +82,7 @@ void SetpointProperties::ExtractFromName(char const* fullName)
               "%s(%d) : *** ERROR: setpoint character type %s (of %s) is not pc, npc, none, or rpc\n",
               __FILE__, __LINE__, charTypeToken, fullName);
 
-    MallocStrcpy(const_cast<char**>(&Segment), segmentToken);
+    Segment = segmentToken;
 
     char* zoneEnd = nullptr;
     Zone = strtol(zoneToken, &zoneEnd, 10);
@@ -228,15 +107,13 @@ void SetpointProperties::ExtractFromName(char const* fullName)
                   __FILE__, __LINE__, postureToken, fullName);
         Posture = SETPOINT_POSTURE_SPECIAL;
     }
-
-    MallocStrfree(&work);
 }
 
 // The result is valid until the next call.
 // Retail: 0x0627b660
 char const* SetpointProperties::CombineToName() const
 {
-    if (Valid == 0)
+    if (!Valid)
         return nullptr;
 
     s_SetpointNameBuffer[0] = '\0';
@@ -252,7 +129,7 @@ char const* SetpointProperties::CombineToName() const
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", __FILE__, __LINE__,
               "Invalid occupancy value for setpoint\n");
 
-    strcat(s_SetpointNameBuffer, Segment);
+    strcat(s_SetpointNameBuffer, Segment.c_str());
     strcat(s_SetpointNameBuffer, "/");
 
     char zoneText[0x40];
@@ -277,232 +154,10 @@ char const* SetpointProperties::CombineToName() const
     return s_SetpointNameBuffer;
 }
 
-SetpointInfo::SetpointInfo()
-    : Name(nullptr)
-{
-    Frame.SetIdentity();
-}
-
-// Retail: 0x062736c0
-SetpointInfo::~SetpointInfo()
-{
-    Destroy();
-}
-
-// Retail: 0x06273760
-void SetpointInfo::Clear()
-{
-    Name = nullptr;
-    Frame.SetIdentity();
-    Props.Clear();
-}
-
-// Retail: 0x062737c0
-void SetpointInfo::Destroy()
-{
-    MallocStrfree(const_cast<char**>(&Name));
-    Props.Destroy();
-    Clear();
-}
-
-// Retail: 0x06273830
-CharPlaceInfo::CharPlaceInfo()
-    : Name(nullptr)
-    , CharType(SETPOINT_CHAR_NONE)
-    , Posture(SETPOINT_POSTURE_UNSET)
-    , ZoneScript(0)
-    , StartScript(nullptr)
-{
-    Frame.SetIdentity();
-}
-
-CharPlaceInfo::~CharPlaceInfo()
-{
-    Destroy();
-}
-
-// Retail: 0x06273890
-void CharPlaceInfo::Clear()
-{
-    Name = nullptr;
-    Frame.SetIdentity();
-    CharType = SETPOINT_CHAR_NONE;
-    Posture = SETPOINT_POSTURE_UNSET;
-    ZoneScript = 0;
-    StartScript = nullptr;
-}
-
-// Retail: 0x062738f0
-void CharPlaceInfo::Destroy()
-{
-    MallocStrfree(const_cast<char**>(&Name));
-    MallocStrfree(const_cast<char**>(&StartScript));
-    Clear();
-}
-
 // Retail: 0x06273960
 bool CharPlaceInfo::IsNamed(char const* testName) const
 {
-    if (Name == nullptr)
-        return false;
-    return CallDacomStricmp(Name, testName) == 0;
-}
-
-// Retail: 0x06273990
-ShipPlaceInfo::ShipPlaceInfo()
-    : Nickname(nullptr)
-    , ForPlayerShip(false)
-    , ForSaleShip(false)
-    , LandingScript(nullptr)
-    , LaunchingScript(nullptr)
-{
-    Frame.SetIdentity();
-}
-
-ShipPlaceInfo::~ShipPlaceInfo()
-{
-    Destroy();
-}
-
-// Retail: 0x062739f0
-void ShipPlaceInfo::Clear()
-{
-    Nickname = nullptr;
-    Frame.SetIdentity();
-    ForPlayerShip = false;
-    ForSaleShip = false;
-    LandingScript = nullptr;
-    LaunchingScript = nullptr;
-}
-
-// Retail: 0x06273a50
-void ShipPlaceInfo::Destroy()
-{
-    MallocStrfree(const_cast<char**>(&Nickname));
-    MallocStrfree(const_cast<char**>(&LandingScript));
-    MallocStrfree(const_cast<char**>(&LaunchingScript));
-    Clear();
-}
-
-// Retail: 0x06273ad0
-RoomButtonInfo::RoomButtonInfo()
-    : Name(nullptr)
-    , RoomSwitch(nullptr)
-    , VirtualRoom(nullptr)
-    , TargetVirtualRoom(nullptr)
-    , Behavior(-1)
-    , StateRead(0)
-    , StateTransition{nullptr, nullptr, nullptr, nullptr}
-{
-}
-
-RoomButtonInfo::~RoomButtonInfo()
-{
-    Destroy();
-}
-
-// Retail: 0x06273b00
-void RoomButtonInfo::Clear()
-{
-    Name = nullptr;
-    RoomSwitch = nullptr;
-    VirtualRoom = nullptr;
-    TargetVirtualRoom = nullptr;
-    Behavior = -1;
-    StateRead = 0;
-    StateTransition[0] = nullptr;
-    StateTransition[1] = nullptr;
-    StateTransition[2] = nullptr;
-    StateTransition[3] = nullptr;
-}
-
-// Retail: 0x06273b30
-void RoomButtonInfo::Destroy()
-{
-    MallocStrfree(const_cast<char**>(&Name));
-    MallocStrfree(const_cast<char**>(&RoomSwitch));
-    MallocStrfree(const_cast<char**>(&VirtualRoom));
-    MallocStrfree(const_cast<char**>(&TargetVirtualRoom));
-    for (int transitionIndex = 0; transitionIndex < (int)_countof(StateTransition); ++transitionIndex)
-        MallocStrfree(const_cast<char**>(&StateTransition[transitionIndex]));
-    Clear();
-}
-
-// Retail: 0x06273410
-RoomLightInfo::RoomLightInfo()
-    : Type(0)
-{
-    Frame.SetIdentity();
-    Direction = {0.0f, 0.0f, -1.0f};
-}
-
-RoomLightInfo::~RoomLightInfo()
-{
-    Destroy();
-}
-
-// Retail: 0x06273490
-void RoomLightInfo::Clear()
-{
-    Frame.SetIdentity();
-    Direction = {0.0f, 0.0f, -1.0f};
-    Type = 0;
-}
-
-// Retail: 0x062a8920
-void RoomLightInfo::Destroy()
-{
-}
-
-// Retail: 0x06273510
-RoomPropInfo::RoomPropInfo()
-    : TemplateName(nullptr)
-    , Name(nullptr)
-    , Category(PETAL_CATEGORY_NONE)
-    , LitAmbient(true)
-    , LitDynamic(true)
-    , Fog(true)
-    , RoomMain(false)
-    , LightGroup(0)
-    , Layer(0)
-    , RenderType(0)
-    , Loadout(nullptr)
-    , PriorityID(0)
-    , RunningLights(false)
-{
-    Frame.SetIdentity();
-}
-
-RoomPropInfo::~RoomPropInfo()
-{
-    Destroy();
-}
-
-// Retail: 0x062735b0
-void RoomPropInfo::Clear()
-{
-    TemplateName = nullptr;
-    Name = nullptr;
-    Category = PETAL_CATEGORY_NONE;
-    Frame.SetIdentity();
-    LitAmbient = true;
-    LitDynamic = true;
-    Fog = true;
-    RoomMain = false;
-    LightGroup = 0;
-    Layer = 0;
-    RenderType = 0;
-    Loadout = nullptr;
-    PriorityID = 0;
-    RunningLights = false;
-}
-
-// Retail: 0x06273590
-void RoomPropInfo::Destroy()
-{
-    MallocStrfree(const_cast<char**>(&TemplateName));
-    MallocStrfree(const_cast<char**>(&Name));
-    MallocStrfree(const_cast<char**>(&Loadout));
+    return !Name.empty() && CallDacomStricmp(Name.c_str(), testName) == 0;
 }
 
 ExhaustNozzleInfo::ExhaustNozzleInfo()

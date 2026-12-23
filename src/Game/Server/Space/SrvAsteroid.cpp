@@ -359,24 +359,22 @@ void SrvAsteroidField::Load(char const* path)
 // Retail: 0x06d04480
 void SrvAsteroidField::Update()
 {
-    CmnAsteroid::AsteroidMarker* marker = Field->GetChanges();
-    while (marker != nullptr)
+    for (CmnAsteroid::AsteroidMarker const& marker : Field->GetChanges())
     {
         SrvAsteroidCube* record;
-        std::map<unsigned long, SrvAsteroidCube>::iterator it = Cubes.find(marker->CubeID);
+        std::map<unsigned long, SrvAsteroidCube>::iterator it = Cubes.find(marker.CubeID);
         if (it == Cubes.end())
         {
-            it = Cubes.insert(std::make_pair(marker->CubeID, SrvAsteroidCube())).first;
+            it = Cubes.insert(std::make_pair(marker.CubeID, SrvAsteroidCube())).first;
             record = &it->second;
-            if (Field->FindCube(marker->CubeID) != nullptr)
+            if (Field->FindCube(marker.CubeID) != nullptr)
                 record->SystemID = SystemID;
         }
         else
         {
             record = &it->second;
         }
-        record->ApplyMarker(marker);
-        marker = marker->Next;
+        record->ApplyMarker(&marker);
     }
 
     std::map<unsigned long, SrvAsteroidCube>::iterator it = Cubes.begin();

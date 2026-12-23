@@ -147,6 +147,11 @@ struct NameKey
     unsigned long CRC;
 };
 
+inline NameKey MakeNameKey(const char* name)
+{
+    return {name, DACOM_CRC::GetCRC32(name)};
+}
+
 #define DACOM_LINK __declspec(dllimport)
 
 // Shows a fatal error to the user and returns when the user has closed the message.

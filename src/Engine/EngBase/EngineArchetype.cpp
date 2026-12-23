@@ -191,8 +191,7 @@ Genresult CEngineObject::LinkCmpndPartHandle(const char* name, IFileSystem* cmpn
     }
 
     ArchetypeName nested;
-    nested.Name = fileName;
-    nested.CRC = DACOM_CRC::GetCRC32(fileName);
+    nested = MakeNameKey(fileName);
     ArchetypeIndex partHandle = CreateArchetypeHandle(&nested, fileFs);
     if (partHandle == INVALID_ARCHETYPE_INDEX)
     {

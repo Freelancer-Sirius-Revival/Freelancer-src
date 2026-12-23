@@ -253,62 +253,42 @@ CObject* __cdecl CObject::Alloc(Class objectClass)
     {
     case CLASS_OBJECT:
         result = new CObject(CLASS_OBJECT);
-        result->AddRef();
-        s_ClassLists[LIST_OBJECT].push_back(result);
         break;
     case CLASS_BEAM:
         result = new CBeam(CLASS_BEAM);
-        result->AddRef();
-        s_ClassLists[LIST_BEAM].push_back(result);
         break;
     case CLASS_GUIDED:
         result = new CGuided(CLASS_GUIDED);
-        result->AddRef();
-        s_ClassLists[LIST_GUIDED].push_back(result);
         break;
     case CLASS_MINE:
         result = new CMine(CLASS_MINE);
-        result->AddRef();
-        s_ClassLists[LIST_MINE].push_back(result);
         break;
     case CLASS_COUNTER_MEASURE:
         result = new CCounterMeasure(CLASS_COUNTER_MEASURE);
-        result->AddRef();
-        s_ClassLists[LIST_COUNTER_MEASURE].push_back(result);
         break;
     case CLASS_SOLAR:
         result = new CSolar(CLASS_SOLAR);
-        result->AddRef();
-        s_ClassLists[LIST_SOLAR].push_back(result);
         break;
     case CLASS_SHIP:
         result = new CShip();
-        result->AddRef();
-        s_ClassLists[LIST_SHIP].push_back(result);
         break;
     case CLASS_LOOT:
         result = new CLoot(CLASS_LOOT);
-        result->AddRef();
-        s_ClassLists[LIST_LOOT].push_back(result);
         break;
     case CLASS_ASTEROID:
         result = new CAsteroid();
-        result->AddRef();
-        s_ClassLists[LIST_ASTEROID].push_back(result);
         break;
     case CLASS_EQUIPMENT_OBJ:
         result = new CEquipmentObj(CLASS_EQUIPMENT_OBJ);
-        result->AddRef();
-        s_ClassLists[LIST_EQUIPMENT].push_back(result);
         break;
     case CLASS_DYNAMIC_ASTEROID:
         result = new CDynamicAsteroid();
-        result->AddRef();
-        s_ClassLists[LIST_DYNAMIC_ASTEROID].push_back(result);
         break;
     default:
-        break;
+        return nullptr;
     }
+    result->AddRef();
+    ListForClass(objectClass)->push_back(result);
     return result;
 }
 
@@ -447,9 +427,7 @@ namespace
     // Retail: 0x062ad6f0
     void CollectHierarchyObjects(CObject* parent, long inst, CheapSet<CObject*, std::less<CObject*>>& set)
     {
-        InstanceIndex child = DALib::g_Engine->GetRelatedInstance(
-            inst, RELATED_CHILDREN, INVALID_INSTANCE_INDEX);
-        while (child != INVALID_INSTANCE_INDEX)
+        for (long child = NextChildInstance(inst); child != INVALID_INSTANCE_INDEX; child = NextChildInstance(inst, child))
         {
             CObject* const obj = static_cast<CObject*>(DALib::g_Engine->GetInstanceUserData(child));
             if (obj == parent)
@@ -461,7 +439,6 @@ namespace
                 set.Insert(obj);
                 CollectHierarchyObjects(obj, obj->GetIndex(), set);
             }
-            child = DALib::g_Engine->GetRelatedInstance(inst, RELATED_CHILDREN, child);
         }
     }
 } // namespace

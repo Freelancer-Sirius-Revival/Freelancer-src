@@ -86,9 +86,7 @@ namespace
         if (materialName == nullptr)
             return false;
         group->MaterialCRC = DACOM_CRC::GetCRC32(materialName);
-        NameKey query;
-        query.Name = materialName;
-        query.CRC = DACOM_CRC::GetCRC32(materialName);
+        NameKey const query = MakeNameKey(materialName);
         if (g_MaterialLibrary->FindMaterialByCRC(&query, &group->Material) < 0)
         {
             char message[0x2000];

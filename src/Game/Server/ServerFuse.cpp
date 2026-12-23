@@ -361,8 +361,7 @@ void CDestroyGroupAction::PickLivingGroup()
     int const target = (rand() * living) / (RAND_MAX + 1);
     int index = 0;
     ArchGrpTraverser walk;
-    ArchGroup* group = groups.Traverse(walk);
-    while (group != nullptr)
+    while (ArchGroup* group = groups.Traverse(walk))
     {
         if (!group->IsDead())
         {
@@ -373,7 +372,6 @@ void CDestroyGroupAction::PickLivingGroup()
             }
             ++index;
         }
-        group = groups.Traverse(walk);
     }
 }
 
@@ -518,12 +516,10 @@ void CDestroyHardpointAttachmentAction::Trigger(unsigned sourceID, unsigned shor
             EquipManager& equips = GetOwner()->Ceqobj()->GetEquipManager();
             int count = 0;
             EquipTraverser walk(EQUIP_MASK_ATTACHED);
-            CEquip* equip = equips.Traverse(walk);
-            while (equip != nullptr)
+            while (CEquip const* const equip = equips.Traverse(walk))
             {
                 if (!equip->IsDestroyed())
                     ++count;
-                equip = equips.Traverse(walk);
             }
 
             if (count != 0)
@@ -531,20 +527,17 @@ void CDestroyHardpointAttachmentAction::Trigger(unsigned sourceID, unsigned shor
                 int const target = (rand() * count) / (RAND_MAX + 1);
                 int index = 0;
                 walk.Restart();
-                equip = equips.Traverse(walk);
-                while (equip != nullptr)
+                while (CEquip* const equip = equips.Traverse(walk))
                 {
-                    if (!equip->IsDestroyed())
+                    if (equip->IsDestroyed())
+                        continue;
+                    if (index == target)
                     {
-                        if (index == target)
-                        {
-                            // these are all external equipment
-                            m_Hardpoint = static_cast<CExternalEquip*>(equip)->GetParentHPName();
-                            break;
-                        }
-                        ++index;
+                        // these are all external equipment
+                        m_Hardpoint = static_cast<CExternalEquip*>(equip)->GetParentHPName();
+                        break;
                     }
-                    equip = equips.Traverse(walk);
+                    ++index;
                 }
             }
             else

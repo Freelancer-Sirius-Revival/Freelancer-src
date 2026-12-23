@@ -784,12 +784,8 @@ void GFShipApplyCollisionDamage(InstanceIndex instancePtr)
             const InstanceIndex child = MiscUtilLoadEngineInstance(
                 arch->DAArchetype.Value, nullptr, Archetype::CliObjMaterialPaths(arch->Companion),
                 nullptr, nullptr);
-            NameKey childKey;
-            childKey.Name = "DpConnect";
-            childKey.CRC = DACOM_CRC::GetCRC32("DpConnect");
-            NameKey parentKey;
-            parentKey.Name = hpName;
-            parentKey.CRC = DACOM_CRC::GetCRC32(hpName);
+            NameKey const childKey = MakeNameKey("DpConnect");
+            NameKey const parentKey = MakeNameKey(hpName);
             long const parent = summary.FindNameInstance(hpName);
             DALib::g_Hardpoint->ConnectHardpoints((intptr_t)parent,
                                                 &parentKey, child, &childKey);
@@ -801,9 +797,7 @@ void GFShipApplyCollisionDamage(InstanceIndex instancePtr)
 void GFShipPlaceOnMount(InstanceIndex instance, Csys const* frame)
 {
     const ArchetypeIndex archHandle = DALib::g_Engine->GetInstanceArchetype(instance);
-    NameKey key;
-    key.Name = "HpMount";
-    key.CRC = DACOM_CRC::GetCRC32("HpMount");
+    NameKey const key = MakeNameKey("HpMount");
     HardpointInfo mount;
     if (!DALib::g_Hardpoint->GetHardpoint(archHandle, &key, &mount))
     {

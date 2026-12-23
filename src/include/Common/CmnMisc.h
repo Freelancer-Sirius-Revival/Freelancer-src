@@ -165,4 +165,5 @@ COMMON_API long __cdecl GetProjectedBoundingSphere(ICamera* camera, Vector const
 struct ViewRect;
 // retail: get_projected_bounding_box
 COMMON_API long __cdecl GetProjectedBoundingBox(ICamera* camera, Vector const& center, float radius, ViewRect* rect, float& outZ);
-COMMON_API void __cdecl ComputeExplosiveImpulses(long engineHandle, Vector& outLinear, Vector& outAngular1, Vector& outAngular2);
+COMMON_API void __cdecl ComputeExplosiveImpulses(long engineHandle, Vector& outParentPush, Vector& outChildPush,
+                                                 Vector& outPoint);

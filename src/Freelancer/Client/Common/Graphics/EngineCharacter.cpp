@@ -166,12 +166,8 @@ InstanceIndex EngineCharacterAccessoryLink::Connect(long bone)
     bool failed = true;
     if (FindHardpoint(bone, CharacterHardpoint.Data, hardpoint))
     {
-        NameKey accessoryKey;
-        accessoryKey.Name = AccessoryHardpoint.Data;
-        accessoryKey.CRC = DACOM_CRC::GetCRC32(AccessoryHardpoint.Data);
-        NameKey characterKey;
-        characterKey.Name = CharacterHardpoint.Data;
-        characterKey.CRC = DACOM_CRC::GetCRC32(CharacterHardpoint.Data);
+        NameKey const accessoryKey = MakeNameKey(AccessoryHardpoint.Data);
+        NameKey const characterKey = MakeNameKey(CharacterHardpoint.Data);
         failed = DALib::g_Hardpoint->ConnectHardpoints(hardpoint,
                                                      &characterKey, instance,
                                                      &accessoryKey) != 0;

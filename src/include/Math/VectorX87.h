@@ -1,4 +1,4 @@
-// Length and normalization with double intermediates in a fixed order of the terms, for callers
+// Length, normalization and scaling with double intermediates in a fixed order of the terms, for callers
 // that need the unrounded result.
 
 #pragma once
@@ -15,6 +15,12 @@ inline double LengthSquaredX87(Vector const& v)
 inline double LengthX87(Vector const& v)
 {
     return std::sqrt(LengthSquaredX87(v));
+}
+
+// Each component is rounded once.
+inline Vector ScaleByDouble(Vector const& v, double s)
+{
+    return {(float)(v.x * s), (float)(v.y * s), (float)(v.z * s)};
 }
 
 // v must not be the zero vector. Each component is rounded once.

@@ -26,6 +26,34 @@ CRDLNode::~CRDLNode()
 {
 }
 
+void CRDLNode::Update(float) {}
+
+// Retail: 0x06329af0
+void CRDLNode::GetVisualSize(const CTextRenderContext&, VisualSize& size) const
+{
+    size = {0, 0, 0, 0};
+}
+
+// Retail: 0x06328620
+void CRDLNode::GetElementSize(int& outSize) const
+{
+    outSize = 0;
+}
+
+// Retail: 0x063299b0
+void CRDLNode::GetElementPos(int, CTextRenderContext&, int& outPos) const
+{
+    outPos = 0;
+}
+
+// Retail: 0x06329810
+bool CRDLNode::SplitAtSize(const CTextRenderContext&, int, unsigned int, CRDLNode*& outLeft, CRDLNode*& outRight) const
+{
+    outLeft = nullptr;
+    outRight = nullptr;
+    return false;
+}
+
 CRDLNode::operator CTextNode*() { return nullptr; }
 CRDLNode::operator const CTextNode*() const { return nullptr; }
 CRDLNode::operator CTRANode*() { return nullptr; }
@@ -76,18 +104,6 @@ CStyleNode::operator const CStyleNode*() const { return this; }
 CRDLRefNode::operator CRDLRefNode*() { return this; }
 CRDLRefNode::operator const CRDLRefNode*() const { return this; }
 
-void CNullNode::Update(float) {}
-void CTRANode::Update(float) {}
-void CTextNode::Update(float) {}
-void CTextPtrNode::Update(float) {}
-void CAttribStackNode::Update(float) {}
-void CImageNode::Update(float) {}
-void CPositionNode::Update(float) {}
-void CParagraphNode::Update(float) {}
-void CJustifyNode::Update(float) {}
-void CClipNode::Update(float) {}
-void CStyleNode::Update(float) {}
-
 CNullNode::CNullNode() : CRDLNode() {}
 // Retail: 0x06328630
 CRDLNode* CNullNode::Clone() const
@@ -96,16 +112,6 @@ CRDLNode* CNullNode::Clone() const
 }
 
 void CNullNode::Execute(CTextRenderContext&, bool) {}
-void CNullNode::GetVisualSize(const CTextRenderContext&, VisualSize& size) const
-{
-    size.Width = 0; size.Height = 0; size.Ascent = 0; size.Descent = 0;
-}
-void CNullNode::GetElementSize(int& outSize) const { outSize = 0; }
-void CNullNode::GetElementPos(int, CTextRenderContext&, int& outPos) const { outPos = 0; }
-bool CNullNode::SplitAtSize(const CTextRenderContext&, int, unsigned int, CRDLNode*& outLeft, CRDLNode*& outRight) const
-{
-    outLeft = nullptr; outRight = nullptr; return false;
-}
 
 // Retail: 0x06328650
 CTRANode::CTRANode() : CRDLNode()
@@ -159,30 +165,6 @@ void CTRANode::Execute(CTextRenderContext& ctx, bool)
     newAttrs.Packed = merged | (prevCurrent & ~m_Mask);
     ctx.SetCurrentAttributes(newAttrs);
 }
-
-void CTRANode::GetVisualSize(const CTextRenderContext&, VisualSize& size) const
-{
-    size.Width = 0; size.Height = 0; size.Ascent = 0; size.Descent = 0;
-}
-
-void CTRANode::GetElementSize(int& outSize) const
-{
-    outSize = 0;
-}
-
-void CTRANode::GetElementPos(int, CTextRenderContext&, int& outPos) const
-{
-    outPos = 0;
-}
-
-// Retail: 0x06329810
-bool CTRANode::SplitAtSize(const CTextRenderContext&, int, unsigned int, CRDLNode*& outLeft, CRDLNode*& outRight) const
-{
-    outLeft = nullptr;
-    outRight = nullptr;
-    return false;
-}
-
 
 // Retail: 0x06328750
 CTextNode::CTextNode() : CRDLNode()
@@ -484,20 +466,6 @@ void CAttribStackNode::Execute(CTextRenderContext& ctx, bool)
     }
 }
 
-// Retail: 0x06329af0
-void CAttribStackNode::GetVisualSize(const CTextRenderContext&, VisualSize& size) const
-{
-    size.Width = 0; size.Height = 0; size.Ascent = 0; size.Descent = 0;
-}
-// Retail: 0x06328620
-void CAttribStackNode::GetElementSize(int& outSize) const { outSize = 0; }
-// Retail: 0x063299b0
-void CAttribStackNode::GetElementPos(int, CTextRenderContext&, int& outPos) const { outPos = 0; }
-bool CAttribStackNode::SplitAtSize(const CTextRenderContext&, int, unsigned int, CRDLNode*& l, CRDLNode*& r) const
-{
-    l = nullptr; r = nullptr; return false;
-}
-
 CImageNode::CImageNode() : CRDLNode() { m_Img = nullptr; }
 // Retail: 0x063295f0
 CImageNode::CImageNode(CTextRenderContext::CTextImage const* img) : CRDLNode() { m_Img = img; }
@@ -544,12 +512,6 @@ void CImageNode::GetVisualSize(const CTextRenderContext&, VisualSize& size) cons
 void CImageNode::GetElementSize(int& outSize) const
 {
     outSize = (m_Img != nullptr) ? 1 : 0;
-}
-
-void CImageNode::GetElementPos(int, CTextRenderContext&, int& outPos) const { outPos = 0; }
-bool CImageNode::SplitAtSize(const CTextRenderContext&, int, unsigned int, CRDLNode*& l, CRDLNode*& r) const
-{
-    l = nullptr; r = nullptr; return false;
 }
 
 // Retail: 0x063296f0
@@ -621,13 +583,6 @@ void CPositionNode::GetVisualSize(const CTextRenderContext&, VisualSize& size) c
     }
 }
 
-void CPositionNode::GetElementSize(int& outSize) const { outSize = 0; }
-void CPositionNode::GetElementPos(int, CTextRenderContext&, int& outPos) const { outPos = 0; }
-bool CPositionNode::SplitAtSize(const CTextRenderContext&, int, unsigned int, CRDLNode*& l, CRDLNode*& r) const
-{
-    l = nullptr; r = nullptr; return false;
-}
-
 CParagraphNode::CParagraphNode() : CRDLNode() {}
 // Retail: 0x063298b0
 CRDLNode* CParagraphNode::Clone() const { return new (std::nothrow) CParagraphNode(*this); }
@@ -644,13 +599,6 @@ void CParagraphNode::GetVisualSize(const CTextRenderContext& ctx, VisualSize& si
     size.Width = 0;
     size.Height = ctx.GetCellHeight();
     ctx.GetFontMetrics(size.Ascent, size.Descent);
-}
-
-void CParagraphNode::GetElementSize(int& outSize) const { outSize = 0; }
-void CParagraphNode::GetElementPos(int, CTextRenderContext&, int& outPos) const { outPos = 0; }
-bool CParagraphNode::SplitAtSize(const CTextRenderContext&, int, unsigned int, CRDLNode*& l, CRDLNode*& r) const
-{
-    l = nullptr; r = nullptr; return false;
 }
 
 // Retail: 0x063298d0
@@ -676,17 +624,6 @@ CRDLNode* CJustifyNode::Clone() const { return new (std::nothrow) CJustifyNode(*
 // Retail: 0x0628f050
 void CJustifyNode::Execute(CTextRenderContext&, bool)
 {
-}
-
-void CJustifyNode::GetVisualSize(const CTextRenderContext&, VisualSize& size) const
-{
-    size.Width = 0; size.Height = 0; size.Ascent = 0; size.Descent = 0;
-}
-void CJustifyNode::GetElementSize(int& outSize) const { outSize = 0; }
-void CJustifyNode::GetElementPos(int, CTextRenderContext&, int& outPos) const { outPos = 0; }
-bool CJustifyNode::SplitAtSize(const CTextRenderContext&, int, unsigned int, CRDLNode*& l, CRDLNode*& r) const
-{
-    l = nullptr; r = nullptr; return false;
 }
 
 CClipNode::CClipNode() : CRDLNode()
@@ -728,17 +665,6 @@ void CClipNode::Execute(CTextRenderContext& ctx, bool)
     ctx.SetClipRect(r);
 }
 
-void CClipNode::GetVisualSize(const CTextRenderContext&, VisualSize& size) const
-{
-    size.Width = 0; size.Height = 0; size.Ascent = 0; size.Descent = 0;
-}
-void CClipNode::GetElementSize(int& outSize) const { outSize = 0; }
-void CClipNode::GetElementPos(int, CTextRenderContext&, int& outPos) const { outPos = 0; }
-bool CClipNode::SplitAtSize(const CTextRenderContext&, int, unsigned int, CRDLNode*& l, CRDLNode*& r) const
-{
-    l = nullptr; r = nullptr; return false;
-}
-
 CStyleNode::CStyleNode() : CRDLNode() { m_StyleID = 0; }
 
 // Retail: 0x06329a10
@@ -758,17 +684,6 @@ CRDLNode* CStyleNode::Clone() const { return new (std::nothrow) CStyleNode(*this
 void CStyleNode::Execute(CTextRenderContext& ctx, bool draw)
 {
     StyleCollection::GetStyle(m_StyleID).Execute(ctx, draw);
-}
-
-void CStyleNode::GetVisualSize(const CTextRenderContext&, VisualSize& size) const
-{
-    size.Width = 0; size.Height = 0; size.Ascent = 0; size.Descent = 0;
-}
-void CStyleNode::GetElementSize(int& outSize) const { outSize = 0; }
-void CStyleNode::GetElementPos(int, CTextRenderContext&, int& outPos) const { outPos = 0; }
-bool CStyleNode::SplitAtSize(const CTextRenderContext&, int, unsigned int, CRDLNode*& l, CRDLNode*& r) const
-{
-    l = nullptr; r = nullptr; return false;
 }
 
 // Retail: 0x06325df0
@@ -835,8 +750,4 @@ void CRDLRefNode::GetElementPos(int index, CTextRenderContext& ctx, int& outPos)
     {
         outPos = 0;
     }
-}
-bool CRDLRefNode::SplitAtSize(const CTextRenderContext&, int, unsigned int, CRDLNode*& l, CRDLNode*& r) const
-{
-    l = nullptr; r = nullptr; return false;
 }
