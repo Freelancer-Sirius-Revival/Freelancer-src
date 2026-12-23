@@ -75,10 +75,10 @@ namespace Plugins::Betting
 					}
 					else
 					{
-						struct PlayerData* playerData = nullptr;
-						while ((playerData = Players.traverse_active(playerData)))
+						PlayerData* playerData = nullptr;
+						while ((playerData = Players.TraverseActive(playerData)))
 						{
-							ClientId localClient = playerData->iOnlineId;
+							ClientId localClient = playerData->ClientID;
 							if (SystemId systemId = Hk::Player::GetSystem(localClient).value(); system == systemId)
 								PrintUserCmdText(localClient, L"No one has won the FFA.");
 						}
@@ -129,11 +129,11 @@ namespace Plugins::Betting
 		{
 			// Get a list of other players in the system
 			// Add them and the player into the ffa map
-			struct PlayerData* playerData = nullptr;
-			while ((playerData = Players.traverse_active(playerData)))
+			PlayerData* playerData = nullptr;
+			while ((playerData = Players.TraverseActive(playerData)))
 			{
 				// Get the this player's current system
-				ClientId client2 = playerData->iOnlineId;
+				ClientId client2 = playerData->ClientID;
 				if (SystemId clientSystemId = Hk::Player::GetSystem(client2).value(); systemId != clientSystemId)
 					continue;
 
