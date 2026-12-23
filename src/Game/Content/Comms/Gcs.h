@@ -234,10 +234,6 @@ protected:
 
 private:
     bool m_Finished = false;
-
-protected:
-    // Takes ownership. A line that cannot play is deleted, and false is returned.
-    bool AddLine(CGcsLine* line);
 };
 
 enum GcsFidgetKind
