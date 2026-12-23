@@ -178,9 +178,7 @@ void CWireStaticControl::SetOrientation(Matrix const* newOrientation)
 bool CWireStaticControl::Create(CWin3D* newParent, void* /*Data*/)
 {
     // Also positions this control.
-    CWin3D::Reparent(this, newParent);
-    Win3DRegister(this);
-    Flags = (unsigned char)((Flags & ~WIN3D_UNREGISTERED) | WIN3D_ACTIVE | WIN3D_VISIBLE);
+    CWin3D::Create(newParent, nullptr);
     if (m_Parent != nullptr)
         m_Parent->SetPosition(&m_Parent->Placement.translation);
     return true;

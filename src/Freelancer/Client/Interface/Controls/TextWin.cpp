@@ -52,9 +52,7 @@ bool CTextWin::HitTest(Vector const* ray)
 // Retail: 0x004b5180
 bool CTextWin::Create(CWin3D* newParent, void* /*Data*/)
 {
-    CWin3D::Reparent(this, newParent);
-    Win3DRegister(this);
-    Flags = (unsigned char)((Flags & ~WIN3D_UNREGISTERED) | WIN3D_ACTIVE | WIN3D_VISIBLE);
+    CWin3D::Create(newParent, nullptr);
     InitTextDefaults();
     m_Width = 0.1f;
     m_Height = 0.1f;

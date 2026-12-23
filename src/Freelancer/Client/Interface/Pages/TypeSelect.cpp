@@ -163,9 +163,7 @@ bool CTypeSelect::ProbeMultiplayerAvailable()
 bool CTypeSelect::Create(CWin3D* newParent, void* /*Data*/)
 {
     m_AnimTime = 1.0;
-    CWin3D::Reparent(this, newParent);
-    Win3DRegister(this);
-    Flags = (unsigned char)((Flags & ~WIN3D_UNREGISTERED) | WIN3D_ACTIVE | WIN3D_VISIBLE);
+    CWin3D::Create(newParent, nullptr);
 
     m_Buttons[MULTIPLAYER_BUTTON].SetEnabled(ProbeMultiplayerAvailable());
     m_PollIntervalMs = 1000;

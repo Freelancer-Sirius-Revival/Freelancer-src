@@ -181,9 +181,7 @@ void CNNStaticControl::SetOrientation(Matrix const* newOrientation)
 // Retail: 0x00587fc0
 bool CNNStaticControl::Create(CWin3D* newParent, void* data)
 {
-    CWin3D::Reparent(this, newParent);
-    Win3DRegister(this);
-    Flags = (unsigned char)((Flags & ~WIN3D_UNREGISTERED) | WIN3D_ACTIVE | WIN3D_VISIBLE);
+    CWin3D::Create(newParent, nullptr);
 
     INIReader* const ini = static_cast<INIReader*>(data);
     if (ini != nullptr)

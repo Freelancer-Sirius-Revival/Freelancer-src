@@ -22,9 +22,7 @@ CUIStaticText::~CUIStaticText()
 // Retail: 0x00599ac0
 bool CUIStaticText::Create(CWin3D* newParent, void* payload)
 {
-    CWin3D::Reparent(this, newParent);
-    Win3DRegister(this);
-    Flags = (unsigned char)((Flags & ~WIN3D_UNREGISTERED) | WIN3D_ACTIVE | WIN3D_VISIBLE);
+    CWin3D::Create(newParent, nullptr);
 
     InitTextDefaults();
 
