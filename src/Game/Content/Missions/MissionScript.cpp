@@ -947,6 +947,8 @@ void CMissionScript::HandleMissionMessage(Message messageID, void const* message
     case Message::PLAYER_LOGOUT:
     {
         m_ActiveTriggers.clear();
+        // The triggers own the actions of the timers.
+        m_Timers.clear();
         m_TriggerMap.clear();
         PlayerState = GetPlayerState();
         if (PlayerState == nullptr)
