@@ -13,7 +13,7 @@
 #include "EffectVertexBatch.h"
 #include "Common/Graphics/FLFXMesh.h"
 #include "Space/Cameras/SpaceCamera.h"
-#include "Common/Graphics/VisEffectArch.h"
+#include "Common/Graphics/EffectArch.h"
 #include "Common/Graphics/ShapeDB.h"
 
 #include "DALib/DALib.h"

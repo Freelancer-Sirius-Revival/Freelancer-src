@@ -41,7 +41,7 @@
 #include "Space/Cameras/SpaceCamera.h"
 #include "Space/SceneObjDraw.h"
 #include "StarSys.h"
-#include "Common/Graphics/VisEffectArch.h"
+#include "Common/Graphics/EffectArch.h"
 #include "X86Math/X86Math.h"
 
 #include <cstdint>

@@ -7,7 +7,7 @@
 #include "Common/Audio/ClientSoundArch.h"
 #include "Common/CliArch.h"
 #include "Common/Constants.h"
-#include "Common/Graphics/VisEffectArch.h"
+#include "Common/Graphics/EffectArch.h"
 #include "Core/GameOptions.h"
 #include "DALib/DALib.h"
 #include "EngBase/EngBase.h"

@@ -13,6 +13,7 @@
 #include "Space/HUD/HUDTarget.h"
 #include "Core/PerfOptions.h"
 #include "Common/Graphics/ShapeDB.h"
+#include "Common/Graphics/EffectArch.h"
 #include "Common/Graphics/VisEffectArch.h"
 
 #include "DALib/DALib.h"

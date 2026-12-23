@@ -9,7 +9,7 @@
 #include "Space/Effects/ParticleEffect.h"
 #include "Core/PerfOptions.h"
 #include "Common/Graphics/OpenGL.h"
-#include "Common/Graphics/VisEffectArch.h"
+#include "Common/Graphics/EffectArch.h"
 
 #include "Common/Csys.h"
 #include "Common/FLIDMaker.h"

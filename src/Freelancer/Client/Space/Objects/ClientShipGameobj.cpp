@@ -63,6 +63,7 @@
 #include "Space/Environment/StarSys.h"
 #include "Space/Environment/TexturePanels.h"
 #include "Space/Effects/TradeLaneRingRuntime.h"
+#include "Common/Graphics/EffectArch.h"
 #include "Common/Graphics/VisEffectArch.h"
 #include "CreateEffect.h"
 #include "X86Math/X86Math.h"

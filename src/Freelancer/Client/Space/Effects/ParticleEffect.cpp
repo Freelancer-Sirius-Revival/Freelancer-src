@@ -3,6 +3,7 @@
 #include "ParticleEffect.h"
 
 #include "CliLauncher.h"
+#include "Common/Graphics/VisEffectArch.h"
 #include "Space/Objects/GameObj.h"
 #include "EffectBase.h"
 #include "EffectTypes.h"

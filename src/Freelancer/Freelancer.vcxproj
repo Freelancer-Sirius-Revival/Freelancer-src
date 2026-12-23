@@ -236,7 +236,9 @@
     <ClInclude Include="Client\Common\MiscUtil.h" />
     <ClInclude Include="Client\Common\Graphics\ShapeDB.h" />
     <ClInclude Include="Client\Space\Environment\TexturePanels.h" />
+    <ClInclude Include="Client\Common\Graphics\ALELib.h" />
     <ClInclude Include="Client\Common\Graphics\VisEffectArch.h" />
+    <ClInclude Include="Client\Common\Graphics\EffectArch.h" />
     <ClInclude Include="Client\Space\HUD\HUD.h" />
     <ClInclude Include="Client\Interface\EventHandler.h" />
     <ClInclude Include="Client\Space\HUD\HUDComm.h" />
@@ -514,8 +516,10 @@
     <!-- Static-init order (retail XC table): the material cache (MaterialLib.cpp, slot
          0x0060f0bc) is built before the VisEffect map (VisEffectArch.cpp, slot 0x0060f19c), so
          ~FVisEffectArch (FUN_0042edb0) still finds it at exit. MSVC runs .CRT$XCU in link order,
-         which is this order: keep VisEffectArch.cpp after MaterialLib.cpp. -->
+         which is this order: keep VisEffectArch.cpp after MaterialLib.cpp and ALELib.cpp. -->
+    <ClCompile Include="Client\Common\Graphics\ALELib.cpp" />
     <ClCompile Include="Client\Common\Graphics\VisEffectArch.cpp" />
+    <ClCompile Include="Client\Common\Graphics\EffectArch.cpp" />
     <ClCompile Include="Client\Common\Graphics\MeshHolder.cpp" />
     <ClCompile Include="Client\Common\Graphics\EngineCharacter.cpp" />
     <ClCompile Include="Client\Space\HUD\HUDButton.cpp" />

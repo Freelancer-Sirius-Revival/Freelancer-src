@@ -10,7 +10,7 @@
 #include "Space/Objects/ClientObjDB.h"
 #include "Common/PhySys.h"
 #include "ParticleEffect.h"
-#include "Common/Graphics/VisEffectArch.h"
+#include "Common/Graphics/EffectArch.h"
 #include "Common/DecompExtended.h"
 #include "Common/INIReader.h"
 #include "DALib/DALib.h"

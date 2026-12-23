@@ -5,7 +5,7 @@
 
 #include "BeamEffect.h"
 #include "EffectBase.h"
-#include "Common/Graphics/VisEffectArch.h"
+#include "Common/Graphics/EffectArch.h"
 #include "X86Math/X86Math.h"
 
 #include "Alchemy/Alchemy.h"

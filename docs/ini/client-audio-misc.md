@@ -107,7 +107,7 @@ Fixed name `audio\SoundCFG.ini`, loaded at the end of `LoadClientINIData` ([Data
 
 ## 4. Effect types and LOD (`[EffectType]`, `[EffectLOD]`)
 
-These two sections are part of the visual-effects file named by `[Data] effects`; the other sections of that file (`[Effect]`, `[VisEffect]`, `[BeamSpear]`, `[BeamBolt]`) are described in [client-world-fx-effects.md](client-world-fx-effects.md). The dispatcher is `EffectArchLoadINI` ([VisEffectArch.cpp](../../src/Freelancer/Client/Common/Graphics/VisEffectArch.cpp)); the parsers are in [EffectTypes.cpp](../../src/Freelancer/Client/Space/Effects/EffectTypes.cpp).
+These two sections are part of the visual-effects file named by `[Data] effects`; the other sections of that file (`[Effect]`, `[VisEffect]`, `[BeamSpear]`, `[BeamBolt]`) are described in [client-world-fx-effects.md](client-world-fx-effects.md). The dispatcher is `EffectArchLoadINI` ([EffectArch.cpp](../../src/Freelancer/Client/Common/Graphics/EffectArch.cpp)); the parsers are in [EffectTypes.cpp](../../src/Freelancer/Client/Space/Effects/EffectTypes.cpp).
 
 ### 4.1 `[EffectType]`
 

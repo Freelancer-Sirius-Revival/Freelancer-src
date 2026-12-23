@@ -654,7 +654,13 @@
     <ClCompile Include="Client\Common\Graphics\MaterialLib.cpp">
       <Filter>Common\Graphics</Filter>
     </ClCompile>
+    <ClCompile Include="Client\Common\Graphics\ALELib.cpp">
+      <Filter>Common\Graphics</Filter>
+    </ClCompile>
     <ClCompile Include="Client\Common\Graphics\VisEffectArch.cpp">
+      <Filter>Common\Graphics</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Common\Graphics\EffectArch.cpp">
       <Filter>Common\Graphics</Filter>
     </ClCompile>
     <ClCompile Include="Client\Common\Graphics\MeshHolder.cpp">
@@ -1394,7 +1400,13 @@
     <ClInclude Include="Client\Space\Environment\TexturePanels.h">
       <Filter>Space\Environment</Filter>
     </ClInclude>
+    <ClInclude Include="Client\Common\Graphics\ALELib.h">
+      <Filter>Common\Graphics</Filter>
+    </ClInclude>
     <ClInclude Include="Client\Common\Graphics\VisEffectArch.h">
+      <Filter>Common\Graphics</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Common\Graphics\EffectArch.h">
       <Filter>Common\Graphics</Filter>
     </ClInclude>
     <ClInclude Include="Client\Space\HUD\HUD.h">

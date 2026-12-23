@@ -9,7 +9,7 @@
 #include "EffectBase.h"
 #include "ClientEquipFX.h"
 #include "Common/ELauncher.h"
-#include "Common/Graphics/VisEffectArch.h"
+#include "Common/Graphics/EffectArch.h"
 #include "X86Math/X86Math.h"
 
 #include "Common/Equip.h"

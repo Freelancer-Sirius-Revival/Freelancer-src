@@ -27,7 +27,7 @@
 #include "Space/Cameras/SpaceCamera.h"
 #include "Space/Environment/StarSys.h"
 #include "Core/Player.h"
-#include "Common/Graphics/VisEffectArch.h"
+#include "Common/Graphics/EffectArch.h"
 
 #include "DALib/DALib.h"
 #include "DACOM/DACOM.h"

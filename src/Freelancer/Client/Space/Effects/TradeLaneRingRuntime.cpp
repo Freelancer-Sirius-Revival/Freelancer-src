@@ -22,7 +22,7 @@
 #include "NeuroNet/NNArrivalText.h"
 #include "ParticleEffect.h"
 #include "Space/PlayerBehavior.h"
-#include "Common/Graphics/VisEffectArch.h"
+#include "Common/Graphics/EffectArch.h"
 #include "Common/UtilityEquip.h"
 #include "X86Math/X86Math.h"
 

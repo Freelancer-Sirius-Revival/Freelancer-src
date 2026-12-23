@@ -7,7 +7,7 @@
 #include "CliTractorBeam.h"
 #include "Common/Audio/ClientSoundArch.h"
 #include "Common/CliArch.h"
-#include "Common/Graphics/VisEffectArch.h"
+#include "Common/Graphics/EffectArch.h"
 #include "Common/Loot.h"
 #include "NeuroNet/NNMessaging.h"
 #include "ParticleEffect.h"

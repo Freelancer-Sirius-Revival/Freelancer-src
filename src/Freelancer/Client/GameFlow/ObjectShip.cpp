@@ -13,7 +13,7 @@
 #include "GameFlow/Thorn/Script.h"
 #include "Common/Audio/ClientSoundArch.h"
 #include "Common/MiscUtil.h"
-#include "Common/Graphics/VisEffectArch.h"
+#include "Common/Graphics/EffectArch.h"
 
 #include "DALib/DALib.h"
 #include "Alchemy/Alchemy.h"
