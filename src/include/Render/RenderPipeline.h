@@ -7,11 +7,6 @@
 #include "DACOM/DACOM.h"
 #include "Render/IRenderPipeline.h"
 
-static const int RENDERER_GET_EXTENTS = 4;
-
-static const int BATCHED_SLOT7 = 7;
-static const int BATCHED_SLOT8 = 8;
-
 inline Genresult PipelineQueryDeviceAbility(IRenderPipeline* pipeline, unsigned long index,
                                             unsigned long* out)
 {
