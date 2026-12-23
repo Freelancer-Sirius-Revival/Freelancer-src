@@ -157,11 +157,6 @@ CPageCharacterSelect::CCharacterRowData::CCharacterRowData(CharacterID const& so
     ID = source;
 }
 
-// Retail: 0x0056ae70
-CPageCharacterSelect::CCharacterRowData::~CCharacterRowData()
-{
-}
-
 // Retail: 0x00567020
 CPageCharacterSelect::CPageCharacterSelect()
     : UIPage::CMasterWin(m_Desc.GetPageData())
@@ -467,6 +462,11 @@ void CPageCharacterSelect::RebuildTable()
     m_CharacterTable->ClearRowsFrom(row);
 }
 
+CPageCharacterSelect::CCharacterRowData const* CPageCharacterSelect::GetRowData(unsigned row)
+{
+    return static_cast<CCharacterRowData const*>(m_CharacterTable->GetRow(row)->Payload.get());
+}
+
 // Retail: 0x00569170
 void CPageCharacterSelect::FillRow(unsigned row, CharacterSet::CharacterInfo const* character)
 {
@@ -478,13 +478,10 @@ void CPageCharacterSelect::FillRow(unsigned row, CharacterSet::CharacterInfo con
     SetCell(row, CHARACTER_COLUMN_SHIP, *ChatGetShipArchName(character->ShipArchetype), selected);
     SetCell(row, CHARACTER_COLUMN_SYSTEM, *ChatGetSystemName(character->SystemID), selected);
 
-    // The payload now holds the only reference.
     UIFastTableRow* const rowRecord = m_CharacterTable->GetRow(row);
     rowRecord->Selectable = true;
     rowRecord->Hoverable = true;
-    CCharacterRowData* const data = new CCharacterRowData(character->ID);
-    rowRecord->Payload.Assign(data);
-    data->Release();
+    rowRecord->Payload = std::make_shared<CCharacterRowData>(character->ID);
 }
 
 // Retail: 0x00569670
@@ -516,12 +513,9 @@ bool CPageCharacterSelect::ProcessMessage(unsigned msg, unsigned value, unsigned
             if (!m_CharacterTable->GetSelectedRow(&selectedRow))
                 return true;
 
-            UIFastTableRow* const rowRecord = m_CharacterTable->GetRow(selectedRow);
-            if (rowRecord->Payload.Object == nullptr)
+            CCharacterRowData const* const data = GetRowData(selectedRow);
+            if (data == nullptr)
                 return true;
-
-            CCharacterRowData const* const data =
-                static_cast<CCharacterRowData const*>(rowRecord->Payload.Object);
             CharacterSet::CharacterInfo const* const character =
                 g_LoginMgr.FindCharacterByID(data->ID);
             NNConfirmOpenFormatted(this, character->Name.c_str(), nullptr);
@@ -600,10 +594,10 @@ void CPageCharacterSelect::SelectClickedRow()
     unsigned clickedRow = 0;
     if (!m_CharacterTable->GetSelectedRow(&clickedRow))
         return;
-    UIFastTableRow* const rowRecord = m_CharacterTable->GetRow(clickedRow);
-    if (rowRecord->Payload.Object == nullptr)
+    CCharacterRowData const* const clicked = GetRowData(clickedRow);
+    if (clicked == nullptr)
         return;
-    m_SelectedCharacter = static_cast<CCharacterRowData const*>(rowRecord->Payload.Object)->ID;
+    m_SelectedCharacter = clicked->ID;
 
     CharacterSet::CharacterInfo* newCharacter = nullptr;
     CharacterSet::CharacterInfo* oldCharacter = nullptr;
@@ -625,9 +619,8 @@ void CPageCharacterSelect::SelectClickedRow()
 
     for (unsigned row = 1; row < m_CharacterTable->GetRowEdges().size(); ++row)
     {
-        UIFastTableRow* const other = m_CharacterTable->GetRow(row);
-        if (other->Payload.Object != nullptr &&
-            static_cast<CCharacterRowData const*>(other->Payload.Object)->ID == oldSelection)
+        CCharacterRowData const* const other = GetRowData(row);
+        if (other != nullptr && other->ID == oldSelection)
         {
             FillRow(row, oldCharacter);
             return;
@@ -641,9 +634,7 @@ void CPageCharacterSelect::DeleteSelectedCharacter()
 {
     unsigned selectedRow = 1;
     m_CharacterTable->GetSelectedRow(&selectedRow);
-    CharacterID const victim =
-        static_cast<CCharacterRowData const*>(m_CharacterTable->GetRow(selectedRow)->Payload.Object)
-            ->ID;
+    CharacterID const victim = GetRowData(selectedRow)->ID;
     ServerWaitResult const destroyed = g_LoginMgr.DestroyCharacter(victim);
     if (destroyed == SERVER_WAIT_ANSWERED)
     {
@@ -723,11 +714,11 @@ void CPageCharacterSelect::Update()
     unsigned selectedRow = 0;
     if (!m_CharacterTable->GetSelectedRow(&selectedRow))
         return;
-    UIFastTableRow* const rowRecord = m_CharacterTable->GetRow(selectedRow);
-    if (rowRecord->Payload.Object == nullptr)
+    CCharacterRowData const* const chosen = GetRowData(selectedRow);
+    if (chosen == nullptr)
         return;
     m_CharacterChosen = true;
-    m_SelectedCharacter = static_cast<CCharacterRowData const*>(rowRecord->Payload.Object)->ID;
+    m_SelectedCharacter = chosen->ID;
     m_Result = MENU_STATE_ENTER_GAME;
     if (m_SelectedCharacter != m_CurrentCharacter)
         ChatResetForConnect();

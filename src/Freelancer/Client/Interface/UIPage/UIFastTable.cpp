@@ -54,77 +54,6 @@ CWinfactory<CUIFastTable> g_UIFastTableFactory("UIFastTable");
 
 CWinfactory<CUIScrollTable> g_UIScrollTableFactory("UIScrollTable");
 
-// Retail: 0x00467ee0
-CUIFastTableRefCounter::~CUIFastTableRefCounter()
-{
-}
-
-// Retail: 0x00599980
-unsigned CUIFastTableRefCounter::Release()
-{
-    if (m_RefCount > 0)
-        --m_RefCount;
-    if (m_RefCount != 0)
-        return m_RefCount;
-    m_RefCount = 1;
-    delete this;
-    return 0;
-}
-
-// Retail: 0x005999d0
-UIFastTableRefPtr::UIFastTableRefPtr(UIFastTableRefPtr const& other)
-    : Object(nullptr)
-{
-    Object = other.Object;
-    if (Object != nullptr)
-        Object->AddRef();
-}
-
-UIFastTableRefPtr::~UIFastTableRefPtr()
-{
-    Reset();
-}
-
-// Retail: 0x00590400
-UIFastTableRefPtr& UIFastTableRefPtr::operator=(UIFastTableRefPtr const& other)
-{
-    if (Object != nullptr)
-    {
-        Object->Release();
-        Object = nullptr;
-    }
-    Object = other.Object;
-    if (Object != nullptr)
-        Object->AddRef();
-    return *this;
-}
-
-// Retail: 0x00575520
-CUIFastTableRefCounter* UIFastTableRefPtr::Assign(CUIFastTableRefCounter* raw)
-{
-    if (Object == raw)
-        return Object;
-
-    if (Object != nullptr)
-    {
-        Object->Release();
-        Object = nullptr;
-    }
-    Object = raw;
-    if (raw != nullptr)
-        raw->AddRef();
-    return Object;
-}
-
-// Retail: 0x00599a60
-void UIFastTableRefPtr::Reset()
-{
-    if (Object == nullptr)
-        return;
-    Object->Release();
-    Object = nullptr;
-}
-
 UIFastTableTip::UIFastTableTip()
 {
     Info.Reset();
@@ -276,7 +205,7 @@ void CUIFastTable::ClearRowsFrom(unsigned firstRow)
     {
         for (unsigned column = 0; column < m_ColEdges.size(); ++column)
             ClearCell(row, column);
-        m_Rows[row].Payload.Reset();
+        m_Rows[row].Payload.reset();
         m_Rows[row].Selectable = false;
         m_Rows[row].Hoverable = false;
     }

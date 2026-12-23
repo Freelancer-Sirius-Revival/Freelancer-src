@@ -167,11 +167,6 @@ CPageServerSelect::CServerRowData::CServerRowData(ServerInfo const& source)
     Info = source;
 }
 
-// Retail: 0x005725e0
-CPageServerSelect::CServerRowData::~CServerRowData()
-{
-}
-
 // Retail: 0x0056d510
 CPageServerSelect::CPageServerSelect()
     : UIPage::CMasterWin(m_Desc.GetPageData())
@@ -523,6 +518,11 @@ void CPageServerSelect::RebuildTable()
     m_ServerTable->ClearRowsFrom((unsigned)row);
 }
 
+CPageServerSelect::CServerRowData const* CPageServerSelect::GetRowData(unsigned row)
+{
+    return static_cast<CServerRowData const*>(m_ServerTable->GetRow(row)->Payload.get());
+}
+
 // Retail: 0x00570040
 void CPageServerSelect::FillRow(unsigned row, ServerInfo const* server)
 {
@@ -581,13 +581,10 @@ void CPageServerSelect::FillRow(unsigned row, ServerInfo const* server)
         SetCell(row, SERVER_COLUMN_FLAGS, icons, versionMatch, selected);
     }
 
-    // The payload now holds the only reference.
     UIFastTableRow* const rowRecord = m_ServerTable->GetRow(row);
     rowRecord->Selectable = true;
     rowRecord->Hoverable = true;
-    CServerRowData* const data = new CServerRowData(*server);
-    rowRecord->Payload.Assign(data);
-    data->Release();
+    rowRecord->Payload = std::make_shared<CServerRowData>(*server);
 }
 
 // Retail: 0x005714d0
@@ -691,8 +688,7 @@ void CPageServerSelect::ShowSelectedRow()
     unsigned selectedRow = 0;
     if (!m_ServerTable->GetSelectedRow(&selectedRow))
         return;
-    CServerRowData* const data =
-        static_cast<CServerRowData*>(m_ServerTable->GetRow(selectedRow)->Payload.Object);
+    CServerRowData const* const data = GetRowData(selectedRow);
     if (data == nullptr)
         return;
     ShowServerDetails(&data->Info, data->Info.ID != previousID);
@@ -700,8 +696,7 @@ void CPageServerSelect::ShowSelectedRow()
     FillRow(selectedRow, &data->Info);
     for (unsigned row = 1; row < m_ServerTable->GetRowEdges().size(); ++row)
     {
-        CServerRowData* const other =
-            static_cast<CServerRowData*>(m_ServerTable->GetRow(row)->Payload.Object);
+        CServerRowData const* const other = GetRowData(row);
         if (other != nullptr && other->Info.ID == previousID)
         {
             FillRow(row, &other->Info);
@@ -725,8 +720,7 @@ ServerInfo const* CPageServerSelect::GetSelectedServer()
     unsigned selectedRow = 0;
     if (m_ServerTable->GetSelectedRow(&selectedRow))
     {
-        CServerRowData* const data =
-            static_cast<CServerRowData*>(m_ServerTable->GetRow(selectedRow)->Payload.Object);
+        CServerRowData const* const data = GetRowData(selectedRow);
         if (data == nullptr)
             return nullptr;
         return &data->Info;

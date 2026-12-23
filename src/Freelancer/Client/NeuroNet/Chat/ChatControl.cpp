@@ -190,9 +190,7 @@ namespace
             UIFastTableRow* const tableRow = list->GetRow(row);
             if (tableRow == nullptr)
                 continue;
-            UIFastTableRefPtr local;
-            local.Object = new CChatControl::CRowData();
-            tableRow->Payload = local;
+            tableRow->Payload = std::make_shared<CChatControl::CRowData>();
         }
     }
 
@@ -523,7 +521,7 @@ void CChatControl::RenderBroadcastRow(unsigned row, ChatControlEntry const& entr
     tableRow->Hoverable = enabled;
     tableRow->Selectable = enabled;
     tableRow->RowLine = true;
-    static_cast<CRowData*>(tableRow->Payload.Object)->ChatChannel = ChatID(entry.Key);
+    static_cast<CRowData*>(tableRow->Payload.get())->ChatChannel = ChatID(entry.Key);
     if (entry.Key == current.ID)
         m_BroadcastList->SelectRow(row);
     m_BroadcastList->InvalidateCell(row, 0);
@@ -607,7 +605,7 @@ void CChatControl::RenderPrivateRow(unsigned row, ChatControlEntry const* entry,
         tableRow->Selectable = enabled;
         tableRow->RowLine = true;
         tableRow->GroupID = row;
-        static_cast<CRowData*>(tableRow->Payload.Object)->ChatChannel = ChatID(entry->Key);
+        static_cast<CRowData*>(tableRow->Payload.get())->ChatChannel = ChatID(entry->Key);
         if (entry->Key == current.ID)
             m_PrivateList->SelectRow(row);
     }
@@ -669,7 +667,7 @@ void CChatControl::RenderPrivateRow(unsigned row, ChatControlEntry const* entry,
     detailRow->Selectable = enabled;
     detailRow->RowLine = false;
     detailRow->GroupID = row;
-    static_cast<CRowData*>(detailRow->Payload.Object)->ChatChannel = ChatID(entry->Key);
+    static_cast<CRowData*>(detailRow->Payload.get())->ChatChannel = ChatID(entry->Key);
 }
 
 // The column by which the list is sorted has an arrow.
@@ -817,7 +815,7 @@ bool CChatControl::ProcessMessage(unsigned msg, unsigned value, unsigned extra)
         unsigned selected = 0;
         if (list->GetSelectedRow(&selected))
         {
-            CUIFastTableRefCounter* const payload = list->GetRow(selected)->Payload.Object;
+            UIFastTableRowData* const payload = list->GetRow(selected)->Payload.get();
             if (payload != nullptr)
                 target = static_cast<CRowData*>(payload)->ChatChannel;
         }

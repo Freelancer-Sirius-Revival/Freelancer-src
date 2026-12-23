@@ -55,11 +55,10 @@ enum ServerSelectColumn : int
 class CPageServerSelect : public UIPage::CMasterWin  // retail: PageServerSelect
 {
 public:
-    class CServerRowData : public CUIFastTableRefCounter  // retail: ServerRowData
+    class CServerRowData : public UIFastTableRowData  // retail: ServerRowData
     {
     public:
         explicit CServerRowData(ServerInfo const& source);
-        ~CServerRowData() override;
 
         ServerInfo Info;
     };
@@ -152,6 +151,8 @@ private:
     // Fills the visible rows with the filtered and sorted servers.
     void RebuildTable();
     void FillRow(unsigned row, ServerInfo const* server);
+    // Null for an empty row.
+    CServerRowData const* GetRowData(unsigned row);
     // Shows the details of the selected server and stores its id.
     void ShowSelectedRow();
     // newServer scrolls to the top.

@@ -68,11 +68,10 @@ enum CharacterSelectColumn : int
 class CPageCharacterSelect : public UIPage::CMasterWin  // retail: PageCharacterSelect
 {
 public:
-    class CCharacterRowData : public CUIFastTableRefCounter
+    class CCharacterRowData : public UIFastTableRowData
     {
     public:
         explicit CCharacterRowData(CharacterID const& source);
-        ~CCharacterRowData() override;
 
         CharacterID ID;
     };
@@ -150,6 +149,8 @@ private:
     // Fills the visible rows with the sorted characters.
     void RebuildTable();
     void FillRow(unsigned row, CharacterSet::CharacterInfo const* character);
+    // Null for an empty row.
+    CCharacterRowData const* GetRowData(unsigned row);
     void SelectClickedRow();
     void DeleteSelectedCharacter();
     // Load and Delete need a selected character, New a free place in the account.
