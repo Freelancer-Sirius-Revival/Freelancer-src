@@ -162,6 +162,26 @@ AnimScriptRef::~AnimScriptRef()
     Release();
 }
 
+bool AnimScriptRef::Open(CObject const& object, char const* animName)
+{
+    Index = DALib::g_Anim->PlayScript(AsOpaqueDword(object.GetArchetype()->GetScriptIndex()), object.GetIndex(),
+                                      animName, nullptr, nullptr);
+    return Index != NO_ANIM_SCRIPT;
+}
+
+void AnimScriptRef::Play(unsigned flags) const
+{
+    DALib::g_Anim->EvalPlayback(Index, flags, CHANNEL_TIME_RESUME, 1.0f, 0.0f, 1.0f, 1.0f, nullptr);
+    AnimDB::Add(Index);
+}
+
+void AnimScriptRef::Stop()
+{
+    if (Index != NO_ANIM_SCRIPT)
+        AnimDB::Rem(Index);
+    Release();
+}
+
 void AnimScriptRef::Release()
 {
     if (Index != NO_ANIM_SCRIPT)
@@ -230,13 +250,7 @@ void CShip::Init(CreateParms const& parms)
 
     Archetype::CShipArchetype const* const shipArch = Shiparch();
     if (shipArch->BayDoorAnim.Value[0] != '\0')
-    {
-        unsigned long const playID = DALib::g_Anim->PlayScript(AsOpaqueDword(GetArchetype()->AnimIndex),
-                                                             m_EngineInstanceID,
-                                                             shipArch->BayDoorAnim.Value,
-                                                             nullptr, nullptr);
-        m_BayAnim.Index = (int)playID;
-    }
+        m_BayAnim.Open(*this, shipArch->BayDoorAnim.Value);
 
     // A gun without ammunition is always active.
     EquipTraverser gunWalk(EQUIP_TYPE_GUN);
@@ -885,9 +899,7 @@ float CShip::CloseBay()
     }
 
     m_BayState = BAY_CLOSING;
-    DALib::g_Anim->EvalPlayback(m_BayAnim.Index, PLAY_FLAG_REVERSE, CHANNEL_TIME_RESUME, 1.0f,
-                               0.0f, 1.0f, 1.0f, nullptr);
-    AnimDB::Add(m_BayAnim.Index);
+    m_BayAnim.Play(PLAY_FLAG_REVERSE);
     float const result = DALib::g_Anim->GetStoredDuration(m_BayAnim.Index);
 
     if (GetNotify() != nullptr)
@@ -1473,8 +1485,7 @@ bool CShip::CheckFormationFollowerStatus(float maxDistance)
 // Retail: 0x062b0dd0
 void CShip::FlushAnimations()
 {
-    AnimDB::Rem(m_BayAnim.Index);
-    m_BayAnim.Release();
+    m_BayAnim.Stop();
 
     CEqObj::FlushAnimations();
 }
@@ -1627,9 +1638,7 @@ double CShip::OpenBay()
     }
 
     m_BayState = BAY_OPENING;
-    DALib::g_Anim->EvalPlayback(m_BayAnim.Index, 0, CHANNEL_TIME_RESUME, 1.0f,
-                               0.0f, 1.0f, 1.0f, nullptr);
-    AnimDB::Add(m_BayAnim.Index);
+    m_BayAnim.Play(0);
     float const stored = DALib::g_Anim->GetStoredDuration(m_BayAnim.Index);
     float const script = DALib::g_Anim->GetScriptDuration(m_BayAnim.Index);
     float const result = (float)((double)script - stored);

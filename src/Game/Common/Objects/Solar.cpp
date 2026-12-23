@@ -117,23 +117,7 @@ void CSolar::Init(CreateParms const& parms)
     m_ParentNickname.ID = parms.ParentNicknameID;
 
     if (m_DestSystem != 0)
-    {
-        Archetype::CSolarArchetype* const solarArch = static_cast<Archetype::CSolarArchetype*>(GetArchetype());
-        char const* const openAnimName = solarArch->OpenAnim.Value;
-        if (openAnimName[0] != '\0')
-        {
-            m_GateAnim.Index = DALib::g_Anim->PlayScript(AsOpaqueDword(GetArchetype()->GetScriptIndex()),
-                                                     this->m_EngineInstanceID,
-                                                     openAnimName, nullptr, nullptr);
-            if (m_GateAnim.Index == NO_ANIM_SCRIPT)
-            {
-                g_Fdump(FDUMP_ERROR,
-                      "%s(%d) : *** ERROR: failed to find animation (%s) in object (%s)\n",
-                      __FILE__, __LINE__, openAnimName,
-                      GetArchetype()->Nickname.GetLogString());
-            }
-        }
-    }
+        ConfigureSystemGate(static_cast<Archetype::CSolarArchetype*>(GetArchetype())->OpenAnim.Value);
 
     m_DockingBaseID = parms.DockingBaseID;
 
@@ -168,16 +152,8 @@ void CSolar::Init(CreateParms const& parms)
 // Retail: 0x062b7d90
 void CSolar::InitContinualAnim(char const* animName)
 {
-    {
-        AnimScriptRef fresh;
-        m_ContinualAnims.insert(m_ContinualAnims.begin(), fresh);
-    }
-
-    AnimScriptRef& front = m_ContinualAnims.front();
-    front.Index = DALib::g_Anim->PlayScript(AsOpaqueDword(GetArchetype()->GetScriptIndex()),
-                                          this->m_EngineInstanceID, animName,
-                                          nullptr, nullptr);
-    if (front.Index == NO_ANIM_SCRIPT)
+    AnimScriptRef& anim = m_ContinualAnims.emplace_front();
+    if (!anim.Open(*this, animName))
     {
         m_ContinualAnims.pop_front();
         g_Fdump(FDUMP_ERROR,
@@ -187,9 +163,7 @@ void CSolar::InitContinualAnim(char const* animName)
         return;
     }
 
-    DALib::g_Anim->EvalPlayback(front.Index, PLAY_FLAG_LOOP, CHANNEL_TIME_RESUME, 1.0f,
-                               0.0f, 1.0f, 1.0f, nullptr);
-    AnimDB::Add(front.Index);
+    anim.Play(PLAY_FLAG_LOOP);
 }
 
 // The handles stay for the destructor.
@@ -409,10 +383,7 @@ void CSolar::ConfigureSystemGate(char const* animName)
     if (animName[0] == '\0')
         return;
 
-    m_GateAnim.Index = DALib::g_Anim->PlayScript(AsOpaqueDword(GetArchetype()->GetScriptIndex()),
-                                             this->m_EngineInstanceID, animName,
-                                             nullptr, nullptr);
-    if (m_GateAnim.Index != NO_ANIM_SCRIPT)
+    if (m_GateAnim.Open(*this, animName))
         return;
 
     g_Fdump(FDUMP_ERROR,
@@ -460,11 +431,8 @@ void CSolar::UpdateSystemGate(float dt)
         case GATE_ANIM_OPENING:
             if (!(m_GateAnimTimer > GATE_OPEN_SECONDS))
             {
-                if (m_GateAnim.Index == NO_ANIM_SCRIPT)
-                    return;
-                DALib::g_Anim->EvalPlayback(m_GateAnim.Index, 0, CHANNEL_TIME_RESUME, 1.0f,
-                                           0.0f, 1.0f, 1.0f, nullptr);
-                AnimDB::Add(m_GateAnim.Index);
+                if (m_GateAnim.Index != NO_ANIM_SCRIPT)
+                    m_GateAnim.Play(0);
                 return;
             }
             [[fallthrough]];
@@ -491,11 +459,7 @@ void CSolar::UpdateSystemGate(float dt)
         if (!(m_GateAnimTimer <= 0.0f))
             return;
         if (m_GateAnim.Index != NO_ANIM_SCRIPT)
-        {
-            DALib::g_Anim->EvalPlayback(m_GateAnim.Index, PLAY_FLAG_REVERSE, CHANNEL_TIME_RESUME, 1.0f,
-                                       0.0f, 1.0f, 1.0f, nullptr);
-            AnimDB::Add(m_GateAnim.Index);
-        }
+            m_GateAnim.Play(PLAY_FLAG_REVERSE);
         code = INotify::GATE_STATE_CLOSING;
         Notify(INotify::SOLAR_GATE_STATE_CHANGED, &code);
         m_GateAnimState = GATE_ANIM_CLOSING;
