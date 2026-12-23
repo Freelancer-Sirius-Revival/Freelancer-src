@@ -27,8 +27,6 @@ class CTriMeshAnim;
 // Helpers local to this file.
 namespace
 {
-    Genresult TriMeshAnimQueryInterface(CTriMeshAnim* anim, const char* iid, void** out);
-
     // Cuts off the fraction and keeps the low 32 bits.
     unsigned long TriMeshFtol(double value)
     {
@@ -104,55 +102,9 @@ public:
             return 1;
         }
 
-        // dt is in seconds. The last frame is only the end point of the interpolation.
         void AdvanceUVAnimation(float dt) override
         {
-            CTriMeshAnim* anim = m_Owner;
-            if (anim->m_UVTrack == nullptr)
-                return;
-            const TriMeshUVAnim* uv = &anim->m_MeshLive->GetUVAnim();
-            float* dest = (float*)((unsigned char*)anim->m_UVTrack->Base);
-            if (uv->LookupCount == 0)
-                return;
-            const double sum = (double)dt + (double)anim->m_Clock;
-            anim->m_Clock = (float)sum;
-            if (sum >= (double)uv->Period)
-                anim->m_Clock = (float)(sum - (double)uv->Period);
-            const double position = (double)anim->m_Clock * (double)uv->Fps;
-            const unsigned long frame = TriMeshFtol(position) % (uv->FrameCount - 1);
-            const float t = (float)(position - (double)((long)frame));
-            const unsigned long count = uv->LookupCount;
-            if (uv->Interpolate != 0)
-            {
-                const float* a = uv->Frames + count * frame * 2;
-                const float* b = uv->Frames + (count * frame + count) * 2;
-                for (unsigned long index = 0; index < count; ++index)
-                {
-                    const long slot = uv->Lookup[index];
-                    if (slot == UV_SKIP_VERTEX)
-                        continue;
-                    const float u = (float)(
-                        ((double)b[index * 2] - a[index * 2]) * t + a[index * 2]);
-                    const float v = (float)(
-                        ((double)b[index * 2 + 1] - a[index * 2 + 1]) * t + a[index * 2 + 1]);
-                    dest[slot * 2] = u;
-                    dest[slot * 2 + 1] = v;
-                }
-                return;
-            }
-            const unsigned long previous = TriMeshFtol(
-                ((double)anim->m_Clock - (double)dt) * (double)uv->Fps);
-            if (frame == previous)
-                return;
-            const float* a = uv->Frames + count * frame * 2;
-            for (unsigned long index = 0; index < count; ++index)
-            {
-                const long slot = uv->Lookup[index];
-                if (slot == UV_SKIP_VERTEX)
-                    continue;
-                dest[slot * 2] = a[index * 2];
-                dest[slot * 2 + 1] = a[index * 2 + 1];
-            }
+            m_Owner->AdvanceUVAnimation(dt);
         }
     };
 
@@ -165,7 +117,55 @@ public:
         CreateUVTrack();
     }
 
-    void AdvanceUVAnimation(float dt) { m_AnimFacet.AdvanceUVAnimation(dt); }
+    // dt is in seconds. The last frame is only the end point of the interpolation.
+    void AdvanceUVAnimation(float dt)
+    {
+        if (m_UVTrack == nullptr)
+            return;
+        const TriMeshUVAnim* uv = &m_MeshLive->GetUVAnim();
+        float* dest = (float*)m_UVTrack->Base;
+        if (uv->LookupCount == 0)
+            return;
+        const double sum = (double)dt + (double)m_Clock;
+        m_Clock = (float)sum;
+        if (sum >= (double)uv->Period)
+            m_Clock = (float)(sum - (double)uv->Period);
+        const double position = (double)m_Clock * (double)uv->Fps;
+        const unsigned long frame = TriMeshFtol(position) % (uv->FrameCount - 1);
+        const float t = (float)(position - (double)((long)frame));
+        const unsigned long count = uv->LookupCount;
+        if (uv->Interpolate != 0)
+        {
+            const float* a = uv->Frames + count * frame * 2;
+            const float* b = uv->Frames + (count * frame + count) * 2;
+            for (unsigned long index = 0; index < count; ++index)
+            {
+                const long slot = uv->Lookup[index];
+                if (slot == UV_SKIP_VERTEX)
+                    continue;
+                const float u = (float)(
+                    ((double)b[index * 2] - a[index * 2]) * t + a[index * 2]);
+                const float v = (float)(
+                    ((double)b[index * 2 + 1] - a[index * 2 + 1]) * t + a[index * 2 + 1]);
+                dest[slot * 2] = u;
+                dest[slot * 2 + 1] = v;
+            }
+            return;
+        }
+        const unsigned long previous = TriMeshFtol(
+            ((double)m_Clock - (double)dt) * (double)uv->Fps);
+        if (frame == previous)
+            return;
+        const float* a = uv->Frames + count * frame * 2;
+        for (unsigned long index = 0; index < count; ++index)
+        {
+            const long slot = uv->Lookup[index];
+            if (slot == UV_SKIP_VERTEX)
+                continue;
+            dest[slot * 2] = a[index * 2];
+            dest[slot * 2 + 1] = a[index * 2 + 1];
+        }
+    }
 
 private:
     CHookFacet m_HookFacet;
@@ -444,15 +444,6 @@ public:
     }
 };
 
-// Helpers local to this file.
-namespace
-{
-    Genresult TriMeshAnimQueryInterface(CTriMeshAnim* anim, const char* iid, void** out)
-    {
-        return anim->QueryInterface(iid, out);
-    }
-} // namespace
-
 // Retail: 0x06c25730
 CTriMeshAnim* CTriMeshArch::CreateInstance(InstanceIndex instID)
 {
@@ -541,7 +532,7 @@ public:
         CTriMeshAnim* anim = FindInstance(instID);
         if (anim == nullptr)
             return GR_GENERIC;
-        return (TriMeshAnimQueryInterface(anim, iid, out) >= 0) ? GR_OK : GR_GENERIC;
+        return (anim->QueryInterface(iid, out) >= 0) ? GR_OK : GR_GENERIC;
     }
 
     // Retail: 0x06c21a00
@@ -614,14 +605,7 @@ public:
         CTriMeshAnim* anim = FindInstance(inst);
         if (anim == nullptr)
             return false;
-        unsigned long remapped = 0;
-        if ((flags & DRAW_SKIP_DEPTH_COMPUTATION) == 0)
-            remapped = MATERIAL_SUBMIT_COMPUTE_DEPTH;
-        if ((flags & 0x1000) != 0)
-            remapped |= 0x2;
-        if ((flags & DRAW_NO_VERTEX_COPY) != 0)
-            remapped |= MESH_SUBMIT_NO_VERTEX_COPY;
-        return anim->Draw(camera, remapped, xform, override) != 0;
+        return anim->Draw(camera, SubmitFlagsOfDraw(flags), xform, override) != 0;
     }
 };
 

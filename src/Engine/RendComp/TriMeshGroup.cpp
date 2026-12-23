@@ -146,34 +146,6 @@ namespace
     }
 } // namespace
 
-// Retail: 0x06c276a0
-void TriMeshGroup::Initialize()
-{
-    Type = D3DPT_TRIANGLELIST;
-    MaterialCRC = 0;
-    Material = nullptr;
-    MaterialContext = nullptr;
-    MinIndex = 0;
-    MaxIndex = 0;
-    Indices = nullptr;
-    IndexCount = 0;
-    EdgeIndices = nullptr;
-    EdgeAngles = nullptr;
-    EdgeCount = 0;
-    Bucket = TRI_BUCKET_UNBOUND;
-    Vertices = nullptr;
-    SharedVertices = nullptr;
-    ExtraIndexCounts = nullptr;
-    ExtraStreams = nullptr;
-}
-
-TriMeshGroup* TriMeshGroupNew()
-{
-    TriMeshGroup* group = new TriMeshGroup;
-    group->Initialize();
-    return group;
-}
-
 // Retail: 0x06c29000
 void TriMeshGroup::AllocateExtraStreams()
 {
@@ -277,23 +249,19 @@ void TriMeshGroup::Rebase()
 
 // Shared vertices belong to the archetype.
 // Retail: 0x06c27720
-void TriMeshGroup::ReleaseResources()
+TriMeshGroup::~TriMeshGroup()
 {
-    SetEdges(0, nullptr, nullptr);
+    delete[] EdgeIndices;
+    delete[] EdgeAngles;
     if (Vertices != SharedVertices)
     {
         TriMeshDescFree(Vertices);
         delete Vertices;
     }
-    Vertices = nullptr;
-    SharedVertices = nullptr;
     FreeExtraStreams();
     delete[] Indices;
     if (Material != nullptr)
-    {
         Material->Release();
-        Material = nullptr;
-    }
 }
 
 // Retail: 0x06c27780
@@ -301,19 +269,9 @@ void TriMeshGroup::CopyFrom(const TriMeshGroup* source)
 {
     SetIndices(source->IndexCount, source->Indices);
     SetEdges(source->EdgeCount, source->EdgeIndices, source->EdgeAngles);
-    Type = source->Type;
     MinIndex = source->MinIndex;
     MaxIndex = source->MaxIndex;
-    MaterialCRC = source->MaterialCRC;
-    if (Material != nullptr)
-    {
-        Material->Release();
-        Material = nullptr;
-    }
-    Material = source->Material;
-    if (Material != nullptr)
-        Material->AddRef();
-    MaterialContext = source->MaterialContext;
+    CopyHeader(source);
     SharedVertices = source->SharedVertices;
     Bucket = source->Bucket;
     if (source->Vertices != source->SharedVertices)
@@ -346,7 +304,7 @@ void TriMeshGroup::CopyFrom(const TriMeshGroup* source)
 // Retail: 0x06c276e0
 TriMeshGroup* TriMeshGroupCopy(const TriMeshGroup* source)
 {
-    TriMeshGroup* group = TriMeshGroupNew();
+    TriMeshGroup* group = new TriMeshGroup;
     group->CopyFrom(source);
     return group;
 }
