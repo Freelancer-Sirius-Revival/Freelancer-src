@@ -93,8 +93,8 @@ public:
     virtual void SendServerCreateShip(unsigned int clientID, const CShipCreateInfo& info) override;
     virtual void SendServerCreateLoot(unsigned int clientID, const ServerCreateLootRequest& info) override;
     virtual void SendServerCreateMine(unsigned int clientID, const ServerCreateProjectileInfo& info) override;
-    virtual void SendServerCreateGuided(const unsigned int& clientID, const ServerCreateGuidedInfo& info) override;
-    virtual void SendServerCreateCounter(const unsigned int& clientID, const ServerCreateProjectileInfo& info) override;
+    virtual void SendServerCreateGuided(unsigned int clientID, const ServerCreateGuidedInfo& info) override;
+    virtual void SendServerCreateCounter(unsigned int clientID, const ServerCreateProjectileInfo& info) override;
     virtual void SendServerExplodeAsteroidMine(unsigned int clientID, const MineExplosion& info) override;
     virtual void SendServerSetGuidedTarget(unsigned int clientID, unsigned int guidedID, unsigned int targetID,
                                            unsigned short targetSubObjID) override;
@@ -117,34 +117,34 @@ public:
                                     const unsigned int* textIDs, int textCount, unsigned int permutationIDs,
                                     float duration, bool receiverIsOwnShip) override;
     virtual void SendServerSendNNMessage(unsigned int clientID, unsigned int messageID) override;
-    virtual void SendServerSetMissionMessage(const unsigned int& clientID, const SetMissionMessageInfo& message) override;
-    virtual void SendServerReplaceMissionObjective(const unsigned int& clientID,
+    virtual void SendServerSetMissionMessage(unsigned int clientID, const SetMissionMessageInfo& message) override;
+    virtual void SendServerReplaceMissionObjective(unsigned int clientID,
                                                    const ServerReplaceMissionObjectiveInfo& info) override;
-    virtual void SendServerSetMissionObjectives(const unsigned int& clientID,
+    virtual void SendServerSetMissionObjectives(unsigned int clientID,
                                                 const ServerSetMissionObjectivesInfo& info) override;
-    virtual void SendServerSetMissionObjectiveState(const unsigned int& clientID,
+    virtual void SendServerSetMissionObjectiveState(unsigned int clientID,
                                                     const ServerMissionObjectiveStateInfo& info) override;
     virtual void SendServerMissionSaveA(unsigned int clientID, unsigned long missionID) override;
-    virtual void SendServerMarkObj(const unsigned int& clientID, unsigned int objectID, MarkObjMode markType) override;
-    virtual void SendServerCfgInterfaceNotification(const unsigned int& clientID,
+    virtual void SendServerMarkObj(unsigned int clientID, unsigned int objectID, MarkObjMode markType) override;
+    virtual void SendServerCfgInterfaceNotification(unsigned int clientID,
                                                     const PayloadServerCfgInterfaceNotification& info) override;
-    virtual void SendServerSetCash(const unsigned int& clientID, int cash) override;
-    virtual void SendServerSetNumKills(const unsigned int& clientID, int numKills) override;
-    virtual void SendServerSetMissionSuccesses(const unsigned int& clientID, int numSuccesses) override;
-    virtual void SendServerSetMissionFailures(const unsigned int& clientID, int numFailures) override;
-    virtual void SendServerLoadHint(const unsigned int& clientID, CBaseHint* hint) override;
+    virtual void SendServerSetCash(unsigned int clientID, int cash) override;
+    virtual void SendServerSetNumKills(unsigned int clientID, int numKills) override;
+    virtual void SendServerSetMissionSuccesses(unsigned int clientID, int numSuccesses) override;
+    virtual void SendServerSetMissionFailures(unsigned int clientID, int numFailures) override;
+    virtual void SendServerLoadHint(unsigned int clientID, CBaseHint* hint) override;
     virtual void SendServerSetGroupFeelings(unsigned int clientID, const ServerSetGroupFeelingsInfo& info) override;
-    virtual void SendServerRequestReturned(const unsigned int& clientID, unsigned int shipID, int requestType,
+    virtual void SendServerRequestReturned(unsigned int clientID, unsigned int shipID, int requestType,
                                            int response, int extra) override;
     virtual void SendServerRepairObject(unsigned int clientID, const ServerRepairObjectInfo& info) override;
-    virtual void SendServerRemoteObjectCargoUpdate(const unsigned int& clientID, unsigned int objectID,
+    virtual void SendServerRemoteObjectCargoUpdate(unsigned int clientID, unsigned int objectID,
                                                    const EquipDescVector& cargo, unsigned char flag) override;
-    virtual void SendServerObjectCargoUpdate(const unsigned int& clientID, unsigned int objectID,
+    virtual void SendServerObjectCargoUpdate(unsigned int clientID, unsigned int objectID,
                                              const EquipDesc& item) override;
-    virtual void SendServerBurnFuse(const unsigned int& clientID, const ServerBurnFuseInfo& info) override;
-    virtual void SendServerSetCamera(const unsigned int& clientID, const PayloadServerSetCamera& info) override;
-    virtual void SendServerRevertCamera(const unsigned int& clientID) override;
-    virtual void SendServerSetStoryCue(const unsigned int& clientID, const unsigned int& cueID) override;
+    virtual void SendServerBurnFuse(unsigned int clientID, const ServerBurnFuseInfo& info) override;
+    virtual void SendServerSetCamera(unsigned int clientID, const PayloadServerSetCamera& info) override;
+    virtual void SendServerRevertCamera(unsigned int clientID) override;
+    virtual void SendServerSetStoryCue(unsigned int clientID, const unsigned int& cueID) override;
     virtual void SendCommonSetWeaponGroup(unsigned int clientID, const unsigned char* data, unsigned int size) override;
     virtual void SendCommonSetVisitedState(unsigned int clientID, unsigned char* data, unsigned int size) override;
     virtual void SendCommonRequestBestPath(unsigned int clientID, const unsigned char* data, unsigned int size) override;
@@ -155,7 +155,7 @@ public:
     virtual void SendCommonSetMissionLog(unsigned int clientID, unsigned char* data, unsigned int size) override;
     virtual void SendCommonSetInterfaceState(unsigned int clientID, unsigned char* data, unsigned int size) override;
     virtual void SendCommonRequestRankLevel(unsigned int clientID, unsigned char* data, unsigned int size) override;
-    virtual void SendServerSetDirective(const unsigned int& clientID, const PayloadServerSetDirective& info) override;
+    virtual void SendServerSetDirective(unsigned int clientID, const PayloadServerSetDirective& info) override;
     virtual void SendCommonPlayerTradeInitiateTrade(unsigned int clientID, unsigned int shipID) override;
     virtual void SendCommonPlayerTradeTerminateTrade(unsigned int clientID, int reason) override;
     virtual void SendCommonPlayerTradeAcceptTrade(unsigned int clientID, unsigned int shipID, bool accepted) override;

@@ -398,14 +398,14 @@ void IClientImpl::SendServerAdjustAttitude(unsigned int /*clientID*/, const Payl
 
 // FLPACKET_SERVER_SET_MISSION_MESSAGE.
 // Retail: 0x005a5ba0
-void IClientImpl::SendServerSetMissionMessage(const unsigned int& /*clientID*/, const SetMissionMessageInfo& message)
+void IClientImpl::SendServerSetMissionMessage(unsigned int /*clientID*/, const SetMissionMessageInfo& message)
 {
     StoryStarOnMissionMessage(&message.Text, (int)message.Type);
 }
 
 // FLPACKET_SERVER_REPLACEMISSIONOBJECTIVE, body in BestPath.cpp.
 // Retail: 0x005a5b60
-void IClientImpl::SendServerReplaceMissionObjective(const unsigned int& /*clientID*/,
+void IClientImpl::SendServerReplaceMissionObjective(unsigned int /*clientID*/,
                                                     const ServerReplaceMissionObjectiveInfo& info)
 {
     BestPathReplaceObjective(&info);
@@ -413,7 +413,7 @@ void IClientImpl::SendServerReplaceMissionObjective(const unsigned int& /*client
 
 // FLPACKET_SERVER_SETMISSIONOBJECTIVES, body in BestPath.cpp.
 // Retail: 0x005a5bc0
-void IClientImpl::SendServerSetMissionObjectives(const unsigned int& /*clientID*/,
+void IClientImpl::SendServerSetMissionObjectives(unsigned int /*clientID*/,
                                                  const ServerSetMissionObjectivesInfo& info)
 {
     BestPathSetObjectives(&info);
@@ -421,7 +421,7 @@ void IClientImpl::SendServerSetMissionObjectives(const unsigned int& /*clientID*
 
 // FLPACKET_SERVER_SETMISSIONOBJECTIVESTATE, body in BestPath.cpp.
 // Retail: 0x005a5e80
-void IClientImpl::SendServerSetMissionObjectiveState(const unsigned int& /*clientID*/,
+void IClientImpl::SendServerSetMissionObjectiveState(unsigned int /*clientID*/,
                                                      const ServerMissionObjectiveStateInfo& info)
 {
     BestPathSetObjectiveState(&info);
@@ -430,7 +430,7 @@ void IClientImpl::SendServerSetMissionObjectiveState(const unsigned int& /*clien
 // FLPACKET_SERVER_MARKOBJ. Search ships, solars and loot in order. Set the watch-list flag for
 // the player's connection on the first match.
 // Retail: 0x005a5ed0
-void IClientImpl::SendServerMarkObj(const unsigned int& /*clientID*/, unsigned int objectID, MarkObjMode markType)
+void IClientImpl::SendServerMarkObj(unsigned int /*clientID*/, unsigned int objectID, MarkObjMode markType)
 {
     CClientGameobj* found = ClientObjDB_FindObject(objectID, ClientGameobjKind::SHIP);
     if (found == nullptr)
@@ -452,7 +452,7 @@ void IClientImpl::SendServerMarkObj(const unsigned int& /*clientID*/, unsigned i
 // FLPACKET_SERVER_CFGINTERFACENOTIFICATION. The client ignores the notification values.
 // MakeID initializes its lookup table on first use.
 // Retail: 0x005a5f20
-void IClientImpl::SendServerCfgInterfaceNotification(const unsigned int& /*clientID*/,
+void IClientImpl::SendServerCfgInterfaceNotification(unsigned int /*clientID*/,
                                                      const PayloadServerCfgInterfaceNotification& /*info*/)
 {
     (void)MakeID("target_window");
@@ -461,26 +461,26 @@ void IClientImpl::SendServerCfgInterfaceNotification(const unsigned int& /*clien
 
 // FLPACKET_SERVER_SETCASH.
 // Retail: 0x005a5f70
-void IClientImpl::SendServerSetCash(const unsigned int& /*clientID*/, int cash)
+void IClientImpl::SendServerSetCash(unsigned int /*clientID*/, int cash)
 {
     SetPlayerCredits((unsigned)cash, 0);
 }
 
 // FLPACKET_SERVER_SETNUMKILLS. The client does not keep the count.
 // Retail: 0x005a5f90
-void IClientImpl::SendServerSetNumKills(const unsigned int& /*clientID*/, int /*numKills*/)
+void IClientImpl::SendServerSetNumKills(unsigned int /*clientID*/, int /*numKills*/)
 {
 }
 
 // FLPACKET_SERVER_SETMISSIONSUCCESSES. The client does not keep the count.
 // Retail: 0x005a5fa0
-void IClientImpl::SendServerSetMissionSuccesses(const unsigned int& /*clientID*/, int /*numSuccesses*/)
+void IClientImpl::SendServerSetMissionSuccesses(unsigned int /*clientID*/, int /*numSuccesses*/)
 {
 }
 
 // FLPACKET_SERVER_SETMISSIONFAILURES. The client does not keep the count.
 // Retail: 0x005a5fb0
-void IClientImpl::SendServerSetMissionFailures(const unsigned int& /*clientID*/, int /*numFailures*/)
+void IClientImpl::SendServerSetMissionFailures(unsigned int /*clientID*/, int /*numFailures*/)
 {
 }
 

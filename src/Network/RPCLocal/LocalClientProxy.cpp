@@ -426,13 +426,13 @@ public:
     }
 
     // Retail: 0x06d8a730
-    void SendServerCreateGuided(const unsigned int& clientID, const ServerCreateGuidedInfo& info) override
+    void SendServerCreateGuided(unsigned int clientID, const ServerCreateGuidedInfo& info) override
     {
         SendToClient<CServerCreateGuidedPacket>(clientID, info);
     }
 
     // Retail: 0x06d8a270
-    void SendServerCreateCounter(const unsigned int& clientID,
+    void SendServerCreateCounter(unsigned int clientID,
                                  const ServerCreateProjectileInfo& info) override
     {
         SendToClient<CServerCreateCounterPacket>(clientID, info);
@@ -553,27 +553,27 @@ public:
     }
 
     // Retail: 0x06d8af60
-    void SendServerSetMissionMessage(const unsigned int& clientID, const SetMissionMessageInfo& message) override
+    void SendServerSetMissionMessage(unsigned int clientID, const SetMissionMessageInfo& message) override
     {
         SendToClient<CServerSetMissionMessagePacket>(clientID, message);
     }
 
     // Retail: 0x06d8ad90
-    void SendServerReplaceMissionObjective(const unsigned int& clientID,
+    void SendServerReplaceMissionObjective(unsigned int clientID,
                                            const ServerReplaceMissionObjectiveInfo& info) override
     {
         SendToClient<CServerReplaceMissionObjectivePacket>(clientID, info);
     }
 
     // Retail: 0x06d8b020
-    void SendServerSetMissionObjectives(const unsigned int& clientID,
+    void SendServerSetMissionObjectives(unsigned int clientID,
                                         const ServerSetMissionObjectivesInfo& info) override
     {
         SendToClient<CServerSetMissionObjectivesPacket>(clientID, info);
     }
 
     // Retail: 0x06d8ac40
-    void SendServerSetMissionObjectiveState(const unsigned int& clientID,
+    void SendServerSetMissionObjectiveState(unsigned int clientID,
                                             const ServerMissionObjectiveStateInfo& info) override
     {
         SendToClient<CServerSetMissionObjectiveStatePacket>(clientID, info);
@@ -586,44 +586,44 @@ public:
     }
 
     // Retail: 0x06d8ace0
-    void SendServerMarkObj(const unsigned int& clientID, unsigned int objectID, MarkObjMode markType) override
+    void SendServerMarkObj(unsigned int clientID, unsigned int objectID, MarkObjMode markType) override
     {
         SendToClient<CServerMarkObjPacket>(clientID, objectID, markType);
     }
 
     // Retail: 0x06d8ad30
-    void SendServerCfgInterfaceNotification(const unsigned int& clientID,
+    void SendServerCfgInterfaceNotification(unsigned int clientID,
                                             const PayloadServerCfgInterfaceNotification& info) override
     {
         SendToClient<CServerCfgInterfaceNotificationPacket>(clientID, info);
     }
 
     // Retail: 0x06d8b210
-    void SendServerSetCash(const unsigned int& clientID, int cash) override
+    void SendServerSetCash(unsigned int clientID, int cash) override
     {
         SendToClient<CServerSetCashPacket>(clientID, (unsigned int)cash);
     }
 
     // Retail: 0x06d8b250
-    void SendServerSetNumKills(const unsigned int& clientID, int numKills) override
+    void SendServerSetNumKills(unsigned int clientID, int numKills) override
     {
         SendToClient<CServerSetNumKillsPacket>(clientID, (unsigned int)numKills);
     }
 
     // Retail: 0x06d8b290
-    void SendServerSetMissionSuccesses(const unsigned int& clientID, int numSuccesses) override
+    void SendServerSetMissionSuccesses(unsigned int clientID, int numSuccesses) override
     {
         SendToClient<CServerSetMissionSuccessesPacket>(clientID, (unsigned int)numSuccesses);
     }
 
     // Retail: 0x06d8b2d0
-    void SendServerSetMissionFailures(const unsigned int& clientID, int numFailures) override
+    void SendServerSetMissionFailures(unsigned int clientID, int numFailures) override
     {
         SendToClient<CServerSetMissionFailuresPacket>(clientID, (unsigned int)numFailures);
     }
 
     // Retail: 0x06d8a3c0
-    void SendServerLoadHint(const unsigned int& clientID, CBaseHint* hint) override
+    void SendServerLoadHint(unsigned int clientID, CBaseHint* hint) override
     {
         SendToClient<CServerLoadHintPacket>(clientID, hint);
     }
@@ -635,7 +635,7 @@ public:
     }
 
     // Retail: 0x06d8a9e0
-    void SendServerRequestReturned(const unsigned int& clientID, unsigned int shipID, int requestType,
+    void SendServerRequestReturned(unsigned int clientID, unsigned int shipID, int requestType,
                                    int response, int extra) override
     {
         SendToClient<CServerRequestReturnedPacket>(clientID, shipID, requestType, response, extra);
@@ -649,39 +649,39 @@ public:
 
     // Only the items that are not equipped are sent.
     // Retail: 0x06d8c040
-    void SendServerRemoteObjectCargoUpdate(const unsigned int& clientID, unsigned int objectID,
+    void SendServerRemoteObjectCargoUpdate(unsigned int clientID, unsigned int objectID,
                                            const EquipDescVector& cargo, unsigned char flag) override
     {
         SendToClient<CServerRemoteObjectCargoUpdatePacket>(clientID, objectID, cargo, flag);
     }
 
     // Retail: 0x06d8c0f0
-    void SendServerObjectCargoUpdate(const unsigned int& clientID, unsigned int objectID,
+    void SendServerObjectCargoUpdate(unsigned int clientID, unsigned int objectID,
                                      const EquipDesc& item) override
     {
         SendToClient<CServerObjectCargoUpdatePacket>(clientID, objectID, item);
     }
 
     // Retail: 0x06d8c170
-    void SendServerBurnFuse(const unsigned int& clientID, const ServerBurnFuseInfo& info) override
+    void SendServerBurnFuse(unsigned int clientID, const ServerBurnFuseInfo& info) override
     {
         SendToClient<CServerBurnFusePacket>(clientID, info);
     }
 
     // Retail: 0x06d8ae90
-    void SendServerSetCamera(const unsigned int& clientID, const PayloadServerSetCamera& info) override
+    void SendServerSetCamera(unsigned int clientID, const PayloadServerSetCamera& info) override
     {
         SendToClient<CServerSetCameraPacket>(clientID, info);
     }
 
     // Retail: 0x06d8af20
-    void SendServerRevertCamera(const unsigned int& clientID) override
+    void SendServerRevertCamera(unsigned int clientID) override
     {
         SendToClient<CServerRevertCameraPacket>(clientID);
     }
 
     // Retail: 0x06d8ae50
-    void SendServerSetStoryCue(const unsigned int& clientID, const unsigned int& cueID) override
+    void SendServerSetStoryCue(unsigned int clientID, const unsigned int& cueID) override
     {
         SendToClient<CServerSetStoryCuePacket>(clientID, cueID);
     }
@@ -746,7 +746,7 @@ public:
     }
 
     // Retail: 0x06d8a480
-    void SendServerSetDirective(const unsigned int& clientID, const PayloadServerSetDirective& info) override
+    void SendServerSetDirective(unsigned int clientID, const PayloadServerSetDirective& info) override
     {
         SendToClient<CServerSetDirectivePacket>(clientID, info);
     }

@@ -35,13 +35,6 @@ namespace
         (client->*Method)(LOCAL_CLIENT_ID, (ParamType)packet.Wire.Value);
     }
 
-    template<typename PacketType, typename ParamType,
-             void (IClient::*Method)(const unsigned int&, ParamType)>
-    void DeliverValueByRef(const PacketType& packet, IClient* client, IChatClient*)
-    {
-        (client->*Method)(LOCAL_CLIENT_ID, (ParamType)packet.Wire.Value);
-    }
-
     template<typename PacketType,
              void (IClient::*Method)(unsigned int, unsigned int, unsigned int)>
     void DeliverPair(const PacketType& packet, IClient* client, IChatClient*)
@@ -1726,7 +1719,7 @@ const RPCClientBoundCodec SERVER_PACKET_CODECS[] = {
     { FLPacketOpcode(FLPACKET_SERVER_SETADDITEM), RPCDeliverAs<DeliverSetAddItem> },
     { FLPacketOpcode(FLPACKET_SERVER_SETREMOVEITEM), RPCDeliverAs<DeliverSetRemoveItem> },
     { FLPacketOpcode(FLPACKET_SERVER_SETCASH),
-      RPCDeliverAs<DeliverValueByRef<CServerSetCashPacket, int, &IClient::SendServerSetCash>> },
+      RPCDeliverAs<DeliverValue<CServerSetCashPacket, int, &IClient::SendServerSetCash>> },
     { FLPacketOpcode(FLPACKET_SERVER_EXPLODEASTEROIDMINE),
       RPCDeliverAs<DeliverExplodeAsteroidMine> },
     { FLPacketOpcode(FLPACKET_SERVER_REQUESTSPACESCRIPT), RPCDeliverAs<DeliverRequestSpaceScript> },
@@ -1744,11 +1737,11 @@ const RPCClientBoundCodec SERVER_PACKET_CODECS[] = {
     { FLPacketOpcode(FLPACKET_SERVER_REMOTEOBJECTCARGOUPDATE),
       RPCDeliverAs<DeliverRemoteObjectCargoUpdate> },
     { FLPacketOpcode(FLPACKET_SERVER_SETNUMKILLS),
-      RPCDeliverAs<DeliverValueByRef<CServerSetNumKillsPacket, int, &IClient::SendServerSetNumKills>> },
+      RPCDeliverAs<DeliverValue<CServerSetNumKillsPacket, int, &IClient::SendServerSetNumKills>> },
     { FLPacketOpcode(FLPACKET_SERVER_SETMISSIONSUCCESSES),
-      RPCDeliverAs<DeliverValueByRef<CServerSetMissionSuccessesPacket, int, &IClient::SendServerSetMissionSuccesses>> },
+      RPCDeliverAs<DeliverValue<CServerSetMissionSuccessesPacket, int, &IClient::SendServerSetMissionSuccesses>> },
     { FLPacketOpcode(FLPACKET_SERVER_SETMISSIONFAILURES),
-      RPCDeliverAs<DeliverValueByRef<CServerSetMissionFailuresPacket, int, &IClient::SendServerSetMissionFailures>> },
+      RPCDeliverAs<DeliverValue<CServerSetMissionFailuresPacket, int, &IClient::SendServerSetMissionFailures>> },
     { FLPacketOpcode(FLPACKET_SERVER_BURNFUSE), RPCDeliverAs<DeliverBurnFuse> },
     { FLPacketOpcode(FLPACKET_SERVER_CREATESOLAR), RPCDeliverAs<DeliverCreateSolar> },
     { FLPacketOpcode(FLPACKET_SERVER_SET_STORY_CUE), RPCDeliverAs<DeliverSetStoryCue> },
