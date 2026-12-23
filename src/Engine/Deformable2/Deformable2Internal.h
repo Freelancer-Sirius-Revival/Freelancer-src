@@ -440,14 +440,23 @@ enum IkStateFlag
 
 struct IkDlsFrame;
 
+// A joint of the chain of an aim.
+struct IkJoint
+{
+    InstanceIndex Instance = INVALID_INSTANCE_INDEX;
+    unsigned long ChannelKey = 0;
+    Matrix StartRotation = {};    // when the aim began
+    Quaternion Rotation = {};     // the result of the last round
+    bool Locked = false;
+};
+
 // An aim. The mixer calls it for each joint. After Stop it must live until the mixer has released
 // its first channel.
 class CIkEvent : public IChannelOwner
 {
 public:
-    // jointIDs starts at the root. The targets of the aim are borrowed.
-    CIkEvent(IkListNode* owner, const DeformAimDesc& aim, const std::vector<int>& jointIDs,
-             bool sphereAxis);
+    // The targets of the aim are borrowed.
+    CIkEvent(const DeformAimDesc& aim, bool sphereAxis);
     ~CIkEvent();
     CIkEvent(const CIkEvent&) = delete;
     CIkEvent& operator=(const CIkEvent&) = delete;
@@ -455,7 +464,8 @@ public:
     bool Apply(float* sampled, unsigned long channelKey, const ChannelBinding* binding,
                float time) override;
 
-    bool SetJointCount(unsigned int jointCount);
+    // jointIDs starts at the root. False, without joints, when there are too many.
+    bool SetJoints(const DeformAimDesc& aim, const std::vector<int>& jointIDs);
 
     void CreateChannels(float blendDuration, int rootInstance);
 
@@ -464,23 +474,17 @@ public:
     bool HasLeftMixer() const;
 
 private:
-    IkListNode* m_Owner;
-    int* m_JointIDs;
-    Matrix* m_BindMats;        // the rotation at the start, for each joint
+    std::vector<IkJoint> m_Joints; // from the root on
     int m_StartJoint;
     int m_EndJoint;
-    unsigned long* m_ChannelKeys; // one for each joint
-    Quaternion* m_Quats;
     Vector* m_TargetPosition;         // borrowed
     Matrix* m_TargetOrientation;         // borrowed
     // IkAimFlag.
     unsigned long m_AimFlags;
-    unsigned char* m_LockBytes;
     int m_LockCount;
     unsigned char m_StateFlags;
     float m_Damping;
     int m_ApplyTick;           // calls of Apply in this round; the first one solves the chain
-    int m_JointCount;
 
     void SolveChain();
     void FillJacobian(IkDlsFrame* frame);

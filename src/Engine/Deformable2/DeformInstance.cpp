@@ -983,9 +983,9 @@ IkListNode* CDeformInstance::AllocAimEvent(const DeformAimDesc* aim, float blend
     LinkListNode(node);
     node->Kind = IK_NODE_AIM;
 
-    CIkEvent* event = new CIkEvent(node, *aim, jointIDs, sphereAxis);
+    CIkEvent* event = new CIkEvent(*aim, sphereAxis);
     node->Event = event;
-    if (!event->SetJointCount((unsigned int)jointIDs.size()))
+    if (!event->SetJoints(*aim, jointIDs))
     {
         StopAimNode(node);
         return INVALID_AIM_NODE;
