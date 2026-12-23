@@ -78,7 +78,6 @@ public:
     void ActivateManeuver(HUDManeuver* maneuver);
     void UpdateButtons();
     void UpdateTabAndCruise(int behaviorID);
-    // -1 counts the available maneuvers.
     void SetFrameButtonCount(int count);
     // The target is a trade lane ring without shield.
     bool IsTargetTradeLaneDisrupted();
@@ -96,7 +95,6 @@ private:
     int m_FrameButtonCount;
     CWinControl* m_Frame;
     CWinControl* m_Tab;
-    bool m_TabMeshReset;                  // false when the tab needs its mesh again
     CWinControl* m_CruiseButton;
     Vector m_FrameHalfExtents;
     Vector m_TabHalfExtents;

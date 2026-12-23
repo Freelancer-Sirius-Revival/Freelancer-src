@@ -326,7 +326,6 @@ CHUD_Maneuvers::CHUD_Maneuvers(INIReader& reader)
     m_FrameButtonCount = 0;                      // no frame mesh is chosen yet
     m_ThrottleRate = 0.0f;
     m_TrailDistance = DEFAULT_TRAIL_DISTANCE;
-    m_TabMeshReset = true;
 }
 
 // Retail: 0x004d7a70
@@ -793,13 +792,6 @@ void CHUD_Maneuvers::UpdateTabAndCruise(int behaviorID)
         anchor = m_Buttons[2];
     Vector offset = anchor->Offset;
 
-    if (!m_TabMeshReset)
-    {
-        m_TabMeshReset = true;
-        m_Tab->SetMesh(TAB_MESH, nullptr);
-        WinControlHalfExtentsFromMesh(&m_TabHalfExtents, &m_Tab->GetMeshHolder());
-    }
-
     offset.x = offset.x + offset.x;
     offset.y = 0.294f;
     offset.z = -1.0f;
@@ -1026,26 +1018,9 @@ void CHUD_Maneuvers::ActivateManeuver(HUDManeuver* maneuver)
         QueueManeuverVoice(MANEUVER_VOICE_TRADE_LANE_DISRUPTED);
 }
 
-// count is the number of buttons, -1 counts the available maneuvers.
 // Retail: 0x004d95b0
 void CHUD_Maneuvers::SetFrameButtonCount(int count)
 {
-    if (count == -1)
-    {
-        count = 0;
-        CShip* const ship = PlayerShip(GetPlayerObjRW());
-        if (ship == nullptr)
-            return;
-        IBehaviorManager* const behavior = ship->GetBehaviorInterface();
-        int const maneuverCount = (int)m_Maneuvers.size();
-        for (int i = 0; i < maneuverCount; ++i)
-        {
-            int const id = m_Maneuvers[i].BehaviorID;
-            if (id != BEHAVIOR_NONE && behavior->ExternalPlayerEvaluate(id) != EVAL_UNAVAILABLE)
-                ++count;
-        }
-    }
-
     if (m_FrameButtonCount == count)
         return;
     m_FrameButtonCount = count;

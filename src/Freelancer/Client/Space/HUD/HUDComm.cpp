@@ -336,25 +336,6 @@ CommInbox::CommInbox() : Count(0)
 {
 }
 
-// Retail: 0x004ce810
-void CommMessage::CopyFrom(CommMessage const* from)
-{
-    Sender = from->Sender;
-    Receiver = from->Receiver;
-    SenderCostume.CopyFrom(&from->SenderCostume);
-    VoiceID = from->VoiceID;
-    CaptionIDs = from->CaptionIDs;
-    for (int index = 0; index < CommMessage::TEXT_CAPACITY; ++index)
-    {
-        TextIDs[index] = from->TextIDs[index];
-    }
-    TextCount = from->TextCount;
-    PermutationIDs = from->PermutationIDs;
-    Attenuation = from->Attenuation;
-    Linger = from->Linger;
-    Result = from->Result;
-}
-
 // Retail: 0x004cde50
 bool CommInbox::Peek(CommMessage* out) const
 {
@@ -362,7 +343,7 @@ bool CommInbox::Peek(CommMessage* out) const
     {
         return false;
     }
-    out->CopyFrom(&Records[0]);
+    *out = Records[0];
     return true;
 }
 
@@ -373,10 +354,10 @@ bool CommInbox::Pop(CommMessage* out)
     {
         return false;
     }
-    out->CopyFrom(&Records[0]);
+    *out = Records[0];
     for (unsigned index = 1; index < Count; ++index)
     {
-        Records[index - 1].CopyFrom(&Records[index]);
+        Records[index - 1] = Records[index];
     }
     --Count;
     return true;
@@ -417,22 +398,8 @@ void ClientSendComm(unsigned, unsigned sender, unsigned receiver, unsigned voice
               "inbox overflow - too many comm messages");
         return;
     }
-    CommMessage* const slot = &inbox->Records[inbox->Count];
+    inbox->Records[inbox->Count] = record;
     ++inbox->Count;
-    slot->Sender = record.Sender;
-    slot->Receiver = record.Receiver;
-    slot->SenderCostume.CopyFrom(&record.SenderCostume);
-    slot->VoiceID = record.VoiceID;
-    slot->CaptionIDs = record.CaptionIDs;
-    for (int index = 0; index < CommMessage::TEXT_CAPACITY; ++index)
-    {
-        slot->TextIDs[index] = record.TextIDs[index];
-    }
-    slot->TextCount = record.TextCount;
-    slot->PermutationIDs = record.PermutationIDs;
-    slot->Attenuation = record.Attenuation;
-    slot->Linger = record.Linger;
-    slot->Result = record.Result;
 }
 
 // Retail: 0x004ca670
@@ -490,11 +457,6 @@ void CommVoice::StopLines()
 {
     for (CommLine& line : m_Lines)
     {
-        if (line.Msg != nullptr && line.Acquired)
-        {
-            line.Msg->Release();
-            line.Acquired = false;
-        }
         if (line.Source != nullptr)
         {
             line.Source->Stop();
@@ -570,7 +532,6 @@ void CommVoice::Play(CommMessage const* msg, bool staticSound, bool duck, bool p
         }
         CommLine line;
         line.Msg = voiceMsg;
-        line.Acquired = false;
         line.Source = nullptr;
         m_Lines.push_back(line);
         lastMsgID = msgID;
@@ -841,9 +802,8 @@ void CommChannel::PlayNoPortrait(CommMessage const* msg, bool positionalArg)
 
 // Opens the window with the head of the speaker and the caption.
 // Retail: 0x004cb250
-void CommChannel::Appearance(CObject* speakerObject, CObject*,
-                              Costume speakerCostume, unsigned nameIDs,
-                              CVoiceProfile* profile, CWin3D* parent)
+void CommChannel::Appearance(CObject* speakerObject, Costume speakerCostume, unsigned nameIDs,
+                             CVoiceProfile* profile, CWin3D* parent)
 {
     Reset();
     CWatchable const* const watch = WatchableOf(speakerObject);
@@ -1468,20 +1428,7 @@ void CHUD_Receiver::Update()
     {
         return;
     }
-    CWin3D* child = m_ChildHead;
-    while (child != nullptr)
-    {
-        CWin3D* const next = child->GetNextSibling();
-        if (child->HasFlag(WIN3D_ACTIVE))
-        {
-            child->Update();
-        }
-        else
-        {
-            child->UpdateInactive();
-        }
-        child = next;
-    }
+    CWin3D::Update();
 
     float const dt = (float)GetClientFrameTimeCapped();
     UpdateSlot(&m_PlayerSlot, dt);
@@ -1687,9 +1634,7 @@ void CHUD_Receiver::Dispatch(CommSlot* slot, CommMessage* msg)
         channel->Reset();
         PlayOrRewindUISoundSlot(UI_SOUND_HUD_COMM_WINDOW);
         CObject* const senderObject = CommObjectOf(msg->Sender);
-        CObject* const receiverObject = CommObjectOf(msg->Receiver);
-        channel->Appearance(senderObject, receiverObject, msg->SenderCostume, msg->CaptionIDs,
-                            profile, this);
+        channel->Appearance(senderObject, msg->SenderCostume, msg->CaptionIDs, profile, this);
         channel->Play(msg, false, true, false, &channel->m_CompleteSender, &channel->m_CompleteReceiver,
                       &channel->m_CompleteMsgID);
         channel->m_Linger = msg->Linger;
