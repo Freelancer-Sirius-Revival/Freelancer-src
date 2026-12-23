@@ -1,3 +1,4 @@
+#include "Global.hpp"
 #include "CharacterText.hpp"
 #include "DecompApi.hpp"
 
@@ -97,6 +98,25 @@ namespace CharacterText
 			return cpp::fail(Error::CouldNotEncodeCharFile);
 		}
 		return {};
+	}
+
+	std::string ReadFile(const std::filesystem::path& path)
+	{
+		std::ifstream file(path, std::ios::binary);
+		std::string text {std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>()};
+
+		constexpr std::string_view encodedMark = "FLS1";
+		if (text.starts_with(encodedMark))
+		{
+			constexpr std::string_view key = "Gene";
+			text.erase(0, encodedMark.size());
+			for (size_t i = 0; i < text.size(); ++i)
+			{
+				text[i] ^= static_cast<char>((key[i % key.size()] + i) | 0x80);
+			}
+		}
+		std::erase(text, '\r');
+		return text;
 	}
 
 	std::vector<std::pair<std::string, std::string>> GetSection(const std::string& text, std::string_view section)

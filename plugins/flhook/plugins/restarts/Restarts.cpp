@@ -21,12 +21,15 @@
  *     "maxCash": 1000000,
  *     "maxRank": 5
  * }
+ * @endcode
  *
  * @paragraph ipc IPC Interfaces Exposed
  * This plugin does not expose any functionality.
  */
 
 #include "Restarts.h"
+
+#include <CharacterText.hpp>
 
 namespace Plugins::Restart
 {
@@ -63,6 +66,30 @@ namespace Plugins::Restart
 		}
 	}
 
+	// Decomp port: the limits of the settings, tested at the command and again when the template is applied:
+	// between the two the player can still trade. Returns the text of a refusal, or nothing.
+	std::optional<std::wstring> CheckLimits(const Restart& restart)
+	{
+		if (global->config->maxRank != 0)
+		{
+			const auto rank = Hk::Player::GetRank(restart.characterName);
+			if (rank.has_error() || rank.value() > global->config->maxRank)
+				return L"ERR You must create a new char to restart. Your rank is too high";
+		}
+
+		const auto cash = Hk::Player::GetCash(restart.characterName);
+		if (cash.has_error())
+			return L"ERR " + Hk::Err::ErrGetText(cash.error());
+
+		if (global->config->maxCash != 0 && cash.value() > global->config->maxCash)
+			return L"ERR You must create a new char to restart. Your cash is too high";
+
+		if (cash.value() < restart.cost)
+			return L"You need $" + std::to_wstring(restart.cost - cash.value()) + L" more credits to use this template";
+
+		return std::nullopt;
+	}
+
 	void UserCmd_Restart(ClientId& client, const std::wstring& param)
 	{
 		std::wstring restartTemplate = GetParam(param, ' ', 0);
@@ -70,11 +97,19 @@ namespace Plugins::Restart
 		{
 			PrintUserCmdText(client, L"ERR Invalid parameters");
 			PrintUserCmdText(client, L"/restart <template>");
+			return;
 		}
 
 		// Get the character name for this connection.
 		Restart restart;
 		restart.characterName = reinterpret_cast<const wchar_t*>(Players.GetActiveCharacterName(client));
+
+		// Bug fix: a second command before the player had left the game charged the cost twice.
+		if (std::ranges::any_of(global->pendingRestarts, [&](const Restart& pending) { return pending.characterName == restart.characterName; }))
+		{
+			PrintUserCmdText(client, L"ERR A restart is already waiting for this character");
+			return;
+		}
 
 		// Searching restart
 		std::filesystem::path directory = "config\\restarts";
@@ -87,13 +122,13 @@ namespace Plugins::Restart
 
 		for (const auto& entity : std::filesystem::directory_iterator(directory))
 		{
-			if (entity.is_directory() || entity.path().extension().string() != ".fl")
+			if (entity.is_directory() || entity.path().extension() != L".fl")
 			{
 				continue;
 			}
-			if (entity.path().filename().string() == wstos(restartTemplate + L".fl"))
+			if (entity.path().filename() == restartTemplate + L".fl")
 			{
-				restart.restartFile = entity.path().string();
+				restart.restartFile = entity.path();
 			}
 		}
 		if (restart.restartFile.empty())
@@ -104,9 +139,14 @@ namespace Plugins::Restart
 
 		// Saving the characters forces an anti-cheat checks and fixes
 		// up a multitude of other problems.
-		Hk::Player::SaveChar(client);
+		const auto saved = Hk::Player::SaveChar(restart.characterName);
 		if (!Hk::Client::IsValidClientID(client))
 			return;
+		if (saved.has_error())
+		{
+			PrintUserCmdText(client, L"ERR " + Hk::Err::ErrGetText(saved.error()));
+			return;
+		}
 
 		if (auto base = Hk::Player::GetCurrentBase(client); base.has_error())
 		{
@@ -114,95 +154,79 @@ namespace Plugins::Restart
 			return;
 		}
 
-		if (global->config->maxRank != 0)
-		{
-			const auto rank = Hk::Player::GetRank(restart.characterName);
-			if (rank.has_error() || rank.value() > global->config->maxRank)
-			{
-				PrintUserCmdText(client,
-				    L"ERR You must create a new char to "
-				    L"restart. Your rank is too high");
-				return;
-			}
-		}
-
-		const auto cash = Hk::Player::GetCash(restart.characterName);
-		if (cash.has_error())
-		{
-			PrintUserCmdText(client, L"ERR " + Hk::Err::ErrGetText(cash.error()));
-			return;
-		}
-
-		if (global->config->maxCash != 0 && cash > global->config->maxCash)
-		{
-			PrintUserCmdText(client,
-			    L"ERR You must create a new char to "
-			    L"restart. Your cash is too high");
-			return;
-		}
-
 		if (global->config->enableRestartCost)
 		{
-			if (cash < global->config->availableRestarts[restartTemplate])
-			{
-				PrintUserCmdText(client,
-				    L"You need $" + std::to_wstring(global->config->availableRestarts[restartTemplate] - cash.value()) + L" more credits to use this template");
-				return;
-			}
-			restart.cash = cash.value() - global->config->availableRestarts[restartTemplate];
+			const auto available = global->config->availableRestarts.find(restartTemplate);
+			if (available != global->config->availableRestarts.end())
+				restart.cost = available->second;
 		}
-		else
-			restart.cash = cash.value();
 
-		if (const CAccount* acc = Players.FindAccountFromClientID(client))
+		if (const auto refusal = CheckLimits(restart))
 		{
-			restart.directory = Hk::Client::GetAccountDirName(acc);
-			restart.characterFile = Hk::Client::GetCharFileName(restart.characterName).value();
-			global->pendingRestarts.push_back(restart);
-			Hk::Player::KickReason(restart.characterName, L"Updating character, please wait 10 seconds before reconnecting");
+			PrintUserCmdText(client, *refusal);
+			return;
 		}
-		return;
+
+		if (const auto kicked = Hk::Player::KickReason(restart.characterName, L"Updating character, please wait 10 seconds before reconnecting");
+		    kicked.has_error())
+		{
+			PrintUserCmdText(client, L"ERR " + Hk::Err::ErrGetText(kicked.error()));
+			return;
+		}
+		global->pendingRestarts.push_back(restart);
 	}
 
 	/* Hooks */
+
+	// Decomp port: applies the template to the character, who is not in the game, with one write of the file. The
+	// cost comes off the money in the file. After a failure the file is unchanged and nothing was charged.
+	void ApplyRestart(const Restart& restart)
+	{
+		if (const auto refusal = CheckLimits(restart))
+			throw std::runtime_error(wstos(*refusal));
+
+		const auto cash = Hk::Player::GetCash(restart.characterName);
+		if (cash.has_error())
+			throw std::runtime_error(wstos(Hk::Err::ErrGetText(cash.error())));
+
+		const auto oldText = CharacterText::Read(restart.characterName);
+		if (oldText.has_error())
+			throw std::runtime_error(wstos(Hk::Err::ErrGetText(oldText.error())));
+
+		std::string newText = CharacterText::ReadFile(restart.restartFile);
+		if (CharacterText::GetSection(newText, "Player").empty())
+			throw std::runtime_error("the template has no section [Player]");
+
+		for (const auto* key : {"name", "description", "tstamp"})
+			CharacterText::SetValue(newText, "Player", key, CharacterText::GetValue(oldText.value(), "Player", key));
+		CharacterText::SetValue(newText, "Player", "money", std::to_string(cash.value() - restart.cost));
+
+		if (const auto written = CharacterText::Write(restart.characterName, newText); written.has_error())
+			throw std::runtime_error(wstos(Hk::Err::ErrGetText(written.error())));
+	}
+
 	void ProcessPendingRestarts()
 	{
-		while (global->pendingRestarts.size())
+		// Bug fix: a player who was still in the game held up the restarts of the others.
+		for (auto pending = global->pendingRestarts.begin(); pending != global->pendingRestarts.end();)
 		{
-			Restart restart = global->pendingRestarts.back();
-			if (!Hk::Client::GetClientIdFromCharName(restart.characterName).has_error())
-				return;
+			if (Hk::Client::GetClientIdFromCharName(pending->characterName).has_value())
+			{
+				++pending;
+				continue;
+			}
 
-			global->pendingRestarts.pop_back();
+			const Restart restart = *pending;
+			pending = global->pendingRestarts.erase(pending);
 
 			try
 			{
-				// Overwrite the existing character file
-				std::string scCharFile = CoreGlobals::c()->accPath + wstos(restart.directory) + "\\" + wstos(restart.characterFile) + ".fl";
-				std::string scTimeStampDesc = IniGetS(scCharFile, "Player", "description", "");
-				std::string scTimeStamp = IniGetS(scCharFile, "Player", "tstamp", "0");
-				if (!::CopyFileA(restart.restartFile.c_str(), scCharFile.c_str(), FALSE))
-					throw std::runtime_error("copy template");
-
-				FlcDecodeFile(scCharFile.c_str(), scCharFile.c_str());
-				IniWriteW(scCharFile, "Player", "name", restart.characterName);
-				IniWrite(scCharFile, "Player", "description", scTimeStampDesc);
-				IniWrite(scCharFile, "Player", "tstamp", scTimeStamp);
-				IniWrite(scCharFile, "Player", "money", std::to_string(restart.cash));
-
-				if (!FLHookConfig::i()->general.disableCharfileEncryption)
-					FlcEncodeFile(scCharFile.c_str(), scCharFile.c_str());
-
-				AddLog(
-				    LogType::Normal, LogLevel::Info, std::format("User restart {} for {}", restart.restartFile.c_str(), wstos(restart.characterName).c_str()));
+				ApplyRestart(restart);
+				AddLog(LogType::Normal, LogLevel::Info, std::format("User restart {} for {}", restart.restartFile.string(), wstos(restart.characterName)));
 			}
-			catch (char* err)
+			catch (const std::exception& err)
 			{
-				AddLog(LogType::Normal, LogLevel::Err, std::format("User restart failed ({}) for {}", err, wstos(restart.characterName).c_str()));
-			}
-			catch (...)
-			{
-				AddLog(LogType::Normal, LogLevel::Err, std::format("User restart failed for {}", wstos(restart.characterName)));
+				AddLog(LogType::Normal, LogLevel::Err, std::format("User restart failed ({}) for {}", err.what(), wstos(restart.characterName)));
 			}
 		}
 	}
