@@ -1487,11 +1487,17 @@ bool PlayerDB::CreateNewCharacter(const CreateCharacterInfo& info, unsigned int 
         return false;
     }
 
-    account->Characters.push_back(std::move(CaseInsensitiveWString(info.Name)));
-
-    m_CharacterIDMap[charKey] = account;
-
+    AddCharacter(account, info.Name);
     return true;
+}
+
+// Decomp-only.
+void PlayerDB::AddCharacter(CAccount* account, const wchar_t* name)
+{
+    account->Characters.push_back(CaseInsensitiveWString(name));
+
+    std::string const fileName = ComputeHashedCharacterID(std::wstring(name)) + ".fl";
+    m_CharacterIDMap[CaseInsensitiveString(fileName.c_str())] = account;
 }
 
 // The player leaves the system and the base, and his trade ends.

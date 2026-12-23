@@ -282,7 +282,9 @@ def build_test_plugin(name: str, force: bool = False) -> Path:
     """fl_probe_<name>.dll from test_plugins/<name>.cpp: a DLL of the probe's tests (a plugin of
     the plugin interface, or a DLL a plugin loader must refuse). Every test_plugins/<lib>.def
     becomes the import library <lib>.lib the source may link with (#pragma comment(lib)). When
-    test_plugins/<name>/<name>.vcxproj exists, MSBuild builds that project instead."""
+    test_plugins/<name>/<name>.vcxproj exists, MSBuild builds that project instead.
+    A source that includes FLHook.hpp is a plugin of FLHook: it is built with FLHook's settings
+    against the Release build of plugins/flhook."""
     if not re.fullmatch(r"[A-Za-z0-9_]+", name):
         raise ValueError(f"test_plugin name must be letters, digits and _: {name!r}")
     if (TEST_PLUGIN_DIR / name / f"{name}.vcxproj").is_file():
@@ -295,16 +297,36 @@ def build_test_plugin(name: str, force: bool = False) -> Path:
     dll_path = out_dir / f"fl_probe_{name}.dll"
     defs = sorted(TEST_PLUGIN_DIR.glob("*.def"))
     sources = [cpp_path, *defs, *REPO_ROOT.glob("src/include/Decomp/*.h")]
+    flhook = "#include <FLHook.hpp>" in cpp_path.read_text(encoding="utf-8")
+    flhook_dir = REPO_ROOT / "plugins" / "flhook"
+    if flhook:
+        import_lib = flhook_dir / "obj" / "lib" / "Release" / "flhook_server.lib"
+        if not import_lib.is_file():
+            raise FileNotFoundError(f"{import_lib} not found: build plugins/flhook/FLHook.sln (Release) first")
+        sources += [REPO_ROOT / "bin" / "flhook_server.dll", REPO_ROOT / "bin" / "Server.lib"]
     if not force and dll_path.is_file() and dll_path.stat().st_mtime >= max(p.stat().st_mtime for p in sources):
         return dll_path
     lines = ["@echo off", f'call "{find_vcvars32()}" >nul || exit /b 1']
     for def_path in defs:
         lines.append(f'lib /nologo /machine:x86 /def:"{def_path}" /out:"{out_dir / (def_path.stem + ".lib")}" '
                      "|| exit /b 1")
+    if flhook:
+        # The settings of plugins/flhook/Directory.Build.props and src/Directory.Build.targets.
+        vcpkg = flhook_dir / "vcpkg_installed" / "x86-windows-decomp"
+        includes = (flhook_dir / "port", flhook_dir / "include", vcpkg / "include",
+                    vcpkg / "include" / "magic_enum", REPO_ROOT / "src" / "include")
+        options = ("/std:c++20 /permissive- /EHa /W3 /utf-8 /bigobj /Zc:__cplusplus /DNOMINMAX /DSERVER "
+                   "/D_ITERATOR_DEBUG_LEVEL=1 /wd5222 /wd4251 /wd4275 " +
+                   " ".join(f'/I"{path}"' for path in includes))
+        libraries = (REPO_ROOT / "bin", vcpkg / "lib", flhook_dir / "obj" / "lib" / "Release")
+        lib_paths = " ".join(f'/LIBPATH:"{path}"' for path in libraries)
+    else:
+        options = f'/std:c++17 /EHsc /W4 /I"{REPO_ROOT / "src/include"}"'
+        lib_paths = ""
     lines.append(
-        "cl /nologo /LD /std:c++17 /arch:IA32 /MD /O2 /W4 /EHsc /DWIN32 /D_CRT_SECURE_NO_WARNINGS "
-        f'/I"{REPO_ROOT / "src/include"}" /Fo"{out_dir / (name + ".obj")}" "{cpp_path}" '
-        f'/Fe"{dll_path}" /link /LIBPATH:"{out_dir}"')
+        f"cl /nologo /LD {options} /arch:IA32 /MD /O2 /DWIN32 /D_CRT_SECURE_NO_WARNINGS "
+        f'/Fo"{out_dir / (name + ".obj")}" "{cpp_path}" '
+        f'/Fe"{dll_path}" /link /LIBPATH:"{out_dir}" {lib_paths}')
     build_cmd = out_dir / f"_build_{name}.cmd"
     build_cmd.write_text("\r\n".join(lines) + "\r\n", encoding="ascii")
     res = subprocess.run(["cmd.exe", "/d", "/c", str(build_cmd)], cwd=str(out_dir),
@@ -2617,6 +2639,8 @@ def prepare_mp_user_dirs() -> None:
 # account name it logs in with; with this fixture accounts.cfg that name is MP_FIXTURE_ACCOUNT.
 MP_FIXTURE_DIR = Path(__file__).resolve().parent / "scenarios" / "mpchar"
 MP_FIXTURE_ACCOUNT = "9c22227a-79bcaa4a-afe1c775-1cf27827"
+# The account of mp_offline_character, on which nobody logs in.
+MP_OFFLINE_ACCOUNT = "0f0f0f0f-0f0f0f0f-0f0f0f0f-0f0f0f0f"
 # The account folder's "name" file: the name's UTF-16 units XOR this key (AccountNameFileXorKey).
 MP_ACCOUNT_NAME_KEY = 0x2E6E
 
@@ -2695,21 +2719,21 @@ def parse_flag(probe_meta: dict[str, str], key: str) -> bool:
     return value == "true"
 
 
-def stage_mp_account(user_dir: Path | None = None) -> Path:
-    """Writes the server's account of the client into the server's user folder before the
-    server starts: the fixture accounts.cfg and the account folder of MP_FIXTURE_ACCOUNT with
-    its "name" file. Returns the account folder."""
-    account_dir = stage_account_folder(MP_FIXTURE_ACCOUNT, user_dir)
+def stage_mp_account(user_dir: Path | None = None, account: str = MP_FIXTURE_ACCOUNT) -> Path:
+    """Writes an account (by default the one of the client) into the server's user folder before
+    the server starts: the fixture accounts.cfg and the account folder with its "name" file.
+    Returns the account folder."""
+    account_dir = stage_account_folder(account, user_dir)
     shutil.copy2(MP_FIXTURE_DIR / "accounts.cfg", account_dir.parent / "accounts.cfg")
     return account_dir
 
 
-def stage_mp_character(src: Path, user_dir: Path | None = None) -> Path:
+def stage_mp_character(src: Path, user_dir: Path | None = None, account: str = MP_FIXTURE_ACCOUNT) -> Path:
     """The account of stage_mp_account and the prepared character's file (plain text, which the
     server reads as it reads its own FLS1 files) under its Server_AccountDirName file name."""
     text = src.read_text(encoding="latin1")
     char_name = mp_character_name(text)
-    account_dir = stage_mp_account(user_dir)
+    account_dir = stage_mp_account(user_dir, account)
     target = account_dir / f"{server_account_dir_name(char_name)}.fl"
     shutil.copy2(src, target)
     return target
@@ -2870,6 +2894,18 @@ def _run_scenario(
         if not mp_character.is_file():
             raise FileNotFoundError(f"mp_character not found: {mp_character}")
         mp_character_name(mp_character.read_text(encoding="latin1"))
+    # mp_offline_character = <file>: a second character in an account of its own.
+    mp_offline_character: Path | None = None
+    mp_offline_rel = probe_meta.get("mp_offline_character", "").strip()
+    if mp_offline_rel:
+        if mp_character is None:
+            raise ValueError("mp_offline_character needs mp_character")
+        mp_offline_character = (scenario_path.parent / mp_offline_rel).resolve()
+        if not mp_offline_character.is_file():
+            raise FileNotFoundError(f"mp_offline_character not found: {mp_offline_character}")
+        if mp_character_name(mp_offline_character.read_text(encoding="latin1")).lower() == \
+                mp_character_name(mp_character.read_text(encoding="latin1")).lower():
+            raise ValueError("mp_offline_character needs another name than mp_character")
     # mp_admin = true: the client's account has admin rights on the runner's server.
     mp_admin = parse_mp_admin(probe_meta, multiplayer)
     stage_files = resolve_stage_files(scenario_path, parsed["stage_files"])
@@ -3140,6 +3176,8 @@ def _run_scenario(
                                   window_size)
             if mp_character is not None:
                 stage_mp_character(mp_character)
+            if mp_offline_character is not None:
+                stage_mp_character(mp_offline_character, account=MP_OFFLINE_ACCOUNT)
             if mp_admin:
                 stage_mp_admin()
             if second is not None:

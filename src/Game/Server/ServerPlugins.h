@@ -32,6 +32,9 @@ void ServerPluginsConnect(unsigned int clientID, DecompHookStep step);
 // The hooks of a call of a client. true when a BEFORE hook refused it.
 bool ServerPluginsClientCall(DecompServerHook hookID, DecompHookStep step, DecompServerCallArgs& args);
 
+// Runs the hooks of an id that cannot refuse.
+void ServerPluginsRunHooks(DecompServerHook hookID, DecompHookStep step, void* args);
+
 // The server with the hooks of the client calls in front of it (ServerPluginCalls.cpp).
 IServer* ServerPluginsClientInterface();
 

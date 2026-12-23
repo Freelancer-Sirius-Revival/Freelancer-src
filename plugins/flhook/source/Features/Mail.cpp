@@ -262,7 +262,8 @@ cpp::result<int64, std::string> MailManager::GetUnreadMail(const std::variant<ui
 		return cpp::fail(GetErrorCode(ErrorTypes::InvalidCharacter));
 	}
 
-	SQLite::Statement count(db, "SELECT COUNT(*) FROM items WHERE characterName = ?;");
+	// Bug fix: the count included the mail that has been read.
+	SQLite::Statement count(db, "SELECT COUNT(*) FROM items WHERE unread = TRUE AND characterName = ?;");
 	count.bind(1, characterName);
 
 	if (count.executeStep())
@@ -296,14 +297,22 @@ void MailManager::CleanUpOldMail()
 {
 	try
 	{
+		std::vector<std::string> names;
 		SQLite::Statement getAllUniqueCharacterNames(db, "SELECT characterName FROM items GROUP BY characterName;");
 		while (getAllUniqueCharacterNames.executeStep())
 		{
-			const auto name = stows(getAllUniqueCharacterNames.getColumn(0));
-			const auto acc = Hk::Client::GetAccountByCharName(name);
-			if (acc.has_error())
+			names.emplace_back(getAllUniqueCharacterNames.getColumn(0).getString());
+		}
+
+		for (const auto& name : names)
+		{
+			// Bug fix: PurgeAllMail refuses the name of a character that does not exist, so nothing was
+			// deleted.
+			if (Hk::Client::GetAccountByCharName(stows(name)).has_error())
 			{
-				PurgeAllMail(name, false);
+				SQLite::Statement deleteMail(db, "DELETE FROM items WHERE characterName = ?;");
+				deleteMail.bind(1, name);
+				deleteMail.exec();
 			}
 		}
 	}

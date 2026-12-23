@@ -208,6 +208,8 @@ namespace Hk
 		DLL cpp::result<void, Error> AddCargo(const std::variant<uint, std::wstring>& player, uint iGoodId, int iCount, bool bMission);
 		DLL cpp::result<void, Error> AddCargo(const std::variant<uint, std::wstring>& player, const std::wstring& wscGood, int iCount, bool bMission);
 		DLL cpp::result<void, Error> Rename(const std::variant<uint, std::wstring>& player, const std::wstring& wscNewCharname, bool bOnlyDelete);
+		// Decomp port: for the movechar command of the rename plugin. Kicks the players of both accounts.
+		DLL cpp::result<void, Error> MoveToAccount(const std::wstring& character, CAccount* acc);
 		DLL cpp::result<void, Error> MsgAndKick(ClientId client, const std::wstring& wscReason, uint iIntervall);
 		DLL cpp::result<void, Error> Kill(const std::variant<uint, std::wstring>& player);
 		DLL cpp::result<bool, Error> GetReservedSlot(const std::variant<uint, std::wstring>& player);

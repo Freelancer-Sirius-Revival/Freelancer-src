@@ -49,6 +49,7 @@
   <ItemGroup>
     <ClCompile Include="..\port\DecompHost.cpp" />
     <ClCompile Include="..\port\DecompApi.cpp" />
+    <ClCompile Include="..\port\CharacterText.cpp" />
     <ClCompile Include="..\port\PilotStubs.cpp" />
     <ClCompile Include="..\source\blowfish.cpp" />
     <ClCompile Include="..\source\CCmds.cpp" />
@@ -58,12 +59,14 @@
     <ClCompile Include="..\source\Exceptions.cpp" />
     <ClCompile Include="..\source\Features\Error.cpp" />
     <ClCompile Include="..\source\Features\Logging.cpp" />
+    <ClCompile Include="..\source\Features\Mail.cpp" />
     <ClCompile Include="..\source\Features\PluginManager.cpp" />
     <ClCompile Include="..\source\Features\Timers.cpp" />
     <ClCompile Include="..\source\Features\UserCommands.cpp" />
     <ClCompile Include="..\source\FLHook.cpp" />
     <ClCompile Include="..\source\Helpers\Admin.cpp" />
     <ClCompile Include="..\source\Helpers\Client.cpp" />
+    <ClCompile Include="..\source\Helpers\Ini.cpp" />
     <ClCompile Include="..\source\Helpers\Math.cpp" />
     <ClCompile Include="..\source\Helpers\Message.cpp" />
     <ClCompile Include="..\source\Helpers\Player.cpp" />
@@ -78,6 +81,7 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\port\DecompApi.hpp" />
+    <ClInclude Include="..\port\CharacterText.hpp" />
     <ClInclude Include="..\port\GameTypes.hpp" />
     <ClInclude Include="..\include\FLHook.hpp" />
     <ClInclude Include="..\include\plugin.h" />

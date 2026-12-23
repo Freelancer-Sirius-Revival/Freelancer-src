@@ -1,8 +1,8 @@
 #pragma once
 
 #ifdef SERVER
-#if FLHOOK_PORT_FULL
 	#include <ext/Sql.hpp>
+#if FLHOOK_PORT_FULL
 	#pragma warning(push, 0)
 	#include <ext/jpcre2.hpp>
 	#pragma warning(pop)

@@ -30,27 +30,6 @@ namespace Hk::Player
 		NotPorted("Hk::Player::Ban");
 		return cpp::fail(Error::UnknownError);
 	}
-
-	void SaveChar(ClientId)
-	{
-		NotPorted("Hk::Player::SaveChar");
-	}
-} // namespace Hk::Player
-
-// The character files (characters part of the port).
-namespace Hk::Player
-{
-	cpp::result<std::list<std::wstring>, Error> ReadCharFile(const std::variant<uint, std::wstring>&)
-	{
-		NotPorted("Hk::Player::ReadCharFile");
-		return cpp::fail(Error::UnknownError);
-	}
-
-	cpp::result<void, Error> WriteCharFile(const std::variant<uint, std::wstring>&, std::wstring)
-	{
-		NotPorted("Hk::Player::WriteCharFile");
-		return cpp::fail(Error::UnknownError);
-	}
 } // namespace Hk::Player
 
 namespace Hk::Admin
@@ -69,13 +48,6 @@ namespace Hk::Admin
 		return {};
 	}
 } // namespace Hk::Admin
-
-namespace Hk::Ini
-{
-	void CharacterClearClientInfo(ClientId)
-	{
-	}
-} // namespace Hk::Ini
 
 // The admin commands of the console and of a socket.
 void CCmds::ExecuteCommandString(const std::wstring&)
