@@ -5,6 +5,7 @@
 
 #include "RendCompInternal.h"
 
+#include <algorithm>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -41,66 +42,33 @@ bool VmeshGroup::Add(VmeshData* data)
     const VmeshDataHeader* header = data->Header;
     if (m_Fvf == 0)
         m_Fvf = header->Fvf;
-    const bool sameFvf = m_Fvf == header->Fvf;
-    if (!sameFvf)
-        return sameFvf;
+    if (m_Fvf != header->Fvf)
+        return false;
     m_VertexTotal += header->Vertices;
     m_IndexTotal += header->Indices;
     if (data->Group != nullptr)
         data->Group->Remove(data);
     data->Group = this;
-    VmeshData* last = m_Last;
-    m_Last = data;
-    if (last == nullptr)
-        m_First = data;
-    else
-        last->Next = data;
-    data->Prev = last;
-    data->Next = nullptr;
-    m_Count += 1;
-    return sameFvf;
+    m_Meshes.push_back(data);
+    return true;
 }
 
-// Returns the number of meshes left. The last one deletes the group.
+// The last mesh deletes the group.
 // Retail: 0x06c2d3b0
-int VmeshGroup::Remove(VmeshData* data)
+void VmeshGroup::Remove(VmeshData* data)
 {
-    int result = -1;
     if (data->Group != this)
-        return result;
+        return;
     const VmeshDataHeader* header = data->Header;
     m_VertexTotal -= header->Vertices;
     m_IndexTotal -= header->Indices;
-    VmeshData* node = nullptr;
-    while (true)
+    data->Group = nullptr;
+    m_Meshes.erase(std::find(m_Meshes.begin(), m_Meshes.end(), data));
+    if (m_Meshes.empty())
     {
-        if (node == nullptr)
-            node = m_First;
-        else
-            node = node->Next;
-        if (node == nullptr)
-            break;
-        if (node != data)
-            continue;
-        node->Group = nullptr;
-        if (node->Prev == nullptr)
-            m_First = node->Next;
-        else
-            node->Prev->Next = node->Next;
-        if (node->Next == nullptr)
-            m_Last = node->Prev;
-        else
-            node->Next->Prev = node->Prev;
-        m_Count -= 1;
-        const int count = m_Count;
-        if (count == 0)
-        {
-            ReleaseBuffers();
-            delete this;
-        }
-        result = count;
+        ReleaseBuffers();
+        delete this;
     }
-    return result;
 }
 
 // Creates the buffer again when it is lost, and copies the vertices of all meshes into it.
@@ -120,15 +88,8 @@ int VmeshGroup::EnsureVB()
     if (g_Services.VertexBuffer->LockVB(m_VertexBuffer, &lockOffset, &lockBits, m_VertexTotal) >= 0)
     {
         unsigned long base = 0;
-        VmeshData* data = nullptr;
-        while (true)
+        for (VmeshData* data : m_Meshes)
         {
-            if (data == nullptr)
-                data = m_First;
-            else
-                data = data->Next;
-            if (data == nullptr)
-                break;
             RpVertexSrcDesc desc;
             VMeshBuildVertexDesc(data->Header, 0, data->Header->Vertices, &desc);
             unsigned int outBase = base;
@@ -191,15 +152,8 @@ int VmeshGroup::EnsureIB(unsigned long baseVertex)
     {
         unsigned short* dest = static_cast<unsigned short*>(lockBits);
         unsigned long start = 0;
-        VmeshData* data = nullptr;
-        while (true)
+        for (VmeshData* data : m_Meshes)
         {
-            if (data == nullptr)
-                data = m_First;
-            else
-                data = data->Next;
-            if (data == nullptr)
-                break;
             const VmeshDataHeader* header = data->Header;
             dest = CopyMeshIndices(dest, header);
             data->IndexBuffer = m_IndexBuffer;

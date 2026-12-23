@@ -105,14 +105,7 @@ VmeshData* VMeshDataLoad(IFileSystem* file, const char* name)
         return nullptr;
     }
 
-    VmeshData* data = new VmeshData(name, header, leafSize);
-    const unsigned int faceGroups = header->FaceGroups;
-    IMaterial** materials =
-        new IMaterial*[faceGroups];
-    for (unsigned int index = 0; index < faceGroups; ++index)
-        materials[index] = nullptr;
-    data->Materials = materials;
-    return data;
+    return new VmeshData(name, header, leafSize);
 }
 
 // The parts release the materials.
@@ -122,29 +115,18 @@ VmeshData::~VmeshData()
     VMeshDataMapErase(this);
     if (Group != nullptr)
         Group->Remove(this);
-    std::free(Name);
     delete[] reinterpret_cast<unsigned char*>(Header);
-    delete[] Materials;
 }
 
 // Takes over the leaf.
 // Retail: 0x06c2df60
-VmeshData::VmeshData(const char* meshName, VmeshDataHeader* header, unsigned long leafSize)
+VmeshData::VmeshData(const char* name, VmeshDataHeader* header, unsigned long leafSize)
+    : CRC(DACOM_CRC::GetCRC32(name))
+    , LeafSize(leafSize)
+    , Name(name)
+    , Materials(header->FaceGroups, nullptr)
+    , Header(header)
 {
-    Next = nullptr;
-    Prev = nullptr;
-    Group = nullptr;
-    VertexBuffer = nullptr;
-    Fvf = 0;
-    BaseVertex = 0;
-    IndexBuffer = nullptr;
-    StartIndex = 0;
-    Materials = nullptr;
-    Header = header;
-    LeafSize = leafSize;
-    RefCount = 1;
-    this->Name = _strdup(meshName);
-    CRC = DACOM_CRC::GetCRC32(this->Name);
     VMeshDataMapInsert(this);
 }
 
