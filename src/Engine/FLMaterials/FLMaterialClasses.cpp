@@ -127,11 +127,6 @@ namespace
         return 1.0 - curve;
     }
 
-    char* NomadLockDest(const VertexMemoryLock* lockOut)
-    {
-        return (char*)(lockOut->Vertices);
-    }
-
     // The camera's forward direction in model space.
     void NomadInverseLight(const Transform* world, const Transform* view, Vector* outLight)
     {
@@ -256,87 +251,6 @@ namespace
             context->ReplacedMaterial->Bind(context);
     }
 
-    float NomadFadeLookup(MaterialSubmitContext* context)
-    {
-        return RootInstanceOpacity(context);
-    }
-
-    // The second texture scrolls once in NOMAD_PERIOD seconds. Without it the nomad gets a fixed
-    // tint and half alpha.
-    Genresult SubmitNomadGeometry(const bool& secondTexture, const float& elapsed,
-                          const unsigned long& stage, IVertexBufferManager* const& vbMgr,
-                          IRenderPipeline* const& pipeline, MaterialSubmitContext* context,
-                          unsigned long prim, unsigned long start, unsigned long count,
-                          unsigned long ibStart, unsigned long indexSpan)
-    {
-        const double fade = NomadFadeFromValue(NomadFadeLookup(context));
-        unsigned long color;
-        float phase;
-        if (!secondTexture)
-        {
-            const int byte = (int)((fade * NOMAD_HALF) * NOMAD_COLOR_SCALE);
-            color = ((unsigned long)byte << COLOR_ALPHA_SHIFT) |
-                    ((long)stage > 0 ? NOMAD_COLOR_HI : NOMAD_COLOR_LO);
-            phase = 1.0f;
-        }
-        else
-        {
-            const int byte = (int)(fade * NOMAD_COLOR_SCALE);
-            color = ((unsigned long)byte << COLOR_ALPHA_SHIFT) | COLOR_RGB_WHITE;
-            phase = (float)(1.0 - std::fmod((double)elapsed, (double)NOMAD_PERIOD) / NOMAD_PERIOD);
-        }
-
-        VertexMemoryLock lockOut;
-        if (vbMgr->LockVertexMemory(
-                NomadLockFvf(stage), count, &lockOut) < 0)
-            return GR_GENERIC;
-
-        const unsigned long fvf = lockOut.Listing.Fvf;
-        const unsigned long stride = (unsigned long)(FvfStride(fvf));
-        const unsigned long colorOffset = (unsigned long)(FvfPositionSize(fvf) + FvfNormalSize(fvf));
-        const unsigned long textureOffset = colorOffset + (unsigned long)(FvfColorSize(fvf));
-        char* vertices = NomadLockDest(&lockOut);
-        NomadCursor positionOut(vertices, stride);
-        NomadCursor colorOut(vertices + colorOffset, stride);
-        NomadCursor textureOut[2];
-        textureOut[0].Pointer = vertices + textureOffset;
-        textureOut[0].Stride = stride;
-        textureOut[1].Pointer = vertices + textureOffset + UV_PAIR_BYTES;
-        textureOut[1].Stride = stride;
-        Vector light;
-        NomadInverseLight(context->World, context->View, &light);
-        NomadCopyMesh(context->SourceVertices, start, count, positionOut, colorOut, textureOut, stage, color, phase, &light);
-        vbMgr->UnlockVertexMemory(&lockOut);
-
-        const SavedRenderState depthWrite(pipeline, D3DRS_ZWRITEENABLE, FALSE);
-        const SavedRenderState cullMode(pipeline, D3DRS_CULLMODE, D3DCULL_NONE);
-        pipeline->DrawIndexedPrimitiveVB(prim, lockOut.Listing.VertexBuffer, lockOut.Listing.BaseVertex,
-                                        count, context->Indices + ibStart, indexSpan, 0);
-        return GR_OK;
-    }
-
-    Genresult SubmitPlanetWaterGeometry(IRenderPipeline* pipeline, IRPDraw* rpDraw, IVertexBufferManager* vbMgr, MaterialSubmitContext* context,
-                                unsigned long prim, unsigned long start, unsigned long count,
-                                unsigned long ibStart, unsigned long indexSpan, unsigned long flags)
-    {
-        const SavedRenderState depthWrite(pipeline, D3DRS_ZWRITEENABLE, FALSE);
-        const SavedRenderState depthFunction(pipeline, D3DRS_ZFUNC, D3DCMP_LESSEQUAL);
-        return FlmMeshDrawPass(pipeline, rpDraw, vbMgr, context, prim, start, count, ibStart,
-                              indexSpan, flags);
-    }
-
-    // Draws nothing while the animation is off.
-    Genresult SubmitHUDAnimatedGeometry(bool hudAnimEnabled, IRPDraw* rpDraw, IRenderPipeline* pipeline,
-                            IVertexBufferManager* vbMgr, MaterialSubmitContext* context, unsigned long prim, unsigned long start,
-                            unsigned long count, unsigned long ibStart, unsigned long indexSpan,
-                            unsigned long flags)
-    {
-        if (!hudAnimEnabled || (flags & MATERIAL_SUBMIT_USE_BUFFERS) == 0)
-            return GR_OK;
-        return FlmMeshDrawPass(pipeline, rpDraw, vbMgr, context, prim, start, count, ibStart,
-                              indexSpan, flags);
-    }
-
     // Edges with a smaller angle value are not drawn. Wire2 shifts its duplicate points by the half
     // width.
     const double WIRE_EDGE_DEGENERATE_THRESHOLD = 0.1;
@@ -363,140 +277,6 @@ namespace
         mesh->UnlockFaceGroupChannels();
         mesh->CloseFaceGroupChannels();
         mesh->CloseFaceGroup();
-    }
-
-    Genresult SubmitWireGeometry(const unsigned long& wireColor, IRenderPipeline* pipeline, IVertexBufferManager* vertexBufferManager,
-                        unsigned long* groupCursor, MaterialSubmitContext* context, unsigned long startArg,
-                        unsigned long countArg, unsigned long indexSpanArg)
-    {
-        if (context->SourceVertices == nullptr || countArg == 0 || indexSpanArg == 0 || g_FlmEngineOuter == nullptr)
-            return GR_GENERIC;
-        ScopedComponentReference wireReference;
-        IEngine* engine = g_FlmEngineOuter;
-        if (engine->QueryInstance(context->Inst, IID_IVMeshWire, &wireReference.Object) >= 0)
-        {
-            if (startArg == 0)
-            {
-                const SavedRenderState lighting(pipeline, D3DRS_LIGHTING, TRUE);
-                const SavedRenderState ambient(pipeline, D3DRS_AMBIENT, (int)wireColor);
-                (static_cast<IVMeshWire*>(wireReference.Object))->Draw();
-            }
-            return GR_OK;
-        }
-        ScopedComponentReference meshReference;
-        if (engine->QueryInstance(context->Inst, IID_IMeshRead, &meshReference.Object) < 0)
-            return GR_GENERIC;
-        IMeshRead* mesh = static_cast<IMeshRead*>(meshReference.Object);
-        if (!MeshSelectAndAdvanceCursor(mesh, groupCursor))
-            return GR_OK;
-        return WireDrawEdges(pipeline, vertexBufferManager, mesh, wireColor, 0, false);
-    }
-
-    // Glass is drawn in two passes, the second with the reflection; other materials draw
-    // themselves. The caller's handle is read after the first pass.
-    Genresult SubmitEnvMapGeometry(IRenderPipeline* pipeline, IRPDraw* rpDraw, IVertexBufferManager* vbMgr,
-                              bool envMapGlass, RpTextureHandle* const& envMapResolvedHandle,
-                              MaterialSubmitContext* context, unsigned long prim, unsigned long start, unsigned long count,
-                              unsigned long ibStart, unsigned long indexSpan, unsigned long flags)
-    {
-        if (context->ReplacedMaterial == nullptr)
-            return GR_GENERIC;
-        if (!envMapGlass)
-            return context->ReplacedMaterial->Submit(context, prim, start, count,
-                                                                      ibStart, indexSpan, flags);
-
-        pipeline->SetRenderState(D3DRS_CULLMODE, D3DCULL_CCW);
-        const Genresult pass1 = FlmMeshDrawPass(pipeline, rpDraw, vbMgr, context, prim, start,
-                                               count, ibStart, indexSpan, flags);
-        pipeline->SetRenderState(D3DRS_CULLMODE, D3DCULL_CW);
-        if (pass1 < 0)
-            return (Genresult)(count);
-
-        if (envMapResolvedHandle != nullptr)
-        {
-            unsigned long stage = 0;
-            int colorOp = D3DTOP_DISABLE;
-            pipeline->GetTextureStageState(0, D3DTSS_COLOROP, &colorOp);
-            if (colorOp != D3DTOP_DISABLE)
-            {
-                stage = 1;
-                pipeline->GetTextureStageState(1, D3DTSS_COLOROP, &colorOp);
-            }
-            if (colorOp == D3DTOP_DISABLE)
-            {
-                PipelineApplyTssTable(pipeline, stage, TSS_TEXTURE_TIMES_CURRENT_2X);
-                PipelineApplyTssTable(pipeline, stage + 1, TSS_DISABLE);
-                pipeline->SetTextureStageTexture((int)stage, envMapResolvedHandle);
-                pipeline->SetTextureStageState((int)stage, D3DTSS_TEXCOORDINDEX, D3DTSS_TCI_CAMERASPACEREFLECTIONVECTOR);
-                pipeline->SetRenderState(D3DRS_LOCALVIEWER, TRUE);
-                pipeline->SetRenderState(D3DRS_NORMALIZENORMALS, TRUE);
-            }
-        }
-        PipelineApplyRsTable(pipeline, RS_LIT_BLEND);
-        FlmMeshDrawPass(pipeline, rpDraw, vbMgr, context, prim, start, count, ibStart, indexSpan,
-                        flags);
-        return (Genresult)(count);
-    }
-
-    // Draws with the colours of the instance's user data, a MaterialInstanceColor, when there is
-    // one.
-    Genresult SubmitExclusionGeometry(IRenderPipeline* pipeline, IRPDraw* rpDraw, IVertexBufferManager* vbMgr, MaterialSubmitContext* context,
-                                 unsigned long primArg, unsigned long startArg, unsigned long countArg,
-                                 unsigned long ibStartArg, unsigned long indexSpanArg, unsigned long flagsArg,
-                                 D3DMATERIAL8* material)
-    {
-        const unsigned long prim = primArg;
-        const unsigned long start = startArg;
-        const unsigned long count = countArg;
-        const unsigned long ibStart = ibStartArg;
-        const unsigned long indexSpan = indexSpanArg;
-        const unsigned long flags = flagsArg;
-
-        const SavedRenderState ambient(pipeline, D3DRS_AMBIENT, (int)COLOR_OPAQUE_WHITE);
-
-        if (g_FlmEngineOuter != nullptr)
-        {
-            void* result = g_FlmEngineOuter->GetInstanceUserData(context->Inst);
-            if (result != nullptr)
-            {
-                const MaterialInstanceColor* data = static_cast<const MaterialInstanceColor*>(result);
-                BitCopy(material->Diffuse.a, data->DiffuseAlpha);
-                BitCopy(material->Ambient.r, data->Ambient.r);
-                BitCopy(material->Ambient.g, data->Ambient.g);
-                BitCopy(material->Ambient.b, data->Ambient.b);
-            }
-        }
-
-        pipeline->SetMaterial(material);
-
-        FlmMeshDrawPass(pipeline, rpDraw, vbMgr, context, prim, start, count, ibStart, indexSpan,
-                        flags);
-        return GR_OK;
-    }
-
-    // Draws the faces of each side in a pass of its own; only the second pass is blended.
-    Genresult SubmitGlassGeometry(IRenderPipeline* pipeline, IRPDraw* rpDraw, IVertexBufferManager* vbMgr, MaterialSubmitContext* context,
-                             unsigned long primArg, unsigned long startArg, unsigned long countArg, unsigned long ibStartArg,
-                             unsigned long indexSpanArg, unsigned long flagsArg)
-    {
-        const unsigned long prim = primArg;
-        const unsigned long start = startArg;
-        const unsigned long count = countArg;
-        const unsigned long ibStart = ibStartArg;
-        const unsigned long indexSpan = indexSpanArg;
-        const unsigned long flags = flagsArg;
-
-        PipelineSetRenderState(pipeline, D3DRS_CULLMODE, D3DCULL_CCW);
-        const Genresult pass1 = FlmMeshDrawPass(pipeline, rpDraw, vbMgr, context, prim, start,
-                                                count, ibStart, indexSpan, flags);
-        PipelineSetRenderState(pipeline, D3DRS_CULLMODE, D3DCULL_CW);
-        if (pass1 < 0)
-            return pass1;
-
-        PipelineApplyRsTable(pipeline, RS_LIT_BLEND);
-
-        return FlmMeshDrawPass(pipeline, rpDraw, vbMgr, context, prim, start, count, ibStart,
-                              indexSpan, flags);
     }
 } // namespace
 
@@ -538,7 +318,7 @@ namespace
 
 // Stops at the first edge at or below the threshold: the edges must be sorted by falling angle.
 Genresult WireDrawEdges(IRenderPipeline* pipeline, IVertexBufferManager* vertexBufferManager,
-                       IMeshRead* mesh, const unsigned long& color0, const unsigned long& color1, bool wire2)
+                       IMeshRead* mesh, unsigned long color0, unsigned long color1, bool wire2)
 {
     if (mesh->OpenFaceGroupChannels(MESH_CHANNEL_EDGE_INDICES | MESH_CHANNEL_EDGE_ANGLES) == GR_NOT_FOUND)
     {
@@ -634,12 +414,19 @@ Genresult DACOM_API CBackdropMaterial::Teardown(MaterialSubmitContext* context)
     return TeardownReplacedMaterial(context);
 }
 
+// Draws the replaced material without depth test and depth writes.
 // Retail: 0x066f2ec0
 Genresult DACOM_API CBackdropMaterial::Submit(MaterialSubmitContext* context, unsigned long primType, unsigned long start,
                                               unsigned long count, unsigned long ibStart, unsigned long indexSpan,
                                               unsigned long flags)
 {
-    return DrawBackdrop(context, primType, start, count, ibStart, indexSpan, flags);
+    if (context == nullptr || context->ReplacedMaterial == nullptr)
+        return GR_GENERIC;
+
+    const SavedRenderState depthTest(m_Pipeline, D3DRS_ZENABLE, FALSE);
+    const SavedRenderState depthWrite(m_Pipeline, D3DRS_ZWRITEENABLE, FALSE);
+    const SavedRenderState depthFunction(m_Pipeline, D3DRS_ZFUNC, D3DCMP_ALWAYS);
+    return SubmitReplacedMaterial(context, primType, start, count, ibStart, indexSpan, flags);
 }
 
 const char* __thiscall CBackdropMaterial::ClassName()
@@ -663,20 +450,6 @@ Genresult DACOM_API CBackdropMaterial::Bind(MaterialSubmitContext* context)
     ScopedComponentReference batched;
     BindReplacedMaterial(context, batched);
     return GR_GENERIC;
-}
-
-// Draws the replaced material without depth test and depth writes.
-Genresult CBackdropMaterial::DrawBackdrop(MaterialSubmitContext* context, unsigned long prim, unsigned long start,
-                                      unsigned long count, unsigned long ibStart,
-                                      unsigned long indexSpan, unsigned long flags)
-{
-    if (context == nullptr || context->ReplacedMaterial == nullptr)
-        return GR_GENERIC;
-
-    const SavedRenderState depthTest(m_Pipeline, D3DRS_ZENABLE, FALSE);
-    const SavedRenderState depthWrite(m_Pipeline, D3DRS_ZWRITEENABLE, FALSE);
-    const SavedRenderState depthFunction(m_Pipeline, D3DRS_ZFUNC, D3DCMP_ALWAYS);
-    return SubmitReplacedMaterial(context, prim, start, count, ibStart, indexSpan, flags);
 }
 
 // Retail: 0x066f4000
@@ -808,17 +581,7 @@ Genresult __thiscall CColorizeMaterial::StoreParameterValue(unsigned long index,
         return GR_OK;
     }
 
-    StoreIntoParameter(index, value);
-
-    const char* shortTag = entry->Name;
-    if (shortTag[0] == 'D' && shortTag[1] == 'c' && shortTag[2] == '\0')
-    {
-        m_Material.Ambient = m_Material.Diffuse;
-        return GR_OK;
-    }
-    if (shortTag[0] == 'O' && shortTag[1] == 'c' && shortTag[2] == '\0')
-        RecomputeOpacityFlags();
-    return GR_OK;
+    return CMaterialImpl::StoreParameterValue(index, entry, value);
 }
 
 // Retail: 0x066f4680
@@ -1008,13 +771,46 @@ Genresult DACOM_API CEnvMapMaterial::Teardown(MaterialSubmitContext* context)
     return GR_OK;
 }
 
+// Glass is drawn in two passes, the second with the reflection; other materials draw themselves.
 // Retail: 0x066f5dc0
 Genresult DACOM_API CEnvMapMaterial::Submit(MaterialSubmitContext* context, unsigned long primType, unsigned long start,
                                             unsigned long count, unsigned long ibStart, unsigned long indexSpan,
                                             unsigned long flags)
 {
-    return SubmitEnvMapGeometry(m_Pipeline, m_RpDraw, m_VertexBufferManager, m_EnvMapGlass,
-                           m_EnvMapResolvedHandle, context, primType, start, count, ibStart, indexSpan, flags);
+    if (context->ReplacedMaterial == nullptr)
+        return GR_GENERIC;
+    if (!m_EnvMapGlass)
+        return context->ReplacedMaterial->Submit(context, primType, start, count, ibStart, indexSpan, flags);
+
+    m_Pipeline->SetRenderState(D3DRS_CULLMODE, D3DCULL_CCW);
+    const Genresult pass1 = DrawMesh(context, primType, start, count, ibStart, indexSpan, flags);
+    m_Pipeline->SetRenderState(D3DRS_CULLMODE, D3DCULL_CW);
+    if (pass1 < 0)
+        return (Genresult)count;
+
+    if (m_EnvMapResolvedHandle != nullptr)
+    {
+        unsigned long stage = 0;
+        int colorOp = D3DTOP_DISABLE;
+        m_Pipeline->GetTextureStageState(0, D3DTSS_COLOROP, &colorOp);
+        if (colorOp != D3DTOP_DISABLE)
+        {
+            stage = 1;
+            m_Pipeline->GetTextureStageState(1, D3DTSS_COLOROP, &colorOp);
+        }
+        if (colorOp == D3DTOP_DISABLE)
+        {
+            PipelineApplyTssTable(m_Pipeline, stage, TSS_TEXTURE_TIMES_CURRENT_2X);
+            PipelineApplyTssTable(m_Pipeline, stage + 1, TSS_DISABLE);
+            m_Pipeline->SetTextureStageTexture((int)stage, m_EnvMapResolvedHandle);
+            m_Pipeline->SetTextureStageState((int)stage, D3DTSS_TEXCOORDINDEX, D3DTSS_TCI_CAMERASPACEREFLECTIONVECTOR);
+            m_Pipeline->SetRenderState(D3DRS_LOCALVIEWER, TRUE);
+            m_Pipeline->SetRenderState(D3DRS_NORMALIZENORMALS, TRUE);
+        }
+    }
+    PipelineApplyRsTable(m_Pipeline, RS_LIT_BLEND);
+    DrawMesh(context, primType, start, count, ibStart, indexSpan, flags);
+    return (Genresult)count;
 }
 
 // Retail: 0x066f56e0
@@ -1084,13 +880,30 @@ Genresult DACOM_API CEnvMapMaterial::Bind(MaterialSubmitContext* context)
 
 CExclusionZoneMaterial::CExclusionZoneMaterial() {}
 
+// Draws with the colours of the instance's user data, a MaterialInstanceColor, when there is one.
 // Retail: 0x066f6b40
 Genresult DACOM_API CExclusionZoneMaterial::Submit(MaterialSubmitContext* context, unsigned long primType, unsigned long start,
                                                    unsigned long count, unsigned long ibStart, unsigned long indexSpan,
                                                    unsigned long flags)
 {
-    return SubmitExclusionGeometry(m_Pipeline, m_RpDraw, m_VertexBufferManager, context, primType, start, count, ibStart, indexSpan, flags,
-                              &m_Material);
+    const SavedRenderState ambient(m_Pipeline, D3DRS_AMBIENT, (int)COLOR_OPAQUE_WHITE);
+
+    if (g_FlmEngineOuter != nullptr)
+    {
+        const MaterialInstanceColor* instanceColor = static_cast<const MaterialInstanceColor*>(
+            g_FlmEngineOuter->GetInstanceUserData(context->Inst));
+        if (instanceColor != nullptr)
+        {
+            m_Material.Diffuse.a = instanceColor->DiffuseAlpha;
+            m_Material.Ambient.r = instanceColor->Ambient.r;
+            m_Material.Ambient.g = instanceColor->Ambient.g;
+            m_Material.Ambient.b = instanceColor->Ambient.b;
+        }
+    }
+    m_Pipeline->SetMaterial(&m_Material);
+
+    DrawMesh(context, primType, start, count, ibStart, indexSpan, flags);
+    return GR_OK;
 }
 
 // Retail: 0x066f8010
@@ -1119,12 +932,20 @@ Genresult DACOM_API CExclusionZoneMaterial::Bind(MaterialSubmitContext* /*Contex
     return GR_OK;
 }
 
+// Draws the faces of each side in a pass of its own; only the second pass is blended.
 // Retail: 0x066f7640
 Genresult DACOM_API CGlassMaterial::Submit(MaterialSubmitContext* context, unsigned long primType, unsigned long start,
                                            unsigned long count, unsigned long ibStart, unsigned long indexSpan,
                                            unsigned long flags)
 {
-    return SubmitGlassGeometry(m_Pipeline, m_RpDraw, m_VertexBufferManager, context, primType, start, count, ibStart, indexSpan, flags);
+    PipelineSetRenderState(m_Pipeline, D3DRS_CULLMODE, D3DCULL_CCW);
+    const Genresult pass1 = DrawMesh(context, primType, start, count, ibStart, indexSpan, flags);
+    PipelineSetRenderState(m_Pipeline, D3DRS_CULLMODE, D3DCULL_CW);
+    if (pass1 < 0)
+        return pass1;
+
+    PipelineApplyRsTable(m_Pipeline, RS_LIT_BLEND);
+    return DrawMesh(context, primType, start, count, ibStart, indexSpan, flags);
 }
 
 const char* __thiscall CGlassMaterial::ClassName() { return NAME_GLASS_MATERIAL; }
@@ -1242,13 +1063,56 @@ Genresult DACOM_API CNomadMaterial::Teardown(MaterialSubmitContext* /*Context*/)
     return GR_OK;
 }
 
+// The second texture scrolls once in NOMAD_PERIOD seconds. Without it the nomad gets a fixed tint and
+// half alpha.
 // Retail: 0x066f8c50
 Genresult DACOM_API CNomadMaterial::Submit(MaterialSubmitContext* context, unsigned long primType, unsigned long start,
                                            unsigned long count, unsigned long ibStart, unsigned long indexSpan,
                                            unsigned long flags)
 {
-    return SubmitNomadGeometry(m_SecondTexture, m_NomadElapsed, m_StageCounter, m_VertexBufferManager,
-                       m_Pipeline, context, primType, start, count, ibStart, indexSpan);
+    const double fade = NomadFadeFromValue(RootInstanceOpacity(context));
+    unsigned long color;
+    float phase;
+    if (!m_SecondTexture)
+    {
+        const int byte = (int)((fade * NOMAD_HALF) * NOMAD_COLOR_SCALE);
+        color = ((unsigned long)byte << COLOR_ALPHA_SHIFT) |
+                ((long)m_StageCounter > 0 ? NOMAD_COLOR_HI : NOMAD_COLOR_LO);
+        phase = 1.0f;
+    }
+    else
+    {
+        const int byte = (int)(fade * NOMAD_COLOR_SCALE);
+        color = ((unsigned long)byte << COLOR_ALPHA_SHIFT) | COLOR_RGB_WHITE;
+        phase = (float)(1.0 - std::fmod((double)m_NomadElapsed, (double)NOMAD_PERIOD) / NOMAD_PERIOD);
+    }
+
+    VertexMemoryLock lockOut;
+    if (m_VertexBufferManager->LockVertexMemory(NomadLockFvf(m_StageCounter), count, &lockOut) < 0)
+        return GR_GENERIC;
+
+    const unsigned long fvf = lockOut.Listing.Fvf;
+    const unsigned long stride = FvfStride(fvf);
+    const unsigned long colorOffset = FvfPositionSize(fvf) + FvfNormalSize(fvf);
+    const unsigned long textureOffset = colorOffset + FvfColorSize(fvf);
+    char* vertices = (char*)lockOut.Vertices;
+    NomadCursor positionOut(vertices, stride);
+    NomadCursor colorOut(vertices + colorOffset, stride);
+    NomadCursor textureOut[2] = {
+        NomadCursor(vertices + textureOffset, stride),
+        NomadCursor(vertices + textureOffset + UV_PAIR_BYTES, stride),
+    };
+    Vector light;
+    NomadInverseLight(context->World, context->View, &light);
+    NomadCopyMesh(context->SourceVertices, start, count, positionOut, colorOut, textureOut, m_StageCounter,
+                  color, phase, &light);
+    m_VertexBufferManager->UnlockVertexMemory(&lockOut);
+
+    const SavedRenderState depthWrite(m_Pipeline, D3DRS_ZWRITEENABLE, FALSE);
+    const SavedRenderState cullMode(m_Pipeline, D3DRS_CULLMODE, D3DCULL_NONE);
+    m_Pipeline->DrawIndexedPrimitiveVB(primType, lockOut.Listing.VertexBuffer, lockOut.Listing.BaseVertex,
+                                       count, context->Indices + ibStart, indexSpan, 0);
+    return GR_OK;
 }
 
 // Retail: 0x066f8930
@@ -1376,7 +1240,9 @@ Genresult DACOM_API CPlanetWaterMaterial::Submit(MaterialSubmitContext* context,
                                                  unsigned long count, unsigned long ibStart, unsigned long indexSpan,
                                                  unsigned long flags)
 {
-    return SubmitPlanetWaterGeometry(m_Pipeline, m_RpDraw, m_VertexBufferManager, context, primType, start, count, ibStart, indexSpan, flags);
+    const SavedRenderState depthWrite(m_Pipeline, D3DRS_ZWRITEENABLE, FALSE);
+    const SavedRenderState depthFunction(m_Pipeline, D3DRS_ZFUNC, D3DCMP_LESSEQUAL);
+    return DrawMesh(context, primType, start, count, ibStart, indexSpan, flags);
 }
 
 const char* __thiscall CPlanetWaterMaterial::ClassName() { return NAME_PLANET_WATER_MATERIAL; }
@@ -1441,12 +1307,35 @@ Genresult DACOM_API CShadowMaterial::Teardown(MaterialSubmitContext* context)
     return TeardownReplacedMaterial(context);
 }
 
+// A material with one pass gets the shadow in texture stage 1. With more passes the shadow is an
+// extra draw with stage 0.
 // Retail: 0x066fa5c0
 Genresult DACOM_API CShadowMaterial::Submit(MaterialSubmitContext* context, unsigned long primType, unsigned long start,
                                             unsigned long count, unsigned long ibStart, unsigned long indexSpan,
                                             unsigned long flags)
 {
-    return DrawShadow(context, primType, start, count, ibStart, indexSpan, flags);
+    const SavedRenderState depthFunction(m_Pipeline, D3DRS_ZFUNC);
+    const unsigned long stage = m_ShadowLayerCount < 2 ? 1 : 0;
+    m_Pipeline->SetTextureStageTexture((int)stage, m_ShadowResolvedHandle);
+    if (stage == 1)
+        PipelineApplyTssTable(m_Pipeline, 1, TSS_TEXTURE_TIMES_CURRENT);
+    m_Pipeline->SetTextureStageState(stage, D3DTSS_ADDRESSU, D3DTADDRESS_CLAMP);
+    m_Pipeline->SetTextureStageState(stage, D3DTSS_ADDRESSV, D3DTADDRESS_CLAMP);
+    m_Pipeline->SetTextureStageState(stage, D3DTSS_TEXCOORDINDEX, D3DTSS_TCI_CAMERASPACEPOSITION);
+    m_Pipeline->SetTextureStageState(stage, D3DTSS_TEXTURETRANSFORMFLAGS, D3DTTFF_COUNT3 | D3DTTFF_PROJECTED);
+    Genresult result = GR_GENERIC;
+    if (context != nullptr && context->ReplacedMaterial != nullptr)
+        result = SubmitReplacedMaterial(context, primType, start, count, ibStart, indexSpan, flags);
+    if (m_ShadowLayerCount > 1)
+    {
+        m_Pipeline->SetRenderState(D3DRS_LIGHTING, FALSE);
+        m_Pipeline->SetRenderState(D3DRS_ZFUNC, D3DCMP_LESSEQUAL);
+        result = DrawMesh(context, primType, start, count, ibStart, indexSpan, flags);
+    }
+    m_Pipeline->SetTextureStageState(stage, D3DTSS_TEXCOORDINDEX, stage);
+    m_Pipeline->SetTextureStageState(stage, D3DTSS_TEXTURETRANSFORMFLAGS, D3DTTFF_DISABLE);
+    m_Pipeline->SetRenderState(D3DRS_LIGHTING, TRUE);
+    return result;
 }
 
 const char* __thiscall CShadowMaterial::ClassName() { return NAME_SHADOW_MATERIAL; }
@@ -1481,76 +1370,6 @@ Genresult DACOM_API CShadowMaterial::Bind(MaterialSubmitContext* context)
     ScopedComponentReference batched;
     BindReplacedMaterial(context, batched);
     return GR_GENERIC;
-}
-
-// A material with one pass gets the shadow in texture stage 1. With more passes the shadow is an
-// extra draw with stage 0.
-Genresult CShadowMaterial::DrawShadow(MaterialSubmitContext* context, unsigned long prim, unsigned long start,
-                                    unsigned long count, unsigned long ibStart,
-                                    unsigned long indexSpan, unsigned long flags)
-{
-    int savedZFunc;
-    m_Pipeline->GetRenderState(D3DRS_ZFUNC, &savedZFunc);
-    const unsigned long stage = m_ShadowLayerCount < 2 ? 1 : 0;
-    m_Pipeline->SetTextureStageTexture((int)stage, m_ShadowResolvedHandle);
-    if (stage == 1)
-        PipelineApplyTssTable(m_Pipeline, 1, TSS_TEXTURE_TIMES_CURRENT);
-    m_Pipeline->SetTextureStageState(stage, D3DTSS_ADDRESSU, D3DTADDRESS_CLAMP);
-    m_Pipeline->SetTextureStageState(stage, D3DTSS_ADDRESSV, D3DTADDRESS_CLAMP);
-    m_Pipeline->SetTextureStageState(stage, D3DTSS_TEXCOORDINDEX, D3DTSS_TCI_CAMERASPACEPOSITION);
-    m_Pipeline->SetTextureStageState(stage, D3DTSS_TEXTURETRANSFORMFLAGS, D3DTTFF_COUNT3 | D3DTTFF_PROJECTED);
-    Genresult result = GR_GENERIC;
-    if (context != nullptr && context->ReplacedMaterial != nullptr)
-        result = SubmitReplacedMaterial(context, prim, start, count, ibStart, indexSpan, flags);
-    if (m_ShadowLayerCount > 1)
-    {
-        m_Pipeline->SetRenderState(D3DRS_LIGHTING, FALSE);
-        m_Pipeline->SetRenderState(D3DRS_ZFUNC, D3DCMP_LESSEQUAL);
-        bool drawn = false;
-        if ((flags & MATERIAL_SUBMIT_USE_BUFFERS) != 0)
-        {
-            const unsigned long ibBase = context->IndexScratch->Bias;
-            result = m_RpDraw->DrawIndexedPrimitive(prim, start, count,
-                ibBase + ibStart, indexSpan);
-            drawn = result >= 0;
-        }
-        if (!drawn)
-        {
-            result = GR_GENERIC;
-            if (context->VertexListing != nullptr)
-            {
-                result = m_Pipeline->DrawIndexedPrimitiveVB(prim, context->VertexListing->VertexBuffer,
-                    context->VertexListing->BaseVertex + start, count,
-                    context->Indices + ibStart,
-                    indexSpan, 0);
-            }
-            if (result < 0 && context->SourceVertices != nullptr && count != 0 && indexSpan != 0)
-            {
-                const unsigned long requestedFvf = context->SourceVertices->SrcFvf;
-                VertexMemoryLock lockOut;
-                result = m_VertexBufferManager->LockVertexMemory(
-                    requestedFvf, count, &lockOut);
-                if (result >= 0)
-                {
-                    const unsigned long grantedFvf = lockOut.Listing.Fvf;
-                    const unsigned long stride = (unsigned long)(FvfStride(grantedFvf));
-                    void* destBase = (void*)((uintptr_t)lockOut.Vertices - stride * start);
-                    m_VertexBufferManager->CopyVertexData(destBase,
-                        grantedFvf, context->SourceVertices,
-                        start, count);
-                    m_VertexBufferManager->UnlockVertexMemory(&lockOut);
-                    result = m_Pipeline->DrawIndexedPrimitiveVB(prim, lockOut.Listing.VertexBuffer, lockOut.Listing.BaseVertex,
-                        count, context->Indices + ibStart,
-                        indexSpan, 0);
-                }
-            }
-        }
-    }
-    m_Pipeline->SetTextureStageState(stage, D3DTSS_TEXCOORDINDEX, stage);
-    m_Pipeline->SetTextureStageState(stage, D3DTSS_TEXTURETRANSFORMFLAGS, D3DTTFF_DISABLE);
-    m_Pipeline->SetRenderState(D3DRS_ZFUNC, savedZFunc);
-    m_Pipeline->SetRenderState(D3DRS_LIGHTING, TRUE);
-    return result;
 }
 
 // Retail: 0x066fadb0
@@ -1597,8 +1416,26 @@ Genresult DACOM_API CWireMaterial::Submit(MaterialSubmitContext* context, unsign
                                           unsigned long count, unsigned long ibStart, unsigned long indexSpan,
                                           unsigned long flags)
 {
-    return SubmitWireGeometry(m_WireColorARGB, m_Pipeline, m_VertexBufferManager, &m_WireGroupIndex, context, start,
-                      count, indexSpan);
+    if (context->SourceVertices == nullptr || count == 0 || indexSpan == 0 || g_FlmEngineOuter == nullptr)
+        return GR_GENERIC;
+    ScopedComponentReference wireReference;
+    if (g_FlmEngineOuter->QueryInstance(context->Inst, IID_IVMeshWire, &wireReference.Object) >= 0)
+    {
+        if (start == 0)
+        {
+            const SavedRenderState lighting(m_Pipeline, D3DRS_LIGHTING, TRUE);
+            const SavedRenderState ambient(m_Pipeline, D3DRS_AMBIENT, (int)m_WireColorARGB);
+            static_cast<IVMeshWire*>(wireReference.Object)->Draw();
+        }
+        return GR_OK;
+    }
+    ScopedComponentReference meshReference;
+    if (g_FlmEngineOuter->QueryInstance(context->Inst, IID_IMeshRead, &meshReference.Object) < 0)
+        return GR_GENERIC;
+    IMeshRead* mesh = static_cast<IMeshRead*>(meshReference.Object);
+    if (!MeshSelectAndAdvanceCursor(mesh, &m_WireGroupIndex))
+        return GR_OK;
+    return WireDrawEdges(m_Pipeline, m_VertexBufferManager, mesh, m_WireColorARGB, 0, false);
 }
 
 // Retail: 0x066fb1e0
@@ -1626,15 +1463,7 @@ Genresult __thiscall CWireMaterial::StoreParameterValue(unsigned long index,
                                                         const ShadingPropertyRecord* entry,
                                                         const ShadingPropertyValue* value)
 {
-    StoreIntoParameter(index, value);
-
-    const char* shortTag = entry->Name;
-    if (shortTag[0] == 'D' && shortTag[1] == 'c' && shortTag[2] == '\0')
-    {
-        m_Material.Ambient = m_Material.Diffuse;
-    }
-    else if (shortTag[0] == 'O' && shortTag[1] == 'c' && shortTag[2] == '\0')
-        RecomputeOpacityFlags();
+    CMaterialImpl::StoreParameterValue(index, entry, value);
 
     if (index != WIRE_COLOR)
         return GR_OK;
@@ -1713,16 +1542,9 @@ Genresult DACOM_API CHUDAnimMaterial::Initialize(IDAComponent* outer)
 
 // Creates or releases the animation when the library's MATERIAL_RECORD_HUD_ANIMATION value changes.
 // Retail: 0x066fff20
-Genresult DACOM_API CHUDAnimMaterial::ResolveTextures(float /*Delta*/)
+Genresult DACOM_API CHUDAnimMaterial::ResolveTextures(float delta)
 {
-    for (unsigned long index = 0; index < m_TextureVerifyCount; ++index)
-    {
-        FlmTextureRecord* record = &m_TextureBlock[index];
-        if (record->PlaybackGroupID == NO_PLAYBACK_GROUP)
-            record->Frame.Handle = nullptr;
-        else if (!record->SingleFrame)
-            m_TextureLibrary->GetFrame(record->PlaybackGroupID, TEXTURE_FRAME_CURRENT, &record->Frame);
-    }
+    CMaterialImpl::ResolveTextures(delta);
 
     if (m_MaterialLibrary != nullptr)
     {
@@ -1769,13 +1591,15 @@ Genresult DACOM_API CHUDAnimMaterial::Teardown(MaterialSubmitContext* context)
     return GR_OK;
 }
 
+// Draws nothing while the animation is off.
 // Retail: 0x06700260
 Genresult DACOM_API CHUDAnimMaterial::Submit(MaterialSubmitContext* context, unsigned long primType, unsigned long start,
                                              unsigned long count, unsigned long ibStart, unsigned long indexSpan,
                                              unsigned long flags)
 {
-    return SubmitHUDAnimatedGeometry(m_HUDAnimEnabled, m_RpDraw, m_Pipeline, m_VertexBufferManager, context, primType, start, count,
-                         ibStart, indexSpan, flags);
+    if (!m_HUDAnimEnabled || (flags & MATERIAL_SUBMIT_USE_BUFFERS) == 0)
+        return GR_OK;
+    return DrawMesh(context, primType, start, count, ibStart, indexSpan, flags);
 }
 
 // Retail: 0x066f56e0

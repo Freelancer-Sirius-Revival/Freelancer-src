@@ -136,6 +136,11 @@ protected:
     Genresult SubmitReplacedMaterial(MaterialSubmitContext* context, unsigned long primType,
                                      unsigned long start, unsigned long count, unsigned long ibStart,
                                      unsigned long indexSpan, unsigned long flags);
+    // Draws from the buffers in RPDraw or from the existing vertex listing; copies the vertices only
+    // when neither works.
+    Genresult DrawMesh(MaterialSubmitContext* context, unsigned long primType, unsigned long start,
+                       unsigned long count, unsigned long ibStart, unsigned long indexSpan,
+                       unsigned long flags);
     void StoreIntoParameter(unsigned long index, const ShadingPropertyValue* value);
     void ApplyTssFromTextureBlock(unsigned long stage, const FlmTextureRecord* record);
     RpTextureHandle* TextureHandleAt(const FlmTextureRecord* record) const;
@@ -154,6 +159,10 @@ protected:
     bool m_AlphaBlend;
     // The texture has a 1-bit alpha.
     bool m_OneBitAlpha;
+
+private:
+    Genresult DrawVertexCopy(MaterialSubmitContext* context, unsigned long primType, unsigned long start,
+                             unsigned long count, unsigned long ibStart, unsigned long indexSpan);
 };
 
 // CGenericPropertyMaterial parameter ids (the rows of its property schema).
@@ -193,8 +202,6 @@ public:
 
 protected:
     CBackdropMaterial();
-    Genresult DrawBackdrop(MaterialSubmitContext* context, unsigned long prim, unsigned long start, unsigned long count,
-                           unsigned long ibStart, unsigned long indexSpan, unsigned long flags);
 
     bool m_Backdrop;                       // false for "StarsphereMaterial"
 };
@@ -410,8 +417,6 @@ public:
 protected:
     CShadowMaterial();
     ~CShadowMaterial() noexcept(false);
-    Genresult DrawShadow(MaterialSubmitContext* context, unsigned long prim, unsigned long start, unsigned long count,
-                         unsigned long ibStart, unsigned long indexSpan, unsigned long flags);
 
     unsigned long m_ShadowLayerCount;         // pass count of the replaced material
     ITextureLibrary2* m_ShadowTextureLibrary; // borrowed
@@ -573,16 +578,10 @@ struct ScopedComponentReference
     }
 };
 
-// Draws from the buffers in RPDraw or from the existing vertex listing; copies the vertices only
-// when neither works.
-Genresult FlmMeshDrawPass(IRenderPipeline* pipeline, IRPDraw* rpDraw, IVertexBufferManager* vbMgr, MaterialSubmitContext* context,
-                          unsigned long prim, unsigned long start, unsigned long count,
-                          unsigned long ibStart, unsigned long indexSpan, unsigned long flags);
-
 // Selects the face group at *cursor and moves the cursor to the next; starts again at group 0 when
 // there is no such group. False when group 0 cannot be selected either.
 bool MeshSelectAndAdvanceCursor(IMeshRead* mesh, unsigned long* cursor);
 
 // Draws the edges of the selected face group: as lines, or with wire2 as four triangles each.
 Genresult WireDrawEdges(IRenderPipeline* pipeline, IVertexBufferManager* vertexBufferManager,
-                       IMeshRead* mesh, const unsigned long& color0, const unsigned long& color1, bool wire2);
+                       IMeshRead* mesh, unsigned long color0, unsigned long color1, bool wire2);

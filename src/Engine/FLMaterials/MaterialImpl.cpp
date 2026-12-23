@@ -154,70 +154,6 @@ namespace
         fileSystem->CloseFile(handle);
         return ok ? (unsigned long)S_OK : (unsigned long)E_FAIL;
     }
-
-    Genresult RpDrawIndexed(IRPDraw* rpDraw, unsigned long prim, unsigned long start, unsigned long count,
-                            const void* indices, unsigned long indexSpan)
-    {
-        return rpDraw->DrawIndexedPrimitive(
-            prim, (unsigned int)start, (unsigned int)count,
-            (unsigned int)((unsigned long)indices),
-            (unsigned int)indexSpan);
-    }
-
-    // Copies the vertices into the dynamic vertex buffer and draws them.
-    // Retail: 0x066f60d0
-    Genresult FlmFillMeshAndDraw(IRenderPipeline* pipeline, IVertexBufferManager* vbMgr, MaterialSubmitContext* context,
-                                unsigned long prim, unsigned long start, unsigned long count,
-                                unsigned long ibStart, unsigned long indexSpan, unsigned long /*Flags*/)
-    {
-        MaterialSubmitContext* submit = context;
-        IVertexBufferManager* manager = vbMgr;
-        const unsigned long requestedFvf =
-            submit->SourceVertices->SrcFvf;
-        VertexMemoryLock lockOut;
-        const Genresult result = manager->LockVertexMemory(requestedFvf, count, &lockOut);
-        if (result < 0)
-            return result;
-
-        const unsigned long grantedFvf = lockOut.Listing.Fvf;
-        // The size of the texture coordinate sets, as FvfTexSize counts it.
-        unsigned long textureBytes = 0;
-        unsigned long textureCount = (grantedFvf & D3DFVF_TEXCOUNT_MASK) >> D3DFVF_TEXCOUNT_SHIFT;
-        unsigned long shift = TEXCOORD_SIZE_FIRST_BIT;
-        while (textureCount != 0)
-        {
-            const unsigned long lane = (grantedFvf >> (shift & FVF_SHIFT_COUNT_MASK)) & TEXCOORD_SIZE_MASK;
-            if (lane == D3DFVF_TEXTUREFORMAT2)
-                textureBytes += 2 * sizeof(float);
-            else if (lane == D3DFVF_TEXTUREFORMAT3)
-                textureBytes += 3 * sizeof(float);
-            else if (lane == D3DFVF_TEXTUREFORMAT4)
-                textureBytes += 4 * sizeof(float);
-            else
-                textureBytes += sizeof(float);
-            shift += TEXCOORD_SIZE_BITS;
-            --textureCount;
-        }
-        const unsigned long stride = (unsigned long)(FvfPositionSize(grantedFvf) +
-            FvfNormalSize(grantedFvf) + FvfColorSize(grantedFvf)) + textureBytes;
-        void* destBase = (void*)((uintptr_t)lockOut.Vertices - stride * start);
-        manager->CopyVertexData(destBase, grantedFvf, submit->SourceVertices,
-            start, count);
-        manager->UnlockVertexMemory(&lockOut);
-        void* indices = submit->Indices + ibStart;
-        return pipeline->DrawIndexedPrimitiveVB(prim, lockOut.Listing.VertexBuffer, lockOut.Listing.BaseVertex,
-            count, indices, indexSpan, 0);
-    }
-
-    // The shared draw of Colorize, EngineGlow and HUDIcon.
-    // Retail: 0x066f3370
-    Genresult SubmitRpDrawGeometry(IRPDraw* rpDraw, IRenderPipeline* pipeline, IVertexBufferManager* vbMgr, MaterialSubmitContext* context,
-                                 unsigned long prim, unsigned long start, unsigned long count,
-                                 unsigned long ibStart, unsigned long indexSpan, unsigned long flags)
-    {
-        return FlmMeshDrawPass(pipeline, rpDraw, vbMgr, context, prim, start, count, ibStart,
-                              indexSpan, flags);
-    }
 } // namespace
 
 // A material's own strings use malloc and free; the strings of values use the process heap.
@@ -277,35 +213,6 @@ void CMaterialImpl::StoreIntoParameter(unsigned long index, const ShadingPropert
     default:
         break;
     }
-}
-
-Genresult FlmMeshDrawPass(IRenderPipeline* pipeline, IRPDraw* rpDraw, IVertexBufferManager* vbMgr, MaterialSubmitContext* context,
-                          unsigned long prim, unsigned long start, unsigned long count,
-                          unsigned long ibStart, unsigned long indexSpan, unsigned long flags)
-{
-    MaterialSubmitContext* submit = context;
-    if ((flags & MATERIAL_SUBMIT_USE_BUFFERS) != 0)
-    {
-        const uintptr_t ibBase = submit->IndexScratch->Bias;
-        const Genresult result = RpDrawIndexed(rpDraw, prim, start, count,
-            (const void*)(ibBase + ibStart), indexSpan);
-        if (result >= 0)
-            return result;
-    }
-
-    Genresult result = GR_GENERIC;
-    if (submit->VertexListing != nullptr)
-    {
-        const VBListing* listing = submit->VertexListing;
-        result = pipeline->DrawIndexedPrimitiveVB(prim, listing->VertexBuffer,
-            listing->BaseVertex + start, count,
-            submit->Indices + ibStart,
-            indexSpan, 0);
-    }
-    if (result >= 0 || submit->SourceVertices == nullptr || count == 0 || indexSpan == 0)
-        return result;
-    return FlmFillMeshAndDraw(pipeline, vbMgr, context, prim, start, count, ibStart,
-                             indexSpan, flags);
 }
 
 // Retail: 0x066f3cd0
@@ -670,11 +577,57 @@ Genresult DACOM_API CMaterialImpl::Teardown(MaterialSubmitContext* context)
     return GR_OK;
 }
 
+Genresult CMaterialImpl::DrawMesh(MaterialSubmitContext* context, unsigned long primType, unsigned long start,
+                                  unsigned long count, unsigned long ibStart, unsigned long indexSpan,
+                                  unsigned long flags)
+{
+    if ((flags & MATERIAL_SUBMIT_USE_BUFFERS) != 0)
+    {
+        const Genresult drawn = m_RpDraw->DrawIndexedPrimitive(
+            primType, start, count, context->IndexScratch->Bias + ibStart, indexSpan);
+        if (drawn >= 0)
+            return drawn;
+    }
+
+    Genresult result = GR_GENERIC;
+    if (context->VertexListing != nullptr)
+    {
+        const VBListing* listing = context->VertexListing;
+        result = m_Pipeline->DrawIndexedPrimitiveVB(primType, listing->VertexBuffer,
+                                                    listing->BaseVertex + start, count,
+                                                    context->Indices + ibStart, indexSpan, 0);
+    }
+    if (result >= 0 || context->SourceVertices == nullptr || count == 0 || indexSpan == 0)
+        return result;
+    return DrawVertexCopy(context, primType, start, count, ibStart, indexSpan);
+}
+
+// Copies the vertices into the dynamic vertex buffer and draws them.
+// Retail: 0x066f60d0
+Genresult CMaterialImpl::DrawVertexCopy(MaterialSubmitContext* context, unsigned long primType, unsigned long start,
+                                        unsigned long count, unsigned long ibStart, unsigned long indexSpan)
+{
+    VertexMemoryLock lock;
+    const Genresult result =
+        m_VertexBufferManager->LockVertexMemory(context->SourceVertices->SrcFvf, count, &lock);
+    if (result < 0)
+        return result;
+
+    const unsigned long fvf = lock.Listing.Fvf;
+    // CopyVertexData adds start again.
+    void* destination = (void*)((uintptr_t)lock.Vertices - FvfStride(fvf) * start);
+    m_VertexBufferManager->CopyVertexData(destination, fvf, context->SourceVertices, start, count);
+    m_VertexBufferManager->UnlockVertexMemory(&lock);
+    return m_Pipeline->DrawIndexedPrimitiveVB(primType, lock.Listing.VertexBuffer, lock.Listing.BaseVertex,
+                                              count, context->Indices + ibStart, indexSpan, 0);
+}
+
+// Retail: 0x066f3370
 Genresult DACOM_API CMaterialImpl::Submit(MaterialSubmitContext* context, unsigned long primType, unsigned long start,
                                           unsigned long count, unsigned long ibStart, unsigned long indexSpan,
                                           unsigned long flags)
 {
-    return SubmitRpDrawGeometry(m_RpDraw, m_Pipeline, m_VertexBufferManager, context, primType, start, count, ibStart, indexSpan, flags);
+    return DrawMesh(context, primType, start, count, ibStart, indexSpan, flags);
 }
 
 // Keeps at most INSTANCE_NAME_CAPACITY bytes, in lower case.
@@ -889,13 +842,12 @@ Genresult __thiscall CMaterialImpl::StoreParameterValue(unsigned long index,
 {
     StoreIntoParameter(index, value);
 
-    const char* shortTag = entry->Name;
-    if (shortTag[0] == 'D' && shortTag[1] == 'c' && shortTag[2] == '\0')
+    if (std::strcmp(entry->Name, "Dc") == 0)
     {
         m_Material.Ambient = m_Material.Diffuse;
         return GR_OK;
     }
-    if (shortTag[0] == 'O' && shortTag[1] == 'c' && shortTag[2] == '\0')
+    if (std::strcmp(entry->Name, "Oc") == 0)
         RecomputeOpacityFlags();
     return GR_OK;
 }
