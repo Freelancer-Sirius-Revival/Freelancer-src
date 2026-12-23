@@ -68,12 +68,11 @@ namespace Plugins::CrashCatcher
 	 */
 	void SaveCrashingCharacter()
 	{
-		const uint currTime = Hk::Time::GetUnixMiliseconds();
+		const mstime currTime = Hk::Time::GetUnixMiliseconds();
 		for (auto it = global->mapSaveTimes.begin(); it != global->mapSaveTimes.end();)
 		{
 			const auto& [client, pending] = *it;
-			// Decomp port: the difference is right when the 32 bits of the time start again at 0.
-			if (static_cast<int>(currTime - pending.time) <= 0)
+			if (currTime <= pending.time)
 			{
 				++it;
 				continue;

@@ -22,7 +22,7 @@ namespace Plugins::CrashCatcher
 	//! A character that is saved some time after a tractor or jettison request
 	struct PendingSave
 	{
-		uint time = 0;
+		mstime time = 0;
 		std::wstring character;
 	};
 

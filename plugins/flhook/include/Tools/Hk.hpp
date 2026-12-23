@@ -23,7 +23,7 @@ namespace Hk
 	namespace Time
 	{
 		DLL uint GetUnixSeconds();
-		DLL uint GetUnixMiliseconds();
+		DLL mstime GetUnixMiliseconds();
 
 		template<typename T>
 		std::chrono::microseconds ToMicroseconds(T duration)

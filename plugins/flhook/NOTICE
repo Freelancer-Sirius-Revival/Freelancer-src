@@ -244,6 +244,10 @@ source/Helpers/Ini.cpp
     for the file outside the account's folder.
 source/Features/Mail.cpp
   - Bug fix: GetUnreadMail counted the mail that has been read too.
+  - New: GetFreeCash, and PayCash, which tells the player and the log what is lost above max_cash.
+source/Helpers/Time.cpp
+  - Bug fix: GetUnixMiliseconds gave 32 bits, which start again at 0 every 49.7 days. A temporary ban
+    or kick across that moment came too early or up to 49 days too late. It gives 64 bits.
   - Bug fix: CleanUpOldMail deleted nothing, because PurgeAllMail refuses unknown names.
   - Bug fix: mail to a name typed in other capital letters than the character's was never found.
 source/Helpers/Math.cpp
