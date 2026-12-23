@@ -602,11 +602,8 @@ bool CCliLauncherFX::Update(float dt)
                 sparksID.ID = CreateID("multi_sparks02");
                 Transform const local = IdentityTransform();
                 long const part = static_cast<CAttachedEquip*>(launch)->GetRootIndex();
-                if (!sparksID.IsEmpty())
-                {
-                    CliCreateEffectOneShot(FindEffectArch(&sparksID.ID), m_Host,
-                                           (int)part, &local, &m_Companion);
-                }
+                CLI_EFFECT_FACTORY_STANDARD.CreateEffectFromID(&sparksID, m_Host, (int)part, &local,
+                                                               &m_Companion);
             }
         }
         else

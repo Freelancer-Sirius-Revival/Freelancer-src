@@ -95,11 +95,7 @@ CClientProjectileGameobj::~CClientProjectileGameobj()
 void CClientProjectileGameobj::StartConstEffect(IDString const* effect, long engineIndex,
                                                 Transform const& xform)
 {
-    if (effect->IsEmpty())
-        return;
-    CliCreateEffectOneShot(FindEffectArch(&effect->ID), this, engineIndex,
-                           &xform,
-                           &m_OneShotCompanion);
+    CLI_EFFECT_FACTORY_STANDARD.CreateEffectFromID(effect, this, engineIndex, &xform, &m_OneShotCompanion);
 }
 
 // Without a delay the effect starts at once.

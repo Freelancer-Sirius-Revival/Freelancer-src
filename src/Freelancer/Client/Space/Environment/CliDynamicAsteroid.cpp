@@ -258,11 +258,7 @@ void CliDynamicAsteroid::StartEffect(CCliDynamicAsteroidGameobj* go)
         TransformSetIdentity(frame);
         int const engineIndex = (int)go->GetIndex();
         IDString const* const effectID = Archetype::CliDynamicAsteroidParticleEffect(cliComp);
-        if (!effectID->IsEmpty())
-        {
-            CliCreateEffectOneShot(FindEffectArch(&effectID->ID), go, engineIndex, &frame,
-                                   &go->m_Companion);
-        }
+        CLI_EFFECT_FACTORY_STANDARD.CreateEffectFromID(effectID, go, engineIndex, &frame, &go->m_Companion);
     }
 }
 

@@ -216,10 +216,7 @@ void TradeLaneRingRuntime::PlayEnterEffect(CClientGameobj* ship)
     Transform xform;
     TransformSetIdentity(xform);
     long const index = ship->GetIndex();
-    if (id->IsEmpty())
-        return;
-    CLI_EFFECT_FACTORY_STANDARD.CreateEffectOneShotOn(FindEffectArch(&id->ID), ship,
-                                                (int)index, &xform, nullptr);
+    CLI_EFFECT_FACTORY_STANDARD.CreateEffectFromID(id, ship, (int)index, &xform, nullptr);
 }
 
 // The player sees a tunnel along the lane, other ships carry an effect.
@@ -327,10 +324,7 @@ void TradeLaneRingRuntime::PlayExitEffects(CClientGameobj* ship, bool announce)
     TransformSetIdentity(xform);
     long const index = ship->GetIndex();
     IDString const* const id = &companion->ShipExit;
-    if (id->IsEmpty())
-        return;
-    CLI_EFFECT_FACTORY_STANDARD.CreateEffectOneShotOn(FindEffectArch(&id->ID), ship,
-                                                (int)index, &xform, nullptr);
+    CLI_EFFECT_FACTORY_STANDARD.CreateEffectFromID(id, ship, (int)index, &xform, nullptr);
 }
 
 // The ship leaves the lane early. While the lane works this is a normal exit, otherwise
@@ -370,10 +364,8 @@ void TradeLaneRingRuntime::PlayLeaveEffects(CClientGameobj* ship)
         Transform xform;
         TransformSetIdentity(xform);
         long const index = ship->GetIndex();
-        IDString const* const id = &companion->ShipDisrupt;
-        if (!id->IsEmpty())
-            CLI_EFFECT_FACTORY_STANDARD.CreateEffectOneShotOn(FindEffectArch(&id->ID), ship,
-                                                        (int)index, &xform, nullptr);
+        CLI_EFFECT_FACTORY_STANDARD.CreateEffectFromID(&companion->ShipDisrupt, ship, (int)index, &xform,
+                                                       nullptr);
     }
     shipGameobj->AddTradeLaneOneshotFlags(TRADE_LANE_PLAYED_SPLASH | TRADE_LANE_PLAYED_EXIT);
 }

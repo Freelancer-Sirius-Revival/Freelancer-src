@@ -173,10 +173,7 @@ bool CAction_Explode::Update(float dt)
         world.rotation = gameobjXform.rotation;
         world.translation = m_Pos;
         Vector const velocity = m_Gameobj->GetVelocity();
-        if (effect.FX.IsEmpty())
-            continue;
-        CliCreateEffectWorldOneShot(FindEffectArch(&effect.FX.ID), &world, &velocity,
-                                    nullptr);
+        CLI_EFFECT_FACTORY_STANDARD.CreateWorldEffectFromID(&effect.FX, &world, &velocity, nullptr);
     }
 
     if (m_Arch->InnardsDebrisNum > 0.0f &&

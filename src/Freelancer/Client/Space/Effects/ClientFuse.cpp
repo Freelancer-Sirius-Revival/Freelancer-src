@@ -471,11 +471,8 @@ void CStartEffectAction::StartOnHost()
 
     if (m_Attached && engineIndex != INVALID_INSTANCE_INDEX)
     {
-        if (!m_Effect.IsEmpty())
-        {
-            CliCreateEffectOneShot(FindEffectArch(&m_Effect.ID), GetHost(),
-                                   (int)engineIndex, &local, &m_Companion);
-        }
+        CLI_EFFECT_FACTORY_STANDARD.CreateEffectFromID(&m_Effect, GetHost(), (int)engineIndex, &local,
+                                                       &m_Companion);
         return;
     }
 
@@ -483,8 +480,7 @@ void CStartEffectAction::StartOnHost()
     Transform world = MultiplyTransforms(*instanceXform, local);
     Vector const velocity = GetHost()->GetVelocity();
     // It keeps the speed of the host.
-    if (!m_Effect.IsEmpty())
-        CliCreateEffectWorldOneShot(FindEffectArch(&m_Effect.ID), &world, &velocity, nullptr);
+    CLI_EFFECT_FACTORY_STANDARD.CreateWorldEffectFromID(&m_Effect, &world, &velocity, nullptr);
 }
 
 // At a random hardpoint.

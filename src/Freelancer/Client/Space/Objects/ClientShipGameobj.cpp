@@ -715,9 +715,8 @@ void CClientShipGameobj::UpdateAtmosphereBurn(CShip* ship)
         }
         local.translation = {0.0f, 0.0f, 0.0f};
         int const index = (int)GetIndex();
-        if (!burnEffect.IsEmpty())
-            CliCreateEffectOneShot(FindEffectArch(&burnEffect.ID), this, index, &local,
-                                   &m_AtmosphereBurnCompanion);
+        CLI_EFFECT_FACTORY_STANDARD.CreateEffectFromID(&burnEffect, this, index, &local,
+                                                       &m_AtmosphereBurnCompanion);
 
         if (static_cast<IObjRW*>(this) == GetPlayerObjRW())
         {
