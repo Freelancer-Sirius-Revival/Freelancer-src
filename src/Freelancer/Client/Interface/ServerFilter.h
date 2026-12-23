@@ -13,9 +13,7 @@ class CServerFilter  // retail: ServerFilter
 public:
     CServerFilter();
 
-
     virtual bool Match(ServerInfo const& server) const;
-
 
     bool FilterPing;
     bool FilterKnown;
