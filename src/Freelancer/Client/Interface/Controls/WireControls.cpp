@@ -106,11 +106,17 @@ CWireStaticControl::CWireStaticControl()
     m_Colour = {0, 0, 0, 0};
     m_SoundSlot = 0;
     m_UseColour = false;
-    m_FlushFlags = (unsigned char)(m_FlushFlags & ~WIRE2_FLUSH_BATCHERS);
+    FlushLines = false;
     m_Blink = false;
     m_BlinkPhase = false;
     m_BlinkTimer = 0.0f;
-    m_WireState = WIRE_LIT_WHILE_PRESSED | WIRE_PULSE_WHILE_HOVERED;
+    m_Hovered = false;
+    m_Highlighted = false;
+    m_Pressed = false;
+    m_Lit = false;
+    PulseWhileHovered = true;
+    m_AlwaysWhite = false;
+    m_DrawInactive = false;
     m_ToolTipAux = 0;
 }
 
@@ -189,25 +195,24 @@ void CWireStaticControl::Draw()
         return;
     if (!HasFlag(WIN3D_VISIBLE))
         return;
-    if ((m_WireState & WIRE_DRAW_INACTIVE) == 0 && !HasFlag(WIN3D_ACTIVE))
+    if (!m_DrawInactive && !HasFlag(WIN3D_ACTIVE))
         return;
     if (m_Blink && m_BlinkPhase)
         return;
 
     DrawChildren();
 
-    bool const savedLit = (m_WireState & WIRE_LIT) != 0;
     ColorRGBA8 colour;
     if (!HasFlag(WIN3D_ACTIVE))
     {
-        m_WireState = (unsigned char)(m_WireState & ~(WIRE_PRESSED | WIRE_LIT));
+        m_Pressed = false;
         colour = {0x80, 0x80, 0x80, 0xff};
     }
-    else if (savedLit || ((m_WireState & WIRE_LIT_WHILE_PRESSED) != 0 && (m_WireState & WIRE_PRESSED) != 0))
+    else if (m_Lit || m_Pressed)
     {
         colour = {0xff, 0xff, 0x00, 0xff};
     }
-    else if ((m_WireState & WIRE_FOCUSED) != 0 || ((m_WireState & WIRE_HOVERED) != 0 && (m_WireState & WIRE_PULSE_WHILE_HOVERED) != 0))
+    else if (m_Highlighted || (m_Hovered && PulseWhileHovered))
     {
         NNUIPulseBlend(&colour);
         ColorRGBA8 scratch = {0, 0, 0, 0};
@@ -217,7 +222,7 @@ void CWireStaticControl::Draw()
     {
         colour = g_NNPaletteCyan;
     }
-    if ((m_WireState & WIRE_ALWAYS_WHITE) != 0)
+    if (m_AlwaysWhite)
         colour = {0xff, 0xff, 0xff, 0xff};
     if (m_UseColour)
         colour = m_Colour;
@@ -243,10 +248,9 @@ void CWireStaticControl::Draw()
     if ((m_EdgeMask & WIRE_EDGE_LEFT) != 0)
         AddWireEdge(centre, cornerB, cornerA, colour);
 
-    m_WireState = (unsigned char)((m_WireState & ~WIRE_LIT) | (savedLit ? WIRE_LIT : 0));
     PostDraw();
 
-    if ((m_FlushFlags & WIRE2_FLUSH_BATCHERS) != 0)
+    if (FlushLines)
     {
         Win3DImmedBatchFlushAll();
         Win3DImmedBatchReset();
@@ -265,27 +269,23 @@ intptr_t CWireStaticControl::SetProperty(int msg, uintptr_t value, uintptr_t ext
     switch (msg)
     {
     case WIN_PROP_LIT:
-        m_WireState = (unsigned char)((m_WireState & ~WIRE_LIT) | ((value != 0) ? WIRE_LIT : 0));
+        m_Lit = value != 0;
         return 0;
     case WIN_NOTIFY_HIGHLIGHT:
-        m_WireState = (unsigned char)(m_WireState | WIRE_FOCUSED);
+        m_Highlighted = true;
         return 0;
     case WIN_NOTIFY_UNHIGHLIGHT:
-        m_WireState = (unsigned char)(m_WireState & ~WIRE_FOCUSED);
+        m_Highlighted = false;
         return 0;
     case WIN_PROP_COLOUR:
         m_Colour = *reinterpret_cast<ColorRGBA8 const*>(value);
         m_UseColour = extra == 1;
         return 0;
     case WIN_PROP_DRAW_INACTIVE:
-        m_WireState = (unsigned char)(m_WireState & ~WIRE_DRAW_INACTIVE);
-        if (value != 0)
-            m_WireState = (unsigned char)(m_WireState | WIRE_DRAW_INACTIVE);
+        m_DrawInactive = value != 0;
         return 0;
     case WIN_PROP_BLINK:
-        m_Blink = false;
-        if (value != 0)
-            m_Blink = true;
+        m_Blink = value != 0;
         return 0;
     default:
         return CWinControl::SetProperty(msg, value, extra);
@@ -301,21 +301,23 @@ void CWireStaticControl::Init(Vector const* newOffset, Vector const* newHalfExte
     Offset = *newOffset;
     m_WireCenter = OffsetPosition();
     HalfExtents = *newHalfExtents;
-    m_WireState = (unsigned char)((m_WireState & ~WIRE_ALWAYS_WHITE) | (alwaysWhite ? WIRE_ALWAYS_WHITE : 0));
+    m_AlwaysWhite = alwaysWhite;
     m_NoZEnable = newNoZEnable;
     m_ToolTipIDs = newToolTipIDs;
 }
 
 CWireButtonControl::CWireButtonControl()
 {
-    m_ButtonState = (unsigned char)((m_ButtonState & ~WIRE_BUTTON_CAPTURED) | WIRE_BUTTON_ENABLED);
+    Clickable = true;
+    m_HoldsMouse = false;
+    m_DoubleClicked = false;
     m_CommandID = 0;
 }
 
 // Retail: 0x005a3db0
 CWireButtonControl::~CWireButtonControl()
 {
-    if ((m_ButtonState & WIRE_BUTTON_CAPTURED) != 0)
+    if (m_HoldsMouse)
         CWin3D::RemoveCapture(this);
 }
 
@@ -332,7 +334,7 @@ void CWireButtonControl::Update()
     CWin3D::Update();
     UpdateBlink();
 
-    if ((m_ButtonState & WIRE_BUTTON_CAPTURED) == 0)
+    if (!m_HoldsMouse)
         return;
 
     Vector ray;
@@ -340,9 +342,9 @@ void CWireButtonControl::Update()
 
     if (HitTest(&ray))
     {
-        if ((m_WireState & WIRE_PRESSED) != 0)
+        if (m_Pressed)
             return;
-        m_WireState = (unsigned char)(m_WireState | WIRE_PRESSED);
+        m_Pressed = true;
         TellParent(WIN_NOTIFY_CAPTURED_ENTER);
         if (m_Parent == nullptr)
             return;
@@ -350,9 +352,9 @@ void CWireButtonControl::Update()
         TellParent(WIN_NOTIFY_HIGHLIGHT);
         return;
     }
-    if ((m_WireState & WIRE_PRESSED) == 0)
+    if (!m_Pressed)
         return;
-    m_WireState = (unsigned char)(m_WireState & ~WIRE_PRESSED);
+    m_Pressed = false;
     TellParent(WIN_NOTIFY_CAPTURED_LEAVE);
     TellParent(WIN_NOTIFY_UNHIGHLIGHT);
 }
@@ -365,8 +367,8 @@ void CWireButtonControl::MouseEnter(Vector const* /*ray*/)
         NNUIPulseReset();
         TellParent(WIN_NOTIFY_HIGHLIGHT);
     }
-    m_WireState = (unsigned char)(m_WireState | WIRE_HOVERED);
-    if ((m_ButtonState & WIRE_BUTTON_ENABLED) != 0)
+    m_Hovered = true;
+    if (Clickable)
         PlayUIRolloverSound();
 }
 
@@ -376,24 +378,24 @@ void CWireButtonControl::MouseLeave(Vector const* /*ray*/)
     if (m_ToolTipIDs != 0)
         NNToolTipHideGlobal();
     TellParent(WIN_NOTIFY_UNHIGHLIGHT);
-    m_WireState = (unsigned char)(m_WireState & ~WIRE_HOVERED);
+    m_Hovered = false;
 }
 
 // Activates on the release over the button.
 // Retail: 0x005a4380
 bool CWireButtonControl::MouseEvent(Win3DMouseEvent const* event)
 {
-    if ((m_ButtonState & WIRE_BUTTON_ENABLED) == 0)
+    if (!Clickable)
         return false;
     if (IsMouseHeldElsewhere())
         return false;
 
-    if ((m_ButtonState & WIRE_BUTTON_CAPTURED) != 0)
+    if (m_HoldsMouse)
     {
         if (event->Button != WIN3D_MOUSE_LEFT || event->Action != WIN3D_MOUSE_RELEASE)
             return false;
-        m_WireState = (unsigned char)(m_WireState & ~WIRE_PRESSED);
-        m_ButtonState = (unsigned char)(m_ButtonState & ~WIRE_BUTTON_CAPTURED);
+        m_Pressed = false;
+        m_HoldsMouse = false;
         CWin3D::RemoveCapture(this);
 
         Vector ray;
@@ -402,13 +404,13 @@ bool CWireButtonControl::MouseEvent(Win3DMouseEvent const* event)
         if (!HitTest(&ray))
         {
             TellParent(WIN_NOTIFY_RELEASE);
-            m_WireState = (unsigned char)(m_WireState & ~WIRE_HOVERED);
+            m_Hovered = false;
             return true;
         }
 
         PlayButtonClickSound(m_SoundSlot, m_SoundName);
 
-        if ((m_ButtonState & WIRE_BUTTON_DOUBLE_CLICK) != 0)
+        if (m_DoubleClicked)
         {
             // A parent that does not handle the double click gets a click.
             if (TellParent(WIN_NOTIFY_DOUBLE_CLICK) == 0)
@@ -423,13 +425,10 @@ bool CWireButtonControl::MouseEvent(Win3DMouseEvent const* event)
         return false;
     if (event->Action != WIN3D_MOUSE_PRESS && event->Action != WIN3D_MOUSE_DOUBLE_CLICK)
         return false;
-    if (event->Action == WIN3D_MOUSE_DOUBLE_CLICK)
-        m_ButtonState = (unsigned char)(m_ButtonState | WIRE_BUTTON_DOUBLE_CLICK);
-    else
-        m_ButtonState = (unsigned char)(m_ButtonState & ~WIRE_BUTTON_DOUBLE_CLICK);
+    m_DoubleClicked = event->Action == WIN3D_MOUSE_DOUBLE_CLICK;
     TellParent(WIN_NOTIFY_PRESS);
-    m_WireState = (unsigned char)(m_WireState | WIRE_PRESSED);
-    m_ButtonState = (unsigned char)(m_ButtonState | WIRE_BUTTON_CAPTURED);
+    m_Pressed = true;
+    m_HoldsMouse = true;
     if (m_Parent != nullptr)
     {
         NNUIPulseReset();
@@ -545,26 +544,24 @@ void CWireStaticControl::JoinColumn(CWinControl* const* controls, int count)
                                             : nullptr;
 
         // Under the mouse or focused, without a selected neighbour.
-        unsigned char const state = cur->m_WireState;
-        bool const focused = (state & WIRE_FOCUSED) != 0;
         bool alone = false;
-        if (focused || (state & WIRE_HOVERED) != 0)
+        if (cur->m_Highlighted || cur->m_Hovered)
         {
             alone = true;
-            if (next != nullptr && (next->m_WireState & WIRE_LIT) != 0)
+            if (next != nullptr && next->m_Lit)
                 alone = false;
-            else if (prev != nullptr && (prev->m_WireState & WIRE_LIT) != 0)
+            else if (prev != nullptr && prev->m_Lit)
                 alone = false;
         }
 
         if (next == nullptr || !next->HasFlag(WIN3D_VISIBLE) || !next->HasFlag(WIN3D_ACTIVE)
-            || (cur->m_WireState & WIRE_LIT) != 0 || alone)
+            || cur->m_Lit || alone)
         {
             cur->m_EdgeMask = WIRE_EDGE_ALL;
         }
-        else if (!focused && (cur->m_WireState & WIRE_HOVERED) == 0)
+        else if (!cur->m_Highlighted && !cur->m_Hovered)
         {
-            if (prev != nullptr && (prev->m_WireState & (WIRE_HOVERED | WIRE_FOCUSED | WIRE_LIT)) != 0)
+            if (prev != nullptr && (prev->m_Hovered || prev->m_Highlighted || prev->m_Lit))
                 cur->m_EdgeMask = WIRE_EDGE_RIGHT | WIRE_EDGE_LEFT;
             else
                 cur->m_EdgeMask = WIRE_EDGE_TOP | WIRE_EDGE_RIGHT | WIRE_EDGE_LEFT;
@@ -572,9 +569,9 @@ void CWireStaticControl::JoinColumn(CWinControl* const* controls, int count)
         else
         {
             cur->m_EdgeMask = WIRE_EDGE_RIGHT | WIRE_EDGE_LEFT;
-            if (prev == nullptr || (prev->m_WireState & WIRE_LIT) == 0)
+            if (prev == nullptr || !prev->m_Lit)
                 cur->m_EdgeMask = WIRE_EDGE_TOP | WIRE_EDGE_RIGHT | WIRE_EDGE_LEFT;
-            if ((next->m_WireState & WIRE_LIT) == 0)
+            if (!next->m_Lit)
                 cur->m_EdgeMask |= WIRE_EDGE_BOTTOM;
         }
 

@@ -543,7 +543,7 @@ void CNNPreferences::MarkKeyMapDirtyAndReload()
     m_Dirty = true;
     m_CancelText->SetTextColour(g_NNPaletteCyan);
     m_CancelButton->SetUseColour(false);
-    m_CancelButton->SetButtonState(WIRE_BUTTON_ENABLED);
+    m_CancelButton->Clickable = true;
     LoadKeyList(KEY_LIST_PATH);
     FillKeyRows((int)m_KeyScroll->GetValue());
 }
@@ -580,7 +580,7 @@ void CNNPreferences::ClearDirty()
     m_Dirty = false;
     m_CancelText->SetTextColour(g_NNPaletteGrey);
     m_CancelButton->SetUseColour(true);
-    m_CancelButton->ClearButtonState(WIRE_BUTTON_ENABLED);
+    m_CancelButton->Clickable = false;
 }
 
 void CNNPreferences::FinishPageConfirmation()
@@ -1144,16 +1144,16 @@ void CNNPreferences::SelectGroup(int group)
         count = (int)GetCurGroupRows().size();
         if (index < count)
         {
-            m_KeyBtnRows[index]->SetButtonState(WIRE_BUTTON_ENABLED);
-            m_KeyAltBtnRows[index]->SetButtonState(WIRE_BUTTON_ENABLED);
+            m_KeyBtnRows[index]->Clickable = true;
+            m_KeyAltBtnRows[index]->Clickable = true;
             m_CommandRows[index]->ShowAndActivate();
             m_KeyRows[index]->ShowAndActivate();
             m_KeyAltRows[index]->ShowAndActivate();
         }
         else
         {
-            m_KeyBtnRows[index]->ClearButtonState(WIRE_BUTTON_ENABLED);
-            m_KeyAltBtnRows[index]->ClearButtonState(WIRE_BUTTON_ENABLED);
+            m_KeyBtnRows[index]->Clickable = false;
+            m_KeyAltBtnRows[index]->Clickable = false;
             m_CommandRows[index]->HideAndDeactivate();
             m_KeyRows[index]->HideAndDeactivate();
             m_KeyAltRows[index]->HideAndDeactivate();
@@ -2347,7 +2347,7 @@ void CNNPreferences::UpdateDirty(int id, float value)
     m_Dirty = found;
     m_CancelText->SetTextColour(found ? g_NNPaletteCyan : g_NNPaletteGrey);
     m_CancelButton->SetUseColour(!found);
-    m_CancelButton->AssignButtonState(WIRE_BUTTON_ENABLED, found);
+    m_CancelButton->Clickable = found;
 }
 
 namespace
@@ -2512,12 +2512,12 @@ void CNNPreferences::SetOptionRowGreyed(int index, bool greyed)
     if (greyed)
     {
         smallObject->SetUseColour(true);
-        smallObject->ClearButtonState(WIRE_BUTTON_ENABLED);
+        smallObject->Clickable = false;
     }
     else
     {
         smallObject->SetUseColour(false);
-        smallObject->SetButtonState(WIRE_BUTTON_ENABLED);
+        smallObject->Clickable = true;
     }
     m_OptToggleText[index]->SetTextColour(colour);
     CNNButtonControl* const toggle = m_OptToggle[index];
@@ -2598,13 +2598,13 @@ void CNNPreferences::ShowApplyResolutionButton(int index)
     {
         m_SmallButtonText[index]->SetTextColour(g_NNPaletteGrey);
         m_SmallButton[index]->SetUseColour(true);
-        m_SmallButton[index]->ClearButtonState(WIRE_BUTTON_ENABLED);
+        m_SmallButton[index]->Clickable = false;
     }
     else
     {
         m_SmallButtonText[index]->SetTextColour(g_NNPaletteCyan);
         m_SmallButton[index]->SetUseColour(false);
-        m_SmallButton[index]->SetButtonState(WIRE_BUTTON_ENABLED);
+        m_SmallButton[index]->Clickable = true;
     }
 }
 
@@ -2924,7 +2924,7 @@ void CNNPreferences::CreateOptionRows()
                                                        &smallButtonRow, &smallButtonExtents,
                                                        NO_TOOL_TIP, NO_COMMAND, WIRE_EDGE_DEFAULT);
         m_SmallButton[index]->SetColour(g_NNPaletteGrey);
-        m_SmallButton[index]->SetFlushFlags(WIRE2_FLUSH_BATCHERS);
+        m_SmallButton[index]->FlushLines = true;
 
         sprintf(name, "opt_smallBtnText %d", index);
         Vector const smallButtonTextRow = {0.32f, toggleTextY, 0.0f};
@@ -3001,7 +3001,7 @@ void CNNPreferences::CreateKeyMapControls()
         m_GroupButtons[group] = CreateWireButtonControl(WIRE_FLAGS_NONE, name, "ui_select_item",
                                                         &tabPosition, &tabExtents, NO_TOOL_TIP,
                                                         NO_COMMAND, WIRE_EDGE_ALL);
-        m_GroupButtons[group]->ClearWireState(WIRE_PULSE_WHILE_HOVERED);
+        m_GroupButtons[group]->PulseWhileHovered = false;
     }
 
     {
@@ -3033,7 +3033,7 @@ void CNNPreferences::CreateKeyMapControls()
         m_KeyBtnRows[row] = CreateWireButtonControl(WIRE_FLAGS_NONE, name, "ui_select_item",
                                                     &buttonPosition, &rowExtents, NO_TOOL_TIP,
                                                     NO_COMMAND, WIRE_EDGE_RIGHT | WIRE_EDGE_LEFT);
-        m_KeyBtnRows[row]->ClearWireState(WIRE_PULSE_WHILE_HOVERED);
+        m_KeyBtnRows[row]->PulseWhileHovered = false;
 
         sprintf(name, "IBtn_alt_Row%d", row);
         Vector const altPosition = {0.64f, buttonY, -1.0f};
@@ -3092,7 +3092,7 @@ void CNNPreferences::CreateKeyMapControls()
                                                     &staticExtents, NO_TOOL_TIP, WIRE_EDGE_TOP);
     }
 
-    m_StaticRows[PREF_KEY_ROWS]->SetFlushFlags(WIRE2_FLUSH_BATCHERS);
+    m_StaticRows[PREF_KEY_ROWS]->FlushLines = true;
     FillKeyRows(0);
     LeaveKeyMapPage();
 }
@@ -3134,7 +3134,7 @@ void CNNPreferences::CreateConfirmationDialog()
         m_DialogCancelButton = CreateWireButtonControl(
             WIRE_FLAGS_NONE, "SetKeyCancelBtn", "ui_select_item", &rightPosition, &dialogExtents,
             NO_TOOL_TIP, NO_COMMAND, WIRE_EDGE_DEFAULT);
-        m_DialogCancelButton->SetFlushFlags(WIRE2_FLUSH_BATCHERS);
+        m_DialogCancelButton->FlushLines = true;
         m_DialogButtonText[0] = CreateTextControl(
             "keymap_keyBtnText1", "ButtonText", &leftPosition, nullptr, 0.27f, 0.03f, IDS_CONTINUE,
             FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);

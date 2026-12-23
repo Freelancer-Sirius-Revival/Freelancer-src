@@ -13,25 +13,6 @@
 #include <stdint.h>
 #include <string>
 
-// CWireStaticControl::m_WireState.
-enum WireState
-{
-    WIRE_HOVERED = 0x01,
-    WIRE_FOCUSED = 0x02,           // between WIN_NOTIFY_HIGHLIGHT and WIN_NOTIFY_UNHIGHLIGHT
-    WIRE_PRESSED = 0x04,
-    WIRE_ALWAYS_WHITE = 0x08,
-    WIRE_LIT = 0x10,
-    WIRE_LIT_WHILE_PRESSED = 0x20,   // yellow while pressed
-    WIRE_PULSE_WHILE_HOVERED = 0x40,
-    WIRE_DRAW_INACTIVE = 0x80,
-};
-
-// CWireStaticControl::m_FlushFlags.
-enum WireFlushFlags
-{
-    WIRE2_FLUSH_BATCHERS = 0x01,    // draw all queued lines at the end of Draw
-};
-
 // Edges that are drawn. Init takes 0 as all four.
 enum WireEdge
 {
@@ -40,14 +21,6 @@ enum WireEdge
     WIRE_EDGE_BOTTOM = 0x04,
     WIRE_EDGE_LEFT = 0x08,
     WIRE_EDGE_ALL = 0x0f,
-};
-
-// CWireButtonControl::m_ButtonState.
-enum WireButtonState
-{
-    WIRE_BUTTON_CAPTURED = 0x01,
-    WIRE_BUTTON_DOUBLE_CLICK = 0x02,
-    WIRE_BUTTON_ENABLED = 0x04,
 };
 
 class CWireStaticControl : public CWinControl  // retail: WireStaticControl
@@ -74,15 +47,13 @@ public:
     static void JoinColumn(CWinControl* const* controls, int count);
 
     Vector const& GetWireCenter() const { return m_WireCenter; }
-    unsigned char GetWireState() const { return m_WireState; }
-    // Takes WireState bits.
-    void ClearWireState(unsigned char flags) { m_WireState = (unsigned char)(m_WireState & ~flags); }
-    // Takes WireFlushFlags bits.
-    void SetFlushFlags(unsigned char flags) { m_FlushFlags = (unsigned char)(m_FlushFlags | flags); }
     void SetColour(ColorRGBA8 const& colour) { m_Colour = colour; }
     void SetUseColour(bool value) { m_UseColour = value; }
     void SetSoundSlot(int value) { m_SoundSlot = value; }
     void SetEdgeMask(unsigned value) { m_EdgeMask = value; }
+
+    bool PulseWhileHovered;
+    bool FlushLines;                 // draw all queued lines at the end of Draw
 
 protected:
     // Also finds the sound. Null or an empty name changes nothing.
@@ -90,8 +61,12 @@ protected:
 
     Matrix m_WireOrientation;
     Vector m_WireCenter;
-    unsigned char m_WireState;
-    unsigned char m_FlushFlags;
+    bool m_Hovered;
+    bool m_Highlighted;              // between WIN_NOTIFY_HIGHLIGHT and WIN_NOTIFY_UNHIGHLIGHT
+    bool m_Pressed;                  // and the mouse is over the box: yellow
+    bool m_Lit;
+    bool m_AlwaysWhite;
+    bool m_DrawInactive;             // draw it in grey when it is not active
     bool m_Blink;
     bool m_BlinkPhase;
     float m_BlinkTimer;
@@ -130,16 +105,11 @@ public:
               bool alwaysWhite, bool newNoZEnable, int newToolTipIDs,
               int newCommandID, unsigned newEdgeMask);
 
-    // Take WireButtonState bits.
-    void SetButtonState(unsigned char flags) { m_ButtonState = (unsigned char)(m_ButtonState | flags); }
-    void ClearButtonState(unsigned char flags) { m_ButtonState = (unsigned char)(m_ButtonState & ~flags); }
-    void AssignButtonState(unsigned char flag, bool on)
-    {
-        m_ButtonState = (unsigned char)((m_ButtonState & ~flag) | (on ? flag : 0));
-    }
+    bool Clickable;                  // otherwise it ignores the mouse buttons
 
 private:
-    unsigned char m_ButtonState;
+    bool m_HoldsMouse;               // pressed
+    bool m_DoubleClicked;            // the press was a double click
 
 protected:
     int m_CommandID;

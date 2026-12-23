@@ -197,7 +197,7 @@ bool CNNPause::Create(CWin3D* newParent, void* data)
         if (index == count - 1)
         {
             CWireButtonControl* const wire = m_ButtonBox[index];
-            wire->SetFlushFlags(WIRE2_FLUSH_BATCHERS);
+            wire->FlushLines = true;
         }
 
         sprintf(name, "PauseButtonText%d", index);
