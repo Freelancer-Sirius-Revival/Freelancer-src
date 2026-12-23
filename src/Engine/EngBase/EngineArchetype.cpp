@@ -21,11 +21,6 @@
 
 EngBaseFreeList g_ArchetypeHandlePool = {sizeof(ArchetypeHandle), nullptr, FREE_BLOCK_LIMIT, 0};
 
-// Helpers local to this file.
-namespace
-{
-} // namespace
-
 // Retail: 0x0661ea00
 ArchetypeHandle::ArchetypeHandle(const NameKey* source)
     : Name(TextOrEmpty(source->Name))

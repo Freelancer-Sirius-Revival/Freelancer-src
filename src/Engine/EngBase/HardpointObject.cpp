@@ -31,7 +31,6 @@ namespace
     };
 
     long ParseHardpointJointType(const char* name);
-    Genresult ReadHardpointOrientation(IFileSystem* fs, const char* name, float* out);
 } // namespace
 
 // Reports each archetype still in the map, in ascending key order.
@@ -67,6 +66,7 @@ int DACOM_API CHardpointObject::Initialize()
 namespace
 {
     // dest is written only after a complete read.
+    // Retail: 0x06627b30
     void ReadHardpointField(IFileSystem* fs, const char* name, void* dest, unsigned long size)
     {
         FileSystemDesc desc;
@@ -74,7 +74,7 @@ namespace
         const int fileHandle = fs->OpenByDesc(&desc);
         if (fileHandle == (int)NO_FILE_HANDLE)
             return;
-        unsigned char temp[sizeof(Vector)];
+        unsigned char temp[sizeof(Matrix)];
         unsigned long bytesRead = 0;
         if (fs->Read((unsigned long)fileHandle, temp, size, &bytesRead, 0) != 0 &&
             bytesRead == size)
@@ -100,8 +100,7 @@ namespace
             ReadHardpointField(fileSystem, NAME_MAX, &data->Maximum, sizeof(data->Maximum));
         }
         ReadHardpointField(fileSystem, NAME_POSITION, &data->Position, sizeof(data->Position));
-        ReadHardpointOrientation(fileSystem, NAME_ORIENTATION,
-                                 &data->Orient.e[0][0]);
+        ReadHardpointField(fileSystem, NAME_ORIENTATION, &data->Orient, sizeof(data->Orient));
     }
 } // namespace
 
@@ -374,29 +373,6 @@ namespace
         FdumpAt(FDUMP_WARNING, __FILE__, __LINE__,
                 "HardPoint: unknown joint type, returning JT_FIXED");
         return JOINT_TYPE_FIX;
-    }
-
-    // Retail: 0x06627b30
-    Genresult ReadHardpointOrientation(IFileSystem* fs, const char* name, float* out)
-    {
-        FileSystemDesc desc;
-        desc.Init(name, NAME_FILE_SYSTEM);
-        const int fileHandle = fs->OpenByDesc(&desc);
-        bool read = false;
-        if (fileHandle != (int)NO_FILE_HANDLE)
-        {
-            float temp[9];
-            unsigned long bytesRead = 0;
-            if (fs->Read((unsigned long)fileHandle, temp, sizeof(temp), &bytesRead, 0) !=
-                    0 &&
-                bytesRead == sizeof(temp))
-            {
-                read = true;
-                std::memcpy(out, temp, sizeof(temp));
-            }
-            fs->CloseFile((unsigned long)fileHandle);
-        }
-        return read ? GR_OK : GR_E_FAIL;
     }
 } // namespace
 
