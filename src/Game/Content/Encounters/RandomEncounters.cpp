@@ -615,19 +615,11 @@ namespace
                          unsigned int* wanderZone)
     {
         CGuideDesc* const desc = new CGuideDesc(GUIDE_TYPE_PATROL_PATH, nullptr);
-        if (leader->GuideDesc.Pointer != desc)
-        {
-            if (leader->GuideDesc.Pointer != nullptr)
-            {
-                leader->GuideDesc.Pointer->Release();
-                leader->GuideDesc.Pointer = nullptr;
-            }
-            leader->GuideDesc.Pointer = desc;
-            if (desc != nullptr)
-                desc->AddRef();
-        }
-        static_cast<CGuideDesc*>(leader->GuideDesc.Pointer)->Plan = *plan;
-        static_cast<CGuideDesc*>(leader->GuideDesc.Pointer)->WanderZone = wanderZone;
+        desc->Plan = *plan;
+        desc->WanderZone = wanderZone;
+        if (leader->GuideDesc != nullptr)
+            leader->GuideDesc->Release();
+        leader->GuideDesc = desc;
     }
 
     // The values after the name: weight, smallest and largest number of ships, then pairs of ship
