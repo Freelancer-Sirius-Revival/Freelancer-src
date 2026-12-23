@@ -16,6 +16,7 @@
 #include "Common/INIReader.h"
 #include "Common/Universe.h"
 
+#include <list>
 #include <memory>
 #include <vector>
 
@@ -134,8 +135,8 @@ constexpr int ASTEROID_DEFAULT_CUBE_SIZE = 250;
 // No exclusion zone sets a distance.
 constexpr float EXCLUSION_DIST_NONE = -1.0f;
 
-typedef void (*CliAsteroidVisitFn)(CliAsteroid* field, void* ctx);
-void CliAsteroidForEach(CliAsteroidVisitFn fn, void* ctx);
+// The fields of the system.
+std::list<CliAsteroid*> const& GetAsteroidFields();
 
 // Draws the fields when the option for asteroids is on.
 void CliAsteroidTickFields(CSpaceCamera* cam);

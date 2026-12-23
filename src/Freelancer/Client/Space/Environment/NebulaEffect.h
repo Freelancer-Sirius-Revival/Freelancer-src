@@ -104,15 +104,15 @@ public:
     void SetDetail(float detail);
     // 0 to 1. With new puffs.
     void ApplyDetail(float detail);
-    // All puffs get a new place. exclusionCtx: the exclusion zones, or null.
-    void RegenExcluded(void* exclusionCtx);
+    // All puffs get a new place. exclusionMgr can be null.
+    void RegenExcluded(Exclusion::CNebulaExclusionZoneMgr* exclusionMgr);
 
     // visibility: 0 to 1, how far the camera is inside. exclusionMgr may be null.
     void Update(ICamera* camera, float dt, float visibility,
                 Exclusion::CNebulaExclusionZoneMgr* exclusionMgr);
 
-    // exclusionCtx: the exclusion zones, or null.
-    void DrawClouds(CSpaceCamera* camera, void* exclusionCtx);
+    // exclusionMgr can be null.
+    void DrawClouds(CSpaceCamera* camera, Exclusion::CNebulaExclusionZoneMgr* exclusionMgr);
 
 private:
     void ComputeNearFadeReach();

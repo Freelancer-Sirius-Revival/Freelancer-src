@@ -725,10 +725,9 @@ float CliAsteroid::GetPieceRadius(int pieceIndex)
     return 1.0f;
 }
 
-void CliAsteroidForEach(CliAsteroidVisitFn fn, void* ctx)
+std::list<CliAsteroid*> const& GetAsteroidFields()
 {
-    for (CliAsteroid* const field : Registry())
-        fn(field, ctx);
+    return Registry();
 }
 
 // Bands lie beyond the far plane of the camera, so it is moved out during the draw.

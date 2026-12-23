@@ -343,29 +343,12 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
     // [Sun] hidden_by_asteroid_field
     if (!s_SunHiddenByAsteroidField)
         return 0.0f;
-    struct AsteroidHitCtx
+    for (CliAsteroid* const field : GetAsteroidFields())
     {
-        float const* From;
-        float const* To;
-        bool Hit;
-    };
-    AsteroidHitCtx ctx = {&camPos.x, &sunPos.x, false};
-    CliAsteroidForEach(
-        [](CliAsteroid* field, void* raw) {
-            AsteroidHitCtx* hitCtx = static_cast<AsteroidHitCtx*>(raw);
-            if (hitCtx->Hit)
-                return;
-            Vector start{};
-            start = {hitCtx->From[0], hitCtx->From[1], hitCtx->From[2]};
-            Vector end{};
-            end = {hitCtx->To[0], hitCtx->To[1], hitCtx->To[2]};
-            Vector hit{};
-            if (field->Zone->Intersect(start, end, hit))
-                hitCtx->Hit = true;
-        },
-        &ctx);
-    if (ctx.Hit)
-        return 1.0f;
+        Vector hit{};
+        if (field->Zone->Intersect(camPos, sunPos, hit))
+            return 1.0f;
+    }
     return 0.0f;
 }
 

@@ -1266,65 +1266,54 @@ void CGameCamera::EnqueueAsteroidFarHelpers()
     if (GetGameOption(GAME_OPT_ASTEROID_EXT) == 0)
         return;
 
-    struct Ctx
+    for (CliAsteroid* const field : GetAsteroidFields())
     {
-        CSpaceCamera* Cam;
-        float RangeSq;
-        float NearThresh;
-    } ctx = {this, rangeSq, nearThresh};
+        Universe::IZone* const zone = field->Zone;
 
-    CliAsteroidForEach(
-        [](CliAsteroid* field, void* raw) {
+        int const pieces = field->PieceCount();
+        if (pieces == 1)
+        {
+            float const score = ZoneSurfaceScore(zone, *GetPosition(), nearThresh);
 
-            Ctx* const c = static_cast<Ctx*>(raw);
-            CSpaceCamera* const localCam = c->Cam;
-            Universe::IZone* const zone = field->Zone;
+            if (score < rangeSq)
+                s_Buckets[DRAW_BUCKET_NEAR].push_back(new CFZItemAsteroidField(score, field, 0));
+            else
+                s_Buckets[DRAW_BUCKET_DISTANT].push_back(new CFZItemAsteroidField(score, field, 0));
+            continue;
+        }
 
-            int const pieces = field->PieceCount();
-            if (pieces == 1)
+        Vector const* const camPos = GetPosition();
+        Transform const* const viewXform =
+            GetViewTransform();
+        for (int piece = 0; piece < pieces; ++piece)
+        {
+            Vector piecePos = {};
+            field->GetPiecePos(piece, &piecePos.x);
+
+            Vector viewPoint = TransformPoint(*viewXform, piecePos);
+
+            float const radius = field->GetPieceRadius(piece);
+            unsigned short const classValue =
+                (unsigned short)ClassifySphere(&viewPoint, radius);
+            if (classValue < SPHERE_STRADDLING)
+                continue;
+
+            Vector const offset = piecePos - *camPos;
+            float distSq = Dot(offset, offset);
+
+            if (rangeSq < distSq)
             {
-                float const score = ZoneSurfaceScore(zone, *localCam->GetPosition(), c->NearThresh);
-
-                if (score < c->RangeSq)
-                    s_Buckets[DRAW_BUCKET_NEAR].push_back(new CFZItemAsteroidField(score, field, 0));
-                else
-                    s_Buckets[DRAW_BUCKET_DISTANT].push_back(new CFZItemAsteroidField(score, field, 0));
-                return;
-            }
-
-            Vector const* const camPos = localCam->GetPosition();
-            Transform const* const viewXform =
-                localCam->GetViewTransform();
-            for (int piece = 0; piece < pieces; ++piece)
-            {
-                Vector piecePos = {};
-                field->GetPiecePos(piece, &piecePos.x);
-
-                Vector viewPoint = TransformPoint(*viewXform, piecePos);
-
-                float const radius = field->GetPieceRadius(piece);
-                unsigned short const classValue =
-                    (unsigned short)localCam->ClassifySphere(&viewPoint, radius);
-                if (classValue < SPHERE_STRADDLING)
-                    continue;
-
-                Vector const offset = piecePos - *camPos;
-                float distSq = Dot(offset, offset);
-
-                if (c->RangeSq < distSq)
-                {
-                    s_Buckets[DRAW_BUCKET_DISTANT].push_back(
-                        new CFZItemAsteroidField(distSq, field, (unsigned)piece));
-                    continue;
-                }
-
-                if (c->NearThresh > distSq)
-                    distSq = c->NearThresh + (c->NearThresh - distSq) * ASTEROID_NEAR_SCORE_SCALE;
-                s_Buckets[DRAW_BUCKET_NEAR].push_back(
+                s_Buckets[DRAW_BUCKET_DISTANT].push_back(
                     new CFZItemAsteroidField(distSq, field, (unsigned)piece));
+                continue;
             }
-        },
-        &ctx);
+
+            if (nearThresh > distSq)
+                distSq = nearThresh + (nearThresh - distSq) * ASTEROID_NEAR_SCORE_SCALE;
+            s_Buckets[DRAW_BUCKET_NEAR].push_back(
+                new CFZItemAsteroidField(distSq, field, (unsigned)piece));
+        }
+    }
 }
 
 // A ring in one piece is sorted by the distance of its zone, else each visible piece is sorted by

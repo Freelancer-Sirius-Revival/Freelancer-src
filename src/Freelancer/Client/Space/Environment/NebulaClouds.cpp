@@ -329,10 +329,8 @@ void NebulaClouds::Update(ICamera* camera, float dt, float visibility,
 
 // All puffs get a new place around the centre.
 // Retail: 0x005513b0
-void NebulaClouds::RegenExcluded(void* exclusionCtx)
+void NebulaClouds::RegenExcluded(Exclusion::CNebulaExclusionZoneMgr* exclusionMgr)
 {
-    Exclusion::CNebulaExclusionZoneMgr* const exclMgr =
-        static_cast<Exclusion::CNebulaExclusionZoneMgr*>(exclusionCtx);
     for (int i = 0; i < (int)m_Puffs.size(); ++i)
     {
         NebulaCloudPuff* const puff = &m_Puffs[i];
@@ -357,12 +355,12 @@ void NebulaClouds::RegenExcluded(void* exclusionCtx)
 
         puff->Active = true;
         puff->Hidden = false;
-        if (exclMgr == nullptr)
+        if (exclusionMgr == nullptr)
             continue;
 
         Exclusion::NebulaExclusionZone* hitZone = nullptr;
         float hitDist = -1.0f;
-        if (exclMgr->IsInExclusionZone(puff->Position, &hitZone,
+        if (exclusionMgr->IsInExclusionZone(puff->Position, &hitZone,
                                           &hitDist, true) &&
             hitDist > CLOUDS_EXCLUSION_DEPTH)
         {
@@ -581,11 +579,11 @@ namespace
 // All puffs use the texture of the first shape. The depths stored here sort the puffs in the next
 // update.
 // Retail: 0x00551500
-void NebulaClouds::DrawClouds(CSpaceCamera* camera, void* exclusionCtx)
+void NebulaClouds::DrawClouds(CSpaceCamera* camera, Exclusion::CNebulaExclusionZoneMgr* exclusionMgr)
 {
     // The view jumped.
     if (camera->Cut)
-        RegenExcluded(exclusionCtx);
+        RegenExcluded(exclusionMgr);
 
     if (!m_Loaded)
         return;
