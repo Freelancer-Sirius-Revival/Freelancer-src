@@ -1,5 +1,5 @@
-// The transport of rpclocal: the packet queues between freelancer.exe and Server.dll, the
-// registration of the packet types and the session state (Transport.cpp).
+// The transport of rpclocal: the packet queues between freelancer.exe and Server.dll and the
+// session state (Transport.cpp).
 //
 // Retail: rpclocal.dll.
 
@@ -23,20 +23,6 @@ class IChatServer;
 // freelancer.exe calls IServerImpl, which queues packets of channel 1 or 3 for the server.
 // Server.dll calls the client proxy, which queues packets of channel 1 or 2 for the client.
 // IServerImpl::Update empties both queues. See docs/re/server.md.
-
-// The session's packet factory, created on the first call. The caller gets no reference.
-CPacketFactory* RPCGetPacketFactory();
-
-// REGISTER_OK also when a type was registered already.
-enum RPCRegisterResult
-{
-    REGISTER_OK = 0,
-    REGISTER_NULL_FACTORY = 4,
-};
-
-RPCRegisterResult RPCRegisterCommonPackets(CPacketFactory* packetFactory);
-RPCRegisterResult RPCRegisterServerPackets(CPacketFactory* packetFactory);
-RPCRegisterResult RPCRegisterClientPackets(CPacketFactory* packetFactory);
 
 // The two packet queues. They take no lock.
 class RPCConnection
@@ -62,8 +48,6 @@ struct LocalSession
 {
     // Made by IServerImpl::Connect, deleted by IServerImpl::Shutdown.
     RPCConnection* Connection = nullptr;
-    // Made by the first RPCGetPacketFactory, released by IServerImpl::Shutdown.
-    CPacketFactory* Factory = nullptr;
     // Set when IServerImpl::Connect makes the connection; cleared by DisConnect, Shutdown and the
     // proxy's DisconnectClient.
     bool Connected = false;
@@ -72,7 +56,7 @@ struct LocalSession
     // Set together with PumpStarted, cleared only by Shutdown. Before that the proxy drops the
     // packets it sends.
     bool ClientAttached = false;
-    // Server.dll's interfaces, set when Server.dll has started.
+    // Server.dll's interfaces, set by IServerImpl::Startup.
     IServer* RealServer = nullptr;
     IChatServer* RealChatServer = nullptr;
     // The interfaces of freelancer.exe, set before its Startup is called.
@@ -84,8 +68,7 @@ struct LocalSession
 
 LocalSession& RPCSession();
 
-// Deletes the connection with its packets and resets every field. The packet factory must have
-// been released before.
+// Deletes the connection with its packets and resets every field.
 void RPCEndSession();
 
 // Creates the connection if there is none.

@@ -30,8 +30,7 @@ struct RPCClientBoundCodec
 RPCDeliverFn RPCFindClientBoundDeliver(unsigned int channel, unsigned int opcode);
 
 // Adapters for the tables: a codec takes its concrete packet class, the table holds the generic
-// signature. The factory built exactly the class registered for the entry's id, so the downcast
-// is safe.
+// signature. A packet's id belongs to exactly one class, so the downcast is safe.
 template<typename FnType>
 struct RPCCodecPacket;
 

@@ -27,11 +27,6 @@
 namespace
 {
     HMODULE s_ServerDll = nullptr;
-    // The interfaces of Server.dll. Startup puts them into the session when Server.dll has
-    // started.
-    IServer* s_ServerInterface = nullptr;
-    IChatServer* s_ChatServerInterface = nullptr;
-
     // Our own module; Startup needs its path.
     HMODULE s_SelfModule = nullptr;
 
@@ -50,16 +45,13 @@ namespace
     // Shuts Server.dll down and unloads it.
     void RPCShutdownServerDll()
     {
-        s_ServerInterface->Shutdown();
+        RPCSession().RealServer->Shutdown();
 
         if (s_ServerDll != nullptr)
         {
             FreeLibrary(s_ServerDll);
             s_ServerDll = nullptr;
-            s_ChatServerInterface = nullptr;
         }
-
-        s_ServerInterface = nullptr;
     }
 } // namespace
 
@@ -127,10 +119,10 @@ bool IServerImpl::Startup(const StartupInfo& info)
         // Neither result is tested.
         GetServerInterfaceFn getServer =
             (GetServerInterfaceFn)GetProcAddress(s_ServerDll, "GetServerInterface");
-        s_ServerInterface = getServer();
+        session.RealServer = getServer();
         GetChatServerInterfaceFn getChat =
             (GetChatServerInterfaceFn)GetProcAddress(s_ServerDll, "GetChatServerInterface");
-        s_ChatServerInterface = getChat();
+        session.RealChatServer = getChat();
     }
     else
     {
@@ -138,7 +130,7 @@ bool IServerImpl::Startup(const StartupInfo& info)
               __FILE__, __LINE__, "server.dll");
     }
 
-    if (s_ServerInterface == nullptr)
+    if (session.RealServer == nullptr)
     {
         return false;
     }
@@ -148,24 +140,7 @@ bool IServerImpl::Startup(const StartupInfo& info)
     GetModuleFileNameA(s_SelfModule, forwarded.ModulePath, MAX_PATH);
 
     // On a refusal the library stays loaded and both interfaces stay set.
-    const bool started = s_ServerInterface->Startup(forwarded);
-    if (!started)
-    {
-        return false;
-    }
-
-    // For RPCDispatchToServer.
-    session.RealServer = s_ServerInterface;
-    session.RealChatServer = s_ChatServerInterface;
-
-    // Server.dll's Startup has usually created the factory already, through the client proxy.
-    m_PacketFactory = RPCGetPacketFactory();
-    // A failed registration does not fail the start.
-    if (RPCRegisterClientPackets(m_PacketFactory) == REGISTER_OK)
-    {
-        RPCRegisterCommonPackets(m_PacketFactory);
-    }
-    return true;
+    return session.RealServer->Startup(forwarded);
 }
 
 // Does nothing without a connection. Server.dll's Shutdown shuts the client proxy down.
@@ -178,10 +153,6 @@ void IServerImpl::Shutdown()
     }
 
     RPCShutdownServerDll();
-
-    // The last reference: this deletes the factory.
-    m_PacketFactory->Release();
-    m_PacketFactory = nullptr;
 
     RPCEndSession();
 }
@@ -213,7 +184,7 @@ void IServerImpl::Update()
 // Retail: 0x06d8f370
 void IServerImpl::ElapseTime(float dt)
 {
-    s_ServerInterface->ElapseTime(dt);
+    RPCSession().RealServer->ElapseTime(dt);
 }
 
 // Retail: 0x06d8f390
@@ -226,12 +197,12 @@ void IServerImpl::Connect(const char* serverName, const wchar_t* password)
         RPCCreateConnection();
         session.Connected = true;
     }
-    s_ServerInterface->Connect(serverName, password);
+    session.RealServer->Connect(serverName, password);
 }
 // Retail: 0x06d8f3d0
 void IServerImpl::DisConnect(unsigned int sessionID, FLConnection type)
 {
-    s_ServerInterface->DisConnect(sessionID, type);
+    RPCSession().RealServer->DisConnect(sessionID, type);
     RPCSession().Connected = false;
 }
 // Retail: 0x06d8eae0
@@ -644,11 +615,10 @@ const char* IServerImpl::GetServerSig()
     static const char emptySig[8] = {0};
     return emptySig;
 }
+// The local packets are not encoded, so there is nothing to count.
 // Retail: 0x06d8f480
-void IServerImpl::DumpPacketStats(const char* name)
+void IServerImpl::DumpPacketStats(const char* /*name*/)
 {
-    CPacketFactory* const factory = RPCGetPacketFactory();
-    factory->DumpStats(name);
 }
 // Retail: 0x06d8dbb0
 void IServerImpl::Dock(const unsigned int& baseID, const unsigned int& sessionID)
@@ -712,7 +682,7 @@ bool IServerImpl::HandleDamageObject(CDAPDamageSpaceObj* packet, IClient* client
 }
 
 // Retail: 0x06d81110
-IServerImpl::IServerImpl() : m_PacketFactory(nullptr)
+IServerImpl::IServerImpl()
 {
 }
 

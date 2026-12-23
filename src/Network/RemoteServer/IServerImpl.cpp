@@ -32,7 +32,7 @@ void SendToServer(IServerImpl* self, const ArgType&... args)
 } // namespace
 
 // Retail: 0x06bd11b0
-IServerImpl::IServerImpl() : m_PacketFactory(nullptr) {}
+IServerImpl::IServerImpl() {}
 
 // Retail: 0x06bd8140
 void IServerImpl::FireWeapon(unsigned int playerID, const FireWeaponInfo& info)

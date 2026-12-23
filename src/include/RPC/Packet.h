@@ -1,9 +1,8 @@
-// The RPC packet base and the packet-type registry, shared by rpclocal.dll, RemoteClient.dll and
-// RemoteServer.dll.
+// The RPC packet base, shared by rpclocal.dll, RemoteClient.dll and RemoteServer.dll, and the
+// packet-type registry of the two remote DLLs.
 //
 // Each of them compiles its own copy: PacketBase.cpp (RemoteCommon) for the common part, and
-// RPCLocal/Transport.cpp or RemoteCommon/PacketFactory.cpp for the factory constructor, Encode,
-// Decode and DumpStats.
+// RPCLocal/Transport.cpp or RemoteCommon/PacketFactory.cpp for Encode and Decode.
 //
 // Retail: rpclocal.dll, RemoteClient.dll and RemoteServer.dll.
 

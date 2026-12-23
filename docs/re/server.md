@@ -42,7 +42,7 @@ The original game must understand each packet, so do not change a codec. [Packet
 ### Adding a packet
 
 1. Add the ID to `FLPacket` and a class to `PacketClassesInternal.h`.
-2. Register the class in both `PacketRegistry.cpp` files (`RPCLocal` and `RemoteCommon`).
+2. Register the class in `src/Network/RemoteCommon/PacketRegistry.cpp`.
 3. Write the `Fill` and deliver functions in the files of the channel.
 4. Write the encoder and the decoder in `RemoteCommon`. The decoder must check each length and count against the received size.
 5. Send it only to a program that knows it. The original drops unknown packets.

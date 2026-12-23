@@ -14,7 +14,6 @@
 
 class CDAPCharacterInfo;
 class CDAPDamageSpaceObj;
-class CPacketFactory;
 
 // C4275: IServer and IChatServer are not exported.
 #pragma warning(push)
@@ -128,13 +127,6 @@ struct RPCLOCAL_API IServerImpl : public IServer, public IChatServer
     bool HandleDamageObject(CDAPDamageSpaceObj* packet, IClient* client, unsigned int clientID);
     // Releases the packet, also when the opcode is unknown.
     void HandlePacket(CDAPacket* packet);
-
-    CPacketFactory* GetPacketFactory() const { return m_PacketFactory; }
-
-protected:
-    // Null before Startup and after Shutdown. A copy of IServerImpl gets the pointer without a
-    // reference.
-    CPacketFactory* m_PacketFactory;
 };
 
 #pragma warning(pop)

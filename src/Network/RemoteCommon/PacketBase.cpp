@@ -1,13 +1,11 @@
 // The packet base shared by rpclocal.dll, RemoteClient.dll and RemoteServer.dll: the refcounted
-// root, CDAPacket and the packet-type registry. Each DLL compiles this file and has its own
-// factory instance, factory constructor, Encode, Decode and statistics file
+// root and CDAPacket. Each DLL compiles this file and has its own Encode and Decode
 // (RPCLocal/Transport.cpp, RemoteCommon/PacketFactory.cpp).
 //
 // Retail: rpclocal.dll, RemoteClient.dll and RemoteServer.dll.
 
 #include "RPC/Packet.h"
 
-#include <map>
 #include <ostream>
 
 // Retail: 0x06d8f4c0 (rpclocal)
@@ -41,34 +39,4 @@ CDAPacket::~CDAPacket()
 
 void CDAPacket::Dump(std::ostream&) const
 {
-}
-
-// Retail: 0x06d95f30 (rpclocal)
-CPacketFactory::~CPacketFactory()
-{
-}
-
-// Retail: 0x06d960a0 (rpclocal), 0x06be14f0 (RemoteServer), 0x06b3b220 (RemoteClient)
-int CPacketFactory::RegisterType(unsigned int packetID, const char* name, PacketFactoryFn factory)
-{
-    const bool added = m_Types.insert({packetID, PacketTypeInfo{factory, name}}).second;
-    return added ? 0 : PACKET_REGISTER_DUPLICATE;
-}
-
-// The packet id is (channel << 16) | opcode.
-// Retail: 0x06d96300 (rpclocal), 0x06be1750 (RemoteServer)
-int CPacketFactory::Allocate(unsigned int channel, unsigned int opcode, CDAPacket** outPacket)
-{
-    if (outPacket == nullptr)
-    {
-        return PACKET_ALLOCATE_NULL_OUT;
-    }
-    const unsigned int packetID =
-        ((channel & RPC_PACKET_WORD_MASK) << RPC_PACKET_CHANNEL_SHIFT) | (opcode & RPC_PACKET_WORD_MASK);
-    std::map<unsigned int, PacketTypeInfo>::const_iterator it = m_Types.find(packetID);
-    if (it == m_Types.end())
-    {
-        return PACKET_ALLOCATE_UNKNOWN_TYPE;
-    }
-    return it->second.Factory(outPacket);
 }

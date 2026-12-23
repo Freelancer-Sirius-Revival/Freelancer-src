@@ -1,6 +1,5 @@
-// The 162 packet classes and their bases. PacketRegistry.cpp registers them; the Dump functions
-// are in PacketDump.cpp. The packets never leave the process, so none has an Encode or a Decode
-// of its own.
+// The 162 packet classes and their bases. The Dump functions are in PacketDump.cpp. The packets
+// never leave the process, so none has an Encode or a Decode of its own.
 //
 // Retail: rpclocal.dll, the CDAPacket classes.
 

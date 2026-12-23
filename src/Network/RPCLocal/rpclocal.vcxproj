@@ -68,7 +68,6 @@
     <ClCompile Include="IServerImpl.cpp" />
     <ClCompile Include="..\RemoteCommon\PacketBase.cpp" />
     <ClCompile Include="Transport.cpp" />
-    <ClCompile Include="PacketRegistry.cpp" />
     <ClCompile Include="LocalClientProxy.cpp" />
     <ClCompile Include="PayloadChannel1.cpp" />
     <ClCompile Include="PayloadChannel2.cpp" />
