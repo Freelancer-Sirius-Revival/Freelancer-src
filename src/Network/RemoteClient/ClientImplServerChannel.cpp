@@ -264,12 +264,7 @@ void CClientImpl::SendServerCreateShip(unsigned int clientID, const CShipCreateI
         }
         else
         {
-            if (!RPCFlattenFmtStr(nameA, packet->NameASize, packet->NameA))
-            {
-                packet->Release();
-                return;
-            }
-            if (!RPCFlattenFmtStr(nameB, packet->NameBSize, packet->NameB))
+            if (!packet->NameA.Set(nameA) || !packet->NameB.Set(nameB))
             {
                 packet->Release();
                 return;
@@ -347,7 +342,7 @@ void CClientImpl::SendServerReplaceMissionObjective(const unsigned int& clientID
     CServerReplaceMissionObjectivePacket* packet = new CServerReplaceMissionObjectivePacket;
     packet->MissionID = info.MissionID;
     packet->ObjectiveIndex = info.ObjectiveIndex;
-    if (!RPCFlattenFmtStr(info.Text, packet->TextSize, packet->TextData))
+    if (!packet->Text.Set(info.Text))
     {
         packet->Release();
         return;
@@ -362,12 +357,7 @@ void CClientImpl::SendServerSetMissionObjectives(const unsigned int& clientID,
     CServerSetMissionObjectivesPacket* packet = new CServerSetMissionObjectivesPacket;
     packet->MissionID = info.MissionID;
     packet->MissionType = info.MissionType;
-    if (!RPCFlattenFmtStr(info.Title, packet->Title.Size, packet->Title.Data))
-    {
-        packet->Release();
-        return;
-    }
-    if (!RPCFlattenFmtStr(info.Description, packet->Description.Size, packet->Description.Data))
+    if (!packet->Title.Set(info.Title) || !packet->Description.Set(info.Description))
     {
         packet->Release();
         return;
@@ -377,7 +367,7 @@ void CClientImpl::SendServerSetMissionObjectives(const unsigned int& clientID,
         RPCServerMissionObjectiveRecord record;
         const ServerMissionObjectiveEntry& entry = info.Entries[index];
         record.State = (unsigned char)entry.State;
-        if (!RPCFlattenFmtStr(entry.Text, record.Size, record.Data))
+        if (!record.Text.Set(entry.Text))
         {
             packet->Release();
             return;
@@ -583,12 +573,7 @@ void CClientImpl::SendServerSetReputation(unsigned int clientID, const ServerSet
     CServerSetReputationPacket* packet = new CServerSetReputationPacket;
     packet->Target = (unsigned int)info.VibeHandle;
     packet->Affiliation = info.Affiliation;
-    if (!RPCFlattenFmtStr(info.NameA, packet->NameA.Size, packet->NameA.Data))
-    {
-        packet->Release();
-        return;
-    }
-    if (!RPCFlattenFmtStr(info.NameB, packet->NameB.Size, packet->NameB.Data))
+    if (!packet->NameA.Set(info.NameA) || !packet->NameB.Set(info.NameB))
     {
         packet->Release();
         return;
@@ -665,7 +650,7 @@ void CClientImpl::SendServerSendNNMessage(unsigned int clientID, unsigned int me
 void CClientImpl::SendServerSetMissionMessage(const unsigned int& clientID, const SetMissionMessageInfo& message)
 {
     CServerSetMissionMessagePacket* packet = new CServerSetMissionMessagePacket;
-    if (!RPCFlattenFmtStr(message.Text, packet->TextSize, packet->TextData))
+    if (!packet->Text.Set(message.Text))
     {
         packet->Release();
         return;
@@ -991,12 +976,7 @@ void CClientImpl::SendServerCreateSolar(unsigned int clientID, const CSolarCreat
         FmtStr nameB;
         const wchar_t* displayName = nullptr;
         Reputation::Vibe::GetName(packet->Object.VibeGroupID, nameA, nameB, displayName);
-        if (!RPCFlattenFmtStr(nameA, packet->NameASize, packet->NameA))
-        {
-            packet->Release();
-            return;
-        }
-        if (!RPCFlattenFmtStr(nameB, packet->NameBSize, packet->NameB))
+        if (!packet->NameA.Set(nameA) || !packet->NameB.Set(nameB))
         {
             packet->Release();
             return;

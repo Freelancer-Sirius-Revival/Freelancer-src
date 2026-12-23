@@ -5,32 +5,50 @@
 #include "RPCWireStream.h"
 #include "Common/FmtStr.h"
 
-// Retail: 0x06b347e0
-unsigned int RPCGetFlattenedFmtStrSize(const FmtStr& text)
+// Helpers local to this file.
+namespace
 {
-    unsigned int size = sizeof(FmtStrFlat);
-    for (const FmtStr::Val* node = text.GetHead(); node != nullptr; node = node->Next)
+    // Retail: 0x06b347e0
+    unsigned int RPCGetFlattenedFmtStrSize(const FmtStr& text)
     {
-        size += node->GetFlattenedSize();
+        unsigned int size = sizeof(FmtStrFlat);
+        for (const FmtStr::Val* node = text.GetHead(); node != nullptr; node = node->Next)
+        {
+            size += node->GetFlattenedSize();
+        }
+        return size;
     }
-    return size;
-}
+} // namespace
 
-bool RPCFlattenFmtStr(const FmtStr& text, unsigned int& size, std::unique_ptr<unsigned char[]>& data)
+bool RPCFlatText::Set(const FmtStr& text)
 {
-    size = RPCGetFlattenedFmtStrSize(text);
-    data.reset(new (std::nothrow) unsigned char[size]);
-    if (data == nullptr)
-    {
+    Size = RPCGetFlattenedFmtStrSize(text);
+    Data.reset(new (std::nothrow) unsigned char[Size]);
+    if (Data == nullptr)
         return false;
-    }
-    text.Flatten(data.get(), size);
+    text.Flatten(Data.get(), Size);
     return true;
 }
 
-bool RPCFlatFmtStrFits(const unsigned char* data, unsigned int size)
+bool RPCFlatText::Fits() const
 {
-    return data == nullptr || FmtStrFlatSize(data, size) != 0;
+    return Data == nullptr || FmtStrFlatSize(Data.get(), Size) != 0;
+}
+
+void RPCFlatText::Get(FmtStr& outText) const
+{
+    outText.Unflatten(Size != 0 ? Data.get() : nullptr, Size);
+}
+
+void RPCWirePutText(RPCWireStream& stream, const RPCFlatText& text)
+{
+    stream.Put(text.Size);
+    stream.PutBytes(text.Data.get(), text.Size);
+}
+
+void RPCWireGetText(RPCWireStream& stream, RPCFlatText& text)
+{
+    RPCWireDecodeOwnedBlock(stream, text.Size, text.Data);
 }
 
 // The count is cut to 16 bits, but every group goes out, unless the cut count is 0.

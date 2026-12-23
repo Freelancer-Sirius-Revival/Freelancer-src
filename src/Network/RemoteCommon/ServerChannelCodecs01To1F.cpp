@@ -185,8 +185,8 @@ unsigned int CServerActivateObjectPacket::Decode(const unsigned char* buffer,
 // Retail: 0x06be5340
 CServerCreateShipPacket::CServerCreateShipPacket()
     : CDAPacket(FLPACKET_SERVER_CREATESHIP), UsingTradelane(0), Throttle(0.0f), OwnerPlayer(0),
-      GroupNameID(0), ReputationRank(0), GroupID(0), NameASize(0),
-      NameBSize(0), DisplayNameLength(0), Affiliation(0), Attitude(0.0f), MarkedBy(0)
+      GroupNameID(0), ReputationRank(0), GroupID(0),
+      DisplayNameLength(0), Affiliation(0), Attitude(0.0f), MarkedBy(0)
 {
     Velocity = {0.0f, 0.0f, 0.0f};
     AngularVelocity = {0.0f, 0.0f, 0.0f};
@@ -222,10 +222,8 @@ unsigned int CServerCreateShipPacket::Encode(unsigned char** bufferHolder,
     }
     else if (!SinglePlayer())
     {
-        stream.Put(NameASize);
-        stream.PutBytes(NameA.get(), NameASize);
-        stream.Put(NameBSize);
-        stream.PutBytes(NameB.get(), NameBSize);
+        RPCWirePutText(stream, NameA);
+        RPCWirePutText(stream, NameB);
     }
     if (!SinglePlayer())
     {
@@ -261,8 +259,8 @@ unsigned int CServerCreateShipPacket::Decode(const unsigned char* buffer,
     }
     else if (!SinglePlayer())
     {
-        RPCWireDecodeOwnedBlock(stream, NameASize, NameA);
-        RPCWireDecodeOwnedBlock(stream, NameBSize, NameB);
+        RPCWireGetText(stream, NameA);
+        RPCWireGetText(stream, NameB);
     }
     if (!SinglePlayer())
     {

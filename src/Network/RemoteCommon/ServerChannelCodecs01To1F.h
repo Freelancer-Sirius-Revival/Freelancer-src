@@ -138,10 +138,9 @@ public:
     unsigned short GroupNameID;           // low word
     unsigned char ReputationRank;        // low byte
     unsigned short GroupID;           // low word
-    unsigned int NameASize;              // flattened FmtStr, the first name of Vibe::GetName
-    std::unique_ptr<unsigned char[]> NameA;
-    unsigned int NameBSize;              // flattened FmtStr, the second name
-    std::unique_ptr<unsigned char[]> NameB;
+    // The two names of Vibe::GetName. A Size of 0 is no name.
+    RPCFlatText NameA;
+    RPCFlatText NameB;
     int DisplayNameLength;               // without the terminator
     std::unique_ptr<wchar_t[]> DisplayName; // null without a display name
     unsigned int Affiliation;            // Vibe::GetAffiliation

@@ -265,12 +265,25 @@ void RPCWireDecodeHardpoint(RPCWireStream& stream, unsigned int size,
 // Reads the size and the block.
 void RPCWireDecodeOwnedBlock(RPCWireStream& stream, unsigned int& blockSize,
     std::unique_ptr<unsigned char[]>& data);
-unsigned int RPCGetFlattenedFmtStrSize(const FmtStr& text);
-// False without memory; data is then null.
-bool RPCFlattenFmtStr(const FmtStr& text, unsigned int& size, std::unique_ptr<unsigned char[]>& data);
-// True when FmtStr::Unflatten reads only inside size bytes at data. A null data is true: nothing
-// is read then.
-bool RPCFlatFmtStrFits(const unsigned char* data, unsigned int size);
+
+// A FmtStr in the flat form of FmtStr::Flatten.
+struct RPCFlatText
+{
+    unsigned int Size = 0;
+    std::unique_ptr<unsigned char[]> Data; // null before Set and when the packet carries no text
+
+    // False without memory; the packet must then not be sent.
+    bool Set(const FmtStr& text);
+    // False when Data is too short for its content. FmtStr::Unflatten does not test the size, so a
+    // receiver drops a packet whose text does not fit. True without Data.
+    bool Fits() const;
+    // An empty text without Data or with a Size of 0.
+    void Get(FmtStr& outText) const;
+};
+
+// Wire: Size, then Size bytes.
+void RPCWirePutText(RPCWireStream& stream, const RPCFlatText& text);
+void RPCWireGetText(RPCWireStream& stream, RPCFlatText& text);
 
 // A value from -1 to 1 as a signed byte: times 127, truncated.
 void RPCWirePutUnit(RPCWireStream& stream, float value);

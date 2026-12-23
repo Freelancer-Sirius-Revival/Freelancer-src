@@ -113,10 +113,8 @@ public:
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
-    unsigned int TitleSize;
-    std::unique_ptr<unsigned char[]> TitleData;
-    unsigned int TextSize;
-    std::unique_ptr<unsigned char[]> TextData;
+    RPCFlatText Title;
+    RPCFlatText Text;
     // PopUpButton bits (Server/Pub.h): the buttons to show, and on the way back to the server the
     // button the player pressed.
     unsigned int Buttons;

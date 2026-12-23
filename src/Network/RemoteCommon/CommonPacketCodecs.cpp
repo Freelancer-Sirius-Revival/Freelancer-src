@@ -159,7 +159,7 @@ unsigned int CChatMsgPacket::Decode(const unsigned char* buffer,
 }
 
 CPopUpDialogPacket::CPopUpDialogPacket()
-    : CDAPacket(FLPACKET_COMMON_POP_UP_DIALOG), TitleSize(0), TextSize(0), Buttons(0) {}
+    : CDAPacket(FLPACKET_COMMON_POP_UP_DIALOG), Buttons(0) {}
 
 // Retail: 0x06bfdde0
 unsigned int CPopUpDialogPacket::Encode(unsigned char** bufferHolder,
@@ -167,14 +167,13 @@ unsigned int CPopUpDialogPacket::Encode(unsigned char** bufferHolder,
 {
     RPCWireStream stream(*this, bufferHolder, capacity);
     stream.PutHeader();
-    stream.Put(TitleSize);
-    stream.PutBytes(TitleData.get(), TitleSize);
-    stream.Put(TextSize);
-    // TextSize goes out, but then only TitleSize bytes of the text. A text shorter than the title
+    RPCWirePutText(stream, Title);
+    stream.Put(Text.Size);
+    // The size of the text goes out, but then only Title.Size bytes. A text shorter than the title
     // is filled up with zeros.
-    const unsigned int textBytes = TextSize < TitleSize ? TextSize : TitleSize;
-    stream.PutBytes(TextData.get(), textBytes);
-    for (unsigned int index = textBytes; index < TitleSize && !stream.Failed(); ++index)
+    const unsigned int textBytes = Text.Size < Title.Size ? Text.Size : Title.Size;
+    stream.PutBytes(Text.Data.get(), textBytes);
+    for (unsigned int index = textBytes; index < Title.Size && !stream.Failed(); ++index)
         stream.Put((unsigned char)0);
     stream.Put(Buttons);
     return stream.FinishEncode(outLength);
@@ -348,8 +347,8 @@ unsigned int CPopUpDialogPacket::Decode(const unsigned char* buffer,
     unsigned int size, unsigned int* outLength)
 {
     RPCWireStream stream(*this, buffer, size);
-    RPCWireDecodeOwnedBlock(stream, TitleSize, TitleData);
-    RPCWireDecodeOwnedBlock(stream, TextSize, TextData);
+    RPCWireGetText(stream, Title);
+    RPCWireGetText(stream, Text);
     stream.Get(Buttons);
     return stream.FinishDecode(outLength);
 }

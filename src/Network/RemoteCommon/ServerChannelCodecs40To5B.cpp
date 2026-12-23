@@ -78,8 +78,7 @@ unsigned int CServerSetMissionMessagePacket::Encode(unsigned char** bufferHolder
     RPCWireStream stream(*this, bufferHolder, capacity);
     stream.PutHeader();
     stream.Put(Type);
-    stream.Put(TextSize);
-    stream.PutBytes(TextData.get(), TextSize);
+    RPCWirePutText(stream, Text);
     return stream.FinishEncode(outLength);
 }
 
@@ -89,7 +88,7 @@ unsigned int CServerSetMissionMessagePacket::Decode(const unsigned char* buffer,
 {
     RPCWireStream stream(*this, buffer, size);
     stream.Get(Type);
-    RPCWireDecodeOwnedBlock(stream, TextSize, TextData);
+    RPCWireGetText(stream, Text);
     return stream.FinishDecode(outLength);
 }
 
@@ -794,8 +793,7 @@ unsigned int CServerMiscObjUpdatePacket::Decode(const unsigned char* buffer,
 // Affiliation and Attitude stay uninitialised.
 // Retail: 0x06be7410 (RemoteServer), 0x06b4c810 (RemoteClient)
 CServerCreateSolarPacket::CServerCreateSolarPacket()
-    : CDAPacket(FLPACKET_SERVER_CREATESOLAR), Destructible(0), MarkedBy(0), NameASize(0),
-      NameBSize(0) {}
+    : CDAPacket(FLPACKET_SERVER_CREATESOLAR), Destructible(0), MarkedBy(0) {}
 
 // Retail: 0x06bf8820 (RemoteServer), 0x06b62640 (RemoteClient)
 unsigned int CServerCreateSolarPacket::Encode(unsigned char** bufferHolder,
@@ -810,10 +808,8 @@ unsigned int CServerCreateSolarPacket::Encode(unsigned char** bufferHolder,
     {
         stream.Put(Affiliation);
         RPCWirePutUnit(stream, Attitude);
-        stream.Put(NameASize);
-        stream.PutBytes(NameA.get(), NameASize);
-        stream.Put(NameBSize);
-        stream.PutBytes(NameB.get(), NameBSize);
+        RPCWirePutText(stream, NameA);
+        RPCWirePutText(stream, NameB);
     }
     return stream.FinishEncode(outLength);
 }
@@ -830,8 +826,8 @@ unsigned int CServerCreateSolarPacket::Decode(const unsigned char* buffer,
     {
         stream.Get(Affiliation);
         RPCWireGetUnit(stream, Attitude);
-        RPCWireDecodeOwnedBlock(stream, NameASize, NameA);
-        RPCWireDecodeOwnedBlock(stream, NameBSize, NameB);
+        RPCWireGetText(stream, NameA);
+        RPCWireGetText(stream, NameB);
     }
     return stream.FinishDecode(outLength);
 }

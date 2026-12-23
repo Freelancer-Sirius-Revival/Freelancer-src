@@ -377,8 +377,7 @@ unsigned int CServerReplaceMissionObjectivePacket::Encode(unsigned char** buffer
     stream.PutHeader();
     stream.Put(MissionID);
     stream.Put(ObjectiveIndex);
-    stream.Put(TextSize);
-    stream.PutBytes(TextData.get(), TextSize);
+    RPCWirePutText(stream, Text);
     return stream.FinishEncode(outLength);
 }
 
@@ -389,7 +388,7 @@ unsigned int CServerReplaceMissionObjectivePacket::Decode(const unsigned char* b
     RPCWireStream stream(*this, buffer, size);
     stream.Get(MissionID);
     stream.Get(ObjectiveIndex);
-    RPCWireDecodeOwnedBlock(stream, TextSize, TextData);
+    RPCWireGetText(stream, Text);
     return stream.FinishDecode(outLength);
 }
 
@@ -430,17 +429,14 @@ unsigned int CServerSetMissionObjectivesPacket::Encode(unsigned char** bufferHol
     stream.Put(MissionID);
     stream.Put(Count);
     stream.Put(MissionType);
-    stream.Put(Title.Size);
-    stream.PutBytes(Title.Data.get(), Title.Size);
-    stream.Put(Description.Size);
-    stream.PutBytes(Description.Data.get(), Description.Size);
+    RPCWirePutText(stream, Title);
+    RPCWirePutText(stream, Description);
     if (Count != 0)
     {
         for (const RPCServerMissionObjectiveRecord& record : Objectives)
         {
             stream.Put(record.State);
-            stream.Put(record.Size);
-            stream.PutBytes(record.Data.get(), record.Size);
+            RPCWirePutText(stream, record.Text);
         }
     }
     return stream.FinishEncode(outLength);
@@ -454,13 +450,13 @@ unsigned int CServerSetMissionObjectivesPacket::Decode(const unsigned char* buff
     stream.Get(MissionID);
     stream.Get(Count);
     stream.Get(MissionType);
-    RPCWireDecodeOwnedBlock(stream, Title.Size, Title.Data);
-    RPCWireDecodeOwnedBlock(stream, Description.Size, Description.Data);
+    RPCWireGetText(stream, Title);
+    RPCWireGetText(stream, Description);
     for (unsigned int index = 0; index < Count && !stream.Failed(); ++index)
     {
         RPCServerMissionObjectiveRecord& record = Objectives.emplace_back();
         stream.Get(record.State);
-        RPCWireDecodeOwnedBlock(stream, record.Size, record.Data);
+        RPCWireGetText(stream, record.Text);
     }
     return stream.FinishDecode(outLength);
 }
@@ -600,10 +596,10 @@ void CServerSetReputationPacket::SetDisplayName(const wchar_t* source, unsigned 
 namespace
 {
     // A flattened FmtStr starts with its string id; 0 is an empty text.
-    bool HasText(const RPCServerFlatTextBlock& block)
+    bool HasText(const RPCFlatText& text)
     {
         unsigned int stringID;
-        std::memcpy(&stringID, block.Data.get(), sizeof(stringID));
+        std::memcpy(&stringID, text.Data.get(), sizeof(stringID));
         return stringID != 0;
     }
 } // namespace
@@ -659,10 +655,8 @@ unsigned int CServerSetReputationPacket::Encode(unsigned char** bufferHolder,
     }
     if ((Flags & SET_REPUTATION_MASK_NAMES) != 0)
     {
-        stream.Put(NameA.Size);
-        stream.PutBytes(NameA.Data.get(), NameA.Size);
-        stream.Put(NameB.Size);
-        stream.PutBytes(NameB.Data.get(), NameB.Size);
+        RPCWirePutText(stream, NameA);
+        RPCWirePutText(stream, NameB);
     }
     if (IsMPServer())
     {
@@ -713,8 +707,8 @@ unsigned int CServerSetReputationPacket::Decode(const unsigned char* buffer,
         const bool failedBeforeNames = stream.Failed();
         if ((Flags & SET_REPUTATION_MASK_NAMES) != 0)
         {
-            RPCWireDecodeOwnedBlock(stream, NameA.Size, NameA.Data);
-            RPCWireDecodeOwnedBlock(stream, NameB.Size, NameB.Data);
+            RPCWireGetText(stream, NameA);
+            RPCWireGetText(stream, NameB);
         }
         if ((Flags & SET_REPUTATION_MASK_RELATIONS_WORD) != 0)
             count = stream.Read<unsigned short>();

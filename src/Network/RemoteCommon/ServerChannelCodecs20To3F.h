@@ -172,39 +172,30 @@ public:
     unsigned short State;
 };
 
-// 0x34. Wire: dword, dword, TextSize, TextSize bytes of a flattened FmtStr.
+// 0x34. Wire: dword, dword, Text.
 class CServerReplaceMissionObjectivePacket : public CDAPacket
 {
 public:
     CServerReplaceMissionObjectivePacket()
-        : CDAPacket(FLPACKET_SERVER_REPLACEMISSIONOBJECTIVE), TextSize(0) {}
+        : CDAPacket(FLPACKET_SERVER_REPLACEMISSIONOBJECTIVE) {}
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
     unsigned int MissionID;
     unsigned int ObjectiveIndex;       // sent as a dword, but only a byte is used
-    unsigned int TextSize;
-    std::unique_ptr<unsigned char[]> TextData;
-};
-
-// A flattened FmtStr.
-struct RPCServerFlatTextBlock
-{
-    unsigned int Size = 0;
-    std::unique_ptr<unsigned char[]> Data;
+    RPCFlatText Text;
 };
 
 // One objective of 0x35.
 struct RPCServerMissionObjectiveRecord
 {
     unsigned char State = 0;
-    unsigned int Size = 0;
-    std::unique_ptr<unsigned char[]> Data;  // a flattened FmtStr
+    RPCFlatText Text;
 };
 
-// 0x35. Wire: MissionID, Count, MissionType, the title block, the description block, then per
-// record byte State, dword Size, Size bytes.
+// 0x35. Wire: MissionID, Count, MissionType, Title, Description, then per record byte State and
+// Text.
 class CServerSetMissionObjectivesPacket : public CDAPacket
 {
 public:
@@ -218,8 +209,8 @@ public:
     const RPCServerMissionObjectiveRecord* ObjectiveAt(unsigned int index) const;
     unsigned int MissionID;
     unsigned int MissionType;       // sent as a dword, but only a byte is used
-    RPCServerFlatTextBlock Title;
-    RPCServerFlatTextBlock Description;
+    RPCFlatText Title;
+    RPCFlatText Description;
     unsigned int Count;
     std::list<RPCServerMissionObjectiveRecord> Objectives;
 };
@@ -333,8 +324,8 @@ public:
     void Dump(std::ostream& out) const override;
     // Copies the terminator too.
     void SetDisplayName(const wchar_t* source, unsigned int length);
-    RPCServerFlatTextBlock NameA;
-    RPCServerFlatTextBlock NameB;
+    RPCFlatText NameA;
+    RPCFlatText NameB;
     float Attitude;
     std::list< ::Reputation::Relation> Relations;
     unsigned char Flags;
