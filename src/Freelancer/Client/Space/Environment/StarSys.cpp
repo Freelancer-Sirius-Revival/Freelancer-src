@@ -13,6 +13,7 @@
 #include "Common/Graphics/MeshHolder.h"
 #include "Space/Objects/ClientObjDB.h"
 #include "Common/Graphics/GameLight.h"
+#include "Common/Graphics/LightGrid.h"
 #include "Core/GameOptions.h"
 #include "Core/FrameTimer.h"
 #include "Common/Audio/ClientSoundArch.h"

@@ -28,6 +28,7 @@
 #include "Space/Effects/EffectVertexBatch.h"
 #include "Common/Graphics/EngineLight.h"
 #include "Common/Graphics/GameLight.h"
+#include "Common/Graphics/LightGrid.h"
 #include "Space/Effects/EffectTypes.h"
 #include "Space/Effects/EffectTypeBucket.h"
 #include "Core/GameOptions.h"
@@ -117,7 +118,6 @@ namespace
     // Below this value of EffectPerfOneMinus() dynamic lights do not light objects.
     constexpr double FULL_EFFECT_PERF = 0.999;
 
-    constexpr int MAX_COLLECTED_LIGHT_NODES = 0x101;
     constexpr int MAX_SORTED_LIGHTS = 0x100;
 } // namespace
 
@@ -382,41 +382,7 @@ double EffectPerfOneMinus()
 // Helpers local to this file.
 namespace
 {
-    bool const LIGHT_GRID_STATIC_INIT = LightGridStaticInit();
-
     unsigned long s_EffectsListKey = 0xffffffff;
-
-    // Writes the nodes with a light whose cells are within radius of (x, z), and returns their
-    // number. outSlot must have room for all.
-    // Retail: 0x00538200
-    int LightTreeCollect(LightGridNode** outSlot, LightGridNode* node, int x, int z, int radius)
-    {
-        if (node == nullptr)
-            return 0;
-        int count = 0;
-        if (node->Payload != nullptr)
-        {
-            *outSlot = node;
-            count = 1;
-        }
-        int const relX = x - node->CellX;
-        int const relZ = z - node->CellZ;
-        if (relX < radius)
-        {
-            if (relZ < radius)
-                count += LightTreeCollect(outSlot + count, node->Child[1], x, z, radius);
-            if (-relZ < radius)
-                count += LightTreeCollect(outSlot + count, node->Child[3], x, z, radius);
-        }
-        if (-relX >= radius)
-            return count;
-
-        if (relZ < radius)
-            count += LightTreeCollect(outSlot + count, node->Child[0], x, z, radius);
-        if (-relZ < radius)
-            count += LightTreeCollect(outSlot + count, node->Child[2], x, z, radius);
-        return count;
-    }
 
     // Descending by range, each light once. With MAX_SORTED_LIGHTS in the list the light with the
     // shortest range drops out.
@@ -457,9 +423,8 @@ namespace
 int CollectNearbyLights(CEngineLight** outSlots, int maxSlots, float const* pos3, float radius,
                         bool includeDynamicLights)
 {
-    LightGridNode* nodes[MAX_COLLECTED_LIGHT_NODES];
-    int const nodeCount =
-        LightTreeCollect(nodes, &g_LightGridRoot, (int)pos3[0], (int)pos3[2], (int)radius);
+    LightGridNode* nodes[LIGHT_GRID_MAX_NODES];
+    int const nodeCount = LightGridFindNodes((int)pos3[0], (int)pos3[2], (int)radius, nodes);
 
     LightGridPayload* sorted[MAX_SORTED_LIGHTS];
     int sortedCount = 0;

@@ -570,6 +570,9 @@
     <ClCompile Include="Client\Common\Graphics\GameLight.cpp">
       <Filter>Common\Graphics</Filter>
     </ClCompile>
+    <ClCompile Include="Client\Common\Graphics\LightGrid.cpp">
+      <Filter>Common\Graphics</Filter>
+    </ClCompile>
     <ClCompile Include="Client\Common\Graphics\GraphLibrary.cpp">
       <Filter>Common\Graphics</Filter>
     </ClCompile>
@@ -1398,6 +1401,9 @@
       <Filter>Common\Graphics</Filter>
     </ClInclude>
     <ClInclude Include="Client\Common\Graphics\GameLight.h">
+      <Filter>Common\Graphics</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Common\Graphics\LightGrid.h">
       <Filter>Common\Graphics</Filter>
     </ClInclude>
     <ClInclude Include="Client\Common\ClientMath.h">

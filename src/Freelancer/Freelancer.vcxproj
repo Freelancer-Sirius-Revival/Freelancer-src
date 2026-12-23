@@ -234,6 +234,7 @@
     <ClInclude Include="Client\Common\Audio\ClientSoundArch.h" />
     <ClInclude Include="Client\Common\Graphics\EngineLight.h" />
     <ClInclude Include="Client\Common\Graphics\GameLight.h" />
+    <ClInclude Include="Client\Common\Graphics\LightGrid.h" />
     <ClInclude Include="Client\Common\ClientMath.h" />
     <ClInclude Include="Client\Common\Graphics\GraphLibrary.h" />
     <ClInclude Include="Client\Common\MiscUtil.h" />
@@ -487,6 +488,7 @@
     <ClCompile Include="Client\Common\Audio\ClientSoundArch.cpp" />
     <ClCompile Include="Client\Common\Graphics\EngineLight.cpp" />
     <ClCompile Include="Client\Common\Graphics\GameLight.cpp" />
+    <ClCompile Include="Client\Common\Graphics\LightGrid.cpp" />
     <ClCompile Include="Client\Common\Graphics\GraphLibrary.cpp" />
     <ClCompile Include="Client\Common\MiscUtil.cpp" />
     <ClCompile Include="Client\Common\Graphics\ShapeDB.cpp" />
