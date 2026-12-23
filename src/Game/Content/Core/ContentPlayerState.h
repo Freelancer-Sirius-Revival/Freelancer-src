@@ -296,6 +296,8 @@ public:
 
 private:
     void LeaveLiveMission();
+    void LoadValue(INIReader* reader);
+    void RestartRandomMission(INIReader* reader);
 };
 
 CContentPlayerState* FindContentPlayerState(unsigned int playerID);

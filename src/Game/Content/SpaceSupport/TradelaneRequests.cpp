@@ -11,13 +11,11 @@
 #include "Universe/SystemInfo.h"
 #include "Server/Pub.h"
 
-#include <cstdint>
-
 // Only a player's ship can be refused for its route.
 // Retail: 0x06f6fcb0
 void HandleTradelaneRequest(pub::Controller::TradelaneRequestMessage const* request)
 {
-    unsigned int ringType = (unsigned int)reinterpret_cast<std::uintptr_t>(request);
+    unsigned int ringType = 0;
     pub::SpaceObj::GetType(request->RingID, ringType);
     DockHostResponse response = DOCK_HOST_RESPONSE_NO_TERMINAL;
     if ((ringType & OBJ_TRADELANE_RING) != 0)

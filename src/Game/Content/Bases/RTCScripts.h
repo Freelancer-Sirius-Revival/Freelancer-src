@@ -55,4 +55,7 @@ struct CharacterEncounter
 
     // The value of the first action of this type, or null.
     char const* FindActionText(CharacterEncounterActionType type) const;
+
+private:
+    void LoadValue(INIReader& reader);
 };
