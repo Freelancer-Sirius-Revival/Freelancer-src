@@ -27,13 +27,14 @@ namespace probe {
 //   and whether the crate is gone too (the explosion of a hit destroys it).
 // The missile test (MissileTestTick) gives the first player's ship a missile launcher while it is
 // docked (pub::Player::SetShipAndLoadout: missile_test_loadout with missile_test_launcher on
-// missile_test_hardpoint and missile_test_ammo_count rounds of missile_test_ammo in the hold).
-// From missile_test_delay seconds after the launch into space, every missile_test_interval
-// seconds: the previous crate goes, pub::SpaceObj::CreateLoot places a crate missile_test_range
-// metres from the ship, missile_test_angle degrees from its nose towards its x axis, moving at
-// missile_test_target_speed along the ship's y axis; IServerImpl::SetTarget locks every gun of
-// the ship on it and IServerImpl::FireWeapon fires all of them at a point straight ahead, as a
-// client's fire request does (only a seeking munition leaves a launcher on a client's shot).
+// missile_test_hardpoint and missile_test_ammo_count rounds of missile_test_ammo in the hold). From
+// missile_test_delay seconds after the launch is complete (the server closes the bay doors), every
+// missile_test_interval seconds: the previous crate goes, pub::SpaceObj::CreateLoot places a crate
+// missile_test_range metres from the ship, missile_test_angle degrees from its nose towards its x
+// axis, moving at missile_test_target_speed along the ship's y axis; IServerImpl::SetTarget locks
+// every gun of the ship on it and IServerImpl::FireWeapon fires all of them at a point straight
+// ahead, as a client's fire request does (only a seeking munition leaves a launcher on a client's
+// shot).
 // With missile_test_object the target is the object of that nickname instead of a crate.
 
 namespace {
@@ -515,6 +516,9 @@ void TraceMissileFrame() {
 
 enum class MissileTestState { WaitDocked, WaitSpace, Firing, Done };
 
+// Set when the server closes the doors of a bay, which it does when a launch is complete.
+volatile LONG g_BayClosed = 0;
+
 struct MissileTest {
     MissileTestState state = MissileTestState::WaitDocked;
     ULONGLONG nextMs = 0;
@@ -729,7 +733,7 @@ void MissileTestTick() {
         }
         break;
     case MissileTestState::WaitSpace:
-        if (ship != 0 && base == 0) {
+        if (ship != 0 && base == 0 && g_BayClosed != 0) {
             g_MissileTest.state = MissileTestState::Firing;
             g_MissileTest.nextMs = nowMs + static_cast<ULONGLONG>(g_Config.missileTestDelay * 1000.0);
         }
@@ -1265,6 +1269,18 @@ void LogProjectileSummary() {
     WriteLogLine("\"event\":\"projectile_summary\",\"solar_id\":" + std::to_string(g_Projectiles.solarId) +
                  ",\"solar\":" + std::to_string(solarCount) + ",\"owners\":[" + owners + "],\"frame\":" +
                  std::to_string(g_TotalFrames));
+}
+
+// Server role: an ACTIVATEOBJECT to a client (id, object, activate byte, animation) that closes the
+// doors of a bay.
+void NoteBayPacket(const unsigned char* bytes, unsigned long size) {
+    if (g_Config.missileTestLaunches <= 0 || bytes == nullptr || size < 7) {
+        return;
+    }
+    const unsigned int id = static_cast<unsigned int>(bytes[0] | (bytes[1] << 8));
+    if (id == 0x020A && bytes[6] == 0) {
+        InterlockedExchange(&g_BayClosed, 1);
+    }
 }
 
 // Server role: a packet to a client that names the spawned solar.
