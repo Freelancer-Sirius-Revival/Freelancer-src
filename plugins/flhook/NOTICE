@@ -126,8 +126,8 @@ source/Helpers/Player.cpp
     the character file functions, GetOnlineTime, CShipFromShipDestroyed.
   - Removed: AntiCheat and PlayerRecalculateCRC (no callers).
   - Player data comes from the server's player list and pub functions instead of FLServer's memory.
-  - GetRank and GetShipValue of a player who is online use the live data, not his last save.
-  - AdjustCash of an offline character writes only his character file (no list of money fixes).
+  - GetRank and GetShipValue of a player who is online use the live data, not the last save.
+  - AdjustCash of an offline character writes only the character file (no list of money fixes).
   - AddCargo refuses cargo that does not fit into the hold.
   - AddEquip and SetEquip go through the server (DecompServerApi::AddEquipment, SetEquipment) and only on
     a base; the item counts as owned in the server's cheat test.

@@ -313,7 +313,7 @@ namespace Hk::Player
 		g_Server.StopTradeRequest(client);
 
 		// Decomp port: the server moves the player to the system of the base itself. FLHook entered and left
-		// the base for him and selected his character again.
+		// the base for the player and selected the character again.
 		pub::Player::ForceLand(client, baseId); // beam
 		return {};
 	}
@@ -397,7 +397,7 @@ namespace Hk::Player
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 	// Decomp port: DecompServerApi::AddEquipment gives a docked player the item in a way that the server's cheat
-	// test accepts. FLHook left the base and entered it again for him. Cargo that does not fit into the hold
+	// test accepts. FLHook left the base and entered it again for the player. Cargo that does not fit into the hold
 	// is refused, since the server disconnects a player with too much cargo.
 	cpp::result<void, Error> AddCargo(const std::variant<uint, std::wstring>& player, uint iGoodId, int iCount, bool bMission)
 	{
@@ -1022,7 +1022,7 @@ namespace Hk::Player
 		return {};
 	}
 
-	// Decomp port: the rank of an online player comes from the server, not from his last save.
+	// Decomp port: the rank of an online player comes from the server, not from the last save.
 	cpp::result<int, Error> GetRank(const std::variant<uint, std::wstring>& player)
 	{
 		if (ClientId client = Hk::Client::ExtractClientID(player); client != UINT_MAX)
@@ -1233,7 +1233,7 @@ namespace Hk::Player
 
 
 	// Decomp port: DecompServerApi::SetEquipment sends the packet and tells the server's cheat test. A player in
-	// space is refused, since his ship would keep its own equipment.
+	// space is refused, since the ship would keep its own equipment.
 	cpp::result<void, Error> SetEquip(const std::variant<uint, std::wstring>& player, const st6::list<EquipDesc>& equip)
 	{
 		ClientId client = Hk::Client::ExtractClientID(player);

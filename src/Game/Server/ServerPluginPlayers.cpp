@@ -14,7 +14,7 @@
 // Helpers local to this file.
 namespace
 {
-    // The player if he is on a base with a character, else null.
+    // The player if on a base with a character, else null.
     PlayerData* DockedPlayer(unsigned int clientID)
     {
         if (!g_Players.IsValid(clientID))
