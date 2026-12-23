@@ -222,6 +222,7 @@ Events that scenarios check most. `wait_event` can wait for the events marked wi
 | `control_target`, `mouse_click` | The control found and the click, with `step_frames` and `step_ms` |
 | `dplay_connect`, `dplay_message` | The client's connect call; `kind` `connect_complete`, `enum_hosts_response` and others |
 | `chat_packet`* | A chat message sent: kind `client` or `server`, `text`. The first 50. |
+| `group_message`* | A group message sent: `kind` as for the event `group` of the [second player](#second-player), `side` (`client`, `server`), `to`, `player`; also counted as `group_message.<kind>` |
 | `anticheat`*, `cheat_detected`*, `connection_limit`* | Server log lines about reports, the original's detector and connection limits: kind, `finding`, `hit`, `text` |
 | `server_limit` | The connection limit lines of the server's console |
 | `light_summary` | `max_enabled_lights` of the run (`light_count`) |
@@ -475,7 +476,7 @@ Keys of `pair`: `left`, `middle`, `right` (paths) with `<panel>_label` and `<pan
 
 ### Second player
 
-A multiplayer scenario with `[second_step_N]` sections has a second player on the server. `second_player.exe` connects to `127.0.0.1` through the decomp's own `remoteserver.dll`, so it sends and reads the packets of the game, but it draws nothing and simulates no world. It has an account of its own in the staged user folder of the server.
+A multiplayer scenario with `[second_step_N]` sections has a second player on the server. `second_player.exe` connects to `127.0.0.1` through the decomp's own `remoteserver.dll`, so it sends and reads the packets of the game, but it draws nothing and simulates no world. It reads the tables of the staged game data, because packets name ships by their place in them. It has an account of its own in the staged user folder of the server.
 
 It starts with the server, before the game's client, and carries out its steps in the order of their numbers. After the last step it stays connected until the client has ended. A step that fails ends the program and fails the run, and so does a step that was not reached.
 
@@ -518,9 +519,10 @@ Every step can have `info`, a note for the reader. Steps that wait for the serve
 | `launch` | Leaves the base and launches the ship. From then on the program reports the ship's position to the server. |
 | `fly_to` | In a straight line to `position` = `x, y, z`, or to `distance` metres (200) before the ship of `player`; `speed` in m/s (80). |
 | `set_target` | The ship of `player`, or `object`: a nickname; without both no target. |
+| `hit` | Reports `count` hits (1) on the ship of `player`, one every `interval` seconds (0.2), as the client of the shooter does. `munition` (`li_gun01_mark01_ammo`): the own ship must have a gun for it, or the server refuses the report. Ends when the ship is destroyed. |
 | `chat` | `text`; `to`: `console`, `universe`, `system`, `local`, `group` or the name of a player (`system`, for a text that starts with `/` `console`). |
 | `group_invite`, `group_accept`, `group_leave` | `player`; `group_accept` without it takes the last invitation, and waits for one. |
-| `trade_request`, `trade_start`, `trade_money`, `trade_accept`, `trade_cancel` | `player`; `trade_start` accepts the last request, and waits for one; `amount`; `accept` (`true`). |
+| `trade_request`, `trade_start`, `trade_money`, `trade_accept`, `trade_cancel` | A trade of money, for players in space (`mp_two_players_space.ini` has the clicks of the client's side). `trade_request`: `player`; `trade_start` accepts the last request, and waits for one; `trade_money`: `amount`; `trade_accept`: `accept` (`true`). |
 | `character_menu` | Asks for the list of characters, as the game does in the character menu. `select_character` can follow. |
 | `disconnect` | Closes the connection. |
 | `wait_event` | `event`: an event of the second player, `server.<event>` or `client.<event>` for the log of the server or of the game's client, also with `.<kind>`; `kind`, `player`, `text` with `*` and `?`; `count` (1); `since_step`: count from this step on (`false`). |
@@ -536,6 +538,7 @@ The comment at the top of `second_player.cpp` lists the events. The most used:
 | `player_joined`, `player_left` | `player`. The player list of the server. |
 | `ship_created`, `ship_destroyed` | `kind` `own` or `other`, `player`, `ship`. The ships of players. |
 | `money` | `amount` |
+| `trade` | `kind` `requested`, `started`, `money`, `accepted`, `not_accepted`, `request_stopped`, `ended`; `player`: whose message it is; `value`: the money, or for `ended` the `TradeEndReason` (1: completed) |
 | `closed` | `kind` `server` (the server ended the connection) or `helper` |
 
 ## Expectations
@@ -583,6 +586,7 @@ The head comment of a scenario file says what it tests, what a failure means and
 | `decompext_*.ini`, `space_light_count_4.ini` | Loading of `decomp_extended.ini` (`docs/ini/decomp_extended.md`). |
 | `plugin_*.ini`, `console_*.ini` | Plugin interface (`src/include/Decomp/Plugin.h`) and single player console (`plugins/console/`). |
 | `options_timing.ini` | Time to open the Options screen and change its page. |
+| `mp_two_players*.ini` | Two players on FLServer: private messages and a group; a trade and a duel in space. |
 | `mp_*.ini` | Sessions with FLServer on this machine: join, trade, launch, dock, position reports, missiles, turret fire, a gun that is shot off, report checks, ship purchases, connection limits. |
 | `mp_plugin_load.ini` | A server plugin (`fl_probe/test_plugins/sample_server.cpp`): every server hook runs, an answer from the plugin, a dropped chat line. |
 | `mp_flhook_*.ini` | FLHook (`plugins/flhook`) on the dedicated server. |

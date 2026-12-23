@@ -8,6 +8,9 @@
 // second_player_client.h). remoteserver.dll imports the client object g_Client from
 // freelancer.exe; second_player_module.cpp, built under that name, supplies the memory for it.
 //
+// Packets name an archetype by its place in the loaded tables, so the program reads the game data
+// of freelancer.ini as FLServer does.
+//
 // The program loads fl_probe.dll first (role second_player), whose network guard refuses every
 // destination outside 127.0.0.0/8 and this machine's own addresses. The host is 127.0.0.1,
 // fixed here.
@@ -37,6 +40,8 @@
 //   trade          kind = requested | started | ended | accepted | not_accepted | money |
 //                  request_stopped, player, value
 //   closed         kind = server | helper
+//   data_loaded    the game data have been read
+//   fatal          text: a fatal error of the game modules, which ends the program
 //   step_done      kind = the action
 //   step_failed    kind = the action, reason
 //   summary        steps, steps_done, kind = finished | failed | stopped
@@ -48,11 +53,16 @@
 
 #include <windows.h>
 
+#include "group_message_names.h"
 #include "second_player_client.h"
 
 #include "Common/CmnMisc.h"
+#include "Common/DataConfig.h"
 #include "Common/FLIDMaker.h"
+#include "Common/INIReader.h"
 #include "Common/RenderDisplayList.h"
+#include "DACOM/DACOM.h"
+#include "DALib/Core.h"
 #include "RPC/IClientArgs.h"
 #include "Server/CharacterSet.h"
 #include "Server/CreateInfo.h"
@@ -195,7 +205,10 @@ std::string Format(const char* format, ...) {
 struct Player {
     std::wstring name;
     unsigned shipID = 0;
+    // The last position report of the ship and the way it made per second before it.
     Vector position = {0.0f, 0.0f, 0.0f};
+    Vector velocity = {0.0f, 0.0f, 0.0f};
+    DWORD reportedAt = 0;
 };
 
 struct Character {
@@ -241,7 +254,11 @@ std::string PlayerName(unsigned playerID) {
                                           : "#" + std::to_string(playerID);
 }
 
+// 0 for a ship of no player.
 unsigned OwnerOfShip(unsigned shipID) {
+    if (shipID == 0) {
+        return 0;
+    }
     for (const auto& entry : g_Session.players) {
         if (entry.second.shipID == shipID) {
             return entry.first;
@@ -258,31 +275,6 @@ const char* LoginStatusName(unsigned char status) {
     case 3: return "accepted";
     case 6: return "no_character";
     case 7: return "account_locked";
-    default: return "unknown";
-    }
-}
-
-const char* GroupMessageName(unsigned type) {
-    switch (type) {
-    case BaseGroupMessage::INVITE: return "invite";
-    case BaseGroupMessage::LEAVE: return "leave";
-    case BaseGroupMessage::JOIN: return "join";
-    case BaseGroupMessage::INVITE_SENT: return "invite_sent";
-    case BaseGroupMessage::INVITE_RECEIVED: return "invite_received";
-    case BaseGroupMessage::JOINED_GROUP: return "joined_group";
-    case BaseGroupMessage::MEMBER_JOINED: return "member_joined";
-    case BaseGroupMessage::MEMBER_REMOVED_FROM_GROUP: return "member_removed_from_group";
-    case BaseGroupMessage::MEMBER_LEFT: return "member_left";
-    case BaseGroupMessage::CANNOT_INVITE_SELF: return "cannot_invite_self";
-    case BaseGroupMessage::GROUP_FULL: return "group_full";
-    case BaseGroupMessage::ALREADY_IN_YOUR_GROUP: return "already_in_your_group";
-    case BaseGroupMessage::CANNOT_JOIN_OWN_GROUP: return "cannot_join_own_group";
-    case BaseGroupMessage::NOT_INVITED: return "not_invited";
-    case BaseGroupMessage::ALREADY_MEMBER: return "already_member";
-    case BaseGroupMessage::JOIN_FAILED_MISSION: return "join_failed_mission";
-    case BaseGroupMessage::GROUP_NOW_FULL: return "group_now_full";
-    case BaseGroupMessage::NOT_IN_GROUP: return "not_in_group";
-    case BaseGroupMessage::PLAYER_DIED: return "player_died";
     default: return "unknown";
     }
 }
@@ -341,6 +333,28 @@ struct Ship {
 Ship g_Ship;
 
 // ---------------------------------------------------------------------------- the client object
+
+void NotePosition(Player& player, const Vector& position) {
+    const DWORD now = GetTickCount();
+    const float seconds = static_cast<float>(now - player.reportedAt) / 1000.0f;
+    if (seconds > 0.0f) {
+        player.velocity.x = (position.x - player.position.x) / seconds;
+        player.velocity.y = (position.y - player.position.y) / seconds;
+        player.velocity.z = (position.z - player.position.z) / seconds;
+    }
+    player.position = position;
+    player.reportedAt = now;
+}
+
+// The place of a player's ship when it goes on as before its last report.
+Vector PositionNow(const Player& player) {
+    const float seconds = static_cast<float>(GetTickCount() - player.reportedAt) / 1000.0f;
+    Vector position = player.position;
+    position.x += player.velocity.x * seconds;
+    position.y += player.velocity.y * seconds;
+    position.z += player.velocity.z * seconds;
+    return position;
+}
 
 class RecordingClient : public NullClient {
 public:
@@ -408,6 +422,8 @@ public:
         Player& player = g_Session.players[info.OwnerPlayer];
         player.shipID = info.ObjID;
         player.position = info.Position;
+        player.velocity = {0.0f, 0.0f, 0.0f};
+        player.reportedAt = GetTickCount();
         Log("ship_created", info.OwnerPlayer == g_Session.clientID ? "own" : "other", PlayerName(info.OwnerPlayer), "",
             Format(",\"ship\":%u", info.ObjID));
     }
@@ -415,7 +431,7 @@ public:
     void SendCommonUpdateObject(unsigned int, const CommonUpdateObjectInfo& info) override {
         const unsigned owner = OwnerOfShip(info.ObjectID);
         if (owner != 0) {
-            g_Session.players[owner].position = info.Position;
+            NotePosition(g_Session.players[owner], info.Position);
         }
     }
 
@@ -459,24 +475,25 @@ public:
         Log("popup", "", "", "", Format(",\"buttons\":%u", buttons));
     }
 
-    void SendCommonPlayerTradeRequestTrade(unsigned int, unsigned int player) override {
-        g_Session.lastTrader = player;
-        LogTrade("requested", player, 0);
+    // The trade messages name the ship of the player.
+    void SendCommonPlayerTradeRequestTrade(unsigned int, unsigned int ship) override {
+        g_Session.lastTrader = OwnerOfShip(ship);
+        LogTrade("requested", ship, 0);
     }
-    void SendCommonPlayerTradeInitiateTrade(unsigned int, unsigned int player) override {
-        LogTrade("started", player, 0);
+    void SendCommonPlayerTradeInitiateTrade(unsigned int, unsigned int ship) override {
+        LogTrade("started", ship, 0);
     }
     void SendCommonPlayerTradeTerminateTrade(unsigned int, int reason) override {
         LogTrade("ended", 0, static_cast<unsigned long>(reason));
     }
-    void SendCommonPlayerTradeAcceptTrade(unsigned int, unsigned int player, bool accepted) override {
-        LogTrade(accepted ? "accepted" : "not_accepted", player, 0);
+    void SendCommonPlayerTradeAcceptTrade(unsigned int, unsigned int ship, bool accepted) override {
+        LogTrade(accepted ? "accepted" : "not_accepted", ship, 0);
     }
-    void SendCommonPlayerTradeSetTradeMoney(unsigned int, unsigned int player, unsigned long money) override {
-        LogTrade("money", player, money);
+    void SendCommonPlayerTradeSetTradeMoney(unsigned int, unsigned int ship, unsigned long money) override {
+        LogTrade("money", ship, money);
     }
-    void SendCommonPlayerTradeStopTradeRequest(unsigned int, unsigned int player) override {
-        LogTrade("request_stopped", player, 0);
+    void SendCommonPlayerTradeStopTradeRequest(unsigned int, unsigned int ship) override {
+        LogTrade("request_stopped", ship, 0);
     }
 
     void SendCommonChatMsg(ChatID, ChatID sender, unsigned long size, const void* data) override {
@@ -497,7 +514,8 @@ public:
     }
 
 private:
-    static void LogTrade(const char* kind, unsigned player, unsigned long value) {
+    static void LogTrade(const char* kind, unsigned ship, unsigned long value) {
+        const unsigned player = OwnerOfShip(ship);
         Log("trade", kind, player != 0 ? PlayerName(player) : "", "", Format(",\"value\":%lu", value));
     }
 };
@@ -506,7 +524,55 @@ IClient* g_Client = nullptr;
 IChatClient* g_ChatClient = nullptr;
 IServer* g_Server = nullptr;
 IChatServer* g_ChatServer = nullptr;
+HMODULE g_RemoteServerModule = nullptr;
 bool g_ServerStarted = false;
+
+// ------------------------------------------------------------------------------- the game data
+
+// Errors of the game modules go to the standard output.
+void __cdecl WriteDump(int flags, const char* format, ...) {
+    if (flags > FDUMP_ERROR) {
+        return;
+    }
+    va_list args;
+    va_start(args, format);
+    std::vprintf(format, args);
+    va_end(args);
+    std::fflush(stdout);
+}
+
+void __cdecl LogFatalError(const char* text) {
+    Log("fatal", "", "", text);
+}
+
+// Reads freelancer.ini in the folder of the program, with the engine set up as in FLServer.
+bool LoadGameData() {
+    g_Fdump = &WriteDump;
+    DACOM_SetFatalErrorDisplay(&LogFatalError);
+    if (!DALib::Startup(nullptr, "DACOMsrv.ini")) {
+        std::fprintf(stderr, "the engine does not start (DACOMsrv.ini)\n");
+        return false;
+    }
+    const char* const iniPath = "freelancer.ini";
+    INIReader reader;
+    bool opened = false;
+    if (reader.Open(iniPath, false)) {
+        while (reader.ReadHeader()) {
+            while (reader.IsHeader("Freelancer") && reader.ReadValue()) {
+                if (reader.IsValue("Data path")) {
+                    DALib::OpenData(reader.GetValueString());
+                    opened = true;
+                }
+            }
+        }
+    }
+    if (!opened || DataConfig::Startup(iniPath, nullptr, nullptr) != 0) {
+        std::fprintf(stderr, "cannot read the game data of %s\n", iniPath);
+        return false;
+    }
+    Log("data_loaded");
+    return true;
+}
 
 // ------------------------------------------------------------------------------ remoteserver.dll
 
@@ -535,9 +601,9 @@ void RemoveRunPermission(HMODULE module) {
     }
 }
 
-// Puts the client object into the g_Client of the module and loads remoteserver.dll, which finds
-// the module under its name freelancer.exe.
-bool LoadNetwork(const char* modulePath) {
+// Puts the client object into the g_Client of the module, where remoteserver.dll finds it under
+// the module name freelancer.exe.
+bool CreateClient(const char* modulePath) {
     const HMODULE module = LoadLibraryA(modulePath);
     if (module == nullptr) {
         std::fprintf(stderr, "cannot load %s (error %lu)\n", modulePath, GetLastError());
@@ -552,7 +618,12 @@ bool LoadNetwork(const char* modulePath) {
     RecordingClient* const client = new (storage) RecordingClient;
     g_Client = client;
     g_ChatClient = client;
+    return true;
+}
 
+// Every connection needs a new copy of the module, as in the game: after its Shutdown it does not
+// start again.
+bool LoadRemoteServer() {
     const HMODULE remote = LoadLibraryA("remoteserver.dll");
     if (remote == nullptr) {
         std::fprintf(stderr, "cannot load remoteserver.dll (error %lu)\n", GetLastError());
@@ -567,9 +638,17 @@ bool LoadNetwork(const char* modulePath) {
         std::fprintf(stderr, "remoteserver.dll lacks an interface function\n");
         return false;
     }
+    g_RemoteServerModule = remote;
     g_Server = getServer();
     g_ChatServer = static_cast<IChatServer*>(getChatServer());
     return true;
+}
+
+void FreeRemoteServer() {
+    g_Server = nullptr;
+    g_ChatServer = nullptr;
+    FreeLibrary(g_RemoteServerModule);
+    g_RemoteServerModule = nullptr;
 }
 
 // ---------------------------------------------------------------------------------- the pump
@@ -796,6 +875,7 @@ void CloseConnection() {
     g_ServerStarted = false;
     g_Ship.active = false;
     g_Server->Shutdown();
+    FreeRemoteServer();
     g_Session = Session();
     if (wasOpen) {
         Log("closed", "helper");
@@ -811,6 +891,9 @@ struct Program {
 
 void Login(Program& program, const Step& step) {
     CloseConnection();
+    if (g_Server == nullptr && !LoadRemoteServer()) {
+        Fail("remoteserver.dll cannot be loaded");
+    }
     StartupInfo startup = {};
     GetModuleFileNameA(nullptr, startup.ModulePath, sizeof(startup.ModulePath));
     startup.MaxPlayers = 1;
@@ -966,6 +1049,7 @@ void Launch(const Step& step) {
     g_Ship.orientation = launch.Orientation;
     g_Ship.createdAt = g_Ship.movedAt = g_Ship.reportedAt = GetTickCount();
     g_Ship.active = true;
+    g_Session.players[g_Session.clientID].shipID = launch.ShipID;
     Log("launched", "", "", "", Format(",\"ship\":%u,\"x\":%.1f,\"y\":%.1f,\"z\":%.1f", launch.ShipID,
                                        launch.Position.x, launch.Position.y, launch.Position.z));
 }
@@ -984,6 +1068,22 @@ Quaternion FacingRotation(double dx, double dy, double dz) {
     return {static_cast<float>(w / length), static_cast<float>(x / length), static_cast<float>(y / length), 0.0f};
 }
 
+// The player whose ship the server has shown to this client; waits for it.
+Player FindShipOf(const std::string& name, double timeout) {
+    const unsigned id = FindPlayer(name, timeout);
+    Player result;
+    if (!WaitUntil([&] {
+            const auto it = g_Session.players.find(id);
+            if (it != g_Session.players.end()) {
+                result = it->second;
+            }
+            return result.shipID != 0;
+        }, timeout)) {
+        Fail("no ship of " + name + " in sight");
+    }
+    return result;
+}
+
 // In a straight line to a position or to `distance` meters before the ship of a player.
 void FlyTo(const Step& step) {
     if (!g_Ship.active) {
@@ -993,11 +1093,7 @@ void FlyTo(const Step& step) {
     double keepAway = 0.0;
     const std::string player = Get(step, "player");
     if (!player.empty()) {
-        const unsigned id = FindPlayer(player, Timeout(step));
-        if (!WaitUntil([id] { return g_Session.players[id].shipID != 0; }, Timeout(step))) {
-            Fail("no ship of " + player + " in sight");
-        }
-        target = g_Session.players[id].position;
+        target = PositionNow(FindShipOf(player, Timeout(step)));
         keepAway = GetNumber(step, "distance", 200.0);
     } else if (std::sscanf(Get(step, "position").c_str(), "%f ,%f ,%f", &target.x, &target.y, &target.z) != 3) {
         Fail("fly_to needs player or position = x, y, z");
@@ -1039,11 +1135,7 @@ void SetTarget(const Step& step) {
     const std::string player = Get(step, "player");
     const std::string object = Get(step, "object");
     if (!player.empty()) {
-        const unsigned id = FindPlayer(player, Timeout(step));
-        if (!WaitUntil([id] { return g_Session.players[id].shipID != 0; }, Timeout(step))) {
-            Fail("no ship of " + player + " in sight");
-        }
-        target = g_Session.players[id].shipID;
+        target = FindShipOf(player, Timeout(step)).shipID;
     } else if (!object.empty()) {
         target = CreateID(object.c_str());
     }
@@ -1053,6 +1145,29 @@ void SetTarget(const Step& step) {
     info.TargetObjectID = target;
     info.TargetSubObjID = SUBOBJ_ID_NONE;
     g_Server->SetTarget(g_Session.clientID, info);
+}
+
+// Reports hits on the ship of a player, as the client of the shooter does for its projectiles.
+// The step ends early when the ship is destroyed.
+void Hit(const Step& step) {
+    if (!g_Ship.active) {
+        Fail("the player is not in space");
+    }
+    const std::string player = Get(step, "player");
+    const unsigned shipID = FindShipOf(player, Timeout(step)).shipID;
+    const auto inSpace = [shipID] { return g_Ship.active && OwnerOfShip(shipID) != 0; };
+    const int count = static_cast<int>(GetNumber(step, "count", 1));
+    const double interval = GetNumber(step, "interval", 0.2);
+    SPMunitionCollisionInfo info = {};
+    info.ProjectileArchID = CreateID(Get(step, "munition", "li_gun01_mark01_ammo").c_str());
+    info.AttackerID = g_Ship.id;
+    info.ObjectID = shipID;
+    info.SubObjID = SUBOBJ_ID_ROOT;
+    for (int i = 0; i < count && inSpace(); ++i) {
+        info.HitPos = PositionNow(g_Session.players[OwnerOfShip(shipID)]);
+        g_Server->SPMunitionCollision(info, g_Session.clientID);
+        WaitUntil([&] { return !inSpace(); }, interval);
+    }
 }
 
 // A chat line as the chat input of the game encodes it.
@@ -1234,12 +1349,12 @@ void RunStep(Program& program, const Step& step) {
         void (*run)(const Step&);
     };
     static const Action ACTIONS[] = {
-        {"select_character", SelectCharacter}, {"enter_base", EnterBase},     {"launch", Launch},
-        {"fly_to", FlyTo},                     {"set_target", SetTarget},     {"chat", Chat},
-        {"group_invite", GroupInvite},         {"group_accept", GroupAccept}, {"group_leave", GroupLeave},
-        {"character_menu", CharacterMenu},     {"wait", Wait},                {"trade_request", TradeRequest},
-        {"trade_start", TradeStart},           {"trade_money", TradeMoney},   {"trade_accept", TradeAccept},
-        {"trade_cancel", TradeCancel},
+        {"select_character", SelectCharacter}, {"enter_base", EnterBase},       {"launch", Launch},
+        {"fly_to", FlyTo},                     {"set_target", SetTarget},       {"hit", Hit},
+        {"chat", Chat},                        {"group_invite", GroupInvite},   {"group_accept", GroupAccept},
+        {"group_leave", GroupLeave},           {"trade_request", TradeRequest}, {"trade_start", TradeStart},
+        {"trade_money", TradeMoney},           {"trade_accept", TradeAccept},   {"trade_cancel", TradeCancel},
+        {"character_menu", CharacterMenu},     {"wait", Wait},
     };
     if (step.action == "login") {
         Login(program, step);
@@ -1343,7 +1458,7 @@ int main(int argc, char** argv) {
     }
     CoInitializeEx(nullptr, COINIT_MULTITHREADED);
     SetMultiPlayer(true);
-    if (!LoadNetwork(argv[2])) {
+    if (!LoadGameData() || !CreateClient(argv[2])) {
         return kExitUsage;
     }
 

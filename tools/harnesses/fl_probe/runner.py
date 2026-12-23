@@ -362,17 +362,19 @@ def build_second_player(force: bool = False) -> tuple[Path, Path]:
     module_path = module_dir / "freelancer.exe"
     exe_cpp = PACKAGE_DIR / "second_player.cpp"
     module_cpp = PACKAGE_DIR / "second_player_module.cpp"
-    common_lib = REPO_ROOT / "bin" / "Common.lib"
+    libs = [REPO_ROOT / "bin" / f"{name}.lib" for name in ("Common", "DALib", "dacom")]
     include_dir = REPO_ROOT / "src" / "include"
     # The program shares class layouts with Common.dll and remoteserver.dll.
     headers = [path for name in ("Common", "Math", "RPC", "Server") for path in (include_dir / name).glob("*.h")]
-    sources = [exe_cpp, module_cpp, PACKAGE_DIR / "second_player_client.h", *headers]
+    sources = [exe_cpp, module_cpp, PACKAGE_DIR / "second_player_client.h",
+               PACKAGE_DIR / "group_message_names.h", *headers]
     built = [exe_path, module_path]
     if not force and all(path.is_file() for path in built) and \
             min(path.stat().st_mtime for path in built) >= max(path.stat().st_mtime for path in sources):
         return exe_path, module_path
-    if not common_lib.is_file():
-        raise FileNotFoundError(f"second_player.exe needs {common_lib} (build the solution first)")
+    for lib in libs:
+        if not lib.is_file():
+            raise FileNotFoundError(f"second_player.exe needs {lib} (build the solution first)")
     build_cmd = out_dir / "_build.cmd"
     build_cmd.write_text(
         "@echo off\r\n"
@@ -383,7 +385,7 @@ def build_second_player(force: bool = False) -> tuple[Path, Path]:
         # The value of the solution: it changes the layout of the standard library's classes.
         "/D_ITERATOR_DEBUG_LEVEL=1 "
         f'/external:W0 /external:I"{include_dir}" /Fo"{out_dir / "second_player.obj"}" "{exe_cpp}" /Fe"{exe_path}" '
-        f'/link "{common_lib}" ole32.lib\r\n',
+        "/link " + " ".join(f'"{lib}"' for lib in libs) + " ole32.lib\r\n",
         encoding="ascii",
     )
     res = subprocess.run(["cmd.exe", "/d", "/c", str(build_cmd)], cwd=str(out_dir),
@@ -2363,7 +2365,7 @@ class SecondPlayer:
         if self.admin:
             (account_dir / "admin").write_bytes(b"")
 
-    def start(self, probe_dll: Path, staging_bin: Path) -> None:
+    def start(self, staging_bin: Path) -> None:
         exe, module = build_second_player()
         # Windows finds remoteserver.dll and the DLLs it needs in the folder of the program.
         staged_exe = staging_bin / exe.name
@@ -2371,7 +2373,8 @@ class SecondPlayer:
         self.steps_path.write_text(self.steps_text, encoding="utf-8", newline="\n")
         env = {k: v for k, v in os.environ.items() if not k.upper().startswith("FL_PROBE_")}
         env["FL_PROBE_LOG"] = str(self.probe_log_path)
-        args = [str(staged_exe), str(probe_dll), str(module), str(self.port), str(self.steps_path),
+        # The staged fl_probe.dll: DACOMsrv.ini names it, so the program must not load another copy.
+        args = [str(staged_exe), str(staging_bin / "fl_probe.dll"), str(module), str(self.port), str(self.steps_path),
                 str(self.log_path), self.account, str(self.server_log), str(self.client_log)]
         with self.output_path.open("wb") as out:
             self.proc = subprocess.Popen(args, cwd=str(staging_bin), env=env, stdin=subprocess.PIPE,
@@ -3126,7 +3129,7 @@ def _run_scenario(
                 idle.start(probe_dll)
                 note_child(idle.proc.pid)
             if second is not None:
-                second.start(probe_dll, staging_bin)
+                second.start(staging_bin)
                 note_child(second.proc.pid)
 
         client_t0 = time.monotonic()
