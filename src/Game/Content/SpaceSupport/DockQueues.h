@@ -32,7 +32,8 @@ constexpr int RING_LAUNCH_TERMINAL = 1;
 struct DockQueueEntry
 {
     // Sets Time to the game time.
-    DockQueueEntry();
+    DockQueueEntry(unsigned int systemID, unsigned int shipID, unsigned int dockTargetID,
+                   int dockIndex);
 
     unsigned int SystemID;
     unsigned int ShipID;
@@ -40,10 +41,10 @@ struct DockQueueEntry
     int DockIndex;                   // -1 for any terminal
     // The ship is leaving: the entry has no timeout and ends when the ship is off the dock
     // point. In a waiting entry it is false.
-    bool FinishOnClear;
+    bool FinishOnClear = false;
     double Time;                     // game time
     // From the dock request. Lost while the ship waits.
-    bool NoTimeout;
+    bool NoTimeout = false;
 };
 
 struct DockTerminal
@@ -76,7 +77,7 @@ void __cdecl SetDockEquipment(unsigned int shipID, bool on, bool formation, CSys
 
 // Removes the ship from both lists; with formation, the rest of its formation too. passThrough
 // is not used.
-void __cdecl CancelShipDocking(unsigned int shipID, unsigned int passThrough, bool formation);
+void __cdecl CancelShipDocking(unsigned int shipID, bool formation);
 
 void __cdecl UpdateDockQueues();
 
@@ -134,10 +135,9 @@ void __cdecl DropPlayersLockedOutOfGate(unsigned int shipID, unsigned int dockTa
 // True when the faction is at the base of the object. False for an object without a base.
 bool __cdecl IsGroupAtDockBase(unsigned int group, unsigned int objectID);
 
-// False for a locked gate, a hostile target or a target without a fitting terminal. Without a
-// reputation (-1) the attitude is that of the target's faction towards group.
-bool __cdecl CanUseDockTarget(std::vector<unsigned int> const& classIDs, int shipRep,
-                              unsigned int group, unsigned int shipID,
+// For a ship of the faction group that does not exist yet. False for a locked gate, a hostile
+// target or a target without a fitting terminal.
+bool __cdecl CanUseDockTarget(std::vector<unsigned int> const& classIDs, unsigned int group,
                               unsigned int dockTargetID);
 
 // Sends the changed terminal states to the dock targets and tells the controllers about newly

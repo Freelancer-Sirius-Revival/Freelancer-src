@@ -18,10 +18,11 @@
 #include "Common/CmnMisc.h"
 #include "Common/DecompExtended.h"
 
-#include <cstddef>
+#include <algorithm>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <iterator>
 #include <map>
 #include <memory>
 #include <new>
@@ -60,12 +61,20 @@ namespace
     DecompExtended::Registration s_RankKeysRegistration(RANK_KEYS);
 
     // Constants local to this file.
-    // Points for which memory is reserved.
-    constexpr std::size_t TOUGHNESS_SCALE_INITIAL_CAPACITY = 0x29;
     // In multiplayer, thresholds are added up to this worth.
     constexpr int MULTIPLAYER_MAX_RANK_WORTH = 999999999;
     // There is no higher rank.
     constexpr int NO_NEXT_RANK_MONEY_NEEDED = 0x7fffffff;
+
+    // At least 1.
+    int GetMoneyNeeded(PlayerToughPt const& point, unsigned int worth)
+    {
+        float const threshold = (float)(unsigned int)point.Experience;
+        if (threshold == 0.0f)
+            return NO_NEXT_RANK_MONEY_NEEDED;
+        double const needed = (double)threshold - (double)worth;
+        return needed < 1.0 ? 1 : (int)needed;
+    }
 } // namespace
 
 // The [mPlayer] keys that CContentPlayerState::Load does not know.
@@ -132,43 +141,28 @@ void ContentPlayerStats::LoadValue(INIReader* reader)
 void LoadPlayerToughnessScale(INIReader* reader)
 {
     int maxExperience = 0;
-    if (reader->ReadHeader())
+    while (reader->ReadHeader())
     {
-        for (;;)
+        if (!reader->IsHeader("PlayerToughnessScale"))
+            continue;
+        while (reader->ReadValue())
         {
-            if (reader->IsHeader("PlayerToughnessScale"))
-            {
-                if (s_PlayerToughnessScale.capacity() < TOUGHNESS_SCALE_INITIAL_CAPACITY)
-                    s_PlayerToughnessScale.reserve(TOUGHNESS_SCALE_INITIAL_CAPACITY);
+            if (!reader->IsValue("ptough_graph_pt"))
+                continue;
 
-                while (reader->ReadValue())
-                {
-                    if (!reader->IsValue("ptough_graph_pt"))
-                        continue;
+            int experience = reader->GetValueInt(0);
+            int toughness = reader->GetValueInt(1);
+            if ((unsigned int)experience < (unsigned int)maxExperience)
+                experience = maxExperience;
+            maxExperience = experience;
 
-                    int experience = reader->GetValueInt(0);
-                    int toughness = reader->GetValueInt(1);
-                    if ((unsigned int)experience <
-                        (unsigned int)maxExperience)
-                        experience = maxExperience;
-                    maxExperience = experience;
-
-                    if (toughness > s_RankMaxLevel)
-                        toughness = s_RankMaxLevel;
-                    else if (toughness < 1)
-                        toughness = 1;
-
-                    PlayerToughPt point;
-                    point.Experience = experience;
-                    point.Toughness = toughness;
-                    s_PlayerToughnessScale.push_back(point);
-                }
-                break;
-            }
-
-            if (!reader->ReadHeader())
-                break;
+            if (toughness > s_RankMaxLevel)
+                toughness = s_RankMaxLevel;
+            else if (toughness < 1)
+                toughness = 1;
+            s_PlayerToughnessScale.push_back({experience, toughness});
         }
+        break;
     }
 
     if (SinglePlayer())
@@ -177,11 +171,7 @@ void LoadPlayerToughnessScale(INIReader* reader)
     while (maxExperience < MULTIPLAYER_MAX_RANK_WORTH)
     {
         maxExperience = maxExperience + (maxExperience / 8);
-
-        PlayerToughPt point;
-        point.Experience = maxExperience;
-        point.Toughness = (int)s_PlayerToughnessScale.size();
-        s_PlayerToughnessScale.push_back(point);
+        s_PlayerToughnessScale.push_back({maxExperience, (int)s_PlayerToughnessScale.size()});
     }
 }
 
@@ -196,33 +186,17 @@ void CContentPlayerState::RecalculateRank()
     unsigned int worth = (unsigned int)(
         (int)((double)cash + (double)assetValue));
 
-    float nextThreshold = 0.0f;
+    typedef std::vector<PlayerToughPt>::const_iterator PointIterator;
+    PointIterator const begin = s_PlayerToughnessScale.begin();
+    PointIterator const end = s_PlayerToughnessScale.end();
+    PointIterator next = std::find_if(begin, end, [worth](PlayerToughPt const& point)
+                                      { return (unsigned int)point.Experience > worth; });
     unsigned int tableRank = 0;
-
-    PlayerToughPt const* begin =
-        s_PlayerToughnessScale.empty() ? nullptr : &s_PlayerToughnessScale[0];
-    PlayerToughPt const* end = begin + s_PlayerToughnessScale.size();
-    PlayerToughPt const* lastAtOrBelow = begin;
-    PlayerToughPt const* cursor = begin;
-
-    if (begin != end)
+    if (next != begin)
     {
-        while (cursor != end)
-        {
-            if ((unsigned int)cursor->Experience > worth)
-            {
-                nextThreshold =
-                    (float)(unsigned int)cursor->Experience;
-                break;
-            }
-            lastAtOrBelow = cursor;
-            ++cursor;
-        }
-
-        if (!s_RankFromWorth && lastAtOrBelow != cursor)
+        if (!s_RankFromWorth)
             return;
-        if (lastAtOrBelow != cursor)
-            tableRank = (unsigned int)lastAtOrBelow->Toughness;
+        tableRank = (unsigned int)std::prev(next)->Toughness;
     }
 
     int reputationID = m_Reputation;
@@ -233,45 +207,84 @@ void CContentPlayerState::RecalculateRank()
 
     int playerRank = 0;
     pub::Player::GetRank(m_PlayerID, playerRank);
-    unsigned int currentRank = (unsigned int)playerRank;
-
-    int moneyNeeded = NO_NEXT_RANK_MONEY_NEEDED;
+    unsigned int const currentRank = (unsigned int)playerRank;
     if (tableRank < currentRank)
     {
-        unsigned int wantedRank = currentRank + 1;
-        PlayerToughPt const* found = nullptr;
-        for (PlayerToughPt const* entry = begin; entry != end; ++entry)
-        {
-            if ((unsigned int)entry->Toughness == wantedRank)
-            {
-                found = entry;
-                break;
-            }
-        }
-        if (found != nullptr)
-        {
-            nextThreshold =
-                (float)(unsigned int)found->Experience;
-            if (nextThreshold != 0.0f)
-            {
-                double remainder = (double)nextThreshold - (double)worth;
-                if (remainder < 1.0)
-                    remainder = 1.0;
-                moneyNeeded = (int)remainder;
-            }
-        }
+        next = std::find_if(begin, end, [currentRank](PlayerToughPt const& point)
+                            { return (unsigned int)point.Toughness == currentRank + 1; });
     }
-    else if (nextThreshold != 0.0f)
-    {
-        double remainder = (double)nextThreshold - (double)worth;
-        if (remainder < 1.0)
-            remainder = 1.0;
-        moneyNeeded = (int)remainder;
-    }
+    int const moneyNeeded = next != end ? GetMoneyNeeded(*next, worth) : NO_NEXT_RANK_MONEY_NEEDED;
 
     pub::Player::SetMoneyNeededToNextRank(m_PlayerID, moneyNeeded);
     if (tableRank > currentRank)
         pub::Player::SetRank(m_PlayerID, (int)tableRank);
+}
+
+// The keys of ContentPlayerStats are read there.
+void CContentPlayerState::LoadValue(INIReader* reader)
+{
+    if (reader->IsValue("locked_gate"))
+    {
+        RegisterContentGateLock(m_PlayerID, (unsigned int)reader->GetValueInt(0));
+    }
+    else if (reader->IsValue("vnpc"))
+    {
+        VnpcRecord record;
+        record.BaseID = (unsigned int)reader->GetValueInt(0);
+        record.NpcID = (unsigned int)reader->GetValueInt(1);
+        record.TalkCount = (unsigned int)reader->GetValueInt(2);
+        record.MissionState = (unsigned int)reader->GetValueInt(3);
+        m_Vnpcs.push_back(record);
+    }
+    else if (reader->IsValue("can_dock"))
+    {
+        m_CanDock = reader->GetValueBool(0);
+    }
+    else if (reader->IsValue("dock_exception"))
+    {
+        m_DockExceptions.push_back((unsigned int)reader->GetValueInt(0));
+    }
+    else if (reader->IsValue("can_tl"))
+    {
+        m_CanTradelane = reader->GetValueBool(0);
+    }
+    else if (reader->IsValue("tlr_exception"))
+    {
+        TlrException record = {};
+        record.FirstRingID = (unsigned int)reader->GetValueInt(0);
+        record.SecondRingID = (unsigned int)reader->GetValueInt(1);
+        m_TradelaneExceptions.push_back(record);
+    }
+    else if (reader->IsValue("rumor"))
+    {
+        RumorRecord record;
+        record.RumorID = (unsigned int)reader->GetValueInt(0);
+        record.Count = (unsigned int)reader->GetValueInt(1);
+        m_Rumors.push_back(record);
+    }
+    else
+    {
+        Stats.LoadValue(reader);
+    }
+}
+
+// The loader reads the keys after "type".
+void CContentPlayerState::RestartRandomMission(INIReader* reader)
+{
+    char missionType[0x3c];
+    std::strncpy(missionType, reader->GetValueString(0), sizeof(missionType));
+
+    CRandomMissionLoader* loader = nullptr;
+    CreateRandomMissionLoader(missionType, &loader);
+
+    CRandomMissionData* mission = nullptr;
+    if (loader->Load(reader, &mission, m_PlayerID))
+    {
+        unsigned int const controllerID = pub::Controller::Create(
+            "content.dll", missionType, mission, pub::Controller::ABOVE_NORMAL);
+        JoinMission(controllerID, m_PlayerID, false, 0);
+    }
+    loader->Release();
 }
 
 // Also restarts a saved random mission. The reader returns to its position.
@@ -285,86 +298,14 @@ void CContentPlayerState::Load(INIReader* reader)
         if (reader->IsHeader("mPlayer"))
         {
             while (reader->ReadValue())
-            {
-                if (reader->IsValue("locked_gate"))
-                {
-                    RegisterContentGateLock(m_PlayerID,
-                                            (unsigned int)reader->GetValueInt(0));
-                }
-                else if (reader->IsValue("vnpc"))
-                {
-                    VnpcRecord record;
-                    record.NpcID = (unsigned int)reader->GetValueInt(1);
-                    record.MissionState = (unsigned int)reader->GetValueInt(3);
-                    record.TalkCount = (unsigned int)reader->GetValueInt(2);
-                    record.BaseID = (unsigned int)reader->GetValueInt(0);
-                    m_Vnpcs.push_back(record);
-                }
-                else if (reader->IsValue("can_dock"))
-                {
-                    m_CanDock = reader->GetValueBool(0);
-                }
-                else if (reader->IsValue("dock_exception"))
-                {
-                    m_DockExceptions.push_back(
-                        (unsigned int)reader->GetValueInt(0));
-                }
-                else if (reader->IsValue("can_tl"))
-                {
-                    m_CanTradelane = reader->GetValueBool(0);
-                }
-                else if (reader->IsValue("tlr_exception"))
-                {
-                    TlrException record = {};
-                    record.FirstRingID = (unsigned int)reader->GetValueInt(0);
-                    record.SecondRingID = (unsigned int)reader->GetValueInt(1);
-                    m_TradelaneExceptions.push_back(record);
-                }
-                else if (reader->IsValue("rumor"))
-                {
-                    RumorRecord record;
-                    record.Count = (unsigned int)reader->GetValueInt(1);
-                    record.RumorID = (unsigned int)reader->GetValueInt(0);
-                    m_Rumors.push_back(record);
-                }
-                else
-                {
-                    Stats.LoadValue(reader);
-                }
-            }
+                LoadValue(reader);
         }
         else if (reader->IsHeader("RandomMission"))
         {
             while (reader->ReadValue())
             {
-                if (!reader->IsValue("type"))
-                    continue;
-
-                char missionType[0x3c];
-                std::strncpy(missionType, reader->GetValueString(0), sizeof(missionType));
-
-                CRandomMissionLoader* loader = nullptr;
-                CreateRandomMissionLoader(missionType, &loader);
-
-                CRandomMissionData* mission = nullptr;
-                if (loader->Load(reader, &mission, m_PlayerID))
-                {
-                    unsigned int controllerID = pub::Controller::Create(
-                        "content.dll", missionType, mission, pub::Controller::ABOVE_NORMAL);
-                    m_LiveMissionID = controllerID;
-
-                    pub::Controller::PlayerMissionChangedMessage attachMessage;
-                    attachMessage.MissionControllerID = controllerID;
-                    attachMessage.PlayerID = m_PlayerID;
-                    unsigned int broadcastFlid = 0;
-                    pub::Controller::_SendMessage(broadcastFlid,
-                                                  pub::Controller::Message::PLAYER_MISSION_CHANGED,
-                                                  &attachMessage);
-                    pub::Player::SetMsnID(m_PlayerID, controllerID, m_PlayerID, false,
-                                         0);
-                }
-
-                loader->Release();
+                if (reader->IsValue("type"))
+                    RestartRandomMission(reader);
             }
         }
     }

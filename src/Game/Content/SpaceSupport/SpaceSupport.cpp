@@ -34,6 +34,7 @@
 #include "Decomp/BitCast.h"
 #include "DACOM/DACOM.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
@@ -105,7 +106,7 @@ namespace
         // Gives the formation, directives and guide of a destroyed leader to a new leader.
         // Without an NPC wingman the players leave the formation. True when there is a new
         // leader.
-        bool PromoteFormationLeader(CSystemInfo* system, CContentNpcShip* ship);
+        bool PromoteFormationLeader(CContentNpcShip* ship);
         // An NPC ship: one of LARGE_SHIPS before any other, then the one with the highest rank.
         // Moves it to the front of ships, which must have an NPC ship.
         CContentShipBase* PickFormationLeader(std::list<CContentShipBase*>* ships);
@@ -156,61 +157,33 @@ namespace
     // Metres. The worth of the players within it sets the loot of a ship.
     float s_SpaceSupportLootRadius = 5000.0f;
 
+    bool IsBetterLeader(CContentShipBase* ship, CContentShipBase* other)
+    {
+        unsigned int const largeShips = CreateID("LARGE_SHIPS");
+        bool const isLarge = ship->IsInShipClass(largeShips);
+        if (isLarge != other->IsInShipClass(largeShips))
+            return isLarge;
+        return other->GetReputationRank() < ship->GetReputationRank();
+    }
+
     // Retail: 0x06f5e550
     CContentShipBase* CSpaceSupport::PickFormationLeader(std::list<CContentShipBase*>* ships)
     {
-        unsigned int const largeShips = CreateID("LARGE_SHIPS");
-        CContentShipBase* best = nullptr;
         std::list<CContentShipBase*>::iterator bestIt = ships->end();
-        for (std::list<CContentShipBase*>::iterator it = ships->begin(); it != ships->end();
-             ++it)
+        for (std::list<CContentShipBase*>::iterator it = ships->begin(); it != ships->end(); ++it)
         {
-            CContentShipBase* candidate = (*it)->IsNpcShip() ? *it : nullptr;
-            if (best == nullptr)
-            {
-                if (candidate != nullptr)
-                {
-                    best = candidate;
-                    bestIt = it;
-                }
-                continue;
-            }
-            if (candidate == nullptr)
-                continue;
-
-            bool compareRanks = false;
-            if (candidate->IsInShipClass(largeShips))
-            {
-                if (!best->IsInShipClass(largeShips))
-                {
-                    best = candidate;
-                    bestIt = it;
-                    continue;
-                }
-                compareRanks = true;
-            }
-            else if (!best->IsInShipClass(largeShips))
-            {
-                compareRanks = true;
-            }
-            if (!compareRanks)
-                continue;
-
-            int const candidateRank = candidate->GetReputationRank();
-            if (best->GetReputationRank() < candidateRank)
-            {
-                best = candidate;
+            if ((*it)->IsNpcShip() && (bestIt == ships->end() || IsBetterLeader(*it, *bestIt)))
                 bestIt = it;
-            }
         }
 
+        CContentShipBase* best = *bestIt;
         ships->erase(bestIt);
         ships->push_front(best);
         return best;
     }
 
     // Retail: 0x06f5e680
-    bool CSpaceSupport::PromoteFormationLeader(CSystemInfo* /*System*/, CContentNpcShip* ship)
+    bool CSpaceSupport::PromoteFormationLeader(CContentNpcShip* ship)
     {
         if (ship == nullptr)
             return false;
@@ -236,8 +209,7 @@ namespace
         {
             for (CContentShipBase* playerWingman : playerWingmen)
             {
-                CContentShipBase* wingman = static_cast<CContentShipBase*>(
-                    playerWingman->GetSystem()->FindShip(playerWingman->SpaceObjID));
+                CContentShipBase* wingman = playerWingman->GetSystem()->FindShip(playerWingman->SpaceObjID);
                 if (wingman == nullptr || wingman->GetFormationID() == NO_FORMATION_ID)
                     continue;
                 CancelDockingBehindLeader(wingman, wingman->GetFormationID());
@@ -306,13 +278,9 @@ namespace
         }
     }
 
-    // Retail: 0x06f5cfa0
-    void CSpaceSupport::PrepareLoot(CSystemInfo* system, unsigned int shipID,
-                                    std::vector<EquipDesc>* items, bool addPhantomLoot)
+    // Sorts the items by archetype.
+    void MergeLootItems(std::vector<EquipDesc>* items)
     {
-        constexpr double LOOT_HEALTH_MIN = 0.5;
-        constexpr float LOOT_HEALTH_RANGE = 0.3f;
-
         Vc6Sort::Sort(items->data(), items->data() + items->size(),
                       [](EquipDesc const& a, EquipDesc const& b) { return a.ArchID < b.ArchID; });
 
@@ -327,10 +295,77 @@ namespace
             }
             current = next;
         }
+    }
 
+    // The record of the good of the item, else the default for commodities or equipment. Null
+    // when there is neither.
+    FLootProps const* FindLootPropsOfItem(unsigned int archID)
+    {
+        unsigned int goodID = 0;
+        bool commodity = false;
+        pub::TranslateArchToGood(archID, goodID);
+        pub::IsCommodity(goodID, commodity);
+        FLootProps const* props = FindLootProps(goodID);
+        if (props == nullptr)
+            props = commodity ? FindDefaultCommodityLootProps() : FindDefaultEquipmentLootProps();
+        bool& reported = s_ReportedMissingDefaultLoot[commodity ? 0 : 1];
+        if (props == nullptr && !reported)
+        {
+            reported = true;
+            g_Fdump(FDUMP_ERROR,
+                    "%s(%d) : *** ERROR: lootprops.ini has no [mLootProps] %s; "
+                    "loot without its own record is not dropped\n",
+                    __FILE__, __LINE__, commodity ? "default_commodity" : "default_equipment");
+        }
+        return props;
+    }
+
+    // How many of count items drop when the players near the ship are worth worth.
+    int DrawLootCount(FLootProps const& props, int count, int worth)
+    {
+        // No excess gives 0; a divisor of 0 keeps the count.
+        int const excess = worth - props.MinWorth;
+        int candidates = 0;
+        if (excess > 0)
+            candidates = props.WorthPerUnit != 0 ? (std::min)(excess / props.WorthPerUnit, count) : count;
+        candidates = (std::min)({props.BonusCount + candidates, props.MaxCandidates, count});
+
+        // The fraction is the chance of one more item.
+        float const expected = (float)((double)candidates * (double)props.DropChance);
+        int drops = (int)floor((double)expected);
+        float const fraction = (float)((double)expected - floor((double)expected));
+        if ((double)rand() * (double)(1.0f / 32768.0f) < (double)fraction)
+            ++drops;
+        return (std::min)(drops, props.MaxDrops);
+    }
+
+    void AddPhantomLootItems(int rank, std::vector<EquipDesc>* items)
+    {
+        std::vector<PhantomLoot const*> phantoms;
+        CollectPhantomLoot(rank, &phantoms);
+        for (PhantomLoot const* loot : phantoms)
+        {
+            if (!((double)rand() * (double)(1.0f / 32768.0f) < (double)loot->PercentChance))
+                continue;
+            EquipDesc desc;
+            desc.SetArchID(loot->Nickname.ID);
+            int const range = loot->NumToDropMax - loot->NumToDropMin + 1;
+            desc.SetCount(rand() * range / 32768 + loot->NumToDropMin);
+            items->push_back(desc);
+        }
+    }
+
+    // Retail: 0x06f5cfa0
+    void CSpaceSupport::PrepareLoot(CSystemInfo* system, unsigned int shipID,
+                                    std::vector<EquipDesc>* items, bool addPhantomLoot)
+    {
+        constexpr double LOOT_HEALTH_MIN = 0.5;
+        constexpr float LOOT_HEALTH_RANGE = 0.3f;
+
+        MergeLootItems(items);
         if (system == nullptr)
             return;
-        CContentShipBase* ship = static_cast<CContentShipBase*>(system->FindShip(shipID));
+        CContentShipBase* ship = system->FindShip(shipID);
         if (ship == nullptr)
             return;
 
@@ -338,122 +373,35 @@ namespace
         Vector position;
         ship->GetPosition(&position);
         system->FindPlayersNear(position, s_SpaceSupportLootRadius, &players);
-
         float worth = 0.0f;
         for (CContentPlayerState* player : players)
             worth = (float)(player->GetWorth() + (double)worth);
+        int const worthValue = (int)worth;
 
-        if (!items->empty())
+        for (EquipDesc& item : *items)
         {
-            int const worthValue = (int)worth;
-
-            for (EquipDesc& item : *items)
-            {
-                // From the good of the item, else from the default for commodities or
-                // equipment. An item with neither is not dropped.
-                unsigned int const archID = item.ArchID;
-                unsigned int goodID = 0;
-                bool commodity = false;
-                pub::TranslateArchToGood(archID, goodID);
-                pub::IsCommodity(goodID, commodity);
-                FLootProps* props = FindLootProps(goodID);
-                if (props == nullptr)
-                {
-                    if (commodity)
-                        props = FindDefaultCommodityLootProps();
-                    else
-                        props = FindDefaultEquipmentLootProps();
-                    bool& reported = s_ReportedMissingDefaultLoot[commodity ? 0 : 1];
-                    if (props == nullptr && !reported)
-                    {
-                        reported = true;
-                        g_Fdump(FDUMP_ERROR,
-                                "%s(%d) : *** ERROR: lootprops.ini has no [mLootProps] %s; "
-                                "loot without its own record is not dropped\n",
-                                __FILE__, __LINE__,
-                                commodity ? "default_commodity" : "default_equipment");
-                    }
-                }
-
-                int const count = item.Count;
-                int newCount = 0;
-                if (props != nullptr && worthValue >= props->MinWorth)
-                {
-                    // No excess gives 0; a divisor of 0 keeps the count.
-                    int const excess = worthValue - props->MinWorth;
-                    int scaled = 0;
-                    if (excess > 0)
-                    {
-                        scaled = count;
-                        if (props->WorthPerUnit != 0)
-                        {
-                            int capped = excess / props->WorthPerUnit;
-                            if (capped >= count)
-                                capped = count;
-                            scaled = (int)floor((double)capped + 0.5);
-                        }
-                    }
-
-                    int bounded = props->MaxCandidates;
-                    if (props->BonusCount + scaled < props->MaxCandidates)
-                        bounded = scaled + props->BonusCount;
-                    if (bounded >= count)
-                        bounded = count;
-
-                    // The fraction is the chance of one more item.
-                    float const expected = (float)(
-                        (double)bounded * (double)props->DropChance);
-                    newCount = (int)floor((double)expected);
-                    float const fraction = (float)(
-                        (double)expected - floor((double)expected));
-                    if ((double)rand() * (double)(1.0f / 32768.0f) <
-                        (double)fraction)
-                        ++newCount;
-
-                    if (newCount >= props->MaxDrops)
-                        newCount = props->MaxDrops;
-                }
-
-                float const status = (float)(
-                    (double)rand() * (double)(1.0f / 32768.0f) *
-                        (double)LOOT_HEALTH_RANGE +
-                    LOOT_HEALTH_MIN);
-                item.SetStatus(status);
-                item.SetCount(newCount);
-            }
+            FLootProps const* props = FindLootPropsOfItem(item.ArchID);
+            int newCount = 0;
+            if (props != nullptr && worthValue >= props->MinWorth)
+                newCount = DrawLootCount(*props, item.Count, worthValue);
+            float const status = (float)(
+                (double)rand() * (double)(1.0f / 32768.0f) *
+                    (double)LOOT_HEALTH_RANGE +
+                LOOT_HEALTH_MIN);
+            item.SetStatus(status);
+            item.SetCount(newCount);
         }
 
         if (!addPhantomLoot || !ship->IsNpcShip())
             return;
         if (s_PhantomLootExcludesNomads && ship->GetAffiliation() == NOMAD_GROUP_ID)
             return;
-
-        std::vector<PhantomLoot const*> phantoms;
-        CollectPhantomLoot(ship->GetReputationRank(), &phantoms);
-        for (PhantomLoot const* loot : phantoms)
-        {
-            float const chance = loot->PercentChance;
-            if (!((double)rand() * (double)(1.0f / 32768.0f) <
-                  (double)chance))
-                continue;
-
-            EquipDesc desc;
-            desc.SetArchID(loot->Nickname.ID);
-            int const range = loot->NumToDropMax - loot->NumToDropMin + 1;
-            desc.SetCount(rand() * range / 32768 + loot->NumToDropMin);
-
-            items->push_back(desc);
-        }
+        AddPhantomLootItems(ship->GetReputationRank(), items);
     }
 
     std::list<DockQueueEntry>::iterator FindDockingShip(unsigned int shipID)
     {
         return FindDockQueueEntry(&g_DockingShips, shipID);
-    }
-
-    void EraseAllDockLaunchQueues()
-    {
-        g_DockLaunchQueues.erase(g_DockLaunchQueues.begin(), g_DockLaunchQueues.end());
     }
 
     void EraseFirstTerminalOf(std::vector<DockTerminal>* terminals, unsigned int dockTargetID)
@@ -521,8 +469,7 @@ namespace
             ObjectDamagedMessage const* event = static_cast<ObjectDamagedMessage const*>(parms);
             OnDamageReputation(event);
             CSystemInfo* system = FindSystemInfo(event->SystemID);
-            CContentShipBase* ship =
-                static_cast<CContentShipBase*>(system->FindShip(event->ObjID));
+            CContentShipBase* ship = system->FindShip(event->ObjID);
             if (ship != nullptr)
                 ship->AddDamage(event->InflictorID, event->Damage);
             break;
@@ -531,7 +478,7 @@ namespace
         {
             pub::Controller::DockCancelMessage const* const cancel =
                 static_cast<pub::Controller::DockCancelMessage const*>(parms);
-            CancelShipDocking(cancel->ShipID, cancel->TargetID, true);
+            CancelShipDocking(cancel->ShipID, true);
             break;
         }
         case Message::DOCK_COMPLETE:
@@ -590,7 +537,7 @@ namespace
             pub::Controller::ShipRequestMessage const* const request =
                 static_cast<pub::Controller::ShipRequestMessage const*>(parms);
             CSystemInfo* system = FindSystemInfo(request->SystemID);
-            CContentShipBase* ship = static_cast<CContentShipBase*>(system->FindShip(request->ShipID));
+            CContentShipBase* ship = system->FindShip(request->ShipID);
             if (ship != nullptr && ship->GetFormationID() != NO_FORMATION_ID)
             {
                 CancelDockingBehindLeader(ship, ship->GetFormationID());
@@ -625,7 +572,7 @@ namespace
                 static_cast<pub::Controller::DockEventMessage const*>(parms);
             if (dock->Land)
             {
-                CancelShipDocking(dock->ShipID, 0, false);
+                CancelShipDocking(dock->ShipID, false);
                 break;
             }
             std::list<DockQueueEntry>::iterator it = FindDockingShip(dock->ShipID);
@@ -683,7 +630,7 @@ namespace
                 static_cast<pub::Controller::SpaceExitMessage const*>(parms);
             if (!IsSetID(spaceExit->SystemID) ||
                 !IsContentSystemOccupied(spaceExit->SystemID))
-                EraseAllDockLaunchQueues();
+                g_DockLaunchQueues.clear();
             CSystemInfo* system = FindSystemInfo(spaceExit->SystemID);
             if (system != nullptr)
                 system->OnPlayerChanged();
@@ -716,8 +663,8 @@ namespace
             CSystemInfo* system = FindSystemInfo(reputation->SystemID);
             if (system == nullptr || !reputation->Provoked)
                 break;
-            CContentShipBase* ship = static_cast<CContentShipBase*>(system->FindShip(reputation->AttackerID));
-            CContentShipBase* other = static_cast<CContentShipBase*>(system->FindShip(reputation->VictimID));
+            CContentShipBase* ship = system->FindShip(reputation->AttackerID);
+            CContentShipBase* other = system->FindShip(reputation->VictimID);
             if (ship == nullptr || other == nullptr)
                 break;
             if (FindContentPlayerStateByShip(reputation->AttackerID) == nullptr)
@@ -743,14 +690,7 @@ namespace
             if (guidedShip != nullptr)
                 guidedShip->ForwardToGuide(messageID, parms);
         }
-        std::list<CContentNpcShip*>::iterator it = g_SpaceSupportGuidedShips.begin();
-        while (it != g_SpaceSupportGuidedShips.end())
-        {
-            if (*it != nullptr)
-                ++it;
-            else
-                it = g_SpaceSupportGuidedShips.erase(it);
-        }
+        g_SpaceSupportGuidedShips.remove(nullptr);
     }
 
     void CSpaceSupport::OnFormationRequest(pub::Controller::ShipRequestMessage const* request)
@@ -760,7 +700,7 @@ namespace
             HandleFormationRequest(request->ShipID, request->TargetID, system);
         if (result == FORMATION_RTYPE_OK)
         {
-            CContentShipBase* ship = static_cast<CContentShipBase*>(system->FindShip(request->ShipID));
+            CContentShipBase* ship = system->FindShip(request->ShipID);
             ResetFormationState(ship);
             pub::SpaceObj::FormationResponse(request->ShipID, FORMATION_RTYPE_OK);
             FollowLeaderIntoDock(ship);
@@ -810,11 +750,10 @@ namespace
                            OBJ_STATION | OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE | OBJ_CAPITAL |
                            OBJ_MINING)) == 0)
             return;
-        DockQueueEntry entry;
-        entry.SystemID = spaceEnter->SystemID;
-        entry.DockTargetID = spaceEnter->LaunchObjID;
-        entry.DockIndex = spaceEnter->LaunchIndex;
-        pub::Player::GetShip(spaceEnter->PlayerID, entry.ShipID);
+        unsigned int shipID = 0;
+        pub::Player::GetShip(spaceEnter->PlayerID, shipID);
+        DockQueueEntry entry(spaceEnter->SystemID, shipID, spaceEnter->LaunchObjID,
+                             spaceEnter->LaunchIndex);
         entry.FinishOnClear = true;
         g_DockingShips.push_back(entry);
         if ((targetType & (OBJ_STATION | OBJ_CAPITAL)) != 0)
@@ -841,7 +780,7 @@ namespace
     {
         if (!IsSetID(systemExit->SystemID) ||
             !IsContentSystemOccupied(systemExit->SystemID))
-            EraseAllDockLaunchQueues();
+            g_DockLaunchQueues.clear();
         CSystemInfo* system = FindSystemInfo(systemExit->SystemID);
         if (system == nullptr)
             return;
@@ -877,11 +816,9 @@ namespace
         if (pub::SpaceObj::GetType(systemEnter->ArrivalObjID, arrivalType) != 0 ||
             (arrivalType & OBJ_AIRLOCK_GATE) == 0)
             return;
-        DockQueueEntry entry;
-        entry.SystemID = systemEnter->SystemID;
-        entry.DockTargetID = systemEnter->ArrivalObjID;
-        entry.DockIndex = 0;
-        pub::Player::GetShip(systemEnter->PlayerID, entry.ShipID);
+        unsigned int shipID = 0;
+        pub::Player::GetShip(systemEnter->PlayerID, shipID);
+        DockQueueEntry entry(systemEnter->SystemID, shipID, systemEnter->ArrivalObjID, 0);
         entry.FinishOnClear = true;
         g_DockingShips.push_back(entry);
     }
@@ -913,7 +850,7 @@ namespace
         CSystemInfo* system = FindSystemInfo(event->SystemID);
         CContentShipBase* ship = nullptr;
         if (system != nullptr)
-            ship = static_cast<CContentShipBase*>(system->FindShip(objectID));
+            ship = system->FindShip(objectID);
         if (ship != nullptr)
         {
             if (ship->IsInTradeLane())
@@ -945,7 +882,7 @@ namespace
                 }
                 ApplyKillReputation(ship, topPlayer != 0 ? topPlayer : event->KillerID);
                 if (npcShip != nullptr)
-                    guideKept = PromoteFormationLeader(system, npcShip);
+                    guideKept = PromoteFormationLeader(npcShip);
                 CContentPlayerState* killer = FindContentPlayerStateByShip(event->KillerID);
                 if (killer != nullptr)
                     killer->CountShipTypeKilled(ship->GetShipArchID());
@@ -978,7 +915,7 @@ namespace
             system->RemoveSpaceObj(objectID, true);
             system->RemoveMissionObject(objectID);
         }
-        CancelShipDocking(objectID, 0, false);
+        CancelShipDocking(objectID, false);
         EraseFirstTerminalOf(&g_DockTerminals, objectID);
         EraseFirstTerminalOf(&g_DockTerminalsApplied, objectID);
     }
@@ -1000,11 +937,7 @@ bool __cdecl TestExclusionSpheres(Vector const& position,
         double dy = (double)position.y - sphere.y;
         double dz = (double)position.z - sphere.z;
         double square = dz * dz + dy * dy + dx * dx;
-        float storedSquare = (float)square;
-        int const bits = 0x5f3759df - (BitCast<int>(storedSquare) >> 1);
-        float const guess = BitCast<float>(bits);
-        double distance =
-            (1.5f - (double)guess * guess * square * 0.5f) * guess * square;
+        double distance = FastLength(square);
         if (s_ExclusionSpheresActive && distance < sphere.Radius)
             ++inside;
         else

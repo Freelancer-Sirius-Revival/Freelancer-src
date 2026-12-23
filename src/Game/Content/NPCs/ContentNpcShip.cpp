@@ -7,6 +7,7 @@
 #include "Bases/BaseDB.h"
 #include "Core/ContentInternal.h"
 #include "Core/ContentPlayerState.h"
+#include "Core/IDLists.h"
 #include "SpaceSupport/DockQueues.h"
 #include "FactionProps.h"
 #include "Comms/Gcs.h"
@@ -25,11 +26,23 @@
 #include "Server/Pub.h"
 #include "Server/Controller.h"
 
-// Constants local to this file.
+#include <algorithm>
+
+// Constants and helpers local to this file.
 namespace
 {
     // Silence after a lead or tether event without a voice line.
     constexpr float NPC_COMM_MUTE_SECONDS = 1.0f;
+
+    // The id of a line of the voice, drawn among the variants of name. 0 when there is none.
+    unsigned int PickCommLine(char const* name, unsigned int voiceID)
+    {
+        FixedString<0x40> line;
+        line.Clear();
+        if (PickVoiceLine(name, "", voiceID, &line) != 0)
+            return 0;
+        return pub::GetNicknameID(line.Data);
+    }
 } // namespace
 
 // Retail: 0x06f33500
@@ -65,13 +78,7 @@ void __cdecl ApplyNpcShipArch(ContentNpcShipParams* params, NpcShipArch const* a
     params->StateGraph = arch->StateGraph;
 
     for (unsigned int classID : arch->NpcClasses)
-    {
-        std::vector<unsigned int>::iterator found = params->ClassIDs.begin();
-        while (found != params->ClassIDs.end() && *found != classID)
-            ++found;
-        if (found == params->ClassIDs.end())
-            params->ClassIDs.push_back(classID);
-    }
+        AppendUnique(&params->ClassIDs, classID);
 
     IDString jobID;
     jobID.Clear();
@@ -129,66 +136,33 @@ CContentNpcShip::CContentNpcShip(ContentNpcShipParams const* params)
     // The base class does not take a reference; the destructor of this class releases one.
     ReputationHandle->AddRef();
 
-    pub::SpaceObj::ShipInfo info;
-    info.ControllerID = 0;
-    info.SystemID = 0;
-    info.ShipArchID = 0;
-    info.Position = {0.0f, 0.0f, 0.0f};
-    info.AngularVelocity = {0.0f, 0.0f, 0.0f};
-    info.Velocity = {0.0f, 0.0f, 0.0f};
-    info.GroupNameID = 0;
-    info.LoadoutID = 0;
-    info.CostumeHead = 0;
-    info.CostumeBody = 0;
-    info.CostumeLeftHand = 0;
-    info.CostumeRightHand = 0;
-    for (int index = 0; index < (int)COSTUME_ACCESSORY_CAPACITY; ++index)
-        info.CostumeAccessory[index] = 0;
-    info.CostumeAccessoryCount = 0;
-    info.VibeGroupID = -1;
-    info.VoiceID = 0;
-    info.DockingBaseID = 0;
-    info.HitPts = -1;
-    info.MarkPlayerID = 0;
-    info.ReputationRank = 0;
-    MatrixSetIdentity(info.Orientation);
-
-    info.ShipArchID = GetShipArchID();
-    info.LoadoutID = params->Loadout;
-    info.HitPts = params->HitPoints;
+    pub::SpaceObj::ShipInfo info = {};
+    info.ControllerID = GetControllerID();
     info.SystemID = params->System->GetSystemID();
+    info.ShipArchID = GetShipArchID();
     info.Position = params->Position;
     info.Orientation = params->Orientation;
-    info.ControllerID = GetControllerID();
-
-    if (params->Base != nullptr)
-        info.DockingBaseID = params->Base->BaseID;
-    else
-        info.DockingBaseID = 0;
-
-    for (pub::SpaceObj::CargoDesc const& cargo : params->Cargo)
-    {
-        pub::SpaceObj::CargoDesc* copy = new pub::SpaceObj::CargoDesc(cargo);
-        info.Cargo.Append(copy);
-    }
-
-    info.CostumeHead = params->CommCostume.PartIDs[COSTUME_HEAD];
-    info.CostumeBody = params->CommCostume.PartIDs[COSTUME_BODY];
-    info.CostumeLeftHand = params->CommCostume.PartIDs[COSTUME_LEFT_HAND];
-    info.CostumeRightHand = params->CommCostume.PartIDs[COSTUME_RIGHT_HAND];
-    info.CostumeAccessoryCount = (int)params->CommCostume.AccessoryCount;
-    if (info.CostumeAccessoryCount > (int)COSTUME_ACCESSORY_CAPACITY)
-        info.CostumeAccessoryCount = (int)COSTUME_ACCESSORY_CAPACITY;
-    for (int index = 0; index < info.CostumeAccessoryCount; ++index)
-        info.CostumeAccessory[index] = params->CommCostume.AccessoryIDs[index];
-
+    info.LoadoutID = params->Loadout;
+    info.HitPts = params->HitPoints;
     info.VibeGroupID = params->ReputationHandle->GetReputation();
     info.VoiceID = params->Voice;
     info.ReputationRank = (unsigned int)params->Level;
+    if (params->Base != nullptr)
+        info.DockingBaseID = params->Base->BaseID;
+    for (pub::SpaceObj::CargoDesc const& cargo : params->Cargo)
+        info.Cargo.Append(new pub::SpaceObj::CargoDesc(cargo));
+
+    Costume const& costume = params->CommCostume;
+    info.CostumeHead = costume.PartIDs[COSTUME_HEAD];
+    info.CostumeBody = costume.PartIDs[COSTUME_BODY];
+    info.CostumeLeftHand = costume.PartIDs[COSTUME_LEFT_HAND];
+    info.CostumeRightHand = costume.PartIDs[COSTUME_RIGHT_HAND];
+    info.CostumeAccessoryCount = (std::min)((int)costume.AccessoryCount, (int)COSTUME_ACCESSORY_CAPACITY);
+    for (int index = 0; index < info.CostumeAccessoryCount; ++index)
+        info.CostumeAccessory[index] = costume.AccessoryIDs[index];
 
     m_LabelIDs = params->LabelIDs;
 
-    m_CreationKind = params->CreationType;
     pub::SpaceObj::Create(SpaceObjID, info);
 
     pub::AI::CSetPersonalityParams personalize;
@@ -249,10 +223,7 @@ CContentNpcShip::CContentNpcShip(ContentNpcShipParams const* params)
         }
     }
 
-    m_FleePosition = {0.0f, 0.0f, 0.0f};
-    m_FleeState = FLEE_STATE_GUIDE;
-    m_FleeObjectID = 0;
-    m_FleeDistance = 0.0f;
+    ClearFlee();
 }
 
 // Retail: 0x06f34680
@@ -314,27 +285,20 @@ void CContentNpcShip::TetherObjectEvent(Uint objectID1, Uint objectID2, TetherSt
         return;
 
     unsigned int lineID = 0;
-    unsigned int shipID = SpaceObjID;
     unsigned int voice = 0;
-    pub::SpaceObj::GetVoiceID(shipID, voice);
-
-    FixedString<0x40> line;
-    line.Clear();
+    pub::SpaceObj::GetVoiceID(SpaceObjID, voice);
     switch (status)
     {
     case TETHER_ENTER_NEAR:
-        if (PickVoiceLine("bc_enter_near_teth", "", voice, &line) == 0)
-            lineID = pub::GetNicknameID(line.Data);
+        lineID = PickCommLine("bc_enter_near_teth", voice);
         g_NpcShipEvents.StartTimer(this, NPC_COMM_MUTE_SECONDS);
         break;
     case TETHER_ENTER_FAR:
-        if (PickVoiceLine("bc_enter_far_teth", "", voice, &line) == 0)
-            lineID = pub::GetNicknameID(line.Data);
+        lineID = PickCommLine("bc_enter_far_teth", voice);
         g_NpcShipEvents.StartTimer(this, NPC_COMM_MUTE_SECONDS);
         break;
     case TETHER_EXIT_FAR:
-        if (PickVoiceLine("bc_exit_far_teth", "", voice, &line) == 0)
-            lineID = pub::GetNicknameID(line.Data);
+        lineID = PickCommLine("bc_exit_far_teth", voice);
         g_NpcShipEvents.SetCommLine(this, lineID);
         g_NpcShipEvents.QueueTetherEvent(this, objectID2, TETHER_EXIT_FAR, position);
         break;
@@ -352,71 +316,70 @@ void CContentNpcShip::TetherObjectEvent(Uint objectID1, Uint objectID2, TetherSt
     pub::Controller::_SendMessage(controller, pub::Controller::Message::TETHER_OBJECT, &msg);
 }
 
+// A line that calls the player back is repeated; after any other the ship is mute for a moment.
+unsigned int CContentNpcShip::StartLeadLine(unsigned int objectID, LeadProgressType progress,
+                                            float value, Vector const& position)
+{
+    unsigned int voice = 0;
+    pub::SpaceObj::GetVoiceID(SpaceObjID, voice);
+    LeadProgressType const lastProgress = g_NpcShipEvents.GetLastLeadProgress();
+
+    char const* repeatedLine = nullptr;
+    switch (progress)
+    {
+    case LEAD_GOTO_POS:
+    {
+        unsigned int const lineID = PickCommLine("bc_goto_pos", voice);
+        g_NpcShipEvents.StartTimer(this, NPC_COMM_MUTE_SECONDS);
+        return lineID;
+    }
+    case LEAD_GOTO_FLAT:
+    {
+        if (lastProgress == LEAD_FOLLOW_FLAT)
+            return 0;
+        unsigned int const lineID = PickCommLine("bc_goto_flat", voice);
+        g_NpcShipEvents.StartTimer(this, NPC_COMM_MUTE_SECONDS);
+        return lineID;
+    }
+    case LEAD_SELF:
+    case LEAD_FOLLOW_POS:
+        g_NpcShipEvents.StartTimer(this, NPC_COMM_MUTE_SECONDS);
+        return 0;
+    case LEAD_FOLLOW_FLAT:
+        if (lastProgress == LEAD_GOTO_FLAT)
+            return 0;
+        repeatedLine = "bc_follow_flat";
+        break;
+    case LEAD_GOTO_NEG:
+        repeatedLine = "bc_goto_neg";
+        break;
+    case LEAD_FOLLOW_POS_APP_OFF:
+        repeatedLine = "bc_follow_pos_app_off";
+        break;
+    case LEAD_FOLLOW_NEG:
+        repeatedLine = "bc_follow_neg";
+        break;
+    default:
+        return 0;
+    }
+
+    unsigned int const lineID = PickCommLine(repeatedLine, voice);
+    g_NpcShipEvents.SetCommLine(this, lineID);
+    g_NpcShipEvents.QueueLeadEvent(this, objectID, progress, value, position);
+    return lineID;
+}
+
 // The controller message is sent also when the ship is muted.
 // Retail: 0x06f34400
 void CContentNpcShip::LeadObjectEvent(Uint objectID1, Uint objectID2, LeadProgressType progress,
                                         float value, Vector const& position)
 {
-    if (!m_CommMuted && g_NpcShipEvents.GetLastLeadProgress() != progress)
+    CSystemInfo* sys = GetSystem();
+    if (!m_CommMuted && g_NpcShipEvents.GetLastLeadProgress() != progress && sys != nullptr)
     {
-        CSystemInfo* sys = GetSystem();
-        if (sys != nullptr)
-        {
-            unsigned int lineID = 0;
-            unsigned int shipID = SpaceObjID;
-            unsigned int voice = 0;
-            pub::SpaceObj::GetVoiceID(shipID, voice);
-
-            FixedString<0x40> line;
-            line.Clear();
-            bool sendComm = true;
-            switch (progress)
-            {
-            case LEAD_GOTO_POS:
-                if (PickVoiceLine("bc_goto_pos", "", voice, &line) == 0)
-                    lineID = pub::GetNicknameID(line.Data);
-                g_NpcShipEvents.StartTimer(this, NPC_COMM_MUTE_SECONDS);
-                break;
-            case LEAD_GOTO_FLAT:
-                if (g_NpcShipEvents.GetLastLeadProgress() == LEAD_FOLLOW_FLAT)
-                    break;
-                if (PickVoiceLine("bc_goto_flat", "", voice, &line) == 0)
-                    lineID = pub::GetNicknameID(line.Data);
-                g_NpcShipEvents.StartTimer(this, NPC_COMM_MUTE_SECONDS);
-                break;
-            case LEAD_GOTO_NEG:
-            case LEAD_FOLLOW_POS_APP_OFF:
-            case LEAD_FOLLOW_NEG:
-            {
-                char const* const name = progress == LEAD_GOTO_NEG ? "bc_goto_neg" :
-                                         progress == LEAD_FOLLOW_POS_APP_OFF ? "bc_follow_pos_app_off" :
-                                                              "bc_follow_neg";
-                if (PickVoiceLine(name, "", voice, &line) == 0)
-                    lineID = pub::GetNicknameID(line.Data);
-                g_NpcShipEvents.SetCommLine(this, lineID);
-                g_NpcShipEvents.QueueLeadEvent(this, objectID2, progress, value, position);
-                break;
-            }
-            case LEAD_FOLLOW_FLAT:
-                if (g_NpcShipEvents.GetLastLeadProgress() == LEAD_GOTO_FLAT)
-                    break;
-                if (PickVoiceLine("bc_follow_flat", "", voice, &line) == 0)
-                    lineID = pub::GetNicknameID(line.Data);
-                g_NpcShipEvents.SetCommLine(this, lineID);
-                g_NpcShipEvents.QueueLeadEvent(this, objectID2, progress, value, position);
-                break;
-            case LEAD_SELF:
-            case LEAD_FOLLOW_POS:
-                g_NpcShipEvents.StartTimer(this, NPC_COMM_MUTE_SECONDS);
-                sendComm = false;
-                break;
-            default:
-                break;
-            }
-
-            if (sendComm && IsSetID(lineID))
-                sys->SendComm(SpaceObjID, objectID2, lineID, 0, 0, nullptr, 0.5f);
-        }
+        unsigned int const lineID = StartLeadLine(objectID2, progress, value, position);
+        if (IsSetID(lineID))
+            sys->SendComm(SpaceObjID, objectID2, lineID, 0, 0, nullptr, 0.5f);
     }
 
     pub::Controller::LeadObjectMessage msg;

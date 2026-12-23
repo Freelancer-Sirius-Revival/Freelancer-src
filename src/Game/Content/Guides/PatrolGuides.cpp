@@ -73,7 +73,7 @@ namespace
     // Null when the ship is not in the system.
     CContentShipBase* FindSystemShip(CContentShipBase* ship, unsigned int id)
     {
-        return static_cast<CContentShipBase*>(ship->GetSystem()->FindShip(id));
+        return ship->GetSystem()->FindShip(id);
     }
 
     // Adds each id once.
@@ -114,59 +114,56 @@ GuideRouteStatus CPatrolRoute::GetStatus()
     }
 }
 
+void CPatrolRoute::AddPointDirective(std::list<CObjListDirective*>* out)
+{
+    RefHandle<CObjListDirective> directive;
+    CreateObjListDirective(OBJLIST_GOTO_VEC, &directive.Pointer);
+    CObjListGotoVec* objListGotoVec = static_cast<CObjListGotoVec*>(directive.Pointer);
+    objListGotoVec->SetDestination(m_Path->Points[m_NextPoint], PATROL_POINT_RANGE, -1.0f, 0, false, false);
+    objListGotoVec->Op.FlyThrough = 1;
+    objListGotoVec->Op.Priority = pub::AI::DIR_PRI_LOW;
+    out->push_back(directive.Pointer);
+    directive->AddRef();
+}
+
+// The directive of the ship tells which point it was sent to. A new leader that takes over the
+// guide may not have had a directive yet.
+bool CPatrolRoute::IsPointReached() const
+{
+    CObjListDirective* const active = *m_Ship->GetActiveDirectiveSlot();
+    if (active == nullptr || active->GetType() != OBJLIST_GOTO_VEC)
+        return false;
+    Vector const& destination = static_cast<CObjListGotoVec*>(active)->Op.Destination;
+    Vector const& point = m_Path->Points[m_NextPoint];
+    double const dx = (double)destination.x - point.x;
+    double const dy = (double)destination.y - point.y;
+    double const dz = (double)destination.z - point.z;
+    return dx * dx <= PATROL_POINT_MATCH_SQUARED && dy * dy <= PATROL_POINT_MATCH_SQUARED &&
+           dz * dz <= PATROL_POINT_MATCH_SQUARED;
+}
+
 // Retail: 0x06f0bfe0
 GuideRouteStatus CPatrolRoute::Update(std::list<CObjListDirective*>* out)
 {
+    if (m_State == PATROL_ROUTE_FLEE)
+        m_State = PATROL_ROUTE_GOTO;
+
     if (m_State == PATROL_ROUTE_START)
     {
-        RefHandle<CObjListDirective> directive;
-        CreateObjListDirective(OBJLIST_GOTO_VEC, &directive.Pointer);
-        CObjListGotoVec* objListGotoVec = static_cast<CObjListGotoVec*>(directive.Pointer);
-        objListGotoVec->SetDestination(m_Path->Points[m_NextPoint], PATROL_POINT_RANGE, -1.0f, 0, false, false);
-        objListGotoVec->Op.FlyThrough = 1;
-        objListGotoVec->Op.Priority = pub::AI::DIR_PRI_LOW;
-        out->push_back(directive.Pointer);
-        directive->AddRef();
+        AddPointDirective(out);
         m_State = PATROL_ROUTE_GOTO;
     }
     else if (m_State == PATROL_ROUTE_GOTO)
     {
-        // A new leader that takes over the guide may not have had a directive yet.
-        CObjListDirective* const active = *m_Ship->GetActiveDirectiveSlot();
-        if (active != nullptr && active->GetType() == OBJLIST_GOTO_VEC)
+        bool const reached = IsPointReached();
+        if (reached && m_NextPoint == m_EndPoint)
         {
-            Vector const destination = static_cast<CObjListGotoVec*>(active)->Op.Destination;
-            Vector const& point = m_Path->Points[m_NextPoint];
-            double const dx = (double)destination.x - point.x;
-            double const dy = (double)destination.y - point.y;
-            double const dz = (double)destination.z - point.z;
-            bool const reached = dx * dx <= PATROL_POINT_MATCH_SQUARED &&
-                                 dy * dy <= PATROL_POINT_MATCH_SQUARED &&
-                                 dz * dz <= PATROL_POINT_MATCH_SQUARED;
-            if (reached)
-            {
-                if (m_NextPoint == m_EndPoint)
-                    m_State = PATROL_ROUTE_DONE;
-                else
-                    AdvancePoint();
-            }
+            m_State = PATROL_ROUTE_DONE;
+            return GetStatus();
         }
-        if (m_State != PATROL_ROUTE_DONE)
-        {
-            RefHandle<CObjListDirective> directive;
-            CreateObjListDirective(OBJLIST_GOTO_VEC, &directive.Pointer);
-            CObjListGotoVec* objListGotoVec = static_cast<CObjListGotoVec*>(directive.Pointer);
-            objListGotoVec->SetDestination(m_Path->Points[m_NextPoint], PATROL_POINT_RANGE, -1.0f, 0, false, false);
-            objListGotoVec->Op.FlyThrough = 1;
-            objListGotoVec->Op.Priority = pub::AI::DIR_PRI_LOW;
-            out->push_back(directive.Pointer);
-            directive->AddRef();
-        }
-    }
-    else if (m_State == PATROL_ROUTE_FLEE)
-    {
-        m_State = PATROL_ROUTE_GOTO;
-        Update(out);
+        if (reached)
+            AdvancePoint();
+        AddPointDirective(out);
     }
     return GetStatus();
 }
@@ -289,13 +286,16 @@ CCargoScanRoute::CCargoScanRoute(CCargoScanRoute const& other)
 {
 }
 
-// The scanned ship can be scanned by others again.
 // Retail: 0x06f0c560
 CCargoScanRoute::~CCargoScanRoute()
 {
+    ReleaseTarget();
+}
+
+void CCargoScanRoute::ReleaseTarget()
+{
     if (m_TargetID == 0)
         return;
-
     CContentShipBase* target = FindSystemShip(m_Ship, m_TargetID);
     if (target != nullptr)
         target->ClearScanTarget();
@@ -334,18 +334,27 @@ void CCargoScanRoute::SetScanEnabled(bool enabled)
 // Retail: 0x06f0ac10
 void CCargoScanRoute::Reset()
 {
-    if (m_TargetID != 0)
-    {
-        CContentShipBase* target = FindSystemShip(m_Ship, m_TargetID);
-        if (target != nullptr)
-            target->ClearScanTarget();
-        m_TargetID = 0;
-    }
+    ReleaseTarget();
     m_LootIDs.clear();
     m_Directives.Clear();
     m_LootTimer = -1.0f;
     if (m_State != SCAN_OFF)
         m_State = SCAN_IDLE;
+}
+
+bool CCargoScanRoute::ResetIfTargetLost()
+{
+    CContentShipBase* target = FindSystemShip(m_Ship, m_TargetID);
+    if (target != nullptr && !target->IsInTradeLane())
+        return false;
+    Reset();
+    return true;
+}
+
+void CCargoScanRoute::StartLootTimer()
+{
+    if (m_LootTimer < 0.0f)
+        m_LootTimer = LOOT_COLLECT_DELAY_SECONDS;
 }
 
 // Null switches the scanner off. A ship scans when its faction looks for goods
@@ -355,26 +364,21 @@ void CCargoScanRoute::Reset()
 void CCargoScanRoute::SetShip(CContentNpcShip* ship)
 {
     if (ship == nullptr)
+    {
         Reset();
+        m_Ship = nullptr;
+        m_State = SCAN_OFF;
+        return;
+    }
+
     m_Ship = ship;
-    if (ship == nullptr)
-    {
-        m_State = SCAN_OFF;
-        return;
-    }
-
     CFactionProps* props = GetFactionProps(ship->ReputationHandle->GetAffiliation());
-    if (props == nullptr || props->ScanForCargo.empty())
-    {
-        if (m_State != SCAN_OFF)
-            Reset();
-        m_State = SCAN_OFF;
-        return;
-    }
-
     int radarRange;
-    if (pub::SpaceObj::GetScannerRange(m_Ship->SpaceObjID, radarRange, m_ScanRange) != 0 ||
-        m_ScanRange <= s_CargoScanRange)
+    bool const canScan =
+        props != nullptr && !props->ScanForCargo.empty() &&
+        pub::SpaceObj::GetScannerRange(m_Ship->SpaceObjID, radarRange, m_ScanRange) == 0 &&
+        m_ScanRange > s_CargoScanRange;
+    if (!canScan)
     {
         if (m_State != SCAN_OFF)
             Reset();
@@ -462,7 +466,7 @@ bool CCargoScanRoute::FindScanTarget()
             continue;
 
         std::vector<CContentShipBase*> members;
-        CContentShipBase* object = static_cast<CContentShipBase*>(system->FindShip(objectID));
+        CContentShipBase* object = system->FindShip(objectID);
         if (object == nullptr)
             continue;
         CollectFormationMembers(&members, object->GetFormationID());
@@ -531,18 +535,16 @@ GuideRouteStatus CCargoScanRoute::HandleEvent(pub::Controller::Message msgID, vo
     {
         pub::Controller::CommCompleteMessage const* const done =
             static_cast<pub::Controller::CommCompleteMessage const*>(parms);
+        if (done->SpeakerID != m_CommSpeakerID || done->ListenerID != m_TargetID)
+            break;
         if (m_State == SCAN_WAIT_STAND_BY)
         {
-            if (done->SpeakerID == m_CommSpeakerID && done->ListenerID == m_TargetID)
-                m_State = SCAN_CLOSING_IN_AGAIN;
+            m_State = SCAN_CLOSING_IN_AGAIN;
         }
         else if (m_State == SCAN_WAIT_DEMAND)
         {
-            if (done->SpeakerID == m_CommSpeakerID && done->ListenerID == m_TargetID)
-            {
-                pub::AI::GetScanResponse(m_Ship->SpaceObjID, m_TargetID, m_CargoGoodID);
-                m_State = SCAN_WAIT_ANSWER;
-            }
+            pub::AI::GetScanResponse(m_Ship->SpaceObjID, m_TargetID, m_CargoGoodID);
+            m_State = SCAN_WAIT_ANSWER;
         }
         break;
     }
@@ -560,15 +562,9 @@ GuideRouteStatus CCargoScanRoute::HandleEvent(pub::Controller::Message msgID, vo
                 break;
             unsigned int const occupied = m_Ship->GetCargoSpaceOccupied();
             unsigned int const hold = m_Ship->GetCargoHoldSize();
-            // A ship without a hold counts as full.
-            if (hold == 0)
-            {
-                m_State = SCAN_COLLECTING;
-                break;
-            }
-            // An integer division: only a full hold ends the tractoring.
-            unsigned int const ratio = occupied / hold;
-            if ((double)ratio > FULL_HOLD_RATIO)
+            // A ship without a hold counts as full. An integer division: only a full hold ends
+            // the tractoring.
+            if (hold == 0 || (double)(occupied / hold) > FULL_HOLD_RATIO)
                 m_State = SCAN_COLLECTING;
             break;
         }
@@ -588,26 +584,18 @@ GuideRouteStatus CCargoScanRoute::HandleEvent(pub::Controller::Message msgID, vo
     {
         if (m_State == SCAN_IDLE || m_State == SCAN_OFF)
             break;
-        CContentShipBase* target = FindSystemShip(m_Ship, m_TargetID);
-        if (target == nullptr || target->IsInTradeLane())
-        {
-            Reset();
-            break;
-        }
-        if (m_TargetID == 0)
+        if (ResetIfTargetLost())
             break;
         pub::Controller::CargoJettisonedMessage const* const jettisoned =
             static_cast<pub::Controller::CargoJettisonedMessage const*>(parms);
-        if (jettisoned->ShipID != m_TargetID)
+        if (jettisoned->ShipID != m_TargetID || jettisoned->GoodID != m_CargoGoodID ||
+            jettisoned->Count != (unsigned int)m_CargoCount)
             break;
         if (FindContentPlayerStateByShip(m_TargetID) == nullptr)
             break;
-        if (m_CargoGoodID != jettisoned->GoodID)
-            break;
-        if (jettisoned->Count != (unsigned int)m_CargoCount)
-            break;
         m_State = SCAN_JETTISONED;
-        HandleEvent(Message::HEARTBEAT, nullptr);
+        // At once, without waiting for the next heartbeat.
+        HandleTimer(0.0f);
         break;
     }
 
@@ -617,9 +605,7 @@ GuideRouteStatus CCargoScanRoute::HandleEvent(pub::Controller::Message msgID, vo
             break;
         pub::Controller::LootSpawnedMessage const* const spawned =
             static_cast<pub::Controller::LootSpawnedMessage const*>(parms);
-        if (spawned->SourceObjID != m_TargetID)
-            break;
-        if (spawned->GoodID != m_CargoGoodID)
+        if (spawned->SourceObjID != m_TargetID || spawned->GoodID != m_CargoGoodID)
             break;
         AppendUnique(&m_LootIDs, spawned->LootID);
         if (m_State != SCAN_TRACTORING)
@@ -630,14 +616,12 @@ GuideRouteStatus CCargoScanRoute::HandleEvent(pub::Controller::Message msgID, vo
         if (fill > FULL_HOLD_RATIO)
         {
             m_State = SCAN_COLLECTING;
-            if (m_LootTimer < 0.0f)
-                m_LootTimer = LOOT_COLLECT_DELAY_SECONDS;
-            break;
+            StartLootTimer();
         }
-        if (m_LootIDs.size() != 1)
-            break;
-        if (m_LootTimer < 0.0f)
-            m_LootTimer = LOOT_COLLECT_DELAY_SECONDS;
+        else if (m_LootIDs.size() == 1)
+        {
+            StartLootTimer();
+        }
         break;
     }
 
@@ -652,29 +636,17 @@ GuideRouteStatus CCargoScanRoute::HandleEvent(pub::Controller::Message msgID, vo
             Reset();
             break;
         }
-        if (m_LootIDs.empty())
-            break;
-        std::vector<unsigned int>::iterator loot =
+        std::vector<unsigned int>::iterator const loot =
             std::find(m_LootIDs.begin(), m_LootIDs.end(), destroyed->ObjID);
         if (loot == m_LootIDs.end())
             break;
         m_LootIDs.erase(loot);
-        if (!m_LootIDs.empty())
-        {
-            if (m_State == SCAN_TRACTORING || m_State == SCAN_COLLECTING)
-            {
-                if (m_LootTimer < 0.0f)
-                    m_LootTimer = LOOT_COLLECT_DELAY_SECONDS;
-            }
-        }
-        else
-        {
+        if (m_LootIDs.empty())
             Reset();
-        }
+        else if (m_State == SCAN_TRACTORING || m_State == SCAN_COLLECTING)
+            StartLootTimer();
         unsigned int const taker = destroyed->KillerID;
-        if (taker == 0)
-            break;
-        if (IsSameShipOrFormation(m_Ship, taker))
+        if (taker == 0 || IsSameShipOrFormation(m_Ship, taker))
             break;
         DestroyType const reason = destroyed->Kind;
         if (reason >= DESTROY_VANISH && reason <= DESTROY_TRACTORED)
@@ -690,13 +662,9 @@ GuideRouteStatus CCargoScanRoute::HandleEvent(pub::Controller::Message msgID, vo
             break;
         CContentPlayerState* player = FindContentPlayerState(
             static_cast<pub::Controller::SystemExitMessage const*>(parms)->PlayerID);
-        if (player == nullptr)
-            break;
-        if (player->GetShipObject() == nullptr)
-            break;
-        if (player->GetShipID() != m_TargetID)
-            break;
-        Reset();
+        if (player != nullptr && player->GetShipObject() != nullptr &&
+            player->GetShipID() == m_TargetID)
+            Reset();
         break;
     }
 
@@ -704,11 +672,9 @@ GuideRouteStatus CCargoScanRoute::HandleEvent(pub::Controller::Message msgID, vo
     {
         pub::Controller::CombatStateMessage const* const msg =
             static_cast<pub::Controller::CombatStateMessage const*>(parms);
-        if (msg->ObjectID != m_Ship->SpaceObjID)
-            break;
-        if (msg->Type != pub::AI::CContentCallback::CSN_ENGAGE)
-            break;
-        if (m_State >= SCAN_CLOSING_IN && m_State <= SCAN_WAIT_DEMAND)
+        if (msg->ObjectID == m_Ship->SpaceObjID &&
+            msg->Type == pub::AI::CContentCallback::CSN_ENGAGE &&
+            m_State >= SCAN_CLOSING_IN && m_State <= SCAN_WAIT_DEMAND)
             Reset();
         break;
     }
@@ -743,194 +709,172 @@ void CCargoScanRoute::SelectScanCargo(EquipDescVector* cargo)
     }
 }
 
-// One step of the scan. A state that sets stop to false goes on with the next state at once.
+void CCargoScanRoute::AddTrailDirective()
+{
+    RefHandle<CObjListDirective> directive;
+    CreateObjListDirective(OBJLIST_TRAIL, &directive.Pointer);
+    CObjListTrail* trail = static_cast<CObjListTrail*>(directive.Pointer);
+    trail->SetTarget(m_TargetID, (float)m_ScanRange);
+    trail->SetOpPriority(pub::AI::DIR_PRI_LOW);
+    m_Directives.Items.push_back(directive.Pointer);
+    directive->AddRef();
+}
+
+bool CCargoScanRoute::ScanTarget()
+{
+    if (ResetIfTargetLost())
+        return false;
+    pub::SpaceObj::EQInfo scan;
+    scan.Type = pub::SpaceObj::EQINFO_TYPE_SCAN_CARGO;
+    scan.On = true;
+    scan.TargetObjID = m_TargetID;
+    pub::SpaceObj::ActivateEquipment(m_Ship->SpaceObjID, &scan);
+    SelectScanCargo(&scan.CargoOut);
+    if (m_Cargo == nullptr)
+    {
+        if (m_ScanAnnounce)
+            QueueScanEvent(GCS_EVENT_SCAN_NOTHING_FOUND, 0);
+        Reset();
+        return false;
+    }
+
+    pub::TranslateArchToGood(m_Cargo->ArchID, m_CargoGoodID);
+    m_CargoCount = m_Cargo->Count;
+    if (FindContentPlayerStateByShip(m_TargetID) == nullptr)
+        return AskNpcForCargo();
+    if (m_Cargo->Mission)
+    {
+        m_State = SCAN_HOSTILE;
+        return true;
+    }
+    m_AnswerTimer = 0.0f;
+    QueueScanEvent(GCS_EVENT_SCAN_CONTRABAND, 0);
+    m_State = SCAN_WAIT_DEMAND;
+    return false;
+}
+
+// An NPC with mission cargo gives a neutral answer. Then the scan ends as if nothing was found.
+bool CCargoScanRoute::AskNpcForCargo()
+{
+    pub::AI::ScanResponse response = pub::AI::SCAN_RESP_NEUTRAL;
+    if (!m_Cargo->Mission)
+    {
+        QueueScanEvent(GCS_EVENT_SCAN_CONTRABAND, 0);
+        response = pub::AI::GetScanResponse(m_Ship->SpaceObjID, m_TargetID, m_CargoGoodID);
+    }
+    switch (response)
+    {
+    case pub::AI::SCAN_RESP_NONE:
+        pub::SpaceObj::JettisonEquipment(m_TargetID, m_Cargo->ID, m_CargoCount);
+        m_State = SCAN_JETTISONED;
+        return true;
+    case pub::AI::SCAN_RESP_FRIENDLY:
+    case pub::AI::SCAN_RESP_HOSTILE:
+        QueueScanEvent(GCS_EVENT_SCAN_RESPONSE, 0);
+        m_State = SCAN_HOSTILE;
+        return true;
+    default:
+        Reset();
+        return false;
+    }
+}
+
 void CCargoScanRoute::HandleTimer(float deltaSeconds)
 {
-    bool stop = true;
-    for (;;)
+    while (RunStep(deltaSeconds))
     {
-        switch (m_State)
-        {
-        case SCAN_IDLE:
-        {
-            if (!m_ScanEnabled)
-                break;
-            if (m_ScannedIDs.empty())
-            {
-                std::vector<CContentShipBase*> members;
-                CollectFormationMembers(&members, m_Ship->GetFormationID());
-                AddMemberIDs(&m_ScannedIDs, members);
-            }
-            if (!FindScanTarget())
-                return;
-            m_State = SCAN_CLOSING_IN;
-            stop = false;
-            RefHandle<CObjListDirective> directive;
-            CreateObjListDirective(OBJLIST_TRAIL, &directive.Pointer);
-            CObjListTrail* trail = static_cast<CObjListTrail*>(directive.Pointer);
-            trail->SetTarget(m_TargetID, (float)m_ScanRange);
-            trail->SetOpPriority(pub::AI::DIR_PRI_LOW);
-            m_Directives.Items.push_back(directive.Pointer);
-            directive->AddRef();
-            continue;
-        }
-        case SCAN_CLOSING_IN:
-        case SCAN_CLOSING_IN_AGAIN:
-        {
-            Vector targetPosition;
-            Matrix orientation;
-            pub::SpaceObj::GetLocation(m_TargetID, targetPosition, orientation);
-            Vector const shipPosition = GetShipPosition(m_Ship);
-            double const dx = (double)shipPosition.x - targetPosition.x;
-            double const dy = (double)shipPosition.y - targetPosition.y;
-            double const dz = (double)shipPosition.z - targetPosition.z;
-            double const distance = std::sqrt((dx * dx + dz * dz) + dy * dy);
-            if (!((double)m_ScanRange > distance))
-                return;
-            m_State = m_State == SCAN_CLOSING_IN ? SCAN_IN_RANGE : SCAN_SCANNING;
-            stop = false;
-            continue;
-        }
-        case SCAN_IN_RANGE:
-            if (m_ScanAnnounce)
-            {
-                QueueScanEvent(GCS_EVENT_SCAN_ANNOUNCE, 0);
-                m_State = SCAN_WAIT_STAND_BY;
-                return;
-            }
-            m_State = SCAN_CLOSING_IN_AGAIN;
-            stop = false;
-            continue;
-        case SCAN_SCANNING:
-        {
-            CContentShipBase* target = FindSystemShip(m_Ship, m_TargetID);
-            if (target == nullptr || target->IsInTradeLane())
-            {
-                Reset();
-                return;
-            }
-            pub::SpaceObj::EQInfo scan;
-            scan.Type = pub::SpaceObj::EQINFO_TYPE_SCAN_CARGO;
-            scan.On = true;
-            scan.TargetObjID = m_TargetID;
-            unsigned int const shipID = m_Ship->SpaceObjID;
-            pub::SpaceObj::ActivateEquipment(shipID, &scan);
-            SelectScanCargo(&scan.CargoOut);
+    }
+}
 
-            if (m_Cargo == nullptr)
-            {
-                if (m_ScanAnnounce)
-                    QueueScanEvent(GCS_EVENT_SCAN_NOTHING_FOUND, 0);
-                Reset();
-                stop = true;
-                break;
-            }
-
-            unsigned int const archID = m_Cargo->ArchID;
-            pub::TranslateArchToGood(archID, m_CargoGoodID);
-            m_CargoCount = m_Cargo->Count;
-            if (FindContentPlayerStateByShip(m_TargetID) == nullptr)
-            {
-                // An NPC with mission cargo gives a neutral answer.
-                pub::AI::ScanResponse response = pub::AI::SCAN_RESP_NEUTRAL;
-                if (!m_Cargo->Mission)
-                {
-                    QueueScanEvent(GCS_EVENT_SCAN_CONTRABAND, 0);
-                    response = pub::AI::GetScanResponse(shipID, m_TargetID, m_CargoGoodID);
-                }
-                stop = false;
-                if (response == pub::AI::SCAN_RESP_NONE)
-                {
-                    unsigned short const equipID = m_Cargo->ID;
-                    pub::SpaceObj::JettisonEquipment(m_TargetID, equipID, m_CargoCount);
-                    m_State = SCAN_JETTISONED;
-                }
-                else if (response == pub::AI::SCAN_RESP_FRIENDLY ||
-                         response == pub::AI::SCAN_RESP_HOSTILE)
-                {
-                    QueueScanEvent(GCS_EVENT_SCAN_RESPONSE, 0);
-                    m_State = SCAN_HOSTILE;
-                }
-                else
-                {
-                    // The scan ends as if nothing was found.
-                    Reset();
-                    stop = true;
-                }
-            }
-            else if (m_Cargo->Mission)
-            {
-                m_State = SCAN_HOSTILE;
-            }
-            else
-            {
-                m_AnswerTimer = 0.0f;
-                QueueScanEvent(GCS_EVENT_SCAN_CONTRABAND, 0);
-                m_State = SCAN_WAIT_DEMAND;
-                stop = true;
-            }
-            break;
-        }
-        case SCAN_WAIT_ANSWER:
+bool CCargoScanRoute::RunStep(float deltaSeconds)
+{
+    switch (m_State)
+    {
+    case SCAN_IDLE:
+        if (!m_ScanEnabled)
+            return false;
+        if (m_ScannedIDs.empty())
         {
-            double const sum = (double)m_AnswerTimer + deltaSeconds;
-            m_AnswerTimer = (float)sum;
-            int const whole = (int)sum;
-            if ((double)whole < (double)s_CargoScanAnswerTime)
-                return;
-            m_State = SCAN_HOSTILE;
-            stop = false;
-            continue;
+            std::vector<CContentShipBase*> members;
+            CollectFormationMembers(&members, m_Ship->GetFormationID());
+            AddMemberIDs(&m_ScannedIDs, members);
         }
-        case SCAN_JETTISONED:
+        if (!FindScanTarget())
+            return false;
+        m_State = SCAN_CLOSING_IN;
+        AddTrailDirective();
+        return true;
+    case SCAN_CLOSING_IN:
+    case SCAN_CLOSING_IN_AGAIN:
+    {
+        Vector targetPosition;
+        Matrix orientation;
+        pub::SpaceObj::GetLocation(m_TargetID, targetPosition, orientation);
+        Vector const shipPosition = GetShipPosition(m_Ship);
+        double const dx = (double)shipPosition.x - targetPosition.x;
+        double const dy = (double)shipPosition.y - targetPosition.y;
+        double const dz = (double)shipPosition.z - targetPosition.z;
+        double const distance = std::sqrt((dx * dx + dz * dz) + dy * dy);
+        if (!((double)m_ScanRange > distance))
+            return false;
+        m_State = m_State == SCAN_CLOSING_IN ? SCAN_IN_RANGE : SCAN_SCANNING;
+        return true;
+    }
+    case SCAN_IN_RANGE:
+        if (m_ScanAnnounce)
         {
-            CContentShipBase* target = FindSystemShip(m_Ship, m_TargetID);
-            if (target == nullptr || target->IsInTradeLane())
-            {
-                Reset();
-                return;
-            }
-            QueueScanEvent(GCS_EVENT_SCAN_JETTISONED, 0);
-            m_State = SCAN_TRACTORING;
-            return;
+            QueueScanEvent(GCS_EVENT_SCAN_ANNOUNCE, 0);
+            m_State = SCAN_WAIT_STAND_BY;
+            return false;
         }
-        case SCAN_TRACTORING:
-        case SCAN_COLLECTING:
-        {
-            if (!(m_LootTimer > 0.0f))
-                break;
-            double const left = (double)m_LootTimer - deltaSeconds;
-            m_LootTimer = (float)left;
-            if (!(left <= 0.0))
-                break;
-            m_LootTimer = -1.0f;
-            if (m_LootIDs.empty())
-                break;
-            if (m_State == SCAN_TRACTORING)
-                AddTractorBeamDirective(m_LootIDs[0], &m_Directives.Items);
-            else
-                AddGotoShipDirective(m_LootIDs[0], &m_Directives.Items);
-            break;
-        }
-        case SCAN_HOSTILE:
-        {
-            CContentShipBase* target = FindSystemShip(m_Ship, m_TargetID);
-            if (target == nullptr || target->IsInTradeLane())
-            {
-                Reset();
-                return;
-            }
-            QueueScanEvent(GCS_EVENT_SCAN_HOSTILE, 0);
-            SetFormationAttitudes(m_Ship->GetSystem(), m_Ship->SpaceObjID, m_TargetID, true, true,
-                                  REP_HOSTILE_MAXIMUM);
-            Reset();
-            return;
-        }
-        default:
-            break;
-        }
-        if (stop)
-            return;
+        m_State = SCAN_CLOSING_IN_AGAIN;
+        return true;
+    case SCAN_SCANNING:
+        return ScanTarget();
+    case SCAN_WAIT_ANSWER:
+    {
+        double const sum = (double)m_AnswerTimer + deltaSeconds;
+        m_AnswerTimer = (float)sum;
+        int const whole = (int)sum;
+        if ((double)whole < (double)s_CargoScanAnswerTime)
+            return false;
+        m_State = SCAN_HOSTILE;
+        return true;
+    }
+    case SCAN_JETTISONED:
+        if (ResetIfTargetLost())
+            return false;
+        QueueScanEvent(GCS_EVENT_SCAN_JETTISONED, 0);
+        m_State = SCAN_TRACTORING;
+        return false;
+    case SCAN_TRACTORING:
+    case SCAN_COLLECTING:
+    {
+        if (!(m_LootTimer > 0.0f))
+            return false;
+        double const left = (double)m_LootTimer - deltaSeconds;
+        m_LootTimer = (float)left;
+        if (!(left <= 0.0))
+            return false;
+        m_LootTimer = -1.0f;
+        if (m_LootIDs.empty())
+            return false;
+        if (m_State == SCAN_TRACTORING)
+            AddTractorBeamDirective(m_LootIDs[0], &m_Directives.Items);
+        else
+            AddGotoShipDirective(m_LootIDs[0], &m_Directives.Items);
+        return false;
+    }
+    case SCAN_HOSTILE:
+        if (ResetIfTargetLost())
+            return false;
+        QueueScanEvent(GCS_EVENT_SCAN_HOSTILE, 0);
+        SetFormationAttitudes(m_Ship->GetSystem(), m_Ship->SpaceObjID, m_TargetID, true, true,
+                              REP_HOSTILE_MAXIMUM);
+        Reset();
+        return false;
+    default:
+        return false;
     }
 }
 
@@ -1115,11 +1059,6 @@ bool CPatrolGuide::RequestFleeDestination(pub::AI::CContentCallback::FleeDestina
                                           Vector& outPosition, unsigned int& outParam,
                                           float& outFloat)
 {
-    Vector const shipPosition = GetShipPosition(m_Ship);
-    (void)shipPosition;
-    Vector targetPosition;
-    Matrix orientation;
-    pub::SpaceObj::GetLocation(m_DestinationID, targetPosition, orientation);
     if (!m_Route->RequestFleeDestination(outType, outPosition, outParam, outFloat))
     {
         outType = pub::AI::CContentCallback::FLEE_DEST_DOCK;

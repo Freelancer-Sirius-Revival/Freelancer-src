@@ -27,7 +27,6 @@
 #include "Server/Pub.h"
 #include "Common/FixedString.h"
 #include "X86Math/X86Math.h"
-#include "Decomp/BitCast.h"
 #include "DACOM/DACOM.h"
 
 #include <cstdio>
@@ -49,8 +48,9 @@ namespace
     constexpr int TIMES_TO_CREATE_INFINITE = -1;
     // Before the first Refresh.
     constexpr float NEVER_REROLLED = -1.0f;
-    constexpr unsigned int NEVER_REROLLED_BITS = 0xbf800000;
     constexpr int DIFFICULTY_UNSET = -1;
+    // The start of the calm of a player who has not fought.
+    constexpr double NEVER_IN_COMBAT = -1.0;
     // Lifetime of the leader of an arriving formation in single player, in seconds.
     constexpr float SP_ARRIVAL_LIFETIME = 76.0f;
 } // namespace
@@ -520,106 +520,89 @@ bool EncounterParameters::BuildFormationFactions(EncounterFormation* formation)
 {
     formation->Factions.Items.clear();
 
-    std::vector<unsigned int> classFactions;
-    std::vector<unsigned int> archFactions;
-    std::vector<unsigned int> allowed;
     std::vector<unsigned int> npcArchs;
-    bool haveClassFactions = false;
-    bool haveNpcArch = false;
-
+    std::vector<unsigned int> allowed;
+    bool haveClassLine = false;
     for (EncounterShip& ship : formation->Ships)
     {
         if (ship.NpcArch.ID != 0)
         {
             npcArchs.push_back(ship.NpcArch.ID);
-            haveNpcArch = true;
             continue;
         }
         std::vector<unsigned int> shipFactions;
         GetShipLineFactions(&ship, &shipFactions);
-        if (!haveClassFactions)
-        {
-            classFactions = shipFactions;
-            haveClassFactions = true;
-        }
-        else
-        {
-            classFactions = IntersectIDs(classFactions, shipFactions);
-        }
+        allowed = haveClassLine ? IntersectIDs(allowed, shipFactions) : shipFactions;
+        haveClassLine = true;
     }
-
-    if (haveNpcArch)
+    if (!npcArchs.empty())
     {
+        std::vector<unsigned int> archFactions;
         GetNpcArchFactions(npcArchs, &archFactions);
-        if (haveClassFactions)
-            allowed = IntersectIDs(classFactions, archFactions);
-        else
-            allowed = archFactions;
-    }
-    else
-    {
-        allowed = classFactions;
+        allowed = haveClassLine ? IntersectIDs(allowed, archFactions) : archFactions;
     }
 
-    if (allowed.empty())
-        return false;
-    size_t reserve = Factions.Items.size();
-    if (!Factions.Items.empty() && allowed.size() < Factions.Items.size())
-        reserve = allowed.size();
-    formation->Factions.Items.reserve(reserve);
-    WeightedVector<unsigned int> const copy(Factions);
-    for (std::pair<unsigned int, float> const& choice : copy.Items)
+    for (std::pair<unsigned int, float> const& choice : Factions.Items)
     {
-        for (unsigned int faction : allowed)
-        {
-            if (faction == choice.first)
-            {
-                formation->Factions.Items.push_back(choice);
-                break;
-            }
-        }
+        if (Contains(allowed, choice.first))
+            formation->Factions.Items.push_back(choice);
     }
     return !formation->Factions.Items.empty();
 }
 
+// Helpers local to this file.
+namespace
+{
+    // Whether faction has one of the feelings in mask towards otherFaction.
+    bool HasFeeling(unsigned int mask, unsigned int faction, unsigned int otherFaction)
+    {
+        if (mask == ENCOUNTER_FEELING_SAME)
+            return faction == otherFaction;
+        return (mask & GetFactionFeelingMask(faction, otherFaction)) != 0;
+    }
+
+    // first tells about the first refresh, reroll about the end of the reroll interval.
+    bool IsFactionRerollDue(EncounterReroll frequency, bool first, bool reroll)
+    {
+        switch (frequency)
+        {
+        case ENCOUNTER_REROLL_ONCE:
+            return first;
+        case ENCOUNTER_REROLL_SYNCH:
+            return reroll;
+        case ENCOUNTER_REROLL_EVERY:
+            return true;
+        default:
+            return false;
+        }
+    }
+} // namespace
+
+// A formation with a feeling takes only factions with that feeling towards the faction of the
+// other formation.
 // Retail: 0x06ef44b0
 bool EncounterParameters::PickFaction(EncounterFormation* formation)
 {
-    if (formation->Factions.Items.empty())
-        return false;
-
-    if (!formation->FeelingToFormation)
+    WeightedVector<unsigned int> choices;
+    if (formation->FeelingToFormation)
     {
-        std::pair<unsigned int, float>* picked = formation->Factions.Pick();
-        if (picked == formation->Factions.Items.data() + formation->Factions.Items.size())
-            return false;
-        formation->Faction = picked->first;
-        return true;
-    }
-
-    // Only factions with the wanted feeling towards the faction of the other formation. Load has
-    // checked the index.
-    WeightedVector<unsigned int> matching;
-    unsigned int const otherFaction = m_Formations.data()[formation->FeelingValue].Faction;
-    unsigned int const mask = formation->FeelingMask;
-    {
-        WeightedVector<unsigned int> const choices(formation->Factions);
-        for (std::pair<unsigned int, float> const& choice : choices.Items)
+        // Load has checked the index.
+        unsigned int const otherFaction = m_Formations[formation->FeelingValue].Faction;
+        for (std::pair<unsigned int, float> const& choice : formation->Factions.Items)
         {
-            bool match;
-            if (mask == ENCOUNTER_FEELING_SAME)
-                match = choice.first == otherFaction;
-            else
-                match = (mask & GetFactionFeelingMask(choice.first, otherFaction)) != 0;
-            if (match)
-                matching.Items.push_back(choice);
+            if (HasFeeling(formation->FeelingMask, choice.first, otherFaction))
+                choices.Items.push_back(choice);
         }
     }
-    if (matching.Items.empty())
+    else
+    {
+        choices = formation->Factions;
+    }
+    if (choices.Items.empty())
         return false;
 
-    std::pair<unsigned int, float>* picked = matching.Pick();
-    if (picked == matching.Items.data() + matching.Items.size())
+    std::pair<unsigned int, float> const* picked = choices.Pick();
+    if (picked == choices.Items.data() + choices.Items.size())
         return false;
     formation->Faction = picked->first;
     return true;
@@ -630,100 +613,42 @@ bool EncounterParameters::PickFaction(EncounterFormation* formation)
 // Retail: 0x06ef52d0
 bool EncounterParameters::Refresh(float time)
 {
-    unsigned int const lastBits = BitCast<unsigned int>(m_LastRerollTime);
-    bool const first = lastBits == NEVER_REROLLED_BITS;
-    bool reroll;
-    if (first)
-        reroll = true;
-    else
-        reroll = (time - m_LastRerollTime) >= m_RerollInterval;
-
-    CSystemInfo* system = FindSystemInfo(m_SystemID);
-
+    bool const first = m_LastRerollTime == NEVER_REROLLED;
+    bool const reroll = first || time - m_LastRerollTime >= m_RerollInterval;
     if (first)
     {
         for (EncounterFormation& formation : m_Formations)
             BuildFormationFactions(&formation);
     }
 
+    CSystemInfo* system = FindSystemInfo(m_SystemID);
     for (EncounterFormation& formation : m_Formations)
     {
         // Objects that are gone no longer count.
-        std::vector<unsigned int>::iterator object = formation.CreatedObjects.begin();
-        while (object != formation.CreatedObjects.end())
-        {
-            if (system->FindShip(*object) == nullptr)
-                object = formation.CreatedObjects.erase(object);
-            else
-                ++object;
-        }
+        std::vector<unsigned int>& objects = formation.CreatedObjects;
+        objects.erase(std::remove_if(objects.begin(), objects.end(),
+                                     [system](unsigned int id) { return system->FindShip(id) == nullptr; }),
+                      objects.end());
         if (reroll)
             formation.TimesCreated = 0;
-
-        bool pick;
-        switch (formation.RerollFrequency)
-        {
-        case ENCOUNTER_REROLL_ONCE:
-            pick = first;
-            break;
-        case ENCOUNTER_REROLL_SYNCH:
-            pick = reroll;
-            break;
-        case ENCOUNTER_REROLL_EVERY:
-            pick = true;
-            break;
-        default:
-            pick = false;
-            break;
-        }
-        if (pick && !formation.FeelingToFormation && !PickFaction(&formation))
+        if (!formation.FeelingToFormation &&
+            IsFactionRerollDue(formation.RerollFrequency, first, reroll) && !PickFaction(&formation))
             return false;
     }
 
+    // These depend on the factions picked above.
     for (EncounterFormation& formation : m_Formations)
     {
-        bool pick;
-        switch (formation.RerollFrequency)
-        {
-        case ENCOUNTER_REROLL_ONCE:
-            pick = first;
-            break;
-        case ENCOUNTER_REROLL_SYNCH:
-            pick = reroll;
-            break;
-        case ENCOUNTER_REROLL_EVERY:
-            pick = true;
-            break;
-        default:
-            pick = false;
-            break;
-        }
-        if (pick && formation.FeelingToFormation && !PickFaction(&formation))
+        if (formation.FeelingToFormation &&
+            IsFactionRerollDue(formation.RerollFrequency, first, reroll) && !PickFaction(&formation))
             return false;
     }
 
     if (reroll)
     {
-        EncounterPermutation* const end = m_Permutations.data() + m_Permutations.size();
-        EncounterPermutation* picked = end;
-        float sum = 0.0f;
-        for (EncounterPermutation const& permutation : m_Permutations)
-            sum += permutation.Weight;
-        if (!m_Permutations.empty() && sum != 0.0f)
-        {
-            float const target = (float)rand() * 3.0517578125e-05f * sum;
-            float running = 0.0f;
-            for (EncounterPermutation& permutation : m_Permutations)
-            {
-                running += permutation.Weight;
-                if (target <= running)
-                {
-                    picked = &permutation;
-                    break;
-                }
-            }
-        }
-        m_CurrentPermutation = picked;
+        std::vector<EncounterPermutation>::iterator const picked =
+            PickByWeight(m_Permutations, &EncounterPermutation::Weight);
+        m_CurrentPermutation = picked != m_Permutations.end() ? &*picked : nullptr;
     }
 
     m_LastRerollTime = time;
@@ -733,11 +658,6 @@ bool EncounterParameters::Refresh(float time)
 // Helpers local to this file.
 namespace
 {
-    void CopyPlanToGuideDesc(SpawnPlan const* plan, CGuideDesc* desc)
-    {
-        desc->Plan = *plan;
-    }
-
     // The escorts of a trader carry the same goods as their leader. GenerateCargo has already
     // filled the leader, so the loop starts at the second ship: with a second CargoDesc the
     // server would create two pods for a hardpoint and later use one that is deleted.
@@ -768,41 +688,88 @@ int EncounterParameters::CreateFormationShips(SpawnRequest const* request,
                                               EncounterFormation* formation)
 {
     std::list<ContentNpcShipParams> blocks;
-    std::list<CContentNpcShip*> ships;
     SpawnPlan plan;
     SpawnFormation(request, &plan, formation, &blocks);
-    if (!blocks.empty())
+    if (blocks.empty())
+        return 0;
+
+    std::list<CContentNpcShip*> ships;
+    bool const fromDock = plan.Kind == SPAWN_PLAN_DOCK;
+    FindSystemInfo(m_SystemID)->CreateNpcShips(blocks, fromDock ? plan.DockTarget : 0, &ships);
+    if (!fromDock && request->Arrival)
     {
-        CSystemInfo* system = FindSystemInfo(m_SystemID);
-        if (plan.Kind == SPAWN_PLAN_DOCK)
-        {
-            system->CreateNpcShips(blocks, plan.DockTarget, &ships);
-        }
-        else
-        {
-            system->CreateNpcShips(blocks, 0, &ships);
-            if (request->Arrival)
-            {
-                // The docking hail stays silent for the new ships at first.
-                CGcsDockHailHandler* handler =
-                    static_cast<CGcsDockHailHandler*>(GetGcsHandler(GCS_HANDLER_DOCK_HAIL));
-                for (CContentNpcShip* ship : ships)
-                {
-                    handler->SuppressHail(ship->SpaceObjID, nullptr,
-                                          CGcsDockHailHandler::LAUNCH_HAIL_SUPPRESS_SECONDS);
-                }
-            }
-        }
-        for (CContentNpcShip* ship : ships)
-            ship->SetEncounterParamsID(m_Nickname.ID);
+        // The docking hail stays silent for the new ships at first.
+        CGcsDockHailHandler* handler =
+            static_cast<CGcsDockHailHandler*>(GetGcsHandler(GCS_HANDLER_DOCK_HAIL));
         for (CContentNpcShip* ship : ships)
         {
-            unsigned int const newShipID = ship->SpaceObjID;
-            formation->CreatedObjects.push_back(newShipID);
+            handler->SuppressHail(ship->SpaceObjID, nullptr,
+                                  CGcsDockHailHandler::LAUNCH_HAIL_SUPPRESS_SECONDS);
         }
+    }
+    for (CContentNpcShip* ship : ships)
+    {
+        ship->SetEncounterParamsID(m_Nickname.ID);
+        formation->CreatedObjects.push_back(ship->SpaceObjID);
     }
     return (int)blocks.size();
 }
+
+bool EncounterParameters::IsFactionWelcome(CContentPlayerShip* playerShip, unsigned int faction)
+{
+    float standing;
+    pub::Reputation::GetReputation(playerShip->ReputationHandle->GetReputation(), faction, standing);
+    bool const hostile = standing <= REP_HOSTILE_THRESHOLD;
+    // In single player hostile factions come only when SpacePop allows them.
+    if (hostile && pub::SinglePlayer() && !SpacePopGetHostileClamp())
+        return false;
+    unsigned int const excluded =
+        hostile ? PLAYER_FLAG_NO_HOSTILE_ENCOUNTERS : PLAYER_FLAG_NO_FRIENDLY_ENCOUNTERS;
+    if ((FindContentPlayerStateByShip(playerShip->SpaceObjID)->GetFlags() & excluded) != 0)
+        return false;
+
+    // During a fight new ships come only below the max_battle_size of the zone, after a fight
+    // only when its relief_time is over.
+    ZonePopulation const& population =
+        FindSystemInfo(m_SystemID)->FindZone(m_ZoneID)->Population;
+    if (playerShip->IsInCombat())
+    {
+        return (unsigned int)playerShip->GetHostileContactCount() <
+               (unsigned int)population.MaxBattleSize;
+    }
+    if (playerShip->GetCalmSince() == NEVER_IN_COMBAT)
+        return true;
+    double const elapsed = GetContentGameTime() - playerShip->GetCalmSince();
+    return elapsed > 0.0 && !((float)elapsed < population.ReliefTime);
+}
+
+// Helpers local to this file.
+namespace
+{
+    // Whether the limits of the formation allow another spawn.
+    bool IsReadyToSpawn(EncounterFormation const& formation)
+    {
+        return (formation.AllowSimultaneousCreation || formation.CreatedObjects.empty()) &&
+               (formation.TimesToCreate == TIMES_TO_CREATE_INFINITE ||
+                formation.TimesCreated < formation.TimesToCreate) &&
+               formation.Faction != NO_AFFILIATION && !formation.Ships.empty();
+    }
+
+    // False when a ship line finds no archetype. The lines after it keep their old one.
+    bool PickShipArchs(EncounterFormation* formation)
+    {
+        for (EncounterShip& ship : formation->Ships)
+        {
+            if (ship.NpcArch.ID == 0)
+                ship.Arch = PickFactionShipLineArch(formation->Faction, &ship, -1);
+            else
+                ship.Arch = FindNpcShipArch(ship.NpcArch.ID, &g_NpcShipArchs);
+            if (ship.Arch == nullptr)
+                return false;
+        }
+        return true;
+    }
+} // namespace
 
 // Entries without a star stop at the first formation that spawns ships. Entries with a star
 // ignore the density limits.
@@ -810,91 +777,24 @@ int EncounterParameters::CreateFormationShips(SpawnRequest const* request,
 int EncounterParameters::Spawn(SpawnRequest const* request, bool starred,
                                std::list<DensityRestriction> const& restrictions)
 {
-    int result = 0;
     // Refresh could not pick a permutation.
-    if (m_CurrentPermutation == nullptr ||
-        m_CurrentPermutation == m_Permutations.data() + m_Permutations.size())
-        return result;
-    std::vector<EncounterPermutationEntry> const& entries = m_CurrentPermutation->Entries;
-    for (EncounterPermutationEntry const& entry : entries)
+    if (m_CurrentPermutation == nullptr)
+        return 0;
+
+    int result = 0;
+    for (EncounterPermutationEntry const& entry : m_CurrentPermutation->Entries)
     {
         EncounterFormation* formation = &m_Formations[entry.FormationIndex];
-        CContentPlayerShip* playerShip = request->PlayerShip;
-
-        int const playerRep = playerShip->ReputationHandle->GetReputation();
-        float standing;
-        pub::Reputation::GetReputation(playerRep, formation->Faction, standing);
-        // In single player hostile factions come only when SpacePop allows them.
-        if (pub::SinglePlayer() && standing <= REP_HOSTILE_THRESHOLD &&
-            !SpacePopGetHostileClamp())
+        if (entry.Star != starred || !IsFactionWelcome(request->PlayerShip, formation->Faction))
             continue;
-        unsigned int const flags = FindContentPlayerStateByShip(playerShip->SpaceObjID)->GetFlags();
-        if ((flags & PLAYER_FLAG_NO_HOSTILE_ENCOUNTERS) != 0 && standing <= REP_HOSTILE_THRESHOLD)
+        if (!IsReadyToSpawn(*formation) || !PickShipArchs(formation))
             continue;
-        if ((flags & PLAYER_FLAG_NO_FRIENDLY_ENCOUNTERS) != 0 && standing > REP_HOSTILE_THRESHOLD)
+        ++formation->TimesCreated;
+        if (!starred && !CheckDensityRestrictions(&request->Placement, restrictions, formation))
             continue;
-
-        // During a fight new ships come only below the max_battle_size of the zone, after a fight
-        // only when its relief_time is over.
-        if (playerShip->IsInCombat())
-        {
-            SystemZone* zone = FindSystemInfo(m_SystemID)->FindZone(m_ZoneID);
-            if ((unsigned int)playerShip->GetHostileContactCount() >=
-                (unsigned int)zone->Population.MaxBattleSize)
-                continue;
-        }
-        else
-        {
-            double elapsed = -1.0;
-            if (playerShip->GetCalmSince() != -1.0)
-                elapsed = GetContentGameTime() - playerShip->GetCalmSince();
-            float const elapsedStored = (float)elapsed;
-            if (elapsed > 0.0)
-            {
-                SystemZone* zone = FindSystemInfo(m_SystemID)->FindZone(m_ZoneID);
-                if (elapsedStored < zone->Population.ReliefTime)
-                    continue;
-            }
-            else if (playerShip->GetCalmSince() != -1.0)
-            {
-                continue;
-            }
-        }
-
-        bool spawned = false;
-        if (entry.Star == starred &&
-            (formation->AllowSimultaneousCreation || formation->CreatedObjects.empty()) &&
-            (formation->TimesToCreate == TIMES_TO_CREATE_INFINITE || formation->TimesCreated < formation->TimesToCreate) &&
-            formation->Faction != NO_AFFILIATION && !formation->Ships.empty())
-        {
-            // Every ship line needs an archetype.
-            bool archs = true;
-            for (EncounterShip& ship : formation->Ships)
-            {
-                if (ship.NpcArch.ID == 0)
-                    ship.Arch = PickFactionShipLineArch(formation->Faction, &ship, -1);
-                else
-                    ship.Arch = FindNpcShipArch(ship.NpcArch.ID, &g_NpcShipArchs);
-                if (ship.Arch == nullptr)
-                {
-                    archs = false;
-                    break;
-                }
-            }
-            if (archs)
-            {
-                ++formation->TimesCreated;
-                if (starred ||
-                    CheckDensityRestrictions(&request->Placement, restrictions, formation))
-                    spawned = true;
-            }
-        }
-
-        if (spawned)
-            result = CreateFormationShips(request, formation);
-
+        result = CreateFormationShips(request, formation);
         if (result != 0 && !starred)
-            return result;
+            break;
     }
     return result;
 }
@@ -985,7 +885,7 @@ void EncounterParameters::SpawnFormation(SpawnRequest const* request, SpawnPlan*
     CGuideDesc* desc = static_cast<CGuideDesc*>(leader.GuideDesc.Pointer);
     if (desc != nullptr)
     {
-        CopyPlanToGuideDesc(plan, desc);
+        desc->Plan = *plan;
         if (desc->Type == GUIDE_TYPE_TRADE)
             GenerateFormationCargo(blocks);
     }

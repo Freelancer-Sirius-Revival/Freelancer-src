@@ -25,6 +25,7 @@
 #include <cstdint>
 #include <cstdlib>
 #include <cstring>
+#include <utility>
 
 // Types and helpers local to this file.
 namespace
@@ -190,6 +191,32 @@ namespace
         *out = bestRing;
     }
 
+    // Retail: 0x06f5ea20
+    NNPathLeg MakeFreeLeg(Vector const& pointA, Vector const& pointB)
+    {
+        NNPathLeg leg;
+        leg.Kind = NN_PATH_LEG_FLIGHT;
+        leg.PointA = pointA;
+        leg.PointB = pointB;
+        leg.ObjectA = 0;
+        leg.ObjectB = 0;
+        return leg;
+    }
+
+    // The same lane, flown the other way.
+    NNPathLeg ReverseLane(NNPathLeg const& lane)
+    {
+        NNPathLeg reversed = lane;
+        std::swap(reversed.PointA, reversed.PointB);
+        std::swap(reversed.ObjectA, reversed.ObjectB);
+        return reversed;
+    }
+
+    bool IsInJoinRange(Vector const& a, Vector const& b)
+    {
+        return LengthSquaredZyx(SubtractVectors(a, b)) <= LANE_JOIN_RANGE_SQUARED;
+    }
+
     struct NNPathPlanner
     {
         // Each route is a chain of lanes.
@@ -201,11 +228,13 @@ namespace
 
         bool FindExitRing(CSystemInfo* system, TradeLaneRing const* startRing,
                           Vector const& target, TradeLaneRing* out);
+        // The lane that ends at exitRing is the first route. The lanes with an end near the
+        // start of that lane are routes too. All of them leave Lanes.
+        void StartRoutes(TradeLaneRing const& exitRing);
         void PickBestRoute(CSystemInfo* system, TradeLaneRing* current);
         void RemoveLaneEndingAt(TradeLaneRing const* ring);
         void ExtendRoutes(TradeLaneRing const* current);
-        void CopyRouteEndingAt(TradeLaneRing const* ring, std::list<NNPathLeg>* out,
-                               bool erase);
+        void CopyRouteEndingAt(TradeLaneRing const* ring, std::list<NNPathLeg>* out);
         double GetRouteCost(CSystemInfo* system, std::list<NNPathLeg> const& legs);
     };
 
@@ -251,6 +280,39 @@ namespace
         }
         *out = *chosen;
         return true;
+    }
+
+    void NNPathPlanner::StartRoutes(TradeLaneRing const& exitRing)
+    {
+        Vector entryPoint = {0.0f, 0.0f, 0.0f};
+        for (std::list<NNPathLeg>::iterator lane = Lanes.begin(); lane != Lanes.end(); ++lane)
+        {
+            bool const isReversed = exitRing.ObjectID == lane->ObjectA;
+            if (!isReversed && exitRing.ObjectID != lane->ObjectB)
+                continue;
+            NNPathLeg const leg = isReversed ? ReverseLane(*lane) : *lane;
+            entryPoint = leg.PointA;
+            Routes.push_back(std::list<NNPathLeg>(1, leg));
+            Lanes.erase(lane);
+            break;
+        }
+
+        std::list<NNPathLeg>::iterator lane = Lanes.begin();
+        while (lane != Lanes.end())
+        {
+            bool const isNearA = LengthSquaredZyx(SubtractVectors(entryPoint, lane->PointA)) <
+                                 LANE_JOIN_RANGE_SQUARED;
+            bool const isNearB = LengthSquaredZyx(SubtractVectors(entryPoint, lane->PointB)) <
+                                 LANE_JOIN_RANGE_SQUARED;
+            if (!isNearA && !isNearB)
+            {
+                ++lane;
+                continue;
+            }
+            NNPathLeg const leg = isNearA ? *lane : ReverseLane(*lane);
+            Routes.push_back(std::list<NNPathLeg>(1, leg));
+            lane = Lanes.erase(lane);
+        }
     }
 
     // Picks the route with the lowest cost and gives the ring where it ends. The cost of a leg
@@ -316,50 +378,24 @@ namespace
 
         for (NNPathLeg const& lane : Lanes)
         {
-            Vector const toA = SubtractVectors(lane.PointA, current->Position);
-            double const distanceA = ((double)toA.z * toA.z +
-                                      (double)toA.y * toA.y) +
-                                     (double)toA.x * toA.x;
-            if (distanceA <= LANE_JOIN_RANGE_SQUARED)
-            {
-                std::list<NNPathLeg> route(base);
-                route.push_back(lane);
-                Routes.push_back(route);
+            bool const isNearA = IsInJoinRange(lane.PointA, current->Position);
+            if (!isNearA && !IsInJoinRange(lane.PointB, current->Position))
                 continue;
-            }
-            Vector const toB = SubtractVectors(lane.PointB, current->Position);
-            double const distanceB = ((double)toB.z * toB.z +
-                                      (double)toB.y * toB.y) +
-                                     (double)toB.x * toB.x;
-            if (!(distanceB <= LANE_JOIN_RANGE_SQUARED))
-                continue;
-
             std::list<NNPathLeg> route(base);
-            NNPathLeg reversed;
-            reversed.Kind = NN_PATH_LEG_TRADE_LANE;
-            reversed.PointA = lane.PointB;
-            reversed.PointB = lane.PointA;
-            reversed.ObjectA = lane.ObjectB;
-            reversed.ObjectB = lane.ObjectA;
-            route.push_back(reversed);
+            route.push_back(isNearA ? lane : ReverseLane(lane));
             Routes.push_back(route);
         }
     }
 
-    // erase removes the route from Routes.
+    // *out stays as it is when no route ends at the ring.
     // Retail: 0x06f5fe50
-    void NNPathPlanner::CopyRouteEndingAt(TradeLaneRing const* ring, std::list<NNPathLeg>* out,
-                                           bool erase)
+    void NNPathPlanner::CopyRouteEndingAt(TradeLaneRing const* ring, std::list<NNPathLeg>* out)
     {
-        for (std::list<std::list<NNPathLeg>>::iterator route = Routes.begin();
-             route != Routes.end(); ++route)
+        for (std::list<NNPathLeg> const& route : Routes)
         {
-            if (route->back().ObjectB != ring->ObjectID)
+            if (route.back().ObjectB != ring->ObjectID)
                 continue;
-            if (out != &*route)
-                *out = *route;
-            if (erase)
-                Routes.erase(route);
+            *out = route;
             return;
         }
     }
@@ -399,18 +435,6 @@ namespace
             }
         }
         return total;
-    }
-
-    // Retail: 0x06f5ea20
-    NNPathLeg MakeFreeLeg(Vector const& pointA, Vector const& pointB)
-    {
-        NNPathLeg leg;
-        leg.Kind = NN_PATH_LEG_FLIGHT;
-        leg.PointA = pointA;
-        leg.PointB = pointB;
-        leg.ObjectA = 0;
-        leg.ObjectB = 0;
-        return leg;
     }
 } // namespace
 
@@ -655,14 +679,28 @@ bool __cdecl IsBaseOfAffiliation(int reputation, unsigned int baseID)
     return base != nullptr && base->FindFaction(affiliation) != nullptr;
 }
 
+// Helpers local to this file.
+namespace
+{
+    // The straight flight. False, without a leg, when the destination is in range.
+    bool BuildDirectPath(Vector const& from, Vector const& to, std::list<NNPathLeg>* legs,
+                         float range)
+    {
+        legs->clear();
+        double const rangeValue = range;
+        if (!(rangeValue * rangeValue < LengthSquaredZyx(SubtractVectors(from, to))))
+            return false;
+        legs->push_back(MakeFreeLeg(from, to));
+        return true;
+    }
+} // namespace
+
 // The lanes win a tie with the direct flight. Only the direct flight tests whether the
 // destination is in range.
 // Retail: 0x06f5ea40
 bool __cdecl BuildNNPath(CSystemInfo* system, Vector const& from, Vector const& to,
                          std::list<NNPathLeg>* legs, float range)
 {
-    bool result = true;
-
     TradeLaneRing endRing;
     FindNearestLaneEnd(&endRing, system, to);
 
@@ -680,146 +718,54 @@ bool __cdecl BuildNNPath(CSystemInfo* system, Vector const& from, Vector const& 
         planner.Lanes.push_back(leg);
     }
 
-    if (planner.Routes.empty())
-    {
-        TradeLaneRing startRing;
-        FindNearestRing(&startRing, system, planner.Start);
-        TradeLaneRing exitRing;
-        exitRing.InitEmpty();
-        if (!planner.FindExitRing(system, &startRing, planner.End, &exitRing))
-        {
-            // Without a lane the ship flies straight. In range there is no path.
-            legs->clear();
-            Vector const diff = SubtractVectors(from, to);
-            double const distanceSquared = LengthSquaredZyx(diff);
-            double const rangeValue = range;
-            if (!(rangeValue * rangeValue < distanceSquared))
-                return false;
-            legs->push_back(MakeFreeLeg(from, to));
-            return result;
-        }
-
-        // The lane of the exit ring is the first route. entryPoint is where the ship joins it.
-        Vector entryPoint = {0.0f, 0.0f, 0.0f};
-        for (std::list<NNPathLeg>::iterator lane = planner.Lanes.begin();
-             lane != planner.Lanes.end(); ++lane)
-        {
-            if (exitRing.ObjectID == lane->ObjectA)
-            {
-                entryPoint = lane->PointB;
-                std::list<NNPathLeg> route;
-                NNPathLeg reversed = MakeFreeLeg(lane->PointB, lane->PointA);
-                reversed.Kind = NN_PATH_LEG_TRADE_LANE;
-                reversed.ObjectA = lane->ObjectB;
-                reversed.ObjectB = lane->ObjectA;
-                route.push_back(reversed);
-                planner.Routes.push_back(route);
-                planner.Lanes.erase(lane);
-                break;
-            }
-            if (exitRing.ObjectID != lane->ObjectB)
-                continue;
-
-            entryPoint = lane->PointA;
-            std::list<NNPathLeg> route;
-            route.push_back(*lane);
-            planner.Routes.push_back(route);
-            planner.Lanes.erase(lane);
-            break;
-        }
-
-        // Each lane with an end near entryPoint starts a route too.
-        std::list<NNPathLeg>::iterator lane = planner.Lanes.begin();
-        while (lane != planner.Lanes.end())
-        {
-            if (LengthSquaredZyx(SubtractVectors(entryPoint, lane->PointA)) <
-                LANE_JOIN_RANGE_SQUARED)
-            {
-                std::list<NNPathLeg> route;
-                route.push_back(*lane);
-                planner.Routes.push_back(route);
-                lane = planner.Lanes.erase(lane);
-                continue;
-            }
-            if (LengthSquaredZyx(SubtractVectors(entryPoint, lane->PointB)) <
-                LANE_JOIN_RANGE_SQUARED)
-            {
-                std::list<NNPathLeg> route;
-                NNPathLeg reversed = MakeFreeLeg(lane->PointB, lane->PointA);
-                reversed.Kind = NN_PATH_LEG_TRADE_LANE;
-                reversed.ObjectA = lane->ObjectB;
-                reversed.ObjectB = lane->ObjectA;
-                route.push_back(reversed);
-                planner.Routes.push_back(route);
-                lane = planner.Lanes.erase(lane);
-                continue;
-            }
-            ++lane;
-        }
-    }
+    TradeLaneRing startRing;
+    FindNearestRing(&startRing, system, planner.Start);
+    TradeLaneRing exitRing;
+    exitRing.InitEmpty();
+    // Without a lane the ship flies straight.
+    if (!planner.FindExitRing(system, &startRing, planner.End, &exitRing))
+        return BuildDirectPath(from, to, legs, range);
+    planner.StartRoutes(exitRing);
 
     TradeLaneRing current;
     current.InitEmpty();
     planner.PickBestRoute(system, &current);
-    for (std::list<NNPathLeg>::iterator lane = planner.Lanes.begin();
-         lane != planner.Lanes.end(); ++lane)
-    {
-        if (lane->ObjectB == current.ObjectID)
-        {
-            planner.Lanes.erase(lane);
-            break;
-        }
-    }
+    planner.RemoveLaneEndingAt(&current);
 
     // Until a route reaches the lane end of the destination or comes near it, or no route is
     // left.
-    Vector toEnd = SubtractVectors(current.Position, endRing.Position);
-    bool close = LengthSquaredZyx(toEnd) <= LANE_JOIN_RANGE_SQUARED;
-    while (current.ObjectID != endRing.ObjectID && !planner.Routes.empty() && !close)
+    while (current.ObjectID != endRing.ObjectID && !planner.Routes.empty() &&
+           !IsInJoinRange(current.Position, endRing.Position))
     {
         planner.ExtendRoutes(&current);
         planner.PickBestRoute(system, &current);
         planner.RemoveLaneEndingAt(&current);
-        toEnd = SubtractVectors(current.Position, endRing.Position);
-        close = LengthSquaredZyx(toEnd) <= LANE_JOIN_RANGE_SQUARED;
     }
 
-    planner.CopyRouteEndingAt(&current, legs, false);
+    planner.CopyRouteEndingAt(&current, legs);
     legs->push_back(MakeFreeLeg(current.Position, to));
 
     float const cost = (float)planner.GetRouteCost(system, *legs);
     double const direct = FastLength(LengthSquaredZyx(SubtractVectors(from, to))) / FREE_FLIGHT_SPEED;
     if (cost > direct)
-    {
-        // In range there is no path.
-        legs->clear();
-        double const distanceSquared = LengthSquaredZyx(SubtractVectors(from, to));
-        double const rangeValue = range;
-        if (!(rangeValue * rangeValue < distanceSquared))
-            return false;
-        legs->push_back(MakeFreeLeg(from, to));
-        return result;
-    }
+        return BuildDirectPath(from, to, legs, range);
 
     // The ship joins the first lane at the nearest ring on its way, not at the start of the
     // lane. A lane that it would join at its exit is dropped.
-    std::list<NNPathLeg>::iterator first = legs->begin();
-    if (first != legs->end())
+    NNPathLeg& first = legs->front();
+    std::vector<TradeLaneRing> rings;
+    GetLaneRingsOf(system, first.ObjectA, &rings);
+    TradeLaneRing entry;
+    FindEntryRing(&entry, from, rings, &first.PointB);
+    first.ObjectA = entry.ObjectID;
+    first.PointA = entry.Position;
+    if (first.ObjectA == first.ObjectB)
     {
-        std::vector<TradeLaneRing> rings;
-        GetLaneRingsOf(system, first->ObjectA, &rings);
-        TradeLaneRing entry;
-        FindEntryRing(&entry, from, rings, &first->PointB);
-        first->ObjectA = entry.ObjectID;
-        first->PointA = entry.Position;
-        if (first->ObjectA == first->ObjectB)
-        {
-            legs->pop_front();
-            if (legs->empty())
-                legs->push_back(MakeFreeLeg(from, to));
-        }
+        legs->pop_front();
+        if (legs->empty())
+            legs->push_back(MakeFreeLeg(from, to));
     }
-    return result;
+    return true;
 }
 
 // The list holds a reference to each directive.
@@ -858,8 +804,7 @@ void __cdecl BuildPathDirectives(CSystemInfo* system, Vector const& from, Vector
 // Retail: 0x06f68270
 bool __cdecl IsSameShipOrFormation(CContentShipBase* ship, unsigned int otherID)
 {
-    CContentShipBase* other =
-        static_cast<CContentShipBase*>(ship->GetSystem()->FindShip(otherID));
+    CContentShipBase* other = ship->GetSystem()->FindShip(otherID);
     if (other == nullptr)
         return false;
     if (other->GetFormationID() != NO_FORMATION_ID && other->GetFormationID() == ship->GetFormationID())
@@ -870,6 +815,15 @@ bool __cdecl IsSameShipOrFormation(CContentShipBase* ship, unsigned int otherID)
 // Helpers local to this file.
 namespace
 {
+    int GetShipReputation(CContentShipBase* ship)
+    {
+        if (ship->IsNpcShip())
+            return ship->ReputationHandle->GetReputation();
+        int reputation = -1;
+        pub::SpaceObj::GetRep(ship->SpaceObjID, reputation);
+        return reputation;
+    }
+
     // The formation of the ship, or only the ship.
     void CollectAttitudeMembers(std::vector<CContentShipBase*>* out, CContentShipBase* object)
     {
@@ -878,8 +832,21 @@ namespace
             out->push_back(object);
             return;
         }
-        out->reserve(5);
+
         CollectFormationMembers(out, object->GetFormationID());
+    }
+
+    // The attitude of a player's ship is not set. With mutual the attitude towards ship is set
+    // too.
+    void SetShipAttitude(CContentShipBase* ship, CContentShipBase* other, bool mutual,
+                         float attitude)
+    {
+        int const shipRep = GetShipReputation(ship);
+        int const otherRep = GetShipReputation(other);
+        if (ship->IsNpcShip())
+            pub::Reputation::SetAttitude(shipRep, otherRep, attitude);
+        if (mutual && other->IsNpcShip())
+            pub::Reputation::SetAttitude(otherRep, shipRep, attitude);
     }
 } // namespace
 
@@ -905,8 +872,7 @@ void __cdecl SetFormationAttitudes(CSystemInfo* system, unsigned int shipID, uns
     }
 
     std::vector<CContentShipBase*> shipMembers;
-    CollectAttitudeMembers(&shipMembers,
-                           static_cast<CContentShipBase*>(system->FindShip(shipID)));
+    CollectAttitudeMembers(&shipMembers, system->FindShip(shipID));
 
     unsigned int otherType = 0;
     pub::SpaceObj::GetType(otherID, otherType);
@@ -918,70 +884,20 @@ void __cdecl SetFormationAttitudes(CSystemInfo* system, unsigned int shipID, uns
             return;
         for (CContentShipBase* member : shipMembers)
         {
+            int const memberRep = GetShipReputation(member);
             if (member->IsNpcShip())
-            {
-                int memberRep = member->ReputationHandle->GetReputation();
                 pub::Reputation::SetAttitude(memberRep, otherRep, attitude);
-                if (mutual)
-                {
-                    int memberRepAgain = member->ReputationHandle->GetReputation();
-                    pub::Reputation::SetAttitude(otherRep, memberRepAgain, attitude);
-                }
-            }
-            else if (mutual)
-            {
-                int memberRep;
-                pub::SpaceObj::GetRep(member->SpaceObjID, memberRep);
+            if (mutual)
                 pub::Reputation::SetAttitude(otherRep, memberRep, attitude);
-            }
         }
         return;
     }
 
     std::vector<CContentShipBase*> otherMembers;
-    CollectAttitudeMembers(&otherMembers,
-                           static_cast<CContentShipBase*>(system->FindShip(otherID)));
-
+    CollectAttitudeMembers(&otherMembers, system->FindShip(otherID));
     for (CContentShipBase* member : shipMembers)
     {
-        if (member->IsNpcShip())
-        {
-            for (CContentShipBase* target : otherMembers)
-            {
-                if (target->IsNpcShip())
-                {
-                    int targetRep = target->ReputationHandle->GetReputation();
-                    int memberRep = member->ReputationHandle->GetReputation();
-                    pub::Reputation::SetAttitude(memberRep, targetRep, attitude);
-                    if (mutual)
-                    {
-                        int memberRepAgain = member->ReputationHandle->GetReputation();
-                        int targetRepAgain = target->ReputationHandle->GetReputation();
-                        pub::Reputation::SetAttitude(targetRepAgain, memberRepAgain, attitude);
-                    }
-                }
-                else
-                {
-                    // The attitude of the player's ship is not set.
-                    int targetRep;
-                    pub::SpaceObj::GetRep(target->SpaceObjID, targetRep);
-                    int memberRep = member->ReputationHandle->GetReputation();
-                    pub::Reputation::SetAttitude(memberRep, targetRep, attitude);
-                }
-            }
-        }
-        else if (mutual)
-        {
-            // Only the attitude of the NPC ships towards the player's ship is set.
-            for (CContentShipBase* target : otherMembers)
-            {
-                if (!target->IsNpcShip())
-                    continue;
-                int memberRep;
-                pub::SpaceObj::GetRep(member->SpaceObjID, memberRep);
-                int targetRep = target->ReputationHandle->GetReputation();
-                pub::Reputation::SetAttitude(targetRep, memberRep, attitude);
-            }
-        }
+        for (CContentShipBase* target : otherMembers)
+            SetShipAttitude(member, target, mutual, attitude);
     }
 }

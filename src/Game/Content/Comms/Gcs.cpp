@@ -435,10 +435,9 @@ void CGcsDockHailHandler::HandleMessage(pub::Controller::Message messageID, void
     event.System = FindSystemInfo(touch->SystemID);
     if (event.System == nullptr)
         return;
-    CContentSpaceObj* const object = event.System->FindSpaceObj(touch->ObjectID);
-    if (object == nullptr)
+    CContentNpcShip* const ship = event.System->FindSpaceObj(touch->ObjectID);
+    if (ship == nullptr)
         return;
-    CContentNpcShip* const ship = static_cast<CContentNpcShip*>(object);
     if (ship->IsFormationWingman())
         return;
     if (!ship->IsSpacePopShip())
@@ -865,17 +864,15 @@ void CGcsFidgetHandler::HandleMessage(pub::Controller::Message messageID, void c
             continue;
 
         CSystemInfo* const system = playerShip->GetSystem();
-        std::list<CContentSpaceObj*> objects;
-        objects = system->GetSpaceObjs();
+        std::list<CContentNpcShip*> const& ships = system->GetSpaceObjs();
 
         // SpacePop ships that lead a formation or fly alone and are not in combat.
         std::vector<CContentShipBase*> candidates;
-        candidates.reserve(objects.size());
-        for (CContentSpaceObj* object : objects)
+        candidates.reserve(ships.size());
+        for (CContentNpcShip* candidate : ships)
         {
-            if (!static_cast<CContentNpcShip*>(object)->IsSpacePopShip())
+            if (!candidate->IsSpacePopShip())
                 continue;
-            CContentShipBase* const candidate = static_cast<CContentShipBase*>(object);
             if (candidate->IsFormationWingman())
                 continue;
             if (candidate->IsInCombat())
@@ -972,14 +969,14 @@ bool __cdecl IsGcsCommAllowed(GcsEventType category, CSystemInfo* system, unsign
 
     // A SpacePop ship may always speak and listen; other ships only in the categories opened
     // for them.
-    CContentSpaceObj* object = system->FindSpaceObj(speaker);
-    if (object != nullptr && !static_cast<CContentNpcShip*>(object)->IsSpacePopShip() &&
+    CContentNpcShip const* ship = system->FindSpaceObj(speaker);
+    if (ship != nullptr && !ship->IsSpacePopShip() &&
         s_GcsSpeakerCategories.count(category) == 0)
     {
         return false;
     }
-    object = system->FindSpaceObj(listener);
-    if (object != nullptr && !static_cast<CContentNpcShip*>(object)->IsSpacePopShip() &&
+    ship = system->FindSpaceObj(listener);
+    if (ship != nullptr && !ship->IsSpacePopShip() &&
         s_GcsListenerCategories.count(category) == 0)
     {
         return false;

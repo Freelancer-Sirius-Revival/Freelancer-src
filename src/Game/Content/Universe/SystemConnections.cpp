@@ -14,6 +14,7 @@
 #include "ReadFile/ReadFile.h"
 
 #include <cstdio>
+#include <iterator>
 #include <stdlib.h>
 #include <vector>
 
@@ -71,49 +72,21 @@ void BuildSystemPathsFrom(unsigned int sourceSystemID, ConnectionType type, Syst
         CopyShortestPath(&queue, &path);
         unsigned int const lastSystemID = path.back();
 
-        unsigned int const checkedSystemID = (type == CONN_TYPE_ALL) ? sourceSystemID : lastSystemID;
-        if (FindSystemInfo(checkedSystemID) == nullptr)
-        {
-            if (type != CONN_TYPE_ALL)
-                queue.remove(path);
-            continue;
-        }
-
-        // The path from the system to itself.
-        SystemPathsFrom emptyPaths;
-        table->insert(SystemPathTable::value_type(sourceSystemID, emptyPaths));
-        SystemPathTable::iterator from = table->find(sourceSystemID);
-        if (from != table->end())
-        {
-            std::list<unsigned int> self;
-            self.push_back(sourceSystemID);
-            from->second.insert(SystemPathsFrom::value_type(sourceSystemID, self));
-        }
-
         queue.remove(path);
+        if (type != CONN_TYPE_ALL && FindSystemInfo(lastSystemID) == nullptr)
+            continue;
+
+        SystemPathsFrom& paths = (*table)[sourceSystemID];
+        // The path from the system to itself.
+        paths.insert(SystemPathsFrom::value_type(sourceSystemID,
+                                                 std::list<unsigned int>(1, sourceSystemID)));
 
         int const knownLength = GetSystemPathLength(sourceSystemID, lastSystemID, type);
         if (knownLength >= 0 && knownLength <= (int)path.size())
             continue;
+        paths[lastSystemID] = path;
 
         std::list<unsigned int> next;
-
-        from = table->find(sourceSystemID);
-        if (from != table->end())
-        {
-            SystemPathsFrom::iterator to = from->second.find(lastSystemID);
-            if (to == from->second.end())
-            {
-                SystemPathsFrom scratch;
-                scratch.insert(SystemPathsFrom::value_type(lastSystemID, path));
-                from->second.insert(SystemPathsFrom::value_type(lastSystemID, path));
-            }
-            else
-            {
-                to->second = path;
-            }
-        }
-
         CollectOpenConnectionSystems(lastSystemID, &next, type);
         for (unsigned int nextID : next)
         {
@@ -122,6 +95,50 @@ void BuildSystemPathsFrom(unsigned int sourceSystemID, ConnectionType type, Syst
             queue.push_back(longer);
         }
     }
+}
+
+// Null when the table has no path between the systems.
+std::list<unsigned int> const* FindSystemPath(unsigned int fromSystemID, unsigned int toSystemID,
+                                              int type)
+{
+    SystemPathTable const* table = GetSystemPathTable(type);
+    if (table == nullptr)
+        return nullptr;
+    SystemPathTable::const_iterator const from = table->find(fromSystemID);
+    if (from == table->end())
+        return nullptr;
+    SystemPathsFrom::const_iterator const to = from->second.find(toSystemID);
+    if (to == from->second.end())
+        return nullptr;
+    return &to->second;
+}
+
+// -1 when the system has no such connection object.
+int FindConnection(unsigned int systemID, unsigned int objectID,
+                   pub::System::ConnectionEnumerator* enumerator)
+{
+    ResetConnectionEnumerator(*enumerator);
+    if (pub::System::EnumerateConnections(systemID, *enumerator, CONN_TYPE_ALL) != 0)
+        return -1;
+    for (int index = 0; index < (int)enumerator->Count; ++index)
+    {
+        if (enumerator->ObjectID[index] == objectID)
+            return index;
+    }
+    return -1;
+}
+
+void LoadSystemPathTable(char const* fileName, SystemPathTable* table)
+{
+    table->clear();
+    INIReader reader;
+    OpenContentDataINI(fileName, &reader);
+    while (reader.ReadHeader())
+    {
+        if (reader.IsHeader("SystemConnections"))
+            LoadSystemPathSection(&reader, table);
+    }
+    reader.Close();
 }
 
 bool HasSystemPathNames(std::list<unsigned int> const& path,
@@ -165,118 +182,60 @@ void WriteSystemPathFile(FILE* file, bool writePathSystems, SystemPathTable cons
 // Retail: 0x06f29b20
 int GetSystemPathLength(unsigned int fromSystemID, unsigned int toSystemID, ConnectionType type)
 {
-    SystemPathTable* table = GetSystemPathTable(type);
-    if (table == nullptr)
-    {
-        return -1;
-    }
-    SystemPathTable::iterator outer = table->find(fromSystemID);
-    if (outer == table->end())
-    {
-        return -1;
-    }
-    SystemPathsFrom::iterator inner = outer->second.find(toSystemID);
-    if (inner == outer->second.end())
-    {
-        return -1;
-    }
-    return (int)inner->second.size();
+    std::list<unsigned int> const* path = FindSystemPath(fromSystemID, toSystemID, type);
+    return path != nullptr ? (int)path->size() : -1;
 }
 
 // The first connection object that leads to the second system of the path.
 // Retail: 0x06f29c10
 unsigned int GetNextHopConnectionObject(unsigned int fromSystemID, unsigned int toSystemID, int type)
 {
-    std::list<unsigned int> path = GetSystemPath(fromSystemID, toSystemID, type);
-
-    unsigned int nextSystemID = 0;
-    if (path.size() != 0)
-    {
-        std::list<unsigned int>::iterator second = path.begin();
-        ++second;
-        if (second != path.end())
-        {
-            nextSystemID = *second;
-        }
-    }
-
-    unsigned int result = 0;
-    unsigned int systemID = fromSystemID;
-    if (!IsSetID(systemID) || !IsSetID(nextSystemID))
-        return result;
+    std::list<unsigned int> const* path = FindSystemPath(fromSystemID, toSystemID, type);
+    if (path == nullptr || path->size() < 2)
+        return 0;
+    unsigned int const nextSystemID = *std::next(path->begin());
+    if (!IsSetID(fromSystemID) || !IsSetID(nextSystemID))
+        return 0;
 
     pub::System::ConnectionEnumerator enumerator;
     ResetConnectionEnumerator(enumerator);
-    if (pub::System::EnumerateConnections(systemID, enumerator, (ConnectionType)type) == 0)
+    if (pub::System::EnumerateConnections(fromSystemID, enumerator, (ConnectionType)type) != 0)
+        return 0;
+    for (int index = 0; index < (int)enumerator.Count; ++index)
     {
-        for (int index = 0; index < (int)enumerator.Count; ++index)
-        {
-            if (enumerator.GotoSystemID[index] == nextSystemID)
-            {
-                result = enumerator.ObjectID[index];
-                break;
-            }
-        }
+        if (enumerator.GotoSystemID[index] == nextSystemID)
+            return enumerator.ObjectID[index];
     }
-    return result;
+    return 0;
 }
 
 // Retail: 0x06f29d80
 std::list<unsigned int> GetSystemPath(unsigned int fromSystemID, unsigned int toSystemID, int type)
 {
-    std::list<unsigned int> path;
-    SystemPathTable* table = GetSystemPathTable(type);
-    if (table != nullptr)
-    {
-        SystemPathTable::iterator outer = table->find(fromSystemID);
-        if (outer != table->end())
-        {
-            SystemPathsFrom::iterator inner = outer->second.find(toSystemID);
-            if (inner != outer->second.end())
-            {
-                path = inner->second;
-            }
-        }
-    }
-    return path;
+    std::list<unsigned int> const* path = FindSystemPath(fromSystemID, toSystemID, type);
+    return path != nullptr ? *path : std::list<unsigned int>();
 }
 
 // Retail: 0x06f2a190
 int GetConnectionPosition(unsigned int systemID, unsigned int objectID, Vector* outPosition)
 {
     pub::System::ConnectionEnumerator enumerator;
-    ResetConnectionEnumerator(enumerator);
-    if (pub::System::EnumerateConnections(systemID, enumerator, CONN_TYPE_ALL) != 0)
+    int const index = FindConnection(systemID, objectID, &enumerator);
+    if (index < 0)
         return PUB_RESULT_NOT_FOUND;
-
-    for (int index = 0; index < (int)enumerator.Count; ++index)
-    {
-        if (enumerator.ObjectID[index] == objectID)
-        {
-            *outPosition = enumerator.Pos[index];
-            return 0;
-        }
-    }
-    return PUB_RESULT_NOT_FOUND;
+    *outPosition = enumerator.Pos[index];
+    return 0;
 }
 
 // Retail: 0x06f2a240
 int GetConnectionGotoSystem(unsigned int systemID, unsigned int objectID, unsigned int* outGotoSystemID)
 {
     pub::System::ConnectionEnumerator enumerator;
-    ResetConnectionEnumerator(enumerator);
-    if (pub::System::EnumerateConnections(systemID, enumerator, CONN_TYPE_ALL) != 0)
+    int const index = FindConnection(systemID, objectID, &enumerator);
+    if (index < 0)
         return PUB_RESULT_NOT_FOUND;
-
-    for (int index = 0; index < (int)enumerator.Count; ++index)
-    {
-        if (enumerator.ObjectID[index] == objectID)
-        {
-            *outGotoSystemID = enumerator.GotoSystemID[index];
-            return 0;
-        }
-    }
-    return PUB_RESULT_NOT_FOUND;
+    *outGotoSystemID = enumerator.GotoSystemID[index];
+    return 0;
 }
 
 // The first path between two systems counts, and the first section of a system.
@@ -311,36 +270,9 @@ void __cdecl LoadSystemPathSection(INIReader* reader, SystemPathTable* table)
 // Retail: 0x06f29750
 void __cdecl LoadSystemPathTables()
 {
-    g_SystemPathsAll.clear();
-    g_SystemPathsGate.clear();
-    g_SystemPathsHole.clear();
-
-    INIReader allReader;
-    OpenContentDataINI("Universe\\systems_shortest_path.ini", &allReader);
-    while (allReader.ReadHeader())
-    {
-        if (allReader.IsHeader("SystemConnections"))
-            LoadSystemPathSection(&allReader, &g_SystemPathsAll);
-    }
-    allReader.Close();
-
-    INIReader gateReader;
-    OpenContentDataINI("Universe\\shortest_legal_path.ini", &gateReader);
-    while (gateReader.ReadHeader())
-    {
-        if (gateReader.IsHeader("SystemConnections"))
-            LoadSystemPathSection(&gateReader, &g_SystemPathsGate);
-    }
-    gateReader.Close();
-
-    INIReader holeReader;
-    OpenContentDataINI("Universe\\shortest_illegal_path.ini", &holeReader);
-    while (holeReader.ReadHeader())
-    {
-        if (holeReader.IsHeader("SystemConnections"))
-            LoadSystemPathSection(&holeReader, &g_SystemPathsHole);
-    }
-    holeReader.Close();
+    LoadSystemPathTable("Universe\\systems_shortest_path.ini", &g_SystemPathsAll);
+    LoadSystemPathTable("Universe\\shortest_legal_path.ini", &g_SystemPathsGate);
+    LoadSystemPathTable("Universe\\shortest_illegal_path.ini", &g_SystemPathsHole);
 }
 
 // Retail: 0x06f29a90

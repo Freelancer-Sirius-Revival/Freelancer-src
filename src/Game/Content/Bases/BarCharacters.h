@@ -104,6 +104,9 @@ struct BarOffer
 struct BarCharacterDesc
 {
     BarCharacterDesc();
+    // The name, faction, looks and voice of npc. Role, Fidget and Nickname stay empty.
+    BarCharacterDesc(NpcCharacterDesc const& npc, unsigned int playerID, unsigned int roomID,
+                     int placement);
 
     unsigned int PlayerID;              // the only player who sees the character
     unsigned int Affiliation;

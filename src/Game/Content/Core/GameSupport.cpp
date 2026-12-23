@@ -419,8 +419,7 @@ namespace
         CSystemInfo* system = FindSystemInfo(lane->SystemID);
         if (system == nullptr)
             return;
-        CContentShipBase* ship =
-            static_cast<CContentShipBase*>(system->FindShip(lane->ShipID));
+        CContentShipBase* ship = system->FindShip(lane->ShipID);
         if (ship == nullptr)
             return;
         TradeLane* tradeLane;
@@ -603,7 +602,6 @@ namespace
             FILE* file = static_cast<FILE*>(const_cast<void*>(parms));
             SaveContentBases(file);
             SaveContentGateLocks(file);
-            VisitSystemInfos();
             break;
         }
         case Message::TRADELANE_ENTER:
@@ -616,8 +614,7 @@ namespace
             CSystemInfo* system = FindSystemInfo(lane->SystemID);
             if (system == nullptr)
                 break;
-            CContentShipBase* ship =
-                static_cast<CContentShipBase*>(system->FindShip(lane->ShipID));
+            CContentShipBase* ship = system->FindShip(lane->ShipID);
             if (ship == nullptr)
                 break;
             unsigned int const noRing = 0;

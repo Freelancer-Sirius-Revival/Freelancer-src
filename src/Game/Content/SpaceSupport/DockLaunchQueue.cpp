@@ -109,10 +109,55 @@ namespace
         params->Position.z = back.z + hardpointPosition.z;
     }
 
-    void EraseLaunchQueue(std::list<ContentNpcShipParams>* queue)
+    // The ship comes out of the jump object JUMP_IN_DELAY seconds later. A wingman follows its
+    // leader.
+    void DelayJumpIn(ContentNpcShipParams* params)
     {
-        while (!queue->empty())
-            queue->erase(queue->begin());
+        if (params->FormationSlot != 0 && params->FormationID != NO_FORMATION_ID)
+            return;
+        RefHandle<CObjListDirective> directive;
+        CreateObjListDirective(OBJLIST_DELAY, &directive.Pointer);
+        static_cast<CObjListDelay*>(directive.Pointer)->SetDelay(JUMP_IN_DELAY);
+        AddLeadingDirective(params, directive);
+    }
+
+    CContentNpcShip* CreateLaunchedShip(ContentNpcShipParams* params)
+    {
+        CContentNpcShip* ship = new CContentNpcShip(params);
+        params->System->AddSpaceObj(ship);
+        unsigned int const controller = 0;
+        CContentNpcShip* message = ship;
+        pub::Controller::_SendMessage(controller, pub::Controller::Message::NPC_SHIP_CREATED, &message);
+        return ship;
+    }
+
+    // The ship keeps the terminal until it has left it. *info gets the terminal.
+    void StartLaunch(CContentNpcShip* ship, CSystemInfo* system, unsigned int dockTargetID,
+                     unsigned int targetType, int dockIndex, pub::SpaceObj::TerminalInfo* info)
+    {
+        unsigned int shipID = ship->SpaceObjID;
+        DockQueueEntry entry(system->GetSystemID(), shipID, dockTargetID, dockIndex);
+        entry.FinishOnClear = true;
+        g_DockingShips.push_back(entry);
+
+        if ((targetType & (OBJ_STATION | OBJ_CAPITAL)) != 0)
+        {
+            // For all dock targets.
+            static_cast<CGcsDockHailHandler*>(GetGcsHandler(GCS_HANDLER_DOCK_HAIL))
+                ->SuppressHail(shipID, nullptr, CGcsDockHailHandler::LAUNCH_HAIL_SUPPRESS_SECONDS);
+        }
+
+        CGcsLaunchEvent event;
+        event.System = system;
+        pub::SpaceObj::GetTerminalInfo(dockTargetID, dockIndex, *info);
+        event.DockType = info->Type;
+        event.Speaker = dockTargetID;
+        event.DockIndex = dockIndex;
+        event.Listener = shipID;
+        g_GcsConversations.QueueConversation(&event);
+
+        if ((targetType & OBJ_STATION) == 0)
+            pub::SpaceObj::Launch(shipID, dockTargetID, 0);
     }
 } // namespace
 
@@ -150,15 +195,15 @@ CContentNpcShip* __cdecl LaunchQueuedShips()
         g_DockLaunchQueues.begin();
     while (queueIt != g_DockLaunchQueues.end())
     {
-        unsigned int const* dockTargetID = &queueIt->first;
+        unsigned int const dockTargetID = queueIt->first;
         std::list<ContentNpcShipParams>& queue = queueIt->second;
 
         std::list<ContentNpcShipParams>::iterator it = queue.begin();
         while (it != queue.end())
         {
-            if (pub::SpaceObj::GetType(*dockTargetID, targetType) != 0)
+            if (pub::SpaceObj::GetType(dockTargetID, targetType) != 0)
             {
-                EraseLaunchQueue(&queue);
+                queue.clear();
                 break;
             }
 
@@ -168,13 +213,7 @@ CContentNpcShip* __cdecl LaunchQueuedShips()
             bool const jumpArrival = (targetType & JUMP_TARGETS) != 0;
             if (jumpArrival)
             {
-                if (params.FormationSlot == 0 || params.FormationID == NO_FORMATION_ID)
-                {
-                    RefHandle<CObjListDirective> directive;
-                    CreateObjListDirective(OBJLIST_DELAY, &directive.Pointer);
-                    static_cast<CObjListDelay*>(directive.Pointer)->SetDelay(JUMP_IN_DELAY);
-                    AddLeadingDirective(&params, directive);
-                }
+                DelayJumpIn(&params);
             }
             else if ((targetType & LAUNCH_TERMINALS) != 0)
             {
@@ -182,7 +221,7 @@ CContentNpcShip* __cdecl LaunchQueuedShips()
                     dockIndex = RING_LAUNCH_TERMINAL;
                 int shipRep = params.ReputationHandle->GetReputation();
                 DockHostResponse response = CheckDockPermission(params.ClassIDs, shipRep, LAUNCH_NO_SHIP_ID,
-                                                   nullptr, *dockTargetID, &dockIndex);
+                                                   nullptr, dockTargetID, &dockIndex);
                 if (response == DOCK_HOST_RESPONSE_DENIED_HOSTILE || response == DOCK_HOST_RESPONSE_NO_FITTING_TERMINAL)
                 {
                     it = queue.erase(it);
@@ -190,14 +229,14 @@ CContentNpcShip* __cdecl LaunchQueuedShips()
                 }
                 if (response == DOCK_HOST_RESPONSE_NO_TERMINAL)
                 {
-                    EraseLaunchQueue(&queue);
+                    queue.clear();
                     break;
                 }
                 if (response == DOCK_HOST_RESPONSE_BUSY)
                 {
                     if (params.Longevity >= 0.0f)
                     {
-                        EraseLaunchQueue(&queue);
+                        queue.clear();
                         break;
                     }
                     ++it;
@@ -205,8 +244,8 @@ CContentNpcShip* __cdecl LaunchQueuedShips()
                 }
                 if (response == DOCK_HOST_RESPONSE_PROCEED)
                 {
-                    pub::SpaceObj::GetTerminalInfo(*dockTargetID, dockIndex, info);
-                    pub::SpaceObj::GetHardpoint(*dockTargetID, info.Name, &hardpointPosition,
+                    pub::SpaceObj::GetTerminalInfo(dockTargetID, dockIndex, info);
+                    pub::SpaceObj::GetHardpoint(dockTargetID, info.Name, &hardpointPosition,
                                                 &hardpointOrientation);
                 }
 
@@ -219,60 +258,22 @@ CContentNpcShip* __cdecl LaunchQueuedShips()
                     RefHandle<CObjListDirective> directive;
                     CreateObjListDirective(OBJLIST_LAUNCH, &directive.Pointer);
                     static_cast<CObjListLaunch*>(directive.Pointer)->SetLaunch(
-                        *dockTargetID, dockIndex, info.Type);
+                        dockTargetID, dockIndex, info.Type);
                     AddLeadingDirective(&params, directive);
                 }
             }
 
             params.DockIndex = dockIndex;
-            params.GuideTargetID = *dockTargetID;
-            CContentNpcShip* ship = new CContentNpcShip(&params);
+            params.GuideTargetID = dockTargetID;
+            CContentNpcShip* ship = CreateLaunchedShip(&params);
             if (params.Longevity >= 0.0f)
                 result = ship;
-            params.System->AddSpaceObj(ship);
-            unsigned int const controller = 0;
-            CContentNpcShip* msgShip = ship;
-            pub::Controller::_SendMessage(controller, pub::Controller::Message::NPC_SHIP_CREATED, &msgShip);
-
+            // info stays set for a later ship without permission.
+            unsigned int const shipID = ship->SpaceObjID;
             if (jumpArrival)
-            {
-                unsigned int shipID = ship->SpaceObjID;
-                pub::SpaceObj::JumpIn(shipID, *dockTargetID);
-            }
+                pub::SpaceObj::JumpIn(shipID, dockTargetID);
             else if ((targetType & LAUNCH_TERMINALS) != 0)
-            {
-                DockQueueEntry entry;
-                entry.SystemID = params.System->GetSystemID();
-                entry.DockIndex = dockIndex;
-                entry.DockTargetID = *dockTargetID;
-                entry.ShipID = ship->SpaceObjID;
-                entry.FinishOnClear = true;
-                g_DockingShips.push_back(entry);
-
-                if ((targetType & (OBJ_STATION | OBJ_CAPITAL)) != 0)
-                {
-                    // For all dock targets.
-                    static_cast<CGcsDockHailHandler*>(GetGcsHandler(GCS_HANDLER_DOCK_HAIL))
-                        ->SuppressHail(ship->SpaceObjID, nullptr,
-                                       CGcsDockHailHandler::LAUNCH_HAIL_SUPPRESS_SECONDS);
-                }
-
-                // info stays set for a later ship without permission.
-                CGcsLaunchEvent event;
-                event.System = params.System;
-                pub::SpaceObj::GetTerminalInfo(entry.DockTargetID, entry.DockIndex, info);
-                event.DockType = info.Type;
-                event.Speaker = entry.DockTargetID;
-                event.DockIndex = entry.DockIndex;
-                event.Listener = ship->SpaceObjID;
-                g_GcsConversations.QueueConversation(&event);
-
-                if ((targetType & OBJ_STATION) == 0)
-                {
-                    unsigned int shipID = ship->SpaceObjID;
-                    pub::SpaceObj::Launch(shipID, *dockTargetID, 0);
-                }
-            }
+                StartLaunch(ship, params.System, dockTargetID, targetType, dockIndex, &info);
 
             // The ship after the launched one waits for the next pass, unless the launched one
             // was the last; then the queue starts again at the front.

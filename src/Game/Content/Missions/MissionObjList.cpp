@@ -49,12 +49,6 @@ namespace
 
     DecompExtended::Registration s_ObjListKeysRegistration(OBJ_LIST_KEYS);
 
-    // The objects in a system's space-object list are NPC ships.
-    CContentNpcShip* AsNpcShip(CContentSpaceObj* object)
-    {
-        return static_cast<CContentNpcShip*>(object);
-    }
-
     // 0 when the ship has no system.
     unsigned int FindTargetID(CContentShipBase* ship, FixedString<0x30> const& name)
     {
@@ -104,9 +98,8 @@ namespace
         CSystemInfo* system = ship->GetSystem();
         if (system == nullptr)
             return;
-        for (CContentSpaceObj* object : system->GetSpaceObjs())
+        for (CContentNpcShip* other : system->GetSpaceObjs())
         {
-            CContentNpcShip* other = AsNpcShip(object);
             if (other->SpaceObjID == ship->SpaceObjID)
                 continue;
             if (ship->GetFormationID() == NO_FORMATION_ID)
@@ -746,9 +739,8 @@ bool CObjListSetLifeTime::Execute(CContentShipBase* ship)
     CSystemInfo* system = ship->GetSystem();
     if (system != nullptr)
     {
-        for (CContentSpaceObj* object : system->GetSpaceObjs())
+        for (CContentNpcShip* other : system->GetSpaceObjs())
         {
-            CContentNpcShip* other = AsNpcShip(object);
             if (ship->SpaceObjID == other->SpaceObjID)
                 continue;
             if (ship->GetFormationID() == NO_FORMATION_ID)
@@ -917,12 +909,9 @@ bool CObjListMakeNewFormation::Execute(CContentShipBase* ship)
         members.push_back(ship);
         for (FixedString<0x30> const& memberName : m_MemberNames)
         {
-            CContentSpaceObj* object = system->FindSpaceObjByNickname(memberName.Data);
-            if (object == nullptr)
+            CContentNpcShip* member = system->FindSpaceObjByNickname(memberName.Data);
+            if (member == nullptr || member->SpaceObjID == ship->SpaceObjID)
                 continue;
-            if (object->SpaceObjID == ship->SpaceObjID)
-                continue;
-            CContentNpcShip* member = AsNpcShip(object);
             member->CancelDirectives();
             members.push_back(member);
         }
@@ -980,12 +969,9 @@ bool CObjListFollowPlayer::Execute(CContentShipBase* ship)
     unsigned int memberSlot = 0;
     for (FixedString<0x30> const& memberName : m_MemberNames)
     {
-        CContentSpaceObj* object = system->FindSpaceObjByNickname(memberName.Data);
-        if (object == nullptr)
+        CContentNpcShip* member = system->FindSpaceObjByNickname(memberName.Data);
+        if (member == nullptr || member->SpaceObjID == ship->SpaceObjID)
             continue;
-        if (object->SpaceObjID == ship->SpaceObjID)
-            continue;
-        CContentNpcShip* member = AsNpcShip(object);
         if (member->IsFormationWingman())
             RemoveFromFormation(member);
 

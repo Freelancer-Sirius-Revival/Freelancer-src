@@ -42,9 +42,6 @@ class Vector;
 
 Vector __cdecl SubtractVectors(Vector const& a, Vector const& b);
 
-// 1 / sqrt(value), approximately: an estimate from the bits of value and one Newton step.
-double __cdecl FastReciprocalSqrt(float value);
-
 // The message router sets its timers on this controller.
 extern unsigned int g_SpaceSupportControllerID;
 

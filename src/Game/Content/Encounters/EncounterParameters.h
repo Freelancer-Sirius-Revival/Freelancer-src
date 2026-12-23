@@ -14,6 +14,7 @@
 #include <vector>
 
 class INIReader;
+class CContentPlayerShip;
 struct ContentNpcShipParams;
 struct DensityRestriction;
 struct CGuideDesc;
@@ -132,7 +133,7 @@ private:
     float m_LastRerollTime;               // game time, -1 before the first Refresh
     int m_Difficulty;                     // -1 before ApplyDifficulty
     std::vector<EncounterPermutation> m_Permutations;
-    // Null, or the end of m_Permutations, when none is picked. A copy points into the list of its
+    // Null when none is picked. A copy points into the list of its
     // source until its first Refresh.
     EncounterPermutation* m_CurrentPermutation;
     std::vector<EncounterFormation> m_Formations;
@@ -141,11 +142,12 @@ public:
     WeightedVector<unsigned int> Factions;
 
 private:
-    friend class CSystemInfo;
-
     int CreateFormationShips(SpawnRequest const* request, EncounterFormation* formation);
+    // Whether the player and their fights leave room for a formation of this faction now.
+    bool IsFactionWelcome(CContentPlayerShip* playerShip, unsigned int faction);
 
 public:
+    unsigned int GetNicknameID() const { return m_Nickname.ID; }
     void SetZoneID(unsigned int value) { m_ZoneID = value; }
     std::vector<EncounterFormation> const& GetFormations() const { return m_Formations; }
 

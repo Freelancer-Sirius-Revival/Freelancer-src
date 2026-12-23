@@ -15,6 +15,7 @@
 #include "Server/Pub.h"
 #include "Common/WeightedVector.h"
 
+#include <algorithm>
 #include <cstdlib>
 #include <cstring>
 #include <utility>
@@ -93,6 +94,56 @@ namespace
         }
     }
 
+    // Draws a faction and one of its mission types. False when all weights are 0.
+    bool DrawVendorMissionType(CContentBase* base, std::vector<VendorFaction> const& factions,
+                               unsigned int* outGroup, BaseMissionType* outType)
+    {
+        std::vector<VendorFaction>::const_iterator const faction =
+            PickByWeight(factions, &VendorFaction::second);
+        if (faction == factions.end())
+            return false;
+        std::vector<BaseMissionType> const& types = base->FindFaction(faction->first)->MissionTypes;
+        std::vector<BaseMissionType>::const_iterator const type =
+            PickByWeight(types, &BaseMissionType::Weight);
+        if (type == types.end())
+            return false;
+        *outGroup = faction->first;
+        *outType = *type;
+        return true;
+    }
+
+    // False when no mission is created; a failure can then change *reason.
+    bool CreateVendorMission(CContentPlayerState* state, CContentBase const& base,
+                             unsigned int group, BaseMissionType const& type,
+                             BarMissionOfferData* offer, MVEmptyReason* reason)
+    {
+        offer->Type = type.Type.Data;
+        if (!CreateRandomMissionLoader(offer->Type.Data, &offer->Loader))
+            return false;
+
+        RmMissionRequest request;
+        request.PlayerID = state->GetPlayerID();
+        request.OfferBase = base.BaseID;
+        request.OfferGroup = (int)group;
+        request.Difficulty = PickRmMissionDifficulty(state, type.MinDifficulty, type.MaxDifficulty);
+        if (0.0f == request.Difficulty)
+        {
+            if (*reason == MV_EMPTY_REASON_NONE)
+                *reason = MV_EMPTY_REASON_LEVEL;
+        }
+        else
+        {
+            int const code = offer->Loader->CreateMission(&request, &offer->Mission);
+            if (code == RM_CREATE_OK)
+                return true;
+            *reason = code == RM_CREATE_NO_OBJECTIVE ? MV_EMPTY_REASON_TOO_MANY_PLAYERS
+                                                     : MV_EMPTY_REASON_CREATE_FAILED;
+        }
+        offer->Loader->ReleaseMission(offer->Mission);
+        offer->Loader->Release();
+        return false;
+    }
+
     // Adds up to count missions to out. Returns why out is empty: the last failure, or
     // MV_EMPTY_REASON_NONE when nothing was tried.
     // Retail: 0x06f04450
@@ -101,94 +152,31 @@ namespace
                                        WeightedVector<unsigned int> const* factionList,
                                        int count)
     {
-        std::vector<VendorFaction> const* factions = &factionList->Items;
-        MVEmptyReason result = MV_EMPTY_REASON_NONE;
+        MVEmptyReason reason = MV_EMPTY_REASON_NONE;
+        if (factionList->Items.empty())
+            return reason;
 
-        out->reserve((size_t)(count >= 0 ? count : 0));
+        // The last attempt is included.
+        unsigned int const lastAttempt =
+            (std::max)((unsigned int)(count * ATTEMPTS_PER_VENDOR_OFFER), MIN_LAST_VENDOR_ATTEMPT);
 
-        if (!factions->empty())
+        RegisterRmDestSystem(state->GetSystemRecord()->GetSystemID());
+        for (unsigned int attempt = 0; count != 0 && attempt <= lastAttempt; ++attempt)
         {
-            // The last index is included.
-            unsigned int lastAttempt = MIN_LAST_VENDOR_ATTEMPT;
-            if ((unsigned int)(count * ATTEMPTS_PER_VENDOR_OFFER) >= MIN_LAST_VENDOR_ATTEMPT)
-                lastAttempt = (unsigned int)(count * ATTEMPTS_PER_VENDOR_OFFER);
-            unsigned int attempt = 0;
-
-            RegisterRmDestSystem(state->GetSystemRecord()->GetSystemID());
-
-            while (count != 0 && attempt <= lastAttempt)
-            {
-                VendorFaction const* const factionsEnd = factions->data() + factions->size();
-                VendorFaction const* const picked = PickByWeight(
-                    factions->data(), factionsEnd,
-                    [](VendorFaction const& entry) { return entry.second; });
-                if (picked == factionsEnd)
-                {
-                    ++attempt;
-                    continue;
-                }
-
-                BaseFaction* faction = base->FindFaction(picked->first);
-                BaseMissionType* const typesEnd =
-                    faction->MissionTypes.data() + faction->MissionTypes.size();
-                BaseMissionType* const pickedType = PickByWeight(
-                    faction->MissionTypes.data(), typesEnd,
-                    [](BaseMissionType const& entry) { return entry.Weight; });
-
-                if (pickedType != typesEnd)
-                {
-                    BarMissionOfferData offer;
-                    offer.Type = pickedType->Type.Data;
-
-                    if (CreateRandomMissionLoader(offer.Type.Data, &offer.Loader))
-                    {
-                        RmMissionRequest request;
-                        request.PlayerID = state->GetPlayerID();
-                        request.OfferBase = base->BaseID;
-                        request.OfferGroup = (int)picked->first;
-                        request.Difficulty = PickRmMissionDifficulty(
-                            state, pickedType->MinDifficulty, pickedType->MaxDifficulty);
-
-                        bool kept = false;
-                        if (0.0f == request.Difficulty)
-                        {
-                            if (result == MV_EMPTY_REASON_NONE)
-                                result = MV_EMPTY_REASON_LEVEL;
-                        }
-                        else
-                        {
-                            int const code = offer.Loader->CreateMission(&request, &offer.Mission);
-                            bool const created = code == RM_CREATE_OK;
-                            if (code == RM_CREATE_NO_OBJECTIVE)
-                                result = MV_EMPTY_REASON_TOO_MANY_PLAYERS;
-                            else if (code != RM_CREATE_OK)
-                                result = MV_EMPTY_REASON_CREATE_FAILED;
-                            if (created)
-                            {
-                                // out takes over the loader.
-                                out->push_back(offer);
-                                --count;
-                                kept = true;
-                            }
-                        }
-
-                        if (!kept)
-                        {
-                            offer.Loader->ReleaseMission(offer.Mission);
-                            offer.Loader->Release();
-                        }
-                    }
-                }
-
-                ++attempt;
-            }
-
-            ReleaseRmDestSystems();
+            unsigned int group;
+            BaseMissionType type;
+            if (!DrawVendorMissionType(base, factionList->Items, &group, &type))
+                continue;
+            BarMissionOfferData offer;
+            if (!CreateVendorMission(state, *base, group, type, &offer, &reason))
+                continue;
+            // out takes over the loader.
+            out->push_back(offer);
+            --count;
         }
+        ReleaseRmDestSystems();
 
-        if (!out->empty())
-            return MV_EMPTY_REASON_NONE;
-        return result;
+        return out->empty() ? reason : MV_EMPTY_REASON_NONE;
     }
 } // namespace
 

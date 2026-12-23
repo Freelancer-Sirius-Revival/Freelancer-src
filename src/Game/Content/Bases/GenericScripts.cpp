@@ -277,14 +277,27 @@ namespace
         return _stricmp("bartender", character->Role.Data) == 0;
     }
 
-    // Adds a script of the segment that fits the character's gender and voice.
-    // Retail: 0x06f00b10
-    void AppendGenericScript(CharacterBehaviorDescription* behavior, GenericScriptSegmentType segment,
-                             BarCharacter const* character, SetpointPosture posture, ScriptEntryKind value)
+    // Collects the scripts that a bar character plays.
+    struct CBarScripts
     {
-        behavior->AppendText(PickGenericScript(segment, character->Gender, posture,
-                                               character->Voice),
-                             value);
+        CharacterBehaviorDescription* Behavior;
+        BarCharacter const* Character;
+        SetpointPosture Posture;
+
+        // Draws a script of the segment that fits the character's gender, posture and voice.
+        // Retail: 0x06f00b10
+        void Add(GenericScriptSegmentType segment, ScriptEntryKind kind = SCRIPT_ENTRY_PLAIN)
+        {
+            Behavior->AppendText(
+                PickGenericScript(segment, Character->Gender, Posture, Character->Voice), kind);
+        }
+    };
+
+    bool CanAfford(unsigned int playerID, int price)
+    {
+        int cash = 0;
+        pub::Player::InspectCash(playerID, cash);
+        return (unsigned int)cash >= (unsigned int)price;
     }
 
     // The text gets the group, the price and up to three hostile groups.
@@ -319,93 +332,87 @@ namespace
 
     // Only single player rates the difficulty of the job.
     // Retail: 0x06f00870
-    void BuildMissionOfferScripts(BarCharacter const* character,
-                                  CharacterBehaviorDescription* behavior, SetpointPosture posture,
-                                  CContentPlayerState* state)
+    void BuildMissionOfferScripts(CBarScripts& scripts, CContentPlayerState const* state)
     {
-        behavior->DialogType = DIALOG_MISSION;
-        AppendGenericScript(behavior, GSEG_F01JG, character, posture, SCRIPT_ENTRY_PLAIN);
+        scripts.Behavior->DialogType = DIALOG_MISSION;
+        scripts.Add(GSEG_F01JG);
         if (IsSetID(state->GetLiveMission()))
         {
-            AppendGenericScript(behavior, GSEG_F04FG, character, posture, SCRIPT_ENTRY_PLAIN);
+            scripts.Add(GSEG_F04FG);
             return;
         }
 
         FmtStr reason;
-        CBarMissionOffer const* offer = static_cast<CBarMissionOffer const*>(character->Offer.Object);
-        int code = posture;
+        CBarMissionOffer const* offer =
+            static_cast<CBarMissionOffer const*>(scripts.Character->Offer.Object);
+        int code = 0;
         if (!offer->GetData().Loader->CanAccept(offer->GetData().Mission, &reason, &code))
         {
-            if (code == 1)
-                AppendGenericScript(behavior, GSEG_F04DG, character, posture, SCRIPT_ENTRY_PLAIN);
-            else if (code == RM_REFUSAL_ROUTE_BLOCKED)
-                AppendGenericScript(behavior, GSEG_F04AG, character, posture, SCRIPT_ENTRY_PLAIN);
+            if (code == RM_REFUSAL_ROUTE_BLOCKED)
+                scripts.Add(GSEG_F04AG);
             return;
         }
 
         if (!pub::SinglePlayer())
         {
-            AppendGenericScript(behavior, GSEG_F06AP, character, posture, SCRIPT_ENTRY_PLAIN);
+            scripts.Add(GSEG_F06AP);
         }
         else
         {
-            AppendGenericScript(behavior, GSEG_F04GP, character, posture, SCRIPT_ENTRY_PLAIN);
+            scripts.Add(GSEG_F04GP);
             RmOfferDifficulty const fit = CompareRmOfferDifficulty(state, offer->GetData().Mission->Difficulty);
             GenericScriptSegmentType const segment = fit == RM_OFFER_EASY ? GSEG_F05AG :
                                                      fit == RM_OFFER_SUITABLE ? GSEG_F05BG : GSEG_F05CG;
-            AppendGenericScript(behavior, segment, character, posture, SCRIPT_ENTRY_PLAIN);
+            scripts.Add(segment);
         }
-        AppendGenericScript(behavior, GSEG_C01AR, character, posture, SCRIPT_ENTRY_OFFER);
-        AppendGenericScript(behavior, GSEG_F07AP, character, posture, SCRIPT_ENTRY_ACCEPT);
-        AppendGenericScript(behavior, GSEG_F10AR, character, posture, SCRIPT_ENTRY_ACCEPT);
-        AppendGenericScript(behavior, GSEG_F07CP, character, posture, SCRIPT_ENTRY_DECLINE);
-        AppendGenericScript(behavior, pub::SinglePlayer() ? GSEG_F10BR : GSEG_F10BRM, character, posture, SCRIPT_ENTRY_DECLINE);
-        AppendGenericScript(behavior, GSEG_F04FG, character, posture, SCRIPT_ENTRY_OFFER_TAKEN);
-        behavior->NameFmtStr = offer->GetData().Mission->Description;
+        scripts.Add(GSEG_C01AR, SCRIPT_ENTRY_OFFER);
+        scripts.Add(GSEG_F07AP, SCRIPT_ENTRY_ACCEPT);
+        scripts.Add(GSEG_F10AR, SCRIPT_ENTRY_ACCEPT);
+        scripts.Add(GSEG_F07CP, SCRIPT_ENTRY_DECLINE);
+        scripts.Add(pub::SinglePlayer() ? GSEG_F10BR : GSEG_F10BRM, SCRIPT_ENTRY_DECLINE);
+        scripts.Add(GSEG_F04FG, SCRIPT_ENTRY_OFFER_TAKEN);
+        scripts.Behavior->NameFmtStr = offer->GetData().Mission->Description;
     }
 
     // Retail: 0x06f01420
-    void BuildBartenderScripts(CharacterBehaviorDescription* behavior,
-                               BarCharacter const* character, SetpointPosture posture,
-                               unsigned int vnpcTalkCount)
+    void BuildBartenderScripts(CBarScripts& scripts, unsigned int vnpcTalkCount)
     {
-        if (character->TalkCount != 0)
+        if (scripts.Character->TalkCount != 0)
         {
-            AppendGenericScript(behavior, pub::SinglePlayer() ? GSEG_D01FG : GSEG_D01FGM, character, posture, SCRIPT_ENTRY_PLAIN);
-            AppendGenericScript(behavior, GSEG_D02DP, character, posture, SCRIPT_ENTRY_PLAIN);
+            scripts.Add(pub::SinglePlayer() ? GSEG_D01FG : GSEG_D01FGM);
+            scripts.Add(GSEG_D02DP);
             return;
         }
         if (!pub::SinglePlayer())
         {
-            AppendGenericScript(behavior, GSEG_D01KGM, character, posture, SCRIPT_ENTRY_PLAIN);
-            AppendGenericScript(behavior, GSEG_D05BP, character, posture, SCRIPT_ENTRY_PLAIN);
+            scripts.Add(GSEG_D01KGM);
+            scripts.Add(GSEG_D05BP);
             return;
         }
         if (vnpcTalkCount > 1)
         {
-            AppendGenericScript(behavior, GSEG_D01KG, character, posture, SCRIPT_ENTRY_PLAIN);
+            scripts.Add(GSEG_D01KG);
         }
         else
         {
-            AppendGenericScript(behavior, GSEG_D01HG, character, posture, SCRIPT_ENTRY_PLAIN);
-            AppendGenericScript(behavior, GSEG_D02EP, character, posture, SCRIPT_ENTRY_PLAIN);
-            AppendGenericScript(behavior, GSEG_D03AN, character, posture, SCRIPT_ENTRY_PLAIN);
+            scripts.Add(GSEG_D01HG);
+            scripts.Add(GSEG_D02EP);
+            scripts.Add(GSEG_D03AN);
         }
-        AppendGenericScript(behavior, GSEG_D05BP, character, posture, SCRIPT_ENTRY_PLAIN);
+        scripts.Add(GSEG_D05BP);
     }
 
     // False while the character's own mission is active; it then gets no offer scripts.
     // Retail: 0x06f011f0
-    bool BuildVnpcScripts(CharacterBehaviorDescription* behavior, BarCharacter const* character,
-                          SetpointPosture posture, unsigned int vnpcTalkCount)
+    bool BuildVnpcScripts(CBarScripts& scripts, unsigned int vnpcTalkCount)
     {
-        bool const result = true;
+        BarCharacter const* character = scripts.Character;
         if (IsShopRole(character))
-            return result;
+            return true;
         if (IsBartenderRole(character))
         {
-            BuildBartenderScripts(behavior, character, posture, vnpcTalkCount);
-            return result;
+            BuildBartenderScripts(scripts, vnpcTalkCount);
+            return true;
         }
 
         CContentPlayerState* state = FindContentPlayerState(character->PlayerID);
@@ -415,53 +422,51 @@ namespace
             missionState = VNPC_MISSION_NONE;
         if (missionState == VNPC_MISSION_NONE)
         {
-            BuildBartenderScripts(behavior, character, posture, vnpcTalkCount);
-            return result;
+            BuildBartenderScripts(scripts, vnpcTalkCount);
+            return true;
         }
         if (missionState == VNPC_MISSION_ACTIVE)
         {
-            AppendGenericScript(behavior, GSEG_D01DG, character, posture, SCRIPT_ENTRY_PLAIN);
+            scripts.Add(GSEG_D01DG);
             return false;
         }
         if (!pub::SinglePlayer())
-            return result;
+            return true;
         if (missionState == VNPC_MISSION_SUCCEEDED)
         {
-            AppendGenericScript(behavior, GSEG_D01CG, character, posture, SCRIPT_ENTRY_PLAIN);
-            AppendGenericScript(behavior, GSEG_D05BP, character, posture, SCRIPT_ENTRY_PLAIN);
+            scripts.Add(GSEG_D01CG);
+            scripts.Add(GSEG_D05BP);
         }
         else
         {
-            AppendGenericScript(behavior, GSEG_D01BG, character, posture, SCRIPT_ENTRY_PLAIN);
-            AppendGenericScript(behavior, GSEG_D02BP, character, posture, SCRIPT_ENTRY_PLAIN);
+            scripts.Add(GSEG_D01BG);
+            scripts.Add(GSEG_D02BP);
         }
-        return result;
+        return true;
     }
 
     // Retail: 0x06f01600
-    void BuildOfferScripts(BarCharacter const* character, CharacterBehaviorDescription* behavior,
-                           SetpointPosture posture, CContentPlayerState* state, bool vnpc, BarOfferKind offerKind)
+    void BuildOfferScripts(CBarScripts& scripts, CContentPlayerState const* state, bool vnpc)
     {
-        switch (offerKind)
+        BarCharacter const* character = scripts.Character;
+        CharacterBehaviorDescription* behavior = scripts.Behavior;
+        switch (character->Offer.Kind)
         {
         case BAR_OFFER_MISSION:
-            BuildMissionOfferScripts(character, behavior, posture, state);
+            BuildMissionOfferScripts(scripts, state);
             return;
 
         case BAR_OFFER_BRIBE:
         {
-            AppendGenericScript(behavior, GSEG_F01FG, character, posture, SCRIPT_ENTRY_PLAIN);
-            AppendGenericScript(behavior, GSEG_F02AP, character, posture, SCRIPT_ENTRY_PLAIN);
-            AppendGenericScript(behavior, GSEG_C01AR, character, posture, SCRIPT_ENTRY_OFFER);
-            AppendGenericScript(behavior, GSEG_F07AP, character, posture, SCRIPT_ENTRY_ACCEPT);
-            AppendGenericScript(behavior, GSEG_F07CP, character, posture, SCRIPT_ENTRY_DECLINE);
+            scripts.Add(GSEG_F01FG);
+            scripts.Add(GSEG_F02AP);
+            scripts.Add(GSEG_C01AR, SCRIPT_ENTRY_OFFER);
+            scripts.Add(GSEG_F07AP, SCRIPT_ENTRY_ACCEPT);
+            scripts.Add(GSEG_F07CP, SCRIPT_ENTRY_DECLINE);
             CBarBribeOffer const* bribe = static_cast<CBarBribeOffer const*>(character->Offer.Object);
-            int cash = posture;
-            pub::Player::InspectCash(character->PlayerID, cash);
-            AppendGenericScript(behavior,
-                                ((unsigned int)cash < (unsigned int)bribe->Price) ? GSEG_F08DR : GSEG_F10AR,
-                                character, posture, SCRIPT_ENTRY_ACCEPT);
-            AppendGenericScript(behavior, pub::SinglePlayer() ? GSEG_F10BR : GSEG_F10BRM, character, posture, SCRIPT_ENTRY_DECLINE);
+            scripts.Add(CanAfford(character->PlayerID, bribe->Price) ? GSEG_F10AR : GSEG_F08DR,
+                        SCRIPT_ENTRY_ACCEPT);
+            scripts.Add(pub::SinglePlayer() ? GSEG_F10BR : GSEG_F10BRM, SCRIPT_ENTRY_DECLINE);
             FormatBribeOfferText(&behavior->NameFmtStr, bribe);
             behavior->DialogType = DIALOG_BRIBE;
             return;
@@ -469,40 +474,37 @@ namespace
 
         case BAR_OFFER_KNOW:
         {
-            AppendGenericScript(behavior, IsBartenderRole(character) ? GSEG_F01BB : GSEG_F01EG, character,
-                                posture, SCRIPT_ENTRY_PLAIN);
-            AppendGenericScript(behavior, GSEG_F02AP, character, posture, SCRIPT_ENTRY_PLAIN);
+            scripts.Add(IsBartenderRole(character) ? GSEG_F01BB : GSEG_F01EG);
+            scripts.Add(GSEG_F02AP);
             BaseNpcKnow const* know = character->Offer.Know;
             switch (know->RepLevel)
             {
             case 0:
             case 1:
-                AppendGenericScript(behavior, GSEG_F03AR, character, posture, SCRIPT_ENTRY_PLAIN);
+                scripts.Add(GSEG_F03AR);
                 break;
             case 2:
-                AppendGenericScript(behavior, GSEG_F03BR, character, posture, SCRIPT_ENTRY_PLAIN);
+                scripts.Add(GSEG_F03BR);
                 break;
             case 3:
-                AppendGenericScript(behavior, GSEG_F03CR, character, posture, SCRIPT_ENTRY_PLAIN);
+                scripts.Add(GSEG_F03CR);
                 break;
             default:
                 break;
             }
-            AppendGenericScript(behavior, GSEG_C01AR, character, posture, SCRIPT_ENTRY_OFFER);
-            int cash = (int)reinterpret_cast<intptr_t>(character);
-            pub::Player::InspectCash(character->PlayerID, cash);
-            if ((unsigned int)cash < (unsigned int)know->Price)
+            scripts.Add(GSEG_C01AR, SCRIPT_ENTRY_OFFER);
+            if (CanAfford(character->PlayerID, know->Price))
             {
-                AppendGenericScript(behavior, GSEG_F08DR, character, posture, SCRIPT_ENTRY_ACCEPT);
+                scripts.Add(GSEG_C01AR, SCRIPT_ENTRY_INFO);
+                scripts.Add(GSEG_F09BP, SCRIPT_ENTRY_ACCEPT);
+                scripts.Add(GSEG_F10AR, SCRIPT_ENTRY_ACCEPT);
             }
             else
             {
-                AppendGenericScript(behavior, GSEG_C01AR, character, posture, SCRIPT_ENTRY_INFO);
-                AppendGenericScript(behavior, GSEG_F09BP, character, posture, SCRIPT_ENTRY_ACCEPT);
-                AppendGenericScript(behavior, GSEG_F10AR, character, posture, SCRIPT_ENTRY_ACCEPT);
+                scripts.Add(GSEG_F08DR, SCRIPT_ENTRY_ACCEPT);
             }
-            AppendGenericScript(behavior, GSEG_F07BP, character, posture, SCRIPT_ENTRY_DECLINE);
-            AppendGenericScript(behavior, pub::SinglePlayer() ? GSEG_F10BR : GSEG_F10BRM, character, posture, SCRIPT_ENTRY_DECLINE);
+            scripts.Add(GSEG_F07BP, SCRIPT_ENTRY_DECLINE);
+            scripts.Add(pub::SinglePlayer() ? GSEG_F10BR : GSEG_F10BRM, SCRIPT_ENTRY_DECLINE);
             FormatKnowOfferText(behavior, know);
             behavior->DialogType = DIALOG_INFO;
             return;
@@ -510,13 +512,12 @@ namespace
 
         case BAR_OFFER_RUMOR:
         {
-            AppendGenericScript(behavior, IsBartenderRole(character) ? GSEG_F01AB : GSEG_F01DG, character,
-                                posture, SCRIPT_ENTRY_PLAIN);
-            AppendGenericScript(behavior, GSEG_F02AP, character, posture, SCRIPT_ENTRY_PLAIN);
-            AppendGenericScript(behavior, GSEG_F08BR, character, posture, SCRIPT_ENTRY_PLAIN);
-            AppendGenericScript(behavior, GSEG_C01AR, character, posture, SCRIPT_ENTRY_OFFER);
-            AppendGenericScript(behavior, GSEG_F09BP, character, posture, SCRIPT_ENTRY_PLAIN);
-            AppendGenericScript(behavior, GSEG_F10AR, character, posture, SCRIPT_ENTRY_PLAIN);
+            scripts.Add(IsBartenderRole(character) ? GSEG_F01AB : GSEG_F01DG);
+            scripts.Add(GSEG_F02AP);
+            scripts.Add(GSEG_F08BR);
+            scripts.Add(GSEG_C01AR, SCRIPT_ENTRY_OFFER);
+            scripts.Add(GSEG_F09BP);
+            scripts.Add(GSEG_F10AR);
             // Up to eight ids, ended by a 0.
             BaseNpcRumor const* rumor = character->Offer.Rumor;
             behavior->DescFmtStr.BeginMadLib((unsigned int)rumor->IDs[0]);
@@ -529,14 +530,14 @@ namespace
         default:
             if (IsBartenderRole(character))
             {
-                AppendGenericScript(behavior, GSEG_A02EB, character, posture, SCRIPT_ENTRY_PLAIN);
+                scripts.Add(GSEG_A02EB);
                 return;
             }
             if (IsShopRole(character))
                 return;
             if (!vnpc)
-                AppendGenericScript(behavior, GSEG_A01AG, character, posture, SCRIPT_ENTRY_PLAIN);
-            AppendGenericScript(behavior, GSEG_A02AG, character, posture, SCRIPT_ENTRY_PLAIN);
+                scripts.Add(GSEG_A01AG);
+            scripts.Add(GSEG_A02AG);
             return;
         }
     }
@@ -561,10 +562,66 @@ namespace
         return RandomIndex(101);
     }
 
+    // reaction is the third script of the long form.
+    void AddGreetingTalk(CBarScripts& scripts, GenericScriptSegmentType reaction)
+    {
+        bool const longForm = (unsigned int)RollPercent() < LONG_GREETING_CHANCE_PERCENT;
+        scripts.Add(GSEG_D01AN);
+        if (pub::SinglePlayer() && longForm)
+        {
+            scripts.Add(GSEG_D02AP);
+            scripts.Add(reaction);
+            scripts.Add(GSEG_D05AP);
+        }
+        else
+        {
+            scripts.Add(GSEG_D02APM);
+        }
+    }
+
+    // For the first talk with the player.
+    void AddGreeting(CBarScripts& scripts, CContentPlayerState const* state)
+    {
+        if (IsBartenderRole(scripts.Character))
+        {
+            scripts.Add(GSEG_W01BB);
+            scripts.Add(GSEG_W03BB);
+            scripts.Add(GSEG_W04BP);
+            AddGreetingTalk(scripts, GSEG_D04BB);
+            if ((unsigned int)RollPercent() < W02AF_CHANCE_PERCENT)
+                scripts.Add(GSEG_W02AF);
+            return;
+        }
+        if (IsShopRole(scripts.Character))
+            return;
+
+        scripts.Add(GSEG_W01CG);
+        scripts.Add(GSEG_W04CP);
+        AddGreetingTalk(scripts, GSEG_D04AG);
+        scripts.Add(GSEG_D06AG);
+        bool const local = state->GetBaseRecord()->LocalFaction == scripts.Character->Affiliation;
+        scripts.Add(local ? GSEG_D07AG : GSEG_D07BG);
+    }
+
+    // The character does not like the player and offers nothing.
+    void AddRefusal(CBarScripts& scripts, bool firstTalk)
+    {
+        if (firstTalk)
+        {
+            scripts.Add(GSEG_A01AG);
+            scripts.Add(GSEG_A02CG);
+            return;
+        }
+        scripts.Add(GSEG_A02CG);
+        scripts.Add(GSEG_A03AG);
+        scripts.Add(GSEG_A04AG);
+    }
+
     // Creates the behavior of a bar character. -1 when no script fits.
     // Retail: 0x06f00b90
     unsigned long BuildBarBehavior(BarCharacter const* character)
     {
+        bool const shop = IsShopRole(character);
         CharacterBehaviorDescription behavior;
         behavior.LocationID = (int)character->RoomID;
         behavior.Autoplay = 0;
@@ -574,106 +631,44 @@ namespace
         behavior.IDArrayCount = 0;
         behavior.RelocateLocationID = 0;
         behavior.StartRoomLocationID = 0;
-        bool const shop = IsShopRole(character);
         behavior.OfferKind = pub::Controller::MISSION_OFFER_BAR_CHARACTER;
         behavior.DialogType = shop ? DIALOG_RUMOR : DIALOG_BLOWOFF;
         behavior.OfferID = character->CharacterID;
         behavior.Filter = character->PlayerID;
 
-        CContentPlayerState* state = FindContentPlayerState(character->PlayerID);
         SetpointPosture posture = SETPOINT_POSTURE_STAND;
         pub::GF::GetCharacterPlacementPosture(character->RoomID, character->Placement, posture);
+        CBarScripts scripts = {&behavior, character, posture};
+
+        CContentPlayerState* state = FindContentPlayerState(character->PlayerID);
         unsigned int const vnpcTalkCount =
             state->GetVnpcTalkCount(state->GetBaseRecord()->BaseID, character->Nickname.ID);
-        int const reputation = state->GetReputation();
-        unsigned int const affiliation = character->Affiliation;
+        bool const firstTalk = vnpcTalkCount == 0;
+        if (firstTalk)
+            AddGreeting(scripts, state);
+
         float attitude = 0.0f;
-        pub::Reputation::GetReputation(reputation, affiliation, attitude);
+        pub::Reputation::GetReputation(state->GetReputation(), character->Affiliation, attitude);
         bool const friendly = attitude >= s_BarOfferMinReputation;
-        BarOfferKind const offerKind = character->Offer.Kind;
-
-        if (vnpcTalkCount == 0)
+        bool const servesEveryone = shop || IsBartenderRole(character);
+        if (!friendly && !servesEveryone)
         {
-            if (IsBartenderRole(character))
-            {
-                AppendGenericScript(&behavior, GSEG_W01BB, character, posture, SCRIPT_ENTRY_PLAIN);
-                AppendGenericScript(&behavior, GSEG_W03BB, character, posture, SCRIPT_ENTRY_PLAIN);
-                AppendGenericScript(&behavior, GSEG_W04BP, character, posture, SCRIPT_ENTRY_PLAIN);
-                bool const chance = (unsigned int)RollPercent() < LONG_GREETING_CHANCE_PERCENT;
-                if (pub::SinglePlayer() && chance)
-                {
-                    AppendGenericScript(&behavior, GSEG_D01AN, character, posture, SCRIPT_ENTRY_PLAIN);
-                    AppendGenericScript(&behavior, GSEG_D02AP, character, posture, SCRIPT_ENTRY_PLAIN);
-                    AppendGenericScript(&behavior, GSEG_D04BB, character, posture, SCRIPT_ENTRY_PLAIN);
-                    AppendGenericScript(&behavior, GSEG_D05AP, character, posture, SCRIPT_ENTRY_PLAIN);
-                }
-                else
-                {
-                    AppendGenericScript(&behavior, GSEG_D01AN, character, posture, SCRIPT_ENTRY_PLAIN);
-                    AppendGenericScript(&behavior, GSEG_D02APM, character, posture, SCRIPT_ENTRY_PLAIN);
-                }
-                if ((unsigned int)RollPercent() < W02AF_CHANCE_PERCENT)
-                    AppendGenericScript(&behavior, GSEG_W02AF, character, posture, SCRIPT_ENTRY_PLAIN);
-            }
-            else if (!IsShopRole(character))
-            {
-                AppendGenericScript(&behavior, GSEG_W01CG, character, posture, SCRIPT_ENTRY_PLAIN);
-                AppendGenericScript(&behavior, GSEG_W04CP, character, posture, SCRIPT_ENTRY_PLAIN);
-                bool const chance = (unsigned int)RollPercent() < LONG_GREETING_CHANCE_PERCENT;
-                if (pub::SinglePlayer() && chance)
-                {
-                    AppendGenericScript(&behavior, GSEG_D01AN, character, posture, SCRIPT_ENTRY_PLAIN);
-                    AppendGenericScript(&behavior, GSEG_D02AP, character, posture, SCRIPT_ENTRY_PLAIN);
-                    AppendGenericScript(&behavior, GSEG_D04AG, character, posture, SCRIPT_ENTRY_PLAIN);
-                    AppendGenericScript(&behavior, GSEG_D05AP, character, posture, SCRIPT_ENTRY_PLAIN);
-                }
-                else
-                {
-                    AppendGenericScript(&behavior, GSEG_D01AN, character, posture, SCRIPT_ENTRY_PLAIN);
-                    AppendGenericScript(&behavior, GSEG_D02APM, character, posture, SCRIPT_ENTRY_PLAIN);
-                }
-                AppendGenericScript(&behavior, GSEG_D06AG, character, posture, SCRIPT_ENTRY_PLAIN);
-                CContentBase const* base =
-                    FindContentPlayerState(character->PlayerID)->GetBaseRecord();
-                AppendGenericScript(&behavior,
-                                    (base->LocalFaction == character->Affiliation) ? GSEG_D07AG : GSEG_D07BG,
-                                    character, posture, SCRIPT_ENTRY_PLAIN);
-            }
+            AddRefusal(scripts, firstTalk);
+            return CreateBarBehavior(&behavior);
         }
 
-        if (friendly)
+        if (!firstTalk)
         {
-            if (vnpcTalkCount != 0)
-            {
-                if (!BuildVnpcScripts(&behavior, character, posture, vnpcTalkCount))
-                    return CreateBarBehavior(&behavior);
-            }
-            else if (offerKind != BAR_OFFER_NONE &&
-                     (unsigned int)RollPercent() < OFFER_INTRO_CHANCE_PERCENT &&
-                     !IsShopRole(character) && !IsBartenderRole(character))
-            {
-                AppendGenericScript(&behavior, GSEG_A01AG, character, posture, SCRIPT_ENTRY_PLAIN);
-                AppendGenericScript(&behavior, GSEG_A02DG, character, posture, SCRIPT_ENTRY_PLAIN);
-            }
-            BuildOfferScripts(character, &behavior, posture, state, vnpcTalkCount != 0, offerKind);
-        }
-        else if (IsShopRole(character) || IsBartenderRole(character))
-        {
-            if (vnpcTalkCount != 0 && !BuildVnpcScripts(&behavior, character, posture, vnpcTalkCount))
+            if (!BuildVnpcScripts(scripts, vnpcTalkCount))
                 return CreateBarBehavior(&behavior);
-            BuildOfferScripts(character, &behavior, posture, state, vnpcTalkCount != 0, offerKind);
         }
-        else
+        else if (friendly && character->Offer.Kind != BAR_OFFER_NONE &&
+                 (unsigned int)RollPercent() < OFFER_INTRO_CHANCE_PERCENT && !servesEveryone)
         {
-            if (vnpcTalkCount == 0)
-                AppendGenericScript(&behavior, GSEG_A01AG, character, posture, SCRIPT_ENTRY_PLAIN);
-            AppendGenericScript(&behavior, GSEG_A02CG, character, posture, SCRIPT_ENTRY_PLAIN);
-            if (vnpcTalkCount != 0)
-            {
-                AppendGenericScript(&behavior, GSEG_A03AG, character, posture, SCRIPT_ENTRY_PLAIN);
-                AppendGenericScript(&behavior, GSEG_A04AG, character, posture, SCRIPT_ENTRY_PLAIN);
-            }
+            scripts.Add(GSEG_A01AG);
+            scripts.Add(GSEG_A02DG);
         }
+        BuildOfferScripts(scripts, state, !firstTalk);
         return CreateBarBehavior(&behavior);
     }
 } // namespace
