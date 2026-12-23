@@ -857,13 +857,7 @@ void RoomData::ReadCharacterPlacementBlock(INIReader* reader)
         return;
     }
 
-    CharPlaceInfo* found = nullptr;
-    for (CharPlaceInfo* placement : CharacterPlacements)
-    {
-        if (CallDacomStricmp(name, placement->Name) == 0)
-            found = placement;
-    }
-
+    CharPlaceInfo* const found = FindCharacterPlacement(name);
     if (found != nullptr)
         MallocStrcpy(const_cast<char**>(&found->StartScript), startScript);
     else

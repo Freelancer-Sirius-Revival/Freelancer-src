@@ -303,12 +303,7 @@ RoomData* BaseDataList::GetRoomData(unsigned roomID) const
 // Retail: 0x06266000
 RoomData* BaseDataList::GetUnloadedRoomData(unsigned roomID) const
 {
-    std::map<unsigned, RoomData*>::const_iterator found = m_RoomByID.find(roomID);
-    if (found != m_RoomByID.end())
-        return found->second;
-    g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Could not find room %s\n", __FILE__, __LINE__,
-          FormatLogID(roomID));
-    return nullptr;
+    return GetRoomData(roomID);
 }
 
 // A base without an INI file keeps BaseID 0. The first of two equal ids wins.
@@ -380,27 +375,9 @@ namespace
         if (goodID == 0 || base == nullptr)
             return;
 
-        bool const changesDefault =
-            valueMinInventory != 0 || valueMaxInventory != 0 ||
-            valueType != TRANSACTION_BUY_AND_SELL || valuePriceMult != DEFAULT_PRICE_MULT ||
-            valueLevel != 0.0f || valueRep != NO_MIN_REP;
-        if (!changesDefault)
-            return;
-
-        MarketGoodInfo market;
-        market.GoodID = goodID;
-        // As in BaseData::SetMarketGood.
-        double const product =
-            (double)GoodList::FindByID(goodID)->Price * valuePriceMult;
-        market.Price = (float)(int)product;
-        market.MinInventory = valueMinInventory;
-        market.MaxInventory = valueMaxInventory;
-        market.Type = (TransactionType)valueType;
-        market.MinLevel = valueLevel;
-        market.MinRep = valueRep;
-
         // A later line replaces an earlier one.
-        base->Market[goodID] = market;
+        base->SetMarketGood(goodID, valueMinInventory, valueMaxInventory, (TransactionType)valueType,
+                            valuePriceMult, valueLevel, valueRep);
     }
 } // namespace
 
