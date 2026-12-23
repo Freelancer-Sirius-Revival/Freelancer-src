@@ -285,18 +285,19 @@ public:
 // The fields are those of ServerLootDesc (CreateInfo.h).
 struct RPCServerLootRecord
 {
-    unsigned int LootID;
-    unsigned int ContentsNickname;  // sent as a small id (u16)
-    float ContentsHitPts;
-    unsigned short Units;           // low word of ServerLootDesc::Units
-    unsigned int ContainerNickname; // sent as a small id (u16)
-    float HitPts;
-    unsigned int NameOverride;
-    Vector Position;
-    Vector Velocity;
-    Quaternion Orientation;         // the sender swaps x and y
-    unsigned char MarkedBy;
-    unsigned char Temporary;
+    unsigned int LootID = 0;
+    unsigned int ContentsNickname = 0;  // sent as a small id (u16)
+    float ContentsHitPts = 0.0f;
+    unsigned short Units = 0;           // low word of ServerLootDesc::Units
+    unsigned int ContainerNickname = 0; // sent as a small id (u16)
+    float HitPts = 0.0f;
+    unsigned int NameOverride = 0;
+    // Velocity and Orientation keep these values in multiplayer.
+    Vector Position = {0.0f, 0.0f, 0.0f};
+    Vector Velocity = {0.0f, 0.0f, 0.0f};
+    Quaternion Orientation = {1.0f, 0.0f, 0.0f, 0.0f}; // w first; the sender swaps x and y
+    unsigned char MarkedBy = 0;
+    unsigned char Temporary = 0;
 };
 
 // 0x28. Wire: OwnerID, byte Kind, byte count, then per record LootID, u16 small id of
@@ -335,11 +336,6 @@ public:
     RPCServerFlatTextBlock NameA;
     RPCServerFlatTextBlock NameB;
     float Attitude;
-    unsigned int MaskAffiliation;
-    unsigned int MaskNames;
-    unsigned int MaskDisplayName;
-    unsigned int MaskRelationsByte;
-    unsigned int MaskRelationsWord;
     std::list< ::Reputation::Relation> Relations;
     unsigned char Flags;
     unsigned int Target;            // ServerSetReputationInfo::VibeHandle

@@ -26,13 +26,13 @@ unsigned int CDAPacket::Encode(unsigned char** bufferHolder, unsigned int capaci
 {
     RPCWireStream stream(*this, bufferHolder, capacity);
     stream.PutHeader();
-    return stream.FinishEncodeSuccess(outLength);
+    return stream.FinishEncode(outLength);
 }
 
 unsigned int CDAPacket::Decode(const unsigned char* buffer, unsigned int size, unsigned int* outLength)
 {
-    RPCWireStream stream(*this, const_cast<unsigned char*>(buffer), size);
-    return stream.Finish(outLength, false);
+    RPCWireStream stream(*this, buffer, size);
+    return stream.FinishDecode(outLength);
 }
 
 // The first call creates the factory, without packet types. No reference is added for the caller.

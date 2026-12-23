@@ -22,6 +22,6 @@ public:
         unsigned int* outLength) override;
     std::list<RPCEquipWireRecord> Equipment;
 protected:
-    unsigned int EncodeEquipment(RPCWireStream& stream);
-    unsigned int DecodeEquipment(RPCWireStream& stream);
+    void EncodeEquipment(RPCWireStream& stream);
+    void DecodeEquipment(RPCWireStream& stream);
 };

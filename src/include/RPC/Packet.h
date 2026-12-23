@@ -319,11 +319,10 @@ public:
     void SetMarshalBuffer(unsigned char* buffer) { MarshalPtr = buffer; }
 
 protected:
-    // The block of CREATESHIP and CREATESOLAR after the header (ServerChannelCodecs.cpp). Both
-    // return 0 or an error (PACKET_*).
-    unsigned int EncodeCreateObject(RPCWireStream& stream,
-                                    const RPCServerCreateObjectFields& fields);
-    unsigned int DecodeCreateObject(RPCWireStream& stream, RPCServerCreateObjectFields& fields);
+    // The block of CREATESHIP and CREATESOLAR after the header (ServerChannelCodecs.cpp). A
+    // failure stays in the stream.
+    void EncodeCreateObject(RPCWireStream& stream, const RPCServerCreateObjectFields& fields);
+    void DecodeCreateObject(RPCWireStream& stream, RPCServerCreateObjectFields& fields);
 
 public:
     unsigned int PacketID;

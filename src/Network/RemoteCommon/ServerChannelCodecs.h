@@ -24,10 +24,6 @@
 
 struct FmtStr;
 
-// A component from -1 to 1 as a signed byte: times 127, truncated.
-unsigned char RPCServerQuantize127(const float* value);
-void RPCServerExpand127(unsigned char encoded, float* value);
-
 struct CEqObjCreateInfo;
 
 // The costume in the create-object block and in the character record of CHARACTERINFO.
@@ -99,18 +95,17 @@ public:
     {
         RPCWireStream stream(*this, bufferHolder, capacity);
         stream.PutHeader();
-        if (!stream.Put(&Size, sizeof(Size))) return PACKET_ENCODE_OVERFLOW;
-        if (!stream.Put(Data.get(), Size)) return PACKET_ENCODE_OVERFLOW;
-        return stream.FinishEncodeSuccess(outLength);
+        stream.Put(Size);
+        stream.PutBytes(Data.get(), Size);
+        return stream.FinishEncode(outLength);
     }
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override
     {
-        RPCWireStream stream(*this, const_cast<unsigned char*>(buffer), size);
-        if (!stream.Get(&Size, sizeof(Size))) return MarshalError;
-        const unsigned int result = RPCWireDecodeBlock(*this, stream, Size, Data);
-        if (result != 0) return result;
-        return stream.Finish(outLength, false);
+        RPCWireStream stream(*this, buffer, size);
+        stream.Get(Size);
+        RPCWireDecodeBlock(stream, Size, Data);
+        return stream.FinishDecode(outLength);
     }
     unsigned int Size = 0;
     std::unique_ptr<unsigned char[]> Data;
