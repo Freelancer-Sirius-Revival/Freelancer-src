@@ -89,8 +89,18 @@ private:
     // One button step.
     void StepTowardMax();
     void StepTowardMin();
-    // Releases the mouse and clears held, the flag of the pressed part.
-    void ReleasePart(bool& held);
+    // The part that the player holds with the mouse button. HELD_BACK pages towards the mouse.
+    enum HeldPart
+    {
+        HELD_NONE,
+        HELD_THUMB,
+        HELD_BACK,
+        HELD_NEXT,
+        HELD_PREV
+    };
+
+    // Releases the mouse.
+    void ReleasePart();
 
     ScrollControlPart m_Back;
     ScrollControlPart m_Next;         // "nextb_*"
@@ -115,10 +125,7 @@ private:
     bool m_SliderBehavior;   // "slider_behavior": a click on the back plate drags the thumb
     bool m_ThumbValid;
     float m_RepeatTime;                // time of the last step of a held part
-    bool m_Dragging;
-    bool m_Paging;           // the back plate is held
-    bool m_NextPressed;      // the button is held
-    bool m_PrevPressed;
+    HeldPart m_Held;
     bool m_ThumbHover;
     bool m_NextHover;
     bool m_PrevHover;

@@ -187,10 +187,7 @@ CScrollControl::CScrollControl()
     m_SliderBehavior = false;
     m_NoZEnable = false;
     m_ThumbValid = false;
-    m_Dragging = false;
-    m_Paging = false;
-    m_NextPressed = false;
-    m_PrevPressed = false;
+    m_Held = HELD_NONE;
     m_ThumbHover = false;
     m_NextHover = false;
     m_PrevHover = false;
@@ -204,10 +201,8 @@ CScrollControl::~CScrollControl()
     m_Next.Holder.ReleaseWithAnim();
     m_ThumbHolder.ReleaseWithAnim();
 
-    if (m_Dragging || m_Paging || m_NextPressed || m_PrevPressed)
-    {
+    if (m_Held != HELD_NONE)
         CWin3D::RemoveCapture(this);
-    }
 }
 
 // Retail: 0x00580290
@@ -322,10 +317,10 @@ void CScrollControl::StepTowardMin()
     NotifyValue();
 }
 
-void CScrollControl::ReleasePart(bool& held)
+void CScrollControl::ReleasePart()
 {
     CWin3D::RemoveCapture(this);
-    held = false;
+    m_Held = HELD_NONE;
 }
 
 bool CScrollControl::ScrollByWheel(int lines)
@@ -625,44 +620,26 @@ void CScrollControl::Update()
     if (!m_ThumbValid)
     {
         CWin3D::RemoveCapture(this);
-        m_Dragging = false;
-        m_Paging = false;
-        m_NextPressed = false;
-        m_PrevPressed = false;
+        m_Held = HELD_NONE;
         return;
     }
 
-    if (m_Dragging)
+    if (m_Held == HELD_NONE)
+        return;
+    if (m_Held == HELD_THUMB)
     {
         DragThumb((unsigned)CursorPixelX(), (unsigned)CursorPixelY());
         return;
     }
 
-    if (m_Paging)
-    {
-        if (GetClientElapsedTime() - m_RepeatTime > SCROLL_REPEAT_SECONDS)
-        {
-            PageStep();
-            m_RepeatTime = (float)GetClientElapsedTime();
-        }
-        return;
-    }
-
-    if (m_NextPressed)
-    {
-        if (GetClientElapsedTime() - m_RepeatTime <= SCROLL_REPEAT_SECONDS)
-            return;
-        StepTowardMax();
-        m_RepeatTime = (float)GetClientElapsedTime();
-        return;
-    }
-
-    if (!m_PrevPressed)
-        return;
-
     if (GetClientElapsedTime() - m_RepeatTime <= SCROLL_REPEAT_SECONDS)
         return;
-    StepTowardMin();
+    if (m_Held == HELD_BACK)
+        PageStep();
+    else if (m_Held == HELD_NEXT)
+        StepTowardMax();
+    else
+        StepTowardMin();
     m_RepeatTime = (float)GetClientElapsedTime();
 }
 
@@ -692,7 +669,7 @@ void CScrollControl::Draw()
 
     if (m_Next.Holder.HasInstance())
     {
-        ColorRGBA8 const& color = (m_NextPressed || m_NextHover) ? hot : idle;
+        ColorRGBA8 const& color = (m_Held == HELD_NEXT || m_NextHover) ? hot : idle;
         if (!m_Next.NoMeshRender)
             DrawPartMesh(&m_Next.Holder, color);
         Win3DDisable(WIN3D_DEPTH_TEST);
@@ -700,7 +677,7 @@ void CScrollControl::Draw()
 
     if (m_Prev.Holder.HasInstance())
     {
-        ColorRGBA8 const& color = (m_PrevPressed || m_PrevHover) ? hot : idle;
+        ColorRGBA8 const& color = (m_Held == HELD_PREV || m_PrevHover) ? hot : idle;
         if (!m_Prev.NoMeshRender)
             DrawPartMesh(&m_Prev.Holder, color);
         Win3DDisable(WIN3D_DEPTH_TEST);
@@ -710,7 +687,7 @@ void CScrollControl::Draw()
         return;
     if (!m_ThumbNoMeshRender)
         DrawPartMesh(&m_ThumbHolder, idle);
-    ColorRGBA8 const& tint = (m_Dragging || m_ThumbHover) ? hot : idle;
+    ColorRGBA8 const& tint = (m_Held == HELD_THUMB || m_ThumbHover) ? hot : idle;
     SubmitWin3DTintedEngineInstanceWrapped(camera, m_ThumbHolder.EngineInstance, true, tint, true,
                                            1.0f, 0);
     Win3DDisable(WIN3D_DEPTH_TEST);
@@ -751,30 +728,10 @@ bool CScrollControl::MouseEvent(Win3DMouseEvent const* event)
     if (!m_ThumbValid)
         return false;
 
-    bool const release =
-        event->Button == WIN3D_MOUSE_LEFT && event->Action == WIN3D_MOUSE_RELEASE;
-    if (m_Dragging)
+    if (m_Held != HELD_NONE)
     {
-        if (release)
-            ReleasePart(m_Dragging);
-        return true;
-    }
-    if (m_NextPressed)
-    {
-        if (release)
-            ReleasePart(m_NextPressed);
-        return true;
-    }
-    if (m_PrevPressed)
-    {
-        if (release)
-            ReleasePart(m_PrevPressed);
-        return true;
-    }
-    if (m_Paging)
-    {
-        if (release)
-            ReleasePart(m_Paging);
+        if (event->Button == WIN3D_MOUSE_LEFT && event->Action == WIN3D_MOUSE_RELEASE)
+            ReleasePart();
         return true;
     }
 
@@ -794,7 +751,7 @@ bool CScrollControl::MouseEvent(Win3DMouseEvent const* event)
         // Further steps follow in Update.
         CWin3D::PushCapture(this);
         StepTowardMax();
-        m_NextPressed = true;
+        m_Held = HELD_NEXT;
         m_RepeatTime = (float)GetClientElapsedTime();
         return true;
     }
@@ -802,7 +759,7 @@ bool CScrollControl::MouseEvent(Win3DMouseEvent const* event)
     {
         CWin3D::PushCapture(this);
         StepTowardMin();
-        m_PrevPressed = true;
+        m_Held = HELD_PREV;
         m_RepeatTime = (float)GetClientElapsedTime();
         return true;
     }
@@ -813,7 +770,7 @@ bool CScrollControl::MouseEvent(Win3DMouseEvent const* event)
         CWin3D::PushCapture(this);
         if (!m_SliderBehavior)
         {
-            m_Paging = true;
+            m_Held = HELD_BACK;
             m_RepeatTime = (float)GetClientElapsedTime();
             ChoosePageDirection((unsigned)CursorPixelX(),
                                 (unsigned)CursorPixelY());
@@ -825,7 +782,7 @@ bool CScrollControl::MouseEvent(Win3DMouseEvent const* event)
 
     if (startDrag)
     {
-        m_Dragging = true;
+        m_Held = HELD_THUMB;
         DragThumb((unsigned)CursorPixelX(), (unsigned)CursorPixelY());
     }
     return true;
