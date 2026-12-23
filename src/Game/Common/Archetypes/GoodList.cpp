@@ -352,6 +352,52 @@ std::list<CGoodInfo*> const* GoodInfoList::GetList() const
     return &m_Goods;
 }
 
+// Helpers local to this file.
+namespace
+{
+    // Sets Price, and the four buy and sell prices that are still 0.
+    void SetPrice(CGoodInfo& info, int price)
+    {
+        double const exact = price;
+        info.Price = (float)exact;
+        if (info.GoodBuyPrice == 0.0f)
+            info.GoodBuyPrice = (float)(LOW_PRICE_FACTOR * exact);
+        if (info.BadBuyPrice == 0.0f)
+            info.BadBuyPrice = (float)(HIGH_PRICE_FACTOR * exact);
+        if (info.GoodSellPrice == 0.0f)
+            info.GoodSellPrice = (float)(HIGH_PRICE_FACTOR * exact);
+        if (info.BadSellPrice == 0.0f)
+            info.BadSellPrice = (float)(exact * LOW_PRICE_FACTOR);
+    }
+
+    // Connects a good with its equipment. false and an error line without one.
+    bool SetEquipment(INIReader& reader, CGoodInfo& info, unsigned equipmentArch,
+                      char const* nickname, char const* equipmentName)
+    {
+        info.ArchID = equipmentArch;
+        Archetype::CEquipmentArchetype* const equip = Archetype::GetEquipment(equipmentArch);
+        if (equip != nullptr)
+        {
+            InheritFromEquipment(&info, equip);
+            return true;
+        }
+        if (equipmentArch == 0)
+        {
+            g_Fdump(FDUMP_ERROR,
+                  "%s(%d) : *** ERROR: %s: [Good] %s has no equipment line; the good is left out\n",
+                  __FILE__, __LINE__, reader.GetFileName(), nickname);
+        }
+        else
+        {
+            g_Fdump(FDUMP_ERROR,
+                  "%s(%d) : *** ERROR: %s: [Good] %s names equipment %s, which does not exist; "
+                  "the good is left out\n",
+                  __FILE__, __LINE__, reader.GetFileName(), nickname, equipmentName);
+        }
+        return false;
+    }
+} // namespace
+
 // Retail: 0x06270620
 bool GoodInfoList::ReadGoodBlock(INIReader* reader, CGoodInfo* info)
 {
@@ -418,18 +464,7 @@ bool GoodInfoList::ReadGoodBlock(INIReader* reader, CGoodInfo* info)
         }
         else if (reader->IsValue("price"))
         {
-            // Only for the prices that are still 0.
-            int const whole = reader->GetValueInt(0);
-            double const exact = whole;
-            info->Price = (float)exact;
-            if (info->GoodBuyPrice == 0.0f)
-                info->GoodBuyPrice = (float)(LOW_PRICE_FACTOR * exact);
-            if (info->BadBuyPrice == 0.0f)
-                info->BadBuyPrice = (float)(HIGH_PRICE_FACTOR * exact);
-            if (info->GoodSellPrice == 0.0f)
-                info->GoodSellPrice = (float)(HIGH_PRICE_FACTOR * exact);
-            if (info->BadSellPrice == 0.0f)
-                info->BadSellPrice = (float)(exact * LOW_PRICE_FACTOR);
+            SetPrice(*info, reader->GetValueInt(0));
         }
         else if (reader->IsValue("good_buy_price"))
         {
@@ -506,26 +541,8 @@ bool GoodInfoList::ReadGoodBlock(INIReader* reader, CGoodInfo* info)
     // A commodity or equipment good needs its equipment.
     if (info->Category == GOOD_CATEGORY_COMMODITY || info->Category == GOOD_CATEGORY_EQUIPMENT)
     {
-        info->ArchID = equipmentArch;
-        Archetype::CEquipmentArchetype* const equip = Archetype::GetEquipment(equipmentArch);
-        if (equip == nullptr)
-        {
-            if (equipmentArch == 0)
-            {
-                g_Fdump(FDUMP_ERROR,
-                      "%s(%d) : *** ERROR: %s: [Good] %s has no equipment line; the good is left out\n",
-                      __FILE__, __LINE__, reader->GetFileName(), nickname);
-            }
-            else
-            {
-                g_Fdump(FDUMP_ERROR,
-                      "%s(%d) : *** ERROR: %s: [Good] %s names equipment %s, which does not exist; "
-                      "the good is left out\n",
-                      __FILE__, __LINE__, reader->GetFileName(), nickname, equipmentName);
-            }
+        if (!SetEquipment(*reader, *info, equipmentArch, nickname, equipmentName))
             return false;
-        }
-        InheritFromEquipment(info, equip);
     }
     else
     {
