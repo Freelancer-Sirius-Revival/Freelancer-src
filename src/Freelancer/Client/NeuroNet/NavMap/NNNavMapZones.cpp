@@ -510,7 +510,6 @@ void CNNNavMap::DrawZoneShading()
                                        (unsigned)m_ShadeIndices.size());
 
     ApplyRenderStates(NAV_MAP_RS_OFF);
-    ApplyRenderStates(NAV_MAP_RS_OFF);
 }
 
 bool CNNNavMap::IsZoneShadingCurrent()

@@ -189,6 +189,19 @@ void CNNNavMap::ZoomToClick()
     PlayOrRewindUISoundSlot(UI_SOUND_HUD_ZOOM_IN);
 }
 
+void CNNNavMap::ClearItems()
+{
+    m_JumpLinks.clear();
+    for (NavMapItem* const item : m_Items)
+        delete item;
+    m_Items.clear();
+    for (int index = 0; index < WAYPOINT_SLOTS; ++index)
+    {
+        m_WaypointItems[index] = nullptr;
+        m_BestPathItems[index] = nullptr;
+    }
+}
+
 // Retail: 0x0049e1d0
 void CNNNavMap::EnterSystemView()
 {
@@ -197,39 +210,13 @@ void CNNNavMap::EnterSystemView()
     m_ViewMode = NAV_MAP_VIEW_SYSTEM;
     m_CachedBaseID = NO_CACHED_BASE;
 
-    m_JumpLinks.clear();
-
-    while (!m_Items.empty())
-    {
-        NavMapItem* const item = m_Items.front();
-        delete item;
-        m_Items.pop_front();
-    }
-
-    for (int index = 0; index < WAYPOINT_SLOTS; ++index)
-        m_WaypointItems[index] = nullptr;
-    for (int index = 0; index < WAYPOINT_SLOTS; ++index)
-        m_BestPathItems[index] = nullptr;
+    ClearItems();
 
     BuildSystemItems();
     AddPlayerMarker();
     m_UniverseButton->Show();
 
-    bool showRow = false;
-    if (m_CurrentSystem != nullptr)
-    {
-        unsigned const id = m_CurrentSystem->GetID();
-        showRow = true;
-        for (int index = 0; index < SKIPPED_SYSTEMS; ++index)
-        {
-            if (m_SkipSystemIDs[index] == id)
-            {
-                showRow = false;
-                break;
-            }
-        }
-    }
-
+    bool const showRow = m_CurrentSystem != nullptr && !IsSkippedSystem(m_CurrentSystem);
     m_LabelButton->SetVisible(showRow);
     m_PhysicalFilter->SetVisible(showRow);
     m_PoliticalFilter->SetVisible(showRow);
@@ -276,17 +263,7 @@ void CNNNavMap::EnterUniverseView()
     else if (g_NavMapFilterMode == NAV_MAP_FILTER_INFO_CARD)
         SetFilterMode(m_FilterModeBeforeInfoCard);
 
-    m_JumpLinks.clear();
-    while (!m_Items.empty())
-    {
-        NavMapItem* const item = m_Items.front();
-        delete item;
-        m_Items.pop_front();
-    }
-    for (int index = 0; index < WAYPOINT_SLOTS; ++index)
-        m_WaypointItems[index] = nullptr;
-    for (int index = 0; index < WAYPOINT_SLOTS; ++index)
-        m_BestPathItems[index] = nullptr;
+    ClearItems();
 
     BuildUniverseItems();
     AddPlayerMarker();

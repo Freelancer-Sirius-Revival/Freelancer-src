@@ -573,12 +573,7 @@ CNNNavMap::~CNNNavMap()
     for (int index = 0; index < DIGIT_MESHES; ++index)
         m_DigitMeshes[index].ReleaseWithAnim();
 
-    while (!m_Items.empty())
-    {
-        NavMapItem* const item = m_Items.front();
-        delete item;
-        m_Items.pop_front();
-    }
+    ClearItems();
 
     m_Shapes.Clear();
 

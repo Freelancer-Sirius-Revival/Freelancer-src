@@ -78,8 +78,6 @@ struct NavMapItem
     // Variant of a best-path marker that is not drawn.
     static constexpr int UNLISTED_STOP = -1;
     int Ordinal;                // the slot + 1, then the auto id of the waypoint
-    // Feature of the original that nothing uses: a text of its own for each best-path marker, which
-    // Update shows as the marker's tool tip.
     Universe::ISystem const* System; // only in the universe view
     float PulseRate;            // pulses per second
     float PulsePhase;           // 0..1
@@ -216,6 +214,8 @@ public:
     // The base of the object of the current system with this id, 0 for none.
     unsigned ObjectBaseID(unsigned objectID);
     void ShowInfoCard(int idsName, int idsInfo, unsigned char visit, unsigned baseID);
+    // False without a mission. Some missions cannot be aborted.
+    static bool CanAbortMission();
     void AskAbortMission();
     // Aborts the mission on the server and closes the map.
     void ConfirmAbortMission();
@@ -253,6 +253,8 @@ public:
     void HideObjectTools();
     void RefreshObjectives();
     void SetFilterMode(NavMapFilterMode mode);
+    // Whether the legend, the info card or the list of bases lies over the map.
+    static bool IsMapCovered();
     // Collects the zones of the best path and shows the mission filter when there are any.
     void RefreshMissionZones();
     // The pulse of the stars.
@@ -272,8 +274,9 @@ public:
     bool HasVisitedContent();
     bool IsSkippedSystem(Universe::ISystem const* system) const;
     // The place of the player on the current view and the heading in degrees. A docked player is at
-    // the object of the base.
-    void PlayerMapPosition(Vector* outPos, float* outHeading);
+    // the object of the base. systemScale is the scale of the player's system; the universe view
+    // does not use it.
+    void PlayerMapPosition(Vector* outPos, float* outHeading, float systemScale);
 
     // CButtonMover::Update has the same name, so callers name the class.
     void Update() override;
@@ -292,6 +295,7 @@ public:
     void SetMapMeshTransform(NavMapView view, float alpha);
     void PlaceGridLabels();
     void ZoomToClick();
+    void ClearItems();
     void EnterSystemView();
     void EnterUniverseView();
     // Moves the waypoint and best-path markers; true when one has moved.
@@ -462,8 +466,6 @@ private:
     static constexpr int GRID_LABELS = 8;
     CWinControl* m_GridLetters[GRID_LABELS];
     CWinControl* m_GridNumbers[GRID_LABELS];
-    // Feature of the original that nothing switches on: a flag with which DrawZoneOutlines skips
-    // zones without an object-zone or nebula property bit.
     CWinControl* m_PatrolFilter;
     CWinControl* m_MissionFilter;
     CWinControl* m_FilterTitle;

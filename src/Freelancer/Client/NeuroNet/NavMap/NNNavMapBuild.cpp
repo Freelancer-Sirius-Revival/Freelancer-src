@@ -3,6 +3,7 @@
 // Retail: freelancer.exe, Client\nn\NN_NavMap.cpp, class NeuroNetNavMap.
 
 #include "NNNavMap.h"
+#include "NNNavMapInternal.h"
 #include "Common/EqObjArchetype.h"
 #include "Core/Player.h"
 #include "Common/CliArch.h"
@@ -31,7 +32,6 @@ namespace
 
 namespace
 {
-    float const NAV_MAP_RAD_TO_DEG = 57.2957763671875f;
     float const NAV_MAP_SUN_ALPHA = 0.99f;
     // The scale of the digits on the waypoint markers.
     float const NAV_MAP_WAYPOINT_SCALE = 0.6f;
@@ -129,7 +129,7 @@ void CNNNavMap::AddPlayerMarker()
 {
     Vector pos;
     float heading;
-    PlayerMapPosition(&pos, &heading);
+    PlayerMapPosition(&pos, &heading, m_SystemScale);
     m_PlayerItem = AddItem(NAV_MAP_ITEM_PLAYER, 0, pos.x, pos.y, pos.z, m_ShipMarkerSize, "NNM_SM_INFO_POSITION",
                          IDS_NAV_MAP_PLAYER_SHIP, 0, heading, 0, 0);
     if (m_ViewMode != NAV_MAP_VIEW_UNIVERSE && m_CurrentSystem->GetID() != GetPlayerStarSystemID())

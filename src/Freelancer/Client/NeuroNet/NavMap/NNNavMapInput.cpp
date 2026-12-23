@@ -4,6 +4,7 @@
 // Retail: freelancer.exe, Client\nn\NN_NavMap.cpp, class NeuroNetNavMap.
 
 #include "NNNavMap.h"
+#include "NNNavMapInternal.h"
 #include "Resources/StringIDs.h"
 #include "NeuroNet/Chat/ChatInit.h"
 #include "NeuroNet/Missions/BestPath.h"
@@ -49,8 +50,6 @@
 
 namespace
 {
-    // The depth of the map in front of the camera, as in MapPointUnderCursor.
-    double const NAV_MAP_PLANE_DEPTH = -0.55;
     float const NAV_MAP_TOOL_SPACING = 0.038f;
     // The corner of the zone filters, just above the map.
     float const NAV_MAP_TOOLS_LEGEND_U = 0.81f;
@@ -125,8 +124,7 @@ void CNNNavMap::RefreshTeleportButton()
         show = false;
     if (IsPlayerDocked() || GetPlayerObjRW() == nullptr)
         show = false;
-    if (g_NavMapFilterMode == NAV_MAP_FILTER_LEGEND || g_NavMapFilterMode == NAV_MAP_FILTER_INFO_CARD ||
-        g_NavMapFilterMode == NAV_MAP_FILTER_BASE_LIST)
+    if (IsMapCovered())
         show = false;
 
     if (!show && m_TeleportArmed)
@@ -221,20 +219,14 @@ void CNNNavMap::RequestClickedPath()
 {
     unsigned const targetID = SnapToWaypointTarget();
 
-    // PlayerMapPosition uses m_SystemScale, so it is set to the scale of the player's system.
-    float const destinationScale = m_SystemScale;
-    m_SystemScale = 1.0f;
     Universe::ISystem const* const playerSystem =
         Universe::GetSystem(GetPlayerStarSystemID());
-    if (playerSystem != nullptr)
-        m_SystemScale = playerSystem->GetNavMapScale();
-    float const playerScale = m_SystemScale;
+    float const playerScale = playerSystem != nullptr ? playerSystem->GetNavMapScale() : 1.0f;
     Vector playerPos;
     float playerHeading = 0.0f;
-    PlayerMapPosition(&playerPos, &playerHeading);
-    m_SystemScale = destinationScale;
+    PlayerMapPosition(&playerPos, &playerHeading, playerScale);
 
-    Vector const to = MapToWorld(m_ClickMapPos, destinationScale);
+    Vector const to = MapToWorld(m_ClickMapPos, m_SystemScale);
     Vector const from = MapToWorld(playerPos, playerScale);
     RequestPlayerBestPath(from, to, targetID, m_CurrentSystem->GetID());
     PlayOrRewindUISoundSlot(UI_SOUND_HUD_WAYPOINT);
@@ -623,8 +615,7 @@ bool CNNNavMap::MouseEvent(Win3DMouseEvent const* event)
         return false;
     NNToolTipHideGlobal();
 
-    if (g_NavMapFilterMode == NAV_MAP_FILTER_LEGEND || g_NavMapFilterMode == NAV_MAP_FILTER_INFO_CARD ||
-        g_NavMapFilterMode == NAV_MAP_FILTER_BASE_LIST)
+    if (IsMapCovered())
         return true;
 
     int mouseX = 0;
@@ -973,12 +964,9 @@ void CNNNavMap::ConfirmAbortMission()
         m_ObjectiveText[row]->SetText(g_NNTextScratchB);
     m_ObjectiveScroll->Disable();
 
-    // Some missions cannot be aborted.
-    BestPath const* const first = BestPathGetFirst();
-    if (first == nullptr || first->MissionType == RM_MISSION_TYPE_SCRIPTED ||
-        first->MissionType == RM_MISSION_TYPE_UNKNOWN_8)
+    if (!CanAbortMission())
         return;
-    g_Server->AbortMission(GetPlayerConnectionID(), first->MissionType);
+    g_Server->AbortMission(GetPlayerConnectionID(), BestPathGetFirst()->MissionType);
     StoryStarReset();
     if (m_Briefing)
     {
