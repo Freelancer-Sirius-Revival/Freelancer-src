@@ -7,8 +7,7 @@
 
 struct SwappedMaterial
 {
-    SwappedMaterial();
-
+    SwappedMaterial() = default;
     ~SwappedMaterial() { Release(); }
 
     SwappedMaterial(SwappedMaterial const&) = delete;
@@ -34,9 +33,12 @@ struct SwappedMaterial
     // Logs an error when the material or its texture name is missing.
     void SetDtName(char const* textureName);
 
-    char* MaterialName;
-    char* OriginalTexture;     // name of the original texture
-    void* OriginalTexRecord;
-    void* SwapTexRecord;
-    bool Swapped;
+    char* MaterialName = nullptr;
+    char* OriginalTexture = nullptr;     // name of the original texture
+    void* OriginalTexRecord = nullptr;
+    void* SwapTexRecord = nullptr;
+    bool Swapped = false;
+
+private:
+    void UndoSwap();
 };
