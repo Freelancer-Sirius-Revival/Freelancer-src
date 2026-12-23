@@ -62,6 +62,16 @@ struct HUDStatusHPRow
 
 int const HUD_WEAPON_ROWS = 10;
 
+// A control of the small panel. It moves down to the lower border before the panel grows, and
+// back up after the panel has shrunk.
+struct PanelRowControl
+{
+    CWinControl* Control;
+    Vector Closed;
+    Vector Open;
+
+    Vector Lowered() const;
+};
 
 class CHUD_Status : public CHUDTargetBase, public CButtonScaler
 {
@@ -158,6 +168,8 @@ private:
     bool m_DockingOrTradeLaneCaption;
     HUDStatusCaption m_Caption;
     CWinControl* m_LootButton;
+    // The buttons for nanobots and batteries, and their counts.
+    std::vector<PanelRowControl> m_RowControls;
     std::vector<HUDStatusHPRow> m_HPRowCache;
 
     // Shared by all rows.
