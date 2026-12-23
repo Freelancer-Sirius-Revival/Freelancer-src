@@ -1166,10 +1166,6 @@ void CDockBehavior::UpdateApproachSpeedLimits()
     float angularCap = UNCAPPED_TURN_SPEED;
 
     FormationFollowerEnvelope envelope;
-    envelope.Speed = 0.0f;
-    envelope.Throttle = 0.0f;
-    envelope.AngularSpeed = 0.0f;
-
     if (m_SysMgr->FormationLeaders.ComputeFormationFollowerEnvelope(&envelope))
     {
         if (!(linearCap < envelope.Speed))

@@ -200,7 +200,6 @@ void FormationLeaderState::Update(float dt)
         m_BreakFormationTimer = 0.0f;
 }
 
-// Without followers the result is false, and out->AngularSpeed has no value.
 // Retail: 0x062ebf50
 bool FormationLeaderState::ComputeFormationFollowerEnvelope(FormationFollowerEnvelope* out)
 {
@@ -219,7 +218,7 @@ bool FormationLeaderState::ComputeFormationFollowerEnvelope(FormationFollowerEnv
 
     out->Speed = minFollowerSpeed;
     out->Throttle = 1.0f;
-    out->CruiseAllowed = 1;
+    out->CruiseAllowed = true;
 
     CObject const* const obj = sys->OwnerObject()->Cobject();
     CShip* const ship = ObjectCast<CShip>(const_cast<CObject*>(obj), CObject::CLASS_SHIP);

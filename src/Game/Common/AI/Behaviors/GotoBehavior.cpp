@@ -457,7 +457,7 @@ bool CGotoBehavior::ChooseCruise(AITarget* self, float clearance)
 // In a formation the followers limit the speed and the turn rate.
 void CGotoBehavior::ApplyFormationEnvelope(float& throttle, bool& cruise)
 {
-    FormationFollowerEnvelope envelope{};
+    FormationFollowerEnvelope envelope;
     if (!m_SysMgr->FormationLeaders.ComputeFormationFollowerEnvelope(&envelope))
     {
         m_Face.SetTurnThrottle(1.0f);
@@ -470,7 +470,7 @@ void CGotoBehavior::ApplyFormationEnvelope(float& throttle, bool& cruise)
     m_Move.SetThrottle(throttle);
 
     m_Face.SetThrottleScale(envelope.AngularSpeed);
-    if (envelope.CruiseAllowed == 0)
+    if (!envelope.CruiseAllowed)
         cruise = false;
 }
 

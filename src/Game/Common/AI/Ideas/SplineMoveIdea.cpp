@@ -139,9 +139,6 @@ int CSplineMoveIdea::Update(float deltaTime)
         return IDEA_RESULT_NO_TARGET;
 
     FormationFollowerEnvelope envelope;
-    envelope.Speed = 0.0f;
-    envelope.Throttle = 0.0f;
-    envelope.AngularSpeed = 0.0f;
     if (m_SysMgr->FormationLeaders.ComputeFormationFollowerEnvelope(&envelope))
         m_Move.SetThrottle(envelope.Throttle);
 

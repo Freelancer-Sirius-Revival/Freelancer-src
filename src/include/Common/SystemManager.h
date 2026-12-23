@@ -429,14 +429,13 @@ public:
 
 // What a ship knows about its formation leader.
 
-// The limits of a formation, so that all followers can keep up. Set the three floats to 0 before
-// the call.
+// The limits of a formation, so that all followers can keep up.
 struct FormationFollowerEnvelope
 {
-    float Speed;
-    float Throttle;
-    float AngularSpeed;
-    unsigned char CruiseAllowed;
+    float Speed = 0.0f;
+    float Throttle = 0.0f;
+    float AngularSpeed = 0.0f;
+    bool CruiseAllowed = false;
 };
 
 // The trade lane of the leader.
