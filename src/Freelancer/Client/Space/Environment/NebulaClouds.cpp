@@ -1,4 +1,4 @@
-// The clouds and the lightning of a nebula. The planetary ring (TexturePanels.cpp) uses the clouds
+// The clouds and the lightning of a nebula. The planetary ring (PlanetRing.cpp) uses the clouds
 // too.
 //
 // Retail: freelancer.exe, Client\Space\SpaceTerrainRenderComp.cpp.

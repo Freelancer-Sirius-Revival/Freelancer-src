@@ -23,7 +23,7 @@
 #include "Space/Cameras/SpaceCamera.h"
 #include "Space/SpaceApp.h"
 #include "StarSys.h"
-#include "TexturePanels.h"
+#include "PlanetRing.h"
 #include "Common/Graphics/ShapeDB.h"
 #include "Common/Graphics/OpenGL.h"
 
@@ -1086,7 +1086,7 @@ void NebulaApplyGlobalDetail(float detail)
     s_NebulaDetail = detail;
     for (CNebulaEffect* const nebula : StarSysNebulaList())
         nebula->Detail(detail);
-    TexturePanelsApplyDetailAll(detail);
+    PlanetRingsApplyDetailAll(detail);
 }
 
 // Turns the pictures that no longer face the camera.

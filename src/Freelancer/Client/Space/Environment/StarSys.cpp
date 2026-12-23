@@ -24,7 +24,7 @@
 #include "SolarWorld.h"
 #include "Space/Cameras/SpaceCamera.h"
 #include "StarSphere.h"
-#include "TexturePanels.h"
+#include "PlanetRing.h"
 #include "Common/Graphics/ShapeDB.h"
 #include "Space/Effects/TradeLaneRingRuntime.h"
 #include "Common/Audio/Voice.h"
@@ -941,7 +941,7 @@ void StarSysLeave(IObjRW* player)
         NebulaDestroy(nebula);
     s_Nebulae.clear();
 
-    TexturePanelsDestroyAll();
+    PlanetRingsDestroyAll();
     s_StarSysShapeDB.Clear();
     ReleaseSystemPreloads();
     RefreshLoadingProgress();
@@ -1116,7 +1116,7 @@ void StarSysUpdate(float dt)
             for (CNebulaEffect* const nebula : s_Nebulae)
                 nebula->Update(camera, dt);
         }
-        TexturePanelsUpdateAll(camera, dt);
+        PlanetRingsUpdateAll(camera, dt);
     }
 
     if ((int)CliAsteroidRegistryCount() > 0)

@@ -45,7 +45,7 @@
 #include "Common/Graphics/ScreenQuadState.h"
 #include "Space/Environment/StarSphere.h"
 #include "Space/Environment/StarSys.h"
-#include "Space/Environment/TexturePanels.h"
+#include "Space/Environment/PlanetRing.h"
 #include "Common/Graphics/OpenGL.h"
 
 #include "DALib/DALib.h"
@@ -214,14 +214,14 @@ namespace
 
     struct CFZItemPlanetRing final : CFZItem
     {
-        CFZItemPlanetRing(float distSq, CTexturePanels* panels, unsigned piece)
-            : CFZItem(distSq), Panels(panels), Piece(piece)
+        CFZItemPlanetRing(float distSq, CPlanetRing* ring, unsigned piece)
+            : CFZItem(distSq), Ring(ring), Piece(piece)
         {
         }
         void Draw(CSpaceCamera* cam) override;
         // Retail: 0x00517320
         DrawCategory GetCategory() override { return DRAW_CATEGORY_OTHER; }
-        CTexturePanels* Panels;
+        CPlanetRing* Ring;
         unsigned Piece;
     };
 
@@ -886,7 +886,7 @@ namespace
     // Retail: 0x0051c1e0
     void CFZItemPlanetRing::Draw(CSpaceCamera* cam)
     {
-        Panels->DrawPiece(cam, (int)Piece);
+        Ring->DrawPiece(cam, (int)Piece);
     }
 
     // Retail: 0x0051f810
@@ -950,7 +950,7 @@ namespace
                 cam->SetNearFar(camera->GetZNear(), s_DrawCtxZFar);
             }
             DrainBucket(cam, DRAW_BUCKET_NEAR, false);
-            TexturePanelsDrawAll(cam);
+            PlanetRingsDrawClouds(cam);
             CliAsteroidTickFields(cam);
             DrainBucket(cam, DRAW_BUCKET_NEAR + DRAW_BUCKET_NOMAD_OFFSET, false);
             return;
@@ -1059,7 +1059,7 @@ void CGameCamera::EnqueueAsteroidFarHelpers()
 // A ring in one piece is sorted by the distance of its zone, else each visible piece is sorted by
 // itself.
 // Retail: 0x0051be10
-void CGameCamera::EnqueueTexturePanelPieces()
+void CGameCamera::EnqueuePlanetRingPieces()
 {
     float const nearRange = s_SpaceDrawRange - PLANET_RING_NEAR_MARGIN;
     float const thresh = nearRange * nearRange;
@@ -1067,19 +1067,19 @@ void CGameCamera::EnqueueTexturePanelPieces()
     if (GetGameOption(GAME_OPT_EFFECTS_GROUP) == 0)
         return;
 
-    for (CTexturePanels* const panels : TexturePanelsList())
+    for (CPlanetRing* const ring : PlanetRingList())
     {
-        Universe::IZone const* const zone = panels->GetZone();
-        int const pieces = panels->GetPieceCount();
+        Universe::IZone const* const zone = ring->GetZone();
+        int const pieces = ring->GetPieceCount();
 
         if (pieces == 1)
         {
             float const score = ZoneSurfaceScore(zone, *GetPosition(), PLANET_RING_MIN_SCORE);
 
             if (score < thresh)
-                s_Buckets[DRAW_BUCKET_NEAR].push_back(new CFZItemPlanetRing(score, panels, 0));
+                s_Buckets[DRAW_BUCKET_NEAR].push_back(new CFZItemPlanetRing(score, ring, 0));
             else
-                s_Buckets[DRAW_BUCKET_DISTANT].push_back(new CFZItemPlanetRing(score, panels, 0));
+                s_Buckets[DRAW_BUCKET_DISTANT].push_back(new CFZItemPlanetRing(score, ring, 0));
             continue;
         }
 
@@ -1087,8 +1087,8 @@ void CGameCamera::EnqueueTexturePanelPieces()
         Transform const* const viewXform = GetViewTransform();
         for (int piece = 0; piece < pieces; ++piece)
         {
-            float const radius = panels->GetPieceRadius(piece);
-            Vector const* const center = panels->GetPieceCenter(piece);
+            float const radius = ring->GetPieceRadius(piece);
+            Vector const* const center = ring->GetPieceCenter(piece);
             if (center == nullptr)
             {
                 g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", __FILE__, __LINE__,
@@ -1108,14 +1108,14 @@ void CGameCamera::EnqueueTexturePanelPieces()
             if (distSq > thresh)
             {
                 s_Buckets[DRAW_BUCKET_DISTANT].push_back(
-                    new CFZItemPlanetRing(distSq, panels, (unsigned)piece));
+                    new CFZItemPlanetRing(distSq, ring, (unsigned)piece));
                 continue;
             }
 
             // Measured from the surface of the piece, 0 inside it.
             float const nearValue = std::max<float>(distSq - radius * radius, 0.0f);
             s_Buckets[DRAW_BUCKET_NEAR].push_back(
-                new CFZItemPlanetRing(nearValue, panels, (unsigned)piece));
+                new CFZItemPlanetRing(nearValue, ring, (unsigned)piece));
         }
     }
 }
@@ -1328,7 +1328,7 @@ void CGameCamera::DrawScene(unsigned layerFlags, unsigned /*unused*/)
     {
         cam->SetNearFar(camera->GetZNear(), g_DistantFarPlane);
         EnqueueAsteroidFarHelpers();
-        EnqueueTexturePanelPieces();
+        EnqueuePlanetRingPieces();
         cam->SetNearFar(camera->GetZNear(), s_SpaceDrawFar);
     }
 

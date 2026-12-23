@@ -61,7 +61,7 @@
 #include "Space/SpaceApp.h"
 #include "Space/Environment/StarSphere.h"
 #include "Space/Environment/StarSys.h"
-#include "Space/Environment/TexturePanels.h"
+#include "Space/Environment/PlanetRing.h"
 #include "Space/Effects/TradeLaneRingRuntime.h"
 #include "Common/Graphics/EffectArch.h"
 #include "Common/Graphics/VisEffectArch.h"
