@@ -828,21 +828,21 @@ void CMissionScript::LoadMission(INIReader* reader)
 }
 
 // The mission object writes its sections between the script state and the end marker.
-void CMissionScript::OnPlayerSave(pub::Controller::PlayerSaveMessage const* save)
+void CMissionScript::OnPlayerSave(pub::Controller::PlayerSaveMessage const& save)
 {
-    if (save->PlayerID != PlayerID || !pub::SinglePlayer())
+    if (save.PlayerID != PlayerID || !pub::SinglePlayer())
         return;
 
-    FILE* file = save->File;
+    FILE* file = save.File;
     fprintf(file, "\n[MissionState]\n");
     SaveMissionState(file);
-    CMissionObject::HandleMissionMessage(Message::PLAYER_SAVE, save);
+    CMissionObject::HandleMissionMessage(Message::PLAYER_SAVE, &save);
     fprintf(file, "\n[BStoryMissionDone]\n");
     TriggerSavePending = false;
 }
 
 // Restore the reader position so the base handler can consume the same save.
-void CMissionScript::OnPlayerLoad(pub::Controller::PlayerLoadMessage const* load)
+void CMissionScript::OnPlayerLoad(pub::Controller::PlayerLoadMessage const& load)
 {
     PlayerState = GetPlayerState();
     if (PlayerState == nullptr)
@@ -851,10 +851,10 @@ void CMissionScript::OnPlayerLoad(pub::Controller::PlayerLoadMessage const* load
         SetPlayer(0);
         return;
     }
-    if (load->PlayerID != PlayerID)
+    if (load.PlayerID != PlayerID)
         return;
 
-    INIReader* reader = load->Reader;
+    INIReader* reader = load.Reader;
     INIReader::State savedState;
     reader->GetState(savedState);
     reader->Reset();
@@ -863,13 +863,13 @@ void CMissionScript::OnPlayerLoad(pub::Controller::PlayerLoadMessage const* load
 }
 
 // Accepting the reputation offer changes the listed factions before triggers see the answer.
-void CMissionScript::OnPopUpDialog(pub::Controller::PopUpDialogMessage const* dialog)
+void CMissionScript::OnPopUpDialog(pub::Controller::PopUpDialogMessage const& dialog)
 {
-    if (dialog->PlayerID != PlayerID)
+    if (dialog.PlayerID != PlayerID)
         return;
     if (m_RepPopUpShown)
     {
-        if ((dialog->Buttons & POP_UP_BUTTON_YES) != 0)
+        if ((dialog.Buttons & POP_UP_BUTTON_YES) != 0)
         {
             float const ACCEPTED_REPUTATION = 0.6f;
             int playerRep = -1;
@@ -880,7 +880,7 @@ void CMissionScript::OnPopUpDialog(pub::Controller::PopUpDialogMessage const* di
         }
         m_RepPopUpShown = false;
     }
-    DispatchTriggerEvent(Message::POP_UP_DIALOG, dialog);
+    DispatchTriggerEvent(Message::POP_UP_DIALOG, &dialog);
 }
 
 // Some events need the base handler first. Afterwards update the NN path and nags unless
@@ -896,21 +896,11 @@ void CMissionScript::HandleMissionMessage(Message messageID, void const* message
     switch (messageID)
     {
     case Message::BASE_ENTER:
-    {
-        pub::Controller::BaseMessage const* const baseEnter =
-            static_cast<pub::Controller::BaseMessage const*>(messageParms);
-        if (baseEnter->PlayerID == PlayerID)
-            OnBaseEnter(baseEnter);
+        OnBaseEnter(*static_cast<pub::Controller::BaseMessage const*>(messageParms));
         break;
-    }
     case Message::BASE_EXIT:
-    {
-        pub::Controller::BaseMessage const* const baseExit =
-            static_cast<pub::Controller::BaseMessage const*>(messageParms);
-        if (baseExit->PlayerID == PlayerID)
-            OnBaseExit(baseExit);
+        OnBaseExit(*static_cast<pub::Controller::BaseMessage const*>(messageParms));
         break;
-    }
     case Message::CARGO_SCANNED:
     case Message::COMM_COMPLETE:
     case Message::OBJECT_DAMAGED:
@@ -928,11 +918,11 @@ void CMissionScript::HandleMissionMessage(Message messageID, void const* message
         DispatchTriggerEvent(messageID, messageParms);
         break;
     case Message::PLAYER_SAVE:
-        OnPlayerSave(static_cast<pub::Controller::PlayerSaveMessage const*>(messageParms));
+        OnPlayerSave(*static_cast<pub::Controller::PlayerSaveMessage const*>(messageParms));
         dispatchToBase = false;
         break;
     case Message::PLAYER_LOAD:
-        OnPlayerLoad(static_cast<pub::Controller::PlayerLoadMessage const*>(messageParms));
+        OnPlayerLoad(*static_cast<pub::Controller::PlayerLoadMessage const*>(messageParms));
         dispatchToBase = GetPlayerState() != nullptr;
         break;
     case Message::PLAYER_LAUNCH:
@@ -945,94 +935,41 @@ void CMissionScript::HandleMissionMessage(Message messageID, void const* message
         dispatchToBase = false;
         break;
     case Message::PLAYER_LOGOUT:
-    {
-        m_ActiveTriggers.clear();
-        // The triggers own the actions of the timers.
-        m_Timers.clear();
-        m_TriggerMap.clear();
-        PlayerState = GetPlayerState();
-        if (PlayerState == nullptr)
-        {
-            PendingDestroy = true;
-            SetPlayer(0);
-            dispatchToBase = false;
-        }
+        OnPlayerLogout();
+        dispatchToBase = GetPlayerState() != nullptr;
         break;
-    }
     case Message::LOOT_ACQUIRED:
-    {
-        LootAcquiredMessage const* const acquired =
-            static_cast<LootAcquiredMessage const*>(messageParms);
-        DispatchTriggerEvent(messageID, messageParms);
-        MissionLoot* found = FindLootByID(acquired->LootID);
-        if (found != nullptr)
-            found->SubObjID = acquired->SubObjID;
+        OnLootAcquired(*static_cast<LootAcquiredMessage const*>(messageParms));
         break;
-    }
     case Message::GF_OBJ_SELECT:
-    {
-        pub::Controller::BarCharacterSelectMessage const* const select =
-            static_cast<pub::Controller::BarCharacterSelectMessage const*>(messageParms);
-        if (PlayerID == select->PlayerID)
-            OnCharacterSelect(select);
+        OnCharacterSelect(
+            *static_cast<pub::Controller::BarCharacterSelectMessage const*>(messageParms));
         break;
-    }
     case Message::HEARTBEAT:
-    {
-        // Without parms the tether conditions only check the distance.
-        float deltaSeconds = *static_cast<float const*>(messageParms);
-        m_ElapsedTime = deltaSeconds + m_ElapsedTime;
-        TickTimers(deltaSeconds);
-        DispatchTriggerEvent(messageID, &deltaSeconds);
-        DispatchTriggerEvent(Message::TETHER_OBJECT, nullptr);
+        OnHeartbeat(*static_cast<float const*>(messageParms));
         break;
-    }
     case Message::ABORT_MISSION:
         CMissionObject::HandleMissionMessage(messageID, messageParms);
-        OnAbortMission(static_cast<pub::Controller::AbortMissionMessage const*>(messageParms));
+        OnAbortMission(*static_cast<pub::Controller::AbortMissionMessage const*>(messageParms));
         dispatchToBase = false;
         break;
     case Message::LOCATION_ENTER:
-    {
-        pub::Controller::LocationMessage const* const location =
-            static_cast<pub::Controller::LocationMessage const*>(messageParms);
-        if (PlayerID == location->PlayerID)
-        {
-            if (PlayerState->GetBaseRecord() != nullptr)
-                m_CurrentLocationID = location->LocationID;
-            DispatchTriggerEvent(messageID, messageParms);
-        }
+        OnLocationEnter(*static_cast<pub::Controller::LocationMessage const*>(messageParms));
         break;
-    }
     case Message::LOCATION_EXIT:
-    {
-        pub::Controller::LocationMessage const* const location =
-            static_cast<pub::Controller::LocationMessage const*>(messageParms);
-        if (PlayerID == location->PlayerID)
-            OnLocationExit(location);
+        OnLocationExit(*static_cast<pub::Controller::LocationMessage const*>(messageParms));
         break;
-    }
     case Message::MISSION_RESPONSE:
-    {
-        pub::Controller::MissionResponseMessage const* const response =
-            static_cast<pub::Controller::MissionResponseMessage const*>(messageParms);
-        if (response->PlayerID == PlayerID && response->OfferID == ControllerID)
-            OnOfferResponse(response);
+        OnOfferResponse(*static_cast<pub::Controller::MissionResponseMessage const*>(messageParms));
         break;
-    }
     case Message::POP_UP_DIALOG:
-        OnPopUpDialog(static_cast<pub::Controller::PopUpDialogMessage const*>(messageParms));
+        OnPopUpDialog(*static_cast<pub::Controller::PopUpDialogMessage const*>(messageParms));
         break;
     case Message::SPACE_ENTER:
-    {
         CMissionObject::HandleMissionMessage(messageID, messageParms);
-        pub::Controller::SpaceEnterMessage const* const spaceEnter =
-            static_cast<pub::Controller::SpaceEnterMessage const*>(messageParms);
-        if (spaceEnter->PlayerID == PlayerID)
-            OnSpaceEnter(spaceEnter);
+        OnSpaceEnter(*static_cast<pub::Controller::SpaceEnterMessage const*>(messageParms));
         dispatchToBase = false;
         break;
-    }
     case Message::SPACE_EXIT:
         CMissionObject::HandleMissionMessage(messageID, messageParms);
         if (static_cast<pub::Controller::SpaceExitMessage const*>(messageParms)->PlayerID == PlayerID)
@@ -1040,7 +977,7 @@ void CMissionScript::HandleMissionMessage(Message messageID, void const* message
         dispatchToBase = false;
         break;
     case Message::OBJECT_DESTROYED:
-        OnObjectDestroyed(static_cast<ObjectDestroyedMessage const*>(messageParms));
+        OnObjectDestroyed(*static_cast<ObjectDestroyedMessage const*>(messageParms));
         break;
     case Message::SYSTEM_EXIT:
         if (static_cast<pub::Controller::SystemExitMessage const*>(messageParms)->PlayerID == PlayerID)
@@ -1049,8 +986,8 @@ void CMissionScript::HandleMissionMessage(Message messageID, void const* message
     case Message::SYSTEM_ENTER:
     {
         CMissionObject::HandleMissionMessage(messageID, messageParms);
-        pub::Controller::SystemEnterMessage const* const systemEnter =
-            static_cast<pub::Controller::SystemEnterMessage const*>(messageParms);
+        pub::Controller::SystemEnterMessage const& systemEnter =
+            *static_cast<pub::Controller::SystemEnterMessage const*>(messageParms);
         OnSystemEnter(systemEnter);
         OnSystemEnterPopUp(systemEnter);
         dispatchToBase = false;
@@ -1062,35 +999,21 @@ void CMissionScript::HandleMissionMessage(Message messageID, void const* message
         break;
     case Message::DAMAGE_REPUTATION:
         if (PlayerState->GetLiveMission() == ControllerID)
-            CheckFriendlyFire(static_cast<pub::Controller::DamageReputationMessage const*>(messageParms));
+            CheckFriendlyFire(
+                *static_cast<pub::Controller::DamageReputationMessage const*>(messageParms));
         dispatchToBase = false;
         break;
     case Message::GUIDE_NOT_FOLLOWED:
-    {
-        // CMissionObject fails the mission.
-        pub::Controller::GuideNotFollowedMessage const* const notFollowed =
-            static_cast<pub::Controller::GuideNotFollowedMessage const*>(messageParms);
-        if (notFollowed->FailTextID == DEFAULT_FAIL_TEXT_ID)
-            m_StateMessageID = GUIDE_NOT_FOLLOWED_STRID;
-        else
-            m_StateMessageID = notFollowed->FailTextID;
+        OnGuideNotFollowed(
+            *static_cast<pub::Controller::GuideNotFollowedMessage const*>(messageParms));
         break;
-    }
     case Message::PLAYER_MISSION_CHANGED:
-        OnPlayerMissionChanged(static_cast<pub::Controller::PlayerMissionChangedMessage const*>(messageParms));
+        OnPlayerMissionChanged(
+            *static_cast<pub::Controller::PlayerMissionChangedMessage const*>(messageParms));
         break;
     case Message::NPC_SHIP_CREATED:
-    {
-        CContentNpcShip* const* npcParms = static_cast<CContentNpcShip* const*>(messageParms);
-        CContentNpcShip* npc = *npcParms;
-        if (npc->GetControllerID() == ControllerID)
-        {
-            RegisterNpc(npcParms);
-            SubmitNpcPersonality(npc, PILOT_NO_FLEE);
-            DispatchTriggerEvent(messageID, messageParms);
-        }
+        OnNpcShipCreated(static_cast<CContentNpcShip* const*>(messageParms));
         break;
-    }
     default:
         break;
     }
@@ -1109,10 +1032,71 @@ void CMissionScript::HandleMissionMessage(Message messageID, void const* message
     ApplyDesiredMissionState();
 }
 
+void CMissionScript::OnPlayerLogout()
+{
+    m_ActiveTriggers.clear();
+    // The triggers own the actions of the timers.
+    m_Timers.clear();
+    m_TriggerMap.clear();
+    PlayerState = GetPlayerState();
+    if (PlayerState == nullptr)
+    {
+        PendingDestroy = true;
+        SetPlayer(0);
+    }
+}
+
+void CMissionScript::OnLootAcquired(LootAcquiredMessage const& acquired)
+{
+    DispatchTriggerEvent(Message::LOOT_ACQUIRED, &acquired);
+    MissionLoot* found = FindLootByID(acquired.LootID);
+    if (found != nullptr)
+        found->SubObjID = acquired.SubObjID;
+}
+
+// Without parms the tether conditions only check the distance.
+void CMissionScript::OnHeartbeat(float deltaSeconds)
+{
+    m_ElapsedTime = deltaSeconds + m_ElapsedTime;
+    TickTimers(deltaSeconds);
+    DispatchTriggerEvent(Message::HEARTBEAT, &deltaSeconds);
+    DispatchTriggerEvent(Message::TETHER_OBJECT, nullptr);
+}
+
+void CMissionScript::OnLocationEnter(pub::Controller::LocationMessage const& location)
+{
+    if (location.PlayerID != PlayerID)
+        return;
+    if (PlayerState->GetBaseRecord() != nullptr)
+        m_CurrentLocationID = location.LocationID;
+    DispatchTriggerEvent(Message::LOCATION_ENTER, &location);
+}
+
+void CMissionScript::OnGuideNotFollowed(
+    pub::Controller::GuideNotFollowedMessage const& notFollowed)
+{
+    if (notFollowed.FailTextID == DEFAULT_FAIL_TEXT_ID)
+        m_StateMessageID = GUIDE_NOT_FOLLOWED_STRID;
+    else
+        m_StateMessageID = notFollowed.FailTextID;
+}
+
+void CMissionScript::OnNpcShipCreated(CContentNpcShip* const* npcParms)
+{
+    CContentNpcShip* npc = *npcParms;
+    if (npc->GetControllerID() != ControllerID)
+        return;
+    RegisterNpc(npcParms);
+    SubmitNpcPersonality(npc, PILOT_NO_FLEE);
+    DispatchTriggerEvent(Message::NPC_SHIP_CREATED, npcParms);
+}
+
 // Start scenes and refresh objectives before notifying base-entry triggers.
 // Retail: 0x06eb9dc0
-void CMissionScript::OnBaseEnter(pub::Controller::BaseMessage const* baseEnter)
+void CMissionScript::OnBaseEnter(pub::Controller::BaseMessage const& baseEnter)
 {
+    if (baseEnter.PlayerID != PlayerID)
+        return;
     for (MissionRTC& script : m_RTCScripts)
     {
         if (script.BarSceneHandle == -1)
@@ -1120,7 +1104,7 @@ void CMissionScript::OnBaseEnter(pub::Controller::BaseMessage const* baseEnter)
     }
     for (MissionAmbientScene& scene : AmbientScenes)
     {
-        if (scene.BaseID != baseEnter->BaseID)
+        if (scene.BaseID != baseEnter.BaseID)
             continue;
         AmbientScriptDescription desc;
         desc.RoomID = scene.RoomID;
@@ -1140,14 +1124,16 @@ void CMissionScript::OnBaseEnter(pub::Controller::BaseMessage const* baseEnter)
         m_NNPath.Rebuild();
         m_NNPath.SendObjectives(false, false);
     }
-    DispatchTriggerEvent(Message::BASE_ENTER, baseEnter);
+    DispatchTriggerEvent(Message::BASE_ENTER, &baseEnter);
 }
 
 // Stop scenes and keep unfinished scripts for the next visit.
 // Retail: 0x06eb9ef0
-void CMissionScript::OnBaseExit(pub::Controller::BaseMessage const* baseExit)
+void CMissionScript::OnBaseExit(pub::Controller::BaseMessage const& baseExit)
 {
-    CContentBase* base = FindContentBaseInfo(baseExit->BaseID);
+    if (baseExit.PlayerID != PlayerID)
+        return;
+    CContentBase* base = FindContentBaseInfo(baseExit.BaseID);
     if (base != nullptr)
     {
         std::list<MissionRTC>::iterator it = m_RTCScripts.begin();
@@ -1170,13 +1156,15 @@ void CMissionScript::OnBaseExit(pub::Controller::BaseMessage const* baseExit)
             scene.Handle = -1;
         }
     }
-    DispatchTriggerEvent(Message::BASE_EXIT, baseExit);
+    DispatchTriggerEvent(Message::BASE_EXIT, &baseExit);
 }
 
 // Finish non-repeatable scenes for the selected character before notifying triggers.
 // Retail: 0x06eba350
-void CMissionScript::OnCharacterSelect(pub::Controller::BarCharacterSelectMessage const* select)
+void CMissionScript::OnCharacterSelect(pub::Controller::BarCharacterSelectMessage const& select)
 {
+    if (select.PlayerID != PlayerID)
+        return;
     for (MissionRTC& script : m_RTCScripts)
     {
         if (script.Finished || script.Repeatable)
@@ -1195,25 +1183,27 @@ void CMissionScript::OnCharacterSelect(pub::Controller::BarCharacterSelectMessag
         BarCharacterList::iterator character;
         if (!FindFirstRTCCharacter(*room, *script.Encounter, PlayerID, &character))
             continue;
-        if (character->CharacterID != select->CharacterID)
+        if (character->CharacterID != select.CharacterID)
             continue;
         character->SetBehavior((unsigned long)(-1));
         script.Finished = true;
     }
-    DispatchTriggerEvent(Message::GF_OBJ_SELECT, select);
+    DispatchTriggerEvent(Message::GF_OBJ_SELECT, &select);
 }
 
 // Release finished scenes while preserving roles shared with unfinished scenes in this room.
 // Retail: 0x06eba530
-void CMissionScript::OnLocationExit(pub::Controller::LocationMessage const* location)
+void CMissionScript::OnLocationExit(pub::Controller::LocationMessage const& location)
 {
+    if (location.PlayerID != PlayerID)
+        return;
     CContentPlayerState* const player = GetPlayerState();
     if (player == nullptr)
         return;
     CContentBase* base = player->GetBaseRecord();
     if (base != nullptr)
     {
-        unsigned int const locationID = location->LocationID;
+        unsigned int const locationID = location.LocationID;
         std::vector<RTCScriptRole> keepRoles;
         for (MissionRTC const& script : m_RTCScripts)
         {
@@ -1236,16 +1226,18 @@ void CMissionScript::OnLocationExit(pub::Controller::LocationMessage const* loca
             it = m_RTCScripts.erase(it);
         }
     }
-    DispatchTriggerEvent(Message::LOCATION_EXIT, location);
+    DispatchTriggerEvent(Message::LOCATION_EXIT, &location);
 }
 
 // Fire response triggers before replacing the previous mission and joining as a group.
 // Retail: 0x06eba030
-void CMissionScript::OnOfferResponse(pub::Controller::MissionResponseMessage const* response)
+void CMissionScript::OnOfferResponse(pub::Controller::MissionResponseMessage const& response)
 {
-    if (!response->Accepted || GetPlayerState() == nullptr)
+    if (response.PlayerID != PlayerID || response.OfferID != ControllerID)
+        return;
+    if (!response.Accepted || GetPlayerState() == nullptr)
     {
-        DispatchTriggerEvent(Message::MISSION_RESPONSE, response);
+        DispatchTriggerEvent(Message::MISSION_RESPONSE, &response);
         return;
     }
     // Only the message type counts; the text is empty.
@@ -1254,7 +1246,7 @@ void CMissionScript::OnOfferResponse(pub::Controller::MissionResponseMessage con
         pub::Player::DisplayMissionMessage(PlayerID, emptyMsg,
                                            MISSION_MSG_PRUNE_HISTORY, true);
     }
-    DispatchTriggerEvent(Message::MISSION_RESPONSE, response);
+    DispatchTriggerEvent(Message::MISSION_RESPONSE, &response);
     if (m_StoryEvents != nullptr)
         m_StoryEvents->OnMissionEvent(STORY_MISSION_EVENT_JOINED, m_JoinedChapter, ControllerID);
     unsigned int const liveMission = PlayerState->GetLiveMission();
@@ -1277,9 +1269,9 @@ void CMissionScript::OnOfferResponse(pub::Controller::MissionResponseMessage con
 
 // Send costume hints before the triggers run and refresh objectives afterwards.
 // Retail: 0x06eba720
-void CMissionScript::OnSpaceEnter(pub::Controller::SpaceEnterMessage const* spaceEnter)
+void CMissionScript::OnSpaceEnter(pub::Controller::SpaceEnterMessage const& spaceEnter)
 {
-    if (spaceEnter->PlayerID != PlayerID)
+    if (spaceEnter.PlayerID != PlayerID)
         return;
     for (Costume const& costume : m_DialogCostumes)
     {
@@ -1287,7 +1279,7 @@ void CMissionScript::OnSpaceEnter(pub::Controller::SpaceEnterMessage const* spac
         hint.AssignCost(costume);
         pub::Player::LoadHint(PlayerID, &hint);
     }
-    DispatchTriggerEvent(Message::SPACE_ENTER, spaceEnter);
+    DispatchTriggerEvent(Message::SPACE_ENTER, &spaceEnter);
     if (!m_NNPath.IsActive())
     {
         RenumberAllObjectives();
@@ -1303,13 +1295,13 @@ void CMissionScript::OnSpaceEnter(pub::Controller::SpaceEnterMessage const* spac
 
 // Notify triggers before the base class removes the destroyed object's labels.
 // Retail: 0x06ebaae0
-void CMissionScript::OnObjectDestroyed(ObjectDestroyedMessage const* destroyed)
+void CMissionScript::OnObjectDestroyed(ObjectDestroyedMessage const& destroyed)
 {
-    DispatchTriggerEvent(Message::OBJECT_DESTROYED, destroyed);
+    DispatchTriggerEvent(Message::OBJECT_DESTROYED, &destroyed);
     std::list<FixedString<0x30>>::iterator it = m_FriendlyFireOffLabels.begin();
     for (; it != m_FriendlyFireOffLabels.end(); ++it)
     {
-        if (GetLabelObjectID(*it) == destroyed->ObjID)
+        if (GetLabelObjectID(*it) == destroyed.ObjID)
         {
             m_FriendlyFireOffLabels.erase(it);
             break;
@@ -1322,27 +1314,27 @@ void CMissionScript::OnObjectDestroyed(ObjectDestroyedMessage const* destroyed)
 
 // The player's ship also generates an NPC_SYSTEM_ENTER event for script conditions.
 // Retail: 0x06eba860
-void CMissionScript::OnSystemEnter(pub::Controller::SystemEnterMessage const* systemEnter)
+void CMissionScript::OnSystemEnter(pub::Controller::SystemEnterMessage const& systemEnter)
 {
-    if (systemEnter->PlayerID != PlayerID || GetPlayerState() == nullptr)
+    if (systemEnter.PlayerID != PlayerID || GetPlayerState() == nullptr)
         return;
-    DispatchTriggerEvent(Message::SYSTEM_ENTER, systemEnter);
+    DispatchTriggerEvent(Message::SYSTEM_ENTER, &systemEnter);
     CContentPlayerShip* const ship = PlayerState->GetShipObject();
     if (ship == nullptr)
         return;
     // The arrival object is set only after a change of system.
     pub::Controller::NpcSystemEnterMessage npcEnter;
     npcEnter.ShipID = ship->SpaceObjID;
-    npcEnter.SystemID = systemEnter->SystemID;
-    npcEnter.ArrivalObjID = IsSetID(systemEnter->OtherSystemID) ? systemEnter->ArrivalObjID : 0;
+    npcEnter.SystemID = systemEnter.SystemID;
+    npcEnter.ArrivalObjID = IsSetID(systemEnter.OtherSystemID) ? systemEnter.ArrivalObjID : 0;
     DispatchTriggerEvent(Message::NPC_SYSTEM_ENTER, &npcEnter);
 }
 
 // Retail: 0x06eba1f0
-void CMissionScript::OnSystemEnterPopUp(pub::Controller::SystemEnterMessage const* systemEnter)
+void CMissionScript::OnSystemEnterPopUp(pub::Controller::SystemEnterMessage const& systemEnter)
 {
-    if (!m_RepPopUpArmed || systemEnter->SystemID != m_RepPopUpSystemID ||
-        systemEnter->PlayerID != PlayerID)
+    if (!m_RepPopUpArmed || systemEnter.SystemID != m_RepPopUpSystemID ||
+        systemEnter.PlayerID != PlayerID)
         return;
     FmtStr title;
     title.BeginMadLib(REP_CHANGE_TITLE_STRID);
@@ -1353,12 +1345,12 @@ void CMissionScript::OnSystemEnterPopUp(pub::Controller::SystemEnterMessage cons
 }
 
 // Retail: 0x06eb9cd0
-void CMissionScript::OnAbortMission(pub::Controller::AbortMissionMessage const* abort)
+void CMissionScript::OnAbortMission(pub::Controller::AbortMissionMessage const& abort)
 {
     CContentPlayerState* const player = GetPlayerState();
     if (player == nullptr)
         return;
-    if (abort->PlayerID != PlayerID)
+    if (abort.PlayerID != PlayerID)
         return;
     if (player->GetLiveMission() != ControllerID)
         return;
@@ -1370,7 +1362,7 @@ void CMissionScript::OnAbortMission(pub::Controller::AbortMissionMessage const* 
 
 // Use the victim's attitude towards the attacker to select the failure message.
 // Retail: 0x06eb99a0
-void CMissionScript::CheckFriendlyFire(pub::Controller::DamageReputationMessage const* reputation)
+void CMissionScript::CheckFriendlyFire(pub::Controller::DamageReputationMessage const& reputation)
 {
     if (!s_FailOnFriendlyFire)
         return;
@@ -1380,18 +1372,18 @@ void CMissionScript::CheckFriendlyFire(pub::Controller::DamageReputationMessage 
     CContentPlayerShip* const ship = player->GetShipObject();
     if (ship == nullptr)
         return;
-    if (reputation->AttackerID != ship->SpaceObjID || !reputation->Provoked)
+    if (reputation.AttackerID != ship->SpaceObjID || !reputation.Provoked)
         return;
     for (FixedString<0x30> const& label : m_FriendlyFireOffLabels)
     {
-        if (GetLabelObjectID(label) == reputation->VictimID)
+        if (GetLabelObjectID(label) == reputation.VictimID)
             return;
     }
     int victimRep = 0;
     int shipRep;
     float attitude = 0.0f;
-    pub::SpaceObj::GetRep(reputation->VictimID, victimRep);
-    pub::SpaceObj::GetRep(reputation->AttackerID, shipRep);
+    pub::SpaceObj::GetRep(reputation.VictimID, victimRep);
+    pub::SpaceObj::GetRep(reputation.AttackerID, shipRep);
     pub::Reputation::GetAttitude(victimRep, shipRep, attitude);
     if (attitude > REP_NEUTRAL_FRIENDLY)
     {
@@ -1404,10 +1396,10 @@ void CMissionScript::CheckFriendlyFire(pub::Controller::DamageReputationMessage 
 
 // Restart the first eligible bar scene. When a mission ends, force a fresh objective update.
 // Retail: 0x06eba8f0
-void CMissionScript::OnPlayerMissionChanged(pub::Controller::PlayerMissionChangedMessage const* changed)
+void CMissionScript::OnPlayerMissionChanged(pub::Controller::PlayerMissionChangedMessage const& changed)
 {
     if (GetPlayerState() != nullptr && PlayerState->GetShipObject() != nullptr
-        && changed->MissionControllerID != ControllerID)
+        && changed.MissionControllerID != ControllerID)
     {
         MissionRTC restart;
         // The first unfinished script with a mission text, while the player is on a base.
@@ -1435,7 +1427,7 @@ void CMissionScript::OnPlayerMissionChanged(pub::Controller::PlayerMissionChange
         }
     }
     // Without a live mission the first objective is sent again.
-    if (changed->MissionControllerID != 0)
+    if (changed.MissionControllerID != 0)
         return;
     CMissionPlayer* player = FindPlayer(PlayerID);
     if (player == nullptr)
@@ -1501,6 +1493,145 @@ void CMissionScript::SaveMissionState(FILE* file)
     }
 }
 
+// Helpers local to this file.
+namespace
+{
+    // 0 keeps the text of the ini.
+    void LoadSavedMadLib(INIReader* reader, FmtStr* text)
+    {
+        unsigned int const madLibID = (unsigned int)reader->GetValueInt(0);
+        if (madLibID == 0)
+            return;
+        text->Reset();
+        text->BeginMadLib(madLibID);
+    }
+} // namespace
+
+void CMissionScript::RejoinSavedMission()
+{
+    CContentPlayerState* const player = GetPlayerState();
+    if (player == nullptr)
+        return;
+    IDString objectiveIDs;
+    objectiveIDs.Clear();
+    player->JoinMissionAsGroup(ControllerID, 0, &objectiveIDs, false, 0);
+    if (m_StoryEvents != nullptr)
+        m_StoryEvents->OnMissionEvent(STORY_MISSION_EVENT_JOINED, m_JoinedChapter, ControllerID);
+}
+
+void CMissionScript::LoadMissionStateSection(INIReader* reader, bool* rtcReleased)
+{
+    while (reader->ReadValue())
+    {
+        if (reader->IsValue("rtc"))
+        {
+            // The first "rtc" releases the started scripts.
+            if (!*rtcReleased)
+                ReleaseRTCScripts();
+            MissionRTC script;
+            script.Path = reader->GetValueString(0);
+            script.Repeatable = reader->GetValueBool(1);
+            m_RTCScripts.push_back(std::move(script));
+            *rtcReleased = true;
+            continue;
+        }
+        if (reader->IsValue("ambi_scene"))
+        {
+            MissionAmbientScene scene;
+            scene.Handle = -1;
+            scene.Path = reader->GetValueString(0);
+            scene.RoomID = (unsigned int)reader->GetValueInt(1);
+            scene.BaseID = (unsigned int)reader->GetValueInt(2);
+            AmbientScenes.push_back(scene);
+            continue;
+        }
+        if (reader->IsValue("friendly_fire_excused"))
+        {
+            FixedString<0x30> label;
+            label = reader->GetValueString(0);
+            m_FriendlyFireOffLabels.push_back(label);
+            continue;
+        }
+        if (reader->IsValue("mission_accepted"))
+        {
+            if (reader->GetValueBool(0))
+                RejoinSavedMission();
+            continue;
+        }
+        if (reader->IsValue("att_clamp"))
+        {
+            g_SpacePopAttackClamp = reader->GetValueBool(0);
+            continue;
+        }
+        if (reader->IsValue("tradelane_attacks"))
+        {
+            SpacePopSetEncounterEnabled(reader->GetValueBool(0));
+            continue;
+        }
+        if (reader->IsValue("scan_clamp"))
+        {
+            g_MissionScanClamp = reader->GetValueBool(0);
+            continue;
+        }
+        if (reader->IsValue("gcs_clamp"))
+        {
+            SpacePopSetGcsClampEnabled(reader->GetValueBool(0));
+            continue;
+        }
+        if (reader->IsValue("random_pop"))
+        {
+            SpacePopSetPopulationEnabled(reader->GetValueBool(0));
+            continue;
+        }
+        if (reader->IsValue("hostile_clamp"))
+        {
+            SpacePopSetHostileClamp(reader->GetValueBool(0));
+            continue;
+        }
+        if (reader->IsValue("msn_offer"))
+        {
+            LoadSavedMadLib(reader, &MissionOffer);
+            continue;
+        }
+        if (reader->IsValue("msn_title"))
+        {
+            LoadSavedMadLib(reader, &MissionTitle);
+            continue;
+        }
+        if (reader->IsValue("nnpath"))
+        {
+            HideAllObjectives();
+            m_NNPath.Load(reader, this);
+        }
+    }
+}
+
+void CMissionScript::LoadTriggerSave(INIReader* reader, bool* triggersDropped)
+{
+    while (reader->ReadValue())
+    {
+        if (!reader->IsValue("trigger"))
+            continue;
+        // The first "trigger" of the save replaces the active and pending triggers of
+        // the ini. The states of the triggers stay.
+        if (!*triggersDropped)
+        {
+            m_ActiveTriggers.clear();
+            m_InitiallyActive.clear();
+            m_PendingActivations.clear();
+        }
+        // MISSION_START activates the trigger.
+        unsigned int const triggerID = (unsigned int)reader->GetValueInt(0);
+        m_InitiallyActive.insert(triggerID);
+        for (auto const& [id, trigger] : m_TriggerMap)
+        {
+            if (id == triggerID)
+                trigger.Condition->Load(reader);
+        }
+        *triggersDropped = true;
+    }
+}
+
 // The loop ends at [BStoryMissionDone]. [NNObjective] is read only after [MissionState].
 // Retail: 0x06ebae10
 void CMissionScript::LoadMissionState(INIReader* reader)
@@ -1515,132 +1646,12 @@ void CMissionScript::LoadMissionState(INIReader* reader)
         {
             m_NeedsObjectiveRenumber = true;
             missionStateSeen = true;
-            while (reader->ReadValue())
-            {
-                if (reader->IsValue("rtc"))
-                {
-                    // The first "rtc" releases the started scripts.
-                    if (!rtcReleased)
-                        ReleaseRTCScripts();
-                    MissionRTC script;
-                    script.Path = reader->GetValueString(0);
-                    script.Repeatable = reader->GetValueBool(1);
-                    m_RTCScripts.push_back(std::move(script));
-                    rtcReleased = true;
-                    continue;
-                }
-                if (reader->IsValue("ambi_scene"))
-                {
-                    MissionAmbientScene scene;
-                    scene.Handle = -1;
-                    scene.Path = reader->GetValueString(0);
-                    scene.RoomID = (unsigned int)reader->GetValueInt(1);
-                    scene.BaseID = (unsigned int)reader->GetValueInt(2);
-                    AmbientScenes.push_back(scene);
-                    continue;
-                }
-                if (reader->IsValue("friendly_fire_excused"))
-                {
-                    FixedString<0x30> label;
-                    label = reader->GetValueString(0);
-                    m_FriendlyFireOffLabels.push_back(label);
-                    continue;
-                }
-                if (reader->IsValue("mission_accepted"))
-                {
-                    if (reader->GetValueBool(0) != true)
-                        continue;
-                    CContentPlayerState* const player = GetPlayerState();
-                    if (player == nullptr)
-                        continue;
-                    IDString objectiveIDs;
-                    objectiveIDs.Clear();
-                    player->JoinMissionAsGroup(ControllerID, 0, &objectiveIDs, false, 0);
-                    if (m_StoryEvents != nullptr)
-                        m_StoryEvents->OnMissionEvent(STORY_MISSION_EVENT_JOINED, m_JoinedChapter,
-                                                    ControllerID);
-                    continue;
-                }
-                if (reader->IsValue("att_clamp"))
-                {
-                    g_SpacePopAttackClamp = reader->GetValueBool(0);
-                    continue;
-                }
-                if (reader->IsValue("tradelane_attacks"))
-                {
-                    SpacePopSetEncounterEnabled(reader->GetValueBool(0));
-                    continue;
-                }
-                if (reader->IsValue("scan_clamp"))
-                {
-                    g_MissionScanClamp = reader->GetValueBool(0);
-                    continue;
-                }
-                if (reader->IsValue("gcs_clamp"))
-                {
-                    SpacePopSetGcsClampEnabled(reader->GetValueBool(0));
-                    continue;
-                }
-                if (reader->IsValue("random_pop"))
-                {
-                    SpacePopSetPopulationEnabled(reader->GetValueBool(0));
-                    continue;
-                }
-                if (reader->IsValue("hostile_clamp"))
-                {
-                    SpacePopSetHostileClamp(reader->GetValueBool(0));
-                    continue;
-                }
-                // 0 keeps the text of the ini.
-                FmtStr* madLib = nullptr;
-                if (reader->IsValue("msn_offer"))
-                {
-                    if (reader->GetValueInt(0) != 0)
-                        madLib = &MissionOffer;
-                }
-                else if (reader->IsValue("msn_title"))
-                {
-                    if (reader->GetValueInt(0) != 0)
-                        madLib = &MissionTitle;
-                }
-                else if (reader->IsValue("nnpath"))
-                {
-                    HideAllObjectives();
-                    m_NNPath.Load(reader, this);
-                    continue;
-                }
-                if (madLib == nullptr)
-                    continue;
-
-                madLib->Reset();
-                madLib->BeginMadLib((unsigned int)reader->GetValueInt(0));
-            }
+            LoadMissionStateSection(reader, &rtcReleased);
             continue;
         }
         if (reader->IsHeader("TriggerSave"))
         {
-            while (reader->ReadValue())
-            {
-                if (!reader->IsValue("trigger"))
-                    continue;
-                // The first "trigger" of the save replaces the active and pending triggers of
-                // the ini. The states of the triggers stay.
-                if (!triggersDropped)
-                {
-                    m_ActiveTriggers.clear();
-                    m_InitiallyActive.clear();
-                    m_PendingActivations.clear();
-                }
-                // MISSION_START activates the trigger.
-                unsigned int const triggerID = (unsigned int)reader->GetValueInt(0);
-                m_InitiallyActive.insert(triggerID);
-                for (auto const& [id, trigger] : m_TriggerMap)
-                {
-                    if (id == triggerID)
-                        trigger.Condition->Load(reader);
-                }
-                triggersDropped = true;
-            }
+            LoadTriggerSave(reader, &triggersDropped);
             continue;
         }
         if (reader->IsHeader("NNObjective") && missionStateSeen)
