@@ -601,7 +601,7 @@ namespace
         return feelings >= PLAYER_BRAG_MAX_FEELINGS;
     }
 
-    // The killer brags, except about a kill of a non-hostile NPC ship.
+    // The killer brags, except a player about an NPC ship that was not hostile to him.
     void QueueBragReport(ObjectDestroyedMessage const& destroyed)
     {
         if (destroyed.Kind != DESTROY_FUSE)
