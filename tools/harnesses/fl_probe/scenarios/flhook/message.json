@@ -1,0 +1,10 @@
+{
+    "enableSetMessage": true,
+    "greetingBannerLines": [
+        "Welcome to the probe."
+    ],
+    "swearWords": [
+        "",
+        "Frakword"
+    ]
+}
