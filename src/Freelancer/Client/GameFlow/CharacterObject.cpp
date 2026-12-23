@@ -379,7 +379,6 @@ CCharacterObject::~CCharacterObject()
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", __FILE__, __LINE__,
               "Character is being destroyed while still scripted, GAME IS ABOUT TO CRASH!!!\n");
     }
-    // The script manager still owns the idle script.
     for (int index = 0; index < m_AccessoryCount; ++index)
     {
         if (m_AccessoryInstances[index] != -1)

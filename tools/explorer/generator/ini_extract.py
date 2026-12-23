@@ -27,6 +27,10 @@ DACOM_SECTION_RE = re.compile(r'(?:->|\.)\s*(?:OpenSection|CreateSection)\s*\(\s
 DACOM_KEY_RE = re.compile(r'(?:->|\.)\s*(?:GetString|ReadKeyValue)\s*\([^,]+,\s*"([^"]+)"')
 
 TABLE_HEADER_RE = re.compile(r'(?:->|\.)\s*(?:IsHeader|FindHeader)\s*\(\s*([A-Za-z_][A-Za-z0-9_]*)\s*\[')
+# for (Row const& row : TABLE) or for (auto const& [key, ...] : TABLE), with IsHeader(row.Field) or IsValue(row.Field) in the body
+TABLE_LOOP_RE = re.compile(
+    r'\bfor\s*\([^;:()]*?(?:&|\s)\s*(?:\[\s*(?P<bound>[A-Za-z_]\w*)[^\]]*\]|(?P<row>[A-Za-z_]\w*))\s*:\s*(?P<table>[A-Za-z_]\w*)\s*\)'
+)
 NEGATED_HEADER_RE = re.compile(
     r'!\s*(?:[A-Za-z_][A-Za-z0-9_]*\s*(?:->|\.)\s*)?(?:IsHeader|FindHeader|OpenSection|CreateSection)\s*\('
 )
@@ -270,7 +274,80 @@ def extract_ini_keys_from_text(
                     }
                 )
 
+    entries.extend(_extract_loop_tables(rel_path, module, text, file_fns, entries))
     return entries
+
+
+def _table_rows(body: str) -> list[tuple[int, int, str]]:
+    """(depth, offset, first string) of each braced row that starts with a string."""
+    rows: list[tuple[int, int, str]] = []
+    depth = 0
+    for m in re.finditer(r'"(?:\\.|[^"\\])*"|//[^\n]*|\{\s*(?:"([^"]+)"\s*,)?|\}', body):
+        token = m.group(0)
+        if token.startswith("{"):
+            depth += 1
+            if m.group(1):
+                rows.append((depth, m.start(), m.group(1)))
+        elif token == "}":
+            depth -= 1
+    return rows
+
+
+def _extract_loop_tables(
+    rel_path: str,
+    module: str,
+    text: str,
+    file_fns: list[dict],
+    known: list[dict],
+) -> list[dict]:
+    """Sections and keys of tables that a range-based loop compares with the current line.
+
+    A row of a section table can hold a list of key rows: {"Section", {{"KEY", ...}, ...}}.
+    """
+    found: list[dict] = []
+    seen = {(e["kind"], e["section"], e["key"]) for e in known}
+    for loop in TABLE_LOOP_RE.finditer(text):
+        name = loop.group("bound") or loop.group("row")
+        field = "" if loop.group("bound") else r"\s*\.\s*[A-Za-z_]\w*"
+        use = re.search(
+            rf"(?:->|\.)\s*(IsHeader|IsValue)\s*\(\s*{re.escape(name)}{field}\s*\)",
+            text[loop.end() : loop.end() + 300],
+        )
+        table = re.search(
+            rf"\b{re.escape(loop.group('table'))}\s*\[\s*\]\s*=\s*\{{(.*?)\}};", text, re.DOTALL
+        )
+        if not use or not table:
+            continue
+        fn = _find_enclosing_fn(file_fns, text[: loop.start()].count("\n") + 1)
+        is_section_table = use.group(1) == "IsHeader"
+        key_depth = 3 if is_section_table else 1
+        section = None
+        for depth, offset, literal in _table_rows(table.group(1)):
+            is_section = is_section_table and depth == 1
+            if is_section:
+                section = literal
+            elif depth != key_depth:
+                continue
+            entry_id = ("section", literal, None) if is_section else ("key", section, literal)
+            if entry_id in seen:
+                continue
+            seen.add(entry_id)
+            found.append(
+                {
+                    "kind": entry_id[0],
+                    "parser": "INI_Reader",
+                    "section": section,
+                    "sectionInferred": False,
+                    "key": entry_id[2],
+                    "module": module,
+                    "file": rel_path,
+                    "line": text[: table.start(1) + offset].count("\n") + 1,
+                    "functionId": fn["symbolId"] if fn else None,
+                    "functionName": fn["name"] if fn else None,
+                    "targetMember": None,
+                }
+            )
+    return found
 
 
 def _strip_strings(line: str) -> str:

@@ -42,11 +42,11 @@ to: delete record;
 
 ## Inheritance and overrides
 
-`ReadShipValues` processes keys in order: `inherit` copies the values of a previously loaded ship, and the archetype's `Read` method reads the remaining keys.
+`ReadInheritingValues` processes keys in order: `inherit` copies the values of a previously loaded ship, and the archetype's `Read` method reads the remaining keys.
 
-:::excerpt ReadShipValues
-from: while \(reader.ReadValue\(\)\)
-to: continue;\s*$
+:::excerpt src/Game/Common/Archetypes/ArchetypeLoader.cpp
+from: void ReadInheritingValues
+to: Archetype::InheritFrom
 :::
 
 ## Ship handling and hardpoints
@@ -81,7 +81,7 @@ to: CockpitINI.Value
 `g_ShipDB.Insert` ([[Archetype::ArchDB::Insert]]) indexes the record by nickname ID, rejects missing nicknames and allows duplicates only during a reload. The companion attaches to the retained record.
 
 :::excerpt Archetype::LoadShips
-from: ReadShipValues\(reader, record, companion\);
+from: ReadInheritingValues\(reader, record, g_ShipDB\);
 to: current = record;
 :::
 
@@ -98,5 +98,5 @@ Before `Create`, `Load` reads the model that `DA_archetype` names and, for a non
 
 :::excerpt Archetype::CRootArchetype::Load
 from: const char\* path = DAArchetype.Value;
-to: PhyArch::LoadSurfaces
+to: InitPhysicalRepresentation
 :::

@@ -1011,6 +1011,56 @@ bool LoadStar(char const* iniPath, char const* nickname)
             ],
         )
 
+    def test_tables_read_in_a_range_based_loop(self):
+        src = """
+void LoadConstants(INIReader& reader)
+{
+    Section const sections[] = {
+        {"Engine",
+         {
+             {"TestValue", {}},
+             {"SPEED", &g_Speed},
+         }},
+        {"Shield", {{"FACTOR", &g_Factor}}},
+    };
+    while (reader.ReadHeader())
+    {
+        for (Section const& section : sections)
+        {
+            if (reader.IsHeader(section.Header))
+                ReadSection(reader, section.Keys);
+        }
+    }
+}
+void LoadNames(INIReader* reader)
+{
+    std::pair<char const*, NameList*> const lists[] = {
+        {"lastname", &m_LastNames},
+    };
+    for (auto const& [key, names] : lists)
+    {
+        if (reader->IsValue(key))
+            names->Add(reader);
+    }
+}
+"""
+        fns = [
+            {"symbolId": "constants", "name": "LoadConstants", "start": 2, "end": 20},
+            {"symbolId": "names", "name": "LoadNames", "start": 21, "end": 31},
+        ]
+        entries = extract_ini_keys_from_text("src/Game/Common/Test.cpp", "Common", src, fns)
+        self.assertEqual(
+            [(e["section"], e["key"], e["line"], e["functionId"]) for e in entries],
+            [
+                ("Engine", None, 5, "constants"),
+                ("Engine", "TestValue", 7, "constants"),
+                ("Engine", "SPEED", 8, "constants"),
+                ("Shield", None, 10, "constants"),
+                ("Shield", "FACTOR", 10, "constants"),
+                (None, "lastname", 24, "names"),
+            ],
+        )
+
     def test_two_pass_section_propagation_and_archetype_stems(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

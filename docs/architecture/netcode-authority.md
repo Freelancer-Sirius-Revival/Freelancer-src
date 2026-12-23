@@ -11,7 +11,8 @@ symbols:
   - CClientGuidedGameobj::ReportCollisionToServer
   - CClientGameobj::ReportCollisionToServer
   - CSrvBullet::OnCollision
-  - CSrvGun::Fire
+  - CSrvLauncher::Fire
+  - CSrvGun::Launch
   - CSrvGun::FireUnchecked
   - CStarSystem::MunitionCollision
   - CStarSystem::SPObjUpdate
@@ -169,12 +170,10 @@ sequenceDiagram
 
 ### Server rounds for NPC shots
 
-[[CSrvGun::Fire]] handles shots that the server starts (NPC ships and solar guns). It applies the launcher rules, then creates a guided munition for a seeking munition, and bullets for any other munition only in multiplayer.
+[[CSrvLauncher::Fire]] handles shots that the server starts (NPC ships and solar guns). It applies the launcher rules, then [[CSrvGun::Launch]] creates a guided munition for a seeking munition, and bullets for any other munition only in multiplayer.
 
-:::excerpt CSrvGun::Fire
-from: if \(launcher->Fire\(target\) != FIRE_OK\)
-to: LaunchBullets\(target\);
-caption: CSrvGun::Fire checks the launcher, then creates guided munitions in both modes and bullets only in multiplayer.
+:::excerpt CSrvGun::Launch
+caption: Guided munitions are created in both modes, bullets only in multiplayer.
 :::
 
 [[CSrvBullet::OnCollision]] fills the same `SPMunitionCollisionInfo` record as a client hit report and passes it to [[CStarSystem::MunitionCollision]], which builds the damage list for both paths.
@@ -316,4 +315,4 @@ After 5 s of steering, the server's copy of a ship was 1.8 m from the client's p
 
 ## Single player
 
-Single player runs the server in the client process and passes messages through `rpclocal.dll`. [[CSrvGun::Fire]] creates bullets only in multiplayer, so the single-player client reports every gun hit, including NPC hits. The checks in `AntiCheat.cpp`, the server's price calculation and [[PlayerData::CheckForCheats]] return at once in single player.
+Single player runs the server in the client process and passes messages through `rpclocal.dll`. [[CSrvGun::Launch]] creates bullets only in multiplayer, so the single-player client reports every gun hit, including NPC hits. The checks in `AntiCheat.cpp`, the server's price calculation and [[PlayerData::CheckForCheats]] return at once in single player.
