@@ -650,6 +650,8 @@ namespace Player
                                     unsigned int quantity, float health, bool missionFlag);
     SERVER_API int __cdecl SetShipAndLoadout(const unsigned int& playerID, unsigned int shipArchID,
                                              const EquipDescVector& loadout);
+    // The volume of the hold minus the cargo. Below 0 for an overloaded ship.
+    SERVER_API int __cdecl GetRemainingHoldSize(const unsigned int& playerID, float& outRemaining);
     SERVER_API int __cdecl InspectCash(const unsigned int& playerID, int& outCash);
     SERVER_API int __cdecl SetInitialPos(const unsigned int& playerID, const Vector& position);
     SERVER_API int __cdecl SetInitialOrnt(const unsigned int& playerID, const Matrix& orientation);
@@ -664,6 +666,9 @@ namespace Player
     SERVER_API int __cdecl GetAssetValue(const unsigned int& playerID, float& outValue);
     SERVER_API int __cdecl GetRank(const unsigned int& playerID, int& outRank);
     SERVER_API int __cdecl SetRank(unsigned int playerID, int rank);
+    // The players that this player has killed.
+    SERVER_API int __cdecl GetNumKills(const unsigned int& playerID, int& outKills);
+    SERVER_API int __cdecl SetNumKills(const unsigned int& playerID, int kills);
     // Stores both ids and tells the client. notify sends MissionSaveA first.
     SERVER_API int __cdecl SetMsnID(unsigned int playerID, unsigned int missionID,
                                    unsigned int subID, bool notify, unsigned int notifyArg);
@@ -731,6 +736,10 @@ namespace SpaceObj
 
     SERVER_API int __cdecl SetRelativeHealth(const unsigned int& objID, float ratio);
 
+    SERVER_API int __cdecl GetHealth(const unsigned int& objID, float& outCurrent, float& outMax);
+
+    SERVER_API int __cdecl GetMass(const unsigned int& objID, float& outMass);
+
     SERVER_API int __cdecl LightFuse(const unsigned int& objID, const char* fuseName, float delay);
 
     // Sends the request to clientID.
@@ -786,6 +795,10 @@ namespace SpaceObj
     // dockPort is -1 for any port.
     SERVER_API int __cdecl Dock(const unsigned int& shipID, const unsigned int& targetID,
                                 int dockPort, DockHostResponse response);
+
+    // Docks without a flight. The result is the same for a refused request.
+    SERVER_API int __cdecl InstantDock(const unsigned int& shipID, const unsigned int& targetID,
+                                       int dockPort);
 
     SERVER_API int __cdecl Relocate(const unsigned int& objID, const unsigned int& systemID,
                                     const Vector& position, const Matrix& orientation);

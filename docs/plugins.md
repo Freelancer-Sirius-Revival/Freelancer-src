@@ -129,6 +129,8 @@ can refuse: the remaining hooks of that step and the host's own action are then 
 | `IsChatCommand` | Whether the server handles a chat line (the text after its `/`) as one of its own commands, such as `invite`, `join` or `teleport`. For a plugin that drops the commands it does not know. |
 | `GetCharacterFileName` | The name of a character's file, without folder and `.fl`. |
 | `GetGoodsForSale` | The ids of all goods a base sells, equipment and ships too. |
+| `AddEquipment` | Gives a player on a base an item, mounted or as cargo. The client is told, and the cheat test before a save takes the item as rightly owned. |
+| `SetEquipment` | Replaces the whole equipment and cargo of a player on a base in the same way. |
 
 ## Hooks
 
