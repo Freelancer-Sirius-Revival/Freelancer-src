@@ -70,32 +70,15 @@ public:
     CWinControl* GetClosingButton() const { return m_ClosingButton; }
 
 private:
-    CWinControl* m_NavmapButton;
-    CWinControl* m_InventoryButton;
-    CWinControl* m_MissionLogButton;
-    CWinControl* m_PlayerInfoButton;
-    CWinControl* m_ChatButton;          // multiplayer only
-    CWinControl* m_GroupButton;         // multiplayer only
-    CWinControl* m_HelpButton;
-    CWinControl* m_NavmapRoot;
-    CWinControl* m_InventoryRoot;
-    CWinControl* m_MissionLogRoot;
-    CWinControl* m_PlayerInfoRoot;
-    CWinControl* m_ChatRoot;            // multiplayer only
-    CWinControl* m_GroupRoot;           // multiplayer only
-    CWinControl* m_HelpRoot;
     CWinControl* m_OpenButton;
     int m_OpenPanelID;
     int m_SavedToolTipIDs;
+    // By NNPanelIndex. Null for the panels of multiplayer in single player.
     CWinControl* m_Buttons[NN_PANEL_COUNT];
     CWinControl* m_Roots[NN_PANEL_COUNT];
-    Vector m_OpenTarget[NN_PANEL_COUNT];
     Vector m_PanelOrigin[NN_PANEL_COUNT];
-    float m_PanelScale[NN_PANEL_COUNT];
-    Vector m_BackgroundPosition[NN_PANEL_COUNT];
     CWinControl* m_ScaledBackground;
     CWinControl* m_ClosingButton;
-    int m_ClosingPanelID;
     int m_ClosingToolTipIDs;
     Vector m_ClosingStart;
     CWinControl* m_QueuedButton;
@@ -111,6 +94,7 @@ private:
     bool m_ForceMissionLog;
 
 private:
+    void CreatePanelButtons(NNPanelIndex slot);
     // A root is lit while its button is open or closing.
     void UpdateRootHighlights();
 
