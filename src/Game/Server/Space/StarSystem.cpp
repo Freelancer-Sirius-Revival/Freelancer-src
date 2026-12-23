@@ -327,9 +327,7 @@ void CStarSystem::SyncSolarsToPlayer(unsigned int sessionID)
             g_ClientInterface->SendServerSetReputation(sessionID, rep);
 
             EquipTraverser walk(EQUIP_TYPE_GUN);
-            for (CEquip* equip = solar->GetEquipManager().Traverse(walk);
-                 equip != nullptr;
-                 equip = solar->GetEquipManager().Traverse(walk))
+            while (CEquip* equip = solar->GetEquipManager().Traverse(walk))
             {
                 if (!equip->IsFunctioning())
                     continue;

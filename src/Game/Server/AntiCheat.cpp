@@ -427,7 +427,7 @@ namespace
         double rate = 0.0;
         EquipManager& equipment = eqobj->GetEquipManager();
         EquipTraverser walk((int)ALL_EQUIP_TYPES, true);
-        for (CEquip* equip = equipment.Traverse(walk); equip != nullptr; equip = equipment.Traverse(walk))
+        while (CEquip* equip = equipment.Traverse(walk))
         {
             CELauncher const* const launcher = CELauncher::Cast(equip);
             if (launcher == nullptr)
@@ -451,7 +451,7 @@ namespace
         double range = 0.0;
         EquipManager& equipment = eqobj->GetEquipManager();
         EquipTraverser walk((int)ALL_EQUIP_TYPES, true);
-        for (CEquip* equip = equipment.Traverse(walk); equip != nullptr; equip = equipment.Traverse(walk))
+        while (CEquip* equip = equipment.Traverse(walk))
         {
             CEGun const* const gun = CEGun::Cast(equip);
             if (gun == nullptr)

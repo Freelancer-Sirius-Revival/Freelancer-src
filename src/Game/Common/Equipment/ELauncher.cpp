@@ -262,12 +262,10 @@ int CELauncher::GetAmmoCount() const
         return AMMO_NOT_REQUIRED;
 
     EquipTraverser walk(EQUIP_TYPE_CARGO);
-    CEquip* equip = m_Owner->GetEquipManager().Traverse(walk);
-    while (equip != nullptr)
+    while (CEquip* equip = m_Owner->GetEquipManager().Traverse(walk))
     {
         if (equip->EquipArch()->Nickname.ID == m_Projectile->Nickname.ID)
             return (int)(static_cast<CECargo*>(equip)->GetCount());
-        equip = m_Owner->GetEquipManager().Traverse(walk);
     }
     return 0;
 }
@@ -336,15 +334,13 @@ void CELauncher::DrawAmmoFromCargo(int barrelCount)
         return;
 
     EquipTraverser walk(EQUIP_TYPE_CARGO);
-    CEquip* equip = m_Owner->GetEquipManager().Traverse(walk);
-    while (equip != nullptr)
+    while (CEquip* equip = m_Owner->GetEquipManager().Traverse(walk))
     {
         if (equip->EquipArch()->Nickname.ID == m_Projectile->Nickname.ID)
         {
             static_cast<CECargo*>(equip)->RemoveFromStack((unsigned)barrelCount);
             return;
         }
-        equip = m_Owner->GetEquipManager().Traverse(walk);
     }
     g_Fdump(FDUMP_WARNING,
           "%s(%d) : *** WARNING: CELauncher::DrawAmmoFromCargo(%d).  Ammo pack not found!",

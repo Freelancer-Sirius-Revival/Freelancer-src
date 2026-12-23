@@ -254,8 +254,7 @@ void CShip::Init(CreateParms const& parms)
 
     // A gun without ammunition is always active.
     EquipTraverser gunWalk(EQUIP_TYPE_GUN);
-    for (CEGun* gun = CEGun::Cast(GetEquipManager().Traverse(gunWalk)); gun != nullptr;
-         gun = CEGun::Cast(GetEquipManager().Traverse(gunWalk)))
+    while (CEGun* gun = CEGun::Cast(GetEquipManager().Traverse(gunWalk)))
     {
         Archetype::CProjectileArchetype const* const proj =
             gun->ProjectileArch();
@@ -264,8 +263,7 @@ void CShip::Init(CreateParms const& parms)
     }
 
     EquipTraverser powerWalk(EQUIP_TYPE_POWER);
-    for (CEquip* power = GetEquipManager().Traverse(powerWalk); power != nullptr;
-         power = GetEquipManager().Traverse(powerWalk))
+    while (CEquip* power = GetEquipManager().Traverse(powerWalk))
     {
         float const capacity = power->IsDestroyed()
             ? 0.0f : static_cast<Archetype::CPowerArchetype const*>(power->EquipArch())->ThrustCapacity;
@@ -327,12 +325,10 @@ unsigned CShip::GetName() const
 bool CShip::AnyThrustersOn() const
 {
     EquipTraverser walk(EQUIP_TYPE_THRUSTER);
-    CEquip const* equip = GetEquipManager().Traverse(walk);
-    while (equip != nullptr)
+    while (CEquip const* equip = GetEquipManager().Traverse(walk))
     {
         if (equip->IsActive())
             return true;
-        equip = GetEquipManager().Traverse(walk);
     }
     return false;
 }
@@ -414,9 +410,7 @@ ShipGunStats const& CShip::GetGunStats() const
 
     bool const playerShip = m_IsPlayer != 0;
     EquipTraverser walk(EQUIP_TYPE_GUN);
-    for (CEquip const* equip = GetEquipManager().Traverse(walk);
-         equip != nullptr;
-         equip = GetEquipManager().Traverse(walk))
+    while (CEquip const* equip = GetEquipManager().Traverse(walk))
     {
         if (!equip->IsFunctioning())
             continue;
@@ -475,8 +469,7 @@ double CShip::GetCargoHoldRemaining() const
 {
     float used = 0.0f;
     EquipTraverser walk(HoldWalkMask());
-    for (CEquip const* equip = GetEquipManager().Traverse(walk); equip != nullptr;
-         equip = GetEquipManager().Traverse(walk))
+    while (CEquip const* equip = GetEquipManager().Traverse(walk))
     {
         if (equip->GetType() == EQUIP_TYPE_CARGO)
             used = (float)((double)(static_cast<CECargo const*>(equip)->GetCount()) *
@@ -539,8 +532,7 @@ int CShip::GetAmmoCapacityRemaining(unsigned equipArchID) const
         return -1;
 
     EquipTraverser walk(EQUIP_TYPE_CARGO);
-    for (CEquip const* equip = GetEquipManager().Traverse(walk); equip != nullptr;
-         equip = GetEquipManager().Traverse(walk))
+    while (CEquip const* equip = GetEquipManager().Traverse(walk))
     {
         if (equip->EquipArch()->Nickname.ID != equipArchID)
             continue;
@@ -909,8 +901,7 @@ float CShip::CloseBay()
     }
 
     EquipTraverser walk(EQUIP_TYPE_SHIELD);
-    for (CEquip* equip = GetEquipManager().Traverse(walk); equip != nullptr;
-         equip = GetEquipManager().Traverse(walk))
+    while (CEquip* equip = GetEquipManager().Traverse(walk))
     {
         equip->Activate(true);
     }
@@ -1650,8 +1641,7 @@ double CShip::OpenBay()
     }
 
     EquipTraverser walk(EQUIP_TYPE_SHIELD);
-    for (CEquip* equip = GetEquipManager().Traverse(walk); equip != nullptr;
-         equip = GetEquipManager().Traverse(walk))
+    while (CEquip* equip = GetEquipManager().Traverse(walk))
     {
         equip->Activate(false);
     }

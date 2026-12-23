@@ -84,12 +84,8 @@ namespace
 
         // the traversal returns only guns
         EquipTraverser walk(EQUIP_TYPE_GUN);
-        for (;;)
+        while (CEGun* const gun = CEGun::Cast(ship->GetEquipManager().Traverse(walk)))
         {
-            CEGun* const gun = CEGun::Cast(ship->GetEquipManager().Traverse(walk));
-            if (gun == nullptr)
-                break;
-
             CSimple* gunTarget = nullptr;
             unsigned short gunSub = SUBOBJ_ID_NONE;
             gun->GetTarget(gunTarget, gunSub);

@@ -506,7 +506,7 @@ int ArchGroupManager::NumLiving() const
 {
     int livingCount = 0;
     ArchGrpTraverser traverser;
-    for (ArchGroup const* group = Traverse(traverser); group != nullptr; group = Traverse(traverser))
+    while (ArchGroup const* group = Traverse(traverser))
     {
         if (!group->IsDead())
             ++livingCount;

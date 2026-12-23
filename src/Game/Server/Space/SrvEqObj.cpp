@@ -533,11 +533,8 @@ int CSrvEqObj::UseShieldBatteries(Archetype::CShieldBatteryArchetype const* batt
     EquipTraverser walk(EQUIP_TYPE_SHIELD);
     float lowest = 1.0f;
     CEquip* weakest = nullptr;
-    for (;;)
+    while (CEquip* const equip = Ceqobj()->GetEquipManager().Traverse(walk))
     {
-        CEquip* const equip = Ceqobj()->GetEquipManager().Traverse(walk);
-        if (equip == nullptr)
-            break;
         double const relativeExact = equip->GetRelativeHealth();
         float const relative = (float)relativeExact;
         if (!(relativeExact < lowest))
@@ -762,7 +759,7 @@ void CSrvEqObj::CheckFuses()
 
     ArchGrpTraverser walk;
     ArchGroupManager& groups = ce->GetArchGroups();
-    for (ArchGroup* group = groups.Traverse(walk); group != nullptr; group = groups.Traverse(walk))
+    while (ArchGroup* group = groups.Traverse(walk))
     {
         for (Archetype::GroupFuse const& fuse : group->FuseIgnitions())
         {
@@ -948,11 +945,8 @@ void CSrvEqObj::CollectDroppableEquip(std::vector<EquipDesc>& out)
 {
     EquipDesc desc;
     EquipTraverser walk;
-    for (;;)
+    while (CEquip* const equip = Ceqobj()->GetEquipManager().Traverse(walk))
     {
-        CEquip* const equip = Ceqobj()->GetEquipManager().Traverse(walk);
-        if (equip == nullptr)
-            break;
         if (equip->IsDestroyed())
             continue;
         if (equip->GetType() == EQUIP_TYPE_CARGO_POD)
@@ -990,11 +984,8 @@ void CSrvEqObj::RebuildServerEquip()
 {
     ClearServerEquip();
     EquipTraverser walk;
-    for (;;)
+    while (CEquip* const equip = Ceqobj()->GetEquipManager().Traverse(walk))
     {
-        CEquip* const equip = Ceqobj()->GetEquipManager().Traverse(walk);
-        if (equip == nullptr)
-            break;
         CreateServerEquip(equip->GetID());
     }
 }
@@ -1350,7 +1341,7 @@ void CSrvEqObj::DecayCargo(float elapsed)
         return;
 
     EquipTraverser walk(EQUIP_TYPE_CARGO);
-    for (CEquip* equip = ce->GetEquipManager().Traverse(walk); equip != nullptr; equip = ce->GetEquipManager().Traverse(walk))
+    while (CEquip* equip = ce->GetEquipManager().Traverse(walk))
     {
         CECargo* const cargo = static_cast<CECargo*>(equip);
         if (cargo->GetCount() == 0)

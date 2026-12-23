@@ -733,8 +733,7 @@ unsigned short CStarSystem::AddCargo(CSrvGameObject* obj, unsigned int archID,
         {
             EquipTraverser walk(EQUIP_TYPE_CARGO);
             EquipManager& mgr = eqObj->GetEquipManager();
-            for (CEquip* item = mgr.Traverse(walk); item != nullptr;
-                 item = mgr.Traverse(walk))
+            while (CEquip* item = mgr.Traverse(walk))
             {
                 if (item->EquipArch()->GetID() != archID)
                     continue;

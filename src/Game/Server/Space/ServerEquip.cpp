@@ -215,7 +215,7 @@ unsigned short CSrvRepairDroid::PickTarget() const
     CEqObj* const ce = m_Equip->GetOwner();
     EquipTraverser walk;
     EquipManager const& equipment = ce->GetEquipManager();
-    for (CEquip const* item = equipment.Traverse(walk); item != nullptr; item = equipment.Traverse(walk))
+    while (CEquip const* item = equipment.Traverse(walk))
     {
         if (CAttachedEquip::Cast(item) == nullptr)
             continue;
@@ -231,8 +231,7 @@ unsigned short CSrvRepairDroid::PickTarget() const
 
     ArchGrpTraverser groups;
     ArchGroupManager const& groupManager = ce->GetArchGroups();
-    for (ArchGroup const* group = groupManager.Traverse(groups); group != nullptr;
-         group = groupManager.Traverse(groups))
+    while (ArchGroup const* group = groupManager.Traverse(groups))
     {
         double const relative = group->GetRelativeHealth();
         if (relative < lowest)

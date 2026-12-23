@@ -94,7 +94,7 @@ CEqObj::~CEqObj()
     PhySys::SetCollisionState(this, false);
 
     EquipTraverser trav;
-    for (CEquip* item = m_EquipManager.Traverse(trav); item != nullptr; item = m_EquipManager.Traverse(trav))
+    while (CEquip* item = m_EquipManager.Traverse(trav))
         item->DisableController();
 
     if (m_BehaviorMgr != nullptr)
@@ -193,8 +193,7 @@ bool CEqObj::AddCargoItem(EquipDesc const& desc)
 bool CEqObj::SyncCargo(EquipDescList const& list)
 {
     EquipTraverser trav(EQUIP_TYPE_CARGO);
-    CEquip* item = m_EquipManager.Traverse(trav);
-    while (item != nullptr)
+    while (CEquip* item = m_EquipManager.Traverse(trav))
     {
         EquipDesc const* const desc = list.FindEquipmentItem(item->GetID());
         CECargo* const cargo = static_cast<CECargo*>(item);
@@ -207,7 +206,6 @@ bool CEqObj::SyncCargo(EquipDescList const& list)
         {
             cargo->SetCount(0);
         }
-        item = m_EquipManager.Traverse(trav);
     }
 
     for (EquipDesc const& desc : list)
@@ -360,8 +358,7 @@ void CEqObj::ClearArchGroups()
 void CEqObj::GetCollisionGroupDescription(std::list<CollisionGroupDesc>& outDescs) const
 {
     ArchGrpTraverser traverser;
-    for (ArchGroup const* group = m_ArchGroups.Traverse(traverser); group != nullptr;
-         group = m_ArchGroups.Traverse(traverser))
+    while (ArchGroup const* group = m_ArchGroups.Traverse(traverser))
     {
         CollisionGroupDesc desc;
         group->GetCollisionGroupDesc(desc);
@@ -377,8 +374,7 @@ void CEqObj::GetEquipDescList(EquipDescVector& outList) const
     outList.Reserve(outList.Count() + m_EquipManager.GetInternalCount() + m_EquipManager.GetExternalCount());
 
     EquipTraverser walk;
-    for (CEquip const* eq = m_EquipManager.Traverse(walk); eq != nullptr;
-         eq = m_EquipManager.Traverse(walk))
+    while (CEquip const* eq = m_EquipManager.Traverse(walk))
     {
         if (eq->GetEquipDesc(desc))
             outList.Add(desc);
@@ -448,8 +444,7 @@ void CEqObj::Init(CreateParms const& parms)
 
     m_MaxPower = 0.0f;
     EquipTraverser powerWalk(EQUIP_TYPE_POWER);
-    for (CEquip* powerEquip = m_EquipManager.Traverse(powerWalk); powerEquip != nullptr;
-         powerEquip = m_EquipManager.Traverse(powerWalk))
+    while (CEquip* powerEquip = m_EquipManager.Traverse(powerWalk))
     {
         float const add = powerEquip->IsDestroyed()
                               ? 0.0f
@@ -559,8 +554,7 @@ void CEqObj::Disconnect(IObjRW* watcher)
 void CEqObj::UnmakePhysical()
 {
     EquipTraverser trav(EQUIP_TYPE_SHIELD);
-    for (CEShield* shield = CEShield::Cast(m_EquipManager.Traverse(trav)); shield != nullptr;
-         shield = CEShield::Cast(m_EquipManager.Traverse(trav)))
+    while (CEShield* shield = CEShield::Cast(m_EquipManager.Traverse(trav)))
     {
         shield->DestroyIntruderChecker();
     }
@@ -573,8 +567,7 @@ void CEqObj::RemakePhysical(PhySys::CreateParms const& parms, float radius)
 {
     CObject::RemakePhysical(parms, radius);
     EquipTraverser trav(EQUIP_TYPE_SHIELD);
-    for (CEShield* shield = CEShield::Cast(m_EquipManager.Traverse(trav)); shield != nullptr;
-         shield = CEShield::Cast(m_EquipManager.Traverse(trav)))
+    while (CEShield* shield = CEShield::Cast(m_EquipManager.Traverse(trav)))
     {
         shield->AttachIntruderChecker();
     }
@@ -596,11 +589,9 @@ int CEqObj::Update(float dt, unsigned flags)
     // All but lights, effects, cargo and trade lane equipment.
     EquipTraverser trav((int)~(EQUIP_TYPE_LIGHT | EQUIP_TYPE_ATTACHED_FX | EQUIP_TYPE_CARGO |
                                 EQUIP_TYPE_INTERNAL_FX | EQUIP_TYPE_TRADE_LANE));
-    CEquip* item = m_EquipManager.Traverse(trav);
-    while (item != nullptr)
+    while (CEquip* item = m_EquipManager.Traverse(trav))
     {
         item->Update(dt, flags);
-        item = m_EquipManager.Traverse(trav);
     }
 
     if (m_BehaviorMgr != nullptr && !weaponsOfflineDestroyed && (flags & NO_BEHAVIOR) == 0 &&
@@ -797,7 +788,7 @@ IBehaviorManager* CEqObj::CreateBehaviorInterface(IObjRW* owner, int graphID)
 void CEqObj::EnableControllers()
 {
     EquipTraverser trav;
-    for (CEquip* eq = m_EquipManager.Traverse(trav); eq != nullptr; eq = m_EquipManager.Traverse(trav))
+    while (CEquip* eq = m_EquipManager.Traverse(trav))
         eq->EnableController();
 }
 
@@ -805,7 +796,7 @@ void CEqObj::EnableControllers()
 void CEqObj::DisableControllers()
 {
     EquipTraverser trav;
-    for (CEquip* eq = m_EquipManager.Traverse(trav); eq != nullptr; eq = m_EquipManager.Traverse(trav))
+    while (CEquip* eq = m_EquipManager.Traverse(trav))
         eq->DisableController();
 }
 
@@ -1072,12 +1063,11 @@ float CEqObj::GetTotalHitPts() const
     float total = GetHitPts();
 
     EquipTraverser trav(TotalHitPointsMask());
-    for (CEquip const* eq = m_EquipManager.Traverse(trav); eq != nullptr; eq = m_EquipManager.Traverse(trav))
+    while (CEquip const* eq = m_EquipManager.Traverse(trav))
         total += eq->GetHitPoints();
 
     ArchGrpTraverser groupTrav;
-    for (ArchGroup const* group = m_ArchGroups.Traverse(groupTrav); group != nullptr;
-         group = m_ArchGroups.Traverse(groupTrav))
+    while (ArchGroup const* group = m_ArchGroups.Traverse(groupTrav))
     {
         if (!group->IsDead())
             total += group->GetHitPoints();
@@ -1092,12 +1082,11 @@ float CEqObj::GetTotalMaxHitPts() const
     float total = GetMaxHitPts();
 
     EquipTraverser trav(TotalHitPointsMask());
-    for (CEquip const* eq = m_EquipManager.Traverse(trav); eq != nullptr; eq = m_EquipManager.Traverse(trav))
+    while (CEquip const* eq = m_EquipManager.Traverse(trav))
         total += eq->GetMaxHitPoints();
 
     ArchGrpTraverser groupTrav;
-    for (ArchGroup const* group = m_ArchGroups.Traverse(groupTrav); group != nullptr;
-         group = m_ArchGroups.Traverse(groupTrav))
+    while (ArchGroup const* group = m_ArchGroups.Traverse(groupTrav))
     {
         if (!group->IsDead())
             total = (float)(total + group->GetMaxHitPoints());
@@ -1112,15 +1101,14 @@ float CEqObj::GetTotalRelativeHealth() const
     float maximum = GetMaxHitPts();
 
     EquipTraverser trav(TotalHitPointsMask());
-    for (CEquip const* eq = m_EquipManager.Traverse(trav); eq != nullptr; eq = m_EquipManager.Traverse(trav))
+    while (CEquip const* eq = m_EquipManager.Traverse(trav))
     {
         hit += eq->GetHitPoints();
         maximum += eq->GetMaxHitPoints();
     }
 
     ArchGrpTraverser groupTrav;
-    for (ArchGroup const* group = m_ArchGroups.Traverse(groupTrav); group != nullptr;
-         group = m_ArchGroups.Traverse(groupTrav))
+    while (ArchGroup const* group = m_ArchGroups.Traverse(groupTrav))
     {
         if (!group->IsDead())
         {
@@ -1302,11 +1290,9 @@ void CEqObj::DestroyEquipment(DamageList const& damage, bool allowSeparation)
         else if (SubObjectID::IsArchGroupID(entry.SubObjID))
         {
             EquipTraverser walk;
-            CEquip* item = m_EquipManager.Traverse(walk);
-            while (item != nullptr)
+            while (CEquip* item = m_EquipManager.Traverse(walk))
             {
                 item->NotifyArchGroupDestroyed(entry.SubObjID);
-                item = m_EquipManager.Traverse(walk);
             }
         }
     }

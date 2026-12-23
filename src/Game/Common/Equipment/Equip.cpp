@@ -841,12 +841,10 @@ unsigned short EquipManager::InstToSubObjID(long instance) const
         return SUBOBJ_ID_NONE;
 
     EquipTraverser walk((int)ATTACHED_EQUIP_MASK);
-    CEquip const* equip = Traverse(walk);
-    while (equip != nullptr)
+    while (CEquip const* equip = Traverse(walk))
     {
         if (static_cast<CAttachedEquip const*>(equip)->IsInstOnEquip(instance))
             return equip->GetID();
-        equip = Traverse(walk);
     }
     return SUBOBJ_ID_NONE;
 }

@@ -685,11 +685,9 @@ namespace
     void AimGuns(CEqObj* ship, Vector const& aim)
     {
         EquipTraverser walk(EQUIP_TYPE_GUN);
-        CEGun* gun = CEGun::Cast(ship->GetEquipManager().Traverse(walk));
-        while (gun != nullptr)
+        while (CEGun* gun = CEGun::Cast(ship->GetEquipManager().Traverse(walk)))
         {
             gun->SetTargetPoint(aim);
-            gun = CEGun::Cast(ship->GetEquipManager().Traverse(walk));
         }
     }
 
@@ -717,8 +715,7 @@ namespace
         std::unique_ptr<unsigned short[]> hardpointIDs(new unsigned short[gunCount]);
         unsigned count = 0;
         EquipTraverser walk(EQUIP_TYPE_GUN);
-        CEGun* gun = CEGun::Cast(ship->GetEquipManager().Traverse(walk));
-        while (gun != nullptr)
+        while (CEGun* gun = CEGun::Cast(ship->GetEquipManager().Traverse(walk)))
         {
             if ((s_HeldFireLaunchesMissiles || gun->MunitionArch()->Seeker == 0) &&
                 gun->IsActive())
@@ -726,7 +723,6 @@ namespace
                 hardpointIDs[count] = gun->GetID();
                 ++count;
             }
-            gun = CEGun::Cast(ship->GetEquipManager().Traverse(walk));
         }
         if (count != 0)
             firing->FireWeapons(hardpointIDs.get(), count, &aim,

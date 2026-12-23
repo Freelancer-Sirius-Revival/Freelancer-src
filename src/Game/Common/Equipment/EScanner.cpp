@@ -306,13 +306,11 @@ CEScanner::ScanResult CEScanner::ScanCargo(CEqObj* target)
     m_Owner->SetPower((float)((double)(m_Owner->GetPower()) - threshold));
 
     EquipTraverser walk((int)ALL_EQUIP_TYPES);
-    CEquip* equip = target->GetEquipManager().Traverse(walk);
-    while (equip != nullptr)
+    while (CEquip* equip = target->GetEquipManager().Traverse(walk))
     {
         EquipDesc desc;
         if (equip->GetEquipDesc(desc))
             ScannedCargo.Add(desc);
-        equip = target->GetEquipManager().Traverse(walk);
     }
 
     return SCAN_COMPLETE;

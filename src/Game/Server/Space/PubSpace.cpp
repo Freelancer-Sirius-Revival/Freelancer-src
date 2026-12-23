@@ -734,15 +734,13 @@ SERVER_API EquipmentRtype __cdecl ActivateEquipment(const unsigned int& objIDRef
             return EQUIPMENT_RTYPE_INVALID;
         CEqObj* const ceq = static_cast<CEqObj*>(raw);
         EquipTraverser walk(EQUIP_TYPE_LIGHT);
-        CEquip* light = ceq->GetEquipManager().Traverse(walk);
-        while (light != nullptr)
+        while (CEquip* light = ceq->GetEquipManager().Traverse(walk))
         {
             if (static_cast<CELightEquip*>(light)->LightArch()->DockingLight)
             {
                 unsigned short const subObjID = light->GetID();
                 obj->ToggleItem(&subObjID, eqInfo->On, 0);
             }
-            light = ceq->GetEquipManager().Traverse(walk);
         }
         return EQUIPMENT_RTYPE_OK;
     }
@@ -764,15 +762,13 @@ SERVER_API int __cdecl EnumerateCargo(const unsigned int& objID, CCargoEnumerato
 
     // Items without a good are left out.
     EquipTraverser walk(EQUIP_TYPE_CARGO);
-    CEquip* item = ceq->GetEquipManager().Traverse(walk);
-    while (item != nullptr)
+    while (CEquip* item = ceq->GetEquipManager().Traverse(walk))
     {
         unsigned int const goodID = Arch2Good(item->EquipArch()->GetID());
         if (goodID != 0)
         {
             enumerator.NotifyCargo(goodID, static_cast<CECargo*>(item)->GetCount(), item->GetID());
         }
-        item = ceq->GetEquipManager().Traverse(walk);
     }
     return 0;
 }

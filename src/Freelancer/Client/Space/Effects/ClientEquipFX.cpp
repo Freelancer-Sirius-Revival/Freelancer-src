@@ -2212,8 +2212,7 @@ namespace
 
         CEqObj* eq = static_cast<CEqObj*>(obj);
         ArchGrpTraverser trav;
-        ArchGroup* group = eq->GetArchGroups().Traverse(trav);
-        while (group != nullptr)
+        while (ArchGroup* group = eq->GetArchGroups().Traverse(trav))
         {
             for (Archetype::GroupFuse const& node : group->FuseIgnitions())
             {
@@ -2226,7 +2225,6 @@ namespace
                 if (proto != nullptr)
                     proto->Load();
             }
-            group = eq->GetArchGroups().Traverse(trav);
         }
     }
 
@@ -2297,11 +2295,9 @@ void CClientGameobj::RebuildEquipFX()
     ClearEquipFX();
     CEqObj* eq = GetEqObject();
     EquipTraverser walk;
-    CEquip* equip = eq->GetEquipManager().Traverse(walk);
-    while (equip != nullptr)
+    while (CEquip* equip = eq->GetEquipManager().Traverse(walk))
     {
         CreateEquipFX(equip->GetID());
-        equip = eq->GetEquipManager().Traverse(walk);
     }
     EquippedObjScanFuseIgnitions(this);
     EquippedObjResolveExplosion(this);
