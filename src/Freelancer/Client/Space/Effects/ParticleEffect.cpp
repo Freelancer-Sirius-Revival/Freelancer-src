@@ -342,27 +342,14 @@ bool CParticleEffect::UpdateVisibility(float dt, CSpaceCamera* cam)
         camIface->GetViewTransform();
     Vector const viewPos = TransformPoint(*viewXform, worldPos);
 
-    // Behind the camera.
-    float const negZ = -viewPos.z;
-    float const farEdge = negZ + radius;
-    if (!(camIface->GetZNear() < farEdge))
-        return (m_ParticleFlags & PARTICLE_FLAG_VISIBLE) != 0;
-
-    // Too far away. The limit is pbubble far at the performance level 0 and pbubble near at 1.
-    EffectTypeInfo const* const typeInfo =
-        EffectTypeInfoByIndex((int)EffectTypeID);
-    float const nearDistance = negZ - radius;
-    float const pbubbleNear = typeInfo->PbubbleNear * g_EffectDistanceScale;
-    float const pbubbleFar = typeInfo->PbubbleFar * g_EffectDistanceScale;
-    float const threshold =
-        (pbubbleFar - pbubbleNear) * (1.0f - GetPerfGenericEffectPerf()) + pbubbleNear;
-    if (!(threshold > nearDistance))
+    if (IsBehindCamera(camIface, viewPos, radius) ||
+        IsTooFar(viewPos, radius, GetPerfGenericEffectPerf()))
         return (m_ParticleFlags & PARTICLE_FLAG_VISIBLE) != 0;
 
     // Too small on the screen.
     if (GetGameOption(GAME_OPT_ALCHEMY_LOD) != 0)
     {
-        if (!EffectTypeLODBlend((int)EffectTypeID, camIface, negZ,
+        if (!EffectTypeLODBlend((int)EffectTypeID, camIface, -viewPos.z,
                                 &m_LOD))
         {
             m_LOD = 0.0f;
@@ -370,10 +357,7 @@ bool CParticleEffect::UpdateVisibility(float dt, CSpaceCamera* cam)
         }
     }
 
-    // The sides of the view.
-    float const distX = fabsf(viewPos.x) * cam->PlaneX.x + viewPos.z * cam->PlaneX.z;
-    float const distY = fabsf(viewPos.y) * cam->PlaneY.y + viewPos.z * cam->PlaneY.z;
-    if (distX <= radius && distY <= radius)
+    if (!IsBesideView(cam, viewPos, radius))
         m_ParticleFlags |= PARTICLE_FLAG_VISIBLE;
     else
         m_ParticleFlags &= ~PARTICLE_FLAG_VISIBLE;

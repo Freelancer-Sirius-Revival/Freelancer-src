@@ -215,32 +215,11 @@ bool CBeamEffect::UpdateVisibility(float dt, CSpaceCamera* cam)
         camIface->GetViewTransform();
     Vector const viewPos = TransformPoint(*viewXform, worldPos);
 
-    // Behind the camera.
-    float const negZ = -viewPos.z;
-    float const farEdge = negZ + radius;
-    if (!(camIface->GetZNear() < farEdge))
-        return m_Visible;
-
     // With a lower detail beams are visible less far.
-    EffectTypeInfo const* const typeInfo =
-        EffectTypeInfoByIndex((int)EffectTypeID);
-    float const nearDistance = negZ - radius;
-    float const pbubbleNear = typeInfo->PbubbleNear * g_EffectDistanceScale;
-    float const pbubbleFar = typeInfo->PbubbleFar * g_EffectDistanceScale;
-    float const threshold = (pbubbleFar - pbubbleNear) * (1.0f - perf) + pbubbleNear;
-    if (!(threshold > nearDistance))
+    if (IsBehindCamera(camIface, viewPos, radius) || IsTooFar(viewPos, radius, perf))
         return m_Visible;
 
-    // Outside the view to the side.
-    float const distX = fabsf(viewPos.x) * cam->PlaneX.x + viewPos.z * cam->PlaneX.z;
-    float const distY = fabsf(viewPos.y) * cam->PlaneY.y + viewPos.z * cam->PlaneY.z;
-    if (!(distX <= radius) || !(distY <= radius))
-    {
-        m_Visible = false;
-        return m_Visible;
-    }
-
-    m_Visible = true;
+    m_Visible = !IsBesideView(cam, viewPos, radius);
     return m_Visible;
 }
 
