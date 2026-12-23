@@ -439,9 +439,9 @@ namespace
             return;
         CContentPlayerShip* ship = state->GetShipObject();
 
-        // An unknown exit ring counts as ahead.
+        // An unknown exit ring counts as ahead, and so does the entrance ring itself.
         size_t const entryIndex = FindRingIndex(lane->Rings, entered->EntranceRingID);
-        bool const ahead = entryIndex < FindRingIndex(lane->Rings, entered->ExitRingID);
+        bool const ahead = entryIndex <= FindRingIndex(lane->Rings, entered->ExitRingID);
         if (s_SpacePopEncounterEnabled)
             system->SpawnTradeLaneAttack(ship, ahead ? 1 : -1, (int)entryIndex, lane);
         PopulateAtLaneEnd(system, lane, ahead ? (int)lane->Rings.size() - 1 : 0, ship);
