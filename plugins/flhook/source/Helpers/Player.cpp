@@ -30,6 +30,9 @@ namespace Hk::Player
 		group->AddMember(client);
 		return {};
 	}
+#endif
+
+#if FLHOOK_PORT_FULL
 
 	cpp::result<const uint, Error> GetGroupID(ClientId client)
 	{
@@ -38,6 +41,9 @@ namespace Hk::Player
 
 		return Players.GetGroupID(client);
 	}
+#endif
+
+#if FLHOOK_PORT_FULL
 
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -88,6 +94,9 @@ namespace Hk::Player
 
 		return static_cast<uint>(IniGetI(scCharFile, "Player", "money", -1));
 	}
+#endif
+
+#if FLHOOK_PORT_FULL
 
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -172,16 +181,25 @@ namespace Hk::Player
 
 		return {};
 	}
+#endif
+
+#if FLHOOK_PORT_FULL
 
 	cpp::result<void, Error> AddCash(const std::variant<uint, std::wstring>& player, uint uAmount)
 	{
 		return AdjustCash(player, static_cast<int>(uAmount));
 	}
+#endif
+
+#if FLHOOK_PORT_FULL
 
 	cpp::result<void, Error> RemoveCash(const std::variant<uint, std::wstring>& player, uint uAmount)
 	{
 		return AdjustCash(player, -static_cast<int>(uAmount));
 	}
+#endif
+
+#if FLHOOK_PORT_FULL
 
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -196,6 +214,9 @@ namespace Hk::Player
 		acc->ForceLogout();
 		return {};
 	}
+#endif
+
+#if FLHOOK_PORT_FULL
 
 	cpp::result<void, Error> KickReason(const std::variant<uint, std::wstring>& player, const std::wstring& wscReason)
 	{
@@ -211,6 +232,9 @@ namespace Hk::Player
 
 		return {};
 	}
+#endif
+
+#if FLHOOK_PORT_FULL
 
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -228,6 +252,9 @@ namespace Hk::Player
 		Players.BanAccount(flStr, bBan);
 		return {};
 	}
+#endif
+
+#if FLHOOK_PORT_FULL
 
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -256,6 +283,9 @@ namespace Hk::Player
 
 		return {};
 	}
+#endif
+
+#if FLHOOK_PORT_FULL
 
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -325,6 +355,9 @@ namespace Hk::Player
 
 		return {};
 	}
+#endif
+
+#if FLHOOK_PORT_FULL
 
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -352,6 +385,9 @@ namespace Hk::Player
 
 		return {};
 	}
+#endif
+
+#if FLHOOK_PORT_FULL
 
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -400,6 +436,9 @@ namespace Hk::Player
 		iRemainingHoldSize = (int)fRemHold;
 		return cargo;
 	}
+#endif
+
+#if FLHOOK_PORT_FULL
 
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -426,6 +465,9 @@ namespace Hk::Player
 		pub::Player::RemoveCargo(client, cargoId, count);
 		return {};
 	}
+#endif
+
+#if FLHOOK_PORT_FULL
 
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -497,6 +539,9 @@ namespace Hk::Player
 
 		return {};
 	}
+#endif
+
+#if FLHOOK_PORT_FULL
 
 	cpp::result<void, Error> AddCargo(const std::variant<uint, std::wstring>& player, const std::wstring& wscGood, int iCount, bool bMission)
 	{
@@ -508,6 +553,9 @@ namespace Hk::Player
 
 		return AddCargo(player, iGoodId, iCount, bMission);
 	}
+#endif
+
+#if FLHOOK_PORT_FULL
 
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -672,6 +720,9 @@ namespace Hk::Player
 
 		return {};
 	}
+#endif
+
+#if FLHOOK_PORT_FULL
 
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -686,6 +737,9 @@ namespace Hk::Player
 
 		return {};
 	}
+#endif
+
+#if FLHOOK_PORT_FULL
 
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -706,6 +760,9 @@ namespace Hk::Player
 
 		return {};
 	}
+#endif
+
+#if FLHOOK_PORT_FULL
 
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -727,6 +784,9 @@ namespace Hk::Player
 
 		return IniGetB(scUserFile, "Settings", "ReservedSlot", false);
 	}
+#endif
+
+#if FLHOOK_PORT_FULL
 
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -746,6 +806,9 @@ namespace Hk::Player
 
 		return {};
 	}
+#endif
+
+#if FLHOOK_PORT_FULL
 
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -786,6 +849,9 @@ namespace Hk::Player
 		ini.close();
 		return {};
 	}
+#endif
+
+#if FLHOOK_PORT_FULL
 
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -806,6 +872,9 @@ namespace Hk::Player
 		pub::Reputation::SetReputation(iPlayerRep, iRepGroupId, fValue);
 		return {};
 	}
+#endif
+
+#if FLHOOK_PORT_FULL
 
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -833,6 +902,9 @@ namespace Hk::Player
 		pub::Reputation::GetGroupFeelingsTowards(playerRep, repGroupId, playerFactionRep);
 		return playerFactionRep;
 	}
+#endif
+
+#if FLHOOK_PORT_FULL
 
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -857,6 +929,9 @@ namespace Hk::Player
 
 		return members;
 	}
+#endif
+
+#if FLHOOK_PORT_FULL
 
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -922,6 +997,9 @@ namespace Hk::Player
 
 		return output;
 	}
+#endif
+
+#if FLHOOK_PORT_FULL
 
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -984,6 +1062,9 @@ namespace Hk::Player
 		}
 		return {};
 	}
+#endif
+
+#if FLHOOK_PORT_FULL
 
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -1009,6 +1090,9 @@ namespace Hk::Player
 
 		return {};
 	}
+#endif
+
+#if FLHOOK_PORT_FULL
 
 	/** Move the client to the specified location */
 	void RelocateClient(ClientId client, Vector vDestination, const Matrix& mOrientation)
@@ -1033,6 +1117,9 @@ namespace Hk::Player
 		pub::Player::GetSystem(client, iSystem);
 		pub::SpaceObj::Relocate(ClientInfo[client].ship, iSystem, vDestination, mOrientation);
 	}
+#endif
+
+#if FLHOOK_PORT_FULL
 
 	/** Dock the client immediately */
 	cpp::result<void, Error> InstantDock(ClientId client, uint iDockObj)
@@ -1066,6 +1153,9 @@ namespace Hk::Player
 
 		return {};
 	}
+#endif
+
+#if FLHOOK_PORT_FULL
 
 	cpp::result<int, Error> GetRank(const std::variant<uint, std::wstring>& player)
 	{
@@ -1077,6 +1167,9 @@ namespace Hk::Player
 
 		return rank.value().length() ? ToInt(rank.value()) : 0;
 	}
+#endif
+
+#if FLHOOK_PORT_FULL
 
 	/// Get online time.
 	cpp::result<int, Error> GetOnlineTime(const std::variant<uint, std::wstring>& player)
@@ -1107,6 +1200,9 @@ namespace Hk::Player
 			return IniGetI(scCharFile, "mPlayer", "total_time_played", 0);
 		}
 	}
+#endif
+
+#if FLHOOK_PORT_FULL
 
 	cpp::result<const uint, Error> GetSystemByNickname(std::variant<std::string, std::wstring> nickname)
 	{
@@ -1118,11 +1214,17 @@ namespace Hk::Player
 
 		return system;
 	}
+#endif
+
+#if FLHOOK_PORT_FULL
 
 	CShip* CShipFromShipDestroyed(const DWORD** ecx)
 	{
 		return reinterpret_cast<CShip*>((*ecx)[4]); // NOLINT(performance-no-int-to-ptr)
 	}
+#endif
+
+#if FLHOOK_PORT_FULL
 
 	/// Return true if this player is within the specified distance of any other player.
 	bool IsInRange(ClientId client, float fDistance)
@@ -1180,6 +1282,9 @@ namespace Hk::Player
 		}
 		return false;
 	}
+#endif
+
+#if FLHOOK_PORT_FULL
 
 	/**
 	Delete a character.
@@ -1191,6 +1296,9 @@ namespace Hk::Player
 		Players.DeleteCharacterFromName(str);
 		Hk::Client::UnlockAccountAccess(acc);
 	}
+#endif
+
+#if FLHOOK_PORT_FULL
 
 	/**
 	Create a new character in the specified account by emulating a
@@ -1267,6 +1375,9 @@ namespace Hk::Player
 
 		return {};
 	}
+#endif
+
+#if FLHOOK_PORT_FULL
 
 	// Anti cheat checking code by mc_horst. Will always return okay if the user is in space.
 	cpp::result<void, Error> AntiCheat(ClientId client)
@@ -1348,6 +1459,9 @@ namespace Hk::Player
 
 		return {};
 	}
+#endif
+
+#if FLHOOK_PORT_FULL
 
 	cpp::result<void, Error> SetEquip(const std::variant<uint, std::wstring>& player, const st6::list<EquipDesc>& equip)
 	{
@@ -1410,6 +1524,9 @@ namespace Hk::Player
 		}
 		return cpp::fail(Error::UnknownError);
 	}
+#endif
+
+#if FLHOOK_PORT_FULL
 
 	cpp::result<void, Error> AddEquip(const std::variant<uint, std::wstring>& player, uint iGoodId, const std::string& scHardpoint)
 	{
@@ -1439,6 +1556,9 @@ namespace Hk::Player
 
 		return {};
 	}
+#endif
+
+#if FLHOOK_PORT_FULL
 
 	cpp::result<void, Error> AddEquip(const std::variant<uint, std::wstring>& player, uint iGoodId, const std::string& scHardpoint, bool bMounted)
 	{
@@ -1490,6 +1610,9 @@ namespace Hk::Player
 
 		return {};
 	}
+#endif
+
+#if FLHOOK_PORT_FULL
 
 	void DelayedKick(ClientId client, uint secs)
 	{
@@ -1497,6 +1620,9 @@ namespace Hk::Player
 		if (!ClientInfo[client].tmKickTime || ClientInfo[client].tmKickTime > kick_time)
 			ClientInfo[client].tmKickTime = kick_time;
 	}
+#endif
+
+#if FLHOOK_PORT_FULL
 
 	std::string GetPlayerSystemS(ClientId client)
 	{
@@ -1506,6 +1632,9 @@ namespace Hk::Player
 		pub::GetSystemNickname(szSystemname, sizeof(szSystemname), iSystemId);
 		return szSystemname;
 	}
+#endif
+
+#if FLHOOK_PORT_FULL
 
 	cpp::result<const uint, Error> GetShipValue(const std::variant<uint, std::wstring>& player)
 	{
@@ -1618,11 +1747,17 @@ namespace Hk::Player
 
 		return static_cast<uint>(fValue);
 	}
+#endif
+
+#if FLHOOK_PORT_FULL
 
 	void SaveChar(ClientId client)
 	{
 		SaveChar(std::variant<uint, std::wstring>(client));
 	}
+#endif
+
+#if FLHOOK_PORT_FULL
 
 	cpp::result<const ShipId, Error> GetTarget(const std::variant<uint, std::wstring>& player)
 	{
@@ -1638,6 +1773,9 @@ namespace Hk::Player
 
 		return target;
 	}
+#endif
+
+#if FLHOOK_PORT_FULL
 
 	cpp::result<ClientId, Error> GetTargetClientID(const std::variant<uint, std::wstring>& player)
 	{
@@ -1651,6 +1789,9 @@ namespace Hk::Player
 
 		return targetClientId;
 	}
+#endif
+
+#if FLHOOK_PORT_FULL
 
 	cpp::result<const BaseId, Error> GetCurrentBase(const std::variant<uint, std::wstring>& player)
 	{
@@ -1704,6 +1845,9 @@ namespace Hk::Player
 
 		return ship;
 	}
+#endif
+
+#if FLHOOK_PORT_FULL
 
 	// returns Ship Type
 	cpp::result<const uint, Error> GetShipID(const std::variant<uint, std::wstring>& player)
@@ -1721,6 +1865,9 @@ namespace Hk::Player
 
 		return shipId;
 	}
+#endif
+
+#if FLHOOK_PORT_FULL
 
 	cpp::result<void, Error> MarkObj(const std::variant<uint, std::wstring>& player, uint objId, int markStatus)
 	{
@@ -1733,6 +1880,9 @@ namespace Hk::Player
 
 		return {};
 	}
+#endif
+
+#if FLHOOK_PORT_FULL
 
 	cpp::result<int, Error> GetPvpKills(const std::variant<uint, std::wstring>& player)
 	{
@@ -1745,6 +1895,9 @@ namespace Hk::Player
 		pub::Player::GetNumKills(client, kills);
 		return kills;
 	}
+#endif
+
+#if FLHOOK_PORT_FULL
 
 	cpp::result<void, Error> SetPvpKills(const std::variant<uint, std::wstring>& player, int killAmount)
 	{
@@ -1758,6 +1911,9 @@ namespace Hk::Player
 
 		return {};
 	}
+#endif
+
+#if FLHOOK_PORT_FULL
 
 	cpp::result<int, Error> IncrementPvpKills(const std::variant<uint, std::wstring>& player)
 	{
@@ -1774,6 +1930,9 @@ namespace Hk::Player
 
 		return {};
 	}
+#endif
+
+#if FLHOOK_PORT_FULL
 
 	cpp::result<int, Error> SendBestPath(const std::variant<uint, std::wstring>& player, int iStartSysId, Vector vStartPos, int iTargetSysId, Vector vTargetPos)
 	{

@@ -42,6 +42,9 @@ namespace Hk::Math
 		quaternion.z = (float)_copysign(quaternion.z, m.data[1][0] - m.data[0][1]);
 		return quaternion;
 	}
+#endif
+
+#if FLHOOK_PORT_FULL
 
 	template<typename Str>
 	Str VectorToSectorCoord(uint systemId, Vector vPos)
@@ -68,6 +71,9 @@ namespace Hk::Math
 
 		return szCurrentLocation;
 	}
+#endif
+
+#if FLHOOK_PORT_FULL
 
 constexpr float PI = std::numbers::pi_v<float>;
 
@@ -94,6 +100,9 @@ constexpr float PI = std::numbers::pi_v<float>;
 
 		return rad / 100;
 	}
+#endif
+
+#if FLHOOK_PORT_FULL
 
 	// Convert an orientation matrix to a pitch/yaw/roll vector.  Based on what
 	// Freelancer does for the save game.

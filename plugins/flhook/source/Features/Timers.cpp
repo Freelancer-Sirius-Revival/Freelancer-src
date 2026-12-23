@@ -46,6 +46,9 @@ void TimerTempBanCheck()
 		TempBanManager::i()->ClearFinishedTempBans();
 	}
 }
+#endif
+
+#if FLHOOK_PORT_FULL
 
 /**************************************************************************************************************
 check if players should be kicked
@@ -107,8 +110,14 @@ void TimerCheckKick()
 			}
 		}
 	}
+#endif
+
+#if FLHOOK_PORT_FULL
 	CATCH_HOOK({})
 }
+#endif
+
+#if FLHOOK_PORT_FULL
 
 /**************************************************************************************************************
 Check if NPC spawns should be disabled
@@ -157,8 +166,14 @@ void TimerNPCAndF1Check()
 		else
 			Hk::Admin::ChangeNPCSpawn(false);
 	}
+#endif
+
+#if FLHOOK_PORT_FULL
 	CATCH_HOOK({})
 }
+#endif
+
+#if FLHOOK_PORT_FULL
 
 /**************************************************************************************************************
 **************************************************************************************************************/
@@ -202,8 +217,14 @@ void ThreadResolver()
 			Sleep(50);
 		}
 	}
+#endif
+
+#if FLHOOK_PORT_FULL
 	CATCH_HOOK({})
 }
+#endif
+
+#if FLHOOK_PORT_FULL
 
 /**************************************************************************************************************
 **************************************************************************************************************/
@@ -236,8 +257,14 @@ void TimerCheckResolveResults()
 		g_lstResolveIPsResult.clear();
 		LeaveCriticalSection(&csIPResolve);
 	}
+#endif
+
+#if FLHOOK_PORT_FULL
 	CATCH_HOOK({})
 }
+#endif
+
+#if FLHOOK_PORT_FULL
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 

@@ -576,6 +576,9 @@ void UserCmdDelMail(ClientId& client, const std::wstring& param)
 
 		PrintUserCmdText(client, std::format(L"Deleted {} mail", count.value()));
 	}
+#endif
+
+#if FLHOOK_PORT_FULL
 	else
 	{
 		const auto index = ToInt64(str);
@@ -588,6 +591,9 @@ void UserCmdDelMail(ClientId& client, const std::wstring& param)
 		PrintUserCmdText(client, L"Mail deleted");
 	}
 }
+#endif
+
+#if FLHOOK_PORT_FULL
 
 void UserCmdReadMail(ClientId& client, const std::wstring& param)
 {
@@ -597,6 +603,9 @@ void UserCmdReadMail(ClientId& client, const std::wstring& param)
 		PrintUserCmdText(client, L"Id was not provided or was invalid.");
 		return;
 	}
+#endif
+
+#if FLHOOK_PORT_FULL
 
 	const auto mail = MailManager::i()->GetMailById(client, index);
 	if (mail.has_error())
@@ -604,6 +613,9 @@ void UserCmdReadMail(ClientId& client, const std::wstring& param)
 		PrintUserCmdText(client, std::format(L"Error retreiving mail: {}", stows(mail.error())));
 		return;
 	}
+#endif
+
+#if FLHOOK_PORT_FULL
 
 	const auto& item = mail.value();
 	PrintUserCmdText(client, std::format(L"From: {}", stows(item.author)));
@@ -611,6 +623,9 @@ void UserCmdReadMail(ClientId& client, const std::wstring& param)
 	PrintUserCmdText(client, std::format(L"Date: {:%F %T}", UnixToSysTime(item.timestamp)));
 	PrintUserCmdText(client, stows(item.body));
 }
+#endif
+
+#if FLHOOK_PORT_FULL
 
 void UserCmdListMail(ClientId& client, const std::wstring& param)
 {
@@ -620,6 +635,9 @@ void UserCmdListMail(ClientId& client, const std::wstring& param)
 		PrintUserCmdText(client, L"Page was not provided or was invalid.");
 		return;
 	}
+#endif
+
+#if FLHOOK_PORT_FULL
 
 	const bool unreadOnly = GetParam(param, ' ', 1) == L"unread";
 
@@ -629,6 +647,9 @@ void UserCmdListMail(ClientId& client, const std::wstring& param)
 		PrintUserCmdText(client, std::format(L"Error retreiving mail: {}", stows(mail.error())));
 		return;
 	}
+#endif
+
+#if FLHOOK_PORT_FULL
 
 	const auto& mailList = mail.value();
 	if (mailList.empty())
@@ -636,6 +657,9 @@ void UserCmdListMail(ClientId& client, const std::wstring& param)
 		PrintUserCmdText(client, L"You have no mail.");
 		return;
 	}
+#endif
+
+#if FLHOOK_PORT_FULL
 
 	PrintUserCmdText(client, std::format(L"Printing mail of page {}", mailList.size()));
 	for (const auto& item : mailList)

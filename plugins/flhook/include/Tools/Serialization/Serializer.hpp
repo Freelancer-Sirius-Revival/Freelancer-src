@@ -2,6 +2,7 @@
 #define SERIALIZE
 
 #include <fstream>
+#include <optional>
 #include <nlohmann/json.hpp>
 
 #include "refl.hpp"
@@ -10,6 +11,9 @@ template<typename T>
 constexpr auto IsEnum = std::is_enum_v<T>;
 template<typename T>
 constexpr auto IsBool = std::is_same_v<T, bool>;
+// Decomp port: a value that the file may leave out. It is not written while it is empty.
+template<typename T>
+constexpr auto IsOptionalBool = std::is_same_v<T, std::optional<bool>>;
 template<typename T>
 constexpr auto IsInt = std::is_same_v<T, int> || std::is_same_v<T, uint> || IsEnum<T>;
 template<typename T>
@@ -23,7 +27,7 @@ constexpr auto IsWString = std::is_same_v<T, std::wstring>;
 template<typename T>
 constexpr auto IsReflectable = std::is_base_of_v<Reflectable, T>;
 template<typename T>
-constexpr auto IsAnyValidType = IsBool<T> || IsInt<T> || IsBigInt<T> || IsFloat<T> || IsString<T> || IsWString<T> || IsReflectable<T>;
+constexpr auto IsAnyValidType = IsBool<T> || IsOptionalBool<T> || IsInt<T> || IsBigInt<T> || IsFloat<T> || IsString<T> || IsWString<T> || IsReflectable<T>;
 
 template<typename>
 struct IsVector : std::false_type
@@ -195,6 +199,10 @@ class Serializer
 		{
 			*static_cast<bool*>(ptr) = json[member.name.c_str()].template get<bool>();
 		}
+		else if constexpr (IsOptionalBool<DeclType>)
+		{
+			*static_cast<std::optional<bool>*>(ptr) = json[member.name.c_str()].template get<bool>();
+		}
 		else if constexpr (IsInt<DeclType>)
 		{
 			*static_cast<int*>(ptr) = json[member.name.c_str()].template get<int>();
@@ -306,6 +314,11 @@ class Serializer
 				{
 					json[member.name.c_str()] = member(obj);
 				}
+			}
+			else if constexpr (IsOptionalBool<DeclType>)
+			{
+				if (member(obj).has_value())
+					json[member.name.c_str()] = *member(obj);
 			}
 			else if constexpr (IsReflectable<DeclType>)
 			{

@@ -459,9 +459,10 @@ sometimes adjustments need to be made after a rehash
 
 void HookRehashed()
 {
-	// Decomp port: the two settings the server has keys for take FLHook's values while FLHook runs.
-	// The death-message switch has no counterpart yet.
-	DecompApi::g_Host->SetSetting("Saves", "encrypt_saves", FLHookConfig::i()->general.disableCharfileEncryption ? "false" : "true");
+	// Decomp port: the two settings the server has keys for take FLHook's values while FLHook runs,
+	// the encryption only when FLHook.json has the key. The death-message switch has no counterpart yet.
+	if (const auto& disableEncryption = FLHookConfig::i()->general.disableCharfileEncryption)
+		DecompApi::g_Host->SetSetting("Saves", "encrypt_saves", *disableEncryption ? "false" : "true");
 	const uint maxGroupSize = FLHookConfig::i()->general.maxGroupSize > 0 ? FLHookConfig::i()->general.maxGroupSize & 0xFF : 8;
 	DecompApi::g_Host->SetSetting("Group", "max_members", std::to_string(maxGroupSize).c_str());
 

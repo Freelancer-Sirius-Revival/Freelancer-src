@@ -123,7 +123,9 @@ void PluginManager::load(const std::wstring& fileName, CCmds* adminInterface, bo
 	if (DecompApi::ImportsFlhookDll(pathToDLL))
 	{
 		return adminInterface->Print(std::format(
-		    "ERR plugin {} refused: it imports FLHook.dll, so it is built for HD Edition's FLHook; rebuild it against this port", wstos(dllName)));
+		    "ERR plugin {} refused: it imports FLHook.dll, so it was compiled for another FLHook. Only plugins compiled for this port load. "
+		    "This version of FLHook is not maintained; for new extensions use a framework that is better integrated into the open-source game.",
+		    wstos(dllName)));
 	}
 
 	auto plugin = std::make_shared<PluginData>();

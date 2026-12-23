@@ -1,4 +1,5 @@
 #include "Global.hpp"
+#include "DecompApi.hpp"
 
 namespace Hk::Client
 {
@@ -240,30 +241,26 @@ namespace Hk::Client
 
 	cpp::result<const std::wstring, Error> GetCharFileName(const std::variant<uint, std::wstring>& player, bool returnValueIfNoFile)
 	{
-		static _GetFLName GetFLName = nullptr;
-		if (!GetFLName)
-			GetFLName = (_GetFLName)((char*)hModServer + 0x66370);
-
-		std::string buffer(1024, '\0');
+		std::array<char, MAX_PATH> buffer {};
 
 		if (ClientId client = Hk::Client::ExtractClientID(player); client != UINT_MAX)
 		{
-			if (const auto character = GetCharacterNameByID(client); character.has_error())
+			const auto character = GetCharacterNameByID(client);
+			if (character.has_error())
 				return cpp::fail(character.error());
 
-			GetFLName(buffer.data(), reinterpret_cast<const wchar_t*>(Players.GetActiveCharacterName(client)));
+			DecompApi::Server().GetCharacterFileName(character.value().c_str(), buffer.data(), buffer.size());
 		}
 		else if ((player.index() && GetAccountByCharName(std::get<std::wstring>(player))) || returnValueIfNoFile)
 		{
-			GetFLName(buffer.data(), std::get<std::wstring>(player).c_str());
+			DecompApi::Server().GetCharacterFileName(std::get<std::wstring>(player).c_str(), buffer.data(), buffer.size());
 		}
 		else
 		{
 			return cpp::fail(Error::InvalidClientId);
 		}
 
-		buffer.resize(1024);
-		return stows(buffer);
+		return stows(buffer.data());
 	}
 
 	cpp::result<const std::wstring, Error> GetCharFileName(const std::variant<uint, std::wstring>& player)
@@ -354,19 +351,9 @@ namespace Hk::Client
 
 	void GetItemsForSale(uint baseId, std::list<uint>& lstItems)
 	{
-		lstItems.clear();
-		const std::array<char, 2> nop = {'\x90', '\x90'};
-		const std::array<char, 2> jnz = {'\x75', '\x1D'};
-		WriteProcMem(SRV_ADDR(ADDR_SRV_GETCOMMODITIES), nop.data(), 2); // patch, else we only get commodities
-
-
-		std::array<int, 1024> arr;
-		int size = 256;
-		pub::Market::GetCommoditiesForSale(baseId, reinterpret_cast<uint* const>(arr.data()), &size);
-		WriteProcMem(SRV_ADDR(ADDR_SRV_GETCOMMODITIES), jnz.data(), 2);
-
-		for (int i = 0; (i < size); i++)
-			lstItems.push_back(arr[i]);
+		std::array<uint, 1024> goods;
+		const uint count = DecompApi::Server().GetGoodsForSale(baseId, goods.data(), goods.size());
+		lstItems.assign(goods.begin(), goods.begin() + count);
 	}
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 

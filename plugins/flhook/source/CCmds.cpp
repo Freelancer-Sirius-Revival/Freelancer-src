@@ -26,9 +26,15 @@ void CCmds::CmdGetCash(const std::variant<uint, std::wstring>& player)
 		PrintError(res.error());
 		return;
 	}
+#endif
+
+#if FLHOOK_PORT_FULL
 
 	Print(std::format("cash={}\nOK\n", res.value()));
 }
+#endif
+
+#if FLHOOK_PORT_FULL
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -42,10 +48,16 @@ void CCmds::CmdSetCash(const std::variant<uint, std::wstring>& player, uint iAmo
 		PrintError(res.error());
 		return;
 	}
+#endif
+
+#if FLHOOK_PORT_FULL
 
 	Hk::Player::AdjustCash(player, iAmount - res.value());
 	CmdGetCash(player);
 }
+#endif
+
+#if FLHOOK_PORT_FULL
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -58,9 +70,15 @@ void CCmds::CmdAddCash(const std::variant<uint, std::wstring>& player, uint amou
 		PrintError(res.error());
 		return;
 	}
+#endif
+
+#if FLHOOK_PORT_FULL
 
 	CmdGetCash(player);
 }
+#endif
+
+#if FLHOOK_PORT_FULL
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -73,9 +91,15 @@ void CCmds::CmdKick(const std::variant<uint, std::wstring>& player, const std::w
 		PrintError(res.error());
 		return;
 	}
+#endif
+
+#if FLHOOK_PORT_FULL
 
 	Print("OK");
 }
+#endif
+
+#if FLHOOK_PORT_FULL
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -88,10 +112,16 @@ void CCmds::CmdBan(const std::variant<uint, std::wstring>& player)
 		PrintError(res.error());
 		return;
 	}
+#endif
+
+#if FLHOOK_PORT_FULL
 
 	Print("Player banned");
 	CmdKick(player, L"Player banned");
 }
+#endif
+
+#if FLHOOK_PORT_FULL
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -102,6 +132,9 @@ void CCmds::CmdTempBan(const std::variant<uint, std::wstring>& player, uint dura
 		Print("TempBan disabled");
 		return;
 	}
+#endif
+
+#if FLHOOK_PORT_FULL
 
 	RIGHT_CHECK(RIGHT_KICKBAN);
 
@@ -110,10 +143,16 @@ void CCmds::CmdTempBan(const std::variant<uint, std::wstring>& player, uint dura
 		PrintError(res.error());
 		return;
 	}
+#endif
+
+#if FLHOOK_PORT_FULL
 
 	Print("Player tempbanned");
 	CmdKick(player, L"Player tempbanned");
 }
+#endif
+
+#if FLHOOK_PORT_FULL
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -126,9 +165,15 @@ void CCmds::CmdUnban(const std::variant<uint, std::wstring>& player)
 		PrintError(res.error());
 		return;
 	}
+#endif
+
+#if FLHOOK_PORT_FULL
 
 	Print("OK");
 }
+#endif
+
+#if FLHOOK_PORT_FULL
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -142,9 +187,15 @@ void CCmds::CmdGetClientID(const std::wstring& player)
 		PrintError(client.error());
 		return;
 	}
+#endif
+
+#if FLHOOK_PORT_FULL
 
 	Print(std::format("clientid={}\nOK\n", client.value()));
 }
+#endif
+
+#if FLHOOK_PORT_FULL
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -157,9 +208,15 @@ void CCmds::CmdKill(const std::variant<uint, std::wstring>& player)
 		PrintError(res.error());
 		return;
 	}
+#endif
+
+#if FLHOOK_PORT_FULL
 
 	Print("OK");
 }
+#endif
+
+#if FLHOOK_PORT_FULL
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -172,9 +229,15 @@ void CCmds::CmdResetRep(const std::variant<uint, std::wstring>& player)
 		PrintError(res.error());
 		return;
 	}
+#endif
+
+#if FLHOOK_PORT_FULL
 
 	Print("OK");
 }
+#endif
+
+#if FLHOOK_PORT_FULL
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -187,9 +250,15 @@ void CCmds::CmdSetRep(const std::variant<uint, std::wstring>& player, const std:
 		PrintError(res.error());
 		return;
 	}
+#endif
+
+#if FLHOOK_PORT_FULL
 
 	Print("OK");
 }
+#endif
+
+#if FLHOOK_PORT_FULL
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -203,10 +272,16 @@ void CCmds::CmdGetRep(const std::variant<uint, std::wstring>& player, const std:
 		PrintError(res.error());
 		return;
 	}
+#endif
+
+#if FLHOOK_PORT_FULL
 
 	Print(std::format("feelings={}", res.value()));
 	Print("OK");
 }
+#endif
+
+#if FLHOOK_PORT_FULL
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -219,9 +294,15 @@ void CCmds::CmdMsg(const std::variant<uint, std::wstring>& player, const std::ws
 		PrintError(res.error());
 		return;
 	}
+#endif
+
+#if FLHOOK_PORT_FULL
 
 	Print("OK");
 }
+#endif
+
+#if FLHOOK_PORT_FULL
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -234,9 +315,15 @@ void CCmds::CmdMsgS(const std::wstring& system, const std::wstring& text)
 		PrintError(res.error());
 		return;
 	}
+#endif
+
+#if FLHOOK_PORT_FULL
 
 	Print("OK");
 }
+#endif
+
+#if FLHOOK_PORT_FULL
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -249,9 +336,15 @@ void CCmds::CmdMsgU(const std::wstring& text)
 		PrintError(res.error());
 		return;
 	}
+#endif
+
+#if FLHOOK_PORT_FULL
 
 	Print("OK");
 }
+#endif
+
+#if FLHOOK_PORT_FULL
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -264,9 +357,15 @@ void CCmds::CmdFMsg(const std::variant<uint, std::wstring>& player, const std::w
 		PrintError(res.error());
 		return;
 	}
+#endif
+
+#if FLHOOK_PORT_FULL
 
 	Print("OK");
 }
+#endif
+
+#if FLHOOK_PORT_FULL
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -281,15 +380,24 @@ void CCmds::CmdFMsgS(const std::wstring& system, const std::wstring& xml)
 		Print("Invalid System");
 		return;
 	}
+#endif
+
+#if FLHOOK_PORT_FULL
 
 	if (const auto res = Hk::Message::FMsgS(systemId, xml); res.has_error())
 	{
 		PrintError(res.error());
 		return;
 	}
+#endif
+
+#if FLHOOK_PORT_FULL
 
 	Print("OK");
 }
+#endif
+
+#if FLHOOK_PORT_FULL
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -302,9 +410,15 @@ void CCmds::CmdFMsgU(const std::wstring& xml)
 		PrintError(res.error());
 		return;
 	}
+#endif
+
+#if FLHOOK_PORT_FULL
 
 	Print("OK");
 }
+#endif
+
+#if FLHOOK_PORT_FULL
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -318,6 +432,9 @@ void CCmds::CmdEnumCargo(const std::variant<uint, std::wstring>& player)
 	{
 		PrintError(cargo.error());	
 	}
+#endif
+
+#if FLHOOK_PORT_FULL
 
 	Print(std::format("remainingholdsize={}", holdSize));
 	for (auto& item : cargo.value())
@@ -325,9 +442,15 @@ void CCmds::CmdEnumCargo(const std::variant<uint, std::wstring>& player)
 		if (!item.bMounted)
 			Print(std::format("id={} archid={} count={} mission={}", item.iId, item.iArchId, item.iCount, item.bMission ? 1 : 0));
 	}
+#endif
+
+#if FLHOOK_PORT_FULL
 
 	Print("OK");
 }
+#endif
+
+#if FLHOOK_PORT_FULL
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -340,9 +463,15 @@ void CCmds::CmdRemoveCargo(const std::variant<uint, std::wstring>& player, ushor
 		PrintError(res.error());
 		return;
 	}
+#endif
+
+#if FLHOOK_PORT_FULL
 
 	Print("OK");
 }
+#endif
+
+#if FLHOOK_PORT_FULL
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -355,9 +484,15 @@ void CCmds::CmdAddCargo(const std::variant<uint, std::wstring>& player, const st
 		PrintError(res.error());
 		return;
 	}
+#endif
+
+#if FLHOOK_PORT_FULL
 
 	Print("OK");
 }
+#endif
+
+#if FLHOOK_PORT_FULL
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -370,9 +505,15 @@ void CCmds::CmdRename(const std::variant<uint, std::wstring>& player, const std:
 		PrintError(res.error());
 		return;
 	}
+#endif
+
+#if FLHOOK_PORT_FULL
 
 	Print("OK");
 }
+#endif
+
+#if FLHOOK_PORT_FULL
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -385,9 +526,15 @@ void CCmds::CmdDeleteChar(const std::variant<uint, std::wstring>& player)
 		PrintError(res.error());
 		return;
 	}
+#endif
+
+#if FLHOOK_PORT_FULL
 
 	Print("OK");
 }
+#endif
+
+#if FLHOOK_PORT_FULL
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -401,14 +548,23 @@ void CCmds::CmdReadCharFile(const std::variant<uint, std::wstring>& player)
 		PrintError(res.error());
 		return;
 	}
+#endif
+
+#if FLHOOK_PORT_FULL
 
 	for (const auto& line : res.value())
 	{
 		Print(wstos(line));
 	}
+#endif
+
+#if FLHOOK_PORT_FULL
 
 	Print("OK");
 }
+#endif
+
+#if FLHOOK_PORT_FULL
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -421,9 +577,15 @@ void CCmds::CmdWriteCharFile(const std::variant<uint, std::wstring>& player, con
 		PrintError(res.error());
 		return;
 	}
+#endif
+
+#if FLHOOK_PORT_FULL
 
 	Print("OK");
 }
+#endif
+
+#if FLHOOK_PORT_FULL
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -434,6 +596,9 @@ void CCmds::PrintPlayerInfo(PlayerInfo& pi)
 	Print(wstos(std::format(L"charname={} clientid={} ip={} host={} ping={} base={} system={}", pi.character, pi.client,
 	    pi.wscIP, pi.wscHostname, pi.connectionInfo.dwRoundTripLatencyMS, pi.wscBase, pi.wscSystem)));
 }
+#endif
+
+#if FLHOOK_PORT_FULL
 
 void CCmds::CmdGetPlayerInfo(const std::variant<uint, std::wstring>& player)
 {
@@ -445,10 +610,16 @@ void CCmds::CmdGetPlayerInfo(const std::variant<uint, std::wstring>& player)
 		PrintError(res.error());
 		return;
 	}
+#endif
+
+#if FLHOOK_PORT_FULL
 
 	auto info = res.value();
 	PrintPlayerInfo(info);
 }
+#endif
+
+#if FLHOOK_PORT_FULL
 
 void CCmds::CmdGetPlayers()
 {
@@ -459,6 +630,9 @@ void CCmds::CmdGetPlayers()
 
 	Print("OK");
 }
+#endif
+
+#if FLHOOK_PORT_FULL
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -469,6 +643,9 @@ void CCmds::XPrintPlayerInfo(const PlayerInfo& pi)
 	Print(wstos(std::format(L"Name: {}, Id: {}, IP: {}, Host: {}, Ping: {}, Base: {}, System: {}\n", pi.character, pi.client,
 	    pi.wscIP, pi.wscHostname, pi.connectionInfo.dwRoundTripLatencyMS, pi.wscBase, pi.wscSystem)));
 }
+#endif
+
+#if FLHOOK_PORT_FULL
 
 void CCmds::CmdXGetPlayerInfo(const std::variant<uint, std::wstring>& player)
 {
@@ -480,9 +657,15 @@ void CCmds::CmdXGetPlayerInfo(const std::variant<uint, std::wstring>& player)
 		PrintError(res.error());
 		return;
 	}
+#endif
+
+#if FLHOOK_PORT_FULL
 
 	XPrintPlayerInfo(res.value());
 }
+#endif
+
+#if FLHOOK_PORT_FULL
 
 void CCmds::CmdXGetPlayers()
 {
@@ -493,6 +676,9 @@ void CCmds::CmdXGetPlayers()
 
 	Print("OK");
 }
+#endif
+
+#if FLHOOK_PORT_FULL
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -504,9 +690,15 @@ void CCmds::CmdGetPlayerIds()
 	{
 		Print(std::format("{} = {} | ", wstos(p.character), p.client));
 	}
+#endif
+
+#if FLHOOK_PORT_FULL
 
 	Print("OK");
 }
+#endif
+
+#if FLHOOK_PORT_FULL
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -520,11 +712,17 @@ void CCmds::CmdGetAccountDirName(const std::variant<uint, std::wstring>& player)
 		PrintError(acc.error());
 		return;
 	}
+#endif
+
+#if FLHOOK_PORT_FULL
 
 	auto dir = Hk::Client::GetAccountDirName(acc.value());
 
 	Print(std::format("dirname={}\nOK", wstos(dir)));
 }
+#endif
+
+#if FLHOOK_PORT_FULL
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -538,9 +736,15 @@ void CCmds::CmdGetCharFileName(const std::variant<uint, std::wstring>& player)
 		PrintError(res.error());
 		return;
 	}
+#endif
+
+#if FLHOOK_PORT_FULL
 
 	Print(std::format("filename={}", wstos(res.value())));
 }
+#endif
+
+#if FLHOOK_PORT_FULL
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -554,6 +758,9 @@ void CCmds::CmdIsOnServer(const std::wstring& player)
 		PrintError(res.error());
 		return;
 	}
+#endif
+
+#if FLHOOK_PORT_FULL
 
 	const auto id = Hk::Client::GetClientIdFromAccount(res.value());
 	if (id.has_error())
@@ -561,6 +768,9 @@ void CCmds::CmdIsOnServer(const std::wstring& player)
 	else
 		Print("onserver=yesOK\n");
 }
+#endif
+
+#if FLHOOK_PORT_FULL
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -576,9 +786,15 @@ void CCmds::CmdMoneyFixList()
 		if (ClientInfo[client].lstMoneyFix.size())
 			Print(std::format("id={}", client));
 	}
+#endif
+
+#if FLHOOK_PORT_FULL
 
 	Print("OK");
 }
+#endif
+
+#if FLHOOK_PORT_FULL
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -611,6 +827,9 @@ void CCmds::CmdServerInfo()
 	Print(std::format(
 	    "serverload={} npcspawn={} uptime={}\nOK\n", CoreGlobals::c()->serverLoadInMs, CoreGlobals::c()->disableNpcs ? "disabled" : "enabled", time));
 }
+#endif
+
+#if FLHOOK_PORT_FULL
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -624,12 +843,18 @@ void CCmds::CmdGetGroupMembers(const std::variant<uint, std::wstring>& player)
 		PrintError(res.error());
 		return;
 	}
+#endif
+
+#if FLHOOK_PORT_FULL
 
 	Print(std::format("groupsize={}", res.value().size()));
 	for (auto& m : res.value())
 		Print(std::format("id={} charname={}", m.client, wstos(m.character)));
 	Print("OK");
 }
+#endif
+
+#if FLHOOK_PORT_FULL
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -642,9 +867,15 @@ void CCmds::CmdSaveChar(const std::variant<uint, std::wstring>& player)
 		PrintError(res.error());
 		return;
 	}
+#endif
+
+#if FLHOOK_PORT_FULL
 
 	Print("OK");
 }
+#endif
+
+#if FLHOOK_PORT_FULL
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -658,10 +889,16 @@ void CCmds::CmdGetReservedSlot(const std::variant<uint, std::wstring>& player)
 		PrintError(res.error());
 		return;
 	}
+#endif
+
+#if FLHOOK_PORT_FULL
 
 	Print(std::format("reservedslot={}\nOK\n", res.value() ? "yes" : "no"));
 	Print("OK");
 }
+#endif
+
+#if FLHOOK_PORT_FULL
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -674,9 +911,15 @@ void CCmds::CmdSetReservedSlot(const std::variant<uint, std::wstring>& player, i
 		PrintError(res.error());
 		return;
 	}
+#endif
+
+#if FLHOOK_PORT_FULL
 
 	Print("OK");
 }
+#endif
+
+#if FLHOOK_PORT_FULL
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -689,9 +932,15 @@ void CCmds::CmdSetAdmin(const std::variant<uint, std::wstring>& player, const st
 		PrintError(res.error());
 		return;
 	}
+#endif
+
+#if FLHOOK_PORT_FULL
 
 	Print("OK");
 }
+#endif
+
+#if FLHOOK_PORT_FULL
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -705,9 +954,15 @@ void CCmds::CmdGetAdmin(const std::variant<uint, std::wstring>& player)
 		PrintError(res.error());
 		return;
 	}
+#endif
+
+#if FLHOOK_PORT_FULL
 
 	Print(std::format("rights={}\nOK\n", wstos(res.value())));
 }
+#endif
+
+#if FLHOOK_PORT_FULL
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -720,9 +975,15 @@ void CCmds::CmdDelAdmin(const std::variant<uint, std::wstring>& player)
 		PrintError(res.error());
 		return;
 	}
+#endif
+
+#if FLHOOK_PORT_FULL
 
 	Print("OK");
 }
+#endif
+
+#if FLHOOK_PORT_FULL
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -733,6 +994,9 @@ void CCmds::CmdLoadPlugins()
 	PluginManager::i()->loadAll(false, this);
 	Print("OK");
 }
+#endif
+
+#if FLHOOK_PORT_FULL
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -743,6 +1007,9 @@ void CCmds::CmdLoadPlugin(const std::wstring& wscPlugin)
 	PluginManager::i()->load(wscPlugin, this, false);
 	Print("OK");
 }
+#endif
+
+#if FLHOOK_PORT_FULL
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -756,10 +1023,16 @@ void CCmds::CmdReloadPlugin(const std::wstring& wscPlugin)
 		PrintError(unloadedPlugin.error());
 		return;
 	}
+#endif
+
+#if FLHOOK_PORT_FULL
 
 	PluginManager::i()->load(unloadedPlugin.value(), this, false);
 	Print("OK");
 }
+#endif
+
+#if FLHOOK_PORT_FULL
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -772,6 +1045,9 @@ void CCmds::CmdListPlugins()
 
 	Print("OK");
 }
+#endif
+
+#if FLHOOK_PORT_FULL
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -784,9 +1060,15 @@ void CCmds::CmdUnloadPlugin(const std::wstring& wscPlugin)
 		PrintError(res.error());
 		return;
 	}
+#endif
+
+#if FLHOOK_PORT_FULL
 
 	Print("OK");
 }
+#endif
+
+#if FLHOOK_PORT_FULL
 
 void CCmds::CmdShutdown()
 {
@@ -801,9 +1083,15 @@ void CCmds::CmdShutdown()
 		Hk::Player::SaveChar(playerDb->iOnlineId);
 		Hk::Player::Kick(playerDb->iOnlineId);
 	}
+#endif
+
+#if FLHOOK_PORT_FULL
 
 	PostMessageA(GetFLServerHwnd(), WM_CLOSE, 0, 0);
 }
+#endif
+
+#if FLHOOK_PORT_FULL
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -819,6 +1107,9 @@ void CCmds::CmdChase(std::wstring adminName, const std::variant<uint, std::wstri
 		PrintError(admin.error());
 		return;
 	}
+#endif
+
+#if FLHOOK_PORT_FULL
 
 	const auto target = Hk::Admin::GetPlayerInfo(player, false);
 	if (target.has_error() || target.value().ship == 0)
@@ -826,12 +1117,18 @@ void CCmds::CmdChase(std::wstring adminName, const std::variant<uint, std::wstri
 		Print("ERR Player not found or not in space.");
 		return;
 	}
+#endif
+
+#if FLHOOK_PORT_FULL
 
 	if (target.value().iSystem != admin.value().iSystem)
 	{
 		Print("ERR Player must be in the same system as you.");
 		return;
 	}
+#endif
+
+#if FLHOOK_PORT_FULL
 
 	Vector pos;
 	Matrix ornt;
@@ -842,6 +1139,9 @@ void CCmds::CmdChase(std::wstring adminName, const std::variant<uint, std::wstri
 
 	return;
 }
+#endif
+
+#if FLHOOK_PORT_FULL
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -872,12 +1172,18 @@ void CCmds::CmdBeam(const std::variant<uint, std::wstring>& player, const std::w
 			PrintError(res.error());
 		}
 	}
+#endif
+
+#if FLHOOK_PORT_FULL
 	catch (...)
 	{ // exeption, kick player
 		Hk::Player::Kick(player);
 		Print("ERR exception occured, player kicked");
 	}
 }
+#endif
+
+#if FLHOOK_PORT_FULL
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -892,6 +1198,9 @@ void CCmds::CmdPull(std::wstring adminName, const std::variant<uint, std::wstrin
 		PrintError(res.error());
 		return;
 	}
+#endif
+
+#if FLHOOK_PORT_FULL
 
 	const auto target = Hk::Admin::GetPlayerInfo(player, false);
 	if (target.has_error() || target.value().ship == 0)
@@ -899,6 +1208,9 @@ void CCmds::CmdPull(std::wstring adminName, const std::variant<uint, std::wstrin
 		Print("ERR Player not found or not in space");
 		return;
 	}
+#endif
+
+#if FLHOOK_PORT_FULL
 
 	Vector pos;
 	Matrix ornt;
@@ -908,6 +1220,9 @@ void CCmds::CmdPull(std::wstring adminName, const std::variant<uint, std::wstrin
 	Print(std::format("Jump to system={} x={:.2f} y={:.2f} z={:.2f}", wstos(target.value().wscSystem), pos.x, pos.y, pos.z));
 	return;
 }
+#endif
+
+#if FLHOOK_PORT_FULL
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -922,6 +1237,9 @@ void CCmds::CmdMove(std::wstring adminName, float x, float y, float z)
 		PrintError(res.error());
 		return;
 	}
+#endif
+
+#if FLHOOK_PORT_FULL
 
 	Vector pos;
 	Matrix rot;
@@ -933,6 +1251,9 @@ void CCmds::CmdMove(std::wstring adminName, float x, float y, float z)
 	Hk::Player::RelocateClient(res.value().client, pos, rot);
 	return;
 }
+#endif
+
+#if FLHOOK_PORT_FULL
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -1055,6 +1376,9 @@ void CCmds::ExecuteCommandString(const std::wstring& wscCmdStr)
 	{
 		bSocket = true;
 	}
+#endif
+
+#if FLHOOK_PORT_FULL
 
 	try
 	{
@@ -1333,6 +1657,9 @@ void CCmds::ExecuteCommandString(const std::wstring& wscCmdStr)
 			AddLog(LogType::AdminCmds, LogLevel::Info, "finished");
 		}
 	}
+#endif
+
+#if FLHOOK_PORT_FULL
 	catch (...)
 	{
 		if (bSocket)

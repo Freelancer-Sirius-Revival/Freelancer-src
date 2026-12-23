@@ -6,7 +6,11 @@ HD Edition's fork of FLHook (4.0.33 line), ported to the decomp's server plugin 
 FLHook's licence, the GNU GPL version 3 ([LICENSE](LICENSE)); [NOTICE](NOTICE) names the source
 commit and lists every change made to FLHook's files.
 
-This is the pilot: FLHook's start, its settings and logs, its user commands with `/help`, and the
+The port exists only for feature parity with HD Edition and is no sign of further work on FLHook. New
+server extensions belong in a framework that is better integrated into the open-source game. FLHook
+says so at every start, in its console and in the log.
+
+So far it has FLHook's start, its settings and logs, its user commands with `/help`, and the
 `afk` plugin. Most of FLHook is not ported yet (see "Not ported").
 
 ## What runs
@@ -23,11 +27,11 @@ This is the pilot: FLHook's start, its settings and logs, its user commands with
   `/teleport` and the others) keep working: FLHook asks the server which commands it knows, so
   `suppressInvalidCommands` drops only lines nobody handles.
 - `afk.dll`: `/afk` and `/back`; a player away gets back with the next chat line.
-- Plugins built for HD Edition's FLHook import `FLHook.dll` and cannot run here. FLHook refuses
-  each such DLL in `plugins/` with an `ERR` line; it has to be rebuilt against this folder.
-- Two settings of `FLHook.json` replace the server's own while FLHook runs:
-  `disableCharfileEncryption` (`[Saves] encrypt_saves` of `decomp_extended.ini`) and
-  `maxGroupSize` (`[Group] max_members`).
+- Only plugins compiled for this port load. FLHook refuses each DLL in `plugins/` that imports
+  `FLHook.dll`, with an `ERR` line.
+- `maxGroupSize` of `FLHook.json` replaces `[Group] max_members` of `decomp_extended.ini` while
+  FLHook runs. `disableCharfileEncryption` replaces `[Saves] encrypt_saves` only when
+  `FLHook.json` has the key; FLHook does not write it, so character files stay plain text by default.
 
 ## Turning it on
 
@@ -38,7 +42,7 @@ FLHook is off by default. In `bin/decomp_extended.ini`:
 server = flhook
 ```
 
-Then start `FLServer.exe`. The log gets `Plugin: flhook_server.dll attached (API 1.0, host
+Then start `FLServer.exe`. The log gets `Plugin: flhook_server.dll attached (API 1.1, host
 DEDICATED_SERVER)` and, once FLHook has started, `Plugin flhook: INFO: FLHook Ready`.
 
 ## Building

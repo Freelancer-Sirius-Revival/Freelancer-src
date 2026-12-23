@@ -13,6 +13,14 @@ HD Edition's fork of FLHook (FLHDE/FLHook, the 4.0.33 line), commit
 a21e6902b7ea35d0e554f81ee5c0fd7d6245052b. The files taken from it are those this port compiles,
 first committed unchanged ("FLHook (HD Edition fork) files for the pilot, unchanged").
 
+The files for the rest of the port were added the same way ("FLHook (HD Edition fork) files for the
+rest of the port, unchanged"), with the 14 other plugins of HD Edition's FLHook. Files that are not in
+project/FLHook.vcxproj or FLHook.sln yet are unchanged and not compiled. The plugins' .vcxproj files are
+those of this port.
+
+source/Hooks/ServerCalls.cpp is not a file of the fork: it is lines 1-5, 288-689 and 734-907 of the fork's
+source/HkClientServerInterface.cpp (the inner functions of the other IServerImpl hooks).
+
 source/Hooks/ServerHooks.cpp is not a file of the fork: it is lines 1-5, 44-287, 690-734, 908-953,
 3483-3598, 5044-5069 and 5147-5286 of the fork's source/HkClientServerInterface.cpp (the hooks of
 IServerImpl::Update, OnConnect, SubmitChat, Startup and Shutdown, with their inner functions).
@@ -46,6 +54,7 @@ include/Tools/Deps.hpp
   - The SQLite and jpcre2 includes and the pcre2 library pragmas behind the switch.
   - magic_enum_iostream.hpp included (newer magic_enum has the stream operators there).
 include/FLHook.hpp
+  - disableCharfileEncryption is a std::optional<bool> (see Serializer.hpp).
   - DataManager and the externs of FLServer's addresses (cdpSrv to OldClient) behind the switch.
   - New setting General::consoleWindow (default true): false opens no console window.
 source/Settings.cpp
@@ -67,6 +76,7 @@ source/FLHook.cpp
 source/Tools/Console.cpp
   - Every console line is also written to the server's log (DecompApi::Log).
 source/Hooks/ServerHooks.cpp (see Source)
+  - The notice about the purpose of the port behind "FLHook Ready".
   - The memory-patched IServerImpl wrappers replaced by the handlers of the decomp's hooks;
     SubmitChat keeps a stack of the lines in progress so that its after-hooks match its
     before-hooks; a line FLHook handled itself runs no after-hooks of FLHook's plugins.
@@ -96,6 +106,8 @@ source/Helpers/Client.cpp
     GetAccountDirName takes the folder name from the account's DirectoryPath.
   - LockAccountAccess, GetInspect and GetEqType (memory addresses of the original DLLs) behind the
     switch.
+  - GetCharFileName and GetItemsForSale ask the server (GetCharacterFileName, GetGoodsForSale) instead
+    of calling and patching Server.dll. GetCharFileName returns the name without the zeros behind it.
 source/Helpers/Player.cpp
   - Everything but GetSystem behind the switch.
 source/Helpers/Math.cpp
@@ -106,8 +118,10 @@ source/Features/UserCommands.cpp
   - Mail commands and their table rows behind the switch; player database names to the decomp's.
   - Invite_Player submits /i through the host, past FLHook's own chat hook as the original did.
 source/Features/PluginManager.cpp
-  - A plugin DLL that imports FLHook.dll (built for HD Edition's FLHook) is refused with an ERR
+  - A plugin DLL that imports FLHook.dll (compiled for another FLHook) is refused with an ERR
     line before it is loaded.
+include/Tools/Serialization/Serializer.hpp
+  - std::optional<bool>: a setting that the file may leave out and that is not written while empty.
 source/CCmds.cpp
   - The admin commands (CmdGetCash to CmdHelp) and ExecuteCommandString behind the switch; the
     stub answers that admin commands are not ported yet.
@@ -120,7 +134,8 @@ source/HkInit.cpp
     switch (InitHookExports' patch part, the refire and undock patches, PatchClientImpl, the
     restore part of UnloadHookExports).
   - HookRehashed passes disableCharfileEncryption and maxGroupSize to the server's settings
-    ([Saves] encrypt_saves, [Group] max_members) instead of patching Server.dll.
+    ([Saves] encrypt_saves, [Group] max_members) instead of patching Server.dll,
+    disableCharfileEncryption only when FLHook.json has the key.
   - DamageList::inflictorPlayerId to the decomp's InflictorOwner.
 plugins/afk/Afk.cpp
   - Bug fix: /back removed the first away player from the list instead of the caller.

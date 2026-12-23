@@ -151,8 +151,9 @@ struct DLL FLHookConfig final : Reflectable, Singleton<FLHookConfig>
 		//! Decomp port: if false, FLHook opens no console window; its lines still go to the game's log.
 		bool consoleWindow = true;
 
-		//! If true, it encodes player characters to bini (binary ini)
-		bool disableCharfileEncryption = false;
+		//! If true, character files are written as plain text, if false in the FLS1 cipher.
+		//! Decomp port: without the key the server's own setting stays ([Saves] encrypt_saves, plain text by default).
+		std::optional<bool> disableCharfileEncryption;
 		//! If a player disconnects in space, their ship will remain in game world for the time specified, in miliseconds.
 		uint disconnectDelay = 0;
 		//! If above zero, disables NPC spawns if "server load in ms" goes above the specified value.
