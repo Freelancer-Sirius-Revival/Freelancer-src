@@ -18,6 +18,7 @@
 #include "RPC/IClient.h"
 #include "ServerInternal.h"
 #include "AntiCheat.h"
+#include <algorithm>
 #include <windows.h>
 #include <cstdlib>
 #include <climits>
@@ -205,25 +206,14 @@ void PlayerData::Teardown()
         g_ClientInterface->SendCommonPlayerTradeStopTradeRequest(partner,
                                                                   db[ClientID].ShipObjectID);
         std::vector<unsigned int>& partnerInbound = db[partner].InboundTradeRequests;
-        for (size_t index = 0; index < partnerInbound.size();)
-        {
-            if (partnerInbound[index] == ClientID)
-            {
-                partnerInbound.erase(partnerInbound.begin()
-                                     + (std::ptrdiff_t)index);
-            }
-            else
-            {
-                ++index;
-            }
-        }
+        partnerInbound.erase(std::remove(partnerInbound.begin(), partnerInbound.end(), ClientID), partnerInbound.end());
         TradeRequestPartner = 0;
     }
 
     // The requests of other players.
-    for (size_t index = 0; index < InboundTradeRequests.size(); ++index)
+    for (unsigned int requesterID : InboundTradeRequests)
     {
-        PlayerData& requesterSlot = db[InboundTradeRequests[index]];
+        PlayerData& requesterSlot = db[requesterID];
         if (requesterSlot.TradeRequestPartner == 0) continue;
         g_ClientInterface->SendCommonPlayerTradeStopTradeRequest(requesterSlot.TradeRequestPartner,
                                                                   db[requesterSlot.ClientID].ShipObjectID);
@@ -723,10 +713,12 @@ void PlayerData::FlushPendingVisits()
 namespace
 {
 
-    HPAttachmentType const* GunSpecialChain(unsigned int& outCount)
+    // The types of gun and shield hardpoints. The best comes first.
+    typedef std::vector<HPAttachmentType> HPTypeRanking;
+
+    HPTypeRanking const& GunRanking()
     {
-        // The best comes first.
-        static HPAttachmentType const CHAIN[] = {
+        static HPTypeRanking const RANKING = {
             HP_TYPE_GUN_SPECIAL10, HP_TYPE_TURRET_SPECIAL10,
             HP_TYPE_GUN_SPECIAL9,  HP_TYPE_TURRET_SPECIAL9,
             HP_TYPE_GUN_SPECIAL8,  HP_TYPE_TURRET_SPECIAL8,
@@ -737,37 +729,12 @@ namespace
             HP_TYPE_GUN_SPECIAL3,  HP_TYPE_TURRET_SPECIAL3,
             HP_TYPE_GUN_SPECIAL2,  HP_TYPE_TURRET_SPECIAL2,
             HP_TYPE_GUN_SPECIAL1,  HP_TYPE_TURRET_SPECIAL1};
-        outCount = sizeof(CHAIN) / sizeof(CHAIN[0]);
-        return CHAIN;
+        return RANKING;
     }
 
-    // The place in the chain, or count when type is not in it.
-    unsigned int HPChainRank(HPAttachmentType const* chain, unsigned int count, HPAttachmentType type)
+    HPTypeRanking const& ShieldRanking()
     {
-        for (unsigned int index = 0; index < count; ++index)
-        {
-            if (chain[index] == type)
-                return index;
-        }
-        return count;
-    }
-
-    // The best type of the hull, or HP_TYPE_NONE.
-    HPAttachmentType BestLegalHP(Archetype::CShipArchetype const& hull, HPAttachmentType const* chain,
-                                 unsigned int count)
-    {
-        for (unsigned int index = 0; index < count; ++index)
-        {
-            if (hull.GetLegalHps(chain[index]) != nullptr)
-                return chain[index];
-        }
-        return HP_TYPE_NONE;
-    }
-
-    HPAttachmentType const* ShieldSpecialChain(unsigned int& outCount)
-    {
-        // The best comes first.
-        static HPAttachmentType const CHAIN[] = {
+        static HPTypeRanking const RANKING = {
             HP_TYPE_FIGHTER_SHIELD_SPECIAL10, HP_TYPE_ELITE_SHIELD_SPECIAL10, HP_TYPE_FREIGHTER_SHIELD_SPECIAL10,
             HP_TYPE_FIGHTER_SHIELD_SPECIAL9,  HP_TYPE_ELITE_SHIELD_SPECIAL9,  HP_TYPE_FREIGHTER_SHIELD_SPECIAL9,
             HP_TYPE_FIGHTER_SHIELD_SPECIAL8,  HP_TYPE_ELITE_SHIELD_SPECIAL8,  HP_TYPE_FREIGHTER_SHIELD_SPECIAL8,
@@ -778,8 +745,21 @@ namespace
             HP_TYPE_FIGHTER_SHIELD_SPECIAL3,  HP_TYPE_ELITE_SHIELD_SPECIAL3,  HP_TYPE_FREIGHTER_SHIELD_SPECIAL3,
             HP_TYPE_FIGHTER_SHIELD_SPECIAL2,  HP_TYPE_ELITE_SHIELD_SPECIAL2,  HP_TYPE_FREIGHTER_SHIELD_SPECIAL2,
             HP_TYPE_FIGHTER_SHIELD_SPECIAL1,  HP_TYPE_ELITE_SHIELD_SPECIAL1,  HP_TYPE_FREIGHTER_SHIELD_SPECIAL1};
-        outCount = sizeof(CHAIN) / sizeof(CHAIN[0]);
-        return CHAIN;
+        return RANKING;
+    }
+
+    // The place in the ranking, or its size when the type is not in it.
+    size_t RankOfType(HPTypeRanking const& ranking, HPAttachmentType type)
+    {
+        return (size_t)(std::find(ranking.begin(), ranking.end(), type) - ranking.begin());
+    }
+
+    // The place of the best type that the hull has.
+    size_t RankOfHull(HPTypeRanking const& ranking, Archetype::CShipArchetype const& hull)
+    {
+        HPTypeRanking::const_iterator const best = std::find_if(ranking.begin(), ranking.end(),
+            [&hull](HPAttachmentType type) { return hull.GetLegalHps(type) != nullptr; });
+        return (size_t)(best - ranking.begin());
     }
 
     // Items with an invalid count do not count.
@@ -917,15 +897,8 @@ bool PlayerData::EquipmentExceedsShipSpecs() const
     if (hull == nullptr)
         return false;
 
-    unsigned int shieldCount;
-    HPAttachmentType const* shieldChain = ShieldSpecialChain(shieldCount);
-    unsigned int gunCount;
-    HPAttachmentType const* gunChain = GunSpecialChain(gunCount);
-
-    unsigned int const hullShieldRank =
-        HPChainRank(shieldChain, shieldCount, BestLegalHP(*hull, shieldChain, shieldCount));
-    unsigned int const hullGunRank =
-        HPChainRank(gunChain, gunCount, BestLegalHP(*hull, gunChain, gunCount));
+    size_t const hullShieldRank = RankOfHull(ShieldRanking(), *hull);
+    size_t const hullGunRank = RankOfHull(GunRanking(), *hull);
 
     CacheString const& cargoBayHP = EquipDesc::CARGO_BAY_HP_NAME;
 
@@ -943,9 +916,7 @@ bool PlayerData::EquipmentExceedsShipSpecs() const
 
         if (aClassType == Archetype::A_CLASS_SHIELD_GENERATOR)
         {
-            unsigned int const rank =
-                HPChainRank(shieldChain, shieldCount, equip->GetHPType());
-            if (rank < hullShieldRank)
+            if (RankOfType(ShieldRanking(), equip->GetHPType()) < hullShieldRank)
                 return true;
         }
 
@@ -960,8 +931,7 @@ bool PlayerData::EquipmentExceedsShipSpecs() const
             if (candidate > best)
                 best = candidate;
         }
-        unsigned int const rank = HPChainRank(gunChain, gunCount, best);
-        if (rank < hullGunRank)
+        if (RankOfType(GunRanking(), best) < hullGunRank)
             return true;
     }
 
