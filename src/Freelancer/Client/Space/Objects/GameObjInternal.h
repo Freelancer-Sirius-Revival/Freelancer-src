@@ -15,3 +15,12 @@
 bool FindAndConnect(CClientEquippedObj* self, CObject::Class objectClass, unsigned const& id);
 
 void CreateOpenConnect(CClientEquippedObj* self, CObject::Class objectClass, Archetype::CRootArchetype* arch);
+
+// True for a request of this client. A request without a source client (NO_SOURCE_CLIENT) also
+// counts as one.
+bool IsLocalRequest(int sourceClient);
+
+// The explosion with a reference. For an unknown one a warning names the archetype and the ini
+// key, and the result is null.
+Archetype::Explosion* AcquireExplosion(IDString const& explosionID,
+                                       Archetype::CRootArchetype const& owner, char const* key);

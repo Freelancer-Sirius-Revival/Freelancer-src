@@ -241,28 +241,27 @@ void CClientGameobj::Create(Archetype::CRootArchetype* arch)
     CreateOfClass(CObject::CLASS_OBJECT, arch);
 }
 
+Archetype::Explosion* AcquireExplosion(IDString const& explosionID,
+                                       Archetype::CRootArchetype const& owner, char const* key)
+{
+    Archetype::Explosion* const explosion = Archetype::GetExplosion(explosionID);
+    if (explosion == nullptr)
+    {
+        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Archtype(%s) %s(%s) not found.",
+                __FILE__, __LINE__, owner.Nickname.GetLogString(), key, explosionID.GetLogString());
+        return nullptr;
+    }
+    ExplosionArchAddRef(explosion);
+    return explosion;
+}
+
 // An object that can be a contact joins the watch list of the HUD.
 // Retail: 0x00539740
 void CClientGameobj::PostCreateInit()
 {
-    Archetype::CRootArchetype* const arch = m_Object->GetArchetype();
-    IDString const* const explosionID = &arch->ExplosionArch;
-
-    if (!explosionID->IsEmpty())
-    {
-        m_ExplosionArch = Archetype::GetExplosion(*explosionID);
-        if (m_ExplosionArch != nullptr)
-        {
-            ExplosionArchAddRef(m_ExplosionArch);
-        }
-        else
-        {
-            char const* const explName = explosionID->GetLogString();
-            char const* const archName = m_Object->GetArchetype()->Nickname.GetLogString();
-            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Archtype(%s) explosion_arch(%s) not found.",
-                  __FILE__, __LINE__, archName, explName);
-        }
-    }
+    Archetype::CRootArchetype const& arch = *m_Object->GetArchetype();
+    if (!arch.ExplosionArch.IsEmpty())
+        m_ExplosionArch = AcquireExplosion(arch.ExplosionArch, arch, "explosion_arch");
 
     Uint type = 0;
     GetType(type);

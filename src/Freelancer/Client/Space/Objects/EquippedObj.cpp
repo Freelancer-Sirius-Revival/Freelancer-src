@@ -8,6 +8,7 @@
 // This include must come before any use of std::vector<unsigned short>. Common.dll exports that
 // vector, and a second copy here gives LNK2005.
 #include "Common/Fuse.h"
+#include "GameObjInternal.h"
 
 #include "Common/EShield.h"
 #include "Common/Loot.h"
@@ -670,7 +671,7 @@ int CClientEquippedObj::FireWeapons(unsigned short const* equipIDs, unsigned cou
     CCliLauncherFX* fired[MAX_SOUND_LAUNCHERS];
     unsigned firedCount = 0;
 
-    if (sourceClient == NO_SOURCE_CLIENT || sourceClient == (int)GetPlayerConnectionID())
+    if (IsLocalRequest(sourceClient))
     {
         FireWeaponInfo info;
         info.ObjectID = GetID();
@@ -800,14 +801,12 @@ namespace
             return nullptr;
         return static_cast<CLoot*>(obj);
     }
-
-    // A request without a source client also counts as local.
-    bool IsLocalRequest(int sourceClient)
-    {
-        return sourceClient == NO_SOURCE_CLIENT ||
-               (unsigned)sourceClient == GetPlayerConnectionID();
-    }
 } // namespace
+
+bool IsLocalRequest(int sourceClient)
+{
+    return sourceClient == NO_SOURCE_CLIENT || (unsigned)sourceClient == GetPlayerConnectionID();
+}
 
 // Returns -4 when no target was accepted. The server gets all targets, also the refused ones.
 // Retail: 0x00535010
@@ -882,8 +881,7 @@ int CClientEquippedObj::TractorSingle(unsigned short const* equipID, IObjRW* tar
 int CClientEquippedObj::SetGunTarget(unsigned short const* equipID, IObjRW* target,
                                      unsigned short subTarget, int sourceClient)
 {
-    int const localID = (int)GetPlayerConnectionID();
-    bool const local = sourceClient == NO_SOURCE_CLIENT || sourceClient == localID;
+    bool const local = IsLocalRequest(sourceClient);
 
     if (SinglePlayer() && !local)
         return 0;
@@ -921,8 +919,7 @@ int CClientEquippedObj::SetGunTarget(unsigned short const* equipID, IObjRW* targ
 // Retail: 0x00535330
 int CClientEquippedObj::ToggleItem(unsigned short const* equipID, bool activate, int sourceClient)
 {
-    bool const local =
-        sourceClient == NO_SOURCE_CLIENT || (unsigned)sourceClient == GetPlayerConnectionID();
+    bool const local = IsLocalRequest(sourceClient);
     if (SinglePlayer() && !local)
         return 0;
 

@@ -85,10 +85,6 @@ CClientProjectileGameobj::CClientProjectileGameobj(ClientGameobjKind kind)
     : CClientSimpleGameobj(kind)
 {
     m_ConstEffectDelay = CONST_EFFECT_NOT_ARMED;
-    m_OneShotCompanion.EffectArchetype = nullptr;
-    m_OneShotCompanion.Sound = nullptr;
-    m_OneShotCompanion.Effect = nullptr;
-    m_OneShotCompanion.Light = nullptr;
 }
 
 // Retail: 0x005425f0
@@ -190,10 +186,6 @@ void CClientMunitionGameobj::OnCollision(ClientCollisionRecord const* contact, v
 CClientBeamGameobj::CClientBeamGameobj()
     : CClientMunitionGameobj(ClientGameobjKind::BEAM)
 {
-    m_Companion.EffectArchetype = nullptr;
-    m_Companion.Sound = nullptr;
-    m_Companion.Effect = nullptr;
-    m_Companion.Light = nullptr;
     m_BeamAlloc = nullptr;
 }
 
@@ -293,31 +285,6 @@ unsigned CClientBeamGameobj::GetTypeBits() const
 // Helpers local to this file.
 namespace
 {
-    void MatrixStore9(Matrix* dst, float a0, float a1, float a2, float a3, float a4, float a5,
-                      float a6, float a7, float a8)
-    {
-        dst->e[0][0] = a0;
-        dst->e[0][1] = a1;
-        dst->e[0][2] = a2;
-        dst->e[1][0] = a3;
-        dst->e[1][1] = a4;
-        dst->e[1][2] = a5;
-        dst->e[2][0] = a6;
-        dst->e[2][1] = a7;
-        dst->e[2][2] = a8;
-    }
-
-    void CopyOwnerOrientation(Matrix* out, CObject* ownerObj)
-    {
-        *out = ownerObj->GetOrientation();
-    }
-
-    float OwnerVelocityLength(CObject* ownerObj)
-    {
-        Vector vel = ownerObj->GetVelocity();
-        return sqrtf(vel.x * vel.x + vel.y * vel.y + vel.z * vel.z);
-    }
-
     std::set<unsigned> s_ReportedBeamEffects;
 
     // One line per effect.
@@ -348,15 +315,9 @@ void CClientBeamGameobj::ActivateEffects(Vector const* lookDir, bool useLookDir)
         }
         else
         {
-            Matrix const look = LookMatrix(*lookDir);
-            Matrix ownerOri;
-            CopyOwnerOrientation(&ownerOri, ObjectCast<CObject>(m_Object, CObject::CLASS_BEAM));
-            Matrix ownerT;
-            MatrixStore9(&ownerT, ownerOri.e[0][0], ownerOri.e[1][0], ownerOri.e[2][0],
-                         ownerOri.e[0][1], ownerOri.e[1][1], ownerOri.e[2][1], ownerOri.e[0][2],
-                         ownerOri.e[1][2], ownerOri.e[2][2]);
-            Matrix const lookM = look;
-            localXform.rotation = MultiplyMatrices(ownerT, lookM);
+            // The look direction in the frame of the shot.
+            Matrix const& orientation = ObjectCast<CObject>(m_Object, CObject::CLASS_BEAM)->GetOrientation();
+            localXform.rotation = MultiplyMatrices(Transpose(orientation), LookMatrix(*lookDir));
         }
         localXform.translation = {0.0f, 0.0f, 0.0f};
 
@@ -395,8 +356,8 @@ void CClientBeamGameobj::ActivateEffects(Vector const* lookDir, bool useLookDir)
                 CBeamEffect* const startBeam = static_cast<CBeamEffect*>(this->m_Companion.Effect);
                 if (startBeam->Start(effectArch) != 0)
                 {
-                    float const speed = OwnerVelocityLength(ObjectCast<CObject>(m_Object, CObject::CLASS_BEAM));
-                    m_BeamAlloc->SetProgressFromSpeed(speed);
+                    m_BeamAlloc->SetProgressFromSpeed(
+                        Length(ObjectCast<CObject>(m_Object, CObject::CLASS_BEAM)->GetVelocity()));
                 }
                 else
                 {
@@ -695,15 +656,14 @@ int CClientGuidedGameobj::SetTarget(IObjRW* target, unsigned short subTarget, in
     if (current == target && guided->GetSubTarget() == subTarget)
         return 0;
 
-    bool const ownRequest =
-        (sourceClient == NO_SOURCE_CLIENT) || ((unsigned)sourceClient == GetPlayerConnectionID());
-    if (SinglePlayer() && !ownRequest)
+    bool const local = IsLocalRequest(sourceClient);
+    if (SinglePlayer() && !local)
         return 0;
 
     guided->WatchTarget(target);
     guided->StoreSubTarget(subTarget);
 
-    if (!ownRequest)
+    if (!local)
         return 0;
 
     SetTargetInfo info;
@@ -749,23 +709,8 @@ void CClientLootGameobj::PostCreateInit()
     CClientGameobj::PostCreateInit();
     Archetype::CEquipmentArchetype const* const crate =
         static_cast<Archetype::CEquipmentArchetype const*>(ObjectCast<CObject>(m_Object, CObject::CLASS_LOOT)->GetArchetype());
-    IDString const* const explosionID = &crate->TractoredExplosion;
-    if (!explosionID->IsEmpty())
-    {
-        m_TractoredExplosionArch = Archetype::GetExplosion(*explosionID);
-        if (m_TractoredExplosionArch != nullptr)
-        {
-            ExplosionArchAddRef(m_TractoredExplosionArch);
-        }
-        else
-        {
-            char const* const explName = explosionID->GetLogString();
-            char const* const archName = m_Object->GetArchetype()->Nickname.GetLogString();
-            g_Fdump(FDUMP_WARNING,
-                  "%s(%d) : *** WARNING: Archtype(%s) tractored_explosion(%s) not found.",
-                  __FILE__, __LINE__, archName, explName);
-        }
-    }
+    if (!crate->TractoredExplosion.IsEmpty())
+        m_TractoredExplosionArch = AcquireExplosion(crate->TractoredExplosion, *crate, "tractored_explosion");
     CNebulaEffect* const nebula =
         StarSysFindNebula(&GetPosition(), &m_NebulaFogFactor, nullptr);
     m_CurrentNebula = nebula;
