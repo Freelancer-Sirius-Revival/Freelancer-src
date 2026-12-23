@@ -100,7 +100,7 @@ bool EncounterFormation::ParseSection(INIReader* reader)
             AppendUnique(&ship.ShipClasses, CreateID(reader->GetValueString(2)));
             if (!reader->IsValueEmpty(3))
                 ship.DifficultyOffset = reader->GetValueInt(3);
-            Ships.insert(Ships.end(), 1, ship);
+            Ships.push_back(ship);
         }
         else if (reader->IsValue("ship_by_npc_arch"))
         {
@@ -108,7 +108,7 @@ bool EncounterFormation::ParseSection(INIReader* reader)
             ship.MinCount = reader->GetValueInt(0);
             ship.MaxCount = reader->GetValueInt(1);
             ship.NpcArch.ID = CreateID(reader->GetValueString(2));
-            Ships.insert(Ships.end(), 1, ship);
+            Ships.push_back(ship);
         }
         else if (reader->IsValue("make_class"))
         {
@@ -334,7 +334,7 @@ bool EncounterParameters::Load(INIReader* reader)
         if (reader->IsHeader("EncounterFormation"))
         {
             EncounterFormation formation(reader);
-            m_Formations.insert(m_Formations.end(), formation);
+            m_Formations.push_back(formation);
         }
         else if (reader->IsHeader("Creation"))
         {
@@ -415,12 +415,12 @@ bool EncounterParameters::Load(INIReader* reader)
             EncounterPermutationEntry entry;
             entry.FormationIndex = (int)index;
             entry.Star = false;
-            entries.insert(entries.end(), 1, entry);
+            entries.push_back(entry);
         }
         EncounterPermutation permutation;
         permutation.Entries = entries;
         permutation.Weight = 1.0f;
-        m_Permutations.insert(m_Permutations.end(), 1, permutation);
+        m_Permutations.push_back(permutation);
     }
 
     // Refresh cannot pick a permutation when the weights add up to 0.
@@ -456,7 +456,7 @@ void EncounterParameters::ParseCreation(INIReader* reader)
         EncounterPermutationEntry entry;
         entry.FormationIndex = (int)ParseNumber(text + position);
         entry.Star = false;
-        entries.insert(entries.end(), 1, entry);
+        entries.push_back(entry);
 
         // Numbers are separated by ' ' or '+'. A '*' after a number marks its entry.
         while (position < length && text[position] >= '0' && text[position] <= '9')
@@ -475,7 +475,7 @@ void EncounterParameters::ParseCreation(INIReader* reader)
             }
             entry.FormationIndex = (int)ParseNumber(text + position);
             entry.Star = false;
-            entries.insert(entries.end(), 1, entry);
+            entries.push_back(entry);
             while (position < length && text[position] >= '0' && text[position] <= '9')
                 ++position;
         }
@@ -483,7 +483,7 @@ void EncounterParameters::ParseCreation(INIReader* reader)
         EncounterPermutation permutation;
         permutation.Weight = (float)reader->GetValueInt(1);
         permutation.Entries = entries;
-        m_Permutations.insert(m_Permutations.end(), 1, permutation);
+        m_Permutations.push_back(permutation);
 
         if (!reader->IsValueEmpty(2))
             m_RerollInterval = (float)reader->GetValueInt(2);
@@ -532,7 +532,7 @@ bool EncounterParameters::BuildFormationFactions(EncounterFormation* formation)
     {
         if (ship.NpcArch.ID != 0)
         {
-            npcArchs.insert(npcArchs.end(), ship.NpcArch.ID);
+            npcArchs.push_back(ship.NpcArch.ID);
             haveNpcArch = true;
             continue;
         }
@@ -575,7 +575,7 @@ bool EncounterParameters::BuildFormationFactions(EncounterFormation* formation)
         {
             if (faction == choice.first)
             {
-                formation->Factions.Items.insert(formation->Factions.Items.end(), 1, choice);
+                formation->Factions.Items.push_back(choice);
                 break;
             }
         }
@@ -613,7 +613,7 @@ bool EncounterParameters::PickFaction(EncounterFormation* formation)
             else
                 match = (mask & GetFactionFeelingMask(choice.first, otherFaction)) != 0;
             if (match)
-                matching.Items.insert(matching.Items.end(), choice);
+                matching.Items.push_back(choice);
         }
     }
     if (matching.Items.empty())
@@ -759,7 +759,7 @@ namespace
             for (CargoPick const& pick : cargo)
             {
                 pub::SpaceObj::CargoDesc const entry = {pick.GoodID, pick.Count};
-                block->Cargo.insert(block->Cargo.end(), 1, entry);
+                block->Cargo.push_back(entry);
             }
         }
     }
@@ -785,15 +785,12 @@ int EncounterParameters::CreateFormationShips(SpawnRequest const* request,
             if (request->Arrival)
             {
                 // The docking hail stays silent for the new ships at first.
-                void* const anyPhantom = nullptr;
                 CGcsDockHailHandler* handler =
                     static_cast<CGcsDockHailHandler*>(GetGcsHandler(GCS_HANDLER_DOCK_HAIL));
                 for (CContentNpcShip* ship : ships)
                 {
-                    unsigned int const newShipID = ship->SpaceObjID;
-                    handler->SuppressHail(
-                        &newShipID, &anyPhantom,
-                        CGcsDockHailHandler::LAUNCH_HAIL_SUPPRESS_SECONDS);
+                    handler->SuppressHail(ship->SpaceObjID, nullptr,
+                                          CGcsDockHailHandler::LAUNCH_HAIL_SUPPRESS_SECONDS);
                 }
             }
         }
@@ -802,7 +799,7 @@ int EncounterParameters::CreateFormationShips(SpawnRequest const* request,
         for (CContentNpcShip* ship : ships)
         {
             unsigned int const newShipID = ship->SpaceObjID;
-            formation->CreatedObjects.insert(formation->CreatedObjects.end(), 1, newShipID);
+            formation->CreatedObjects.push_back(newShipID);
         }
     }
     return (int)blocks.size();
@@ -1076,7 +1073,7 @@ void EncounterParameters::BuildFormationBlocks(EncounterFormation const* formati
             for (unsigned int classID : line->MakeClasses)
             {
                 if (!Contains(params.ClassIDs, classID))
-                    params.ClassIDs.insert(params.ClassIDs.end(), classID);
+                    params.ClassIDs.push_back(classID);
             }
             blocks->push_back(params);
         }

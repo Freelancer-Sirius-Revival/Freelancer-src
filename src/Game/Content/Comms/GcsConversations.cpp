@@ -66,7 +66,7 @@ bool CGcsConversation::AddLine(CGcsLine* line)
 {
     if (line->CanPlay())
     {
-        m_Lines.insert(m_Lines.end(), 1, line);
+        m_Lines.push_back(line);
         return true;
     }
     delete line;
@@ -173,7 +173,7 @@ CGcsPlayerHailConversation::CGcsPlayerHailConversation(CGcsPlayerObjectEvent con
                     new CGcsLineTradeStatus(m_System, leader->SpaceObjID, playerShip);
                 if (status->CanPlay())
                 {
-                    m_Lines.insert(m_Lines.end(), 1, status);
+                    m_Lines.push_back(status);
                     return;
                 }
                 delete status;
@@ -556,7 +556,7 @@ bool CGcsCombatConversation::AddLineOrClear(CGcsLine* line)
 {
     if (line->CanPlay())
     {
-        m_Lines.insert(m_Lines.end(), 1, line);
+        m_Lines.push_back(line);
         return true;
     }
     delete line;
@@ -637,7 +637,7 @@ CGcsScanConversation::CGcsScanConversation(CGcsScanEvent const* event)
         line = new CGcsLineScanComply(m_System, m_Listener, m_Speaker);
         if (!line->CanPlay())
             break;
-        m_Lines.insert(m_Lines.end(), 1, line);
+        m_Lines.push_back(line);
         line = new CGcsLineScanHappy(m_System, m_Speaker, m_Listener);
         break;
     }
@@ -660,7 +660,7 @@ CGcsScanConversation::CGcsScanConversation(CGcsScanEvent const* event)
     // Without a line the conversation is not valid.
     if (line != nullptr && line->CanPlay())
     {
-        m_Lines.insert(m_Lines.end(), 1, line);
+        m_Lines.push_back(line);
         return;
     }
     delete line;
@@ -691,7 +691,7 @@ namespace
             {
                 CContentShipBase* const member = static_cast<CContentShipBase*>(object);
                 if (member->GetFormationID() == formationID)
-                    out->insert(out->end(), 1, member);
+                    out->push_back(member);
             }
         }
 
@@ -1031,7 +1031,7 @@ CGcsDockHailConversation::CGcsDockHailConversation(CGcsObjectEvent const* event)
         CGcsLine* const status = new CGcsLineTradeStatus(m_System, m_Listener, m_Speaker);
         if (status->CanPlay())
         {
-            m_Lines.insert(m_Lines.end(), 1, status);
+            m_Lines.push_back(status);
             return;
         }
         delete status;

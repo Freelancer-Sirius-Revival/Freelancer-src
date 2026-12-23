@@ -252,10 +252,8 @@ CContentNpcShip* __cdecl LaunchQueuedShips()
                 if ((targetType & (OBJ_STATION | OBJ_CAPITAL)) != 0)
                 {
                     // For all dock targets.
-                    void* const anyPhantom = nullptr;
-                    unsigned int shipID = ship->SpaceObjID;
                     static_cast<CGcsDockHailHandler*>(GetGcsHandler(GCS_HANDLER_DOCK_HAIL))
-                        ->SuppressHail(&shipID, &anyPhantom,
+                        ->SuppressHail(ship->SpaceObjID, nullptr,
                                        CGcsDockHailHandler::LAUNCH_HAIL_SUPPRESS_SECONDS);
                 }
 

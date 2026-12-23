@@ -66,7 +66,7 @@ int __cdecl LoadVoiceLines(INIReader* reader)
                 line.VoiceID = voiceID;
                 line.MsgID = msgID;
                 line.Duration = (float)duration;
-                g_VoiceLines.insert(g_VoiceLines.end(), 1, line);
+                g_VoiceLines.push_back(line);
             }
         }
     }
@@ -197,7 +197,7 @@ void __cdecl LoadVoiceProperties(INIReader* reader)
         }
 
         if (record != nullptr && !existing)
-            g_VoiceProperties.insert(g_VoiceProperties.end(), *record);
+            g_VoiceProperties.push_back(*record);
     }
 }
 

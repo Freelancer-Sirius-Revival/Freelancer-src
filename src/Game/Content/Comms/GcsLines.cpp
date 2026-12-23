@@ -121,9 +121,6 @@ void FormatTString64(FixedString<0x40>* out, char const* format, ...)
 int __cdecl PickVoiceLine(char const* name, char const* suffix, unsigned int voiceID,
                           FixedString<0x40>* out)
 {
-    FixedString<0x40> format;
-    format.Clear();
-    FormatTString64(&format, "%s_%%02d%%s", name);
     int result = GCS_NAME_NO_VOICE;
     VoiceProperties* const voice = FindVoiceProperties(&voiceID);
     if (voice != nullptr)
@@ -138,7 +135,7 @@ int __cdecl PickVoiceLine(char const* name, char const* suffix, unsigned int voi
                                       (double)(1.0f / 32768.0f) * (double)HALF_PI_FLOAT);
             double const pick = floor(countDouble -
                                       spread * (double)(countFloat - 1.0f) + 0.5);
-            FormatTString64(out, format.Data, (int)pick, suffix);
+            FormatTString64(out, "%s_%02d%s", name, (int)pick, suffix);
             return GCS_NAME_OK;
         }
         result = GCS_NAME_NO_PERMUTATIONS;
@@ -325,7 +322,7 @@ void __cdecl MakeNumberNames(int number, char const* suffix, std::vector<FixedSt
     {
         name.Clear();
         FormatTString64(&name, "gcs_misc_number_%d%s", 0, suffix);
-        out->insert(out->end(), 1, name);
+        out->push_back(name);
         return;
     }
     // The last digit comes first here and gets the suffix.

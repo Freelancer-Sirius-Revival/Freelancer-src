@@ -29,6 +29,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <set>
 #include <utility>
 
 // Helpers local to this file.
@@ -39,14 +40,14 @@ namespace
     std::map<GcsEventType, float> s_GcsCategoryIntervals;
     std::map<GcsEventType, float> s_GcsCategoryChances;
     // The categories open to listeners that are not SpacePop ships.
-    std::map<GcsEventType, bool> s_GcsListenerCategories;
+    std::set<GcsEventType> s_GcsListenerCategories;
     // The categories open to speakers that are not SpacePop ships.
-    std::map<GcsEventType, bool> s_GcsSpeakerCategories;
+    std::set<GcsEventType> s_GcsSpeakerCategories;
 
     unsigned int const GCS_DOCK_HAIL_TIMER_ID = g_ContentNextUniqueID++;
 
     // A ship that a station hailed is not hailed again for this many seconds.
-    constexpr float DOCK_HAIL_REPEAT_SECONDS = 30.0f;
+    constexpr int DOCK_HAIL_REPEAT_SECONDS = 30;
     // The hail range of a station or capital ship.
     constexpr float DOCK_HAIL_RANGE = 2500.0f;
 
@@ -148,22 +149,6 @@ CGcsConversationManager::~CGcsConversationManager()
     }
 }
 
-// Update reports the line as finished after *delay seconds.
-// Retail: 0x06ee91b0
-void CGcsConversationManager::QueueMessage(unsigned int const* systemID, unsigned int const* speaker,
-                                           unsigned int const* listener,
-                                           unsigned int const* lastTextID, float const* delay)
-{
-    GcsDelayedMessage entry;
-    entry.SystemID = *systemID;
-    entry.Speaker = *speaker;
-    entry.Listener = *listener;
-    entry.LastTextID = *lastTextID;
-    entry.Elapsed = 0.0f;
-    entry.Delay = *delay;
-    m_DelayedMessages.insert(m_DelayedMessages.end(), 1, entry);
-}
-
 // Starts a copy of a valid random mission conversation. The caller keeps the original.
 // Retail: 0x06ee9140
 bool CGcsConversationManager::Add(CRmConversationBase* conversation)
@@ -225,7 +210,7 @@ void CGcsConversationManager::Update(float deltaTime)
         message.SpeakerID = it->Speaker;
         message.LastTextID = it->LastTextID;
         message.Result = CommResult::SUCCESS;
-        due.insert(due.end(), 1, message);
+        due.push_back(message);
         it = m_DelayedMessages.erase(it);
     }
 
@@ -397,7 +382,7 @@ void CGcsHandlerSet::AddHandler(GcsHandlerType type)
     CGcsHandler* const handler = GetGcsHandler(type);
     if (std::find(m_Handlers.begin(), m_Handlers.end(), handler) != m_Handlers.end())
         return;
-    m_Handlers.insert(m_Handlers.end(), 1, handler);
+    m_Handlers.push_back(handler);
 }
 
 // Retail: 0x06ee9aa0
@@ -413,13 +398,12 @@ GcsHandlerType CGcsDockHailHandler::GetType() const
     return GCS_HANDLER_DOCK_HAIL;
 }
 
-// A null *phantom stands for every phantom. Each timer removes the oldest entry, which can
+// A null phantom stands for every phantom. Each timer removes the oldest entry, which can
 // belong to another ship.
 // Retail: 0x06ee9b70
-void CGcsDockHailHandler::SuppressHail(unsigned int const* ship, void* const* phantom,
-                                       int delay)
+void CGcsDockHailHandler::SuppressHail(unsigned int shipID, void* phantom, int delay)
 {
-    m_RecentHails.push_back(std::make_pair(*phantom, *ship));
+    m_RecentHails.push_back(std::make_pair(phantom, shipID));
     pub::Controller::TimerExpired timer;
     timer.TimerID = GCS_DOCK_HAIL_TIMER_ID;
     timer.UserData = (unsigned int)reinterpret_cast<std::uintptr_t>(&m_RecentHails.back());
@@ -469,11 +453,7 @@ void CGcsDockHailHandler::HandleMessage(pub::Controller::Message messageID, void
     if (phantomIt == systemIt->second.end())
         return;
 
-    m_RecentHails.push_back(std::make_pair(touch->Phantom, touch->ObjectID));
-    pub::Controller::TimerExpired timer;
-    timer.TimerID = GCS_DOCK_HAIL_TIMER_ID;
-    timer.UserData = (unsigned int)reinterpret_cast<std::uintptr_t>(&m_RecentHails.back());
-    pub::SetTimer(g_SpaceSupportControllerID, timer, DOCK_HAIL_REPEAT_SECONDS);
+    SuppressHail(touch->ObjectID, touch->Phantom, DOCK_HAIL_REPEAT_SECONDS);
 
     // Only SpacePop ships that fly alone or lead a formation are hailed. The entry above is
     // made for every ship.
@@ -874,7 +854,7 @@ namespace
             difference.z = otherPosition.z - speakerPosition.z;
             if (!(FidgetLengthSquared(difference) < (double)g_GcsFidgetRangeSquared))
                 continue;
-            handled->insert(handled->end(), 1, other);
+            handled->push_back(other);
         }
     }
 
@@ -926,7 +906,7 @@ void CGcsFidgetHandler::HandleMessage(pub::Controller::Message messageID, void c
                 continue;
             if (candidate->IsInCombat())
                 continue;
-            candidates.insert(candidates.end(), 1, candidate);
+            candidates.push_back(candidate);
         }
 
         Vector playerPosition;
@@ -999,13 +979,13 @@ void __cdecl SetGcsCategoryChance(GcsEventType category, float chance)
 // Retail: 0x06eebbb0
 void __cdecl EnableGcsSpeakerCategory(GcsEventType category)
 {
-    s_GcsSpeakerCategories.insert(std::make_pair(category, true));
+    s_GcsSpeakerCategories.insert(category);
 }
 
 // Retail: 0x06eebc60
 void __cdecl EnableGcsListenerCategory(GcsEventType category)
 {
-    s_GcsListenerCategories.insert(std::make_pair(category, true));
+    s_GcsListenerCategories.insert(category);
 }
 
 // Only positions are compared, so a comm in another system can also suppress this one.
@@ -1020,13 +1000,13 @@ bool __cdecl IsGcsCommAllowed(GcsEventType category, CSystemInfo* system, unsign
     // for them.
     CContentSpaceObj* object = system->FindSpaceObj(speaker);
     if (object != nullptr && !static_cast<CContentNpcShip*>(object)->IsSpacePopShip() &&
-        s_GcsSpeakerCategories.find(category) == s_GcsSpeakerCategories.end())
+        s_GcsSpeakerCategories.count(category) == 0)
     {
         return false;
     }
     object = system->FindSpaceObj(listener);
     if (object != nullptr && !static_cast<CContentNpcShip*>(object)->IsSpacePopShip() &&
-        s_GcsListenerCategories.find(category) == s_GcsListenerCategories.end())
+        s_GcsListenerCategories.count(category) == 0)
     {
         return false;
     }

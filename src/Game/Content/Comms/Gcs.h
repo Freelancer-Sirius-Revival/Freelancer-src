@@ -225,7 +225,7 @@ public:
     virtual bool OnMessage(pub::Controller::CommCompleteMessage const* done);
     virtual bool IsFinished();
 
-    void AppendLine(CGcsLine* line) { m_Lines.insert(m_Lines.end(), 1, line); }
+    void AppendLine(CGcsLine* line) { m_Lines.push_back(line); }
 
     std::vector<CGcsLine*> const& GetLines() const { return m_Lines; }
 
@@ -417,11 +417,6 @@ public:
     CGcsConversationManager();
     ~CGcsConversationManager();
 
-    // Reports the end of the line after *delay seconds. Used in multiplayer.
-    virtual void QueueMessage(unsigned int const* systemID, unsigned int const* speaker,
-                              unsigned int const* listener, unsigned int const* lastTextID,
-                              float const* delay);
-
     // A line has ended: plays the next line of its conversation and deletes a finished
     // conversation.
     void OnMessage(pub::Controller::CommCompleteMessage const* done);
@@ -433,7 +428,8 @@ public:
     // Starts a copy of the conversation. False when it cannot take place.
     bool Add(CRmConversationBase* conversation);
 
-    void AppendDelayedMessage(GcsDelayedMessage const& entry) { m_DelayedMessages.insert(m_DelayedMessages.end(), 1, entry); }
+    // Update reports the end of the line after entry.Delay seconds. Used in multiplayer.
+    void AppendDelayedMessage(GcsDelayedMessage const& entry) { m_DelayedMessages.push_back(entry); }
 
 private:
     bool m_Enabled = true;
@@ -470,9 +466,9 @@ public:
     void HandleMessage(pub::Controller::Message messageID, void const* parms) override;
     GcsHandlerType GetType() const override;
 
-    // The ship is not hailed for delay seconds, by *phantom or, when that is null, by any
+    // The ship is not hailed for delay seconds, by the phantom or, when that is null, by any
     // station.
-    void SuppressHail(unsigned int const* ship, void* const* phantom, int delay);
+    void SuppressHail(unsigned int shipID, void* phantom, int delay);
 
     // For a ship that launches or appears near a station.
     static constexpr int LAUNCH_HAIL_SUPPRESS_SECONDS = 30;
