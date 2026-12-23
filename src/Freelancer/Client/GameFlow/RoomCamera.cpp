@@ -417,3 +417,16 @@ void CRoomCamera::SetZFarValue(const float* zFar)
 {
     m_ZFar = *zFar;
 }
+
+RoomCameraView RoomCameraGetView(ICamera* camera)
+{
+    return {camera->GetTransform(), camera->GetHalfFovXDeg(), camera->GetZNear(), camera->GetZFar()};
+}
+
+void RoomCameraSetView(CRoomCamera* camera, RoomCameraView const& view)
+{
+    RoomCameraSetTransform(camera, &view.Pose);
+    RoomCameraSetHalfFovX(camera, view.HalfFovXDeg);
+    RoomCameraSetZNear(camera, view.ZNear);
+    RoomCameraSetZFar(camera, view.ZFar);
+}

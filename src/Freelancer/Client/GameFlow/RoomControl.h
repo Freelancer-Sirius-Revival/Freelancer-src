@@ -14,6 +14,7 @@
 #include <vector>
 #include "Common/ColorRGB.h"
 #include "Common/RoomData.h"
+#include "RoomCamera.h"
 
 struct ICamera;
 class BaseData;
@@ -246,16 +247,8 @@ private:
     // The player can end the movement.
     bool m_CameraMoveSkippable;
     float m_CameraMoveElapsed{};
-    Quaternion m_CameraToQuat{};
-    Vector m_CameraToPos{};
-    float m_CameraToHalfFovX{};
-    float m_CameraToZNear{};
-    float m_CameraToZFar{};
-    Quaternion m_CameraFromQuat{};
-    Vector m_CameraFromPos{};
-    float m_CameraFromHalfFovX{};
-    float m_CameraFromZNear{};
-    float m_CameraFromZFar{};
+    RoomCameraView m_CameraFrom{};
+    RoomCameraView m_CameraTo{};
     RoomCameraDoneCallback m_CameraDone{};
     void* m_CameraDoneContext{};
     // Number of the last Camera_Track_<n> of TrackScriptCamera.
@@ -334,10 +327,8 @@ private:
     bool IsCameraAt(char const* cameraName);
 
     RoomCameraInfo const* FindRoomDataCamera(char const* cameraName);
-    // Sets the start and the end of a movement. Returns the far plane at the start.
-    float SetCameraMoveEnds(RoomCameraInfo const* info);
-    void ApplyRoomCameraFrame(Matrix const& orient, Vector const* pos, float halfFovX,
-                              float zNear, float zFar);
+    // Jumps to the end of the movement and calls m_CameraDone.
+    void FinishCameraMove();
     void RunStartScript(int characterKey, int behaviorKey);
     // type is an AmbientScriptType.
     void AddSceneScript(int type, char const* path, bool soundsUseFade);

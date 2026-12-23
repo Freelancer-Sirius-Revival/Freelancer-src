@@ -6,6 +6,7 @@
 #pragma once
 
 #include "Script.h"
+#include "GameFlow/RoomCamera.h"
 #include "Common/FmtStr.h"
 #include "Common/ScriptBehavior.h"
 #include "Server/Controller.h"
@@ -154,11 +155,7 @@ private:
     float m_PlayerFloorHeight;
     void* m_PlayerDeformInstance;
     CCharacterObject* m_PlayerCharacter;
-    float m_CameraPos[3];            // the camera of the room before the sequence
-    float m_CameraOrient[9];
-    float m_CameraHalfFovX;
-    float m_CameraZNear;
-    float m_CameraZFar;
+    RoomCameraView m_RoomView{};    // the camera of the room before the sequence
     bool m_HasAmbient;              // a script plays its own ambient sound
     bool m_HasMusic;                // a script plays its own music
     CRoomRuntime* m_Room;

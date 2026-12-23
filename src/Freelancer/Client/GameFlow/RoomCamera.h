@@ -90,6 +90,15 @@ private:
 
 };
 
+// What a camera shows.
+struct RoomCameraView
+{
+    Transform Pose;
+    float HalfFovXDeg;
+    float ZNear;
+    float ZFar;
+};
+
 // A camera for the whole surface.
 CRoomCamera* RoomCameraCreate();
 
@@ -103,3 +112,6 @@ void RoomCameraSetTransform(CRoomCamera* camera, Transform const* transform);
 void RoomCameraSetHalfFovX(CRoomCamera* camera, float halfFovXDeg);
 void RoomCameraSetZNear(CRoomCamera* camera, float zNear);
 void RoomCameraSetZFar(CRoomCamera* camera, float zFar);
+
+RoomCameraView RoomCameraGetView(ICamera* camera);
+void RoomCameraSetView(CRoomCamera* camera, RoomCameraView const& view);
