@@ -1339,7 +1339,7 @@ namespace
     }
 } // namespace
 
-// The camera looks from the player's ship, or from above with fixedOrbit.
+// The camera looks from the player's ship, or from above with fixedOrbit and without a ship.
 // Retail: 0x004e70e0
 void CHUDTargetBase::SetupViewCamera(bool fixedOrbit, float screenShift)
 {
@@ -1353,9 +1353,9 @@ void CHUDTargetBase::SetupViewCamera(bool fixedOrbit, float screenShift)
 
     float distance = invTanHalfFov * m_ViewRadius * VIEW_DISTANCE_MARGIN;
     Matrix rotation;
-    if (!fixedOrbit)
+    CShip const* const ship = HUDShipOfObjRw(WatchedObject(CHUDItem::m_Target));
+    if (!fixedOrbit && ship != nullptr)
     {
-        CShip const* const ship = HUDShipOfObjRw(WatchedObject(CHUDItem::m_Target));
         rotation = GetDirectionMatrix(ship->GetTransform(), viewed->GetPosition());
 
         CObject* const viewedObject = GetViewCObject();
