@@ -886,7 +886,7 @@ bool CSrvEqObj::DamageShield(CEShield* shield, float damage, DamageList& out)
 void CSrvEqObj::DestroyGroup(ArchGroup* group, DamageEntry::SubObjFate fate, DamageList& out,
                           bool withChildren)
 {
-    if (group->GetState() == ArchGroup::STATE_KILLED || group->GetState() == ArchGroup::STATE_DESTROYED)
+    if (group->IsDead())
         return;
 
     // An empty group is recorded again only with another fate.
@@ -914,7 +914,7 @@ bool CSrvEqObj::DamageGroup(ArchGroup* group, float damage, DamageList& out)
 {
     if (damage == 0.0f)
         return false;
-    if (group->GetState() == ArchGroup::STATE_KILLED || group->GetState() == ArchGroup::STATE_DESTROYED)
+    if (group->IsDead())
         return false;
     if (!(group->GetHitPoints() > 0.0f) && !(group->GetHitPoints() != group->GetHitPoints()))
         return false;

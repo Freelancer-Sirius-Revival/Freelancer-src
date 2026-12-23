@@ -1079,7 +1079,7 @@ float CEqObj::GetTotalHitPts() const
     for (ArchGroup const* group = m_ArchGroups.Traverse(groupTrav); group != nullptr;
          group = m_ArchGroups.Traverse(groupTrav))
     {
-        if (group->GetState() != ArchGroup::STATE_KILLED && group->GetState() != ArchGroup::STATE_DESTROYED)
+        if (!group->IsDead())
             total += group->GetHitPoints();
     }
     return total;
@@ -1099,7 +1099,7 @@ float CEqObj::GetTotalMaxHitPts() const
     for (ArchGroup const* group = m_ArchGroups.Traverse(groupTrav); group != nullptr;
          group = m_ArchGroups.Traverse(groupTrav))
     {
-        if (group->GetState() != ArchGroup::STATE_KILLED && group->GetState() != ArchGroup::STATE_DESTROYED)
+        if (!group->IsDead())
             total = (float)(total + group->GetMaxHitPoints());
     }
     return total;
@@ -1122,7 +1122,7 @@ float CEqObj::GetTotalRelativeHealth() const
     for (ArchGroup const* group = m_ArchGroups.Traverse(groupTrav); group != nullptr;
          group = m_ArchGroups.Traverse(groupTrav))
     {
-        if (group->GetState() != ArchGroup::STATE_KILLED && group->GetState() != ArchGroup::STATE_DESTROYED)
+        if (!group->IsDead())
         {
             hit += group->GetHitPoints();
             maximum = (float)(maximum + group->GetMaxHitPoints());

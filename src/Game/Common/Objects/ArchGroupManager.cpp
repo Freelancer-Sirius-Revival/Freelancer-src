@@ -508,7 +508,7 @@ int ArchGroupManager::NumLiving() const
     ArchGrpTraverser traverser;
     for (ArchGroup const* group = Traverse(traverser); group != nullptr; group = Traverse(traverser))
     {
-        if (group->m_State != ArchGroup::STATE_KILLED && group->m_State != ArchGroup::STATE_DESTROYED)
+        if (!group->IsDead())
             ++livingCount;
     }
     return livingCount;
@@ -542,8 +542,7 @@ bool ArchGroupManager::DestroyDeadGroups()
         if (group->m_State != ArchGroup::STATE_KILLED)
             continue;
         m_Owner->FlushAnimations();
-        DestroyLowerGroups(*group);
-        group->Destroy();
+        DestroyDeadGroup(*group);
     }
     return true;
 }
@@ -561,21 +560,12 @@ bool ArchGroupManager::DestroyGroups(DamageList const& list)
         if (found == m_Groups.end())
             continue;
         ArchGroup* const group = found->second;
-        if (group == nullptr || group->m_State == ArchGroup::STATE_KILLED || group->m_State == ArchGroup::STATE_DESTROYED)
+        if (group == nullptr || group->IsDead())
             continue;
         group->Kill(entry.Fate);
     }
 
-    for (std::map<unsigned short, ArchGroup*>::iterator it = m_Groups.begin(); it != m_Groups.end(); ++it)
-    {
-        ArchGroup* const group = it->second;
-        if (group->m_State != ArchGroup::STATE_KILLED)
-            continue;
-        m_Owner->FlushAnimations();
-        DestroyLowerGroups(*group);
-        group->Destroy();
-    }
-    return true;
+    return DestroyDeadGroups();
 }
 
 // Retail: 0x062a1c10
@@ -594,10 +584,9 @@ void ArchGroupManager::DestroyLowerGroups(ArchGroup const& deadGroup)
         ArchGroup* const entry = it->second;
         if (deadGroup.GetID() != entry->GetID() && deadGroup.IsInstInGroup(entry->GetRootIndex()))
         {
-            if (entry->m_State == ArchGroup::STATE_KILLED || entry->m_State == ArchGroup::STATE_DESTROYED)
+            if (entry->IsDead())
             {
-                DestroyLowerGroups(*entry);
-                entry->Destroy();
+                DestroyDeadGroup(*entry);
             }
             else
             {
@@ -659,7 +648,7 @@ ArchGroup* ArchGroupManager::FindByName(CacheString const& name)
          it != m_Groups.end() && result == nullptr; ++it)
     {
         ArchGroup* const group = it->second;
-        if (group->Name().Value == name.Value && group->m_State != ArchGroup::STATE_KILLED && group->m_State != ArchGroup::STATE_DESTROYED)
+        if (group->Name().Value == name.Value && !group->IsDead())
             result = group;
     }
     return result;
