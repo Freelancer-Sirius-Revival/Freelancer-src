@@ -1057,16 +1057,7 @@ intptr_t CHUDTarget::SetProperty(int msg, uintptr_t control, uintptr_t extra)
             if (control == reinterpret_cast<uintptr_t>(m_NextButton) ||
                 control == reinterpret_cast<uintptr_t>(m_PreviousButton))
             {
-                if (control == reinterpret_cast<uintptr_t>(m_NextButton))
-                {
-                    SelectNextSubTarget();
-                }
-                else
-                {
-                    SelectPreviousSubTarget();
-                }
-                UpdateLabels();
-                m_SubtargetName->SetTypewriter(s_NameTypewriter, NAME_TYPEWRITER_MS);
+                SelectSubTarget(control == reinterpret_cast<uintptr_t>(m_NextButton));
                 return 1;
             }
             if (control == reinterpret_cast<uintptr_t>(m_RequestGroupButton))
@@ -1475,6 +1466,54 @@ void CHUDTarget::OnScaleFinished()
     }
 }
 
+namespace
+{
+    void SelectEnemy(CClientShipGameobj* playerShip, IObjRW* enemy)
+    {
+        if (enemy != nullptr)
+            playerShip->SetTargetWithGuns(enemy, SUBOBJ_ID_NONE);
+    }
+} // namespace
+
+void CHUDTarget::ToggleScanner()
+{
+    CWin3D* const scanner = Win3DFindByName("NN_Scanner");
+    if (scanner == nullptr)
+        OpenScanner();
+    else
+        scanner->ProcessMessage(WIN_MSG_HIDE, 0, 0);
+}
+
+void CHUDTarget::SelectSubTarget(bool next)
+{
+    if (next)
+        SelectNextSubTarget();
+    else
+        SelectPreviousSubTarget();
+    UpdateLabels();
+    m_SubtargetName->SetTypewriter(s_NameTypewriter, NAME_TYPEWRITER_MS);
+}
+
+void CHUDTarget::OpenPanel(TargetPanelMode mode)
+{
+    m_Mode = mode;
+    if (!m_Expanded)
+        ToggleExpanded();
+}
+
+// With s_SwitchToTargetTogglesTopDown a second press changes between the two views of the target.
+void CHUDTarget::SwitchToTarget()
+{
+    if (s_SwitchToTargetTogglesTopDown && m_Expanded &&
+        (g_TargetPanelAlwaysWireframe || m_Mode == TARGET_PANEL_TARGET))
+    {
+        int const topDown = GetGameOption(GAME_OPT_TARGET_WINDOW_LOCK);
+        SetGameOption(GAME_OPT_TARGET_WINDOW_LOCK, topDown != 0 ? 0 : 1);
+    }
+    OpenPanel(TARGET_PANEL_TARGET);
+    m_LabelRefreshTimer = LABEL_REFRESH_SECONDS;
+}
+
 // Commands for targets and the panel. Other handlers also get the changes of the target.
 // Retail: 0x004e2970
 bool CHUDTarget::OnEvent(unsigned msgID)
@@ -1510,27 +1549,16 @@ bool CHUDTarget::OnEvent(unsigned msgID)
         return true;
 
     case USER_PREV_ENEMY:
-    case USER_NEXT_ENEMY:
-    {
-        IObjRW* const enemy = (msgID == USER_PREV_ENEMY) ? playerShipObject->PreviousEnemy()
-                                              : playerShipObject->NextEnemy();
-        if (enemy != nullptr)
-        {
-            playerShip->SetTargetWithGuns(enemy, SUBOBJ_ID_NONE);
-        }
+        SelectEnemy(playerShip, playerShipObject->PreviousEnemy());
         return true;
-    }
+
+    case USER_NEXT_ENEMY:
+        SelectEnemy(playerShip, playerShipObject->NextEnemy());
+        return true;
 
     case USER_CLOSEST_ENEMY:
-    {
-        IObjRW* const next =
-            playerShip->PickNextTarget((int)GetPlayerConnectionID());
-        if (next != nullptr)
-        {
-            playerShip->SetTargetWithGuns(next, SUBOBJ_ID_NONE);
-        }
+        SelectEnemy(playerShip, playerShip->PickNextTarget((int)GetPlayerConnectionID()));
         return true;
-    }
 
     case USER_TRACTOR_BEAM:
     {
@@ -1542,54 +1570,29 @@ bool CHUDTarget::OnEvent(unsigned msgID)
     }
 
     case USER_SCAN_CARGO:
-    {
         m_LabelRefreshTimer = LABEL_REFRESH_SECONDS;
-        CWin3D* const scanner = Win3DFindByName("NN_Scanner");
-        if (scanner == nullptr)
-        {
-            OpenScanner();
-            return true;
-        }
-        scanner->ProcessMessage(WIN_MSG_HIDE, 0, 0);
+        ToggleScanner();
         return true;
-    }
 
     case USER_TARGET_CHANGED:
         m_LabelRefreshTimer = LABEL_REFRESH_SECONDS;
-        if (!m_Expanded)
-        {
-            return false;
-        }
-        if (m_Mode == TARGET_PANEL_TARGET)
-        {
+        if (m_Expanded && m_Mode == TARGET_PANEL_TARGET)
             UpdateLabels();
-        }
-        m_LabelRefreshTimer = LABEL_REFRESH_SECONDS;
         return false;
 
+    // Without the button the names would be drawn over the contact list.
     case USER_NEXT_SUBTARGET:
-        // Without the button the names would be drawn over the contact list.
-        if (!IsControlShown(m_NextButton))
-            return true;
-        SelectNextSubTarget();
-        UpdateLabels();
-        m_SubtargetName->SetTypewriter(s_NameTypewriter, NAME_TYPEWRITER_MS);
+        if (IsControlShown(m_NextButton))
+            SelectSubTarget(true);
         return true;
 
     case USER_PREV_SUBTARGET:
-        if (!IsControlShown(m_PreviousButton))
-            return true;
-        SelectPreviousSubTarget();
-        UpdateLabels();
-        m_SubtargetName->SetTypewriter(s_NameTypewriter, NAME_TYPEWRITER_MS);
+        if (IsControlShown(m_PreviousButton))
+            SelectSubTarget(false);
         return true;
 
     case USER_CONTACT_LIST:
-        m_Mode = TARGET_PANEL_CONTACT_LIST;
-        if (!m_Expanded)
-        {
-            ToggleExpanded();
-        }
+        OpenPanel(TARGET_PANEL_CONTACT_LIST);
         return true;
 
     case USER_FORMATION_LIST:
@@ -1598,11 +1601,7 @@ bool CHUDTarget::OnEvent(unsigned msgID)
         IBehaviorManager const* const behavior = playerShipObject->GetBehaviorInterface();
         if (behavior != nullptr && behavior->GetCurrentBehaviorIndex() != BEHAVIOR_FORMATION)
             return true;
-        m_Mode = TARGET_PANEL_FORMATION;
-        if (!m_Expanded)
-        {
-            ToggleExpanded();
-        }
+        OpenPanel(TARGET_PANEL_FORMATION);
         return true;
     }
 
@@ -1612,18 +1611,7 @@ bool CHUDTarget::OnEvent(unsigned msgID)
         return true;
 
     case USER_SWITCH_TO_TARGET:
-        if (s_SwitchToTargetTogglesTopDown && m_Expanded &&
-            (g_TargetPanelAlwaysWireframe || m_Mode == TARGET_PANEL_TARGET))
-        {
-            int const topDown = GetGameOption(GAME_OPT_TARGET_WINDOW_LOCK);
-            SetGameOption(GAME_OPT_TARGET_WINDOW_LOCK, topDown != 0 ? 0 : 1);
-        }
-        m_Mode = TARGET_PANEL_TARGET;
-        if (!m_Expanded)
-        {
-            ToggleExpanded();
-        }
-        m_LabelRefreshTimer = LABEL_REFRESH_SECONDS;
+        SwitchToTarget();
         return true;
 
     case USER_GROUP_INVITE:
