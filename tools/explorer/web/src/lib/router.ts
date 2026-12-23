@@ -1,3 +1,6 @@
+/** The document that the Docs page shows. */
+export const DOCS_INDEX = 'docs/README.md';
+
 export type Route =
   | { view: 'overview'; process?: string }
   | { view: 'module'; module: string }
@@ -101,7 +104,7 @@ export function parseHash(hash: string): Route {
   if (path === 'docs' || path.startsWith('doc/')) {
     return {
       view: 'doc',
-      slug: path === 'docs' ? 'docs/README.md' : decodeURIComponent(path.slice(4)),
+      slug: path === 'docs' ? DOCS_INDEX : decodeURIComponent(path.slice(4)),
       section: params.get('section') || undefined,
     };
   }
@@ -178,7 +181,7 @@ export function routeToHash(route: Route): string {
     case 'guides':
       return guidesHref(route.tag, route.query);
     case 'doc': {
-      const base = route.slug === 'docs/README.md'
+      const base = route.slug === DOCS_INDEX
         ? '#/docs'
         : '#/doc/' + route.slug.split('/').map(encodeURIComponent).join('/');
       return route.section ? base + '?section=' + encodeURIComponent(route.section) : base;
