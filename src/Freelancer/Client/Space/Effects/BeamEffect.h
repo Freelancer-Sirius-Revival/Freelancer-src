@@ -12,7 +12,7 @@
 
 class INIReader;
 
-// A section [BeamSpear] or [BeamBolt].
+// A section [BeamSpear] or [BeamBolt]. The members have the names of the keys.
 struct BeamEffectArch
 {
     // The section, which decides about the shape.
@@ -36,28 +36,26 @@ struct BeamEffectArch
         TRAIL_TEXTURE_THIN = 1,
     };
 
-    char* Nickname;            // from StringAlloc
-    SegmentModeType SegmentMode;
-    HeadTexture UVModeV;       // head_texture
-    TrailTexture UVModeU;      // trail_texture
-    ColorRGB ColorCore;        // tip_color
-    ColorRGB ColorMid;         // tail_color
-    ColorRGB ColorOuter;       // core_color
-    ColorRGB ColorBand1;       // sec_core_color
-    ColorRGB ColorTip;         // outter_color
-    ColorRGB ColorBand2;       // sec_outter_color
-    float IntensityScale0;     // head_brightness
-    float IntensityScale1;     // trail_brightness
-    float Radius0;             // tip_length
-    float Radius1;             // tail_length
-    float RadiusMid;           // core_length
-    float RadiusNear;          // core_width
-    float SecCoreWidth;        // sec_core_width
-    float RadiusTip;           // head_width
-    float RadiusNearAlt;       // flash_size
+    char* Nickname = nullptr;  // from StringAlloc
+    SegmentModeType SegmentMode = SEGMENT_SPEAR;
+    HeadTexture HeadTextureKind = HEAD_TEXTURE_STAR;
+    TrailTexture TrailTextureKind = TRAIL_TEXTURE_WIDE;
+    ColorRGB TipColor = {1.0f, 1.0f, 1.0f};
+    ColorRGB TailColor = {1.0f, 1.0f, 1.0f};
+    ColorRGB CoreColor = {1.0f, 1.0f, 1.0f};
+    ColorRGB SecCoreColor = {1.0f, 1.0f, 1.0f};
+    ColorRGB OuterColor = {1.0f, 1.0f, 1.0f};    // outter_color
+    ColorRGB SecOuterColor = {1.0f, 1.0f, 1.0f}; // sec_outter_color
+    float HeadBrightness = 1.0f;
+    float TrailBrightness = 1.0f;
+    float TipLength = 1.0f;
+    float TailLength = 1.0f;
+    float CoreLength = 1.0f;
+    float CoreWidth = 1.0f;
+    float SecCoreWidth = 1.0f;
+    float HeadWidth = 1.0f;
+    float FlashSize = 1.0f;
 
-    // All numbers 1.
-    void InitDefaults();
     // The lengths are at least core_width, the brightness is between 0.01 and 1.
     void Clamp();
     // False for an unknown key.

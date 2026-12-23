@@ -13,7 +13,6 @@
 #include "DALib/DALib.h"
 #include "Decomp/TextOrEmpty.h"
 
-#include <cstddef>
 #include <map>
 #include <string.h>
 
@@ -79,16 +78,7 @@ namespace
     BeamEffectArch* BeamArchFindOrInsert(char const* nickname)
     {
         // An existing entry keeps its values.
-        std::map<std::string, BeamEffectArch, ALENameLess>::iterator found =
-            s_BeamArches.find(std::string(nickname));
-        if (found != s_BeamArches.end())
-            return &found->second;
-        BeamEffectArch defaults;
-        defaults.InitDefaults();
-        std::pair<std::map<std::string, BeamEffectArch, ALENameLess>::iterator, bool> inserted =
-            s_BeamArches.insert(
-                std::pair<std::string const, BeamEffectArch>(std::string(nickname), defaults));
-        return &inserted.first->second;
+        return &s_BeamArches[std::string(nickname)];
     }
 } // namespace
 
@@ -168,57 +158,42 @@ VisEffectArch* FindVisEffectByNickname(char const* nickname)
     return &found->second;
 }
 
-// Retail: 0x0042e430
-void BeamEffectArch::InitDefaults()
-{
-    Nickname = nullptr;
-    SegmentMode = SEGMENT_SPEAR;
-    UVModeV = HEAD_TEXTURE_STAR;
-    UVModeU = TRAIL_TEXTURE_WIDE;
-    // All values from ColorCore to the end are floats.
-    int const floatCount =
-        (int)((sizeof(BeamEffectArch) - offsetof(BeamEffectArch, ColorCore)) / sizeof(float));
-    float* f = &ColorCore.r;
-    for (int index = 0; index < floatCount; ++index)
-        f[index] = 1.0f;
-}
-
 // The lengths are at least the core width, the brightness is in 0.01..1.
 // Retail: 0x0042e920
 void BeamEffectArch::Clamp()
 {
-    if (Radius0 < RadiusNear)
-        Radius0 = RadiusNear;
+    if (TipLength < CoreWidth)
+        TipLength = CoreWidth;
     if (SegmentMode == SEGMENT_SPEAR)
     {
-        if (Radius1 < RadiusNear)
-            Radius1 = RadiusNear;
+        if (TailLength < CoreWidth)
+            TailLength = CoreWidth;
     }
     else if (SegmentMode == SEGMENT_BOLT)
     {
-        if (Radius1 < SecCoreWidth)
-            Radius1 = SecCoreWidth;
+        if (TailLength < SecCoreWidth)
+            TailLength = SecCoreWidth;
     }
-    if (RadiusTip < RadiusNear)
-        RadiusTip = RadiusNear;
+    if (HeadWidth < CoreWidth)
+        HeadWidth = CoreWidth;
 
-    if (IntensityScale0 < BRIGHT_MIN)
+    if (HeadBrightness < BRIGHT_MIN)
     {
-        IntensityScale0 = BRIGHT_MIN;
+        HeadBrightness = BRIGHT_MIN;
     }
-    else if (IntensityScale0 > BRIGHT_MAX)
+    else if (HeadBrightness > BRIGHT_MAX)
     {
-        IntensityScale0 = BRIGHT_MAX;
+        HeadBrightness = BRIGHT_MAX;
     }
 
-    if (IntensityScale1 < BRIGHT_MIN)
+    if (TrailBrightness < BRIGHT_MIN)
     {
-        IntensityScale1 = BRIGHT_MIN;
+        TrailBrightness = BRIGHT_MIN;
         return;
     }
-    if (IntensityScale1 > BRIGHT_MAX)
+    if (TrailBrightness > BRIGHT_MAX)
     {
-        IntensityScale1 = BRIGHT_MAX;
+        TrailBrightness = BRIGHT_MAX;
     }
 }
 
@@ -227,52 +202,52 @@ bool BeamEffectArch::ParseValue(INIReader* reader)
 {
     if (reader->IsValue("tip_color"))
     {
-        ColorCore = ReadColor255(*reader);
+        TipColor = ReadColor255(*reader);
         return true;
     }
     if (reader->IsValue("tail_color"))
     {
-        ColorMid = ReadColor255(*reader);
+        TailColor = ReadColor255(*reader);
         return true;
     }
     if (reader->IsValue("core_color"))
     {
-        ColorOuter = ReadColor255(*reader);
+        CoreColor = ReadColor255(*reader);
         return true;
     }
     if (reader->IsValue("sec_core_color"))
     {
-        ColorBand1 = ReadColor255(*reader);
+        SecCoreColor = ReadColor255(*reader);
         return true;
     }
     if (reader->IsValue("outter_color"))
     {
-        ColorTip = ReadColor255(*reader);
+        OuterColor = ReadColor255(*reader);
         return true;
     }
     if (reader->IsValue("sec_outter_color"))
     {
-        ColorBand2 = ReadColor255(*reader);
+        SecOuterColor = ReadColor255(*reader);
         return true;
     }
     if (reader->IsValue("tip_length"))
     {
-        Radius0 = reader->GetValueFloat(0);
+        TipLength = reader->GetValueFloat(0);
         return true;
     }
     if (reader->IsValue("tail_length"))
     {
-        Radius1 = reader->GetValueFloat(0);
+        TailLength = reader->GetValueFloat(0);
         return true;
     }
     if (reader->IsValue("core_length"))
     {
-        RadiusMid = reader->GetValueFloat(0);
+        CoreLength = reader->GetValueFloat(0);
         return true;
     }
     if (reader->IsValue("core_width"))
     {
-        RadiusNear = reader->GetValueFloat(0);
+        CoreWidth = reader->GetValueFloat(0);
         return true;
     }
     if (reader->IsValue("sec_core_width"))
@@ -282,22 +257,22 @@ bool BeamEffectArch::ParseValue(INIReader* reader)
     }
     if (reader->IsValue("head_brightness"))
     {
-        IntensityScale0 = reader->GetValueFloat(0);
+        HeadBrightness = reader->GetValueFloat(0);
         return true;
     }
     if (reader->IsValue("trail_brightness"))
     {
-        IntensityScale1 = reader->GetValueFloat(0);
+        TrailBrightness = reader->GetValueFloat(0);
         return true;
     }
     if (reader->IsValue("flash_size"))
     {
-        RadiusNearAlt = reader->GetValueFloat(0);
+        FlashSize = reader->GetValueFloat(0);
         return true;
     }
     if (reader->IsValue("head_width"))
     {
-        RadiusTip = reader->GetValueFloat(0);
+        HeadWidth = reader->GetValueFloat(0);
         return true;
     }
     if (reader->IsValue("head_texture"))
@@ -305,9 +280,9 @@ bool BeamEffectArch::ParseValue(INIReader* reader)
         // Anything other than ball is star.
         char const* value = reader->GetValueString();
         if (!Match5(value, "star") && Match5(value, "ball"))
-            UVModeV = HEAD_TEXTURE_BALL;
+            HeadTextureKind = HEAD_TEXTURE_BALL;
         else
-            UVModeV = HEAD_TEXTURE_STAR;
+            HeadTextureKind = HEAD_TEXTURE_STAR;
         return true;
     }
     if (!reader->IsValue("trail_texture"))
@@ -316,9 +291,9 @@ bool BeamEffectArch::ParseValue(INIReader* reader)
     // Anything other than thin is wide.
     char const* value = reader->GetValueString();
     if (!Match5(value, "wide") && Match5(value, "thin"))
-        UVModeU = TRAIL_TEXTURE_THIN;
+        TrailTextureKind = TRAIL_TEXTURE_THIN;
     else
-        UVModeU = TRAIL_TEXTURE_WIDE;
+        TrailTextureKind = TRAIL_TEXTURE_WIDE;
     return true;
 }
 
