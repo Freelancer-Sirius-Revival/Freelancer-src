@@ -961,5 +961,11 @@ void EngineLightSetAmbientRGBBytes(unsigned char const rgb[3])
 CEngineLight::~CEngineLight()
 {
     DestructLightBody();
+
+    for (IGraph* const curve : {m_AmbientCurve, m_ZoneCurve, m_ColorCurve})
+    {
+        if (curve != nullptr)
+            curve->Release();
+    }
 }
 
