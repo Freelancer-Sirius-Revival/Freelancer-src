@@ -35,7 +35,7 @@ struct GFScriptEntry
 
 struct GFScriptSequence
 {
-    GFScriptSequence();
+    GFScriptSequence(CRoomRuntime* room, GFScriptSettings const& settings);
     // Stops the sequence and deletes its props and characters.
     ~GFScriptSequence();
 
@@ -82,28 +82,6 @@ struct GFScriptSequence
         std::string Name;
     };
 
-    typedef void(__cdecl* StopCallback)(void* context, bool aborted);
-
-    void SetBindMode(ScriptBindMode bindMode) { m_BindMode = bindMode; }
-    void SetLoop(bool loop) { m_Loop = loop; }
-    void SetOwnScript(bool ownScript) { m_OwnScript = ownScript; }
-    void SetLetterbox(bool letterbox) { m_Letterbox = letterbox; }
-    void SetFade(bool fade) { m_Fade = fade; }
-    void SetApplySpatial(bool applySpatial) { m_ApplySpatial = applySpatial; }
-    void SetRestoreCamera(bool restoreCamera) { m_RestoreCamera = restoreCamera; }
-    void SetDuckAmbient(bool duckAmbient) { m_DuckAmbient = duckAmbient; }
-    void SetDuckMusic(bool duckMusic) { m_DuckMusic = duckMusic; }
-    void SetSoundsUseFade(bool soundsUseFade) { m_SoundsUseFade = soundsUseFade; }
-    void SetRestorePlayer(bool restorePlayer) { m_RestorePlayer = restorePlayer; }
-    void SetHoldTime(bool holdTime) { m_HoldTime = holdTime; }
-    void SetPriority(int priority) { m_Priority = priority; }
-    void SetPropsToRoom(bool propsToRoom) { m_PropsToRoom = propsToRoom; }
-    void SetSkippable(bool skippable) { m_Skippable = skippable; }
-    void SetTransition(bool transition) { m_Transition = transition; }
-    void SetCallback(StopCallback callback) { m_Callback = callback; }
-    void SetCallbackContext(void* context) { m_CallbackContext = context; }
-    void SetRTCID(unsigned rtcID) { m_RTCID = rtcID; }
-    void SetLocation(unsigned location) { m_Location = location; }
     // A null objName is "".
     void AddMirror(CCharacterObject* object, char const* objName) { m_Mirror.Add(object, objName); }
 
@@ -118,38 +96,10 @@ private:
     // answered.
     int NextEntryIndex() const;
 
-    ScriptBindMode m_BindMode;
-    bool m_Loop;
-    bool m_OwnScript;               // a character's own script
-    bool m_Letterbox;               // black bars, no cursor, no hotspots
-    bool m_Fade;                    // fade to black at the end of each script
-    bool m_ApplySpatial;
-    bool m_RestoreCamera;           // when the sequence stops
-    bool m_DuckAmbient;             // fade out the ambient sound of the room
-    bool m_DuckMusic;               // fade out the music of the room
-    // The audio fade applies to the sounds of the scripts. A flag of the original for a fixed fade
-    // rate (-20 dB at 2.5 dB per second) is left out, because nothing sets it.
-    bool m_SoundsUseFade;
-    bool m_RestorePlayer;           // restore the player's pose when the sequence stops
-    bool m_HoldTime;                // hold the time of the game when a script starts
-    int m_Priority;                  // of the cameras
-    bool m_PropsToRoom;
-    // The player can skip the sequence. [Cinematics] escape_skips_all allows it for all.
-    bool m_Skippable;
-    // The option skip_transition_scripts skips the sequence. Set for scripts on entering a room,
-    // launching and dealers.
-    bool m_Transition;
-    // Called with m_CallbackContext and the argument of StopPlayback.
-    StopCallback m_Callback;
-    void* m_CallbackContext;
-    // When not 0, the server is told that this script has ended.
-    unsigned m_RTCID;
-    unsigned m_Location;             // where the player goes at the end, 0 = nowhere
+    GFScriptSettings m_Settings;
     bool m_Stopped;
     bool m_Playing;
     bool m_Skip;                    // run through the remaining scripts
-    // References of other scripts can use the entities.
-    bool m_Findable;
     bool m_PlayerSaved;             // the members below are set
     Csys m_PlayerCsys;
     float m_PlayerFloorHeight;
@@ -192,7 +142,7 @@ public:
     // Deletes the sequences.
     ~CGFScriptManager();
 
-    GFScriptSequence* CreateSequence(CRoomRuntime* room, bool findable);
+    GFScriptSequence* CreateSequence(CRoomRuntime* room, GFScriptSettings const& settings);
     // Advances the sequences, deletes those that have ended and applies the audio fade.
     void Update(int ms);
     void DrawEffects(CRoomRuntime* room, ICamera* camera);

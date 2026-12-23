@@ -1607,18 +1607,18 @@ void CNavBar::StartScript(char const* name, bool fade, bool letterbox)
     if (m_ScriptRunning)
         return;
     m_ScriptRunning = true;
-    GFScriptSequence* const sequence = g_GFScriptManager.CreateSequence(CurrentRoomRuntime(), false);
+    GFScriptSettings settings;
+    settings.Letterbox = letterbox;
+    settings.Fade = fade;
+    settings.RestoreCamera = false;
+    settings.Priority = 1;
+    settings.Callback = &CNavBar::ScriptDone;
+    settings.CallbackContext = this;
+    GFScriptSequence* const sequence =
+        g_GFScriptManager.CreateSequence(CurrentRoomRuntime(), settings);
     Csys frame;
     frame.SetIdentity();
     sequence->AddScript(name, SCRIPT_ENTRY_PLAIN, &frame, nullptr);
-    sequence->SetBindMode(SCRIPT_BIND_SEQUENCE);
-    sequence->SetLetterbox(letterbox);
-    sequence->SetFade(fade);
-    sequence->SetApplySpatial(true);
-    sequence->SetRestoreCamera(false);
-    sequence->SetPriority(1);
-    sequence->SetCallback(&CNavBar::ScriptDone);
-    sequence->SetCallbackContext(this);
     sequence->Play();
     SetClientMouseCursorDrawFlag(false);
 }

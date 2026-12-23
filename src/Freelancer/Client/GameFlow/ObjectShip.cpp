@@ -596,19 +596,17 @@ void CObjectShip::PlayLaunchScript()
         RequestGameflowMissionBriefing();
         return;
     }
-    GFScriptSequence* const sequence = g_GFScriptManager.CreateSequence(Owner, false);
+    GFScriptSettings settings;
+    settings.Fade = true;
+    settings.RestoreCamera = false;
+    settings.Priority = 1;
+    settings.Transition = true;
+    settings.Callback = &CObjectShip::OnScriptStopped;
+    settings.CallbackContext = this;
+    GFScriptSequence* const sequence = g_GFScriptManager.CreateSequence(Owner, settings);
     Csys frame;
     frame.SetIdentity();
     sequence->AddScript(m_LaunchScript, SCRIPT_ENTRY_PLAIN, &frame, nullptr);
-    sequence->SetBindMode(SCRIPT_BIND_SEQUENCE);
-    sequence->SetLetterbox(true);
-    sequence->SetFade(true);
-    sequence->SetApplySpatial(true);
-    sequence->SetRestoreCamera(false);
-    sequence->SetPriority(1);
-    sequence->SetTransition(true);
-    sequence->SetCallback(&CObjectShip::OnScriptStopped);
-    sequence->SetCallbackContext(this);
     sequence->Play();
     m_ScriptState = SHIP_SCRIPT_LAUNCHING;
     RequestGameflowLaunch();
@@ -619,18 +617,15 @@ void CObjectShip::PlayLandingScript(char const* script)
 {
     SetFadeImmediate(FADE_LEVEL_COVERED);
     SetFadeTarget(FADE_LEVEL_CLEAR, 1.0f / GetFadeDuration());
-    GFScriptSequence* const sequence = g_GFScriptManager.CreateSequence(Owner, false);
+    GFScriptSettings settings;
+    settings.Priority = 1;
+    settings.PropsToRoom = true;
+    settings.Callback = &CObjectShip::OnScriptStopped;
+    settings.CallbackContext = this;
+    GFScriptSequence* const sequence = g_GFScriptManager.CreateSequence(Owner, settings);
     Csys frame;
     frame.SetIdentity();
     sequence->AddScript(script, SCRIPT_ENTRY_PLAIN, &frame, nullptr);
-    sequence->SetBindMode(SCRIPT_BIND_SEQUENCE);
-    sequence->SetLetterbox(true);
-    sequence->SetApplySpatial(true);
-    sequence->SetRestoreCamera(true);
-    sequence->SetPriority(1);
-    sequence->SetCallback(&CObjectShip::OnScriptStopped);
-    sequence->SetCallbackContext(this);
-    sequence->SetPropsToRoom(true);
     sequence->Play();
     m_ScriptState = SHIP_SCRIPT_LANDING;
 }

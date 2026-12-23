@@ -743,57 +743,43 @@ namespace
     {
         for (RoomSceneScript const& script : scripts)
         {
-            GFScriptSequence* const sequence = g_GFScriptManager.CreateSequence(room, findable);
+            GFScriptSettings settings;
+            settings.Findable = findable;
+            settings.Loop = loop;
+            settings.Letterbox = false;
+            settings.RestoreCamera = false;
+            settings.SoundsUseFade = script.SoundsUseFade;
+            GFScriptSequence* const sequence = g_GFScriptManager.CreateSequence(room, settings);
             Csys frame;
             frame.SetIdentity();
             sequence->AddScript(script.Path.c_str(), kind, &frame, nullptr);
-            sequence->SetBindMode(SCRIPT_BIND_SEQUENCE);
-            sequence->SetLoop(loop);
-            sequence->SetLetterbox(false);
-            sequence->SetApplySpatial(true);
-            sequence->SetRestoreCamera(false);
-            sequence->SetPriority(0);
-            sequence->SetSoundsUseFade(script.SoundsUseFade);
             sequence->Play();
         }
     }
 
     void PlayGoodscartScript(CRoomRuntime* room, char const* script)
     {
-        GFScriptSequence* const sequence = g_GFScriptManager.CreateSequence(room, false);
+        GFScriptSettings settings;
+        settings.PropsToRoom = true;
+        settings.Transition = true;
+        GFScriptSequence* const sequence = g_GFScriptManager.CreateSequence(room, settings);
         Csys frame;
         frame.SetIdentity();
         sequence->AddScript(script, SCRIPT_ENTRY_PLAIN, &frame, nullptr);
-        sequence->SetPropsToRoom(true);
-        sequence->SetBindMode(SCRIPT_BIND_SEQUENCE);
-        sequence->SetLetterbox(true);
-        sequence->SetApplySpatial(true);
-        sequence->SetRestoreCamera(true);
-        sequence->SetPriority(0);
-        sequence->SetTransition(true);
         sequence->Play();
     }
 
     void PlayPlacementScript(CRoomRuntime* room, CCharacterObject* character, char const* script)
     {
-        GFScriptSequence* const sequence = g_GFScriptManager.CreateSequence(room, false);
-        if (sequence == nullptr)
-            return;
-
+        GFScriptSettings settings;
+        settings.BindMode = SCRIPT_BIND_MIRROR_FIRST;
+        settings.RestorePlayer = false;
+        settings.Transition = true;
+        GFScriptSequence* const sequence = g_GFScriptManager.CreateSequence(room, settings);
         Csys frame;
-        frame.Pos = {0.0f, 0.0f, 0.0f};
-        MatrixSetIdentity(frame.Orient);
+        frame.SetIdentity();
         sequence->AddScript(script, SCRIPT_ENTRY_PLAIN, &frame, nullptr);
         sequence->AddMirror(character, nullptr);
-        sequence->SetBindMode(SCRIPT_BIND_MIRROR_FIRST);
-        sequence->SetLetterbox(true);
-        sequence->SetApplySpatial(true);
-        sequence->SetRestorePlayer(false);
-        sequence->SetRestoreCamera(true);
-        sequence->SetPriority(0);
-        sequence->SetDuckAmbient(false);
-        sequence->SetDuckMusic(false);
-        sequence->SetTransition(true);
         sequence->Play();
     }
 } // namespace

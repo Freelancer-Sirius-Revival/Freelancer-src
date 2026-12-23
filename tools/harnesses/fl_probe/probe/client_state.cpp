@@ -383,10 +383,13 @@ void ResolveGameState() {
         if (listOffset >= 0 && listSize >= 8 && SymGetTypeFromName(symHandle, base, "GFScriptSequence", sym)) {
             gs.scriptManager = reinterpret_cast<const uint8_t*>(static_cast<uintptr_t>(manager.address));
             gs.sequencesOffset = listOffset + static_cast<long>(listSize) - 8;  // head, size
-            gs.seqLetterbox = PdbMemberOffset(symHandle, base, sym->TypeIndex, L"m_Letterbox", 0);
-            gs.seqSkippable = PdbMemberOffset(symHandle, base, sym->TypeIndex, L"m_Skippable", 0);
+            const long settings = PdbMemberOffset(symHandle, base, sym->TypeIndex, L"m_Settings", 0);
             gs.seqPlaying = PdbMemberOffset(symHandle, base, sym->TypeIndex, L"m_Playing", 0);
             gs.seqActive = PdbMemberOffset(symHandle, base, sym->TypeIndex, L"m_Active", 0);
+            if (settings >= 0 && SymGetTypeFromName(symHandle, base, "GFScriptSettings", sym)) {
+                gs.seqLetterbox = settings + PdbMemberOffset(symHandle, base, sym->TypeIndex, L"Letterbox", 0);
+                gs.seqSkippable = settings + PdbMemberOffset(symHandle, base, sym->TypeIndex, L"Skippable", 0);
+            }
         }
         PdbGlobalSearch room = {"s_LocationCurrentRoomEntry", 0};
         SymEnumSymbols(symHandle, base, "*s_LocationCurrentRoomEntry", FindPdbGlobal, &room);
