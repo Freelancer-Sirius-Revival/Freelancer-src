@@ -700,11 +700,7 @@ const RenderDisplayList& CRDLRefNode::GetList()
 // Retail: 0x06329b70
 void CRDLRefNode::Update(float dt)
 {
-    RdlListNode* const sentinel = m_List.GetNodeList();
-    for (RdlListNode* cur = sentinel->Next; cur != sentinel; cur = cur->Next)
-    {
-        cur->Node->Update(dt);
-    }
+    m_List.Update(dt);
 }
 
 // Retail: 0x06329c40
@@ -725,15 +721,7 @@ void CRDLRefNode::GetVisualSize(const CTextRenderContext&, VisualSize&) const
 // Retail: 0x06329ba0
 void CRDLRefNode::GetElementSize(int& outSize) const
 {
-    RdlListNode* const sentinel = m_List.GetNodeList();
-    int accum = 0;
-    for (RdlListNode* cur = sentinel->Next; cur != sentinel; cur = cur->Next)
-    {
-        int nodeSize = 0;
-        cur->Node->GetElementSize(nodeSize);
-        accum += nodeSize;
-    }
-    outSize = accum;
+    outSize = m_List.GetElementCount();
 }
 
 // Retail: 0x06329bf0

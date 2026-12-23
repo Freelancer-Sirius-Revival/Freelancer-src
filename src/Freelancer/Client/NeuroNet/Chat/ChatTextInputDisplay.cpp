@@ -332,28 +332,28 @@ void CChatTextInputDisplay::SetTarget(ChatID const& id)
     SetFrameColor(*color);
     m_Target = id;
 
-    RdlClear(m_Prefix);
+    m_Prefix.Clear();
     {
         CStyleNode const node(style);
-        RdlAppendClone(m_Prefix, node);
+        m_Prefix.Append(node);
     }
     {
         CTextNode const node(text, -1);
-        RdlAppendClone(m_Prefix, node);
+        m_Prefix.Append(node);
     }
 
     if (name != nullptr)
-        RdlAppendCopy(m_Prefix, *name);
+        m_Prefix.Append(*name);
 
     {
         CTextNode const node(TARGET_ARROW, -1);
-        RdlAppendClone(m_Prefix, node);
+        m_Prefix.Append(node);
     }
 
-    RdlClear(m_FixedStyle);
+    m_FixedStyle.Clear();
     {
         CStyleNode const node(style);
-        RdlAppendClone(m_FixedStyle, node);
+        m_FixedStyle.Append(node);
     }
 }
 

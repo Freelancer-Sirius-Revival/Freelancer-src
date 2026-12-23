@@ -96,19 +96,19 @@ bool CNNPrompt::Create(CWin3D* newParent, void* data)
 
         {
             CStyleNode const style(TEXT_STYLE_BODY);
-            RdlAppendClone(m_PromptEdit->GetFixedStyle(), style);
+            m_PromptEdit->GetFixedStyle().Append(style);
         }
 
-        RdlClear(m_PromptEdit->GetPrefix());
+        m_PromptEdit->GetPrefix().Clear();
 
         {
             CJustifyNode const justify(TEXT_JUSTIFY_CENTER);
-            RdlAppendClone(m_PromptEdit->GetPrefix(), justify);
+            m_PromptEdit->GetPrefix().Append(justify);
         }
 
         {
             CTextPtrNode const space(PROMPT_EDIT_SEED, -1);
-            RdlAppendClone(m_PromptEdit->GetPrefix(), space);
+            m_PromptEdit->GetPrefix().Append(space);
         }
 
         m_PromptEdit->RebuildDisplay();
@@ -274,7 +274,7 @@ void CNNPrompt::SetPromptIDs(unsigned ids, unsigned short styleID)
 
     RenderDisplayList text;
     CStyleNode style(styleID);
-    RdlAppendNode(text, style.Clone());
+    text.Append(style);
 
     if (LoadIDsIntoRdl(ids, text))
     {

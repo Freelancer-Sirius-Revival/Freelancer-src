@@ -4,7 +4,7 @@
 
 #include "StdAfx.h"
 #include "ChatSystemDlg.h"
-#include "ChatRdlNodeHolder.h"
+#include "ChatStyledText.h"
 #include "RichEditText.h"
 #include "StarSystemList.h"
 #include "FLServerApp.h"

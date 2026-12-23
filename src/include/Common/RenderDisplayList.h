@@ -10,6 +10,7 @@
 #include <windows.h>
 #include <list>
 #include <map>
+#include <memory>
 #include <string>
 
 class CNullNode;
@@ -350,14 +351,7 @@ private:
     RenderDisplayList& m_List;
 };
 
-// The list is circular. The sentinel is an RdlListNode without a Node.
-struct RdlListNode
-{
-    RdlListNode* Next;
-    RdlListNode* Prev;
-    CRDLNode* Node;
-};
-
+// Owns its nodes. A copy has clones of them.
 class COMMON_API RenderDisplayList
 {
 public:
@@ -367,6 +361,15 @@ public:
 
     RenderDisplayList& operator=(const RenderDisplayList& other);
 
+    void Append(CRDLNode const& node);  // stores a clone
+    void Append(RenderDisplayList const& source);  // stores clones of all nodes
+    void Clear();
+    // Removes the last paragraph break, also when text follows it. False when there is none.
+    bool RemoveLastParagraph();
+
+    std::list<std::unique_ptr<CRDLNode>> const& GetNodes() const { return m_Nodes; }
+    int GetCount() const { return (int)m_Nodes.size(); }
+
     void Execute(CTextRenderContext& ctx, bool draw);  // retail: execute
     void Update(float dt);  // retail: update
     // retail: get_dimensions
@@ -375,15 +378,8 @@ public:
     // retail: get_element_pos
     bool GetElementPos(CTextRenderContext& ctx, int index, float& outH, float& outV, float& outDepth);
 
-    RdlListNode* GetNodeList() const { return m_NodeList; }
-    int GetCount() const { return m_Count; }
-    void IncrementCount() { ++m_Count; }
-    void DecrementCount() { --m_Count; }
-
 private:
-    unsigned char m_Allocator;
-    RdlListNode* m_NodeList;     // sentinel
-    int m_Count;
+    std::list<std::unique_ptr<CRDLNode>> m_Nodes;
 };
 
 // The text styles by id.

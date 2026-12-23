@@ -233,7 +233,7 @@ bool CUIFastTable::ClearCell(unsigned row, unsigned column)
     unsigned const index = (unsigned)m_ColEdges.size() * row + column;
     if (index >= m_Cells.size())
         return false;
-    RdlClear(m_Cells[index].Source);
+    m_Cells[index].Source.Clear();
     MarkDirty(true, true);
     return true;
 }
@@ -668,16 +668,16 @@ void CUIFastTable::ProjectRowEdges(float const* projection, int viewY, int viewH
 
 void CUIFastTable::LayoutCell(UIFastTableCell& cell, RECT const& rect)
 {
-    RdlClear(cell.Laid);
+    cell.Laid.Clear();
     {
         CClipNode clip(rect);
-        RdlAppendNode(cell.Laid, clip.Clone());
+        cell.Laid.Append(clip);
     }
     LayoutRichText(m_Trc, cell.Source, rect.right - rect.left, cell.Laid, rect.left,
                    rect.top, m_LayoutFlag, nullptr, true);
     {
         CRDLRefNode ref(cell.Laid);
-        RdlAppendNode(m_LayoutList, ref.Clone());
+        m_LayoutList.Append(ref);
     }
 }
 

@@ -653,11 +653,11 @@ bool CHUDTarget::Create(CWin3D* newParent, void* data)
 
     {
         CStyleNode style(TEXT_STYLE_NOTICE);
-        RdlAppendClone(m_StyleList, style);
+        m_StyleList.Append(style);
     }
     if (LoadIDsIntoRdl(IDS_TRADE_REQUEST_SENT_TO, m_StyleList))
     {
-        RdlRemoveLastParagraph(m_StyleList);
+        m_StyleList.RemoveLastParagraph();
     }
 
     SetOffset(0.0f, 0.0f, -1.0f);
@@ -1696,8 +1696,8 @@ void CHUDTarget::RequestTrade()
     }
     // The text of m_StyleList and the name of the player.
     ChatMessageEntry* const entry = ChatAcquireEntry();
-    RdlAppendCopy(entry->Body, m_StyleList);
-    RdlAppendCopy(entry->Body, *ownerName);
+    entry->Body.Append(m_StyleList);
+    entry->Body.Append(*ownerName);
     ChatCommitEntries();
 }
 

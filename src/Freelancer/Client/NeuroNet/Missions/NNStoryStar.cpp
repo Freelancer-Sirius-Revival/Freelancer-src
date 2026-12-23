@@ -1277,7 +1277,7 @@ void CNNStoryStar::RebuildHistoryText()
     RenderDisplayList rdl;
     {
         CStyleNode style(TEXT_STYLE_BODY);
-        RdlAppendClone(rdl, style);
+        rdl.Append(style);
     }
 
     m_HistoryShownCount = (int)g_StoryStarHistory.size();
@@ -1304,12 +1304,12 @@ void CNNStoryStar::RebuildHistoryText()
                 {
                     currentFound = true;
                     CStyleNode style(TEXT_STYLE_BODY_HIGHLIGHT);
-                    RdlAppendClone(rdl, style);
+                    rdl.Append(style);
                 }
                 else
                 {
                     CStyleNode style(TEXT_STYLE_BODY);
-                    RdlAppendClone(rdl, style);
+                    rdl.Append(style);
                 }
             }
             else
@@ -1331,7 +1331,7 @@ void CNNStoryStar::RebuildHistoryText()
             {
                 heading = true;
                 CStyleNode style(TEXT_STYLE_BODY_HIGHLIGHT);
-                RdlAppendClone(rdl, style);
+                rdl.Append(style);
             }
 
             // A text without a colon gets a heading such as "Objective:".

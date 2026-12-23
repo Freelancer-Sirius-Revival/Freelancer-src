@@ -312,9 +312,9 @@ bool CPageCharacterSelect::Create(CWin3D* newParent, void* /*Payload*/)
 
     for (unsigned column = 0; column < CHARACTER_COLUMN_COUNT; ++column)
     {
-        RdlClear(m_ColumnHeaders[column]);
+        m_ColumnHeaders[column].Clear();
         LoadIDsIntoRdl(COLUMN_HEADER_IDS[column], m_ColumnHeaders[column]);
-        RdlRemoveLastParagraph(m_ColumnHeaders[column]);
+        m_ColumnHeaders[column].RemoveLastParagraph();
         m_Ascending[column] = true;
         ToolTipHoverInfo* const tip = m_CharacterTable->GetCellTip(0, column);
         if (tip != nullptr)
@@ -470,7 +470,7 @@ void CPageCharacterSelect::SetCell(unsigned row, unsigned column, RenderDisplayL
     UIFastTableCell* cell = nullptr;
     if (!m_CharacterTable->GetCell(row, column, &cell))
         return;
-    RdlClear(cell->Source);
+    cell->Source.Clear();
 
     bool sortArrow = false;
     if (row == 0)
@@ -478,16 +478,16 @@ void CPageCharacterSelect::SetCell(unsigned row, unsigned column, RenderDisplayL
         if (column == m_SortColumn)
         {
             CStyleNode const style(TEXT_STYLE_COLUMN_HEADER_SORTED);
-            RdlAppendClone(cell->Source, style);
+            cell->Source.Append(style);
             sortArrow = true;
         }
         else
         {
             CStyleNode const style(TEXT_STYLE_COLUMN_HEADER);
-            RdlAppendClone(cell->Source, style);
+            cell->Source.Append(style);
         }
         CJustifyNode const justify(TEXT_JUSTIFY_CENTER);
-        RdlAppendClone(cell->Source, justify);
+        cell->Source.Append(justify);
     }
     else
     {
@@ -497,18 +497,18 @@ void CPageCharacterSelect::SetCell(unsigned row, unsigned column, RenderDisplayL
                                    : TEXT_STYLE_ROW);
         {
             CStyleNode const style(styleID);
-            RdlAppendClone(cell->Source, style);
+            cell->Source.Append(style);
         }
         CJustifyNode const justify(column == CHARACTER_COLUMN_NAME ? TEXT_JUSTIFY_LEFT : TEXT_JUSTIFY_CENTER);
-        RdlAppendClone(cell->Source, justify);
+        cell->Source.Append(justify);
     }
 
-    RdlAppendCopy(cell->Source, *content);
+    cell->Source.Append(*content);
 
     if (sortArrow)
     {
         CImageNode const arrow(m_Ascending[column] ? m_DownPip : m_UpPip);
-        RdlAppendClone(cell->Source, arrow);
+        cell->Source.Append(arrow);
     }
     m_CharacterTable->InvalidateCell(row, column);
 }
@@ -577,7 +577,7 @@ void CPageCharacterSelect::FillRow(unsigned row, CharacterSet::CharacterInfo con
     {
         RenderDisplayList text;
         CTextNode const node(character->Name.c_str(), -1);
-        RdlAppendClone(text, node);
+        text.Append(node);
         SetCell(row, CHARACTER_COLUMN_NAME, &text, true, selected);
     }
 
@@ -587,7 +587,7 @@ void CPageCharacterSelect::FillRow(unsigned row, CharacterSet::CharacterInfo con
         std::wstring const digits = stream.str();
         RenderDisplayList text;
         CTextNode const node(digits.c_str(), -1);
-        RdlAppendClone(text, node);
+        text.Append(node);
         SetCell(row, CHARACTER_COLUMN_MONEY, &text, true, selected);
     }
 
@@ -597,7 +597,7 @@ void CPageCharacterSelect::FillRow(unsigned row, CharacterSet::CharacterInfo con
         std::wstring const digits = stream.str();
         RenderDisplayList text;
         CTextNode const node(digits.c_str(), -1);
-        RdlAppendClone(text, node);
+        text.Append(node);
         SetCell(row, CHARACTER_COLUMN_RANK, &text, true, selected);
     }
 

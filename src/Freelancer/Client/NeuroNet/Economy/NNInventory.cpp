@@ -2661,7 +2661,7 @@ namespace
     void AppendStyle(RenderDisplayList& text, unsigned short styleID)
     {
         CStyleNode style(styleID);
-        RdlAppendNode(text, style.Clone());
+        text.Append(style);
     }
 
     void AppendBodyIDs(RenderDisplayList& text, unsigned ids)

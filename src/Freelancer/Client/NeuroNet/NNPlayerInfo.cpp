@@ -661,7 +661,7 @@ void CNNPlayerInfo::ShowFactionInfocard(int row)
     RenderDisplayList card;
     {
         CStyleNode style(TEXT_STYLE_BODY);
-        RdlAppendNode(card, style.Clone());
+        card.Append(style);
     }
     LoadIDsIntoRdl(infoCard, card);
     m_FactionInfoCard->ClearContent();

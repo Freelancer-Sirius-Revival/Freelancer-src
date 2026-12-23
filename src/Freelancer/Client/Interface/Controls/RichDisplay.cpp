@@ -838,7 +838,7 @@ void CBaseRichTextWin::RebuildLayoutIfDirty()
     m_Trc.ResetToDefault();
     m_Trc.SetPosV(0);
     m_Trc.SetPosH(0);
-    RdlClear(m_LayoutList);
+    m_LayoutList.Clear();
     m_LayoutHeight = m_PixelHeight;
     Relayout();
 
@@ -916,7 +916,7 @@ bool CRichTextWin::Create(CWin3D* newParent, void* /*Data*/)
     m_NormWidth = DEFAULT_NORM_WIDTH;
     m_NormHeight = DEFAULT_NORM_HEIGHT;
     EnsureSurface();
-    RdlClear(m_Content);
+    m_Content.Clear();
     return result;
 }
 
@@ -944,10 +944,7 @@ void CRichTextWin::CreateWithText(CWin3D* newParent, wchar_t const* text, float 
     Create(newParent, nullptr);
     m_NormWidth = width;
     m_NormHeight = height;
-    CTextNode empty;
-    RdlAppendClone(m_Content, empty);
-    CRDLNode* const back = m_Content.GetNodeList()->Prev->Node;
-    static_cast<CTextNode*>(back)->SetText(text, -1);
+    m_Content.Append(CTextNode(text, -1));
 }
 
 // Retail: 0x0057b370
@@ -955,7 +952,7 @@ void CRichTextWin::ClearContent()
 {
     if (m_Content.GetCount() == 0)
         return;
-    RdlClear(m_Content);
+    m_Content.Clear();
     m_LayoutDirty = true;
     m_SurfaceDirty = true;
 }
@@ -965,11 +962,7 @@ void CRichTextWin::AppendContent(RenderDisplayList const& source)
 {
     if (source.GetCount() == 0)
         return;
-    RdlListNode* const sentinel = source.GetNodeList();
-    for (RdlListNode* cell = sentinel->Next; cell != sentinel; cell = cell->Next)
-    {
-        RdlAppendNode(m_Content, cell->Node->Clone());
-    }
+    m_Content.Append(source);
     m_LayoutDirty = true;
     m_SurfaceDirty = true;
 }
@@ -977,7 +970,7 @@ void CRichTextWin::AppendContent(RenderDisplayList const& source)
 // Retail: 0x0057b470
 void CRichTextWin::AppendNode(CRDLNode const& node)
 {
-    RdlAppendClone(m_Content, node);
+    m_Content.Append(node);
     m_LayoutDirty = true;
     m_SurfaceDirty = true;
 }
@@ -1735,22 +1728,22 @@ void CRichTextEditWin::RebuildDisplay()
 {
     if (m_Content.GetCount() != 0)
     {
-        RdlClear(m_Content);
+        m_Content.Clear();
         MarkDirty(true, true);
     }
 
     {
         CRDLRefNode const ref(m_Prefix);
-        RdlAppendClone(m_Content, ref);
+        m_Content.Append(ref);
         MarkDirty(true, true);
     }
     {
         CRDLRefNode const ref(m_TextDisplay);
-        RdlAppendClone(m_Content, ref);
+        m_Content.Append(ref);
         MarkDirty(true, true);
     }
 
-    RdlClear(m_TextDisplay);
+    m_TextDisplay.Clear();
     if (m_Cells.empty())
         return;
 
@@ -1758,12 +1751,12 @@ void CRichTextEditWin::RebuildDisplay()
     if (m_FixedStyleFlag)
     {
         CRDLRefNode const ref(m_FixedStyle);
-        RdlAppendClone(m_TextDisplay, ref);
+        m_TextDisplay.Append(ref);
     }
     else
     {
         CTRANode const node(runAttr, TRA_MASK_ALL, 0);
-        RdlAppendClone(m_TextDisplay, node);
+        m_TextDisplay.Append(node);
     }
 
     int start = 0;
@@ -1777,7 +1770,7 @@ void CRichTextEditWin::RebuildDisplay()
                 AppendTextRun(start, index - start);
                 runAttr = m_Cells[index].Attr;
                 CTRANode const node(runAttr, TRA_MASK_ALL, 0);
-                RdlAppendClone(m_TextDisplay, node);
+                m_TextDisplay.Append(node);
                 start = index;
             }
             ++index;
@@ -1838,7 +1831,7 @@ void CRichTextEditWin::AppendTextRun(int start, int count)
     }
     buffer[count] = L'\0';
     CTextNode const node(buffer.data(), -1);
-    RdlAppendClone(m_TextDisplay, node);
+    m_TextDisplay.Append(node);
 }
 
 int CRichTextEditWin::ClampedCellIndex(int position) const

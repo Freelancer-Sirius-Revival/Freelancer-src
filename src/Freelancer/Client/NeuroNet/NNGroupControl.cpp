@@ -60,7 +60,7 @@ namespace
         if (style != 0)
         {
             CStyleNode styleCell(style);
-            RdlAppendNode(text, styleCell.Clone());
+            text.Append(styleCell);
         }
         LoadIDsTextIntoRdl(ids, text, debugText);
     }
@@ -75,9 +75,9 @@ namespace
                              RenderDisplayList const* name)
     {
         CRDLRefNode ref(prefix);
-        RdlAppendNode(entry->Body, ref.Clone());
+        entry->Body.Append(ref);
         if (name != nullptr)
-            RdlAppendCopy(entry->Body, *name);
+            entry->Body.Append(*name);
     }
 
     // Null for an unknown player.
@@ -557,7 +557,7 @@ void CNNGroupControl::AddTradeRequest(unsigned shipID)
         return;
     }
     CStyleNode style(TEXT_STYLE_NOTICE);
-    RdlAppendNode(entry->Body, style.Clone());
+    entry->Body.Append(style);
     AppendPrefixAndName(entry, m_Texts[NN_GROUP_TEXT_TRADE_FROM], name);
     ChatCommitEntries();
 }
@@ -632,7 +632,7 @@ void CNNGroupControl::HandleInviteMessage(void const* buffer, unsigned sizeBytes
         if (name == nullptr)
             break;
         CStyleNode style(TEXT_STYLE_NOTICE);
-        RdlAppendNode(entry->Body, style.Clone());
+        entry->Body.Append(style);
         AppendPrefixAndName(entry, m_Texts[NN_GROUP_TEXT_INVITE_FROM], name);
         ChatCommitEntries();
         return;

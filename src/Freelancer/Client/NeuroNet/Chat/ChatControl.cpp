@@ -199,7 +199,7 @@ namespace
     void AppendStyle(RenderDisplayList& text, unsigned short styleID)
     {
         CStyleNode style(styleID);
-        RdlAppendClone(text, style);
+        text.Append(style);
     }
 
     // debugText replaces the string when it cannot be loaded.
@@ -212,21 +212,21 @@ namespace
     void AppendGap(RenderDisplayList& text)
     {
         CTextNode gap(CHAT_GAP, -1);
-        RdlAppendClone(text, gap);
+        text.Append(gap);
     }
 
     void AppendImage(RenderDisplayList& text, CTextRenderContext::CTextImage* textImage)
     {
         CImageNode image(textImage);
-        RdlAppendClone(text, image);
+        text.Append(image);
     }
 
     void StartCellText(RenderDisplayList& text, TextJustify mode, unsigned short styleID)
     {
-        RdlClear(text);
+        text.Clear();
         {
             CJustifyNode justify(mode);
-            RdlAppendClone(text, justify);
+            text.Append(justify);
         }
         AppendStyle(text, styleID);
     }
@@ -326,7 +326,7 @@ bool CChatControl::Create(CWin3D* newParent, void*)
     for (unsigned column = 0; column < PRIVATE_COLUMNS; ++column)
     {
         if (LoadIDsIntoRdl(CHAT_HEADER_IDS[column], m_Headers[column]))
-            RdlRemoveLastParagraph(m_Headers[column]);
+            m_Headers[column].RemoveLastParagraph();
     }
 
     m_HistoryDisplay = static_cast<CMsgWin*>(WinFactoryCreate("HistoryDisplay", "MsgWin", this, nullptr));
@@ -517,7 +517,7 @@ void CChatControl::RenderBroadcastRow(unsigned row, ChatControlEntry const& entr
     else if (entry.Key == CHAT_ID_GROUP.ID)
         AppendImage(text, m_GroupColorImage);
     AppendGap(text);
-    RdlAppendCopy(text, *entry.Name);
+    text.Append(*entry.Name);
 
     UIFastTableRow* const tableRow = m_BroadcastList->GetRow(row);
     tableRow->Hoverable = enabled;
@@ -591,14 +591,14 @@ void CChatControl::RenderPrivateRow(unsigned row, ChatControlEntry const* entry,
                       (unsigned short)(entry->Key == current.ID ? TEXT_STYLE_ROW_SELECTED : TEXT_STYLE_ROW));
         if (!enabled)
             AppendStyle(text, TEXT_STYLE_DISABLED);
-        RdlAppendCopy(text, *entry->Name);
+        text.Append(*entry->Name);
         m_PrivateList->SetCellSpanToEnd(row, 0, true);
         m_PrivateList->InvalidateCell(row, 0);
     }
     for (unsigned column = PRIVATE_COLUMN_GROUP; column < PRIVATE_COLUMNS; ++column)
     {
         if (m_PrivateList->GetCell(row, column, &cell))
-            RdlClear(cell->Source);
+            cell->Source.Clear();
     }
 
     {
@@ -630,12 +630,12 @@ void CChatControl::RenderPrivateRow(unsigned row, ChatControlEntry const* entry,
         {
             swprintf(buffer, sizeof(buffer) / sizeof(buffer[0]), L"%u", entry->Info->GroupID);
             CTextNode value(buffer, -1);
-            RdlAppendClone(text, value);
+            text.Append(value);
         }
         else
         {
             CRDLRefNode none(m_NoneText);
-            RdlAppendClone(text, none);
+            text.Append(none);
         }
         m_PrivateList->SetCellSpanToEnd(detail, PRIVATE_COLUMN_GROUP, false);
         m_PrivateList->InvalidateCell(detail, PRIVATE_COLUMN_GROUP);
@@ -647,7 +647,7 @@ void CChatControl::RenderPrivateRow(unsigned row, ChatControlEntry const* entry,
         swprintf(buffer, sizeof(buffer) / sizeof(buffer[0]), L"%u", entry->Info->Rank);
         {
             CTextNode value(buffer, -1);
-            RdlAppendClone(text, value);
+            text.Append(value);
         }
         m_PrivateList->SetCellSpanToEnd(detail, PRIVATE_COLUMN_RANK, false);
         m_PrivateList->InvalidateCell(detail, PRIVATE_COLUMN_RANK);
@@ -659,7 +659,7 @@ void CChatControl::RenderPrivateRow(unsigned row, ChatControlEntry const* entry,
         if (g_ChatSystemNameCache != nullptr)
         {
             CRDLRefNode system(*ChatGetSystemName(entry->Info->SystemID));
-            RdlAppendClone(text, system);
+            text.Append(system);
         }
         m_PrivateList->SetCellSpanToEnd(detail, PRIVATE_COLUMN_SYSTEM, false);
         m_PrivateList->InvalidateCell(detail, PRIVATE_COLUMN_SYSTEM);
@@ -686,7 +686,7 @@ void CChatControl::RenderPrivateHeader()
                       sorted ? TEXT_STYLE_CHAT_HEADER_SORTED : TEXT_STYLE_CHAT_HEADER);
         {
             CRDLRefNode header(m_Headers[column]);
-            RdlAppendClone(text, header);
+            text.Append(header);
         }
         if (sorted)
             AppendImage(text, m_SortAscending[column] ? m_DownPipImage : m_UpPipImage);

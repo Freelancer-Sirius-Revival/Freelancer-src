@@ -94,15 +94,15 @@ bool CPageAccountSelect::Create(CWin3D* newParent, void* /*Payload*/)
     m_AccountID->SetIMEEnabled(false);
     {
         CStyleNode const style(TEXT_STYLE_BODY);
-        RdlAppendClone(m_AccountID->GetFixedStyle(), style);
+        m_AccountID->GetFixedStyle().Append(style);
     }
     {
         CJustifyNode const justify(TEXT_JUSTIFY_CENTER);
-        RdlAppendClone(m_AccountID->GetPrefix(), justify);
+        m_AccountID->GetPrefix().Append(justify);
     }
     {
         CTextNode const space(L" ", -1);
-        RdlAppendClone(m_AccountID->GetPrefix(), space);
+        m_AccountID->GetPrefix().Append(space);
     }
     m_AccountID->SetMaxLength(ACCOUNT_KEY_LENGTH);
     m_AccountID->SetDrawFrame(true);

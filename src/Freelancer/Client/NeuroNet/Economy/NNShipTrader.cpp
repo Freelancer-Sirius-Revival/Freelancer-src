@@ -110,7 +110,7 @@ namespace
     {
         {
             CStyleNode style(TEXT_STYLE_BODY);
-            RdlAppendNode(text, style.Clone());
+            text.Append(style);
         }
         LoadIDsIntoRdl((unsigned)ids, text);
     }

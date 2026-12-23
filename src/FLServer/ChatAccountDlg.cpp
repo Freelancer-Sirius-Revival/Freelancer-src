@@ -5,7 +5,7 @@
 
 #include "StdAfx.h"
 #include "ChatAccountDlg.h"
-#include "ChatRdlNodeHolder.h"
+#include "ChatStyledText.h"
 #include "RichEditText.h"
 #include "FLServerApp.h"
 #include "Server/PlayerDB.h"

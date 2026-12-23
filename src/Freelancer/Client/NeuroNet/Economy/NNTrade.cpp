@@ -1110,7 +1110,7 @@ void CNNTrade::ShowInfoCard(CTradeEquipList* list, bool show)
             RenderDisplayList card;
             {
                 CStyleNode style(TEXT_STYLE_CHAT_SYSTEM);
-                RdlAppendNode(card, style.Clone());
+                card.Append(style);
             }
             LoadIDsIntoRdl((unsigned)idsInfo, card);
             m_PlayerCardInfo->ClearContent();
@@ -1139,7 +1139,7 @@ void CNNTrade::ShowInfoCard(CTradeEquipList* list, bool show)
             RenderDisplayList card;
             {
                 CStyleNode style(TEXT_STYLE_CHAT_SYSTEM);
-                RdlAppendNode(card, style.Clone());
+                card.Append(style);
             }
             LoadIDsIntoRdl((unsigned)idsInfo, card);
             m_TargetCardInfo->ClearContent();

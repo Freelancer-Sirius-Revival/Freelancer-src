@@ -72,9 +72,9 @@ namespace
 
     void LoadIDsAlwaysCut(RenderDisplayList& rdl, unsigned ids)
     {
-        RdlClear(rdl);
+        rdl.Clear();
         LoadIDsIntoRdl(ids, rdl);
-        RdlRemoveLastParagraph(rdl);
+        rdl.RemoveLastParagraph();
     }
 
     void SetButtonOffset(CUITextMsgButton* button, Vector const* offset)
@@ -193,10 +193,10 @@ bool CPageCharacterCreate::Create(CWin3D* newParent, void* /*Payload*/)
                                  (sceneWidth / SpaceCameraHorPlusScale(scene))));
     preview->SetNearFar(1.0f, 100.0f);
 
-    RdlClear(m_Back->GetTextBodyList());
+    m_Back->GetTextBodyList().Clear();
     {
         CRDLRefNode const node(m_BackText);
-        RdlAppendClone(m_Back->GetTextBodyList(), node);
+        m_Back->GetTextBodyList().Append(node);
     }
     m_Back->ApplyCaptionLayout();
 
@@ -211,15 +211,15 @@ bool CPageCharacterCreate::Create(CWin3D* newParent, void* /*Payload*/)
 
     {
         CStyleNode const node(TEXT_STYLE_BODY);
-        RdlAppendClone(m_CharacterName->GetFixedStyle(), node);
+        m_CharacterName->GetFixedStyle().Append(node);
     }
     {
         CJustifyNode const node(TEXT_JUSTIFY_CENTER);
-        RdlAppendClone(m_CharacterName->GetPrefix(), node);
+        m_CharacterName->GetPrefix().Append(node);
     }
     {
         CTextNode const node(SPACE, -1);
-        RdlAppendClone(m_CharacterName->GetPrefix(), node);
+        m_CharacterName->GetPrefix().Append(node);
     }
 
     m_CharacterName->SetDrawFrame(true);
@@ -291,7 +291,7 @@ void CPageCharacterCreate::ShowSelection(bool withCostume)
         m_StartingDesc->AppendParagraph();
         m_StartingDesc->AppendParagraph();
 
-        RdlClear(m_PackageDescText);
+        m_PackageDescText.Clear();
         if (LoadIDsIntoRdl((unsigned)package->StridDesc, m_PackageDescText))
         {
             m_StartingDesc->AppendStyle(TEXT_STYLE_BODY);

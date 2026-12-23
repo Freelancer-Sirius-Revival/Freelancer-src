@@ -95,7 +95,7 @@ namespace
         RenderDisplayList text;
         {
             CStyleNode style(TEXT_STYLE_BODY);
-            RdlAppendNode(text, style.Clone());
+            text.Append(style);
         }
         AppendTextMaybeXMLRdl(buffer, (unsigned)wcslen(buffer), text, false);
         pane->ClearContent();

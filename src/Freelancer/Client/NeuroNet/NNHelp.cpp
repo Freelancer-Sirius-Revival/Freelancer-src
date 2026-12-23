@@ -121,7 +121,7 @@ namespace
     void AppendStyle(RenderDisplayList& card, unsigned short styleID)
     {
         CStyleNode style(styleID);
-        RdlAppendNode(card, style.Clone());
+        card.Append(style);
     }
 
     // The title and the indent of the first item.

@@ -17,11 +17,6 @@ namespace CmnText
 
     // Screen height / 600.
     extern float g_RichTextImageScale;
-
-    void InsertRdlCloneBefore(RenderDisplayList& rdl, RdlListNode* where, CRDLNode* const& value);
-
-    // Appends a clone of node.
-    void RdlxAppendNode(RenderDisplayList& rdl, CRDLNode const& node);
 }
 
 using namespace CmnText;

@@ -555,9 +555,9 @@ void CRichTextWireButtonControl::Init(char const* newSoundName, Vector const* ne
 
     RenderDisplayList caption;
     CStyleNode style(TEXT_STYLE_BUTTON);
-    RdlAppendNode(caption, style.Clone());
+    caption.Append(style);
     CJustifyNode justify(TEXT_JUSTIFY_CENTER);
-    RdlAppendNode(caption, justify.Clone());
+    caption.Append(justify);
     LoadIDsIntoRdl(captionIDs, caption);
     m_TextWin->AppendContent(caption);
 }

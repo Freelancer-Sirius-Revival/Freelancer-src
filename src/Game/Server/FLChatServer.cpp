@@ -270,26 +270,6 @@ struct ChatCommandContext
 // The result is not used.
 typedef bool (__cdecl* ChatCommandFn)(ChatCommandContext* ctx, std::vector<std::wstring>* args);
 
-// Retail: 0x06d1b1b0
-void Server_RdlAppend(RenderDisplayList& rdl, const CRDLNode& node)
-{
-    CRDLNode* copy = node.Clone();
-    RdlListNode* sentinel = rdl.GetNodeList();
-    RdlListNode* tail = sentinel->Prev;
-    RdlListNode* entry = static_cast<RdlListNode*>(malloc(sizeof(RdlListNode)));
-    if (entry == nullptr)
-    {
-        delete copy;
-        return;
-    }
-    entry->Next = sentinel;
-    entry->Prev = tail;
-    entry->Node = copy;
-    sentinel->Prev = entry;
-    tail->Next = entry;
-    rdl.IncrementCount();
-}
-
 // Helpers local to this file.
 namespace
 {
@@ -375,11 +355,11 @@ void __cdecl Server_SendStyledChat(unsigned short style, unsigned int target,
     RenderDisplayList rdl;
     {
         CStyleNode node(style);
-        Server_RdlAppend(rdl, node);
+        rdl.Append(node);
     }
     {
         CTextNode node(static_cast<const wchar_t*>(text), TEXT_TO_TERMINATOR);
-        Server_RdlAppend(rdl, node);
+        rdl.Append(node);
     }
     unsigned int size = 0;
     if (s_ChatCommandWriter.WriteBuffer(rdl, s_ChatCommandBuffer, sizeof(s_ChatCommandBuffer), size))
@@ -401,11 +381,11 @@ namespace
         RenderDisplayList rdl;
         {
             CStyleNode node(style);
-            Server_RdlAppend(rdl, node);
+            rdl.Append(node);
         }
         {
             CTextNode node(message, TEXT_TO_TERMINATOR);
-            Server_RdlAppend(rdl, node);
+            rdl.Append(node);
         }
         unsigned int size = 0;
         if (s_ChatCommandWriter.WriteBuffer(rdl, s_ChatCommandBuffer, sizeof(s_ChatCommandBuffer), size))
@@ -427,17 +407,17 @@ namespace
         RenderDisplayList rdl;
         {
             CStyleNode node(ChatStyle::NOTICE);
-            Server_RdlAppend(rdl, node);
+            rdl.Append(node);
         }
         if (args->size() == 2)
         {
             CTextNode node((*args)[1], TEXT_TO_TERMINATOR);
-            Server_RdlAppend(rdl, node);
+            rdl.Append(node);
         }
         else
         {
             CTextNode node(L"invalid argument count", TEXT_TO_TERMINATOR);
-            Server_RdlAppend(rdl, node);
+            rdl.Append(node);
         }
         unsigned int size = 0;
         if (s_ChatCommandWriter.WriteBuffer(rdl, s_ChatCommandBuffer, sizeof(s_ChatCommandBuffer), size))
@@ -532,11 +512,11 @@ namespace
         RenderDisplayList rdl;
         {
             CStyleNode node(ChatStyle::NOTICE);
-            Server_RdlAppend(rdl, node);
+            rdl.Append(node);
         }
         {
             CTextNode node(text, TEXT_TO_TERMINATOR);
-            Server_RdlAppend(rdl, node);
+            rdl.Append(node);
         }
         unsigned int size = 0;
         if (s_ChatCommandWriter.WriteBuffer(rdl, s_ChatCommandBuffer, sizeof(s_ChatCommandBuffer), size))
@@ -833,33 +813,33 @@ void Server_SubmitChat(ChatID sender, unsigned long size, const void* data, Chat
     {
         {
             CStyleNode node(TEXT_STYLE_PLAYER_NAME);
-            Server_RdlAppend(rdl, node);
+            rdl.Append(node);
         }
         if (senderSlot->HasSelectedCharacter())
         {
             CTextNode node(senderSlot->GetCharacterName(), TEXT_TO_TERMINATOR);
-            Server_RdlAppend(rdl, node);
+            rdl.Append(node);
         }
         else
         {
             CTextNode node(L"<unnamed>", TEXT_TO_TERMINATOR);
-            Server_RdlAppend(rdl, node);
+            rdl.Append(node);
         }
     }
     else
     {
         {
             CStyleNode node(TEXT_STYLE_CONSOLE_NAME);
-            Server_RdlAppend(rdl, node);
+            rdl.Append(node);
         }
         {
             CTextNode node(L"CONSOLE", TEXT_TO_TERMINATOR);
-            Server_RdlAppend(rdl, node);
+            rdl.Append(node);
         }
     }
     {
         CTextNode node(L": ", TEXT_TO_TERMINATOR);
-        Server_RdlAppend(rdl, node);
+        rdl.Append(node);
     }
     unsigned int& encodedSize = message.EncodedSize;
     if (!s_ChatWriter.WriteBuffer(rdl, message.Encoded, sizeof(message.Encoded), encodedSize))
@@ -880,11 +860,11 @@ void Server_SubmitChat(ChatID sender, unsigned long size, const void* data, Chat
         attrs.Packed = CHAT_TOO_BIG_ATTRIBUTES;
         {
             CTRANode node(attrs, ALL_TEXT_ATTRIBUTES, 0);
-            Server_RdlAppend(rdl, node);
+            rdl.Append(node);
         }
         {
             CTextNode node(L"<message too big>", TEXT_TO_TERMINATOR);
-            Server_RdlAppend(rdl, node);
+            rdl.Append(node);
         }
         if (!s_ChatWriter.WriteBuffer(rdl, message.Encoded, sizeof(message.Encoded), encodedSize))
         {

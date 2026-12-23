@@ -96,7 +96,7 @@ namespace
                  pos.z);
         RenderDisplayList rdl;
         CTextNode text(line, -1);
-        RdlAppendNode(rdl, text.Clone());
+        rdl.Append(text);
         CBinaryRDLWriter writer;
         char buffer[0x200];
         unsigned size = 0;
@@ -880,7 +880,7 @@ void CNNNavMap::ShowInfoCard(int idsName, int idsInfo, unsigned char visit, unsi
     RenderDisplayList card;
     {
         CStyleNode style(TEXT_STYLE_CARD_TITLE);
-        RdlAppendNode(card, style.Clone());
+        card.Append(style);
     }
     if (idsName != 0)
     {
@@ -893,7 +893,7 @@ void CNNNavMap::ShowInfoCard(int idsName, int idsInfo, unsigned char visit, unsi
     }
     {
         CStyleNode style(TEXT_STYLE_BODY);
-        RdlAppendNode(card, style.Clone());
+        card.Append(style);
     }
     g_NNTextScratchB[0] = 0;
 
@@ -960,7 +960,7 @@ void CNNNavMap::AskAbortMission()
     RenderDisplayList text;
     {
         CStyleNode style(TEXT_STYLE_BODY);
-        RdlAppendNode(text, style.Clone());
+        text.Append(style);
     }
     AppendTextMaybeXMLRdl(g_NNTextScratchB, (unsigned)wcslen(g_NNTextScratchB),
                           text, false);
@@ -986,7 +986,7 @@ void CNNNavMap::ConfirmAbortMission()
     RenderDisplayList text;
     {
         CStyleNode style(TEXT_STYLE_BODY);
-        RdlAppendNode(text, style.Clone());
+        text.Append(style);
     }
     AppendTextMaybeXMLRdl(g_NNTextScratchB, (unsigned)wcslen(g_NNTextScratchB),
                           text, false);

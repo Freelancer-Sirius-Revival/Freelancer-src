@@ -204,7 +204,7 @@ void CNNNavMap::RefreshMissionInfo()
         RenderDisplayList text;
         {
             CStyleNode style(TEXT_STYLE_BODY);
-            RdlAppendNode(text, style.Clone());
+            text.Append(style);
         }
         AppendTextMaybeXMLRdl(g_NNTextScratchB,
                               (unsigned)wcslen(g_NNTextScratchB), text, false);
@@ -223,7 +223,7 @@ void CNNNavMap::RefreshMissionInfo()
         RenderDisplayList text;
         {
             CStyleNode style(TEXT_STYLE_BODY);
-            RdlAppendNode(text, style.Clone());
+            text.Append(style);
         }
         AppendTextMaybeXMLRdl(g_NNTextScratchB,
                               (unsigned)wcslen(g_NNTextScratchB), text, false);

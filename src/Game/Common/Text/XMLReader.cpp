@@ -146,16 +146,6 @@ namespace
                                      unsigned int len);
 } // namespace
 
-namespace CmnText
-{
-    void RdlxAppendNode(RenderDisplayList& rdl, CRDLNode const& node)
-    {
-        CRDLNode* firstClone = node.Clone();
-        InsertRdlCloneBefore(rdl, rdl.GetNodeList(), firstClone);
-        delete firstClone;
-    }
-}
-
 // Helpers local to this file.
 namespace
 {
@@ -346,7 +336,7 @@ namespace
         TextRenderAttributes rawAttrs;
         rawAttrs.Packed = attrsIn;
         CTRANode temp(rawAttrs, mask, defBits);
-        RdlxAppendNode(*rdl, temp);
+        rdl->Append(temp);
     }
 
     void ParsePosTag(RenderDisplayList* rdl, ISAXAttributesRdlx* attributes)
@@ -374,7 +364,7 @@ namespace
             }
         });
         temp.SetPos(posH, posV);
-        RdlxAppendNode(*rdl, temp);
+        rdl->Append(temp);
     }
 
     void ParseStyleTag(RenderDisplayList* rdl, ISAXAttributesRdlx* attributes)
@@ -389,7 +379,7 @@ namespace
             }
         });
         temp.SetStyleID(styleID);
-        RdlxAppendNode(*rdl, temp);
+        rdl->Append(temp);
     }
 
     // The first character counts: C centre, R right, anything else left.
@@ -408,7 +398,7 @@ namespace
             else mode = TEXT_JUSTIFY_LEFT;
         });
         CJustifyNode temp(mode);
-        RdlxAppendNode(*rdl, temp);
+        rdl->Append(temp);
     }
 
     // Retail: 0x0632b020
@@ -433,7 +423,7 @@ namespace
             if (!ctx.TextNodeOpen)
             {
                 CTextNode temp;
-                RdlxAppendNode(*rdl, temp);
+                rdl->Append(temp);
                 ctx.TextNodeOpen = true;
             }
             return;
@@ -442,7 +432,7 @@ namespace
         if (wcsncmp(tagName, L"PARA", tagNameLen) == 0)
         {
             CParagraphNode temp;
-            RdlxAppendNode(*rdl, temp);
+            rdl->Append(temp);
             return;
         }
 
@@ -467,14 +457,14 @@ namespace
         if (wcsncmp(tagName, L"PUSH", tagNameLen) == 0)
         {
             CAttribStackNode temp(CAttribStackNode::OP_PUSH);
-            RdlxAppendNode(*rdl, temp);
+            rdl->Append(temp);
             return;
         }
 
         if (wcsncmp(tagName, L"POP", tagNameLen) == 0)
         {
             CAttribStackNode temp(CAttribStackNode::OP_POP);
-            RdlxAppendNode(*rdl, temp);
+            rdl->Append(temp);
             return;
         }
     }
@@ -503,7 +493,7 @@ namespace
             return;
         }
 
-        CRDLNode* lastNode = rdl->GetNodeList()->Prev->Node;
+        CRDLNode* lastNode = rdl->GetNodes().back().get();
 
         CTextNode* asText = lastNode->operator CTextNode*();
         if (asText == nullptr)
