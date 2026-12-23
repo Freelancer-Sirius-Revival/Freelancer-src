@@ -1,0 +1,9 @@
+{
+    "general": {
+        "consoleWindow": false
+    },
+    "plugins": {
+        "loadAllPlugins": false,
+        "plugins": ["afk.dll"]
+    }
+}
