@@ -157,6 +157,12 @@ CServerFuseAction::CServerFuseAction()
 {
 }
 
+CServerFuseAction::CServerFuseAction(CServerFuseAction const& other)
+    : m_Owner(nullptr)
+{
+    CFuseAction::CopyArchProperties(other);
+}
+
 // Retail: 0x06cfd1b0
 CServerFuseAction::~CServerFuseAction()
 {
@@ -171,9 +177,7 @@ CIgniteFuseAction::CIgniteFuseAction()
 // Retail: 0x06cfcea0
 CFuseAction* CIgniteFuseAction::Clone() const
 {
-    CIgniteFuseAction* copy = new CIgniteFuseAction();
-    copy->CopyArchProperties(*this);
-    return copy;
+    return new CIgniteFuseAction(*this);
 }
 
 // Retail: 0x06cfefd0
@@ -189,14 +193,6 @@ bool CIgniteFuseAction::Read(INIReader& reader)
             m_FuseT = (float)reader.GetValueFloat(0);
     }
     return true;
-}
-
-// Retail: 0x06cff150
-void CIgniteFuseAction::CopyArchProperties(CIgniteFuseAction const& other)
-{
-    CFuseAction::CopyArchProperties(other);
-    m_FuseID = other.m_FuseID;
-    m_FuseT = other.m_FuseT;
 }
 
 // Retail: 0x06cff050
@@ -223,9 +219,7 @@ CDestroyRootAction::CDestroyRootAction()
 // Retail: 0x06cfcb30
 CFuseAction* CDestroyRootAction::Clone() const
 {
-    CDestroyRootAction* copy = new CDestroyRootAction();
-    copy->CopyArchProperties(*this);
-    return copy;
+    return new CDestroyRootAction(*this);
 }
 
 // Retail: 0x06cfe040
@@ -253,9 +247,7 @@ CDamageRootAction::CDamageRootAction()
 // Retail: 0x06cfcb90
 CFuseAction* CDamageRootAction::Clone() const
 {
-    CDamageRootAction* copy = new CDamageRootAction();
-    copy->CopyArchProperties(*this);
-    return copy;
+    return new CDamageRootAction(*this);
 }
 
 // Retail: 0x06cfe0f0
@@ -281,14 +273,6 @@ bool CDamageRootAction::Read(INIReader& reader)
     return true;
 }
 
-// Retail: 0x06cfe330
-void CDamageRootAction::CopyArchProperties(CDamageRootAction const& other)
-{
-    CFuseAction::CopyArchProperties(other);
-    m_Hitpoints = other.m_Hitpoints;
-    m_CanKill = other.m_CanKill;
-}
-
 // Retail: 0x06cfe180
 void CDamageRootAction::Trigger(unsigned sourceID, unsigned short subObjID)
 {
@@ -311,9 +295,7 @@ CDestroyGroupAction::CDestroyGroupAction()
 // Retail: 0x06cfcc00
 CFuseAction* CDestroyGroupAction::Clone() const
 {
-    CDestroyGroupAction* copy = new CDestroyGroupAction();
-    copy->CopyArchProperties(*this);
-    return copy;
+    return new CDestroyGroupAction(*this);
 }
 
 // Retail: 0x06cfe370
@@ -341,13 +323,6 @@ bool CDestroyGroupAction::Read(INIReader& reader)
     return true;
 }
 
-// Retail: 0x06cff150
-void CDestroyGroupAction::CopyArchProperties(CDestroyGroupAction const& other)
-{
-    CFuseAction::CopyArchProperties(other);
-    m_GroupName = other.m_GroupName;
-    m_Fate = other.m_Fate;
-}
 void CDestroyGroupAction::PickLivingGroup()
 {
     ArchGroupManager& groups = GetOwner()->Ceqobj()->GetArchGroups();
@@ -405,9 +380,7 @@ CDamageGroupAction::CDamageGroupAction()
 // Retail: 0x06cfcca0
 CFuseAction* CDamageGroupAction::Clone() const
 {
-    CDamageGroupAction* copy = new CDamageGroupAction();
-    copy->CopyArchProperties(*this);
-    return copy;
+    return new CDamageGroupAction(*this);
 }
 
 // Retail: 0x06cfe6c0
@@ -431,15 +404,6 @@ bool CDamageGroupAction::Read(INIReader& reader)
         }
     }
     return true;
-}
-
-// Retail: 0x06cfe950
-void CDamageGroupAction::CopyArchProperties(CDamageGroupAction const& other)
-{
-    CFuseAction::CopyArchProperties(other);
-    m_GroupName = other.m_GroupName;
-    m_Hitpoints = other.m_Hitpoints;
-    m_CanKill = other.m_CanKill;
 }
 
 // "random" has no meaning here.
@@ -466,9 +430,7 @@ CDestroyHardpointAttachmentAction::CDestroyHardpointAttachmentAction()
 // Retail: 0x06cfcd50
 CFuseAction* CDestroyHardpointAttachmentAction::Clone() const
 {
-    CDestroyHardpointAttachmentAction* copy = new CDestroyHardpointAttachmentAction();
-    copy->CopyArchProperties(*this);
-    return copy;
+    return new CDestroyHardpointAttachmentAction(*this);
 }
 
 // Retail: 0x06cfe9a0
@@ -498,13 +460,6 @@ bool CDestroyHardpointAttachmentAction::Read(INIReader& reader)
     return true;
 }
 
-// Retail: 0x06cff150
-void CDestroyHardpointAttachmentAction::CopyArchProperties(CDestroyHardpointAttachmentAction const& other)
-{
-    CFuseAction::CopyArchProperties(other);
-    m_Hardpoint = other.m_Hardpoint;
-    m_Fate = other.m_Fate;
-}
 // "random" is replaced by the hardpoint of an intact item for good.
 // Retail: 0x06cfeae0
 void CDestroyHardpointAttachmentAction::Trigger(unsigned sourceID, unsigned short subObjID)
@@ -567,9 +522,7 @@ CDamageHardpointAttachmentAction::CDamageHardpointAttachmentAction()
 // Retail: 0x06cfcdf0
 CFuseAction* CDamageHardpointAttachmentAction::Clone() const
 {
-    CDamageHardpointAttachmentAction* copy = new CDamageHardpointAttachmentAction();
-    copy->CopyArchProperties(*this);
-    return copy;
+    return new CDamageHardpointAttachmentAction(*this);
 }
 
 // Retail: 0x06cfed40
@@ -593,15 +546,6 @@ bool CDamageHardpointAttachmentAction::Read(INIReader& reader)
         }
     }
     return true;
-}
-
-// Retail: 0x06cfe950
-void CDamageHardpointAttachmentAction::CopyArchProperties(CDamageHardpointAttachmentAction const& other)
-{
-    CFuseAction::CopyArchProperties(other);
-    m_Hardpoint = other.m_Hardpoint;
-    m_Hitpoints = other.m_Hitpoints;
-    m_CanKill = other.m_CanKill;
 }
 
 // "random" has no meaning here.
@@ -631,9 +575,7 @@ CImpulseAction::CImpulseAction()
 // Retail: 0x06cfcf60
 CFuseAction* CImpulseAction::Clone() const
 {
-    CImpulseAction* copy = new CImpulseAction();
-    copy->CopyArchProperties(*this);
-    return copy;
+    return new CImpulseAction(*this);
 }
 
 // Retail: 0x06cff170
@@ -665,17 +607,6 @@ bool CImpulseAction::Read(INIReader& reader)
         }
     }
     return true;
-}
-
-// Retail: 0x06cff550
-void CImpulseAction::CopyArchProperties(CImpulseAction const& other)
-{
-    CFuseAction::CopyArchProperties(other);
-    m_Hardpoint = other.m_Hardpoint;
-    m_Force = other.m_Force;
-    m_Radius = other.m_Radius;
-    m_Damage = other.m_Damage;
-    m_PosOffset = other.m_PosOffset;
 }
 
 // An explosion at the hardpoint. The owner is the attacker.
@@ -733,12 +664,23 @@ CTumbleAction::CTumbleAction()
     m_TurnThrottleHigh = {1.0f, 1.0f, 1.0f};
 }
 
+// The turn throttles are not copied, so every fuse in use has the values of the constructor and
+// turn_throttle has no effect.
+CTumbleAction::CTumbleAction(CTumbleAction const& other)
+    : CServerFuseAction(other)
+    , m_AngDragScale(other.m_AngDragScale)
+    , m_TurnThrottleLow{0.0f, 0.0f, 0.0f}
+    , m_TurnThrottleHigh{1.0f, 1.0f, 1.0f}
+    , m_ThrottleLow(other.m_ThrottleLow)
+    , m_ThrottleHigh(other.m_ThrottleHigh)
+    , m_EngineKill(other.m_EngineKill)
+{
+}
+
 // Retail: 0x06cfd010
 CFuseAction* CTumbleAction::Clone() const
 {
-    CTumbleAction* copy = new CTumbleAction();
-    copy->CopyArchProperties(*this);
-    return copy;
+    return new CTumbleAction(*this);
 }
 
 // Retail: 0x06cff5a0
@@ -778,18 +720,6 @@ bool CTumbleAction::Read(INIReader& reader)
         }
     }
     return true;
-}
-
-// The turn throttles are not copied, so every fuse in use has the values of the constructor and
-// turn_throttle has no effect.
-// Retail: 0x06cff940
-void CTumbleAction::CopyArchProperties(CTumbleAction const& other)
-{
-    CFuseAction::CopyArchProperties(other);
-    m_AngDragScale = other.m_AngDragScale;
-    m_ThrottleLow = other.m_ThrottleLow;
-    m_ThrottleHigh = other.m_ThrottleHigh;
-    m_EngineKill = other.m_EngineKill;
 }
 
 void CTumbleAction::TumbleShip()
@@ -860,9 +790,7 @@ CMakeInvincibleAction::CMakeInvincibleAction()
 // Retail: 0x06cfd0a0
 CFuseAction* CMakeInvincibleAction::Clone() const
 {
-    CMakeInvincibleAction* copy = new CMakeInvincibleAction();
-    copy->CopyArchProperties(*this);
-    return copy;
+    return new CMakeInvincibleAction(*this);
 }
 
 // Retail: 0x06cff970
@@ -876,13 +804,6 @@ bool CMakeInvincibleAction::Read(INIReader& reader)
             m_TurnOn = reader.GetValueBool(0);
     }
     return true;
-}
-
-// Retail: 0x06cffa80
-void CMakeInvincibleAction::CopyArchProperties(CMakeInvincibleAction const& other)
-{
-    CFuseAction::CopyArchProperties(other);
-    m_TurnOn = other.m_TurnOn;
 }
 
 // Retail: 0x06cff9d0
@@ -908,9 +829,7 @@ CDumpCargoAction::CDumpCargoAction()
 // Retail: 0x06cfd110
 CFuseAction* CDumpCargoAction::Clone() const
 {
-    CDumpCargoAction* copy = new CDumpCargoAction();
-    copy->CopyArchProperties(*this);
-    return copy;
+    return new CDumpCargoAction(*this);
 }
 
 // Retail: 0x06cffaa0
@@ -924,13 +843,6 @@ bool CDumpCargoAction::Read(INIReader& reader)
             m_OriginHardpoint.Value = StringAlloc(reader.GetValueString(0), false);
     }
     return true;
-}
-
-// Retail: 0x06cffc80
-void CDumpCargoAction::CopyArchProperties(CDumpCargoAction const& other)
-{
-    CFuseAction::CopyArchProperties(other);
-    m_OriginHardpoint = other.m_OriginHardpoint;
 }
 
 // Retail: 0x06cffb10

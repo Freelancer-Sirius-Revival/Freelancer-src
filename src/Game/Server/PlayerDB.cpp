@@ -59,10 +59,6 @@ namespace
     constexpr wchar_t LINE_SEPARATOR = L'\x2028';
     constexpr wchar_t PARAGRAPH_SEPARATOR = L'\x2029';
 
-    // The first four bytes of a save file.
-    constexpr unsigned int FLS1_MAGIC_WORD = 0x31534c46;
-    constexpr unsigned int FLSG_MAGIC_WORD = 0x47534c46;
-
     char s_AccountsRoot[MAX_PATH];
 
     // Replaced by <exe dir>\CheatMessage.txt on a multiplayer server: raw UTF-16, at most
@@ -179,6 +175,17 @@ void Server_AccountDirName(char* out, wchar_t const* accountName)
         reinterpret_cast<unsigned char const*>(lowered.c_str()), length * sizeof(wchar_t));
 
     sprintf(out, "%02x-%08x", length, folded);
+}
+
+// Retail: 0x06d464f0
+void Server_BuildAccountDir(char* out, wchar_t const* accountName)
+{
+    char folderName[MAX_PATH] = "";
+    if (IsMPServer())
+        Server_AccountDirName(folderName, accountName);
+    else
+        wcstombs(folderName, accountName, MAX_PATH);
+    _makepath(out, nullptr, Server_GetAccountsRoot(), folderName, nullptr);
 }
 
 // Helpers local to this file.
@@ -306,15 +313,8 @@ void PlayerData::ReportCheat(CheatReason reason)
         }
     }
 
-    char userDataPath[MAX_PATH] = {0};
-    GetUserDataPath(userDataPath);
-
-    char acctDir[MAX_PATH] = {0};
-    _makepath(acctDir, nullptr, userDataPath,
-              IsMPServer() ? "Accts\\MultiPlayer" : "Accts", nullptr);
-
-    char logPath[MAX_PATH] = {0};
-    _makepath(logPath, nullptr, acctDir, "cheaters.log", nullptr);
+    char logPath[MAX_PATH];
+    _makepath(logPath, nullptr, Server_GetAccountsRoot(), "cheaters.log", nullptr);
 
     FILE* log = fopen(logPath, "a+");
     if (log == nullptr)
@@ -398,6 +398,16 @@ void PlayerDB_LeaveBase(PlayerData& slot, unsigned int sessionID)
     slot.CurrentBase = 0;
     slot.CurrentLocation = 0;
     // EnteredBaseID stays.
+}
+
+void PlayerDB_RemoveFromPlayerLists(unsigned int sessionID)
+{
+    unsigned int const maxPlayers = g_Players.GetMaxPlayerCount();
+    for (unsigned int other = 1; other <= maxPlayers; ++other)
+    {
+        if (g_Players.IsValid(other) && other != sessionID)
+            g_ClientInterface->SendServerPlayerListRemove(other, sessionID);
+    }
 }
 
 unsigned int PlayerDB::GetMaxPlayerCount()
@@ -670,36 +680,21 @@ bool PlayerDB::MakeLocalUserPath(char* outPath, const char* fileName)
 // Helpers local to this file.
 namespace
 {
-    // <user data>\Accts\MultiPlayer\<hash>, or Accts\<name> in single player.
-    void BuildAccountDir(char* outPath, const wchar_t* accountName)
+    // The ban and the admin right of an account are empty files in its folder.
+    void SetAccountMarker(const wchar_t* accountName, const char* fileName, bool set)
     {
-        char baseDir[MAX_PATH];
-        GetUserDataPath(baseDir);
-        char acctsDir[MAX_PATH];
-        if (!SinglePlayer())
+        char accountDir[MAX_PATH];
+        Server_BuildAccountDir(accountDir, accountName);
+        char path[MAX_PATH];
+        _makepath(path, nullptr, accountDir, fileName, nullptr);
+        if (!set)
         {
-            std::wstring lowered(accountName);
-            for (wchar_t& letter : lowered)
-            {
-                letter = (wchar_t)towlower(letter);
-            }
-            accountName = lowered.c_str();
-            size_t nameLen = wcslen(accountName);
-            unsigned int hash = Server_AccountCRC(
-                reinterpret_cast<const unsigned char*>(accountName),
-                (unsigned int)(nameLen * sizeof(wchar_t)));
-            char hashedName[64];
-            sprintf_s(hashedName, sizeof(hashedName), "%02x-%08x", (unsigned int)nameLen, hash);
-            _makepath(acctsDir, nullptr, baseDir, "Accts\\MultiPlayer", nullptr);
-            _makepath(outPath, nullptr, acctsDir, hashedName, nullptr);
+            _unlink(path);
+            return;
         }
-        else
-        {
-            char narrowName[MAX_PATH];
-            wcstombs(narrowName, accountName, MAX_PATH);
-            _makepath(acctsDir, nullptr, baseDir, "Accts", nullptr);
-            _makepath(outPath, nullptr, acctsDir, narrowName, nullptr);
-        }
+        FILE* file = fopen(path, "wb");
+        if (file != nullptr)
+            fclose(file);
     }
 
     void XorEncodeWString(unsigned short* out, const wchar_t* in, unsigned short key)
@@ -720,7 +715,7 @@ bool PlayerDB::SetAccountPassword(CaseInsensitiveWString& accountName,
     const wchar_t* namePtr = accountName.c_str();
 
     char accountDir[MAX_PATH];
-    BuildAccountDir(accountDir, namePtr);
+    Server_BuildAccountDir(accountDir, namePtr);
 
     // must be readable and writable
     if (_access(accountDir, ACCESS_READ_WRITE) != 0)
@@ -749,37 +744,13 @@ bool PlayerDB::SetAccountPassword(CaseInsensitiveWString& accountName,
     return true;
 }
 
-// The ban is a file "banned" in the folder of the account.
 // Retail: 0x06d51d20
 bool PlayerDB::BanAccount(CaseInsensitiveWString& accountName, bool ban)
 {
-    std::map<CaseInsensitiveWString, CAccount*>::iterator it = m_AccountNameMap.find(accountName);
-    if (it == m_AccountNameMap.end() || it->second == nullptr)
-    {
+    CAccount* const account = FindAccountFromName(accountName);
+    if (account == nullptr)
         return false;
-    }
-    CAccount* account = it->second;
-
-    const wchar_t* namePtr = accountName.c_str();
-    char accountDir[MAX_PATH];
-    BuildAccountDir(accountDir, namePtr);
-
-    char bannedPath[MAX_PATH];
-    _makepath(bannedPath, nullptr, accountDir, "banned", nullptr);
-
-    if (ban)
-    {
-        FILE* file = fopen(bannedPath, "wb");
-        if (file != nullptr)
-        {
-            fclose(file);
-        }
-    }
-    else
-    {
-        _unlink(bannedPath);
-    }
-
+    SetAccountMarker(accountName.c_str(), "banned", ban);
     account->NotBanned = !ban;
     return true;
 }
@@ -787,13 +758,8 @@ bool PlayerDB::BanAccount(CaseInsensitiveWString& accountName, bool ban)
 // Retail: 0x06d51fd0
 bool PlayerDB::GetAccountBanned(CaseInsensitiveWString& accountName)
 {
-    std::map<CaseInsensitiveWString, CAccount*>::iterator it = m_AccountNameMap.find(accountName);
-    if (it == m_AccountNameMap.end() || it->second == nullptr)
-    {
-        return false;
-    }
-    CAccount* account = it->second;
-    return !account->NotBanned;
+    CAccount const* const account = FindAccountFromName(accountName);
+    return account != nullptr && !account->NotBanned;
 }
 
 // Disconnects the player first.
@@ -815,7 +781,7 @@ void PlayerDB::DeleteAccount(CaseInsensitiveWString& accountName)
     }
 
     char accountDir[MAX_PATH];
-    BuildAccountDir(accountDir, namePtr);
+    Server_BuildAccountDir(accountDir, namePtr);
 
     char searchPath[MAX_PATH];
     _makepath(searchPath, nullptr, accountDir, "*.*", nullptr);
@@ -886,7 +852,7 @@ bool PlayerDB::CreateAccount(CaseInsensitiveWString& accountName)
     const wchar_t* namePtr = accountName.c_str();
 
     char accountDir[MAX_PATH];
-    BuildAccountDir(accountDir, namePtr);
+    Server_BuildAccountDir(accountDir, namePtr);
 
     if (_access(accountDir, ACCESS_READ_WRITE) == 0)
     {
@@ -934,88 +900,17 @@ bool PlayerDB::CreateAccount(CaseInsensitiveWString& accountName)
 // Retail: 0x06d52730
 bool PlayerDB::GetAccountAdminRights(CaseInsensitiveWString& name)
 {
-    std::map<CaseInsensitiveWString, CAccount*>::iterator it =
-        m_AccountNameMap.find(name);
-    if (it != m_AccountNameMap.end() && it->second != nullptr)
-    {
-        return it->second->Admin;
-    }
-    return false;
+    CAccount const* const account = FindAccountFromName(name);
+    return account != nullptr && account->Admin;
 }
 
-// Helpers local to this file.
-namespace
-{
-    void BuildAccountFolderPath(char* outPath, unsigned int outPathSize)
-    {
-        char userDataPath[MAX_PATH];
-        GetUserDataPath(userDataPath);
-        const char* subDir = SinglePlayer() ? "Accts" : "Accts\\MultiPlayer";
-        _makepath_s(outPath, outPathSize, nullptr, userDataPath, subDir, nullptr);
-    }
-
-    void BuildAccountFilePath(char* outPath, unsigned int outPathSize,
-                              const std::wstring& accountName)
-    {
-        char dirPath[MAX_PATH];
-        BuildAccountFolderPath(dirPath, sizeof(dirPath));
-        if (!SinglePlayer())
-        {
-            std::wstring lower = accountName;
-            for (std::wstring::size_type i = 0; i < lower.size(); ++i)
-            {
-                lower[i] = (wchar_t)towlower(lower[i]);
-            }
-            unsigned int charLen = (unsigned int)lower.size();
-            unsigned int hash = Server_AccountCRC(
-                reinterpret_cast<const unsigned char*>(lower.c_str()),
-                charLen * (unsigned int)sizeof(wchar_t));
-            char hashBuf[32];
-            sprintf_s(hashBuf, sizeof(hashBuf), "%02x-%08x", charLen, hash);
-            _makepath_s(outPath, outPathSize, nullptr, dirPath, hashBuf, nullptr);
-        }
-        else
-        {
-            char nameBuf[MAX_PATH];
-            wcstombs(nameBuf, accountName.c_str(), sizeof(nameBuf));
-            _makepath_s(outPath, outPathSize, nullptr, dirPath, nameBuf, nullptr);
-        }
-    }
-} // namespace
-
-// The right is a file "admin" in the folder of the account.
 // Retail: 0x06d52790
 bool PlayerDB::SetAccountAdminRights(CaseInsensitiveWString& name, bool admin)
 {
-    std::map<CaseInsensitiveWString, CAccount*>::iterator it =
-        m_AccountNameMap.find(name);
-    if (it == m_AccountNameMap.end() || it->second == nullptr)
-    {
+    CAccount* const account = FindAccountFromName(name);
+    if (account == nullptr)
         return false;
-    }
-
-    CAccount* account = it->second;
-
-    char accountPath[MAX_PATH];
-    BuildAccountFilePath(accountPath, sizeof(accountPath), CiToWide(name));
-
-    char adminFilePath[MAX_PATH];
-    _makepath_s(adminFilePath, sizeof(adminFilePath), nullptr, accountPath, "admin", nullptr);
-
-    if (admin)
-    {
-        FILE* file = fopen(adminFilePath, "wb");
-        if (file != nullptr)
-        {
-            fclose(file);
-            account->Admin = admin;
-            return true;
-        }
-    }
-    else
-    {
-        _unlink(adminFilePath);
-    }
+    SetAccountMarker(name.c_str(), "admin", admin);
     account->Admin = admin;
     return true;
 }
@@ -1024,59 +919,31 @@ bool PlayerDB::SetAccountAdminRights(CaseInsensitiveWString& name, bool admin)
 // Retail: 0x06d52a40
 void PlayerDB::LockAccountAccess(CaseInsensitiveWString& accountName)
 {
-    std::map<CaseInsensitiveWString, CAccount*>::iterator it =
-        m_AccountNameMap.find(accountName);
-    if (it == m_AccountNameMap.end() || it->second == nullptr)
-    {
+    CAccount* const account = FindAccountFromName(accountName);
+    if (account == nullptr)
         return;
-    }
-
-    CAccount* account = it->second;
-
     if (account->ClientID != 0)
-    {
         g_ClientInterface->DisconnectClient(account->ClientID);
-    }
-
     account->Locked = true;
 }
 
 // Retail: 0x06d52a80
 void PlayerDB::UnlockAccountAccess(CaseInsensitiveWString& accountName)
 {
-    std::map<CaseInsensitiveWString, CAccount*>::iterator it =
-        m_AccountNameMap.find(accountName);
-
-    if (it == m_AccountNameMap.end())
-    {
-        return;
-    }
-
-    CAccount* account = it->second;
+    CAccount* const account = FindAccountFromName(accountName);
     if (account != nullptr)
-    {
         account->Locked = false;
-    }
 }
 
 // Helpers local to this file.
 namespace
 {
-    // The name of a save file without its extension: length and CRC as for an account folder.
+    // The name of a save file without its extension, made like that of an account folder.
     std::string ComputeHashedCharacterID(const std::wstring& charName)
     {
-        std::wstring lower = charName;
-        for (std::wstring::size_type i = 0; i < lower.size(); ++i)
-        {
-            lower[i] = (wchar_t)towlower(lower[i]);
-        }
-        unsigned int charLen = (unsigned int)lower.size();
-        unsigned int hash = Server_AccountCRC(
-            reinterpret_cast<const unsigned char*>(lower.c_str()),
-            charLen * (unsigned int)sizeof(wchar_t));
-        char buf[32];
-        sprintf_s(buf, sizeof(buf), "%02x-%08x", charLen, hash);
-        return std::string(buf);
+        char name[MAX_PATH];
+        Server_AccountDirName(name, charName.c_str());
+        return name;
     }
 
     std::string ComputeHashedCharacterID(const CaseInsensitiveWString& charName)
@@ -1178,31 +1045,7 @@ void PlayerDB::ReadCharacterName(const char* filePath, CaseInsensitiveWString& o
     SaveFileBuffer buffer;
     INIReader reader;
 
-    bool loaded = false;
-    buffer.File = fopen(filePath, "rt");
-    if (buffer.File != nullptr)
-    {
-        char magic[SAVE_MAGIC_SIZE] = { 0, 0, 0, 0 };
-        fread(magic, 1, sizeof(magic), buffer.File);
-        if (memcmp(magic, SERVER_FLS1_MAGIC, sizeof(magic)) == 0)
-        {
-            fclose(buffer.File);
-            buffer.File = fopen(filePath, "rb");
-            if (buffer.File != nullptr)
-            {
-                buffer.ReadTail(SAVE_MAGIC_SIZE);
-                buffer.Encode();
-                loaded = true;
-            }
-        }
-        else if (memcmp(magic, "FLSG", sizeof(magic)) != 0)
-        {
-            buffer.ReadTail(0);
-            loaded = true;
-        }
-    }
-
-    if (loaded)
+    if (buffer.Load(filePath))
     {
         reader.OpenMemory(buffer.Contents.c_str(),
                            (unsigned int)buffer.Contents.size());
@@ -1267,18 +1110,8 @@ PlayerData* PlayerDB::TraverseActive(PlayerData* current)
 // Retail: 0x06d533a0
 LoginStatus PlayerDB::LoadUserData(const LoginInfo& info, unsigned int sessionID)
 {
-    char dirName[MAX_PATH];
     char accountDir[MAX_PATH];
-    if (IsMPServer())
-    {
-        Server_AccountDirName(dirName, info.AccountName);
-        _makepath(accountDir, nullptr, Server_GetAccountsRoot(), dirName, nullptr);
-    }
-    else
-    {
-        wcstombs(dirName, info.AccountName, MAX_PATH);
-        _makepath(accountDir, nullptr, Server_GetAccountsRoot(), dirName, nullptr);
-    }
+    Server_BuildAccountDir(accountDir, info.AccountName);
 
     if (_access(accountDir, ACCESS_READ_WRITE) != 0)
     {
@@ -1317,125 +1150,86 @@ LoginStatus PlayerDB::LoadUserData(const LoginInfo& info, unsigned int sessionID
                                                       sessionID);
 }
 
-// Restart.fl consists of NewPlayer.fl from the folder of the exe (plain or FLS1) and the
-// initial_world file.
+// Helpers local to this file.
+namespace
+{
+    // Appends the text of the initial_world file. false when it cannot be opened.
+    bool AppendInitialWorld(FILE* out)
+    {
+        char dataPath[MAX_PATH];
+        DALib::g_DataFileSystem->GetFileSysPath(dataPath, MAX_PATH);
+        char worldPath[MAX_PATH];
+        _makepath(worldPath, nullptr, dataPath, g_InitialWorldPath, nullptr);
 
+        FILE* const world = fopen(worldPath, "rt");
+        if (world == nullptr)
+        {
+            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Failed to open '%s' for reading.\n",
+                    __FILE__, __LINE__, worldPath);
+            return false;
+        }
+        char block[0x200];
+        size_t got;
+        do
+        {
+            got = fread(block, 1, sizeof(block), world);
+            if (got != 0)
+                fwrite(block, 1, got, out);
+        } while (got >= sizeof(block));
+        fclose(world);
+        return true;
+    }
+
+    // Writes NewPlayer.fl from the folder of the exe and the initial_world file.
+    bool WriteRestartContents(FILE* out)
+    {
+        char templatePath[MAX_PATH];
+        GetModuleFileNameA(nullptr, templatePath, MAX_PATH);
+        char drive[DRIVE_BUFFER_SIZE];
+        char dir[_MAX_DIR];
+        _splitpath(templatePath, drive, dir, nullptr, nullptr);
+        _makepath(templatePath, drive, dir, "NewPlayer.fl", nullptr);
+
+        SaveFileBuffer newPlayer;
+        if (!newPlayer.Load(templatePath))
+        {
+            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Failed to open '%s' for reading.\n",
+                    __FILE__, __LINE__, templatePath);
+            return false;
+        }
+        fputs(newPlayer.Contents.c_str(), out);
+        return AppendInitialWorld(out);
+    }
+} // namespace
+
+// The file is removed again when a part of it is missing.
 // Retail: 0x06d536d0
 bool PlayerDB::CreateRestartFile(const char* accountDir)
 {
-    bool result = false;
     char restartPath[MAX_PATH];
     _makepath(restartPath, nullptr, accountDir, g_RestartFileName, "fl");
 
     CSaveGameWriter save;
     if (!save.Open(restartPath))
     {
-        g_Fdump(FDUMP_WARNING,
-              "%s(%d) : *** WARNING: Failed to open '%s' for writing.\n",
-              __FILE__, __LINE__, restartPath);
-        return result;
+        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Failed to open '%s' for writing.\n",
+                __FILE__, __LINE__, restartPath);
+        return false;
     }
 
-    char templatePath[MAX_PATH];
-    GetModuleFileNameA(nullptr, templatePath, MAX_PATH);
-    char drive[DRIVE_BUFFER_SIZE];
-    char dir[_MAX_DIR];
-    _splitpath(templatePath, drive, dir, nullptr, nullptr);
-    _makepath(templatePath, drive, dir, "NewPlayer.fl", nullptr);
-
-    SaveFileBuffer templateObject;
-    templateObject.File = fopen(templatePath, "rt");
-    if (templateObject.File != nullptr)
-    {
-        // 0 for a file shorter than four bytes.
-        unsigned int magic = 0;
-        fread(&magic, 1, sizeof(magic), templateObject.File);
-        if (magic == FLS1_MAGIC_WORD)
-        {
-            templateObject.CloseFile();
-            templateObject.File = fopen(templatePath, "rb");
-            if (templateObject.File != nullptr)
-            {
-                templateObject.ReadTail(SAVE_MAGIC_SIZE);
-                templateObject.Encode();
-            }
-        }
-        else if (magic == FLSG_MAGIC_WORD)
-        {
-            goto TemplateFailed;
-        }
-        else
-        {
-            templateObject.ReadTail(0);
-        }
-    }
-    if (templateObject.File == nullptr)
-        goto TemplateFailed;
-
-    {
-        fputs(templateObject.Contents.c_str(), save.File);
-        if (templateObject.File != nullptr)
-        {
-            fclose(templateObject.File);
-            templateObject.File = nullptr;
-        }
-
-        char dataPath[MAX_PATH];
-        DALib::g_DataFileSystem->GetFileSysPath(dataPath, MAX_PATH);
-        char worldPath[MAX_PATH];
-        _makepath(worldPath, nullptr, dataPath, g_InitialWorldPath, nullptr);
-
-        FILE* world = fopen(worldPath, "rt");
-        if (world != nullptr)
-        {
-            char block[0x200];
-            size_t got;
-            do
-            {
-                got = fread(block, 1, sizeof(block), world);
-                if (got != 0)
-                    fwrite(block, 1, got, save.File);
-            } while (got >= sizeof(block));
-            fclose(world);
-            result = save.Close();
-            if (!result)
-                remove(restartPath);
-            return result;
-        }
-
-        g_Fdump(FDUMP_WARNING,
-              "%s(%d) : *** WARNING: Failed to open '%s' for reading.\n",
-              __FILE__, __LINE__, worldPath);
-        save.Close();
-        remove(restartPath);
-        return result;
-    }
-
-TemplateFailed:
-    g_Fdump(FDUMP_WARNING,
-          "%s(%d) : *** WARNING: Failed to open '%s' for reading.\n",
-          __FILE__, __LINE__, templatePath);
-    save.Close();
+    bool const complete = WriteRestartContents(save.File);
+    if (save.Close() && complete)
+        return true;
     remove(restartPath);
-    return result;
+    return false;
 }
 
 // In multiplayer only when new players are allowed.
 // Retail: 0x06d53d50
 bool PlayerDB::CreateAccount(const LoginInfo& info)
 {
-    char dirName[MAX_PATH];
     char accountDir[MAX_PATH];
-    if (IsMPServer())
-    {
-        Server_AccountDirName(dirName, info.AccountName);
-        _makepath(accountDir, nullptr, Server_GetAccountsRoot(), dirName, nullptr);
-    }
-    else
-    {
-        wcstombs(dirName, info.AccountName, MAX_PATH);
-        _makepath(accountDir, nullptr, Server_GetAccountsRoot(), dirName, nullptr);
-    }
+    Server_BuildAccountDir(accountDir, info.AccountName);
 
     if (SinglePlayer())
     {
@@ -1505,14 +1299,6 @@ void PlayerDB::Cleanup(unsigned int sessionID)
     PlayerDB_LeaveSystem(slot, sessionID);
     PlayerDB_LeaveBase(slot, sessionID);
 
-    // Never true: SystemID is 0 after leaving the system.
-    unsigned int systemField = slot.SystemID;
-    if (IsSetID(systemField))
-    {
-        pub::Controller::SystemExitMessage payload = { systemField, 0, sessionID };
-        Server_ControllerDispatch(0, pub::Controller::Message::SYSTEM_EXIT, &payload);
-    }
-
     if (slot.TradeOffer != nullptr)
     {
         GetServerInterface()->TerminateTrade(sessionID, TRADE_END_INTERRUPTED);
@@ -1533,21 +1319,7 @@ void PlayerDB::Logout(unsigned int sessionID)
         slot.AutoSave();
     }
 
-    PlayerDB_LeaveSystem(slot, sessionID);
-    PlayerDB_LeaveBase(slot, sessionID);
-
-    // Never true, as in Cleanup.
-    unsigned int systemField = slot.SystemID;
-    if (IsSetID(systemField))
-    {
-        pub::Controller::SystemExitMessage payload = { systemField, 0, sessionID };
-        Server_ControllerDispatch(0, pub::Controller::Message::SYSTEM_EXIT, &payload);
-    }
-
-    if (slot.TradeOffer != nullptr)
-    {
-        GetServerInterface()->TerminateTrade(sessionID, TRADE_END_INTERRUPTED);
-    }
+    Cleanup(sessionID);
 
     unsigned int logoutPayload = sessionID;
     Server_ControllerDispatch(0, pub::Controller::Message::PLAYER_LOGOUT, &logoutPayload);
@@ -1561,14 +1333,7 @@ void PlayerDB::Logout(unsigned int sessionID)
 
     // In multiplayer only a player with a character is in the player lists of the others.
     if (!IsMPServer() || slot.SelectedCharacter.IsValid())
-    {
-        for (unsigned int other = 1; other <= m_PlayerSlots.size(); ++other)
-        {
-            if (other == sessionID) continue;
-            if (m_PlayerSlots[other - 1].ClientID == 0) continue;
-            g_ClientInterface->SendServerPlayerListRemove(other, sessionID);
-        }
-    }
+        PlayerDB_RemoveFromPlayerLists(sessionID);
 
     CaseInsensitiveWString logoutName(slot.AccountName);
     CAccount* account = FindAccountFromName(logoutName);

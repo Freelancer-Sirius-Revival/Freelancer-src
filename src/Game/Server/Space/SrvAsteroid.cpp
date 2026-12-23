@@ -575,18 +575,7 @@ bool CSrvMedMine::Update(float dt)
 
     if (m_IntruderCount != 0 && m_RechargeTimer >= m_RechargeTime)
     {
-        ExplosionDamageEvent blast;
-        blast.ExplodingObjID = GetID();
-        blast.InflictorID = GetID();
-        blast.Cause = DamageCause::MINE;
-        blast.Position = GetPosition();
-        blast.ExplosionArch = m_Explosion;
-        blast.SkipCollisionGroup = nullptr;
-        if (m_Explosion != nullptr && m_Explosion->Radius > EXPLOSION_THRESHOLD &&
-            (m_Explosion->Impulse > EXPLOSION_THRESHOLD ||
-             m_Explosion->HullDamage > EXPLOSION_THRESHOLD ||
-             m_Explosion->EnergyDamage > EXPLOSION_THRESHOLD))
-            GetOwnerSystem()->Explode(blast);
+        SetOffExplosion(m_Explosion, DamageCause::MINE, GetID());
 
         MineExplosion rec;
         rec.Offset.x = m_ExplosionOffset * m_Direction.x;

@@ -293,10 +293,6 @@ struct PlayerData
     void SetInterfaceState(unsigned int value) { InterfaceState = value; }
 
 private:
-    // The name of the account folder (a hash in multiplayer) and its full path.
-    void BuildAccountDirName(char* out) const;
-    void BuildAccountDir(char* out) const;
-
     void WriteSaveLocation(FILE* out, Vector& savedPos, Matrix& savedOrient);
     void WriteSaveShip(FILE* out) const;
     void WriteRespawnShip(FILE* out);

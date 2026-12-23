@@ -31,6 +31,9 @@ public:
     // Red: banned, green: admin, italic: logged in.
     void UpdateAccountStyle(CAccount* account);
 
+private:
+    CAccount* GetAccountOfRow(int row);
+
 protected:
     virtual void DoDataExchange(CDataExchange* dx);
     virtual BOOL OnInitDialog();

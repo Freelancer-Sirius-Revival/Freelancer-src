@@ -7,6 +7,7 @@
 #include <richedit.h>
 
 #include "RichEditText.h"
+#include "ChatRdlNodeHolder.h"
 
 // Constants local to this file.
 namespace
@@ -56,4 +57,29 @@ void AppendChatLogLine(CRichEditCtrl& log, const wchar_t* text)
     {
         log.LineScroll(linesAfter - linesBefore, 0);
     }
+}
+
+void InitChatInput(CRichEditCtrl& input)
+{
+    constexpr int INPUT_LIMIT_CHARS = 0x200;
+    ::SendMessageA(input.m_hWnd, EM_SETEVENTMASK, 0, ENM_KEYEVENTS);
+    ::SendMessageA(input.m_hWnd, EM_EXLIMITTEXT, 0, INPUT_LIMIT_CHARS);
+}
+
+bool TakeChatInput(CRichEditCtrl& input, unsigned short styleID, ChatInputMessage& outMessage)
+{
+    bool taken = false;
+    if (::SendMessageA(input.m_hWnd, WM_GETTEXTLENGTH, 0, 0) != 0)
+    {
+        wchar_t text[0x400];
+        GetRichEditText(input.m_hWnd, text, sizeof(text));
+        RenderDisplayList rdl;
+        AppendChatStyledText(rdl, styleID, text);
+        CBinaryRDLWriter writer;
+        taken = writer.WriteBuffer(rdl, outMessage.Data, sizeof(outMessage.Data), outMessage.Size);
+    }
+
+    input.SetSel(0, -1);
+    ::SendMessageA(input.m_hWnd, WM_CLEAR, 0, 0);
+    return taken;
 }

@@ -66,15 +66,7 @@ void CStarSystem::AddDockingSolar(CSrvGameObject* obj)
 // Retail: 0x06d0c730
 void CStarSystem::RemoveDockingSolar(CSrvGameObject* obj)
 {
-    MetaNode<CSrvGameObject>* node = nullptr;
-    while (m_DockingSolars.Traverse(node, true))
-    {
-        if (node->Data == obj)
-        {
-            m_DockingSolars.Remove(node);
-            return;
-        }
-    }
+    m_DockingSolars.Remove(obj);
 }
 
 // A gate or jump hole protects the ship of a player during the jump. An AI ship goes later, see
@@ -86,30 +78,16 @@ void CStarSystem::CompleteDock(CSrvGameObject* shipObj, CSrvGameObject* dock)
     if (dockingShip->DockedObjID != 0)
         return;
 
-    SystemListNode* node = nullptr;
-    for (;;)
+    // the AI ships
+    for (CSrvGameObject* const obj : m_Ships)
     {
-        node = (node == nullptr) ? m_Ships.m_Head : node->Next;
-        if (node == nullptr)
-            break;
-        CSrvGameObject* const obj = node->Data;
         if (obj->Csimple()->GetOwnerPlayer() != 0)
-            continue;
-        CObject* const raw = obj->GetCObject();
-        CEqObj* const other = ObjectCast<CEqObj>(raw, CObject::CLASS_SHIP);
-        IBehaviorManager* const behavior = other->GetBehaviorInterface();
-        if (behavior == nullptr)
             continue;
         BehaviorLeftSystemEvent departure;
         departure.ShipID = shipObj->GetID();
         departure.GateID = dock->GetID();
-        unsigned int dockType;
-        dock->GetType(dockType);
-        departure.GateType = dockType;
-        BehaviorManagerEvent leftEvent;
-        leftEvent.EventType = BehaviorManagerEvent::EVENT_OBJECT_LEFT_SYSTEM;
-        leftEvent.Data = &departure;
-        behavior->OnEvent(&leftEvent);
+        dock->GetType(departure.GateType);
+        SendBehaviorEvent(obj->GetCObject(), BehaviorManagerEvent::EVENT_OBJECT_LEFT_SYSTEM, &departure);
     }
 
     pub::Controller::DockCompleteMessage msg;
@@ -200,10 +178,8 @@ void CStarSystem::ArriveShip(CSrvGameObject* obj, CSrvGameObject* jumpObj, Vecto
 // Retail: 0x06d0cd60
 void CStarSystem::CollectDockableSolars(std::list<CSrvGameObject*>& out, unsigned int baseID)
 {
-    MetaNode<CSrvGameObject>* node = nullptr;
-    while (m_Solars.Traverse(node, true))
+    for (CSrvGameObject* const obj : m_Solars)
     {
-        CSrvGameObject* const obj = node->Data;
         CObject* const cobj = obj->Cobj();
         CEqObj* eq = ObjectCast<CEqObj>(cobj, CObject::CLASS_SOLAR);
         unsigned int const base = eq->GetDockTarget();
@@ -248,12 +224,10 @@ void CStarSystem::Launch(CSrvGameObject* shipObj, CSrvGameObject* dock, int dock
 // Retail: 0x06d0cfa0
 void CStarSystem::NotifyObjectLeft(unsigned int objID)
 {
-    MetaNode<CSrvGameObject>* node = nullptr;
-    while (m_Ships.Traverse(node, true))
-        node->Data->OnObjectLeftSystem(objID);
-    node = nullptr;
-    while (m_Solars.Traverse(node, true))
-        node->Data->OnObjectLeftSystem(objID);
+    for (CSrvGameObject* const ship : m_Ships)
+        ship->OnObjectLeftSystem(objID);
+    for (CSrvGameObject* const solar : m_Solars)
+        solar->OnObjectLeftSystem(objID);
 }
 
 // outParms receives the physics state for AddShip.
@@ -273,19 +247,7 @@ void CStarSystem::RemoveShip(CSrvGameObject* obj, PhySys::CreateParms* outParms)
     unsigned int const objID = obj->GetID();
     Server_LookupCacheForget(objID);
 
-    SystemListNode* node = nullptr;
-    for (;;)
-    {
-        node = (node == nullptr) ? m_Ships.m_Head : node->Next;
-        if (node == nullptr)
-            break;
-        if (node->Data == obj)
-        {
-            m_Ships.Remove(node);
-            break;
-        }
-    }
-
+    m_Ships.Remove(obj);
     obj->LeaveSystem(outParms);
 }
 
@@ -455,68 +417,66 @@ void CStarSystem::SendComm(unsigned int senderID, unsigned int receiverID, unsig
     }
 }
 
+unsigned int CStarSystem::ReportTradelane(pub::Controller::TradelaneMessage const& message,
+                                          BehaviorTradelaneEvent const& event)
+{
+    bool const entering = event.EnteringLane != 0;
+    unsigned int player = 0;
+    for (CSrvGameObject* const obj : m_Ships)
+    {
+        if (obj->GetID() == message.ShipID)
+        {
+            player = obj->Csimple()->GetOwnerPlayer();
+            Server_ControllerDispatch(0,
+                                      entering ? pub::Controller::Message::TRADELANE_ENTER
+                                               : pub::Controller::Message::TRADELANE_EXIT,
+                                      &message);
+            CObject* const raw = obj->GetCObject();
+            if (raw != nullptr && IsObjectClass(raw, CObject::CLASS_SHIP))
+                static_cast<CShip*>(raw)->UseTradelane(entering);
+            // An AI ship hears of its own exit, but not of its own entrance.
+            if (entering)
+                continue;
+        }
+
+        if (obj->Csimple()->GetOwnerPlayer() != 0)
+            continue;
+        if (!entering && obj->IsDestroyed())
+            continue;
+        SendBehaviorEvent(obj->GetCObject(), BehaviorManagerEvent::EVENT_TRADELANE, &event);
+    }
+    return player;
+}
+
 // The other AI ships hear of it. The owner of the ship gets no message.
 // Retail: 0x06d0df40
 void CStarSystem::NotifyGoTradelane(unsigned int shipID, unsigned int entranceID,
                                      unsigned int secondRingID, bool midLane, float spawnOffset)
 {
-    unsigned int skipPlayer = 0;
-    SystemListNode* node = nullptr;
-    for (;;)
-    {
-        node = (node == nullptr) ? m_Ships.m_Head : node->Next;
-        if (node == nullptr)
-            break;
-        CSrvGameObject* const obj = node->Data;
-        if (obj->GetID() == shipID)
-        {
-            skipPlayer = obj->Csimple()->GetOwnerPlayer();
-            pub::Controller::TradelaneMessage msg;
-            msg.ShipID = shipID;
-            msg.EntranceRingID = entranceID;
-            msg.ExitRingID = secondRingID;
-            msg.SystemID = m_SystemInfo->NicknameID;
-            Server_ControllerDispatch(0, pub::Controller::Message::TRADELANE_ENTER, &msg);
-            CObject* const raw = obj->GetCObject();
-            if (raw != nullptr && IsObjectClass(raw, CObject::CLASS_SHIP))
-                static_cast<CShip*>(raw)->UseTradelane(true);
-            continue;
-        }
+    pub::Controller::TradelaneMessage message;
+    message.ShipID = shipID;
+    message.EntranceRingID = entranceID;
+    message.ExitRingID = secondRingID;
+    message.SystemID = m_SystemInfo->NicknameID;
 
-        if (obj->Csimple()->GetOwnerPlayer() != 0)
-            continue;
-        CObject* const raw = obj->GetCObject();
-        CEqObj* const ship = ObjectCast<CEqObj>(raw, CObject::CLASS_SHIP);
-        IBehaviorManager* const behavior = ship->GetBehaviorInterface();
-        if (behavior == nullptr)
-            continue;
-        BehaviorTradelaneEvent payload;
-        payload.EntranceID = entranceID;
-        payload.MidLane = (unsigned char)midLane;
-        payload.SpawnOffset = spawnOffset;
-        payload.ExitRequested = 0;
-        payload.EnteringLane = 1;
-        payload.ExitID = secondRingID;
-        payload.ShipID = shipID;
-        BehaviorManagerEvent laneEvent;
-        laneEvent.EventType = BehaviorManagerEvent::EVENT_TRADELANE;
-        laneEvent.Data = &payload;
-        behavior->OnEvent(&laneEvent);
-    }
+    BehaviorTradelaneEvent event;
+    event.EntranceID = entranceID;
+    event.MidLane = (unsigned char)midLane;
+    event.SpawnOffset = spawnOffset;
+    event.ExitRequested = 0;
+    event.EnteringLane = 1;
+    event.ExitID = secondRingID;
+    event.ShipID = shipID;
+
+    unsigned int const player = ReportTradelane(message, event);
 
     GoTradelaneInfo record = {};
     record.ObjectID = shipID;
     record.TradelaneRing1 = entranceID;
     record.TradelaneRing2 = secondRingID;
     record.MidLane = midLane;
-    for (CObserver& view : m_Players)
-    {
-        if (skipPlayer == view.GetPlayerID())
-            continue;
-        if (!view.IsObjectIDVisible(shipID))
-            continue;
-        g_ClientInterface->SendCommonGoTradeLane(view.GetPlayerID(), record);
-    }
+    ForEachViewer(shipID, player, [&](unsigned int playerID)
+                  { g_ClientInterface->SendCommonGoTradeLane(playerID, record); });
 }
 
 // All AI ships hear of it, here also the ship itself. The owner of the ship gets no message.
@@ -524,59 +484,25 @@ void CStarSystem::NotifyGoTradelane(unsigned int shipID, unsigned int entranceID
 void CStarSystem::NotifyStopTradelane(unsigned int shipID, unsigned int entranceID,
                                        unsigned int exitID)
 {
-    unsigned int skipPlayer = 0;
-    SystemListNode* node = nullptr;
-    for (;;)
-    {
-        node = (node == nullptr) ? m_Ships.m_Head : node->Next;
-        if (node == nullptr)
-            break;
-        CSrvGameObject* const obj = node->Data;
-        if (obj->GetID() == shipID)
-        {
-            skipPlayer = obj->Csimple()->GetOwnerPlayer();
-            pub::Controller::TradelaneMessage msg;
-            msg.ShipID = shipID;
-            msg.EntranceRingID = entranceID;
-            msg.ExitRingID = exitID;
-            msg.SystemID = m_SystemInfo->NicknameID;
-            Server_ControllerDispatch(0, pub::Controller::Message::TRADELANE_EXIT, &msg);
-            CObject* const raw = obj->GetCObject();
-            if (raw != nullptr && IsObjectClass(raw, CObject::CLASS_SHIP))
-                static_cast<CShip*>(raw)->UseTradelane(false);
-        }
+    pub::Controller::TradelaneMessage message;
+    message.ShipID = shipID;
+    message.EntranceRingID = entranceID;
+    message.ExitRingID = exitID;
+    message.SystemID = m_SystemInfo->NicknameID;
 
-        if (obj->Csimple()->GetOwnerPlayer() != 0)
-            continue;
-        if (obj->IsDestroyed())
-            continue;
-        CObject* const raw = obj->GetCObject();
-        CEqObj* const ship = ObjectCast<CEqObj>(raw, CObject::CLASS_SHIP);
-        IBehaviorManager* const behavior = ship->GetBehaviorInterface();
-        if (behavior == nullptr)
-            continue;
-        BehaviorTradelaneEvent payload;
-        payload.EntranceID = entranceID;
-        payload.MidLane = 0;
-        payload.SpawnOffset = 0.0f;
-        payload.ExitID = 0;
-        payload.EnteringLane = 0;
-        payload.ExitRequested = 0;
-        payload.ShipID = shipID;
-        BehaviorManagerEvent laneEvent;
-        laneEvent.EventType = BehaviorManagerEvent::EVENT_TRADELANE;
-        laneEvent.Data = &payload;
-        behavior->OnEvent(&laneEvent);
-    }
+    BehaviorTradelaneEvent event;
+    event.EntranceID = entranceID;
+    event.MidLane = 0;
+    event.SpawnOffset = 0.0f;
+    event.ExitID = 0;
+    event.EnteringLane = 0;
+    event.ExitRequested = 0;
+    event.ShipID = shipID;
 
-    for (CObserver& view : m_Players)
-    {
-        if (skipPlayer == view.GetPlayerID())
-            continue;
-        if (!view.IsObjectIDVisible(shipID))
-            continue;
-        g_ClientInterface->SendCommonStopTradeLane(view.GetPlayerID(), shipID, entranceID, exitID);
-    }
+    unsigned int const player = ReportTradelane(message, event);
+
+    ForEachViewer(shipID, player, [&](unsigned int playerID)
+                  { g_ClientInterface->SendCommonStopTradeLane(playerID, shipID, entranceID, exitID); });
 }
 
 // Not to sourceClient, who has fired.
@@ -590,14 +516,8 @@ void CStarSystem::NotifyFireWeapon(unsigned int const& objID, std::vector<unsign
 
     info.Hardpoints = equipIDs;
 
-    for (CObserver& view : m_Players)
-    {
-        if (view.GetPlayerID() == (unsigned int)sourceClient)
-            continue;
-        if (!view.IsObjectIDVisible(objID))
-            continue;
-        g_ClientInterface->SendCommonFireWeapon(view.GetPlayerID(), info);
-    }
+    ForEachViewer(objID, (unsigned int)sourceClient, [&](unsigned int playerID)
+                  { g_ClientInterface->SendCommonFireWeapon(playerID, info); });
 }
 
 // These functions tell the players who see the object. sourceClient has asked for the change and
@@ -607,52 +527,34 @@ void CStarSystem::NotifyFireWeapon(unsigned int const& objID, std::vector<unsign
 void CStarSystem::NotifyActivateEquip(unsigned int const& objID, unsigned short const& equipID,
                                        bool activate, int const& sourceClient)
 {
-    for (CObserver& view : m_Players)
-    {
-        if (view.GetPlayerID() == (unsigned int)sourceClient)
-            continue;
-        if (!view.IsObjectIDVisible(objID))
-            continue;
-        ActivateEquipInfo record = {};
-        record.ObjectID = objID;
-        record.EquipID = equipID;
-        record.Activate = activate;
-        g_ClientInterface->SendCommonActivateEquip(view.GetPlayerID(), record);
-    }
+    ActivateEquipInfo record = {};
+    record.ObjectID = objID;
+    record.EquipID = equipID;
+    record.Activate = activate;
+    ForEachViewer(objID, (unsigned int)sourceClient, [&](unsigned int playerID)
+                  { g_ClientInterface->SendCommonActivateEquip(playerID, record); });
 }
 
 // Retail: 0x06d0e580
 void CStarSystem::NotifyCruise(unsigned int const& objID, bool engage, bool instant,
                                int const& sourceClient)
 {
-    for (CObserver& view : m_Players)
-    {
-        if (view.GetPlayerID() == (unsigned int)sourceClient)
-            continue;
-        if (!view.IsObjectIDVisible(objID))
-            continue;
-        ActivateCruiseInfo record = {};
-        record.ObjectID = objID;
-        record.Activate = engage;
-        record.DisruptCruise = instant;
-        g_ClientInterface->SendCommonActivateCruise(view.GetPlayerID(), record);
-    }
+    ActivateCruiseInfo record = {};
+    record.ObjectID = objID;
+    record.Activate = engage;
+    record.DisruptCruise = instant;
+    ForEachViewer(objID, (unsigned int)sourceClient, [&](unsigned int playerID)
+                  { g_ClientInterface->SendCommonActivateCruise(playerID, record); });
 }
 
 // Retail: 0x06d0e600
 void CStarSystem::NotifyThrusters(unsigned int const& objID, bool activate, int const& sourceClient)
 {
-    for (CObserver& view : m_Players)
-    {
-        if (view.GetPlayerID() == (unsigned int)sourceClient)
-            continue;
-        if (!view.IsObjectIDVisible(objID))
-            continue;
-        ActivateThrustersInfo record = {};
-        record.ObjectID = objID;
-        record.Activate = activate;
-        g_ClientInterface->SendCommonActivateThrusters(view.GetPlayerID(), record);
-    }
+    ActivateThrustersInfo record = {};
+    record.ObjectID = objID;
+    record.Activate = activate;
+    ForEachViewer(objID, (unsigned int)sourceClient, [&](unsigned int playerID)
+                  { g_ClientInterface->SendCommonActivateThrusters(playerID, record); });
 }
 
 // All players hear of the target of a solar.
@@ -684,12 +586,8 @@ void CStarSystem::NotifySetTarget(unsigned int const& objID, unsigned short cons
 // Retail: 0x06d0e750
 void CStarSystem::BroadcastFuse(ServerBurnFuseInfo const& info)
 {
-    for (CObserver& view : m_Players)
-    {
-        if (!view.IsObjectIDVisible(info.ObjectID))
-            continue;
-        g_ClientInterface->SendServerBurnFuse(view.GetPlayerID(), info);
-    }
+    ForEachViewer(info.ObjectID, 0, [&](unsigned int playerID)
+                  { g_ClientInterface->SendServerBurnFuse(playerID, info); });
 }
 
 // Each player gets only the targets that he sees. An empty list is sent, too.

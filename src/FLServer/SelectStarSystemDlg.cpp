@@ -89,11 +89,5 @@ void CSelectStarSystemDlg::OnMeasureItem(int idCtl, LPMEASUREITEMSTRUCT measureI
         CDialog::OnMeasureItem(idCtl, measureInfo);
         return;
     }
-    CDC measureDC;
-    measureDC.Attach(CreateCompatibleDC(nullptr));
-    CFont* oldFont = measureDC.SelectObject(&m_SystemList.GetRegularFont());
-    TEXTMETRICA metrics;
-    measureDC.GetTextMetrics(&metrics);
-    measureDC.SelectObject(oldFont);
-    measureInfo->itemHeight = metrics.tmHeight;
+    measureInfo->itemHeight = m_SystemList.GetRowHeight();
 }

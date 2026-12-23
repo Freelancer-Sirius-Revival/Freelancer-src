@@ -46,6 +46,17 @@ CFLListBox::~CFLListBox()
     m_BoldItalicFont.DeleteObject();
 }
 
+UINT CFLListBox::GetRowHeight()
+{
+    CDC measureDC;
+    measureDC.Attach(CreateCompatibleDC(nullptr));
+    CFont* oldFont = measureDC.SelectObject(&m_RegularFont);
+    TEXTMETRICA metrics;
+    measureDC.GetTextMetrics(&metrics);
+    measureDC.SelectObject(oldFont);
+    return metrics.tmHeight;
+}
+
 // Reflects WM_DRAWITEM to the virtual DrawItem. ON_WM_DRAWITEM_REFLECT does not compile here,
 // because CWnd is not the first base of CFLListBox.
 BEGIN_MESSAGE_MAP(CFLListBox, CListBox)

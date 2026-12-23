@@ -83,18 +83,13 @@ CSrvThruster::CSrvThruster(CEquip* equip, CSrvEqObj* owner)
 // Retail: 0x06ced380
 void CSrvThruster::Notify(Event code, void* param)
 {
-    (void)param;
     if (code == NOT_ENOUGH_POWER)
     {
         if (GetOwner()->Csimple()->GetOwnerPlayer() == 0)
             GetOwner()->ToggleThrusters(false, 0);
         return;
     }
-    if (code == EQUIP_DESTROYING)
-    {
-        m_Equip->NotifyDisconnecting(this);
-        m_Equip = nullptr;
-    }
+    CServerEquip::Notify(code, param);
 }
 
 CSrvTractor::CSrvTractor(CEquip* equip, CSrvEqObj* owner)
@@ -249,11 +244,8 @@ CSrvLauncher::CSrvLauncher(CEquip* equip, CSrvEqObj* owner)
 {
 }
 
-// Fires straight ahead: the aim is far away in the average direction of the barrels.
-// Retail: 0x06ced7a0
-bool CSrvLauncher::FireForward(int sourceClient)
+Vector CSrvLauncher::GetForwardAim() const
 {
-    (void)sourceClient;
     CELauncher* const launcher = static_cast<CELauncher*>(m_Equip);
     Vector const position = launcher->GetAvgBarrelPosWS();
     Vector direction = launcher->GetAvgBarrelDirWS();
@@ -265,8 +257,62 @@ bool CSrvLauncher::FireForward(int sourceClient)
     direction.y = (float)(direction.y * scale);
     direction.z = (float)(direction.z * scale);
 
-    Vector const target = { position.x + direction.x, direction.y + position.y, direction.z + position.z };
-    return Fire(target);
+    return { position.x + direction.x, direction.y + position.y, direction.z + position.z };
+}
+
+// Retail: 0x06ced7a0
+bool CSrvLauncher::FireForward(int sourceClient)
+{
+    (void)sourceClient;
+    return Fire(GetForwardAim());
+}
+
+// Retail: 0x06ced940
+bool CSrvLauncher::Fire(Vector const& target)
+{
+    if (m_Equip == nullptr || m_Equip->IsDestroyed())
+        return false;
+    if (GetOwner()->IsDestroyed())
+        return false;
+    CELauncher* const launcher = static_cast<CELauncher*>(m_Equip);
+    if (launcher->Fire(target) != FIRE_OK)
+        return false;
+    launcher->ConsumeFireResources();
+    Launch(target);
+    return true;
+}
+
+// Retail: 0x06ced9a0
+bool CSrvLauncher::FireUnchecked(Vector const& target)
+{
+    if (!UseAmmo())
+        return false;
+    Launch(target);
+    return true;
+}
+
+std::vector<ServerLaunchRecord> CSrvLauncher::MakeLaunchRecords(Archetype::CEquipmentArchetype const* projectile,
+                                                                Vector const& target) const
+{
+    std::vector<ProjLaunchInfo> shots;
+    static_cast<CELauncher*>(m_Equip)->ComputeLaunchInfo(shots, target);
+
+    std::vector<ServerLaunchRecord> records;
+    for (ProjLaunchInfo const& shot : shots)
+    {
+        ServerLaunchRecord record;
+        record.OwnerPlayer = GetOwner()->Csimple()->GetOwnerPlayer();
+        record.OwnerID = GetOwner()->GetID();
+        record.Arch = projectile;
+        record.EquipID = m_Equip->GetID();
+        record.Position = shot.Pos;
+        record.Orientation = shot.Orient;
+        record.Velocity = shot.Velocity;
+        record.TargetID = (shot.LockTarget != nullptr) ? shot.LockTarget->GetID() : 0;
+        record.TargetSubID = shot.LockSubID;
+        records.push_back(record);
+    }
+    return records;
 }
 
 // Retail: 0x06ced840
@@ -311,60 +357,12 @@ CSrvMineDropper::CSrvMineDropper(CEquip* equip, CSrvEqObj* owner)
 {
 }
 
-// Retail: 0x06ced940
-bool CSrvMineDropper::Fire(Vector const& target)
-{
-    if (m_Equip == nullptr || m_Equip->IsDestroyed())
-        return false;
-    if (GetOwner()->IsDestroyed())
-        return false;
-    CELauncher* const launcher = static_cast<CELauncher*>(m_Equip);
-    if (launcher->Fire(target) != FIRE_OK)
-        return false;
-    launcher->ConsumeFireResources();
-    Launch(target);
-    return true;
-}
-
-// Retail: 0x06ced9a0
-bool CSrvMineDropper::FireUnchecked(Vector const& target)
-{
-    if (!UseAmmo())
-        return false;
-    Launch(target);
-    return true;
-}
-
-// Helpers local to this file.
-namespace
-{
-    void SrvLauncherCopyLaunchInfo(ServerLaunchRecord& record, ProjLaunchInfo const& info)
-    {
-        record.Position = info.Pos;
-        record.Orientation = info.Orient;
-        record.Velocity = info.Velocity;
-    }
-} // namespace
-
 // Retail: 0x06ced9d0
 void CSrvMineDropper::Launch(Vector const& target)
 {
-    std::vector<ProjLaunchInfo> shots;
-    static_cast<CELauncher*>(m_Equip)->ComputeLaunchInfo(shots, target);
-    if (shots.empty())
-        return;
-
-    ServerLaunchRecord record = {};
-    record.OwnerPlayer = GetOwner()->Csimple()->GetOwnerPlayer();
-    record.OwnerID = GetOwner()->GetID();
-    record.Arch = static_cast<CEMineDropper*>(m_Equip)->MineArch();
-    record.EquipID = m_Equip->GetID();
-
-    for (ProjLaunchInfo const& shot : shots)
-    {
-        SrvLauncherCopyLaunchInfo(record, shot);
+    for (ServerLaunchRecord const& record :
+         MakeLaunchRecords(static_cast<CEMineDropper*>(m_Equip)->MineArch(), target))
         GetOwner()->GetOwnerSystem()->CreateMine(record);
-    }
 }
 
 CSrvCounterMeasureDropper::CSrvCounterMeasureDropper(CEquip* equip, CSrvEqObj* owner)
@@ -376,7 +374,6 @@ CSrvCounterMeasureDropper::CSrvCounterMeasureDropper(CEquip* equip, CSrvEqObj* o
 // Retail: 0x06cedb30
 void CSrvCounterMeasureDropper::Notify(Event code, void* param)
 {
-    (void)param;
     if (code == INCOMING_MISSILE_DETECTED)
     {
         if (GetOwner()->Csimple()->GetOwnerPlayer() != 0)
@@ -385,56 +382,15 @@ void CSrvCounterMeasureDropper::Notify(Event code, void* param)
         GetOwner()->FireWeapons(&equipID, 1, nullptr, NO_SOURCE_CLIENT);
         return;
     }
-    if (code == EQUIP_DESTROYING)
-    {
-        m_Equip->NotifyDisconnecting(this);
-        m_Equip = nullptr;
-    }
-}
-
-// Retail: 0x06cedba0
-bool CSrvCounterMeasureDropper::Fire(Vector const& target)
-{
-    if (m_Equip == nullptr || m_Equip->IsDestroyed())
-        return false;
-    if (GetOwner()->IsDestroyed())
-        return false;
-    CELauncher* const launcher = static_cast<CELauncher*>(m_Equip);
-    if (launcher->Fire(target) != FIRE_OK)
-        return false;
-    launcher->ConsumeFireResources();
-    Launch(target);
-    return true;
-}
-
-// Retail: 0x06cedc00
-bool CSrvCounterMeasureDropper::FireUnchecked(Vector const& target)
-{
-    if (!UseAmmo())
-        return false;
-    Launch(target);
-    return true;
+    CServerEquip::Notify(code, param);
 }
 
 // Retail: 0x06cedc30
 void CSrvCounterMeasureDropper::Launch(Vector const& target)
 {
-    std::vector<ProjLaunchInfo> shots;
-    static_cast<CELauncher*>(m_Equip)->ComputeLaunchInfo(shots, target);
-    if (shots.empty())
-        return;
-
-    ServerLaunchRecord record = {};
-    record.OwnerPlayer = GetOwner()->Csimple()->GetOwnerPlayer();
-    record.OwnerID = GetOwner()->GetID();
-    record.Arch = static_cast<CECounterMeasureDropper*>(m_Equip)->CounterMeasureArch();
-    record.EquipID = m_Equip->GetID();
-
-    for (ProjLaunchInfo const& shot : shots)
-    {
-        SrvLauncherCopyLaunchInfo(record, shot);
+    for (ServerLaunchRecord const& record :
+         MakeLaunchRecords(static_cast<CECounterMeasureDropper*>(m_Equip)->CounterMeasureArch(), target))
         GetOwner()->GetOwnerSystem()->CreateCounterMeasure(record);
-    }
 }
 
 CSrvGun::CSrvGun(CEquip* equip, CSrvEqObj* owner)
@@ -442,52 +398,31 @@ CSrvGun::CSrvGun(CEquip* equip, CSrvEqObj* owner)
 {
 }
 
-// Guided munitions are created in both modes, bullets only in multiplayer.
-// Retail: 0x06cedd90
-bool CSrvGun::Fire(Vector const& target)
+bool CSrvGun::IsGuided() const
 {
-    if (m_Equip == nullptr || m_Equip->IsDestroyed())
-        return false;
-    if (GetOwner()->IsDestroyed())
-        return false;
-    CELauncher* const launcher = static_cast<CELauncher*>(m_Equip);
-    if (launcher->Fire(target) != FIRE_OK)
-        return false;
-    launcher->ConsumeFireResources();
+    return static_cast<CEGun*>(m_Equip)->MunitionArch()->Seeker != Archetype::CMunitionArchetype::SEEKER_NONE;
+}
 
-    if (static_cast<CEGun*>(m_Equip)->MunitionArch()->Seeker != Archetype::CMunitionArchetype::SEEKER_NONE)
-    {
+// Retail: 0x06cedd90
+void CSrvGun::Launch(Vector const& target)
+{
+    if (IsGuided())
         LaunchGuided(target);
-        return true;
-    }
-    if (!SinglePlayer())
+    else if (!SinglePlayer())
         LaunchBullets(target);
-    return true;
 }
 
 // In multiplayer the clients get the aim relative to the target, if there is one.
 // Retail: 0x06cede30
 bool CSrvGun::FireForward(int sourceClient)
 {
-    CELauncher* const launcher = static_cast<CELauncher*>(m_Equip);
-    Vector const position = launcher->GetAvgBarrelPosWS();
-    Vector direction = launcher->GetAvgBarrelDirWS();
-
-    double const scale = BARREL_AIM_DISTANCE /
-        sqrt(((double)direction.z * direction.z + (double)direction.y * direction.y) +
-             (double)direction.x * direction.x);
-    direction.x = (float)(direction.x * scale);
-    direction.y = (float)(direction.y * scale);
-    direction.z = (float)(direction.z * scale);
-    Vector target = { position.x + direction.x, direction.y + position.y, direction.z + position.z };
-
-    bool const fired = Fire(target);
-    if (!fired)
+    Vector target = GetForwardAim();
+    if (!Fire(target))
         return false;
 
     CStarSystem* const system = GetOwner()->GetOwnerSystem();
     if (system == nullptr)
-        return fired;
+        return true;
 
     if (!SinglePlayer())
     {
@@ -500,11 +435,10 @@ bool CSrvGun::FireForward(int sourceClient)
         }
     }
 
-    std::vector<unsigned short> equipIDs;
-    equipIDs.insert(equipIDs.begin(), 1, m_Equip->GetID());
+    std::vector<unsigned short> const equipIDs = { m_Equip->GetID() };
     unsigned int const ownerID = GetOwner()->GetID();
     system->NotifyFireWeapon(ownerID, equipIDs, target, sourceClient);
-    return fired;
+    return true;
 }
 
 // A shot reported by a client. Creates only guided munitions; the client creates its own bullets.
@@ -513,7 +447,7 @@ bool CSrvGun::FireUnchecked(Vector const& target)
 {
     if (!UseAmmo())
         return false;
-    if (static_cast<CEGun*>(m_Equip)->MunitionArch()->Seeker != Archetype::CMunitionArchetype::SEEKER_NONE)
+    if (IsGuided())
         LaunchGuided(target);
     return true;
 }
@@ -542,22 +476,7 @@ void CSrvGun::LaunchBullets(Vector const& target)
 // Retail: 0x06cee040
 void CSrvGun::LaunchGuided(Vector const& target)
 {
-    std::vector<ProjLaunchInfo> shots;
-    static_cast<CELauncher*>(m_Equip)->ComputeLaunchInfo(shots, target);
-    if (shots.empty())
-        return;
-
-    ServerLaunchRecord record = {};
-    record.OwnerPlayer = GetOwner()->Csimple()->GetOwnerPlayer();
-    record.OwnerID = GetOwner()->GetID();
-    record.Arch = static_cast<CEGun*>(m_Equip)->MunitionArch();
-    record.EquipID = m_Equip->GetID();
-
-    for (ProjLaunchInfo const& shot : shots)
-    {
-        SrvLauncherCopyLaunchInfo(record, shot);
-        record.TargetID = (shot.LockTarget != nullptr) ? shot.LockTarget->GetID() : 0;
-        record.TargetSubID = shot.LockSubID;
+    for (ServerLaunchRecord const& record :
+         MakeLaunchRecords(static_cast<CEGun*>(m_Equip)->MunitionArch(), target))
         GetOwner()->GetOwnerSystem()->CreateGuided(record);
-    }
 }

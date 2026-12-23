@@ -142,9 +142,7 @@ namespace
 int CSrvEqObj::FireWeapons(unsigned short const* equipIDs, unsigned count, Vector const* targetPos,
                    int sourceClient)
 {
-    if (GetOwnerSystem() == nullptr)
-        return OBJ_RESULT_REFUSED;
-    if (IsDestroyed())
+    if (!CanAct())
         return OBJ_RESULT_REFUSED;
 
     std::vector<unsigned short> fired;
@@ -226,6 +224,11 @@ int CSrvEqObj::FireWeapons(unsigned short const* equipIDs, unsigned count, Vecto
     return result;
 }
 
+bool CSrvEqObj::CanAct() const
+{
+    return GetOwnerSystem() != nullptr && !IsDestroyed();
+}
+
 // Helpers local to this file.
 namespace
 {
@@ -245,9 +248,7 @@ namespace
 // Retail: 0x06ce6ba0
 int CSrvEqObj::TractorSingle(unsigned short const* equipID, IObjRW* target, int sourceClient)
 {
-    if (GetOwnerSystem() == nullptr)
-        return OBJ_RESULT_REFUSED;
-    if (IsDestroyed())
+    if (!CanAct())
         return OBJ_RESULT_REFUSED;
 
     if (target == nullptr)
@@ -292,9 +293,7 @@ int CSrvEqObj::TractorSingle(unsigned short const* equipID, IObjRW* target, int 
 int CSrvEqObj::TractorAll(unsigned short const* equipID, std::vector<IObjRW*> const& targets,
                    int sourceClient)
 {
-    if (GetOwnerSystem() == nullptr)
-        return OBJ_RESULT_REFUSED;
-    if (IsDestroyed())
+    if (!CanAct())
         return OBJ_RESULT_REFUSED;
 
     int result = 0;
@@ -343,9 +342,7 @@ int CSrvEqObj::TractorAll(unsigned short const* equipID, std::vector<IObjRW*> co
 int CSrvEqObj::SetGunTarget(unsigned short const* equipID, IObjRW* target, unsigned short subTarget,
                    int sourceClient)
 {
-    if (GetOwnerSystem() == nullptr)
-        return OBJ_RESULT_REFUSED;
-    if (IsDestroyed())
+    if (!CanAct())
         return OBJ_RESULT_REFUSED;
 
     int result = 0;
@@ -369,12 +366,9 @@ int CSrvEqObj::SetGunTarget(unsigned short const* equipID, IObjRW* target, unsig
             }
             else
             {
-                CSimple* const simple =
-                    (target != nullptr)
-                        ? const_cast<CSimple*>(
-                              ObjectCast<CSimple>(target->Cobject(), CObject::CLASS_SIMPLE))
-                        : nullptr;
-                changed = gun->SetTarget(simple, subTarget);
+                CObject const* const raw = target != nullptr ? target->Cobject() : nullptr;
+                CSimple const* const simple = ObjectCast<CSimple>(raw, CObject::CLASS_SIMPLE);
+                changed = gun->SetTarget(const_cast<CSimple*>(simple), subTarget);
             }
         }
 
@@ -391,9 +385,7 @@ int CSrvEqObj::SetGunTarget(unsigned short const* equipID, IObjRW* target, unsig
 // Retail: 0x06ce70b0
 int CSrvEqObj::ToggleItem(unsigned short const* equipID, bool activate, int sourceClient)
 {
-    if (GetOwnerSystem() == nullptr)
-        return OBJ_RESULT_REFUSED;
-    if (IsDestroyed())
+    if (!CanAct())
         return OBJ_RESULT_REFUSED;
 
     int result = 0;
@@ -410,20 +402,15 @@ int CSrvEqObj::ToggleItem(unsigned short const* equipID, bool activate, int sour
         }
         else
         {
-            bool refused = false;
             // The engine stays on while the ship strafes or uses its thruster.
             if (!activate && found->GetType() == EQUIP_TYPE_ENGINE)
             {
-                CObject* const raw = Cobj();
-                CShip* ship = ObjectCast<CShip>(raw, CObject::CLASS_SHIP);
+                CShip const* const ship = ObjectCast<CShip>(Cobj(), CObject::CLASS_SHIP);
                 if (ship->GetStrafeDir() != STRAFE_NONE || ship->AnyThrustersOn())
-                {
                     result = OBJ_RESULT_REFUSED;
-                    refused = true;
-                }
             }
 
-            if (!refused && found->IsActive() != activate)
+            if (result == 0 && found->IsActive() != activate)
             {
                 found->Activate(activate);
                 changed = true;
@@ -445,12 +432,8 @@ int CSrvEqObj::UseItem(unsigned short equipID, unsigned count, int sourceClient)
 {
     (void)sourceClient;
 
-    if (GetOwnerSystem() == nullptr)
+    if (!CanAct())
         return OBJ_RESULT_REFUSED;
-    if (IsDestroyed())
-        return OBJ_RESULT_REFUSED;
-
-    int result = OBJ_RESULT_REFUSED;
 
     CECargo* const cargo = CECargo::Cast(Ceqobj()->GetEquipManager().FindByID(equipID));
     if (cargo == nullptr)
@@ -477,16 +460,39 @@ int CSrvEqObj::UseItem(unsigned short equipID, unsigned count, int sourceClient)
     }
     else
     {
-        return result;
+        return OBJ_RESULT_REFUSED;
     }
-    result = taken > 0 ? 0 : OBJ_RESULT_REFUSED;
-    if (result != 0)
-        return result;
+    if (taken <= 0)
+        return OBJ_RESULT_REFUSED;
 
     cargo->RemoveFromStack((unsigned)taken);
     GetOwnerSystem()->UseItem(this, equipID, taken);
-    return result;
+    return 0;
 }
+
+// Helpers local to this file.
+namespace
+{
+    // The number of repair kits or batteries for a part, at most count. outHitPts is set when it
+    // is greater than 0.
+    int CountHealItems(float hitPts, float maxHitPts, double itemHitPts, int count, float& outHitPts)
+    {
+        double const needed = ((double)maxHitPts - hitPts) / itemHitPts;
+        int taken = (int)needed;
+        if (needed - (double)taken > s_HealItemRoundUpFraction)
+            ++taken;
+
+        if (count < taken)
+            taken = count;
+
+        if (taken <= 0)
+            return taken;
+
+        double const healed = (double)taken * itemHitPts + hitPts;
+        outHitPts = healed < (double)maxHitPts ? (float)healed : maxHitPts;
+        return taken;
+    }
+} // namespace
 
 // Returns the number of kits used.
 // Retail: 0x06ce7350
@@ -500,26 +506,11 @@ int CSrvEqObj::UseRepairKits(Archetype::CRepairKitArchetype const* kit, int coun
     damage.InflictorID = GetID();
     damage.InflictorOwner = Csimple()->GetOwnerPlayer();
 
-    float const hitPts = Ceqobj()->GetHitPts();
-    float const maxHitPts = Ceqobj()->GetMaxHitPts();
-
-    double const needed = ((double)maxHitPts - hitPts) / kit->HitPts;
-    int taken = (int)needed;
-    if (needed - (double)taken > s_HealItemRoundUpFraction)
-        ++taken;
-
-    if (count < taken)
-        taken = count;
-
+    float newHitPts;
+    int const taken = CountHealItems(Ceqobj()->GetHitPts(), Ceqobj()->GetMaxHitPts(), kit->HitPts, count, newHitPts);
     if (taken <= 0)
         return taken;
 
-    double const mended = (double)taken * kit->HitPts + hitPts;
-    float newHitPts;
-    if (mended < (double)maxHitPts)
-        newHitPts = (float)mended;
-    else
-        newHitPts = maxHitPts;
     damage.AddDamageEntry(SUBOBJ_ID_ROOT, newHitPts, DamageEntry::SubObjFate::NONE);
     ApplyDamageList(damage);
 
@@ -553,26 +544,11 @@ int CSrvEqObj::UseShieldBatteries(Archetype::CShieldBatteryArchetype const* batt
     damage.InflictorID = GetID();
     damage.InflictorOwner = Csimple()->GetOwnerPlayer();
 
-    float const hitPts = weakest->GetHitPoints();
-    float const maxHitPts = weakest->GetMaxHitPoints();
-
-    double const needed = ((double)maxHitPts - hitPts) / battery->HitPts;
-    int taken = (int)needed;
-    if (needed - (double)taken > s_HealItemRoundUpFraction)
-        ++taken;
-
-    if (count < taken)
-        taken = count;
-
+    float newHitPts;
+    int const taken = CountHealItems(weakest->GetHitPoints(), weakest->GetMaxHitPoints(), battery->HitPts, count, newHitPts);
     if (taken <= 0)
         return taken;
 
-    double const charged = (double)taken * battery->HitPts + hitPts;
-    float newHitPts;
-    if (charged < (double)maxHitPts)
-        newHitPts = (float)charged;
-    else
-        newHitPts = maxHitPts;
     damage.AddDamageEntry(weakest->GetID(), newHitPts, DamageEntry::SubObjFate::NONE);
     ApplyDamageList(damage);
 
@@ -617,6 +593,16 @@ bool CSrvEqObj::DequeueDockRequest(int port, unsigned int shipID)
     return false;
 }
 
+// Helpers local to this file.
+namespace
+{
+    // Mooring is no landing.
+    bool IsMooring(int dockType)
+    {
+        return dockType == TERM_MOOR_SMALL || dockType == TERM_MOOR_MEDIUM || dockType == TERM_MOOR_LARGE;
+    }
+} // namespace
+
 // Ships that have reached their docking sphere dock; the others wait.
 // Retail: 0x06ce7930
 void CSrvEqObj::ProcessDockQueue()
@@ -635,7 +621,6 @@ void CSrvEqObj::ProcessDockQueue()
         }
 
         int const port = it->Port;
-        Archetype::CEqObjArchetype::DockingSphere const& sphere = ce->Eqobjarch()->DockingSpheres[port];
         if (!InDockingSphere(shipObj, port))
         {
             ++it;
@@ -643,22 +628,14 @@ void CSrvEqObj::ProcessDockQueue()
         }
 
         unsigned int const bits = GetTypeBits();
-        if (bits == (bits & (OBJ_JUMP_GATE | OBJ_AIRLOCK_GATE)))
-        {
-            GetOwnerSystem()->CompleteDock(shipObj, this);
-        }
-        else if ((bits & OBJ_JUMP_HOLE) != 0)
+        if (bits == (bits & (OBJ_JUMP_GATE | OBJ_AIRLOCK_GATE)) || (bits & OBJ_JUMP_HOLE) != 0)
         {
             GetOwnerSystem()->CompleteDock(shipObj, this);
         }
         else
         {
-            // Mooring is no landing.
-            bool land = true;
-            if (sphere.Type == TERM_MOOR_SMALL || sphere.Type == TERM_MOOR_MEDIUM || sphere.Type == TERM_MOOR_LARGE)
-                land = false;
-            CEqObj* const bay = Ceqobj();
-            GetOwnerSystem()->QueueDock(shipObj, this, &bay->GetDockTarget(), &land);
+            bool const land = !IsMooring(ce->Eqobjarch()->DockingSpheres[port].Type);
+            GetOwnerSystem()->QueueDock(shipObj, this, &ce->GetDockTarget(), &land);
         }
 
         it = m_DockQueue.erase(it);
@@ -709,8 +686,7 @@ bool CSrvEqObj::IsShipReadyToLand(unsigned int shipID) const
     {
         if (request.ShipID != shipID)
             continue;
-        int const type = ce->Eqobjarch()->DockingSpheres[request.Port].Type;
-        if (type == TERM_MOOR_SMALL || type == TERM_MOOR_MEDIUM || type == TERM_MOOR_LARGE)
+        if (IsMooring(ce->Eqobjarch()->DockingSpheres[request.Port].Type))
             continue;
         if (InDockingSphere(shipObj, request.Port))
             return true;
@@ -827,6 +803,19 @@ bool CSrvEqObj::Update(float dt)
     return !IsDestroyed();
 }
 
+// The controllers set how long the fuse burns. 0 without an answer.
+float CSrvEqObj::AskDeathFuseLifetime()
+{
+    DeathFuseLitMessage ev;
+    ev.ObjType = 0;
+    ev.Lifetime = 0.0f;
+    ev.SystemID = GetOwnerSystem()->GetSystemInfo()->NicknameID;
+    ev.ObjID = GetID();
+    GetType(ev.ObjType);
+    Server_ControllerDispatch(0, pub::Controller::Message::DEATH_FUSE_LIT, &ev);
+    return ev.Lifetime;
+}
+
 // An AI can first burn a death fuse, so that it can still speak. Then the result is false, and
 // the fuse destroys the object later.
 // Retail: 0x06ce8080
@@ -838,28 +827,13 @@ bool CSrvEqObj::Destroy(DestroyType kind, unsigned int objID)
 
         if (Csimple()->GetOwnerPlayer() == 0)
         {
-            // The controllers set how long the fuse burns.
             if (kind == DESTROY_FUSE)
             {
-                DeathFuseLitMessage ev;
-                ev.ObjType = 0;
-                ev.Lifetime = 0.0f;
-                ev.SystemID = GetOwnerSystem()->GetSystemInfo()->NicknameID;
-                ev.ObjID = GetID();
-                GetType(ev.ObjType);
-                Server_ControllerDispatch(0, pub::Controller::Message::DEATH_FUSE_LIT, &ev);
-
-                if (ev.Lifetime > 0.0f && LightFuse(objID, g_DeathCommFuse, SUBOBJ_ID_NONE, 0.0f, ev.Lifetime))
+                float const lifetime = AskDeathFuseLifetime();
+                if (lifetime > 0.0f && LightFuse(objID, g_DeathCommFuse, SUBOBJ_ID_NONE, 0.0f, lifetime))
                 {
-                    IBehaviorManager* const behavior = Ceqobj()->GetBehaviorInterface();
-                    if (behavior != nullptr)
-                    {
-                        unsigned int selfID = GetID();
-                        BehaviorManagerEvent event;
-                        event.EventType = BehaviorManagerEvent::EVENT_OBJECT_DYING;
-                        event.Data = &selfID;
-                        behavior->OnEvent(&event);
-                    }
+                    unsigned int const selfID = GetID();
+                    SendBehaviorEvent(m_Object, BehaviorManagerEvent::EVENT_OBJECT_DYING, &selfID);
 
                     for (DockRequest const& request : m_DockQueue)
                         GetOwnerSystem()->RemoveDockingSolar(this);
@@ -912,31 +886,7 @@ unsigned int CSrvEqObj::OwnerPlayer() const
 // Retail: 0x06ce8400
 void CSrvEqObj::Explode()
 {
-    IDString const& explosionArch = Ceqobj()->GetArchetype()->ExplosionArch;
-    if (explosionArch.IsEmpty())
-        return;
-
-    Archetype::Explosion const* const blast = Archetype::GetExplosion(explosionArch);
-    if (blast == nullptr)
-        return;
-
-    // An explosion needs a radius and an effect.
-    if (!((double)blast->Radius > EXPLOSION_THRESHOLD))
-        return;
-    if (!((double)blast->Impulse > EXPLOSION_THRESHOLD) &&
-        !((double)blast->HullDamage > EXPLOSION_THRESHOLD) &&
-        !((double)blast->EnergyDamage > EXPLOSION_THRESHOLD))
-        return;
-
-    ExplosionDamageEvent event;
-    event.ExplodingObjID = GetID();
-    event.InflictorID = GetID();
-    event.Cause = DamageCause::EXPLOSION;
-    event.Position = GetPosition();
-    event.ExplosionArch = blast;
-    event.SkipCollisionGroup = PhySys::GetCollisionGroup(m_Object);
-
-    GetOwnerSystem()->Explode(event);
+    SetOffArchExplosion(DamageCause::EXPLOSION, GetID(), PhySys::GetCollisionGroup(m_Object));
 }
 
 // Intact equipment that is lootable. Cargo pods are left out.
@@ -1040,9 +990,6 @@ int CSrvEqObj::BuildLoot(EquipDesc const& desc, std::vector<FLootRecord>& out)
         return 0;
 
     FLootRecord record;
-    record.MarkForPlayer = 0;
-    record.NameID = 0;
-    record.CanAITractor = true;
     record.ContentsArch = arch;
     record.ContentsHitPts = desc.Health * arch->HitPts;
     Archetype::CEquipmentArchetype* const appearance = arch->GetLootAppearance();
@@ -1202,116 +1149,91 @@ bool CSrvEqObj::BuildEquipLoot(CAttachedEquip const* equip, FLootRecord& out)
     return true;
 }
 
+CServerFuse* CSrvEqObj::FindFuse(IDString const& fuseID)
+{
+    for (CServerFuse& fuse : m_Fuses)
+    {
+        if (fuse.Name().ID == fuseID.ID)
+            return &fuse;
+    }
+    return nullptr;
+}
+
+// Tells the clients.
+void CSrvEqObj::SendFuse(unsigned int sourceID, IDString const& fuseID, unsigned short subObjID,
+                         float atT, float lifetime, bool lit)
+{
+    if (GetOwnerSystem() == nullptr)
+        return;
+
+    ServerBurnFuseInfo info;
+    info.SourceID = sourceID;
+    info.ObjectID = GetID();
+    info.FuseID = fuseID.ID;
+    info.SubObjID = subObjID;
+    info.AtT = atT;
+    info.Lifetime = lifetime;
+    info.Lit = lit ? 1 : 0;
+    GetOwnerSystem()->BroadcastFuse(info);
+}
+
 // false for an unknown fuse. A fuse that burns already keeps its lifetime.
 // Retail: 0x06cec4d0
 bool CSrvEqObj::LightFuse(unsigned int sourceID, IDString const& fuseID, unsigned short subObjID,
                        float atT, float lifetime)
 {
-    bool foundFlag = false;
-    bool ignited = false;
-
-    for (std::list<CServerFuse>::iterator it = m_Fuses.begin(); it != m_Fuses.end() && !foundFlag; ++it)
+    if (CServerFuse* const burning = FindFuse(fuseID))
     {
-        if (it->Name().ID != fuseID.ID)
-            continue;
-        foundFlag = true;
-        ignited = it->IgniteAt(sourceID, subObjID, atT);
-        lifetime = FUSE_KEEP_LIFETIME;
+        if (burning->IgniteAt(sourceID, subObjID, atT))
+            SendFuse(sourceID, fuseID, subObjID, atT, FUSE_KEEP_LIFETIME, true);
+        return true;
     }
 
-    if (!foundFlag)
+    std::map<unsigned, CServerFuse*> const& db = ServerFuseDB::Get();
+    std::map<unsigned, CServerFuse*>::const_iterator const found = db.find(fuseID.ID);
+    if (found == db.end())
     {
-        std::map<unsigned, CServerFuse*>& db = ServerFuseDB::Get();
-        std::map<unsigned, CServerFuse*>::iterator found = db.find(fuseID.ID);
-        CServerFuse* const proto = (found != db.end()) ? found->second : nullptr;
-        if (proto == nullptr)
+        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Fuse(%s) not found in FuseDB. Aborting.",
+              __FILE__, __LINE__, fuseID.GetLogString());
+        return false;
+    }
+
+    m_Fuses.push_back(*found->second);
+    CServerFuse& lit = m_Fuses.back();
+    lit.SetOwner(this);
+    lit.RandomizeActions();
+
+    if (!m_DeathFuseLit && lit.HasDestroyRoot())
+    {
+        // The first fuse that destroys the object. The controllers can make it burn longer.
+        m_DeathFuseLit = true;
+        float const deathLifetime = AskDeathFuseLifetime();
+        if (lit.Lifetime() < deathLifetime)
         {
-            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Fuse(%s) not found in FuseDB. Aborting.",
-                  __FILE__, __LINE__, fuseID.GetLogString());
-        }
-        else
-        {
-            foundFlag = true;
-            ignited = true;
-
-            {
-                CServerFuse copy(*proto);
-                m_Fuses.push_back(copy);
-            }
-            CServerFuse& lit = m_Fuses.back();
-
-            lit.SetOwner(this);
-            lit.RandomizeActions();
-
-            if (!m_DeathFuseLit && lit.HasDestroyRoot())
-            {
-                // The first fuse that destroys the object. The controllers can make it burn
-                // longer.
-                m_DeathFuseLit = true;
-                DeathFuseLitMessage ev;
-                ev.ObjType = 0;
-                ev.Lifetime = 0.0f;
-                ev.SystemID = GetOwnerSystem()->GetSystemInfo()->NicknameID;
-                ev.ObjID = GetID();
-                GetType(ev.ObjType);
-                Server_ControllerDispatch(0, pub::Controller::Message::DEATH_FUSE_LIT, &ev);
-
-                if (lit.Lifetime() < ev.Lifetime)
-                {
-                    lifetime = ev.Lifetime;
-                    lit.OverrideLifetime(ev.Lifetime);
-                }
-            }
-            else if (lifetime != FUSE_KEEP_LIFETIME)
-            {
-                lit.OverrideLifetime(lifetime);
-            }
-
-            lit.IgniteAt(sourceID, subObjID, atT);
+            lifetime = deathLifetime;
+            lit.OverrideLifetime(deathLifetime);
         }
     }
-
-    if (GetOwnerSystem() != nullptr && ignited)
+    else if (lifetime != FUSE_KEEP_LIFETIME)
     {
-        ServerBurnFuseInfo info;
-        info.SourceID = sourceID;
-        info.ObjectID = GetID();
-        info.FuseID = fuseID.ID;
-        info.SubObjID = subObjID;
-        info.AtT = atT;
-        info.Lifetime = lifetime;
-        info.Lit = 1;
-        GetOwnerSystem()->BroadcastFuse(info);
+        lit.OverrideLifetime(lifetime);
     }
-    return foundFlag;
+
+    lit.IgniteAt(sourceID, subObjID, atT);
+    SendFuse(sourceID, fuseID, subObjID, atT, lifetime, true);
+    return true;
 }
 
 // Whether the fuse burns on this object.
 // Retail: 0x06cec7f0
 bool CSrvEqObj::UnlightFuse(IDString const& fuseID, unsigned short subObjID, float atT)
 {
-    bool found = false;
-    for (std::list<CServerFuse>::iterator it = m_Fuses.begin(); it != m_Fuses.end() && !found; ++it)
-    {
-        if (it->Name().ID != fuseID.ID)
-            continue;
-        found = true;
-        if (!it->UnBurn(subObjID, atT))
-            continue;
-        if (GetOwnerSystem() == nullptr)
-            continue;
-
-        ServerBurnFuseInfo info;
-        info.SourceID = 0;
-        info.ObjectID = GetID();
-        info.FuseID = fuseID.ID;
-        info.SubObjID = subObjID;
-        info.AtT = atT;
-        info.Lifetime = FUSE_KEEP_LIFETIME;
-        info.Lit = 0;
-        GetOwnerSystem()->BroadcastFuse(info);
-    }
-    return found;
+    CServerFuse* const burning = FindFuse(fuseID);
+    if (burning == nullptr)
+        return false;
+    if (burning->UnBurn(subObjID, atT))
+        SendFuse(0, fuseID, subObjID, atT, FUSE_KEEP_LIFETIME, false);
+    return true;
 }
 
 // Retail: 0x06ce6890
@@ -1328,16 +1250,11 @@ void CSrvEqObj::DecayCargo(float elapsed)
     decay.Cause = DamageCause::LOOT_DECAY;
 
     CEqObj* const ce = Ceqobj();
-    bool decayFlag = true;
-    if (ce != nullptr && IsObjectClass(ce, CObject::CLASS_SOLAR))
-        decayFlag = false;
-    if (!(ce->GetEquipManager().GetDecayingCargoCount() > 0))
-        decayFlag = false;
+    if (IsObjectClass(ce, CObject::CLASS_SOLAR) || ce->GetEquipManager().GetDecayingCargoCount() <= 0)
+        return;
 
     unsigned int const owner = Csimple()->GetOwnerPlayer();
     if (g_Players.IsValid(owner) && g_Players[owner].TradeOffer != nullptr)
-        return;
-    if (!decayFlag)
         return;
 
     EquipTraverser walk(EQUIP_TYPE_CARGO);
@@ -1351,22 +1268,14 @@ void CSrvEqObj::DecayCargo(float elapsed)
         if (!(amount > 0.0f))
             continue;
 
-        float newHitPts = 0.0f;
-        if (cargo->GetHitPoints() - amount > 0.0f)
-        {
-            newHitPts = cargo->GetHitPoints() - amount;
-            if (newHitPts != 0.0f)
-            {
-                decay.AddDamageEntry(cargo->GetID(), newHitPts, DamageEntry::SubObjFate::NONE);
-                continue;
-            }
-        }
-
-        // A single item is destroyed. A stack stays with 0 hit points.
-        if (cargo->GetCount() == 1)
-            decay.AddDamageEntry(cargo->GetID(), newHitPts, DamageEntry::SubObjFate::DESTROYED);
+        // A single item without hit points is destroyed. A stack stays with 0 hit points.
+        float const left = cargo->GetHitPoints() - amount;
+        if (left > 0.0f)
+            decay.AddDamageEntry(cargo->GetID(), left, DamageEntry::SubObjFate::NONE);
+        else if (cargo->GetCount() == 1)
+            decay.AddDamageEntry(cargo->GetID(), 0.0f, DamageEntry::SubObjFate::DESTROYED);
         else
-            decay.AddDamageEntry(cargo->GetID(), newHitPts, DamageEntry::SubObjFate::NONE);
+            decay.AddDamageEntry(cargo->GetID(), 0.0f, DamageEntry::SubObjFate::NONE);
     }
 
     if (decay.Count != 0)

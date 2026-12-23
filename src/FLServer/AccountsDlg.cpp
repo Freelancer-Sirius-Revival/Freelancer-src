@@ -63,13 +63,7 @@ void CAccountsDlg::OnMeasureItem(int idCtl, LPMEASUREITEMSTRUCT measureInfo)
         CDialog::OnMeasureItem(idCtl, measureInfo);
         return;
     }
-    CDC measureDC;
-    measureDC.Attach(CreateCompatibleDC(nullptr));
-    CFont* oldFont = measureDC.SelectObject(&m_AccountList.GetRegularFont());
-    TEXTMETRICA metrics;
-    measureDC.GetTextMetrics(&metrics);
-    measureDC.SelectObject(oldFont);
-    measureInfo->itemHeight = metrics.tmHeight;
+    measureInfo->itemHeight = m_AccountList.GetRowHeight();
 }
 
 // Retail: 0x00412d20
@@ -128,6 +122,16 @@ void CAccountsDlg::RefreshAccountList()
     UnlockServer();
 }
 
+// The data of a character row is its distance from the row of its account.
+CAccount* CAccountsDlg::GetAccountOfRow(int row)
+{
+    const HWND list = m_AccountList.m_hWnd;
+    const DWORD_PTR data = (DWORD_PTR)::SendMessageA(list, LB_GETITEMDATA, row, 0);
+    if (data > MAX_CHARACTER_ROW_DATA)
+        return reinterpret_cast<CAccount*>(data);
+    return reinterpret_cast<CAccount*>(::SendMessageA(list, LB_GETITEMDATA, row - data, 0));
+}
+
 // The type of the selected row decides which delete button is enabled.
 // Retail: 0x00412f00
 void CAccountsDlg::OnSelChangeList()
@@ -144,15 +148,7 @@ void CAccountsDlg::OnSelChangeList()
 
     m_AccountList.SetFocus();
     const DWORD_PTR data = (DWORD_PTR)::SendMessageA(list, LB_GETITEMDATA, selection, 0);
-    DWORD_PTR accountData;
-    if (data <= MAX_CHARACTER_ROW_DATA)
-    {
-        accountData = (DWORD_PTR)::SendMessageA(list, LB_GETITEMDATA, selection - data, 0);
-    }
-    else
-    {
-        accountData = data;
-    }
+    const DWORD_PTR accountData = (DWORD_PTR)GetAccountOfRow(selection);
 
     const int last = (int)::SendMessageA(list, LB_GETCOUNT, 0, 0) - 1;
     if (selection > last)
@@ -166,18 +162,10 @@ void CAccountsDlg::OnSelChangeList()
     }
     ::SendMessageA(list, LB_SETCURSEL, selection, 0);
 
-    if (data <= MAX_CHARACTER_ROW_DATA)
-    {
-        m_DeleteCharacterButton.EnableWindow(TRUE);
-        m_EditAccountButton.EnableWindow(TRUE);
-        m_DeleteAccountButton.EnableWindow(FALSE);
-    }
-    else
-    {
-        m_DeleteCharacterButton.EnableWindow(FALSE);
-        m_EditAccountButton.EnableWindow(TRUE);
-        m_DeleteAccountButton.EnableWindow(TRUE);
-    }
+    const bool isCharacter = data <= MAX_CHARACTER_ROW_DATA;
+    m_DeleteCharacterButton.EnableWindow(isCharacter);
+    m_EditAccountButton.EnableWindow(TRUE);
+    m_DeleteAccountButton.EnableWindow(!isCharacter);
 }
 
 // A character row opens its account.
@@ -190,19 +178,9 @@ void CAccountsDlg::OnEditAccount()
     {
         return;
     }
-    const DWORD_PTR data = (DWORD_PTR)::SendMessageA(list, LB_GETITEMDATA, selection, 0);
-    DWORD_PTR accountData;
-    if (data <= MAX_CHARACTER_ROW_DATA)
-    {
-        accountData = (DWORD_PTR)::SendMessageA(list, LB_GETITEMDATA, selection - data, 0);
-    }
-    else
-    {
-        accountData = (DWORD_PTR)::SendMessageA(list, LB_GETITEMDATA, selection, 0);
-    }
 
     CEditAccountDlg dlg(nullptr);
-    dlg.SetAccount(reinterpret_cast<CAccount*>(accountData));
+    dlg.SetAccount(GetAccountOfRow(selection));
     dlg.DoModal();
     RefreshAccountList();
     OnSelChangeList();
@@ -238,9 +216,13 @@ void CAccountsDlg::OnDeleteCharacter()
 
     LockServer();
     CAccount* account = g_Players.FindAccountFromCharacterName(characterName);
-    g_Players.LockAccountAccess(account->Name);
-    g_Players.DeleteCharacterFromName(characterName);
-    g_Players.UnlockAccountAccess(account->Name);
+    // null when the player has deleted the character after the list was filled
+    if (account != nullptr)
+    {
+        g_Players.LockAccountAccess(account->Name);
+        g_Players.DeleteCharacterFromName(characterName);
+        g_Players.UnlockAccountAccess(account->Name);
+    }
     UnlockServer();
 
     ::SendMessageA(m_AccountList.m_hWnd, LB_DELETESTRING, selection, 0);

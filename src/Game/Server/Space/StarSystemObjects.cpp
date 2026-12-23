@@ -48,17 +48,8 @@ bool CStarSystem::RemoveSolar(CSrvGameObject* obj)
     unsigned int const objID = obj->GetID();
     Server_LookupCacheForget(objID);
 
-    SystemListNode* node = nullptr;
-    for (;;)
-    {
-        node = (node == nullptr) ? m_Solars.m_Head : node->Next;
-        if (node == nullptr)
-            return false;
-        if (node->Data == obj)
-            break;
-    }
-
-    m_Solars.Remove(node);
+    if (!m_Solars.Remove(obj))
+        return false;
 
     ISpatialPartition* const bucket = GetBucket(OBJ_SOLAR_NO_WAYPOINT_MASK);
     if (bucket != nullptr)
@@ -148,67 +139,83 @@ void CStarSystem::CreateLoot(unsigned int sourceObjID, LootCreateKind mode, FLoo
     }
 }
 
+// Helpers local to this file.
+namespace
+{
+    // The archetype stays loaded while the object uses it.
+    void CreateFromArchetype(CSrvGameObject* obj, Archetype::CRootArchetype const* arch)
+    {
+        Archetype::CRootArchetype* const loaded = const_cast<Archetype::CRootArchetype*>(arch);
+        loaded->Load();
+        obj->Create(loaded);
+        loaded->Release();
+    }
+
+    // 0 when no id is free.
+    unsigned int AllocateProjectileID()
+    {
+        unsigned int const id = FLIDMaker::GetInstance()->AllocateObjectID();
+        if (IsSetID(id))
+            return id;
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", __FILE__, __LINE__,
+              "Failed to allocate valid ID for a new mine, countermeasure or guided munition.\n");
+        return 0;
+    }
+
+    // A mine or countermeasure turns at random, at most with its speed.
+    template <typename Parms>
+    void FillDroppedParms(Parms& parms, unsigned int id, IObjDB* objects, ServerLaunchRecord const& rec)
+    {
+        parms.ID = id;
+        parms.ObjDB = objects;
+        parms.Pos = rec.Position;
+        parms.Orient = rec.Orientation;
+        parms.Velocity = rec.Velocity;
+
+        double lengthSq = (double)rec.Velocity.x * (double)rec.Velocity.x +
+                          (double)rec.Velocity.y * (double)rec.Velocity.y;
+        lengthSq += (double)rec.Velocity.z * (double)rec.Velocity.z;
+        float const speed = (float)std::sqrt(lengthSq);
+        parms.AngularVelocity = RandomInsideSphere(speed);
+        parms.OwnerID = rec.OwnerID;
+    }
+
+    // What the clients get for it.
+    template <typename Parms>
+    ServerCreateProjectileInfo MakeProjectileInfo(Parms const& parms, ServerLaunchRecord const& rec)
+    {
+        ServerCreateProjectileInfo info;
+        info.ObjID = parms.ID;
+        info.ArchetypeNickname = rec.Arch->GetID();
+        info.OwnerID = rec.OwnerID;
+        info.SubObjID = rec.EquipID;
+        info.Position = parms.Pos;
+        info.Orientation = MatrixToQuaternion(parms.Orient);
+        info.Velocity = parms.Velocity;
+        info.AngularVelocity = parms.AngularVelocity;
+        info.OwnerPlayer = 0;
+        return info;
+    }
+} // namespace
+
 // Retail: 0x06d08ef0
 void CStarSystem::CreateMine(ServerLaunchRecord const& rec)
 {
-    FLIDMaker* const maker = FLIDMaker::GetInstance();
-    if (maker == nullptr)
-    {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", __FILE__, __LINE__,
-              "Failed to get instance of global ID maker.\n");
+    unsigned int const id = AllocateProjectileID();
+    if (id == 0)
         return;
-    }
 
     ::CSrvMine* const obj = new ::CSrvMine();
-
-    Archetype::CEquipmentArchetype* const arch = const_cast<Archetype::CEquipmentArchetype*>(rec.Arch);
-    arch->Load();
-    obj->Create(arch);
-    arch->Release();
-
-    CMine* const mineObject = obj->Cmine();
+    CreateFromArchetype(obj, rec.Arch);
 
     CMine::CreateParms parms;
-
-    parms.ID = maker->AllocateObjectID();
-    if (!IsSetID(parms.ID))
-    {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s",
-              __FILE__, __LINE__,
-              "Failed to allocate valid ID for new mine.\n");
-        delete obj;
-        return;
-    }
-
-    parms.ObjDB = this;
-    parms.Pos = rec.Position;
-    parms.Orient = rec.Orientation;
-    parms.Velocity = rec.Velocity;
-
-    double lengthSq = (double)rec.Velocity.x * (double)rec.Velocity.x +
-                      (double)rec.Velocity.y * (double)rec.Velocity.y;
-    lengthSq += (double)rec.Velocity.z * (double)rec.Velocity.z;
-    float const speed = (float)std::sqrt(lengthSq);
-    parms.AngularVelocity = RandomInsideSphere(speed);
-    parms.OwnerID = rec.OwnerID;
-
-    mineObject->Init(parms);
+    FillDroppedParms(parms, id, this, rec);
+    obj->Cmine()->Init(parms);
     obj->EnterSystem(this, nullptr);
     obj->Arm();
-
     m_Mines.Append(obj);
 
-    ServerCreateProjectileInfo info;
-    info.ObjID = parms.ID;
-    info.ArchetypeNickname = arch->GetID();
-    info.OwnerID = rec.OwnerID;
-    info.SubObjID = rec.EquipID;
-    info.Position = parms.Pos;
-    info.Orientation = MatrixToQuaternion(parms.Orient);
-    info.Velocity = parms.Velocity;
-    info.AngularVelocity = parms.AngularVelocity;
-    info.OwnerPlayer = 0;
-
+    ServerCreateProjectileInfo const info = MakeProjectileInfo(parms, rec);
     for (CObserver& view : m_Players)
         view.CreateMineForPlayer(&info, obj);
 }
@@ -228,65 +235,21 @@ SrvAsteroid::CSrvMedMine* CStarSystem::CreateMedMine(unsigned int const& objID)
 // Retail: 0x06d092c0
 void CStarSystem::CreateCounterMeasure(ServerLaunchRecord const& rec)
 {
-    FLIDMaker* const maker = FLIDMaker::GetInstance();
-    if (maker == nullptr)
-    {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s",
-              __FILE__, __LINE__,
-              "Failed to get instance of global ID maker.\n");
+    unsigned int const id = AllocateProjectileID();
+    if (id == 0)
         return;
-    }
 
     ::CSrvCounterMeasure* const obj = new ::CSrvCounterMeasure();
-
-    Archetype::CEquipmentArchetype* const arch = const_cast<Archetype::CEquipmentArchetype*>(rec.Arch);
-    arch->Load();
-    obj->Create(arch);
-    arch->Release();
-
-    CCounterMeasure* const cmObject = obj->Ccountermeasure();
+    CreateFromArchetype(obj, rec.Arch);
 
     CCounterMeasure::CreateParms parms;
-
-    parms.ID = maker->AllocateObjectID();
-    if (!IsSetID(parms.ID))
-    {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s",
-              __FILE__, __LINE__,
-              "Failed to allocate valid ID for new mine.\n");
-        delete obj;
-        return;
-    }
-
-    parms.ObjDB = this;
-    parms.Pos = rec.Position;
-    parms.Orient = rec.Orientation;
-    parms.Velocity = rec.Velocity;
-
-    double lengthSq = (double)rec.Velocity.x * (double)rec.Velocity.x +
-                      (double)rec.Velocity.y * (double)rec.Velocity.y;
-    lengthSq += (double)rec.Velocity.z * (double)rec.Velocity.z;
-    float const speed = (float)std::sqrt(lengthSq);
-    parms.AngularVelocity = RandomInsideSphere(speed);
-    parms.OwnerID = rec.OwnerID;
-
-    cmObject->Init(parms);
+    FillDroppedParms(parms, id, this, rec);
+    obj->Ccountermeasure()->Init(parms);
     obj->EnterSystem(this, nullptr);
     obj->DivertMissiles();
-
     m_CounterMeasures.Append(obj);
 
-    ServerCreateProjectileInfo info;
-    info.ObjID = parms.ID;
-    info.ArchetypeNickname = arch->GetID();
-    info.OwnerID = rec.OwnerID;
-    info.SubObjID = rec.EquipID;
-    info.Position = parms.Pos;
-    info.Orientation = MatrixToQuaternion(parms.Orient);
-    info.Velocity = parms.Velocity;
-    info.AngularVelocity = parms.AngularVelocity;
-    info.OwnerPlayer = 0;
-
+    ServerCreateProjectileInfo const info = MakeProjectileInfo(parms, rec);
     for (CObserver& view : m_Players)
         view.CreateCounterForPlayer(&info, obj);
 }
@@ -294,32 +257,14 @@ void CStarSystem::CreateCounterMeasure(ServerLaunchRecord const& rec)
 // Retail: 0x06d09640
 void CStarSystem::CreateGuided(ServerLaunchRecord const& rec)
 {
-    FLIDMaker* const maker = FLIDMaker::GetInstance();
-    if (maker == nullptr)
-    {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s",
-              __FILE__, __LINE__,
-              "Failed to get instance of global ID maker.\n");
+    unsigned int const id = AllocateProjectileID();
+    if (id == 0)
         return;
-    }
-
-    unsigned int const id = maker->AllocateObjectID();
-    if (!IsSetID(id))
-    {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s",
-              __FILE__, __LINE__,
-              "Failed to allocate valid, dynamic ID for guided object.\n");
-        return;
-    }
 
     CSrvGameObject* const target = FindObject(rec.TargetID);
 
     CSrvGuided* const obj = new CSrvGuided();
-
-    Archetype::CEquipmentArchetype* const arch = const_cast<Archetype::CEquipmentArchetype*>(rec.Arch);
-    arch->Load();
-    obj->Create(arch);
-    arch->Release();
+    CreateFromArchetype(obj, rec.Arch);
 
     CGuided* const guidedObject = obj->Cguided();
 
@@ -349,7 +294,7 @@ void CStarSystem::CreateGuided(ServerLaunchRecord const& rec)
     info.Orientation = MatrixToQuaternion(parms.Orient);
     info.TargetID = rec.TargetID;
     info.TargetSubObjID = rec.TargetSubID;
-    info.ArchetypeNickname = arch->GetID();
+    info.ArchetypeNickname = rec.Arch->GetID();
     info.OwnerPlayer = 0;
     info.OwnerID = rec.OwnerID;
     info.SubObjID = rec.EquipID;
@@ -364,21 +309,10 @@ void CStarSystem::CreateGuided(ServerLaunchRecord const& rec)
     if (target == nullptr || target->IsDestroyed())
         return;
 
-    CObject* const raw = target->GetCObject();
-    if (raw == nullptr || !IsObjectClass(raw, CObject::CLASS_EQ_OBJ))
-        return;
-
-    IBehaviorManager* const behavior = static_cast<CEqObj*>(raw)->GetBehaviorInterface();
-    if (behavior == nullptr)
-        return;
-
-    BehaviorMissileLaunchedEvent missileBlock;
-    missileBlock.OwnerID = rec.OwnerID;
-    missileBlock.MissileID = id;
-    BehaviorManagerEvent missileEvent;
-    missileEvent.EventType = BehaviorManagerEvent::EVENT_MISSILE_LAUNCHED;
-    missileEvent.Data = &missileBlock;
-    behavior->OnEvent(&missileEvent);
+    BehaviorMissileLaunchedEvent event;
+    event.OwnerID = rec.OwnerID;
+    event.MissileID = id;
+    SendBehaviorEvent(target->GetCObject(), BehaviorManagerEvent::EVENT_MISSILE_LAUNCHED, &event);
 }
 
 // The clients are not told: they create their own bullets from FIREWEAPON.
@@ -386,11 +320,7 @@ void CStarSystem::CreateGuided(ServerLaunchRecord const& rec)
 void CStarSystem::CreateBullet(ServerBulletRecord const& rec)
 {
     CSrvBullet* const obj = new CSrvBullet();
-
-    Archetype::CMunitionArchetype* const arch = const_cast<Archetype::CMunitionArchetype*>(rec.Arch);
-    arch->Load();
-    obj->Create(arch);
-    arch->Release();
+    CreateFromArchetype(obj, rec.Arch);
 
     CBeam* const beam = obj->Cbeam();
 
@@ -1003,10 +933,8 @@ void CStarSystem::ResolveCollisionSide(CObject* part, unsigned int partID, CSrvG
             else
             {
                 // found by its CObject, not by an id
-                SystemListNode* node = nullptr;
-                while (m_Beams.Traverse(node, true))
+                for (CSrvGameObject* const data : m_Beams)
                 {
-                    CSrvGameObject* const data = node->Data;
                     if (data->Cobject() == part)
                     {
                         found = data;
@@ -1051,10 +979,8 @@ void CStarSystem::ResolveCollisionSide(CObject* part, unsigned int partID, CSrvG
 // Retail: 0x06ce34d0
 void CStarSystem::ProcessCollisions()
 {
-    SystemListNode* node = nullptr;
-    while (m_Beams.Traverse(node, true))
+    for (CSrvGameObject* const data : m_Beams)
     {
-        CSrvGameObject* const data = node->Data;
         CBeam* const beam = (data != nullptr)
                                 ? ObjectCast<CBeam>(data->GetCObject(), CObject::CLASS_BEAM)
                                 : nullptr;
@@ -1113,11 +1039,6 @@ void CStarSystem::SpawnMinedLoot(Vector const& pos, unsigned int containerArchID
                                   unsigned int contentsArchID, int count)
 {
     FLootRecord rec;
-    rec.MarkForPlayer = 0;
-    rec.NameID = 0;
-    rec.CanAITractor = true;
-    rec.Mission = false;
-
     rec.ID = FLIDMaker::GetInstance()->AllocateObjectID();
 
     Archetype::CEquipmentArchetype* const contents = Archetype::GetEquipment(contentsArchID);
@@ -1163,12 +1084,9 @@ namespace
         if (*cursorList != nullptr && *cursorList != list)
             return nullptr;
 
-        SystemListNode* node = static_cast<SystemListNode*>(*cursorNode);
-        for (;;)
+        MetaNode<CSrvGameObject>* node = static_cast<MetaNode<CSrvGameObject>*>(*cursorNode);
+        while (list->Traverse(node, true))
         {
-            node = (node == nullptr) ? list->m_Head : node->Next;
-            if (node == nullptr)
-                break;
             CSrvGameObject* const data = node->Data;
             if (filter)
             {
@@ -1194,54 +1112,32 @@ namespace
 // Retail: 0x06d0dde0
 IObjRW* __thiscall CStarSystem::GetNext(ObjDBCursor* cursor)
 {
-    CSrvGameObject* found = nullptr;
+    struct TypeList
+    {
+        unsigned int Types;
+        CObjectList* List;
+    };
+    TypeList const lists[] = {
+        { OBJ_SHIP_MASK, &m_Ships },
+        { OBJ_SOLAR_NO_WAYPOINT_MASK, &m_Solars },
+        { OBJ_LOOT, &m_Loot },
+        { OBJ_GUIDED, &m_GuidedMunitions },
+        { OBJ_BULLET, &m_Beams },
+        { OBJ_MINE, &m_Mines },
+        { OBJ_COUNTERMEASURE, &m_CounterMeasures },
+        { OBJ_ASTEROID, &m_MedAsteroids },
+    };
 
     unsigned int const mask = cursor->Mask;
-    if ((mask & OBJ_SHIP_MASK) != 0)
+    for (TypeList const& entry : lists)
     {
-        found = StarSystem_ObjDBStep(mask, &m_Ships, &cursor->Node, &cursor->List,
-                                     (mask & OBJ_SHIP_MASK) != OBJ_SHIP_MASK);
+        unsigned int const wanted = mask & entry.Types;
+        if (wanted == 0)
+            continue;
+        CSrvGameObject* const found =
+            StarSystem_ObjDBStep(mask, entry.List, &cursor->Node, &cursor->List, wanted != entry.Types);
         if (found != nullptr)
             return found;
     }
-    if ((mask & OBJ_SOLAR_NO_WAYPOINT_MASK) != 0)
-    {
-        found = StarSystem_ObjDBStep(mask, &m_Solars, &cursor->Node, &cursor->List,
-                                     (mask & OBJ_SOLAR_NO_WAYPOINT_MASK) != OBJ_SOLAR_NO_WAYPOINT_MASK);
-        if (found != nullptr)
-            return found;
-    }
-    if ((mask & OBJ_LOOT) != 0)
-    {
-        found = StarSystem_ObjDBStep(mask, &m_Loot, &cursor->Node, &cursor->List, false);
-        if (found != nullptr)
-            return found;
-    }
-    if ((mask & OBJ_GUIDED) != 0)
-    {
-        found = StarSystem_ObjDBStep(mask, &m_GuidedMunitions, &cursor->Node, &cursor->List, false);
-        if (found != nullptr)
-            return found;
-    }
-    if ((mask & OBJ_BULLET) != 0)
-    {
-        found = StarSystem_ObjDBStep(mask, &m_Beams, &cursor->Node, &cursor->List, false);
-        if (found != nullptr)
-            return found;
-    }
-    if ((mask & OBJ_MINE) != 0)
-    {
-        found = StarSystem_ObjDBStep(mask, &m_Mines, &cursor->Node, &cursor->List, false);
-        if (found != nullptr)
-            return found;
-    }
-    if ((mask & OBJ_COUNTERMEASURE) != 0)
-    {
-        found = StarSystem_ObjDBStep(mask, &m_CounterMeasures, &cursor->Node, &cursor->List, false);
-        if (found != nullptr)
-            return found;
-    }
-    if ((mask & OBJ_ASTEROID) != 0)
-        found = StarSystem_ObjDBStep(mask, &m_MedAsteroids, &cursor->Node, &cursor->List, false);
-    return found;
+    return nullptr;
 }

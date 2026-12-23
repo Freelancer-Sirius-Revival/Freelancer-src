@@ -283,11 +283,6 @@ void CSrvShip::TickJettison(float dt)
     EquipDesc& desc = m_Jettison.Front();
 
     FLootRecord record;
-    record.MarkForPlayer = 0;
-    record.NameID = 0;
-    record.CanAITractor = true;
-    record.Mission = false;
-
     record.ID = FLIDMaker::GetInstance()->AllocateObjectID();
 
     Archetype::CEquipmentArchetype* const contents = Archetype::GetEquipment(desc.ArchID);
@@ -428,25 +423,15 @@ bool CSrvShip::LightFuse(unsigned int sourceID, IDString const& fuseID,
             return;
         if (follower->IsPlayer())
             return;
-        IObjRW* const followerAgain = entry.Get();
-        CObject* const followerObj = const_cast<CObject*>(followerAgain->Cobject());
-        CEqObj* const followerEqObj = ObjectCast<CEqObj>(followerObj, CObject::CLASS_SHIP);
-        IBehaviorManager* const behavior = followerEqObj->GetBehaviorInterface();
-        if (behavior == nullptr)
-            return;
-        unsigned int leaderID = GetID();
-        BehaviorManagerEvent fuseEvent;
-        fuseEvent.EventType = BehaviorManagerEvent::EVENT_OBJECT_DYING;
-        fuseEvent.Data = &leaderID;
-        behavior->OnEvent(&fuseEvent);
+        unsigned int const leaderID = GetID();
+        SendBehaviorEvent(const_cast<CObject*>(follower->Cobject()), BehaviorManagerEvent::EVENT_OBJECT_DYING,
+                          &leaderID);
     };
 
-    for (std::vector<ObjRWWatcher>::const_iterator entry = raw->GetFormationFollowerSlots().begin();
-         entry != raw->GetFormationFollowerSlots().end(); ++entry)
-        notifyFollower(*entry);
-    for (std::vector<ObjRWWatcher>::const_iterator entry = raw->GetFollowFollowerSlots().begin();
-         entry != raw->GetFollowFollowerSlots().end(); ++entry)
-        notifyFollower(*entry);
+    for (ObjRWWatcher const& entry : raw->GetFormationFollowerSlots())
+        notifyFollower(entry);
+    for (ObjRWWatcher const& entry : raw->GetFollowFollowerSlots())
+        notifyFollower(entry);
     return lit;
 }
 

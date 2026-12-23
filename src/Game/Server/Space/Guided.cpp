@@ -61,18 +61,7 @@ CGuided* CSrvGuided::Cguided() const
 // Retail: 0x06cf3e50
 bool CSrvGuided::Create(Archetype::CRootArchetype* arch)
 {
-    m_Object = CObject::Alloc(CObject::CLASS_GUIDED);
-
-    arch->CreateInstance(static_cast<IEngineInstance*>(m_Object));
-
-    DALib::g_Engine->UpdateInstance(m_Object->GetIndex(), 0, 0.0f);
-
-    CObject* narrowed = m_Object;
-    if (narrowed == nullptr || !IsObjectClass(narrowed, CObject::CLASS_GUIDED))
-        narrowed = nullptr;
-    narrowed->Open(arch);
-
-    return GetIndex() != INVALID_INSTANCE_INDEX;
+    return CreateOfClass(CObject::CLASS_GUIDED, arch) && GetIndex() != INVALID_INSTANCE_INDEX;
 }
 
 // Retail: 0x06cf3ed0
@@ -352,36 +341,13 @@ bool CSrvGuided::Destroy(DestroyType kind, unsigned int objID)
 {
     CSrvGameObject::Destroy(kind, objID);
 
-    if (kind != DESTROY_FUSE)
-        return true;
-    if (GetOwnerSystem()->FindObject(objID, OBJ_COUNTERMEASURE) != nullptr)
+    if (kind != DESTROY_FUSE || GetOwnerSystem()->FindObject(objID, OBJ_COUNTERMEASURE) != nullptr)
         return true;
 
-    // An explosion needs a radius and an effect.
-    Archetype::CRootArchetype* const arch = m_Object->GetArchetype();
-    if (arch->ExplosionArch.IsEmpty())
-        return true;
-    Archetype::Explosion* const explosion = Archetype::GetExplosion(arch->ExplosionArch);
-    if (explosion == nullptr)
-        return true;
-    if (!((double)explosion->Radius > EXPLOSION_THRESHOLD))
-        return true;
-    if (!((double)explosion->Impulse > EXPLOSION_THRESHOLD) &&
-        !((double)explosion->HullDamage > EXPLOSION_THRESHOLD) &&
-        !((double)explosion->EnergyDamage > EXPLOSION_THRESHOLD))
-        return true;
-
-    ExplosionDamageEvent blast;
-    blast.ExplodingObjID = GetID();
-    blast.InflictorID = Cguided()->GetOwner();
     Archetype::CMunitionArchetype const* const munitionArch =
         static_cast<Archetype::CMunitionArchetype const*>(m_Object->GetArchetype());
-    blast.Cause = munitionArch->CruiseDisruptor ? DamageCause::CRUISE_DISRUPTER : DamageCause::MISSILE_TORPEDO;
-    blast.Position = GetPosition();
-    blast.ExplosionArch = explosion;
-    blast.SkipCollisionGroup = nullptr;
-    GetOwnerSystem()->Explode(blast);
-
+    SetOffArchExplosion(munitionArch->CruiseDisruptor ? DamageCause::CRUISE_DISRUPTER : DamageCause::MISSILE_TORPEDO,
+                        Cguided()->GetOwner());
     return true;
 }
 
@@ -527,18 +493,7 @@ CBeam* CSrvBullet::Cbeam() const
 // Retail: 0x06cf4d40
 bool CSrvBullet::Create(Archetype::CRootArchetype* arch)
 {
-    m_Object = CObject::Alloc(CObject::CLASS_BEAM);
-
-    arch->CreateInstance(static_cast<IEngineInstance*>(m_Object));
-
-    DALib::g_Engine->UpdateInstance(m_Object->GetIndex(), 0, 0.0f);
-
-    CObject* narrowed = m_Object;
-    if (narrowed == nullptr || !IsObjectClass(narrowed, CObject::CLASS_BEAM))
-        narrowed = nullptr;
-    narrowed->Open(arch);
-
-    return GetIndex() != INVALID_INSTANCE_INDEX;
+    return CreateOfClass(CObject::CLASS_BEAM, arch) && GetIndex() != INVALID_INSTANCE_INDEX;
 }
 
 // Bullets cannot be found by id.

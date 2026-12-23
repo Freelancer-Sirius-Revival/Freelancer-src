@@ -16,6 +16,7 @@
 #include "Server/PlayerData.h"
 #include "Server/Exports.h"
 #include "GF/BaseDB.h"
+#include "HandlePool.h"
 #include "Server/SpaceObjInfo.h"
 #include "Common/PhySys.h"
 #include "Space/SrvGameObject.h"
@@ -34,7 +35,6 @@
 #include <cmath>
 #include <cstring>
 #include <map>
-#include <stdexcept>
 #include <vector>
 #include <list>
 #include <cwchar>
@@ -45,45 +45,16 @@ namespace GlobalReputation = ::Reputation;
 namespace
 {
     constexpr unsigned int INVALID_GROUP_NAME_ID = 0xffffffff;
-    constexpr unsigned int VIBE_ID_COUNT = 4096;
-    constexpr unsigned int VIBE_IDS_PER_WORD = 32;
 
-    unsigned int s_VibeBitmap[VIBE_ID_COUNT / VIBE_IDS_PER_WORD] = {};
-    unsigned int s_VibeBitmapHint = 0;
+    HandlePool s_VibeIDs;
 } // namespace
 
-// The search starts after the last id given out, so that a freed id is not used again soon.
 // NO_VIBE_ID when all ids are in use.
 // Retail: 0x06d45b60
 unsigned int Server_VibeID_Alloc()
 {
-    unsigned int const count = s_VibeBitmapHint == 0 ? VIBE_ID_COUNT : VIBE_ID_COUNT - 1;
-    for (unsigned int step = 1; step <= count; ++step)
-    {
-        unsigned int const index = (s_VibeBitmapHint + step) % VIBE_ID_COUNT;
-        unsigned int const mask = 1u << (index % VIBE_IDS_PER_WORD);
-        bool const taken = (s_VibeBitmap[index / VIBE_IDS_PER_WORD] & mask) != 0;
-        if (!taken)
-        {
-            s_VibeBitmap[index / VIBE_IDS_PER_WORD] |= mask;
-            s_VibeBitmapHint = index;
-            return index;
-        }
-    }
-    return (unsigned int)NO_VIBE_ID;
+    return s_VibeIDs.Allocate();
 }
-
-// Helpers local to this file.
-namespace
-{
-    // Retail: 0x06d45c20
-    void Server_VibeID_Free(unsigned int index)
-    {
-        if (index >= VIBE_ID_COUNT)
-            throw std::out_of_range("invalid bitset<N> position");
-        s_VibeBitmap[index / VIBE_IDS_PER_WORD] &= ~(1u << (index % VIBE_IDS_PER_WORD));
-    }
-} // namespace
 
 namespace pub
 {
@@ -162,7 +133,7 @@ SERVER_API int __cdecl Alloc(int& vibeHandle, const FmtStr& nameFmtstr, const Fm
 SERVER_API int __cdecl Free(const int& vibeHandle)
 {
     VibeResult const result = GlobalReputation::Vibe::Free(vibeHandle);
-    Server_VibeID_Free((unsigned int)vibeHandle);
+    s_VibeIDs.Free((unsigned int)vibeHandle);
     return result;
 }
 

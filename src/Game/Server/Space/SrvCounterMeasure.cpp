@@ -42,18 +42,7 @@ CCounterMeasure* CSrvCounterMeasure::Ccountermeasure() const
 // Retail: 0x06ce6200
 bool CSrvCounterMeasure::Create(Archetype::CRootArchetype* arch)
 {
-    m_Object = CObject::Alloc(CObject::CLASS_COUNTER_MEASURE);
-
-    arch->CreateInstance(static_cast<IEngineInstance*>(m_Object));
-
-    DALib::g_Engine->UpdateInstance(m_Object->GetIndex(), 0, 0.0f);
-
-    CObject* narrowed = m_Object;
-    if (narrowed == nullptr || !IsObjectClass(narrowed, CObject::CLASS_SIMPLE))
-        narrowed = nullptr;
-    narrowed->Open(arch);
-
-    return GetIndex() != INVALID_INSTANCE_INDEX;
+    return CreateOfClass(CObject::CLASS_COUNTER_MEASURE, arch) && GetIndex() != INVALID_INSTANCE_INDEX;
 }
 
 // Countermeasures cannot be found by id.
@@ -122,32 +111,8 @@ void CSrvCounterMeasure::DivertMissiles()
 bool CSrvCounterMeasure::Destroy(DestroyType kind, unsigned int objID)
 {
     CSrvGameObject::Destroy(kind, objID);
-
-    // An explosion needs a radius and an effect.
-    if (kind != DESTROY_FUSE)
-        return true;
-
-    if (m_Object->GetArchetype()->ExplosionArch.IsEmpty())
-        return true;
-
-    Archetype::Explosion* const explosion =
-        Archetype::GetExplosion(m_Object->GetArchetype()->ExplosionArch);
-    if (explosion != nullptr &&
-        (double)explosion->Radius > EXPLOSION_THRESHOLD &&
-        ((double)explosion->Impulse > EXPLOSION_THRESHOLD ||
-         (double)explosion->HullDamage > EXPLOSION_THRESHOLD ||
-         (double)explosion->EnergyDamage > EXPLOSION_THRESHOLD))
-    {
-        ExplosionDamageEvent blast;
-        blast.ExplodingObjID = GetID();
-        blast.InflictorID = static_cast<CProjectile*>(m_Object)->GetOwner();
-        blast.Cause = DamageCause::EXPLOSION;
-        blast.Position = GetPosition();
-        blast.ExplosionArch = explosion;
-        blast.SkipCollisionGroup = nullptr;
-        GetOwnerSystem()->Explode(blast);
-    }
-
+    if (kind == DESTROY_FUSE)
+        SetOffArchExplosion(DamageCause::EXPLOSION, static_cast<CProjectile*>(m_Object)->GetOwner());
     return true;
 }
 

@@ -231,33 +231,7 @@ bool CSrvLoot::UpdateDecay(float dt)
 // Retail: 0x06cf2b10
 void CSrvLoot::ExplodeOnDestroy()
 {
-    Archetype::CRootArchetype* const arch = Cloot()->GetArchetype();
-    IDString const& explosionID = arch->ExplosionArch;
-    if (explosionID.IsEmpty())
-        return;
-
-    Archetype::Explosion* const explosion = Archetype::GetExplosion(explosionID);
-    if (explosion == nullptr)
-        return;
-
-    // An explosion needs a radius and an effect.
-    if (!((double)explosion->Radius > EXPLOSION_THRESHOLD))
-        return;
-    if (!((double)explosion->Impulse > EXPLOSION_THRESHOLD) &&
-        !((double)explosion->HullDamage > EXPLOSION_THRESHOLD) &&
-        !((double)explosion->EnergyDamage > EXPLOSION_THRESHOLD))
-    {
-        return;
-    }
-
-    ExplosionDamageEvent blast;
-    blast.InflictorID = 0;
-    blast.SkipCollisionGroup = nullptr;
-    blast.ExplodingObjID = GetID();
-    blast.Cause = DamageCause::EXPLOSION;
-    blast.Position = GetPosition();
-    blast.ExplosionArch = explosion;
-    GetOwnerSystem()->Explode(blast);
+    SetOffArchExplosion(DamageCause::EXPLOSION, 0);
 }
 
 // Drops the contents of a cargo pod as at most five loot objects. The rest is lost.
@@ -281,10 +255,7 @@ void CSrvLoot::SplitStack()
     {
         ++index;
 
-        FLootRecord templateObject = {};
-        templateObject.CanAITractor = true;
-        records.push_back(templateObject);
-        FLootRecord& record = records.back();
+        FLootRecord& record = records.emplace_back();
 
         record.ID = maker->AllocateObjectID();
         record.ContentsArch = Cloot()->ContentsArch();

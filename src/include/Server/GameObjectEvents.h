@@ -78,15 +78,15 @@ struct FLootRecord
                                                                // a cargo pod
     float ContentsHitPts;
     int Count;
-    unsigned int MarkForPlayer;                      // the player for whom it is marked, 0 for none
+    unsigned int MarkForPlayer = 0;                  // the player for whom it is marked, 0 for none
     // Replaces the name of the loot. 0 for none.
-    unsigned int NameID;
+    unsigned int NameID = 0;
     Vector Velocity;
     Vector Position;
     Matrix Orientation;
     Vector AngularVelocity;
-    bool CanAITractor;                               // AI ships may tractor it in
-    bool Mission;                                    // mission cargo
+    bool CanAITractor = true;                        // AI ships may tractor it in
+    bool Mission = false;                            // mission cargo
 };
 
 // OBJECT_DESTROYED. SpaceSupport can change DroppedEquip; the object then drops what is left in

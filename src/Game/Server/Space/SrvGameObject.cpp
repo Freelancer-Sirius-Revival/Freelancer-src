@@ -144,23 +144,11 @@ void CSrvGameObject::LeaveSystem(PhySys::CreateParms* outParms)
 // Retail: 0x06cee980
 void CSrvGameObject::OnObjectLeftSystem(unsigned int objID)
 {
-    CObject* const obj = m_Object;
-    if (obj == nullptr)
-        return;
-    if (!IsObjectClass(obj, CObject::CLASS_EQ_OBJ))
-        return;
-    IBehaviorManager* const behavior = static_cast<CEqObj*>(obj)->GetBehaviorInterface();
-    if (behavior == nullptr)
-        return;
-
-    BehaviorLeftSystemEvent payload;
-    payload.GateID = 0;
-    payload.GateType = 0;
-    payload.ShipID = objID;
-    BehaviorManagerEvent event;
-    event.EventType = BehaviorManagerEvent::EVENT_OBJECT_LEFT_SYSTEM;
-    event.Data = &payload;
-    behavior->OnEvent(&event);
+    BehaviorLeftSystemEvent event;
+    event.GateID = 0;
+    event.GateType = 0;
+    event.ShipID = objID;
+    SendBehaviorEvent(m_Object, BehaviorManagerEvent::EVENT_OBJECT_LEFT_SYSTEM, &event);
 }
 
 // Retail: 0x06cee9e0
@@ -215,38 +203,85 @@ void CSrvGameObject::MunitionHit(MunitionImpact const& hit, DamageList& damage)
         DamageHull(hit.Munition->HullDamage, damage);
 }
 
+int GetExplosionBandAt(ExplosionDamageEvent const& blast, double distance)
+{
+    float const outer = blast.ExplosionArch->Radius * blast.ExplosionArch->Radius;
+    float const middle = outer * EXPLOSION_MIDDLE_RADIUS_SQUARED_SCALE;
+    float const inner = outer * EXPLOSION_INNER_RADIUS_SQUARED_SCALE;
+
+    if (!(distance > 0.0))
+        distance = 0.0;
+    if (distance < inner)
+        return EXPLOSION_FULL_DAMAGE_BAND;
+    if (distance < middle)
+        return 2;
+    if (distance < outer)
+        return 1;
+    return 0;
+}
+
+void SendBehaviorEvent(CObject* object, BehaviorManagerEvent::Type type, void const* data)
+{
+    if (object == nullptr || !IsObjectClass(object, CObject::CLASS_EQ_OBJ))
+        return;
+    IBehaviorManager* const behavior = static_cast<CEqObj*>(object)->GetBehaviorInterface();
+    if (behavior == nullptr)
+        return;
+    BehaviorManagerEvent event;
+    event.EventType = type;
+    event.Data = const_cast<void*>(data);
+    behavior->OnEvent(&event);
+}
+
+int GetExplosionBand(ExplosionDamageEvent const& blast, Vector const& center, float radius)
+{
+    double const dx = (double)blast.Position.x - center.x;
+    double const dy = (double)blast.Position.y - center.y;
+    double const dz = (double)blast.Position.z - center.z;
+    return GetExplosionBandAt(blast, ((dz * dz + dx * dx) + dy * dy) - (double)radius * radius);
+}
+
+void CSrvGameObject::SetOffExplosion(Archetype::Explosion const* explosion, DamageCause cause,
+                                     unsigned int inflictorID, char const* skipCollisionGroup)
+{
+    constexpr double THRESHOLD = 0.0001;
+    if (explosion == nullptr || !(explosion->Radius > THRESHOLD))
+        return;
+    if (!(explosion->Impulse > THRESHOLD) && !(explosion->HullDamage > THRESHOLD) &&
+        !(explosion->EnergyDamage > THRESHOLD))
+        return;
+
+    ExplosionDamageEvent blast;
+    blast.ExplodingObjID = GetID();
+    blast.InflictorID = inflictorID;
+    blast.Cause = cause;
+    blast.Position = GetPosition();
+    blast.ExplosionArch = explosion;
+    blast.SkipCollisionGroup = skipCollisionGroup;
+    GetOwnerSystem()->Explode(blast);
+}
+
+void CSrvGameObject::SetOffArchExplosion(DamageCause cause, unsigned int inflictorID,
+                                         char const* skipCollisionGroup)
+{
+    IDString const& explosionID = m_Object->GetArchetype()->ExplosionArch;
+    if (!explosionID.IsEmpty())
+        SetOffExplosion(Archetype::GetExplosion(explosionID), cause, inflictorID, skipCollisionGroup);
+}
+
 // Full damage within a third of the radius, 2/3 within two thirds, 1/3 up to the radius.
 // Retail: 0x06ceeb80
 void CSrvGameObject::ExplosionHit(ExplosionDamageEvent const& blast, DamageList& damage)
 {
-    float const radius = blast.ExplosionArch->Radius;
-    float const radius2 = radius * radius;
-    float const band2 = radius2 * EXPLOSION_MIDDLE_RADIUS_SQUARED_SCALE;
-    float const band3 = radius2 * EXPLOSION_INNER_RADIUS_SQUARED_SCALE;
-
     Vector center;
     float const objRadius = m_Object->GetPhysicalRadiusR(center);
-
-    double const dx = (double)blast.Position.x - center.x;
-    double const dy = (double)blast.Position.y - center.y;
-    double const dz = (double)blast.Position.z - center.z;
-    double dist2 = ((dz * dz + dx * dx) + dy * dy) - (double)objRadius * objRadius;
-    if (!(dist2 > 0.0))
-        dist2 = 0.0;
-
-    int factor;
-    if (dist2 < band3)
-        factor = EXPLOSION_FULL_DAMAGE_BAND;
-    else if (dist2 < band2)
-        factor = 2;
-    else if (dist2 < radius2)
-        factor = 1;
-    else
+    int const band = GetExplosionBand(blast, center, objRadius);
+    if (band == 0)
         return;
 
     float const resistance = m_Object->GetArchetype()->ExplosionResistance;
     float const amount = (float)(
-        (((double)factor * EXPLOSION_DAMAGE_PER_BAND) * blast.ExplosionArch->HullDamage) * resistance);
+        (((double)band * EXPLOSION_DAMAGE_PER_BAND) * blast.ExplosionArch->HullDamage) * resistance);
     DamageHull(amount, damage);
 }
 

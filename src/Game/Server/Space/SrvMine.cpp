@@ -60,19 +60,7 @@ CMine* CSrvMine::Cmine() const
 // Retail: 0x06cf34e0
 bool CSrvMine::Create(Archetype::CRootArchetype* arch)
 {
-    m_Object = CObject::Alloc(CObject::CLASS_MINE);
-
-    // Open needs the engine instance.
-    arch->CreateInstance(static_cast<IEngineInstance*>(m_Object));
-
-    DALib::g_Engine->UpdateInstance(m_Object->GetIndex(), 0, 0.0f);
-
-    CObject* narrowed = m_Object;
-    if (narrowed == nullptr || !IsObjectClass(narrowed, CObject::CLASS_SIMPLE))
-        narrowed = nullptr;
-    narrowed->Open(arch);
-
-    return GetIndex() != INVALID_INSTANCE_INDEX;
+    return CreateOfClass(CObject::CLASS_MINE, arch) && GetIndex() != INVALID_INSTANCE_INDEX;
 }
 
 // Retail: 0x06d02cb0
@@ -197,32 +185,8 @@ bool CSrvMine::Update(float dt)
 bool CSrvMine::Destroy(DestroyType kind, unsigned int objID)
 {
     CSrvGameObject::Destroy(kind, objID);
-
-    // An explosion needs a radius and an effect.
-    if (kind != DESTROY_FUSE)
-        return true;
-
-    Archetype::CRootArchetype* const arch = m_Object->GetArchetype();
-    if (arch->ExplosionArch.IsEmpty())
-        return true;
-
-    Archetype::Explosion* const explosion = Archetype::GetExplosion(arch->ExplosionArch);
-    if (explosion != nullptr &&
-        (double)explosion->Radius > EXPLOSION_THRESHOLD &&
-        ((double)explosion->Impulse > EXPLOSION_THRESHOLD ||
-         (double)explosion->HullDamage > EXPLOSION_THRESHOLD ||
-         (double)explosion->EnergyDamage > EXPLOSION_THRESHOLD))
-    {
-        ExplosionDamageEvent blast;
-        blast.ExplodingObjID = GetID();
-        blast.InflictorID = Cmine()->GetOwner();
-        blast.Cause = DamageCause::MINE;
-        blast.Position = GetPosition();
-        blast.ExplosionArch = explosion;
-        blast.SkipCollisionGroup = nullptr;
-        GetOwnerSystem()->Explode(blast);
-    }
-
+    if (kind == DESTROY_FUSE)
+        SetOffArchExplosion(DamageCause::MINE, Cmine()->GetOwner());
     return true;
 }
 

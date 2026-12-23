@@ -5,7 +5,6 @@
 
 #include "StdAfx.h"
 #include "ChatAccountDlg.h"
-#include "ChatRdlNodeHolder.h"
 #include "RichEditText.h"
 #include "FLServerApp.h"
 #include "Server/PlayerDB.h"
@@ -18,13 +17,8 @@ namespace
 {
     std::map<CaseInsensitiveWString, CChatAccountDlg*> s_ChatAccountDialogs;
 
-    char s_ChatAccountBuffer[0x800];
-
     // The sender of every message of this dialog.
     const ChatID CHAT_ID_CONSOLE(ChatAddress::CONSOLE);
-
-    const int INPUT_LIMIT_CHARS = 0x200;
-    const int INPUT_TEXT_BYTES = 0x800;
 } // namespace
 
 // Retail: 0x00413fd0
@@ -68,8 +62,7 @@ CChatAccountDlg* CChatAccountDlg::FindByName(CaseInsensitiveWString& name)
 BOOL CChatAccountDlg::OnInitDialog()
 {
     CDialog::OnInitDialog();
-    ::SendMessageA(m_InputEdit.m_hWnd, EM_SETEVENTMASK, 0, ENM_KEYEVENTS);
-    ::SendMessageA(m_InputEdit.m_hWnd, EM_EXLIMITTEXT, 0, INPUT_LIMIT_CHARS);
+    InitChatInput(m_InputEdit);
     s_ChatAccountDialogs[m_AccountName] = this;
     SetRichEditText(m_TitleEdit.m_hWnd, m_AccountName.c_str());
     LockServer();
@@ -110,29 +103,15 @@ void CChatAccountDlg::OnMsgFilterInput(NMHDR* header, LRESULT* result)
         return;
     }
 
-    if (::SendMessageA(m_InputEdit.m_hWnd, WM_GETTEXTLENGTH, 0, 0) != 0)
+    LockServer();
+    ChatInputMessage message;
+    if (TakeChatInput(m_InputEdit, ChatStyle::PLAYER, message))
     {
-        wchar_t text[INPUT_TEXT_BYTES / sizeof(wchar_t)];
-        GetRichEditText(m_InputEdit.m_hWnd, text, INPUT_TEXT_BYTES);
-        LockServer();
-        {
-            RenderDisplayList rdl;
-            AppendChatStyledText(rdl, ChatStyle::PLAYER, text);
-
-            CBinaryRDLWriter writer;
-            unsigned int size;
-            if (writer.WriteBuffer(rdl, s_ChatAccountBuffer, sizeof(s_ChatAccountBuffer), size))
-            {
-                CAccount* account = g_Players.FindAccountFromName(m_AccountName);
-                const ChatID target = account != nullptr ? ChatIDForPlayer(account->ClientID) : CHAT_ID_CONSOLE;
-                g_Server.SubmitChat(CHAT_ID_CONSOLE, size, s_ChatAccountBuffer, target, NO_CHAT_SYSTEM_ID);
-            }
-            UnlockServer();
-        }
+        CAccount* account = g_Players.FindAccountFromName(m_AccountName);
+        const ChatID target = account != nullptr ? ChatIDForPlayer(account->ClientID) : CHAT_ID_CONSOLE;
+        g_Server.SubmitChat(CHAT_ID_CONSOLE, message.Size, message.Data, target, NO_CHAT_SYSTEM_ID);
     }
-
-    m_InputEdit.SetSel(0, -1);
-    ::SendMessageA(m_InputEdit.m_hWnd, WM_CLEAR, 0, 0);
+    UnlockServer();
     *result = 1;
 }
 

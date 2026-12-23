@@ -4,7 +4,6 @@
 
 #include "StdAfx.h"
 #include "UniverseChatDlg.h"
-#include "ChatRdlNodeHolder.h"
 #include "RichEditText.h"
 #include "FLServerApp.h"
 #include "Server/IServerImpl.h"
@@ -12,13 +11,8 @@
 // Helpers local to this file.
 namespace
 {
-    char s_ChatUniverseBuffer[0x800];
-
     // The target of every message of this dialog.
     const ChatID CHAT_ID_UNIVERSE(ChatAddress::UNIVERSE);
-
-    const int INPUT_LIMIT_CHARS = 0x200;
-    const int INPUT_TEXT_BYTES = 0x800;
 } // namespace
 
 CUniverseChatDlg g_UniverseChatDlg;
@@ -47,8 +41,7 @@ END_MESSAGE_MAP()
 BOOL CUniverseChatDlg::OnInitDialog()
 {
     CDialog::OnInitDialog();
-    ::SendMessageA(m_InputEdit.m_hWnd, EM_SETEVENTMASK, 0, ENM_KEYEVENTS);
-    ::SendMessageA(m_InputEdit.m_hWnd, EM_EXLIMITTEXT, 0, INPUT_LIMIT_CHARS);
+    InitChatInput(m_InputEdit);
     LockServer();
     g_UniverseChatHook = &CUniverseChatDlg::OnUniverseChat;
     UnlockServer();
@@ -98,28 +91,14 @@ void CUniverseChatDlg::OnMsgFilterInput(NMHDR* header, LRESULT* result)
         return;
     }
 
-    if (::SendMessageA(m_InputEdit.m_hWnd, WM_GETTEXTLENGTH, 0, 0) != 0)
+    LockServer();
+    ChatInputMessage message;
+    if (TakeChatInput(m_InputEdit, ChatStyle::UNIVERSE, message))
     {
-        wchar_t text[INPUT_TEXT_BYTES / sizeof(wchar_t)];
-        GetRichEditText(m_InputEdit.m_hWnd, text, INPUT_TEXT_BYTES);
-        LockServer();
-        {
-            RenderDisplayList rdl;
-            AppendChatStyledText(rdl, ChatStyle::UNIVERSE, text);
-
-            CBinaryRDLWriter writer;
-            unsigned int size;
-            if (writer.WriteBuffer(rdl, s_ChatUniverseBuffer, sizeof(s_ChatUniverseBuffer), size))
-            {
-                const ChatID sender(ChatAddress::CONSOLE);
-                g_Server.SubmitChat(sender, size, s_ChatUniverseBuffer, CHAT_ID_UNIVERSE, NO_CHAT_SYSTEM_ID);
-            }
-            UnlockServer();
-        }
+        const ChatID sender(ChatAddress::CONSOLE);
+        g_Server.SubmitChat(sender, message.Size, message.Data, CHAT_ID_UNIVERSE, NO_CHAT_SYSTEM_ID);
     }
-
-    m_InputEdit.SetSel(0, -1);
-    ::SendMessageA(m_InputEdit.m_hWnd, WM_CLEAR, 0, 0);
+    UnlockServer();
     *result = 1;
 }
 

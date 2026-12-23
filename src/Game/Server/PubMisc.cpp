@@ -144,17 +144,13 @@ SERVER_API bool __cdecl SinglePlayer()
 // Retail: 0x06d5e1f0
 SERVER_API int __cdecl GetFullHealth(const unsigned int& objID, unsigned int& outHealth)
 {
-    int result = PUB_RESULT_INVALID_ARGUMENT;
     if (!IsSetID(objID))
-        return result;
+        return PUB_RESULT_INVALID_ARGUMENT;
     Archetype::CShipArchetype* shipArch = Archetype::GetShip(objID);
-    if (shipArch != nullptr)
-    {
-        outHealth = (unsigned int)(long long)shipArch->HitPts;
-        return 0;
-    }
-    result = PUB_RESULT_NOT_FOUND;
-    return result;
+    if (shipArch == nullptr)
+        return PUB_RESULT_NOT_FOUND;
+    outHealth = (unsigned int)(long long)shipArch->HitPts;
+    return 0;
 }
 
 // Retail: 0x06d5e230
@@ -205,69 +201,53 @@ SERVER_API int __cdecl GetShipID(unsigned int& outShipID, char const* shipName)
 // Retail: 0x06d5e330
 SERVER_API int __cdecl GetType(const unsigned int& objID, unsigned int& outType)
 {
-    int result = PUB_RESULT_INVALID_ARGUMENT;
     if (!IsSetID(objID))
-        return result;
+        return PUB_RESULT_INVALID_ARGUMENT;
     Archetype::CShipArchetype* shipArch = Archetype::GetShip(objID);
-    if (shipArch != nullptr)
-    {
-        outType = shipArch->ObjectType;
-        return 0;
-    }
-    result = PUB_RESULT_NOT_FOUND;
-    return result;
+    if (shipArch == nullptr)
+        return PUB_RESULT_NOT_FOUND;
+    outType = shipArch->ObjectType;
+    return 0;
 }
 
 // objID is a solar archetype.
 // Retail: 0x06d5e370
 SERVER_API int __cdecl GetSolarType(const unsigned int& objID, unsigned int& outType)
 {
-    int result = PUB_RESULT_INVALID_ARGUMENT;
     if (!IsSetID(objID))
-        return result;
+        return PUB_RESULT_INVALID_ARGUMENT;
     Archetype::CSolarArchetype* solarArch = Archetype::GetSolar(objID);
-    if (solarArch != nullptr)
-    {
-        outType = solarArch->ObjectType;
-        return 0;
-    }
-    result = PUB_RESULT_NOT_FOUND;
-    return result;
+    if (solarArch == nullptr)
+        return PUB_RESULT_NOT_FOUND;
+    outType = solarArch->ObjectType;
+    return 0;
 }
 
 // Truncated. objID is a solar archetype.
 // Retail: 0x06d5e3b0
 SERVER_API int __cdecl GetMaxHitPoints(const unsigned int& objID, int& outHP)
 {
-    int result = PUB_RESULT_INVALID_ARGUMENT;
     if (!IsSetID(objID))
-        return result;
+        return PUB_RESULT_INVALID_ARGUMENT;
     Archetype::CSolarArchetype* solarArch = Archetype::GetSolar(objID);
-    if (solarArch != nullptr)
-    {
-        outHP = (int)(long long)solarArch->HitPts;
-        return 0;
-    }
-    result = PUB_RESULT_NOT_FOUND;
-    return result;
+    if (solarArch == nullptr)
+        return PUB_RESULT_NOT_FOUND;
+    outHP = (int)(long long)solarArch->HitPts;
+    return 0;
 }
 
 // Retail: 0x06d5e3f0
 SERVER_API int __cdecl GetGoodProperties(const unsigned int& goodID, float& outVolume, float& outMass)
 {
-    int result = PUB_RESULT_INVALID_ARGUMENT;
     if (!IsSetID(goodID))
-        return result;
+        return PUB_RESULT_INVALID_ARGUMENT;
     unsigned int archID = Good2Arch(goodID);
     Archetype::CEquipmentArchetype* equip = Archetype::GetEquipment(archID);
-    if (equip != nullptr)
-    {
-        outVolume = equip->Volume;
-        outMass = equip->Mass;
-        return 0;
-    }
-    result = PUB_RESULT_NOT_FOUND;
-    return result;
+    if (equip == nullptr)
+        return PUB_RESULT_NOT_FOUND;
+    outVolume = equip->Volume;
+    outMass = equip->Mass;
+    return 0;
 }
 
 // Retail: 0x06d5e440

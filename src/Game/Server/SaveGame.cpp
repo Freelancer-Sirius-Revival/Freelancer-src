@@ -82,6 +82,36 @@ void SaveFile::Encode()
     Server_FLS1Transform(&Contents[0], length);
 }
 
+bool SaveFileBuffer::Load(char const* path)
+{
+    File = fopen(path, "rt");
+    if (File == nullptr)
+        return false;
+    char magic[SAVE_MAGIC_SIZE] = { 0, 0, 0, 0 };
+    fread(magic, 1, sizeof(magic), File);
+    if (memcmp(magic, "FLSG", sizeof(magic)) == 0)
+    {
+        CloseFile();
+        return false;
+    }
+    if (memcmp(magic, SERVER_FLS1_MAGIC, sizeof(magic)) == 0)
+    {
+        // The encoded text is read without the conversion of line ends.
+        CloseFile();
+        File = fopen(path, "rb");
+        if (File == nullptr)
+            return false;
+        ReadTail(SAVE_MAGIC_SIZE);
+        Encode();
+    }
+    else
+    {
+        ReadTail(0);
+    }
+    CloseFile();
+    return true;
+}
+
 CSaveGameWriter::CSaveGameWriter()
     : SaveFile(), ISave(), m_Path()
 {

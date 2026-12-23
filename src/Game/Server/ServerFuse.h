@@ -40,6 +40,8 @@ class CServerFuseAction : public CFuseAction  // retail: ServerFuseAction
 {
 public:
     CServerFuseAction();
+    // A copy has the trigger times but neither the owner nor the triggered state.
+    CServerFuseAction(CServerFuseAction const& other);
     ~CServerFuseAction() override;
 
     CSrvEqObj* GetOwner() const { return m_Owner; }
@@ -48,8 +50,6 @@ public:
 private:
     CSrvEqObj* m_Owner;
 };
-
-// CopyArchProperties copies the values from the file, not the state.
 
 // [ignite_fuse] lights another fuse.
 class CIgniteFuseAction : public CServerFuseAction  // retail: IgniteFuseAction
@@ -62,10 +62,6 @@ public:
     void Trigger(unsigned sourceID, unsigned short subObjID) override;
     // Also puts out the other fuse.
     void UnTrigger(unsigned short subObjID) override;
-
-protected:
-    using CFuseAction::CopyArchProperties;
-    virtual void CopyArchProperties(CIgniteFuseAction const& other);
 
 private:
     IDString m_FuseID; // fuse
@@ -93,10 +89,6 @@ public:
     bool Read(INIReader& reader) override;
     void Trigger(unsigned sourceID, unsigned short subObjID) override;
 
-protected:
-    using CFuseAction::CopyArchProperties;
-    virtual void CopyArchProperties(CDamageRootAction const& other);
-
 private:
     int m_Hitpoints;    // hitpoints
     // damage_type; false for "absolute"
@@ -112,10 +104,6 @@ public:
     CFuseAction* Clone() const override;
     bool Read(INIReader& reader) override;
     void Trigger(unsigned sourceID, unsigned short subObjID) override;
-
-protected:
-    using CFuseAction::CopyArchProperties;
-    virtual void CopyArchProperties(CDestroyGroupAction const& other);
 
 private:
     void PickLivingGroup();
@@ -133,10 +121,6 @@ public:
     CFuseAction* Clone() const override;
     bool Read(INIReader& reader) override;
     void Trigger(unsigned sourceID, unsigned short subObjID) override;
-
-protected:
-    using CFuseAction::CopyArchProperties;
-    virtual void CopyArchProperties(CDamageGroupAction const& other);
 
 private:
     CacheString m_GroupName; // group_name
@@ -156,10 +140,6 @@ public:
     bool Read(INIReader& reader) override;
     void Trigger(unsigned sourceID, unsigned short subObjID) override;
 
-protected:
-    using CFuseAction::CopyArchProperties;
-    virtual void CopyArchProperties(CDestroyHardpointAttachmentAction const& other);
-
 private:
     CacheString m_Hardpoint; // hardpoint
     DamageEntry::SubObjFate m_Fate; // fate: debris, disappear, loot
@@ -175,10 +155,6 @@ public:
     CFuseAction* Clone() const override;
     bool Read(INIReader& reader) override;
     void Trigger(unsigned sourceID, unsigned short subObjID) override;
-
-protected:
-    using CFuseAction::CopyArchProperties;
-    virtual void CopyArchProperties(CDamageHardpointAttachmentAction const& other);
 
 private:
     CacheString m_Hardpoint; // hardpoint
@@ -197,10 +173,6 @@ public:
     bool Read(INIReader& reader) override;
     void Trigger(unsigned sourceID, unsigned short subObjID) override;
 
-protected:
-    using CFuseAction::CopyArchProperties;
-    virtual void CopyArchProperties(CImpulseAction const& other);
-
 private:
     CacheString m_Hardpoint; // hardpoint
     float m_Force;           // force
@@ -214,14 +186,11 @@ class CTumbleAction : public CServerFuseAction  // retail: TumbleAction
 {
 public:
     CTumbleAction();
+    CTumbleAction(CTumbleAction const& other);
 
     CFuseAction* Clone() const override;
     bool Read(INIReader& reader) override;
     void Trigger(unsigned sourceID, unsigned short subObjID) override;
-
-protected:
-    using CFuseAction::CopyArchProperties;
-    virtual void CopyArchProperties(CTumbleAction const& other);
 
 private:
     void TumbleShip();
@@ -245,10 +214,6 @@ public:
     bool Read(INIReader& reader) override;
     void Trigger(unsigned sourceID, unsigned short subObjID) override;
 
-protected:
-    using CFuseAction::CopyArchProperties;
-    virtual void CopyArchProperties(CMakeInvincibleAction const& other);
-
 private:
     bool m_TurnOn; // turn_on
 };
@@ -262,10 +227,6 @@ public:
     CFuseAction* Clone() const override;
     bool Read(INIReader& reader) override;
     void Trigger(unsigned sourceID, unsigned short subObjID) override;
-
-protected:
-    using CFuseAction::CopyArchProperties;
-    virtual void CopyArchProperties(CDumpCargoAction const& other);
 
 private:
     CacheString m_OriginHardpoint; // origin_hardpoint

@@ -10,6 +10,7 @@
 #include <list>
 #include <vector>
 
+#include "Common/IBehaviorManager.h"
 #include "Common/IObjInspectImpl.h"
 #include "Common/Object.h"
 #include "Common/Archetype.h"
@@ -34,15 +35,22 @@ struct CCounterMeasure;
 
 constexpr unsigned int ALL_OBJECT_TYPES = 0xffffffff;
 
-// An explosion needs a radius and one effect above this.
-constexpr double EXPLOSION_THRESHOLD = 0.0001;
-
 // The damage falls by a third at each third of the radius.
 constexpr float EXPLOSION_INNER_RADIUS_SQUARED_SCALE = 1.0f / 9.0f;
 constexpr float EXPLOSION_MIDDLE_RADIUS_SQUARED_SCALE = 4.0f / 9.0f;
 constexpr float EXPLOSION_DAMAGE_PER_BAND = 1.0f / 3.0f;
 constexpr int EXPLOSION_FULL_DAMAGE_BAND = 3;
 
+// The damage band for a target with this center and radius: 3 within a third of the explosion's
+// radius, 2 within two thirds, 1 within the radius, 0 outside. The squared radius of the target is
+// taken off the squared distance.
+int GetExplosionBand(ExplosionDamageEvent const& blast, Vector const& center, float radius);
+// The same for a squared distance.
+int GetExplosionBandAt(ExplosionDamageEvent const& blast, double distance);
+
+// Tells the AI of the object. Nothing happens for null, for an object that can have no AI and for
+// one that has none yet.
+void SendBehaviorEvent(CObject* object, BehaviorManagerEvent::Type type, void const* data);
 
 // rand() to [0, 1)
 constexpr float RAND_SCALE_FLOAT = 1.0f / (RAND_MAX + 1.0f);
@@ -222,6 +230,13 @@ protected:
     bool CreateOfClass(CObject::Class objectClass, Archetype::CRootArchetype* arch);
     bool FindOfClass(CObject::Class objectClass, unsigned int const& id);
 
+    // Explodes at the place of the object. Nothing happens without an explosion (null), or when it
+    // has no radius or no effect. skipCollisionGroup can be null.
+    void SetOffExplosion(Archetype::Explosion const* explosion, DamageCause cause, unsigned int inflictorID,
+                         char const* skipCollisionGroup = nullptr);
+    // The same with the explosion of the archetype.
+    void SetOffArchExplosion(DamageCause cause, unsigned int inflictorID, char const* skipCollisionGroup = nullptr);
+
     void FlushPendingDamage(DamageList& pending);
 };
 
@@ -340,6 +355,24 @@ public:
     bool DamageHullScaled(float amount, bool armorReduces, DamageList& damage);
 
 private:
+    // false for a destroyed object and outside of a system.
+    bool CanAct() const;
+    // The fuse on this object, or null.
+    CServerFuse* FindFuse(IDString const& fuseID);
+    void SendFuse(unsigned int sourceID, IDString const& fuseID, unsigned short subObjID, float atT,
+                  float lifetime, bool lit);
+    float AskDeathFuseLifetime();
+    double ScaleByDifficulty(float damage) const;
+    void ReportDamage(DamageList const& damage, DamageEntry const& entry, EquipType equipType,
+                      Archetype::CollisionGroup::GroupType groupType, float hitPts, double maxHitPts);
+
+    bool CanBeLooted(DamageList const& damage) const;
+    void QueueLootVisit(DamageList const& damage);
+    bool GetDroppedDesc(CEquip* equip, DamageEntry::SubObjFate fate, DamageList const& damage,
+                        EquipDesc& outDesc);
+    bool DropCargoPod(CEquip* pod, CECargo* cargo, DamageEntry::SubObjFate fate, DamageList const& damage);
+    bool DropEquip(CEquip* equip, DamageEntry::SubObjFate fate, DamageList const& damage);
+
     struct DockRequest
     {
         int Port;
@@ -366,6 +399,20 @@ public:
     template <typename FReadHitPtsType>
     void SweepFuses(std::vector<Archetype::GroupFuse> const& list, FReadHitPtsType readHitPts,
                      float after, unsigned short subObjID, unsigned int inflictorID);
+};
+
+// A projectile that leaves a barrel.
+struct ServerLaunchRecord
+{
+    unsigned int OwnerPlayer;
+    unsigned int OwnerID;
+    unsigned short EquipID;
+    Archetype::CEquipmentArchetype const* Arch;
+    Vector Position;
+    Matrix Orientation;
+    Vector Velocity;
+    unsigned int TargetID;                   // guided munitions only, 0 without a target
+    unsigned short TargetSubID;              // guided munitions only
 };
 
 // The server side of one item. It listens to the events of its CEquip.
@@ -422,26 +469,37 @@ public:
     CSrvLauncher(CEquip* equip, CSrvEqObj* owner);
 
     // false when the launcher cannot fire.
-    virtual bool Fire(Vector const& target) = 0;
+    bool Fire(Vector const& target);
     // Fires straight ahead.
     virtual bool FireForward(int sourceClient);
     // For a shot that a client has reported.
-    virtual bool FireUnchecked(Vector const& target) = 0;
+    virtual bool FireUnchecked(Vector const& target);
+
+    // for the repair of offline weapons
+    double LastDamageTime;
+
+protected:
+    // Creates the projectiles. The ammunition is taken already.
+    virtual void Launch(Vector const& target) = 0;
 
     // Takes the ammunition, in multiplayer also the power. false when the shot is not possible.
     bool UseAmmo();
 
-    // for the repair of offline weapons
-    double LastDamageTime;
+    // A point far away in the average direction of the barrels.
+    Vector GetForwardAim() const;
+
+    // One record for each barrel. The fields for the target are only set for a locked target.
+    std::vector<ServerLaunchRecord> MakeLaunchRecords(Archetype::CEquipmentArchetype const* projectile,
+                                                      Vector const& target) const;
 };
 
 class CSrvMineDropper : public CSrvLauncher  // retail: SrvMineDropper
 {
 public:
     CSrvMineDropper(CEquip* equip, CSrvEqObj* owner);
-    bool Fire(Vector const& target) override;
-    bool FireUnchecked(Vector const& target) override;
-    void Launch(Vector const& target);
+
+protected:
+    void Launch(Vector const& target) override;
 };
 
 class CSrvCounterMeasureDropper : public CSrvLauncher  // retail: SrvCounterMeasureDropper
@@ -449,35 +507,27 @@ class CSrvCounterMeasureDropper : public CSrvLauncher  // retail: SrvCounterMeas
 public:
     CSrvCounterMeasureDropper(CEquip* equip, CSrvEqObj* owner);
     void Notify(Event code, void* param) override;
-    bool Fire(Vector const& target) override;
-    bool FireUnchecked(Vector const& target) override;
-    void Launch(Vector const& target);
+
+protected:
+    void Launch(Vector const& target) override;
 };
 
 class CSrvGun : public CSrvLauncher  // retail: SrvGun
 {
 public:
     CSrvGun(CEquip* equip, CSrvEqObj* owner);
-    bool Fire(Vector const& target) override;
     bool FireForward(int sourceClient) override;
     bool FireUnchecked(Vector const& target) override;
-    // only in multiplayer
-    virtual void LaunchBullets(Vector const& target);
-    // for munitions that seek a target
-    virtual void LaunchGuided(Vector const& target);
-};
 
-struct ServerLaunchRecord
-{
-    unsigned int OwnerPlayer;
-    unsigned int OwnerID;
-    unsigned short EquipID;
-    Archetype::CEquipmentArchetype const* Arch;
-    Vector Position;
-    Matrix Orientation;
-    Vector Velocity;
-    unsigned int TargetID;                   // guided munitions only, 0 without a target
-    unsigned short TargetSubID;              // guided munitions only
+protected:
+    // Bullets only in multiplayer.
+    void Launch(Vector const& target) override;
+
+private:
+    // The munition seeks a target.
+    bool IsGuided() const;
+    void LaunchBullets(Vector const& target);
+    void LaunchGuided(Vector const& target);
 };
 
 struct ServerBulletRecord

@@ -313,62 +313,16 @@ void LoadCollisionGroupKey(INIReader& reader, PlayerData::SavedCharacter& record
 
 } // namespace
 
-// A hash in multiplayer, the account name in single player.
-void PlayerData::BuildAccountDirName(char* out) const
-{
-    if (IsMPServer())
-    {
-        Server_AccountDirName(out, AccountName);
-    }
-    else
-    {
-        out[0] = '\0';
-        wcstombs(out, AccountName, MAX_PATH);
-    }
-}
-
-void PlayerData::BuildAccountDir(char* out) const
-{
-    char accountDirName[MAX_PATH];
-    BuildAccountDirName(accountDirName);
-    _makepath(out, nullptr, Server_GetAccountsRoot(), accountDirName, nullptr);
-}
-
 // Reads [Player] into record. false without a [Player] section or for a character that cannot be
 // loaded.
 // Retail: 0x06d47120
 bool PlayerData::LoadSaveRecord(char const* path, PlayerData::SavedCharacter& record)
 {
-    (void)*this;
-
     bool sawPlayer = false;
     SaveFileBuffer buffer;
     INIReader reader;
-
-    buffer.File = fopen(path, "rt");
-    if (buffer.File == nullptr)
+    if (!buffer.Load(path))
         return false;
-    char magic[SAVE_MAGIC_SIZE] = { 0, 0, 0, 0 };
-    fread(magic, 1, sizeof(magic), buffer.File);
-    if (memcmp(magic, SERVER_FLS1_MAGIC, sizeof(magic)) == 0)
-    {
-        // Encoded with FLS1.
-        fclose(buffer.File);
-        buffer.File = fopen(path, "rb");
-        if (buffer.File == nullptr)
-            return false;
-        buffer.ReadTail(SAVE_MAGIC_SIZE);
-        buffer.Encode();
-    }
-    else if (memcmp(magic, "FLSG", sizeof(magic)) == 0)
-    {
-        // FLSG cannot be read.
-        return false;
-    }
-    else
-    {
-        buffer.ReadTail(0);
-    }
 
     reader.OpenMemory(buffer.Contents.c_str(),
                        (unsigned int)buffer.Contents.size());
@@ -676,10 +630,7 @@ bool PlayerData::LoadSavedCharacter(char const* dir, char const* fileName)
     }
     g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Failed to load saved game %s",
           __FILE__, __LINE__, path);
-    std::map<CharacterID, PlayerData::SavedCharacter>::iterator it =
-        SavedCharacters.find(key);
-    if (it != SavedCharacters.end())
-        SavedCharacters.erase(it);
+    SavedCharacters.erase(key);
     return false;
 }
 
@@ -691,23 +642,9 @@ void PlayerData::ReloadSavedCharacter(char const* fileName)
     _makepath(keyName, nullptr, nullptr, fileName, IsMPServer() ? nullptr : "fl");
 
     char accountDir[MAX_PATH];
-    BuildAccountDir(accountDir);
+    Server_BuildAccountDir(accountDir, AccountName);
 
-    char path[MAX_PATH];
-    _makepath(path, nullptr, accountDir, keyName, nullptr);
-
-    CharacterID key;
-    SafeStrcpy(key.Buffer, sizeof(key.Buffer), keyName);
-    PlayerData::SavedCharacter& record = SavedCharacters[key];
-    if (LoadSaveRecord(path, record))
-    {
-        SafeStrcpy(record.FileName, sizeof(record.FileName), keyName);
-        return;
-    }
-    std::map<CharacterID, PlayerData::SavedCharacter>::iterator it =
-        SavedCharacters.find(key);
-    if (it != SavedCharacters.end())
-        SavedCharacters.erase(it);
+    LoadSavedCharacter(accountDir, keyName);
 }
 
 // Retail: 0x06d4c800
@@ -728,7 +665,7 @@ bool PlayerData::SaveGame(char const* name, wchar_t const* description, unsigned
     else
     {
         char accountDir[MAX_PATH];
-        BuildAccountDir(accountDir);
+        Server_BuildAccountDir(accountDir, AccountName);
 
         // Tries up to 200 names; without a free one the name is empty.
         int seed = rand();
@@ -765,10 +702,8 @@ bool PlayerData::MissionSave(unsigned int descripStrID)
     if (!SaveGame("", nullptr, descripStrID))
         return false;
 
-    char accountDirName[MAX_PATH];
-    BuildAccountDirName(accountDirName);
     char accountDir[MAX_PATH];
-    _makepath(accountDir, nullptr, Server_GetAccountsRoot(), accountDirName, nullptr);
+    Server_BuildAccountDir(accountDir, AccountName);
 
     char destination[MAX_PATH];
     _makepath(destination, nullptr, accountDir, "AutoSave", "fl");
@@ -1140,7 +1075,7 @@ bool PlayerData::SerializeToFile(char const* fileName, wchar_t const* descriptio
     // The visits must be complete before they are written.
     FlushPendingVisits();
     char accountDir[MAX_PATH];
-    BuildAccountDir(accountDir);
+    Server_BuildAccountDir(accountDir, AccountName);
     char savePath[MAX_PATH];
     _makepath(savePath, nullptr, accountDir, fileName, IsMPServer() ? nullptr : "fl");
 
@@ -1477,33 +1412,14 @@ bool PlayerData::LoadSelectedCharacter(PlayerData::SavedCharacter const& record,
                                          unsigned int sessionID)
 {
     char accountDir[MAX_PATH];
-    BuildAccountDir(accountDir);
+    Server_BuildAccountDir(accountDir, AccountName);
     char path[MAX_PATH];
     _makepath(path, nullptr, accountDir, record.FileName, nullptr);
 
     // Reads the file again for the controllers. When it cannot be read, the reader is empty.
     SaveFileBuffer buffer;
     INIReader reader;
-    buffer.File = fopen(path, "rt");
-    if (buffer.File != nullptr)
-    {
-        char magic[SAVE_MAGIC_SIZE] = { 0, 0, 0, 0 };
-        fread(magic, 1, sizeof(magic), buffer.File);
-        if (memcmp(magic, SERVER_FLS1_MAGIC, sizeof(magic)) == 0)
-        {
-            fclose(buffer.File);
-            buffer.File = fopen(path, "rb");
-            if (buffer.File != nullptr)
-            {
-                buffer.ReadTail(SAVE_MAGIC_SIZE);
-                buffer.Encode();
-            }
-        }
-        else if (memcmp(magic, "FLSG", sizeof(magic)) != 0)
-        {
-            buffer.ReadTail(0);
-        }
-    }
+    buffer.Load(path);
     reader.OpenMemory(buffer.Contents.c_str(),
                        (unsigned int)buffer.Contents.size());
 
@@ -1533,239 +1449,172 @@ bool PlayerData::LoadSelectedCharacter(PlayerData::SavedCharacter const& record,
     event.Reader = &reader;
     Server_ControllerDispatch(0, pub::Controller::Message::PLAYER_LOAD, &event);
 
-    if (buffer.File != nullptr)
-    {
-        fclose(buffer.File);
-        buffer.File = nullptr;
-    }
     return true;
 }
 
-// Writes the file of a new character: the template NewCharacter.fl or MPNewCharacter.fl next to
-// the exe with its %%...%% texts replaced by the choices of the player (NewChar::g_TheDB).
 // Helpers local to this file.
 namespace
 {
+    // What the player has chosen for a new character.
+    struct NewCharacterChoices
+    {
+        CreateCharacterInfo const& Info;
+        NewCharFaction const* Faction;
+        NewCharPackage const* Package;
+        NewCharExtra const* HomeBase;
+        NewCharPilot const* Pilot;
+    };
 
-// The account folder: a hash in multiplayer, the account name in single player.
-// Retail: 0x06d464f0
-void BuildAccountDirForName(char* out, wchar_t const* accountName)
-{
-    char accountDirName[MAX_PATH];
-    if (IsMPServer())
-        Server_AccountDirName(accountDirName, accountName);
-    else
-        wcstombs(accountDirName, accountName, MAX_PATH);
-    _makepath(out, nullptr, Server_GetAccountsRoot(), accountDirName, nullptr);
-}
+    // The ship, equipment and cargo of the package.
+    void WriteNewCharacterPackage(FILE* out, NewCharPackage const& package)
+    {
+        fprintf(out, "%s = %s\n", "ship_archetype", package.Ship.c_str());
+        Loadout::Map const* const loadout = Loadout::Get(Loadout::GetID(package.Loadout.c_str()));
+        if (loadout == nullptr)
+        {
+            g_Fdump(FDUMP_WARNING,
+                    "%s(%d) : *** WARNING: new character package loadout (%s) not found; no equipment "
+                    "written\n",
+                    __FILE__, __LINE__, package.Loadout.c_str());
+            return;
+        }
+        for (EquipDesc const& item : loadout->Items)
+        {
+            Archetype::CEquipmentArchetype const* const equipment = Archetype::GetEquipment(item.ArchID);
+            if (equipment == nullptr)
+                continue;
+            if (item.Equipped)
+                fprintf(out, "equip = %u, %s\n", equipment->Nickname.ID, item.Hardpoint.Value);
+            else
+                fprintf(out, "cargo = %u, %d\n", equipment->Nickname.ID, item.Count);
+        }
+    }
 
+    // The text for a %%...%% value of the template. Other values stay as they are.
+    std::string ResolveNewCharacterValue(char const* value, NewCharacterChoices const& choices)
+    {
+        if (_stricmp(value, "%%Name%%") == 0)
+        {
+            char name[0x400];
+            WideToHex(choices.Info.Name, name);
+            return name;
+        }
+        if (_stricmp(value, "%%Faction%%") == 0)
+            return choices.Faction->RepGroup.c_str();
+        if (_stricmp(value, "%%Money%%") == 0)
+            return std::to_string((unsigned int)choices.Package->Money);
+        if (_stricmp(value, "%%Base_Costume%%") == 0)
+            return choices.Pilot->Body.c_str();
+        if (_stricmp(value, "%%Comm_Costume%%") == 0)
+            return choices.Pilot->Comm.c_str();
+        if (_stricmp(value, "%%Voice%%") == 0)
+            return choices.Pilot->Voice.c_str();
+        if (_stricmp(value, "%%Home_Base%%") == 0)
+            return choices.HomeBase->Value.c_str();
+        if (_stricmp(value, "%%Home_System%%") == 0)
+        {
+            // The text stays when the base or system is unknown.
+            Universe::IBase const* const base = Universe::GetBase(choices.Info.BaseID);
+            Universe::ISystem const* const system =
+                base != nullptr ? Universe::GetSystem(base->SystemID) : nullptr;
+            if (system != nullptr)
+                return system->Nickname.Value;
+        }
+        return value;
+    }
+
+    // Copies the sections of the template and fills in the choices.
+    void WriteNewCharacter(INIReader& reader, NewCharacterChoices const& choices, FILE* out)
+    {
+        // A key without values repeats the text of the key before it.
+        std::string joined;
+        while (reader.ReadHeader())
+        {
+            fprintf(out, "\n[%s]\n", reader.GetHeaderPtr());
+            while (reader.ReadValue())
+            {
+                char const* const key = reader.GetNamePtr();
+                if (_stricmp(key, "%%Package%%") == 0)
+                {
+                    WriteNewCharacterPackage(out, *choices.Package);
+                    continue;
+                }
+
+                int const count = (int)reader.GetNumParameters();
+                if (count > 0)
+                    joined.clear();
+                for (int index = 0; index < count; ++index)
+                {
+                    if (index != 0)
+                        joined += ", ";
+                    joined += ResolveNewCharacterValue(reader.GetValueString((unsigned int)index), choices);
+                }
+                fprintf(out, "%s = %s\n", key, joined.c_str());
+            }
+            fprintf(out, "\n");
+        }
+    }
 } // namespace
 
+// Writes the file of a new character: the template NewCharacter.fl or MPNewCharacter.fl next to
+// the exe with its %%...%% texts replaced by the choices of the player (NewChar::g_TheDB).
 // Retail: 0x06d4b790
 bool PlayerData::CreateNewCharacter(CreateCharacterInfo const& info)
 {
-    char accountDir[MAX_PATH];
-    BuildAccountDirForName(accountDir, AccountName);
-
     // A hash of the character's name, also in single player.
     char hashName[MAX_PATH];
     Server_AccountDirName(hashName, info.Name);
-    std::string fileName(hashName);
-    fileName.append(".");
-    fileName.append("fl");
 
+    char accountDir[MAX_PATH];
+    Server_BuildAccountDir(accountDir, AccountName);
     char path[MAX_PATH];
     _makepath(path, nullptr, accountDir, hashName, "fl");
 
-    NewChar::IDatabase const* database = NewChar::g_TheDB;
-    NewCharFaction const* faction = database->FindFaction(info.FactionID);
-    NewCharPackage const* package = database->FindPackage(info.PackageID);
-    NewCharExtra const* homeBase = database->FindExtra(info.BaseID);
-    NewCharPilot const* pilot = database->FindPilot(info.PilotID);
+    NewChar::IDatabase const* const database = NewChar::g_TheDB;
+    NewCharacterChoices const choices = {
+        info,
+        database->FindFaction(info.FactionID),
+        database->FindPackage(info.PackageID),
+        database->FindExtra(info.BaseID),
+        database->FindPilot(info.PilotID),
+    };
 
-    // Only when all four are missing no file is written.
-    if (faction == nullptr && package == nullptr && homeBase == nullptr && pilot == nullptr)
+    // Only when all four are missing no file is written. When one is missing the file is empty.
+    if (choices.Faction == nullptr && choices.Package == nullptr && choices.HomeBase == nullptr &&
+        choices.Pilot == nullptr)
+        return false;
+    bool const complete = choices.Faction != nullptr && choices.Package != nullptr &&
+                          choices.HomeBase != nullptr && choices.Pilot != nullptr;
+
+    CSaveGameWriter writer;
+    if (!writer.Open(path))
         return false;
 
-    bool result = false;
+    char modulePath[MAX_PATH];
+    GetModuleFileNameA(nullptr, modulePath, MAX_PATH);
+    char drive[_MAX_DRIVE];
+    char dir[MAX_PATH];
+    _splitpath(modulePath, drive, dir, nullptr, nullptr);
+    char templatePath[MAX_PATH];
+    _makepath(templatePath, drive, dir, SinglePlayer() ? "NewCharacter.fl" : "MPNewCharacter.fl", nullptr);
+
+    SaveFileBuffer templateFile;
+    bool const written = templateFile.Load(templatePath) && complete;
+    if (written)
     {
-        CSaveGameWriter writer;
-        if (writer.Open(path))
-        {
-            char modulePath[MAX_PATH];
-            GetModuleFileNameA(nullptr, modulePath, MAX_PATH);
-            char drive[_MAX_DRIVE];
-            char dir[MAX_PATH];
-            _splitpath(modulePath, drive, dir, nullptr, nullptr);
-            char templatePath[MAX_PATH];
-            _makepath(templatePath, drive, dir,
-                      SinglePlayer() ? "NewCharacter.fl" : "MPNewCharacter.fl", nullptr);
-
-            SaveFileBuffer templateObject;
-            INIReader reader;
-
-            bool opened = false;
-            templateObject.File = fopen(templatePath, "rt");
-            if (templateObject.File != nullptr)
-            {
-                char magic[SAVE_MAGIC_SIZE] = { 0, 0, 0, 0 };
-                fread(magic, 1, sizeof(magic), templateObject.File);
-                if (memcmp(magic, SERVER_FLS1_MAGIC, sizeof(magic)) == 0)
-                {
-                    fclose(templateObject.File);
-                    templateObject.File = fopen(templatePath, "rb");
-                    if (templateObject.File != nullptr)
-                    {
-                        templateObject.ReadTail(SAVE_MAGIC_SIZE);
-                        templateObject.Encode();
-                        opened = true;
-                    }
-                }
-                else if (memcmp(magic, "FLSG", sizeof(magic)) != 0)
-                {
-                    // FLSG cannot be read.
-                    templateObject.ReadTail(0);
-                    opened = true;
-                }
-            }
-
-            if (opened)
-            {
-                reader.OpenMemory(templateObject.Contents.c_str(),
-                                   (unsigned int)templateObject.Contents.size());
-                // When one is missing the file stays empty and the result is false.
-                if (faction != nullptr && package != nullptr && homeBase != nullptr &&
-                    pilot != nullptr)
-                {
-                    FILE* const out = writer.File;
-                    // A key without values repeats the text of the key before it.
-                    char joined[0x400];
-                    joined[0] = '\0';
-                    while (reader.ReadHeader())
-                    {
-                        fprintf(out, "\n[%s]\n", reader.GetHeaderPtr());
-                        while (reader.ReadValue())
-                        {
-                            char const* const key = reader.GetNamePtr();
-                            if (_stricmp(key, "%%Package%%") == 0)
-                            {
-                                fprintf(out, "%s = %s\n", "ship_archetype", package->Ship.c_str());
-                                Loadout::Map const* map =
-                                    Loadout::Get(Loadout::GetID(package->Loadout.c_str()));
-                                if (map == nullptr)
-                                {
-                                    g_Fdump(FDUMP_WARNING,
-                                          "%s(%d) : *** WARNING: new character package loadout (%s) "
-                                          "not found; no equipment written\n",
-                                          __FILE__, __LINE__, package->Loadout.c_str());
-                                    continue;
-                                }
-                                for (EquipDesc const& item : map->Items)
-                                {
-                                    Archetype::CEquipmentArchetype const* equipment =
-                                        Archetype::GetEquipment(item.ArchID);
-                                    if (equipment == nullptr)
-                                        continue;
-                                    char line[0x100];
-                                    if (item.Equipped)
-                                    {
-                                        sprintf(line, "%u, %s", equipment->Nickname.ID, item.Hardpoint.Value);
-                                        fprintf(out, "%s = %s\n", "equip", line);
-                                    }
-                                    else
-                                    {
-                                        sprintf(line, "%u, %d", equipment->Nickname.ID, item.Count);
-                                        fprintf(out, "%s = %s\n", "cargo", line);
-                                    }
-                                }
-                                continue;
-                            }
-
-                            // Joins the values with ", ".
-                            int const count = (int)reader.GetNumParameters();
-                            for (int index = 0; index < count; ++index)
-                            {
-                                if (index == 0)
-                                    joined[0] = '\0';
-                                else
-                                    strcat(joined, ", ");
-                                char const* value = reader.GetValueString((unsigned int)index);
-                                char scratch[0x400];
-                                if (value[0] == '%')
-                                {
-                                    if (_stricmp(value, "%%Name%%") == 0)
-                                    {
-                                        WideToHex(info.Name, scratch);
-                                        value = scratch;
-                                    }
-                                    else if (_stricmp(value, "%%Faction%%") == 0)
-                                    {
-                                        value = faction->RepGroup.c_str();
-                                    }
-                                    else if (_stricmp(value, "%%Money%%") == 0)
-                                    {
-                                        sprintf(scratch, "%u", (unsigned int)package->Money);
-                                        value = scratch;
-                                    }
-                                    else if (_stricmp(value, "%%Base_Costume%%") == 0)
-                                    {
-                                        value = pilot->Body.c_str();
-                                    }
-                                    else if (_stricmp(value, "%%Comm_Costume%%") == 0)
-                                    {
-                                        value = pilot->Comm.c_str();
-                                    }
-                                    else if (_stricmp(value, "%%Voice%%") == 0)
-                                    {
-                                        value = pilot->Voice.c_str();
-                                    }
-                                    else if (_stricmp(value, "%%Home_System%%") == 0)
-                                    {
-                                        // The text stays when the base or system is unknown.
-                                        Universe::IBase const* base = Universe::GetBase(info.BaseID);
-                                        if (base != nullptr)
-                                        {
-                                            Universe::ISystem const* system =
-                                                Universe::GetSystem(base->SystemID);
-                                            if (system != nullptr)
-                                                value = system->Nickname.Value;
-                                        }
-                                    }
-                                    else if (_stricmp(value, "%%Home_Base%%") == 0)
-                                    {
-                                        value = homeBase->Value.c_str();
-                                    }
-                                }
-                                strcat(joined, value);
-                            }
-                            fprintf(out, "%s = %s\n", key, joined);
-                        }
-                        fprintf(out, "\n");
-                    }
-                    result = true;
-                }
-                reader.Close();
-            }
-
-            if (!writer.Close())
-                result = false;
-
-            if (templateObject.File != nullptr)
-            {
-                fclose(templateObject.File);
-                templateObject.File = nullptr;
-            }
-        }
-
-        if (result)
-        {
-            ReloadSavedCharacter(fileName.c_str());
-            if (!SinglePlayer())
-            {
-                g_Fdump(FDUMP_NOTICE, "LOG: Create character on account %S (\"%s\")\n",
-                      Server_LogName(AccountName).c_str(), path);
-            }
-        }
+        INIReader reader;
+        reader.OpenMemory(templateFile.Contents.c_str(), (unsigned int)templateFile.Contents.size());
+        WriteNewCharacter(reader, choices, writer.File);
+        reader.Close();
     }
-    return result;
+    if (!writer.Close() || !written)
+        return false;
+
+    ReloadSavedCharacter((std::string(hashName) + ".fl").c_str());
+    if (!SinglePlayer())
+    {
+        g_Fdump(FDUMP_NOTICE, "LOG: Create character on account %S (\"%s\")\n",
+                Server_LogName(AccountName).c_str(), path);
+    }
+    return true;
 }

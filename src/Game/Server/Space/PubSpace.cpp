@@ -942,6 +942,83 @@ SERVER_API int __cdecl RequestSpaceScript(const unsigned int& objIDRef, const Ve
     return 0;
 }
 
+// Helpers for GetEmptyPos and IsPosEmpty.
+namespace
+{
+    // The ids of the objects within radius of pos. When there are none, those of all planets,
+    // because the atmosphere of a planet can reach further than the planet.
+    unsigned int ScanForEmptyPos(CStarSystem* system, Vector const& pos, float radius,
+                                 unsigned int (&outIDs)[MAX_SCAN_OBJECTS])
+    {
+        unsigned int const count = system->ScanObjects(outIDs, MAX_SCAN_OBJECTS, &pos, radius, ALL_OBJECT_TYPES);
+        if (count != 0)
+            return count;
+        return system->ScanObjects(outIDs, MAX_SCAN_OBJECTS, &pos, UNLIMITED_SCAN_RADIUS, OBJ_PLANET);
+    }
+
+    // A planet counts with its atmosphere. An object that no longer exists is a point at the origin.
+    void GetOccupiedSphere(unsigned int objID, Vector& outCenter, float& outRadius)
+    {
+        outCenter = {0.0f, 0.0f, 0.0f};
+        outRadius = 0.0f;
+        CSrvGameObject* const obj = IsSetID(objID) ? Server_LookupLiveObject(objID) : nullptr;
+        if (obj == nullptr)
+            return;
+        CObject* const raw = obj->GetCObject();
+        if (raw != nullptr && IsObjectClass(raw, CObject::CLASS_SIMPLE) &&
+            (static_cast<CSimple*>(raw)->GetType() & OBJ_PLANET) != 0)
+        {
+            outCenter = obj->GetPosition();
+            obj->GetAtmosphereRange(outRadius);
+        }
+        else
+        {
+            obj->GetPhysicalRadius(outRadius, outCenter);
+        }
+    }
+
+    bool HasClearance(Vector const& pos, float clearance, unsigned int const* objIDs, unsigned int count)
+    {
+        for (unsigned int index = 0; index < count; ++index)
+        {
+            Vector center;
+            float radius;
+            GetOccupiedSphere(objIDs[index], center, radius);
+            double const dx = (double)pos.x - center.x;
+            double const dy = (double)pos.y - center.y;
+            double const dz = (double)pos.z - center.z;
+            double const dist = std::sqrt((dz * dz + dy * dy) + dx * dx);
+            if ((dist - (double)radius) - (double)clearance <= 0.0)
+                return false;
+        }
+        return true;
+    }
+
+    // In a plane the offset has the length radius. In the volume each coordinate is at most radius
+    // and not negative.
+    Vector MakeRandomOffset(PosSelectionType selection, float radius)
+    {
+        if (selection == POS_SEL_3D_VOLUME)
+        {
+            Vector offset;
+            offset.z = (float)((double)radius * ((double)rand() * RAND_SCALE_DOUBLE));
+            offset.y = (float)((double)radius * ((double)rand() * RAND_SCALE_DOUBLE));
+            offset.x = (float)((double)rand() * RAND_SCALE_DOUBLE * (double)radius);
+            return offset;
+        }
+
+        double const twoPi = TWO_PI_FLOAT;
+        double const angle = (double)rand() * RAND_SCALE_DOUBLE * twoPi;
+        float const c = (float)(std::cos(angle) * (double)radius);
+        float const s = (float)(std::sin(angle) * (double)radius);
+        if (selection == POS_SEL_XY_PLANE)
+            return {c, s, 0.0f};
+        if (selection == POS_SEL_YZ_PLANE)
+            return {0.0f, c, s};
+        return {c, 0.0f, s};
+    }
+} // namespace
+
 // Tries random places at the distance startRadius, and doubles the distance after 10 attempts.
 // selectionType limits the directions. When the place at distance 0 is occupied, the next distance
 // is the clearance, but at least MIN_SEARCH_RADIUS.
@@ -950,123 +1027,31 @@ SERVER_API int __cdecl GetEmptyPos(const unsigned int& systemIDRef, const Transf
                                    const float& startRadius, const float& clearance,
                                    const PosSelectionType& selectionType, Vector& outPos)
 {
-    int result = PUB_RESULT_INVALID_ARGUMENT;
-    if (!(startRadius >= 0.0f)) return result;
-    if (!(clearance >= 0.0f)) return result;
+    if (!(startRadius >= 0.0f)) return PUB_RESULT_INVALID_ARGUMENT;
+    if (!(clearance >= 0.0f)) return PUB_RESULT_INVALID_ARGUMENT;
+    if ((unsigned int)selectionType > POS_SEL_3D_VOLUME) return PUB_RESULT_INVALID_ARGUMENT;
+
+    CStarSystem* const system = SysDB_LookupSystem(systemIDRef);
     float radius = startRadius;
-    unsigned int ids[MAX_SCAN_OBJECTS];
-    bool empty = false;
-    do
+    for (;;)
     {
+        unsigned int ids[MAX_SCAN_OBJECTS];
         unsigned int count = 0;
-        CStarSystem* system = SysDB_LookupSystem(systemIDRef);
         if (system != nullptr)
-            count = system->ScanObjects(ids, MAX_SCAN_OBJECTS, &baseTransform.translation, radius,
-                                         ALL_OBJECT_TYPES);
-        if (count == 0)
-        {
-            system = SysDB_LookupSystem(systemIDRef);
-            if (system != nullptr)
-                count = system->ScanObjects(ids, MAX_SCAN_OBJECTS, &baseTransform.translation,
-                                             UNLIMITED_SCAN_RADIUS, OBJ_PLANET);
-        }
-        int attempts = 0;
-        for (;;)
-        {
-            unsigned int const selection = (unsigned int)selectionType;
-            if (selection > POS_SEL_3D_VOLUME) return result;
-            Vector offset;
-            double const twoPi = TWO_PI_FLOAT;
-            if (selection == POS_SEL_3D_VOLUME)
-            {
-                double const u1 = (double)rand() * RAND_SCALE_DOUBLE;
-                double const u2 = (double)rand() * RAND_SCALE_DOUBLE;
-                offset.x = (float)((double)rand() * RAND_SCALE_DOUBLE * (double)radius);
-                offset.y = (float)((double)radius * u2);
-                offset.z = (float)((double)radius * u1);
-            }
-            else
-            {
-                double const angle = (double)rand() * RAND_SCALE_DOUBLE * twoPi;
-                float const c = (float)(std::cos(angle) * (double)radius);
-                float const s = (float)(std::sin(angle) * (double)radius);
-                if (selection == POS_SEL_XY_PLANE)
-                {
-                    offset = {c, s, 0.0f};
-                }
-                else if (selection == POS_SEL_YZ_PLANE)
-                {
-                    offset = {0.0f, c, s};
-                }
-                else
-                {
-                    offset = {c, 0.0f, s};
-                }
-            }
+            count = ScanForEmptyPos(system, baseTransform.translation, radius, ids);
 
-            outPos = TransformPoint(baseTransform, offset);
-
-            empty = true;
-            result = 0;
-            bool collided = false;
-            for (unsigned int index = 0; index < count; ++index)
-            {
-                unsigned int const id = ids[index];
-                unsigned int bits = 0;
-                if (IsSetID(id))
-                {
-                    CSrvGameObject* const probe = Server_LookupLiveObject(id);
-                    if (probe != nullptr)
-                    {
-                        CObject* const raw = probe->GetCObject();
-                        if (raw != nullptr && IsObjectClass(raw, CObject::CLASS_SIMPLE))
-                            bits = static_cast<CSimple*>(raw)->GetType();
-                    }
-                }
-                float otherRadius = 0.0f;
-                Vector other = {0.0f, 0.0f, 0.0f};
-                if (IsSetID(id))
-                {
-                    CSrvGameObject* const obj = Server_LookupLiveObject(id);
-                    if (obj != nullptr)
-                    {
-                        if ((bits & OBJ_PLANET) != 0)
-                        {
-                            other = obj->GetPosition();
-                            obj->GetAtmosphereRange(otherRadius);
-                        }
-                        else
-                        {
-                            obj->GetPhysicalRadius(otherRadius, other);
-                        }
-                    }
-                }
-                double const dx = (double)outPos.x - other.x;
-                double const dy = (double)outPos.y - other.y;
-                double const dz = (double)outPos.z - other.z;
-                double const dist = std::sqrt((dz * dz + dy * dy) + dx * dx);
-                double const gap = (dist - (double)otherRadius)
-                                   - (double)clearance;
-                if (gap <= 0.0)
-                {
-                    collided = true;
-                    break;
-                }
-            }
-            if (!collided)
-                break;
-            ++attempts;
-            empty = false;
-            result = -1;
-            if (attempts >= POSITION_ATTEMPTS_PER_RADIUS)
-                break;
+        for (int attempt = 0; attempt < POSITION_ATTEMPTS_PER_RADIUS; ++attempt)
+        {
+            outPos = TransformPoint(baseTransform, MakeRandomOffset(selectionType, radius));
+            if (HasClearance(outPos, clearance, ids, count))
+                return 0;
         }
+
         if (radius > 0.0f)
             radius = (float)((double)radius + (double)radius);
         else
             radius = (clearance > MIN_SEARCH_RADIUS) ? clearance : MIN_SEARCH_RADIUS;
-    } while (!empty);
-    return result;
+    }
 }
 
 // Also tests the atmospheres of the planets. -1 and outEmpty = true for an unknown system.
@@ -1075,51 +1060,19 @@ SERVER_API int __cdecl IsPosEmpty(const unsigned int& systemIDRef, const Vector&
                                   const float& radius, bool& outEmpty)
 {
     outEmpty = true;
-    float searchRadius = radius;
-    bool hit = false;
-    CStarSystem* system = SysDB_LookupSystem(systemIDRef);
+    CStarSystem* const system = SysDB_LookupSystem(systemIDRef);
     if (system == nullptr)
         return -1;
+
     unsigned int ids[MAX_SCAN_OBJECTS];
-    unsigned int const nearbyCount =
-        system->ScanObjects(ids, MAX_SCAN_OBJECTS, &pos, searchRadius, ALL_OBJECT_TYPES);
-    if (nearbyCount == 0)
+    if (system->ScanObjects(ids, MAX_SCAN_OBJECTS, &pos, radius, ALL_OBJECT_TYPES) != 0)
     {
-        searchRadius = UNLIMITED_SCAN_RADIUS;
-        system = SysDB_LookupSystem(systemIDRef);
-        if (system != nullptr)
-        {
-            unsigned int const planetCount =
-                system->ScanObjects(ids, MAX_SCAN_OBJECTS, &pos, searchRadius, OBJ_PLANET);
-            for (unsigned int index = 0; index < planetCount; ++index)
-            {
-                Vector other = {0.0f, 0.0f, 0.0f};
-                float otherRadius = 0.0f;
-                unsigned int const id = ids[index];
-                if (IsSetID(id))
-                {
-                    CSrvGameObject* const obj = Server_LookupLiveObject(id);
-                    if (obj != nullptr)
-                    {
-                        other = obj->GetPosition();
-                        obj->GetAtmosphereRange(otherRadius);
-                    }
-                }
-                double const dx = (double)pos.x - other.x;
-                double const dy = (double)pos.y - other.y;
-                double const dz = (double)pos.z - other.z;
-                double const dist = std::sqrt((dz * dz + dy * dy) + dx * dx);
-                double const gap = dist - (double)otherRadius;
-                if (gap <= 0.0)
-                {
-                    hit = true;
-                    break;
-                }
-            }
-        }
-    }
-    if (nearbyCount != 0 || hit)
         outEmpty = false;
+        return 0;
+    }
+    unsigned int const planetCount =
+        system->ScanObjects(ids, MAX_SCAN_OBJECTS, &pos, UNLIMITED_SCAN_RADIUS, OBJ_PLANET);
+    outEmpty = HasClearance(pos, 0.0f, ids, planetCount);
     return 0;
 }
 

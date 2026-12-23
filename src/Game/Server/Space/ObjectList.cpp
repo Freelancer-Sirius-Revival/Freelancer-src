@@ -9,9 +9,9 @@
 unsigned int CObjectList::CountType(unsigned int mask) const
 {
     unsigned int count = 0;
-    for (MetaNode<CSrvGameObject>* node = m_Head; node != nullptr; node = node->Next)
+    for (CSrvGameObject* const obj : *this)
     {
-        if ((mask & node->Data->GetTypeBits()) != 0)
+        if ((mask & obj->GetTypeBits()) != 0)
             ++count;
     }
     return count;
@@ -25,17 +25,10 @@ unsigned int CObjectList::CollectInSphere(unsigned int* outIDs, unsigned int max
 {
     float const radiusSq = (float)((double)radius * (double)radius);
     unsigned int count = 0;
-    if (maxCount == 0)
-        return 0;
-
-    MetaNode<CSrvGameObject>* node = nullptr;
-    do
+    for (CSrvGameObject* const wrapper : *this)
     {
-        node = (node == nullptr) ? m_Head : node->Next;
-        if (node == nullptr)
+        if (count >= maxCount)
             break;
-
-        CSrvGameObject* const wrapper = node->Data;
         if (wrapper == nullptr)
             continue;
         CObject* const raw = wrapper->GetCObject();
@@ -47,53 +40,65 @@ unsigned int CObjectList::CollectInSphere(unsigned int* outIDs, unsigned int max
         if ((typeMask & OBJ_SHIP_MASK) != 0 && wrapper->IsDestroyed())
             continue;
 
-        if ((double)radius < 0.0)
+        if (!((double)radius < 0.0))
         {
-            outIDs[count] = simple->GetID();
-            ++count;
-            continue;
+            Vector const& position = simple->GetPosition();
+            double const dx = (double)pos->x - (double)position.x;
+            double const dy = (double)pos->y - (double)position.y;
+            double const dz = (double)pos->z - (double)position.z;
+            double const distSq = (dx * dx + dz * dz) + dy * dy;
+            if (!(distSq <= (double)radiusSq))
+                continue;
         }
-
-        Vector const& position = simple->GetPosition();
-        double const dx = (double)pos->x - (double)position.x;
-        double const dy = (double)pos->y - (double)position.y;
-        double const dz = (double)pos->z - (double)position.z;
-        double const distSq = (dx * dx + dz * dz) + dy * dy;
-        if (distSq <= (double)radiusSq)
-        {
-            outIDs[count] = simple->GetID();
-            ++count;
-        }
-    } while (count < maxCount);
+        outIDs[count] = simple->GetID();
+        ++count;
+    }
     return count;
 }
 
 // Retail: 0x06cf4f00
-MetaNode<CSrvGameObject>* CObjectList::FindByID(unsigned int id) const
+CSrvGameObject* CObjectList::FindByID(unsigned int id) const
+{
+    for (CSrvGameObject* const obj : *this)
+    {
+        if (obj->GetID() == id)
+            return obj;
+    }
+    return nullptr;
+}
+
+bool CObjectList::Remove(CSrvGameObject* obj)
 {
     MetaNode<CSrvGameObject>* node = nullptr;
-    for (;;)
+    while (Traverse(node, true))
     {
-        node = (node == nullptr) ? m_Head : node->Next;
-        if (node == nullptr)
-            break;
-        if (node->Data->GetID() == id)
-            break;
+        if (node->Data == obj)
+        {
+            CMetaList<CSrvGameObject>::Remove(node);
+            return true;
+        }
     }
-    return node;
+    return false;
+}
+
+void CObjectList::DeleteAll()
+{
+    for (CSrvGameObject* const obj : *this)
+        delete static_cast<CBase*>(obj);
+    Free();
 }
 
 // Objects that have ended go to deferred. The system deletes them later.
 // Retail: 0x06cf4f40
 void CObjectList::Tick(float dt, CObjectList* deferred)
 {
-    SystemListNode* node = nullptr;
+    MetaNode<CSrvGameObject>* node = nullptr;
     while (Traverse(node, true))
     {
         if (node->Data->Update(dt))
             continue;
         CSrvGameObject* const data = node->Data;
-        Remove(node);
+        CMetaList<CSrvGameObject>::Remove(node);
         deferred->Append(data);
     }
 }

@@ -4,7 +4,6 @@
 
 #include "StdAfx.h"
 #include "ChatSystemDlg.h"
-#include "ChatRdlNodeHolder.h"
 #include "RichEditText.h"
 #include "StarSystemList.h"
 #include "FLServerApp.h"
@@ -17,13 +16,9 @@ namespace
 {
     std::map<int, CChatSystemDlg*> s_ChatSystemDialogs;
 
-    char s_ChatSystemBuffer[0x800];
-
     // The target of every message of this dialog.
     const ChatID CHAT_ID_SYSTEM(ChatAddress::SYSTEM);
 
-    const int INPUT_LIMIT_CHARS = 0x200;
-    const int INPUT_TEXT_BYTES = 0x800;
     const int TITLE_CHARS = 0x400;
 
     // m_SystemID before SetSystemID.
@@ -74,8 +69,7 @@ CChatSystemDlg* CChatSystemDlg::FindBySystem(unsigned int systemID)
 BOOL CChatSystemDlg::OnInitDialog()
 {
     CDialog::OnInitDialog();
-    ::SendMessageA(m_InputEdit.m_hWnd, EM_SETEVENTMASK, 0, ENM_KEYEVENTS);
-    ::SendMessageA(m_InputEdit.m_hWnd, EM_EXLIMITTEXT, 0, INPUT_LIMIT_CHARS);
+    InitChatInput(m_InputEdit);
     s_ChatSystemDialogs[(int)m_SystemID] = this;
     wchar_t title[TITLE_CHARS];
     GetSystemName(m_SystemID, title, TITLE_CHARS);
@@ -117,28 +111,14 @@ void CChatSystemDlg::OnMsgFilterInput(NMHDR* header, LRESULT* result)
         return;
     }
 
-    if (::SendMessageA(m_InputEdit.m_hWnd, WM_GETTEXTLENGTH, 0, 0) != 0)
+    LockServer();
+    ChatInputMessage message;
+    if (TakeChatInput(m_InputEdit, ChatStyle::SYSTEM, message))
     {
-        wchar_t text[INPUT_TEXT_BYTES / sizeof(wchar_t)];
-        GetRichEditText(m_InputEdit.m_hWnd, text, INPUT_TEXT_BYTES);
-        LockServer();
-        {
-            RenderDisplayList rdl;
-            AppendChatStyledText(rdl, ChatStyle::SYSTEM, text);
-
-            CBinaryRDLWriter writer;
-            unsigned int size;
-            if (writer.WriteBuffer(rdl, s_ChatSystemBuffer, sizeof(s_ChatSystemBuffer), size))
-            {
-                const ChatID sender(ChatAddress::CONSOLE);
-                g_Server.SubmitChat(sender, size, s_ChatSystemBuffer, CHAT_ID_SYSTEM, (int)m_SystemID);
-            }
-            UnlockServer();
-        }
+        const ChatID sender(ChatAddress::CONSOLE);
+        g_Server.SubmitChat(sender, message.Size, message.Data, CHAT_ID_SYSTEM, (int)m_SystemID);
     }
-
-    m_InputEdit.SetSel(0, -1);
-    ::SendMessageA(m_InputEdit.m_hWnd, WM_CLEAR, 0, 0);
+    UnlockServer();
     *result = 1;
 }
 
