@@ -309,14 +309,14 @@ namespace
     void PlayMuzzleLight(Archetype::CCliLauncherArchetype* companion, CELauncher* launch,
                          Vector const& barrelWs, CClientGameobj* host)
     {
-        if (companion->LightAnimLength == 0)
+        if (companion->LightAnim.Length == 0)
             return;
 
-        Light::CAnimationArch* const anim = GameLightFindAnimByName(companion->LightAnim);
+        Light::CAnimationArch* const anim = GameLightFindAnimByName(companion->LightAnim.Data);
         if (anim == nullptr)
         {
             g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: light animation (%s) is not defined\n",
-                  __FILE__, __LINE__, companion->LightAnim);
+                  __FILE__, __LINE__, companion->LightAnim.Data);
             return;
         }
 
