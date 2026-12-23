@@ -531,10 +531,7 @@ void CNNMissionVendor::Update()
 {
     CWin3D::Update();
     if (m_CloseRequested)
-    {
-        CNavBar::CloseBarService(false);
-        CWin3D::DeleteTree(this);
-    }
+        CloseWindow();
 }
 
 // The board stays open until the server has answered.
@@ -583,8 +580,7 @@ intptr_t CNNMissionVendor::SetProperty(int msg, uintptr_t control, uintptr_t scr
     {
         if (control == PointerArg(m_CloseButton))
         {
-            CNavBar::CloseBarService(false);
-            CWin3D::DeleteTree(this);
+            CloseWindow();
             return 0;
         }
         if (control == PointerArg(m_AcceptButton))
@@ -625,8 +621,7 @@ bool CNNMissionVendor::OnEvent(unsigned msgID)
 {
     if (msgID != USER_STACKABLE_CANCEL)
         return false;
-    CNavBar::CloseBarService(false);
-    CWin3D::DeleteTree(this);
+    CloseWindow();
     return true;
 }
 

@@ -368,15 +368,7 @@ intptr_t CNNGroupControl::SetProperty(int msg, uintptr_t control, uintptr_t extr
             return 0;
         if (m_ShownShipID == 0)
         {
-            IChatServer* const chatServer = g_ChatServer;
-            if (chatServer != nullptr)
-            {
-                NNGroupWireMessage message;
-                message.Opcode = BaseGroupMessage::JOIN;
-                message.Payload = m_ShownFrom.GetPlayerID();
-                chatServer->SubmitChat(ChatIDForPlayer(GetPlayerConnectionID()),
-                                       sizeof(message), &message, CHAT_ID_GROUP_INVITE, NO_CHAT_SYSTEM_ID);
-            }
+            NNGroupSendWireMessage(BaseGroupMessage::JOIN, m_ShownFrom);
         }
         else
         {

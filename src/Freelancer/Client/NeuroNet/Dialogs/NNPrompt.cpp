@@ -181,8 +181,11 @@ void CNNPrompt::CopyEditText()
     m_EditText->assign(buffer, wcslen(buffer));
 }
 
-void CNNPrompt::Close()
+void CNNPrompt::Finish(PromptAnswer answer)
 {
+    CopyEditText();
+    if (m_Result != nullptr)
+        *m_Result = answer;
     ReleaseMouse();
     CWin3D::DeleteTree(this);
 }
@@ -196,10 +199,7 @@ bool CNNPrompt::OnEvent(unsigned msgID)
     else if (msgID != USER_CANCEL && msgID != USER_NO)
         return false;
 
-    CopyEditText();
-    if (m_Result != nullptr)
-        *m_Result = answer;
-    Close();
+    Finish(answer);
     return true;
 }
 
@@ -213,10 +213,7 @@ bool CNNPrompt::ProcessMessage(unsigned msg, unsigned value, unsigned extra)
     else if (msg != WIN_MSG_ESCAPE)
         return CWinControl::ProcessMessage(msg, value, extra);
 
-    CopyEditText();
-    if (m_Result != nullptr)
-        *m_Result = answer;
-    Close();
+    Finish(answer);
     return true;
 }
 
@@ -226,41 +223,14 @@ intptr_t CNNPrompt::SetProperty(int msg, uintptr_t control, uintptr_t /*extra*/)
     if (msg != WIN_NOTIFY_CLICK)
         return 0;
 
-    if (control == reinterpret_cast<uintptr_t>(m_PromptExit))
-    {
-        CopyEditText();
-        if (m_Result != nullptr)
-            *m_Result = PROMPT_ANSWER_CANCEL;
-        Close();
-        return 0;
-    }
-
-    if (control == reinterpret_cast<uintptr_t>(m_PromptNo))
-    {
-        CopyEditText();
-        if (m_Result != nullptr)
-            *m_Result = (m_Mode == PROMPT_MODE_CHOICE) ? PROMPT_ANSWER_SECOND_CHOICE : PROMPT_ANSWER_CANCEL;
-    }
-    else if (control == reinterpret_cast<uintptr_t>(m_PromptYes))
-    {
-        CopyEditText();
-        if (m_Mode == PROMPT_MODE_CHOICE)
-        {
-            if (m_Result != nullptr)
-                *m_Result = PROMPT_ANSWER_FIRST_CHOICE;
-            Close();
-            return 0;
-        }
-        if (m_Result != nullptr)
-            *m_Result = PROMPT_ANSWER_YES;
-    }
-    else
-    {
-        return 0;
-    }
-
-    ReleaseMouse();
-    CWin3D::DeleteTree(this);
+    CWinControl const* const clicked = reinterpret_cast<CWinControl const*>(control);
+    bool const choice = m_Mode == PROMPT_MODE_CHOICE;
+    if (clicked == m_PromptExit)
+        Finish(PROMPT_ANSWER_CANCEL);
+    else if (clicked == m_PromptNo)
+        Finish(choice ? PROMPT_ANSWER_SECOND_CHOICE : PROMPT_ANSWER_CANCEL);
+    else if (clicked == m_PromptYes)
+        Finish(choice ? PROMPT_ANSWER_FIRST_CHOICE : PROMPT_ANSWER_YES);
     return 0;
 }
 
