@@ -578,7 +578,7 @@ intptr_t CNNMissionVendor::SetProperty(int msg, uintptr_t param2, uintptr_t para
         {
             if (msg == WIN_NOTIFY_HIGHLIGHT)
                 m_Hovered = m_ScrollOffset + row;
-            else if (m_Hovered == row - m_ScrollOffset)
+            else if (m_Hovered == m_ScrollOffset + row)
                 m_Hovered = -1;
             if (param2 == PointerArg(m_IconFrames[row]) ||
                 param2 == PointerArg(m_SummaryBoxes[row]))
