@@ -313,10 +313,14 @@ void CNNPreferences::Update()
             SlidePageColumn(buttons, texts, m_Anim);
             if (m_Anim > 0.0)
             {
-                StartPageChange(PREF_PAGE_INTERFACE);
-                ShowCurrentPage();
+                // A page that the player chose during the slide stays.
+                if (m_CurPage == PREF_PAGE_KEY_MAP)
+                {
+                    StartPageChange(PREF_PAGE_INTERFACE);
+                    ShowCurrentPage();
+                    m_Flipping = false;
+                }
                 SetPosition3(m_BigBox, 0.0f, 0.0f, 0.0f);
-                m_Flipping = false;
                 m_Anim = 1.0;
             }
             else
