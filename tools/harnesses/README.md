@@ -81,10 +81,11 @@ Times of one run of `pass full`, without the waits for locks. `smoke` has the ti
 | `smoke` | 6 | about 95 s |
 | `crash` | 13 | 72 s |
 | `missions` | 16 | 106 s |
-| `settings` | 17 | 192 s |
-| `mp` | 20 | 870 s |
-| `full` | 65 | about 1,200 s |
+| `settings` | 18 | about 230 s |
+| `mp` | 23 | about 1,000 s |
+| `full` | 69 | about 1,400 s |
 | `engine` | 4 | 18 s |
+| `flhook` | 36 | about 1,600 s |
 | `compat` | 1 | 55 to 66 s; the first run also copies the original installation |
 
 ## Source files of the probe
