@@ -79,7 +79,7 @@ sequenceDiagram
 [[CSpacePop::PopulateZones]] tries the zones of the three lists in order and stops after the first zone that spawns a formation. The population limit is the highest `density` among the zones at the ship; a nearby zone replaces it with its own `density` when the limit is below 0.6 times that density. [[ZonePopulation::RollSpawnChance]] counts the NPC ships near the player and converts the remaining capacity into a spawn probability.
 
 :::excerpt ZonePopulation::RollSpawnChance
-from: unsigned int limit = \*maxDensity;
+from: unsigned int limit = maxDensity;
 to: \(double\)chance;
 caption: Spawn probability from unused density and zone repopulation settings
 :::
