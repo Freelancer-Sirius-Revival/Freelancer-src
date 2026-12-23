@@ -390,6 +390,20 @@ public:
                      float after, unsigned short subObjID, unsigned int inflictorID);
 };
 
+// A projectile that leaves a barrel.
+struct ServerLaunchRecord
+{
+    unsigned int OwnerPlayer;
+    unsigned int OwnerID;
+    unsigned short EquipID;
+    Archetype::CEquipmentArchetype const* Arch;
+    Vector Position;
+    Matrix Orientation;
+    Vector Velocity;
+    unsigned int TargetID;                   // guided munitions only, 0 without a target
+    unsigned short TargetSubID;              // guided munitions only
+};
+
 // The server side of one item. It listens to the events of its CEquip.
 class CServerEquip : public INotify  // retail: ServerEquip
 {
@@ -444,26 +458,37 @@ public:
     CSrvLauncher(CEquip* equip, CSrvEqObj* owner);
 
     // false when the launcher cannot fire.
-    virtual bool Fire(Vector const& target) = 0;
+    bool Fire(Vector const& target);
     // Fires straight ahead.
     virtual bool FireForward(int sourceClient);
     // For a shot that a client has reported.
-    virtual bool FireUnchecked(Vector const& target) = 0;
+    virtual bool FireUnchecked(Vector const& target);
+
+    // for the repair of offline weapons
+    double LastDamageTime;
+
+protected:
+    // Creates the projectiles. The ammunition is taken already.
+    virtual void Launch(Vector const& target) = 0;
 
     // Takes the ammunition, in multiplayer also the power. false when the shot is not possible.
     bool UseAmmo();
 
-    // for the repair of offline weapons
-    double LastDamageTime;
+    // A point far away in the average direction of the barrels.
+    Vector GetForwardAim() const;
+
+    // One record for each barrel. The fields for the target are only set for a locked target.
+    std::vector<ServerLaunchRecord> MakeLaunchRecords(Archetype::CEquipmentArchetype const* projectile,
+                                                      Vector const& target) const;
 };
 
 class CSrvMineDropper : public CSrvLauncher  // retail: SrvMineDropper
 {
 public:
     CSrvMineDropper(CEquip* equip, CSrvEqObj* owner);
-    bool Fire(Vector const& target) override;
-    bool FireUnchecked(Vector const& target) override;
-    void Launch(Vector const& target);
+
+protected:
+    void Launch(Vector const& target) override;
 };
 
 class CSrvCounterMeasureDropper : public CSrvLauncher  // retail: SrvCounterMeasureDropper
@@ -471,35 +496,27 @@ class CSrvCounterMeasureDropper : public CSrvLauncher  // retail: SrvCounterMeas
 public:
     CSrvCounterMeasureDropper(CEquip* equip, CSrvEqObj* owner);
     void Notify(Event code, void* param) override;
-    bool Fire(Vector const& target) override;
-    bool FireUnchecked(Vector const& target) override;
-    void Launch(Vector const& target);
+
+protected:
+    void Launch(Vector const& target) override;
 };
 
 class CSrvGun : public CSrvLauncher  // retail: SrvGun
 {
 public:
     CSrvGun(CEquip* equip, CSrvEqObj* owner);
-    bool Fire(Vector const& target) override;
     bool FireForward(int sourceClient) override;
     bool FireUnchecked(Vector const& target) override;
-    // only in multiplayer
-    virtual void LaunchBullets(Vector const& target);
-    // for munitions that seek a target
-    virtual void LaunchGuided(Vector const& target);
-};
 
-struct ServerLaunchRecord
-{
-    unsigned int OwnerPlayer;
-    unsigned int OwnerID;
-    unsigned short EquipID;
-    Archetype::CEquipmentArchetype const* Arch;
-    Vector Position;
-    Matrix Orientation;
-    Vector Velocity;
-    unsigned int TargetID;                   // guided munitions only, 0 without a target
-    unsigned short TargetSubID;              // guided munitions only
+protected:
+    // Bullets only in multiplayer.
+    void Launch(Vector const& target) override;
+
+private:
+    // The munition seeks a target.
+    bool IsGuided() const;
+    void LaunchBullets(Vector const& target);
+    void LaunchGuided(Vector const& target);
 };
 
 struct ServerBulletRecord
