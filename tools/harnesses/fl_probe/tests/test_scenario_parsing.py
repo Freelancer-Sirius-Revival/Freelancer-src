@@ -247,12 +247,16 @@ class StagedPathTest(unittest.TestCase):
                 self.assertEqual(runner.resolve_exe_files(scenario, ["src.txt -> fl_probe_x_client.dll"]),
                                  [((folder / "src.txt").resolve(),
                                    staging.resolve() / "bin" / "fl_probe_x_client.dll")])
+                self.assertEqual(runner.resolve_exe_files(scenario, ["src.txt -> config/mark.json"]),
+                                 [((folder / "src.txt").resolve(),
+                                   staging.resolve() / "bin" / "config" / "mark.json")])
                 for entry in ("src.txt", "src.txt -> ../a.ini", "src.txt -> DATA/a.ini", "src.txt -> bin/a.ini",
                               "src.txt -> EXE/a.ini"):
                     with self.subTest(entry=entry), self.assertRaises(ValueError):
                         runner.resolve_stage_files(scenario, [entry])
                 for entry in ("src.txt -> sub/a.txt", "src.txt -> a.dll", "src.txt -> Freelancer.ini",
-                              "src.txt -> dacom.ini", "src.txt -> x.exe"):
+                              "src.txt -> dacom.ini", "src.txt -> x.exe", "src.txt -> config/a.dll",
+                              "src.txt -> config/../a.json"):
                     with self.subTest(entry=entry), self.assertRaises(ValueError):
                         runner.resolve_exe_files(scenario, [entry])
                 with self.assertRaises(FileNotFoundError):
