@@ -129,8 +129,9 @@ public:
         bool IsWithin(float threshold) const;
 
         int GetEngineIndex() const { return m_EngineIndex; }
-        void SetDesired(float value) { m_Desired = value; }
-        float GetCurrent() const { return m_Current; }
+        // Sets the desired angle, in radians. The joint starts to turn if the angle is far enough from
+        // the current one. True if it starts.
+        bool AimAt(float angle);
         bool IsSettled() const { return m_Settled != 0; }
         // For a frame without a Tick.
         void SetSettled() { m_Settled = 1; }
@@ -192,6 +193,9 @@ protected:
     void ComputeTurretFrame();
     // The angles of a world direction in the space of the turret, in radians.
     void DecomposeJointMotion(Vector const& dir, float& outYaw, float& outPitch) const;
+    // The angles that the joints need to point the barrel in a world direction, in radians.
+    void ComputeAimAngles(Vector const& dir, float& outYaw, float& outPitch) const;
+    Vector GetTgtLeadDirection() const;
 
 private:
     // The root is the yaw joint, its last revolute child the pitch joint.
