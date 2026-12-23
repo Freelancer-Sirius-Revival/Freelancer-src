@@ -192,6 +192,16 @@ namespace
         return vb->SelectVB(*handle) == 0;
     }
 
+    // Copies the indices to the scratch buffer and selects it. False on failure.
+    bool SelectMapIndices(std::vector<unsigned short> const& indices, unsigned vertexOffset,
+                          unsigned* outIndexOffset)
+    {
+        void* const buffer = reinterpret_cast<void*>(SCRATCH_INDEX_BUFFER);
+        return g_NavMapIndexBuffer->CopyIndices(buffer, outIndexOffset, indices.data(),
+                                                (unsigned)indices.size()) == 0 &&
+               g_NavMapIndexBuffer->SelectIB(buffer, vertexOffset, 0, 0) == 0;
+    }
+
     unsigned const NAV_MAP_COLOR_FVF = D3DFVF_XYZ | D3DFVF_DIFFUSE;
     unsigned const NAV_MAP_TEXTURE_FVF = NAV_MAP_COLOR_FVF | D3DFVF_TEX1;
 
@@ -476,6 +486,15 @@ namespace
     }
 } // namespace
 
+NavMapBuiltView CNNNavMap::CurrentView() const
+{
+    NavMapBuiltView view;
+    view.Pan = m_PanOffset;
+    view.Zoom = m_ZoomScale;
+    view.SystemID = m_CurrentSystem->GetID();
+    return view;
+}
+
 // Retail: 0x0049dcc0
 void CNNNavMap::DrawZoneShading()
 {
@@ -499,12 +518,7 @@ void CNNNavMap::DrawZoneShading()
         return;
 
     unsigned indexOffset = 0;
-    if (g_NavMapIndexBuffer->CopyIndices(reinterpret_cast<void*>(SCRATCH_INDEX_BUFFER),
-                                         &indexOffset, m_ShadeIndices.data(),
-                                         (unsigned)m_ShadeIndices.size()) != 0)
-        return;
-    if (g_NavMapIndexBuffer->SelectIB(reinterpret_cast<void*>(SCRATCH_INDEX_BUFFER),
-                                      m_ShadeVBOffset, 0, 0) != 0)
+    if (!SelectMapIndices(m_ShadeIndices, m_ShadeVBOffset, &indexOffset))
         return;
     g_NavMapDraw->DrawIndexedPrimitive(D3DPT_TRIANGLELIST, 0, (unsigned)vertexCount, indexOffset,
                                        (unsigned)m_ShadeIndices.size());
@@ -514,10 +528,8 @@ void CNNNavMap::DrawZoneShading()
 
 bool CNNNavMap::IsZoneShadingCurrent()
 {
-    if (!(m_PanOffset.x == m_ShadeCachePan.x && m_PanOffset.y == m_ShadeCachePan.y &&
-          m_PanOffset.z == m_ShadeCachePan.z && m_ShadeCacheZoom == m_ZoomScale &&
-          m_ShadeCacheSystem == m_CurrentSystem->GetID() &&
-          m_ShadeCacheZoneFilter == g_NavMapZoneFilter && m_ShadeCacheFilterMode == g_NavMapFilterMode))
+    if (!(m_ShadeView == CurrentView()) || m_ShadeCacheZoneFilter != g_NavMapZoneFilter ||
+        m_ShadeCacheFilterMode != g_NavMapFilterMode)
         return false;
 
     m_ShadeRecheckTimer += (float)GetClientFrameTimeCapped();
@@ -573,9 +585,7 @@ bool CNNNavMap::BuildZoneShading()
     if (IsZoneShadingCurrent())
         return false;
 
-    m_ShadeCachePan = m_PanOffset;
-    m_ShadeCacheZoom = m_ZoomScale;
-    m_ShadeCacheSystem = m_CurrentSystem->GetID();
+    m_ShadeView = CurrentView();
     m_ShadeCacheZoneFilter = g_NavMapZoneFilter;
     m_ShadeCacheFilterMode = g_NavMapFilterMode;
     m_ShadeVertices.clear();
@@ -676,27 +686,19 @@ void CNNNavMap::DrawTerrainPatches()
         return;
 
     unsigned indexOffset = 0;
-    if (g_NavMapIndexBuffer->CopyIndices(reinterpret_cast<void*>(SCRATCH_INDEX_BUFFER),
-                                         &indexOffset, m_TerrainIndices.data(),
-                                         (unsigned)m_TerrainIndices.size()) != 0)
-        return;
-    if (g_NavMapIndexBuffer->SelectIB(reinterpret_cast<void*>(SCRATCH_INDEX_BUFFER),
-                                      m_TerrainVBOffset, 0, 0) != 0)
+    if (!SelectMapIndices(m_TerrainIndices, m_TerrainVBOffset, &indexOffset))
         return;
 
     IRenderPipeline* const pipeline = DALib::g_Pipeline;
-    for (int patch = 0; patch < m_TerrainPatchCount; ++patch)
+    for (TerrainPatch const& patch : m_TerrainPatches)
     {
-        pipeline->SetTextureStageTexture(
-            0, (m_TerrainShapes[m_TerrainPatchShape[patch]])->GetGPUHandle(0));
+        pipeline->SetTextureStageTexture(0, m_TerrainShapes[patch.Shape]->GetGPUHandle(0));
         pipeline->SetTextureStageState(0, D3DTSS_TEXCOORDINDEX, 0);
         ApplyStageStates(0, NAV_MAP_TSS_TEXTURE);
         ApplyStageStates(1, NAV_MAP_TSS_DIFFUSE);
         g_NavMapDraw->DrawIndexedPrimitive(
-            D3DPT_TRIANGLELIST, (unsigned)m_TerrainMinIndex[patch],
-            (unsigned)m_TerrainNumVertices[patch],
-            (unsigned)m_TerrainStartIndex[patch] + indexOffset,
-            (unsigned)m_TerrainPatchIndexCount[patch]);
+            D3DPT_TRIANGLELIST, (unsigned)patch.FirstVertex, (unsigned)patch.VertexCount,
+            (unsigned)patch.FirstIndex + indexOffset, (unsigned)patch.IndexCount);
     }
 
     pipeline->SetTextureStageTexture(0, nullptr);
@@ -705,9 +707,7 @@ void CNNNavMap::DrawTerrainPatches()
 
 bool CNNNavMap::IsTerrainCurrent()
 {
-    if (!(m_PanOffset.x == m_TerrainCachePan.x && m_PanOffset.y == m_TerrainCachePan.y &&
-          m_PanOffset.z == m_TerrainCachePan.z && m_TerrainCacheZoom == m_ZoomScale &&
-          m_TerrainCacheSystem == m_CurrentSystem->GetID()))
+    if (!(m_TerrainView == CurrentView()))
         return false;
 
     m_TerrainRecheckTimer += (float)GetClientFrameTimeCapped();
@@ -738,13 +738,10 @@ bool CNNNavMap::BuildTerrainPatches()
     if (IsTerrainCurrent())
         return false;
 
-    m_TerrainCachePan = m_PanOffset;
-    m_TerrainCacheZoom = m_ZoomScale;
-    m_TerrainCacheSystem = m_CurrentSystem->GetID();
+    m_TerrainView = CurrentView();
     m_TerrainVertices.clear();
     m_TerrainIndices.clear();
-    m_TerrainPatchCount = 0;
-    TerrainShape previousShape = TERRAIN_SHAPE_NONE;
+    m_TerrainPatches.clear();
 
     for (int zoneIndex = 0; zoneIndex < zoneCount; ++zoneIndex)
     {
@@ -782,9 +779,10 @@ bool CNNNavMap::BuildTerrainPatches()
         // The rest of the zones is not drawn.
         int const base = (int)m_TerrainVertices.size();
         int const startIndex = (int)m_TerrainIndices.size();
+        bool const newPatch = m_TerrainPatches.empty() || m_TerrainPatches.back().Shape != shape;
         if (base + TERRAIN_ZONE_VERTICES > TERRAIN_VERTEX_CAPACITY ||
             startIndex + TERRAIN_ZONE_INDICES > TERRAIN_INDEX_CAPACITY ||
-            (shape != previousShape && m_TerrainPatchCount == TERRAIN_PATCHES))
+            (newPatch && m_TerrainPatches.size() == MAX_TERRAIN_PATCHES))
             break;
 
         if (m_Transition)
@@ -793,17 +791,8 @@ bool CNNNavMap::BuildTerrainPatches()
         else if (m_ViewMode == NAV_MAP_VIEW_SYSTEM_ZOOMED)
             colour.a = TERRAIN_ZOOMED_ALPHA;
 
-        if (shape != previousShape)
-        {
-            int const patch = m_TerrainPatchCount;
-            m_TerrainMinIndex[patch] = base;
-            m_TerrainPatchShape[patch] = shape;
-            m_TerrainNumVertices[patch] = 0;
-            m_TerrainStartIndex[patch] = startIndex;
-            m_TerrainPatchIndexCount[patch] = 0;
-            previousShape = shape;
-            m_TerrainPatchCount = patch + 1;
-        }
+        if (newPatch)
+            m_TerrainPatches.push_back({shape, base, 0, startIndex, 0});
 
         // Other shapes have no terrain.
         Vector const size = zone->GetSize() * m_SystemScale;
@@ -825,7 +814,7 @@ bool CNNNavMap::BuildTerrainPatches()
             point = FramePoint(point);
         }
 
-        m_TerrainNumVertices[m_TerrainPatchCount - 1] += TERRAIN_ZONE_VERTICES;
+        m_TerrainPatches.back().VertexCount += TERRAIN_ZONE_VERTICES;
         unsigned long const argb = PackVertexColour(colour);
         float const uvScale = 1.0f / (m_ZoomScale * NAV_MAP_TERRAIN_UV_SCALE);
         Vector const& centre = points[TERRAIN_CENTRE];
@@ -834,7 +823,7 @@ bool CNNNavMap::BuildTerrainPatches()
                                                       (point.x - centre.x) * uvScale + 0.5f,
                                                       (point.y - centre.y) * uvScale + 0.5f));
 
-        m_TerrainPatchIndexCount[m_TerrainPatchCount - 1] += TERRAIN_ZONE_INDICES;
+        m_TerrainPatches.back().IndexCount += TERRAIN_ZONE_INDICES;
         AppendFan(m_TerrainIndices, base, TERRAIN_RING_POINTS, base + TERRAIN_CENTRE);
     }
     return true;
@@ -882,12 +871,7 @@ void CNNNavMap::DrawTradeLanes()
         return;
 
     unsigned indexOffset = 0;
-    if (g_NavMapIndexBuffer->CopyIndices(reinterpret_cast<void*>(SCRATCH_INDEX_BUFFER),
-                                         &indexOffset, m_TradeLaneIndices.data(),
-                                         (unsigned)m_TradeLaneIndices.size()) != 0)
-        return;
-    if (g_NavMapIndexBuffer->SelectIB(reinterpret_cast<void*>(SCRATCH_INDEX_BUFFER),
-                                      m_TradeLaneVBOffset, 0, 0) != 0)
+    if (!SelectMapIndices(m_TradeLaneIndices, m_TradeLaneVBOffset, &indexOffset))
         return;
     g_NavMapDraw->DrawIndexedPrimitive(D3DPT_TRIANGLELIST, 0, (unsigned)vertexCount, indexOffset,
                                        (unsigned)m_TradeLaneIndices.size());
@@ -902,15 +886,11 @@ bool CNNNavMap::BuildTradeLanes()
     int segmentCount = (int)m_LaneSegments.size();
     if (segmentCount > NAV_MAP_MAX_TRADE_LANE_SEGMENTS)
         segmentCount = NAV_MAP_MAX_TRADE_LANE_SEGMENTS;
-    if (m_PanOffset.x == m_TradeLaneCachePan.x && m_PanOffset.y == m_TradeLaneCachePan.y &&
-        m_PanOffset.z == m_TradeLaneCachePan.z && m_TradeLaneCacheZoom == m_ZoomScale &&
-        m_TradeLaneCacheSystem == m_CurrentSystem->GetID() && m_TradeLaneCacheSegments == segmentCount)
+    if (m_TradeLaneView == CurrentView() && m_TradeLaneSegmentCount == segmentCount)
         return false;
 
-    m_TradeLaneCachePan = m_PanOffset;
-    m_TradeLaneCacheZoom = m_ZoomScale;
-    m_TradeLaneCacheSystem = m_CurrentSystem->GetID();
-    m_TradeLaneCacheSegments = segmentCount;
+    m_TradeLaneView = CurrentView();
+    m_TradeLaneSegmentCount = segmentCount;
     m_TradeLaneVertices.clear();
     m_TradeLaneIndices.clear();
 

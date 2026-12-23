@@ -129,6 +129,20 @@ struct NavMapBaseEntry
     std::wstring SystemName;
 };
 
+// A view for which triangles of the map were built.
+struct NavMapBuiltView
+{
+    Vector Pan = {0.0f, 0.0f, 0.0f};
+    float Zoom = -1.0f;        // -1 before the first build
+    unsigned SystemID = 0;
+
+    bool operator==(NavMapBuiltView const& other) const
+    {
+        return Pan.x == other.Pan.x && Pan.y == other.Pan.y && Pan.z == other.Pan.z &&
+               Zoom == other.Zoom && SystemID == other.SystemID;
+    }
+};
+
 struct NavMapJumpLink
 {
     NavMapItem* From;
@@ -319,6 +333,7 @@ public:
     bool LabelRectFits(float x, float y, float w, float h);
     void DrawGroupMarkers();
 
+    NavMapBuiltView CurrentView() const;
     void DrawZoneShading();
     // Rebuilds the shading when it is out of date; true when it was rebuilt.
     bool BuildZoneShading();
@@ -509,39 +524,36 @@ private:
     std::vector<NavMapTexVertex> m_TradeLaneVertices;
     std::vector<unsigned short> m_TradeLaneIndices;
     unsigned m_TradeLaneVBOffset;
-    Vector m_TradeLaneCachePan;
-    float m_TradeLaneCacheZoom;
-    unsigned m_TradeLaneCacheSystem;
-    int m_TradeLaneCacheSegments;
+    NavMapBuiltView m_TradeLaneView;
+    int m_TradeLaneSegmentCount;
     // The triangles of the terrain, grouped into patches of one texture, and the view for which
     // they were built.
     static constexpr int TERRAIN_VERTEX_CAPACITY = 0x600;
     static constexpr int TERRAIN_INDEX_CAPACITY = 0x1200;
-    static constexpr int TERRAIN_PATCHES = 16;
+    static constexpr int MAX_TERRAIN_PATCHES = 16;
     std::vector<NavMapTexVertex> m_TerrainVertices;
     std::vector<unsigned short> m_TerrainIndices;
-    int m_TerrainMinIndex[TERRAIN_PATCHES];  // the first vertex of the patch
-    int m_TerrainNumVertices[TERRAIN_PATCHES];
-    int m_TerrainStartIndex[TERRAIN_PATCHES];
-    int m_TerrainPatchIndexCount[TERRAIN_PATCHES];
-    TerrainShape m_TerrainPatchShape[TERRAIN_PATCHES];
-    int m_TerrainPatchCount;
+    struct TerrainPatch
+    {
+        TerrainShape Shape;
+        int FirstVertex;
+        int VertexCount;
+        int FirstIndex;
+        int IndexCount;
+    };
+    std::vector<TerrainPatch> m_TerrainPatches;
     // While the view stays the same, the zones are counted again after this time, because a visit
     // can add one.
     static constexpr float ZONE_RECHECK_SECONDS = 1.0f;
     float m_TerrainRecheckTimer;
     int m_TerrainZoneCount;                 // visited zones at the last count
     unsigned m_TerrainVBOffset;
-    Vector m_TerrainCachePan;
-    float m_TerrainCacheZoom;
-    unsigned m_TerrainCacheSystem;
+    NavMapBuiltView m_TerrainView;
     // The triangles of the zone shading and the view and filter for which they were built.
     static constexpr int SHADE_VERTEX_CAPACITY = 6000;
     std::vector<NavMapColorVertex> m_ShadeVertices;
     std::vector<unsigned short> m_ShadeIndices;
-    Vector m_ShadeCachePan;
-    float m_ShadeCacheZoom;
-    unsigned m_ShadeCacheSystem;
+    NavMapBuiltView m_ShadeView;
     int m_ShadeCacheZoneFilter;
     int m_ShadeCacheFilterMode;
     float m_ShadeRecheckTimer;
