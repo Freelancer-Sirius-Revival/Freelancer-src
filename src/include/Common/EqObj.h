@@ -54,9 +54,6 @@ struct COMMON_API CEqObj : public CSimple
         float AtmosphereRange;           // atmosphere_range
         unsigned DockWithBaseID;         // dock_with
 
-        // The accessory ids of the costume stay unset.
-        void SetDefaults();
-
         // Sets only the docking base, voice, vibe and costume without its accessory ids.
         void SetEqObjDefaults()
         {

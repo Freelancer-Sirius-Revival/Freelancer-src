@@ -274,7 +274,7 @@ recipe: tools/harnesses/fl_probe/scenarios/scene_launch_camera.ini
 
 :::excerpt CSpaceApp::UpdateSpaceDocking
 from: if \(m_SpaceReady\)
-to: SwitchCameraMode\("player", nullptr\);
+to: SwitchCameraMode\(SPACE_CAMERA_PLAYER, nullptr\);
 caption: The launch camera ends when CLaunchAction clears the control exclusion.
 :::
 

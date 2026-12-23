@@ -267,102 +267,37 @@ bool CSpaceApp::LoadCockpitCameras(const char* cockpitINIPath)
 
 // Script mode activates the script camera again when it is already active.
 // Retail: 0x00549e70
-CGameCamera* CSpaceApp::SwitchCameraMode(const char* modeName, IObjRW* attachTarget)
+CGameCamera* CSpaceApp::SwitchCameraMode(SpaceCameraMode mode, IObjRW* attachTarget)
 {
-    // A name is cut after 31 characters.
-    char name[0x20];
-    name[0] = 0;
-    if (modeName != nullptr)
-    {
-        unsigned i = 0;
-        while (i + 1 < sizeof(name) && modeName[i] != 0)
-        {
-            name[i] = modeName[i];
-            ++i;
-        }
-        name[i] = 0;
-    }
-
-    bool script = false;
-
-    SpaceCameraMode selected = SPACE_CAMERA_NONE;
+    // The modes in which the player flies show the crosshair.
     bool crosshair = false;
-
-    if (strcmp(name, "player") == 0)
+    switch (mode)
     {
-        CloseRearAndTurretViewsForDocking();
-        if (g_SpaceApp.m_PlayerPreference == SPACE_CAMERA_FIRST_PERSON)
-            selected = SPACE_CAMERA_FIRST_PERSON;
-        else if (g_SpaceApp.m_PlayerPreference == SPACE_CAMERA_THIRD_PERSON)
-            selected = SPACE_CAMERA_THIRD_PERSON;
+    case SPACE_CAMERA_PLAYER:
+        CloseRearAndTurretViews();
+        mode = g_SpaceApp.m_PlayerPreference;
         crosshair = true;
-    }
-    else if (strcmp(name, "first_person") == 0)
-    {
-        CloseRearAndTurretViewsForDocking();
-        g_SpaceApp.m_PlayerPreference = SPACE_CAMERA_FIRST_PERSON;
-        selected = SPACE_CAMERA_FIRST_PERSON;
+        break;
+    case SPACE_CAMERA_FIRST_PERSON:
+    case SPACE_CAMERA_THIRD_PERSON:
+        CloseRearAndTurretViews();
+        g_SpaceApp.m_PlayerPreference = mode;
         crosshair = true;
-    }
-    else if (strcmp(name, "third_person") == 0)
-    {
-        CloseRearAndTurretViewsForDocking();
-        g_SpaceApp.m_PlayerPreference = SPACE_CAMERA_THIRD_PERSON;
-        selected = SPACE_CAMERA_THIRD_PERSON;
+        break;
+    case SPACE_CAMERA_TURRET:
+    case SPACE_CAMERA_REARVIEW:
         crosshair = true;
-    }
-    else if (strcmp(name, "turret") == 0)
-    {
-        selected = SPACE_CAMERA_TURRET;
-        crosshair = true;
-    }
-    else if (strcmp(name, "rearview") == 0)
-    {
-        selected = SPACE_CAMERA_REARVIEW;
-        crosshair = true;
-    }
-    else if (strcmp(name, "death") == 0)
-    {
-        selected = SPACE_CAMERA_DEATH;
-    }
-    else if (strcmp(name, "script") == 0)
-    {
-        script = true;
-        selected = SPACE_CAMERA_SCRIPT;
-    }
-    else if (strcmp(name, "static") == 0)
-    {
-        selected = SPACE_CAMERA_STATIC;
-    }
-    else if (strcmp(name, "docking") == 0)
-    {
-        selected = SPACE_CAMERA_DOCKING;
-    }
-    else
-    {
-        // An unknown name changes nothing.
-        return nullptr;
+        break;
+    default:
+        break;
     }
 
     if (crosshair)
-    {
-        // The modes in which the player flies show the crosshair, also when "player" selects no
-        // camera.
         MouseSetCursor("Cross", true);
-        SetClientMouseCursorDrawFlag(true);
-    }
-    else
-    {
-        SetClientMouseCursorDrawFlag(false);
-    }
+    SetClientMouseCursorDrawFlag(crosshair);
 
-    // "player" selects no camera when the stored preference is neither first nor third person.
-    if (selected == SPACE_CAMERA_NONE)
-        return nullptr;
-
-    CGameCamera* cam = CameraForSlot(selected);
-
-    InstallCamera(cam, script);
+    CGameCamera* const cam = CameraForSlot(mode);
+    InstallCamera(cam, mode == SPACE_CAMERA_SCRIPT);
 
     if (attachTarget != nullptr)
     {
@@ -503,12 +438,10 @@ void CSpaceApp::SetDockingCameraTransform(const Transform* csys)
 {
     // Also without a controller.
     CSpaceCamera* const docking = &g_SpaceApp.m_Docking;
-    docking->WorldXform.rotation = csys->rotation;
-    docking->WorldXform.translation = csys->translation;
-    docking->MarkViewDirty();
+    docking->SetView(*csys);
 
     if (g_SpaceApp.m_CameraReady)
-        SwitchCameraMode("docking", nullptr);
+        SwitchCameraMode(SPACE_CAMERA_DOCKING, nullptr);
 }
 
 // Retail: 0x0054bbd0
@@ -531,7 +464,7 @@ void CSpaceApp::SetupScriptCamera(IObjRW* object, const Transform* transform, co
     g_SpaceApp.m_Script.Setup(scriptName, object, transform);
 
     if (g_SpaceApp.m_CameraReady)
-        SwitchCameraMode("script", nullptr);
+        SwitchCameraMode(SPACE_CAMERA_SCRIPT, nullptr);
 
     g_SpaceApp.m_ScriptCameraLatch = true;
 }
@@ -543,11 +476,11 @@ bool CSpaceApp::GetScriptCameraLatch()
 }
 
 // Retail: 0x0054bc10
-void CSpaceApp::RequestCameraMode(const char* modeName)
+void CSpaceApp::RequestCameraMode(SpaceCameraMode mode)
 {
     if (!g_SpaceApp.m_CameraReady)
         return;
-    SwitchCameraMode(modeName, nullptr);
+    SwitchCameraMode(mode, nullptr);
 }
 
 // Retail: 0x0040f350

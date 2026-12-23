@@ -111,6 +111,8 @@ public:
     void AddHardpointName(char const* name) { m_HardpointNames.push_back(std::string(name)); }
 
 private:
+    // The button of the shown mode is lit.
+    void LightModeButtons();
     CNNTextControl* m_ShipName;
     CNNTextControl* m_SubtargetName;
     CWinControl* m_ScanButton;

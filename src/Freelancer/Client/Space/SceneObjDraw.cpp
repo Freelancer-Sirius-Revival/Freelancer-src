@@ -171,62 +171,58 @@ namespace
 
     struct CFZItem
     {
-        CFZItem(float distSq, void* object) : DistSq(distSq), Object(object) {}
+        explicit CFZItem(float distSq) : DistSq(distSq) {}
         virtual ~CFZItem() = default;
         virtual void Draw(CSpaceCamera* cam) = 0;
         virtual DrawCategory GetCategory() = 0;
         float DistSq;           // squared distance
-        void* Object;           // the type depends on the class
     };
 
     struct CFZItemNebula final : CFZItem
     {
-        CFZItemNebula(float distSq, CNebulaEffect* nebula) : CFZItem(distSq, nebula) {}
+        CFZItemNebula(float distSq, CNebulaEffect* nebula) : CFZItem(distSq), Nebula(nebula) {}
         void Draw(CSpaceCamera* cam) override;
         // Retail: 0x00517320
         DrawCategory GetCategory() override { return DRAW_CATEGORY_OTHER; }
-        CNebulaEffect* Nebula() const { return static_cast<CNebulaEffect*>(Object); }
+        CNebulaEffect* Nebula;
     };
 
     struct CFZItemGameObject final : CFZItem
     {
-        CFZItemGameObject(float distSq, IObjInspect* inspect, unsigned lodWord)
-            : CFZItem(distSq, inspect), LODWord(lodWord)
+        CFZItemGameObject(float distSq, CClientGameobj* gameobj, LodResult lod)
+            : CFZItem(distSq), Gameobj(gameobj), LOD(lod)
         {
         }
         void Draw(CSpaceCamera* cam) override;
         DrawCategory GetCategory() override;
-        CClientGameobj* Gameobj() const
-        {
-            return static_cast<CClientGameobj*>(static_cast<IObjInspect*>(Object));
-        }
-        unsigned LODWord;       // packed LOD
+        CClientGameobj* Gameobj;
+        LodResult LOD;
     };
 
     struct CFZItemAsteroidField final : CFZItem
     {
         CFZItemAsteroidField(float distSq, CliAsteroid* field, unsigned piece)
-            : CFZItem(distSq, field), LODWord(piece)
+            : CFZItem(distSq), Field(field), Piece(piece)
         {
         }
         void Draw(CSpaceCamera* cam) override;
         // Retail: 0x00517320
         DrawCategory GetCategory() override { return DRAW_CATEGORY_OTHER; }
-        CliAsteroid* Field() const { return static_cast<CliAsteroid*>(Object); }
-        unsigned LODWord;
+        CliAsteroid* Field;
+        unsigned Piece;
     };
 
     struct CFZItemPlanetRing final : CFZItem
     {
         CFZItemPlanetRing(float distSq, CTexturePanels* panels, unsigned piece)
-            : CFZItem(distSq, panels), LODWord(piece)
+            : CFZItem(distSq), Panels(panels), Piece(piece)
         {
         }
         void Draw(CSpaceCamera* cam) override;
         // Retail: 0x00517320
         DrawCategory GetCategory() override { return DRAW_CATEGORY_OTHER; }
-        CTexturePanels* Panels() const { return static_cast<CTexturePanels*>(Object); }
-        unsigned LODWord;
+        CTexturePanels* Panels;
+        unsigned Piece;
     };
 
     std::vector<CFZItem*> s_Buckets[DRAW_BUCKET_COUNT];
@@ -377,27 +373,23 @@ void CGameCamera::SelectFieldControllers()
         return ok;
     }
 
+// Retail: 0x004f70c0
+double EffectPerfOneMinus()
+{
+    return 1.0 - GetPerfGenericEffectPerf();
+}
+
 // Helpers local to this file.
 namespace
 {
-    // Retail: 0x004f70c0
-    double EffectPerfOneMinus()
-    {
-        return 1.0 - GetPerfGenericEffectPerf();
-    }
-
     bool const LIGHT_GRID_STATIC_INIT = LightGridStaticInit();
 
-} // namespace
-
-// Helpers local to this file.
-namespace
-{
     unsigned long s_EffectsListKey = 0xffffffff;
 
-    // Writes the nodes with a light and returns their number. outSlot must have room for all.
+    // Writes the nodes with a light whose cells are within radius of (x, z), and returns their
+    // number. outSlot must have room for all.
     // Retail: 0x00538200
-    int LightTreeCollect(LightGridNode** outSlot, LightGridNode* node, int const* query)
+    int LightTreeCollect(LightGridNode** outSlot, LightGridNode* node, int x, int z, int radius)
     {
         if (node == nullptr)
             return 0;
@@ -407,23 +399,22 @@ namespace
             *outSlot = node;
             count = 1;
         }
-        int const relX = query[2] - node->CellX;
-        int const relZ = query[3] - node->CellZ;
-        int const radius = query[4];
+        int const relX = x - node->CellX;
+        int const relZ = z - node->CellZ;
         if (relX < radius)
         {
             if (relZ < radius)
-                count += LightTreeCollect(outSlot + count, node->Child[1], query);
+                count += LightTreeCollect(outSlot + count, node->Child[1], x, z, radius);
             if (-relZ < radius)
-                count += LightTreeCollect(outSlot + count, node->Child[3], query);
+                count += LightTreeCollect(outSlot + count, node->Child[3], x, z, radius);
         }
         if (-relX >= radius)
             return count;
 
         if (relZ < radius)
-            count += LightTreeCollect(outSlot + count, node->Child[0], query);
+            count += LightTreeCollect(outSlot + count, node->Child[0], x, z, radius);
         if (-relZ < radius)
-            count += LightTreeCollect(outSlot + count, node->Child[2], query);
+            count += LightTreeCollect(outSlot + count, node->Child[2], x, z, radius);
         return count;
     }
 
@@ -458,85 +449,61 @@ namespace
         }
     }
 
-    // The lights with the longest range first. With more than maxSlots lights in reach, lights
-    // that a later test removes still use up slots.
-    // Retail: 0x00537f40
-    int CollectNearbyLights(CEngineLight** outSlots, int maxSlots, float const* pos3, float radius,
-                            bool includeDynamicLights)
+} // namespace
+
+// The lights with the longest range first. With more than maxSlots lights in reach, lights
+// that a later test removes still use up slots.
+// Retail: 0x00537f40
+int CollectNearbyLights(CEngineLight** outSlots, int maxSlots, float const* pos3, float radius,
+                        bool includeDynamicLights)
+{
+    LightGridNode* nodes[MAX_COLLECTED_LIGHT_NODES];
+    int const nodeCount =
+        LightTreeCollect(nodes, &g_LightGridRoot, (int)pos3[0], (int)pos3[2], (int)radius);
+
+    LightGridPayload* sorted[MAX_SORTED_LIGHTS];
+    int sortedCount = 0;
+    for (int i = 0; i < nodeCount; ++i)
     {
-        // Elements 0 and 1 are not used.
-        int const ix = (int)pos3[0];
-        int const iz = (int)pos3[2];
-        int const ir = (int)radius;
-        int query[5] = {};
-        query[2] = ix;
-        query[3] = iz;
-        query[4] = ir;
-
-        LightGridNode* scratch[MAX_COLLECTED_LIGHT_NODES];
-        int collected = 0;
-        if (g_LightGridRoot.Payload != nullptr)
-        {
-            scratch[0] = &g_LightGridRoot;
-            collected = 1;
-        }
-        int const relX = ix - g_LightGridRoot.CellX;
-        int const relZ = iz - g_LightGridRoot.CellZ;
-        if (relX < ir)
-        {
-            if (relZ < ir)
-                collected += LightTreeCollect(scratch + collected, g_LightGridRoot.Child[1], query);
-            if (-relZ < ir)
-                collected += LightTreeCollect(scratch + collected, g_LightGridRoot.Child[3], query);
-        }
-        if (-relX < ir)
-        {
-            if (relZ < ir)
-                collected += LightTreeCollect(scratch + collected, g_LightGridRoot.Child[0], query);
-            if (-relZ < ir)
-                collected += LightTreeCollect(scratch + collected, g_LightGridRoot.Child[2], query);
-        }
-
-        LightGridPayload* sorted[MAX_SORTED_LIGHTS];
-        int sortedCount = 0;
-        for (int i = 0; i < collected; ++i)
-        {
-            for (LightGridPayload* pay = scratch[i]->Payload; pay != nullptr; pay = pay->Next)
-                InsertLightByRange(sorted, sortedCount, pay);
-        }
-
-        // The distance is measured in the xz plane.
-        int filterCount = 0;
-        for (int i = 0; i < sortedCount; ++i)
-        {
-            if (filterCount >= maxSlots)
-                break;
-            LightGridPayload* const pay = sorted[i];
-            if (!includeDynamicLights && (pay->Light->GetFlags() & LIGHT_FLAG_DYNAMIC) != 0)
-                continue;
-            float const dx = pos3[0] - pay->Ix;
-            float const dz = pos3[2] - pay->Iz;
-            float const reach = pay->Range + radius;
-            if (reach * reach > dx * dx + dz * dz)
-            {
-                outSlots[filterCount] = pay->Light;
-                ++filterCount;
-            }
-        }
-
-        int outCount = 0;
-        for (int i = 0; i < filterCount; ++i)
-        {
-            CEngineLight* const light = outSlots[i];
-            if (light->AffectsPoint(pos3, radius))
-            {
-                outSlots[outCount] = light;
-                ++outCount;
-            }
-        }
-        return outCount;
+        for (LightGridPayload* pay = nodes[i]->Payload; pay != nullptr; pay = pay->Next)
+            InsertLightByRange(sorted, sortedCount, pay);
     }
 
+    // The distance is measured in the xz plane.
+    int filterCount = 0;
+    for (int i = 0; i < sortedCount; ++i)
+    {
+        if (filterCount >= maxSlots)
+            break;
+        LightGridPayload* const pay = sorted[i];
+        if (!includeDynamicLights && (pay->Light->GetFlags() & LIGHT_FLAG_DYNAMIC) != 0)
+            continue;
+        float const dx = pos3[0] - pay->Ix;
+        float const dz = pos3[2] - pay->Iz;
+        float const reach = pay->Range + radius;
+        if (reach * reach > dx * dx + dz * dz)
+        {
+            outSlots[filterCount] = pay->Light;
+            ++filterCount;
+        }
+    }
+
+    int outCount = 0;
+    for (int i = 0; i < filterCount; ++i)
+    {
+        CEngineLight* const light = outSlots[i];
+        if (light->AffectsPoint(pos3, radius))
+        {
+            outSlots[outCount] = light;
+            ++outCount;
+        }
+    }
+    return outCount;
+}
+
+// Helpers local to this file.
+namespace
+{
     // The graphics device can lower the limit (DeviceLightLimit).
     constexpr int MAX_OBJECT_LIGHTS = 10;
     constexpr int USUAL_DEVICE_LIGHTS = 8;
@@ -582,66 +549,70 @@ namespace
         return s_Limit;
     }
 
-    // fogFactor is the part of the nebula's ambient colour.
-    // Retail: 0x005554d0
-    void StarSysApplyObjectLighting(Vector const* pos, float radius, ICamera* camera,
-                                    CNebulaEffect* nebula, float fogFactor,
-                                    bool includeDynamicLights)
+} // namespace
+
+// fogFactor is the part of the nebula's ambient colour.
+// Retail: 0x005554d0
+void StarSysApplyObjectLighting(Vector const* pos, float radius, ICamera* camera,
+                                CNebulaEffect* nebula, float fogFactor,
+                                bool includeDynamicLights)
+{
+    Win3DDisable(WIN3D_FOG);
+
+    if (GetGameOption(GAME_OPT_LIGHTING) == 0)
     {
-        Win3DDisable(WIN3D_FOG);
-
-        if (GetGameOption(GAME_OPT_LIGHTING) == 0)
-        {
-            CEngineLight::ClearRegisteredList();
-            unsigned char white[3] = {0xff, 0xff, 0xff};
-            EngineLightSetAmbientRGBBytes(white);
-            return;
-        }
-
-        int const ambientOpt = GetGameOption(GAME_OPT_AMBIENT);
-        for (int c = 0; c < 3; ++c)
-        {
-            int sum = (int)g_AmbientBaseRGB[c] + ambientOpt;
-            if (sum > 0xff)
-                sum = 0xff;
-            g_AmbientWorkRGB[c] = (unsigned char)sum;
-        }
-
-        unsigned char const* ambientPtr = g_AmbientWorkRGB;
-        if (nebula != nullptr)
-        {
-
-            unsigned char const* const src = nebula->GetAmbientBytes();
-            if (src != nullptr)
-            {
-                // Not clamped: only the low byte is kept.
-                for (int c = 0; c < 3; ++c)
-                {
-                    int const work = (int)g_AmbientWorkRGB[c];
-                    int const diff = (int)src[c] - work;
-                    s_AmbientLerpRGB[c] = (unsigned char)(int)(diff * fogFactor + work + 0.5f);
-                }
-                ambientPtr = s_AmbientLerpRGB;
-            }
-
-            // FogFactor returns the fog end for a position.
-            float const fogEnd = nebula->FogFactor(pos);
-            float const fogStart = nebula->GetFogStart();
-            ColorRGB fogColor;
-            float const* const fogRGB = nebula->CopyFogRGB(&fogColor.r);
-            FogApplyColorAndRange(fogRGB, fogStart, fogEnd);
-        }
-
-        EngineLightSetAmbientRGBBytes(ambientPtr);
-
-        CEngineLight* lightSlots[MAX_OBJECT_LIGHTS] = {};
-        int const lightLimit = s_ObjectLightCount < DeviceLightLimit() ? s_ObjectLightCount : DeviceLightLimit();
-        int const count = CollectNearbyLights(lightSlots, lightLimit, &pos->x, radius,
-                                              includeDynamicLights);
-        EngineLightApplyList(lightSlots,
-                             (unsigned)count, camera, &pos->x);
+        CEngineLight::ClearRegisteredList();
+        unsigned char white[3] = {0xff, 0xff, 0xff};
+        EngineLightSetAmbientRGBBytes(white);
+        return;
     }
 
+    int const ambientOpt = GetGameOption(GAME_OPT_AMBIENT);
+    for (int c = 0; c < 3; ++c)
+    {
+        int sum = (int)g_AmbientBaseRGB[c] + ambientOpt;
+        if (sum > 0xff)
+            sum = 0xff;
+        g_AmbientWorkRGB[c] = (unsigned char)sum;
+    }
+
+    unsigned char const* ambientPtr = g_AmbientWorkRGB;
+    if (nebula != nullptr)
+    {
+        unsigned char const* const src = nebula->GetAmbientBytes();
+        if (src != nullptr)
+        {
+            // Not clamped: only the low byte is kept.
+            for (int c = 0; c < 3; ++c)
+            {
+                int const work = (int)g_AmbientWorkRGB[c];
+                int const diff = (int)src[c] - work;
+                s_AmbientLerpRGB[c] = (unsigned char)(int)(diff * fogFactor + work + 0.5f);
+            }
+            ambientPtr = s_AmbientLerpRGB;
+        }
+
+        // FogFactor returns the fog end for a position.
+        float const fogEnd = nebula->FogFactor(pos);
+        float const fogStart = nebula->GetFogStart();
+        ColorRGB fogColor;
+        float const* const fogRGB = nebula->CopyFogRGB(&fogColor.r);
+        FogApplyColorAndRange(fogRGB, fogStart, fogEnd);
+    }
+
+    EngineLightSetAmbientRGBBytes(ambientPtr);
+
+    CEngineLight* lightSlots[MAX_OBJECT_LIGHTS] = {};
+    int const lightLimit = s_ObjectLightCount < DeviceLightLimit() ? s_ObjectLightCount : DeviceLightLimit();
+    int const count = CollectNearbyLights(lightSlots, lightLimit, &pos->x, radius,
+                                          includeDynamicLights);
+    EngineLightApplyList(lightSlots,
+                         (unsigned)count, camera, &pos->x);
+}
+
+// Helpers local to this file.
+namespace
+{
     // Beyond the draw range only solars outside of every nebula are drawn.
     void EnqueueDistantSolar(CClientGameobj* go, CSpaceCamera* cam, float distSq)
     {
@@ -652,13 +623,10 @@ namespace
 
         // The distant far plane counts for the LOD.
         cam->SetNearFar(AsCamera(cam)->GetZNear(), g_DistantFarPlane);
-        unsigned lod = 0;
-        go->PickLOD(&lod, cam, nullptr);
+        LodResult const lod = go->PickLOD(cam, {});
         cam->SetNearFar(AsCamera(cam)->GetZNear(), s_DrawCtxZFar);
 
-        if ((unsigned short)lod < SPHERE_STRADDLING)
-            return;
-        if ((short)(lod >> 16) >= LOD_GROUP_CULLED)
+        if (!lod.IsDrawn())
             return;
 
         float fogFactor = 0.0f;
@@ -734,11 +702,8 @@ namespace
             }
         }
 
-        unsigned lod = 0;
-        go->PickLOD(&lod, cam, nullptr);
-        if ((unsigned short)lod < SPHERE_STRADDLING)
-            return;
-        if ((short)(lod >> 16) >= LOD_GROUP_CULLED)
+        LodResult const lod = go->PickLOD(cam, {});
+        if (!lod.IsDrawn())
             return;
 
         if (distSq < NEAR_BUCKET_DIST_SQ)
@@ -759,209 +724,20 @@ namespace
     // Retail: 0x0051f7d0
     void EnqueueByManagerKind(ClientGameobjKind managerKind, CSpaceCamera* cam)
     {
-        CClientGameobj* go = ClientObjDB_GetKindHead(&managerKind);
+        CClientGameobj* go = ClientObjDB_GetKindHead(managerKind);
         for (; go != nullptr; go = go->GetListNext())
             EnqueueObject(go, cam);
     }
 
-    constexpr int SORT_INSERT_THRESHOLD = 17;
-    constexpr int SORT_GUARD_COUNT = SORT_INSERT_THRESHOLD - 1;
-
-    float NodeKey(CFZItem* node)
-    {
-        return node->DistSq;
-    }
-
-    CFZItem* MedianOfThree(CFZItem* firstNode, CFZItem* midNode,
-                                  CFZItem* lastNode)
-    {
-        float const kFirst = NodeKey(firstNode);
-        float const kMid = NodeKey(midNode);
-        float const kLast = NodeKey(lastNode);
-        CFZItem* pivot = firstNode;
-        if (kFirst <= kMid)
-        {
-            if (kFirst <= kLast)
-            {
-                pivot = midNode;
-                if (kLast < kMid)
-                    pivot = lastNode;
-            }
-        }
-        else
-        {
-            pivot = midNode;
-            if (kMid <= kLast)
-            {
-                pivot = firstNode;
-                if (kLast < kFirst)
-                    pivot = lastNode;
-            }
-        }
-        return pivot;
-    }
-
-    // Descending by distance. Returns the start of the second part.
-    // Retail: 0x0051fd90
-    CFZItem** PartitionDescending(CFZItem** first, CFZItem** last,
-                                         CFZItem* pivot)
-    {
-        float const pivotKey = NodeKey(pivot);
-        while (true)
-        {
-            while (pivotKey < NodeKey(*first))
-                ++first;
-            do
-            {
-                --last;
-            } while (NodeKey(*last) < pivotKey);
-            if (last <= first)
-                break;
-            CFZItem* tmp = *first;
-            *first = *last;
-            *last = tmp;
-            ++first;
-        }
-        return first;
-    }
-
-    // For [first, last), descending. *first can be moved.
-    void InsertionSortGuarded(CFZItem** first, CFZItem** last)
-    {
-        if (first == last)
-            return;
-        CFZItem** next = first + 1;
-        while (next != last)
-        {
-            CFZItem* key = *next;
-            CFZItem** hole = next;
-            if (NodeKey(*first) < NodeKey(key))
-            {
-                for (; first != hole; --hole)
-                    *hole = *(hole - 1);
-                *first = key;
-            }
-            else
-            {
-                while (true)
-                {
-                    if (!(NodeKey(*(hole - 1)) < NodeKey(key)))
-                        break;
-                    *hole = *(hole - 1);
-                    --hole;
-                }
-                *hole = key;
-            }
-            ++next;
-        }
-    }
-
-    // Needs a node before first that is not nearer than any in the range.
-    void InsertionSortUnguarded(CFZItem** first, CFZItem** last)
-    {
-        for (CFZItem** next = first; next != last; ++next)
-        {
-            CFZItem* key = *next;
-            CFZItem** hole = next;
-            while (true)
-            {
-                if (!(NodeKey(*(hole - 1)) < NodeKey(key)))
-                    break;
-                *hole = *(hole - 1);
-                --hole;
-            }
-            *hole = key;
-        }
-    }
-
-    // Leaves runs shorter than SORT_INSERT_THRESHOLD unsorted.
-    // Retail: 0x0051fc90
-    void SortRangeIntrosort(CFZItem** first, CFZItem** last)
-    {
-        for (;;)
-        {
-            int const count = (int)(last - first);
-            if (count < SORT_INSERT_THRESHOLD)
-                return;
-
-            CFZItem* pivot = MedianOfThree(*first, *(first + count / 2), *(last - 1));
-
-            CFZItem** mid = last;
-            CFZItem** left = first;
-            float const pivotKey = NodeKey(pivot);
-            while (true)
-            {
-                while (pivotKey < NodeKey(*left))
-                    ++left;
-                do
-                {
-                    --mid;
-                } while (NodeKey(*mid) < pivotKey);
-                if (mid <= left)
-                    break;
-                CFZItem* tmp = *left;
-                *left = *mid;
-                *mid = tmp;
-                ++left;
-            }
-
-            // The smaller part by recursion.
-            if ((left - first) < (last - left))
-            {
-                SortRangeIntrosort(first, left);
-                first = left;
-            }
-            else
-            {
-                SortRangeIntrosort(left, last);
-                last = left;
-            }
-        }
-    }
-
-    // From far to near. The first SORT_GUARD_COUNT nodes stop the final insertion pass.
+    // From far to near.
     // Retail: 0x0051eda0
-    void SortBucketNodes(std::vector<CFZItem*>& nodes)
-    {
-        CFZItem** first = nodes.empty() ? nullptr : &nodes[0];
-        CFZItem** last = first + (int)nodes.size();
-        int const count = (int)nodes.size();
-        if (count < 2)
-            return;
-
-        if (count < SORT_INSERT_THRESHOLD)
-        {
-            InsertionSortGuarded(first, last);
-            return;
-        }
-
-        CFZItem** lo = first;
-        CFZItem** hi = last;
-        while ((hi - lo) > SORT_GUARD_COUNT)
-        {
-            int const span = (int)(hi - lo);
-            CFZItem* pivot = MedianOfThree(*lo, *(lo + span / 2), *(hi - 1));
-            CFZItem** mid = PartitionDescending(lo, hi, pivot);
-            if ((mid - lo) < (hi - mid))
-            {
-                SortRangeIntrosort(lo, mid);
-                lo = mid;
-            }
-            else
-            {
-                SortRangeIntrosort(mid, hi);
-                hi = mid;
-            }
-        }
-
-        InsertionSortGuarded(first, first + SORT_GUARD_COUNT);
-        InsertionSortUnguarded(first + SORT_GUARD_COUNT, last);
-    }
-
     void SortBuckets()
     {
         for (std::vector<CFZItem*>& nodes : s_Buckets)
-            SortBucketNodes(nodes);
+        {
+            std::sort(nodes.begin(), nodes.end(),
+                      [](CFZItem const* a, CFZItem const* b) { return a->DistSq > b->DistSq; });
+        }
     }
 
     // Retail: 0x00422910
@@ -1116,15 +892,14 @@ namespace
     // Retail: 0x0051f7a0
     void CFZItemGameObject::Draw(CSpaceCamera* cam)
     {
-        unsigned outLOD = 0;
-        Gameobj()->SubmitDraw(&outLOD, cam, LODWord, nullptr, nullptr);
+        Gameobj->SubmitDraw(cam, LOD, nullptr, nullptr);
     }
 
     // Retail: 0x0051f780
     DrawCategory CFZItemGameObject::GetCategory()
     {
         ClientGameobjKind const managerKind =
-            Gameobj()->GetManagerKind();
+            Gameobj->GetManagerKind();
         if (managerKind == ClientGameobjKind::SHIP)
             return DRAW_CATEGORY_SHIP;
         return (managerKind != ClientGameobjKind::SOLAR) ? DRAW_CATEGORY_OTHER : DRAW_CATEGORY_SOLAR;
@@ -1133,20 +908,20 @@ namespace
     // Retail: 0x0051ba00
     void CFZItemNebula::Draw(CSpaceCamera* cam)
     {
-        Nebula()->DrawFogShell(cam);
-        Nebula()->DrawExteriorBitsPass(cam);
+        Nebula->DrawFogShell(cam);
+        Nebula->DrawExteriorBitsPass(cam);
     }
 
     // Retail: 0x0051bdf0
     void CFZItemAsteroidField::Draw(CSpaceCamera* cam)
     {
-        Field()->DrawFarPiece(cam, (int)LODWord);
+        Field->DrawFarPiece(cam, (int)Piece);
     }
 
     // Retail: 0x0051c1e0
     void CFZItemPlanetRing::Draw(CSpaceCamera* cam)
     {
-        Panels()->DrawPiece(cam, (int)LODWord);
+        Panels->DrawPiece(cam, (int)Piece);
     }
 
     // Retail: 0x0051f810
@@ -1364,6 +1139,7 @@ void CGameCamera::EnqueueTexturePanelPieces()
             {
                 g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", __FILE__, __LINE__,
                       "ring piece returned null position pointer");
+                continue;
             }
 
             Vector viewCenter = TransformPoint(*viewXform, *center);
@@ -1408,17 +1184,6 @@ void CClientGameobj::UpdateDrawLighting(CSpaceCamera* camera)
     Vector const& pos = GetPosition();
     StarSysApplyObjectLighting(&pos, radius, camera, m_CurrentNebula, m_NebulaFogFactor,
                                includeDynamicLights);
-}
-
-double SpaceEffectPerfOneMinus()
-{
-    return EffectPerfOneMinus();
-}
-
-void SpaceApplyObjectLighting(Vector const* pos3, float radius, ICamera* camera, CNebulaEffect* nebula,
-                              float fogFactor, bool includeDynamicLights)
-{
-    StarSysApplyObjectLighting(pos3, radius, camera, nebula, fogFactor, includeDynamicLights);
 }
 
 // Helpers local to this file.
@@ -1548,8 +1313,7 @@ void CGameCamera::DrawJumpTunnel(CClientShipGameobj* ship)
 
     JumpShipEffectDrawTunnel(ship->GetJumpEffect(), this);
 
-    unsigned lod = MakeLodWord(0, LOD_GROUP_NONE);
-    ship->SubmitDraw(&lod, this, lod, nullptr, nullptr);
+    ship->SubmitDraw(this, {}, nullptr, nullptr);
 
     if (GetGameOption(GAME_OPT_EFFECTS_GROUP) != 0)
     {
@@ -1717,12 +1481,6 @@ void CSpaceCamera::EnvFXEndCockpitPass()
     {
         star->DrawFlare(this, 1.0f);
     }
-}
-
-int SpaceCollectNearbyLights(CEngineLight** outSlots, int maxSlots, float const* pos3, float radius,
-                             bool includeDynamicLights)
-{
-    return CollectNearbyLights(outSlots, maxSlots, pos3, radius, includeDynamicLights);
 }
 
 // Retail: 0x00410130

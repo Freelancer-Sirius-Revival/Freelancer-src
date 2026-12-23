@@ -74,20 +74,23 @@ enum GameobjFlag : unsigned char
     GAMEOBJ_FLAG_HUD_LABEL_VALID = 0x8,
 };
 
-// High word of the LOD value of PickLOD and SubmitDraw. The low word is the SphereClass of the
-// camera. Read it as signed: LOD_GROUP_NONE lies below LOD_GROUP_NEAR.
-enum LodDistanceGroup : unsigned short
+// How far an object is from the camera, by the distances of its archetype.
+enum LodDistanceGroup : short
 {
-    LOD_GROUP_NEAR = 0,       // within distance_render of the archetype
-    LOD_GROUP_FAR = 1,        // beyond distance_render
-    LOD_GROUP_CULLED = 2,     // beyond the LOD distance of the archetype, not drawn
-    LOD_GROUP_NONE = 0xffff,  // not classified, or an answer of the renderer
+    LOD_GROUP_NONE = -1,   // not classified, or an answer of the renderer
+    LOD_GROUP_NEAR = 0,    // within distance_render
+    LOD_GROUP_FAR = 1,     // beyond distance_render
+    LOD_GROUP_CULLED = 2,  // beyond the LOD distance, not drawn
 };
 
-constexpr unsigned MakeLodWord(unsigned sphereClass, LodDistanceGroup group)
+// The place of an object in the view of a camera.
+struct LodResult
 {
-    return sphereClass | ((unsigned)group << 16);
-}
+    unsigned short Sphere = 0;                // SphereClass, 0 when not classified
+    LodDistanceGroup Group = LOD_GROUP_NONE;
+
+    bool IsDrawn() const { return Sphere >= SPHERE_STRADDLING && Group < LOD_GROUP_CULLED; }
+};
 
 // The effects of a game object. Each entry holds references of its own.
 class GameobjEffectList
@@ -161,16 +164,15 @@ public:
     virtual void PostCreateInit();
     virtual void Update(float dt);
     virtual float GetPhysicalRadiusAndCenter(Vector& center);
-    // A cached LOD with a sphere class is returned unchanged.
-    virtual unsigned* PickLOD(unsigned* outLOD, CSpaceCamera* camera, unsigned const* cachedLOD);
+    // A cached result with a sphere class is returned unchanged.
+    virtual LodResult PickLOD(CSpaceCamera* camera, LodResult cached);
     virtual void PreSubmitDraw();
     // Sets the lights for this object. Defined in SceneObjDraw.cpp.
     virtual void UpdateDrawLighting(CSpaceCamera* camera);
     // Picks the LOD, updates light and effects, and draws the object. With xform the object is
     // drawn at that place. extra is the material of the appearance, null for the normal one.
-    // *outLOD gets the result.
-    virtual unsigned* SubmitDraw(unsigned* outLOD, CSpaceCamera* camera, unsigned cachedLOD, Transform const* xform,
-                              void* extra);
+    // Returns the picked LOD when the object is not drawn, else the sphere class of the renderer.
+    virtual LodResult SubmitDraw(CSpaceCamera* camera, LodResult cached, Transform const* xform, void* extra);
     virtual CNebulaEffect* GetNebula(float* outFogFactor);
     // The next update looks the nebula up again.
     virtual void ResetNebula();
@@ -302,22 +304,6 @@ protected:
     };
 
 public:
-    // Only for a CClientEquippedObj. Null when the equipment has no effect.
-    CClientEquip* FindEquipFX(unsigned short equipID);
-
-    // Only for a CClientEquippedObj.
-    void ClearEquipFX();
-
-    // Only for a CClientEquippedObj.
-    void CreateEquipFX(unsigned short equipID);
-
-    // Only for a CClientEquippedObj. Makes the effects of all equipment again and lights the
-    // fuses that the damage calls for.
-    void RebuildEquipFX();
-
-    // Only for a solar. A trade lane ring also shows its activation.
-    void TradeLaneSolarActivate(bool activate, unsigned shipID);
-
     // Makes the object and its engine instance. The caller opens the object.
     void CreateOfClass(CObject::Class objectClass, Archetype::CRootArchetype* arch);
 };
@@ -345,7 +331,7 @@ public:
 };
 
 // The docking camera needs the front view.
-void CloseRearAndTurretViewsForDocking();
+void CloseRearAndTurretViews();
 
 // Holds the effects and loads the debris of an explosion. Each call needs an
 // ExplosionArchRelease.

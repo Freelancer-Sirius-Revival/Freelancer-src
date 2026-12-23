@@ -8,6 +8,7 @@
 // This include must come before any use of std::vector<unsigned short>. Common.dll exports that
 // vector, and a second copy here gives LNK2005.
 #include "Common/Fuse.h"
+#include "GameObjInternal.h"
 
 #include "Common/EShield.h"
 #include "Common/Loot.h"
@@ -257,35 +258,20 @@ void CClientEquippedObj::Update(float dt)
 
 // A fully cloaked object is not drawn.
 // Retail: 0x00533710
-unsigned* CClientEquippedObj::PickLOD(unsigned* outLOD, CSpaceCamera* camera, unsigned const* cachedLOD)
+LodResult CClientEquippedObj::PickLOD(CSpaceCamera* camera, LodResult cached)
 {
     CEqObj const* const eqObj = ObjectCast<CEqObj>(m_Object, CObject::CLASS_EQ_OBJ);
     if (eqObj->GetCloakPercentage() >= 1.0f)
-    {
-        *outLOD = MakeLodWord(SPHERE_OUTSIDE, LOD_GROUP_NONE);
-        return outLOD;
-    }
-    return CClientGameobj::PickLOD(outLOD, camera, cachedLOD);
+        return {SPHERE_OUTSIDE, LOD_GROUP_NONE};
+    return CClientGameobj::PickLOD(camera, cached);
 }
-
-// Helpers local to this file.
-namespace
-{
-    CEqObj* EquippedObjEqObj(CClientEquippedObj* self)
-    {
-        CObject* const obj = self->GetObject();
-        if (obj == nullptr || !IsObjectClass(obj, CObject::CLASS_EQ_OBJ))
-            return nullptr;
-        return static_cast<CEqObj*>(obj);
-    }
-} // namespace
 
 // A cloaked object gets an opacity. It is removed when the cloak drops.
 // Retail: 0x00533780
-unsigned* CClientEquippedObj::SubmitDraw(unsigned* outLOD, CSpaceCamera* camera, unsigned cachedLOD,
-                                      Transform const* xform, void* extra)
+LodResult CClientEquippedObj::SubmitDraw(CSpaceCamera* camera, LodResult cached, Transform const* xform,
+                                         void* extra)
 {
-    CEqObj* const eqObj = EquippedObjEqObj(this);
+    CEqObj* const eqObj = GetEqObject();
     float const fade = eqObj->GetCloakPercentage();
     if (fade > 0.0f)
     {
@@ -295,7 +281,7 @@ unsigned* CClientEquippedObj::SubmitDraw(unsigned* outLOD, CSpaceCamera* camera,
         long const inst = GetIndex();
         SetAppearanceInstanceValue((intptr_t)inst, AsOpaqueDword(opacity));
 
-        CEqObj* const again = EquippedObjEqObj(this);
+        CEqObj* const again = GetEqObject();
         if (again != nullptr)
         {
             Archetype::CEqObjArchetype* const arch = again->Eqobjarch();
@@ -311,8 +297,7 @@ unsigned* CClientEquippedObj::SubmitDraw(unsigned* outLOD, CSpaceCamera* camera,
             RemoveAppearanceInstanceValue((int)inst);
     }
 
-    CClientGameobj::SubmitDraw(outLOD, camera, cachedLOD, xform, extra);
-    return outLOD;
+    return CClientGameobj::SubmitDraw(camera, cached, xform, extra);
 }
 
 // Retail: 0x0051b480
@@ -670,7 +655,7 @@ int CClientEquippedObj::FireWeapons(unsigned short const* equipIDs, unsigned cou
     CCliLauncherFX* fired[MAX_SOUND_LAUNCHERS];
     unsigned firedCount = 0;
 
-    if (sourceClient == NO_SOURCE_CLIENT || sourceClient == (int)GetPlayerConnectionID())
+    if (IsLocalRequest(sourceClient))
     {
         FireWeaponInfo info;
         info.ObjectID = GetID();
@@ -795,19 +780,14 @@ namespace
     // Null when the target is not loot.
     CLoot* TractorLootOf(IObjRW* target)
     {
-        CObject* const obj = const_cast<CObject*>(target->Cobject());
-        if (obj == nullptr || !IsObjectClass(obj, CObject::CLASS_LOOT))
-            return nullptr;
-        return static_cast<CLoot*>(obj);
-    }
-
-    // A request without a source client also counts as local.
-    bool IsLocalRequest(int sourceClient)
-    {
-        return sourceClient == NO_SOURCE_CLIENT ||
-               (unsigned)sourceClient == GetPlayerConnectionID();
+        return ObjectCast<CLoot>(const_cast<CObject*>(target->Cobject()), CObject::CLASS_LOOT);
     }
 } // namespace
+
+bool IsLocalRequest(int sourceClient)
+{
+    return sourceClient == NO_SOURCE_CLIENT || (unsigned)sourceClient == GetPlayerConnectionID();
+}
 
 // Returns -4 when no target was accepted. The server gets all targets, also the refused ones.
 // Retail: 0x00535010
@@ -882,8 +862,7 @@ int CClientEquippedObj::TractorSingle(unsigned short const* equipID, IObjRW* tar
 int CClientEquippedObj::SetGunTarget(unsigned short const* equipID, IObjRW* target,
                                      unsigned short subTarget, int sourceClient)
 {
-    int const localID = (int)GetPlayerConnectionID();
-    bool const local = sourceClient == NO_SOURCE_CLIENT || sourceClient == localID;
+    bool const local = IsLocalRequest(sourceClient);
 
     if (SinglePlayer() && !local)
         return 0;
@@ -921,8 +900,7 @@ int CClientEquippedObj::SetGunTarget(unsigned short const* equipID, IObjRW* targ
 // Retail: 0x00535330
 int CClientEquippedObj::ToggleItem(unsigned short const* equipID, bool activate, int sourceClient)
 {
-    bool const local =
-        sourceClient == NO_SOURCE_CLIENT || (unsigned)sourceClient == GetPlayerConnectionID();
+    bool const local = IsLocalRequest(sourceClient);
     if (SinglePlayer() && !local)
         return 0;
 

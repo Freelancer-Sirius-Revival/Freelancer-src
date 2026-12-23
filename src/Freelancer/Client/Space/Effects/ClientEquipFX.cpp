@@ -2192,7 +2192,7 @@ namespace
         Archetype::CliTradeLaneReleaseEffectRef(m_Equip->EquipArch()->Companion);
     }
 
-    void EquippedObjScanFuseIgnitions(CClientGameobj* host)
+    void EquippedObjScanFuseIgnitions(CClientEquippedObj* host)
     {
         // Lights the fuses whose hit point limit is reached, and loads the archetypes of all fuses.
         CObject* const obj = host->GetEqObject();
@@ -2202,8 +2202,7 @@ namespace
         {
             if (static_cast<CSimple*>(obj)->GetHitPts() <= node.HitPointThreshold)
             {
-                static_cast<CClientEquippedObj*>(host)->LightFuse(0, &node.Fuse, SUBOBJ_ID_ROOT,
-                                                               node.StartOffset, FUSE_KEEP_LIFETIME);
+                host->LightFuse(0, &node.Fuse, SUBOBJ_ID_ROOT, node.StartOffset, FUSE_KEEP_LIFETIME);
             }
             CClientFuse* proto = ClientFuseDB::Find(node.Fuse.ID);
             if (proto != nullptr)
@@ -2219,8 +2218,7 @@ namespace
             {
                 if (group->GetHitPoints() <= node.HitPointThreshold)
                 {
-                    static_cast<CClientEquippedObj*>(host)->LightFuse(
-                        0, &node.Fuse, group->GetID(), node.StartOffset, FUSE_KEEP_LIFETIME);
+                    host->LightFuse(0, &node.Fuse, group->GetID(), node.StartOffset, FUSE_KEEP_LIFETIME);
                 }
                 CClientFuse* proto = ClientFuseDB::Find(node.Fuse.ID);
                 if (proto != nullptr)
@@ -2233,19 +2231,18 @@ namespace
 } // namespace
 
 // Retail: 0x00533080
-void CClientGameobj::ClearEquipFX()
+void CClientEquippedObj::ClearEquipFX()
 {
-    std::list<CClientEquip*>& wrappers = static_cast<CClientEquippedObj*>(this)->EquipFX;
-    for (CClientEquip*& wrapper : wrappers)
+    for (CClientEquip*& wrapper : EquipFX)
     {
         delete wrapper;
         wrapper = nullptr;
     }
-    wrappers.clear();
+    EquipFX.clear();
 }
 
 // Retail: 0x00533160
-void CClientGameobj::CreateEquipFX(unsigned short equipID)
+void CClientEquippedObj::CreateEquipFX(unsigned short equipID)
 {
     CEqObj* eq = GetEqObject();
     if (eq == nullptr)
@@ -2288,11 +2285,11 @@ void CClientGameobj::CreateEquipFX(unsigned short equipID)
     {
         return;
     }
-    static_cast<CClientEquippedObj*>(this)->EquipFX.push_back(wrapper);
+    EquipFX.push_back(wrapper);
 }
 
 // Retail: 0x00533e10
-void CClientGameobj::RebuildEquipFX()
+void CClientEquippedObj::RebuildEquipFX()
 {
     ClearEquipFX();
     CEqObj* eq = GetEqObject();
@@ -2385,14 +2382,13 @@ bool RemoveAppearanceInstanceValue(int key)
 }
 
 // Retail: 0x00533100
-CClientEquip* CClientGameobj::FindEquipFX(unsigned short equipID)
+CClientEquip* CClientEquippedObj::FindEquipFX(unsigned short equipID)
 {
-    // Only ships and solars have equipment.
     CEqObj* const eq = GetEqObject();
     if (eq == nullptr)
         return nullptr;
     CEquip const* const equip = eq->GetEquipManager().FindByID(equipID);
-    for (CClientEquip* const wrapper : static_cast<CClientEquippedObj*>(this)->EquipFX)
+    for (CClientEquip* const wrapper : EquipFX)
     {
         if (wrapper->GetEquip() == equip)
             return wrapper;

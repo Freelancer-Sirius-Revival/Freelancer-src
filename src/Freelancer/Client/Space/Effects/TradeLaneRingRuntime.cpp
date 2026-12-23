@@ -854,7 +854,7 @@ void TradeLaneRingSideCommand(CClientGameobj* ringGameobj, unsigned shipID, bool
 }
 
 // Retail: 0x005484c0
-void CClientGameobj::TradeLaneSolarActivate(bool activate, unsigned shipID)
+void CClientSolarGameobj::TradeLaneSolarActivate(bool activate, unsigned shipID)
 {
     CObject* const obj = GetObject();
     CSolar* const solar = ObjectCast<CSolar>(obj, CObject::CLASS_SOLAR);
@@ -934,7 +934,7 @@ void TradeLaneSPObjActivate(unsigned objectID, bool activate, unsigned shipID)
     }
     if (go->GetManagerKind() == ClientGameobjKind::SOLAR)
     {
-        go->TradeLaneSolarActivate(activate, shipID);
+        static_cast<CClientSolarGameobj*>(go)->TradeLaneSolarActivate(activate, shipID);
         return;
     }
     if (go->GetManagerKind() == ClientGameobjKind::SHIP)

@@ -36,7 +36,7 @@ void CStaticCamera::Deactivate()
 bool CStaticCamera::HandleCommand(SpaceCommand* command)
 {
     if (command->ID == USER_CANCEL)
-        CSpaceApp::RequestCameraMode("player");
+        CSpaceApp::RequestCameraMode(SPACE_CAMERA_PLAYER);
 
     return false;
 }

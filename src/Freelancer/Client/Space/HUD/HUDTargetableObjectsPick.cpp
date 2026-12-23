@@ -150,32 +150,23 @@ bool CHUDTargetableObjects::PickUnderCursor(bool quiet)
     if (!IsObjectClass(playerShip, CObject::CLASS_SHIP))
         return false;
 
-    if (g_HUDPickOverrideID != 0)
+    switch (m_HoveredArrow)
     {
-        m_PickID = g_HUDPickOverrideID;
-        m_PickSubObjID = SUBOBJ_ID_NONE;
+    case HoveredArrow::CONTACT:
+        m_PickID = m_HoveredObjectID;
         return true;
-    }
-
-    // The mouse is over the arrow of a waypoint.
-    HUDContactRecord const* const hover = g_HUDHoverRecord;
-    if (hover == &m_WaypointRecord || (hover != nullptr && hover->AtWaypoint))
-    {
-        m_PickID = 0;
-        m_PickSubObjID = SUBOBJ_ID_NONE;
+    case HoveredArrow::WAYPOINT:
         if (quiet)
             return false;
         CHUD_Waypoint::SelectPlayerWaypoint(0);
         return true;
-    }
-    if (hover == &m_BestPathRecord || (hover != nullptr && hover->OnBestPath))
-    {
-        m_PickID = 0;
-        m_PickSubObjID = SUBOBJ_ID_NONE;
+    case HoveredArrow::BEST_PATH:
         if (quiet)
             return false;
         CHUD_Waypoint::SelectBestPath(0);
         return true;
+    case HoveredArrow::NONE:
+        break;
     }
 
     RebuildContacts();
@@ -354,8 +345,7 @@ CClientGameobj* CHUDTargetableObjects::FindPickableNearCursor()
 {
     CClientGameobj* best = nullptr;
     float bestDistance = NO_PICKABLE_DISTANCE;
-    ClientGameobjKind const kind = ClientGameobjKind::SOLAR;
-    for (CClientGameobj* gameobj = ClientObjDB_GetKindHead(&kind); gameobj != nullptr;
+    for (CClientGameobj* gameobj = ClientObjDB_GetKindHead(ClientGameobjKind::SOLAR); gameobj != nullptr;
          gameobj = gameobj->GetListNext())
     {
         IObjRW* const object = gameobj;

@@ -32,20 +32,12 @@ constexpr float TRAIL_BLINK_PERIOD = 0.5f;
 // Seconds.
 constexpr float LAG_CHECK_SECONDS = 1.0f;
 
-CObject* CObjectOfObjRW(IObjRW* objRW);
-
 // The station that a part belongs to. Null for a solar that is no part or when the station is not
 // in space.
 CClientGameobj* ParentSolarObject(CSolar const* solar);
 
 // Only such ships are marked.
 bool IsShipWithAffiliation(IObjRW* object);
-
-// The object whose arrow at the border of the screen is under the mouse. 0 for none.
-extern unsigned g_HUDPickOverrideID;
-
-// The waypoint whose arrow is under the mouse. Null for none.
-extern HUDContactRecord const* g_HUDHoverRecord;
 
 bool NotBelow(double value, float limit);
 

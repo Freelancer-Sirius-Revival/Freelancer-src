@@ -226,26 +226,6 @@ namespace
     // any distance from the camera.
     std::vector<CClientGameobj*> s_LargeSolars;
 
-    struct RemotePhysBlock
-    {
-        // Seconds, sent as the timestamp of the update.
-        double ElapsedTime;
-        CShip* Ship;
-        CRemotePhysicsSimulation Simulation;
-
-        // For PaceShipUpdate: the time since the last update, an update that waits for the
-        // shortest interval, engine kill in the last frame, the turn in degrees after which an
-        // update is due (computed in the first frame), and the orientation in the last update.
-        float SinceLastSend;
-        bool SendPending;
-        bool EngineKillOn;
-        bool TurnThresholdSet;
-        float TurnThreshold;
-        Quaternion LastSentOrientation;
-    };
-
-    std::list<RemotePhysBlock*> s_RemotePhysBlocks;
-
     // Seconds between two updates of the ship's position: the shortest interval (elsewhere and in
     // a trade lane), the longest, and the time before a turn counts.
     constexpr float MIN_UPDATE_INTERVAL = 0.04f;
@@ -255,23 +235,42 @@ namespace
     // Degrees.
     constexpr float MAX_TURN_THRESHOLD = 30.0f;
 
-    CSimple* NarrowSimple(CClientGameobj* go)
+    struct RemotePhysBlock
     {
-        CObject* const obj = go->GetObject();
-        if (obj == nullptr || !IsObjectClass(obj, CObject::CLASS_SIMPLE))
-            return nullptr;
-        return static_cast<CSimple*>(obj);
-    }
+        // Seconds, sent as the timestamp of the update.
+        double ElapsedTime = 0.0;
+        CShip* Ship = nullptr;
+        CRemotePhysicsSimulation Simulation;
 
-    CShip* NarrowShip(CClientGameobj* go)
-    {
-        CObject* const obj = go->GetObject();
-        if (obj == nullptr || !IsObjectClass(obj, CObject::CLASS_SHIP))
-            return nullptr;
-        return static_cast<CShip*>(obj);
-    }
+        // For PaceShipUpdate: the time since the last update, an update that waits for the
+        // shortest interval, engine kill in the last frame, the turn in degrees after which an
+        // update is due (computed in the first frame), and the orientation in the last update.
+        float SinceLastSend = MAX_UPDATE_INTERVAL;
+        bool SendPending = true;
+        bool EngineKillOn = false;
+        bool TurnThresholdSet = false;
+        float TurnThreshold = MAX_TURN_THRESHOLD;
+        Quaternion LastSentOrientation = {1.0f, 0.0f, 0.0f, 0.0f};
+    };
+
+    std::list<RemotePhysBlock> s_RemotePhysBlocks;
 
     CFIObjDB s_ClientObjDB = {};
+
+    // The order in which the lists are updated, reaped and cleared.
+    constexpr ClientGameobjKind LIST_ORDER[] = {
+        ClientGameobjKind::SHIP,
+        ClientGameobjKind::BEAM,
+        ClientGameobjKind::GUIDED,
+        ClientGameobjKind::MINE,
+        ClientGameobjKind::COUNTER_MEASURE,
+        ClientGameobjKind::SOLAR,
+        ClientGameobjKind::DEBRIS,
+        ClientGameobjKind::NONE,
+        ClientGameobjKind::LOOT,
+        ClientGameobjKind::MED_ASTEROID,
+        ClientGameobjKind::DYNAMIC_ASTEROID,
+    };
 
     GameobjList* KindList(ClientGameobjKind kind)
     {
@@ -352,7 +351,7 @@ IObjDB* GetClientObjDB()
 // Retail: 0x00540c30
 void ClientObjDB_RegisterGameobj(CClientGameobj* go, bool remotePhysics)
 {
-    CSimple* const simple = NarrowSimple(go);
+    CSimple* const simple = ObjectCast<CSimple>(go->GetObject(), CObject::CLASS_SIMPLE);
 
     ClientGameobjKind const kind = go->GetManagerKind();
     if (kind == ClientGameobjKind::SOLAR)
@@ -388,33 +387,19 @@ void ClientObjDB_RegisterGameobj(CClientGameobj* go, bool remotePhysics)
     if (!remotePhysics)
         return;
 
-    RemotePhysBlock* const block = new RemotePhysBlock;
-    block->ElapsedTime = 0.0;
-    block->Ship = NarrowShip(go);
-    block->SinceLastSend = MAX_UPDATE_INTERVAL;
-    block->SendPending = true;
-    block->EngineKillOn = false;
-    block->TurnThresholdSet = false;
-    block->TurnThreshold = MAX_TURN_THRESHOLD;
-    block->LastSentOrientation = Quaternion{1.0f, 0.0f, 0.0f, 0.0f};
-    s_RemotePhysBlocks.push_back(block);
+    s_RemotePhysBlocks.emplace_back().Ship = ObjectCast<CShip>(go->GetObject(), CObject::CLASS_SHIP);
 }
 
 // The caller still owns the object.
 // Retail: 0x00541040
 void ClientObjDB_Unregister(CClientGameobj* go)
 {
-    CShip* const ship = NarrowShip(go);
-    std::list<RemotePhysBlock*>::iterator it = s_RemotePhysBlocks.begin();
-    for (; it != s_RemotePhysBlocks.end(); ++it)
-    {
-        if ((*it)->Ship == ship)
-        {
-            delete *it;
-            s_RemotePhysBlocks.erase(it);
-            break;
-        }
-    }
+    CShip* const ship = ObjectCast<CShip>(go->GetObject(), CObject::CLASS_SHIP);
+    std::list<RemotePhysBlock>::iterator const block =
+        std::find_if(s_RemotePhysBlocks.begin(), s_RemotePhysBlocks.end(),
+                     [ship](RemotePhysBlock const& entry) { return entry.Ship == ship; });
+    if (block != s_RemotePhysBlocks.end())
+        s_RemotePhysBlocks.erase(block);
 
     ClientGameobjKind const kind = go->GetManagerKind();
     if (kind == ClientGameobjKind::SOLAR)
@@ -482,39 +467,23 @@ namespace
     }
 } // namespace
 
-// The order of the lists is fixed; the solars come between the countermeasures and the debris.
 // Retail: 0x00541380
 void ClientObjDB_UpdateAll(float dt)
 {
-    s_ClientObjDB.Lists[(int)ClientGameobjKind::SHIP].Update(dt);
-    s_ClientObjDB.Lists[(int)ClientGameobjKind::BEAM].Update(dt);
-    s_ClientObjDB.Lists[(int)ClientGameobjKind::GUIDED].Update(dt);
-    s_ClientObjDB.Lists[(int)ClientGameobjKind::MINE].Update(dt);
-    s_ClientObjDB.Lists[(int)ClientGameobjKind::COUNTER_MEASURE].Update(dt);
-
-    UpdateClientSolars(dt);
-
-    s_ClientObjDB.Lists[(int)ClientGameobjKind::DEBRIS].Update(dt);
-    s_ClientObjDB.Lists[(int)ClientGameobjKind::NONE].Update(dt);
-    s_ClientObjDB.Lists[(int)ClientGameobjKind::LOOT].Update(dt);
-    s_ClientObjDB.Lists[(int)ClientGameobjKind::MED_ASTEROID].Update(dt);
-    s_ClientObjDB.Lists[(int)ClientGameobjKind::DYNAMIC_ASTEROID].Update(dt);
+    for (ClientGameobjKind const kind : LIST_ORDER)
+    {
+        if (kind == ClientGameobjKind::SOLAR)
+            UpdateClientSolars(dt);
+        else
+            s_ClientObjDB.Lists[(int)kind].Update(dt);
+    }
 }
 
 // Retail: 0x00541510
 void ClientObjDB_Reap()
 {
-    s_ClientObjDB.Lists[(int)ClientGameobjKind::SHIP].Reap();
-    s_ClientObjDB.Lists[(int)ClientGameobjKind::BEAM].Reap();
-    s_ClientObjDB.Lists[(int)ClientGameobjKind::GUIDED].Reap();
-    s_ClientObjDB.Lists[(int)ClientGameobjKind::MINE].Reap();
-    s_ClientObjDB.Lists[(int)ClientGameobjKind::COUNTER_MEASURE].Reap();
-    s_ClientObjDB.Lists[(int)ClientGameobjKind::SOLAR].Reap();
-    s_ClientObjDB.Lists[(int)ClientGameobjKind::DEBRIS].Reap();
-    s_ClientObjDB.Lists[(int)ClientGameobjKind::NONE].Reap();
-    s_ClientObjDB.Lists[(int)ClientGameobjKind::LOOT].Reap();
-    s_ClientObjDB.Lists[(int)ClientGameobjKind::MED_ASTEROID].Reap();
-    s_ClientObjDB.Lists[(int)ClientGameobjKind::DYNAMIC_ASTEROID].Reap();
+    for (ClientGameobjKind const kind : LIST_ORDER)
+        s_ClientObjDB.Lists[(int)kind].Reap();
 }
 
 // Retail: 0x005419a0
@@ -537,7 +506,7 @@ CClientGameobj* ClientObjDB_FindByCObject(CObject const* obj)
     default: return nullptr;
     }
 
-    CClientGameobj* go = ClientObjDB_GetKindHead(&kind);
+    CClientGameobj* go = ClientObjDB_GetKindHead(kind);
     for (; go != nullptr; go = go->GetListNext())
     {
         if (go->Cobject() == obj)
@@ -547,11 +516,10 @@ CClientGameobj* ClientObjDB_FindByCObject(CObject const* obj)
 }
 
 // Retail: 0x00540fc0
-CClientGameobj* ClientObjDB_GetKindHead(ClientGameobjKind const* kind)
+CClientGameobj* ClientObjDB_GetKindHead(ClientGameobjKind kind)
 {
-    if (*kind < FIRST_LISTED_KIND || *kind > LAST_LISTED_KIND)
-        return nullptr;
-    return s_ClientObjDB.Lists[(int)*kind].GetFirst();
+    GameobjList const* const list = KindList(kind);
+    return list != nullptr ? list->GetFirst() : nullptr;
 }
 
 // Retail: 0x00540a00
@@ -588,8 +556,8 @@ bool ClientObjDB_IsLargeSolar(CClientGameobj const* go)
 // Retail: 0x00540bd0
 void ClientObjDB_MoveBeams(float dt)
 {
-    ClientGameobjKind kind = ClientGameobjKind::BEAM;
-    for (CClientGameobj* go = ClientObjDB_GetKindHead(&kind); go != nullptr; go = go->GetListNext())
+    for (CClientGameobj* go = ClientObjDB_GetKindHead(ClientGameobjKind::BEAM); go != nullptr;
+         go = go->GetListNext())
     {
         CObject* const obj = go->GetObject();
         CBeam* const beam = ObjectCast<CBeam>(obj, CObject::CLASS_BEAM);
@@ -656,8 +624,8 @@ namespace
 void ClientObjDB_ProcessCollisions()
 {
     // A beam at the end of its life is skipped.
-    ClientGameobjKind kind = ClientGameobjKind::BEAM;
-    for (CClientGameobj* go = ClientObjDB_GetKindHead(&kind); go != nullptr; go = go->GetListNext())
+    for (CClientGameobj* go = ClientObjDB_GetKindHead(ClientGameobjKind::BEAM); go != nullptr;
+         go = go->GetListNext())
     {
         CObject* const obj = go->GetObject();
         CBeam* const beam = ObjectCast<CBeam>(obj, CObject::CLASS_BEAM);
@@ -748,35 +716,35 @@ namespace
     // test asks for it, after a switch of engine kill, after MAX_UPDATE_INTERVAL, or after a
     // turn. Within the shortest interval it waits. Freelancer 1.1 sends one whenever the sync
     // test asks.
-    bool PaceShipUpdate(RemotePhysBlock* block, Quaternion const& orientation, float dt,
+    bool PaceShipUpdate(RemotePhysBlock& block, Quaternion const& orientation, float dt,
                         bool syncDue)
     {
-        CShip* const ship = block->Ship;
-        block->SinceLastSend += dt;
-        if (!block->TurnThresholdSet)
+        CShip* const ship = block.Ship;
+        block.SinceLastSend += dt;
+        if (!block.TurnThresholdSet)
         {
-            block->TurnThreshold = ShipTurnThreshold(ship);
-            block->TurnThresholdSet = true;
+            block.TurnThreshold = ShipTurnThreshold(ship);
+            block.TurnThresholdSet = true;
         }
 
         bool const engineKillOn = IsEngineKillOn(ship);
-        bool const engineKillSwitched = engineKillOn != block->EngineKillOn;
-        block->EngineKillOn = engineKillOn;
+        bool const engineKillSwitched = engineKillOn != block.EngineKillOn;
+        block.EngineKillOn = engineKillOn;
 
-        bool const turned = block->SinceLastSend >= TURN_CHECK_DELAY &&
-                            TurnAngle(block->LastSentOrientation, orientation) >= block->TurnThreshold;
+        bool const turned = block.SinceLastSend >= TURN_CHECK_DELAY &&
+                            TurnAngle(block.LastSentOrientation, orientation) >= block.TurnThreshold;
         bool const due = syncDue || engineKillSwitched ||
-                         block->SinceLastSend >= MAX_UPDATE_INTERVAL || turned;
+                         block.SinceLastSend >= MAX_UPDATE_INTERVAL || turned;
 
         float const minInterval =
             ship->IsUsingTradelane() ? MIN_UPDATE_INTERVAL_IN_LANE : MIN_UPDATE_INTERVAL;
-        if (block->SinceLastSend < minInterval)
+        if (block.SinceLastSend < minInterval)
         {
             if (due)
-                block->SendPending = true;
+                block.SendPending = true;
             return false;
         }
-        return block->SendPending || due;
+        return block.SendPending || due;
     }
 } // namespace
 
@@ -787,15 +755,15 @@ void ClientObjDB_UpdateRemotePhysics(float dt)
     if (SinglePlayer())
         return;
 
-    for (RemotePhysBlock* const block : s_RemotePhysBlocks)
+    for (RemotePhysBlock& block : s_RemotePhysBlocks)
     {
-        block->ElapsedTime += dt;
-        CShip* const ship = block->Ship;
-        block->Simulation.Doit(dt);
+        block.ElapsedTime += dt;
+        CShip* const ship = block.Ship;
+        block.Simulation.Doit(dt);
 
         Quaternion const orientation = MatrixToQuaternion(ship->GetOrientation());
 
-        bool const syncDue = block->Simulation.CheckForSync(ship->GetPosition(),
+        bool const syncDue = block.Simulation.CheckForSync(ship->GetPosition(),
                                                             ship->GetPosition(), orientation);
         if (!PaceShipUpdate(block, orientation, dt, syncDue))
             continue;
@@ -806,17 +774,17 @@ void ClientObjDB_UpdateRemotePhysics(float dt)
         info.ObjectID = ship->GetID();
         info.Orientation = orientation;
         info.Position = ship->GetPosition();
-        info.Timestamp = block->ElapsedTime;
+        info.Timestamp = block.ElapsedTime;
         BitCopy(info.Throttle, throttle);
         info.State = (unsigned char)ship->BehaviorIndex;
         GetLocalServerInterface()->SPObjUpdate(info,
                                                GetPlayerConnectionID());
 
-        block->Simulation.RemoteUpdate(ship->GetPosition(), orientation, info.Timestamp);
+        block.Simulation.RemoteUpdate(ship->GetPosition(), orientation, info.Timestamp);
 
-        block->SinceLastSend = 0.0f;
-        block->SendPending = false;
-        block->LastSentOrientation = orientation;
+        block.SinceLastSend = 0.0f;
+        block.SendPending = false;
+        block.LastSentOrientation = orientation;
     }
 }
 
@@ -825,7 +793,7 @@ namespace
 {
     CClientGameobj* FindObjectInKind(ClientGameobjKind kind, unsigned objectID)
     {
-        CClientGameobj* go = ClientObjDB_GetKindHead(&kind);
+        CClientGameobj* go = ClientObjDB_GetKindHead(kind);
         for (; go != nullptr; go = go->GetListNext())
         {
             if (go->GetID() == objectID)
@@ -837,7 +805,7 @@ namespace
     // Ships and solars are CEqObj.
     CClientGameobj* FindEqObjInKind(ClientGameobjKind kind, unsigned vibeID)
     {
-        CClientGameobj* go = ClientObjDB_GetKindHead(&kind);
+        CClientGameobj* go = ClientObjDB_GetKindHead(kind);
         for (; go != nullptr; go = go->GetListNext())
         {
             CObject const* const obj = go->Cobject();
@@ -869,15 +837,11 @@ CClientGameobj* ClientObjDB_FindObject(unsigned objectID, ClientGameobjKind kind
     return nullptr;
 }
 
-// ANY_GAMEOBJ_KIND searches ships and solars for the vibe. With another kind vibeID is an object
-// id.
 // Retail: 0x00541890
-CClientGameobj* ClientObjDB_FindEqObjByVibeID(unsigned vibeID, ClientGameobjKind kind)
+CClientGameobj* ClientObjDB_FindEqObjByVibeID(unsigned vibeID)
 {
     if (!IsSetID(vibeID))
         return nullptr;
-    if (kind != ANY_GAMEOBJ_KIND)
-        return FindObjectInKind(kind, vibeID);
 
     CClientGameobj* const ship = FindEqObjInKind(ClientGameobjKind::SHIP, vibeID);
     if (ship != nullptr)
@@ -890,45 +854,27 @@ CClientGameobj* ClientObjDB_FindEqObjByVibeID(unsigned vibeID, ClientGameobjKind
 // Retail: 0x00541210
 void ClientObjDB_ClearExcept(std::list<CClientGameobj*> const* keep)
 {
-    std::list<RemotePhysBlock*>::iterator it = s_RemotePhysBlocks.begin();
-    while (it != s_RemotePhysBlocks.end())
-    {
-        bool keepFlag = false;
-        if (keep != nullptr)
+    s_RemotePhysBlocks.remove_if(
+        [keep](RemotePhysBlock const& block)
         {
+            if (keep == nullptr)
+                return true;
             for (CClientGameobj* const keepGo : *keep)
             {
-                CShip* const keepShip = keepGo != nullptr ? NarrowShip(keepGo) : nullptr;
-                if (keepShip == (*it)->Ship)
-                {
-                    keepFlag = true;
-                    break;
-                }
+                CShip* const keepShip =
+                    keepGo != nullptr ? ObjectCast<CShip>(keepGo->GetObject(), CObject::CLASS_SHIP) : nullptr;
+                if (keepShip == block.Ship)
+                    return false;
             }
-        }
-        if (keepFlag)
-        {
-            ++it;
-        }
-        else
-        {
-            delete *it;
-            it = s_RemotePhysBlocks.erase(it);
-        }
-    }
+            return true;
+        });
 
-    s_ClientObjDB.Lists[(int)ClientGameobjKind::SHIP].ClearExcept(keep, true);
-    s_ClientObjDB.Lists[(int)ClientGameobjKind::BEAM].ClearExcept(keep, true);
-    s_ClientObjDB.Lists[(int)ClientGameobjKind::GUIDED].ClearExcept(keep, true);
-    s_ClientObjDB.Lists[(int)ClientGameobjKind::MINE].ClearExcept(keep, true);
-    s_ClientObjDB.Lists[(int)ClientGameobjKind::COUNTER_MEASURE].ClearExcept(keep, true);
-    s_LargeSolars.clear();
-    s_ClientObjDB.Lists[(int)ClientGameobjKind::SOLAR].ClearExcept(keep, true);
-    s_ClientObjDB.Lists[(int)ClientGameobjKind::DEBRIS].ClearExcept(keep, true);
-    s_ClientObjDB.Lists[(int)ClientGameobjKind::NONE].ClearExcept(keep, true);
-    s_ClientObjDB.Lists[(int)ClientGameobjKind::LOOT].ClearExcept(keep, true);
-    s_ClientObjDB.Lists[(int)ClientGameobjKind::MED_ASTEROID].ClearExcept(keep, true);
-    s_ClientObjDB.Lists[(int)ClientGameobjKind::DYNAMIC_ASTEROID].ClearExcept(keep, true);
+    for (ClientGameobjKind const kind : LIST_ORDER)
+    {
+        if (kind == ClientGameobjKind::SOLAR)
+            s_LargeSolars.clear();
+        s_ClientObjDB.Lists[(int)kind].ClearExcept(keep, true);
+    }
 
     ClientObjDB_FreeSpatial();
 }

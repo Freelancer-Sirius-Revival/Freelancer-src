@@ -256,12 +256,7 @@ IObjRW* GameCameraGetTarget(const CGameCamera* cam)
 CEqObj* GameCameraShipOf(IObjRW* object)
 {
     CBase* const base = static_cast<IObjInspectImpl*>(object);
-    if (base == nullptr)
-        return nullptr;
-    CEqObj* const eqObj = static_cast<CEqObj*>(base->Cobject());
-    if (eqObj == nullptr || !IsObjectClass(eqObj, CObject::CLASS_SHIP))
-        return nullptr;
-    return eqObj;
+    return base != nullptr ? ObjectCast<CEqObj>(base->Cobject(), CObject::CLASS_SHIP) : nullptr;
 }
 
 CEqObj* GameCameraWatchedShip(const CGameCamera* cam)
@@ -602,8 +597,8 @@ namespace
         if (scanner != nullptr)
             radarRange = static_cast<CEScanner*>(scanner)->GetRadarRange();
 
-        ClientGameobjKind kind = ClientGameobjKind::SHIP;
-        for (CClientGameobj* go = ClientObjDB_GetKindHead(&kind); go != nullptr; go = go->GetListNext())
+        for (CClientGameobj* go = ClientObjDB_GetKindHead(ClientGameobjKind::SHIP); go != nullptr;
+             go = go->GetListNext())
         {
             if (go->HasCheckedFaction())
                 continue;
@@ -864,8 +859,7 @@ void CHUDCamera::Update(float deltaSeconds)
             s_HUDFireHeld = false;
     }
 
-    Vector aim;
-    g_HUDTargetableObjects->GetAimPoint(&aim);
+    Vector const aim = g_HUDTargetableObjects->GetAimPoint();
 
     if (ship != nullptr)
         AimGuns(ship, aim);

@@ -49,8 +49,6 @@ struct CommMessage
     float Attenuation;        // dB, set from the distance when the message is played
     float Linger;             // seconds that the channel stays busy after the last line
     CommResult Result;        // sent to the server with a message that is dropped
-
-    void CopyFrom(CommMessage const* from);
 };
 
 unsigned const COMM_INBOX_CAPACITY = 16;
@@ -93,7 +91,6 @@ extern CommDuck g_CommDuck;
 struct CommLine
 {
     CVoiceMsg* Msg;
-    bool Acquired;          // Msg must be released. Nothing sets it.
     ISoundSource* Source;
 };
 
@@ -191,9 +188,9 @@ public:
     void Reset();
     void PlayNoPortrait(CommMessage const* msg, bool positionalArg);
     // Opens the window with the head of the speaker, or only the caption when the performance
-    // option for heads is off. receiverUnused is not used.
-    void Appearance(CObject* speakerObject, CObject* receiverUnused, Costume speakerCostume,
-                    unsigned nameIDs, CVoiceProfile* profile, CWin3D* parent);
+    // option for heads is off.
+    void Appearance(CObject* speakerObject, Costume speakerCostume, unsigned nameIDs,
+                    CVoiceProfile* profile, CWin3D* parent);
     // True while the channel is idle. At the end of a message the server gets CommComplete.
     bool TickVoice(float dt);
     // Also advances the head and closes the window when the speaker no longer exists.
