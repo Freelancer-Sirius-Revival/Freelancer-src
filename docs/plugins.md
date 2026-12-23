@@ -129,6 +129,11 @@ can refuse: the remaining hooks of that step and the host's own action are then 
 | `IsChatCommand` | Whether the server handles a chat line (the text after its `/`) as one of its own commands, such as `invite`, `join` or `teleport`. For a plugin that drops the commands it does not know. |
 | `GetCharacterFileName` | The name of a character's file, without folder and `.fl`. |
 | `GetGoodsForSale` | The ids of all goods a base sells, equipment and ships too. |
+| `SaveCharacter` | Saves the selected character of a player now. |
+| `ReadCharacterFile` | The decoded text of a character file, by the name from `GetCharacterFileName`. |
+| `WriteCharacterFile` | Replaces the text of an existing character file. The next save of a character in the game overwrites it. |
+| `MoveCharacter` | Gives a character another name, another account or both. The file, the account's list and the server's index change together; on a failure the character is unchanged. Nobody may be logged in on the accounts. |
+| `CreateCharacter` | Creates a character in an account on which nobody is logged in. |
 
 ## Hooks
 
@@ -150,6 +155,7 @@ can refuse: the remaining hooks of that step and the host's own action are then 
 | `DECOMP_SERVER_SUBMIT_CHAT` | `BEFORE`, `AFTER` | A chat line arrives, before slash commands and routing. A hook may change the target. `AFTER` runs also for a dropped line, with `Skipped` set. `Text` is null for a group control (0x10004). | yes: the line is dropped |
 | `DECOMP_SERVER_CHAT_DELIVER` | `BEFORE` | One chat message goes to one client. `Partner` is the other player of a private message, else the channel id. | yes: this delivery is dropped |
 | `DECOMP_SERVER_CONNECT` | `BEFORE`, `AFTER` | A client has connected. | no |
+| `DECOMP_SERVER_CHARACTER_SAVE` | `BEFORE` | The server has written a character file, except for the lines that the hooks add with `WriteLine`, and has not replaced the previous file yet. The server ignores sections it does not know, and a save without the plugin has none of the added lines. | no |
 
 Chat calls nest: a hook may call `SubmitChat` or `SendChat`, and the hooks run again for that
 line inside the outer call.

@@ -3,6 +3,7 @@
 // Decomp-only.
 
 #include "ServerPlugins.h"
+#include "ServerPluginApi.h"
 
 #include "Server/Pub.h"
 #include "Server/IServerImpl.h"
@@ -191,6 +192,11 @@ namespace
         IsChatCommand,
         GetCharacterFileName,
         GetGoodsForSale,
+        ServerPluginSaveCharacter,
+        ServerPluginReadCharacterFile,
+        ServerPluginWriteCharacterFile,
+        ServerPluginMoveCharacter,
+        ServerPluginCreateCharacter,
     };
 } // namespace
 
@@ -242,6 +248,12 @@ void ServerPluginsConnect(unsigned int clientID, DecompHookStep step)
 bool ServerPluginsClientCall(DecompServerHook hookID, DecompHookStep step, DecompServerCallArgs& args)
 {
     return HasHook(hookID, step) && Run(hookID, step, &args);
+}
+
+void ServerPluginsRunHooks(DecompServerHook hookID, DecompHookStep step, void* args)
+{
+    if (HasHook(hookID, step))
+        Run(hookID, step, args);
 }
 
 bool ServerPluginsSubmitChatBefore(ServerPluginsChatLine& line, ChatID sender, unsigned long size,

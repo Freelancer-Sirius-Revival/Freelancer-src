@@ -95,6 +95,10 @@ typedef enum DecompServerHook
     DECOMP_SERVER_INITIATE_TRADE = 30,
     /* Value TradeEndReason. */
     DECOMP_SERVER_TERMINATE_TRADE = 31,
+    /* BEFORE: the server has written a character file or save, except for the lines that the
+     * plugins add at its end. The previous file is still there. Payload
+     * DecompServerCharacterSaveArgs. */
+    DECOMP_SERVER_CHARACTER_SAVE = 40,
     DECOMP_SERVER_HOOK_COUNT
 } DecompServerHook;
 
@@ -164,6 +168,20 @@ typedef struct DecompServerCallArgs
     int Skipped;
 } DecompServerCallArgs;
 
+typedef struct DecompServerCharacterSaveArgs
+{
+    unsigned int Size;
+    unsigned int ClientID;
+    /* The first parameter of WriteLine. */
+    void* File;
+    /* Adds a line, such as "[section]" or "key = value". Returns 0 and writes nothing for a line
+     * with a control character or with more than DECOMP_SAVE_LINE_CHARS characters. */
+    int(__cdecl* WriteLine)(void* file, const char* line);
+} DecompServerCharacterSaveArgs;
+
+/* The server splits a longer line of a character file. */
+#define DECOMP_SAVE_LINE_CHARS 1000
+
 #define DECOMP_PLAYER_NAME_CHARS 32
 
 typedef struct DecompPlayerInfo
@@ -227,6 +245,26 @@ typedef struct DecompServerApi
      * returns their number. Goods past capacity are left out. */
     unsigned int(__cdecl* GetGoodsForSale)(unsigned int baseID, unsigned int* goods,
                                            unsigned int capacity);
+
+    /* Character files of the multiplayer server. A fileName is one of GetCharacterFileName. Not
+     * for use in a CHARACTER_SAVE hook, except ReadCharacterFile. */
+    /* Saves the selected character of the player now. Returns 0 when nothing was saved. */
+    int(__cdecl* SaveCharacter)(unsigned int clientID);
+    /* Copies the text of a character file to text, decoded and with "\n" line ends. Returns the
+     * size with the terminator, 0 for an unknown character or a file that cannot be read. With
+     * a smaller size nothing is copied. */
+    unsigned int(__cdecl* ReadCharacterFile)(const char* fileName, char* text, unsigned int size);
+    /* Replaces the text of the file of an existing character. The next save of a character in
+     * the game overwrites it. Returns 0 on a failure; the file is then unchanged. */
+    int(__cdecl* WriteCharacterFile)(const char* fileName, const char* text);
+    /* Gives a character another name and, when accountName is not null, another account. Nobody
+     * may be logged in on the accounts. Returns 0 on a failure, for example when the new name is
+     * taken; the character is then unchanged. */
+    int(__cdecl* MoveCharacter)(const wchar_t* name, const wchar_t* newName,
+                                const wchar_t* accountName);
+    /* Creates a character in an account on which nobody is logged in. info is the
+     * CreateCharacterInfo of Server/IServerTypes.h. */
+    int(__cdecl* CreateCharacter)(const wchar_t* accountName, const void* info);
 } DecompServerApi;
 
 #ifdef __cplusplus
