@@ -15,6 +15,7 @@
 
 #include <list>
 #include <map>
+#include <memory>
 #include <vector>
 
 struct CSystemInfo;
@@ -225,12 +226,13 @@ public:
     virtual bool OnMessage(pub::Controller::CommCompleteMessage const* done);
     virtual bool IsFinished();
 
-    void AppendLine(CGcsLine* line) { m_Lines.push_back(line); }
+    // Takes ownership.
+    void AppendLine(CGcsLine* line) { m_Lines.emplace_back(line); }
 
-    std::vector<CGcsLine*> const& GetLines() const { return m_Lines; }
+    std::vector<std::unique_ptr<CGcsLine>> const& GetLines() const { return m_Lines; }
 
 protected:
-    std::vector<CGcsLine*> m_Lines;
+    std::vector<std::unique_ptr<CGcsLine>> m_Lines;
 
 private:
     bool m_Finished = false;
@@ -429,7 +431,7 @@ public:
 
 private:
     bool m_Enabled = true;
-    std::list<CGcsConversation*> m_Conversations;
+    std::list<std::unique_ptr<CGcsConversation>> m_Conversations;
     std::vector<GcsDelayedMessage> m_DelayedMessages;
 };
 

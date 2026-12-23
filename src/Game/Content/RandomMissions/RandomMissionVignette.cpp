@@ -139,7 +139,7 @@ namespace
     // of the mission. It then gets one without a text.
     CRmObjective* RmFindOrAddObjective(CRmObjectiveMap* map, int key)
     {
-        CRmObjective*& objective = map->Objectives[key];
+        std::unique_ptr<CRmObjective>& objective = map->Objectives[key];
         if (objective == nullptr)
         {
             g_Fdump(FDUMP_ERROR,
@@ -149,11 +149,11 @@ namespace
             CRmParamText const noText;
             if (key == RM_OBJ_GUIDE_TO_PRE_BATTLE || key == RM_OBJ_GUIDE_TO_MAIN_BATTLE ||
                 key == RM_OBJ_GUIDE_TO_MAIN_FROM_PRE)
-                objective = new CRmObjectiveNavMarker(&noText);
+                objective = std::make_unique<CRmObjectiveNavMarker>(&noText);
             else
-                objective = new CRmObjectiveTargets(&noText);
+                objective = std::make_unique<CRmObjectiveTargets>(&noText);
         }
-        return objective;
+        return objective.get();
     }
 
     CRmObjective* RmComponentObjective(CRmOfferComponent* component, int key)
@@ -503,7 +503,7 @@ void CRmVignetteMachine::MarkGroupTargets(CRmRecordList* members, CRmObjectiveMa
         return;
     if (HasObjective(RM_OBJ_KILL_BIG_SHIPS))
         return;
-    AddObjective(RM_OBJ_DONT_KILL_SHIPS, map->Objectives[RM_OBJ_DONT_KILL_SHIPS]);
+    AddObjective(RM_OBJ_DONT_KILL_SHIPS, map->Objectives[RM_OBJ_DONT_KILL_SHIPS].get());
 }
 
 bool CRmVignetteMachine::IsMissionPlayer(unsigned int playerID)

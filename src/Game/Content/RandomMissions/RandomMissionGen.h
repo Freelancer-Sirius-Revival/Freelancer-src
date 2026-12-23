@@ -13,6 +13,7 @@
 #include <cstdio>
 #include <list>
 #include <map>
+#include <memory>
 #include <vector>
 
 enum RmShipKind : int;
@@ -274,21 +275,21 @@ bool __cdecl BuildRmShipGroup(RmOfferQuery const* query, CRmShipComponent* compo
 
 // A path filter collects what the nodes of a path ask for and creates the offer.
 // BuildOfferFromPath replaces it by the object of Specialize once the mission type is known.
-// Filters are freed without a destructor call, so they must not own anything.
 struct CRmPathFilter
 {
 private:
-    bool m_RandomMission;
-    bool m_DestroySolars;
-    bool m_Assassinate;
-    bool m_DestroyShips;
-    bool m_LootItem;
+    bool m_RandomMission = false;
+    bool m_DestroySolars = false;
+    bool m_Assassinate = false;
+    bool m_DestroyShips = false;
+    bool m_LootItem = false;
 
 public:
-    CRmPathFilter();
+    virtual ~CRmPathFilter() = default;
     virtual bool HasMissionType() const;
     virtual bool ApplyNode(CRmVignetteNode const* node, bool bit);
-    virtual CRmPathFilter* Specialize() const;
+    // The filter for the mission type, null when there is none.
+    virtual std::unique_ptr<CRmPathFilter> Specialize() const;
     virtual bool CreateOffer(RmOfferQuery const* query, CRmOffer** outOffer);
     virtual bool SupportsTextParam(int param) const;
 };
@@ -297,26 +298,27 @@ public:
 struct CRmDestroySolarsFilter : CRmPathFilter
 {
 private:
-    bool m_BigSolar;
-    bool m_PkBigSolar;
-    bool m_DefensiveSolars;
-    bool m_PkDefensiveSolars;
-    bool m_Cavalry;
-    bool m_HostileShips;
-    bool m_PkHostileShips;
-    bool m_HostileShipsAtInstallation;
-    bool m_HostileShipsAfter30S;
-    bool m_HostileWaves;
-    bool m_FriendlyShips;
-    bool m_FriendlyShipsAtInstallation;
-    bool m_FriendlyShipsAfter30S;
-    bool m_FriendlyWaves;
+    bool m_BigSolar = false;
+    bool m_PkBigSolar = false;
+    bool m_DefensiveSolars = false;
+    bool m_PkDefensiveSolars = false;
+    bool m_Cavalry = false;
+    bool m_HostileShips = false;
+    bool m_PkHostileShips = false;
+    bool m_HostileShipsAtInstallation = false;
+    bool m_HostileShipsAfter30S = false;
+    bool m_HostileWaves = false;
+    bool m_FriendlyShips = false;
+    bool m_FriendlyShipsAtInstallation = false;
+    bool m_FriendlyShipsAfter30S = false;
+    bool m_FriendlyWaves = false;
 
 public:
-    CRmDestroySolarsFilter();
+    CRmDestroySolarsFilter() = default;
+    explicit CRmDestroySolarsFilter(CRmPathFilter const& base);
     bool HasMissionType() const override;
     bool ApplyNode(CRmVignetteNode const* node, bool bit) override;
-    CRmPathFilter* Specialize() const override;
+    std::unique_ptr<CRmPathFilter> Specialize() const override;
     bool CreateOffer(RmOfferQuery const* query, CRmOffer** outOffer) override;
     bool SupportsTextParam(int param) const override;
 
@@ -372,13 +374,13 @@ enum RmAssassinateNode
 struct CRmAssassinateFilter : CRmPathFilter
 {
 private:
-    bool m_Flags[RM_ASN_NODE_COUNT];
+    bool m_Flags[RM_ASN_NODE_COUNT] = {};
 
 public:
-    CRmAssassinateFilter();
+    explicit CRmAssassinateFilter(CRmPathFilter const& base);
     bool HasMissionType() const override;
     bool ApplyNode(CRmVignetteNode const* node, bool bit) override;
-    CRmPathFilter* Specialize() const override;
+    std::unique_ptr<CRmPathFilter> Specialize() const override;
     bool CreateOffer(RmOfferQuery const* query, CRmOffer** outOffer) override;
     bool SupportsTextParam(int param) const override;
 

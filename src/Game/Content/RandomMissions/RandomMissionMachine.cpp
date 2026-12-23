@@ -351,9 +351,9 @@ void CRmOfferComponent::PrepareConversation(CRmConversation* conversation,
                                             CContentPlayerState* player)
 {
     conversation->MarkReady();
-    for (CGcsLine* spokenLine : conversation->GetLines())
+    for (std::unique_ptr<CGcsLine> const& spokenLine : conversation->GetLines())
     {
-        CRmLine* line = static_cast<CRmLine*>(spokenLine);
+        CRmLine* line = static_cast<CRmLine*>(spokenLine.get());
         line->TextIDs.clear();
         line->ClearPlayerIDs();
         ResolveLine(true, line, machine, player);
@@ -520,15 +520,11 @@ CRmSpawnRecord::~CRmSpawnRecord()
 {
 }
 
-// Leaves the deleted pointers in the list.
 // Retail: 0x06f86820
-void CRmRecordList::DeleteAll()
+CRmOwnedRecordList::~CRmOwnedRecordList()
 {
     for (CRmSpawnRecord* record : Records)
-    {
-        if (record != nullptr)
-            delete record;
-    }
+        delete record;
 }
 
 // Retail: 0x06f86850
@@ -569,12 +565,6 @@ void CRmSubMachine::SendToOwner(CStateMachineMessage* message)
 CRmSolarMachine::CRmSolarMachine(unsigned int ownerID)
     : CRmSubMachine(ownerID)
 {
-}
-
-// Retail: 0x06f86920
-CRmSolarMachine::~CRmSolarMachine()
-{
-    Records.DeleteAll();
 }
 
 // Retail: 0x06f86a00
@@ -620,12 +610,6 @@ CRmRecordList CRmSolarMachine::Query(RmSolarType kind, RmRecordState state, unsi
 CRmShipMachine::CRmShipMachine(unsigned int ownerID)
     : CRmSubMachine(ownerID)
 {
-}
-
-// Retail: 0x06f87990
-CRmShipMachine::~CRmShipMachine()
-{
-    Records.DeleteAll();
 }
 
 // Reports a group when all its ships are destroyed, and also when its last living target is.
@@ -714,12 +698,6 @@ CRmRecordList CRmShipMachine::QueryGroup(unsigned int group)
 CRmLootMachine::CRmLootMachine(unsigned int ownerID)
     : CRmSubMachine(ownerID)
 {
-}
-
-// Retail: 0x06f86ef0
-CRmLootMachine::~CRmLootMachine()
-{
-    Records.DeleteAll();
 }
 
 // Follows a loot object while it is destroyed, picked up, docked with or dropped. A dropped

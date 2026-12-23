@@ -19,6 +19,7 @@
 
 #include <list>
 #include <map>
+#include <memory>
 #include <vector>
 
 struct RmCriticalLoot;
@@ -101,16 +102,14 @@ inline void RmRefRelease(CRmOffer* object)
 
 class CRmObjective;
 
-// Objectives by RmObjectiveKey. The map owns them.
+// Objectives by RmObjectiveKey.
 class CRmObjectiveMap
 {
 public:
-    CRmObjectiveMap() = default;
-    CRmObjectiveMap(CRmObjectiveMap const&) = delete;
-    CRmObjectiveMap& operator=(CRmObjectiveMap const&) = delete;
-    virtual ~CRmObjectiveMap();
+    CRmObjectiveMap();
+    ~CRmObjectiveMap();
 
-    std::map<int, CRmObjective*> Objectives;
+    std::map<int, std::unique_ptr<CRmObjective>> Objectives;
 };
 
 // The comm sequences of VignetteParams.ini as conversations: one conversation per sequence, one
@@ -136,19 +135,17 @@ public:
 class CRmConversationBase : public CGcsConversation
 {
 public:
+    CRmConversationBase() = default;
     // Copies the lines too.
+    CRmConversationBase(CRmConversationBase const& other);
     virtual CRmConversationBase* Clone() = 0;
-    // The old lines are not deleted, because the original still owns them.
-    virtual void CloneLines();
 };
 
-// The copies in the Conversations list share the lines.
 class CRmConversation : public CRmConversationBase
 {
 public:
     CRmConversation() = default;
     bool IsValid() override;
-    // Copies the lines too.
     CRmConversationBase* Clone() override;
     virtual void SetTrigger(RmCommTrigger trigger);
     virtual RmCommTrigger GetTrigger();

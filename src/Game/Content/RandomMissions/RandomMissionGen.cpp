@@ -991,15 +991,6 @@ void CRmTreePath::Load(INIReader* reader)
         Bits.push_back(*bit == 'T');
 }
 
-CRmPathFilter::CRmPathFilter()
-    : m_RandomMission(false)
-    , m_DestroySolars(false)
-    , m_Assassinate(false)
-    , m_DestroyShips(false)
-    , m_LootItem(false)
-{
-}
-
 // random_mission is no mission type of its own.
 // Retail: 0x06f9a170
 bool CRmPathFilter::HasMissionType() const
@@ -1043,32 +1034,16 @@ bool CRmPathFilter::ApplyNode(CRmVignetteNode const* node, bool bit)
 }
 
 // Retail: 0x06f9a270
-CRmPathFilter* CRmPathFilter::Specialize() const
+std::unique_ptr<CRmPathFilter> CRmPathFilter::Specialize() const
 {
     if (m_DestroySolars)
-    {
-        CRmDestroySolarsFilter* filter = new CRmDestroySolarsFilter();
-        filter->m_RandomMission = m_RandomMission;
-        filter->m_DestroySolars = m_DestroySolars;
-        filter->m_Assassinate = m_Assassinate;
-        filter->m_DestroyShips = m_DestroyShips;
-        filter->m_LootItem = m_LootItem;
-        return filter;
-    }
+        return std::make_unique<CRmDestroySolarsFilter>(*this);
     if (m_Assassinate)
-    {
-        CRmAssassinateFilter* filter = new CRmAssassinateFilter();
-        filter->m_RandomMission = m_RandomMission;
-        filter->m_DestroySolars = m_DestroySolars;
-        filter->m_Assassinate = m_Assassinate;
-        filter->m_DestroyShips = m_DestroyShips;
-        filter->m_LootItem = m_LootItem;
-        return filter;
-    }
+        return std::make_unique<CRmAssassinateFilter>(*this);
     if (m_DestroyShips)
-        return new CRmDestroyShipsFilter();
+        return std::make_unique<CRmDestroyShipsFilter>();
     if (m_LootItem)
-        return new CRmLootItemFilter();
+        return std::make_unique<CRmLootItemFilter>();
     return nullptr;
 }
 
@@ -1082,21 +1057,8 @@ bool CRmPathFilter::SupportsTextParam(int param) const
            index >= RM_TEXT_PARAM_FACTION_HIT - RM_TEXT_PARAM_OFFER_GROUP;
 }
 
-CRmDestroySolarsFilter::CRmDestroySolarsFilter()
-    : m_BigSolar(false)
-    , m_PkBigSolar(false)
-    , m_DefensiveSolars(false)
-    , m_PkDefensiveSolars(false)
-    , m_Cavalry(false)
-    , m_HostileShips(false)
-    , m_PkHostileShips(false)
-    , m_HostileShipsAtInstallation(false)
-    , m_HostileShipsAfter30S(false)
-    , m_HostileWaves(false)
-    , m_FriendlyShips(false)
-    , m_FriendlyShipsAtInstallation(false)
-    , m_FriendlyShipsAfter30S(false)
-    , m_FriendlyWaves(false)
+CRmDestroySolarsFilter::CRmDestroySolarsFilter(CRmPathFilter const& base)
+    : CRmPathFilter(base)
 {
 }
 
@@ -1140,11 +1102,11 @@ bool CRmDestroySolarsFilter::ApplyNode(CRmVignetteNode const* node, bool bit)
 }
 
 // Retail: 0x06f9a690
-CRmPathFilter* CRmDestroySolarsFilter::Specialize() const
+std::unique_ptr<CRmPathFilter> CRmDestroySolarsFilter::Specialize() const
 {
     if (!m_Cavalry)
         return nullptr;
-    return new CRmCavalryFilter();
+    return std::make_unique<CRmCavalryFilter>();
 }
 
 // Retail: 0x06f9abe0
@@ -1217,10 +1179,9 @@ char const* const RM_ASSASSINATE_NODE_NAMES[RM_ASN_NODE_COUNT] = {
 };
 
 // Retail: 0x06f9b390
-CRmAssassinateFilter::CRmAssassinateFilter()
+CRmAssassinateFilter::CRmAssassinateFilter(CRmPathFilter const& base)
+    : CRmPathFilter(base)
 {
-    for (int index = 0; index < RM_ASN_NODE_COUNT; ++index)
-        m_Flags[index] = false;
 }
 
 // Retail: 0x06ea1480
@@ -1249,7 +1210,7 @@ bool CRmAssassinateFilter::ApplyNode(CRmVignetteNode const* node, bool bit)
 }
 
 // Retail: 0x06ea1450
-CRmPathFilter* CRmAssassinateFilter::Specialize() const
+std::unique_ptr<CRmPathFilter> CRmAssassinateFilter::Specialize() const
 {
     return nullptr;
 }
@@ -2691,14 +2652,13 @@ bool CRandomMissionGenerator::BuildOffer(RmOfferQuery const* query, CRmOffer** o
     return BuildOfferFromPath(outPath, query, outOffer);
 }
 
-// The filters have no virtual destructor and are freed without one. The offer is created only
-// when the walk reaches the end of the path.
+// The offer is created only when the walk reaches the end of the path.
 // Retail: 0x06f9e9b0
 bool CRandomMissionGenerator::BuildOfferFromPath(CRmTreePath const* path,
                                                  RmOfferQuery const* query,
                                                  CRmOffer** outOffer)
 {
-    CRmPathFilter* filter = new CRmPathFilter();
+    std::unique_ptr<CRmPathFilter> filter = std::make_unique<CRmPathFilter>();
     CSystemInfo* system = FindSystemInfo(&query->DestSys);
     VignetteZoneType const zoneType = system->FindZone(query->ObjectiveZone)->VignetteType;
 
@@ -2711,11 +2671,7 @@ bool CRandomMissionGenerator::BuildOfferFromPath(CRmTreePath const* path,
             break;
         bool const bit = *bitIt;
         if (filter->ApplyNode(node, bit) && filter->HasMissionType())
-        {
-            CRmPathFilter* specialized = filter->Specialize();
-            ::operator delete(static_cast<void*>(filter));
-            filter = specialized;
-        }
+            filter = filter->Specialize();
         unsigned int const nextID = bit ? node->Children[0] : node->Children[1];
         node = &m_Nodes.find(nextID)->second;
     }
@@ -2735,7 +2691,7 @@ bool CRandomMissionGenerator::BuildOfferFromPath(CRmTreePath const* path,
         unsigned int const offerGroup = (unsigned int)query->OfferGroup;
         offer->McCostume = GetFactionProps(&offerGroup)->McCostume;
         pub::GetVoiceID(offer->VoiceID, "mc_leg_m01");
-        BuildOfferTexts(query, path, filter, *outOffer, outOffer);
+        BuildOfferTexts(query, path, filter.get(), *outOffer, outOffer);
         CRmOffer* const built = *outOffer;
         if (built->MachineType > 0 && built->MachineType <= RM_MACHINE_ASSASSINATE_SOLAR)
         {
@@ -2745,7 +2701,6 @@ bool CRandomMissionGenerator::BuildOfferFromPath(CRmTreePath const* path,
         builtFlag = true;
     }
 
-    ::operator delete(static_cast<void*>(filter));
     return builtFlag;
 }
 
@@ -2825,17 +2780,17 @@ void CRandomMissionGenerator::BuildObjectives(RmOfferQuery const* query, CRmOffe
     for (auto const& [textKey, text] : texts->Texts)
     {
         int key = textKey;
-        CRmObjective* objective = nullptr;
+        std::unique_ptr<CRmObjective> objective;
         if (key == RM_OBJ_GUIDE_TO_MAIN_BATTLE || key == RM_OBJ_GUIDE_TO_PRE_BATTLE ||
             key == RM_OBJ_GUIDE_TO_MAIN_FROM_PRE)
         {
-            CRmObjectiveNavMarker* const guide = new CRmObjectiveNavMarker(&text);
+            std::unique_ptr<CRmObjectiveNavMarker> guide = std::make_unique<CRmObjectiveNavMarker>(&text);
             guide->SetMarker(query->DestSys, IDS_TIP_MISSION_WAYPOINT, query->ObjectivePos);
-            objective = guide;
+            objective = std::move(guide);
         }
         else
         {
-            objective = new CRmObjectiveTargets(&text);
+            objective = std::make_unique<CRmObjectiveTargets>(&text);
         }
 
         CRmObjectiveMap* map = nullptr;
@@ -2887,8 +2842,7 @@ void CRandomMissionGenerator::BuildObjectives(RmOfferQuery const* query, CRmOffe
             break;
         }
 
-        if (!map->Objectives.insert(std::make_pair(key, objective)).second)
-            delete objective;
+        map->Objectives.try_emplace(key, std::move(objective));
     }
 }
 
@@ -2903,12 +2857,7 @@ void CRandomMissionGenerator::BuildCommSequences(CRmTreePath const* path, RmRef<
         std::vector<RmCommSequence> const& sequences = node->Params.CommSequences;
         for (RmCommSequence const& sequence : sequences)
         {
-            {
-                CRmConversation local;
-                vignette->General.Conversations.insert(vignette->General.Conversations.end(),
-                                                       local);
-            }
-            CRmConversation& conversation = vignette->General.Conversations.back();
+            CRmConversation& conversation = vignette->General.Conversations.emplace_back();
             conversation.SetTrigger(sequence.Trigger);
             double const fraction =
                 (double)std::rand() * (double)(3.0517578125e-05f);
@@ -2923,8 +2872,7 @@ void CRandomMissionGenerator::BuildCommSequences(CRmTreePath const* path, RmRef<
                 line->TargetKind = sequence.Target;
                 line->SpeakerKind = commLine.Speaker;
                 line->SetText(commLine.Text.Data);
-                CGcsLine* const appended = line;
-                conversation.AppendLine(appended);
+                conversation.AppendLine(line);
             }
         }
         if (node->Children.empty())

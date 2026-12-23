@@ -140,13 +140,6 @@ CGcsConversationManager::CGcsConversationManager()
 // Retail: 0x06ee8af0
 CGcsConversationManager::~CGcsConversationManager()
 {
-    std::list<CGcsConversation*>::iterator it = m_Conversations.begin();
-    while (it != m_Conversations.end())
-    {
-        if (*it != nullptr)
-            delete *it;
-        it = m_Conversations.erase(it);
-    }
 }
 
 // Starts a copy of a valid random mission conversation. The caller keeps the original.
@@ -155,14 +148,11 @@ bool CGcsConversationManager::Add(CRmConversationBase* conversation)
 {
     if (!m_Enabled)
         return false;
-    CRmConversationBase* const clone = conversation->Clone();
+    std::unique_ptr<CRmConversationBase> clone(conversation->Clone());
     if (!clone->IsValid())
-    {
-        delete clone;
         return false;
-    }
     clone->Start();
-    m_Conversations.push_back(clone);
+    m_Conversations.push_back(std::move(clone));
     return true;
 }
 
@@ -171,17 +161,13 @@ void CGcsConversationManager::OnMessage(pub::Controller::CommCompleteMessage con
 {
     if (!m_Enabled)
         return;
-    for (std::list<CGcsConversation*>::iterator it = m_Conversations.begin();
+    for (std::list<std::unique_ptr<CGcsConversation>>::iterator it = m_Conversations.begin();
          it != m_Conversations.end(); ++it)
     {
         if (!(*it)->OnMessage(done))
             continue;
         if ((*it)->IsFinished())
-        {
-            if (*it != nullptr)
-                delete *it;
             m_Conversations.erase(it);
-        }
         return;
     }
 }
@@ -228,7 +214,7 @@ float CGcsConversationManager::QueueConversation(CGcsEvent const* event)
         return 0.0f;
 
     GcsEventType const type = event->GetType();
-    CGcsConversation* conversation = nullptr;
+    std::unique_ptr<CGcsConversation> conversation;
     switch (type)
     {
     case GCS_EVENT_DOCK_HAIL:
@@ -244,22 +230,20 @@ float CGcsConversationManager::QueueConversation(CGcsEvent const* event)
                       type == GCS_EVENT_DOCK_GRANTED ? objectEvent->Listener : 0);
         if (type == GCS_EVENT_LAUNCH)
         {
-            conversation =
-                new CGcsLaunchConversation(static_cast<CGcsLaunchEvent const*>(event));
+            conversation = std::make_unique<CGcsLaunchConversation>(static_cast<CGcsLaunchEvent const*>(event));
         }
         else if (type == GCS_EVENT_DOCK_GRANTED)
         {
-            conversation =
-                new CGcsDockConversation(static_cast<CGcsDockGrantedEvent const*>(event));
+            conversation = std::make_unique<CGcsDockConversation>(static_cast<CGcsDockGrantedEvent const*>(event));
         }
         else
         {
-            conversation = new CGcsDockHailConversation(objectEvent);
+            conversation = std::make_unique<CGcsDockHailConversation>(objectEvent);
         }
         break;
     }
     case GCS_EVENT_PLAYER_HAIL:
-        conversation = new CGcsPlayerHailConversation(
+        conversation = std::make_unique<CGcsPlayerHailConversation>(
             static_cast<CGcsPlayerObjectEvent const*>(event));
         break;
     case GCS_EVENT_DAMAGED:
@@ -274,8 +258,7 @@ float CGcsConversationManager::QueueConversation(CGcsEvent const* event)
     case GCS_EVENT_FRIENDLY_FIRE:
     case GCS_EVENT_LEADER_CHANGED:
         // CGcsCombatHandler has already asked IsGcsCommAllowed.
-        conversation =
-            new CGcsCombatConversation(static_cast<CGcsCombatEvent const*>(event));
+        conversation = std::make_unique<CGcsCombatConversation>(static_cast<CGcsCombatEvent const*>(event));
         break;
     case GCS_EVENT_SCAN_ANNOUNCE:
     case GCS_EVENT_SCAN_NOTHING_FOUND:
@@ -285,26 +268,21 @@ float CGcsConversationManager::QueueConversation(CGcsEvent const* event)
     case GCS_EVENT_SCAN_HOSTILE:
     case GCS_EVENT_SCAN_UNUSED_17:
     case GCS_EVENT_SCAN_LOOT_TAKEN:
-        conversation = new CGcsScanConversation(static_cast<CGcsScanEvent const*>(event));
+        conversation = std::make_unique<CGcsScanConversation>(static_cast<CGcsScanEvent const*>(event));
         break;
     case GCS_EVENT_FIDGET:
-        conversation = new CGcsFidgetConversation(static_cast<CGcsFidgetEvent const*>(event));
+        conversation = std::make_unique<CGcsFidgetConversation>(static_cast<CGcsFidgetEvent const*>(event));
         break;
     default:
         return 0.0f;
     }
 
     if (!conversation->IsValid())
-    {
-        delete conversation;
         return 0.0f;
-    }
     conversation->Start();
-    m_Conversations.push_back(conversation);
+    m_Conversations.push_back(std::move(conversation));
     if (type == GCS_EVENT_KILLED)
-    {
         return m_Conversations.back()->GetLines().front()->GetDuration();
-    }
     return 1.0f;
 }
 
@@ -341,12 +319,8 @@ CGcsHandler* __cdecl GetGcsHandler(GcsHandlerType type)
 // Retail: 0x06ee9690
 CGcsHandlerSet::~CGcsHandlerSet()
 {
-    while (!m_Handlers.empty())
-    {
-        if (m_Handlers.front() != nullptr)
-            delete m_Handlers.front();
-        m_Handlers.erase(m_Handlers.begin());
-    }
+    for (CGcsHandler* handler : m_Handlers)
+        delete handler;
 }
 
 // Retail: 0x06ee9900

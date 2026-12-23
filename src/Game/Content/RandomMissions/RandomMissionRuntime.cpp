@@ -242,17 +242,11 @@ CGcsCloneableLine* CRmLine::Clone()
     return new CRmLine(*this);
 }
 
-// The old lines are not deleted, because the original still owns them.
 // Retail: 0x06f84a20
-void CRmConversationBase::CloneLines()
+CRmConversationBase::CRmConversationBase(CRmConversationBase const& other)
 {
-    std::vector<CGcsLine*> copies;
-    for (CGcsLine* line : m_Lines)
-    {
-        CGcsLine* const copy = static_cast<CGcsCloneableLine*>(line)->Clone();
-        copies.push_back(copy);
-    }
-    m_Lines = copies;
+    for (std::unique_ptr<CGcsLine> const& line : other.m_Lines)
+        AppendLine(static_cast<CGcsCloneableLine*>(line.get())->Clone());
 }
 
 // Retail: 0x06f84c00
@@ -260,7 +254,7 @@ bool CRmConversation::IsValid()
 {
     if (!m_Ready)
         return false;
-    for (CGcsLine* line : m_Lines)
+    for (std::unique_ptr<CGcsLine> const& line : m_Lines)
     {
         if (!line->CanPlay())
             return false;
@@ -271,9 +265,7 @@ bool CRmConversation::IsValid()
 // Retail: 0x06f84c40
 CRmConversationBase* CRmConversation::Clone()
 {
-    CRmConversation* const copy = new CRmConversation(*this);
-    copy->CloneLines();
-    return copy;
+    return new CRmConversation(*this);
 }
 
 // Retail: 0x06f71080
@@ -306,17 +298,13 @@ void CRmConversation::SetDelay(float delay)
     m_Delay = delay;
 }
 
+CRmObjectiveMap::CRmObjectiveMap()
+{
+}
+
 // Retail: 0x06f89230
 CRmObjectiveMap::~CRmObjectiveMap()
 {
-    for (auto& [key, objective] : Objectives)
-    {
-        if (objective != nullptr)
-        {
-            delete objective;
-            objective = nullptr;
-        }
-    }
 }
 
 // Retail: 0x06f84d70

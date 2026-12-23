@@ -20,12 +20,6 @@
 // Retail: 0x06ee2b70
 CGcsConversation::~CGcsConversation()
 {
-    while (!m_Lines.empty())
-    {
-        if (m_Lines.front() != nullptr)
-            delete m_Lines.front();
-        m_Lines.erase(m_Lines.begin());
-    }
 }
 
 // Retail: 0x06ee1f40
@@ -38,12 +32,10 @@ void CGcsConversation::Start()
 // Retail: 0x06ee1f60
 bool CGcsConversation::OnMessage(pub::Controller::CommCompleteMessage const* done)
 {
-    for (std::vector<CGcsLine*>::iterator it = m_Lines.begin(); it != m_Lines.end(); ++it)
+    for (std::vector<std::unique_ptr<CGcsLine>>::iterator it = m_Lines.begin(); it != m_Lines.end(); ++it)
     {
         if (!(*it)->IsDone(done))
             continue;
-        if (*it != nullptr)
-            delete *it;
         it = m_Lines.erase(it);
         if (it != m_Lines.end() && (*it)->CanPlay())
         {
@@ -85,13 +77,11 @@ bool CGcsEventConversation::AddLine(CGcsLine* line)
 
 bool CGcsEventConversation::AddOptionalLine(CGcsLine* line)
 {
-    if (line->CanPlay())
-    {
-        m_Lines.push_back(line);
-        return true;
-    }
-    delete line;
-    return false;
+    std::unique_ptr<CGcsLine> added(line);
+    if (!added->CanPlay())
+        return false;
+    m_Lines.push_back(std::move(added));
+    return true;
 }
 
 // Only NPC ships acknowledge.

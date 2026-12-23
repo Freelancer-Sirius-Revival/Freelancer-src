@@ -147,20 +147,26 @@ public:
     unsigned int GoodID = 0;
 };
 
-// The Records of a sub-machine own the records. The lists that its queries return do not.
+// Does not own the records.
 class CRmRecordList
 {
 public:
-    CRmRecordList() = default;
-    virtual ~CRmRecordList() = default;
-    // Leaves the deleted pointers in the list.
-    virtual void DeleteAll();
     // Null for id 0.
     virtual CRmSpawnRecord* FindByID(unsigned int id);
     // Compares case-sensitively.
     virtual CRmSpawnRecord* FindByName(FixedString<0x30> name);
 
     std::list<CRmSpawnRecord*> Records;
+};
+
+// The records of a sub-machine, which it owns. Its queries return lists that do not.
+class CRmOwnedRecordList : public CRmRecordList
+{
+public:
+    CRmOwnedRecordList() = default;
+    CRmOwnedRecordList(CRmOwnedRecordList const&) = delete;
+    CRmOwnedRecordList& operator=(CRmOwnedRecordList const&) = delete;
+    ~CRmOwnedRecordList();
 };
 
 class CRmSubMachine : public CStateMachineMessageHandler
@@ -181,21 +187,19 @@ class CRmSolarMachine : public CRmSubMachine
 {
 public:
     explicit CRmSolarMachine(unsigned int ownerID);
-    ~CRmSolarMachine() override;
 
     bool OnStateEvent(CSMEventData const* event, int const& state) override;
 
     // RM_SOLAR_NONE, RM_RECORD_ANY and mask 0 match everything.
     CRmRecordList Query(RmSolarType kind, RmRecordState state, unsigned int mask);
 
-    CRmRecordList Records;
+    CRmOwnedRecordList Records;
 };
 
 class CRmShipMachine : public CRmSubMachine
 {
 public:
     explicit CRmShipMachine(unsigned int ownerID);
-    ~CRmShipMachine() override;
 
     bool OnStateEvent(CSMEventData const* event, int const& state) override;
 
@@ -204,14 +208,13 @@ public:
     // Empty for the group -1.
     CRmRecordList QueryGroup(unsigned int group);
 
-    CRmRecordList Records;
+    CRmOwnedRecordList Records;
 };
 
 class CRmLootMachine : public CRmSubMachine
 {
 public:
     explicit CRmLootMachine(unsigned int ownerID);
-    ~CRmLootMachine() override;
 
     bool OnStateEvent(CSMEventData const* event, int const& state) override;
 
@@ -219,7 +222,7 @@ public:
     CRmRecordList Query(RmCriticalLootMode criticalLootMode, RmLootKind kind,
                         unsigned int parentID, RmRecordState state, unsigned int holderID);
 
-    CRmRecordList Records;
+    CRmOwnedRecordList Records;
 };
 
 // Fires when at most this many hostile ships are alive.
