@@ -244,6 +244,7 @@ struct Session {
     unsigned lastInviter = 0;
     unsigned lastTrader = 0;     // the player of the last trade request
     std::map<unsigned, Player> players;
+    EquipDescVector cargo;       // the items of the own ship when it was created
 };
 
 Session g_Session;
@@ -427,6 +428,9 @@ public:
         player.position = info.Position;
         player.velocity = {0.0f, 0.0f, 0.0f};
         player.reportedAt = GetTickCount();
+        if (info.OwnerPlayer == g_Session.clientID) {
+            g_Session.cargo = info.Equipment;
+        }
         Log("ship_created", info.OwnerPlayer == g_Session.clientID ? "own" : "other", PlayerName(info.OwnerPlayer), "",
             Format(",\"ship\":%u", info.ObjID));
     }
@@ -1160,6 +1164,23 @@ void SetTarget(const Step& step) {
     g_Server->SetTarget(g_Session.clientID, info);
 }
 
+// Asks the server to jettison cargo of the own ship.
+void Jettison(const Step& step) {
+    if (!g_Ship.active) {
+        Fail("the player is not in space");
+    }
+    const std::string item = Get(step, "item");
+    const EquipDesc* const cargo = g_Session.cargo.TraverseEquipmentType(CreateID(item.c_str()), nullptr);
+    if (cargo == nullptr) {
+        Fail("the ship has no " + item);
+    }
+    JettisonCargoInfo info = {};
+    info.ObjectID = g_Ship.id;
+    info.ItemID = cargo->ID;
+    info.Count = static_cast<unsigned>(GetNumber(step, "count", 1));
+    g_Server->JettisonCargo(g_Session.clientID, info);
+}
+
 // Reports hits on the ship of a player, as the client of the shooter does for its projectiles.
 // The step ends early when the ship is destroyed.
 void Hit(const Step& step) {
@@ -1368,6 +1389,7 @@ void RunStep(Program& program, const Step& step) {
         {"group_leave", GroupLeave},           {"trade_request", TradeRequest}, {"trade_start", TradeStart},
         {"trade_money", TradeMoney},           {"trade_accept", TradeAccept},   {"trade_cancel", TradeCancel},
         {"character_menu", CharacterMenu},     {"wait", Wait},
+        {"jettison", Jettison},
     };
     if (step.action == "login") {
         Login(program, step);

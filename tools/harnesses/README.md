@@ -526,6 +526,7 @@ Every step can have `info`, a note for the reader. Steps that wait for the serve
 | `fly_to` | In a straight line to `position` = `x, y, z`, or to `distance` metres (200) before the ship of `player`; `speed` in m/s (80). |
 | `set_target` | The ship of `player`, or `object`: a nickname; without both no target. |
 | `hit` | Reports `count` hits (1) on the ship of `player`, one every `interval` seconds (0.2), as the client of the shooter does. `munition` (`li_gun01_mark01_ammo`): the own ship must have a gun for it, or the server refuses the report. Ends when the ship is destroyed. |
+| `jettison` | Asks the server to drop `count` units (1) of the cargo `item`, a nickname, from the own ship. |
 | `chat` | `text`; `to`: `console`, `universe`, `system`, `local`, `group` or the name of a player (`system`, for a text that starts with `/` `console`). |
 | `group_invite`, `group_accept`, `group_leave` | `player`; `group_accept` without it takes the last invitation, and waits for one. |
 | `trade_request`, `trade_start`, `trade_money`, `trade_accept`, `trade_cancel` | A trade of money, for players in space (`mp_two_players_space.ini` has the clicks of the client's side). `trade_request`: `player`; `trade_start` accepts the last request, and waits for one; `trade_money`: `amount`; `trade_accept`: `accept` (`true`). |
