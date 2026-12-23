@@ -71,6 +71,26 @@ JumpGateRingFX::JumpGateRingFX()
     Position = {0.0f, 0.0f, 0.0f};
 }
 
+namespace
+{
+    // Null for an unknown effect.
+    JumpEffectDesc* FindJumpEffectDesc(CClientSolarGameobj const& solar)
+    {
+        // jump_effect_default for a solar without an effect of its own.
+        IDString wanted = solar.JumpEffectID;
+        if (wanted.IsEmpty())
+            wanted.ID = CreateID("jump_effect_default");
+        for (JumpEffectDesc& desc : s_JumpEffectDescs)
+        {
+            if (wanted.ID == desc.Nickname.ID)
+                return &desc;
+        }
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Missing jump effect: %s\n", __FILE__, __LINE__,
+              wanted.GetLogString());
+        return nullptr;
+    }
+} // namespace
+
 // Retail: 0x00502ba0
 JumpGateEffect::JumpGateEffect(CClientSolarGameobj* solar)
 {
@@ -81,24 +101,7 @@ JumpGateEffect::JumpGateEffect(CClientSolarGameobj* solar)
               "null solar passed to JumpGateEffect constructor");
     }
 
-    // jump_effect_default for a solar without an effect of its own.
-    Desc = nullptr;
-    IDString wanted = Solar->JumpEffectID;
-    if (wanted.IsEmpty())
-        wanted.ID = CreateID("jump_effect_default");
-    for (JumpEffectDesc& desc : s_JumpEffectDescs)
-    {
-        if (wanted.ID == desc.Nickname.ID)
-        {
-            Desc = &desc;
-            break;
-        }
-    }
-    if (Desc == nullptr)
-    {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Missing jump effect: %s\n", __FILE__, __LINE__,
-              wanted.GetLogString());
-    }
+    Desc = FindJumpEffectDesc(*Solar);
 
     Clock = 0.0f;
     Firing = false;
@@ -152,9 +155,7 @@ void JumpGateEffect::Update(float dt)
         int const index = (int)Solar->GetIndex();
 
         IDString const& effect = Desc->Rings[ring].Effect;
-        if (!effect.IsEmpty() &&
-            CliCreateEffectOneShot(FindEffectArch(&effect.ID), Solar, index, &local,
-                                   &ringFX.FX))
+        if (CLI_EFFECT_FACTORY_STANDARD.CreateEffectFromID(&effect, Solar, index, &local, &ringFX.FX))
             continue;
 
         g_Fdump(FDUMP_WARNING,
@@ -436,41 +437,20 @@ JumpShipEffect::JumpShipEffect(CClientShipGameobj* ship, CClientSolarGameobj* ga
     Ambient = nullptr;
     Color = nullptr;
 
-    // A gate that does not have its effect yet gets one for a moment, for the descriptor.
-    JumpGateEffect* gate = gateSolar->GateEffect;
-    JumpGateEffect* temp = nullptr;
-    JumpEffectDesc* gateDesc = nullptr;
-    bool haveGate = true;
-    if (gate == nullptr)
-    {
-        gate = new (std::nothrow) JumpGateEffect(gateSolar);
-        temp = gate;
-        haveGate = gate != nullptr;
-    }
-
-    if (haveGate)
+    JumpEffectDesc const* const gateDesc = FindJumpEffectDesc(*gateSolar);
+    if (gateDesc != nullptr)
     {
         // A jump hole has no jump-out time.
         unsigned type = 0;
         gateSolar->GetType(type);
-        bool const noJumpOut = (type & OBJ_JUMP_HOLE) != 0;
-        gateDesc = gate->Desc;
-        if (gateDesc != nullptr)
-        {
-            JumpOutTime = noJumpOut ? 0.0f : gateDesc->JumpOutTime;
-            JumpOutTunnelTime = gateDesc->JumpOutTunnelTime;
-            JumpInTunnelTime = gateDesc->JumpInTunnelTime;
-            JumpInTime = gateDesc->JumpInTime;
-            KillTimeBeforeDone = gateDesc->KillTimeBeforeDone;
-            TunnelEffect = gateDesc->JumpTunnelEffect;
-            Ambient = gateDesc->JumpAmbient;
-            Color = gateDesc->JumpBackgroundColor;
-        }
-        else
-        {
-            g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", __FILE__, __LINE__,
-                  "no jump descriptor in JumpGateEffect");
-        }
+        JumpOutTime = (type & OBJ_JUMP_HOLE) != 0 ? 0.0f : gateDesc->JumpOutTime;
+        JumpOutTunnelTime = gateDesc->JumpOutTunnelTime;
+        JumpInTunnelTime = gateDesc->JumpInTunnelTime;
+        JumpInTime = gateDesc->JumpInTime;
+        KillTimeBeforeDone = gateDesc->KillTimeBeforeDone;
+        TunnelEffect = gateDesc->JumpTunnelEffect;
+        Ambient = gateDesc->JumpAmbient;
+        Color = gateDesc->JumpBackgroundColor;
     }
 
     // The hardpoint jumpOutHP of the gate.
@@ -511,8 +491,6 @@ JumpShipEffect::JumpShipEffect(CClientShipGameobj* ship, CClientSolarGameobj* ga
         }
         DestSystem = solarObj->GetDestSystem();
     }
-
-    delete temp;
 }
 
 // Retail: 0x00503a80
