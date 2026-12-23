@@ -54,12 +54,7 @@ CEShieldGenerator::CEShieldGenerator(CEqObj* ownerObj, unsigned short equipID,
 // Retail: 0x0629cdb0
 CEShieldGenerator::~CEShieldGenerator()
 {
-    if (m_LinkedShield != nullptr)
-    {
-        m_LinkedShield->RemGen(this);
-        m_LinkedShield = nullptr;
-    }
-    CExternalEquip::Destroy();
+    CEShieldGenerator::Destroy();
 }
 
 // Retail: 0x0629ce20

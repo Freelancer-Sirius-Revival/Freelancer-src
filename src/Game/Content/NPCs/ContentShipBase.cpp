@@ -31,11 +31,7 @@ CContentShipBase::CContentShipBase(ContentShipParams const* params)
 // Retail: 0x06f33d20
 CContentShipBase::~CContentShipBase()
 {
-    if (m_ActiveDirective != nullptr)
-    {
-        m_ActiveDirective->Release();
-        m_ActiveDirective = nullptr;
-    }
+    CContentShipBase::ReleaseActiveDirective();
 }
 
 // Retail: 0x06ea1480

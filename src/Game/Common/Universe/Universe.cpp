@@ -494,20 +494,6 @@ namespace
         return &inserted.first->second;
     }
 
-    // 0 for an unknown base.
-    // Retail: 0x0633bb20
-    unsigned LookupObjectBaseID(char const* nickname)
-    {
-        unsigned nicknameID = CreateID(nickname);
-        if (s_Bases.find(nicknameID) == s_Bases.end())
-        {
-            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: get_base(%s) failed.\n", __FILE__, __LINE__,
-                  nickname);
-            return 0;
-        }
-        return nicknameID;
-    }
-
     unsigned SolarGateTypeFromObjectType(unsigned objectType)
     {
         if ((objectType & OBJ_JUMP_GATE) != 0)
@@ -577,7 +563,7 @@ namespace
             }
             else if (reader.IsValue("base"))
             {
-                record.BaseID = LookupObjectBaseID(reader.GetValueString());
+                record.BaseID = Universe::GetBaseID(reader.GetValueString());
             }
             else if (reader.IsValue("star"))
             {
@@ -663,7 +649,7 @@ namespace
             }
             else if (reader.IsValue("base"))
             {
-                baseID = LookupObjectBaseID(reader.GetValueString());
+                baseID = Universe::GetBaseID(reader.GetValueString());
             }
             else if (reader.IsValue("ids_name"))
             {
@@ -1091,6 +1077,8 @@ namespace Universe
         return (unsigned)s_Bases.size();
     }
 
+    // 0 for an unknown base.
+    // Retail: 0x0633bb20
     unsigned __cdecl GetBaseID(char const* nickname)
     {
         unsigned nicknameID = CreateID(nickname);

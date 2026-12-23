@@ -222,11 +222,7 @@ CMainFrame::CMainFrame()
 // Retail: 0x00412020
 CMainFrame::~CMainFrame()
 {
-    if (m_BandwidthLog != NULL)
-    {
-        fclose(m_BandwidthLog);
-        m_BandwidthLog = NULL;
-    }
+    CloseBandwidthLog();
 }
 
 // Retail: 0x004120b0

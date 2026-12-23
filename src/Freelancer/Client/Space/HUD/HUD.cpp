@@ -88,20 +88,6 @@ namespace
 
     DecompExtended::Registration s_SteeringArrowKeysRegistration(STEERING_ARROW_KEYS);
 
-    CEqObj* HUDPlayerShip()
-    {
-        IObjRW* const objRW = GetPlayerObjRW();
-        CBase* const base = static_cast<IObjInspectImpl*>(objRW);
-        if (base == nullptr)
-            return nullptr;
-        CEqObj* const eqObj = static_cast<CEqObj*>(base->Cobject());
-        if (eqObj == nullptr)
-            return nullptr;
-        if (!IsObjectClass(eqObj, CObject::CLASS_SHIP))
-            return nullptr;
-        return eqObj;
-    }
-
     // With the option INVERSE MOUSE the arrows point the other way while mouse flight is on.
     int HUDSteerCursorY(int cursorY)
     {
@@ -115,7 +101,7 @@ namespace
     // ship allows no steering by the player.
     bool IsSteeringArrowAllowed()
     {
-        CEqObj* const ship = HUDPlayerShip();
+        CShip* const ship = GetPlayerShipObject();
         if (ship == nullptr)
             return true;
 
