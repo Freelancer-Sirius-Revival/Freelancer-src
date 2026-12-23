@@ -65,6 +65,20 @@ public:
 
 private:
     void StartTimer();
+    // Follows the target and starts the timer when the player is farther away than Distance.
+    void OnHeartbeat(CContentPlayerState* player);
+    // The result of CountDown when the line of this nag has ended.
+    bool OnCommComplete(pub::Controller::CommCompleteMessage const& done);
+    void OnTimerExpired(pub::Controller::TimerExpired const& timer, CSystemInfo* system,
+                        CContentPlayerState* player);
+    // The line depends on the kind of the target. A ship that is in combat or out of combat
+    // against NagInCombat and NagOutOfCombat gets no line, and the timer stops.
+    void SayTargetLine(CSystemInfo* system);
+    void OnDockComplete(pub::Controller::DockCompleteMessage const& docked,
+                        unsigned int playerShipID);
+    void OnTradelaneEnter(pub::Controller::TradelaneMessage const& lane,
+                          unsigned int playerShipID);
+    void OnDockEvent(pub::Controller::DockEventMessage const& dock, unsigned int playerShipID);
 
 public:
     CMissionScript* Mission;

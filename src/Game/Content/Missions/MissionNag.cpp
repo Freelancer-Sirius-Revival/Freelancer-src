@@ -245,6 +245,7 @@ void CMissionNagDist::StartTimer()
     pub::SetTimer(Mission->ControllerID, timer, NAG_TIMER_SECONDS);
 }
 
+// Without a system or a ship of the player every message is ignored.
 // Retail: 0x06ecf5d0
 bool CMissionNagDist::HandleMessage(pub::Controller::Message messageID, void const* messageParms)
 {
@@ -252,173 +253,192 @@ bool CMissionNagDist::HandleMessage(pub::Controller::Message messageID, void con
     CSystemInfo* const system = FindSystemInfo(SystemID);
     if (system == nullptr)
         return true;
-    CContentPlayerState* const state = FindContentPlayerState(PlayerID);
-    if (state == nullptr)
+    CContentPlayerState* const player = FindContentPlayerState(PlayerID);
+    if (player == nullptr)
         return true;
-    if (!IsSetID(state->GetShipID()))
-        return true;
-
-    if (messageID == Message::HEARTBEAT)
-    {
-        if (IsSetID(TargetID))
-        {
-            Matrix orientation;
-            pub::SpaceObj::GetLocation(TargetID, Position, orientation);
-        }
-        if (Armed)
-            return true;
-        Vector here;
-        state->GetPosition(&here);
-        double const deltaX = (double)Position.x - (double)here.x;
-        double const deltaY = (double)Position.y - (double)here.y;
-        double const deltaZ = (double)Position.z - (double)here.z;
-        double const distSq = deltaZ * deltaZ + deltaY * deltaY + deltaX * deltaX;
-        double const range = (double)Distance;
-        if (!(range * range < distSq))
-            return true;
-        state->GetPosition(&LastPosition);
-        Armed = true;
-        StartTimer();
-        return true;
-    }
-    if (messageID == Message::COMM_COMPLETE)
-    {
-        // A nag counts when its comm has ended.
-        pub::Controller::CommCompleteMessage const* done =
-            static_cast<pub::Controller::CommCompleteMessage const*>(messageParms);
-        if (SpeakerID != done->SpeakerID && IsSetID(done->SpeakerID))
-            return true;
-        if (LineID != done->LastTextID)
-            return true;
-        if (done->Result != CommResult::SUCCESS)
-            return true;
-        return CountDown();
-    }
-    if (messageID == Message::TIMER_EXPIRED)
-    {
-        // Nag when the player came less than Threshold closer since the last check. A player
-        // within Distance stops the timer.
-        if (!Armed)
-            return true;
-        if (static_cast<pub::Controller::TimerExpired const*>(messageParms)->TimerID != TimerID)
-            return true;
-        float const lastX = (float)((double)LastPosition.x - Position.x);
-        float const lastY = (float)((double)LastPosition.y - Position.y);
-        float const lastZ = (float)((double)LastPosition.z - Position.z);
-        Vector here;
-        state->GetPosition(&here);
-        double const deltaX = (double)here.x - (double)Position.x;
-        double const deltaY = (double)here.y - (double)Position.y;
-        double const deltaZ = (double)here.z - (double)Position.z;
-        double const hereDist = sqrt(deltaZ * deltaZ + deltaY * deltaY + deltaX * deltaX);
-        double const lastDist = sqrt((double)lastZ * lastZ +
-                                     (double)lastY * lastY +
-                                     (double)lastX * lastX);
-        if (!(lastDist - hereDist < (double)Threshold) ||
-            !(hereDist > (double)Distance))
-        {
-            TimerID = 0;
-            Armed = false;
-            NagsLeft = NAGS_BEFORE_FAIL;
-            return true;
-        }
-        state->GetPosition(&LastPosition);
-        unsigned int type = 0;
-        if (!IsSetID(TargetID))
-        {
-            Say("nag_pos");
-        }
-        else if (pub::SpaceObj::GetType(TargetID, type) == 0)
-        {
-            if ((type & OBJ_SHIP_MASK) != 0)
-            {
-                CContentShipBase* const target = system->FindSpaceObj(TargetID);
-                if (target != nullptr)
-                {
-                    if (target->IsInCombat() && NagInCombat)
-                        Say("nag_dst_ship");
-                    else if (!target->IsInCombat() && NagOutOfCombat)
-                        Say("nag_pos");
-                    else
-                        Armed = false;
-                }
-            }
-            else if ((type & OBJ_STATION) != 0 || (type & OBJ_DOCKING_RING) != 0)
-            {
-                Say("nag_dst_base");
-            }
-            else if ((type & OBJ_JUMP_HOLE) != 0)
-            {
-                Say("nag_dst_hole");
-            }
-            else if ((type & (OBJ_JUMP_GATE | OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE)) != 0)
-            {
-                Say("nag_dst_gate");
-            }
-            else if ((type & OBJ_TRADELANE_RING) != 0)
-            {
-                Say("nag_dst_tl");
-            }
-        }
-        if (!Armed)
-            return true;
-        state->GetPosition(&LastPosition);
-        StartTimer();
-        return true;
-    }
-    if (messageID == Message::DOCK_COMPLETE)
-    {
-        // The player jumped through the target gate.
-        pub::Controller::DockCompleteMessage const* const docked =
-            static_cast<pub::Controller::DockCompleteMessage const*>(messageParms);
-        unsigned int type = 0;
-        if (pub::SpaceObj::GetType(TargetID, type) != 0)
-            return true;
-        if ((type & (OBJ_JUMP_GATE | OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE)) == 0)
-            return true;
-        if (TargetID != docked->DockID)
-            return true;
-        if (state->GetShipID() != docked->ShipID)
-            return true;
-        Done = true;
-        return true;
-    }
-    if (messageID == Message::TRADELANE_ENTER)
-    {
-        // The player entered the trade lane at the target.
-        pub::Controller::TradelaneMessage const* lane =
-            static_cast<pub::Controller::TradelaneMessage const*>(messageParms);
-        if (TargetID != lane->EntranceRingID)
-            return true;
-        if (state->GetShipID() != lane->ShipID)
-            return true;
-        Done = true;
-        return true;
-    }
-    if (messageID != Message::DOCK_EVENT)
+    if (!IsSetID(player->GetShipID()))
         return true;
 
-    // The player docks at the target.
-    pub::Controller::DockEventMessage const* const dock =
-        static_cast<pub::Controller::DockEventMessage const*>(messageParms);
-    unsigned int const docker = dock->ShipID;
-    if (docker != state->GetShipID())
+    switch (messageID)
+    {
+    case Message::HEARTBEAT:
+        OnHeartbeat(player);
         return true;
-    if (!IsSetID(docker))
+    case Message::COMM_COMPLETE:
+        return OnCommComplete(
+            *static_cast<pub::Controller::CommCompleteMessage const*>(messageParms));
+    case Message::TIMER_EXPIRED:
+        OnTimerExpired(*static_cast<pub::Controller::TimerExpired const*>(messageParms), system,
+                       player);
         return true;
+    case Message::DOCK_COMPLETE:
+        OnDockComplete(*static_cast<pub::Controller::DockCompleteMessage const*>(messageParms),
+                       player->GetShipID());
+        return true;
+    case Message::TRADELANE_ENTER:
+        OnTradelaneEnter(*static_cast<pub::Controller::TradelaneMessage const*>(messageParms),
+                         player->GetShipID());
+        return true;
+    case Message::DOCK_EVENT:
+        OnDockEvent(*static_cast<pub::Controller::DockEventMessage const*>(messageParms),
+                    player->GetShipID());
+        return true;
+    default:
+        return true;
+    }
+}
+
+void CMissionNagDist::OnHeartbeat(CContentPlayerState* player)
+{
+    if (IsSetID(TargetID))
+    {
+        Matrix orientation;
+        pub::SpaceObj::GetLocation(TargetID, Position, orientation);
+    }
+    if (Armed)
+        return;
+    Vector here;
+    player->GetPosition(&here);
+    double const deltaX = (double)Position.x - (double)here.x;
+    double const deltaY = (double)Position.y - (double)here.y;
+    double const deltaZ = (double)Position.z - (double)here.z;
+    double const distSq = deltaZ * deltaZ + deltaY * deltaY + deltaX * deltaX;
+    double const range = (double)Distance;
+    if (!(range * range < distSq))
+        return;
+    player->GetPosition(&LastPosition);
+    Armed = true;
+    StartTimer();
+}
+
+// A nag counts when its comm has ended.
+bool CMissionNagDist::OnCommComplete(pub::Controller::CommCompleteMessage const& done)
+{
+    if (SpeakerID != done.SpeakerID && IsSetID(done.SpeakerID))
+        return true;
+    if (LineID != done.LastTextID)
+        return true;
+    if (done.Result != CommResult::SUCCESS)
+        return true;
+    return CountDown();
+}
+
+// Nag when the player came less than Threshold closer since the last check. A player within
+// Distance stops the timer.
+void CMissionNagDist::OnTimerExpired(pub::Controller::TimerExpired const& timer,
+                                     CSystemInfo* system, CContentPlayerState* player)
+{
+    if (!Armed)
+        return;
+    if (timer.TimerID != TimerID)
+        return;
+    float const lastX = (float)((double)LastPosition.x - Position.x);
+    float const lastY = (float)((double)LastPosition.y - Position.y);
+    float const lastZ = (float)((double)LastPosition.z - Position.z);
+    Vector here;
+    player->GetPosition(&here);
+    double const deltaX = (double)here.x - (double)Position.x;
+    double const deltaY = (double)here.y - (double)Position.y;
+    double const deltaZ = (double)here.z - (double)Position.z;
+    double const hereDist = sqrt(deltaZ * deltaZ + deltaY * deltaY + deltaX * deltaX);
+    double const lastDist = sqrt((double)lastZ * lastZ +
+                                 (double)lastY * lastY +
+                                 (double)lastX * lastX);
+    if (!(lastDist - hereDist < (double)Threshold) ||
+        !(hereDist > (double)Distance))
+    {
+        TimerID = 0;
+        Armed = false;
+        NagsLeft = NAGS_BEFORE_FAIL;
+        return;
+    }
+    player->GetPosition(&LastPosition);
+    SayTargetLine(system);
+    if (!Armed)
+        return;
+    player->GetPosition(&LastPosition);
+    StartTimer();
+}
+
+void CMissionNagDist::SayTargetLine(CSystemInfo* system)
+{
+    if (!IsSetID(TargetID))
+    {
+        Say("nag_pos");
+        return;
+    }
     unsigned int type = 0;
     if (pub::SpaceObj::GetType(TargetID, type) != 0)
-        return true;
+        return;
+    if ((type & OBJ_SHIP_MASK) != 0)
+    {
+        CContentShipBase* const target = system->FindSpaceObj(TargetID);
+        if (target == nullptr)
+            return;
+        if (target->IsInCombat() && NagInCombat)
+            Say("nag_dst_ship");
+        else if (!target->IsInCombat() && NagOutOfCombat)
+            Say("nag_pos");
+        else
+            Armed = false;
+    }
+    else if ((type & OBJ_STATION) != 0 || (type & OBJ_DOCKING_RING) != 0)
+    {
+        Say("nag_dst_base");
+    }
+    else if ((type & OBJ_JUMP_HOLE) != 0)
+    {
+        Say("nag_dst_hole");
+    }
+    else if ((type & (OBJ_JUMP_GATE | OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE)) != 0)
+    {
+        Say("nag_dst_gate");
+    }
+    else if ((type & OBJ_TRADELANE_RING) != 0)
+    {
+        Say("nag_dst_tl");
+    }
+}
+
+// The player jumped through the target gate.
+void CMissionNagDist::OnDockComplete(pub::Controller::DockCompleteMessage const& docked,
+                                     unsigned int playerShipID)
+{
+    unsigned int type = 0;
+    if (pub::SpaceObj::GetType(TargetID, type) != 0)
+        return;
+    if ((type & (OBJ_JUMP_GATE | OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE)) == 0)
+        return;
+    if (TargetID == docked.DockID && playerShipID == docked.ShipID)
+        Done = true;
+}
+
+// The player entered the trade lane at the target.
+void CMissionNagDist::OnTradelaneEnter(pub::Controller::TradelaneMessage const& lane,
+                                       unsigned int playerShipID)
+{
+    if (TargetID == lane.EntranceRingID && playerShipID == lane.ShipID)
+        Done = true;
+}
+
+// The player docks at the target.
+void CMissionNagDist::OnDockEvent(pub::Controller::DockEventMessage const& dock,
+                                  unsigned int playerShipID)
+{
+    if (dock.ShipID != playerShipID)
+        return;
+    unsigned int type = 0;
+    if (pub::SpaceObj::GetType(TargetID, type) != 0)
+        return;
     unsigned int dockTarget = 0;
     pub::SpaceObj::GetDockingTarget(TargetID, dockTarget);
-    if ((type & OBJ_STATION) != 0 && IsSetID(dock->BaseID) && dockTarget == dock->BaseID)
+    if ((type & OBJ_STATION) != 0 && IsSetID(dock.BaseID) && dockTarget == dock.BaseID)
     {
         Done = true;
-        return true;
+        return;
     }
-    if ((type & OBJ_DOCKING_RING) != 0 && TargetID == dock->TargetID)
+    if ((type & OBJ_DOCKING_RING) != 0 && TargetID == dock.TargetID)
         Done = true;
-    return true;
 }
 
 // The systems are updated even when the nags are clamped.
