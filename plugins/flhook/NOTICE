@@ -180,6 +180,7 @@ source/HkIChatServer.cpp
     "<name>: <text>" line and sent again in FLHook's format, which garbled the server's answers to
     its own commands (/echo, /invite and the others), and read past the end of a message shorter
     than the sender's name. Only the sender's own line is reformatted or ignored now.
+  - Bug fix: a plugin of IChat__SendChat could not drop a message, its return code was ignored.
 source/Helpers/Message.cpp
   - Msg, MsgS and MsgU submit through the host (DecompApi::SubmitChat); FMsgEncodeXML encodes
     through the host's RdlFromXml; FMsgSendChat sends through the host's SendChat.
@@ -241,6 +242,7 @@ source/Helpers/Ini.cpp
 source/Features/Mail.cpp
   - Bug fix: GetUnreadMail counted the mail that has been read too.
   - Bug fix: CleanUpOldMail deleted nothing, because PurgeAllMail refuses unknown names.
+  - Bug fix: mail to a name typed in other capital letters than the character's was never found.
 source/Helpers/Math.cpp
   - Matrix elements to the decomp's; the map scale from the decomp's Universe.
   - Distance3DByShip tests the result of the location calls, not a position of 0, 0, 0.
@@ -312,5 +314,26 @@ plugins/stats/Stats.cpp, Stats.h
   - Bug fix: ship and system names were written in the ANSI code page, and a name with other than ASCII
     letters stopped the export. They are UTF-8, as the player names were.
   - Bug fix: the rank or system of a player without one read the value of an error.
+plugins/message/Message.cpp
+  - Names of the decomp (TraverseActive, ClientID, TargetObjectID); the text of a chat line through
+    Common.dll's CBinaryRDLReader.
+  - PlayerLogin takes the character file's name and the client, as FLHook passes them.
+  - SubmitChat and SendChat drop a line with the plugin's return code; their return value was ignored, so
+    lines with swear words and mistyped commands were delivered.
+  - SendChat drops only lines of a player who is in the game, not answers of the server such as
+    "Usage: /teleport ...".
+  - RedText sends through FMsgS.
+  - Bug fix: swear words with capital letters in message.json matched nothing, an empty word every line.
+  - Bug fix: DisConnect and CharacterInfoReq took their second argument by value and got an address;
+    CharacterInfoReq was not registered, so /r and /t could write to a player in the character menu or to
+    another character of the same client.
+  - Bug fix: the time stamps, /time and %time chose local time by dieMsg. They use localTime.
+  - Bug fix: /0 to /9 and the others read the number of the slot from the memory behind the digit.
+  - Bug fix: a preset message that is not defined, or whose #t or #c has no value, was sent empty. #t and
+    #c read the value of an error.
+  - Bug fix: /set chattime with a wrong parameter turned the time off and answered OK.
+  - Bug fix: /pm to an offline character answered "saved" when the mail was refused (too long).
+  - Bug fix: a private message of the console was kept as one from client 0.
+  - Bug fix: /me and /do read the system of a player without one.
 plugins/condata/Condata.cpp, plugins/misc_commands/MiscCommands.cpp (not compiled yet)
   - The callers of GetInspect and LightFuse follow the changed helpers.

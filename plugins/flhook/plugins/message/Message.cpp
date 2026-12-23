@@ -56,16 +56,40 @@
 #include "Message.h"
 #include "Features/Mail.hpp"
 #include "Features/TempBan.hpp"
+#include "Common/RenderDisplayList.h"
 
 namespace Plugins::Message
 {
 	const std::unique_ptr<Global> global = std::make_unique<Global>();
 
-	long GetNumberFromCmd(const std::wstring& param)
+	// Decomp port: the digit alone, without the memory behind it.
+	int GetNumberFromCmd(const std::wstring& param, size_t position = 2)
 	{
-		const auto numStr = param[2];
-		wchar_t* _;
-		return std::wcstol(&numStr, &_, 10);
+		return param[position] - L'0';
+	}
+
+	// Decomp port: the plain text of a chat line.
+	static std::wstring GetChatText(const void* rdl, uint size)
+	{
+		// A text record holds at most its byte count in characters.
+		std::wstring text(size + 1, L'\0');
+		CBinaryRDLReader reader;
+		uint unused = 0;
+		reader.ExtractTextFromBuffer(text.data(), static_cast<uint>(text.size()), unused, static_cast<const char*>(rdl), size);
+		text.resize(wcslen(text.c_str()));
+		return text;
+	}
+
+	// Decomp port: nobody replies to or targets the client any more.
+	static void ForgetClient(ClientId client)
+	{
+		for (auto& [_, info] : global->info)
+		{
+			if (info.lastPmClientId == client)
+				info.lastPmClientId = -1;
+			if (info.targetClientId == client)
+				info.targetClientId = -1;
+		}
 	}
 
 	/** @ingroup Message
@@ -100,8 +124,10 @@ namespace Plugins::Message
 	/** @ingroup Message
 	 * @brief Load the custom message templates and show the greeting banner to the specified player.
 	 */
-	static void PlayerLogin([[maybe_unused]] const std::string_view& charFilename, ClientId& client)
+	static void PlayerLogin([[maybe_unused]] const std::string& charFilename, ClientId& client)
 	{
+		// Decomp port: the player may have played another character before.
+		ForgetClient(client);
 		LoadMsgs(client);
 		ShowGreetingBanner(client);
 	}
@@ -112,9 +138,9 @@ namespace Plugins::Message
 	static void ShowSpecialBanner()
 	{
 		PlayerData* playerData = nullptr;
-		while ((playerData = Players.traverse_active(playerData)))
+		while ((playerData = Players.TraverseActive(playerData)))
 		{
-			ClientId client = playerData->iOnlineId;
+			ClientId client = playerData->ClientID;
 			for (const auto& line : global->config->specialBannerLines)
 			{
 				if (line.find(L"<TRA") == 0)
@@ -138,9 +164,9 @@ namespace Plugins::Message
 			curStandardBanner = 0;
 
 		PlayerData* playerData = nullptr;
-		while ((playerData = Players.traverse_active(playerData)))
+		while ((playerData = Players.TraverseActive(playerData)))
 		{
-			ClientId client = playerData->iOnlineId;
+			ClientId client = playerData->ClientID;
 
 			if (global->config->standardBannerLines[curStandardBanner].find(L"<TRA") == 0)
 				Hk::Message::FMsg(client, global->config->standardBannerLines[curStandardBanner]);
@@ -162,7 +188,13 @@ namespace Plugins::Message
 				return false;
 			}
 
-			const auto targetName = Hk::Client::GetCharacterNameByID(clientData.targetClientId);
+			ClientId target = clientData.targetClientId;
+			const auto targetName = Hk::Client::GetCharacterNameByID(target);
+			if (targetName.has_error())
+			{
+				PrintUserCmdText(client, L"ERR Target not available");
+				return false;
+			}
 			msg = ReplaceStr(msg, L"#t", targetName.value());
 		}
 
@@ -170,10 +202,9 @@ namespace Plugins::Message
 		{
 			const auto location = Hk::Solar::GetLocation(client, IdType::Client);
 			const auto system = Hk::Player::GetSystem(client);
-			const Vector& position = location.value().first;
 			if (location.has_value() && system.has_value())
 			{
-				const std::wstring curLocation = Hk::Math::VectorToSectorCoord<std::wstring>(system.value(), position);
+				const std::wstring curLocation = Hk::Math::VectorToSectorCoord<std::wstring>(system.value(), location.value().first);
 				msg = ReplaceStr(msg, L"#c", curLocation);
 			}
 			else
@@ -236,7 +267,9 @@ namespace Plugins::Message
 			PrintUserCmdText(client, L"Set commands disabled");
 			return;
 		}
-		UserCmd_SendToLastTarget(client, GetPresetMessage(client, msgSlot));
+		// Decomp port: a missing preset message sends nothing, here and in the functions below.
+		if (const auto msg = GetPresetMessage(client, msgSlot); !msg.empty())
+			UserCmd_SendToLastTarget(client, msg);
 	}
 
 	/** @ingroup Message
@@ -249,7 +282,8 @@ namespace Plugins::Message
 			PrintUserCmdText(client, L"Set commands disabled");
 			return;
 		}
-		Hk::Message::SendSystemChat(client, GetPresetMessage(client, msgSlot));
+		if (const auto msg = GetPresetMessage(client, msgSlot); !msg.empty())
+			Hk::Message::SendSystemChat(client, msg);
 	}
 
 	/** @ingroup Message
@@ -263,7 +297,8 @@ namespace Plugins::Message
 			return;
 		}
 
-		UserCmd_ReplyToLastPMSender(client, GetPresetMessage(client, msgSlot));
+		if (const auto msg = GetPresetMessage(client, msgSlot); !msg.empty())
+			UserCmd_ReplyToLastPMSender(client, msg);
 	}
 
 	/** @ingroup Message
@@ -277,7 +312,8 @@ namespace Plugins::Message
 			return;
 		}
 
-		Hk::Message::SendGroupChat(client, GetPresetMessage(client, msgSlot));
+		if (const auto msg = GetPresetMessage(client, msgSlot); !msg.empty())
+			Hk::Message::SendGroupChat(client, msg);
 	}
 
 	/** @ingroup Message
@@ -298,6 +334,12 @@ namespace Plugins::Message
 			LoadMsgs(p.client);
 
 		auto config = Serializer::JsonToObject<Config>();
+
+		// Decomp port: the words are compared with the chat line in lower case; an empty word is in every line.
+		for (auto& word : config.swearWords)
+			word = ToLower(word);
+		std::erase(config.swearWords, L"");
+
 		global->config = std::make_unique<Config>(config);
 	}
 
@@ -324,45 +366,27 @@ namespace Plugins::Message
 	/** @ingroup Message
 	 * @brief On client disconnect remove any references to this client.
 	 */
-	void DisConnect(ClientId& client, const enum EFLConnection [[maybe_unused]])
+	void DisConnect(ClientId& client, [[maybe_unused]] EFLConnection& state)
 	{
-		auto iter = global->info.begin();
-		while (iter != global->info.end())
-		{
-			if (iter->second.lastPmClientId == client)
-				iter->second.lastPmClientId = -1;
-			if (iter->second.targetClientId == client)
-				iter->second.targetClientId = -1;
-			++iter;
-		}
+		ForgetClient(client);
 		global->info.erase(client);
 	}
 
 	/** @ingroup Message
 	 * @brief On client F1 or entry to char select menu.
 	 */
-	void CharacterInfoReq(unsigned int client, bool [[maybe_unused]])
+	void CharacterInfoReq(ClientId& client, [[maybe_unused]] bool& emptyList)
 	{
-		auto iter = global->info.begin();
-		while (iter != global->info.end())
-		{
-			if (iter->second.lastPmClientId == client)
-				iter->second.lastPmClientId = -1;
-			if (iter->second.targetClientId == client)
-				iter->second.targetClientId = -1;
-			++iter;
-		}
+		ForgetClient(client);
 	}
 
 	/** @ingroup Message
 	 * @brief When a char selects a target and the target is a player ship then record the target's client.
 	 */
-	void SetTarget(const ClientId& uClientId, struct XSetTarget const& p2)
+	void SetTarget(const ClientId& uClientId, XSetTarget const& p2)
 	{
-		// The iSpaceId *appears* to represent a player ship Id when it is
-		// targeted but this might not be the case. Also note that
-		// GetClientIdByShip returns 0 on failure not -1.
-		const auto targetClientId = Hk::Client::GetClientIdByShip(p2.iSpaceId);
+		// The target is a player ship when GetClientIdByShip finds its player.
+		const auto targetClientId = Hk::Client::GetClientIdByShip(p2.TargetObjectID);
 		if (targetClientId.has_value())
 		{
 			const auto iter = global->info.find(uClientId);
@@ -376,21 +400,15 @@ namespace Plugins::Message
 	/** @ingroup Message
 	 * @brief Hook on SubmitChat. Suppresses swearing. Records the last user to PM.
 	 */
-	bool SubmitChat(const ClientId& client, const unsigned long& msgSize, const void** rdlReader, const uint& cIdTo, const int [[maybe_unused]])
+	void SubmitChat(const ClientId& client, const unsigned long& msgSize, const void** rdlReader, const uint& cIdTo, [[maybe_unused]] const int& systemId)
 	{
 		// Ignore group join/leave commands
-		if (cIdTo == 0x10004)
-			return false;
+		if (cIdTo == SpecialChatIds::GROUP_EVENT)
+			return;
 
-		// Extract text from rdlReader
-		BinaryRDLReader rdl;
-		wchar_t wszBuf[1024];
-		uint iRet1;
-		rdl.extract_text_from_buffer((unsigned short*)wszBuf, sizeof(wszBuf), iRet1, (const char*)*rdlReader, msgSize);
+		const std::wstring chatMsg = ToLower(GetChatText(*rdlReader, msgSize));
 
-		const std::wstring chatMsg = ToLower(wszBuf);
-
-		if (const bool isGroup = (cIdTo == 0x10003 || !chatMsg.find(L"/g ") || !chatMsg.find(L"/group ")); !isGroup)
+		if (const bool isGroup = (cIdTo == SpecialChatIds::GROUP || !chatMsg.find(L"/g ") || !chatMsg.find(L"/group ")); !isGroup && client)
 		{
 			// If a restricted word appears in the message take appropriate action.
 			for (const auto& word : global->config->swearWords)
@@ -403,12 +421,12 @@ namespace Plugins::Message
 					global->info[client].swearWordWarnings++;
 					if (global->info[client].swearWordWarnings > 2)
 					{
-						const std::wstring charname = reinterpret_cast<const wchar_t*>(Players.GetActiveCharacterName(client));
+						const std::wstring charname = ToWCharSafe(Players.GetActiveCharacterName(client));
 						AddLog(LogType::Kick,
 						    LogLevel::Info,
 						    wstos(std::format(L"Swearing tempban on {} ({}) reason='{}'",
 						        charname,
-						        Hk::Client::GetAccountID(Hk::Client::GetAccountByCharName(charname).value()).value(),
+						        Hk::Client::GetAccountIdByClientID(client),
 						        chatMsg.c_str())));
 
 						TempBanManager::i()->AddTempBan(client,
@@ -418,12 +436,15 @@ namespace Plugins::Message
 						if (global->config->disconnectSwearingInSpaceRange > 0.0f)
 						{
 							std::wstring msg = global->config->disconnectSwearingInSpaceMsg;
-							msg = ReplaceStr(msg, L"%time", GetTimeString(FLHookConfig::i()->messages.dieMsg));
+							msg = ReplaceStr(msg, L"%time", GetTimeString(FLHookConfig::i()->general.localTime));
 							msg = ReplaceStr(msg, L"%player", charname);
 							PrintLocalUserCmdText(client, msg, global->config->disconnectSwearingInSpaceRange);
 						}
 					}
-					return true;
+
+					// Decomp port: the return code drops the line.
+					global->returncode = ReturnCode::SkipAll;
+					return;
 				}
 			}
 		}
@@ -431,7 +452,8 @@ namespace Plugins::Message
 		/// When a private chat message is sent from one client to another record
 		/// who sent the message so that the receiver can reply using the /r command
 		/// */
-		if (client < 0x10000 && cIdTo > 0 && cIdTo < 0x10000)
+		// Decomp port: the console is no player to reply to.
+		if (client > 0 && client < 0x10000 && cIdTo > 0 && cIdTo < 0x10000)
 		{
 			const auto iter = global->info.find(cIdTo);
 			if (iter != global->info.end())
@@ -439,7 +461,6 @@ namespace Plugins::Message
 				iter->second.lastPmClientId = client;
 			}
 		}
-		return false;
 	}
 
 	/** @ingroup Message
@@ -447,51 +468,37 @@ namespace Plugins::Message
 	 */
 	void RedText(const std::wstring& XMLMsg, uint systemId)
 	{
-		char szBuf[0x1000];
-		uint iRet;
-		if (const auto err = Hk::Message::FMsgEncodeXML(XMLMsg, szBuf, sizeof(szBuf), iRet); err.has_error())
-			return;
-
 		// Send to all players in system
-		PlayerData* playerData = nullptr;
-		while ((playerData = Players.traverse_active(playerData)))
-		{
-			ClientId client = playerData->iOnlineId;
-
-			if (SystemId iClientSystemId = Hk::Player::GetSystem(client).value(); systemId == iClientSystemId)
-				Hk::Message::FMsgSendChat(client, szBuf, iRet);
-		}
+		(void)Hk::Message::FMsgS(systemId, XMLMsg);
 	}
 
 	/** @ingroup Message
 	 * @brief When a chat message is sent to a client and this client has showchattime on insert the time on the line immediately before the chat message
 	 */
-	bool SendChat(ClientId& client, const uint& msgTarget, const uint& msgSize, void** rdlReader)
+	void SendChat(ClientId& client, const uint& msgTarget, const uint& msgSize, void** rdlReader)
 	{
 		// Return immediately if the chat line is the time.
 		if (global->sendingTime)
-			return false;
+			return;
 
 		// Ignore group messages (I don't know if they ever get here
-		if (msgTarget == 0x10004)
-			return false;
+		if (msgTarget == SpecialChatIds::GROUP_EVENT)
+			return;
 
 		if (global->config->suppressMistypedCommands)
 		{
-			// Extract text from rdlReader
-			BinaryRDLReader rdl;
-			wchar_t wszBuf[1024];
-			uint iRet1;
-			const void* rdlReader2 = *rdlReader;
-			rdl.extract_text_from_buffer((unsigned short*)wszBuf, sizeof(wszBuf), iRet1, (const char*)rdlReader2, msgSize);
-			std::wstring chatMsg = wszBuf;
+			const std::wstring chatMsg = GetChatText(*rdlReader, msgSize);
 
 			// Find the ': ' which indicates the end of the sending player name.
 			const size_t textStartPos = chatMsg.find(L": ");
 			if (textStartPos != std::string::npos &&
-			    ((chatMsg.find(L": /") == textStartPos && chatMsg.find(L": //") != textStartPos) || chatMsg.find(L": .") == textStartPos))
+			    ((chatMsg.find(L": /") == textStartPos && chatMsg.find(L": //") != textStartPos) || chatMsg.find(L": .") == textStartPos) &&
+			    // Decomp port: only a player's line; the server's answers can have the form "Usage: /teleport ...".
+			    Hk::Client::GetClientIdFromCharName(chatMsg.substr(0, textStartPos)).has_value())
 			{
-				return true;
+				// Decomp port: the return code drops the line.
+				global->returncode = ReturnCode::SkipAll;
+				return;
 			}
 		}
 
@@ -501,10 +508,9 @@ namespace Plugins::Message
 			// line.
 			global->sendingTime = true;
 			Hk::Message::FMsg(
-			    client, L"<TRA data=\"0xBEBEBE90\" mask=\"-1\"/><TEXT>" + XMLText(GetTimeString(FLHookConfig::i()->messages.dieMsg)) + L"</TEXT>");
+			    client, L"<TRA data=\"0xBEBEBE90\" mask=\"-1\"/><TEXT>" + XMLText(GetTimeString(FLHookConfig::i()->general.localTime)) + L"</TEXT>");
 			global->sendingTime = false;
 		}
-		return false;
 	}
 
 	/** @ingroup Message
@@ -564,9 +570,7 @@ namespace Plugins::Message
 	 */
 	void UserCmd_Msg(ClientId& client, const std::wstring& param)
 	{
-		const auto numStr = param[1];
-		wchar_t* _;
-		long num = std::wcstol(&numStr, &_, 10);
+		long num = GetNumberFromCmd(param, 1);
 		if (FLHookConfig::c()->messages.defaultLocalChat)
 		{
 			SendPresetLocalMessage(client, num);
@@ -726,7 +730,12 @@ namespace Plugins::Message
 			item.author = wstos(charname);
 			item.subject = "Private Message";
 			item.body = wstos(msg);
-			MailManager::i()->SendNewMail(targetCharname, item);
+			// Decomp port: a mail that is too long is not saved.
+			if (const auto mail = MailManager::i()->SendNewMail(targetCharname, item); mail.has_error())
+			{
+				PrintUserCmdText(client, L"ERR " + stows(mail.error()));
+				return;
+			}
 			MailManager::i()->SendMailNotification(targetCharname);
 			PrintUserCmdText(client, L"OK message saved to mailbox");
 		}
@@ -808,9 +817,8 @@ namespace Plugins::Message
 		{
 			PrintUserCmdText(client, L"ERR Invalid parameters");
 			PrintUserCmdText(client, L"Usage: /set chattime [on|off]");
+			return;
 		}
-
-		std::wstring charname = (const wchar_t*)Players.GetActiveCharacterName(client);
 
 		Hk::Ini::SetCharacterIni(client, L"msg.chat_time", bShowChatTime ? L"true" : L"false");
 
@@ -839,15 +847,20 @@ namespace Plugins::Message
 		if (global->config->enableMe)
 		{
 			const std::wstring charname = (const wchar_t*)Players.GetActiveCharacterName(client);
-			SystemId systemId = Hk::Player::GetSystem(client).value();
+			const auto systemId = Hk::Player::GetSystem(client);
+			if (systemId.has_error())
+			{
+				PrintUserCmdText(client, Hk::Err::ErrGetText(systemId.error()));
+				return;
+			}
 
 			// Encode message using the death message style (red text).
 			std::wstring XMLMsg = L"<TRA data=\"" + FLHookConfig::i()->messages.msgStyle.deathMsgStyle + L"\" mask=\"-1\"/> <TEXT>";
-			XMLMsg += charname + L" ";
+			XMLMsg += XMLText(charname) + L" ";
 			XMLMsg += XMLText(ViewToWString(GetParamToEnd(param, ' ', 0)));
 			XMLMsg += L"</TEXT>";
 
-			RedText(XMLMsg, systemId);
+			RedText(XMLMsg, systemId.value());
 		}
 		else
 		{
@@ -862,14 +875,19 @@ namespace Plugins::Message
 	{
 		if (global->config->enableDo)
 		{
-			SystemId systemId = Hk::Player::GetSystem(client).value();
+			const auto systemId = Hk::Player::GetSystem(client);
+			if (systemId.has_error())
+			{
+				PrintUserCmdText(client, Hk::Err::ErrGetText(systemId.error()));
+				return;
+			}
 
 			// Encode message using the death message style (red text).
 			std::wstring XMLMsg = L"<TRA data=\"" + FLHookConfig::i()->messages.msgStyle.deathMsgStyle + L"\" mask=\"-1\"/> <TEXT>";
 			XMLMsg += XMLText(ViewToWString(GetParamToEnd(ViewToWString(param), ' ', 0)));
 			XMLMsg += L"</TEXT>";
 
-			RedText(XMLMsg, systemId);
+			RedText(XMLMsg, systemId.value());
 		}
 		else
 		{
@@ -934,6 +952,7 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 	pi->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
 	pi->emplaceHook(HookedCall::IServerImpl__SetTarget, &SetTarget);
 	pi->emplaceHook(HookedCall::IServerImpl__DisConnect, &DisConnect);
+	pi->emplaceHook(HookedCall::IServerImpl__CharacterInfoReq, &CharacterInfoReq);
 	pi->emplaceHook(HookedCall::FLHook__ClearClientInfo, &ClearClientInfo, HookStep::After);
 	pi->emplaceHook(HookedCall::IServerImpl__CharacterSelect, &PlayerLogin, HookStep::After);
 }
