@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include "EffectCompanion.h"
 #include "Common/Csys.h"
 #include "Common/FLIDMaker.h"
 #include "Common/Archetype.h"
@@ -74,13 +75,7 @@ struct JumpShipEffectDesc
 // Releases its effect when it is destroyed.
 struct JumpFXCompanion : EffectCompanion
 {
-    JumpFXCompanion()
-    {
-        EffectArchetype = nullptr;
-        Sound = nullptr;
-        Effect = nullptr;
-        Light = nullptr;
-    }
+    JumpFXCompanion() = default;
     ~JumpFXCompanion();
 
     JumpFXCompanion(JumpFXCompanion const&) = delete;

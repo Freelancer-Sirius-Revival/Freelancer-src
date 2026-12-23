@@ -55,10 +55,6 @@ CCliDynamicAsteroidGameobj::CCliDynamicAsteroidGameobj(CliDynamicAsteroid* owner
     : CClientGameobj(ClientGameobjKind::DYNAMIC_ASTEROID)
 {
     SetOwner(owner);
-    m_Companion.EffectArchetype = nullptr;
-    m_Companion.Sound = nullptr;
-    m_Companion.Effect = nullptr;
-    m_Companion.Light = nullptr;
     m_Active = false;
     m_Placed = false;
     m_Object = nullptr;
@@ -67,22 +63,7 @@ CCliDynamicAsteroidGameobj::CCliDynamicAsteroidGameobj(CliDynamicAsteroid* owner
 // Retail: 0x00525140
 CCliDynamicAsteroidGameobj::~CCliDynamicAsteroidGameobj()
 {
-    if (m_Companion.Effect != nullptr)
-    {
-        static_cast<CParticleEffect*>(m_Companion.Effect)->Release();
-        m_Companion.Effect = nullptr;
-    }
-    if (m_Companion.Sound != nullptr)
-    {
-        m_Companion.Sound->Release();
-        m_Companion.Sound = nullptr;
-    }
-    if (m_Companion.Light != nullptr)
-    {
-        m_Companion.Light->Release();
-        m_Companion.Light = nullptr;
-    }
-    m_Companion.EffectArchetype = nullptr;
+    m_Companion.Clear();
 }
 
 // Retail: 0x00525690

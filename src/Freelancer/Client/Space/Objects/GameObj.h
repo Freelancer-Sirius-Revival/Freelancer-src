@@ -5,6 +5,7 @@
 
 #pragma once
 
+#include "Space/Effects/EffectCompanion.h"
 #include "Common/Graphics/MeshHolder.h"
 #include "Common/Explosion.h"
 #include "Common/Archetype.h"

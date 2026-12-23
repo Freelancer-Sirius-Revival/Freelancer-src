@@ -61,7 +61,7 @@
 #include "Space/SpaceApp.h"
 #include "Space/Environment/StarSphere.h"
 #include "Space/Environment/StarSys.h"
-#include "Space/Environment/TexturePanels.h"
+#include "Space/Environment/PlanetRing.h"
 #include "Space/Effects/TradeLaneRingRuntime.h"
 #include "Common/Graphics/EffectArch.h"
 #include "Common/Graphics/VisEffectArch.h"
@@ -243,16 +243,7 @@ namespace
         }
 
         // A light with an animation ends by itself and does not keep the effect alive.
-        CParticleEffect* const liveParticle = static_cast<CParticleEffect*>(companion->Effect);
-        if (liveParticle != nullptr && (liveParticle->EffectFlags & EFFECT_FLAG_DEACTIVATED) == 0)
-            return true;
-        ISoundSource* const liveSound = companion->Sound;
-        if (liveSound != nullptr && liveSound->IsActive() != 0)
-            return true;
-        CGameLight* const liveLight = companion->Light;
-        if (liveLight != nullptr && liveLight->GetAnim().Keys == nullptr)
-            return true;
-        return false;
+        return companion->IsAlive();
     }
 
     // At the hardpoint HPBaySurface. Without the hardpoint the sound comes from the centre of the
@@ -707,7 +698,7 @@ void CClientShipGameobj::UpdateAtmosphereBurn(CShip* ship)
     bool const collides = PhySys::GetCollisionState(m_Object);
     CSolar* const atmosphere = ship->GetAtmosphereSolar();
 
-    if (CreateEffectCompanionAlive(&m_AtmosphereBurnCompanion))
+    if (m_AtmosphereBurnCompanion.IsAlive())
     {
         if (!collides || atmosphere == nullptr || (m_ShipFlags & SHIP_FLAG_LANDING) != 0)
             m_EffectList.Remove(&m_AtmosphereBurnCompanion);
@@ -724,9 +715,8 @@ void CClientShipGameobj::UpdateAtmosphereBurn(CShip* ship)
         }
         local.translation = {0.0f, 0.0f, 0.0f};
         int const index = (int)GetIndex();
-        if (!burnEffect.IsEmpty())
-            CliCreateEffectOneShot(FindEffectArch(&burnEffect.ID), this, index, &local,
-                                   &m_AtmosphereBurnCompanion);
+        CLI_EFFECT_FACTORY_STANDARD.CreateEffectFromID(&burnEffect, this, index, &local,
+                                                       &m_AtmosphereBurnCompanion);
 
         if (static_cast<IObjRW*>(this) == GetPlayerObjRW())
         {
@@ -931,8 +921,7 @@ void CClientShipGameobj::OnMunitionHit(ClientCollisionRecord const* contact, voi
 // Retail: 0x00545d80
 void CClientShipGameobj::Explode(Vector const* pos)
 {
-    CliEffectCompanionArmStop(&m_AtmosphereBurnCompanion);
-    m_AtmosphereBurnCompanion.Clear();
+    m_AtmosphereBurnCompanion.StopAndClear();
     CClientEquippedObj::Explode(pos);
 }
 

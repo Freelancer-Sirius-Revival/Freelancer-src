@@ -36,22 +36,20 @@ namespace
 
     Win3DModelCacheEntry* FindModelCacheEntry(ArchetypeIndex archHandle)
     {
-        size_t const count = s_Win3DModelCache.size();
-        for (size_t index = 0; index < count; ++index)
+        for (Win3DModelCacheEntry& entry : s_Win3DModelCache)
         {
-            if (s_Win3DModelCache[index].ArchHandle == archHandle)
-                return &s_Win3DModelCache[index];
+            if (entry.ArchHandle == archHandle)
+                return &entry;
         }
         return nullptr;
     }
 
-    void AppendModelCacheEntry(ArchetypeIndex archHandle)
+    Win3DModelCacheEntry& FindOrAddModelCacheEntry(ArchetypeIndex archHandle)
     {
-        Win3DModelCacheEntry entry;
-        entry.ArchHandle = archHandle;
-        entry.MaterialEntry = nullptr;
-        entry.AuxMaterialEntry = nullptr;
-        s_Win3DModelCache.push_back(entry);
+        Win3DModelCacheEntry* const found = FindModelCacheEntry(archHandle);
+        if (found != nullptr)
+            return *found;
+        return s_Win3DModelCache.emplace_back(Win3DModelCacheEntry{archHandle, nullptr, nullptr});
     }
 } // namespace
 
@@ -69,15 +67,9 @@ void CClientMeshHolder::AnalyzeBoundInstance()
 
 void CClientMeshHolder::Construct()
 {
-    EngineInstance = INVALID_INSTANCE_INDEX;
-    m_MaterialEntry = nullptr;
-    m_AuxMaterialEntry = nullptr;
+    CMeshHolder::Construct();
     m_AnimOrArchIndex = NO_ANIM_SCRIPT;
-    m_InstanceColor.Ambient.r = 1.0f;
-    m_InstanceColor.Ambient.g = 1.0f;
-    m_InstanceColor.Ambient.b = 1.0f;
-    m_InstanceColor.Ambient.a = 1.0f;
-    m_InstanceColor.DiffuseAlpha = 1.0f;
+    m_InstanceColor = {{1.0f, 1.0f, 1.0f, 1.0f}, 1.0f};
 }
 
 // Retail: 0x00420d40
@@ -282,28 +274,16 @@ bool CClientMeshHolder::LoadFromPath(char const* relPath, char const* materialPa
         SetMaterials(relPath, materialPath);
 
         long loadedHandle = INVALID_ARCHETYPE_INDEX;
-        int* const animIndex = &m_AnimOrArchIndex;
-        if (registerCache)
+        if (Archetype::LoadMesh(fsOut, &loadedHandle, &m_AnimOrArchIndex))
         {
+            const ArchetypeIndex loaded = loadedHandle;
             // Win3DModelCacheClear releases the handle.
-            if (Archetype::LoadMesh(fsOut, &loadedHandle, animIndex))
-            {
-                const ArchetypeIndex loaded = loadedHandle;
-                if (FindModelCacheEntry(loaded) == nullptr)
-                    AppendModelCacheEntry(loaded);
-                if (BindInstance(loaded))
-                    AnalyzeBoundInstance();
-            }
-        }
-        else
-        {
-            if (Archetype::LoadMesh(fsOut, &loadedHandle, animIndex))
-            {
-                const ArchetypeIndex loaded = loadedHandle;
-                if (BindInstance(loaded))
-                    AnalyzeBoundInstance();
+            if (registerCache)
+                FindOrAddModelCacheEntry(loaded);
+            if (BindInstance(loaded))
+                AnalyzeBoundInstance();
+            if (!registerCache)
                 DALib::g_Engine->ReleaseHandle(loaded);
-            }
         }
     }
 
@@ -323,7 +303,7 @@ bool Win3DModelCachePreload(char const* path, char const* auxPath)
         // The new cache entry keeps the handle of FindArchetype.
         if (FindModelCacheEntry(found) == nullptr)
         {
-            AppendModelCacheEntry(found);
+            FindOrAddModelCacheEntry(found);
             return true;
         }
         DALib::g_Engine->ReleaseHandle(found);
@@ -347,19 +327,10 @@ bool Win3DModelCachePreload(char const* path, char const* auxPath)
         int animIndex = CClientMeshHolder::NO_ANIM_SCRIPT;
         if (Archetype::LoadMesh(filesys, &loadedHandle, &animIndex))
         {
-            const ArchetypeIndex loaded = loadedHandle;
-            if (FindModelCacheEntry(loaded) == nullptr)
-                AppendModelCacheEntry(loaded);
             // The previous materials of the entry are overwritten, not released.
-            size_t const count = s_Win3DModelCache.size();
-            for (size_t index = 0; index < count; ++index)
-            {
-                if (s_Win3DModelCache[index].ArchHandle == loaded)
-                {
-                    s_Win3DModelCache[index].MaterialEntry = material;
-                    s_Win3DModelCache[index].AuxMaterialEntry = auxMaterial;
-                }
-            }
+            Win3DModelCacheEntry& entry = FindOrAddModelCacheEntry(loadedHandle);
+            entry.MaterialEntry = material;
+            entry.AuxMaterialEntry = auxMaterial;
             result = true;
         }
     }
@@ -372,10 +343,8 @@ bool Win3DModelCachePreload(char const* path, char const* auxPath)
 // Retail: 0x0059e8d0
 void Win3DModelCacheClear()
 {
-    size_t const count = s_Win3DModelCache.size();
-    for (size_t index = 0; index < count; ++index)
+    for (Win3DModelCacheEntry& entry : s_Win3DModelCache)
     {
-        Win3DModelCacheEntry& entry = s_Win3DModelCache[index];
         if (entry.ArchHandle != INVALID_ARCHETYPE_INDEX)
         {
             DALib::g_Engine->ReleaseHandle(entry.ArchHandle);

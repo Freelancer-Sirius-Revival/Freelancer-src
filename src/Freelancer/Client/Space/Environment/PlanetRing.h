@@ -15,7 +15,7 @@
 class INIReader;
 
 // The ring is drawn in pieces. The sphere around a piece decides whether it is in view.
-struct TexturePanelPiece
+struct PlanetRingPiece
 {
     int FirstSegment;
     int LastSegment;  // also the first segment of the next piece
@@ -23,41 +23,23 @@ struct TexturePanelPiece
     float Radius;
 };
 
-class IPlanetRing : public Universe::IZoneImmersion
+struct CPlanetRing final : Universe::IZoneImmersion
 {
-public:
-    virtual void Load(char const* iniPath, char const* nickname) = 0;
-    virtual void Clear() = 0;
-    virtual void Update(ICamera* camera, float dt) = 0;
-    virtual void DrawPiece(ICamera* camera, int pieceIndex) = 0;
-    virtual void DrawPanels(CSpaceCamera* camera) = 0;
-    virtual int GetPieceCount() = 0;
-    virtual Vector const* GetPieceCenter(int index) = 0;
-    virtual float GetPieceRadius(int index) = 0;
-    virtual float GetVisibility() = 0;
-    virtual Universe::IZone const* GetZone() = 0;
-    virtual double GetZonePos(float* out3) = 0;
-    virtual void ApplyDetail(float detail) = 0;
-    virtual ~IPlanetRing();
-};
-
-struct CTexturePanels : IPlanetRing
-{
-    CTexturePanels();
+    CPlanetRing();
     double GetImmersion(Vector const& point) const override;
-    void Load(char const* iniPath, char const* nickname) override;
-    void Clear() override;
-    void Update(ICamera* camera, float dt) override;
-    void DrawPiece(ICamera* camera, int pieceIndex) override;
-    void DrawPanels(CSpaceCamera* camera) override;
-    int GetPieceCount() override;
-    Vector const* GetPieceCenter(int index) override;
-    float GetPieceRadius(int index) override;
-    float GetVisibility() override;
-    Universe::IZone const* GetZone() override;
-    double GetZonePos(float* out3) override;
-    void ApplyDetail(float detail) override;
-    ~CTexturePanels() override;
+    void Load(char const* iniPath, char const* nickname);
+    void Clear();
+    void Update(ICamera* camera, float dt);
+    void DrawPiece(ICamera* camera, int pieceIndex);
+    void DrawClouds(CSpaceCamera* camera);
+    int GetPieceCount();
+    Vector const* GetPieceCenter(int index);
+    float GetPieceRadius(int index);
+    float GetVisibility();
+    Universe::IZone const* GetZone();
+    double GetZonePos(float* out3);
+    void ApplyDetail(float detail);
+    ~CPlanetRing();
 
 private:
     ShapeDB m_Shapes;
@@ -66,7 +48,7 @@ private:
     float m_TransitionDist;
     std::vector<Vector> m_MeshVertices;     // the inner and outer edge, 2 for every segment, in the
                                             // world
-    std::vector<TexturePanelPiece> m_Pieces;
+    std::vector<PlanetRingPiece> m_Pieces;
     ColorRGB m_Color;
     float m_Opacity;
     TexShape const* m_Shape;               // shape
@@ -77,7 +59,6 @@ private:
     float m_Visibility;                     // 0 to 1, from the place of the camera
     bool m_Loaded;
 
-private:
     // The steps of Load.
     void ParseExteriorSection(INIReader& reader);
     void BuildMesh(float outerRadius, float innerRadius);
@@ -87,17 +68,17 @@ private:
     bool SetupPipeline();
 };
 
-CTexturePanels* TexturePanelsCreate();
+CPlanetRing* PlanetRingCreate();
 
 // When the system is unloaded.
-void TexturePanelsDestroyAll();
+void PlanetRingsDestroyAll();
 
 // In the order of their creation.
-std::list<CTexturePanels*> const& TexturePanelsList();
+std::list<CPlanetRing*> const& PlanetRingList();
 
-void TexturePanelsUpdateAll(ICamera* camera, float dt);
+void PlanetRingsUpdateAll(ICamera* camera, float dt);
 
 // 0 to 1.
-void TexturePanelsApplyDetailAll(float detail);
+void PlanetRingsApplyDetailAll(float detail);
 
-void TexturePanelsDrawAll(CSpaceCamera* camera);
+void PlanetRingsDrawClouds(CSpaceCamera* camera);

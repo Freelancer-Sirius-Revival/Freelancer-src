@@ -588,25 +588,6 @@ CJumpCliEffectFactory const CLI_EFFECT_FACTORY_JUMP;
 CCameraCliEffectFactory const CLI_EFFECT_FACTORY_CAMERA_PARTICLES;
 CTunnelCliEffectFactory const CLI_EFFECT_FACTORY_TUNNEL;
 
-// Retail: 0x00503330
-bool CreateEffectCompanionAlive(EffectCompanion const* companion)
-{
-    CEffectBase* particle = companion->Effect;
-    if (particle != nullptr && (particle->EffectFlags & EFFECT_FLAG_DEACTIVATED) == 0)
-        return true;
-    ISoundSource* sound = companion->Sound;
-    if (sound != nullptr && sound->IsActive())
-        return true;
-    CGameLight* light = companion->Light;
-    if (light != nullptr)
-    {
-        // A light without an animation runs until it is released.
-        if (light->GetAnim().Keys == nullptr)
-            return true;
-    }
-    return false;
-}
-
 namespace
 {
     // A part that does not start is released and set to null.
@@ -664,7 +645,7 @@ namespace
         parts.Effect = particle;
         parts.Light = light;
 
-        bool const alive = CreateEffectCompanionAlive(&parts);
+        bool const alive = parts.IsAlive();
         if (alive && companionOut != nullptr)
             companionOut->Init(effectArch, particle, sound, light);
         if (alive && listOwner != nullptr)

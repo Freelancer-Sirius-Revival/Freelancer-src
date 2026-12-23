@@ -4,7 +4,6 @@
 
 #include "ClientFuse.h"
 
-#include "CliLauncher.h" // EffectCompanion::Clear
 #include "Action_Explode.h"
 #include "Space/Objects/GameObj.h"
 #include "Space/Objects/ClientObjDB.h"
@@ -323,10 +322,6 @@ CStartEffectAction::CStartEffectAction()
     , m_EffectArch(nullptr)
 {
     m_Effect.Clear();
-    m_Companion.EffectArchetype = nullptr;
-    m_Companion.Sound = nullptr;
-    m_Companion.Effect = nullptr;
-    m_Companion.Light = nullptr;
 }
 
 // Retail: 0x0052b510
@@ -476,11 +471,8 @@ void CStartEffectAction::StartOnHost()
 
     if (m_Attached && engineIndex != INVALID_INSTANCE_INDEX)
     {
-        if (!m_Effect.IsEmpty())
-        {
-            CliCreateEffectOneShot(FindEffectArch(&m_Effect.ID), GetHost(),
-                                   (int)engineIndex, &local, &m_Companion);
-        }
+        CLI_EFFECT_FACTORY_STANDARD.CreateEffectFromID(&m_Effect, GetHost(), (int)engineIndex, &local,
+                                                       &m_Companion);
         return;
     }
 
@@ -488,8 +480,7 @@ void CStartEffectAction::StartOnHost()
     Transform world = MultiplyTransforms(*instanceXform, local);
     Vector const velocity = GetHost()->GetVelocity();
     // It keeps the speed of the host.
-    if (!m_Effect.IsEmpty())
-        CliCreateEffectWorldOneShot(FindEffectArch(&m_Effect.ID), &world, &velocity, nullptr);
+    CLI_EFFECT_FACTORY_STANDARD.CreateWorldEffectFromID(&m_Effect, &world, &velocity, nullptr);
 }
 
 // At a random hardpoint.

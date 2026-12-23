@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include "EffectCompanion.h"
 #include "Space/Objects/GameObj.h"
 #include "X86Math/X86Math.h"
 

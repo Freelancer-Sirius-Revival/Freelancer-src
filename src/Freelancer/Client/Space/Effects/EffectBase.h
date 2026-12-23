@@ -97,22 +97,6 @@ private:
     void BakeInstance();
 };
 
-// An effect with its sound and its light.
-struct EffectCompanion
-{
-    EffectArch* EffectArchetype = nullptr;
-    ISoundSource* Sound = nullptr;
-    CEffectBase* Effect = nullptr;
-    CGameLight* Light = nullptr;
-
-    // Holds a reference to all but the archetype. Null is allowed.
-    void Init(EffectArch* arch, CEffectBase* particle, ISoundSource* newSound, CGameLight* newLight);
-    // Releases all of them.
-    void Clear();
-    // The effect and the sound end first.
-    void StopAndClear();
-};
-
 // When the client ends. All effects are gone afterwards.
 void EffectSystemShutdown();
 

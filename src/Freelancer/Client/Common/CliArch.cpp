@@ -262,7 +262,7 @@ namespace Archetype
     {
         CCliObjArchetype* src = static_cast<CCliObjArchetype*>(donor);
 
-        CopyLODChain(&m_LODHead, src->m_LODHead);
+        ResetLODChain(&m_LODHead, src->m_LODHead);
         m_DistanceRender = src->m_DistanceRender;
 
         if (m_LODHead == nullptr)
@@ -323,7 +323,7 @@ namespace Archetype
         CCliObjArchetype* src = static_cast<CCliObjArchetype*>(donor);
         *this = *src;
         // Leaves the list empty.
-        CopyLODChain(&m_LODHead, src->m_LODHead);
+        ResetLODChain(&m_LODHead, src->m_LODHead);
     }
 
     // Retail: 0x00406c50
@@ -1189,7 +1189,7 @@ namespace Archetype
     {
         CCliMunitionArchetype* src = static_cast<CCliMunitionArchetype*>(donor);
 
-        CopyLODChain(&m_LODHead, src->m_LODHead);
+        ResetLODChain(&m_LODHead, src->m_LODHead);
         m_DistanceRender = src->m_DistanceRender;
         RecomputeLODPick(nullptr);
 

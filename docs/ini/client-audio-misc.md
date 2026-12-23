@@ -19,7 +19,7 @@ On this page a *number* is a [`float`](parsers.md#conventions-used-in-the-other-
 | dynamic asteroids | `[DynamicAsteroids]` sections of asteroid-field files | `CliDynamicAsteroid::ParseINI` | 7 |
 | graphs | `[Data] igraph` | `GraphLibraryLoad` | 8 |
 | `Universe\MissionCreatedSolars.ini` | fixed name | `LoadMissionCreatedSolars` | 9 |
-| planet-ring file | solar `ring` key | `CTexturePanels::Load` | 10 |
+| planet-ring file | solar `ring` key | `CPlanetRing::Load` | 10 |
 
 ---
 
@@ -319,9 +319,9 @@ Each record requires `base`, `ids_info` and `pos` in any order. Repeat all three
 
 ---
 
-## 10. Planet-ring file (`CTexturePanels::Load`)
+## 10. Planet-ring file (`CPlanetRing::Load`)
 
-A solar object in a system file can name a ring with `ring = <zone nickname>, <file>` ([ClientSolarGameobj.cpp](../../src/Freelancer/Client/Space/Objects/ClientSolarGameobj.cpp), see [`[Object]`](world-data.md#25-object)). The `<file>` is read by `CTexturePanels::Load` ([TexturePanels.cpp](../../src/Freelancer/Client/Space/Environment/TexturePanels.cpp)); the zone must exist in the active system (without it the log reads `planet ring must have zone` and no ring is built). The ring is a flat band between the zone's two sizes, drawn as a mesh.
+A solar object in a system file can name a ring with `ring = <zone nickname>, <file>` ([ClientSolarGameobj.cpp](../../src/Freelancer/Client/Space/Objects/ClientSolarGameobj.cpp), see [`[Object]`](world-data.md#25-object)). The `<file>` is read by `CPlanetRing::Load` ([PlanetRing.cpp](../../src/Freelancer/Client/Space/Environment/PlanetRing.cpp)); the zone must exist in the active system (without it the log reads `planet ring must have zone` and no ring is built). The ring is a flat band between the zone's two sizes, drawn as a mesh.
 
 ### 10.1 `[TexturePanels]`
 
@@ -331,7 +331,7 @@ A solar object in a system file can name a ring with `ring = <zone nickname>, <f
 
 ### 10.2 `[Exterior]`
 
-Read by `CTexturePanels::ParseExteriorSection`.
+Read by `CPlanetRing::ParseExteriorSection`.
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|

@@ -174,11 +174,7 @@ void CCliShieldEquipFX::Notify(Event code, void* param)
             IDString const* const particle =
                 &static_cast<Archetype::CCliShieldGeneratorArchetype const*>(comp)->GetCollapseParticle();
             Vector const velocity = m_Equip->GetOwner()->GetVelocity();
-            if (!particle->IsEmpty())
-            {
-                CliCreateEffectWorldOneShot(FindEffectArch(&particle->ID), frame, &velocity,
-                                            nullptr);
-            }
+            CLI_EFFECT_FACTORY_STANDARD.CreateWorldEffectFromID(particle, frame, &velocity, nullptr);
         }
         if (m_CollapseSound != nullptr)
             CliShieldPlayAt(m_CollapseSound, frame->translation);

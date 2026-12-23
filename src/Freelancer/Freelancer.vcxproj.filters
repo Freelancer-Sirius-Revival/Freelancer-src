@@ -450,7 +450,7 @@
     <ClCompile Include="Client\Space\Environment\NebulaClouds.cpp">
       <Filter>Space\Environment</Filter>
     </ClCompile>
-    <ClCompile Include="Client\Space\Environment\TexturePanels.cpp">
+    <ClCompile Include="Client\Space\Environment\PlanetRing.cpp">
       <Filter>Space\Environment</Filter>
     </ClCompile>
     <ClCompile Include="Client\Space\Environment\StarSphere.cpp">
@@ -1151,6 +1151,9 @@
     <ClInclude Include="Client\Space\Effects\EffectBase.h">
       <Filter>Space\Effects</Filter>
     </ClInclude>
+    <ClInclude Include="Client\Space\Effects\EffectCompanion.h">
+      <Filter>Space\Effects</Filter>
+    </ClInclude>
     <ClInclude Include="Client\Space\Effects\BeamEffect.h">
       <Filter>Space\Effects</Filter>
     </ClInclude>
@@ -1415,7 +1418,7 @@
     <ClInclude Include="Client\Common\Graphics\ShapeDB.h">
       <Filter>Common\Graphics</Filter>
     </ClInclude>
-    <ClInclude Include="Client\Space\Environment\TexturePanels.h">
+    <ClInclude Include="Client\Space\Environment\PlanetRing.h">
       <Filter>Space\Environment</Filter>
     </ClInclude>
     <ClInclude Include="Client\Common\Graphics\ALELib.h">

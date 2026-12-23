@@ -2,7 +2,7 @@
 //
 // Retail: freelancer.exe, Client\Space\PlanetRing.cpp (PlanetRing).
 
-#include "TexturePanels.h"
+#include "PlanetRing.h"
 #include "NebulaEffectInternal.h"
 
 #include "DALib/DALib.h"
@@ -46,15 +46,10 @@ namespace
     // At a lower option for texture detail the ring has no detail_shape.
     constexpr float MIN_DETAIL_TEXTURE_OPTION = 0.4f;
 
-    std::list<CTexturePanels*> s_PanelsList;
+    std::list<CPlanetRing*> s_PlanetRings;
 
     // 0 to 1.
-    float s_PanelsDetail = 1.0f;
-
-    unsigned QueryActiveSystemIDStarSys()
-    {
-        return StarSysGetActiveSystemID();
-    }
+    float s_PlanetRingDetail = 1.0f;
 
     // Pairs of a state and a value up to a state of 0.
     unsigned long const RS_PANEL_BOTH[] = {D3DRS_LIGHTING, FALSE, D3DRS_SPECULARENABLE, FALSE,
@@ -149,7 +144,7 @@ namespace
 
 // With detail_shape both textures are drawn in one pass.
 // Retail: 0x0050b2d0
-bool CTexturePanels::SetupPipeline()
+bool CPlanetRing::SetupPipeline()
 {
     IRenderPipeline* const pipe = DALib::g_Pipeline;
     if (m_DetailShape != nullptr && m_Shape != nullptr)
@@ -186,7 +181,7 @@ namespace
 } // namespace
 
 // Retail: 0x0050a040
-CTexturePanels::CTexturePanels()
+CPlanetRing::CPlanetRing()
 {
     m_Loaded = false;
     m_Zone = nullptr;
@@ -201,11 +196,7 @@ CTexturePanels::CTexturePanels()
     m_DetailShape = nullptr;
 }
 
-IPlanetRing::~IPlanetRing()
-{
-}
-
-void CTexturePanels::Clear()
+void CPlanetRing::Clear()
 {
     if (!m_Loaded)
         return;
@@ -220,67 +211,67 @@ void CTexturePanels::Clear()
 }
 
 // Retail: 0x0050a170
-CTexturePanels::~CTexturePanels()
+CPlanetRing::~CPlanetRing()
 {
     Clear();
 }
 
 // The ring joins the list for update, draw and cleanup.
 // Retail: 0x0050bfa0
-CTexturePanels* TexturePanelsCreate()
+CPlanetRing* PlanetRingCreate()
 {
-    CTexturePanels* const panels = new CTexturePanels;
-    s_PanelsList.push_back(panels);
-    return panels;
+    CPlanetRing* const ring = new CPlanetRing;
+    s_PlanetRings.push_back(ring);
+    return ring;
 }
 
-void TexturePanelsUpdateAll(ICamera* camera, float dt)
+void PlanetRingsUpdateAll(ICamera* camera, float dt)
 {
-    for (CTexturePanels* const panels : s_PanelsList)
-        panels->Update(camera, dt);
+    for (CPlanetRing* const ring : s_PlanetRings)
+        ring->Update(camera, dt);
 }
 
 // 0 to 1.
 // Retail: 0x00509f60
-void TexturePanelsApplyDetailAll(float detail)
+void PlanetRingsApplyDetailAll(float detail)
 {
-    s_PanelsDetail = detail;
-    for (CTexturePanels* const panels : s_PanelsList)
-        panels->ApplyDetail(s_PanelsDetail);
+    s_PlanetRingDetail = detail;
+    for (CPlanetRing* const ring : s_PlanetRings)
+        ring->ApplyDetail(s_PlanetRingDetail);
 }
 
 // Retail: 0x00509f30
-void TexturePanelsDrawAll(CSpaceCamera* camera)
+void PlanetRingsDrawClouds(CSpaceCamera* camera)
 {
-    for (CTexturePanels* const panels : s_PanelsList)
-        panels->DrawPanels(camera);
+    for (CPlanetRing* const ring : s_PlanetRings)
+        ring->DrawClouds(camera);
 }
 
 // Retail: 0x00509f20
-std::list<CTexturePanels*> const& TexturePanelsList()
+std::list<CPlanetRing*> const& PlanetRingList()
 {
-    return s_PanelsList;
+    return s_PlanetRings;
 }
 
 // Retail: 0x0050c040
-void TexturePanelsDestroyAll()
+void PlanetRingsDestroyAll()
 {
-    for (CTexturePanels* const panels : s_PanelsList)
-        delete panels;
-    s_PanelsList.clear();
+    for (CPlanetRing* const ring : s_PlanetRings)
+        delete ring;
+    s_PlanetRings.clear();
 }
 
-Universe::IZone const* CTexturePanels::GetZone()
+Universe::IZone const* CPlanetRing::GetZone()
 {
     return m_Zone;
 }
 
-float CTexturePanels::GetVisibility()
+float CPlanetRing::GetVisibility()
 {
     return m_Visibility;
 }
 
-int CTexturePanels::GetPieceCount()
+int CPlanetRing::GetPieceCount()
 {
     return (int)m_Pieces.size();
 }
@@ -293,7 +284,7 @@ namespace
 } // namespace
 
 // In the world.
-Vector const* CTexturePanels::GetPieceCenter(int index)
+Vector const* CPlanetRing::GetPieceCenter(int index)
 {
     // A negative index is not tested.
     if (index < (int)m_Pieces.size())
@@ -303,7 +294,7 @@ Vector const* CTexturePanels::GetPieceCenter(int index)
 }
 
 // Metres.
-float CTexturePanels::GetPieceRadius(int index)
+float CPlanetRing::GetPieceRadius(int index)
 {
     if (index < (int)m_Pieces.size())
         return m_Pieces[index].Radius;
@@ -313,7 +304,7 @@ float CTexturePanels::GetPieceRadius(int index)
 
 // Returns the radius.
 // Retail: 0x0050bf40
-double CTexturePanels::GetZonePos(float* out3)
+double CPlanetRing::GetZonePos(float* out3)
 {
     Vector const& pos = m_Zone->GetPos();
     out3[0] = pos.x;
@@ -324,7 +315,7 @@ double CTexturePanels::GetZonePos(float* out3)
 
 // 0 to 1. The clouds get new puffs.
 // Retail: 0x0050bf70
-void CTexturePanels::ApplyDetail(float detail)
+void CPlanetRing::ApplyDetail(float detail)
 {
     for (NebulaClouds& clouds : m_Clouds)
         clouds.ApplyDetail(detail);
@@ -332,7 +323,7 @@ void CTexturePanels::ApplyDetail(float detail)
 
 // 1 inside the ring; above, below and beside it falls to 0 over transition_dist.
 // Retail: 0x0050bd70
-double CTexturePanels::GetImmersion(Vector const& point) const
+double CPlanetRing::GetImmersion(Vector const& point) const
 {
     Vector const size = m_Zone->GetSize();
     float const outerRadius = size.x;
@@ -367,7 +358,7 @@ double CTexturePanels::GetImmersion(Vector const& point) const
 
 // The immersion of the camera decides how visible the clouds are.
 // Retail: 0x0050b210
-void CTexturePanels::Update(ICamera* camera, float dt)
+void CPlanetRing::Update(ICamera* camera, float dt)
 {
     // Its zone is missing (see Load).
     if (m_Zone == nullptr)
@@ -384,7 +375,7 @@ void CTexturePanels::Update(ICamera* camera, float dt)
 
 // One strip. The last segment is the first of the next piece.
 // Retail: 0x0050b510
-void CTexturePanels::DrawPiece(ICamera* camera, int pieceIndex)
+void CPlanetRing::DrawPiece(ICamera* camera, int pieceIndex)
 {
     if (!m_Loaded)
         return;
@@ -409,7 +400,7 @@ void CTexturePanels::DrawPiece(ICamera* camera, int pieceIndex)
     if (!SetupPipeline())
         return;
 
-    TexturePanelPiece const* const piece = &m_Pieces[pieceIndex];
+    PlanetRingPiece const* const piece = &m_Pieces[pieceIndex];
     int const first = piece->FirstSegment;
     int const last = piece->LastSegment;
 
@@ -477,7 +468,7 @@ void CTexturePanels::DrawPiece(ICamera* camera, int pieceIndex)
 
 // Seen from inside the ring.
 // Retail: 0x0050bc90
-void CTexturePanels::DrawPanels(CSpaceCamera* camera)
+void CPlanetRing::DrawClouds(CSpaceCamera* camera)
 {
     if (!m_Loaded)
         return;
@@ -488,7 +479,7 @@ void CTexturePanels::DrawPanels(CSpaceCamera* camera)
 }
 
 // [Exterior]
-void CTexturePanels::ParseExteriorSection(INIReader& reader)
+void CPlanetRing::ParseExteriorSection(INIReader& reader)
 {
     while (reader.ReadValue())
     {
@@ -527,7 +518,7 @@ void CTexturePanels::ParseExteriorSection(INIReader& reader)
 }
 
 // In the world.
-void CTexturePanels::BuildMesh(float outerRadius, float innerRadius)
+void CPlanetRing::BuildMesh(float outerRadius, float innerRadius)
 {
     Transform const& zoneXf = m_Zone->GetTransform();
     for (int segment = 0; segment < m_NumSegments; ++segment)
@@ -539,7 +530,7 @@ void CTexturePanels::BuildMesh(float outerRadius, float innerRadius)
     }
 }
 
-void CTexturePanels::BuildPieces()
+void CPlanetRing::BuildPieces()
 {
     // The end of a piece is summed in double, so that the last piece ends exactly at the last
     // segment.
@@ -551,7 +542,7 @@ void CTexturePanels::BuildPieces()
     // A piece without a segment takes the box of the piece before.
     Vector lowest = {0.0f, 0.0f, 0.0f};
     Vector highest = {0.0f, 0.0f, 0.0f};
-    for (TexturePanelPiece& piece : m_Pieces)
+    for (PlanetRingPiece& piece : m_Pieces)
     {
         end += span;
         piece.FirstSegment = prevLast;
@@ -583,7 +574,7 @@ void CTexturePanels::BuildPieces()
 }
 
 // Shapes that the device cannot draw.
-void CTexturePanels::DropUnsupportedShapes()
+void CPlanetRing::DropUnsupportedShapes()
 {
     // The texture is not loaded.
     if (m_Shape != nullptr &&
@@ -612,7 +603,7 @@ void CTexturePanels::DropUnsupportedShapes()
 
 // nickname: the zone of the ring.
 // Retail: 0x0050a240
-void CTexturePanels::Load(char const* iniPath,
+void CPlanetRing::Load(char const* iniPath,
                                        char const* nickname)
 {
     if (m_Loaded)

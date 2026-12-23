@@ -43,8 +43,8 @@ private:
     float m_BulbSize;            // half the side of the square, metres
     float m_GlowSize;            // half the side of the square, metres
     float m_BlinkFraction;       // the part of the period in which the light is lit
-    float m_FlareConeOuterCos;   // flare_cone, second value
-    float m_FlareConeInnerCos;   // flare_cone, first value
+    float m_FlareConeInnerCos;   // flare_cone, second value
+    float m_FlareConeOuterCos;   // flare_cone, first value
     Matrix m_Orient;
     Vector m_Pos;
 

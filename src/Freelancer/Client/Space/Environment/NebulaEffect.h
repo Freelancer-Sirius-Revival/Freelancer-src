@@ -4,6 +4,7 @@
 
 #pragma once
 
+#include "Space/Effects/EffectCompanion.h"
 #include "Common/ExclusionZoneMgr.h"
 #include "Space/Effects/EffectBase.h"
 #include "Common/Universe.h"
@@ -17,11 +18,37 @@
 
 struct TexShape;
 struct ICamera;
+class INIReader;
 struct CGameLight;
 struct CSpaceCamera;
 
-// [Clouds] puff_shape and [Exterior] shape.
-constexpr int NEBULA_SHAPE_CAPACITY = 8;
+// The pictures of [Clouds] (puff_shape, puff_weights) or of [Exterior] (shape, shape_weights).
+class NebulaShapes
+{
+public:
+    // Without shapes. The weights of new shapes are 1.
+    void Clear();
+    bool IsFull() const { return m_Count == CAPACITY; }
+    // shape can be null.
+    void Add(TexShape* shape) { m_Shapes[m_Count++] = shape; }
+    // For the shapes read so far.
+    void ReadWeights(INIReader& reader);
+    // To a sum of 1.
+    void NormalizeWeights();
+
+    int GetCount() const { return m_Count; }
+    // Null for a shape that was not found, and without shapes.
+    TexShape* GetShape(int index) const { return m_Shapes[index]; }
+    // The shape for fraction, which is 0 to 1; -1 when the weights have no valid sum.
+    int Pick(float fraction) const;
+
+private:
+    static const int CAPACITY = 8;
+    TexShape* m_Shapes[CAPACITY] = {};
+    float m_Weights[CAPACITY] = {1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f};
+    int m_Count = 0;
+};
+
 // [Lightning]
 constexpr int LIGHTNING_SEGMENT_COUNT = 8;
 
@@ -41,9 +68,8 @@ struct NebulaCloudPuff
     bool Hidden = false;
     float ViewDepth;          // the distance along the view at the last draw, for the sorting
 
-    // weights: the share of every shape.
     void Fill(Vector const& sample, float scale, ColorRGB const& colorA,
-              ColorRGB const& colorB, float const* weights, int weightCount);
+              ColorRGB const& colorB, NebulaShapes const& shapes);
 };
 
 // A [Clouds] section of a nebula or a planetary ring.
@@ -55,9 +81,7 @@ private:
     float m_DetailCountScale = 1.0f;
     int m_PuffBudget;                            // this many are visible
     int m_ActiveCount = 0;
-    TexShape* m_PuffShapes[NEBULA_SHAPE_CAPACITY] = {};       // puff_shape
-    float m_PuffWeights[NEBULA_SHAPE_CAPACITY];               // puff_weights, with a sum of 1
-    int m_PuffShapeCount;
+    NebulaShapes m_PuffShapes;                    // puff_shape
     Vector m_Up;                                 // kept from frame to frame, so that the puffs do
                                                  // not roll with the camera
     ColorRGB m_PuffColorA = {1.0f, 1.0f, 1.0f};  // puff_colora
@@ -133,7 +157,6 @@ typedef std::map<unsigned, NebulaZoneShell*> NebulaZoneShellMap;
 
 struct NebulaEffectCompanion : EffectCompanion
 {
-    NebulaEffectCompanion();
     ~NebulaEffectCompanion();
 };
 
@@ -245,9 +268,7 @@ private:
     float m_ExteriorSortTimer;
     float m_ExteriorOrientTimer;
     TexShape* m_FillShape;                            // [Exterior] fill_shape
-    TexShape* m_ExteriorShapes[NEBULA_SHAPE_CAPACITY];      // [Exterior] shape
-    float m_ExteriorShapeWeights[NEBULA_SHAPE_CAPACITY];    // [Exterior] shape_weights
-    int m_ExteriorShapeCount;
+    NebulaShapes m_ExteriorShapes;                    // [Exterior] shape
     float m_BitRadius;                                 // [Exterior] bit_radius
     ColorRGB m_ExteriorColor;                          // [Exterior] color
     float m_Opacity;                                   // [Exterior] opacity

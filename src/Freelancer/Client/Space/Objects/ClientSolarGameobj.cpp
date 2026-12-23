@@ -27,7 +27,7 @@
 #include "Space/Cameras/SpaceCamera.h"
 #include "Space/Environment/StarSphere.h"
 #include "Space/Environment/StarSys.h"
-#include "Space/Environment/TexturePanels.h"
+#include "Space/Environment/PlanetRing.h"
 #include "Space/Effects/TradeLaneRingRuntime.h"
 #include "Common/Graphics/EffectArch.h"
 #include "CreateEffect.h"
@@ -274,7 +274,7 @@ void CClientSolarGameobj::ReadINI(INIReader& reader)
                         __FILE__, __LINE__, reader.GetFileName(), file.Data, zone.Data);
                 continue;
             }
-            TexturePanelsCreate()->Load(file.Data, zone.Data);
+            PlanetRingCreate()->Load(file.Data, zone.Data);
         }
         else if (reader.IsValue("voice"))
         {

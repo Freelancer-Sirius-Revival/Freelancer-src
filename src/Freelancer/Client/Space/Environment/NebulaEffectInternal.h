@@ -23,5 +23,3 @@ constexpr unsigned OPAQUE_ALPHA_SEED = 0xffffff00;
 
 // The answer is stored in the shape.
 bool ShapeHasAlpha(TexShape& shape);
-// To a sum of 1.
-void NormalizeWeights(float* weights, int count);

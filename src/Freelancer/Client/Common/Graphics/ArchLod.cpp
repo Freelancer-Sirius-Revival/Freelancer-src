@@ -164,52 +164,6 @@ namespace Archetype
 
             return 1;
         }
-
-        // Retail: 0x004021b0
-        float ComputeLODPickThis(LODNode* lodHead, long engineIndex, float const* blendSource,
-                                 bool solarOrShip)
-        {
-            float const result = NO_LOD_PICK;
-
-            if (blendSource != nullptr && lodHead != nullptr && blendSource != lodHead->Ranges)
-            {
-                LODNode* node = lodHead;
-                while (node != nullptr)
-                {
-                    int i = 0;
-                    while (i < MAX_LOD_RANGES)
-                    {
-                        if (blendSource[i] < 0.0f)
-                            break;
-                        node->Ranges[i] = blendSource[i];
-                        i += 1;
-                    }
-                    node->Ranges[i] = LOD_RANGES_END;
-                    node = node->Next;
-                }
-            }
-
-            if (engineIndex == INVALID_ARCHETYPE_INDEX)
-                return result;
-
-            ArchLODContext ctx;
-            ctx.Head = lodHead;
-            ctx.MaxDistance = NO_LOD_PICK;
-            ctx.SolarOrShip = solarOrShip ? 1 : 0;
-            ctx.MinSpecCap = 0;
-            ctx.DistanceScale = s_ArchLODScale;
-            if (s_ArchLODMute)
-                ctx.MinSpecCap = lodHead->MinSpecLOD;
-
-            const ArchetypeIndex handle = engineIndex;
-            if (DALib::g_Engine->IsCompoundArchetype(handle))
-            {
-                DALib::g_Engine->EnumerateArchetypeChildren(handle, ApplyArchLODRanges, &ctx);
-                return ctx.MaxDistance;
-            }
-            ApplyArchLODRanges(INVALID_ARCHETYPE_INDEX, handle, 0, &ctx);
-            return ctx.MaxDistance;
-        }
     } // namespace
 
     void FreeLODList(LODNode* head)
@@ -301,20 +255,49 @@ namespace Archetype
         return s_ArchLODMute;
     }
 
-    // Retail: 0x004022f0
+    // Retail: 0x004021b0
     float ComputeLODPick(long engineIndex, LODNode* lodHead, float const* blendSource,
                          bool solarOrShip)
     {
-        return ComputeLODPickThis(lodHead, engineIndex, blendSource, solarOrShip);
+        if (blendSource != nullptr && lodHead != nullptr && blendSource != lodHead->Ranges)
+        {
+            for (LODNode* node = lodHead; node != nullptr; node = node->Next)
+            {
+                int i = 0;
+                for (; i < MAX_LOD_RANGES && !(blendSource[i] < 0.0f); ++i)
+                    node->Ranges[i] = blendSource[i];
+                node->Ranges[i] = LOD_RANGES_END;
+            }
+        }
+
+        if (engineIndex == INVALID_ARCHETYPE_INDEX)
+            return NO_LOD_PICK;
+
+        ArchLODContext ctx;
+        ctx.Head = lodHead;
+        ctx.MaxDistance = NO_LOD_PICK;
+        ctx.SolarOrShip = solarOrShip ? 1 : 0;
+        ctx.MinSpecCap = 0;
+        ctx.DistanceScale = s_ArchLODScale;
+        if (s_ArchLODMute)
+            ctx.MinSpecCap = lodHead->MinSpecLOD;
+
+        if (DALib::g_Engine->IsCompoundArchetype(engineIndex))
+        {
+            DALib::g_Engine->EnumerateArchetypeChildren(engineIndex, ApplyArchLODRanges, &ctx);
+            return ctx.MaxDistance;
+        }
+        ApplyArchLODRanges(INVALID_ARCHETYPE_INDEX, engineIndex, 0, &ctx);
+        return ctx.MaxDistance;
     }
 
     // Free the list and leave the slot empty. A list that is also the source is kept, because it
     // belongs to the source.
     // Retail: 0x00402500
-    void CopyLODChain(LODNode** destSlot, LODNode* source)
+    void ResetLODChain(LODNode** slot, LODNode* source)
     {
-        if (*destSlot != source)
-            FreeLODList(*destSlot);
-        *destSlot = nullptr;
+        if (*slot != source)
+            FreeLODList(*slot);
+        *slot = nullptr;
     }
 }

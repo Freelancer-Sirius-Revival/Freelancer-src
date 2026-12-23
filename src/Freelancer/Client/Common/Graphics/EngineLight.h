@@ -135,6 +135,9 @@ public:
     bool ApplyNearby(ICamera* camera, float const* pos3, ColorRGB* outAmbient);
 
 private:
+    bool ReplaceCurve(IGraph*& curve, char const* graphName);
+    void StoreD3dDirection(Vector const& direction);
+    void StoreOrientationZ(Vector const& direction);
     void PushLightUpdate();
     void StoreType(int lightType, bool alsoD3DType);
     // Set the D3DLIGHT8 in view space.

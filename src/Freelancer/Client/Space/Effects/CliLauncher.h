@@ -5,6 +5,7 @@
 
 #pragma once
 
+#include "EffectCompanion.h"
 #include "BeamEffect.h"
 #include "EffectBase.h"
 #include "ClientEquipFX.h"
@@ -138,6 +139,3 @@ struct CCliGunFX : CCliLauncherFX
 };
 
 class CClientEquippedObj;
-
-// Ends the effect, the sound and the light. companion keeps its references.
-void CliEffectCompanionArmStop(EffectCompanion* companion);

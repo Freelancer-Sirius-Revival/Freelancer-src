@@ -150,6 +150,7 @@
     <ClInclude Include="Client\Space\Environment\StarSys.h" />
     <ClInclude Include="Client\Space\Effects\EffectVertexBatch.h" />
     <ClInclude Include="Client\Space\Effects\EffectBase.h" />
+    <ClInclude Include="Client\Space\Effects\EffectCompanion.h" />
     <ClInclude Include="Client\Space\Effects\BeamEffect.h" />
     <ClInclude Include="Client\Space\Effects\CliLauncher.h" />
     <ClInclude Include="Client\Space\Effects\CliTractorBeam.h" />
@@ -238,7 +239,7 @@
     <ClInclude Include="Client\Common\Graphics\GraphLibrary.h" />
     <ClInclude Include="Client\Common\MiscUtil.h" />
     <ClInclude Include="Client\Common\Graphics\ShapeDB.h" />
-    <ClInclude Include="Client\Space\Environment\TexturePanels.h" />
+    <ClInclude Include="Client\Space\Environment\PlanetRing.h" />
     <ClInclude Include="Client\Common\Graphics\ALELib.h" />
     <ClInclude Include="Client\Common\Graphics\VisEffectArch.h" />
     <ClInclude Include="Client\Common\Graphics\EffectArch.h" />
@@ -447,7 +448,7 @@
     <ClCompile Include="Client\Space\Environment\AsteroidBillboardBlock.cpp" />
     <ClCompile Include="Client\Space\Environment\NebulaEffect.cpp" />
     <ClCompile Include="Client\Space\Environment\NebulaClouds.cpp" />
-    <ClCompile Include="Client\Space\Environment\TexturePanels.cpp" />
+    <ClCompile Include="Client\Space\Environment\PlanetRing.cpp" />
     <ClCompile Include="Client\Space\Environment\StarSphere.cpp" />
     <ClCompile Include="Client\Space\Environment\StarSys.cpp" />
     <ClCompile Include="Client\Common\Graphics\PartCache.cpp" />

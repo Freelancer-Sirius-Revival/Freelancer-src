@@ -40,10 +40,7 @@ private:
     bool m_Active;
 
     void BuildFromWire(IVMeshWire* wire, Transform const* xform);
-    void BuildFromMeshEdges(IMeshRead* mesh, Transform const* xform);
-    // With indexCount 0 only counts the edge indices; otherwise also stores the edges. Returns the
-    // count.
-    unsigned BuildFromMesh(IMeshRead* mesh, Transform const* xform, unsigned indexCount);
+    void BuildFromMesh(IMeshRead* mesh, Transform const* xform);
     void AddVertex(Vector const& source, Transform const& xform);
 
 public:

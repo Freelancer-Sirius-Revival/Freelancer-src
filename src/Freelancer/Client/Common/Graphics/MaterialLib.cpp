@@ -91,17 +91,27 @@ namespace Archetype
 
         DecompExtended::Registration s_MaterialKeysRegistration(MATERIAL_KEYS);
 
+        // Holds the lock of the cache.
+        class CacheLockScope
+        {
+        public:
+            CacheLockScope() { EnterCriticalSection(&s_MaterialCacheLock.Cs); }
+            ~CacheLockScope() { LeaveCriticalSection(&s_MaterialCacheLock.Cs); }
+            CacheLockScope(CacheLockScope const&) = delete;
+            CacheLockScope& operator=(CacheLockScope const&) = delete;
+        };
+
         // Returns true for a new entry. An entry that was already there gains a reference.
         // Retail: 0x0041a9a0
         bool FindOrInsertMaterialEntry(char const* path, CliMaterialEntry** out)
         {
-            EnterCriticalSection(&s_MaterialCacheLock.Cs);
             CliMaterialEntry candidate;
             candidate.Init(path);
+
+            CacheLockScope const lock;
             std::pair<std::map<unsigned long, CliMaterialEntry>::iterator, bool> const result =
                 s_MaterialCacheByCRC.insert(std::pair<unsigned long const, CliMaterialEntry>(
                     candidate.PathCRC, candidate));
-            LeaveCriticalSection(&s_MaterialCacheLock.Cs);
 
             CliMaterialEntry* const entry = &result.first->second;
             *out = entry;
@@ -139,6 +149,39 @@ namespace Archetype
                 DALib::g_TextureLib->SetGenericSlot(TEXTURE_SLOT_LOD_SIZE_LIMIT, savedSizeLimit);
 
             return result >= 0;
+        }
+
+        // False when nothing was loaded.
+        bool LoadMaterialEntry(IFileSystem* filesys, CliMaterialEntry* entry, unsigned textureSizeLimit)
+        {
+            bool const texOk = LoadMaterialTextures(filesys, entry, textureSizeLimit);
+
+            Genresult materialResult = GR_GENERIC;
+            if (DALib::g_MaterialLib != nullptr)
+                materialResult = DALib::g_MaterialLib->LoadFromFileSystem(filesys, &entry->MaterialID);
+
+            if (DALib::g_MatAnimLibrary != nullptr)
+                entry->MatAnimHandle = DALib::g_MatAnimLibrary->LoadAnimationGroup(filesys);
+            if (DALib::g_VMeshLibrary != nullptr)
+                entry->MeshHandle = DALib::g_VMeshLibrary->Load(filesys, VMESH_LOAD_ALL_LODS);
+
+            return texOk || materialResult >= 0 || entry->MeshHandle != nullptr ||
+                   entry->MatAnimHandle != nullptr;
+        }
+
+        void RemoveMaterialEntry(CliMaterialEntry const* entry)
+        {
+            unsigned long const key = entry->PathCRC;
+            CacheLockScope const lock;
+            s_MaterialCacheByCRC.erase(key);
+        }
+
+        void ApplyMaterialEntry(CliMaterialEntry const* entry)
+        {
+            if (entry->MaterialID == NO_MATERIAL_GROUP)
+                return;
+            DALib::g_MaterialLib->ApplyVerifyGroup(entry->MaterialID, nullptr, 1.0f);
+            DALib::g_MaterialLib->ResolveTexturesGroup(entry->MaterialID, 0.0f);
         }
 
         void DestroyMaterialEntryResources(CliMaterialEntry* entry)
@@ -195,28 +238,10 @@ namespace Archetype
             }
             else
             {
-                IFileSystem* const filesys = fsOut;
-
-                bool const texOk = LoadMaterialTextures(filesys, entry, textureSizeLimit);
-
-                Genresult materialResult = GR_GENERIC;
-                if (DALib::g_MaterialLib != nullptr)
-                    materialResult =
-                        DALib::g_MaterialLib->LoadFromFileSystem(filesys, &entry->MaterialID);
-
-                if (DALib::g_MatAnimLibrary != nullptr)
-                    entry->MatAnimHandle = DALib::g_MatAnimLibrary->LoadAnimationGroup(filesys);
-                if (DALib::g_VMeshLibrary != nullptr)
-                    entry->MeshHandle = DALib::g_VMeshLibrary->Load(filesys, VMESH_LOAD_ALL_LODS);
-
                 // Nothing was loaded: remove the entry.
-                if (!texOk && materialResult < 0 && entry->MeshHandle == nullptr &&
-                    entry->MatAnimHandle == nullptr)
+                if (!LoadMaterialEntry(fsOut, entry, textureSizeLimit))
                 {
-                    unsigned long const key = entry->PathCRC;
-                    EnterCriticalSection(&s_MaterialCacheLock.Cs);
-                    s_MaterialCacheByCRC.erase(key);
-                    LeaveCriticalSection(&s_MaterialCacheLock.Cs);
+                    RemoveMaterialEntry(entry);
                     entry = nullptr;
                 }
             }
@@ -228,11 +253,8 @@ namespace Archetype
         if (entry == nullptr)
             return nullptr;
 
-        if (forceApply && entry->MaterialID != NO_MATERIAL_GROUP)
-        {
-            DALib::g_MaterialLib->ApplyVerifyGroup(entry->MaterialID, nullptr, 1.0f);
-            DALib::g_MaterialLib->ResolveTexturesGroup(entry->MaterialID, 0.0f);
-        }
+        if (forceApply)
+            ApplyMaterialEntry(entry);
 
         return entry;
     }
@@ -244,35 +266,14 @@ namespace Archetype
         CliMaterialEntry* entry = nullptr;
         bool const inserted = FindOrInsertMaterialEntry(path, &entry);
 
-        if (inserted)
+        if (inserted && !LoadMaterialEntry(filesys, entry, textureSizeLimit))
         {
-            bool texOk = LoadMaterialTextures(filesys, entry, textureSizeLimit);
-
-            Genresult materialResult = GR_GENERIC;
-            if (DALib::g_MaterialLib != nullptr)
-                materialResult = DALib::g_MaterialLib->LoadFromFileSystem(filesys, &entry->MaterialID);
-
-            if (DALib::g_MatAnimLibrary != nullptr)
-                entry->MatAnimHandle = DALib::g_MatAnimLibrary->LoadAnimationGroup(filesys);
-            if (DALib::g_VMeshLibrary != nullptr)
-                entry->MeshHandle = DALib::g_VMeshLibrary->Load(filesys, VMESH_LOAD_ALL_LODS);
-
-            if (!texOk && materialResult < 0 && entry->MeshHandle == nullptr &&
-                entry->MatAnimHandle == nullptr)
-            {
-                unsigned long const key = entry->PathCRC;
-                EnterCriticalSection(&s_MaterialCacheLock.Cs);
-                s_MaterialCacheByCRC.erase(key);
-                LeaveCriticalSection(&s_MaterialCacheLock.Cs);
-                return nullptr;
-            }
+            RemoveMaterialEntry(entry);
+            return nullptr;
         }
 
-        if (forceApply && entry->MaterialID != NO_MATERIAL_GROUP)
-        {
-            DALib::g_MaterialLib->ApplyVerifyGroup(entry->MaterialID, nullptr, 1.0f);
-            DALib::g_MaterialLib->ResolveTexturesGroup(entry->MaterialID, 0.0f);
-        }
+        if (forceApply)
+            ApplyMaterialEntry(entry);
         return entry;
     }
 
@@ -306,13 +307,8 @@ namespace Archetype
         if (entry == nullptr)
             return NO_ENTRY;
 
-        EnterCriticalSection(&s_MaterialCacheLock.Cs);
-        if (entry->MaterialID != NO_MATERIAL_GROUP)
-        {
-            DALib::g_MaterialLib->ApplyVerifyGroup(entry->MaterialID, nullptr, 1.0f);
-            DALib::g_MaterialLib->ResolveTexturesGroup(entry->MaterialID, 0.0f);
-        }
-        LeaveCriticalSection(&s_MaterialCacheLock.Cs);
+        CacheLockScope const lock;
+        ApplyMaterialEntry(entry);
         return 0;
     }
 
@@ -321,23 +317,19 @@ namespace Archetype
     int ReleaseMaterialEntrySlot(CliMaterialEntry** slot)
     {
         int remaining = NO_ENTRY;
-        if (*slot != nullptr)
+        CliMaterialEntry* const entry = *slot;
+        if (entry != nullptr)
         {
-            EnterCriticalSection(&s_MaterialCacheLock.Cs);
-            CliMaterialEntry* entry = *slot;
-            if (entry != nullptr)
+            CacheLockScope const lock;
+            --entry->RefCount;
+            if (entry->RefCount <= 0)
+                DestroyMaterialEntryResources(entry);
+            remaining = entry->RefCount;
+            if (remaining <= 0)
             {
-                --entry->RefCount;
-                if (entry->RefCount <= 0)
-                    DestroyMaterialEntryResources(entry);
-                remaining = entry->RefCount;
-                if (remaining <= 0)
-                {
-                    unsigned long const key = entry->PathCRC;
-                    s_MaterialCacheByCRC.erase(key);
-                }
+                unsigned long const key = entry->PathCRC;
+                s_MaterialCacheByCRC.erase(key);
             }
-            LeaveCriticalSection(&s_MaterialCacheLock.Cs);
         }
         *slot = nullptr;
         return remaining;
@@ -346,7 +338,7 @@ namespace Archetype
     // Retail: 0x0041b150
     int FlushMaterialCache()
     {
-        EnterCriticalSection(&s_MaterialCacheLock.Cs);
+        CacheLockScope const lock;
 
         // The reference counts are ignored.
         int count = 0;
@@ -357,8 +349,6 @@ namespace Archetype
         }
 
         s_MaterialCacheByCRC.clear();
-
-        LeaveCriticalSection(&s_MaterialCacheLock.Cs);
 
         return count;
     }

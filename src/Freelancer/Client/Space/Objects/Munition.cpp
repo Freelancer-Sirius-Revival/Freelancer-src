@@ -57,7 +57,7 @@
 #include "Space/SpaceApp.h"
 #include "Space/Environment/StarSphere.h"
 #include "Space/Environment/StarSys.h"
-#include "Space/Environment/TexturePanels.h"
+#include "Space/Environment/PlanetRing.h"
 #include "Space/Effects/TradeLaneRingRuntime.h"
 #include "Common/Graphics/EffectArch.h"
 #include "Common/Graphics/GameLight.h"
@@ -95,11 +95,7 @@ CClientProjectileGameobj::~CClientProjectileGameobj()
 void CClientProjectileGameobj::StartConstEffect(IDString const* effect, long engineIndex,
                                                 Transform const& xform)
 {
-    if (effect->IsEmpty())
-        return;
-    CliCreateEffectOneShot(FindEffectArch(&effect->ID), this, engineIndex,
-                           &xform,
-                           &m_OneShotCompanion);
+    CLI_EFFECT_FACTORY_STANDARD.CreateEffectFromID(effect, this, engineIndex, &xform, &m_OneShotCompanion);
 }
 
 // Without a delay the effect starts at once.

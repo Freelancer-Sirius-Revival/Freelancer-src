@@ -1,4 +1,4 @@
-// The clouds and the lightning of a nebula. The planetary ring (TexturePanels.cpp) uses the clouds
+// The clouds and the lightning of a nebula. The planetary ring (PlanetRing.cpp) uses the clouds
 // too.
 //
 // Retail: freelancer.exe, Client\Space\SpaceTerrainRenderComp.cpp.
@@ -124,10 +124,9 @@ void NebulaClouds::SetDetail(float detail)
     m_DetailRadiusScale = (1.0f - ease) * CLOUDS_MIN_DETAIL_RADIUS_SCALE + ease;
 }
 
-// weights: the share of every shape.
 // Retail: 0x00550040
 void NebulaCloudPuff::Fill(Vector const& sample, float scale, ColorRGB const& colorA,
-                           ColorRGB const& colorB, float const* weights, int weightCount)
+                           ColorRGB const& colorB, NebulaShapes const& shapes)
 {
     Position = sample;
 
@@ -137,19 +136,9 @@ void NebulaCloudPuff::Fill(Vector const& sample, float scale, ColorRGB const& co
     Color = colorA * (1.0f - tint) + colorB * tint;
 
     int const rIndex = rand();
-    ShapeIndex = (rIndex * weightCount) / RAND_RANGE;
-
-    float const pick = RandomFraction();
-    float running = 0.0f;
-    for (int i = 0; i < weightCount; ++i)
-    {
-        running += weights[i];
-        if (pick < running)
-        {
-            ShapeIndex = i;
-            break;
-        }
-    }
+    ShapeIndex = shapes.Pick(RandomFraction());
+    if (ShapeIndex < 0)
+        ShapeIndex = (rIndex * shapes.GetCount()) / RAND_RANGE;
 
     ViewDepth = 0.0f;
     LightningTimer = PUFF_LIGHTNING_OFF;
@@ -172,7 +161,7 @@ void NebulaClouds::RebuildBits()
         puff.Fill(sample, scale,
                    m_PuffColorA,
                    m_PuffColorB,
-                   m_PuffWeights, m_PuffShapeCount);
+                   m_PuffShapes);
 
         puff.Velocity = RandomInsideSphere(m_PuffDrift);
 
@@ -408,9 +397,7 @@ void NebulaClouds::ParseINI(INIReader& reader, ShapeDB* shapes)
     m_LightningDuration = 0.0f;
     m_PuffDrift = 0.0f;
     m_MaxDistance = 1500.0f;
-    m_PuffShapeCount = 0;
-    for (int i = 0; i < NEBULA_SHAPE_CAPACITY; ++i)
-        m_PuffWeights[i] = 1.0f;
+    m_PuffShapes.Clear();
     m_NearFadeStart = 50.0f;
     m_NearFadeEnd = 100.0f;
     m_FullVisibility = 0.1f;
@@ -444,7 +431,7 @@ void NebulaClouds::ParseINI(INIReader& reader, ShapeDB* shapes)
         else if (reader.IsValue("puff_shape"))
         {
             // At most eight. A shape that was not found is not drawn.
-            if (m_PuffShapeCount < NEBULA_SHAPE_CAPACITY)
+            if (!m_PuffShapes.IsFull())
             {
                 char const* const name = reader.GetValueString();
                 TexShape* const shape = shapes->Find(name);
@@ -456,14 +443,12 @@ void NebulaClouds::ParseINI(INIReader& reader, ShapeDB* shapes)
                           "file (%s)",
                           __FILE__, __LINE__, reader.GetValueString(), file);
                 }
-                m_PuffShapes[m_PuffShapeCount] = shape;
-                ++m_PuffShapeCount;
+                m_PuffShapes.Add(shape);
             }
         }
         else if (reader.IsValue("puff_weights"))
         {
-            for (int i = 0; i < m_PuffShapeCount; ++i)
-                m_PuffWeights[i] = reader.GetValueFloat(i);
+            m_PuffShapes.ReadWeights(reader);
         }
         else if (reader.IsValue("puff_opacity"))
         {
@@ -519,7 +504,7 @@ void NebulaClouds::ParseINI(INIReader& reader, ShapeDB* shapes)
         // disable_clouds, disable_wisps, disable_lightning_bolts, disable_batcher.
     }
 
-    if (m_PuffShapeCount == 0)
+    if (m_PuffShapes.GetCount() == 0)
     {
         g_Fdump(FDUMP_ERROR,
                 "%s(%d) : *** ERROR: %s: [Clouds] has no puff_shape; its clouds are not drawn\n",
@@ -528,7 +513,7 @@ void NebulaClouds::ParseINI(INIReader& reader, ShapeDB* shapes)
     }
 
     m_Loaded = true;
-    NormalizeWeights(m_PuffWeights, m_PuffShapeCount);
+    m_PuffShapes.NormalizeWeights();
 
     m_PuffBudget = m_PuffCountINI;
     m_CloudRadius = m_MaxDistance * 0.5f + m_PuffRadius;
@@ -589,7 +574,7 @@ void NebulaClouds::DrawClouds(CSpaceCamera* camera, Exclusion::CNebulaExclusionZ
         return;
     if (m_ActiveCount == 0)
         return;
-    if (m_PuffShapes[0] == nullptr)
+    if (m_PuffShapes.GetShape(0) == nullptr)
         return;
 
     Transform const camXform = camera->GetTransform();
@@ -603,7 +588,7 @@ void NebulaClouds::DrawClouds(CSpaceCamera* camera, Exclusion::CNebulaExclusionZ
     BillboardVertexCursor uvCursor((int)(2 * sizeof(float)));
     bool locked = false;
 
-    TexShape* const shape0 = m_PuffShapes[0];
+    TexShape* const shape0 = m_PuffShapes.GetShape(0);
     bool const alphaFlag = ShapeHasAlpha(*shape0);
 
     IRenderPipeline* const pipe = DALib::g_Pipeline;
@@ -701,7 +686,7 @@ void NebulaClouds::DrawClouds(CSpaceCamera* camera, Exclusion::CNebulaExclusionZ
                 break;
         }
 
-        TexShape const* const shape = m_PuffShapes[puff.ShapeIndex];
+        TexShape const* const shape = m_PuffShapes.GetShape(puff.ShapeIndex);
         if (shape == nullptr)
             continue;
 
@@ -780,13 +765,36 @@ bool ShapeHasAlpha(TexShape& shape)
     return shape.AlphaCache != 0;
 }
 
-void NormalizeWeights(float* weights, int count)
+void NebulaShapes::Clear()
+{
+    *this = NebulaShapes();
+}
+
+void NebulaShapes::ReadWeights(INIReader& reader)
+{
+    for (int i = 0; i < m_Count; ++i)
+        m_Weights[i] = reader.GetValueFloat(i);
+}
+
+void NebulaShapes::NormalizeWeights()
 {
     float sum = 0.0f;
-    for (int i = 0; i < count; ++i)
-        sum += weights[i];
-    for (int i = 0; i < count; ++i)
-        weights[i] /= sum;
+    for (int i = 0; i < m_Count; ++i)
+        sum += m_Weights[i];
+    for (int i = 0; i < m_Count; ++i)
+        m_Weights[i] /= sum;
+}
+
+int NebulaShapes::Pick(float fraction) const
+{
+    float running = 0.0f;
+    for (int i = 0; i < m_Count; ++i)
+    {
+        running += m_Weights[i];
+        if (fraction < running)
+            return i;
+    }
+    return -1;
 }
 
 // Retail: 0x00552570

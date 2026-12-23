@@ -107,14 +107,9 @@ void CCliCloakEquipFX::Notify(Event code, void* /*param*/)
         Transform identity;
         TransformSetIdentity(identity);
         long const root = static_cast<CAttachedEquip*>(device)->GetRootIndex();
-        CClientGameobj* const owner = m_Host;
         IDString fxID;
         fxID.ID = static_cast<CECloakingDevice*>(device)->CloakArch()->CloakOutFX;
-        if (!fxID.IsEmpty())
-        {
-            CliCreateEffectOneShot(FindEffectArch(&fxID.ID), owner, (int)root,
-                                   &identity, nullptr);
-        }
+        CLI_EFFECT_FACTORY_STANDARD.CreateEffectFromID(&fxID, m_Host, (int)root, &identity, nullptr);
         return;
     }
     if (code == EQUIP_DEACTIVATING)
@@ -125,12 +120,7 @@ void CCliCloakEquipFX::Notify(Event code, void* /*param*/)
         Transform const& hostXform = m_Host->GetTransform();
         IDString fxID;
         fxID.ID = static_cast<CECloakingDevice*>(device)->CloakArch()->CloakInFX;
-        if (!fxID.IsEmpty())
-        {
-            CliCreateEffectWorldOneShot(FindEffectArch(&fxID.ID),
-                                        &hostXform,
-                                        &velocity, nullptr);
-        }
+        CLI_EFFECT_FACTORY_STANDARD.CreateWorldEffectFromID(&fxID, &hostXform, &velocity, nullptr);
         return;
     }
     if (code == EQUIP_DESTROYING)
@@ -157,20 +147,13 @@ void CCliRepairDroidEquipFX::Notify(Event code, void* /*param*/)
 {
     if (code == EQUIP_ACTIVATING)
     {
-        CliEffectCompanionArmStop(&m_Companion);
-        m_Companion.Clear();
+        m_Companion.StopAndClear();
         Transform identity;
         TransformSetIdentity(identity);
         Archetype::CCliRepairDroidArchetype const* const comp = static_cast<Archetype::CCliRepairDroidArchetype const*>(
             m_Equip != nullptr ? m_Equip->EquipArch()->Companion : nullptr);
-        long const index = m_Host->GetIndex();
-        CClientGameobj* const owner = m_Host;
-        IDString const* const fxID = &comp->GetActiveEffect();
-        if (!fxID->IsEmpty())
-        {
-            CliCreateEffectOneShot(FindEffectArch(&fxID->ID), owner, (int)index,
-                                   &identity, &m_Companion);
-        }
+        CLI_EFFECT_FACTORY_STANDARD.CreateEffectFromID(&comp->GetActiveEffect(), m_Host,
+                                                       (int)m_Host->GetIndex(), &identity, &m_Companion);
         if (HostIsPlayer())
             NNVoiceEnqueue(REPAIR_DROID_ACTIVATED_ID, false);
         return;

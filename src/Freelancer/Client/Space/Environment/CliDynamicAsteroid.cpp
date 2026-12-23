@@ -244,17 +244,7 @@ void CliDynamicAsteroid::StartEffect(CCliDynamicAsteroidGameobj* go)
 {
     // The effect of the last explosion can still run.
     Archetype::CDynamicAsteroidArchetype* const arch = this->m_Arch;
-    CParticleEffect* const particle = static_cast<CParticleEffect*>(go->m_Companion.Effect);
-    ISoundSource* const sound = go->m_Companion.Sound;
-    CGameLight* const light = go->m_Companion.Light;
-    bool live = false;
-    if (particle != nullptr && (particle->EffectFlags & EFFECT_FLAG_DEACTIVATED) == 0)
-        live = true;
-    else if (sound != nullptr && sound->IsActive())
-        live = true;
-    else if (light != nullptr && light->GetAnim().Keys == nullptr)
-        live = true;
-    if (live)
+    if (go->m_Companion.IsAlive())
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", __FILE__, __LINE__,
               "dynamic asteroid effect already created");
@@ -268,11 +258,7 @@ void CliDynamicAsteroid::StartEffect(CCliDynamicAsteroidGameobj* go)
         TransformSetIdentity(frame);
         int const engineIndex = (int)go->GetIndex();
         IDString const* const effectID = Archetype::CliDynamicAsteroidParticleEffect(cliComp);
-        if (!effectID->IsEmpty())
-        {
-            CliCreateEffectOneShot(FindEffectArch(&effectID->ID), go, engineIndex, &frame,
-                                   &go->m_Companion);
-        }
+        CLI_EFFECT_FACTORY_STANDARD.CreateEffectFromID(effectID, go, engineIndex, &frame, &go->m_Companion);
     }
 }
 

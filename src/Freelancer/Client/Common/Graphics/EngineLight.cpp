@@ -112,12 +112,26 @@ void CEngineLight::SoftCameraRewriteLight(ICamera* camera, Vector const* dirWorl
         Transform const* const view =
             camera->GetViewTransform();
         Vector const camDir = RotateVector(view->rotation, *dirWorld);
-        m_D3d.Direction.x = camDir.x;
-        m_D3d.Direction.y = camDir.y;
-        m_D3d.Direction.z = -camDir.z;
+        StoreD3dDirection(camDir);
     }
 
     DALib::g_Pipeline->SetLight(&m_D3d, reinterpret_cast<D3DLIGHT8 const*>(&m_D3d));
+}
+
+// The pipeline's Z axis has the opposite sign.
+void CEngineLight::StoreD3dDirection(Vector const& direction)
+{
+    m_D3d.Direction.x = direction.x;
+    m_D3d.Direction.y = direction.y;
+    m_D3d.Direction.z = -direction.z;
+}
+
+// The light shines along its negative Z axis.
+void CEngineLight::StoreOrientationZ(Vector const& direction)
+{
+    m_Orient.e[0][2] = -direction.x;
+    m_Orient.e[1][2] = -direction.y;
+    m_Orient.e[2][2] = -direction.z;
 }
 
 void CEngineLight::UnlinkFromList()
@@ -249,9 +263,7 @@ void CEngineLight::SetOrientation(Matrix const* orient)
     {
         Vector dir;
         ComputeDirection(&dir, nullptr, nullptr);
-        m_D3d.Direction.x = dir.x;
-        m_D3d.Direction.y = dir.y;
-        m_D3d.Direction.z = -dir.z;
+        StoreD3dDirection(dir);
     }
 
     PushLightUpdate();
@@ -365,14 +377,8 @@ void CEngineLight::SetRadius(float radius)
 void CEngineLight::SetDirection(Vector const* dir3)
 {
     if (m_Type != LIGHT_POINT)
-    {
-        m_D3d.Direction.x = dir3->x;
-        m_D3d.Direction.y = dir3->y;
-        m_D3d.Direction.z = -dir3->z;
-    }
-    m_Orient.e[0][2] = -dir3->x;
-    m_Orient.e[1][2] = -dir3->y;
-    m_Orient.e[2][2] = -dir3->z;
+        StoreD3dDirection(*dir3);
+    StoreOrientationZ(*dir3);
 
     PushLightUpdate();
 }
@@ -463,63 +469,46 @@ LightCurveName* LightCurveName::Init(char const* source)
     return this;
 }
 
+// Without the graph curve is null, and a message box shows its name.
+bool CEngineLight::ReplaceCurve(IGraph*& curve, char const* graphName)
+{
+    if (curve != nullptr)
+    {
+        curve->Release();
+        curve = nullptr;
+    }
+    IGraph* const graph = GraphLibraryFind(graphName);
+    if (graph == nullptr)
+    {
+        MessageBoxA(nullptr, graphName, "Error: unknown graph name", MB_OK);
+        return false;
+    }
+    curve = graph;
+    m_Flags = (unsigned char)(m_Flags | LIGHT_FLAG_HAS_CURVE);
+    return true;
+}
+
 // Retail: 0x00411d90
 void CEngineLight::SetAttenCurve(char const* graphName)
 {
     if (m_Type == LIGHT_AMBIENT)
     {
-        if (m_AmbientCurve != nullptr)
-        {
-            m_AmbientCurve->Release();
-            m_AmbientCurve = nullptr;
-        }
-        IGraph* const graph = GraphLibraryFind(graphName);
-        if (graph != nullptr)
-        {
-            m_AmbientCurve = graph;
-            m_Flags = (unsigned char)(m_Flags | LIGHT_FLAG_HAS_CURVE);
-            return;
-        }
-        MessageBoxA(nullptr, graphName, "Error: unknown graph name", MB_OK);
+        ReplaceCurve(m_AmbientCurve, graphName);
         return;
     }
 
-    if (m_ZoneCurve != nullptr)
-    {
-        m_ZoneCurve->Release();
-        m_ZoneCurve = nullptr;
-    }
-    IGraph* const graph = GraphLibraryFind(graphName);
-    if (graph == nullptr)
-    {
-        MessageBoxA(nullptr, graphName, "Error: unknown graph name", MB_OK);
-        return;
-    }
-    if (m_Type != LIGHT_POINT && m_Type != LIGHT_SPOT && m_Type != LIGHT_DIRECTIONAL)
+    if (ReplaceCurve(m_ZoneCurve, graphName) &&
+        m_Type != LIGHT_POINT && m_Type != LIGHT_SPOT && m_Type != LIGHT_DIRECTIONAL)
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Invalid dynamic light type (%s)", __FILE__, __LINE__, graphName);
     }
-    m_ZoneCurve = graph;
-    m_Flags = (unsigned char)(m_Flags | LIGHT_FLAG_HAS_CURVE);
 }
 
 // Retail: 0x00411e90
 void CEngineLight::SetColorCurve(char const* graphName, float period)
 {
-    if (m_ColorCurve != nullptr)
-    {
-        m_ColorCurve->Release();
-        m_ColorCurve = nullptr;
-    }
-    IGraph* const graph = GraphLibraryFind(graphName);
-    if (graph == nullptr)
-    {
-        MessageBoxA(nullptr, graphName, "Error: unknown graph name", MB_OK);
-        return;
-    }
-    m_ColorCurve = graph;
-    m_ColorCurvePeriod = period;
-    m_Flags = (unsigned char)(m_Flags | LIGHT_FLAG_HAS_CURVE);
+    if (ReplaceCurve(m_ColorCurve, graphName))
+        m_ColorCurvePeriod = period;
 }
 
 // A key is handled even when its graph is missing.
@@ -602,34 +591,13 @@ bool CEngineLight::ReadValue(char const* name, char const* value)
             return true;
         }
         dir = Normalize(dir);
-        if (m_Type != LIGHT_POINT)
-        {
-            m_D3d.Direction.x = dir.x;
-            m_D3d.Direction.y = dir.y;
-            m_D3d.Direction.z = -dir.z;
-        }
-        m_Orient.e[0][2] = -dir.x;
-        m_Orient.e[1][2] = -dir.y;
-        m_Orient.e[2][2] = -dir.z;
-        PushLightUpdate();
+        SetDirection(&dir);
         return true;
     }
 
     if (_stricmp(name, "ambient_curve") == 0)
     {
-        if (m_AmbientCurve != nullptr)
-        {
-            m_AmbientCurve->Release();
-            m_AmbientCurve = nullptr;
-        }
-        IGraph* const graph = GraphLibraryFind(value);
-        if (graph != nullptr)
-        {
-            m_AmbientCurve = graph;
-            m_Flags = (unsigned char)(m_Flags | LIGHT_FLAG_HAS_CURVE);
-            return true;
-        }
-        MessageBoxA(nullptr, value, "Error: unknown graph name", MB_OK);
+        ReplaceCurve(m_AmbientCurve, value);
         return true;
     }
 
@@ -813,12 +781,8 @@ bool CEngineLight::ApplyNearby(ICamera* camera, float const* pos3, ColorRGB* out
             if ((m_Flags & LIGHT_FLAG_HAS_CURVE) != 0 &&
                 (m_Type == LIGHT_DIRECTIONAL || m_Type == LIGHT_SPOT))
             {
-                m_D3d.Direction.x = dir.x;
-                m_D3d.Direction.y = dir.y;
-                m_D3d.Direction.z = -dir.z;
-                m_Orient.e[0][2] = -dir.x;
-                m_Orient.e[1][2] = -dir.y;
-                m_Orient.e[2][2] = -dir.z;
+                StoreD3dDirection(dir);
+                StoreOrientationZ(dir);
                 PushUpdate();
             }
 
@@ -980,5 +944,11 @@ void EngineLightSetAmbientRGBBytes(unsigned char const rgb[3])
 CEngineLight::~CEngineLight()
 {
     DestructLightBody();
+
+    for (IGraph* const curve : {m_AmbientCurve, m_ZoneCurve, m_ColorCurve})
+    {
+        if (curve != nullptr)
+            curve->Release();
+    }
 }
 

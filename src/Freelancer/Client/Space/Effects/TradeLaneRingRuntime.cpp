@@ -193,7 +193,7 @@ void TradeLaneRingRuntime::ShipLeaveRingEffects(CClientGameobj* ship)
         shipGameobj->ClearTradeLaneShipFlags(TRADE_LANE_FLAG_TUNNEL_FX);
     }
     EffectCompanion* const lane = &shipGameobj->TradeLaneShipCompanion;
-    if (CreateEffectCompanionAlive(lane))
+    if (lane->IsAlive())
         ship->RemoveEffect(lane);
     shipGameobj->ResetTradeLaneFlags();
     shipGameobj->TradeLaneRing = nullptr;
@@ -216,10 +216,7 @@ void TradeLaneRingRuntime::PlayEnterEffect(CClientGameobj* ship)
     Transform xform;
     TransformSetIdentity(xform);
     long const index = ship->GetIndex();
-    if (id->IsEmpty())
-        return;
-    CLI_EFFECT_FACTORY_STANDARD.CreateEffectOneShotOn(FindEffectArch(&id->ID), ship,
-                                                (int)index, &xform, nullptr);
+    CLI_EFFECT_FACTORY_STANDARD.CreateEffectFromID(id, ship, (int)index, &xform, nullptr);
 }
 
 // The player sees a tunnel along the lane, other ships carry an effect.
@@ -316,7 +313,7 @@ void TradeLaneRingRuntime::PlayExitEffects(CClientGameobj* ship, bool announce)
         shipGameobj->ClearTradeLaneShipFlags(TRADE_LANE_FLAG_TUNNEL_FX);
     }
     EffectCompanion* const lane = &shipGameobj->TradeLaneShipCompanion;
-    if (CreateEffectCompanionAlive(lane))
+    if (lane->IsAlive())
         ship->RemoveEffect(lane);
     if (player && !companion->PlayerExit.IsEmpty())
     {
@@ -327,10 +324,7 @@ void TradeLaneRingRuntime::PlayExitEffects(CClientGameobj* ship, bool announce)
     TransformSetIdentity(xform);
     long const index = ship->GetIndex();
     IDString const* const id = &companion->ShipExit;
-    if (id->IsEmpty())
-        return;
-    CLI_EFFECT_FACTORY_STANDARD.CreateEffectOneShotOn(FindEffectArch(&id->ID), ship,
-                                                (int)index, &xform, nullptr);
+    CLI_EFFECT_FACTORY_STANDARD.CreateEffectFromID(id, ship, (int)index, &xform, nullptr);
 }
 
 // The ship leaves the lane early. While the lane works this is a normal exit, otherwise
@@ -352,7 +346,7 @@ void TradeLaneRingRuntime::PlayLeaveEffects(CClientGameobj* ship)
         shipGameobj->TradeLaneTunnelCompanion.StopAndClear();
     }
     EffectCompanion* const lane = &shipGameobj->TradeLaneShipCompanion;
-    if (CreateEffectCompanionAlive(lane))
+    if (lane->IsAlive())
         ship->RemoveEffect(lane);
     CClientSolarGameobj const* const shipRingGo =
         static_cast<CClientSolarGameobj const*>(shipGameobj->TradeLaneRing->GetRingGameobj());
@@ -370,10 +364,8 @@ void TradeLaneRingRuntime::PlayLeaveEffects(CClientGameobj* ship)
         Transform xform;
         TransformSetIdentity(xform);
         long const index = ship->GetIndex();
-        IDString const* const id = &companion->ShipDisrupt;
-        if (!id->IsEmpty())
-            CLI_EFFECT_FACTORY_STANDARD.CreateEffectOneShotOn(FindEffectArch(&id->ID), ship,
-                                                        (int)index, &xform, nullptr);
+        CLI_EFFECT_FACTORY_STANDARD.CreateEffectFromID(&companion->ShipDisrupt, ship, (int)index, &xform,
+                                                       nullptr);
     }
     shipGameobj->AddTradeLaneOneshotFlags(TRADE_LANE_PLAYED_SPLASH | TRADE_LANE_PLAYED_EXIT);
 }
@@ -531,7 +523,7 @@ bool TradeLaneRingRuntime::UpdateRingGlow(CClientGameobj* nearestApproach, float
     if (nearestApproach != nullptr)
     {
         probeShip = &nearestApproach->GetPosition();
-        if (!CreateEffectCompanionAlive(&Companion) && Active)
+        if (!Companion.IsAlive() && Active)
         {
             Archetype::CCliTradeLaneArchetype* const companion = TlTradeLaneCompanion(GetRingGameobj());
             Transform xform;
@@ -903,7 +895,7 @@ bool TradeLaneSolarLaneSwitch(CClientGameobj* solarGo, bool shieldOnline)
         ring->Active = laneActive;
         if (laneActive)
             continue;
-        if (CreateEffectCompanionAlive(&ring->Companion))
+        if (ring->Companion.IsAlive())
             ring->Companion.StopAndClear();
     }
     return laneActive;

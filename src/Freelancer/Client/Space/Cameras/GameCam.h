@@ -88,7 +88,7 @@ private:
     // Queues the asteroid fields for drawing.
     void EnqueueAsteroidFarHelpers();
     // Queues the planet rings for drawing.
-    void EnqueueTexturePanelPieces();
+    void EnqueuePlanetRingPieces();
     // The view of a player ship inside a jump tunnel. The colour of the jump effect becomes the
     // clear colour.
     void DrawJumpTunnel(CClientShipGameobj* ship);

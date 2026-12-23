@@ -5,11 +5,12 @@
 // Init and StopAndClear lie among tradelane.cpp's functions, the list destructors and Erase
 // among Gameobj.cpp's; the file of EffectCompanion::Clear is not known).
 
+#include "EffectCompanion.h"
+
 #include "EffectBase.h"
 #include "EffectTypes.h"
 #include "ParticleEffect.h"
 #include "Space/Objects/GameObj.h"
-#include "CliLauncher.h"
 #include "Common/Graphics/GameLight.h"
 #include "Common/Graphics/EffectArch.h"
 #include "Common/Hierarchy.h"
@@ -37,8 +38,7 @@ bool GameobjEffectList::Remove(EffectCompanion* companion)
             continue;
 
         entry.Companion.Clear();
-        CliEffectCompanionArmStop(companion);
-        companion->Clear();
+        companion->StopAndClear();
         return true;
     }
     return false;
@@ -50,7 +50,7 @@ void GameobjEffectList::Sweep()
     std::list<Entry>::iterator it = m_Entries.begin();
     while (it != m_Entries.end())
     {
-        if (!CreateEffectCompanionAlive(&it->Companion))
+        if (!it->Companion.IsAlive())
         {
             it = m_Entries.erase(it);
             continue;
@@ -100,7 +100,7 @@ void GameobjEffectList::DetachPart(long partIndex, CClientGameobj* newOwner)
             continue;
         }
 
-        if (newOwner != nullptr && CreateEffectCompanionAlive(&companion))
+        if (newOwner != nullptr && companion.IsAlive())
         {
             newOwner->InsertEffect(&companion);
             if (companion.Effect != nullptr)
@@ -124,8 +124,7 @@ void EffectCompanion::Clear()
     }
     if (Sound != nullptr)
     {
-        ISoundSource* const source = Sound;
-        source->Release();
+        Sound->Release();
         Sound = nullptr;
     }
     if (Light != nullptr)
@@ -152,10 +151,38 @@ void EffectCompanion::Init(EffectArch* arch, CEffectBase* particle, ISoundSource
         newLight->AddRef();
 }
 
+// Retail: 0x00503330
+bool EffectCompanion::IsAlive() const
+{
+    if (Effect != nullptr && (Effect->EffectFlags & EFFECT_FLAG_DEACTIVATED) == 0)
+        return true;
+    if (Sound != nullptr && Sound->IsActive())
+        return true;
+    return Light != nullptr && Light->GetAnim().Keys == nullptr;
+}
+
+void EffectCompanion::Stop()
+{
+    if (Effect != nullptr)
+        Effect->Kill();
+    if (Sound != nullptr)
+    {
+        Transform identity;
+        TransformSetIdentity(identity);
+        Sound->SetPose(INVALID_INSTANCE_INDEX, &identity);
+        Sound->Stop();
+    }
+    if (Light != nullptr)
+    {
+        Light->AnimDetach();
+        Light->Disable();
+    }
+}
+
 // Retail: 0x00515640
 void EffectCompanion::StopAndClear()
 {
-    CliEffectCompanionArmStop(this);
+    Stop();
     Clear();
 }
 
@@ -163,25 +190,4 @@ void EffectCompanion::StopAndClear()
 GameobjEffectList::~GameobjEffectList()
 {
     Clear(EFT_NONE);
-}
-
-void CliEffectCompanionArmStop(EffectCompanion* companion)
-{
-    if (companion->Effect != nullptr)
-    {
-        companion->Effect->Kill();
-    }
-    if (companion->Sound != nullptr)
-    {
-        ISoundSource* const sound = companion->Sound;
-        Transform ident;
-        TransformSetIdentity(ident);
-        sound->SetPose(INVALID_INSTANCE_INDEX, &ident);
-        companion->Sound->Stop();
-    }
-    if (companion->Light != nullptr)
-    {
-        companion->Light->AnimDetach();
-        companion->Light->Disable();
-    }
 }
