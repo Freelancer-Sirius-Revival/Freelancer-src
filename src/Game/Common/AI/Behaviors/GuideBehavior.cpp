@@ -110,7 +110,7 @@ void CGuideBehavior::OnDisengage()
 int CGuideBehavior::OnEvaluateReadiness(float elapsedTime)
 {
     (void)elapsedTime;
-    if ((m_StateFlags & BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED) != 0)
+    if (m_DirectiveAccepted)
     {
         IObjRW* const lead = WatchedObject(m_EscortWatcher);
         if (lead != nullptr)
@@ -167,7 +167,7 @@ bool CGuideBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
     }
     m_GuideRange = op->GuideRange;
     m_StartFollowing = op->StartFollowing;
-    m_StateFlags = (unsigned char)((m_StateFlags & ~BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED) | (result ? (unsigned)BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED : 0));
+    m_DirectiveAccepted = result;
     return result;
 }
 
@@ -203,7 +203,7 @@ bool CGuideBehavior::RefreshGuideDestination()
         IObjRW* const destinationObject = WatchedObject(m_DestinationWatcher);
         if (destinationObject == nullptr)
         {
-            m_StateFlags = (unsigned char)(m_StateFlags & ~BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED);
+            m_DirectiveAccepted = false;
             m_BehaviorMgr->SetDirectiveResult(BEHAVIOR_GUIDE, pub::AI::DIRECTIVE_RESULT_TARGET_LOST);
             m_UpdateResult = BEHAVIOR_UPDATE_FINISHED;
             return false;
@@ -324,7 +324,7 @@ int CGuideBehavior::Update()
     IObjRW* const escort = WatchedObject(m_EscortWatcher);
     if (escort == nullptr)
     {
-        m_StateFlags = (unsigned char)(m_StateFlags & ~BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED);
+        m_DirectiveAccepted = false;
         m_UpdateResult = BEHAVIOR_UPDATE_ABORTED;
         return BEHAVIOR_UPDATE_ABORTED;
     }
@@ -422,7 +422,7 @@ int CGuideBehavior::Update()
         return BEHAVIOR_UPDATE_RUNNING;
     }
 
-    m_StateFlags = (unsigned char)(m_StateFlags & ~BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED);
+    m_DirectiveAccepted = false;
     m_BehaviorMgr->SetDirectiveResult(BEHAVIOR_GUIDE, pub::AI::DIRECTIVE_RESULT_COMPLETED);
     m_UpdateResult = BEHAVIOR_UPDATE_FINISHED;
     return BEHAVIOR_UPDATE_FINISHED;

@@ -120,11 +120,11 @@ bool CStrafeBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
         unsigned const opTarget = static_cast<pub::AI::CDirectiveStrafeOp const*>(directiveOp)->TargetID;
         if (m_SysMgr->Timers.FindVerifiedObject(opTarget) != nullptr)
         {
-            m_StateFlags = (unsigned char)(m_StateFlags | BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED);
+            m_DirectiveAccepted = true;
             return true;
         }
     }
-    m_StateFlags = (unsigned char)(m_StateFlags & ~BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED);
+    m_DirectiveAccepted = false;
     return false;
 }
 

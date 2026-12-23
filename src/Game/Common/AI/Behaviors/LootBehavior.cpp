@@ -375,9 +375,9 @@ bool CLootBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
     m_TargetWatcher.Set(found);
     if (WatchedObject(m_TargetWatcher) != nullptr)
     {
-        m_StateFlags = (unsigned char)(m_StateFlags | BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED);
+        m_DirectiveAccepted = true;
         return true;
     }
-    m_StateFlags = (unsigned char)(m_StateFlags & ~BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED);
+    m_DirectiveAccepted = false;
     return false;
 }

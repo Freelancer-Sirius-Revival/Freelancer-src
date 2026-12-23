@@ -65,7 +65,7 @@ void CInstantTradeLaneBehavior::RequestExitTradeLane()
 
     bool const wasInLane = m_InTradeLane;
     m_LaneRequestActive = false;
-    m_StateFlags |= BEHAVIOR_FLAG_DISENGAGE_REQUESTED;
+    m_DisengageRequested = true;
 
     if (wasInLane)
     {
@@ -110,7 +110,7 @@ int CInstantTradeLaneBehavior::UpdateMode()
 // Retail: 0x062cefb0
 int CInstantTradeLaneBehavior::Update()
 {
-    if (m_StateFlags & BEHAVIOR_FLAG_DISENGAGE_REQUESTED)
+    if (m_DisengageRequested)
     {
         m_UpdateResult = BEHAVIOR_UPDATE_FINISHED;
         return m_UpdateResult;
@@ -174,7 +174,7 @@ int CInstantTradeLaneBehavior::Update()
                                                              ? pub::AI::DIRECTIVE_RESULT_FAILED
                                                              : pub::AI::DIRECTIVE_RESULT_COMPLETED;
 
-        m_StateFlags = (unsigned char)(m_StateFlags | BEHAVIOR_FLAG_DISENGAGE_REQUESTED);
+        m_DisengageRequested = true;
         OnDisengage();
         m_BehaviorMgr->SetDirectiveResult(BEHAVIOR_INSTANT_TRADE_LANE, directiveResult);
         m_UpdateResult = BEHAVIOR_UPDATE_FINISHED;
@@ -192,7 +192,7 @@ int CInstantTradeLaneBehavior::Update()
 // Retail: 0x062cf0f0
 bool CInstantTradeLaneBehavior::AttachDirective(pub::AI::CDirectiveInstantTradelaneOp const* op)
 {
-    m_StateFlags &= ~BEHAVIOR_FLAG_DISENGAGE_REQUESTED;
+    m_DisengageRequested = false;
 
     SystemManagerTimerTable const* const timers = &m_SysMgr->Timers;
 
@@ -201,9 +201,9 @@ bool CInstantTradeLaneBehavior::AttachDirective(pub::AI::CDirectiveInstantTradel
     m_SpawnOffset = op->SpawnOffset;
 
     if (m_EntranceRing != nullptr)
-        m_StateFlags |= BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED;
+        m_DirectiveAccepted = true;
     else
-        m_StateFlags &= ~BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED;
+        m_DirectiveAccepted = false;
 
     return m_EntranceRing != nullptr;
 }

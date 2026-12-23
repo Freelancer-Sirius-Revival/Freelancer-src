@@ -38,7 +38,7 @@ void CDrasticEvadeBehavior::OnEngage()
 void CDrasticEvadeBehavior::OnDisengage()
 {
     CBehavior::OnDisengage();
-    m_StateFlags = (unsigned char)(m_StateFlags | BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED);
+    m_DirectiveAccepted = true;
 }
 
 // Retail: 0x062c8760
@@ -46,7 +46,7 @@ int CDrasticEvadeBehavior::OnEvaluateReadiness(float elapsedTime)
 {
     (void)elapsedTime;
     BehaviorReadiness result = BEHAVIOR_READINESS_NOT_READY;
-    if ((m_StateFlags & BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED) != 0)
+    if (m_DirectiveAccepted)
         result = BEHAVIOR_READINESS_SELECT;
     return result;
 }
@@ -100,7 +100,7 @@ bool CDrasticEvadeBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp
     m_EvadeMode = (int)op->Mode;
     if (m_EvadeMode == DRASTIC_EVADE_NUDGE)
         m_NudgeOffset = op->Nudge;
-    m_StateFlags = (unsigned char)(m_StateFlags | BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED);
+    m_DirectiveAccepted = true;
     m_Duration = op->Duration;
     return true;
 }

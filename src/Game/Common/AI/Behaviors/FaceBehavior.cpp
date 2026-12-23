@@ -92,7 +92,7 @@ void CFaceBehavior::OnEngage()
 // Retail: 0x062c9380
 void CFaceBehavior::OnDisengage()
 {
-    if ((m_StateFlags & BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED) == 0 && m_TargetWatcher.Target() != nullptr)
+    if (!m_DirectiveAccepted && m_TargetWatcher.Target() != nullptr)
     {
         m_TargetWatcher.Set(nullptr);
     }
@@ -139,7 +139,7 @@ BehaviorReadiness CFaceBehavior::EvaluateAutonomousReadiness()
 int CFaceBehavior::OnEvaluateReadiness(float elapsedTime)
 {
     (void)elapsedTime;
-    if ((m_StateFlags & BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED) != 0 && m_TargetKind == FACE_KIND_OBJECT && GetWatchedTarget() != nullptr)
+    if (m_DirectiveAccepted && m_TargetKind == FACE_KIND_OBJECT && GetWatchedTarget() != nullptr)
     {
         return BEHAVIOR_READINESS_WEIGHTED;
     }
@@ -396,7 +396,7 @@ bool CFaceBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
 {
     if (directiveOp == nullptr)
     {
-        m_StateFlags = (unsigned char)(m_StateFlags & ~BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED);
+        m_DirectiveAccepted = false;
         return false;
     }
 
@@ -413,30 +413,30 @@ bool CFaceBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
         m_TargetWatcher.Set(target);
         if (GetWatchedTarget() == nullptr)
         {
-            m_StateFlags = (unsigned char)(m_StateFlags & ~BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED);
+            m_DirectiveAccepted = false;
             return false;
         }
-        m_StateFlags = (unsigned char)(m_StateFlags | BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED);
+        m_DirectiveAccepted = true;
         return true;
     }
     case FACE_KIND_POINT:
     {
         m_TargetPosition = op->FacePoint;
-        m_StateFlags = (unsigned char)(m_StateFlags | BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED);
+        m_DirectiveAccepted = true;
         return true;
     }
     case FACE_KIND_ORIENTATION:
     {
         m_Orientation = op->Orientation;
-        m_StateFlags = (unsigned char)(m_StateFlags | BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED);
+        m_DirectiveAccepted = true;
         return true;
     }
     case FACE_KIND_AHEAD:
-        m_StateFlags = (unsigned char)(m_StateFlags | BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED);
+        m_DirectiveAccepted = true;
         m_TargetKind = FACE_KIND_AHEAD;
         return true;
     default:
-        m_StateFlags = (unsigned char)(m_StateFlags & ~BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED);
+        m_DirectiveAccepted = false;
         return false;
     }
 }
