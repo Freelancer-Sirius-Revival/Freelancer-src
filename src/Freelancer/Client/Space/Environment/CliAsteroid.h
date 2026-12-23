@@ -108,6 +108,8 @@ private:
     // Merges the meshes of the asteroids of a cube.
     void MergeCubeMesh(int lod, char const* fieldINIRel);
 
+    AsteroidBand* FindBand(int pieceIndex);
+
     void DrawNearField(CSpaceCamera* cam);
     // The parts of DrawNearField.
     void DrawCubes(CSpaceCamera* cam);

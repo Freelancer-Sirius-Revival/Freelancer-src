@@ -683,19 +683,25 @@ void CliAsteroid::Update(CSpaceCamera* cam, float dt)
     }
 }
 
+// The band of the field or the exclusion band with this piece; null for an unknown piece.
+AsteroidBand* CliAsteroid::FindBand(int pieceIndex)
+{
+    if (m_Band.HasPiece(pieceIndex))
+        return &m_Band;
+    for (AsteroidBand& band : m_ExclusionBands)
+    {
+        if (band.HasPiece(pieceIndex))
+            return &band;
+    }
+    return nullptr;
+}
+
 // Retail: 0x00524740
 float* CliAsteroid::GetPiecePos(int pieceIndex, float* outXYZ)
 {
-    int const primary = this->m_Band.GetRenderParts();
-    if (pieceIndex < primary && pieceIndex >= 0)
-        return this->m_Band.GetPiecePos(pieceIndex, outXYZ);
-
-    for (AsteroidBand& band : m_ExclusionBands)
-    {
-        int const base = band.FirstPiece;
-        if (pieceIndex >= base && pieceIndex < base + band.GetRenderParts())
-            return band.GetPiecePos(pieceIndex, outXYZ);
-    }
+    AsteroidBand* const band = FindBand(pieceIndex);
+    if (band != nullptr)
+        return band->GetPiecePos(pieceIndex, outXYZ);
 
     g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s",
           __FILE__, __LINE__,
@@ -709,16 +715,9 @@ float* CliAsteroid::GetPiecePos(int pieceIndex, float* outXYZ)
 // Retail: 0x005247f0
 float CliAsteroid::GetPieceRadius(int pieceIndex)
 {
-    int const primary = this->m_Band.GetRenderParts();
-    if (pieceIndex < primary && pieceIndex >= 0)
-        return this->m_Band.GetPieceRadius(pieceIndex);
-
-    for (AsteroidBand& band : m_ExclusionBands)
-    {
-        int const base = band.FirstPiece;
-        if (pieceIndex >= base && pieceIndex < base + band.GetRenderParts())
-            return band.GetPieceRadius(pieceIndex);
-    }
+    AsteroidBand* const band = FindBand(pieceIndex);
+    if (band != nullptr)
+        return band->GetPieceRadius(pieceIndex);
 
     g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s",
           __FILE__, __LINE__,
@@ -763,24 +762,9 @@ void CliAsteroid::DrawFarPiece(CSpaceCamera* cam, int pieceIndex)
     DALib::g_Pipeline->GetRenderState(D3DRS_ALPHAREF, &savedAlphaRef);
     DALib::g_Pipeline->SetRenderState(D3DRS_ALPHAREF, ASTEROID_ALPHA_REF_BLEND);
 
-    int const primaryCount = m_Band.GetRenderParts();
-    int const primaryBase = m_Band.FirstPiece;
-    if (pieceIndex < primaryCount + primaryBase)
-    {
-        m_Band.DrawPiece(pieceIndex);
-    }
-    else
-    {
-        for (AsteroidBand& exBand : m_ExclusionBands)
-        {
-            int const exBase = exBand.FirstPiece;
-            if (pieceIndex >= exBase && pieceIndex < exBase + exBand.GetRenderParts())
-            {
-                exBand.DrawPiece(pieceIndex);
-                break;
-            }
-        }
-    }
+    AsteroidBand* const band = FindBand(pieceIndex);
+    if (band != nullptr)
+        band->DrawPiece(pieceIndex);
 
     Win3DDisable(WIN3D_BLEND);
     Win3DEnable(WIN3D_DEPTH_TEST);

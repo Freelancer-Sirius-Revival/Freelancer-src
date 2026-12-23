@@ -89,6 +89,10 @@ public:
     void SetZone(Universe::IZone* value) { m_Zone = value; }
     void SetMaxAlpha(float value) { m_MaxAlpha = value; }
     int GetRenderParts() const { return m_RenderParts; }
+    bool HasPiece(int pieceIndex) const
+    {
+        return pieceIndex >= FirstPiece && pieceIndex < FirstPiece + m_RenderParts;
+    }
 
     AsteroidBand();
     void ParseINI(INIReader& reader, ShapeDB* shapes);
