@@ -5,8 +5,7 @@
 
 #pragma once
 
-// True from 0.999.
-// screen. This is what lets the letterbox snap instead of animating: nobody can see the change.
+// True from 0.999. The letterbox then changes at once instead of moving.
 bool IsFadeOpaque();
 
 float GetFadeLevel();
