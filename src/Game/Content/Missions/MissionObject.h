@@ -468,6 +468,10 @@ private:
     void SnapshotSingleShip(CContentNpcShip* npc, CSystemInfo* playerSystem);
     void SnapshotEncounterShip(CContentNpcShip* npc);
     void SnapshotFormation(FormationNpcs const& formationNpcs, unsigned int formationRef, CSystemInfo* playerSystem);
+    // Adds the attitudes of one object towards the player, the ships and solars of the mission
+    // and SolarReps, for SolarReps in both directions.
+    void SnapshotVibesOf(unsigned int objectID, FixedString<0x30> const& nickname,
+                         unsigned int systemID);
     void LoadSavedShip(INIReader* reader, std::vector<CMissionShip>& pendingShips,
                        MissionDirectiveList& objectiveList, MissionMetaBehaviorList& metaList);
     void LoadSavedEncounter(INIReader* reader, MissionDirectiveList& objectiveList);
