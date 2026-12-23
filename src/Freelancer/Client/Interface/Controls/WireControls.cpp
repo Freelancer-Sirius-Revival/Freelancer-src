@@ -135,31 +135,12 @@ void CWireStaticControl::SetPosition(Vector const* newPosition)
 {
     m_Attached = true;
 
-    Vector placed;
-    if ((m_PositionFlags & WIN_POSITION_ADD_OFFSET) != 0)
-    {
-        Vector attach;
-        GetAttachPosition(&attach);
-        placed.x = newPosition->x + attach.x;
-        placed.y = attach.y + newPosition->y;
-        placed.z = attach.z + newPosition->z;
-    }
-    else
-    {
-        placed = *newPosition;
-    }
+    Vector attach;
+    GetAttachPosition(&attach);
+    Vector const placed = *newPosition + attach;
     CWinControl::SetPosition(&placed);
 
-    if ((m_PositionFlags & WIN_POSITION_ADD_OFFSET) != 0)
-    {
-        m_WireCenter.x = Offset.x + Placement.translation.x;
-        m_WireCenter.y = Offset.y + Placement.translation.y;
-        m_WireCenter.z = Offset.z + Placement.translation.z;
-    }
-    else
-    {
-        m_WireCenter = Placement.translation;
-    }
+    m_WireCenter = OffsetPosition();
 }
 
 // Retail: 0x005a3a30
@@ -246,8 +227,7 @@ void CWireStaticControl::Draw()
     if (m_UseColour)
         colour = m_Colour;
 
-    Vector const centre = {Placement.translation.x + Offset.x, Placement.translation.y + Offset.y,
-                           Placement.translation.z + Offset.z};
+    Vector const centre = OffsetPosition();
     m_WireCenter = centre;
     Vector cornerA = {-HalfExtents.x, -HalfExtents.y, -HalfExtents.z};
     Vector cornerB = {-cornerA.x, cornerA.y, cornerA.z};
@@ -324,9 +304,7 @@ void CWireStaticControl::Init(Vector const* newOffset, Vector const* newHalfExte
 {
     m_EdgeMask = (newEdgeMask != 0) ? newEdgeMask : WIRE_EDGE_ALL;
     Offset = *newOffset;
-    m_WireCenter.x = Offset.x + Placement.translation.x;
-    m_WireCenter.y = Offset.y + Placement.translation.y;
-    m_WireCenter.z = Offset.z + Placement.translation.z;
+    m_WireCenter = OffsetPosition();
     HalfExtents = *newHalfExtents;
     m_WireState = (unsigned char)((m_WireState & ~WIRE_ALWAYS_WHITE) | (alwaysWhite ? WIRE_ALWAYS_WHITE : 0));
     m_NoZEnable = newNoZEnable;

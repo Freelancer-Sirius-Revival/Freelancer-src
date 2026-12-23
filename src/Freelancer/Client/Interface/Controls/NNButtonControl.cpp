@@ -115,9 +115,7 @@ namespace
         }
         else
         {
-            where.x = button->Offset.x + button->Placement.translation.x;
-            where.y = button->Placement.translation.y + button->Offset.y;
-            where.z = button->Placement.translation.z + button->Offset.z;
+            where = button->OffsetPosition();
         }
 
         if (NNMontageDrawTileAt(tile, &where, colour, size, MONTAGE_MIRROR_NONE, 0.0f))
@@ -201,34 +199,14 @@ void CNNButtonControl::SetPosition(Vector const* newPosition)
 {
     m_Attached = true;
 
-    Vector placed;
-    if ((m_PositionFlags & WIN_POSITION_ADD_OFFSET) != 0)
-    {
-        Vector attach;
-        GetAttachPosition(&attach);
-        placed.x = newPosition->x + attach.x;
-        placed.y = attach.y + newPosition->y;
-        placed.z = attach.z + newPosition->z;
-    }
-    else
-    {
-        placed = *newPosition;
-    }
+    Vector attach;
+    GetAttachPosition(&attach);
+    Vector const placed = *newPosition + attach;
     CWinControl::SetPosition(&placed);
 
     if (!HasInstance(this))
         return;
-    Vector instance;
-    if ((m_PositionFlags & WIN_POSITION_ADD_OFFSET) != 0)
-    {
-        instance.x = Offset.x + Placement.translation.x;
-        instance.y = Offset.y + Placement.translation.y;
-        instance.z = Offset.z + Placement.translation.z;
-    }
-    else
-    {
-        instance = Placement.translation;
-    }
+    Vector const instance = OffsetPosition();
     DALib::g_Engine->SetInstancePosition(m_MeshHolder.EngineInstance, &instance);
     DALib::g_Engine->UpdateInstance(m_MeshHolder.EngineInstance, 0, 0.0f);
 }
@@ -293,10 +271,7 @@ bool CNNButtonControl::Create(CWin3D* newParent, void* data)
                 if (!HasInstance(this))
                     continue;
 
-                Vector placed;
-                placed.z = Offset.z + Placement.translation.z;
-                placed.y = Offset.y + Placement.translation.y;
-                placed.x = Placement.translation.x + Offset.x;
+                Vector const placed = OffsetPosition();
                 DALib::g_Engine->SetInstancePosition(m_MeshHolder.EngineInstance, &placed);
                 DALib::g_Engine->UpdateInstance(m_MeshHolder.EngineInstance, 0, 0.0f);
                 continue;
@@ -801,10 +776,7 @@ void CNNToggleButtonControl::PlaceToggleMesh()
 {
     if (HasToggleInstance(this))
     {
-        Vector placed;
-        placed.x = Offset.x + Placement.translation.x;
-        placed.y = Offset.y + Placement.translation.y;
-        placed.z = Offset.z + Placement.translation.z;
+        Vector const placed = OffsetPosition();
         DALib::g_Engine->SetInstancePosition(m_ToggleMesh.EngineInstance, &placed);
         DALib::g_Engine->UpdateInstance(m_ToggleMesh.EngineInstance, 0, 0.0f);
         if (HasInstance(this))
@@ -1039,17 +1011,7 @@ intptr_t CNNToggleButtonControl::SetProperty(int msg, uintptr_t value, uintptr_t
         Offset = *reinterpret_cast<Vector const*>(value);
         if (HasInstance(this))
         {
-            Vector placed;
-            if ((m_PositionFlags & WIN_POSITION_ADD_OFFSET) != 0)
-            {
-                placed.x = Offset.x + Placement.translation.x;
-                placed.y = Offset.y + Placement.translation.y;
-                placed.z = Offset.z + Placement.translation.z;
-            }
-            else
-            {
-                placed = Placement.translation;
-            }
+            Vector const placed = OffsetPosition();
             DALib::g_Engine->SetInstancePosition(m_ToggleMesh.EngineInstance, &placed);
             DALib::g_Engine->UpdateInstance(m_ToggleMesh.EngineInstance, 0, 0.0f);
         }

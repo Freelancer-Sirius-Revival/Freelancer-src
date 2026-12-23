@@ -21,7 +21,7 @@
 
 namespace
 {
-    void SetInstancePositionAndUpdate(InstanceIndex instance, Vector* position)
+    void SetInstancePositionAndUpdate(InstanceIndex instance, Vector const* position)
     {
         DALib::g_Engine->SetInstancePosition(instance, position);
         DALib::g_Engine->UpdateInstance(instance, 0, 0.0f);
@@ -52,7 +52,6 @@ CWinControl::CWinControl()
     m_ToolTipIDs = 0;
     m_UserData = 0;
     m_OwnerData = nullptr;
-    m_PositionFlags = (unsigned char)(m_PositionFlags | WIN_POSITION_ADD_OFFSET);
     m_IdentityHitOrientation = true;
     m_HitOffset = {0.0f, 0.0f, 0.0f};
     m_Attached = false;
@@ -100,9 +99,7 @@ bool CWinControl::HitTest(Vector const* ray)
     }
     else
     {
-        xform.translation.x = Placement.translation.x + Offset.x;
-        xform.translation.y = Placement.translation.y + Offset.y;
-        xform.translation.z = Placement.translation.z + Offset.z;
+        xform.translation = OffsetPosition();
     }
     xform.translation.x = xform.translation.x + m_HitOffset.x;
     xform.translation.y = xform.translation.y + m_HitOffset.y;
@@ -131,17 +128,7 @@ void CWinControl::SetPosition(Vector const* newPosition)
     Placement.translation = *newPosition;
     if (m_MeshHolder.EngineInstance != INVALID_INSTANCE_INDEX)
     {
-        Vector placed;
-        if ((m_PositionFlags & WIN_POSITION_ADD_OFFSET) != 0)
-        {
-            placed.x = Offset.x + Placement.translation.x;
-            placed.y = Placement.translation.y + Offset.y;
-            placed.z = Placement.translation.z + Offset.z;
-        }
-        else
-        {
-            placed = Placement.translation;
-        }
+        Vector const placed = OffsetPosition();
         SetInstancePositionAndUpdate(m_MeshHolder.EngineInstance, &placed);
     }
 
@@ -268,10 +255,7 @@ void CWinControl::LoadINI(char const* path)
             if (!m_MeshHolder.HasInstance())
                 continue;
 
-            Vector placed;
-            placed.z = Offset.z + Placement.translation.z;
-            placed.y = Offset.y + Placement.translation.y;
-            placed.x = Offset.x + Placement.translation.x;
+            Vector const placed = OffsetPosition();
             SetInstancePositionAndUpdate(m_MeshHolder.EngineInstance, &placed);
             continue;
         }
@@ -457,9 +441,7 @@ void CWinControl::SetMesh(char const* path, char const* materialPath)
     {
         Transform xform;
         MatrixSetIdentity(xform.rotation);
-        xform.translation.x = Offset.x + Placement.translation.x;
-        xform.translation.y = Offset.y + Placement.translation.y;
-        xform.translation.z = Offset.z + Placement.translation.z;
+        xform.translation = OffsetPosition();
         DALib::g_Engine->SetInstanceMatrix(m_MeshHolder.EngineInstance, &xform);
         DALib::g_Engine->UpdateInstance(m_MeshHolder.EngineInstance, 0, 0.0f);
     }
@@ -518,17 +500,7 @@ intptr_t CWinControl::SetProperty(int msg, uintptr_t value, uintptr_t /*extra*/)
         if (m_MeshHolder.EngineInstance == INVALID_INSTANCE_INDEX)
             return 0;
 
-        Vector placed;
-        if ((m_PositionFlags & WIN_POSITION_ADD_OFFSET) != 0)
-        {
-            placed.x = Offset.x + Placement.translation.x;
-            placed.y = Offset.y + Placement.translation.y;
-            placed.z = Offset.z + Placement.translation.z;
-        }
-        else
-        {
-            placed = Placement.translation;
-        }
+        Vector const placed = OffsetPosition();
         SetInstancePositionAndUpdate(m_MeshHolder.EngineInstance, &placed);
         return 0;
     }
@@ -537,9 +509,7 @@ intptr_t CWinControl::SetProperty(int msg, uintptr_t value, uintptr_t /*extra*/)
         {
             Transform xform;
             xform.rotation = *reinterpret_cast<Matrix const*>(value);
-            xform.translation.x = Placement.translation.x + Offset.x;
-            xform.translation.y = Placement.translation.y + Offset.y;
-            xform.translation.z = Placement.translation.z + Offset.z;
+            xform.translation = OffsetPosition();
             DALib::g_Engine->SetInstanceMatrix(m_MeshHolder.EngineInstance, &xform);
             DALib::g_Engine->UpdateInstance(m_MeshHolder.EngineInstance, 0, 0.0f);
         }

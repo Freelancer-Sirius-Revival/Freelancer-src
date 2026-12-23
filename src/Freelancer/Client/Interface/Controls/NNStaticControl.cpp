@@ -57,7 +57,7 @@ namespace
     {
         Transform transform;
         TransformSetIdentity(transform);
-        transform.translation = self->Offset + self->Placement.translation;
+        transform.translation = self->OffsetPosition();
         DALib::g_Engine->SetInstanceMatrix(self->GetMeshHolder().EngineInstance, &transform);
         DALib::g_Engine->UpdateInstance(self->GetMeshHolder().EngineInstance, 0, 0.0f);
     }
@@ -123,34 +123,14 @@ CNNStaticControl::~CNNStaticControl()
 // Retail: 0x005896b0
 void CNNStaticControl::SetPosition(Vector const* newPosition)
 {
-    Vector placed;
-    if ((m_PositionFlags & WIN_POSITION_ADD_OFFSET) != 0)
-    {
-        Vector attach;
-        GetAttachPosition(&attach);
-        placed.x = attach.x + newPosition->x;
-        placed.y = attach.y + newPosition->y;
-        placed.z = attach.z + newPosition->z;
-    }
-    else
-    {
-        placed = *newPosition;
-    }
+    Vector attach;
+    GetAttachPosition(&attach);
+    Vector const placed = *newPosition + attach;
     Placement.translation = placed;
 
     if (HasInstance(this))
     {
-        Vector instance;
-        if ((m_PositionFlags & WIN_POSITION_ADD_OFFSET) != 0)
-        {
-            instance.x = Placement.translation.x + Offset.x;
-            instance.y = Placement.translation.y + Offset.y;
-            instance.z = Placement.translation.z + Offset.z;
-        }
-        else
-        {
-            instance = Placement.translation;
-        }
+        Vector const instance = OffsetPosition();
         DALib::g_Engine->SetInstancePosition(m_MeshHolder.EngineInstance, &instance);
         DALib::g_Engine->UpdateInstance(m_MeshHolder.EngineInstance, 0, 0.0f);
     }

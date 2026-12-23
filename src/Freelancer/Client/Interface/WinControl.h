@@ -169,12 +169,6 @@ enum WinControlNotify
 // Sets x and y from the size of the mesh.
 bool WinControlHalfExtentsFromMesh(Vector* halfExtents, CClientMeshHolder* holder);
 
-// Bits of m_PositionFlags.
-enum WinPositionFlag
-{
-    WIN_POSITION_ADD_OFFSET = 0x1,   // the mesh stands at the position plus Offset
-};
-
 // Switches of CreateStaticControl, named after their ini keys.
 enum StaticControlFlags
 {
@@ -537,6 +531,8 @@ public:
         bool thumbNoMeshRender, int minRange, int maxRange, int pageSize,
         bool sliderBehavior, bool noZEnableArg);
 
+    // The position plus Offset: there the control is drawn and hit.
+    Vector OffsetPosition() const { return Placement.translation + Offset; }
     CClientMeshHolder const& GetMeshHolder() const { return m_MeshHolder; }
     CClientMeshHolder& GetMeshHolder() { return m_MeshHolder; }
     void RestoreHomeOffset() { Offset = m_HomeOffset; }
@@ -580,7 +576,6 @@ protected:
 
     int m_UserData;                   // for the owner
     void* m_OwnerData;                 // for the owner
-    unsigned char m_PositionFlags;   // WinPositionFlag
     // Of the hardpoint of the parent's mesh that the control is attached to.
     Transform m_AttachXform;
     bool m_Attached;

@@ -239,9 +239,7 @@ void CCargoBarControl::Draw()
 
     Transform matrix;
     matrix.rotation = Placement.rotation;
-    matrix.translation.x = Placement.translation.x + Offset.x;
-    matrix.translation.y = Placement.translation.y + Offset.y;
-    matrix.translation.z = Placement.translation.z + Offset.z;
+    matrix.translation = OffsetPosition();
     Win3DBindModelview(nullptr, &matrix);
     Win3DDisable(WIN3D_TEXTURE2D);
     Win3DDisable(WIN3D_DEPTH_TEST);
@@ -410,9 +408,7 @@ bool CCargoBarControl::HitTest(Vector const* ray)
     // Without the hit offset and the notification of CWinControl.
     Transform xform;
     xform.rotation = Placement.rotation;
-    xform.translation.x = Placement.translation.x + Offset.x;
-    xform.translation.y = Placement.translation.y + Offset.y;
-    xform.translation.z = Placement.translation.z + Offset.z;
+    xform.translation = OffsetPosition();
     return Win3DRayHitsAABBHalfExtents(&HalfExtents, &xform, ray);
 }
 
