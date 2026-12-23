@@ -6,7 +6,6 @@
 
 #include "Common/Fonts/IDsRdl.h"
 #include "Common/Fonts/IDsStrings.h"
-#include "Interface/Controls/TextScratch.h"
 #include "Core/Player.h"
 
 #include "Common/Archetype.h"
@@ -18,24 +17,11 @@
 #include "Decomp/DecompStrings.h"
 #include "Resources/StringIDs.h"
 
-#include <cstdio>
-#include <cstring>
+#include <string>
+#include <wchar.h>
 
 namespace
 {
-    // Including the terminator.
-    constexpr int DEALER_STAT_TEXT_LENGTH = 0xff;
-    constexpr int VALUE_BUFFER_LENGTH = 256;
-    // Leaves room for the number before the unit and the line break after it.
-    constexpr int UNIT_TEXT_LENGTH = VALUE_BUFFER_LENGTH - 16;
-} // namespace
-
-namespace
-{
-    // Both are the shared text buffers of TextScratch.h.
-    wchar_t* const DEALER_STAT_LINE = g_NNTextScratchB;
-    wchar_t* const DEALER_STAT_UNIT = g_NNTextScratchA;
-
     // The top speed that is shown for a thruster is (thrust + bias) * scale.
     const float THRUSTER_SPEED_BIAS = 48000.0f;
     const float THRUSTER_SPEED_SCALE = 0.0016666667f; // 1/600
@@ -61,177 +47,81 @@ namespace
 
     DecompExtended::Registration s_EquipmentStatKeysRegistration(EQUIPMENT_STAT_KEYS);
 
-    int FtolTrunc(float value)
+    std::wstring IDsText(unsigned ids)
     {
-        return (int)value;
+        wchar_t text[0x100];
+        GetIDsStringWWithRawFallback(ids, text, (int)_countof(text));
+        return text;
     }
 
-    void ClearLine()
+    // Without the fraction.
+    std::wstring WholeText(float value)
     {
-        DEALER_STAT_LINE[0] = L'\0';
+        return std::to_wstring((int)value);
     }
 
-    void FlushLine(RenderDisplayList& outRdl)
+    std::wstring DecimalText(float value)
     {
-        const size_t len = wcslen(DEALER_STAT_LINE);
-        AppendTextMaybeXMLRdl(DEALER_STAT_LINE, (unsigned int)len, outRdl, false);
-        ClearLine();
+        wchar_t text[0x40];
+        swprintf(text, _countof(text), L"%0.2f", value);
+        return text;
     }
 
-    void EmitLabel(unsigned ids, bool emitLabels)
+    // Writes one line for each value. The labels and the values can go into two texts, whose lines
+    // stay side by side because each line ends with a line break even without its text.
+    class StatWriter
     {
-        if (!emitLabels)
-            return;
-        GetIDsStringWWithRawFallback(ids, DEALER_STAT_LINE, DEALER_STAT_TEXT_LENGTH);
-    }
-
-    void EmitNewlineOnly(wchar_t* dest)
-    {
-        wcscpy(dest, L"\n");
-    }
-
-    void EmitIntNewline(wchar_t* dest, int value)
-    {
-        _snwprintf(dest, VALUE_BUFFER_LENGTH - 1, L"%d\n", value);
-        dest[VALUE_BUFFER_LENGTH - 1] = L'\0';
-    }
-
-    void EmitFloat2Newline(wchar_t* dest, float value)
-    {
-        _snwprintf(dest, VALUE_BUFFER_LENGTH - 1, L"%0.2f\n", value);
-        dest[VALUE_BUFFER_LENGTH - 1] = L'\0';
-    }
-
-    void EmitIntNoNewline(wchar_t* dest, int value)
-    {
-        _snwprintf(dest, VALUE_BUFFER_LENGTH - 1, L"%d", value);
-        dest[VALUE_BUFFER_LENGTH - 1] = L'\0';
-    }
-
-    void EmitPercentNewline(wchar_t* dest, int value)
-    {
-        _snwprintf(dest, VALUE_BUFFER_LENGTH - 1, L"%d%%\n", value);
-        dest[VALUE_BUFFER_LENGTH - 1] = L'\0';
-    }
-
-    void AppendUnitSuffix(wchar_t* dest, unsigned unitIDs)
-    {
-        GetIDsStringWWithRawFallback(unitIDs, DEALER_STAT_UNIT, UNIT_TEXT_LENGTH);
-        wcscat(dest, DEALER_STAT_UNIT);
-        wcscat(dest, L"\n");
-    }
-
-    // 0 for a mount type without classes.
-    unsigned ClassIDsForHPType(HPAttachmentType hp)
-    {
-        const int value = (int)hp;
-        if (value >= HP_TYPE_GUN_SPECIAL1 && value <= HP_TYPE_GUN_SPECIAL10)
-            return IDS_GUN_MISSILE_CLASS;
-        if (value >= HP_TYPE_TURRET_SPECIAL1 && value <= HP_TYPE_TURRET_SPECIAL10)
-            return IDS_TURRET_CLASS;
-        if (value >= HP_TYPE_FIGHTER_SHIELD_SPECIAL1 && value <= HP_TYPE_FIGHTER_SHIELD_SPECIAL10)
-            return IDS_FIGHTER_SHIELD_CLASS;
-        if (value >= HP_TYPE_ELITE_SHIELD_SPECIAL1 && value <= HP_TYPE_ELITE_SHIELD_SPECIAL10)
-            return IDS_ELITE_SHIELD_CLASS;
-        if (value >= HP_TYPE_FREIGHTER_SHIELD_SPECIAL1 && value <= HP_TYPE_FREIGHTER_SHIELD_SPECIAL10)
-            return IDS_FREIGHTER_SHIELD_CLASS;
-        return 0;
-    }
-
-    // 1 to 10, 0 for a mount type without classes.
-    int TechLevelForHPType(HPAttachmentType hp)
-    {
-        const int value = (int)hp;
-        int bandStart = 0;
-        if (value >= HP_TYPE_GUN_SPECIAL1 && value <= HP_TYPE_GUN_SPECIAL10)
-            bandStart = HP_TYPE_GUN_SPECIAL1;
-        else if (value >= HP_TYPE_TURRET_SPECIAL1 && value <= HP_TYPE_TURRET_SPECIAL10)
-            bandStart = HP_TYPE_TURRET_SPECIAL1;
-        else if (value >= HP_TYPE_FIGHTER_SHIELD_SPECIAL1 && value <= HP_TYPE_FIGHTER_SHIELD_SPECIAL10)
-            bandStart = HP_TYPE_FIGHTER_SHIELD_SPECIAL1;
-        else if (value >= HP_TYPE_ELITE_SHIELD_SPECIAL1 && value <= HP_TYPE_ELITE_SHIELD_SPECIAL10)
-            bandStart = HP_TYPE_ELITE_SHIELD_SPECIAL1;
-        else if (value >= HP_TYPE_FREIGHTER_SHIELD_SPECIAL1 && value <= HP_TYPE_FREIGHTER_SHIELD_SPECIAL10)
-            bandStart = HP_TYPE_FREIGHTER_SHIELD_SPECIAL1;
-        else
-            return 0;
-        return (value - bandStart) + 1;
-    }
-
-    void EmitClassAndLevel(RenderDisplayList& outRdl, HPAttachmentType hp, bool emitLabels,
-                           bool emitValues)
-    {
-        const unsigned classIDs = ClassIDsForHPType(hp);
-        if (classIDs == 0)
-            return;
-
-        EmitLabel(classIDs, emitLabels);
-
-        wchar_t valueBuf[VALUE_BUFFER_LENGTH];
-        if (!emitValues)
-            EmitNewlineOnly(valueBuf);
-        else
-            EmitIntNewline(valueBuf, TechLevelForHPType(hp));
-
-        wcscat(DEALER_STAT_LINE, valueBuf);
-        FlushLine(outRdl);
-    }
-
-    void EmitIntStat(RenderDisplayList& outRdl, unsigned labelIDs, float value, bool emitLabels,
-                     bool emitValues)
-    {
-        EmitLabel(labelIDs, emitLabels);
-        wchar_t valueBuf[VALUE_BUFFER_LENGTH];
-        if (!emitValues)
-            EmitNewlineOnly(valueBuf);
-        else
-            EmitIntNewline(valueBuf, FtolTrunc(value));
-        wcscat(DEALER_STAT_LINE, valueBuf);
-        FlushLine(outRdl);
-    }
-
-    void EmitIntStatWithUnit(RenderDisplayList& outRdl, unsigned labelIDs, float value,
-                             unsigned unitIDs, bool emitLabels, bool emitValues)
-    {
-        EmitLabel(labelIDs, emitLabels);
-        wchar_t valueBuf[VALUE_BUFFER_LENGTH];
-        if (!emitValues)
+    public:
+        StatWriter(RenderDisplayList& rdl, bool labels, bool values)
+            : m_Rdl(rdl), m_Labels(labels), m_Values(values)
         {
-            EmitNewlineOnly(valueBuf);
         }
-        else
+
+        void Line(std::wstring const& label, std::wstring const& value)
         {
-            EmitIntNoNewline(valueBuf, FtolTrunc(value));
-            AppendUnitSuffix(valueBuf, unitIDs);
+            std::wstring line;
+            if (m_Labels)
+                line += label;
+            if (m_Values)
+                line += m_ValuesHidden ? DecompStrings::Get(DecompStrings::STAT_NOT_AVAILABLE) : value;
+            line += L"\n";
+            AppendTextMaybeXMLRdl(line.c_str(), (unsigned)line.size(), m_Rdl, false);
         }
-        wcscat(DEALER_STAT_LINE, valueBuf);
-        FlushLine(outRdl);
-    }
+        void Line(unsigned labelIDs, std::wstring const& value) { Line(IDsText(labelIDs), value); }
 
-    void EmitFloatStat(RenderDisplayList& outRdl, unsigned labelIDs, float value, bool emitLabels,
-                       bool emitValues)
-    {
-        EmitLabel(labelIDs, emitLabels);
-        wchar_t valueBuf[VALUE_BUFFER_LENGTH];
-        if (!emitValues)
-            EmitNewlineOnly(valueBuf);
-        else
-            EmitFloat2Newline(valueBuf, value);
-        wcscat(DEALER_STAT_LINE, valueBuf);
-        FlushLine(outRdl);
-    }
+        // The next lines show n/a.
+        void HideValues() { m_ValuesHidden = true; }
 
-    void EmitPercentStat(RenderDisplayList& outRdl, unsigned labelIDs, int value, bool emitLabels,
-                         bool emitValues)
+    private:
+        RenderDisplayList& m_Rdl;
+        bool m_Labels;
+        bool m_Values;
+        bool m_ValuesHidden = false;
+    };
+
+    // A mount type with the classes 1 to 10.
+    struct MountClassRange
     {
-        EmitLabel(labelIDs, emitLabels);
-        wchar_t valueBuf[VALUE_BUFFER_LENGTH];
-        if (!emitValues)
-            EmitNewlineOnly(valueBuf);
-        else
-            EmitPercentNewline(valueBuf, value);
-        wcscat(DEALER_STAT_LINE, valueBuf);
-        FlushLine(outRdl);
+        HPAttachmentType First;
+        HPAttachmentType Last;
+        unsigned NameIDs;
+    };
+    MountClassRange const MOUNT_CLASS_RANGES[] = {
+        {HP_TYPE_GUN_SPECIAL1, HP_TYPE_GUN_SPECIAL10, IDS_GUN_MISSILE_CLASS},
+        {HP_TYPE_TURRET_SPECIAL1, HP_TYPE_TURRET_SPECIAL10, IDS_TURRET_CLASS},
+        {HP_TYPE_FIGHTER_SHIELD_SPECIAL1, HP_TYPE_FIGHTER_SHIELD_SPECIAL10, IDS_FIGHTER_SHIELD_CLASS},
+        {HP_TYPE_ELITE_SHIELD_SPECIAL1, HP_TYPE_ELITE_SHIELD_SPECIAL10, IDS_ELITE_SHIELD_CLASS},
+        {HP_TYPE_FREIGHTER_SHIELD_SPECIAL1, HP_TYPE_FREIGHTER_SHIELD_SPECIAL10,
+         IDS_FREIGHTER_SHIELD_CLASS}};
+
+    // Nothing for a mount type without classes.
+    void WriteMountClass(StatWriter& writer, HPAttachmentType hp)
+    {
+        for (MountClassRange const& range : MOUNT_CLASS_RANGES)
+        {
+            if (hp >= range.First && hp <= range.Last)
+                writer.Line(range.NameIDs, std::to_wstring((int)hp - (int)range.First + 1));
+        }
     }
 
     void LoadExplosionDamage(const IDString& explosionName, float& outHull, float& outEnergy)
@@ -252,41 +142,25 @@ namespace
         return hull * ShieldEquipConsts::g_HullDamageFactor + energy;
     }
 
-    void BuildShieldGenerator(RenderDisplayList& outRdl, Archetype::CShieldGeneratorArchetype* gen,
-                              bool emitLabels, bool emitValues)
+    void BuildShieldGenerator(StatWriter& writer, Archetype::CShieldGeneratorArchetype* gen)
     {
-        const HPAttachmentType hp = gen->GetHPType();
-        EmitClassAndLevel(outRdl, hp, emitLabels, emitValues);
+        WriteMountClass(writer, gen->GetHPType());
 
         // The shield is offline at offline_threshold, so only the capacity above it counts
         // (CB-173).
         float capacity = gen->MaxCapacity - (float)(long)(gen->OfflineThreshold * gen->MaxCapacity);
         if (capacity < 0.0f)
             capacity = 0.0f;
-        EmitIntStat(outRdl, IDS_SHIELD_CAPACITY, capacity, emitLabels, emitValues);
-        EmitIntStat(outRdl, IDS_REGENERATION_RATE, gen->RegenerationRate, emitLabels, emitValues);
-        EmitIntStat(outRdl, IDS_REGEN_POWER_DRAIN, gen->RebuildPowerDraw, emitLabels, emitValues);
+        writer.Line(IDS_SHIELD_CAPACITY, WholeText(capacity));
+        writer.Line(IDS_REGENERATION_RATE, WholeText(gen->RegenerationRate));
+        writer.Line(IDS_REGEN_POWER_DRAIN, WholeText(gen->RebuildPowerDraw));
     }
 
-    void BuildThruster(RenderDisplayList& outRdl, Archetype::CThrusterArchetype* thruster, bool emitLabels,
-                       bool emitValues)
+    void BuildThruster(StatWriter& writer, Archetype::CThrusterArchetype* thruster)
     {
-        EmitIntStat(outRdl, IDS_THRUSTER_DRAIN, thruster->PowerUsage, emitLabels, emitValues);
-
-        EmitLabel(IDS_THRUSTER_TOP_SPEED, emitLabels);
-        wchar_t valueBuf[VALUE_BUFFER_LENGTH];
-        if (!emitValues)
-        {
-            EmitNewlineOnly(valueBuf);
-        }
-        else
-        {
-            const float speed =
-                (thruster->MaxThrust + THRUSTER_SPEED_BIAS) * THRUSTER_SPEED_SCALE;
-            EmitFloat2Newline(valueBuf, speed);
-        }
-        wcscat(DEALER_STAT_LINE, valueBuf);
-        FlushLine(outRdl);
+        writer.Line(IDS_THRUSTER_DRAIN, WholeText(thruster->PowerUsage));
+        const float speed = (thruster->MaxThrust + THRUSTER_SPEED_BIAS) * THRUSTER_SPEED_SCALE;
+        writer.Line(IDS_THRUSTER_TOP_SPEED, DecimalText(speed));
     }
 
     HPAttachmentType MaxGunHPType(Archetype::CGunArchetype* gun)
@@ -302,10 +176,9 @@ namespace
         return best;
     }
 
-    void BuildGun(RenderDisplayList& outRdl, Archetype::CGunArchetype* gun, bool emitLabels,
-                  bool emitValues)
+    void BuildGun(StatWriter& writer, Archetype::CGunArchetype* gun)
     {
-        EmitClassAndLevel(outRdl, MaxGunHPType(gun), emitLabels, emitValues);
+        WriteMountClass(writer, MaxGunHPType(gun));
 
         if (gun->ProjectileArchetype.IsEmpty())
             return;
@@ -325,8 +198,8 @@ namespace
         const float energyTotal =
             EnergyFromHullAndEnergy(hullTotal, explEnergy + mun->EnergyDamage);
 
-        EmitIntStat(outRdl, IDS_HULL_DAMAGE_PER_SHOT, hullTotal, emitLabels, emitValues);
-        EmitIntStat(outRdl, IDS_SHIELD_DAMAGE_PER_SHOT, energyTotal, emitLabels, emitValues);
+        writer.Line(IDS_HULL_DAMAGE_PER_SHOT, WholeText(hullTotal));
+        writer.Line(IDS_SHIELD_DAMAGE_PER_SHOT, WholeText(energyTotal));
 
         // A guided projectile shows the range of its seeker and the speed at the end of its motor.
         const float muzzleVelocity = gun->MuzzleVelocity;
@@ -335,7 +208,7 @@ namespace
         float firstRange = simpleRange;
         float secondRange = muzzleVelocity;
 
-        if (emitValues && !mun->Motor.IsEmpty())
+        if (!mun->Motor.IsEmpty())
         {
             Archetype::MotorData const* motor = Archetype::GetMotor(mun->Motor.ID);
             if (motor != nullptr && motor->Lifetime > 0.0f)
@@ -348,26 +221,21 @@ namespace
             }
         }
 
-        EmitIntStatWithUnit(outRdl, IDS_STAT_RANGE, firstRange, IDS_UNIT_METERS, emitLabels, emitValues);
-        EmitIntStatWithUnit(outRdl, IDS_PROJECTILE_SPEED, secondRange, IDS_UNIT_METERS_PER_SECOND, emitLabels, emitValues);
+        writer.Line(IDS_STAT_RANGE, WholeText(firstRange) + IDsText(IDS_UNIT_METERS));
+        writer.Line(IDS_PROJECTILE_SPEED, WholeText(secondRange) + IDsText(IDS_UNIT_METERS_PER_SECOND));
 
         float refire = 0.0f;
         if (gun->RefireDelay > 0.0f)
             refire = 1.0f / gun->RefireDelay;
-        EmitFloatStat(outRdl, IDS_REFIRE_RATE, refire, emitLabels, emitValues);
+        writer.Line(IDS_REFIRE_RATE, DecimalText(refire));
 
         if (mun->Seeker == 0)
-        {
-            EmitIntStat(outRdl, IDS_ENERGY_USAGE, gun->PowerUsage, emitLabels, emitValues);
-        }
+            writer.Line(IDS_ENERGY_USAGE, WholeText(gun->PowerUsage));
         else
-        {
-            EmitFloatStat(outRdl, IDS_TURN_RATE, mun->MaxAngularVelocity, emitLabels, emitValues);
-        }
+            writer.Line(IDS_TURN_RATE, DecimalText(mun->MaxAngularVelocity));
     }
 
-    void BuildMineDropper(RenderDisplayList& outRdl, Archetype::CMineDropperArchetype* dropper,
-                          bool emitLabels, bool emitValues)
+    void BuildMineDropper(StatWriter& writer, Archetype::CMineDropperArchetype* dropper)
     {
         if (dropper->ProjectileArchetype.IsEmpty())
             return;
@@ -383,40 +251,29 @@ namespace
         float explEnergy = 0.0f;
         LoadExplosionDamage(mine->ExplosionArch, explHull, explEnergy);
 
-        EmitIntStat(outRdl, IDS_HULL_DAMAGE_PER_SHOT, explHull, emitLabels, emitValues);
-        EmitIntStat(outRdl, IDS_SHIELD_DAMAGE_PER_SHOT, EnergyFromHullAndEnergy(explHull, explEnergy), emitLabels,
-                    emitValues);
-        EmitIntStatWithUnit(outRdl, IDS_TOP_SPEED, mine->TopSpeed, IDS_UNIT_METERS_PER_SECOND, emitLabels, emitValues);
+        writer.Line(IDS_HULL_DAMAGE_PER_SHOT, WholeText(explHull));
+        writer.Line(IDS_SHIELD_DAMAGE_PER_SHOT, WholeText(EnergyFromHullAndEnergy(explHull, explEnergy)));
+        writer.Line(IDS_TOP_SPEED, WholeText(mine->TopSpeed) + IDsText(IDS_UNIT_METERS_PER_SECOND));
     }
 
-    void BuildCounterMeasureStats(RenderDisplayList& outRdl, Archetype::CCounterMeasureArchetype* cm,
-                                  bool emitLabels, bool emitValues)
+    void BuildCounterMeasureStats(StatWriter& writer, Archetype::CCounterMeasureArchetype* cm)
     {
-        EmitIntStatWithUnit(outRdl, IDS_DECOY_RANGE, cm->Range, IDS_UNIT_METERS, emitLabels, emitValues);
-        EmitPercentStat(outRdl, IDS_DECOY_EFFECTIVENESS, cm->DiversionPctg, emitLabels, emitValues);
+        writer.Line(IDS_DECOY_RANGE, WholeText(cm->Range) + IDsText(IDS_UNIT_METERS));
+        writer.Line(IDS_DECOY_EFFECTIVENESS, std::to_wstring(cm->DiversionPctg) + L"%");
     }
 
-    void BuildCmDropper(RenderDisplayList& outRdl, Archetype::CCounterMeasureDropperArchetype* dropper,
-                        bool emitLabels, bool emitValues)
+    void BuildCmDropper(StatWriter& writer, Archetype::CCounterMeasureDropperArchetype* dropper)
     {
         Archetype::CEquipmentArchetype* projEquip = Archetype::GetEquipmentByName(dropper->ProjectileArchetype);
         if (projEquip == nullptr)
             return;
         if (projEquip->GetClassType() != Archetype::A_CLASS_COUNTER_MEASURE)
             return;
-        BuildCounterMeasureStats(outRdl, static_cast<Archetype::CCounterMeasureArchetype*>(projEquip),
-                                 emitLabels, emitValues);
-    }
-
-    void BuildHitPtsConsumable(RenderDisplayList& outRdl, Archetype::CEquipmentArchetype* equip,
-                               unsigned labelIDs, bool emitLabels, bool emitValues)
-    {
-        EmitIntStat(outRdl, labelIDs, equip->HitPts, emitLabels, emitValues);
+        BuildCounterMeasureStats(writer, static_cast<Archetype::CCounterMeasureArchetype*>(projEquip));
     }
 
     // Only the damage of the explosion is shown.
-    void BuildExplosionProjectile(RenderDisplayList& outRdl, Archetype::CEquipmentArchetype* equip,
-                                  bool emitLabels, bool emitValues)
+    void BuildExplosionProjectile(StatWriter& writer, Archetype::CEquipmentArchetype* equip)
     {
         if (equip->ExplosionArch.IsEmpty())
             return;
@@ -424,71 +281,9 @@ namespace
         if (explosion == nullptr)
             return;
 
-        EmitIntStat(outRdl, IDS_HULL_DAMAGE_PER_SHOT, explosion->HullDamage, emitLabels, emitValues);
-        EmitIntStat(outRdl, IDS_SHIELD_DAMAGE_PER_SHOT,
-                    EnergyFromHullAndEnergy(explosion->HullDamage, explosion->EnergyDamage),
-                    emitLabels, emitValues);
-        EmitIntStatWithUnit(outRdl, IDS_EXPLOSION_RANGE, explosion->Radius, IDS_UNIT_METERS, emitLabels, emitValues);
-    }
-
-    void BuildDefaultNewline(RenderDisplayList& outRdl)
-    {
-        wcscpy(DEALER_STAT_LINE, L"\n");
-        FlushLine(outRdl);
-    }
-
-    // A line of the extra statistics.
-    struct ExtraStatLine
-    {
-        unsigned LabelIDs;
-        wchar_t const* LabelText;
-        float Value;
-        int Decimals;               // 0 or 2
-        unsigned UnitIDs;           // 0 to use UnitText
-        wchar_t const* UnitText;    // can be null
-    };
-
-    void EmitExtraStat(RenderDisplayList& outRdl, ExtraStatLine const& line, bool hidden,
-                       bool emitLabels, bool emitValues)
-    {
-        if (line.LabelText == nullptr)
-        {
-            EmitLabel(line.LabelIDs, emitLabels);
-        }
-        else if (emitLabels)
-        {
-            wcsncpy(DEALER_STAT_LINE, line.LabelText, DEALER_STAT_TEXT_LENGTH - 1);
-            DEALER_STAT_LINE[DEALER_STAT_TEXT_LENGTH - 1] = L'\0';
-        }
-
-        wchar_t valueBuf[VALUE_BUFFER_LENGTH];
-        if (!emitValues)
-        {
-            EmitNewlineOnly(valueBuf);
-        }
-        else if (hidden)
-        {
-            _snwprintf(valueBuf, VALUE_BUFFER_LENGTH - 1, L"%ls\n",
-                       DecompStrings::Get(DecompStrings::STAT_NOT_AVAILABLE));
-            valueBuf[VALUE_BUFFER_LENGTH - 1] = L'\0';
-        }
-        else
-        {
-            wchar_t unit[0x40];
-            unit[0] = L'\0';
-            if (line.UnitIDs != 0)
-                GetIDsStringWWithRawFallback(line.UnitIDs, unit, (int)_countof(unit));
-            else if (line.UnitText != nullptr)
-                wcsncpy(unit, line.UnitText, _countof(unit) - 1);
-            unit[_countof(unit) - 1] = L'\0';
-            if (line.Decimals == 0)
-                _snwprintf(valueBuf, VALUE_BUFFER_LENGTH - 1, L"%d%ls\n", FtolTrunc(line.Value), unit);
-            else
-                _snwprintf(valueBuf, VALUE_BUFFER_LENGTH - 1, L"%0.2f%ls\n", line.Value, unit);
-            valueBuf[VALUE_BUFFER_LENGTH - 1] = L'\0';
-        }
-        wcscat(DEALER_STAT_LINE, valueBuf);
-        FlushLine(outRdl);
+        writer.Line(IDS_HULL_DAMAGE_PER_SHOT, WholeText(explosion->HullDamage));
+        writer.Line(IDS_SHIELD_DAMAGE_PER_SHOT, WholeText(EnergyFromHullAndEnergy(explosion->HullDamage, explosion->EnergyDamage)));
+        writer.Line(IDS_EXPLOSION_RANGE, WholeText(explosion->Radius) + IDsText(IDS_UNIT_METERS));
     }
 
     // A non-breaking space in the name of an item hides its extra statistics.
@@ -513,64 +308,50 @@ namespace
     }
 
     // False for a class without extra statistics.
-    bool BuildExtraStats(RenderDisplayList& outRdl, Archetype::CEquipmentArchetype* equip,
-                         bool emitLabels, bool emitValues)
+    bool BuildExtraStats(StatWriter& writer, Archetype::CEquipmentArchetype* equip)
     {
         using namespace DecompStrings;
-        bool const hidden = emitValues && HidesExtraStats(equip);
+        if (HidesExtraStats(equip))
+            writer.HideValues();
         switch (equip->GetClassType())
         {
         case Archetype::A_CLASS_POWER:
         {
             Archetype::CPowerArchetype const* const power =
                 static_cast<Archetype::CPowerArchetype*>(equip);
-            EmitExtraStat(outRdl, {IDS_ENERGY_CAPACITY, nullptr, power->Capacity, 0, 0, nullptr},
-                          hidden, emitLabels, emitValues);
-            EmitExtraStat(outRdl, {0, Get(STAT_CHARGE_RATE), power->ChargeRate, 0, 0,
-                                   Get(STAT_UNIT_PER_SECOND)},
-                          hidden, emitLabels, emitValues);
-            EmitExtraStat(outRdl, {0, Get(STAT_THRUST_CAPACITY), power->ThrustCapacity, 0, 0,
-                                   nullptr},
-                          hidden, emitLabels, emitValues);
-            EmitExtraStat(outRdl, {0, Get(STAT_THRUST_CHARGE_RATE), power->ThrustChargeRate, 0, 0,
-                                   Get(STAT_UNIT_PER_SECOND)},
-                          hidden, emitLabels, emitValues);
+            writer.Line(IDS_ENERGY_CAPACITY, WholeText(power->Capacity));
+            writer.Line(Get(STAT_CHARGE_RATE), WholeText(power->ChargeRate) + Get(STAT_UNIT_PER_SECOND));
+            writer.Line(Get(STAT_THRUST_CAPACITY), WholeText(power->ThrustCapacity));
+            writer.Line(Get(STAT_THRUST_CHARGE_RATE),
+                        WholeText(power->ThrustChargeRate) + Get(STAT_UNIT_PER_SECOND));
             return true;
         }
         case Archetype::A_CLASS_ENGINE:
         {
             Archetype::CEngineArchetype const* const engine =
                 static_cast<Archetype::CEngineArchetype*>(equip);
-            EmitExtraStat(outRdl, {IDS_TOP_SPEED, nullptr, EngineTopSpeed(engine), 0,
-                                   IDS_UNIT_METERS_PER_SECOND, nullptr},
-                          hidden, emitLabels, emitValues);
-            EmitExtraStat(outRdl, {0, Get(STAT_CRUISE_CHARGE_TIME), engine->CruiseChargeTime, 2, 0,
-                                   Get(STAT_UNIT_SECONDS)},
-                          hidden, emitLabels, emitValues);
+            writer.Line(IDS_TOP_SPEED,
+                        WholeText(EngineTopSpeed(engine)) + IDsText(IDS_UNIT_METERS_PER_SECOND));
+            writer.Line(Get(STAT_CRUISE_CHARGE_TIME),
+                        DecimalText(engine->CruiseChargeTime) + Get(STAT_UNIT_SECONDS));
             return true;
         }
         case Archetype::A_CLASS_SCANNER:
         {
             Archetype::CScannerArchetype const* const scanner =
                 static_cast<Archetype::CScannerArchetype*>(equip);
-            EmitExtraStat(outRdl, {IDS_STAT_RANGE, nullptr, scanner->RadarRange, 0,
-                                   IDS_UNIT_METERS, nullptr},
-                          hidden, emitLabels, emitValues);
-            EmitExtraStat(outRdl, {0, Get(STAT_CARGO_SCAN_RANGE), scanner->CargoScanRange, 0,
-                                   IDS_UNIT_METERS, nullptr},
-                          hidden, emitLabels, emitValues);
+            writer.Line(IDS_STAT_RANGE, WholeText(scanner->RadarRange) + IDsText(IDS_UNIT_METERS));
+            writer.Line(Get(STAT_CARGO_SCAN_RANGE),
+                        WholeText(scanner->CargoScanRange) + IDsText(IDS_UNIT_METERS));
             return true;
         }
         case Archetype::A_CLASS_TRACTOR:
         {
             Archetype::CTractorArchetype const* const tractor =
                 static_cast<Archetype::CTractorArchetype*>(equip);
-            EmitExtraStat(outRdl, {IDS_STAT_RANGE, nullptr, tractor->MaxLength, 0,
-                                   IDS_UNIT_METERS, nullptr},
-                          hidden, emitLabels, emitValues);
-            EmitExtraStat(outRdl, {0, Get(STAT_REACH_SPEED), tractor->ReachSpeed, 0,
-                                   IDS_UNIT_METERS_PER_SECOND, nullptr},
-                          hidden, emitLabels, emitValues);
+            writer.Line(IDS_STAT_RANGE, WholeText(tractor->MaxLength) + IDsText(IDS_UNIT_METERS));
+            writer.Line(Get(STAT_REACH_SPEED),
+                        WholeText(tractor->ReachSpeed) + IDsText(IDS_UNIT_METERS_PER_SECOND));
             return true;
         }
         case Archetype::A_CLASS_ARMOR:
@@ -578,9 +359,7 @@ namespace
             Archetype::CArmorArchetype const* const armor =
                 static_cast<Archetype::CArmorArchetype*>(equip);
             // A hit_pts_scale of 1.5 is a bonus of 50 %.
-            EmitExtraStat(outRdl, {0, Get(STAT_HULL_BONUS), (armor->HitPtsScale - 1.0f) * 100.0f,
-                                   0, 0, L"%"},
-                          hidden, emitLabels, emitValues);
+            writer.Line(Get(STAT_HULL_BONUS), WholeText((armor->HitPtsScale - 1.0f) * 100.0f) + L"%");
             return true;
         }
         default:
@@ -589,7 +368,6 @@ namespace
     }
 } // namespace
 
-// A line without label or value still ends with a line break, so that two columns stay aligned.
 // Retail: 0x00484090
 void BuildDealerEquipmentStatText(RenderDisplayList& outRdl, unsigned archID, bool emitLabels,
                                   bool emitValues)
@@ -600,47 +378,41 @@ void BuildDealerEquipmentStatText(RenderDisplayList& outRdl, unsigned archID, bo
     if (equip == nullptr)
         return;
 
-    ClearLine();
-
-    const Archetype::AClassType classType = equip->GetClassType();
-    switch (classType)
+    StatWriter writer(outRdl, emitLabels, emitValues);
+    switch (equip->GetClassType())
     {
     case Archetype::A_CLASS_SHIELD_GENERATOR:
-        BuildShieldGenerator(outRdl, static_cast<Archetype::CShieldGeneratorArchetype*>(equip), emitLabels,
-                             emitValues);
+        BuildShieldGenerator(writer, static_cast<Archetype::CShieldGeneratorArchetype*>(equip));
         break;
     case Archetype::A_CLASS_THRUSTER:
-        BuildThruster(outRdl, static_cast<Archetype::CThrusterArchetype*>(equip), emitLabels, emitValues);
+        BuildThruster(writer, static_cast<Archetype::CThrusterArchetype*>(equip));
         break;
     case Archetype::A_CLASS_GUN:
-        BuildGun(outRdl, static_cast<Archetype::CGunArchetype*>(equip), emitLabels, emitValues);
+        BuildGun(writer, static_cast<Archetype::CGunArchetype*>(equip));
         break;
     case Archetype::A_CLASS_MINE_DROPPER:
-        BuildMineDropper(outRdl, static_cast<Archetype::CMineDropperArchetype*>(equip), emitLabels,
-                         emitValues);
+        BuildMineDropper(writer, static_cast<Archetype::CMineDropperArchetype*>(equip));
         break;
     case Archetype::A_CLASS_COUNTER_MEASURE_DROPPER:
-        BuildCmDropper(outRdl, static_cast<Archetype::CCounterMeasureDropperArchetype*>(equip), emitLabels,
-                       emitValues);
+        BuildCmDropper(writer, static_cast<Archetype::CCounterMeasureDropperArchetype*>(equip));
         break;
     case Archetype::A_CLASS_REPAIR_KIT:
-        BuildHitPtsConsumable(outRdl, equip, IDS_REPAIR_CAPACITY, emitLabels, emitValues);
+        writer.Line(IDS_REPAIR_CAPACITY, WholeText(equip->HitPts));
         break;
     case Archetype::A_CLASS_SHIELD_BATTERY:
-        BuildHitPtsConsumable(outRdl, equip, IDS_ENERGY_CAPACITY, emitLabels, emitValues);
+        writer.Line(IDS_ENERGY_CAPACITY, WholeText(equip->HitPts));
         break;
     case Archetype::A_CLASS_MUNITION:
     case Archetype::A_CLASS_MINE:
-        BuildExplosionProjectile(outRdl, equip, emitLabels, emitValues);
+        BuildExplosionProjectile(writer, equip);
         break;
     case Archetype::A_CLASS_COUNTER_MEASURE:
-        BuildCounterMeasureStats(outRdl, static_cast<Archetype::CCounterMeasureArchetype*>(equip),
-                                 emitLabels, emitValues);
+        BuildCounterMeasureStats(writer, static_cast<Archetype::CCounterMeasureArchetype*>(equip));
         break;
     default:
-        if (s_ExtraEquipmentStats && BuildExtraStats(outRdl, equip, emitLabels, emitValues))
+        if (s_ExtraEquipmentStats && BuildExtraStats(writer, equip))
             break;
-        BuildDefaultNewline(outRdl);
+        AppendTextMaybeXMLRdl(L"\n", 1, outRdl, false);
         break;
     }
 }

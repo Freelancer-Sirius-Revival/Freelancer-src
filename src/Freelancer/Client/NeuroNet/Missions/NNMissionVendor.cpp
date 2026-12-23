@@ -20,7 +20,7 @@
 #include "Interface/Win3D.h"
 #include "Interface/WinFactory.h"
 #include "Interface/Controls/WireControls.h"
-#include "NeuroNet/Chat/ChatInit.h"
+#include "NeuroNet/TextPane.h"
 #include "Interface/Controls/NNButtonControl.h"
 #include "Interface/Controls/NNStaticControl.h"
 #include "Interface/Controls/NNTextControl.h"
@@ -88,19 +88,6 @@ namespace
             reward.BeginMadLib(IDS_REWARD_TBD);
         }
         reward.Sprintf(buffer, TEXT_BUFFER_CHARS);
-    }
-
-    void SetFullText(CRichTextWin* pane, wchar_t const* buffer)
-    {
-        RenderDisplayList text;
-        {
-            CStyleNode style(TEXT_STYLE_BODY);
-            RdlAppendNode(text, style.Clone());
-        }
-        AppendTextMaybeXMLRdl(buffer, (unsigned)wcslen(buffer), text, false);
-        pane->ClearContent();
-        pane->AppendContent(text);
-        pane->SetScrollOrigin(0, 0);
     }
 
     int CountOffers(MirrorPropertyBucket<MissionVendorProperties>* bucket)
@@ -457,7 +444,7 @@ void CNNMissionVendor::ShowSelected()
         m_MissionTitle->SetTextIDs(NO_TEXT);
         m_MissionReward->SetTextIDs(NO_TEXT);
         m_StatusText.Sprintf(buffer, TEXT_BUFFER_CHARS);
-        SetFullText(m_FullText, buffer);
+        SetPaneText(m_FullText, buffer);
         return;
     }
 
@@ -470,7 +457,7 @@ void CNNMissionVendor::ShowSelected()
     m_MissionReward->SetText(buffer);
     m_MissionReject->SetTextIDs(NO_TEXT);
     offer.Briefing.Sprintf(buffer, TEXT_BUFFER_CHARS);
-    SetFullText(m_FullText, buffer);
+    SetPaneText(m_FullText, buffer);
     UpdateVideo();
 }
 
@@ -544,10 +531,7 @@ void CNNMissionVendor::Update()
 {
     CWin3D::Update();
     if (m_CloseRequested)
-    {
-        CNavBar::CloseBarService(false);
-        CWin3D::DeleteTree(this);
-    }
+        CloseWindow();
 }
 
 // The board stays open until the server has answered.
@@ -596,8 +580,7 @@ intptr_t CNNMissionVendor::SetProperty(int msg, uintptr_t control, uintptr_t scr
     {
         if (control == PointerArg(m_CloseButton))
         {
-            CNavBar::CloseBarService(false);
-            CWin3D::DeleteTree(this);
+            CloseWindow();
             return 0;
         }
         if (control == PointerArg(m_AcceptButton))
@@ -638,8 +621,7 @@ bool CNNMissionVendor::OnEvent(unsigned msgID)
 {
     if (msgID != USER_STACKABLE_CANCEL)
         return false;
-    CNavBar::CloseBarService(false);
-    CWin3D::DeleteTree(this);
+    CloseWindow();
     return true;
 }
 

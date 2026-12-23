@@ -503,21 +503,12 @@ CNNNavMap::CNNNavMap()
 
     g_NavMapNoBestPath = false;
 
-    m_TradeLaneCachePan = {0.0f, 0.0f, 0.0f};
     m_NoBestPathTimer = 0.0f;
     m_GroupPollTimer = 0.0f;
     m_TradeLaneFrame = 0;
     m_TradeLaneFrameTimer = 0.0f;
     m_LastWaypointCount = -1;
-    m_TradeLaneCacheZoom = -1.0f;
-    m_TradeLaneCacheSystem = 0;
-    m_TradeLaneCacheSegments = 0;
-    m_TerrainCachePan = {0.0f, 0.0f, 0.0f};
-    m_TerrainCacheZoom = -1.0f;
-    m_TerrainCacheSystem = 0;
-    m_ShadeCachePan = {0.0f, 0.0f, 0.0f};
-    m_ShadeCacheZoom = -1.0f;
-    m_ShadeCacheSystem = 0;
+    m_TradeLaneSegmentCount = 0;
     m_ShadeCacheZoneFilter = -1;
     m_ShadeCacheFilterMode = -1;
     m_Briefing = false;
@@ -573,12 +564,7 @@ CNNNavMap::~CNNNavMap()
     for (int index = 0; index < DIGIT_MESHES; ++index)
         m_DigitMeshes[index].ReleaseWithAnim();
 
-    while (!m_Items.empty())
-    {
-        NavMapItem* const item = m_Items.front();
-        delete item;
-        m_Items.pop_front();
-    }
+    ClearItems();
 
     m_Shapes.Clear();
 

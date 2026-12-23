@@ -3,6 +3,7 @@
 // Retail: freelancer.exe, Client\nn\NN_NavMap.cpp, class NeuroNetNavMap.
 
 #include "NNNavMap.h"
+#include "NNNavMapInternal.h"
 #include "Resources/StringIDs.h"
 #include "Common/Geometry.h"
 #include "NeuroNet/Missions/BestPath.h"
@@ -63,11 +64,8 @@ namespace
     float const NAV_MAP_PULSE_LEVELS = 64.0f;
     int const NAV_MAP_PULSE_BASE = 191;
 
-    float const NAV_MAP_RAD_TO_DEG = 57.2957763671875f;
     float const NAV_MAP_FULL_TURN = 360.0f;
 
-    // The depth of the map in front of the camera.
-    double const NAV_MAP_PLANE_DEPTH = -0.55;
     // The cursor picks a marker within its size times this.
     float const NAV_MAP_PICK_MARGIN = 1.0499999523162842f;
     // Stars have a larger radius for the cursor.
@@ -223,23 +221,23 @@ void CNNNavMap::BeginViewFade(NavMapView view)
     m_TransitionDuration = g_NavMapViewSwitchSeconds;
 }
 
+bool NavMapFindDockingObject(Universe::ISystem const& system, unsigned baseID, Vector* outPos)
+{
+    Universe::SystemObject object;
+    unsigned const count = (unsigned)system.GetObjectCount();
+    for (unsigned index = 0; index < count; ++index)
+    {
+        if (system.GetSystemObject(index, &object) && object.DockWith == baseID)
+        {
+            *outPos = object.Pos;
+            return true;
+        }
+    }
+    return false;
+}
+
 namespace
 {
-    bool FindDockingObjectPosition(Universe::ISystem const& system, unsigned baseID, Vector* outPos)
-    {
-        Universe::SystemObject object;
-        unsigned const count = (unsigned)system.GetObjectCount();
-        for (unsigned index = 0; index < count; ++index)
-        {
-            if (system.GetSystemObject(index, &object) && object.DockWith == baseID)
-            {
-                *outPos = object.Pos;
-                return true;
-            }
-        }
-        return false;
-    }
-
     // Zero when no mission has created the base.
     Vector MissionBasePosition(unsigned baseID)
     {
@@ -257,7 +255,7 @@ Vector* NavMapBasePosition(Vector* out, unsigned baseID, unsigned systemID)
     Universe::ISystem const* const system = Universe::GetSystem(systemID);
     if (system == nullptr)
         *out = {0.0f, 0.0f, 0.0f};
-    else if (!FindDockingObjectPosition(*system, baseID, out))
+    else if (!NavMapFindDockingObject(*system, baseID, out))
         *out = MissionBasePosition(baseID);
     return out;
 }
@@ -275,7 +273,7 @@ Vector* CNNNavMap::CachedBasePosition(Vector* out, unsigned baseID,
     {
         *out = {0.0f, 0.0f, 0.0f};
     }
-    else if (FindDockingObjectPosition(*system, baseID, out))
+    else if (NavMapFindDockingObject(*system, baseID, out))
     {
         m_CachedBasePosition = *out;
         m_CachedBaseID = baseID;
@@ -288,7 +286,7 @@ Vector* CNNNavMap::CachedBasePosition(Vector* out, unsigned baseID,
 }
 
 // Retail: 0x00491be0
-void CNNNavMap::PlayerMapPosition(Vector* outPos, float* outHeading)
+void CNNNavMap::PlayerMapPosition(Vector* outPos, float* outHeading, float systemScale)
 {
     if (m_ViewMode == NAV_MAP_VIEW_UNIVERSE)
     {
@@ -333,7 +331,7 @@ void CNNNavMap::PlayerMapPosition(Vector* outPos, float* outHeading)
             *outHeading += NAV_MAP_FULL_TURN;
     }
 
-    *outPos *= m_SystemScale;
+    *outPos *= systemScale;
 }
 
 // Retail: 0x004a1710
@@ -1095,8 +1093,7 @@ void CNNNavMap::Update()
 // A marker comes before a group member and a group member before a zone.
 void CNNNavMap::UpdateHoverTip()
 {
-    if (NNToolTipWasFedThisFrame() || g_NavMapFilterMode == NAV_MAP_FILTER_LEGEND ||
-        g_NavMapFilterMode == NAV_MAP_FILTER_INFO_CARD || g_NavMapFilterMode == NAV_MAP_FILTER_BASE_LIST)
+    if (NNToolTipWasFedThisFrame() || IsMapCovered())
         return;
     Vector mapPos;
     if (!MapPointUnderCursor(&mapPos))
@@ -1207,7 +1204,7 @@ bool CNNNavMap::UpdateMarkers()
         {
             Vector pos;
             float heading = 0.0f;
-            PlayerMapPosition(&pos, &heading);
+            PlayerMapPosition(&pos, &heading, m_SystemScale);
             if (!(pos.x == m_PlayerItem->Position.x) || !(pos.y == m_PlayerItem->Position.y) ||
                 !(pos.z == m_PlayerItem->Position.z) || !(m_PlayerItem->Heading == heading))
             {

@@ -13,7 +13,7 @@
 #include "Interface/Win3D.h"
 #include "Interface/WinFactory.h"
 #include "Interface/Controls/WireControls.h"
-#include "NeuroNet/Chat/ChatInit.h"        // ChatTextStyle
+#include "NeuroNet/TextPane.h"
 #include "Interface/Controls/NNButtonControl.h"
 #include "Interface/Controls/NNTextControl.h"
 
@@ -164,16 +164,7 @@ void CNNOfferDialog::Open(OfferDialogType type, FmtStr const* text, bool singleB
     m_Callback = callback;
 
     text->Sprintf(g_NNTextScratchB, g_NNTextScratchCapacity);
-    RenderDisplayList body;
-    {
-        CStyleNode const style(TEXT_STYLE_BODY);
-        RdlAppendClone(body, style);
-    }
-    AppendTextMaybeXMLRdl(g_NNTextScratchB, (unsigned)wcslen(g_NNTextScratchB),
-                          body, false);
-    m_OfferText->SetScrollOrigin(0, 0);
-    m_OfferText->ClearContent();
-    m_OfferText->AppendContent(body);
+    SetPaneText(m_OfferText, g_NNTextScratchB);
 
     unsigned const titleIDs[5] = {
         IDS_OFFER_TITLE_MISSION, IDS_OFFER_TITLE_BRIBE, IDS_OFFER_TITLE_RUMOR, IDS_OFFER_TITLE_INFO,

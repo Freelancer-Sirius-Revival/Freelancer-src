@@ -48,6 +48,9 @@ void NNArrivalTextShow();
 // Closes the open panel. The other NeuroNet windows call it before they build their controls.
 void NNMainButtonOnModalOpen();
 
+// Closes the open panel and the window that the bar of the base has opened.
+void NNCloseOpenPanels();
+
 void NNMainButtonSetPanelOrigin(int panelID, Vector const* origin);
 
 bool NNMainButtonHasActivePanel();

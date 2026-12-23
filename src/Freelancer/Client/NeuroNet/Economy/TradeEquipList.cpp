@@ -27,6 +27,9 @@ int g_TradeWidgetNameCounter = 0;
 namespace
 {
     constexpr int INFO_CARD_HIT_PRIORITY = 1000;
+    constexpr unsigned TRADE_ROW_DRAW_LAYER = 0;
+    constexpr unsigned TRADE_HOVERED_ROW_DRAW_LAYER = 1;
+    constexpr unsigned TRADE_SELECTED_ROW_DRAW_LAYER = 2;
     // A list with this number of rows has another scroll bar.
     constexpr int TRANSFER_LIST_ROWS = 4;
 } // namespace
@@ -47,10 +50,9 @@ namespace
     char const* const TRANSFER_SCROLL_BAR_MESH =
         "interface\\multiplayer\\trade\\TRADE_transscrollbar.3db";
 
-    // Replaces the bits of mask in old.
-    unsigned char MergeBits(unsigned char old, unsigned char bits, unsigned char mask)
+    unsigned char WithBits(unsigned char old, unsigned char bits, bool on)
     {
-        return (unsigned char)(((bits ^ old) & mask) ^ old);
+        return (unsigned char)(on ? old | bits : old & ~bits);
     }
 
     int PointerField(void const* pointer)
@@ -277,16 +279,31 @@ void CTradeEquipListLine::Show()
 // Retail: 0x004bee70
 void CTradeEquipListLine::SetHighlight(bool on)
 {
-    unsigned char const lightWhilePressed = (unsigned char)(on ? BUTTON_LIGHT_WHILE_PRESSED : 0);
-    unsigned char const pulseWhenHovered = (unsigned char)(on ? BUTTON_PULSE_WHEN_HOVERED : 0);
-    IconFrame->SetButtonOptionBits(
-        MergeBits(IconFrame->GetButtonOptionBits(), lightWhilePressed, BUTTON_LIGHT_WHILE_PRESSED));
-    IconFrame->SetButtonOptionBits(
-        MergeBits(IconFrame->GetButtonOptionBits(), pulseWhenHovered, BUTTON_PULSE_WHEN_HOVERED));
-    InfoFrame->SetButtonOptionBits(
-        MergeBits(InfoFrame->GetButtonOptionBits(), lightWhilePressed, BUTTON_LIGHT_WHILE_PRESSED));
-    InfoFrame->SetButtonOptionBits(
-        MergeBits(InfoFrame->GetButtonOptionBits(), pulseWhenHovered, BUTTON_PULSE_WHEN_HOVERED));
+    unsigned char const bits = BUTTON_LIGHT_WHILE_PRESSED | BUTTON_PULSE_WHEN_HOVERED;
+    IconFrame->SetButtonOptionBits(WithBits(IconFrame->GetButtonOptionBits(), bits, on));
+    InfoFrame->SetButtonOptionBits(WithBits(InfoFrame->GetButtonOptionBits(), bits, on));
+}
+
+void CTradeEquipListLine::SetFrameBits(unsigned char bits, bool on)
+{
+    IconFrame->SetButtonBits(WithBits(IconFrame->GetButtonBits(), bits, on));
+    InfoFrame->SetButtonBits(WithBits(InfoFrame->GetButtonBits(), bits, on));
+}
+
+void CTradeEquipListLine::UpdateDrawLayer()
+{
+    unsigned layer = TRADE_ROW_DRAW_LAYER;
+    if ((IconFrame->GetButtonBits() & BUTTON_SELECTED) != 0)
+        layer = TRADE_SELECTED_ROW_DRAW_LAYER;
+    else if ((IconFrame->GetButtonBits() & BUTTON_HOVERED) != 0)
+        layer = TRADE_HOVERED_ROW_DRAW_LAYER;
+    IconFrame->DrawLayer = layer;
+    IconMesh->DrawLayer = layer;
+    InfoFrame->DrawLayer = layer;
+    HealthBar->DrawLayer = layer;
+    ItemCount->DrawLayer = layer;
+    if (InfoCard != nullptr)
+        InfoCard->DrawLayer = layer;
 }
 
 // Retail: 0x004bef00
@@ -323,25 +340,8 @@ void CTradeEquipListLine::SetItem(EquipDesc* newItem)
     ItemCount->SetText(countText);
 
     Item = newItem;
-    bool const selected = HasTradeMark(newItem);
-    unsigned char const selectedBit = selected ? BUTTON_SELECTED : 0;
-    IconFrame->SetButtonBits(MergeBits(IconFrame->GetButtonBits(), selectedBit, BUTTON_SELECTED));
-    InfoFrame->SetButtonBits(MergeBits(InfoFrame->GetButtonBits(), selectedBit, BUTTON_SELECTED));
-
-    unsigned layer;
-    if (selected)
-        layer = TRADE_SELECTED_ROW_DRAW_LAYER;
-    else if ((IconFrame->GetButtonBits() & BUTTON_HOVERED) != 0)
-        layer = TRADE_HOVERED_ROW_DRAW_LAYER;
-    else
-        layer = TRADE_ROW_DRAW_LAYER;
-    IconFrame->DrawLayer = layer;
-    IconMesh->DrawLayer = layer;
-    InfoFrame->DrawLayer = layer;
-    HealthBar->DrawLayer = layer;
-    ItemCount->DrawLayer = layer;
-    if (InfoCard != nullptr)
-        InfoCard->DrawLayer = layer;
+    SetFrameBits(BUTTON_SELECTED, HasTradeMark(newItem));
+    UpdateDrawLayer();
     InUse = true;
 }
 
@@ -455,6 +455,33 @@ int CTradeEquipList::SetMoney(int count)
     return count;
 }
 
+void CTradeEquipList::UpdateScrollRange()
+{
+    int range = (int)Items.Count() - VisibleRows;
+    if (range < 0)
+        range = 0;
+    ScrollBar->SetScrollRange(0, range);
+}
+
+void CTradeEquipList::AddItem(EquipDesc const& item)
+{
+    EquipDesc copy(item);
+    SetTradeMark(&copy, false);
+    Items.AddEquipmentItem(copy, ArchIsCombinable(copy.ArchID));
+    CargoVolume = Items.GetCargoSpaceOccupied();
+    UpdateScrollRange();
+    Refresh();
+}
+
+EquipDesc* CTradeEquipList::RemoveItem(unsigned short id, int count)
+{
+    Items.RemoveEquipmentItem(id, count);
+    CargoVolume = Items.GetCargoSpaceOccupied();
+    UpdateScrollRange();
+    Refresh();
+    return Items.FindEquipmentItem(id);
+}
+
 // Retail: 0x004bf720
 void CTradeEquipList::Rebuild()
 {
@@ -476,11 +503,7 @@ void CTradeEquipList::Rebuild()
     }
 
     Refresh();
-
-    int range = (int)Items.Count() - VisibleRows;
-    if (range < 0)
-        range = 0;
-    ScrollBar->SetScrollRange(0, range);
+    UpdateScrollRange();
 }
 
 // Retail: 0x004bf850

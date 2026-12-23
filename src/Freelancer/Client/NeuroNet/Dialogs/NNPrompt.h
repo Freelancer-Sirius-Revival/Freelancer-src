@@ -97,5 +97,6 @@ private:
 private:
     // Copies the edit field to the string of the caller.
     void CopyEditText();
-    void Close();
+    // Stores the answer and the text for the caller and deletes this object.
+    void Finish(PromptAnswer answer);
 };

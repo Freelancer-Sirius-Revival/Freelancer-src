@@ -87,6 +87,7 @@ public:
 
     virtual void CreateControls();
     virtual bool IsScanner();
+    virtual bool IsShipDealer() const { return false; }
 
     void ResetFields();
     // Shows the player's loadout on the ship again, calls the result callback and deletes this
@@ -134,11 +135,23 @@ public:
     void ShowInfoCard(unsigned archID, unsigned ids);
     // count is the number of entries of the list.
     void UpdateRowVisibility(int count);
+    struct ItemRow
+    {
+        unsigned ArchID = 0;            // 0 for an empty hardpoint
+        NNItemFilter Filter = NN_FILTER_NONE;
+        int Count = 0;
+        int Price = 0;
+        int Health = 0;                 // in percent
+        bool ShowToggle = false;
+        bool Equipped = false;
+        bool Mission = false;
+        bool Usable = true;             // else the row is grey
+        int EmptyIDs = 0;               // the text of an empty hardpoint
+        bool AlwaysShowCount = false;   // also a count of 0
+    };
     // Counts an entry of the list and fills its row when the page shows it. Returns whether it is
-    // selected. emptyIDs is the text of an empty hardpoint, whose archID is 0.
-    bool FillItemRow(int* counter, unsigned archID, NNItemFilter filterMode, int count,
-                     int price, int health, bool showToggle, bool equipped, bool mission,
-                     bool usable, int emptyIDs, bool alwaysShowCount);
+    // selected.
+    bool FillItemRow(int* counter, ItemRow const& item);
 
     NNItemFilter GetMode() const { return m_Mode; }
     InventoryShipModel const& GetShip() const { return m_Ship; }

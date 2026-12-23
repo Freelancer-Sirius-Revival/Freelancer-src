@@ -99,6 +99,7 @@ public:
     CNNDealer();
 
     void CreateControls() override;
+    bool IsShipDealer() const override { return TradeMode == TRADE_MODE_SHIP; }
 
     void Update() override;
 

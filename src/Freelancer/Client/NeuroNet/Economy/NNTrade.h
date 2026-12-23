@@ -24,8 +24,17 @@ enum NNTradePanel : int
     TRADE_PANEL_NONE = 0,
     TRADE_PANEL_LISTS_ONLY = 1,       // the middle is empty
     TRADE_PANEL_OFFERS = 2,          // the offer of the player
-    TRADE_PANEL_QUANTITY = 3,        // how many of an item to offer or take back
-    TRADE_PANEL_QUANTITY_RECHECK = 4  // for SetMode only: tests the limits again
+    TRADE_PANEL_QUANTITY = 3         // how many of an item to offer or take back
+};
+
+// The card that lies over a list and shows one of its items.
+struct TradeItemCard
+{
+    CWinControl* Frame = nullptr;
+    CWinControl* Close = nullptr;
+    CShipViewControl* Model = nullptr;
+    CWinControl* Title = nullptr;
+    CRichTextWin* Info = nullptr;
 };
 
 // The lists show the player's cargo, what the player offers and what the other player offers. Every
@@ -51,7 +60,6 @@ public:
 
     // Limits newQuantity to the range of the bar.
     void SetQuantity(int newQuantity);
-    // TRADE_PANEL_QUANTITY_RECHECK is used when the other player has changed the offer.
     void SetMode(NNTradePanel newMode);
     // The other player has offered item.
     void AddTargetItem(EquipDesc const* item);
@@ -78,16 +86,8 @@ private:
     CNNTextControl* m_QuantityText;
     bool m_QuantityTyped;               // a key was used since the panel opened
     int m_Quantity;
-    CWinControl* m_PlayerCardFrame;
-    CWinControl* m_PlayerCardClose;
-    CShipViewControl* m_PlayerCardModel;
-    CWinControl* m_PlayerCardTitle;
-    CRichTextWin* m_PlayerCardInfo;
-    CWinControl* m_TargetCardFrame;
-    CWinControl* m_TargetCardClose;
-    CShipViewControl* m_TargetCardModel;
-    CWinControl* m_TargetCardTitle;
-    CRichTextWin* m_TargetCardInfo;
+    TradeItemCard m_PlayerCard;
+    TradeItemCard m_TargetCard;
     NNTradePanel m_Mode;
     CWinControl* m_PlayerName;
     CWinControl* m_TargetName;
@@ -120,9 +120,14 @@ private:
     CShip* m_TargetShip;                 // null when the ship is gone
 
 private:
+    void CreateItemCard(TradeItemCard& card, struct TradeCardLayout const& layout);
     void HideOfferList();
     void HideQuantityPanel();
     int FindQuantityLimit();
+    // Sets the bar to the limit. Closes the panel when nothing can be moved.
+    void ApplyQuantityLimit();
+    // The other player has changed the offer, so the limit can be another one.
+    void RecheckQuantity();
     void CloseQuantityPanel(EquipDesc* unmark);
     void UpdateCargoUsed();
     EquipDesc* MoveCredits();

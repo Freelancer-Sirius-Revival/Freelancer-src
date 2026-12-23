@@ -10,6 +10,7 @@
 
 #include "Server/IServerTypes.h"
 #include "Common/RenderDisplayList.h"
+#include "NeuroNet/TextStyles.h"
 
 #include <functional>
 #include <list>
@@ -28,47 +29,17 @@ extern const ChatID CHAT_ID_UNIVERSE;      // {0, 1}
 extern const ChatID CHAT_ID_NONE;          // {0, 0}, the console
 extern const ChatID CHAT_ID_GROUP_INVITE;  // {4, 1}, control messages of a group
 
+// Registers the styles of TextStyles.h.
 void ChatRegisterTextStyles();
-
-// 0xd5ec is the style of a player name in invitations and in chat from the server; 0xe784, 0x66b7,
-// 0x2b34, 0x66ac, 0x867f and 0x686c are registered, but nothing uses them. TEXT_STYLE_PAGE_LABEL
-// and TEXT_STYLE_PAGE_PROMPT are not registered.
-enum ChatTextStyle : unsigned short
-{
-    // Server details and the message of the day.
-    TEXT_STYLE_PAGE_BODY = 0x76ec,
-    // Labels and short values of the menu pages.
-    TEXT_STYLE_PAGE_LABEL = 0x5724,
-    // Subtitles of the server list and prompts of the menu pages.
-    TEXT_STYLE_PAGE_PROMPT = 0xc9b7,
-    TEXT_STYLE_CHAT_SYSTEM = ChatStyle::SYSTEM,      // also the group channel in the channel list
-    TEXT_STYLE_CHAT_LOCAL = ChatStyle::LOCAL,
-    TEXT_STYLE_CHAT_GROUP = ChatStyle::GROUP,
-    TEXT_STYLE_CHAT_UNIVERSE = ChatStyle::UNIVERSE,
-    TEXT_STYLE_CHAT_CONSOLE = 0x73f7,
-    TEXT_STYLE_CHAT_PLAYER = ChatStyle::PLAYER,
-    TEXT_STYLE_NOTICE = ChatStyle::NOTICE,
-    TEXT_STYLE_BODY = 0x9ca4,            // info cards and panels, in the HUD colour
-    TEXT_STYLE_BODY_HIGHLIGHT = 0x3d0a,   // the same in amber
-    TEXT_STYLE_CARD_TITLE = 0xf64,        // the title of an info card, in the HUD colour
-    TEXT_STYLE_SCREEN_TITLE = 0x1df5,     // the title of a menu page
-    TEXT_STYLE_SCREEN_SUBTITLE = 0x43e0,
-    TEXT_STYLE_BUTTON = 0x828b,
-    TEXT_STYLE_COLUMN_HEADER = 0xd824,
-    TEXT_STYLE_COLUMN_HEADER_SORTED = 0xd190,
-    TEXT_STYLE_ROW = 0x69f5,             // a row of a list
-    TEXT_STYLE_ROW_SELECTED = 0x3343,
-    TEXT_STYLE_ROW_DETAIL = 0x5203,       // the second row of a player in the chat panel
-    TEXT_STYLE_ROW_DETAIL_SELECTED = 0x3dbc,
-    TEXT_STYLE_DISABLED = 0xbb80,
-    TEXT_STYLE_LIST = 0x4433,            // centred
-};
 
 // The folder of the chat textures.
 extern std::string g_ChatImageRoot;
 
 // The target with which the input line opens.
 extern ChatID g_ChatInputTarget;
+
+// Also for the input line when it is open.
+void ChatSetInputTarget(ChatID target);
 
 // [Chat] input_width and input_height, as fractions of the screen.
 extern float g_ChatInputWidth;
@@ -114,6 +85,12 @@ private:
     ChatChannelTable(ChatChannelTable const&) = delete;
     ChatChannelTable& operator=(ChatChannelTable const&) = delete;
 };
+
+// False for the id of a player and for CHAT_ID_NONE.
+inline bool ChatIsChannel(ChatID id)
+{
+    return ((id.ID >> ChatChannelTable::CHANNEL_SHIFT) & ChatChannelTable::CHANNEL_BYTE) != 0;
+}
 
 struct ChatMessageEntry
 {
