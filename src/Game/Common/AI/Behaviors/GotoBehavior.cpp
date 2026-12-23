@@ -111,7 +111,7 @@ void CGotoBehavior::OnEngage()
     m_UserThrottle = m_MaxThrottle;
     m_SteerAxisSet = false;
     m_BrakeReverse = false;
-    SetAvoidanceAllowed(1, AVOIDANCE_OBSTACLE_NUDGE | AVOIDANCE_POINT);
+    SetAvoidanceAllowed(true);
     SystemManager* const sys = m_SysMgr;
     if (sys->SelfTarget.Iface->IsPlayer())
         SetCruise(true);
@@ -592,7 +592,7 @@ bool CGotoBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
     m_FlyThrough = op.FlyThrough;
     m_Move.SetStopStyle(op.FlyThrough != 0 ? MOVE_STOP_FLY_THROUGH : MOVE_STOP_THROTTLE_CUT);
     m_SplineMove.SetStopStyle(op.FlyThrough != 0 ? MOVE_STOP_FLY_THROUGH : MOVE_STOP_THROTTLE_CUT);
-    SetAvoidanceAllowed(op.DisableAvoidance == 0 ? 1 : 0, AVOIDANCE_OBSTACLE_NUDGE | AVOIDANCE_POINT);
+    SetAvoidanceAllowed(op.DisableAvoidance == 0);
     m_GotoCruise = op.GotoCruise;
     m_GotoNoCruise = op.GotoNoCruise;
 

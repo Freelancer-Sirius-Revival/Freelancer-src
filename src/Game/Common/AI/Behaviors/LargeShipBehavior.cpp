@@ -50,7 +50,7 @@ void CLargeShipBehavior::OnEngage()
 
     m_Move.SetMaxThrustBearing(PI_FLOAT);
 
-    SetAvoidanceAllowed(0, AVOIDANCE_OBSTACLE_NUDGE | AVOIDANCE_POINT);
+    SetAvoidanceAllowed(false);
 }
 
 // Retail: 0x062d09e0

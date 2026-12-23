@@ -108,7 +108,7 @@ bool CTrailBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, System
 void CTrailBehavior::OnEngage()
 {
     CBehavior::OnEngage();
-    SetAvoidanceAllowed(1, AVOIDANCE_OBSTACLE_NUDGE | AVOIDANCE_POINT);
+    SetAvoidanceAllowed(true);
 
     IObjRW* leader = m_SysMgr->Targeting.GetTarget();
     if (leader == nullptr)

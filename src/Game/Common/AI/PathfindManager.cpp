@@ -75,8 +75,7 @@ PathfindManager::PathfindManager(IBehaviorManager* newOwner)
     m_Owner = newOwner;
     m_ObstacleAvoidanceEnabled = 1;
     m_NudgeObstacleTypeMask = ALL_OBSTACLE_TYPES;
-    m_ObstacleNudgeAllowed = 1;
-    m_AvoidPointAllowed = 1;
+    m_AvoidanceAllowed = true;
     m_AvoidExcludeID = 0;
 
     m_Owner->OwnerObject()->GetType(m_OwnerType);
@@ -150,20 +149,14 @@ bool PathfindManager::GetUserZone(UserZone& outZone)
     return false;
 }
 
-// Switching off one of the two also ends the current avoidance.
 // Retail: 0x062dd3d0
-void PathfindManager::SetAvoidanceAllowed(int value, unsigned int mask)
+void PathfindManager::SetAvoidanceAllowed(bool allowed)
 {
-    unsigned char const allowed = (unsigned char)value;
-    if ((mask & AVOIDANCE_POINT) != 0)
-        m_AvoidPointAllowed = allowed;
-    unsigned int const nudgeMask = mask & AVOIDANCE_OBSTACLE_NUDGE;
-    if (nudgeMask != 0)
-        m_ObstacleNudgeAllowed = allowed;
-    if (allowed != 0)
+    m_AvoidanceAllowed = allowed;
+    if (allowed)
         return;
 
-    if (nudgeMask != 0 && (m_AvoidRecordKind & AVOID_RECORD_NUDGE) != 0)
+    if ((m_AvoidRecordKind & AVOID_RECORD_NUDGE) != 0)
     {
         Vector zero = {0.0f, 0.0f, 0.0f};
         m_Owner->GetSys()->Thrust.SetNudgeDirection(zero);
@@ -219,7 +212,7 @@ void PathfindManager::Update(float dt)
         m_Owner->GetSys()->Thrust.SetNudgeDirection(zero);
     }
 
-    if (m_ObstacleAvoidanceEnabled == 0 || m_AvoidPointAllowed == 0)
+    if (m_ObstacleAvoidanceEnabled == 0 || !m_AvoidanceAllowed)
     {
         return;
     }
@@ -308,7 +301,7 @@ PathfindManager::AvoidPointResult PathfindManager::SelectAvoidancePoint(Vector* 
                                                                        float* outScale,
                                                                        AvoidSource* outKind)
 {
-    if (m_ObstacleAvoidanceEnabled == 0 || m_AvoidPointAllowed == 0)
+    if (m_ObstacleAvoidanceEnabled == 0 || !m_AvoidanceAllowed)
     {
         return AVOID_POINT_NONE;
     }
@@ -381,7 +374,7 @@ PathfindManager::AvoidPointResult PathfindManager::SelectAvoidancePoint(Vector* 
 // Retail: 0x062de050
 int PathfindManager::SelectObstacleDirection(Vector* outDirection, IObjRW** outObstacle, unsigned excludeID)
 {
-    if (m_ObstacleAvoidanceEnabled == 0 || m_ObstacleNudgeAllowed == 0)
+    if (m_ObstacleAvoidanceEnabled == 0 || !m_AvoidanceAllowed)
     {
         return 2;
     }

@@ -317,7 +317,7 @@ bool CDockBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, SystemM
 
     m_SplineMove.SetContext(m_OwnerContext, m_SysMgr, manager);
 
-    m_DestPointOffset = {0.0f, 0.0f, 0.0f};
+    m_MiddlePointOffset = {0.0f, 0.0f, 0.0f};
     m_StateFlags = (unsigned char)(m_StateFlags & ~BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED);
 
     Vector hpPos;
@@ -361,21 +361,21 @@ void CDockBehavior::RecomputeApproach()
     m_DockPortIndex = pub::AI::NO_DOCK_PORT;
     m_StraightApproach = false;
 
-    SetAvoidanceAllowed(1, AVOIDANCE_OBSTACLE_NUDGE | AVOIDANCE_POINT);
+    SetAvoidanceAllowed(true);
 
     if ((m_TargetType & OBJ_TRADELANE_RING) != 0)
     {
         IObjInspect const* const watchedObj = ObjRwFromWatchable(watched);
         int const laneResult = m_OwnerContext->GetLaneStart(
             watchedObj, m_LaneNextRing,
-            m_DestPoint, m_ApproachDirection);
+            m_MiddlePoint.translation, m_ApproachDirection);
         // The ring has no neighbour or no lane hardpoint.
         if (laneResult != 0)
         {
             EnterState(DOCK_STATE_FAILED);
             return;
         }
-        m_DestOrient = LookMatrixYup(m_ApproachDirection);
+        m_MiddlePoint.rotation = LookMatrixYup(m_ApproachDirection);
         m_Move.PublishTargetID(WatchedObject(m_TargetWatcher)->GetID());
     }
     else if ((m_TargetType & OBJ_JUMP_GATE) != 0)
@@ -470,7 +470,7 @@ void CDockBehavior::Disengage()
     m_Afterburner.Commit();
     m_Face.Commit();
     m_Move.Commit();
-    SetAvoidanceAllowed(1, AVOIDANCE_OBSTACLE_NUDGE | AVOIDANCE_POINT);
+    SetAvoidanceAllowed(true);
     m_SysMgr->GunGroups.SetShieldActive(1);
     CBehavior::OnDisengage();
     m_DockState = DOCK_STATE_IDLE;
@@ -568,30 +568,31 @@ void CDockBehavior::SetDirection(Vector const& direction)
         return;
     }
 
+    pub::AI::CDirectiveGotoOp const op = MakeGotoOp();
+    pilot->OnApplyDirective(&op);
+}
+
+pub::AI::CDirectiveGotoOp CDockBehavior::MakeGotoOp() const
+{
     pub::AI::CDirectiveGotoOp op;
     op.ArrivalRange = s_DockApproachRange;
     op.FlyThrough = 1;
-    IObjRW const* const proxObj = WatchedObject(m_ProxWatcher.TargetWatcher);
-    if (proxObj != nullptr)
-        op.TetherObjectID = proxObj->GetID();
-    else
-        op.TetherObjectID = 0;
+    IObjRW const* const tether = WatchedObject(m_ProxWatcher.TargetWatcher);
+    op.TetherObjectID = tether != nullptr ? tether->GetID() : 0;
     op.TetherNearRange = m_ProxWatcher.NearDistance;
     op.TetherFarRange = m_ProxWatcher.FarDistance;
 
     if ((m_TargetType & (OBJ_JUMP_GATE | OBJ_TRADELANE_RING)) != 0)
     {
         op.GotoKind = GOTO_KIND_POINT;
-        op.Destination = m_DestPoint;
+        op.Destination = m_MiddlePoint.translation;
     }
     else
     {
         op.GotoKind = GOTO_KIND_OBJECT;
-        IObjRW const* const obj = WatchedObject(m_TargetWatcher);
-        op.TargetID = (int32_t)obj->GetID();
+        op.TargetID = (int32_t)WatchedObject(m_TargetWatcher)->GetID();
     }
-
-    pilot->OnApplyDirective(&op);
+    return op;
 }
 
 // The docking is done when the ship has left the lane or the system.
@@ -634,9 +635,9 @@ void CDockBehavior::ComputeDirectionalIntercept()
     sys->SelfTarget.RefreshPos();
 
     Vector delta;
-    delta.x = (float)((double)sys->SelfTarget.CachedPos.x - m_DestPoint.x);
-    delta.y = (float)((double)sys->SelfTarget.CachedPos.y - m_DestPoint.y);
-    delta.z = (float)((double)sys->SelfTarget.CachedPos.z - m_DestPoint.z);
+    delta.x = (float)((double)sys->SelfTarget.CachedPos.x - m_MiddlePoint.translation.x);
+    delta.y = (float)((double)sys->SelfTarget.CachedPos.y - m_MiddlePoint.translation.y);
+    delta.z = (float)((double)sys->SelfTarget.CachedPos.z - m_MiddlePoint.translation.z);
 
     // Aims beside the ring, on the side that is nearer to the ship.
     IObjRW* const watched = WatchedObject(m_TargetWatcher);
@@ -685,12 +686,12 @@ void CDockBehavior::ComputeDirectionalIntercept()
     double const backX = back * m_ApproachDirection.x;
     float const backY = (float)(back * m_ApproachDirection.y);
     float const backZ = (float)(back * m_ApproachDirection.z);
-    double const baseX = backX + m_DestPoint.x;
-    double const baseY = (double)backY + m_DestPoint.y;
-    float const baseZ = (float)((double)backZ + m_DestPoint.z);
-    m_InterceptPoint.x = (float)(baseX + jitterX);
-    m_InterceptPoint.y = (float)(baseY + jitterY);
-    m_InterceptPoint.z = (float)((double)baseZ + jitterZ);
+    double const baseX = backX + m_MiddlePoint.translation.x;
+    double const baseY = (double)backY + m_MiddlePoint.translation.y;
+    float const baseZ = (float)((double)backZ + m_MiddlePoint.translation.z);
+    m_OuterPoint.translation.x = (float)(baseX + jitterX);
+    m_OuterPoint.translation.y = (float)(baseY + jitterY);
+    m_OuterPoint.translation.z = (float)((double)baseZ + jitterZ);
 }
 
 // Retail: 0x062c3d10
@@ -713,38 +714,8 @@ void CDockBehavior::EnterState(DockState newState)
     case DOCK_STATE_GOTO:
     {
         m_GotoPilot = m_BehaviorMgr->GetBehaviorDispatchTable()[BEHAVIOR_GOTO];
-
-        pub::AI::CDirectiveGotoOp op;
-        op.ArrivalRange = s_DockApproachRange;
-        op.FlyThrough = 1;
-
-        IObjRW* proxObj = WatchedObject(m_ProxWatcher.TargetWatcher);
-        if (proxObj != nullptr)
-        {
-            op.TetherObjectID = proxObj->GetID();
-        }
-        else
-        {
-            op.TetherObjectID = 0;
-        }
-
-        op.TetherNearRange = m_ProxWatcher.NearDistance;
-        op.TetherFarRange = GetTetherFarRange(&m_ProxWatcher, 0);
-
-        if ((m_TargetType & (OBJ_JUMP_GATE | OBJ_TRADELANE_RING)) != 0)
-        {
-            op.GotoKind = GOTO_KIND_POINT;
-            op.Destination = m_DestPoint;
-        }
-        else
-        {
-            op.GotoKind = GOTO_KIND_OBJECT;
-            op.TargetID = (int32_t)(
-                WatchedObject(m_TargetWatcher)->GetID());
-        }
-
-        CGotoBehavior* const pilot = static_cast<CGotoBehavior*>(
-            m_GotoPilot);
+        pub::AI::CDirectiveGotoOp const op = MakeGotoOp();
+        CGotoBehavior* const pilot = static_cast<CGotoBehavior*>(m_GotoPilot);
         pilot->OnApplyDirective(&op);
         pilot->OnEngage();
         pilot->SetWaitForFace(0);
@@ -752,15 +723,15 @@ void CDockBehavior::EnterState(DockState newState)
     }
     case DOCK_STATE_APPROACH:
     {
-        SetAvoidanceAllowed(1, AVOIDANCE_OBSTACLE_NUDGE | AVOIDANCE_POINT);
+        SetAvoidanceAllowed(true);
 
         if ((m_TargetType & (OBJ_JUMP_GATE | OBJ_TRADELANE_RING)) != 0)
             ComputeDirectionalIntercept();
 
         m_Move.SetMode(MOVE_MODE_ENGINE);
         m_Move.SetArrivalRange(DOCK_INTERCEPT_RADIUS);
-        m_Move.SetPosition(m_InterceptPoint);
-        m_Face.SetPosition(m_InterceptPoint);
+        m_Move.SetPosition(m_OuterPoint.translation);
+        m_Face.SetPosition(m_OuterPoint.translation);
         m_Move.SetStopStyle(MOVE_STOP_THROTTLE_CUT);
         return;
     }
@@ -773,8 +744,8 @@ void CDockBehavior::EnterState(DockState newState)
         if ((m_TargetType & (OBJ_JUMP_GATE | OBJ_TRADELANE_RING)) != 0)
         {
             m_Face.SetFacingTolerance(PI_FLOAT / 8.0f);
-            m_Face.SetPosition(m_DestPoint);
-            m_Move.SetPosition(m_DestPoint);
+            m_Face.SetPosition(m_MiddlePoint.translation);
+            m_Move.SetPosition(m_MiddlePoint.translation);
             m_Move.SetArrivalRange(LANE_ENTRY_ARRIVAL_RANGE);
             m_Move.SetStopStyle(MOVE_STOP_FLY_THROUGH);
             m_MaxApproachSpeed = LANE_ENTRY_APPROACH_SPEED;
@@ -783,40 +754,40 @@ void CDockBehavior::EnterState(DockState newState)
         if ((m_TargetType & OBJ_JUMP_HOLE) != 0)
             break;
 
-        m_Face.SetBasis(m_InterceptOrient);
-        m_Move.SetPosition(m_InterceptPoint);
+        m_Face.SetBasis(m_OuterPoint.rotation);
+        m_Move.SetPosition(m_OuterPoint.translation);
         m_Move.SetArrivalRange(OUTER_POINT_ARRIVAL_RANGE);
         m_Move.SetMode(MOVE_MODE_TRADELANE);
         m_MaxApproachSpeed = s_DockBayApproachSpeed;
         m_Move.SetOffset(m_HPMountOffset);
         return;
     case DOCK_STATE_MIDDLE_POINT:
-        SetAvoidanceAllowed(0, AVOIDANCE_OBSTACLE_NUDGE | AVOIDANCE_POINT);
+        SetAvoidanceAllowed(false);
         m_Move.SetStopStyle(MOVE_STOP_FLY_THROUGH);
         m_Move.SetOffset(m_HPMountOffset);
         if (m_StraightApproach)
         {
-            m_Face.SetPosition(m_DockPoint);
+            m_Face.SetPosition(m_DockPoint.translation);
             m_Move.SetMode(MOVE_MODE_ENGINE);
-            m_Move.SetPosition(m_DockPoint);
+            m_Move.SetPosition(m_DockPoint.translation);
             m_Move.SetArrivalRange(STRAIGHT_DOCK_ARRIVAL_RANGE);
             return;
         }
-        m_Face.SetBasis(m_DestOrient);
-        m_Move.SetPosition(m_DestPoint);
+        m_Face.SetBasis(m_MiddlePoint.rotation);
+        m_Move.SetPosition(m_MiddlePoint.translation);
         m_Move.SetArrivalRange(MIDDLE_POINT_ARRIVAL_RANGE);
         m_Move.SetMode(MOVE_MODE_TRADELANE);
         m_MaxApproachSpeed = s_DockBayApproachSpeed;
         return;
     case DOCK_STATE_SPLINE:
         BuildFinalApproachSpline();
-        SetAvoidanceAllowed(0, AVOIDANCE_OBSTACLE_NUDGE | AVOIDANCE_POINT);
+        SetAvoidanceAllowed(false);
         m_SplineMove.SetStopStyle(MOVE_STOP_FLY_THROUGH);
         return;
     case DOCK_STATE_DOCK_POINT:
     {
-        SetAvoidanceAllowed(0, AVOIDANCE_OBSTACLE_NUDGE | AVOIDANCE_POINT);
-        m_Move.SetPosition(m_DockPoint);
+        SetAvoidanceAllowed(false);
+        m_Move.SetPosition(m_DockPoint.translation);
         m_Move.SetOffset(m_HPMountOffset);
         m_Move.SetArrivalRange((float)(
             (double)m_DockPointRadius * DOCK_POINT_RADIUS_SCALE));
@@ -833,18 +804,18 @@ void CDockBehavior::EnterState(DockState newState)
             m_Move.SetKillEngineOffBearing(0);
             m_Move.SetMaxThrustBearing(JUMP_HOLE_MAX_THRUST_BEARING);
             m_Move.SetStopStyle(MOVE_STOP_FLY_THROUGH);
-            m_Face.SetPosition(m_DockPoint);
+            m_Face.SetPosition(m_DockPoint.translation);
             return;
         }
         m_BehaviorMgr->LockManeuvers(true);
         m_Move.SetStopStyle(MOVE_STOP_THROTTLE_CUT);
         if (m_StraightApproach)
         {
-            m_Face.SetPosition(m_DockPoint);
+            m_Face.SetPosition(m_DockPoint.translation);
             m_Move.SetMode(MOVE_MODE_ENGINE);
             return;
         }
-        m_Face.SetBasis(m_DockOrient);
+        m_Face.SetBasis(m_DockPoint.rotation);
         m_Move.SetMode(MOVE_MODE_TRADELANE);
         m_MaxApproachSpeed = s_DockBayApproachSpeed;
         if ((m_TargetType & OBJ_DOCKING_RING) != 0)
@@ -883,50 +854,25 @@ void CDockBehavior::RefreshApproachState()
         return;
 
     IObjInspect const* const obj = ObjRwFromWatchable(watched);
-    Transform dock;
-    Transform middle;
-    Transform outer;
-    obj->GetDockHardpoints(m_DockPortIndex, &m_TerminalType,
-                             &dock, &middle, &outer, &m_DockPointRadius);
-    m_DockPoint = dock.translation;
-    m_DockOrient = dock.rotation;
-    m_DestPoint = middle.translation;
-    m_DestOrient = middle.rotation;
-    m_InterceptPoint = outer.translation;
-    m_InterceptOrient = outer.rotation;
+    obj->GetDockHardpoints(m_DockPortIndex, &m_TerminalType, &m_DockPoint, &m_MiddlePoint,
+                           &m_OuterPoint, &m_DockPointRadius);
 
     m_StraightApproach = false;
     if ((m_TargetType & (OBJ_STATION | OBJ_CAPITAL)) == 0)
     {
-        Vector d1;
-        d1.x = m_DestPoint.x - m_InterceptPoint.x;
-        d1.y = m_DestPoint.y - m_InterceptPoint.y;
-        d1.z = m_DestPoint.z - m_InterceptPoint.z;
-        Vector d2;
-        d2.x = m_DockPoint.x - m_DestPoint.x;
-        d2.y = m_DockPoint.y - m_DestPoint.y;
-        d2.z = m_DockPoint.z - m_DestPoint.z;
+        Vector outerToMiddle = m_MiddlePoint.translation - m_OuterPoint.translation;
+        Vector middleToDock = m_DockPoint.translation - m_MiddlePoint.translation;
 
-        Vector n2;
-        VecNormalize3(&d2, &n2);
-        Vector n1;
-        VecNormalize3(&d1, &n1);
-        double const angle = X87Acos(ClampedDot3(n1, n2));
+        Vector lastDirection;
+        VecNormalize3(&middleToDock, &lastDirection);
+        Vector firstDirection;
+        VecNormalize3(&outerToMiddle, &firstDirection);
+        double const angle = X87Acos(ClampedDot3(firstDirection, lastDirection));
         if (angle < STRAIGHT_APPROACH_MAX_BEND)
         {
-            Vector sum1;
-            sum1.x = m_DockOrient.e[0][2] + m_DestOrient.e[0][2];
-            sum1.y = m_DockOrient.e[1][2] + m_DestOrient.e[1][2];
-            sum1.z = m_DockOrient.e[2][2] + m_DestOrient.e[2][2];
-            Vector sum2;
-            sum2.x = sum1.x + m_InterceptOrient.e[0][2];
-            sum2.y = sum1.y + m_InterceptOrient.e[1][2];
-            sum2.z = sum1.z + m_InterceptOrient.e[2][2];
-            Vector negSum;
-            negSum.x = -sum2.x;
-            negSum.y = -sum2.y;
-            negSum.z = -sum2.z;
-            if (ClampedDot3(d2, negSum) > STRAIGHT_APPROACH_MIN_COSINE)
+            Vector const forwardSum = MatrixColumn2(m_DockPoint.rotation) + MatrixColumn2(m_MiddlePoint.rotation) +
+                                      MatrixColumn2(m_OuterPoint.rotation);
+            if (ClampedDot3(middleToDock, -forwardSum) > STRAIGHT_APPROACH_MIN_COSINE)
                 m_StraightApproach = true;
         }
     }
@@ -934,13 +880,8 @@ void CDockBehavior::RefreshApproachState()
     if ((m_TargetType & OBJ_JUMP_GATE) == 0)
         return;
 
-    Vector d3;
-    d3.x = m_DockPoint.x - m_DestPoint.x;
-    d3.y = m_DockPoint.y - m_DestPoint.y;
-    d3.z = m_DockPoint.z - m_DestPoint.z;
-    Vector n3;
-    VecNormalize3(&d3, &n3);
-    m_ApproachDirection = n3;
+    Vector middleToDock = m_DockPoint.translation - m_MiddlePoint.translation;
+    VecNormalize3(&middleToDock, &m_ApproachDirection);
 }
 
 // A base assigns a port first. At a gate or ring the ship must first be on the entry side.
@@ -1030,7 +971,7 @@ int CDockBehavior::UpdateApproachTail()
         unsigned int nextRingID = 0;
         if ((m_TargetType & OBJ_TRADELANE_RING) != 0)
         {
-            m_DockPoint = m_DestPoint;
+            m_DockPoint.translation = m_MiddlePoint.translation;
             nextRingID = m_LaneNextRing->GetID();
             requestType = REQUEST_EVENT_TRADELANE;
         }
@@ -1137,10 +1078,10 @@ int CDockBehavior::UpdateDockPointState()
         if (moveResult != IDEA_RESULT_DONE)
         {
             Vector entryThreshold;
-            entryThreshold.x = (float)((double)m_ApproachDirection.x * -DOCK_LANE_ENTRY_OFFSET + m_DockPoint.x);
-            entryThreshold.y = (float)((double)m_ApproachDirection.y * -DOCK_LANE_ENTRY_OFFSET + m_DockPoint.y);
+            entryThreshold.x = (float)((double)m_ApproachDirection.x * -DOCK_LANE_ENTRY_OFFSET + m_DockPoint.translation.x);
+            entryThreshold.y = (float)((double)m_ApproachDirection.y * -DOCK_LANE_ENTRY_OFFSET + m_DockPoint.translation.y);
             float const backZ = (float)((double)m_ApproachDirection.z * -DOCK_LANE_ENTRY_OFFSET);
-            entryThreshold.z = (float)((double)backZ + m_DockPoint.z);
+            entryThreshold.z = (float)((double)backZ + m_DockPoint.translation.z);
             if (!IsPointOutsideHeadingCone(entryThreshold, m_OwnerContext, 0.0f))
                 return m_UpdateResult;
         }
@@ -1183,10 +1124,7 @@ bool CDockBehavior::IsOnEntrySide()
 {
     SystemManager* const sys = m_SysMgr;
     sys->SelfTarget.RefreshPos();
-    Vector delta;
-    delta.x = sys->SelfTarget.CachedPos.x - m_DestPoint.x;
-    delta.y = sys->SelfTarget.CachedPos.y - m_DestPoint.y;
-    delta.z = sys->SelfTarget.CachedPos.z - m_DestPoint.z;
+    Vector const delta = sys->SelfTarget.CachedPos - m_MiddlePoint.translation;
     double const along = (double)delta.z * m_ApproachDirection.z
                        + (double)delta.y * m_ApproachDirection.y
                        + (double)delta.x * m_ApproachDirection.x;
@@ -1274,13 +1212,7 @@ void CDockBehavior::BuildFinalApproachSpline()
     m_Spline.P1.y = sys->SelfTarget.CachedPos.y + formationOffset.y;
     m_Spline.P1.z = sys->SelfTarget.CachedPos.z + formationOffset.z;
 
-    Vector dockPoint;
-    dockPoint.x = m_DestPoint.x + m_DestPointOffset.x;
-    dockPoint.y = m_DestPoint.y + m_DestPointOffset.y;
-    dockPoint.z = m_DestPoint.z + m_DestPointOffset.z;
-    m_Spline.P2.x = dockPoint.x + formationOffset.x;
-    m_Spline.P2.y = dockPoint.y + formationOffset.y;
-    m_Spline.P2.z = dockPoint.z + formationOffset.z;
+    m_Spline.P2 = m_MiddlePoint.translation + m_MiddlePointOffset + formationOffset;
 
     Vector span;
     span.x = m_Spline.P2.x - m_Spline.P1.x;
@@ -1327,13 +1259,6 @@ void CDockBehavior::BuildFinalApproachSpline()
 }
 
 double const CDockBehavior::DOCK_POINT_RADIUS_SCALE = 0.6;
-// Retail: 0x062c2ad0
-float CDockBehavior::GetTetherFarRange(ProximityWatcher const* watcher, int cruise)
-{
-    if ((unsigned char)cruise != 0)
-        return (float)((double)watcher->FarDistance * watcher->CruiseSpeedRatio);
-    return watcher->FarDistance;
-}
 
 // Retail: 0x062c3370
 bool CDockBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
@@ -1373,32 +1298,8 @@ bool CDockBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
 
     unsigned const tetherID = (unsigned)m_DockOp.TetherObjectID;
     IObjRW* const prox = objDB->FindVerifiedObject(&tetherID);
-    m_ProxWatcher.NearDistance = m_DockOp.TetherNearRange;
-    m_ProxWatcher.FarDistance = m_DockOp.TetherFarRange;
-    m_ProxWatcher.TargetWatcher.Set(prox);
-    m_ProxWatcher.ZoneFlags = 0;
-    m_ProxWatcher.PrevZoneFlags = 0;
-    IObjRW* const proxObj = WatchedObject(m_ProxWatcher.TargetWatcher);
-    if (proxObj != nullptr)
-    {
-        float const ratio = m_DockOp.TetherCruiseRatio;
-        if (ratio > 0.0)
-        {
-            m_ProxWatcher.CruiseSpeedRatio = ratio;
-        }
-        else
-        {
-            SystemManager* const sys = m_SysMgr;
-            IObjRW* const self = sys->OwnerObject();
-            float const ownSpeed = Behavior_GetSpeed(
-                self, 1.0f, IObject::THRUST_EQUIP_CRUISE);
-            double const proxSpeed = Behavior_GetSpeed(
-                proxObj, 1.0f, IObject::THRUST_EQUIP_ENGINE);
-            m_ProxWatcher.CruiseSpeedRatio = (float)(ownSpeed / proxSpeed);
-        }
-        if (m_ProxWatcher.CruiseSpeedRatio < 1.0f)
-            m_ProxWatcher.CruiseSpeedRatio = 1.0f;
-    }
+    m_ProxWatcher.Init(m_SysMgr, prox, m_DockOp.TetherNearRange, m_DockOp.TetherFarRange,
+                       m_DockOp.TetherCruiseRatio);
     m_StateFlags = (unsigned char)((m_StateFlags & ~BEHAVIOR_FLAG_DISENGAGE_REQUESTED) | BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED);
     return true;
 }
@@ -1415,7 +1316,7 @@ void CDockBehavior::OnObjectLeftSystem(unsigned int leftID)
 }
 
 // Retail: 0x062c50c0
-void CDockBehavior::SetDestPointOffset(Vector const& offset)
+void CDockBehavior::SetMiddlePointOffset(Vector const& offset)
 {
-    m_DestPointOffset = offset;
+    m_MiddlePointOffset = offset;
 }

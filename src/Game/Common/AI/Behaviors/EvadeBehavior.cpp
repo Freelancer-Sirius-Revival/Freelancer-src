@@ -132,7 +132,7 @@ void CEvadeBehavior::OnEngage()
 {
     CBehavior::OnEngage();
     m_EvadeMode = EVADE_MODE_NONE;
-    SetAvoidanceAllowed(1, AVOIDANCE_OBSTACLE_NUDGE | AVOIDANCE_POINT);
+    SetAvoidanceAllowed(true);
     m_Elapsed = 0.0f;
 
     m_Dodge.SetPickerWatchObject(WatchedObject(m_EvadedWatcher));

@@ -92,8 +92,8 @@ public:
         return !obstructed;
     }
 
-    // mask bit 0: nudges, bit 1: points. 0 also ends a running reaction.
-    void SetAvoidanceAllowed(int value, unsigned int mask);
+    // False also ends the current avoidance.
+    void SetAvoidanceAllowed(bool allowed);
 
     // Only for ships. dt is in seconds.
     void Update(float dt);
@@ -176,9 +176,8 @@ private:
     unsigned char m_ObstacleAvoidanceEnabled;
     // OBJ_ types.
     int m_NudgeObstacleTypeMask;
-    // See SetAvoidanceAllowed.
-    unsigned char m_ObstacleNudgeAllowed;
-    unsigned char m_AvoidPointAllowed;
+    // The current behavior can switch the avoidance off.
+    bool m_AvoidanceAllowed;
     unsigned int m_CachedObstacleID;
     bool m_HasCachedObstacle;
     ObstacleAvoidance m_Avoidance;

@@ -88,13 +88,6 @@ enum BehaviorReadiness
     BEHAVIOR_READINESS_DONE = 3,       // weight 0, and the current behavior ends
 };
 
-// Which flags of PathfindManager SetAvoidanceAllowed changes.
-enum AvoidanceMask
-{
-    AVOIDANCE_OBSTACLE_NUDGE = 0x1,
-    AVOIDANCE_POINT = 0x2,
-};
-
 class CBehavior  // retail: Behavior
 {
 public:
@@ -137,8 +130,7 @@ public:
 
     bool BindContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* sys);
 
-    // mask is an AvoidanceMask.
-    void SetAvoidanceAllowed(int value, int mask);
+    void SetAvoidanceAllowed(bool allowed);
 
     void SetDeltaTime(float value) { m_DeltaTime = value; }
 

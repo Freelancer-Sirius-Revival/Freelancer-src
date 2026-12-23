@@ -259,9 +259,9 @@ int CBehavior::GetStatus()
 }
 
 // Retail: 0x062d21d0
-void CBehavior::SetAvoidanceAllowed(int value, int mask)
+void CBehavior::SetAvoidanceAllowed(bool allowed)
 {
-    m_BehaviorMgr->GetPathfind()->SetAvoidanceAllowed(value, (unsigned int)mask);
+    m_BehaviorMgr->GetPathfind()->SetAvoidanceAllowed(allowed);
 }
 
 // Does nothing in cruise, except in a trade lane.

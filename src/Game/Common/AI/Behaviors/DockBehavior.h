@@ -66,7 +66,7 @@ public:
     IObjRW const* GetTarget() override { return GetWatchedTarget(); }
     IObjRW* GetDockTarget() override { return GetWatchedTarget(); }
     int GetDockPortIndex() const { return m_DockPortIndex; }
-    void SetDestPointOffset(Vector const& offset);
+    void SetMiddlePointOffset(Vector const& offset);
 
 private:
     int SetModeFromFlags();
@@ -86,7 +86,8 @@ private:
     void CancelOwnerRequest(RequestEventType requestType);
     void RefreshApproachState();
     static double const DOCK_POINT_RADIUS_SCALE;
-    static float GetTetherFarRange(ProximityWatcher const* watcher, int cruise);
+    // The way to the middle point of a gate or ring, or to the dock itself.
+    pub::AI::CDirectiveGotoOp MakeGotoOp() const;
 
     CMoveIdea m_Move;
     CFaceIdea m_Face;
@@ -112,17 +113,14 @@ private:
 
     // The ship flies to the outer, the middle and the dock point, in this order. At a gate or ring
     // the outer point can be calculated from the way of the ship.
-    Vector m_InterceptPoint;
-    Matrix m_InterceptOrient;
-    Vector m_DestPoint;
-    Matrix m_DestOrient;
-    Vector m_DockPoint;
+    Transform m_OuterPoint;
+    Transform m_MiddlePoint;
+    Transform m_DockPoint;
     float m_DockPointRadius;
-    Matrix m_DockOrient;
     Vector m_HPMountOffset;  // from the centre to HpMount, in the space of the ship
     int m_DockPortIndex;
     TerminalType m_TerminalType;
-    Vector m_DestPointOffset;  // the place in the formation, for the last part of the way
+    Vector m_MiddlePointOffset;  // the place in the formation, for the last part of the way
     ProximityWatcher m_ProxWatcher;
     float m_MaxApproachSpeed;
 };

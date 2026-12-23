@@ -204,7 +204,7 @@ bool CBaseFollowerBehavior::UpdateTradeLaneOrder(IObjRW* owner, FollowerDirectiv
         op.NextRingID = order.NextRingID;
         m_DockDelegate->OnApplyDirective(&op);
         Vector const offset = GetRotatedOffset();
-        static_cast<CDockBehavior*>(m_DockDelegate)->SetDestPointOffset(offset);
+        static_cast<CDockBehavior*>(m_DockDelegate)->SetMiddlePointOffset(offset);
         m_DockDelegate->OnEngage();
     }
     m_DockDelegateActive = true;
@@ -388,7 +388,7 @@ void CBaseFollowerBehavior::OnEngage()
     m_LeftTradeLane = false;
     m_SysMgr->Thrust.SetStrafeDir(STRAFE_NONE);
     m_SysMgr->Thrust.SetThrustersActive(false);
-    SetAvoidanceAllowed(1, AVOIDANCE_OBSTACLE_NUDGE | AVOIDANCE_POINT);
+    SetAvoidanceAllowed(true);
     m_DockDelegateActive = false;
     m_DockDelegate = m_BehaviorMgr->GetBehaviorDispatchTable()[BEHAVIOR_DOCK];
     m_GotoDelegateActive = false;

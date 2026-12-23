@@ -160,7 +160,7 @@ int CStrafeBehavior::OnEvaluateReadiness(float elapsedTime)
 void CStrafeBehavior::OnEngage()
 {
     CBehavior::OnEngage();
-    SetAvoidanceAllowed(1, AVOIDANCE_OBSTACLE_NUDGE | AVOIDANCE_POINT);
+    SetAvoidanceAllowed(true);
 
     IObjInspect const* const owner = m_OwnerContext;
     SystemManager* const sys = m_SysMgr;

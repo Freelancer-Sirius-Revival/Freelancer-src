@@ -116,7 +116,7 @@ void CBuzzBehavior::RecomputeApproach()
 {
     CBehavior::OnEngage();
 
-    SetAvoidanceAllowed(1, AVOIDANCE_OBSTACLE_NUDGE | AVOIDANCE_POINT);
+    SetAvoidanceAllowed(true);
 
     m_FastPathRange = 300.0f;
     m_FastPathElapsed = 0.0f;

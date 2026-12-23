@@ -78,7 +78,7 @@ void CFaceBehavior::OnEngage()
     m_LockedOn = false;
     m_EngineKillStateElapsed = 0.0f;
 
-    SetAvoidanceAllowed(0, AVOIDANCE_OBSTACLE_NUDGE | AVOIDANCE_POINT);
+    SetAvoidanceAllowed(false);
 
     m_SysMgr->Thrust.SetEngineActive(!m_KillEngine);
 
