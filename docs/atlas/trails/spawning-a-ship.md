@@ -8,9 +8,9 @@ Server.dll creates the NPC ship in its star system. When the ship enters a playe
 
 ## Encounter spawn decision
 
-Content.dll selects an encounter for the zone. [[EncounterParameters::Spawn]] checks ship archetypes and density limits, prepares parameters for each ship in the formation and requests either a space spawn or a dock launch.
+Content.dll selects an encounter for the zone. [[EncounterParameters::Spawn]] checks ship archetypes and density limits. [[EncounterParameters::CreateFormationShips]] prepares parameters for each ship in the formation and requests either a space spawn or a dock launch.
 
-:::excerpt EncounterParameters::Spawn
+:::excerpt EncounterParameters::CreateFormationShips
 from: std::list<ContentNpcShipParams> blocks;
 to: system->CreateNpcShips\(&blocks, 0, &ships\);
 :::
@@ -20,7 +20,7 @@ to: system->CreateNpcShips\(&blocks, 0, &ships\);
 [[CSystemInfo::CreateNpcShip]] queues ships awaiting a dock launch. Otherwise it adds a [[CContentNpcShip]] to the system's object list and sends `NPC_SHIP_CREATED` to Content's controllers.
 
 :::excerpt CSystemInfo::CreateNpcShip
-from: // The ship takes System from the block.
+from: ContentNpcShipParams copy\(\*params\);
 to: NPC_SHIP_CREATED
 :::
 
@@ -83,16 +83,16 @@ to: SendShipTargets\(playerID, ship\);
 RemoteClient.dll implements `IClient` on the multiplayer server. [[CClientImpl::SendServerCreateShip]] packs the record into a `CServerCreateShipPacket` with the reputation group's names and attitude.
 
 :::excerpt CClientImpl::SendServerCreateShip
-from: CServerCreateShipPacket\* packet = nullptr;
+from: CServerCreateShipPacket\* packet = new CServerCreateShipPacket;
 to: packet->GroupID
 :::
 
 ## Client packet decoding
 
-On the client, remoteserver.dll decodes the packet into a [[CShipCreateInfo]], sets the reputation group's names and attitude, then calls the game's `IClient`.
+On the client, [[HandleServerCreateShip]] in remoteserver.dll decodes the packet into a [[CShipCreateInfo]], sets the reputation group's names and attitude, then calls the game's `IClient`.
 
-:::excerpt RPCHandleServerPacket
-from: static CShipCreateInfo gCreateShipInfo;
+:::excerpt HandleServerCreateShip
+from: CShipCreateInfo createInfo;
 to: client->SendServerCreateShip
 :::
 

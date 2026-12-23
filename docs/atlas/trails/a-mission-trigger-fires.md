@@ -65,7 +65,7 @@ to: DispatchTriggerEvent\(messageID, messageParms\);
 When a player enters a base, [[Server::IServerImpl::BaseEnter]] sends `BASE_ENTER`. [[CMissionScript::OnBaseEnter]] starts any mission scenes at that base and forwards the event to the triggers.
 
 :::excerpt CMissionScript::OnBaseEnter
-from: if \(m_NeedsObjectiveRenumber != 0\)
+from: if \(m_NeedsObjectiveRenumber\)
 to: DispatchTriggerEvent\(Message::BASE_ENTER, baseEnter\);
 :::
 

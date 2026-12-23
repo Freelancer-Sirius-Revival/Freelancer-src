@@ -70,7 +70,7 @@ In Server.dll, `pub::SpaceObj::Dock` calls [[CSrvShip::RequestReturned]] and act
 [[CClientShipGameobj::RequestReturned]] passes the response to the pending callback, which stays registered after a `BUSY` reply. On clearance, [[CDockBehavior::OnResult]] records the port and starts the approach, at a jump gate or jump hole straight to the outer point.
 
 :::excerpt CDockBehavior::OnResult
-from: if \(requestEvent == REQUEST_EVENT_DOCK\)
+from: if \(requestType == REQUEST_EVENT_DOCK\)
 to: EnterState\(DOCK_STATE_APPROACH\);
 :::
 
@@ -106,7 +106,7 @@ to: SendServerLand
 [[IClientImpl::SendServerLand]] identifies the ship and dock. For the player's ship, [[EnterBaseFromDock]] stores the base and sets the next state to `CLIENT_STATE_DOCKED`, in which the client leaves space and loads the base rooms.
 
 :::excerpt IClientImpl::SendServerLand
-from: // With a dock: the player's ship
+from: // The player enters the base at once.
 to: ship->SetOwnerPlayer
 :::
 

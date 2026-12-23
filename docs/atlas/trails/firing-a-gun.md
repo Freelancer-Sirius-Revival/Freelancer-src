@@ -17,20 +17,18 @@ to: break;
 
 ## Active gun selection
 
-[[CHUDCamera::Update]] checks the input flag each frame and passes a null list, which selects all active launchers, on the first frame. Later frames include only active guns with unguided ammunition, so holding the key does not exhaust the missile supply.
+[[CHUDCamera::Update]] checks the input flag each frame and calls [[FireHeldWeapons]] while the key is held. The first frame passes a null list, which selects all active launchers. Later frames include only active guns with unguided ammunition, so holding the key does not exhaust the missile supply.
 
-:::excerpt CHUDCamera::Update
-from: if \(s_HUDFireChanged != 0\)
+:::excerpt FireHeldWeapons
+from: if \(s_HUDFireChanged\)
 to: firing->FireWeapons\(hardpointIDs
 :::
 
 ## Client launcher requests
 
-[[CClientEquippedObj::FireWeapons]] looks up each launcher's effect wrapper and calls `TryFire` with the aim point. It records successful launcher IDs in [[FireWeaponInfo]] and sends a nonempty record through `IServer::FireWeapon`.
+[[CClientEquippedObj::FireWeapons]] looks up each launcher's effect wrapper. [[FireLauncher]] calls `TryFire` with the aim point and records successful launcher IDs in [[FireWeaponInfo]]. [[CClientEquippedObj::FireWeapons]] sends a nonempty record through `IServer::FireWeapon`.
 
-:::excerpt CClientEquippedObj::FireWeapons
-from: CELauncher\* const launch = CELauncher::Cast\(launcher->GetEquip\(\)\);
-to: info.Hardpoints.insert
+:::excerpt FireLauncher
 :::
 
 ## Shared launcher checks
@@ -48,7 +46,7 @@ On `FIRE_OK` the wrapper plays the muzzle effect, takes the energy and, for the 
 
 :::excerpt CCliLauncherFX::TryFire
 from: FireResult const result = launch->Fire
-to: return 1;
+to: return true;
 :::
 
 ## FIREWEAPON serialisation

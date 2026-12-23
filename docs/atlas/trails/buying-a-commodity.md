@@ -12,7 +12,7 @@ On the NeuroNet commodity trader, clicking Buy calls [[CNNInventory::BuyFromDeal
 
 :::excerpt CNNInventory::BuyFromDealer
 from: ClientMarket\* const market = GetClientLocationBaseMarket
-to: ClientMarketRequestBuy\(market, GetClientLocationCurrentBase\(\), goodID, count\);
+to: ClientMarketRequestBuy\(GetClientLocationCurrentBase\(\), goodID, count\);
 :::
 
 ## Purchase request
@@ -27,8 +27,8 @@ to: ClientMarketRequestBuy\(market, GetClientLocationCurrentBase\(\), goodID, co
 [[ReqAddPlayerCargo]] requests delivery to the cargo bay and [[ReqPlayerSpendCash]] a deduction of the market entry's package price times the quantity. The trade stays pending until the server replies.
 
 :::excerpt CNNInventory::BuyFromDealer
-from: // The other dealers: into the hold, no voice.
-to: m_TradePending = 1;
+from: bool const inHold = AddPurchase
+to: m_TradePending = true;
 :::
 
 ## Cargo request

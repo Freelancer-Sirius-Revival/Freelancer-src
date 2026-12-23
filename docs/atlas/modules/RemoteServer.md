@@ -6,5 +6,5 @@ On the multiplayer client, RemoteServer sends `IServer` calls through DALib's Di
 
 ## Entry points
 - [[src/Network/RemoteServer/IServerImpl.cpp]]: sends `IServer` calls to the server.
-- [[RPCHandleServerPacket]]: decodes the server's packets into `IClient` calls.
+- [[src/Network/RemoteServer/ServerPacketReceivers.cpp]]: decodes the server's packets into `IClient` calls.
 - [[CRemoteServerConnection]]: the connection to the server.

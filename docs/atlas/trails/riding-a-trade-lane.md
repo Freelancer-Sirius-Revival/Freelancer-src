@@ -11,7 +11,7 @@ A trade lane connects a series of rings. The ship uses its normal docking behavi
 At a trade lane ring, [[CDockBehavior::UpdateApproachTail]] requests `REQUEST_EVENT_TRADELANE` and supplies the next ring's ID as the second argument.
 
 :::excerpt CDockBehavior::UpdateApproachTail
-from: int requestType = REQUEST_EVENT_DOCK;
+from: RequestEventType requestType = REQUEST_EVENT_DOCK;
 to: requestType = REQUEST_EVENT_TRADELANE;
 :::
 
@@ -38,7 +38,7 @@ to: pub::SpaceObj::Activate\(request->RingID
 On `PROCEED`, [[CDockBehavior::OnResult]] directs the ship to the ring's outer point with a small arrival radius. `ACCESS_DENIED` cancels docking.
 
 :::excerpt CDockBehavior::OnResult
-from: if \(requestEvent != REQUEST_EVENT_TRADELANE\)
+from: if \(requestType != REQUEST_EVENT_TRADELANE\)
 to: ^    return false;
 :::
 
@@ -46,9 +46,9 @@ to: ^    return false;
 
 In `DOCK_STATE_DOCK_POINT`, the ship aligns with the ring and clears its target. The behaviour calls `GoTradelane` with the entrance and next rings, then waits in `DOCK_STATE_IN_TRADELANE`.
 
-:::excerpt CDockBehavior::UpdateApproachTail
+:::excerpt CDockBehavior::UpdateDockPointState
 from: IObjRW\* entranceRing = WatchedObject\(m_TargetWatcher\);
-to: m_RequestActive = 1;
+to: m_RequestActive = true;
 :::
 
 ## Server entry notification

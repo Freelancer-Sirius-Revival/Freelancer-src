@@ -8,11 +8,9 @@ Each `[Ship]` section in `DATA/SHIPS/shiparch.ini` defines a shared archetype fo
 
 ## Data files in freelancer.ini
 
-The client calls [[DataConfig::Startup]] from [[InitializeEngine]] with the path to `freelancer.ini` and a factory for client companion objects, which the server omits. Each key in `[Data]` selects a loader.
+The client calls [[DataConfig::Startup]] from [[InitializeEngine]] with the path to `freelancer.ini` and a factory for client companion objects, which the server omits. [[ReadDataSections]] passes each key in `[Data]` to its loader.
 
-:::excerpt DataConfig::Startup
-from: INIReader reader;
-to: \} while
+:::excerpt ReadDataSections
 :::
 
 ## Ship loader dispatch
@@ -100,5 +98,5 @@ Before `Create`, `Load` reads the model that `DA_archetype` names and, for a non
 
 :::excerpt Archetype::CRootArchetype::Load
 from: const char\* path = DAArchetype.Value;
-to: loaded = true;
+to: PhyArch::LoadSurfaces
 :::
