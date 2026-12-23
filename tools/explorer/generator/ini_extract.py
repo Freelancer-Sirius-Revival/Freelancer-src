@@ -17,7 +17,11 @@ from pathlib import Path
 
 from .projects import FileRecord
 
-INI_HEADER_RE = re.compile(r'(?:->|\.)\s*(?:IsHeader|FindHeader)\s*\(\s*"([^"]+)"\s*\)')
+# Also the helpers FindStarSection(reader, "...", ...) and LoadStarSection(path, "...", ...).
+INI_HEADER_RE = re.compile(
+    r'(?:(?:->|\.)\s*(?:IsHeader|FindHeader)\s*\(\s*|'
+    r'\b(?:Find|Load)[A-Za-z]*Section\s*\(\s*[A-Za-z_][A-Za-z0-9_]*\s*,\s*)"([^"]+)"\s*[,)]'
+)
 INI_VALUE_RE = re.compile(r'(?:->|\.)\s*IsValue\s*\(\s*"([^"]+)"\s*\)')
 DACOM_SECTION_RE = re.compile(r'(?:->|\.)\s*(?:OpenSection|CreateSection)\s*\(\s*"([^"]+)"')
 DACOM_KEY_RE = re.compile(r'(?:->|\.)\s*(?:GetString|ReadKeyValue)\s*\([^,]+,\s*"([^"]+)"')

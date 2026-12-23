@@ -983,6 +983,34 @@ void LoadEngine(INIReader& ini)
         self.assertEqual(entries[2]["targetMember"], "LinearDrag")
         self.assertEqual(entries[1]["sectionInferred"], False)
 
+    def test_section_helpers_take_the_section_as_second_argument(self):
+        src = """
+bool LoadStar(char const* iniPath, char const* nickname)
+{
+    if (FindStarSection(reader, "star", nickname))
+    {
+        if (reader.IsValue("intensity_fade_in"))
+            m_FadeIn = reader.GetValueFloat(0);
+    }
+    return LoadStarSection(iniPath, "star_glow", nickname, [this](INIReader& reader)
+    {
+        if (reader.IsValue("scale"))
+            m_Scale = reader.GetValueFloat(0);
+    });
+}
+"""
+        fns = [{"symbolId": "LoadStar", "name": "LoadStar", "start": 2, "end": 14}]
+        entries = extract_ini_keys_from_text("src/Freelancer/Client/Test.cpp", "Freelancer", src, fns)
+        self.assertEqual(
+            [(e["kind"], e["section"], e["key"]) for e in entries],
+            [
+                ("section", "star", None),
+                ("key", "star", "intensity_fade_in"),
+                ("section", "star_glow", None),
+                ("key", "star_glow", "scale"),
+            ],
+        )
+
     def test_two_pass_section_propagation_and_archetype_stems(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
