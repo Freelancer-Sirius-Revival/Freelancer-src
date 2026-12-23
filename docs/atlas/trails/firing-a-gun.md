@@ -55,7 +55,7 @@ In multiplayer, [[RemoteServer::IServerImpl::FireWeapon]] in remoteserver.dll cr
 
 :::excerpt CFireWeaponPacket::Encode
 from: stream.PutHeader\(\);
-to: return stream.FinishEncodeSuccess
+to: return stream.FinishEncode
 :::
 
 ## Ownership validation
