@@ -65,6 +65,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <windows.h>
+#include <wrl/client.h>
 
 namespace
 {
@@ -200,14 +201,6 @@ namespace
     void BuildCharacterPlacements(std::vector<RoomCharPlacement>& placements,
                                   std::vector<CharPlaceInfo*> const& source)
     {
-        int wanted = 0;
-        for (CharPlaceInfo const* const info : source)
-        {
-            if (info->Posture != SETPOINT_POSTURE_SPECIAL)
-                ++wanted;
-        }
-        if (placements.capacity() < (size_t)wanted)
-            placements.reserve((size_t)wanted);
         for (CharPlaceInfo* const info : source)
         {
             if (info->Posture == SETPOINT_POSTURE_SPECIAL)
@@ -222,18 +215,9 @@ namespace
     // Retail: 0x00435b40
     bool CostumeHasParts(Costume const& cost)
     {
-        bool has = false;
-        if (cost.PartIDs[COSTUME_HEAD] != 0)
-            has = true;
-        if (cost.PartIDs[COSTUME_BODY] != 0)
-            has = true;
-        if (cost.PartIDs[COSTUME_LEFT_HAND] != 0)
-            has = true;
-        if (cost.PartIDs[COSTUME_RIGHT_HAND] != 0)
-            has = true;
-        if ((int)cost.AccessoryCount > 0)
-            has = true;
-        return has;
+        return cost.PartIDs[COSTUME_HEAD] != 0 || cost.PartIDs[COSTUME_BODY] != 0 ||
+               cost.PartIDs[COSTUME_LEFT_HAND] != 0 || cost.PartIDs[COSTUME_RIGHT_HAND] != 0 ||
+               (int)cost.AccessoryCount > 0;
     }
 
     // A record with a name goes to the free place of that name, a player to the first free place
@@ -1353,6 +1337,15 @@ namespace
         }
     }
 
+    // Null when the renderer has no such interface.
+    Microsoft::WRL::ComPtr<IFLAppearance> QueryAppearance()
+    {
+        Microsoft::WRL::ComPtr<IFLAppearance> appearance;
+        DALib::g_Engine->QueryInterface(IID_IFLAppearance,
+                                        reinterpret_cast<void**>(appearance.GetAddressOf()));
+        return appearance;
+    }
+
     void ApplyGlareLight(RoomData const& data, InstanceIndex instance)
     {
         const Vector* instancePos = DALib::g_Engine->GetInstancePosition(instance);
@@ -1368,50 +1361,30 @@ namespace
         }
         float color[3] = {data.GlareLightColor.x, data.GlareLightColor.y,
                           data.GlareLightColor.z};
-        IFLAppearance* appearance = nullptr;
-        if (DALib::g_Engine->QueryInterface(IID_IFLAppearance,
-                                          reinterpret_cast<void**>(&appearance)) >= 0)
-            appearance->SetDirectionalLight(&direction.x, color);
+        Microsoft::WRL::ComPtr<IFLAppearance> const appearance = QueryAppearance();
         if (appearance != nullptr)
-            appearance->Release();
+            appearance->SetDirectionalLight(&direction.x, color);
     }
 
     void DisableDirectionalLight()
     {
-        IFLAppearance* appearance = nullptr;
-        if (DALib::g_Engine->QueryInterface(IID_IFLAppearance,
-                                          reinterpret_cast<void**>(&appearance)) >= 0)
-            appearance->SetDirectionalLightEnabled(false);
+        Microsoft::WRL::ComPtr<IFLAppearance> const appearance = QueryAppearance();
         if (appearance != nullptr)
-            appearance->Release();
+            appearance->SetDirectionalLightEnabled(false);
     }
 
     // Returns the material for drawing with an environment map, or null.
     void* ApplyEnvironmentMap(CRoomObject* object)
     {
-        void* envValue = nullptr;
         if (!object->EnvMap || !(GetPerfOptionSlot(PERF_SLOT_USE_ENVIRONMENT_MAPS) > 0.0f))
-            return envValue;
+            return nullptr;
+        Microsoft::WRL::ComPtr<IFLAppearance> const appearance = QueryAppearance();
+        if (appearance == nullptr)
+            return nullptr;
 
-        IFLAppearance* appearance = nullptr;
-        if (DALib::g_Engine->QueryInterface(IID_IFLAppearance,
-                                          reinterpret_cast<void**>(&appearance)) < 0)
-            return envValue;
-        bool const haveEnv =
-            appearance->GetOverrideMaterial(ENVMAP_OVERRIDE_MATERIAL, &envValue) >= 0;
-        appearance->Release();
-        appearance = nullptr;
-        if (!haveEnv)
-            return envValue;
-
-        const InstanceIndex instance = object->GetEngineInstance();
-        if (DALib::g_Engine->QueryInterface(IID_IFLAppearance,
-                                          reinterpret_cast<void**>(&appearance)) >= 0)
-        {
-            appearance->SetInstanceValue((int)instance, const_cast<char*>("envmapbasic"));
-        }
-        if (appearance != nullptr)
-            appearance->Release();
+        void* envValue = nullptr;
+        if (appearance->GetOverrideMaterial(ENVMAP_OVERRIDE_MATERIAL, &envValue) >= 0)
+            appearance->SetInstanceValue((int)object->GetEngineInstance(), const_cast<char*>("envmapbasic"));
         return envValue;
     }
 } // namespace
@@ -1438,21 +1411,15 @@ void CRoomRuntime::DrawObject(CRoomObject* object)
     }
     else if (mode == ROOM_RENDER_STARSPHERE)
     {
-        IFLAppearance* appearance = nullptr;
-        if (DALib::g_Engine->QueryInterface(IID_IFLAppearance,
-                                          reinterpret_cast<void**>(&appearance)) == 0)
-            appearance->DrawStarsphere(m_Camera, instance);
+        Microsoft::WRL::ComPtr<IFLAppearance> const appearance = QueryAppearance();
         if (appearance != nullptr)
-            appearance->Release();
+            appearance->DrawStarsphere(m_Camera, instance);
     }
     else if (mode == ROOM_RENDER_BACKDROP)
     {
-        IFLAppearance* appearance = nullptr;
-        if (DALib::g_Engine->QueryInterface(IID_IFLAppearance,
-                                          reinterpret_cast<void**>(&appearance)) == 0)
-            appearance->DrawBackdrop(m_Camera, instance);
+        Microsoft::WRL::ComPtr<IFLAppearance> const appearance = QueryAppearance();
         if (appearance != nullptr)
-            appearance->Release();
+            appearance->DrawBackdrop(m_Camera, instance);
     }
     else
     {
@@ -1471,20 +1438,16 @@ void CRoomRuntime::DrawShadow(unsigned long instance, float height, bool fixedSh
         return;
     if (!m_Room->ShadowLight)
         return;
-    IFLAppearance* appearance = nullptr;
-    if (DALib::g_Engine->QueryInterface(IID_IFLAppearance,
-                                      reinterpret_cast<void**>(&appearance)) >= 0)
-    {
-        unsigned long pair[2] = {instance, BitCast<unsigned long>(height)};
-        if (fixedShadow)
-            appearance->DrawFixedShadows(m_Camera, pair, reinterpret_cast<void*>(1),
-                               reinterpret_cast<void*>((intptr_t)(-1)));
-        else
-            appearance->DrawFadingShadows(m_Camera, pair, reinterpret_cast<void*>(1),
-                               reinterpret_cast<void*>((intptr_t)(-1)));
-    }
-    if (appearance != nullptr)
-        appearance->Release();
+    Microsoft::WRL::ComPtr<IFLAppearance> const appearance = QueryAppearance();
+    if (appearance == nullptr)
+        return;
+    unsigned long pair[2] = {instance, BitCast<unsigned long>(height)};
+    if (fixedShadow)
+        appearance->DrawFixedShadows(m_Camera, pair, reinterpret_cast<void*>(1),
+                           reinterpret_cast<void*>((intptr_t)(-1)));
+    else
+        appearance->DrawFadingShadows(m_Camera, pair, reinterpret_cast<void*>(1),
+                           reinterpret_cast<void*>((intptr_t)(-1)));
 }
 
 // Retail: 0x0044ae80
