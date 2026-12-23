@@ -15,7 +15,7 @@
 #include <string>
 #include <vector>
 
-// Constants local to this file.
+// Constants and helpers local to this file.
 namespace
 {
     enum ExitCode
@@ -29,11 +29,7 @@ namespace
     constexpr DWORD CLOSE_WAIT_MILLISECONDS = 4000;
     constexpr DWORD WAKE_MILLISECONDS = 250;
     constexpr DWORD TICK_MILLISECONDS = 1000;
-} // namespace
 
-// Helpers local to this file.
-namespace
-{
     HANDLE s_StopEvent = nullptr;
     HANDLE s_StoppedEvent = nullptr;    // set when the shutdown is complete
 

@@ -84,11 +84,7 @@ namespace
             global = nullptr;
         }
     }
-} // namespace
 
-// Helpers local to this file.
-namespace
-{
     // Reads iniPath; without one, DACOM.INI in the current folder, else the one next to DALib.dll.
     Genresult LoadINIConfig(const char* iniPath)
     {

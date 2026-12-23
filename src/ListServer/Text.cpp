@@ -8,7 +8,7 @@
 
 #include <limits.h>
 
-// Constants local to this file.
+// Constants and helpers local to this file.
 namespace
 {
     // The positions in GUN_TEXT_ALPHABET after the lower-case letters.
@@ -32,11 +32,7 @@ namespace
     constexpr int IPV4_PARTS = 4;
     constexpr int IPV4_MAX_PART_DIGITS = 3;
     constexpr int IPV4_MAX_PART = 255;
-} // namespace
 
-// Helpers local to this file.
-namespace
-{
     int AlphabetIndex(char character)
     {
         if (character >= 'a' && character <= 'z')

@@ -69,24 +69,7 @@ namespace
     // A name outside the list has the code 0, the first name has the code 1.
     const int HARDPOINT_CODE_NONE = 0;
     const int FIRST_HARDPOINT_CODE = 1;
-} // namespace
 
-// Retail: 0x06bed590 (RemoteServer), 0x06b4fee0 (RemoteClient)
-void RPCServerBuildHardpointDictionary()
-{
-    s_RPCServerHardpointCount = 0;
-    int code = FIRST_HARDPOINT_CODE;
-    for (const char* const* entry = &RPC_SERVER_HARDPOINT_NAMES[0]; *entry != nullptr; ++entry)
-    {
-        s_RPCServerHardpointMap[std::string(*entry)] = code;
-        ++code;
-        ++s_RPCServerHardpointCount;
-    }
-}
-
-// Helpers local to this file.
-namespace
-{
     // Retail: 0x06bed6f0 (RemoteServer), 0x06b50040 (RemoteClient)
     int RPCServerHardpointNameToCode(const char* name)
     {
@@ -104,6 +87,19 @@ namespace
         return RPC_SERVER_HARDPOINT_NAMES[code - FIRST_HARDPOINT_CODE];
     }
 } // namespace
+
+// Retail: 0x06bed590 (RemoteServer), 0x06b4fee0 (RemoteClient)
+void RPCServerBuildHardpointDictionary()
+{
+    s_RPCServerHardpointCount = 0;
+    int code = FIRST_HARDPOINT_CODE;
+    for (const char* const* entry = &RPC_SERVER_HARDPOINT_NAMES[0]; *entry != nullptr; ++entry)
+    {
+        s_RPCServerHardpointMap[std::string(*entry)] = code;
+        ++code;
+        ++s_RPCServerHardpointCount;
+    }
+}
 
 RPCServerCreateObjectFields::RPCServerCreateObjectFields()
     : ObjID(0), ArchetypeID(0), DockingBaseID(0), VibeGroupID(0), VoiceID(0), HitPts(0),
@@ -168,6 +164,43 @@ namespace
             stream.Put(code);
         }
     }
+
+    // record must be zeroed.
+    void RPCServerDecodeCreateObjectEquip(RPCWireStream& stream, RPCEquipWireRecord& record)
+    {
+        const unsigned char flags = stream.Read<unsigned char>();
+        record.Mission = (flags & EQUIP_RECORD_MISSION) != 0;
+        record.Equipped = (flags & EQUIP_RECORD_EQUIPPED) != 0;
+        if ((flags & EQUIP_RECORD_UNIT_COUNT) != 0)
+            record.Count = 1;
+        else if ((flags & EQUIP_RECORD_WIDE_COUNT) != 0)
+            stream.Get(record.Count);
+        else
+            record.Count = stream.Read<unsigned char>();
+        if ((flags & EQUIP_RECORD_FULL_HEALTH) != 0)
+            record.Health = 1.0f;
+        else
+            RPCServerGetHealth(stream, record.Health);
+        record.ArchID = Archetype::SmallIDToLargeID(stream.Read<unsigned short>());
+        if ((flags & EQUIP_RECORD_WIDE_ID) != 0)
+            stream.Get(record.ID);
+        else
+            record.ID = stream.Read<unsigned char>();
+        if ((flags & EQUIP_RECORD_NO_HARDPOINT) != 0) return;
+        if ((flags & EQUIP_RECORD_HARDPOINT_TEXT) != 0)
+        {
+            record.HardpointSize = stream.Read<unsigned char>();
+            if (record.HardpointSize != 0)
+                RPCWireDecodeHardpoint(stream, record.HardpointSize, record.Hardpoint);
+            return;
+        }
+        // An unknown code leaves the record without a hardpoint.
+        const char* const name = RPCServerHardpointCodeToName(stream.Read<unsigned char>());
+        if (name == nullptr) return;
+        record.HardpointSize = (unsigned short)(std::strlen(name) + 1);
+        if (!RPCWireCopyBlock(record.Hardpoint, name, record.HardpointSize))
+            stream.Fail(PACKET_NO_MEMORY);
+    }
 } // namespace
 
 // Ships and solars share this block. Only single player sends the loadout id and the damage list.
@@ -209,47 +242,6 @@ void CDAPacket::EncodeCreateObject(RPCWireStream& stream,
         stream.Put(entry.HitPts);
     }
 }
-
-// Helpers local to this file.
-namespace
-{
-    // record must be zeroed.
-    void RPCServerDecodeCreateObjectEquip(RPCWireStream& stream, RPCEquipWireRecord& record)
-    {
-        const unsigned char flags = stream.Read<unsigned char>();
-        record.Mission = (flags & EQUIP_RECORD_MISSION) != 0;
-        record.Equipped = (flags & EQUIP_RECORD_EQUIPPED) != 0;
-        if ((flags & EQUIP_RECORD_UNIT_COUNT) != 0)
-            record.Count = 1;
-        else if ((flags & EQUIP_RECORD_WIDE_COUNT) != 0)
-            stream.Get(record.Count);
-        else
-            record.Count = stream.Read<unsigned char>();
-        if ((flags & EQUIP_RECORD_FULL_HEALTH) != 0)
-            record.Health = 1.0f;
-        else
-            RPCServerGetHealth(stream, record.Health);
-        record.ArchID = Archetype::SmallIDToLargeID(stream.Read<unsigned short>());
-        if ((flags & EQUIP_RECORD_WIDE_ID) != 0)
-            stream.Get(record.ID);
-        else
-            record.ID = stream.Read<unsigned char>();
-        if ((flags & EQUIP_RECORD_NO_HARDPOINT) != 0) return;
-        if ((flags & EQUIP_RECORD_HARDPOINT_TEXT) != 0)
-        {
-            record.HardpointSize = stream.Read<unsigned char>();
-            if (record.HardpointSize != 0)
-                RPCWireDecodeHardpoint(stream, record.HardpointSize, record.Hardpoint);
-            return;
-        }
-        // An unknown code leaves the record without a hardpoint.
-        const char* const name = RPCServerHardpointCodeToName(stream.Read<unsigned char>());
-        if (name == nullptr) return;
-        record.HardpointSize = (unsigned short)(std::strlen(name) + 1);
-        if (!RPCWireCopyBlock(record.Hardpoint, name, record.HardpointSize))
-            stream.Fail(PACKET_NO_MEMORY);
-    }
-} // namespace
 
 // Retail: 0x06c08f40 (RemoteServer), 0x06b51750 (RemoteClient)
 void CDAPacket::DecodeCreateObject(RPCWireStream& stream,
