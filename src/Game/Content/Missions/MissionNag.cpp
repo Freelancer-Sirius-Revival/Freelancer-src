@@ -162,7 +162,7 @@ bool CMissionNagGreet::HandleMessage(pub::Controller::Message /*messageID*/, voi
         return true;
     if (!IsSetID(state->GetShipID()))
         return true;
-    CContentShipBase* const speaker = static_cast<CContentShipBase*>(system->FindSpaceObj(SpeakerID));
+    CContentShipBase* const speaker = system->FindSpaceObj(SpeakerID);
     if (speaker == nullptr)
         return true;
     if (speaker->IsInCombat())
@@ -332,8 +332,7 @@ bool CMissionNagDist::HandleMessage(pub::Controller::Message messageID, void con
         {
             if ((type & OBJ_SHIP_MASK) != 0)
             {
-                CContentShipBase* const target =
-                    static_cast<CContentShipBase*>(system->FindSpaceObj(TargetID));
+                CContentShipBase* const target = system->FindSpaceObj(TargetID);
                 if (target != nullptr)
                 {
                     if (target->IsInCombat() && NagInCombat)

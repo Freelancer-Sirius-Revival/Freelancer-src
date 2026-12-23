@@ -9,6 +9,7 @@
 #include "NPCs/Cargo.h"
 #include "Core/ContentInternal.h"
 #include "Core/ContentPlayerState.h"
+#include "Core/IDLists.h"
 #include "SpaceSupport/GateLocks.h"
 #include "Decomp/Vc6Sort.h"
 #include "Core/StaticIDs.h"
@@ -17,6 +18,7 @@
 #include "NPCs/FactionProps.h"
 #include "Missions/MissionObject.h"
 #include "NPCs/ContentNpcShip.h"
+#include "SpaceSupport/SpacePaths.h"
 #include "SpaceSupport/SpacePop.h"
 #include "Encounters/RandomEncounters.h"
 #include "Core/ContentRef.h"
@@ -57,9 +59,9 @@ namespace
     void ReadObjectRotation(INIReader* reader, Matrix* outRotation)
     {
         Vector const degrees = reader->GetVector();
-        float angleX = static_cast<float>((double)degrees.x * DEGREES_TO_RADIANS_FLOAT);
-        float angleY = static_cast<float>((double)degrees.y * DEGREES_TO_RADIANS_FLOAT);
-        float angleZ = static_cast<float>((double)degrees.z * DEGREES_TO_RADIANS_FLOAT);
+        float angleX = (float)((double)degrees.x * DEGREES_TO_RADIANS_FLOAT);
+        float angleY = (float)((double)degrees.y * DEGREES_TO_RADIANS_FLOAT);
+        float angleZ = (float)((double)degrees.z * DEGREES_TO_RADIANS_FLOAT);
 
         double sinX = std::sin((double)angleX);
         double cosX = std::cos((double)angleX);
@@ -69,63 +71,51 @@ namespace
         double cosZ = std::cos((double)angleZ);
 
         double sinYSinX = sinY * sinX;
-        float sinZCosX = static_cast<float>(sinZ * cosX);
-        float cosZCosX = static_cast<float>(cosZ * cosX);
+        float sinZCosX = (float)(sinZ * cosX);
+        float cosZCosX = (float)(cosZ * cosX);
 
         Matrix rotated;
-        rotated.e[0][0] = static_cast<float>(cosZ * cosY);
-        rotated.e[0][1] = static_cast<float>(sinYSinX * cosZ - sinZCosX);
-        rotated.e[0][2] = static_cast<float>(cosZCosX * sinY + sinZ * sinX);
-        rotated.e[1][0] = static_cast<float>(sinZ * cosY);
-        rotated.e[1][1] = static_cast<float>(sinYSinX * sinZ + cosZCosX);
-        rotated.e[1][2] = static_cast<float>(sinZCosX * sinY - cosZ * sinX);
-        rotated.e[2][0] = static_cast<float>(-sinY);
-        rotated.e[2][1] = static_cast<float>(cosY * sinX);
-        rotated.e[2][2] = static_cast<float>(cosY * cosX);
+        rotated.e[0][0] = (float)(cosZ * cosY);
+        rotated.e[0][1] = (float)(sinYSinX * cosZ - sinZCosX);
+        rotated.e[0][2] = (float)(cosZCosX * sinY + sinZ * sinX);
+        rotated.e[1][0] = (float)(sinZ * cosY);
+        rotated.e[1][1] = (float)(sinYSinX * sinZ + cosZCosX);
+        rotated.e[1][2] = (float)(sinZCosX * sinY - cosZ * sinX);
+        rotated.e[2][0] = (float)(-sinY);
+        rotated.e[2][1] = (float)(cosY * sinX);
+        rotated.e[2][2] = (float)(cosY * cosX);
         *outRotation = rotated;
+    }
+
+    // A copy, because the next read reuses the buffer of the reader.
+    std::string ReadText(INIReader* reader)
+    {
+        char const* const text = reader->GetValueString();
+        return text != nullptr ? text : "";
     }
 } // namespace
 
+// The last section of a nickname counts. Without its file the zones leave the encounter out.
 void CSystemInfo::LoadEncounterParameters(INIReader* reader)
 {
     // nickname, then filename.
     reader->ReadValue();
-    unsigned int encounterID = CreateID(reader->GetValueString());
-    // The next read reuses the buffer of the reader.
-    char const* const nicknameValue = reader->GetValueString();
-    std::string const nickname(nicknameValue != nullptr ? nicknameValue : "");
+    unsigned int const encounterID = CreateID(reader->GetValueString());
+    std::string const nickname = ReadText(reader);
     reader->ReadValue();
-    char fileName[MAX_PATH];
-    char const* fileNameValue = reader->GetValueString();
-    if (fileNameValue == nullptr)
-    {
-        fileName[0] = '\0';
-    }
-    else
-    {
-        strncpy_s(fileName, sizeof(fileName), fileNameValue, _TRUNCATE);
-    }
+    std::string const fileName = ReadText(reader);
 
     INIReader encounterReader;
-    if (!OpenContentDataINI(fileName, &encounterReader))
+    if (!OpenContentDataINI(fileName.c_str(), &encounterReader))
     {
-        // The zones leave this encounter out.
         g_Fdump(FDUMP_ERROR,
                 "%s(%d) : *** ERROR: %s: [EncounterParameters] %s names file %s, which "
                 "cannot be opened; the encounter is left out\n",
-                __FILE__, __LINE__, reader->GetFileName(), nickname.c_str(),
-                fileName);
+                __FILE__, __LINE__, reader->GetFileName(), nickname.c_str(), fileName.c_str());
+        return;
     }
-    else
-    {
-        // The last [EncounterParameters] section of a nickname counts.
-        EncounterParameters* parameters =
-            new EncounterParameters(&encounterReader, encounterID, m_SystemID);
-        std::pair<std::map<unsigned int, EncounterParameters*>::iterator, bool> const
-            inserted = m_EncounterParameters->insert(
-                std::pair<unsigned int const, EncounterParameters*>(encounterID, nullptr));
-        inserted.first->second = parameters;
-    }
+    (*m_EncounterParameters)[encounterID] =
+        new EncounterParameters(&encounterReader, encounterID, m_SystemID);
 }
 
 void CSystemInfo::LoadLaneRingOrJump(INIReader* reader,
@@ -218,9 +208,7 @@ void CSystemInfo::LoadLaneRingOrJump(INIReader* reader,
 // Retail: 0x06f74ae0
 void CSystemInfo::LoadFromReader(INIReader* reader, bool loadEncounters)
 {
-    int const previousCount = m_LoadCount;
-    m_LoadCount = previousCount + 1;
-    if (previousCount != 0)
+    if (m_LoadCount++ != 0)
         return;
 
     INIReader systemReader;
@@ -235,9 +223,7 @@ void CSystemInfo::LoadFromReader(INIReader* reader, bool loadEncounters)
     std::map<unsigned int, TradeLaneRingInfo> rings;
 
     if (loadEncounters)
-    {
         m_EncounterParameters = new std::map<unsigned int, EncounterParameters*>();
-    }
 
     while (reader->ReadHeader())
     {
@@ -270,14 +256,9 @@ void CSystemInfo::LoadFromReader(INIReader* reader, bool loadEncounters)
     if (loadEncounters)
     {
         // The encounters are only needed while the zones are read.
-        if (m_EncounterParameters != nullptr)
-        {
-            for (auto const& [encounterID, encounter] : *m_EncounterParameters)
-            {
-                delete encounter;
-            }
-            delete m_EncounterParameters;
-        }
+        for (auto const& [encounterID, encounter] : *m_EncounterParameters)
+            delete encounter;
+        delete m_EncounterParameters;
         m_EncounterParameters = nullptr;
     }
 
@@ -321,23 +302,20 @@ void CSystemInfo::LoadSolarNpcs(INIReader* reader)
             while (reader->ReadValue())
                 ParseSolarNpcKey(reader, &desc);
 
-            bool docked;
-            if (desc.Nickname.Length != 0 && desc.Base == nullptr)
+            if (desc.Nickname.Length == 0)
+                continue;
+
+            bool hasBase = desc.Base != nullptr;
+            if (!hasBase)
             {
-                unsigned int const objectID = pub::GetNicknameID(desc.Nickname.Data);
                 unsigned int dockTarget;
-                pub::SpaceObj::GetDockingTarget(objectID, dockTarget);
-                docked = dockTarget != 0;
-            }
-            else
-            {
-                docked = desc.Base != nullptr;
+                pub::SpaceObj::GetDockingTarget(pub::GetNicknameID(desc.Nickname.Data), dockTarget);
+                hasBase = dockTarget != 0;
             }
 
             // An object with only a pilot is no solar NPC.
-            if (desc.Nickname.Length != 0 &&
-                (desc.StateGraph != -1 || desc.Base != nullptr || docked ||
-                 desc.ReputationGroup != NO_AFFILIATION || desc.GetStoredMsgIDPrefix().Length != 0))
+            if (hasBase || desc.StateGraph != -1 || desc.ReputationGroup != NO_AFFILIATION ||
+                desc.GetStoredMsgIDPrefix().Length != 0)
             {
                 CSolarNpc npc(&desc);
                 m_SolarNpcs.push_back(npc);
@@ -391,25 +369,13 @@ void CSystemInfo::UnloadFull()
 // Retail: 0x06f72a20
 void CSystemInfo::AddPlayer(CContentPlayerState* player)
 {
-    for (CContentPlayerState* present : m_Players)
-    {
-        if (present == player)
-            return;
-    }
-    m_Players.push_back(player);
+    AppendUnique(&m_Players, player);
 }
 
 // Retail: 0x06f72c30
 void CSystemInfo::RemovePlayer(CContentPlayerState* player)
 {
-    for (std::vector<CContentPlayerState*>::iterator it = m_Players.begin(); it != m_Players.end(); ++it)
-    {
-        if (*it == player)
-        {
-            m_Players.erase(it);
-            break;
-        }
-    }
+    RemoveFirst(&m_Players, player);
     if (pub::SinglePlayer())
         DestroyObjectsIfUnoccupied();
 }
@@ -431,17 +397,11 @@ void CSystemInfo::DestroyObjectsIfUnoccupied()
             return;
     }
 
-    // Copies, because the lists change.
-    std::list<CContentSpaceObj*> const spaceObjsCopy(m_SpaceObjs.begin(), m_SpaceObjs.end());
-    for (CContentSpaceObj* object : spaceObjsCopy)
-        object->DestroySpaceObj();
-
-    std::vector<unsigned int> const missionObjectsCopy(m_MissionObjects);
-    for (unsigned int objectID : missionObjectsCopy)
-    {
-        pub::SpaceObj::Destroy(objectID, DESTROY_VANISH);
-        RemoveMissionObject(objectID);
-    }
+    // A copy, because the list changes.
+    std::list<CContentNpcShip*> const spaceObjsCopy(m_SpaceObjs);
+    for (CContentNpcShip* ship : spaceObjsCopy)
+        ship->DestroySpaceObj();
+    DestroyMissionObjects();
 }
 
 // Retail: 0x06f743e0
@@ -453,42 +413,22 @@ void CSystemInfo::AddMissionObject(unsigned int spaceObjID)
 // Retail: 0x06f74620
 void CSystemInfo::RemoveMissionObject(unsigned int spaceObjID)
 {
-    for (std::vector<unsigned int>::iterator it = m_MissionObjects.begin();
-         it != m_MissionObjects.end(); ++it)
+    if (RemoveFirst(&m_MissionObjects, spaceObjID))
     {
-        if (*it != spaceObjID)
-            continue;
-        m_MissionObjects.erase(it);
         int reputation;
         if (pub::SpaceObj::GetRep(spaceObjID, reputation) == 0 && reputation != NO_VIBE_ID)
             pub::Reputation::Free(reputation);
-        break;
     }
-    for (std::vector<unsigned int>::iterator it = m_DeferredDestroyObjects.begin(); it != m_DeferredDestroyObjects.end(); ++it)
-    {
-        if (*it == spaceObjID)
-        {
-            m_DeferredDestroyObjects.erase(it);
-            break;
-        }
-    }
+    RemoveFirst(&m_DeferredDestroyObjects, spaceObjID);
 }
 
 // Retail: 0x06f745a0
 void CSystemInfo::SetObjectFlag(unsigned int spaceObjID, bool flag)
 {
-    std::vector<unsigned int>::iterator it = m_DeferredDestroyObjects.begin();
-    while (it != m_DeferredDestroyObjects.end() && *it != spaceObjID)
-        ++it;
     if (flag)
-    {
-        if (it == m_DeferredDestroyObjects.end())
-            m_DeferredDestroyObjects.push_back(spaceObjID);
-    }
-    else if (it != m_DeferredDestroyObjects.end())
-    {
-        m_DeferredDestroyObjects.erase(it);
-    }
+        AppendUnique(&m_DeferredDestroyObjects, spaceObjID);
+    else
+        RemoveFirst(&m_DeferredDestroyObjects, spaceObjID);
 }
 
 // Retail: 0x06f746e0
@@ -500,6 +440,7 @@ std::vector<unsigned int>* CSystemInfo::GetMissionObjects()
 // Retail: 0x06f746f0
 void CSystemInfo::DestroyMissionObjects()
 {
+    // A copy, because the list changes.
     std::vector<unsigned int> const missionObjectsCopy(m_MissionObjects);
     for (unsigned int objectID : missionObjectsCopy)
     {
@@ -509,16 +450,16 @@ void CSystemInfo::DestroyMissionObjects()
 }
 
 // Retail: 0x06f74380
-void CSystemInfo::AddSpaceObj(CContentSpaceObj* object)
+void CSystemInfo::AddSpaceObj(CContentNpcShip* ship)
 {
-    m_SpaceObjs.push_back(object);
-    object->SetSystem(this);
+    m_SpaceObjs.push_back(ship);
+    ship->SetSystem(this);
 }
 
 // Retail: 0x06f74310
 void CSystemInfo::RemoveSpaceObj(unsigned int spaceObjID, bool deleteFlag)
 {
-    for (std::list<CContentSpaceObj*>::iterator it = m_SpaceObjs.begin(); it != m_SpaceObjs.end(); ++it)
+    for (std::list<CContentNpcShip*>::iterator it = m_SpaceObjs.begin(); it != m_SpaceObjs.end(); ++it)
     {
         if ((*it)->SpaceObjID != spaceObjID)
             continue;
@@ -530,7 +471,7 @@ void CSystemInfo::RemoveSpaceObj(unsigned int spaceObjID, bool deleteFlag)
 }
 
 // Retail: 0x06f73930
-CContentSpaceObj* CSystemInfo::FindShip(unsigned int spaceObjID)
+CContentShipBase* CSystemInfo::FindShip(unsigned int spaceObjID)
 {
     for (CContentPlayerState* player : m_Players)
     {
@@ -538,10 +479,10 @@ CContentSpaceObj* CSystemInfo::FindShip(unsigned int spaceObjID)
         if (ship != nullptr && ship->SpaceObjID == spaceObjID)
             return ship;
     }
-    for (CContentSpaceObj* object : m_SpaceObjs)
+    for (CContentNpcShip* ship : m_SpaceObjs)
     {
-        if (object->SpaceObjID == spaceObjID)
-            return object;
+        if (ship->SpaceObjID == spaceObjID)
+            return ship;
     }
     return nullptr;
 }
@@ -562,23 +503,23 @@ CContentSpaceObj* CSystemInfo::FindShipOrSolar(unsigned int spaceObjID)
 }
 
 // Retail: 0x06f73990
-CContentSpaceObj* CSystemInfo::FindSpaceObj(unsigned int spaceObjID)
+CContentNpcShip* CSystemInfo::FindSpaceObj(unsigned int spaceObjID)
 {
-    for (CContentSpaceObj* object : m_SpaceObjs)
+    for (CContentNpcShip* ship : m_SpaceObjs)
     {
-        if (object->SpaceObjID == spaceObjID)
-            return object;
+        if (ship->SpaceObjID == spaceObjID)
+            return ship;
     }
     return nullptr;
 }
 
 // Retail: 0x06f739c0
-CContentSpaceObj* CSystemInfo::FindSpaceObjByNickname(char const* nickname)
+CContentNpcShip* CSystemInfo::FindSpaceObjByNickname(char const* nickname)
 {
-    for (CContentSpaceObj* object : m_SpaceObjs)
+    for (CContentNpcShip* ship : m_SpaceObjs)
     {
-        if (strcmp(nickname, object->Nickname.Data) == 0)
-            return object;
+        if (strcmp(nickname, ship->Nickname.Data) == 0)
+            return ship;
     }
     return nullptr;
 }
@@ -586,8 +527,8 @@ CContentSpaceObj* CSystemInfo::FindSpaceObjByNickname(char const* nickname)
 // Retail: 0x06f72980
 void CSystemInfo::SendPendingComms(unsigned int key)
 {
-    for (CContentSpaceObj* object : m_SpaceObjs)
-        object->SendPendingComm(key);
+    for (CContentNpcShip* ship : m_SpaceObjs)
+        ship->SendPendingComm(key);
     for (CSolarNpc& npc : m_SolarNpcs)
         npc.SendPendingComm(key);
     for (CContentPlayerState* player : m_Players)
@@ -756,21 +697,19 @@ int CSystemInfo::CreateNpcShips(std::list<ContentNpcShipParams> const& paramsLis
 }
 
 // Retail: 0x06f738c0
-void CSystemInfo::AddJumpingInSpaceObj(CContentSpaceObj* object, unsigned int gateID)
+void CSystemInfo::AddJumpingInSpaceObj(CContentNpcShip* ship, unsigned int gateID)
 {
-    m_SpaceObjs.push_back(object);
-    object->SetSystem(this);
-    unsigned int const shipID = object->SpaceObjID;
+    AddSpaceObj(ship);
+    unsigned int const shipID = ship->SpaceObjID;
     pub::SpaceObj::JumpIn(shipID, gateID);
 }
 
-// All objects of the list are NPC ships.
 // Retail: 0x06f73bb0
 void CSystemInfo::SetNpcShipsCommEnabled(bool enabled)
 {
     bool const value = !enabled;
-    for (CContentSpaceObj* object : m_SpaceObjs)
-        static_cast<CContentNpcShip*>(object)->SetCommMuted(value);
+    for (CContentNpcShip* ship : m_SpaceObjs)
+        ship->SetCommMuted(value);
 }
 
 // Helpers local to this file.
@@ -836,17 +775,14 @@ double CSystemInfo::GetNpcShipLifeRate(CContentNpcShip* ship)
     {
         float const coneAngle = 70.0f;
         float const maxDistance = 4000.0f;
-        ship->GetPosition(&position);
         if (IsSeenByPlayerShip(position, maxDistance, coneAngle))
             return NPC_REFILL_LIFETIME;
     }
 
     float const laneEndRadius = singlePlayer ? s_NpcLaneEndPersistDistanceSp : s_NpcLaneEndPersistDistanceMp;
-    ship->GetPosition(&position);
     if (IsNearPlayerTradeLaneEndRing(position, laneEndRadius))
         return NPC_REFILL_LIFETIME;
 
-    ship->GetPosition(&position);
     if (IsNearPlayerTradeLaneSegment(position, NPC_LANE_SEGMENT_RADIUS))
         return NPC_REFILL_LIFETIME;
 
@@ -912,6 +848,21 @@ namespace
         }
         return false;
     }
+
+    // A player in the formation keeps it, and in single player also a player who has a ship of
+    // the formation as his target.
+    bool IsFormationKept(std::vector<CContentPlayerState*> const& players,
+                         std::vector<CContentShipBase*> const& members)
+    {
+        for (CContentShipBase* member : members)
+        {
+            if (FindContentPlayerStateByShip(member->SpaceObjID) != nullptr)
+                return true;
+            if (pub::SinglePlayer() && IsTargetedByPlayerShip(players, member->SpaceObjID))
+                return true;
+        }
+        return false;
+    }
 } // namespace
 
 // A formation ends with its leader. Destruction changes the list, so the ships are collected
@@ -922,11 +873,9 @@ void CSystemInfo::UpdateNpcShipLives(float deltaTime)
     if (m_SpaceObjs.empty())
         return;
 
-    std::list<CContentSpaceObj*> expired;
-    for (CContentSpaceObj* object : m_SpaceObjs)
+    std::vector<CContentShipBase*> expired;
+    for (CContentNpcShip* ship : m_SpaceObjs)
     {
-        CContentNpcShip* ship = static_cast<CContentNpcShip*>(object);
-
         if (ship->IsFormationWingman())
         {
             RefillNpcLife(ship);
@@ -957,33 +906,13 @@ void CSystemInfo::UpdateNpcShipLives(float deltaTime)
             continue;
         }
 
-        // A player in the formation keeps it, and in single player also a player who has a ship
-        // of the formation as his target.
         std::vector<CContentShipBase*> members;
         CollectFormationMembers(&members, ship->GetFormationID());
-        bool keep = false;
-        for (CContentShipBase* member : members)
-        {
-            unsigned int const memberID = member->SpaceObjID;
-            if (FindContentPlayerStateByShip(memberID) != nullptr)
-            {
-                keep = true;
-                break;
-            }
-            if (pub::SinglePlayer() && IsTargetedByPlayerShip(m_Players, memberID))
-            {
-                keep = true;
-                break;
-            }
-        }
-        if (!keep)
-        {
-            for (CContentShipBase* member : members)
-                expired.push_back(member);
-        }
+        if (!IsFormationKept(m_Players, members))
+            expired.insert(expired.end(), members.begin(), members.end());
     }
 
-    for (CContentSpaceObj* ship : expired)
+    for (CContentShipBase* ship : expired)
         ship->DestroySpaceObj();
 }
 
@@ -1007,10 +936,7 @@ SystemZone* CSystemInfo::FindSmallestZoneAt(Vector const& position)
     pub::System::InZones(m_SystemID, position, 0.0f, zoneIDs, ZONE_LIMIT, count);
     for (unsigned int index = 0; index < count; ++index)
     {
-        std::map<unsigned int, SystemZone*>::iterator it = m_ZoneByID.find(zoneIDs[index]);
-        if (it == m_ZoneByID.end())
-            continue;
-        SystemZone* zone = it->second;
+        SystemZone* zone = FindZone(zoneIDs[index]);
         if (zone == nullptr)
             continue;
         float radius = pub::Zone::GetRadius(zone->ZoneID);
@@ -1032,26 +958,7 @@ bool CSystemInfo::GetEncounterParameters(unsigned int id, EncounterParameters* o
         m_EncounterParameters->find(id);
     if (entry == m_EncounterParameters->end() || entry->second == nullptr)
         return false;
-    EncounterParameters const found = *entry->second;
-    out->m_Nickname = found.m_Nickname;
-    out->m_SystemID = found.m_SystemID;
-    out->m_ZoneID = found.m_ZoneID;
-    out->m_RerollInterval = found.m_RerollInterval;
-    out->m_LastRerollTime = found.m_LastRerollTime;
-    out->m_Difficulty = found.m_Difficulty;
-    out->m_Permutations.clear();
-    out->m_Permutations.reserve(found.m_Permutations.size());
-    for (EncounterPermutation const& permutation : found.m_Permutations)
-    {
-        EncounterPermutation const copy(permutation);
-        out->m_Permutations.push_back(copy);
-    }
-    out->m_CurrentPermutation = found.m_CurrentPermutation;
-    out->m_Formations = found.m_Formations;
-    out->Factions.Items.clear();
-    out->Factions.Items.reserve(found.Factions.Items.size());
-    for (std::pair<unsigned int, float> const& faction : found.Factions.Items)
-        out->Factions.Items.push_back(faction);
+    *out = *entry->second;
     return true;
 }
 
@@ -1082,10 +989,7 @@ int CSystemInfo::BuildPatrolPaths(std::vector<ZonePathLabel>* labels)
         while (last != end && last->Label.ID == first->Label.ID)
             ++last;
 
-        {
-            PatrolPath path(&first, &last, this);
-            m_Paths.push_back(path);
-        }
+        m_Paths.push_back(PatrolPath(&first, &last, this));
         labels->erase(labels->begin() + (first - begin), labels->begin() + (last - begin));
     }
 
@@ -1094,13 +998,15 @@ int CSystemInfo::BuildPatrolPaths(std::vector<ZonePathLabel>* labels)
         std::vector<unsigned int> pathZoneIDs;
         path.GetZoneIDs(&pathZoneIDs);
         for (unsigned int zoneID : pathZoneIDs)
-        {
-            std::map<unsigned int, SystemZone*>::iterator found = m_ZoneByID.find(zoneID);
-            SystemZone* zone = (found != m_ZoneByID.end()) ? found->second : nullptr;
-            zone->SetPath(&path);
-        }
+            FindZone(zoneID)->SetPath(&path);
     }
 
+    RegisterPathObjects();
+    return (int)m_Paths.size();
+}
+
+void CSystemInfo::RegisterPathObjects()
+{
     unsigned int const OBJECT_LIMIT = 32;
     unsigned int objectIDs[OBJECT_LIMIT];
     Vector origin = {0.0f, 0.0f, 0.0f};
@@ -1124,31 +1030,14 @@ int CSystemInfo::BuildPatrolPaths(std::vector<ZonePathLabel>* labels)
         std::vector<PatrolPath*> nearPaths;
         for (unsigned int zoneIndex = 0; zoneIndex < zoneCount; ++zoneIndex)
         {
-            std::map<unsigned int, SystemZone*>::iterator found = m_ZoneByID.find(zoneIDs[zoneIndex]);
-            if (found == m_ZoneByID.end())
-                continue;
-            SystemZone* zone = found->second;
-            if (zone == nullptr || zone->Path == nullptr)
-                continue;
-            PatrolPath* path = zone->GetPath();
-            bool known = false;
-            for (PatrolPath* nearPath : nearPaths)
-            {
-                if (nearPath == path)
-                {
-                    known = true;
-                    break;
-                }
-            }
-            if (!known)
-                nearPaths.push_back(path);
+            SystemZone* zone = FindZone(zoneIDs[zoneIndex]);
+            if (zone != nullptr && zone->Path != nullptr)
+                AppendUnique(&nearPaths, zone->GetPath());
         }
 
         for (PatrolPath* nearPath : nearPaths)
             nearPath->RegisterObject(objectIDs[objectIndex], position);
     }
-
-    return (int)m_Paths.size();
 }
 
 // Retail: 0x06f611a0
@@ -1226,10 +1115,7 @@ bool __cdecl IsPointInViewCone(Vector const& point, SpaceObjPlacement const* vie
                           + deltaX * deltaX;
     float const storedLengthSq = (float)lengthSq;
 
-    float const lengthGuess = ReciprocalSqrtGuess(storedLengthSq);
-    double const length = (1.5 - (double)lengthGuess * lengthGuess * lengthSq * 0.5)
-                        * lengthGuess * lengthSq;
-    if (!(length <= maxDistance))
+    if (!(FastLength(lengthSq) <= maxDistance))
         return false;
 
     // The view direction is the negative z axis.
@@ -1330,12 +1216,6 @@ void __cdecl LoadDynSysInfo(INIReader* reader)
     }
 }
 
-// Does nothing.
-// Retail: 0x06f76350
-void __cdecl VisitSystemInfos()
-{
-}
-
 // Retail: 0x06f73ac0
 unsigned int CSystemInfo::FindObjectIDByName(FixedString<0x30> const& name, unsigned int controllerID)
 {
@@ -1359,10 +1239,10 @@ unsigned int CSystemInfo::FindObjectIDByName(FixedString<0x30> const& name, unsi
         return ship->SpaceObjID;
     }
 
-    for (CContentSpaceObj* object : m_SpaceObjs)
+    for (CContentNpcShip const* ship : m_SpaceObjs)
     {
-        if (name == object->Nickname.Data && object != nullptr)
-            return object->SpaceObjID;
+        if (name == ship->Nickname.Data)
+            return ship->SpaceObjID;
     }
 
     unsigned int id = pub::GetNicknameID(name.Data);
@@ -1371,15 +1251,29 @@ unsigned int CSystemInfo::FindObjectIDByName(FixedString<0x30> const& name, unsi
     return id;
 }
 
-// Constants local to this file.
+// Helpers local to this file.
 namespace
 {
-    // For a ship that does not exist yet.
-    unsigned int const NO_DOCKING_SHIP_ID = 0;
+    bool IsJumpObject(unsigned int objectID)
+    {
+        unsigned int type;
+        pub::SpaceObj::GetType(objectID, type);
+        return (type & (OBJ_JUMP_GATE | OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE)) != 0;
+    }
+
+    // Whether ships of these classes and of this faction can dock at the object. The faction must
+    // be at home at a base; gates and holes are open to all.
+    bool IsDockTargetFor(std::vector<unsigned int> const& classIDs, unsigned int group,
+                         unsigned int objectID)
+    {
+        return !IsContentNpcGateLocked(objectID) &&
+               CanUseDockTarget(classIDs, group, objectID) &&
+               (IsJumpObject(objectID) || IsGroupAtDockBase(group, objectID));
+    }
 } // namespace
 
 // Retail: 0x06f72380
-int CSystemInfo::CollectDockTargets(std::vector<unsigned int> const& classIDs, int shipRep,
+int CSystemInfo::CollectDockTargets(std::vector<unsigned int> const& classIDs,
                                     unsigned int group, unsigned int excludeID,
                                     Vector const& position, float range,
                                     unsigned int typeMask, std::vector<unsigned int>* out)
@@ -1390,39 +1284,21 @@ int CSystemInfo::CollectDockTargets(std::vector<unsigned int> const& classIDs, i
     pub::System::ScanObjects(m_SystemID, ids, OBJECT_LIMIT, position, range, typeMask, count);
     for (unsigned int index = 0; index < count; ++index)
     {
-        unsigned int const* id = &ids[index];
-        if (*id == excludeID)
-            continue;
-        if (IsContentNpcGateLocked(*id))
-            continue;
-        unsigned int type;
-        pub::SpaceObj::GetType(*id, type);
-        if (!CanUseDockTarget(classIDs, shipRep, group, NO_DOCKING_SHIP_ID, *id))
-            continue;
-        if ((type & (OBJ_JUMP_GATE | OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE)) == 0)
-        {
-            unsigned int const ownerGroup = shipRep != -1 ? (unsigned int)shipRep
-                                                           : group;
-            if (!IsGroupAtDockBase(ownerGroup, *id))
-                continue;
-            unsigned int dockingTarget;
-            pub::SpaceObj::GetDockingTarget(*id, dockingTarget);
-            if (dockingTarget == 0)
-                continue;
-        }
-        out->push_back(*id);
+        unsigned int const id = ids[index];
+        if (id != excludeID && IsDockTargetFor(classIDs, group, id))
+            out->push_back(id);
     }
     return (int)out->size();
 }
 
 // Retail: 0x06f724f0
 unsigned int CSystemInfo::PickDockTarget(std::vector<unsigned int> const& classIDs,
-                                         int shipRep, unsigned int group,
+                                         unsigned int group,
                                          unsigned int excludeID, Vector const& position,
                                          float range, unsigned int typeMask)
 {
     std::vector<unsigned int> targets;
-    CollectDockTargets(classIDs, shipRep, group, excludeID, position, range, typeMask, &targets);
+    CollectDockTargets(classIDs, group, excludeID, position, range, typeMask, &targets);
     if (targets.empty())
         return 0;
     return targets[RandomIndex((int)targets.size())];
@@ -1430,7 +1306,7 @@ unsigned int CSystemInfo::PickDockTarget(std::vector<unsigned int> const& classI
 
 // Retail: 0x06f725c0
 unsigned int CSystemInfo::PickPathDockTarget(std::vector<unsigned int> const& classIDs,
-                                             int shipRep, unsigned int group,
+                                             unsigned int group,
                                              unsigned int excludeID, PatrolPath* path,
                                              int first, int last, float minDistanceSq,
                                              unsigned int typeMask)
@@ -1457,22 +1333,8 @@ unsigned int CSystemInfo::PickPathDockTarget(std::vector<unsigned int> const& cl
                           (double)delta.y * delta.y) +
                          (double)delta.x * delta.x;
         }
-        if (!(distanceSq >= (double)minDistanceSq))
-            continue;
-        if (IsContentNpcGateLocked(id))
-            continue;
-        unsigned int type;
-        pub::SpaceObj::GetType(id, type);
-        if (!CanUseDockTarget(classIDs, shipRep, group, NO_DOCKING_SHIP_ID, id))
-            continue;
-        if ((type & (OBJ_JUMP_GATE | OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE)) == 0)
-        {
-            unsigned int const ownerGroup = shipRep != -1 ? (unsigned int)shipRep
-                                                           : group;
-            if (!IsGroupAtDockBase(ownerGroup, id))
-                continue;
-        }
-        candidates.push_back(id);
+        if (distanceSq >= (double)minDistanceSq && IsDockTargetFor(classIDs, group, id))
+            candidates.push_back(id);
     }
     if (candidates.empty())
         return 0;
