@@ -1,0 +1,10 @@
+{
+    "general": {
+        "consoleWindow": false,
+        "antiBaseIdle": 12,
+        "antiCharMenuIdle": 12
+    },
+    "socket": {
+        "activated": true
+    }
+}

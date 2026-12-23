@@ -30,6 +30,7 @@ namespace IServerImplHook
 	void Update_After();
 	void OnConnect_Before(ClientId client);
 	void OnConnect_After(ClientId client);
+	void Login_TempBan(ClientId client);
 	// True: the server drops the line.
 	bool SubmitChat_Before(DecompServerSubmitChatArgs& args);
 	void SubmitChat_After(const DecompServerSubmitChatArgs& args);
@@ -98,13 +99,14 @@ void Naked__NonGunWeaponHitsBase();
 void Naked__AddDamageEntry();
 void Naked__DamageHit();
 void Naked__DamageHit2();
-void Naked__DisconnectPacketSent();
+uint DisconnectPacketSent(ClientId client);
 
 // Timers
 void TimerTempBanCheck();
 void TimerCheckKick();
 void TimerNPCAndF1Check();
-void ThreadResolver();
+void StartResolver();
+void StopResolver();
 void TimerCheckResolveResults();
 
 void BaseDestroyed(uint objectId, ClientId clientBy);
@@ -117,7 +119,6 @@ bool LoadBaseMarket();
 extern CRITICAL_SECTION csIPResolve;
 extern std::list<RESOLVE_IP> g_lstResolveIPs;
 extern std::list<RESOLVE_IP> g_lstResolveIPsResult;
-extern HANDLE hThreadResolver;
 
 // help
 
@@ -195,23 +196,12 @@ inline auto* ToUShort(wchar_t* val)
 #define ADDR_STARTUP 0x1BABC
 #define ADDR_SHUTDOWN 0x1BAB8
 #define ADDR_ANTIdIEMSG 0x39124
-#define ADDR_DISCFENCR 0x6E10D
-#define ADDR_DISCFENCR2 0x6BFA6
 #define ADDR_CRCANTICHEAT 0x6FAF0
 #define ADDR_RCSENDCHAT 0x7F30
-#define ADDR_CPLIST 0x43D74
-#define ADDR_CDPSERVER 0xA284           // 065CA284
 #define ADDR_CREATECHAR 0x6B790         // 06D4B790
 #define ADDR_FLNEW 0x80012              // 06D60012
 #define ADDR_SERVERFLSERVER 0x1BC90     // 0041BC90
-#define ADDR_DISABLENPCSPAWNS1 0x5987B  // 06EF987B
-#define ADDR_DISABLENPCSPAWNS2 0x59CD3  // 06EF9CD3
-#define ADDR_DATAPTR 0x277EC            // 004277EC
-#define ADDR_RC_DISCONNECT 0x93E0       // 06B393E0
-#define ADDR_DALIB_DISC_SUPPRESS 0x49C6 // 065C49C6
 #define ADDR_SRV_GETCOMMODITIES 0x32EC2 // 06D12EC2
-#define ADDR_SRV_MAXGROUPSIZE 0x3A068   // 06D1A068
-#define ADDR_SRV_MAXGROUPSIZE2 0x3A46E  // 06D1A46E
 #define ADDR_SRV_GETINSPECT 0x206C0     // 06D006C0
 #define ADDR_SRV_PLAYERDBMAXPLAYERSPATCH 0x64BC3
 #define ADDR_SRV_PLAYERDBMAXPLAYERS 0xB0264

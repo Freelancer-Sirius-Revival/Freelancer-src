@@ -1,9 +1,9 @@
 ﻿#include "Global.hpp"
+#include "DecompApi.hpp"
+#include "Server/IServerImpl.h"
 
 #include <WS2tcpip.h>
-#if FLHOOK_PORT_FULL
 #include "Features/TempBan.hpp"
-#endif
 
 CTimer::CTimer(const std::string& sFunc, uint iWarn) : sFunction(sFunc), iWarning(iWarn)
 {
@@ -32,7 +32,6 @@ uint CTimer::stop()
 	}
 	return timeDelta;
 }
-#if FLHOOK_PORT_FULL
 
 /*************************************************************************************************************
 check if temporary ban has expired
@@ -46,9 +45,6 @@ void TimerTempBanCheck()
 		TempBanManager::i()->ClearFinishedTempBans();
 	}
 }
-#endif
-
-#if FLHOOK_PORT_FULL
 
 /**************************************************************************************************************
 check if players should be kicked
@@ -61,10 +57,9 @@ void TimerCheckKick()
 	TRY_HOOK
 	{
 		// for all players
-		PlayerData* playerData = nullptr;
-		while ((playerData = Players.traverse_active(playerData)))
+		// Decomp port: by client id, since a kick empties the player's slot at once.
+		for (uint client = DecompApi::Server().NextPlayer(0); client; client = DecompApi::Server().NextPlayer(client))
 		{
-			ClientId client = playerData->iOnlineId;
 			if (client < 1 || client > MaxClientId)
 				continue;
 
@@ -80,8 +75,11 @@ void TimerCheckKick()
 			const auto* config = FLHookConfig::c();
 			if (config->general.antiBaseIdle)
 			{ // anti base-idle check
-				uint baseId;
+				uint baseId = 0;
 				pub::Player::GetBase(client, baseId);
+				// Decomp port: also for a player who was docked before the setting was switched on.
+				if (baseId && !ClientInfo[client].iBaseEnterTime)
+					ClientInfo[client].iBaseEnterTime = static_cast<uint>(time(nullptr));
 				if (baseId && ClientInfo[client].iBaseEnterTime
 				&&	(time(0) - ClientInfo[client].iBaseEnterTime) >= config->general.antiBaseIdle)
 				{
@@ -110,14 +108,8 @@ void TimerCheckKick()
 			}
 		}
 	}
-#endif
-
-#if FLHOOK_PORT_FULL
 	CATCH_HOOK({})
 }
-#endif
-
-#if FLHOOK_PORT_FULL
 
 /**************************************************************************************************************
 Check if NPC spawns should be disabled
@@ -129,34 +121,17 @@ void TimerNPCAndF1Check()
 
 	TRY_HOOK
 	{
-		PlayerData* playerData = nullptr;
-		while ((playerData = Players.traverse_active(playerData)))
+		// Decomp port: by client id, since a kick empties the player's slot at once.
+		for (uint client = DecompApi::Server().NextPlayer(0); client; client = DecompApi::Server().NextPlayer(client))
 		{
-			ClientId client = playerData->iOnlineId;
 			if (client < 1 || client > MaxClientId)
 				continue;
 
 			if (ClientInfo[client].tmF1Time && (Hk::Time::GetUnixMiliseconds() >= ClientInfo[client].tmF1Time))
 			{ // f1
-				Server.CharacterInfoReq(client, false);
+				// Decomp port: past the hook that started the delay.
+				g_Server.CharacterInfoReq(client, false);
 				ClientInfo[client].tmF1Time = 0;
-			}
-			else if (ClientInfo[client].tmF1TimeDisconnect && (Hk::Time::GetUnixMiliseconds() >= ClientInfo[client].tmF1TimeDisconnect))
-			{
-				ulong dataArray[64] = { 0 };
-				dataArray[26] = client;
-
-				__asm {
-                    pushad
-                    lea ecx, dataArray
-                    mov eax, [hModRemoteClient]
-                    add eax, ADDR_RC_DISCONNECT
-                    call eax ; disconncet
-                    popad
-				}
-
-				ClientInfo[client].tmF1TimeDisconnect = 0;
-				continue;
 			}
 		}
 
@@ -166,14 +141,8 @@ void TimerNPCAndF1Check()
 		else
 			Hk::Admin::ChangeNPCSpawn(false);
 	}
-#endif
-
-#if FLHOOK_PORT_FULL
 	CATCH_HOOK({})
 }
-#endif
-
-#if FLHOOK_PORT_FULL
 
 /**************************************************************************************************************
 **************************************************************************************************************/
@@ -182,12 +151,18 @@ CRITICAL_SECTION csIPResolve;
 std::list<RESOLVE_IP> g_lstResolveIPs;
 std::list<RESOLVE_IP> g_lstResolveIPsResult;
 HANDLE hThreadResolver;
+HANDLE hStopResolver;
 
-void ThreadResolver()
+// Decomp port: module is a reference to this DLL that the thread gives back at its end, so the DLL
+// stays loaded while a name query is still running.
+DWORD WINAPI ThreadResolver(void* module)
 {
+	WSADATA wsa;
+	const bool started = WSAStartup(MAKEWORD(2, 2), &wsa) == 0;
+
 	TRY_HOOK
 	{
-		while (true)
+		while (started && WaitForSingleObject(hStopResolver, 50) == WAIT_TIMEOUT)
 		{
 			EnterCriticalSection(&csIPResolve);
 			std::list<RESOLVE_IP> lstMyResolveIPs = g_lstResolveIPs;
@@ -196,14 +171,17 @@ void ThreadResolver()
 
 			for (auto& ip : lstMyResolveIPs)
 			{
+				if (WaitForSingleObject(hStopResolver, 0) != WAIT_TIMEOUT)
+					break;
+
 				SOCKADDR_IN addr { AF_INET, 2302, {}, { 0 } };
-				InetPtonW(AF_INET, ip.wscIP.c_str(), &addr.sin_addr);
+				if (InetPtonW(AF_INET, ip.wscIP.c_str(), &addr.sin_addr) != 1)
+					continue;
 
 				wchar_t hostbuf[255];
-				GetNameInfoW(
-				    reinterpret_cast<const SOCKADDR*>(&addr), sizeof(addr), hostbuf, std::size(hostbuf), nullptr, 0, 0);
-
-				ip.wscHostname = hostbuf;
+				if (GetNameInfoW(
+				        reinterpret_cast<const SOCKADDR*>(&addr), sizeof(addr), hostbuf, std::size(hostbuf), nullptr, 0, 0) == 0)
+					ip.wscHostname = hostbuf;
 			}
 
 			EnterCriticalSection(&csIPResolve);
@@ -213,18 +191,40 @@ void ThreadResolver()
 					g_lstResolveIPsResult.push_back(ip);
 			}
 			LeaveCriticalSection(&csIPResolve);
-
-			Sleep(50);
 		}
 	}
-#endif
-
-#if FLHOOK_PORT_FULL
 	CATCH_HOOK({})
-}
-#endif
 
-#if FLHOOK_PORT_FULL
+	if (started)
+		WSACleanup();
+	FreeLibraryAndExitThread(static_cast<HMODULE>(module), 0);
+}
+
+// Decomp port: the start and the stop of the thread.
+void StartResolver()
+{
+	InitializeCriticalSection(&csIPResolve);
+	hStopResolver = CreateEvent(nullptr, TRUE, FALSE, nullptr);
+
+	HMODULE module = nullptr;
+	if (!GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS, reinterpret_cast<const wchar_t*>(&ThreadResolver), &module))
+		return;
+	hThreadResolver = CreateThread(nullptr, 0, ThreadResolver, module, 0, nullptr);
+	if (!hThreadResolver)
+		FreeLibrary(module);
+}
+
+void StopResolver()
+{
+	if (!hThreadResolver)
+		return;
+
+	SetEvent(hStopResolver);
+	if (WaitForSingleObject(hThreadResolver, 5000) == WAIT_TIMEOUT)
+		AddLog(LogType::Normal, LogLevel::Warn, "The host name query of the resolver thread did not end in time");
+	CloseHandle(hThreadResolver);
+	hThreadResolver = nullptr;
+}
 
 /**************************************************************************************************************
 **************************************************************************************************************/
@@ -233,11 +233,18 @@ void TimerCheckResolveResults()
 {
 	TRY_HOOK
 	{
+		// Decomp port: the lock is not held while players are kicked.
+		std::list<RESOLVE_IP> lstResults;
 		EnterCriticalSection(&csIPResolve);
-		for (const auto& ip : g_lstResolveIPsResult)
+		lstResults.swap(g_lstResolveIPsResult);
+		LeaveCriticalSection(&csIPResolve);
+
+		for (const auto& ip : lstResults)
 		{
-			if (ip.iConnects != ClientInfo[ip.client].iConnects)
+			if (ip.iConnects != ClientInfo[ip.client].iConnects || !Hk::Client::IsValidClientID(ip.client))
 				continue; // outdated
+
+			ClientInfo[ip.client].wscHostname = ip.wscHostname;
 
 			// check if banned
 			for (const auto* config = FLHookConfig::c(); 
@@ -249,23 +256,12 @@ void TimerCheckResolveResults()
 					if (config->bans.banAccountOnMatch)
 						Hk::Player::Ban(ip.client, true);
 					Hk::Player::Kick(ip.client);
+					break;
 				}
 			}
-			ClientInfo[ip.client].wscHostname = ip.wscHostname;
 		}
-
-		g_lstResolveIPsResult.clear();
-		LeaveCriticalSection(&csIPResolve);
 	}
-#endif
-
-#if FLHOOK_PORT_FULL
 	CATCH_HOOK({})
 }
-#endif
-
-#if FLHOOK_PORT_FULL
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
-
-#endif

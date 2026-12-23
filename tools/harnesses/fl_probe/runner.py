@@ -22,11 +22,12 @@ from pathlib import Path
 from typing import Any
 
 try:
-    from . import local_packets, probe_lock, probe_mute
+    from . import local_packets, probe_lock, probe_mute, server_socket
 except ImportError:  # runner.py run as a script
     import local_packets
     import probe_lock
     import probe_mute
+    import server_socket
 
 
 PACKAGE_DIR = Path(__file__).resolve().parent
@@ -487,6 +488,8 @@ def parse_scenario(scenario_path: Path) -> dict[str, Any]:
     probe_meta: dict[str, str] = {}
     stage_files: list[str] = []
     exe_files: list[str] = []
+    account_files: list[str] = []
+    socket_lines: list[str] = []
     test_plugins: list[str] = []
     settings_lines: list[str] = []
     data_files: list[tuple[str, str]] = []
@@ -525,6 +528,10 @@ def parse_scenario(scenario_path: Path) -> dict[str, Any]:
                 stage_files.append(val)
             elif key_l == "exe_file":
                 exe_files.append(val)
+            elif key_l == "account_file":
+                account_files.append(val)
+            elif key_l == "server_socket_line":
+                socket_lines.append(val)
             elif key_l == "test_plugin":
                 test_plugins.append(val)
             elif key_l == "decomp_extended":
@@ -551,6 +558,8 @@ def parse_scenario(scenario_path: Path) -> dict[str, Any]:
         "probe": probe_meta,
         "stage_files": stage_files,
         "exe_files": exe_files,
+        "account_files": account_files,
+        "socket_lines": socket_lines,
         "test_plugins": test_plugins,
         "settings_lines": settings_lines,
         "data_files": data_files,
@@ -694,6 +703,21 @@ def resolve_exe_files(scenario_path: Path, entries: list[str]) -> list[tuple[Pat
                 (Path(low).suffix in (".exe", ".dll", ".pdb") and not library_ok):
             raise ValueError(f"exe_file name must be a plain file name the staging does not write: {name!r}")
         resolved.append((src, staging_bin / name))
+    return resolved
+
+
+def resolve_account_files(scenario_path: Path, entries: list[str]) -> list[tuple[Path, str]]:
+    """Resolve `account_file = <src> -> <name>` entries: src relative to the scenario folder, name a
+    plain .ini file name in the server's account folder of the client."""
+    resolved: list[tuple[Path, str]] = []
+    for entry in entries:
+        src_raw, arrow, name = (p.strip() for p in entry.partition("->"))
+        if not arrow or not re.fullmatch(r"[\w-]+\.ini", name):
+            raise ValueError(f"account_file needs '<src> -> <name>.ini': {entry!r}")
+        src = (scenario_path.parent / src_raw).resolve()
+        if not src.is_file():
+            raise FileNotFoundError(f"account_file source not found: {src}")
+        resolved.append((src, name))
     return resolved
 
 
@@ -2725,6 +2749,13 @@ def stage_mp_admin(user_dir: Path | None = None) -> Path:
     return marker
 
 
+def stage_mp_account_files(files: list[tuple[Path, str]], user_dir: Path | None = None) -> None:
+    """account_file: copies the files into the account folder of stage_mp_account."""
+    account_dir = stage_mp_account(user_dir)
+    for src, name in files:
+        shutil.copy2(src, account_dir / name)
+
+
 def parse_mp_admin(probe_meta: dict[str, str], multiplayer: bool) -> bool:
     """[probe] mp_admin = true | false (default false); true needs a multiplayer scenario."""
     value = probe_meta.get("mp_admin", "").strip().lower()
@@ -2854,9 +2885,11 @@ def _run_scenario(
     server_checks = [(k[len("server."):], v) for k, v in checks if k.startswith("server.")]
     # `idle.<event>.<field>` checks apply to idle_connect.exe's log and the server's limit lines.
     idle_checks = [(k[len("idle."):], v) for k, v in checks if k.startswith("idle.")]
+    # `socket.<event>.<field>` checks apply to the answers of the server's port (server_socket).
+    socket_checks = [(k[len("socket."):], v) for k, v in checks if k.startswith("socket.")]
     # `second.<event>.<field>` checks apply to second_player.exe's log.
     second_checks = [(k[len("second."):], v) for k, v in checks if k.startswith("second.")]
-    checks = [(k, v) for k, v in checks if not k.startswith(("server.", "idle.", "second."))]
+    checks = [(k, v) for k, v in checks if not k.startswith(("server.", "idle.", "socket.", "second."))]
     multiplayer = probe_meta.get("multiplayer", "").strip().lower() == "true"
     mp_port = int(probe_meta.get("mp_port", str(MP_DEFAULT_PORT)))
     if multiplayer and probe_meta.get("save_file", "").strip():
@@ -2886,6 +2919,9 @@ def _run_scenario(
             raise ValueError("mp_offline_character needs another name than mp_character")
     # mp_admin = true: the client's account has admin rights on the runner's server.
     mp_admin = parse_mp_admin(probe_meta, multiplayer)
+    account_files = resolve_account_files(scenario_path, parsed["account_files"])
+    if (account_files or probe_meta.get("server_socket")) and not multiplayer:
+        raise ValueError("account_file and server_socket need multiplayer = true")
     stage_files = resolve_stage_files(scenario_path, parsed["stage_files"])
     stage_files += resolve_exe_files(scenario_path, parsed["exe_files"])
     stage_files += resolve_test_plugins(parsed["test_plugins"], force_build)
@@ -3056,6 +3092,12 @@ def _run_scenario(
     client_args = [str(freelancer_exe)] + (["-w"] if window_flag else [])
     server: MultiplayerServer | None = None
     idle: IdleConnections | None = None
+    server_lines: server_socket.ServerSocket | None = None
+    if probe_meta.get("server_socket"):
+        server_lines = server_socket.ServerSocket(int(probe_meta["server_socket"]), parsed["socket_lines"],
+                                                  log_dir / f"{file_stem}.socket.jsonl")
+    elif parsed["socket_lines"]:
+        raise ValueError("server_socket_line needs server_socket = <port>")
     if int(probe_meta.get("idle_connections", "0") or "0") > 0 and not multiplayer:
         raise ValueError("idle_connections needs a multiplayer scenario (the runner's server).")
     second: SecondPlayer | None = None
@@ -3158,6 +3200,8 @@ def _run_scenario(
                 stage_mp_character(mp_offline_character, account=MP_OFFLINE_ACCOUNT)
             if mp_admin:
                 stage_mp_admin()
+            if account_files:
+                stage_mp_account_files(account_files)
             if second is not None:
                 second.stage()
             server.start()
@@ -3166,6 +3210,8 @@ def _run_scenario(
             if idle is not None:
                 idle.start(probe_dll)
                 note_child(idle.proc.pid)
+            if server_lines is not None:
+                server_lines.start()
             if second is not None:
                 second.start(staging_bin)
                 note_child(second.proc.pid)
@@ -3232,6 +3278,8 @@ def _run_scenario(
 
         if idle is not None:
             idle.finish()
+        if server_lines is not None:
+            server_lines.finish()
         if second is not None:
             second.finish()
         if server is not None:
@@ -3293,6 +3341,14 @@ def _run_scenario(
     idle_summary: dict[str, Any] | None = None
     if idle is not None and server is not None:
         idle_summary = idle.summarize(server, idle_checks, net_allow)
+    socket_summary: dict[str, Any] | None = None
+    if server_lines is not None:
+        socket_results = check_expectations(server_lines.events, socket_checks)
+        socket_summary = {"log": str(server_lines.log_path), "expect": socket_results,
+                          "passed": all(r["ok"] for r in socket_results)}
+        for result in socket_results:
+            if not result["ok"]:
+                print(f"  socket.{result['key']}: expected {result['expected']!r}, observed {result['observed']!r}")
     second_summary = second.summarize(second_checks, net_allow) if second is not None else None
     render_device = next((ev for ev in events if ev.get("event") == "render_device"), None)
 
@@ -3419,6 +3475,7 @@ def _run_scenario(
               and all(r["ok"] for r in expect_results)
               and guard["ok"] and (server_summary is None or server_summary["passed"])
               and (idle_summary is None or idle_summary["passed"])
+              and (socket_summary is None or socket_summary["passed"])
               and (second_summary is None or second_summary["passed"]))
     traced = [ev for ev in events if ev.get("event") in GAME_EVENTS_IN_SUMMARY]
 
@@ -3490,6 +3547,7 @@ def _run_scenario(
         "server": server_summary,
         "server_bin": str(server.staging_bin) if server is not None else None,
         "idle_connections": idle_summary,
+        "server_socket": socket_summary,
         "second_player": second_summary,
         "max_enabled_lights": max_enabled_lights,
         "server_net_blocked_unexpected": server_summary["net_blocked_unexpected"] if server_summary else [],

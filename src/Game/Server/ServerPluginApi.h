@@ -5,7 +5,13 @@
 
 #pragma once
 
+#include "Decomp/PluginServer.h"
+
 #include <cstdio>
+
+// ServerPluginConnections.cpp
+int __cdecl ServerPluginGetConnection(unsigned int clientID, DecompConnectionInfo* info);
+unsigned int __cdecl ServerPluginGetFrameTime();
 
 // ServerPluginPlayers.cpp
 unsigned int __cdecl ServerPluginAddEquipment(unsigned int clientID, unsigned int archID, int count,

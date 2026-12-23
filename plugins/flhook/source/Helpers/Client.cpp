@@ -238,6 +238,13 @@ namespace Hk::Client
 	{
 		if (!acc)
 			return L"";
+		// The server keeps the folder only after a login; its name is the hash of the account's name.
+		if (acc->DirectoryPath.empty())
+		{
+			std::array<char, MAX_PATH> dirName {};
+			DecompApi::Server().GetCharacterFileName(acc->Name.c_str(), dirName.data(), dirName.size());
+			return stows(dirName.data());
+		}
 
 		// Decomp port: the server names the folder of an account like the file of a character.
 		char dir[MAX_PATH] = "";

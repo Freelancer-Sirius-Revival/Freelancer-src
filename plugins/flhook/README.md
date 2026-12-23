@@ -10,8 +10,9 @@ The port exists only for feature parity with HD Edition and is no sign of furthe
 server extensions belong in a framework that is better integrated into the open-source game. FLHook
 says so at every start, in its console and in the log.
 
-So far it has FLHook's start, its settings and logs, its user commands with `/help`, and the
-`afk` plugin. Most of FLHook is not ported yet (see "Not ported").
+So far it has FLHook's start, its settings and logs, its user commands with `/help`, its admin
+commands, timers and temporary bans, and the `afk` plugin. The rest is not ported yet (see "Not
+ported").
 
 ## What runs
 
@@ -26,9 +27,26 @@ So far it has FLHook's start, its settings and logs, its user commands with `/he
   (`CHAT_DELIVER`; `/ignore`, `/set chatfont`). The server's own commands (`/invite`, `/join`,
   `/teleport` and the others) keep working: FLHook asks the server which commands it knows, so
   `suppressInvalidCommands` drops only lines nobody handles.
+- Admin commands: typed in the console window, as a chat line `.command` in the game, or sent over
+  the socket. In the game a player needs the file `flhookadmin.ini` in the account's folder, with
+  `rights = ...` in the section `[admin]` (`.setadmin <player> <rights>` writes it). FLHook checks the
+  right at every command. This file and the server's own admin flag of an account are separate.
+  `rehash` (right `settings`) reads `FLHook.json` again.
+- The socket is off by default (`"activated": true` in the section `socket` turns it on). It listens on
+  every address of the machine, or only on the one in `bindAddress`, for example `127.0.0.1`. Set your
+  own `passRightsMap` first: with FLHook's published default password the socket opens only on an
+  address of the machine itself (`127.x.x.x`). The ports `port`
+  and `wPort` send passwords unencrypted.
+- Timers of the section `general`: `antiBaseIdle` and `antiCharMenuIdle` (seconds until an idle player
+  is kicked), `antiF1` (delay of the way to the character menu), `disconnectDelay` (a ship stays in
+  space this many milliseconds after its connection is lost; the account cannot log in again
+  until then), `disableNPCSpawns` (from this server load in milliseconds on, no
+  random NPC encounters appear; `[SpacePop] random_encounters`).
+- Temporary bans (`tempban <player> <minutes>`): the account is refused at the login until the time is
+  over. They end with the server.
 - The helpers for FLHook's plugins that read and change players: money, cargo, equipment, reputation,
   rank, ship value, groups, targets, beam, kill, and those for ships, bases and coordinates. Money,
-  rank and value of a character who is offline need the character files, which are not ported yet.
+  rank and value also work for a character who is offline.
 - `afk.dll`: `/afk` and `/back`; a player away gets back with the next chat line.
 - Only plugins compiled for this port load. FLHook refuses each DLL in `plugins/` that imports
   `FLHook.dll`, with an `ERR` line.
@@ -88,23 +106,20 @@ The port compiles with C++20 and the decomp's compiler settings (`src/Directory.
 - `port/GameTypes.hpp` replaces the four headers of FLHook's SDK with the decomp's headers and
   gives the decomp's types the names FLHook uses (`Players`, `CHAT_ID`, `INI_Reader`).
 - `port/DecompHost.cpp` holds the plugin's exports and registers FLHook's handlers for the hooks
-  `STARTUP_COMPLETE`, `UPDATE`, `SUBMIT_CHAT`, `CHAT_DELIVER`, `CONNECT` and `CHARACTER_SAVE`.
+  `STARTUP_COMPLETE`, `UPDATE`, `SUBMIT_CHAT`, `CHAT_DELIVER`, `CONNECT`, `LOGIN`, `CONNECTION_LOST`
+  and `CHARACTER_SAVE`.
 - `port/DecompApi.cpp` wraps the host's functions for FLHook's helpers (chat, RDL, log).
 - `port/CharacterText.cpp` reads and writes the text of character files through the server.
 - `source/Hooks/ServerHooks.cpp` holds FLHook's handlers of those hooks, taken from
   `HkClientServerInterface.cpp`.
 - Code that is not ported stays in FLHook's files inside `#if FLHOOK_PORT_FULL`, which is never
-  defined. `port/PilotStubs.cpp` stands in for the helpers that are compiled but whose files are
-  not: each logs once that it is not ported and fails.
+  defined.
 
 ## Not ported
 
 - FLHook's plugins other than `afk`.
-- Admin commands (console, socket and in-game): each answers `ERR admin commands not ported yet`.
-- Temporary bans, the kick, NPC and F1 timers, the death messages, the cheat
-  detection that reads FLServer's memory.
-- All hooks but the six above: no character, launch, dock, damage or death events reach FLHook or
+- The death messages, the cheat detection that reads FLServer's memory.
+- All hooks but the eight above: no character, launch, dock, damage or death events reach FLHook or
   its plugins, and no `Startup` plugin hook (its argument is FLServer's start-up structure).
 - FLHook's memory patches of the original DLLs; the settings that only had a patch, among them the
   death-message switch, do nothing.
-- Helpers of `source/Helpers/Player.cpp` and `Admin.cpp` for kick, ban and player addresses.

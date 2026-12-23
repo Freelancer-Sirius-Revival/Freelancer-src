@@ -1,3 +1,4 @@
+#include "Global.hpp"
 #include "Features/TempBan.hpp"
 #include "Tools/Hk.hpp"
 
@@ -24,11 +25,13 @@ void TempBanManager::AddTempBan(ClientId client, uint durationInMin, const std::
 		return;
 
 	auto account = Hk::Client::GetAccountByClientID(client);
-    const auto accId = Hk::Client::GetAccountID(account);
+	const auto accId = Hk::Client::GetAccountID(account);
+	if (accId.has_error())
+		return;
 
 	TempBanInfo banInfo;
 	banInfo.banStart = Hk::Time::GetUnixMiliseconds();
-	banInfo.banEnd = banInfo.banStart + (durationInMin * 1000 * 60);
+	banInfo.banEnd = banInfo.banStart + (static_cast<mstime>(durationInMin) * 1000 * 60);
 	banInfo.accountId = accId.value();
 
 	if (!banReason.empty())
@@ -55,6 +58,10 @@ bool TempBanManager::CheckIfTempBanned(ClientId client)
 
 	CAccount* acc = Players.FindAccountFromClientID(client);
 	const auto id = Hk::Client::GetAccountID(acc);
+	if (id.has_error())
+		return false;
 
-	return std::ranges::any_of(tempBanList, [&id](TempBanInfo const& ban) { return ban.accountId == id.value(); });
+	return std::ranges::any_of(tempBanList, [&id, timeNow = Hk::Time::GetUnixMiliseconds()](TempBanInfo const& ban) {
+		return ban.accountId == id.value() && ban.banEnd >= timeNow;
+	});
 }

@@ -1,0 +1,10 @@
+{
+    "general": {
+        "consoleWindow": false
+    },
+    "messages": {
+        "msgStyle": {
+            "kickMsgPeriod": 8000
+        }
+    }
+}

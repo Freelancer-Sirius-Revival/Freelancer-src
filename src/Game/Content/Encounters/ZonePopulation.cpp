@@ -31,6 +31,19 @@
 // Helpers local to this file.
 namespace
 {
+    // Decomp-only.
+    bool s_RandomEncounters = true;
+
+    const DecompExtended::Key ZONE_POPULATION_KEYS[] = {
+        DecompExtended::Bool("SpacePop", "random_encounters", &s_RandomEncounters, true,
+                           DecompExtended::SIDE_SERVER,
+                           "Zones spawn the encounters that they draw by chance around a player. "
+                           "Off: only formations whose count has a star in the encounter file spawn; "
+                           "ships that exist stay."),
+    };
+
+    DecompExtended::Registration s_ZonePopulationKeysRegistration(ZONE_POPULATION_KEYS);
+
     // The reader stops before the first other line.
     void SkipFactionLines(INIReader* reader)
     {
@@ -252,6 +265,8 @@ int ZonePopulation::Populate(SpawnRequest const* request, float const* time,
                               float const* densityScale, unsigned int const* maxDensity)
 {
     int const starredCount = RefreshAndSpawnStarred(request, time);
+    if (!s_RandomEncounters)
+        return starredCount;
 
     int drawnCount = 0;
     if (!RollSpawnChance(&request->Placement, densityScale, maxDensity))
@@ -310,6 +325,8 @@ int ZonePopulation::PopulateUpTo(SpawnRequest const* request, float const* time,
                                   unsigned int const* maxCount)
 {
     int const starredCount = RefreshAndSpawnStarred(request, time);
+    if (!s_RandomEncounters)
+        return starredCount;
 
     int drawnCount = 0;
     EncounterPool pool;

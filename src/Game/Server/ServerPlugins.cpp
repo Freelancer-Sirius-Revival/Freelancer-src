@@ -193,6 +193,8 @@ namespace
         IsChatCommand,
         GetCharacterFileName,
         GetGoodsForSale,
+        ServerPluginGetConnection,
+        ServerPluginGetFrameTime,
         ServerPluginAddEquipment,
         ServerPluginSetEquipment,
         ServerPluginSaveCharacter,
@@ -246,6 +248,12 @@ void ServerPluginsConnect(unsigned int clientID, DecompHookStep step)
         return;
     DecompServerConnectArgs args = {sizeof(args), clientID};
     Run(DECOMP_SERVER_CONNECT, step, &args);
+}
+
+void ServerPluginsConnectionLost(DecompServerConnectionLostArgs& args)
+{
+    if (HasHook(DECOMP_SERVER_CONNECTION_LOST, DECOMP_HOOK_BEFORE))
+        Run(DECOMP_SERVER_CONNECTION_LOST, DECOMP_HOOK_BEFORE, &args);
 }
 
 bool ServerPluginsClientCall(DecompServerHook hookID, DecompHookStep step, DecompServerCallArgs& args)

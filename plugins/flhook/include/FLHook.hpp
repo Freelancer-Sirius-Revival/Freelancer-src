@@ -271,6 +271,8 @@ struct DLL FLHookConfig final : Reflectable, Singleton<FLHookConfig>
 	struct Socket final : Reflectable
 	{
 		bool activated = false;
+		//! Decomp port: the local IPv4 address the sockets listen on; 0.0.0.0 for all.
+		std::string bindAddress = "0.0.0.0";
 		int port = 1919;
 		int wPort = 1920;
 		int ePort = 1921;
@@ -621,6 +623,7 @@ class CCmds
 	void CmdXGetPlayers();
 	void CmdGetPlayerIds();
 	void CmdHelp();
+	void CmdRehash();
 	void CmdGetAccountDirName(const std::variant<uint, std::wstring>& player);
 	void CmdGetCharFileName(const std::variant<uint, std::wstring>& player);
 	void CmdIsOnServer(const std::wstring& player);
@@ -690,6 +693,10 @@ class CSocket final : public CCmds
 		bAuthed = false;
 		bEventMode = false;
 		bUnicode = false;
+		bEncrypted = false;
+		bfc = nullptr;
+		s = INVALID_SOCKET;
+		rights = 0;
 	}
 	DLL void DoPrint(const std::string& text) override;
 	DLL std::wstring GetAdminName() override;
@@ -744,10 +751,7 @@ struct DLL CoreGlobals : Singleton<CoreGlobals>
 };
 
 #if FLHOOK_PORT_FULL
-extern DLL CDPServer* cdpSrv;
 extern DLL _GetShipInspect GetShipInspect;
-extern DLL char* g_FLServerDataPtr;
-extern DLL CDPClientProxy** clientProxyArray;
 extern DLL void* pClient;
 extern DLL _RCSendChatMsg RCSendChatMsg;
 extern DLL _CRCAntiCheat CRCAntiCheat;

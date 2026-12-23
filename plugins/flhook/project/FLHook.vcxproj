@@ -50,7 +50,6 @@
     <ClCompile Include="..\port\DecompHost.cpp" />
     <ClCompile Include="..\port\DecompApi.cpp" />
     <ClCompile Include="..\port\CharacterText.cpp" />
-    <ClCompile Include="..\port\PilotStubs.cpp" />
     <ClCompile Include="..\source\blowfish.cpp" />
     <ClCompile Include="..\source\CCmds.cpp" />
     <ClCompile Include="..\source\CConsole.cpp" />
@@ -61,6 +60,7 @@
     <ClCompile Include="..\source\Features\Logging.cpp" />
     <ClCompile Include="..\source\Features\Mail.cpp" />
     <ClCompile Include="..\source\Features\PluginManager.cpp" />
+    <ClCompile Include="..\source\Features\TempBan.cpp" />
     <ClCompile Include="..\source\Features\Timers.cpp" />
     <ClCompile Include="..\source\Features\UserCommands.cpp" />
     <ClCompile Include="..\source\FLHook.cpp" />
@@ -73,6 +73,7 @@
     <ClCompile Include="..\source\Helpers\Solar.cpp" />
     <ClCompile Include="..\source\Helpers\Time.cpp" />
     <ClCompile Include="..\source\HkIChatServer.cpp" />
+    <ClCompile Include="..\source\HkIEngineDisconnect.cpp" />
     <ClCompile Include="..\source\HkInit.cpp" />
     <ClCompile Include="..\source\Hooks\ServerHooks.cpp" />
     <ClCompile Include="..\source\Settings.cpp" />

@@ -101,6 +101,7 @@
     <ClCompile Include="SrvMisc.cpp" />
     <ClCompile Include="ServerPlugins.cpp" />
     <ClCompile Include="ServerPluginCalls.cpp" />
+    <ClCompile Include="ServerPluginConnections.cpp" />
     <ClCompile Include="ServerPluginPlayers.cpp" />
     <ClCompile Include="ServerPluginCharacters.cpp" />
     <ClCompile Include="Space\PubSpace.cpp" />

@@ -244,6 +244,9 @@ public:
     void UpdateQueueHistory();
     unsigned int GetSendQSize();
     unsigned int GetSendQBytes();
+    // Decomp-only. Writes the remote IP address without the port, or an empty text. capacity in
+    // characters.
+    void GetAddress(wchar_t* address, unsigned int capacity);
 
 private:
     CDPServer* m_Owner = nullptr;
@@ -285,6 +288,8 @@ public:
     bool GetConnectionStats(_DPN_CONNECTION_INFO* info);
     unsigned int GetSendQSize(CDPClientProxy* proxy);
     unsigned int GetSendQBytes(CDPClientProxy* proxy);
+    // Decomp-only. See CDPClientProxy::GetAddress.
+    void GetClientAddress(CDPClientProxy* proxy, wchar_t* address, unsigned int capacity);
     // Appends one port for each host address; 0 when it has none.
     void GetPort(std::vector<unsigned long>& ports);
 

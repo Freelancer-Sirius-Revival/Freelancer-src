@@ -99,6 +99,9 @@ typedef enum DecompServerHook
      * plugins add at its end. The previous file is still there. Payload
      * DecompServerCharacterSaveArgs. */
     DECOMP_SERVER_CHARACTER_SAVE = 40,
+    /* BEFORE: the connection of a logged in client is gone. A hook can keep the player, with its
+     * ship in space, for some time before the server logs it out. */
+    DECOMP_SERVER_CONNECTION_LOST = 43,
     DECOMP_SERVER_HOOK_COUNT
 } DecompServerHook;
 
@@ -182,6 +185,15 @@ typedef struct DecompServerCharacterSaveArgs
 /* The server splits a longer line of a character file. */
 #define DECOMP_SAVE_LINE_CHARS 1000
 
+typedef struct DecompServerConnectionLostArgs
+{
+    unsigned int Size;
+    unsigned int ClientID;
+    /* Writable. Milliseconds until the logout (DISCONNECT), at most 600000. No other client gets
+     * the client id before that. Set to 0 before the first hook: at once. */
+    unsigned int DelayMs;
+} DecompServerConnectionLostArgs;
+
 #define DECOMP_PLAYER_NAME_CHARS 32
 
 typedef struct DecompPlayerInfo
@@ -200,6 +212,37 @@ typedef struct DecompPlayerInfo
     /* The character's name, cut to fit; empty before a character is selected. */
     wchar_t Name[DECOMP_PLAYER_NAME_CHARS];
 } DecompPlayerInfo;
+
+#define DECOMP_CLIENT_ADDRESS_CHARS 64
+
+/* A copy of the state of one client's connection. The counters start with the connection. */
+typedef struct DecompConnectionInfo
+{
+    unsigned int Size;
+    unsigned int ClientID;
+    unsigned int RoundTripMs;
+    unsigned int ThroughputBytesPerSecond;
+    unsigned int PeakThroughputBytesPerSecond;
+    unsigned int BytesSentGuaranteed;
+    unsigned int PacketsSentGuaranteed;
+    unsigned int BytesSentNonGuaranteed;
+    unsigned int PacketsSentNonGuaranteed;
+    unsigned int BytesRetried;
+    unsigned int PacketsRetried;
+    unsigned int BytesDropped;
+    unsigned int PacketsDropped;
+    unsigned int BytesReceivedGuaranteed;
+    unsigned int PacketsReceivedGuaranteed;
+    unsigned int BytesReceivedNonGuaranteed;
+    unsigned int PacketsReceivedNonGuaranteed;
+    /* What waits to be sent. */
+    unsigned int QueuedMessages;
+    unsigned int QueuedBytes;
+    /* The mean of the waiting bytes in the last three seconds, times 0.0005. */
+    double LinkSaturation;
+    /* The remote IP address without the port; empty when it is not known. */
+    wchar_t Address[DECOMP_CLIENT_ADDRESS_CHARS];
+} DecompConnectionInfo;
 
 typedef struct DecompServerApi
 {
@@ -245,6 +288,12 @@ typedef struct DecompServerApi
      * returns their number. Goods past capacity are left out. */
     unsigned int(__cdecl* GetGoodsForSale)(unsigned int baseID, unsigned int* goods,
                                            unsigned int capacity);
+
+    /* Fills info (info->Size set by the caller). Returns 0 when the client has no network
+     * connection: not connected, or in single player. */
+    int(__cdecl* GetConnection)(unsigned int clientID, DecompConnectionInfo* info);
+    /* The time that FLServer's last frame took, in milliseconds, as its window shows it. */
+    unsigned int(__cdecl* GetFrameTime)(void);
     /* Gives a player on a base count units of the equipment archetype archID, with health from 0 to
      * 1. hardpoint is where the item is mounted, null for cargo. The client is told, and the cheat
      * test before a save takes the item as rightly owned; it still refuses a ship with more cargo
