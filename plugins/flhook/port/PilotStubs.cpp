@@ -49,11 +49,6 @@ namespace Hk::Player
 		return cpp::fail(Error::UnknownError);
 	}
 
-	void SaveChar(ClientId)
-	{
-		NotPorted("Hk::Player::SaveChar");
-	}
-
 	cpp::result<std::vector<GroupMember>, Error> GetGroupMembers(const std::variant<uint, std::wstring>&)
 	{
 		NotPorted("Hk::Player::GetGroupMembers");
@@ -89,13 +84,6 @@ namespace Hk::Admin
 		return {};
 	}
 } // namespace Hk::Admin
-
-namespace Hk::Ini
-{
-	void CharacterClearClientInfo(ClientId)
-	{
-	}
-} // namespace Hk::Ini
 
 // The admin commands of the console and of a socket.
 void CCmds::ExecuteCommandString(const std::wstring&)

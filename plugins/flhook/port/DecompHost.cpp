@@ -59,6 +59,20 @@ namespace
 		return DECOMP_CONTINUE;
 	}
 
+	int __cdecl OnCharacterSave(void*, void* args)
+	{
+		// The server writes the file now: no exception may leave.
+		try
+		{
+			Hk::Ini::CharacterSave(*static_cast<DecompServerCharacterSaveArgs*>(args));
+		}
+		catch (const std::exception& error)
+		{
+			DecompApi::Log(std::format("the settings of a character were not saved: {}", error.what()));
+		}
+		return DECOMP_CONTINUE;
+	}
+
 	// The context that marks a hook function's AFTER registration.
 	void* const AFTER = reinterpret_cast<void*>(1);
 
@@ -82,7 +96,8 @@ int __cdecl DecompPluginAttach(const DecompPluginHost* host)
 	    Register(DECOMP_SERVER_SUBMIT_CHAT, DECOMP_HOOK_BEFORE, OnSubmitChatBefore) &&
 	    Register(DECOMP_SERVER_SUBMIT_CHAT, DECOMP_HOOK_AFTER, OnSubmitChatAfter) &&
 	    Register(DECOMP_SERVER_CHAT_DELIVER, DECOMP_HOOK_BEFORE, OnChatDeliver) &&
-	    Register(DECOMP_SERVER_CONNECT, DECOMP_HOOK_BEFORE, OnConnect) && Register(DECOMP_SERVER_CONNECT, DECOMP_HOOK_AFTER, OnConnect, AFTER);
+	    Register(DECOMP_SERVER_CONNECT, DECOMP_HOOK_BEFORE, OnConnect) && Register(DECOMP_SERVER_CONNECT, DECOMP_HOOK_AFTER, OnConnect, AFTER) &&
+	    Register(DECOMP_SERVER_CHARACTER_SAVE, DECOMP_HOOK_BEFORE, OnCharacterSave);
 	if (!registered)
 	{
 		DecompApi::Log("a server hook could not be registered; FLHook does not start");

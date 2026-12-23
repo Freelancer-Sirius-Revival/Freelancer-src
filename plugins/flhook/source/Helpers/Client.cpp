@@ -228,13 +228,13 @@ namespace Hk::Client
 	// Decomp port: the account's folder name, the last part of the folder the server keeps for it.
 	std::wstring GetAccountDirName(const CAccount* acc)
 	{
-		if (!acc || acc->DirectoryPath.empty())
+		if (!acc)
 			return L"";
 
-		std::string dir = acc->DirectoryPath;
-		while (!dir.empty() && (dir.back() == '\\' || dir.back() == '/'))
-			dir.pop_back();
-		return stows(dir.substr(dir.find_last_of("\\/") + 1));
+		// Decomp port: the server names the folder of an account like the file of a character.
+		char dir[MAX_PATH] = "";
+		DecompApi::Server().GetCharacterFileName(acc->Name.c_str(), dir, sizeof(dir));
+		return stows(dir);
 	}
 
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -311,28 +311,22 @@ namespace Hk::Client
 
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-#if FLHOOK_PORT_FULL
 	cpp::result<void, Error> LockAccountAccess(CAccount* acc, bool bKick)
 	{
-		const std::array<char, 1> jmp = {'\xEB'};
-		const std::array<char, 1> jbe = {'\x76'};
-
 		const auto accountId = GetAccountID(acc);
 		if (accountId.has_error())
 			return cpp::fail(accountId.error());
 
+		if (!bKick)
+		{
+			acc->Locked = true;
+			return {};
+		}
+
 		CaseInsensitiveWString flStr(accountId.value().c_str());
-
-		if (!bKick)
-			WriteProcMem((void*)0x06D52A6A, jmp.data(), 1);
-
 		Players.LockAccountAccess(flStr); // also kicks player on this account
-		if (!bKick)
-			WriteProcMem((void*)0x06D52A6A, jbe.data(), 1);
-
 		return {};
 	}
-#endif
 
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 

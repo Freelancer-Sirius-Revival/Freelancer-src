@@ -72,6 +72,7 @@ namespace Hk
 		void CharacterInit();
 		void CharacterShutdown();
 		void CharacterClearClientInfo(ClientId client);
+		void CharacterSave(const DecompServerCharacterSaveArgs& args);
 		void CharacterSelect(CHARACTER_ID const charId, ClientId client);
 	} // namespace Ini
 
