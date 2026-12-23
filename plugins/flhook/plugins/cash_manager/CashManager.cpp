@@ -10,7 +10,7 @@
  * @paragraph cmds Player Commands
  * All commands are prefixed with '/' unless explicitly specified.
  * - bank withdraw <cash> - Withdraw money from the bank of the active account
- * - bank withdraw <bankId> <password> - Withdraw cash from a different account bank using an id and password.
+ * - bank withdraw <bankId> <password> <cash> - Withdraw cash from a different account bank using an id and password.
  * - bank deposit <cash> - Deposit cash into the current account bank
  * - bank transfer <bankId> <cash> - Transfer money from the current account bank to another one.
  * - bank password [confirm] - Generates a password for the current bank, will warn if confirm not specified.
@@ -54,14 +54,75 @@ namespace Plugins::CashManager
 {
 	const std::unique_ptr<Global> global = std::make_unique<Global>();
 
-	std::wstring GetHumanTime(long long unix)
+	// Decomp port: a number with an optional suffix k or m, 0 for anything else and for more than a character can have.
+	uint ParseAmount(const std::wstring& text)
 	{
-		tm ts;
-		localtime_s(&ts, &unix);
-		std::wstring time;
-		time.reserve(80);
-		wcsftime(time.data(), time.size(), L"%a %Y-%m-%d %H:%M:%S %Z", &ts);
-		return time;
+		uint64 amount = 0;
+		size_t i = 0;
+		for (; i < text.size() && text[i] >= L'0' && text[i] <= L'9'; ++i)
+		{
+			amount = amount * 10 + (text[i] - L'0');
+			if (amount > INT_MAX)
+				return 0;
+		}
+
+		if (i + 1 == text.size() && (text[i] == L'k' || text[i] == L'K'))
+			amount *= 1'000;
+		else if (i + 1 == text.size() && (text[i] == L'm' || text[i] == L'M'))
+			amount *= 1'000'000;
+		else if (i != text.size())
+			return 0;
+
+		return amount > INT_MAX ? 0 : static_cast<uint>(amount);
+	}
+
+	// Decomp port: changes the cash of the bank and of the character together. The character is saved before and
+	// after it, and the bank is changed for good only after the second save. After a failure both are as before.
+	bool MoveCash(ClientId client, const Bank& bank, int64 bankChange, int characterChange)
+	{
+		const auto character = Hk::Client::GetCharacterNameByID(client);
+		if (character.has_error() || Hk::Player::SaveChar(character.value()).has_error())
+			return false;
+
+		const auto before = Hk::Player::GetCash(client);
+		if (before.has_error())
+			return false;
+
+		const auto restoreCharacter = [&] {
+			const auto now = Hk::Player::GetCash(client);
+			if (now.has_error() || now.value() == before.value())
+				return;
+			Hk::Player::AdjustCash(client, static_cast<int>(static_cast<int64>(before.value()) - now.value()));
+			Hk::Player::SaveChar(character.value());
+		};
+
+		try
+		{
+			SQLite::Transaction transaction(global->sql, SQLite::TransactionBehavior::IMMEDIATE);
+			if (!(bankChange < 0 ? Sql::WithdrawCash(bank, -bankChange) : Sql::DepositCash(bank, static_cast<uint>(bankChange))))
+				return false;
+
+			if (Hk::Player::AdjustCash(client, characterChange).has_error())
+				return false;
+
+			// The server keeps the cash between 0 and its limit.
+			const auto after = Hk::Player::GetCash(client);
+			if (after.has_error() || after.value() != static_cast<int64>(before.value()) + characterChange ||
+			    Hk::Player::SaveChar(character.value()).has_error())
+			{
+				restoreCharacter();
+				return false;
+			}
+
+			transaction.commit();
+			return true;
+		}
+		catch (const SQLite::Exception& err)
+		{
+			restoreCharacter();
+			AddLog(LogType::Normal, LogLevel::Err, std::format("Bank of {}: {}", wstos(character.value()), err.what()));
+			return false;
+		}
 	}
 
 	void LoadSettings()
@@ -84,6 +145,7 @@ namespace Plugins::CashManager
 		    currentValue.has_error() || (global->config->cashThreshold > 0 && currentValue.value() > global->config->cashThreshold))
 		{
 			PrintUserCmdText(client, L"Error: Your ship value is too high. Unload some credits or decrease ship value before withdrawing.");
+			return;
 		}
 
 		if (bank.cash < withdrawal)
@@ -101,18 +163,17 @@ namespace Plugins::CashManager
 		const int64 fee = static_cast<long long>(withdrawal) + global->config->transferFee;
 		if (global->config->transferFee > 0 && static_cast<int64>(bank.cash) - fee < 0)
 		{
-			PrintUserCmdText(client, std::format(L"Error: Not enough cash in bank for withdrawal and fee ({}).", ToMoneyStr(static_cast<int>(fee))));
+			PrintUserCmdText(client, std::format(L"Error: Not enough cash in bank for withdrawal and fee ({}).", ToMoneyStr(fee)));
 			return;
 		}
 
-		if (Sql::WithdrawCash(bank, fee))
+		if (MoveCash(client, bank, -fee, static_cast<int>(withdrawal)))
 		{
-			Hk::Player::AddCash(client, withdrawal);
 			PrintUserCmdText(client, std::format(L"Successfully withdrawn {} credits", ToMoneyStr(withdrawal)));
 			return;
 		}
 
-		PrintUserCmdText(client, L"Unknown error. Unable to withdraw cash.");
+		PrintUserCmdText(client, L"Error: Unable to withdraw cash. Your credits and the bank are unchanged.");
 	}
 
 	void DepositMoney(const Bank& bank, uint deposit, ClientId client)
@@ -123,20 +184,19 @@ namespace Plugins::CashManager
 			return;
 		}
 
-		if (const uint playerCash = Hk::Player::GetCash(client).value(); playerCash < deposit)
+		if (const auto playerCash = Hk::Player::GetCash(client); playerCash.has_error() || playerCash.value() < deposit)
 		{
 			PrintUserCmdText(client, L"Error: Not enough credits, make sure to input a deposit number less than your balance.");
 			return;
 		}
 
-		if (Sql::DepositCash(bank, deposit))
+		if (MoveCash(client, bank, deposit, -static_cast<int>(deposit)))
 		{
-			Hk::Player::RemoveCash(client, deposit);
 			PrintUserCmdText(client, std::format(L"Successfully deposited {} credits", ToMoneyStr(deposit)));
 			return;
 		}
 
-		PrintUserCmdText(client, L"Unknown Error. Unable to deposit cash.");
+		PrintUserCmdText(client, L"Error: Unable to deposit cash. Your credits and the bank are unchanged.");
 	}
 
 	// /bank withdraw account password amount
@@ -144,7 +204,7 @@ namespace Plugins::CashManager
 	{
 		const auto accountIdentifier = GetParam(param, ' ', 1);
 		const auto password = GetParam(param, ' ', 2);
-		const auto withdrawal = MultiplyUIntBySuffix(GetParam(param, ' ', 3));
+		const auto withdrawal = ParseAmount(GetParam(param, ' ', 3));
 
 		if (withdrawal == 0)
 		{
@@ -171,7 +231,7 @@ namespace Plugins::CashManager
 	void TransferMoney(ClientId client, const std::wstring& param, const Bank& bank)
 	{
 		const auto targetBankIdentifier = GetParam(param, ' ', 1);
-		const auto amount = MultiplyUIntBySuffix(GetParam(param, ' ', 2));
+		const auto amount = ParseAmount(GetParam(param, ' ', 2));
 
 		if (targetBankIdentifier.empty() || bank.identifier.empty())
 		{
@@ -185,8 +245,21 @@ namespace Plugins::CashManager
 			return;
 		}
 
-		const auto fee = amount + global->config->transferFee;
-		if (static_cast<int64>(bank.cash) - (amount + fee) < 0)
+		if (amount < global->config->minimumTransfer)
+		{
+			PrintUserCmdText(client, std::format(L"Error: The smallest transfer is {} credits.", ToMoneyStr(global->config->minimumTransfer)));
+			return;
+		}
+
+		if (global->config->maximumTransfer > 0 && amount > global->config->maximumTransfer)
+		{
+			PrintUserCmdText(client, std::format(L"Error: The largest transfer is {} credits.", ToMoneyStr(global->config->maximumTransfer)));
+			return;
+		}
+
+		// Bug fix: the fee contained the amount, which was taken twice.
+		const int64 fee = global->config->transferFee;
+		if (static_cast<int64>(bank.cash) < amount + fee)
 		{
 			const auto ifFee = std::format(L"and fee ({})", amount + fee);
 			PrintUserCmdText(client, std::format(L"Error: Not enough cash in bank for transfer {}.", fee > 0 ? ifFee : L""));
@@ -200,15 +273,19 @@ namespace Plugins::CashManager
 			return;
 		}
 
+		if (targetBank->accountId == bank.accountId)
+		{
+			PrintUserCmdText(client, L"Error: The target is your own bank.");
+			return;
+		}
+
 		if (!Sql::TransferCash(bank, targetBank.value(), amount, fee))
 		{
 			PrintUserCmdText(client, L"Internal server error. Failed to transfer cash.");
 			return;
 		}
 
-		PrintUserCmdText(client, std::format(L"Successfully transferred {} credits to {}", ToMoneyStr(amount), bank.identifier));
-		Sql::AddTransaction(
-		    bank, std::format("Bank {} -> Bank {}", wstos(bank.identifier), wstos(targetBank->identifier)), -(static_cast<int>((amount + fee))));
+		PrintUserCmdText(client, std::format(L"Successfully transferred {} credits to {}", ToMoneyStr(amount), targetBank->identifier));
 	}
 
 	void ShowBankInfo(ClientId& client, const Bank& bank, bool showPass)
@@ -233,38 +310,36 @@ namespace Plugins::CashManager
 		if (!global->config->depositSurplusOnDock)
 			return;
 
-		if (const auto currentValue = Hk::Player::GetShipValue(client).value(); global->config->cashThreshold < currentValue)
+		// Bug fix: a cashThreshold of 0, no limit, took all the money.
+		const int64 threshold = global->config->cashThreshold;
+		const auto currentValue = Hk::Player::GetShipValue(client);
+		const auto playerCash = Hk::Player::GetCash(client);
+		const CAccount* acc = Players.FindAccountFromClientID(client);
+		if (!threshold || !acc || currentValue.has_error() || playerCash.has_error() || !playerCash.value() || currentValue.value() <= threshold)
+			return;
+
+		const auto surplusCash = static_cast<uint>(std::min<int64>(playerCash.value(), currentValue.value() - threshold + global->config->safetyMargin));
+		if (MoveCash(client, Sql::GetOrCreateBank(acc), surplusCash, -static_cast<int>(surplusCash)))
 		{
-			uint playerCash = Hk::Player::GetCash(client).value();
-			uint surplusCash = currentValue - global->config->cashThreshold + global->config->safetyMargin;
-
-			if (!playerCash)
-				return;
-			if (playerCash < surplusCash)
-				surplusCash = playerCash;
-
-			const CAccount* acc = Players.FindAccountFromClientID(client);
-			if (const auto bank = Sql::GetOrCreateBank(acc); Sql::DepositCash(bank, surplusCash))
-			{
-				Hk::Player::RemoveCash(client, surplusCash);
-				PrintUserCmdText(
-				    client, std::format(L"You have reached maximum credit threshold, surplus of {} credits has been deposited to your bank.", surplusCash));
-				Hk::Player::SaveChar(client);
-				return;
-			}
-			PrintUserCmdText(client, L"Transaction barred. Your ship value is too high. Deposit some cash into your bank using the /bank command.");
-			global->returnCode = ReturnCode::SkipAll;
+			PrintUserCmdText(
+			    client, std::format(L"You have reached maximum credit threshold, surplus of {} credits has been deposited to your bank.", surplusCash));
+			return;
 		}
+		PrintUserCmdText(client, L"Transaction barred. Your ship value is too high. Deposit some cash into your bank using the /bank command.");
 	}
 
 	void UserCommandHandler(ClientId& client, const std::wstring& param)
 	{
 		// Checks before we handle any sort of command or process.
-		if (const int secs = Hk::Player::GetOnlineTime(Hk::Client::GetCharacterNameByID(client).value()).value();
-		    static_cast<uint>(secs) < global->config->minimumTime / 60)
+		// Bug fix: the setting was divided by 60 and compared with seconds.
+		if (global->config->minimumTime > 0)
 		{
-			PrintUserCmdText(client, L"Error: You cannot interact with the bank. This character is too new.");
-			return;
+			const auto secs = Hk::Player::GetOnlineTime(client);
+			if (secs.has_error() || static_cast<uint>(secs.value()) < global->config->minimumTime)
+			{
+				PrintUserCmdText(client, L"Error: You cannot interact with the bank. This character is too new.");
+				return;
+			}
 		}
 
 		if (ClientInfo[client].iTradePartner)
@@ -287,6 +362,8 @@ namespace Plugins::CashManager
 		}
 
 		const CAccount* acc = Players.FindAccountFromClientID(client);
+		if (!acc)
+			return;
 
 		// Sending money from one bank to another
 		if (const auto cmd = GetParam(param, L' ', 0); cmd == L"transfer")
@@ -301,7 +378,7 @@ namespace Plugins::CashManager
 			if (GetParam(param, ' ', 1) == L"confirm")
 			{
 				Sql::SetNewPassword(bank);
-				ShowBankInfo(client, bank, true);
+				ShowBankInfo(client, Sql::GetOrCreateBank(acc), true);
 				return;
 			}
 
@@ -335,8 +412,10 @@ namespace Plugins::CashManager
 		}
 		else if (cmd == L"withdraw")
 		{
-			if (const uint withdrawAmount = MultiplyUIntBySuffix(GetParam(param, ' ', 1)); withdrawAmount > 0)
+			// Bug fix: an identifier that starts with a digit was taken for the amount.
+			if (GetParam(param, ' ', 2).empty())
 			{
+				const uint withdrawAmount = ParseAmount(GetParam(param, ' ', 1));
 				const auto bank = Sql::GetOrCreateBank(acc);
 				WithdrawMoneyFromBank(bank, withdrawAmount, client);
 				return;
@@ -346,7 +425,7 @@ namespace Plugins::CashManager
 		}
 		else if (cmd == L"deposit")
 		{
-			const uint depositAmount = MultiplyUIntBySuffix(GetParam(param, ' ', 1));
+			const uint depositAmount = ParseAmount(GetParam(param, ' ', 1));
 			const auto bank = Sql::GetOrCreateBank(acc);
 			DepositMoney(bank, depositAmount, client);
 			DepositSurplusCash(client);
@@ -363,7 +442,8 @@ namespace Plugins::CashManager
 
 			if (const auto list = GetParam(param, ' ', 1); list == L"list")
 			{
-				int totalTransactions = Sql::CountTransactions(bank);
+				const int totalTransactions = Sql::CountTransactions(bank);
+				const int totalPages = (totalTransactions + TransactionsPerPage - 1) / TransactionsPerPage;
 				const auto page = ToInt(GetParam(param, ' ', 2));
 
 				if (!page)
@@ -372,21 +452,21 @@ namespace Plugins::CashManager
 					    std::format(L"You currently have a total of {} transactions, spanning {} pages. Run this command again, adding a page number to view "
 					                L"the desired transactions.",
 					        totalTransactions,
-					        totalTransactions / TransactionsPerPage));
+					        totalPages));
 					return;
 				}
 
-				if (page > totalTransactions / TransactionsPerPage)
+				if (page < 0 || page > totalPages)
 				{
 					PrintUserCmdText(client, L"Page not found.");
 					return;
 				}
 
-				uint i = page * TransactionsPerPage;
+				uint i = (page - 1) * TransactionsPerPage;
 				for (const auto transactions = Sql::ListTransactions(bank, TransactionsPerPage, i); const auto& transaction : transactions)
 				{
-					PrintUserCmdText(client, std::format(L"%{}.) {} {}", i, transaction.accessor, transaction.amount));
 					i++;
+					PrintUserCmdText(client, std::format(L"{}.) {} {}", i, transaction.accessor, transaction.amount));
 				}
 				return;
 			}
@@ -413,7 +493,6 @@ namespace Plugins::CashManager
 			PrintUserCmdText(client,
 			    std::format(L"Here are the available commands for the bank plugin.\n"
 			                L"\"/bank withdraw <amount>\" will withdraw money from your account's bank.\n"
-			                L"\"/bank withdraw <amount>\" will withdraw money from your account's bank.\n"
 			                L"\"/bank withdraw <identifier> <password> <amount>\" will withdraw money from a specified bank that has a password set up.\n"
 			                L"\"/bank deposit <amount>\" will deposit money from your character to your bank.\n"
 			                L"\"/bank transfer <identifier> <amount>\" transfer money from your current bank to the target bank's identifier.\n"
@@ -428,7 +507,6 @@ namespace Plugins::CashManager
 
 	const std::vector commands = {{CreateUserCommand(L"/bank", L"", UserCommandHandler,
 	    std::format(L"A series of commands for storing money that can be shared among multiple characters.\n"
-	                L"\"/bank withdraw <amount>\" will withdraw money from your account's bank.\n"
 	                L"\"/bank withdraw <amount>\" will withdraw money from your account's bank.\n"
 	                L"\"/bank withdraw <identifier> <password> <amount>\" will withdraw money from a specified bank that has a password set up.\n"
 	                L"\"/bank deposit <amount>\" will deposit money from your character to your bank.\n"
@@ -447,7 +525,7 @@ namespace Plugins::CashManager
 			return BankCode::CannotWithdrawNegativeNumber;
 		}
 
-		if (cashAmount > global->config->maximumTransfer)
+		if (global->config->maximumTransfer > 0 && cashAmount > global->config->maximumTransfer)
 		{
 			return BankCode::AboveMaximumTransferThreshold;
 		}
@@ -464,15 +542,17 @@ namespace Plugins::CashManager
 			return BankCode::NotEnoughMoney;
 		}
 
-		const uint fee = cashAmount + global->config->transferFee;
+		const int64 fee = static_cast<int64>(cashAmount) + global->config->transferFee;
 		if (global->config->transferFee > 0 && static_cast<int64>(bank.cash) - fee < 0)
 		{
 			return BankCode::BankCouldNotAffordTransfer;
 		}
 
+		SQLite::Transaction transaction(global->sql);
 		if (Sql::WithdrawCash(bank, fee))
 		{
 			Sql::AddTransaction(bank, transactionSource, cashAmount);
+			transaction.commit();
 			return BankCode::Success;
 		}
 

@@ -60,6 +60,7 @@ namespace Plugins::CashManager::Sql
 		SQLite::Statement replacePassword(global->sql, "UPDATE banks SET bankPassword = ? WHERE id = ?;");
 		replacePassword.bind(1, newPass);
 		replacePassword.bind(2, bank.accountId);
+		replacePassword.exec();
 
 		return stows(newPass);
 	}
@@ -110,14 +111,15 @@ namespace Plugins::CashManager::Sql
 		return static_cast<bool>(transaction.exec());
 	}
 
-	bool TransferCash(const Bank& source, const Bank& target, const int amount, const int fee)
+	// Bug fix: the source could go below 0. Decomp port: the entry of the transaction is part of the transfer.
+	bool TransferCash(const Bank& source, const Bank& target, const int64 amount, const int64 fee)
 	{
 		SQLite::Transaction transferTransaction(global->sql);
 
-		SQLite::Statement sourceQuery(global->sql, "UPDATE banks SET cash = cash - ? - ? WHERE id = ?;");
-		sourceQuery.bind(1, amount);
-		sourceQuery.bind(2, fee);
-		sourceQuery.bind(3, source.accountId);
+		SQLite::Statement sourceQuery(global->sql, "UPDATE banks SET cash = cash - ? WHERE id = ? AND cash >= ?;");
+		sourceQuery.bind(1, amount + fee);
+		sourceQuery.bind(2, source.accountId);
+		sourceQuery.bind(3, amount + fee);
 		int rowsAffected = sourceQuery.exec();
 
 		SQLite::Statement targetQuery(global->sql, "UPDATE banks SET cash = cash + ? WHERE id = ?;");
@@ -127,6 +129,7 @@ namespace Plugins::CashManager::Sql
 
 		if (rowsAffected == 2)
 		{
+			AddTransaction(source, std::format("Bank {} -> Bank {}", wstos(source.identifier), wstos(target.identifier)), -(amount + fee));
 			transferTransaction.commit();
 			return true;
 		}
@@ -136,19 +139,19 @@ namespace Plugins::CashManager::Sql
 
 	int CountTransactions(const Bank& bank)
 	{
-		SQLite::Statement transactionCount(global->sql, "SELECT id FROM banks WHERE bankId = ? ORDER BY DESC;");
-		transactionCount.bind(bank.accountId);
+		SQLite::Statement transactionCount(global->sql, "SELECT COUNT(*) FROM transactions WHERE bankId = ?;");
+		transactionCount.bind(1, bank.accountId);
 
 		transactionCount.executeStep();
-		return transactionCount.getColumnCount();
+		return transactionCount.getColumn(0).getInt();
 	}
 
 	std::vector<Transaction> ListTransactions(const Bank& bank, int amount, int skip)
 	{
 		SQLite::Statement transactions(global->sql,
-		    "SELECT id, timestamp, accessor, amount FROM transactions "
+		    "SELECT timestamp, accessor, amount FROM transactions "
 		    "WHERE bankId = ? "
-		    "ORDER BY timestamp DESC "
+		    "ORDER BY timestamp DESC, id DESC "
 		    "LIMIT ? "
 			"OFFSET ?;");
 
@@ -185,12 +188,14 @@ namespace Plugins::CashManager::Sql
 		{
 			SQLite::Statement clearQuery(global->sql, "UPDATE banks SET identifier = NULL WHERE id = ?;");
 			clearQuery.bind(1, bank.accountId);
+			clearQuery.exec();
 			return;	
 		}
 
 		SQLite::Statement clearQuery(global->sql, "UPDATE banks SET identifier = ? WHERE id = ?;");
 		clearQuery.bind(1, identifier);
 		clearQuery.bind(2, bank.accountId);
+		clearQuery.exec();
 	}
 
 	using namespace std::literals::chrono_literals;

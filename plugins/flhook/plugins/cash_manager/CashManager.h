@@ -47,7 +47,7 @@ namespace Plugins::CashManager
 		//! Message displayed when they hit the threshold.
 		std::wstring preventTransactionMessage = L"Transaction barred. Your ship value is too high. Deposit some cash into your bank using the /bank command.";
 
-		//! If the above is true, any amount above this value will cause the character to lock.
+		//! If the above is true, any amount above this value will cause the character to lock. 0 for no limit.
 		uint cashThreshold = 1'800'000'000;
 
 		//! Transfers are not allowed to/from chars in this system..
@@ -57,7 +57,7 @@ namespace Plugins::CashManager
 		//! Enable in dock cash cheat detection.
 		bool cheatDetection = false;
 
-		//! Prohibit transfers if the character has not been online for at least this time.
+		//! Prohibit transfers if the character has not been online for at least this time, in seconds.
 		uint minimumTime = 0;
 		//! Remove transaction logs older than the amount of days indicated.
 		uint eraseTransactionsAfterDaysPassed = 365;
@@ -105,7 +105,7 @@ namespace Plugins::CashManager
 		Bank GetOrCreateBank(const CAccount* account);
 		bool WithdrawCash(const Bank& bank, int64 withdrawalAmount);
 		bool DepositCash(const Bank& bank, uint depositAmount);
-		bool TransferCash(const Bank& source, const Bank& target, int amount, int fee);
+		bool TransferCash(const Bank& source, const Bank& target, int64 amount, int64 fee);
 		std::vector<Transaction> ListTransactions(const Bank& bank, int amount = 20, int skip = 0);
 		int CountTransactions(const Bank& bank);
 		std::wstring SetNewPassword(const Bank& bank);
