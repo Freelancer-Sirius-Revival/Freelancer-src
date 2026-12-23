@@ -79,6 +79,7 @@
 {"Connections", "block_after_timeouts"},
 {"Connections", "block_seconds"},
 {"Connections", "signed_session"},
+{"Connections", "max_messages_per_second"},
 {"ContactList", "rebuild_interval"},
 {"ContactList", "solar_range"},
 {"ContactList", "range_metres_limit"},

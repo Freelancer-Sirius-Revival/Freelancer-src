@@ -16,7 +16,8 @@ do not automatically kick or ban players. Administrators can review the log and 
 Accounts dialog to kick or ban a player. The [original cheat detector](#original-cheat-detector)
 disconnects players who fail a check when the server saves their character.
 
-Automated moderation and flood protection require separate tools. The packet format is unchanged,
+A client that sends too many messages is [disconnected](#pending-connections-and-login-timeouts).
+Automated moderation requires separate tools. The packet format is unchanged,
 so the original client can connect. Report checks, server-side transaction calculations and
 connection limits apply only in multiplayer.
 
@@ -171,6 +172,7 @@ hosting starts. DALib tracks connections in `src/Engine/DALib/ConnectionTable.cp
 | Total per address | `max_connections_per_address` (16) | Count both pending and logged-in clients towards this limit. |
 | Pending across all addresses | `max_pending` (16) | Accept the new connection and close the oldest pending connection from the address with the most pending logins. Break ties by age. |
 | Temporary block | `block_after_timeouts` (3), `block_seconds` (60) | Block new connections from the address after this many login timeouts in 60 seconds. Closing a connection to free a slot does not count. Blocks last only in memory. |
+| Messages of one client | `max_messages_per_second` (1000) | Disconnect a client that sends more than this on average over 10 seconds. |
 
 DirectPlay rejects a connection before creating a player, so RemoteClient and Server.dll never
 see rejected attempts. The client displays its standard connection error.

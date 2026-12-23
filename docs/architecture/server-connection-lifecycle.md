@@ -290,7 +290,7 @@ A ban takes effect at the next login (`LOGIN_BANNED`). A kicked player that is n
 | FLServer.cfg password | none | DirectPlay session password |
 | FLServer.cfg allow new players | on | A login without an account folder creates one |
 | `motd.dat` | - | Message of the day sent at each connect |
-| `[Connections]` in `decomp_extended.ini` | 15 s login time, 3 pending per address, 16 connections per address, 16 pending, block after 3 login timeouts for 60 s, signed session | [Pending connections](../security.md#pending-connections-and-login-timeouts), [DirectPlay signing](../security.md#directplay-signing), [reference](../ini/decomp_extended.md#connections) |
+| `[Connections]` in `decomp_extended.ini` | 15 s login time, 3 pending per address, 16 connections per address, 16 pending, block after 3 login timeouts for 60 s, signed session, 1000 messages per second and client | [Pending connections](../security.md#pending-connections-and-login-timeouts), [DirectPlay signing](../security.md#directplay-signing), [reference](../ini/decomp_extended.md#connections) |
 | `[Accounts] max_characters` | 5 | Characters per account, the same value on client and server ([reference](../ini/decomp_extended.md#accounts)) |
 
 [Server configuration](../ini/server.md#other-startup-configuration-that-is-not-ini) documents `FLServer.cfg` and `motd.dat`. The client ID range (1–128), the DirectPlay timeouts and the client's 60 s wait are constants in the code.
